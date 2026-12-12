@@ -448,9 +448,9 @@ void splitpageDraw(PageInfo *page, PageDef40 *def);
 void strncpy(char *dst, const char *src, int n);
 __asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, . + 0x30\n.set playerSignOnFormat, . + 0x40\n.set weaponSetUnlock, . + 0x508\n.set badLoadFormat, . + 0x90\n.set badLoadPrompt, . + 0xd8\n.popsection");
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, . + 0x30\n.set playerSignOnFormat, . + 0x40\n.set weaponSetUnlock, . + 0x508\n.set badLoadFormat, . + 0x90\n.set badLoadPrompt, . + 0xd8\n.set signonLoadTitle, . + 0x50\n.set signonPath, . + 0x60\n.set storyDiffUnlock, . + 0xe20\n.set s_audiovideo, . + 0x938\n.popsection");
 #else
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, .\n.set playerSignOnFormat, . + 0x10\n.set weaponSetUnlock, . + 0x230\n.set badLoadFormat, . + 0x50\n.popsection");
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, .\n.set playerSignOnFormat, . + 0x10\n.set weaponSetUnlock, . + 0x230\n.set badLoadFormat, . + 0x50\n.set signonPath, . + 0x20\n.set storyDiffUnlock, . + 0x498\n.popsection");
 #endif
 #ifdef VERSION_US_1_1
 extern char s_cheats_on[];
@@ -502,7 +502,7 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.s\"");
 #endif
 __asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0000_0040.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.set goodieContinueText, . + 0x5c\n.popsection");
+__asm__(".pushsection .sdata,\"aw\",@progbits\n.set goodieContinueText, . + 0x5c\n.set signonLoadingText, . + 0xc\n.popsection");
 __asm__(
 	".include \"asm/data/front/front_mpg.c.0/sdata.0000_00cc.s\"\n"
 	"\t.pushsection .sdata,\"aw\",@progbits\n"
@@ -948,7 +948,40 @@ char *GetPlayerSignOnMessage(int player, const char *message) {
     strcat(signOnMessage, local);
     return signOnMessage;
 }
-__asm__(".include \"asm/fn/signonLoadRetry.s\"");
+extern char signonPath[];
+#ifdef VERSION_US_1_1
+extern char signonLoadTitle[];
+extern char signonLoadingText[];
+#endif
+extern void *signon_buf;
+extern int signonloadfileid;
+int mcseqGetCurCard(void);
+void mcseqSetCurCard(int card);
+void mcseqLoad(int user, char *title, char *activeTitle, const char *filename, void *buffer, int length, int seek);
+void mcseqController(int c);
+int signonFileSize(void);
+void signonLoadRetry(void *p)
+{
+    char *title;
+#ifdef VERSION_US_1_1
+    title = GetPlayerDialogTitle((int)p, signonLoadTitle);
+#else
+    title = GetPlayerDialogTitle((int)p, languages[cur_language][479]);
+#endif
+    if (mcseqGetCurCard() >= 0) {
+        mcseqSetCurCard(mcseqGetCurCard());
+    }
+#ifdef VERSION_US_1_1
+    mcseqLoad(10, title, signonLoadingText, signonPath, signon_buf, signonFileSize(), 0);
+#else
+    mcseqLoad(10, title, languages[cur_language][472], signonPath, signon_buf, signonFileSize(), 0);
+#endif
+    mcseqController((int)p);
+    signonloadfileid = 0;
+    mpg.unk4 |= 1;
+    mpg.unk4 &= ~4;
+    mpg.unk4 &= ~8;
+}
 void signonLoadStart(void *p) {
     mcseqUnvalidateCards();
     signonLoadRetry(p);
@@ -1104,7 +1137,36 @@ void drawWarning(int x, int y, char *msg) {
     textSelect(old);
 }
 __asm__(".include \"asm/fn/audiovideo_pageDraw.s\"");
-__asm__(".include \"asm/fn/audiovideo_pageTick.s\"");
+extern PageDef40 audiovideo_page;
+extern MenuDef audiovideo_menu;
+extern MenuItem i04b00[];
+extern FrontGameVar gv_playmusic;
+extern FrontGameVar gv_playsound;
+#ifdef VERSION_US_1_1
+extern char s_audiovideo[];
+#endif
+void audiovideo_pageTick(PageInfo *page)
+{
+    mtree[mtreepos - 1].title = 0;
+#ifdef VERSION_US_1_1
+    pageSet(s_audiovideo, &audiovideo_page);
+#else
+    pageSet(languages[cur_language][120], &audiovideo_page);
+#endif
+    frontfxTick(0);
+    if (gv_playmusic.value) {
+        i04b00[1].itemflags &= ~0x4040;
+    } else {
+        i04b00[1].itemflags |= 0x4040;
+    }
+    if (gv_playsound.value) {
+        i04b00[3].itemflags &= ~0x4040;
+    } else {
+        i04b00[3].itemflags |= 0x4040;
+    }
+    menutick(page, &audiovideo_menu);
+    page->numboxes = std_menumake(page->boxes, &audiovideo_menu);
+}
 __asm__(".include \"asm/fn/tlhAdjustChrPosition.s\"");
 __asm__(".include \"asm/fn/selectChar.s\"");
 void rotateChar(CharProp *p, float angle) {
@@ -1158,7 +1220,37 @@ void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
     }
 }
 __asm__(".include \"asm/fn/chrplayer_pageDraw.s\"");
-__asm__(".include \"asm/fn/resetchrprops.s\"");
+typedef struct {
+    int id;
+} RcObj;
+typedef struct {
+    unsigned char pad0[32];
+    RcObj *ob;
+} RcProp;
+extern RcProp *rcprops[4] __asm__("chrprops");
+void obFreeTextures(int id);
+void propDelete(RcProp *p);
+void obResetTextures(void);
+void resetchrprops(void)
+{
+    int i, j, n;
+    for (i = 0; i < 4; i++) {
+        n = 0;
+        if (rcprops[i]) {
+            for (j = 0; j < 4; j++) {
+                if (rcprops[j] && rcprops[j]->ob->id == rcprops[i]->ob->id) {
+                    n++;
+                }
+            }
+            if (n == 1) {
+                obFreeTextures(rcprops[i]->ob->id);
+            }
+            propDelete(rcprops[i]);
+            rcprops[i] = 0;
+        }
+    }
+    obResetTextures();
+}
 __asm__(".include \"asm/fn/chrplayer_pageTick.s\"");
 void characterselect_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -1174,7 +1266,34 @@ void characterselect_pageDrawAfter(void) {
     windowGfx();
     drawLittleGuys();
 }
-__asm__(".include \"asm/fn/characterselect_pageTick.s\"");
+extern u32 allowedcheats;
+u32 cheatsChrSelect(void);
+void fxSelectCharReset(void);
+void fxSelectCharInit(int player, int chr);
+void fxCreateStage(int player);
+void characterselect_pageTick(PageInfo *page)
+{
+    int i;
+    pageSet(0, &characterselect_page);
+    allowedcheats = cheatsArcade() & cheatsChrSelect();
+    frontfxTick(2);
+    if (mpg_state[front->unk0] == 1) {
+        fxSelectCharReset();
+        splitpageInit(&chrplayer_page);
+        setStates(2);
+        for (i = 0; i < frontmpg_numplayers; i++) {
+            int *prefs = signonarray[signonGet(i)].prefs;
+            while (!chrPlayable(prefs[21])) {
+                if (++prefs[21] >= 80) {
+                    prefs[21] = 0;
+                }
+            }
+            fxCreateStage(i);
+            fxSelectCharInit(i, prefs[21]);
+        }
+    }
+    splitpageTick(page, &chrplayer_page);
+}
 typedef struct {
     unsigned char pad0[16];
     unsigned int flags;
@@ -1372,9 +1491,56 @@ void storychr_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     splitpageDraw(page, &storychrsel_page);
 }
-__asm__(".include \"asm/fn/storychr_pageTick.s\"");
+extern PageDef40 storychrsel_page;
+void storychr_pageTick(PageInfo *page)
+{
+    int i;
+    pageSet(0, &storychr_page);
+    allowedcheats = cheatsStory() & cheatsChrSelect();
+    frontfxTick(2);
+    if (mpg_state[front->unk0] == 1) {
+        fxSelectCharReset();
+        splitpageInit(&storychrsel_page);
+        setStates(2);
+        for (i = 0; i < frontmpg_numplayers; i++) {
+            int *prefs = signonarray[signonGet(i)].prefs;
+            StoryEntry *level = &storydata[mpg.story_lvl];
+            if (prefs[21] != (u16)level->unk4 && prefs[21] != (u16)level->unk6) {
+                prefs[21] = (front->unk0 & 1) ? (u16)level->unk6 : (u16)level->unk4;
+            }
+            fxCreateStage(i);
+            fxSelectCharInit(i, prefs[21]);
+        }
+    }
+    splitpageTick(page, &storychrsel_page);
+}
 __asm__(".include \"asm/fn/story_pageDraw.s\"");
-__asm__(".include \"asm/fn/storyDifficultyAvail.s\"");
+extern const WeaponSetUnlock storyDiffUnlock;
+extern signed char pcarray[];
+int storyDifficultyAvail(int lvl, int diff)
+{
+    WeaponSetUnlock unlock = storyDiffUnlock;
+    int i, end, ok;
+    if (pcarray[0] != 0 || lvl < 3) {
+        return 1;
+    }
+    {
+        int last = 5;
+        int first = 3;
+        i = (lvl > last) ? first : 0;
+    }
+    end = i + 3;
+loop:
+    ok = i < end;
+    if (ok) {
+        unlock.values[1] = (storydata[i].unk2 << 16) | (diff & 0xffff);
+        if (unlockedEx(&unlock, frontmpg_numplayers >= 2)) {
+            i++;
+            goto loop;
+        }
+    }
+    return !ok;
+}
 #ifdef VERSION_EU
 static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023c228");
 #elif defined(VERSION_US_1_1)
