@@ -244,10 +244,6 @@ struct {
 } snd __attribute__((section(".sdata"))) = {0, 0};
 #endif
 
-#ifdef VERSION_EU
-/* The scale constant of this function lies in the sounddata.c range of the EU unit table. */
-__asm__(".include \"asm/fn/calcPitches.s\"");
-#else
 void calcPitches(void)
 {
 	int oct, note, i;
@@ -263,7 +259,6 @@ void calcPitches(void)
 		}
 	}
 }
-#endif
 
 int getNote(u16 pitch) {
     int i;

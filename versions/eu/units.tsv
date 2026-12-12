@@ -402,8 +402,8 @@ boss/strings_g.c	0	boss/strings_g.c	.rodata	0x003957c8	0x0039bc60
 boss/strings_s.c	0	boss/strings_s.c	.rodata	0x0039bc60	0x003a1b10
 sound/sound.c	0	sound/sound.c	.rodata	0x003a1b10	0x003a1b30
 sound/music.c	0	sound/music.c	.rodata	0x003a1b30	0x003a1f28
-sound/sounddata.c	0	sound/sounddata.c	.rodata	0x003a1f28	0x003b2390
-sound/soundtool.c	0	sound/soundtool.c	.rodata	0x003b2390	0x003b26c0
+sound/sounddata.c	0	sound/sounddata.c	.rodata	0x003a1f28	0x003b2388
+sound/soundtool.c	0	sound/soundtool.c	.rodata	0x003b2388	0x003b26c0
 mcard/mcard.c	0	mcard/mcard.c	.rodata	0x003b26c0	0x003b2ba8
 view/view.c	0	view/view.c	.rodata	0x003b2ba8	0x003b2bc0
 menu/menu.c	0	menu/menu.c	.rodata	0x003b2bc0	0x003b2bf8
