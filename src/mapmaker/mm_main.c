@@ -117,6 +117,12 @@ __asm__(
     ".pushsection .rodata,\"a\",@progbits\n"
     ".globl mmItemGroupStrings\n"
     ".set mmItemGroupStrings, . + 0x1c8\n"
+    ".globl mmGmStr916\n"
+    ".set mmGmStr916, . + 0xe8\n"
+    ".globl mmGmStr918\n"
+    ".set mmGmStr918, . + 0x118\n"
+    ".globl mmGmStr917\n"
+    ".set mmGmStr917, . + 0x158\n"
     ".popsection"
 );
 #endif
@@ -303,7 +309,57 @@ int mmWriteChunk(u8 *base, int off, int a, int b) {
 }
 
 __asm__(".include \"asm/fn/mmMakeSeals.s\"");
-__asm__(".include \"asm/fn/mmCheckGameModes.s\"");
+
+typedef struct MmItemN {
+    u16 unk0;
+    u16 type;
+    struct MmItemN *next;
+} MmItemN;
+extern int *languages[];
+extern int cur_language;
+#ifdef VERSION_US_1_1
+extern char mmGmStr916[], mmGmStr917[], mmGmStr918[];
+#define GMMSG(n) ((int)mmGmStr##n)
+#else
+#define GMMSG(n) languages[cur_language][n]
+#endif
+void mmStartMessage(int msg, int col, int x);
+int mmCheckGameModes(int flags) {
+    int A[4];
+    int B[4];
+    int res = 4;
+    int a = 0, b = 0;
+    int msg = 0;
+    int i, count;
+    MmObj *o;
+    for (o = mapobjects; o; o = o->next) {
+        if (o->unk0 == 1) {
+            MmItemN *it;
+            for (it = *(MmItemN **)((char *)o + 52); it; it = it->next) {
+                switch (it->type) {
+                case 14: a++; break;
+                case 15: b++; break;
+                }
+            }
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        A[i] = mmItemCount(i + 1);
+        B[i] = mmItemCount(i + 5);
+    }
+    if (a == 1) res = 5;
+    else if (flags & 1) msg = GMMSG(916);
+    count = 0;
+    for (i = 0; i < 4; i++) {
+        if (A[i] && B[i]) count++;
+    }
+    if (count >= 2) res |= 2;
+    else if (flags & 2) msg = GMMSG(918);
+    if (count >= 2 && b > 0) res |= 0x10;
+    else if (flags & 0x10) msg = GMMSG(917);
+    if (msg) mmStartMessage(msg, 0x6464647f, 0);
+    return res;
+}
 
 int mmCalcFileSize(void) {
     int n = mmObjCount(1) * 36 + 204;

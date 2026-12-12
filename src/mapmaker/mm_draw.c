@@ -60,7 +60,13 @@ __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.p1.s\"");
 #endif
 
-__asm__(".include \"asm/fn/mmDrawRect.s\"");
+
+void mmDrawRect(int x1, int y1, int x2, int y2, int col) {
+    dlFillRectangleFloat(col, (float)w_x + (float)FMUL(x1 - m_x, scale_mtowx) * (1.0f / 65536.0f),
+                         (float)w_y + (float)FMUL(y1 - m_y, scale_mtowy) * (1.0f / 65536.0f),
+                         (float)w_x + (float)FMUL(x2 - m_x, scale_mtowx) * (1.0f / 65536.0f),
+                         (float)w_y + (float)FMUL(y2 - m_y, scale_mtowy) * (1.0f / 65536.0f));
+}
 
 __asm__(".include \"asm/fn/mmDrawLine.s\"");
 

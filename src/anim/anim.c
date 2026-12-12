@@ -173,9 +173,94 @@ void calGlobalMatrices(CalOb *ob, float (*mtx)[16], int idx, int parent) {
     }
 }
 void sceVu0CopyMatrix(float *dst, float *src);
-__asm__(".include \"asm/fn/calDoubleFillets.s\"");
-__asm__(".include \"asm/fn/calDoubleFilletTrans.s\"");
-__asm__(".include \"asm/fn/getKeyFrames.s\"");
+typedef struct {
+    float (*mtx)[16];
+} CalDoubleAlt;
+
+typedef struct {
+    CalModel *model;
+    union {
+        float (*mtx)[16];
+        float *f;
+    } u;
+    unsigned char pad8[80];
+    CalDoubleAlt *alt;
+} CalDoubleOb;
+
+void calInbetweenMatrix(float t, float *a, float *b, float *c, CalDoubleOb *ob);
+
+void calDoubleFillets(CalDoubleOb *ob, int idx, float t) {
+    CalPart *parts = (CalPart *)((unsigned char *)ob->model - ob->model->numparts * 80);
+    CalPart *p = &parts[idx];
+    if (p->type == 2) {
+        CalPart *c = &parts[p->child];
+        register int m asm("$8") = p->mtxidx;
+        calInbetweenMatrix(t, ob->alt->mtx[c->mtxidx], ob->u.mtx[c->mtxidx], ob->u.mtx[m], ob);
+    }
+    if (p->child >= 0 && p->type != 3) {
+        calDoubleFillets(ob, p->child, t);
+    }
+    if (p->next >= 0) {
+        calDoubleFillets(ob, p->next, t);
+    }
+}
+
+void calDoubleFilletTrans(CalDoubleOb *ob, int idx) {
+    CalPart *parts = (CalPart *)((unsigned char *)ob->model - ob->model->numparts * 80);
+    CalPart *p = &parts[idx];
+    if (p->type == 2) {
+        CalPart *c = &parts[p->child];
+        ob->u.mtx[p->mtxidx][12] = ob->u.mtx[c->mtxidx][12];
+        ob->u.mtx[p->mtxidx][13] = ob->u.mtx[c->mtxidx][13];
+        ob->u.mtx[p->mtxidx][14] = ob->u.mtx[c->mtxidx][14];
+    }
+    if (p->child >= 0 && p->type != 3) {
+        calDoubleFilletTrans(ob, p->child);
+    }
+    if (p->next >= 0) {
+        calDoubleFilletTrans(ob, p->next);
+    }
+}
+typedef struct {
+    int unk0;
+    int frameCount;
+    int unk8;
+    int prop;
+    float endFrame;
+    int *keys;
+} AnimKeyEntry;
+
+typedef struct {
+    int anim;
+    float frame;
+} AnimKeyRef;
+
+void getKeyFrames(int i, AnimKeyRef *r, int *k0, int *k1) {
+    AnimKeyEntry *a = (AnimKeyEntry *)pAnimations[r->anim];
+    float frame = r->frame;
+    float end = a->endFrame;
+    if (frame == 0.0f || a->frameCount == 1) {
+        *k0 = *k1 = 0;
+        return;
+    }
+    if (frame == end) {
+        *k0 = *k1 = a->frameCount - 1;
+        return;
+    }
+    *k0 = *k1 = 0;
+    for (i = a->frameCount - 2; i >= 0; i--) {
+        float t = a->keys[i] / 60.0f;
+        if (t < r->frame) {
+            *k0 = i;
+            *k1 = i + 1;
+            break;
+        }
+        if (frame == t) {
+            *k0 = *k1 = i;
+            break;
+        }
+    }
+}
 __asm__(".include \"asm/fn/setAnim.s\"");
 __asm__(".include \"asm/fn/extractAnimData.s\"");
 __asm__(".include \"asm/fn/extractAnimRoot.s\"");

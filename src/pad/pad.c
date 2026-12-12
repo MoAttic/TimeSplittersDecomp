@@ -66,6 +66,14 @@ int curpad __attribute__((section(".sdata"))) = 0;
 int curpadnum __attribute__((section(".sdata"))) = -1;
 int lastpadnum __attribute__((section(".sdata"))) = -1;
 int curhall __attribute__((section(".sdata"))) = 0;
+__asm__(
+    ".pushsection .sdata,\"aw\",@progbits\n"
+    ".globl padFlagOneFmt\n"
+    ".set padFlagOneFmt, . + 0x4\n"
+    ".globl padFlagZeroFmt\n"
+    ".set padFlagZeroFmt, . + 0xc\n"
+    ".popsection"
+);
 __asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_0060.s\"");
 int numpads __attribute__((section(".sdata"))) = 0;
 int numlinks __attribute__((section(".sdata"))) = 0;
@@ -327,7 +335,23 @@ int counthallpads(int hall) {
     }
     return count;
 }
-__asm__(".include \"asm/fn/padFlagsToString.s\"");
+
+extern char padFlagOneFmt[];
+extern char padFlagZeroFmt[];
+int sprintf(char *s, const char *fmt, ...);
+char *padFlagsToString(int flags, int n, char *buf) {
+    char *p = buf;
+    int i;
+    for (i = n - 1; i >= 0; i--) {
+        if ((flags >> i) & 1) {
+            sprintf(p, padFlagOneFmt);
+        } else {
+            sprintf(p, padFlagZeroFmt);
+        }
+        p++;
+    }
+    return buf;
+}
 
 void padTogglePadFlag(Pad *p, int flag) {
     if (p->flags & flag) {

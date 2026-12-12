@@ -156,6 +156,27 @@ extern u8 disptunenums[];
 void frontPageSet(int idx, void *pd);
 
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/data.s\"");
+#ifdef VERSION_US_1_1
+__asm__(
+    ".pushsection .rodata,\"a\",@progbits\n"
+    ".globl mmDeletingText\n"
+    ".set mmDeletingText, . + 0x160\n"
+    ".globl mmMapsPath\n"
+    ".set mmMapsPath, . + 0x170\n"
+    ".popsection\n"
+    ".pushsection .sdata,\"aw\",@progbits\n"
+    ".globl mmSavingText\n"
+    ".set mmSavingText, . + 0xa0\n"
+    ".popsection"
+);
+#else
+__asm__(
+    ".pushsection .rodata,\"a\",@progbits\n"
+    ".globl mmMapsPath\n"
+    ".set mmMapsPath, . + 0x10\n"
+    ".popsection"
+);
+#endif
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/sdata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/sbss.s\"");
@@ -175,7 +196,53 @@ void mmExitMenu(PageInfo *page) {
 }
 __asm__(".include \"asm/fn/drawmenuitemtext.s\"");
 __asm__(".include \"asm/fn/draw_mi.s\"");
-__asm__(".include \"asm/fn/menuitemmake.s\"");
+
+typedef struct { short x, y, w, h; unsigned short id, flags; void (*gfx)(void *); void *unk10; char *unk14; } IBx;
+typedef struct { char *text; u16 ox, oy; u16 id, fl; void *data; int pad[4]; } IIt;
+typedef struct { short x, y; } IPt;
+extern int menuitem_bigfont;
+extern int cur_language;
+extern char **languages[];
+int textSelect(int f);
+void textSize(int *w, int *h, char *s);
+void makebox(IBx *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *));
+void draw_mi(void *);
+void menuitemmake(IBx *b, IPt *p, IIt *it) {
+    int x = p->x;
+    int y = p->y;
+    int sz[2];
+    sz[0] = 0;
+    sz[1] = 0;
+    if (it->text) {
+        int sel = (it->fl & 0x100) ? textSelect(menuitem_bigfont) : -1;
+#ifdef VERSION_US_1_1
+        textSize(&sz[0], &sz[1], it->text);
+#else
+        if ((int)it->text < 1246) {
+            textSize(&sz[0], &sz[1], languages[cur_language][(int)it->text]);
+        } else {
+            textSize(&sz[0], &sz[1], it->text);
+        }
+#endif
+        if (sel != -1) {
+            textSelect(sel);
+        }
+    }
+    if (it->fl & 4) {
+        sz[0] = (it->fl & 0x8000) ? 252 : 332;
+    }
+    makebox(b, x, y, sz[0], sz[1], it->id, 0, draw_mi);
+    b->unk10 = it;
+#ifdef VERSION_US_1_1
+    b->unk14 = it->text;
+#else
+    if ((int)it->text < 1246) {
+        b->unk14 = languages[cur_language][(int)it->text];
+    } else {
+        b->unk14 = it->text;
+    }
+#endif
+}
 __asm__(".include \"asm/fn/menulistmake.s\"");
 __asm__(".include \"asm/fn/menumake.s\"");
 #ifdef VERSION_EU
@@ -442,7 +509,43 @@ int CircleYesTriangleNo(void) {
     }
     return 0;
 }
-__asm__(".include \"asm/fn/updateDir.s\"");
+
+extern int *mapdir1;
+extern int cur_language;
+extern char **languages[];
+extern char mmMapsPath[];
+#ifdef VERSION_US_1_1
+extern char mmDeletingText[];
+extern char mmSavingText[];
+#endif
+int mmfileDirSize(void);
+int crcCalc(void *p, int n);
+void mcseqSave(int a, char *name, int b, char *path, void *dir, int size, int c);
+void updateDir(int a) {
+    char *p = (char *)mapdir1 + 4;
+    char *name;
+    mapdir1[1] = mapdir1[1] + 1;
+    mapdir1[0] = crcCalc(p, mmfileDirSize() - 4);
+#ifdef VERSION_US_1_1
+    if (a) {
+        name = mmDeletingText;
+    } else {
+        name = mmSavingText;
+    }
+#else
+    if (a) {
+        name = languages[cur_language][474];
+    } else {
+        name = languages[cur_language][473];
+    }
+#endif
+    mcseqSave(3, name, 0, mmMapsPath, mapdir1, mmfileDirSize(), 0);
+    editflags &= 0xfffdffff;
+    mm_mfstate = 14;
+    if (a) {
+        editflags |= 0x20000;
+    }
+}
 __asm__(".include \"asm/fn/mapfile_pageDraw.s\"");
 __asm__(".include \"asm/fn/mapfile_pageTick.s\"");
 void mmStartMainMenu(void) {

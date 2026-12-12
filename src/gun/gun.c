@@ -183,7 +183,39 @@ void gunReset(void) {
     gunRestart();
 }
 
-__asm__(".include \"asm/fn/getnextcombo.s\"");
+int getnextcombo(GunChr *chr) {
+    int lo = 0;
+    int idx;
+    int i;
+    if (curgameparms[20] & 0x20) {
+        if (curgameparms[17] == 0) {
+            lo = chr->ammo[3] > 0;
+        }
+    }
+    for (i = 0, idx = -1; i < 33; i++) {
+        if (gunsinventory[i] == chr->combo) {
+            idx = i;
+        }
+    }
+    i = idx;
+    idx++;
+    if (idx >= 33) {
+        idx = lo;
+    }
+    for (;;) {
+        if (gunShouldSwitchTo((GunHand *)chr, gunsinventory[idx])) {
+            break;
+        }
+        if (i == idx) {
+            break;
+        }
+        idx++;
+        if (idx >= 33) {
+            idx = lo;
+        }
+    }
+    return (i != idx) ? gunsinventory[idx] : chr->combo;
+}
 int getmostpowerfulcombo(GunHand *g) {
     int best = 0;
     int bestscore = 100;

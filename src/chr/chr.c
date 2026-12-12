@@ -392,7 +392,49 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.01c4_01d0.s\"");
 #else
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.01a4_01b0.s\"");
 #endif
-__asm__(".include \"asm/fn/chrSelectTeam.s\"");
+typedef struct {
+    int idx;
+    int pad4[4];
+    unsigned int col;
+    int team;
+} ChrSelect;
+
+typedef struct {
+    int unk0;
+    unsigned int col;
+} ChrTeamCol;
+
+extern ChrTeamCol teamdata[];
+extern unsigned int charcolours[];
+
+void chrSelectTeam(ChrSelect *chr) {
+    int idx = chr->idx;
+    int team;
+    if (lvlevelnum == 25) {
+    t5:
+        chr->team = 5;
+        chr->col = (teamdata - 1)[5].col;
+        return;
+    }
+    switch (curgameparms[18]) {
+    case 6:
+        goto t5;
+    case 7:
+        chr->team = 5;
+        chr->col = (teamdata - 1)[5].col;
+        break;
+    case 1: case 2: case 3: case 4: case 5:
+        if (curgameparms[20] & 1) {
+            team = ((unsigned char *)curgameparms)[35 + idx];
+            chr->team = team;
+            chr->col = (teamdata - 1)[team].col;
+        } else {
+            chr->team = idx + 1;
+            chr->col = charcolours[idx % 14];
+        }
+        break;
+    }
+}
 __asm__(".include \"asm/fn/chrPreload.s\"");
 
 void chrResetAmmo(u8 *chr) {
