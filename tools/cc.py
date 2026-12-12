@@ -164,10 +164,11 @@ def lui_constant(text):
 
 
 def lis_slots(body):
-    """The GNU assembler moves the mtc1 of li.s into the empty delay slot of the jump or branch that follows it.
-    The Sony assembler never does: in all three programs no mtc1 from $1 is in a delay slot. So when the
-    compiler leaves the slot of a branch or jump to the assembler and li.s comes just before it, the slot gets a
-    nop. Constants that li.s loads from .lit4 are left alone."""
+    """The GNU assembler moves the mtc1 of li.s or a float compare c.<cond>.s into the empty delay slot of the jump or
+    branch that follows it. The Sony assembler never does: in all three programs no mtc1 from $1 is in a delay slot,
+    and c.<cond>.s stays ahead of an unordered branch with a nop in the slot. So when the compiler leaves the slot of a
+    branch or jump to the assembler and li.s or c.<cond>.s comes just before it, the slot gets a nop. Constants that
+    li.s loads from .lit4 are left alone."""
     out = []
     reorder = True
     n = 0
@@ -177,7 +178,7 @@ def lis_slots(body):
         if m:
             reorder = not m.group(1)
         i = insn(body[n])
-        if reorder and i and i[0] == "li.s" and len(i[1]) == 2 and lui_constant(i[1][1]):
+        if reorder and i and ((i[0] == "li.s" and len(i[1]) == 2 and lui_constant(i[1][1])) or re.match(r"^c\.\w+\.s$", i[0])):
             k = n + 1
             while k < len(body) and (not body[k].strip() or body[k].strip().startswith("#")):
                 k += 1

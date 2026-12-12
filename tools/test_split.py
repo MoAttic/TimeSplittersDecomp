@@ -141,6 +141,32 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$4,$5"))
         self.assertEqual(r5900_mult("\tmult\t$4,$3"), "\tmult\t$4,$3")
 
+    def test_lis_slots_keeps_float_compare_out_of_reorder_branch_slot(self):
+        lines = [
+            "\tc.lt.s\t$f0,$f1",
+            "\tb\t$L120",
+            "\t.set\tnoreorder",
+            "\tc.lt.s\t$f0,$f1",
+            "\tb\t$L368",
+            "\tli\t$2,1",
+            "\t.set\treorder",
+        ]
+        self.assertEqual(
+            lis_slots(lines),
+            [
+                "\tc.lt.s\t$f0,$f1",
+                "\t.set\tnoreorder",
+                "\tb\t$L120",
+                "\tnop",
+                "\t.set\treorder",
+                "\t.set\tnoreorder",
+                "\tc.lt.s\t$f0,$f1",
+                "\tb\t$L368",
+                "\tli\t$2,1",
+                "\t.set\treorder",
+            ],
+        )
+
     def test_r5900_sqrt_encodes_ft_field_and_respects_inline_macro(self):
         lines = [
             "\tsqrt.s\t$f0,$f12",
