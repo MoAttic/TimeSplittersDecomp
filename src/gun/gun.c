@@ -585,11 +585,11 @@ void updateFuse(FuseGun *g, float frac) {
     }
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/gun/gun.c.0/lit4.0100_01b0.s\"");
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0100_0198.s\"");
 #elif defined(VERSION_EU)
-__asm__(".include \"asm/data/gun/gun.c.0/lit4.011c_01cc.s\"");
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.011c_01b4.s\"");
 #else
-__asm__(".include \"asm/data/gun/gun.c.0/lit4.0108_01b8.s\"");
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0108_01a0.s\"");
 #endif
 void gunSetPlayerZoom(GunZoomPlayer *chr, int id) {
     GunInfo *g = &guns[id];
@@ -597,39 +597,6 @@ void gunSetPlayerZoom(GunZoomPlayer *chr, int id) {
     chr->fov2 = g->fov2;
 }
 __asm__(".include \"asm/fn/gunUpdate.s\"");
-__asm__(".include \"asm/fn/gunCreatePlayerGun.s\"");
-int gunIsLeftGunVisible(GunFlashChr *hand) {
-    GunChr *chr = currentplayer->prop->chr;
-    if (gunLeftHandAble((GunHand *)chr) && hand->type != 0 && chr->right.type == guncombos[chr->combo].right) {
-        return 1;
-    }
-    return 0;
-}
-
-void gunDetonateRemoteMines(GunChr *chr) {
-    int i;
-    int det = 0;
-    for (i = 0; i < 20; i++) {
-        if (chr->mines[i] != 0) {
-            bulletExplodeRemoteMine(chr->mines[i]);
-            chr->mines[i] = 0;
-            det = 1;
-        }
-    }
-    if (det) {
-        soundStart(195, 0);
-    }
-    if (chr->ammo[11] <= 0) {
-        changeToComboWithAmmo((GunHand *)chr);
-    }
-}
-void gunChrMuzzleOff(GunProp *p, int hand) {
-    GunChr *chr = p->chr;
-    GunFlashChr *gh = hand ? &chr->left : &chr->right;
-    if (gh->info != 0) {
-        gh->info->ob->flags &= ~3;
-    }
-}
 typedef struct {
     unsigned char pad0[16];
     unsigned int flags;
@@ -693,6 +660,129 @@ extern int viewguns;
 GcuProp *propNew(int model, float x, float y, float z, float w);
 void propDelete(GcuProp *p);
 void propSetAttached(GcuProp *p, GcuObj *obj, int part, int mode);
+typedef struct {
+    unsigned char pad0[12];
+    int room;
+    unsigned int flags;
+    unsigned char pad14[12];
+    void *inst;
+    unsigned char pad24[100];
+    int unk88;
+    int unk8c;
+} CpgOb;
+
+typedef struct {
+    int index;
+    unsigned char pad4[16];
+    unsigned int flags;
+    unsigned char pad18[240];
+    float fov;
+    float fov1;
+    float fov2;
+    unsigned char pad114[108];
+    GcuOwner *prop;
+} CpgPlayer;
+
+typedef struct {
+    int obj;
+    int model;
+    unsigned char pad8[36];
+    float fov1;
+    float fov2;
+} CpgInfo;
+
+CpgOb *gunNew(int obj, float x, float y, float z, float w);
+void obInstSetAnim(void *inst, int anim, float t);
+int gunReloadCore3(GunChr *chr, GcuHand *hand, ResetGun *g) __asm__("gunReloadCore");
+
+void gunCreatePlayerGun(ResetGun *g, GcuHand *hand, int left) {
+    CpgInfo *info = (CpgInfo *)&guns[hand->type];
+    GcuChr *chr = ((CpgPlayer *)currentplayer)->prop->chr;
+    CpgOb *ob;
+    GcuOwner *p;
+    int i;
+    float fov1;
+    if (hand->prop) {
+        propDelete(hand->prop);
+        hand->prop = 0;
+    }
+    if (left) {
+        if (chr->right.type != guncombos[chr->combo].right) {
+            return;
+        }
+    }
+    if (!left || gunLeftHandAble((GunHand *)chr)) {
+        ob = gunNew(info->obj, 0.0f, -100.0f, 0.0f, 0.0f);
+        ob->unk8c = 2;
+        ob->unk88 = 2;
+        ob->room = ((CpgPlayer *)currentplayer)->index + 201;
+        ob->flags |= 0x40000000;
+        g->unkc = (ResetGunSub *)ob;
+        obInstSetAnim(ob->inst, 1, 0.0f);
+        hand->prop = propNew(info->model, -8.6f, 1.0f, -9.3f, 0.0f);
+        p = ((CpgPlayer *)currentplayer)->prop;
+        propSetAttached(hand->prop, p->obj, left ? p->obj->sub->left : p->obj->sub->right, left ? 2 : 1);
+        hand->prop->pos[0] = ((CpgPlayer *)currentplayer)->prop->x;
+        hand->prop->pos[1] = ((CpgPlayer *)currentplayer)->prop->y;
+        hand->prop->pos[2] = ((CpgPlayer *)currentplayer)->prop->z;
+        resetPlayerGun(g, (ResetGunOwner *)hand);
+        for (i = 14; i >= 0; i--) {
+            hand->clip[i] = 0;
+        }
+        gunReloadCore3((GunChr *)((CpgPlayer *)currentplayer)->prop->chr, hand, g);
+        resetPlayerGunReload(g, (GunFlashChr *)hand);
+        fov1 = info->fov1;
+        ((CpgPlayer *)currentplayer)->fov1 = fov1;
+        ((CpgPlayer *)currentplayer)->fov2 = info->fov2;
+        if (((CpgPlayer *)currentplayer)->flags & 2) {
+            ((CpgPlayer *)currentplayer)->fov = fov1;
+        } else {
+            ((CpgPlayer *)currentplayer)->fov1 = ((CpgPlayer *)currentplayer)->fov;
+            ((CpgPlayer *)currentplayer)->fov = 60.0f;
+        }
+    } else {
+        g->unk0 = 0;
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.01a0_01b0.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.01bc_01cc.s\"");
+#else
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.01a8_01b8.s\"");
+#endif
+int gunIsLeftGunVisible(GunFlashChr *hand) {
+    GunChr *chr = currentplayer->prop->chr;
+    if (gunLeftHandAble((GunHand *)chr) && hand->type != 0 && chr->right.type == guncombos[chr->combo].right) {
+        return 1;
+    }
+    return 0;
+}
+
+void gunDetonateRemoteMines(GunChr *chr) {
+    int i;
+    int det = 0;
+    for (i = 0; i < 20; i++) {
+        if (chr->mines[i] != 0) {
+            bulletExplodeRemoteMine(chr->mines[i]);
+            chr->mines[i] = 0;
+            det = 1;
+        }
+    }
+    if (det) {
+        soundStart(195, 0);
+    }
+    if (chr->ammo[11] <= 0) {
+        changeToComboWithAmmo((GunHand *)chr);
+    }
+}
+void gunChrMuzzleOff(GunProp *p, int hand) {
+    GunChr *chr = p->chr;
+    GunFlashChr *gh = hand ? &chr->left : &chr->right;
+    if (gh->info != 0) {
+        gh->info->ob->flags &= ~3;
+    }
+}
 int gunRightHandAble(GunHand *g);
 
 void gunChrUpdate(GcuOwner *p, int left) {

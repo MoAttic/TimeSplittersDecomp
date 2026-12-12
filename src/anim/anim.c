@@ -454,7 +454,37 @@ int curAnim(AnimChr *a, int slot) {
     return 0;
 }
 #ifndef VERSION_US_1_1
-__asm__(".include \"asm/fn/curAnimBases.s\"");
+int curAnimBases(AnimChr *a, int slot) {
+    int s;
+    int s3;
+    int s113;
+    if (a->sub != 0 && a->sub->unk8 == 0 && ((unsigned int)(s3 = slot - 3) < 11 || (unsigned int)(s113 = slot - 113) < 11)) {
+        s113 = slot - 113;
+        if (slot >= 113 && (unsigned int)(a->cur->slot1 - 113) < 330) {
+            return (a->cur->slot1 - 113) % 11 == s113;
+        }
+        if (slot < 14 && a->cur->slot1 >= 3 && a->cur->slot1 < 333) {
+            return (a->cur->slot1 - 3) % 11 == s3;
+        }
+        if (slot >= 113 && (unsigned int)(a->cur->flag - 113) < 330) {
+            return (a->cur->flag - 113) % 11 == s113;
+        }
+        if (slot < 14 && a->cur->flag >= 3 && a->cur->flag < 333) {
+            return (a->cur->flag - 3) % 11 == s3;
+        }
+    } else {
+        s = slot;
+    }
+    if ((unsigned int)(s - 443) < 32) {
+        if (a->cur->unk58->mode == 1) {
+            s += 38;
+        }
+    }
+    if (a->cur->slot1 == s || a->cur->flag == s) {
+        return 1;
+    }
+    return 0;
+}
 #endif
 int curAnimSlot1(AnimChr *a, int slot) {
     if (a->sub->unk8 == 0) {
