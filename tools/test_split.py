@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops, gp_rel_la, hazards, lis_slots, lui_constant, r5900_hilo_div, r5900_mult, r5900_sqrt  # noqa: E402
+from cc import compare_nops, div_nops, gp_rel_la, hazards, lis_slots, lui_constant, r5900_hilo_div, r5900_mult, r5900_sqrt  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -163,6 +163,28 @@ class MultiVersionHelpers(unittest.TestCase):
                 "\tc.lt.s\t$f0,$f1",
                 "\tb\t$L368",
                 "\tli\t$2,1",
+                "\t.set\treorder",
+            ],
+        )
+
+    def test_compare_nops_inserts_nop_before_label_and_bc1(self):
+        lines = [
+            "\tc.lt.s\t$f0,$f3",
+            "$L120:",
+            "\t.set\tnoreorder",
+            "\tbc1tl\t$L100",
+            "\tsw\t$4,0($6)",
+            "\t.set\treorder",
+        ]
+        self.assertEqual(
+            compare_nops(lines),
+            [
+                "\tc.lt.s\t$f0,$f3",
+                "\tnop",
+                "$L120:",
+                "\t.set\tnoreorder",
+                "\tbc1tl\t$L100",
+                "\tsw\t$4,0($6)",
                 "\t.set\treorder",
             ],
         )

@@ -89,12 +89,29 @@ def label_nops(body):
 
 
 def compare_nops(body):
-    """The compiler marks the delay after a float compare with a #nop comment. The Sony assembler makes it a nop."""
+    """The compiler marks the delay after a float compare with a #nop comment. The Sony assembler makes it a nop.
+    When a float compare sits just before a label followed by bc1t/bc1f/bc1tl/bc1fl with no #nop, the Sony assembler
+    also puts a nop ahead of the label."""
     out = list(body)
-    for n in range(1, len(out)):
-        i = insn(out[n - 1])
-        if out[n].strip() == "#nop" and i and re.match(r"^c\.\w+\.s$", i[0]):
-            out[n] = "\tnop"
+    n = 0
+    while n < len(out):
+        i = insn(out[n])
+        if i and re.match(r"^c\.\w+\.s$", i[0]):
+            if n + 1 < len(out) and out[n + 1].strip() == "#nop":
+                out[n + 1] = "\tnop"
+            else:
+                k = n + 1
+                while k < len(out) and not insn(out[k]) and not out[k].strip().endswith(":"):
+                    k += 1
+                if k < len(out) and out[k].strip().endswith(":"):
+                    m = k + 1
+                    while m < len(out) and not insn(out[m]):
+                        m += 1
+                    j = insn(out[m]) if m < len(out) else None
+                    if j and re.match(r"^bc1[tf]l?$", j[0]):
+                        out.insert(k, "\tnop")
+                        n += 1
+        n += 1
     return out
 
 
