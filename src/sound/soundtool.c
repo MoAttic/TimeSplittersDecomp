@@ -175,7 +175,7 @@ static void message_pageDraw(void) __asm__("message_pageDraw__00206b08");
 static int defaultmessagetick(void) __asm__("defaultmessagetick__00206b68");
 static void message_pageTick(void) __asm__("message_pageTick__00206b90");
 void startMessage(char *msg, u32 col, int (*fn)(void));
-void envelope_draw(int x, int y, int w, int h);
+void envelope_draw(FrontBox *box);
 void adsrvalue_draw(FrontBox *box);
 void main_pageDraw(PageInfo *page);
 static void main_pageTick(PageInfo *page) __asm__("main_pageTick__002073c0");
@@ -478,7 +478,31 @@ PageDef main_page __asm__("main_page__00329710") __attribute__((section(".data")
 };
 #endif
 
-__asm__(".include \"asm/fn/envelope_draw.s\"");
+extern void dlFillRectangle(int x0, int y0, int x1, int y1, u32 colour);
+extern void dlDrawLine(int x0, int y0, int x1, int y1, u32 colour);
+
+void envelope_draw(FrontBox *box)
+{
+    int width = box->w;
+    int x1;
+    int x0 = box->x;
+    int height = box->h;
+    int y1;
+    int y0 = box->y;
+    int innerLeft, innerRight;
+
+    x1 = x0 + width;
+    y1 = y0 + height;
+    dlFillRectangle(x0, y0, x1, y1, 0x3480);
+    innerLeft = x0 + 1;
+    innerRight = x1 - 1;
+    dlFillRectangle(x0, y0, x0, y1, 0x385c80);
+    dlFillRectangle(x1, y0, x1, y1, 0x385c80);
+    dlFillRectangle(innerLeft, y0, innerRight, y0, 0x385c80);
+    dlFillRectangle(innerLeft, y1, innerRight, y1, 0x385c80);
+    y0 = box->y + box->h - box->h * snd.adsr[3] / 15;
+    dlDrawLine(x0, y0, x1, y0, 0x64501e80);
+}
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/adsrvalue_draw.s\"");

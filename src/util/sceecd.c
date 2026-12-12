@@ -71,7 +71,39 @@ int SCEECdSearchFile(int result[2], const char *path)
 	}
 	return -3;
 }
-__asm__(".include \"asm/fn/IsFileInDir.s\"");
+extern int strcmp(const char *a, const char *b);
+/* Directory records use the full EE return register before narrowing. */
+extern long long readDirectoryInt(int sector, int offset) __asm__("makeInt");
+
+int IsFileInDir(int *lba, int *sectors, const char *name)
+{
+	int offset;
+	for (offset = 0; offset < *sectors; offset++) {
+		int sector = *lba + offset;
+		const unsigned char *data = loadbuf + (sector - 16) * 2048;
+		int entry = 0;
+		while (data[entry]) {
+			char filename[16];
+			int end = entry + 32 + data[entry + 32];
+			int character = entry + 33;
+			int length = 0;
+			while (character <= end) {
+				filename[length++] = data[character++];
+			}
+			filename[length] = 0;
+			if (strcmp(filename, name) == 0) {
+				long long start = readDirectoryInt(sector, entry + 2);
+				long long bytes = readDirectoryInt(sector, entry + 10);
+				*lba = (int)start;
+				*sectors = bytes >> 11;
+				return (int)bytes;
+			}
+			entry += data[entry];
+		}
+	}
+	return 0;
+}
+
 __asm__(".include \"asm/fn/makeInt.s\"");
 __asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");
 __asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");

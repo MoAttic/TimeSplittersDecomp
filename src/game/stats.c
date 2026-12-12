@@ -68,7 +68,39 @@ void StatsReset(void) {
         matchstats[i].unk550 = 0;
     }
 }
-__asm__(".include \"asm/fn/StatsResetStruct.s\"");
+void StatsResetStruct(PlayerStats *s) {
+    register float (*gunbase)[5] __asm__ ("$5") = s->gunstats;
+    float (*gunstats)[5];
+    register float (*charstats)[6] __asm__ ("$6") = s->charstats;
+    int i;
+    int j;
+    float *value;
+    /* Keep the two array bases in their original argument registers. */
+    __asm__ volatile ("" : : "r" (gunbase), "r" (charstats));
+    i = 68;
+    value = s->vals + 68;
+    for (; i >= 0; i--) {
+        *value = 0.0f;
+        value = (float *)((unsigned int)value - sizeof(*value));
+    }
+    gunstats = gunbase;
+    s->vals[66] = statsFloatLimits[0];
+    for (i = 0; i < 33; i++) {
+        value = gunstats[i] + 4;
+        for (j = 4; j >= 0; j--) {
+            *value = 0.0f;
+            value = (float *)((unsigned int)value - sizeof(*value));
+        }
+    }
+    for (i = 0; i < 14; i++) {
+        value = charstats[i] + 5;
+        for (j = 5; j >= 0; j--) {
+            *value = 0.0f;
+            value = (float *)((unsigned int)value - sizeof(*value));
+        }
+    }
+}
+
 void StatsRestart(void) {
     StatsReset();
 }

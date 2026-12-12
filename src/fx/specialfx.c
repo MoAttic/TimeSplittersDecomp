@@ -120,7 +120,65 @@ void specialfxEnd(void) {
     }
 }
 __asm__(".include \"asm/fn/specialfxCreate.s\"");
-__asm__(".include \"asm/fn/specialfxNew.s\"");
+void *specialfxCreate(int type, const float *pos, const float *dir, const float *vel,
+    int room, int owner, void *arg, int group);
+
+void *specialfxNew(int type, const float *pos, const float *dir, const float *vel,
+    int room, int owner, void *arg) {
+#ifndef VERSION_US_1_1
+    register void *effect __asm__("$17") = 0;
+#else
+    void *effect;
+#endif
+    int group = -1;
+    register int slot __asm__("$3") = 0;
+    int i;
+    SpecialFxGroup *entry = fxgroups;
+#ifndef VERSION_US_1_1
+    __asm__("" : : "r"(entry));
+    __asm__("" : "+r"(effect));
+    slot = (int)effect;
+#endif
+
+    do {
+        __asm__("" : "+r"(slot), "+r"(entry));
+        if (group < 0 && entry->type == -1) {
+            group = slot;
+        }
+        entry++;
+    } while (++slot < 56);
+#ifdef VERSION_US_1_1
+    if (group < 0) {
+        return 0;
+    }
+    {
+#else
+    if (group >= 0) {
+#endif
+        for (i = 3; i >= 0; i--) {
+            fxgroups[group].props[i] = 0;
+        }
+        for (i = 1; i >= 0; i--) {
+            fxgroups[group].particles[i] = 0;
+        }
+        effect = specialfxCreate(type, pos, dir, vel, room, owner, arg, group);
+#ifdef VERSION_US_1_1
+        if (effect) {
+            return effect;
+        }
+        specialfxFree(group);
+#else
+        if (!effect) {
+            specialfxFree(group);
+        }
+#endif
+    }
+#ifdef VERSION_US_1_1
+    return 0;
+#else
+    return effect;
+#endif
+}
 void specialfxFreePtr(void *p) {
     int i;
     if (p != 0) {
@@ -162,7 +220,38 @@ void specialfxFree(int idx) {
 __asm__(".include \"asm/fn/quadRenderAligned.s\"");
 __asm__(".include \"asm/fn/specialfxTimeSplitterRadiusGfx.s\"");
 __asm__(".include \"asm/fn/specialfxTimeSplitterHandsGfx.s\"");
-__asm__(".include \"asm/fn/specialfxBlastRadius.s\"");
+typedef struct {
+    unsigned char pad[1764];
+    void *viewMatrix;
+} SpecialFxPlayer;
+
+extern SpecialFxPlayer *currentplayer;
+void quadRenderAligned(int texture, void *matrix, float points[4][4], int width, int height,
+    unsigned int c0, unsigned int c1, unsigned int c2, unsigned int c3, float u, float v);
+
+void specialfxBlastRadius(const float *position, float time, float start, float duration, float height) {
+    if (time >= start && time < start + duration) {
+        float points[4][4];
+        float progress = (time - start) / duration;
+        float y = position[1] + height;
+        float radius = progress * 3.0f;
+        unsigned int color = ((unsigned int)(int)(127.0f - 127.0f * progress) << 24) | 0x003f6a7f;
+        points[0][0] = position[0] - radius;
+        points[0][1] = y;
+        points[0][2] = position[2] + radius;
+        points[1][0] = position[0] + radius;
+        points[1][1] = y;
+        points[1][2] = position[2] + radius;
+        points[2][0] = position[0] - radius;
+        points[2][1] = y;
+        points[2][2] = position[2] - radius;
+        points[3][0] = position[0] + radius;
+        points[3][1] = y;
+        points[3][2] = position[2] - radius;
+        quadRenderAligned(tsblastnum, currentplayer->viewMatrix, points, 128, 128,
+            color, color, color, color, 0.0f, 0.0f);
+    }
+}
 void specialfxGfx(void) {
     int i;
     for (i = 0; i < 56; i++) {

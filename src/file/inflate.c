@@ -84,10 +84,153 @@ void AllocReset(void)
 
 __asm__(".include \"asm/fn/huft_build.s\"");
 __asm__(".include \"asm/fn/inflate_codes.s\"");
-__asm__(".include \"asm/fn/inflate_stored.s\"");
-__asm__(".include \"asm/fn/inflate_fixed.s\"");
+void FlushOut(void);
+
+int inflate_stored(void)
+{
+	unsigned int out = outcnt;
+	unsigned int bits = bk;
+	unsigned int buffer = bb;
+	unsigned int len = bits & 7;
+
+	bits -= len;
+	buffer >>= len;
+
+	while (bits < 16) {
+		if ((unsigned int)inptr < insize) {
+			buffer |= (unsigned int)inbuf[inptr++] << bits;
+		} else {
+			buffer |= ~0U << bits;
+		}
+		bits += 8;
+	}
+	len = buffer & 0xffff;
+	bits -= 16;
+	buffer >>= 16;
+
+	while (bits < 16) {
+		if ((unsigned int)inptr < insize) {
+			buffer |= (unsigned int)inbuf[inptr++] << bits;
+		} else {
+			buffer |= ~0U << bits;
+		}
+		bits += 8;
+	}
+	if (len != (~buffer & 0xffff)) {
+		exit(1);
+	}
+	buffer >>= 16;
+	bits -= 16;
+
+	while (len--) {
+		while (bits < 8) {
+			if ((unsigned int)inptr < insize) {
+				buffer |= (unsigned int)inbuf[inptr++] << bits;
+			} else {
+				buffer |= ~0U << bits;
+			}
+			bits += 8;
+		}
+		slide[out++] = buffer;
+		if (out == 0x8000) {
+			outcnt = out;
+			FlushOut();
+			out = 0;
+		}
+		buffer >>= 8;
+		bits -= 8;
+	}
+	bb = buffer;
+	bk = bits;
+	outcnt = out;
+	return 0;
+}
+
+int inflate_fixed(void)
+{
+	unsigned int lengths[288];
+	void *literalTable;
+	int literalBits;
+	void *distanceTable;
+	int distanceBits;
+	int i;
+	int status;
+
+	for (i = 0; i < 144; i++) {
+		lengths[i] = 8;
+	}
+	for (; i < 256; i++) {
+		lengths[i] = 9;
+	}
+	for (; i < 280; i++) {
+		lengths[i] = 7;
+	}
+	for (; i < 288; i++) {
+		lengths[i] = 8;
+	}
+	literalBits = 7;
+	status = huft_build(lengths, 288, 257, cplens, cplext, &literalTable, &literalBits);
+	if (status != 0) {
+		return status;
+	}
+	for (; status < 30; status++) {
+		lengths[status] = 5;
+	}
+	distanceBits = 5;
+	status = huft_build(lengths, 30, 0, cpdist, cpdext, &distanceTable, &distanceBits);
+	if (status >= 2) {
+		return status;
+	}
+	return inflate_codes(literalTable, distanceTable, literalBits, distanceBits) != 0;
+}
+
 __asm__(".include \"asm/fn/inflate_dynamic.s\"");
-__asm__(".include \"asm/fn/inflate_block.s\"");
+
+int inflate_block(int *last)
+{
+	unsigned int bits = bk;
+	unsigned int buffer = bb;
+	unsigned int type;
+
+	while (bits < 1) {
+		if ((unsigned int)inptr < insize) {
+			buffer |= (unsigned int)inbuf[inptr++] << bits;
+		} else {
+			buffer |= ~0U << bits;
+		}
+		bits += 8;
+	}
+	*last = buffer & 1;
+	bits--;
+	buffer >>= 1;
+
+	while (bits < 2) {
+		if ((unsigned int)inptr < insize) {
+			buffer |= (unsigned int)inbuf[inptr++] << bits;
+		} else {
+			buffer |= ~0U << bits;
+		}
+		bits += 8;
+	}
+	type = buffer & 3;
+	bits -= 2;
+	buffer >>= 2;
+	bk = bits;
+	bb = buffer;
+	AllocReset();
+
+	if (type == 2) {
+		return inflate_dynamic();
+	}
+	if (type == 0) {
+		return inflate_stored();
+	}
+	if (type == 1) {
+		return inflate_fixed();
+	}
+	exit(1);
+	return 0;
+}
 
 void FlushOut(void)
 {
@@ -98,7 +241,53 @@ void FlushOut(void)
 	}
 }
 
-__asm__(".include \"asm/fn/GetHeader.s\"");
+#define HEADER_BYTE() ((unsigned int)inptr < insize ? inbuf[inptr++] : -1)
+
+void GetHeader(void)
+{
+	unsigned char magic[2];
+	unsigned char flags;
+
+	magic[0] = HEADER_BYTE();
+	magic[1] = HEADER_BYTE();
+	if (magic[0] != 0x1f || magic[1] != 0x8b) {
+		exit(1);
+	}
+	if (HEADER_BYTE() != 8) {
+		exit(1);
+	}
+	flags = HEADER_BYTE();
+	if (flags & 0x20) {
+		exit(1);
+	}
+	if (flags & 2) {
+		exit(1);
+	}
+
+	(void)HEADER_BYTE();
+	(void)HEADER_BYTE();
+	(void)HEADER_BYTE();
+	(void)HEADER_BYTE();
+	(void)HEADER_BYTE();
+	(void)HEADER_BYTE();
+
+	if (flags & 4) {
+		unsigned int len = HEADER_BYTE();
+		len |= (unsigned int)HEADER_BYTE() << 8;
+		while (len--) {
+			(void)HEADER_BYTE();
+		}
+	}
+	if (flags & 8) {
+		while (HEADER_BYTE() != 0) {
+		}
+	}
+	if (flags & 0x10) {
+		exit(1);
+	}
+}
+
+#undef HEADER_BYTE
 
 int Inflate(void)
 {

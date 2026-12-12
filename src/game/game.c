@@ -393,7 +393,98 @@ void gmStoryTick(void) {
     }
 }
 
-__asm__(".include \"asm/fn/gmDeathmatchTick.s\"");
+extern char firstKillFormat[];
+int chrCountKills(ChrInfo *chr);
+void hudMessage(int player, const char *message);
+void *memset(void *output, int value, unsigned int size);
+
+#ifdef VERSION_US_1_1
+extern const char threeKillsLeft[], twoKillsLeft[];
+__asm__(".pushsection .rodata\n.set firstKillFormat, gameRodataEnd - 312\n"
+        ".set threeKillsLeft, gameRodataEnd - 296\n"
+        ".set twoKillsLeft, gameRodataEnd - 272\n.popsection");
+#elif defined(VERSION_EU)
+__asm__(".pushsection .sdata\n.set firstKillFormat, . - 32\n.popsection");
+#else
+__asm__(".pushsection .sdata\n.set firstKillFormat, . - 16\n.popsection");
+#endif
+
+void gmDeathmatchTick(void) {
+    int best = (int)0x80000000;
+    int i;
+
+    if (!(curgameparms.flags & 0x08000000)) {
+        for (i = 0; i < lvnumplayers + numactivechars; i++) {
+            if (chrCountKills(&chrinfo[i]) > 0) {
+                const char *message;
+#ifdef VERSION_US_1_1
+                message = vafmt(firstKillFormat, chrinfo[i].name);
+#else
+                message = vafmt(firstKillFormat, languages[cur_language][443], chrinfo[i].name);
+#endif
+                for (i = 0; i < lvnumplayers; i++) {
+                    hudMessage(i, message);
+                }
+                curgameparms.flags |= 0x08000000;
+                break;
+            }
+        }
+    }
+    if (curgameparms.flags & 0x8000) {
+        unsigned char seen[108];
+        memset(seen, 0, sizeof(seen));
+        for (i = 0; i < lvnumplayers + numactivechars; i++) {
+            int team = *(int *)((unsigned char *)&chrinfo[i] + 24);
+            if (!seen[team]) {
+                int score;
+                seen[team] = 1;
+                score = teamGetScore(team);
+                if (best < score) {
+                    best = score;
+                }
+                if (score >= curgameparms.pad54[2]) {
+                    gameLevelCompleted();
+                    break;
+                }
+            }
+        }
+    }
+    if (best != (int)0x80000000 && best < curgameparms.pad54[2]) {
+        int remaining = curgameparms.pad54[2] - best;
+        const char *message = 0;
+        if (remaining >= 4) {
+            curgameparms.flags &= ~0x01000000;
+        }
+        if (remaining >= 3) {
+            curgameparms.flags &= ~0x02000000;
+        }
+        if (remaining == 3 && !(curgameparms.flags & 0x01000000)) {
+            curgameparms.flags |= 0x01000000;
+#ifdef VERSION_US_1_1
+            message = threeKillsLeft;
+#else
+            message = languages[cur_language][708];
+#endif
+            soundStart(199, 0);
+        } else if (remaining == 2 && !(curgameparms.flags & 0x02000000)) {
+            curgameparms.flags |= 0x02000000;
+#ifdef VERSION_US_1_1
+            message = twoKillsLeft;
+#else
+            message = languages[cur_language][709];
+#endif
+            soundStart(199, 0);
+        }
+        if (message) {
+            for (i = 0; i < lvnumplayers; i++) {
+                hudMessage(i, message);
+            }
+        }
+    }
+    if (UnlockCombo()) {
+        gameLevelCompleted();
+    }
+}
 typedef struct {
     unsigned char bytes[1820];
 } BagTagPlayer;

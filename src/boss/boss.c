@@ -160,6 +160,66 @@ void checkstring(const char *s) {
 }
 #endif
 __asm__(".include \"asm/fn/main.s\"");
-__asm__(".include \"asm/fn/clearvram.s\"");
+typedef struct {
+    unsigned int words[4];
+} GsPacket;
+
+extern unsigned char base_ptr[];
+DmaChan *sceDmaGetChan(int channel);
+void sceGifPkInit(GsPacket *packet, void *base);
+void sceGifPkReset(GsPacket *packet);
+void sceGifPkAddGsData(GsPacket *packet, unsigned long long data);
+void sceGifPkTerminate(GsPacket *packet);
+int sceGifPkSize(GsPacket *packet);
+void FlushCache(int mode);
+int sceGsSyncPath(int mode, int timeout);
+
+void clearvram(int red, int green, int blue, int alpha) {
+    unsigned long long r = red & 0xff;
+    register unsigned long long g __asm__("$18") = green & 0xff;
+    unsigned long long b = blue & 0xff;
+    unsigned long long a = alpha & 0xff;
+    GsPacket packet;
+    DmaChan *gif = sceDmaGetChan(2);
+    unsigned int address;
+
+    sceGifPkInit(&packet, base_ptr);
+    sceGifPkReset(&packet);
+    sceGifPkAddGsData(&packet, 0x1000000000008009ULL);
+    sceGifPkAddGsData(&packet, 14);
+    sceGifPkAddGsData(&packet, 1);
+    sceGifPkAddGsData(&packet, 26);
+    sceGifPkAddGsData(&packet, 0x100000);
+    sceGifPkAddGsData(&packet, 76);
+    sceGifPkAddGsData(&packet, 0);
+    sceGifPkAddGsData(&packet, 24);
+    sceGifPkAddGsData(&packet, 0x0400000004000000ULL);
+    sceGifPkAddGsData(&packet, 64);
+    sceGifPkAddGsData(&packet, 0);
+    sceGifPkAddGsData(&packet, 71);
+    sceGifPkAddGsData(&packet, 6);
+    sceGifPkAddGsData(&packet, 0);
+
+    /* Keep the color packing after the packet setup calls in ee-gcc. */
+    __asm__ volatile ("" : "+r" (g) : "m" (packet));
+    g <<= 8;
+    b <<= 16;
+    r |= 0x3f80000000000000ULL;
+    b |= g;
+    a <<= 24;
+    r |= b;
+    sceGifPkAddGsData(&packet, r | a);
+
+    sceGifPkAddGsData(&packet, 1);
+    sceGifPkAddGsData(&packet, 0);
+    sceGifPkAddGsData(&packet, 4);
+    sceGifPkAddGsData(&packet, 0x40004000);
+    sceGifPkAddGsData(&packet, 4);
+    sceGifPkTerminate(&packet);
+    FlushCache(0);
+    address = packet.words[1] & 0x0fffffff;
+    sceDmaSendN(gif, (void *)address, sceGifPkSize(&packet));
+    sceGsSyncPath(0, 0);
+}
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

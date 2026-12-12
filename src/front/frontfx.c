@@ -93,11 +93,12 @@ int frontfxFinished(int layer)
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/front/frontfx.c.0/rodata.0000_0200.s\"");
 #else
-__asm__(".include \"asm/data/front/frontfx.c.0/rodata.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_0098.s\"");
+__asm__(".include \"asm/data/front/frontfx.c.0/rodata.s\"");
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_0060.s\"");
 #else
-__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_0090.s\"");
+__asm__(".include \"asm/data/front/frontfx.c.0/rodata.0000_0200.s\"");
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_005c.s\"");
 #endif
 #endif
 __asm__(".include \"asm/fn/frontfxTick.s\"");
@@ -182,7 +183,64 @@ void frontfxPageOut(void)
 {
 }
 #endif
-__asm__(".include \"asm/fn/frontfxBgTick.s\"");
+#ifdef VERSION_US_1_1
+extern float frontbgtranslatey3;
+extern void frontfxPageInCall(void) __asm__("frontfxPageIn");
+int joyNewBut(int port);
+#endif
+
+void frontfxBgTick(void)
+{
+#ifdef VERSION_US_1_1
+	if (joyNewBut(0) & 8) {
+		frontfxPageInCall();
+	}
+	frontbgtranslatey1 += 0.0008f;
+	frontbgtime += 1.0f / 60.0f;
+#else
+	frontbgtranslatey1 += 0.00096f;
+	frontbgtime += 1.0f / 50.0f;
+#endif
+	if (frontbgtranslatey1 >= 1.0f) {
+		frontbgtranslatey1 -= 1.0f;
+	}
+#ifdef VERSION_US_1_1
+	frontbgtranslatey2 += 0.00035f;
+#else
+	frontbgtranslatey2 += 0.00042f;
+#endif
+	if (frontbgtranslatey2 >= 1.0f) {
+		frontbgtranslatey2 -= 1.0f;
+	}
+#ifdef VERSION_US_1_1
+	{
+		register float step __asm__("$f3") = 0.04f;
+		register float y __asm__("$f1") = frontbgtranslatey3;
+		register float x __asm__("$f0") = frontbgtranslatex3;
+		y += step;
+		x += step;
+		frontbgtranslatex1 = 0.2f;
+		frontbgtranslatey3 = y;
+		frontbgtranslatex3 = x;
+		if (y >= 1.0f) {
+			register float wrapped __asm__("$f0") = y - 1.0f;
+			__asm__("" : : "f"(wrapped));
+			frontbgtranslatey3 = wrapped;
+		}
+	}
+#else
+	frontbgtranslatex1 = 0.2f;
+	frontbgtranslatex3 -= (double)(1.0f / 25.0f);
+	if (frontbgtranslatex3 <= -1.0f) {
+		frontbgtranslatex3 = -1.0f;
+	}
+#endif
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0074_0098.s\"");
+#else
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.006c_0090.s\"");
+#endif
 #endif
 
 __asm__(".include \"asm/fn/frontfxWaveyTexture.s\"");

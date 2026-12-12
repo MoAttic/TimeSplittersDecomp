@@ -2,7 +2,8 @@
 
 typedef struct {
     int numparts;
-    unsigned char pad04[16];
+    int numMatrices;
+    unsigned char pad08[12];
     void *vifData[2];
     void *dmaData[2];
 } ObModel;
@@ -308,7 +309,66 @@ void obInstResetOverride(ObInst *o) {
     o->c2 = 0;
     o->c3 = 0;
 }
-__asm__(".include \"asm/fn/obBindSkeleton.s\"");
+typedef struct {
+    int *matrixToPart;
+    int pad04;
+    int boneMatrix[6];
+    int *partToBone;
+    void *matrices[2];
+    int pad2c;
+} ObBones;
+
+typedef struct {
+    unsigned char pad[16];
+    void *model;
+} ObSkeleton;
+
+typedef struct {
+    unsigned char pad04[4];
+    ObModel *model;
+    unsigned char pad08[8];
+    int skeleton;
+    ObBones *bones;
+} ObSkeletalModel;
+
+typedef struct {
+    unsigned char pad[88];
+    const ObSkeleton *skeleton;
+    ObBones *bones;
+} ObSkeletonInstance;
+
+extern ObSkeleton skeletons[];
+void relocateParts(ObSkeletonInstance *inst, void *model, int first);
+extern void getBoneMatrixNumCall(ObModel *model, ObBones *bones) __asm__("getBoneMatrixNum");
+
+void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int secondary) {
+    ObBones *bones = model->bones;
+    const ObSkeleton *skeleton;
+    if (!bones) {
+        ObBones *allocated = memAlloc(sizeof(ObBones), 1);
+        ObModel *geometry;
+        void *lastMatrix;
+        int mask;
+        int alignment;
+        __asm__("lui %0,0xffff" : "=r"(mask));
+        geometry = model->model;
+        __asm__("ori %0,%0,0xfff0" : "+r"(mask) : "r"(geometry));
+        model->bones = allocated;
+        __asm__("li %0,1" : "=r"(alignment) : "r"(mask), "m"(model->bones));
+        __asm__ volatile("" : : : "memory");
+        model->bones->matrixToPart = memAlloc((geometry->numMatrices * 4 + 15) & mask, alignment);
+        model->bones->partToBone = memAlloc((model->model->numparts * 4 + 15) & mask, 1);
+        model->bones->matrices[0] = memAlloc(64, 1);
+        lastMatrix = memAlloc(64, 1);
+        bones = model->bones;
+        bones->matrices[1] = lastMatrix;
+    }
+    skeleton = model->skeleton == -1 ? 0 : &skeletons[model->skeleton];
+    inst->skeleton = skeleton;
+    inst->bones = bones;
+    relocateParts(inst, skeleton->model, secondary == 0);
+    getBoneMatrixNumCall(model->model, model->bones);
+}
 void obInstDelete(ObInstDel *inst) {
     inst->unk1c = 0;
     inst->unk0 = 0;
@@ -360,12 +420,6 @@ void obInstSetAnim(ObInst *o, int anim, float speed) {
 }
 __asm__(".include \"asm/fn/partGfx.s\"");
 __asm__(".include \"asm/fn/obInstGfx.s\"");
-typedef struct {
-    int pad[2];
-    int boneMatrix[6];
-    int *partToBone;
-} ObBones;
-
 void getBoneMatrixNum(ObModel *model, ObBones *bones) {
     register int bone __asm__("$8") = 0;
     int i = 0;
@@ -407,7 +461,40 @@ void getBoneMatrixNum(ObModel *model, ObBones *bones) {
 }
 __asm__(".include \"asm/data/ob/ob.c.0/rodata.0090_00b0.s\"");
 __asm__(".include \"asm/fn/relocateParts.s\"");
-__asm__(".include \"asm/fn/matrixAlign.s\"");
+typedef struct {
+    float value[4][4];
+} ObMatrix;
+
+typedef struct {
+    ObModel *model;
+    ObMatrix *matrices;
+    unsigned char pad08[84];
+    ObBones *bones;
+} ObMatrixAlignment;
+
+void sceVu0CopyMatrix(ObMatrix *destination, const ObMatrix *source);
+
+void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, int *index) {
+    ObModel *model;
+    ObPart *entry;
+loop:
+    model = inst->model;
+    entry = (ObPart *)model - model->numparts + part;
+    if (entry->unk0 != 1 && entry->unk0 != 3) {
+        sceVu0CopyMatrix(&inst->matrices[entry->matrix], &matrices[*index]);
+        if (entry->unk0 == 0) {
+            inst->bones->matrixToPart[*index] = entry->matrix;
+            (*index)++;
+        }
+    }
+    if (entry->child >= 0 && entry->unk0 != 3) {
+        matrixAlign(inst, matrices, entry->child, index);
+    }
+    if (entry->next >= 0) {
+        part = entry->next;
+        goto loop;
+    }
+}
 void transformPart(ObModel **ob, ObPart *p, int flag);
 
 void partRelocate(ObModel **ob, int part) {

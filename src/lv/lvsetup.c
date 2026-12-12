@@ -91,7 +91,66 @@ int *lvGetLevelChrTypeNums(int level) {
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0270_02b0.s\"");
 #endif
-__asm__(".include \"asm/fn/lvGetChrTypeNumFromSetup.s\"");
+extern int allowedcheats;
+extern int selectedcheats;
+extern int unlockedcheats;
+
+void lvGetChrTypeNumFromSetup(int slot, int *selected, int *levelDefault) {
+    int index = 0;
+    int inRange;
+    int mode;
+    register int *parms __asm__("$5");
+
+    *selected = -1;
+    parms = curgameparms;
+    mode = parms[18];
+    inRange = slot < 11;
+    if (inRange) {
+        index = slot;
+    }
+    if (mode == 7) {
+        {
+            int allowed = allowedcheats & 0x100;
+            int active = unlockedcheats & selectedcheats;
+            if (allowed & active) {
+                *selected = 21;
+            }
+        }
+        {
+            int allowed = allowedcheats & 0x200;
+            int active = unlockedcheats & selectedcheats;
+            if (allowed & active) {
+                *selected = 23;
+            }
+        }
+        {
+            int allowed = allowedcheats & 0x400;
+            int active = unlockedcheats & selectedcheats;
+            if (allowed & active) {
+                *selected = 22;
+            }
+        }
+        {
+            int allowed = allowedcheats & 0x800;
+            int active = unlockedcheats & selectedcheats;
+            if (allowed & active) {
+                *selected = 20;
+            }
+        }
+        {
+            int allowed = allowedcheats & 0x1000;
+            int active = unlockedcheats & selectedcheats;
+            if (allowed & active) {
+                *selected = 24;
+            }
+        }
+    }
+    if (*selected == -1) {
+        *selected = lvGetLevelChrTypeNums(lvlevelnum)[index];
+    }
+    *levelDefault = lvGetLevelChrTypeNums(lvlevelnum)[index];
+}
+
 __asm__(".include \"asm/fn/lvGetGunComboNums.s\"");
 
 int lvIsValidGunCombo(int combo, int a1) {
@@ -292,7 +351,95 @@ void *lvGetLevelSetup(int level) {
     return ret;
 }
 __asm__(".include \"asm/fn/lvGetPropNum.s\"");
-__asm__(".include \"asm/fn/lvGetRandomLastStandNPC.s\"");
+typedef struct {
+    int extref;
+    unsigned char pad04[16];
+    int group;
+} LastStandSpawn;
+
+typedef struct {
+    unsigned char pad00[40];
+    LastStandSpawn *spawns;
+    int count;
+} LastStandLevel;
+
+typedef struct {
+    unsigned char pad00[680];
+    int pad;
+    unsigned char pad2ac[2032];
+    int active;
+    unsigned char padaa0[1904];
+} LastStandCharacter;
+
+extern LastStandCharacter *chrinfo;
+extern LastStandSpawn *tmparray[];
+extern int lvnumplayers;
+extern int numactivechars;
+unsigned int newrnd(void);
+
+LastStandSpawn *lvGetRandomLastStandNPC(int group) {
+    LastStandLevel *setup = lvGetLevelSetup(lvlevelnum);
+    int count = 0;
+    int i;
+    int choice;
+    int first;
+    LastStandSpawn *spawn;
+    register LastStandSpawn **out __asm__("$4");
+    LastStandSpawn **list;
+    register int remaining __asm__("$6");
+    register unsigned int offset __asm__("$5");
+    register int spawnCount __asm__("$8");
+
+    if (!setup || !(spawnCount = setup->count)) {
+        return 0;
+    }
+    for (i = 0; i < spawnCount; i++) {
+        if (setup->spawns[i].group == group) {
+            count++;
+        }
+    }
+    if (count == 0) {
+        return 0;
+    }
+    list = tmparray;
+    count = 0;
+    if (spawnCount > 0) {
+        remaining = spawnCount;
+        offset = 0;
+        out = list;
+        __asm__ volatile ("" : : "r" (out), "r" (remaining), "r" (offset));
+        do {
+            LastStandSpawn *candidate = (LastStandSpawn *)(offset + (unsigned int)setup->spawns);
+            if (candidate->group == group) {
+                *out++ = candidate;
+                count++;
+            }
+            offset += sizeof(*candidate);
+        } while (--remaining != 0);
+    }
+    choice = newrnd() % count;
+    first = choice;
+    do {
+        int pad;
+        spawn = list[choice];
+        pad = padNumFromExtref(spawn->extref);
+        for (i = 0; i < lvnumplayers + numactivechars; i++) {
+            if (chrinfo[i].active && chrinfo[i].pad == pad) {
+                choice++;
+                if (choice == count) {
+                    choice = 0;
+                }
+                spawn = 0;
+                if (choice == first) {
+                    return 0;
+                }
+                break;
+            }
+        }
+    } while (!spawn);
+    return spawn;
+}
+
 __asm__(".include \"asm/fn/lvGetRandomPad.s\"");
 
 int lvGetRandomPlayerSpawn(int a0) {

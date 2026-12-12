@@ -339,6 +339,14 @@ extern char dialogTitle[] __asm__("sDialogTitle.187");
 extern char playerDialogTitleFormat[];
 extern char playerSignOnFormat[];
 extern char signOnMessage[] __asm__("sDialogMessage.191");
+extern char badLoadFormat[];
+extern char *signOnMessageCall(int player, const char *message) __asm__("GetPlayerSignOnMessage");
+char *mcseqSlotGetLongName(void);
+void mcseqMessage(int flags, const char *message, const char *prompt);
+#ifdef VERSION_US_1_1
+extern char badLoadPrompt[];
+extern char goodieContinueText[];
+#endif
 typedef struct {
     int values[4];
 } WeaponSetUnlock;
@@ -440,9 +448,9 @@ void splitpageDraw(PageInfo *page, PageDef40 *def);
 void strncpy(char *dst, const char *src, int n);
 __asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, . + 0x30\n.set playerSignOnFormat, . + 0x40\n.set weaponSetUnlock, . + 0x508\n.popsection");
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, . + 0x30\n.set playerSignOnFormat, . + 0x40\n.set weaponSetUnlock, . + 0x508\n.set badLoadFormat, . + 0x90\n.set badLoadPrompt, . + 0xd8\n.popsection");
 #else
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, .\n.set playerSignOnFormat, . + 0x10\n.set weaponSetUnlock, . + 0x230\n.popsection");
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, .\n.set playerSignOnFormat, . + 0x10\n.set weaponSetUnlock, . + 0x230\n.set badLoadFormat, . + 0x50\n.popsection");
 #endif
 #ifdef VERSION_US_1_1
 extern char s_cheats_on[];
@@ -494,6 +502,7 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.s\"");
 #endif
 __asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0000_0040.s\"");
 #ifdef VERSION_US_1_1
+__asm__(".pushsection .sdata,\"aw\",@progbits\n.set goodieContinueText, . + 0x5c\n.popsection");
 __asm__(
 	".include \"asm/data/front/front_mpg.c.0/sdata.0000_00cc.s\"\n"
 	"\t.pushsection .sdata,\"aw\",@progbits\n"
@@ -944,7 +953,21 @@ void signonLoadStart(void *p) {
     mcseqUnvalidateCards();
     signonLoadRetry(p);
 }
-__asm__(".include \"asm/fn/corruptLoadMessage.s\"");
+void corruptLoadMessage(int player) {
+#ifdef VERSION_US_1_1
+    char *message = vafmt(badLoadFormat, mcseqSlotGetLongName());
+    mcseqMessage(6, signOnMessageCall(player, message), badLoadPrompt);
+#else
+    char *format = badLoadFormat;
+    char **lang = languages[cur_language];
+    int who = player;
+    char *slot = mcseqSlotGetLongName();
+    char *message = vafmt(format, lang[136], lang[137], slot, languages[cur_language][138]);
+    message = signOnMessageCall(who, message);
+    mcseqMessage(6, message, languages[cur_language][404]);
+#endif
+    mpg.unk4 |= 8;
+}
 __asm__(".include \"asm/fn/signonLoadTick.s\"");
 void signonUpdateStart(void) {
     soupstate = 0;
@@ -1191,9 +1214,9 @@ void fxCreateStage(int player) {
     p->pos[2] = camera->pos[2] + camera->forward[2] * 2.3f;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0044_00d0.s\"");
+__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0044_006c.s\"");
 #else
-__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0044_00c8.s\"");
+__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0044_0064.s\"");
 #endif
 __asm__(".include \"asm/fn/fxSelectCharReset.s\"");
 void fxSelectCharLeft(int story) {
@@ -1725,7 +1748,39 @@ void goodieMessage(char *msg) {
     }
 }
 __asm__(".include \"asm/fn/goodieMessageGfx.s\"");
-__asm__(".include \"asm/fn/goodies_pageGfx.s\"");
+void goodieMessageGfx(int frame, u32 color);
+
+void goodies_pageGfx(void) {
+    int i;
+#ifdef VERSION_EU
+    enum { PROMPT_START = 50, PROMPT_LENGTH = 100 };
+#else
+    enum { PROMPT_START = 60, PROMPT_LENGTH = 120 };
+#endif
+    frontfxGfx(4);
+#ifdef VERSION_US_1_1
+    dlSetBlend(3);
+#else
+    dlSetBlend(2);
+#endif
+    for (i = 0; i < 8; i++) {
+        int frame = goodiemsgtimer - i;
+        goodieMessageGfx(frame < 0 ? 0 : frame, 0x10102040);
+    }
+#ifdef VERSION_US_1_1
+    dlSetBlend(2);
+#else
+    dlSetBlend(1);
+#endif
+    if ((unsigned int)(goodiemsgtimer - PROMPT_START) < PROMPT_LENGTH) {
+#ifdef VERSION_US_1_1
+        char *text = goodieContinueText;
+#else
+        char *text = languages[cur_language][351];
+#endif
+        textOutline(window.centerX - textWidth(text) / 2, 180, text, menuitem_fgcol, menuitem_bgcol);
+    }
+}
 void goodies_pageTick(void) {
 #ifdef VERSION_EU
     enum { FIRST = 50, HOLD_START = 58, HOLD_LENGTH = 100, FAST_START = 151, HOLD_END = 158, NEXT = 200 };
@@ -1841,6 +1896,50 @@ void menusToSettings(void) {
     *settingsGet() = gv_dispx.step;
 }
 __asm__(".include \"asm/fn/frontmpgStartGame.s\"");
-__asm__(".include \"asm/fn/animStopImmediately.s\"");
+typedef struct {
+    int pad[3];
+    int mode;
+} FrontAnimState;
+
+typedef struct {
+    unsigned char pad0[88];
+    FrontAnimState *state;
+    unsigned char pad5c[48];
+    int mode;
+} FrontAnimOb;
+
+typedef struct {
+    unsigned char pad0[32];
+    FrontAnimOb *ob;
+} FrontAnimProp;
+
+extern FrontAnimProp *chrprops[4], *stageprop[4];
+void calPropMatrices(FrontAnimOb *ob, float frame);
+
+void animStopImmediately(void) {
+    int count = frontmpg_numplayers;
+    int player = 0;
+    for (; player < count; player++) {
+        FrontAnimOb *ob = chrprops[player]->ob;
+        FrontAnimProp *stage = stageprop[player];
+        ob->mode = 0;
+        if (stage) {
+            FrontAnimOb *stageOb = stage->ob;
+            int mode = ob->state->mode;
+            float frame = 1.0919894f;
+            stageOb->mode = 0;
+            if (!mode) {
+                frame = 1.05f;
+            }
+            calPropMatrices(stageOb, frame);
+            count = frontmpg_numplayers;
+        }
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0074_00d0.s\"");
+#else
+__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.006c_00c8.s\"");
+#endif
 __asm__(".include \"asm/fn/animTick.s\"");
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.nop\n\t.popsection\n");

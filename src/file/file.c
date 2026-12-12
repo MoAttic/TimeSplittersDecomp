@@ -53,7 +53,50 @@ void pause(void);
 
 __asm__(".include \"asm/fn/fileLoadCD.s\"");
 __asm__(".include \"asm/fn/packfileLoad.s\"");
-__asm__(".include \"asm/fn/packfileSeek.s\"");
+extern int strcmp(const char *left, const char *right);
+extern char *strncpy(char *dst, const char *src, unsigned int n);
+extern const char packHostPrefix[];
+
+PackEntry *packfileSeek(const char *name)
+{
+	union {
+		char text[48];
+		unsigned int words[12];
+	} key;
+	int i;
+
+	if (strcmp(name, packHostPrefix) >= 0) {
+		name += 6;
+	}
+	if (remember && strcmp(name, remember) == 0) {
+		return remember;
+	}
+	strncpy(key.text, name, sizeof(key.text));
+
+	for (i = 0; i < numpackfiles; i++) {
+		PackFile *file = packfiles[i];
+		PackEntry *entry = file->entries;
+		int j;
+		for (j = 0; j < file->count; j++, entry++) {
+			const unsigned int *words = (const unsigned int *)entry;
+			int matches = 1;
+			int word = 0;
+			while (word < 12 && *(const unsigned int *)((unsigned int)words + (word << 2))) {
+				if (*(const unsigned int *)((unsigned int)words + (word << 2)) != key.words[word]) {
+					matches = 0;
+					break;
+				}
+				word++;
+			}
+			if (matches) {
+				remember = entry;
+				pakfilefound = packfiles[i];
+				return entry;
+			}
+		}
+	}
+	return 0;
+}
 
 void *fileGetMem(const char *name)
 {
@@ -201,3 +244,5 @@ void packfileEnd(void)
 __asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");
 __asm__(".pushsection .rodata,\"a\",@progbits\n\t.p2align 3\n\t.quad 0\n\t.popsection");
 __asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");
+/* Preserve the absolute address load for the packfile prefix. */
+__asm__(".set packHostPrefix,sdata_host0");
