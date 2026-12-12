@@ -95,7 +95,153 @@ struct huft {
 #define DUMPBITS(n) { b >>= (n); k -= (n); }
 void FlushOut(void);
 
-__asm__(".include \"asm/fn/huft_build.s\"");
+
+extern void *memset(void *s, int c, unsigned int n);
+int huft_build(unsigned int *b, unsigned int n, unsigned int s, unsigned short *d, unsigned short *e, struct huft **t, int *m)
+{
+	unsigned int a;
+	unsigned int c[17];
+	unsigned int f;
+	int g;
+	int h;
+	unsigned int i;
+	unsigned int j;
+	int k;
+	int l;
+	unsigned int *p;
+	struct huft *q;
+	struct huft r;
+	struct huft *u[16];
+	unsigned int v[288];
+	int w;
+	unsigned int x[17];
+	unsigned int *xp;
+	int y;
+	unsigned int z;
+
+	memset(c, 0, sizeof(c));
+	p = b;
+	i = n;
+	do {
+		c[*p]++;
+		p++;
+	} while (--i);
+	if (c[0] == n) {
+		*t = (struct huft *)0;
+		*m = 0;
+		return 0;
+	}
+
+	l = *m;
+	for (j = 1; j <= 16; j++)
+		if (c[j])
+			break;
+	k = j;
+	if ((unsigned int)l < j)
+		l = j;
+	for (i = 16; i; i--)
+		if (c[i])
+			break;
+	g = i;
+	if ((unsigned int)l > i)
+		l = i;
+	*m = l;
+
+	for (y = 1 << j; j < i; j++, y <<= 1)
+		if ((y -= c[j]) < 0)
+			return 2;
+	if ((y -= c[i]) < 0)
+		return 2;
+	c[i] += y;
+
+	x[1] = j = 0;
+	p = c + 1;
+	xp = x + 2;
+	while (--i) {
+		*xp++ = (j += *p++);
+	}
+
+	p = b;
+	i = 0;
+	do {
+		if ((j = *p++) != 0)
+			v[x[j]++] = i;
+	} while (++i < n);
+
+	x[0] = i = 0;
+	p = v;
+	h = -1;
+	w = -l;
+	u[0] = (struct huft *)0;
+	q = (struct huft *)0;
+	z = 0;
+
+	for (; k <= g; k++) {
+		a = c[k];
+		while (a--) {
+			while (k > w + l) {
+				h++;
+				w += l;
+
+				z = (z = g - w) > (unsigned int)l ? l : z;
+				if ((f = 1 << (j = k - w)) > a + 1) {
+					f -= a + 1;
+					xp = c + k;
+					while (++j < z) {
+						if ((f <<= 1) <= *++xp)
+							break;
+						f -= *xp;
+					}
+				}
+				z = 1 << j;
+
+				if ((q = (struct huft *)AllocMem((z + 1) * sizeof(struct huft))) == (struct huft *)0) {
+					return 3;
+				}
+				*t = q + 1;
+				*(t = &(q->v.t)) = (struct huft *)0;
+				u[h] = ++q;
+
+				if (h) {
+					x[h] = i;
+					r.b = (unsigned char)l;
+					r.e = (unsigned char)(16 + j);
+					r.v.t = q;
+					j = i >> (w - l);
+					u[h - 1][j] = r;
+				}
+			}
+
+			r.b = (unsigned char)(k - w);
+			if (p >= v + n)
+				r.e = 99;
+			else if (*p < s) {
+				r.e = (unsigned char)(*p < 256 ? 16 : 15);
+				r.v.n = (unsigned short)(*p);
+				p++;
+			} else {
+				r.e = (unsigned char)e[*p - s];
+				r.v.n = d[*p++ - s];
+			}
+
+			f = 1 << (k - w);
+			for (j = i >> w; j < z; j += f)
+				q[j] = r;
+
+			for (j = 1 << (k - 1); i & j; j >>= 1)
+				i ^= j;
+			i ^= j;
+
+			while ((i & ((1 << w) - 1)) != x[h]) {
+				h--;
+				w -= l;
+			}
+		}
+	}
+
+	return y != 0 && g != 1;
+}
+
 int inflate_codes(void *tlp, void *tdp, int bl, int bd)
 {
 	unsigned int e;

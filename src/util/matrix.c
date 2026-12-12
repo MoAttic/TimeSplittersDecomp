@@ -309,8 +309,93 @@ void matrixPrintf(float m[4][4])
 	}
 }
 
-__asm__(".include \"asm/fn/matrixToQuaternion.s\"");
-__asm__(".include \"asm/fn/matrixToQuaternionNew.s\"");
+typedef struct {
+	int v[3];
+} MatrixNxt;
+#ifdef VERSION_US_2_0
+/* Here the next-axis table sits in the util/rtc.c read only range. */
+extern const int matrix_rodata_pad[4];
+#else
+static const int matrix_rodata_pad[4];
+#endif
+extern float sqrtf(float x);
+#define MATRIX_AT(m, r, c) (*(float *)((char *)(m) + ((r) * 16 + (c) * 4)))
+
+void matrixToQuaternion(float *q, float m[4][4])
+{
+	float tr, s;
+	float qt[4];
+	MatrixNxt nxt;
+	int i, j, k;
+
+	nxt = *(const MatrixNxt *)matrix_rodata_pad;
+	tr = m[0][0] + m[1][1] + m[2][2];
+	if (tr > 0.0f) {
+		s = sqrtf(tr + 1.0f);
+		q[3] = s * 0.5f;
+		s = 0.5f / s;
+		q[0] = (m[1][2] - m[2][1]) * s;
+		q[1] = (m[2][0] - m[0][2]) * s;
+		q[2] = (m[0][1] - m[1][0]) * s;
+	} else {
+		i = 0;
+		if (m[1][1] > m[0][0]) {
+			i = 1;
+		}
+		if (m[2][2] > m[i][i]) {
+			i = 2;
+		}
+		j = nxt.v[i];
+		k = nxt.v[j];
+		s = sqrtf((m[i][i] - (m[j][j] + m[k][k])) + 1.0f);
+		qt[i] = s * 0.5f;
+		s = 0.5f / s;
+		qt[j] = (MATRIX_AT(m, i, j) + MATRIX_AT(m, j, i)) * s;
+		qt[k] = (MATRIX_AT(m, i, k) + MATRIX_AT(m, k, i)) * s;
+		q[0] = qt[0];
+		q[1] = qt[1];
+		q[2] = qt[2];
+		q[3] = (MATRIX_AT(m, j, k) - MATRIX_AT(m, k, j)) * s;
+	}
+}
+
+void matrixToQuaternionNew(float *q, float m[4][4])
+{
+	float pad[4];
+	MatrixNxt nxt;
+	float qt[4] __attribute__((aligned(16)));
+	float tr, s;
+	int i, j, k;
+
+	nxt = *(const MatrixNxt *)matrix_rodata_pad;
+	__asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)\n.set pop\n" : : "r"(qt), "r"(q) : "memory");
+	tr = m[0][0] + m[1][1] + m[2][2];
+	if (tr > 0.0f) {
+		s = sqrtf(tr + 1.0f);
+		qt[3] = s * 0.5f;
+		s = 0.5f / s;
+		qt[0] = (m[1][2] - m[2][1]) * s;
+		qt[1] = (m[2][0] - m[0][2]) * s;
+		qt[2] = (m[0][1] - m[1][0]) * s;
+	} else {
+		i = 0;
+		if (m[1][1] > m[0][0]) {
+			i = 1;
+		}
+		if (m[2][2] > m[i][i]) {
+			i = 2;
+		}
+		j = nxt.v[i];
+		k = nxt.v[j];
+		s = sqrtf((m[i][i] - (m[j][j] + m[k][k])) + 1.0f);
+		qt[i] = s * 0.5f;
+		s = 0.5f / s;
+		qt[3] = (MATRIX_AT(m, j, k) - MATRIX_AT(m, k, j)) * s;
+		qt[j] = (MATRIX_AT(m, i, j) + MATRIX_AT(m, j, i)) * s;
+		qt[k] = (MATRIX_AT(m, i, k) + MATRIX_AT(m, k, i)) * s;
+	}
+	__asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)\n.set pop\n" : : "r"(q), "r"(qt) : "memory");
+}
 
 void calInbetweenMatrix(float m1[4][4], float m2[4][4], float out[4][4], float t)
 {

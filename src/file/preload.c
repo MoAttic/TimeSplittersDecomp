@@ -50,7 +50,46 @@ void preloadReset(void)
 	preloadpass2head = 0;
 }
 
-__asm__(".include \"asm/fn/preloadInsert.s\"");
+
+typedef struct PreloadX {
+	int type;
+	int next;
+	int sector;
+} PreloadX;
+void preloadInsert(Preload *e)
+{
+	PreloadX *entry = (PreloadX *)e;
+	PreloadX *prev;
+	PreloadX *next;
+	int inserted = 0;
+
+	if (!preloadhead) {
+		preloadhead = e;
+		return;
+	}
+	if (entry->sector <= ((PreloadX *)preloadhead)->sector) {
+		entry->next = (int)preloadhead;
+		preloadhead = e;
+		return;
+	}
+	prev = (PreloadX *)preloadhead;
+	next = (PreloadX *)prev->next;
+	while (next && !inserted) {
+		if (entry->sector <= next->sector) {
+			entry->next = (int)next;
+			inserted = 1;
+			prev->next = (int)entry;
+		} else {
+			prev = next;
+			next = (PreloadX *)prev->next;
+		}
+	}
+	if (!inserted) {
+		entry->next = 0;
+		prev->next = (int)entry;
+	}
+}
+
 
 void preloadAddFile(void *name, void *arg)
 {

@@ -129,7 +129,79 @@ void fileLoadCD(int sector, void *dst, int size)
 		sceSifWriteBackDCache(dst, rem);
 	}
 }
-__asm__(".include \"asm/fn/packfileLoad.s\"");
+
+typedef struct {
+	int magic;
+	int unk;
+	unsigned int size;
+} PackHdr;
+extern int SCEECdSearchFile(void *fp, const char *name);
+extern void *memAlloc(int size, int flags);
+void packfileLoad(const char *name, int level, int flags)
+{
+	PackHdr hdr;
+	int found = 0;
+	int sector = -1;
+	int size = -1;
+	unsigned char *mem;
+	int memsize;
+	int unk;
+	PackFile *pf;
+
+	if ((!level || flags == 2) && numlevelpackfiles) {
+		exit(-1);
+	}
+	while (!found) {
+		if (SCEECdSearchFile(cdfp, name + 7) == 1) {
+			sector = cdfp[0];
+			found = 1;
+			size = cdfp[1];
+		}
+	}
+	if (numpackfiles >= 8) {
+		return;
+	}
+	mem = 0;
+	memsize = 0;
+	if (level) {
+		memsize = cdfp[1];
+		if (memsize <= 0) {
+			return;
+		}
+		mem = memAllocAlign64((memsize + 15) & 0xfffffff0, flags);
+		fileLoadCD(sector, mem, memsize);
+		memcpy(&hdr, mem, 12);
+	} else {
+		fileLoadCD(sector, &hdr, 12);
+	}
+	if (hdr.magic != 0x4b433450) {
+		return;
+	}
+	if (hdr.size > 0x3c000) {
+		return;
+	}
+	pf = memAlloc(32, flags);
+	if (mem) {
+		pf->entries = mem + memsize - hdr.size;
+		pf->sector = sector;
+		pf->size = size;
+		pf->unk00 = -1;
+		pf->mem = mem;
+	} else {
+		pf->entries = memAllocAlign64((hdr.size + 15) & 0xfffffff0, 2);
+		fileLoadCD(sector + ((int)(size - hdr.size) >> 11), pf->entries, hdr.size);
+		pf->sector = sector;
+		pf->size = size;
+		pf->unk00 = unk;
+		pf->mem = 0;
+	}
+	packfiles[numpackfiles++] = pf;
+	pf->count = hdr.size / 60;
+	if (level && flags == 1) {
+		numlevelpackfiles++;
+	}
+}
+
 extern int strcmp(const char *left, const char *right);
 extern char *strncpy(char *dst, const char *src, unsigned int n);
 extern const char packHostPrefix[];

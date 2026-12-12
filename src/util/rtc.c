@@ -101,6 +101,6 @@ char *rtcFormatTime(unsigned int t)
 }
 
 #ifdef VERSION_US_2_0
-/* Four words of read only data follow the format string in the program. */
-static const int rtcpad[4] = { 1, 2, 0, 0 };
+/* The next-axis table of matrixToQuaternion follows the format string in the program. */
+const int matrix_rodata_pad[4] = { 1, 2, 0, 0 };
 #endif
