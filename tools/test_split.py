@@ -150,6 +150,11 @@ class MultiVersionHelpers(unittest.TestCase):
             "\tmult\t$4,$5,$6",
             "\tmfc1\t$4,$f2",
             "\tmultu1\t$5,$4,$sp",
+            "\tmtc1\t$0,$f2",
+            "\tc.lt.s\t$f2,$f12",
+            "\tc.eq.s\t$f2,$f12",
+            "\tli.s\t$f2,0.00000000000000000000e0",
+            "\tc.le.s\t$f2,$f12",
         ]
         self.assertEqual(
             r5900_mfc1_mult(lines),
@@ -159,6 +164,11 @@ class MultiVersionHelpers(unittest.TestCase):
                 "\tmult\t$4,$5,$6",
                 "\tmfc1\t$4,$f2",
                 "\t.word\t0x709d2819",
+                "\tmtc1\t$0,$f2",
+                "\t.word\t0x460c1034",
+                "\tc.eq.s\t$f2,$f12",
+                "\tli.s\t$f2,0.00000000000000000000e0",
+                "\t.word\t0x460c1036",
             ],
         )
 

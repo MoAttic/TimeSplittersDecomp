@@ -315,23 +315,32 @@ def gpr_num(reg):
     return GPR.get(name)
 
 
+R5900_CCOND = {"f": 0x30, "eq": 0x32, "lt": 0x34, "olt": 0x34, "le": 0x36, "ole": 0x36}
+
+
 def r5900_mfc1_mult(body):
-    """When three-operand mult/multu follows mfc1, switching to .set arch=r5900 makes GNU as insert a hazard nop
-    that Sony ee-as omits. Encode that instruction directly as .word so GNU as stays on mips4."""
+    """When three-operand mult/multu follows mfc1, or c.<cond>.s follows mtc1/li.s, switching to .set arch=r5900
+    makes GNU as insert a hazard nop that Sony ee-as omits. Encode those directly as .word so GNU as stays on mips4."""
     out = []
     for idx, line in enumerate(body):
         m = re.match(r"^(\s*)(mult|multu)(1?)\t(\$\w+),(\$\w+),(\$\w+)$", line)
-        if m:
+        mc = re.match(r"^(\s*)c\.(\w+)\.s\t\$f(\d+),\$f(\d+)$", line) if not m else None
+        if m or (mc and mc.group(2) in R5900_CCOND):
             k = idx - 1
             while k >= 0 and not insn(body[k]) and not body[k].strip().endswith(":"):
                 k -= 1
             prev = insn(body[k]) if k >= 0 else None
-            if prev and prev[0] == "mfc1":
+            if m and prev and prev[0] == "mfc1":
                 rd, rs, rt = gpr_num(m.group(4)), gpr_num(m.group(5)), gpr_num(m.group(6))
                 if rd is not None and rs is not None and rt is not None:
                     base = 0x70000000 if m.group(3) == "1" else 0
                     fn = 0x18 if m.group(2) == "mult" else 0x19
                     out.append("%s.word\t0x%08x" % (m.group(1), base | (rs << 21) | (rt << 16) | (rd << 11) | fn))
+                    continue
+            if mc and prev and prev[0] in ("mtc1", "li.s"):
+                fs, ft = int(mc.group(3)), int(mc.group(4))
+                if 0 <= fs <= 31 and 0 <= ft <= 31:
+                    out.append("%s.word\t0x%08x" % (mc.group(1), 0x46000000 | (ft << 16) | (fs << 11) | R5900_CCOND[mc.group(2)]))
                     continue
         out.append(line)
     return out
