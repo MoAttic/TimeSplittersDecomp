@@ -56,7 +56,9 @@ typedef struct {
     int unkae4;
     unsigned char padaec[100];
     int unkb4c;
-    unsigned char padb50[124];
+    unsigned char padb50[12];
+    int unkb5c;
+    unsigned char padb60[108];
     EnemyProp *prop;
     unsigned char padbd0[8];
     EnemyGroup *group;
@@ -137,6 +139,12 @@ void enemyRestart(void);
 __asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/lit4.s\"");
+__asm__(
+    ".pushsection .sdata,\"aw\",@progbits\n"
+    ".globl enemyTargetMaxDist\n"
+    ".set enemyTargetMaxDist, . + 0xc4\n"
+    ".popsection"
+);
 __asm__(".include \"asm/data/enemy/enemy.c.0/sdata.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/sbss.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/bss.s\"");
@@ -314,10 +322,92 @@ Enemy *selectWeaponPad(Enemy *e) {
 }
 __asm__(".include \"asm/fn/enemyCheckHealth.s\"");
 __asm__(".include \"asm/fn/selectTarget.s\"");
-__asm__(".include \"asm/fn/suggestTarget.s\"");
+
+#define AT_F(p, o) (*(float *)((char *)(p) + (o)))
+#define AT_I(p, o) (*(int *)((char *)(p) + (o)))
+extern float enemyTargetMaxDist[];
+int suggestTarget(Enemy *e, int target, int mode) {
+    if (curgameparms[18] == 7) {
+        if ((unsigned int)(mode - 3) < 2 || mode == 1) {
+            return target;
+        }
+        if (target == players->unk180 && lvnumplayers >= 2) {
+            int best = -1;
+            float bestd = enemyTargetMaxDist[0];
+            int i;
+            float d, dx, dy, dz;
+            for (i = 0; i < lvnumplayers; i++) {
+                if (AT_I(&players[i], 296) != 4) {
+                    Enemy *t;
+                    if (chrinfo[i].unk1e4) {
+                        return (int)chrinfo[i].prop;
+                    }
+                    t = (Enemy *)chrinfo[i].prop;
+                    dx = t->pos[0] - e->pos[0];
+                    dy = t->pos[1] - e->pos[1];
+                    dz = t->pos[2] - e->pos[2];
+                    d = dx * dx + dy * dy + dz * dz;
+                    if (d < bestd) {
+                        bestd = d;
+                        best = i;
+                    }
+                }
+            }
+            if (best == -1) {
+                for (i = 0; i < lvnumplayers; i++) {
+                    Enemy *t = (Enemy *)chrinfo[i].prop;
+                    dx = t->pos[0] - e->pos[0];
+                    dy = t->pos[1] - e->pos[1];
+                    dz = t->pos[2] - e->pos[2];
+                    d = dx * dx + dy * dy + dz * dz;
+                    if (d < bestd) {
+                        bestd = d;
+                        best = i;
+                    }
+                }
+            }
+            return (int)chrinfo[best].prop;
+        }
+    }
+    return target;
+}
 __asm__(".include \"asm/fn/findbearings.s\"");
 __asm__(".include \"asm/fn/findmypad.s\"");
-__asm__(".include \"asm/fn/awareOfTarget.s\"");
+
+extern int invisible;
+extern float bulletSoundRadius[];
+int checkInFront(Enemy *e, float *pos, float angle);
+int awareOfTarget(Enemy *e) {
+    EnemyChr *c = e->chr;
+    Enemy *t;
+    int i;
+    float dx, dy, dz;
+    if (invisible) {
+        return 0;
+    }
+    if (checkInFront(e, ((Enemy *)c->unkae4)->pos, AT_F(c, 2700)) && AT_I(c, 2772)) {
+        return 1;
+    }
+    if (c->unka90 & 0x20) {
+        for (i = 0; i < lvnumplayers; i++) {
+            EnemyChr *ch = &chrinfo[i];
+            dx = AT_F(ch, 2932) - e->pos[0];
+            dy = AT_F(ch, 2936) - e->pos[1];
+            dz = AT_F(ch, 2940) - e->pos[2];
+            if (dx * dx + dy * dy + dz * dz < bulletSoundRadius[AT_I(ch, 2944)]) {
+                return 2;
+            }
+        }
+    }
+    t = (Enemy *)c->unkae4;
+    dx = t->pos[0] - e->pos[0];
+    dy = t->pos[1] - e->pos[1];
+    dz = t->pos[2] - e->pos[2];
+    if (dx * dx + dy * dy + dz * dz < 4.0f) {
+        return 3;
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/checkInFront.s\"");
 __asm__(".include \"asm/fn/checkInFrontOfPad.s\"");
 float checkInFrontOfDir(float *a, float *b, float dot) {
@@ -330,7 +420,35 @@ float checkInFrontOfDir(float *a, float *b, float dot) {
 __asm__(".include \"asm/fn/checkAimingFront.s\"");
 __asm__(".include \"asm/fn/checkSide.s\"");
 __asm__(".include \"asm/fn/enemyDie.s\"");
-__asm__(".include \"asm/fn/enemyInformHit.s\"");
+
+void enemyInformOthers(Enemy *e);
+int suggestTarget(Enemy *e, int a1, int a2);
+void enemyInformHit(Enemy *e, Enemy *o) {
+    EnemyChr *c = e->chr;
+    if (c->unk8 == 0) {
+        if (curgameparms[18] != 4 || e != (Enemy *)escort[0]) {
+            if (c->unka9c == 8 || c->unka9c == 128 || c->unka9c == 0x10000 || c->unka9c == 0x20000) {
+                if (c->team != o->chr->team) {
+                    Enemy *t = (Enemy *)suggestTarget(e, (int)o, 3);
+                    int old, np;
+                    EnemyChr *tc;
+                    c->unk698 = 0;
+                    tc = t->chr;
+                    c->unka84 = 0;
+                    old = c->unka9c;
+                    np = tc->pad;
+                    c->unka9c = 8;
+                    c->nextpad = np;
+                    c->unkaa0 = old;
+                    c->unkae4 = (int)t;
+                    c->unkb4c = 0;
+                    c->unkb5c = 0;
+                }
+            }
+            enemyInformOthers(e);
+        }
+    }
+}
 __asm__(".include \"asm/fn/robotAI.s\"");
 __asm__(".include \"asm/fn/drawLine.s\"");
 void enemyAddToWeaponList(void *prop, int pad) {

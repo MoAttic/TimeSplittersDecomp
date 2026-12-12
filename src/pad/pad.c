@@ -74,6 +74,10 @@ __asm__(
     ".set padFlagZeroFmt, . + 0xc\n"
     ".globl padTwinMaxDist\n"
     ".set padTwinMaxDist, . + 0x10\n"
+    ".globl padClosestMaxDist\n"
+    ".set padClosestMaxDist, . + 0x1c\n"
+    ".globl padListMaxDist\n"
+    ".set padListMaxDist, . + 0x20\n"
     ".popsection"
 );
 __asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_0060.s\"");
@@ -204,7 +208,8 @@ void generatepad(Pad *p) {
         p->unk18 = atan2f(pl->dir[0], pl->dir[2]) * 180.0f / 3.1415927f;
     }
 }
-__asm__(".include \"asm/data/pad/pad.c.0/lit4.0004_0024.s\"");
+/* The last lit4 word, 0.01, is the constant closestpad loads; the compiler emits it after this slice. */
+__asm__(".include \"asm/data/pad/pad.c.0/lit4.0004_0020.s\"");
 void createpad(void) {
     int idx = numpads++;
     Pad *p = &levelpads[idx];
@@ -559,8 +564,49 @@ float r_calclinkcost(int *link) {
 
 __asm__(".include \"asm/fn/r_addnewroutes.s\"");
 __asm__(".include \"asm/fn/routeCalc.s\"");
-__asm__(".include \"asm/fn/closestpad.s\"");
-__asm__(".include \"asm/fn/closestpadinlist.s\"");
+
+extern float padClosestMaxDist[];
+int closestpad(float *pos, float mindist) {
+    float best = padClosestMaxDist[0];
+    int besti = -1;
+    int i;
+    float min2;
+    if (mindist <= 0.0f) {
+        min2 = 0.0f;
+    } else {
+        min2 = mindist * mindist + 0.01f;
+    }
+    for (i = 0; i < numpads; i++) {
+        float dx = levelpads[i].pos[0] - pos[0];
+        float dy = levelpads[i].pos[1] - pos[1];
+        float dz = levelpads[i].pos[2] - pos[2];
+        float d = dx * dx + dy * dy + dz * dz;
+        if (d < best && min2 <= d) {
+            best = d;
+            besti = i;
+        }
+    }
+    return besti;
+}
+
+extern float padListMaxDist[];
+int closestpadinlist(float *pos, int n, int *list) {
+    float best = padListMaxDist[0];
+    int besti = 0;
+    int i;
+    for (i = 0; i < n; i++) {
+        int p = list[i];
+        float dx = levelpads[p].pos[0] - pos[0];
+        float dy = levelpads[p].pos[1] - pos[1];
+        float dz = levelpads[p].pos[2] - pos[2];
+        float d = sqrtf(dx * dx + dy * dy + dz * dz);
+        if (d < best) {
+            best = d;
+            besti = p;
+        }
+    }
+    return besti;
+}
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 __asm__(
     "\t.pushsection .rodata,\"a\",@progbits\n"
