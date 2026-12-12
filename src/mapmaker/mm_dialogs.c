@@ -55,6 +55,14 @@ void mmSetLightFromRGB(int col);
 void mmPopCursorPos(void);
 
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
+__asm__(
+    ".pushsection .rodata,\"a\",@progbits\n"
+    ".globl zoomtileObFmt\n"
+    ".set zoomtileObFmt, . + 0x48\n"
+    ".globl zoomtilePadFmt\n"
+    ".set zoomtilePadFmt, . + 0x68\n"
+    ".popsection"
+);
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.s\"");
 /* The last word, 0.3f, is the constant mmStartMainDialog loads; the compiler emits it there. */
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/lit4.0000_0048.s\"");
@@ -72,7 +80,43 @@ void mmDialogsSetCurLightCol(int col) {
 int mmDialogsGetCurLightColRGB(void) {
     return custompalette[curlightcol & 0xf];
 }
-__asm__(".include \"asm/fn/draw_neattext.s\"");
+
+typedef struct { int flags; int col; int bgcol; } NtInfo;
+typedef struct { unsigned short x, y, w, h; int unk8, unkc; char *text; NtInfo *info; } NtBox;
+typedef struct { int unk0[3]; int h; } NtFont;
+typedef struct { int x0, x1, xc, w, hw, y0; } NtWindow;
+extern NtWindow window;
+extern NtFont *curfont;
+extern unsigned char fontflags;
+extern int menuitem_bigfont, menuitem_normalfont;
+int textSelect(int f);
+int textWidth(char *s);
+void textOutline(int x, int y, char *s, int col, int col2);
+int dlSetDitherMatrix(int m);
+void draw_neattext(NtBox *b) {
+    NtInfo *info = b->info;
+    int old = textSelect((info->flags & 2) ? menuitem_bigfont : menuitem_normalfont);
+    int c = info->bgcol;
+    int x = window.x0 + b->x;
+    int y = window.y0 + b->y;
+    char *text = b->text;
+    int col, dith;
+    if (c) {
+        dlFillRectangle(x, y, x + b->w, y + b->h, c);
+    }
+    if (text) {
+        if (info->flags & 1) {
+            x = x + b->w / 2 - textWidth(b->text) / 2;
+        }
+        y += (b->h - ((fontflags & 1) ? curfont->h >> 1 : curfont->h)) / 2;
+        col = (info->flags & 4) ? 0x40787880 : info->col;
+        c = (info->flags & 4) ? 0x5080 : 64;
+        dith = dlSetDitherMatrix(2);
+        textOutline(x, y, text, col, c);
+        dlSetDitherMatrix(dith);
+        textSelect(old);
+    }
+}
 void exitDialogs(void) {
     front->joyflags = 0;
     front->numpages = 0;
@@ -93,7 +137,30 @@ void mmResetCursorPos(void) {
 __asm__(".include \"asm/fn/mmPushCursorPos.s\"");
 __asm__(".include \"asm/fn/mmPopCursorPos.s\"");
 __asm__(".include \"asm/fn/mmDrawCursor.s\"");
-__asm__(".include \"asm/fn/zoomtilePreload.s\"");
+
+extern char tilefilenames[][64];
+extern char tilepadfilenames[][64];
+extern char padinfo[];
+extern char zoomtileObFmt[];
+extern char zoomtilePadFmt[];
+void *memset(void *p, int c, unsigned int n);
+int sprintf(char *s, const char *fmt, ...);
+void preloadAddOb(char *name, int flag);
+void preloadAddFile(char *name, int flag);
+void propAddPreLoad(int n);
+void zoomtilePreload(void) {
+    int i;
+    memset(padinfo, 0, 1536);
+    for (i = 0; i < 21; i++) {
+        sprintf(tilefilenames[i], zoomtileObFmt, i + 1, i + 1);
+        preloadAddOb(tilefilenames[i], 0);
+        sprintf(tilepadfilenames[i], zoomtilePadFmt, 1, i + 1);
+        preloadAddFile(tilepadfilenames[i], 0);
+    }
+    for (i = 0; i < 12; i++) {
+        propAddPreLoad(i + 234);
+    }
+}
 __asm__(".include \"asm/fn/zoomtileReset.s\"");
 __asm__(".include \"asm/fn/mm_makepadinfo.s\"");
 __asm__(".include \"asm/fn/mm_setpadicon.s\"");

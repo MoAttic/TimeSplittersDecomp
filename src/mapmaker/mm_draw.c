@@ -55,6 +55,14 @@ void mmFindBoundaries(void);
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/data.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/rodata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/lit4.s\"");
+#ifdef VERSION_US_1_1
+__asm__(
+    ".pushsection .sdata,\"aw\",@progbits\n"
+    ".globl mmMemFreeText\n"
+    ".set mmMemFreeText, . + 0x28\n"
+    ".popsection"
+);
+#endif
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.s\"");
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.p1.s\"");
@@ -70,7 +78,42 @@ void mmDrawRect(int x1, int y1, int x2, int y2, int col) {
 
 __asm__(".include \"asm/fn/mmDrawLine.s\"");
 
-__asm__(".include \"asm/fn/mmFindBoundaries.s\"");
+
+typedef struct { int w, h, nlevels; } FbTile;
+typedef struct FbObj {
+    int type;
+    int flags, unk8;
+    int x, z;
+    int level;
+    int rot;
+    int unk1c[2];
+    FbTile *tiles[5];
+    struct FbObj *next;
+} FbObj;
+extern FbObj *mapobjects;
+void mmFindBoundaries(void) {
+    FbObj *o;
+    min_x = min_y = 0x7fffffff;
+    max_x = max_y = 0x80000000;
+    for (o = mapobjects; o; o = o->next) {
+        int x = o->x;
+        int x2 = x;
+        int z2 = o->z;
+        if (o->type == 1) {
+            FbTile *t = o->tiles[o->rot];
+            x2 += t->w << 21;
+            z2 += t->h << 21;
+        }
+        if (x < min_x) min_x = x;
+        if (x2 > max_x) max_x = x2;
+        if (o->z < min_y) min_y = o->z;
+        if (z2 > max_y) max_y = z2;
+    }
+    max_w = max_x - min_x;
+    max_h = max_y - min_y;
+    min_w = 128;
+    min_h = 128;
+}
 static __inline__ int fdiv_inline(int a, int b) {
     int aa = (a < 0) ? -a : a;
     int bb = (b < 0) ? -b : b;
@@ -123,7 +166,42 @@ __asm__(".include \"asm/fn/mmDrawItems.s\"");
 __asm__(".include \"asm/fn/mmFindPlug.s\"");
 __asm__(".include \"asm/fn/mmDrawTile.s\"");
 __asm__(".include \"asm/fn/mmDrawGrid.s\"");
-__asm__(".include \"asm/fn/mmDrawRooms.s\"");
+
+extern int otherlevel, editlevel;
+extern FbObj *highlightobj;
+void mmDrawTile(int x, int z, FbTile *t, int col, FbObj *o);
+void mmDrawRooms(void) {
+    FbObj *o;
+    for (o = mapobjects; o; o = o->next) {
+        if (o->type == 1 && (u32)(otherlevel - o->level) < o->tiles[0]->nlevels) {
+            FbTile *t = o->tiles[o->rot];
+            int x2 = o->x + (t->w << 21);
+            int z2 = o->z + (t->h << 21);
+            if (o->x < m_x + m_w && o->z < m_y + m_h && x2 >= m_x && z2 >= m_y) {
+                mmDrawTile(o->x, o->z, t, 6, o);
+            }
+        }
+    }
+    editflags |= 0x800000;
+    for (o = mapobjects; o; o = o->next) {
+        if (o->type == 1 && (u32)(editlevel - o->level) < o->tiles[0]->nlevels) {
+            FbTile *t = o->tiles[o->rot];
+            int x2 = o->x + (t->w << 21);
+            int z2 = o->z + (t->h << 21);
+            if (o->x < m_x + m_w && o->z < m_y + m_h && x2 >= m_x && z2 >= m_y) {
+                int col = 1;
+                if (o != highlightobj) {
+                    col = 0;
+                }
+                if (o->flags & 1) {
+                    col |= 4;
+                }
+                mmDrawTile(o->x, o->z, t, col, o);
+            }
+        }
+    }
+    editflags &= ~0x800000;
+}
 __asm__(".include \"asm/fn/mmDrawUsedObject.s\"");
 __asm__(".include \"asm/fn/mmDrawPad.s\"");
 void mmDrawLasso(void) {
@@ -156,7 +234,55 @@ void mmDraw2DView(void) {
 }
 __asm__(".include \"asm/fn/mmDrawLevelBox.s\"");
 __asm__(".include \"asm/fn/mmDrawPopup.s\"");
-__asm__(".include \"asm/fn/mmDrawMemFree.s\"");
+
+extern int mapcost, flyingobjcost;
+extern int tickframenum;
+extern u8 fontflags;
+extern int cur_language;
+extern char **languages[];
+#ifdef VERSION_US_1_1
+extern char mmMemFreeText[];
+#endif
+void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
+int textSelect(int f);
+int textWidth(char *s);
+void textOutline(int x, int y, char *s, int col, int col2);
+void mmDrawMemFree(int x, int y) {
+    int pos;
+    int bg = 128;
+    int fill = 0x5080;
+    int used = 0x646480;
+    int old;
+    char *s;
+    {
+        int t = mapcost / 50 - 99;
+        pos = x - t;
+    }
+    if (editflags & 0x400000) {
+        fill = 0x80800080;
+        used = 0x80000080;
+        if (tickframenum & 0x20) {
+            bg = 0x7f7f7f80;
+        }
+    }
+    dlFillRectangle(x - 2, y, x + 101, y + 9, bg);
+    if (x < pos) {
+        dlFillRectangle(x, y + 1, pos - 1, y + 8, used);
+    }
+    if (pos < x + 100) {
+        dlFillRectangle(pos, y + 1, x + 99, y + 8, fill);
+    }
+    old = textSelect(1);
+    fontflags |= 1;
+#ifdef VERSION_US_1_1
+    s = mmMemFreeText;
+#else
+    s = languages[cur_language][895];
+#endif
+    textOutline(x - textWidth(s) - 8, y + 2, s, (mapcost + flyingobjcost > 5000) ? used : 0x40787880, 128);
+    fontflags &= 0xfe;
+    textSelect(old);
+}
 __asm__(".include \"asm/fn/mapmakerGfx.s\"");
 
 __asm__(".include \"asm/fn/FMul.s\"");

@@ -66,7 +66,7 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".set swingAxisZ, . + 0x468\n"
         ".popsection");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.0000_04b0.s\"");
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_0010.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_000c.s\"");
 
 /* Anchor the existing literals to .sdata so GNU as emits GP-relative loads. */
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
@@ -172,7 +172,29 @@ void specialPropDelete(SpecialProp *p) {
     propDelete(p);
 }
 __asm__(".include \"asm/fn/vtxlistWaterxyzPre.s\"");
-__asm__(".include \"asm/fn/vtxlistWaterxyz.s\"");
+extern float *waterMemory[2];
+extern float waterperiodx, waterperiodz, waterspeedx, waterspeedz, wateramplitude, waterreduction;
+void vtxlistWaterxyz(const float source[][3], float destination[][3], int count, int mode, SpecialProp *p) {
+    int i;
+
+    for (i = 0; i < count; i++) {
+        float frame = (float)gameframe;
+        float x = (*source)[0];
+        float z = (*source)[2];
+        float a, b, reduce, wave, y;
+
+        (*destination)[0] = x;
+        a = x * waterperiodx + frame * waterspeedx;
+        b = z * waterperiodz + frame * waterspeedz;
+        wave = g_SinTable[(int)(a * 325.94931f + 0.5f) & 2047] + g_SinTable[(int)(b * 325.94931f + 0.5f) & 2047];
+        y = (*source)[1];
+        reduce = waterMemory[mode][i];
+        (*destination)[2] = z;
+        (*destination)[1] = y + wave * wateramplitude * reduce - waterreduction * reduce;
+        source++;
+        destination++;
+    }
+}
 extern float waterOffsets, waterOffsett;
 /* The compatibility pass adds a delay after mfc1 that this cast does not need. */
 __asm__(".macro nop\n.endm");
@@ -205,7 +227,6 @@ void vtxlistWaterst(const float source[][4], float destination[][4], int count) 
     }
 }
 __asm__(".purgem nop");
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_0054.s\"");
 
 typedef struct {
     unsigned char pad0[20];
@@ -262,7 +283,8 @@ typedef struct {
     unsigned char pad0[48];
     const float (*positions)[3];
     const float (*vertices)[4];
-    unsigned char pad38[24];
+    const unsigned int *colors;
+    unsigned char pad3c[20];
 } SpecialModelPart;
 
 void allocateOverrideChunk(SpecialProp *p, int part, int stream, int buffer);
@@ -303,7 +325,37 @@ void waterPropTick(SpecialProp *p) {
     texture = watertexinfo[frameIndex].texture;
     *activeTexture = texture;
 }
-__asm__(".include \"asm/fn/streamersPropTick.s\"");
+void streamersPropTick(SpecialProp *p) {
+    int *data = p->data;
+    SpecialObModel *model = p->ob->model;
+    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    float (*chunk)[3];
+    int count;
+
+    allocateOverrideChunk(p, 0, 1, 1);
+    chunk = (float (*)[3])getOverrideChunk(p, 0, 1, 1, &count);
+    if (chunk != 0) {
+        float (*destination)[3] = chunk;
+        float time = (float)gameframe + (float)(data[1] << 5);
+        float time2 = time + time;
+        const float (*source)[3] = part->positions;
+        int i;
+
+        for (i = 0; i < count; i++) {
+            float x = (*source)[0];
+            float a = x * 3.5f + time2 * 0.15f;
+            float b = x * 3.5f + time2 * 0.1f;
+            float c = x * 3.5f + time2 * 0.12f;
+
+            (*destination)[0] = x + g_SinTable[(int)(a * 325.94931f + 0.5f) & 2047] * 0.15f * x;
+            (*destination)[1] = (*source)[1] + g_SinTable[(int)(b * 325.94931f + 0.5f) & 2047] * 0.08f * x;
+            (*destination)[2] = (*source)[2] + (g_SinTable[(int)(c * 325.94931f + 0.5f) & 2047] - 0.5f) * 0.1f * x;
+            source++;
+            destination++;
+        }
+    }
+}
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0038_0054.s\"");
 extern float reflectionRate, reflectionXRate, reflectionPhaseScale;
 extern float reflectionXAmplitude, reflectionZRate, reflectionZAmplitude;
 
@@ -841,9 +893,9 @@ void spaceship2PropTick(SpecialProp *p) {
     p->z = p->baseZ + g_SinTable[(int)(gameframe * 0.01f * 325.94931f + 0.5f) & 2047] * 10.0f;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0140.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0124.s\"");
 #else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_013c.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_0120.s\"");
 #endif
 __asm__(".macro nop\n.endm");
 void spaceship3PropTick(SpecialProp *p) {
@@ -1020,10 +1072,138 @@ scroll:
         data[10] = nextScroll;
     }
 }
-__asm__(".include \"asm/fn/hologramPropTick.s\"");
+typedef struct {
+    unsigned char pad0[2716];
+    int state;
+    unsigned char pad2720[300];
+    SpecialProp *prop;
+    unsigned char pad3024[1600];
+} HologramChr;
+
+extern int lvnumplayers;
+extern int numactivechars;
+extern float hologramAlpha;
+extern HologramChr *chrinfo;
+float sqrtf(float value);
+
+__asm__(".macro sqrt.s destination, source\n.word 0x460c0004\n.endm");
+void hologramPropTick(SpecialProp *p) {
+    int i;
+    int near = 0;
+    unsigned int alpha;
+    SpecialObModel *model;
+    const SpecialModelPart *part;
+    float level;
+    int k;
+
+    for (i = 0; i < lvnumplayers + numactivechars; i++) {
+        float dx, dz;
+
+        if (chrinfo[i].state == 8192 || chrinfo[i].state == 0) {
+            continue;
+        }
+        dx = chrinfo[i].prop->x - p->x;
+        dz = chrinfo[i].prop->z - p->z;
+        if (sqrtf(dx * dx + dz * dz) < 8.0f) {
+            near = 1;
+        }
+    }
+    level = hologramAlpha;
+    if (near) {
+        level += 0.02f;
+        hologramAlpha = level;
+        if (level > 1.0f) {
+            level = 1.0f;
+            hologramAlpha = 1.0f;
+        }
+    } else {
+        level -= 0.015f;
+        hologramAlpha = level;
+        if (level < 0.0f) {
+            level = 0.0f;
+            hologramAlpha = 0.0f;
+        }
+    }
+    alpha = (unsigned int)(level * 127.0f);
+    model = p->ob->model;
+    part = (const SpecialModelPart *)model - model->numparts;
+    for (k = 0; k < p->ob->model->numparts; k++) {
+        unsigned int *source;
+        unsigned int *colors;
+        int count;
+        int j;
+        const SpecialModelPart *current = &part[k];
+
+        allocateOverrideChunk(p, 0, 1, 4);
+        colors = (unsigned int *)getOverrideChunk(p, 0, 1, 4, &count);
+        source = (unsigned int *)current->colors;
+        for (j = 0; j < count; j++) {
+            unsigned int color = *source++;
+
+            *colors++ = (color & 0xffffff) | ((color & 0xff) + (alpha << 24));
+        }
+    }
+    p->ry = p->rx = (float)gameframe * 0.6f;
+}
+__asm__(".purgem sqrt.s");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0130_0140.s\"");
+#else
+__asm__(".include \"asm/data/prop/special.c.0/lit4.012c_013c.s\"");
+#endif
 __asm__(".include \"asm/fn/laserPropTick.s\"");
 __asm__(".include \"asm/fn/liftPropTick.s\"");
-__asm__(".include \"asm/fn/planetspawnPropTick.s\"");
+typedef struct {
+    unsigned char pad0[44];
+    float scale;
+    unsigned char pad30[4];
+    float topA;
+    float topB;
+    unsigned char pad3c[16];
+    float redLow;
+    float greenLow;
+    float blueLow;
+    float redHigh;
+    float greenHigh;
+    float blueHigh;
+} PlanetSpawnData;
+
+void planetspawnPropTick(SpecialProp *p) {
+    SpecialObModel *model = p->ob->model;
+    PlanetSpawnData *data = (PlanetSpawnData *)p->data;
+    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    unsigned int *chunk;
+    int count;
+
+    allocateOverrideChunk(p, 0, 1, 4);
+    chunk = (unsigned int *)getOverrideChunk(p, 0, 1, 4, &count);
+    if (chunk != 0) {
+        unsigned int *colors = chunk;
+        const float (*source)[3] = part->positions;
+        int i;
+        float topA = data->topA;
+        float topB = data->topB;
+
+        for (i = 0; i < count; i++) {
+            float high = (*source)[1] * 0.25f;
+            float low = 1.0f - high;
+            unsigned char alpha = (unsigned int)((topA * high + topB * low) * 127.0f);
+            float redF = (low * data->redLow + high * data->redHigh) * 127.0f;
+            float greenF = (low * data->greenLow + high * data->greenHigh) * 127.0f;
+            float blueF = (low * data->blueLow + high * data->blueHigh) * 127.0f;
+            unsigned int red = (unsigned int)redF;
+            unsigned int green = (unsigned int)greenF;
+            unsigned int blue = (unsigned int)blueF;
+            unsigned int upper, lower;
+
+            source++;
+            upper = red | (alpha << 24);
+            lower = (blue << 16) | (green << 8);
+            *colors++ = upper | lower;
+        }
+    }
+    matrixScaleSet(p->ob->mtx, 1.0f, data->scale, 1.0f);
+}
 
 void planetspawn2PropTick(SpecialProp *p) {
 }
