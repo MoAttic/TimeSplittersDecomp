@@ -236,7 +236,9 @@ __asm__(".include \"asm/data/menu/ingame.c.0/rodata.0000_01f0.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".pushsection .sdata,\"aw\"\n.set igmQuitText, . + 0x140\n.popsection");
 #endif
-#ifndef VERSION_US_1_1
+#ifdef VERSION_US_1_1
+__asm__(".pushsection .sdata,\"aw\"\n.set igmFmtD, . + 0x30\n.popsection");
+#else
 __asm__(".pushsection .sdata,\"aw\"\n.set igmFmtD, .\n.popsection");
 #endif
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.s\"");
@@ -680,8 +682,42 @@ void pause_pageTick(void) {
 
 extern int lvlevelnum;
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/drawStoryCompleted.s\"");
+__asm__(".set igmLevelCompleted, igmPauseText + 0x10");
+extern const char igmLevelCompleted[];
+__asm__(".set igmNewBestTime, igmPauseText + 0x20");
+extern const char igmNewBestTime[];
+__asm__(".set igmYourTime, igmPauseText + 0x30");
+extern const char igmYourTime[];
+__asm__(".set igmBestTime, igmPauseText + 0x40");
+extern const char igmBestTime[];
+__asm__(".set igmMissionBriefing, igmPauseText + 0x310");
+extern const char igmMissionBriefing[];
+__asm__(".set igmYourTimeSoFar, igmPauseText + 0x328");
+extern const char igmYourTimeSoFar[];
+__asm__(".set igmStoryGameOver, igmPauseText + 0x340");
+extern const char igmStoryGameOver[];
+__asm__(".set igmAwaitingPlayers, igmPauseText + 0x350");
+extern const char igmAwaitingPlayers[];
+__asm__(".set igmEscortWin, igmPauseText + 0x368");
+extern const char igmEscortWin[];
+__asm__(".set igmEscortLose, igmPauseText + 0x378");
+extern const char igmEscortLose[];
+__asm__(".set igmEscortDied, igmPauseText + 0x388");
+extern const char igmEscortDied[];
+__asm__(".set igmLastStandObjective, igmPauseText + 0x398");
+extern const char igmLastStandObjective[];
+__asm__(".set igmLastStandDoomed, igmPauseText + 0x3b0");
+extern const char igmLastStandDoomed[];
+__asm__(".set igmLastStandDefend, igmPauseText + 0x418");
+extern const char igmLastStandDefend[];
+__asm__(".set igmGameOver, igmPauseText + 0x468");
+extern const char igmGameOver[];
+__asm__(".set igmYourScore, igmPauseText - 0x58");
+extern const char igmYourScore[];
+#define IGM_TEXT(index, english) (english)
 #else
+#define IGM_TEXT(index, english) (languages[cur_language][index])
+#endif
 extern int gameframe;
 extern int tickframenum;
 extern int lvnumplayers;
@@ -716,7 +752,7 @@ void drawStoryCompleted(void) {
     frame = gameframe;
     y0 = window.y0 + (window.ywide ? 20 : 38);
     y = window.ywide ? y0 + 9 : y0 + 14;
-    text = languages[cur_language][450];
+    text = IGM_TEXT(450, igmLevelCompleted);
     width = textWidth(text);
     textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
     y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 2 : 16);
@@ -724,10 +760,10 @@ void drawStoryCompleted(void) {
     textSelect(1);
     if (curgameparms.flags & (0x40000000 << *front)) {
         y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
-        text = languages[cur_language][454];
+        text = IGM_TEXT(454, igmNewBestTime);
         colour = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x50505080;
     } else {
-        text = languages[cur_language][452];
+        text = IGM_TEXT(452, igmYourTime);
     }
     width = textWidth(text);
     textOutline(window.xc - width / 2, y, text, colour, 0x50);
@@ -744,7 +780,7 @@ void drawStoryCompleted(void) {
             best = statsGet()->levels[lvlevelnum].coop[((int *)&curgameparms)[19]];
         }
         textSelect(1);
-        text = languages[cur_language][453];
+        text = IGM_TEXT(453, igmBestTime);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, menuitem_fgcol, 0x50);
         y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
@@ -755,7 +791,6 @@ void drawStoryCompleted(void) {
     }
     textSelect(font);
 }
-#endif
 #ifdef VERSION_US_1_1
 __asm__(".set igmBriefingAnkh, igmPauseText + 0x50");
 extern const char igmBriefingAnkh[];
@@ -820,9 +855,6 @@ __asm__(".include \"asm/data/menu/ingame.c.0/rodata.07b8_09b0.s\"");
 #else
 __asm__(".include \"asm/data/menu/ingame.c.0/rodata.0088_0120.s\"");
 #endif
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/drawStoryNotCompleted.s\"");
-#else
 extern int gameframe;
 char *gameFormatBagTagTime(int t);
 int guiDrawFormattedText(const char *text, int x, int y, int a, u32 fg, u32 bg);
@@ -841,7 +873,7 @@ void drawStoryNotCompleted(void) {
     y0 = window.y0 + (window.ywide ? 20 : 38);
     y = window.ywide ? y0 + 10 : y0 + 20;
     if (gamestate == 3 && currentplayer[74] != 4) {
-        text = languages[cur_language][448];
+        text = IGM_TEXT(448, igmMissionBriefing);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
         y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 2 : 16);
@@ -851,7 +883,7 @@ void drawStoryNotCompleted(void) {
             y = w->ywide ? y + 28 : y + 48;
         }
         textSelect(1);
-        text = languages[cur_language][449];
+        text = IGM_TEXT(449, igmYourTimeSoFar);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, menuitem_fgcol, 0x50);
         y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
@@ -862,14 +894,14 @@ void drawStoryNotCompleted(void) {
         textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
         fontflags &= ~2;
     } else {
-        text = languages[cur_language][451];
+        text = IGM_TEXT(451, igmStoryGameOver);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x7f202080, 0x50);
         y += window.ywide ? 2 : 16;
         if (*currentplayer == 0 && (curgameparms.flags & 0x20000000)) {
             drawRetryQuit(window.ywide ? window.y1 - 30 : window.y1 - 56);
         } else {
-            text = languages[cur_language][422];
+            text = IGM_TEXT(422, igmAwaitingPlayers);
             textSelect(split);
             width = textWidth(text);
             textOutline(window.xc - width / 2, window.y1 - 30, text, menuitem_fgcol, menuitem_bgcol);
@@ -877,7 +909,6 @@ void drawStoryNotCompleted(void) {
     }
     textSelect(font);
 }
-#endif
 void story_pageGfx(void) {
     if ((curgameparms.flags & 0x10000000) && ((IgmPlayer *)currentplayer)->state != 4) {
         drawStoryCompleted();
@@ -902,9 +933,6 @@ static void story_pageTick(void) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/drawEscortCompleted.s\"");
-#else
 typedef struct {
     u8 pad0[520];
     float timer;
@@ -932,6 +960,15 @@ void drawEscortCompleted(void) {
     y0 = window.y0 + (window.ywide ? 20 : 38);
     y = window.ywide ? y0 + 5 : y0 + 10;
     if (curgameparms.flags & 0x10000000) {
+#ifdef VERSION_US_1_1
+        text = igmEscortWin;
+        colour = 0x40787880;
+        outline = 0x5080;
+    } else {
+        text = igmEscortLose;
+        colour = 0x7f202080;
+        outline = 0x50;
+#else
         colour = 0x40787880;
         outline = 0x5080;
         text = languages[cur_language][455];
@@ -939,12 +976,13 @@ void drawEscortCompleted(void) {
         colour = 0x7f202080;
         outline = 0x50;
         text = languages[cur_language][456];
+#endif
     }
     width = textWidth(text);
     textOutline(window.xc - width / 2, y, text, colour, outline);
     y += (window.ywide ? 2 : 16) + (curfont->height >> (fontflags & 1));
     if (!(curgameparms.flags & 0x10000000) && escort.state->timer <= 0.0f) {
-        text = languages[cur_language][458];
+        text = IGM_TEXT(458, igmEscortDied);
         textSelect(1);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, menuitem_fgcol, menuitem_bgcol);
@@ -955,13 +993,9 @@ void drawEscortCompleted(void) {
     }
     textSelect(font);
 }
-#endif
 void drawEscortNotCompleted(void) {
 }
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/drawLastStand.s\"");
-#else
 typedef struct {
     u8 pad0[248];
     int kills;
@@ -990,19 +1024,19 @@ void drawLastStand(void) {
     y0 = window.y0 + (window.ywide ? 20 : 38);
     y = window.ywide ? y0 + 7 : y0 + 14;
     if (gamestate == 3) {
-        text = languages[cur_language][459];
+        text = IGM_TEXT(459, igmLastStandObjective);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
         y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 4 : 16);
-        text = (lvlevelnum == 8) ? languages[cur_language][1131] : languages[cur_language][1132];
+        text = (lvlevelnum == 8) ? IGM_TEXT(1131, igmLastStandDoomed) : IGM_TEXT(1132, igmLastStandDefend);
         guiDrawFormattedText(text, 0, y, 1, menuitem_fgcol, menuitem_bgcol);
     } else {
-        text = languages[cur_language][460];
+        text = IGM_TEXT(460, igmGameOver);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x7f202080, 0x50);
         y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 4 : 16);
         textSelect(1);
-        text = languages[cur_language][463];
+        text = IGM_TEXT(463, igmYourScore);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, menuitem_fgcol, menuitem_bgcol);
         y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
@@ -1017,7 +1051,6 @@ void drawLastStand(void) {
         }
     }
 }
-#endif
 void scores_pageGfx(void) {
     IgmParms *p = &igmparms[*currentplayer];
     int gt = ((int *)&curgameparms)[18];

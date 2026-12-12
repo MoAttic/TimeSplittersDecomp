@@ -355,12 +355,51 @@ void extractAnimRoot(EarOb *ob, float *outx, float *outz, float *frames, int mod
     *outx *= scale;
     *outz *= scale;
 }
-#ifdef VERSION_EU
-__asm__(".include \"asm/data/anim/anim.c.0/lit4.0024_0028.s\"");
-#else
-__asm__(".include \"asm/data/anim/anim.c.0/lit4.001c_0020.s\"");
-#endif
-__asm__(".include \"asm/fn/extractAnimRootData.s\"");
+void extractAnimRootData(EarOb *ob, int anim, float *outx, float *outz, float *frames, int mode) {
+    EarAnim *a = (EarAnim *)pAnimations[anim];
+    float scale = ob->chr->scale;
+    EarTrack *tr;
+    int k;
+    switch (mode) {
+    case 0:
+        k = 0;
+        break;
+    case 1:
+        k = 1;
+        break;
+    case 2:
+        k = 2;
+        break;
+    default:
+        k = -1;
+        break;
+    }
+    *frames = a->frames;
+    tr = a->tracks;
+    switch (tr->type) {
+    case 0:
+    case 2:
+        *outx = *outz = tr->data[k];
+        break;
+    case 4:
+        {
+            int k4 = k * 4;
+            float *d = tr->data;
+            *outx = *(float *)(k4 + (unsigned int)d);
+            *outz = ((float *)((char *)d + a->nkeys * 12 + k4))[1];
+        }
+        break;
+    case 8:
+        *outx = tr->data[k];
+        *outz = ((float *)((char *)tr->data + a->nkeys * 28))[k - 7];
+        break;
+    }
+    if (ob->model->skel->mode == 1) {
+        scale *= 1.03998995f;
+    }
+    *outx *= scale;
+    *outz *= scale;
+}
 void anim_LoadMatrix(int idx) {
     anim_SetModelview((char *)animMTXarray + (idx << 6), 2);
 }

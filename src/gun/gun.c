@@ -161,7 +161,11 @@ void changeToComboWithAmmo(GunHand *g);
 
 __asm__(".include \"asm/data/gun/gun.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/rodata.s\"");
-__asm__(".include \"asm/data/gun/gun.c.0/lit4.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0000_007c.s\"");
+#else
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0000_0080.s\"");
+#endif
 __asm__(".include \"asm/data/gun/gun.c.0/sdata.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/bss.s\"");
 
@@ -322,7 +326,81 @@ __asm__(".include \"asm/fn/playerFireShots.s\"");
 __asm__(".include \"asm/fn/gunPlayerFire.s\"");
 __asm__(".include \"asm/fn/gunChrFire.s\"");
 __asm__(".include \"asm/fn/gunRemoteFire.s\"");
-__asm__(".include \"asm/fn/npcThrowGrenade.s\"");
+typedef struct {
+    int type;
+    unsigned char pad4[68];
+    float pos[3];
+    unsigned char pad54[28];
+} NtgShot;
+
+typedef struct {
+    unsigned char pad0[24];
+    int part;
+} NtgModel;
+
+typedef struct {
+    unsigned char pad0[4];
+    unsigned char *mtx;
+    unsigned char pad8[84];
+    NtgModel *model;
+} NtgOb;
+
+typedef struct {
+    int gun;
+} NtgChr;
+
+typedef struct {
+    unsigned char pad0[16];
+    unsigned int flags;
+    unsigned char pad14[12];
+    NtgOb *ob;
+    unsigned char pad24[12];
+    float pos[3];
+    unsigned char pad3c[16];
+    float ry;
+    unsigned char pad50[272];
+    NtgChr *chr;
+} NtgProp;
+
+void matrixTransRotY(float *m, float x, float y, float z, float ry);
+void sceVu0MulMatrix(float *out, float *a, void *b);
+float sqrtf(float);
+void gunFire(NtgProp *prop, NtgShot *shot, int a, int b, float *vel, int c, int gun, int d);
+
+void npcThrowGrenade(NtgProp *prop, float *vel, NtgProp *target) {
+    NtgShot shot;
+    float mtx[16];
+    float rot[16];
+    NtgChr *chr;
+    float dx, dy, dz;
+    float dist;
+    float s;
+    shot.type = 13;
+    chr = prop->chr;
+    if (!(prop->flags & 0x80) && (prop->flags & 0x0f000000)) {
+        matrixTransRotY(rot, prop->pos[0], prop->pos[1], prop->pos[2], prop->ry * 3.1415927f / 180.0f);
+        sceVu0MulMatrix(mtx, rot, prop->ob->mtx + prop->ob->model->part * 64);
+        dx = target->pos[0] - mtx[12];
+        dy = target->pos[1] - mtx[13];
+        dz = target->pos[2] - mtx[14];
+        shot.pos[0] = mtx[12];
+        shot.pos[1] = mtx[13];
+        shot.pos[2] = mtx[14];
+        dist = sqrtf(dx * dx + dy * dy + dz * dz);
+        s = (dist - 6.5f) / 62.0f + 0.2f;
+        vel[0] *= s;
+        vel[1] *= s;
+        vel[2] *= s;
+        gunFire(prop, &shot, 0, 0, vel, 2, chr->gun, 1);
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0084_00fc.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0088_0118.s\"");
+#else
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0088_0104.s\"");
+#endif
 int gunGetBulletType(GunHand *g) {
     return guns[g->unkac[0]].bullettype;
 }
@@ -435,7 +513,84 @@ void resetPlayerGun(ResetGun *g, ResetGunOwner *p) {
 }
 __asm__(".include \"asm/fn/gunUpdateParts.s\"");
 __asm__(".include \"asm/fn/updateShotgunReload.s\"");
-__asm__(".include \"asm/fn/updateFuse.s\"");
+typedef struct {
+    unsigned char pad0[72];
+    float *verts;
+    unsigned char pad4c[4];
+} FuseSeg;
+
+typedef struct {
+    unsigned char pad0[32];
+    int **segs;
+    unsigned char pad24[12];
+    float pos[3];
+    unsigned char pad3c[12];
+    float rx;
+    float ry;
+    unsigned char pad50[8];
+    float rz;
+} FuseOb;
+
+typedef struct {
+    unsigned char pad0[12];
+    FuseOb *ob;
+} FuseGun;
+
+typedef struct {
+    int index;
+    unsigned char pad4[1768];
+    float *mtx;
+} FusePlayer;
+
+extern int gameframe;
+void matrixTransRotZXY(float *m, float x, float y, float z, float rx, float ry, float rz);
+void matrixVecMulAligned(float *m, float *v);
+int *particleNewGunSparks(int a, float *pos, float *vel);
+void particleSetViewmask(int *p, int m);
+void *memset(void *, int, unsigned int);
+
+void updateFuse(FuseGun *g, float frac) {
+    float m[16];
+    float a[3];
+    float b[3];
+    float d[3];
+    float p[3];
+    float z[3];
+    FuseOb *ob = g->ob;
+    int *base = *ob->segs;
+    FuseSeg *seg;
+    float *v;
+    seg = (FuseSeg *)base - *base;
+    matrixTransRotZXY(m, ob->pos[0], ob->pos[1], ob->pos[2],
+                      ob->rx * 3.1415927f / 180.0f, ob->ry * 3.1415927f / 180.0f, ob->rz * 3.1415927f / 180.0f);
+    v = seg->verts;
+    a[0] = v[0];
+    a[1] = v[1];
+    a[2] = v[2];
+    v += 3;
+    b[0] = v[0];
+    b[1] = v[1];
+    b[2] = v[2];
+    d[0] = b[0] - a[0];
+    d[1] = b[1] - a[1];
+    d[2] = b[2] - a[2];
+    p[0] = a[0] + d[0] * frac;
+    p[1] = a[1] + d[1] * frac;
+    p[2] = a[2] + d[2] * frac;
+    matrixVecMulAligned(m, p);
+    matrixVecMulAligned(((FusePlayer *)currentplayer)->mtx, p);
+    if (gameframe % 3) {
+        memset(z, 0, 12);
+        particleSetViewmask(particleNewGunSparks(0, p, z), 1 << ((FusePlayer *)currentplayer)->index);
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0100_01b0.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.011c_01cc.s\"");
+#else
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0108_01b8.s\"");
+#endif
 void gunSetPlayerZoom(GunZoomPlayer *chr, int id) {
     GunInfo *g = &guns[id];
     chr->fov1 = g->fov1;
