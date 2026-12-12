@@ -157,7 +157,13 @@ __asm__(".include \"asm/data/bg/bg.c.0/rodata.0000_00b0.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/rodata.0000_00d0.s\"");
 #endif
 __asm__(".include \"asm/data/bg/bg.c.0/lit4.s\"");
-__asm__(".include \"asm/data/bg/bg.c.0/sdata.s\"");
+void *portaldata __attribute__((section(".sdata"))) = 0;
+BgRoomBB *roombb __attribute__((section(".sdata"))) = 0;
+int bgGetRoomsFirstTick __attribute__((section(".sdata"))) = 0;
+void *leveltextures __attribute__((section(".sdata"))) = 0;
+BgRoom *levelrooms __attribute__((section(".sdata"))) = 0;
+BgPortal **levelportals __attribute__((section(".sdata"))) = 0;
+BgVolume *levelvolumes __attribute__((section(".sdata"))) = 0;
 __asm__(".include \"asm/data/bg/bg.c.0/sbss.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/bss.s\"");
 
@@ -345,8 +351,129 @@ void bgTileSetTextureNums(BgTile *t) {
     }
 }
 __asm__(".include \"asm/fn/bgTileLoadLevel.s\"");
-__asm__(".include \"asm/fn/bgRoomInitBB.s\"");
-__asm__(".include \"asm/fn/bgPortalInitBB.s\"");
+void bgRoomInitBB(void) {
+    int i;
+    int j;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgRoom *r = &levelrooms[i + 1];
+        BgRoomBB *bb = &roombb[i + 1];
+        BgFloorList **floors = (BgFloorList **)r->floors;
+        BgWall **walls = (BgWall **)r->walls;
+        for (j = 0; j < 3; j++) {
+            bb->bbmin[j] = 3.40282347e38f;
+            bb->bbmax[j] = -3.40282347e38f;
+            bb->wallbbmin[j] = 3.40282347e38f;
+            bb->wallbbmax[j] = -3.40282347e38f;
+        }
+        for (j = 0; floors[j]; j++) {
+            unsigned int k;
+            for (k = 0; k < floors[j]->count; k++) {
+                float *v = floors[j]->verts[k];
+                if (v[0] < bb->bbmin[0]) {
+                    bb->bbmin[0] = v[0];
+                }
+                if (v[0] > bb->bbmax[0]) {
+                    bb->bbmax[0] = v[0];
+                }
+                if (v[1] < bb->bbmin[1]) {
+                    bb->bbmin[1] = v[1];
+                }
+                if (v[1] > bb->bbmax[1]) {
+                    bb->bbmax[1] = v[1];
+                }
+                if (v[2] < bb->bbmin[2]) {
+                    bb->bbmin[2] = v[2];
+                }
+                if (v[2] > bb->bbmax[2]) {
+                    bb->bbmax[2] = v[2];
+                }
+            }
+        }
+        for (j = 0; walls[j]; j++) {
+            BgWall *w = walls[j];
+            if (w->v1[0] < bb->wallbbmin[0]) {
+                bb->wallbbmin[0] = w->v1[0];
+            }
+            if (w->v1[0] > bb->wallbbmax[0]) {
+                bb->wallbbmax[0] = w->v1[0];
+            }
+            if (w->v2[0] < bb->wallbbmin[0]) {
+                bb->wallbbmin[0] = w->v2[0];
+            }
+            if (w->v2[0] > bb->wallbbmax[0]) {
+                bb->wallbbmax[0] = w->v2[0];
+            }
+            if (w->v1[1] < bb->wallbbmin[1]) {
+                bb->wallbbmin[1] = w->v1[1];
+            }
+            if (w->h1 > bb->wallbbmax[1]) {
+                bb->wallbbmax[1] = w->h1;
+            }
+            if (w->v2[1] < bb->wallbbmin[1]) {
+                bb->wallbbmin[1] = w->v2[1];
+            }
+            if (w->h2 > bb->wallbbmax[1]) {
+                bb->wallbbmax[1] = w->h2;
+            }
+            if (w->v1[2] < bb->wallbbmin[2]) {
+                bb->wallbbmin[2] = w->v1[2];
+            }
+            if (w->v1[2] > bb->wallbbmax[2]) {
+                bb->wallbbmax[2] = w->v1[2];
+            }
+            if (w->v2[2] < bb->wallbbmin[2]) {
+                bb->wallbbmin[2] = w->v2[2];
+            }
+            if (w->v2[2] > bb->wallbbmax[2]) {
+                bb->wallbbmax[2] = w->v2[2];
+            }
+        }
+    }
+}
+extern int bgNumPortals;
+void bgPortalInitBB(void) {
+    int i;
+    int j;
+    for (i = 0; i < bgNumPortals; i++) {
+        BgPortal *portal = levelportals[i + 1];
+        BgRoomBB *bb = &((BgRoomBB *)portaldata)[i + 1];
+        for (j = 0; j < 3; j++) {
+            bb->bbmin[j] = 3.40282347e38f;
+            bb->bbmax[j] = -3.40282347e38f;
+        }
+        for (j = 0; j < portal->numverts; j++) {
+            float *v = portal->verts[j];
+            if (v[0] < bb->bbmin[0]) {
+                bb->bbmin[0] = v[0];
+            }
+            if (v[0] > bb->bbmax[0]) {
+                bb->bbmax[0] = v[0];
+            }
+            if (v[1] < bb->bbmin[1]) {
+                bb->bbmin[1] = v[1];
+            }
+            if (v[1] > bb->bbmax[1]) {
+                bb->bbmax[1] = v[1];
+            }
+            if (v[2] < bb->bbmin[2]) {
+                bb->bbmin[2] = v[2];
+            }
+            if (v[2] > bb->bbmax[2]) {
+                bb->bbmax[2] = v[2];
+            }
+        }
+    }
+}
+/* The bounding box start value of a later function, then the rest of the .sdata variables. */
+static float bgSdataFltMax __attribute__((section(".sdata"))) = 3.40282347e38f;
+int glasshitreverse __attribute__((section(".sdata"))) = 0;
+int bgNumRooms __attribute__((section(".sdata"))) = 0;
+int bgNumPortals __attribute__((section(".sdata"))) = 0;
+int bgNumVolumes __attribute__((section(".sdata"))) = 0;
+BgRoomProps *roomprops __attribute__((section(".sdata"))) = 0;
+#ifndef VERSION_US_1_1
+static int bgSdataPad __attribute__((section(".sdata"))) = 0;
+#endif
 __asm__(".include \"asm/fn/bgPreload.s\"");
 typedef struct Preload {
     int type;

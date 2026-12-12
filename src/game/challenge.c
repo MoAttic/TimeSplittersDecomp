@@ -112,11 +112,43 @@ int challengeIsBestScore(void) {
     return 0;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/challengeFormatScore.s\"\n"
-	"\t.popsection\n"
-);
+extern char **languages[];
+extern int cur_language;
+extern char scoreCountFormat[];
+extern char challengeKillsFormat[];
+extern char challengeHealthFormat[];
+char *vafmt(char *fmt, ...);
+char *gameFormatTime(int ticks);
+
+char *challengeFormatScore(int idx, int score) {
+	char *s;
+	switch (challengeGetScoreCondition(idx)->pad02) {
+	case 1:
+		s = gameFormatTime(score);
+		break;
+	case 2:
+#ifdef VERSION_US_1_1
+		s = vafmt(challengeKillsFormat, score);
+#else
+		s = vafmt(challengeKillsFormat, score, languages[cur_language][659]);
+#endif
+		break;
+	case 3:
+#ifdef VERSION_US_1_1
+		s = vafmt(challengeHealthFormat, score * (1.0f / 65536.0f) * 100.0f);
+#else
+		s = vafmt(challengeHealthFormat, languages[cur_language][660], score * (1.0f / 65536.0f) * 100.0f);
+#endif
+		break;
+	case 4:
+		s = vafmt(scoreCountFormat, (int)(score * (1.0f / 65536.0f)));
+		break;
+	default:
+		s = vafmt(scoreCountFormat, score);
+		break;
+	}
+	return s;
+}
 
 ChallengeCondition *challengeGetScoreCondition(int idx) {
     ChallengeDef *d = challengeGetSetupNum(idx);
@@ -149,14 +181,18 @@ extern char **languages[];
 extern int cur_language;
 
 #if defined(VERSION_US_1_1)
+__asm__(".pushsection .rodata\n.set challengeKillsFormat, . + 4\n.set challengeHealthFormat, . + 20\n.popsection");
 __asm__(".include \"asm/data/game/challenge.c.0/rodata.1544_15a0.s\"");
 #elif defined(VERSION_EU)
+__asm__(".pushsection .rodata\n.set challengeHealthFormat, . + 4\n.popsection");
 __asm__(".include \"asm/data/game/challenge.c.0/rodata.0014_0030.s\"");
 #else
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.align 0\n"
-	"\t.word 0, 0x25207325, 0x2566312e\n"
+	"\t.word 0\n"
+	"challengeHealthFormat:\n"
+	"\t.word 0x25207325, 0x2566312e\n"
 	"\t.word 0x00000025, 0, 0, 0\n"
 	"\t.popsection\n"
 );
@@ -181,7 +217,8 @@ __asm__(".pushsection .sdata\n.set scoreCountFormat, challengeSdataEnd - 24\n"
         ".pushsection .rodata\n.set glassLeftLabel, challengeRodataEnd - 496\n"
         ".set barrelsLeftLabel, challengeRodataEnd - 480\n.set teamScoreLabel, challengeRodataEnd - 464\n.popsection");
 #else
-__asm__(".pushsection .sdata\n.set scoreCountFormat, challengeSdataEnd - 24\n"
+__asm__(".pushsection .sdata\n.set challengeKillsFormat, challengeSdataEnd - 32\n"
+        ".set scoreCountFormat, challengeSdataEnd - 24\n"
         ".set scoreAccuracyFormat, challengeSdataEnd - 16\n.popsection");
 #endif
 

@@ -111,11 +111,17 @@ int *statsGetPlayer(int idx) {
 extern void signonSet(int idx, int val);
 extern void StatsLifeReset(void *life);
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/statsDebug.s\"\n"
-	"\t.popsection\n"
-);
+void statsDebug(void) {
+	int i;
+	for (i = 0; i < 80; i++) {
+	}
+	for (i = 0; i < 29; i++) {
+		int t = 0;
+		int h = t / 3600;
+		int m = (t % 3600) / 60;
+		int s = t % 60;
+	}
+}
 
 typedef struct {
 	int f0;

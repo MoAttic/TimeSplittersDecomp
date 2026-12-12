@@ -295,7 +295,40 @@ void dlSetClip(int x1, int y1, int x2, int y2) {
     *p++ = 0x11000000;
     *p = 0;
 }
-__asm__(".include \"asm/fn/dlClearFB.s\"");
+#ifdef VERSION_EU
+#define DL_YOFS 30720
+#else
+#define DL_YOFS 30976
+#endif
+
+void dlClearFB(int x1, int y1, int x2, int y2, int rgba) {
+    u32 *p = (u32 *)memdbAlloc(80);
+    ((u8 *)gfxtag)[3] = 48;
+    *p = 0x6c048000;
+    gfxtag->next = (u32)p;
+    p++;
+    *p++ = 0x8001;
+    *p++ = 0x30274000;
+    *p++ = 3822;
+    *p++ = 0;
+    *p++ = ((rgba >> 24) & 0xff) | (((rgba >> 16) & 0xff) << 8) | (((rgba >> 8) & 0xff) << 16) | ((rgba & 0xff) << 24);
+    *p++ = 0x3f800000;
+    *p++ = 1;
+    *p++ = 0;
+    *p++ = ((x1 * 16 + 27648) & 0xffff) | ((y1 * 16 + DL_YOFS) << 16);
+    *p++ = 0;
+    *p++ = 5;
+    gfxtag->qwc = 5;
+    gfxtag++;
+    *p++ = 0;
+    *p++ = ((x2 * 16 + 27664) & 0xffff) | ((y2 * 16 + DL_YOFS + 16) << 16);
+    *p++ = 0;
+    *p++ = 5;
+    *p++ = 0;
+    *p++ = 0x140007fc;
+    *p++ = 0x11000000;
+    *p = 0;
+}
 extern int lastfrbuf;
 extern unsigned char db[];
 
@@ -328,7 +361,34 @@ void dlSetFBMSK(int fbmsk) {
     *p++ = 0x11000000;
     *p = 0;
 }
-__asm__(".include \"asm/fn/dlFillRectangle.s\"");
+void dlFillRectangle(int x1, int y1, int x2, int y2, int rgba) {
+    u32 *p = (u32 *)memdbAlloc(80);
+    ((u8 *)gfxtag)[3] = 48;
+    *p = 0x6c048000;
+    gfxtag->next = (u32)p;
+    p++;
+    *p++ = 0x8003;
+    *p++ = 0x10274000;
+    *p++ = 14;
+    *p++ = 0;
+    *p++ = ((rgba >> 24) & 0xff) | (((rgba >> 16) & 0xff) << 8) | (((rgba >> 8) & 0xff) << 16) | ((rgba & 0xff) << 24);
+    *p++ = 0x3f800000;
+    *p++ = 1;
+    *p++ = 0;
+    *p++ = ((x1 * 16 + 27648) & 0xffff) | ((y1 * 16 + DL_YOFS) << 16);
+    *p++ = 0xffffffff;
+    *p++ = 5;
+    gfxtag->qwc = 5;
+    gfxtag++;
+    *p++ = 0;
+    *p++ = ((x2 * 16 + 27664) & 0xffff) | ((y2 * 16 + DL_YOFS + 16) << 16);
+    *p++ = 0xffffffff;
+    *p++ = 5;
+    *p++ = 0;
+    *p++ = 0x140007fc;
+    *p++ = 0x11000000;
+    *p = 0;
+}
 void dlFillRectangleFloat(int rgba, float x1, float y1, float x2, float y2) {
     u32 *p = (u32 *)memdbAlloc(80);
     ((u8 *)gfxtag)[3] = 48;

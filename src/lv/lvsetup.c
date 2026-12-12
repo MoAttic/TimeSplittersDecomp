@@ -151,7 +151,65 @@ void lvGetChrTypeNumFromSetup(int slot, int *selected, int *levelDefault) {
     *levelDefault = lvGetLevelChrTypeNums(lvlevelnum)[index];
 }
 
-__asm__(".include \"asm/fn/lvGetGunComboNums.s\"");
+extern int unlockedcheats;
+extern int selectedcheats;
+extern int gunpresets[][5];
+extern int tmpguns[] __asm__("tmpguns.107");
+int frontmpgGetGunComboNum(int i);
+int *challengeGetSetup(void);
+int lvGetGunComboNums(int a0) {
+    int i;
+    if (curgameparms[18] == 7) {
+        int allowed = allowedcheats & 0x40;
+        int active = unlockedcheats & selectedcheats;
+        if (allowed & active) {
+            {
+                int val = 11;
+                for (i = 4; i >= 0; i--) {
+                    tmpguns[i] = val;
+                }
+            }
+            return (int)tmpguns;
+        }
+        allowed = allowedcheats & 0x80;
+        if (allowed & active) {
+            return (int)gunpresets[17];
+        } else {
+            int *setup = lvGetLevelSetup(lvlevelnum);
+            if (setup) {
+                return (int)gunpresets[setup[1]];
+            }
+            for (i = 0; i < 5; i++) {
+                tmpguns[i] = frontmpgGetGunComboNum(i);
+            }
+            return (int)tmpguns;
+        }
+    }
+    if (curgameparms[18] == 6) {
+        switch (lvlevelnum) {
+        case 9:
+        case 12:
+            return (int)gunpresets[7];
+        case 5:
+            return (int)gunpresets[4];
+        case 8:
+            return (int)gunpresets[2];
+        default:
+            return (int)gunpresets[12];
+        }
+    }
+    if (curgameparms[20] & 0x20) {
+        int *challenge = challengeGetSetup();
+        if (challenge[6] >= 0) {
+            return (int)gunpresets[challenge[6]];
+        }
+        return (int)&challenge[7];
+    }
+    for (i = 0; i < 5; i++) {
+        tmpguns[i] = frontmpgGetGunComboNum(i);
+    }
+    return (int)tmpguns;
+}
 
 int lvIsValidGunCombo(int combo, int a1) {
     int *p = (int *)lvGetGunComboNums(combo);

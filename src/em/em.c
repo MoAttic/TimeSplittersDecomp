@@ -107,9 +107,40 @@ int GSBufferWidth(int *tex) {
     return res;
 }
 
+extern char emDmaTimeoutMsg1[];
+extern char emDmaTimeoutMsg2[];
+__asm__(".pushsection .rodata\n.set emDmaTimeoutMsg1, .\n.set emDmaTimeoutMsg2, . + 64\n.popsection");
 __asm__(".include \"asm/data/em/em.c.0/rodata.0000_0080.s\"");
 
-__asm__(".include \"asm/fn/sjeGsExecLoadImage.s\"");
+#define D2_CHCR ((volatile u32 *)0x1000a000)
+#define D2_MADR ((volatile u32 *)0x1000a010)
+#define D2_QWC ((volatile u32 *)0x1000a020)
+int scePrintf(const char *fmt, ...);
+
+int sjeGsExecLoadImage(void *packet, void *data) {
+    u32 i = 0;
+    while (*D2_CHCR & 0x100) {
+        if (i++ > 100000) {
+            scePrintf(emDmaTimeoutMsg1);
+            return -1;
+        }
+    }
+    *D2_QWC = 6;
+    *D2_MADR = (u32)packet & 0x0fffffff;
+    *D2_CHCR = 0x101;
+    __asm__ volatile ("sync");
+    while (*D2_CHCR & 0x100) {
+        if (i++ > 100000) {
+            scePrintf(emDmaTimeoutMsg2);
+            return -1;
+        }
+    }
+    *D2_QWC = (int)(((unsigned long long *)packet)[10] & 0x7fff);
+    *D2_MADR = (u32)data & 0x0fffffff;
+    *D2_CHCR = 0x101;
+    __asm__ volatile ("sync");
+    return 0;
+}
 __asm__(".include \"asm/fn/emLoadTexture.s\"");
 
 void emLoadTextureAddr(int a0, int a1, int *outid) {
