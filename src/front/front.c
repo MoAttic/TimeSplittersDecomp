@@ -282,7 +282,39 @@ FrontDef *frontGet(int idx) {
 }
 
 __asm__(".include \"asm/fn/frontTick.s\"");
-__asm__(".include \"asm/fn/frontGfx.s\"");
+void frontGfx(void) {
+	int i, j, n;
+	Page *p;
+	Box *b;
+	for (i = 0; i < front->numpages; i++) {
+		p = &front->pages[i];
+		n = p->numboxes;
+		if (p->def->init) {
+			p->def->init(p);
+		}
+		b = p->boxes;
+		for (j = 0; j < n; j++, b++) {
+			if (b->gfx) {
+				b->gfx(b);
+			}
+		}
+		if (p->def->draw) {
+			p->def->draw(p);
+		}
+	}
+	if (front->unk28) {
+		if (front->numpages) {
+			p = &front->pages[front->numpages - 1];
+			b = 0;
+			if (p && (front->flags & 1)) {
+				b = frontGetBox(p, p->curbox);
+			}
+		} else {
+			b = 0;
+		}
+		front->unk28(b);
+	}
+}
 
 void frontEnd(void) {
 	int i;

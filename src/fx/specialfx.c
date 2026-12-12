@@ -293,8 +293,116 @@ __asm__(".include \"asm/fn/specialfxBlastSpawnTick.s\"");
 __asm__(".include \"asm/fn/specialfxRingSpawnTick.s\"");
 __asm__(".include \"asm/fn/specialfxSphereSpawnTick.s\"");
 __asm__(".include \"asm/fn/specialfxPickupSpawnTick.s\"");
-__asm__(".include \"asm/fn/specialfxTimesplitterRadiusTick.s\"");
-__asm__(".include \"asm/fn/specialfxTimesplitterHandsTick.s\"");
+#ifndef TS_TICK_DECLS
+#define TS_TICK_DECLS
+void *ts_particleNewStream(void *owner, int type, float *pos, int flag, float f, int rate) __asm__("particleNewStream");
+void particleUpdatePos(void *p, float *pos);
+void particleUpdateRate(void *p, float rate);
+extern unsigned int newrnd(void);
+extern int updateframesi;
+typedef struct {
+    unsigned char pad0[52];
+    float rnd;
+    unsigned char pad38[92 - 56];
+} TsGroup;
+#endif
+void specialfxTimesplitterRadiusTick(int idx) {
+    if (fxgroups[idx].time >= 1.5f && fxgroups[idx].time < 2.0f && !fxgroups[idx].particles[0] && !fxgroups[idx].particles[1]) {
+        fxgroups[idx].particles[0] = ts_particleNewStream(&fxgroups[idx].particles[0], 21, fxgroups[idx].dir, 0, 0.0f, 20);
+        fxgroups[idx].particles[1] = ts_particleNewStream(&fxgroups[idx].particles[1], 21, fxgroups[idx].vel, 0, 0.0f, 20);
+    }
+    if (fxgroups[idx].particles[0]) {
+        float pos[3];
+        pos[0] = fxgroups[idx].dir[0];
+        pos[1] = fxgroups[idx].dir[1] + 0.25f;
+        pos[2] = fxgroups[idx].dir[2];
+        particleUpdatePos(fxgroups[idx].particles[0], pos);
+        if (fxgroups[idx].time > 2.5f) {
+            particleUpdateRate(fxgroups[idx].particles[0], 0.0f);
+        }
+    }
+    if (fxgroups[idx].particles[1]) {
+        float pos2[3];
+        pos2[0] = fxgroups[idx].vel[0];
+        pos2[1] = fxgroups[idx].vel[1] + 0.25f;
+        pos2[2] = fxgroups[idx].vel[2];
+        particleUpdatePos(fxgroups[idx].particles[1], pos2);
+        if (fxgroups[idx].time > 2.5f) {
+            particleUpdateRate(fxgroups[idx].particles[1], 0.0f);
+        }
+    }
+    if (updateframesi > 0) {
+        SpecialFxGroup *tsg = fxgroups;
+        char *tsb;
+        unsigned int tsr;
+        int tso;
+        tsr = newrnd();
+        {
+        register int tsv __asm__("$3") = idx * 92;
+        register char *tsw __asm__("$2") = (char *)fxgroups;
+        register float *tsa __asm__("$4");
+        tsw += 52;
+        tsa = (float *)(tsv + tsw);
+        *tsa = (float)tsr * 2.3283064e-10f;
+        }
+        (void)0;
+    }
+}
+#ifndef TS_TICK_DECLS
+#define TS_TICK_DECLS
+void *ts_particleNewStream(void *owner, int type, float *pos, int flag, float f, int rate) __asm__("particleNewStream");
+void particleUpdatePos(void *p, float *pos);
+void particleUpdateRate(void *p, float rate);
+extern unsigned int newrnd(void);
+extern int updateframesi;
+typedef struct {
+    unsigned char pad0[52];
+    float rnd;
+    unsigned char pad38[92 - 56];
+} TsGroup;
+#endif
+void specialfxTimesplitterHandsTick(int idx) {
+    if (fxgroups[idx].time >= 1.5f && fxgroups[idx].time < 2.0f && !fxgroups[idx].particles[0] && !fxgroups[idx].particles[1]) {
+        fxgroups[idx].particles[0] = ts_particleNewStream(&fxgroups[idx].particles[0], 20, fxgroups[idx].dir, 0, 0.0f, 40);
+        fxgroups[idx].particles[1] = ts_particleNewStream(&fxgroups[idx].particles[1], 20, fxgroups[idx].vel, 0, 0.0f, 40);
+    }
+    if (fxgroups[idx].particles[0]) {
+        float pos[3];
+        pos[0] = fxgroups[idx].dir[0];
+        pos[1] = fxgroups[idx].dir[1] + 0.25f;
+        pos[2] = fxgroups[idx].dir[2];
+        particleUpdatePos(fxgroups[idx].particles[0], pos);
+        if (fxgroups[idx].time > 2.5f) {
+            particleUpdateRate(fxgroups[idx].particles[0], 0.0f);
+        }
+    }
+    if (fxgroups[idx].particles[1]) {
+        float pos2[3];
+        pos2[0] = fxgroups[idx].vel[0];
+        pos2[1] = fxgroups[idx].vel[1] + 0.25f;
+        pos2[2] = fxgroups[idx].vel[2];
+        particleUpdatePos(fxgroups[idx].particles[1], pos2);
+        if (fxgroups[idx].time > 2.5f) {
+            particleUpdateRate(fxgroups[idx].particles[1], 0.0f);
+        }
+    }
+    if (updateframesi > 0) {
+        SpecialFxGroup *tsg = fxgroups;
+        char *tsb;
+        unsigned int tsr;
+        int tso;
+        tsr = newrnd();
+        {
+        register int tsv __asm__("$3") = idx * 92;
+        register char *tsw __asm__("$2") = (char *)fxgroups;
+        register float *tsa __asm__("$4");
+        tsw += 52;
+        tsa = (float *)(tsv + tsw);
+        *tsa = (float)tsr * 2.3283064e-10f;
+        }
+        (void)0;
+    }
+}
 __asm__(".include \"asm/fn/specialfxGroupsTick.s\"");
 void specialfxTick(void) {
     spawnfxTick();

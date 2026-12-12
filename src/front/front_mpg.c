@@ -1467,7 +1467,40 @@ void fxSelectCharInit(int player, int chr) {
     actingsoundStop(player);
 }
 __asm__(".include \"asm/fn/fxSelectCharTick.s\"");
-__asm__(".include \"asm/fn/fxSelectCharGfx.s\"");
+extern void *fxchrprops[] __asm__("chrprops");
+extern int gamestate;
+void drawChar(void *c);
+void dlFillRectangle(int x0, int y0, int x1, int y1, u32 col);
+#ifdef VERSION_US_1_1
+#define FXSEL_BLEND_ADD 2
+#define FXSEL_BLEND_NORMAL 1
+#else
+#define FXSEL_BLEND_ADD 1
+#define FXSEL_BLEND_NORMAL 0
+#endif
+void fxSelectCharGfx(void) {
+    int n;
+    drawChar(fxchrprops[front->unk0]);
+    n = front->unk0;
+    if (fxCameraFlash[n] && gamestate != 5 && gamestate != 6) {
+        float f = ((float *)fxCameraFlashScalar)[n] + ((float *)fxCameraFlashScalar)[n];
+        float h, d, e;
+        int alpha;
+        if (f > 1.0f) {
+            f = 2.0f - f;
+        }
+        h = (float)window.pad1c[1];
+        d = h * 0.5f * f;
+        alpha = (int)(f * 127.0f);
+        e = h - d;
+        dlSetBlend(FXSEL_BLEND_ADD);
+        dlFillRectangle(window.x, window.y, window.w, window.h, alpha | 0x7f7f7f00);
+        dlSetBlend(FXSEL_BLEND_NORMAL);
+        dlFillRectangle(window.x, window.y, window.w, (int)((float)window.y + d), 0x7f000000);
+        dlFillRectangle(window.x, (int)((float)window.y + e), window.w, window.h, 0x7f000000);
+        dlSetBlend(FXSEL_BLEND_ADD);
+    }
+}
 void fxSelectCharFlashInit(int idx) {
     fxCameraFlash[idx] = 1;
     fxCameraFlashScalar[idx] = 0;

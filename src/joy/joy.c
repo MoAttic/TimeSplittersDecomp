@@ -232,7 +232,35 @@ void setcheat3(void) { set_cheat(3); }
 void setcheat4(void) { set_cheat(4); }
 void setcheat5(void) { set_cheat(5); }
 
-__asm__(".include \"asm/fn/cheatTick.s\"");
+typedef struct {
+	unsigned short buttons[20];
+	int len;
+	void (*func)(void);
+} CheatDefH;
+void cheatTick(void)
+{
+	unsigned int i;
+	int j, pos, ok;
+	int n = 20;
+	for (i = 0; i < 6; i++) {
+		CheatDef *c = &cheats[i];
+		int start = c->len - n;
+		ok = 1;
+		pos = (cycbufpos - start) % n;
+		for (j = 0; j < c->len && ok; j++) {
+			if (((unsigned short *)cycbuf)[pos] != ((CheatDefH *)c)->buttons[j]) {
+				ok = 0;
+			}
+			pos = (pos + 1) % n;
+		}
+		if (ok) {
+			c->func();
+			for (j = 19; j >= 0; j--) {
+				((unsigned short *)cycbuf)[j] = 0;
+			}
+		}
+	}
+}
 void joyTick(void)
 {
 	Controller *c;

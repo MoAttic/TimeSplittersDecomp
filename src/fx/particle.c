@@ -221,7 +221,74 @@ void particledebug(void) {
         particleprintlist(usedpgroups[i]);
     }
 }
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/getgroup.s\"");
+#else
+typedef struct PGet {
+    int type;
+    unsigned char pad4[16];
+    int unk14;
+    unsigned char pad18[24];
+    int unk30;
+    unsigned char pad34[4];
+    int busy;
+    struct PGet *child;
+    struct PGet *prev;
+    struct PGet *next;
+} PGet;
+typedef struct {
+    int unk0;
+    int child;
+    int unk8;
+    int max;
+} PTypeInfo;
+extern PTypeInfo particletypeinfos[];
+void *getgroup(int type) {
+    PGet *p;
+    int j;
+    if (particletypeinfos[type].max != -1 && usedpgroupSizes[type] >= particletypeinfos[type].max) {
+        particleFree(getlastinusedlist(type));
+    } else {
+        p = (PGet *)freepgroups;
+        if (!p) {
+            j = 0;
+            do {
+                p = (PGet *)getlastinusedlist(j);
+                while (p && p->busy) {
+                    p = p->prev;
+                }
+                j++;
+            } while (!p);
+            particleFree((ParticleList *)p);
+        }
+    }
+    p = (PGet *)freepgroups;
+    freepgroups = (ParticleList *)p->next;
+    if (freepgroups) {
+        ((PGet *)freepgroups)->prev = 0;
+    }
+    p->next = (PGet *)usedpgroups[type];
+    if (usedpgroups[type]) {
+        ((PGet *)usedpgroups[type])->prev = p;
+    }
+    usedpgroups[type] = (ParticleList *)p;
+    usedpgroupSizes[type]++;
+    p->type = type;
+    p->busy = 1;
+    p->unk30 = 0;
+    p->prev = 0;
+    {
+        int c = particletypeinfos[type].child;
+        p->child = 0;
+        p->unk14 = 0;
+        if (c != -1) {
+            p->child = getgroup(c);
+        }
+    }
+    p->busy = 0;
+    return p;
+}
+#endif
 void particleSetViewmask(int *p, int m) {
     if (p != 0) {
         p[12] = m;
@@ -270,7 +337,7 @@ typedef struct {
     float vec[3];
 } PGroup;
 
-PGroup *getgroup(int type);
+void *getgroup(int type);
 
 PGroup *particleNewRay(int a, float *pos, float *vec, int d)
 {
