@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import compare_nops, div_nops, gp_rel_la, hazards, lis_slots, lui_constant, r5900_hilo_div, r5900_mult, r5900_sqrt  # noqa: E402
+from cc import compare_nops, div_nops, gp_rel_la, hazards, lis_slots, lui_constant, r5900_hilo_div, r5900_mfc1_mult, r5900_mult, r5900_sqrt  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -139,7 +139,28 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$sp,$4,$ra"))
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmult1\t$4,$5"))
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$4,$5"))
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tsq\t$10,64($29)"))
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tlq\t$15,1536($sp)"))
         self.assertEqual(r5900_mult("\tmult\t$4,$3"), "\tmult\t$4,$3")
+
+    def test_r5900_mfc1_mult_encodes_mult_after_mfc1_as_word(self):
+        lines = [
+            "\tmfc1\t$2,$f1",
+            "\tmult\t$3,$2,$3",
+            "\tmult\t$4,$5,$6",
+            "\tmfc1\t$4,$f2",
+            "\tmultu1\t$5,$4,$sp",
+        ]
+        self.assertEqual(
+            r5900_mfc1_mult(lines),
+            [
+                "\tmfc1\t$2,$f1",
+                "\t.word\t0x00431818",
+                "\tmult\t$4,$5,$6",
+                "\tmfc1\t$4,$f2",
+                "\t.word\t0x709d2819",
+            ],
+        )
 
     def test_lis_slots_keeps_float_compare_out_of_reorder_branch_slot(self):
         lines = [

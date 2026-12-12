@@ -296,12 +296,53 @@ def r5900_sqrt(body):
     return out
 
 
+GPR = {
+    "zero": 0, "at": 1, "v0": 2, "v1": 3,
+    "a0": 4, "a1": 5, "a2": 6, "a3": 7,
+    "t0": 8, "t1": 9, "t2": 10, "t3": 11, "t4": 12, "t5": 13, "t6": 14, "t7": 15,
+    "s0": 16, "s1": 17, "s2": 18, "s3": 19, "s4": 20, "s5": 21, "s6": 22, "s7": 23,
+    "t8": 24, "t9": 25, "k0": 26, "k1": 27, "gp": 28, "sp": 29, "fp": 30, "s8": 30, "ra": 31,
+}
+
+
+def gpr_num(reg):
+    if not reg.startswith("$"):
+        return None
+    name = reg[1:]
+    if name.isdigit():
+        val = int(name)
+        return val if 0 <= val <= 31 else None
+    return GPR.get(name)
+
+
+def r5900_mfc1_mult(body):
+    """When three-operand mult/multu follows mfc1, switching to .set arch=r5900 makes GNU as insert a hazard nop
+    that Sony ee-as omits. Encode that instruction directly as .word so GNU as stays on mips4."""
+    out = []
+    for idx, line in enumerate(body):
+        m = re.match(r"^(\s*)(mult|multu)(1?)\t(\$\w+),(\$\w+),(\$\w+)$", line)
+        if m:
+            k = idx - 1
+            while k >= 0 and not insn(body[k]) and not body[k].strip().endswith(":"):
+                k -= 1
+            prev = insn(body[k]) if k >= 0 else None
+            if prev and prev[0] == "mfc1":
+                rd, rs, rt = gpr_num(m.group(4)), gpr_num(m.group(5)), gpr_num(m.group(6))
+                if rd is not None and rs is not None and rt is not None:
+                    base = 0x70000000 if m.group(3) == "1" else 0
+                    fn = 0x18 if m.group(2) == "mult" else 0x19
+                    out.append("%s.word\t0x%08x" % (m.group(1), base | (rs << 21) | (rt << 16) | (rd << 11) | fn))
+                    continue
+        out.append(line)
+    return out
+
+
 def r5900_mult(line):
-    """The three operand mult and multu, all pipe 1 mult1, multu1, div1, divu1, mflo1, mfhi1, mtlo1 and mthi1 of the R5900 need its architecture in the GNU assembler.
+    """The three operand mult and multu, sq and lq, and all pipe 1 mult1, multu1, div1, divu1, mflo1, mfhi1, mtlo1 and mthi1 of the R5900 need its architecture in the GNU assembler.
     Only that line is assembled for it, so no nop follows mtc1 and mflo. The Sony assembler writes break N in
     the second code field."""
     if re.match(r"^\s*(mult|multu)1?\t\$\w+,\$\w+,\$\w+$", line) or re.match(
-            r"^\s*(mult|multu)1\s+|^\s*(div|divu)1\t|^\s*(mflo|mfhi|mtlo|mthi)1\t|^\s*c\.\w+\.s\t", line):
+            r"^\s*(mult|multu)1\s+|^\s*(div|divu)1\t|^\s*(mflo|mfhi|mtlo|mthi)1\t|^\s*[sl]q\s+|^\s*c\.\w+\.s\t", line):
         return "\t.set\tpush\n\t.set\tarch=r5900\n%s\n\t.set\tpop" % line
     return line
 
@@ -325,6 +366,7 @@ def main():
     body = gp_rel_la(ext + body)[len(ext):]
     body = r5900_hilo_div(body)
     body = r5900_sqrt(body)
+    body = r5900_mfc1_mult(body)
     body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)
