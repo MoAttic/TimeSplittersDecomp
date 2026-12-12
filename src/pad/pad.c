@@ -208,8 +208,8 @@ void generatepad(Pad *p) {
         p->unk18 = atan2f(pl->dir[0], pl->dir[2]) * 180.0f / 3.1415927f;
     }
 }
-/* The last lit4 word, 0.01, is the constant closestpad loads; the compiler emits it after this slice. */
-__asm__(".include \"asm/data/pad/pad.c.0/lit4.0004_0020.s\"");
+/* The words from 0x8 are the six 0.01 constants editTranslate loads and the 0.01 closestpad loads; the compiler emits them after this slice. */
+__asm__(".include \"asm/data/pad/pad.c.0/lit4.0004_0008.s\"");
 void createpad(void) {
     int idx = numpads++;
     Pad *p = &levelpads[idx];
@@ -433,8 +433,58 @@ __asm__(".include \"asm/fn/padLoad.s\"");
 __asm__(".include \"asm/fn/padSetRoomNums.s\"");
 __asm__(".include \"asm/fn/padCheckLinks.s\"");
 __asm__(".include \"asm/fn/padSave.s\"");
-__asm__(".include \"asm/fn/editTranslate.s\"");
-__asm__(".include \"asm/fn/editRotate.s\"");
+
+int joyBut(int pad);
+int joyNewBut(int pad);
+void editTranslate(float *v) {
+    int fast = joyBut(0) & 0x400;
+    int go = 0;
+    if (joyNewBut(0) || (joyBut(0) & 8)) {
+        go = 1;
+    }
+    if (go && (joyBut(0) & 0x1000) && !fast) {
+        v[0] -= 0.01f;
+    }
+    if (go && (joyBut(0) & 0x4000) && !fast) {
+        v[0] += 0.01f;
+    }
+    if (go && (joyBut(0) & 0x2000)) {
+        v[2] += 0.01f;
+    }
+    if (go && (joyBut(0) & 0x8000)) {
+        v[2] -= 0.01f;
+    }
+    if (go && (joyBut(0) & 0x1000) && fast) {
+        v[1] += 0.01f;
+    }
+    if (go && (joyBut(0) & 0x4000) && fast) {
+        v[1] -= 0.01f;
+    }
+}
+
+int joyNewBut(int pad);
+int joyBut(int pad);
+void editRotate(float *rot) {
+    int active = 0;
+    float step = 1.0f;
+    if (joyNewBut(0) || (joyBut(0) & 8)) {
+        active = 1;
+    }
+    if (active) {
+        if (joyBut(0) & 0x2000) {
+            *rot += step;
+        }
+        if (joyBut(0) & 0x8000) {
+            *rot -= step;
+        }
+    }
+    if (*rot < 0.0f) {
+        *rot += 360.0f;
+    }
+    if (*rot >= 360.0f) {
+        *rot -= 360.0f;
+    }
+}
 
 void hr_initroutes(void) {
     int i;

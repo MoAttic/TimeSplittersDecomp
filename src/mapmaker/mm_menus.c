@@ -163,6 +163,10 @@ __asm__(
     ".set mmDeletingText, . + 0x160\n"
     ".globl mmMapsPath\n"
     ".set mmMapsPath, . + 0x170\n"
+    ".globl mmEnterDescText\n"
+    ".set mmEnterDescText, . + 0xc0\n"
+    ".globl mmUnnamedMap\n"
+    ".set mmUnnamedMap, . + 0xd8\n"
     ".popsection\n"
     ".pushsection .sdata,\"aw\",@progbits\n"
     ".globl mmSavingText\n"
@@ -176,6 +180,8 @@ __asm__(
     ".pushsection .rodata,\"a\",@progbits\n"
     ".globl mmMapsPath\n"
     ".set mmMapsPath, . + 0x10\n"
+    ".globl mmUnnamedMap\n"
+    ".set mmUnnamedMap, .\n"
     ".popsection"
 );
 #endif
@@ -468,7 +474,47 @@ void mmenterdesc_pageDraw(PageInfo *page) {
         stringeditDraw(0, page, 1);
     }
 }
-__asm__(".include \"asm/fn/mmenterdesc_pageTick.s\"");
+
+typedef struct { char c[12]; } MmStr12;
+extern u8 mapname[];
+extern char mapdesc[];
+extern char tempmapdesc[];
+extern char mmUnnamedMap[];
+#ifdef VERSION_US_1_1
+extern char mmEnterDescText[];
+#endif
+char *strcpy(char *d, const char *s);
+void stringeditStart(int mode, char *buf, int max, int a3, int w, int x, int y);
+void stringeditSet(int mode);
+void mmenterdesc_pageTick(PageInfo *page) {
+    switch (mm_mfstate) {
+    case 0:
+        strcpy(tempmapdesc, mapdesc);
+        stringeditStart(0, tempmapdesc, 127, 3, 320, window.x + 160, window_w + 40);
+        stringeditSet(0);
+#ifdef VERSION_US_1_1
+        *(char **)((u8 *)textbox + 56) = mmEnterDescText;
+#else
+        *(char **)((u8 *)textbox + 56) = languages[cur_language][467];
+#endif
+        mm_mfstate = 1;
+    case 1:
+        stringeditTick(0, page);
+        stringeditSet(0);
+        if (!textbox->unk20) {
+            if (textbox->unk24) {
+                front->numpages--;
+            }
+        } else {
+            strcpy(mapdesc, tempmapdesc);
+            if (mapname[0] == 0) {
+                *(MmStr12 *)mapname = *(MmStr12 *)mmUnnamedMap;
+            }
+            front->numpages--;
+        }
+        break;
+    }
+}
 void mapsettings_pageTick(PageInfo *page) {
     if (joyNewBut(0) & 0x900) {
         mmExitMenu(page);

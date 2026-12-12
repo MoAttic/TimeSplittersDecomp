@@ -733,9 +733,9 @@ int checkSide(Enemy *e, float *pos, float dot) {
     return 0;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01ac_02b4.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01ac_0298.s\"");
 #else
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01c0_02c0.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01c0_02a8.s\"");
 #endif
 __asm__(".include \"asm/fn/enemyDie.s\"");
 
@@ -926,7 +926,73 @@ void enemyFromSleepToAwake(Enemy *e) {
     }
     chr->unkb4c = 0;
 }
-__asm__(".include \"asm/fn/enemyAwake.s\"");
+
+int awareOfTarget(Enemy *e);
+void enemyInformOthers(Enemy *e);
+void enemySetIdleAnimation(Enemy *e);
+void enemyAwake(Enemy *e) {
+    EnemyChr *c = e->chr;
+    Enemy *t;
+    if (c->unkaa4 == 0x80000) {
+        enemySetMoveMode(e, 8);
+        enemySetMoveMode(e, 4);
+    } else {
+        enemySetMoveMode(e, 8);
+    }
+    t = (Enemy *)c->unkae4;
+    if (t) {
+        AT_F(c, 2796) = t->pos[0];
+        AT_F(c, 2800) = t->pos[1];
+        AT_F(c, 2804) = t->pos[2];
+        if ((c->unka90 & 0x800) && AT_I(c, 2772)) {
+            c->unka90 &= ~0x800;
+            c->unkaa0 = c->unka9c;
+            c->unka9c = c->unkaa4;
+            c->unkb4c = 0;
+            c->unkaa4 = 0;
+            enemyInformOthers(e);
+            return;
+        }
+        if (awareOfTarget(e)) {
+            c->unkaa0 = c->unka9c;
+            c->unka9c = c->unkaa4;
+            c->unkb4c = 0;
+            c->unkaa4 = 0;
+            enemyInformOthers(e);
+            return;
+        }
+        t = (Enemy *)c->unkae4;
+        if (t && lvnumplayers >= 2) {
+#ifdef VERSION_US_1_1
+            if (t->chr->idx == 1 && chrinfo[0].unka94 != 32) {
+                c->unkae4 = players[0].unk180;
+            } else if (chrinfo[1].unka94 != 32) {
+                c->unkae4 = players[1].unk180;
+            }
+#else
+            if ((c->unka90 & 0x4000) && !AT_I(c, 2772)) {
+                if (t->chr->idx == 1 && chrinfo[0].unka94 != 32) {
+                    int tg = players[0].unk180;
+                    c->unka90 &= ~0x4000;
+                    c->unkae4 = tg;
+                } else if (chrinfo[1].unka94 != 32) {
+                    int tg = players[1].unk180;
+                    c->unka90 &= ~0x4000;
+                    c->unkae4 = tg;
+                }
+            }
+#endif
+        } else {
+            c->unkae4 = players[0].unk180;
+        }
+    } else {
+        c->unkae4 = players[0].unk180;
+    }
+done:
+    if (c->type != 31 || c->unkaa4 != 0x2000000) {
+        enemySetIdleAnimation(e);
+    }
+}
 void enemyPlayActivationSound(Enemy *e) {
     EnemyChr *chr = e->chr;
     if (updateframesi > 0) {
@@ -1082,7 +1148,54 @@ void enemyAIVillageHandler1(void) {
     }
 }
 __asm__(".include \"asm/fn/enemyAILaunchHandler1.s\"");
-__asm__(".include \"asm/fn/enemyFiredAt.s\"");
+
+#ifdef VERSION_US_1_1
+#define FIREDAT_DOT 0.985f
+#else
+#define FIREDAT_DOT 0.996f
+#endif
+int checkAimingFront(Enemy *e, Enemy *t, float f);
+int enemyFiredAt(Enemy *e) {
+    Enemy *t = (Enemy *)e->chr->unkae4;
+    int r = 0;
+    int v;
+    if (t == 0 || t->chr == 0) {
+        goto out;
+    }
+    {
+#ifndef VERSION_US_1_1
+        float dx = t->pos[0] - e->pos[0];
+        float dy = t->pos[1] - e->pos[1];
+        float dz = t->pos[2] - e->pos[2];
+        float d = dx * dx + dy * dy + dz * dz;
+#endif
+        if (t->chr->idx < lvnumplayers) {
+            if (AT_I(&players[t->chr->idx], 612) == 0) {
+                goto out;
+            }
+            v = AT_I(&players[t->chr->idx], 748);
+        } else {
+            if (AT_I(&chrinfo[t->chr->idx], 440) == 0) {
+                goto out;
+            }
+            v = AT_I(&chrinfo[t->chr->idx], 444);
+        }
+        if (v < 10
+#ifndef VERSION_US_1_1
+            && d > 25.0f
+#endif
+        ) {
+            r = checkAimingFront(e, t, FIREDAT_DOT) != 0;
+        }
+    }
+out:
+    return r;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.029c_02b4.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.02ac_02c0.s\"");
+#endif
 void enemyDeleteNPC(Enemy *e) {
     EnemyChr *chr = e->chr;
     EnemyProp *prop;
