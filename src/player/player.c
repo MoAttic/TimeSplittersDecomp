@@ -20,7 +20,14 @@ __asm__(
     "\t.popsection\n"
 );
 __asm__(".include \"asm/data/player/player.c.0/rodata.00a8_0108.s\"");
+__asm__(".globl playerThirdPerson\n.set playerThirdPerson, playerDeathFormat - 0x30");
 #else
+__asm__(
+    "\t.pushsection .rodata,\"a\",@progbits\n"
+    "\t.globl playerThirdPerson\n"
+    "playerThirdPerson:\n"
+    "\t.popsection\n"
+);
 __asm__(".include \"asm/data/player/player.c.0/rodata.s\"");
 __asm__(".globl playerDeathFormat\n.set playerDeathFormat, playeranim - 8");
 #endif
@@ -344,7 +351,157 @@ void playerDirtyPosReset(void) {
         p->unk154 = 1;
     }
 }
-__asm__(".include \"asm/fn/playerRespawn.s\"");
+typedef struct {
+#ifdef VERSION_US_1_1
+    unsigned char pad0[32];
+#else
+    unsigned char pad0[28];
+#endif
+    float eyeheight;
+#ifdef VERSION_US_1_1
+    unsigned char pad24[12];
+#else
+    unsigned char pad20[12];
+#endif
+} PrChrDef;
+
+typedef struct {
+    unsigned char pad0[104];
+    float pos1[3];
+    float pos2[3];
+    float vel[3];
+} PrOb;
+
+typedef struct {
+    unsigned char pad0[16];
+    unsigned int flags;
+    unsigned char pad14[12];
+    PrOb *ob;
+    unsigned char pad24[16];
+    float y;
+} PrProp;
+
+typedef struct {
+    unsigned char pad0[4];
+    short def;
+    unsigned char pad6[2894];
+    float unkb54;
+} PrChr;
+
+typedef struct {
+    int unk0;
+    unsigned char pad4[8];
+} PrTarget;
+
+typedef struct {
+    int index;
+    unsigned char pad4[16];
+    int flags;
+    unsigned char pad18[88];
+    float eyeheight;
+    unsigned char pad74[12];
+    float unk80;
+    unsigned char pad84[8];
+    float pos[3];
+    unsigned char pad98[108];
+    float fov0;
+    float fov1;
+    float fov2;
+    float fov3;
+    unsigned char pad114[20];
+    int unk128;
+    unsigned char pad12c[84];
+    PrProp *prop;
+    unsigned char pad184[416];
+    float unk324[4];
+    PrTarget *targets;
+    unsigned char pad338[56];
+    float unk370;
+    float unk374[3];
+    unsigned char pad380[880];
+    float unk6f0[2];
+} PrPlayer;
+
+typedef struct {
+    unsigned char pad0[268];
+    int unk10c;
+    int unk110;
+    unsigned char pad114[76];
+} PrHud;
+
+extern PrPlayer *prPlayer __asm__("currentplayer");
+extern PrHud prHud[] __asm__("hudparms");
+extern PrChrDef chrs[];
+extern int numactivechars;
+extern const char playerThirdPerson[];
+void chrRespawn(PrChr *chr);
+void chrResetAmmo(PrChr *chr);
+void chrClearGunsPr(PrChr *chr) __asm__("chrClearGuns");
+void playerClearGunsPr(PrPlayer *p) __asm__("playerClearGuns");
+void playerSetStartPosPr(PrPlayer *p) __asm__("playerSetStartPos");
+int bossCheckParm(const char *s);
+void setAnimPr(PrProp *p, int anim, float f1, float f2) __asm__("setAnim");
+
+
+
+void camSetMode(int mode);
+
+void playerRespawn(void) {
+    PrChr *chr;
+    float y;
+    int i;
+    prPlayer->unk128 = 0;
+    chr = (PrChr *)((PrProp **)prPlayer->prop)[88];
+    (prPlayer->index + prHud)->unk10c = 0;
+    (prPlayer->index + prHud)->unk110 = 0;
+    chrRespawn(chr);
+    prPlayer->prop->flags |= 0x121;
+    prPlayer->flags &= ~3;
+    prPlayer->eyeheight = chrs[chr->def].eyeheight;
+    chrResetAmmo(chr);
+    if (!bossCheckParm(playerThirdPerson)) {
+        camSetMode(0);
+    } else {
+        camSetMode(1);
+    }
+    chrClearGunsPr(chr);
+    playerClearGunsPr(prPlayer);
+    playerSetStartPosPr(prPlayer);
+    prPlayer->unk324[0] = 0;
+    prPlayer->unk324[1] = 0;
+    prPlayer->unk324[2] = 0;
+    prPlayer->unk324[3] = 0;
+    for (i = 0; i < lvnumplayers + numactivechars; i++) {
+        prPlayer->targets[i].unk0 = 0;
+    }
+    prPlayer->fov0 = 60.0f;
+    prPlayer->fov1 = 60.0f;
+    prPlayer->fov2 = 60.0f;
+    prPlayer->fov3 = 60.0f;
+    y = prPlayer->prop->y;
+    setAnimPr(prPlayer->prop, 3, 0.0f, 2.0f);
+    setAnimPr(prPlayer->prop, 3, 0.0f, 2.0f);
+    prPlayer->prop->y = y;
+    prPlayer->prop->ob->vel[0] = 0.0f;
+    prPlayer->prop->ob->vel[1] = 0.0f;
+    prPlayer->prop->ob->vel[2] = 0.0f;
+    prPlayer->prop->ob->pos1[0] = prPlayer->pos[0];
+    prPlayer->prop->ob->pos1[1] = prPlayer->pos[1];
+    prPlayer->prop->ob->pos1[2] = prPlayer->pos[2];
+    prPlayer->prop->ob->pos2[0] = prPlayer->pos[0];
+    prPlayer->prop->ob->pos2[1] = prPlayer->pos[1];
+    prPlayer->prop->ob->pos2[2] = prPlayer->pos[2];
+    prPlayer->unk6f0[0] = 0.0f;
+    prPlayer->unk6f0[1] = 0.0f;
+    prPlayer->unk80 = 0.0f;
+    if (curgameparms[18] == 7) {
+        chr->unkb54 = 0.0f;
+    }
+    prPlayer->unk374[0] = prPlayer->pos[0];
+    prPlayer->unk374[1] = prPlayer->pos[1];
+    prPlayer->unk374[2] = prPlayer->pos[2];
+    prPlayer->unk370 = 0.0f;
+}
 typedef struct PlayerDieProp PlayerDieProp;
 
 typedef struct {

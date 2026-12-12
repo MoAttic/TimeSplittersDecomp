@@ -3,11 +3,15 @@
 typedef unsigned char u8;
 
 typedef struct {
+    short unk0;
+    short name;
 #ifdef VERSION_US_1_1
-    u8 pad[44];
-#else
-    u8 pad[40];
+    char *text;
 #endif
+    int unk4;
+    int model;
+    int model2;
+    u8 pad[24];
     float scale;
 } ChrDef;
 
@@ -138,7 +142,154 @@ __asm__(".include \"asm/fn/FindPartCenterPos.s\"");
 __asm__(".include \"asm/fn/InitialiseChrBoundingBoxData.s\"");
 __asm__(".include \"asm/fn/chrLineTestChr.s\"");
 __asm__(".include \"asm/fn/chrSwipeTestChr.s\"");
-__asm__(".include \"asm/fn/chrNew.s\"");
+typedef struct {
+    unsigned char pad0[292];
+    unsigned short flags;
+} CnObj;
+
+typedef struct {
+    unsigned char pad0[12];
+    float x;
+    float y;
+    float z;
+    float angle;
+} CnPad;
+
+typedef struct CnChr CnChr;
+
+typedef struct {
+    unsigned char pad0[16];
+    int type;
+    unsigned char pad14[12];
+    CnObj *obj;
+    unsigned char pad24[40];
+    float unk4c;
+    float unk50;
+    unsigned char pad54[268];
+    CnChr *chr;
+} CnProp;
+
+struct CnChr {
+    int chrnum;
+    short type;
+    short head;
+    int unk8;
+    int padc;
+    char *name;
+    int colour;
+    int team;
+    int pad1c;
+    unsigned char unk20[216];
+    int unkf8;
+    unsigned char padfc[80];
+    int unk14c;
+    unsigned char pad150[104];
+    int unk1b8;
+    unsigned char pad1bc[40];
+    int unk1e4;
+    unsigned char pad1e8[2352];
+    float scale;
+    unsigned char padb1c[176];
+    CnProp *prop;
+    unsigned char padbd0[1600];
+};
+
+typedef struct {
+    int unk0;
+    int colour;
+} CnTeam;
+
+extern int chrnew_lastchrnum;
+extern CnPad *levelpads;
+#ifndef VERSION_US_1_1
+extern int cur_language;
+extern char **languages[];
+#endif
+extern unsigned int charcolours[];
+extern CnTeam teamNames[];
+__asm__(".set teamNames, teamdata - 8");
+CnProp *propNew(int model, float x, float y, float z, float angle);
+void chrRespawnCn(CnChr *c) __asm__("chrRespawn");
+void InitialiseChrBoundingBoxData(CnChr *c);
+
+CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float x, float y, float z, float angle) {
+    CnProp *prop;
+    CnChr *c;
+    int model;
+    chrnew_lastchrnum = type;
+    if (alt) {
+        model = chrs[type].model2;
+    } else {
+        model = chrs[type].model;
+    }
+    if (pad < 0) {
+        prop = propNew(model, x, y, z, angle);
+    } else {
+        prop = propNew(model, levelpads[pad].x, levelpads[pad].y, levelpads[pad].z, levelpads[pad].angle);
+    }
+    c = &((CnChr *)chrinfo)[chrnum];
+    prop->type = 289;
+    prop->obj->flags |= 0xc000;
+    c->chrnum = chrnum;
+    c->unk8 = 0;
+    prop->unk50 = prop->unk4c;
+    prop->chr = c;
+    c->prop = prop;
+    c->type = type;
+    c->head = head;
+    if (curgameparms[18] == 7 || (curgameparms[20] & 0x100) || (curgameparms[18] == 6 && lvlevelnum == 8)) {
+        if ((head >= 40 && head < 45) || head == 60 || head == 61 || head == 64) {
+            if (c->chrnum >= lvnumplayers) {
+                c->unk8 = 1;
+            }
+        }
+    }
+    if (head >= 79) {
+        c->unk8 = 3;
+    }
+    if (curgameparms[18] == 7 || (curgameparms[20] & 0x400)) {
+        if (head >= 69 && head < 73) {
+            c->unk8 = 2;
+        }
+    }
+    if (curgameparms[20] & 1) {
+        switch (curgameparms[18]) {
+        case 6:
+            c->team = 5;
+            break;
+        case 7:
+            if (c->chrnum < lvnumplayers) {
+                c->team = 1;
+                break;
+            }
+            c->team = 5;
+            break;
+        default:
+            c->team = 5;
+            break;
+        }
+        c->colour = (c->team + teamNames)->colour;
+    } else {
+        c->team = chrnum + 1;
+        c->colour = charcolours[chrnum % 14];
+    }
+#ifdef VERSION_US_1_1
+    c->name = chrs[type].text;
+#else
+    c->name = languages[cur_language][chrs[type].name];
+#endif
+    memset(c->unk20, 0, 216);
+    c->unkf8 = 0;
+    c->unk1b8 = 0;
+    c->unk14c = 0;
+    c->unk1e4 = 0;
+    chrRespawnCn(c);
+    c->scale = chrs[type].scale;
+    if (bbox) {
+        InitialiseChrBoundingBoxData(c);
+    }
+    return prop;
+}
 __asm__(".include \"asm/fn/chrRespawn.s\"");
 int chrGetChrHeadPropUse(int body, int head) {
     head = -1;
@@ -435,7 +586,30 @@ void chrSelectTeam(ChrSelect *chr) {
         break;
     }
 }
-__asm__(".include \"asm/fn/chrPreload.s\"");
+typedef struct {
+    short a[18];
+    short b[6];
+} CpSounds;
+
+void propAddPreLoad(int prop);
+void soundAddPreLoad(int snd);
+
+void chrPreload(int chr, int head) {
+    CpSounds *s = (CpSounds *)chrs[chr].unk4;
+    int i;
+    int p;
+    propAddPreLoad(chrs[chr].model);
+    for (i = 0; s->a[i] != 0 && i < 18; i++) {
+        soundAddPreLoad(s->a[i]);
+    }
+    for (i = 0; s->b[i] != 0 && i < 6; i++) {
+        soundAddPreLoad(s->b[i]);
+    }
+    p = chrGetChrHeadProp(chr, head);
+    if (p != -1) {
+        propAddPreLoad(p);
+    }
+}
 
 void chrResetAmmo(u8 *chr) {
     memset(chr + 620, 0, 60);
@@ -476,7 +650,142 @@ void chrClearGuns(ChrGunClear *chr) {
         mines[i] = 0;
     }
 }
-__asm__(".include \"asm/fn/chrSelectDeathAnim.s\"");
+typedef struct {
+    int unk0;
+    int flags;
+    unsigned char pad8[20];
+} SdPad;
+
+typedef struct {
+    unsigned char pad0[12];
+    int mode;
+} SdSkel;
+
+typedef struct {
+    unsigned char pad0[88];
+    SdSkel *skel;
+} SdModel;
+
+typedef struct {
+    unsigned char pad0[8];
+    int unk8;
+    unsigned char padc[668];
+    int pad;
+    unsigned char pad2ac[2024];
+    int flags;
+    unsigned char pada98[148];
+    float f2860;
+    unsigned char padb30[12];
+    float f2876;
+} SdChr;
+
+typedef struct {
+    unsigned char pad0[32];
+    SdModel *model;
+    unsigned char pad24[316];
+    SdChr *chr;
+    int unk164;
+} SdProp;
+
+unsigned int newrnd(void);
+int curAnim(SdProp *p, int anim);
+void setAnimSd(SdProp *p, int anim, float a, float b) __asm__("setAnim");
+int checkInFront(SdProp *p, float *v, float f);
+
+void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hit, int front) {
+    SdChr *chr = prop->chr;
+    int anim;
+    unsigned int r;
+    float v[3];
+    if (chr->unk8 != 1) {
+        if (weapon == -1) {
+            setAnimSd(prop, 471, 0.0f, 1.0f);
+            return;
+        }
+        if (((SdPad *)levelpads)[chr->pad].flags & 2) {
+            anim = 570;
+            r = newrnd() % 3;
+            if (r != 0) {
+                anim = r == 1 ? 571 : 578;
+            }
+        } else if (weapon >= 8 && weapon < 19 && front == 1) {
+            anim = 572;
+            r = newrnd() & 3;
+            if (r != 0) {
+                if (r == front) {
+                    anim = 573;
+                } else {
+                    anim = r == 2 ? 574 : 575;
+                }
+            }
+        } else if (hit == 5 || hit == 3 || hit == 6 || hit == 4) {
+            switch (hit) {
+            case 3:
+                anim = 582;
+                break;
+            case 5:
+                anim = 583;
+                break;
+            case 4:
+                anim = 584;
+                break;
+            case 6:
+                anim = 585;
+                break;
+            }
+        } else if (weapon > 0) {
+            v[0] = pos[0] - dir[0] * 100.0f;
+            v[1] = pos[1] - dir[1] * 100.0f;
+            v[2] = pos[2] - dir[2] * 100.0f;
+            if (checkInFront(prop, v, 0.0f)) {
+                anim = newrnd() % 9 + 568;
+                if (anim >= 572) {
+                    anim += 4;
+                }
+                if (anim == 580) {
+                    anim++;
+                }
+                if (prop->unk164 != 0 && (anim == 568 || anim == 579)) {
+                    anim = newrnd() % 3 + 576;
+                }
+            } else {
+                r = newrnd() & 1;
+                anim = !r ? 566 : 567;
+            }
+            if (prop->unk164 == 0 && chr->flags == 1 && chr->f2876 > chr->f2860) {
+                if (newrnd() % 5 == 0) {
+                    anim = 580;
+                }
+            }
+        } else {
+            anim = newrnd() % 9 + 568;
+            if (anim >= 572) {
+                anim += 4;
+            }
+            if (anim == 580) {
+                anim++;
+            }
+        }
+    } else {
+        if (curAnim(prop, 577) || curAnim(prop, 579)) {
+            return;
+        }
+        if (newrnd() * 2.3283064e-10f > 0.5f) {
+            setAnimSd(prop, 577, 0.0f, 1.0f);
+        } else {
+            setAnimSd(prop, 579, 0.0f, 1.0f);
+        }
+        return;
+    }
+    if (prop->model->skel->mode == 1) {
+        anim += 21;
+    }
+    if (anim == 599) {
+        setAnimSd(prop, 599, 0.0f, 2.0f);
+    } else {
+        setAnimSd(prop, anim, 0.0f, 1.0f);
+    }
+}
 void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp) {
     int team = prop->chr->team;
     int homeTeam = bagprop->flag->homeTeam;

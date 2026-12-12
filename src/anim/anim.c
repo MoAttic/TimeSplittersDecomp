@@ -64,9 +64,9 @@ void sceVu0UnitMatrix(float *m);
 __asm__(".include \"asm/data/anim/anim.c.0/data.s\"");
 __asm__(".include \"asm/data/anim/anim.c.0/rodata.s\"");
 #ifdef VERSION_EU
-__asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_0020.s\"");
+__asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_001c.s\"");
 #else
-__asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_0018.s\"");
+__asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_0014.s\"");
 #endif
 __asm__(".include \"asm/data/anim/anim.c.0/sdata.s\"");
 __asm__(".include \"asm/data/anim/anim.c.0/sbss.s\"");
@@ -262,7 +262,112 @@ void getKeyFrames(int i, AnimKeyRef *r, int *k0, int *k1) {
     }
 }
 __asm__(".include \"asm/fn/setAnim.s\"");
-__asm__(".include \"asm/fn/extractAnimData.s\"");
+typedef struct {
+    int unk0;
+    int type;
+    int unk8;
+    int n;
+    int x16;
+    float *data;
+    int pad18[2];
+} EadTrack;
+
+typedef struct {
+    int frames;
+    int nkeys;
+    int unk8;
+    int tag;
+    float endFrame;
+    int keys;
+    int pad18;
+    int ntracks;
+    EadTrack *tracks;
+} EadAnim;
+
+typedef struct {
+    int pad0;
+    float *bones;
+    int pad8;
+    int mode;
+} EadSkel;
+
+typedef struct {
+    unsigned char pad0[88];
+    EadSkel *skel;
+    unsigned char pad5c[4];
+    int anim;
+} EadModel;
+
+static inline void eadCopy(float *out, float *d) {
+    out[0] = d[0];
+    out[1] = d[1];
+    out[2] = d[2];
+    out[3] = d[3];
+    out[4] = d[4];
+    out[5] = d[5];
+    out[6] = d[6];
+}
+
+void extractAnimData(void *object, AnimEntry *animation, int track, int frame, float *out, float scale) {
+    EadModel *ob = object;
+    EadTrack *t = &((EadAnim *)animation)->tracks[track];
+    float *d;
+    int k;
+    switch (t->type) {
+    case 0:
+        eadCopy(out, t->data);
+        break;
+    case 2:
+        d = t->data;
+        out[0] = d[0];
+        out[1] = d[1];
+        out[2] = d[2];
+        out[3] = d[frame * 4 + 3];
+        out[4] = d[frame * 4 + 4];
+        out[5] = d[frame * 4 + 5];
+        out[6] = d[frame * 4 + 6];
+        break;
+    case 4:
+        if (frame == 0) {
+            eadCopy(out, t->data);
+            break;
+        }
+        k = (frame - 1) * 3;
+        out[0] = t->data[k + 7];
+        out[1] = t->data[k + 8];
+        out[2] = t->data[k + 9];
+        out[3] = t->data[3];
+        out[4] = t->data[4];
+        out[5] = t->data[5];
+        out[6] = t->data[6];
+        break;
+    case 8:
+        k = frame * 7;
+        eadCopy(out, &t->data[k]);
+        break;
+    }
+#ifdef VERSION_US_1_1
+    if (ob->skel != 0 && ob->skel->mode == 1) {
+        if (ob->anim >= 566 && track > 0) {
+            out[0] = ob->skel->bones[track * 7 + 0];
+            out[1] = ob->skel->bones[track * 7 + 1];
+            out[2] = ob->skel->bones[track * 7 + 2];
+            out[0] *= scale;
+            out[1] *= scale;
+            out[2] *= scale;
+            return;
+        }
+        scale *= 1.03999f;
+    }
+#else
+    if (ob->skel != 0 && ob->skel->mode == 1 && (ob->anim < 566 || track <= 0)) {
+        scale *= 1.03999f;
+    }
+#endif
+    out[0] *= scale;
+    out[1] *= scale;
+    out[2] *= scale;
+}
 typedef struct {
     int unk0;
     int type;
