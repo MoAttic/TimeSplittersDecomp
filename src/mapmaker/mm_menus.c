@@ -167,6 +167,8 @@ __asm__(
     ".pushsection .sdata,\"aw\",@progbits\n"
     ".globl mmSavingText\n"
     ".set mmSavingText, . + 0xa0\n"
+    ".globl mmTestmapHelpText\n"
+    ".set mmTestmapHelpText, . + 0x88\n"
     ".popsection"
 );
 #else
@@ -478,7 +480,30 @@ void mapsettings_pageTick(PageInfo *page) {
     menutick(page, mapsettings_menu);
     page->unkc = menumake((void *)page->unk8, mapsettings_menu);
 }
-__asm__(".include \"asm/fn/testmap_pageDraw.s\"");
+
+extern u8 gamemodeenable[4];
+extern int menuitem_fgcol;
+extern int menuitem_bgcol;
+void textOutline(int x, int y, char *s, int col, int col2);
+#ifdef VERSION_US_1_1
+extern char mmTestmapHelpText[];
+#endif
+void testmap_pageDraw(PageInfo *page) {
+    u32 i;
+    pagebackgroundGfx(page);
+    for (i = 0; i < 4; i++) {
+        FrontBox *b = frontGetBox(page, i + 7);
+        guiDrawImage(gamemodeenable[i] ? 18 : 19, b->x - 20, b->y + 2, gamemodeenable[i] ? 0x800080 : 0x80000080);
+    }
+    if ((u32)(page->cur - 2) < 4 && !gamemodeenable[page->cur - 2]) {
+        FrontBox *b = frontGetBox(page, page->cur);
+#ifdef VERSION_US_1_1
+        textOutline(b->x + 184, b->y, mmTestmapHelpText, menuitem_fgcol, menuitem_bgcol);
+#else
+        textOutline(b->x + 184, b->y, languages[cur_language][958], menuitem_fgcol, menuitem_bgcol);
+#endif
+    }
+}
 __asm__(".include \"asm/fn/testmap_pageTick.s\"");
 void mapnameedit_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);

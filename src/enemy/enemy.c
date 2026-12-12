@@ -236,7 +236,7 @@ void checkProgress(Enemy *e) {
     AT_F(c, 2996) = e->pos[2];
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00b0_0184.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00b0_00c8.s\"");
 #else
 __asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00c0_00d0.s\"");
 #endif
@@ -264,10 +264,83 @@ void enemyDetonateMines(Enemy *e) {
     }
 }
 #ifndef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00d4_0198.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00d4_00dc.s\"");
 #endif
 __asm__(".include \"asm/fn/trackTarget.s\"");
-__asm__(".include \"asm/fn/enemyDefend.s\"");
+
+extern int updatedistindex;
+int findNextPad(int *pad);
+int enemyChooseDefendPad(Enemy *e);
+int enemyCycleThroughTargets(Enemy *e);
+void enemyDefend(Enemy *e) {
+    EnemyChr *c = e->chr;
+    int pad = c->nextpad;
+    int p = -1;
+    if (pad == -1) {
+        c->nextpad = enemyChooseDefendPad(e);
+        if (c->nextpad == -1) {
+            c->unkaa0 = c->unka9c;
+            c->unka9c = 128;
+            goto clr;
+        }
+    }
+    if (c->nextpad != pad && updatedistindex == c->idx) {
+        c->unk698 = 0;
+        c->unka84 = 0;
+    }
+    c->nextpad = pad;
+    p = findNextPad(&c->pad);
+    if (p == -2) {
+        c->unkaa0 = c->unka9c;
+        c->unka9c = 128;
+        goto clr;
+    }
+    if (p == -1 && c->pad == c->nextpad) {
+        enemySetMoveMode(e, 8);
+        if (c->unkae4) {
+            if (AT_I(c, 2772)) {
+                c->unkaa0 = c->unka9c;
+                c->unka9c = 2;
+                goto clr;
+            }
+            if (c->idx != updatedistindex) {
+                return;
+            }
+        }
+        {
+            int t = enemyCycleThroughTargets(e);
+            if (t) {
+                c->unkae4 = t;
+            }
+        }
+        return;
+    }
+    enemySetMoveMode(e, 1);
+    AT_F(c, 2872) = AT_F(c, 2856);
+    AT_F(c, 2796) = AT_F(&levelpads[p], 12);
+    AT_F(c, 2800) = AT_F(&levelpads[p], 16);
+    AT_F(c, 2804) = AT_F(&levelpads[p], 20);
+    {
+        float dx = e->pos[0] - AT_F(c, 2796);
+        float dy = e->pos[1] - AT_F(c, 2800);
+        float dz = e->pos[2] - AT_F(c, 2804);
+        if (dx * dx + dy * dy + dz * dz < 0.45f * 0.45f) {
+            c->pad = p;
+            c->unk698--;
+        }
+    }
+    if (AT_F(c, 2892) > 0.3f && (c->unka90 & 1)) {
+        c->unkaa0 = c->unka9c;
+        c->unka9c = 256;
+    clr:
+        c->unkb4c = 0;
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00d0_00d4.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00e4_00e8.s\"");
+#endif
 __asm__(".include \"asm/fn/enemyCycleThroughTargets.s\"");
 __asm__(".include \"asm/fn/enemyChooseDefendPad.s\"");
 int enemyOnPad(Enemy *e, int pad) {
@@ -331,7 +404,57 @@ int selectDrop(Enemy *e) {
     }
     return -1;
 }
-__asm__(".include \"asm/fn/followTarget.s\"");
+
+extern int updatedistindex;
+int findNextPad(int *pad);
+void followTarget(Enemy *e) {
+    EnemyChr *c = e->chr;
+    int pad = enemyGetTargetPad(e);
+    int p;
+    if (c->nextpad != pad && updatedistindex == c->idx) {
+        c->unk698 = 0;
+        c->unka84 = 0;
+    }
+    c->nextpad = pad;
+    p = findNextPad(&c->pad);
+    if (p == -2) {
+        c->unkaa0 = c->unka9c;
+        c->unka9c = 128;
+        goto clr;
+    }
+    if (p == -1) {
+        enemySetMoveMode(e, 8);
+        return;
+    }
+    enemySetMoveMode(e, 1);
+    AT_F(c, 2872) = AT_F(c, 2856);
+    AT_F(c, 2796) = AT_F(&levelpads[p], 12);
+    AT_F(c, 2800) = AT_F(&levelpads[p], 16);
+    AT_F(c, 2804) = AT_F(&levelpads[p], 20);
+    {
+        float dx = e->pos[0] - AT_F(c, 2796);
+        float dy = e->pos[1] - AT_F(c, 2800);
+        float dz = e->pos[2] - AT_F(c, 2804);
+        if (dx * dx + dy * dy + dz * dz < 0.45f * 0.45f) {
+            c->pad = p;
+            c->unk698--;
+        }
+    }
+    if (AT_F(c, 2892) > 0.3f && (c->unka90 & 1)) {
+        int prev;
+        c->unkaa4 = 2048;
+        prev = c->unka9c;
+        c->unka9c = 256;
+        c->unkaa0 = prev;
+    clr:
+        c->unkb4c = 0;
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00dc_0184.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00f0_0198.s\"");
+#endif
 __asm__(".include \"asm/fn/enemyReactTime.s\"");
 __asm__(".include \"asm/fn/attack.s\"");
 __asm__(".include \"asm/fn/enemyAttackObject.s\"");
@@ -738,7 +861,30 @@ __asm__(".include \"asm/fn/enemyAmbushRight.s\"");
 __asm__(".include \"asm/fn/enemyAmbushLeft.s\"");
 __asm__(".include \"asm/fn/enemyAmbushWallRight.s\"");
 __asm__(".include \"asm/fn/enemyAmbushWallLeft.s\"");
-__asm__(".include \"asm/fn/enemyTriggered.s\"");
+
+extern int lvlevelnum;
+extern void *setup;
+void *lvGetLevelSetup(int level);
+int enemyTriggered(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    int i;
+    setup = lvGetLevelSetup(lvlevelnum);
+    for (i = 0; i < lvnumplayers; i++) {
+        if (chrinfo[i].pad == AT_I(chr, 2696)) {
+            chr->unkae4 = suggestTarget(e, (int)chrinfo[i].prop, 4);
+            chr->unka90 |= 0x1000;
+            return 1;
+        }
+#ifndef VERSION_US_1_1
+        if ((AT_F(&players[i], 140) - e->pos[0]) * (AT_F(&players[i], 140) - e->pos[0]) +
+                (AT_F(&players[i], 144) - e->pos[1]) * (AT_F(&players[i], 144) - e->pos[1]) +
+                (AT_F(&players[i], 148) - e->pos[2]) * (AT_F(&players[i], 148) - e->pos[2]) < 16.0f) {
+            return 1;
+        }
+#endif
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/enemyAmbushCrouch.s\"");
 __asm__(".include \"asm/fn/enemyPillarAlien.s\"");
 __asm__(".include \"asm/fn/enemySnipe1.s\"");

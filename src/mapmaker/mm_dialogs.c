@@ -1,7 +1,9 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. */
 
 typedef struct {
-    int pad0[3];
+    int pad0;
+    int pages;
+    int pad8;
     int joyflags;
     int pad10;
     int numpages;
@@ -64,8 +66,8 @@ __asm__(
     ".popsection"
 );
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.s\"");
-/* The last word, 0.3f, is the constant mmStartMainDialog loads; the compiler emits it there. */
-__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/lit4.0000_0048.s\"");
+/* The last two words, 570.0f and 0.3f, are the constants mapmakermain_pageDrawAfter and mmStartMainDialog load; the compiler emits them there. */
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/lit4.0000_0044.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.p1.s\"");
@@ -276,7 +278,31 @@ void draw_colourbox(ColourBox *b) {
 }
 __asm__(".include \"asm/fn/makedialog.s\"");
 __asm__(".include \"asm/fn/mapmakermain_pageDraw.s\"");
-__asm__(".include \"asm/fn/mapmakermain_pageDrawAfter.s\"");
+
+extern int editmode;
+int dlSetZB(int zb);
+void zoomtileGfx(void);
+void guiDrawImage(int img, float x, float y, int col);
+void mapmakermain_pageDrawAfter(void *page) {
+#ifdef VERSION_EU
+    guiDrawImage(20, 50.0f, 47.0f, 0x800080);
+    guiDrawImage(21, 570.0f, 47.0f, 0x800080);
+#else
+    guiDrawImage(20, 50.0f, 31.0f, 0x800080);
+    guiDrawImage(21, 570.0f, 31.0f, 0x800080);
+#endif
+    if (editmode == 0) {
+        dlSetZB(0);
+        zoomtileGfx();
+    }
+    if (((int)page - front->pages) >> 4 != front->numpages - 1) {
+#ifdef VERSION_EU
+        dlFillRectangle(50, 43, 589, 212, 0x2840);
+#else
+        dlFillRectangle(50, 27, 589, 196, 0x2840);
+#endif
+    }
+}
 
 void cycleTilePage(void) {
     if (firsttile < 16) {
