@@ -83,11 +83,35 @@ extern MenuItem mi_msgs[12];
 extern char slotnames[8][32];
 extern PageDef mcseq_page;
 
+#ifdef VERSION_US_1_1
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/mcseqSlotMakeName.s\"\n"
 	"\t.popsection\n"
 );
+#else
+extern char mcseq_slotfmt[] __asm__("mcseq_state+8");
+extern char mcseq_slotbuf[] __asm__("mcseq_slotname.90");
+char *mcseqSlotMakeName(int card) {
+	int slot = card & 3;
+	int port = card >> 2;
+	int multi = joyMtapGetSlots(port) >= 2;
+	int len = strlen(languages[cur_language][1460 / 4]);
+	int j;
+	j = len + 1;
+	sprintf(mcseq_slotbuf, mcseq_slotfmt, languages[cur_language][1460 / 4]);
+	mcseq_slotbuf[j] = port + '1';
+	j = len + 2;
+	if (!multi) {
+		mcseq_slotbuf[j] = 0;
+	} else {
+		mcseq_slotbuf[j] = '-';
+		mcseq_slotbuf[len + 3] = slot + 'A';
+		mcseq_slotbuf[len + 4] = 0;
+	}
+	return mcseq_slotbuf;
+}
+#endif
 
 char *mcseqSlotGetLongName(void) {
 	if (mcseq_curcard == -1) {
@@ -122,7 +146,83 @@ void mcseqWindowSet(void) {
 	zoomboxSet(0, rect, 10368);
 }
 
-__asm__(".include \"asm/fn/mcseq_pageDraw.s\"");
+typedef struct {
+	unsigned short x, y, w, h;
+} McBox;
+typedef struct {
+	void *def;
+	unsigned short curbox;
+} McPage;
+typedef struct {
+	int rect[4];
+	int fill;
+	int x, y, w, h;
+	int timer;
+} McZoomBox;
+extern McZoomBox zoomboxes[];
+extern unsigned int menuitem_fgcol;
+extern unsigned int menuitem_bgcol;
+extern unsigned char flashalpha;
+extern void windowSet(int x, int y, int w, int h);
+extern void dlSetClip(int x0, int y0, int x1, int y1);
+extern void windowGfx(void);
+extern void zoomboxGfx(int n);
+extern int textHeight(char *s);
+extern void guiDrawFormattedText(char *text, int unused, int y, int font, unsigned int col1, unsigned int col2);
+extern McBox *frontGetBox(McPage *page, int id);
+extern void menuitemHighlight(McPage *page);
+extern void dlFillRectangle(int x0, int y0, int x1, int y1, unsigned int col);
+void mcseq_pageDraw(void *pagev)
+{
+	McPage *page = pagev;
+#ifdef VERSION_EU
+	windowSet(0, 0, 639, 255);
+#else
+	windowSet(0, 0, 639, 223);
+#endif
+	dlSetClip(window.x0, window.y0, window.x1, window.y1);
+	windowGfx();
+	zoomboxGfx(0);
+	if (mcseq_state == 3 || mcseq_state == 10) {
+		int h1 = 0;
+		int h2 = 0;
+		short pos[2];
+		if (mcseq_msg) {
+			h1 = textHeight(mcseq_msg);
+		}
+		if (mcseq_msg2) {
+			h2 = textHeight(mcseq_msg2);
+		}
+		pos[0] = 0;
+		{
+			int t = h1;
+			int u = h2 + 8;
+			t += u;
+			pos[1] = zoomboxes[0].y + (zoomboxes[0].h - t) / 2;
+		}
+		if (mcseq_msg) {
+			guiDrawFormattedText(mcseq_msg, 0, pos[1], 1, menuitem_fgcol, menuitem_bgcol);
+			pos[1] += h1 + 8;
+		}
+		if (mcseq_msg2) {
+			guiDrawFormattedText(mcseq_msg2, 0, pos[1], 1, menuitem_fgcol, menuitem_bgcol);
+			pos[1] += h2 + 20;
+		}
+	} else {
+		if (page->curbox) {
+			McBox *b = frontGetBox(page, page->curbox);
+			if (b) {
+				int r[4];
+				r[0] = zoomboxes[0].x + 2;
+				r[1] = window.y0 + b->y + 1;
+				r[2] = r[0] + zoomboxes[0].w - 4;
+				r[3] = window.y0 + b->y + b->h - 1;
+				dlFillRectangle(r[0], r[1], r[2], r[3], flashalpha | 0x8000);
+			}
+		}
+		menuitemHighlight(page);
+	}
+}
 __asm__(".include \"asm/fn/mcseq_pageTick.s\"");
 
 void mcseqWindowOpen(void) {

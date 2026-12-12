@@ -795,7 +795,24 @@ void splitMessageDraw(int idx) {
         }
     }
 }
-__asm__(".include \"asm/fn/splitMessageTick.s\"");
+extern int split_joybutton[4] __asm__("joybutton.147");
+int splitMessageTick(int idx) {
+    SplitMsg *m = &splitmsgs[idx];
+    int i;
+    if (m->unk0 != 0) {
+        for (i = 0; m->pad4[i] != 0; i++) {
+            if (m->pad4[i] == '^') {
+                int c = m->pad4[i + 1];
+                if ((unsigned int)(c - '1') < 4) {
+                    if (joyNewBut(idx) & split_joybutton[c - '1']) {
+                        return c - '0';
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/SetWindow.s\"");
 void splitpageDraw(PageInfo *page, PageDef40 *def) {
     int i;
@@ -1144,7 +1161,46 @@ int countBots(int team) {
     }
     return count;
 }
-__asm__(".include \"asm/fn/selectableTeam.s\"");
+extern int playerteams[];
+int selectableTeam(int team) {
+    int i;
+    int count;
+    int unavail;
+    if (mpg.unk30 == 4) {
+        return team == 1;
+    }
+    if (mpg.unk30 == 6) {
+        return team == 1;
+    }
+    if (!mpg.allowedteams[team - 1]) {
+        return 0;
+    }
+    count = 0;
+    unavail = 0;
+    {
+    register int t __asm__("$10") = team;
+    for (i = 0; i < 10; i++) {
+        if (chrsel[i].active && chrsel[i].chr >= 0 && mpg.allowedteams[chrsel[i].team]) {
+            if (chrsel[i].team + 1 != t) {
+                count++;
+            }
+        }
+    }
+    }
+    for (i = 0; i < frontmpg_numplayers; i++) {
+        if (playerteams[i] >= 0) {
+            if (playerteams[i] + 1 != team) {
+                count++;
+            }
+        } else {
+            unavail++;
+        }
+    }
+    if (!unavail) {
+        return count != 0;
+    }
+    return 1;
+}
 int onlyoneselectableteam(void) {
     int last = 0;
     int count = 0;
@@ -1747,7 +1803,63 @@ void challengechr_pageDraw(PageInfo *page) {
 #endif
     }
 }
-__asm__(".include \"asm/fn/challengechr_pageTick.s\"");
+extern MenuDef chrselect_ready_go;
+extern MenuDef chrselect_main_menu;
+void fxSelectCharTick(int a);
+void animTick(PageInfo *page);
+void joyClearButs(int player, int mask);
+void frontmpgStartGame(void);
+void challengechr_pageTick(PageInfo *page) {
+    MenuDef *m = 0;
+    pageSet(0, &challengechr_page);
+    allowedcheats = 0;
+    frontfxTick(2);
+    if (mpg_state[front->unk0] == 1) {
+        int chr = challengeGetSetupNum(mpg.challenge)->chrs[0];
+        fxSelectCharReset();
+        setStates(2);
+        fxCreateStage(0);
+        fxSelectCharInit(0, chr);
+    }
+    fxSelectCharTick(1);
+    animTick(page);
+    switch (mpg_state[front->unk0]) {
+    case 2:
+        if (joyNewBut(front->unk0) & 0x10) {
+            pageOut();
+            return;
+        }
+        if (joyNewBut(front->unk0) & 0x840) {
+            fxSelectCharFlashInit(front->unk0);
+            mpg_state[front->unk0] = 5;
+        } else {
+            m = &chrselect_main_menu;
+        }
+        break;
+    case 5:
+        if (joyNewBut(front->unk0) & 0x10) {
+            mpg_state[front->unk0] = 2;
+            fxSelectCharFlashInit(front->unk0);
+            actingsoundStop(front->unk0);
+            joyClearButs(front->unk0, 16);
+        }
+        m = &chrselect_ready_go;
+        if (joyNewBut(0) & 0x840) {
+            soundStart(143, 0);
+            animStopImmediately();
+            setStates(6);
+            frontmpgStartGame();
+        }
+        break;
+    case 6:
+        break;
+    }
+    if (m) {
+        m->y = 170;
+        menutick(page, m);
+        page->numboxes = std_menumake(page->boxes, m);
+    }
+}
 __asm__(".include \"asm/fn/challenge_pageDraw.s\"");
 #ifdef VERSION_EU
 static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023cb48");

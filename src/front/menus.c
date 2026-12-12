@@ -64,9 +64,60 @@ __asm__(
 	"\t.include \"asm/fn/std_menugetmargins.s\"\n"
 	"\t.include \"asm/fn/std_menuitemmake.s\"\n"
 	"\t.include \"asm/fn/std_menulistmake.s\"\n"
-	"\t.include \"asm/fn/std_menumake.s\"\n"
 	"\t.popsection\n"
 );
+#ifndef MENUS_STD_DECLS
+#define MENUS_STD_DECLS
+typedef struct {
+	int pad0[3];
+	int h;
+} MenuFont;
+typedef struct {
+	int pad0[22];
+	int xshift;
+	int yshift;
+} MenuWindow;
+extern MenuWindow window;
+extern MenuFont *curfont;
+extern unsigned char fontflags;
+extern int menuitem_normalfont;
+extern int menuitem_bigfont;
+extern int textSelect(int font);
+extern int std_menulistmake(Box *b, MenuList *list);
+extern void std_menuitemmake(Box *b, short *pos, MenuItem *it);
+#endif
+int std_menumake(Box *b, Menu *m) {
+	Box *boxes = b;
+	int i;
+	short pos[2];
+	int old = textSelect(menuitem_normalfont);
+	MenuItem *it = m->items;
+	for (i = 0; i < m->numitems; i++, it++) {
+		if (it->flags & 2) {
+			b += std_menulistmake(b, (MenuList *)it->data);
+			continue;
+		}
+		if (it->flags & 0x100) {
+			textSelect(menuitem_bigfont);
+		}
+		pos[0] = ((short)m->unk04[0] + (short)it->unk00[2]) >> window.xshift;
+		if (!(it->flags & 0x20)) {
+			pos[1] = (((short *)m)[3] + (short)it->unk00[3]) >> window.yshift;
+		} else {
+			pos[1] += (((short)it->unk00[3] - 2) >> window.yshift) + ((fontflags & 1) ? (curfont->h >> 1) : curfont->h);
+		}
+		std_menuitemmake(b, pos, it);
+		b++;
+		if (it->flags & 8) {
+			pos[1] += (fontflags & 1) ? (curfont->h >> 1) : curfont->h;
+		}
+		if (it->flags & 0x100) {
+			textSelect(menuitem_normalfont);
+		}
+	}
+	textSelect(old);
+	return b - boxes;
+}
 
 MenuItem *menuitem(Menu *m, unsigned short id) {
 	int i;
