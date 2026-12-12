@@ -272,7 +272,7 @@ void calcPitches(void)
 	}
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.3440_3770.s\"");
+__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.3440_3718.s\"");
 #else
 __asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0008_0220.s\"");
 #endif
@@ -597,7 +597,13 @@ void envelope_draw(FrontBox *box)
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/adsrvalue_draw.s\"");
-__asm__(".include \"asm/fn/main_pageDraw.s\"");
+/* These sdata strings follow "%d" past first_sound in this order. */
+#define st_s_orig (st_first_sound_area + 0x68)
+#define st_s_nplus (st_first_sound_area + 0x70)
+#define st_s_n (st_first_sound_area + 0x78)
+#define st_s_oplus (st_first_sound_area + 0x80)
+#define st_s_o (st_first_sound_area + 0x88)
+#define ST_MAIN_BLEND 2
 #else
 #ifdef VERSION_EU
 __asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0298_02d8.s\"");
@@ -611,13 +617,15 @@ __asm__(".include \"asm/fn/adsrvalue_draw.s\"");
 #define st_s_n (st_first_sound_area + 0x70)
 #define st_s_oplus (st_first_sound_area + 0x78)
 #define st_s_o (st_first_sound_area + 0x80)
+#define ST_MAIN_BLEND 1
+#endif
 void main_pageDraw(PageInfo *page)
 {
 	int x, y;
 	int i, note, fine, n, oct;
 	char *s;
 	FrontBox *b;
-	dlSetBlend(1);
+	dlSetBlend(ST_MAIN_BLEND);
 	pagedrawbg(page, vafmt("SOUND EDIT (%s)", sounds[snd.cursound].name));
 	if (frontGetBox(page, 5) == 0) {
 		return;
@@ -679,6 +687,13 @@ void main_pageDraw(PageInfo *page)
 	y = b->y + 20;
 	textPrint(&x, &y, s, 0x64646480);
 }
+#ifdef VERSION_US_1_1
+__asm__(
+	".pushsection .rodata,\"a\",@progbits\n"
+	"\t.p2align 3\n"
+	"\t.popsection\n"
+	".include \"asm/data/sound/soundtool.c.0/rodata.3758_3770.s\""
+);
 #endif
 
 static void main_pageTick(PageInfo *page) {
