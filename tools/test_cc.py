@@ -178,6 +178,85 @@ class DivNopsDelaySlotTests(unittest.TestCase):
             ],
         )
 
+    def test_branch_likely_with_stolen_target_div_becomes_plain_branch_before_nops(self):
+        body = [
+            "\tc.eq.s\t$f0,$f0",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tbc1tl\t$L109",
+            "\tdiv.s\t$f3,$f2,$f0",
+            "\t.set\tmacro",
+            "\t.set\treorder",
+            "\tjal\tsqrtf",
+            "\tnop",
+            "\tl.s\t$f2,0($sp)",
+            "\tdiv.s\t$f3,$f2,$f0",
+            "$L109:",
+            "\tmtc1\t$0,$f0",
+        ]
+        got = div_nops(body)
+        self.assertEqual(
+            got,
+            [
+                "\tc.eq.s\t$f0,$f0",
+                "\t.set\tnoreorder",
+                "\t.set\tnomacro",
+                "\tbc1t\t$L_divb_pre_3",
+                "\tnop",
+                "\t.set\tmacro",
+                "\t.set\treorder",
+                "\tjal\tsqrtf",
+                "\tnop",
+                "\tl.s\t$f2,0($sp)",
+                "$L_divb_pre_3:",
+                "\tnop",
+                "\tnop",
+                "\tdiv.s\t$f3,$f2,$f0",
+                "$L109:",
+                "\tmtc1\t$0,$f0",
+            ],
+        )
+
+    def test_branch_likely_with_target_only_div_pulls_first_insn_into_slot(self):
+        body = [
+            "\tc.lt.s\t$f12,$f1",
+            "\tnop",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tbc1fl\t$L237",
+            "\tdiv.s\t$f1,$f1,$f12",
+            "\t.set\tmacro",
+            "\t.set\treorder",
+            "\tsub.s\t$f1,$f1,$f12",
+            "\tj\tmatrixRotZ",
+            "\taddu\t$sp,$sp,32",
+            "$L237:",
+            "\tlw\t$3,32($16)",
+            "\tli.s\t$f12,-2.96705961227416992188e-1",
+        ]
+        got = div_nops(body)
+        self.assertEqual(
+            got,
+            [
+                "\tc.lt.s\t$f12,$f1",
+                "\tnop",
+                "\t.set\tnoreorder",
+                "\t.set\tnomacro",
+                "\tbc1fl\t$L237",
+                "\tlw\t$3,32($16)",
+                "\t.set\tmacro",
+                "\t.set\treorder",
+                "\tsub.s\t$f1,$f1,$f12",
+                "\tj\tmatrixRotZ",
+                "\taddu\t$sp,$sp,32",
+                "$L237:",
+                "\tnop",
+                "\tnop",
+                "\tdiv.s\t$f1,$f1,$f12",
+                "\tli.s\t$f12,-2.96705961227416992188e-1",
+            ],
+        )
+
 
 class R5900MultTests(unittest.TestCase):
     def test_wraps_madd_and_assembles_without_hazard_nop(self):

@@ -219,6 +219,26 @@ def is_branch_delay_slot(out, k):
     return False
 
 
+BRANCH_LIKELY = {
+    "bc1fl", "bc1tl", "beql", "bnel", "beqzl", "bnezl", "bltzl", "bgezl", "blezl", "bgtzl",
+}
+
+
+def find_label_pos(lines, start, lbl):
+    for pos in range(start, len(lines)):
+        if lines[pos].strip() == lbl + ":":
+            return pos
+    return None
+
+
+def retarget_branch(line, old_lbl, new_lbl):
+    return new_lbl.join(line.rsplit(old_lbl, 1))
+
+
+def unliken_branch(line, op):
+    return re.sub(r"^(\s*)" + re.escape(op) + r"(\s)", r"\1" + op[:-1] + r"\2", line, count=1)
+
+
 def find_stolen_target_div(lines, start, lbl, d):
     for pos in range(start, len(lines)):
         if lines[pos].strip() == lbl + ":":
@@ -245,15 +265,25 @@ def div_nops(body):
     unconditional branch, it moves it ahead of the call/branch behind the two nops and fills the slot with the
     latest independent instruction before it (or, for unconditional b when the compiler stole an identical
     div.s/sqrt.s from just before the target label, leaves nop in the slot and retargets b before the target's
-    nop nop div.s; otherwise for unconditional b pulls the target's first instruction and retargets b past it)."""
+    nop nop div.s; otherwise for unconditional b pulls the target's first instruction and retargets b past it).
+    When div.s or sqrt.s fills a branch-likely delay slot, if an identical instruction sits just before the target
+    label, it converts the branch to non-likely with a nop slot aimed before the target's nop nop div.s; otherwise
+    it places nop nop div.s at the target and moves the target's first independent instruction into the slot."""
     out = []
     before_labels = {}
     after_labels = {}
+    replace_lines = {}
     reorder = True
     n = 0
     while n < len(body):
         if n in before_labels:
             out.extend(before_labels[n])
+        if n in replace_lines:
+            out.extend(replace_lines[n])
+            if n in after_labels:
+                out.extend(after_labels[n])
+            n += 1
+            continue
         m = re.match(r"^\.set\s+(no)?reorder$", body[n].strip())
         if m:
             reorder = not m.group(1)
@@ -319,6 +349,52 @@ def div_nops(body):
                 out += ["\tnop", "\tnop", body[n + 1], br_line, prev]
                 n += 2
                 continue
+        if i and i[0] in BRANCH_LIKELY and i[1] and n + 1 < len(body):
+            d = insn(body[n + 1])
+            if d and d[0] in ("div.s", "sqrt.s"):
+                lbl = i[1][-1]
+                plain_br = unliken_branch(body[n], i[0])
+                new_lbl = "$L_divb_pre_%d" % n
+                p_fwd = find_stolen_target_div(body, n + 2, lbl, d)
+                if p_fwd is not None:
+                    before_labels.setdefault(p_fwd, []).append(new_lbl + ":")
+                    out += [retarget_branch(plain_br, lbl, new_lbl), "\tnop"]
+                    n += 2
+                    continue
+                p_back = find_stolen_target_div(out, 0, lbl, d)
+                if p_back is not None:
+                    p_ins = p_back
+                    nops = 0
+                    while p_ins > 0 and nops < 2 and out[p_ins - 1].strip() == "nop":
+                        p_ins -= 1
+                        nops += 1
+                    out.insert(p_ins, new_lbl + ":")
+                    out += [retarget_branch(plain_br, lbl, new_lbl), "\tnop"]
+                    n += 2
+                    continue
+                pos_fwd = find_label_pos(body, n + 2, lbl)
+                if pos_fwd is not None:
+                    t_fwd = find_target_first_insn(body, n + 2, lbl)
+                    if t_fwd is not None and can_hoist_to_delay(insn(body[t_fwd]), [d], ("b", [])):
+                        replace_lines[t_fwd] = ["\tnop", "\tnop", body[n + 1]]
+                        out += [body[n], body[t_fwd]]
+                    else:
+                        after_labels.setdefault(pos_fwd, []).extend(["\tnop", "\tnop", body[n + 1]])
+                        out += [plain_br, "\tnop"]
+                    n += 2
+                    continue
+                pos_back = find_label_pos(out, 0, lbl)
+                if pos_back is not None:
+                    t_back = find_target_first_insn(out, 0, lbl)
+                    if t_back is not None and can_hoist_to_delay(insn(out[t_back]), [d], ("b", [])):
+                        slot_line = out[t_back]
+                        out[t_back:t_back + 1] = ["\tnop", "\tnop", body[n + 1]]
+                        out += [body[n], slot_line]
+                    else:
+                        out[pos_back + 1:pos_back + 1] = ["\tnop", "\tnop", body[n + 1]]
+                        out += [plain_br, "\tnop"]
+                    n += 2
+                    continue
         if not reorder and i and BRANCH.match(i[0]) and n + 1 < len(body):
             d = insn(body[n + 1])
             if d and d[0] in ("mtc1", "mfc1"):
