@@ -115,12 +115,78 @@ def compare_nops(body):
     return out
 
 
+MEM_LOAD = re.compile(r"^(l[bhwdq]u?|lw[cl]\d|ld[cl]\d|l\.s|l\.d)$")
+MEM_STORE = re.compile(r"^(s[bhwdq]|sw[cl]\d|sd[cl]\d|s\.s|s\.d)$")
+NO_DELAY = re.compile(r"^(nop|break|d?mtc[012]|d?mfc[012]|div\.\w+|sqrt\.\w+|c\.\w+\.\w)$")
+
+
+def extract_regs(tokens):
+    return {tok for o in tokens for tok in re.split(r"[(),\s]+", o) if tok.startswith("$") and tok != "$0"}
+
+
+def writes_reg(i):
+    op, ops = i
+    if not ops or BRANCH.match(op):
+        return None
+    if re.match(r"^d?mtc[012]$", op):
+        return ops[1] if len(ops) > 1 and ops[1] != "$0" else None
+    if re.match(r"^(mult|multu)1?$", op):
+        return ops[0] if len(ops) == 3 and ops[0] != "$0" else None
+    if re.match(r"^(div|sqrt)\.\w+$", op):
+        return ops[0] if ops[0] != "$0" else None
+    if STORE.match(op):
+        return None
+    return ops[0] if ops[0] != "$0" else None
+
+
+def reads_regs(i):
+    op, ops = i
+    if not ops:
+        return set()
+    if re.match(r"^d?mtc[012]$", op):
+        return extract_regs(ops[:1])
+    if re.match(r"^(mult|multu)1?$", op):
+        return extract_regs(ops[1:] if len(ops) == 3 else ops)
+    if re.match(r"^(div|sqrt)\.\w+$", op):
+        return extract_regs(ops[1:])
+    if BRANCH.match(op) or STORE.match(op):
+        return extract_regs(ops)
+    return extract_regs(ops[1:])
+
+
+def can_hoist_to_delay(c, tail, call_insn):
+    op, ops = c
+    if BRANCH.match(op) or NO_DELAY.match(op):
+        return False
+    if op == "li.s" and len(ops) == 2 and lui_constant(ops[1]):
+        return False
+    dst = writes_reg(c)
+    srcs = reads_regs(c)
+    c_load = bool(MEM_LOAD.match(op))
+    c_store = bool(MEM_STORE.match(op))
+    if dst and dst in reads_regs(call_insn):
+        return False
+    for t in tail:
+        tdst = writes_reg(t)
+        tsrcs = reads_regs(t)
+        if dst and (dst in tsrcs or dst == tdst):
+            return False
+        if tdst and tdst in srcs:
+            return False
+        if c_store and (MEM_LOAD.match(t[0]) or MEM_STORE.match(t[0])):
+            return False
+        if c_load and MEM_STORE.match(t[0]):
+            return False
+    return True
+
+
 def div_nops(body):
     """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot. That holds
     only in .set noreorder, where the compiler fills the slot itself. After a branch in .set reorder the move is the
     next instruction, not the slot, and the Sony assembler leaves it after the branch with a nop in the slot.
     The Sony assembler puts two nops before every div.s and sqrt.s. When one fills the delay slot of a call,
-    it moves it ahead of the call behind the two nops and the instruction before the call takes the slot."""
+    it moves it ahead of the call behind the two nops and the latest independent instruction before the call takes
+    the slot."""
     out = []
     reorder = True
     n = 0
@@ -132,13 +198,18 @@ def div_nops(body):
         if i and i[0] in ("jal", "jalr", "j", "jr") and n + 1 < len(body):
             d = insn(body[n + 1])
             if d and d[0] in ("div.s", "sqrt.s"):
+                tail = [d]
                 k = len(out) - 1
                 while k >= 0:
+                    s = out[k].strip()
                     c = insn(out[k])
-                    if out[k].strip().endswith(":") or (c and BRANCH.match(c[0])):
+                    if s.endswith(":") or s.startswith(".include") or (c and BRANCH.match(c[0])):
                         k = -1
-                    elif c and c[1][0] not in d[1][1:]:
-                        break
+                    elif c:
+                        if can_hoist_to_delay(c, tail, i):
+                            break
+                        tail.append(c)
+                        k -= 1
                     else:
                         k -= 1
                 prev = out[k] if k >= 0 else "\tnop"
