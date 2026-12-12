@@ -63,11 +63,19 @@ extern void *memset(void *s, int c, unsigned int n);
 
 extern FrontDef *front;
 
-#if defined(VERSION_US_1_1) || defined(VERSION_EU)
+#if defined(VERSION_US_1_1)
+__asm__(".pushsection .sdata,\"aw\",@progbits\n.set gvFmtFloatName, . + 0x2c\n.set gvFmtFloat, . + 0x34\n.set gvFmtIntName, . + 0x3c\n.set gvFmtInt, . + 0x44\n.popsection");
+__asm__(".include \"asm/data/front/front.c.0/sdata.s\"");
+#elif defined(VERSION_EU)
+__asm__(".pushsection .sdata,\"aw\",@progbits\n.set gvFmtFloatName, . + 0x4\n.set gvFmtFloat, . + 0xc\n.set gvFmtIntName, . + 0x14\n.set gvFmtInt, . + 0x1c\n.popsection");
 __asm__(".include \"asm/data/front/front.c.0/sdata.s\"");
 #else
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
+	".set gvFmtFloatName, . + 0x4\n"
+	".set gvFmtFloat, . + 0xc\n"
+	".set gvFmtIntName, . + 0x14\n"
+	".set gvFmtInt, . + 0x1c\n"
 	"\t.word 0x00000000, 0x66332e25, 0x00732520, 0x66332e25\n"
 	"\t.word 0x00000000, 0x25206425, 0x00000073, 0x00006425\n"
 	"\t.popsection\n"
@@ -129,11 +137,35 @@ __asm__(
 	"\t.popsection\n"
 );
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/gvGetStringValue.s\"\n"
-	"\t.popsection\n"
-);
+extern char gvFmtFloatName[], gvFmtFloat[], gvFmtIntName[], gvFmtInt[];
+
+char *gvGetStringValue(GameVar *gv)
+{
+	GVDisp *d;
+	if (gv->disp) {
+		for (d = gv->disp; d->disp_val; d++) {
+			if (d->val == gv->value) {
+#ifndef VERSION_US_1_1
+				if (d->disp_val < 1246) {
+					return languages[cur_language][d->disp_val];
+				}
+#endif
+				return (char *)d->disp_val;
+			}
+		}
+	}
+	if (gv->flags & 2) {
+		float f = gv->value * (1.0f / 65536.0f);
+		if (gv->unk18) {
+			return vafmt(gvFmtFloatName, f, gv->unk18);
+		}
+		return vafmt(gvFmtFloat, f);
+	}
+	if (gv->unk18) {
+		return vafmt(gvFmtIntName, gv->value, gv->unk18);
+	}
+	return vafmt(gvFmtInt, gv->value);
+}
 
 void gvSetValue(GameVar *gv, int val) {
 	int old = gv->value;

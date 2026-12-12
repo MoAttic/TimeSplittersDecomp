@@ -103,9 +103,9 @@ void drawValueBox(int num, int v2, int x, int y, int w, int h, u32 bg, u32 fg, i
 
 __asm__(".include \"asm/data/hud/hud.c.0/data.s\"");
 #ifdef VERSION_EU
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x30\n.popsection");
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x30\n.set hudBloodTexName, . + 0x50\n.set hudSpotTexName, . + 0x70\n.popsection");
 #else
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x40\n.popsection");
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x40\n.set hudBloodTexName, . + 0x60\n.set hudSpotTexName, . + 0x80\n.popsection");
 #endif
 #if defined(VERSION_US_1_1)
 __asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_0188.s\"");
@@ -131,7 +131,38 @@ char *hudGetBagIconFileName(int index) {
     return vafmt(bagIconPathFormat, bagiconfiles[index]);
 }
 __asm__(".include \"asm/fn/hudPreload.s\"");
-__asm__(".include \"asm/fn/hudRestart.s\"");
+typedef struct {
+    int pad0[5];
+    int tex;
+} HudTexName;
+HudTexName *preloadGetTexName(char *name);
+void *memset(void *s, int c, unsigned int n);
+extern char hudBloodTexName[], hudSpotTexName[];
+extern int txblood, txspot, bagicon;
+extern int txammo[15];
+extern char *txfilenames[15];
+
+void hudRestart(void)
+{
+    int i;
+    memset(hudparms, 0, sizeof(hudparms));
+    txblood = preloadGetTexName(hudBloodTexName)->tex;
+    txspot = preloadGetTexName(hudSpotTexName)->tex;
+    if (bagicon >= 0) {
+        txbag = preloadGetTexName(hudGetBagIconFileName(bagicon))->tex;
+    } else {
+        txbag = -1;
+    }
+    for (i = 0; i < 15; i++) {
+        if (txfilenames[i]) {
+            txammo[i] = preloadGetTexName(txfilenames[i])->tex;
+        }
+    }
+    bludangle = 0.0f;
+    txammo[7] = txammo[6];
+    txammo[8] = txammo[6];
+    txammo[9] = txammo[6];
+}
 
 void hudReset(void) {
     hudRestart();

@@ -75,18 +75,75 @@ void loadingPreload(void)
 }
 
 #ifdef VERSION_EU
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/loadingTick.s\"\n"
-	"\t.popsection\n"
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.p2align 4\n"
-	"\t.word (loadingTick + 0x84), (loadingTick + 0x40), (loadingTick + 0x4c), (loadingTick + 0x70)\n"
-	"\t.word (loadingTick + 0x64), (loadingTick + 0x58), (loadingTick + 0x84), (loadingTick + 0x84)\n"
-	"\t.word (loadingTick + 0x128), (loadingTick + 0x130), (loadingTick + 0x140), (loadingTick + 0x138)\n"
-	"\t.word (loadingTick + 0x148), 0\n"
-	"\t.popsection\n"
-);
+extern int sceScfGetLanguage(void);
+extern int joyNewBut(int pad);
+void loadingTick(void)
+{
+	DemoStart start;
+
+	if (state == 0) {
+		switch (sceScfGetLanguage()) {
+		case 1:
+			cur_language = 0;
+			state = 2;
+			break;
+		case 2:
+			cur_language = 1;
+			state = 2;
+			break;
+		case 5:
+			cur_language = 2;
+			state = 2;
+			break;
+		case 4:
+			cur_language = 3;
+			state = 2;
+			break;
+		case 3:
+			cur_language = 4;
+			state = 2;
+			break;
+		case 0:
+		case 7:
+		default:
+			state = 1;
+			break;
+		}
+	}
+	if (state == 1) {
+		if (joyNewBut(0) & 0x1000) {
+			curitem = (curitem < 1) ? 4 : curitem - 1;
+		} else if (joyNewBut(0) & 0x4000) {
+			curitem = (curitem > 3) ? 0 : curitem + 1;
+		} else if (joyNewBut(0) & 0x8f0) {
+			switch (curitem) {
+			case 0:
+				cur_language = 0;
+				break;
+			case 1:
+				cur_language = 1;
+				break;
+			case 3:
+				cur_language = 2;
+				break;
+			case 2:
+				cur_language = 3;
+				break;
+			case 4:
+				cur_language = 4;
+				break;
+			}
+			state = 2;
+		}
+	} else {
+		count++;
+		if (count == 10) {
+			memset(&start, 0, 112);
+			start.level = 102;
+			gameDeferedReset(&start);
+		}
+	}
+}
 #else
 void loadingTick(void)
 {

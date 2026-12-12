@@ -26,9 +26,19 @@ void starfieldPreload(void) {
 	}
 }
 
+void setStar(int i)
+{
+	unsigned int r, g, b;
+	stars[i].z = (newrnd() & 1) ? 1.0f : -1.0f;
+	stars[i].dx = (newrnd() & 1) ? 1.0f : -1.0f;
+	r = newrnd();
+	g = newrnd();
+	b = newrnd();
+	stars[i].col = ((r % 28 + 100) << 16) + ((g % 28 + 100) << 8) + (b % 28 + 100);
+}
+
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/setStar.s\"\n"
 	"\t.include \"asm/fn/starfieldRestart.s\"\n"
 	"\t.popsection\n"
 );

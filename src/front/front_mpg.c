@@ -502,7 +502,7 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.s\"");
 #endif
 __asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0000_0040.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.set goodieContinueText, . + 0x5c\n.set signonLoadingText, . + 0xc\n.popsection");
+__asm__(".pushsection .sdata,\"aw\",@progbits\n.set goodieContinueText, . + 0x5c\n.set signonLoadingText, . + 0xc\n.set s_bots, . + 0x34\n.set s_nobots, . + 0x3c\n.popsection");
 __asm__(
 	".include \"asm/data/front/front_mpg.c.0/sdata.0000_00cc.s\"\n"
 	"\t.pushsection .sdata,\"aw\",@progbits\n"
@@ -1127,7 +1127,35 @@ int onlyoneselectableteam(void) {
 __asm__(".include \"asm/fn/checkOkToGo.s\"");
 __asm__(".include \"asm/fn/drawTeamPlayers.s\"");
 __asm__(".include \"asm/fn/drawTeamBots.s\"");
-__asm__(".include \"asm/fn/drawBotSet.s\"");
+void drawTeamBots(int team, int *x, int y, int flag);
+#ifdef VERSION_US_1_1
+extern char s_bots[];
+extern char s_nobots[];
+#endif
+void drawBotSet(int x, int y)
+{
+    char *label;
+    int i;
+#ifdef VERSION_US_1_1
+    label = countBots(0) ? s_bots : s_nobots;
+#else
+    label = countBots(0) ? languages[cur_language][362] : languages[cur_language][363];
+#endif
+    if (mpg.unk30 != 6) {
+        textOutline(x, y, label, menuitem_fgcol, menuitem_bgcol);
+        if (countBots(0)) {
+            y += 2;
+            x += 32 + textWidth(label);
+            if (!gv_teamplay.value) {
+                drawTeamBots(0, &x, y, 0);
+            } else {
+                for (i = 0; i < 4; i++) {
+                    drawTeamBots(i + 1, &x, y, 1);
+                }
+            }
+        }
+    }
+}
 __asm__(".include \"asm/fn/drawLittleGuys.s\"");
 void drawWarning(int x, int y, char *msg) {
     u32 col = ((u32)flashalpha << 24) | ((u32)flashalpha << 16) | 0x80;
