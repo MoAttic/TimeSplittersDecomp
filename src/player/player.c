@@ -392,7 +392,19 @@ void playerAutoAimRestart(void) {
     nexttestfrom = 0;
     nexttestto = 0;
 }
-__asm__(".include \"asm/fn/playerAutoAimCalc.s\"");
+float sqrtf(float x);
+
+void playerAutoAimCalc(float *a, float *dir, float *out) {
+    float n[3];
+    float len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    float inv;
+    out[2] = len;
+    inv = 1.0f / len;
+    n[0] = dir[0] * inv;
+    n[1] = dir[1] * inv;
+    n[2] = dir[2] * inv;
+    out[1] = a[0] * n[0] + a[1] * n[1] + a[2] * n[2];
+}
 __asm__(".include \"asm/fn/playerAutoAimTick.s\"");
 __asm__(".include \"asm/fn/playerDeathView.s\"");
 __asm__(".include \"asm/fn/playerTick.s\"");
@@ -461,6 +473,60 @@ float anglediff(float a, float b) {
     }
     return d;
 }
-__asm__(".include \"asm/fn/debugtesthits.s\"");
+typedef struct {
+    unsigned char pad0[16];
+    unsigned int flags;
+} DbgChr;
+
+typedef struct {
+    unsigned char pad0[140];
+    float x;
+    float y;
+    float z;
+    unsigned char pad98[384 - 152];
+    DbgChr *chr;
+    unsigned char pad184[796 - 388];
+    int room;
+    unsigned char pad320[1960 - 800];
+    float tx;
+    float ty;
+    float tz;
+    unsigned char pad7ac[2204 - 1972];
+    int target;
+} DbgPlayer;
+
+extern DbgPlayer *dbgplayers __asm__("players");
+int bgLineTest(int room, float *start, float *dir, int type, float *o1, float *o2, float *o3, int flags, int a8,
+               int a9);
+void drawLine(float *a, float *b, unsigned int color, float w);
+
+void debugtesthits(void) {
+    float start[4];
+    float end[4];
+    float dir[4];
+    float hit[4];
+    float nrm[4];
+    float aux[4];
+    int r;
+    int t;
+    start[0] = dbgplayers->x;
+    start[1] = dbgplayers->y + 1.5f;
+    start[2] = dbgplayers->z;
+    dbgplayers->chr->flags &= ~0x20;
+    dir[0] = dbgplayers->tx - dbgplayers->x;
+    dir[1] = dbgplayers->ty - dbgplayers->y;
+    dir[2] = dbgplayers->tz - dbgplayers->z;
+    end[0] = start[0] + dir[0];
+    end[1] = start[1] + dir[1];
+    end[2] = start[2] + dir[2];
+    r = bgLineTest(dbgplayers->room, start, dir, 0, hit, nrm, aux, 48, 1, 0);
+    t = dbgplayers->target;
+    dbgplayers->chr->flags |= 0x20;
+    if (r == t) {
+        drawLine(start, hit, 0x640060, 0.0f);
+    } else if (r != 0) {
+        drawLine(start, end, 0x64000060, 0.0f);
+    }
+}
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

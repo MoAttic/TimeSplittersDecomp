@@ -338,7 +338,24 @@ __asm__(".include \"asm/data/menu/ingame.c.0/rodata.04a8_0750.s\"");
 __asm__(".include \"asm/fn/customcontrols_makemenu.s\"");
 #endif
 __asm__(".include \"asm/fn/setupcontrols_pageGfx.s\"");
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/setupcontrols_pageTick.s\"");
+#else
+extern int controls_menu[];
+extern SavedControls savecustomcontrols[];
+void customcontrols_makemenu(MenuPage *page);
+
+void setupcontrols_pageTick(MenuPage *page) {
+    customcontrols_makemenu(page);
+    if (((IgmPlayer *)currentplayer)->controls[0] != 0) {
+        ((IgmFront *)front)->joyflags &= ~0x30;
+    } else if (joyNewBut(*currentplayer) & 0x10) {
+        *(SavedControls *)((IgmPlayer *)currentplayer)->bindings = savecustomcontrols[*currentplayer];
+        *(SavedControls *)(((IgmPlayer *)currentplayer)->controls + 2) = savecustomcontrols[*currentplayer];
+    }
+    ingame_menutick(page, controls_menu);
+}
+#endif
 void aimmode_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->controls[1] &= ~2;
@@ -486,7 +503,26 @@ void prefs_pageGfx(void) {
     prefs_vars();
 }
 
-__asm__(".include \"asm/fn/prefs_pageTick.s\"");
+extern SetupMenu prefs_menu;
+extern u16 prefsmenu_items16[] __asm__("prefsmenu_items");
+
+void prefs_pageTick(MenuPage *page) {
+    int *fields = (int *)page;
+    int step;
+
+    prefs_vars();
+    prefs_menu.scale = (window.width >= 500 ? 128 : 24) << window.scaleShift;
+    prefsmenu_items16[53] = (prefsmenu_items16[53] & 0xffbf) | ((((IgmPlayer *)currentplayer)->controls[1] & 0x10) ? 0 : 0x40);
+    if (window.scaleShift != 0) {
+        step = 16 >> window.scaleShift;
+        gv_autoaim.step = step;
+        gv_wpchange.step = step;
+        gv_vibration.step = step;
+        gv_vibmode.step = step;
+    }
+    ingame_menutick(page, &prefs_menu);
+    fields[3] = std_menumake(fields[2], &prefs_menu);
+}
 extern int confirmendgame_menu[];
 
 void confirmendgame_pageTick(MenuPage *page) {

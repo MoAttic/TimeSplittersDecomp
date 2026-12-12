@@ -146,6 +146,7 @@ extern unsigned int selectedcheats;
 extern unsigned int allowedcheats;
 extern int updateframesi;
 extern GunCombo guncombos[];
+extern int gunsinventory[33];
 void gunRestart(void);
 int getmostpowerfulcombo(GunHand *g);
 int gunShouldKeepWithNoAmmo(GunChr *chr, int type);
@@ -195,7 +196,39 @@ int getmostpowerfulcombo(GunHand *g) {
     }
     return best;
 }
-__asm__(".include \"asm/fn/getprevcombo.s\"");
+int getprevcombo(GunChr *chr) {
+    int lo = 0;
+    int idx;
+    int i;
+    if (curgameparms[20] & 0x20) {
+        if (curgameparms[17] == 0) {
+            lo = chr->ammo[3] > 0;
+        }
+    }
+    for (i = 0, idx = -1; i < 33; i++) {
+        if (gunsinventory[i] == chr->combo) {
+            idx = i;
+        }
+    }
+    i = idx;
+    idx--;
+    if (idx < lo) {
+        idx = 32;
+    }
+    for (;;) {
+        if (gunShouldSwitchTo((GunHand *)chr, gunsinventory[idx])) {
+            break;
+        }
+        if (i == idx) {
+            break;
+        }
+        idx--;
+        if (idx < lo) {
+            idx = 32;
+        }
+    }
+    return (i != idx) ? gunsinventory[idx] : chr->combo;
+}
 void changeToComboWithAmmo(GunHand *g) {
     if (!gunShouldKeepWithNoAmmo((GunChr *)g, g->type)) {
         if (getmostpowerfulcombo(g) != g->type) {
@@ -465,7 +498,50 @@ void gunAddAmmo(GunChr *chr, int ammotype, int amount) {
 }
 __asm__(".include \"asm/fn/gunGetGunAmmo.s\"");
 __asm__(".include \"asm/fn/gunShouldSwitchTo.s\"");
-__asm__(".include \"asm/fn/gunPickedUpAmmo.s\"");
+void gunPickedUpAmmo(GunChr *chr, int ammotype, int flag) {
+    int *prefs;
+    int pref;
+    int i;
+    if (chr->prop->player == 0) {
+        return;
+    }
+    if (flag != 0) {
+        return;
+    }
+    prefs = chr->prop->player->prefs;
+    if (prefs == 0) {
+        return;
+    }
+    pref = prefs[22];
+    if (pref != 0 && pref != 2) {
+        return;
+    }
+    for (i = 1; i < 33; i++) {
+        if (((int *)chr)[122 + i] != 0) {
+            int has = 0;
+            int n = 0;
+            if (guncombos[i].left != -1) {
+                GunInfo *g = &guns[guncombos[i].left];
+                if (g->ammotype == ammotype) {
+                    n = chr->left.clip[ammotype];
+                    has = 1;
+                }
+            }
+            if (guncombos[i].right != -1) {
+                GunInfo *g = &guns[guncombos[i].right];
+                if (g->ammotype == ammotype) {
+                    n = chr->right.clip[ammotype];
+                    has = 1;
+                }
+            }
+            if (has && n == 0) {
+                if (!(guncombos[chr->combo].unk0 < guncombos[i].unk0)) {
+                    chr->combo = i;
+                }
+            }
+        }
+    }
+}
 int gunShouldSwitchToOnPickup(GunChr *chr, int combo) {
     GunSwitchPlayer *player = chr->prop->player;
     int autoswitch = 0;
