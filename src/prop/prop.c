@@ -264,11 +264,7 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".set propKeyFilename, . + 0x5230\n"
         ".popsection");
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.0000_5350.s\"");
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0000_006c.s\"");
-#else
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0000_0070.s\"");
-#endif
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0000_0008.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".pushsection .sdata,\"aw\",@progbits\n.set propKillDamage, . + 0xe10\n.popsection");
 #else
@@ -300,6 +296,8 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set deergunDamagePi, autogunDamagePi + 4\n"
         ".set deergunBlastOffset, autogunDamagePi + 8\n"
         ".set roomSearchMargin, pivotPi + 28\n"
+        ".set propBoundsMin, . + 0xdc0\n"
+        ".set propBoundsMax, . + 0xdc4\n"
         ".set propKeyEntryFormat, . + 0xdc8\n"
         ".set propKeyBackupFormat, . + 0xdd0\n"
         ".set doorTravel280, pivotPi + 12\n"
@@ -619,7 +617,110 @@ void propCalculateWalls(Prop *p, int animated) {
 }
 __asm__(".include \"asm/fn/propCalculateFloors.s\"");
 __asm__(".include \"asm/fn/propCalculateWallsFloorsOriginal.s\"");
-__asm__(".include \"asm/fn/propCalculateCentrePos.s\"");
+typedef struct {
+    unsigned char pad0[12];
+    int start;
+    int count;
+    int marker;
+} CentreRecord;
+
+typedef struct {
+    int unk0;
+    float (*verts)[3];
+    unsigned char pad8[16];
+} CentreVerts;
+
+typedef struct {
+    unsigned char pad0[8];
+    CentreRecord *positions;
+    CentreRecord *attributes;
+    unsigned char pad10[4];
+    CentreVerts first;
+    CentreVerts second;
+    unsigned char pad44[12];
+} CentrePart;
+
+extern const float propBoundsMin[], propBoundsMax[];
+extern float s_PropCentrePos[][3];
+void matrixRotY(float matrix[4][4], float angle);
+
+void propCalculateCentrePos(Prop *p) {
+    float matrix[4][4];
+    float centre[3];
+    float min[3];
+    float max[3];
+    PropObModel *model = p->ob->model;
+    int n = model->numparts;
+    CentrePart *parts = (CentrePart *)((char *)model - n * 80);
+    int i;
+
+    min[0] = min[1] = min[2] = propBoundsMin[0];
+    max[0] = max[1] = max[2] = propBoundsMax[0];
+    for (i = 0; i < n; i++) {
+        CentrePart *part = &parts[i];
+        CentreRecord *r = part->positions;
+        CentreVerts *block = &part->first;
+        int j, k;
+
+        if (r != 0) {
+            for (; r->marker >= 0; r++) {
+                float *v = block->verts[r->start];
+
+                for (j = 0; j < r->count; j++) {
+                    for (k = 0; k < 3; k++) {
+                        if (v[k] < min[k]) {
+                            min[k] = v[k];
+                        }
+                        if (max[k] < v[k]) {
+                            max[k] = v[k];
+                        }
+                    }
+                    v += 3;
+                }
+            }
+        }
+        r = part->attributes;
+        block = &part->second;
+        if (r != 0) {
+            for (; r->marker >= 0; r++) {
+                float *v = block->verts[r->start];
+
+                for (j = 0; j < r->count; j++) {
+                    for (k = 0; k < 3; k++) {
+                        if (v[k] < min[k]) {
+                            min[k] = v[k];
+                        }
+                        if (max[k] < v[k]) {
+                            max[k] = v[k];
+                        }
+                    }
+                    v += 3;
+                }
+            }
+        }
+    }
+    centre[0] = min[0] + (max[0] - min[0]) * 0.5f;
+    centre[1] = min[1] + (max[1] - min[1]) * 0.5f;
+    centre[2] = min[2] + (max[2] - min[2]) * 0.5f;
+    s_PropCentrePos[p->id][0] = centre[0];
+    s_PropCentrePos[p->id][1] = centre[1];
+    s_PropCentrePos[p->id][2] = centre[2];
+    matrixRotY(matrix, p->yaw * 3.1415927f / 180.0f);
+    matrixVecMulAligned((float *)matrix, centre);
+    p->boundsCenter[0] = centre[0];
+    p->boundsCenter[1] = centre[1];
+    p->boundsCenter[2] = centre[2];
+    if ((max[0] - min[0]) * 0.5f > (max[2] - min[2]) * 0.5f) {
+        p->boundsHalfWidth = (max[0] - min[0]) * 0.5f;
+    } else {
+        p->boundsHalfWidth = (max[2] - min[2]) * 0.5f;
+    }
+    p->boundsHalfHeight = (max[1] - min[1]) * 0.5f;
+    if (p->id == 310) {
+        p->boundsHalfWidth += p->boundsHalfWidth;
+    }
+}
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.000c_002c.s\"");
 __asm__(".include \"asm/fn/propAllocateWallsFloors.s\"");
 int propNeedsWallsFloorsCalculating(int type) {
     return proptable[type].flags & 6;
@@ -869,7 +970,70 @@ void WritePropKeyFile(void) {
     }
     free(buffer);
 }
-__asm__(".include \"asm/fn/propEditSave.s\"");
+__asm__(".pushsection .rodata,\"a\",@progbits\n"
+        ".set propEditFilenameFormat, propKeyFilename + 0x20\n"
+        ".set propEditHeaderMacros, propKeyFilename + 0x48\n"
+        ".set propEditHeaderKey, propKeyFilename + 0x88\n"
+        ".set propEditHeaderCount, propKeyFilename + 0xb0\n"
+        ".set propEditHeaderProps, propKeyFilename + 0xe0\n"
+        ".set propEditEntryFormat, propKeyFilename + 0x100\n"
+        ".popsection");
+extern const char propEditFilenameFormat[], propEditHeaderMacros[], propEditHeaderKey[];
+extern const char propEditHeaderCount[], propEditHeaderProps[], propEditEntryFormat[];
+
+/* The R5900 three operand madd, which the mips4 assembler does not know. */
+__asm__(".macro madd d,s,t\n"
+        ".irp r,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n"
+        ".ifc \\d,$\\r\n.set .Lmaddd,\\r\n.endif\n"
+        ".ifc \\s,$\\r\n.set .Lmadds,\\r\n.endif\n"
+        ".ifc \\t,$\\r\n.set .Lmaddt,\\r\n.endif\n"
+        ".endr\n"
+        ".word 0x70000000 | (.Lmadds << 21) | (.Lmaddt << 16) | (.Lmaddd << 11)\n"
+        ".endm");
+
+void propEditSave(void) {
+    char filename[64];
+    char backup[1000];
+    char *buffer;
+    char *cursor;
+    int count = 0;
+    int i;
+
+    sprintf(filename, propEditFilenameFormat, lvlevelnum);
+    buffer = malloc(1000000);
+    for (i = 0; i < num_props; i++) {
+        if (levelprops[i].extref != -1) {
+            count++;
+        }
+    }
+    sprintf(buffer, propEditHeaderMacros);
+    cursor = buffer + strlen(buffer);
+    sprintf(cursor, propEditHeaderKey);
+    cursor += strlen(cursor);
+    sprintf(cursor, propEditHeaderCount, 1, count);
+    cursor += strlen(cursor);
+    sprintf(cursor, propEditHeaderProps);
+    cursor += strlen(cursor);
+    for (i = 0; i < num_props; i++) {
+        Prop *p = &levelprops[i];
+
+        if (p->extref != -1) {
+            sprintf(cursor, propEditEntryFormat, p->extref, proptable[p->id].name,
+                    p->pos[0], p->pos[1], p->pos[2], p->yaw);
+            cursor += strlen(cursor);
+        }
+    }
+    sprintf(backup, propKeyBackupFormat, filename);
+    if (fileSize(filename) > 0) {
+        fileCopy(filename, backup);
+        fileSave(filename, buffer, cursor - buffer);
+    } else {
+        fileSave(filename, buffer, cursor - buffer);
+    }
+    free(buffer);
+    WritePropKeyFile();
+}
+__asm__(".purgem madd");
 int propGetNewExtref(void) {
     int best = 1000;
     int i;
@@ -1289,9 +1453,229 @@ int propChrCanPickupBag(BagChr *chr, BagProp *bag) {
     }
     return can;
 }
-__asm__(".include \"asm/fn/lobsterPropTick.s\"");
+typedef struct {
+    unsigned char pad0[104];
+    float phase;
+    float claw;
+    float leftLeg;
+    float rightLeg;
+} LobsterData;
+
+typedef struct {
+    unsigned char pad0[72];
+    float *pivots;
+} LobsterPart;
+
+extern int gameframe;
+extern float g_SinTable[];
+void obInstSetAnim(void *ob, int anim, float speed);
+void matrixTrans(void *m, float x, float y, float z);
+void matrixRotZXY(float *matrix, float x, float y, float z);
+void sceVu0MulMatrix(void *m0, void *m1, void *m2);
+void sceVu0CopyMatrix(void *m0, void *m1);
+
+void lobsterPropTick(Prop *p) {
+    LobsterData *d = (LobsterData *)p->door;
+    float frame = (float)gameframe;
+    float tmp[4][4];
+    LobsterPart *part;
+    float *m;
+    float *pivot;
+    int i;
+
+    d->claw = (g_SinTable[(int)((d->phase + frame * 0.1f) * 325.94931f + 0.5f) & 2047] * 0.5f + 0.5f) * 45.0f;
+    {
+        int idx = (int)((d->phase + frame * 0.05f) * 325.94931f + 0.5f) & 2047;
+
+        d->leftLeg = g_SinTable[idx] * 35.0f;
+        d->rightLeg = g_SinTable[idx] * -35.0f;
+    }
+    obInstSetAnim(p->ob, 1, 0.0f);
+    if (p->flags10 & 0x100) {
+        return;
+    }
+    for (i = 0; i < p->ob->model->unk4; i++) {
+        sceVu0UnitMatrix((float *)p->ob->mtx + i * 16);
+    }
+    part = (LobsterPart *)((char *)p->ob->model - p->ob->model->numparts * 80);
+    m = (float *)p->ob->mtx + 48;
+    pivot = part->pivots;
+    matrixTrans(m, pivot[0], pivot[1], pivot[2]);
+    matrixRotZXY((float *)tmp, d->claw * 3.1415927f / 180.0f, 0.0f, 0.0f);
+    sceVu0MulMatrix(m, m, tmp);
+    matrixTrans(tmp, -pivot[0], -pivot[1], -pivot[2]);
+    sceVu0MulMatrix(m, m, tmp);
+
+    pivot = part->pivots + 15;
+    m = (float *)p->ob->mtx + 80;
+    matrixTrans(m, pivot[0], pivot[1], pivot[2]);
+    matrixRotZXY((float *)tmp, 0.0f, d->leftLeg * 3.1415927f / 180.0f, 0.0f);
+    sceVu0MulMatrix(m, m, tmp);
+    matrixTrans(tmp, -pivot[0], -pivot[1], -pivot[2]);
+    sceVu0MulMatrix(m, m, tmp);
+
+    pivot = part->pivots + 12;
+    m = (float *)p->ob->mtx + 128;
+    matrixTrans(m, pivot[0], pivot[1], pivot[2]);
+    matrixRotZXY((float *)tmp, 0.0f, d->rightLeg * 3.1415927f / 180.0f, 0.0f);
+    sceVu0MulMatrix(m, m, tmp);
+    matrixTrans(tmp, -pivot[0], -pivot[1], -pivot[2]);
+    sceVu0MulMatrix(m, m, tmp);
+
+    sceVu0CopyMatrix((float *)p->ob->mtx + 96, (float *)p->ob->mtx + 80);
+    sceVu0CopyMatrix((float *)p->ob->mtx + 144, (float *)p->ob->mtx + 128);
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.003c_0064.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.003c_0068.s\"");
+#endif
 __asm__(".include \"asm/fn/pickupPropTick.s\"");
-__asm__(".include \"asm/fn/propDropBagOnDrop.s\"");
+typedef struct {
+    int number;
+    unsigned char pad4[20];
+    int team;
+    unsigned char pad1c[220];
+    int bagScore;
+    unsigned char padfc[2768];
+    Prop *prop;
+    unsigned char padbd0[1600];
+} DropChr;
+
+typedef struct {
+    unsigned char pad0[16];
+    int team;
+    unsigned char pad14[4];
+    float home[3];
+    int room;
+    int homeRoom;
+} DropBag;
+
+#ifdef VERSION_US_1_1
+typedef struct {
+    const char *names[4];
+} DropTeamNames;
+
+__asm__(".pushsection .rodata,\"a\",@progbits\n"
+        ".set bagDropTeamNames, propKeyFilename + 0x4e8\n"
+        ".set bagDropScoredFormat, propKeyFilename + 0x4f8\n"
+        ".set bagDropIndirectText, propKeyFilename + 0x510\n"
+        ".popsection\n"
+        ".pushsection .sdata,\"aw\",@progbits\n"
+        ".set bagDropScoredText, propKeyBackupFormat + 0x28\n"
+        ".popsection");
+extern const char bagDropTeamNames[];
+extern const char bagDropScoredFormat[], bagDropIndirectText[], bagDropScoredText[];
+#else
+typedef struct {
+    short text[4];
+} DropTeamText;
+
+__asm__(".pushsection .sdata,\"aw\",@progbits\n"
+        ".set bagDropPairFormat, propKeyBackupFormat + 8\n"
+        ".set bagDropTeamText, propKeyBackupFormat + 16\n"
+        ".popsection");
+extern const char bagDropTeamText[];
+extern const char bagDropPairFormat[];
+extern int cur_language;
+extern const char **languages[];
+#endif
+#ifdef VERSION_EU
+#define BAG_DROP_SCORE 264
+#else
+#define BAG_DROP_SCORE 304
+#endif
+
+extern AimPlayer *players;
+extern DropChr *dropChrs __asm__("chrinfo");
+extern int dropNumActiveChars __asm__("numactivechars");
+void playerMessage(AimPlayer *player, const char *message);
+void hudShowScore(int player, int value);
+void hudMessage(int player, const char *message);
+char *vafmt(const char *format, ...);
+void bagSecuredMessage(BagChr *character);
+void propMakeVisible(Prop *p);
+
+void propDropBagOnDrop(void *character, void *pad, Prop *p) {
+    DropChr *chr = character;
+    Prop *chrProp = chr->prop;
+    DropBag *padBag;
+    register DropBag *bag __asm__("$21");
+    int secured = 0;
+    int i;
+
+    p->flags10 = (p->flags10 | 2) & ~0x40;
+    padBag = (DropBag *)((Prop *)pad)->door;
+    bag = (DropBag *)p->door;
+    if (chr->team == padBag->team) {
+        if (bag->team != padBag->team) {
+            StatsAdd(39, chr->number, 1.0f);
+            chr->bagScore++;
+            for (i = 0; i < lvnumplayers; i++) {
+                if (((DropChr *)players[i].prop->door)->team == chr->team) {
+                    hudShowScore(i, BAG_DROP_SCORE);
+                }
+                if (((DropChr *)players[i].prop->door)->team == bag->team) {
+#ifdef VERSION_US_1_1
+                    DropTeamNames names = *(const DropTeamNames *)bagDropTeamNames;
+
+                    playerMessage(&players[i], vafmt(bagDropScoredFormat, names.names[chr->team - 1]));
+#else
+                    DropTeamText text = *(const DropTeamText *)bagDropTeamText;
+
+                    playerMessage(&players[i], vafmt(bagDropPairFormat,
+                            languages[cur_language][text.text[chr->team - 1]],
+                            languages[cur_language][1149]));
+#endif
+                }
+            }
+            if (chr->number < lvnumplayers) {
+                hudShowScore(chr->number, BAG_DROP_SCORE);
+#ifdef VERSION_US_1_1
+                hudMessage(chr->number, bagDropScoredText);
+#else
+                hudMessage(chr->number, languages[cur_language][1150]);
+#endif
+            }
+        } else {
+            bagSecuredMessage((BagChr *)chr);
+            secured = 1;
+        }
+    } else if (bag->team != padBag->team) {
+        int found = 0;
+        int j;
+
+        for (j = 0; j < lvnumplayers + dropNumActiveChars && !found; j++) {
+            DropChr *other = (DropChr *)(j * sizeof(DropChr) + (unsigned int)dropChrs);
+
+            if (other->team == padBag->team) {
+                other->bagScore++;
+                found = 1;
+#ifdef VERSION_US_1_1
+                hudMessage(j, bagDropIndirectText);
+#else
+                hudMessage(j, languages[cur_language][1156]);
+#endif
+                StatsAdd(39, j, 1.0f);
+            }
+        }
+    }
+    soundStart(233, chrProp->pos);
+    if (curgameparms[18] == 5) {
+        p->flags10 &= ~1;
+    } else {
+        bag->room = bag->homeRoom;
+        p->pos[0] = bag->home[0];
+        p->pos[1] = bag->home[1];
+        p->pos[2] = bag->home[2];
+        p->previousPos[0] = p->pos[0];
+        p->previousPos[1] = p->pos[1];
+        p->previousPos[2] = p->pos[2];
+        if (!secured) {
+            propMakeVisible(p);
+        }
+    }
+}
 extern AimPlayer *players;
 void playerMessage(AimPlayer *player, const char *message);
 #ifdef VERSION_US_1_1
@@ -1414,7 +1798,79 @@ Prop *headPropNew(Prop *source, float *velocity) {
     return head;
 }
 __asm__(".include \"asm/fn/headPropTick.s\"");
-__asm__(".include \"asm/fn/doorPropTick.s\"");
+void matrixTrans(void *m, float x, float y, float z);
+extern int updateframesi;
+extern float updateframesf;
+
+/* On the R5900 the float compare can follow these zero moves immediately. */
+__asm__(".macro mtc1 source, destination\n"
+        ".ifnc \\source,$0\n.error \"unexpected door zero source\"\n.endif\n"
+        ".ifc \\destination,$f3\n.word 0x44801800\n.endif\n"
+        ".ifc \\destination,$f12\n.word 0x44806000\n.endif\n"
+        ".ifc \\destination,$f13\n.word 0x44806800\n.endif\n"
+        ".ifc \\destination,$f20\n.word 0x4480a000\n.endif\n"
+        ".endm");
+void doorPropTick(Prop *p) {
+    DoorData *d = p->door;
+    float prog;
+
+    if (p->flags & 1) {
+        if (d->locked == 0) {
+            d->open = 1 - d->open;
+        }
+    }
+    prog = d->progress;
+    if (d->open) {
+        if (prog < 1.0f) {
+            prog = d->progress = prog + updateframesf * 0.02f;
+        }
+        if (1.0f < prog) {
+            d->progress = 1.0f;
+            prog = 1.0f;
+        }
+    } else {
+        if (0.0f < prog) {
+            prog = d->progress = prog - updateframesf * 0.02f;
+        }
+        if (prog < 0.0f) {
+            d->progress = 0.0f;
+            prog = 0.0f;
+        }
+    }
+    if (prog == 1.0f) {
+        if (d->locked == 0) {
+            d->direction += updateframesi;
+        }
+        if (d->direction >= 181) {
+            d->open = 0;
+        }
+    } else {
+        d->direction = 0;
+    }
+    switch (d->movement) {
+    case 0:
+        matrixTrans(p->ob->mtx, -d->travel * prog, 0.0f, 0.0f);
+        break;
+    case 1:
+        matrixTrans(p->ob->mtx, d->travel * prog, 0.0f, 0.0f);
+        break;
+    case 2: {
+        PropOb *ob = p->ob;
+        char *parts = (char *)ob->model - ob->model->numparts * 80;
+        int a = parts[3];
+        int b = (parts + a * 80)[4];
+
+        sceVu0UnitMatrix(ob->mtx);
+        matrixTrans((float *)p->ob->mtx + a * 16, -d->travel * d->progress, 0.0f, 0.0f);
+        matrixTrans((float *)p->ob->mtx + b * 16, d->travel * d->progress, 0.0f, 0.0f);
+        break;
+    }
+    case 3:
+        matrixTrans(p->ob->mtx, 0.0f, d->travel * prog, 0.0f);
+        break;
+    }
+}
+__asm__(".purgem mtc1");
 void doorLock(int idx) {
     doors[idx]->door->locked = 1;
 }
@@ -1478,9 +1934,9 @@ float remoteGetStandAngle(Prop *p, const float *position) {
     return angle;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0074_0210.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0074_0108.s\"");
 #else
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0078_0218.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0078_010c.s\"");
 #endif
 __asm__(".include \"asm/fn/remotePropTick.s\"");
 __asm__(".include \"asm/fn/chrPropTick.s\"");
@@ -1795,7 +2251,107 @@ void propGfxRoom(int room, int renderPass) {
         }
     }
 }
-__asm__(".include \"asm/fn/propAttachUpdate.s\"");
+typedef struct {
+    unsigned char pad0[72];
+    float *pivot;
+} AttachPart;
+
+void sceVu0CopyMatrix(void *m0, void *m1);
+void sceVu0MulMatrix(void *m0, void *m1, void *m2);
+void matrixTrans(void *m, float x, float y, float z);
+void matrixRotZXY(float *matrix, float x, float y, float z);
+void matrixTransRotZXY(float *matrix, float x, float y, float z, float rx, float ry, float rz);
+
+typedef struct {
+#ifdef VERSION_US_1_1
+    unsigned char pad0[548];
+#else
+    unsigned char pad0[564];
+#endif
+    float pos[3];
+} AttachProp;
+#define ATTACH_POS(p) (((AttachProp *)(p))->pos)
+#define ATT(p) ((PropOb *)(p)->attached)
+#define OWNER(p) ((Prop *)ATT(p)->definition)
+
+void propAttachUpdate(Prop *p) {
+    float tmp[4][4];
+    float unused[4][4];
+    float spin[4][4];
+    int i;
+
+    if ((OWNER(p)->flags10 & 0x80) || !(OWNER(p)->flags10 & 0x0f000000) || ATT(p)->mtx == 0) {
+        for (i = 0; i < p->ob->model->unk4; i++) {
+            sceVu0UnitMatrix((float *)p->ob->mtx + i * 16);
+        }
+        p->pos[0] = OWNER(p)->pos[0];
+        p->room = OWNER(p)->room;
+        p->pos[1] = OWNER(p)->pos[1] + 0.75f;
+        p->pos[2] = OWNER(p)->pos[2];
+        ATTACH_POS(p)[0] = p->pos[0];
+        ATTACH_POS(p)[1] = p->pos[1];
+        ATTACH_POS(p)[2] = p->pos[2];
+        return;
+    }
+    sceVu0CopyMatrix(p->ob->mtx, (float *)ATT(p)->mtx + p->attachUnk1 * 16);
+    switch (p->type) {
+    case 16:
+    case 32:
+        if (p->attachUnk2 & 1) {
+            matrixTransRotZXY((float *)tmp, 0.115f, -0.0431f, 0.00251f, 3.1415927f, -1.5707964f, 0.0f);
+        } else if (p->attachUnk2 & 2) {
+            matrixTransRotZXY((float *)tmp, 0.115f, -0.0431f, -0.00251f, 3.1415927f, -1.5707964f, 0.0f);
+        }
+        break;
+    case 64:
+        matrixTransRotZXY((float *)tmp, 0.148f, -0.02415f, -0.026f, 1.5707964f, -1.2913691f, 0.0f);
+        break;
+    case 1:
+    case 2048:
+        sceVu0UnitMatrix((float *)tmp);
+        break;
+    }
+    sceVu0MulMatrix(p->ob->mtx, p->ob->mtx, tmp);
+    p->pos[0] = OWNER(p)->pos[0];
+    p->pos[1] = OWNER(p)->pos[1];
+    p->pos[2] = OWNER(p)->pos[2];
+    p->pitch = OWNER(p)->pitch;
+    p->yaw = OWNER(p)->yaw;
+    p->rollOffset = OWNER(p)->rollOffset;
+    for (i = 1; i < p->ob->model->unk4; i++) {
+        sceVu0UnitMatrix((float *)p->ob->mtx + i * 16);
+    }
+    {
+        float *m = (float *)p->ob->mtx;
+
+        ATTACH_POS(p)[0] = m[12];
+        ATTACH_POS(p)[1] = m[13];
+        ATTACH_POS(p)[2] = m[14];
+        if (p->type == 32 && (unsigned int)(p->id - 374) >= 5 && p->id != 385) {
+            PropObModel *model = p->ob->model;
+            AttachPart *part = (AttachPart *)((char *)model - model->numparts * 80);
+
+            if (((PropPart *)part)->unk7 > 0 && model->numparts >= 2) {
+                float *pivot = part->pivot;
+                float *bone = m + 16;
+
+                matrixTrans(spin, pivot[0], pivot[1], pivot[2]);
+                sceVu0MulMatrix(bone, bone, spin);
+                matrixRotZXY((float *)spin, 0.0f, 0.0f,
+                        (float)(unsigned int)newrnd() * 2.3283064e-10f * 360.0f * 3.1415927f / 180.0f);
+                sceVu0MulMatrix(bone, bone, spin);
+                matrixTrans(spin, -pivot[0], -pivot[1], -pivot[2]);
+                sceVu0MulMatrix(bone, bone, spin);
+            }
+        }
+    }
+    p->room = ((Prop *)((PropOb *)p->attached)->definition)->room;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0148_0210.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.014c_0218.s\"");
+#endif
 void propSetAttached(Prop *p, Prop *parent, int a2, int a3) {
     p->flags10 = (p->flags10 & ~0x20) | 0x40000000;
     p->mode = 3;
@@ -1893,7 +2449,87 @@ float propFindFloorHeightRoom(int room, float *position, int *flags, void **floo
     }
     return highest;
 }
-__asm__(".include \"asm/fn/propSwipeTest.s\"");
+int bgPortalCrossed(float *start, float *direction, int room, int previous, int flags);
+int bgFloorBBIntersectionXZ(float *bb, int *rooms, int max);
+void bgGlassSwipeTestRoom(int room, Prop *p, const float *origin, const float *a, const float *b);
+int bgLineTest(int room, const float *origin, const float *direction, int type,
+        float *distance, float *normal, int index, int flags, int arg8, int arg9);
+
+int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float *hitNormal) {
+    float bb[2][3];
+    int rooms[24];
+    float hit[3];
+    float normal[3];
+    float delta[3];
+    float start[3];
+    float direction[3];
+    int room = p->room;
+    int previous = 0;
+    int newRoom = 0;
+    int count;
+    int result;
+    int i;
+    unsigned char *source = *(unsigned char **)((unsigned char *)p + 356);
+
+    if (source != 0) {
+        start[0] = *(float *)(source + 152);
+        start[1] = *(float *)(source + 156);
+        start[2] = *(float *)(source + 160);
+    } else {
+        unsigned char *chr = (unsigned char *)p->door;
+
+        start[0] = *(float *)(chr + 2808);
+        start[1] = *(float *)(chr + 2812);
+        start[2] = *(float *)(chr + 2816);
+    }
+    direction[0] = pos[0] - start[0];
+    direction[1] = pos[1] - start[1];
+    direction[2] = pos[2] - start[2];
+    while (room != previous) {
+        newRoom = bgPortalCrossed(start, direction, room, previous, 0);
+        previous = room;
+        room = newRoom;
+    }
+    for (i = 0; i < 3; i++) {
+        if (pos[i] < a[i] && pos[i] < b[i]) {
+            bb[0][i] = pos[i];
+        } else if (a[i] < b[i]) {
+            bb[0][i] = a[i];
+        } else {
+            bb[0][i] = b[i];
+        }
+        if (pos[i] > a[i] && pos[i] > b[i]) {
+            bb[1][i] = pos[i];
+        } else if (a[i] > b[i]) {
+            bb[1][i] = a[i];
+        } else {
+            bb[1][i] = b[i];
+        }
+    }
+    count = bgFloorBBIntersectionXZ(bb[0], rooms, 20);
+    for (i = 0; i < count; i++) {
+        bgGlassSwipeTestRoom(rooms[i], p, pos, a, b);
+    }
+    delta[0] = b[0] - pos[0];
+    delta[1] = b[1] - pos[1];
+    delta[2] = b[2] - pos[2];
+    p->flags10 &= ~0x20;
+    result = bgLineTest(newRoom, pos, delta, 0, hit, normal, 0, 0, 0, 0);
+    p->flags10 |= 0x20;
+    if (result) {
+        if (hitPos) {
+            hitPos[0] = hit[0];
+            hitPos[1] = hit[1];
+            hitPos[2] = hit[2];
+        }
+        if (hitNormal) {
+            hitNormal[0] = normal[0];
+            hitNormal[1] = normal[1];
+            hitNormal[2] = normal[2];
+        }
+    }
+    return result;
+}
 __asm__(".include \"asm/fn/propDamage.s\"");
 extern const float propKillDamage[];
 

@@ -9,10 +9,101 @@ float sqrtf(float x);
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/hittest/hittest.c.0/rodata.s\"");
 #endif
-__asm__(".include \"asm/data/hittest/hittest.c.0/lit4.s\"");
 __asm__(".include \"asm/data/hittest/hittest.c.0/sdata.s\"");
 
-__asm__(".include \"asm/fn/hittestMoveCircleToPoint.s\"");
+__asm__(".pushsection .sdata,\"aw\",@progbits\n.set hittestBig, . - 4\n.popsection");
+extern float hittestBig[];
+float hittestSqrtf(float x) __asm__("sqrtf");
+
+__asm__(".macro sqrt.s destination, source\n"
+        ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
+        ".ifc \\destination,$f1\n.word 0x460c0044\n.endif\n"
+        ".ifc \\destination,$f2\n.word 0x460c0084\n.endif\n"
+        ".ifc \\destination,$f3\n.word 0x460c00c4\n.endif\n"
+        ".endm\n"
+        ".macro mtc1 source, destination\n"
+        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
+        ".ifc \\destination,$f4\n.word 0x44802000\n.endif\n"
+        ".endm");
+float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm) {
+    register float ex __asm__("$f2") = px - x1;
+    register float ey __asm__("$f18") = py - y1;
+    float cross = ey * dx - ex * dy;
+    float dot, t;
+    register float s __asm__("$f1");
+
+    if (r < cross || r < -cross) {
+        return hittestBig[0];
+    }
+    {
+        register float lo __asm__("$f1") = r - cross;
+        register float hi __asm__("$f3") = r + cross;
+        register float a __asm__("$f2");
+        register float b __asm__("$f0");
+        float prod;
+
+        __asm__("" : "+f" (ex) : "f" (hi), "f" (lo));
+        a = ex * dx;
+        __asm__("" : "+f" (ey) : "f" (a));
+        b = ey * dy;
+        dot = a + b;
+        __asm__("mul.s %0,%1,%2" : "=f" (prod) : "f" (hi), "f" (lo), "f" (b));
+
+        __asm__("sqrt.s %0,%1" : "=f" (s) : "f" (prod));
+        if (s != s) {
+            s = hittestSqrtf(prod);
+        }
+    }
+    t = dot - s;
+    if (t > -1e-5f) {
+        if (t < 0.0f) {
+            t = 0.0f;
+        }
+    }
+    if (t < 0.0f) {
+        if (norm) {
+            norm[0] = -dx;
+            norm[1] = -dy;
+        }
+        if (t * t + cross * cross < r * r - 1e-5f) {
+            return 0.0f;
+        }
+        return hittestBig[0];
+    }
+    if (norm) {
+        float len;
+        register float n1 __asm__("$f0") = s * dy;
+        register float q1 __asm__("$f2");
+        register float n0 __asm__("$f1");
+        register float q0 __asm__("$f3");
+        register float sq1 __asm__("$f4");
+        register float sq0 __asm__("$f2");
+
+        __asm__("neg.s %0,%1" : "=f" (q1) : "f" (dx), "f" (n1));
+        __asm__("mul.s %0,%1,%2" : "=f" (n0) : "f" (s), "f" (dx), "f" (q1));
+        __asm__("neg.s %0,%0" : "+f" (n1) : "f" (n0));
+        __asm__("mul.s %0,%1,%0" : "+f" (q1) : "f" (cross), "f" (n1));
+        __asm__("neg.s %0,%0" : "+f" (n0) : "f" (q1));
+        __asm__("mul.s %0,%1,%2" : "=f" (q0) : "f" (cross), "f" (dy), "f" (n0));
+        __asm__("add.s %0,%0,%1" : "+f" (n1) : "f" (q1), "f" (q0));
+        __asm__("add.s %0,%0,%1" : "+f" (n0) : "f" (q0), "f" (n1));
+        __asm__("mul.s %0,%1,%1" : "=f" (sq1) : "f" (n1), "f" (n0));
+        __asm__("swc1 %1,%0" : "=m" (norm[1]) : "f" (n1), "f" (sq1));
+        __asm__("mul.s %0,%1,%1" : "=f" (sq0) : "f" (n0), "m" (norm[1]));
+        __asm__("swc1 %1,%0" : "=m" (norm[0]) : "f" (n0), "f" (sq0));
+        {
+            float arg;
+
+            __asm__("add.s %0,%1,%2" : "=f" (arg) : "f" (sq0), "f" (sq1), "m" (norm[0]));
+            len = sqrtf(arg);
+        }
+        len = 1.0f / len;
+        norm[0] *= len;
+        norm[1] *= len;
+    }
+    return t;
+}
+__asm__(".purgem sqrt.s\n.purgem mtc1");
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
 
 __asm__(".macro sqrt.s destination, source\n"
@@ -352,7 +443,120 @@ int hittestLineTri(float *origin, float *dir, float *v0, float *v1, float *v2, f
     return 1;
 }
 __asm__(".include \"asm/fn/hittestLinePoly.s\"");
-__asm__(".include \"asm/fn/hittestLineCyl.s\"");
+__asm__(".macro sqrt.s destination, source\n"
+        ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
+        ".ifc \\destination,$f1\n.word 0x460c0044\n.endif\n"
+        ".ifc \\destination,$f2\n.word 0x460c0084\n.endif\n"
+        ".ifc \\destination,$f3\n.word 0x460c00c4\n.endif\n"
+        ".ifc \\destination,$f4\n.word 0x460c0104\n.endif\n"
+        ".endm\n"
+        ".macro mtc1 source, destination\n"
+        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
+        ".endm");
+int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, float r, float h0,
+        float dx0, float dy0, float dz0, float px0, float py0, float pz0) {
+    register float dx __asm__("$f23") = dx0;
+    register float dz __asm__("$f24") = dz0;
+    register float px __asm__("$f30") = px0;
+    register float pz __asm__("$f29") = pz0;
+    register float py __asm__("$f28") = py0;
+    register float h __asm__("$f31") = h0;
+    register float cy __asm__("$f26") = cy0;
+    register float dy __asm__("$f25") = dy0;
+    register float ex __asm__("$f27") = px - cx;
+    register float ez __asm__("$f22") = pz - cz;
+    register float len __asm__("$f3") = sqrtf(dx * dx + dz * dz);
+    register float inv __asm__("$f3");
+    register float one __asm__("$f0") = 1.0f;
+    register float ca __asm__("$f1") = ez * dx;
+    register float cb __asm__("$f2") = ex * dz;
+    float cross;
+    float s;
+    register float y __asm__("$f0");
+    register float top __asm__("$f16");
+    register float d __asm__("$f22");
+    register float t1 __asm__("$f4");
+    register float t2 __asm__("$f3");
+    float m;
+    int c1, c2;
+
+    inv = one / len;
+    cross = (ca - cb) * inv;
+
+    if (r < cross || r < -cross) {
+        return 0;
+    }
+    {
+        register float lo __asm__("$f1") = r - cross;
+        register float hi __asm__("$f4") = r + cross;
+        register float da __asm__("$f2") = ez * dz;
+        register float db __asm__("$f0") = ex * dx;
+
+        d = (db + da) * -inv;
+        s = sqrtf(hi * lo);
+    }
+    t1 = d - s;
+    t2 = d + s;
+    if (t1 < 0.0f) {
+        if (r * r < t1 * t1 + cross * cross) {
+            return 0;
+        }
+    }
+    if (t2 < 0.0f) {
+        if (r * r < t2 * t2 + cross * cross) {
+            return 0;
+        }
+    }
+    top = cy + h;
+    m = t1 * dy;
+    y = py + m;
+    if (top < y) {
+        c1 = 1;
+    } else if (y < cy) {
+        c1 = 3;
+    } else {
+        c1 = 2;
+    }
+    {
+        register float m __asm__("$f0") = t2 * dy;
+
+        y = py + m;
+    }
+    if (top < y) {
+        c2 = 1;
+    } else if (y < cy) {
+        c2 = 3;
+    } else {
+        c2 = 2;
+    }
+#define HITTEST_CYL_HIT() { \
+    register float hz __asm__("$f0") = t1 * dz; \
+    register float hy __asm__("$f2"); \
+    register float hx __asm__("$f1"); \
+    register float nx __asm__("$f4"); \
+    register float ny __asm__("$f3"); \
+    register float nz __asm__("$f2"); \
+    __asm__("mul.s %0,%1,%2" : "=f" (hx) : "f" (t1), "f" (dx), "f" (hz)); \
+    __asm__("add.s %0,%1,%2" : "=f" (hy) : "f" (py), "f" (m), "f" (hx)); \
+    __asm__("add.s %0,%1,%0" : "+f" (hz) : "f" (pz), "f" (hy)); \
+    __asm__("add.s %0,%1,%0" : "+f" (hx) : "f" (px), "f" (hz)); \
+    __asm__("swc1 %1,%0" : "=m" (hit[1]) : "f" (hy), "f" (hx)); \
+    __asm__("neg.s %0,%1" : "=f" (nx) : "f" (dx), "m" (hit[1])); \
+    __asm__("neg.s %0,%1" : "=f" (ny) : "f" (dy), "f" (nx)); \
+    __asm__("swc1 %1,%0" : "=m" (hit[2]) : "f" (hz), "f" (ny)); \
+    __asm__("neg.s %0,%1" : "=f" (nz) : "f" (dz), "m" (hit[2])); \
+    __asm__("swc1 %1,%0" : "=m" (hit[0]) : "f" (hx), "f" (nz)); \
+    __asm__("swc1 %1,%0" : "=m" (normal[0]) : "f" (nx), "m" (hit[0])); \
+    __asm__("swc1 %1,%0" : "=m" (normal[1]) : "f" (ny), "m" (normal[0])); \
+    __asm__("swc1 %1,%0" : "=m" (normal[2]) : "f" (nz), "m" (normal[1])); \
+    goto found; }
+    /* All copies of the hit block sit on one line so cross jumping merges them. */
+    if (c1 == c2) { if (c1 == 2) HITTEST_CYL_HIT(); return 0; } switch (c1) { case 1: HITTEST_CYL_HIT(); case 2: HITTEST_CYL_HIT(); case 3: HITTEST_CYL_HIT(); }
+found:
+    return 1;
+}
+#undef HITTEST_CYL_HIT
+__asm__(".purgem sqrt.s\n.purgem mtc1");
 __asm__(".include \"asm/fn/HitTestLineCylinder.s\"");
 /* The R5900 and MIPS IV use different encodings for sqrt.s. */
 __asm__(".macro sqrt.s destination, source\n"
