@@ -104,6 +104,14 @@ int IsFileInDir(int *lba, int *sectors, const char *name)
 	return 0;
 }
 
-__asm__(".include \"asm/fn/makeInt.s\"");
+int makeInt(int sector, int offset)
+{
+	sector -= 16;
+	if ((unsigned int)sector >= 12) {
+		return -1;
+	}
+	offset += sector << 11;
+	return loadbuf[offset] + (loadbuf[offset + 1] << 8) + (loadbuf[offset + 2] << 16) + (loadbuf[offset + 3] << 24);
+}
 __asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");
 __asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");

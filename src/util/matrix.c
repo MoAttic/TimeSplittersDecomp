@@ -216,7 +216,23 @@ void matrixVecMul(float m[4][4], float v[3])
 		v[i] = tmp[i];
 	}
 }
-__asm__(".include \"asm/fn/matrixVecMulAligned.s\"");
+void matrixVecMulAligned(float m[4][4], float v[4])
+{
+	__asm__ __volatile__(
+		".set push\n.set arch=r5900\n"
+		"lqc2 $vf8,0(%1)\n"
+		"lqc2 $vf4,0(%0)\n"
+		"lqc2 $vf5,16(%0)\n"
+		"lqc2 $vf6,32(%0)\n"
+		"lqc2 $vf7,48(%0)\n"
+		"vmulax.xyz $ACC,$vf4,$vf8x\n"
+		"vmadday.xyz $ACC,$vf5,$vf8y\n"
+		"vmaddaz.xyz $ACC,$vf6,$vf8z\n"
+		"vmaddw.xyz $vf8,$vf7,$vf0w\n"
+		"sqc2 $vf8,0(%1)\n"
+		".set pop\n"
+		: : "r"(m), "r"(v) : "memory");
+}
 void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
 {
 	int i;
@@ -228,7 +244,23 @@ void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
 		out[i] = v[0] * m0[i] + v[1] * m1[i] + v[2] * m2[i] + m3[i];
 	}
 }
-__asm__(".include \"asm/fn/matrixVec3Mul4Aligned.s\"");
+void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4])
+{
+	__asm__ __volatile__(
+		".set push\n.set arch=r5900\n"
+		"lqc2 $vf8,0(%1)\n"
+		"lqc2 $vf4,0(%0)\n"
+		"lqc2 $vf5,16(%0)\n"
+		"lqc2 $vf6,32(%0)\n"
+		"lqc2 $vf7,48(%0)\n"
+		"vmulax.xyzw $ACC,$vf4,$vf8x\n"
+		"vmadday.xyzw $ACC,$vf5,$vf8y\n"
+		"vmaddaz.xyzw $ACC,$vf6,$vf8z\n"
+		"vmaddw.xyzw $vf9,$vf7,$vf0w\n"
+		"sqc2 $vf9,0(%2)\n"
+		".set pop\n"
+		: : "r"(m), "r"(v), "r"(out) : "memory");
+}
 void matrixVecRot(float m[4][4], float v[3])
 {
 	float tmp[3];
@@ -244,7 +276,21 @@ void matrixVecRot(float m[4][4], float v[3])
 	}
 }
 
-__asm__(".include \"asm/fn/matrixVecRotAligned.s\"");
+void matrixVecRotAligned(float m[4][4], float v[4])
+{
+	__asm__ __volatile__(
+		".set push\n.set arch=r5900\n"
+		"lqc2 $vf8,0(%1)\n"
+		"lqc2 $vf4,0(%0)\n"
+		"lqc2 $vf5,16(%0)\n"
+		"lqc2 $vf6,32(%0)\n"
+		"vmulax.xyz $ACC,$vf4,$vf8x\n"
+		"vmadday.xyz $ACC,$vf5,$vf8y\n"
+		"vmaddz.xyz $vf8,$vf6,$vf8z\n"
+		"sqc2 $vf8,0(%1)\n"
+		".set pop\n"
+		: : "r"(m), "r"(v) : "memory");
+}
 
 void matrixVecTrans(float m[4][4], float v[3])
 {
@@ -272,7 +318,28 @@ void calInbetweenMatrix(float m1[4][4], float m2[4][4], float out[4][4], float t
 	sceVu0CopyMatrix(out, m2);
 }
 
-__asm__(".include \"asm/fn/matrixroll.s\"");
+void matrixroll(float m[4][4], float *axis, float angle)
+{
+	float a = angle * 3.14159265f / 180.0f;
+	float s = sinf(a);
+	float c = cosf(a);
+	float t = 1.0f - c;
+	float x = axis[0];
+	float y = axis[1];
+	float z = axis[2];
+	sceVu0UnitMatrix(m);
+	m[3][3] = 1.0f;
+	m[0][0] = t * (x * x) + c;
+	m[0][1] = t * x * y - s * z;
+	m[0][2] = t * x * z + s * y;
+	m[1][0] = t * x * y + s * z;
+	m[1][1] = t * (y * y) + c;
+	m[1][2] = t * y * z - s * x;
+	m[3][0] = m[3][1] = m[3][2] = m[0][3] = m[1][3] = m[2][3] = 0.0f;
+	m[2][0] = t * x * z - s * y;
+	m[2][1] = t * y * z + s * x;
+	m[2][2] = t * (z * z) + c;
+}
 void matrixLerp(float m1[4][4], float m2[4][4], float out[4][4], float t)
 {
 	float s = 1.0f - t;
@@ -317,8 +384,3 @@ void matrix2Euler(float m[4][4], float euler[3])
 #ifndef VERSION_US_2_0
 static const int matrix_rodata_pad[4] __attribute__((section(".rodata"))) = { 1, 2, 0, 0 };
 #endif
-
-__asm__(
-	"\t.section .lit4\n"
-	"\t.word 0x40490fdb\n"
-);

@@ -1,6 +1,7 @@
 /* TimeSplitters (USA) v2.00, util/quaternion.c. */
 extern float sinf(float x);
 extern float cosf(float x);
+extern float sqrtf(float x);
 
 void rotx2fquat(float *q, float ang)
 {
@@ -30,7 +31,34 @@ void rotz2fquat(float *q, float ang)
 }
 
 __asm__(".include \"asm/fn/rot2fquat.s\"");
-__asm__(".include \"asm/fn/quaternionToMatrix.s\"");
+void quaternionToMatrix(float m[4][4], float *q)
+{
+	float s, xs, ys, zs, wx, wy, wz, xx, xy, xz, yy, yz, zz;
+	s = 2.0f / (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+	xs = q[0] * s;
+	ys = q[1] * s;
+	zs = q[2] * s;
+	wx = q[3] * xs;
+	wy = q[3] * ys;
+	wz = q[3] * zs;
+	xx = q[0] * xs;
+	xy = q[0] * ys;
+	xz = q[0] * zs;
+	yy = q[1] * ys;
+	yz = q[1] * zs;
+	zz = q[2] * zs;
+	m[0][0] = 1.0f - (yy + zz);
+	m[0][1] = xy + wz;
+	m[0][2] = xz - wy;
+	m[1][0] = xy - wz;
+	m[1][1] = 1.0f - (xx + zz);
+	m[1][2] = yz + wx;
+	m[2][0] = xz + wy;
+	m[2][1] = yz - wx;
+	m[2][2] = 1.0f - (xx + yy);
+	m[3][3] = 1.0f;
+	m[3][0] = m[3][1] = m[3][2] = m[0][3] = m[1][3] = m[2][3] = 0.0f;
+}
 
 static const float halfpi1 __attribute__((section(".lit4"))) = 1.57079637f;
 static const float halfpi2 __attribute__((section(".lit4"))) = 1.57079637f;
@@ -63,5 +91,12 @@ void quaternionInvert(float *out, float *in)
 	out[3] = in[3];
 }
 
-__asm__(".include \"asm/fn/quaternionNormalise.s\"");
+void quaternionNormalise(float *q)
+{
+	float inv = 1.0f / sqrtf(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+	q[0] *= inv;
+	q[1] *= inv;
+	q[2] *= inv;
+	q[3] *= inv;
+}
 __asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");
