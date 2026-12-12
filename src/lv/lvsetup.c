@@ -439,13 +439,6 @@ void *lvGetSTORYSetup(int level) {
     return setup;
 }
 
-#if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0600_0760.s\"");
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0550_06b0.s\"");
-#else
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0550_06b0.s\"");
-#endif
 void *lvGetLevelSetup(int level) {
     void *ret = 0;
     switch (level) {
@@ -466,7 +459,144 @@ void *lvGetLevelSetup(int level) {
     }
     return ret;
 }
-__asm__(".include \"asm/fn/lvGetPropNum.s\"");
+typedef struct {
+    int pad00;
+#ifdef VERSION_US_1_1
+    int pad04;
+    int gun;
+    int pad0c;
+#else
+    short gun;
+    short pad06;
+#endif
+} LvGunCombo;
+typedef struct {
+    int pad00;
+    int pad04;
+    int prop;
+    int pickup;
+    unsigned char pad10[384];
+} LvGun;
+extern LvGunCombo guncombos[];
+extern LvGun guns[];
+unsigned short *mmfileGetInfo(void *buf);
+
+int lvGetPropNum(int propid) {
+    if ((curgameparms[20] & 0x20) && curgameparms[17] == 7 && propid == 324) {
+        return 334;
+    }
+    if (propid >= 0) {
+        return propid;
+    }
+    if (lvlevelnum == 100) {
+        int n = mmfileGetInfo(mmtempbuffer)[4];
+        switch (propid) {
+        case -34:
+            switch (n) {
+            case 0:
+                return 324;
+            case 2:
+                return 335;
+            case 1:
+                return 333;
+            case 3:
+                return 334;
+            case 4:
+                return 337;
+            }
+            break;
+        case -32:
+            switch (n) {
+            case 0:
+                return 240;
+            case 2:
+                return 354;
+            case 1:
+                return 356;
+            case 3:
+            case 4:
+                return 358;
+            }
+            break;
+        case -33:
+            switch (n) {
+            case 0:
+                return 241;
+            case 2:
+                return 355;
+            case 1:
+                return 357;
+            case 3:
+            case 4:
+                return 359;
+            }
+            break;
+        }
+    }
+    switch (propid) {
+    case -5:
+    case -4:
+    case -3:
+    case -2:
+    case -1: {
+        int *combo = ((int *(*)(void))lvGetGunComboNums)();
+        LvGunCombo *gc = &guncombos[combo[~propid]];
+        int gun = gc->gun;
+        if (gun == -1) {
+            return 0x80000000;
+        }
+        return guns[gun].prop;
+    }
+    case -9:
+    case -8:
+    case -7:
+    case -6: {
+        int want = -5 - propid;
+        int i;
+        for (i = 0; i < curgameparms[3]; i++) {
+            if (((unsigned char *)curgameparms)[16 + i] == want) {
+                break;
+            }
+        }
+        if (i < curgameparms[3]) {
+            return want + 337;
+        }
+        break;
+    }
+    case -31:
+    case -30:
+        return 353;
+    case -33:
+    case -32:
+        switch (lvlevelnum) {
+        case 2:
+        case 8:
+        case 16:
+        case 22:
+        case 23:
+        case 26:
+            return propid != -32 ? 355 : 354;
+        case 5:
+        case 10:
+        case 13:
+        case 15:
+        case 18:
+        case 21:
+        case 24:
+            return propid != -32 ? 357 : 356;
+        case 27:
+        default:
+            return propid != -32 ? 359 : 358;
+        }
+    case -25:
+    case -24:
+    case -23:
+    case -22:
+    case -21:
+        return propid;
+    }
+    return 0x80000000;
+}
 typedef struct {
     int extref;
     unsigned char pad04[16];
@@ -744,7 +874,117 @@ int lvCheckCreateFlagsChallenge(unsigned int flags) {
     return f != 0;
 }
 
-__asm__(".include \"asm/fn/lvLevelSetupPreload.s\"");
+typedef struct {
+    unsigned int flags;
+    int prop;
+    unsigned char pad08[20];
+} LvPreA;
+typedef struct {
+    unsigned int flags;
+    int prop;
+    unsigned char pad08[40];
+} LvPreB;
+typedef struct {
+    int pad00;
+    int prop;
+    unsigned char pad08[8];
+} LvPreC;
+typedef struct {
+    unsigned int flags;
+    int prop;
+    unsigned char pad08[24];
+} LvPreD;
+typedef struct {
+    int pad00;
+    int prop;
+    unsigned char pad08[56];
+} LvPreE;
+typedef struct {
+    unsigned char pad00[8];
+    LvPreA *a;
+    int numa;
+    LvPreB *b;
+    int numb;
+    LvPreC *c;
+    int numc;
+    unsigned char pad20[40];
+    LvPreD *d;
+    int numd;
+    LvPreE *e;
+    int nume;
+    LvPreA *f;
+    int numf;
+} LvPreSetup;
+void lvTileSetLevelPreload(void);
+typedef struct {
+    unsigned char pad00[100];
+    unsigned char teams[4];
+} LvPreParms;
+void propAddPreLoad(int prop);
+
+void lvLevelSetupPreload(void) {
+    LvPreSetup *setup = lvGetLevelSetup(lvlevelnum);
+    int i;
+    if (lvlevelnum == 6 || lvlevelnum == 101 || lvlevelnum == 102 || lvlevelnum == 103 || lvlevelnum == 104 ||
+        lvlevelnum == 105) {
+        return;
+    }
+    if (lvlevelnum == 100) {
+        lvTileSetLevelPreload();
+    } else if (setup) {
+        int *combo = ((int *(*)(void))lvGetGunComboNums)();
+        for (i = 0; i < setup->numa; i++) {
+            LvPreA *p = &setup->a[i];
+            if (lvCheckCreateFlags(p->flags)) {
+                propAddPreLoad(p->prop);
+            }
+        }
+        for (i = 0; i < setup->numf; i++) {
+            LvPreA *p = &setup->f[i];
+            if (lvCheckCreateFlags(p->flags)) {
+                propAddPreLoad(p->prop);
+            }
+        }
+        for (i = 0; i < setup->numb; i++) {
+            LvPreB *p = &setup->b[i];
+            if (lvCheckCreateFlags(p->flags)) {
+                int n = lvGetPropNum(p->prop);
+                if (n >= 0) {
+                    propAddPreLoad(n);
+                } else if (p->prop < -20) {
+                    if (p->prop >= -25) {
+                        LvGunCombo *gc = &guncombos[combo[-(p->prop + 20) - 1]];
+                        propAddPreLoad(guns[gc->gun].pickup);
+                    }
+                }
+                if ((unsigned int)(-6 - p->prop) < 4 && ((LvPreParms *)curgameparms)->teams[-6 - p->prop] &&
+                    curgameparms[18] == 2) {
+                    propAddPreLoad(314 - p->prop);
+                }
+            }
+        }
+        for (i = 0; i < setup->numc; i++) {
+            LvPreC *p = &setup->c[i];
+            propAddPreLoad(p->prop);
+        }
+        if (lvlevelnum != 27 || curgameparms[18] == 7) {
+            for (i = 0; i < setup->numd; i++) {
+                LvPreD *p = &setup->d[i];
+                if (lvCheckCreateFlags(p->flags)) {
+                    propAddPreLoad(p->prop);
+                }
+            }
+        }
+        for (i = 0; i < setup->nume; i++) {
+            LvPreE *p = &setup->e[i];
+            propAddPreLoad(p->prop);
+        }
+    }
+    if (!(curgameparms[20] & 0x20) || curgameparms[17] != 15) {
+        return;
+    }
+    propAddPreLoad(202);
+}
 __asm__(".include \"asm/fn/lvLevelSetup.s\"");
 int lvGetOverseerState(void) {
     if (lvlevelnum == 2 || lvlevelnum == 23) {

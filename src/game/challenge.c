@@ -340,19 +340,119 @@ void challengeMessagesTick(void) {
     }
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/challengeTick.s\"\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-);
+/* challengeTick supplies its two jump tables after this slice. */
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.16fc_1710.s\"");
+#else
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.013c_0140.s\"");
+#endif
+
+int gameGetRankChr(int id);
+int gameGetRankTeam(int team);
+int chrCountKills(void *chr);
+int chrCountLosses(void *chr);
+void gameLevelCompleted(void);
+void challengeMessagesTick(void);
+
+void challengeTick(void) {
+	int ok = 1;
+	int res = 0;
+	int done = 0;
+	int i;
+	ChallengeDef *challenge = challengeGetSetup();
+	DisplayChallengeDebug();
+	for (i = 0; i < challenge->numconditions; i++) {
+		ChallengeCondition *c = &((ChallengeCondition *)challenge->conditions)[i];
+		int v;
+		int cond;
+		int x;
+		switch (c->type) {
+		case 0:
+			v = gameframe;
+			break;
+		case 1:
+			v = gameGetRankChr(*(int *)(chrinfo + c->unk08 * 4624));
+			break;
+		case 2:
+			v = gameGetRankTeam(*(int *)(chrinfo + c->unk08 * 4624 + 24));
+			break;
+		case 4:
+			v = chrCountKills(chrinfo + c->unk08 * 4624);
+			break;
+		case 5:
+			v = chrCountLosses(chrinfo + c->unk08 * 4624);
+			break;
+		case 3:
+			v = (*(float **)(chrinfo + c->unk08 * 4624 + 3020))[130] * 65536.0f;
+			break;
+		case 6:
+			v = teamGetScore(*(int *)(chrinfo + c->unk08 * 4624 + 24));
+			break;
+		case 7:
+			v = StatsGet(c->unk08 & 0xffff, (unsigned int)c->unk08 >> 16) * 65536.0f;
+			break;
+		case 8:
+			v = ((int (*)(void))c->unk08)();
+			break;
+		default:
+			continue;
+		}
+		switch (c->unk0c) {
+		case 0:
+			cond = v < c->time;
+			break;
+		case 1:
+			cond = !(c->time < v);
+			break;
+		case 2:
+			cond = v == c->time;
+			break;
+		case 3:
+			cond = c->time < v;
+			break;
+		case 4:
+			cond = !(v < c->time);
+			break;
+		default:
+			continue;
+		}
+#ifdef VERSION_EU
+		x = v / 50;
+#else
+		x = v / 60;
+#endif
+		x = cond ? ok : 0;
+		if (c->flags & 2) {
+			ok = x;
+		}
+		if (c->flags & 8) {
+			challengescore = v;
+		}
+		if ((c->flags & 1) && cond) {
+			res = 1;
+			ok = 0;
+			break;
+		}
+		if (c->flags & 4) {
+			res = cond;
+			done = 1;
+		}
+	}
+	if (ok && (!done || res)) {
+		curgameparms.fields48[2] |= 0x10000000;
+		gameLevelCompleted();
+	}
+	if (!ok && res) {
+		curgameparms.fields48[2] |= 0x20000000;
+		gameLevelCompleted();
+	}
+	challengeMessagesTick();
+}
+__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+/* The padding after challengeTick's second jump table. */
+__asm__(".pushsection .rodata\n\t.word 0, 0, 0\n\t.popsection\n");
 
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/challenge.c.0/rodata.16fc_1760.s\"");
-#else
-__asm__(".include \"asm/data/game/challenge.c.0/rodata.013c_0190.s\"");
-#endif
 __asm__(
 	".include \"asm/data/game/challenge.c.0/data.s\"\n"
 	".include \"asm/data/game/challenge.c.0/sdata.s\"\n"
@@ -491,8 +591,6 @@ ChallengeDef challengedefs[27] = {
 	{ 0x28f, 27, 4, 0x403, c2c_conditions, 3, 8, 0, 0, 0, 0, 0, chrset9b, -1, 0, 0x290 },
 	{ 0x291, 9, 6, 2, c9c_conditions, 2, -1, 0, 0, 0, 0, 0, chrset9c, -1, 0, 0x292 },
 };
-
-__asm__(".include \"asm/data/game/challenge.c.0/rodata.013c_0190.s\"");
 
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"

@@ -156,8 +156,8 @@ __asm__(".include \"asm/data/bg/bg.c.0/rodata.0000_00b0.s\"");
 #else
 __asm__(".include \"asm/data/bg/bg.c.0/rodata.0000_00d0.s\"");
 #endif
-/* bgProcessGlasshits supplies the last .lit4 word. */
-__asm__(".include \"asm/data/bg/bg.c.0/lit4.0000_0024.s\"");
+/* bgGlassMoveTestRoom and bgProcessGlasshits supply the last three .lit4 words. */
+__asm__(".include \"asm/data/bg/bg.c.0/lit4.0000_001c.s\"");
 void *portaldata __attribute__((section(".sdata"))) = 0;
 BgRoomBB *roombb __attribute__((section(".sdata"))) = 0;
 int bgGetRoomsFirstTick __attribute__((section(".sdata"))) = 0;
@@ -1259,7 +1259,73 @@ void bgGlassSwipeTestRoom(int room, BgSwipeProp *prop, const float origin[3],
     }
 }
 
-__asm__(".include \"asm/fn/bgGlassMoveTestRoom.s\"");
+typedef struct {
+    unsigned char pad00[32];
+    int *hit;
+} BgMoveDamage;
+typedef struct {
+    int *parts;
+    unsigned char pad04[88];
+    BgMoveDamage *damage;
+} BgMoveChr;
+typedef struct {
+    unsigned char pad00[32];
+    BgMoveChr *chr;
+} BgMoveProp;
+typedef struct {
+    unsigned char pad0000[3020];
+    BgMoveProp *prop;
+    unsigned char pad0bd0[1600];
+} BgMoveChrInfo;
+extern BgMoveChrInfo *chrinfo;
+extern float updateframesf;
+float sqrtf(float x);
+void chrSetLastHitPart(int part);
+void propDamage(void *p, float damage, void *source, const float *pos, int hitPart, int a5, int a6, int a7,
+                int a8);
+
+void bgGlassMoveTestRoom(int chrnum, int room, const float pos[3], const float dest[3], float height,
+                         float radius) {
+    BgGlass **panes = levelrooms[room].glass;
+    float delta[3];
+    float origin[3];
+    float lengthSquared;
+    int i;
+
+    if (!panes) {
+        return;
+    }
+    delta[0] = dest[0] - pos[0];
+    delta[1] = dest[1] - pos[1];
+    delta[2] = dest[2] - pos[2];
+    origin[0] = pos[0];
+    origin[1] = pos[1] + height;
+    origin[2] = pos[2];
+    lengthSquared = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2] +
+                    (radius - 0.03f) * (radius - 0.03f);
+    for (i = 0; panes[i]; i++) {
+        BgSmashPane *pane = (BgSmashPane *)panes[i];
+        float hit[3];
+        float normal[3];
+        if (pane->hp >= 0.0f &&
+            bgHittestDistGlass(origin, delta, lengthSquared, pane->vertices[0].position, pane->vertices[1].position,
+                               pane->vertices[2].position, pane->vertices[3].position, hit, normal)) {
+            float tint[3] = {1.0f, 1.0f, 1.0f};
+            float speed = sqrtf(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]) / updateframesf;
+            int n = chrinfo[chrnum].prop->chr->parts[0];
+            int j;
+            StatsAdd(32, chrnum, 1.0f);
+            bgSmashGlass(pane, hit, normal, delta, tint, speed * 10.0f);
+            for (j = 0; j < n; j++) {
+                if (chrinfo[chrnum].prop->chr->damage->hit[j] == 0) {
+                    chrSetLastHitPart(j);
+                    break;
+                }
+            }
+            propDamage(chrinfo[chrnum].prop, speed + 0.1f, 0, hit, -1, 0, 0, 0, 0);
+        }
+    }
+}
 typedef struct {
     float position[3];
     float delta[3];

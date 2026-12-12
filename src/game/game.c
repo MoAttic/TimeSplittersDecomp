@@ -215,7 +215,57 @@ char *gameFormatBagTagTime(int ticks) {
     return vafmt(bagTagTimeFormat, minutes, seconds % 60, tenths);
 }
 
-__asm__(".include \"asm/fn/gameFormatTime.s\"");
+extern char gameTimeZero[];
+extern char gameTimeHoursFormat[];
+extern char gameTimeMinutesFormat[];
+extern char gameTimeSecondsFormat[];
+char *strcat(char *dst, const char *src);
+#ifdef VERSION_US_1_1
+__asm__(".set gameTimeZero, bagTagEmptyTime\n.set gameTimeHoursFormat, bagTagEmptyTime + 8\n"
+        ".set gameTimeMinutesFormat, bagTagEmptyTime + 16\n.set gameTimeSecondsFormat, bagTagTimeFormat + 16");
+#else
+__asm__(".set gameTimeHoursFormat, teamNameFormat + 8\n.set gameTimeMinutesFormat, teamNameFormat + 16\n"
+        ".set gameTimeSecondsFormat, teamNameFormat + 24");
+#endif
+
+char *gameFormatTime(int ticks) {
+#ifdef VERSION_EU
+    const int framesPerSecond = 50;
+#else
+    const int framesPerSecond = 60;
+#endif
+    int seconds;
+    int minutes;
+    int hours;
+    int tenths;
+    if (ticks == 0) {
+#ifdef VERSION_US_1_1
+        return gameTimeZero;
+#else
+        return languages[cur_language][440];
+#endif
+    }
+    seconds = ticks / framesPerSecond;
+    minutes = seconds / 60;
+    hours = minutes / 60;
+    tenths = (ticks % framesPerSecond) / (framesPerSecond / 10);
+    if (hours >= 100) {
+        hours = 99;
+    }
+    timestr_pad[0] = 0;
+    if (hours > 0) {
+        strcat(timestr_pad, vafmt(gameTimeHoursFormat, hours));
+    }
+    if (hours != 0 || minutes > 0) {
+        strcat(timestr_pad, vafmt(gameTimeMinutesFormat, minutes % 60));
+    }
+#ifdef VERSION_US_1_1
+    strcat(timestr_pad, vafmt(gameTimeSecondsFormat, seconds % 60, tenths));
+#else
+    strcat(timestr_pad, vafmt(gameTimeSecondsFormat, seconds % 60, tenths, languages[cur_language][707]));
+#endif
+    return timestr_pad;
+}
 typedef struct {
     int id;
     unsigned char pad04[12];
@@ -343,10 +393,11 @@ void gameEndLevelSound(void) {
     }
 }
 
+/* gameLevelTick supplies the jump table that follows this slice. */
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/game.c.0/rodata.01f8_02d0.s\"");
+__asm__(".include \"asm/data/game/game.c.0/rodata.01f8_02b0.s\"");
 #else
-__asm__(".include \"asm/data/game/game.c.0/rodata.00e8_0120.s\"");
+__asm__(".include \"asm/data/game/game.c.0/rodata.00e8_0100.s\"");
 #endif
 
 
@@ -652,7 +703,112 @@ int gmLastStandAllBasesDestroyed(void) {
     }
     return 0;
 }
-__asm__(".include \"asm/fn/gmLastStandTick.s\"");
+typedef struct {
+    int id;
+    float x;
+    float z;
+    float radius;
+    float time;
+} LsInfo;
+typedef struct {
+    u8 pad0[252];
+    int deadline;
+} LsData;
+typedef struct {
+    u8 pad0[48];
+    float pos[3];
+    u8 pad3c[292];
+    LsData *data;
+} LsProp;
+typedef struct {
+    u8 pad0[296];
+    int state;
+    u8 pad12c[84];
+    LsProp *prop;
+    u8 pad184[1432];
+} LsPlayer;
+extern LsPlayer *lsPlayers __asm__("players");
+extern char gmLastStandFormat[];
+extern char gmLastStandTooLate[];
+extern char gmLastStandCountdown[];
+#ifdef VERSION_US_1_1
+__asm__(".set gmLastStandTooLate, gameRodataEnd - 216\n.set gmLastStandCountdown, gameRodataEnd - 200");
+#else
+__asm__(".set gmLastStandFormat, gameRodataEnd - 152");
+#endif
+int gmLastStandAllBasesDestroyed(void);
+float sqrtf(float x);
+void propKill(LsProp *prop);
+void lsPlayerMessage(LsPlayer *player, const char *message) __asm__("playerMessage");
+void hudMessage(int player, const char *message);
+char *vafmt(char *fmt, ...);
+
+void gmLastStandTick(void) {
+#ifdef VERSION_EU
+    const int fps = 50;
+#else
+    const int fps = 60;
+#endif
+    int dead = 0;
+    LsInfo *info = (LsInfo *)getLastStandInfo(lvlevelnum);
+    int i;
+    if (enemyGetNumBases() <= 0) {
+        for (i = 0; i < lvnumplayers; i++) {
+            if (lsPlayers[i].state == 4) {
+                dead++;
+            } else {
+                break;
+            }
+        }
+        if (dead == lvnumplayers) {
+            curgameparms.flags |= 0x20000000;
+            gameLevelCompleted();
+            return;
+        }
+    } else if (gmLastStandAllBasesDestroyed()) {
+        curgameparms.flags |= 0x20000000;
+        gameLevelCompleted();
+        return;
+    }
+    for (i = 0; i < lvnumplayers; i++) {
+        LsProp *p = lsPlayers[i].prop;
+        LsData *d = p->data;
+        float dx = p->pos[0] - info->x;
+        float dz = -(p->pos[2] - info->z);
+        float dist = sqrtf(dx * dx + dz * dz);
+        if (lsPlayers[i].state == 4) {
+            continue;
+        }
+        if (info->radius < dist) {
+            int t;
+            if (d->deadline == 0) {
+                d->deadline = gameframe + info->time * fps;
+            }
+            t = d->deadline - gameframe;
+            if (t <= 0) {
+                propKill(p);
+#ifdef VERSION_US_1_1
+                lsPlayerMessage(&lsPlayers[i], gmLastStandTooLate);
+#else
+                lsPlayerMessage(&lsPlayers[i], languages[cur_language][713]);
+#endif
+            } else if (t % fps == 0) {
+#ifdef VERSION_US_1_1
+                hudMessage(i, vafmt(gmLastStandCountdown, t / fps));
+#else
+                {
+                    int secs = t / fps;
+                    hudMessage(i, vafmt(gmLastStandFormat, languages[cur_language][714], secs, languages[cur_language][715]));
+                }
+#endif
+                soundStart(200, 0);
+            }
+        } else if (d->deadline) {
+            d->deadline = 0;
+            hudMessage(i, 0);
+        }
+    }
+}
 
 int gameGetRankTeam(int id) {
     int i;
@@ -674,7 +830,138 @@ int gameGetRankChr(int id) {
     return 0;
 }
 
-__asm__(".include \"asm/fn/gameLevelTick.s\"");
+typedef struct {
+    int score;
+    int id;
+} GlRank;
+extern int updateframesi;
+extern char gameLevelTickFormat[];
+extern char gameOneMinuteLeft[];
+extern char gameTenSecondsLeft[];
+#ifdef VERSION_US_1_1
+__asm__(".set gameLevelTickFormat, bagTagEmptyTime + 24\n.set gameOneMinuteLeft, gameRodataEnd - 168\n"
+        ".set gameTenSecondsLeft, gameRodataEnd - 152");
+#else
+__asm__(".set gameLevelTickFormat, teamNameFormat + 40");
+#endif
+void *memset(void *dst, int c, unsigned int n);
+void bubbleSort(void *table, void *ranks, int n);
+int chrGetScore(int chr);
+void challengeTick(void);
+void hudMessage(int player, const char *message);
+void gmDeathmatchTick(void);
+void gmBagTagTick(void);
+void gmCtfTick(void);
+void gmKnockOutTick(void);
+void gmEscortTick(void);
+void gmLastStandTick(void);
+
+void gameLevelTick(void) {
+    u8 seen[109];
+    int team;
+    int i;
+    int j;
+    gameframe += updateframesi;
+    memset(seen, 0, 109);
+    gameranksizeteam = 0;
+    for (i = 0; i < lvnumplayers + numactivechars; i++) {
+        team = *(int *)((u8 *)&chrinfo[i] + 24);
+        if (!seen[team]) {
+            seen[team] = 1;
+            ((GlRank *)ranktableteam)[gameranksizeteam].score = teamGetScore(team);
+            ((int *)ranktableteam)[gameranksizeteam * 2 + 1] = team;
+            gameranksizeteam++;
+        }
+    }
+    bubbleSort(ranktableteam, gameranksteam, gameranksizeteam);
+    gameranksizechr = 0;
+    for (i = 0; i < lvnumplayers + numactivechars; i++) {
+        ((GlRank *)ranktablechr)[gameranksizechr].score = chrGetScore(i);
+        ((int *)ranktablechr)[gameranksizechr * 2 + 1] = i;
+        gameranksizechr++;
+    }
+    bubbleSort(ranktablechr, gamerankschr, gameranksizechr);
+    if (curgameparms.flags & 0x20) {
+        challengeTick();
+        if (curgameparms.flags & 0x30000000) {
+            return;
+        }
+    }
+    if (curgameparms.flags & 0x4000) {
+        if (curgameparms.pad54[1] > 0) {
+            char *msg = 0;
+#ifdef VERSION_EU
+            int secs = curgameparms.pad54[1] / 50;
+#else
+            int secs = curgameparms.pad54[1] / 60;
+#endif
+            if (secs < 60 && !(curgameparms.pad54[0] & 1)) {
+                curgameparms.pad54[0] |= 1;
+#ifdef VERSION_US_1_1
+                msg = gameOneMinuteLeft;
+#else
+                msg = languages[cur_language][441];
+#endif
+                soundStart(199, 0);
+            } else {
+                int k;
+                for (k = 9; k >= 0; k--) {
+                    if (secs < k + 1 && !(curgameparms.pad54[0] & (2 << k))) {
+#ifdef VERSION_US_1_1
+                        if (k + 1 != 10) {
+                            msg = vafmt(gameLevelTickFormat, k + 1);
+                        } else {
+                            msg = gameTenSecondsLeft;
+                        }
+#else
+                        if (k + 1 == 10) {
+                            msg = languages[cur_language][442];
+                        } else {
+                            msg = vafmt(gameLevelTickFormat, k + 1);
+                        }
+#endif
+                        curgameparms.pad54[0] |= 2 << k;
+                        soundStart(200, 0);
+                        break;
+                    }
+                }
+            }
+            if (msg) {
+                for (j = 0; j < lvnumplayers; j++) {
+                    hudMessage(j, msg);
+                }
+            }
+            curgameparms.pad54[1] -= updateframesi;
+            if (curgameparms.pad54[1] <= 0) {
+                gameLevelCompleted();
+                soundStart(198, 0);
+            }
+        }
+    }
+    switch (curgameparms.gametype) {
+    case 7:
+        gmStoryTick();
+        break;
+    case 3:
+        gmDeathmatchTick();
+        break;
+    case 1:
+        gmBagTagTick();
+        break;
+    case 2:
+        gmCtfTick();
+        break;
+    case 5:
+        gmKnockOutTick();
+        break;
+    case 4:
+        gmEscortTick();
+        break;
+    case 6:
+        gmLastStandTick();
+        break;
+    }
+}
 void gameDeferedReset(GameParms *parms) {
     deferedgameparms = *parms;
     if (parms->levelnum == 104 || lvlevelnum == 104) {
