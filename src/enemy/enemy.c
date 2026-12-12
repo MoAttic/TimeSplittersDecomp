@@ -206,7 +206,44 @@ int enemyOnPad(Enemy *e, int pad) {
     return 0;
 }
 __asm__(".include \"asm/fn/enemyReselectTarget.s\"");
-__asm__(".include \"asm/fn/enemyGetTargetPad.s\"");
+
+typedef struct {
+    unsigned char pad0[8];
+    int type;
+    unsigned char padc[340];
+    EnemyChr *data;
+} EnemyTarget;
+extern int currentbase;
+int enemyGetTargetPad(Enemy *e) {
+    EnemyChr *c = e->chr;
+    int pad = -1;
+    EnemyTarget *t;
+    if (curgameparms[18] == 1 && c->unk1e4 != 0) {
+        return c->nextpad;
+    }
+    t = (EnemyTarget *)c->unkae4;
+    switch (t->type) {
+    case 64:
+        if (c->unk1e4 == 0) {
+            pad = ((int *)t->data)[9];
+        } else {
+            pad = c->nextpad;
+        }
+        break;
+    case 1:
+        if (curgameparms[18] == 6) {
+            pad = bases[currentbase].unk0;
+        }
+        break;
+    case 8:
+        pad = t->data->pad;
+        break;
+    case 256:
+        pad = ((int *)t->data)[25];
+        break;
+    }
+    return pad;
+}
 int selectDrop(Enemy *e) {
     EnemyChr *chr = e->chr;
     int i;
@@ -227,7 +264,54 @@ __asm__(".include \"asm/fn/enemyTimeSplitterAttack.s\"");
 __asm__(".include \"asm/fn/dying.s\"");
 __asm__(".include \"asm/fn/spawn.s\"");
 __asm__(".include \"asm/fn/findweapon.s\"");
-__asm__(".include \"asm/fn/selectWeaponPad.s\"");
+
+typedef struct {
+    unsigned char pad0[8];
+    Enemy *slot[5];
+} PadExtra;
+extern PadExtra *levelpadsextra;
+unsigned int newrnd(void);
+int campingPad(int pad);
+Enemy *selectWeaponPad(Enemy *e) {
+    EnemyChr *c = e->chr;
+    Enemy *list[8];
+    int n = 0;
+    int i;
+    int pad;
+    Enemy *p;
+    int d;
+    for (i = 4; i >= 0; i--) {
+        pad = c->pad;
+        p = levelpadsextra[pad].slot[i];
+        if (p == 0) continue;
+        if (!(p->flags10 & 1)) continue;
+        d = ((int *)p->chr)[9];
+        if (pad == d) continue;
+        if (campingPad(d)) continue;
+        pad = c->pad;
+        list[n++] = levelpadsextra[pad].slot[i];
+    }
+    if (n == 1) {
+        return list[0];
+    }
+    if (n >= 2) {
+        return list[newrnd() % n];
+    }
+    pad = c->pad;
+    for (i = 4; i >= 0; i--) {
+        p = levelpadsextra[pad].slot[i];
+        if (p != 0 && (p->flags10 & 1) && pad != ((int *)p->chr)[9]) {
+            return p;
+        }
+    }
+    for (i = 4; i >= 0; i--) {
+        p = levelpadsextra[pad].slot[i];
+        if (p != 0 && pad != ((int *)p->chr)[9]) {
+            return p;
+        }
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/enemyCheckHealth.s\"");
 __asm__(".include \"asm/fn/selectTarget.s\"");
 __asm__(".include \"asm/fn/suggestTarget.s\"");
@@ -482,7 +566,45 @@ void enemyAIMansionHandler1(void) {
 void enemyAIDocksHandler1(void) {
 }
 
-__asm__(".include \"asm/fn/enemyAIScifiHandler1.s\"");
+
+int propControlPanelActivated(void);
+void doorClose(int door);
+void doorLock(int door);
+void linkDisable(int link);
+void enemyAIScifiHandler1(void) {
+    if (story_state1 != 1) {
+        if (story_state1 < 2) {
+            if (story_state1 == 0) {
+                if (propControlPanelActivated()) {
+                    doorClose(1);
+                    doorLock(1);
+                    linkDisable(padGetLinkNum(1215, 1216));
+                    doorOpen(2);
+                    doorLock(2);
+                    linkEnable(padGetLinkNum(1141, 1381));
+                    doorOpen(4);
+                    doorLock(4);
+                    linkEnable(padGetLinkNum(1237, 1152));
+                    story_state1 = 1;
+                }
+            }
+        }
+    } else {
+        int i;
+        int found = 0;
+        for (i = 0; i < lvnumplayers; i++) {
+            if (chrinfo[i].unk1e4 != 0) {
+                found = 1;
+            }
+        }
+        if (found) {
+            doorClose(3);
+            doorLock(3);
+            linkDisable(padGetLinkNum(1075, 1076));
+            story_state1 = 2;
+        }
+    }
+}
 void enemyAIVillageHandler1(void) {
     if (story_state1 == 0) {
         int i;

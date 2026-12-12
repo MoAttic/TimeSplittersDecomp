@@ -113,7 +113,27 @@ void mmDebugObjects(void)
 	}
 }
 
-__asm__(".include \"asm/fn/mmClearObjects.s\"");
+void mmClearObjects(void)
+{
+	int i;
+	MMObj *o;
+	MMItem *it;
+	for (i = 0; i < 1023; i++) {
+		objects[i].next = &objects[i + 1];
+	}
+	o = &objects[1023];
+	o->next = 0;
+	numfreeobjs = 1024;
+	freeobjs = objects;
+	usedobj = 0;
+	for (i = 0; i < 257; i++) {
+		(itemspool + i)->next = itemspool + i + 1;
+	}
+	it = &itemspool[257];
+	it->next = 0;
+	freeitems = itemspool;
+	numfreeitems = 258;
+}
 
 MMObj *mmAllocObject(void)
 {
@@ -137,7 +157,34 @@ void mmFreeObject(MMObj *obj)
 	}
 }
 
-__asm__(".include \"asm/fn/mmPlaceObject.s\"");
+
+int mmPlaceObject(MMObj *obj) {
+    int n = 0, cost = 0, items = 0;
+    MMObj *p;
+    for (p = obj; p; p = p->next) {
+        if (p->type == 1) {
+            int c;
+            n++;
+            c = mmItemListCount(p->items, -1);
+            cost += p->cost;
+            if (c) {
+                items += c;
+                cost += c;
+            }
+        }
+    }
+    if (mmMapCost() + cost > 5000) return 0;
+    if ((unsigned)(mmCalcFileSize() + n * 36 + items * 4) >= 8189) return 0;
+    p = obj;
+    while (p->next) {
+        p = p->next;
+        nummapobjects++;
+    }
+    p->next = mapobjects;
+    mapobjects = obj;
+    nummapobjects++;
+    return 1;
+}
 
 MMObj *mmNewTile(int type, int x, int y, int z, int rot) {
     MMObj *obj = mmAllocObject();

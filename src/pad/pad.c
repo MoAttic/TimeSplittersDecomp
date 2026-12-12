@@ -10,7 +10,7 @@ typedef struct {
     short hall;
     u8 padA[2];
     float pos[3];
-    int unk18;
+    float unk18;
 } Pad;
 
 typedef struct {
@@ -49,7 +49,7 @@ float sqrtf(float x);
 void generatepad(Pad *p);
 void printpadinfo(Pad *p);
 
-__asm__(".include \"asm/data/pad/pad.c.0/lit4.s\"");
+/* The first lit4 word, pi, is the constant generatepad loads; the compiler emits it there and the rest follows it. */
 
 int pad_rev __attribute__((section(".sdata"))) = 1;
 Pad *levelpads __attribute__((section(".sdata"))) = 0;
@@ -171,7 +171,30 @@ void padOneLinkGfx(void) {
 void printpadinfo(Pad *p) {
 }
 
-__asm__(".include \"asm/fn/generatepad.s\"");
+typedef struct {
+    u8 pad0[832];
+    float pos[3];
+    float dir[3];
+} PadPlayer;
+extern PadPlayer *currentplayer;
+float atan2f(float y, float x);
+void generatepad(Pad *p) {
+    PadPlayer *pl = currentplayer;
+    p->extref = -1;
+    p->flags = 1;
+    p->hall = curhall;
+    p->pos[0] = pl->pos[0];
+    p->pos[1] = pl->pos[1];
+    p->pos[2] = pl->pos[2];
+    if (pl->dir[1] == 1.0f) {
+        p->unk18 = 0;
+    } else if (pl->dir[1] == -1.0f) {
+        p->unk18 = 0;
+    } else {
+        p->unk18 = atan2f(pl->dir[0], pl->dir[2]) * 180.0f / 3.1415927f;
+    }
+}
+__asm__(".include \"asm/data/pad/pad.c.0/lit4.0004_0024.s\"");
 void createpad(void) {
     int idx = numpads++;
     Pad *p = &levelpads[idx];
