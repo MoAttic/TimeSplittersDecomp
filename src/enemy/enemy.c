@@ -47,7 +47,8 @@ typedef struct {
     int unka84;
     unsigned char pada88[8];
     unsigned int unka90;
-    unsigned char pada94[8];
+    int unka94;
+    int unka98;
     int unka9c;
     int unkaa0;
     int unkaa4;
@@ -305,7 +306,36 @@ void enemyAddToEscortList(void *p) {
     }
 }
 __asm__(".include \"asm/fn/enemySetRoom.s\"");
-__asm__(".include \"asm/fn/enemySetMoveMode.s\"");
+void enemySetMoveMode(Enemy *e, int mode) {
+    EnemyChr *c = e->chr;
+    switch (mode) {
+    case 1:
+        c->unka94 = (c->unka94 | 0x1) & ~0xe8c;
+        break;
+    case 4:
+        c->unka94 = (c->unka94 | 0x4) & ~0x200;
+        break;
+    case 2048:
+        c->unka94 = (c->unka94 | 0x800) & ~0x200;
+        break;
+    case 8:
+        c->unka94 = (c->unka94 | 0x8) & ~0xe81;
+        break;
+    case 32:
+        c->unka94 = (c->unka94 & 0x1000) | 0x20;
+        break;
+    case 128:
+        c->unka94 = (c->unka94 | 0x80) & ~0xe09;
+        break;
+    case 512:
+        c->unka98 = c->unka94;
+        c->unka94 |= 0x200;
+        break;
+    case 1024:
+        c->unka94 = (c->unka94 | 0x400) & ~0xa0d;
+        break;
+    }
+}
 __asm__(".include \"asm/fn/enemyPatrol.s\"");
 __asm__(".include \"asm/fn/enemyAmbushRight.s\"");
 __asm__(".include \"asm/fn/enemyAmbushLeft.s\"");

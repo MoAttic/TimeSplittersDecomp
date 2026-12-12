@@ -56,7 +56,8 @@ void mmPopCursorPos(void);
 
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.s\"");
-__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/lit4.s\"");
+/* The last word, 0.3f, is the constant mmStartMainDialog loads; the compiler emits it there. */
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/lit4.0000_0048.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.p1.s\"");
@@ -115,7 +116,20 @@ void zoomtileWindowDest(int x, int y, int w, int frames) {
     zoomtiledest[1] = y;
     zoomtiledest[2] = w;
 }
-__asm__(".include \"asm/fn/zoomtileWindowTick.s\"");
+void zoomtileWindowTick(void) {
+    int n = zoomdestframes;
+    if (n > 0) {
+        zoomtilewcx += (zoomtiledest[0] - zoomtilewcx) / n;
+        zoomtilewcy += (zoomtiledest[1] - zoomtilewcy) / n;
+        zoomtileww += (zoomtiledest[2] - zoomtileww) / n;
+#ifdef VERSION_EU
+        zoomtilewh = (zoomtileww * 256) / 640;
+#else
+        zoomtilewh = (zoomtileww * 224) / 640;
+#endif
+        zoomdestframes = n - 1;
+    }
+}
 
 int zoomtileZoomed(void) {
     return zoomdestframes < 1;
@@ -180,7 +194,26 @@ void cycleTilePage(void) {
 }
 
 __asm__(".include \"asm/fn/mapmakermain_pageTick.s\"");
-__asm__(".include \"asm/fn/mmStartMainDialog.s\"");
+extern char mapmakermain_page[];
+extern float tilerotyinc;
+extern float lastrotydir;
+extern int zoomtilenum;
+extern float zoomtiletilt;
+extern float zoomtileroty;
+void frontPageSet(int idx, void *pd);
+void mmPushCursorPos(void);
+void mmStartMainDialog(void) {
+    editflags |= 0x80;
+    frontPageSet(0, mapmakermain_page);
+    front->joyflags |= 3;
+    cursorstackpos = 0;
+    mmPushCursorPos();
+    tilerotyinc = 0.3f;
+    lastrotydir = 1.0f;
+    zoomtilenum = -1;
+    zoomtiletilt = 25.0f;
+    zoomtileroty = 0.0f;
+}
 __asm__(".include \"asm/fn/zoomtile_pageDraw.s\"");
 __asm__(".include \"asm/fn/zoomtile_pageTick.s\"");
 __asm__(".include \"asm/fn/mmStartZoomTileView.s\"");

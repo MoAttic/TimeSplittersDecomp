@@ -43,8 +43,9 @@ int sprintf(char *s, const char *fmt, ...);
 void *memAlloc(int size, int align);
 void *memset(void *dst, int val, unsigned int size);
 void preloadAddFile(const char *name, int flag);
-int hr_calcestcost(int from, int to);
-int r_calcestcost(int from, int to);
+float hr_calcestcost(int from, int to);
+float r_calcestcost(int from, int to);
+float sqrtf(float x);
 void generatepad(Pad *p);
 void printpadinfo(Pad *p);
 
@@ -273,7 +274,26 @@ int padvalid(Pad *p) {
     return ok;
 }
 
-__asm__(".include \"asm/fn/createlink.s\"");
+void createlink(Pad *p1, Pad *p2) {
+    Link *l;
+    if (padvalid(p1) && padvalid(p2) && p1 != p2 && !findlink(p1, p2)) {
+        l = newlink();
+        l->flags = 1;
+        if (linkmode == 1) {
+            l->flags = 3;
+        }
+        if (linkmode == 2) {
+            l->flags |= 4;
+        }
+        l->from = lastpadnum;
+        l->to = curpadnum;
+        if (levelpads[lastpadnum].hall == levelpads[curpadnum].hall) {
+            numactiveintlinks++;
+        } else {
+            numactivehalllinks++;
+        }
+    }
+}
 int counthallpads(int hall) {
     int i;
     int count = 0;
@@ -384,9 +404,16 @@ void hr_deleteroute(int *head, int r) {
     hr_routes[r].next = hr_freelist;
     hr_freelist = r;
 }
-__asm__(".include \"asm/fn/hr_calcestcost.s\"");
+float hr_calcestcost(int from, int to) {
+    Pad *a = &levelpads[from];
+    Pad *b = &levelpads[to];
+    float dx = b->pos[0] - a->pos[0];
+    float dy = b->pos[1] - a->pos[1];
+    float dz = b->pos[2] - a->pos[2];
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
 
-int hr_calclinkcost(int *link) {
+float hr_calclinkcost(int *link) {
     return hr_calcestcost(link[1], link[2]);
 }
 
@@ -436,9 +463,16 @@ void r_deleteroute(int *head, int r) {
     r_routes[r].next = r_freelist;
     r_freelist = r;
 }
-__asm__(".include \"asm/fn/r_calcestcost.s\"");
+float r_calcestcost(int from, int to) {
+    Pad *a = &levelpads[from];
+    Pad *b = &levelpads[to];
+    float dx = b->pos[0] - a->pos[0];
+    float dy = b->pos[1] - a->pos[1];
+    float dz = b->pos[2] - a->pos[2];
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
 
-int r_calclinkcost(int *link) {
+float r_calclinkcost(int *link) {
     return r_calcestcost(link[1], link[2]);
 }
 

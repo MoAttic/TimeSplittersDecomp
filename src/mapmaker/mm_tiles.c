@@ -30,5 +30,21 @@ void mmClearTiles(void)
 
 __asm__(".include \"asm/fn/mmAllocTile.s\"");
 __asm__(".include \"asm/fn/mmMakeTileRotations.s\"");
-__asm__(".include \"asm/fn/mmLoadTiles.s\"");
+extern Tile tileset1[];
+void mmMakeTileRotations(Tile *t);
+
+void mmLoadTiles(void)
+{
+	numtiles = 0;
+	do {
+		Tile *t = &tileset1[numtiles];
+		int i;
+		tiles[numtiles] = t;
+		for (i = 1; i < t->d; i++) {
+			t->rows[i] = t->rows[i - 1] + t->w * t->h;
+		}
+		mmMakeTileRotations(t);
+		numtiles++;
+	} while (numtiles < 21);
+}
 __asm__(".pushsection .data,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");

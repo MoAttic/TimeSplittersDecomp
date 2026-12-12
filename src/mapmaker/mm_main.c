@@ -123,7 +123,26 @@ __asm__(
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/rodata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/lit4.s\"");
 
-__asm__(".include \"asm/fn/mmCheckObject.s\"");
+MmObj *mmCheckObject(int x, int z) {
+    MmObj *o;
+    for (o = mapobjects; o; o = o->next) {
+        MmTileDef *d;
+        u32 wl, hl, dx, dz;
+        if (o->unk0 != 1) continue;
+        d = o->defs[o->dir];
+        if ((u32)(editlevel - o->level) >= (u32)d->numlevels) continue;
+        wl = d->w << 21;
+        hl = d->h << 21;
+        dx = x - o->x;
+        if (dx < wl) {
+            dz = z - o->z;
+            if (dz < hl) {
+                if (d->cells[((int)dz >> 21) * d->w + ((int)dx >> 21)]) break;
+            }
+        }
+    }
+    return o;
+}
 __asm__(".include \"asm/fn/mmCellBits.s\"");
 __asm__(".include \"asm/fn/mmObjectUnderCursor.s\"");
 __asm__(".include \"asm/fn/mmCheckPlacement.s\"");
@@ -204,7 +223,22 @@ void mmClearMap(void) {
     nummapobjects = 0;
     mapobjects = 0;
 }
-__asm__(".include \"asm/fn/mmClampView.s\"");
+extern int m_x, m_y, m_w, m_h;
+void mmPanWindow(int dx, int dy);
+void mmClampView(void) {
+    int cx = m_x + m_w / 2;
+    int cy = m_y + m_h / 2;
+    if (cx < -0x2800000) {
+        mmPanWindow(-0x2800000 - cx, 0);
+    } else if (cx > 0x2800000) {
+        mmPanWindow(0x2800000 - cx, 0);
+    }
+    if (cy < -0x2800000) {
+        mmPanWindow(0, -0x2800000 - cy);
+    } else if (cy > 0x2800000) {
+        mmPanWindow(0, 0x2800000 - cy);
+    }
+}
 __asm__(".include \"asm/fn/mmMapViewHelp.s\"");
 void mmClampMouse(int *rect) {
     if (front->mouse_x < rect[2]) {
