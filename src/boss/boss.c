@@ -247,6 +247,12 @@ __asm__(".include \"asm/fn/bossMainLoop.s\"");
 void bossScreenDump(void) {
 }
 
+typedef struct {
+    int busy;
+    int frame;
+    int count;
+} BossDbInfo;
+extern volatile BossDbInfo dbinfo[2];
 __asm__(".include \"asm/fn/cpuMain.s\"");
 void lockupalarm(int id, int time, int arg) {
     alarm_activated = arg;
@@ -259,7 +265,65 @@ void lockupalarm(int id, int time, int arg) {
 #endif
 }
 __asm__(".include \"asm/fn/gsMain.s\"");
-__asm__(".include \"asm/fn/vblIntHandler.s\"");
+extern int gsdone;
+extern int gsavail_sid;
+extern int gsstart_sid;
+extern int lastfrbuf;
+extern int framedropcount;
+extern volatile int framenum;
+extern volatile int curgsdmabuf;
+void timeTickRetrace(void);
+int iPollSema(int sid);
+int vblIntHandler(void) {
+    int ready0;
+    int ready1;
+    timeTickRetrace();
+#ifdef VERSION_US_1_1
+    if (gsdone) {
+#else
+    if (gsdone && iPollSema(gsavail_sid)) {
+#endif
+        ready0 = 0;
+        ready1 = 0;
+        lastfrbuf = 1 - lastfrbuf;
+        if (framedropcount) {
+            framedropcount--;
+        }
+        sjeGsSetHalfOffset(lastfrbuf != 0, framedropcount ? 0 : (framenum & 1));
+        sjeGsSwapDBuff(lastfrbuf);
+        iSignalSema(gsavail_sid);
+        if (dbinfo[0].busy == 0) {
+            int d = dbinfo[0].frame - 128;
+            int t = framenum - d;
+            t %= 128;
+            ready0 = t >= 2;
+        }
+        if (dbinfo[1].busy == 0) {
+            int d = dbinfo[1].frame - 128;
+            int t = framenum - d;
+            t %= 128;
+            ready1 = t >= 2;
+        }
+        if (ready0 && ready1) {
+            if (dbinfo[0].frame < dbinfo[1].frame) {
+                ready0 = 0;
+            } else {
+                ready1 = 0;
+            }
+        }
+        if (ready0) {
+            curgsdmabuf = 0;
+            iSignalSema(gsstart_sid);
+        } else if (ready1) {
+            curgsdmabuf = 1;
+            iSignalSema(gsstart_sid);
+        }
+    } else {
+        framedropcount = 30;
+    }
+    __asm__ volatile(".set push\n\t.set arch=r5900\n\tsync\n\tei\n\t.set pop");
+    return 1;
+}
 int gsIntHandler(void) {
 #ifdef VERSION_US_1_1
     logevent(20);

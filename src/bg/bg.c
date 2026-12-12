@@ -475,7 +475,79 @@ BgRoomProps *roomprops __attribute__((section(".sdata"))) = 0;
 #ifndef VERSION_US_1_1
 static int bgSdataPad __attribute__((section(".sdata"))) = 0;
 #endif
-__asm__(".include \"asm/fn/bgPreload.s\"");
+typedef struct {
+    int type;
+    int size;
+} BgChunk;
+extern unsigned char *mmtempbuffer;
+extern int numeachtile[21];
+extern int tilepaddata[21];
+extern char tilefilenames[21][64];
+extern char tilepadfilenames[21][64];
+extern char bgfilename[] __asm__("bgfilename.168");
+extern char bgTileObFormat[];
+extern char bgTilePadFormat[];
+extern int lvlevelnum;
+extern const char bgLevelFileFormat[];
+__asm__(".set bgTileObFormat, bgLevelFileFormat - 72\n.set bgTilePadFormat, bgLevelFileFormat - 32");
+int sprintf(char *dst, const char *format, ...);
+void *memset(void *dst, int c, unsigned int n);
+char *vafmt(char *fmt, ...);
+char *strcpy(char *dst, const char *src);
+int fileSize(const char *name);
+void preloadAddOb(char *name, int arg);
+void preloadAddFile(char *name, int arg);
+void bgPreload(void) {
+    if (lvlevelnum == 100) {
+        unsigned char *p;
+        int numtiles = 0;
+        int tileset = 0;
+        int i;
+        p = mmtempbuffer + 8;
+        memset(numeachtile, 0, 84);
+        memset(tilepaddata, 0, 84);
+        while (p < mmtempbuffer + 8188) {
+            BgChunk *hdr = (BgChunk *)p;
+            p += 8;
+            if (hdr->type == 0x1324629) {
+                break;
+            }
+            switch (hdr->type) {
+            case 0x1324627:
+                tileset = *(unsigned short *)(p + 8);
+                numtiles = ((int *)p)[1];
+                break;
+            case 0x1324628: {
+                unsigned char *q = p;
+                for (i = 0; i < numtiles; i++) {
+                    int n = *(unsigned short *)(q + 10);
+                    numeachtile[*(int *)q]++;
+                    q += 36;
+                    q += n * 4;
+                }
+                break;
+            }
+            }
+            p += hdr->size;
+        }
+        for (i = 0; i < 21; i++) {
+            if (numeachtile[i]) {
+                char *name = vafmt(bgTileObFormat, tileset + 1, i + 1, tileset + 1, i + 1);
+                strcpy(tilefilenames[i], name);
+                preloadAddOb(tilefilenames[i], 0);
+                name = vafmt(bgTilePadFormat, tileset + 1, i + 1);
+                if (fileSize(name) <= 0) {
+                    name = vafmt(bgTilePadFormat, 1, i + 1);
+                }
+                strcpy(tilepadfilenames[i], name);
+                preloadAddFile(tilepadfilenames[i], 0);
+            }
+        }
+    } else {
+        sprintf(bgfilename, bgLevelFileFormat, lvlevelnum, lvlevelnum);
+        preloadAddFile(bgfilename, 0);
+    }
+}
 typedef struct Preload {
     int type;
     struct Preload *next;

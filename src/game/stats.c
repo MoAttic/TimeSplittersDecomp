@@ -44,7 +44,8 @@ __asm__(".include \"asm/data/game/stats.c.0/data.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/game/stats.c.0/rodata.0000_02b0.s\"");
 #endif
-__asm__(".include \"asm/data/game/stats.c.0/lit4.s\"");
+/* StatsCalc supplies the next two .lit4 words. */
+__asm__(".include \"asm/data/game/stats.c.0/lit4.0000_0008.s\"");
 /* The original linker placed these two limits with signon data in US 2.0. */
 #ifndef VERSION_US_2_0
 __asm__(".include \"asm/data/game/stats.c.0/sdata.s\"");
@@ -185,7 +186,80 @@ float StatsGetAverage(int stat, int count) {
     __asm__ volatile ("" ::: "memory");
     return sum / count;
 }
-__asm__(".include \"asm/fn/StatsCalc.s\"");
+extern int gameframe;
+extern int lvnumplayers;
+extern int numactivechars;
+void StatsSet(int stat, int chr, float val);
+float StatsGetGun(int stat, int chr, int gun);
+
+void StatsCalc(void) {
+#ifdef VERSION_EU
+    float minutes = gameframe * (1.0f / 50.0f);
+#else
+    float minutes = gameframe * (1.0f / 60.0f);
+#endif
+    int i;
+    if (minutes == 0.0f) {
+        minutes = 0.1f;
+    }
+    for (i = 0; (curgameparms.gametype != 6 && curgameparms.gametype != 7 && !(curgameparms.flags & 0x20))
+                    ? i < lvnumplayers + numactivechars
+                    : i < 4;
+         i++) {
+        if (StatsGet(8, i) != 0.0f) {
+            StatsSet(10, i, StatsGet(9, i) / StatsGet(8, i));
+            StatsSet(11, i, (StatsGet(8, i) - StatsGet(9, i)) / StatsGet(8, i));
+        } else {
+            StatsSet(10, i, 0.0f);
+            StatsSet(11, i, 1.0f);
+        }
+        if (StatsGet(9, i) != 0.0f) {
+            StatsSet(18, i, StatsGet(13, i) / StatsGet(9, i));
+            StatsSet(19, i, StatsGet(15, i) / StatsGet(9, i));
+            StatsSet(20, i, StatsGet(16, i) / StatsGet(9, i));
+            StatsSet(21, i, StatsGet(17, i) / StatsGet(9, i));
+            StatsSet(22, i, StatsGet(12, i) / StatsGet(9, i));
+        } else {
+            StatsSet(18, i, 0.0f);
+            StatsSet(19, i, 0.0f);
+            StatsSet(20, i, 0.0f);
+            StatsSet(21, i, 0.0f);
+            StatsSet(22, i, 0.0f);
+        }
+    }
+    for (i = 0; (curgameparms.gametype != 6 && curgameparms.gametype != 7 && !(curgameparms.flags & 0x20))
+                    ? i < lvnumplayers + numactivechars
+                    : i < 4;
+         i++) {
+        int bestgun = 0;
+        int bestval = 0;
+        float best = 0.0f;
+        float total = 0.0f;
+        int g;
+        for (g = 0; g < 33; g++) {
+            if (StatsGetGun(3, i, g) > best) {
+                bestgun = g;
+                bestval = StatsGetGun(0, i, g);
+                best = StatsGetGun(3, i, g);
+            }
+            total += StatsGetGun(4, i, g);
+        }
+        if (StatsGet(63, i) > best) {
+            best = StatsGet(63, i);
+            bestgun = 33;
+            bestval = StatsGet(62, i);
+        }
+        StatsSet(43, i, bestgun);
+        StatsSet(44, i, bestval);
+        if (StatsGet(8, i) > 0.0f) {
+            StatsSet(45, i, (float)bestval / StatsGet(8, i));
+        } else {
+            StatsSet(45, i, 0.0f);
+        }
+        StatsSet(59, i, total / minutes);
+    }
+}
+__asm__(".include \"asm/data/game/stats.c.0/lit4.0010_0058.s\"");
 __asm__(".include \"asm/fn/StatsCalcMedals.s\"");
 
 #define STATS_VALID_CHR(c) ((c) < 14 && ((curgameparms.gametype != 6 && curgameparms.gametype != 7 && !(curgameparms.flags & 0x20)) ? ((c) < lvnumplayers + numactivechars) : ((c) < 4)))

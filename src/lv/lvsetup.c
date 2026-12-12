@@ -33,7 +33,63 @@ typedef struct {
 } LvChunk;
 extern unsigned char *mmtempbuffer;
 
-__asm__(".include \"asm/fn/lvTileSetLevelPreload.s\"");
+typedef struct {
+    int name;
+    int group;
+    int pad8;
+    int prop;
+} LvItemDef;
+extern LvItemDef itemdefs[];
+void propAddPreLoad(int type);
+typedef struct {
+    unsigned char pad00[72];
+    int gametype;
+    unsigned char pad4c[24];
+    unsigned char teams[4];
+} LvTsParms;
+void lvTileSetLevelPreload(void) {
+    unsigned char *p;
+    int numtiles = 0;
+    int i;
+    int j;
+    p = mmtempbuffer + 8;
+    while (p < mmtempbuffer + 8188) {
+        LvChunk *hdr = (LvChunk *)p;
+        p += 8;
+        if (hdr->type == 0x1324629) {
+            break;
+        }
+        if (hdr->type == 0x1324627) {
+            numtiles = ((int *)p)[1];
+        } else if (hdr->type == 0x1324628) {
+            unsigned char *q = p;
+            for (i = 0; i < numtiles; i++) {
+                int n = *(unsigned short *)(q + 10);
+                q += 36;
+                for (j = 0; j < n; j++) {
+                    int t = *(unsigned short *)q;
+                    int t2;
+                    int k;
+                    if ((unsigned int)(t - 5) < 15) {
+                        int num = lvGetPropNum(itemdefs[(short)t].prop);
+                        if (num > 0) {
+                            propAddPreLoad(num);
+                        }
+                    }
+                    t2 = *(unsigned short *)q;
+                    __asm__("" : "+r"(t2));
+                    t2 = (short)t2;
+                    k = t2 - 5;
+                    if ((unsigned int)k < 4 && ((LvTsParms *)curgameparms)->teams[k] && curgameparms[18] == 2) {
+                        propAddPreLoad(t2 + 315);
+                    }
+                    q += 4;
+                }
+            }
+        }
+        p += hdr->size;
+    }
+}
 typedef struct {
     unsigned char pad0[16];
     void *props;
