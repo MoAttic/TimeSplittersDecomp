@@ -1239,9 +1239,9 @@ setMovement:
     return p;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.5528_5930.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.5528_5798.s\"");
 #else
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.5528_5860.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.5528_56f8.s\"");
 #endif
 struct Prop *gunNew(void) {
     return propNew();
@@ -1934,13 +1934,148 @@ float remoteGetStandAngle(Prop *p, const float *position) {
     return angle;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0074_0108.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0074_00d8.s\"");
 #else
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0078_010c.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0078_00dc.s\"");
 #endif
 __asm__(".include \"asm/fn/remotePropTick.s\"");
 __asm__(".include \"asm/fn/chrPropTick.s\"");
-__asm__(".include \"asm/fn/chrPropTickAfter.s\"");
+typedef struct {
+    unsigned char pad0[20];
+    int matrix;
+    int muzzle;
+    int flash;
+} ChrAfterSkeleton;
+
+typedef struct {
+    unsigned char pad0[4];
+    float (*matrices)[4][4];
+    unsigned char pad8[84];
+    ChrAfterSkeleton *skeleton;
+    int anim;
+    float frame;
+} ChrAfterOb;
+
+typedef struct {
+    unsigned char pad0[8];
+    int state;
+    unsigned char padc[4508];
+    int *fx;
+} ChrAfterData;
+
+extern float updateframesf;
+extern float g_SinTable[2048];
+void matrixVecMul(float *matrix, float *vector);
+void matrixTransRotY(float *matrix, float x, float y, float z, float angle);
+void sceVu0MulMatrix(void *m0, void *m1, void *m2);
+int *specialfxNew(int type, float *pos, float *a, float *b, int c, int d, int e);
+void specialfxUpdatePos(int *fx, float *pos, float *a, float *b);
+void specialfxFreePtr(void *fx);
+void obInstSetOverrideCol(void *ob, float alpha, int r, int g, int b);
+
+/* The R5900 compare can follow these moves at once, so no delay goes between. */
+__asm__(".macro mtc1 source, destination\n"
+        ".ifc \\source,$0\n"
+        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
+        ".ifc \\destination,$f12\n.word 0x44806000\n.endif\n"
+        ".endif\n"
+        ".ifc \\source,$1\n"
+        ".ifc \\destination,$f0\n.word 0x44810000\n.endif\n"
+        ".ifc \\destination,$f1\n.word 0x44810800\n.endif\n"
+        ".endif\n"
+        ".endm");
+void chrPropTickAfter(Prop *p) {
+    Prop *gun = *(Prop **)((unsigned char *)p + 536);
+    ChrAfterData *data;
+    ChrAfterOb *ob;
+
+    if (gun != 0) {
+        float offset[3] = {-0.05f, 0.0f, 0.17f};
+        float matrix[4][4];
+        float y;
+        float height;
+
+        if ((p->flags10 & 0x0f000000) && !(*(long long *)&p->flags10 & 0x80000180)) {
+            matrixRotY(matrix, *(float *)((unsigned char *)p + 80) * 3.14159265f / 180.0f);
+            matrixVecMul((float *)matrix, offset);
+            gun = *(Prop **)((unsigned char *)p + 536);
+            gun->pos[0] = p->pos[0] + offset[0];
+            gun->pos[2] = p->pos[2] + offset[2];
+            gun->yaw += updateframesf * 2.0f;
+            ob = (ChrAfterOb *)p->ob;
+            height = ob->matrices[ob->skeleton->matrix][3][1];
+            y = p->pos[1];
+        } else {
+            y = p->pos[1];
+            height = y + 2.0f;
+        }
+        gun->flags10 &= ~1;
+        gun->pos[1] = y + height + 0.4f;
+        gun->flags10 |= p->flags10 & 1;
+        gun->room = p->room;
+    }
+    data = *(ChrAfterData **)((unsigned char *)p + 352);
+    if (data->state == 2) {
+        ob = (ChrAfterOb *)p->ob;
+        if (ob->anim == 553 && 0.0f <= ob->frame && ob->frame < 3.5f) {
+            float first[4][4];
+            float second[4][4];
+            float base[4][4];
+            float unused[8];
+            register int *fx __asm__("$3");
+            int type;
+
+            if (*(long long *)&p->flags10 & 0x180) {
+                return;
+            }
+            if (!(p->flags10 & 0x0f000000) || !(p->flags10 & 1)) {
+                return;
+            }
+            matrixTransRotY((float *)base, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.14159265f / 180.0f);
+            sceVu0MulMatrix((float *)first, (float *)base,
+                    (float *)((ChrAfterOb *)p->ob)->matrices[((ChrAfterOb *)p->ob)->skeleton->muzzle]);
+            sceVu0MulMatrix((float *)second, (float *)base,
+                    (float *)((ChrAfterOb *)p->ob)->matrices[((ChrAfterOb *)p->ob)->skeleton->flash]);
+            fx = data->fx;
+            if (fx == 0) {
+                {
+                    int k = 11;
+                    int r = newrnd();
+
+                    if ((r & 1) == 0) {
+                        k = 10;
+                    }
+                    data->fx = specialfxNew(k, p->pos, first[3], second[3], -1, -1, 0);
+                }
+                return;
+            }
+            type = *fx;
+            if (((ChrAfterOb *)p->ob)->frame >= 1.3f) {
+                float level = g_SinTable[((int)((((ChrAfterOb *)p->ob)->frame - 1.3f) / 2.2f
+                        * 3.141592653589793 * 0.5 * 325.94931f + 0.5f) + 512) & 2047];
+
+                if (type == 11) {
+                    obInstSetOverrideCol(p->ob, level * 0.7f, 255, 220, 196);
+                } else {
+                    obInstSetOverrideCol(p->ob, level * 0.7f, 128, 128, 255);
+                }
+            }
+            specialfxUpdatePos(data->fx, p->pos, first[3], second[3]);
+            return;
+        }
+        if (data->fx != 0) {
+            obInstSetOverrideCol(p->ob, 0.0f, 0, 0, 0);
+            specialfxFreePtr(data->fx);
+            data->fx = 0;
+        }
+    }
+}
+__asm__(".purgem mtc1");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.57b8_58e0.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.5718_5810.s\"");
+#endif
 void corpsePropTick(Prop *p) {
     if (!(p->flags10 & 0x100)) {
         p->flags10 |= 1;
@@ -2051,7 +2186,220 @@ void droppingPickupPropTick(Prop *p) {
     p->yaw += data->spin[1] * updateframesf;
     p->rollOffset += data->spin[2] * updateframesf;
 }
-__asm__(".include \"asm/fn/propDrop.s\"");
+typedef struct {
+    int number;
+    unsigned char pad4[256];
+    int gun;
+    unsigned char pad108[356];
+    int ammo[15];
+    int pad;
+    unsigned char pad2ac[2336];
+    void *prop;
+} PdChr;
+
+typedef struct {
+    unsigned char pad0[16];
+    int ammoType;
+    unsigned char pad14[380];
+} PdGun;
+
+typedef struct {
+    unsigned char pad0[4];
+    unsigned int flags;
+    unsigned char pad8[4];
+    float pos[3];
+    unsigned char pad18[4];
+} PdPad;
+
+typedef struct {
+    unsigned char pad0[20];
+    float yOffset;
+    unsigned char pad18[12];
+    int unk24;
+    int unk28;
+    unsigned char pad2c[8];
+    float target[3];
+    int padnum;
+    int unk44;
+    int number;
+    int frames;
+    float step[3];
+} PdData;
+
+#ifdef VERSION_US_1_1
+#define DROP_ATTACH_OFFSET 548
+#else
+#define DROP_ATTACH_OFFSET 564
+#endif
+
+extern PdGun guns[];
+extern PdPad *pdPads __asm__("levelpads");
+int lvIsValidGunCombo(int gun);
+int findpadslinked2pad(int pad, int *list, int max);
+int checkInFront(void *prop, float *pos, float angle);
+Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
+        float x, float y, float z, float f4, float f5, float f6, float f7, int a4, int a5, int a6);
+
+void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
+    register PdChr *chr __asm__("$22") = chrArg;
+    register int numVisible __asm__("$21");
+    Prop *parent = (Prop *)p->attached->chr;
+    PdData *data;
+    float delta[3];
+    int linked[20];
+    int visible[20];
+    int count;
+    int i;
+    float best;
+    float yOffset;
+
+    if (!(parent->flags10 & 0x80) && (parent->flags10 & 0x0f000000)) {
+        p->pos[0] = parent->pos[0] + *(float *)((unsigned char *)p + DROP_ATTACH_OFFSET);
+        p->pos[1] = parent->pos[1] + *(float *)((unsigned char *)p + DROP_ATTACH_OFFSET + 4);
+        p->pos[2] = parent->pos[2] + *(float *)((unsigned char *)p + DROP_ATTACH_OFFSET + 8);
+    }
+    if (thrown != 0) {
+        Prop *pickup = 0;
+
+        if ((unsigned int)(chr->gun - 1) < 32) {
+            lvIsValidGunCombo(chr->gun);
+            if ((unsigned int)(chr->gun - 1) < 32 && lvIsValidGunCombo(chr->gun)) {
+                int id = *thrown;
+
+                switch (id) {
+                case 14:
+                case 15:
+                case 16:
+                case 18:
+                case 25:
+                    break;
+                default: {
+                    register int off __asm__("$2") = id * 400;
+                    register char *table __asm__("$3") = (char *)guns;
+                    int type;
+                    int ammo;
+
+                    __asm__("addu %0,%0,%1" : "+r" (table) : "r" (off));
+                    type = ((PdGun *)table)->ammoType;
+                    {
+                        register char *slot __asm__("$2");
+
+                        __asm__("sll %0,%1,2\n\taddu %0,%2,%0" : "=&r" (slot) : "r" (type), "r" (chr));
+                        ammo = *(int *)(slot + 620);
+                    }
+
+                    if (ammo > 0) {
+                        pickup = propNewPickup(p->id, 2, 0.0f, chr->gun, 0, p->pos[0], p->pos[1], p->pos[2],
+                                0.0f, 0.0f, 0.0f, 0.15f, type, ammo, 1);
+                    }
+                    break;
+                }
+                }
+            }
+        }
+        propDelete(p);
+        p = pickup;
+    } else {
+        p->pitch = 0;
+        p->attachUnk1 = -1;
+        p->yaw = 0;
+        p->rollOffset = 0;
+        p->attached = 0;
+        p->attachUnk2 = 0;
+    }
+    if (p == 0) {
+        return;
+    }
+    p->mode = 2;
+    p->flags10 &= ~0x80;
+    p->flags10 &= ~0x40000000;
+    data = (PdData *)p->door;
+    numVisible = 0;
+    i = 0;
+    p->ob->flags = 0;
+    obInstSetAnim(p->ob, 0, 0.0f);
+    data->unk44 = 2;
+    data->number = chr->number;
+    data->padnum = -1;
+    best = 10000.0f;
+    count = findpadslinked2pad(chr->pad, linked, 19);
+    linked[count] = chr->pad;
+    count++;
+    for (; i < count; i++) {
+        PdPad *pad = &pdPads[linked[i]];
+
+        if (pad->pos[1] - p->pos[1] <= 0.2f && checkInFront(chr->prop, pad->pos, 0.0f)) {
+            visible[numVisible++] = linked[i];
+        }
+    }
+    for (i = 0; i < numVisible; i++) {
+        PdPad *pad = &pdPads[visible[i]];
+
+        {
+        float dx = pad->pos[0] - p->pos[0];
+        float dy = pad->pos[1] - p->pos[1];
+        float dz = pad->pos[2] - p->pos[2];
+        float dist = dx * dx + dy * dy + dz * dz;
+
+        if (dist < best && dist < 14.0f && !(pad->flags & 0x10000)) {
+            data->padnum = visible[i];
+            best = dist;
+        }
+        }
+    }
+    if (data->padnum == -1) {
+        data->padnum = chr->pad;
+        best = 10000.0f;
+        for (i = 0; i < count; i++) {
+            PdPad *pad = &pdPads[linked[i]];
+            float dx = pad->pos[0] - p->pos[0];
+            float dy = pad->pos[1] - p->pos[1];
+            float dz = pad->pos[2] - p->pos[2];
+            float dist = dx * dx + dy * dy + dz * dz;
+
+            if (dist < best) {
+                data->padnum = linked[i];
+                best = dist;
+            }
+        }
+    }
+    if (thrown == 0) {
+        p->flags10 |= 3;
+        if (data->padnum != data->unk28) {
+            p->flags10 |= 0x40;
+        } else {
+            p->flags10 &= ~0x40;
+        }
+        data->unk24 = data->padnum;
+    }
+    pdPads[data->padnum].flags |= 0x10000;
+    {
+        PdPad *pad = &pdPads[data->padnum];
+
+        data->target[0] = pad->pos[0];
+        data->target[1] = pad->pos[1] + data->yOffset;
+        data->target[2] = pad->pos[2];
+    }
+    delta[0] = data->target[0] - p->pos[0];
+    delta[1] = data->target[1] - p->pos[1];
+    delta[2] = data->target[2] - p->pos[2];
+    if (thrown) {
+        data->frames = 20;
+    } else {
+        data->frames = 10;
+    }
+    p->fpos[0] = delta[0] / (float)data->frames;
+    p->fpos[2] = delta[2] / (float)data->frames;
+    p->fpos[1] = delta[1] / (float)data->frames;
+    data->step[0] = p->fpos[0] * 50.0f;
+    data->step[1] = p->fpos[1] * 50.0f;
+    data->step[2] = p->fpos[2] * 50.0f;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0104_0108.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0108_010c.s\"");
+#endif
 void propUnattach(Prop *p) {
     p->attachUnk1 = -1;
     p->flags10 &= ~0x40000000;
@@ -2064,7 +2412,195 @@ void propUnattach(Prop *p) {
         }
     }
 }
-__asm__(".include \"asm/fn/propTickBefore.s\"");
+__asm__(".pushsection .sdata,\"aw\",@progbits\n"
+#ifdef VERSION_US_1_1
+        ".set propTickPi, pivotPi + 0xf8\n"
+#else
+        ".set propTickPi, pivotPi + 0xfc\n"
+#endif
+        ".popsection");
+extern float propTickPi;
+extern float s_PropCentrePos[][3];
+extern int gameframe;
+
+typedef struct {
+    PropObModel *model;
+    void *mtx[5];
+    void *light[2];
+    unsigned char pad20[216];
+    void *overridePtrs;
+} PropTickOb;
+
+char *memdbAlloc(int size);
+void animUpdate(void *ob);
+void pickupPropTick(Prop *p);
+void headPropTick(Prop *p);
+void doorPropTick(Prop *p);
+void chrPropTick(Prop *p);
+void specialPropTick(Prop *p);
+void carPropTick(Prop *p);
+void remotePropTick(Prop *p);
+void waterPropTick(Prop *p);
+void corpsePropTick(Prop *p);
+void droppingPickupPropTick(Prop *p);
+void gunPropTick(void);
+void matrixRotY(float matrix[4][4], float angle);
+void propCalculateFloors(Prop *p, int animated);
+
+void propTickBefore(void) {
+    int i;
+
+    for (i = 0; i < num_props; i++) {
+        Prop *p = &levelprops[i];
+        int size;
+
+        if ((int)p->flags10 < 0) {
+            continue;
+        }
+        size = ((PropTickOb *)p->ob)->model->unk4;
+        if (size == 0) {
+            PropTickOb *ob = (PropTickOb *)p->ob;
+
+            ob->mtx[0] = 0;
+            ob->mtx[1] = 0;
+            ob->mtx[2] = 0;
+            ob->mtx[3] = 0;
+            ob->mtx[4] = 0;
+        } else {
+            size <<= 6;
+            size += 15;
+            size &= 0xfffffff0U;
+            ((PropTickOb *)p->ob)->mtx[0] = memdbAlloc(size);
+            ((PropTickOb *)p->ob)->mtx[1] = memdbAlloc(size);
+            ((PropTickOb *)p->ob)->mtx[2] = memdbAlloc(size);
+            ((PropTickOb *)p->ob)->mtx[3] = memdbAlloc(size);
+            ((PropTickOb *)p->ob)->mtx[4] = memdbAlloc(size);
+            p->flags10 &= ~0x100;
+        }
+        if (((PropTickOb *)p->ob)->model->lightCount != 0) {
+            int lightSize = ((PropTickOb *)p->ob)->model->unk4;
+
+            if (lightSize == 0 || !(p->flags10 & 0xf000000)) {
+                lightSize = 64;
+            } else {
+                lightSize <<= 6;
+                lightSize += 15;
+                lightSize &= 0xfffffff0U;
+            }
+            ((PropTickOb *)p->ob)->light[0] = memdbAlloc(lightSize);
+            ((PropTickOb *)p->ob)->light[1] = memdbAlloc(64);
+        }
+        if (((PropTickOb *)p->ob)->overridePtrs != 0) {
+            nullOverridePointers(p);
+        }
+    }
+    for (i = 0; i < num_props; i++) {
+        Prop *p = &levelprops[i];
+        void *ob = p->ob;
+        float matrix[4][4];
+        float centre[3];
+        register float yaw __asm__("$f1");
+        int type;
+
+        if (!(p->flags10 & 0x80000100)) {
+            if (p->attached == 0) {
+                switch (p->type) {
+                case 64:
+                    droppingPickupPropTick(p);
+                    break;
+                case 2048:
+                    headPropTick(p);
+                    break;
+                }
+            }
+            if (!(p->flags10 & 0x80000100)) {
+                if (p->attached == 0 && p->type == 64 && (p->flags10 & 2)) {
+                    if (*(int *)p->door == 16 && !(p->flags10 & 0x100) && gameframe >= 6) {
+                        p->flags10 |= 1;
+                    }
+                    if (p->flags10 & 1) {
+                        pickupPropTick(p);
+                    }
+                }
+                if (!(p->flags10 & 0x80000100) && p->attached == 0) {
+                    animUpdate(ob);
+                    type = p->type;
+                    if (type == 64) goto ticked;
+                    if (type >= 65) goto high;
+                    if (type == 4) goto door;
+                    if (type < 5) goto ticked;
+                    if (type == 16) goto gun;
+                    if (type >= 17) goto ticked;
+                    if (type == 8) goto chr;
+                    goto ticked;
+high:
+                    if (type == 512) goto remote;
+                    if (type >= 513) goto higher;
+                    if (type == 128) goto special;
+                    if (type == 256) goto car;
+                    goto ticked;
+higher:
+                    if (type == 2048) goto ticked;
+                    if (type >= 2049) goto highest;
+                    if (type == 1024) goto water;
+                    goto ticked;
+highest:
+                    if (type != 4096) goto ticked;
+                    corpsePropTick(p);
+                    goto ticked;
+car:
+                    carPropTick(p);
+                    goto ticked;
+special:
+                    specialPropTick(p);
+                    goto ticked;
+door:
+                    doorPropTick(p);
+                    goto ticked;
+chr:
+                    chrPropTick(p);
+                    goto ticked;
+gun:
+                    ((void (*)(Prop *))gunPropTick)(p);
+                    goto ticked;
+remote:
+                    remotePropTick(p);
+                    goto ticked;
+water:
+                    waterPropTick(p);
+ticked:
+                    p->flags = 0;
+                    if (p->pos[0] == p->previousPos[0] && p->pos[1] == p->previousPos[1]
+                        && p->pos[2] == p->previousPos[2] && (yaw = p->yaw) == p->previousYaw) {
+                        goto rotate;
+                    }
+                    propCalculateWalls(p, 1);
+                    propCalculateFloors(p, 1);
+                    yaw = p->yaw;
+                    p->flags = 0;
+                    goto rotate;
+                }
+            }
+        }
+        yaw = p->yaw;
+rotate:
+        __asm__ volatile("");
+        {
+            register float angle __asm__("$f12") = propTickPi;
+            register float half __asm__("$f0") = 180.0f;
+
+            angle = yaw * angle;
+            matrixRotY(matrix, angle / half);
+        }
+        centre[0] = s_PropCentrePos[p->id][0];
+        centre[1] = s_PropCentrePos[p->id][1];
+        centre[2] = s_PropCentrePos[p->id][2];
+        matrixVecMulAligned((float *)matrix, centre);
+        p->boundsCenter[0] = centre[0];
+        p->boundsCenter[1] = centre[1];
+        p->boundsCenter[2] = centre[2];
+    }
+}
 void propAttachUpdate(Prop *p);
 void headPropTick(Prop *p);
 void chrPropTickAfter(Prop *p);
@@ -2348,9 +2884,9 @@ void propAttachUpdate(Prop *p) {
     p->room = ((Prop *)((PropOb *)p->attached)->definition)->room;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0148_0210.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0148_01c0.s\"");
 #else
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.014c_0218.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.014c_01c8.s\"");
 #endif
 void propSetAttached(Prop *p, Prop *parent, int a2, int a3) {
     p->flags10 = (p->flags10 & ~0x20) | 0x40000000;
@@ -2624,7 +3160,142 @@ void pickupPropDelete(Prop *p) {
     }
     propDelete(p);
 }
-__asm__(".include \"asm/fn/propNewCorpse.s\"");
+typedef struct {
+    float m[4][4];
+} CorpseMtx;
+
+typedef struct {
+    unsigned char pad0[32];
+    void *unk32[2];
+    float unk40[2][3];
+    float unk64[2][3];
+    unsigned char pad88[8];
+    CorpseMtx mtx96;
+    CorpseMtx mtx160;
+    float unk224[3];
+    int unk236[2];
+    unsigned char pad244[48];
+    unsigned short unk292;
+} CorpseOb;
+
+typedef struct {
+    int index;
+    float unk4;
+    float unk8;
+    float unkc;
+} CorpseData;
+
+extern CorpseData corpseDataSlots[30] __asm__("corpseData");
+void sceVu0CopyMatrix(void *dst, void *src);
+
+#define CF(p, o) (*(float *)((unsigned char *)(p) + (o)))
+#define CI(p, o) (*(int *)((unsigned char *)(p) + (o)))
+#define CH(p, o) (*(unsigned short *)((unsigned char *)(p) + (o)))
+
+Prop *propNewCorpse(Prop *old) {
+#ifdef VERSION_US_1_1
+    Prop *p = propNewAt(old->id, old->pos[0], old->pos[1], old->pos[2], old->yaw);
+    unsigned char *chr = *(unsigned char **)((unsigned char *)old + 352);
+#else
+    unsigned char *chr = *(unsigned char **)((unsigned char *)old + 352);
+    Prop *p = propNewAt(old->id, old->pos[0], old->pos[1], old->pos[2], old->yaw);
+#endif
+    CorpseOb *src;
+    CorpseOb *dst;
+    CorpseData *data;
+    int index;
+    int i;
+
+    if (old->flags10 & 0x10000000) {
+        p->flags10 |= 0x10000000;
+    }
+    CF(p, 36) = CF(old, 36);
+    CF(p, 40) = CF(old, 40);
+    CF(p, 44) = CF(old, 44);
+    CF(p, 60) = CF(old, 60);
+    CF(p, 64) = CF(old, 64);
+    CF(p, 68) = CF(old, 68);
+    CF(p, 72) = CF(old, 72);
+    CF(p, 76) = CF(old, 76);
+    CF(p, 88) = CF(old, 88);
+    CF(p, 80) = CF(old, 80);
+    CF(p, 84) = CF(old, 84);
+    CF(p, 88) = CF(old, 88);
+    CF(p, 92) = CF(old, 92);
+    CF(p, 96) = CF(old, 96);
+    CF(p, 100) = CF(old, 100);
+    CF(p, 104) = CF(old, 104);
+    CF(p, 108) = CF(old, 108);
+    CF(p, 112) = CF(old, 112);
+    CF(p, 116) = CF(old, 116);
+    CF(p, 120) = CF(old, 120);
+    CF(p, 124) = CF(old, 124);
+    CF(p, 128) = CF(old, 128);
+    CF(p, 132) = CF(old, 132);
+    CI(p, 136) = CI(old, 136);
+    CI(p, 140) = CI(old, 140);
+    sceVu0CopyMatrix((unsigned char *)p + 208, (unsigned char *)old + 208);
+    sceVu0CopyMatrix((unsigned char *)p + 272, (unsigned char *)old + 272);
+    CI(p, 336) = CI(old, 336);
+    CI(p, 340) = CI(old, 340);
+    CI(p, 344) = CI(old, 344);
+    CI(p, 348) = CI(old, 348);
+    CI(p, 540) = CI(old, 540);
+    CH(p, 544) = CH(old, 544);
+    CH(p, 546) = CH(old, 546);
+#ifndef VERSION_US_1_1
+    CI(p, 548) = CI(old, 548);
+    CF(p, 552) = CF(old, 552);
+    CF(p, 556) = CF(old, 556);
+    CF(p, 560) = CF(old, 560);
+#endif
+    ((CorpseOb *)p->ob)->mtx96 = ((CorpseOb *)old->ob)->mtx96;
+    ((CorpseOb *)p->ob)->mtx160 = ((CorpseOb *)old->ob)->mtx160;
+    src = (CorpseOb *)old->ob;
+    dst = (CorpseOb *)p->ob;
+    dst->unk292 = src->unk292;
+    dst->unk224[0] = src->unk224[0];
+    dst->unk224[1] = src->unk224[1];
+    dst->unk224[2] = src->unk224[2];
+    dst->unk236[0] = src->unk236[0];
+    dst->unk236[1] = src->unk236[1];
+    dst->unk32[0] = src->unk32[0];
+    dst->unk32[1] = src->unk32[1];
+    {
+        int a;
+        int b;
+
+        for (a = 0; a < 2; a++) {
+            for (b = 0; b < 3; b++) {
+                dst->unk64[a][b - 6] = src->unk64[a][b - 6];
+                dst->unk64[a][b] = src->unk64[a][b];
+            }
+        }
+    }
+    p->type = 4096;
+    for (i = 0; i < 30; i++) {
+        if (corpseDataUsed[i] == 0) {
+            corpseDataUsed[i] = 1;
+            index = i;
+            p->door = (DoorData *)&corpseDataSlots[i];
+            break;
+        }
+    }
+    if (i == 30) {
+        propDelete(p);
+        return 0;
+    }
+    data = (CorpseData *)p->door;
+    data->index = index;
+    data->unk4 = CF(chr, 2968);
+    data->unk8 = CF(chr, 2972);
+    p->flags10 &= ~1;
+    data->unkc = CF(chr, 2840);
+    return p;
+}
+#undef CF
+#undef CI
+#undef CH
 
 void propDeleteCorpse(Prop *p) {
     if (p == 0) {
@@ -2668,7 +3339,115 @@ void propMakeVisible(Prop *p) {
         }
     }
 }
-__asm__(".include \"asm/fn/animMtxTick.s\"");
+typedef float AnimMtx[4][4];
+
+typedef struct {
+    PropObModel *model;
+    AnimMtx *mtx;
+    AnimMtx *view[4];
+} AnimOb;
+
+typedef struct {
+    unsigned char pad0[1764];
+    AnimMtx *mtx;
+    unsigned char pad6e8[52];
+} AnimPlayer;
+
+extern Prop *stageprop[4];
+void matrixroll(AnimMtx *matrix, float *axis, float angle);
+
+#define ANIM_VIEW_DIRECT(n)                                                 \
+    if (p->flags10 & (0x1000000 << (n))) {                                  \
+        sceVu0MulMatrix(view, ((AnimPlayer *)players)[n].mtx, matrix);      \
+        for (j = 0; j < ob->model->unk4; j++) {                             \
+            sceVu0MulMatrix(ob->view[n][j], view, ob->mtx[j]);              \
+        }                                                                   \
+    }
+
+#define ANIM_VIEW_MODE(n)                                                   \
+    if (p->flags10 & (0x1000000 << (n))) {                                  \
+        if (((int *)p)[34] == 1) {                                          \
+            sceVu0MulMatrix(view, ((AnimPlayer *)players)[n].mtx, matrix);  \
+        } else {                                                            \
+            sceVu0CopyMatrix(view, matrix);                                 \
+        }                                                                   \
+        for (j = 0; j < ob->model->unk4; j++) {                             \
+            sceVu0MulMatrix(ob->view[n][j], view, ob->mtx[j]);              \
+        }                                                                   \
+    }
+
+void animMtxTick(void) {
+    AnimMtx matrix;
+    AnimMtx view;
+    Prop *p;
+    AnimOb *ob;
+    int i;
+    int j;
+
+    for (i = 0; i < num_props; i++) {
+        p = &levelprops[i];
+        if ((int)p->flags10 < 0) {
+            continue;
+        }
+        ob = (AnimOb *)p->ob;
+        if (ob->mtx == 0) {
+            continue;
+        }
+        if (p->type == 8 || p == stageprop[0]) {
+            matrixTransRotY((float *)matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.1415927f / 180.0f);
+            ANIM_VIEW_DIRECT(0)
+            ANIM_VIEW_DIRECT(1)
+            ANIM_VIEW_DIRECT(2)
+            ANIM_VIEW_DIRECT(3)
+            continue;
+        }
+        if (ob->model->unk4 <= 0) {
+            continue;
+        }
+        if (p->attached != 0) {
+            continue;
+        }
+        if (p->mode == 4) {
+            continue;
+        }
+        switch (p->mode) {
+        case 0:
+            sceVu0UnitMatrix((float *)matrix);
+            break;
+        case 1:
+            matrixTransRotY((float *)matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.1415927f / 180.0f);
+            break;
+        case 2:
+            matrixTransRotZXY((float *)matrix, p->pos[0], p->pos[1], p->pos[2], p->pitch * 3.1415927f / 180.0f,
+                    p->yaw * 3.1415927f / 180.0f, p->rollOffset * 3.1415927f / 180.0f);
+            break;
+        case 3:
+            matrixTransRotY((float *)matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.1415927f / 180.0f);
+            break;
+        case 4:
+            matrixTransRotY((float *)matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.1415927f / 180.0f);
+            matrixroll(((AnimOb *)p->ob)->mtx, (float *)((char *)p + 100), p->unk5c);
+            sceVu0MulMatrix(matrix, matrix, ((AnimOb *)p->ob)->mtx);
+            break;
+        }
+        ANIM_VIEW_MODE(0)
+        ANIM_VIEW_MODE(1)
+        ANIM_VIEW_MODE(2)
+        ANIM_VIEW_MODE(3)
+    }
+}
+#undef ANIM_VIEW_DIRECT
+#undef ANIM_VIEW_MODE
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.01d4_01e8.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.01dc_01f0.s\"");
+#endif
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.58f4_5900.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.5824_5830.s\"");
+#endif
 extern int bgNumRooms;
 int bgLineTest(int room, const float *origin, const float *direction, int type,
         float *distance, float *normal, int index, int flags, int arg8, int arg9);
@@ -3092,7 +3871,167 @@ void controlActivate(Prop *p) {
         p->ob->flags = (p->ob->flags & ~4) | 8;
     }
 }
-__asm__(".include \"asm/fn/explosionDamage.s\"");
+#ifdef VERSION_EU
+#define EXPLOSION_FPS 50.0f
+#define EXPLOSION_PERIOD 25
+#define EXPLOSION_OFFSET 20
+#define EXPLOSION_MINES 15
+#else
+#define EXPLOSION_FPS 60.0f
+#define EXPLOSION_PERIOD 30
+#define EXPLOSION_OFFSET 24
+#define EXPLOSION_MINES 18
+#endif
+extern int updateframesi;
+float sqrtf(float x);
+void bulletExplodeMines(float *pos, float radius);
+
+/* The R5900 square root encoding differs from the MIPS IV one GNU as writes. */
+__asm__(".macro sqrt.s destination, source\n"
+        ".ifc \\destination\\source,$f0$f20\n.word 0x46140004\n.else\n.error \"unexpected sqrt.s operands\"\n.endif\n"
+        ".endm");
+void explosionDamage(int unused, float *pos, int hitPart, int hitType, int unused2, Prop *source, float time) {
+    int frame = (int)(time * EXPLOSION_FPS);
+    int phase = frame / EXPLOSION_PERIOD;
+    int tick = (frame + EXPLOSION_OFFSET) % EXPLOSION_PERIOD;
+    float scale = 0.0f;
+    int flags = 0;
+    float damage;
+    float radius;
+    float radiusSquared;
+    float factor;
+    int list;
+    int count;
+    Prop **props;
+    int i;
+
+    switch (hitPart) {
+    case 8:
+    case 9:
+        damage = 2.3f;
+        radius = 3.0f;
+        break;
+    case 10:
+    case 11:
+    case 12:
+        damage = 2.3f;
+        radius = 4.0f;
+        break;
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    default:
+        damage = 2.3f;
+        radius = 5.0f;
+        break;
+    }
+    radiusSquared = radius * radius;
+    if (frame >= EXPLOSION_MINES && frame < updateframesi + EXPLOSION_MINES) {
+        bulletExplodeMines(pos, 4.5f);
+    }
+    if (tick >= updateframesi) {
+        return;
+    }
+    switch (phase) {
+    case 0:
+        scale = 2.3f;
+        flags = 1;
+        break;
+    case 1:
+        scale = damage * 0.15f;
+        break;
+    case 2:
+        scale = damage * 0.05f;
+        break;
+    case 3:
+        scale = 0.0f;
+        break;
+    }
+    scale *= (float)(unsigned int)newrnd() * 2.3283064e-10f * 0.2f + 0.8f;
+    if (scale <= 0.0f) {
+        return;
+    }
+    factor = 0.95f;
+    for (list = 0; list < 2; list++) {
+        if (list == 0) {
+            count = s_NumPropsDoCollisionsCanNotPush;
+            props = s_PropsDoCollisionsCanNotPush;
+        } else {
+            count = s_NumPropsDoCollisionsCanPush;
+            props = s_PropsDoCollisionsCanPush;
+        }
+        for (i = 0; i < count; i++) {
+            Prop *p = props[i];
+            float amount;
+            int hit;
+            float delta[3];
+            float target[3];
+            float direction[3];
+            float distanceSquared;
+            float distance;
+
+            if (p == 0) {
+                continue;
+            }
+#ifdef VERSION_US_2_0
+            if ((*(long long *)&p->flags10 & 0x30) != 0x30) {
+                continue;
+            }
+#else
+            if (!(p->flags10 & 0x20)) {
+                continue;
+            }
+#endif
+            amount = scale;
+            hit = 0;
+            if (p->type == 8) {
+                int state = *(int *)(*(unsigned char **)((unsigned char *)p + 352) + 2716);
+
+                if (!(state & 0x2010) && state != 0) {
+                    hit = 1;
+                    target[1] = p->pos[1] + 1.5f;
+                }
+            } else if (p->id == 420 || p->id == 423) {
+                hit = 1;
+                target[1] = p->pos[1] + *(float *)((unsigned char *)p + 512);
+                amount *= 2.3f;
+            } else {
+                hit = 1;
+                target[1] = p->pos[1] + *(float *)((unsigned char *)p + 512);
+                amount *= 0.5f;
+            }
+            if (!hit) {
+                continue;
+            }
+            target[0] = p->pos[0];
+            target[2] = p->pos[2];
+            delta[0] = pos[0] - target[0];
+            delta[1] = pos[1] - target[1];
+            delta[2] = pos[2] - target[2];
+            distanceSquared = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2];
+            if (!(distanceSquared < radiusSquared)) {
+                continue;
+            }
+            delta[0] *= factor;
+            delta[1] *= factor;
+            delta[2] *= factor;
+            if (bgLineTest(p->room, target, delta, 0, 0, 0, 0, -3, 0, 0)) {
+                continue;
+            }
+            distance = sqrtf(distanceSquared);
+            __asm__ volatile ("");
+            direction[0] = -delta[0];
+            direction[1] = -delta[1];
+            direction[2] = -delta[2];
+            propDamage(p, amount * (1.0f - distance / radius), source, p->pos, hitPart, hitType,
+                    direction, 0, flags);
+        }
+    }
+}
+__asm__(".purgem sqrt.s");
 int propNumBallelsNotBlownUp(void) {
     int i;
     int count = 0;

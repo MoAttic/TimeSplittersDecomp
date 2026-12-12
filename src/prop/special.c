@@ -65,8 +65,7 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".set bannerDamageAngle, . + 0x458\n"
         ".set swingAxisZ, . + 0x468\n"
         ".popsection");
-__asm__(".include \"asm/data/prop/special.c.0/rodata.0000_0478.s\"");
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_000c.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/rodata.0000_0280.s\"");
 
 /* Anchor the existing literals to .sdata so GNU as emits GP-relative loads. */
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
@@ -161,7 +160,290 @@ void specialEnd(void) {
         levelspecials = 0;
     }
 }
-__asm__(".include \"asm/fn/specialPropNew.s\"");
+typedef void SpecialDamageFunc(SpecialProp *p, float damage, void *source, const float *pos,
+        int hitPart, int hitType, const float *direction);
+
+extern unsigned char tmpSpecialData[50][148];
+extern int electricityOn[12];
+extern float electricityTextureOffset[12];
+extern int clockChimed;
+extern float hologramAlpha;
+extern int curgameparms[];
+SpecialProp *propNew(int id, float x, float y, float z, float angle);
+void allocateOverridePointers(SpecialProp *p);
+void nullOverridePointers(SpecialProp *p);
+void obInstSetAnim(void *ob, int anim, float speed);
+void obInstSetOverrideStates(void *ob, int a1, int a2, int a3, int a4);
+int soundStartLoopRange(int sound, float *pos, float range);
+void calculateClockTime(void);
+int newrnd(void);
+SpecialDamageFunc pubsignDamage, boatsignDamage, gongDamage, bannerDamage, lanternDamage, chandelierDamage;
+
+#ifdef VERSION_US_1_1
+#define SPECIAL_LOCKED_STATE 0
+#define SPECIAL_OPEN_STATE 3
+#else
+#define SPECIAL_LOCKED_STATE -1
+#define SPECIAL_OPEN_STATE 2
+#endif
+#define SPECIAL_DAMAGE(p) (*(SpecialDamageFunc **)((unsigned char *)(p) + 400))
+#define SPECIAL_OB_FLAGS(p) (*(unsigned short *)((unsigned char *)(p)->ob + 292))
+#define SPECIAL_OB_OVERRIDES(p) (*(void **)((unsigned char *)(p)->ob + 248))
+
+SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float angle) {
+    SpecialProp *p = propNew(id, x, y, z, angle);
+    int *data;
+    int slot;
+    int i;
+
+    if (p->flags & 0x800) {
+        for (i = 0; i < 50; i++) {
+            if (tmpSpecialDataUsed[i] == 0) {
+                slot = i;
+                tmpSpecialDataUsed[i] = 1;
+                p->data = (int *)tmpSpecialData[slot];
+                break;
+            }
+        }
+        if (i == 50) {
+            propDelete(p);
+            return 0;
+        }
+    } else {
+        if (numspecials >= 25) {
+            propDelete(p);
+            return 0;
+        }
+        p->data = (int *)((unsigned char *)levelspecials + numspecials++ * 148);
+        slot = -1;
+    }
+    data = p->data;
+    data[0] = slot;
+    data[1] = arg;
+    ((float *)data)[2] = 0.0f;
+    ((float *)data)[3] = 0.0f;
+    ((float *)data)[4] = 0.0f;
+    ((float *)data)[5] = 0.0f;
+    ((float *)data)[6] = 0.0f;
+    ((float *)data)[7] = 0.0f;
+    ((float *)data)[9] = 0.0f;
+    ((float *)data)[10] = 0.0f;
+    ((float *)data)[11] = 1.0f;
+    ((float *)data)[12] = 1.0f;
+    ((float *)data)[13] = 1.0f;
+    ((float *)data)[14] = 1.0f;
+    ((float *)data)[15] = 0.0f;
+    ((float *)data)[16] = 0.0f;
+    ((float *)data)[17] = 0.0f;
+    data[18] = 0;
+    ((float *)data)[19] = 0.0f;
+    ((float *)data)[20] = 0.0f;
+    ((float *)data)[21] = 0.0f;
+    ((float *)data)[22] = 0.0f;
+    ((float *)data)[23] = 0.0f;
+    ((float *)data)[24] = 0.0f;
+    switch (p->id) {
+    case 246:
+        soundStartLoopRange(12, &p->x, 25.0f);
+        p->flags |= 0x40000000;
+        break;
+    case 247:
+    case 271:
+        obInstSetAnim(p->ob, 1, 0.0f);
+        calculateClockTime();
+        clockChimed = 0;
+        p->flags |= 0x40000000;
+        break;
+    case 250:
+        obInstSetAnim(p->ob, 1, 0.0f);
+        SPECIAL_DAMAGE(p) = gongDamage;
+        p->flags |= 0x40000010;
+        break;
+    case 248:
+        obInstSetAnim(p->ob, 1, 0.0f);
+        SPECIAL_DAMAGE(p) = pubsignDamage;
+        p->flags |= 0x40000010;
+        break;
+    case 249:
+        obInstSetAnim(p->ob, 1, 0.0f);
+        SPECIAL_DAMAGE(p) = boatsignDamage;
+        p->flags |= 0x40000010;
+        break;
+    case 251:
+    case 252:
+        p->flags |= 0x40000000;
+        p->mode = 1;
+        break;
+    case 253:
+        p->mode = 2;
+        p->flags |= 0x40000200;
+        soundStartLoopRange(6, &p->x, 40.0f);
+        break;
+    case 289:
+    case 290:
+        p->flags |= 0x40000000;
+        p->mode = 2;
+        SPECIAL_OB_FLAGS(p) = 2;
+        break;
+    case 273:
+        p->flags |= 0x40000200;
+        p->mode = 2;
+        break;
+    case 272:
+    case 284:
+    case 285:
+    case 286:
+    case 314:
+    case 318:
+        p->room = 211;
+        p->flags |= 0x40000400;
+        obInstSetOverrideStates(p->ob, SPECIAL_LOCKED_STATE, 0, -1, 0);
+        break;
+    case 319:
+        p->flags |= 0x200;
+        allocateOverridePointers(p);
+        p->flags |= 0x40000400;
+        p->room = 9;
+        break;
+    case 255:
+        allocateOverridePointers(p);
+        p->mode = 2;
+        p->rz = 25.0f;
+        p->flags |= 0x40000200;
+        break;
+    case 254:
+        obInstSetAnim(p->ob, 1, 0.0f);
+        SPECIAL_DAMAGE(p) = bannerDamage;
+        p->flags |= 0x40000010;
+        break;
+    case 256:
+        obInstSetAnim(p->ob, 1, 0.0f);
+        SPECIAL_DAMAGE(p) = lanternDamage;
+        p->flags |= 0x40000010;
+        break;
+    case 270:
+        obInstSetAnim(p->ob, 1, 0.0f);
+        SPECIAL_DAMAGE(p) = chandelierDamage;
+        p->flags |= 0x40000010;
+        break;
+    case 258:
+        {
+            int k;
+
+            for (k = 0; k < 12; k++) {
+                electricityOn[k] = 0;
+                electricityTextureOffset[k] = 0.0f;
+            }
+        }
+        allocateOverridePointers(p);
+        p->flags |= 0x600;
+        soundStartLoopRange(17, &p->x, 25.0f);
+        p->flags |= 0x40000000;
+        break;
+    case 265:
+        allocateOverridePointers(p);
+        p->room = 16;
+        p->mode = 2;
+        p->flags |= 0x40000200;
+        ((float *)data)[8] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
+        p->flags |= 0x40000000;
+        break;
+    case 266:
+        p->flags |= 0x40000000;
+        p->room = 16;
+        p->mode = 2;
+        ((float *)data)[8] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
+        p->flags |= 0x40000000;
+        break;
+    case 267:
+        p->flags |= 0x40000000;
+        p->room = 47;
+        p->mode = 2;
+        ((float *)data)[8] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
+        p->flags |= 0x40000000;
+        break;
+    case 268:
+        allocateOverridePointers(p);
+        p->flags |= 0x40000600;
+        break;
+    case 276: {
+        float position[3] = {5.434f, -13.597f, 21.62f};
+
+        soundStartLoopRange(21, &p->x, 100.0f);
+    }
+    case 277:
+        p->flags |= 0x600;
+        allocateOverridePointers(p);
+        p->flags |= 0x40000000;
+        p->room = 28;
+        break;
+    case 274:
+        p->mode = 2;
+        p->flags |= 0x400;
+        hologramAlpha = 0.0f;
+        allocateOverridePointers(p);
+        p->flags |= 0x40000000;
+        break;
+    case 275:
+        p->flags |= 0x400;
+        p->mode = 2;
+        obInstSetAnim(p->ob, 1, 0.0f);
+        allocateOverridePointers(p);
+        p->flags |= 0x40000000;
+        break;
+    case 257:
+        p->flags |= 0x40000220;
+        break;
+    case 278:
+        p->flags |= 0x20;
+        ((float *)data)[11] = 5.5f;
+        data[18] = curgameparms[18] != 7;
+        ((float *)data)[15] = -14.939f;
+        ((float *)data)[16] = 26.003f;
+        ((float *)data)[17] = 2.175f;
+        p->flags |= 0x40000000;
+        break;
+    case 294:
+        obInstSetAnim(p->ob, 1, 0.0f);
+        SPECIAL_OB_OVERRIDES(p) = &data[25];
+        ((float *)data)[11] = 0.0f;
+        nullOverridePointers(p);
+        obInstSetOverrideStates(p->ob, SPECIAL_OPEN_STATE, 0, -1, 0);
+    case 295:
+        p->flags |= 0x400;
+        break;
+    case 296:
+    case 297:
+    case 298:
+    case 299:
+    case 300:
+    case 301:
+    case 302:
+    case 303:
+    case 304:
+    case 305:
+    case 306:
+    case 307:
+        p->flags |= 0x400;
+        obInstSetAnim(p->ob, 1, 0.0f);
+        ((float *)data)[11] = 0.0f;
+        obInstSetOverrideStates(p->ob, SPECIAL_OPEN_STATE, 0, -1, 0);
+        p->mode = 2;
+        break;
+    case 308:
+        p->flags |= 0x400;
+        obInstSetAnim(p->ob, 1, 0.0f);
+        ((float *)data)[11] = 0.0f;
+        obInstSetOverrideStates(p->ob, SPECIAL_OPEN_STATE, 0, -1, 0);
+        break;
+    case 283:
+        p->flags = (p->flags & ~0x21) | 0x40000400;
+        allocateOverridePointers(p);
+        break;
+    }
+    return p;
+}
+__asm__(".include \"asm/data/prop/special.c.0/rodata.03b8_0478.s\"");
 void specialPropDelete(SpecialProp *p) {
     if (p == 0) {
         return;

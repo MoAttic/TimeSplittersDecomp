@@ -557,7 +557,374 @@ found:
 }
 #undef HITTEST_CYL_HIT
 __asm__(".purgem sqrt.s\n.purgem mtc1");
-__asm__(".include \"asm/fn/HitTestLineCylinder.s\"");
+double sqrt(double x);
+#define HTLC_ABS(x) ((x) >= 0 ? (x) : -(x))
+#define HTLC_ARM ({ \
+    double q_ = sqrt(rr); \
+    register float m0_ __asm__("$f0") = o[0]; \
+    register float m1_ __asm__("$f1") = o[1]; \
+    register float m2_ __asm__("$f12"); \
+    d0 = dir[0]; \
+    d1 = dir[1]; \
+    m0_ = d0 * m0_; \
+    m2_ = o[2]; \
+    m1_ = d1 * m1_; \
+    d2 = dir[2]; \
+    m2_ = d2 * m2_; \
+    m0_ = m0_ + m1_; \
+    m2_ = m0_ + m2_; \
+    q_ / m2_; \
+})
+#define HTLC_FABS(x) ((x) >= zero ? (x) : -(x))
+__asm__(".macro sqrt.s destination, source\n"
+        ".word 0x460c0004\n"
+        ".endm\n"
+        ".macro mtc1 source, destination\n"
+        ".ifc \\source,$0\n"
+        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
+        ".ifc \\destination,$f2\n.word 0x44801000\n.endif\n"
+        ".ifc \\destination,$f15\n.word 0x44807800\n.endif\n"
+        ".ifc \\destination,$f17\n.word 0x44808800\n.endif\n"
+        ".endif\n"
+        ".ifc \\source,$1\n"
+        ".ifc \\destination,$f0\n.word 0x44810000\n.endif\n"
+        ".ifc \\destination,$f1\n.word 0x44810800\n.endif\n"
+        ".ifc \\destination,$f22\n.word 0x4481b000\n.endif\n"
+        ".endif\n"
+        ".endm");
+int HitTestLineCylinder(const float origin[3], const float dir[3], const float p0[3], const float p1[3],
+        float radiusSquared, float intersection[3], float normal[3]) {
+    float rc[3];
+    float n[3];
+    float d3[3];
+    float o[3];
+    float axis[3];
+    float len;
+    register float inv __asm__("$f0");
+    register float ln __asm__("$f11");
+#define rs radiusSquared
+    register float one __asm__("$f22");
+    register float zero __asm__("$f17");
+
+    axis[0] = p1[0] - p0[0];
+    axis[1] = p1[1] - p0[1];
+    axis[2] = p1[2] - p0[2];
+    len = sqrtf(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+    one = 1.0f;
+    inv = one / len;
+    axis[0] *= inv;
+    axis[1] *= inv;
+    axis[2] *= inv;
+    n[0] = dir[1] * axis[2] - dir[2] * axis[1];
+    n[1] = dir[2] * axis[0] - dir[0] * axis[2];
+    n[2] = dir[0] * axis[1] - dir[1] * axis[0];
+    rc[0] = origin[0] - p0[0];
+    rc[1] = origin[1] - p0[1];
+    rc[2] = origin[2] - p0[2];
+    ln = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    zero = 0.0f;
+    if (ln == zero) {
+        float m[3];
+        float t;
+        float d;
+
+        d = rc[0] * axis[0] + rc[1] * axis[1] + rc[2] * axis[2];
+        d3[0] = rc[0] - d * axis[0];
+        d3[1] = rc[1] - d * axis[1];
+        d3[2] = rc[2] - d * axis[2];
+        if (rs < d3[0] * d3[0] + d3[1] * d3[1] + d3[2] * d3[2]) {
+            return 0;
+        }
+        if (intersection == 0 && normal == 0) {
+            return 1;
+        }
+        m[0] = -axis[0];
+        m[1] = -axis[1];
+        m[2] = -axis[2];
+        rc[0] = origin[0] - p1[0];
+        rc[1] = origin[1] - p1[1];
+        rc[2] = origin[2] - p1[2];
+        t = rc[0] * m[0] + rc[1] * m[1] + rc[2] * m[2];
+        if (HTLC_FABS(d) < HTLC_FABS(t)) {
+            if (intersection) {
+                intersection[0] = origin[0] - d * axis[0];
+                intersection[1] = origin[1] - d * axis[1];
+                intersection[2] = origin[2] - d * axis[2];
+            }
+            if (normal) {
+                normal[0] = m[0];
+                normal[1] = m[1];
+                normal[2] = m[2];
+            }
+        } else {
+            if (intersection) {
+                intersection[0] = origin[0] - t * m[0];
+                intersection[1] = origin[1] - t * m[1];
+                intersection[2] = origin[2] - t * m[2];
+            }
+            if (normal) {
+                normal[0] = axis[0];
+                normal[1] = axis[1];
+                normal[2] = axis[2];
+            }
+        }
+        return 1;
+    } else {
+        float pin[3];
+        float pout[3];
+        float vin[3];
+        float vout[3];
+        float neg[3];
+        float c[3];
+        register float dd __asm__("$f20");
+        register float t __asm__("$f23");
+        float s;
+        double sr;
+        register float d0 __asm__("$f20");
+        register float d1 __asm__("$f21");
+        register float d2 __asm__("$f22");
+        register float din __asm__("$f8");
+        register float dout __asm__("$f0");
+        register float d __asm__("$f8");
+        register float inv2 __asm__("$f1");
+        float rr;
+        register float n0 __asm__("$f12");
+        register float n1 __asm__("$f13");
+        register float n2 __asm__("$f14");
+        register float r0 __asm__("$f15");
+        register float r1 __asm__("$f16");
+        register float r2 __asm__("$f5");
+        register float a0 __asm__("$f6");
+        register float a1 __asm__("$f7");
+        register float a2 __asm__("$f8");
+
+        ln = one / ln;
+        {
+            register float x0 __asm__("$f0") = n[0];
+            register float x1 __asm__("$f1") = n[1];
+            register float x2 __asm__("$f2") = n[2];
+
+            r0 = rc[0];
+            r1 = rc[1];
+            r2 = rc[2];
+            n1 = x1 * ln;
+            n0 = x0 * ln;
+            n2 = x2 * ln;
+        }
+        n[1] = n1;
+        n[0] = n0;
+        n[2] = n2;
+        {
+            register float m1 __asm__("$f2") = r1 * n1;
+            register float m0 __asm__("$f0") = r0 * n0;
+            register float m2 __asm__("$f1") = r2 * n2;
+
+            d = m0 + m1 + m2;
+        }
+        d = HTLC_FABS(d);
+        dd = d * d;
+        if (rs < dd) {
+            return 0;
+        }
+        if (intersection == 0 && normal == 0) {
+            return 1;
+        }
+        a0 = axis[0];
+        a1 = axis[1];
+        a2 = axis[2];
+        {
+            register float o0 __asm__("$f0");
+            register float o1 __asm__("$f2");
+            register float o2 __asm__("$f3");
+            register float c0 __asm__("$f1");
+            register float c1 __asm__("$f9");
+            register float c2 __asm__("$f4");
+
+            register float ta __asm__("$f4");
+            register float tb __asm__("$f1");
+            register float tc __asm__("$f10");
+            register float te __asm__("$f5");
+            register float sq __asm__("$f12");
+
+            o1 = n2 * a0;
+            ta = n2 * a1;
+            tb = n0 * a2;
+            o0 = n1 * a2;
+            o2 = n0 * a1;
+            o1 = o1 - tb;
+            o0 = o0 - ta;
+            tc = n1 * a0;
+            ta = r2 * a1;
+            o[1] = o1;
+            c1 = r2 * a0;
+            o[0] = o0;
+            te = r0 * a2;
+            c0 = r1 * a2;
+            o2 = o2 - tc;
+            o0 = o0 * o0;
+            o1 = o1 * o1;
+            c0 = c0 - ta;
+            o[2] = o2;
+            c1 = c1 - te;
+            c2 = r0 * a1;
+            te = r1 * a0;
+            o0 = o0 + o1;
+            o2 = o2 * o2;
+            c0 = c0 * n0;
+            c2 = c2 - te;
+            c1 = c1 * n1;
+            sq = o0 + o2;
+            c2 = c2 * n2;
+            c0 = c0 + c1;
+            c0 = c0 + c2;
+            neg[0] = -a0;
+            neg[1] = -a1;
+            neg[2] = -a2;
+            t = -c0 * ln;
+            len = sqrtf(sq);
+        }
+        inv2 = one / len;
+        o[0] *= inv2;
+        o[1] *= inv2;
+        o[2] *= inv2;
+        rr = rs - dd;
+        s = sqrt(rr) / (dir[0] * o[0] + dir[1] * o[1] + dir[2] * o[2]) >= 0
+            ? HTLC_ARM : -HTLC_ARM;
+        {
+            register float tin __asm__("$f2") = t - s;
+            register float tout __asm__("$f0") = t + s;
+            register float x __asm__("$f4") = origin[0];
+            register float y __asm__("$f5") = origin[1];
+            register float z __asm__("$f6") = origin[2];
+            register float q0 __asm__("$f3");
+            register float q1 __asm__("$f1");
+            register float q2 __asm__("$f2");
+            register float e0 __asm__("$f10") = p1[0];
+            register float e1 __asm__("$f9") = p1[1];
+            register float e2 __asm__("$f12") = p1[2];
+            register float g0 __asm__("$f13") = neg[0];
+            register float g1 __asm__("$f11") = neg[1];
+            register float g2 __asm__("$f14") = neg[2];
+
+            q0 = x + tin * d0;
+            q1 = y + tin * d1;
+            q2 = z + tin * d2;
+            pin[0] = q0;
+            pin[1] = q1;
+            pin[2] = q2;
+            {
+                register float u1 __asm__("$f8") = tout * d1;
+                register float u0 __asm__("$f7") = tout * d0;
+
+                q0 = q0 - e0;
+                q1 = q1 - e1;
+                y = y + u1;
+                x = x + u0;
+                vin[0] = q0;
+                tout = tout * d2;
+                vin[1] = q1;
+                q2 = q2 - e2;
+                pout[1] = y;
+                pout[0] = x;
+                z = z + tout;
+                vin[2] = q2;
+                pout[2] = z;
+            }
+            x = x - e0;
+            y = y - e1;
+            z = z - e2;
+            vout[0] = x;
+            vout[1] = y;
+            vout[2] = z;
+            q0 = q0 * g0;
+            q1 = q1 * g1;
+            q0 = q0 + q1;
+            q2 = q2 * g2;
+            x = x * g0;
+            y = y * g1;
+            din = q0 + q2;
+            z = z * g2;
+            x = x + y;
+            dout = x + z;
+        }
+        {
+            register float zero1 __asm__("$f15") = 0.0f;
+
+            if (din < zero1 && dout < zero1) {
+                return 0;
+            }
+        }
+        {
+            register float i0 __asm__("$f14") = pin[0];
+            register float i1 __asm__("$f15") = pin[1];
+            register float i2 __asm__("$f13") = pin[2];
+            register float b0 __asm__("$f11") = axis[0];
+            register float b1 __asm__("$f12") = axis[1];
+            register float b2 __asm__("$f10") = axis[2];
+
+            {
+                register float k0 __asm__("$f0") = p0[0];
+                register float k1 __asm__("$f6") = p0[1];
+                register float k2 __asm__("$f9") = p0[2];
+                register float w0 __asm__("$f7") = i0 - k0;
+                register float w1 __asm__("$f8") = i1 - k1;
+                register float w2 __asm__("$f5") = i2 - k2;
+                register float h0 __asm__("$f2") = pout[0] - k0;
+                register float h1 __asm__("$f3") = pout[1] - k1;
+                register float h2 __asm__("$f0");
+                register float s4 __asm__("$f4");
+                register float s1 __asm__("$f1");
+                register float s6 __asm__("$f6");
+                register float s5 __asm__("$f5");
+
+                s4 = w0 * b0;
+                s1 = w1 * b1;
+                h2 = pout[2] - k2;
+                s4 = s4 + s1;
+                vin[2] = w2;
+                s6 = w2 * b2;
+                vin[1] = w1;
+                vout[0] = h0;
+                s1 = h0 * b0;
+                vin[0] = w0;
+                s5 = h1 * b1;
+                vout[1] = h1;
+                din = s4 + s6;
+                vout[2] = h2;
+                s1 = s1 + s5;
+                h2 = h2 * b2;
+                dout = s1 + h2;
+            }
+            {
+                register float zero2 __asm__("$f2") = 0.0f;
+
+                if (din < zero2 && dout < zero2) {
+                    return 0;
+                }
+            }
+            if (intersection) {
+                intersection[0] = i0;
+                intersection[1] = i1;
+                intersection[2] = i2;
+            }
+            if (normal) {
+                float k2 = p0[2];
+                register float k1 __asm__("$f2") = p0[1];
+                register float k0 __asm__("$f1") = p0[0];
+
+                c[2] = k2 - din * b2;
+                c[0] = k0 - din * b0;
+                c[1] = k1 - din * b1;
+                normal[2] = i2 - c[2];
+                normal[0] = i0 - c[0];
+                normal[1] = i1 - c[1];
+                __asm__ volatile ("" : : "f" (b0), "f" (b1), "f" (b2), "f" (i0), "f" (i1), "f" (i2), "f" (din));
+            }
+        }
+        return 1;
+    }
+}
+__asm__(".purgem sqrt.s\n.purgem mtc1");
 /* The R5900 and MIPS IV use different encodings for sqrt.s. */
 __asm__(".macro sqrt.s destination, source\n"
         ".word 0x460c0104\n"
