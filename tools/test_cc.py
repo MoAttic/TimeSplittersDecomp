@@ -76,6 +76,62 @@ class DivNopsDelaySlotTests(unittest.TestCase):
         got = div_nops(body)
         self.assertEqual(got[-1], "\tnop")
 
+    def test_unconditional_branch_with_div_pulls_target_first_insn_and_retargets(self):
+        body = [
+            "\tbc1f\t$L67",
+            "\tsub.s\t$f2,$f1,$f2",
+            "\tsub.s\t$f0,$f4,$f3",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tb\t$L74",
+            "\tdiv.s\t$f0,$f0,$f2",
+            "\t.set\tmacro",
+            "\t.set\treorder",
+            "$L67:",
+            "\tnop",
+            "$L74:",
+            "\ts.s\t$f0,lighthue",
+            "\tl.s\t$f0,lighthue",
+        ]
+        got = div_nops(body)
+        self.assertEqual(
+            got,
+            [
+                "\tbc1f\t$L67",
+                "\tsub.s\t$f2,$f1,$f2",
+                "\tsub.s\t$f0,$f4,$f3",
+                "\t.set\tnoreorder",
+                "\t.set\tnomacro",
+                "\tnop",
+                "\tnop",
+                "\tdiv.s\t$f0,$f0,$f2",
+                "\tb\t$L_divb_5",
+                "\ts.s\t$f0,lighthue",
+                "\t.set\tmacro",
+                "\t.set\treorder",
+                "$L67:",
+                "\tnop",
+                "$L74:",
+                "\ts.s\t$f0,lighthue",
+                "$L_divb_5:",
+                "\tl.s\t$f0,lighthue",
+            ],
+        )
+
+    def test_never_hoists_preceding_branch_delay_slot(self):
+        body = [
+            "\tbc1f\t$L1",
+            "\tdaddu\t$4,$17,$0",
+            "\tsub.s\t$f0,$f4,$f3",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tjal\tfoo",
+            "\tdiv.s\t$f0,$f0,$f2",
+        ]
+        got = div_nops(body)
+        self.assertEqual(got[1], "\tdaddu\t$4,$17,$0")
+        self.assertEqual(got[-1], "\tnop")
+
 
 if __name__ == "__main__":
     unittest.main()

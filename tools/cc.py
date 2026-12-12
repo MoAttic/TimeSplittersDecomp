@@ -180,14 +180,55 @@ def can_hoist_to_delay(c, tail, call_insn):
     return True
 
 
+def is_delay_safe_target(c):
+    op, ops = c
+    if BRANCH.match(op) or NO_DELAY.match(op):
+        return False
+    if op == "li.s" and len(ops) == 2 and lui_constant(ops[1]):
+        return False
+    return True
+
+
+def find_target_first_insn(lines, start, lbl):
+    for pos in range(start, len(lines)):
+        if lines[pos].strip() == lbl + ":":
+            for t in range(pos + 1, len(lines)):
+                s = lines[t].strip()
+                if not s or s.startswith("#"):
+                    continue
+                if s.endswith(":") or s.startswith(".include"):
+                    return None
+                c = insn(lines[t])
+                if c:
+                    return t if is_delay_safe_target(c) else None
+            return None
+    return None
+
+
+def is_branch_delay_slot(out, k):
+    j = k - 1
+    while j >= 0:
+        s = out[j].strip()
+        if not s or s.startswith("#") or s.startswith("."):
+            j -= 1
+            continue
+        if s.endswith(":"):
+            return False
+        prev = insn(out[j])
+        return bool(prev and BRANCH.match(prev[0]))
+    return False
+
+
 def div_nops(body):
     """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot. That holds
     only in .set noreorder, where the compiler fills the slot itself. After a branch in .set reorder the move is the
     next instruction, not the slot, and the Sony assembler leaves it after the branch with a nop in the slot.
-    The Sony assembler puts two nops before every div.s and sqrt.s. When one fills the delay slot of a call,
-    it moves it ahead of the call behind the two nops and the latest independent instruction before the call takes
-    the slot."""
+    The Sony assembler puts two nops before every div.s and sqrt.s. When one fills the delay slot of a call or
+    unconditional branch, it moves it ahead of the call/branch behind the two nops and fills the slot with the
+    latest independent instruction before it (or, for unconditional b when none exists, the target's first
+    instruction with b retargeted one instruction past it)."""
     out = []
+    after_labels = {}
     reorder = True
     n = 0
     while n < len(body):
@@ -195,7 +236,7 @@ def div_nops(body):
         if m:
             reorder = not m.group(1)
         i = insn(body[n])
-        if i and i[0] in ("jal", "jalr", "j", "jr") and n + 1 < len(body):
+        if i and i[0] in ("jal", "jalr", "j", "jr", "b") and n + 1 < len(body):
             d = insn(body[n + 1])
             if d and d[0] in ("div.s", "sqrt.s"):
                 tail = [d]
@@ -206,16 +247,34 @@ def div_nops(body):
                     if s.endswith(":") or s.startswith(".include") or (c and BRANCH.match(c[0])):
                         k = -1
                     elif c:
-                        if can_hoist_to_delay(c, tail, i):
+                        if is_branch_delay_slot(out, k):
+                            k = -1
+                        elif can_hoist_to_delay(c, tail, i):
                             break
-                        tail.append(c)
-                        k -= 1
+                        else:
+                            tail.append(c)
+                            k -= 1
                     else:
                         k -= 1
+                br_line = body[n]
                 prev = out[k] if k >= 0 else "\tnop"
                 if prev != "\tnop":
                     del out[k]
-                out += ["\tnop", "\tnop", body[n + 1], body[n], prev]
+                elif i[0] == "b" and len(i[1]) == 1:
+                    lbl = i[1][0]
+                    new_lbl = "$L_divb_%d" % n
+                    t_fwd = find_target_first_insn(body, n + 2, lbl)
+                    if t_fwd is not None:
+                        prev = body[t_fwd]
+                        br_line = br_line.replace(lbl, new_lbl, 1)
+                        after_labels.setdefault(t_fwd, []).append(new_lbl + ":")
+                    else:
+                        t_back = find_target_first_insn(out, 0, lbl)
+                        if t_back is not None:
+                            prev = out[t_back]
+                            br_line = br_line.replace(lbl, new_lbl, 1)
+                            out.insert(t_back + 1, new_lbl + ":")
+                out += ["\tnop", "\tnop", body[n + 1], br_line, prev]
                 n += 2
                 continue
         if not reorder and i and BRANCH.match(i[0]) and n + 1 < len(body):
@@ -238,6 +297,8 @@ def div_nops(body):
                 k -= 1
             out += ["\tnop"] * (2 - have)
         out.append(body[n])
+        if n in after_labels:
+            out.extend(after_labels[n])
         n += 1
     return out
 
