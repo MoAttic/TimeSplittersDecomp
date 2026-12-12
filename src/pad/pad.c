@@ -72,6 +72,8 @@ __asm__(
     ".set padFlagOneFmt, . + 0x4\n"
     ".globl padFlagZeroFmt\n"
     ".set padFlagZeroFmt, . + 0xc\n"
+    ".globl padTwinMaxDist\n"
+    ".set padTwinMaxDist, . + 0x10\n"
     ".popsection"
 );
 __asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_0060.s\"");
@@ -361,7 +363,20 @@ void padTogglePadFlag(Pad *p, int flag) {
     }
 }
 
-__asm__(".include \"asm/fn/padInfoGfx.s\"");
+
+typedef struct { int x0, x1, xc, w, hw, y0; } PiWindow;
+extern PiWindow window;
+extern char padInfoFmt[];
+void textPrint(int *x, int *y, char *s, int col);
+void padInfoGfx(Pad *p) {
+    char buf[1008];
+    char flags[112];
+    int x = window.x0 + 360;
+    int y = window.y0 + 60;
+    padFlagsToString(p->flags, 8, flags);
+    sprintf(buf, padInfoFmt, p->extref, p->pos[0], p->pos[1], p->pos[2], p->unk18, flags);
+    textPrint(&x, &y, buf, 0x7f7f7f7f);
+}
 
 void padDisplayPads(void) {
 }
@@ -387,7 +402,26 @@ void linkDisable(int idx) {
     levellinks[idx].flags &= 0xfffffffe;
 }
 
-__asm__(".include \"asm/fn/findTwinPlugPad.s\"");
+
+extern float padTwinMaxDist[];
+int findTwinPlugPad(float *pos, int flags, int hall) {
+    int best = -1;
+    float bestd = padTwinMaxDist[0];
+    int i;
+    for (i = 0; i < numpads; i++) {
+        if ((levelpads[i].flags & flags) && levelpads[i].hall != hall) {
+            float dx = levelpads[i].pos[0] - pos[0];
+            float dy = levelpads[i].pos[1] - pos[1];
+            float dz = levelpads[i].pos[2] - pos[2];
+            float d = sqrtf(dx * dx + dy * dy + dz * dz);
+            if (d < bestd && d < 3.5f) {
+                bestd = d;
+                best = i;
+            }
+        }
+    }
+    return best;
+}
 __asm__(".include \"asm/fn/padLinkTileSetPads.s\"");
 __asm__(".include \"asm/fn/padAddTilePads.s\"");
 __asm__(".include \"asm/fn/padLoad.s\"");
@@ -531,6 +565,8 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 __asm__(
     "\t.pushsection .rodata,\"a\",@progbits\n"
     "\t.align 3\n"
+    "\t.globl padInfoFmt\n"
+    "padInfoFmt:\n"
     "\t.popsection\n"
     ".include \"asm/data/pad/pad.c.0/rodata.0068_0180.s\""
 );

@@ -161,7 +161,33 @@ void zoomtilePreload(void) {
         propAddPreLoad(i + 234);
     }
 }
-__asm__(".include \"asm/fn/zoomtileReset.s\"");
+
+typedef struct { int unk0; void *ob; int unk8; char *name; int pad[3]; } ZtPropDef;
+typedef struct { int unk0[4]; void *data; } ZtPreload;
+extern ZtPropDef proptable[];
+extern void *iconobs[];
+extern void *tileprops[];
+extern void *tilepaddata[];
+extern void *circleprop;
+void *obLoad(char *name);
+void propSetOb(int n, void *ob);
+void *propNew(int n, float x, float y, float z, float r);
+ZtPreload *preloadGetFile(char *name);
+void zoomtileReset(void) {
+    int i;
+    for (i = 0; i < 21; i++) {
+        propSetOb(i + 498, obLoad(tilefilenames[i]));
+        tileprops[i] = propNew(i + 498, 0.0f, 0.0f, 0.0f, 0.0f);
+        tilepaddata[i] = preloadGetFile(tilepadfilenames[i])->data;
+    }
+    for (i = 0; i < 12; i++) {
+        if (!proptable[i + 234].ob) {
+            proptable[i + 234].ob = obLoad(proptable[i + 234].name);
+        }
+        iconobs[i] = proptable[i + 234].ob;
+    }
+    circleprop = propNew(234, 0.0f, 0.0f, 0.0f, 0.0f);
+}
 __asm__(".include \"asm/fn/mm_makepadinfo.s\"");
 __asm__(".include \"asm/fn/mm_setpadicon.s\"");
 
@@ -283,7 +309,52 @@ void mmStartMainDialog(void) {
 }
 __asm__(".include \"asm/fn/zoomtile_pageDraw.s\"");
 __asm__(".include \"asm/fn/zoomtile_pageTick.s\"");
-__asm__(".include \"asm/fn/mmStartZoomTileView.s\"");
+
+typedef struct { int type; int pad4[5]; int rot; int pad1c[2]; Tile *tile; } ZtObj;
+extern Tile tileset1[];
+extern char zoomtile_page[];
+extern ZtObj *zoomtileobj;
+extern float tilerotang[];
+extern float zoomtiledist;
+extern int zoomtileflags;
+void zoomtileWindow(int x, int y, int w);
+float zoomtileSizeToDist(int n);
+void zoomtileWindowDest(int x, int y, int w, int frames);
+void mm_makepadinfo(int n);
+#ifdef VERSION_EU
+#define ZT_MOUSE_Y 0x800000
+#define ZT_WIN_Y 218
+#define ZT_DEST_Y 132
+#define ZT_FRAMES 12
+#else
+#define ZT_MOUSE_Y 0x700000
+#define ZT_WIN_Y 190
+#define ZT_DEST_Y 115
+#define ZT_FRAMES 15
+#endif
+void mmStartZoomTileView(ZtObj *o) {
+    float rot;
+    zoomtileobj = o;
+    zoomtilenum = o->tile - tileset1;
+    frontPageSet(0, zoomtile_page);
+    front->joyflags = (front->joyflags & ~1) | 2;
+    cursorstackpos = 5;
+    mmPushCursorPos();
+    front->mouse_x = 0x1400000;
+    front->mouse_y = ZT_MOUSE_Y;
+    rot = 0.0f - tilerotang[o->rot];
+    if (rot < 0.0f) {
+        rot += 360.0f;
+    }
+    zoomtileWindow(544, ZT_WIN_Y, 172);
+    zoomtiledist = zoomtileSizeToDist(zoomtilenum);
+    zoomtileroty = rot;
+    zoomtiletilt = 45.0f;
+    zoomtileflags = 3;
+    zoomtileWindowDest(330, ZT_DEST_Y, 600, ZT_FRAMES);
+    mm_makepadinfo(zoomtilenum);
+    editflags &= ~0x2000;
+}
 void mmDialogsMake(void) {
     *(MmPalette *)custompalette = lightpalette;
 }

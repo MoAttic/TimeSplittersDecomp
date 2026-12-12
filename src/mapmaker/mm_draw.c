@@ -232,7 +232,35 @@ void mmDraw2DView(void) {
         }
     }
 }
-__asm__(".include \"asm/fn/mmDrawLevelBox.s\"");
+
+extern int warnlevel;
+extern u8 quickflash;
+void guiDrawImage(int img, int col, float x, float y);
+void mmDrawLevelBox(void) {
+    float x = window.x0 + w_x + 32;
+    int base = window.y0 + w_y;
+    int y = base + 51;
+    int i;
+    for (i = 0; i < 7; i++) {
+        int img = 11;
+        int col;
+        if ((editflags & 0x400) && i - 3 == warnlevel) {
+            col = quickflash | 0x7f3f3f00;
+        } else if (i - 3 == editlevel) {
+            col = flashalpha | 0x3f7f3f00;
+        } else {
+            col = 0x3f3f50;
+            if (i - 3 != otherlevel) {
+                img = 10;
+                col = 0x3f3f3f7f;
+            }
+        }
+        guiDrawImage(img, col, x, y);
+        y -= 5;
+    }
+    guiDrawImage(12, 0x7f7f7f7f, x, base + 9);
+    guiDrawImage(13, 0x7f7f7f7f, x, base + 66);
+}
 __asm__(".include \"asm/fn/mmDrawPopup.s\"");
 
 extern int mapcost, flyingobjcost;
