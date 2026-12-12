@@ -160,7 +160,90 @@ void playerPreload(void) {
     propAddPreLoad(429);
     propAddPreLoad(430);
 }
-__asm__(".include \"asm/fn/playerSetControls.s\"");
+typedef struct {
+    int values[19];
+} PscControls;
+
+typedef struct {
+    unsigned short preset;
+    unsigned short flags;
+    PscControls controls;
+} PscConfig;
+
+typedef struct {
+    unsigned char pad0[24];
+    PscConfig *cfg;
+    PscControls controls;
+} PscPlayer;
+
+void playerSetControls(PscPlayer *p) {
+    int preset = p->cfg ? p->cfg->preset : 2;
+    switch (preset) {
+    case 0:
+        p->controls = p->cfg->controls;
+        return;
+    case 1:
+        p->controls.values[1] = 8;
+        p->controls.values[3] = 16;
+        p->controls.values[7] = 4;
+        p->controls.values[5] = 4096;
+        p->controls.values[6] = 16384;
+        p->controls.values[2] = 64;
+        p->controls.values[8] = 8192;
+        p->controls.values[9] = 0x8000;
+        p->controls.values[0] = 2;
+        p->controls.values[4] = 1;
+        p->controls.values[10] = 1;
+        p->controls.values[12] = 3;
+        p->controls.values[14] = 1;
+        p->controls.values[16] = 3;
+        p->controls.values[11] = 0;
+        p->controls.values[13] = 2;
+        p->controls.values[15] = 0;
+        p->controls.values[17] = 2;
+        return;
+    case 2:
+        p->controls.values[1] = 8;
+        p->controls.values[3] = 16;
+        p->controls.values[7] = 4;
+        p->controls.values[5] = 4096;
+        p->controls.values[6] = 16384;
+        p->controls.values[2] = 64;
+        p->controls.values[8] = 8192;
+        p->controls.values[9] = 0x8000;
+        p->controls.values[0] = 2;
+        p->controls.values[4] = 1;
+        p->controls.values[10] = 3;
+        p->controls.values[12] = 1;
+        p->controls.values[14] = 1;
+        p->controls.values[16] = 3;
+        p->controls.values[11] = 0;
+        p->controls.values[13] = 2;
+        p->controls.values[15] = 0;
+        p->controls.values[17] = 2;
+        return;
+    case 3:
+        p->controls.values[1] = 4;
+        p->controls.values[3] = 4096;
+        p->controls.values[7] = 8;
+        p->controls.values[5] = 16;
+        p->controls.values[6] = 64;
+        p->controls.values[2] = 0x8000;
+        p->controls.values[8] = 32;
+        p->controls.values[9] = 128;
+        p->controls.values[0] = 1;
+        p->controls.values[4] = 2;
+        p->controls.values[10] = 3;
+        p->controls.values[14] = 3;
+        p->controls.values[12] = 1;
+        p->controls.values[16] = 1;
+        p->controls.values[11] = 2;
+        p->controls.values[15] = 2;
+        p->controls.values[13] = 0;
+        p->controls.values[17] = 0;
+        return;
+    }
+}
 typedef struct {
     unsigned char pad0[292];
     int unk124;
