@@ -145,7 +145,12 @@ __asm__(
     ".set enemySideVec, . + 0x260\n"
     ".popsection"
 );
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.s\"");
+/* The jump table at 0x360 (0x350 in us-1.1) is the one enemyAILaunchHandler1's switch emits; the compiler places it there. */
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0000_0350.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0000_0360.s\"");
+#endif
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0000_00ac.s\"");
 #else
@@ -336,13 +341,55 @@ void enemyDefend(Enemy *e) {
         c->unkb4c = 0;
     }
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00d0_00d4.s\"");
-#else
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00e4_00e8.s\"");
-#endif
 __asm__(".include \"asm/fn/enemyCycleThroughTargets.s\"");
-__asm__(".include \"asm/fn/enemyChooseDefendPad.s\"");
+
+typedef struct { float x, y, z; } EnemyVec;
+extern EnemyVec enemyFwdVec;
+float sqrtf(float x);
+void matrixRotY(float *m, float a);
+void matrixVecRotAligned(float *m, EnemyVec *v);
+float checkInFrontOfDir(float *a, float *b, float dot);
+int enemyOnPad(Enemy *e, int pad);
+int enemyChooseDefendPad(Enemy *e) {
+    EnemyChr *c = e->chr;
+    int pads[20];
+    float d[3];
+    EnemyVec fwd = enemyFwdVec;
+    float m[16];
+    int i;
+    int idx = -1;
+    int home, n;
+    int best;
+    float bestv;
+    for (i = 0; i < numPickupDrops; i++) {
+        if (((EnemyDropProp *)dropspawn[i].unk4)->data->team == c->team) {
+            idx = i;
+            break;
+        }
+    }
+    home = AT_I(((EnemyDropProp *)dropspawn[idx].unk4)->data, 36);
+    best = -1;
+    bestv = -1.0f;
+    n = findpadslinked2pad(home, pads, 20);
+    matrixRotY(m, AT_F(&levelpads[home], 24) * 3.1415927f / 180.0f);
+    matrixVecRotAligned(m, &fwd);
+    for (i = 0; i < n; i++) {
+        float len, v;
+        d[0] = AT_F(&levelpads[pads[i]], 12) - AT_F(&levelpads[home], 12);
+        d[1] = AT_F(&levelpads[pads[i]], 16) - AT_F(&levelpads[home], 16);
+        d[2] = AT_F(&levelpads[pads[i]], 20) - AT_F(&levelpads[home], 20);
+        len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        d[0] *= 1.0f / len;
+        d[1] *= 1.0f / len;
+        d[2] *= 1.0f / len;
+        v = checkInFrontOfDir(&fwd.x, d, 0.0f);
+        if (v != -1.0f && !enemyOnPad(e, pads[i]) && bestv < v) {
+            best = pads[i];
+            bestv = v;
+        }
+    }
+    return best;
+}
 int enemyOnPad(Enemy *e, int pad) {
     int i;
     EnemyChr *c = e->chr;
@@ -678,11 +725,6 @@ int awareOfTarget(Enemy *e) {
     return 0;
 }
 
-typedef struct { float x, y, z; } EnemyVec;
-extern EnemyVec enemyFwdVec;
-float sqrtf(float x);
-void matrixRotY(float *m, float a);
-void matrixVecRotAligned(float *m, EnemyVec *v);
 int checkInFront(Enemy *e, float *pos, float dot) {
     float d[3];
     EnemyVec fwd = enemyFwdVec;
@@ -732,12 +774,66 @@ int checkSide(Enemy *e, float *pos, float dot) {
     }
     return 0;
 }
+
+typedef struct { int pad0[4]; int slot; int pad14; int maxammo; int flags; unsigned char pad20[368]; } DieGun;
+extern DieGun guns[];
+void specialfxFreePtr(int p);
+void obInstResetOverride(int ob);
+void StatsKillMade(EnemyChr *killer, EnemyChr *victim);
+void chrSelectDeathAnim(Enemy *e, int a2, int a3, int a4, int a5, int a6);
+unsigned int newrnd(void);
+int gunCanDetonateMines(EnemyChr *c);
+void gunDetonateRemoteMines(EnemyChr *c);
+void enemyDie(Enemy *e, Enemy *killer, int a2, int a3, int a4, int a5, int a6) {
+    EnemyChr *c = e->chr;
+    EnemyChr *kc;
+    if (AT_I(c, 4520)) {
+        specialfxFreePtr(AT_I(c, 4520));
+        AT_I(c, 4520) = 0;
+    }
+    obInstResetOverride(AT_I(e, 32));
+    kc = 0;
+    if (killer && AT_I(killer, 8) == 8) {
+        kc = killer->chr;
+    }
+    if (c->unk8 != 1) {
+        StatsKillMade(kc, c);
+        if (curgameparms[18] == 6 && killer && AT_I(killer, 8) == 8) {
+            AT_I(killer->chr, 248) += 10;
+        }
+    }
+    if (curgameparms[18] == 4 && killer && AT_I(killer, 8) == 8 && e == escort[0]) {
+        AT_I(killer->chr, 248) += 1;
+    }
+    if (!(c->unka94 & 0x1000)) {
+        chrSelectDeathAnim(e, a2, a3, a4, a5, a6);
+    }
+    c->unkb4c = 0;
+    c->unkaa0 = c->unka9c;
+    c->unka9c = 16;
+    enemySetMoveMode(e, 32);
+    if (c->unk8 == 1) {
+        AT_I(c, 2920) = 0;
+        AT_I(c, 2924) = 0;
+        AT_I(c, 2928) = 0;
+    }
+    if (AT_I(c, 440)) {
+        unsigned int r = newrnd();
+        int v = r % (int)(guns[AT_I(c, 376)].maxammo * 0.3f) + 5;
+        int *p = (int *)((char *)c + 620);
+        p += guns[AT_I(c, 376)].slot;
+        *p = v;
+    }
+    if (gunCanDetonateMines(c)) {
+        gunDetonateRemoteMines(c);
+    }
+    chrClearGuns(c);
+}
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01ac_0298.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01b0_026c.s\"");
 #else
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01c0_02a8.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01c4_027c.s\"");
 #endif
-__asm__(".include \"asm/fn/enemyDie.s\"");
 
 void enemyInformOthers(Enemy *e);
 int suggestTarget(Enemy *e, int a1, int a2);
@@ -1014,7 +1110,38 @@ void enemyPlayActivationSound(Enemy *e) {
         }
     }
 }
-__asm__(".include \"asm/fn/enemySetIdleAnimation.s\"");
+
+unsigned int newrnd(void);
+int curAnim(Enemy *e, int anim);
+void setAnim(Enemy *e, int anim, float start, float speed);
+int curAnimComplete(int model);
+#define IDLE_RND() (newrnd() * (1.0f / 4294967296.0f))
+void enemySetIdleAnimation(Enemy *e) {
+    if (e->chr->unka94 & 4) {
+        return;
+    }
+    if (curgameparms[18] != 7) {
+        if ((!curAnim(e, 450) && !curAnim(e, 451)) || (curAnim(e, 3) && curAnimComplete(AT_I(e, 32)))) {
+            float r = IDLE_RND();
+            if (r < 0.2f) {
+                setAnim(e, 3, 0.0f, IDLE_RND() * 0.4f + 0.8f);
+            } else if (r < 0.6f) {
+                setAnim(e, 450, 0.0f, IDLE_RND() * 0.4f + 0.8f);
+            } else {
+                setAnim(e, 451, 0.0f, IDLE_RND() * 0.4f + 0.8f);
+            }
+        } else if (curAnimComplete(AT_I(e, 32))) {
+            setAnim(e, 3, 0.0f, IDLE_RND() * 0.4f + 1.0f);
+        }
+    } else if (!curAnim(e, 3)) {
+        setAnim(e, 3, 0.0f, IDLE_RND() * 0.4f + 1.0f);
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0294_0298.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.02a4_02a8.s\"");
+#endif
 __asm__(".include \"asm/fn/enemyInformOthers.s\"");
 int enemyStoryPlayerAtPad(int extref) {
     int i;
@@ -1147,7 +1274,62 @@ void enemyAIVillageHandler1(void) {
         }
     }
 }
-__asm__(".include \"asm/fn/enemyAILaunchHandler1.s\"");
+
+void enemyAILaunchHandler1(Enemy *e) {
+    switch (story_state1) {
+    case 0:
+        if (enemyStoryPlayerAtPad(1747)) {
+            doorOpen(5);
+            doorOpen(6);
+            if (updateframesi > 0) {
+                soundStart(45, 0);
+            }
+            linkEnable(padGetLinkNum(1742, 1018));
+            story_state1 = 1;
+        }
+        break;
+    case 1:
+        if (enemyStoryPlayerAtPad(1027)) {
+            doorOpen(7);
+            doorOpen(8);
+            if (updateframesi > 0) {
+                soundStart(45, 0);
+            }
+            linkEnable(padGetLinkNum(1029, 1030));
+            story_state1 = 2;
+        }
+        break;
+    case 2:
+        if (enemyStoryPlayerAtPad(1059)) {
+            doorOpen(1);
+            doorOpen(2);
+            if (updateframesi > 0) {
+                soundStart(45, 0);
+            }
+            linkEnable(padGetLinkNum(1065, 1067));
+            story_state1 = 3;
+        }
+        break;
+    case 3:
+        if (enemyStoryPlayerAtPad(1064)) {
+            doorOpen(3);
+            doorOpen(4);
+            if (updateframesi > 0) {
+                soundStart(45, 0);
+            }
+            linkEnable(padGetLinkNum(1070, 1570));
+            story_state1 = 4;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0364_03e8.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0374_03d0.s\"");
+#endif
 
 #ifdef VERSION_US_1_1
 #define FIREDAT_DOT 0.985f

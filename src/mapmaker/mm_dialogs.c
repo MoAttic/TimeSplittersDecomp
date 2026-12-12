@@ -65,7 +65,8 @@ __asm__(
     ".set zoomtilePadFmt, . + 0x68\n"
     ".popsection"
 );
-__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.s\"");
+/* The jump table at 0x90 is the one mm_setpadicon's switch emits; the compiler places it there. */
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0000_0090.s\"");
 /* The last two words, 570.0f and 0.3f, are the constants mapmakermain_pageDrawAfter and mmStartMainDialog load; the compiler emits them there. */
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/lit4.0000_0044.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.s\"");
@@ -191,7 +192,58 @@ void zoomtileReset(void) {
     circleprop = propNew(234, 0.0f, 0.0f, 0.0f, 0.0f);
 }
 __asm__(".include \"asm/fn/mm_makepadinfo.s\"");
-__asm__(".include \"asm/fn/mm_setpadicon.s\"");
+
+typedef struct { unsigned short unk0; unsigned short type; } SpiItem;
+SpiItem *objFindItem(void *obj, int unk00, int type);
+extern void *zoomtileobj_v __asm__("zoomtileobj");
+void mm_setpadicon(int **z) {
+    int icon = 1;
+    SpiItem *it = objFindItem(zoomtileobj_v, *z[0], -1);
+    if (it) {
+        switch (it->type) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+            icon = 4;
+            break;
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+            icon = it->type + 3;
+            break;
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+            icon = 2;
+            break;
+        case 14:
+        case 15:
+            icon = 3;
+            break;
+        case 16:
+        case 17:
+            icon = 5;
+            break;
+        case 18:
+            icon = 6;
+            break;
+        case 19:
+            icon = 7;
+            break;
+        }
+    }
+    **(void ***)((char *)z[1] + 32) = iconobs[icon];
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.00e0_0198.s\"");
+#else
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.00e0_0138.s\"");
+#endif
 
 void zoomtileWindow(int x, int y, int w) {
     zoomtilewcx = x;
