@@ -150,7 +150,12 @@ void matrixVecMul(void *m, float *v);
 void matrixVecRot(void *m, float *v);
 
 __asm__(".include \"asm/data/bg/bg.c.0/data.s\"");
-__asm__(".include \"asm/data/bg/bg.c.0/rodata.s\"");
+/* bgGlassSwipeTestRoom supplies the tint at the end of this section. */
+#if defined(VERSION_US_2_0)
+__asm__(".include \"asm/data/bg/bg.c.0/rodata.0000_00b0.s\"");
+#else
+__asm__(".include \"asm/data/bg/bg.c.0/rodata.0000_00d0.s\"");
+#endif
 __asm__(".include \"asm/data/bg/bg.c.0/lit4.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/sdata.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/sbss.s\"");
@@ -343,7 +348,51 @@ __asm__(".include \"asm/fn/bgTileLoadLevel.s\"");
 __asm__(".include \"asm/fn/bgRoomInitBB.s\"");
 __asm__(".include \"asm/fn/bgPortalInitBB.s\"");
 __asm__(".include \"asm/fn/bgPreload.s\"");
-__asm__(".include \"asm/fn/bgPreloadTextures.s\"");
+typedef struct Preload {
+    int type;
+    struct Preload *next;
+    int sector;
+    void *name;
+    void *arg;
+    int loaded;
+} Preload;
+
+typedef struct {
+    int number;
+    int data[3];
+} BgTextureRef;
+
+extern int lvlevelnum;
+extern const char bgLevelFileFormat[];
+int sprintf(char *dst, const char *format, ...);
+Preload *preloadGetFile(void *name);
+void preloadPass2AddTexNum(int texnum, int arg1, int arg2);
+
+__asm__(".pushsection .rodata\n"
+        ".set bgLevelFileFormat, . - 48\n"
+        ".popsection");
+
+void bgPreloadTextures(void) {
+    char filename[64];
+    unsigned char *data;
+    int i;
+    register unsigned int offset;
+
+    if (lvlevelnum >= 100 && lvlevelnum <= 105) {
+        return;
+    }
+    sprintf(filename, bgLevelFileFormat, lvlevelnum, lvlevelnum);
+    data = preloadGetFile(filename)->arg;
+    leveltextures = (void *)(*(unsigned int *)data + (unsigned int)data);
+    for (i = 0; ((BgTextureRef *)leveltextures)[i].number >= 0;) {
+        BgTextureRef *ref;
+        offset = i * sizeof(BgTextureRef);
+        ref = (BgTextureRef *)(offset + (unsigned int)leveltextures);
+        i++;
+        preloadPass2AddTexNum(ref->number, (int)ref, (int)ref);
+    }
+}
+
 void bgCreateRoomProps(void) {
     int i;
     ((BgRoomProp **)roomprops)[0] = 0;
@@ -883,11 +932,11 @@ int soundStart(int sound, float *position);
 void particleNewGlass(int mode, unsigned int flags, int texture, int material,
                       const BgSmashVertex *first, const BgSmashVertex *second,
                       const BgSmashVertex *third, const BgSmashVertex *fourth,
-                      const float uv[2], const float direction[3], int room,
+                      const float uv[2], const float direction[3], const float tint[3],
                       const float normal[3], float intensity);
 
 void bgSmashGlass(BgSmashPane *pane, const float position[3], const float normal[3],
-                  const float direction[3], int room, float intensity) {
+                  const float direction[3], const float tint[3], float intensity) {
     int sound = newrnd() & 3;
     BgSmashVertex *corner = &pane->vertices[0];
     float edgeA[3];
@@ -910,7 +959,7 @@ void bgSmashGlass(BgSmashPane *pane, const float position[3], const float normal
             (edgeB[0] * edgeB[0] + edgeB[1] * edgeB[1] + edgeB[2] * edgeB[2]);
     particleNewGlass(0, pane->flags, ((int (*)[4])leveltextures)[pane->texture][0], pane->material,
                      &pane->vertices[1], corner, &pane->vertices[2], &pane->vertices[3],
-                     uv, direction, room, normal, intensity);
+                     uv, direction, tint, normal, intensity);
     pane->hp = -60.0f;
     switch (sound) {
     case 0:
@@ -928,9 +977,110 @@ void bgSmashGlass(BgSmashPane *pane, const float position[3], const float normal
     }
 }
 
-__asm__(".include \"asm/fn/bgGlassSwipeTestRoom.s\"");
+typedef struct {
+    unsigned char pad00[8];
+    int type;
+    int room;
+    unsigned int flags;
+    unsigned char pad14[332];
+    int *character;
+} BgSwipeProp;
+
+int bgHittestDistGlass(const float origin[3], const float delta[3], float lengthSquared,
+                      const float a[3], const float b[3], const float c[3], const float d[3],
+                      float hit[3], float normal[3]);
+int bgLineTest(int room, const float origin[3], const float delta[3], int type,
+               float *hit, float *normal, int flags, int mask, void *a8, void *a9);
+void StatsAdd(int stat, int chr, float amount);
+
+void bgGlassSwipeTestRoom(int room, BgSwipeProp *prop, const float origin[3],
+                         const float middle[3], const float end[3]) {
+    BgGlass **panes = levelrooms[room].glass;
+    float delta[3];
+    float lengthSquared;
+    int i;
+
+    if (!panes) {
+        return;
+    }
+    delta[0] = end[0] - origin[0];
+    delta[1] = end[1] - origin[1];
+    delta[2] = end[2] - origin[2];
+    lengthSquared = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2];
+    for (i = 0; panes[i]; i++) {
+        BgSmashPane *pane = (BgSmashPane *)panes[i];
+        float hit[3];
+        float normal[3];
+        if (pane->hp >= 0.0f &&
+            (*bgHittestDistGlass)(origin, delta, lengthSquared, pane->vertices[0].position, pane->vertices[1].position,
+                                  pane->vertices[2].position, pane->vertices[3].position, hit, normal)) {
+            float approach[3];
+            approach[0] = hit[0] - origin[0];
+            approach[1] = hit[1] - origin[1];
+            approach[2] = hit[2] - origin[2];
+            prop->flags &= ~0x20;
+            if (!(*bgLineTest)(prop->room, origin, approach, 0, 0, 0, 0, 0, 0, 0)) {
+                float tint[3] = {1.0f, 1.0f, 1.0f};
+                if (prop->type == 8) {
+                    StatsAdd(32, prop->character[0], 1.0f);
+                }
+                bgSmashGlass(pane, hit, normal, delta, tint, 0.25f);
+            }
+            prop->flags |= 0x20;
+        }
+    }
+}
+
 __asm__(".include \"asm/fn/bgGlassMoveTestRoom.s\"");
-__asm__(".include \"asm/fn/bgGlassLineTestRoom.s\"");
+typedef struct {
+    float position[3];
+    float delta[3];
+    float normal[3];
+    int room;
+    int index;
+} BgGlassHit;
+
+extern BgGlassHit glasshits[];
+extern int glasshitreverse;
+
+void bgGlassLineTestRoom(int room, const float origin[3], const float delta[3], int *count) {
+    BgGlass **panes = levelrooms[room].glass;
+    float lengthSquared;
+    int i;
+    float hit[3];
+    float normal[3];
+
+    if (!panes) {
+        return;
+    }
+    lengthSquared = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2];
+    for (i = 0; panes[i]; i++) {
+        BgSmashPane *pane = (BgSmashPane *)panes[i];
+        if (pane->hp >= 0.0f &&
+            bgHittestDistGlass(origin, delta, lengthSquared, pane->vertices[0].position, pane->vertices[1].position,
+                               pane->vertices[2].position, pane->vertices[3].position, hit, normal)) {
+            if (*count < 5) {
+                int n;
+                glasshits[*count].room = room;
+                glasshits[*count].index = i;
+                n = *count;
+                *count = n + 1;
+                glasshits[n].position[0] = hit[0];
+                glasshits[n].position[1] = hit[1];
+                glasshits[n].position[2] = hit[2];
+                glasshits[n].delta[0] = delta[0];
+                glasshits[n].delta[1] = delta[1];
+                glasshits[n].delta[2] = delta[2];
+                glasshits[n].normal[0] = normal[0];
+                glasshits[n].normal[1] = normal[1];
+                glasshits[n].normal[2] = normal[2];
+            }
+            if (((BgSmashPane *)panes[i])->flags & 0x100) {
+                glasshitreverse = 1;
+            }
+        }
+    }
+}
 __asm__(".include \"asm/fn/bgProcessGlasshits.s\"");
 int bgAmountGlassLeft(void) {
     int i, j;

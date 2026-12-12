@@ -324,11 +324,11 @@ void *lvGetSTORYSetup(int level) {
 }
 
 #if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0600_0828.s\"");
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0600_0760.s\"");
 #elif defined(VERSION_EU)
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0550_0780.s\"");
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0550_06b0.s\"");
 #else
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0550_0778.s\"");
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0550_06b0.s\"");
 #endif
 void *lvGetLevelSetup(int level) {
     void *ret = 0;
@@ -517,7 +517,59 @@ void setupProp(LvSetupProp *p) {
         break;
     }
 }
-__asm__(".include \"asm/fn/lvCheckCreateFlags.s\"");
+int lvCheckCreateFlags(unsigned int flags) {
+    switch (curgameparms[18]) {
+    case 1:
+        if (flags & 0x1) {
+            return 1;
+        }
+        break;
+    case 2:
+        if (flags & 0x2) {
+            return 1;
+        }
+        break;
+    case 3:
+        if (flags & 0x4) {
+            return 1;
+        }
+        break;
+    case 4:
+        if (flags & 0x8) {
+            return 1;
+        }
+        break;
+    case 5:
+        if (flags & 0x10) {
+            return 1;
+        }
+        break;
+    case 6:
+        if (flags & 0x20) {
+            return 1;
+        }
+        break;
+    case 7:
+        if (curgameparms[19] == 0 && (flags & 0x40)) {
+            return 1;
+        }
+        if (curgameparms[19] == 1 && (flags & 0x80)) {
+            return 1;
+        }
+        if (curgameparms[19] == 2 && (flags & 0x100)) {
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.077c_0828.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.06cc_0780.s\"");
+#else
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.06cc_0778.s\"");
+#endif
 
 int lvCheckCreateFlagsChallenge(unsigned int flags) {
     unsigned int f = flags & 0x200;

@@ -101,7 +101,16 @@ void bossMakeAll(void) {
     frontmpgMake();
     mapmakerMake();
 }
-__asm__(".include \"asm/fn/sjeGsSetDefDBuff.s\"");
+void sceGsSetDefDBuff(void *dbuff, short psm, short w, short h, short ztest, short zpsm, short clear);
+
+void sjeGsSetDefDBuff(short psm, short w, short h, short ztest, short zpsm, short clear, int fill) {
+    unsigned long *p = (unsigned long *)db;
+    sceGsSetDefDBuff(p, psm, w, h, ztest, zpsm, clear);
+    p[3] = (p[3] & ~0xfffUL) | 676;
+    p[24] = fill;
+    p[54] = fill;
+    p[8] = (p[8] & ~0xfffUL) | ((unsigned long)(unsigned int)p[3] & 0xfff);
+}
 void sjeGsSetHalfOffset(int buf, int dy) {
     void *draw = buf ? (db + 0x150) : (db + 0x60);
     sceGsSetHalfOffset(draw, 2048, 2048, (short)dy);
