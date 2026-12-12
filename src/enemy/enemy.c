@@ -137,8 +137,20 @@ extern EnemySpawn dropspawn[];
 void enemyRestart(void);
 
 __asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
+__asm__(
+    ".pushsection .rodata,\"a\",@progbits\n"
+    ".globl enemyFwdVec\n"
+    ".set enemyFwdVec, . + 0x130\n"
+    ".globl enemySideVec\n"
+    ".set enemySideVec, . + 0x260\n"
+    ".popsection"
+);
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.s\"");
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0000_00ac.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0000_00bc.s\"");
+#endif
 __asm__(
     ".pushsection .sdata,\"aw\",@progbits\n"
     ".globl enemyTargetMaxDist\n"
@@ -196,9 +208,64 @@ void updateNPCPadPos(Enemy *e) {
         c->unka84 = 0;
     }
 }
-__asm__(".include \"asm/fn/checkProgress.s\"");
+
+#define AT_F(p, o) (*(float *)((char *)(p) + (o)))
+#define AT_I(p, o) (*(int *)((char *)(p) + (o)))
+void checkProgress(Enemy *e) {
+    EnemyChr *c = e->chr;
+    float dx, dy, dz;
+    c->unka90 &= ~1;
+    if (AT_F(c, 2896) < 0.75f) {
+        return;
+    }
+    dx = e->pos[0] - AT_F(c, 2988);
+    dy = e->pos[1] - AT_F(c, 2992);
+    dz = e->pos[2] - AT_F(c, 2996);
+    if (dx * dx + dy * dy + dz * dz < 0.05f * 0.05f && !(c->unka94 & 8)) {
+        if (c->unka9c != 512) {
+            AT_I(c, 3000) = 0;
+            c->unka90 |= 1;
+        } else {
+            c->unka90 |= 1;
+            AT_I(c, 3000)++;
+        }
+    }
+    AT_F(c, 2896) = 0.0f;
+    AT_F(c, 2988) = e->pos[0];
+    AT_F(c, 2992) = e->pos[1];
+    AT_F(c, 2996) = e->pos[2];
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00b0_0184.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00c0_00d0.s\"");
+#endif
 __asm__(".include \"asm/fn/enemyGunUpdate.s\"");
-__asm__(".include \"asm/fn/enemyDetonateMines.s\"");
+
+#ifdef VERSION_US_1_1
+#define MINE_ARM_TIME 2.0f
+#else
+#define MINE_ARM_TIME 2.65f
+#endif
+void bulletExplodeRemoteMine(void *m);
+void enemyDetonateMines(Enemy *e) {
+    char **mines = (char **)((char *)e->chr + 4544);
+    int i;
+    for (i = 0; i < 20; i++) {
+        char *m = mines[i];
+        if (m && AT_F(m, 72) > MINE_ARM_TIME && AT_F(m, 48) == 0.0f && AT_F(m, 52) == 0.0f && AT_F(m, 56) == 0.0f) {
+            float dx = AT_F(m, 24) - e->pos[0];
+            float dy = AT_F(m, 28) - e->pos[1];
+            float dz = AT_F(m, 32) - e->pos[2];
+            if (dx * dx + dy * dy + dz * dz > 49.0f || AT_F(m, 72) > 6.0f) {
+                bulletExplodeRemoteMine(m);
+            }
+        }
+    }
+}
+#ifndef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.00d4_0198.s\"");
+#endif
 __asm__(".include \"asm/fn/trackTarget.s\"");
 __asm__(".include \"asm/fn/enemyDefend.s\"");
 __asm__(".include \"asm/fn/enemyCycleThroughTargets.s\"");
@@ -271,7 +338,88 @@ __asm__(".include \"asm/fn/enemyAttackObject.s\"");
 __asm__(".include \"asm/fn/enemyTimeSplitterAttack.s\"");
 __asm__(".include \"asm/fn/dying.s\"");
 __asm__(".include \"asm/fn/spawn.s\"");
-__asm__(".include \"asm/fn/findweapon.s\"");
+
+int findNextPad(int *pad);
+void enemySetIdleAnimation(Enemy *e);
+void findweapon(Enemy *e) {
+    EnemyChr *c = e->chr;
+    Enemy *t = (Enemy *)c->unkae4;
+    int flag = 0;
+    int p;
+    if (t && AT_I(t, 8) == 64) {
+        flag = *(int *)t->chr == 4;
+    }
+    if (!flag) {
+        if (c->unk8) {
+            c->unkaa0 = c->unka9c;
+            c->unka9c = 8;
+            c->unkb4c = 0;
+            return;
+        }
+        if (AT_I(c, 440) == 0) {
+            if (c->nextpad < 0 || (AT_I(c, 2792) && !(AT_I(AT_I(c, 2792), 16) & 1))) {
+                Enemy *w = selectWeaponPad(e);
+                AT_I(c, 2792) = (int)w;
+                if (w) {
+                    c->nextpad = AT_I(w->chr, 36);
+                } else {
+                    enemySetMoveMode(e, 8);
+                    enemySetMoveMode(e, 512);
+                    enemySetIdleAnimation(e);
+                    return;
+                }
+            }
+        }
+    }
+    enemySetMoveMode(e, 1);
+    AT_F(c, 2872) = AT_F(c, 2856);
+    if (!flag && (AT_I(c, 332) || AT_I(c, 440))) {
+        c->unkaa0 = c->unka9c;
+        c->unka9c = 128;
+        c->unkb4c = 0;
+        return;
+    }
+    p = findNextPad(&c->pad);
+    if (p == -2) {
+        c->unkaa0 = c->unka9c;
+        c->unka9c = 256;
+        AT_I(c, 2792) = 0;
+        goto clr;
+    }
+    if (p == -1) {
+        if (flag) {
+            c->unkaa0 = c->unka9c;
+            c->unka9c = 128;
+            c->unkb4c = 0;
+            return;
+        }
+        c->nextpad = p;
+        return;
+    }
+    AT_F(c, 2796) = AT_F(&levelpads[p], 12);
+    AT_F(c, 2800) = AT_F(&levelpads[p], 16);
+    AT_F(c, 2804) = AT_F(&levelpads[p], 20);
+    {
+        float dx = e->pos[0] - AT_F(c, 2796);
+        float dy = e->pos[1] - AT_F(c, 2800);
+        float dz = e->pos[2] - AT_F(c, 2804);
+        if (dx * dx + dy * dy + dz * dz < 0.45f * 0.45f) {
+            c->pad = p;
+            c->unk698--;
+        }
+    }
+    if (c->unka90 & 1) {
+        c->unkaa0 = c->unka9c;
+        c->unka9c = 256;
+    clr:
+        c->unkb4c = 0;
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0188_019c.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.019c_01b0.s\"");
+#endif
 
 typedef struct {
     unsigned char pad0[8];
@@ -323,8 +471,6 @@ Enemy *selectWeaponPad(Enemy *e) {
 __asm__(".include \"asm/fn/enemyCheckHealth.s\"");
 __asm__(".include \"asm/fn/selectTarget.s\"");
 
-#define AT_F(p, o) (*(float *)((char *)(p) + (o)))
-#define AT_I(p, o) (*(int *)((char *)(p) + (o)))
 extern float enemyTargetMaxDist[];
 int suggestTarget(Enemy *e, int target, int mode) {
     if (curgameparms[18] == 7) {
@@ -408,7 +554,31 @@ int awareOfTarget(Enemy *e) {
     }
     return 0;
 }
-__asm__(".include \"asm/fn/checkInFront.s\"");
+
+typedef struct { float x, y, z; } EnemyVec;
+extern EnemyVec enemyFwdVec;
+float sqrtf(float x);
+void matrixRotY(float *m, float a);
+void matrixVecRotAligned(float *m, EnemyVec *v);
+int checkInFront(Enemy *e, float *pos, float dot) {
+    float d[3];
+    EnemyVec fwd = enemyFwdVec;
+    float m[16];
+    float len;
+    d[0] = pos[0] - e->pos[0];
+    d[1] = pos[1] - e->pos[1];
+    d[2] = pos[2] - e->pos[2];
+    len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    d[0] *= 1.0f / len;
+    d[1] *= 1.0f / len;
+    d[2] *= 1.0f / len;
+    matrixRotY(m, *(float *)((char *)e + 80) * 3.1415927f / 180.0f);
+    matrixVecRotAligned(m, &fwd);
+    if (d[0] * fwd.x + d[1] * fwd.y + d[2] * fwd.z > dot) {
+        return 1;
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/checkInFrontOfPad.s\"");
 float checkInFrontOfDir(float *a, float *b, float dot) {
     float d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -418,7 +588,32 @@ float checkInFrontOfDir(float *a, float *b, float dot) {
     return -1.0f;
 }
 __asm__(".include \"asm/fn/checkAimingFront.s\"");
-__asm__(".include \"asm/fn/checkSide.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01a0_01a8.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01b4_01bc.s\"");
+#endif
+
+extern EnemyVec enemySideVec;
+int checkSide(Enemy *e, float *pos, float dot) {
+    float d[3];
+    EnemyVec side = enemySideVec;
+    float m[16];
+    d[0] = pos[0] - e->pos[0];
+    d[1] = pos[1] - e->pos[1];
+    d[2] = pos[2] - e->pos[2];
+    matrixRotY(m, *(float *)((char *)e + 80) * 3.1415927f / 180.0f);
+    matrixVecRotAligned(m, &side);
+    if (d[0] * side.x + d[1] * side.y + d[2] * side.z > dot) {
+        return 1;
+    }
+    return 0;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01ac_02b4.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01c0_02c0.s\"");
+#endif
 __asm__(".include \"asm/fn/enemyDie.s\"");
 
 void enemyInformOthers(Enemy *e);
