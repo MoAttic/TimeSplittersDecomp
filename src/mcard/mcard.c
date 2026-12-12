@@ -35,7 +35,13 @@ extern char mcard_host_save_ico[];
 extern char mcard_host_map_ico[];
 extern char mcard_dir_opt[];
 extern char mcard_dir_map[];
-extern char mcard_ps2d[];
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
+/* The icon header string has no label of its own here: it follows write_fd. */
+extern char mcard_write_fd_area[] __asm__("write_fd") __attribute__((aligned(4)));
+#define mcard_ps2d (mcard_write_fd_area + 8)
+#else
+extern char mcard_ps2d[] __attribute__((aligned(4)));
+#endif
 
 extern int mcardresult;
 extern int mcardstate;
@@ -106,11 +112,33 @@ Vec4f ambient __attribute__((section(".data"))) = { { 0.2f, 0.1f, 0.1f, 0.0f } }
 
 extern void makeIconSys(int type);
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/makeIconSys.s\"\n"
-	"\t.popsection\n"
-);
+void makeIconSys(int type)
+{
+	int lf;
+	char *title;
+	char *ico;
+	if (type == 0) {
+		title = mcard_title0;
+		ico = mcard_save_ico;
+		lf = 26;
+	} else {
+		title = mcard_title1;
+		ico = mcard_map_ico;
+		lf = 26;
+	}
+	memset(&mkdir_iconsys, 0, sizeof(sceMcIconSys));
+	memcpy(mkdir_iconsys.Head, mcard_ps2d, 5);
+	strcpy((char *)mkdir_iconsys.TitleName, title);
+	mkdir_iconsys.OffsLF = lf;
+	mkdir_iconsys.TransRate = 48;
+	memcpy(mkdir_iconsys.BgColor, &bgcolor, sizeof(mkdir_iconsys.BgColor));
+	memcpy(mkdir_iconsys.LightDir, &lightdir, sizeof(mkdir_iconsys.LightDir));
+	memcpy(mkdir_iconsys.LightColor, &lightcol, sizeof(mkdir_iconsys.LightColor));
+	memcpy(mkdir_iconsys.Ambient, &ambient, sizeof(mkdir_iconsys.Ambient));
+	strcpy((char *)mkdir_iconsys.FNameView, ico);
+	strcpy((char *)mkdir_iconsys.FNameCopy, ico);
+	strcpy((char *)mkdir_iconsys.FNameDel, ico);
+}
 
 int mcardIconClusters(int type) {
 #ifdef VERSION_US_1_1

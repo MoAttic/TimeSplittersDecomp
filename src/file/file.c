@@ -51,7 +51,84 @@ PackEntry *packfileSeek(const char *name);
 int fileLoadTo(const char *name, void *dst, int size);
 void pause(void);
 
-__asm__(".include \"asm/fn/fileLoadCD.s\"");
+extern void FlushCache(int mode);
+extern int sceCdRead(unsigned int lsn, unsigned int sectors, void *buf, void *mode);
+extern int sceCdSync(int mode);
+extern int sceCdGetError(void);
+extern int scePrintf(const char *fmt, ...);
+extern void bcopy(const void *src, void *dst, int n);
+extern void sceSifWriteBackDCache(void *addr, int size);
+void fileLoadCD(int sector, void *dst, int size)
+{
+	int nsect = size >> 11;
+	int rem = size & 0x7ff;
+	int n, retry, retry2, r, i;
+	rmode[1] = 1;
+	rmode[0] = 0;
+	rmode[2] = 0;
+	FlushCache(0);
+	while (nsect) {
+		n = nsect;
+		if (n > 10240) {
+			n = 10240;
+		}
+		retry = 1;
+		do {
+			while (!sceCdRead(sector, n, dst, rmode)) {
+				scePrintf(rodata_err, sceCdGetError());
+			}
+			do {
+				r = sceCdSync(0);
+				if (r) {
+					i = 0x100000;
+					do {
+						i--;
+						__asm__ __volatile__("nop");
+						__asm__ __volatile__("nop");
+						__asm__ __volatile__("nop");
+						__asm__ __volatile__("nop");
+					} while (i != 0);
+				}
+			} while (r);
+			if (sceCdGetError() == 0) {
+				retry = 0;
+			} else {
+				scePrintf(rodata_r1);
+			}
+		} while (retry);
+		dst = (unsigned char *)dst + (n << 11);
+		nsect -= n;
+		sector += n;
+	}
+	if (rem) {
+		retry2 = 1;
+		do {
+			while (!sceCdRead(sector, 1, oneblockbuffer, rmode)) {
+				scePrintf(rodata_err, sceCdGetError());
+			}
+			do {
+				r = sceCdSync(0);
+				if (r) {
+					i = 0x100000;
+					do {
+						i--;
+						__asm__ __volatile__("nop");
+						__asm__ __volatile__("nop");
+						__asm__ __volatile__("nop");
+						__asm__ __volatile__("nop");
+					} while (i != 0);
+				}
+			} while (r);
+			if (sceCdGetError() == 0) {
+				retry2 = 0;
+			} else {
+				scePrintf(rodata_r2);
+			}
+		} while (retry2);
+		bcopy(oneblockbuffer, dst, rem);
+		sceSifWriteBackDCache(dst, rem);
+	}
+}
 __asm__(".include \"asm/fn/packfileLoad.s\"");
 extern int strcmp(const char *left, const char *right);
 extern char *strncpy(char *dst, const char *src, unsigned int n);

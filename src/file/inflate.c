@@ -82,8 +82,102 @@ void AllocReset(void)
 	spadalloc = 0x70000000;
 }
 
+struct huft {
+	unsigned char e;
+	unsigned char b;
+	union {
+		unsigned short n;
+		struct huft *t;
+	} v;
+};
+#define NEEDBITS(n) while (k < (n)) { if ((unsigned int)inptr < insize) { b |= (unsigned int)inbuf[inptr++] << k; } else { b |= ~0U << k; } k += 8; }
+#define DUMPBITS(n) { b >>= (n); k -= (n); }
+void FlushOut(void);
+
 __asm__(".include \"asm/fn/huft_build.s\"");
-__asm__(".include \"asm/fn/inflate_codes.s\"");
+int inflate_codes(void *tlp, void *tdp, int bl, int bd)
+{
+	unsigned int e;
+	unsigned int n, d;
+	unsigned int w;
+	struct huft *t;
+	unsigned int ml, md;
+	unsigned int b;
+	unsigned int k;
+	struct huft *tl = tlp;
+	struct huft *td = tdp;
+
+	b = bb;
+	k = bk;
+	w = outcnt;
+	ml = mask_bits[bl];
+	md = mask_bits[bd];
+	for (;;) {
+		NEEDBITS((unsigned int)bl)
+		if ((e = (t = tl + ((unsigned int)b & ml))->e) > 16) {
+			do {
+				if (e == 99) {
+					return 1;
+				}
+				DUMPBITS(t->b)
+				e -= 16;
+				NEEDBITS(e)
+			} while ((e = (t = t->v.t + ((unsigned int)b & mask_bits[e]))->e) > 16);
+		}
+		DUMPBITS(t->b)
+		if (e == 16) {
+			slide[w++] = (unsigned char)t->v.n;
+			if (w == 0x8000) {
+				outcnt = w;
+				FlushOut();
+				w = 0;
+			}
+		} else {
+			if (e == 15) {
+				break;
+			}
+			NEEDBITS(e)
+			n = t->v.n + ((unsigned int)b & mask_bits[e]);
+			DUMPBITS(e)
+			NEEDBITS((unsigned int)bd)
+			if ((e = (t = td + ((unsigned int)b & md))->e) > 16) {
+				do {
+					if (e == 99) {
+						return 1;
+					}
+					DUMPBITS(t->b)
+					e -= 16;
+					NEEDBITS(e)
+				} while ((e = (t = t->v.t + ((unsigned int)b & mask_bits[e]))->e) > 16);
+			}
+			DUMPBITS(t->b)
+			NEEDBITS(e)
+			d = w - t->v.n - ((unsigned int)b & mask_bits[e]);
+			DUMPBITS(e)
+			do {
+				n -= (e = (e = 0x8000 - ((d &= 0x7fff) > w ? d : w)) > n ? n : e);
+				if (w - d >= e) {
+					memcpy(slide + w, slide + d, e);
+					w += e;
+					d += e;
+				} else {
+					do {
+						slide[w++] = slide[d++];
+					} while (--e);
+				}
+				if (w == 0x8000) {
+					outcnt = w;
+					FlushOut();
+					w = 0;
+				}
+			} while (n);
+		}
+	}
+	outcnt = w;
+	bb = b;
+	bk = k;
+	return 0;
+}
 void FlushOut(void);
 
 int inflate_stored(void)
@@ -184,7 +278,114 @@ int inflate_fixed(void)
 	return inflate_codes(literalTable, distanceTable, literalBits, distanceBits) != 0;
 }
 
-__asm__(".include \"asm/fn/inflate_dynamic.s\"");
+int inflate_dynamic(void)
+{
+	int i;
+	unsigned int j;
+	unsigned int l;
+	unsigned int m;
+	unsigned int n;
+	struct huft *tl;
+	struct huft *td;
+	int bl;
+	int bd;
+	unsigned int nb;
+	unsigned int nl;
+	unsigned int nd;
+	unsigned int ll[286 + 30];
+	unsigned int b;
+	unsigned int k;
+
+	b = bb;
+	k = bk;
+	NEEDBITS(5)
+	nl = 257 + ((unsigned int)b & 0x1f);
+	DUMPBITS(5)
+	NEEDBITS(5)
+	nd = 1 + ((unsigned int)b & 0x1f);
+	DUMPBITS(5)
+	NEEDBITS(4)
+	nb = 4 + ((unsigned int)b & 0xf);
+	DUMPBITS(4)
+	if (nl > 286 || nd > 30) {
+		return 1;
+	}
+	for (j = 0; j < nb; j++) {
+		NEEDBITS(3)
+		ll[border[j]] = (unsigned int)b & 7;
+		DUMPBITS(3)
+	}
+	for (; j < 19; j++) {
+		ll[border[j]] = 0;
+	}
+	bl = 7;
+	if ((i = huft_build(ll, 19, 19, 0, 0, (void **)&tl, &bl)) != 0) {
+		return i;
+	}
+	n = nl + nd;
+	m = mask_bits[bl];
+	i = l = 0;
+	while ((unsigned int)i < n) {
+		NEEDBITS((unsigned int)bl)
+		j = (td = tl + ((unsigned int)b & m))->b;
+		DUMPBITS(j)
+		j = td->v.n;
+		if (j < 16) {
+			ll[i++] = l = j;
+		} else if (j == 16) {
+			NEEDBITS(2)
+			j = 3 + ((unsigned int)b & 3);
+			DUMPBITS(2)
+			if ((unsigned int)i + j > n) {
+				return 1;
+			}
+			while (j--) {
+				ll[i++] = l;
+			}
+		} else if (j == 17) {
+			NEEDBITS(3)
+			j = 3 + ((unsigned int)b & 7);
+			DUMPBITS(3)
+			if ((unsigned int)i + j > n) {
+				return 1;
+			}
+			while (j--) {
+				ll[i++] = 0;
+			}
+			l = 0;
+		} else {
+			NEEDBITS(7)
+			j = 11 + ((unsigned int)b & 0x7f);
+			DUMPBITS(7)
+			if ((unsigned int)i + j > n) {
+				return 1;
+			}
+			while (j--) {
+				ll[i++] = 0;
+			}
+			l = 0;
+		}
+	}
+	bb = b;
+	bk = k;
+	bl = lbits;
+	if ((i = huft_build(ll, nl, 257, cplens, cplext, (void **)&tl, &bl)) != 0) {
+		if (i == 1) {
+			exit(1);
+		} else {
+			return i;
+		}
+	}
+	bd = dbits;
+	if ((i = huft_build(ll + nl, nd, 0, cpdist, cpdext, (void **)&td, &bd)) != 0) {
+		if (i == 1) {
+			exit(1);
+		} else {
+			return i;
+		}
+	}
+	return inflate_codes(tl, td, bl, bd) != 0;
+}
 
 int inflate_block(int *last)
 {

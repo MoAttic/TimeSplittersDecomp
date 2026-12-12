@@ -279,7 +279,44 @@ void soundBatchReset(void) {
 __asm__(".include \"asm/fn/soundCalcVol.s\"");
 __asm__(".include \"asm/fn/announceTick.s\"");
 __asm__(".include \"asm/fn/soundTick.s\"");
-__asm__(".include \"asm/fn/soundLoad.s\"");
+extern u8 scratchbuffer[];
+extern SoundEntry soundtab[] __asm__("sounds");
+int fileSize(u32 name);
+int fileLoadTo(u32 name, void *dst, int size);
+void sceSifWriteBackDCache(void *addr, int size);
+void InvalidDCache(void *start, void *end);
+void bcopy(const void *src, void *dst, int n);
+void soundLoad(int snd)
+{
+	int size, aligned, len;
+	u8 *data;
+	volatile int i, j;
+	if (soundtab[snd].unk18 != 0) {
+		return;
+	}
+	size = fileSize(soundtab[snd].file);
+	aligned = (size + 63) & 0xffffffc0;
+	sceSifWriteBackDCache(scratchbuffer, aligned);
+	InvalidDCache(scratchbuffer, scratchbuffer + aligned);
+	fileLoadTo(soundtab[snd].file, scratchbuffer, size);
+	len = size - 64;
+	data = scratchbuffer + 64;
+	while (len & 0x3f) {
+		bcopy(data + len - 16, data + len, 16);
+		len += 16;
+	}
+	sceSifWriteBackDCache(data, len);
+	sceSdTransToIOP(data, ioploadbuf, len, 1);
+	soundtab[snd].unk18 = thissoundbuf->cur;
+	soundtab[snd].size = len;
+	thissoundbuf->cur += len;
+	thissoundbuf->rem -= len;
+	sceSdRemote(1, 0x80d0, 1, 0, ioploadbuf, soundtab[snd].unk18, len);
+	sceSdRemote(1, 0x80f0, 1, 1);
+	for (i = 0; i < 1000000; i++) {
+		j = i * i;
+	}
+}
 
 void soundStop(int ch) {
     soundBatchAdd(2, 0x1600 | (ch & 1), 1 << (ch >> 1));
