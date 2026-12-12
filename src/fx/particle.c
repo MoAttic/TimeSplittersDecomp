@@ -50,7 +50,7 @@ void explosionDamage(int arg4, float *pos, int arg6, float *v936, float *v948, i
 
 __asm__(".include \"asm/data/fx/particle.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/rodata.s\"");
-__asm__(".include \"asm/data/fx/particle.c.0/lit4.s\"");
+__asm__(".include \"asm/data/fx/particle.c.0/lit4.0000_0034.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/fx/particle.c.0/sdata.p1.s\"");
@@ -152,8 +152,73 @@ __asm__(".include \"asm/fn/particleNewSpriteSparks.s\"");
 __asm__(".include \"asm/fn/particleNewExplosion.s\"");
 __asm__(".include \"asm/fn/particleNewSmoke.s\"");
 __asm__(".include \"asm/fn/particleNewPulse.s\"");
-__asm__(".include \"asm/fn/particleNewRay.s\"");
-__asm__(".include \"asm/fn/particleNewTracer.s\"");
+typedef struct {
+    int pad0;
+    int unk04;
+    int unk08;
+    float unk0c;
+    float unk10;
+    int unk14;
+    int unk18;
+    unsigned char pad1c[0x2c - 0x1c];
+    int unk2c;
+    int unk30;
+    float unk34;
+    unsigned char pad38[928 - 0x38];
+    float pos[3];
+    float vec[3];
+} PGroup;
+
+PGroup *getgroup(int type);
+
+PGroup *particleNewRay(int a, float *pos, float *vec, int d)
+{
+    register int ra __asm__("$18") = a;
+    PGroup *g = getgroup(13);
+    g->unk0c = 0.0f;
+    g->unk10 = 5.0f;
+    g->unk34 = 0.0f;
+    g->unk14 = ra;
+    g->unk30 = d;
+    g->pos[0] = pos[0];
+    g->pos[1] = pos[1];
+    g->pos[2] = pos[2];
+    g->unk04 = -1;
+    g->vec[0] = vec[0];
+    g->vec[1] = vec[1];
+    g->vec[2] = vec[2];
+    g->unk08 = 0;
+    g->unk18 = 0;
+    g->unk2c = 0;
+    return g;
+}
+
+PGroup *particleNewTracer(int a, float *pos, float *vec, int d)
+{
+    register int ra __asm__("$18") = a;
+    PGroup *g = getgroup(3);
+    g->unk0c = 0.0f;
+    g->unk10 = 0.4f;
+    g->unk34 = 0.0f;
+    g->unk14 = ra;
+    g->unk30 = d;
+    g->pos[0] = pos[0];
+    g->pos[1] = pos[1];
+    g->pos[2] = pos[2];
+    g->unk04 = -1;
+    g->vec[0] = vec[0];
+    g->vec[1] = vec[1];
+    g->vec[2] = vec[2];
+    g->unk08 = 0;
+    g->unk18 = 0;
+    g->unk2c = 0;
+    return g;
+}
+#if defined(VERSION_EU)
+__asm__(".include \"asm/data/fx/particle.c.0/lit4.0038_0140.s\"");
+#else
+__asm__(".include \"asm/data/fx/particle.c.0/lit4.0038_0134.s\"");
+#endif
 __asm__(".include \"asm/fn/particleNewTrail.s\"");
 __asm__(".include \"asm/fn/particleNewManual.s\"");
 __asm__(".include \"asm/fn/particleNewBurst.s\"");

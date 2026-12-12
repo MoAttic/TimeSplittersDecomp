@@ -107,8 +107,20 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x30\
 #else
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x40\n.popsection");
 #endif
-__asm__(".include \"asm/data/hud/hud.c.0/rodata.s\"");
-__asm__(".include \"asm/data/hud/hud.c.0/sdata.s\"");
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_0188.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_0168.s\"");
+#else
+__asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_0178.s\"");
+#endif
+#ifdef VERSION_US_1_1
+extern char hudScoreLabel[];
+__asm__(".pushsection .sdata,\"aw\",@progbits\n.set hudScoreLabel, . + 0x30\n.popsection");
+__asm__(".include \"asm/data/hud/hud.c.0/sdata.0000_0038.s\"");
+#else
+__asm__(".include \"asm/data/hud/hud.c.0/sdata.0000_0030.s\"");
+#endif
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.p1.s\"");
 #endif
@@ -230,7 +242,32 @@ int hudScoreWidth(void) {
     return (curgameparms[18] == 1) ? 100 : 54;
 }
 __asm__(".include \"asm/fn/hudScoreGfx.s\"");
-__asm__(".include \"asm/fn/hudChallengeTimeLeftGfx.s\"");
+extern int cur_language;
+extern char **languages[];
+int GetChallengeTimeLeft(void);
+void hudChallengeTimeLeftGfx(int y)
+{
+    int x = window.x0 + (32 >> window.xwide);
+#ifdef VERSION_EU
+    int t = (GetChallengeTimeLeft() + 49) / 50;
+#else
+    int t = (GetChallengeTimeLeft() + 59) / 60;
+#endif
+    char *s = vafmt("%02d:%02d", t / 60 % 60, t % 60);
+#ifdef VERSION_US_1_1
+    drawValueBox((int)"TIME LEFT", (int)s, x, y, 112, 22, 0x50505080U, 0x7f7f7f80U, 1);
+#else
+    drawValueBox((int)languages[cur_language][812], (int)s, x, y, 112, 22, 0x50505080U, 0x7f7f7f80U, 1);
+#endif
+}
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
+__asm__(".pushsection .rodata,\"a\",@progbits\n\t.p2align 3\n\t.popsection");
+#endif
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/hud/hud.c.0/rodata.01a8_01d0.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/hud/hud.c.0/rodata.0178_0190.s\"");
+#endif
 int hudChallengeScoreGfx(int y) {
     int v1, v2;
     int x = window.x0 + (32 >> window.xwide);
@@ -244,7 +281,32 @@ int hudChallengeScoreGfx(int y) {
         return 1;
     }
 }
-__asm__(".include \"asm/fn/hudLSScoreGfx.s\"");
+typedef struct {
+    int pad0[5];
+    u32 col;
+    int pad18[56];
+    int score;
+} HudLSData;
+
+void hudLSScoreGfx(int unused, int y, int xoff)
+{
+    int x = window.x0 + (32 >> window.xwide) + xoff;
+#ifdef VERSION_US_1_1
+    drawValueBox((int)hudScoreLabel, (int)vafmt("%d", ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->score), x, y, 125, 22,
+                 ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 1);
+#else
+    drawValueBox((int)languages[cur_language][813], (int)vafmt("%d", ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->score), x, y, 125, 22,
+                 ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 1);
+#endif
+}
+__asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/hud/hud.c.0/sdata.0040_0078.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/hud/hud.c.0/sdata.0038_00a8.s\"");
+#else
+__asm__(".include \"asm/data/hud/hud.c.0/sdata.0038_00a0.s\"");
+#endif
 __asm__(".include \"asm/fn/hudRankGfx.s\"");
 void hudBagIconGfx(int y) {
     HudProp *bag = ((HudPlayerData *)((HudPlayerFull *)currentplayer)->prop->data)->bagprop;

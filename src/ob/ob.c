@@ -173,7 +173,17 @@ void obRestart(void) {
 }
 void obRestart(void);
 
-__asm__(".include \"asm/fn/obReset.s\"");
+void obReset(void)
+{
+    register int size __asm__("$16") = 328;
+    register int mask __asm__("$17") = -16;
+    int n = lvlevelnum == 102 ? 20 : 300;
+    int bytes = n * size;
+    max_instances = n;
+    obinstances = memAlloc(bytes, 1);
+    memset(obinstances, 0, (max_instances * size + 15) & mask);
+    obRestart();
+}
 __asm__(".include \"asm/fn/obMergePolys.s\"");
 __asm__(".include \"asm/fn/obMergeChunkPolys.s\"");
 __asm__(".include \"asm/fn/obCalcChunkBounds.s\"");
