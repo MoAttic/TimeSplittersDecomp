@@ -475,7 +475,111 @@ void gunChrMuzzleOff(GunProp *p, int hand) {
         gh->info->ob->flags &= ~3;
     }
 }
-__asm__(".include \"asm/fn/gunChrUpdate.s\"");
+typedef struct {
+    unsigned char pad0[16];
+    unsigned int flags;
+#ifdef VERSION_US_1_1
+    unsigned char pad14[548 - 20];
+#else
+    unsigned char pad14[564 - 20];
+#endif
+    float pos[3];
+} GcuProp;
+
+typedef struct {
+    int type;
+    int clip[15];
+    GcuProp *prop;
+} GcuHand;
+
+typedef struct {
+    unsigned char pad0[24];
+    int left;
+    int right;
+} GcuSub;
+
+typedef struct {
+    unsigned char pad0[92];
+    GcuSub *sub;
+} GcuObj;
+
+typedef struct {
+    unsigned char pad0[48];
+    float pos[3];
+} GcuPos;
+
+typedef struct {
+    unsigned char pad0[260];
+    int combo;
+    int unk108;
+    GcuHand left;
+    unsigned char padl[108 - 68];
+    GcuHand right;
+    unsigned char padr[3020 - 376 - 68];
+    GcuPos *prop;
+} GcuChr;
+
+typedef struct {
+    unsigned char pad0[32];
+    GcuObj *obj;
+    unsigned char pad24[12];
+    float x, y, z;
+    unsigned char pad3c[352 - 60];
+    GcuChr *chr;
+} GcuOwner;
+
+typedef struct {
+    int unk0;
+    int model;
+    unsigned char pad8[392];
+} GcuGun;
+
+extern int viewguns;
+GcuProp *propNew(int model, float x, float y, float z, float w);
+void propDelete(GcuProp *p);
+void propSetAttached(GcuProp *p, GcuObj *obj, int part, int mode);
+int gunRightHandAble(GunHand *g);
+
+void gunChrUpdate(GcuOwner *p, int left) {
+    GcuChr *chr = p->chr;
+    int gun;
+    GcuHand *h = left ? &chr->left : &chr->right;
+    GunCombo *c = &guncombos[chr->combo];
+    if (left) {
+        gun = c->left;
+    } else {
+        gun = c->right;
+    }
+    if (left) {
+        if (!gunLeftHandAble((GunHand *)chr)) {
+            goto bad;
+        }
+    } else if (!gunRightHandAble((GunHand *)chr)) {
+    bad:
+        gun = -1;
+    }
+    if (h->type != gun) {
+        if (h->prop) {
+            propDelete(h->prop);
+            h->prop = 0;
+        }
+        h->type = gun;
+        if (gun != -1) {
+            h->prop = propNew(((GcuGun *)guns)[gun].model, p->x, p->y, p->z, 0.0f);
+            propSetAttached(h->prop, p->obj, left ? p->obj->sub->left : p->obj->sub->right, left ? 2 : 1);
+            h->prop->pos[0] = chr->prop->pos[0];
+            h->prop->pos[1] = chr->prop->pos[1];
+            h->prop->pos[2] = chr->prop->pos[2];
+        }
+    }
+    if (h->prop) {
+        if (viewguns) {
+            h->prop->flags |= 1;
+        } else {
+            h->prop->flags &= ~1;
+        }
+    }
+}
 __asm__(".include \"asm/fn/gunTick.s\"");
 void chrgunTick(void) {
     int i;

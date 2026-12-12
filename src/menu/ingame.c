@@ -236,6 +236,9 @@ __asm__(".include \"asm/data/menu/ingame.c.0/rodata.0000_01f0.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".pushsection .sdata,\"aw\"\n.set igmQuitText, . + 0x140\n.popsection");
 #endif
+#ifndef VERSION_US_1_1
+__asm__(".pushsection .sdata,\"aw\"\n.set igmFmtD, .\n.popsection");
+#endif
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.p1.s\"");
@@ -675,8 +678,84 @@ void pause_pageGfx(void) {
 void pause_pageTick(void) {
 }
 
-__asm__(".include \"asm/fn/drawStoryCompleted.s\"");
 extern int lvlevelnum;
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/fn/drawStoryCompleted.s\"");
+#else
+extern int gameframe;
+extern int tickframenum;
+extern int lvnumplayers;
+char *gameFormatTime(int t);
+
+typedef struct {
+    int solo[3];
+    int coop[3];
+    int pad[3];
+} DscLevel;
+
+typedef struct {
+    u8 pad0[328];
+    DscLevel levels[1];
+} DscStats;
+
+DscStats *statsGet(void);
+
+void drawStoryCompleted(void) {
+    int sel;
+    int font;
+    int frame;
+    int y0;
+    int y;
+    const char *text;
+    int width;
+    u32 colour;
+    int best;
+    sel = ilinkGetNumLocalPlayers() > 1 ? 0 : 2;
+    ilinkGetNumLocalPlayers();
+    font = textSelect(sel);
+    frame = gameframe;
+    y0 = window.y0 + (window.ywide ? 20 : 38);
+    y = window.ywide ? y0 + 9 : y0 + 14;
+    text = languages[cur_language][450];
+    width = textWidth(text);
+    textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
+    y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 2 : 16);
+    colour = menuitem_fgcol;
+    textSelect(1);
+    if (curgameparms.flags & (0x40000000 << *front)) {
+        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
+        text = languages[cur_language][454];
+        colour = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x50505080;
+    } else {
+        text = languages[cur_language][452];
+    }
+    width = textWidth(text);
+    textOutline(window.xc - width / 2, y, text, colour, 0x50);
+    y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
+    textSelect(sel);
+    text = gameFormatTime(frame);
+    width = textWidth(text);
+    textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
+    y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 2 : 10);
+    if (!(curgameparms.flags & (0x40000000 << *front))) {
+        if (lvnumplayers == 1) {
+            best = statsGet()->levels[lvlevelnum].solo[((int *)&curgameparms)[19]];
+        } else {
+            best = statsGet()->levels[lvlevelnum].coop[((int *)&curgameparms)[19]];
+        }
+        textSelect(1);
+        text = languages[cur_language][453];
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, menuitem_fgcol, 0x50);
+        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
+        textSelect(sel);
+        text = gameFormatTime(best);
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
+    }
+    textSelect(font);
+}
+#endif
 #ifdef VERSION_US_1_1
 __asm__(".set igmBriefingAnkh, igmPauseText + 0x50");
 extern const char igmBriefingAnkh[];
@@ -741,7 +820,64 @@ __asm__(".include \"asm/data/menu/ingame.c.0/rodata.07b8_09b0.s\"");
 #else
 __asm__(".include \"asm/data/menu/ingame.c.0/rodata.0088_0120.s\"");
 #endif
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/drawStoryNotCompleted.s\"");
+#else
+extern int gameframe;
+char *gameFormatBagTagTime(int t);
+int guiDrawFormattedText(const char *text, int x, int y, int a, u32 fg, u32 bg);
+
+void drawStoryNotCompleted(void) {
+    int sel;
+    int split;
+    int font;
+    int y0;
+    int y;
+    const char *text;
+    int width;
+    sel = ilinkGetNumLocalPlayers() > 1 ? 0 : 2;
+    split = ilinkGetNumLocalPlayers() > 1;
+    font = textSelect(sel);
+    y0 = window.y0 + (window.ywide ? 20 : 38);
+    y = window.ywide ? y0 + 10 : y0 + 20;
+    if (gamestate == 3 && currentplayer[74] != 4) {
+        text = languages[cur_language][448];
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
+        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 2 : 16);
+        guiDrawFormattedText(StoryGetBriefing(), 0, y, split, menuitem_fgcol, menuitem_bgcol);
+        {
+            register IgmWindow *w asm("$2") = &window;
+            y = w->ywide ? y + 28 : y + 48;
+        }
+        textSelect(1);
+        text = languages[cur_language][449];
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, menuitem_fgcol, 0x50);
+        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
+        textSelect(sel);
+        text = gameFormatBagTagTime(gameframe);
+        fontflags |= 2;
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
+        fontflags &= ~2;
+    } else {
+        text = languages[cur_language][451];
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, 0x7f202080, 0x50);
+        y += window.ywide ? 2 : 16;
+        if (*currentplayer == 0 && (curgameparms.flags & 0x20000000)) {
+            drawRetryQuit(window.ywide ? window.y1 - 30 : window.y1 - 56);
+        } else {
+            text = languages[cur_language][422];
+            textSelect(split);
+            width = textWidth(text);
+            textOutline(window.xc - width / 2, window.y1 - 30, text, menuitem_fgcol, menuitem_bgcol);
+        }
+    }
+    textSelect(font);
+}
+#endif
 void story_pageGfx(void) {
     if ((curgameparms.flags & 0x10000000) && ((IgmPlayer *)currentplayer)->state != 4) {
         drawStoryCompleted();
@@ -766,11 +902,122 @@ static void story_pageTick(void) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/drawEscortCompleted.s\"");
+#else
+typedef struct {
+    u8 pad0[520];
+    float timer;
+} EscortState;
+
+typedef struct {
+    EscortState *state;
+    int pad4[4];
+} EscortInfo;
+
+extern EscortInfo escort;
+
+void drawEscortCompleted(void) {
+    int sel;
+    int font;
+    int y0;
+    int y;
+    const char *text;
+    u32 colour;
+    u32 outline;
+    int width;
+    sel = ilinkGetNumLocalPlayers() > 1 ? 0 : 2;
+    ilinkGetNumLocalPlayers();
+    font = textSelect(sel);
+    y0 = window.y0 + (window.ywide ? 20 : 38);
+    y = window.ywide ? y0 + 5 : y0 + 10;
+    if (curgameparms.flags & 0x10000000) {
+        colour = 0x40787880;
+        outline = 0x5080;
+        text = languages[cur_language][455];
+    } else {
+        colour = 0x7f202080;
+        outline = 0x50;
+        text = languages[cur_language][456];
+    }
+    width = textWidth(text);
+    textOutline(window.xc - width / 2, y, text, colour, outline);
+    y += (window.ywide ? 2 : 16) + (curfont->height >> (fontflags & 1));
+    if (!(curgameparms.flags & 0x10000000) && escort.state->timer <= 0.0f) {
+        text = languages[cur_language][458];
+        textSelect(1);
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, menuitem_fgcol, menuitem_bgcol);
+        y += (fontflags & 1) ? (curfont->height >> 1) : curfont->height;
+    }
+    if (*currentplayer == 0) {
+        drawRetryQuit(window.ywide ? window.y1 - 30 : window.y1 - 56);
+    }
+    textSelect(font);
+}
+#endif
 void drawEscortNotCompleted(void) {
 }
 
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/drawLastStand.s\"");
+#else
+typedef struct {
+    u8 pad0[248];
+    int kills;
+} DlsChr;
+
+typedef struct {
+    u8 pad0[352];
+    DlsChr *chr;
+} DlsProp;
+
+typedef struct {
+    u8 pad0[384];
+    DlsProp *prop;
+} DlsPlayer;
+
+extern const char igmFmtD[];
+int guiDrawFormattedText(const char *text, int x, int y, int a, u32 fg, u32 bg);
+char *vafmt(const char *fmt, ...);
+
+void drawLastStand(void) {
+    int y0;
+    int y;
+    const char *text;
+    int width;
+    textSelect(2);
+    y0 = window.y0 + (window.ywide ? 20 : 38);
+    y = window.ywide ? y0 + 7 : y0 + 14;
+    if (gamestate == 3) {
+        text = languages[cur_language][459];
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
+        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 4 : 16);
+        text = (lvlevelnum == 8) ? languages[cur_language][1131] : languages[cur_language][1132];
+        guiDrawFormattedText(text, 0, y, 1, menuitem_fgcol, menuitem_bgcol);
+    } else {
+        text = languages[cur_language][460];
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, 0x7f202080, 0x50);
+        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 4 : 16);
+        textSelect(1);
+        text = languages[cur_language][463];
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, menuitem_fgcol, menuitem_bgcol);
+        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
+        textSelect(2);
+        text = vafmt(igmFmtD, ((DlsPlayer *)currentplayer)->prop->chr->kills);
+        fontflags |= 2;
+        width = textWidth(text);
+        textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
+        fontflags &= ~2;
+        if (*currentplayer == 0) {
+            drawRetryQuit(window.ywide ? window.y1 - 30 : window.y1 - 56);
+        }
+    }
+}
+#endif
 void scores_pageGfx(void) {
     IgmParms *p = &igmparms[*currentplayer];
     int gt = ((int *)&curgameparms)[18];
