@@ -35,7 +35,25 @@ void zoomboxReset(void)
 	texturenum = preloadGetTexName(texturefile)->tex;
 }
 
-__asm__(".include \"asm/fn/zoomboxDraw.s\"");
+void zoomboxDraw(int x0, int y0, int x1, int y1, int fill, int col)
+{
+	x0 -= 8;
+	y0 -= 4;
+	x1 += 8;
+	y1 += 4;
+	if (fill) {
+		dlFillRectangle(x0 + 8, y0 + 4, x1 - 8, y1 - 4);
+	}
+	dlSelectTextureKick(texturenum);
+	dlTextureRectangle(x0, y0, x0 + 8, y0 + 4, 0, 0, 128, 128, col);
+	dlTextureRectangle(x1 - 8, y0, x1, y0 + 4, 256, 0, 384, 128, col);
+	dlTextureRectangle(x0, y1 - 4, x0 + 8, y1, 0, 256, 128, 384, col);
+	dlTextureRectangle(x1 - 8, y1 - 4, x1, y1, 256, 256, 384, 384, col);
+	dlTextureRectangle(x0 + 8, y0, x1 - 8, y0 + 4, 128, 0, 256, 128, col);
+	dlTextureRectangle(x0 + 8, y1 - 4, x1 - 8, y1, 128, 256, 256, 384, col);
+	dlTextureRectangle(x0, y0 + 4, x0 + 8, y1 - 4, 0, 128, 128, 256, col);
+	dlTextureRectangle(x1 - 8, y0 + 4, x1, y1 - 4, 256, 128, 384, 256, col);
+}
 
 void zoomboxInit(int idx, Rect *rect, int fill)
 {

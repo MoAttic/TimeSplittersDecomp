@@ -281,12 +281,8 @@ FrontDef *frontGet(int idx) {
 	return &frontdefs[idx];
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/frontTick.s\"\n"
-	"\t.include \"asm/fn/frontGfx.s\"\n"
-	"\t.popsection\n"
-);
+__asm__(".include \"asm/fn/frontTick.s\"");
+__asm__(".include \"asm/fn/frontGfx.s\"");
 
 void frontEnd(void) {
 	int i;

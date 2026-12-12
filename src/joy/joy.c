@@ -159,7 +159,25 @@ int joyUpdatePorts(void)
 	return count;
 }
 
-__asm__(".include \"asm/fn/joyFixVal.s\"");
+float joyFixVal(int val, float centre)
+{
+	float f;
+	if (val < 128) {
+		f = (val - 128) * 0.0078125f;
+	} else {
+		f = (val - 128) / 127.0f;
+	}
+	if (centre > 0.0f) {
+		if (f < -centre) {
+			return (f + centre) / (1.0f - centre);
+		}
+		if (f > centre) {
+			return (f - centre) / (1.0f - centre);
+		}
+		return 0.0f;
+	}
+	return f;
+}
 void controllerOpen(Controller *c) {
     int i;
     unsigned char *p = &c->shock_right + 5;

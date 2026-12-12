@@ -122,12 +122,8 @@ void mcseqWindowSet(void) {
 	zoomboxSet(0, rect, 10368);
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/mcseq_pageDraw.s\"\n"
-	"\t.include \"asm/fn/mcseq_pageTick.s\"\n"
-	"\t.popsection\n"
-);
+__asm__(".include \"asm/fn/mcseq_pageDraw.s\"");
+__asm__(".include \"asm/fn/mcseq_pageTick.s\"");
 
 void mcseqWindowOpen(void) {
 	mcseqWindowSet();

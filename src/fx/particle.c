@@ -163,7 +163,47 @@ void particleprintsizes(void) {
     }
 }
 #endif
-__asm__(".include \"asm/fn/particleFree.s\"");
+typedef struct PFree {
+    int type;
+    unsigned char pad4[16];
+    struct PFree **owner;
+    unsigned char pad18[36];
+    struct PFree *link;
+    struct PFree *prev;
+    struct PFree *next;
+} PFree;
+void enemyRemoveFromExplosionList(void *p);
+void particleFree(ParticleList *pl) {
+    PFree *p = (PFree *)pl;
+    if (p == 0 || p->type == -1) {
+        return;
+    }
+    if (p->type == 12) {
+        enemyRemoveFromExplosionList(p);
+    }
+    if (p->owner) {
+        *p->owner = 0;
+    }
+    p->owner = 0;
+    if (p->next) {
+        p->next->prev = p->prev;
+    }
+    if (p->prev) {
+        p->prev->next = p->next;
+    }
+    if (p->prev == 0) {
+        usedpgroups[p->type] = (ParticleList *)p->next;
+    }
+    usedpgroupSizes[p->type]--;
+    p->prev = 0;
+    p->next = (PFree *)freepgroups;
+    if (freepgroups) {
+        ((PFree *)freepgroups)->prev = p;
+    }
+    freepgroups = (ParticleList *)p;
+    p->type = -1;
+    particleFree((ParticleList *)p->link);
+}
 ParticleList *getlastinusedlist(int idx) {
     ParticleList *p = usedpgroups[idx];
     if (p != 0) {

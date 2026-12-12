@@ -88,7 +88,53 @@ void decalPreload(void) {
         preloadAddTexName(s_DecalTextures[i].name, 0);
     }
 }
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/decalRestart.s\"");
+#else
+extern int bgNumRooms;
+extern int s_NumGroups;
+extern int s_DecalsToGroup;
+extern int s_NextDecal[];
+extern int s_DecalCreateListRead;
+extern int s_DecalCreateListWrite;
+typedef struct {
+    unsigned char pad0[20];
+    int tex;
+} DecalTexName;
+DecalTexName *preloadGetTexName(char *name);
+void decalRestart(void) {
+    int i;
+    s_MovingPropRoom = bgNumRooms;
+    s_NumGroups = (bgNumRooms + 8) / 8;
+    if (s_NumGroups < 1) {
+        s_NumGroups = 1;
+    }
+    s_DecalsToGroup = s_MaxNumDecals / s_NumGroups;
+    if (s_DecalsToGroup > 75) {
+        s_DecalsToGroup = 75;
+    }
+    for (i = 0; i < s_NumGroups; i++) {
+        s_NextDecal[i] = 0;
+    }
+    for (i = 211; i >= 0; i--) {
+        s_pDecalDrawList[i] = 0;
+    }
+    for (i = 0; i < s_MaxNumDecals; i++) {
+        s_Decals[i].room = -1;
+        s_Decals[i].next = 0;
+        s_Decals[i].prev = 0;
+        s_Decals[i].unkd0 = 0;
+    }
+    for (i = 0; i < 12; i++) {
+        s_DecalTextures[i].id = preloadGetTexName(s_DecalTextures[i].name)->tex;
+    }
+    for (i = 14; i >= 0; i--) {
+        s_DecalCreateList[i].target = 0;
+    }
+    s_DecalCreateListRead = 0;
+    s_DecalCreateListWrite = 0;
+}
+#endif
 #ifdef VERSION_US_1_1
 void decalReset(void) {
     s_Decals = memAlloc(500 * sizeof(Decal), 1);

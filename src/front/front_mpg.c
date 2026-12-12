@@ -1085,7 +1085,40 @@ void chrsetInc(void) {
     } while (gv_chrset.value < 8 && !botsetAvail(gv_chrset.value));
 }
 __asm__(".include \"asm/fn/chrsets_pageTick.s\"");
-__asm__(".include \"asm/fn/checkUnavailableThings.s\"");
+extern int chrlistrow;
+extern int chrlistrowtop;
+extern int gunzlistrow;
+extern int gunzlistrowtop;
+void checkUnavailableThings(void) {
+    int i, j;
+    chrlistrow = 0;
+    chrlistrowtop = 0;
+    gunzlistrow = 0;
+    gunzlistrowtop = 0;
+    if (!weaponsetAvail(8)) {
+        if (gv_weaponset.value - 1 == 8) {
+            gv_weaponset.value = 3;
+        }
+        for (i = 0; i < 5; i++) {
+            if (gunzpack[i] == 32) {
+                for (j = i; j < 4; j++) {
+                    gunzpack[j] = gunzpack[j + 1];
+                }
+                gunzpack[j] = -1;
+            }
+        }
+    }
+    if (gv_chrset.value < 8 && !botsetAvail(gv_chrset.value)) {
+        gv_chrset.value = 0;
+    }
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 10; j++) {
+            if (custombotsets[i][j] >= 0 && !chrAvail(custombotsets[i][j])) {
+                custombotsets[i][j] = -1;
+            }
+        }
+    }
+}
 int numAllowedTeams(void) {
     int i;
     int count = 0;

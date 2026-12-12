@@ -271,7 +271,38 @@ __asm__(
 	"\t.popsection\n"
 );
 #endif
-__asm__(".include \"asm/fn/guiDrawFormattedText.s\"");
+void guiDrawFormattedText(unsigned char *text, int unused, int y, int font, unsigned int col1, unsigned int col2)
+{
+	int old = textSelect(font);
+	unsigned int i = 0;
+	do {
+		unsigned char *s = text + i;
+		unsigned int c1 = col1;
+		unsigned int c2 = col2;
+		unsigned char *nl = (unsigned char *)strchr((char *)s, '\n');
+		if (nl) {
+			*nl = 0;
+		}
+		if (*s == '~') {
+			c1 = 0x40787880;
+			c2 = 0x5080;
+			i++;
+		} else if (*s == '`') {
+			y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) / 2;
+			i++;
+		}
+		s = text + i;
+		if (*s) {
+			textOutline(window.cx - textWidth((char *)s) / 2, y, (char *)s, c1, c2);
+		}
+		i += strlen((char *)s) + 1;
+		y += (fontflags & 1) ? (curfont->h >> 1) : curfont->h;
+		if (nl) {
+			*nl = '\n';
+		}
+	} while (i < strlen((char *)text));
+	textSelect(old);
+}
 
 void guiDrawBox(int x1, int y1, int x2, int y2, unsigned int col, unsigned int fillcol)
 {
