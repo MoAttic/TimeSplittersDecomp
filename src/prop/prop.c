@@ -540,7 +540,83 @@ Prop *propGetAimProp(void) {
     }
     return aimProp;
 }
-__asm__(".include \"asm/fn/propCalculateWalls.s\"");
+typedef struct {
+    unsigned short type;
+    unsigned char pad2[2];
+    float v[8];
+} PropWallData;
+
+__asm__(".pushsection .sdata,\"aw\",@progbits\n"
+        ".set propWallsPi, pivotPi - 12\n"
+        ".set propWallMin, propKeyEntryFormat - 0x18\n"
+        ".set propWallMax, propKeyEntryFormat - 0x14\n"
+        ".popsection");
+extern float propWallsPi;
+extern float propWallMin[];
+extern float propWallMax[];
+void matrixTransRotY(float *matrix, float x, float y, float z, float angle);
+void matrixVecMulAligned(float *matrix, float *vector);
+
+void propCalculateWalls(Prop *p, int animated) {
+    float matrix[16];
+    float a[4];
+    float b[4];
+    PropWallData **walls;
+    int *parts;
+    register PropWallData *source __asm__("$16");
+    register PropWallData *wall __asm__("$17");
+    register float minY __asm__("$f22") = propWallMin[0];
+    register float maxY __asm__("$f21") = propWallMax[0];
+    float height;
+    int i;
+
+    if (p->wallList == 0) {
+        return;
+    }
+    propGetOriginalWalls(p->id, (PropWall ***)&walls, &parts);
+    matrixTransRotY(matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * propWallsPi / 180.0f);
+    for (i = 0; (source = walls[i]) != 0; i++) {
+        height = source->v[3] - source->v[1];
+        a[0] = source->v[0];
+        a[1] = source->v[1];
+        wall = ((PropWallData **)p->wallList)[i];
+        a[2] = source->v[2];
+        b[0] = source->v[4];
+        b[1] = source->v[1];
+        b[2] = source->v[6];
+        if (animated) {
+            matrixVecMulAligned((float *)((char *)p->ob->mtx + parts[i] * 64), a);
+            matrixVecMulAligned((float *)((char *)p->ob->mtx + parts[i] * 64), b);
+        }
+        matrixVecMulAligned(matrix, a);
+        matrixVecMulAligned(matrix, b);
+        wall->type = source->type;
+        wall->v[0] = a[0];
+        wall->v[1] = wall->v[5] = a[1];
+        wall->v[2] = a[2];
+        wall->v[4] = b[0];
+        wall->v[3] = wall->v[7] = b[1] + height;
+        wall->v[6] = b[2];
+        if (p->id == 311) {
+            if (wall->v[1] < minY) {
+                minY = wall->v[1];
+            }
+            if (maxY < wall->v[3]) {
+                maxY = wall->v[3];
+            }
+        }
+    }
+    if (p->id == 311) {
+        for (i = 0; (source = walls[i]) != 0; i++) {
+            PropWallData *w = ((PropWallData **)p->wallList)[i];
+
+            w->v[5] = minY;
+            w->v[1] = minY;
+            w->v[7] = maxY;
+            w->v[3] = maxY;
+        }
+    }
+}
 __asm__(".include \"asm/fn/propCalculateFloors.s\"");
 __asm__(".include \"asm/fn/propCalculateWallsFloorsOriginal.s\"");
 __asm__(".include \"asm/fn/propCalculateCentrePos.s\"");
@@ -1248,7 +1324,95 @@ void bagSecuredMessage(BagChr *character) {
 #endif
     }
 }
-__asm__(".include \"asm/fn/headPropNew.s\"");
+typedef struct {
+    unsigned char pad0[4];
+    short head;
+    unsigned char pad6[3018];
+    int headId;
+} HeadSourceData;
+
+typedef struct {
+    unsigned char pad0[36];
+    void *matrices;
+} HeadSkeleton;
+
+typedef struct {
+    PropObModel *model;
+    unsigned char pad4[88];
+    HeadSkeleton *skeleton;
+} HeadSourceOb;
+
+typedef struct {
+    unsigned char pad0[64];
+    int unk64;
+    float unk68;
+    float unk72;
+    float unk76;
+    float unk80;
+    float unk84;
+    float unk88;
+    float unk92;
+    Prop *owner;
+    float velocity[3];
+} HeadData;
+
+extern float updateframesf;
+void transformHead(PropOb *ob, void *parts, void *matrices);
+int soundDelayStartEx(int snd, float *pos, int vol, int delay);
+
+Prop *headPropNew(Prop *source, float *velocity) {
+    Prop *head;
+    HeadData *data;
+    PropDef *def;
+    PropOb *ob;
+    PropObModel *model;
+    char *parts;
+    register HeadSourceData *sourceData __asm__("$5");
+    signed char *relocated;
+
+    if (source->flags10 & 0x20000000 || ((HeadSourceData *)source->door)->headId == -1) {
+        return 0;
+    }
+    head = propNewAt(((HeadSourceData *)source->door)->headId, source->pos[0], source->pos[1], source->pos[2], 0.0f);
+    relocated = &((signed char *)headrelocated)[0];
+    def = &proptable[head->id];
+    ob = head->ob;
+    model = ob->model;
+    parts = (char *)model - model->numparts * 80;
+    sourceData = (HeadSourceData *)source->door;
+    if (relocated[sourceData->head] == 0) {
+        transformHead(ob, parts, ((HeadSourceOb *)source->ob)->skeleton->matrices);
+        def->unk10[0] = 2;
+        relocated[((HeadSourceData *)source->door)->head] = 1;
+    }
+    data = (HeadData *)head->door;
+    data->unk68 = 4.0f;
+    source->flags10 |= 0x20000000;
+    data->owner = source;
+    data->unk64 = 0;
+#ifdef VERSION_US_1_1
+    data->velocity[0] = velocity[0];
+    data->velocity[1] = velocity[1];
+    data->velocity[2] = velocity[2];
+#else
+    head->flags10 = (head->flags10 & 0xfffffffe) | 0x40000000;
+    data->velocity[0] = velocity[0] / updateframesf;
+    data->velocity[1] = velocity[1] / updateframesf;
+    data->velocity[2] = velocity[2] / updateframesf;
+#endif
+    data->unk84 = 0.0f;
+    data->unk88 = 0.0f;
+    data->unk92 = 0.0f;
+    data->unk72 = 0.0f;
+    data->unk76 = 0.0f;
+    data->unk80 = 0.0f;
+#ifdef VERSION_US_1_1
+    head->flags10 = (head->flags10 & 0xfffffffe) | 0x40000000;
+#endif
+    soundDelayStartEx(211, 0, 15, 0);
+    head->room = data->owner->room;
+    return head;
+}
 __asm__(".include \"asm/fn/headPropTick.s\"");
 __asm__(".include \"asm/fn/doorPropTick.s\"");
 void doorLock(int idx) {

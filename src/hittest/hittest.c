@@ -13,7 +13,89 @@ __asm__(".include \"asm/data/hittest/hittest.c.0/lit4.s\"");
 __asm__(".include \"asm/data/hittest/hittest.c.0/sdata.s\"");
 
 __asm__(".include \"asm/fn/hittestMoveCircleToPoint.s\"");
-__asm__(".include \"asm/fn/hittestMoveCircleToLine.s\"");
+float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
+
+__asm__(".macro sqrt.s destination, source\n"
+        ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
+        ".ifc \\destination,$f27\n.word 0x460c06c4\n.endif\n"
+        ".endm\n"
+        ".macro mtc1 source, destination\n"
+        ".ifc \\destination,$f1\n.word 0x44800800\n.endif\n"
+        ".ifc \\destination,$f2\n.word 0x44801000\n.endif\n"
+        ".endm");
+float hittestMoveCircleToLine(float x, float y, float r, float dx, float dy, float ax, float ay,
+        float bx, float by, float *norm) {
+    float len = sqrtf(dx * dx + dy * dy);
+    float unused[4];
+    float lx, ly, inv, l2, qx, qy, proj, il, nx, ny, d0, d1, t;
+
+    if (len == 0.0f) {
+        return 2.0f;
+    }
+    lx = bx - ax;
+    ly = by - ay;
+    inv = 1.0f / len;
+    l2 = lx * lx + ly * ly;
+    if (l2 > 0.0f) {
+        if (ly * dx - lx * dy >= 0.0f) {
+            return 2.0f;
+        }
+        qx = x - ax;
+        qy = y - ay;
+        if (ly * qx - lx * qy < 0.0f) {
+            return 1.0f;
+        }
+        proj = qx * lx + qy * ly;
+        if (proj < 0.0f) {
+            t = hittestMoveCircleToPoint(x, y, r, dx * inv, dy * inv, ax, ay, norm);
+        } else if (l2 < proj) {
+            t = hittestMoveCircleToPoint(x, y, r, dx * inv, dy * inv, bx, by, norm);
+        } else {
+            il = 1.0f / sqrtf(l2);
+            nx = ly * il;
+            ny = -lx * il;
+            if (norm) {
+                norm[0] = nx;
+                norm[1] = ny;
+            }
+            d0 = nx * qx + ny * qy;
+            d1 = nx * (x + dx - ax) + ny * (y + dy - ay);
+            if (d0 != d1) {
+                goto unequal;
+            }
+fail:
+            return 2.0f;
+unequal:
+            if (d0 < d1) {
+                if (r <= d0 || d1 <= -r) {
+                    t = len;
+                } else if (d0 <= -r) {
+                    t = -d0 - r;
+                } else {
+                    goto fail;
+                }
+            } else {
+                if (r <= d1 || d0 <= -r) {
+                    t = len;
+                } else if (r <= d0) {
+                    t = d0 - r;
+                } else {
+                    goto fail;
+                }
+            }
+        }
+    } else {
+        t = hittestMoveCircleToPoint(x, y, r, dx * inv, dy * inv, bx, by, norm);
+    }
+    if (len <= t) {
+        return 1.0f;
+    }
+    if (t <= 0.0f) {
+        return 0.0f;
+    }
+    return t * inv;
+}
+__asm__(".purgem sqrt.s\n.purgem mtc1");
 
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
 
@@ -49,8 +131,226 @@ int hittestBoxBox(float *min1, float *max1, float *min2, float *max2) {
     return 1;
 }
 
-__asm__(".include \"asm/fn/hittestLineBox.s\"");
-__asm__(".include \"asm/fn/hittestLineTri.s\"");
+int hittestLineBox(float *origin, float *direction, float *min, float *max) {
+    register float dx __asm__("$f7");
+    register float lx __asm__("$f3");
+    register float hx __asm__("$f5");
+    register float dy __asm__("$f4");
+    register float ly __asm__("$f2");
+    register float hy __asm__("$f1");
+    register float a __asm__("$f6");
+    register float b __asm__("$f0");
+    register float c __asm__("$f9");
+    register float d __asm__("$f8");
+    register float nearN __asm__("$f10");
+    register float nearD __asm__("$f6");
+    register float farN __asm__("$f8");
+    register float farD __asm__("$f7");
+    register float dz __asm__("$f4");
+    register float lz __asm__("$f1");
+    register float hz __asm__("$f3");
+    register float swap __asm__("$f0");
+
+    {
+        register float zero __asm__("$f4") = 0.0f;
+        register float o __asm__("$f0");
+        register float hi __asm__("$f1");
+        register float lo __asm__("$f2");
+
+        dx = direction[0];
+        o = origin[0];
+        hi = max[0];
+        lo = min[0];
+        hx = hi - o;
+        lx = lo - o;
+        if (dx < zero) {
+            dx = -dx;
+            lx = -lx;
+            hx = -hx;
+        }
+        if (lx < zero && hx < zero) {
+            goto fail;
+        }
+    }
+    if (hx < lx) {
+        swap = lx;
+        lx = hx;
+        hx = swap;
+    }
+    {
+        register float zero __asm__("$f6");
+        register float o __asm__("$f2");
+        register float hi __asm__("$f1");
+        register float lo __asm__("$f0");
+
+        __asm__("mtc1 $0,%0" : "=f" (zero));
+        dy = direction[1];
+        o = origin[1];
+        hi = max[1];
+        lo = min[1];
+        hy = hi - o;
+        ly = lo - o;
+        if (dy < zero) {
+            dy = -dy;
+            ly = -ly;
+            hy = -hy;
+        }
+        if (ly < zero && hy < zero) {
+            goto fail;
+        }
+    }
+    if (hy < ly) {
+        swap = ly;
+        ly = hy;
+        hy = swap;
+    }
+    a = lx * dy;
+    b = ly * dx;
+    c = hx * dy;
+    d = hy * dx;
+    if (b < a) {
+        if (d < a) {
+            goto fail;
+        }
+        nearN = lx;
+        nearD = dx;
+    } else {
+        if (c < b) {
+            goto fail;
+        }
+        nearN = ly;
+        nearD = dy;
+    }
+    if (c < d) {
+        farN = hx;
+    } else {
+        farN = hy;
+        farD = dy;
+    }
+    {
+        register float zero __asm__("$f5") = 0.0f;
+        register float o __asm__("$f2");
+        register float hi __asm__("$f1");
+        register float lo __asm__("$f0");
+
+        dz = direction[2];
+        o = origin[2];
+        hi = max[2];
+        lo = min[2];
+        hz = hi - o;
+        lz = lo - o;
+        if (dz < zero) {
+            dz = -dz;
+            lz = -lz;
+            hz = -hz;
+        }
+        if (lz < zero && hz < zero) {
+            goto fail;
+        }
+    }
+    if (hz < lz) {
+        swap = lz;
+        lz = hz;
+        hz = swap;
+    }
+    {
+        register float t __asm__("$f2") = nearN * dz;
+
+        register float u __asm__("$f0") = lz * nearD;
+
+        if (t < u) {
+            register float v __asm__("$f1") = lz * farD;
+            register float w __asm__("$f0");
+
+            __asm__("" : "+f" (farN) : "f" (v));
+            w = farN * dz;
+
+            if (w < v) {
+fail:
+                return 0;
+            }
+        } else {
+            register float w __asm__("$f0") = hz * nearD;
+
+            if (w < t) {
+                return 0;
+            }
+        }
+        return 1;
+    }
+}
+int hittestLineTri(float *origin, float *dir, float *v0, float *v1, float *v2, float *hitOut, float *normalOut) {
+    float e[3];
+    float w[3];
+    float n[3];
+    float hit[3];
+    float c0[3];
+    float c1[3];
+    float denom, d, t;
+
+    e[0] = v1[0] - v0[0];
+    e[1] = v1[1] - v0[1];
+    e[2] = v1[2] - v0[2];
+    w[0] = v2[0] - v0[0];
+    w[1] = v2[1] - v0[1];
+    w[2] = v2[2] - v0[2];
+    n[0] = e[1] * w[2] - e[2] * w[1];
+    n[1] = e[2] * w[0] - e[0] * w[2];
+    n[2] = e[0] * w[1] - e[1] * w[0];
+    denom = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2];
+    d = n[0] * v0[0] + n[1] * v0[1] + n[2] * v0[2];
+    if (denom == 0.0f) {
+        return 0;
+    }
+    t = (d - (n[0] * origin[0] + n[1] * origin[1] + n[2] * origin[2])) / denom;
+    if (t < 0.0f) {
+        return 0;
+    }
+    hit[0] = origin[0] + t * dir[0];
+    hit[1] = origin[1] + t * dir[1];
+    hit[2] = origin[2] + t * dir[2];
+    w[0] = v1[0] - hit[0];
+    w[1] = v1[1] - hit[1];
+    w[2] = v1[2] - hit[2];
+    c0[0] = e[1] * w[2] - e[2] * w[1];
+    c0[1] = e[2] * w[0] - e[0] * w[2];
+    c0[2] = e[0] * w[1] - e[1] * w[0];
+    e[0] = v2[0] - v1[0];
+    e[1] = v2[1] - v1[1];
+    e[2] = v2[2] - v1[2];
+    w[0] = v2[0] - hit[0];
+    w[1] = v2[1] - hit[1];
+    w[2] = v2[2] - hit[2];
+    c1[0] = e[1] * w[2] - e[2] * w[1];
+    c1[1] = e[2] * w[0] - e[0] * w[2];
+    c1[2] = e[0] * w[1] - e[1] * w[0];
+    if (c0[0] * c1[0] + c0[1] * c1[1] + c0[2] * c1[2] < 0.0f) {
+        return 0;
+    }
+    e[0] = v0[0] - v2[0];
+    e[1] = v0[1] - v2[1];
+    e[2] = v0[2] - v2[2];
+    w[0] = v0[0] - hit[0];
+    w[1] = v0[1] - hit[1];
+    w[2] = v0[2] - hit[2];
+    c1[0] = e[1] * w[2] - e[2] * w[1];
+    c1[1] = e[2] * w[0] - e[0] * w[2];
+    c1[2] = e[0] * w[1] - e[1] * w[0];
+    if (c0[0] * c1[0] + c0[1] * c1[1] + c0[2] * c1[2] < 0.0f) {
+        return 0;
+    }
+    if (hitOut) {
+        hitOut[0] = hit[0];
+        hitOut[1] = hit[1];
+        hitOut[2] = hit[2];
+    }
+    if (normalOut) {
+        normalOut[0] = n[0];
+        normalOut[1] = n[1];
+        normalOut[2] = n[2];
+    }
+    return 1;
+}
 __asm__(".include \"asm/fn/hittestLinePoly.s\"");
 __asm__(".include \"asm/fn/hittestLineCyl.s\"");
 __asm__(".include \"asm/fn/HitTestLineCylinder.s\"");

@@ -65,7 +65,7 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".set bannerDamageAngle, . + 0x458\n"
         ".set swingAxisZ, . + 0x468\n"
         ".popsection");
-__asm__(".include \"asm/data/prop/special.c.0/rodata.0000_04b0.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/rodata.0000_0478.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/lit4.0000_000c.s\"");
 
 /* Anchor the existing literals to .sdata so GNU as emits GP-relative loads. */
@@ -599,9 +599,9 @@ float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, Swi
 }
 __asm__(".purgem sqrt.s");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00e8.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00c8.s\"");
 #else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00e4.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00c4.s\"");
 #endif
 
 void pubsignDamage(SpecialProp *p, float damage, void *source, const float *pos,
@@ -840,7 +840,64 @@ void chandelierPropTick(SpecialProp *p) {
     matrixRotZXY(p->ob->mtx, angles[2] * chandelierPi / 180.0f, 0.0f,
             angles[4] * chandelierPi / 180.0f);
 }
-__asm__(".include \"asm/fn/swingProp.s\"");
+typedef struct {
+    int pad0[2];
+    float angle[3];
+    float velocity[3];
+} SwingData;
+
+/* The R5900 needs no delay after a zero move to the FPU. */
+__asm__(".macro mtc1 source, destination\n"
+        ".ifnc \\source,$0\n.error \"unexpected swing zero source\"\n.endif\n"
+        ".irp f,0,1,2,3,4,5,6,7\n"
+        ".ifc \\destination,$f\\f\n.word 0x44800000 | (\\f << 11)\n.endif\n"
+        ".endr\n"
+        ".endm");
+void swingProp(SpecialProp *p, int part, float stiffness, float damping, float limit) {
+    SwingData *data = (SwingData *)p->data;
+    float old;
+    float force;
+    float angle;
+
+    if (data->velocity[part] > 90.0f) {
+        data->velocity[part] = 90.0f;
+    }
+    if (data->velocity[part] < -90.0f) {
+        data->velocity[part] = -90.0f;
+    }
+    old = data->angle[part];
+    angle = old + data->velocity[part] * damping;
+    data->angle[part] = angle;
+    if (angle < 90.0f) {
+        force = (90.0f - angle) - 90.0f;
+    } else if (angle >= 90.0f && angle < 180.0f) {
+        force = (angle - 90.0f) * 0.9 - 90.0;
+    } else if (data->angle[part] >= 180.0f && data->angle[part] < 270.0f) {
+        force = (data->angle[part] - 180.0f) * 0.9 + 9.0;
+    } else {
+        force = 360.0f - data->angle[part];
+    }
+    data->angle[part] += force / 90.0f * stiffness;
+    if (data->angle[part] >= 360.0f) {
+        data->angle[part] -= 360.0f;
+        old -= 360.0f;
+    }
+    if (data->angle[part] < 0.0f) {
+        data->angle[part] += 360.0f;
+        old += 360.0f;
+    }
+    if (limit != 0.0f && data->angle[part] > limit && data->angle[part] < 180.0) {
+        data->angle[part] = limit;
+    }
+    if (limit != 0.0f) {
+        limit = 360.0f - limit;
+        if (data->angle[part] < limit && data->angle[part] >= 180.0) {
+            data->angle[part] = limit;
+        }
+    }
+    data->velocity[part] = data->angle[part] - old;
+}
+__asm__(".purgem mtc1");
 void polePropTick(SpecialProp *p) {
     p->ry += updateframesf * 1.5f;
     if (p->ry >= 360.0f) {
@@ -886,7 +943,65 @@ void innerwheelsPropTick(SpecialProp *p) {
     p->y = base + g_SinTable[index] * innerWheelAmplitude * direction;
 }
 __asm__(".purgem nop");
-__asm__(".include \"asm/fn/spaceship1PropTick.s\"");
+int newrnd(void);
+void allocateOverrideChunk(SpecialProp *p, int part, int stream, int buffer);
+float (*getOverrideChunk(SpecialProp *p, int part, int stream, int buffer, int *count))[4];
+
+typedef struct {
+    unsigned char pad0[52];
+    const float (*vertices)[4];
+    unsigned char pad38[24];
+} Spaceship1Part;
+
+void spaceship1PropTick(SpecialProp *p) {
+    float frame = (float)gameframe;
+    float *data;
+    int ix, iy, iz;
+    float rz;
+    float previous;
+    const float *old;
+    SpecialObModel *model;
+    const Spaceship1Part *part;
+    float (*chunk)[4];
+    int count;
+
+    ix = (int)(frame * 0.1f * 325.94931f + 0.5f) & 2047;
+    iy = (int)(frame * 0.15f * 325.94931f + 0.5f) & 2047;
+    data = (float *)p->data;
+    model = p->ob->model;
+    part = (const Spaceship1Part *)model - model->numparts;
+    p->x = p->baseX + g_SinTable[ix] * 0.07f * data[8];
+    old = &g_SinTable[(int)((float)(gameframe - updateframesi) * 0.04f * 325.94931f + 0.5f) & 2047];
+    p->y = p->baseY + g_SinTable[iy] * 0.09f * data[8];
+    iz = (int)(frame * 0.04f * 325.94931f + 0.5f) & 2047;
+    p->z = p->baseZ + g_SinTable[iz] * 1.5f * data[8];
+    rz = g_SinTable[iz];
+    __asm__("" : "+r" (old));
+    *(volatile float *)&p->rz = rz;
+    previous = *old;
+    if (rz <= 0.0f) {
+        if (previous > 0.0f) {
+            data[8] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
+        }
+    }
+    p->rz *= data[8];
+    allocateOverrideChunk(p, 0, 1, 2);
+    chunk = getOverrideChunk(p, 0, 1, 2, &count);
+    if (chunk != 0) {
+        float (*destination)[4] = chunk;
+        const float (*source)[4] = part->vertices;
+        int i;
+
+        for (i = 0; i < count; i++) {
+            (*destination)[0] = (*source)[0] + g_SinTable[(int)((float)gameframe * 0.01f * 325.94931f + 0.5f) & 2047];
+            (*destination)[1] = (*source)[1];
+            (*destination)[2] = (*source)[2];
+            (*destination)[3] = (*source)[3];
+            source++;
+            destination++;
+        }
+    }
+}
 void spaceship2PropTick(SpecialProp *p) {
     p->x = p->baseX + g_SinTable[(int)(gameframe * 0.005f * 325.94931f + 0.5f) & 2047] * 3.0f;
     p->y = p->baseY + g_SinTable[(int)(gameframe * 0.003f * 325.94931f + 0.5f) & 2047];
@@ -1146,13 +1261,120 @@ void hologramPropTick(SpecialProp *p) {
     p->ry = p->rx = (float)gameframe * 0.6f;
 }
 __asm__(".purgem sqrt.s");
+void laserPropTick(SpecialProp *p) {
+    unsigned int alpha = (unsigned int)(hologramAlpha * 127.0f);
+    SpecialObModel *model = p->ob->model;
+    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    int k;
+    float t;
+
+    for (k = 0; k < p->ob->model->numparts; k++) {
+        unsigned int *source;
+        unsigned int *colors;
+        int count;
+        int j;
+        const SpecialModelPart *current = &part[k];
+
+        allocateOverrideChunk(p, 0, 1, 4);
+        colors = (unsigned int *)getOverrideChunk(p, 0, 1, 4, &count);
+        source = (unsigned int *)current->colors;
+        for (j = 0; j < count; j++) {
+            unsigned int color = *source++;
+
+            *colors++ = (color & 0xffffff) | ((color & 0xff) + (alpha << 24));
+        }
+        for (j = 0; j < ((const signed char *)current)[6]; j++) {
+        }
+    }
+    t = (float)gameframe * 0.6f;
+    p->rx = g_SinTable[(int)(t * 3.1415927f / 180.0f * 325.94931f + 0.5f) & 2047] * 70.0f;
+    matrixScaleSet(p->ob->mtx, 1.0f,
+            g_SinTable[(int)((t + t + 135.0f) * 3.1415927f / 180.0f * 325.94931f + 0.5f) & 2047] * 0.25f + 0.75f,
+            1.0f);
+}
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0130_0140.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.013c_0140.s\"");
 #else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.012c_013c.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0138_013c.s\"");
 #endif
-__asm__(".include \"asm/fn/laserPropTick.s\"");
-__asm__(".include \"asm/fn/liftPropTick.s\"");
+typedef struct {
+    unsigned char pad0[44];
+    float time;
+    unsigned char pad30[12];
+    float target[3];
+    int moving;
+} LiftData;
+
+float cosf(float x);
+
+__asm__(".macro sqrt.s destination, source\n.word 0x460c0004\n.endm");
+/* The R5900 needs no delay after a zero move to the FPU. */
+__asm__(".macro mtc1 source, destination\n"
+        ".ifnc \\source,$0\n.error \"unexpected lift zero source\"\n.endif\n"
+        ".irp f,0,1,2,3,4,5,6,7\n"
+        ".ifc \\destination,$f\\f\n.word 0x44800000 | (\\f << 11)\n.endif\n"
+        ".endr\n"
+        ".endm");
+void liftPropTick(SpecialProp *p) {
+    LiftData *data = (LiftData *)p->data;
+#ifdef VERSION_EU
+    float step = updateframesf / 50.0f;
+#else
+    float step = updateframesf / 60.0f;
+#endif
+    float delta[3];
+    float t;
+    int i;
+    int moving;
+
+    moving = data->moving;
+    __asm__ ("" : : "f" (step), "r" (moving));
+    if (moving != 0) {
+        data->time += step;
+        delta[0] = data->target[0] - p->baseX;
+        delta[1] = data->target[1] - p->baseY;
+        delta[2] = data->target[2] - p->baseZ;
+        if (data->time > 11.0f) {
+            data->time = -3.0f;
+        }
+        t = data->time;
+        if (t < 0.0f) {
+            p->x = p->baseX;
+            p->y = p->baseY;
+            p->z = p->baseZ;
+        } else if (t >= 4.0f && t < 7.0f) {
+            p->x = data->target[0];
+            p->y = data->target[1];
+            p->z = data->target[2];
+        } else if (t >= 0.0f && t < 4.0f) {
+            float k = 1.0f - (cosf(t * 0.25f * 3.141592653589793) + 1.0f) * 0.5f;
+
+            p->x = p->baseX + delta[0] * k;
+            p->y = p->baseY + delta[1] * k;
+            p->z = p->baseZ + delta[2] * k;
+        } else if (t >= 7.0f) {
+            float k = (cosf((t - 7.0f) * 0.25f * 3.141592653589793) + 1.0f) * 0.5f;
+
+            p->x = p->baseX + delta[0] * k;
+            p->y = p->baseY + delta[1] * k;
+            p->z = p->baseZ + delta[2] * k;
+        }
+    } else {
+        for (i = 0; i < lvnumplayers; i++) {
+            float dx, dz;
+
+            if (chrinfo[i].state == 8192 || chrinfo[i].state == 0) {
+                continue;
+            }
+            dx = chrinfo[i].prop->x - p->x;
+            dz = chrinfo[i].prop->z - p->z;
+            if (sqrtf(dx * dx + dz * dz) < 1.0f) {
+                data->moving = 1;
+            }
+        }
+    }
+}
+__asm__(".purgem sqrt.s\n.purgem mtc1");
 typedef struct {
     unsigned char pad0[44];
     float scale;
