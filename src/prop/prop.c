@@ -125,7 +125,10 @@ typedef struct Prop {
     PropHandler handlers[6];
     unsigned char pad1b0[48];
     int floorList;
-    unsigned char pad1e4[24];
+    int *wallList;
+    int unk1e8;
+    int unk1ec;
+    unsigned char pad1f0[12];
     float boundsCenter[3];
     unsigned char pad208[4];
     float boundsHalfHeight;
@@ -1328,7 +1331,106 @@ void corpsePropTick(Prop *p) {
 void gunPropTick(void) {
 }
 
-__asm__(".include \"asm/fn/droppingPickupPropTick.s\"");
+typedef struct {
+    int mode;
+    unsigned char pad4[32];
+    int unk36;
+    unsigned char pad28[12];
+    float restPos[3];
+    int padIndex;
+    int state;
+    int chrIndex;
+    int timer;
+    float spin[3];
+} PickupDropData;
+
+typedef struct {
+    unsigned char pad0[4];
+    unsigned int flags;
+    unsigned char pad8[20];
+} DropPad;
+
+typedef struct {
+    int unk0;
+    void *pad;
+} DropPadProp;
+
+extern DropPad *dropPads __asm__("levelpads");
+extern unsigned char *chrinfo;
+extern int updateframesi;
+extern float updateframesf;
+DropPadProp *enemyGetPadProp(void);
+void propDropBagOnDrop(void *chr, void *pad, Prop *p);
+
+void droppingPickupPropTick(Prop *p) {
+    PickupDropData *data = (PickupDropData *)p->door;
+    DropPadProp *padProp;
+    register int state __asm__("$4");
+    register int mode __asm__("$3");
+
+    if (p->attached != 0 || p->attachUnk2 != 0 || data == 0) {
+        return;
+    }
+    state = data->state;
+    if (state != 2 || p->ob->mtx == 0) {
+        return;
+    }
+    data->timer -= updateframesi;
+    if (data->timer <= 0) {
+        mode = data->mode;
+        if (mode == state) {
+            soundStart(196, p->pos);
+            if (curgameparms[18] != 7) {
+                p->unk1e8 = 1;
+#ifdef VERSION_EU
+                p->unk1ec = 600;
+#else
+                p->unk1ec = 720;
+#endif
+            }
+            p->pitch = 0;
+            p->rollOffset = 90.0f;
+            mode = data->mode;
+        } else if (mode == 1) {
+            p->pitch = 0;
+            p->rollOffset = 0;
+        }
+        p->pos[0] = data->restPos[0];
+        data->state = 1;
+        {
+            register float restY __asm__("$f1") = data->restPos[1];
+
+            p->pos[1] = restY;
+        }
+        data->unk36 = data->padIndex;
+        /* Keep the mode test's 1 in $2 below the state store so both share one load. */
+        __asm__ volatile ("");
+        p->pos[2] = data->restPos[2];
+        {
+            register int one __asm__("$2") = 1;
+
+            if (mode != one) {
+                return;
+            }
+        }
+        padProp = enemyGetPadProp();
+        if (padProp == 0) {
+            return;
+        }
+        if (data->padIndex >= 0) {
+            dropPads[data->padIndex].flags &= 0xfffeffff;
+        }
+        data->padIndex = -1;
+        propDropBagOnDrop(chrinfo + data->chrIndex * 4624, padProp->pad, p);
+        return;
+    }
+    p->pos[0] += p->fpos[0] * updateframesf;
+    p->pos[1] += p->fpos[1] * updateframesf;
+    p->pos[2] += p->fpos[2] * updateframesf;
+    p->pitch += data->spin[0] * updateframesf;
+    p->yaw += data->spin[1] * updateframesf;
+    p->rollOffset += data->spin[2] * updateframesf;
+}
 __asm__(".include \"asm/fn/propDrop.s\"");
 void propUnattach(Prop *p) {
     p->attachUnk1 = -1;
