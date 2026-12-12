@@ -219,19 +219,41 @@ def is_branch_delay_slot(out, k):
     return False
 
 
+def find_stolen_target_div(lines, start, lbl, d):
+    for pos in range(start, len(lines)):
+        if lines[pos].strip() == lbl + ":":
+            for p in range(pos - 1, start - 1, -1):
+                s = lines[p].strip()
+                if not s or s.startswith("#"):
+                    continue
+                if s.endswith(":") or s.startswith(".include"):
+                    return None
+                c = insn(lines[p])
+                if c:
+                    if c == d and not is_branch_delay_slot(lines, p):
+                        return p
+                    return None
+            return None
+    return None
+
+
 def div_nops(body):
     """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot. That holds
     only in .set noreorder, where the compiler fills the slot itself. After a branch in .set reorder the move is the
     next instruction, not the slot, and the Sony assembler leaves it after the branch with a nop in the slot.
     The Sony assembler puts two nops before every div.s and sqrt.s. When one fills the delay slot of a call or
     unconditional branch, it moves it ahead of the call/branch behind the two nops and fills the slot with the
-    latest independent instruction before it (or, for unconditional b when none exists, the target's first
-    instruction with b retargeted one instruction past it)."""
+    latest independent instruction before it (or, for unconditional b when the compiler stole an identical
+    div.s/sqrt.s from just before the target label, leaves nop in the slot and retargets b before the target's
+    nop nop div.s; otherwise for unconditional b pulls the target's first instruction and retargets b past it)."""
     out = []
+    before_labels = {}
     after_labels = {}
     reorder = True
     n = 0
     while n < len(body):
+        if n in before_labels:
+            out.extend(before_labels[n])
         m = re.match(r"^\.set\s+(no)?reorder$", body[n].strip())
         if m:
             reorder = not m.group(1)
@@ -239,6 +261,26 @@ def div_nops(body):
         if i and i[0] in ("jal", "jalr", "j", "jr", "b") and n + 1 < len(body):
             d = insn(body[n + 1])
             if d and d[0] in ("div.s", "sqrt.s"):
+                if i[0] == "b" and len(i[1]) == 1:
+                    lbl = i[1][0]
+                    new_lbl = "$L_divb_pre_%d" % n
+                    p_fwd = find_stolen_target_div(body, n + 2, lbl, d)
+                    if p_fwd is not None:
+                        before_labels.setdefault(p_fwd, []).append(new_lbl + ":")
+                        out += [body[n].replace(lbl, new_lbl, 1), "\tnop"]
+                        n += 2
+                        continue
+                    p_back = find_stolen_target_div(out, 0, lbl, d)
+                    if p_back is not None:
+                        p_ins = p_back
+                        nops = 0
+                        while p_ins > 0 and nops < 2 and out[p_ins - 1].strip() == "nop":
+                            p_ins -= 1
+                            nops += 1
+                        out.insert(p_ins, new_lbl + ":")
+                        out += [body[n].replace(lbl, new_lbl, 1), "\tnop"]
+                        n += 2
+                        continue
                 tail = [d]
                 k = len(out) - 1
                 while k >= 0:

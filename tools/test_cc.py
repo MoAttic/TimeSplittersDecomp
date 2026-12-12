@@ -135,6 +135,49 @@ class DivNopsDelaySlotTests(unittest.TestCase):
         self.assertEqual(got[1], "\tdaddu\t$4,$17,$0")
         self.assertEqual(got[-1], "\tnop")
 
+    def test_unconditional_branch_with_stolen_target_div_retargets_before_nops(self):
+        body = [
+            "\tjal\tStatsSet",
+            "\tdaddu\t$5,$17,$0",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tb\t$L131",
+            "\tdiv.s\t$f12,$f21,$f22",
+            "\t.set\tmacro",
+            "\t.set\treorder",
+            "$L130:",
+            "\tli\t$4,45",
+            "\tjal\tStatsSet",
+            "\tdaddu\t$5,$17,$0",
+            "\tdiv.s\t$f12,$f21,$f22",
+            "$L131:",
+            "\tdaddu\t$5,$17,$0",
+        ]
+        got = div_nops(body)
+        self.assertEqual(
+            got,
+            [
+                "\tjal\tStatsSet",
+                "\tdaddu\t$5,$17,$0",
+                "\t.set\tnoreorder",
+                "\t.set\tnomacro",
+                "\tb\t$L_divb_pre_4",
+                "\tnop",
+                "\t.set\tmacro",
+                "\t.set\treorder",
+                "$L130:",
+                "\tli\t$4,45",
+                "\tjal\tStatsSet",
+                "\tdaddu\t$5,$17,$0",
+                "$L_divb_pre_4:",
+                "\tnop",
+                "\tnop",
+                "\tdiv.s\t$f12,$f21,$f22",
+                "$L131:",
+                "\tdaddu\t$5,$17,$0",
+            ],
+        )
+
 
 class R5900MultTests(unittest.TestCase):
     def test_wraps_madd_and_assembles_without_hazard_nop(self):
