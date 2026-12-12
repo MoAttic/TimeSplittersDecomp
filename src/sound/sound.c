@@ -69,7 +69,6 @@ void soundRestartAfter(void);
 int soundStartRange(int snd, float *pos, int range, float dist);
 int soundStartLoopRange(int snd, float *pos, float dist);
 
-__asm__(".include \"asm/data/sound/sound.c.0/rodata.s\"");
 
 int soundsplayed_buf[100] __attribute__((section(".bss")));
 SoundBuffer soundbuffers[5] __attribute__((section(".bss")));
@@ -277,8 +276,165 @@ void soundBatchReset(void) {
 }
 
 __asm__(".include \"asm/fn/soundCalcVol.s\"");
-__asm__(".include \"asm/fn/announceTick.s\"");
-__asm__(".include \"asm/fn/soundTick.s\"");
+extern unsigned int newrnd(void);
+extern int updateframesi;
+int soundDelayStartEx(int snd, float *pos, int vol, int delay);
+void announceTick(void)
+{
+	int snd = lastannounce;
+	if (announcecountdown < 0) {
+#ifdef VERSION_EU
+		announcecountdown = (int)(((float)newrnd() * 2.3283064e-10f + 0.5f) * 40.0f) * 50;
+#else
+		announcecountdown = (int)(((float)newrnd() * 2.3283064e-10f + 0.5f) * 40.0f) * 60;
+#endif
+	}
+	announcecountdown -= updateframesi;
+	if (announcecountdown > 0) {
+		return;
+	}
+	if (lvlevelnum == 27) {
+		while (snd == lastannounce) {
+			snd = newrnd() % 26 + 302;
+		}
+	} else if (lvlevelnum == 18) {
+		while (snd == lastannounce) {
+			snd = newrnd() % 13 + 328;
+		}
+	} else if (lvlevelnum == 16) {
+		while (snd == lastannounce) {
+			snd = newrnd() % 16 + 341;
+		}
+	} else if (lvlevelnum == 12) {
+		while (snd == lastannounce) {
+			snd = newrnd() % 24 + 357;
+		}
+	} else if (lvlevelnum == 10) {
+		while (snd == lastannounce) {
+			snd = newrnd() % 2 + 381;
+		}
+	} else if (lvlevelnum == 11) {
+		while (snd == lastannounce) {
+			snd = newrnd() % 2 + 383;
+		}
+	} else {
+		snd = -1;
+	}
+	if (snd >= 0) {
+		soundDelayStartEx(snd, 0, 0, 0);
+	}
+	lastannounce = snd;
+}
+typedef struct {
+	int pad0;
+	u32 file;
+	u16 pad8[7];
+	u16 flags;
+	u32 unk18;
+	void * data;
+	int size;
+} SoundSlot;
+extern SoundSlot soundslots[] __asm__("sounds");
+extern int tickframesi;
+extern void announceTick(void);
+void *fileGetMem(u32 name);
+int soundStart(int snd, float *pos);
+extern void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float dist, int range);
+void soundBatchAdd(u16 cmd, u16 reg, u32 val);
+void soundBatchExec(void);
+void soundBatchReset(void);
+void soundTick(void)
+{
+	int i;
+	DelaySound *d;
+	void *mem;
+	int left, right;
+	announceTick();
+	for (i = 0; i < 10; i++) {
+		d = &delaysounds[i];
+		switch (d->active) {
+		case 0:
+			break;
+		case 1:
+			if ((d->vol -= tickframesi) > 0) {
+				break;
+			}
+			if (soundslots[d->snd].flags & 0x12) {
+				d->active = 2;
+			} else {
+				d->active = 6;
+			}
+			break;
+		case 2:
+			if (transinprogress) {
+				break;
+			}
+			transinprogress = 1;
+			if (soundslots[d->snd].data == 0) {
+				mem = fileGetMem(soundslots[d->snd].file);
+				if (mem) {
+					soundslots[d->snd].data = mem;
+					soundslots[d->snd].size = fileSize(soundslots[d->snd].file);
+				} else {
+					d->delay = 0;
+				}
+			}
+			sceSdTransToIOP(soundslots[d->snd].data, ioploadbuf, soundslots[d->snd].size + 64, 1);
+			d->active = 3;
+			break;
+		case 3:
+			d->active = 4;
+			break;
+		case 4:
+			if (soundslots[d->snd].flags & 0x10) {
+				soundSelectBuffer(3);
+				soundResetBuffer(3);
+			} else {
+				s_demandbuf = 1 - s_demandbuf;
+				soundSelectBuffer(s_demandbuf + 1);
+				soundResetBuffer(s_demandbuf + 1);
+			}
+			soundslots[d->snd].unk18 = thissoundbuf->cur;
+			if (soundslots[d->snd].size <= 0) {
+				d->active = 0;
+			} else {
+				sceSdRemote(1, 0x80d0, 1, 0, ioploadbuf + 64, soundslots[d->snd].unk18, soundslots[d->snd].size);
+				d->active = 5;
+			}
+			soundSelectBuffer(0);
+			break;
+		case 5:
+			if (lvlevelnum == 102) {
+				sceSdRemote(1, 0x80f0, 1, 1);
+			}
+			transinprogress = 0;
+			d->active = 6;
+			break;
+		case 6:
+			if (soundslots[d->snd].flags & 2) {
+				soundSetChannel(0, s_demandbuf ? 2 : 3);
+			} else if (soundslots[d->snd].flags & 0x10) {
+				soundSetChannel(0, 4);
+			}
+			d->ch = soundStart(d->snd, d->haspos ? d->pos : 0);
+			if (soundslots[d->snd].flags & 0x12) {
+				soundSetChannel(-1, -1);
+			}
+			d->active = 0;
+			break;
+		}
+	}
+	for (i = 0; i < numloopsounds; i++) {
+		LoopSound *l = &loopsounds[i];
+		if (l->active) {
+			soundCalcVol(l->snd, l->pos, &left, &right, l->dist, 0);
+			soundBatchAdd(1, (i + 5) << 1, left);
+			soundBatchAdd(1, ((i + 5) << 1) | 0x100, right);
+		}
+	}
+	soundBatchExec();
+	soundBatchReset();
+}
 extern u8 scratchbuffer[];
 extern SoundEntry soundtab[] __asm__("sounds");
 int fileSize(u32 name);

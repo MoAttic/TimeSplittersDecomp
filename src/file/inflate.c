@@ -3,7 +3,8 @@ extern void exit(int code);
 extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern unsigned char scratchbuffer[];
 
-extern int huft_build(unsigned int *, unsigned int, unsigned int, unsigned short *, unsigned short *, void **, int *);
+struct huft;
+extern int huft_build(unsigned int *, unsigned int, unsigned int, unsigned short *, unsigned short *, struct huft **, int *);
 extern int inflate_codes(void *, void *, int, int);
 extern int inflate_stored(void);
 extern int inflate_fixed(void);
@@ -243,9 +244,9 @@ int inflate_stored(void)
 int inflate_fixed(void)
 {
 	unsigned int lengths[288];
-	void *literalTable;
+	struct huft *literalTable;
 	int literalBits;
-	void *distanceTable;
+	struct huft *distanceTable;
 	int distanceBits;
 	int i;
 	int status;
@@ -319,7 +320,7 @@ int inflate_dynamic(void)
 		ll[border[j]] = 0;
 	}
 	bl = 7;
-	if ((i = huft_build(ll, 19, 19, 0, 0, (void **)&tl, &bl)) != 0) {
+	if ((i = huft_build(ll, 19, 19, 0, 0, &tl, &bl)) != 0) {
 		return i;
 	}
 	n = nl + nd;
@@ -369,7 +370,7 @@ int inflate_dynamic(void)
 	bb = b;
 	bk = k;
 	bl = lbits;
-	if ((i = huft_build(ll, nl, 257, cplens, cplext, (void **)&tl, &bl)) != 0) {
+	if ((i = huft_build(ll, nl, 257, cplens, cplext, &tl, &bl)) != 0) {
 		if (i == 1) {
 			exit(1);
 		} else {
@@ -377,7 +378,7 @@ int inflate_dynamic(void)
 		}
 	}
 	bd = dbits;
-	if ((i = huft_build(ll + nl, nd, 0, cpdist, cpdext, (void **)&td, &bd)) != 0) {
+	if ((i = huft_build(ll + nl, nd, 0, cpdist, cpdext, &td, &bd)) != 0) {
 		if (i == 1) {
 			exit(1);
 		} else {

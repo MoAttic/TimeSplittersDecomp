@@ -143,7 +143,7 @@ int fileSize(const char *name);
 void fileCopy(const char *src, const char *dst);
 void fileSave(const char *name, void *buf, int len);
 double pow(double x, double y);
-void dlSetBlend(int mode);
+int dlSetBlend(int mode);
 int joyNewBut(int pad);
 int soundStart(int s, int flag);
 MenuItem *menuitem(Menu *m, int id);
@@ -188,7 +188,7 @@ extern StWindow window;
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/sound/soundtool.c.0/data.s\"");
-__asm__("\t.pushsection .rodata,\"a\",@progbits\n_st_rodata_start:\n\t.popsection\n.include \"asm/data/sound/soundtool.c.0/rodata.s\"");
+__asm__("\t.pushsection .rodata,\"a\",@progbits\n_st_rodata_start:\n\t.popsection\n.include \"asm/data/sound/soundtool.c.0/rodata.0000_3438.s\"");
 __asm__(".include \"asm/data/sound/soundtool.c.0/sdata.s\"");
 __asm__(".include \"asm/data/sound/soundtool.c.0/lit4.s\"");
 extern const char _st_rodata_start[];
@@ -207,12 +207,12 @@ extern int envmax[6];
 extern GvVal gv_volume;
 extern Menu main_menu;
 extern MenuItem i0000[12];
+extern Menu soundselect_menu;
+extern MenuItem soundselect_menuitems[21];
 extern PageDef main_page __asm__("main_page__0031e450");
 #else
 #ifdef VERSION_EU
 __asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0000_0218.s\"");
-#else
-__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0000_0220.s\"");
 #endif
 __asm__(".include \"asm/data/sound/soundtool.c.0/lit4.s\"");
 
@@ -252,7 +252,31 @@ struct {
 } snd __attribute__((section(".sdata"))) = {0, 0, {0, 0}, 0x000a3b7d, 0, "%s.bak"};
 #endif
 
+#ifdef VERSION_EU
+/* The scale constant of this function lies in the sounddata.c range of the EU unit table. */
 __asm__(".include \"asm/fn/calcPitches.s\"");
+#else
+void calcPitches(void)
+{
+	int oct, note, i;
+	u16 *p = pitches;
+	float f;
+	for (oct = -3; oct < 3; oct++) {
+		for (note = 0; note < 12; note++) {
+			f = oct * 12 + note;
+			for (i = 7; i >= 0; i--) {
+				*p++ = pow(2.0, f / 12.0f) * 1877.0;
+				f += 0.125f;
+			}
+		}
+	}
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.3440_3770.s\"");
+#else
+__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0008_0220.s\"");
+#endif
+#endif
 
 int getNote(u16 pitch) {
     int i;
@@ -388,7 +412,74 @@ void soundselect_pageDraw(PageInfo *page) {
 }
 #endif
 
-__asm__(".include \"asm/fn/soundselect_pageTick.s\"");
+/* The "%d" format string has no label of its own: it is the sdata string eight bytes past first_sound. */
+extern char st_first_sound_area[] __asm__("first_sound");
+#define st_s_num (st_first_sound_area + 8)
+void soundselect_pageTick(PageInfo *page)
+{
+	int i, n;
+	if (first_sound == 0x80000000) {
+		page->cur = snd.cursound % 10 + 1;
+		first_sound = snd.cursound - snd.cursound % 10;
+	}
+	if ((joyNewBut(0) & 0x800) && page->cur - 1 + first_sound < 1215) {
+		soundStart(page->cur - 1 + first_sound, 0);
+	}
+	if (joyNewBut(0) & 0x8000) {
+	up:
+		first_sound -= 10;
+		if (first_sound < 0) {
+			first_sound = 1210;
+			page->cur = 6;
+		} else if (first_sound + page->cur - 1 >= 1215) {
+			page->cur = 6;
+		}
+	} else if (joyNewBut(0) & 0x2000) {
+	down:
+		first_sound += 10;
+		if (first_sound >= 1215) {
+			first_sound = 0;
+		} else if (first_sound + page->cur - 1 >= 1215) {
+			page->cur = 6;
+		}
+	} else if (front->joyflags & 8) {
+		if (first_sound + 10 < 1215) {
+			if (page->cur == 10) {
+				front->joyflags &= ~8;
+				page->cur = 1;
+				goto down;
+			}
+		} else if (first_sound + page->cur >= 1215) {
+			first_sound = 0;
+			front->joyflags &= ~8;
+			page->cur = 1;
+		}
+	} else if (front->joyflags & 4) {
+		if (page->cur == 1) {
+			front->joyflags &= ~4;
+			page->cur = 10;
+			goto up;
+		}
+	}
+	if ((joyNewBut(0) & 0x40) && page->cur - 1 + first_sound < 1215) {
+		setcursound(page->cur - 1 + first_sound);
+		front->numpages--;
+		return;
+	}
+	menutick(page, &soundselect_menu);
+	for (i = 0; i < 10; i++) {
+		n = first_sound + i;
+		if (n < 1215) {
+			soundselect_menuitems[i + 11].text = sounds[n].name;
+			sprintf(s_st_nums[i], st_s_num, n);
+			soundselect_menuitems[i + 1].text = s_st_nums[i];
+		} else {
+			soundselect_menuitems[i + 11].text = 0;
+			soundselect_menuitems[i + 1].text = 0;
+		}
+	}
+	page->numboxes = std_menumake(page->boxes, &soundselect_menu);
+}
 
 #ifdef VERSION_US_1_1
 extern PageDef message_page __asm__("message_page__0031e278");
@@ -509,12 +600,85 @@ __asm__(".include \"asm/fn/adsrvalue_draw.s\"");
 __asm__(".include \"asm/fn/main_pageDraw.s\"");
 #else
 #ifdef VERSION_EU
-__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0298_0318.s\"");
+__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0298_02d8.s\"");
 #else
-__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.02a0_0320.s\"");
+__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.02a0_02e0.s\"");
 #endif
 __asm__(".include \"asm/fn/adsrvalue_draw.s\"");
-__asm__(".include \"asm/fn/main_pageDraw.s\"");
+/* These sdata strings follow "%d" past first_sound in this order. */
+#define st_s_orig (st_first_sound_area + 0x60)
+#define st_s_nplus (st_first_sound_area + 0x68)
+#define st_s_n (st_first_sound_area + 0x70)
+#define st_s_oplus (st_first_sound_area + 0x78)
+#define st_s_o (st_first_sound_area + 0x80)
+void main_pageDraw(PageInfo *page)
+{
+	int x, y;
+	int i, note, fine, n, oct;
+	char *s;
+	FrontBox *b;
+	dlSetBlend(1);
+	pagedrawbg(page, vafmt("SOUND EDIT (%s)", sounds[snd.cursound].name));
+	if (frontGetBox(page, 5) == 0) {
+		return;
+	}
+	for (i = 0; i < 5; i++) {
+		adsrvalue_draw(frontGetBox(page, (u16)(i + 5)));
+	}
+	note = getNote(sounds[snd.cursound].pitch);
+	b = frontGetBox(page, 10);
+	x = b->x + 224;
+	y = b->y;
+	if (note == 288) {
+		s = st_s_orig;
+		x -= textWidth(s);
+		textPrint(&x, &y, s, 0x64646480);
+	} else {
+		fine = note % 8;
+		n = note - 288;
+		oct = n / 8;
+		if (n < 0 && fine) {
+			oct--;
+		}
+		s = vafmt("fine %d/8", fine);
+		x -= textWidth(s);
+		textPrint(&x, &y, s, 0x64646480);
+		if (oct > 0) {
+			s = vafmt(st_s_nplus, oct);
+		} else if (oct < 0) {
+			s = vafmt(st_s_n, oct);
+		}
+		if (oct != 0) {
+			x = textWidth(s) - 324;
+			x = b->x - x;
+			textPrint(&x, &y, s, 0x64646480);
+		}
+		oct = n / 96;
+		if (n < 0 && note % 96) {
+			oct--;
+		}
+		if (oct > 0) {
+			s = vafmt(st_s_oplus, oct);
+		} else if (oct < 0) {
+			s = vafmt(st_s_o, oct);
+		}
+		if (oct != 0) {
+			x = textWidth(s) - 424;
+			x = b->x - x;
+			textPrint(&x, &y, s, 0x64646480);
+		}
+	}
+	b = frontGetBox(page, 11);
+	s = vafmt("(%d pct)", gv_volume.cur);
+	x = b->x + b->w + 32;
+	y = b->y;
+	textPrint(&x, &y, s, 0x64646480);
+	b = frontGetBox(page, 4);
+	s = vafmt("Dur. %d msec", sounds[snd.cursound].len * 1000 / 22528);
+	x = b->x;
+	y = b->y + 20;
+	textPrint(&x, &y, s, 0x64646480);
+}
 #endif
 
 static void main_pageTick(PageInfo *page) {

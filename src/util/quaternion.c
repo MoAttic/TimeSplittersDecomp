@@ -60,11 +60,100 @@ void quaternionToMatrix(float m[4][4], float *q)
 	m[3][0] = m[3][1] = m[3][2] = m[0][3] = m[1][3] = m[2][3] = 0.0f;
 }
 
-static const float halfpi1 __attribute__((section(".lit4"))) = 1.57079637f;
-static const float halfpi2 __attribute__((section(".lit4"))) = 1.57079637f;
 
-__asm__(".include \"asm/fn/quaternionSlerp.s\"");
-__asm__(".include \"asm/fn/quaternionSlerp2.s\"");
+extern float acosf(float x);
+#define VU_COPY(d, s) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(s))
+#define VU_SUBSQ(d, a, b) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvsub.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(a), "r"(b))
+#define VU_ADDSQ(d, a, b) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvadd.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(a), "r"(b))
+#define VU_NEG(d, s) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nvsub.xyzw $vf2,$vf0,$vf0\nvsub.xyzw $vf2,$vf2,$vf1\nsqc2 $vf2,0(%0)\n.set pop" : : "r"(d), "r"(s))
+void quaternionSlerp(float *q1, float *q2, float *out, float t)
+{
+	float qt[4];
+	float a[4];
+	float b[4];
+	float cosom, omega, sinom, s1, s2;
+	if (t == 0.0f) {
+		VU_COPY(out, q1);
+		return;
+	}
+	if (t == 1.0f) {
+		VU_COPY(out, q2);
+		return;
+	}
+	VU_SUBSQ(a, q1, q2);
+	VU_ADDSQ(b, q1, q2);
+	if (a[0] + a[1] + a[2] + a[3] > b[0] + b[1] + b[2] + b[3]) {
+		VU_NEG(qt, q2);
+	} else {
+		VU_COPY(qt, q2);
+	}
+	cosom = q1[0] * qt[0] + q1[1] * qt[1] + q1[2] * qt[2] + q1[3] * qt[3];
+	if (1.0f + cosom > 1.1920929e-7f) {
+		if (1.0f - cosom > 1.1920929e-7f) {
+			omega = acosf(cosom);
+			sinom = sinf(omega);
+			s1 = sinf((1.0f - t) * omega / sinom);
+			s2 = sinf(t * omega) / sinom;
+		} else {
+			s1 = 1.0f - t;
+			s2 = t;
+		}
+		out[0] = s1 * q1[0] + s2 * qt[0];
+		out[1] = s1 * q1[1] + s2 * qt[1];
+		out[2] = s1 * q1[2] + s2 * qt[2];
+		out[3] = s1 * q1[3] + s2 * qt[3];
+	} else {
+		s1 = sinf((1.0f - t) * 1.57079637f);
+		s2 = sinf(t * 1.57079637f);
+		out[0] = s1 * q1[0] - s2 * qt[0];
+		out[1] = s1 * q1[1] - s2 * qt[1];
+		out[2] = s1 * q1[2] - s2 * qt[2];
+		out[3] = s1 * q1[3] - s2 * qt[3];
+	}
+}
+void quaternionSlerp2(float *q1, float *q2, float *out, float t)
+{
+	float qt[4];
+	float d, s, cosom, omega, sinom, s1, s2;
+	if (t == 0.0f) {
+		VU_COPY(out, q1);
+		return;
+	}
+	if (t == 1.0f) {
+		VU_COPY(out, qt);
+		return;
+	}
+	d = (q1[0] - q2[0]) * (q1[0] - q2[0]) + (q1[1] - q2[1]) * (q1[1] - q2[1]) + (q1[2] - q2[2]) * (q1[2] - q2[2]) + (q1[3] - q2[3]) * (q1[3] - q2[3]);
+	s = (q1[0] + q2[0]) * (q1[0] + q2[0]) + (q1[1] + q2[1]) * (q1[1] + q2[1]) + (q1[2] + q2[2]) * (q1[2] + q2[2]) + (q1[3] + q2[3]) * (q1[3] + q2[3]);
+	if (d < s) {
+		VU_NEG(qt, q2);
+	} else {
+		VU_COPY(qt, q2);
+	}
+	cosom = q1[0] * qt[0] + q1[1] * qt[1] + q1[2] * qt[2] + q1[3] * qt[3];
+	if (1.0f + cosom > 1.1920929e-7f) {
+		if (1.0f - cosom > 1.1920929e-7f) {
+			omega = acosf(cosom);
+			sinom = sinf(omega);
+			s1 = sinf((1.0f - t) * omega / sinom);
+			s2 = sinf(t * omega) / sinom;
+		} else {
+			s1 = 1.0f - t;
+			s2 = t;
+		}
+		out[0] = s1 * q1[0] + s2 * qt[0];
+		out[1] = s1 * q1[1] + s2 * qt[1];
+		out[2] = s1 * q1[2] + s2 * qt[2];
+		out[3] = s1 * q1[3] + s2 * qt[3];
+	} else {
+		s1 = sinf((1.0f - t) * 1.57079637f);
+		s2 = sinf(t * 1.57079637f);
+		out[0] = s1 * q1[0] - s2 * qt[0];
+		out[1] = s1 * q1[1] - s2 * qt[1];
+		out[2] = s1 * q1[2] - s2 * qt[2];
+		out[3] = s1 * q1[3] - s2 * qt[3];
+	}
+}
 
 void quaternionLerp(float *q1, float *q2, float *out, float t)
 {
