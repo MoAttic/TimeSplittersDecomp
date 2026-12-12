@@ -74,13 +74,157 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
 #endif
         ".set copterDamagePi, taxiDamagePi + 4\n"
         ".popsection");
-__asm__(".include \"asm/data/prop/car.c.0/rodata.s\"");
-__asm__(".include \"asm/data/prop/car.c.0/lit4.s\"");
+__asm__(".include \"asm/data/prop/car.c.0/rodata.0000_0020.s\"");
+__asm__(".include \"asm/data/prop/car.c.0/lit4.0000_0028.s\"");
 __asm__(".include \"asm/data/prop/car.c.0/sdata.s\"");
 
 __asm__(".include \"asm/fn/pathPosUpdateAbs.s\"");
 __asm__(".include \"asm/fn/pathPosUpdateRel.s\"");
-__asm__(".include \"asm/fn/updateData.s\"");
+typedef struct {
+    int type;
+    float pos[3];
+    float f10;
+    float f14;
+    float f18;
+    float f1c;
+    float f20;
+    float f24;
+    float f28;
+} CarNode;
+
+typedef struct {
+    int unk0;
+    CarNode *first;
+    int unk8;
+    CarNode *node;
+    u8 pad10[0x1c - 0x10];
+    float target[3];
+    float last[3];
+    float f34;
+    float f38;
+    float f3c;
+    float f40;
+    float f44;
+    float f48;
+    float f4c;
+    float f50;
+    int unk54;
+} CarPathData;
+
+int soundStart(int sound, float *pos);
+float sinf(float x);
+float cosf(float x);
+
+/* GNU as puts a hazard nop between mfc1 and the R5900 three-operand mult. Emit the word directly. */
+__asm__(".macro mfc1 t, s
+"
+        ".ifnc \\t\\s,$2$f1
+.error \"unexpected mfc1 operands\"
+.endif
+"
+        ".word 0x44020800
+"
+        ".endm");
+void updateData(Prop *p) {
+    register CarPathData *data __asm__("$17");
+    register CarNode *node __asm__("$16");
+    register CarNode *n __asm__("$5");
+    float angle;
+    register float a __asm__("$f20");
+
+    data = (CarPathData *)p->cardata;
+next:
+    data->last[0] = p->pos[0];
+    data->last[1] = p->pos[1];
+    data->last[2] = p->pos[2];
+    node = data->node;
+    n = node;
+    switch (node->type) {
+    case 8:
+        if (p->id == 313) {
+            soundStart(3, 0);
+            node = data->node;
+        }
+        {
+            register CarNode *t __asm__("$2") = node + 1;
+
+            data->node = t;
+        }
+        data = (CarPathData *)p->cardata;
+        goto next;
+    case 5:
+        data->node = data->first;
+        goto next;
+    case 7:
+        data->node = data->first + (int)n->f28;
+        goto next;
+    case 6:
+        data->last[0] = n->pos[0];
+        data->last[1] = n->pos[1];
+        data->last[2] = n->pos[2];
+        p->pos[0] = n->pos[0];
+        p->pos[1] = n->pos[1];
+        p->pos[2] = n->pos[2];
+        data->f34 = n->f20;
+        data->f48 = n->f10;
+        if (data->unk0 == 0) {
+            data->f38 = node->f10;
+        }
+        data->f3c = n->f24;
+        data->node = n + 1;
+        data->unk54 = 0;
+        data->f4c = n->f28;
+        data->f44 = n->f1c;
+        goto next;
+    case 4:
+        data->f40 = n->f1c;
+        return;
+    case 1: {
+        register float angle1 __asm__("$f0");
+
+        angle1 = 360.0f - n->f18 + data->f48 + 180.0f;
+        if (angle1 >= 360.0f) {
+            angle1 -= 360.0f;
+        }
+        a = 3.1415927f;
+        a = angle1 * a;
+        a /= 180.0f;
+        __asm__ volatile ("1:" : "+f" (a));
+        break;
+    }
+    case 2: {
+        register float angle2 __asm__("$f1");
+
+        {
+            register float t2 __asm__("$f0") = 360.0f - n->f18;
+
+            angle2 = t2 + data->f48;
+        }
+        if (angle2 >= 360.0f) {
+            angle2 -= 360.0f;
+        }
+        a = 3.1415927f;
+        a = angle2 * a;
+        {
+            register float k __asm__("$f0") = 180.0f;
+
+            a /= k;
+        }
+        break;
+    }
+    default:
+        return;
+    }
+    {
+        float s = sinf(a);
+
+        data->target[0] = p->pos[0] + node->f14 * s;
+        node = data->node;
+    }
+    data->target[1] = p->pos[1];
+    data->target[2] = p->pos[2] + node->f14 * cosf(a);
+}
+__asm__(".purgem mfc1");
 
 Prop *carPropNew(int a0, int a1, float *a2, int a3, int a4, int a5, int a6) {
     float pos[3];
@@ -127,7 +271,367 @@ Prop *carPropNew(int a0, int a1, float *a2, int a3, int a4, int a5, int a6) {
     return p;
 }
 
-__asm__(".include \"asm/fn/carPropTick.s\"");
+typedef struct {
+    float p0[3];
+    float p1[3];
+} CarPair;
+
+typedef struct {
+    int unk0;
+    int unk4;
+    int unk8;
+    int unkc;
+    CarPair *a;
+    CarPair *b;
+    u8 pad18[0x34 - 0x18];
+    float rot[3];
+    u8 pad40[0x44 - 0x40];
+    float speed;
+    u8 pad48[0x50 - 0x48];
+    float height;
+    int frames;
+    u8 pad58[0x60 - 0x58];
+    float turn;
+    int pad;
+    float rotor;
+    int sound;
+} CarTickData;
+
+typedef struct {
+    u8 pad0[72];
+    float *pos;
+    u8 pad4c[80 - 76];
+} CarPart;
+
+typedef struct {
+    int n;
+    int count;
+} CarModel;
+
+typedef struct {
+    CarModel *model;
+    float (*mtx)[4][4];
+    u8 pad8[292 - 8];
+    u16 flags;
+} CarObInst;
+
+#define CARPARTS(m) ((CarPart *)(m) - (m)->n)
+#define CARSIN(x) g_SinTable[(int)((x) * 325.94931f + 0.5f) & 2047]
+#ifdef VERSION_EU
+#define CARFRAME (1.0f / 50.0f)
+#else
+#define CARFRAME (1.0f / 60.0f)
+#endif
+
+extern int updateframesi;
+extern float updateframesf;
+extern int gameframe;
+extern float g_SinTable[];
+extern float carRot1 __asm__("rot.123");
+extern float carRot2 __asm__("rot.124");
+extern float carRot3 __asm__("rot.125");
+extern float carRot4 __asm__("rot.126");
+extern float carRot5 __asm__("rot.127");
+extern float carRot6 __asm__("rot.128");
+void pathPosUpdateAbs(Prop *p, float dist);
+void pathPosUpdateRel(Prop *p, float dist);
+void matrixRotZXY(float matrix[4][4], float x, float y, float z);
+void matrixTrans(float m[4][4], float x, float y, float z);
+void matrixRotX(float matrix[4][4], float angle);
+void matrixRotY(float matrix[4][4], float angle);
+void sceVu0UnitMatrix(float m[4][4]);
+void sceVu0CopyMatrix(float dst[4][4], float src[4][4]);
+void sceVu0MulMatrix(float dst[4][4], float a[4][4], float b[4][4]);
+int carMulMatrix(float dst[4][4], float a[4][4], float b[4][4]) __asm__("sceVu0MulMatrix");
+void soundSetLoopPos(int handle, float *pos);
+int findpadslinked2pad(int pad, int *out, int max);
+int closestpadinlist(float *pos, int n, int *pads);
+float sqrtf(float x);
+float atan2f(float y, float x);
+
+__asm__(".macro sqrt.s destination, source\n"
+        ".ifc \\destination,$f1\n.word 0x460c0044\n.endif\n"
+        ".ifc \\destination,$f2\n.word 0x460c0084\n.endif\n"
+        ".endm");
+typedef float (*CarMtxPtr)[4];
+/* Body rotation. The empty asm keeps the matrix argument (and, in CARBODYROT3, the loop
+ * increment) after the three divides, as the original schedule has it. */
+#define CARBODYROT(T, base, mtx, R) { \
+        float pi = 3.1415927f; \
+        float rx, ry, rz; \
+        register T bb R; \
+        rx = data->rot[0] * pi; \
+        ry = data->rot[1] * pi; \
+        rz = (data->rot[2] + data->turn) * pi; \
+        rx /= 180.0f; \
+        ry /= 180.0f; \
+        rz /= 180.0f; \
+        bb = base; \
+        __asm__("" : "+r"(bb) : "f"(rx), "f"(ry), "f"(rz)); \
+        matrixRotZXY(mtx, rx, ry, rz); \
+    }
+#define CARBODYROT3(mtx) { \
+        float pi = 3.1415927f; \
+        float rx, ry, rz; \
+        CarMtxPtr bb; \
+        rx = data->rot[0] * pi; \
+        ry = data->rot[1] * pi; \
+        rz = (data->rot[2] + data->turn) * pi; \
+        rx /= 180.0f; \
+        ry /= 180.0f; \
+        rz /= 180.0f; \
+        bb = mtx; \
+        __asm__("" : "+r"(bb) : "f"(rx), "f"(ry), "f"(rz), "r"(i)); \
+        matrixRotZXY(bb, rx, ry, rz); \
+    }
+void carPropTick(Prop *p) {
+    CarTickData *data = (CarTickData *)p->cardata;
+    float speed = data->speed;
+    float m[4][4];
+    int pads[20];
+    float d[3];
+    int n;
+
+    data->frames += updateframesi;
+    if (speed == 0.0f) {
+        speed = 1.0f;
+    }
+    p->pos[1] -= data->height;
+    speed *= updateframesf;
+#ifdef VERSION_US_1_1
+    if (data->unk0 == 0) {
+        pathPosUpdateAbs(p, speed * 0.015f);
+    } else {
+        pathPosUpdateRel(p, speed * 0.015f);
+    }
+#else
+    if (data->unk0 == 0) {
+        pathPosUpdateAbs(p, speed * 0.9 * CARFRAME);
+    } else {
+        pathPosUpdateRel(p, speed * 0.9f * CARFRAME);
+    }
+#endif
+    p->pos[1] += data->height;
+    data->turn *= 0.97f;
+    switch (p->id) {
+    case 311:
+        CARBODYROT(CarObInst *, (CarObInst *)p->obinst, bb->mtx[0], );
+        break;
+    case 313: {
+        float tmp[4][4];
+        float frame = gameframe;
+        int a, b, c, i;
+        CarObInst *ob;
+
+        a = 0;
+        if (CARSIN(frame * 0.05f) > 0.5f) {
+            a = 2;
+        }
+        b = 0;
+        if (CARSIN(frame * 0.1f) > 0.5f) {
+            b = 4;
+        }
+        c = 0;
+        if (CARSIN(frame * 0.2f) > 0.5f) {
+            c = 8;
+        }
+        ob = (CarObInst *)p->obinst;
+        ob->flags = a + b + c;
+        for (i = 0; i < ((CarObInst *)p->obinst)->model->count; i++) {
+            sceVu0UnitMatrix(((CarObInst *)p->obinst)->mtx[i]);
+            CARBODYROT(CarMtxPtr, m, bb, __asm__("$29"));
+            sceVu0CopyMatrix(tmp, ((CarObInst *)p->obinst)->mtx[i]);
+            sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], m, tmp);
+        }
+        break;
+    }
+    case 312: {
+        float tmp[4][4];
+        float frame = gameframe;
+        int a, b, c, i;
+        CarObInst *ob;
+
+        data->rotor += updateframesf * 31.0f;
+        a = 0;
+        if (CARSIN(frame * 0.05f) > 0.5f) {
+            a = 2;
+        }
+        b = 0;
+        if (CARSIN(frame * 0.1f) > 0.5f) {
+            b = 4;
+        }
+        c = 0;
+        if (CARSIN(frame * 0.2f) > 0.5f) {
+            c = 8;
+        }
+        ob = (CarObInst *)p->obinst;
+        ob->flags = a + b + c;
+        for (i = 0; i < ((CarObInst *)p->obinst)->model->count; i++) {
+            if (i == 6) {
+                float *v6 = CARPARTS(((CarObInst *)p->obinst)->model)->pos;
+                matrixTrans(((CarObInst *)p->obinst)->mtx[i], v6[0], v6[1], v6[2]);
+                matrixRotZXY(m, 0.0f, data->rotor * 3.1415927f / 180.0f, 0.0f);
+                sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], ((CarObInst *)p->obinst)->mtx[i], m);
+                matrixTrans(m, -v6[0], -v6[1], -v6[2]);
+                sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], ((CarObInst *)p->obinst)->mtx[i], m);
+            } else if (i == 7) {
+                float *v7 = CARPARTS(((CarObInst *)p->obinst)->model)->pos + 3;
+                matrixTrans(((CarObInst *)p->obinst)->mtx[i], v7[0], v7[1], v7[2]);
+                matrixRotZXY(m, data->rotor * 3.1415927f / 180.0f, 0.0f, 0.0f);
+                sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], ((CarObInst *)p->obinst)->mtx[i], m);
+                matrixTrans(m, -v7[0], -v7[1], -v7[2]);
+                sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], ((CarObInst *)p->obinst)->mtx[i], m);
+            } else {
+                sceVu0UnitMatrix(((CarObInst *)p->obinst)->mtx[i]);
+            }
+            CARBODYROT3(m);
+            sceVu0CopyMatrix(tmp, ((CarObInst *)p->obinst)->mtx[i]);
+            sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], m, tmp);
+        }
+        soundSetLoopPos(data->sound, p->pos);
+        break;
+    }
+    case 310: {
+        CarPair *a = data->a;
+        CarPair *b = data->b;
+        CarPart *parts;
+        float *r1, *r6, *v;
+        float *a1 = a->p1;
+        float *b1 = b->p1;
+        float len;
+        int dep;
+        register float ang1 __asm__("$f21");
+        register float ang2 __asm__("$f26");
+        register float spin __asm__("$f22");
+        register float yaw __asm__("$f20");
+        register float pi __asm__("$f23");
+        register float zero __asm__("$f25");
+        register float half __asm__("$f24");
+
+        b->p0[0] = a->p0[0];
+        b->p0[1] = a->p0[1];
+        b->p0[2] = a->p0[2];
+        b1[0] = a1[0];
+        b1[1] = a1[1];
+        b1[2] = a1[2];
+        parts = CARPARTS(((CarObInst *)p->obinst)->model);
+        r1 = parts[1].pos;
+        r6 = parts[6].pos;
+        d[0] = p->pos[0] - a->p0[0];
+        d[1] = p->pos[1] - a->p0[1];
+        d[2] = p->pos[2] - a->p0[2];
+        len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        a->p0[0] += (len + r1[2]) / len * d[0];
+        a->p0[1] += (len + r1[2]) / len * d[1];
+        a->p0[2] += (len + r1[2]) / len * d[2];
+        ((float *)p->unk3c)[4] = 0.0f;
+        ang1 = atan2f(d[0], d[2]);
+        d[0] = a->p0[0] - a1[0];
+        d[1] = a->p0[1] - a1[1];
+        d[2] = a->p0[2] - a1[2];
+        len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        a1[0] += (len + (r6[2] - r1[2])) / len * d[0];
+        a1[1] += (len + (r6[2] - r1[2])) / len * d[1];
+        a1[2] += (len + (r6[2] - r1[2])) / len * d[2];
+        ang2 = atan2f(d[0], d[2]);
+        zero = 0.0f;
+        half = 180.0f;
+        pi = 3.1415927f;
+        matrixTrans(((CarObInst *)p->obinst)->mtx[0], zero, zero, zero);
+        matrixRotY(((CarObInst *)p->obinst)->mtx[1], ang1);
+        ang1 = ang1 * half / pi;
+        spin = speed * 0.022f;
+
+        carRot1 += spin;
+        yaw = data->rot[1] - ang1;
+        v = parts[2].pos;
+        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[2], ((CarObInst *)p->obinst)->mtx[1]);
+        matrixTrans(m, v[0], v[1], v[2]);
+        dep = carMulMatrix(((CarObInst *)p->obinst)->mtx[2], ((CarObInst *)p->obinst)->mtx[2], m);
+        __asm__("" : "+f"(yaw) : "r"(dep));
+        yaw *= pi;
+        matrixRotY(m, yaw / half);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[2], ((CarObInst *)p->obinst)->mtx[2], m);
+        matrixRotX(m, carRot1);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[2], ((CarObInst *)p->obinst)->mtx[2], m);
+        matrixTrans(m, -v[0], -v[1], -v[2]);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[2], ((CarObInst *)p->obinst)->mtx[2], m);
+
+        carRot2 += spin;
+        yaw = data->rot[1] - ang1;
+        v = parts[3].pos;
+        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[3], ((CarObInst *)p->obinst)->mtx[1]);
+        matrixTrans(m, v[0], v[1], v[2]);
+        dep = carMulMatrix(((CarObInst *)p->obinst)->mtx[3], ((CarObInst *)p->obinst)->mtx[3], m);
+        __asm__("" : "+f"(yaw) : "r"(dep));
+        yaw *= pi;
+        matrixRotY(m, yaw / half);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[3], ((CarObInst *)p->obinst)->mtx[3], m);
+        matrixRotX(m, carRot2);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[3], ((CarObInst *)p->obinst)->mtx[3], m);
+        matrixTrans(m, -v[0], -v[1], -v[2]);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[3], ((CarObInst *)p->obinst)->mtx[3], m);
+
+        carRot3 += spin;
+        v = parts[4].pos;
+        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[4], ((CarObInst *)p->obinst)->mtx[1]);
+        matrixTrans(m, v[0], v[1], v[2]);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[4], ((CarObInst *)p->obinst)->mtx[4], m);
+        matrixRotX(m, carRot3);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[4], ((CarObInst *)p->obinst)->mtx[4], m);
+        matrixTrans(m, -v[0], -v[1], -v[2]);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[4], ((CarObInst *)p->obinst)->mtx[4], m);
+
+        carRot4 += spin;
+        v = parts[5].pos;
+        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[5], ((CarObInst *)p->obinst)->mtx[1]);
+        matrixTrans(m, v[0], v[1], v[2]);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[5], ((CarObInst *)p->obinst)->mtx[5], m);
+        matrixRotX(m, carRot4);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[5], ((CarObInst *)p->obinst)->mtx[5], m);
+        matrixTrans(m, -v[0], -v[1], -v[2]);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[5], ((CarObInst *)p->obinst)->mtx[5], m);
+
+        matrixTrans(((CarObInst *)p->obinst)->mtx[6], a->p0[0] - p->pos[0], a->p0[1] - p->pos[1],
+                a->p0[2] - p->pos[2]);
+        matrixRotY(m, ang2);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[6], ((CarObInst *)p->obinst)->mtx[6], m);
+        matrixTrans(m, zero, zero, 2.17f);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[6], ((CarObInst *)p->obinst)->mtx[6], m);
+
+        carRot5 += spin;
+        v = parts[7].pos;
+        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[7], ((CarObInst *)p->obinst)->mtx[6]);
+        matrixTrans(m, v[0], v[1], v[2]);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[7], ((CarObInst *)p->obinst)->mtx[7], m);
+        matrixRotX(m, carRot5);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[7], ((CarObInst *)p->obinst)->mtx[7], m);
+        matrixTrans(m, -v[0], -v[1], -v[2]);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[7], ((CarObInst *)p->obinst)->mtx[7], m);
+
+        carRot6 += spin;
+        v = parts[8].pos;
+        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[8], ((CarObInst *)p->obinst)->mtx[6]);
+        matrixTrans(m, v[0], v[1], v[2]);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[8], ((CarObInst *)p->obinst)->mtx[8], m);
+        matrixRotX(m, carRot6);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[8], ((CarObInst *)p->obinst)->mtx[8], m);
+        matrixTrans(m, -v[0], -v[1], -v[2]);
+        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[8], ((CarObInst *)p->obinst)->mtx[8], m);
+        break;
+    }
+    }
+    n = findpadslinked2pad(data->pad, &pads[1], 19);
+    pads[0] = data->pad;
+    data->pad = closestpadinlist(p->pos, n + 1, pads);
+}
+__asm__(".purgem sqrt.s");
+__asm__(".include \"asm/data/prop/car.c.0/lit4.007c_0084.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/car.c.0/rodata.0040_0050.s\"");
+#else
+__asm__(".include \"asm/data/prop/car.c.0/rodata.0050_0060.s\"");
+#endif
 
 typedef struct {
     float x, y, z;

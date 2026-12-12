@@ -1238,11 +1238,6 @@ setMovement:
     }
     return p;
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.5528_5798.s\"");
-#else
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.5528_56f8.s\"");
-#endif
 struct Prop *gunNew(void) {
     return propNew();
 }
@@ -1525,12 +1520,502 @@ void lobsterPropTick(Prop *p) {
     sceVu0CopyMatrix((float *)p->ob->mtx + 96, (float *)p->ob->mtx + 80);
     sceVu0CopyMatrix((float *)p->ob->mtx + 144, (float *)p->ob->mtx + 128);
 }
+typedef struct {
+    int type;
+    int pad4;
+    float amount;
+    int gun;
+    int team;
+    float yoff;
+    float home[3];
+    int unk36;
+    int unk40;
+    int ammoA;
+    int ammoB;
+    unsigned char pad34[12];
+    int pad;
+    int state;
+    unsigned char pad48[20];
+    int unk92;
+    int unk96;
+    float scale;
+    float phase;
+} PickupData;
+
+typedef struct {
+    int number;
+    int pad4;
+    int type;
+    float health;
+    int pad10[2];
+    int team;
+    unsigned char pad1c[232];
+    int gun;
+    unsigned char pad108[220];
+    Prop *bag;
+    int hasGun[33];
+    int ammo[30];
+    unsigned char pad2e4[1968];
+    int unk2708;
+    int pad2712;
+    int state;
+    unsigned char pad2720[300];
+    Prop *prop;
+    unsigned char pad3024[1600];
+} PickupChr;
+
+typedef struct {
+    unsigned char pad0[4];
+    unsigned int flags;
+    unsigned char pad8[20];
+} PickupTickPad;
+
+typedef struct {
+    unsigned char pad0[28];
+    int flags;
+    unsigned char pad20[368];
+} PickupGun;
+
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.003c_0064.s\"");
+typedef struct {
+    unsigned char pad0[12];
+    const char *name;
+} PickupCombo;
 #else
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.003c_0068.s\"");
+typedef struct {
+    unsigned char pad0[6];
+    short text;
+} PickupCombo;
 #endif
-__asm__(".include \"asm/fn/pickupPropTick.s\"");
+
+typedef struct {
+    unsigned char pad0[1820];
+} PickupPlayer;
+
+typedef struct {
+    Prop *prop;
+    int pad4[4];
+} PickupEscort;
+
+#define PICKUP_F(p, off, type) (*(type *)((char *)(p) + (off)))
+#ifdef VERSION_US_1_1
+#define PICKUP_HOLD 548
+#else
+#define PICKUP_HOLD 564
+#endif
+#ifdef VERSION_EU
+#define PICKUP_FADE 75.0f
+#else
+#define PICKUP_FADE 90.0f
+#endif
+
+extern int updateframesi;
+extern float updateframesf;
+extern int cur_language;
+extern const char **languages[];
+extern PickupTickPad *pickupLevelPads __asm__("levelpads");
+extern PickupChr *pickupChrs __asm__("chrinfo");
+extern PickupPlayer *pickupPlayers __asm__("players");
+extern int pickupNumActiveChars __asm__("numactivechars");
+extern PickupEscort pickupEscort __asm__("escort");
+extern PickupGun pickupGuns[] __asm__("guns");
+extern PickupCombo pickupCombos[] __asm__("guncombos");
+#ifndef VERSION_US_1_1
+__asm__(".pushsection .sdata,\"aw\",@progbits\n"
+        ".set pickupGotFormat, propKeyEntryFormat + 0x10\n"
+        ".popsection");
+extern const char pickupGotFormat[];
+#endif
+
+void pickupPropDelete(Prop *p);
+void lobsterPropTick(Prop *p);
+void matrixScaleSet(float *m, float x, float y, float z);
+static float pickupGetExtraHeight(int propNum, int pickupType);
+float sqrtf(float x);
+void pickupPlayerMessage(void *player, const char *message) __asm__("playerMessage");
+void propSetAttached(Prop *p, Prop *parent, int a2, int a3);
+void updateTeamFlags(Prop *chr, Prop *bag, int add);
+void hudMessage(int player, const char *message);
+void StatsAddGun(int stat, int character, int gun, float value);
+void bagSecuredMessage(BagChr *character);
+void propMakeVisible(Prop *p);
+int lvIsValidGunCombo(int gun);
+void gunAddAmmo(void *chr, int type, int amount);
+int gunShouldSwitchToOnPickup(void *chr, int gun);
+char *vafmt(const char *format, ...);
+void gunPickedUpAmmo(void *chr, int type, int old);
+void timerNew(int a0, void *arg, void (*fn)(Prop *), float time);
+void propDropBagOnDrop(void *character, void *pad, Prop *p);
+
+__asm__(".macro sqrt.s destination, source\n"
+        ".ifnc \\source,$f12\n.error \"unexpected sqrt.s source\"\n.endif\n"
+        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11\n.ifc \\destination,$f\\n\n.word 0x460c0004 + (\\n << 6)\n.endif\n.endr\n"
+        ".endm");
+void pickupPropTick(Prop *p) {
+    PickupData *data = (PickupData *)p->door;
+    int i;
+
+    if (p->unk1e8) {
+        p->unk1ec -= updateframesi;
+        if ((float)p->unk1ec <= PICKUP_FADE) {
+#ifdef VERSION_US_1_1
+            obInstSetOverrideStates(p->ob, 4, -1, -1, (unsigned char)((float)p->unk1ec * 127.0f / PICKUP_FADE));
+#else
+            obInstSetOverrideStates(p->ob, 3, -1, -1, (unsigned char)((float)p->unk1ec * 127.0f / PICKUP_FADE));
+#endif
+            if (data->type == 2) {
+                pickupLevelPads[data->pad].flags &= ~0x10000;
+            }
+        }
+        if (p->unk1ec <= 0) {
+            pickupPropDelete(p);
+            return;
+        }
+    }
+    if (data->unk92 == -1) {
+        if (curgameparms[18] != 7 || data->type == 1) {
+            if (p->id == 325) {
+                lobsterPropTick(p);
+            } else {
+                p->yaw += updateframesf * 2.0f;
+                if (p->yaw >= 360.0f) {
+                    p->yaw -= 360.0f;
+                }
+            }
+            if (data->unk96 != -1) {
+                if (data->type == 2 && !(p->id >= 342 && p->id <= 352)) {
+                    p->pos[1] = data->home[1] + g_SinTable[(int)(((float)gameframe * 0.035f
+                            + data->phase * 6.283185307179586) * 325.94931f + 0.5f) & 2047] * 0.075f;
+                }
+                if ((p->flags10 & 1) && data->scale != 1.0f) {
+                    int k;
+
+                    for (k = 0; k < p->ob->model->unk4; k++) {
+                        matrixScaleSet((float *)((char *)p->ob->mtx + k * 64), data->scale, data->scale, data->scale);
+                    }
+                }
+            }
+        }
+    }
+    for (i = 0; i < lvnumplayers + pickupNumActiveChars; i++) {
+        PickupChr *chr = &pickupChrs[i];
+        Prop *cprop;
+        float y, dx, dz, yoff, h, r;
+        int ok, give;
+
+        cprop = chr->prop;
+        if (chr->state & 0x10) {
+            continue;
+        }
+        if (chr->state == 0) {
+            continue;
+        }
+        if ((*(long long *)&cprop->flags10 & 0x80000001) != 1) {
+            continue;
+        }
+        if (chr->type == 2 || chr->type == 3) {
+            continue;
+        }
+        if (!(cprop->flags10 & 0x0f000000) && i >= lvnumplayers) {
+            y = cprop->pos[1] - 0.35f;
+        } else {
+            y = cprop->pos[1];
+        }
+        dx = p->pos[0] - cprop->pos[0];
+        yoff = ((PickupData *)p->door)->yoff;
+        dz = p->pos[2] - cprop->pos[2];
+        if (data->unk96 == -1) {
+            h = p->pos[1] + PICKUP_F(p, 512, float) - yoff;
+        } else {
+            h = data->home[1] + PICKUP_F(p, 512, float) - yoff;
+        }
+        if (data->unk92 == -1) {
+            h -= pickupGetExtraHeight(p->id, data->type);
+        }
+        r = PICKUP_F(p, 524, float) + 0.4f;
+        if (!(h - r <= y)) {
+            continue;
+        }
+        if (!(y <= h + r)) {
+            continue;
+        }
+        {
+            register float dist __asm__("$f3") = sqrtf(dx * dx + dz * dz);
+
+            if (!(dist < 1.0f)) {
+                continue;
+            }
+        }
+        ok = 1;
+        if (chr->unk2708 == 32) {
+            continue;
+        }
+        give = 0;
+        switch (data->type) {
+        case 4:
+            if (PICKUP_F(cprop, 520, float) >= 1.0f) {
+                ok = 0;
+            }
+            if (curgameparms[18] == 7 && chr->number >= lvnumplayers) {
+                ok = 0;
+            }
+            break;
+        case 8:
+            if (chr->health >= 1.0f) {
+                ok = 0;
+            }
+            break;
+        case 16:
+            ok = 0;
+            give = 1;
+            break;
+        case 1:
+            ok = 1;
+            give = 0;
+            break;
+        case 2:
+            break;
+        }
+        if (i >= lvnumplayers && (curgameparms[18] == 6 || curgameparms[18] == 7)) {
+            ok = 0;
+            give = 0;
+        } else if (curgameparms[18] == 4 && cprop == pickupEscort.prop) {
+            ok = 0;
+            give = 0;
+        }
+        if (curgameparms[18] == 1) {
+            give = 0;
+        }
+        if (ok) {
+            if (data->pad >= 0) {
+                pickupLevelPads[data->pad].flags &= ~0x10000;
+                data->pad = -1;
+            }
+            if (data->type != 1 && data->unk92 == -1 && p->unk1e8 == 0) {
+                p->flags10 &= ~1;
+                p->flags10 &= ~2;
+                if (curgameparms[18] != 7) {
+                    timerNew(0, p, propMakeVisible, 15.0f);
+                }
+            }
+            switch (data->type) {
+            case 1:
+                if (propChrCanPickupBag((BagChr *)chr, (BagProp *)p)) {
+                    if (curgameparms[18] == 2 && !(p->flags10 & 0x40)) {
+                        int k;
+#ifdef VERSION_US_1_1
+                        const char *message = "Your bag has been stolen!";
+#else
+                        const char *message = languages[cur_language][1142];
+#endif
+
+                        for (k = 0; k < lvnumplayers; k++) {
+                            if (pickupChrs[k].team == data->team) {
+                                pickupPlayerMessage(&pickupPlayers[k], message);
+                            }
+                        }
+                    }
+                    p->flags10 |= 0x40;
+                    data->state = 4;
+                    p->flags10 &= ~2;
+                    chr->bag = p;
+                    propSetAttached(p, (Prop *)cprop->ob, PICKUP_F(PICKUP_F(cprop->ob, 92, char *), 24, int), 2);
+                    if (curgameparms[18] == 7) {
+                        switch (lvlevelnum) {
+                        case 23:
+                            soundStart(223, cprop->pos);
+                            break;
+                        case 21:
+                            soundStart(224, cprop->pos);
+                            break;
+                        case 14:
+                            soundStart(225, cprop->pos);
+                            break;
+                        case 2:
+                            soundStart(226, cprop->pos);
+                            break;
+                        case 5:
+                            soundStart(227, cprop->pos);
+                            break;
+                        case 9:
+                            soundStart(228, cprop->pos);
+                            break;
+                        case 8:
+                            soundStart(229, cprop->pos);
+                            break;
+                        case 24:
+                            soundStart(230, cprop->pos);
+                            break;
+                        case 27:
+                            soundStart(231, cprop->pos);
+                            break;
+                        }
+                    } else {
+                        soundStart(232, cprop->pos);
+                    }
+                    updateTeamFlags(cprop, chr->bag, 1);
+                    PICKUP_F(p, PICKUP_HOLD, float) = chr->prop->pos[0];
+                    PICKUP_F(p, PICKUP_HOLD + 4, float) = chr->prop->pos[1];
+                    PICKUP_F(p, PICKUP_HOLD + 8, float) = chr->prop->pos[2];
+                    if (PICKUP_F(cprop, 356, int *)) {
+                        if (curgameparms[18] == 2 || curgameparms[18] == 5) {
+#ifdef VERSION_US_1_1
+                            hudMessage(*PICKUP_F(cprop, 356, int *), "Got the bag!");
+#else
+                            hudMessage(*PICKUP_F(cprop, 356, int *), languages[cur_language][1143]);
+#endif
+                        }
+                    }
+                    StatsAdd(37, chr->number, 1.0f);
+                    return;
+                }
+                if (curgameparms[18] != 2) {
+                    return;
+                }
+                if (data->state == 4) {
+                    return;
+                }
+                if (chr->team != data->team) {
+                    return;
+                }
+                if (!(p->flags10 & 0x40)) {
+                    return;
+                }
+                soundStart(232, p->pos);
+                p->pos[0] = data->home[0];
+                data->unk36 = data->unk40;
+                p->pos[1] = data->home[1];
+                p->flags10 &= ~0x40;
+                p->flags10 |= 1;
+                p->pos[2] = data->home[2];
+                data->state = 1;
+                p->previousPos[0] = data->home[0];
+                p->previousPos[1] = data->home[1];
+                p->previousPos[2] = data->home[2];
+                p->pitch = 0.0f;
+                p->yaw = 0.0f;
+                p->rollOffset = 0.0f;
+                bagSecuredMessage((BagChr *)chr);
+                propMakeVisible(p);
+                return;
+            case 2:
+                if (!(data->gun >= 1 && data->gun <= 32 && lvIsValidGunCombo(data->gun))) {
+                    return;
+                }
+                if (data->gun >= 1 && data->gun <= 32 && lvIsValidGunCombo(data->gun)) {
+                    gunAddAmmo(chr, data->ammoA, data->ammoB);
+                    if ((chr->type == 1 && (pickupGuns[data->gun].flags & 2)) || chr->type == 0) {
+                        int had = chr->hasGun[data->gun];
+
+                        chr->hasGun[data->gun] = 1;
+                        if (gunShouldSwitchToOnPickup(chr, data->gun)) {
+                            chr->gun = data->gun;
+                        }
+                        if (PICKUP_F(cprop, 356, int *)) {
+                            if (!had) {
+#ifdef VERSION_US_1_1
+                                pickupPlayerMessage(PICKUP_F(cprop, 356, int *),
+                                        vafmt("Got the %s", pickupCombos[data->gun].name));
+#else
+                                pickupPlayerMessage(PICKUP_F(cprop, 356, int *),
+                                        vafmt(pickupGotFormat, languages[cur_language][1144],
+                                                languages[cur_language][pickupCombos[data->gun].text]));
+#endif
+                            }
+                            switch (chr->gun) {
+                            case 7:
+                            case 8:
+                            case 9:
+                            case 10:
+                            case 17:
+                                soundStart(134, cprop->pos);
+                                break;
+                            case 18:
+                            case 19:
+                            case 20:
+                                soundStart(183, cprop->pos);
+                                break;
+                            case 32:
+                                soundStart(135, cprop->pos);
+                                break;
+                            default:
+                                soundStart(133, cprop->pos);
+                                break;
+                            }
+                        }
+                        StatsAddGun(4, chr->number, chr->gun, 1.0f);
+                    }
+                }
+                if (data->unk92 != -1) {
+                    pickupPropDelete(p);
+                }
+                return;
+            case 4:
+                PICKUP_F(cprop, 520, float) += data->amount;
+                if (PICKUP_F(cprop, 520, float) > 1.0f) {
+                    PICKUP_F(cprop, 520, float) = 1.0f;
+                }
+                if (PICKUP_F(cprop, 356, int *)) {
+                    soundStart(184, cprop->pos);
+                }
+                StatsAdd(33, chr->number, 1.0f);
+                return;
+            case 8:
+                chr->health += data->amount;
+                if (chr->health > 1.0f) {
+                    chr->health = 1.0f;
+                }
+                if (PICKUP_F(cprop, 356, int *)) {
+                    soundStart(185, cprop->pos);
+                }
+                StatsAdd(34, chr->number, 1.0f);
+                return;
+            case 32: {
+                int old = chr->ammo[data->team];
+
+                gunAddAmmo(chr, data->team, data->gun);
+                if (PICKUP_F(cprop, 356, int *)) {
+                    soundStart(183, cprop->pos);
+                }
+                StatsAdd(35, chr->number, 1.0f);
+                gunPickedUpAmmo(chr, data->team, old);
+                return;
+            }
+            }
+        }
+        if (give) {
+            Prop *bag = chr->bag;
+
+            if (bag && chr->team == data->team) {
+                BagData *bagData = (BagData *)bag->door;
+                int k;
+
+                propDropBagOnDrop(chr, p, bag);
+                bag->pitch = 0.0f;
+                bag->attached = 0;
+                bag->attachUnk2 = 0;
+                bag->yaw = 0.0f;
+                bag->rollOffset = 0.0f;
+                bag->attachUnk1 = -1;
+                bag->mode = 2;
+                bag->flags10 &= ~0x80;
+                bag->flags10 &= ~0x40000000;
+                bag->ob->flags = 0;
+                obInstSetAnim(bag->ob, 0, bag->pitch);
+                for (k = 0; k < bag->ob->model->unk4; k++) {
+                    sceVu0UnitMatrix((float *)((char *)bag->ob->mtx + k * 64));
+                }
+                chr->bag = 0;
+                bagData->state = 1;
+                updateTeamFlags(cprop, bag, 0);
+            }
+        }
+    }
+}
+__asm__(".purgem sqrt.s");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.5718_5778.s\"");
+#endif
 typedef struct {
     int number;
     unsigned char pad4[20];
@@ -1797,7 +2282,275 @@ Prop *headPropNew(Prop *source, float *velocity) {
     head->room = data->owner->room;
     return head;
 }
-__asm__(".include \"asm/fn/headPropTick.s\"");
+typedef union {
+    float f[16];
+    void *v;
+    PropOb *o;
+    int i[16];
+} HeadMtx;
+
+typedef struct {
+    float mtx[16];
+    int state;
+    float timer;
+    float rot[3];
+    float ang[3];
+    Prop *owner;
+    float vel[3];
+} HeadTickData;
+
+extern float updateframesf;
+extern int headtick;
+float sqrtf(float x);
+
+#ifdef VERSION_EU
+#define HEAD_FPS 50.0f
+#define HEAD_GRAVITY -0.01f
+#else
+#define HEAD_FPS 60.0f
+#define HEAD_GRAVITY -0.0083333338f
+#endif
+#ifdef VERSION_US_1_1
+#define HEAD_FADE_STATE 4
+#else
+#define HEAD_FADE_STATE 3
+#endif
+void propSetAttached(Prop *p, Prop *parent, int a2, int a3);
+void obInstSetAnim(void *ob, int anim, float speed);
+void sceVu0CopyMatrix(void *m0, void *m1);
+void sceVu0MulMatrix(void *m0, void *m1, void *m2);
+void matrixRotZXY(float *matrix, float x, float y, float z);
+int bgLineTest(int room, const float *origin, const float *direction, int type,
+        float *distance, float *normal, int index, int flags, int arg8, int arg9);
+
+#define HEAD_SKEL(ob, off) (*(int *)(*(char **)((char *)(ob) + 92) + (off)))
+
+__asm__(".macro sqrt.s destination, source\n"
+        ".ifnc \\source,$f12\n.error \"unexpected sqrt.s source\"\n.endif\n"
+        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11\n.ifc \\destination,$f\\n\n.word 0x460c0004 + (\\n << 6)\n.endif\n.endr\n"
+        ".endm");
+void headPropTick(Prop *p) {
+    HeadTickData *data;
+    float inv;
+    float m[4][4];
+    float move[3];
+    float hit[4];
+    float normal[4];
+    float dir[3];
+    float bounce[3];
+    float start[3];
+
+    data = (HeadTickData *)p->door;
+    data->timer -= updateframesf / HEAD_FPS;
+    p->flags10 |= 0x40000000;
+    if (data->timer < 1.0f) {
+        int alpha = data->timer * 127.0f;
+
+        if (alpha >= 0) {
+            obInstSetOverrideStates(p->ob, HEAD_FADE_STATE, -1, -1, alpha & 0xff);
+        }
+    }
+    switch (data->state) {
+    case 0:
+#ifdef VERSION_US_1_1
+        p->flags10 |= 1;
+#endif
+        propSetAttached(p, (Prop *)data->owner->ob, HEAD_SKEL(data->owner->ob, 20), 0);
+        data->state = 1;
+        break;
+    case 1: {
+        Prop *owner;
+
+        data->state = 2;
+        sceVu0CopyMatrix(data, p->ob->mtx);
+        owner = data->owner;
+        p->pitch = owner->pitch;
+        owner->flags10 |= 0x10000000;
+        p->yaw = owner->yaw;
+        p->rollOffset = owner->rollOffset;
+        p->pos[0] = owner->pos[0];
+        p->pos[1] = owner->pos[1];
+        p->pos[2] = owner->pos[2];
+        obInstSetAnim(p->ob, 1, 0.0f);
+#ifndef VERSION_US_1_1
+        p->flags |= 4;
+#endif
+        break;
+    }
+    case 2: {
+        float scale;
+
+#ifdef VERSION_US_1_1
+        p->flags |= 4;
+        sceVu0CopyMatrix(p->ob->mtx, data);
+        p->fpos[0] = data->vel[0];
+        p->fpos[1] = data->vel[1] + 0.5f;
+#else
+        p->flags10 |= 1;
+        sceVu0CopyMatrix(p->ob->mtx, data);
+        p->fpos[0] = data->vel[0];
+        if (updateframesf != 0.0f) {
+            p->fpos[1] = data->vel[1] + 0.5f / updateframesf;
+        } else {
+            p->fpos[1] = data->vel[1] + 0.5f;
+        }
+#endif
+        p->fpos[2] = data->vel[2];
+        inv = sqrtf(p->fpos[0] * p->fpos[0] + p->fpos[1] * p->fpos[1] + p->fpos[2] * p->fpos[2]);
+        inv = 1.0f / inv;
+        data->state = 3;
+        p->mode = 2;
+        headtick = 0;
+        scale = inv * 12.0f / HEAD_FPS;
+        p->fpos[0] *= scale;
+        p->fpos[1] *= scale;
+        p->fpos[2] *= scale;
+        data->rot[0] = 15.0f;
+        data->rot[1] = 0.0f;
+        data->rot[2] = 0.0f;
+        break;
+    }
+    case 3: {
+        unsigned int saved;
+        int result;
+        float *mtx;
+
+        sceVu0CopyMatrix(p->ob->mtx, data);
+        if (data->timer < 0.0f) {
+            data->state = 4;
+        }
+        move[0] = p->fpos[0] * updateframesf;
+        move[1] = p->fpos[1] * updateframesf;
+        move[2] = p->fpos[2] * updateframesf;
+        mtx = (float *)p->ob->mtx;
+        start[0] = p->pos[0] + ((HeadMtx *)mtx)->f[12];
+        start[1] = p->pos[1] + ((HeadMtx *)mtx)->f[13];
+        start[2] = p->pos[2] + ((HeadMtx *)mtx)->f[14];
+        saved = data->owner->flags10;
+        {
+            register unsigned int mask __asm__("$4") = 0xffffffdf;
+
+            data->owner->flags10 = saved & mask;
+        }
+        result = bgLineTest(p->room, start, move, 0, hit, normal, (int)&p->room, 48, 0, 0);
+        data->owner->flags10 = saved;
+        if (result) {
+            float len, d;
+
+            data->rot[0] *= 0.8f;
+            data->rot[1] *= 0.8f;
+            data->rot[2] *= 0.8f;
+            len = sqrtf(move[0] * move[0]) + move[1] * move[1] + move[2] * move[2];
+            inv = 1.0f / len;
+            dir[0] = move[0] * inv;
+            dir[1] = move[1] * inv;
+            dir[2] = move[2] * inv;
+            d = dir[0] * normal[0] + dir[1] * normal[1] + dir[2] * normal[2];
+            d = d + d;
+            bounce[0] = dir[0] - d * normal[0];
+            bounce[1] = dir[1] - d * normal[1];
+            bounce[2] = dir[2] - d * normal[2];
+            if (len < 0.001f) {
+#ifdef VERSION_US_1_1
+                len = 0.0f;
+                data->rot[0] = len;
+                data->rot[1] = len;
+                data->rot[2] = len;
+#else
+                data->rot[0] = 0.0f;
+                len = 0.0f;
+                data->rot[1] = 0.0f;
+                data->rot[2] = 0.0f;
+#endif
+            }
+#ifdef VERSION_US_1_1
+            p->fpos[0] = bounce[0] * len * 0.6f;
+            p->fpos[1] = bounce[1] * len * 0.6f;
+            p->fpos[2] = bounce[2] * len * 0.6f;
+#else
+            {
+                register float vx __asm__("$f1");
+                register float vy __asm__("$f2");
+                register float vz __asm__("$f3");
+
+                if (updateframesf != 0.0f) {
+                    vx = bounce[0] * len * 0.6f / updateframesf;
+                    vy = bounce[1] * len * 0.6f / updateframesf;
+                    vz = bounce[2] * len * 0.6f / updateframesf;
+                    __asm__ volatile("");
+                } else {
+                    vx = bounce[0] * len * 0.6f;
+                    vy = bounce[1] * len * 0.6f;
+                    vz = bounce[2] * len * 0.6f;
+                }
+                p->fpos[0] = vx;
+                p->fpos[1] = vy;
+                p->fpos[2] = vz;
+            }
+#endif
+        } else {
+            float vy = p->fpos[1] + updateframesf * HEAD_GRAVITY;
+
+            p->pos[0] += move[0];
+            p->pos[1] += move[1];
+            p->pos[2] += move[2];
+            p->fpos[0] *= 0.98f;
+            p->fpos[1] = vy * 0.98f;
+            p->fpos[2] *= 0.98f;
+            data->ang[0] += data->rot[0] * updateframesf;
+            if (data->ang[0] > 360.0f) {
+                data->ang[0] -= 360.0f;
+            }
+            if (data->ang[0] < 0.0f) {
+                data->ang[0] += 360.0f;
+            }
+            data->ang[1] += data->rot[1] * updateframesf;
+            if (data->ang[1] > 360.0f) {
+                data->ang[1] -= 360.0f;
+            }
+            if (data->ang[1] < 0.0f) {
+                data->ang[1] += 360.0f;
+            }
+            data->ang[2] += data->rot[2] * updateframesf;
+            if (data->ang[2] > 360.0f) {
+                data->ang[2] -= 360.0f;
+            }
+            if (data->ang[2] < 0.0f) {
+                data->ang[2] += 360.0f;
+            }
+        }
+        {
+            register float sx __asm__("$f20");
+            register float sy __asm__("$f21");
+            register float sz __asm__("$f22");
+
+            sx = ((HeadMtx *)p->ob->mtx)->f[12];
+            sy = ((HeadMtx *)p->ob->mtx)->f[13];
+            sz = ((HeadMtx *)p->ob->mtx)->f[14];
+            ((HeadMtx *)p->ob->mtx)->f[12] = -p->boundsCenter[0];
+            ((HeadMtx *)p->ob->mtx)->f[13] = -p->boundsCenter[1];
+            ((HeadMtx *)p->ob->mtx)->f[14] = -p->boundsCenter[2];
+            {
+                float rx = data->ang[0] * 3.1415927f / 180.0f;
+                float ry = data->ang[1] * 3.1415927f / 180.0f;
+                float rz = data->ang[2] * 3.1415927f / 180.0f;
+
+                __asm__ volatile("" : : "f" (rx), "f" (ry), "f" (rz));
+                matrixRotZXY((float *)m, rx, ry, rz);
+            }
+            sceVu0MulMatrix(p->ob->mtx, p->ob->mtx, m);
+            ((HeadMtx *)p->ob->mtx)->f[12] = sx;
+            ((HeadMtx *)p->ob->mtx)->f[13] = sy;
+            ((HeadMtx *)p->ob->mtx)->f[14] = sz;
+        }
+        break;
+    }
+    case 4:
+        propDelete(p);
+        break;
+    }
+}
+__asm__(".purgem sqrt.s");
 void matrixTrans(void *m, float x, float y, float z);
 extern int updateframesi;
 extern float updateframesf;
@@ -1933,13 +2686,984 @@ float remoteGetStandAngle(Prop *p, const float *position) {
     }
     return angle;
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0074_00d8.s\"");
+#ifdef VERSION_EU
+#define RT_FPS 50.0f
+#define RT_FIREMOD 83
+#define RT_FIREWIN 26
+#define RT_RECHECK 250
 #else
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0078_00dc.s\"");
+#define RT_FPS 60.0f
+#define RT_FIREMOD 100
+#define RT_FIREWIN 31
+#define RT_RECHECK 300
 #endif
-__asm__(".include \"asm/fn/remotePropTick.s\"");
-__asm__(".include \"asm/fn/chrPropTick.s\"");
+#define RT_PI 3.1415927f
+#define RT_MTX(i) ((float *)((char *)p->ob->mtx + (i) * 64))
+#define RT_PLAYER(pp) (*(RTPlayer **)((char *)(pp) + 356))
+/* matrixTrans(m, 0, 0, -src mul) with the original argument setup order. */
+#define RT_TRANSZ(src, mul) \
+    { \
+        float tz_ = (src); \
+        float *mp_; \
+        register float a12_ __asm__("$f12"); \
+        register float a13_ __asm__("$f13"); \
+        __asm__ volatile("addiu %0,$sp,16" : "=r"(mp_) : "f"(tz_)); \
+        a12_ = zero; \
+        a13_ = zero; \
+        __asm__ volatile("" : : "f"(a12_), "f"(a13_)); \
+        matrixTrans(mp_, a12_, a13_, -tz_ mul); \
+    }
+/* The barrier keeps the matrix address load in the call delay slot. */
+#define RT_ROTATE() \
+    { \
+        float rx = r->pitch * RT_PI / 180.0f; \
+        float ry = r->yaw * RT_PI / 180.0f; \
+        float rz = r->roll * RT_PI / 180.0f; \
+        __asm__ volatile("" : : "f"(rx), "f"(ry), "f"(rz)); \
+        matrixRotZXY((float *)m, rx, ry, rz); \
+    }
+#define RT_RAND()((float)(unsigned int)newrnd() * 2.3283064e-10f)
+
+typedef struct {
+    int owner;
+    unsigned char pad4[64];
+    int timer;
+} RTLink;
+
+typedef struct {
+    int flags;
+    int state;
+    int team;
+    float pitch;
+    float pitchTarget;
+    float yaw;
+    float yawTarget;
+    float roll;
+    float pitchMin;
+    float pitchMax;
+    float yawMin;
+    float yawMax;
+    float rollMin;
+    float rollMax;
+    float pitchVel;
+    float yawVel;
+    float rollVel;
+    float origin[3];
+    float aim[3];
+    float range;
+    Prop *target;
+    RTLink *link;
+    int unk104;
+    float useYaw;
+    float usePitch;
+    int timer;
+    int room;
+    float recoil[4];
+} RTRemote;
+
+typedef struct {
+    int joy;
+    unsigned char pad4[32];
+    int useMask;
+    unsigned char pad28[100];
+    float pos[3];
+    unsigned char pad98[124];
+    float yaw;
+    unsigned char pad118[4];
+    float pitch;
+    unsigned char pad120[8];
+    int mode;
+} RTPlayer;
+
+typedef struct {
+    unsigned char pad0[24];
+    int team;
+    unsigned char pad1c[232];
+    int unk260;
+    int unk264;
+    unsigned char pad10c[2440];
+    int flags;
+    unsigned char padab8[256];
+    float unk2968;
+    float unk2972;
+    unsigned char padba0[44];
+    Prop *prop;
+    unsigned char padbd0[1508];
+    Prop *remote;
+} RTChr;
+
+typedef struct {
+    unsigned char pad0[2];
+    unsigned short flags;
+} RTPad;
+
+typedef struct {
+    unsigned char pad0[24];
+    RTPad *pad;
+    unsigned char pad1c[356];
+    Prop *prop;
+    unsigned char pad184[1432];
+} RTPlayerSlot;
+
+typedef struct {
+    unsigned char pad0[20];
+    int paused;
+} RTFront;
+
+extern RTPlayerSlot *rtPlayers __asm__("players");
+extern char *rtChrinfo __asm__("chrinfo");
+extern RTFront *rtFront __asm__("front");
+extern int updateframesi;
+extern float updateframesf;
+float tanf(float x);
+float anglediff(float a, float b);
+int ilinkGetNumLocalPlayers(void);
+void gunSetPlayerZoom(void *chr, int id);
+void gunRemoteFire(Prop *p, RTLink *link, int a2, int a3, int a4, int a5);
+int joyGetShockLeft(int player);
+int joyGetShockRight(int player);
+void joySetShock(int player, int left, int right);
+int bgLineTest(int room, const float *origin, const float *direction, int type,
+        float *distance, float *normal, int index, int flags, int arg8, int arg9);
+
+/* R5900 sqrt.s takes its source in the ft field. */
+__asm__(".macro sqrt.s fd, fs\n"
+        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n"
+        ".ifc \\fs,$f\\n\n.set rtick_fs, \\n\n.endif\n"
+        ".ifc \\fd,$f\\n\n.set rtick_fd, \\n\n.endif\n"
+        ".endr\n"
+        ".word 0x46000004 | (rtick_fs << 16) | (rtick_fd << 6)\n"
+        ".endm");
+/* Keep the zero load hazard-free as in the original. */
+__asm__(".macro mtc1 rs, fs\n"
+        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n"
+        ".ifc \\rs,$\\n\n.set rtick_rs, \\n\n.endif\n"
+        ".ifc \\fs,$f\\n\n.set rtick_ft, \\n\n.endif\n"
+        ".endr\n"
+        ".word 0x44800000 | (rtick_rs << 16) | (rtick_ft << 11)\n"
+        ".endm");
+void remotePropTick(Prop *p) {
+    float m[4][4];
+    float dir[3];
+    float offset[3];
+    float dir2[3];
+    float from[3];
+    float from2[3];
+    PropOb *ob;
+    RTRemote *r;
+    PropPart *part;
+    int mode;
+    float *pivot;
+    int fire = 0;
+    int i;
+    float dx, dy;
+
+    ob = p->ob;
+    r = (RTRemote *)p->door;
+    ob->flags &= 0xfffc;
+    if (r->state == 0 || !(p->flags10 & 1)) {
+        for (i = 0; i < p->ob->model->unk4; i++) {
+            sceVu0UnitMatrix(RT_MTX(i));
+        }
+        return;
+    }
+    r->link->timer += updateframesi;
+    part = (PropPart *)ob->model - ob->model->numparts;
+    if (p->id == 425) {
+        mode = 3;
+    } else if (part->unk7 == 1) {
+        mode = 2;
+    } else {
+        mode = 1;
+    }
+    pivot = (float *)remoteGetPivoteOffset(p);
+    if (r->state == 1) {
+        r->pitch += r->pitchVel * updateframesf;
+        if (r->pitch < r->pitchMin) {
+            r->pitch = r->pitchMin;
+            r->pitchVel = -r->pitchVel;
+        }
+        if (r->pitch > r->pitchMax) {
+            r->pitch = r->pitchMax;
+            r->pitchVel = -r->pitchVel;
+        }
+        r->yaw += r->yawVel * updateframesf;
+        if (r->yaw < r->yawMin) {
+            r->yaw = r->yawMin;
+            r->yawVel = -r->yawVel;
+        }
+        if (r->yaw > r->yawMax) {
+            r->yaw = r->yawMax;
+            r->yawVel = -r->yawVel;
+        }
+        r->roll += r->rollVel * updateframesf;
+        if (r->roll < r->rollMin) {
+            r->roll = r->rollMin;
+            r->rollVel = -r->rollVel;
+        }
+        if (r->roll > r->rollMax) {
+            r->roll = r->rollMax;
+            r->rollVel = -r->rollVel;
+        }
+        r->pitchTarget = r->pitch;
+        r->yawTarget = r->yaw;
+        i = 0;
+        offset[0] = pivot[0];
+        offset[1] = pivot[1];
+        offset[2] = pivot[2];
+        matrixRotY(m, p->yaw * RT_PI / 180.0f);
+        matrixVecRotAligned(m, offset);
+        dy = p->pos[1] + offset[0] - r->origin[1];
+        dx = dy / tanf(r->pitch * RT_PI / 180.0f);
+        dir[0] = 0.0f;
+        dir[1] = 0.0f;
+        dir[2] = 1.0f;
+        {
+            float a = (r->yaw + p->yaw) * RT_PI / 180.0f;
+
+            __asm__ volatile("" : : "f"(a));
+            matrixRotY(m, a);
+        }
+        matrixVecRotAligned(m, dir);
+        dir[0] *= dx;
+        dir[1] *= dx;
+        dir[2] *= dx;
+        r->aim[0] = p->pos[0] + offset[0] + dir[0];
+        r->aim[1] = r->origin[1];
+        r->aim[2] = p->pos[2] + offset[2] + dir[2];
+        if (lvnumplayers > 0) {
+            do {
+                Prop *pp = rtPlayers[i].prop;
+                RTChr *chr = (RTChr *)pp->door;
+                float dz;
+
+                if (chr->flags & 0x20) {
+                    goto next;
+                }
+                dx = r->aim[0] - pp->pos[0];
+                dy = r->aim[1] - pp->pos[1];
+                dz = r->aim[2] - pp->pos[2];
+                if (dx * dx + dy * dy + dz * dz < r->range * r->range) {
+                    if (r->team == 0 || r->team != chr->team) {
+                        remoteGetPivotePos(p, from);
+                        dir2[0] = pp->pos[0] - from[0];
+                        dir2[1] = pp->pos[1] + 1.0f - from[1];
+                        dir2[2] = pp->pos[2] - from[2];
+                        if (!bgLineTest(r->room, from, dir2, 0, 0, 0, 0, -3, 0, 0)) {
+                            r->timer = 0;
+                            r->state = 2;
+                            r->target = pp;
+                        }
+                    }
+                }
+            next:
+                i++;
+            } while (i < lvnumplayers);
+        }
+    } else if (r->state == 2) {
+        Prop *t;
+        float inv;
+        float pitch;
+        float yaw;
+        int ok;
+        double d;
+
+        offset[0] = pivot[0];
+        offset[1] = pivot[1];
+        offset[2] = pivot[2];
+        matrixRotY(m, p->yaw * RT_PI / 180.0f);
+        matrixVecRotAligned(m, offset);
+        t = r->target;
+        dir[0] = t->pos[0] - (p->pos[0] + offset[0]);
+        dir[1] = t->pos[1] + 1.0f - (p->pos[1] + offset[1]);
+        dir[2] = t->pos[2] - (p->pos[2] + offset[2]);
+        inv = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        dir[0] *= inv;
+        dir[1] *= inv;
+        dir[2] *= inv;
+        matrixRotY(m, -(p->yaw * RT_PI / 180.0f));
+        matrixVecRotAligned(m, dir);
+        if (part->unk7 == 1) {
+            pitch = r->pitch;
+            ok = 0;
+        } else {
+            pitch = -(atan2f(dir[1], sqrtf(dir[0] * dir[0] + dir[2] * dir[2])) * 180.0f / RT_PI);
+            if (pitch < 0.0f) {
+                pitch += 360.0f;
+            }
+            ok = 1;
+        }
+        yaw = atan2f(dir[0], dir[2]) * 180.0f / RT_PI;
+        if (yaw < -90.0f) {
+            yaw += 360.0f;
+        }
+        if (pitch > r->pitchMax) {
+            pitch = r->pitchMax;
+            ok = 0;
+        }
+        if (pitch < r->pitchMin) {
+            pitch = r->pitchMin;
+            ok = 0;
+        }
+        if (yaw > r->yawMax) {
+            yaw = r->yawMax;
+            ok = 0;
+        }
+        if (yaw < r->yawMin) {
+            yaw = r->yawMin;
+            ok = 0;
+        }
+        d = anglediff(yaw, r->yaw);
+        if (d < 0.0) {
+            d = -d;
+        }
+        if (d < 5.0) {
+            if (r->pitch < pitch) {
+                r->pitch += 4.0f;
+                if (pitch < r->pitch) {
+                    r->pitch = pitch;
+                }
+            } else {
+                r->pitch -= 4.0f;
+                if (r->pitch < pitch) {
+                    r->pitch = pitch;
+                }
+            }
+        }
+        if (r->yaw < yaw) {
+            r->yaw += 4.0f;
+            if (yaw < r->yaw) {
+                r->yaw = yaw;
+            }
+        } else {
+            r->yaw -= 4.0f;
+            if (r->yaw < yaw) {
+                r->yaw = yaw;
+            }
+        }
+        if (ok) {
+            if (r->timer % RT_FIREMOD >= RT_FIREWIN) {
+                ok = 0;
+            }
+            if (ok && yaw == r->yaw && pitch == r->pitch) {
+                fire = 1;
+            }
+        }
+        r->timer += updateframesi;
+        if (r->timer >= RT_RECHECK) {
+            RTChr *tc = (RTChr *)r->target->door;
+
+            remoteGetPivotePos(p, from2);
+            dir2[0] = r->target->pos[0] - from2[0];
+            dir2[1] = r->target->pos[1] + 1.0f - from2[1];
+            dir2[2] = r->target->pos[2] - from2[2];
+            if ((tc->flags & 0x20) || bgLineTest(r->room, from2, dir2, 0, 0, 0, 0, -3, 0, 0)) {
+                r->state = 3;
+            } else {
+                r->timer = 0;
+            }
+        }
+    } else if (r->state == 3) {
+        if (r->yawTarget == r->yaw) {
+            if (r->pitchTarget > r->pitch) {
+                r->pitch += 2.0f;
+                if (r->pitchTarget < r->pitch) {
+                    r->pitch = r->pitchTarget;
+                }
+            } else {
+                r->pitch -= 2.0f;
+                if (r->pitch < r->pitchTarget) {
+                    r->pitch = r->pitchTarget;
+                }
+            }
+        }
+        if (r->yaw < r->yawTarget) {
+            r->yaw += 2.0f;
+            if (r->yawTarget < r->yaw) {
+                r->yaw = r->yawTarget;
+            }
+        } else {
+            r->yaw -= 2.0f;
+            if (r->yaw < r->yawTarget) {
+                r->yaw = r->yawTarget;
+            }
+        }
+        if (r->pitch == r->pitchTarget && r->yaw == r->yawTarget) {
+            r->state = 1;
+        }
+    } else if (r->state == 4) {
+        for (i = 0; i < ilinkGetNumLocalPlayers(); i++) {
+            RTChr *ci = (RTChr *)(rtChrinfo + i * 4624);
+            Prop *pp = ci->prop;
+            RTPlayer *pl = RT_PLAYER(pp);
+            int btn;
+            float dx, dy, dz;
+
+            if (!rtFront->paused) {
+                btn = joyNewBut(pl->joy);
+            } else {
+                btn = 0;
+            }
+            if (!(btn & pl->useMask) || pl->mode || updateframesi <= 0) {
+                continue;
+            }
+            dx = pp->pos[0] - p->pos[0];
+            dy = pp->pos[1] - p->pos[1];
+            dz = pp->pos[2] - p->pos[2];
+            if (dx * dx + dy * dy + dz * dz < 0.7225f) {
+                float a;
+
+                remoteGetPivotePos(p, dir2);
+                soundStart(218, pl->pos);
+                r->state = 5;
+                r->target = pp;
+                pl->mode = 6;
+                a = atan2f(dir2[0] - pl->pos[0], dir2[2] - pl->pos[2]) * 180.0f / RT_PI;
+                ci->remote = p;
+                r->useYaw = a;
+                if (a < 0.0f) {
+                    r->useYaw = a + 360.0f;
+                }
+                r->usePitch = -pl->pitch;
+                if (r->usePitch < -10.0f) {
+                    r->usePitch = -10.0f;
+                } else if (r->usePitch > 30.0f) {
+                    r->usePitch = 30.0f;
+                }
+                if (ci->unk260 == ci->unk264) {
+                    ci->unk264 = ci->unk260;
+                }
+                ci->unk260 = 0;
+                gunSetPlayerZoom(pl, r->link->owner);
+            }
+        }
+    } else if (r->state == 5) {
+        Prop *pp = r->target;
+        RTPlayer *pl = RT_PLAYER(pp);
+        RTChr *chr = (RTChr *)pp->door;
+        int btn;
+
+        if (!rtFront->paused) {
+            btn = joyNewBut(pl->joy);
+        } else {
+            btn = 0;
+        }
+        if (chr->remote == 0 || (chr->flags & 0x20)) {
+            r->state = 4;
+        } else if (btn & pl->useMask) {
+            chr->remote = 0;
+            r->state = 4;
+            pl->mode = 0;
+            if (chr->unk264) {
+                chr->unk260 = chr->unk264;
+            }
+            chr->unk264 = 0;
+        } else {
+            int yawDone = 0;
+            int pitchDone = 0;
+            int inPos = 0;
+            float step = updateframesf * 4.0f;
+            float diff;
+
+            diff = anglediff(r->useYaw, r->yaw + p->yaw);
+            remoteGetStandPos(p, r->useYaw, dir2);
+            if (pp->pos[0] == dir2[0] && pp->pos[1] == dir2[1] && pp->pos[2] == dir2[2]
+                    && pl->yaw == r->useYaw && pl->pitch == -r->usePitch) {
+                inPos = 1;
+            }
+            if ((diff >= 0.0f ? diff : -diff) < step) {
+                yawDone = 1;
+                r->yaw = r->useYaw - p->yaw;
+            } else {
+                r->yaw += diff < 0.0f ? step : -step;
+            }
+            diff = anglediff(r->usePitch, r->pitch);
+            if ((diff >= 0.0f ? diff : -diff) < step) {
+                pitchDone = 1;
+                r->pitch = r->usePitch;
+            } else {
+                r->pitch += diff < 0.0f ? step : -step;
+            }
+            if (yawDone && pitchDone && inPos) {
+                r->state = 6;
+                pl->mode = 7;
+            }
+        }
+    } else if (r->state == 6) {
+        Prop *pp = r->target;
+        RTChr *chr = (RTChr *)pp->door;
+        RTPlayer *pl = RT_PLAYER(pp);
+        int btn;
+
+        if (!rtFront->paused) {
+            btn = joyNewBut(pl->joy);
+        } else {
+            btn = 0;
+        }
+        if (chr->remote == 0 || (chr->flags & 0x20)) {
+            r->state = 4;
+        } else if (btn & pl->useMask) {
+            chr->remote = 0;
+            r->state = 4;
+            pl->mode = 0;
+            if (chr->unk264) {
+                chr->unk260 = chr->unk264;
+            }
+            chr->unk264 = 0;
+            soundStart(219, pl->pos);
+        } else {
+            r->yaw = chr->unk2972 - p->yaw;
+            r->pitch = -chr->unk2968;
+        }
+        StatsAdd(63, pl->joy, updateframesf * (1.0f / RT_FPS));
+    }
+    for (i = 0; i < p->ob->model->unk4; i++) {
+        sceVu0UnitMatrix(RT_MTX(i));
+    }
+    matrixTrans(m, pivot[0], pivot[1], pivot[2]);
+    sceVu0MulMatrix(RT_MTX(mode), RT_MTX(mode), m);
+    RT_ROTATE();
+    sceVu0MulMatrix(RT_MTX(mode), RT_MTX(mode), m);
+    matrixTrans(m, -pivot[0], -pivot[1], -pivot[2]);
+    sceVu0MulMatrix(RT_MTX(mode), RT_MTX(mode), m);
+    if (p->id == 425) {
+        float *q = pivot;
+        int j;
+        register float zero __asm__("$f23");
+        register float k17 __asm__("$f22");
+
+        for (j = 0; j < updateframesi; j++) {
+            r->recoil[0] *= 0.75f;
+            r->recoil[1] *= 0.75f;
+            r->recoil[2] *= 0.8f;
+            r->recoil[3] *= 0.771f;
+        }
+        if (r->recoil[3] > 0.1f && updateframesi && r->target) {
+            RTPlayer *pl = RT_PLAYER(r->target);
+
+            if (pl) {
+                int k = pl->joy;
+
+                if ((rtPlayers[k].pad->flags & 0x50) == 0x50) {
+                    int left = joyGetShockLeft(k);
+
+                    joySetShock(k, left, joyGetShockRight(k) + (int)(r->recoil[3] * 128.0f));
+                }
+            }
+        }
+        matrixTrans(m, pivot[0], pivot[1], pivot[2]);
+        zero = 0.0f;
+        k17 = 0.17f;
+        sceVu0MulMatrix(RT_MTX(4), RT_MTX(4), m);
+        sceVu0MulMatrix(RT_MTX(5), RT_MTX(5), m);
+        sceVu0MulMatrix(RT_MTX(6), RT_MTX(6), m);
+        sceVu0MulMatrix(RT_MTX(7), RT_MTX(7), m);
+        sceVu0MulMatrix(RT_MTX(8), RT_MTX(8), m);
+        RT_ROTATE();
+        sceVu0MulMatrix(RT_MTX(4), RT_MTX(4), m);
+        sceVu0MulMatrix(RT_MTX(5), RT_MTX(5), m);
+        sceVu0MulMatrix(RT_MTX(6), RT_MTX(6), m);
+        sceVu0MulMatrix(RT_MTX(7), RT_MTX(7), m);
+        sceVu0MulMatrix(RT_MTX(8), RT_MTX(8), m);
+        matrixTrans(m, -pivot[0], -pivot[1], -pivot[2]);
+        sceVu0MulMatrix(RT_MTX(4), RT_MTX(4), m);
+        sceVu0MulMatrix(RT_MTX(5), RT_MTX(5), m);
+        sceVu0MulMatrix(RT_MTX(6), RT_MTX(6), m);
+        sceVu0MulMatrix(RT_MTX(7), RT_MTX(7), m);
+        sceVu0MulMatrix(RT_MTX(8), RT_MTX(8), m);
+        RT_TRANSZ(r->recoil[2], );
+        sceVu0MulMatrix(RT_MTX(4), RT_MTX(4), m);
+        RT_TRANSZ(r->recoil[1], );
+        sceVu0MulMatrix(RT_MTX(5), RT_MTX(5), m);
+        RT_TRANSZ(r->recoil[0], );
+        sceVu0MulMatrix(RT_MTX(6), RT_MTX(6), m);
+        RT_TRANSZ(r->recoil[0], * k17);
+        sceVu0MulMatrix(RT_MTX(7), RT_MTX(7), m);
+        RT_TRANSZ(r->recoil[1], * k17);
+        sceVu0MulMatrix(RT_MTX(8), RT_MTX(8), m);
+        matrixTrans(m, pivot[0], pivot[1], pivot[2]);
+        sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
+        RT_ROTATE();
+        sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
+        matrixTrans(m, -pivot[0], -pivot[1], -pivot[2]);
+        sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
+        pivot = (float *)(part->offset + 12);
+        matrixTrans(m, pivot[0], pivot[1], pivot[2]);
+        sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
+        {
+            float z0_;
+            register float r1_ __asm__("$f14") = RT_RAND();
+
+            __asm__("mtc1 $0,%0" : "=f"(z0_) : "f"(r1_));
+            matrixRotZXY((float *)m, zero, z0_, r1_ * 360.0f);
+        }
+        sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
+        matrixTrans(m, -pivot[0], -pivot[1], -pivot[2]);
+        sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
+        matrixTrans(m, q[0], q[1], q[2]);
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+        RT_ROTATE();
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+        matrixTrans(m, -q[0], -q[1], -q[2]);
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+        pivot = (float *)(part->offset + 24);
+        matrixTrans(m, pivot[0], pivot[1], pivot[2]);
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+        matrixRotZXY((float *)m, 0.0f, 0.0f, RT_RAND() * 360.0f);
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+        matrixTrans(m, -pivot[0], -pivot[1], -pivot[2]);
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+    } else if (mode == 1) {
+        matrixTrans(m, pivot[0], pivot[1], pivot[2]);
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+        RT_ROTATE();
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+        matrixTrans(m, -pivot[0], -pivot[1], -pivot[2]);
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+        pivot = (float *)part->offset;
+        matrixTrans(m, pivot[0], pivot[1], pivot[2]);
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+        matrixRotZXY((float *)m, 0.0f, 0.0f, RT_RAND() * 360.0f * RT_PI / 180.0f);
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+        matrixTrans(m, -pivot[0], -pivot[1], -pivot[2]);
+        sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
+    }
+    if (fire) {
+        gunRemoteFire(p, r->link, 0, 0, 3, 0);
+    }
+}
+__asm__(".purgem sqrt.s");
+__asm__(".purgem mtc1");
+#ifdef VERSION_EU
+#define CHRTICK_FPS 50.0f
+#else
+#define CHRTICK_FPS 60.0f
+#endif
+#define CHRI(o) (*(int *)((char *)chr + (o)))
+#define CHRF(o) (*(float *)((char *)chr + (o)))
+#define OBI(o) (*(int *)((char *)ob + (o)))
+#define PANIM (*(int *)((char *)p + 344))
+#define PPREV (*(int *)((char *)p + 348))
+#define CHRRAND() ((float)(unsigned int)newrnd() * 2.3283064e-10f)
+
+typedef struct {
+    unsigned char pad0[28];
+    int flags;
+    unsigned char pad20[368];
+} ChrTickGun;
+
+typedef struct {
+    unsigned char pad0[28];
+    int team;
+} ChrTickTeam;
+
+extern ChrTickGun chrTickGuns[] __asm__("guns");
+extern int chrTickNumActiveChars __asm__("numactivechars");
+extern int lvnumplayers;
+void obInstSetOverrideCol(void *ob, float alpha, int r, int g, int b);
+int gunIsPunching(void *chr);
+int gameGetRankTeam(int team);
+void enemyTick(Prop *p);
+void setAnim(Prop *p, int anim, float speed, float frame);
+
+/* R5900 sqrt.s takes its source in the ft field. */
+__asm__(".macro sqrt.s fd, fs\n"
+        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n"
+        ".ifc \\fs,$f\\n\n.set chrtick_fs, \\n\n.endif\n"
+        ".ifc \\fd,$f\\n\n.set chrtick_fd, \\n\n.endif\n"
+        ".endr\n"
+        ".word 0x46000004 | (chrtick_fs << 16) | (chrtick_fd << 6)\n"
+        ".endm");
+void chrPropTick(Prop *p) {
+    char *chr = (char *)p->door;
+    int rank;
+    float r;
+
+    if (CHRF(2900) > 0.0f) {
+        CHRF(2900) -= updateframesf / CHRTICK_FPS;
+    }
+    if (CHRI(4520) == 0) {
+        float level = CHRF(2900) / 2.5f;
+
+        if (level > 1.0f) {
+            level = 1.0f;
+        }
+        if (level > 0.0f) {
+            float pulse = (g_SinTable[(int)((float)gameframe * 6.0f / CHRTICK_FPS * 325.94931f + 0.5f) & 2047]
+                    + 1.0f) * 0.5f * 0.5f + 0.5f;
+            float alpha = pulse * sqrtf(level);
+            ChrTickTeam *t = *(ChrTickTeam **)(chr + 4516);
+
+            if (t != 0) {
+                int team = t->team;
+                int r, g, b;
+
+#ifndef VERSION_US_1_1
+                if (team >= 0)
+#endif
+                {
+                    switch (team) {
+                    case 0:
+                        r = 255;
+                        g = 64;
+                        b = 64;
+                        break;
+                    case 1:
+                        r = 255;
+                        g = 255;
+                        b = 64;
+                        break;
+                    case 2:
+                        r = 64;
+                        g = 64;
+                        b = 255;
+                        break;
+                    case 3:
+                        r = 64;
+                        g = 255;
+                        b = 255;
+                        break;
+                    default:
+                        r = 64;
+                        g = 64;
+                        b = 255;
+                        break;
+                    }
+                    obInstSetOverrideCol(p->ob, alpha, r, g, b);
+                }
+            } else {
+                PropOb *ob = p->ob;
+
+                obInstSetOverrideCol(ob, alpha, OBI(316), OBI(320), OBI(324));
+            }
+        } else {
+            obInstSetOverrideCol(p->ob, 0.0f, 0, 0, 0);
+        }
+    }
+    if (CHRI(260) != 0 || gunIsPunching(chr)) {
+        StatsAddGun(3, CHRI(0), CHRI(260), updateframesf * (1.0f / CHRTICK_FPS));
+    }
+    if (CHRI(484) != 0) {
+        StatsAdd(36, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
+    }
+    rank = gameGetRankTeam(CHRI(24));
+    if (rank == 0) {
+        StatsAdd(40, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
+    } else if (rank == lvnumplayers + chrTickNumActiveChars - 1) {
+        StatsAdd(41, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
+    }
+    if (lvlevelnum == 102) {
+        PANIM = 0;
+        return;
+    }
+    if (CHRI(8) != 0) {
+        enemyTick(p);
+        return;
+    }
+    {
+    int players = lvnumplayers;
+
+    PPREV = PANIM;
+    if (CHRI(0) < players) {
+        if (CHRI(484) != 0) {
+            if (CHRI(440) != 0) {
+                int flags = chrTickGuns[CHRI(376)].flags;
+
+                if (flags & 2) {
+                    if ((flags & 4) || (CHRI(2708) & 0x10)) {
+                        PANIM = 9;
+                    } else {
+                        PANIM = 7;
+                    }
+                } else if (CHRI(2708) & 0x10) {
+                    PANIM = 8;
+                } else {
+                    PANIM = 7;
+                }
+            } else {
+                PANIM = 7;
+            }
+        } else if (CHRI(332) != 0 && CHRI(440) != 0) {
+            int flags = chrTickGuns[CHRI(376)].flags;
+
+            if (flags & 2) {
+                if ((flags & 4) || (CHRI(2708) & 0x10)) {
+                    PANIM = 6;
+                } else {
+                    PANIM = 0;
+                }
+            } else if (CHRI(2708) & 0x10) {
+                PANIM = 5;
+            } else {
+                PANIM = 0;
+            }
+        } else if (CHRI(332) != 0 || CHRI(440) != 0) {
+            if (chrTickGuns[CHRI(376)].flags & 2) {
+                if (CHRI(2708) & 0x10) {
+                    PANIM = 4;
+                } else {
+                    PANIM = 3;
+                }
+            } else if (CHRI(2708) & 0x10) {
+                PANIM = 2;
+            } else {
+                PANIM = 1;
+            }
+        } else {
+            PANIM = 0;
+        }
+        if ((*(int **)((char *)p->ob + 88))[3] == 1) {
+            PANIM += 20;
+        }
+        return;
+    }
+    }
+    if (PANIM >= 20) {
+        PANIM -= 20;
+    }
+    if (CHRI(484) != 0) {
+        if (CHRI(440) != 0) {
+            int flags = chrTickGuns[CHRI(376)].flags;
+
+            if (flags & 2) {
+                if (CHRI(2708) & 0x10) {
+                    if (PANIM != 8 && PANIM != 9) {
+                        if (0.5f < CHRRAND()) {
+                            PANIM = 8;
+                        } else {
+                            PANIM = 9;
+                        }
+                    }
+                } else if (PANIM < 7) {
+                    r = CHRRAND();
+
+                    if (r < 0.33f) {
+                        PANIM = 7;
+                    } else if (r < 0.66f) {
+                        PANIM = 8;
+                    } else {
+                        PANIM = 9;
+                    }
+                }
+            } else if (CHRI(2708) & 0x10) {
+                PANIM = 8;
+            } else if (PANIM != 7 && PANIM != 8) {
+                if (0.5f < CHRRAND()) {
+                    PANIM = 7;
+                } else {
+                    PANIM = 8;
+                }
+            }
+        } else {
+            PANIM = 7;
+        }
+    } else if (CHRI(332) != 0 && CHRI(440) != 0) {
+        int flags = chrTickGuns[CHRI(376)].flags;
+
+        if (flags & 2) {
+            if (CHRI(2708) & 0x10) {
+                if (flags & 4) {
+                    PANIM = 6;
+                } else if (PANIM != 6 && PANIM != 9 && PANIM != 5) {
+                    r = CHRRAND();
+
+                    if (r < 0.33f) {
+                        PANIM = 6;
+                    } else if (r < 0.66f) {
+                        PANIM = 9;
+                    } else {
+                        PANIM = 5;
+                    }
+                }
+            } else if (flags & 4) {
+                PANIM = 6;
+            } else if (PANIM != 0 && PANIM != 1 && PANIM != 6 && PANIM != 9) {
+                r = CHRRAND();
+
+                if (r < 0.25f) {
+                    PANIM = 0;
+                } else if (r < 0.5f) {
+                    PANIM = 1;
+                } else if (r < 0.75f) {
+                    PANIM = 6;
+                } else {
+                    PANIM = 9;
+                }
+            }
+        } else if (CHRI(2708) & 0x10) {
+            if (PANIM != 2 && PANIM != 5) {
+                if (0.9f < CHRRAND()) {
+                    PANIM = 2;
+                } else {
+                    PANIM = 5;
+                }
+            }
+        } else if (PANIM >= 2) {
+            if (0.5f < CHRRAND()) {
+                PANIM = 0;
+            } else {
+                PANIM = 1;
+            }
+        }
+    } else if (CHRI(332) != 0 || CHRI(440) != 0) {
+        int flags = chrTickGuns[CHRI(376)].flags;
+
+        if (flags & 2) {
+            if (CHRI(2708) & 0x10) {
+                if (flags & 4) {
+                    PANIM = 4;
+                } else if (PANIM != 2 && PANIM != 4) {
+                    if (CHRI(2716) == 0x100000) {
+                        PANIM = 4;
+                    } else {
+                        if (0.5f < CHRRAND()) {
+                            PANIM = 2;
+                        } else {
+                            PANIM = 4;
+                        }
+                    }
+                }
+            } else if (flags & 4) {
+                PANIM = 3;
+            } else if (PANIM != 1 && PANIM != 3) {
+                r = CHRRAND();
+
+                if (r < 0.5f) {
+                    PANIM = 1;
+                } else {
+                    PANIM = 3;
+                }
+            }
+        } else if (CHRI(2708) & 0x10) {
+            PANIM = 2;
+        } else if (PANIM != 0 && PANIM != 1) {
+            if (0.5f < CHRRAND()) {
+                PANIM = 0;
+            } else {
+                PANIM = 1;
+            }
+        }
+    } else {
+        PANIM = 0;
+    }
+    {
+        PropOb *ob = p->ob;
+        int *anims = *(int **)((char *)p->ob + 88);
+
+        if (anims != 0 && anims[3] == 1) {
+            PANIM += 20;
+        }
+        if (PANIM != PPREV) {
+            int n = *(int *)((char *)p->ob + 96);
+
+            if (n >= 3 && n < 443) {
+                setAnim(p, (n - 3) % 11 + 3, 0.3f, *(float *)((char *)p->ob + 140));
+            }
+        }
+    }
+    enemyTick(p);
+}
+__asm__(".purgem sqrt.s");
 typedef struct {
     unsigned char pad0[20];
     int matrix;
@@ -2071,11 +3795,6 @@ void chrPropTickAfter(Prop *p) {
     }
 }
 __asm__(".purgem mtc1");
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.57b8_58e0.s\"");
-#else
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.5718_5810.s\"");
-#endif
 void corpsePropTick(Prop *p) {
     if (!(p->flags10 & 0x100)) {
         p->flags10 |= 1;
@@ -2884,9 +4603,9 @@ void propAttachUpdate(Prop *p) {
     p->room = ((Prop *)((PropOb *)p->attached)->definition)->room;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0148_01c0.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0148_0160.s\"");
 #else
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.014c_01c8.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.014c_0164.s\"");
 #endif
 void propSetAttached(Prop *p, Prop *parent, int a2, int a3) {
     p->flags10 = (p->flags10 & ~0x20) | 0x40000000;
@@ -2939,7 +4658,168 @@ Prop *propGetNum(int id) {
     }
     return n ? p : 0;
 }
-__asm__(".include \"asm/fn/propLineTestRoom.s\"");
+__asm__(".pushsection .sdata,\"aw\",@progbits\n"
+        ".set propLineFar, noPropFloor - 8\n"
+        ".popsection");
+extern float propLineFar[];
+extern Prop **roomprops;
+float sqrtf(float x);
+int obInstLineTest(PropOb *ob, float *start, float *dir, int mode, float *pos, float *normal);
+int chrLineTestChr(Prop *p, float *start, float *dir, float *end, int mode, float *pos, float *normal, int flags);
+void obConfirmLastHitInst(void);
+void chrConfirmLastHitPart(void);
+
+__asm__(".macro sqrt.s destination, source\n"
+        ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
+        ".endm");
+Prop *propLineTestRoom(int room, float *start, float *dir, int mode, float *outPos, float *outNormal, int mask,
+                       int flags) {
+    float hitPos[3];
+    float hitNormal[3];
+    float unit[3];
+    float end[3];
+    float pos[3];
+    float normal[3];
+    float delta[3];
+    float delta2[3];
+    Prop *hit = 0;
+    float best;
+    float scale;
+    int pass;
+
+    memset(hitPos, 0, 12);
+    memset(hitNormal, 0, 12);
+    unit[0] = dir[0];
+    unit[1] = dir[1];
+    unit[2] = dir[2];
+    end[0] = start[0] + dir[0];
+    end[1] = start[1] + dir[1];
+    end[2] = start[2] + dir[2];
+    best = propLineFar[0];
+    scale = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    unit[0] *= scale;
+    unit[1] *= scale;
+    unit[2] *= scale;
+    if (mode == 0) {
+        best = dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2];
+    }
+    {
+        Prop *p = roomprops[room];
+
+        if ((p->flags10 & 0x20) && !(p->type & mask)) {
+            if (obInstLineTest(p->ob, start, dir, mode, pos, normal)) {
+                float dist;
+
+                delta[0] = pos[0] - start[0];
+                delta[1] = pos[1] - start[1];
+                delta[2] = pos[2] - start[2];
+                dist = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2];
+                if (dist < best) {
+                    obConfirmLastHitInst();
+                    best = dist;
+                    hitPos[0] = pos[0];
+                    hitPos[1] = pos[1];
+                    hitPos[2] = pos[2];
+                    hitNormal[0] = normal[0];
+                    hitNormal[1] = normal[1];
+                    hitNormal[2] = normal[2];
+                    hit = p;
+                }
+            }
+        }
+    }
+    mask |= 0x70;
+    for (pass = 0; pass < 2; pass++) {
+        Prop **list;
+        int count;
+        int j;
+
+        if (pass == 0) {
+            count = s_NumPropsDoCollisionsCanNotPush;
+            list = s_PropsDoCollisionsCanNotPush;
+        } else {
+            count = s_NumPropsDoCollisionsCanPush;
+            list = s_PropsDoCollisionsCanPush;
+        }
+        for (j = 0; j < count; j++) {
+            Prop *p = list[j];
+            Prop *candidate;
+            int inRoom;
+            register int t __asm__("$8");
+            int type;
+
+            if (p == 0) {
+                continue;
+            }
+            t = p->type;
+            type = t;
+            if (t == 256 || t == 4) {
+                int k;
+
+                inRoom = 0;
+                for (k = 0; k < p->numRooms; k++) {
+                    if (p->rooms[k] == room) {
+                        inRoom = 1;
+                        break;
+                    }
+                }
+            } else {
+                inRoom = p->room == room;
+            }
+            if (!(p->flags10 & 0x20) || !inRoom || (type & mask)) {
+                continue;
+            }
+            candidate = 0;
+            if (t == 8) {
+                if ((flags & 4) && (*(int *)((char *)p->door + 2708) & 0x20)) {
+                } else if (!(p->flags10 & 0x80)) {
+                    if (chrLineTestChr(p, start, unit, end, mode, pos, normal, flags)) {
+                        candidate = p;
+                    }
+                }
+            } else if (obInstLineTest(p->ob, start, dir, mode, pos, normal)) {
+                candidate = p;
+            }
+            if (candidate) {
+                float dist;
+
+                delta2[0] = pos[0] - start[0];
+                delta2[1] = pos[1] - start[1];
+                delta2[2] = pos[2] - start[2];
+                dist = delta2[0] * delta2[0] + delta2[1] * delta2[1] + delta2[2] * delta2[2];
+                if (dist < best) {
+                    if (candidate->type == 8) {
+                        chrConfirmLastHitPart();
+                    } else {
+                        obConfirmLastHitInst();
+                    }
+                    best = dist;
+                    hitPos[0] = pos[0];
+                    hitPos[1] = pos[1];
+                    hitPos[2] = pos[2];
+                    hitNormal[0] = normal[0];
+                    hitNormal[1] = normal[1];
+                    hitNormal[2] = normal[2];
+                    hit = candidate;
+                }
+            }
+        }
+    }
+    if (hit) {
+        if (outPos) {
+            outPos[0] = hitPos[0];
+            outPos[1] = hitPos[1];
+            outPos[2] = hitPos[2];
+        }
+        if (outNormal) {
+            outNormal[0] = hitNormal[0];
+            outNormal[1] = hitNormal[1];
+            outNormal[2] = hitNormal[2];
+        }
+    }
+    return hit;
+}
+__asm__(".purgem sqrt.s");
 __asm__(".include \"asm/fn/MoveTestPropWalls.s\"");
 __asm__(".include \"asm/fn/propMoveTestRoom.s\"");
 extern const float noPropFloor[3];
@@ -3066,7 +4946,550 @@ int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float 
     }
     return result;
 }
-__asm__(".include \"asm/fn/propDamage.s\"");
+#define PD_I(b, o) (*(int *)((char *)(b) + (o)))
+#define PD_F(b, o) (*(float *)((char *)(b) + (o)))
+#define PD_S(b, o) (*(short *)((char *)(b) + (o)))
+#define PD_P(b, o) (*(char **)((char *)(b) + (o)))
+#define PD_CHR(p) PD_P(p, 352)
+#define PD_PLAYER(p) PD_P(p, 356)
+
+typedef struct {
+    int unk0;
+    float victim;
+    float attacker;
+    int unkc;
+} PdChallengeMod;
+
+typedef struct {
+    unsigned char pad0[48];
+    PdChallengeMod *mods;
+} PdChallengeSetup;
+
+typedef struct {
+    int unk0;
+#ifdef VERSION_US_1_1
+    int unk4;
+#endif
+    short *sounds;
+    unsigned char pad8[36];
+} PdChrDef;
+
+typedef struct {
+    unsigned char pad0[268];
+    int flash;
+    unsigned char pad110[80];
+} PdHud;
+
+typedef struct {
+#ifdef VERSION_US_1_1
+    const char *name;
+#else
+    short text;
+    short pad2;
+#endif
+    int unk4;
+} PdTeam;
+
+#ifndef VERSION_US_1_1
+__asm__(".pushsection .sdata,\"aw\",@progbits\n"
+        ".set propDamageLastKillFormat, propKeyEntryFormat + 0x30\n"
+        ".popsection");
+extern const char propDamageLastKillFormat[];
+#endif
+
+extern int updateframesi;
+extern int invincible;
+extern int gameframe;
+extern float pdDefaultDirection[] __asm__("bd.363");
+extern float pdHandicapMods[] __asm__("handicapmods.364");
+extern PdChrDef pdChrDefs[] __asm__("chrs");
+extern PdHud pdHudParms[] __asm__("hudparms");
+extern float pdRumble[][2] __asm__("dualshockbulletdamage");
+extern Prop *pdEscort[] __asm__("escort");
+__asm__(".set propDamageTeams, teamdata - 8");
+extern PdTeam pdTeams[] __asm__("propDamageTeams");
+
+PdChallengeSetup *challengeGetSetup(void);
+void StatsAddChar(int stat, int character, int other, float value);
+float StatsGet(int stat, int character);
+void StatsKillMade(char *attacker, char *victim);
+void StatsBodyPartHit(char *attacker, char *victim, int part);
+void animHitReact(Prop *p);
+int chrGetLastHitPart(void);
+int bulletTypeExplosive(int type);
+int teamGetScore(int team);
+void playerDie(char *player, Prop *source, int type, int hitType, const float *hitDir, int hitResult, int flags);
+void enemyDie(Prop *p, Prop *source, int type, int hitType, const float *hitDir, int hitResult, int flags);
+void enemyInformHit(Prop *p, Prop *source);
+void hudShowScore(int player, int value);
+void hudMessage(int player, const char *message);
+char *vafmt(const char *format, ...);
+int soundDelayStartEx(int snd, float *pos, int vol, int delay);
+Prop *headPropNew(Prop *source, float *velocity);
+
+/* The R5900 compares right after a zero move with no nop between. */
+__asm__(".macro mtc1 source, destination\n"
+        ".ifc \\source,$0\n"
+        ".irp f,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24\n"
+        ".ifc \\destination,$f\\f\n.word 0x44800000 | (\\f << 11)\n.endif\n"
+        ".endr\n"
+        ".else\nmtc1 \\source, \\destination\n.endif\n.endm");
+void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
+                int hitType, const float *hitDir, int extra, int flags) {
+    float original = damage;
+    register char *player __asm__("$20");
+    register char *chr __asm__("$21");
+    char *attacker;
+    int part;
+    int hitResult;
+    float mult;
+    float vec[3];
+    int frame;
+
+    if (updateframesi == 0) {
+        return;
+    }
+    if (p != 0 && p->type == 8 && PD_S(PD_CHR(p), 4) == 31 && PD_I(PD_CHR(p), 2716) == 0x2000000
+        && PD_I(PD_CHR(p), 2728) == 0) {
+        return;
+    }
+    if (source != 0 && source->type == 8) {
+        char *sc = PD_CHR(source);
+
+        PD_F(sc, 2932) = pos[0];
+        PD_F(sc, 2936) = pos[1];
+        PD_F(sc, 2940) = pos[2];
+        if (type >= 0) {
+            PD_I(sc, 2944) = type;
+        }
+    }
+    if (!(p->flags10 & 0x10) && !(flags & 2)) {
+        return;
+    }
+    if (p->type == 8) {
+        mult = 1.0f;
+        attacker = 0;
+        player = PD_PLAYER(p);
+        chr = PD_CHR(p);
+        if (source != 0 && source->type == 8) {
+            attacker = PD_CHR(source);
+        }
+        if ((curgameparms[20] & 0x20) && curgameparms[18] != 6) {
+            damage *= challengeGetSetup()->mods[PD_I(chr, 0)].victim;
+            if (attacker != 0) {
+                damage *= challengeGetSetup()->mods[PD_I(attacker, 0)].attacker;
+            }
+        }
+        if (attacker != 0 && (extra != 0 || type == 1)) {
+            if (type == 1) {
+                StatsAdd(14, PD_I(attacker, 0), 1.0f);
+                StatsAdd(28, PD_I(chr, 0), 1.0f);
+            } else {
+                StatsAddGun(2, PD_I(attacker, 0), PD_I(attacker, 260), 1.0f);
+                StatsAddChar(3, PD_I(chr, 0), PD_I(attacker, 0), 1.0f);
+                if (StatsGet(9, PD_I(attacker, 0)) < StatsGet(8, PD_I(attacker, 0))) {
+                    StatsAdd(9, PD_I(attacker, 0), 1.0f);
+                }
+                StatsAddChar(2, PD_I(attacker, 0), PD_I(chr, 0), 1.0f);
+            }
+            if (extra != 0 && PD_I(extra, 156) != 0) {
+                StatsAdd(61, PD_I(attacker, 0), 1.0f);
+            }
+        }
+        StatsAdd(26, PD_I(chr, 0), 1.0f);
+        if (PD_F(chr, 2900) > 0.0f && (unsigned int)(curgameparms[18] - 6) >= 2 && !(flags & 2)) {
+            soundStart(217, p->pos);
+            return;
+        }
+        if (player != 0 && PD_I(player, 296) != 4) {
+            PD_P(chr, 256) = (char *)source;
+        }
+        if (type < 8) {
+            animHitReact(p);
+        }
+        hitResult = 0;
+        if ((unsigned int)(type - 1) < 7) {
+            part = ((int *)PD_P(PD_P(p->ob, 92), 32))[chrGetLastHitPart()];
+            if ((curgameparms[20] & 0x20) && curgameparms[17] == 1 && source != 0
+                && PD_PLAYER(source) != 0 && player == 0 && PD_I(PD_CHR(p), 8) == 1
+                && attacker != 0 && PD_I(attacker, 260) == 0) {
+                if (part == 2 || part == 3 || part == 7 || part == 0) {
+                    part = 11;
+                }
+            }
+            if ((unsigned int)(part - 1) < 17) {
+                switch (part) {
+                case 0:
+                case 1:
+                case 2:
+                    hitResult = 1;
+                    break;
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                    mult = 0.4f;
+                    hitResult = 3;
+                    break;
+                case 7:
+                case 8:
+                case 9:
+                case 10:
+                    mult = 0.4f;
+                    hitResult = 4;
+                    break;
+                case 11: {
+                    Prop *head = 0;
+
+                    hitResult = 2;
+                    if (hitDir == 0) {
+                        hitDir = pdDefaultDirection;
+                    }
+                    mult = 5.0f;
+                    if (source != 0 && PD_PLAYER(source) != 0 && player == 0) {
+                        head = headPropNew(p, (float *)hitDir);
+                    }
+                    if (head != 0) {
+                        if (PD_I(PD_CHR(p), 8) == 1) {
+                            PD_F(p, 520) = 0.0f;
+                            if (attacker != 0) {
+                                StatsKillMade(attacker, PD_CHR(p));
+                                if (curgameparms[18] == 6 && source != 0 && source->type == 8) {
+                                    PD_I(PD_CHR(source), 248) += 10;
+                                }
+                            }
+                        }
+                        if (attacker != 0) {
+                            StatsAdd(23, PD_I(attacker, 0), 1.0f);
+                            if (PD_I(attacker, 260) == 0) {
+                                StatsAdd(24, PD_I(attacker, 0), 1.0f);
+                            }
+                        }
+                        StatsAdd(29, PD_I(chr, 0), 1.0f);
+                        if (attacker != 0 && PD_I(attacker, 260) == 0) {
+                            StatsAdd(30, PD_I(chr, 0), 1.0f);
+                        }
+                    }
+                    break;
+                }
+                case 12:
+                case 13:
+                case 14:
+                    mult = 0.4f;
+                    hitResult = 5;
+                    break;
+                case 15:
+                case 16:
+                case 17:
+                    mult = 0.4f;
+                    hitResult = 6;
+                    break;
+                }
+                if (extra != 0 && attacker != 0 && type != 1) {
+                    StatsBodyPartHit(attacker, chr, part);
+                }
+            }
+        }
+        if (PD_F(p, 520) <= 0.0f && PD_I(PD_CHR(p), 8) != 1) {
+            if (extra != 0 && attacker != 0 && PD_I(attacker, 260) != 0) {
+                StatsAdd(12, PD_I(attacker, 0), 1.0f);
+            }
+            return;
+        }
+        if (player != 0 && (curgameparms[20] & 0x10000) && hitResult != 2 && !bulletTypeExplosive(type)) {
+            damage *= pdHandicapMods[PD_I(PD_P(player, 24), 92)];
+        }
+        if (invincible && player != 0) {
+            damage = 0.0f;
+        }
+        if (curgameparms[18] == 7) {
+            float scale = 1.0f;
+            float level = 1.0f;
+            float health = 1.0f;
+
+            if (player != 0) {
+                if (curgameparms[19] == 0) {
+                    level = 0.4f;
+                }
+                if (curgameparms[19] == 1) {
+                    level = 0.6f;
+                }
+                if (curgameparms[19] == 2) {
+                    level = 0.9f;
+                }
+                health = PD_F(p, 520) / 5.0f;
+                __asm__ volatile ("");
+                if (curgameparms[19] == 0 && health < 0.04f) {
+                    health = 0.04f;
+                }
+                if (curgameparms[19] == 1 && health < 0.06f) {
+                    health = 0.06f;
+                }
+                if (curgameparms[19] == 2 && health < 0.08f) {
+                    health = 0.08f;
+                }
+                if (source != 0 && PD_PLAYER(source) == 0) {
+                    float dist;
+
+                    vec[0] = source->pos[0] - p->pos[0];
+                    vec[1] = source->pos[1] - p->pos[1];
+                    vec[2] = source->pos[2] - p->pos[2];
+                    dist = vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2];
+                    if (dist < 100.0f) {
+                        scale += (100.0f - dist) * 2.0f / (level * 100.0f);
+                    }
+                }
+            }
+            if (player == 0 && source != 0 && PD_PLAYER(source) != 0) {
+                if (curgameparms[19] == 0) {
+                    level = 5.0f;
+                }
+                if (curgameparms[19] == 1) {
+                    level = 3.0f;
+                }
+                if (curgameparms[19] == 2) {
+                    level = 1.75f;
+                }
+            }
+            damage *= level * health * scale;
+        }
+        damage *= mult;
+        if (player != 0 && curgameparms[18] == 7) {
+            float cap = 1.0f;
+            if (curgameparms[19] == 0) {
+                cap = 0.1f;
+            }
+            if (curgameparms[19] == 1) {
+                cap = 0.2f;
+            }
+            if (curgameparms[19] == 2) {
+                cap = 0.4f;
+            }
+            if (cap < damage) {
+                damage = cap;
+            }
+        }
+        if (attacker != 0 && attacker != chr && (curgameparms[20] & 1)
+            && PD_I(attacker, 24) == PD_I(chr, 24)) {
+            if (!(curgameparms[20] & 8)) {
+                damage = 0.0f;
+            }
+            StatsAdd(25, PD_I(attacker, 0), 1.0f);
+            StatsAdd(31, PD_I(chr, 0), 1.0f);
+        }
+        if (PD_F(chr, 12) > 0.0f) {
+            float armor = PD_F(chr, 12);
+            float take = damage;
+
+            if (armor < damage) {
+                take = armor;
+            }
+            PD_F(chr, 12) = armor - take;
+            damage -= take;
+        }
+        if (damage > 0.0f && source != 0 && source->type == 8 && (curgameparms[20] & 4)) {
+            damage = PD_F(p, 520);
+        }
+        if (curgameparms[18] == 4 && p == pdEscort[0]) {
+            damage *= 0.1f;
+        }
+        PD_F(p, 520) -= damage;
+        if (PD_I(PD_CHR(p), 8) == 1 && curgameparms[18] == 7 && curgameparms[19] == 0) {
+            PD_F(p, 520) = 0.0f;
+        }
+        if (PD_F(p, 520) < 0.0f) {
+            PD_F(p, 520) = 0.0f;
+        }
+        if (player != 0) {
+            register PdHud *hud __asm__("$5") = pdHudParms;
+
+#ifdef VERSION_EU
+            hud[PD_I(player, 0)].flash += (int)(damage * 500.0f);
+            if (hud[PD_I(player, 0)].flash > 500) {
+                hud[PD_I(player, 0)].flash = 500;
+            }
+#else
+            hud[PD_I(player, 0)].flash += (int)(damage * 600.0f);
+            if (hud[PD_I(player, 0)].flash > 600) {
+                hud[PD_I(player, 0)].flash = 600;
+            }
+#endif
+            if (type == -1) {
+                PD_F(player, 1776) = original < 0.25f ? original * 4.0f : 1.0f;
+                PD_F(player, 1780) = 0.7f;
+            } else if (bulletTypeExplosive(type)) {
+                PD_F(player, 1776) = original * 5.0f;
+                PD_F(player, 1780) = 0.95f;
+            } else {
+                PD_F(player, 1776) = pdRumble[type][0];
+                PD_F(player, 1780) = pdRumble[type][1];
+            }
+        }
+        if (type == 1) {
+            soundStart(207 + (newrnd() & 3), (float *)pos);
+        }
+        if (PD_F(p, 520) > 0.0f) {
+#ifdef VERSION_EU
+            if (gameframe - lastreactionframenum > 50) {
+#else
+            if (gameframe - lastreactionframenum > 60) {
+#endif
+                short *sounds;
+                int n;
+
+                sounds = pdChrDefs[PD_S(chr, 4)].sounds;
+                lastreactionframenum = gameframe;
+                for (n = 0; sounds[n] != 0 && n < 18; n++) {
+                }
+                if (n > 0) {
+                    {
+                        short *sp = sounds + (unsigned int)newrnd() % n;
+
+                        soundDelayStartEx(*sp, (float *)pos, 20, 0);
+                    }
+                }
+            }
+        } else {
+            short *sounds;
+            int n;
+
+            sounds = pdChrDefs[PD_S(chr, 4)].sounds;
+            lastreactionframenum = gameframe;
+            n = 0;
+            if (sounds[18] != 0) {
+                short *death = sounds + 18;
+
+                __asm__("" : "+r" (death));
+                __asm__("" : "+r" (n));
+                n++;
+                while (1) {
+                    int off = n * 2;
+
+                    __asm__("" : "+r" (off));
+                    if (*(short *)((char *)death + off) == 0) {
+                        break;
+                    }
+                    if (n >= 6) {
+                        break;
+                    }
+                    n++;
+                }
+            }
+            if (n > 0) {
+                {
+                    short *sp = sounds + (unsigned int)newrnd() % n;
+
+                    soundDelayStartEx(sp[18], (float *)pos, 20, 0);
+                }
+            }
+        }
+        if (PD_F(p, 520) == 0.0f) {
+            if (source != 0 && source->type == 8) {
+                char *sc = PD_CHR(source);
+                char *sp;
+
+                {
+                    unsigned short *k = (unsigned short *)(sc + 32);
+
+                    {
+                    unsigned short *kp = k + PD_I(chr, 0);
+
+                    (*kp)++;
+                }
+                }
+                sp = PD_PLAYER(source);
+                if (sp != 0) {
+                    if (curgameparms[18] == 3) {
+#ifdef VERSION_EU
+                        hudShowScore(PD_I(sp, 0), 164);
+#else
+                        hudShowScore(PD_I(sp, 0), 184);
+#endif
+                        sp = PD_PLAYER(source);
+                    }
+                    if (sp != 0 && (PD_I(sp, 20) & 2)) {
+                        StatsAdd(68, source->id, 1.0f);
+                    }
+                }
+                if (curgameparms[18] == 3 && (curgameparms[20] & 0x8000)
+                    && teamGetScore(PD_I(sc, 24)) == curgameparms[23] - 1) {
+                    char *message;
+                    int i;
+
+                    if (curgameparms[20] & 1) {
+#ifdef VERSION_US_1_1
+                        message = vafmt("%s Team\nis going for the last kill!", pdTeams[PD_I(sc, 24)].name);
+#else
+                        message = vafmt("%s %s\n%s", languages[cur_language][pdTeams[PD_I(sc, 24)].text],
+                                languages[cur_language][1153], languages[cur_language][1154]);
+#endif
+                    } else {
+#ifdef VERSION_US_1_1
+                        message = vafmt("%s\nis going for the last kill!", PD_P(sc, 16));
+#else
+                        message = vafmt(propDamageLastKillFormat, PD_P(sc, 16), languages[cur_language][1155]);
+#endif
+                    }
+                    for (i = 0; i < lvnumplayers; i++) {
+                        hudMessage(i, message);
+                    }
+                    soundStart(200, 0);
+                }
+            }
+            if (source == 0 || source->type != 8) {
+                register unsigned short *k __asm__("$4") = (unsigned short *)(chr + 32);
+
+                {
+                    unsigned short *kp = k + PD_I(chr, 0);
+
+                    (*kp)++;
+                }
+            }
+            if (player != 0) {
+                playerDie(player, source, type, hitType, hitDir, hitResult, flags);
+                return;
+            }
+            enemyDie(p, source, type, hitType, hitDir, hitResult, flags);
+            return;
+        }
+        if (PD_I(chr, 0) < lvnumplayers) {
+            return;
+        }
+        if (source == 0) {
+            return;
+        }
+        if (PD_I(PD_CHR(p), 8) == 1 && PD_F(p, 520) < 0.4f) {
+            enemyDie(p, source, type, hitType, hitDir, hitResult, flags);
+            return;
+        }
+        enemyInformHit(p, source);
+        return;
+    }
+    {
+        PropHandler *h = &p->handlers[3];
+
+        if ((unsigned int)(p->id - 201) < 2) {
+            PD_F(p, 532) += damage * 0.055f;
+        } else {
+            PD_F(p, 532) += damage;
+        }
+        if (h->damage != 0) {
+            ((void (*)(Prop *, Prop *, const float *, float, int, int, const float *))h->damage)(
+                p, source, pos, damage, type, hitType, hitDir);
+        }
+    }
+}
+__asm__(".purgem mtc1");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.5848_58e0.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.5778_5810.s\"");
+#endif
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.01a0_01c0.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.01a4_01c8.s\"");
+#endif
 extern const float propKillDamage[];
 
 void propKill(Prop *p) {
