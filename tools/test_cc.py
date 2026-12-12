@@ -1,10 +1,13 @@
 """Unit tests for tools/cc.py: python3 -I tools/test_cc.py"""
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops  # noqa: E402
+from cc import div_nops, r5900_mult  # noqa: E402
 
 
 class DivNopsDelaySlotTests(unittest.TestCase):
@@ -131,6 +134,30 @@ class DivNopsDelaySlotTests(unittest.TestCase):
         got = div_nops(body)
         self.assertEqual(got[1], "\tdaddu\t$4,$17,$0")
         self.assertEqual(got[-1], "\tnop")
+
+
+class R5900MultTests(unittest.TestCase):
+    def test_wraps_madd_and_assembles_without_hazard_nop(self):
+        wrapped = r5900_mult("\tmadd\t$3,$3,$4")
+        self.assertIn(".set\tarch=r5900", wrapped)
+        self.assertIn("\tmadd\t$3,$3,$4", wrapped)
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tmaddu\t$3,$3,$4"))
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tmadd1\t$3,$3,$4"))
+        if shutil.which("mips-linux-gnu-as") and shutil.which("mips-linux-gnu-objdump"):
+            with tempfile.TemporaryDirectory() as td:
+                s_path = os.path.join(td, "m.s")
+                o_path = os.path.join(td, "m.o")
+                with open(s_path, "w") as f:
+                    f.write(".text\n\tmtlo\t$2\n" + wrapped + "\n")
+                subprocess.run(
+                    ["mips-linux-gnu-as", "-EL", "-march=mips4", "-mabi=eabi", "-mgp64", "-mno-pdr", "-G8", s_path, "-o", o_path],
+                    check=True,
+                )
+                dis = subprocess.check_output(["mips-linux-gnu-objdump", "-m", "mips:5900", "-d", o_path], text=True)
+                self.assertIn("mtlo", dis)
+                self.assertIn("70641800", dis)
+                self.assertIn("madd", dis)
+                self.assertNotIn("\tnop", dis)
 
 
 if __name__ == "__main__":

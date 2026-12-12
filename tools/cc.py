@@ -479,11 +479,11 @@ def r5900_mfc1_mult(body):
 
 
 def r5900_mult(line):
-    """The three operand mult and multu, sq and lq, and all pipe 1 mult1, multu1, div1, divu1, mflo1, mfhi1, mtlo1 and mthi1 of the R5900 need its architecture in the GNU assembler.
+    """The three operand mult and multu, madd and maddu, sq and lq, and all pipe 1 mult1, multu1, madd1, maddu1, div1, divu1, mflo1, mfhi1, mtlo1 and mthi1 of the R5900 need its architecture in the GNU assembler.
     Only that line is assembled for it, so no nop follows mtc1 and mflo. The Sony assembler writes break N in
     the second code field."""
     if re.match(r"^\s*(mult|multu)1?\t\$\w+,\$\w+,\$\w+$", line) or re.match(
-            r"^\s*(mult|multu)1\s+|^\s*(div|divu)1\t|^\s*(mflo|mfhi|mtlo|mthi)1\t|^\s*[sl]q\s+|^\s*c\.\w+\.s\t", line):
+            r"^\s*(mult|multu)1\s+|^\s*(madd|maddu)1?\s+|^\s*(div|divu)1\t|^\s*(mflo|mfhi|mtlo|mthi)1\t|^\s*[sl]q\s+|^\s*c\.\w+\.s\t", line):
         return "\t.set\tpush\n\t.set\tarch=r5900\n%s\n\t.set\tpop" % line
     return line
 
