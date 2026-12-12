@@ -137,6 +137,8 @@ class MultiVersionHelpers(unittest.TestCase):
     def test_r5900_mult_handles_named_registers(self):
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmult\t$7,$19,$fp"))
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$sp,$4,$ra"))
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tmult1\t$4,$5"))
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$4,$5"))
         self.assertEqual(r5900_mult("\tmult\t$4,$3"), "\tmult\t$4,$3")
 
     def test_r5900_sqrt_encodes_ft_field_and_respects_inline_macro(self):
