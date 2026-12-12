@@ -79,7 +79,68 @@ void particlePreload(void) {
         preloadAddTexName(particletextures[i].name, 0);
     }
 }
-__asm__(".include \"asm/fn/particleRestart.s\"");
+typedef struct PRGroup {
+    int type;
+    unsigned char pad4[52];
+    int unk38;
+    int unk3c;
+    struct PRGroup *prev;
+    struct PRGroup *next;
+    unsigned char pad48[6048 - 72];
+} PRGroup;
+typedef struct {
+    char *name;
+    int pad4[2];
+    int tex;
+} PRTex;
+typedef struct {
+    int pad0[5];
+    int tex;
+} PRTexName;
+extern PRTex prtextures[] __asm__("particletextures");
+extern int usedpgroupSizes[];
+extern int sparktexnum, spritesparktexnum, explosiontexnum, tracertexnum, raytexnum, smoketexnum, gunsparktexnum;
+PRTexName *preloadGetTexName(char *name);
+void *memset(void *s, int c, unsigned int n);
+void particleRestart(void)
+{
+    int i, j, k;
+    PRGroup *pg;
+    PRGroup *last;
+    memset(pgroups, 0, 0x93a80);
+    pg = pgroups;
+    last = &pg[99];
+    for (i = 0; i < 100; i++) {
+        pg[i].type = -1;
+        pg[i].unk3c = 0;
+        pg[i].unk38 = 0;
+        if (i == 0) {
+            pg[0].prev = 0;
+        } else {
+            pg[i].prev = &pg[i - 1];
+        }
+        if (i == 99) {
+            last->next = 0;
+        } else {
+            pg[i].next = &pg[i + 1];
+        }
+    }
+    freepgroups = pgroups;
+    for (j = 0; j < 16; j++) {
+        usedpgroups[j] = 0;
+        usedpgroupSizes[j] = 0;
+    }
+    for (k = 0; k < 11; k++) {
+        prtextures[k].tex = preloadGetTexName(prtextures[k].name)->tex;
+    }
+    spritesparktexnum = prtextures[2].tex;
+    explosiontexnum = prtextures[4].tex;
+    tracertexnum = prtextures[7].tex;
+    raytexnum = prtextures[6].tex;
+    sparktexnum = prtextures[1].tex;
+    smoketexnum = prtextures[0].tex;
+    gunsparktexnum = prtextures[1].tex;
+}
 void particleReset(void) {
     pgroups = memAlloc(0x93a80, 1);
     particleRestart();

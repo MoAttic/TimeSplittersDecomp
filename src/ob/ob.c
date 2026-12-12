@@ -70,7 +70,7 @@ void *memAlloc(int size, int align);
 ObPreloadInfo *preloadGetOb(int id);
 void *fileGetMem(int id);
 void *fileLoad(int id, int a1, int a2);
-void obRelocate(void *ob, void *buf);
+void obRelocate(ObModel *ob, int base);
 void obPrecalcGfxData(ObModel *ob);
 extern void obPrecalcGfxDataCall(ObModel *ob) __asm__("obPrecalcGfxData");
 void obLoadTextures(void *ob);
@@ -100,7 +100,7 @@ extern int s_PossibleLastHitChunk;
 extern int s_LastHitPoly;
 extern int s_PossibleLastHitPoly;
 void emResetTexBuffer(int idx);
-void partSetTextureOffset(ObTex *t, int off);
+extern void partSetTextureOffset2(ObTex *t, int off) __asm__("partSetTextureOffset");
 void obCalcPartBounds(ObPart *p, void *bounds);
 
 void bglightRestart(void);
@@ -199,7 +199,35 @@ void obCalcBounds(ObModel *ob, void *bounds) {
         } while (--i != -1);
     }
 }
-__asm__(".include \"asm/fn/obRelocate.s\"");
+typedef struct {
+    char *w[20];
+} RlPart;
+#define RL(f) if (f) f += base
+void obRelocate(ObModel *ob, int base)
+{
+    int i;
+    RlPart *parts = (RlPart *)ob - ob->numparts;
+    for (i = 0; i < ob->numparts; i++) {
+        RL(parts[i].w[2]);
+        RL(parts[i].w[5]);
+        RL(parts[i].w[6]);
+        RL(parts[i].w[7]);
+        RL(parts[i].w[8]);
+        RL(parts[i].w[9]);
+        RL(parts[i].w[10]);
+        RL(parts[i].w[3]);
+        RL(parts[i].w[11]);
+        RL(parts[i].w[12]);
+        RL(parts[i].w[13]);
+        RL(parts[i].w[14]);
+        RL(parts[i].w[15]);
+        RL(parts[i].w[16]);
+        RL(parts[i].w[4]);
+        RL(parts[i].w[18]);
+        parts[i].w[19] = 0;
+    }
+}
+#undef RL
 void obPreloadTextures(int id) {
     ObPreloadInfo *p = preloadGetOb(id);
     if (p != 0) {
@@ -258,7 +286,7 @@ void *obLoad(int id) {
     ob = (ObTex *)(buf[1] + (int)buf);
     ob->texlist = (void *)(buf[0] + (int)buf);
     texinfoRelocate((ObTexInfo *)ob->texlist, (int)buf);
-    obRelocate(ob, buf);
+    obRelocate((ObModel *)ob, (int)buf);
     if (!(((ObTexInfo *)ob->texlist)->flags & 0x10000000)) {
         obLoadTextures(ob);
     }
@@ -286,9 +314,51 @@ void obPrecalcGfxData(ObModel *ob) {
     }
 }
 __asm__(".include \"asm/fn/obPrecalcDbufGfxData.s\"");
-__asm__(".include \"asm/fn/partSetTextureOffset.s\"");
+typedef struct {
+    int offset;
+    int pad4[4];
+    int last;
+} PsTexEntry;
+typedef struct {
+    signed char type;
+    signed char matrix;
+    unsigned char pad2;
+    signed char child;
+    signed char next;
+    unsigned char pad5[3];
+    PsTexEntry *tex0;
+    PsTexEntry *tex1;
+    unsigned char pad10[80 - 16];
+} PsPart;
+void partSetTextureOffset(ObModel *ob, int idx, int off)
+{
+    PsPart *part = (PsPart *)ob - ob->numparts + idx;
+    PsTexEntry *t0, *t1;
+    if (part->tex0) {
+        t0 = part->tex0;
+        for (; t0->last >= 0; t0++) {
+            if (t0->offset >= 0) {
+                t0->offset += off;
+            }
+        }
+    }
+    if (part->tex1) {
+        t1 = part->tex1;
+        for (; t1->last >= 0; t1++) {
+            if (t1->offset >= 0) {
+                t1->offset += off;
+            }
+        }
+    }
+    if (part->child >= 0 && part->type != 3) {
+        partSetTextureOffset(ob, part->child, off);
+    }
+    if (part->next >= 0) {
+        partSetTextureOffset(ob, part->next, off);
+    }
+}
 void obSetTexList(ObTex *tex, void *list) {
-    partSetTextureOffset(tex, 0);
+    partSetTextureOffset2(tex, 0);
     tex->texlist = list;
 }
 void partTransform(void *a, int b, int c, void *d);
@@ -429,7 +499,76 @@ void obInstSetAnim(ObInst *o, int anim, float speed) {
     a->unkbc = 0;
 }
 __asm__(".include \"asm/fn/partGfx.s\"");
-__asm__(".include \"asm/fn/obInstGfx.s\"");
+typedef struct {
+    int pad0[10];
+    int texbuf;
+} OgModel;
+typedef struct {
+    int pad0[4];
+    unsigned int flags;
+} OgProp;
+extern int *ogCurPlayer __asm__("currentplayer");
+void emSelectTexBuffer(int buf);
+void dlSetFixedRGBA(int col);
+int dlSetBlend(int mode);
+int dlSetDitherMatrix(int mode);
+int dlSetZB(int mode);
+void partGfx(ObInst *inst, int part, int flag);
+void obInstGfx(ObInst *inst, int flag)
+{
+    OgModel *model = *(OgModel **)inst;
+    unsigned int flags = (*(OgProp **)((char *)inst + 244))->flags;
+    int blend, dither, zb;
+    if (!((0x1000000 << *ogCurPlayer) & flags)) {
+        return;
+    }
+    if (flags & 0x100) {
+        return;
+    }
+    blend = -1;
+    dither = -1;
+    zb = -1;
+    if (model->texbuf) {
+        emSelectTexBuffer(model->texbuf);
+    }
+#ifdef VERSION_US_1_1
+    if (inst->s0 != 0) {
+#else
+    if (inst->s0 != -1) {
+#endif
+        dlSetFixedRGBA(inst->s3);
+        blend = dlSetBlend(inst->s0);
+    }
+    if (inst->s1 != -1) {
+        dither = dlSetDitherMatrix(inst->s1);
+    }
+    if (inst->s2 != -1) {
+        zb = dlSetZB(inst->s2);
+    }
+#ifdef VERSION_US_1_1
+    if (inst->s0 != 0 && inst->s0 != 1 && flag) {
+#else
+    if (inst->s0 != -1 && inst->s0 != 0 && flag) {
+#endif
+        partGfx(inst, 0, 0);
+        partGfx(inst, 0, 1);
+    } else {
+        partGfx(inst, 0, flag);
+    }
+    if (blend != -1) {
+        dlSetBlend(blend);
+    }
+    if (dither != -1) {
+        dlSetDitherMatrix(dither);
+    }
+    if (zb != -1) {
+        dlSetZB(zb);
+    }
+    if (!(*(OgModel **)inst)->texbuf) {
+        return;
+    }
+    emSelectTexBuffer(0);
+}
 void getBoneMatrixNum(ObModel *model, ObBones *bones) {
     register int bone __asm__("$8") = 0;
     int i = 0;
@@ -524,7 +663,59 @@ loop:
     }
 }
 __asm__(".include \"asm/fn/transformPart.s\"");
-__asm__(".include \"asm/fn/transformHead.s\"");
+typedef struct {
+    int pad0[3];
+    int start;
+    unsigned int count;
+    int last;
+} ThEntry;
+typedef struct {
+    int pad0;
+    float *verts;
+    int pad8[3];
+    float *norms;
+} ThGeom;
+typedef struct {
+    int pad0[2];
+    ThEntry *list;
+    int pad0c[2];
+    ThGeom geom;
+} ThPart;
+void sceVu0TransposeMatrix(float *dst, float *src);
+void matrixVecRotAligned(float *m, float *v);
+void matrixVecRot(float *m, float *v);
+void transformHead(void *ob, ThPart *part, float *mtx)
+{
+    float tmp[16] __attribute__((aligned(16)));
+    float vec[4] __attribute__((aligned(16)));
+    if (part->list) {
+        ThEntry *e = part->list;
+        ThGeom *g = &part->geom;
+        for (; e->last >= 0; e++) {
+            float *v = g->verts + e->start * 3;
+            float *n = 0;
+            unsigned int j;
+            if (g->norms) {
+                n = g->norms + e->start * 3;
+            }
+            for (j = 0; j < e->count; j++) {
+                sceVu0TransposeMatrix(tmp, mtx);
+                vec[0] = v[0] - mtx[12];
+                vec[1] = v[1] - mtx[13];
+                vec[2] = v[2] - mtx[14];
+                matrixVecRotAligned(tmp, vec);
+                v[0] = vec[0];
+                v[1] = vec[1];
+                v[2] = vec[2];
+                v += 3;
+                if (n) {
+                    matrixVecRot(tmp, n);
+                    n += 3;
+                }
+            }
+        }
+    }
+}
 extern void normalizeDirection(float *dst, const float *src) __asm__("v3NormalizeFaster");
 
 float LinePointDistanceSquared(const float *start, const float *direction, const float *point) {
