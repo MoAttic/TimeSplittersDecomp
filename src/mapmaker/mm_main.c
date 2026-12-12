@@ -220,7 +220,42 @@ void mmSetTileLight(MmTileLight *t, u8 r, u8 g, int light) {
     t->g = g;
 }
 
-__asm__(".include \"asm/fn/mmSetLightFromRGB.s\"");
+
+extern float lighthue;
+extern float lightsaturation;
+extern float lightvolume;
+void mmSetLightFromRGB(u32 col) {
+    float r = ((col >> 23) & 0xfe) * 0.00390625f;
+    float g = ((col >> 15) & 0xfe) * 0.00390625f;
+    float b = ((col >> 7) & 0xfe) * 0.00390625f;
+    float max, min, delta;
+    max = r < g ? g : r;
+    max = max < b ? b : max;
+    min = g < r ? g : r;
+    min = b < min ? b : min;
+    lightvolume = max;
+    if (max == 0.0f) {
+        lightsaturation = 0.0f;
+    } else {
+        lightsaturation = (max - min) / max;
+    }
+    if (lightsaturation == 0.0f) {
+        lighthue = 0.0f;
+        return;
+    }
+    delta = max - min;
+    if (max == r) {
+        lighthue = (g - b) / delta;
+    } else if (max == g) {
+        lighthue = (b - r) / delta + 2.0f;
+    } else if (max == b) {
+        lighthue = (r - g) / delta + 4.0f;
+    }
+    lighthue *= 60.0f;
+    if (lighthue < 0.0f) {
+        lighthue += 360.0f;
+    }
+}
 void mmClearMap(void) {
     mmClearObjects();
     mapname[0] = 0;

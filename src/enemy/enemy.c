@@ -197,8 +197,106 @@ __asm__(".include \"asm/fn/rotateChr.s\"");
 __asm__(".include \"asm/fn/setAnimation.s\"");
 __asm__(".include \"asm/fn/setZombieAnimation.s\"");
 __asm__(".include \"asm/fn/setTimeSplitterAnimation.s\"");
-__asm__(".include \"asm/fn/findNextPad.s\"");
-__asm__(".include \"asm/fn/updatePlayerPadPos.s\"");
+
+typedef struct {
+    int from;
+    int to;
+    int route[250];
+    int numroute;
+    int hallroute[250];
+    int numhall;
+} NavRoute;
+typedef struct {
+    int flags;
+    int from;
+    int to;
+    int a;
+    int b;
+} NLink;
+/* A pad seen with the short at 8, the hall that the route code compares. */
+typedef struct { unsigned char p0[8]; short hall; unsigned char pa[18]; } NPad;
+#define NPADS ((NPad *)levelpads)
+extern NLink *levellinks;
+int routeCalc(int from, int to, int *out, int max);
+int hallrouteCalc(int from, int to, int *out, int max);
+int findNextPad(int *pad) {
+    NavRoute *r = (NavRoute *)pad;
+    NLink *l;
+    NLink *l2;
+    int s = r->from;
+    int d = r->to;
+    if (s == d || d < 0) {
+        r->numroute = 0;
+        r->numhall = 0;
+        return -1;
+    }
+    if (s == -1) {
+        r->numroute = 0;
+        r->numhall = 0;
+        return -2;
+    }
+    if (r->numroute == 0) {
+        if (r->numhall == 0) {
+            if (NPADS[s].hall != NPADS[d].hall) {
+                r->numhall = hallrouteCalc(s, d, r->hallroute, 250);
+                if (r->numhall == 0) {
+                    return -2;
+                }
+            } else {
+                r->numroute = routeCalc(s, d, r->route, 250);
+            }
+        }
+        if (r->numroute == 0) {
+            int h, x;
+            int hall = NPADS[r->from].hall;
+            h = r->hallroute[--r->numhall];
+            r->route[0] = h;
+            l = (NLink *)(h * 20 + (int)levellinks);
+            if (NPADS[l->from].hall != hall) {
+                x = l->to;
+            } else {
+                x = l->from;
+            }
+            if (r->from == x) {
+                r->numroute = 1;
+            } else {
+                r->numroute = routeCalc(r->from, x, &r->route[1], 99) + 1;
+            }
+        }
+    }
+    l2 = (NLink *)(r->route[r->numroute - 1] * 20 + (int)levellinks);
+    if (l2->from == r->from) {
+        return l2->to;
+    }
+    return l2->from;
+}
+
+extern int framecheck;
+extern int updatechr;
+void enemyCheckValidPad(int idx);
+void updatePlayerPadPos(void) {
+    int i;
+    int pads[20];
+    for (i = 0; i < lvnumplayers; i++) {
+        EnemyChr *c = ((Enemy *)players[i].unk180)->chr;
+        int n = findpadslinked2pad(c->pad, &pads[1], 19);
+        int best;
+        pads[0] = c->pad;
+        best = closestpadinlist((float *)((char *)&players[i] + 140), n + 1, pads);
+        if (best != c->pad) {
+            c->pad = best;
+        }
+    }
+    framecheck++;
+    if (framecheck >= 7) {
+        enemyCheckValidPad(updatechr);
+        framecheck = 0;
+        updatechr++;
+        if (updatechr >= lvnumplayers) {
+            updatechr = 0;
+        }
+    }
+}
 __asm__(".include \"asm/fn/enemyCheckValidPad.s\"");
 void updateNPCPadPos(Enemy *e) {
     EnemyChr *c = e->chr;
@@ -744,7 +842,29 @@ int checkInFront(Enemy *e, float *pos, float dot) {
     }
     return 0;
 }
-__asm__(".include \"asm/fn/checkInFrontOfPad.s\"");
+
+float sqrtf(float x);
+void matrixRotY(float *m, float a);
+void matrixVecRotAligned(float *m, EnemyVec *v);
+int checkInFrontOfPad(int pad, float *pos, float dot) {
+    float d[3];
+    EnemyVec fwd = enemyFwdVec;
+    float m[16];
+    float len;
+    d[0] = pos[0] - *(float *)((char *)&levelpads[pad] + 12);
+    d[1] = pos[1] - *(float *)((char *)&levelpads[pad] + 16);
+    d[2] = pos[2] - *(float *)((char *)&levelpads[pad] + 20);
+    len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    d[0] *= 1.0f / len;
+    d[1] *= 1.0f / len;
+    d[2] *= 1.0f / len;
+    matrixRotY(m, *(float *)((char *)&levelpads[pad] + 24) * 3.1415927f / 180.0f);
+    matrixVecRotAligned(m, &fwd);
+    if (d[0] * fwd.x + d[1] * fwd.y + d[2] * fwd.z > dot) {
+        return 1;
+    }
+    return 0;
+}
 float checkInFrontOfDir(float *a, float *b, float dot) {
     float d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     if (d > dot) {
@@ -752,12 +872,29 @@ float checkInFrontOfDir(float *a, float *b, float dot) {
     }
     return -1.0f;
 }
-__asm__(".include \"asm/fn/checkAimingFront.s\"");
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01a0_01a8.s\"");
-#else
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01b4_01bc.s\"");
-#endif
+
+float sqrtf(float x);
+void matrixRotY(float *m, float a);
+void matrixVecRotAligned(float *m, EnemyVec *v);
+int checkAimingFront(Enemy *a, Enemy *b, float dot) {
+    float d[3];
+    EnemyVec fwd = enemyFwdVec;
+    float m[16];
+    float len;
+    d[0] = a->pos[0] - b->pos[0];
+    d[1] = a->pos[1] - b->pos[1];
+    d[2] = a->pos[2] - b->pos[2];
+    len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    d[0] *= 1.0f / len;
+    d[1] *= 1.0f / len;
+    d[2] *= 1.0f / len;
+    matrixRotY(m, *(float *)((char *)b->chr + 2972) * 3.1415927f / 180.0f);
+    matrixVecRotAligned(m, &fwd);
+    if (d[0] * fwd.x + d[1] * fwd.y + d[2] * fwd.z > dot) {
+        return 1;
+    }
+    return 0;
+}
 
 extern EnemyVec enemySideVec;
 int checkSide(Enemy *e, float *pos, float dot) {
