@@ -239,6 +239,28 @@ def unliken_branch(line, op):
     return re.sub(r"^(\s*)" + re.escape(op) + r"(\s)", r"\1" + op[:-1] + r"\2", line, count=1)
 
 
+def drop_compare_nop(out):
+    k = len(out) - 1
+    while k >= 0:
+        s = out[k].strip()
+        if not s or s.startswith("#") or s.startswith("."):
+            k -= 1
+            continue
+        if s != "nop":
+            return
+        j = k - 1
+        while j >= 0:
+            sj = out[j].strip()
+            if not sj or sj.startswith("#") or sj.startswith("."):
+                j -= 1
+                continue
+            prev = insn(out[j])
+            if prev and re.match(r"^c\.\w+\.s$", prev[0]):
+                del out[k]
+            return
+        return
+
+
 def find_stolen_target_div(lines, start, lbl, d):
     for pos in range(start, len(lines)):
         if lines[pos].strip() == lbl + ":":
@@ -358,6 +380,8 @@ def div_nops(body):
                 p_fwd = find_stolen_target_div(body, n + 2, lbl, d)
                 if p_fwd is not None:
                     before_labels.setdefault(p_fwd, []).append(new_lbl + ":")
+                    if i[0] in ("bc1tl", "bc1fl"):
+                        drop_compare_nop(out)
                     out += [retarget_branch(plain_br, lbl, new_lbl), "\tnop"]
                     n += 2
                     continue
@@ -369,6 +393,8 @@ def div_nops(body):
                         p_ins -= 1
                         nops += 1
                     out.insert(p_ins, new_lbl + ":")
+                    if i[0] in ("bc1tl", "bc1fl"):
+                        drop_compare_nop(out)
                     out += [retarget_branch(plain_br, lbl, new_lbl), "\tnop"]
                     n += 2
                     continue
@@ -380,6 +406,8 @@ def div_nops(body):
                         out += [body[n], body[t_fwd]]
                     else:
                         after_labels.setdefault(pos_fwd, []).extend(["\tnop", "\tnop", body[n + 1]])
+                        if i[0] in ("bc1tl", "bc1fl"):
+                            drop_compare_nop(out)
                         out += [plain_br, "\tnop"]
                     n += 2
                     continue
@@ -392,6 +420,8 @@ def div_nops(body):
                         out += [body[n], slot_line]
                     else:
                         out[pos_back + 1:pos_back + 1] = ["\tnop", "\tnop", body[n + 1]]
+                        if i[0] in ("bc1tl", "bc1fl"):
+                            drop_compare_nop(out)
                         out += [plain_br, "\tnop"]
                     n += 2
                     continue
