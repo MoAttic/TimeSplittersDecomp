@@ -189,21 +189,21 @@ extern StWindow window;
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/sound/soundtool.c.0/data.s\"");
 __asm__("\t.pushsection .rodata,\"a\",@progbits\n_st_rodata_start:\n\t.popsection\n.include \"asm/data/sound/soundtool.c.0/rodata.0000_3438.s\"");
-__asm__(".include \"asm/data/sound/soundtool.c.0/sdata.s\"");
-__asm__(".include \"asm/data/sound/soundtool.c.0/lit4.s\"");
+__asm__(".include \"asm/data/sound/soundtool.c.0/sdata.0000_0008.s\"");
 extern const char _st_rodata_start[];
 
 typedef struct {
     int cursound;
     short *adsr;
-    int pad0[2];
-    int c0;
-    int pad1;
-    char bak[8];
 } SndToolState;
 extern SndToolState snd __attribute__((section(".sdata")));
 extern int first_sound __attribute__((section(".sdata")));
 extern int envmax[6];
+extern float lindectable[128];
+extern float lininctable[128];
+extern float expdectable[128];
+/* "Sound:" sits 0x58 past first_sound in this version's sdata. */
+#define st_s_sound (st_first_sound_area + 0x58)
 extern GvVal gv_volume;
 extern Menu main_menu;
 extern MenuItem i0000[12];
@@ -211,10 +211,6 @@ extern Menu soundselect_menu;
 extern MenuItem soundselect_menuitems[21];
 extern PageDef main_page __asm__("main_page__0031e450");
 #else
-#ifdef VERSION_EU
-__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0000_0218.s\"");
-#endif
-__asm__(".include \"asm/data/sound/soundtool.c.0/lit4.s\"");
 
 int envmax[6] __attribute__((section(".data"))) = {
     0x7f, 0x7f, 0x7f, 0x0f, 0x7f, 0
@@ -245,11 +241,7 @@ extern char st_s_sound[];
 struct {
     int cursound;
     short *adsr;
-    int pad0[2];
-    int c0;
-    int pad1;
-    char bak[8];
-} snd __attribute__((section(".sdata"))) = {0, 0, {0, 0}, 0x000a3b7d, 0, "%s.bak"};
+} snd __attribute__((section(".sdata"))) = {0, 0};
 #endif
 
 #ifdef VERSION_EU
@@ -271,11 +263,6 @@ void calcPitches(void)
 		}
 	}
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.3440_3718.s\"");
-#else
-__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0008_0220.s\"");
-#endif
 #endif
 
 int getNote(u16 pitch) {
@@ -293,7 +280,60 @@ void setcursound(int s) {
     snd.adsr = sounds[s].adsr;
 }
 
-__asm__(".include \"asm/fn/sounddataSave.s\"");
+void sounddataSave(void)
+{
+	char bak[1000];
+	char *name = "host0:sound/sounddata.c";
+	char *buf, *p;
+	int i;
+	SoundDef *s;
+	short *a;
+	buf = malloc(0x100000);
+	if (!buf) {
+		return;
+	}
+	sprintf(buf, "//THIS FILE CREATED BY IN-GAME TOOL\n\n#include \"common.h\"\n#include \"sound.h\"\n\nsound sounds[NUM_SOUNDS]=\n{\n");
+	p = buf + strlen(buf);
+	for (i = 0; i < 1215; i++) {
+		s = &sounds[i];
+		a = s->adsr;
+		if (s->flags & 8) {
+			sprintf(p, "    {\"%s\",\"%s\", {%d,%d,%d,%d,%d}, %d, %d, %sSOUNDFLAG_LEVEL(%d)},\n", s->name, s->fname, a[0], a[1], a[2], a[3], a[4], s->pitch, s->vol, (s->flags & 0x10) ? "SOUNDFLAG_SPECIAL|" : "", s->flags >> 8);
+		} else if (s->flags & 0x10) {
+			sprintf(p, "    {\"%s\",\"%s\", {%d,%d,%d,%d,%d}, %d, %d, SOUNDFLAG_SPECIAL},\n", s->name, s->fname, a[0], a[1], a[2], a[3], a[4], s->pitch, s->vol);
+		} else if (s->flags & 4) {
+			sprintf(p, "    {\"%s\",\"%s\", {%d,%d,%d,%d,%d}, %d, %d, SOUNDFLAG_FRONT},\n", s->name, s->fname, a[0], a[1], a[2], a[3], a[4], s->pitch, s->vol);
+		} else if (s->flags & 1) {
+			sprintf(p, "    {\"%s\",\"%s\", {%d,%d,%d,%d,%d}, %d, %d, SOUNDFLAG_GUN},\n", s->name, s->fname, a[0], a[1], a[2], a[3], a[4], s->pitch, s->vol);
+		} else if (s->flags & 2) {
+			sprintf(p, "    {\"%s\",\"%s\", {%d,%d,%d,%d,%d}, %d, %d, SOUNDFLAG_CHR},\n", s->name, s->fname, a[0], a[1], a[2], a[3], a[4], s->pitch, s->vol);
+		} else {
+			sprintf(p, "    {\"%s\",\"%s\", {%d,%d,%d,%d,%d}, %d, %d, 0},\n", s->name, s->fname, a[0], a[1], a[2], a[3], a[4], s->pitch, s->vol);
+		}
+		p += strlen(p);
+	}
+	sprintf(p, "};\n");
+	p += strlen(p);
+	sprintf(bak, "%s.bak", name);
+	if (fileSize(name) > 0) {
+		fileCopy(name, bak);
+	}
+	fileSave(name, buf, p - buf);
+	free(buf);
+}
+#ifdef VERSION_US_1_1
+/* The short strings above end this version's first sdata slice, and its rodata resumes after the long ones. */
+__asm__(
+	".pushsection .rodata,\"a\",@progbits\n"
+	"\t.p2align 3\n"
+	"\t.popsection\n"
+	".include \"asm/data/sound/soundtool.c.0/rodata.3658_36d8.s\"\n"
+	".pushsection .sdata,\"aw\",@progbits\n"
+	"\t.p2align 3\n"
+	"\t.popsection\n"
+	".include \"asm/data/sound/soundtool.c.0/sdata.0020_00b0.s\""
+);
+#endif
 
 static void menutick(PageInfo *page, Menu *m) {
     MenuItem *mi;
@@ -595,8 +635,47 @@ void envelope_draw(FrontBox *box)
     dlDrawLine(x0, y0, x1, y0, 0x64501e80);
 }
 
+void adsrvalue_draw(FrontBox *box)
+{
+	char buf[16];
+	int x, y;
+	int i, v;
+	float t;
+
+	if (!box) {
+		return;
+	}
+	i = box->id - 5;
+	v = snd.adsr[i];
+	if (i == 3) {
+		sprintf(buf, st_s_sound + 8, (float)v / 15.0f);
+	} else {
+		if (i == 0) {
+			t = lininctable[v];
+		} else if (i == 1) {
+			t = expdectable[v];
+		} else if (i == 2) {
+			t = lindectable[v];
+		} else {
+			t = lindectable[v];
+		}
+		if (t < 0.0f) {
+			sprintf(buf, "Reserved");
+		} else if (t < 0.1f) {
+			sprintf(buf, "%.2f (msec)", t * 1000.0f);
+		} else if (t >= 999999.0f) {
+			sprintf(buf, "Infinity");
+		} else {
+			sprintf(buf, "%.2f (sec)", t);
+		}
+	}
+	x = textWidth(buf) - 224;
+	x = box->x - x;
+	y = box->y;
+	textPrint(&x, &y, buf, 0x64646480);
+}
+
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/adsrvalue_draw.s\"");
 /* These sdata strings follow "%d" past first_sound in this order. */
 #define st_s_orig (st_first_sound_area + 0x68)
 #define st_s_nplus (st_first_sound_area + 0x70)
@@ -605,12 +684,6 @@ __asm__(".include \"asm/fn/adsrvalue_draw.s\"");
 #define st_s_o (st_first_sound_area + 0x88)
 #define ST_MAIN_BLEND 2
 #else
-#ifdef VERSION_EU
-__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0298_02d8.s\"");
-#else
-__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.02a0_02e0.s\"");
-#endif
-__asm__(".include \"asm/fn/adsrvalue_draw.s\"");
 /* These sdata strings follow "%d" past first_sound in this order. */
 #define st_s_orig (st_first_sound_area + 0x60)
 #define st_s_nplus (st_first_sound_area + 0x68)

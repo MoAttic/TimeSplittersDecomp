@@ -101,7 +101,25 @@ void memEnd(void)
 }
 
 __asm__(".include \"asm/fn/memAlloc.s\"");
-__asm__(".include \"asm/fn/memAllocAlign64.s\"");
+void *memAlloc(int size, int type);
+
+void *memAllocAlign64(int size, int type)
+{
+	int d;
+	switch (type) {
+	case 1:
+		d = ((mem_level_at + 63) & 0xffffffc0) - mem_level_at;
+		mem_level_at += d;
+		mem_level_free -= d;
+		break;
+	case 2:
+		d = ((mem_eternal_at + 63) & 0xffffffc0) - mem_eternal_at;
+		mem_eternal_at += d;
+		mem_eternal_free -= d;
+		break;
+	}
+	return memAlloc(size, type);
+}
 
 void memFree(void *ptr)
 {
