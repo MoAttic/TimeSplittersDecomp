@@ -156,7 +156,8 @@ __asm__(".include \"asm/data/bg/bg.c.0/rodata.0000_00b0.s\"");
 #else
 __asm__(".include \"asm/data/bg/bg.c.0/rodata.0000_00d0.s\"");
 #endif
-__asm__(".include \"asm/data/bg/bg.c.0/lit4.s\"");
+/* bgProcessGlasshits supplies the last .lit4 word. */
+__asm__(".include \"asm/data/bg/bg.c.0/lit4.0000_0024.s\"");
 void *portaldata __attribute__((section(".sdata"))) = 0;
 BgRoomBB *roombb __attribute__((section(".sdata"))) = 0;
 int bgGetRoomsFirstTick __attribute__((section(".sdata"))) = 0;
@@ -880,7 +881,32 @@ void bgPortalCalcBackFace(int room) {
     } while (entry++, --remaining != 0);
 }
 
-__asm__(".include \"asm/fn/bgPortalCalcRoomDepth.s\"");
+extern int maxlevel[];
+void bgPortalCalcRoomDepth(int room, int depth) {
+    int *portals = levelrooms[room].portals;
+    int n = portals[0];
+    int i;
+    for (i = 0; i < depth; i++) {
+        if (((int *)roomstack)[i] == room) {
+            return;
+        }
+    }
+    ((int *)roomstack)[depth] = room;
+    if (roomdata[*currentplayer][room].level != 0 && roomdata[*currentplayer][room].level < depth) {
+        roomdata[*currentplayer][room].level = depth;
+        if (maxlevel[*currentplayer] < depth) {
+            maxlevel[*currentplayer] = depth;
+        }
+        for (i = 0; i < n; i++) {
+            BgPortal *portal = levelportals[portals[i + 1]];
+            BgPortalClip *clip = &((BgPortalClip *)portaldata)[portals[i + 1]];
+            if (clip->needsClip == 0 &&
+                !bgPortalBackFaceTest(room, (const float *)(currentplayer + 221), portal)) {
+                bgPortalCalcRoomDepth(portal->r1 == room ? portal->r2 : portal->r1, depth + 1);
+            }
+        }
+    }
+}
 __asm__(".include \"asm/fn/bgRoomCalcClip.s\"");
 typedef struct {
     float x;
@@ -1035,7 +1061,82 @@ void bgWallGfxRoom(void) {
 }
 
 __asm__(".include \"asm/fn/bgGlassGfxRoom.s\"");
-__asm__(".include \"asm/fn/bgPortalCrossed.s\"");
+int bgPortalBackFaceTest(int room, const float pos[3], const BgPortal *portal);
+int bgPortalCrossed(float *from, float *dir, int room, int fromroom, int allowfar) {
+    float last[3];
+    float hit[3];
+    float e[3];
+    float w[3];
+    float c[3];
+    int *portals = levelrooms[room].portals;
+    int n;
+    int i;
+    if (dir[0] == 0.0f && dir[1] == 0.0f && dir[2] == 0.0f) {
+        return room;
+    }
+    n = portals[0];
+    for (i = 0; i < n; i++) {
+        BgPortal *p = levelportals[portals[i + 1]];
+        int other = p->r1;
+        float denom;
+        float d;
+        float t;
+        int outside;
+        int j;
+        float *prev;
+        float *nrm;
+        if (other == room) {
+            other = p->r2;
+        }
+        if (other == fromroom) {
+            continue;
+        }
+        if (bgPortalBackFaceTest(room, from, p)) {
+            continue;
+        }
+        nrm = p->normal;
+        d = nrm[0] * p->verts[0][0] + nrm[1] * p->verts[0][1] + nrm[2] * p->verts[0][2];
+        denom = nrm[0] * dir[0] + nrm[1] * dir[1] + nrm[2] * dir[2];
+        if (denom == 0.0f) {
+            continue;
+        }
+        t = (d - (nrm[0] * from[0] + nrm[1] * from[1] + nrm[2] * from[2])) / denom;
+        if (t <= 0.0f) {
+            continue;
+        }
+        if (t > 1.0f && !allowfar) {
+            continue;
+        }
+        hit[0] = from[0] + t * dir[0];
+        hit[1] = from[1] + t * dir[1];
+        hit[2] = from[2] + t * dir[2];
+        outside = 0;
+        prev = p->verts[p->numverts - 1];
+        for (j = 0; j < p->numverts && !outside; j++) {
+            float *cur = p->verts[j];
+            e[0] = cur[0] - prev[0];
+            e[1] = cur[1] - prev[1];
+            e[2] = cur[2] - prev[2];
+            w[0] = cur[0] - hit[0];
+            w[1] = cur[1] - hit[1];
+            w[2] = cur[2] - hit[2];
+            c[0] = e[1] * w[2] - e[2] * w[1];
+            c[1] = e[2] * w[0] - e[0] * w[2];
+            c[2] = e[0] * w[1] - e[1] * w[0];
+            if (j > 0 && last[0] * c[0] + last[1] * c[1] + last[2] * c[2] < 0.0f) {
+                outside = 1;
+            }
+            last[0] = c[0];
+            last[1] = c[1];
+            last[2] = c[2];
+            prev = cur;
+        }
+        if (!outside) {
+            return other;
+        }
+    }
+    return room;
+}
 __asm__(".include \"asm/fn/bgLineTest.s\"");
 __asm__(".include \"asm/fn/bgHittestDistGlass.s\"");
 
@@ -1208,7 +1309,49 @@ void bgGlassLineTestRoom(int room, const float origin[3], const float delta[3], 
         }
     }
 }
-__asm__(".include \"asm/fn/bgProcessGlasshits.s\"");
+typedef struct {
+    unsigned char pad0[176];
+    int decals[4];
+} GlassPaneD;
+int decalNewGlassDecal(void *prop, int room, float *position, float *normal, float (*verts)[3], int count);
+void bgProcessGlasshits(void *prop, int numhits, float *tint, float damage) {
+    int i;
+    for (i = 0; i < numhits; i++) {
+        BgSmashPane **list = (BgSmashPane **)levelrooms[glasshits[i].room].glass;
+        int idx = glasshits[i].index;
+        BgSmashPane *pane = list[idx];
+        pane->hp += damage;
+        if (pane->hp < 0.5f - newrnd() * (1.0f / 4294967296.0f) * 0.1f) {
+            float verts[4][3];
+            int slot = -1;
+            int j;
+            verts[0][0] = list[idx]->vertices[0].position[0];
+            verts[0][1] = list[idx]->vertices[0].position[1];
+            verts[0][2] = list[idx]->vertices[0].position[2];
+            verts[1][0] = list[idx]->vertices[1].position[0];
+            verts[1][1] = list[idx]->vertices[1].position[1];
+            verts[1][2] = list[idx]->vertices[1].position[2];
+            verts[2][0] = list[idx]->vertices[2].position[0];
+            verts[2][1] = list[idx]->vertices[2].position[1];
+            verts[2][2] = list[idx]->vertices[2].position[2];
+            verts[3][0] = list[idx]->vertices[3].position[0];
+            verts[3][1] = list[idx]->vertices[3].position[1];
+            verts[3][2] = list[idx]->vertices[3].position[2];
+            for (j = 0; j < 4; j++) {
+                if (((GlassPaneD *)list[idx])->decals[j] == -1) {
+                    slot = j;
+                    break;
+                }
+            }
+            if (slot >= 0) {
+                ((GlassPaneD *)list[idx])->decals[slot] =
+                    decalNewGlassDecal(prop, glasshits[i].room, glasshits[i].position, glasshits[i].normal, verts, 4);
+            }
+        } else {
+            ((void (*)(BgSmashPane *, const float *, const float *, const float *, float, float *))bgSmashGlass)(list[idx], glasshits[i].position, glasshits[i].normal, glasshits[i].delta, damage, tint);
+        }
+    }
+}
 int bgAmountGlassLeft(void) {
     int i, j;
     int count = 0;

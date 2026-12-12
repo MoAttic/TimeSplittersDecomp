@@ -344,9 +344,9 @@ void gameEndLevelSound(void) {
 }
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/game.c.0/rodata.01f8_02f0.s\"");
+__asm__(".include \"asm/data/game/game.c.0/rodata.01f8_02d0.s\"");
 #else
-__asm__(".include \"asm/data/game/game.c.0/rodata.00e8_0140.s\"");
+__asm__(".include \"asm/data/game/game.c.0/rodata.00e8_0120.s\"");
 #endif
 
 
@@ -686,7 +686,80 @@ void gameDeferedReset(GameParms *parms) {
     }
 }
 __asm__(".include \"asm/fn/gameRestart.s\"");
-__asm__(".include \"asm/fn/gameReset.s\"");
+void demoLoad(int level);
+GameParms *demoGetHeader(void);
+void *memset(void *dst, int c, unsigned int n);
+void statsCombine(int numplayers);
+void replayReset(int a, int b, int c, int d);
+int signonGet(int idx);
+int levelAvail(int level);
+void ilinkSetNumLocalPlayers(int n);
+void cheatsReset(void);
+void gameRestart(void);
+
+typedef struct {
+    int players;
+    int local;
+    int f8;
+} GPH;
+void gameReset(void) {
+    if (deferedgameparms.flags & 0x2000) {
+        GameParms *hdr;
+        demoLoad(deferedgameparms.levelnum);
+        hdr = demoGetHeader();
+        memset(&curgameparms, 0, 112);
+        curgameparms = *hdr;
+        curgameparms.flags = (curgameparms.flags & 0xfffffffdU) | 0x2000;
+        statsCombine(0);
+    } else {
+        curgameparms = deferedgameparms;
+        replayReset(0, 0, 0, 0);
+        if (signonGet(0) >= 0 && levelAvail(105)) {
+            curgameparms.flags |= 0x1000;
+        }
+    }
+    switch (curgameparms.levelnum) {
+    case 6:
+    case 101:
+    case 102:
+    case 103:
+    case 105:
+        curgameparms.gametype = 0;
+        ((GPH *)&curgameparms)->players = 1;
+        ((GPH *)&curgameparms)->f8 = 0;
+        ((GPH *)&curgameparms)->local = 1;
+        break;
+    }
+    switch (curgameparms.gametype) {
+    case 2:
+    case 4:
+    case 5:
+    case 6:
+        curgameparms.flags |= 1;
+        break;
+    case 1:
+    case 3:
+        break;
+    }
+    lvlevelnum = curgameparms.levelnum;
+    lvnumplayers = ((int *)&curgameparms)[0];
+    ilinkSetNumLocalPlayers(((int *)&curgameparms)[1]);
+    if (curgameparms.pad54[1] > 0) {
+        curgameparms.flags |= 0x4000;
+    }
+    if (curgameparms.pad54[2] > 0) {
+        curgameparms.flags |= 0x8000;
+    }
+    cheatsReset();
+    gameRestart();
+}
+
+/* gameReset supplies its jump table ahead of these two words. */
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/game/game.c.0/rodata.02e8_02f0.s\"");
+#else
+__asm__(".include \"asm/data/game/game.c.0/rodata.0138_0140.s\"");
+#endif
 void challengeRestart(void);
 
 void gameResetAfter(void) {

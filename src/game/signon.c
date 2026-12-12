@@ -90,11 +90,105 @@ void playerprefsNew(PlayerPrefs *prefs) {
 	prefs->values[20] = 0;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/statsCombine.s\"\n"
-	"\t.popsection\n"
-);
+typedef struct {
+	int unk00;
+	int unk04;
+	int unk08;
+	int type;
+} StatsScoreCond;
+typedef struct {
+	int count;
+	int time;
+	unsigned int solo[3];
+	unsigned int coop[3];
+	int kills;
+} StatsLevel;
+typedef struct {
+	int played;
+	int score;
+} StatsChallenge;
+typedef struct {
+	int totals[80];
+	StatsLevel levels[30];
+	StatsChallenge challenges[27];
+} StatsData;
+extern StatsData statsTotal __asm__("multiplayer_gamestatus");
+StatsScoreCond *challengeGetScoreCondition(int idx);
+void cheatsUpdate(void);
+
+void statsCombine(int numplayers) {
+	int i;
+	if (curgameparms.parms_80 & 0x2000) {
+		statsNew((int *)&statsTotal);
+		curgamestatus = (int)&statsTotal;
+		return;
+	}
+	if (numplayers < 2) {
+		int s = signonGet(0);
+		if (s < 0) {
+			curgamestatus = (int)&statsTotal;
+			return;
+		}
+		curgamestatus = (int)signonarray[s].stats;
+	} else {
+		memset(&statsTotal, 0, 2804);
+		for (i = 0; i < numplayers; i++) {
+			StatsData *stats = (StatsData *)signonarray[signonGet(i)].stats;
+			int k;
+			for (k = 0; k < 80; k++) {
+				statsTotal.totals[k] += stats->totals[k];
+			}
+			for (k = 0; k < 30; k++) {
+				StatsLevel *t = &statsTotal.levels[k];
+				StatsLevel *s = &stats->levels[k];
+				int m;
+				t->count += s->count;
+				t->kills += s->kills;
+				t->time += s->time;
+				for (m = 0; m < 3; m++) {
+					if (s->solo[m] && (t->solo[m] == 0 || s->solo[m] < t->solo[m])) {
+						t->solo[m] = s->solo[m];
+					}
+				}
+				for (m = 0; m < 3; m++) {
+					if (s->coop[m] && (t->coop[m] == 0 || s->coop[m] < t->coop[m])) {
+						t->coop[m] = s->coop[m];
+					}
+				}
+			}
+			for (k = 0; k < 27; k++) {
+				StatsChallenge *t = &statsTotal.challenges[k];
+				StatsChallenge *s = &stats->challenges[k];
+				if (t->played == 0) {
+					t->score = s->score;
+				} else if (s->played) {
+					int ss = s->score;
+					int ts = t->score;
+					switch (challengeGetScoreCondition(k)->type) {
+					case 0:
+					case 1:
+						if (ss < ts) {
+							ts = ss;
+						}
+						break;
+					case 2:
+						break;
+					case 3:
+					case 4:
+						if (ts < ss) {
+							ts = ss;
+						}
+						break;
+					}
+					t->score = ts;
+				}
+				t->played += s->played;
+			}
+		}
+		curgamestatus = (int)&statsTotal;
+	}
+	cheatsUpdate();
+}
 
 int statsGet(void) {
 	return curgamestatus;
@@ -355,8 +449,7 @@ SignonInfo signoninfo[144] = { { 0 } };
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.align 0\n"
-	"\t.word (statsCombine + 0x27c), (statsCombine + 0x27c), (statsCombine + 0x28c), (statsCombine + 0x284)\n"
-	"\t.word (statsCombine + 0x284), 0, 0, 0\n"
+	"\t.word 0, 0, 0\n"
 	"\t.popsection\n"
 	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.align 0\n"

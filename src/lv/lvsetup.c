@@ -27,8 +27,66 @@ __asm__(".include \"asm/data/lv/lvsetup.c.0/lit4.s\"");
 __asm__(".include \"asm/data/lv/lvsetup.c.0/sdata.s\"");
 __asm__(".include \"asm/data/lv/lvsetup.c.0/bss.s\"");
 
+typedef struct {
+    int type;
+    int size;
+} LvChunk;
+extern unsigned char *mmtempbuffer;
+
 __asm__(".include \"asm/fn/lvTileSetLevelPreload.s\"");
-__asm__(".include \"asm/fn/lvAllocTileSetSetup.s\"");
+typedef struct {
+    unsigned char pad0[16];
+    void *props;
+    int numprops;
+    unsigned char pad18[8];
+    void *extrefs;
+    int numextrefs;
+    unsigned char pad28[72];
+} LvTileSetSetup;
+extern unsigned char *mmtempbuffer;
+void *memset(void *dst, int c, unsigned int n);
+void *memAlloc(int size, int align);
+void lvAllocTileSetSetup(LvTileSetSetup *s) {
+    unsigned char *p;
+    int numtiles = 0;
+    int i;
+    int j;
+    memset(s, 0, 112);
+    p = mmtempbuffer + 8;
+    while (p < mmtempbuffer + 8188) {
+        LvChunk *hdr = (LvChunk *)p;
+        p += 8;
+        if (hdr->type == 0x1324629) {
+            break;
+        }
+        if (hdr->type == 0x1324627) {
+            numtiles = ((int *)p)[1];
+        } else if (hdr->type == 0x1324628) {
+            unsigned char *q = p;
+            for (i = 0; i < numtiles; i++) {
+                int n = *(unsigned short *)(q + 10);
+                q += 36;
+                for (j = 0; j < n; j++) {
+                    unsigned int t = *(unsigned short *)q;
+                    __asm__("" : "+r"(t));
+                    if (t < 5) {
+                        s->numextrefs++;
+                    } else if ((unsigned short)(t - 5) < 15) {
+                        s->numprops++;
+                    }
+                    q += 4;
+                }
+            }
+        }
+        p += hdr->size;
+    }
+    if (s->numprops > 0) {
+        s->props = memAlloc(s->numprops * 48, 1);
+    }
+    if (s->numextrefs > 0) {
+        s->extrefs = memAlloc(s->numextrefs * 16, 1);
+    }
+}
 __asm__(".include \"asm/fn/lvCreateTileSetSetup.s\"");
 extern int chrpresets[][11];
 extern int levelDefaultChrset[];
@@ -508,7 +566,59 @@ int lvGetRandomAiSpawn(int a0) {
     return lvGetRandomPad(a0, 1);
 }
 
-__asm__(".include \"asm/fn/lvGetRandomPadExtref.s\"");
+typedef struct {
+    int extref;
+    unsigned int flags;
+    int pad8;
+    float pos[3];
+    int pad18;
+} LvPad;
+extern int numpads;
+extern LvPad *levelpads;
+unsigned int newrnd(void);
+int lvGetRandomPadExtref(int flags, float *pos) {
+    int n = numpads * 0.5f;
+    float mind2 = 0.0f;
+    float maxd2 = mind2;
+    LvPad *pad = 0;
+    int ok = 0;
+    int i;
+    if (flags & 0x40000000) {
+        float m = flags & 0xff;
+        mind2 = m * m;
+    }
+    if (flags & 0x20000000) {
+        float m = (flags & 0xff00) >> 8;
+        maxd2 = m * m;
+    }
+    for (i = 0; i < n; i++) {
+        float d[3];
+        float e[3];
+        float dist;
+        pad = &levelpads[(int)(numpads * (newrnd() * (1.0f / 4294967296.0f)))];
+        ok = 1;
+        d[0] = pad->pos[0] - pos[0];
+        d[1] = pad->pos[1] - pos[1];
+        d[2] = pad->pos[2] - pos[2];
+        dist = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+        if (maxd2 < dist) {
+            ok = 0;
+        }
+        if (ok && dist < mind2) {
+            ok = 0;
+        }
+        if (!pad) {
+            ok = 0;
+        }
+        if (lvlevelnum == 100 && !(pad->flags & 0x10)) {
+            ok = 0;
+        }
+        if (ok) {
+            i = n;
+        }
+    }
+    return ok ? pad->extref : ok;
+}
 __asm__(".include \"asm/fn/lvGetPseudoRandomPadExtref.s\"");
 
 int lvGetPadExtrefFromData(int data) {

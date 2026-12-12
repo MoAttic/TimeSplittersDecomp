@@ -40,6 +40,11 @@ void frontmpgMake(void);
 void mapmakerMake(void);
 
 __asm__(".include \"asm/data/boss/boss.c.0/data.s\"");
+__asm__(".pushsection .rodata\n"
+        ".set bossIopImage, .\n.set bossModule1, . + 32\n.set bossModule2, . + 64\n"
+        ".set bossModule3, . + 96\n.set bossModule4, . + 128\n.set bossModule5, . + 160\n"
+        ".set bossModule6, . + 192\n.set bossModule7, . + 224\n.set bossModule8, . + 256\n"
+        ".popsection");
 __asm__(".include \"asm/data/boss/boss.c.0/rodata.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/sdata.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/sbss.s\"");
@@ -118,7 +123,116 @@ void sjeGsSetHalfOffset(int buf, int dy) {
 void sjeGsSwapDBuff(int buf) {
     sceGsSwapDBuff(db, buf);
 }
-__asm__(".include \"asm/fn/bossMake.s\"");
+typedef struct {
+    int currentCount;
+    int maxCount;
+    int initCount;
+    int numWaitThreads;
+    unsigned int attr;
+    unsigned int option;
+} BossSemaParam;
+extern char bossIopImage[];
+extern char bossModule1[];
+extern char bossModule2[];
+extern char bossModule3[];
+extern char bossModule4[];
+extern char bossModule5[];
+extern char bossModule6[];
+extern char bossModule7[];
+extern char bossModule8[];
+extern DmaChan *dmaVif1;
+extern int gsstart_sid;
+extern int gsavail_sid;
+extern int bufffree_sid;
+void sceSifInitRpc(int mode);
+int sceCdInit(int mode);
+int sceCdMmode(int mode);
+int sceSifRebootIop(const char *img);
+int sceSifSyncIop(void);
+int sceFsReset(void);
+int sceCdDiskReady(int mode);
+int sceSifLoadModule(const char *name, int args, const char *argp);
+void sceGsResetPath(void);
+void sceDmaReset(int mode);
+DmaChan *sceDmaGetChan(int id);
+void sceGsResetGraph(short mode, short inter, short omode, short ffmode);
+void clearvram(int a, int b, int c, int d);
+int CreateSema(BossSemaParam *p);
+int AddIntcHandler(int cause, int (*handler)(void), int next);
+int vblIntHandler(void);
+int gsIntHandler(void);
+
+typedef struct {
+    unsigned int dir : 1;
+    unsigned int pad1 : 1;
+    unsigned int mod : 2;
+    unsigned int asp : 2;
+    unsigned int tte : 1;
+    unsigned int rest : 25;
+} BossChcr;
+void bossMake(void) {
+    BossSemaParam sema;
+    sceSifInitRpc(0);
+    sceCdInit(0);
+    sceCdMmode(1);
+    while (!sceSifRebootIop(bossIopImage)) {
+    }
+    while (!sceSifSyncIop()) {
+    }
+    sceSifInitRpc(0);
+    sceCdInit(0);
+    sceCdMmode(1);
+    sceFsReset();
+    sceCdDiskReady(0);
+    while (sceSifLoadModule(bossModule1, 0, 0) < 0) {
+    }
+    while (sceSifLoadModule(bossModule2, 0, 0) < 0) {
+    }
+    while (sceSifLoadModule(bossModule3, 0, 0) < 0) {
+    }
+    while (sceSifLoadModule(bossModule4, 0, 0) < 0) {
+    }
+    while (sceSifLoadModule(bossModule5, 0, 0) < 0) {
+    }
+    while (sceSifLoadModule(bossModule6, 0, 0) < 0) {
+    }
+    while (sceSifLoadModule(bossModule7, 0, 0) < 0) {
+    }
+    while (sceSifLoadModule(bossModule8, 0, 0) < 0) {
+    }
+    sceGsResetPath();
+    sceDmaReset(1);
+    dmaVif1 = sceDmaGetChan(1);
+    ((BossChcr *)dmaVif1)->tte = 0;
+    dmaSpr = sceDmaGetChan(8);
+#ifdef VERSION_EU
+    sceGsResetGraph(0, 1, 3, 1);
+    clearvram(0, 0, 0, 0);
+    sjeGsSetDefDBuff(2, 640, 256, 2, 50, 0, 1);
+#else
+    sceGsResetGraph(0, 1, 2, 1);
+    clearvram(0, 0, 0, 0);
+    sjeGsSetDefDBuff(2, 640, 224, 2, 50, 0, 1);
+#endif
+    ((unsigned long *)db)[24] = 1;
+    ((unsigned long *)db)[54] = 1;
+    sema.maxCount = 1;
+    sema.initCount = 0;
+    gsstart_sid = CreateSema(&sema);
+    sema.maxCount = 1;
+    sema.initCount = 0;
+    gsdone_sid = CreateSema(&sema);
+    sema.maxCount = 1;
+    sema.initCount = 1;
+    gsavail_sid = CreateSema(&sema);
+    sema.maxCount = 1;
+    sema.initCount = 1;
+    bufffree_sid = CreateSema(&sema);
+    while (!AddIntcHandler(3, vblIntHandler, 0)) {
+    }
+    while (!AddIntcHandler(0, gsIntHandler, 0)) {
+    }
+}
 void bossDmaFromSpr(unsigned int spraddr, void *addr, unsigned int size) {
     dmaSpr->madr = spraddr & 0x0fffffff;
     sceDmaSendN(dmaSpr, addr, size >> 4);
