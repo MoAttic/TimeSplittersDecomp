@@ -51,7 +51,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      CAKEUNBAKE_PIN: 2be61f07303e1e266aa9ef25c00b7c3a72a4b5b4
+      # Pinned to the CakeUnbakeFramework commit that adds its CI. If that commit lands under another SHA, update this pin and the one in CONTRIBUTING.md.
+      CAKEUNBAKE_PIN: d8bd61a5d84ed75d6b1ba596b637b48497da96a1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

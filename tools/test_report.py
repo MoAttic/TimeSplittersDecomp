@@ -229,10 +229,10 @@ __asm__(".include \"asm/fn/StatsGet.s\"");
                 ["StatsGetMax__00000130", 0xB0, 0x10, 0.0, None, None],
             ])
             self.assertEqual((root / "build" / version / "functions.tsv").read_text(), (
-                "name\taddress\tsize\tstate\tscore\tsource\n"
-                "StatsGetMax__00000100\t0x00000100\t32\texact\t100.0\tsrc/stats.c\n"
-                "StatsGet\t0x00000120\t16\tunmatched\t0.0\t\n"
-                "StatsGetMax__00000130\t0x00000130\t16\tunmatched\t0.0\t\n"
+                "name\taddress\tsize\tunit\tstate\tscore\tsource\n"
+                "StatsGetMax__00000100\t0x00000100\t32\tstats.c\texact\t100.0\tsrc/stats.c\n"
+                "StatsGet\t0x00000120\t16\tstats.c\tunmatched\t0.0\t\n"
+                "StatsGetMax__00000130\t0x00000130\t16\tother.c\tunmatched\t0.0\t\n"
             ))
 
 

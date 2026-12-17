@@ -314,12 +314,13 @@ def report_version(root, project, version):
                         break
         fns.append([label, a - text.addr + text.offset, s, 100.0 if in_hand(a) else 0.0, path, line])
         state = "fuzzy" if label in fuzzy else "exact" if in_hand(a) else "unmatched"
-        states.append((label, "0x%08x" % a, str(s), state, "%.1f" % fns[-1][3], path or ""))
+        unit = next((p for p, _o, sec, x, y in units if sec in CODE and x <= a < y), "")
+        states.append((label, "0x%08x" % a, str(s), unit, state, "%.1f" % fns[-1][3], path or ""))
     # @PersistentWrite: the build folder holds the measured functions that cakeunbake phase reads
     os.makedirs(os.path.join(root, "build", version), exist_ok=True)
     # @PersistentWrite: functions.tsv is read by cakeunbake phase after this run
     with open(os.path.join(root, "build", version, "functions.tsv"), "w") as f:
-        f.write("name\taddress\tsize\tstate\tscore\tsource\n")
+        f.write("name\taddress\tsize\tunit\tstate\tscore\tsource\n")
         f.writelines("\t".join(row) + "\n" for row in states)
     data_spans = sorted((elf.section(sec).offset, elf.section(sec).offset + elf.section(sec).size) for sec in DATA)
     merged = []
