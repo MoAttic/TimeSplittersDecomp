@@ -109,6 +109,7 @@ endef
 $(foreach o,$(C_OBJS),$(eval $(call C_RULE,$(o))))
 $(B)/obj/anim/anim.c.0.o $(B)/obj/enemy/enemy.c.0.o: include/anim.h
 $(B)/obj/chr/chr.c.0.o: include/chr.h
+$(B)/obj/mapmaker/mm_menus.c.0.o: include/mm_files.h
 $(B)/obj/chr/chr.c.0.o $(B)/obj/hittest/hittest.c.0.o: include/hittest.h
 
 $(B)/link.elf: $(UNITS) $(B)/link.ld

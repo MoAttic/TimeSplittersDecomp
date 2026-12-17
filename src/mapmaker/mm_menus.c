@@ -1,5 +1,7 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mm_menus.c. */
 
+#include "../../include/mm_files.h"
+
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -52,8 +54,8 @@ typedef struct {
     u16 *pageptr;
     u16 cur;
     u16 unk6;
-    int unk8;
-    int unkc;
+    int boxes;
+    int boxCount;
 } PageInfo;
 
 typedef struct {
@@ -99,8 +101,8 @@ extern int msgbox_saveflags;
 #endif
 typedef struct {
     u8 pad0[32];
-    int unk20;
-    int unk24;
+    int accepted;
+    int cancelled;
 } MmTextBox;
 
 extern u32 editflags;
@@ -177,6 +179,22 @@ __asm__(
     ".set mmSavingText, . + 0xa0\n"
     ".globl mmTestmapHelpText\n"
     ".set mmTestmapHelpText, . + 0x88\n"
+    ".set loadTitle, mmMapsPath + 48\n"
+    ".set saveTitle, mmMapsPath + 72\n"
+    ".set sampleMaps, mmMapsPath + 96\n"
+    ".set dirError, mmMapsPath + 112\n"
+    ".set cardError, mmMapsPath + 144\n"
+    ".set retryFmt, mmMapsPath + 176\n"
+    ".set slotFmt, mmMapsPath + 224\n"
+    ".set deleteFmt, mmMapsPath + 240\n"
+    ".set versionError, mmMapsPath + 328\n"
+    ".set overwriteFmt, mmMapsPath + 368\n"
+    ".set savedText, mmMapsPath + 456\n"
+    ".set crcFmt, mmMapsPath + 480\n"
+    ".set loadedText, mmMapsPath + 544\n"
+    ".set outdatedText, mmMapsPath + 568\n"
+    ".set loadingText, mmSavingText + 8\n"
+    ".set emptyName, mmSavingText + 16\n"
     ".popsection"
 );
 #else
@@ -197,18 +215,28 @@ __asm__(
     ".set mmQuitText, . + 0x630\n"
     ".popsection"
 );
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0000_06a0.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0000_03d0.s\"");
 #else
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0000_0130.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0000_00b0.s\"");
 #endif
 #ifdef VERSION_US_2_0
 __asm__(".set mmArrow, cursor_savepos + 8");
 #else
 __asm__(".pushsection .sdata,\"aw\",@progbits\n.set mmArrow, .\n.popsection");
 #endif
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/sdata.s\"");
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/sbss.s\"");
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/bss.s\"");
+__asm__(
+#ifndef VERSION_US_1_1
+#ifdef VERSION_EU
+    ".set slotFmt, firstmap__003c8c24 + 4\n"
+#else
+    ".set slotFmt, firstmap__003ae9bc + 4\n"
+#endif
+    ".set emptyName, slotFmt + 8\n"
+#endif
+    ".include \"asm/data/mapmaker/mm_menus.c.0/sdata.s\"\n"
+    ".include \"asm/data/mapmaker/mm_menus.c.0/sbss.s\"\n"
+    ".include \"asm/data/mapmaker/mm_menus.c.0/bss.s\""
+);
 
 void mmExitMenu(PageInfo *page) {
     FrontState *f = front;
@@ -570,7 +598,7 @@ static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024c6
 #endif
 static void pagebackgroundGfx(PageInfo *page) {
     FrontBox *b = frontGetBox(page, page->cur);
-    if (page->unkc > 0) {
+    if (page->boxCount > 0) {
         int col;
         frontGetPageSize(page, menusize);
         menusize[3] += 2;
@@ -732,7 +760,7 @@ void settings_pageTick(PageInfo *page) {
         return;
     }
     menutick(page, settings_menu);
-    page->unkc = menumake((void *)page->unk8, settings_menu);
+    page->boxCount = menumake((void *)page->boxes, settings_menu);
 }
 void mmenterdesc_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -767,8 +795,8 @@ void mmenterdesc_pageTick(PageInfo *page) {
     case 1:
         stringeditTick(0, page);
         stringeditSet(0);
-        if (!textbox->unk20) {
-            if (textbox->unk24) {
+        if (!textbox->accepted) {
+            if (textbox->cancelled) {
                 front->numpages--;
             }
         } else {
@@ -790,7 +818,7 @@ void mapsettings_pageTick(PageInfo *page) {
         mm_mfstate = 0;
     }
     menutick(page, mapsettings_menu);
-    page->unkc = menumake((void *)page->unk8, mapsettings_menu);
+    page->boxCount = menumake((void *)page->boxes, mapsettings_menu);
 }
 
 extern u8 gamemodeenable[4];
@@ -816,13 +844,11 @@ void testmap_pageDraw(PageInfo *page) {
 extern u8 gamemodelist[];
 extern IIt m0400[];
 extern u8 testmap_menu[];
-extern void *mmtempbuffer;
 #ifdef VERSION_US_1_1
 extern char *gamemodedata[][3];
 #else
 extern short gamemodedata[][6];
 #endif
-int mmSaveMapFile(void *buf, int flag);
 int mmCheckGameModes(int flags);
 
 void testmap_pageTick(PageInfo *page) {
@@ -872,7 +898,7 @@ void testmap_pageTick(PageInfo *page) {
         }
     }
     menutick(page, testmap_menu);
-    page->unkc = menumake((void *)page->unk8, testmap_menu);
+    page->boxCount = menumake((void *)page->boxes, testmap_menu);
 }
 void mapnameedit_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -880,7 +906,7 @@ void mapnameedit_pageDraw(PageInfo *page) {
 }
 void mapnameedit_pageTick(PageInfo *page) {
     stringeditTick(0, page);
-    if (textbox->unk20 || textbox->unk24) {
+    if (textbox->accepted || textbox->cancelled) {
         front->numpages--;
     }
 }
@@ -904,16 +930,6 @@ int CircleYesTriangleNo(void) {
     return 0;
 }
 
-typedef struct {
-    char name[32];
-    int time;
-    u16 block, unk26;
-} MapDirEntry;
-typedef struct {
-    int crc, revision, numentries;
-    MapDirEntry entries[100];
-} MapDir;
-extern MapDir *mapdir1;
 extern int cur_language;
 extern char **languages[];
 extern char mmMapsPath[];
@@ -921,7 +937,6 @@ extern char mmMapsPath[];
 extern char mmDeletingText[];
 extern char mmSavingText[];
 #endif
-int mmfileDirSize(void);
 int crcCalc(void *p, int n);
 void mcseqSave(int a, char *name, int b, char *path, void *dir, int size, int c);
 void updateDir(int a) {
@@ -1022,7 +1037,434 @@ void mapfile_pageDraw(PageInfo *page) {
         }
     }
 }
-__asm__(".include \"asm/fn/mapfile_pageTick.s\"");
+
+
+void mapfile_pageTick(PageInfo *page) {
+    FileItem *item;
+    int i, y, len, state, offset, crc;
+    char *title;
+
+    /* Opening the directory starts a card request. Later ticks handle its result. */
+    switch (mm_mfstate) {
+    case 0:
+        if (mapdir1->revision) {
+            mm_mfstate = 2;
+            return;
+        }
+        mcseqUnvalidateCards();
+        title = editflags & 0x800 ? FILE_TEXT(486, loadTitle) : FILE_TEXT(487, saveTitle);
+        mcseqLoad(1, title, 0, mmMapsPath, mapdir1, mmfileDirSize(), 0);
+        if (editflags & 0x800) mcseqAddOption((int)FILE_TEXT(488, sampleMaps));
+        if (!(editflags & 0x800)) mcseq_flags |= 32;
+        mm_mfstate = 1;
+        curmapentry = -1;
+        editflags &= ~0x10000;
+        firstmap = 0;
+        return;
+    case 1:
+        if (mcseqGetState() != 1) return;
+        mcseqWindowClose();
+        switch (mcseqGetResult()) {
+        case 1:
+            if (!crcCheck(&mapdir1->revision, mmfileDirSize() - 4, mapdir1->crc)) {
+                mmStartMessage((u8 *)FILE_TEXT(967, dirError), 0x6464647f, 0);
+                mmfileDirReset();
+                mapdir1->revision = 1;
+                mm_mfstate = 2;
+                return;
+            }
+            mm_mfstate = 2;
+            return;
+        case 9:
+            mmfileDirBuiltinMaps();
+            mm_mfstate = 2;
+            editflags |= 0x10000;
+            return;
+        case 8:
+            mmExitMenu(page);
+            return;
+        case 4:
+            mmExitMenu(page);
+            mmStartMessage((u8 *)FILE_TEXT(968, cardError), 0x6464647f, 0);
+            return;
+        case 5:
+            mmfileDirReset();
+            mapdir1->revision = 1;
+            mm_mfstate = 2;
+            return;
+        case 6:
+#ifdef VERSION_US_1_1
+            mmStartMessage((u8 *)vafmt(retryFmt, mcseqSlotGetLongName()),
+#else
+            mmStartMessage((u8 *)vafmt(retryFmt, languages[cur_language][969], mcseqSlotGetLongName(),
+                languages[cur_language][970], languages[cur_language][971]),
+#endif
+                0x6464647f, confirmyesno);
+            mm_mfstate = 16;
+            return;
+        default:
+            mmfileDirReset();
+            mapdir1->revision = 1;
+            mm_mfstate = 2;
+            return;
+        }
+    case 2:
+        /* Save mode reserves the first row for a new file. */
+        if (!(editflags & 0x10000)) mcseqPollLoop();
+        newfileentry = !(editflags & 0x800) && mapdir1->revision != -666;
+        if (mapdir1->numentries > 0)
+            page->cur = curmapentry >= 0 ? newfileentry + curmapentry - firstmap + 1 : 1;
+        else if (newfileentry) page->cur = 1;
+        else page->cur = 666;
+    case 3:
+        item = (FileItem *)(&mapfile_menu + 1);
+        y = 25;
+        mapfile_menu.count = 0;
+#ifdef VERSION_US_1_1
+        if (editflags & 0x10000) __builtin_memcpy(titletop, sampleMaps, 12);
+        else if (mcseqSlotGetLongName())
+            strcpy(titletop, vafmt(slotFmt, mcseqSlotGetLongName()));
+#else
+        if (editflags & 0x10000) strcpy(titletop, languages[cur_language][488]);
+        else if (mcseqSlotGetLongName())
+            strcpy(titletop, vafmt(slotFmt, languages[cur_language][972], mcseqSlotGetShortName()));
+#endif
+        if ((editflags & 0x10000) || mcseqSlotGetLongName()) {
+            *item++ = mi_dirtop;
+            mapfile_menu.count++;
+        }
+        numlistentries = mapdir1->numentries + newfileentry;
+        numdispfiles = numlistentries - firstmap;
+        if (numdispfiles > 10) numdispfiles = 10;
+        for (i = 0; i < numdispfiles; i++) {
+            if (firstmap + i < newfileentry) {
+                *item = mi_dirnew;
+                item->flags |= mapdir1->numentries >= 100 ? 64 : 0;
+            } else {
+                *item = mi_dirfile;
+                len = 0;
+                strcpy(dispfiles[i], mapdir1->entries[firstmap + i - newfileentry].name);
+                while (textWidth(dispfiles[i]) > 260) {
+                    len = strlen(dispfiles[i]);
+                    if (len == 1) break;
+                    dispfiles[i][len - 1] = 0;
+                }
+                if (len) {
+                    dispfiles[i][len - 1] = '.';
+                    dispfiles[i][len] = '.';
+                    dispfiles[i][len + 1] = '.';
+                    dispfiles[i][len + 2] = 0;
+                }
+                item->text = dispfiles[i];
+            }
+            item->id = i + 1;
+            item->dir[0] = i > 0 ? item->id - 1 : 0;
+            item->dir[1] = i < numdispfiles - 1 ? item->id + 1 : 0;
+            item->y = y;
+            item++;
+            mapfile_menu.count++;
+#ifdef VERSION_EU
+            y += 12;
+#else
+            y += 10;
+#endif
+        }
+        if (mapdir1->revision == -666 || ((editflags & 0x800) && !mapdir1->numentries)) {
+            *item++ = mi_dirempty;
+            mapfile_menu.count++;
+            *item++ = mi_dirback;
+            mapfile_menu.count++;
+        } else {
+            *item++ = *(editflags & 0x10000 ? &mi_dirback : &mi_dirdelback);
+            mapfile_menu.count++;
+        }
+        mm_mfstate = 4;
+    case 4:
+        if (!(editflags & 0x10000)) {
+            state = mcseqGetState();
+            switch (state) {
+            case 6:
+            case 7:
+                goto reload;
+            case 8:
+                if (mapdir1->numentries) goto reload;
+                break;
+            }
+            if (!mcseqPollCount()) break;
+        }
+        entrynum = firstmap + page->cur - 1 - newfileentry;
+        if (page->cur == 1 && (front->flags & 4)) {
+            soundStart(140, 0);
+            if (--firstmap < 0) {
+                firstmap = numlistentries < 10 ? 0 : numlistentries - 10;
+                page->cur = numlistentries > 10 ? 10 : numlistentries;
+            }
+            front->flags = (int)front->flags & ~60;
+            mm_mfstate = 3;
+            break;
+        } else if (page->cur == numdispfiles && (front->flags & 8)) {
+            soundStart(140, 0);
+            if (++firstmap > numlistentries - 10) {
+                firstmap = 0;
+                page->cur = 1;
+            }
+            front->flags = (int)front->flags & ~60;
+            mm_mfstate = 3;
+            break;
+        } else if (joyNewBut(0) & 0x10) {
+            if (editflags & 0x800) goto reload;
+            mmExitMenu(page);
+            return;
+        } else if (!(editflags & 0x10000) && (joyNewBut(0) & 0x80) &&
+                   (u32)entrynum < mapdir1->numentries) {
+#ifdef VERSION_US_1_1
+            mmStartMessage((u8 *)vafmt(deleteFmt, mapdir1->entries[entrynum].name, mcseqSlotGetLongName()),
+#else
+            mmStartMessage((u8 *)vafmt(deleteFmt, languages[cur_language][973], mapdir1->entries[entrynum].name,
+                languages[cur_language][974], mcseqSlotGetLongName(), languages[cur_language][975]),
+#endif
+                0x6464647f, confirmyesno);
+            mm_mfstate = 5;
+            return;
+        } else if (joyNewBut(0) & 0x40) {
+            if (editflags & 0x800) {
+                if ((u32)entrynum < mapdir1->numentries) {
+                    if (editflags & 0x10000) {
+                        if (mmfileLoadBuiltinMap(entrynum)) goto load;
+                        mmExitMenu(page);
+                        mmStartMessage((u8 *)versionError, 0x7f7f3c7f, 0);
+                        return;
+                    }
+                    offset = mmfileOffset(mapdir1->entries[entrynum].block);
+                    __builtin_memcpy(&entryinfo, &mapdir1->entries[entrynum], sizeof(entryinfo));
+                    mcseqLoad(1, FILE_TEXT(472, loadingText), 0, mmMapsPath, mmtempbuffer, entryinfo.size, offset);
+                    mm_mfstate = 17;
+                    return;
+                }
+            } else {
+                if (newfileentry && entrynum == -1) {
+                    editflags &= ~0x200000;
+                    if (mapdir1->numentries < 100) {
+                        entryinfo.name[0] = emptyName[0];
+                        entryinfo.block = mmfileGetFreeBlock();
+                        entryinfo.size = 0;
+                        mm_mfstate = 8;
+                    } else soundStart(142, 0);
+                    return;
+                }
+                mm_mfstate = 6;
+                return;
+            }
+        }
+        menutick(page, &mapfile_menu);
+        break;
+    case 5:
+        switch (messageGetState()) {
+        case 0:
+            break;
+        case 1:
+            mmfileEntryDelete(entrynum);
+            updateDir(1);
+            newmap = 0;
+            entrynum = 0;
+            return;
+        case 2:
+            mm_mfstate = 2;
+            break;
+        }
+        break;
+    case 6:
+#ifdef VERSION_US_1_1
+        mmStartMessage((u8 *)vafmt(overwriteFmt, mapdir1->entries[entrynum].name, mcseqSlotGetLongName()),
+#else
+        mmStartMessage((u8 *)vafmt(deleteFmt, languages[cur_language][976], mapdir1->entries[entrynum].name,
+            languages[cur_language][977], mcseqSlotGetLongName(), languages[cur_language][978]),
+#endif
+            0x6464647f, CircleYesTriangleNo);
+        __builtin_memcpy(&entryinfo, &mapdir1->entries[entrynum], sizeof(entryinfo));
+        mm_mfstate = 7;
+        newmap = 0;
+    case 7:
+        switch (messageGetState()) {
+        case 0:
+            break;
+        case 1:
+            mm_mfstate = 10;
+            break;
+        case 2:
+            if (editflags & 0x200000) mm_mfstate = 8;
+            else mm_mfstate = 2;
+            break;
+        }
+        break;
+    case 8:
+        newmap = 1;
+        stringeditStart(0, entryinfo.name, 31, 1, 264, 0, 0);
+        frontPageSet(front->numpages, mapnameedit_page);
+        front->flags = (int)front->flags & ~3;
+        mm_mfstate = 9;
+        return;
+    case 9:
+        stringeditSet(0);
+        if (textbox->accepted) {
+            if (entryinfo.name[0]) {
+                int i;
+                for (i = 0; i < mapdir1->numentries; i++) {
+                    if (!strcmp(mapdir1->entries[i].name, entryinfo.name)) {
+                        entrynum = i;
+                        editflags |= 0x200000;
+                        mm_mfstate = 6;
+                        break;
+                    }
+                }
+                if (i >= mapdir1->numentries) mm_mfstate = 10;
+            } else mm_mfstate = 2;
+        } else if (textbox->cancelled) mm_mfstate = 2;
+        break;
+    case 10:
+        /* Write the map and its checksum before publishing the directory entry. */
+        entryinfo.time = rtcGetTime();
+        strcpy((char *)mapname, entryinfo.name);
+        entryinfo.size = mmSaveMapFile(mmtempbuffer, 0);
+        if (entryinfo.size) {
+            crc = crcCalc(mmtempbuffer, entryinfo.size);
+            *(int *)&((char *)mmtempbuffer)[entryinfo.size] = crc;
+            entryinfo.size += 4;
+            if (mapdir1->revision == 1) {
+                mcseqSave(3, FILE_TEXT(473, mmSavingText), 0, mmMapsPath, mapdir1, mmfileMaxSize(), 0);
+                mm_mfstate = 12;
+                break;
+            }
+        } else {
+            mmExitMenu(page);
+            return;
+        }
+    case 11:
+        mcseqSave(2, FILE_TEXT(473, mmSavingText), 0, mmMapsPath, mmtempbuffer,
+            entryinfo.size, mmfileOffset(entryinfo.block));
+        mm_mfstate = 13;
+        break;
+    case 12:
+        if (mcseqGetState() != 3) return;
+        switch (mcseqGetResult()) {
+        case 1:
+            mapdir1->revision++;
+            mm_mfstate = 11;
+            return;
+        case 7:
+            mcseqWindowClose();
+            mmStartMessage((u8 *)mcseqGetMsg(12), 0x6464647f, 0);
+            mm_mfstate = 2;
+            return;
+        case 8:
+            mcseqWindowClose();
+            mm_mfstate = 2;
+            return;
+        default:
+            goto saveError;
+        }
+    case 13:
+        if (mcseqGetState() != 2) return;
+        switch (mcseqGetResult()) {
+        case 1:
+            if (newmap) entrynum = mmfileEntryNew(&entryinfo);
+            else __builtin_memcpy(&mapdir1->entries[entrynum], &entryinfo, sizeof(entryinfo));
+            updateDir(0);
+            return;
+        case 7:
+            mcseqWindowClose();
+            mmStartMessage((u8 *)mcseqGetMsg(12), 0x6464647f, 0);
+            mm_mfstate = 2;
+            return;
+        case 8:
+            mcseqWindowClose();
+            mm_mfstate = 2;
+            return;
+        default:
+saveError:
+            mcseqWindowClose();
+            mmStartMessage((u8 *)mcseqGetMsg(6), 0x6464647f, confirmyesno);
+            mm_mfstate = 15;
+            return;
+        }
+    case 14:
+        if (mcseqGetState() != 3) return;
+        if (mcseqGetResult() == 1) {
+            mcseqWindowClose();
+            if (!(editflags & 0x20000)) {
+                editflags &= ~0x100;
+                curmapentry = entrynum - newfileentry;
+                mmExitMenu(page);
+                mmStartMessage((u8 *)FILE_TEXT(979, savedText), 0x6464647f, 0);
+                return;
+            }
+            firstmap = 0;
+            mm_mfstate = 2;
+            return;
+        }
+        if (newmap) mmfileEntryDelete(entrynum);
+        goto saveError;
+    case 15:
+        switch (messageGetState()) {
+        case 0:
+            break;
+        case 1:
+            mmExitMenu(page);
+            return;
+        case 2:
+            goto reload;
+        }
+        return;
+    case 16:
+        switch (messageGetState()) {
+        case 0:
+            break;
+        case 1:
+        case 2:
+reload:
+            mmfileDirReset();
+            mm_mfstate = 0;
+            return;
+        }
+        return;
+    case 17:
+        if (mcseqGetState() != 1) break;
+        mcseqWindowClose();
+        if (mcseqGetResult() == 1) {
+            if (!crcCheck(mmtempbuffer, entryinfo.size - 4, ((int *)&((char *)mmtempbuffer)[entryinfo.size])[-1])) {
+                mmExitMenu(page);
+#ifdef VERSION_US_1_1
+                mmStartMessage((u8 *)vafmt(crcFmt, entryinfo.name), 0x6464647f, 0);
+#else
+                mmStartMessage((u8 *)vafmt(crcFmt, languages[cur_language][980], entryinfo.name,
+                    languages[cur_language][981], languages[cur_language][982], languages[cur_language][983]),
+                    0x6464647f, 0);
+#endif
+                return;
+            }
+load:
+            mmExitMenu(page);
+            if (mmLoadMapFile(mmtempbuffer, 0)) {
+                mmInitView();
+                mmCenterMap();
+                mmStartMessage((u8 *)FILE_TEXT(984, loadedText), 0x6464647f, 0);
+                curmapentry = entrynum - newfileentry;
+            } else mmStartMessage((u8 *)FILE_TEXT(985, outdatedText), 0x6464647f, 0);
+            return;
+        }
+        mmExitMenu(page);
+        mmStartMessage((u8 *)mcseqGetMsg(3), 0x6464647f, 0);
+        mm_mfstate = 2;
+        break;
+    }
+    page->boxCount = menumake((void *)page->boxes, &mapfile_menu);
+}
+#undef FILE_TEXT
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0444_06a0.s\"");
+#else
+__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0124_0130.s\"");
+#endif
 void mmStartMainMenu(void) {
     frontPageSet(0, mmmain_page);
     front->flags = (int)front->flags & ~3;
@@ -1066,8 +1508,6 @@ extern u8 mmmain_menu[];
 extern MenuItem m0100[];
 extern int nummapobjects;
 void mmUndoMap(void);
-void mmCenterMap(void);
-void mmfileDirReset(void);
 #ifdef VERSION_US_1_1
 extern u8 mmClearText[], mmInfoText[], mmQuitText[];
 #else
@@ -1132,7 +1572,7 @@ void mmmain_pageTick(PageInfo *page) {
         }
     }
     menutick(page, mmmain_menu);
-    page->unkc = menumake((void *)page->unk8, mmmain_menu);
+    page->boxCount = menumake((void *)page->boxes, mmmain_menu);
 }
 #ifdef VERSION_US_1_1
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set mmLimitFormat, . + 0x30\n.set mmFullText, . + 0x58\n.popsection");
@@ -1338,5 +1778,5 @@ void padact_pageTick(PageInfo *page) {
         if (page->cur == prev->dir[0]) rolloffset = -10;
         else if (page->cur == prev->dir[1]) rolloffset = 10;
     }
-    page->unkc += rollmenumake((IBx *)page->unk8 + page->unkc, &padact_menu, page->cur, 0);
+    page->boxCount += rollmenumake((IBx *)page->boxes + page->boxCount, &padact_menu, page->cur, 0);
 }
