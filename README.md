@@ -50,7 +50,7 @@ For detailed instructions please see [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Dependencies
 
 <!-- dependencies -->
-- [CakeUnbakeFramework](https://github.com/MoAttic/CakeUnbakeFramework) with its PlayStation 2 plugin, for every phase from the dig to the guardrails
+- [CakeUnbakeFramework](https://github.com/MoAttic/CakeUnbakeFramework)
 - [GCC 2.9 ee-991111](https://github.com/decompme/compilers)
 - [GNU binutils](https://www.gnu.org/software/binutils/)
 <!-- /dependencies -->
