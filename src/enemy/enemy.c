@@ -1,5 +1,7 @@
 /* TimeSplitters (USA) v2.00, enemy/enemy.c. */
 
+#include "../../include/anim.h"
+
 typedef struct {
     unsigned char pad0[16];
     int team;
@@ -33,7 +35,7 @@ typedef struct {
     int idx;
     short type;
     short pad6;
-    int unk8;
+    int species;
     unsigned char padc[12];
     int team;
     unsigned char pad1c[332 - 28];
@@ -51,8 +53,8 @@ typedef struct {
     int unka84;
     unsigned char pada88[8];
     unsigned int unka90;
-    int unka94;
-    int unka98;
+    int animFlags;
+    int previousAnimFlags;
     int unka9c;
     int unkaa0;
     int unkaa4;
@@ -795,26 +797,26 @@ void enemyTick(Enemy *e) {
 #endif
     if (c->unka9c != 16) checkProgress(e);
     enemyCheckSpawnfx((Enemy *)c);
-    if (c->unka9c == 0x20000) c->unka94 &= ~16;
+    if (c->unka9c == 0x20000) c->animFlags &= ~16;
     else {
-        if ((c->unka90 & 2) && !(c->unka94 & 16) && AT_F(c, 2952) > 1.0f - AT_F(c, 2832)) {
-            c->unka94 |= 16;
+        if ((c->unka90 & 2) && !(c->animFlags & 16) && AT_F(c, 2952) > 1.0f - AT_F(c, 2832)) {
+            c->animFlags |= 16;
             AT_F(c, 2952) = 0;
         }
-        if (!(c->unka90 & 2) && (c->unka94 & 16) && AT_F(c, 2952) > AT_F(c, 2832) * 5.0f) {
-            c->unka94 &= ~16;
+        if (!(c->unka90 & 2) && (c->animFlags & 16) && AT_F(c, 2952) > AT_F(c, 2832) * 5.0f) {
+            c->animFlags &= ~16;
             AT_F(c, 2952) = 0;
         }
 #ifdef VERSION_US_1_1
-        if (c->unka9c != 0x100000 && !curAnim(e, 449) && !curAnim(e, 477) && !curAnim(e, 478) && !(c->unka94 & 4)) {
+        if (c->unka9c != 0x100000 && !curAnim(e, 449) && !curAnim(e, 477) && !curAnim(e, 478) && !(c->animFlags & 4)) {
 #else
         if (!(c->unka9c & 0x180000) && !curAnim(e, 449)) {
 #endif
-            if (c->unka9c == 4 && (c->unka94 & 8)) c->unka94 |= 16;
+            if (c->unka9c == 4 && (c->animFlags & 8)) c->animFlags |= 16;
         } else {
-            register int flags __asm__("$3") = c->unka94;
+            register int flags __asm__("$3") = c->animFlags;
             register int result __asm__("$2") = flags | 16;
-            c->unka94 = result;
+            c->animFlags = result;
         }
     }
     switch ((unsigned)c->unka9c) {
@@ -1007,7 +1009,7 @@ void updatePos(Enemy *e) {
     v.x = AT_F(AT_I(e, 32), 128);
     v.y = AT_F(AT_I(e, 32), 132);
     v.z = AT_F(AT_I(e, 32), 136);
-    if (c->unka94 & 0x1000) {
+    if (c->animFlags & 0x1000) {
         register Enemy *room __asm__("$4");
         int reset;
         double speed;
@@ -1029,8 +1031,8 @@ void updatePos(Enemy *e) {
         pos[2] = e->pos[2] + v.z;
         if ((moveTestDoSlide(idx, e->pos, pos, 0, 1, 1.8f, AT_F(currentplayer, 132)) & 1) ||
             (curAnim(e, 469) && curAnimComplete(AT_I(e, 32)))) {
-            c->unka94 &= ~0x1000;
-            if (c->unka94 & 0x20) {
+            c->animFlags &= ~0x1000;
+            if (c->animFlags & 0x20) {
                 if (updateframesi > 0) soundStart(206, (int *)e->pos);
                 chrSelectDeathAnim(e, -1, 0, 0, 0, 0);
                 c->unka90 |= 0x2000;
@@ -1074,11 +1076,11 @@ void updatePos(Enemy *e) {
                 e->pos[0] = pos[0];
                 e->pos[1] -= 0.01f;
                 e->pos[2] = pos[2];
-                c->unka94 |= 0x1000;
+                c->animFlags |= 0x1000;
                 setAnim(e, 469, 0.25f, 1.0f);
                 if (AT_F(c, 2956) - AT_F(c, 4504) > 7.0f) {
                     AT_F(AT_I(e, 32), 164) = 1.0f;
-                    if ((c->unka94 & 0x20) && (lvlevelnum == 24 || lvlevelnum == 5) && updateframesi > 0)
+                    if ((c->animFlags & 0x20) && (lvlevelnum == 24 || lvlevelnum == 5) && updateframesi > 0)
                         soundStart(205, (int *)e->pos);
                 }
                 AT_F(c, 2864) = 0;
@@ -1121,9 +1123,9 @@ void updatePos(Enemy *e) {
         }
     }
     if (c->unka9c != 0x400000 && c->unka9c != 0x200000) rotateChr(e);
-    if (c->unka94 & 0x403) {
-        if (c->unka94 & 2) {
-            if (c->unka94 & 0x40) {
+    if (c->animFlags & 0x403) {
+        if (c->animFlags & 2) {
+            if (c->animFlags & 0x40) {
                 if (AT_F(c, 2876) > 0) {
                     AT_F(c, 2876) -= AT_F(c, 2868);
                     if (AT_F(c, 2876) < 0) AT_F(c, 2876) = 0;
@@ -1136,13 +1138,13 @@ void updatePos(Enemy *e) {
         } else AT_F(c, 2876) += AT_F(c, 2868);
         if (AT_F(c, 2876) > AT_F(c, 2872)) AT_F(c, 2876) = AT_F(c, 2872);
         if (AT_F(c, 2876) < -AT_F(c, 2872)) AT_F(c, 2876) = -AT_F(c, 2872);
-    } else if (c->unka94 & 0x80) {
-        if (c->unka94 & 0x10) AT_F(c, 2872) = AT_F(c, 2860);
+    } else if (c->animFlags & 0x80) {
+        if (c->animFlags & 0x10) AT_F(c, 2872) = AT_F(c, 2860);
         else AT_F(c, 2872) = AT_F(c, 2856);
         AT_F(c, 2876) -= AT_F(c, 2868);
         if (AT_F(c, 2876) > AT_F(c, 2872)) AT_F(c, 2876) = AT_F(c, 2872);
         if (AT_F(c, 2876) < -AT_F(c, 2872)) AT_F(c, 2876) = -AT_F(c, 2872);
-    } else if (c->unka94 & 8) {
+    } else if (c->animFlags & 8) {
         if (AT_F(c, 2876) > 0) {
             AT_F(c, 2876) -= AT_F(c, 2868);
             if (AT_F(c, 2876) < 0) AT_F(c, 2876) = 0;
@@ -1166,7 +1168,7 @@ void rotateChr(Enemy *e) {
     int anim;
     Enemy *target;
     while (AT_F(e, 76) < 0) AT_F(e, 76) += 360.0f;
-    if (c->unka94 & 0x1000) return;
+    if (c->animFlags & 0x1000) return;
     target = (Enemy *)c->unkae4;
     if (target) {
         dx = target->pos[0] - e->pos[0];
@@ -1178,7 +1180,7 @@ void rotateChr(Enemy *e) {
     } else AT_F(c, 2780) = -999.0f;
     dx = AT_F(c, 2796) - e->pos[0];
     dz = AT_F(c, 2804) - e->pos[2];
-    if (c->unka94 & 0x80) angle = atan2(-dx, -dz) * 180.0 / 3.1415927f;
+    if (c->animFlags & 0x80) angle = atan2(-dx, -dz) * 180.0 / 3.1415927f;
     else angle = atan2(dx, dz) * 180.0 / 3.1415927f;
     if (angle < 0) angle += 360.0f;
     AT_F(c, 2784) = anglediff(AT_F(e, 76), angle);
@@ -1189,7 +1191,7 @@ void rotateChr(Enemy *e) {
         AT_F(c, 2784) = AT_F(c, 2780) = anglediff(AT_F(e, 80), levelpads[c->pad].unk18);
         facing = levelpads[c->pad].unk18;
     }
-    if (c->unka9c == 4 && (c->unka94 & 8)) {
+    if (c->unka9c == 4 && (c->animFlags & 8)) {
         int i, idx = -1;
         for (i = 0; i < numPickupDrops; ++i) {
             if (c->team == ((EnemyDropProp *)dropspawn[i].unk4)->data->team) {
@@ -1201,8 +1203,8 @@ void rotateChr(Enemy *e) {
         facing = levelpads[AT_I(((EnemyDropProp *)dropspawn[idx].unk4)->data, 36)].unk18;
     }
     delta = anglediff(AT_F(e, 76), facing);
-    if (c->unka94 & 0x583) goto rotate;
-    if (c->unka94 & 0x208) {
+    if (c->animFlags & 0x583) goto rotate;
+    if (c->animFlags & 0x208) {
         mag = delta;
         if (mag < 0.0) mag = 0.0 - mag;
         if (mag >= 46.0) {
@@ -1300,13 +1302,18 @@ void rotateChr(Enemy *e) {
     AT_F(c, 2972) = AT_F(e, 80);
 }
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0058_0078.s\"");
-#else
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.005c_0088.s\"");
-#endif
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.00e0_00f8.s\"");
-__asm__(".include \"asm/fn/setAnimation.s\"");
+typedef struct {
+    int pad0[4];
+    int slot;
+    int pad14;
+    int maxammo;
+    int flags;
+    unsigned char pad20[28];
+    int interval;
+    unsigned char pad40[336];
+} DieGun;
+extern DieGun guns[];
+extern int *pAnimations[];
 
 int curAnimSlot1(Enemy *, int);
 int curAnimSlot2(Enemy *, int);
@@ -1314,6 +1321,179 @@ void curAnimSpeed(int, float);
 void extractAnimRoot(Enemy *, float *, float *, float *, int);
 void gunChrFire(Enemy *, int *, int, int);
 unsigned int newrnd(void);
+
+int enemyFiredAt(Enemy *);
+void setZombieAnimation(Enemy *);
+void setTimeSplitterAnimation(Enemy *);
+
+#define ENEMY_RANDOM (newrnd() * (1.0f / 4294967296.0f))
+#define START_ANIM(id) if (!curAnim(e, id)) setAnim(e, id, blend, 1.0f)
+#ifdef VERSION_US_1_1
+#define IDLE_REACTION_CHANCE 0.4f
+#define CROUCH_IDLE() START_ANIM(113)
+#else
+#define IDLE_REACTION_CHANCE 0.1f
+#define CROUCH_IDLE() \
+    if ((c->unka9c & 0x80000) && !curAnimBases((struct AnimChr *)e, 113)) setAnim(e, 113, 0.4f, 1.0f); \
+    else START_ANIM(113)
+#endif
+#define REACTING() (curAnim(e, 460) || curAnim(e, 462) || curAnim(e, 463) || curAnim(e, 464))
+#define CHOOSE_IDLE() \
+    if (AT_F(c, 2876) <= AT_F(AT_I(e, 32), 140) * 0.25f * ENEMY_FPS * AT_F(c, 2868)) { \
+        if (c->animFlags & 4) { \
+            CROUCH_IDLE(); \
+        } else if (enemyFiredAt(e) && !REACTING() && ENEMY_RANDOM < IDLE_REACTION_CHANCE) { \
+            if (AT_I(c, 484)) setAnim(e, 463, blend, 1.0f); \
+            else if (!c->right) setAnim(e, 460, blend, 1.0f); \
+            else if (guns[AT_I(c, 376)].flags & 2) setAnim(e, 464, blend, 1.0f); \
+            else setAnim(e, 462, blend, 1.0f); \
+        } else if (!curAnim(e, 3) && !REACTING()) setAnim(e, 3, blend, 1.0f); \
+    }
+#define TURNING(id) (curAnimSlot1(e, id) && AT_I(AT_I(e, 32), 152))
+#define LEAVING_TURN(id) (TURNING(id) && !curAnimSlot2(e, id))
+
+void setAnimation(Enemy *e) {
+    EnemyChr *c = e->chr;
+    float start, end, frames, distance, blend, angle, scale;
+    double d;
+    if (c->animFlags & 0x200) {
+        if (curAnimComplete(AT_I(e, 32)) && (pAnimations[AT_I(AT_I(e, 32), 96)][3] & 1))
+            c->animFlags = c->previousAnimFlags;
+        return;
+    }
+    if (c->species == 1) {
+        setZombieAnimation(e);
+        return;
+    }
+    if (c->animFlags & 0x1020) return;
+    if (c->species == 2) {
+        setTimeSplitterAnimation(e);
+        return;
+    }
+    if (c->animFlags & 0x100) {
+        if (curAnimComplete(AT_I(e, 32))) c->animFlags &= ~0x100;
+        return;
+    }
+    if (c->animFlags & 0x400) {
+        if (!curAnim(e, 450) && !curAnim(e, 452) && !curAnim(e, 453) && !curAnim(e, 454)) {
+            if (c->right) {
+                if (ENEMY_RANDOM < 0.5f) setAnim(e, 453, 0.25f, 1.0f);
+                else setAnim(e, 454, 0.25f, 1.0f);
+            } else setAnim(e, 452, 0.25f, 1.0f);
+        }
+    } else if (c->animFlags & 8) {
+        blend = 0.25f;
+        if (c->previousAnimFlags & 2) blend = 0;
+        angle = anglediff(AT_F(e, 80), AT_F(e, 76));
+        if (angle > 45.0f) {
+            if (!curAnim(e, 12) && ((!curAnim(e, 13) && !curAnim(e, 123)) ||
+                LEAVING_TURN(13) || LEAVING_TURN(123))) {
+                if (c->animFlags & 4) setAnim(e, 123, blend, 1.0f);
+                else setAnim(e, 13, blend, 1.0f);
+            }
+        } else if (angle < -45.0f) {
+            if (!curAnim(e, 13) && ((!curAnim(e, 12) && !curAnim(e, 122)) ||
+                LEAVING_TURN(12) || LEAVING_TURN(122))) {
+                if (c->animFlags & 4) setAnim(e, 122, blend, 1.0f);
+                else setAnim(e, 12, blend, 1.0f);
+            }
+        } else if (!curAnim(e, 12) && !curAnim(e, 13) && !curAnim(e, 122) && !curAnim(e, 123)) {
+            CHOOSE_IDLE();
+        }
+        if ((TURNING(12) || TURNING(122) || TURNING(13) || TURNING(123)) &&
+            !curAnimSlot2(e, 12) && !curAnimSlot2(e, 122) && !curAnimSlot2(e, 13) && !curAnimSlot2(e, 123)) {
+            CHOOSE_IDLE();
+        }
+        if (AT_I(AT_I(e, 32), 96) >= 443 && curAnimComplete(AT_I(e, 32))) {
+            if (c->animFlags & 4) {
+                CROUCH_IDLE();
+            } else START_ANIM(3);
+        }
+    } else if (c->animFlags & 2) {
+        blend = 0.25f;
+        if (c->previousAnimFlags & 1) blend = 0;
+        if (AT_F(c, 2876) > 0) {
+            if (AT_F(c, 2876) > AT_F(c, 2860)) {
+                if (c->animFlags & 4) { START_ANIM(119); }
+                else START_ANIM(6);
+            } else {
+                if (c->animFlags & 4) { START_ANIM(117); }
+                else START_ANIM(10);
+            }
+        } else if (AT_F(c, 2876) < -AT_F(c, 2860)) {
+            if (c->animFlags & 4) { START_ANIM(118); }
+            else START_ANIM(7);
+        } else {
+            if (c->animFlags & 4) { START_ANIM(116); }
+            else START_ANIM(11);
+        }
+    } else {
+        blend = 0.25f;
+        if (c->previousAnimFlags & 2) blend = 0;
+        if (AT_F(c, 2876) >= 0) {
+            if (AT_F(c, 2876) > AT_F(c, 2860)) {
+                if (c->animFlags & 4) {
+                    START_ANIM(114);
+                } else if (!curAnim(e, 4)) {
+                    if (AT_I(c, 2776) >= 0 && (c->unka90 & 8) && c->unka9c != 2 &&
+                        AT_F(c, 2948) > 25.0f && ENEMY_RANDOM > 0.7f) {
+                        setAnim(e, 443, blend, 1.0f);
+                        AT_F(c, 2948) = 0;
+                        c->unka90 &= ~8;
+                    } else setAnim(e, 4, blend, 1.0f);
+                } else if (curAnimComplete(AT_I(e, 32))) {
+                    if (AT_I(c, 2776) >= 0 && (c->unka90 & 8) &&
+                        AT_F(c, 2948) > 25.0f && ENEMY_RANDOM > 0.7f) {
+                        setAnim(e, 443, 0.0f, 1.0f);
+                        AT_F(c, 2948) = 0;
+                        c->unka90 &= ~8;
+                    } else setAnim(e, 4, 0.0f, 1.0f);
+                }
+            } else if (c->animFlags & 4) {
+                START_ANIM(120);
+            } else if (enemyFiredAt(e) && !curAnim(e, 444) && !curAnim(e, 445) &&
+                       !curAnim(e, 446) && ENEMY_RANDOM < 0.1f) {
+                AT_F(c, 2876) = AT_F(c, 2860);
+                if (c->right) setAnim(e, 446, blend, 1.3f);
+                else setAnim(e, 444, blend, 1.3f);
+            } else if ((!curAnim(e, 8) && !curAnim(e, 444) && !curAnim(e, 445) && !curAnim(e, 446)) ||
+                       curAnimComplete(AT_I(e, 32))) setAnim(e, 8, blend, 1.0f);
+        } else if (AT_F(c, 2876) < -AT_F(c, 2860)) {
+            if (c->animFlags & 4) { START_ANIM(115); }
+            else START_ANIM(5);
+        } else {
+            if (c->animFlags & 4) { START_ANIM(121); }
+            else START_ANIM(9);
+        }
+    }
+    if (c->animFlags & 2) extractAnimRoot(e, &start, &end, &frames, 0);
+    else extractAnimRoot(e, &start, &end, &frames, 2);
+    if (AT_F(c, 2784) != -999.0f) {
+        d = AT_F(c, 2784);
+        if (d < 0.0) d = 0.0 - d;
+        scale = 1.0 - d / 180.0f * 0.7f;
+    } else scale = 1.0f;
+    d = end - start;
+    if (d < 0.0) d = 0.0 - d;
+    distance = d;
+    if (curAnim(e, 12) || curAnim(e, 13) || curAnim(e, 122) || curAnim(e, 123)) {
+        curAnimSpeed(AT_I(e, 32), 1.0f);
+    } else if (distance != 0 && AT_F(c, 2876) != 0) {
+        double factor = scale;
+        d = AT_F(c, 2876);
+        if (d < 0.0) d = 0.0 - d;
+        curAnimSpeed(AT_I(e, 32), factor * (d * frames / (distance * 60.0f)) / 1.05f);
+    } else curAnimSpeed(AT_I(e, 32), 1.0f);
+    c->previousAnimFlags = c->animFlags;
+}
+#undef LEAVING_TURN
+#undef TURNING
+#undef CHOOSE_IDLE
+#undef REACTING
+#undef CROUCH_IDLE
+#undef IDLE_REACTION_CHANCE
+#undef START_ANIM
+#undef ENEMY_RANDOM
 
 void setZombieAnimation(Enemy *e) {
     EnemyChr *c = e->chr;
@@ -1348,7 +1528,7 @@ void setZombieAnimation(Enemy *e) {
     }
     if (curAnim(e, 577) || curAnim(e, 579)) return;
     if ((curAnim(e, 524) || curAnim(e, 525)) && !curAnimComplete(AT_I(e, 32))) return;
-    if (c->unka94 & 8) {
+    if (c->animFlags & 8) {
         float blend = 0.25f;
         float angle = anglediff(AT_F(e, 80), AT_F(e, 76));
         if (angle > 45.0f) {
@@ -1413,7 +1593,7 @@ void setZombieAnimation(Enemy *e) {
         if (d < 0.0) d = 0.0 - d;
         curAnimSpeed(AT_I(e, 32), d * frames / (distance * 60.0f) / 1.05f);
     } else curAnimSpeed(AT_I(e, 32), 1.0f);
-    c->unka98 = c->unka94;
+    c->previousAnimFlags = c->animFlags;
 }
 
 #define SPLITTER_IDLE(blend) \
@@ -1458,7 +1638,7 @@ void setTimeSplitterAnimation(Enemy *e) {
             gunChrFire(e, &AT_I(c, 376), 0, 0);
         }
     }
-    if (c->unka94 & 8) {
+    if (c->animFlags & 8) {
         float angle = anglediff(AT_F(e, 80), AT_F(e, 76));
         if (angle > 45.0f) {
             if ((!curAnim(e, 561) && !curAnim(e, 560)) ||
@@ -1478,14 +1658,14 @@ void setTimeSplitterAnimation(Enemy *e) {
         }
     } else if (AT_F(c, 2876) >= 0.0f) {
         if (AT_F(c, 2876) > AT_F(c, 2860)) {
-            if (c->unka94 & 0x800) goto move534;
-            if (c->unka94 & 4) goto move533;
+            if (c->animFlags & 0x800) goto move534;
+            if (c->animFlags & 4) goto move533;
             if (!curAnim(e, 530) && !curAnim(e, 531) && !curAnim(e, 532))
                 setAnim(e, 530 + AT_I(e, 344), 0.25f, 1.0f);
-        } else if (c->unka94 & 0x800) {
+        } else if (c->animFlags & 0x800) {
         move534:
             if (!curAnim(e, 534)) setAnim(e, 534, 0.25f, 1.0f);
-        } else if (c->unka94 & 4) {
+        } else if (c->animFlags & 4) {
         move533:
             if (!curAnim(e, 533)) setAnim(e, 533, 0.25f, 1.0f);
         } else if (!curAnim(e, 538) && !curAnim(e, 539) && !curAnim(e, 540))
@@ -1505,7 +1685,7 @@ void setTimeSplitterAnimation(Enemy *e) {
         if (d < 0.0) d = 0.0 - d;
         curAnimSpeed(AT_I(e, 32), d * frames / (distance * 60.0f) / 1.05f);
     } else curAnimSpeed(AT_I(e, 32), 1.0f);
-    c->unka98 = c->unka94;
+    c->previousAnimFlags = c->animFlags;
 }
 #undef SPLITTER_IDLE
 
@@ -1690,7 +1870,7 @@ void checkProgress(Enemy *e) {
     dx = e->pos[0] - AT_F(c, 2988);
     dy = e->pos[1] - AT_F(c, 2992);
     dz = e->pos[2] - AT_F(c, 2996);
-    if (dx * dx + dy * dy + dz * dz < 0.05f * 0.05f && !(c->unka94 & 8)) {
+    if (dx * dx + dy * dy + dz * dz < 0.05f * 0.05f && !(c->animFlags & 8)) {
         if (c->unka9c != 512) {
             AT_I(c, 3000) = 0;
             c->unka90 |= 1;
@@ -1708,18 +1888,6 @@ typedef struct {
     unsigned char pad[49];
     unsigned char difficulty[21];
 } ReactParms;
-typedef struct {
-    int pad0[4];
-    int slot;
-    int pad14;
-    int maxammo;
-    int flags;
-    unsigned char pad20[28];
-    int interval;
-    unsigned char pad40[336];
-} DieGun;
-extern DieGun guns[];
-extern int *pAnimations[];
 extern int firerange[][3];
 void gunChrMuzzleOff(Enemy *e, int hand);
 void gunChrUpdate(Enemy *e, int hand);
@@ -1734,7 +1902,7 @@ void enemyGunUpdate(Enemy *e) {
     register Enemy *saved __asm__("$8");
     int frames;
     double angle;
-    if (!c->unka9c || c->unk8 == 2) return;
+    if (!c->unka9c || c->species == 2) return;
     gunChrMuzzleOff(e, 0);
     gunChrMuzzleOff(e, 1);
     gunChrUpdate(e, 0);
@@ -1770,7 +1938,7 @@ void enemyGunUpdate(Enemy *e) {
         }
         return;
     }
-    if (!(pAnimations[AT_I(AT_I(e, 32), 96)][3] & 64) || !(c->unka90 & 2) || !(c->unka94 & 16)) return;
+    if (!(pAnimations[AT_I(AT_I(e, 32), 96)][3] & 64) || !(c->unka90 & 2) || !(c->animFlags & 16)) return;
 #ifndef VERSION_US_1_1
     if (AT_F(AT_I(e, 32), 224) != 0.0f) return;
 #endif
@@ -1785,7 +1953,7 @@ void enemyGunUpdate(Enemy *e) {
         if (!(angle < 45.0) || (!curAnim(e, 478) && !curAnim(e, 477))) return;
     }
 #endif
-    if (c->unk8 == 1 && AT_I(c, 440) && AT_I(c, 444) >= guns[AT_I(c, 376)].interval) {
+    if (c->species == 1 && AT_I(c, 440) && AT_I(c, 444) >= guns[AT_I(c, 376)].interval) {
         if (newrnd() * (1.0f / 4294967296.0f) > 0.1f) gunChrFire(e, &AT_I(c, 376), 0, 0);
         else gunChrFire(e, &AT_I(c, 376), 1, 0);
         if (--AT_I(c, 3004) <= 0) {
@@ -2136,7 +2304,7 @@ int enemyReselectTarget(Enemy *e) {
                 currentbase = base;
                 c->unkae4 = bases[base++].unk4;
             }
-        } else if (c->unkae4 && ((Enemy *)c->unkae4)->chr->unka94 == 32) {
+        } else if (c->unkae4 && ((Enemy *)c->unkae4)->chr->animFlags == 32) {
             c->unkaa0 = c->unka9c;
             c->unka9c = 128;
             c->unkb4c = 0;
@@ -2166,14 +2334,14 @@ int enemyReselectTarget(Enemy *e) {
         if (type == 64) return 0;
     }
     case 7:
-        if (curgameparms[18] == 7 && c->unkae4 && ((Enemy *)c->unkae4)->chr->unka94 == 32) {
+        if (curgameparms[18] == 7 && c->unkae4 && ((Enemy *)c->unkae4)->chr->animFlags == 32) {
             c->unkae4 = suggestTarget(e, players->unk180, 0);
             c->unk698 = 0;
             c->unka84 = 0;
         }
     case 3:
         i = AT_I(c, 2776);
-        if (i >= 0 && c->unkae4 != (int)chrinfo[i].prop && chrinfo[i].team != c->team && chrinfo[i].unka94 != 32 &&
+        if (i >= 0 && c->unkae4 != (int)chrinfo[i].prop && chrinfo[i].team != c->team && chrinfo[i].animFlags != 32 &&
             AT_I(&players[i], 612) &&
             (AT_I(c->unkae4, 8) != 8 || ((Enemy *)c->unkae4)->chr->idx >= (nplayers = lvnumplayers)) &&
             *(volatile float *)&players[i].camptimer < 4.0f) {
@@ -2217,7 +2385,7 @@ int enemyReselectTarget(Enemy *e) {
                             }
                         }
                     }
-                    if ((t == (EnemyTarget *)carrier && friendly && attacked) || (t->data->unka94 & 32) || !carrier ||
+                    if ((t == (EnemyTarget *)carrier && friendly && attacked) || (t->data->animFlags & 32) || !carrier ||
                         (target != (EnemyTarget *)carrier && !friendly))
                         change = 1;
                 } else if (!target->data->unk1e4) {
@@ -2365,8 +2533,8 @@ void enemyAttackObject(Enemy *e) {
     float distance = sqrtf(dx * dx + dy * dy + dz * dz);
     double angle;
     float r;
-    if (AT_I(c, 2772) && ((c->unk8 == 0 && AT_F(c, 2912) > 1.0f) ||
-                          (c->unk8 == 1 && AT_F(c, 2912) > 2.0f))) c->unka90 |= 2;
+    if (AT_I(c, 2772) && ((c->species == 0 && AT_F(c, 2912) > 1.0f) ||
+                          (c->species == 1 && AT_F(c, 2912) > 2.0f))) c->unka90 |= 2;
     updateNPCPadPos(e);
     switch (c->stateId) {
     case 0:
@@ -2439,7 +2607,7 @@ void enemyAttackObject(Enemy *e) {
         enemySetMoveMode(e, 4);
         if (c->unka90 & 2) c->unka90 |= 6;
         if (AT_F(c, 2892) > 3.5f) {
-            c->unka94 &= ~4;
+            c->animFlags &= ~4;
             c->stateId = 1;
             c->unkb4c = 0;
         }
@@ -2457,7 +2625,7 @@ void enemyAttackObject(Enemy *e) {
         break;
     case 8:
         enemySetMoveMode(e, 8);
-        if (c->unka94 & 256) c->unka94 &= ~256;
+        if (c->animFlags & 256) c->animFlags &= ~256;
         if (AT_F(c, 2892) > 0.5f && !AT_I(c, 2772)) {
             c->unkaa0 = c->unka9c;
             c->unka9c = 256;
@@ -2528,7 +2696,7 @@ void enemyTimeSplitterAttack(Enemy *e) {
         }
         break;
     case 3:
-        if (!(c->unka94 & 0x804)) {
+        if (!(c->animFlags & 0x804)) {
             if (!curAnim(e, 559)) {
                 enemySetMoveMode(e, 512);
                 setAnim(e, 559, 0.25f, 1.0f);
@@ -2543,7 +2711,7 @@ void enemyTimeSplitterAttack(Enemy *e) {
         if (dist < 9.0f) c->stateId = 1;
         break;
     case 4:
-        if (!(c->unka94 & 0x804)) {
+        if (!(c->animFlags & 0x804)) {
             if (!curAnim(e, 559)) {
                 enemySetMoveMode(e, 512);
                 setAnim(e, 559, 0.25f, 1.0f);
@@ -2585,7 +2753,7 @@ void dying(Enemy *e) {
     AT_I(c, 3004) = 0;
     c->unka90 &= ~2u;
     if (curAnim(e, 469) && !curAnimComplete(AT_I(e, 32))) return;
-    if ((c->unk8 == 0 || c->unk8 == 2) &&
+    if ((c->species == 0 || c->species == 2) &&
         ((unsigned)((anim = AT_I(AT_I(e, 32), 96)) - 566) <= 40 || anim == 472 || anim == 471 || anim == 510 ||
          anim == 509) &&
         curAnimComplete(AT_I(e, 32))) {
@@ -2609,7 +2777,7 @@ void dying(Enemy *e) {
             specialfxNewSpawn(5, e->pos, -1, c, 0);
             AT_I(c, 4528) = 1;
         }
-    } else if ((c->unk8 == 0 || c->unk8 == 2) && (unsigned)(AT_I(AT_I(e, 32), 96) - 566) <= 40 &&
+    } else if ((c->species == 0 || c->species == 2) && (unsigned)(AT_I(AT_I(e, 32), 96) - 566) <= 40 &&
                !curAnimComplete(AT_I(e, 32))) {
         e->flags10 &= ~32u;
         {
@@ -2623,10 +2791,10 @@ void dying(Enemy *e) {
             }
         }
     }
-    if (c->unk8 == 1) {
+    if (c->species == 1) {
         if ((curAnim(e, 524) || curAnim(e, 525)) && curAnimComplete(AT_I(e, 32))) {
             e->flags10 |= 32;
-            if (c->unka98 & 0x400) {
+            if (c->previousAnimFlags & 0x400) {
                 c->unkaa0 = c->unka9c;
                 c->unka9c = 0x10000;
             } else {
@@ -2814,7 +2982,7 @@ void spawn(Enemy *e) {
                             } while (campingPad(c->pad));
                             campingPad(c->pad);
                             c->unkae4 = 0;
-                            switch (c->unk8) {
+                            switch (c->species) {
                             case 3:
                                 AT_I(c, 268) = AT_I(c, 376) = 0;
                                 c->unkb4c = 0;
@@ -2849,7 +3017,7 @@ void spawn(Enemy *e) {
     AT_F(e, 520) = 1.0f;
     switch ((unsigned)c->unkaa4) {
     case 0x80000:
-        c->unka94 = 12;
+        c->animFlags = 12;
         ((int(*)[2])triggerpads)[numtriggerpads][0] = AT_I(c, 2696);
         ((int(*)[2])triggerpads)[numtriggerpads++][1] = c->idx;
         setAnim(e, 113, 0.0f, 1.0f);
@@ -2858,16 +3026,16 @@ void spawn(Enemy *e) {
     case 0x8000:
     case 0x200000:
     case 0x400000:
-        c->unka94 = 1;
+        c->animFlags = 1;
         ((int(*)[2])triggerpads)[numtriggerpads][0] = AT_I(c, 2696);
         ((int(*)[2])triggerpads)[numtriggerpads++][1] = c->idx;
         break;
     case 0x2000000:
         AT_I(c, 260) = 0;
-        c->unka94 = 8;
+        c->animFlags = 8;
         break;
     default:
-        c->unka94 = 1;
+        c->animFlags = 1;
     }
     {
         register float oldY __asm__("$f0") = AT_F(c, 2856);
@@ -2995,7 +3163,7 @@ void spawn(Enemy *e) {
             type = 1;
 #endif
             colour = 2;
-        } else if (c->unk8 == 1 || c->unk8 == 2) {
+        } else if (c->species == 1 || c->species == 2) {
             show = 1;
             type = specialfxIsSpace(3, e->pos, AT_I(e, 12)) ? 3 : 0;
             colour = 2;
@@ -3020,7 +3188,7 @@ void findweapon(Enemy *e) {
         flag = *(int *)t->chr == 4;
     }
     if (!flag) {
-        if (c->unk8) {
+        if (c->species) {
             c->unkaa0 = c->unka9c;
             c->unka9c = 8;
             c->unkb4c = 0;
@@ -3261,7 +3429,7 @@ void selectTarget(Enemy *e) {
         }
         count = 0;
         for (i = 0; i < numactivechars + lvnumplayers; i++) {
-            if (chrinfo[i].unka94 == 32 || chrinfo[i].team == c->team) continue;
+            if (chrinfo[i].animFlags == 32 || chrinfo[i].team == c->team) continue;
             if (i < lvnumplayers && players[i].camptimer > 4.0f) continue;
             candidates[count++] = (Enemy *)chrinfo[i].prop;
         }
@@ -3290,7 +3458,7 @@ void selectTarget(Enemy *e) {
             else {
                 count = 0;
                 for (i = 0; i < numactivechars + lvnumplayers; i++) {
-                    if ((teamflag[chrinfo[i].team] & 32) && !(chrinfo[i].unka94 & 32))
+                    if ((teamflag[chrinfo[i].team] & 32) && !(chrinfo[i].animFlags & 32))
                         candidates[count++] = (Enemy *)chrinfo[i].prop;
                 }
                 best = enemyMinScore[0];
@@ -3324,7 +3492,7 @@ void selectTarget(Enemy *e) {
                 score = enemyMaxScore[0];
                 for (i = 0; i < numactivechars + lvnumplayers; i++) {
                     EnemyChr *other = &chrinfo[i];
-                    if (other->team != c->team && !(other->unka94 & 32) &&
+                    if (other->team != c->team && !(other->animFlags & 32) &&
                         (Enemy *)other->unkae4 == TARGET && other->unka9c == 2) {
                         Enemy *carrier = TARGET;
                         Enemy *p = (Enemy *)other->prop;
@@ -3351,7 +3519,7 @@ void selectTarget(Enemy *e) {
         switch (kind) {
         case 8:
             c->nextpad = t->chr->pad;
-            kind = (unsigned)(c->unk8 - 1) < 2;
+            kind = (unsigned)(c->species - 1) < 2;
             break;
         case 64: c->nextpad = kind = AT_I(t->chr, 36); break;
         case 256: c->nextpad = kind = AT_I(t->chr, 100); break;
@@ -3537,7 +3705,7 @@ void findmypad(Enemy *e) {
             c->unkaa0 = c->unka9c;
             c->unka9c = 8;
             goto clr;
-        } else if (!AT_I(c, 440) && !c->unk8) {
+        } else if (!AT_I(c, 440) && !c->species) {
             c->unkaa0 = c->unka9c;
             c->unka9c = 64;
             c->unka84 = 0;
@@ -3709,7 +3877,7 @@ void enemyDie(Enemy *e, Enemy *killer, int a2, int a3, int a4, int a5, int a6) {
     if (killer && AT_I(killer, 8) == 8) {
         kc = killer->chr;
     }
-    if (c->unk8 != 1) {
+    if (c->species != 1) {
         StatsKillMade(kc, c);
         if (curgameparms[18] == 6 && killer && AT_I(killer, 8) == 8) {
             AT_I(killer->chr, 248) += 10;
@@ -3718,14 +3886,14 @@ void enemyDie(Enemy *e, Enemy *killer, int a2, int a3, int a4, int a5, int a6) {
     if (curgameparms[18] == 4 && killer && AT_I(killer, 8) == 8 && e == escort[0]) {
         AT_I(killer->chr, 248) += 1;
     }
-    if (!(c->unka94 & 0x1000)) {
+    if (!(c->animFlags & 0x1000)) {
         chrSelectDeathAnim(e, a2, a3, a4, a5, a6);
     }
     c->unkb4c = 0;
     c->unkaa0 = c->unka9c;
     c->unka9c = 16;
     enemySetMoveMode(e, 32);
-    if (c->unk8 == 1) {
+    if (c->species == 1) {
         AT_I(c, 2920) = 0;
         AT_I(c, 2924) = 0;
         AT_I(c, 2928) = 0;
@@ -3747,7 +3915,7 @@ void enemyInformOthers(Enemy *e);
 int suggestTarget(Enemy *e, int a1, int a2);
 void enemyInformHit(Enemy *e, Enemy *o) {
     EnemyChr *c = e->chr;
-    if (c->unk8 == 0) {
+    if (c->species == 0) {
         if (curgameparms[18] != 4 || e != (Enemy *)escort[0]) {
             if (c->unka9c == 8 || c->unka9c == 128 || c->unka9c == 0x10000 || c->unka9c == 0x20000) {
                 if (c->team != o->chr->team) {
@@ -3928,7 +4096,7 @@ void robotAI(Enemy *e) {
     } else AT_F(e, 76) += delta;
     while (AT_F(e, 76) > 360.0f) AT_F(e, 76) -= 360.0f;
     while (AT_F(e, 76) < 0.0f) AT_F(e, 76) += 360.0f;
-    if (c->unka94 == 1) {
+    if (c->animFlags == 1) {
         AT_F(c, 2876) += AT_F(c, 2868);
         if (AT_F(c, 2876) > AT_F(c, 2872)) AT_F(c, 2876) = AT_F(c, 2872);
         if (AT_F(c, 2876) < -AT_F(c, 2872)) AT_F(c, 2876) = -AT_F(c, 2872);
@@ -4229,7 +4397,7 @@ void enemySetRoom(Enemy *e, int reset) {
         AT_F(c, 3008) = out[12];
         AT_F(c, 3012) = out[13] - 0.15f;
         AT_F(c, 3016) = out[14];
-        if (c->unk8 == 2) {
+        if (c->species == 2) {
             AT_F(c, 3008) = e->pos[0];
             AT_F(c, 3012) = e->pos[1] + 1.5f;
             AT_F(c, 3016) = e->pos[2];
@@ -4241,29 +4409,29 @@ void enemySetMoveMode(Enemy *e, int mode) {
     EnemyChr *c = e->chr;
     switch (mode) {
     case 1:
-        c->unka94 = (c->unka94 | 0x1) & ~0xe8c;
+        c->animFlags = (c->animFlags | 0x1) & ~0xe8c;
         break;
     case 4:
-        c->unka94 = (c->unka94 | 0x4) & ~0x200;
+        c->animFlags = (c->animFlags | 0x4) & ~0x200;
         break;
     case 2048:
-        c->unka94 = (c->unka94 | 0x800) & ~0x200;
+        c->animFlags = (c->animFlags | 0x800) & ~0x200;
         break;
     case 8:
-        c->unka94 = (c->unka94 | 0x8) & ~0xe81;
+        c->animFlags = (c->animFlags | 0x8) & ~0xe81;
         break;
     case 32:
-        c->unka94 = (c->unka94 & 0x1000) | 0x20;
+        c->animFlags = (c->animFlags & 0x1000) | 0x20;
         break;
     case 128:
-        c->unka94 = (c->unka94 | 0x80) & ~0xe09;
+        c->animFlags = (c->animFlags | 0x80) & ~0xe09;
         break;
     case 512:
-        c->unka98 = c->unka94;
-        c->unka94 |= 0x200;
+        c->previousAnimFlags = c->animFlags;
+        c->animFlags |= 0x200;
         break;
     case 1024:
-        c->unka94 = (c->unka94 | 0x400) & ~0xa0d;
+        c->animFlags = (c->animFlags | 0x400) & ~0xa0d;
         break;
     }
 }
@@ -4809,7 +4977,7 @@ void enemyAmbushCrouch(Enemy *e) {
         }
         break;
     case 2:
-        c->unka94 &= ~4;
+        c->animFlags &= ~4;
         enemySetMoveMode(e, 8);
         if (AT_F(c, 2892) > AT_F(c, 2732)) {
             if (!(c->unka90 & 0x400) && dist > 100.0f && CROUCH_RND() < 0.2f) {
@@ -5019,7 +5187,7 @@ void enemySnipe1(Enemy *e) {
         }
         break;
     case 2:
-        c->unka94 &= ~4;
+        c->animFlags &= ~4;
         enemySetMoveMode(e, 8);
         if (AT_F(c, 2892) > AT_F(c, 2732)) {
             c->stateId = 3;
@@ -5085,7 +5253,7 @@ void enemySnipe1(Enemy *e) {
         if (AT_F(c->unkae4, 532) >= 1.0f) {
             c->stateId = 5;
             c->unkb4c = 0;
-        } else if (c->stateId != 6 && c->stateId != 1 && !(c->unka94 & 4) && !AT_I(c, 2772)) {
+        } else if (c->stateId != 6 && c->stateId != 1 && !(c->animFlags & 4) && !AT_I(c, 2772)) {
             c->stateId = 6;
             c->unkb4c = 0;
         }
@@ -5123,7 +5291,7 @@ void enemyWindow(Enemy *e) {
         }
         break;
     case 2:
-        c->unka94 &= ~4;
+        c->animFlags &= ~4;
         enemySetMoveMode(e, 8);
         if (fired) {
             enemySetMoveMode(e, 4);
@@ -5307,18 +5475,18 @@ void enemyAwake(Enemy *e) {
         t = (Enemy *)c->unkae4;
         if (t && lvnumplayers >= 2) {
 #ifdef VERSION_US_1_1
-            if (t->chr->idx == 1 && chrinfo[0].unka94 != 32) {
+            if (t->chr->idx == 1 && chrinfo[0].animFlags != 32) {
                 c->unkae4 = players[0].unk180;
-            } else if (chrinfo[1].unka94 != 32) {
+            } else if (chrinfo[1].animFlags != 32) {
                 c->unkae4 = players[1].unk180;
             }
 #else
             if ((c->unka90 & 0x4000) && !AT_I(c, 2772)) {
-                if (t->chr->idx == 1 && chrinfo[0].unka94 != 32) {
+                if (t->chr->idx == 1 && chrinfo[0].animFlags != 32) {
                     int tg = players[0].unk180;
                     c->unka90 &= ~0x4000;
                     c->unkae4 = tg;
-                } else if (chrinfo[1].unka94 != 32) {
+                } else if (chrinfo[1].animFlags != 32) {
                     int tg = players[1].unk180;
                     c->unka90 &= ~0x4000;
                     c->unkae4 = tg;
@@ -5350,7 +5518,7 @@ void enemyPlayActivationSound(Enemy *e) {
             soundStart(655, (int *)e->pos);
             break;
         default:
-            if (chr->unk8 == 0) {
+            if (chr->species == 0) {
                 soundStart(188, (int *)e->pos);
             }
             break;
@@ -5361,7 +5529,7 @@ void enemyPlayActivationSound(Enemy *e) {
 unsigned int newrnd(void);
 #define IDLE_RND() (newrnd() * (1.0f / 4294967296.0f))
 void enemySetIdleAnimation(Enemy *e) {
-    if (e->chr->unka94 & 4) {
+    if (e->chr->animFlags & 4) {
         return;
     }
     if (curgameparms[18] != 7) {
@@ -6245,14 +6413,14 @@ int checkCoopTarget(Enemy *e) {
 #endif
     ) {
         if (((Enemy *)c->unkae4)->chr->idx == 0) {
-            if (chrinfo[1].unka94 != 32) {
+            if (chrinfo[1].animFlags != 32) {
                 register int target __asm__("$2") = players[1].unk180;
 #ifndef VERSION_US_1_1
                 c->unka90 &= ~0x4000;
 #endif
                 return target;
             }
-        } else if (chrinfo[0].unka94 != 32) {
+        } else if (chrinfo[0].animFlags != 32) {
             register int target __asm__("$2") = players[0].unk180;
 #ifndef VERSION_US_1_1
             c->unka90 &= ~0x4000;

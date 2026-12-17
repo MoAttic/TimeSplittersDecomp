@@ -6,7 +6,7 @@ name = "TimeSplitters"
 title = "TimeSplitters"
 plugin = "ps2"
 src = "src"
-include = []
+include = ["include"]
 build = "build"
 
 [toolchain]

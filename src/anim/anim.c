@@ -1,5 +1,7 @@
 /* TimeSplitters (USA) v2.00, anim/anim.c. */
 
+#include "../../include/anim.h"
+
 typedef struct {
     int unk0;
     int frameCount;
@@ -32,7 +34,7 @@ typedef struct {
     int unk8;
 } AnimChrSub;
 
-typedef struct {
+typedef struct AnimChr {
     unsigned char pad0[32];
     CurAnim *cur;
     unsigned char pad24[308];

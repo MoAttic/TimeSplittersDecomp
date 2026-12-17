@@ -107,6 +107,7 @@ $(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py vers
 	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< $(if $(filter $(1),$(LIT4_OBJS)),lit4,immediate) $$(CC) $$(CFLAGS) $$(VERSION_DEF) -DOBJECT_$(patsubst .%,%,$(suffix $(basename $(1)))) -- $$(AS) $$(CASFLAGS)
 endef
 $(foreach o,$(C_OBJS),$(eval $(call C_RULE,$(o))))
+$(B)/obj/anim/anim.c.0.o $(B)/obj/enemy/enemy.c.0.o: include/anim.h
 
 $(B)/link.elf: $(UNITS) $(B)/link.ld
 	$(Q)$(LD) $(LDFLAGS) -T $(B)/link.ld -o $@ 2>/dev/null
