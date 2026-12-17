@@ -24,7 +24,8 @@ typedef struct MmObj {
     int z;
     int level;
     int dir;
-    int unk1c[2];
+    u8 type, phase, pad[2];
+    int light;
     MmTileDef *defs[4];
     void *items;
     struct MmObj *next;
@@ -41,7 +42,7 @@ extern int warnlevel;
 extern int select_box;
 extern int mapcost;
 extern int flyingobjcost;
-extern int highlightobj;
+extern MmObj *highlightobj;
 extern MmObj *usedobj;
 extern MmObj *mmcellobject;
 #else
@@ -54,7 +55,7 @@ int warnlevel = 0;
 int select_box = 0;
 int mapcost = 0;
 int flyingobjcost = 0;
-int highlightobj = 0;
+MmObj *highlightobj = 0;
 MmObj *usedobj = 0;
 MmObj *mmcellobject = 0;
 #endif
@@ -72,7 +73,9 @@ typedef struct {
 typedef struct {
     u8 pad[12];
     int flags;
-    u8 pad10[16];
+    int pad10;
+    void *page;
+    int pad18[2];
     int mouse_x;
     int mouse_y;
     void (*cursor)(void);
@@ -163,9 +166,8 @@ __asm__(
     ".set mmGmStr917, . + 0x158\n"
     ".popsection"
 );
-#endif
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/rodata.s\"");
-__asm__(".include \"asm/data/mapmaker/mm_main.c.0/lit4.s\"");
+#endif
 
 MmObj *mmCheckObject(int x, int z) {
     MmObj *o;
@@ -612,18 +614,17 @@ void mmClampView(void) {
 }
 extern int mmcursor;
 extern u8 panning;
+typedef char *HelpText;
 #ifdef VERSION_US_1_1
 extern char mmHelp898[], mmHelp899[], mmHelp900[], mmHelp901[], mmHelp902[];
 extern char mmHelp903[], mmHelp904[], mmHelp905[], mmHelp906[], mmHelp907[];
 extern char mmHelp908[], mmHelp909[], mmHelp910[], mmHelp911[], mmHelp912[];
 extern char mmHelp913[], mmHelp914[];
-typedef char *HelpText;
 #define HELP_TEXT(n) mmHelp##n
 #else
-typedef int HelpText;
 extern int *languages[];
 extern int cur_language;
-#define HELP_TEXT(n) languages[cur_language][n]
+#define HELP_TEXT(n) ((char *)languages[cur_language][n])
 #endif
 extern HelpText button_text[5];
 
@@ -648,7 +649,7 @@ void mmMapViewHelp(void) {
             HelpText *buttons = button_text;
             int kind = o->unk0;
             buttons[2] = HELP_TEXT(901);
-            if (kind == 1 && *(u8 *)&o->unk1c[0] >= 2) button_text[0] = HELP_TEXT(902);
+            if (kind == 1 && o->type >= 2) button_text[0] = HELP_TEXT(902);
 #ifdef VERSION_US_1_1
             {
                 HelpText left = HELP_TEXT(903);
@@ -745,7 +746,316 @@ int confirmPasteTileNoItems(void) {
     }
     return 0;
 }
-__asm__(".include \"asm/fn/mapmakerTick.s\"");
+extern int w_w, w_h, m_x2, m_y2, scale_mtowx, scale_mtowy;
+extern u8 lighttype, lightphase;
+extern int itemgrouplimits[10];
+extern float tilerotang[4], zoomtileroty, zoomtiledist, zoomtiletilt;
+extern int zoomtilenum, zoomtileflags;
+extern MmObj *zoomtileobj;
+extern MmTileDef tileset1[];
+typedef struct { int edge[4]; } MmMargins;
+extern MmMargins pagemargins;
+int joyBut(int player);
+float joyGetAxis(int player, int axis);
+void joySetCentreZone(int player, float zone);
+void mmStartMainMenu(void);
+void mmStartMainDialog(void);
+void mmStartZoomTileView(MmObj *);
+int mmDialogsGetCurLightColRGB(void);
+void mmDialogsSetCurLightCol(int);
+void mmItemGroupCount(void *, int *);
+char *mmItemGroupName(int);
+char *vafmt(char *, ...);
+void mmStartMessage(unsigned char *, int, int (*)(void));
+int soundStart(int, int);
+int FDiv(int, int);
+void zoomtileWindow(int, int, int);
+float zoomtileSizeToDist(int);
+void zoomtileTick(void);
+#ifdef VERSION_US_1_1
+#define groupWarning (mmHelp899 + 112)
+#define pasteError ((u8 *)mmHelp899 + 200)
+#else
+static const char groupWarning[16] = "%s %d\n~%s.%s\n";
+#endif
+
+void mapmakerTick(void) {
+    int zoom = 0;
+    MmMargins bounds;
+    MmObj *o;
+    int held = joyBut(0);
+    int pressed = joyNewBut(0);
+    editflags &= ~0x400;
+    if (editflags & 0x4008) return;
+    if (pressed & 0x900) {
+        front->page = 0;
+        front->flags = 0;
+        mmStartMainMenu();
+        return;
+    }
+    if (!front->page) {
+        if (!usedobj) {
+            if (pressed & 0x2000) editmode = (editmode + 1) % 3;
+            else if (pressed & 0x8000) {
+                if (--editmode < 0) editmode = 2;
+            }
+        }
+        if (!front->page) {
+            mmUpdateMapCost();
+            if (editflags & 0x40) {
+                mmFindLassoed();
+                highlightobj = 0;
+            }
+            if (!(editflags & 0x40)) {
+                if (!usedobj) highlightobj = mmObjectUnderCursor();
+                else highlightobj = 0;
+                if (usedobj && mmCheckPlacement()) editflags |= 4;
+                else editflags &= ~4;
+            }
+            if (pressed & 4) {
+                editlevel = editlevel > 2 ? 3 : editlevel + 1;
+                otherlevel = editlevel - 1;
+            } else if (pressed & 1) {
+                editlevel = editlevel < -2 ? -3 : editlevel - 1;
+                otherlevel = editlevel < -2 ? -3 : editlevel - 1;
+            }
+            if (pressed & 0x10) {
+                if (usedobj) {
+                    mmFreeObject(usedobj);
+                    usedobj = 0;
+                } else if (!highlightobj && lassocount) mmClearLassoed();
+                else if (editmode != 1) {
+                    if (editmode == 2) {
+                        if (highlightobj) {
+                            if (!(highlightobj->flags & 1)) {
+                                highlightobj->light = 0x7f7f7f80;
+                                highlightobj->type = 0;
+                                highlightobj->phase = 0;
+                            } else {
+                                MmObj *o;
+                                for (o = mapobjects; o; o = o->next) {
+                                    if (o->flags & 1) {
+                                        o->light = 0x7f7f7f80;
+                                        o->type = 0;
+                                        o->phase = 0;
+                                    }
+                                }
+                            }
+                        }
+                    } else if (highlightobj) {
+                        if (highlightobj->flags & 1) mmDeleteAllMarked();
+                        else {
+                            mmBackupMap();
+                            mmFreeSingleObject(highlightobj);
+                        }
+                    }
+                }
+                return;
+            }
+            if (pressed & 0x20) {
+                if (!usedobj) {
+                    if (highlightobj && editmode != 1) {
+                        if (editmode == 2) {
+                            if (!(highlightobj->flags & 1)) {
+                                if (++highlightobj->phase >= 12) highlightobj->phase = 0;
+                            } else {
+                                MmObj *o;
+                                for (o = mapobjects; o; o = o->next) {
+                                    if ((o->flags & 1) && ++o->phase >= 12) o->phase = 0;
+                                }
+                            }
+                        } else {
+                            highlightobj->flags ^= 1;
+                            if (highlightobj->flags & 1) lassocount++;
+                            else lassocount--;
+                        }
+                    }
+                } else if (usedobj->unk0 == 1) {
+                    MmObj *o;
+                    for (o = usedobj; o; o = o->next) {
+                        int x = o->x;
+                        o->dir = (o->dir + 1) & 3;
+                        o->x = -o->z - (o->defs[o->dir]->w << 21);
+                        o->z = x;
+                    }
+                }
+                return;
+            }
+            if (!(held & 0x40) && (editflags & 0x40)) {
+                editflags &= ~0x40;
+                if (editflags & 0x20) editflags &= ~0x20;
+                else {
+                    if (editmode == 2) {
+                        int rgb = mmDialogsGetCurLightColRGB();
+                        highlightobj = mmObjectUnderCursor();
+                        if (highlightobj) {
+                            mmBackupMap();
+                            if (!(highlightobj->flags & 1))
+                                mmSetTileLight((MmTileLight *)highlightobj, lighttype, lightphase, rgb);
+                            else {
+                                for (o = mapobjects; o; o = o->next) {
+                                    if (o->flags & 1) mmSetTileLight((MmTileLight *)o, lighttype, lightphase, rgb);
+                                }
+                            }
+                        } else mmStartMainDialog();
+                    } else {
+                        mmDoCopy(1);
+                        if (!usedobj) mmStartMainDialog();
+                    }
+                    mmClearLassoed();
+                }
+                return;
+            }
+            if (pressed & 0x40) {
+                if (editmode == 1 && highlightobj && highlightobj->unk0 == 1) {
+                    mmStartZoomTileView(highlightobj);
+                    return;
+                }
+                if (usedobj) {
+                    if ((editflags & 0x400004) == 4) {
+                        int counts[10], i;
+                        memset(counts, 0, sizeof(counts));
+                        for (o = mapobjects; o; o = o->next) mmItemGroupCount(o->items, counts);
+                        for (o = usedobj; o; o = o->next) mmItemGroupCount(o->items, counts);
+                        for (i = 0; i < 10; i++) {
+                            if (counts[i] > itemgrouplimits[i]) {
+#ifdef VERSION_US_1_1
+                                char *msg = vafmt(groupWarning, itemgrouplimits[i], mmItemGroupName(i));
+#else
+                                char *msg = vafmt((char *)groupWarning, HELP_TEXT(872), itemgrouplimits[i],
+                                                  mmItemGroupName(i), HELP_TEXT(915));
+#endif
+                                savemouse_x = front->mouse_x;
+                                savemouse_y = front->mouse_y;
+                                mmStartMessage((u8 *)msg, 0x6464647f, confirmPasteTileNoItems);
+                                break;
+                            }
+                        }
+                        if (i == 10 && !mmDoPaste()) {
+#ifdef VERSION_US_1_1
+                            mmStartMessage(pasteError, 0x7f7f3c7f, 0);
+#else
+                            mmStartMessage((u8 *)HELP_TEXT(871), 0x7f7f3c7f, 0);
+#endif
+                        }
+                    } else soundStart(142, 0);
+                } else {
+                    editflags |= 0x40;
+                    lasso_x = m_x + FMul(((front->mouse_x >> 16) - w_x) << 16, scale_wtomx);
+                    lasso_y = m_y + FMul(((front->mouse_y >> 16) - w_y) << 16, scale_wtomy);
+                }
+            } else if ((pressed & 0x80) && editmode != 1) {
+                if (editmode == 2) {
+                    if (highlightobj && highlightobj->unk0 == 1) {
+                        lighttype = highlightobj->type;
+                        lightphase = highlightobj->phase;
+                        mmSetLightFromRGB(highlightobj->light);
+                        mmDialogsSetCurLightCol(highlightobj->light);
+                        return;
+                    }
+                } else if (!usedobj) {
+                    mmDoCopy(0);
+                    mmClearLassoed();
+                }
+            }
+        }
+    }
+    if (front->page) bounds = pagemargins;
+    else {
+        bounds.edge[0] = (w_y << 16) + (32 << 16);
+        bounds.edge[1] = bounds.edge[0] + (w_h << 16) - (64 << 16);
+        bounds.edge[2] = (w_x << 16) + (64 << 16);
+        bounds.edge[3] = bounds.edge[2] + (w_w << 16) - (128 << 16);
+    }
+    editflags &= ~3;
+    if (!front->page) {
+        float x, y;
+        int dx, dy;
+        if (front->mouse_x >= bounds.edge[2] && front->mouse_x <= bounds.edge[3] &&
+            front->mouse_y >= bounds.edge[0] && front->mouse_y <= bounds.edge[1]) {
+            joySetCentreZone(0, 0.5f);
+            x = joyGetAxis(0, 2) * 2;
+            y = joyGetAxis(0, 3) * 2;
+            joySetCentreZone(0, 0.25f);
+        } else {
+            x = joyGetAxis(0, 0) * 1.5f;
+            y = joyGetAxis(0, 1) * 1.5f;
+        }
+        dx = x * 209715.0f;
+        dy = y * 209715.0f;
+        if (dx || dy) {
+            mmPanWindow(dx, -dy);
+            editflags |= 2;
+            if (dx < 0) panning = 2;
+            else if (dx > 0) panning = 1;
+            else if (dy < 0) panning = 3;
+            else if (dy > 0) panning = 4;
+        }
+    }
+    if (!front->page) {
+        if (held & 2) zoom = 0x1051e;
+        else if (held & 8) zoom = 0xfae1;
+    }
+    mmClampMouse(bounds.edge);
+    if (zoom) {
+        int x, y, min, max, aspect;
+        editflags |= 1;
+        x = m_x + FMul(front->mouse_x - (w_x << 16), scale_wtomx);
+        y = m_y + FMul(front->mouse_y - (w_y << 16), scale_wtomy);
+        m_x += m_w >> 1;
+        m_y += m_h >> 1;
+        m_x += (x - m_x) >> 4;
+        m_y += (y - m_y) >> 4;
+        min = FDiv(w_w << 16, 1920 << 16);
+        max = FDiv(w_w << 16, 256 << 16);
+        scale_mtowx = FMul(scale_mtowx, zoom);
+        scale_mtowy = FMul(scale_mtowy, zoom);
+        aspect = FDiv(w_h << 17, w_w << 16);
+        if (scale_mtowx < min) {
+            scale_mtowx = min;
+            scale_mtowy = FDiv(w_h << 16, FMul(1920 << 16, aspect));
+        } else if (scale_mtowx > max) {
+            scale_mtowx = max;
+            scale_mtowy = FDiv(w_h << 16, FMul(256 << 16, aspect));
+        }
+        scale_wtomx = FDiv(65536, scale_mtowx);
+        scale_wtomy = FDiv(65536, scale_mtowy);
+        m_w = FMul(w_w << 16, scale_wtomx);
+        m_h = FMul(w_h << 16, scale_wtomy);
+        m_x -= m_w / 2;
+        m_y -= m_h / 2;
+        m_x2 = m_x + m_w;
+        m_y2 = m_y + m_h;
+        front->mouse_x = (w_x << 16) + FMul(x - m_x, scale_mtowx);
+        front->mouse_y = (w_y << 16) + FMul(y - m_y, scale_mtowy);
+    }
+    mmClampView();
+    if (!front->page && highlightobj && highlightobj->unk0 == 1) {
+        float angle = 0.0f - tilerotang[highlightobj->dir];
+        if (angle < 0) angle += 360;
+#ifdef VERSION_EU
+        zoomtileWindow(544, 218, 172);
+#else
+        zoomtileWindow(544, 190, 172);
+#endif
+        zoomtilenum = highlightobj->defs[0] - tileset1;
+        zoomtiledist = zoomtileSizeToDist(zoomtilenum) + 0.0f;
+        zoomtileroty = angle;
+        zoomtiletilt = 47;
+        zoomtileflags = 8;
+        zoomtileobj = highlightobj;
+        zoomtileTick();
+    }
+    button_text[0] = 0;
+    button_text[3] = 0;
+    button_text[2] = 0;
+    button_text[1] = 0;
+    mmcursor = 16;
+    if (!front->page) mmMapViewHelp();
+}
+#ifndef VERSION_US_1_1
+__asm__(".include \"asm/data/mapmaker/mm_main.c.0/rodata.0010_0028.s\"");
+#endif
 
 int mmWriteChunk(u8 *base, int off, int a, int b) {
     u8 *p = base + off;
