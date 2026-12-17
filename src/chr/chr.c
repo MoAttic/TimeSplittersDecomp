@@ -1,5 +1,8 @@
 /* TimeSplitters (USA) v2.00, chr/chr.c. */
 
+#include "../../include/chr.h"
+#include "../../include/hittest.h"
+
 typedef unsigned char u8;
 
 typedef struct {
@@ -99,9 +102,7 @@ void propDrop(void *prop, ChrGunClear *chr, void *hand);
 
 __asm__(".include \"asm/data/chr/chr.c.0/data.s\"");
 #if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0480.s\"");
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0020.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0460.s\"");
 #endif
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/chr/chr.c.0/sdata.0000_0038.s\"");
@@ -213,7 +214,6 @@ void chrAddFloorMoveToPos(int index, float *pos, float *yaw) {
         }
     }
 }
-__asm__(".include \"asm/data/chr/chr.c.0/lit4.0004_0008.s\"");
 typedef struct {
     int *strips;
     float *verts;
@@ -249,8 +249,6 @@ typedef struct {
     float (*mtx)[16];
 } BbOb;
 
-extern float fbbMax[];
-extern float fbbMin[];
 #ifdef VERSION_EU
 __asm__(".set fbbMax, s_PossibleLastHitPart__003c9c98 + 4\n.set fbbMin, s_PossibleLastHitPart__003c9c98 + 8");
 #elif defined(VERSION_US_1_1)
@@ -406,8 +404,6 @@ typedef struct {
     float (*mtx)[16];
 } FpOb;
 
-extern float fpcMax[];
-extern float fpcMin[];
 #ifdef VERSION_EU
 __asm__(".set fpcMax, s_PossibleLastHitPart__003c9c98 + 12\n.set fpcMin, s_PossibleLastHitPart__003c9c98 + 16");
 #elif defined(VERSION_US_1_1)
@@ -497,12 +493,228 @@ void FindPartCenterPos(FpOb *ob, int idx, float *out) {
     out[1] = min[1] + (max[1] - min[1]) * 0.5f;
     out[2] = min[2] + (max[2] - min[2]) * 0.5f;
 }
-__asm__(".include \"asm/fn/InitialiseChrBoundingBoxData.s\"");
 typedef struct {
     signed char bone, kind;
     short pad;
     float radiusSq, a[3], b[3];
 } ChrHitShape;
+typedef struct {
+    int pad[755];
+    struct {
+        int pad[8];
+        FpOb *ob;
+    } *prop;
+    int reserved[3];
+    float min[3], max[3];
+    ChrHitShape parts[0];
+} ChrBounds;
+
+
+#define BOUNDS_COPY(dst, src) \
+    (dst)[0] = (src)[0]; \
+    (dst)[1] = (src)[1]; \
+    (dst)[2] = (src)[2]
+#define BOUNDS_CHILD(p) ((p)->child >= 0 ? &parts[(p)->child] : 0)
+#define BOUNDS_ABS(x) ((x) >= 0.0f ? (x) : -(x))
+
+/* The EE compiler orders the spilled part index and vector pointers
+   differently. Pair their loads and stores within this function only. */
+#define BOUNDS_SLOT(from, to) \
+    ".ifc \\addr," #from "($sp)\n\\op \\reg," #to "($sp)\n" \
+    "boundsSlots \\op\n.exitm\n.endif\n"
+__asm__(".set boundsMinT, PrintDebug - 8\n.set boundsMaxT, PrintDebug - 4\n"
+        ".macro boundsSlots op\n.macro \\op reg,addr\n.purgem \\op\n"
+        BOUNDS_SLOT(532, 536) BOUNDS_SLOT(536, 540) BOUNDS_SLOT(540, 544) BOUNDS_SLOT(544, 532)
+        BOUNDS_SLOT(548, 552) BOUNDS_SLOT(552, 560) BOUNDS_SLOT(556, 548)
+        BOUNDS_SLOT(560, 564) BOUNDS_SLOT(564, 568) BOUNDS_SLOT(568, 556)
+        "\\op \\reg,\\addr\nboundsSlots \\op\n.endm\n.endm\nboundsSlots sw\nboundsSlots lw");
+#undef BOUNDS_SLOT
+void InitialiseChrBoundingBoxData(ChrBounds *chr) {
+    int i;
+    FpOb *ob = chr->prop->ob;
+    FpModel *model = ob->model;
+    FpPart *parts = (FpPart *)((char *)model - model->numparts * 80);
+    float min[3] = {3.402823466e38f, 3.402823466e38f, 3.402823466e38f};
+    float max[3] = {-3.402823466e38f, -3.402823466e38f, -3.402823466e38f};
+    float center[3];
+    float radius = 0.0f;
+    int j, k, n;
+
+    for (i = 0; i < model->numparts; i++) {
+        FpPart *part = &parts[i];
+        ChrHitShape *shape;
+        FpGeom *g;
+        FpPart *parent, *child;
+        FpSub *sub;
+        int bones[3];
+        float start[2][3], end[2][3], origin[3];
+        float *verts;
+        unsigned char *flags;
+        if (part->parent >= 0) parent = &parts[part->parent];
+        else parent = 0;
+        if (part->child >= 0) child = &parts[part->child];
+        else child = 0;
+        shape = &chr->parts[i];
+        g = part->geom;
+        sub = &part->sub;
+        switch (part->type) {
+        case 0: {
+            FpPart *next = child;
+            bones[0] = part->mtxidx;
+            bones[1] = -1;
+            bones[2] = -1;
+            while (next) {
+                if (next->type == 0) {
+                    bones[1] = next->mtxidx;
+                    break;
+                }
+                next = BOUNDS_CHILD(next);
+            }
+            break;
+        }
+        case 1:
+        case 2:
+        case 3: {
+            FpPart *next = BOUNDS_CHILD(child);
+            bones[0] = parent->mtxidx;
+            bones[1] = child->mtxidx;
+            bones[2] = -1;
+            while (next) {
+                if (next->type == 0) {
+                    bones[2] = next->mtxidx;
+                    break;
+                }
+                next = BOUNDS_CHILD(next);
+            }
+            break;
+        }
+        }
+        if (bones[1] < 0) {
+            shape->kind = 1;
+            FindPartCenterPos(ob, i, origin);
+        } else {
+            int j;
+            shape->kind = 2;
+            for (j = 0; j < 2; j++) {
+                if (bones[j] >= 0 && bones[j + 1] >= 0) {
+                    float pos[2][3];
+                    BOUNDS_COPY(pos[0], &ob->mtx[bones[j]][12]);
+                    BOUNDS_COPY(pos[1], &ob->mtx[bones[j + 1]][12]);
+                    FindBestBonePos((BbOb *)ob, i, pos[0], pos[1], start[j], end[j]);
+                }
+            }
+        }
+        if (g) {
+            float radiusSq[2], minT[2], maxT[2];
+            float low[2][3], high[2][3];
+            int counts[3], best;
+            counts[0] = counts[1] = counts[2] = 0;
+            radiusSq[0] = radiusSq[1] = 0.0f;
+            minT[0] = minT[1] = boundsMinT[0];
+            maxT[0] = maxT[1] = boundsMaxT[0];
+            for (; g->end >= 0; g++) {
+                verts = sub->verts + g->start * 3;
+                flags = sub->flags + g->start * 4;
+                for (j = 0; j < g->count; j++, verts += 3, flags += 4) {
+                    float v[3], delta[3], closest[3], dist;
+                    BOUNDS_COPY(v, verts);
+                    if (part->type == 0) {
+                        matrixVecMul(ob->mtx[part->mtxidx], v);
+                    } else {
+                        switch (*flags) {
+                        case 0: matrixVecMul(ob->mtx[parent->mtxidx], v); break;
+                        case 1: matrixVecMul(ob->mtx[child->mtxidx], v); break;
+                        case 2: matrixVecMul(ob->mtx[part->mtxidx], v); break;
+                        }
+                    }
+                    for (k = 0; k < 3; k++) {
+                        if (v[k] < min[k]) min[k] = v[k];
+                        if (v[k] > max[k]) max[k] = v[k];
+                    }
+                    if (part->type == 0) counts[2]++;
+                    else counts[*flags]++;
+                    if (shape->kind == 1) {
+                        float x = origin[0] - v[0];
+                        float y = origin[1] - v[1];
+                        float z = origin[2] - v[2];
+                        dist = x * x + y * y + z * z;
+                        if (dist > radiusSq[0]) radiusSq[0] = dist;
+                    } else {
+                        for (k = 0; k < 2; k++) {
+                            if (bones[k] >= 0 && bones[k + 1] >= 0) {
+                                float t;
+                                delta[0] = end[k][0] - start[k][0];
+                                delta[1] = end[k][1] - start[k][1];
+                                delta[2] = end[k][2] - start[k][2];
+                                dist = HitTestDistancePointToLineSquared(v, start[k], delta, closest);
+                                t = 0.0f;
+                                for (n = 0; n < 3; n++) {
+                                    if (delta[n] != 0.0f) {
+                                        float p = (closest[n] - start[k][n]) / delta[n];
+                                        if (BOUNDS_ABS(p) > BOUNDS_ABS(t)) t = p;
+                                    }
+                                }
+                                if (t < minT[k]) {
+                                    minT[k] = t;
+                                    BOUNDS_COPY(low[k], closest);
+                                }
+                                if (t > maxT[k]) {
+                                    maxT[k] = t;
+                                    BOUNDS_COPY(high[k], closest);
+                                }
+                                if (dist > radiusSq[k]) radiusSq[k] = dist;
+                            }
+                        }
+                    }
+                }
+            }
+            best = 0;
+            for (j = 1; j < 3; j++) {
+                if (counts[j] > counts[best]) best = j;
+            }
+            switch (best) {
+            case 0: shape->bone = parent->mtxidx; break;
+            case 1: shape->bone = child->mtxidx; break;
+            case 2: shape->bone = part->mtxidx; break;
+            }
+            if (shape->kind == 1) {
+                float inv[16];
+                shape->radiusSq = radiusSq[0];
+                BOUNDS_COPY(shape->a, origin);
+                sceVu0InversMatrix(inv, ob->mtx[shape->bone]);
+                matrixVecMul(inv, shape->a);
+            } else {
+                float inv[16];
+                int best = -1;
+                for (j = 0; j < 2; j++) {
+                    if (bones[j] >= 0 && bones[j + 1] >= 0) {
+                        if (best < 0 || radiusSq[j] < radiusSq[best]) best = j;
+                    }
+                }
+                shape->radiusSq = radiusSq[best];
+                BOUNDS_COPY(shape->a, low[best]);
+                BOUNDS_COPY(shape->b, high[best]);
+                sceVu0InversMatrix(inv, ob->mtx[shape->bone]);
+                matrixVecMul(inv, shape->a);
+                matrixVecMul(inv, shape->b);
+            }
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        float half = (max[i] - min[i]) * 0.5f;
+        center[i] = min[i] + half;
+        if (half > radius) radius = half;
+    }
+    radius += 0.1f;
+    for (i = 0; i < 3; i++) {
+        chr->min[i] = center[i] - radius;
+        chr->max[i] = center[i] + radius;
+    }
+}
+__asm__(".purgem sw\n.purgem lw\n.purgem boundsSlots");
+#undef BOUNDS_COPY
+#undef BOUNDS_CHILD
+#undef BOUNDS_ABS
 typedef struct {
     int *count;
     float (*bones)[16];
@@ -918,7 +1130,6 @@ extern CnTeam teamNames[];
 __asm__(".set teamNames, teamdata - 8");
 CnProp *propNew(int model, float x, float y, float z, float angle);
 void chrRespawnCn(CnChr *c) __asm__("chrRespawn");
-void InitialiseChrBoundingBoxData(CnChr *c);
 
 CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float x, float y, float z, float angle) {
     CnProp *prop;
@@ -994,7 +1205,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     chrRespawnCn(c);
     c->scale = chrs[type].scale;
     if (bbox) {
-        InitialiseChrBoundingBoxData(c);
+        InitialiseChrBoundingBoxData((ChrBounds *)c);
     }
     return prop;
 }
@@ -1353,10 +1564,8 @@ int chrGetChrHeadPropUse(int body, int head) {
 }
 #if defined(VERSION_US_1_1)
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.05b4_05c0.s\"");
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.0154_0160.s\"");
 #else
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.0134_0140.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0154_0160.s\"");
 #endif
 extern unsigned int allowedcheats;
 extern unsigned int selectedcheats;
@@ -1394,10 +1603,8 @@ int chrGetChrHeadProp(int body, int head) {
 }
 #if defined(VERSION_US_1_1)
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.0624_0630.s\"");
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.01c4_01d0.s\"");
 #else
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.01a4_01b0.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.01c4_01d0.s\"");
 #endif
 typedef struct {
     int idx;
@@ -1744,10 +1951,8 @@ int teamGetScore(int team) {
 }
 #if defined(VERSION_US_1_1)
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.064c_0650.s\"");
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_01f0.s\"");
 #else
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.01cc_01d0.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_01f0.s\"");
 #endif
 int chrGetScore(int index) {
     int score;
@@ -1774,10 +1979,8 @@ int chrGetScore(int index) {
 
 #if defined(VERSION_US_1_1)
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.066c_0670.s\"");
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.020c_0210.s\"");
 #else
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_01f0.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.020c_0210.s\"");
 #endif
 float chrGetScale(int type) {
     return chrs[type].scale;

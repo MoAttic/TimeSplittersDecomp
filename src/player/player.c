@@ -1759,8 +1759,6 @@ void playerselectanim(float forward, float side, float turn) {
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/player/player.c.0/rodata.00f8_0108.s\"");
-#elif defined(VERSION_US_2_0)
-__asm__(".include \"asm/data/player/player.c.0/rodata.0070_0090.s\"");
 #endif
 void playerEnd(void) {
 }
