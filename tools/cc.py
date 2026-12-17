@@ -414,6 +414,47 @@ def div_return_slot(out, branch, body, n, target):
     return target, "\tnop"
 
 
+def div_result_branch(body, start, label, result):
+    """Follow a forward branch that returns the quotient in its delay slot."""
+    pos = find_label_pos(body, start, label)
+    if pos is None:
+        return None
+    fixed = False
+    for k in range(pos + 1, len(body) - 1):
+        line = body[k].strip()
+        if not line or line.startswith("#") or line.split() == [".set", "nomacro"]:
+            continue
+        if line.split() == [".set", "noreorder"]:
+            fixed = True
+            continue
+        jump = insn(line)
+        if (fixed and jump and jump[0] == "b" and len(jump[1]) == 1
+                and insn(body[k + 1]) == ("mov.s", ["$f0", result])):
+            return body[k], body[k + 1]
+        break
+    return None
+
+
+def div_result_move(out, label, division):
+    """A conditional return move can run on both paths if li.s overwrites it."""
+    if division[1][:2] != ["$f0", "$f0"]:
+        return
+    # Look back over the operand setup without crossing another entry point.
+    positions = []
+    for k in range(len(out) - 1, -1, -1):
+        line = out[k].strip()
+        if not line or line.startswith(("#", ".set")):
+            continue
+        positions.append(k)
+        if len(positions) == 3:
+            load, move, cond = (insn(out[p]) for p in positions)
+            if (load and load[0] == "li.s" and load[1][0] == "$f0"
+                    and move == ("mov.s", ["$f0", division[1][2]])
+                    and cond and cond[0] in INVERSE_LIKELY and cond[1][-1] == label):
+                out[k] = unliken_branch(out[k], cond[0])
+            return
+
+
 def div_nops(body):
     """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot. That holds
     only in .set noreorder, where the compiler fills the slot itself. After a branch in .set reorder the move is the
@@ -496,6 +537,13 @@ def div_nops(body):
                 elif i[0] == "b" and len(i[1]) == 1:
                     lbl = i[1][0]
                     new_lbl = "$L_divb_%d" % n
+                    if d[0] == "div.s" and not reorder:
+                        div_result_move(out, lbl, d)
+                        result_branch = div_result_branch(body, n + 2, lbl, d[1][0])
+                        if result_branch:
+                            out += ["\tnop", "\tnop", body[n + 1], *result_branch]
+                            n += 2
+                            continue
                     t_fwd = find_target_first_insn(body, n + 2, lbl)
                     if t_fwd is not None:
                         prev = body[t_fwd]

@@ -128,6 +128,28 @@ class LabelNopsTests(unittest.TestCase):
 
 
 class DivNopsDelaySlotTests(unittest.TestCase):
+    def test_division_follows_return_branch_with_quotient_move(self):
+        body = [
+            "\t.set\tnoreorder", "\tb\t$L5", "\tdiv.s\t$f3,$f2,$f2",
+            "\t.set\treorder", "$L5:", "\t.set\tnoreorder",
+            "\tb\t$L9", "\tmov.s\t$f0,$f3", "$L9:", "\tld\t$31,0($sp)",
+        ]
+        self.assertEqual(div_nops(body)[1:6], ["\tnop", "\tnop", body[2], body[6], body[7]])
+        for index, change in [(5, "\t.set\treorder"), (7, "\tmov.s\t$f0,$f4")]:
+            other = body.copy()
+            other[index] = change
+            self.assertEqual(div_nops(other)[4:6], [body[1], "\tnop"])
+
+    def test_division_return_move_requires_overwrite_on_fallthrough(self):
+        body = [
+            "\t.set\tnoreorder", "\tbgezl\t$5,$L9", "\tmov.s\t$f0,$f12",
+            "\t.set\treorder", "\tli.s\t$f0,1.0", "\t.set\tnoreorder",
+            "\tb\t$L9", "\tdiv.s\t$f0,$f0,$f12", "$L9:", "\tld\t$31,0($sp)",
+        ]
+        self.assertEqual(div_nops(body)[1], "\tbgez\t$5,$L9")
+        body[4] = "\tli.s\t$f1,1.0"
+        self.assertEqual(div_nops(body)[1], body[1])
+
     def test_skips_instruction_whose_dst_is_read_by_intervening_load(self):
         body = [
             "\tmult\t$2,$20,$2",

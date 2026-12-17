@@ -96,6 +96,10 @@ ifneq ($(.SHELLSTATUS),0)
 $(error Cannot read the literal pool map)
 endif
 
+# The power functions call libm directly and keep compiler literals in .rodata.
+POWER_OBJS := $(addprefix $(B)/obj/lib/newlib/libm/math/,e_pow.c.0.o ef_pow.c.0.o)
+$(POWER_OBJS): private CFLAGS := $(filter-out -G8,$(CFLAGS)) -G0 -fno-builtin
+
 # Guard each sibling body and assembly include with #ifdef OBJECT_N for ordinal N.
 define C_RULE
 $(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py versions/$(VERSION)/units.tsv $(FN_ASM) $(DATA_ASM)
