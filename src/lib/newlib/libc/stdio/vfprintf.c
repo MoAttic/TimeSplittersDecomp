@@ -174,28 +174,6 @@ struct __siov {
 #define cantwrite(fp) ((!((fp)->flags & __SWR) || !(fp)->base) && __swsetup(fp))
 extern int __swsetup(FILE *);
 
-#if !defined(OBJECT_0) || defined(VERSION_US_1_1)
-#define FLOATING_POINT
-#define MAXEXP 308
-#define MAXFRACT 39
-struct lconv {
-	char *decimal_point;
-};
-extern struct lconv *localeconv(void);
-extern int isinf(double), isnan(double);
-extern char *cvt(struct _reent *, double, int, int, char *, int *, int, int *);
-extern int exponent(char *, int, int);
-#endif
-#ifdef FLOATING_POINT
-
-#define BUF (MAXEXP + MAXFRACT + 1) /* + decimal point */
-#define DEFPREC 6
-#else /* no FLOATING_POINT */
-
-#define BUF 40
-
-#endif /* FLOATING_POINT */
-
 /*
  * Macros for converting digits to letters and vice versa
  */
@@ -215,10 +193,25 @@ extern int exponent(char *, int, int);
 #define SHORTINT 0x040	/* short integer */
 #define ZEROPAD 0x080	/* zero (as opposed to blank) pad */
 #define FPT 0x100	/* Floating point number */
-#ifdef FLOATING_POINT
-int _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap)
-#else
+
+#if defined(OBJECT_0) && !defined(VERSION_US_1_1)
+#define BUF 40
 int _vfiprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap)
+#else
+#define FLOATING_POINT
+#define MAXEXP 308
+#define MAXFRACT 39
+#define BUF (MAXEXP + MAXFRACT + 1) /* + decimal point */
+#define DEFPREC 6
+struct lconv {
+	char *decimal_point;
+};
+extern struct lconv *localeconv(void);
+extern int isinf(double), isnan(double);
+extern char *cvt(struct _reent *, double, int, int, char *, int *, int, int *);
+extern int exponent(char *, int, int);
+
+int _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap)
 #endif
 {
 	char *fmt;	     /* format string */
@@ -805,11 +798,8 @@ char *cvt(struct _reent *r, double value, int digits, int flags, char *sign,
 	if ((format != 'g' && format != 'G') || (flags & 1)) {
 		limit = start + digits;
 		if (format == 'f') {
-			if (*start == '0' && value != 0.0) {
-				int adjust = -digits;
-				__asm__("" : "+r"(adjust));
-				*decimal = adjust + 1;
-			}
+			if (*start == '0' && value != 0.0)
+				*decimal = -digits + 1;
 			limit += *decimal;
 		}
 		if (value == 0.0)
