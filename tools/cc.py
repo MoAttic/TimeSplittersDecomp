@@ -283,6 +283,18 @@ def drop_compare_nop(out):
         return
 
 
+def follows_reordered_call(lines, pos):
+    """In reorder mode the assembler supplies the call slot, so the next instruction sees the result."""
+    call = insn(lines[pos - 1]) if pos else None
+    if not call or call[0] not in ("jal", "jalr"):
+        return False
+    for j in range(pos - 2, -1, -1):
+        mode = lines[j].split()
+        if mode in ([".set", "reorder"], [".set", "noreorder"]):
+            return mode[1] == "reorder"
+    return False
+
+
 def find_stolen_target_div(lines, start, lbl, d):
     for pos in range(start, len(lines)):
         if lines[pos].strip() == lbl + ":":
@@ -294,7 +306,7 @@ def find_stolen_target_div(lines, start, lbl, d):
                     return None
                 c = insn(lines[p])
                 if c:
-                    if c == d and not is_branch_delay_slot(lines, p):
+                    if c == d and (not is_branch_delay_slot(lines, p) or follows_reordered_call(lines, p)):
                         return p
                     return None
             return None
@@ -435,7 +447,9 @@ def div_nops(body):
         if m:
             reorder = not m.group(1)
         i = insn(body[n])
-        if i and i[0] in ("jal", "jalr", "j", "jr", "b") and n + 1 < len(body):
+        # A shared division after a reordered call already has a branch target
+        # before its padding. Keep it there so both paths use the result.
+        if i and i[0] in ("jal", "jalr", "j", "jr", "b") and n + 1 < len(body) and n + 1 not in before_labels:
             d = insn(body[n + 1])
             if d and d[0] in ("div.s", "sqrt.s"):
                 if i[0] == "b" and len(i[1]) == 1:

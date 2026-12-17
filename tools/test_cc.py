@@ -340,6 +340,17 @@ class DivNopsDelaySlotTests(unittest.TestCase):
             ],
         )
 
+    def test_both_sqrt_paths_share_division_after_reordered_call(self):
+        div = "\tdiv.s\t$f21,$f20,$f0"
+        body = [
+            "\t.set\tnoreorder", "\tbc1tl\t$L18", div,
+            "\t.set\treorder", "\tjal\tsqrtf", div, "$L18:",
+        ]
+        self.assertEqual(div_nops(body), [
+            body[0], "\tbc1t\t$L_divb_pre_1", "\tnop",
+            body[3], body[4], "$L_divb_pre_1:", "\tnop", "\tnop", div, "$L18:",
+        ])
+
     def test_branch_likely_with_stolen_target_div_becomes_plain_branch_before_nops(self):
         body = [
             "\tc.eq.s\t$f0,$f0",
