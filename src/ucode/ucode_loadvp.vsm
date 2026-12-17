@@ -1,0 +1,2 @@
+# TimeSplitters (USA) v2.00, ucode/ucode_loadvp.vsm. Assembly stands as the body until C replaces it.
+.include "asm/ucode/ucode_loadvp.vsm.0.s"

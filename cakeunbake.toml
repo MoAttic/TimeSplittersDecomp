@@ -1,0 +1,67 @@
+# The project file cakeunbake reads (https://github.com/MoAttic/CakeUnbakeFramework), and the one place the
+# tools under tools/ read each version from. A dump is the owner's own; `make setup` writes it to its path.
+
+[project]
+name = "TimeSplitters"
+title = "TimeSplitters"
+plugin = "ps2"
+src = "src"
+include = []
+build = "build"
+
+[toolchain]
+family = "ee-gcc"
+cc = ["wine", "toolchain/ee-gcc/bin/ee-gcc.exe"]
+cflags = ["-O2", "-G8"]
+
+# The coding scheme cakeunbake proposal reads from the dig of every version.
+[scheme]
+functions = "camelCase"
+files = "snake_case"
+types = "any"
+
+# Placeholder budgets at the baseline of docs/guardrails-baseline.md. A count above its budget fails the lint,
+# so each one only goes down.
+[guard.budget]
+func_ = 0
+D_ = 0
+sub_ = 0
+LAB_ = 0
+code_ = 0
+INCLUDE_ASM = 0
+unk = 2787
+
+[report]
+map_version = "us-2.0"
+map_link = "https://itsmo.me/attic/cake-unbake/"
+map_repo = "timesplitters-decomp"
+
+[[version]]
+name = "us-2.0"
+dump = "roms/us-2.0/SLUS_200.90"
+program = "SLUS_200.90"
+hash = "19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2"
+size = 2606981
+country = "North America"
+release = "2.00"
+description = "NTSC release, v2.00."
+
+[[version]]
+name = "us-1.1"
+dump = "roms/us-1.1/SLUS_200.90"
+program = "SLUS_200.90"
+hash = "68f6497d79d9aa6e03843d6d2cd79925fa59d038a8a831f92772b50c2f966aa8"
+size = 2538278
+country = "North America"
+release = "1.10"
+description = "NTSC release, v1.10."
+
+[[version]]
+name = "eu"
+dump = "roms/eu/SLES_500.78"
+program = "SLES_500.78"
+hash = "4f7733232ce5ce2d69a4892180b2879cb48fd0e10b48c2d78063168b354493eb"
+size = 2714195
+country = "Europe"
+release = "1.00"
+description = "PAL release (EnFrDeEsIt), v1.00."

@@ -1,0 +1,582 @@
+"""Unit tests for tools/cc.py: python3 -I tools/test_cc.py"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cc import div_nops, float_loads, label_nops, lis_slots, r5900_mfc1_mult, r5900_mult, r5900_short_loops  # noqa: E402
+
+
+class FloatLoadTests(unittest.TestCase):
+    def test_double_constant_before_transfer(self):
+        load = "\tli.d\t$4,1.00000000000000000000e1"
+        for transfer in ("\tjal\tdpmul", "\tb\t$L171"):
+            with self.subTest(transfer=transfer):
+                self.assertEqual(lis_slots([load, transfer]), [
+                    load, "\t.set\tnoreorder", transfer, "\tnop", "\t.set\treorder",
+                ])
+                filled = ["\t.set\tnoreorder", load, transfer, "\tdaddu\t$5,$18,$0"]
+                self.assertEqual(lis_slots(filled), filled)
+        self.assertEqual(lis_slots([load, "\tbreak\t7"]), [load, "\tbreak\t7"])
+
+    def test_double_pool_load_keeps_branch_slot(self):
+        for value in ("2.99999999999999988898e-1", "0.0", "symbol"):
+            with self.subTest(value=value):
+                body = [f"\tli.d\t$5,{value}", "\tb\t$L939"]
+                self.assertEqual(lis_slots(body), body)
+
+    def test_nonzero_low_half(self):
+        self.assertEqual(float_loads(["\tli.s\t$f12,1.0e30 # huge"], "immediate"), [
+            "\t.set\tpush\n\t.set\tnoreorder\n\t.set\tnoat", "\tlui\t$1,0x7149", "\tori\t$1,$1,0xf2ca",
+            "\tmtc1\t$1,$f12", "\t.set\tpop",
+        ])
+
+    def test_zero_low_half_keeps_short_load(self):
+        body = ["\tli.s\t$f0,-1.0", "\tli.s\t$f1,0.0"]
+        self.assertEqual(float_loads(body, "immediate"), body)
+
+    def test_preserve_genuine_lit4(self):
+        body = ["\tli.s\t$f2,1.0e30", ".section .lit4", ".float 2.5"]
+        self.assertEqual(float_loads(body, "lit4"), body)
+
+    @unittest.skipUnless(shutil.which("mips-linux-gnu-as") and shutil.which("mips-linux-gnu-objdump"), "MIPS binutils")
+    def test_literal_relocation_only_in_pool_object(self):
+        body = ["\tli.s\t$f0,-1.0", "\tli.s\t$f1,1.0e30", "\tjr\t$31"]
+        with tempfile.TemporaryDirectory() as td:
+            obj = os.path.join(td, "float.o")
+
+            def assemble(mode):
+                lines = lis_slots(float_loads(body, mode))
+                subprocess.run(["mips-linux-gnu-as", "-EL", "-march=mips4", "-mabi=eabi", "-mgp64",
+                                "-mno-pdr", "-G8", "--no-pad-sections", "-o", obj],
+                               input="\n".join(lines) + "\n", text=True, check=True)
+                return subprocess.check_output(["mips-linux-gnu-objdump", "-hdr", obj], text=True)
+
+            direct = assemble("immediate")
+            self.assertNotIn(".lit4", direct)
+            self.assertNotIn("R_MIPS_LITERAL", direct)
+            self.assertRegex(direct, r"(?s)3c01bf80.*44810000.*3c017149.*3421f2ca.*44810800.*03e00008")
+            self.assertRegex(assemble("lit4"), r"R_MIPS_LITERAL\s+\.lit4")
+
+
+class LabelNopsTests(unittest.TestCase):
+    def test_aligned_loop_compares_link_with_its_base(self):
+        body = ["\tlw\t$16,12($5)", "\t.p2align 3", "$L140:", "\t.set\tnoreorder",
+                "\t.set\tnomacro", "\tbeq\t$16,$5,$L138", "\tslt\t$2,$11,63"]
+        for branch in ("beq\t$16,$5", "beq\t$5,$16", "beq\t$16,$6", "bne\t$16,$5"):
+            with self.subTest(branch=branch):
+                body[5] = f"\t{branch},$L138"
+                expected = body if branch.startswith("beq") and "$5" in branch else [body[0], "\tnop", *body[1:]]
+                self.assertEqual(label_nops(body), expected)
+
+    def test_pad_precedes_loop_alignment(self):
+        body = ["\tlw\t$2,4($3)", "\t.p2align 3", "$L24:", "\t.set\tnoreorder",
+                "\t.set\tnomacro", "\tbnel\t$2,$0,$L16", "\taddu\t$3,$3,16"]
+        self.assertEqual(label_nops(body), [body[0], "\tnop", *body[1:]])
+
+    def test_reload_after_store_uses_the_same_word(self):
+        body = ["\tsw\t$3,4($18)", "\tlw\t$2,4($18)", "$L8:", "\tbgtzl\t$2,$L12"]
+        self.assertEqual(label_nops(body), body)
+        for address in ("8($18)", "4($17)"):
+            with self.subTest(address=address):
+                body[0] = f"\tsw\t$3,{address}"
+                self.assertEqual(label_nops(body), [*body[:2], "\tnop", *body[2:]])
+
+    def test_signed_branch_after_label(self):
+        for branch in ("bgez", "bgezl", "bgtz", "bgtzl", "blez", "bltz"):
+            with self.subTest(branch=branch):
+                body = ["\tlw\t$16,-8($20)", "$L61:", f"\t{branch}\t$16,$L219"]
+                expected = body if branch in ("bgez", "bgezl") else [body[0], "\tnop", *body[1:]]
+                self.assertEqual(label_nops(body), expected)
+
+    def test_stack_reload_branches_without_padding(self):
+        for base, branch in (("$sp", "beq"), ("$29", "beql")):
+            with self.subTest(base=base, branch=branch):
+                body = [f"\tlw\t$2,32({base})", "$L12:", f"\t{branch}\t$2,$0,$L8"]
+                self.assertEqual(label_nops(body), body)
+
+    def test_nested_loops_only_pad_inner_load(self):
+        body = [
+            "\tbeq\t$5,$0,$L48", "\tlw\t$3,8($5)", "\t.p2align 3", "$L53:",
+            "\tbeql\t$3,$0,$L51", "\tlw\t$5,20($5)",
+            "\tlw\t$2,0($3)", "\t.p2align 3", "$L52:", "\tbnel\t$2,$4,$L43",
+            "\tlw\t$3,56($3)", "$L43:", "\tbnel\t$3,$0,$L52", "\tlw\t$2,0($3)",
+            "\tlw\t$5,20($5)", "$L51:", "\tbnel\t$5,$0,$L53", "\tlw\t$3,8($5)",
+        ]
+        self.assertEqual(label_nops(body), [*body[:7], "\tnop", *body[7:]])
+
+    def test_unconditional_delay_load_has_no_fallthrough(self):
+        for transfer in ("\tb\t$L32", "\tj\t$L32", "\tjr\t$31"):
+            with self.subTest(transfer=transfer):
+                body = [
+                    "\t.set\tnoreorder", "\t.set\tnomacro", transfer, "\tlw\t$3,0($2)",
+                    "\t.set\tmacro", "\t.set\treorder", "", "\t.p2align 2",
+                    "$L26:", "\t#nop", "\t.set\tnoreorder", "\t.set\tnomacro", "\tbeq\t$3,$2,$L20",
+                ]
+                self.assertEqual(label_nops(body), body)
+
+    def test_fallthrough_load_pads_before_label(self):
+        body = ["\tlw\t$3,0($2)", "$L42:", "\tbeq\t$3,$2,$L39"]
+        self.assertEqual(label_nops(body), [body[0], "\tnop", *body[1:]])
+
+    def test_conditional_delay_load_still_falls_through(self):
+        body = ["\tbne\t$4,$0,$L48", "\tlw\t$3,0($2)", "$L42:", "\tbeq\t$3,$2,$L39"]
+        self.assertEqual(label_nops(body), [*body[:2], "\tnop", *body[2:]])
+
+
+class DivNopsDelaySlotTests(unittest.TestCase):
+    def test_skips_instruction_whose_dst_is_read_by_intervening_load(self):
+        body = [
+            "\tmult\t$2,$20,$2",
+            "\tlui\t$1,0x4334",
+            "\tmtc1\t$1,$f0",
+            "\tdaddu\t$4,$17,$0",
+            "\taddu\t$2,$2,$3",
+            "\tlwc1\t$f12,24($2)",
+            "\tmul.s\t$f12,$f12,$f1",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tjal\tmatrixRotY",
+            "\tdiv.s\t$f12,$f12,$f0",
+        ]
+        got = div_nops(body)
+        self.assertEqual(
+            got,
+            [
+                "\tmult\t$2,$20,$2",
+                "\tlui\t$1,0x4334",
+                "\tmtc1\t$1,$f0",
+                "\taddu\t$2,$2,$3",
+                "\tlwc1\t$f12,24($2)",
+                "\tmul.s\t$f12,$f12,$f1",
+                "\t.set\tnoreorder",
+                "\t.set\tnomacro",
+                "\tnop",
+                "\tnop",
+                "\tdiv.s\t$f12,$f12,$f0",
+                "\tjal\tmatrixRotY",
+                "\tdaddu\t$4,$17,$0",
+            ],
+        )
+
+    def test_falls_back_to_nop_when_all_prior_insns_depend_on_tail(self):
+        body = [
+            "L1:",
+            "\taddu\t$2,$2,$3",
+            "\tlwc1\t$f12,24($2)",
+            "\tjal\tfoo",
+            "\tdiv.s\t$f12,$f12,$f0",
+        ]
+        got = div_nops(body)
+        self.assertEqual(
+            got,
+            [
+                "L1:",
+                "\taddu\t$2,$2,$3",
+                "\tlwc1\t$f12,24($2)",
+                "\tnop",
+                "\tnop",
+                "\tdiv.s\t$f12,$f12,$f0",
+                "\tjal\tfoo",
+                "\tnop",
+            ],
+        )
+
+    def test_does_not_hoist_instruction_reading_register_written_by_div(self):
+        body = [
+            "L1:",
+            "\tmov.s\t$f2,$f12",
+            "\tadd.s\t$f12,$f12,$f1",
+            "\tjal\tfoo",
+            "\tdiv.s\t$f12,$f12,$f0",
+        ]
+        got = div_nops(body)
+        self.assertEqual(got[-1], "\tnop")
+
+    def test_unconditional_branch_with_div_pulls_target_first_insn_and_retargets(self):
+        body = [
+            "\tbc1f\t$L67",
+            "\tsub.s\t$f2,$f1,$f2",
+            "\tsub.s\t$f0,$f4,$f3",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tb\t$L74",
+            "\tdiv.s\t$f0,$f0,$f2",
+            "\t.set\tmacro",
+            "\t.set\treorder",
+            "$L67:",
+            "\tnop",
+            "$L74:",
+            "\ts.s\t$f0,lighthue",
+            "\tl.s\t$f0,lighthue",
+        ]
+        got = div_nops(body)
+        self.assertEqual(
+            got,
+            [
+                "\tbc1f\t$L67",
+                "\tsub.s\t$f2,$f1,$f2",
+                "\tsub.s\t$f0,$f4,$f3",
+                "\t.set\tnoreorder",
+                "\t.set\tnomacro",
+                "\tnop",
+                "\tnop",
+                "\tdiv.s\t$f0,$f0,$f2",
+                "\tb\t$L_divb_5",
+                "\ts.s\t$f0,lighthue",
+                "\t.set\tmacro",
+                "\t.set\treorder",
+                "$L67:",
+                "\tnop",
+                "$L74:",
+                "\ts.s\t$f0,lighthue",
+                "$L_divb_5:",
+                "\tl.s\t$f0,lighthue",
+            ],
+        )
+
+    def test_div_return_restores_address_in_open_conditional_slot(self):
+        body = [
+            "\tbeq\t$4,$2,$L5", "\tli.s\t$f0,-1.0",
+            "\t.set\tnoreorder", "\t.set\tnomacro", "\tb\t$L10", "\tdiv.s\t$f0,$f0,$f12",
+            "\t.set\tmacro", "\t.set\treorder", "\t.p2align 2",
+            "$L5:", "\tmov.s\t$f0,$f12", "$L10:", "\tld\t$31,0($sp)", "\t#nop", "\tj\t$31",
+        ]
+        self.assertEqual(div_nops(body), [
+            "\t.set\tnoreorder", body[0], body[12], "\t.set\treorder",
+            *body[1:4], "\tnop", "\tnop", body[5], "\tb\t$L_divb_4", "\tnop",
+            *body[6:13], "$L_divb_4:", *body[13:],
+        ])
+
+    def test_div_return_pulls_next_restore_past_shared_label(self):
+        for restore in ("\tl.s\t$f22,32($sp)", "\tld\t$17,16($sp)"):
+            body = [
+                "\tslt\t$2,$5,$3", "\tbeq\t$2,$0,$L5", "\tsub.s\t$f0,$f11,$f11",
+                "\t.set\tnoreorder", "\t.set\tnomacro", "\tb\t$L9", "\tdiv.s\t$f0,$f0,$f0",
+                "\t.set\tmacro", "\t.set\treorder", "$L5:", "\tnop",
+                "$L9:", "\tld\t$31,32($sp)", "$L10:", restore, "$L11:", "\tj\t$31",
+            ]
+            self.assertEqual(div_nops(body), [
+                body[0], "\t.set\tnoreorder", body[1], body[12], "\t.set\treorder",
+                *body[2:5], "\tnop", "\tnop", body[6], "\tb\t$L_divb_5", restore,
+                *body[7:15], "$L_divb_5:", *body[15:],
+            ])
+
+    def test_div_return_respects_occupied_slots_and_other_entries(self):
+        branch = "\tbeq\t$2,$0,$L4"
+        load = "\tld\t$31,32($sp)"
+        for prefix in (
+            ["\t.set\tnoreorder", branch, "\tli\t$2,1056899072", "\t.set\treorder"],
+            ["\t.set\tnoreorder", branch],
+            [branch, "$Lother:"],
+            ["\tjal\tcallee"],
+            ["\tbeql\t$2,$0,$L4"],
+        ):
+            body = prefix + [
+                "\tsub.s\t$f0,$f12,$f12", "\t.set\tnoreorder", "\t.set\tnomacro",
+                "\tb\t$L10", "\tdiv.s\t$f0,$f0,$f0", "$L4:", "\tnop", "$L10:", load,
+            ]
+            got = div_nops(body)
+            self.assertEqual(got[:len(prefix)], prefix)
+            self.assertEqual(got[got.index("$L4:") - 1], load)
+
+    def test_never_hoists_preceding_branch_delay_slot(self):
+        body = [
+            "\tbc1f\t$L1",
+            "\tdaddu\t$4,$17,$0",
+            "\tsub.s\t$f0,$f4,$f3",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tjal\tfoo",
+            "\tdiv.s\t$f0,$f0,$f2",
+        ]
+        got = div_nops(body)
+        self.assertEqual(got[1], "\tdaddu\t$4,$17,$0")
+        self.assertEqual(got[-1], "\tnop")
+
+    def test_unconditional_branch_with_stolen_target_div_retargets_before_nops(self):
+        body = [
+            "\tjal\tStatsSet",
+            "\tdaddu\t$5,$17,$0",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tb\t$L131",
+            "\tdiv.s\t$f12,$f21,$f22",
+            "\t.set\tmacro",
+            "\t.set\treorder",
+            "$L130:",
+            "\tli\t$4,45",
+            "\tjal\tStatsSet",
+            "\tdaddu\t$5,$17,$0",
+            "\tdiv.s\t$f12,$f21,$f22",
+            "$L131:",
+            "\tdaddu\t$5,$17,$0",
+        ]
+        got = div_nops(body)
+        self.assertEqual(
+            got,
+            [
+                "\tjal\tStatsSet",
+                "\tdaddu\t$5,$17,$0",
+                "\t.set\tnoreorder",
+                "\t.set\tnomacro",
+                "\tb\t$L_divb_pre_4",
+                "\tnop",
+                "\t.set\tmacro",
+                "\t.set\treorder",
+                "$L130:",
+                "\tli\t$4,45",
+                "\tjal\tStatsSet",
+                "\tdaddu\t$5,$17,$0",
+                "$L_divb_pre_4:",
+                "\tnop",
+                "\tnop",
+                "\tdiv.s\t$f12,$f21,$f22",
+                "$L131:",
+                "\tdaddu\t$5,$17,$0",
+            ],
+        )
+
+    def test_branch_likely_with_stolen_target_div_becomes_plain_branch_before_nops(self):
+        body = [
+            "\tc.eq.s\t$f0,$f0",
+            "\tnop",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tbc1tl\t$L109",
+            "\tdiv.s\t$f3,$f2,$f0",
+            "\t.set\tmacro",
+            "\t.set\treorder",
+            "\tjal\tsqrtf",
+            "\tnop",
+            "\tl.s\t$f2,0($sp)",
+            "\tdiv.s\t$f3,$f2,$f0",
+            "$L109:",
+            "\tmtc1\t$0,$f0",
+        ]
+        got = div_nops(body)
+        self.assertEqual(
+            got,
+            [
+                "\tc.eq.s\t$f0,$f0",
+                "\t.set\tnoreorder",
+                "\t.set\tnomacro",
+                "\tbc1t\t$L_divb_pre_4",
+                "\tnop",
+                "\t.set\tmacro",
+                "\t.set\treorder",
+                "\tjal\tsqrtf",
+                "\tnop",
+                "\tl.s\t$f2,0($sp)",
+                "$L_divb_pre_4:",
+                "\tnop",
+                "\tnop",
+                "\tdiv.s\t$f3,$f2,$f0",
+                "$L109:",
+                "\tmtc1\t$0,$f0",
+            ],
+        )
+
+    def test_shared_target_keeps_each_division_on_its_own_path(self):
+        branch = "\tbc1tl\t$L222"
+        load = "\tl.s\t$f0,16($sp)"
+        next_load = "\tl.s\t$f1,1796($9)"
+        first = "\tdiv.s\t$f4,$f1,$f3"
+        second = "\tdiv.s\t$f4,$f2,$f1"
+        last = "\tdiv.s\t$f4,$f1,$f2"
+        body = [
+            branch, first, "\tb\t$L238", load,
+            "$L219:", branch, second, "\tb\t$L238", load,
+            "$L223:", branch, last,
+            "$L222:", load, "$L238:", next_load,
+        ]
+        self.assertEqual(div_nops(body), [
+            "\tbc1f\t$L222", load, "\tnop", "\tnop", first,
+            "\tb\t$L_div_skip_0", next_load,
+            "$L219:", "\tbc1f\t$L222", load, "\tnop", "\tnop", second,
+            "\tb\t$L_div_skip_5", next_load,
+            "$L223:", "\tbc1f\t$L_div_skip_10", load, "\tnop", "\tnop", last,
+            "$L222:", load, "$L_div_skip_10:", "$L238:", next_load,
+            "$L_div_skip_0:", "$L_div_skip_5:",
+        ])
+
+    def test_shared_load_does_not_clobber_the_divisor(self):
+        load = "\tl.s\t$f5,1808($9)"
+        body = [
+            "\tbc1tl\t$L222", "\tdiv.s\t$f6,$f1,$f5", "\tb\t$L234", load,
+            "$L219:", "\tbc1tl\t$L222", "\tdiv.s\t$f6,$f2,$f1", "\tb\t$L234", load,
+            "$L223:", "\tbc1tl\t$L222", "\tdiv.s\t$f6,$f1,$f2",
+            "$L222:", load, "$L234:", "\taddu\t$17,$17,1",
+        ]
+        self.assertEqual(div_nops(body), [
+            "\tbc1fl\t$L234", load, "\tnop", "\tnop", body[1], "\tb\t$L234", load,
+            "$L219:", "\tbc1f\t$L234", load, "\tnop", "\tnop", body[6],
+            "\tb\t$L_div_skip_5", body[-1],
+            "$L223:", "\tbc1f\t$L222", load, "\tnop", "\tnop", body[11],
+            "$L222:", "$L234:", body[-1], "$L_div_skip_5:",
+        ])
+
+    def test_shared_target_does_not_run_divisions_on_unrelated_fallthrough(self):
+        body = [
+            "\tbeql\t$2,$3,$L1", "\tdiv.s\t$f4,$f1,$f3",
+            "\tbc1fl\t$L1", "\tsqrt.s\t$f4,$f2",
+            "\tmove\t$2,$3", "$L1:", "\ts.s\t$f4,16($sp)",
+        ]
+        self.assertEqual(div_nops(body), [
+            "\tbne\t$2,$3,$L_div_skip_0", "\tnop", "\tnop", "\tnop", body[1],
+            "\tb\t$L1", "\tnop", "$L_div_skip_0:",
+            "\tbc1t\t$L_div_skip_2", "\tnop", "\tnop", "\tnop", body[3],
+            "\tb\t$L1", "\tnop", "$L_div_skip_2:",
+            *body[4:],
+        ])
+
+    def test_branch_likely_with_target_only_div_pulls_first_insn_into_slot(self):
+        body = [
+            "\tc.lt.s\t$f12,$f1",
+            "\tnop",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tbc1fl\t$L237",
+            "\tdiv.s\t$f1,$f1,$f12",
+            "\t.set\tmacro",
+            "\t.set\treorder",
+            "\tsub.s\t$f1,$f1,$f12",
+            "\tj\tmatrixRotZ",
+            "\taddu\t$sp,$sp,32",
+            "$L237:",
+            "\tlw\t$3,32($16)",
+            "\tli.s\t$f12,-2.96705961227416992188e-1",
+        ]
+        got = div_nops(body)
+        self.assertEqual(
+            got,
+            [
+                "\tc.lt.s\t$f12,$f1",
+                "\tnop",
+                "\t.set\tnoreorder",
+                "\t.set\tnomacro",
+                "\tbc1fl\t$L237",
+                "\tlw\t$3,32($16)",
+                "\t.set\tmacro",
+                "\t.set\treorder",
+                "\tsub.s\t$f1,$f1,$f12",
+                "\tj\tmatrixRotZ",
+                "\taddu\t$sp,$sp,32",
+                "$L237:",
+                "\tnop",
+                "\tnop",
+                "\tdiv.s\t$f1,$f1,$f12",
+                "\tli.s\t$f12,-2.96705961227416992188e-1",
+            ],
+        )
+
+
+class R5900MultTests(unittest.TestCase):
+    def test_label_between_mtc1_and_compare_does_not_add_a_hazard_nop(self):
+        body = ["\tmtc1\t$0,$f1", "$L238:", "\tc.eq.s\t$f0,$f1"]
+        self.assertEqual(r5900_mfc1_mult(body), body[:2] + ["\t.word\t0x46010032"])
+
+    def test_wraps_por_for_quadword_clear(self):
+        line = "\tpor $5,$0,$0"
+        wrapped = r5900_mult(line)
+        self.assertEqual(wrapped, "\t.set\tpush\n\t.set\tarch=r5900\n" + line + "\n\t.set\tpop")
+        if shutil.which("mips-linux-gnu-as"):
+            with tempfile.TemporaryDirectory() as td:
+                subprocess.run(
+                    ["mips-linux-gnu-as", "-EL", "-march=mips4", "-mabi=eabi", "-mgp64", "-o", os.path.join(td, "por.o")],
+                    input=wrapped + "\n", text=True, check=True,
+                )
+
+    def test_wraps_madd_and_assembles_without_hazard_nop(self):
+        wrapped = r5900_mult("\tmadd\t$3,$3,$4")
+        self.assertIn(".set\tarch=r5900", wrapped)
+        self.assertIn("\tmadd\t$3,$3,$4", wrapped)
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tmaddu\t$3,$3,$4"))
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tmadd1\t$3,$3,$4"))
+        if shutil.which("mips-linux-gnu-as") and shutil.which("mips-linux-gnu-objdump"):
+            with tempfile.TemporaryDirectory() as td:
+                s_path = os.path.join(td, "m.s")
+                o_path = os.path.join(td, "m.o")
+                with open(s_path, "w") as f:
+                    f.write(".text\n\tmtlo\t$2\n" + wrapped + "\n")
+                subprocess.run(
+                    ["mips-linux-gnu-as", "-EL", "-march=mips4", "-mabi=eabi", "-mgp64", "-mno-pdr", "-G8", s_path, "-o", o_path],
+                    check=True,
+                )
+                dis = subprocess.check_output(["mips-linux-gnu-objdump", "-m", "mips:5900", "-d", o_path], text=True)
+                self.assertIn("mtlo", dis)
+                self.assertIn("70641800", dis)
+                self.assertIn("madd", dis)
+                self.assertNotIn("\tnop", dis)
+
+
+class R5900ShortLoopTests(unittest.TestCase):
+    def test_pads_reorder_short_loop_to_five_insns_before_branch(self):
+        body = [
+            "$L10:",
+            "\tsw\t$4,0($3)",
+            "\taddiu\t$3,$3,4",
+            "\tsltu\t$2,$3,$5",
+            "\tbnez\t$2,$L10",
+        ]
+        self.assertEqual(
+            r5900_short_loops(body),
+            [
+                "$L10:",
+                "\tsw\t$4,0($3)",
+                "\taddiu\t$3,$3,4",
+                "\tsltu\t$2,$3,$5",
+                "\t.set\tnoreorder",
+                "\tnop",
+                "\tnop",
+                "\tbnez\t$2,$L10",
+                "\tnop",
+                "\t.set\treorder",
+            ],
+        )
+
+    def test_pads_noreorder_empty_short_loop_with_five_nops(self):
+        body = [
+            "$L20:",
+            "\t.set\tnoreorder",
+            "\t.set\tnomacro",
+            "\tbne\t$2,$3,$L20",
+            "\taddiu\t$2,$2,-1",
+            "\t.set\tmacro",
+            "\t.set\treorder",
+        ]
+        self.assertEqual(
+            r5900_short_loops(body),
+            [
+                "$L20:",
+                "\t.set\tnoreorder",
+                "\t.set\tnomacro",
+                "\tnop",
+                "\tnop",
+                "\tnop",
+                "\tnop",
+                "\tnop",
+                "\tbne\t$2,$3,$L20",
+                "\taddiu\t$2,$2,-1",
+                "\t.set\tmacro",
+                "\t.set\treorder",
+            ],
+        )
+
+    def test_skips_short_loop_containing_inner_call(self):
+        body = [
+            "$L30:",
+            "\t.set\tnoreorder",
+            "\tjal\tsceGsSyncV",
+            "\tdaddu\t$4,$0,$0",
+            "\t.set\treorder",
+            "\tbeqz\t$2,$L30",
+        ]
+        self.assertEqual(r5900_short_loops(body), body)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,2911 @@
+/* TimeSplitters (USA) v2.00, ob/ob.c. */
+
+typedef struct {
+    int numparts;
+    int numMatrices;
+    int pad08;
+    void *textures, *textureOverride;
+    void *vifData[2];
+    void *dmaData[2];
+} ObModel;
+
+typedef struct {
+    unsigned char pad[152];
+} ObBgLight;
+
+typedef struct {
+    signed char unk0;
+    signed char matrix;
+    signed char parent;
+    signed char child;
+    signed char next;
+    unsigned char pad5;
+    signed char numlights;
+    unsigned char pad7[9];
+    ObBgLight *lights;
+    unsigned char pad14[80 - 20];
+} ObPart;
+
+typedef struct {
+    int offset;
+    int pad[2];
+    unsigned int flags;
+} ObTexInfo;
+
+typedef struct {
+    int pad[3], id;
+    unsigned char pad10[532];
+    unsigned int explosion;
+    float pos[3];
+} ObLightOwner;
+
+typedef struct { unsigned char pad[244]; ObLightOwner *owner; unsigned char padF8[48]; int s0, s1, s2, s3; float f312; int c1, c2, c3; } ObInst;
+
+typedef struct {
+    int unk0;
+    unsigned char pad4[20];
+    int unk18;
+    int unk1c;
+} ObInstDel;
+
+typedef struct {
+    unsigned char pad0[12];
+    void *texlist;
+    unsigned char pad10[20];
+    int unk24;
+    int buf;
+} ObTex;
+
+extern int lvlevelnum;
+extern int max_instances;
+extern void *obinstances;
+extern int numbglights;
+extern ObBgLight *bglights[];
+extern int num_instances;
+extern int num_deleted_instances;
+extern int doclip;
+typedef struct {
+    unsigned char pad0[16];
+    int *data;
+} ObPreloadInfo;
+
+typedef struct {
+    unsigned char pad0[36];
+    int preloaded;
+} ObPreloadTail;
+
+void *memAlloc(int size, int align);
+ObPreloadInfo *preloadGetOb(int id);
+void *fileGetMem(int id);
+void *fileLoad(int id, int a1, int a2);
+void obRelocate(ObModel *ob, int base);
+void obPrecalcGfxData(ObModel *ob);
+extern void obPrecalcGfxDataCall(ObModel *ob) __asm__("obPrecalcGfxData");
+void obLoadTextures(void *ob);
+void preloadPass2AddTexNum(int tex, int a1, int a2);
+void *memset(void *dst, int c, unsigned int n);
+extern void *tbuffers[];
+extern void *s_pLastHitInst;
+extern void *s_pPossibleLastHitInst;
+#ifdef VERSION_EU
+extern int s_LastHitPart__003c8d08;
+extern int s_PossibleLastHitPart__003c8d0c;
+#define ob_s_LastHitPart s_LastHitPart__003c8d08
+#define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003c8d0c
+#elif defined(VERSION_US_1_1)
+extern int s_LastHitPart__003a3118;
+extern int s_PossibleLastHitPart__003a311c;
+#define ob_s_LastHitPart s_LastHitPart__003a3118
+#define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003a311c
+#else
+extern int s_LastHitPart__003aeaa0;
+extern int s_PossibleLastHitPart__003aeaa4;
+#define ob_s_LastHitPart s_LastHitPart__003aeaa0
+#define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003aeaa4
+#endif
+extern int s_LastHitChunk;
+extern int s_PossibleLastHitChunk;
+extern int s_LastHitPoly;
+extern int s_PossibleLastHitPoly;
+void emResetTexBuffer(int idx);
+extern void partSetTextureOffset2(ObTex *t, int off) __asm__("partSetTextureOffset");
+void obCalcPartBounds(ObPart *p, void *bounds);
+
+void bglightRestart(void);
+
+__asm__(".include \"asm/data/ob/ob.c.0/data.s\"");
+__asm__(".include \"asm/data/ob/ob.c.0/rodata.0000_0060.s\"");
+__asm__(".include \"asm/data/ob/ob.c.0/lit4.0000_005c.s\"");
+__asm__(".include \"asm/data/ob/ob.c.0/sdata.0000_0010.s\"");
+__asm__(".include \"asm/data/ob/ob.c.0/bss.s\"");
+
+float sqrtf(float value);
+
+/* GNU as encodes the sqrt source in a different field from the EE assembler. */
+__asm__(".macro sqrt.s destination, source\n"
+        ".ifnc \\source,$f12\n"
+        ".error \"unexpected sqrt.s source register\"\n"
+        ".endif\n"
+        ".ifc \\destination,$f3\n"
+        ".word 0x460c00c4\n"
+        ".else\n"
+        ".ifnc \\destination,$f0\n"
+        ".error \"unexpected sqrt.s destination register\"\n"
+        ".endif\n"
+        ".word 0x460c0004\n"
+        ".endif\n"
+        ".endm");
+void v3Normalize(float *dst, const float *src) {
+    float length = sqrtf(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]);
+    dst[0] = src[0] / length;
+    dst[1] = src[1] / length;
+    dst[2] = src[2] / length;
+}
+
+void v3NormalizeFaster(float *dst, const float *src) {
+    float inv = 1.0f / sqrtf(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]);
+    dst[0] = src[0] * inv;
+    dst[1] = src[1] * inv;
+    dst[2] = src[2] * inv;
+}
+__asm__(".purgem sqrt.s");
+void bglightRestart(void) {
+}
+
+void bglightReset(void) {
+    numbglights = 0;
+    bglightRestart();
+}
+void bglightAdd(ObModel **ob) {
+    ObModel *m = *ob;
+    ObPart *p = (ObPart *)m - m->numparts;
+    while (p < (ObPart *)m) {
+        int i;
+        for (i = 0; i < p->numlights; i++) {
+            ObBgLight *light = &p->lights[i];
+            if (numbglights < 300) {
+                bglights[numbglights] = light;
+                numbglights++;
+            }
+        }
+        p++;
+    }
+}
+typedef struct { char pad[6]; short directional; char pad8[60]; float pos[3]; char pad50[48]; float dir[3]; } Light;
+typedef struct { Light *light; float x, y, z, dist; int pad; } LightTest;
+typedef struct { char pad[544]; short a, b; } Lighting;
+typedef struct { char pad[244]; Lighting *lighting; char end[80]; } LitInst;
+extern LightTest test1, test2, test3;
+extern int updateframesi, gameframe;
+
+void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second)
+{
+    int id = inst - (LitInst *)obinstances;
+    LightTest *a = &test1, *b = &test2, *c = &test3;
+    int frame = gameframe;
+    register int refresh __asm__("$13");
+    if (updateframesi > 0)
+        frame /= updateframesi;
+    b->light = 0;
+    refresh = 1;
+    __asm__("" : : "r"(refresh), "r"(id & 7), "r"(frame & 7));
+    a->light = 0;
+    if ((id & 7) != (frame & 7)) {
+        int x = inst->lighting->a, y = inst->lighting->b;
+        refresh = 0;
+        if (x >= 0) {
+            a->light = (Light *)bglights[x];
+            a->x = pos[0] - a->light->pos[0];
+            a->y = pos[1] - a->light->pos[1];
+            a->z = pos[2] - a->light->pos[2];
+            a->dist = a->x * a->x + a->y * a->y + a->z * a->z;
+            if (a->dist >= 400.0f)
+                refresh = 1;
+        }
+        if (y >= 0) {
+            b->light = (Light *)bglights[y];
+            b->x = pos[0] - b->light->pos[0];
+            b->y = pos[1] - b->light->pos[1];
+            b->z = pos[2] - b->light->pos[2];
+            b->dist = b->x * b->x + b->y * b->y + b->z * b->z;
+            if (b->dist >= 400.0f)
+                refresh = 1;
+        }
+    }
+    if (refresh) {
+        Lighting *l = inst->lighting;
+        int i;
+            b->light = a->light = 0;
+        l->b = l->a = -1;
+        for (i = 0; i < numbglights; i++) {
+            LightTest *swap;
+            c->light = (Light *)bglights[i];
+            c->x = pos[0] - c->light->pos[0];
+            c->y = pos[1] - c->light->pos[1];
+            c->z = pos[2] - c->light->pos[2];
+            if (c->light->directional && c->x*c->light->dir[0] + c->y*c->light->dir[1] + c->z*c->light->dir[2] <= 0.0f)
+                c->dist = 3.402823466e38f;
+            else
+                c->dist = c->x * c->x + c->y * c->y + c->z * c->z;
+            if (c->dist < 400.0f) {
+                if (!a->light || c->dist < a->dist) {
+                    swap = a; a = c; c = swap;
+                    if (!b->light || c->dist < b->dist) {
+                        swap = b; b = c; c = swap;
+                        l->b = l->a;
+                    }
+                    l->a = i;
+                } else if (!b->light || c->dist < b->dist) {
+                    swap = b; b = c; c = swap;
+                    l->b = i;
+                }
+            }
+        }
+    }
+    *first = a;
+    *second = b;
+}
+__asm__(".include \"asm/data/ob/ob.c.0/sdata.0014_004c.s\"");
+__asm__(".include \"asm/fn/obinstCalcAmbientLight.s\"");
+typedef struct {
+    unsigned char pad[292];
+    unsigned short flags;
+} ObFlashState;
+
+typedef struct {
+    unsigned char pad[32];
+    ObFlashState *state;
+} ObFlash;
+
+typedef struct {
+    unsigned char pad[12];
+    ObFlash *flash;
+    float pos[3];
+    unsigned char pad1c[164];
+} ObHand;
+
+typedef struct {
+    unsigned char pad[228];
+    float velocity[3];
+    unsigned char padf0[168];
+    ObHand hand[2];
+    unsigned char pad318[1028];
+} ObPlayer;
+
+typedef struct {
+    int pad[3];
+    float colour[3], pos[3];
+} ObBullet;
+
+extern ObPlayer *players;
+extern int gameframe, updateframesi;
+extern ObBullet MuzzleFlashBullet;
+int gunGetBulletType(ObHand *hand);
+void bulletGetBulletColour(int type, float *colour);
+ObBullet *bulletGetClosest(float *pos, float *distance);
+int particleGetClosestExplosion(float *pos, float *centre, float *distance, float *colour);
+
+ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
+{
+    float centre[4], colour[4], flashColour[4];
+    float distance;
+    ObBullet *bullet;
+    ObLightOwner *owner = inst->owner;
+    int id = owner->id;
+#ifndef VERSION_US_1_1
+    int index = inst - (ObInst *)obinstances;
+    float explosionDistance, light = 0.0f;
+    int frame = gameframe;
+    int refresh;
+    if (updateframesi > 0)
+        frame /= updateframesi;
+    refresh = 1;
+#endif
+    if (id >= 201 && id <= 204) {
+        ObPlayer *player = &players[id - 201];
+        int right = player->hand[0].flash ? player->hand[0].flash->state->flags & 1 : 0;
+        int left = player->hand[1].flash ? player->hand[1].flash->state->flags & 1 : 0;
+        ObHand *hand;
+        if (right)
+            hand = &player->hand[0];
+        else {
+            hand = &player->hand[1];
+            if (!left)
+                hand = 0;
+        }
+        if (hand) {
+            int type = gunGetBulletType(hand);
+            if (type) {
+                bulletGetBulletColour(type, flashColour);
+                MuzzleFlashBullet.colour[0] = flashColour[0];
+                MuzzleFlashBullet.colour[1] = flashColour[1];
+                MuzzleFlashBullet.colour[2] = flashColour[2];
+                MuzzleFlashBullet.pos[0] = hand->pos[0];
+                MuzzleFlashBullet.pos[1] = hand->pos[1];
+                MuzzleFlashBullet.pos[2] = hand->pos[2];
+                MuzzleFlashBullet.pos[0] += player->velocity[0] * 0.5f;
+                MuzzleFlashBullet.pos[1] += player->velocity[1] * 0.5f;
+                MuzzleFlashBullet.pos[2] += player->velocity[2] * 0.5f;
+                *strength = 1.0f;
+                return &MuzzleFlashBullet;
+            }
+        }
+    }
+#ifdef VERSION_US_1_1
+    bullet = bulletGetClosest(pos, strength);
+    if (particleGetClosestExplosion(pos, centre, &distance, colour) && distance < *strength) {
+        *strength = distance;
+#else
+    bullet = bulletGetClosest(pos, &distance);
+    if (bullet)
+        *strength = distance <= 3.0f ? 1.0f : 1.0f / (distance - 2.0f);
+    if ((index & 3) != (frame & 3)) {
+        unsigned int packed = owner->explosion;
+        refresh = 0;
+        if (packed != 0xffffffff) {
+            float x = pos[0] - owner->pos[0];
+            float y = pos[1] - owner->pos[1];
+            float z = pos[2] - owner->pos[2];
+            colour[0] = ((packed >> 24) & 255) * (1.0f / 255.0f);
+            colour[1] = ((packed >> 16) & 255) * (1.0f / 255.0f);
+            colour[2] = ((packed >> 8) & 255) * (1.0f / 255.0f);
+            centre[0] = owner->pos[0];
+            centre[1] = owner->pos[1];
+            centre[2] = owner->pos[2];
+            explosionDistance = sqrtf(x*x + y*y + z*z) * 0.5f;
+            light = explosionDistance <= 2.0f ? 1.0f : 1.0f / (explosionDistance - 1.0f);
+        }
+    }
+    if (refresh) {
+        if (particleGetClosestExplosion(pos, centre, &explosionDistance, colour)) {
+            owner->explosion = ((unsigned int)(colour[0] * 255.0f) << 24) |
+                               ((unsigned int)(colour[1] * 255.0f) << 16) |
+                               ((unsigned int)(colour[2] * 255.0f) << 8);
+            owner->pos[0] = centre[0];
+            owner->pos[1] = centre[1];
+            owner->pos[2] = centre[2];
+            explosionDistance *= 0.5f;
+            light = explosionDistance <= 2.0f ? 1.0f : 1.0f / (explosionDistance - 1.0f);
+        } else {
+            owner->explosion = 0xffffffff;
+        }
+    }
+    /* Keep the full colour sentinel load after the division branch. */
+    __asm__ volatile ("1:");
+    if (owner->explosion != 0xffffffff && (!bullet || *strength < light)) {
+        *strength = light;
+#endif
+        MuzzleFlashBullet.colour[0] = colour[0];
+        MuzzleFlashBullet.colour[1] = colour[1];
+        MuzzleFlashBullet.colour[2] = colour[2];
+        MuzzleFlashBullet.pos[0] = centre[0];
+        MuzzleFlashBullet.pos[1] = centre[1];
+        MuzzleFlashBullet.pos[2] = centre[2];
+        return &MuzzleFlashBullet;
+    }
+    return bullet;
+}
+
+typedef struct {
+    int pad[2], kind, id;
+    char reserved[32];
+    float pos[3], unused[4], yaw;
+
+#ifdef VERSION_US_1_1
+    char rest[480];
+#else
+    char rest[496];
+#endif
+    int preset;
+} LightSource;
+typedef struct {
+    ObModel *model;
+    float (*matrix)[16];
+    int unused[4];
+    float (*directions)[16], *colours;
+    Light *previous[2];
+    float position[2][3], rgb[2][3];
+    char pad[156];
+    LightSource *source;
+} LightInstance;
+extern float theta[][3], phi[][3], frontambient;
+float cosf(float), sinf(float);
+void matrixTransRotY(float *, float, float, float, float);
+void matrixVecRotAligned(float *, float *);
+void sceVu0MulMatrix(float *, float *, float *);
+void sceVu0TransposeMatrix(float *, float *);
+void obinstCalcAmbientLight(LightInstance *, float *);
+#define THREE(op)                                                                                  \
+    {                                                                                              \
+        op(0);                                                                                     \
+        op(1);                                                                                     \
+        op(2);                                                                                     \
+    }
+#define RAD(x) ((x) * 3.14159265f / 180.0f)
+#define ANGLE(i)                                                                                   \
+    {                                                                                              \
+        a[i][0] = 10.0f * cosf(RAD(theta[n][i]));                                                  \
+        a[i][1] = 10.0f * sinf(RAD(phi[n][i]));                                                    \
+        a[i][2] = 10.0f * sinf(RAD(theta[n][i])) * cosf(RAD(phi[n][i]));                           \
+    }
+#define UNIT(out, x, sign)                                                                         \
+    {                                                                                              \
+        inv = 1.0f / sqrtf(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);                               \
+        out[0] = sign x[0] * inv;                                                                  \
+        out[1] = sign x[1] * inv;                                                                  \
+        out[2] = sign x[2] * inv;                                                                  \
+    }
+#define SET3(v, w)                                                                                 \
+    {                                                                                              \
+        (v)[0] = (w)[0];                                                                           \
+        (v)[1] = (w)[1];                                                                           \
+        (v)[2] = (w)[2];                                                                           \
+    }
+#define BLACK(v)                                                                                   \
+    {                                                                                              \
+        (v)[0] = 0;                                                                                \
+        (v)[1] = 0;                                                                                \
+        (v)[2] = 0;                                                                                \
+    }
+#define MIX(v, w, delta)                                                                           \
+    {                                                                                              \
+        delta[0] = (w)[0] - (v)[0];                                                                \
+        delta[1] = (w)[1] - (v)[1];                                                                \
+        delta[2] = (w)[2] - (v)[2];                                                                \
+        (v)[0] += delta[0] * 0.05f;                                                                \
+        (v)[1] += delta[1] * 0.05f;                                                                \
+        (v)[2] += delta[2] * 0.05f;                                                                \
+    }
+#define SPOT(k, test, work)                                                                        \
+    if (test->light) {                                                                             \
+        float gain = test->dist <= 9.0f ? 1.0f : (20.0f - sqrtf(test->dist)) / 17.0f;              \
+        gain *= 1.0f / 256.0f;                                                                     \
+        gain *= ((unsigned char *)test->light)[148] * (1.0f / 256.0f);                             \
+        rgb[0] = (float)((*(unsigned int *)((char *)test->light + 140) >> 24) & 255U);             \
+        rgb[1] = (float)((*(unsigned int *)((char *)test->light + 140) >> 16) & 255U);             \
+        rgb[2] = (float)((*(unsigned int *)((char *)test->light + 140) >> 8) & 255U);              \
+        if (obj->previous[k]) {                                                                    \
+            MIX(obj->position[k], test->light->pos, work);                                         \
+            dir[k][0] = obj->position[k][0] - pos[0];                                              \
+            dir[k][1] = obj->position[k][1] - pos[1];                                              \
+            dir[k][2] = obj->position[k][2] - pos[2];                                              \
+            MIX(obj->rgb[k], rgb, work);                                                           \
+        } else {                                                                                   \
+            SET3(obj->position[k], test->light->pos);                                              \
+            dir[k][0] = test->x;                                                                   \
+            dir[k][1] = test->y;                                                                   \
+            dir[k][2] = test->z;                                                                   \
+            SET3(obj->rgb[k], rgb);                                                                \
+        }                                                                                          \
+        col[k][0] = obj->rgb[k][0] * gain;                                                         \
+        col[k][1] = obj->rgb[k][1] * gain;                                                         \
+        col[k][2] = obj->rgb[k][2] * gain;                                                         \
+        obj->previous[k] = test->light;                                                            \
+    } else {                                                                                       \
+        dir[k][0] = 1;                                                                             \
+        dir[k][1] = 0;                                                                             \
+        dir[k][2] = 0;                                                                             \
+        BLACK(col[k]);                                                                             \
+    }
+#define FOUR(x, y, z, w)                                                                           \
+    {                                                                                              \
+        *out++ = (x);                                                                              \
+        *out++ = (y);                                                                              \
+        *out++ = (z);                                                                              \
+        *out++ = (w);                                                                              \
+    }
+#define DIR_ROW(i) FOUR(rgb[i], delta[i], third[i], 0)
+#define COL_ROW(i) FOUR(col[i][0], col[i][1], col[i][2], 0)
+/* The EE scheduler fills the first cosine call's delay slot with
+   the high half of the phi address. Keep its low half in place. */
+__asm__(".macro jal target\n.purgem jal\n"
+        "jal \\target\n"
+        ".macro nop\n.purgem nop\n"
+        "lui $20,%hi(phi)\n"
+        ".macro lui dst,imm\n.purgem lui\n"
+        ".ifnc \\dst,$20\n.error \"unexpected phi register\"\n.endif\n"
+        ".endm\n.endm\n.endm");
+void obInstLightUpdate(LightInstance *obj)
+{
+    float a[3][4], dir[3][4], col[4][4];
+    float world[16], combined[16], trans[16], temp[16];
+    float pos[4], rgb[4], delta[4], spare[4], third[4];
+    LightTest *first, *second;
+    float strength;
+    int usePlayer = 0;
+    ObPlayer *player = 0;
+    LightSource *src = obj->source;
+    int count, i;
+    float inv;
+    float *out;
+    if (lvlevelnum == 102) {
+        int n = src->preset;
+        if (n == -1)
+            return;
+        THREE(ANGLE);
+        UNIT(dir[0], a[0], -);
+        UNIT(dir[1], a[1], -);
+        UNIT(dir[2], a[2], -);
+        col[0][0] = sinf(RAD(phi[n][0] * 0.5f));
+        col[0][1] = col[0][0];
+        col[0][2] = col[0][0];
+        BLACK(col[1]);
+        BLACK(col[2]);
+        col[3][0] = frontambient;
+        col[3][1] = frontambient;
+        col[3][2] = frontambient;
+#ifndef VERSION_US_1_1
+        UNIT(dir[2], dir[2], +);
+#endif
+    } else {
+        int id;
+        ObBullet *bullet;
+        LightTest *swap;
+        first = 0;
+        second = 0;
+        id = src->id;
+#ifndef VERSION_US_1_1
+        if (src->kind == 2048) {
+            pos[0] = src->pos[0] + obj->matrix[0][12];
+            pos[1] = src->pos[1] + obj->matrix[0][13];
+            pos[2] = src->pos[2] + obj->matrix[0][14];
+        } else
+#endif
+        if ((unsigned)(id - 201) < 4) {
+            player = players + (id - 201);
+            usePlayer = 1;
+            pos[0] = ((float *)player)[38];
+            pos[1] = ((float *)player)[39];
+            pos[2] = ((float *)player)[40];
+        } else
+            SET3(pos, src->pos);
+        if (src->kind == 8 || src->kind == 4096
+#ifndef VERSION_US_1_1
+            || src->kind == 2048
+#endif
+        )
+            pos[1] += 1.0f;
+        bglightGet((LitInst *)obj, pos, &first, &second);
+        bullet = bgBulletGetClosest((ObInst *)obj, pos, &strength);
+        if (first->light && first->light == obj->previous[1]) {
+            swap = first;
+            first = second;
+            second = swap;
+        }
+        if (second->light && second->light == obj->previous[0]) {
+            swap = first;
+            first = second;
+            second = swap;
+        }
+        SPOT(0, first, delta);
+        SPOT(1, second, spare);
+        if (bullet) {
+#ifdef VERSION_US_1_1
+            float gain;
+#endif
+            dir[2][0] = bullet->pos[0] - pos[0];
+            dir[2][1] = bullet->pos[1] - pos[1];
+            dir[2][2] = bullet->pos[2] - pos[2];
+#ifdef VERSION_US_1_1
+            gain = strength <= 3.0f ? 1.0f : 1.0f / (strength - 2.0f);
+            col[2][0] = bullet->colour[0] * gain;
+            col[2][1] = bullet->colour[1] * gain;
+            col[2][2] = bullet->colour[2] * gain;
+#else
+            col[2][0] = bullet->colour[0] * strength;
+            col[2][1] = bullet->colour[1] * strength;
+            col[2][2] = bullet->colour[2] * strength;
+#endif
+        } else {
+            dir[2][0] = 1;
+            dir[2][1] = 0;
+            dir[2][2] = 0;
+            BLACK(col[2]);
+        }
+        obinstCalcAmbientLight(obj, col[3]);
+    }
+    UNIT(dir[0], dir[0], +);
+    UNIT(dir[1], dir[1], +);
+    UNIT(dir[2], dir[2], +);
+    matrixTransRotY(world, src->pos[0], src->pos[1], src->pos[2], RAD(src->yaw));
+    count = obj->model->numMatrices;
+    if (count <= 0)
+        count = 1;
+    for (i = 0; i < count; i++) {
+        SET3(rgb, dir[0]);
+        SET3(delta, dir[1]);
+        SET3(third, dir[2]);
+        if (obj->matrix) {
+            if (usePlayer) {
+                sceVu0MulMatrix(temp, *(float **)((char *)player + 1772), world);
+                sceVu0MulMatrix(combined, temp, obj->matrix[i]);
+            } else
+                sceVu0MulMatrix(combined, world, obj->matrix[i]);
+            sceVu0TransposeMatrix(trans, combined);
+            matrixVecRotAligned(trans, rgb);
+            matrixVecRotAligned(trans, delta);
+            matrixVecRotAligned(trans, third);
+        }
+        out = obj->directions[i];
+        THREE(DIR_ROW);
+        FOUR(0, 0, 0, 1);
+    }
+    out = obj->colours;
+    THREE(COL_ROW);
+    FOUR(col[3][0], col[3][1], col[3][2], 1);
+}
+
+#undef THREE
+#undef RAD
+#undef ANGLE
+#undef UNIT
+#undef SET3
+#undef BLACK
+#undef MIX
+#undef SPOT
+#undef FOUR
+#undef DIR_ROW
+#undef COL_ROW
+
+void obRestart(void) {
+    num_instances = 0;
+    num_deleted_instances = 0;
+}
+void obRestart(void);
+
+void obReset(void)
+{
+    register int size __asm__("$16") = 328;
+    register int mask __asm__("$17") = -16;
+    int n = lvlevelnum == 102 ? 20 : 300;
+    int bytes = n * size;
+    max_instances = n;
+    obinstances = memAlloc(bytes, 1);
+    memset(obinstances, 0, (max_instances * size + 15) & mask);
+    obRestart();
+}
+
+
+typedef struct {
+    int (*packets)[4];
+    float (*xyz)[3];
+} ObGeometry;
+
+typedef struct {
+    int pad, firstPacket, pad8, firstVertex;
+} ObChunkRange;
+
+struct ObBounds { float min[3], max[3]; };
+
+typedef struct {
+    unsigned char count;
+    short normal[3];
+    unsigned char *indices;
+} ObPolygon;
+
+typedef struct {
+    struct ObBounds bounds;
+    void *mode;
+    int index;
+    ObPolygon *polys;
+} ObChunkBounds;
+typedef struct {
+    int pass;
+    char *first, *second;
+    int size;
+    void *output;
+    int outputSize;
+    int numPolys, numIndices;
+} ObMerge;
+/* Scope the EE register allocation and delay slot scheduling to the
+   corresponding operations emitted by the compiler. */
+#define POLY_STEP(op,args) ".macro " #op " " #args "\n.purgem " #op "\n"
+#define POLY_END4 ".endm\n.endm\n.endm\n.endm\n"
+__asm__(".macro polyBase\n"
+        ".macro addu dst base offset\n"
+        ".purgem addu\n"
+        ".ifc \\dst,$18\n"
+        "addu \\dst,\\offset,\\base\n"
+        ".else\n"
+        "addu \\dst,\\base,\\offset\n"
+        "polyBase\n"
+        ".endif\n"
+        ".endm\n"
+        ".endm\n"
+        "polyBase\n");
+__asm__(".macro polyWinding\n"
+        POLY_STEP(daddu,init zero unused) "daddu $6,\\zero,\\unused\n"
+        POLY_STEP(movn,idx inc valid)
+        POLY_STEP(daddu,defaultA:vararg)
+        POLY_STEP(lw,pointB:vararg) "lw \\pointB\nmovn $6,\\inc,\\valid\ndaddu \\defaultA\n"
+        POLY_STEP(xor,flagA aEnd adjacent) "xor \\flagA,\\aEnd,$6\n"
+        POLY_STEP(lw,temp bEnd) "lw $3,\\bEnd\n"
+        POLY_STEP(xor,flagB bIndex before) "xor $2,$3,\\before\n"
+        POLY_STEP(movz,reversed clear cond) "movz \\reversed,\\clear,$2\n"
+        POLY_STEP(sw,invalid:vararg) "sw \\invalid\n"
+        POLY_STEP(sw,swapA:vararg) "sw \\swapA\n"
+        POLY_STEP(sw,old slot) "sw $3,\\slot\npolyPoints\n"
+        POLY_END4 POLY_END4 ".endm\n.endm\n.endm\n"
+        ".endm\n");
+__asm__(".macro polyFlags\n"
+        ".macro lw reg addr\n"
+        ".purgem lw\n"
+        ".ifc \\reg,$7\n"
+        "lw \\reg,\\addr\n.ifc \\addr,48($sp)\npolyWinding\n.else\npolyFlags\n.endif\n"
+        ".else\n"
+        "lw \\reg,\\addr\n"
+        "polyFlags\n"
+        ".endif\n"
+        ".endm\n"
+        ".endm\n"
+        "polyFlags\n");
+__asm__(".macro polyCorner0\n"
+        POLY_STEP(l.s,y:vararg)
+        POLY_STEP(mov.s,copyX:vararg)
+        POLY_STEP(l.s,firstX:vararg) "l.s \\firstX\nl.s \\y\nmov.s \\copyX\n"
+        POLY_STEP(mov.s,copyZ srcZ)
+        POLY_STEP(mov.s,copyY:vararg)
+        POLY_STEP(sub.s,deltaX:vararg) "sub.s \\deltaX\nl.s $f3,8($10)\nmov.s \\copyY\n"
+        POLY_STEP(l.s,firstY:vararg) "l.s \\firstY\nl.s \\copyZ,8($10)\n"
+        POLY_STEP(sub.s,deltaY:vararg) "sub.s \\deltaY\npolyCoordinates\n"
+        POLY_END4 POLY_END4 ""
+        ".endm\n");
+__asm__(".macro polyCorner1\n"
+        POLY_STEP(l.s,y:vararg)
+        POLY_STEP(mov.s,copyX:vararg)
+        POLY_STEP(l.s,firstX:vararg) "l.s \\firstX\nl.s \\y\nmov.s \\copyX\n"
+        POLY_STEP(mov.s,copyZ srcZ)
+        POLY_STEP(mov.s,copyY:vararg)
+        POLY_STEP(sw,skipped:vararg)
+        POLY_STEP(sub.s,deltaX:vararg) "sub.s \\deltaX\nl.s $f3,8($17)\nmov.s \\copyY\n"
+        POLY_STEP(l.s,firstY:vararg) "l.s \\firstY\nl.s \\copyZ,8($17)\n"
+        POLY_STEP(sub.s,deltaY:vararg) "sub.s \\deltaY\nsw \\skipped\npolyDestination\n"
+        POLY_END4 POLY_END4 ".endm\n"
+        ".endm\n");
+#define POLY_AP(off) ".ifc \\addr," #off "($15)\nl.s \\f," #off "($24)\npolyCoordinates\n.exitm\n.endif\n"
+__asm__(".macro polyCoordinates\n"
+        ".macro l.s f addr\n"
+        ".purgem l.s\n"
+        ".ifc \\f,$f3\n"
+        ".ifc \\addr,8($10)\npolyCorner0\n.exitm\n.else\n.ifc \\addr,8($17)\npolyCorner1\n.exitm\n.else\nl.s \\f,\\addr\n.endif\n.endif\npolyCoordinates\n"
+        ".else\n"
+        POLY_AP(0) POLY_AP(4) POLY_AP(8) "l.s \\f,\\addr\n"
+        "polyCoordinates\n"
+        ".endif\n"
+        ".endm\n"
+        ".endm\n"
+        "polyCoordinates\n");
+#undef POLY_AP
+
+/* Carry both endpoint indices through the four cyclic neighbor lookups. */
+__asm__(".macro polyPoints\n"
+        POLY_STEP(lw,e aEnd) "lw $13,\\aEnd\n"
+        POLY_STEP(bltz,a discard) "bltz $13,\\discard\n"
+        POLY_STEP(addu,next start increment) "lw $4,52($sp)\n"
+        POLY_STEP(lw,ia arrayA) "addu $6,\\start,\\increment\nlw $9,\\arrayA\n"
+        POLY_STEP(lw,b bEnd)
+        POLY_STEP(addu,prev first decrement) "addu $7,\\first,\\decrement\n"
+        POLY_STEP(addu,ix list pos)
+        POLY_STEP(lw,ib arrayB) "lw \\ib,\\arrayB\n"
+        POLY_STEP(lbu,vx vertexA)
+        POLY_STEP(daddu,saved previous zero) "daddu $15,$4,\\zero\naddu $3,$9,\\pos\n"
+        POLY_STEP(addu,jx listB posB)
+        POLY_STEP(lbu,n countA) "lbu $12,\\countA\naddu $2,\\listB,$15\nlbu $4,0($3)\n"
+        POLY_STEP(mult,prodA indexA stride)
+        POLY_STEP(lbu,vy vertexB) "lbu $5,0($2)\n"
+        POLY_STEP(mult,prodB indexB width)
+        POLY_STEP(addu,p x vertices)
+        POLY_STEP(slt,test value limit) "slt $3,$6,$12\n.set push\n.set arch=r5900\nmult \\prodA,$4,\\stride\n.set pop\naddu \\p,\\x,\\vertices\n"
+        POLY_STEP(movz,wrap nil cond) "daddu $2,\\nil,\\nil\nmovn $2,$6,$3\n.set push\n.set arch=r5900\nmult \\prodB,$5,\\width\n.set pop\n"
+        POLY_STEP(addu,q y verts)
+        POLY_STEP(bgez,before valid) "bgez $7,\\valid\n"
+        POLY_STEP(daddu,copy:vararg) "addu \\q,\\y,\\verts\n"
+        POLY_STEP(addu,last total minus) "addu $7,$12,\\minus\n"
+        POLY_STEP(beql,prior end found) "beq $7,$13,\\found\n"
+        POLY_STEP(addu,aa baseA alt) "addu \\aa,$9,\\alt\n"
+        POLY_STEP(addu,ab baseB other) "addu \\ab,$9,$7\n"
+        POLY_STEP(addu,firstPoint offset points) "addu $24,\\offset,\\points\npolySecond\n"
+        POLY_END4 POLY_END4 POLY_END4 POLY_END4 POLY_END4 POLY_END4 ".endm\n.endm\n"
+        ".endm\n");
+__asm__(".macro polySecond\n"
+        POLY_STEP(daddu,start index zero) "daddu $14,\\index,\\zero\n"
+        POLY_STEP(addu,inc:vararg) "addu \\inc\n"
+        POLY_STEP(addu,prev src minus) "addu $7,$14,\\minus\n"
+        POLY_STEP(bgez,p valid) "bgez $7,\\valid\n"
+        POLY_STEP(addu,last count dec) "addu $7,\\count,\\dec\n"
+        POLY_STEP(beql,before end found) "beq $7,$15,\\found\n"
+        POLY_STEP(addu,nextAddress:vararg) "addu \\nextAddress\n"
+        POLY_STEP(addu,result base alt) "addu \\result,\\base,$7\n"
+        POLY_STEP(addu,point:vararg) "addu \\point\npolyEnds\n"
+        POLY_END4 POLY_END4 ".endm\n"
+        ".endm\n");
+__asm__(".macro polyEnds\n"
+        POLY_STEP(addu,next end one) "addu \\next,$13,\\one\n"
+        POLY_STEP(slt,test value count) "slt \\test,\\value,$12\n"
+        POLY_STEP(addu,before source minus) "addu $7,\\source,\\minus\n"
+        POLY_STEP(bgez,p valid) "bgez $7,\\valid\n"
+        POLY_STEP(addu,last total dec) "addu $7,$12,\\dec\n"
+        POLY_STEP(beq,prior start ok) "bnel $7,\\start,\\ok\n"
+        POLY_STEP(addu,ix base alt) "addu \\ix,$9,$7\n"
+        POLY_STEP(addu,result array other) "addu \\result,$9,\\alt\n"
+        POLY_STEP(lbu,vertex address) "lbu $3,\\address\n"
+        POLY_STEP(mult,prod v stride) "mult \\prod,$3,\\stride\n"
+        POLY_STEP(addu,point:vararg) "addu \\point\npolyFinal\n"
+        POLY_END4 POLY_END4 ".endm\n.endm\n.endm\n"
+        ".endm\n");
+__asm__(".macro polyFinal\n"
+        POLY_STEP(addu,next end one) "addu \\next,$15,\\one\n"
+        POLY_STEP(movz,wrap:vararg)
+        POLY_STEP(addu,before source minus) "addu $7,\\source,\\minus\n"
+        POLY_STEP(bltzl,p valid) "bgez $7,\\valid\nmovz \\wrap\n"
+        POLY_STEP(addu,last count dec) "addu $7,\\count,\\dec\n"
+        POLY_STEP(beq,prior start ok) "bnel $7,$14,\\ok\n"
+        POLY_STEP(addu,ix base alt) "addu \\ix,\\base,$7\n"
+        POLY_STEP(addu,result array other) "addu \\result,\\array,\\alt\n"
+        POLY_STEP(lbu,vertex address) "lbu $3,\\address\n"
+        POLY_STEP(mult,prod v stride) "mult \\prod,$3,\\stride\n"
+        POLY_END4 POLY_END4 ".endm\n.endm\n"
+        ".endm\n");
+__asm__(".macro polyOutput\n"
+        POLY_STEP(daddu,count:vararg)
+        POLY_STEP(sw,skip:vararg)
+        POLY_STEP(lw,destination:vararg) "lw \\destination\ndaddu \\count\n"
+        POLY_STEP(mult,offset number stride) "mult $3,\\number,\\stride\nlw $4,28($19)\n"
+        POLY_STEP(lw,last:vararg)
+        POLY_STEP(lw,data address) "lw $2,\\address\nlw \\last\naddu $2,$2,$4\n"
+        POLY_STEP(addu,ptr dataReg bytes)
+        POLY_STEP(addu,polygon offsetReg array) "addu $3,$3,\\array\nsw \\skip\n"
+        POLY_STEP(sw,newData field) "sw $2,8($3)\n"
+        POLY_STEP(lw,skipFlag:vararg) "lw \\skipFlag\npolyEnd\n"
+        POLY_END4 POLY_END4 ".endm\n.endm\n"
+        ".endm\n");
+__asm__(".macro polyEnd\n"
+        ".macro lw target slot\n"
+        ".purgem lw\n"
+        ".ifc \\slot,52($sp)\n"
+        "lw $4,\\slot\n.macro beq left right targetLabel\n.purgem beq\nbeq \\left,$4,\\targetLabel\n.macro lw d a\n.purgem lw\nlw \\d,\\a\npolyLast\n.endm\n.endm\n"
+        ".else\n"
+        "lw \\target,\\slot\n"
+        "polyEnd\n"
+        ".endif\n"
+        ".endm\n"
+        ".endm\n"
+        "\n");
+__asm__(".macro polyLast\n"
+        ".macro lw target slot\n"
+        ".purgem lw\n"
+        ".ifc \\slot,52($sp)\n"
+        "lw $4,\\slot\n.macro bne left right targetLabel\n.purgem bne\nbne \\left,$4,\\targetLabel\n.endm\n"
+        ".else\n"
+        "lw \\target,\\slot\n"
+        "polyLast\n"
+        ".endif\n"
+        ".endm\n"
+        ".endm\n"
+        "\n");
+__asm__(".macro polyDestination\n"
+        ".macro lw reg arg\n"
+        ".purgem lw\n"
+        ".ifc \\arg,28($19)\n"
+        "polyOutput\n"
+        ".else\n"
+        "lw \\reg,\\arg\n"
+        "polyDestination\n"
+        ".endif\n"
+        ".endm\n"
+        ".endm\n"
+        "\n");
+#undef POLY_STEP
+#undef POLY_END4
+#define POLY_NEXT(p, i) ((i) + 1 < (p)->count ? (i) + 1 : 0)
+#define POLY_PREV(p, i) ((i) - 1 >= 0 ? (i) - 1 : (p)->count - 1)
+#define POLY_DOT(x, y) ((x)[0] * (y)[0] + (x)[1] * (y)[1] + (x)[2] * (y)[2])
+#define POLY_NORMALIZE(v)                                                                          \
+    {                                                                                              \
+        float inv = 1.0f / sqrtf(POLY_DOT(v, v));                                                  \
+        (v)[0] *= inv;                                                                             \
+        (v)[1] *= inv;                                                                             \
+        (v)[2] *= inv;                                                                             \
+    }
+#define POLY_CORNER(center, first, second, skip)                                                   \
+    {                                                                                              \
+        float tz = center[2];                                                                      \
+        float ty = center[1];                                                                      \
+        register float tx __asm__("$f0") = center[0];                                              \
+        register float cx = tx;                                                                    \
+        register float cy = ty;                                                                    \
+        register float cz = tz;                                                                    \
+        __asm__("" : "+f"(tx), "+f"(ty), "+f"(tz));                                                \
+        u[0] = first[0] - tx;                                                                      \
+        u[1] = first[1] - ty;                                                                      \
+        u[2] = first[2] - tz;                                                                      \
+        __asm__("" : "+f"(cx), "+f"(cy));                                                          \
+        v[0] = second[0] - cx;                                                                     \
+        v[1] = second[1] - cy;                                                                     \
+        v[2] = second[2] - cz;                                                                     \
+        POLY_NORMALIZE(u);                                                                         \
+        POLY_NORMALIZE(v);                                                                         \
+        skip = POLY_DOT(u, v) <= -0.99875f;                                                        \
+        cross[0] = u[1] * v[2] - u[2] * v[1];                                                      \
+        cross[1] = u[2] * v[0] - u[0] * v[2];                                                      \
+        cross[2] = u[0] * v[1] - u[1] * v[0];                                                      \
+        POLY_NORMALIZE(cross);                                                                     \
+    }
+
+int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBounds *other,
+                 float (*points)[3])
+{
+    register ObMerge *merge __asm__("$19") = in;
+    register float(*verts)[3] __asm__("$21") = points;
+    int i, changed = 0, j, merged;
+    __asm__("" : "+r"(verts));
+    merge->numPolys = 0;
+    merge->numIndices = 0;
+    for (i = 0; i < src->index; i++) {
+        int k;
+        if (!src->polys[i].count)
+            continue;
+        merged = 0;
+        for (j = 0; j < other->index; j++) {
+            ObPolygon *a, *b = j + other->polys;
+            float na[3], nb[3];
+            int start[2], end[2], l;
+            register float *p __asm__("$10");
+            float *ap;
+            float *bp;
+            register float *q __asm__("$17"), *aq __asm__("$23"), *bq __asm__("$22");
+            float u[3], v[3], cross[3];
+            int skip[2], straight;
+            register int count __asm__("$10");
+            if (!b->count)
+                continue;
+            a = &src->polys[i];
+            if (a == b)
+                continue;
+            na[0] = a->normal[0] / 32767.0f;
+            na[1] = a->normal[1] / 32767.0f;
+            na[2] = a->normal[2] / 32767.0f;
+            nb[0] = b->normal[0] / 32767.0f;
+            nb[1] = b->normal[1] / 32767.0f;
+            nb[2] = b->normal[2] / 32767.0f;
+            if (!(POLY_DOT(na, nb) >= 0.999999f))
+                continue;
+            start[0] = start[1] = end[0] = end[1] = -1;
+            for (k = 0; k < a->count; k++) {
+                int next = POLY_NEXT(a, start[0]);
+                int prev = POLY_PREV(a, start[0]);
+                if (start[0] >= 0 && k != next && k != prev)
+                    continue;
+                {
+                    float *x = verts[a->indices[k]];
+                    float x0 = x[0];
+                    float x1 = x[1];
+                    float x2 = x[2];
+                    for (l = 0; l < b->count; l++) {
+                        int next = POLY_NEXT(b, start[1]);
+                        int prev = POLY_PREV(b, start[1]);
+                        if (start[0] >= 0 && l != next && l != prev)
+                            continue;
+                        {
+                            float *y = verts[b->indices[l]];
+                            register float y0 __asm__("$f0") = y[0];
+                            register float y1 __asm__("$f1") = y[1];
+                            register float y2 __asm__("$f2") = y[2];
+                            if (x0 == y0 && x1 == y1 && x2 == y2) {
+                                if (start[0] < 0) {
+                                    start[0] = k;
+                                    start[1] = l;
+                                } else {
+                                    end[0] = k;
+                                    end[1] = l;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    if (end[0] >= 0)
+                        break;
+                }
+            }
+            if (start[0] < 0)
+                continue;
+            /* Orient the common edge in opposite directions. */
+            if (end[0] >= 0) {
+                int inc = start[0] + 1;
+                int next = 0;
+                register int one __asm__("$10") = 1;
+                register int prev __asm__("$6");
+                register int reverseA __asm__("$5");
+                register int reverseB __asm__("$4");
+                __asm__("" : "+r"(next), "+r"(one));
+                if (inc < a->count)
+                    next = inc;
+                reverseA = one;
+                __asm__("" : "+r"(reverseA), "+r"(next));
+                if (end[0] == next)
+                    reverseA = 0;
+                prev = POLY_PREV(b, start[1]);
+                reverseB = one;
+                __asm__("" : "+r"(reverseB), "+r"(prev) : "r"(end[1]));
+                if (end[1] == prev)
+                    reverseB = 0;
+                if (reverseA) {
+                    if (reverseB) {
+                        int s = start[1], t = start[0];
+                        start[0] = end[0];
+                        end[0] = t;
+                        start[1] = end[1];
+                        end[1] = s;
+                    } else
+                        start[0] = start[1] = end[0] = end[1] = -1;
+                } else if (reverseB)
+                    start[0] = start[1] = end[0] = end[1] = -1;
+            }
+            if (start[0] < 0 || end[0] < 0)
+                continue;
+            /* Reject concave joins and omit straight corners. */
+            p = verts[a->indices[start[0]]];
+            __asm__("" : "+r"(p));
+            q = verts[b->indices[end[1]]];
+            {
+                int next = POLY_NEXT(a, start[0]);
+                int prev = POLY_PREV(a, start[0]);
+                ap = prev != end[0] ? verts[a->indices[prev]] : verts[a->indices[next]];
+            }
+            {
+                int next = POLY_NEXT(b, start[1]);
+                int prev = POLY_PREV(b, start[1]);
+                bp = prev != end[1] ? verts[b->indices[prev]] : verts[b->indices[next]];
+            }
+            {
+                register int next __asm__("$2") = POLY_NEXT(a, end[0]);
+                int prev = POLY_PREV(a, end[0]);
+                __asm__("" : : "r"(next));
+                aq = prev != start[0] ? verts[a->indices[prev]] : verts[a->indices[next]];
+            }
+            {
+                register int next __asm__("$2") = POLY_NEXT(b, end[1]);
+                int prev = POLY_PREV(b, end[1]);
+                __asm__("" : : "r"(next));
+                bq = prev != start[1] ? verts[b->indices[prev]] : verts[b->indices[next]];
+            }
+            __asm__("" : "+r"(q), "+r"(aq), "+r"(bq));
+            POLY_CORNER(p, bp, ap, straight);
+            if (!(POLY_DOT(na, cross) >= 0) && !straight)
+                continue;
+            skip[0] = straight;
+            POLY_CORNER(q, aq, bq, straight);
+            if (!(POLY_DOT(na, cross) >= 0) && !straight)
+                continue;
+            {
+                int off = merge->numIndices;
+                count = 0;
+                skip[1] = straight;
+                dst->polys[merge->numPolys].indices = &dst->polys->indices[off];
+            }
+            for (k = end[0]; k != start[0]; k = POLY_NEXT(a, k))
+                if (!skip[1] || k != end[0])
+                    dst->polys[merge->numPolys].indices[count++] = a->indices[k];
+            for (k = start[1]; k != end[1]; k = POLY_NEXT(b, k))
+                if (!skip[0] || k != start[1])
+                    dst->polys[merge->numPolys].indices[count++] = b->indices[k];
+            dst->polys[merge->numPolys].normal[0] = a->normal[0];
+            dst->polys[merge->numPolys].normal[1] = a->normal[1];
+            dst->polys[merge->numPolys].normal[2] = a->normal[2];
+            dst->polys[merge->numPolys].count = count;
+            merge->numIndices += count;
+            a->count = 0;
+            b->count = 0;
+            merge->numPolys++;
+            changed = merged = 1;
+            break;
+        }
+        if (!merged) {
+            dst->polys[merge->numPolys].indices = &dst->polys->indices[merge->numIndices];
+            for (k = 0; k < src->polys[i].count; k++)
+                dst->polys[merge->numPolys].indices[k] = src->polys[i].indices[k];
+            dst->polys[merge->numPolys].normal[0] = src->polys[i].normal[0];
+            dst->polys[merge->numPolys].normal[1] = src->polys[i].normal[1];
+            dst->polys[merge->numPolys].normal[2] = src->polys[i].normal[2];
+            dst->polys[merge->numPolys].count = src->polys[i].count;
+            merge->numIndices += src->polys[i].count;
+            merge->numPolys++;
+        }
+    }
+    dst->index = merge->numPolys;
+    return changed;
+}
+#undef POLY_NEXT
+#undef POLY_PREV
+#undef POLY_DOT
+#undef POLY_CORNER
+
+#undef POLY_NORMALIZE
+
+
+/* The EE scheduler keeps the second bounds address in a register.
+   Delay a compiler instruction until its corresponding operand is ready. */
+#define CH_STEP(op,args) ".macro " #op " " #args "\n.purgem " #op "\n"
+#define CH_SAVE(op,name) CH_STEP(op,name:vararg) \
+    ".macro " #name "\n.purgem " #name "\n" #op " \\" #name "\n.endm\n"
+#define CH_END4 ".endm\n.endm\n.endm\n.endm\n"
+__asm__(CH_STEP(addu,tmp base offset)
+        CH_STEP(sd,first:vararg) "sd \\first\n"
+        CH_SAVE(sd,saveMerge)
+        CH_STEP(daddu,buffer:vararg)
+        "daddu \\buffer\nsaveMerge\naddu $17,\\base,\\offset\n"
+        CH_STEP(daddu,merge:vararg) "daddu \\merge\n"
+        CH_STEP(daddu,dst src zero)
+        CH_SAVE(sd,saveHigh)
+        CH_STEP(daddu,source:vararg) "daddu \\source\nsaveHigh\n"
+        CH_SAVE(sd,saveIndex)
+        CH_STEP(daddu,pass:vararg) "daddu \\pass\nsaveIndex\n"
+        CH_SAVE(sd,saveLast)
+        CH_STEP(li,stride:vararg) "li \\stride\nsaveLast\n"
+        CH_SAVE(sd,saveSecond)
+        CH_STEP(li,sentinel:vararg) "li \\sentinel\nsaveSecond\n"
+        CH_STEP(sw,spill addr)
+        /* Recompute the address at each use instead of spilling it. */
+        ".macro chunkFrame\n.macro lw reg,slot\n.purgem lw\n"
+        ".ifc \\slot,\\addr\naddu \\reg,\\base,\\offset\n"
+        ".ifc \\reg,$12\n.purgem chunkFrame\n.endif\n"
+        ".else\nlw \\reg,\\slot\nchunkFrame\n.endif\n.endm\n.endm\n"
+        CH_STEP(lw,geom geomSlot)
+        CH_STEP(lw,chunk:vararg) "lw \\chunk\nlw $2,\\geomSlot\n"
+        CH_STEP(lw,packets pointer)
+        CH_STEP(lw,vertex:vararg) "lw \\vertex\nlw \\packets,0($2)\nchunkFrame\n"
+        CH_END4 CH_END4 CH_END4 CH_END4 ".endm\n.endm\n.endm\n");
+
+/* Interleave the buffer swap, argument loads and count resets. */
+__asm__(CH_STEP(xor,srcTest:vararg) "xor \\srcTest\n"
+        CH_SAVE(sw,clearPolys)
+        CH_SAVE(daddu,defaultSrc)
+        CH_SAVE(sw,clearIndices)
+        CH_SAVE(movn,selectSrc)
+        CH_STEP(daddu,nextBuffer:vararg) "daddu \\nextBuffer\ndefaultSrc\n"
+        CH_SAVE(lw,readCount)
+        CH_STEP(xor,dstTest:vararg) "xor \\dstTest\nselectSrc\n"
+        CH_STEP(daddu,defaultDst:vararg) "daddu \\defaultDst\nreadCount\n"
+        CH_STEP(mult,bytes count stride)
+        CH_STEP(movn,selectDst:vararg) "movn \\selectDst\nclearPolys\n"
+        CH_SAVE(sw,storePolys)
+        CH_STEP(addu,indices size buffer)
+        CH_SAVE(sw,storeIndices)
+        CH_SAVE(lw,readChunk)
+        CH_STEP(daddu,mergeArg:vararg) "daddu \\mergeArg\nclearIndices\n"
+        ".set push\n.set arch=r5900\nmult $3,\\count,\\stride\n.set pop\n"
+        CH_STEP(lw,geom geomSlot)
+        CH_SAVE(daddu,dstArg)
+        CH_SAVE(lw,readFirst)
+        CH_STEP(daddu,srcArg:vararg)
+        "daddu \\srcArg\nreadChunk\nlw $5,\\geomSlot\nreadFirst\n"
+        "addu \\indices,$3,\\buffer\n"
+        CH_STEP(lw,xyz pointer) "lw $3,4($5)\n"
+        CH_STEP(mult,vertexOffset:vararg)
+        "mult \\vertexOffset\nstorePolys\nstoreIndices\ndstArg\n"
+        CH_STEP(sq,saveBuf:vararg) "sq \\saveBuf\n"
+        CH_STEP(sq,saveSrc:vararg) "sq \\saveSrc\n"
+        CH_SAVE(sq,saveBounds)
+        CH_SAVE(jal,mergeCall)
+        CH_STEP(addu,vertices xyzReg displacement)
+        "addu \\vertices,$3,\\displacement\nmergeCall\nchunkFrame\n"
+        ".set push\n.set arch=r5900\nsaveBounds\n.set pop\n"
+        CH_END4 CH_END4 CH_END4 CH_END4 CH_END4 CH_END4 ".endm\n.endm\n.endm\n");
+#undef CH_END4
+#undef CH_SAVE
+#undef CH_STEP
+
+void obMergeChunkPolys(ObMerge *merge, ObGeometry *geom, int *chunk, ObChunkBounds *bounds)
+{
+    ObChunkBounds a, b;
+    char *buffer = 0;
+    register ObChunkBounds *dst __asm__("$17") = &b;
+    ObChunkBounds *src = &a;
+    int pass, i, j;
+
+    for (pass = 0; pass < 2; pass++) {
+        int (*packet)[4];
+        float (*v)[3];
+        int index;
+        merge->numPolys = 0;
+        merge->numIndices = 0;
+        index = 0;
+        packet = geom->packets + chunk[1];
+        v = geom->xyz + chunk[3];
+        do {
+            int n = ((*packet)[0] & 0x7fff) - 2;
+            int flip = ((unsigned)(*packet)[0] >> 16) & 1;
+            while (n--) {
+                if (pass == 1) {
+                    float u[3], w[3], normal[3];
+                    float *p = flip ? v[2] : v[1];
+                    float *q = flip ? v[1] : v[2];
+                    int first = flip ? index + 2 : index + 1;
+                    int second = flip ? index + 1 : index + 2;
+                    u[0] = p[0] - v[0][0];
+                    u[1] = p[1] - v[0][1];
+                    u[2] = p[2] - v[0][2];
+                    w[0] = q[0] - v[0][0];
+                    w[1] = q[1] - v[0][1];
+                    w[2] = q[2] - v[0][2];
+                    normal[0] = u[1]*w[2] - u[2]*w[1];
+                    normal[1] = u[2]*w[0] - u[0]*w[2];
+                    normal[2] = u[0]*w[1] - u[1]*w[0];
+                    {
+                        float inv = 1.0f / sqrtf(normal[0]*normal[0] + normal[1]*normal[1] + normal[2]*normal[2]);
+                        normal[0] *= inv;
+                        normal[1] *= inv;
+                        normal[2] *= inv;
+                    }
+                    dst->polys[merge->numPolys].indices = dst->polys->indices + merge->numIndices;
+                    dst->polys[merge->numPolys].count = 3;
+                    dst->polys[merge->numPolys].indices[0] = index;
+                    dst->polys[merge->numPolys].indices[1] = first;
+                    dst->polys[merge->numPolys].indices[2] = second;
+                    dst->polys[merge->numPolys].normal[0] = normal[0] * 32767.0f;
+                    dst->polys[merge->numPolys].normal[1] = normal[1] * 32767.0f;
+                    dst->polys[merge->numPolys].normal[2] = normal[2] * 32767.0f;
+                }
+                merge->numPolys++;
+                merge->numIndices += 3;
+                index++;
+                v++;
+                flip = 1 - flip;
+            }
+            index += 2;
+            v += 2;
+            if ((*packet)[0] & 0x8000) break;
+            packet++;
+        } while (1);
+        if (!merge->numPolys)
+            return;
+        if (!pass) {
+            if (!merge->pass) {
+                int size = (merge->numPolys * sizeof(ObPolygon) + merge->numIndices + 15) & 0xfffffff0U;
+                if (size > merge->size)
+                    merge->size = size;
+                return;
+            }
+            dst->index = merge->numPolys;
+            buffer = merge->first;
+            dst->polys = (ObPolygon *)buffer;
+            dst->polys->indices = (unsigned char *)(dst->polys + merge->numPolys);
+        }
+    }
+    do {
+        buffer = buffer == merge->first ? merge->second : merge->first;
+        dst = dst == &a ? &b : &a;
+        src = src == &a ? &b : &a;
+        merge->numPolys = 0;
+        merge->numIndices = 0;
+        dst->polys = (ObPolygon *)buffer;
+        dst->polys->indices = (unsigned char *)(dst->polys + src->index);
+        __asm__("" : : : "memory");
+    } while (obMergePolys(merge, dst, src, src, geom->xyz + chunk[3]));
+    src = src == &a ? &b : &a;
+    if (merge->pass == 1) {
+        merge->outputSize += (merge->numPolys * sizeof(ObPolygon) + merge->numIndices + 15) & 0xfffffff0U;
+        return;
+    }
+    bounds->polys = (ObPolygon *)((char *)merge->output + merge->outputSize);
+    bounds->polys->indices = (unsigned char *)(bounds->polys + merge->numPolys);
+    merge->outputSize += (merge->numPolys * sizeof(ObPolygon) + merge->numIndices + 15) & 0xfffffff0U;
+    bounds->index = src->index;
+    merge->numIndices = 0;
+    for (i = 0; i < src->index; i++) {
+        bounds->polys[i].count = src->polys[i].count;
+        bounds->polys[i].normal[0] = src->polys[i].normal[0];
+        bounds->polys[i].normal[1] = src->polys[i].normal[1];
+        bounds->polys[i].normal[2] = src->polys[i].normal[2];
+        bounds->polys[i].indices = bounds->polys->indices + merge->numIndices;
+        merge->numIndices += src->polys[i].count;
+        for (j = 0; j < src->polys[i].count; j++)
+            bounds->polys[i].indices[j] = src->polys[i].indices[j];
+    }
+}
+
+void obCalcChunkBounds(ObGeometry *geometry, ObChunkRange *chunk, struct ObBounds *bounds) {
+    register int first __asm__("$3") = chunk->firstPacket;
+    float lo[4], hi[4], sum[4];
+    register int (*packet)[4] __asm__("$5") = geometry->packets + first;
+    float (*vertex)[3] = geometry->xyz + chunk->firstVertex;
+    register int flags __asm__("$10");
+    register int count __asm__("$3");
+    register int end __asm__("$2");
+    int i;
+    float *high;
+    register float *total __asm__("$12");
+    register int last __asm__("$2");
+
+    lo[0] = lo[1] = lo[2] = 1.0e30f;
+    hi[0] = hi[1] = hi[2] = -1.0e30f;
+    sum[0] = sum[1] = sum[2] = 0.0f;
+    __asm__("" : : "m"(lo[0]), "m"(hi[0]), "m"(sum[0]));
+
+    high = hi;
+    total = sum;
+    __asm__("" : : "r"(bounds), "r"(vertex + 1));
+    do {
+        __asm__("lw %0,0(%2)\n\tli %1,-1" : "=r"(flags), "=r"(end) : "r"(packet));
+        count = (flags & 0x7fff) - 1;
+        packet++;
+        if (count != end) do {
+            register int next __asm__("$9") = count - 1;
+            register float *c __asm__("$4") = total;
+            register float *b __asm__("$3") = high;
+            register float *a __asm__("$2") = lo;
+            float *v = *vertex;
+            for (i = 2; i >= 0; i--) {
+                if (*v < *a) *a = *v;
+                if (*v > *b) *b = *v;
+                *c += *v;
+                b++;
+                a++;
+                v++;
+                c++;
+            }
+            vertex++;
+            __asm__("" : "+r"(next));
+            count = next;
+            end = -1;
+        } while (count != end);
+        __asm__("andi %0,%1,0x8000" : "=r"(last) : "r"(flags));
+    } while (!last);
+    for (i = 0; i < 3; i++) {
+        bounds->min[i] = lo[i];
+        bounds->max[i] = hi[i];
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/ob/ob.c.0/lit4.0084_00ac.s\"");
+#else
+__asm__(".include \"asm/data/ob/ob.c.0/lit4.0090_00c0.s\"");
+#endif
+
+void memFree(void *ptr);
+void exit(int code);
+
+void obCalcPartBounds(ObPart *p, void *bounds)
+{
+    ObMerge merge;
+    ObGeometry *geometry;
+    int *first, *chunk;
+    int n, i;
+    ObChunkBounds *entry;
+    if (bounds) {
+        first = ((int **)p)[3];
+        geometry = (ObGeometry *)((char *)p + 44);
+    } else {
+        first = ((int **)p)[2];
+        geometry = (ObGeometry *)((char *)p + 20);
+    }
+    n = 0;
+    for (chunk = first; chunk && chunk[5] >= 0; chunk += 6)
+        n++;
+    if (!n) {
+        ((ObChunkBounds **)p)[19] = 0;
+        return;
+    }
+    entry = memAlloc((n * sizeof(*entry) + 15) & ~15, 1);
+    if (!entry)
+        exit(1);
+    ((ObChunkBounds **)p)[19] = entry;
+    for (i = 0; i < n; i++)
+        ((ObChunkBounds **)p)[19][i].mode = bounds;
+    for (chunk = first, entry = ((ObChunkBounds **)p)[19]; chunk[5] >= 0; chunk += 6, entry++)
+        obCalcChunkBounds(geometry, (ObChunkRange *)chunk, &entry->bounds);
+    for (i = 0; i < n; i++)
+        ((ObChunkBounds **)p)[19][i].index = -1;
+    merge.pass = 0;
+    merge.size = 0;
+    merge.outputSize = 0;
+    for (chunk = first, entry = ((ObChunkBounds **)p)[19]; chunk[5] >= 0; chunk += 6, entry++)
+        obMergeChunkPolys(&merge, geometry, chunk, entry);
+    merge.pass = 1;
+    merge.first = memAlloc((merge.size * 2 + 15) & 0xfffffff0U, 0);
+    merge.second = merge.first + merge.size;
+    for (chunk = first, entry = ((ObChunkBounds **)p)[19]; chunk[5] >= 0; chunk += 6, entry++)
+        obMergeChunkPolys(&merge, geometry, chunk, entry);
+    merge.pass = 2;
+    merge.output = memAlloc(merge.outputSize, 1);
+    merge.outputSize = 0;
+    for (chunk = first, entry = ((ObChunkBounds **)p)[19]; chunk[5] >= 0; chunk += 6, entry++)
+        obMergeChunkPolys(&merge, geometry, chunk, entry);
+    memFree(merge.first);
+}
+void obCalcBounds(ObModel *ob, void *bounds) {
+    int n = ob->numparts;
+    ObPart *p = (ObPart *)ob - n;
+    int i = n - 1;
+    if (n != 0) {
+        do {
+            obCalcPartBounds(p, bounds);
+            p++;
+        } while (--i != -1);
+    }
+}
+typedef struct {
+    char *w[20];
+} RlPart;
+#define RL(f) if (f) f += base
+void obRelocate(ObModel *ob, int base)
+{
+    int i;
+    RlPart *parts = (RlPart *)ob - ob->numparts;
+    for (i = 0; i < ob->numparts; i++) {
+        RL(parts[i].w[2]);
+        RL(parts[i].w[5]);
+        RL(parts[i].w[6]);
+        RL(parts[i].w[7]);
+        RL(parts[i].w[8]);
+        RL(parts[i].w[9]);
+        RL(parts[i].w[10]);
+        RL(parts[i].w[3]);
+        RL(parts[i].w[11]);
+        RL(parts[i].w[12]);
+        RL(parts[i].w[13]);
+        RL(parts[i].w[14]);
+        RL(parts[i].w[15]);
+        RL(parts[i].w[16]);
+        RL(parts[i].w[4]);
+        RL(parts[i].w[18]);
+        parts[i].w[19] = 0;
+    }
+}
+#undef RL
+void obPreloadTextures(int id) {
+    ObPreloadInfo *p = preloadGetOb(id);
+    if (p != 0) {
+        int *base = p->data;
+        ObTexInfo *tex = (ObTexInfo *)(base[0] + (unsigned int)base);
+        ObPreloadTail *tail = (ObPreloadTail *)(base[1] + (unsigned int)base);
+        if (!(tex->flags & 0x10000000)) {
+            int i;
+            for (i = 0; tex[i].offset != -1; i++) {
+                preloadPass2AddTexNum(tex[i].offset, (int)&tex[i], 0);
+            }
+            tail->preloaded = 1;
+        }
+    }
+}
+void obLoadSetClip(int clip) {
+    doclip = clip;
+}
+void texinfoRelocate(ObTexInfo *info, int base) {
+    int i = 0;
+    while (info[i].offset != -1) {
+        if (info[i].flags & 0x10000000) {
+            info[i].offset += base;
+        }
+        i++;
+    }
+}
+void obResetTextures(void) {
+    tbuffers[0] = 0;
+    tbuffers[1] = 0;
+    tbuffers[2] = 0;
+    tbuffers[3] = 0;
+    emResetTexBuffer(1);
+    emResetTexBuffer(2);
+    emResetTexBuffer(3);
+    emResetTexBuffer(4);
+}
+void emSelectTexBuffer(int buf);
+void emLoadTextureAddr(int offset, ObTexInfo *entry, ObTexInfo *target);
+void emLoadTextureNum(int offset, ObTexInfo *entry, ObTexInfo *target);
+void bcopy(const void *src, void *dst, unsigned size);
+
+void obLoadTextures(void *ob)
+{
+    ObTex *tex = ob;
+    register ObTexInfo *list __asm__("$16") = tex->texlist;
+    int i;
+    if (list->flags & 0x10000000) {
+        int bytes;
+        int j;
+        for (j = 0; list[j].offset != -1; j++) {
+        }
+        bytes = (j + 1) * sizeof(ObTexInfo);
+        if (!((ObTexInfo **)tex)[4])
+            ((ObTexInfo **)tex)[4] = memAlloc(bytes, 1);
+        bcopy(list, ((ObTexInfo **)tex)[4], bytes);
+        tex->buf = -1;
+        list = ((ObTexInfo **)tex)[4];
+        {
+            int k;
+            for (k = 0; k < 4; k++) {
+                if (!tbuffers[k])
+                    tex->buf = k + 1;
+            }
+        }
+        emSelectTexBuffer(tex->buf);
+        {
+            register int first __asm__("$3");
+            register int slot __asm__("$2") = tex->buf - 1;
+            ((int *)tbuffers)[slot] = 1;
+            first = list[0].offset;
+
+            for (i = 0; first != -1; first = list[++i].offset)
+                emLoadTextureAddr(list[i].offset, &list[i], &list[i]);
+        }
+        emSelectTexBuffer(0);
+    } else {
+        tex->buf = 0;
+        ((ObTexInfo **)tex)[4] = 0;
+        for (i = 0; list[i].offset != -1; i++)
+            emLoadTextureNum(list[i].offset, &list[i], &list[i]);
+    }
+    tex->unk24 = 1;
+}
+void obFreeTextures(ObTex *tex) {
+    tex->unk24 = 0;
+    emResetTexBuffer(tex->buf);
+    tbuffers[tex->buf - 1] = 0;
+}
+void *obLoad(int id) {
+    ObPreloadInfo *pre = preloadGetOb(id);
+    int *buf;
+    ObTex *ob;
+    if (pre != 0) {
+        buf = pre->data;
+    } else {
+        buf = (int *)fileGetMem(id);
+        if (buf == 0) {
+            buf = (int *)fileLoad(id, 1, 0);
+        }
+    }
+    ob = (ObTex *)(buf[1] + (int)buf);
+    ob->texlist = (void *)(buf[0] + (int)buf);
+    texinfoRelocate((ObTexInfo *)ob->texlist, (int)buf);
+    obRelocate((ObModel *)ob, (int)buf);
+    if (!(((ObTexInfo *)ob->texlist)->flags & 0x10000000)) {
+        obLoadTextures(ob);
+    }
+    obPrecalcGfxDataCall((ObModel *)ob);
+    return ob;
+}
+typedef struct {
+    int (*packets)[4];
+    float (*xyz)[3];
+    int (*st)[4];
+    int *rgba, *indices;
+    float (*normals)[3];
+} ObDmaGeometry;
+
+typedef struct {
+    int texture, firstPacket, packets, start, vertices, format;
+} ObVifChunk;
+
+typedef struct {
+    unsigned char type;
+    unsigned char pad[7];
+    ObVifChunk *chunks[2];
+    int pad10;
+    ObDmaGeometry geometry[2];
+    unsigned char pad44[12];
+} ObVifPart;
+
+extern int ucode_loadgif[6], ucode_loadxyzw[6], ucode_loadst[6];
+extern int ucode_loadrgba[6], ucode_loadnorm[6], ucode_loadbind[6];
+
+#define VIF_UNPACK(table, op, count) \
+    *dst++ = 0; \
+    *dst++ = 0; \
+    *dst++ = 0x01000404; \
+    *dst++ = (op) | ((count) << 16) | table[chunk->format]
+
+void partPrecalcVifData(ObModel *ob, int part, int buffer)
+{
+    ObVifPart *p = (ObVifPart *)ob - ob->numparts + part;
+    ObVifChunk *chunk = buffer ? p->chunks[1] : p->chunks[0];
+    int n = 0;
+    int *data = 0;
+    int i;
+
+    if (chunk) {
+        ObVifChunk *end;
+        for (end = chunk; end->format >= 0; end++)
+            n++;
+        if (p->type == 0) {
+            data = memAlloc(n * 80, 1);
+            for (i = 0; i < n; i++, chunk++) {
+                int *dst = data + i * 20;
+                VIF_UNPACK(ucode_loadgif, 0x6c008000, chunk->packets);
+                VIF_UNPACK(ucode_loadxyzw, 0x68008000, (chunk->vertices + 3) & ~3U);
+                VIF_UNPACK(ucode_loadst, 0x6c008000, chunk->vertices);
+                VIF_UNPACK(ucode_loadrgba, 0x6e008000, (chunk->vertices + 3) & ~3U);
+                if (chunk->format == 3) {
+                    VIF_UNPACK(ucode_loadnorm, 0x68008000, (chunk->vertices + 3) & ~3U);
+                }
+            }
+        } else if (p->type >= 1 && p->type <= 3) {
+            data = memAlloc(n * 96, 1);
+            for (i = 0; i < n; i++, chunk++) {
+                int *dst = data + i * 24;
+                VIF_UNPACK(ucode_loadgif, 0x6c008000, chunk->packets);
+                VIF_UNPACK(ucode_loadxyzw, 0x68008000, (chunk->vertices + 3) & ~3U);
+                VIF_UNPACK(ucode_loadbind, 0x6e008000, (chunk->vertices + 3) & ~3U);
+                VIF_UNPACK(ucode_loadst, 0x6c008000, chunk->vertices);
+                VIF_UNPACK(ucode_loadrgba, 0x6e008000, (chunk->vertices + 3) & ~3U);
+                if (chunk->format == 4) {
+                    VIF_UNPACK(ucode_loadnorm, 0x68008000, (chunk->vertices + 3) & ~3U);
+                }
+            }
+        }
+    }
+    ((int **)ob->vifData[buffer])[part] = data;
+}
+#undef VIF_UNPACK
+
+typedef struct {
+    unsigned short count;
+    unsigned char pad, type;
+    void *address;
+    int extra[2];
+} ObDmaTag;
+
+typedef struct {
+    int pad[8];
+    void *commands;
+    int pad24;
+} ObTexture;
+
+typedef struct {
+    int pad;
+    ObTexture *textures;
+} ObTextureBuffer;
+
+extern ObDmaTag *gfxtag;
+extern ObTextureBuffer *thistexbuf;
+extern int startucode[6][8];
+void dlPushDmaTag(ObDmaTag *tags);
+void dlPopDmaTag(void);
+
+#define OB_REF(addr, size) { \
+    void *pointer = (addr); \
+    int qwc = (size); \
+    gfxtag->type = 0x30; \
+    gfxtag->address = pointer; \
+    gfxtag->count = qwc; \
+    gfxtag++; \
+}
+#define OB_STREAM(addr, size) { \
+    OB_REF(commands, 1); \
+    OB_REF(addr, size); \
+    commands += 4; \
+}
+#define OB_DMA_LIST(tags, normalFormat, stride, bind) { \
+    ObVifChunk *end = chunk; \
+    int n = 0; \
+    for (; end->format >= 0; end++) { \
+        n += tags; \
+        if (end->format == normalFormat) \
+            n += 2; \
+        if (end->texture >= 0) \
+            n++; \
+    } \
+    data = memAlloc((n + 1) * 16, 1); \
+    dlPushDmaTag(data); \
+    for (; chunk->format >= 0; chunk++, i++) { \
+        int *commands = vif + i * stride; \
+        OB_STREAM((void *)(chunk->firstPacket * 16 + (int)g->packets), chunk->packets); \
+        OB_STREAM((void *)(chunk->start * 12 + (int)g->xyz), (((chunk->vertices + 3) & ~3U) * 3) >> 2); \
+        if (bind) { \
+            OB_STREAM((void *)(chunk->start * 4 + (int)g->indices), (chunk->vertices + 3) >> 2); \
+        } \
+        OB_STREAM((void *)(chunk->start * 16 + (int)g->st), chunk->vertices); \
+        OB_STREAM((void *)(chunk->start * 4 + (int)g->rgba), (chunk->vertices + 3) >> 2); \
+        if (chunk->format == normalFormat) { \
+            OB_STREAM((void *)(chunk->start * 12 + (int)g->normals), (((chunk->vertices + 3) & ~3U) * 3) >> 2); \
+        } \
+        if (chunk->texture >= 0) { \
+            int index = textures[chunk->texture].offset; \
+            if (index < 0) \
+                index = 0; \
+            OB_REF(thistexbuf->textures[index].commands, 8); \
+        } \
+        { \
+            int (*program)[8] = startucode; \
+            if (!bind && chunk->format == 3 && !doclip) { \
+                __asm__("" : "+r"(program)); \
+                OB_REF(program[5], 1); \
+            } else { \
+                if (bind) __asm__ volatile("" : "+m"(gfxtag)); \
+                OB_REF(startucode[chunk->format], 1); \
+            } \
+        } \
+    } \
+    dlPopDmaTag(); \
+}
+
+void partPrecalcDmaData(ObModel *ob, int part, int buffer)
+{
+    ObVifPart *p = (ObVifPart *)ob - ob->numparts + part;
+    ObVifChunk *chunk = buffer ? p->chunks[1] : p->chunks[0];
+    ObDmaGeometry *g = buffer ? &p->geometry[1] : &p->geometry[0];
+    ObTexInfo *textures = ob->textureOverride;
+    ObDmaTag *data = 0;
+    int *vif;
+    int i;
+    if (!textures)
+        textures = ob->textures;
+    if (lvlevelnum == 102) {
+        ((ObDmaTag **)ob->dmaData[buffer])[part] = 0;
+        return;
+    }
+    vif = ((int **)ob->vifData[buffer])[part];
+    if (chunk) {
+        i = 0;
+        if ((signed char)p->type == 0) {
+            OB_DMA_LIST(9, 3, 20, 0);
+        } else if (p->type >= 1 && p->type <= 3) {
+            OB_DMA_LIST(11, 4, 24, 1);
+        }
+    }
+    ((ObDmaTag **)ob->dmaData[buffer])[part] = data;
+}
+#undef OB_DMA_LIST
+#undef OB_STREAM
+#undef OB_REF
+
+void partPrecalcVifData(ObModel *ob, int part, int buffer);
+void partPrecalcDmaData(ObModel *ob, int part, int buffer);
+
+void obPrecalcGfxData(ObModel *ob) {
+    int part = 0;
+    int mask;
+    __asm__("lui %0,0xffff\n\tori %0,%0,0xfff0" : "=r"(mask));
+    ob->vifData[0] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
+    ob->vifData[1] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
+    ob->dmaData[0] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
+    ob->dmaData[1] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
+    for (; part < ob->numparts;) {
+        partPrecalcVifData(ob, part, 0);
+        partPrecalcVifData(ob, part, 1);
+        partPrecalcDmaData(ob, part, 0);
+        partPrecalcDmaData(ob, part++, 1);
+    }
+}
+typedef struct {
+    int pad[3], start, size, last;
+} ObDmaEntry;
+
+typedef struct {
+    int pad[2];
+    ObDmaEntry *entries[2];
+    int pad10[4];
+    int *data0;
+    int pad24[5];
+    int *data1;
+    int pad3c[5];
+} ObDmaPart;
+
+typedef struct {
+    ObModel *model;
+    int pad[62];
+    int **dma[2][2];
+    int **data[2][2];
+    int active;
+} ObDoubleBuffer;
+
+#define BUILD_DMA(frame, side, field) { \
+    register int *savedDma __asm__("$21") = ((int **)inst->model->dmaData[side])[i]; \
+    ((int **)inst->model->dmaData[side])[i] = 0; \
+    part->field = memAlloc(bytes, 1); \
+    partPrecalcDmaData(inst->model, i, side); \
+    inst->dma[frame][side][i] = ((int **)inst->model->dmaData[side])[i]; \
+    inst->data[frame][side][i] = part->field; \
+    ((int **)inst->model->dmaData[side])[i] = savedDma; \
+    part->field = savedData; \
+}
+
+#define BUILD_SIDE(side, field) { \
+    if (part->entries[side]) { \
+        ObDmaEntry *entry = part->entries[side]; \
+        register int *savedData __asm__("$22"); \
+        int bytes; \
+        int *old; \
+        if (entry->last >= 0) { \
+            while (entry[1].last >= 0) \
+                entry++; \
+        } else if (side == 0) { \
+            __asm__ volatile ("" : : "r"(i * 4)); \
+        } \
+        old = part->field; \
+        __asm__("daddu %0,%1,$0" : "=r"(savedData) : "r"(old)); \
+        bytes = ((entry->start + entry->size) * 4 + 15) & 0xfffffff0U; \
+        BUILD_DMA(0, side, field); \
+        BUILD_DMA(1, side, field); \
+    } else { \
+        inst->dma[0][side][i] = 0; \
+        inst->data[0][side][i] = 0; \
+        inst->dma[1][side][i] = 0; \
+        inst->data[1][side][i] = 0; \
+    } \
+}
+
+void obPrecalcDbufGfxData(ObDoubleBuffer *input)
+{
+    ObDoubleBuffer *inst = input;
+    ObDmaPart *parts = (ObDmaPart *)inst->model - inst->model->numparts;
+    int i;
+#define ALLOC_TABLE() memAlloc((inst->model->numparts * 4 + 15) & 0xfffffff0U, 1)
+    inst->dma[0][0] = ALLOC_TABLE();
+    inst->dma[0][1] = ALLOC_TABLE();
+    inst->dma[1][0] = ALLOC_TABLE();
+    inst->dma[1][1] = ALLOC_TABLE();
+    inst->data[0][0] = ALLOC_TABLE();
+    inst->data[0][1] = ALLOC_TABLE();
+    inst->data[1][0] = ALLOC_TABLE();
+    inst->data[1][1] = ALLOC_TABLE();
+#undef ALLOC_TABLE
+    inst->active = 1;
+    for (i = 0; i < inst->model->numparts; i++) {
+        ObDmaPart *part = &parts[i];
+        BUILD_SIDE(0, data0);
+        BUILD_SIDE(1, data1);
+    }
+}
+#undef BUILD_SIDE
+#undef BUILD_DMA
+typedef struct {
+    int offset;
+    int pad4[4];
+    int last;
+} PsTexEntry;
+typedef struct {
+    signed char type;
+    signed char matrix;
+    unsigned char pad2;
+    signed char child;
+    signed char next;
+    unsigned char pad5[3];
+    PsTexEntry *tex0;
+    PsTexEntry *tex1;
+    unsigned char pad10[80 - 16];
+} PsPart;
+void partSetTextureOffset(ObModel *ob, int idx, int off)
+{
+    PsPart *part = (PsPart *)ob - ob->numparts + idx;
+    PsTexEntry *t0, *t1;
+    if (part->tex0) {
+        t0 = part->tex0;
+        for (; t0->last >= 0; t0++) {
+            if (t0->offset >= 0) {
+                t0->offset += off;
+            }
+        }
+    }
+    if (part->tex1) {
+        t1 = part->tex1;
+        for (; t1->last >= 0; t1++) {
+            if (t1->offset >= 0) {
+                t1->offset += off;
+            }
+        }
+    }
+    if (part->child >= 0 && part->type != 3) {
+        partSetTextureOffset(ob, part->child, off);
+    }
+    if (part->next >= 0) {
+        partSetTextureOffset(ob, part->next, off);
+    }
+}
+void obSetTexList(ObTex *tex, void *list) {
+    partSetTextureOffset2(tex, 0);
+    tex->texlist = list;
+}
+void partTransform(void *a, int b, int c, void *d);
+void partColour(void *a, int b, int c, void *d);
+
+void matrixVecMul(void *matrix, void *vector);
+
+void partTransform(void *a, int idx, int option, void *mat)
+{
+    struct {
+        ObModel *ob;
+        int alt;
+        ObGeometry *geometry;
+    } local;
+    register void *matrix __asm__("$23") = mat;
+    local.ob = a;
+    local.alt = option;
+    __asm__("" : "+m"(local));
+nextPart: {
+    register ObModel *ob __asm__("$3") = local.ob;
+    register int countParts __asm__("$2") = ob->numparts;
+    register int size __asm__("$3") = 80;
+    register int offset __asm__("$4");
+    register int alt __asm__("$4");
+    register ObGeometry *second __asm__("$2");
+    register ObGeometry *first __asm__("$3");
+    __asm__("" : "+m"(local.ob) : "r"(countParts));
+    __asm__(".set push\n\t.set arch=r5900\n\tmult1 %0,%0,%1\n\t.set pop" : "+r"(countParts) : "r"(size));
+    __asm__(".set push\n\t.set arch=r5900\n\tmult %0,%1,%2\n\t.set pop"
+            : "=r"(offset)
+            : "r"(idx), "r"(size), "r"(countParts));
+    {
+        register ObModel *base __asm__("$3") = local.ob;
+        register char *start __asm__("$2") = (char *)base - countParts;
+        register ObPart *p __asm__("$21") = (ObPart *)(start + offset);
+        register int *chunk __asm__("$18");
+        int i;
+        __asm__("" : "+r"(p));
+        alt = local.alt;
+        chunk = alt ? ((int **)p)[3] : ((int **)p)[2];
+        __asm__("" : "+m"(local.alt));
+        second = (ObGeometry *)((char *)p + 20);
+        __asm__("" : "+r"(second));
+        alt = local.alt;
+        local.geometry = second;
+        __asm__("" : "+m"(local.geometry), "+r"(alt));
+        second = (ObGeometry *)((char *)p + 44);
+        first = local.geometry;
+        __asm__("movn %0,%1,%2" : "+r"(first) : "r"(second), "r"(alt));
+        local.geometry = first;
+        if (alt) {
+            for (i = 0; i < p->numlights; i++) {
+                float *v = (float *)((char *)&p->lights[i] + 8);
+                register int j __asm__("$17");
+                for (j = 4; j >= 0; j--, v += 3) {
+                    matrixVecMul(matrix, v);
+                    matrixVecMul(matrix, v + 15);
+                }
+            }
+            for (i = 0; i < (signed char)p->pad7[0]; i++)
+                matrixVecMul(matrix, ((float **)p)[18] + 3 * i);
+        }
+        if (chunk) {
+            while (chunk[5] >= 0) {
+                register int *next __asm__("$30") = chunk + 6;
+                register ObGeometry *geom __asm__("$2") = local.geometry;
+                register int firstVertex __asm__("$4") = chunk[3];
+                register int(*packets)[4] __asm__("$6") = geom->packets;
+                register int stride __asm__("$2") = 12;
+                register int(*packet)[4] __asm__("$19") = packets + chunk[1];
+                register float(*xyz)[3] __asm__("$5") = local.geometry->xyz;
+                register float(*vertex)[3] __asm__("$18") = (void *)((char *)xyz + firstVertex * stride);
+                register int flags __asm__("$2") = (*packet)[0];
+                register int count __asm__("$17") = flags & 0x7fff;
+                register int end __asm__("$20") = flags & 0x8000;
+                register int finished __asm__("$22") = 0;
+                do {
+                    if (count) {
+                        register int j __asm__("$16") = count;
+                        do {
+                            matrixVecMul(matrix, vertex);
+                            vertex++;
+                        } while (--j);
+                    }
+                    if (!end) {
+                        flags = (*++packet)[0];
+                        count = flags & 0x7fff;
+                        end = flags & 0x8000;
+                    } else {
+                        finished = 1;
+                    }
+                } while (!finished);
+                chunk = next;
+            }
+        }
+        if (p->child >= 0 && p->unk0 != 3)
+            partTransform(local.ob, p->child, local.alt, matrix);
+        idx = p->next;
+    }
+}
+    if (idx >= 0)
+        goto nextPart;
+}
+void obTransform(void *a, void *b) {
+    partTransform(a, 0, 0, b);
+    partTransform(a, 0, 1, b);
+}
+void partColour(void *a, int idx, int alt, void *colour)
+{
+    ObModel *ob = a;
+    register unsigned int col __asm__("$16") = (unsigned int)colour;
+    do {
+        register int stride __asm__("$3") = 80;
+        ObPart *p = (ObPart *)((char *)ob - ob->numparts * stride + idx * stride);
+        int *chunk = alt ? ((int **)p)[3] : ((int **)p)[2];
+        int *info;
+        int i;
+        __asm__("" : "+r"(col));
+        if (alt) {
+            for (i = 0; i < p->numlights; i++) {
+            }
+            info = (int *)p + 11;
+        } else {
+            info = (int *)p + 5;
+        }
+        if (chunk && chunk[5] >= 0) {
+            register unsigned int *colours __asm__("$25") = (unsigned int *)info[3];
+            do {
+                unsigned int *base = colours + chunk[3];
+                for (i = 0; i < chunk[4]; i++) {
+                    register unsigned int v __asm__("$3") = base[i];
+                    unsigned int alpha = ((v & 255) * (col >> 24)) >> 8;
+                    register unsigned int b __asm__("$4") = (((v >> 8) & 255) * ((col >> 16) & 255)) >> 8;
+                    register unsigned int g __asm__("$2") = (((v >> 16) & 255) * ((col >> 8) & 255)) >> 8;
+                    register unsigned int r __asm__("$5") = ((v >> 24) * (col & 255)) >> 8;
+                    r <<= 24;
+                    g <<= 16;
+                    __asm__("or %0,%0,%2\n\tor %1,%1,%3" : "+r"(g), "+r"(alpha) : "r"(b << 8), "r"(r));
+                    base[i] = alpha | g;
+                }
+                chunk += 6;
+            } while (chunk[5] >= 0);
+        }
+        if (p->child >= 0 && p->unk0 != 3)
+            partColour(a, p->child, alt, (void *)col);
+        idx = p->next;
+    } while (idx >= 0);
+}
+void obColour(void *a, void *b) {
+    partColour(a, 0, 0, b);
+    partColour(a, 0, 1, b);
+}
+typedef struct {
+    int *matrixToPart;
+    int pad04;
+    int boneMatrix[6];
+    int *partToBone;
+    void *matrices[2];
+    int pad2c;
+} ObBones;
+
+typedef struct {
+    unsigned char pad[16];
+    void *model;
+} ObSkeleton;
+
+typedef struct {
+    unsigned char pad04[4];
+    ObModel *model;
+    unsigned char pad08[8];
+    int skeleton;
+    ObBones *bones;
+} ObSkeletalModel;
+
+typedef struct {
+    unsigned char pad[88];
+    const ObSkeleton *skeleton;
+    ObBones *bones;
+} ObSkeletonInstance;
+
+void obInstResetOverride(ObInst *o);
+void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int secondary);
+
+ObInst *obInstNew(int *owner, ObSkeletalModel *model)
+{
+    ObInst *inst = 0;
+    ObModel *geometry = model->model;
+    int i;
+    int *words;
+    if (!((ObTex *)geometry)->unk24) {
+        obLoadTextures(geometry);
+        geometry = model->model;
+    }
+    if (!num_deleted_instances) {
+        inst = &((ObInst *)obinstances)[num_instances++];
+    } else {
+        for (i = 0; !inst && i < num_instances; i++) {
+            ObInst *candidate = &((ObInst *)obinstances)[i];
+            if (!*(ObModel **)candidate)
+                inst = candidate;
+        }
+        if (!inst) {
+            inst = &((ObInst *)obinstances)[num_instances++];
+            num_deleted_instances = 0;
+        } else {
+            num_deleted_instances--;
+        }
+    }
+    words = (int *)inst;
+    words[61] = (int)owner;
+    words[24] = 0;
+    words[25] = 0;
+    words[35] = 0;
+    words[38] = 0;
+    words[40] = 0;
+    words[41] = 0;
+    words[51] = 0;
+    words[54] = 0;
+    words[56] = 0;
+    words[57] = 0;
+    words[58] = 0;
+    words[59] = 0;
+    words[60] = 0;
+    words[63] = 0;
+    words[64] = 0;
+    words[65] = 0;
+    words[66] = 0;
+    words[67] = 0;
+    words[68] = 0;
+    words[69] = 0;
+    words[70] = 0;
+    words[71] = 0;
+    words[72] = 0;
+    *(ObModel **)inst = geometry;
+    obInstResetOverride(inst);
+    if (!model->model->numMatrices
+#ifndef VERSION_US_1_1
+        || ((int *)words[61])[2] != 8
+#endif
+    ) {
+        words[1] = 0;
+        words[6] = 0;
+        words[7] = 0;
+    } else {
+        register ObModel *m __asm__("$4") = *(ObModel **)inst;
+        register int addr __asm__("$2") = 0x70000000;
+        register int n __asm__("$3");
+        register int bytes __asm__("$4");
+        words[6] = 0;
+        n = m->numMatrices;
+        words[7] = 0;
+        bytes = n * 128;
+        addr = bytes + addr;
+        n *= 64;
+        words[1] = addr;
+        addr += n;
+        words[2] = addr;
+        addr += n;
+        words[3] = addr;
+        addr += n;
+        words[4] = addr;
+        addr += n;
+        words[5] = addr;
+    }
+    if ((unsigned)model->skeleton < 2)
+        obBindSkeleton((ObSkeletonInstance *)inst, model, !model->bones);
+    else {
+        words[22] = 0;
+        words[23] = 0;
+    }
+    if (owner[2] == 2)
+        bglightAdd((ObModel **)inst);
+    *(short *)&words[73] = 0;
+    words[62] = 0;
+    words[8] = 0;
+    words[9] = 0;
+    return inst;
+}
+void obInstResetOverride(ObInst *o) {
+#ifdef VERSION_US_1_1
+    o->s0 = 0;
+#else
+    o->s0 = -1;
+#endif
+    o->s1 = -1;
+    o->s2 = -1;
+    o->s3 = 0;
+    o->f312 = 0.0f;
+    o->c1 = 0;
+    o->c2 = 0;
+    o->c3 = 0;
+}
+
+extern ObSkeleton skeletons[];
+void relocateParts(ObSkeletonInstance *inst, void *model, int first);
+extern void getBoneMatrixNumCall(ObModel *model, ObBones *bones) __asm__("getBoneMatrixNum");
+
+void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int secondary) {
+    ObBones *bones = model->bones;
+    const ObSkeleton *skeleton;
+    if (!bones) {
+        ObBones *allocated = memAlloc(sizeof(ObBones), 1);
+        ObModel *geometry;
+        void *lastMatrix;
+        int mask;
+        int alignment;
+        __asm__("lui %0,0xffff" : "=r"(mask));
+        geometry = model->model;
+        __asm__("ori %0,%0,0xfff0" : "+r"(mask) : "r"(geometry));
+        model->bones = allocated;
+        __asm__("li %0,1" : "=r"(alignment) : "r"(mask), "m"(model->bones));
+        __asm__ volatile("" : : : "memory");
+        model->bones->matrixToPart = memAlloc((geometry->numMatrices * 4 + 15) & mask, alignment);
+        model->bones->partToBone = memAlloc((model->model->numparts * 4 + 15) & mask, 1);
+        model->bones->matrices[0] = memAlloc(64, 1);
+        lastMatrix = memAlloc(64, 1);
+        bones = model->bones;
+        bones->matrices[1] = lastMatrix;
+    }
+    skeleton = model->skeleton == -1 ? 0 : &skeletons[model->skeleton];
+    inst->skeleton = skeleton;
+    inst->bones = bones;
+    relocateParts(inst, skeleton->model, secondary == 0);
+    getBoneMatrixNumCall(model->model, model->bones);
+}
+void obInstDelete(ObInstDel *inst) {
+    inst->unk1c = 0;
+    inst->unk0 = 0;
+    num_deleted_instances++;
+    inst->unk18 = 0;
+}
+typedef struct {
+    unsigned char pad0[96];
+    int unk60;
+    int unk64;
+    int unk68[6];
+    int unk80[3];
+    float speed;
+    unsigned char pad90[12];
+    int unk9c;
+    unsigned char pada0[8];
+    int unka8[5];
+    int unkbc;
+    int unkc0[3];
+    unsigned char padcc[16];
+    int unkdc;
+} ObInstAnim;
+
+void obInstSetAnim(ObInst *o, int anim, float speed) {
+    ObInstAnim *a = (ObInstAnim *)o;
+    a->unk60 = anim;
+    a->speed = speed;
+    a->unk64 = 0;
+    a->unk9c = -1;
+    a->unkdc = -1;
+    a->unk80[0] = 0;
+    a->unk80[1] = 0;
+    a->unk80[2] = 0;
+    a->unk68[0] = 0;
+    a->unk68[1] = 0;
+    a->unk68[2] = 0;
+    a->unk68[3] = 0;
+    a->unk68[4] = 0;
+    a->unk68[5] = 0;
+    a->unkc0[0] = 0;
+    a->unkc0[1] = 0;
+    a->unkc0[2] = 0;
+    a->unka8[0] = 0;
+    a->unka8[1] = 0;
+    a->unka8[2] = 0;
+    a->unka8[3] = 0;
+    a->unka8[4] = 0;
+    a->unkbc = 0;
+}
+__asm__(".include \"asm/fn/partGfx.s\"");
+typedef struct {
+    int pad0[10];
+    int texbuf;
+} OgModel;
+typedef struct {
+    int pad0[4];
+    unsigned int flags;
+} OgProp;
+extern int *ogCurPlayer __asm__("currentplayer");
+void emSelectTexBuffer(int buf);
+void dlSetFixedRGBA(int col);
+int dlSetBlend(int mode);
+int dlSetDitherMatrix(int mode);
+int dlSetZB(int mode);
+void partGfx(ObInst *inst, int part, int flag);
+void obInstGfx(ObInst *inst, int flag)
+{
+    OgModel *model = *(OgModel **)inst;
+    unsigned int flags = (*(OgProp **)((char *)inst + 244))->flags;
+    int blend, dither, zb;
+    if (!((0x1000000 << *ogCurPlayer) & flags)) {
+        return;
+    }
+    if (flags & 0x100) {
+        return;
+    }
+    blend = -1;
+    dither = -1;
+    zb = -1;
+    if (model->texbuf) {
+        emSelectTexBuffer(model->texbuf);
+    }
+#ifdef VERSION_US_1_1
+    if (inst->s0 != 0) {
+#else
+    if (inst->s0 != -1) {
+#endif
+        dlSetFixedRGBA(inst->s3);
+        blend = dlSetBlend(inst->s0);
+    }
+    if (inst->s1 != -1) {
+        dither = dlSetDitherMatrix(inst->s1);
+    }
+    if (inst->s2 != -1) {
+        zb = dlSetZB(inst->s2);
+    }
+#ifdef VERSION_US_1_1
+    if (inst->s0 != 0 && inst->s0 != 1 && flag) {
+#else
+    if (inst->s0 != -1 && inst->s0 != 0 && flag) {
+#endif
+        partGfx(inst, 0, 0);
+        partGfx(inst, 0, 1);
+    } else {
+        partGfx(inst, 0, flag);
+    }
+    if (blend != -1) {
+        dlSetBlend(blend);
+    }
+    if (dither != -1) {
+        dlSetDitherMatrix(dither);
+    }
+    if (zb != -1) {
+        dlSetZB(zb);
+    }
+    if (!(*(OgModel **)inst)->texbuf) {
+        return;
+    }
+    emSelectTexBuffer(0);
+}
+void getBoneMatrixNum(ObModel *model, ObBones *bones) {
+    register int bone __asm__("$8") = 0;
+    int i = 0;
+    ObPart *parts = (ObPart *)model - model->numparts;
+    int *mapping;
+    if (model->numparts <= 0) {
+        return;
+    }
+    __asm__("" : : "r"(bone), "r"(i));
+    mapping = bones->partToBone;
+    do {
+        ObPart *part = &parts[i];
+        switch (bone) {
+        case 6:
+            bones->boneMatrix[4] = part->matrix;
+            break;
+        case 10:
+            bones->boneMatrix[5] = part->matrix;
+            break;
+        case 0:
+            bones->boneMatrix[0] = part->matrix;
+            break;
+        case 2:
+            bones->boneMatrix[2] = part->matrix;
+            break;
+        case 1:
+            bones->boneMatrix[1] = part->matrix;
+            break;
+        case 11:
+            bones->boneMatrix[3] = part->matrix;
+            break;
+        }
+        mapping[i] = bone;
+        if (part->unk0 == 0) {
+            bone++;
+        }
+        i++;
+    } while (i < model->numparts);
+}
+typedef struct {
+    float value[4][4];
+} ObMatrix;
+
+typedef struct {
+    ObModel *model;
+    ObMatrix *matrices;
+    unsigned char pad08[84];
+    ObBones *bones;
+} ObMatrixAlignment;
+
+void sceVu0CopyMatrix(ObMatrix *destination, const ObMatrix *source);
+void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, int *index);
+void partRelocate(ObModel **ob, int part);
+
+typedef struct { float pos[3], rotation[4]; } Pose;
+typedef struct { int pad; Pose *poses; int unk08, saved; } Rig;
+typedef struct { int pad[2], count; } Animation;
+extern int chrnew_lastchrnum;
+void loadAnimation(char *, int);
+Animation *getAnimation(int);
+int strlen(const char *);
+int strcasecmp(const char *, const char *);
+float chrGetScale(int);
+void extractAnimData(ObSkeletonInstance *, Animation *, int, int, Pose *, float);
+void quaternionToMatrix(ObMatrix *, float *);
+void calGlobalMatrices(void *, ObMatrix *, int, int);
+void anim_SetMatrixArray(ObMatrix *);
+void calDoubleFillets(void *, int, float);
+void sceVu0UnitMatrix(ObMatrix *);
+void anim_SetModelview(ObMatrix *, int);
+void anim_PopModelview(void);
+
+void relocateParts(ObSkeletonInstance *inst, void *model, int first)
+{
+    Pose pose;
+    float q[4];
+    ObMatrix identity;
+    int index;
+    int saved;
+    int i;
+    Animation *anim;
+    char *name = model;
+    ObMatrix *scratch = (ObMatrix *)0x70000000;
+    ObMatrixAlignment *obj = (ObMatrixAlignment *)inst;
+    loadAnimation(name, 2);
+    anim = getAnimation(2);
+    saved = ((Rig *)inst->skeleton)->saved;
+    ((Rig *)inst->skeleton)->saved = 0;
+    for (i = 0; i < anim->count; ) {
+        if (!strcasecmp(name + (strlen(name) - 9), "fskel.raw"))
+            extractAnimData(inst, anim, i, 0, &pose, chrGetScale(chrnew_lastchrnum) / 1.03999f);
+        else
+            extractAnimData(inst, anim, i, 0, &pose, chrGetScale(chrnew_lastchrnum));
+        ((Rig *)inst->skeleton)->poses[i] = pose;
+        q[0] = pose.rotation[0];
+        q[1] = pose.rotation[1];
+        q[2] = pose.rotation[2];
+        q[3] = pose.rotation[3];
+        quaternionToMatrix(&scratch[i], q);
+        scratch[i].value[3][0] = pose.pos[0];
+        scratch[i].value[3][1] = pose.pos[1];
+        scratch[i].value[3][2] = pose.pos[2];
+        i++;
+        __asm__("" : : : "memory");
+    }
+    ((Rig *)inst->skeleton)->saved = saved;
+    index = 0;
+    matrixAlign(obj, scratch, 0, &index);
+    calGlobalMatrices(inst, obj->matrices, 0, -1);
+    anim_SetMatrixArray(obj->matrices);
+    calDoubleFillets(inst, 0, 0.5f);
+    sceVu0CopyMatrix(inst->bones->matrices[0], &obj->matrices[inst->bones->matrixToPart[11]]);
+    sceVu0CopyMatrix(inst->bones->matrices[1], &obj->matrices[inst->bones->matrixToPart[2]]);
+    sceVu0UnitMatrix(&identity);
+    anim_SetModelview(&identity, 1);
+    *(float *)&inst->bones->pad04 = obj->matrices[0].value[3][1];
+    if (!first)
+        partRelocate((ObModel **)inst, 0);
+    anim_PopModelview();
+}
+
+__asm__(".include \"asm/data/ob/ob.c.0/rodata.009a_00a0.s\"");
+
+
+void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, int *index) {
+    ObModel *model;
+    ObPart *entry;
+loop:
+    model = inst->model;
+    entry = (ObPart *)model - model->numparts + part;
+    if (entry->unk0 != 1 && entry->unk0 != 3) {
+        sceVu0CopyMatrix(&inst->matrices[entry->matrix], &matrices[*index]);
+        if (entry->unk0 == 0) {
+            inst->bones->matrixToPart[*index] = entry->matrix;
+            (*index)++;
+        }
+    }
+    if (entry->child >= 0 && entry->unk0 != 3) {
+        matrixAlign(inst, matrices, entry->child, index);
+    }
+    if (entry->next >= 0) {
+        part = entry->next;
+        goto loop;
+    }
+}
+void transformPart(ObModel **ob, ObPart *p, int flag);
+
+void partRelocate(ObModel **ob, int part) {
+    ObModel *m;
+    ObPart *p;
+loop:
+    m = *ob;
+    p = (ObPart *)m - m->numparts + part;
+    transformPart(ob, p, 0);
+    transformPart(ob, p, 1);
+    if (p->child >= 0 && p->unk0 != 3) {
+        partRelocate(ob, p->child);
+    }
+    if (p->next >= 0) {
+        part = p->next;
+        goto loop;
+    }
+}
+typedef struct {
+    int pad0[3];
+    int start;
+    unsigned int count;
+    int last;
+} ThEntry;
+typedef struct {
+    int pad0;
+    float *verts;
+    int pad8[2];
+    unsigned char (*indices)[4];
+    float *norms;
+} ThGeom;
+typedef struct {
+    int pad0[2];
+    ThEntry *list, *alternate;
+    int pad10;
+    ThGeom geom, alternateGeom;
+} ThPart;
+void sceVu0TransposeMatrix(float *dst, float *src);
+void matrixVecRotAligned(float *m, float *v);
+void matrixVecRot(float *m, float *v);
+void anim_LoadMatrix(int matrix);
+float *anim_GetModelview(void);
+
+void transformPart(ObModel **ob, ObPart *p, int flag)
+{
+    float local[16] __attribute__((aligned(16)));
+    float parent[16] __attribute__((aligned(16)));
+    float child[16] __attribute__((aligned(16)));
+    float tmp[16] __attribute__((aligned(16)));
+    float vec[4] __attribute__((aligned(16)));
+    ThPart *part = (ThPart *)p;
+    ThEntry *e;
+    unsigned int j;
+    ObPart *a, *b;
+    ThGeom *g;
+
+    if (!flag) {
+        if (!part->list)
+            return;
+        e = part->list;
+        g = &part->geom;
+    } else {
+        if (!part->alternate)
+            return;
+        e = part->alternate;
+        g = &part->alternateGeom;
+    }
+    if (p->unk0 >= 1 && p->unk0 <= 3) {
+        ObPart *parts = (ObPart *)*ob - (*ob)->numparts;
+        a = parts + p->parent;
+        b = parts + p->child;
+        if (a->matrix >= 0) {
+            anim_LoadMatrix(a->matrix);
+            sceVu0CopyMatrix((ObMatrix *)parent, (ObMatrix *)anim_GetModelview());
+        }
+        if (b->matrix >= 0) {
+            anim_LoadMatrix(b->matrix);
+            sceVu0CopyMatrix((ObMatrix *)child, (ObMatrix *)anim_GetModelview());
+        }
+        if (p->matrix >= 0) {
+            anim_LoadMatrix(p->matrix);
+            sceVu0CopyMatrix((ObMatrix *)local, (ObMatrix *)anim_GetModelview());
+        }
+        for (; e->last >= 0; e++) {
+            float *v = g->verts + e->start * 3;
+            unsigned char (*index)[4] = g->indices + e->start;
+            float *n = 0;
+            if (g->norms) {
+                n = g->norms + e->start * 3;
+            }
+            for (j = 0; j < e->count; j++, index++) {
+                float *mtx;
+                if ((*index)[0] == a->matrix) {
+                    (*index)[0] = 0;
+                    mtx = parent;
+                } else if ((*index)[0] == b->matrix) {
+                    (*index)[0] = 1;
+                    mtx = child;
+                } else {
+                    (*index)[0] = 2;
+                    mtx = local;
+                }
+                sceVu0TransposeMatrix(tmp, mtx);
+                vec[0] = v[0] - mtx[12];
+                vec[1] = v[1] - mtx[13];
+                vec[2] = v[2] - mtx[14];
+                matrixVecRotAligned(tmp, vec);
+                v[0] = vec[0];
+                v[1] = vec[1];
+                v[2] = vec[2];
+                v += 3;
+                if (n) {
+                    matrixVecRot(tmp, n);
+                    n += 3;
+                }
+            }
+        }
+    } else {
+        anim_LoadMatrix(p->matrix);
+        sceVu0CopyMatrix((ObMatrix *)local, (ObMatrix *)anim_GetModelview());
+        for (; e->last >= 0; e++) {
+            float *v = g->verts + e->start * 3;
+            float *n = 0;
+            if (g->norms) {
+                n = g->norms + e->start * 3;
+            }
+            for (j = 0; j < e->count; j++) {
+                sceVu0TransposeMatrix(tmp, local);
+                vec[0] = v[0] - local[12];
+                vec[1] = v[1] - local[13];
+                vec[2] = v[2] - local[14];
+                matrixVecRotAligned(tmp, vec);
+                v[0] = vec[0];
+                v[1] = vec[1];
+                v[2] = vec[2];
+                v += 3;
+                if (n) {
+                    matrixVecRot(tmp, n);
+                    n += 3;
+                }
+            }
+        }
+    }
+}
+
+void transformHead(void *ob, ThPart *part, float *mtx)
+{
+    float tmp[16] __attribute__((aligned(16)));
+    float vec[4] __attribute__((aligned(16)));
+    if (part->list) {
+        ThEntry *e = part->list;
+        ThGeom *g = &part->geom;
+        for (; e->last >= 0; e++) {
+            float *v = g->verts + e->start * 3;
+            float *n = 0;
+            unsigned int j;
+            if (g->norms) {
+                n = g->norms + e->start * 3;
+            }
+            for (j = 0; j < e->count; j++) {
+                sceVu0TransposeMatrix(tmp, mtx);
+                vec[0] = v[0] - mtx[12];
+                vec[1] = v[1] - mtx[13];
+                vec[2] = v[2] - mtx[14];
+                matrixVecRotAligned(tmp, vec);
+                v[0] = vec[0];
+                v[1] = vec[1];
+                v[2] = vec[2];
+                v += 3;
+                if (n) {
+                    matrixVecRot(tmp, n);
+                    n += 3;
+                }
+            }
+        }
+    }
+}
+extern void normalizeDirection(float *dst, const float *src) __asm__("v3NormalizeFaster");
+
+float LinePointDistanceSquared(const float *start, const float *direction, const float *point) {
+    float distance[3], norm[3], nearest[3], dot, result;
+
+    normalizeDirection(norm, direction);
+    dot = (point[0] - start[0]) * norm[0];
+    dot += (point[1] - start[1]) * norm[1];
+    dot += (point[2] - start[2]) * norm[2];
+    nearest[0] = norm[0] * dot + start[0];
+    nearest[1] = norm[1] * dot + start[1];
+    nearest[2] = norm[2] * dot + start[2];
+    distance[0] = point[0] - nearest[0];
+    distance[1] = point[1] - nearest[1];
+    distance[2] = point[2] - nearest[2];
+    result = distance[0] * distance[0] + distance[1] * distance[1] + distance[2] * distance[2];
+    return result;
+}
+void obConfirmLastHitInst(void) {
+    s_pLastHitInst = s_pPossibleLastHitInst;
+    ob_s_LastHitPart = ob_s_PossibleLastHitPart;
+    s_LastHitChunk = s_PossibleLastHitChunk;
+    s_LastHitPoly = s_PossibleLastHitPoly;
+}
+void obSetLastHitInst(void *inst, int part, int chunk, int poly) {
+    s_pLastHitInst = inst;
+    ob_s_LastHitPart = part;
+    s_LastHitChunk = chunk;
+    s_LastHitPoly = poly;
+}
+void *obGetLastHitInst(int *part, int *chunk, int *poly) {
+    void *inst = s_pLastHitInst;
+    if (inst != 0) {
+        if (part != 0) {
+            *part = ob_s_LastHitPart;
+        }
+        if (chunk != 0) {
+            *chunk = s_LastHitChunk;
+        }
+        if (poly != 0) {
+            *poly = s_LastHitPoly;
+        }
+    }
+    return inst;
+}
+extern int cycles, totalcycles, tests, totaltests;
+void matrixRotZXY(ObMatrix *, float, float, float);
+void matrixRotY(ObMatrix *, float);
+void sceVu0InversMatrix(ObMatrix *, ObMatrix *);
+void matrixVecMulAligned(ObMatrix *, float *);
+int HitTestLineBox(float *, float *, float *, float *, float *, float *);
+int hittestLinePoly(float *, float *, float (*)[3], unsigned char *, int, float *, float *, float *);
+
+typedef struct {
+    int pad[2], type;
+    char pad12[36];
+    float pos[3], pad60[3], rx, ry, pad80[2], rz;
+    char pad92[48];
+    int rotation;
+} ObLineOwner;
+
+typedef struct {
+    ObModel *model;
+    ObMatrix *matrices;
+    char pad[236];
+    ObLineOwner *owner;
+    char pad248[44];
+    unsigned short mask;
+} ObLineInst;
+
+#define OB_COPY(d,s) ((d)[0]=(s)[0], (d)[1]=(s)[1], (d)[2]=(s)[2])
+#define OB_SUB(d,a,b) ((d)[0]=(a)[0]-(b)[0], (d)[1]=(a)[1]-(b)[1], (d)[2]=(a)[2]-(b)[2])
+#define OB_LEN2(v) ((v)[0]*(v)[0]+(v)[1]*(v)[1]+(v)[2]*(v)[2])
+#define OB_OUTSIDE(i) ((origin[i] < box->bounds.min[i] && origin[i]+delta[i] < box->bounds.min[i]) || \
+                       (origin[i] > box->bounds.max[i] && origin[i]+delta[i] > box->bounds.max[i]))
+
+/* Match the EE spill order for the part index and the two normal pointers.
+   The polygon offset and base occupy opposite registers until the add. */
+#define HIT_SLOT(from,to) \
+    ".ifc \\arg," #from "($sp)\n\\op \\reg," #to "($sp)\nhitSlots \\op\n.exitm\n.endif\n"
+__asm__(".macro hitSlots op\n"
+        ".macro \\op reg,arg\n.purgem \\op\n"
+        HIT_SLOT(532,524) HIT_SLOT(524,528) HIT_SLOT(528,532)
+        ".ifc \\op,lw\n.ifc \\arg,32($16)\nlw $7,\\arg\nhitSlots lw\n.exitm\n.endif\n.endif\n"
+        ".ifc \\op,li\n.ifc \\reg,$7\nli $3,\\arg\nhitSlots li\n.exitm\n.endif\n.endif\n"
+        "\\op \\reg,\\arg\nhitSlots \\op\n.endm\n.endm\n"
+        "hitSlots sw\nhitSlots lw\nhitSlots li\n"
+        ".macro hitStride\n.macro mult dst,idx,stride\n.purgem mult\n"
+        ".ifc \\idx,$20\nmult $3,\\idx,$3\n.else\nmult \\dst,\\idx,\\stride\n.endif\n"
+        "hitStride\n.endm\n.endm\nhitStride");
+#undef HIT_SLOT
+int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *hit, float *normal)
+{
+    ObModel *model = inst->model;
+    ObPart *parts = (ObPart *)model - model->numparts;
+    ObLineOwner *owner = inst->owner;
+    float bestPoint[3] = {0}, bestNormal[3] = {0,1,0};
+    float origin[3], delta[3];
+    ObMatrix rotation, inverse;
+    float distance = 3.402823466e38f, limit;
+    int i;
+    if (!ray)
+        distance = OB_LEN2(dir);
+    limit = distance;
+    if (owner->type != 2) {
+        if (owner->rotation == 2)
+            matrixRotZXY(&rotation, owner->rx * 3.14159265f / 180.0f,
+                         owner->ry * 3.14159265f / 180.0f, owner->rz * 3.14159265f / 180.0f);
+        else
+            matrixRotY(&rotation, owner->ry * 3.14159265f / 180.0f);
+        sceVu0InversMatrix(&inverse, &rotation);
+    }
+    cycles = 0;
+    tests = 0;
+    for (i = 0; i < model->numparts; i++) {
+        ObPart *p = &parts[i];
+        ObChunkBounds *box = ((ObChunkBounds **)p)[19];
+        int *chunk, j;
+        ObGeometry *geom;
+        unsigned short mask;
+        if (!box)
+            continue;
+        if (box->mode) {
+            chunk = ((int **)p)[3];
+            geom = (ObGeometry *)((char *)p + 44);
+        } else {
+            chunk = ((int **)p)[2];
+            geom = (ObGeometry *)((char *)p + 20);
+        }
+        mask = ((unsigned short *)p)[34];
+        if (mask && !(mask & inst->mask))
+            continue;
+        if (!chunk)
+            continue;
+        if (owner->type != 2) {
+            ObMatrix transform, local;
+            OB_SUB(origin, start, owner->pos);
+            OB_COPY(delta, dir);
+            matrixVecMulAligned(&inverse, origin);
+            matrixVecMulAligned(&inverse, delta);
+            sceVu0CopyMatrix(&transform, &inst->matrices[p->matrix]);
+            OB_SUB(origin, origin, transform.value[3]);
+            transform.value[3][0] = 0;
+            transform.value[3][1] = 0;
+            transform.value[3][2] = 0;
+            sceVu0InversMatrix(&local, &transform);
+            matrixVecMulAligned(&local, origin);
+            matrixVecMulAligned(&local, delta);
+        } else {
+            OB_COPY(origin, start);
+            OB_COPY(delta, dir);
+        }
+        for (j = 0; chunk[5] >= 0; chunk += 6, box++, j++) {
+            float (*verts)[3] = geom->xyz + chunk[3];
+            int k;
+            if (!ray && (OB_OUTSIDE(0) || OB_OUTSIDE(1) || OB_OUTSIDE(2)))
+                continue;
+            if (!HitTestLineBox(origin, delta, box->bounds.min, box->bounds.max, 0, 0))
+                continue;
+            for (k = 0; k < box->index; k++) {
+                ObPolygon *poly = &box->polys[k];
+                float point[3], surface[3], n[3], offset[3];
+                int found;
+                n[0] = poly->normal[0] / 32767.0f;
+                n[1] = poly->normal[1] / 32767.0f;
+                n[2] = poly->normal[2] / 32767.0f;
+                found = hittestLinePoly(origin, delta, verts, poly->indices, poly->count, n, point, surface);
+                tests++;
+                if (found) {
+                    float d;
+                    OB_SUB(offset, point, origin);
+                    d = OB_LEN2(offset);
+                    if (d < distance) {
+                        distance = d;
+                        OB_COPY(bestPoint, point);
+                        OB_COPY(bestNormal, surface);
+                        s_pPossibleLastHitInst = inst;
+                        ob_s_PossibleLastHitPart = i;
+                        s_PossibleLastHitChunk = j;
+                        s_PossibleLastHitPoly = k;
+                        if (owner->type != 2) {
+                            ObMatrix world;
+                            sceVu0CopyMatrix(&world, &inst->matrices[p->matrix]);
+                            matrixVecMulAligned(&world, bestPoint);
+                            world.value[3][0] = 0;
+                            world.value[3][1] = 0;
+                            world.value[3][2] = 0;
+                            matrixVecMulAligned(&world, bestNormal);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    totalcycles += cycles;
+    totaltests += tests;
+    if (distance < limit) {
+        if (hit) {
+            OB_COPY(hit, bestPoint);
+            if (owner->type != 2) {
+                matrixVecMul(&rotation, hit);
+                hit[0] += owner->pos[0];
+                hit[1] += owner->pos[1];
+                hit[2] += owner->pos[2];
+            }
+        }
+        if (normal) {
+            float scale = 1.0f / sqrtf(OB_LEN2(bestNormal));
+            normal[0] = bestNormal[0] * scale;
+            normal[1] = bestNormal[1] * scale;
+            normal[2] = bestNormal[2] * scale;
+            if (owner->type != 2)
+                matrixVecMul(&rotation, normal);
+        }
+        return 1;
+    }
+    return 0;
+}
+#undef OB_COPY
+#undef OB_SUB
+#undef OB_LEN2
+#undef OB_OUTSIDE
+__asm__(".purgem sw\n.purgem lw\n.purgem li\n.purgem mult\n.purgem hitStride\n.purgem hitSlots");
+__asm__(".include \"asm/data/ob/ob.c.0/sdata.0050_005c.s\"");
+__asm__(".include \"asm/data/ob/ob.c.0/rodata.00ac_00b0.s\"");
+void obInstSetOverrideStates(ObInst *o, int a, int b, int c, unsigned char d) {
+    o->s0 = a;
+    o->s1 = b;
+    o->s2 = c;
+    o->s3 = d;
+}
+
+void obInstSetOverrideCol(ObInst *o, float f, int a, int b, int c) {
+    o->f312 = f;
+    o->c1 = a;
+    o->c2 = b;
+    o->c3 = c;
+}
+
+void testspecialfillets(int **p) {
+    int n = **p;
+    if (n > 0) {
+        do {
+            n--;
+        } while (n != 0);
+    }
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

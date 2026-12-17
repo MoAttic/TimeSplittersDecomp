@@ -1,0 +1,31 @@
+typedef struct {
+	char rpcd[36];
+	void *serve;
+} sceSifClientData;
+
+extern int sceSifBindRpc(sceSifClientData *client, int rpc_number, int mode);
+extern int sceSifCallRpc(sceSifClientData *client, int rpc_number, int mode, void *send, int ssize, void *recv,
+			 int rsize, void *endfunc, void *efunc_arg);
+
+static int sbuf[16] __attribute__((section(".bss")));
+static sceSifClientData cd __attribute__((section(".bss")));
+
+int stream_RPCinit(void)
+{
+	do {
+		if (sceSifBindRpc(&cd, 0x534a4521, 0) < 0)
+			return -1;
+	} while (cd.serve == 0);
+	return 0;
+}
+
+int stream_RPC(int command, int *data)
+{
+	if ((command & 0xfff0) == 0x8020) {
+		sceSifCallRpc(&cd, command, 0, data, 64, sbuf, 64, 0, 0);
+	} else {
+		sbuf[0] = (int)data;
+		sceSifCallRpc(&cd, command, 0, sbuf, 16, sbuf, 64, 0, 0);
+	}
+	return sbuf[0];
+}

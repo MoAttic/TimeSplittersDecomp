@@ -1,0 +1,1348 @@
+/* TimeSplitters (USA) v2.00, fx/decal.c. */
+
+typedef unsigned char u8;
+
+typedef struct {
+    int unk0[2];
+    int type;
+    int room;
+} PropRoom;
+
+typedef float Point[3];
+
+typedef struct {
+    u8 count, pad;
+    short normal[3];
+    u8 *indices;
+} DecalPoly;
+
+typedef struct {
+    Point min, max;
+    int alternate, count;
+    DecalPoly *polys;
+} DecalFace;
+
+typedef struct {
+    int pad[3], start, unk, end;
+} DecalRange;
+
+typedef struct {
+    int pad;
+    Point *vertices;
+    int rest[4];
+} DecalMesh;
+
+typedef struct {
+    int id, pad;
+    DecalRange *ranges[2];
+    int unk;
+    DecalMesh mesh[2];
+    unsigned short mask;
+    short pad46;
+    int pad48;
+    DecalFace *faces;
+} DecalPart;
+
+typedef struct {
+    DecalPart *parts;
+    float (*matrices)[16];
+    unsigned char pad0[236];
+    void *prop;
+    u8 padf8[44];
+    unsigned short mask;
+} DecalCreateTarget;
+
+typedef struct {
+    int unk0;
+    DecalCreateTarget *target;
+    int part, face, index;
+    float pos[3], normal[3];
+} DecalCreateItem;
+
+#ifdef VERSION_US_1_1
+typedef struct {
+    int count;
+    float point[8][3], uv[8][2], centre[3], normal[3];
+    int room;
+    int group;
+    int part;
+    void *prop;
+    float alpha;
+    unsigned int colour;
+} Decal;
+#else
+typedef struct Decal {
+    float point[8][4], uv[8][2];
+    struct Decal *next;
+    struct Decal *prev;
+    int count;
+    int room;
+    int unkd0;
+    int part;
+    void *prop;
+    float unkdc;
+    float alpha;
+    unsigned int colour;
+    int pade8[2];
+} Decal;
+#endif
+
+extern int restart;
+extern Decal *s_Decals;
+extern int s_MovingPropRoom;
+extern int s_MaxNumDecals;
+extern DecalCreateItem s_DecalCreateList[];
+extern Decal *s_pDecalDrawList[];
+
+/* Return type unconfirmed: decalRemoveDecal ends with a jal to this function and then returns, and this
+   compiler makes that sequence only when the call's value is returned; otherwise it makes a tail call. */
+int decalRemoveFromDrawList(Decal *d);
+int dlSetZB(int zb);
+void dlSetBlend(int mode);
+void dlSetDitherMatrix(int mode);
+void decalDraw(Decal *d, float alpha);
+void decalRestart(void);
+void *memAlloc(int size, int align);
+extern void *memset(void *s, int c, unsigned int n);
+
+typedef struct {
+    int id;
+    float f;
+    char *name;
+} DecalTex;
+
+extern DecalTex s_DecalTextures[];
+void preloadAddTexName(char *name, int flag);
+
+__asm__(".include \"asm/data/fx/decal.c.0/data.s\"");
+__asm__(".include \"asm/data/fx/decal.c.0/rodata.0000_0228.s\"");
+__asm__(".include \"asm/data/fx/decal.c.0/sdata.s\"");
+__asm__(".include \"asm/data/fx/decal.c.0/bss.s\"");
+
+void decalPreload(void) {
+    int i;
+    for (i = 0; i < 12; i++) {
+        preloadAddTexName(s_DecalTextures[i].name, 0);
+    }
+}
+extern int bgNumRooms;
+extern int s_NumGroups;
+extern int s_DecalsToGroup;
+extern int s_NextDecal[];
+extern int s_DecalCreateListRead;
+extern int s_DecalCreateListWrite;
+typedef struct {
+    unsigned char pad0[20];
+    int tex;
+} DecalTexName;
+DecalTexName *preloadGetTexName(char *name);
+void decalRestart(void) {
+    int i;
+    s_MovingPropRoom = bgNumRooms;
+    s_NumGroups = (bgNumRooms + 8) / 8;
+    if (s_NumGroups < 1) {
+        s_NumGroups = 1;
+    }
+#ifdef VERSION_US_1_1
+    s_DecalsToGroup = 500 / s_NumGroups;
+#else
+    s_DecalsToGroup = s_MaxNumDecals / s_NumGroups;
+    if (s_DecalsToGroup > 75) {
+        s_DecalsToGroup = 75;
+    }
+#endif
+    for (i = 0; i < s_NumGroups; i++) {
+        s_NextDecal[i] = 0;
+    }
+#ifdef VERSION_US_1_1
+    {
+        int j;
+        register int empty __asm__("$3");
+        empty = -1;
+        j = 499;
+        do {
+            s_Decals[j].room = empty;
+        } while (--j >= 0);
+    }
+#else
+    for (i = 211; i >= 0; i--) {
+        s_pDecalDrawList[i] = 0;
+    }
+    for (i = 0; i < s_MaxNumDecals; i++) {
+        s_Decals[i].room = -1;
+        s_Decals[i].next = 0;
+        s_Decals[i].prev = 0;
+        s_Decals[i].unkd0 = 0;
+    }
+#endif
+    for (i = 0; i < 12; i++) {
+        s_DecalTextures[i].id = preloadGetTexName(s_DecalTextures[i].name)->tex;
+    }
+    for (i = 14; i >= 0; i--) {
+        s_DecalCreateList[i].target = 0;
+    }
+    s_DecalCreateListRead = 0;
+    s_DecalCreateListWrite = 0;
+}
+#ifdef VERSION_US_1_1
+void decalReset(void) {
+    s_Decals = memAlloc(500 * sizeof(Decal), 1);
+    memset(s_Decals, 0, 500 * sizeof(Decal));
+    decalRestart();
+}
+#else
+extern int lvnumplayers;
+
+void decalReset(void) {
+    register unsigned int bytes __asm__("$2");
+    switch (lvnumplayers) {
+    case 1:
+    default: s_MaxNumDecals = 500; break;
+    case 2: s_MaxNumDecals = 400; break;
+    case 3: s_MaxNumDecals = 265; break;
+    case 4: s_MaxNumDecals = 200; break;
+    }
+    bytes = s_MaxNumDecals * sizeof(Decal);
+    s_Decals = memAlloc(bytes, 1);
+    memset(s_Decals, 0, sizeof(Decal) * s_MaxNumDecals);
+    decalRestart();
+}
+#endif
+void decalEnd(void) {
+    if (!restart) {
+        s_Decals = 0;
+    }
+}
+
+float sqrtf(float);
+float HitTestDistancePointToLineSegmentSquared(float *, float *, float *, float *);
+typedef struct {
+    int from, to;
+} Edge;
+#define DIFF3(d, a, b) ((d)[0] = (a)[0] - (b)[0], (d)[1] = (a)[1] - (b)[1], (d)[2] = (a)[2] - (b)[2])
+#define COPY3(d, s) ((d)[0] = (s)[0], (d)[1] = (s)[1], (d)[2] = (s)[2])
+#define DOT3(a, b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2])
+int obInstLineTest(void *, float *, float *, int, int, int);
+#define CROSS3(d, a, b)                                                                                        \
+    ((d)[0] = (a)[1] * (b)[2] - (a)[2] * (b)[1], (d)[1] = (a)[2] * (b)[0] - (a)[0] * (b)[2],                   \
+     (d)[2] = (a)[0] * (b)[1] - (a)[1] * (b)[0])
+#define SCALE3(d, s) ((d)[0] *= (s), (d)[1] *= (s), (d)[2] *= (s))
+#define NORMALIZE(d)                                                                                           \
+    {                                                                                                          \
+        float inv = 1.0f / sqrtf(DOT3(d, d));                                                                  \
+        SCALE3(d, inv);                                                                                        \
+    }
+
+#define INTERSECTION()                                                        \
+    {                                                                         \
+        float t;                                                              \
+        DIFF3(delta, cur, prev);                                              \
+        t = (DOT3(plane, a) - DOT3(plane, prev)) / DOT3(plane, delta);        \
+        out[n][0] = prev[0] + t * delta[0];                                   \
+        out[n][1] = prev[1] + t * delta[1];                                   \
+        out[n][2] = prev[2] + t * delta[2];                                   \
+        n++;                                                                  \
+    }
+#define RECORD_EDGE()                                                         \
+    if (edges && first && used < 8) {                                                \
+        edges[used].from = i;                                                 \
+        edges[used].to = next;                                                \
+        first = 0;                                                            \
+        used++;                                                               \
+    }
+
+/* The EE compiler spills these loop temporaries in a different order.
+   Keep each reload paired with its store, as in particle.c. */
+#define DECAL_SLOT(from, to) \
+    ".ifc \\addr," #from "($sp)\n\\op \\reg," #to "($sp)\n" \
+    "decalSlots \\op\n.exitm\n.endif\n"
+#define DECAL_SLOTS(map) \
+    __asm__(".macro decalSlots op\n" \
+            ".macro \\op reg,addr\n.purgem \\op\n" map \
+            "\\op \\reg,\\addr\ndecalSlots \\op\n.endm\n.endm\n" \
+            "decalSlots sw\ndecalSlots lw")
+#define END_DECAL_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem decalSlots")
+
+#ifdef VERSION_US_1_1
+DECAL_SLOTS(DECAL_SLOT(372, 356) DECAL_SLOT(348, 372) DECAL_SLOT(352, 376)
+            DECAL_SLOT(368, 352) DECAL_SLOT(340, 364) DECAL_SLOT(376, 360)
+            DECAL_SLOT(344, 368) DECAL_SLOT(364, 340) DECAL_SLOT(356, 344)
+            DECAL_SLOT(360, 348));
+#else
+/* Keep the edge origin in f11 and f13 across normalization. */
+__asm__(".macro decalOrigin\n"
+        ".macro l.s dst,addr\n.purgem l.s\n"
+        ".ifc \\dst,$f13\nl.s $f11,\\addr\n"
+        ".else\n.ifc \\dst,$f11\nl.s $f13,\\addr\n"
+        ".else\nl.s \\dst,\\addr\n.endif\n.endif\ndecalOrigin\n.endm\n.endm\n"
+        ".macro decalAxis op\n.macro \\op dst,x,y\n.purgem \\op\n"
+        ".ifc \\y,$f13\n\\op \\dst,\\x,$f11\n"
+        ".else\n.ifc \\y,$f11\n\\op \\dst,\\x,$f13\n"
+        ".else\n\\op \\dst,\\x,\\y\n.endif\n.endif\ndecalAxis \\op\n.endm\n.endm\n"
+        "decalOrigin\ndecalAxis sub.s\ndecalAxis mul.s");
+#endif
+
+/* On entering the polygon, calculate the next output offset while the
+   intersection's Z component is in flight. */
+#define DECAL_PIN(op, args) ".macro " #op " " #args "\n.purgem " #op "\n"
+__asm__(".macro div.s scale:vararg\n.purgem div.s; div.s \\scale\n"
+        ".macro div.s leave:vararg\n.purgem div.s; div.s \\leave\n"
+        ".macro div.s enter:vararg\n.purgem div.s; div.s \\enter\n"
+#ifndef VERSION_US_1_1
+        ".purgem l.s\n.purgem sub.s\n.purgem mul.s\n"
+#endif
+        DECAL_PIN(add.s, x:vararg) "add.s \\x\n"
+        DECAL_PIN(add.s, y:vararg) "add.s \\y\n"
+        DECAL_PIN(add.s, z:vararg)
+        DECAL_PIN(s.s, storeZ:vararg)
+        DECAL_PIN(mult, offset:vararg)
+        "mult \\offset\nadd.s \\z\ns.s \\storeZ\n"
+        DECAL_PIN(l.s, loadX:vararg)
+        DECAL_PIN(addu, address:vararg)
+        "addu \\address\nl.s \\loadX\n"
+        ".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n");
+#undef DECAL_PIN
+
+int decalClipToPoly(Decal *d, float *normal, int u, int v, Point *vertices, u8 *indices, int count, Edge *edges) {
+    Point buffer[2][8], us[2], vs[2], plane, side, offset, delta;
+    Point *in = buffer[0], *out = buffer[1];
+    int size = 4, used = 0, i, j;
+    float width, height;
+    float x, y, z;
+#define SIDE_LENGTH(result, corner)                  \
+    {                                                \
+        x = d->point[0][0] - d->point[corner][0];   \
+        y = d->point[0][1] - d->point[corner][1];   \
+        z = d->point[0][2] - d->point[corner][2];   \
+        result = x * x + y * y + z * z;             \
+    }
+    if (u == 1 || u == 3)
+        SIDE_LENGTH(width, 1)
+    else
+        SIDE_LENGTH(width, 3)
+    if (v == 1 || v == 3)
+        SIDE_LENGTH(height, 1)
+    else
+        SIDE_LENGTH(height, 3)
+#undef SIDE_LENGTH
+    for (i = 0; i < size; i++) {
+        float *p = (float *)((int)(i * 2 + i) * 4 + (int)in);
+        COPY3(p, d->point[i]);
+    }
+
+    /* Clip against each polygon edge, keeping the half plane facing inward. */
+    for (i = 0; i < count; i++) {
+        int next = (i + 1) % count;
+        float *a = vertices[indices[i]], *b = vertices[indices[next]];
+        float *prev, *cur;
+        int first = 1, n, inside, wasInside;
+        DIFF3(side, b, a);
+        CROSS3(plane, side, normal);
+        NORMALIZE(plane);
+        n = 0;
+        prev = in[(unsigned)(size - 1)];
+        DIFF3(offset, prev, a);
+        wasInside = DOT3(offset, plane) <= 0;
+        for (j = 0; j < size; j++) {
+            cur = in[j];
+            DIFF3(offset, cur, a);
+            inside = DOT3(offset, plane) <= 0;
+            if (wasInside) {
+                if (inside) {
+                    COPY3(out[n], cur);
+                    n++;
+                } else {
+                    INTERSECTION();
+                    RECORD_EDGE();
+                }
+            } else if (inside) {
+                INTERSECTION();
+                asm("" : : : "memory");
+                COPY3(out[n], cur);
+                n++;
+                RECORD_EDGE();
+            }
+            wasInside = inside;
+            prev = cur;
+        }
+        size = n;
+        in = in == buffer[0] ? buffer[1] : buffer[0];
+        out = out == buffer[0] ? buffer[1] : buffer[0];
+    }
+
+    /* Measure texture coordinates from the original sides of the quad. */
+#ifdef VERSION_US_1_1
+    COPY3(us[0], d->point[u]);
+    COPY3(us[1], d->point[(u + 1) % 4]);
+    COPY3(vs[0], d->point[v]);
+    COPY3(vs[1], d->point[(v + 1) % 4]);
+#else
+    COPY3(us[0], d->point[(u + 3) % 4]);
+    COPY3(us[1], d->point[u]);
+    COPY3(vs[0], d->point[(v + 3) % 4]);
+    COPY3(vs[1], d->point[v]);
+#endif
+    for (i = 0; i < size; i++) {
+        float *p;
+#ifdef VERSION_US_1_1
+        p = in[i];
+#else
+        if (i & 1)
+            p = in[(unsigned)(i / 2 + 1)];
+        else
+            p = in[(size - i / 2) % size];
+#endif
+        COPY3(d->point[i], p);
+        d->uv[i][0] = sqrtf(HitTestDistancePointToLineSegmentSquared(p, us[0], us[1], 0) / width);
+        d->uv[i][1] = sqrtf(HitTestDistancePointToLineSegmentSquared(p, vs[0], vs[1], 0) / height);
+        if (d->uv[i][0] < 0) d->uv[i][0] = 0;
+        if (d->uv[i][0] > 1) d->uv[i][0] = 1;
+        if (d->uv[i][1] < 0) d->uv[i][1] = 0;
+        if (d->uv[i][1] > 1) d->uv[i][1] = 1;
+    }
+    d->count = size;
+    if (edges && used < 8)
+        edges[used].from = -1;
+    if (d->count < 3)
+        return 0;
+    return 1;
+}
+#ifdef VERSION_US_1_1
+END_DECAL_SLOTS;
+#else
+__asm__(".purgem decalOrigin\n.purgem decalAxis");
+#endif
+#undef INTERSECTION
+#undef RECORD_EDGE
+
+int decalGetRoomFromProp(PropRoom *p) {
+    return (p->type == 256) ? s_MovingPropRoom : p->room;
+}
+
+#ifndef VERSION_US_1_1
+void decalAddToDrawList(Decal *d, int room) {
+    int group = room / 8;
+    int start = group * s_DecalsToGroup;
+    int i;
+    if (s_pDecalDrawList[room]) {
+        s_pDecalDrawList[room]->prev = d;
+        d->next = s_pDecalDrawList[room];
+    }
+    d->unkd0 = room;
+    s_pDecalDrawList[room] = d;
+    d = &s_Decals[start];
+    for (i = 0; i < s_DecalsToGroup; i++, d++) {
+        int age = (s_DecalsToGroup + i - s_NextDecal[group]) % s_DecalsToGroup;
+        d->alpha = age <= 10 ? age * 0.1f : 1.0f;
+    }
+}
+int decalRemoveFromDrawList(Decal *d) {
+    if (d->next == 0 && d->prev == 0) {
+        if (d->unkd0 > 0 && s_pDecalDrawList[d->unkd0] == d) {
+            s_pDecalDrawList[d->unkd0] = 0;
+        }
+    } else if (d->prev == 0) {
+        s_pDecalDrawList[d->unkd0] = d->next;
+        d->next->prev = 0;
+        d->next = 0;
+    } else if (d->next == 0) {
+        d->prev->next = 0;
+        d->prev = 0;
+    } else {
+        d->next->prev = d->prev;
+        d->prev->next = d->next;
+        d->prev = 0;
+        d->next = 0;
+    }
+    d->unkd0 = 0;
+}
+#endif
+typedef struct {
+    int pad[2], type, room, flags;
+    int pad14[3];
+    DecalCreateTarget *model;
+    int pad24[3];
+    float pos[3], pad3c[3], pitch, yaw, pad50[2], roll;
+    int pad5c[12], rotation;
+} DecalProp;
+
+DecalCreateTarget *obGetLastHitInst(int *, int *, int *);
+void matrixRotZXY(float *, float, float, float);
+void matrixRotY(float *, float);
+void sceVu0InversMatrix(float *, float *);
+void sceVu0CopyMatrix(float *, float *);
+void matrixVecMul(float *, float *);
+#define CORNER(i, op, axis, a, b)                                                                              \
+    {                                                                                                          \
+        corners[i][0] = d->point[i][0] = pos[0] op axis[0];                                                    \
+        corners[i][1] = d->point[i][1] = pos[1] op axis[1];                                                    \
+        corners[i][2] = d->point[i][2] = pos[2] op axis[2];                                                    \
+        uv[i][0] = d->uv[i][0] = (u == a || u == b) ? 0.0f : 1.0f;                                             \
+        uv[i][1] = d->uv[i][1] = (v == a || v == b) ? 0.0f : 1.0f;                                             \
+    }
+int decalAddNewDecal(int tex, int u, int v, float scale, int colour, DecalProp *prop, int part, int room,
+                     float *pos, float *normal, Point *vertices, u8 *indices, int count, Edge *edges) {
+    int invalid = -1;
+    int group = room / 8;
+    int index = group * s_DecalsToGroup + s_NextDecal[group];
+    float radius = s_DecalTextures[tex].f * scale;
+    Decal *d = &s_Decals[index];
+    Point up = {0, 1, 0}, sum, right, diff, down, corners[4];
+    float uv[4][2], dot;
+#ifndef VERSION_US_1_1
+    /* Keep the sentinel live across removal. */
+    asm("" : "+r"(invalid));
+    decalRemoveFromDrawList(d);
+#endif
+    if (prop && prop->type != 2) {
+#ifdef VERSION_US_1_1
+        /* The earlier layout reloads the owner after testing its type. */
+        asm("" : : "r"(part), "r"(invalid) : "$4");
+#else
+        asm("" : : "r"(part));
+#endif
+        d->part = part;
+        d->prop = prop;
+    } else {
+        d->part = invalid;
+        d->prop = 0;
+    }
+#ifndef VERSION_US_1_1
+    d->unkdc = 1;
+#endif
+    d->alpha = 1;
+    d->room = s_DecalTextures[tex].id;
+    d->colour = colour;
+#ifdef VERSION_US_1_1
+    d->group = room;
+#else
+    d->unkd0 = room;
+#endif
+    /* Choose a reference axis away from the surface normal. */
+    dot = DOT3(up, normal);
+    dot = dot >= 0 ? dot : -dot;
+    if (dot > 0.70710678) {
+        up[0] = 1;
+        up[1] = 0;
+    }
+    CROSS3(right, normal, up);
+    NORMALIZE(right);
+    CROSS3(down, normal, right);
+    NORMALIZE(down);
+    sum[0] = right[0] + down[0];
+    sum[1] = right[1] + down[1];
+    sum[2] = right[2] + down[2];
+    NORMALIZE(sum);
+    DIFF3(diff, right, down);
+    NORMALIZE(diff);
+    SCALE3(sum, radius);
+    SCALE3(diff, radius);
+    d->count = 4;
+    CORNER(0, -, diff, 0, 1);
+    CORNER(1, -, sum, 1, 2);
+    CORNER(2, +, diff, 2, 3);
+    CORNER(3, +, sum, 0, 3);
+#ifdef VERSION_US_1_1
+    COPY3(d->centre, pos);
+    COPY3(d->normal, normal);
+#endif
+    if (decalClipToPoly(d, normal, u, v, vertices, indices, count, edges)) {
+        if (edges && edges[0].from >= 0) {
+            Point start, dir;
+            int hit[4], i, j, all = 1;
+            dir[0] = -normal[0] * 0.08f;
+            dir[1] = -normal[1] * 0.08f;
+            dir[2] = -normal[2] * 0.08f;
+            for (i = 0; i < 4; i++) {
+                start[0] = corners[i][0] + normal[0] * 0.04f;
+                start[1] = corners[i][1] + normal[1] * 0.04f;
+                start[2] = corners[i][2] + normal[2] * 0.04f;
+                hit[i] = obInstLineTest(prop->model, start, dir, 0, 0, 0);
+                if (!hit[i])
+                    all = 0;
+            }
+            /* Keep the whole quad when all four corners hit the model. */
+            if (all) {
+                edges[0].from = -1;
+                for (i = 0; i < 4; i++) {
+#ifdef VERSION_US_1_1
+                    j = i;
+#else
+                    if (i & 1)
+                        j = i / 2 + 1;
+                    else
+                        j = (4 - i / 2) % 4;
+#endif
+                    COPY3(d->point[i], corners[j]);
+                    d->uv[i][0] = uv[j][0];
+                    d->uv[i][1] = uv[j][1];
+                }
+            }
+        }
+        s_NextDecal[group] = (s_NextDecal[group] + 1) % s_DecalsToGroup;
+#ifndef VERSION_US_1_1
+        decalAddToDrawList(d, d->unkd0);
+#endif
+        return index;
+    }
+    d->room = -1;
+    return -1;
+}
+
+#undef CORNER
+
+int bgLineTest(int, const float *, const float *, int, float *, float *, int *, int, void *, int *);
+
+void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal)
+{
+    float start[3], delta[3];
+    DecalCreateItem *item;
+    DecalCreateTarget *target;
+    DecalPart *part;
+    if (!prop || (prop->flags & 0x400))
+        return;
+    switch (prop->type) {
+    case 1:
+    case 2:
+    case 4:
+    case 128:
+    case 256:
+    case 512:
+        break;
+    default:
+        return;
+    }
+    if ((s_DecalCreateListWrite + 1) % 15 == s_DecalCreateListRead)
+        s_DecalCreateListRead = (s_DecalCreateListRead + 1) % 15;
+    item = &s_DecalCreateList[s_DecalCreateListWrite];
+    item->unk0 = kind;
+    target = obGetLastHitInst(&item->part, &item->face, &item->index);
+    item->target = target;
+    part = target->parts - target->parts->id + item->part;
+    item->pos[0] = pos[0];
+    item->pos[1] = pos[1];
+    item->pos[2] = pos[2];
+    item->normal[0] = normal[0];
+    item->normal[1] = normal[1];
+    item->normal[2] = normal[2];
+    if (prop->type != 2) {
+        float matrix[16] __attribute__((aligned(16)));
+        float inverse[16] __attribute__((aligned(16)));
+        float scale;
+        if (prop->rotation == 2)
+            matrixRotZXY(matrix, prop->pitch * 3.14159274f / 180, prop->yaw * 3.14159274f / 180, prop->roll * 3.14159274f / 180);
+        else
+            matrixRotY(matrix, prop->yaw * 3.14159274f / 180);
+        item->pos[0] -= prop->pos[0];
+        item->pos[1] -= prop->pos[1];
+        item->pos[2] -= prop->pos[2];
+        sceVu0InversMatrix(inverse, matrix);
+        matrixVecMul(inverse, item->pos);
+        matrixVecMul(inverse, item->normal);
+        /* The matrix index occupies the second byte of the part header. */
+        if (item->target->matrices && ((signed char *)part)[1] >= 0) {
+            sceVu0CopyMatrix(matrix, item->target->matrices[((signed char *)part)[1]]);
+            item->pos[0] -= matrix[12];
+            item->pos[1] -= matrix[13];
+            item->pos[2] -= matrix[14];
+            matrix[12] = 0;
+            matrix[13] = 0;
+            matrix[14] = 0;
+            sceVu0InversMatrix(inverse, matrix);
+            matrixVecMul(inverse, item->pos);
+            matrixVecMul(inverse, item->normal);
+        }
+        scale = 1.0f / sqrtf(item->normal[0] * item->normal[0] + item->normal[1] * item->normal[1] + item->normal[2] * item->normal[2]);
+        item->normal[0] *= scale;
+        item->normal[1] *= scale;
+        item->normal[2] *= scale;
+    }
+    start[0] = pos[0] + normal[0] * 0.1f;
+    start[1] = pos[1] + normal[1] * 0.1f;
+    start[2] = pos[2] + normal[2] * 0.1f;
+    delta[0] = normal[0] * -0.2f;
+    delta[1] = normal[1] * -0.2f;
+    delta[2] = normal[2] * -0.2f;
+    if (bgLineTest(prop->room, start, delta, 0, 0, 0, 0, 8, 0, 0))
+        s_DecalCreateListWrite = (s_DecalCreateListWrite + 1) % 15;
+}
+
+/* Keep the six probes unrolled. Only the first hit on each surface gets a decal. */
+#define DECAL_PROBE(axis, x, y, z) do { \
+    delta[0] = (x); \
+    delta[1] = (y); \
+    delta[2] = (z); \
+    hit = (DecalProp *)bgLineTest(room, pos, delta, 0, point, direction, 0, 56, 0, 0); \
+    if (hit) { \
+        int fresh = 1, i; \
+        targets[count] = obGetLastHitInst(&parts[count], &faces[count], &indices[count]); \
+        for (i = 0; i < count; i++) { \
+            __asm__("" : : : "$13", "$14", "$15", "$24", "$25"); \
+            if (targets[count] == targets[i] && parts[count] == parts[i] && faces[count] == faces[i] && indices[count] == indices[i]) goto duplicate##axis; \
+        } \
+        goto finish##axis; \
+duplicate##axis: fresh = 0; \
+finish##axis: \
+            __asm__("" : : : "$13", "$14", "$15", "$24", "$25"); \
+        if (fresh) { \
+            count++; \
+            decalNewDecalMain(kind, hit, point, direction); \
+        } \
+    } \
+} while (0)
+
+void decalNewDecal(int kind, int room, DecalProp *prop, float *pos, float *normal)
+{
+    float delta[3], point[3], direction[3];
+    DecalCreateTarget *targets[6];
+    int parts[6], faces[6], indices[6];
+    register DecalProp *hit __asm__("$17");
+    register int count __asm__("$21");
+    int multi = 0;
+
+    register int test __asm__("$4");
+    __asm__("" : "=r"(test) : "0"(kind));
+    if (test < 19)
+        multi = test >= 8;
+    __asm__("" : : "r"(test));
+    if (multi) {
+        count = 0;
+        if (prop) {
+            pos[0] += normal[0] * 0.01f;
+            pos[1] += normal[1] * 0.01f;
+            pos[2] += normal[2] * 0.01f;
+        }
+        delta[0] = 0.5f;
+        delta[1] = 0;
+        delta[2] = 0;
+        hit = (DecalProp *)bgLineTest(room, pos, delta, 0, point, direction, 0, 56, 0, 0);
+        if (hit) {
+            targets[0] = obGetLastHitInst(parts, faces, indices);
+            __asm__("" : : "m"(targets[0]));
+            count = 1;
+            __asm__("" : : "r"(count), "r"(targets[0]));
+            decalNewDecalMain(kind, hit, point, direction);
+            __asm__(".p2align 3");
+        }
+        DECAL_PROBE(b, -0.5f, 0, 0);
+        DECAL_PROBE(c, 0, 0.5f, 0);
+        DECAL_PROBE(d, 0, -0.5f, 0);
+        DECAL_PROBE(e, 0, 0, 0.5f);
+        DECAL_PROBE(f, 0, 0, -0.5f);
+    } else {
+        decalNewDecalMain(kind, prop, pos, normal);
+    }
+}
+#undef DECAL_PROBE
+unsigned int newrnd(void);
+extern int unlockedcheats, selectedcheats, allowedcheats;
+
+void decalGetBulletTexScaleCol(int type, int *tex, float *scale, int *col) {
+    switch (type) {
+    case 2: case 3: case 4: default:
+        *tex = newrnd() % 2;
+        *scale = 1.0f;
+        break;
+    case 5: case 6: case 7:
+        *tex = newrnd() % 3 + 2;
+        *scale = 0.3f;
+        break;
+    case 8: case 9: case 10: case 11: case 12: case 13:
+    case 14: case 15: case 16: case 17: case 18:
+        *tex = newrnd() % 3 + 2;
+        *scale = 1.0f;
+        break;
+    }
+    if (allowedcheats & selectedcheats & unlockedcheats & 16) {
+        *scale = 1.0f;
+        switch (type) {
+        case 2: default: *col = 0x3fff; break;
+        case 3: *col = 0xff3f00; break;
+        case 4: *col = 0xffff; break;
+        case 5: *col = 0xff; break;
+        case 6: *col = 0xff00; break;
+        case 7: *col = 0xff0000; break;
+        case 8: case 9: *col = 0xff003f; *scale = 2.0f; break;
+        case 10: case 11: case 12: case 13: *col = 0xff00ff; *scale = 2.0f; break;
+        case 14: case 15: case 16: *col = 0x3fff00; *scale = 2.0f; break;
+        case 17: case 18: *col = 0xffff00; *scale = 2.0f; break;
+        }
+        *tex = newrnd() % 2 + 10;
+    } else {
+        *col = 0xffffff;
+    }
+}
+
+int decalNewGlassDecal(int type, int room, float *pos, float *normal, Point *vertices, int count) {
+    int tex = newrnd() % 5 + 5;
+    int a = newrnd() % 4;
+    int b;
+    float scale;
+    int col;
+    if (a == 0 || a == 2)
+        b = (newrnd() % 2) * 2 + 1;
+    else
+        b = (newrnd() % 2) * 2;
+    {
+        u8 list[10] = {0,1,2,3,4,5,6,7,8,9};
+        register int selected __asm__("$2") = selectedcheats;
+        int active = unlockedcheats & selected;
+        register int allowed __asm__("$4") = allowedcheats & 16;
+        int white = 0xffffff;
+        if (count > 10) count = 10;
+        scale = 1.0f;
+        col = white;
+        if (allowed & active)
+            decalGetBulletTexScaleCol(type, &tex, &scale, &col);
+        return decalAddNewDecal(tex, a, b, scale, col, 0, 0, room, pos, normal, vertices, list, count, 0);
+    }
+}
+__asm__(".include \"asm/data/fx/decal.c.0/rodata.02e2_02f0.s\"");
+#ifdef VERSION_US_1_1
+/* With an int return type $2 stays live at the return, and the compiler no longer fills the delay slot as the
+   program does. */
+void decalRemoveDecal(int idx) {
+    if (idx >= 0) {
+        s_Decals[idx].room = -1;
+    }
+}
+#else
+/* Return type unconfirmed, see decalRemoveFromDrawList. */
+int decalRemoveDecal(int idx) {
+    if (idx < s_MaxNumDecals && idx >= 0) {
+        s_Decals[idx].room = -1;
+        return decalRemoveFromDrawList(&s_Decals[idx]);
+    }
+}
+#endif
+void decalRemoveDecalsFromProp(void *p) {
+    int i;
+#ifdef VERSION_US_1_1
+    for (i = 0; i < 500; i++) {
+        if (s_Decals[i].prop == p) {
+            s_Decals[i].room = -1;
+        }
+    }
+#else
+    for (i = 0; i < s_MaxNumDecals; i++) {
+        if (s_Decals[i].prop == p) {
+            s_Decals[i].room = -1;
+            decalRemoveFromDrawList(&s_Decals[i]);
+        }
+    }
+#endif
+    for (i = 0; i < 15; i++) {
+        if (s_DecalCreateList[i].target != 0 && s_DecalCreateList[i].target->prop == p) {
+            s_DecalCreateList[i].target = 0;
+        }
+    }
+}
+
+void decalSetAlphaScale(int idx, float alpha) {
+#ifdef VERSION_US_1_1
+    s_Decals[idx].alpha = alpha;
+#else
+    s_Decals[idx].unkdc = alpha;
+#endif
+}
+
+typedef struct {
+    int part, face, index;
+    Point pos, normal;
+} DecalHit;
+
+#define BOUNDS(k)                                      \
+    if (a[k] < b[k]) {                                 \
+        bounds[0][k] = a[k];                                 \
+        bounds[1][k] = b[k];                                 \
+    } else {                                           \
+        bounds[0][k] = b[k];                                 \
+        bounds[1][k] = a[k];                                 \
+    }
+#define ABSVAL(x) ((x) >= 0 ? (x) : -(x))
+#define PARALLEL(x, y)                                 \
+    CROSS3(cross, x, y);                               \
+    cross[0] = ABSVAL(cross[0]);                       \
+    cross[1] = ABSVAL(cross[1]);                       \
+    cross[2] = ABSVAL(cross[2]);                       \
+    if (cross[0] <= 0.01f && cross[1] <= 0.01f && cross[2] <= 0.01f)
+#define ADD_HIT(p, f, k, position, direction)          \
+    {                                                  \
+        hits[total].part = p;                          \
+        hits[total].face = f;                          \
+        hits[total].index = k;                         \
+        COPY3(hits[total].pos, position);              \
+        COPY3(hits[total].normal, direction);          \
+        total++;                                       \
+    }
+
+/* Pair the loop temporaries with their original frame slots. */
+DECAL_SLOTS(DECAL_SLOT(728, 732) DECAL_SLOT(732, 728));
+void decalTick(void) {
+    Edge edges[8];
+    DecalHit hits[10];
+    Point pos, normal, bounds[2], side, plane, from, to, cross, delta;
+    int tex, col;
+    float scale;
+    DecalCreateItem *item;
+    int type, p, f, k;
+    DecalCreateTarget *target;
+    DecalProp *prop;
+    DecalPart *header, *parts, *part;
+    DecalFace *face;
+    DecalRange *ranges;
+    Point *vertices;
+    int room, read, total, u, v;
+
+    if (s_DecalCreateListRead == s_DecalCreateListWrite)
+        return;
+    item = &s_DecalCreateList[s_DecalCreateListRead];
+    type = item->unk0;
+    target = item->target;
+    p = item->part;
+    f = item->face;
+    k = item->index;
+#ifndef VERSION_US_1_1
+    s_DecalCreateListRead = (s_DecalCreateListRead + 1) % 15;
+#endif
+    if (!target)
+        return;
+    read = 0;
+    total = 0;
+    header = target->parts;
+    prop = target->prop;
+    parts = header - header->id;
+    room = decalGetRoomFromProp((PropRoom *)prop);
+    u = newrnd() % 4;
+    if (u == 0 || u == 2)
+        v = (newrnd() % 2) * 2 + 1;
+    else
+        v = (newrnd() % 2) * 2;
+    item->target = 0;
+#ifdef VERSION_US_1_1
+    s_DecalCreateListRead = (s_DecalCreateListRead + 1) % 15;
+#endif
+    COPY3(pos, item->pos);
+    COPY3(normal, item->normal);
+    decalGetBulletTexScaleCol(type, &tex, &scale, &col);
+    ADD_HIT(p, f, k, pos, normal);
+
+    /* Follow clipped edges onto adjacent faces of the model. */
+    while (read < total) {
+        DecalMesh *currentMesh;
+        int e, i, j, n, m;
+        register int l __asm__("$6");
+        p = hits[read].part;
+        f = hits[read].face;
+        k = hits[read].index;
+        part = &parts[p];
+        face = &part->faces[f];
+        if (!face)
+            continue;
+        if (face->alternate) {
+            ranges = &part->ranges[1][f];
+            currentMesh = &part->mesh[1];
+        } else {
+            ranges = &part->ranges[0][f];
+            currentMesh = &part->mesh[0];
+        }
+        vertices = currentMesh->vertices + ranges->start;
+
+        {
+            int result = decalAddNewDecal(tex, u, v, scale, col, prop,
+                                          target->matrices && ((signed char *)part)[1] >= 0
+                                              ? ((signed char *)part)[1] : -1,
+                                          room, hits[read].pos, hits[read].normal, vertices,
+                                          face->polys[k].indices, face->polys[k].count, edges);
+            read++;
+            if (result < 0)
+                continue;
+        }
+
+        e = 0;
+        while (e < 8 && edges[e].from >= 0 && total < 10) {
+            float *a = vertices[face->polys[k].indices[edges[e].from]];
+            float *b = vertices[face->polys[k].indices[edges[e].to]];
+            e++;
+            DIFF3(side, a, b);
+            BOUNDS(0);
+            BOUNDS(1);
+            BOUNDS(2);
+            for (i = 0; i < header->id && total < 10; i++) {
+                DecalPart *candidate = &parts[i];
+                DecalFace *other = candidate->faces;
+                DecalRange *range;
+                DecalMesh *mesh;
+                if (!other)
+                    continue;
+                if (other->alternate) {
+                    range = candidate->ranges[1];
+                    mesh = &candidate->mesh[1];
+                } else {
+                    range = candidate->ranges[0];
+                    mesh = &candidate->mesh[0];
+                }
+                if (candidate->mask && !(target->mask & candidate->mask))
+                    continue;
+                if (!range)
+                    continue;
+                for (j = 0; range->end >= 0 && total < 10; range++, other++, j++) {
+                    Point *points;
+                    if (!(bounds[0][0] <= other->max[0] && bounds[1][0] >= other->min[0] &&
+                          bounds[0][1] <= other->max[1] && bounds[1][1] >= other->min[1] &&
+                          bounds[0][2] <= other->max[2] && bounds[1][2] >= other->min[2]))
+                        continue;
+                    points = mesh->vertices + range->start;
+                    for (n = 0; n < other->count && total < 10; n++) {
+                        float dot, alignment;
+                        int fresh = 1;
+                        plane[0] = other->polys[n].normal[0] / 32767.0f;
+                        plane[1] = other->polys[n].normal[1] / 32767.0f;
+                        plane[2] = other->polys[n].normal[2] / 32767.0f;
+                        dot = DOT3(plane, side);
+                        if (!(ABSVAL(dot) <= 0.01f))
+                            continue;
+                        NORMALIZE(plane);
+                        alignment = DOT3(plane, normal);
+                        if (!(alignment >= 0.7f))
+                            continue;
+                        for (l = 0; l < total; l++) {
+                            if (hits[l].part == i && hits[l].face == j && hits[l].index == n) {
+                                fresh = 0;
+                                break;
+                            }
+                        }
+                        if (!fresh)
+                            continue;
+                        for (m = 0; m < other->polys[n].count; m++) {
+                            float *c = points[other->polys[n].indices[m]];
+                            float *d = points[other->polys[n].indices[(m + 1) % other->polys[n].count]];
+                            int match = 0, sameA = 0, sameB = 0;
+                            DIFF3(from, c, b);
+                            DIFF3(to, d, a);
+                            if (from[0] == 0 && from[1] == 0 && from[2] == 0)
+                                sameA = 1;
+                            if (to[0] == 0 && to[1] == 0 && to[2] == 0)
+                                sameB = 1;
+                            if (sameA) {
+                                if (sameB)
+                                    match = 1;
+                                else {
+                                    PARALLEL(side, to)
+                                        match = 1;
+                                }
+                            } else if (sameB) {
+                                PARALLEL(side, from)
+                                    match = 1;
+                            } else {
+                                PARALLEL(from, to)
+                                    if (DOT3(from, to) <= 0)
+                                        match = 1;
+                            }
+                            if (match) {
+                                if (alignment >= 0.999999f) {
+                                    ADD_HIT(i, j, n, pos, plane);
+                                    break;
+                                } else if (alignment >= 0.7f) {
+                                    float distance;
+                                    DIFF3(delta, pos, c);
+                                    distance = -DOT3(delta, plane);
+                                    hits[total].part = i;
+                                    hits[total].face = j;
+                                    hits[total].index = n;
+                                    hits[total].pos[0] = pos[0] + distance * plane[0];
+                                    hits[total].pos[1] = pos[1] + distance * plane[1];
+                                    hits[total].pos[2] = pos[2] + distance * plane[2];
+                                    COPY3(hits[total].normal, plane);
+                                    total++;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+END_DECAL_SLOTS;
+#undef DECAL_SLOT
+#undef DECAL_SLOTS
+#undef END_DECAL_SLOTS
+#undef ADD_HIT
+#undef PARALLEL
+#undef ABSVAL
+#undef BOUNDS
+#undef NORMALIZE
+#undef CROSS3
+#undef SCALE3
+#undef DOT3
+#undef COPY3
+#undef DIFF3
+
+extern struct { unsigned char pad[884]; float eye[3]; unsigned char pad380[872]; float *projection; } *currentplayer;
+void matrixVecMulAligned(float *, float *);
+int ilinkGetNumLocalPlayers(void);
+extern struct { int x0, x1, xc, width, hw, y0, y1, yc, height, hh; } window;
+typedef struct { unsigned short qwc; unsigned char pad, id; void *next; unsigned int rest[2]; } DmaTag;
+extern DmaTag *gfxtag;
+void matrixTransRotZXY(float *, float, float, float, float, float, float);
+void matrixTransRotY(float *, float, float, float, float);
+void sceVu0MulMatrix(float *, float *, float *);
+void matrixVec3Mul4Aligned(float *, float *, float *);
+void dlSelectTextureKick(int);
+void *memdbAlloc(int);
+
+static __inline__ void decalRef(void *addr, int count)
+{
+    gfxtag->id = 48;
+    gfxtag->next = addr;
+    gfxtag->qwc = count;
+    gfxtag++;
+}
+
+#ifdef VERSION_EU
+#define DECAL_Y 30720
+#else
+#define DECAL_Y 30976
+#endif
+#define DECAL_ABS(x) ((x) >= 0 ? (x) : -(x))
+void decalDraw(Decal *d, float alpha)
+{
+    float clip[8][4];
+    int x[3], y[3];
+#ifdef VERSION_US_1_1
+    /* This edition offsets each vertex along the normal before projection. */
+    float pos[4], world[16], offset[4], inv[8];
+    float dx, dy, dz, distance;
+#else
+    float transform[16], world[16], part[16], inv[8];
+    float *matrix;
+#endif
+    int i, skip = 1, outside = 0;
+    unsigned int *p, colour;
+    DecalProp *prop;
+#ifdef VERSION_US_1_1
+    float *part = 0;
+#endif
+    memset(x, 0, sizeof(x));
+    memset(y, 0, sizeof(y));
+    prop = d->prop;
+#ifdef VERSION_US_1_1
+    if (prop) {
+#else
+    if (prop && d->part >= 0) {
+#endif
+        if (prop->rotation == 2) {
+            matrixTransRotZXY(world, prop->pos[0], prop->pos[1], prop->pos[2],
+                              prop->pitch * 3.1415927f / 180, prop->yaw * 3.1415927f / 180,
+                              prop->roll * 3.1415927f / 180);
+        } else {
+            matrixTransRotY(world, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.1415927f / 180);
+        }
+#ifdef VERSION_US_1_1
+        if (d->part >= 0) part = ((DecalProp *)d->prop)->model->matrices[d->part];
+        else part = 0;
+    }
+    pos[0] = d->centre[0];
+    pos[1] = d->centre[1];
+    pos[2] = d->centre[2];
+    if (part) {
+        matrixVecMulAligned(part, pos);
+        matrixVecMulAligned(world, pos);
+    }
+    dx = currentplayer->eye[0] - pos[0];
+    dy = currentplayer->eye[1] - pos[1];
+    dz = currentplayer->eye[2] - pos[2];
+    distance = sqrtf(dx*dx + dy*dy + dz*dz);
+    if (distance < 0.5f) distance = 0.5f;
+    else if (distance > 40) distance = 40;
+    distance -= 0.5f;
+    if (distance < 2.5f) distance = distance * 0.00375000015f + 0.001f;
+    else distance = distance * 0.00125f + 0.00725f;
+    if (ilinkGetNumLocalPlayers() > 1) distance *= 2;
+    offset[0] = distance * d->normal[0];
+    offset[1] = distance * d->normal[1];
+    offset[2] = distance * d->normal[2];
+#else
+        sceVu0MulMatrix(part, world, ((DecalProp *)d->prop)->model->matrices[d->part]);
+        sceVu0MulMatrix(transform, currentplayer->projection, part);
+        matrix = transform;
+    } else {
+        matrix = currentplayer->projection;
+    }
+#endif
+    for (i = 0; i < d->count; i++) {
+#ifdef VERSION_US_1_1
+        pos[0] = d->point[i][0] + offset[0];
+        pos[1] = d->point[i][1] + offset[1];
+        pos[2] = d->point[i][2] + offset[2];
+        if (part) {
+            matrixVecMulAligned(part, pos);
+            matrixVecMulAligned(world, pos);
+        }
+        matrixVec3Mul4Aligned(currentplayer->projection, pos, clip[i]);
+#else
+        matrixVec3Mul4Aligned(matrix, d->point[i], clip[i]);
+        if (clip[i][2] < -clip[i][3] || clip[i][2] > clip[i][3]) {
+            outside = 1;
+            break;
+        }
+#endif
+        if (clip[i][0] < -clip[i][3]) x[0] = 1;
+        else if (clip[i][0] > clip[i][3]) x[2] = 1;
+        else x[1] = 1;
+        if (clip[i][1] < -clip[i][3]) y[0] = 1;
+        else if (clip[i][1] > clip[i][3]) y[2] = 1;
+        else y[1] = 1;
+#ifdef VERSION_US_1_1
+        if (clip[i][2] < -clip[i][3] || clip[i][2] > clip[i][3]) {
+            outside = 1;
+            break;
+        }
+#endif
+    }
+    if ((x[1] || (x[0] && x[2])) && (y[1] || (y[0] && y[2])) && !outside)
+        skip = 0;
+    if (skip) return;
+    for (i = 0; i < d->count; i++) {
+        inv[i] = 1.0f / clip[i][3];
+        clip[i][0] = window.xc + window.hw * clip[i][0] * inv[i];
+        clip[i][1] = window.yc + -window.hh * clip[i][1] * inv[i];
+        clip[i][2] = clip[i][2] * -32767.0f * inv[i] + 32768.0f;
+#ifndef VERSION_US_1_1
+        clip[i][2] *= 1.01f;
+#endif
+        if (i == 1 && DECAL_ABS(clip[0][0] - clip[1][0]) <= 1 &&
+            DECAL_ABS(clip[0][1] - clip[1][1]) <= 1) {
+            skip = 1;
+            break;
+        }
+    }
+    if (skip) return;
+#ifdef VERSION_US_1_1
+    colour = d->colour | ((int)(alpha * 127 * d->alpha) << 24);
+#else
+    colour = d->colour | ((int)(alpha * 127 * d->unkdc) << 24);
+#endif
+    dlSelectTextureKick(d->room);
+    p = memdbAlloc((d->count * 3 + 2) * 16);
+    decalRef(p, d->count * 3 + 2);
+    *p++ = 0x6c008000 | ((3 * d->count + 1) << 16);
+    *p++ = 0x8000 | d->count;
+#ifdef VERSION_US_1_1
+    *p++ = 0x302ec000;
+#else
+    *p++ = 0x302e4000;
+#endif
+    *p++ = 0xeee;
+    *p++ = 0;
+    for (i = 0; i < d->count; i++) {
+        *p++ = colour;
+        *(float *)p++ = inv[i];
+        *p++ = 1;
+        *p++ = 0;
+        *(float *)p++ = d->uv[i][0] * inv[i];
+        *(float *)p++ = d->uv[i][1] * inv[i];
+        *p++ = 2;
+        *p++ = 0;
+        *p++ = (((int)(clip[i][0] * 16) + 27648) & 65535) |
+               (((int)(clip[i][1] * 16) + DECAL_Y) << 16);
+        *p++ = (int)clip[i][2];
+        *p++ = 5;
+        *p++ = 0;
+    }
+    *p++ = 0x140007fc;
+    *p++ = 0x11000000;
+    *p = 0;
+}
+#undef DECAL_ABS
+#undef DECAL_Y
+
+#ifdef VERSION_US_1_1
+void decalGfx(int room) {
+    int group = room / 8;
+    int base = group * s_DecalsToGroup;
+    int zb;
+    int i;
+    float alpha;
+    zb = dlSetZB(2);
+    alpha = 1.0f;
+    dlSetBlend(2);
+    dlSetDitherMatrix(2);
+    for (i = 0; i < s_DecalsToGroup; i++) {
+        Decal *d = &s_Decals[base + i];
+        if (d->room >= 0 && d->group == room) {
+            int age = (s_DecalsToGroup + i - s_NextDecal[group]) % s_DecalsToGroup;
+            if (age < 11) {
+                alpha = age / 10.0f;
+            }
+            decalDraw(d, alpha);
+        }
+    }
+    dlSetDitherMatrix(1);
+    dlSetZB(zb);
+}
+#else
+void decalGfx(int room) {
+    int zb = dlSetZB(2);
+    Decal *decal;
+    dlSetBlend(1);
+    dlSetDitherMatrix(2);
+    {
+        register Decal **list __asm__("$3") = s_pDecalDrawList;
+        decal = list[room];
+        while (decal) {
+            decalDraw(decal, decal->alpha);
+            decal = decal->next;
+        }
+    }
+    dlSetDitherMatrix(1);
+    dlSetZB(zb);
+}
+#endif
+
+#ifdef VERSION_US_1_1
+void decalGfxMoving(void) {
+    int group = s_MovingPropRoom / 8;
+    int base = group * s_DecalsToGroup;
+    int zb;
+    int i;
+    float alpha;
+    zb = dlSetZB(2);
+    alpha = 1.0f;
+    dlSetBlend(2);
+    dlSetDitherMatrix(2);
+    for (i = 0; i < s_DecalsToGroup; i++) {
+        Decal *d = &s_Decals[base + i];
+        if (d->room >= 0 && d->group == s_MovingPropRoom) {
+            int age = (s_DecalsToGroup + i - s_NextDecal[group]) % s_DecalsToGroup;
+            if (age < 11) {
+                alpha = age / 10.0f;
+            }
+            decalDraw(d, alpha);
+        }
+    }
+    dlSetDitherMatrix(1);
+    dlSetZB(zb);
+}
+#else
+void decalGfxMoving(void) {
+    int zb = dlSetZB(2);
+    Decal *d;
+    dlSetBlend(1);
+    dlSetDitherMatrix(2);
+    d = s_pDecalDrawList[s_MovingPropRoom];
+    while (d != 0) {
+        decalDraw(d, d->alpha);
+        d = d->next;
+    }
+    dlSetDitherMatrix(1);
+    dlSetZB(zb);
+}
+#endif
+
+__asm__("	.pushsection .text,\"ax\",@progbits
+	.p2align 3
+	.popsection
+");

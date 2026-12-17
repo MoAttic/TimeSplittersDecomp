@@ -1,0 +1,45 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "TimeSplitters",
+  "wikidata": "Q2116558",
+  "system": "PS2",
+  "type": "decomp",
+  "project": "TimeSplittersDecomp",
+  "status": "in-progress",
+  "toolchain": "CakeUnbakeFramework",
+  "approach": "Matching C decompilation of the PlayStation 2 EE binaries using ee-gcc.",
+  "original": [
+    {
+      "region": "USA",
+      "revision": "2.00",
+      "serial": "SLUS-20090"
+    },
+    {
+      "region": "USA",
+      "revision": "1.10",
+      "serial": "SLUS-20090"
+    },
+    {
+      "region": "Europe",
+      "revision": "1.00",
+      "serial": "SLES-50078"
+    }
+  ],
+  "maintainers": [
+    {
+      "name": "mo",
+      "link": "https://itsmo.me"
+    }
+  ],
+  "links": [
+    {
+      "label": "Source port (DutyFree2000)",
+      "url": "https://github.com/MoAttic/DutyFree2000"
+    },
+    {
+      "label": "Progress map",
+      "url": "https://itsmo.me/attic/cake-unbake/slus-20090/"
+    }
+  ],
+  "notes": "Matching decompilation across USA v2.00, USA v1.10, and Europe releases."
+}

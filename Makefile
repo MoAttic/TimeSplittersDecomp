@@ -1,0 +1,138 @@
+# TimeSplitters decompilation.
+#
+# The project file is cakeunbake.toml, read by cakeunbake (https://github.com/MoAttic/CakeUnbakeFramework) and by
+# the tools under tools/.
+#
+# make setup          makes the dump cakeunbake.toml names (roms/<version>/<program>) from your own dump (a CHD,
+#                     a disc image or the program itself).
+# make split          writes asm/<version>/ for every object of versions/<version>/units.tsv, build/<version>/link.ld and units.mk.
+# make                (the same as make check) builds the program from the objects and runs cakeunbake verify.
+# make check-all      builds and verifies every version of cakeunbake.toml (us-2.0, us-1.1, eu).
+# make check CHECK=tree
+#                     checks only the committed tree: every unit stands, no game byte is tracked.
+# make report         writes progress.json, docs/overview-<v>.svg, docs/map-<v>.json, the README block and
+#                     build/<v>/functions.tsv.
+# make toolchain      downloads the EE compiler into toolchain/ (needed once a unit holds C).
+#
+# cakeunbake phases, over every version:
+# make dig            Phase 0: cakeunbake dig, every debug hint of each dump into .cakeunbake/dig/<version>.
+# make proposal       Phase 0: cakeunbake proposal, the coding scheme the dig reads.
+# make verify         Phase 1: cakeunbake verify, each built program against its SHA-256 of record.
+# make recipe         Phase 2: cakeunbake recipe status, each step of recipes/main.toml.
+# make lint           Phase 3: cakeunbake lint, the clean code guardrails over src/.
+# make phase          Phase 3: cakeunbake phase, where the tree stands in every phase.
+# local.mk (machine-local) names the tools: AS, LD, OBJDUMP, CC, PYTHON, CAKEUNBAKE.
+SHELL := /bin/sh
+.SUFFIXES:
+.DELETE_ON_ERROR:
+.DEFAULT_GOAL := check
+Q = $(if $(filter 1,$(V)),,@)
+CHECK ?= build
+-include local.mk
+VERSION ?= us-2.0
+PYTHON ?= python3 -I
+CAKEUNBAKE ?= cakeunbake
+# make's own defaults (as, ld, cc) name the host tools, so a default is replaced.
+AS := $(if $(filter default,$(origin AS)),mips-linux-gnu-as,$(AS))
+LD := $(if $(filter default,$(origin LD)),mips-linux-gnu-ld,$(LD))
+CC := $(if $(filter default,$(origin CC)),wine toolchain/ee-gcc/bin/ee-gcc.exe,$(CC))
+OBJDUMP ?= mips-linux-gnu-objdump
+export OBJDUMP AS
+export WINEDEBUG ?= -all
+ASFLAGS := -EL -march=r5900 -mabi=eabi -mno-pdr -G0 --no-pad-sections
+CFLAGS := -O2 -G8
+CASFLAGS := -EL -march=mips4 -mabi=eabi -mgp64 -mno-pdr -G8 --no-pad-sections -Iasm/$(VERSION)
+LDFLAGS := -EL -m elf32ltsmip -e 0x200008
+PROJECT_FIELD = $(shell $(PYTHON) -c 'import sys,tomllib;v={x["name"]:x for x in tomllib.load(open("cakeunbake.toml","rb"))["version"]};print(" ".join(v) if sys.argv[1]=="*" else v[sys.argv[1]][sys.argv[2]])' '$(1)' '$(2)')
+VERSIONS := $(call PROJECT_FIELD,*)
+PROGRAM := $(call PROJECT_FIELD,$(VERSION),program)
+ROM := $(call PROJECT_FIELD,$(VERSION),dump)
+VERSION_DEF := -DVERSION_$(shell $(PYTHON) -c 'import re,sys;print(re.sub(r"[^A-Z0-9]","_",sys.argv[1].upper()))' $(VERSION))
+B := build/$(VERSION)
+
+ifeq ($(CHECK),tree)
+check:
+	$(Q)$(PYTHON) tools/check_tree.py .
+	$(Q)$(PYTHON) tools/test_tree.py .
+	$(Q)$(PYTHON) tools/test_check_tree.py
+	$(Q)$(PYTHON) tools/test_split.py
+	$(Q)$(PYTHON) tools/test_report.py
+	$(Q)$(PYTHON) tools/test_cc.py
+	$(Q)$(PYTHON) tools/test_commit_msg.py
+else
+check: $(B)/$(PROGRAM)
+	$(Q)$(CAKEUNBAKE) verify --version $(VERSION)
+endif
+
+.PHONY: check check-all setup split report toolchain clean dig proposal verify recipe lint phase
+
+check-all:
+	$(Q)for v in $(VERSIONS); do $(MAKE) VERSION=$$v check || exit 1; done
+
+setup:
+	$(Q)$(PYTHON) tools/setup.py . $(VERSION)
+
+$(ROM):
+	$(Q)$(PYTHON) tools/setup.py . $(VERSION)
+
+$(B)/units.mk: $(shell find src -type f) $(ROM) cakeunbake.toml tools/split.py tools/project.py tools/symbols.py versions/$(VERSION)/units.tsv versions/$(VERSION)/symbols.tsv $(wildcard versions/$(VERSION)/asm_fallback.txt)
+	$(Q)$(PYTHON) tools/split.py . $(VERSION)
+
+split:
+	$(Q)$(PYTHON) tools/split.py . $(VERSION)
+
+-include $(B)/units.mk
+
+FN_ASM := $(wildcard asm/$(VERSION)/fn/*.s)
+DATA_ASM := $(wildcard asm/$(VERSION)/data/*/*/*.s asm/$(VERSION)/data/*/*/*/*.s)
+
+$(B)/obj/%.o: asm/$(VERSION)/%.s
+	$(Q)mkdir -p $(dir $@)
+	$(Q)$(AS) $(ASFLAGS) $< -o $@
+
+# Literal pool ownership is specific to the edition and object ordinal.
+LIT4_OBJS := $(shell awk -F '\t' '$$4 == ".lit4" {print "$(B)/obj/" $$1 "." $$2 ".o"}' versions/$(VERSION)/units.tsv)
+ifneq ($(.SHELLSTATUS),0)
+$(error Cannot read the literal pool map)
+endif
+
+# Guard each sibling body and assembly include with #ifdef OBJECT_N for ordinal N.
+define C_RULE
+$(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py versions/$(VERSION)/units.tsv $(FN_ASM) $(DATA_ASM)
+	$$(Q)mkdir -p $$(dir $$@)
+	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< $(if $(filter $(1),$(LIT4_OBJS)),lit4,immediate) $$(CC) $$(CFLAGS) $$(VERSION_DEF) -DOBJECT_$(patsubst .%,%,$(suffix $(basename $(1)))) -- $$(AS) $$(CASFLAGS)
+endef
+$(foreach o,$(C_OBJS),$(eval $(call C_RULE,$(o))))
+
+$(B)/link.elf: $(UNITS) $(B)/link.ld
+	$(Q)$(LD) $(LDFLAGS) -T $(B)/link.ld -o $@ 2>/dev/null
+
+$(B)/$(PROGRAM): $(B)/link.elf tools/pack.py $(ROM)
+	$(Q)$(PYTHON) tools/pack.py $(ROM) $(B)/link.elf $@
+
+report: check-all
+	$(Q)$(PYTHON) tools/report.py .
+
+dig:
+	$(Q)$(CAKEUNBAKE) dig
+
+proposal:
+	$(Q)$(CAKEUNBAKE) proposal
+
+verify:
+	$(Q)$(CAKEUNBAKE) verify
+
+recipe:
+	$(Q)$(CAKEUNBAKE) recipe status
+
+lint:
+	$(Q)$(CAKEUNBAKE) lint
+
+phase:
+	$(Q)$(CAKEUNBAKE) phase
+
+toolchain:
+	$(Q)$(PYTHON) tools/toolchain.py .
+
+clean:
+	$(Q)$(RM) -r build asm

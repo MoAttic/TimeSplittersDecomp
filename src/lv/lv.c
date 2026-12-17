@@ -1,0 +1,1179 @@
+/* TimeSplitters (USA) v2.00, lv/lv.c. */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+typedef struct {
+#ifdef VERSION_US_1_1
+    const char *name;
+#else
+    short textid;
+#endif
+    int levelid;
+    int tune;
+    int skyprop;
+    int glowtex;
+    u32 bgcol;
+} LvInfo;
+
+typedef struct {
+    int pad0[2];
+    u16 tune;
+    u16 lock;
+} MmFileInfo;
+
+typedef struct {
+    int pad0;
+    int x1;
+    int y1;
+    int x2;
+    int y2;
+    char pad14[276];
+    int state;
+    char pad12c[84];
+    struct LvProp *prop;
+    char pad184[1376];
+    u32 *matrix;
+} Player;
+
+extern char **languages[];
+extern int cur_language;
+extern int joy_justdisconnected;
+extern Player *currentplayer;
+extern void *mmtempbuffer;
+
+int lvgamenum __attribute__((section(".sdata"))) = 2;
+static int lv_sdata_pad __attribute__((section(".sdata"))) = 0;
+
+LvInfo lvinfo[] __attribute__((section(".data"))) = {
+#ifdef VERSION_US_1_1
+    { "Prison", 1, 0, -1, 0, 0x00000080 },
+    { "Village", 2, 14, 204, 0, 0x00000080 },
+    { "NSA1", 3, 0, -1, 0, 0x00000080 },
+    { "Outskirts", 4, 0, -1, 0, 0x00000080 },
+    { "Chemical Plant", 5, 24, -1, 0, 0x50c8ff80 },
+    { "Test", 6, 0, -1, 0, 0x00000080 },
+    { "Asylum", 7, 0, -1, 0, 0x00000080 },
+    { "Mansion", 8, 11, 208, 0, 0x00000080 },
+    { "Planet-X", 9, 12, 210, 0, 0x00000080 },
+    { "Compound", 10, 23, 205, 0, 0x00000080 },
+    { "Streets", 11, 6, 206, 0, 0x00000080 },
+    { "Warzone", 12, 16, 205, 0, 0x00000080 },
+    { "Site", 13, 17, 207, 0, 0x00000080 },
+    { "Cyberden", 14, 10, -1, 0, 0x00000080 },
+    { "Bank", 15, 7, -1, 0, 0x50c8ff80 },
+    { "Graveyard", 16, 9, 211, 0, 0x00000080 },
+    { "Spaceship", 17, 22, -1, 0, 0x00000080 },
+    { "Mall", 18, 26, -1, 0, 0x50c8ff80 },
+    { "spare12", 19, 0, -1, 0, 0x00000080 },
+    { "spare11", 20, 0, -1, 0, 0x00000080 },
+    { "Chinese", 21, 8, 212, 0, 0x00000080 },
+    { "Castle", 22, 13, 206, 0, 0x00000080 },
+    { "Tomb", 23, 15, 209, 0, 0x00000080 },
+    { "Docks", 24, 18, 203, 0, 0x00000080 },
+    { "Ron", 25, 3, -1, 0, 0x00000080 },
+    { "Tomb", 26, 15, -1, 0, 0x00000080 },
+    { "Spaceways", 27, 20, 209, 0, 0x50c8ff80 },
+    { "Tech", 28, 5, -1, 0, 0x00000080 },
+    { "spare2", 29, 0, -1, 0, 0x00000080 },
+    { "spare1", 30, 0, -1, 0, 0x00000080 },
+    { "tileset", 100, 0, -1, 0, 0x00000080 },
+    { "frontred", 101, 0, -1, 0, 0x00000080 },
+    { "frontmpg", 102, 27, -1, 0, 0x00000080 },
+    { "mapmaker", 103, 25, -1, 0, 0x00000080 },
+    { "dummy", 104, 0, -1, 0, 0x00000080 },
+    { "credits", 105, 21, -1, 0, 0x00000080 },
+    { 0, 0, 0, -1, 0, 0x00000080 },
+#else
+    { 0x0330,   1,  0,   -1, 0, 0x00000080 },
+    { 0x0331,   2, 14,  204, 0, 0x00000080 },
+    { 0x0332,   3,  0,   -1, 0, 0x00000080 },
+    { 0x0333,   4,  0,   -1, 0, 0x00000080 },
+    { 0x0334,   5, 24,   -1, 0, 0x50c8ff80 },
+    { 0x0335,   6,  0,   -1, 0, 0x00000080 },
+    { 0x0336,   7,  0,   -1, 0, 0x00000080 },
+    { 0x0337,   8, 11,  208, 0, 0x00000080 },
+    { 0x0338,   9, 12,  210, 0, 0x00000080 },
+    { 0x0339,  10, 23,  205, 0, 0x00000080 },
+    { 0x033a,  11,  6,  206, 0, 0x00000080 },
+    { 0x033b,  12, 16,  205, 0, 0x00000080 },
+    { 0x033c,  13, 17,  207, 0, 0x00000080 },
+    { 0x033d,  14, 10,   -1, 0, 0x00000080 },
+    { 0x033e,  15,  7,   -1, 0, 0x50c8ff80 },
+    { 0x033f,  16,  9,  211, 0, 0x00000080 },
+    { 0x0340,  17, 22,   -1, 0, 0x00000080 },
+    { 0x0341,  18, 26,   -1, 0, 0x50c8ff80 },
+    { 0x0342,  19,  0,   -1, 0, 0x00000080 },
+    { 0x0343,  20,  0,   -1, 0, 0x00000080 },
+    { 0x0344,  21,  8,  212, 0, 0x00000080 },
+    { 0x0345,  22, 13,  206, 0, 0x00000080 },
+    { 0x0346,  23, 15,  209, 0, 0x00000080 },
+    { 0x0347,  24, 18,  203, 0, 0x00000080 },
+    { 0x0348,  25,  3,   -1, 0, 0x00000080 },
+    { 0x0349,  26, 15,   -1, 0, 0x00000080 },
+    { 0x034a,  27, 20,  209, 0, 0x50c8ff80 },
+    { 0x034b,  28,  5,   -1, 0, 0x00000080 },
+    { 0x034c,  29,  0,   -1, 0, 0x00000080 },
+    { 0x034d,  30,  0,   -1, 0, 0x00000080 },
+    { 0x034e, 100,  0,   -1, 0, 0x00000080 },
+    { 0x034f, 101,  0,   -1, 0, 0x00000080 },
+    { 0x0350, 102, 27,   -1, 0, 0x00000080 },
+    { 0x0351, 103, 25,   -1, 0, 0x00000080 },
+    { 0x0352, 104,  0,   -1, 0, 0x00000080 },
+    { 0x0353, 105, 21,   -1, 0, 0x00000080 },
+    { 0x0000,   0,  0,   -1, 0, 0x00000080 },
+#endif
+};
+
+int strcasecmp(const char *s1, const char *s2);
+int atoi(const char *s);
+int bossCheckParm(const char *parm);
+MmFileInfo *mmfileGetInfo(void *buf);
+void packfileRestart(void);
+void animRestart(void);
+void memdbRestart(int type);
+void emRestart(void);
+void zbtestRestart(void);
+void timerRestart(void);
+void obRestart(void);
+void propRestart(void);
+void chrRestart(void);
+void camRestart(void);
+void windowRestart(void);
+void frontRestart(void);
+void enemyRestart(void);
+void soundRestart(void);
+void bglightRestart(void);
+void packfileReset(void);
+void animReset(void);
+void memdbReset(int type);
+void emReset(void);
+void preloadReset(void);
+void zbtestReset(void);
+void mcardReset(void);
+void timerReset(void);
+void obReset(void);
+void propReset(void);
+void chrReset(void);
+void camReset(void);
+void windowReset(void);
+void frontReset(void);
+void enemyReset(void);
+void soundReset(void);
+void bglightReset(void);
+void textPreload(void);
+void frontmpgPreload(void);
+void mapmakerPreload(void);
+void loadingPreload(void);
+void creditsPreload(void);
+void particlePreload(void);
+void decalPreload(void);
+void weatherPreload(void);
+void starfieldPreload(void);
+void specialfxPreload(void);
+void specialPreload(void);
+void zbtestPreload(void);
+void playerPreload(void);
+void bgPreload(void);
+void padPreload(void);
+void hudPreload(void);
+void gunPreload(void);
+void enemyPreload(void);
+void ingamemenuPreload(void);
+void pickupposPreload(void);
+void lvLevelSetupPreload(void);
+void StatsRestart(void);
+void textRestart(void);
+void soundRestartAfter(void);
+void pickupposRestart(void);
+void particleRestart(void);
+void weatherRestart(void);
+void zbtestRestartAfter(void);
+void starfieldRestart(void);
+void specialRestart(void);
+void specialfxRestart(void);
+void ingamemenuRestart(void);
+void bgRestart(void);
+void roomlightRestart(void);
+void padRestart(void);
+void hudRestart(void);
+void gunRestart(void);
+void bulletRestart(void);
+void cartridgesRestart(void);
+void playerRestart(void);
+void musicRestart(void);
+void menuEndMessage(void);
+void decalRestart(void);
+void lvSoundsRestart(void);
+void textReset(void);
+void soundResetAfter(void);
+void frontredReset(void);
+void frontmpgReset(void);
+void musicReset(void);
+void mapmakerReset(void);
+void loadingReset(void);
+void creditsReset(void);
+void StatsReset(void);
+void pickupposReset(void);
+void particleReset(void);
+void weatherReset(void);
+void zbtestResetAfter(void);
+void starfieldReset(void);
+void specialfxReset(void);
+void specialReset(void);
+void ingamemenuReset(void);
+void bgReset(void);
+void roomlightReset(void);
+void padReset(void);
+void hudReset(void);
+void gunReset(void);
+void bulletReset(void);
+void cartridgesReset(void);
+void playerReset(void);
+void decalReset(void);
+void lvSoundsReset(void);
+void musicEnd(void);
+void playerEnd(void);
+void frontredEnd(void);
+void frontmpgEnd(void);
+void mapmakerEnd(void);
+void creditsEnd(void);
+void cartridgesEnd(void);
+void specialEnd(void);
+void bulletEnd(void);
+void gunEnd(void);
+void hudEnd(void);
+void padEnd(void);
+void roomlightEnd(void);
+void bgEnd(void);
+void ingamemenuEnd(void);
+void decalEnd(void);
+void enemyEnd(void);
+void windowEnd(void);
+void specialfxEnd(void);
+void chrEnd(void);
+void propEnd(void);
+void particleEnd(void);
+void timerEnd(void);
+void zbtestEnd(void);
+void soundEnd(void);
+void mcardEnd(void);
+void frontEnd(void);
+void textEnd(void);
+void packfileEnd(void);
+void memEnd(void);
+void propTickBefore(void);
+void ipTick(void);
+void starfieldTick(void);
+void weatherTick(void);
+void bgGetRoomsTick(void);
+void aiTickBefore(void);
+void bulletTick(void);
+void decalTick(void);
+void cartridgesTick(void);
+void specialfxTick(void);
+void particleTick(void);
+void playerAutoAimTick(void);
+void windowTick(void);
+void windowSet(int x1, int y1, int x2, int y2);
+void animMtxTick(void);
+void propTickAfter(void);
+void soundTick(void);
+void musicTick(void);
+void mcardTick(void);
+void loadingTick(void);
+void mapmakerTick(void);
+void camTick(void);
+void creditsTick(void);
+void bgTick(void);
+void roomlightTick(void);
+void chrgunTick(void);
+void aiEndTick(void);
+void timerTick(void);
+void StatsTick(void);
+void lvSoundsTick(void);
+void ingamemenuCheckUnpause(void);
+void frontSet(int p);
+void frontTick(void);
+void menuTick(void);
+int debugmenuGetJoyMode(void);
+int joyNewBut(int p);
+void ingamemenuPause(int p);
+void joyClearButs(int p, int mask);
+void ingamemenuStart(int p);
+void playerTick(void);
+void hudTick(void);
+void gunTick(void);
+void bgPortalTick(void);
+void propTickPlayer(void);
+
+int lvGetNumFromName(const char *name) {
+    int i;
+#ifdef VERSION_US_1_1
+    for (i = 0; lvinfo[i].name; i++) {
+        if (strcasecmp(name, lvinfo[i].name) == 0) {
+            return lvinfo[i].levelid;
+        }
+    }
+#else
+    for (i = 0; languages[cur_language][lvinfo[i].textid]; i++) {
+        if (strcasecmp(name, languages[cur_language][lvinfo[i].textid]) == 0) {
+            return lvinfo[i].levelid;
+        }
+    }
+#endif
+    return atoi(name);
+}
+
+const char *lvGetNameFromNum(int level) {
+    int i;
+#ifdef VERSION_US_1_1
+    for (i = 0; lvinfo[i].name; i++) {
+        if (lvinfo[i].levelid == level) {
+            return lvinfo[i].name;
+        }
+    }
+#else
+    for (i = 0; languages[cur_language][lvinfo[i].textid]; i++) {
+        if (lvinfo[i].levelid == level) {
+            return languages[cur_language][lvinfo[i].textid];
+        }
+    }
+#endif
+    return 0;
+}
+
+extern int lvlevelnum;
+
+int lvGetTuneNum(void) {
+    int i;
+    if (bossCheckParm("-snd")) {
+        return 0;
+    }
+    if (lvlevelnum == 100) {
+        MmFileInfo *info = mmfileGetInfo(mmtempbuffer);
+        if (info->lock) {
+            return info->lock;
+        }
+        switch (info->tune) {
+        case 0: return 3;
+        case 1: return 2;
+        case 2: return 1;
+        case 3: return 5;
+        case 4: return 4;
+        }
+        return 0;
+    }
+#ifdef VERSION_US_1_1
+    for (i = 0; lvinfo[i].name; i++) {
+        if (lvinfo[i].levelid == lvlevelnum) {
+            return lvinfo[i].tune;
+        }
+    }
+#else
+    for (i = 0; languages[cur_language][lvinfo[i].textid]; i++) {
+        if (lvinfo[i].levelid == lvlevelnum) {
+            return lvinfo[i].tune;
+        }
+    }
+#endif
+    return 0;
+}
+
+int lvlevelnum __attribute__((section(".sdata"))) = 0;
+int lvnumplayers __attribute__((section(".sdata"))) = 0;
+
+int lvGetSkyPropNum(void) {
+    int i = 0;
+#ifdef VERSION_US_1_1
+    while (lvinfo[i].name) {
+#else
+    while (languages[cur_language][lvinfo[i].textid]) {
+#endif
+        if (lvinfo[i].levelid == lvlevelnum) {
+            return lvinfo[i].skyprop;
+        }
+        i++;
+    }
+    return -1;
+}
+
+int lvGetGlowTexNum(void) {
+    int i = 0;
+#ifdef VERSION_US_1_1
+    while (lvinfo[i].name) {
+#else
+    while (languages[cur_language][lvinfo[i].textid]) {
+#endif
+        if (lvinfo[i].levelid == lvlevelnum) {
+            return lvinfo[i].glowtex;
+        }
+        i++;
+    }
+    return -1;
+}
+
+u32 lvGetBgCol(void) {
+    int i = 0;
+#ifdef VERSION_US_1_1
+    while (lvinfo[i].name) {
+#else
+    while (languages[cur_language][lvinfo[i].textid]) {
+#endif
+        if (lvinfo[i].levelid == lvlevelnum) {
+            return lvinfo[i].bgcol;
+        }
+        i++;
+    }
+    return 0xff000080;
+}
+
+void lvRestartBefore(void) {
+    packfileRestart();
+    animRestart();
+    memdbRestart(0);
+    emRestart();
+    zbtestRestart();
+    timerRestart();
+    obRestart();
+    propRestart();
+    chrRestart();
+    camRestart();
+    windowRestart();
+    frontRestart();
+    enemyRestart();
+    soundRestart();
+    bglightRestart();
+}
+
+void lvResetBefore(void) {
+    if (lvlevelnum == 101) {
+        lvgamenum = 1;
+    } else {
+        lvgamenum = 2;
+    }
+    packfileReset();
+    animReset();
+    memdbReset(0);
+    emReset();
+    preloadReset();
+    zbtestReset();
+    if (lvlevelnum == 102 || lvlevelnum == 103) {
+        mcardReset();
+    }
+    timerReset();
+    obReset();
+    propReset();
+    chrReset();
+    camReset();
+    windowReset();
+    frontReset();
+    enemyReset();
+    soundReset();
+    bglightReset();
+}
+
+#ifdef VERSION_US_1_1
+char loadingtexfilenames[3][100] __attribute__((section(".bss"), aligned(8)));
+int loadingtexnum[4] __attribute__((section(".bss"), aligned(16)));
+int sprintf(char *s, const char *fmt, ...);
+void preloadAddTexName(const char *name, int flag);
+#endif
+
+void lvPreload(void) {
+    textPreload();
+    switch (lvlevelnum) {
+    case 101:
+        break;
+    case 102:
+        frontmpgPreload();
+        break;
+    case 103:
+        mapmakerPreload();
+        break;
+    case 104:
+#ifdef VERSION_US_1_1
+    {
+        int i;
+        for (i = 0; i < 3; i++) {
+            sprintf(loadingtexfilenames[i], "host0:textures/misc/loading%db.qpm", i + 1);
+            preloadAddTexName(loadingtexfilenames[i], 0);
+        }
+    }
+#else
+        loadingPreload();
+#endif
+        break;
+    case 105:
+        creditsPreload();
+        break;
+    default:
+        particlePreload();
+        decalPreload();
+        weatherPreload();
+        starfieldPreload();
+        specialfxPreload();
+        specialPreload();
+        zbtestPreload();
+        playerPreload();
+        bgPreload();
+        padPreload();
+        hudPreload();
+        gunPreload();
+        enemyPreload();
+        ingamemenuPreload();
+        pickupposPreload();
+        break;
+    }
+    lvLevelSetupPreload();
+}
+
+void lvRestartAfter(void) {
+    StatsRestart();
+    textRestart();
+    soundRestartAfter();
+    pickupposRestart();
+    particleRestart();
+    weatherRestart();
+    zbtestRestartAfter();
+    starfieldRestart();
+    specialRestart();
+    specialfxRestart();
+    memdbRestart(2);
+    ingamemenuRestart();
+    bgRestart();
+    roomlightRestart();
+    padRestart();
+    hudRestart();
+    gunRestart();
+    bulletRestart();
+    cartridgesRestart();
+    playerRestart();
+    musicRestart();
+    menuEndMessage();
+    decalRestart();
+    lvSoundsRestart();
+}
+
+void lvResetAfter(void) {
+    textReset();
+    soundResetAfter();
+    switch (lvlevelnum) {
+    case 101:
+        memdbReset(1);
+        playerReset();
+        frontredReset();
+        break;
+    case 102:
+        memdbReset(1);
+        playerReset();
+        frontmpgReset();
+        musicReset();
+        break;
+    case 103:
+        memdbReset(2);
+        playerReset();
+        mapmakerReset();
+        musicReset();
+        break;
+    case 104:
+        memdbReset(1);
+        playerReset();
+        musicReset();
+#ifndef VERSION_US_1_1
+        loadingReset();
+#endif
+        break;
+    case 105:
+        memdbReset(2);
+        playerReset();
+        creditsReset();
+        musicReset();
+        break;
+    default:
+        StatsReset();
+        pickupposReset();
+        particleReset();
+        weatherReset();
+        zbtestResetAfter();
+        starfieldReset();
+        specialfxReset();
+        specialReset();
+        memdbReset(2);
+        ingamemenuReset();
+        bgReset();
+        roomlightReset();
+        padReset();
+        hudReset();
+        gunReset();
+        bulletReset();
+        cartridgesReset();
+        playerReset();
+        musicReset();
+        menuEndMessage();
+        decalReset();
+        lvSoundsReset();
+        break;
+    }
+}
+
+void lvEnd(void) {
+    switch (lvlevelnum) {
+    case 101:
+        musicEnd();
+        playerEnd();
+        frontredEnd();
+        break;
+    case 102:
+        musicEnd();
+        playerEnd();
+        frontmpgEnd();
+        break;
+    case 103:
+        musicEnd();
+        playerEnd();
+        mapmakerEnd();
+        break;
+    case 104:
+        musicEnd();
+        playerEnd();
+        break;
+    case 105:
+        musicEnd();
+        playerEnd();
+        creditsEnd();
+        break;
+    default:
+        musicEnd();
+        cartridgesEnd();
+        specialEnd();
+        playerEnd();
+        bulletEnd();
+        gunEnd();
+        hudEnd();
+        padEnd();
+        roomlightEnd();
+        bgEnd();
+        ingamemenuEnd();
+        decalEnd();
+        break;
+    }
+    enemyEnd();
+    windowEnd();
+    specialfxEnd();
+    chrEnd();
+    propEnd();
+    particleEnd();
+    timerEnd();
+    zbtestEnd();
+    soundEnd();
+    if (lvlevelnum == 102 || lvlevelnum == 103) {
+        mcardEnd();
+    }
+    frontEnd();
+    textEnd();
+    packfileEnd();
+    memEnd();
+}
+
+void lvTickBefore(void) {
+    switch (lvlevelnum) {
+    case 101:
+        propTickBefore();
+        break;
+    case 102:
+        propTickBefore();
+        break;
+    case 103:
+        propTickBefore();
+        break;
+    case 104:
+        break;
+    case 105:
+        propTickBefore();
+        break;
+    default:
+        ipTick();
+        starfieldTick();
+        weatherTick();
+        bgGetRoomsTick();
+        aiTickBefore();
+        propTickBefore();
+        bulletTick();
+        decalTick();
+        cartridgesTick();
+        specialfxTick();
+        particleTick();
+        playerAutoAimTick();
+        break;
+    }
+}
+
+void lvTickAfter(void) {
+    switch (lvlevelnum) {
+    case 101:
+        windowTick();
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+        animMtxTick();
+        propTickAfter();
+        soundTick();
+        musicTick();
+        mcardTick();
+        break;
+    case 102:
+        windowTick();
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+        animMtxTick();
+        propTickAfter();
+        soundTick();
+        musicTick();
+        mcardTick();
+        break;
+    case 104:
+        windowTick();
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+#ifndef VERSION_US_1_1
+        loadingTick();
+#endif
+        break;
+    case 103:
+        windowTick();
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+        mapmakerTick();
+        camTick();
+        animMtxTick();
+        propTickAfter();
+        soundTick();
+        musicTick();
+        mcardTick();
+        break;
+    case 105:
+        windowTick();
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+        creditsTick();
+        animMtxTick();
+        propTickAfter();
+        soundTick();
+        musicTick();
+        break;
+    default:
+        bgTick();
+        animMtxTick();
+        roomlightTick();
+        propTickAfter();
+        chrgunTick();
+        aiEndTick();
+        soundTick();
+        musicTick();
+        timerTick();
+        StatsTick();
+        lvSoundsTick();
+        ingamemenuCheckUnpause();
+        break;
+    }
+}
+
+void lvTickPlayer(void) {
+    frontSet(currentplayer->pad0);
+    windowTick();
+    windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+    frontTick();
+    switch (lvlevelnum) {
+    case 101:
+    case 102:
+    case 104:
+    case 105:
+        camTick();
+        break;
+    case 103:
+        break;
+    default:
+        if (currentplayer->pad0 == 0) {
+            menuTick();
+        }
+        if (debugmenuGetJoyMode() != 1) {
+            if ((joyNewBut(currentplayer->pad0) & 0x800) || joy_justdisconnected) {
+                ingamemenuPause(currentplayer->pad0);
+                joyClearButs(currentplayer->pad0, 0x800);
+            } else if (joyNewBut(currentplayer->pad0) & 0x100) {
+                ingamemenuStart(currentplayer->pad0);
+                joyClearButs(currentplayer->pad0, 0x100);
+            }
+        }
+        playerTick();
+        hudTick();
+        camTick();
+        gunTick();
+        bgPortalTick();
+        propTickPlayer();
+        break;
+    }
+}
+
+
+typedef struct {
+    int pad[4];
+    u32 flags;
+} LvAttachment;
+
+typedef struct {
+    char pad[332];
+    LvAttachment *right;
+    char pad150[104];
+    LvAttachment *left;
+    char pad1bc[40];
+    LvAttachment *extra;
+} LvCharacter;
+
+struct LvProp {
+    char pad[352];
+    LvCharacter *character;
+};
+
+typedef struct {
+    u16 qwc;
+    u8 pad, id;
+    void *next;
+    int reserved[2];
+} LvTag;
+
+extern LvTag *gfxtag;
+extern int viewfloors, viewwalls, viewvolumes, viewportals, viewportalrects;
+
+int camGetMode(void);
+void bulletMakeAttachedMinesInvisible(struct LvProp *);
+void *memdbAlloc(int);
+void dlSetClipTag(int);
+void bgFloorGfx(void);
+void bgGfx(void);
+void bgPortalGfx(void);
+void bgPortalRectGfx(void);
+void bgVolumeGfx(void);
+void bgWallGfx(void);
+void bulletGfx(void);
+void creditsGfx(void);
+void frontGfx(void);
+void guiFlashAlpha(void);
+void gunGfx(void);
+void hudGfx(void);
+void ipGfx(void);
+void loadingGfx(void);
+void mapmakerGfx(void);
+void menuGfx(void);
+void padGfx(void);
+void particleGfx(void);
+void pickupposGfx(void);
+void playerHitPosGfx(void);
+void propEditGfx(void);
+void propGfxRoomPreproc(void);
+void propUpdateRooms(void);
+void specialfxGfx(void);
+void starfieldGfx(void);
+void weatherGfx(void);
+void windowGfx(void);
+void zbtestGfx(void);
+
+
+#ifdef VERSION_US_1_1
+typedef struct {
+    int pad[5];
+    int tex;
+} LvTexture;
+
+extern struct {
+    int pad[2];
+    int centrex;
+    int reserved[3];
+    int bottom, centrey;
+    int rest[16];
+} window;
+extern u8 fontflags;
+extern int numdmafail;
+LvTexture *preloadGetTexName(char *);
+int textSelect(int);
+void textSize(int *, int *, char *);
+void textOutline(int, int, char *, int, int);
+void textPrint(int *, int *, char *, int);
+void dlSetBlend(int);
+void dlSelectTextureKick(int);
+void dlTextureRectangle(int, int, int, int, int, int, int, int, int);
+#endif
+
+void lvGfx(void) {
+#ifdef VERSION_US_1_1
+    char buf[2000];
+#endif
+    u32 flags[4];
+    LvAttachment *held[2];
+    u32 *packet, *matrix;
+
+    propUpdateRooms();
+    propGfxRoomPreproc();
+    frontSet(currentplayer->pad0);
+    if (!currentplayer->pad0) {
+        guiFlashAlpha();
+    }
+    switch (lvlevelnum) {
+    case 101:
+    case 102:
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+        windowGfx();
+        dlSetClipTag(1);
+        frontGfx();
+        break;
+    case 104:
+#ifdef VERSION_US_1_1
+    {
+        int w, h, x, y, i;
+
+        for (i = 0; i < 3; i++) {
+            loadingtexnum[i] = preloadGetTexName(loadingtexfilenames[i])->tex;
+        }
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+        windowGfx();
+        dlSetClipTag(1);
+        sprintf(buf, "TimeSplitters\n");
+        textSelect(2);
+        fontflags &= ~1;
+        textSize(&w, &h, buf);
+        x = window.centrex - w / 2;
+        y = window.centrey - 80;
+        dlSetBlend(2);
+        textOutline(x, y, buf, 0x40787880, 0x5080);
+        sprintf(buf, "Loading...\n");
+        textSelect(1);
+        fontflags &= ~1;
+        textSize(&w, &h, buf);
+        x = window.centrex - w / 2;
+        y = window.centrey - h / 2;
+        dlSetBlend(2);
+        textPrint(&x, &y, buf, 0x7f7f7f7f);
+        dlSelectTextureKick(loadingtexnum[0]);
+        dlTextureRectangle(64, 10, 576, 74, 0, 0, 8192, 2048, 0x7f7f7f7f);
+        dlSelectTextureKick(loadingtexnum[1]);
+        dlTextureRectangle(64, 74, 576, 138, 0, 0, 8192, 2048, 0x7f7f7f7f);
+        dlSelectTextureKick(loadingtexnum[2]);
+        dlTextureRectangle(64, 138, 576, 170, 0, 0, 8192, 1024, 0x7f7f7f7f);
+        sprintf(buf, "\"TimeSplitters\" and \"Free Radical Design\" and all associated logos are trademarks of Free Radical Design Limited.\n"
+                     "\"Eidos\" and the Eidos logo are trademarks of Eidos PLC.\n"
+                     "\"Linux\" is the trademark of Linus Torvalds and is used with his permission.\n\n"
+                     "(C) Free Radical Design Limited 1999-2000. All rights reserved.\n");
+        fontflags |= 1;
+        textSize(&w, &h, buf);
+        x = window.centrex - w / 2;
+        y = window.bottom - h - 10;
+        dlSetBlend(2);
+        textPrint(&x, &y, buf, 0x7f7f7f7f);
+        fontflags &= ~1;
+    }
+#else
+        loadingGfx();
+#endif
+        break;
+    case 103:
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+        windowGfx();
+        dlSetClipTag(1);
+        mapmakerGfx();
+        frontGfx();
+        break;
+    case 105:
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+        windowGfx();
+        dlSetClipTag(1);
+        creditsGfx();
+        break;
+    default:
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+        windowGfx();
+        dlSetClipTag(1);
+        held[0] = currentplayer->prop->character->right;
+        __asm__("" : "+m"(currentplayer->prop) : "m"(held[0]));
+        held[1] = currentplayer->prop->character->left;
+        flags[1] = held[0] ? held[0]->flags : 0;
+        flags[2] = held[1] ? held[1]->flags : 0;
+        if (camGetMode() != 2) {
+            bulletMakeAttachedMinesInvisible(currentplayer->prop);
+            if (held[0]) {
+                held[0]->flags &= ~1u;
+            }
+            if (held[1]) {
+                held[1]->flags &= ~1u;
+            }
+            if (currentplayer->prop->character->extra) {
+                currentplayer->prop->character->extra->flags &= ~1u;
+            }
+            if (currentplayer->prop->character->left) {
+                currentplayer->prop->character->left->flags &= ~1u;
+            }
+            if (currentplayer->prop->character->right) {
+                currentplayer->prop->character->right->flags &= ~1u;
+            }
+        }
+        bgGfx();
+        if (held[0]) {
+            held[0]->flags = flags[1];
+        }
+        if (held[1]) {
+            held[1]->flags = flags[2];
+        }
+        if (currentplayer->prop->character->extra) {
+            currentplayer->prop->character->extra->flags |= 1;
+        }
+        if (currentplayer->state != 4 && camGetMode() != 2) {
+            gunGfx();
+        }
+        packet = memdbAlloc(80);
+        gfxtag->id = 48;
+        gfxtag->next = packet;
+        gfxtag->qwc = 5;
+        gfxtag++;
+        matrix = currentplayer->matrix;
+        *packet++ = 0x01000404;
+        *packet++ = 0x6c048004;
+        *packet++ = matrix[0];
+        *packet++ = matrix[1];
+        *packet++ = matrix[2];
+        *packet++ = matrix[3];
+        *packet++ = matrix[4];
+        *packet++ = matrix[5];
+        *packet++ = matrix[6];
+        *packet++ = matrix[7];
+        *packet++ = matrix[8];
+        *packet++ = matrix[9];
+        *packet++ = matrix[10];
+        *packet++ = matrix[11];
+        *packet++ = matrix[12];
+        *packet++ = matrix[13];
+        *packet++ = matrix[14];
+        *packet++ = matrix[15];
+        *packet++ = 0x140007a8;
+        *packet++ = 0x11000000;
+        pickupposGfx();
+        starfieldGfx();
+        weatherGfx();
+        bulletGfx();
+        particleGfx();
+        specialfxGfx();
+        zbtestGfx();
+        if (viewfloors) {
+            bgFloorGfx();
+        }
+        if (viewwalls) {
+            bgWallGfx();
+        }
+        if (viewvolumes) {
+            bgVolumeGfx();
+        }
+        if (viewportals) {
+            bgPortalGfx();
+        }
+        if (viewportalrects) {
+            bgPortalRectGfx();
+        }
+        padGfx();
+        propEditGfx();
+        ipGfx();
+        playerHitPosGfx();
+        hudGfx();
+        menuGfx();
+        frontGfx();
+        break;
+    }
+#ifdef VERSION_US_1_1
+    if (numdmafail) {
+        int w, h;
+        sprintf(buf, "                       \n", numdmafail);
+        textSize(&w, &h, buf);
+        textOutline((640 - w) / 2, (224 - h) / 2, buf, 0x3f7f7f7f, 127);
+    }
+    if (lvlevelnum == 104) {
+        int w, h;
+        char *line;
+        line = "                                ";
+        textSize(&w, &h, line);
+        textOutline((640 - w) / 2, 4, line, 0x3f7f7f7f, 127);
+        line = "               ";
+        textSize(&w, &h, line);
+        textOutline((640 - w) / 2, 125, line, 0x3f7f7f7f, 127);
+    }
+#endif
+}
+
+
+void lvSoundsReset(void) {
+    lvSoundsRestart();
+}
+
+typedef struct {
+    float coords[3];
+} LvSoundPosition;
+
+extern const LvSoundPosition level11Ambient1;
+extern const LvSoundPosition level11Ambient2;
+extern const LvSoundPosition level11Ambient3;
+extern const LvSoundPosition level21Ambient1;
+extern const LvSoundPosition level21Ambient2;
+extern const LvSoundPosition level21Ambient3;
+extern const LvSoundPosition level17Ambient1;
+extern const LvSoundPosition level17Ambient2;
+
+int soundStartLoopRange(int sound, float *pos, float range);
+
+__asm__(".pushsection .rodata\n"
+        ".balign 8\n"
+        ".float 42.5, 3.4, -22.5, 0\n"
+        ".float 16.4, 0.7, 4.1, 0\n"
+        ".float 21.5, 3.7, -39.3, 0\n"
+        ".float 4.71, 9.69, 30.64, 0\n"
+        ".float 7, 4.65, 34.16, 0\n"
+        ".float 3.97, 13.31, 1.43, 0\n"
+        ".float 12.09, 2.69, 9.41, 0\n"
+        ".float 30.28, 2.61, 27.75, 0\n"
+        ".space 8\n"
+        ".set level11Ambient1, . - 136\n"
+        ".set level11Ambient2, . - 120\n"
+        ".set level11Ambient3, . - 104\n"
+        ".set level21Ambient1, . - 88\n"
+        ".set level21Ambient2, . - 72\n"
+        ".set level21Ambient3, . - 56\n"
+        ".set level17Ambient1, . - 40\n"
+        ".set level17Ambient2, . - 24\n"
+        ".popsection");
+
+void lvSoundsRestart(void) {
+    LvSoundPosition first, second, level11Third, level21Third;
+
+    switch (lvlevelnum) {
+    case 11:
+        first = level11Ambient1;
+        soundStartLoopRange(4, first.coords, 15.0f);
+        second = level11Ambient2;
+        soundStartLoopRange(4, second.coords, 15.0f);
+        level11Third = level11Ambient3;
+        soundStartLoopRange(5, level11Third.coords, 15.0f);
+        break;
+    case 21:
+        first = level21Ambient1;
+        soundStartLoopRange(16, first.coords, 15.0f);
+        second = level21Ambient2;
+        soundStartLoopRange(16, second.coords, 15.0f);
+        level21Third = level21Ambient3;
+        soundStartLoopRange(15, level21Third.coords, 5.0f);
+        break;
+    case 17:
+        first = level17Ambient1;
+        soundStartLoopRange(1, first.coords, 20.0f);
+        second = level17Ambient2;
+        soundStartLoopRange(1, second.coords, 20.0f);
+        break;
+    }
+}
+
+void lvSoundsTick(void) {
+}
+
+int lvGetDitherForXLU(void) {
+    return (lvlevelnum == 0x17) ? 1 : 2;
+}

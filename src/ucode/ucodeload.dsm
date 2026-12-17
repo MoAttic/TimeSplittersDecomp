@@ -1,0 +1,2 @@
+# TimeSplitters (USA) v2.00, ucode/ucodeload.dsm. Assembly stands as the body until C replaces it.
+.include "asm/ucode/ucodeload.dsm.0.s"

@@ -1,0 +1,212 @@
+/* TimeSplitters (USA) v2.00, fx/weather.c. */
+#ifdef VERSION_US_1_1
+typedef struct {
+	int unk00;
+	void *def;
+	float unk08;
+	float unk0c;
+	float unk10;
+	float unk14;
+	float cur[3];
+	float unk24;
+	float unk28;
+	float unk2c;
+	float unk30;
+} Weather;
+#else
+typedef struct {
+	int unk00;
+	void *def;
+	float unk08;
+	int unk0c;
+	float unk10;
+	float unk14;
+	int unk18;
+	float unk1c;
+	float unk20;
+	int unk24;
+	float unk28;
+	float unk2c;
+	float xscale;
+	float yscale;
+	float zscale;
+	float time;
+} Weather;
+#endif
+
+extern void *memset(void *s, int c, unsigned int n);
+extern int newrnd(void);
+extern float updateframesf;
+
+float defaultweather[15] __attribute__((section(".data"))) = {
+	0.0f, 0.0f, 0.0f, 0.0f,
+	0.3f, 0.3f, 0.3f, 0.3f,
+	1.0f, 50.0f, 50.0f, 50.0f,
+	0.7f, 0.7f, 0.2f
+};
+
+Weather weather __attribute__((section(".data"))) = {0};
+
+void weatherPreload(void)
+{
+}
+
+void weatherRestart(void)
+{
+	memset(&weather, 0, sizeof(weather));
+}
+
+void weatherReset(void)
+{
+	weatherRestart();
+}
+
+#ifdef VERSION_US_1_1
+void weatherSet(void)
+{
+	weather.def = defaultweather;
+	weather.unk0c = 0;
+	weather.cur[0] = 0.0f;
+	weather.unk24 = 0;
+	weather.unk30 = 0.5f;
+}
+
+void weatherGetWindAtPosition(float *pos, int unused, float *out)
+{
+	out[0] = weather.cur[0];
+	out[1] = weather.cur[1];
+	out[2] = weather.cur[2];
+}
+
+float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
+{
+	return weather.cur[2];
+}
+
+void weatherTick(void)
+{
+	float diff[3];
+	float t;
+	if (weather.unk30 >= 0.5f) {
+		weather.unk0c = weather.unk24;
+		weather.unk10 = weather.unk28;
+		weather.unk14 = weather.unk2c;
+		weather.unk30 = 0.0f;
+		weather.unk24 = (((float)(unsigned int)newrnd() * 2.3283064e-10f) - 0.5f) * 2.0f * 0.3f;
+		weather.unk28 = 0.0f;
+		weather.unk2c = (((float)(unsigned int)newrnd() * 2.3283064e-10f) - 0.5f) * 2.0f * 0.3f;
+	}
+	t = weather.unk30 * 2.0f;
+	diff[0] = weather.unk24 - weather.unk0c;
+	diff[1] = weather.unk28 - weather.unk10;
+	diff[2] = weather.unk2c - weather.unk14;
+	weather.cur[0] = weather.unk0c + t * diff[0];
+	weather.cur[1] = weather.unk10 + t * diff[1];
+	weather.cur[2] = weather.unk14 + t * diff[2];
+	weather.unk30 += updateframesf / 60.0f;
+}
+#else
+void weatherSet(void)
+{
+	weather.def = defaultweather;
+	weather.time = 0.0f;
+	weather.unk0c = 0;
+	weather.unk18 = 0;
+	weather.unk24 = 0;
+	weather.xscale = 9.0f;
+	weather.yscale = 9.0f;
+	weather.zscale = 9.0f;
+}
+
+float weatherCalcPositionalTime(float *pos)
+{
+	return pos[0] / weather.xscale + pos[1] / weather.yscale + pos[2] / weather.zscale;
+}
+
+extern float g_SinTable[];
+#ifdef VERSION_EU
+/* The EU unit table assigns the wind literal pool to the end of zbtest. */
+__asm__(".macro li.d dest, value\n"
+        ".ifc \\value,5.00000000000000000000e-1\n"
+        "dli \\dest,0x3fe0000000000000\n"
+        ".exitm\n"
+        ".endif\n"
+        ".ifc \\value,2.50000000000000000000e-1\n"
+        "dli \\dest,0x3fd0000000000000\n"
+        ".exitm\n"
+        ".endif\n"
+        ".set windOffset,-1\n"
+        ".ifc \\value,3.14159265358979311600e0\n.set windOffset,0\n.endif\n"
+        ".ifc \\value,2.50000003725290298462e-2\n.set windOffset,8\n.endif\n"
+        ".ifc \\value,3.25949310302734375000e2\n.set windOffset,16\n.endif\n"
+        ".ifc \\value,4.00000005960464477539e-1\n.set windOffset,24\n.endif\n"
+        ".ifc \\value,3.00000011920928955078e-1\n.set windOffset,32\n.endif\n"
+        ".ifc \\value,3.49999994039535522461e-1\n.set windOffset,40\n.endif\n"
+        ".iflt windOffset\n.error \"unexpected wind constant\"\n.endif\n"
+        ".set push\n.set noat\n"
+        "lui $1,%hi(weatherWindConstants+windOffset)\n"
+        "ld \\dest,%lo(weatherWindConstants+windOffset)($1)\n"
+        ".set pop\n.endm");
+#endif
+
+void weatherCalcWindAtTime(float *out, float time)
+{
+    float a[4], b[4];
+    out[0] = g_SinTable[((int)(time * 3.141592653589793 * 2.0 * 0.025f * 325.94931f + 0.5)) & 2047] * 0.6f;
+    out[1] = 0.0f;
+    out[2] = g_SinTable[((int)(time * 3.141592653589793 * 2.0 * 0.025f * 325.94931f + 0.5) + 512) & 2047] * 0.6f;
+    a[0] = g_SinTable[((int)(time * 3.141592653589793 * 2.0 * 0.4f * 325.94931f + 0.5)) & 2047];
+    a[1] = 0.0f;
+    a[2] = g_SinTable[((int)(time * 3.141592653589793 * 2.0 * 0.25f * 325.94931f + 0.5) + 512) & 2047];
+    b[0] = g_SinTable[((int)(time * 3.141592653589793 * 2.0 * 0.3f * 325.94931f + 0.5)) & 2047];
+    b[1] = 0.0f;
+    b[2] = g_SinTable[((int)(time * 3.141592653589793 * 2.0 * 0.35f * 325.94931f + 0.5) + 512) & 2047];
+    out[0] *= a[0] > 0.0f ? a[0] : 0.0f;
+    out[0] *= b[0] > 0.0f ? b[0] : 0.0f;
+    out[2] *= a[2] > 0.0f ? a[2] : 0.0f;
+    out[2] *= b[2] > 0.0f ? b[2] : 0.0f;
+}
+#ifdef VERSION_EU
+__asm__(".purgem li.d");
+#endif
+
+void weatherGetWindAtPosition(float *pos, int unused, float *out)
+{
+	weatherCalcWindAtTime(out, weather.time + weatherCalcPositionalTime(pos));
+}
+
+float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
+{
+	float wind[3];
+	weatherCalcWindAtTime(wind, weather.time + weatherCalcPositionalTime(pos));
+	return wind[0] * dir[0] + wind[1] * dir[1] + wind[2] * dir[2];
+}
+
+#ifdef VERSION_EU
+#define WEATHER_TICK (1.0f / 50.0f)
+#else
+#define WEATHER_TICK (1.0f / 60.0f)
+#endif
+void weatherTick(void)
+{
+	weather.time += updateframesf * WEATHER_TICK;
+	weatherCalcWindAtTime(&weather.xscale, weather.time);
+	weather.xscale *= 14.0f;
+	weather.zscale *= 14.0f;
+	if (weather.xscale >= 0.0f) {
+		weather.xscale = weather.xscale < 9.0f ? 9.0f : weather.xscale;
+	} else {
+		weather.xscale = -9.0f < weather.xscale ? -9.0f : weather.xscale;
+	}
+	weather.yscale = weather.yscale < 9.0f ? 9.0f : weather.yscale;
+	if (weather.xscale >= 0.0f) {
+		weather.zscale = weather.zscale < 9.0f ? 9.0f : weather.zscale;
+	} else {
+		weather.zscale = -9.0f < weather.zscale ? -9.0f : weather.zscale;
+	}
+}
+#endif
+
+void weatherGfx(void)
+{
+}

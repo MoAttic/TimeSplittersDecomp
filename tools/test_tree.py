@@ -1,0 +1,148 @@
+"""Tests of the committed tree across all configured versions. They need no dump.
+
+    python3 -I tools/test_tree.py ROOT
+
+Fails when a file of a version's unit table is missing from src/, when src/ holds a file no version's unit table
+names, when two objects claim one address, when the pieces of a section do not tile it, when a unit's kind is
+not the kind of its region, or when a stub names another object's assembly.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from project import load, read_rows, unit_kind, versions  # noqa: E402
+from symbols import read_symbols  # noqa: E402
+
+
+def check_version(root, ver, on_disk, site):
+    v = os.path.join(root, "versions", ver)
+    errors = []
+    sections = {}
+    with open(os.path.join(v, "sections.tsv")) as f:
+        next(f)
+        for line in f:
+            n, a, s, _k = line.split()
+            sections[n] = (int(a, 16), int(s))
+    objects, pieces = {}, {n: [] for n in sections}
+    for r in read_rows(os.path.join(v, "units.tsv")):
+        p, o, sec = r["path"], int(r["object"]), r["region"]
+        if r["kind"] != unit_kind(sec):
+            errors.append("%s: %s object %d in %s is kind %s, not %s" % (ver, p, o, sec, r["kind"], unit_kind(sec)))
+        objects.setdefault((p, o), [])
+        if sec != "-":
+            objects[(p, o)].append(sec)
+            pieces[sec].append((int(r["start"], 16), int(r["end"], 16), p, o))
+    paths = {p for p, _o in objects}
+    for p in sorted(paths - on_disk):
+        errors.append("%s: missing from src/: %s" % (ver, p))
+    for sec, (addr, size) in sections.items():
+        cur = addr
+        for a, b, p, o in sorted(pieces[sec]):
+            if a < cur:
+                errors.append("%s: two objects claim 0x%08x in %s: %s object %d" % (ver, a, sec, p, o))
+            elif a > cur:
+                errors.append("%s: %s has no object for 0x%08x to 0x%08x" % (ver, sec, cur, a))
+            if b <= a:
+                errors.append("%s: empty piece in %s: %s object %d" % (ver, sec, p, o))
+            cur = max(cur, b)
+        if cur != addr + size:
+            errors.append("%s: %s ends at 0x%08x, the program's ends at 0x%08x" % (ver, sec, cur, addr + size))
+    inc = re.compile(r'\.include "asm/([^"]+)\.(\d+)\.s"')
+    for p in sorted(paths & on_disk):
+        with open(os.path.join(root, "src", p)) as f:
+            text = f.read()
+        found = {(m.group(1), int(m.group(2))) for m in inc.finditer(text)}
+        want = {(q, o) for (q, o), secs in objects.items() if q == p and secs}
+        if found and found != want and ver == "us-2.0":
+            errors.append("%s: %s includes the assembly of other objects" % (ver, p))
+    mp = os.path.join(root, "docs", "map-%s.json" % ver)
+    if os.path.exists(mp):
+        with open(mp) as f:
+            m = json.load(f)
+        size = m.get("rom_size", 0)
+        if m.get("schema") != 1:
+            errors.append("docs/map-%s.json is not schema 1" % ver)
+        if m.get("version") != ver:
+            errors.append("docs/map-%s.json version is %r, expected %r" % (ver, m.get("version"), ver))
+        _, functions = read_symbols(os.path.join(v, "symbols.tsv"))
+        source_names = {fn.label: fn.name for fn in functions}
+        if [r[0] for r in m.get("fns", []) if r] != [fn.label for fn in functions]:
+            errors.append("%s: map function labels differ from the symbol table" % ver)
+        for r in m.get("fns", []):
+            if len(r) != 6:
+                errors.append("%s: map row of %s has %d fields" % (ver, r[0], len(r)))
+                continue
+            n, rom, sz, pc, path, line = r
+            if not (0 <= pc <= 100) or rom + sz > size:
+                errors.append("%s: map function %s is out of range" % (ver, n))
+            if (path is None) != (line is None):
+                errors.append("%s: map function %s has a path without a line or the reverse" % (ver, n))
+            if path and n in source_names:
+                try:
+                    text = open(os.path.join(root, path)).read().split("\n")[line - 1]
+                except (OSError, IndexError):
+                    text = ""
+                if not re.search(r"\b%s\s*\(" % re.escape(source_names[n]), text):
+                    errors.append("%s: map function %s does not start at %s line %s" % (ver, n, path, line))
+        for kind in ("data", "platform"):
+            for a, b in m.get("spans", {}).get(kind, []):
+                if not 0 <= a <= b <= size:
+                    errors.append("%s: map span %s %s-%s is outside the ROM" % (ver, kind, a, b))
+        if site and shutil.which("node") and os.path.exists(site):
+            js = ("import(%r).then(m=>{m.parseMap(JSON.parse(require('fs').readFileSync(%r,'utf8')))})"
+                  ".catch(e=>{console.error(e.message);process.exit(1)})" % ("file://" + site, mp))
+            r = subprocess.run(["node", "-e", js], capture_output=True, text=True)
+            if r.returncode:
+                errors.append("%s: the site's parseMap refuses the map: %s" % (ver, r.stderr.strip()[:200]))
+    return errors, paths, objects
+
+
+def main():
+    root = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else "."
+    names = list(versions(load(root)))
+    on_disk = set()
+    for d, _dirs, files in os.walk(os.path.join(root, "src")):
+        for fn in files:
+            on_disk.add(os.path.relpath(os.path.join(d, fn), os.path.join(root, "src")))
+    site = os.environ.get("SITE_CAKE_JS") or (sys.argv[2] if len(sys.argv) > 2 else "")
+    if not (site and shutil.which("node") and os.path.exists(site)):
+        print("test_tree: parseMap check skipped, no SITE_CAKE_JS or readable cake.js given")
+    errors = []
+    all_paths = set()
+    summary = []
+    for ver in names:
+        ver_errors, paths, objects = check_version(root, ver, on_disk, site)
+        errors.extend(ver_errors)
+        all_paths |= paths
+        summary.append((ver, len(objects), len(paths)))
+    for p in sorted(on_disk - all_paths):
+        errors.append("src/ file no version's unit table claims: %s" % p)
+    pj = os.path.join(root, "progress.json")
+    if os.path.exists(pj):
+        with open(pj) as f:
+            data = json.load(f)
+        if data.get("schema") != 2:
+            errors.append("progress.json is not schema 2")
+        carts = data.get("carts", [])
+        got_vers = [c.get("version") for c in carts]
+        for ver in names:
+            if ver not in got_vers:
+                errors.append("progress.json lacks version %s" % ver)
+        for c in carts:
+            for k in ("code", "functions"):
+                if c[k]["asm"] > c[k]["matched"]:
+                    errors.append("progress.json %s %s asm exceeds matched" % (c.get("version"), k))
+    for e in errors:
+        print("test_tree: " + e)
+    if errors:
+        raise SystemExit(1)
+    parts = ", ".join("%s %d objs/%d files" % s for s in summary)
+    print("test_tree: %s, every section tiled, no address claimed twice" % parts)
+
+
+if __name__ == "__main__":
+    main()

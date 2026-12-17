@@ -1,0 +1,426 @@
+"""Write progress.json, docs/overview-<v>.svg, docs/map-<v>.json and the README progress block.
+
+    python3 -I tools/report.py ROOT [VERSION ...]
+
+Every figure is measured from each dump's program and unit table. A unit counts as matched when its source
+stands as hand-written assembly in the original (.s, .S, .vsm, .dsm); a unit whose C has been written counts
+when the build gives its bytes back for that version. Nothing here is guessed.
+
+It also writes build/<v>/functions.tsv, each function as exact, fuzzy or unmatched in the columns cakeunbake
+reads, so `cakeunbake phase` measures Phase 1 and Phase 4 from this build.
+"""
+import json
+import os
+import re
+import sys
+
+from cakeunbake.binary.elf import Elf
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from project import dump, load, unit_rows, versions  # noqa: E402
+from symbols import read_symbols  # noqa: E402
+
+HAND = (".s", ".S", ".vsm", ".dsm")
+CODE = {".text"}
+DATA = {".vutext", ".data", ".rodata", ".lit4", ".sdata"}
+
+
+def pct(n, total):
+    return round(100.0 * n / total, 2) if total else 0.0
+
+
+def bar(exact, reach, total, width=20):
+    ep = pct(exact, total)
+    rp = pct(reach, total)
+    solid = int(ep // (100.0 / width))
+    partial = max(0, min(width - solid, int(rp // (100.0 / width)) - solid))
+    return "█" * solid + "▒" * partial + "░" * (width - solid - partial)
+
+
+def row(label, width, exact, total, tail="", reach=None):
+    reach = exact if reach is None else reach
+    ep = pct(exact, total)
+    rp = pct(reach, total)
+    suffix = " (~%.2f%%)" % rp if rp != ep else ""
+    return "%s[%s]  %5.2f%%%s  %s of %s%s" % (
+        label.ljust(width), bar(exact, reach, total), ep, suffix,
+        format(exact, ","), format(total, ","), tail,
+    )
+
+
+def load_fallback(root, version):
+    path = os.path.join(root, "versions", version, "asm_fallback.txt")
+    out = set()
+    if os.path.isfile(path):
+        with open(path) as f:
+            for line in f:
+                s = line.split("#", 1)[0].strip()
+                if s:
+                    out.add(s)
+    return out
+
+
+SELECTOR = r"(?:VERSION_\w+|OBJECT_\d+)"
+
+
+def _eval_source_expr(expr, macros):
+    """Evaluate version and object conditions. Leave unrelated directives to the compiler."""
+    cleaned = re.sub(r"/\*.*?\*/|//.*$", "", expr).strip()
+    if not cleaned:
+        return None
+    toks = []
+    pos = 0
+    while pos < len(cleaned):
+        if cleaned[pos].isspace():
+            pos += 1
+            continue
+        if cleaned.startswith("&&", pos) or cleaned.startswith("||", pos):
+            toks.append(cleaned[pos:pos + 2])
+            pos += 2
+            continue
+        if cleaned[pos] in "!()":
+            toks.append(cleaned[pos])
+            pos += 1
+            continue
+        m = re.match(rf"defined\s*\(\s*({SELECTOR})\s*\)|defined\s+({SELECTOR})\b|({SELECTOR})\b", cleaned[pos:])
+        if m:
+            name = m.group(1) or m.group(2) or m.group(3)
+            toks.append(name in macros)
+            pos += m.end()
+            continue
+        return None
+    if not toks:
+        return None
+    idx = [0]
+
+    def parse_or():
+        val = parse_and()
+        while idx[0] < len(toks) and toks[idx[0]] == "||":
+            idx[0] += 1
+            rhs = parse_and()
+            val = val or rhs
+        return val
+
+    def parse_and():
+        val = parse_unary()
+        while idx[0] < len(toks) and toks[idx[0]] == "&&":
+            idx[0] += 1
+            rhs = parse_unary()
+            val = val and rhs
+        return val
+
+    def parse_unary():
+        if idx[0] >= len(toks):
+            raise ValueError("unexpected end")
+        t = toks[idx[0]]
+        if t == "!":
+            idx[0] += 1
+            return not parse_unary()
+        if t == "(":
+            idx[0] += 1
+            val = parse_or()
+            if idx[0] >= len(toks) or toks[idx[0]] != ")":
+                raise ValueError("missing )")
+            idx[0] += 1
+            return val
+        if isinstance(t, bool):
+            idx[0] += 1
+            return t
+        raise ValueError("unexpected token")
+
+    try:
+        res = parse_or()
+    except ValueError:
+        return None
+    return res if idx[0] == len(toks) else None
+
+
+def active_source(text, version, ordinal):
+    """Keep active VERSION_* and OBJECT_N lines at their original source positions."""
+    macro = "VERSION_" + re.sub(r"[^A-Z0-9]", "_", version.upper())
+    macros = {macro, "OBJECT_%d" % ordinal}
+    out = text.split("\n")
+    stack = []  # list of [is_selector, parent_active, branch_active, seen_true]
+    for i, line in enumerate(out):
+        out[i] = ""
+        s = line.strip()
+        m_ifdef = re.match(rf"^#\s*if(n)?def\s+({SELECTOR})\b", s)
+        m_if = re.match(r"^#\s*if\b(.*)$", s)
+        m_elif = re.match(r"^#\s*elif\b(.*)$", s)
+        if m_ifdef:
+            cond = m_ifdef.group(2) in macros
+            if m_ifdef.group(1):
+                cond = not cond
+            parent = stack[-1][2] if stack else True
+            stack.append([True, parent, parent and cond, cond])
+            continue
+        if m_if:
+            cond = _eval_source_expr(m_if.group(1), macros)
+            parent = stack[-1][2] if stack else True
+            if cond is not None:
+                stack.append([True, parent, parent and cond, cond])
+                continue
+            stack.append([False, parent, parent, True])
+            if parent:
+                out[i] = line
+            continue
+        if re.match(r"^#\s*if(n?def)?\b", s):
+            parent = stack[-1][2] if stack else True
+            stack.append([False, parent, parent, True])
+            if parent:
+                out[i] = line
+            continue
+        if re.match(r"^#\s*else\b", s) and stack:
+            if stack[-1][0]:
+                _, parent, _cur, seen = stack[-1]
+                stack[-1][2] = parent and (not seen)
+                stack[-1][3] = True
+                continue
+            if stack[-1][2]:
+                out[i] = line
+            continue
+        if m_elif and stack and stack[-1][0]:
+            raw = _eval_source_expr(m_elif.group(1), macros)
+            if raw is not None:
+                _, parent, _cur, seen = stack[-1]
+                cond = raw and (not seen)
+                stack[-1][2] = parent and cond
+                stack[-1][3] = seen or raw
+                continue
+        if re.match(r"^#\s*endif\b", s) and stack:
+            is_ver, _parent, cur, _seen = stack.pop()
+            if is_ver:
+                continue
+            if cur:
+                out[i] = line
+            continue
+        if not stack or stack[-1][2]:
+            out[i] = line
+    return "\n".join(out)
+
+
+NON_CODE = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", re.S)
+BODY_TOKEN = re.compile(r"[{}]|\b(?:__asm__|asm)\b")
+DATA_INCLUDE = re.compile(r'^\s*#\s*include\s*["<]asm/data/', re.M)
+
+
+def fuzzy_body(source, start):
+    """Scan from just after the opening brace in C stripped of comments and literals."""
+    depth = 1
+    for token in BODY_TOKEN.finditer(source, start):
+        if token[0] == "{":
+            depth += 1
+        elif token[0] == "}":
+            depth -= 1
+            if not depth:
+                return False
+        else:
+            return True
+    raise ValueError("Unclosed C function body at offset %d" % start)
+
+
+def progress(matched, total, fuzzy, **extra):
+    return dict(matched=matched, total=total, exact=matched - fuzzy, fuzzy=fuzzy, **extra)
+
+
+def report_version(root, project, version):
+    v = versions(project)[version]
+    elf = Elf.read(dump(root, project, version))
+    rom_size = len(elf.data)
+    fallback = load_fallback(root, version)
+    units = unit_rows(os.path.join(root, "versions", version, "units.tsv"))
+    _, funcs = read_symbols(os.path.join(root, "versions", version, "symbols.tsv"))
+
+    stub_cache = {}
+
+    def stub(p, o):
+        if (p, o) not in stub_cache:
+            with open(os.path.join(root, "src", p)) as f:
+                stub_cache[p, o] = active_source(f.read(), version, o)
+        return stub_cache[p, o]
+
+    def is_fb(p, o):
+        return p in fallback or ("%s.%d" % (p, o)) in fallback
+
+    def whole(p, o):
+        if p.endswith(HAND):
+            return True
+        if is_fb(p, o):
+            return False
+        return "__asm__" not in stub(p, o)
+
+    done_objs = {(p, o) for p, o, *_ in units if whole(p, o)}
+    part = {}
+    for p, o, sec, a, b in units:
+        if (p, o) not in done_objs and not is_fb(p, o) and sec in CODE and "asm/%s.%d.s" % (p, o) not in stub(p, o):
+            part[p, o] = NON_CODE.sub(" ", stub(p, o))
+    fn_c = set()
+    fuzzy = set()
+    for n, a, _s, label in funcs:
+        # Start at the declaration so a call inside a condition cannot match.
+        definition = r"^[ \t]*(?!(?:else|return)\b)[A-Za-z_][\w\s*]*[\s*]%s\s*\([^;{]*\)\s*{" % re.escape(n)
+        for p, o, sec, x, y in units:
+            if (p, o) in part and sec in CODE and x <= a < y:
+                source = part[p, o]
+                match = re.search(definition, source, re.MULTILINE)
+                if match:
+                    fn_c.add(label)
+                    if fuzzy_body(source, match.end()):
+                        fuzzy.add(label)
+    hand_ranges = [(a, b) for p, o, sec, a, b in units if (p, o) in done_objs]
+    hand_ranges += [(a, a + s) for _, a, s, label in funcs if label in fn_c]
+    hand_code = sum(b - a for p, o, s, a, b in units if (p, o) in done_objs and s in CODE) + sum(
+        s for _, a, s, label in funcs if label in fn_c)
+    code_total = sum(b - a for _p, _o, s, a, b in units if s in CODE)
+    data_total = sum(b - a for _p, _o, s, a, b in units if s in DATA)
+    data_hand = sum(b - a for p, o, s, a, b in units if (p, o) in done_objs and s in DATA)
+    # Partial and fallback data remain unmatched. Only split the existing whole-unit credit.
+    fuzzy_data = sum(b - a for p, o, s, a, b in units
+                     if s in DATA and (p, o) in done_objs and not p.endswith(HAND)
+                     and DATA_INCLUDE.search(stub(p, o)))
+    fuzzy_code = sum(s for _, _, s, label in funcs if label in fuzzy)
+    hand_only = [(a, b) for p, _o, sec, a, b in units if p.endswith(HAND) and sec in CODE]
+    asm_code = sum(b - a for a, b in hand_only)
+    asm_fn = sum(1 for _n, a, _s, _label in funcs if any(x <= a < y for x, y in hand_only))
+    assert asm_code <= hand_code and asm_fn <= len(funcs)
+    header = 52 + 32 * len(elf.segments)
+    blobs_total = rom_size - header - code_total - data_total
+    in_hand = lambda addr: any(a <= addr < b for a, b in hand_ranges)  # noqa: E731
+    fn_hand = sum(1 for _n, a, _s, _label in funcs if in_hand(a))
+    disc = v["program"].replace("_", "-").replace(".", "")
+    release = v.get("release", "2.00")
+    cart = {
+        "id": disc, "version": version, "kind": "disc", "rom_size": rom_size,
+        "code": progress(hand_code, code_total, fuzzy_code, asm=asm_code),
+        "data": progress(data_hand, data_total, fuzzy_data),
+        "functions": progress(fn_hand, len(funcs), len(fuzzy), asm=asm_fn),
+        "blobs": {"decoded": 0, "total": blobs_total},
+        "header": {"kind": "elf", "bytes": header, "entry_point": elf.entry, "name": "TIMESPLITTERS",
+                   "game_id": disc, "country": v["country"], "release": release, "sections": len(elf.sections),
+                   "segments": len(elf.segments)},
+    }
+
+    text = elf.section(".text")
+    fns = []
+    states = []
+    for n, a, s, label in funcs:
+        path, line = None, None
+        for p, o, sec, x, y in units:
+            if sec in CODE and x <= a < y and not p.endswith(HAND) and ((p, o) in done_objs or label in fn_c):
+                pat = re.compile(r"^[A-Za-z_][\w\s\*]*\b%s\s*\(" % re.escape(n))
+                for i, text_line in enumerate(stub(p, o).splitlines(), 1):
+                    if pat.match(text_line) and not text_line.rstrip().endswith(";"):
+                        path, line = "src/" + p, i
+                        break
+        fns.append([label, a - text.addr + text.offset, s, 100.0 if in_hand(a) else 0.0, path, line])
+        state = "fuzzy" if label in fuzzy else "exact" if in_hand(a) else "unmatched"
+        states.append((label, "0x%08x" % a, str(s), state, "%.1f" % fns[-1][3], path or ""))
+    # @PersistentWrite: the build folder holds the measured functions that cakeunbake phase reads
+    os.makedirs(os.path.join(root, "build", version), exist_ok=True)
+    # @PersistentWrite: functions.tsv is read by cakeunbake phase after this run
+    with open(os.path.join(root, "build", version, "functions.tsv"), "w") as f:
+        f.write("name\taddress\tsize\tstate\tscore\tsource\n")
+        f.writelines("\t".join(row) + "\n" for row in states)
+    data_spans = sorted((elf.section(sec).offset, elf.section(sec).offset + elf.section(sec).size) for sec in DATA)
+    merged = []
+    for a, b in data_spans:
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    # @PersistentWrite: the docs folder holds the committed map files that readers open after a restart
+    os.makedirs(os.path.join(root, "docs"), exist_ok=True)
+    # @PersistentWrite: the map json is committed and read by the site and the next report run
+    with open(os.path.join(root, "docs", "map-%s.json" % version), "w") as f:
+        json.dump({"schema": 1, "version": version, "rom_size": rom_size, "fns": fns, "blobs": [],
+                   "spans": {"data": merged, "platform": [[0, header]]}}, f)
+        f.write("\n")
+
+    rows, cells = 12, 180
+    per = rom_size / (rows * cells)
+    cover = [0.0] * (rows * cells)
+    spans = [(a - text.addr + text.offset, b - text.addr + text.offset) for a, b in hand_ranges
+             if text.addr <= a < text.addr + text.size]
+    for sec in DATA:
+        s = elf.section(sec)
+        for p, o, us, a, b in units:
+            if us == sec and (p, o) in done_objs:
+                spans.append((a - s.addr + s.offset, b - s.addr + s.offset))
+    for a, b in spans:
+        c = int(a // per)
+        while c * per < b and c < len(cover):
+            lo, hi = max(a, c * per), min(b, (c + 1) * per)
+            cover[c] += max(0, hi - lo) / per
+            c += 1
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 %d" width="720" height="%d"><style>text{font:10px monospace;fill:#6b675c}.q0{fill:#d9d4c7}.q10{fill:#1b1a17}@media (prefers-color-scheme:dark){text{fill:#a8a293}.q0{fill:#4a463d}.q10{fill:#d6d0bd}}</style>'
+           % (rows * 17 + 10, rows * 17 + 10)]
+    for r in range(rows):
+        out.append('<text x="0" y="%d">0x%06X</text>' % (10 + 17 * r, int(r * cells * per)))
+    path0, path10 = [], []
+    for i, c in enumerate(cover):
+        r, k = divmod(i, cells)
+        rect = "M%g %dh4v13h-4z" % (k * 4 + 0, r * 17)
+        (path10 if c > 0.5 else path0).append(rect)
+    out.append('<path class="q0" d="%s"/>' % "".join(path0))
+    out.append('<path class="q10" d="%s"/>' % "".join(path10))
+    out.append("</svg>")
+    # @PersistentWrite: the overview svg is committed and read by the readme after a restart
+    with open(os.path.join(root, "docs", "overview-%s.svg" % version), "w") as f:
+        f.write("\n".join(out) + "\n")
+
+    summary = ", ".join((key + " {matched} of {total} (exact {exact}, fuzzy {fuzzy})").format(**cart[key])
+                        for key in ("code", "data", "functions"))
+    print("report (%s): %s, blobs 0 of %d, rom %d" % (version, summary, blobs_total, rom_size))
+    return cart
+
+
+def main():
+    root = os.path.abspath(sys.argv[1])
+    project = load(root)
+    known = versions(project)
+    chosen = sys.argv[2:] if len(sys.argv) > 2 else list(known)
+    carts = [report_version(root, project, ver) for ver in chosen]
+    # @PersistentWrite: progress.json is committed and read by the next report run and the readme
+    with open(os.path.join(root, "progress.json"), "w") as f:
+        json.dump({"schema": 2, "carts": carts}, f, sort_keys=True)
+        f.write("\n")
+
+    width = max(len("all"), *(len(c["version"]) for c in carts)) + 2
+    total_exact = sum(c["code"]["exact"] + c["data"]["exact"] for c in carts)
+    total_reach = sum(c["code"]["matched"] + c["data"]["matched"] for c in carts)
+    total_rom = sum(c["rom_size"] for c in carts)
+    top = [row("all", width, total_exact, total_rom, " bytes", reach=total_reach)]
+    for c in carts:
+        ex = c["code"]["exact"] + c["data"]["exact"]
+        rc = c["code"]["matched"] + c["data"]["matched"]
+        top.append(row(c["version"], width, ex, c["rom_size"], " bytes", reach=rc))
+    readme_ver = project.get("report", {}).get("map_version", carts[0]["version"])
+    block = ["<!-- progress -->",
+             "<pre>" + "<br>".join("<code>%s</code>" % t for t in top) + "</pre>",
+             "",
+             '<a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/overview-%s.svg" width="720"></a>' % readme_ver]
+    for c in carts:
+        ver = c["version"]
+        v = known[ver]
+        lines = [
+            row(key, 10, c[key]["exact"], c[key]["total"], reach=c[key]["matched"])
+            for key in ("code", "data", "functions")
+        ]
+        lines.append(row("blobs", 10, c["blobs"]["decoded"], c["blobs"]["total"]))
+        block.extend([
+            "",
+            "%s (%s, %s). %s SHA256 `%s`" % (ver, c["id"], v["country"], v["description"], v["hash"]),
+            "<pre><code>%s</code></pre>" % "</code><br><code>".join(lines),
+        ])
+    block.append("<!-- /progress -->")
+    path = os.path.join(root, "README.md")
+    with open(path) as f:
+        readme = f.read()
+    new = re.sub(r"<!-- progress -->.*<!-- /progress -->", lambda m: "\n".join(block), readme, flags=re.S)
+    # @PersistentWrite: the readme is committed and read by every visitor after a restart
+    with open(path, "w") as f:
+        f.write(new)
+
+
+if __name__ == "__main__":
+    main()

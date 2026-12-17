@@ -1,0 +1,10 @@
+/.env
+/asm/
+/build/
+/.cakeunbake/
+/roms/
+/toolchain/
+/local.mk
+.abu/
+__pycache__/
+.DS_Store
