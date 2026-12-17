@@ -51,10 +51,12 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      # Pinned to the CakeUnbakeFramework commit that adds its CI. If that commit lands under another SHA, update this pin and the one in CONTRIBUTING.md.
-      CAKEUNBAKE_PIN: d8bd61a5d84ed75d6b1ba596b637b48497da96a1
+      # Pinned CakeUnbakeFramework commit; keep in sync with CONTRIBUTING.md.
+      CAKEUNBAKE_PIN: e50fed422759f7b741629d71a816037cc8a9946a
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -62,11 +64,21 @@ jobs:
         run: python -m pip install "cakeunbake @ git+https://github.com/MoAttic/CakeUnbakeFramework@${CAKEUNBAKE_PIN}"
       - name: Verify tree and unit coverage
         run: make check CHECK=tree PYTHON="python -I"
-      - name: Clean code guardrails (baseline in docs/guardrails-baseline.md)
-        continue-on-error: true
+      - name: Clean code guardrails and touched function ratchet
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
-          make lint | tail -n 1
+          base="HEAD~1"
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ -n "$PR_BASE" ]; then
+            base="$PR_BASE"
+          elif [ "${GITHUB_EVENT_NAME}" = "push" ] && [ -n "$PUSH_BEFORE" ] && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
+            base="$PUSH_BEFORE"
+          fi
+          out=$(cakeunbake lint --diff "$base" || true)
+          printf '%s\n' "$out" | awk '/^lint: /{p=1} p'
           make phase
+          printf '%s\n' "$out" | grep -q '^ratchet: 0 touched function smells new since '
       - name: Stage objdiff reports
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: mkdir -p .reports/us-2.0 .reports/us-1.1 .reports/eu && cp docs/report-us-2.0.json .reports/us-2.0/report.json && cp docs/report-us-1.1.json .reports/us-1.1/report.json && cp docs/report-eu.json .reports/eu/report.json
