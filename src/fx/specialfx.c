@@ -322,7 +322,7 @@ void *specialfxCreate(int type, const float *pos, const float *dir, const float 
                 float *m = p->matrix;
                 sceVu0UnitMatrix(m);
                 {
-                    register float scale __asm__("$f2") = 0.1f;
+                    float scale = 0.1f;
 
                     FX_TRANSFORM(FX_GROUP.pos[1] + 1 - scale, scale, scale)
                 }
@@ -382,8 +382,7 @@ void *specialfxCreate(int type, const float *pos, const float *dir, const float 
                 float *m = p->matrix;
                 sceVu0UnitMatrix(m);
                 {
-                    register float one __asm__("$f1") = 1;
-                    __asm__("" : "+f"(one));
+                    float one = 1;
 
                     FX_TRANSFORM(FX_GROUP.pos[1] + 1 + 0.2f, 1, 1)
                 }
@@ -410,8 +409,7 @@ void *specialfxCreate(int type, const float *pos, const float *dir, const float 
                 float *m = p->matrix;
                 sceVu0UnitMatrix(m);
                 {
-                    register float one __asm__("$f1") = 1;
-                    __asm__("" : "+f"(one));
+                    float one = 1;
 
                     FX_TRANSFORM(FX_GROUP.pos[1] + 1 + 0.2f, 1, 1)
                 }
@@ -450,7 +448,7 @@ void *specialfxCreate(int type, const float *pos, const float *dir, const float 
                     int angle;
                     unsigned int red;
                     unsigned int green;
-                    register unsigned int blue __asm__("$2");
+                    unsigned int blue;
                     FX_TINT(rgb);
                     angle = (int)(t * t * t * 360 * 3.1415927f / 180 * 325.94931f + 0.5f);
                     FX_MANUAL(0).pos[i][0] = g_SinTable[(angle + 512) & 2047] * 0.85f;
@@ -492,22 +490,19 @@ void *specialfxCreate(int type, const float *pos, const float *dir, const float 
 void *specialfxNew(int type, const float *pos, const float *dir, const float *vel,
     int room, int owner, void *arg) {
 #ifndef VERSION_US_1_1
-    register void *effect __asm__("$17") = 0;
+    void *effect = 0;
 #else
     void *effect;
 #endif
     int group = -1;
-    register int slot __asm__("$3") = 0;
+    int slot = 0;
     int i;
     SpecialFxGroup *entry = fxgroups;
 #ifndef VERSION_US_1_1
-    __asm__("" : : "r"(entry));
-    __asm__("" : "+r"(effect));
     slot = (int)effect;
 #endif
 
     do {
-        __asm__("" : "+r"(slot), "+r"(entry));
         if (group < 0 && entry->type == -1) {
             group = slot;
         }

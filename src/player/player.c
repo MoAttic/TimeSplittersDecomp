@@ -1410,7 +1410,7 @@ __asm__(".set viewMin, nexttestto + 4");
 
 void playerDeathView(void) {
     AaProp *self;
-    register ViewActor *actor asm("$19");
+    ViewActor *actor;
     int scan = 0, i;
 #ifndef VERSION_US_1_1
     int tracking = 0;
