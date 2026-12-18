@@ -105,10 +105,8 @@ void StatsRestart(void) {
     StatsReset();
 }
 
-void StatsTick(void) {
-    joyBut(0);
-    /* Preserve the original call and return sequence. */
-    __asm__ volatile ("" ::: "memory");
+int StatsTick(void) {
+    return joyBut(0);
 }
 #define STATS_VALID_CHR(c) ((c) < 14 && ((curgameparms.gametype != 6 && curgameparms.gametype != 7 && !(curgameparms.flags & 0x20)) ? ((c) < lvnumplayers + numactivechars) : ((c) < 4)))
 extern int gameframe;
@@ -253,7 +251,6 @@ float StatsGetAverage(int stat, int count) {
         sum += StatsGet(stat, i);
     }
     /* Keep the division in the shared return path. */
-    __asm__ volatile ("" ::: "memory");
     return sum / count;
 }
 float StatsGetGun(int stat, int chr, int gun);

@@ -448,7 +448,6 @@ void propReset(void) {
     __asm__ ("addiu %0,%0,%%lo(proptable)\n\tli %1,%3"
             : "+r" (initialized), "=r" (i) : "m" (levelgfxpointers), "i" (713 - 1));
     initialized += 20;
-    __asm__ ("" : "+r" (initialized), "+r" (i));
     do {
         *(void **)(initialized - 16) = 0;
         i--;
@@ -463,10 +462,8 @@ void propReset(void) {
     propResetWallMem();
     propRestart();
     relocated = (unsigned int)headrelocated;
-    __asm__ ("" : "+r" (relocated));
     relocated += sizeof(headrelocated) - 1;
     i = sizeof(headrelocated) - 1;
-    __asm__ ("" : "+r" (relocated), "+r" (i));
     do {
         *(unsigned char *)relocated = 0;
         i--;

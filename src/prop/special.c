@@ -697,7 +697,6 @@ void waterPropTick(SpecialProp *p) {
     int frameIndex;
     int texture;
 
-    
     for (i = 0; i < p->ob->model->numparts; i++) {
         allocateOverrideChunk(p, i, 1, 1);
         allocateOverrideChunk(p, i, 1, 2);
@@ -969,7 +968,6 @@ float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, Swi
     xAngle /= 180.0f;
     yAngle /= 180.0f;
     zAngle /= 180.0f;
-    
     localDirection[1] = normalizedY;
     matrixRotZXY(matrix, xAngle, yAngle, zAngle);
     matrixVecRot(matrix, localDirection);
@@ -1172,7 +1170,6 @@ void lanternPropTick(SpecialProp *p) {
     float windScale;
     const float *angles;
 
-    __asm__ ("" : "+r" (frame));
     weatherGetWindAtPosition(&p->x, p->room, wind);
 #ifdef VERSION_US_1_1
     windScale = lanternWind;
@@ -1188,12 +1185,10 @@ void lanternPropTick(SpecialProp *p) {
         register float limit __asm__("$f20") = 80.0f;
         register int moreFrames __asm__("$2");
 
-        __asm__ ("" : "+f" (stiffness), "+f" (damping), "+f" (limit));
         do {
             swingProp(p, 0, stiffness, damping, limit);
             swingProp(p, 2, stiffness, damping, limit);
             moreFrames = ++frame < updateframesi;
-            __asm__ ("" : "+r" (moreFrames));
         } while (moreFrames);
     }
     angles = (const float *)p->data;
@@ -1210,7 +1205,6 @@ void chandelierPropTick(SpecialProp *p) {
     register int frame __asm__("$18") = 0;
     const float *angles;
 
-    __asm__ ("" : "+r" (frame));
     weatherGetWindAtPosition(&p->x, p->room, wind);
     windScale = chandelierWind;
     frameDelta = updateframesf;
@@ -1223,12 +1217,10 @@ void chandelierPropTick(SpecialProp *p) {
         register float limit __asm__("$f20") = 80.0f;
         register int moreFrames __asm__("$2");
 
-        __asm__ ("" : "+f" (stiffness), "+f" (damping), "+f" (limit));
         do {
             swingProp(p, 0, stiffness, damping, limit);
             swingProp(p, 2, stiffness, damping, limit);
             moreFrames = ++frame < updateframesi;
-            __asm__ ("" : "+r" (moreFrames));
         } while (moreFrames);
     }
     angles = (const float *)p->data;
@@ -1494,7 +1486,6 @@ void spaceship1PropTick(SpecialProp *p) {
     iz = (int)(frame * 0.04f * 325.94931f + 0.5f) & 2047;
     p->z = p->baseZ + g_SinTable[iz] * 1.5f * data[8];
     rz = g_SinTable[iz];
-    
     *(volatile float *)&p->rz = rz;
     previous = *old;
     if (rz <= 0.0f) {

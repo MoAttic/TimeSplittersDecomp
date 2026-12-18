@@ -291,7 +291,7 @@ void roomlightTick(void);
 void chrgunTick(void);
 void aiEndTick(void);
 void timerTick(void);
-void StatsTick(void);
+int StatsTick(void);
 void lvSoundsTick(void);
 void ingamemenuCheckUnpause(void);
 void frontSet(int p);

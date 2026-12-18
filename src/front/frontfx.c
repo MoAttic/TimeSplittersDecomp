@@ -160,11 +160,10 @@ int frontfxFinished(int layer)
 	case 4:
 		return 1;
 	case 1:
-		if (fronttime < 2.3f) {
-			__asm__ volatile("");
-			return 0;
+		if (!(fronttime < 2.3f)) {
+			return 1;
 		}
-		break;
+		return 0;
 	}
 	return 1;
 }
@@ -472,7 +471,6 @@ void frontfxBgTick(void)
 		frontbgtranslatex3 = x;
 		if (y >= 1.0f) {
 			register float wrapped __asm__("$f0") = y - 1.0f;
-			__asm__("" : : "f"(wrapped));
 			frontbgtranslatey3 = wrapped;
 		}
 	}
@@ -691,7 +689,6 @@ void frontfxGoodiesGfx(void)
 	zero = 0;
 	rgb = 0;
 	alpha = 0;
-	__asm__("" : "+r"(zero), "+r"(rgb), "+r"(alpha));
 	dlSelectTextureKick(logotop1num);
 	for (i = 0; i < 256; i++) {
 		dlTextureRectangle(i + 64, 40, i + 65, 140, i << 4, 0,
@@ -700,7 +697,6 @@ void frontfxGoodiesGfx(void)
 	}
 	zero = 0;
 	rgb = 0;
-	__asm__("" : "+r"(zero), "+r"(rgb));
 	dlSelectTextureKick(logotop2num);
 	for (i = 0; i < 256; i++) {
 		dlTextureRectangle(i + 320, 40, i + 321, 140, i << 4, 0,
