@@ -81,7 +81,7 @@ void blastringGfx(void)
 	origin[2] = players->pos[2];
 	for (i = 0; i < numrings; i++) {
 		float degrees;
-		register float step;
+		float step;
 		unsigned int *p;
 		int colour;
 		matrixroll(matrix, br[i].axis.v, br[i].angle);

@@ -693,7 +693,7 @@ void waterPropTick(SpecialProp *p) {
     int animationFrame;
     int i;
     int count;
-    register int framesPerTexture __asm__("$19") = 5;
+    register int framesPerTexture = 5;
     int frameIndex;
     int texture;
 
@@ -955,10 +955,10 @@ float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, Swi
     float length = sqrtf(direction[0] * direction[0] + direction[1] * direction[1]
             + direction[2] * direction[2]);
     float angleToAxis;
-    register float xAngle;
-    register float yAngle;
-    register float zAngle;
-    register float normalizedY;
+    float xAngle;
+    float yAngle;
+    float zAngle;
+    float normalizedY;
 
     localDirection[0] = direction[0] / length;
     normalizedY = direction[1] / length;
@@ -1042,9 +1042,9 @@ void bannerDamage(SpecialProp *p, float damage, void *source, const float *pos,
     SwingVector axis = swingAxisY;
     SwingVector angle = bannerDamageAngle;
     float directionMultiplier = getSwingDirectionMultiplier(direction, &axis, &angle);
-    /* Preserve the float register assignment under ee-gcc. */
-    register float current = data[5];
-    register float impulse;
+    /* Preserve the float assignment under ee-gcc. */
+    float current = data[5];
+    float impulse;
 
     if (p->ry >= 180.0f) {
         impulse = current + (-directionMultiplier * damage * 18.0f);
@@ -1494,7 +1494,7 @@ void spaceship1PropTick(SpecialProp *p) {
     iz = (int)(frame * 0.04f * 325.94931f + 0.5f) & 2047;
     p->z = p->baseZ + g_SinTable[iz] * 1.5f * data[8];
     rz = g_SinTable[iz];
-    __asm__("" : "+r" (old));
+    
     *(volatile float *)&p->rz = rz;
     previous = *old;
     if (rz <= 0.0f) {

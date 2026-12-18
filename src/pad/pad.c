@@ -489,7 +489,7 @@ void padLinkTileSetPads(void) {
             int flags = ((p->flags & 0x180u) >> 2) | ((p->flags & 0x60) << 2);
             int twin = findTwinPlugPad(p->pos, flags, p->hall);
             if (twin != -1 && levelpads[twin].hall != levelpads[i].hall) {
-                register Link *l = &levellinks[numlinks++];
+                Link *l = &levellinks[numlinks++];
                 l->flags = 1;
                 l->from = i;
                 l->to = twin;
@@ -569,22 +569,22 @@ void padAddTilePads(int *data, float *matrix, PadTile *tile) {
             else if (pads[j].extref == links[i].to) levellinks[k].to = numpads + j;
         }
         {
-            register int stride __asm__("$2") = sizeof(Link);
-            register int offset __asm__("$4") = k * stride;
-            register Link *edge __asm__("$3") = (Link *)((u32)levellinks + offset);
+            register int stride = sizeof(Link);
+            register int offset = k * stride;
+            register Link *edge = (Link *)((u32)levellinks + offset);
             
             {
-                register int from __asm__("$5") = edge->from;
+                register int from = edge->from;
                 if (edge->flags & 1) {
                     int to = edge->to;
-                    register int size __asm__("$3") = sizeof(Pad);
-                    register Pad *points __asm__("$4") = levelpads;
-                    register int offA __asm__("$2") = from * size;
+                    register int size = sizeof(Pad);
+                    register Pad *points = levelpads;
+                    register int offA = from * size;
                     int offB = to * size;
                     Pad *a = (Pad *)(offA + (u32)points);
                     Pad *b = (Pad *)(offB + (u32)points);
-                    register int hall __asm__("$5") = a->hall;
-                    register int other __asm__("$3") = b->hall;
+                    register int hall = a->hall;
+                    register int other = b->hall;
                     if (hall == other)
                         numactiveintlinks++;
                     else numactivehalllinks++;

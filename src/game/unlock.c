@@ -307,7 +307,7 @@ int unlockedEx(UnlockDef *def, int mode) {
 	case 1:
 		return 1;
 	case 6: {
-		register int i = def->arg0;
+		int i = def->arg0;
 		score = ((SaveData *)statsGet())->challenges[i].unk0;
 		if (score && def->arg1 == 2)
 			return 1;

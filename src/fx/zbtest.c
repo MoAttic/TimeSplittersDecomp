@@ -384,7 +384,7 @@ void flareGfx(FlareFx *f)
 {
 	float vec[4], pos[4], mat[16];
 	int visible;
-	register int more;
+	int more;
 	int type = f->unk04;
 	float scale = 1.0f;
 	float inv, intensity;
@@ -550,15 +550,15 @@ void zbtestEndAddGlow(void)
 void zbtestAddPoint(int a, int b, int c, int x, int y, int depth, int flag)
 {
 	int offset = (y * 640 + x) * 2;
-	register int first = a;
-	register int n = numzbvals[addptr];
+	int first = a;
+	int n = numzbvals[addptr];
 	int second = b;
-	register int slot;
+	int slot;
 	if (n < MAX_ZBPOS && (slot = CurrentAddIndex) < 9) {
-		register int idx = n * 9 + slot;
-		register ZBPoint **base = zbval;
-		register int bytes = idx * sizeof(ZBPoint);
-		register ZBPoint *points = base[addptr];
+		int idx = n * 9 + slot;
+		ZBPoint **base = zbval;
+		int bytes = idx * sizeof(ZBPoint);
+		ZBPoint *points = base[addptr];
 		ZBPoint *p;
 		p = (ZBPoint *)(bytes + (int)points);
 		p->unk00 = first;

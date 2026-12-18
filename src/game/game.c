@@ -293,7 +293,7 @@ int gameModeDisplayRank(void) {
         default: {
             RankChallengeChr *characters = challenge->characters;
             /* Keep the signed comparison in the original R5900 instruction sequence. */
-            register int threshold __asm__ ("$4") = -1;
+            register int threshold = -1;
             
             return threshold < characters[1].id;
         }

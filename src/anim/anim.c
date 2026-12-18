@@ -286,7 +286,7 @@ void loadAnimation(const char *name, int index) {
     unsigned int base = (unsigned int)anim;
     char *data;
     int i;
-    register int count;
+    int count;
 
     anim = (EadAnim *)alignAnim(base);
     anim->tracks = (EadTrack *)alignAnim(base + 48 + anim->nkeys * 4);

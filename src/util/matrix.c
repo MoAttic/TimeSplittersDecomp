@@ -171,7 +171,7 @@ void matrixLook(float m[4][4], float px, float py, float pz, float dx, float dy,
 	uy = dz * right[0] - dx * right[2];
 	uz = dx * right[1] - dy * right[0];
 	{
-		register float len __asm__("$f0") = sqrtf(ux * ux + uy * uy + uz * uz);
+		register float len = sqrtf(ux * ux + uy * uy + uz * uz);
 		
 		scale = 1.0f / len;
 	}

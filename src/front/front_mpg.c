@@ -6185,7 +6185,7 @@ void signon_pageTick(PageInfo *page) {
         int player = signondelete - 1;
         int id;
         u8 *slot;
-        register int zoom __asm__("$4");
+        register int zoom;
 
         slot = &signontobedeleted[player];
         zoom = sozoomstarted;

@@ -302,7 +302,7 @@ int mmCheckPlacement(void) {
             for (i = 0; i < def->numlevels; i++) {
                 u8 *cell = def->cells[i];
                 int n;
-                register int dx = 0, dz = 0;
+                int dx = 0, dz = 0;
                 editlevel = level + o->level + i;
                 n = def->w * def->h;
                 while (n--) {

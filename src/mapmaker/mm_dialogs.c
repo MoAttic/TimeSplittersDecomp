@@ -191,7 +191,7 @@ void mmDrawCursor(CursorBox *box) {
             int x2 = x1 + box->w;
             int border = (flashalpha << 24) | (flashalpha << 16) | (flashalpha << 8) | 128;
             int y2 = y1 + box->h;
-            register int bottom = y2 + 1;
+            int bottom = y2 + 1;
             dlDrawLine(x1 - 2, y1 - 1, x2 + 2, y1 - 1, border);
             dlDrawLine(x1 - 2, bottom, x2 + 2, bottom, border);
             dlFillRectangle(x1 - 2, y1, x1 - 1, y2, border);
@@ -413,7 +413,7 @@ void matrixVecMul(float *, float *);
 void zoomtileTick(void) {
     float origin[4], delta[4], m[16];
     ZoomProp *p;
-    register int flags;
+    int flags;
     int i, angle;
     if ((unsigned)zoomtilenum >= 21) return;
     p = tileprops[zoomtilenum];
@@ -421,7 +421,7 @@ void zoomtileTick(void) {
     origin[1] = -(float)tiles[zoomtilenum]->d;
     origin[2] = 0.0f;
     {
-        register int active = 1;
+        int active = 1;
         p->active = active;
     }
     p->flags |= 0x1000001;
@@ -443,11 +443,11 @@ void zoomtileTick(void) {
         origin[2] += delta[2];
         for (i = 0; i < numpadinfo; i++) {
             int *pad = padinfo[i].pad;
-            register ZoomProp *obj = padinfo[i].prop;
+            ZoomProp *obj = padinfo[i].prop;
             if (pad[1] & 16) {
-                register float *pos = obj->pos;
+                float *pos = obj->pos;
                 {
-                    register float val = ((float *)pad)[3];
+                    float val = ((float *)pad)[3];
                     pos[0] = val;
                 }
                 pos[1] = ((float *)pad)[4];
@@ -484,12 +484,12 @@ void zoomtileTick(void) {
             ((ZoomProp *)circleprop)->pos[1] = aim->pos[1];
             ((ZoomProp *)circleprop)->pos[2] = aim->pos[2];
         } else {
-            register unsigned hide = ~1u;
+            unsigned hide = ~1u;
             ((ZoomProp *)circleprop)->flags &= hide;
         }
     }
     {
-        register float tilt = zoomtiletilt;
+        float tilt = zoomtiletilt;
         angle = (int)(tilt * 3.1415927f / 180.0f * 325.9493f + 0.5f);
     }
     {

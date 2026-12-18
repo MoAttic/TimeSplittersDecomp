@@ -183,7 +183,7 @@ void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second
     int id = inst - (LitInst *)obinstances;
     LightTest *a = &test1, *b = &test2, *c = &test3;
     int frame = gameframe;
-    register int refresh __asm__("$13");
+    register int refresh;
     if (updateframesi > 0)
         frame /= updateframesi;
     b->light = 0;

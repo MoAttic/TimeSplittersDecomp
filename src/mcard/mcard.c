@@ -222,7 +222,7 @@ void mcardTick(void)
 {
 	int result, cmd;
 	int i;
-	register int status __asm__("$6");
+	register int status;
 
 	switch (mcardstate) {
 	case 0:
