@@ -2753,7 +2753,7 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
     DropChr *chr = character;
     Prop *chrProp = chr->prop;
     DropBag *padBag;
-    register DropBag *bag __asm__("$21");
+    DropBag *bag;
     int secured = 0;
     int i;
 
@@ -4374,7 +4374,7 @@ void chrPropTickAfter(Prop *p) {
             float second[4][4];
             float base[4][4];
             float unused[8];
-            register int *fx __asm__("$3");
+            int *fx;
             int type;
 
             if (*(long long *)&p->flags10 & 0x180) {
@@ -6544,7 +6544,7 @@ int pickupposAdd(float *pos) {
         pickuppos_st[n][3][1] = 1.0f;
         pickuppos_st[n][3][2] = 1.0f;
         {
-        register unsigned int c __asm__("$7") = 0x177f7f7f;
+        unsigned int c = 0x177f7f7f;
         pickuppos_rgba[n][0] = c;
         pickuppos_rgba[n][1] = c;
         pickuppos_rgba[n][2] = c;
@@ -7436,17 +7436,15 @@ char *memdbAlloc(int size);
 void allocateOverrideChunk(Prop *p, int partIndex, int stream, int buffers) {
     PropObModel *model = p->ob->model;
     const PropPart *part = (const PropPart *)model - model->numparts + partIndex;
-    register const PropGeometryRecord *record __asm__("$5");
+    const PropGeometryRecord *record;
     int count;
 
     if (stream == 0) {
-        register const PropGeometryRecord *positions __asm__("$2") = part->positions;
-        __asm__ ("" : "+r" (positions));
+        const PropGeometryRecord *positions = part->positions;
         if (positions == 0) {
             goto attributes;
         }
         record = positions;
-        __asm__ ("" : "+r" (record));
         if (record->marker >= 0) {
             while (record[1].marker >= 0) {
                 record++;
@@ -7471,13 +7469,11 @@ void allocateOverrideChunk(Prop *p, int partIndex, int stream, int buffers) {
     }
 attributes:
     if (stream == 1) {
-        register const PropGeometryRecord *attributes __asm__("$3") = part->attributes;
-        __asm__ ("" : "+r" (attributes));
+        const PropGeometryRecord *attributes = part->attributes;
         if (attributes == 0) {
             return;
         }
         record = attributes;
-        __asm__ ("" : "+r" (record));
         if (record->marker >= 0) {
             while (record[1].marker >= 0) {
                 record++;

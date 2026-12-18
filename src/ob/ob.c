@@ -2135,10 +2135,10 @@ ObInst *obInstNew(int *owner, ObSkeletalModel *model)
         words[6] = 0;
         words[7] = 0;
     } else {
-        register ObModel *m __asm__("$4") = *(ObModel **)inst;
-        register int addr __asm__("$2") = 0x70000000;
-        register int n __asm__("$3");
-        register int bytes __asm__("$4");
+        ObModel *m = *(ObModel **)inst;
+        int addr = 0x70000000;
+        int n;
+        int bytes;
         words[6] = 0;
         n = m->numMatrices;
         words[7] = 0;

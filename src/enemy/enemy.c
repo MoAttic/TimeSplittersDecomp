@@ -6396,7 +6396,7 @@ int enemyCreateNPC(int pad, int type, int head, int item, int flags, int state, 
         AT_I(&chrinfo[idx], 3020) = 0;
     }
     {
-        register float zero __asm__("$f20") = 0.0f;
+        float zero = 0.0f;
         e = chrNew(type, head, 0, idx, padNumFromExtref(pad), 1, zero, zero, zero, zero);
     }
     chr[idx - lvnumplayers] = e;

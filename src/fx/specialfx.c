@@ -1356,9 +1356,9 @@ void specialfxTimesplitterRadiusTick(int idx) {
         int tso;
         tsr = newrnd();
         {
-        register int tsv __asm__("$3") = idx * 92;
-        register char *tsw __asm__("$2") = (char *)fxgroups;
-        register float *tsa __asm__("$4");
+        int tsv = idx * 92;
+        char *tsw = (char *)fxgroups;
+        float *tsa;
         tsw += 52;
         tsa = (float *)(tsv + tsw);
         *tsa = (float)tsr * 2.3283064e-10f;
@@ -1398,9 +1398,9 @@ void specialfxTimesplitterHandsTick(int idx) {
         int tso;
         tsr = newrnd();
         {
-        register int tsv __asm__("$3") = idx * 92;
-        register char *tsw __asm__("$2") = (char *)fxgroups;
-        register float *tsa __asm__("$4");
+        int tsv = idx * 92;
+        char *tsw = (char *)fxgroups;
+        float *tsa;
         tsw += 52;
         tsa = (float *)(tsv + tsw);
         *tsa = (float)tsr * 2.3283064e-10f;

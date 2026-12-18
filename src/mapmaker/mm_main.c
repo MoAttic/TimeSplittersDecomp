@@ -1430,12 +1430,12 @@ int textSelect(int font);
 void camSetMode(int mode);
 
 void mapmakerReset(void) {
-    register unsigned keep __asm__("$16");
+    unsigned keep;
     mmfileReset();
     zoomboxReset();
     guiReset();
     {
-        register int fg __asm__("$2") = 0x64646480;
+        int fg = 0x64646480;
         menuitem_fgcol = fg;
         menuitem_bgcol = 0x14141480;
         menuitem_normalfont = 1;
