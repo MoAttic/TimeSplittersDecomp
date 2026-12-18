@@ -3095,11 +3095,7 @@ void headPropTick(Prop *p) {
         start[1] = p->pos[1] + ((HeadMtx *)mtx)->f[13];
         start[2] = p->pos[2] + ((HeadMtx *)mtx)->f[14];
         saved = data->owner->flags10;
-        {
-            register unsigned int mask __asm__("$4") = 0xffffffdf;
-
-            data->owner->flags10 = saved & mask;
-        }
+        data->owner->flags10 = saved & 0xffffffdf;
         result = bgLineTest(p->room, start, move, 0, hit, normal, (int)&p->room, 48, 0, 0);
         data->owner->flags10 = saved;
         if (result) {

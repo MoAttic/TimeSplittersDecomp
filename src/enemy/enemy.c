@@ -2202,7 +2202,6 @@ void enemyDefend(Enemy *e) {
 }
 int enemyCycleThroughTargets(Enemy *e) {
     EnemyChr *c = e->chr;
-    register int team __asm__("$8");
     int total = numactivechars + lvnumplayers;
     int i, end;
     EnemyChr *ch;
@@ -2214,10 +2213,8 @@ int enemyCycleThroughTargets(Enemy *e) {
         end = total - 1;
     }
     ch = (EnemyChr *)(i * sizeof(EnemyChr) + (unsigned int)chrinfo);
-    team = c->team;
-    __asm__("" : : "r"(ch));
     for (;;) {
-        if (ch->team != team && !(ch->unka9c & 16))
+        if (ch->team != c->team &&!(ch->unka9c & 16))
             return (int)ch->prop;
         if (i == total - 1 && end != i) {
             ch = chrinfo;

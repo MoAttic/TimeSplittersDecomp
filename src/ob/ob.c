@@ -1753,12 +1753,10 @@ void partPrecalcDmaData(ObModel *ob, int part, int buffer);
 
 void obPrecalcGfxData(ObModel *ob) {
     int part = 0;
-    int mask;
-    __asm__("lui %0,0xffff\n\tori %0,%0,0xfff0" : "=r"(mask));
-    ob->vifData[0] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
-    ob->vifData[1] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
-    ob->dmaData[0] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
-    ob->dmaData[1] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
+    ob->vifData[0] = memAlloc((ob->numparts * 4 + 15) & 0xfffffff0u, 1);
+    ob->vifData[1] = memAlloc((ob->numparts * 4 + 15) & 0xfffffff0u, 1);
+    ob->dmaData[0] = memAlloc((ob->numparts * 4 + 15) & 0xfffffff0u, 1);
+    ob->dmaData[1] = memAlloc((ob->numparts * 4 + 15) & 0xfffffff0u, 1);
     for (; part < ob->numparts;) {
         partPrecalcVifData(ob, part, 0);
         partPrecalcVifData(ob, part, 1);
@@ -2197,16 +2195,10 @@ void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int second
         ObBones *allocated = memAlloc(sizeof(ObBones), 1);
         ObModel *geometry;
         void *lastMatrix;
-        int mask;
-        int alignment;
-        __asm__("lui %0,0xffff" : "=r"(mask));
         geometry = model->model;
-        __asm__("ori %0,%0,0xfff0" : "+r"(mask) : "r"(geometry));
         model->bones = allocated;
-        __asm__("li %0,1" : "=r"(alignment) : "r"(mask), "m"(model->bones));
-        __asm__ volatile("" : : : "memory");
-        model->bones->matrixToPart = memAlloc((geometry->numMatrices * 4 + 15) & mask, alignment);
-        model->bones->partToBone = memAlloc((model->model->numparts * 4 + 15) & mask, 1);
+        model->bones->matrixToPart = memAlloc((geometry->numMatrices * 4 + 15) & 0xfffffff0u, 1);
+        model->bones->partToBone = memAlloc((model->model->numparts * 4 + 15) & 0xfffffff0u, 1);
         model->bones->matrices[0] = memAlloc(64, 1);
         lastMatrix = memAlloc(64, 1);
         bones = model->bones;

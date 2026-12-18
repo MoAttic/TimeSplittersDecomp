@@ -763,11 +763,8 @@ int mcseqGetState(void)
 		}
 		return mcseq_msgflags & 0x80 ? 4 : 0;
 	case 23:
-	case 24: {
-		int result = mcseqTick();
-		__asm__ volatile("" : : "r"(result));
-		return result;
-	}
+	case 24:
+		return mcseqTick();
 	default:
 		return -1;
 	}
