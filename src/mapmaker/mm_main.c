@@ -302,7 +302,7 @@ int mmCheckPlacement(void) {
             for (i = 0; i < def->numlevels; i++) {
                 u8 *cell = def->cells[i];
                 int n;
-                register int dx __asm__("$18") = 0, dz __asm__("$22") = 0;
+                register int dx = 0, dz = 0;
                 editlevel = level + o->level + i;
                 n = def->w * def->h;
                 while (n--) {

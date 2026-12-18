@@ -188,7 +188,7 @@ void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second
         frame /= updateframesi;
     b->light = 0;
     refresh = 1;
-    __asm__("" : : "r"(refresh), "r"(id & 7), "r"(frame & 7));
+    
     a->light = 0;
     if ((id & 7) != (frame & 7)) {
         int x = inst->lighting->a, y = inst->lighting->b;

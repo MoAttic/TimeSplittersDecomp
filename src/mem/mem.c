@@ -102,7 +102,7 @@ void memEnd(void)
 
 void *memAlloc(int size, int type)
 {
-	register void *ptr __asm__("$7");
+	void *ptr;
 	unsigned int *hdr;
 	switch (type) {
 	case 0: {

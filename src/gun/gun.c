@@ -518,7 +518,7 @@ void fireCartridges(CaseView *v, CaseHand *hand, CaseGun *gun, int *mode) {
     pos[2] = prop->pos[2] + v->offset[2];
     matrixTransRotY(m, pos[0], pos[1], pos[2], prop->ry * 3.1415927f / 180.0f);
     stride = sizeof(FuseSeg);
-    __asm__("" : : "r"(stride));
+    
     sceVu0MulMatrix(out, m, prop->segs[1]);
     matrixTrans(m, p[0], p[1], p[2]);
     sceVu0MulMatrix(out, out, m);

@@ -384,7 +384,7 @@ void flareGfx(FlareFx *f)
 {
 	float vec[4], pos[4], mat[16];
 	int visible;
-	register int more __asm__("$2");
+	register int more;
 	int type = f->unk04;
 	float scale = 1.0f;
 	float inv, intensity;
@@ -550,15 +550,15 @@ void zbtestEndAddGlow(void)
 void zbtestAddPoint(int a, int b, int c, int x, int y, int depth, int flag)
 {
 	int offset = (y * 640 + x) * 2;
-	register int first __asm__("$8") = a;
-	register int n __asm__("$4") = numzbvals[addptr];
+	register int first = a;
+	register int n = numzbvals[addptr];
 	int second = b;
-	register int slot __asm__("$5");
+	register int slot;
 	if (n < MAX_ZBPOS && (slot = CurrentAddIndex) < 9) {
-		register int idx __asm__("$2") = n * 9 + slot;
-		register ZBPoint **base __asm__("$3") = zbval;
-		register int bytes __asm__("$2") = idx * sizeof(ZBPoint);
-		register ZBPoint *points __asm__("$4") = base[addptr];
+		register int idx = n * 9 + slot;
+		register ZBPoint **base = zbval;
+		register int bytes = idx * sizeof(ZBPoint);
+		register ZBPoint *points = base[addptr];
 		ZBPoint *p;
 		p = (ZBPoint *)(bytes + (int)points);
 		p->unk00 = first;
@@ -694,7 +694,7 @@ int zbtestGetVisibleBias(int id, int second, int c)
 				p++;
 				if (j >= 9 || p->unk00 != a) goto done;
 				sign = -1;
-				__asm__("" : "+r"(sign));
+				
 				z = p->z;
 				prev = p->unk10;
 				sq = z * z;

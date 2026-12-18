@@ -697,7 +697,7 @@ void waterPropTick(SpecialProp *p) {
     int frameIndex;
     int texture;
 
-    __asm__ ("" : "+r" (framesPerTexture));
+    
     for (i = 0; i < p->ob->model->numparts; i++) {
         allocateOverrideChunk(p, i, 1, 1);
         allocateOverrideChunk(p, i, 1, 2);
@@ -955,10 +955,10 @@ float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, Swi
     float length = sqrtf(direction[0] * direction[0] + direction[1] * direction[1]
             + direction[2] * direction[2]);
     float angleToAxis;
-    register float xAngle __asm__("$f12");
-    register float yAngle __asm__("$f13");
-    register float zAngle __asm__("$f14");
-    register float normalizedY __asm__("$f2");
+    register float xAngle;
+    register float yAngle;
+    register float zAngle;
+    register float normalizedY;
 
     localDirection[0] = direction[0] / length;
     normalizedY = direction[1] / length;
@@ -969,7 +969,7 @@ float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, Swi
     xAngle /= 180.0f;
     yAngle /= 180.0f;
     zAngle /= 180.0f;
-    __asm__ ("" : "+f" (normalizedY) : "f" (xAngle), "f" (yAngle), "f" (zAngle));
+    
     localDirection[1] = normalizedY;
     matrixRotZXY(matrix, xAngle, yAngle, zAngle);
     matrixVecRot(matrix, localDirection);
@@ -1043,8 +1043,8 @@ void bannerDamage(SpecialProp *p, float damage, void *source, const float *pos,
     SwingVector angle = bannerDamageAngle;
     float directionMultiplier = getSwingDirectionMultiplier(direction, &axis, &angle);
     /* Preserve the float register assignment under ee-gcc. */
-    register float current __asm__ ("$f12") = data[5];
-    register float impulse __asm__ ("$f0");
+    register float current = data[5];
+    register float impulse;
 
     if (p->ry >= 180.0f) {
         impulse = current + (-directionMultiplier * damage * 18.0f);
@@ -1335,7 +1335,7 @@ void electricityPropTick(SpecialProp *p) {
     for (i = 0; i < p->ob->model->numparts; i++) {
         const SpecialModelPart *part = &parts[i];
         float (*pos)[4];
-        register float (*st)[4] __asm__("$3");
+        float (*st)[4];
 
         if (electricityOn[i - 1] == 0) {
             continue;

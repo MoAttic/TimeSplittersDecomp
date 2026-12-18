@@ -295,8 +295,8 @@ __asm__(".pushsection .sdata\n.set diedFormat, challengeSdataEnd - 8\n.popsectio
 #endif
 
 void challengeGetDisplayFailed(const char **outLabel, char **value, const char **message) {
-    register const char **label __asm__("$18") = outLabel;
-    register int mode __asm__("$2");
+    register const char **label = outLabel;
+    register int mode;
     *(void **)label = 0;
     *(void **)value = 0;
     *(void **)message = 0;

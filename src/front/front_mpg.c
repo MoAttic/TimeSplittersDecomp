@@ -1838,7 +1838,7 @@ void weapons_pageDraw(PageInfo *page) {
         }
     }
     if (page->cur == 1) {
-        register u32 highlight __asm__("$8");
+        u32 highlight;
         int row = gunzlistrow - gunzlistrowtop;
         dlFillRectangle(64, TOP, 263, BOTTOM, 8256);
         y = FIRST + STEP * row;
@@ -2107,7 +2107,7 @@ void chrsets_pageDraw(PageInfo *page) {
         textOutline(324, LEGEND + 3, botsLeft, 0x40787880, 20608);
         /* Keep the second legend column in the cursor register. */
         x = 436;
-        __asm__("" : "+r"(x));
+        
         guiTriGradient(437, LEGEND + 1, 457 + SHIFT * 6, LEGEND + STEP - 1, teamdata[1].colour, 128, 64);
         textOutline(468, LEGEND + 3, botsRight, 0x40787880, 20608);
         fontflags &= ~1;
@@ -2742,7 +2742,7 @@ void drawLittleGuys(void)
         return;
     width = (window.padc[0] - 32) / numAllowedTeams();
     available = width - 8;
-    __asm__("" : "+r"(available));
+    
     extra = shrink = 0;
     large = -1;
     for (i = 0; i < 4; i++) {
@@ -6080,7 +6080,7 @@ void signon_pageTick(PageInfo *page) {
         int answer = splitMessageTick(player);
         if (answer == 2 || answer == 3) {
             /* Keep the sound argument out of the branch delay slot. */
-            __asm__("" ::: "$4");
+            
             signonmessage = 0;
             sozoomstarted = 0;
             soundStart(140, 0);
@@ -6190,7 +6190,7 @@ void signon_pageTick(PageInfo *page) {
         slot = &signontobedeleted[player];
         zoom = sozoomstarted;
         /* Compute the slot address before loading the selection. */
-        __asm__("" : "+r"(zoom) : "r"(slot));
+        
         id = *slot - 1;
         if (!zoom) {
             soZoomStart(player);

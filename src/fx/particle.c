@@ -450,9 +450,9 @@ PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir)
     g->type = type;
     g->unk2c = 0;
     __asm__("" : "=r"(pos) : "0"(pos), "m"(g->type));
-    { register float v __asm__("$f1") = pos[0]; g->pos[0] = v; }
-    { register float v __asm__("$f0") = pos[1]; g->pos[1] = v; }
-    { register float v __asm__("$f1") = pos[2]; g->pos[2] = v; }
+    { float v = pos[0]; g->pos[0] = v; }
+    { float v = pos[1]; g->pos[1] = v; }
+    { float v = pos[2]; g->pos[2] = v; }
     for (i = 0; i < g->unk18; ) {
         g->velocity[i][0] = (newrnd() * 2.3283064e-10f + dir[0]) * 3.0f - 1.5f;
         g->velocity[i][1] = (newrnd() * 2.3283064e-10f + dir[1]) * 3.0f - 0.5f;
@@ -1214,25 +1214,25 @@ typedef struct {
 
 void particleBurstTick(BurstGroup *group) {
     int i;
-    register BurstGroup *g __asm__("$5") = group;
+    BurstGroup *g = group;
     __asm__("" : "+r"(g));
     if (g->flags & 1) {
         for (i = 0; i < ((volatile BurstGroup *)g)->count; i++) {
-            register BurstInfo *info __asm__("$11");
+            BurstInfo *info;
             g->pos[i][0] += BURST_STEP(g->velocity[i][0]);
             g->pos[i][1] += BURST_STEP(g->velocity[i][1]);
             g->pos[i][2] += BURST_STEP(g->velocity[i][2]);
             info = (BurstInfo *)particleinfos;
             __asm__("" : "+m"(g->type) : "m"(g->pos[i][2]));
             {
-                register BurstInfo *params __asm__("$2");
-                register int offset __asm__("$2") = g->type * (int)sizeof(BurstInfo);
+                BurstInfo *params;
+                int offset = g->type * (int)sizeof(BurstInfo);
                 __asm__("addu %0,%1,%2" : "=r"(params) : "r"(info), "r"(offset));
                 __asm__("" : "+r"(params));
                 g->velocity[i][1] += BURST_STEP(params->gravity);
             }
             if (g->pos[i][1] < g->floor && updateframesi > 0) {
-                register float *drag __asm__("$3") = &info->friction;
+                float *drag = &info->friction;
                 g->pos[i][1] = g->floor;
                 __asm__("" : "+m"(g->type) : "m"(g->pos[i][1]));
                 g->velocity[i][1] = -g->velocity[i][1] * info[g->type].bounce;

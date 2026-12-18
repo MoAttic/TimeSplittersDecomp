@@ -71,7 +71,7 @@ void lvTileSetLevelPreload(void) {
                         }
                     }
                     t2 = *(unsigned short *)q;
-                    __asm__("" : "+r"(t2));
+                    
                     t2 = (short)t2;
                     k = t2 - 5;
                     if ((unsigned int)k < 4 && ((LvTsParms *)curgameparms)->teams[k] && curgameparms[18] == 2) {

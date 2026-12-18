@@ -489,7 +489,7 @@ void padLinkTileSetPads(void) {
             int flags = ((p->flags & 0x180u) >> 2) | ((p->flags & 0x60) << 2);
             int twin = findTwinPlugPad(p->pos, flags, p->hall);
             if (twin != -1 && levelpads[twin].hall != levelpads[i].hall) {
-                register Link *l __asm__("$2") = &levellinks[numlinks++];
+                register Link *l = &levellinks[numlinks++];
                 l->flags = 1;
                 l->from = i;
                 l->to = twin;
@@ -572,7 +572,7 @@ void padAddTilePads(int *data, float *matrix, PadTile *tile) {
             register int stride __asm__("$2") = sizeof(Link);
             register int offset __asm__("$4") = k * stride;
             register Link *edge __asm__("$3") = (Link *)((u32)levellinks + offset);
-            __asm__("" : "+r"(edge));
+            
             {
                 register int from __asm__("$5") = edge->from;
                 if (edge->flags & 1) {

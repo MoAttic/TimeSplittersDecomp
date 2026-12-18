@@ -1020,7 +1020,7 @@ int HitTestLineSphere(const float origin[3], const float direction[3], const flo
             float root, time;
 
             /* The square root needs two delay instructions before it. */
-            __asm__ volatile ("" : "+f" (discriminant));
+            
             root = sqrtf(discriminant);
             time = -projection - root;
             point[0] = origin[0] + time * direction[0];
@@ -1152,7 +1152,7 @@ float HitTestDistancePointToLineSegmentSquared(const float point[3],
             offset[2] -= segment[2];
         } else {
             /* Keep the R5900 division out of the branch delay slot. */
-            __asm__ volatile ("");
+            
             fraction /= lengthSquared;
             offset[0] -= fraction * segment[0];
             offset[1] -= fraction * segment[1];

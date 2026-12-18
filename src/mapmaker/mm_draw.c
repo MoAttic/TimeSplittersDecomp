@@ -642,7 +642,7 @@ void zoomboxDraw(int x1, int y1, int x2, int y2, int fill, int border);
 void mmDrawPopup(char *label, int x1, int y1, int x2, int y2, int col, char *value, int icon) {
     int old = textSelect(1);
     int y;
-    register int left __asm__("$4");
+    int left;
     zoomboxDraw(x1, y1, x2, y2, col, 0x7f7f7f7f);
     left = x1 + 10;
     y = y1 + (y2 - y1 - 5 - ((fontflags & 1) ? curfont[3] >> 1 : curfont[3])) / 2 + 2;
@@ -725,7 +725,7 @@ void mapmakerGfx(void) {
     dlSetZB(2);
     mmDraw2DView();
     {
-        register int flags __asm__("$2") = editflags;
+        int flags = editflags;
         if (flags & 0x4008) return;
     }
     if (front->numpages) goto end;

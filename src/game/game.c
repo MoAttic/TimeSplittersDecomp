@@ -294,7 +294,7 @@ int gameModeDisplayRank(void) {
             RankChallengeChr *characters = challenge->characters;
             /* Keep the signed comparison in the original R5900 instruction sequence. */
             register int threshold __asm__ ("$4") = -1;
-            __asm__ volatile ("" : "+r" (threshold) : "r" (characters));
+            
             return threshold < characters[1].id;
         }
         }
@@ -1210,7 +1210,7 @@ void gameRestart(void) {
     }
     {
         register int teams __asm__("$3") = curgameparms.numteams;
-        __asm__("" : : "r"(teams));
+        
         if (teams) {
             for (i = 0; i < curgameparms.numteams; i++) {
             }

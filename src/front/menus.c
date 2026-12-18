@@ -192,7 +192,7 @@ void draw_menuitem(void *arg) {
 			right += (window.pad0[3] < 500 ? 256 : 384) + window.pad0[0];
 	} else {
 		right = var->right;
-		__asm__("" : "+r"(right));
+		
 	}
 	x = right;
 	y = window.pad0[5] + (unsigned short)b->y;
@@ -228,7 +228,7 @@ void draw_menuitem(void *arg) {
 			register float ax __asm__("$f12") = x;
 			register float ay __asm__("$f13") = y;
 			register unsigned int color __asm__("$5") = fg;
-			__asm__("" : : "f"(ax), "r"(color), "f"(ay));
+			
 			guiDrawImage(20, ax, ay, color);
 		}
 		if ((int)it == highlightitem[front->index])

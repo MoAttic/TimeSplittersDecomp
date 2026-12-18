@@ -113,7 +113,7 @@ void profileTimeStart(int n)
 
 void profileTimeEnd(int n)
 {
-	/* Unused, but its address keeps profdata itself in a register for the field addresses below. */
+	/* Unused, but its address keeps profdata itself in a for the field addresses below. */
 	Profile *p = &profdata[n];
 	int *t = &profdata[n].timing;
 	profilenumtiming--;

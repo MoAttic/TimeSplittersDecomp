@@ -247,7 +247,7 @@ void mcardTick(void)
 	case 3:
 		status = sceMcGetInfo(checkcards_port, checkcards_slot, &checkcards_type,
 			checkcards_free_array ? &checkcards_free : 0, &checkcards_format);
-		__asm__("" : "+r"(status));
+		
 		if (status == 0)
 			mcardstate = 4;
 		else if (status > 0)

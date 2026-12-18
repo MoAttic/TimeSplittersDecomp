@@ -514,7 +514,7 @@ void hudBaseGfx(void) {
         u32 col = ((u32)(128 - v) << 24) | ((((v >> 1) + 64) & 255) << 16) | 0x80;
 
         drawTitleBox((int)vafmt(hudBaseFormat, i + 1), x, y, 50, 16, ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col);
-        __asm__("" : "+r"(v));
+        
 #else
         char *fmt = hudBaseFormat;
         register int v __asm__("$18") = (int)(base[133] * 128.0f);
@@ -1113,7 +1113,7 @@ void hudPainGfx(u32 colour)
     }
     dlSelectTextureKick(txblood);
     old = dlSetDitherMatrix(2);
-    __asm__("" : "+r"(old));
+    
     {
         register int count __asm__("$5");
         register int mode __asm__("$6");
