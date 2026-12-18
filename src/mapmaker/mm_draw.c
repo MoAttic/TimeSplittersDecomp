@@ -304,7 +304,7 @@ void mmDrawTile(int x, int z, FbTile *t, int col, FbObj *o)
 {
     const int step = 1 << 21;
     int border, fill, cells, cols, rows;
-    register int cx __asm__("$16"), cz __asm__("$17");
+    int cx, cz;
     int index;
     u8 *p;
     TileDoor *door;

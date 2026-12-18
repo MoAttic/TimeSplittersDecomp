@@ -1080,7 +1080,7 @@ int lvGetPseudoRandomPadExtref(int flags) {
                 e[1] = d[1];
                 e[2] = d[2];
                 {
-                    register float scale __asm__("$f0");
+                    float scale;
                     scale = 1.0f / sqrtf(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
                     e[0] *= scale;
                     e[1] *= scale;

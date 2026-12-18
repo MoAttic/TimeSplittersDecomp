@@ -130,7 +130,11 @@ void stringeditDraw(int idx, void *page, int active) {
 	i = textbox->chartab[textbox->cy * 11 + textbox->cx];
 	start = left + 8;
 	{
+#ifdef VERSION_US_1_1
 		register int row __asm__("$2") = textbox->cy * 12 + 4;
+#else
+		int row = textbox->cy * 12 + 4;
+#endif
 		keyY = top + row;
 	}
 	if ((int)i >= 252) {
@@ -141,8 +145,16 @@ void stringeditDraw(int idx, void *page, int active) {
 		keyWidth = 24;
 	}
 	{
+#ifdef VERSION_US_1_1
 		register int dx __asm__("$3") = textbox->cx * 24 + 8;
+#else
+		int dx = textbox->cx * 24 + 8;
+#endif
+#ifdef VERSION_US_1_1
 		register int dy __asm__("$7") = textbox->cy * 12 + 4;
+#else
+		int dy = textbox->cy * 12 + 4;
+#endif
 		x = left + dx;
 		y = top + dy;
 	}
@@ -191,7 +203,11 @@ void stringeditDraw(int idx, void *page, int active) {
 		int width;
 		x = left + (textbox->w - textbox->unk14) / 2;
 		{
+#ifdef VERSION_US_1_1
 			register int line __asm__("$3") = top - 26;
+#else
+			int line = top - 26;
+#endif
 			y = line + textbox->h;
 		}
 		dlFillRectangle(x, y, x + textbox->unk14, y + 10, 0x5080);

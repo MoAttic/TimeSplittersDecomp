@@ -2408,7 +2408,7 @@ void pickupPropTick(Prop *p) {
             continue;
         }
         {
-            register float dist __asm__("$f3") = sqrtf(dx * dx + dz * dz);
+            float dist = sqrtf(dx * dx + dz * dz);
 
             if (!(dist < 1.0f)) {
                 continue;
@@ -6829,8 +6829,8 @@ void pickupPropDelete(Prop *p);
 
 Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
         float xArg, float y, float zArg, float pitch, float yaw, float roll, float yOffset, int a4, int a5, int temporary) {
-    register float x __asm__("$f21") = xArg;
-    register float z __asm__("$f22") = zArg;
+    float x = xArg;
+    float z = zArg;
     Prop *p;
     NewPickupData *data;
     int slot;
