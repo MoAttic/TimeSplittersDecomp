@@ -7639,10 +7639,7 @@ void autogunDamage(Prop *p, float damage, Prop *source, const float *position, i
         center[1] = -0.5f;
         center[2] = 0.0f;
         zero = center[2];
-        /* Preserve the reused zero and the rotation argument schedule under ee-gcc. */
-        __asm__ ("" : "+f" (zero));
         zAngle = zero;
-        __asm__ ("" : "+f" (zAngle) : "m" (center[0]));
         matrixRotZXY(matrix, zero, p->yaw * autogunDamagePi / 180.0f, zAngle);
         matrixVecMul(matrix, center);
         center[0] += p->pos[0];
@@ -7670,10 +7667,7 @@ void deergunDamage(Prop *p, float damage, Prop *source, const float *position, i
         center[1] = 0.0f;
         center[2] = 0.0f;
         zero = center[1];
-        /* Preserve the reused zero and the rotation argument schedule under ee-gcc. */
-        __asm__ ("" : "+f" (zero));
         zAngle = zero;
-        __asm__ ("" : "+f" (zAngle) : "m" (center[0]));
         matrixRotZXY(matrix, zero, p->yaw * deergunDamagePi / 180.0f, zAngle);
         matrixVecMul(matrix, center);
         center[0] += p->pos[0];

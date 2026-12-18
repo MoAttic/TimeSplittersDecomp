@@ -107,12 +107,10 @@ void specialfxRestart(void) {
     for (i = 55; i >= 0; i--) {
         fxgroups[i].type = -1;
     }
-    __asm__ volatile(".set push\n.set noreorder\n.set pop");
     memset(spawngroups, 0, 14 * sizeof(*spawngroups));
     for (i = 13; i >= 0; i--) {
         spawngroups[i].type = -1;
     }
-    __asm__ volatile(".set push\n.set noreorder\n.set pop");
     tselecnum = preloadGetTexName(tsElectricTexture)->texnum;
     tsblastnum = preloadGetTexName(tsBlastTexture)->texnum;
 }
