@@ -1,0 +1,71 @@
+name: Wiki Sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "include/**"
+      - "docs/**"
+      - ".github/workflows/wiki-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: true
+
+jobs:
+  wiki:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the decomp repository
+        uses: actions/checkout@v4
+
+      - name: Check out the spec generator out of band
+        run: |
+          set -eu
+          rm -rf "$RUNNER_TEMP/cakeunbake-framework"
+          git clone --depth 1 https://github.com/MoAttic/CakeUnbakeFramework.git "$RUNNER_TEMP/cakeunbake-framework"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate Markdown code specs
+        env:
+          PYTHONPATH: ${{ runner.temp }}/cakeunbake-framework/src
+        run: |
+          set -eu
+          rm -rf "$RUNNER_TEMP/wiki-spec"
+          python3 -m cakeunbake --project "$GITHUB_WORKSPACE" spec --out "$RUNNER_TEMP/wiki-spec"
+          test -s "$RUNNER_TEMP/wiki-spec/Home.md"
+          test -s "$RUNNER_TEMP/wiki-spec/_Sidebar.md"
+
+      - name: Mirror the generated folder one way to the GitHub Wiki
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          wiki_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git"
+          wiki_dir="$RUNNER_TEMP/wiki-mirror"
+          rm -rf "$wiki_dir"
+          if ! git clone --depth 1 "$wiki_url" "$wiki_dir" 2>/dev/null; then
+            echo "The GitHub Wiki is not initialized yet. Create the first page in the Wiki tab to activate mirroring."
+            exit 0
+          fi
+          find "$wiki_dir" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -R "$RUNNER_TEMP/wiki-spec/." "$wiki_dir/"
+          cd "$wiki_dir"
+          git config user.name "mo"
+          git config user.email "me@itsmo.me"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki already matches the generated specs."
+            exit 0
+          fi
+          git commit -m "docs(wiki): sync code specs from main (${GITHUB_SHA::12})"
+          git push origin HEAD
