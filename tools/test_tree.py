@@ -59,15 +59,15 @@ def check_version(root, ver, on_disk, site):
         want = {(q, o) for (q, o), secs in objects.items() if q == p and secs}
         if found and found != want and ver == "us-2.0":
             errors.append("%s: %s includes the assembly of other objects" % (ver, p))
-    mp = os.path.join(root, "docs", "map-%s.json" % ver)
+    mp = os.path.join(root, "docs", "Artifacts", "map-%s.json" % ver)
     if os.path.exists(mp):
         with open(mp) as f:
             m = json.load(f)
         size = m.get("rom_size", 0)
         if m.get("schema") != 1:
-            errors.append("docs/map-%s.json is not schema 1" % ver)
+            errors.append("docs/Artifacts/map-%s.json is not schema 1" % ver)
         if m.get("version") != ver:
-            errors.append("docs/map-%s.json version is %r, expected %r" % (ver, m.get("version"), ver))
+            errors.append("docs/Artifacts/map-%s.json version is %r, expected %r" % (ver, m.get("version"), ver))
         _, functions = read_symbols(os.path.join(v, "symbols.tsv"))
         source_names = {fn.label: fn.name for fn in functions}
         if [r[0] for r in m.get("fns", []) if r] != [fn.label for fn in functions]:

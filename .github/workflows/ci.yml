@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Pinned CakeUnbakeFramework commit; keep in sync with CONTRIBUTING.md.
-      CAKEUNBAKE_PIN: e50fed422759f7b741629d71a816037cc8a9946a
+      CAKEUNBAKE_PIN: 817e632e1b589d7ed40d9432fba0a52545f9be92
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,8 +62,14 @@ jobs:
           python-version: "3.12"
       - name: Install cakeunbake
         run: python -m pip install "cakeunbake @ git+https://github.com/MoAttic/CakeUnbakeFramework@${CAKEUNBAKE_PIN}"
-      - name: Verify tree and unit coverage
-        run: make check CHECK=tree PYTHON="python -I"
+      - name: Test
+        run: bin/test
+      - name: Lint
+        run: bin/lint
+      - name: Hygiene
+        run: bin/hygiene
+      - name: Framework check
+        run: cakeunbake check
       - name: Clean code guardrails and touched function ratchet
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
@@ -81,7 +87,7 @@ jobs:
           printf '%s\n' "$out" | grep -q '^ratchet: 0 touched function smells new since '
       - name: Stage objdiff reports
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: mkdir -p .reports/us-2.0 .reports/us-1.1 .reports/eu && cp docs/report-us-2.0.json .reports/us-2.0/report.json && cp docs/report-us-1.1.json .reports/us-1.1/report.json && cp docs/report-eu.json .reports/eu/report.json
+        run: mkdir -p .reports/us-2.0 .reports/us-1.1 .reports/eu && cp docs/Artifacts/report-us-2.0.json .reports/us-2.0/report.json && cp docs/Artifacts/report-us-1.1.json .reports/us-1.1/report.json && cp docs/Artifacts/report-eu.json .reports/eu/report.json
       - name: Upload us-2.0_report artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4

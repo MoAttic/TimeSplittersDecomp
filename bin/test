@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Run the unit tests of the tools and the tree checks. Every fixture is made in memory, so no dump is needed.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'; then
+    echo "test: Python 3.12 or newer is required" >&2
+    exit 1
+fi
+[[ -d .venv/bin ]] && export PATH="$PWD/.venv/bin:$PATH"
+if [[ -n "${CAKEUNBAKE_SRC:-}" ]]; then
+    export PYTHONPATH="$CAKEUNBAKE_SRC${PYTHONPATH:+:$PYTHONPATH}"
+fi
+exec make --no-print-directory check CHECK=tree PYTHON="python3 -B" "$@"

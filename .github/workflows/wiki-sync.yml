@@ -25,11 +25,14 @@ jobs:
       - name: Check out the decomp repository
         uses: actions/checkout@v4
 
-      - name: Check out the spec generator out of band
+      - name: Check out the spec generator at the pinned commit
+        env:
+          CAKEUNBAKE_PIN: 817e632e1b589d7ed40d9432fba0a52545f9be92
         run: |
           set -eu
           rm -rf "$RUNNER_TEMP/cakeunbake-framework"
-          git clone --depth 1 https://github.com/MoAttic/CakeUnbakeFramework.git "$RUNNER_TEMP/cakeunbake-framework"
+          git clone https://github.com/MoAttic/CakeUnbakeFramework.git "$RUNNER_TEMP/cakeunbake-framework"
+          git -C "$RUNNER_TEMP/cakeunbake-framework" checkout --detach "$CAKEUNBAKE_PIN"
 
       - uses: actions/setup-python@v5
         with:

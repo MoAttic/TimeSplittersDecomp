@@ -10,7 +10,7 @@
 # make check-all      builds and verifies every version of cakeunbake.toml (us-2.0, us-1.1, eu).
 # make check CHECK=tree
 #                     checks only the committed tree: every unit stands, no game byte is tracked.
-# make report         writes progress.json, docs/overview-<v>.svg, docs/map-<v>.json, the README block and
+# make report         writes progress.json, docs/Artifacts/progress-<v>.svg, docs/Artifacts/map-<v>.json, the README block and
 #                     build/<v>/functions.tsv.
 # make toolchain      downloads the EE compiler into toolchain/ (needed once a unit holds C).
 #

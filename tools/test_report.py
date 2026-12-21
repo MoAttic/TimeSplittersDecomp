@@ -176,7 +176,7 @@ int helper(void) { return 10; }
                 cart = report_version(root, project, version)
             self.assertEqual(cart["functions"], dict(matched=2, exact=2, fuzzy=0, asm=0, total=4))
             self.assertEqual(cart["code"], dict(matched=0x20, exact=0x20, fuzzy=0, asm=0, total=0x40))
-            rows = json.loads((root / "docs/map-eu.json").read_text())["fns"]
+            rows = json.loads((root / "docs/Artifacts/map-eu.json").read_text())["fns"]
             self.assertEqual([row[3:] for row in rows], [
                 [100.0, src, 4], [0.0, None, None], [100.0, src, 7], [0.0, None, None],
             ])
@@ -222,7 +222,7 @@ __asm__(".include \"asm/fn/StatsGet.s\"");
 
             self.assertEqual(cart["functions"], dict(matched=1, exact=1, fuzzy=0, asm=0, total=3))
             self.assertEqual(cart["code"], dict(matched=0x20, exact=0x20, fuzzy=0, asm=0, total=0x40))
-            function_map = json.loads((root / "docs" / f"map-{version}.json").read_text())
+            function_map = json.loads((root / "docs" / "Artifacts" / f"map-{version}.json").read_text())
             self.assertEqual(function_map["fns"], [
                 ["StatsGetMax__00000100", 0x80, 0x20, 100.0, "src/stats.c", 2],
                 ["StatsGet", 0xA0, 0x10, 0.0, None, None],

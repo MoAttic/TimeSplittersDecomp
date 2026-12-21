@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Prepare a checkout. Installs the pinned framework into .venv and checks the tools the build needs.
+# Set CAKEUNBAKE_SRC to a framework source folder to use it instead of an install.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+pin=817e632e1b589d7ed40d9432fba0a52545f9be92
+if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'; then
+    echo "dev-setup: Python 3.12 or newer is required" >&2
+    exit 1
+fi
+if [[ -z "${CAKEUNBAKE_SRC:-}" ]]; then
+    python3 -m venv .venv
+    .venv/bin/pip install --quiet "cakeunbake @ git+https://github.com/MoAttic/CakeUnbakeFramework@${pin}"
+fi
+for tool in make; do
+    command -v "$tool" >/dev/null || { echo "dev-setup: $tool is required" >&2; exit 1; }
+done
+echo "dev-setup: done, next run bin/test, bin/lint and bin/hygiene"

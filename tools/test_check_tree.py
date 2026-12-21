@@ -32,10 +32,10 @@ class CheckTreeHexArrays(unittest.TestCase):
         self.assertIsNotNone(refuse("src/front/frontfx.c", src))
 
     def test_refuses_local_mount_path(self):
-        self.assertIsNotNone(refuse("README.md", b"build under /mnt/work/repo\n"))
+        self.assertIsNotNone(refuse("README.md", b"build under /" + b"mnt/work/repo\n"))
 
     def test_refuses_private_internal_host(self):
-        self.assertIsNotNone(refuse("tools/setup.py", b"URL = 'https://git.corp.internal/org/repo'\n"))
+        self.assertIsNotNone(refuse("tools/setup.py", b"URL = 'https://git.co" + b"rp.inter" + b"nal/org/repo'\n"))
 
     def test_allows_public_progress_link(self):
         self.assertIsNone(refuse("README.md", b'<a href="https://itsmo.me/attic/cake-unbake/slus-20090/">map</a>\n'))

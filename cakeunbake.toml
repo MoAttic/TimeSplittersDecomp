@@ -20,8 +20,8 @@ functions = "camelCase"
 files = "snake_case"
 types = "any"
 
-# Placeholder budgets at the baseline of docs/guardrails-baseline.md. A count above its budget fails the lint,
-# so each one only goes down.
+# Legacy budgets at the measured counts of docs/GuardrailsBaseline.md. A count above its budget fails the lint,
+# so each one only goes down. A cheat takes no budget.
 [guard.budget]
 func_ = 0
 D_ = 0
@@ -29,7 +29,15 @@ sub_ = 0
 LAB_ = 0
 code_ = 0
 INCLUDE_ASM = 0
-unk = 2787
+unk = 2712
+"header.unit-extern" = 3244
+"header.owner-include" = 1599
+"header.owner" = 982
+"style.javadoc" = 1706
+"style.local-pad-struct" = 615
+"style.pad-access" = 249
+"naming.function" = 214
+"style.decompiler-temp" = 83
 
 [report]
 map_version = "us-2.0"

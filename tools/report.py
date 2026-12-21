@@ -1,4 +1,4 @@
-"""Write progress.json, docs/overview-<v>.svg, docs/map-<v>.json and the README progress block.
+"""Write progress.json, docs/Artifacts/progress-<v>.svg, docs/Artifacts/map-<v>.json and the README progress block.
 
     python3 -I tools/report.py ROOT [VERSION ...]
 
@@ -330,9 +330,9 @@ def report_version(root, project, version):
         else:
             merged.append([a, b])
     # @PersistentWrite: the docs folder holds the committed map files that readers open after a restart
-    os.makedirs(os.path.join(root, "docs"), exist_ok=True)
+    os.makedirs(os.path.join(root, "docs", "Artifacts"), exist_ok=True)
     # @PersistentWrite: the map json is committed and read by the site and the next report run
-    with open(os.path.join(root, "docs", "map-%s.json" % version), "w") as f:
+    with open(os.path.join(root, "docs", "Artifacts", "map-%s.json" % version), "w") as f:
         json.dump({"schema": 1, "version": version, "rom_size": rom_size, "fns": fns, "blobs": [],
                    "spans": {"data": merged, "platform": [[0, header]]}}, f)
         f.write("\n")
@@ -365,8 +365,8 @@ def report_version(root, project, version):
     out.append('<path class="q0" d="%s"/>' % "".join(path0))
     out.append('<path class="q10" d="%s"/>' % "".join(path10))
     out.append("</svg>")
-    # @PersistentWrite: the overview svg is committed and read by the readme after a restart
-    with open(os.path.join(root, "docs", "overview-%s.svg" % version), "w") as f:
+    # @PersistentWrite: the progress svg is committed and read by the readme after a restart
+    with open(os.path.join(root, "docs", "Artifacts", "progress-%s.svg" % version), "w") as f:
         f.write("\n".join(out) + "\n")
 
     summary = ", ".join((key + " {matched} of {total} (exact {exact}, fuzzy {fuzzy})").format(**cart[key])
@@ -399,7 +399,7 @@ def main():
     block = ["<!-- progress -->",
              "<pre>" + "<br>".join("<code>%s</code>" % t for t in top) + "</pre>",
              "",
-             '<a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/overview-%s.svg" width="720"></a>' % readme_ver]
+             '<a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/Artifacts/progress-%s.svg" width="720"></a>' % readme_ver]
     for c in carts:
         ver = c["version"]
         v = known[ver]

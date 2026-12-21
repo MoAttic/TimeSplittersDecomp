@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Syntax check the shell scripts and the Python tools, run the clean code guardrails and prove the specs are fresh.
+# Set CAKEUNBAKE_SRC to a framework source folder, or run bin/dev-setup.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+[[ -d .venv/bin ]] && export PATH="$PWD/.venv/bin:$PATH"
+if [[ -n "${CAKEUNBAKE_SRC:-}" ]]; then
+    export PYTHONPATH="$CAKEUNBAKE_SRC${PYTHONPATH:+:$PYTHONPATH}"
+fi
+if ! python3 -B -c 'import cakeunbake' 2>/dev/null; then
+    echo "lint: cakeunbake is not importable, run bin/dev-setup or set CAKEUNBAKE_SRC" >&2
+    exit 1
+fi
+status=0
+for script in bin/* .githooks/*; do
+    bash -n "$script" || status=1
+done
+python3 -B -c 'import ast, glob, sys
+for p in sorted(glob.glob("tools/*.py")):
+    ast.parse(open(p).read(), p)' || status=1
+python3 -B -m cakeunbake --project . lint || status=1
+python3 -B -m cakeunbake --project . spec --check || status=1
+exit "$status"
