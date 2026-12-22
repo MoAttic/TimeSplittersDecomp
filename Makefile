@@ -57,6 +57,7 @@ check:
 	$(Q)$(PYTHON) tools/test_check_tree.py
 	$(Q)$(PYTHON) tools/test_split.py
 	$(Q)$(PYTHON) tools/test_report.py
+	$(Q)$(PYTHON) tools/test_blobs.py
 	$(Q)$(PYTHON) tools/test_cc.py
 	$(Q)$(PYTHON) tools/test_commit_msg.py
 else

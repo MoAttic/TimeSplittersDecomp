@@ -13,7 +13,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from report import DATA, main, report_version  # noqa: E402
 from split import Splitter, read_units  # noqa: E402
 
-UNITS_HEAD = "path\tobject\tbinary_name\tregion\tstart\tend\tkind\n"
+import report as report_module  # noqa: E402
+
+# These fixtures are not ELF images: the blob decoders have their own tests in test_blobs.py.
+report_module.decode_blobs = lambda _data: []
+report_module.require_blob_total = lambda _version, _spans, _total: 0
+
+UNITS_HEAD ="path\tobject\tbinary_name\tregion\tstart\tend\tkind\n"
 SYMBOLS_HEAD = "name\taddress\tsize\tkind\tunit\tbinding\n"
 
 

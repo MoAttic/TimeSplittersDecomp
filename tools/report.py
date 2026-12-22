@@ -17,12 +17,21 @@ import sys
 from cakeunbake.binary.elf import Elf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from blobs import decode as decode_blobs  # noqa: E402
 from project import dump, load, unit_rows, versions  # noqa: E402
 from symbols import read_symbols  # noqa: E402
 
 HAND = (".s", ".S", ".vsm", ".dsm")
 CODE = {".text"}
 DATA = {".vutext", ".data", ".rodata", ".lit4", ".sdata"}
+
+
+def require_blob_total(version, spans, total):
+    """The decoded blob bytes, which must be every blob byte of the image."""
+    done = sum(s.end - s.start for s in spans)
+    if done != total:
+        raise SystemExit("report (%s): the blob decoders cover %d of %d blob bytes" % (version, done, total))
+    return done
 
 
 def pct(n, total):
@@ -285,6 +294,13 @@ def report_version(root, project, version):
     assert asm_code <= hand_code and asm_fn <= len(funcs)
     header = 52 + 32 * len(elf.segments)
     blobs_total = rom_size - header - code_total - data_total
+    blob_spans = decode_blobs(elf.data)
+    blobs_done = require_blob_total(version, blob_spans, blobs_total)
+    # @PersistentWrite: build/<v>/blobs-decoded.json is the span list cakeunbake report reads
+    os.makedirs(os.path.join(root, "build", version), exist_ok=True)
+    with open(os.path.join(root, "build", version, "blobs-decoded.json"), "w") as f:
+        json.dump([s.as_json() for s in blob_spans], f, indent=1)
+        f.write("\n")
     in_hand = lambda addr: any(a <= addr < b for a, b in hand_ranges)  # noqa: E731
     fn_hand = sum(1 for _n, a, _s, _label in funcs if in_hand(a))
     disc = v["program"].replace("_", "-").replace(".", "")
@@ -294,7 +310,7 @@ def report_version(root, project, version):
         "code": progress(hand_code, code_total, fuzzy_code, asm=asm_code),
         "data": progress(data_hand, data_total, fuzzy_data),
         "functions": progress(fn_hand, len(funcs), len(fuzzy), asm=asm_fn),
-        "blobs": {"decoded": 0, "total": blobs_total},
+        "blobs": {"decoded": blobs_done, "total": blobs_total},
         "header": {"kind": "elf", "bytes": header, "entry_point": elf.entry, "name": "TIMESPLITTERS",
                    "game_id": disc, "country": v["country"], "release": release, "sections": len(elf.sections),
                    "segments": len(elf.segments)},
@@ -333,7 +349,8 @@ def report_version(root, project, version):
     os.makedirs(os.path.join(root, "docs", "Artifacts"), exist_ok=True)
     # @PersistentWrite: the map json is committed and read by the site and the next report run
     with open(os.path.join(root, "docs", "Artifacts", "map-%s.json" % version), "w") as f:
-        json.dump({"schema": 1, "version": version, "rom_size": rom_size, "fns": fns, "blobs": [],
+        json.dump({"schema": 1, "version": version, "rom_size": rom_size, "fns": fns,
+                   "blobs": [[s.name, s.start, s.end - s.start, s.kind] for s in blob_spans],
                    "spans": {"data": merged, "platform": [[0, header]]}}, f)
         f.write("\n")
 
@@ -371,7 +388,7 @@ def report_version(root, project, version):
 
     summary = ", ".join((key + " {matched} of {total} (exact {exact}, fuzzy {fuzzy})").format(**cart[key])
                         for key in ("code", "data", "functions"))
-    print("report (%s): %s, blobs 0 of %d, rom %d" % (version, summary, blobs_total, rom_size))
+    print("report (%s): %s, blobs %d of %d, rom %d" % (version, summary, blobs_done, blobs_total, rom_size))
     return cart
 
 
