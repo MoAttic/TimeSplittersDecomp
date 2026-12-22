@@ -36,12 +36,6 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 | <pre><code>code      [████████████▒▒▒▒▒▒░░]  60.52% (~94.23%)  592,940 of 979,820</code><br><code>data      [░░░░░░░░░░░░░░░░░░░░]   3.02%  27,024 of 895,924</code><br><code>functions [████████████████▒▒▒░]  83.44% (~99.74%)  2,227 of 2,669</code><br><code>blobs     [░░░░░░░░░░░░░░░░░░░░]   0.00%  0 of 838,367</code></pre> |
 <!-- /progress -->
 
-## Development & Contributions
-
-Contributions and corrections are welcome. Run `make check` before opening a pull request.
-
-For detailed instructions please see [CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## License
 
 [CC0 1.0](LICENSE)
