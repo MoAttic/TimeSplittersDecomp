@@ -24,4 +24,12 @@ void dlTextureRectangleFloat(float x1, float y1, float x2, float y2, int texU1, 
 void dlPushDmaTag(DmaTag *tag);
 void dlPopDmaTag(void);
 
+extern ClipTagVif cliptagvifpackets[2];
+extern BlendVif dlSetBlendVif[3];
+extern unsigned int dmvifpackets[36];
+extern unsigned int texrect_begin[8];
+extern unsigned int texrect_end[4];
+extern unsigned int texturekick[24];
+extern unsigned int zbvifpackets[64];
+
 #endif

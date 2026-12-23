@@ -15,71 +15,71 @@ typedef struct {
 	unsigned char FNameDel[64];
 	unsigned char Reserve3[512];
 } sceMcIconSys;
-
+#include "../../include/file.h"
 extern void sceMcInit(void);
 extern int sceMcUnformat(int port, int slot);
 extern int sceMcSync(int mode, int *cmd, int *result);
-extern void *fileLoad(const char *name, int flags, int *out_size);
+#include "../../include/game_libc.h"
 extern void *memset(void *s, int c, unsigned int n);
-extern void *memcpy(void *dst, const void *src, unsigned int n);
-extern char *strcpy(char *dst, const char *src);
+#include "../../include/mm_files.h"
+#include "../../include/sprintf.h"
 extern void *memAlloc(int size);
 extern unsigned int crcCalc(void *data, int size);
-extern int crcCheck(void *data, int size, unsigned int crc);
 
-extern char mcard_title0[];
-extern char mcard_save_ico[];
-extern char mcard_title1[];
-extern char mcard_map_ico[];
-extern char mcard_host_save_ico[];
-extern char mcard_host_map_ico[];
-extern char mcard_dir_opt[];
-extern char mcard_dir_map[];
+
+
+
+
+
+
+
+
+
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 /* The icon header string has no label of its own here: it follows write_fd. */
 extern char mcard_write_fd_area[] __asm__("write_fd") __attribute__((aligned(4)));
 #define mcard_ps2d (mcard_write_fd_area + 8)
 #else
-extern char mcard_ps2d[] __attribute__((aligned(4)));
+
 #endif
 
-extern int mcardresult;
-extern int mcardstate;
+
+
 extern int port;
 extern int slot;
-extern int checkcards_port;
-extern int checkcards_slot;
-extern int checkcards_type;
-extern int checkcards_free;
-extern int checkcards_format;
-extern int mkdir_overwriteok;
-extern int mkdir_copyprotect;
-extern int mkdir_fd;
-extern void *read_buffer;
-extern int request_read_len;
-extern int read_fd;
-extern void *write_buffer;
-extern int write_len;
-extern int write_overwriteok;
-extern int write_fd;
 
-extern int *checkcards_cards_array;
-extern int *checkcards_free_array;
-extern int *checkcards_state_array;
-extern char *getentspace_path;
-extern int *getentspace_retval;
-extern int mkdir_gamedir;
-extern char *iconfilename[2];
-extern void *iconfiledata[2];
-extern int iconfilesize[2];
-extern int getdir_flags;
-extern int result_read_len;
-extern int read_seek;
-extern int write_seek;
 
-extern char mkdir_dirname[128];
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 extern sceMcIconSys mkdir_iconsys;
-extern char mkdir_fileattr[64];
+
 typedef struct {
 	char timestamps[16];
 	int size;
@@ -87,10 +87,10 @@ typedef struct {
 	char name[32];
 } CardDirEntry;
 extern CardDirEntry getdir_table[7];
-extern char read_filename[128];
-extern char write_filename[128];
-extern char delete_filename[128];
-extern char exists_filename[128];
+
+
+
+
 
 char mkdir_tmpbuf[512] = { 0 };
 
@@ -232,8 +232,8 @@ extern int sceMcRead(int, void *, int);
 extern int sceMcSeek(int, int, int);
 extern int sceMcSetFileInfo(int, int, const char *, void *, int);
 extern int sceMcDelete(int, int, const char *);
-extern int sprintf(char *, const char *, ...);
-extern int strcmp(const char *, const char *);
+
+
 
 #define CARD_INDEX (checkcards_port * 4 + checkcards_slot)
 #define FINISH(code) (mcardstate = 0, mcardresult = (code))

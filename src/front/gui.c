@@ -5,7 +5,7 @@ typedef struct {
 	int w;
 	int h;
 } Font;
-
+#include "../../include/boss.h"
 typedef struct {
 	int x1;
 	int x2;
@@ -18,17 +18,17 @@ typedef struct {
 	int w;
 	int cy;
 } Window;
-
+#include "../../include/game_libc.h"
 typedef struct {
 	unsigned int col;
 	int x, y;
 } GuiVtx;
-
+#include "../../include/lv.h"
 typedef struct {
 	int pad;
 	unsigned short *texinfos;
 } TexBuf;
-
+#include "../../include/mm_files.h"
 extern int preloadGetTexName(const char *name);
 extern void dlSelectTextureKick(int tex);
 extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col);
@@ -38,29 +38,29 @@ extern void dlFillRectangle(int x1, int y1, int x2, int y2, unsigned int col);
 extern int dlSetBlend(int mode);
 extern int dlSetDitherMatrix(int mode);
 extern int dlSetZB(int mode);
-extern int textSelect(int font);
-extern void textSize(int *w, int *h, const char *str);
-extern void textOutline(int x, int y, const char *str, unsigned int col1, unsigned int col2);
+#include "../../include/sprintf.h"
+#include "../../include/text.h"
+
 extern double floor(double x);
 extern void preloadAddTexName(const char *name, int flags);
-extern int sprintf(char *buf, const char *fmt, ...);
-extern char *strchr(const char *s, int c);
-extern unsigned int strlen(const char *s);
-extern int textWidth(const char *s);
+
+
+
+
 
 extern Font *curfont;
 extern unsigned char fontflags;
 extern Window window;
 
 extern int tickframenum;
-extern int lvlevelnum;
+
 extern int texnum_text_gfx[9];
 extern TexBuf *thistexbuf;
-extern int cur_language;
+
 extern char **languages[];
 
 #ifdef VERSION_US_1_1
-extern const char gui_loading_str[];
+
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.align 0\n"
@@ -96,8 +96,8 @@ void guiFlashAlpha(void)
 }
 
 #ifdef VERSION_US_2_0
-extern const char guiButtonTextureFormat[];
-extern const char guiCursorTextureFormat[];
+
+
 #else
 #define guiButtonTextureFormat "host0:textures/misc/mm_button0%d.qpm"
 #define guiCursorTextureFormat "host0:textures/misc/mm_cursor%d.qpm"

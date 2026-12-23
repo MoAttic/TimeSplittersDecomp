@@ -1,6 +1,8 @@
 #ifndef GAME_H
 #define GAME_H
 
+#include "types.h"
+
 #include "game_layout.h"
 
 char *gameGetTeamName(int team);
@@ -35,5 +37,30 @@ void gameReset(void);
 void gameResetAfter(void);
 void gameTick(void);
 void gameEnd(void);
+
+extern char bagTagEmptyTime[];
+extern char bagTagPickupFormat[];
+extern const char bagTagPickupMessage[];
+extern char bagTagTimeFormat[];
+extern char firstKillFormat[];
+extern char gameLevelTickFormat[];
+extern char gameOneMinuteLeft[];
+extern char gameTenSecondsLeft[];
+extern char gameTimeHoursFormat[];
+extern char gameTimeMinutesFormat[];
+extern char gameTimeSecondsFormat[];
+extern char gameTimeZero[];
+extern int gameframe;
+extern int gameranksizechr;
+extern int gameranksizeteam;
+extern int gamestate;
+extern char gmLastStandCountdown[];
+extern char gmLastStandFormat[];
+extern char gmLastStandTooLate[];
+extern char teamNameFirst[];
+extern char teamNameFormat[];
+extern char teamNameSecond[];
+extern const char threeKillsLeft[];
+extern const char twoKillsLeft[];
 
 #endif

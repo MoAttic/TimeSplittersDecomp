@@ -1,20 +1,20 @@
 #include "../../include/boss.h"
 #include "../../include/ps2regs.h"
 /* TimeSplitters (USA) v2.00, boss/boss.c. */
-
+#include "../../include/timer.h"
 typedef unsigned int BossWord;
 #include "../../include/boss_layout.h"
 
 extern unsigned char db[];
-extern int gsdone_sid;
-extern int alarm_activated;
-extern volatile int li5;
-extern int lognum;
-extern int parmfound;
-extern int myargc;
-extern char **myargv;
+
+
+
+
+
+
+
 extern DmaChan *dmaSpr;
-extern unsigned char membuffer[];
+
 
 void sceGsSwapDBuff(void *dbuff, int buf);
 void sceGsSetHalfOffset(void *draw, short c1, short c2, short dy);
@@ -187,19 +187,19 @@ typedef struct {
     unsigned int attr;
     unsigned int option;
 } BossSemaParam;
-extern char bossIopImage[];
-extern char bossModule1[];
-extern char bossModule2[];
-extern char bossModule3[];
-extern char bossModule4[];
-extern char bossModule5[];
-extern char bossModule6[];
-extern char bossModule7[];
-extern char bossModule8[];
+
+
+
+
+
+
+
+
+
 extern DmaChan *dmaVif1;
-extern int gsstart_sid;
-extern int gsavail_sid;
-extern int bufffree_sid;
+
+
+
 void sceSifInitRpc(int mode);
 int sceCdInit(int mode);
 int sceCdMmode(int mode);
@@ -325,8 +325,8 @@ typedef struct {
 extern BossPlayer *players, *currentplayer;
 extern int lvnumplayers, lvlevelnum, turtlecpu, turtlegs, gamestate;
 extern BossTag *gfxtag;
-extern unsigned int dmalists[2];
-extern volatile int curcpudmabuf;
+
+
 extern char ucode_loadstart[], ucode_loadend[];
 /* The final VU program ends just beyond the last label in its unit. */
 __asm__(".set ucode_loadend, _$NEWLDIR3 + 104");
@@ -583,16 +583,16 @@ typedef struct {
     int count;
 } BossDbInfo;
 extern volatile BossDbInfo dbinfo[2];
-extern volatile int curgsdmabuf;
-extern int ucodetris;
-extern int bgtris;
-extern int bgcurtris;
-extern int bufffree_sid;
+
+
+
+
+
 extern volatile int gsdone;
-extern volatile int cpudone;
-extern int displayallfileops;
-extern int restart;
-extern int maxdmalistlen;
+
+
+
+
 #ifdef VERSION_US_1_1
 extern int firsttime __asm__("firsttime.132");
 extern int lvfirstframe __asm__("lvfirstframe.133");
@@ -600,9 +600,9 @@ extern int lvfirstframe __asm__("lvfirstframe.133");
 extern int firsttime __asm__("firsttime.129");
 extern int lvfirstframe __asm__("lvfirstframe.130");
 #endif
-extern int lvend;
-extern int framenum;
-extern char bossGsNotDoneStart[];
+
+
+
 typedef struct {
     int players, local, bots, numteams;
     unsigned char teams[5], characters[28], values[15];
@@ -611,8 +611,8 @@ typedef struct {
 extern BossParms bossgameparms;
 
 void gameDeferedReset(BossParms *parms);
-extern char bossCpuMainStart[];
-extern char bossDmaFailed[];
+
+
 #ifdef VERSION_US_1_1
 extern int bossCpuCount __asm__("count.134");
 void logevent(int event);
@@ -622,7 +622,7 @@ __asm__(".set bossCpuMainStart, bossIopImage + 288\n.set bossGsNotDoneStart, bos
 __asm__(".set bossGsNotDoneStart, bossIopImage + 288\n.set bossGsNotDoneEnd, bossIopImage + 312\n"
         ".set bossDmaFailed, bossIopImage + 336");
 #endif
-extern char bossGsNotDoneEnd[];
+
 void scePrintf(const char *fmt, ...);
 int WaitSema(int sid);
 void timeTickStart(void);
@@ -772,16 +772,16 @@ void lockupalarm(int id, int time, int arg) {
     iSignalSema(gsdone_sid);
 #endif
 }
-extern volatile int curgsdmabuf;
-extern int gsstart_sid;
-extern int gsavail_sid;
-extern int bufffree_sid;
+
+
+
+
 extern volatile int gsdone;
-extern volatile int cpudone;
-extern int numdmafail;
-extern int ucodecycles;
-extern float gfxstarttime;
-extern float gfxendtime;
+
+
+
+
+
 #ifdef VERSION_US_1_1
 extern float lastgfxstarttime;
 #else
@@ -789,7 +789,7 @@ extern volatile float lastgfxstarttime;
 #endif
 extern float lastgfxendtime;
 extern DmaChan *dmaVif1;
-extern char bossDmaFailed[];
+
 void scePrintf(const char *fmt, ...);
 int WaitSema(int sid);
 int SignalSema(int sid);
@@ -804,7 +804,7 @@ void zbtestAdvanceTestPtr(void);
 void lockupalarm(int id, int time, int arg);
 
 #ifdef VERSION_US_1_1
-extern volatile int li6;
+
 #endif
 /**
  * Entry point of the GS thread, which waits for a finished display list and sends it to the GS.
@@ -952,13 +952,13 @@ void gsMain(void) {
     }
 }
 extern int gsdone;
-extern int gsavail_sid;
-extern int gsstart_sid;
-extern int lastfrbuf;
-extern int framedropcount;
-extern int framenum;
+
+
+
+
+
 #define FRAMENUM (*(volatile int *)&framenum)
-extern volatile int curgsdmabuf;
+
 void timeTickRetrace(void);
 int iPollSema(int sid);
 /**
@@ -1049,12 +1049,12 @@ typedef struct {
     int reserved[6];
 } BossThread;
 
-extern char *defaultargs[];
-extern int bosscammode, bosscampropnum, cpu_tid, gs_tid;
-extern unsigned int cpustack[32768], gsstack[16384];
-extern char _gp[] __attribute__((section(".sdata")));
-extern char bossPropView[], bossILink[];
-extern char *english[], *french[], *italian[], *german[], *spanish[];
+
+
+
+
+
+
 void newrndseed(int);
 int rtcGetTime(void);
 void *memset(void *, int, unsigned int);
@@ -1181,7 +1181,7 @@ typedef struct {
     unsigned int words[4];
 } GsPacket;
 
-extern unsigned char base_ptr[];
+
 DmaChan *sceDmaGetChan(int channel);
 void sceGifPkInit(GsPacket *packet, void *base);
 void sceGifPkReset(GsPacket *packet);

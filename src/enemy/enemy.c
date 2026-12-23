@@ -1,23 +1,23 @@
 /* TimeSplitters (USA) v2.00, enemy/enemy.c. */
-
+#include "../../include/boss.h"
 #include "../../include/anim.h"
 #include "../../include/enemy_layout.h"
-
+#include "../../include/debugmenu.h"
 #include "../../include/enemy.h"
-extern int numBases;
-extern EnemyBase bases[];
-extern int numEscorts;
+#include "../../include/lv.h"
+#include "../../include/pad.h"
+#include "../../include/timer.h"
 extern void *escort[];
 
 extern EnemyChr *chrinfo;
 extern EnemyPlayer *players;
 extern EnemyPad *levelpads;
-extern int numactivechars;
-extern int lvnumplayers;
-extern int totactivespawnedchars;
+
+
+
 extern int curgameparms[];
 extern int story_state1;
-extern int updateframesi;
+
 void doorOpen(int door);
 void doorUnlock(int door);
 void bgPortalEnableFromRooms(int r1, int r2);
@@ -34,29 +34,29 @@ int findpadslinked2pad(int pad, int *out, int max);
 int closestpadinlist(float *pos, int n, int *pads);
 int padNumFromExtref(int extref);
 
-extern int numPickupWeapons;
-extern int numPickupBags;
-extern int numPickupHealth;
-extern int numPickupDrops;
 
-extern EnemySpawn weaponspawn[];
+
+
+
+
+
 extern EnemySpawn bagspawn[];
-extern EnemySpawn healthspawn[];
-extern EnemySpawn dropspawn[];
 
-extern SpawnSetup *setup;
+
+
+
 void *lvGetLevelSetup(int level);
 
 #define AT_F(p, o) (*(float *)((char *)(p) + (o)))
 #define AT_I(p, o) (*(int *)((char *)(p) + (o)))
 
-extern int lvlevelnum, numtriggerpads, updateplayer, checksleepplayer, checksleepframe;
-extern int updatedistindex, currAIEventHandler, currentbase, framecheck, updatechr;
+
+
 extern int numExplosions, totalmaxactive, triggerpads[], teamflag[];
-extern float aiexplosiondata[20][4];
-extern int numphases, curattack, attackloopnum, attackchrnum, snipertarget;
+
+
 extern int curphase, curphasehud, maxchrs, phase, snipergrp;
-extern float phasedelay, phasetimer, attackchrdelay, sniperinterval;
+
 void *clearDist(void *, int, unsigned int) __asm__("memset");
 
 __asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
@@ -171,7 +171,7 @@ void enemyReset(void) {
     enemyRestart();
 }
 
-extern int lvlevelnum;
+
 void lvGetChrTypeNumFromSetup(int i, int *a, int *b);
 void chrPreload(int a, int b);
 
@@ -213,8 +213,8 @@ void lvInitStoryState(void);
 void doorClose(int), doorLock(int), linkDisable(int);
 void bgPortalDisable(int), bgPortalDisableFromRooms(int, int);
 void exit(int);
-extern char planetphase[], industrialphase[], mansionphase[], futurephase[];
-extern char planetsnipergrp[], industrialsnipergrp[], mansionsnipergrp[], futuresnipergrp[];
+
+
 
 /**
  * Spawns the level characters and runs the per level setup. Story mode builds the characters from
@@ -405,8 +405,8 @@ void enemySetup(void) {
         }
     }
 }
-extern int invisible;
-extern float gpos1[], gpos2[];
+
+
 void updatePlayerPadPos(void);
 void playerCampingDetection(void);
 int lvGetOverseerState(void);
@@ -640,7 +640,7 @@ void aiTickBefore(void) {
     }
 }
 
-extern float updateframesf;
+
 extern char enemyStateNames[][8] __asm__("totactivespawnedchars+72");
 extern char enemyLongStateNames[][16] __asm__("enemyFwdVec-304");
 void StatsAdd(int, int, float);
@@ -1651,8 +1651,8 @@ int findNextPad(int *pad) {
     return l2->from;
 }
 
-extern int framecheck;
-extern int updatechr;
+
+
 void enemyCheckValidPad(int idx);
 void updatePlayerPadPos(void) {
     int i;
@@ -1769,7 +1769,7 @@ void checkProgress(Enemy *e) {
     AT_F(c, 2996) = e->pos[2];
 }
 
-extern AttackRange firerange[];
+
 void gunChrMuzzleOff(Enemy *e, int hand);
 void gunChrUpdate(Enemy *e, int hand);
 void gunChrFire(Enemy *e, int *gun, int mode, int arg);
@@ -2009,7 +2009,7 @@ void trackTarget(Enemy *e) {
 }
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.012c_0140.s\"");
 
-extern int updatedistindex;
+
 int findNextPad(int *pad);
 int enemyChooseDefendPad(Enemy *e);
 int enemyCycleThroughTargets(Enemy *e);
@@ -2104,7 +2104,7 @@ int enemyCycleThroughTargets(Enemy *e) {
     return 0;
 }
 
-extern EnemyVec enemyFwdVec;
+
 float sqrtf(float x);
 void matrixRotY(float *m, float a);
 void matrixVecRotAligned(float *m, EnemyVec *v);
@@ -2277,7 +2277,7 @@ int enemyReselectTarget(Enemy *e) {
     return 0;
 }
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.015c_0160.s\"");
-extern int currentbase;
+
 int enemyGetTargetPad(Enemy *e) {
     EnemyChr *c = e->chr;
     int pad = -1;
@@ -2321,7 +2321,7 @@ int selectDrop(Enemy *e) {
     return -1;
 }
 
-extern int updatedistindex;
+
 int findNextPad(int *pad);
 void followTarget(Enemy *e) {
     EnemyChr *c = e->chr;
@@ -3067,8 +3067,8 @@ void enemyTimeSplitterAttack(Enemy *e) {
     }
 }
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0234_0240.s\"");
-extern float deathSoundTime[];
-extern int deathSound[];
+
+
 void enemyDeleteNPC(Enemy *e);
 void *specialfxNewSpawn(int type, float *pos, int colour, EnemyChr *c, Enemy *prop);
 #ifdef VERSION_US_1_1
@@ -3668,7 +3668,7 @@ int enemyCheckHealth(Enemy *e) {
         return pad;
     return -1;
 }
-extern float enemyTargetMaxDist[];
+
 int chrCountKills(EnemyChr *);
 
 void selectTarget(Enemy *e) {
@@ -4069,8 +4069,8 @@ void findmypad(Enemy *e) {
     }
 }
 
-extern int invisible;
-extern float bulletSoundRadius[];
+
+
 int checkInFront(Enemy *e, float *pos, float angle);
 int awareOfTarget(Enemy *e) {
     EnemyChr *c = e->chr;
@@ -4177,7 +4177,7 @@ int checkAimingFront(Enemy *a, Enemy *b, float dot) {
     return 0;
 }
 
-extern EnemyVec enemySideVec;
+
 int checkSide(Enemy *e, float *pos, float dot) {
     float d[3];
     EnemyVec side = enemySideVec;
@@ -5235,7 +5235,7 @@ void enemyAmbushWallLeft(Enemy *e) {
 }
 
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.02d4_02f0.s\"");
-extern int lvlevelnum;
+
 
 int enemyTriggered(Enemy *e) {
     EnemyChr *chr = e->chr;
@@ -5259,7 +5259,7 @@ int enemyTriggered(Enemy *e) {
 }
 int enemyFiredAt(Enemy *e);
 void npcThrowGrenade(Enemy *, EnemyVec *, Enemy *);
-extern EnemyVec crouchDirection;
+
 __asm__(".set crouchDirection, enemyFwdVec + 424");
 #define CROUCH_RND() (newrnd() * (1.0f / 4294967296.0f))
 #define CROUCH_FRAME AT_F(AT_I(e, 32), 100)
@@ -5944,7 +5944,7 @@ int enemyStoryPlayerAtPad(int extref) {
     }
     return 0;
 }
-extern float updateframesf;
+
 int lvCheckCreateFlags(int flags);
 int lvGetPadExtrefFromData(int data);
 int enemyCreateNPC(int pad, int type, int head, int item, int flags, int state, int mode);
@@ -6281,7 +6281,7 @@ int enemyCreateNPC(int pad, int type, int head, int item, int flags, int state, 
 }
 int sprintf(char *, const char *, ...);
 void textPrint(int *, int *, char *, int);
-extern char stateFmt[], positionFmt[], pathFmt[];
+
 unsigned long long fptodp(float);
 #ifdef VERSION_US_1_1
 #endif
@@ -6353,12 +6353,12 @@ void debugPrintStateInfo(void) {
 StandNPC *lvGetRandomLastStandNPC(int group);
 char *vafmt(char *, ...);
 void hudMessage(int, char *);
-extern char phaseFmt[], bonusFmt[];
+
 #ifdef VERSION_US_1_1
 __asm__(".set phaseFmt, stateFmt + 0x40\n.set bonusFmt, stateFmt + 0x50");
 #else
 extern char **languages[];
-extern int cur_language;
+
 __asm__(".set phaseFmt, numactivechars - 12\n.set bonusFmt, stateFmt + 0x40");
 #endif
 #define PHASES ((StandPhase *)phase)
@@ -6537,7 +6537,7 @@ void enemyAIFutureLastStandHandler(void) {
 void aiEndTick(void) {
 }
 
-extern int numpads;
+
 extern float lastroutecost, lasthallroutecost;
 #ifdef VERSION_US_1_1
 extern int guncombos[][4];
@@ -6644,8 +6644,8 @@ void enemyAddToExplosionList(void) {
 void enemyRemoveFromExplosionList(void) {
 }
 
-extern int numExplosions;
-extern float aiexplosiondata[20][4];
+
+
 
 /* The original writes these positions and compares squared distance against -1. */
 int enemyExplosionNearby(Enemy *e) {

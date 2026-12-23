@@ -7,11 +7,11 @@ typedef struct {
 	int arg;
 	void (*func)(int);
 } Timer;
-
+#include "../../include/game.h"
 Timer timers[75] __attribute__((section(".data"))) = {{0}};
 static int numtimers __attribute__((section(".sdata"))) = 0;
 
-extern int gameframe;
+
 void timerRelease(int idx);
 
 #ifdef VERSION_EU

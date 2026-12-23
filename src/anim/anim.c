@@ -1,7 +1,7 @@
 /* TimeSplitters (USA) v2.00, anim/anim.c. */
-
-
-
+#include "../../include/chr.h"
+#include "../../include/lv.h"
+#include "../../include/timer.h"
 
 
 
@@ -20,10 +20,10 @@ typedef struct {
     int arg;
 } Skeleton;
 
-extern void *animMTXarray;
-extern int animMTX_stackpos;
-extern int animMTX_offset;
-extern float animMTX[][16];
+
+
+
+
 extern AnimEntry *pAnimations[];
 extern Skeleton skeletons[];
 
@@ -95,7 +95,7 @@ typedef struct {
     float frame;
 } AnimKeyRef;
 
-extern float updateframesf;
+
 void extractAnimData(void *, AnimEntry *, int, int, float *, float);
 /* EE passes the blend in f12 independently of the three pointers. */
 void propSlerp(float *, float *, float, float *) __asm__("quaternionSlerp");
@@ -204,7 +204,7 @@ typedef struct {
     EadTrack *tracks;
 } EadAnim;
 
-extern int animRightTag[];
+
 void *fileGetMem(const char *name);
 
 /**
@@ -399,8 +399,8 @@ void getKeyFrames(int i, AnimKeyRef *r, float endFrame, int *keyLo, int *keyHi) 
         }
     }
 }
-extern int updateframesi;
-extern int flinchsfx[];
+
+
 int soundDelayStartEx(int, float *, int, int);
 
 /**
@@ -937,7 +937,7 @@ void animHitReact(AnimHitReact *anim) {
 }
 
 
-extern float updateframesf;
+
 void matrixRotZ(float m[4][4], float ang);
 
 /**
@@ -995,7 +995,7 @@ void loadSkeleton(int idx, int arg) {
 void animRestart(void) {
 }
 
-extern int lvlevelnum;
+
 void packfileLoad(const char *, int, int);
 
 /**

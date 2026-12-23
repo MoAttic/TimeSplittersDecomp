@@ -1,9 +1,9 @@
 #include "../../include/car_layout.h"
 #include "../../include/car.h"
 /* TimeSplitters (USA) v2.00, prop/car.c. */
-
-extern int lvnumplayers;
-
+#include "../../include/game.h"
+#include "../../include/lv.h"
+#include "../../include/timer.h"
 void *propNew(int, float x, float y, float z, float yaw);
 void updateData(CarObject *p);
 void obInstSetAnim(void *obinst, int anim, float speed);
@@ -42,7 +42,7 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set pathAbsPi, taxiDamagePi - 0x78\n"
         ".set pathAbsReversePi, taxiDamagePi - 0x74\n"
         ".popsection");
-extern const float pathAbsTwoPi, pathAbsPi, pathAbsReversePi;
+
 
 #define PATH_NODE(data) (*(PathNode **)&(data)->unkc)
 
@@ -189,8 +189,8 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set pathRelWobblePhase, taxiDamagePi - 0x5c\n"
         ".set pathRelWobbleScale, taxiDamagePi - 0x58\n"
         ".popsection");
-extern const float pathRelReverseTwoPi, pathRelReversePi, pathRelTwoPi, pathRelPi;
-extern const float pathRelWobbleRate, pathRelWobblePhase, pathRelWobbleScale;
+
+
 
 #define REL_NODE(data) (*(PathRelNode **)&(data)->unkc)
 #define CAR_F(data, i) (((float *)(data))[i])
@@ -584,9 +584,9 @@ CarObject *carPropNew(int param0, int param1, float *param2, int param3, int par
 #define CARFRAME (1.0f / 60.0f)
 #endif
 
-extern int updateframesi;
-extern float updateframesf;
-extern int gameframe;
+
+
+
 extern float g_SinTable[];
 extern float carRot1 __asm__("rot.123");
 extern float carRot2 __asm__("rot.124");
@@ -900,8 +900,8 @@ __asm__(".include \"asm/data/prop/car.c.0/rodata.0040_0050.s\"");
 __asm__(".include \"asm/data/prop/car.c.0/rodata.0050_0060.s\"");
 #endif
 
-extern const VehicleVector vehicleForward;
-extern const float taxiDamagePi, copterDamagePi;
+
+
 void matrixRotZXY(float matrix[4][4], float x, float y, float z);
 void matrixVecMulAligned(float matrix[4][4], VehicleVector *vector);
 unsigned long long fptodp(float value);

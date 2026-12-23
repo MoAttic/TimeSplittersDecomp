@@ -50,4 +50,8 @@ void PutControllerInBuff(int player, unsigned char *buf);
 void GetControllerFromBuff(int player, unsigned char *buf);
 int GetControllerNumber(int player);
 
+extern int joy_justdisconnected;
+extern unsigned char *replayptr;
+extern int val1;
+
 #endif

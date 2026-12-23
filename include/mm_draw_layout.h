@@ -5,8 +5,6 @@
 
 #include "types.h"
 
-typedef short s16;
-
 typedef struct {
     int unk00[5];
     int numpages;

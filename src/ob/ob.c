@@ -2,15 +2,15 @@
 #include "../../include/ob_layout.h"
 #include "../../include/ob.h"
 /* TimeSplitters (USA) v2.00, ob/ob.c. */
+#include "../../include/chr.h"
+#include "../../include/game.h"
+#include "../../include/lv.h"
+#include "../../include/timer.h"
 
-extern int lvlevelnum;
-extern int max_instances;
-extern void *obinstances;
-extern int numbglights;
-extern ObBgLight *bglights[];
-extern int num_instances;
-extern int num_deleted_instances;
-extern int doclip;
+
+
+
+
 
 void *memAlloc(int size, int align);
 ObPreloadInfo *preloadGetOb(int id);
@@ -22,29 +22,29 @@ extern void obPrecalcGfxDataCall(ObModel *ob) __asm__("obPrecalcGfxData");
 void obLoadTextures(void *ob);
 void preloadPass2AddTexNum(int tex, int, int);
 void *memset(void *dst, int c, unsigned int n);
-extern void *tbuffers[];
-extern void *s_pLastHitInst;
-extern void *s_pPossibleLastHitInst;
+
+
+
 #ifdef VERSION_EU
-extern int s_LastHitPart__003c8d08;
-extern int s_PossibleLastHitPart__003c8d0c;
+
+
 #define ob_s_LastHitPart s_LastHitPart__003c8d08
 #define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003c8d0c
 #elif defined(VERSION_US_1_1)
-extern int s_LastHitPart__003a3118;
-extern int s_PossibleLastHitPart__003a311c;
+
+
 #define ob_s_LastHitPart s_LastHitPart__003a3118
 #define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003a311c
 #else
-extern int s_LastHitPart__003aeaa0;
-extern int s_PossibleLastHitPart__003aeaa4;
+
+
 #define ob_s_LastHitPart s_LastHitPart__003aeaa0
 #define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003aeaa4
 #endif
-extern int s_LastHitChunk;
-extern int s_PossibleLastHitChunk;
-extern int s_LastHitPoly;
-extern int s_PossibleLastHitPoly;
+
+
+
+
 void emResetTexBuffer(int idx);
 extern void partSetTextureOffset2(ObTex *t, int off) __asm__("partSetTextureOffset");
 void obCalcPartBounds(ObPart *p, void *bounds);
@@ -136,8 +136,8 @@ void bglightAdd(ObModel **ob) {
     }
 }
 
-extern LightTest test1, test2, test3;
-extern int updateframesi, gameframe;
+
+
 
 /**
  * Finds the two nearest background lights for an instance. It reuses the cached pair for seven of
@@ -220,8 +220,8 @@ __asm__(".include \"asm/data/ob/ob.c.0/sdata.0014_004c.s\"");
 __asm__(".include \"asm/fn/obinstCalcAmbientLight.s\"");
 
 extern ObPlayer *players;
-extern int gameframe, updateframesi;
-extern ObBullet MuzzleFlashBullet;
+
+
 int gunGetBulletType(ObHand *hand);
 void bulletGetBulletColour(int type, float *colour);
 ObBullet *bulletGetClosest(float *pos, float *distance);
@@ -2147,7 +2147,7 @@ void sceVu0CopyMatrix(ObMatrix *destination, const ObMatrix *source);
 void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, int *index);
 void partRelocate(ObModel **ob, int part);
 
-extern int chrnew_lastchrnum;
+
 void loadAnimation(char *, int);
 Animation *getAnimation(int);
 int strlen(const char *);
@@ -2438,7 +2438,7 @@ void *obGetLastHitInst(int *part, int *chunk, int *poly) {
     }
     return inst;
 }
-extern int cycles, totalcycles, tests, totaltests;
+
 void matrixRotZXY(ObMatrix *, float, float, float);
 void matrixRotY(ObMatrix *, float);
 void sceVu0InversMatrix(ObMatrix *, ObMatrix *);

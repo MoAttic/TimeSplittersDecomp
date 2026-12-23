@@ -1,7 +1,7 @@
 #include "../../include/blastring_layout.h"
 #include "../../include/blastring.h"
 /* TimeSplitters (USA) v2.00, fx/blastring.c. */
-
+#include "../../include/timer.h"
 BlastRing br[5] __attribute__((section(".data"))) = {{0}};
 int numrings __attribute__((section(".sdata"))) = 0;
 
@@ -45,7 +45,7 @@ void blastringNew(void)
 }
 
 extern RingTag *gfxtag;
-extern float updateframesf;
+
 void matrixroll(float *matrix, float *axis, float angle);
 void matrixVecRotAligned(float *matrix, float *vector);
 float sinf(float angle);

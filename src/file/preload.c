@@ -1,7 +1,7 @@
 #include "../../include/preload.h" /* TimeSplitters (USA) v2.00, file/preload.c. */
-
-
-
+#include "../../include/em.h"
+#include "../../include/mm_files.h"
+#include "../../include/ob.h"
 
 
 
@@ -16,10 +16,10 @@ typedef struct PreloadPass2 {
 } PreloadPass2;
 
 extern int fileGetSector(void *name);
-extern int strcmp(const char *lhs, const char *rhs);
+
 extern void emLoadTextureNum(int num, unsigned char *tex, int *outid);
-extern void emLoadTextureName(char *name, void *tex, int *outid);
-extern void obPreloadTextures(int id);
+
+
 extern int fileLoadTo(const char *name, void *dst, int size);
 extern void *fileLoad(const char *name, int flags, int *size);
 

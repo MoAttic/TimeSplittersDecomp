@@ -1,8 +1,8 @@
 #include "../../include/soundtool.h" /* TimeSplitters (USA) v2.00, sound/soundtool.c. */
+#include "../../include/types.h"
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
+
+
 
 typedef struct {
     char *name;

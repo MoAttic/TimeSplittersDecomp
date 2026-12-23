@@ -16,4 +16,14 @@ void GetHeader(void);
 int Inflate(void);
 int fileInflate(unsigned char *in, int len, unsigned char *out);
 
+extern unsigned int bk;
+extern unsigned char *bufferout;
+extern int bytes_out;
+extern unsigned char *inbuf;
+extern int inptr;
+extern unsigned int insize;
+extern unsigned int outcnt;
+extern unsigned char *slide;
+extern unsigned int spadalloc;
+
 #endif

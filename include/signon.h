@@ -29,4 +29,9 @@ void signonSet(int idx, int val);
 void signonMake(void);
 void debugsignon(void);
 
+extern int curgamestatus;
+extern int multiplayer_gamestatus[702];
+extern int playersignon[4];
+extern int signonGet(int idx);
+
 #endif

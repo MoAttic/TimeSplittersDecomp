@@ -6,4 +6,11 @@ void stringeditTick(int idx);
 void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int, int x, int y);
 void stringeditSet(int idx);
 
+extern unsigned char chartab1[56];
+extern unsigned char chartab2[56];
+extern char editCursor[4];
+extern int specialcharcol[4];
+extern int specialcharw[4];
+extern char textbox_help[];
+
 #endif

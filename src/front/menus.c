@@ -1,7 +1,7 @@
 /* TimeSplitters (USA) v2.00, front/menus.c. */
-
-
-
+#include "../../include/boss.h"
+#include "../../include/gui.h"
+#include "../../include/misc.h"
 
 
 
@@ -59,11 +59,11 @@ void makebox(MenusBox *b, short x, short y, short w, short h, unsigned short id,
 extern MenusWindow window;
 extern MenusMenuFont *curfont;
 extern unsigned char fontflags;
-extern int menuitem_normalfont;
-extern int menuitem_bigfont;
+
+
 extern int textSelect(int font);
-extern int std_menulistmake(MenusBox *b, MenuList *list);
-extern void std_menuitemmake(MenusBox *b, short *pos, MenusMenuItem *it);
+
+
 #endif
 extern unsigned int menuitem_fgcol;
 extern unsigned int menuitem_bgcol;
@@ -150,8 +150,8 @@ typedef struct {
 extern char menus_number[] __asm__("menujoy+16");
 extern void restoreMenuFont(int) __asm__("textSelect");
 extern char *gvGetStringValue(MenuVariable *);
-extern char *vafmt(char *, ...);
-extern void guiDrawImage(int, float, float, unsigned int);
+
+
 extern int textWidth(char *s);
 
 /**
@@ -244,7 +244,7 @@ void draw_menuitem(void *arg) {
 	if (!(it->flags & 0x100)) return;
 	restoreMenuFont(old);
 }
-extern int cur_language;
+
 extern char **languages[];
 #define MENU_ITEXT(it) (*(char **)(it))
 /**
@@ -383,11 +383,11 @@ int std_menulistmake(MenusBox *start, MenuList *menu)
 extern MenusWindow window;
 extern MenusMenuFont *curfont;
 extern unsigned char fontflags;
-extern int menuitem_normalfont;
-extern int menuitem_bigfont;
+
+
 extern int textSelect(int font);
-extern int std_menulistmake(MenusBox *b, MenuList *list);
-extern void std_menuitemmake(MenusBox *b, short *pos, MenusMenuItem *it);
+
+
 #endif
 /**
  * Creates the boxes of a whole menu.
@@ -542,7 +542,7 @@ MenuList *isinlist(MenusMenu *m, unsigned short id) {
 	return 0;
 }
 
-extern int menujoy;
+
 int joyNewBut(int pad);
 void frontPageSet(int index, void *page);
 void gvSetValue(MenuVariable *var, int value);

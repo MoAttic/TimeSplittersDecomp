@@ -1,16 +1,16 @@
 #include "../../include/special_layout.h"
 #include "../../include/special.h"
 /* TimeSplitters (USA) v2.00, prop/special.c. */
+#include "../../include/boss.h"
+#include "../../include/enemy.h"
+#include "../../include/game.h"
+#include "../../include/lv.h"
+#include "../../include/timer.h"
 
-extern int restart;
-extern int lvlevelnum;
-extern char *watertexnames[];
-extern void *levelspecials;
-extern int numspecials;
-extern int tmpSpecialDataUsed[50];
-extern int updateframesi;
-extern float updateframesf;
-extern int gameframe;
+
+
+
+
 extern float g_SinTable[2048];
 
 void preloadAddTexName(char *name, int flag);
@@ -149,11 +149,11 @@ void specialEnd(void) {
     }
 }
 
-extern unsigned char tmpSpecialData[50][148];
-extern int electricityOn[12];
-extern float electricityTextureOffset[12];
-extern int clockChimed;
-extern float hologramAlpha;
+
+
+
+
+
 extern int curgameparms[];
 SpecialProp *propNew(int id, float x, float y, float z, float angle);
 void allocateOverridePointers(SpecialProp *p);
@@ -458,12 +458,12 @@ void specialPropDelete(SpecialProp *p) {
     }
     propDelete(p);
 }
-extern float *waterMemory[2];
-extern float waterperiodx, waterperiodz, waterspeedx, waterspeedz, wateramplitude, waterreduction;
+
+
 float sqrtf(float value);
 
 extern const WaterParameters waterPeriodTable, waterSpeedTable, waterAmplitudeTable, waterReductionTable;
-extern const WaterParameters waterMinXTable, waterMaxXTable, waterMinZTable, waterMaxZTable;
+
 
 /**
  * Prepares the water wave parameters for one water kind and fills the per vertex wave reduction
@@ -587,7 +587,7 @@ void vtxlistWaterxyz(const float source[][3], float destination[][3], int count,
         destination++;
     }
 }
-extern float waterOffsets, waterOffsett;
+
 /* The compatibility pass adds a delay after mfc1 that this cast does not need. */
 __asm__(".macro nop\n.endm");
 /**
@@ -628,7 +628,7 @@ void vtxlistWaterst(const float source[][4], float destination[][4], int count) 
 }
 __asm__(".purgem nop");
 
-extern WaterTextureInfo watertexinfo[16];
+
 SpecialProp *propNew(int id, float x, float y, float z, float angle);
 void allocateOverridePointers(SpecialProp *p);
 WaterPreloadTexture *preloadGetTexName(const char *name);
@@ -759,8 +759,8 @@ void streamersPropTick(SpecialProp *p) {
     }
 }
 __asm__(".include \"asm/data/prop/special.c.0/lit4.0038_0054.s\"");
-extern float reflectionRate, reflectionXRate, reflectionPhaseScale;
-extern float reflectionXAmplitude, reflectionZRate, reflectionZAmplitude;
+
+
 
 /* The compatibility pass adds a delay after mfc1 that these casts do not need. */
 __asm__(".macro nop\n.endm");
@@ -927,9 +927,9 @@ void mallfan2PropTick(SpecialProp *p) {
         p->rz += 360.0f;
     }
 }
-extern const float clockPi; /* specialLiterals + 0x50 */
-extern float clockRadHours, clockRadMinutes, clockRadSeconds;
-extern int clockHours, clockMinutes, clockSeconds, clockChimed;
+ /* specialLiterals + 0x50 */
+
+
 
 void getHoursMinutesSeconds(int *hours, int *minutes, int *seconds);
 void matrixRotZ(float *mtx, float radians);
@@ -1000,8 +1000,8 @@ static void mallclockPropTick(SpecialProp *p) {
     }
 }
 
-extern const SwingVector swingAxisX, swingAxisY, swingAxisZ;
-extern const SwingVector bannerDamageAngle;
+
+
 float sqrtf(float value);
 float acosf(float value);
 void matrixRotZXY(float *matrix, float x, float y, float z);
@@ -1137,7 +1137,7 @@ void gongDamage(SpecialProp *p, float damage, void *source, const float *pos,
     soundStart(14, &p->x);
 }
 
-extern const SwingVector bannerDamageAngle;
+
 
 /**
  * Pushes the banner swing when it is hit. The push reverses when the banner faces the other way.
@@ -1225,7 +1225,7 @@ void chandelierDamage(SpecialProp *p, float damage, void *source, const float *p
     data[5] += getSwingDirectionMultiplier(direction, &axisX, &angle) * damage * scale;
     data[7] += getSwingDirectionMultiplier(direction, &axisZ, &angle) * damage * scale;
 }
-extern const float pubSignDamping, pubSignPi;
+
 float weatherCalcWindStrengthInDir(float *pos, int room, float *direction);
 
 /**
@@ -1250,8 +1250,8 @@ void pubsignPropTick(SpecialProp *p) {
     }
     matrixRotX(p->ob->mtx + 16, ((float *)p->data)[2] * pubSignPi / 180.0f);
 }
-extern const float boatSignDamping, boatSignPi;
-extern const float gongDamping, gongPi;
+
+
 
 /**
  * Swings the boat sign with its damping and rotates it around x.
@@ -1286,7 +1286,7 @@ void gongPropTick(SpecialProp *p) {
     data = (float *)p->data;
     matrixRotX(p->ob->mtx + 16, data[2] * gongPi / 180.0f);
 }
-extern const float bannerReverseWind, bannerWind, bannerDamping, bannerPi;
+
 
 /**
  * Swings the banner under wind and rotates it. Wind pushes the other way when the banner faces
@@ -1320,8 +1320,8 @@ void bannerPropTick(SpecialProp *p) {
     }
     matrixRotX(p->ob->mtx, ((float *)p->data)[2] * bannerPi / 180.0f);
 }
-extern const volatile float lanternDamping;
-extern const float lanternPi, lanternWind;
+
+
 void weatherGetWindAtPosition(float *position, int room, float wind[3]);
 void matrixRotZXY(float *matrix, float x, float y, float z);
 
@@ -1362,7 +1362,7 @@ void lanternPropTick(SpecialProp *p) {
     matrixRotZXY(p->ob->mtx, angles[2] * lanternPi / 180.0f, 0.0f,
             angles[4] * lanternPi / 180.0f);
 }
-extern const float chandelierWind, chandelierStiffness, chandelierDamping, chandelierPi;
+
 
 /**
  * Swings the chandelier on two axes under wind and applies the angles to its matrix.
@@ -1480,11 +1480,11 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set electricityAmplitude, motionLiterals + 0xa0\n"
         ".set electricityLife, motionLiterals + 0xa4\n"
         ".popsection");
-extern float electricityRate, electricityPhaseScale, electricityAmplitude;
-extern const float electricityLife;
-extern int electricityOn[12];
-extern float electricityTime[12];
-extern float electricityTextureOffset[12];
+
+
+
+
+
 int newrnd(void);
 
 /* The part pointer uses the three-operand R5900 madd, which the mips4 assembler lacks. */
@@ -1606,15 +1606,15 @@ void electricityPropTick(SpecialProp *p) {
     }
 }
 __asm__(".purgem madd\n.purgem electricityRegister");
-extern const float outerWheelRate;
-extern const float outerWheelPhaseScale;
-extern const float outerWheelHeight;
-extern const float outerWheelAmplitude;
-extern const float spaceship3Rate;
-extern const float spaceship3PhaseScale;
-extern const float bigshipRate;
-extern const float bigshipPhaseScale;
-extern const float bigshipAmplitude;
+
+
+
+
+
+
+
+
+
 
 /* The compatibility pass adds a delay after mfc1 that these R5900 casts do not need. */
 __asm__(".macro nop\n.endm");
@@ -1630,7 +1630,7 @@ void outerwheelsPropTick(SpecialProp *p) {
     int index = (int)(phase + 0.5f) & 2047;
     p->y = base + g_SinTable[index] * outerWheelAmplitude;
 }
-extern const float innerWheelRate, innerWheelAmplitude, innerWheelPhaseScale;
+
 
 /**
  * Bobs the inner wheel on a sine wave with the phase set by its height and the direction set by
@@ -1751,7 +1751,7 @@ void bigshipPropTick(SpecialProp *p) {
     p->y = p->baseY + g_SinTable[index] * bigshipAmplitude;
 }
 __asm__(".purgem nop");
-extern float greenWaveRate, greenWavePhaseScale, greenWaveRadius, greenWaveAmplitude;
+
 
 /* Preserve the R5900 square root and the cast schedule. */
 __asm__(".macro sqrt.s destination, source\n.word 0,0,0x460c01c4\n.endm\n"
@@ -1834,7 +1834,7 @@ void greenthingPropTick(SpecialProp *p) {
     }
 }
 __asm__(".purgem nop\n.purgem sqrt.s");
-extern const volatile float fastWaterfallScroll, slowWaterfallScroll;
+
 
 /* specialPropTick dispatches the two waterfall modes, 0 and 1. */
 /**
@@ -1927,9 +1927,9 @@ scroll:
     }
 }
 
-extern int lvnumplayers;
-extern int numactivechars;
-extern float hologramAlpha;
+
+
+
 extern HologramChr *chrinfo;
 float sqrtf(float value);
 
@@ -2196,7 +2196,7 @@ void blastspawnPropTick(SpecialProp *p) {
         matrixScaleSet(p->ob->mtx + i * 16, d[12], d[11], d[12]);
     }
 }
-extern const float ringSpawnWidth;
+
 
 /**
  * Scales every ring part with a fixed width and spawn height and spins the ring on y.

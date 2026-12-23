@@ -17,4 +17,8 @@ void guiDrawFormattedText(unsigned char *text, int unused, int y, int font, unsi
 void guiDrawBox(int x1, int y1, int x2, int y2, unsigned int col, unsigned int fillcol);
 void guiLoadingGfx(void);
 
+extern const char guiButtonTextureFormat[];
+extern const char guiCursorTextureFormat[];
+extern const char gui_loading_str[];
+
 #endif

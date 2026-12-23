@@ -1,16 +1,16 @@
 #include "../../include/particle_layout.h"
 #include "../../include/particle.h"
 /* TimeSplitters (USA) v2.00, fx/particle.c. */
-
+#include "../../include/boss.h"
 int particleGetNum(int n);
+#include "../../include/rnd.h"
+#include "../../include/timer.h"
 
-extern ParticleTex particletextures[];
-extern ParticleList *freepgroups;
-extern ParticleList *usedpgroups[];
+
 void preloadAddTexName(char *name, int flag);
 
-extern int restart;
-extern void *pgroups;
+
+
 
 float particleGetScale(void);
 int ilinkGetNumLocalPlayers(void);
@@ -67,8 +67,8 @@ void particlePreload(void) {
     }
 }
 extern PRTex prtextures[] __asm__("particletextures");
-extern int usedpgroupSizes[];
-extern int sparktexnum, spritesparktexnum, explosiontexnum, tracertexnum, raytexnum, smoketexnum, gunsparktexnum;
+
+
 PRTexName *preloadGetTexName(char *name);
 void *memset(void *s, int c, unsigned int n);
 /**
@@ -216,7 +216,7 @@ void particledebug(void) {
 void exit(int status);
 #endif
 
-extern PTypeInfo particletypeinfos[];
+
 /**
  * Allocates a particle group of a type.
  *
@@ -321,7 +321,7 @@ void particleUpdateGroundHeight(float *p, float h) {
 }
 
 void *getgroup(int type);
-extern unsigned int newrnd(void);
+
 void bgCalcRoomArray(void *, float, float, float, float, float, float);
 
 /**
@@ -450,7 +450,7 @@ PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir)
     return (PGroup *)g;
 }
 
-extern ExplosionDef explosiondefs[];
+
 void enemyAddToExplosionList(float *pos, ExplosionGroup *group);
 
 /* In this frame the EE saves the return address after the last saved
@@ -706,7 +706,7 @@ PGroup *particleNewTracer(int a, float *pos, float *vec, int d)
 }
 __asm__(".include \"asm/data/fx/particle.c.0/lit4.0038_0050.s\"");
 
-extern ParticleInfo particleinfos[];
+
 
 /**
  * Creates a trail group that follows a moving point.
@@ -1189,8 +1189,8 @@ END_PARTICLE_SLOTS;
 void particleManualTick(void *group) {
 }
 
-extern float updateframesf;
-extern int updateframesi;
+
+
 
 #ifdef VERSION_EU
 #define BURST_STEP(value) ((value) * updateframesf * 1.2f)
@@ -1473,7 +1473,7 @@ void matrixVec3Mul4Aligned(float *m, float *in, float *out);
 extern DmaTagPtr *gfxtag;
 void *memdbAlloc(int);
 
-extern int vif_entry_pass[4];
+
 
 #define PARTICLE_WORD(reg, value) { \
     register unsigned int word __asm__(reg) = (value); \

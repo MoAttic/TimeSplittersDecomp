@@ -5,7 +5,7 @@ typedef struct {
 	unsigned char datapattern;
 	unsigned char pad;
 } sceCdRMode;
-
+#include "../../include/mm_files.h"
 unsigned char loadbuf[0x5800] __attribute__((section(".data"))) = {0};
 static int readrootdir __attribute__((section(".sdata"))) = 0;
 sceCdRMode CDmode __attribute__((section(".sdata"))) = {0};
@@ -48,7 +48,7 @@ void GetRootDirDetails(int *lba, int *sectors)
 	*sectors = makeInt(16, 166) / 2048;
 }
 
-extern int IsFileInDir(int *lba, int *sectors, const char *name);
+
 
 /**
  * Looks up a path on the disc one component at a time.
@@ -92,7 +92,7 @@ int SCEECdSearchFile(int result[2], const char *path)
 	}
 	return -3;
 }
-extern int strcmp(const char *a, const char *b);
+
 /* Directory records use the full EE return register before narrowing. */
 extern long long readDirectoryInt(int sector, int offset) __asm__("makeInt");
 

@@ -1,21 +1,21 @@
 /* TimeSplitters (USA) v2.00, menu/menu.c. */
 #include "../../include/menu_layout.h"
 #include "../../include/menu.h"
-
-
-extern void text_data_split(void);
+#include "../../include/boss.h"
+#include "../../include/debugmenu.h"
+#include "../../include/gui.h"
 extern char **languages[];
 extern MenuWindow window;
 extern MenuPlayer *currentplayer;
-extern int debugmenuGetJoyMode(void);
-extern void debugmenuEnd(void);
-extern int joyNewBut(int joy);
-extern void joyClearAll(int joy);
-extern void joyClearButs(int joy, int mask);
+#include "../../include/joy.h"
+
+
+
+
 extern void textSize(int *w, int *h, char *text);
 extern void textPrint(int *x, int *y, char *text, unsigned int rgba);
 extern void dlFillRectangle(int x1, int y1, int x2, int y2, unsigned int rgba);
-extern void guiDrawBox(int x1, int y1, int x2, int y2, unsigned int c1, unsigned int c2);
+
 
 Menu *menustack[10] = { 0 };
 Menu *debugmenustack[10] = { 0 };
@@ -32,7 +32,7 @@ static const int on_str_pad = 0;
 static const int on_str_word = 0x000a6e4f;
 
 /* Language index GP variable */
-extern int cur_language;
+
 
 /**
  * Swaps the active menu stack with the saved debug stack.

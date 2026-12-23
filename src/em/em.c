@@ -2,11 +2,11 @@
 #include "../../include/em_layout.h"
 #include "../../include/em.h"
 /* TimeSplitters (USA) v2.00, em/em.c. */
-
-extern TexSize tsizes[];
+#include "../../include/boss.h"
+#include "../../include/lv.h"
 int PowerOf2(int);
 
-extern int lvlevelnum;
+
 
 void *memAlloc(int size, int align);
 void *memset(void *dst, int val, unsigned int size);
@@ -263,8 +263,8 @@ int GSBufferWidth(int *tex) {
     return res;
 }
 
-extern char emDmaTimeoutMsg1[];
-extern char emDmaTimeoutMsg2[];
+
+
 __asm__(".pushsection .rodata\n.set emDmaTimeoutMsg1, .\n.set emDmaTimeoutMsg2, . + 64\n.popsection");
 __asm__(".include \"asm/data/em/em.c.0/rodata.0000_0080.s\"");
 
@@ -306,7 +306,7 @@ int sjeGsExecLoadImage(void *packet, void *data) {
     return 0;
 }
 
-extern int gsavail_sid;
+
 void ImageLoadFromMem(char *, EmImage *);
 void ImageLoad(char *, EmImage *);
 void sceDmaGetChan(int);
@@ -316,7 +316,7 @@ void WaitSema(int);
 void sceGsSyncPath(int, int);
 void SignalSema(int);
 #ifdef VERSION_US_1_1
-extern int li1, li2;
+
 #define EM_STAGE(n, v) li##n = (v)
 #else
 #define EM_STAGE(n, v)

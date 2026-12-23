@@ -14,4 +14,33 @@ void mapmakerGfx(void);
 int FMul(int a, int b);
 int FDiv(int a, int b);
 
+extern int cursor_savepos[2];
+extern char lightFormat[];
+extern int m_h;
+extern int m_w;
+extern int m_x;
+extern int m_x2;
+extern int m_y;
+extern int m_y2;
+extern int max_h;
+extern int max_w;
+extern int max_x;
+extern int max_y;
+extern int min_h;
+extern int min_w;
+extern int min_x;
+extern int min_y;
+extern char mmMemFreeText[];
+extern char padClose[];
+extern char padOpen[];
+extern char phaseText[];
+extern int scale_mtowx;
+extern int scale_mtowy;
+extern int scale_wtomx;
+extern int scale_wtomy;
+extern int w_h;
+extern int w_w;
+extern int w_x;
+extern int w_y;
+
 #endif

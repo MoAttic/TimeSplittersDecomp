@@ -34,4 +34,35 @@ void frontfxGoodiesReset(void);
 void frontfxGoodiesTick(void);
 void frontfxGoodiesGfx(void);
 
+extern int bgtexnum;
+extern int bgtexnum2;
+extern float flareintensity[6];
+extern float flarescalarx;
+extern float flarescalary;
+extern const char frontGlowAltTexture[];
+extern const char frontGlowTexture[];
+extern const char frontLogoAltTexture[];
+extern const char frontLogoTexture[];
+extern float frontbgtime;
+extern float frontbgtranslatex1;
+extern float frontbgtranslatex2;
+extern float frontbgtranslatex3;
+extern float frontbgtranslatey1;
+extern float frontbgtranslatey2;
+extern float frontbgtranslatey3;
+extern unsigned char frontfxalpha[512];
+extern float frontfxgoodiestime;
+extern int frontfxlpos;
+extern float frontfxtime;
+extern int frontstate;
+extern float fronttime;
+extern float globalscalex;
+extern float globalscaley;
+extern const char *logolayersname[3];
+extern int logolayerstexnum[4];
+extern int logoposx;
+extern int logoposy;
+extern int logotop1num;
+extern int logotop2num;
+
 #endif

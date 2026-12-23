@@ -8,9 +8,9 @@ typedef struct {
 	const char *name;
 	unsigned int col;
 } Profile;
+#include "../../include/dl.h"
+#include "../../include/timer.h"
 
-extern float timeGet(void);
-extern void dlFillRectangle(int x0, int y0, int x1, int y1, int col);
 
 Profile profdata[20] __attribute__((section(".data"))) = {{0}};
 int profilenumtiming __attribute__((section(".sdata"))) = 0;

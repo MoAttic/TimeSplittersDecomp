@@ -16,7 +16,7 @@ typedef struct {
 	int maxlen;
 	int unk38;
 } StringEdit;
-
+#include "../../include/boss.h"
 typedef struct {
 	int x0, x1, xc, w, hw;
 	int y0, y1, yc, h, hh;
@@ -72,7 +72,7 @@ __asm__(".set editCursor, textbox - 36");
 #else
 __asm__(".set editCursor, textbox - 4");
 #endif
-extern char editCursor[4];
+
 void zoomboxDraw(int, int, int, int, unsigned int, unsigned int);
 void dlFillRectangle(int, int, int, int, unsigned int);
 void textSize(int *, int *, char *);
@@ -80,14 +80,14 @@ void textPrint(int *, int *, char *, unsigned int);
 void textOutline(int, int, char *, unsigned int, unsigned int);
 
 #ifdef VERSION_US_1_1
-extern char textbox_help[];
+
 extern char editDelete[] __asm__("textbox-28");
 extern char editSpace[] __asm__("textbox-20");
 extern char editCapsOn[] __asm__("textbox-12");
 extern char editCapsOff[] __asm__("textbox_help-16");
 extern char editOK[] __asm__("textbox-4");
 #else
-extern int cur_language;
+
 extern char **languages[];
 #define editDelete languages[cur_language][492]
 #define editSpace languages[cur_language][493]

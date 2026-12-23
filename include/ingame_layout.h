@@ -1,6 +1,8 @@
 #ifndef INGAME_LAYOUT_H
 #define INGAME_LAYOUT_H
 
+#include "types.h"
+
 typedef struct {
     u8 pad0[4];
     u16 title;

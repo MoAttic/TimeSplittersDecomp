@@ -1,10 +1,10 @@
 #include "../../include/frontfx.h" /* TimeSplitters (USA) v2.00, front/frontfx.c. */
+#include "../../include/game.h"
+#include "../../include/libm_math.h"
 
-extern int logoposx;
-extern int logoposy;
-extern int logotop1num;
-extern int logotop2num;
-extern int logolayerstexnum[4];
+
+
+
 #include "../../include/frontfx_layout.h"
 typedef struct {
 	int pad;
@@ -14,16 +14,16 @@ extern FrontTexBuf *thistexbuf;
 extern void dlSelectTextureKick(int tex);
 extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col);
 
-extern float frontbgtime;
-extern float frontbgtranslatey1;
-extern float frontbgtranslatey2;
-extern float frontbgtranslatex1;
-extern float frontbgtranslatex3;
-extern unsigned char frontfxalpha[512];
-extern float frontfxgoodiestime;
-extern int frontfxlpos;
-extern float fronttime;
-extern const char *logolayersname[3];
+
+
+
+
+
+
+
+
+
+
 #ifdef VERSION_US_1_1
 extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00347870");
 #elif defined(VERSION_EU)
@@ -31,14 +31,14 @@ extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00352e1
 #else
 extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00352a78");
 #endif
-extern const char frontLogoTexture[];
-extern const char frontLogoAltTexture[];
-extern const char frontGlowTexture[];
-extern const char frontGlowAltTexture[];
+
+
+
+
 void preloadAddTexName(const char *name, int flags);
-extern int bgtexnum, bgtexnum2, frontstate;
-extern float frontfxtime, globalscalex, globalscaley, flarescalarx, flarescalary;
-extern float frontbgtranslatex2, frontbgtranslatey3, flareintensity[6];
+
+
+
 #ifdef VERSION_US_1_1
 extern int frontFlareNumbers[] __asm__("flareTextureNum__01fb58c8");
 #elif defined(VERSION_EU)
@@ -55,7 +55,7 @@ void dlTextureRectangleFloat(float, float, float, float, int, int, int, int, uns
 void frontfxLogoGfx(int state);
 void frontfxBgGfx(void);
 void frontfxGoodiesGfx(void);
-extern float sqrtf(float);
+
 extern struct {
 	int x1, x2, xc, w, hw;
 	int y1, y2, yc, h, hh;
@@ -309,7 +309,7 @@ typedef struct {
 	float rgba[4], target[4];
 } LogoLayer;
 extern LogoLayer logolayers[20];
-extern int gameframe;
+
 void frontfxRenderLayer(int, float, float, float, float, float, float);
 #define LOGO_PHASE (gameframe * FRONT_STEP * 0.3f * 2.0f * FRONT_PI)
 #define LOGO_MIX(a, b) ((a) + ((b) - (a)) * t)

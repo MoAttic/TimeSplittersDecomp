@@ -25,4 +25,21 @@ void particleGfx(void);
 int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rgb);
 extern ParticlePlayer *currentplayer;
 
+extern ExplosionDef explosiondefs[];
+extern int explosiontexnum;
+extern ParticleList *freepgroups;
+extern int gunsparktexnum;
+extern ParticleInfo particleinfos[];
+extern ParticleTex particletextures[];
+extern PTypeInfo particletypeinfos[];
+extern void *pgroups;
+extern int raytexnum;
+extern int smoketexnum;
+extern int sparktexnum;
+extern int spritesparktexnum;
+extern int tracertexnum;
+extern int usedpgroupSizes[];
+extern ParticleList *usedpgroups[];
+extern int vif_entry_pass[4];
+
 #endif

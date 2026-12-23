@@ -16,4 +16,10 @@ void bulletGetBulletColour(int type, float *rgb);
 Bullet *bulletGetClosest(float *pos, float *distance);
 void bulletMakeAttachedMinesInvisible(void *prop);
 
+extern const float bulletMaxDistance[];
+extern int bullethead[2];
+extern Bullet *bullets;
+extern int bullettail[2];
+extern int *ricochetsoundarrays[];
+
 #endif

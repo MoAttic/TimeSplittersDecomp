@@ -14,4 +14,14 @@ void playerDie(PlayerDie *p, PlayerDieProp *killer, int param1, int param2, int 
 void playerMessage(PlayerWin *player, const unsigned char *message);
 void playerAutoAimTick(void);
 
+extern int autoaimskipframes;
+extern int nexttestfrom;
+extern int nexttestto;
+extern int playanim;
+extern const char playerDeathFormat[];
+extern const char playerThirdPerson[];
+extern void *restartCases[];
+extern const float startMinimum[];
+extern float viewMin[];
+
 #endif

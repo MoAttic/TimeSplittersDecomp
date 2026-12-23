@@ -1,38 +1,38 @@
 #include "../../include/ps2regs.h"
 #include "../../include/zbtest_layout.h"
-
+#include "../../include/boss.h"
 #include "../../include/zbtest.h"
 extern void preloadAddTexName(const char *name, void *arg);
 extern int preloadGetTexName(const char *name);
-extern void *memAlloc(int size, int eter);
+#include "../../include/lv.h"
 extern void *memset(void *s, int c, unsigned int n);
-extern int lvGetGlowTexNum(void);
+#include "../../include/mem.h"
 extern void emLoadTextureName(const char *name, void *arg, int *out);
 extern void obInstGfx(void *inst, int flag);
 #ifdef VERSION_US_1_1
-extern void propAddPreLoad(int type);
-extern const char torchTextureName[];
+
+
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set torchTextureName, . + 0x1d0\n.popsection");
 #endif
+#include "../../include/prop.h"
 
-extern int lvlevelnum;
-extern int restart;
-extern int lastfrbuf;
+
+
 
 #ifdef VERSION_US_2_0
 extern const char *flareTexturenames[8] __asm__("flareTexturenames__0036a290");
 extern ZBPoint *zbval[4];
-extern const char *glowtextures[];
+
 extern int flareTextureNum[8] __asm__("flareTextureNum__0036a5b8");
 #elif defined(VERSION_US_1_1)
 extern const char *flareTexturenames[8] __asm__("flareTexturenames__0035f310");
 extern ZBPoint *zbval[4];
-extern const char *glowtextures[];
+
 extern int flareTextureNum[8] __asm__("flareTextureNum__0035f638");
 #else
 extern const char *flareTexturenames[8] __asm__("flareTexturenames__0036a620");
 extern ZBPoint *zbval[4];
-extern const char *glowtextures[];
+
 extern int flareTextureNum[8] __asm__("flareTextureNum__0036a948");
 #endif
 
@@ -55,7 +55,7 @@ TorchProp *torchprop __attribute__((section(".sdata"))) = 0;
 int CurrentAddIndex __attribute__((section(".sdata"))) = 0;
 int gs_simagenum __attribute__((section(".sdata"))) = 0;
 #else
-extern int li3;
+
 extern void *zbuffer;
 extern int glowtexnum;
 extern TorchProp *torchprop;
@@ -64,12 +64,12 @@ extern int gs_simagenum;
 __asm__(".include \"asm/data/fx/zbtest.c.0/sdata.s\"");
 #endif
 
-extern int addptr;
-extern int testptr;
-extern int drawptr;
-extern int numglows;
-extern int numflarefx;
-extern int numtorches;
+
+
+
+
+
+
 
 __asm__(
 	".pushsection .sbss,\"aw\",@nobits\n"
@@ -100,7 +100,7 @@ extern Torch torches[];
 __asm__(".include \"asm/data/fx/zbtest.c.0/bss.s\"");
 #endif
 
-extern int gsdone_sid;
+
 void FlushCache(int);
 void WaitSema(int);
 void sceGsSyncPath(int,int);
@@ -110,7 +110,7 @@ extern GSWord initImage[2] __asm__("init_mp3.111");
 #define SYNC() __asm__ volatile("sync")
 
 #ifdef VERSION_US_1_1
-extern volatile int li4;
+
 #define IMAGE_STAGE(value) li4 = (value)
 #else
 #define IMAGE_STAGE(value)

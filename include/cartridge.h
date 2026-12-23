@@ -10,4 +10,6 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
 void cartridgesTick(void);
 extern CartridgePlayer *currentplayer;
 
+extern const int cartridge_table[5];
+
 #endif

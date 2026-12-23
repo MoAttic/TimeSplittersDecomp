@@ -3,7 +3,7 @@ typedef struct {
 	int val;
 	int disp_val;
 } GVDisp;
-
+#include "../../include/game_libc.h"
 typedef struct {
 	int value;
 	int min;
@@ -16,9 +16,9 @@ typedef struct {
 	int unk20;
 	int unk24;
 } GameVar;
-
+#include "../../include/mcard.h"
 #include "../../include/signon_layout.h"
-
+#include "../../include/mem.h"
 
 
 
@@ -41,21 +41,21 @@ extern GVDisp disp_yesno[];
 extern SignonGameParms curgameparms;
 extern int tickframenum;
 extern int rtcGetTime(void);
-extern void *memAlloc(int size, int flags);
+
 extern void *memset(void *s, int c, unsigned int n);
-extern void *memcpy(void *dst, const void *src, unsigned int n);
-extern char *strcpy(char *dst, const char *src);
+
+
 extern int strcmp(const char *lhs, const char *rhs);
-extern int memcardFileSize(int size);
-extern void statsNew(int *stats);
-extern void signonDelete(int idx);
-extern int signonCount(void);
-extern int signonGet(int idx);
+
+
+
+
+
 
 extern Signon *signonarray;
-extern int curgamestatus;
-extern int playersignon[4];
-extern int multiplayer_gamestatus[702];
+
+
+
 extern SignonInfo signoninfo[144];
 
 /**
@@ -218,7 +218,7 @@ int *statsGetPlayer(int idx) {
 	return signonarray[s].stats;
 }
 
-extern void signonSet(int idx, int val);
+
 extern void StatsLifeReset(void *life);
 
 /**

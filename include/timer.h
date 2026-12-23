@@ -9,4 +9,9 @@ void timePause(int p);
 int timeGetPause(void);
 void timeTickEnd(void);
 
+extern int framenum;
+extern float tickframesf;
+extern float updateframesf;
+extern int updateframesi;
+
 #endif

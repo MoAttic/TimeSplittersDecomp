@@ -1,5 +1,6 @@
 #include "../../include/front.h" /* TimeSplitters (USA) v2.00, front/front.c. */
 #include "../../include/front_layout.h"
+#include "../../include/boss.h"
 
 
 
@@ -56,7 +57,6 @@
 
 
 
-extern int cur_language;
 extern char **languages[];
 extern unsigned int fptodp(float f);
 extern char *vafmt(const char *fmt, ...);
@@ -133,7 +133,7 @@ __asm__(
 	"\t.popsection\n"
 );
 
-extern char gvFmtFloatName[], gvFmtFloat[], gvFmtIntName[], gvFmtInt[];
+
 
 /**
  * Gets the display text of a game variable for its current value.

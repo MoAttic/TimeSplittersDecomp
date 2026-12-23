@@ -1,9 +1,9 @@
 /* TimeSplitters (USA) v2.00, front/front_mpg.c. */
-
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef short s16;
+#include "../../include/types.h"
+#include "../../include/boss.h"
+#include "../../include/libm_math.h"
+#include "../../include/mcseq.h"
+#include "../../include/timer.h"
 #include "../../include/front_mpg_layout.h"
 #include "../../include/front_mpg.h"
 
@@ -163,7 +163,7 @@ extern WindowInfo window;
 extern u8 fontflags;
 extern FontInfo *curfont;
 extern char **languages[];
-extern int cur_language;
+
 extern MpgState mpg;
 extern u32 selectedcheats;
 extern u32 tickframenum;
@@ -1211,7 +1211,7 @@ __asm__(".set deleteMismatch, playerDialogTitleFormat + 0x1e0\n"
 #define deletePrompt languages[cur_language][403]
 #endif
 extern unsigned int mcseq_flags;
-extern int mcseq_msgflags;
+
 int mcseqGetNumCards(void);
 int signonCount(void);
 int signonFileCount(void *data);
@@ -3243,7 +3243,7 @@ void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
         textOutline(window.centerX - textWidth(name) / 2, y, name, color, flags);
     }
 }
-extern int framenum;
+
 #ifdef VERSION_US_1_1
 extern char *handicapstrings[];
 extern char handicapTitle[];
@@ -3738,8 +3738,8 @@ void fxSelectCharInit(int player, int chr) {
     fxStageAlt[player] = 1.0f;
     actingsoundStop(player);
 }
-extern float updateframesf;
-extern double fabs(double x);
+
+
 #ifdef VERSION_US_1_1
 #define STAGE_FAST 0.075f
 #define STAGE_NORMAL 0.05f
@@ -6015,7 +6015,7 @@ void makesignonmenu(void) {
     signonplr_list.count = count + 2;
 }
 extern CheatList signon_ready_waiting;
-extern u32 mcseq_slotcolours[];
+
 void stringeditDraw(int idx, PageInfo *page, int active);
 extern char signonPlayerFormat[];
 #ifdef VERSION_US_1_1

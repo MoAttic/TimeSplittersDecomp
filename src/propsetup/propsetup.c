@@ -1,7 +1,7 @@
 /* TimeSplitters (USA) v2.00, propsetup/propsetup.c. */
 extern int sprintf(char *buf, char *fmt, ...);
-extern float atan2f(float y, float x);
-
+#include "../../include/libm_math.h"
+#include "../../include/lv.h"
 #define PPROP(p) (*(PropsetupProp **)((char *)(p) + 384))
 
 #include "../../include/propsetup_layout.h"
@@ -13,7 +13,7 @@ extern int propGetNewExtref(void);
 extern void propDelete(PropsetupProp *prop);
 #include "../../include/bg.h"
 
-extern int lvlevelnum;
+
 extern PropsetupPlayer *currentplayer;
 extern PropType proptable[];
 

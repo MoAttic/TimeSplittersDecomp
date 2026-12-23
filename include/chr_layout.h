@@ -1,6 +1,8 @@
 #ifndef CHR_LAYOUT_H
 #define CHR_LAYOUT_H
 
+#include "types.h"
+
 typedef struct CnChr CnChr;
 
 typedef struct {

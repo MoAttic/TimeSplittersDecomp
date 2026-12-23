@@ -1,6 +1,8 @@
 #ifndef HUD_H
 #define HUD_H
 
+#include "types.h"
+
 #include "hud_layout.h"
 
 char *hudGetBagIconFileName(int index);
@@ -31,5 +33,22 @@ void hudMinesGfx(HudProp *prop, int y);
 int hudRadarGfx(void);
 void hudGfx(void);
 void hudEnd(void);
+
+extern char bagIconPathFormat[];
+extern int bagicon;
+extern char *bagiconfiles[];
+extern float bludangle __attribute__((section(".sbss")));
+extern char hudBagTimeLabel[];
+extern char hudBaseFormat[];
+extern char hudBloodTexName[];
+extern char hudScoreLabel[];
+extern char hudSpotTexName[];
+extern int ti1[4];
+extern int ti2[4];
+extern int txammo[15];
+extern int txbag;
+extern int txblood;
+extern char *txfilenames[15];
+extern int txspot;
 
 #endif

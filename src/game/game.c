@@ -1,17 +1,17 @@
 /* TimeSplitters (USA) v2.00, game/game.c. */
-
-typedef unsigned char u8;
+#include "../../include/types.h"
+#include "../../include/boss.h"
 #include "../../include/game_layout.h"
 #include "../../include/game.h"
-typedef unsigned short u16;
-typedef unsigned int u32;
+#include "../../include/enemy.h"
+#include "../../include/game.h"
+#include "../../include/lv.h"
+#include "../../include/timer.h"
 
 
-extern int restart;
-extern int lvend;
-extern int lvlevelnum;
-extern int lvnumplayers;
-extern int numactivechars;
+
+
+
 extern ChrInfo *chrinfo;
 extern EscortObject *escort[];
 
@@ -45,10 +45,10 @@ extern RankEntry *gameranksteam[108];
 extern RankEntry *gamerankschr[108];
 extern LastStandInfo lsdesc[5];
 
-extern int gameframe;
-extern int gamestate;
-extern int gameranksizeteam;
-extern int gameranksizechr;
+
+
+
+
 
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/game/game.c.0/sdata.p1.s\"");
@@ -78,13 +78,13 @@ typedef struct {
 } TeamName;
 
 extern TeamName teamNames[];
-extern char teamNameFormat[];
+
 char *vafmt(char *fmt, ...);
 __asm__(".set teamNames, teamdata - 8");
 
 #ifdef VERSION_US_1_1
-extern char teamNameFirst[];
-extern char teamNameSecond[];
+
+
 __asm__(".set teamNameFirst, gameRodataEnd - 600\n.set teamNameSecond, gameRodataEnd - 584");
 __asm__(".pushsection .sdata\n.set teamNameFormat, . - 56\n.popsection\n");
 #elif defined(VERSION_EU)
@@ -94,7 +94,7 @@ __asm__(".pushsection .sdata\n.set teamNameFormat, . - 48\n.popsection\n");
 #endif
 
 #ifndef VERSION_US_1_1
-extern int cur_language;
+
 extern char **languages[];
 #endif
 
@@ -128,10 +128,10 @@ char *gameGetTeamName(int team) {
                  languages[cur_language][teamNames[team].textid]);
 #endif
 }
-extern char bagTagTimeFormat[];
+
 
 #ifdef VERSION_US_1_1
-extern char bagTagEmptyTime[];
+
 __asm__(".set bagTagTimeFormat, gameRodataEnd - 568");
 __asm__(".pushsection .sdata\n.set bagTagEmptyTime, . - 48\n.popsection\n");
 #else
@@ -167,10 +167,10 @@ char *gameFormatBagTagTime(int ticks) {
     return vafmt(bagTagTimeFormat, minutes, seconds % 60, tenths);
 }
 
-extern char gameTimeZero[];
-extern char gameTimeHoursFormat[];
-extern char gameTimeMinutesFormat[];
-extern char gameTimeSecondsFormat[];
+
+
+
+
 char *strcat(char *dst, const char *src);
 #ifdef VERSION_US_1_1
 __asm__(".set gameTimeZero, bagTagEmptyTime\n.set gameTimeHoursFormat, bagTagEmptyTime + 8\n"
@@ -504,13 +504,13 @@ void gmStoryTick(void) {
     }
 }
 
-extern char firstKillFormat[];
+
 int chrCountKills(ChrInfo *chr);
 void hudMessage(int player, const char *message);
 void *memset(void *output, int value, unsigned int size);
 
 #ifdef VERSION_US_1_1
-extern const char threeKillsLeft[], twoKillsLeft[];
+
 __asm__(".pushsection .rodata\n.set firstKillFormat, gameRodataEnd - 312\n"
         ".set threeKillsLeft, gameRodataEnd - 296\n"
         ".set twoKillsLeft, gameRodataEnd - 272\n.popsection");
@@ -604,14 +604,14 @@ typedef struct {
 } BagTagPlayer;
 
 extern BagTagPlayer *players;
-extern int updateframesi;
-extern char bagTagPickupFormat[];
+
+
 void hudMessage(int player, const char *message);
 void hudShowScore(int player, int value);
 void playerMessage(BagTagPlayer *player, const char *message);
 
 #ifdef VERSION_US_1_1
-extern const char bagTagPickupMessage[];
+
 __asm__(".pushsection .rodata\n.set bagTagPickupFormat, gameRodataEnd - 248\n"
         ".set bagTagPickupMessage, gameRodataEnd - 232\n.popsection");
 #elif defined(VERSION_EU)
@@ -720,7 +720,7 @@ typedef struct {
 } BagSpawn;
 
 extern BagSpawn bagspawn[];
-extern int numPickupBags;
+
 extern BagPad *levelpads;
 unsigned int newrnd(void);
 BagProp *propNewPickupOnPadExtref(int, int, int, int, int, int, int, int, float, float, float,
@@ -896,9 +896,9 @@ typedef struct {
     float time;
 } LsInfo;
 extern LsPlayer *lsPlayers __asm__("players");
-extern char gmLastStandFormat[];
-extern char gmLastStandTooLate[];
-extern char gmLastStandCountdown[];
+
+
+
 #ifdef VERSION_US_1_1
 __asm__(".set gmLastStandTooLate, gameRodataEnd - 216\n.set gmLastStandCountdown, gameRodataEnd - 200");
 #else
@@ -1019,10 +1019,10 @@ typedef struct {
     int score;
     int id;
 } GlRank;
-extern int updateframesi;
-extern char gameLevelTickFormat[];
-extern char gameOneMinuteLeft[];
-extern char gameTenSecondsLeft[];
+
+
+
+
 #ifdef VERSION_US_1_1
 __asm__(".set gameLevelTickFormat, bagTagEmptyTime + 24\n.set gameOneMinuteLeft, gameRodataEnd - 168\n"
         ".set gameTenSecondsLeft, gameRodataEnd - 152");

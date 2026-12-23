@@ -9,37 +9,37 @@ typedef struct MenuItem {
 	void *func;
 	void *arg;
 } MenuItem;
-
+#include "../../include/cam.h"
 typedef struct Menu {
 	char *title;
 	int numitems;
 	void *unk08;
 	void *unk0c;
 } Menu;
-
+#include "../../include/em.h"
 #include "../../include/debugmenu_layout.h"
+#include "../../include/lv.h"
+#include "../../include/mem.h"
+#include "../../include/memdb.h"
 
 
-extern void camSetMode(int mode);
-extern int camGetMode(void);
-extern void debugmenuSetJoyMode(int mode);
-extern void cyclepropview(void);
-extern char *getpropview(void);
+
+
 extern void soundStart(int sound, int unk);
 extern void gameDeferedReset(DeferedResetArg *arg);
 extern void menuStart(Menu *m);
 extern void menuTextBoxGfx(void);
-extern void memPrintFree(void);
-extern void memdbPrintFree(void);
-extern void emPrintStats(void);
+
+
+
 
 extern int in_message;
 extern void (*in_message_ticker)(void);
 extern Player *currentplayer;
-extern int lvgamenum;
+
 extern int debugmode;
 
-extern const char sdata_off[];
+
 char *ontext = (char *)(&in_message_ticker) + 8;
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
@@ -61,8 +61,8 @@ int displaypos = 0;
 int turtlecpu = 0;
 int turtlegs = 0;
 
-extern const char sdata_cheats[];
-extern const char sdata_tests[];
+
+
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.word 0x00000000\n"
@@ -155,9 +155,9 @@ void cyclepropview(void) {
 	camSetMode(4);
 }
 
-extern const char viewPropText[9] __attribute__((aligned(8)));
-extern const char matrixText[] __attribute__((aligned(8)));
-extern const char unknownText[] __attribute__((aligned(8)));
+
+
+
 
 /**
  * Debug menu label for the prop view item.
@@ -246,8 +246,8 @@ int invincible = 0;
 int invisible = 0;
 int collisions = 1;
 
-extern const char sdata_q[];
-extern const char sdata_exit[];
+
+
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.word 0x00000000\n"

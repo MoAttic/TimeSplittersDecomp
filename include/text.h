@@ -13,4 +13,31 @@ int textWidth(const char *s);
 int textHeight(const char *s);
 void textSize(int *w, int *h, const char *str);
 
+extern unsigned char ascii8to7[];
+extern unsigned char asciicaps[];
+extern char defaultfontextra[];
+extern char defaultgrid[];
+extern int fontcaps_texnum;
+extern char h07font[];
+extern int h07fontentries;
+extern char h09font[];
+extern int h09fontentries;
+extern char itckabelfont[];
+extern int itckabelfontentries;
+extern char itckabelfontextra[];
+extern char itckabelgrid[];
+extern char newsfont[];
+extern int newsfontentries;
+extern char newsfontextra[];
+extern char newsgrid[];
+extern char *s_font07;
+extern char *s_font09;
+extern char *s_itckabelfont;
+extern char *s_newsfont;
+extern char *s_squarefont;
+extern char squarefont[];
+extern int squarefontentries;
+extern char squarefontextra[];
+extern char squaregrid[];
+
 #endif

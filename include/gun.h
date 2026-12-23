@@ -26,4 +26,10 @@ int gunShouldSwitchToOnPickup(GunChr *chr, int combo);
 int gunCanDetonateMines(GunChr *chr);
 int gunIsPunching(GunHand *g);
 
+extern int df;
+extern int gunsinventory[33];
+extern int offscreenshots;
+extern int propershots;
+extern int righthandprevammo;
+
 #endif

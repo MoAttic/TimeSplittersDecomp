@@ -1,8 +1,8 @@
 /* TimeSplitters (USA) v2.00, lv/lvsetup.c. */
-
-extern int lvlevelnum;
+#include "../../include/enemy.h"
+#include "../../include/lv.h"
 extern int curgameparms[];
-extern int setup_prison[];
+#include "../../include/lvsetup.h"
 int lvGetGunComboNums(int);
 void *lvGetARCADESetup(int level);
 void *lvGetSTORYSetup(int level);
@@ -15,7 +15,7 @@ void *specialPropNew(int num, float x, float y, float z, float angle, int extref
 void *waterPropNew(int num, float x, float y, float z, float angle);
 void *propNew(int num, float x, float y, float z, float angle);
 void enemyAddToPropList(void *p);
-
+#include "../../include/pad.h"
 __asm__(".include \"asm/data/lv/lvsetup.c.0/data.s\"");
 /* The compiled switches supply their original jump tables between these slices. */
 __asm__(".include \"asm/data/lv/lvsetup.c.0/sdata.0000_0008.s\"");
@@ -287,8 +287,8 @@ __asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.005c_0060.s\"");
 #endif
 
 extern int chrpresets[][11];
-extern int levelDefaultChrset[];
-extern int challenge9cChrset[];
+
+
 
 __asm__(".set levelDefaultChrset, default_chrset.99\n"
         ".set challenge9cChrset, challenge9c_chrset.100");
@@ -423,7 +423,7 @@ void lvGetChrTypeNumFromSetup(int slot, int *selected, int *levelDefault) {
 
 extern int unlockedcheats;
 extern int selectedcheats;
-extern int gunpresets[][5];
+
 extern int tmpguns[] __asm__("tmpguns.107");
 int frontmpgGetGunComboNum(int i);
 int *challengeGetSetup(void);
@@ -506,26 +506,26 @@ int lvIsValidGunCombo(int combo, int param1) {
     return 0;
 }
 
-extern unsigned char setup_industrial_arcade[];
-extern unsigned char setup_village_arcade[];
-extern unsigned char setup_mansion_arcade[];
-extern unsigned char setup_planet_arcade[];
-extern unsigned char setup_compound_arcade[];
-extern unsigned char setup_streets_arcade[];
-extern unsigned char setup_future_arcade[];
-extern unsigned char setup_site_dm[];
-extern unsigned char setup_scifi_arcade[];
-extern unsigned char setup_bank_arcade[];
-extern unsigned char setup_graveyard_arcade[];
-extern unsigned char setup_spaceship_arcade[];
-extern unsigned char setup_mall_arcade[];
-extern unsigned char setup_chinese_arcade[];
-extern unsigned char setup_lab_arcade[];
-extern unsigned char setup_docks_arcade[];
-extern unsigned char setup_ron_ls[];
-extern unsigned char setup_tomb_arcade[];
-extern unsigned char setup_launch_arcade[];
-extern unsigned char setup_tech_arcade[];
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 extern unsigned char setup_tileset[];
 
 /**
@@ -620,15 +620,15 @@ __asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0454_0460.s\"");
 __asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.03a4_03b0.s\"");
 #endif
 
-extern unsigned char setup_industrial_1up[];
-extern unsigned char setup_village_1up[];
-extern unsigned char setup_mansion_1up[];
-extern unsigned char setup_planet_1up[];
-extern unsigned char setup_scifi_1up[];
-extern unsigned char setup_chinese_1up[];
-extern unsigned char setup_tomb_1up[];
-extern unsigned char setup_docks_1up[];
-extern unsigned char setup_launch_1up[];
+
+
+
+
+
+
+
+
+
 
 /**
  * Gets the story mode setup table of a level.
@@ -843,9 +843,9 @@ int lvGetPropNum(int propid) {
 
 
 extern LastStandCharacter *chrinfo;
-extern LastStandSpawn *tmparray[];
-extern int lvnumplayers;
-extern int numactivechars;
+
+
+
 unsigned int newrnd(void);
 
 /**
@@ -919,7 +919,7 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
 
 int lvCheckCreateFlags(unsigned int flags);
 int lvCheckCreateFlagsChallenge(unsigned int flags);
-extern int numpads;
+
 
 /**
  * Picks a random spawn pad that fits the flags and is not already used by another character.
@@ -1385,7 +1385,7 @@ void lvLevelSetupPreload(void) {
     }
     propAddPreLoad(202);
 }
-extern int challenge6a_barrel_pads[];
+
 
 void *propNewPickupOnPadExtref(int, int, int, float, int, int, int, int, int, float, float, float,
                                float);
@@ -1556,7 +1556,7 @@ float lvGetOverseerBackSleepTime(void) {
     return 0.0f;
 }
 
-extern int story_state1;
+
 void doorClose(int id);
 void doorOpen(int id);
 void doorLock(int id);

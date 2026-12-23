@@ -1,10 +1,10 @@
 #include "../../include/weather_layout.h"
 #include "../../include/weather.h"
 /* TimeSplitters (USA) v2.00, fx/weather.c. */
-
+#include "../../include/timer.h"
 extern void *memset(void *s, int c, unsigned int n);
 extern int newrnd(void);
-extern float updateframesf;
+
 
 float defaultweather[15] __attribute__((section(".data"))) = {
 	0.0f, 0.0f, 0.0f, 0.0f,

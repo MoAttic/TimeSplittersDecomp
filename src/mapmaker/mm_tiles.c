@@ -1,9 +1,9 @@
 #include "../../include/mm_tiles_layout.h"
 #include "../../include/mm_tiles.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_tiles.c. */
+#include "../../include/game_libc.h"
+#include "../../include/mem.h"
 
-extern void *memAlloc(int size, int eter);
-extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern void *memset(void *s, int c, unsigned int n);
 
 TileCell *tiles[21] __attribute__((section(".data"))) = {0};

@@ -1,11 +1,11 @@
 #include "../../include/demo.h"
 #include "../../include/demo_layout.h"
-
+#include "../../include/libgcc2.h"
 extern int gamestate;
 extern int *memAlloc(int size, int flags);
-extern void exit(int status);
+#include "../../include/misc.h"
 extern void *memset(void *p, int c, int n);
-extern char *vafmt(char *fmt, ...);
+
 extern int *fileLoad(char *name, int flags, int *size);
 extern void replayReset(int mode, int first, int *data, int size);
 extern void gameDeferedReset(DemoStart *start);

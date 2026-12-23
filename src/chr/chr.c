@@ -1,35 +1,35 @@
 /* TimeSplitters (USA) v2.00, chr/chr.c. */
-
+#include "../../include/types.h"
 #include "../../include/hittest.h"
-
-typedef unsigned char u8;
+#include "../../include/boss.h"
+#include "../../include/chr.h"
 #include "../../include/chr_layout.h"
 #include "../../include/chr.h"
+#include "../../include/enemy.h"
+#include "../../include/lv.h"
 
 
-extern int restart;
-extern int lvlevelnum;
 
 
 extern void *chrinfo;
 extern int curgameparms[];
 extern int teamflag[5];
-extern int lvnumplayers;
-extern int numactivechars;
+
+
 extern ChrDef chrs[];
 #ifdef VERSION_EU
-extern int s_LastHitPart__003c9c94;
-extern int s_PossibleLastHitPart__003c9c98;
+
+
 #define chr_s_LastHitPart s_LastHitPart__003c9c94
 #define chr_s_PossibleLastHitPart s_PossibleLastHitPart__003c9c98
 #elif defined(VERSION_US_1_1)
-extern int s_LastHitPart__003a40f8;
-extern int s_PossibleLastHitPart__003a40fc;
+
+
 #define chr_s_LastHitPart s_LastHitPart__003a40f8
 #define chr_s_PossibleLastHitPart s_PossibleLastHitPart__003a40fc
 #else
-extern int s_LastHitPart__003afa2c;
-extern int s_PossibleLastHitPart__003afa30;
+
+
 #define chr_s_LastHitPart s_LastHitPart__003afa2c
 #define chr_s_PossibleLastHitPart s_PossibleLastHitPart__003afa30
 #endif
@@ -623,7 +623,7 @@ __asm__(".purgem sw\n.purgem lw\n.purgem boundsSlots");
 #undef BOUNDS_COPY
 #undef BOUNDS_CHILD
 #undef BOUNDS_ABS
-extern float swipeLimit[];
+
 __asm__(".set swipeLimit, chrnew_lastchrnum - 4");
 void matrixTransRotY(float *, float, float, float, float);
 void matrixVecMulAligned(float *, float *);
@@ -663,7 +663,7 @@ float HitTestDistanceLineSegmentToLineSegmentSquared(float *, float *, float *, 
         if (HIT_DOT(c, d) < 0)      \
             continue;               \
     }
-extern float lineLimit[];
+
 __asm__(".set lineLimit, chrnew_lastchrnum - 8");
 
 int hittestLineBox(float *, float *, float *, float *);
@@ -988,10 +988,10 @@ typedef struct {
     int colour;
 } CnTeam;
 
-extern int chrnew_lastchrnum;
+
 extern CnPad *levelpads;
 #ifndef VERSION_US_1_1
-extern int cur_language;
+
 extern char **languages[];
 #endif
 extern unsigned int charcolours[];
@@ -1094,7 +1094,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     return prop;
 }
 
-extern const float respawnMax[];
+
 unsigned int newrnd(void);
 int chrGetChrHeadProp(int, int);
 int closestpad(float *, float);

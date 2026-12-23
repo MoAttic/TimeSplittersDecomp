@@ -1,7 +1,7 @@
 #include "../../include/mm_main_layout.h"
 #include "../../include/mm_main.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_main.c. */
-
+#include "../../include/boss.h"
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/sdata.s\"");
 extern void *mmtempbuffer;
@@ -641,14 +641,14 @@ extern int mmcursor;
 extern u8 panning;
 
 #ifdef VERSION_US_1_1
-extern char mmHelp898[], mmHelp899[], mmHelp900[], mmHelp901[], mmHelp902[];
-extern char mmHelp903[], mmHelp904[], mmHelp905[], mmHelp906[], mmHelp907[];
-extern char mmHelp908[], mmHelp909[], mmHelp910[], mmHelp911[], mmHelp912[];
-extern char mmHelp913[], mmHelp914[];
+
+
+
+
 #define HELP_TEXT(n) mmHelp##n
 #else
 extern int *languages[];
-extern int cur_language;
+
 #define HELP_TEXT(n) ((char *)languages[cur_language][n])
 #endif
 extern HelpText button_text[5];
@@ -1197,9 +1197,9 @@ skip:
 }
 
 extern int *languages[];
-extern int cur_language;
+
 #ifdef VERSION_US_1_1
-extern char mmGmStr916[], mmGmStr917[], mmGmStr918[];
+
 #define GMMSG(n) ((int)mmGmStr##n)
 #else
 #define GMMSG(n) languages[cur_language][n]

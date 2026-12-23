@@ -55,4 +55,20 @@ int routeCalc(int from, int to, int *out, int max);
 int closestpad(float *pos, float mindist);
 int closestpadinlist(float *pos, int n, int *list);
 
+extern float lastroutecost;
+extern char linkList[];
+extern char linkRecord[];
+extern int numpads;
+extern char padBackupFmt[];
+extern float padClosestMaxDist[];
+extern char padCounts[];
+extern char padFlagOneFmt[];
+extern char padFlagZeroFmt[];
+extern char padHeader[];
+extern char padInfoFmt[];
+extern char padList[];
+extern float padListMaxDist[];
+extern char padRecord[];
+extern float padTwinMaxDist[];
+
 #endif

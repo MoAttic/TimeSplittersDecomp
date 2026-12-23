@@ -1,8 +1,8 @@
 #include "../../include/view.h"
 typedef struct { float x, y, z; } Vec3;
 extern void *memset(void *p, int c, int n);
-extern int joyBut(int pad);
-extern float joyGetAxis(int pad, int axis);
+#include "../../include/joy.h"
+
 extern void *memdbAlloc(int n);
 extern void matrixRotX(float *m, float a);
 extern void matrixRotY(float *m, float a);

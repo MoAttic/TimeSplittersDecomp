@@ -1,7 +1,7 @@
 #include "../../include/dl_layout.h"
 #include "../../include/dl.h"
 /* TimeSplitters (USA) v2.00, em/dl.c. */
-
+#include "../../include/boss.h"
 extern DmaTag *gfxtag;
 extern TexBuf *thistexbuf;
 
@@ -14,13 +14,13 @@ extern unsigned int ucode_loadst[6];
 extern unsigned int ucode_loadrgba[6];
 extern unsigned int ucode_loadnorm[6];
 extern unsigned int ucode_loadbind[6];
-extern unsigned int texturekick[24];
-extern ClipTagVif cliptagvifpackets[2];
-extern unsigned int zbvifpackets[64];
-extern unsigned int dmvifpackets[36];
-extern BlendVif dlSetBlendVif[3];
-extern unsigned int texrect_begin[8];
-extern unsigned int texrect_end[4];
+
+
+
+
+
+
+
 
 __asm__(".include \"asm/data/em/dl.c.0/data.s\"");
 
@@ -420,7 +420,7 @@ void dlClearFB(int x1, int y1, int x2, int y2, int rgba) {
     *p++ = 0x11000000;
     *p = 0;
 }
-extern int lastfrbuf;
+
 extern unsigned char db[];
 
 /**

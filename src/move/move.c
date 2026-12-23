@@ -1,8 +1,8 @@
 #include "../../include/move.h" /* TimeSplitters (USA) v2.00, move/move.c. */
+#include "../../include/types.h"
+#include "../../include/lv.h"
+#include "../../include/timer.h"
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
 #include "../../include/move_layout.h"
 
 
@@ -60,7 +60,7 @@ float calcfloorheight(float *a, float *b, float *c, float x, float z) {
 }
 
 __asm__(".set moveFloorMin, lastfloorheight - 4");
-extern float moveFloorMin[];
+
 
 /**
  * Tests whether a position lies inside a floor polygon.
@@ -165,7 +165,7 @@ float moveFindFloorRoom(int room, float *pos, int *pflags, void **pprop) {
 }
 
 __asm__(".set moveFloorConsts, lastfloorheight + 4");
-extern float moveFloorConsts[3];
+
 extern float lastfloorheight_s __asm__("lastfloorheight");
 int bgPortalCrossed(float *pos, float *dir, int room, int prev, int flags);
 
@@ -413,12 +413,12 @@ void MoveTestWall(float **walls, int mask, float *bounds, float *pos, float radi
     }
 }
 extern SlideChr *chrinfo;
-extern int lvnumplayers;
+
 int bgWallBBIntersection(float *, int *, int);
 void *bgGetWalls(int);
 int propMoveTestRoom(int, int, float *, float *, float, float, float *, float *, float *, float *, float *, int);
 void bgGlassMoveTestRoom(int, int, float *, float *, float, float);
-extern float updateframesf;
+
 /**
  * Tests a move for a character against walls and floors and slides along what it hits.
  *

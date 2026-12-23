@@ -1,7 +1,7 @@
 #include "../../include/mm_objs_layout.h"
 #include "../../include/mm_objs.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_objs.c. */
-
+#include "../../include/boss.h"
 extern void *memset(void *s, int c, unsigned int n);
 
 extern TileDef *tiles[];
@@ -13,11 +13,11 @@ static const unsigned int sdata_pad[5] __attribute__((section(".sdata"))) = {
 };
 #endif
 
-extern int nummapobjects;
+
 extern MMObj *mapobjects;
 extern MMObj *objects;
 extern MMItem *itemspool;
-extern int numfreeobjs;
+
 
 __asm__(
 #ifdef VERSION_US_2_0
@@ -51,7 +51,7 @@ int numfreeitems __attribute__((section(".sbss")));
 extern MMObj *highlightobj;
 extern int usedobj;
 extern char **languages[];
-extern int cur_language;
+
 
 void mmFreeSingleObject(MMObj *obj);
 MMItem *mmAllocItem(void);
@@ -443,7 +443,7 @@ void mmItemGroupCount(MMItem *list, int *counts)
 }
 
 #ifdef VERSION_US_1_1
-extern char mmItemGroupStrings[];
+
 #endif
 /**
  * Returns the display name of an item group.

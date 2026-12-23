@@ -16,4 +16,6 @@ float HitTestDistancePointToLineSegmentSquared(float point[3], float start[3], f
 float HitTestDistanceLineSegmentToPlane(float start[3], float end[3], float planePoint[3], float normal[3], float segmentHit[3], float planeHit[3]);
 float HitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3], float q0[3], float q1[3], float segP0[3], float segP1[3]);
 
+extern float hittestBig[];
+
 #endif

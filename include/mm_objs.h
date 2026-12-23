@@ -21,4 +21,8 @@ int mmItemCount(int type);
 void mmItemGroupCount(MMItem *list, int *counts);
 char *mmItemGroupName(int group);
 
+extern char mmItemGroupStrings[];
+extern int numfreeobjs;
+extern int nummapobjects;
+
 #endif

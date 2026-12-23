@@ -1,7 +1,7 @@
 #include "../../include/rtc.h"
 extern int sceCdReadClock(unsigned char *clock);
 extern void sceScfGetLocalTimefromRTC(unsigned char *clock);
-extern int sprintf(char *buf, const char *fmt, ...);
+#include "../../include/sprintf.h"
 
 /**
  * Converts a two digit BCD byte to an integer.

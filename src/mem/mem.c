@@ -9,10 +9,10 @@ int mem_local_at __attribute__((section(".sdata"))) = 0;
 int mem_allow_eter __attribute__((section(".sdata"))) = 1;
 unsigned char *memBuffer __attribute__((section(".sdata"))) = 0;
 int memBufferSize __attribute__((section(".sdata"))) = 0;
-
-extern int restart;
+#include "../../include/boss.h"
+#include "../../include/libgcc2.h"
 extern void *memset(void *s, int c, unsigned int n);
-extern void exit(int status);
+
 void memRestart(void);
 
 /**

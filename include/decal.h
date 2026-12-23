@@ -23,4 +23,16 @@ void decalGfxMoving(void);
 #endif
 extern DecalPlayer *currentplayer;
 
+extern DecalCreateItem s_DecalCreateList[];
+extern int s_DecalCreateListRead;
+extern int s_DecalCreateListWrite;
+extern DecalTex s_DecalTextures[];
+extern Decal *s_Decals;
+extern int s_DecalsToGroup;
+extern int s_MaxNumDecals;
+extern int s_MovingPropRoom;
+extern int s_NextDecal[];
+extern int s_NumGroups;
+extern Decal *s_pDecalDrawList[];
+
 #endif

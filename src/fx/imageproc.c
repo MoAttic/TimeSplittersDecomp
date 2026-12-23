@@ -1,10 +1,10 @@
 #include "../../include/imageproc_layout.h"
-
+#include "../../include/boss.h"
 #include "../../include/imageproc.h"
-extern float sinf(float x);
-extern float acosf(float x);
-extern float sqrtf(float x);
-extern double fabs(double x);
+#include "../../include/game.h"
+#include "../../include/libm_math.h"
+#include "../../include/lv.h"
+
 
 extern int memdbAlloc(int size);
 extern void dlSetBlend(int mode);
@@ -13,11 +13,11 @@ extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int te
 extern void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
 
 extern DmaTag *gfxtag;
-extern int lastfrbuf;
+
 extern ImageRect window;
 extern int *currentplayer;
-extern int lvnumplayers;
-extern int gameframe;
+
+
 
 int ipdefocus[4] __attribute__((section(".data"))) = {0};
 int ipinvert[4] __attribute__((section(".data"))) = {0};
@@ -25,7 +25,7 @@ int ipblur[4] __attribute__((section(".data"))) = {0};
 int ipfisheye[4] __attribute__((section(".data"))) = {0};
 int ipviewzb[4] __attribute__((section(".data"))) = {0};
 
-extern void ipFishEye(float p1, float p2);
+
 
 /**
  * Points texture state at a screen buffer page so it can be sampled.

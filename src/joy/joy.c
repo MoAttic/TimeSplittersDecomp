@@ -1,14 +1,14 @@
 /* TimeSplitters (USA) v2.00, joy/joy.c. */
 #include "../../include/joy_layout.h"
 #include "../../include/joy.h"
-
+#include "../../include/game_libc.h"
 typedef struct {
 	int buttons[10];
 	int len;
 	void (*func)(void);
 } CheatDef;
-
-extern int lvlevelnum;
+#include "../../include/lv.h"
+#include "../../include/timer.h"
 void newrndseed(int seed);
 int ilinkGetNumLocalPlayers(void);
 void soundStart(int sound, int vol);
@@ -66,7 +66,7 @@ int replaymode __attribute__((section(".sdata"))) = 0;
 int replaynumplayers __attribute__((section(".sdata"))) = 0;
 int replayend __attribute__((section(".sdata"))) = 0;
 int val1 __attribute__((section(".sdata"))) = 0;
-extern unsigned char *replayptr;
+
 __asm__(
 	".pushsection .sbss,\"aw\",@nobits\n"
 	"\t.align 0\n"
@@ -117,7 +117,7 @@ void replayReset(int mode, int len, unsigned char *buf, int numplayers)
 }
 
 extern int gameframe, tickframesi, updateframesi;
-extern float tickframesf, updateframesf;
+
 extern unsigned long long newrndseedval;
 int joyBut(int player);
 void playerprintpos(int player);
@@ -817,7 +817,7 @@ void joyMake(void)
 	}
 }
 
-extern void *memcpy(void *dst, const void *src, unsigned int n);
+
 
 /**
  * Appends a byte to a write cursor.

@@ -1,13 +1,13 @@
 #include "../../include/music.h" /* TimeSplitters (USA) v2.00, sound/music.c. */
 #include "../../include/music_layout.h"
-
-extern int sprintf(char *buf, const char *fmt, ...);
+#include "../../include/front_mpg.h"
+#include "../../include/lv.h"
 extern int stream_RPC(int cmd, int arg);
 extern int stream_RPCinit(void);
-extern int lvGetTuneNum(void);
+#include "../../include/sprintf.h"
 extern MusicGameVar gv_playmusic;
-extern MusicGameVar gv_musicvolume;
-extern int lvlevelnum;
+
+
 
 char *tunefilenames[32] __attribute__((section(".data"))) = {
 	0,

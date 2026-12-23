@@ -1,31 +1,31 @@
 /* TimeSplitters (USA) v2.00, sound/sound.c. */
-
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
+#include "../../include/types.h"
+#include "../../include/front_mpg.h"
+#include "../../include/libm_math.h"
+#include "../../include/lv.h"
 #include "../../include/sound_layout.h"
 #include "../../include/sound.h"
-
+#include "../../include/matrix.h"
 typedef struct {
     u32 start;
     u32 size;
     u32 cur;
     u32 rem;
 } SoundBuffer;
-
+#include "../../include/rnd.h"
 typedef struct {
     u16 cmd;
     u16 reg;
     u32 val;
 } SoundBatchEntry;
-
+#include "../../include/sound.h"
 typedef struct {
     void *snd;
     int active;
     float pos[3];
     float dist;
 } LoopSound;
-
+#include "../../include/timer.h"
 typedef struct {
     int active;
     int snd;
@@ -38,7 +38,7 @@ typedef struct {
 
 
 extern u8 sounds[];
-extern int lvlevelnum;
+
 
 void soundRestart(void);
 void soundLoad(int snd);
@@ -71,7 +71,7 @@ int announcecountdown __attribute__((section(".sdata"))) = -1;
 int sound_core __attribute__((section(".sdata"))) = -1;
 int sound_voice __attribute__((section(".sdata"))) = -1;
 int soundbatchlen __attribute__((section(".sdata"))) = 0;
-extern float s_sdata_fltmax[];
+
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         "s_sdata_fltmax:\n"
         ".float 3.4028234663852886e+38\n"
@@ -332,10 +332,10 @@ void soundBatchReset(void) {
 
 
 extern SoundPlayer *players, *currentplayer;
-extern int lvnumplayers;
-extern int gv_soundvolume[];
-extern float sqrtf(float x);
-extern void matrixVecRotAligned(float m[4][4], float v[4]);
+
+
+
+
 
 /**
  * Computes the left and right volume of a sound from its distance to the listeners.
@@ -393,8 +393,8 @@ void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float di
     *right = (*right * gv_soundvolume[0]) >> 4;
 }
 
-extern unsigned int newrnd(void);
-extern int updateframesi;
+
+
 int soundDelayStartEx(int snd, float *pos, int vol, int delay);
 /**
  * Counts down and plays the next random announcer line during a match.
@@ -449,10 +449,10 @@ void announceTick(void)
 }
 extern SoundSlot soundslots[] __asm__("sounds");
 extern int tickframesi;
-extern void announceTick(void);
+
 void *fileGetMem(u32 name);
 int soundStart(int snd, float *pos);
-extern void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float dist, int range);
+
 void soundBatchAdd(u16 cmd, u16 reg, u32 val);
 void soundBatchExec(void);
 void soundBatchReset(void);
@@ -648,7 +648,7 @@ void getNextChannel(int *pc, int *pv) {
 
 extern int gv_playsound[];
 extern int tickframenum;
-extern void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float dist, int range);
+
 
 /**
  * Starts a sound with a given volume range and fade distance.

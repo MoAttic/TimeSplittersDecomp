@@ -1,30 +1,30 @@
 #include "../../include/mm_dialogs_layout.h"
 #include "../../include/mm_dialogs.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. */
-
+#include "../../include/bg.h"
 extern CursorType mmcursor;
-
+#include "../../include/boss.h"
 extern Tile *tiles[];
 extern int w_w;
 extern int w_h;
-extern CursorPos cursorstack[10];
+
 
 extern unsigned int editflags;
 extern DialogFrontState *front;
-extern int zoomtilewcx;
-extern int zoomtilewcy;
-extern int zoomtileww;
-extern int zoomtilewh;
-extern unsigned int zoomdestframes;
-extern int firsttile;
-extern int curlightcol;
-extern int cursorstackpos;
+
+
+
+
+
+
+
+
 extern unsigned char lighttype;
 extern unsigned char lightphase;
 
-extern MmPalette lightpalette;
-extern int custompalette[];
-extern int zoomtiledest[];
+
+
+
 
 void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, int c2);
 void dlFillRectangle(int x1, int y1, int x2, int y2, unsigned int col);
@@ -222,12 +222,12 @@ __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0044_0090.s\"");
 extern char tilefilenames[][64];
 extern char tilepadfilenames[][64];
 
-extern PadInfo padinfo[64];
-extern int numpadinfo;
+
+
 extern int **aimpadinfo;
 void mm_setpadicon(int **z);
-extern char zoomtileObFmt[];
-extern char zoomtilePadFmt[];
+
+
 void *memset(void *p, int c, unsigned int n);
 int sprintf(char *s, const char *fmt, ...);
 void preloadAddOb(char *name, int flag);
@@ -251,10 +251,10 @@ void zoomtilePreload(void) {
 }
 
 extern ZtPropDef proptable[];
-extern void *iconobs[];
-extern void *tileprops[];
+
+
 extern void *tilepaddata[];
-extern void *circleprop;
+
 void *obLoad(char *name);
 void propSetOb(int n, void *ob);
 void *propNew(int n, float x, float y, float z, float r);
@@ -680,7 +680,7 @@ void zoomtileGfx(void) {
 #undef ZINST
 float joyGetAxis(int player, int axis);
 int joyBut(int player);
-extern float tilerotyinc, lastrotydir;
+
 
 /**
  * Reads the sticks and buttons to rotate, tilt and zoom the preview tile. Clamps tilt to 45
@@ -718,7 +718,7 @@ void rotateMiniTile(void) {
     if (zoomtiledist > 50.0f) zoomtiledist = 50.0f;
 }
 
-extern float lighthue, lightsaturation, lightvolume;
+
 unsigned int hsv2col(float h, float s, float v);
 void dlDrawTriangleStrip(int *v, int count, int textured);
 void dlFillRectangleFloat(int col, float x1, float y1, float x2, float y2);
@@ -835,15 +835,15 @@ void draw_colourslide(NtBox *b) {
     dlFillRectangleFloat(0x7f7f7f80, x1 + 1.0f, y1 + 0.5f, x2 - 1.0f, y2 - 0.5f);
 }
 extern int w_x, w_y;
-extern NtInfo nt_center;
+
 void makebox(NtBox *box, short x, short y, short w, short h, unsigned short id,
              unsigned char flags, void (*draw)(NtBox *));
 #ifdef VERSION_US_1_1
-extern char colourBackText[];
+
 __asm__(".globl colourBackText\n.set colourBackText, mmcursor - 0x68");
 #else
 extern int *languages[];
-extern int cur_language;
+
 #endif
 
 /**
@@ -1052,11 +1052,11 @@ void draw_colourbox(ColourBox *b) {
 }
 
 extern int editmode, numtiles;
-extern NtInfo nt_liston, nt_listoff, nt_listbg, nt_editmodeon, nt_editmodeoff, nt_nextpage;
+
 #ifdef VERSION_US_1_1
 
 extern char *editmode_desc[];
-extern char dialogExit[];
+
 __asm__(".set dialogExit, mmcursor - 0x60");
 #define DIALOG_TEXT(id, text) (text)
 #define DIALOG_NAME(name) (name)
@@ -1066,7 +1066,7 @@ extern short editmode_desc[];
 #define DIALOG_TEXT(id, text) ((char *)languages[cur_language][id])
 #define DIALOG_NAME(name) DIALOG_TEXT(name, 0)
 #endif
-extern LightType lighttypes[];
+
 
 /* Keep the minimum tile width in a3 while s0 receives the scaled width. */
 #define DIALOG_PIN(op, args) ".macro " #op " " #args "\n.purgem " #op "\n"
@@ -1295,7 +1295,7 @@ __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0178_0198.s\"");
 
 #ifdef VERSION_US_1_1
 
-extern char zoomtileStrClear[], zoomtileStrPlace[], zoomtileStrExit[], zoomtileStrCopy[];
+
 __asm__(
     ".globl zoomtileStrClear\n"
     ".set zoomtileStrClear, mmcursor - 0x20\n"
@@ -1316,7 +1316,7 @@ __asm__(
 extern ZtItemDef itemdefs[];
 
 extern int menuitem_fgcol, menuitem_bgcol;
-extern int teamRows[][2];
+
 __asm__(".set teamRows, teamdata - 8");
 
 extern StartLabel disp_padactstart[];
@@ -1330,7 +1330,7 @@ extern char countFmt[], noCount[];
 #define MAIN_Y(y) (y)
 #endif
 #ifdef VERSION_US_1_1
-extern char mainStarts[], mainDrops[], mainItems[], mainHealth[], mainArmour[], mainSpecial[], mainOther[];
+
 __asm__(".set mainStarts, mmcursor - 88\n.set mainDrops, mmcursor - 80\n.set mainItems, mmcursor - 72\n"
         ".set countFmt, mmcursor - 64\n.set noCount, mmcursor - 56\n"
         ".set mainHealth, mmcursor - 48\n.set mainArmour, mmcursor - 40");
@@ -1516,7 +1516,7 @@ void cycleTilePage(void) {
 
 extern int pagemargins[];
 extern void *usedobj;
-extern char mapmakercolour_page[];
+
 void zoomtileTick(void);
 void *mmNewTile(int, int, int, int, int);
 void frontPageSet(int, void *);
@@ -1603,10 +1603,10 @@ out:
     }
     page->count = makedialog(page, page->boxes);
 }
-extern char mapmakermain_page[];
-extern float tilerotyinc;
-extern float lastrotydir;
-extern int zoomtilenum;
+
+
+
+
 void frontPageSet(int idx, void *pd);
 void mmPushCursorPos(void);
 /**
@@ -1710,7 +1710,7 @@ void zoomtile_pageTick(ZPage *page) {
 }
 
 extern Tile tileset1[];
-extern char zoomtile_page[];
+
 extern ZtObj *zoomtileobj;
 extern float tilerotang[];
 void zoomtileWindow(int x, int y, int w);

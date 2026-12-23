@@ -5,4 +5,6 @@ void mmResetTiles(void);
 void mmClearTiles(void);
 void mmLoadTiles(void);
 
+extern int numtiles;
+
 #endif

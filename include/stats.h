@@ -28,4 +28,9 @@ void StatsGetOverallLifestats(StatsLifeStats *out, StatsLifeStats *lifeA, StatsL
 int StatsGetAward(int player, int slot);
 int StatsGetNumAwards(int player);
 
+extern int awards[4][3];
+extern int medals[4][3];
+extern char noAward[];
+extern const float statsFloatLimits[];
+
 #endif

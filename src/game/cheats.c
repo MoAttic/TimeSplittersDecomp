@@ -6,7 +6,7 @@ typedef struct {
 	int unk0c;
 	int unk10;
 } UnlockDef;
-
+#include "../../include/lv.h"
 typedef struct {
 #ifdef VERSION_US_1_1
 	const char *name;
@@ -22,7 +22,7 @@ typedef struct {
 extern int unlockedset(UnlockDef *u);
 
 extern signed char pcarray[];
-extern int lvlevelnum;
+
 extern CheatsGameParms curgameparms;
 
 #ifdef VERSION_EU

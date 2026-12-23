@@ -7,52 +7,52 @@ typedef struct {
 	int texnum;
 	int linesize;
 } Font;
-
+#include "../../include/boss.h"
 #include "../../include/text_layout.h"
-
+#include "../../include/dl.h"
 typedef struct {
 	unsigned short x1, y1, x2, y2;
 	signed char yoff, pad;
 } FontChar;
-
+#include "../../include/lv.h"
 
 typedef struct {
 	unsigned int pad0;
 	TextTexBufEntry *entries;
 } TextTexBuf;
 
-extern int lvlevelnum;
+
 extern void preloadAddTexName(const char *name, void *arg);
 extern TexInfo *preloadGetTexName(const char *name);
-extern int textSelect(int idx);
-extern int dlSetDitherMatrix(int mode);
-extern int dlSetZB(int mode);
-extern void dlSelectTextureKick(int tex);
-extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, int rgba);
+
+
+
+
+
 extern TextTexBuf *thistexbuf;
 void textSize(int *w, int *h, const char *s);
 void textPrint(int *px, int *py, const char *s, int col);
 int GetXOffset(const char *s);
 
-extern char h09font[];
-extern char h07font[];
-extern char newsfont[];
-extern char squarefont[];
-extern char itckabelfont[];
-extern char defaultfontextra[];
-extern char defaultgrid[];
-extern char newsfontextra[];
-extern char newsgrid[];
-extern char squarefontextra[];
-extern char squaregrid[];
-extern char itckabelfontextra[];
-extern char itckabelgrid[];
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 extern int h09fontentries;
 extern int h07fontentries;
-extern int newsfontentries;
-extern int squarefontentries;
-extern int itckabelfontentries;
+
+
+
 extern unsigned char text_reset_done __asm__("done.96");
 extern Font *curfont;
 extern char *s_font07;
@@ -61,7 +61,7 @@ extern char *s_font09;
 extern char *s_squarefont;
 extern char *s_itckabelfont;
 extern unsigned char fontflags;
-extern int fontcaps_texnum;
+
 
 Font fonts[5] = {
 	{ h09font, defaultfontextra, defaultgrid, 16, -1, 16 },
@@ -293,8 +293,8 @@ typedef struct {
 	unsigned char ch;
 } CapsInfo;
 
-extern unsigned char ascii8to7[];
-extern unsigned char asciicaps[];
+
+
 extern CapsInfo capsinfo[];
 #endif
 
@@ -354,7 +354,7 @@ int GetXOffset(const char *s)
 	return offset;
 }
 
-extern int dlSetDitherMatrix(int mode);
+
 
 /**
  * Prints text with a four way dark outline under it.
@@ -391,7 +391,7 @@ void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outl
 	fontflags &= ~8;
 }
 
-extern int cur_language;
+
 
 /**
  * Prints text at a position with the current font and advances the cursor.

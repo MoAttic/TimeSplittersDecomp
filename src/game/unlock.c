@@ -1,5 +1,5 @@
 #include "../../include/unlock.h" /* TimeSplitters (USA) v2.00, game/unlock.c. */
-
+#include "../../include/joy.h"
 
 
 
@@ -30,11 +30,11 @@ typedef struct {
 #endif
 
 
-extern int val1;
+
 extern UnlockStoryEntry storydata[];
 
-extern int botsetAvail(int idx);
-extern int unlockedEx(UnlockDef *def, int mode);
+
+
 extern unsigned char *statsGet(void);
 
 extern UnlockDef unlock_playable_chrs[];

@@ -1,9 +1,9 @@
 #include "../../include/lv.h" /* TimeSplitters (USA) v2.00, lv/lv.c. */
-
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-
+#include "../../include/types.h"
+#include "../../include/boss.h"
+#include "../../include/debugmenu.h"
+#include "../../include/joy.h"
+#include "../../include/mm_files.h"
 typedef struct {
 #ifdef VERSION_US_1_1
     const char *name;
@@ -20,10 +20,10 @@ typedef struct {
 #include "../../include/lv_layout.h"
 
 extern char **languages[];
-extern int cur_language;
-extern int joy_justdisconnected;
+
+
 extern LvPlayer *currentplayer;
-extern void *mmtempbuffer;
+
 
 int lvgamenum __attribute__((section(".sdata"))) = 2;
 static int lv_sdata_pad __attribute__((section(".sdata"))) = 0;
@@ -819,7 +819,7 @@ void lvTickPlayer(void) {
 
 
 extern LvTag *gfxtag;
-extern int viewfloors, viewwalls, viewvolumes, viewportals, viewportalrects;
+
 
 int camGetMode(void);
 void bulletMakeAttachedMinesInvisible(struct LvProp *);
@@ -857,7 +857,7 @@ void zbtestGfx(void);
 
 #ifdef VERSION_US_1_1
 extern u8 fontflags;
-extern int numdmafail;
+
 LvTexture *preloadGetTexName(char *);
 int textSelect(int);
 void textSize(int *, int *, char *);

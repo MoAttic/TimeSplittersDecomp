@@ -1,7 +1,7 @@
 #include "../../include/bullet_layout.h"
 #include "../../include/bullet.h"
 /* TimeSplitters (USA) v2.00, gun/bullet.c. */
-
+#include "../../include/timer.h"
 extern int glasshitreverse;
 void StatsAdd(int stat, int chr, float val);
 void bgProcessGlasshits(int type, void *, float val, float *pos);
@@ -12,9 +12,9 @@ int obInstLineTest(void *ob, float *a, float *b, int flag, float *out1, float *o
 void obConfirmLastHitInst(void);
 void obSetLastHitInst(void *inst, int part, int chunk, int poly);
 
-extern Bullet *bullets;
-extern int bullethead[2];
-extern int bullettail[2];
+
+
+
 void *memAlloc(int size, int align);
 void bulletRestart(void);
 void disconnect(int idx, int group);
@@ -23,7 +23,7 @@ void addhead(int idx, int group);
 void addtail(int idx, int group);
 unsigned int newrnd(void);
 void soundDelayStartEx(int sfx, float *pos, int delay, int);
-extern int *ricochetsoundarrays[];
+
 
 __asm__(".include \"asm/data/gun/bullet.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/bullet.c.0/sbss.s\"");
@@ -223,7 +223,7 @@ void particleNewExplosion(int, int, float *, int, float *, float *, void *, int)
 void particleNewSmoke(int, float *);
 void decalNewDecal(int, int, int, float *, float *);
 int bgLineTest(int, float *, float *, int, float *, float *, int *, int, int, void **);
-extern float updateframesf;
+
 void soundStop(int handle);
 void matrixTransRotZXY(float *m, float x, float y, float z, float rx, float ry, float rz);
 void matrixVecMul(float *m, float *v);
@@ -713,7 +713,7 @@ float sqrtf(float);
 Bullet *bulletGetClosest(float *pos, float *distance) {
     Bullet *closest;
 #ifdef VERSION_US_2_0
-    extern const float bulletMaxDistance[];
+
     float best = bulletMaxDistance[0];
 #else
     float best = 3.402823466e38f;

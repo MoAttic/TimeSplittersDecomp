@@ -1,13 +1,13 @@
 #include "../../include/loading.h" /* TimeSplitters (USA) v2.00, front/loading.c. */
 #include "../../include/loading_layout.h"
-
+#include "../../include/boss.h"
 extern int sprintf(char *buf, char *fmt, ...);
 extern void *memset();
 extern void preloadAddTexName(char *name, int flags);
 extern TexName *preloadGetTexName(char *name);
 extern void gameDeferedReset(LoadingDemoStart *start);
-extern void windowSet(int x, int y, int w, int h);
-extern void windowGfx(void);
+#include "../../include/joy.h"
+#include "../../include/libscf.h"
 extern void dlSetClipTag(int tag);
 extern void dlSelectTextureKick(int tex);
 extern void dlTextureRectangle(int x0, int y0, int x1, int y1, int u, int v, int du, int dv, int col);
@@ -15,9 +15,9 @@ extern void dlSetBlend(int mode);
 extern int textSelect(int font);
 extern void textSize(int *w, int *h, char *str);
 extern void textPrint(int *x, int *y, char *str, int col);
-
+#include "../../include/window.h"
 extern LoadingPlayer *currentplayer;
-extern int cur_language;
+
 extern char **languages[];
 extern unsigned char fontflags;
 extern LoadRect window;
@@ -59,8 +59,8 @@ void loadingPreload(void)
 }
 
 #ifdef VERSION_EU
-extern int sceScfGetLanguage(void);
-extern int joyNewBut(int pad);
+
+
 /**
  * Per frame update of the loading screen, which picks the language art and starts the attract
  * demo.

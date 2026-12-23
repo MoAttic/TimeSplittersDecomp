@@ -1,6 +1,8 @@
 #ifndef SOUND_LAYOUT_H
 #define SOUND_LAYOUT_H
 
+#include "types.h"
+
 typedef struct {
     int pad0[4];
     u32 data;

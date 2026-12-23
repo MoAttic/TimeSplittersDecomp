@@ -2,16 +2,16 @@
 #include "../../include/bg_layout.h"
 #include "../../include/bg.h"
 /* TimeSplitters (USA) v2.00, bg/bg.c. */
-
-extern int restart;
-extern int lvnumplayers;
+#include "../../include/boss.h"
+#include "../../include/lv.h"
+#include "../../include/timer.h"
 extern int bgNumRooms;
 extern BgRoomBB *roombb;
 extern void *portaldata;
 extern BgRoomProps *roomprops;
-extern void *roomstack;
 
-extern RoomData *roomdata[];
+
+
 extern void *leveltextures;
 extern int *currentplayer;
 extern BgRoom *levelrooms;
@@ -19,7 +19,7 @@ extern BgPortal **levelportals;
 extern BgVolume *levelvolumes;
 extern int bgNumVolumes;
 extern float tilerotang[];
-extern unsigned short roomseals[];
+
 
 int bgAmountGlassLeft(void);
 int bgGetPortalFromRooms(int r1, int r2);
@@ -581,7 +581,7 @@ void memFree(void *);
 
 extern BgInitialLight *roomlightinitial;
 
-extern const BgPoint bgMinStart, bgMaxStart;
+
 
 __asm__(".pushsection .rodata\n"
 #ifndef VERSION_US_2_0
@@ -1054,10 +1054,10 @@ BgRoomProps *roomprops __attribute__((section(".sdata"))) = 0;
 static int bgSdataPad __attribute__((section(".sdata"))) = 0;
 #endif
 extern char bgfilename[] __asm__("bgfilename.168");
-extern char bgTileObFormat[];
-extern char bgTilePadFormat[];
-extern int lvlevelnum;
-extern const char bgLevelFileFormat[];
+
+
+
+
 __asm__(".set bgTileObFormat, bgLevelFileFormat - 72\n.set bgTilePadFormat, bgLevelFileFormat - 32");
 int sprintf(char *dst, const char *format, ...);
 char *vafmt(char *fmt, ...);
@@ -1124,8 +1124,8 @@ void bgPreload(void) {
     }
 }
 
-extern int lvlevelnum;
-extern const char bgLevelFileFormat[];
+
+
 int sprintf(char *dst, const char *format, ...);
 void preloadPass2AddTexNum(int texnum, int, int);
 
@@ -1188,7 +1188,7 @@ void bgTileSetCreateRoomProps(void) {
     }
 }
 
-extern int lvlevelnum;
+
 
 /**
  * Restarts the background. Rebuilds the room props and resets the hit points and decal marks of
@@ -1217,7 +1217,7 @@ void bgRestart(void) {
         }
     }
 }
-extern int maxlevel[];
+
 void bgTileLoadLevel(void);
 
 /**
@@ -1264,8 +1264,8 @@ void bgEnd(void) {
     }
 }
 
-extern int port_numrooms[];
-extern unsigned char port_levelrooms[][200];
+
+
 extern int bgroomsdrawn, window[];
 int dlSetZB(int);
 int dlSetBlend(int);
@@ -1647,7 +1647,7 @@ BgVolume *bgGetVolume(int id) {
     return 0;
 }
 
-extern int maxlevel[];
+
 
 /**
  * Clears the portal clip rectangles and room depth data for the current player before a portal
@@ -1808,7 +1808,7 @@ void bgPortalCalcBackFace(int room) {
     } while (entry++, --remaining != 0);
 }
 
-extern int maxlevel[];
+
 /**
  * Assigns the portal depth of each room reachable from a room by facing portals. Keeps the lowest
  * depth and tracks the deepest level.
@@ -1898,10 +1898,10 @@ void bgRoomCalcClip(int room) {
     roomdata[*currentplayer][room].unk10 = max[1];
 }
 
-extern float leftfrac;
-extern float rightfrac;
-extern float topfrac;
-extern float bottomfrac;
+
+
+
+
 unsigned long long fptodp(float value);
 int dpcmp(unsigned long long lhs, unsigned long long rhs);
 
@@ -1931,8 +1931,8 @@ void bgPortalCalcOutCode(BgClipVertex *v) {
     }
 }
 
-extern BgClipVertex *tpd;
-extern int freepointindex;
+
+
 
 /**
  * Clips a polygon against one frustum plane and writes the result. New crossing points are taken
@@ -2429,9 +2429,9 @@ int bgPortalCrossed(float *from, float *dir, int room, int fromroom, int allowfa
     return room;
 }
 
-extern const float bgLineLimit[];
+
 __asm__(".set bgLineLimit, bgSdataFltMax");
-extern const BgLineVector bgLineUp[];
+
 __asm__(".pushsection .rodata\n.set bgLineUp, . - 16\n.popsection");
 int propLineTestRoom(int, const float *, const float *, int, float *, float *, int, void *);
 void bgGlassLineTestRoom(int, const float *, const float *, int *);
@@ -2736,7 +2736,7 @@ void bgGlassSwipeTestRoom(int room, BgSwipeProp *prop, const float origin[3],
 }
 
 extern BgMoveChrInfo *chrinfo;
-extern float updateframesf;
+
 void chrSetLastHitPart(int part);
 void propDamage(void *p, float damage, void *source, const float *pos, int hitPart, int a5, int a6, int a7,
                 int a8);
@@ -2796,7 +2796,7 @@ void bgGlassMoveTestRoom(int chrnum, int room, const float pos[3], const float d
     }
 }
 
-extern BgGlassHit glasshits[];
+
 extern int glasshitreverse;
 
 /**
@@ -2926,7 +2926,7 @@ int bgAllGlassBroken(void) {
 }
 
 extern BgGameParms curgameparms;
-extern float updateframesf;
+
 void decalRemoveDecal(int decal);
 void decalSetAlphaScale(int decal, float alpha);
 

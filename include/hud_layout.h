@@ -1,6 +1,8 @@
 #ifndef HUD_LAYOUT_H
 #define HUD_LAYOUT_H
 
+#include "types.h"
+
 typedef struct {
     u8 unk0[256];
     float health;

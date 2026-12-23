@@ -21,4 +21,7 @@ void menuStartMessage(char *msg, void (*tick)(void));
 void menuEndMessage(void);
 void menuTextBoxGfx(void);
 
+extern int debugmode;
+extern void (*in_message_ticker)(void);
+
 #endif

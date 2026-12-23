@@ -1,9 +1,9 @@
 #include "../../include/credits_layout.h"
 #include "../../include/credits.h"
 /* TimeSplitters (USA) v2.00, fx/credits.c. */
-
+#include "../../include/boss.h"
 extern Window window;
-extern float updateframesf;
+#include "../../include/game.h"
 void preloadAddTexName(const char *name, int flag);
 void *memAlloc(int size, int align);
 void *memset(void *dst, int val, int size);
@@ -23,7 +23,7 @@ int textHeight(const char *s);
 int creditsCalcTextWave(int y);
 void textPrint(int *px, int *py, const char *s, int col);
 void textOutline(int x, int y, const char *s, int col, int outline);
-
+#include "../../include/timer.h"
 CreditsPreloadTex *preloadGetTexName(const char *name);
 unsigned int newrnd(void);
 extern unsigned int ucode_loadgif[6];
@@ -75,7 +75,7 @@ void creditsTextTick(void);
 
 extern LocalizedCreditsTextEntry creditsText[];
 extern const char **languages[];
-extern int cur_language;
+
 CreditsTextEntry creditsTextData[183] __asm__("creditsText") __attribute__((section(".data"))) = {
 	{0x00000000, 0x00000000, 0x00000000, 0x00000004, 0x00000000, 0.0f, 0.0f},
 	{0x00000004, 0x80808080, 0x00000080, 0x00000002, 0x000001f2, 0.0f, 0.0f},
@@ -540,7 +540,7 @@ void creditsBgReset(void)
 	randomsinewavetime = 0.0f;
 	randomsinewaveintensity = 0.0f;
 }
-extern int gameframe;
+
 float sinf(float);
 float cosf(float);
 double sqrt(double);

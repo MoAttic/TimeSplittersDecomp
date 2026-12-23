@@ -1,18 +1,18 @@
 #include "../../include/mmfile_layout.h"
 #include "../../include/mmfile.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mmfile.c. */
-
-extern int cur_language;
+#include "../../include/boss.h"
+#include "../../include/game_libc.h"
 extern int **languages[];
 extern unsigned char *mmtempbuffer;
-extern int lvlevelnum;
+#include "../../include/lv.h"
+#include "../../include/mem.h"
 
-extern char *strncpy(char *dst, const char *src, unsigned int n);
 extern void preloadAddFile(const char *name, void *arg);
 extern void *memset(void *s, int c, unsigned int n);
 extern FilePreloadReq *preloadGetFile(const char *name);
-extern void *memcpy(void *dst, const void *src, unsigned int n);
-extern void *memAlloc(int size, int eter);
+
+
 
 #ifdef VERSION_US_1_1
 BuiltinMap builtinmaps[10] __attribute__((section(".data"))) = {

@@ -1,5 +1,5 @@
 #include "../../include/trig.h"
-extern float sinf(float x);
+#include "../../include/libm_math.h"
 float g_SinTable[2048] __attribute__((section(".data"))) = {0};
 
 /**

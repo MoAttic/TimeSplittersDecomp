@@ -1,17 +1,17 @@
 #include "../../include/image_layout.h"
 #include "../../include/image.h"
 /* TimeSplitters (USA) v2.00, em/image.c. */
-
-extern int PowerOf2(int x);
+#include "../../include/game_libc.h"
+#include "../../include/libc_stdio.h"
 extern int fileSize(const char *filename);
 extern void fileLoadTo(const char *filename, void *buf, int size);
 extern void bcopy(const void *src, void *dst, int len);
-extern void exit(int status);
-extern void *memcpy(void *dst, const void *src, unsigned int n);
+#include "../../include/libgcc2.h"
+#include "../../include/misc.h"
 extern void *memset(void *s, int c, unsigned int n);
 extern void *memAlloc(unsigned int size, int align);
 extern void memFree(void *ptr);
-extern int sscanf(const char *str, const char *fmt, ...);
+
 
 extern unsigned char scratchbuffer[];
 static unsigned char *bigbuffer = 0;

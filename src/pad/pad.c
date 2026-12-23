@@ -1,8 +1,8 @@
 #include "../../include/pad.h" /* TimeSplitters (USA) v2.00, pad/pad.c. */
+#include "../../include/types.h"
+#include "../../include/boss.h"
+#include "../../include/lv.h"
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
 #include "../../include/pad_layout.h"
 
 typedef struct {
@@ -32,8 +32,8 @@ typedef struct {
 } Route;
 
 
-extern int restart;
-extern int lvlevelnum;
+
+
 extern PadGameParms curgameparms;
 
 int sprintf(char *s, const char *fmt, ...);
@@ -501,8 +501,8 @@ int counthallpads(int hall) {
     return count;
 }
 
-extern char padFlagOneFmt[];
-extern char padFlagZeroFmt[];
+
+
 int sprintf(char *s, const char *fmt, ...);
 /**
  * Writes the pad flag bits as text, highest bit first.
@@ -543,7 +543,7 @@ void padTogglePadFlag(Pad *p, int flag) {
 
 typedef struct { int x0, x1, xc, w, hw, y0; } PiWindow;
 extern PiWindow window;
-extern char padInfoFmt[];
+
 void textPrint(int *x, int *y, char *s, int col);
 /**
  * Draws the info text of a pad on the screen.
@@ -607,7 +607,7 @@ void linkDisable(int idx) {
 }
 
 
-extern float padTwinMaxDist[];
+
 /**
  * Finds the closest pad with matching flags inside a hall. Gives up beyond the twin plug distance
  * limit.
@@ -866,7 +866,7 @@ void padCheckLinks(void) {
     }
 }
 
-extern char padHeader[], padCounts[], padList[], padRecord[], linkList[], linkRecord[], padBackupFmt[];
+
 void *malloc(unsigned int size);
 void free(void *p);
 unsigned int strlen(const char *s);
@@ -1448,7 +1448,7 @@ int routeCalc(int from, int to, int *out, int max) {
     return count;
 }
 
-extern float padClosestMaxDist[];
+
 /**
  * Finds the pad nearest a position.
  *
@@ -1479,7 +1479,7 @@ int closestpad(float *pos, float mindist) {
     return besti;
 }
 
-extern float padListMaxDist[];
+
 /**
  * Finds the pad of a list that is nearest a position.
  *

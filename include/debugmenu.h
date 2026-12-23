@@ -57,4 +57,26 @@ void debugmenuTick(void);
 void debugmenuGfx(void);
 void debugmenuEnd(void);
 
+extern int invincible;
+extern int invisible;
+extern const char matrixText[] __attribute__((aligned(8)));
+extern int padlinkedit;
+extern int propedit;
+extern const char sdata_cheats[];
+extern const char sdata_exit[];
+extern const char sdata_off[];
+extern const char sdata_q[];
+extern const char sdata_tests[];
+extern int turtlecpu;
+extern int turtlegs;
+extern const char unknownText[] __attribute__((aligned(8)));
+extern const char viewPropText[9] __attribute__((aligned(8)));
+extern int viewbg;
+extern int viewfloors;
+extern int viewguns;
+extern int viewportalrects;
+extern int viewportals;
+extern int viewvolumes;
+extern int viewwalls;
+
 #endif

@@ -1,7 +1,7 @@
 #include "../../include/quaternion.h" /* TimeSplitters (USA) v2.00, util/quaternion.c. */
-extern float sinf(float x);
-extern float cosf(float x);
-extern float sqrtf(float x);
+#include "../../include/libm_math.h"
+
+
 
 /**
  * Builds a quaternion for a rotation about x.
@@ -109,7 +109,7 @@ void quaternionToMatrix(float m[4][4], float *q)
 }
 
 
-extern float acosf(float x);
+
 #define VU_COPY(d, s) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(s))
 #define VU_SUBSQ(d, a, b) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvsub.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(a), "r"(b))
 #define VU_ADDSQ(d, a, b) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvadd.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(a), "r"(b))

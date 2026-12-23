@@ -1,6 +1,8 @@
 #ifndef FRONT_MPG_LAYOUT_H
 #define FRONT_MPG_LAYOUT_H
 
+#include "types.h"
+
 typedef struct {
     void *tick;
     void *draw;

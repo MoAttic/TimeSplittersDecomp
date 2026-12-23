@@ -1,6 +1,6 @@
 #include "../../include/challenge.h" /* TimeSplitters (USA) v2.00, game/challenge.c. */
-
-
+#include "../../include/boss.h"
+#include "../../include/game.h"
 
 
 
@@ -37,9 +37,9 @@ typedef struct {
 #include "../../include/challenge_layout.h"
 
 extern GameParms curgameparms;
-extern int challengescore;
-extern int leveltime;
-extern int gameframe;
+
+
+
 extern ChallengeDef challengedefs[27];
 
 /**
@@ -121,10 +121,10 @@ int challengeIsBestScore(void) {
 }
 
 extern char **languages[];
-extern int cur_language;
-extern char scoreCountFormat[];
-extern char challengeKillsFormat[];
-extern char challengeHealthFormat[];
+
+
+
+
 char *vafmt(char *fmt, ...);
 char *gameFormatTime(int ticks);
 
@@ -208,7 +208,7 @@ int GetChallengeTimeLeft(void) {
 }
 
 extern char **languages[];
-extern int cur_language;
+
 
 #if defined(VERSION_US_1_1)
 __asm__(".pushsection .rodata\n.set challengeKillsFormat, . + 4\n.set challengeHealthFormat, . + 20\n.popsection");
@@ -229,8 +229,8 @@ __asm__(
 #endif
 
 extern unsigned char *chrinfo;
-extern char scoreCountFormat[];
-extern char scoreAccuracyFormat[];
+
+
 char *vafmt(char *fmt, ...);
 float StatsGet(int stat, int player);
 int bgAmountGlassLeft(void);
@@ -239,9 +239,9 @@ int teamGetScore(int team);
 
 #ifdef VERSION_US_1_1
 extern const char accuracyLabel[];
-extern const char glassLeftLabel[];
-extern const char barrelsLeftLabel[];
-extern const char teamScoreLabel[];
+
+
+
 __asm__(".pushsection .sdata\n.set scoreCountFormat, challengeSdataEnd - 24\n"
         ".set accuracyLabel, challengeSdataEnd - 16\n.set scoreAccuracyFormat, challengeSdataEnd - 8\n.popsection\n"
         ".pushsection .rodata\n.set glassLeftLabel, challengeRodataEnd - 496\n"
@@ -422,7 +422,7 @@ void hudMessage(int player, const char *message);
 int soundStart(int sound, float *position);
 
 #ifdef VERSION_US_1_1
-extern const char challengeHurryMessage[];
+
 __asm__(".set challengeHurryMessage, challengeRodataEnd - 96");
 #endif
 

@@ -1,16 +1,16 @@
 #include "../../include/inflate.h" /* TimeSplitters (USA) v2.00, file/inflate.c. */
-extern void exit(int code);
-extern void *memcpy(void *dst, const void *src, unsigned int n);
+#include "../../include/game_libc.h"
+#include "../../include/libgcc2.h"
 extern unsigned char scratchbuffer[];
 
 struct huft;
 extern int huft_build(unsigned int *, unsigned int, unsigned int, unsigned short *, unsigned short *, struct huft **, int *);
-extern int inflate_codes(void *, void *, int, int);
-extern int inflate_stored(void);
-extern int inflate_fixed(void);
-extern int inflate_dynamic(void);
-extern int inflate_block(int *e);
-extern void GetHeader(void);
+
+
+
+
+
+
 
 unsigned int border[20] __attribute__((section(".data"))) = {
 	16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15, 0
@@ -40,16 +40,16 @@ unsigned short mask_bits[20] __attribute__((section(".data"))) = {
 int lbits __attribute__((section(".sdata"))) = 9;
 int dbits __attribute__((section(".sdata"))) = 6;
 
-extern unsigned int spadalloc;
-extern unsigned char *inbuf;
-extern int inptr;
-extern unsigned int insize;
-extern unsigned char *slide;
-extern unsigned int outcnt;
-extern int bytes_out;
-extern unsigned char *bufferout;
+
+
+
+
+
+
+
+
 extern unsigned int bb;
-extern unsigned int bk;
+
 
 __asm__(
 	".pushsection .sbss,\"aw\",@nobits\n"

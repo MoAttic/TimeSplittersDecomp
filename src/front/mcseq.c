@@ -3,7 +3,7 @@ typedef struct {
 	int x0, x1, xc, w, hw;
 	int y0, y1, yc, h, hh;
 } Window;
-
+#include "../../include/boss.h"
 typedef struct {
 	int index;
 	void *pages;
@@ -14,26 +14,26 @@ typedef struct {
 	int nextpage_idx;
 	void *nextpage;
 } FrontDef;
-
+#include "../../include/game_libc.h"
 typedef struct {
 	void (*tick)(void *);
 	void (*draw)(void *);
 	int unk08;
 	int unk0c;
 } PageDef;
-
+#include "../../include/joy.h"
 #include "../../include/mcseq_layout.h"
-
+#include "../../include/mcard.h"
 extern Window window;
 extern FrontDef *front;
-extern int cur_language;
+#include "../../include/signon.h"
 extern char **languages[];
-
-extern int joyMtapGetSlots(int port);
+#include "../../include/sprintf.h"
+#include "../../include/window.h"
 extern int strlen(const char *s);
-extern int sprintf(char *buf, const char *fmt, ...);
-extern char *strcpy(char *dst, const char *src);
-extern char *strncpy(char *dst, const char *src, unsigned int n);
+
+
+
 extern void zoomboxSet(int id, int *rect, int speed);
 extern void frontPageSet(int idx, void *page);
 extern char *mcseqSlotMakeName(int card);
@@ -161,22 +161,22 @@ char *mcseqSlotGetShortName(void) {
 #endif
 }
 
-extern int mcardGetResult(void);
-extern void mcardCheckCards(void *, void *, void *);
-extern void mcardSelectCard(int, int);
-extern void mcardFormat(void);
-extern void mcardFileExists(const char *);
-extern void mcardGetEntSpace(char *, int *);
-extern void mcardMkdir(int, int, int);
-extern void mcardCheckDir(int);
-extern void mcardFileRead(const char *, void *, int, int);
-extern void mcardFileWrite(const char *, void *, int, int, int);
-extern int mcardIconClusters(int);
-extern int signonFileSize(void);
+
+
+
+
+
+
+
+
+
+
+
+
 extern int mmfileMaxSize(void);
-extern int strncmp(const char *, const char *, unsigned int);
+
 extern char *vafmt(const char *, ...);
-extern int joyNewBut(int);
+
 extern int soundStart(int, int);
 extern char formatMessage[128] __asm__("msg.100");
 extern char cardText[], optionPath[], formatChoice[];
@@ -520,9 +520,9 @@ extern McZoomBox zoomboxes[];
 extern unsigned int menuitem_fgcol;
 extern unsigned int menuitem_bgcol;
 extern unsigned char flashalpha;
-extern void windowSet(int x, int y, int w, int h);
+
 extern void dlSetClip(int x0, int y0, int x1, int y1);
-extern void windowGfx(void);
+
 extern void zoomboxGfx(int n);
 extern int textHeight(char *s);
 extern void guiDrawFormattedText(char *text, int unused, int y, int font, unsigned int col1, unsigned int col2);
@@ -593,8 +593,8 @@ typedef struct {
 
 extern MenuItem mi_msg, mi_card;
 extern void std_menuitemmake(McMenuBox *, short *, MenuItem *);
-extern int joyNewBut(int);
-extern void joyClearAll(int);
+
+
 extern int soundStart(int, int);
 extern int textWidth(char *);
 

@@ -1,6 +1,6 @@
 #include "../../include/ilink.h"
-extern int lvnumplayers;
-
+#include "../../include/joy.h"
+#include "../../include/lv.h"
 /**
  * Creates the link module. Does nothing because i.Link is not used.
  */
@@ -15,7 +15,7 @@ void ilinkConnect(void)
 {
 }
 
-extern void joyTick(void);
+
 
 /**
  * Ticks the link, which only polls the joypads here.

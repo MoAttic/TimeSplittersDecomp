@@ -1,15 +1,15 @@
 #include "../../include/starfield_layout.h"
 #include "../../include/starfield.h"
 /* TimeSplitters (USA) v2.00, fx/starfield.c. */
-extern int lvlevelnum;
-extern unsigned int newrnd(void);
+#include "../../include/lv.h"
+#include "../../include/rnd.h"
 extern void preloadAddTexName(const char *name, void *arg);
-
+#include "../../include/timer.h"
 const float spacefirestart[3] = { -20.0f, -10.0f, 90.0f };
 
 extern Star stars[200];
-extern const char starfield_tex1[];
-extern const char starfield_tex2[];
+
+
 
 /**
  * Preloads the textures used by the star field.
@@ -39,7 +39,7 @@ void setStar(int i)
 
 StarTexture *preloadGetTexName(const char *);
 extern const float fireOrigin[3] __asm__("spacefirestart");
-extern int starfieldtexnum, spacefiretexnum;
+
 
 /**
  * Restarts the star field and places every star.
@@ -297,7 +297,7 @@ __asm__(
 );
 
 extern const StarOrigin starOrigin11, starOrigin47, starOrigin16;
-extern float updateframesf;
+
 extern Fire spacefires[50];
 int isroomvisible(int room);
 int dlSetZB(int mode);

@@ -27,4 +27,10 @@ void animReset(void);
 void animMake(void);
 void animTest(void *object);
 
+extern float animMTX[][16];
+extern int animMTX_offset;
+extern int animMTX_stackpos;
+extern void *animMTXarray;
+extern int animRightTag[];
+
 #endif

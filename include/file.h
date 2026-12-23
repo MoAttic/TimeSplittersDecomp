@@ -16,4 +16,6 @@ void packfileRestart(void);
 void packfileReset(void);
 void packfileEnd(void);
 
+extern const char packHostPrefix[];
+
 #endif

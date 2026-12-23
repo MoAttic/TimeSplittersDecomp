@@ -1,13 +1,13 @@
 /* TimeSplitters (USA) v2.00, hud/hud.c. */
-
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
+#include "../../include/types.h"
+#include "../../include/boss.h"
+#include "../../include/enemy.h"
+#include "../../include/hud.h"
 #include "../../include/hud_layout.h"
 #include "../../include/hud.h"
 typedef signed char i8;
-
-
+#include "../../include/lv.h"
+#include "../../include/timer.h"
 typedef struct {
     int x0, x1, xc, w, hw;
     int y0, y1, yc, h, hh;
@@ -31,19 +31,19 @@ typedef struct {
 
 
 extern u8 flashalpha;
-extern int txbag;
+
 extern HudTeamData teamdata[];
 extern HudTexBuf *thistexbuf;
 extern unsigned char fontflags;
 extern HudFont *curfont;
-extern int updateframesi;
+
 extern HudParms hudparms[4];
 extern HudPlayer *currentplayer;
 extern HudWindow window;
-extern float bludangle __attribute__((section(".sbss")));
+
 extern int curgameparms[];
-extern char *bagiconfiles[];
-extern char bagIconPathFormat[];
+
+
 char *vafmt(char *fmt, ...);
 char *strncpy(char *dst, const char *src, unsigned int n);
 void hudRestart(void);
@@ -66,7 +66,7 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x30\
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x40\n.set hudBloodTexName, . + 0x60\n.set hudSpotTexName, . + 0x80\n.popsection");
 #endif
 #if defined(VERSION_US_1_1)
-extern char hudBagTimeLabel[];
+
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set hudBagTimeLabel, . + 0x178\n.popsection");
 #endif
 #ifdef VERSION_EU
@@ -74,10 +74,10 @@ __asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_00a0.s\"");
 #else
 __asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_00b0.s\"");
 #endif
-extern char hudBaseFormat[];
+
 __asm__(".pushsection .sdata,\"aw\",@progbits\n.set hudBaseFormat, . + 0x28\n.popsection");
 #ifdef VERSION_US_1_1
-extern char hudScoreLabel[];
+
 __asm__(".pushsection .sdata,\"aw\",@progbits\n.set hudScoreLabel, . + 0x30\n.popsection");
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.0000_0038.s\"");
 #else
@@ -101,10 +101,10 @@ char *hudGetBagIconFileName(int index) {
 }
 HudTexName *preloadGetTexName(char *name);
 void *memset(void *s, int c, unsigned int n);
-extern char hudBloodTexName[], hudSpotTexName[];
-extern int txblood, txspot, bagicon;
-extern int txammo[15];
-extern char *txfilenames[15];
+
+
+
+
 #ifdef VERSION_US_1_1
 typedef struct { int pad, left, right, unused; } HudCombo;
 #else
@@ -114,7 +114,7 @@ typedef struct { int pad; char *icon; } HudAmmo;
 extern HudGun guns[];
 extern HudCombo guncombos[];
 extern HudAmmo ammoinfo[];
-extern int ti1[4], ti2[4], lvlevelnum;
+
 void preloadAddTexName(char *name, int *options);
 int *lvGetGunComboNums(void);
 int *challengeGetSetup(void);
@@ -490,7 +490,7 @@ void drawTitleBox(int num, int x, int y, int w, int h, u32 bg) {
 
 float *enemyGetBase(int);
 int enemyGetNumBases(void);
-extern int cur_language;
+
 extern char **languages[];
 extern int tickframenum;
 
@@ -1014,7 +1014,7 @@ typedef struct {
 } RadarPair;
 
 extern RadarChr *chrinfo;
-extern int lvnumplayers, numactivechars, numPickupBags;
+
 extern struct { int pad; RadarProp *prop; } bagspawn[];
 #ifdef VERSION_US_1_1
 extern RadarSpot spots[] __asm__("spots.156");

@@ -1,6 +1,8 @@
 #ifndef SOUND_H
 #define SOUND_H
 
+#include "types.h"
+
 #include "sound_layout.h"
 
 void soundMake(void);
@@ -29,5 +31,7 @@ int soundStartLoop(int snd, float *pos);
 int soundStartLoopRange(int snd, float *pos, float dist);
 void soundSetLoopPos(int ch, float *pos);
 void soundAddPreLoad(int snd);
+
+extern float s_sdata_fltmax[];
 
 #endif

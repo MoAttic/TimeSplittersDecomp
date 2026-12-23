@@ -14,4 +14,19 @@ void zbtestAdvanceDrawPtr(void);
 void zbtestCopyZB(void);
 void zbtestDoTest(void);
 
+extern int CurrentAddIndex;
+extern int addptr;
+extern int drawptr;
+extern int glowtexnum;
+extern const char *glowtextures[];
+extern int gs_simagenum;
+extern int li3;
+extern volatile int li4;
+extern int numflarefx;
+extern int numglows;
+extern int numtorches;
+extern int testptr;
+extern const char torchTextureName[];
+extern void *zbuffer;
+
 #endif

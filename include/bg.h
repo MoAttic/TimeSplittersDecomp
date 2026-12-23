@@ -3,6 +3,7 @@
 
 
 #include "bg_layout.h"
+#include "mm_types.h"
 /* The background collision tests of bg.c. */
 
 int bgLineTest(int start, const float origin[3], const float delta[3], int mode, float *hit,
@@ -41,5 +42,38 @@ void bgGlassMoveTestRoom(int chrnum, int room, const float pos[3], const float d
 void bgProcessGlasshits(void *prop, int numhits, float *tint, float damage);
 int bgAmountGlassLeft(void);
 void bgTick(void);
+
+extern const char bgLevelFileFormat[];
+extern const float bgLineLimit[];
+extern const BgLineVector bgLineUp[];
+extern const BgPoint bgMaxStart;
+extern const BgPoint bgMinStart;
+extern int bgNumPortals;
+extern int bgNumRooms;
+extern int bgNumVolumes;
+extern char bgTileObFormat[];
+extern char bgTilePadFormat[];
+extern float bottomfrac;
+extern int freepointindex;
+extern int glasshitreverse;
+extern BgGlassHit glasshits[];
+extern float leftfrac;
+extern BgPortal **levelportals;
+extern BgRoom *levelrooms;
+extern void *leveltextures;
+extern BgVolume *levelvolumes;
+extern LightType lighttypes[];
+extern int maxlevel[];
+extern int numeachtile[21];
+extern unsigned char port_levelrooms[][200];
+extern int port_numrooms[];
+extern void *portaldata;
+extern float rightfrac;
+extern BgRoomBB *roombb;
+extern RoomData *roomdata[];
+extern unsigned short roomseals[];
+extern void *roomstack;
+extern float topfrac;
+extern BgClipVertex *tpd;
 
 #endif

@@ -1,6 +1,8 @@
 #ifndef GAME_LAYOUT_H
 #define GAME_LAYOUT_H
 
+#include "types.h"
+
 typedef struct {
     int players, local, bots, numteams;
     u8 teams[33], values[15];

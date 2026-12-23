@@ -7,27 +7,27 @@ typedef struct {
 	unsigned char *mem;
 	void *entries;
 } PackFile;
-
+#include "../../include/boss.h"
 typedef struct {
 	char name[48];
 	int off;
 	int size;
 	int inflated;
 } PackEntry;
-
+#include "../../include/filestub.h"
 extern void *malloc(unsigned int size);
-extern void *memAllocAlign64(int size, int flags);
-extern void exit(int code);
-extern int sceOpen(const char *name, int flags);
-extern int sceLseek(int fd, int off, int whence);
-extern int sceClose(int fd);
-extern int sceWrite(int fd, void *buf, int size);
+#include "../../include/game_libc.h"
+#include "../../include/kprintf.h"
+#include "../../include/libgcc2.h"
+#include "../../include/lv.h"
+#include "../../include/mem.h"
+#include "../../include/mm_files.h"
 extern int fileInflate(void *src, int dst_off, void *dst);
-extern void *memcpy(void *dst, const void *src, unsigned int n);
+#include "../../include/sifcmd.h"
 
-extern int displayallfileops;
-extern int lvlevelnum;
-extern int restart;
+
+
+
 
 static const char rodata_err[] __attribute__((section(".rodata"))) = "read failed - error=%08x\n";
 static const char rodata_r1[] __attribute__((section(".rodata"))) = "Read retry 1\n";
@@ -52,13 +52,13 @@ PackEntry *packfileSeek(const char *name);
 int fileLoadTo(const char *name, void *dst, int size);
 void pause(void);
 
-extern void FlushCache(int mode);
+
 extern int sceCdRead(unsigned int lsn, unsigned int sectors, void *buf, void *mode);
 extern int sceCdSync(int mode);
 extern int sceCdGetError(void);
-extern int scePrintf(const char *fmt, ...);
+
 extern void bcopy(const void *src, void *dst, int n);
-extern void sceSifWriteBackDCache(void *addr, int size);
+
 /**
  * Reads bytes from the disc by sector into memory, retrying on errors. Reads whole 2048 byte
  * sectors first, then the remainder.
@@ -145,7 +145,7 @@ typedef struct {
 	unsigned int size;
 } PackHdr;
 extern int SCEECdSearchFile(void *fp, const char *name);
-extern void *memAlloc(int size, int flags);
+
 /**
  * Opens a pack file from disc, reads its table and registers it for lookups.
  *
@@ -218,9 +218,9 @@ void packfileLoad(const char *name, int level, int flags)
 	}
 }
 
-extern int strcmp(const char *left, const char *right);
-extern char *strncpy(char *dst, const char *src, unsigned int n);
-extern const char packHostPrefix[];
+
+
+
 
 /**
  * Looks up a file name in the loaded packs. Names that start with the host prefix are not searched

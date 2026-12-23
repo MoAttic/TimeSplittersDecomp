@@ -18,4 +18,13 @@ void frontTick(void);
 void frontGfx(void);
 void frontEnd(void);
 
+extern GVDisp disp_none[2];
+extern GVDisp disp_off[2];
+extern GVDisp disp_onoff[3];
+extern FrontDef frontdefs[4];
+extern char gvFmtFloat[];
+extern char gvFmtFloatName[];
+extern char gvFmtInt[];
+extern char gvFmtIntName[];
+
 #endif

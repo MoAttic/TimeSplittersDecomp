@@ -3,26 +3,26 @@ typedef struct {
 	const char *name;
 	int lvl;
 } LevelEntry;
-
+#include "../../include/boss.h"
 typedef struct {
 	int x0, x1, xc, w, hw;
 	int y0, y1, yc, h, hh;
 } Window;
-
+#include "../../include/joy.h"
 extern Window window;
-extern int joyNewBut(int pad);
+
 extern void dlSetBlend(int mode);
 extern void textPrint(int *x, int *y, const char *str, unsigned int col);
 
 extern int curselect;
 extern int numlevels;
-extern int lvend;
-extern const char textbox_dash[];
+
+
 extern const char frontred_title[];
 extern LevelEntry levels[6];
 
 #ifdef VERSION_EU
-extern const char frontred_dash[];
+
 #endif
 
 #ifdef VERSION_US_1_1

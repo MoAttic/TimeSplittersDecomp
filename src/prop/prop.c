@@ -1,11 +1,11 @@
 /* TimeSplitters (USA) v2.00, prop/prop.c. */
-
+#include "../../include/boss.h"
 #include "../../include/prop_layout.h"
 #include "../../include/prop.h"
-
-
-
-
+#include "../../include/debugmenu.h"
+#include "../../include/game.h"
+#include "../../include/lv.h"
+#include "../../include/timer.h"
 
 
 
@@ -82,25 +82,25 @@
 
 
 extern int curgameparms[];
-extern int restart;
-extern int lvlevelnum;
-extern int lvnumplayers;
-extern int num_props;
-extern int num_deleted_props;
-extern Prop *levelprops;
-extern void *leveldoors;
-extern void *levelcars;
-extern void *levelremotes;
-extern void *levelchrremotes;
-extern PropHead *levelheads;
-extern unsigned char *levelgfxpointers;
-extern int numgfxpointers;
-extern void *levelpickups;
-extern int headused[15];
-extern int tmpPickupDataUsed[];
-extern int corpseDataUsed[];
-extern int controlPanelActivated;
-extern int s_PropWallMem[];
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -112,7 +112,7 @@ extern int s_PropWallMem[];
 
 
 extern PropDef proptable[];
-extern PropOrigBounds PropWallsFloors[];
+
 extern Prop *doors[];
 
 Prop *propNew(int id, float x, float y, float z, float yaw);
@@ -124,9 +124,9 @@ void preloadAddTexName(const char *name, void *arg);
 
 
 PickupPreloadTexture *preloadGetTexName(const char *name);
-extern const char pickupPositionTexture[];
-extern int num_pickuppos;
-extern int pickuppos_texnum;
+
+
+
 void propRestartWallMem(void);
 void preloadAddOb(int obnum, int arg);
 void propDelete(Prop *p);
@@ -148,15 +148,15 @@ void obInstSetOverrideStates(void *ob, int, int, int, int);
 int newrnd(void);
 void specialfxNewSpawn(int type, float *pos, int rnd, int, Prop *p);
 
-extern int viewbg;
-extern Prop *p_roomprops[213][100];
-extern int p_numroomprops[214];
-extern Prop *s_PropsDoCollisionsCanPush[300];
-extern Prop *s_PropsDoCollisionsCanNotPush[300];
-extern int s_NumPropsDoCollisionsCanPush;
-extern int s_NumPropsDoCollisionsCanNotPush;
-extern int s_NumDeletedPropsDoCollisionsCanPush;
-extern int s_NumDeletedPropsDoCollisionsCanNotPush;
+
+
+
+
+
+
+
+
+
 
 __asm__(".include \"asm/data/prop/prop.c.0/data.s\"");
 #ifdef VERSION_US_1_1
@@ -326,10 +326,10 @@ void propDump(const Prop *props, int count) {
     }
 }
 extern int max_props, numdoors, numcars, numremotes, numpickups;
-extern int lastreactionframenum;
-extern unsigned char tmpPickupData[2400];
-extern int tmpPickupDataProp[20], tmpPickupDataFramenum[20];
-extern unsigned char corpseData[480];
+
+
+
+
 void *memset(void *dst, int value, unsigned int size);
 
 /**
@@ -366,7 +366,7 @@ void propRestart(void) {
     lastreactionframenum = 0;
     propRestartWallMem();
 }
-extern unsigned char headrelocated[80];
+
 
 /**
  * Allocates the level prop tables and initializes wall and floor data when a level loads.
@@ -539,9 +539,9 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set propWallMin, propKeyEntryFormat - 0x18\n"
         ".set propWallMax, propKeyEntryFormat - 0x14\n"
         ".popsection");
-extern float propWallsPi;
-extern float propWallMin[];
-extern float propWallMax[];
+
+
+
 void matrixTransRotY(float *matrix, float x, float y, float z, float angle);
 void matrixVecMulAligned(float *matrix, float *vector);
 
@@ -621,7 +621,7 @@ void propCalculateWalls(Prop *p, int animated) {
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set propFloorsPi, pivotPi - 8\n"
         ".popsection");
-extern float propFloorsPi;
+
 void matrixVecMul(float *matrix, float *vector);
 
 /**
@@ -709,7 +709,7 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set propOriginalMin, propBoundsMin - 8\n"
         ".set propOriginalMax, propBoundsMax - 8\n"
         ".popsection");
-extern const float propOriginalMin[], propOriginalMax[];
+
 
 /**
  * Computes the original wall and floor data and bounds of a prop model.
@@ -915,8 +915,8 @@ usePart:
     bounds->floors[count] = 0;
 }
 
-extern const float propBoundsMin[], propBoundsMax[];
-extern float s_PropCentrePos[][3];
+
+
 void matrixRotY(float matrix[4][4], float angle);
 
 /**
@@ -1188,7 +1188,7 @@ void initDamagedProps(Prop *p);
 __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".set propPartCases, . - 0x140\n"
         ".popsection");
-extern void *propPartCases[];
+
 
 /**
  * Creates a prop of a type at a position, reusing a deleted slot when possible.
@@ -1560,7 +1560,7 @@ int getPropViewportDrawFlags(void) {
     }
     return 0;
 }
-extern const char propKeyFilename[], propKeyEntryFormat[], propKeyBackupFormat[];
+
 void *malloc(unsigned long size);
 void free(void *pointer);
 unsigned int strlen(const char *string);
@@ -1604,8 +1604,8 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".set propEditHeaderProps, propKeyFilename + 0xe0\n"
         ".set propEditEntryFormat, propKeyFilename + 0x100\n"
         ".popsection");
-extern const char propEditFilenameFormat[], propEditHeaderMacros[], propEditHeaderKey[];
-extern const char propEditHeaderCount[], propEditHeaderProps[], propEditEntryFormat[];
+
+
 
 /* The R5900 three operand madd, which the mips4 assembler does not know. */
 __asm__(".macro madd d,s,t\n"
@@ -1759,7 +1759,7 @@ int remoteGetPivoteOffset(Prop *p) {
     }
     return part->offset + 12;
 }
-extern const float pivotPi;
+
 void matrixRotY(float matrix[4][4], float angle);
 void matrixVecRotAligned(float matrix[4][4], float *vector);
 
@@ -1824,7 +1824,7 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set remoteMargin, pivotPi + 4\n"
         ".set remotePi, pivotPi + 8\n"
         ".popsection");
-extern float remoteMargin, remotePi;
+
 
 /**
  * Creates a remote controlled prop such as a turret with its limits and owner.
@@ -1958,7 +1958,7 @@ void doorActivate(Prop *p) {
 }
 void obInstSetAnim(void *ob, int anim, float speed);
 extern Prop *doors[];
-extern const float doorTravel280, doorTravel170, doorTravel171, doorTravel172;
+
 
 /**
  * Creates a door prop and sets its travel, origin and handler.
@@ -2062,7 +2062,7 @@ setMovement:
 Prop *gunNew(int id, float x, float y, float z, float yaw) {
     return propNew(id, x, y, z, yaw);
 }
-extern const float roomSearchMargin;
+
 int moveFindRoom(float *position, float horizontalMargin, float verticalMargin);
 int bgRoomBBIntersection(float *bounds, int *rooms, int max);
 
@@ -2297,7 +2297,7 @@ int propChrCanPickupBag(BagChr *chr, BagHolder *bag) {
 }
 
 
-extern int gameframe;
+
 extern float g_SinTable[];
 void obInstSetAnim(void *ob, int anim, float speed);
 void matrixTrans(void *m, float x, float y, float z);
@@ -2380,9 +2380,9 @@ void lobsterPropTick(Prop *p) {
 #define PICKUP_FADE 90.0f
 #endif
 
-extern int updateframesi;
-extern float updateframesf;
-extern int cur_language;
+
+
+
 extern const char **languages[];
 extern PickupTickPad *pickupLevelPads __asm__("levelpads");
 extern PickupChr *pickupChrs __asm__("chrinfo");
@@ -2395,7 +2395,7 @@ extern PickupCombo pickupCombos[] __asm__("guncombos");
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set pickupGotFormat, propKeyEntryFormat + 0x10\n"
         ".popsection");
-extern const char pickupGotFormat[];
+
 #endif
 
 void pickupPropDelete(Prop *p);
@@ -2807,8 +2807,8 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".pushsection .sdata,\"aw\",@progbits\n"
         ".set bagDropScoredText, propKeyBackupFormat + 0x28\n"
         ".popsection");
-extern const char bagDropTeamNames[];
-extern const char bagDropScoredFormat[], bagDropIndirectText[], bagDropScoredText[];
+
+
 #else
 
 
@@ -2818,9 +2818,9 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set bagDropPairFormat, propKeyBackupFormat + 8\n"
         ".set bagDropTeamText, propKeyBackupFormat + 16\n"
         ".popsection");
-extern const char bagDropTeamText[];
-extern const char bagDropPairFormat[];
-extern int cur_language;
+
+
+
 extern const char **languages[];
 #endif
 #ifdef VERSION_EU
@@ -2929,9 +2929,9 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
 extern AimPlayer *players;
 void playerMessage(AimPlayer *player, const char *message);
 #ifdef VERSION_US_1_1
-extern const char bagSecuredTeamText[], bagSecuredPlayerText[];
+
 #else
-extern int cur_language;
+
 extern const char **languages[];
 #endif
 
@@ -2967,7 +2967,7 @@ void bagSecuredMessage(BagChr *character) {
 
 
 
-extern float updateframesf;
+
 void transformHead(ObInstance *ob, void *parts, void *matrices);
 int soundDelayStartEx(int snd, float *pos, int vol, int delay);
 
@@ -3048,8 +3048,8 @@ Prop *headPropNew(Prop *source, float *velocity) {
 
 
 
-extern float updateframesf;
-extern int headtick;
+
+
 float sqrtf(float x);
 
 #ifdef VERSION_EU
@@ -3302,8 +3302,8 @@ void headPropTick(Prop *p) {
 }
 __asm__(".purgem sqrt.s");
 void matrixTrans(void *m, float x, float y, float z);
-extern int updateframesi;
-extern float updateframesf;
+
+
 
 /* On the R5900 the float compare can follow these zero moves immediately. */
 __asm__(".macro mtc1 source, destination\n"
@@ -3522,8 +3522,8 @@ float remoteGetStandAngle(Prop *p, const float *position) {
 extern RTPlayerSlot *rtPlayers __asm__("players");
 extern char *rtChrinfo __asm__("chrinfo");
 extern RTFront *rtFront __asm__("front");
-extern int updateframesi;
-extern float updateframesf;
+
+
 float tanf(float x);
 float anglediff(float a, float b);
 int ilinkGetNumLocalPlayers(void);
@@ -4064,7 +4064,7 @@ __asm__(".purgem mtc1");
 
 extern ChrTickGun chrTickGuns[] __asm__("guns");
 extern int chrTickNumActiveChars __asm__("numactivechars");
-extern int lvnumplayers;
+
 void obInstSetOverrideCol(void *ob, float alpha, int r, int g, int b);
 int gunIsPunching(void *chr);
 int gameGetRankTeam(int team);
@@ -4377,7 +4377,7 @@ void chrPropTick(Prop *p) {
 __asm__(".purgem sqrt.s");
 
 
-extern float updateframesf;
+
 extern float g_SinTable[2048];
 void matrixVecMul(float *matrix, float *vector);
 void matrixTransRotY(float *matrix, float x, float y, float z, float angle);
@@ -4517,8 +4517,8 @@ void gunPropTick(void) {
 
 extern DropPad *dropPads __asm__("levelpads");
 extern unsigned char *chrinfo;
-extern int updateframesi;
-extern float updateframesf;
+
+
 DropPadProp *enemyGetPadProp(void);
 void propDropBagOnDrop(void *chr, void *pad, Prop *p);
 
@@ -4805,9 +4805,9 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set propTickPi, pivotPi + 0xfc\n"
 #endif
         ".popsection");
-extern float propTickPi;
-extern float s_PropCentrePos[][3];
-extern int gameframe;
+
+
+
 
 
 char *memdbAlloc(int size);
@@ -5364,7 +5364,7 @@ Prop *propGetNum(int id) {
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set propLineFar, noPropFloor - 8\n"
         ".popsection");
-extern float propLineFar[];
+
 extern Prop **roomprops;
 float sqrtf(float x);
 int obInstLineTest(ObInstance *ob, float *start, float *dir, int mode, float *pos, float *normal);
@@ -5539,7 +5539,7 @@ __asm__(".purgem sqrt.s");
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set propWallFar, noPropFloor - 4\n"
         ".popsection");
-extern float propWallFar[];
+
 float sqrtf(float x);
 int moveTest(int, float *from, float *to, float height, float radius, int, int, int);
 int MoveTestWall(int *walls, int, float *box, float *pos, float radius, float height, float *dir, float *frac,
@@ -5919,7 +5919,7 @@ normalDone:
     return hitId;
 }
 __asm__(".purgem sqrt.s\n.purgem mtc1");
-extern const float noPropFloor[3];
+
 float moveFindFloorHeight(int floors, int numFloors, float *position, int *flags);
 
 /**
@@ -6088,12 +6088,12 @@ int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float 
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set propDamageLastKillFormat, propKeyEntryFormat + 0x30\n"
         ".popsection");
-extern const char propDamageLastKillFormat[];
+
 #endif
 
-extern int updateframesi;
-extern int invincible;
-extern int gameframe;
+
+
+
 extern float pdDefaultDirection[] __asm__("bd.363");
 extern float pdHandicapMods[] __asm__("handicapmods.364");
 extern PdChrDef pdChrDefs[] __asm__("chrs");
@@ -6592,7 +6592,7 @@ __asm__(".include \"asm/data/prop/prop.c.0/rodata.5848_5880.s\"");
 #else
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.5778_57b0.s\"");
 #endif
-extern const float propKillDamage[];
+
 
 void propKill(Prop *p) {
     if (p->type == 8) {
@@ -6646,9 +6646,9 @@ void pickupposReset(void) {
     pickupposRestart();
 }
 
-extern float pickuppos_xyz[][4][3];
-extern float pickuppos_st[][4][3];
-extern unsigned int pickuppos_rgba[][4];
+
+
+
 
 int pickupposAdd(float *pos) {
     int n = num_pickuppos;
@@ -6909,8 +6909,8 @@ void pickupposGfx(void) {
     dlSetZB(zb);
     dlSetBlend(blend);
 }
-extern const volatile float pickupHeightMode7, pickupHeightType8;
-extern const float pickupHeightRaised, pickupHeightDefault;
+
+
 
 static float pickupGetExtraHeight(int propNum, int pickupType) {
     if ((unsigned int)(propNum - 342) < 11 && curgameparms[18] == 7) {
@@ -7679,7 +7679,7 @@ void crateDamage(Prop *p, float damage, Prop *source, const float *position, int
 void metalcrateDamage(void) {
 }
 
-extern const volatile float baseDamageFirstThreshold, baseDamageThirdThreshold;
+
 int soundDelayStartEx(int snd, float *pos, int vol, int delay);
 
 void baseDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart,
@@ -7753,7 +7753,7 @@ effects:
         }
     }
 }
-extern const float autogunDamagePi, deergunDamagePi, deergunBlastOffset;
+
 void matrixRotZXY(float *matrix, float x, float y, float z);
 void matrixVecMul(float *matrix, float *vector);
 
@@ -7831,7 +7831,7 @@ void controlActivate(Prop *p) {
 #define EXPLOSION_OFFSET 24
 #define EXPLOSION_MINES 18
 #endif
-extern int updateframesi;
+
 float sqrtf(float x);
 void bulletExplodeMines(float *pos, float radius);
 

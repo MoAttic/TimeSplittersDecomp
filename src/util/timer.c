@@ -1,8 +1,8 @@
 #include "../../include/timer.h"
 #include "../../include/ps2regs.h"
-extern int ilinkIsILinkGame(void);
-extern void ilinkSetFramesi(int n);
-extern float floorf(float x);
+#include "../../include/ilink.h"
+#include "../../include/libm_math.h"
+
 
 int framenum __attribute__((section(".sdata"))) = 0;
 int tickframesi __attribute__((section(".sdata"))) = -1;

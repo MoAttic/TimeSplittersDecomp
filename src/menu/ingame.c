@@ -1,9 +1,9 @@
 /* TimeSplitters (USA) v2.00, menu/ingame.c. */
-
-typedef unsigned char u8;
-typedef short s16;
-typedef unsigned short u16;
-typedef unsigned int u32;
+#include "../../include/types.h"
+#include "../../include/boss.h"
+#include "../../include/enemy.h"
+#include "../../include/ingame.h"
+#include "../../include/lv.h"
 #include "../../include/ingame_layout.h"
 #include "../../include/ingame.h"
 
@@ -40,7 +40,7 @@ typedef struct {
 
 extern IgmPlayer *players;
 extern int *currentplayer;
-extern int lvnumplayers;
+
 extern int gamestate;
 extern int *front;
 extern IngameGameParms curgameparms;
@@ -49,28 +49,28 @@ extern IngameGameParms curgameparms;
 extern IgmWindow window;
 #ifndef VERSION_US_1_1
 extern char **languages[];
-extern int cur_language;
+
 #else
-extern const char igmPauseText[];
+
 #endif
 int textSelect(int font);
 int textWidth(const char *text);
 void textOutline(int x, int y, const char *text, u32 colour, u32 outline);
 
-extern GameVar gv_config;
-extern GameVar gv_invlook;
-extern GameVar gv_aimmode;
-extern GameVar gv_crouchmode;
-extern GameVar gv_lookahead;
-extern GameVar gv_autoaim;
-extern GameVar gv_wpchange;
-extern GameVar gv_vibration;
-extern GameVar gv_vibmode;
+
+
+
+
+
+
+
+
+
 extern int menuitem_fgcol;
 extern int menuitem_bgcol;
 extern int menuitem_normalfont;
 extern int menuitem_bigfont;
-extern int pauseplayer;
+
 
 
 IgmFront *frontGet(int player);
@@ -85,14 +85,14 @@ void timePause(int pause);
 void joyClearAll(int player);
 void frontPageSet(int page, void *def);
 
-extern IgmItem endgame_page[];
-extern IgmItem mainsetup_page[];
-extern IgmItem pause_page[];
-extern IgmItem scores_page[];
+
+
+
+
 
 extern IgmParms igmparms[4];
-extern IgmItem mainsetupmenu_items[];
-extern int mainsetup_menu[];
+
+
 
 void setup_vars(void);
 void prefs_vars(void);
@@ -249,12 +249,12 @@ void topmenuTick(MenuPage *page) {
 extern unsigned char fontflags;
 extern IgmFont *curfont;
 extern int tickframenum;
-extern IgmItem setupcontrols_page[], setup_page[];
+
 void guiDrawImage(int image, float x, float y, u32 colour);
 void menuitemHighlight(MenuPage *page);
 #ifdef VERSION_US_1_1
 extern char *topmenus[];
-extern const char igmPressStart[], igmCancel[], igmBackEdit[], igmBack[];
+
 __asm__(".set igmPressStart, igmPauseText - 0x458");
 __asm__(".set igmCancel, igmPauseText - 0x448");
 __asm__(".set igmBackEdit, igmPauseText - 0x438");
@@ -464,8 +464,8 @@ typedef struct {
 } RankEntry;
 
 extern RankChr *chrinfo;
-extern int numactivechars;
-extern const char igmFmtD[];
+
+
 char *vafmt(const char *, ...);
 int teamGetScore(int team);
 void bubbleSort(RankEntry *, RankEntry **, int);
@@ -613,9 +613,9 @@ void drawRankingsTable(int cur) {
 }
 #undef RANK_HEIGHT
 
-extern GameVar gv_controls[];
-extern int controlsorder[];
-extern int gc_buttons[];
+
+
+
 
 /**
  * Applies the effect of a changed controller option variable.
@@ -661,11 +661,11 @@ __asm__(".include \"asm/data/menu/ingame.c.0/rodata.04a8_0750.s\"");
 #endif
 
 
-extern ControlItem controlsmenu_items[];
-extern int disp_analogstick[];
-extern int disp_buttons[];
-extern u16 controls_list[];
-extern int controls_menu[];
+
+
+
+
+
 extern SavedControls savecustomcontrols[];
 
 
@@ -860,7 +860,7 @@ void setup_pageGfx(void) {
 }
 
 
-extern SetupMenu setup_menu;
+
 extern SavedControls savecustomcontrols[];
 
 void setup_pageTick(MenuPage *page) {
@@ -950,7 +950,7 @@ void prefs_pageGfx(void) {
     prefs_vars();
 }
 
-extern SetupMenu prefs_menu;
+
 extern u16 prefsmenu_items16[] __asm__("prefsmenu_items");
 
 void prefs_pageTick(MenuPage *page) {
@@ -970,7 +970,7 @@ void prefs_pageTick(MenuPage *page) {
     ingame_menutick(page, &prefs_menu);
     fields[3] = std_menumake(fields[2], &prefs_menu);
 }
-extern int confirmendgame_menu[];
+
 
 void confirmendgame_pageTick(MenuPage *page) {
     int *fields = (int *)page;
@@ -998,15 +998,15 @@ void confirmendgame_pageTick(MenuPage *page) {
         fields[3] += std_menumake(fields[2], menu);
     }
 }
-extern IgmItem confirmendgame_page[];
-extern int endgame_menu[];
-extern const char *endgamemenu_items[];
+
+
+
 
 #ifdef VERSION_US_1_1
 __asm__(".set igmReturnToMapMakerText, igmPauseText - 0x1c8");
 __asm__(".set igmEndGameText, igmPauseText - 0x1a8");
-extern const char igmReturnToMapMakerText[];
-extern const char igmEndGameText[];
+
+
 #endif
 
 void endgame_pageTick(MenuPage *page) {
@@ -1048,30 +1048,30 @@ int StatsGetNumAwards(int player);
 int StatsGetAward(int player, int index);
 float StatsGet(int stat, int player);
 char *vafmt(const char *fmt, ...);
-extern const char igmFmtD[];
+
 void StatsCalc(void);
 #ifdef VERSION_US_1_1
-extern const char igmStat1099[];
+
 __asm__(".set igmStat1099, igmPauseText - 0x190");
-extern const char igmStat1102[];
+
 __asm__(".set igmStat1102, igmPauseText - 0x170");
-extern const char igmStat1105[];
+
 __asm__(".set igmStat1105, igmPauseText - 0x160");
-extern const char igmStat1108[];
+
 __asm__(".set igmStat1108, igmPauseText - 0x150");
-extern const char igmStat1109[];
+
 __asm__(".set igmStat1109, igmPauseText - 0x130");
-extern const char igmStat1110[];
+
 __asm__(".set igmStat1110, igmPauseText - 0x110");
-extern const char igmStat1111[];
+
 __asm__(".set igmStat1111, igmPauseText - 0xf0");
-extern const char igmStat1112[];
+
 __asm__(".set igmStat1112, igmPauseText - 0xd8");
-extern const char igmStat1113[];
+
 __asm__(".set igmStat1113, igmPauseText - 0xc8");
-extern const char igmStat1114[];
+
 __asm__(".set igmStat1114, igmPauseText - 0xb8");
-extern const char igmStatTimes[];
+
 __asm__(".set igmStatTimes, igmPauseText - 0x180");
 #define STAT_TEXT(index) igmStat##index
 #define STAT_TIMES(stat, label, fmt) vafmt(fmt, (int)StatsGet(stat, *currentplayer))
@@ -1240,8 +1240,8 @@ void drawAwards(void) {
 #undef AWARD_FORMAT
 #ifdef VERSION_US_1_1
 __asm__(".set igmRestartText, igmPauseText - 0x88");
-extern const char igmQuitText[];
-extern const char igmRestartText[];
+
+
 #endif
 
 void drawRetryQuit(int y) {
@@ -1287,7 +1287,7 @@ IgmStats *statsGetPlayer(int player);
 int guiDrawFormattedText(const char *, int, int, int, u32, u32);
 
 #ifdef VERSION_US_1_1
-extern const char igmComplete[], igmNewScore[], igmYourScore[], igmBestScore[];
+
 __asm__(".set igmComplete, igmPauseText - 0x78");
 __asm__(".set igmNewScore, igmPauseText - 0x68");
 __asm__(".set igmYourScore, igmPauseText - 0x58");
@@ -1412,41 +1412,41 @@ void pause_pageGfx(void) {
 void pause_pageTick(void) {
 }
 
-extern int lvlevelnum;
+
 #ifdef VERSION_US_1_1
 __asm__(".set igmLevelCompleted, igmPauseText + 0x10");
-extern const char igmLevelCompleted[];
+
 __asm__(".set igmNewBestTime, igmPauseText + 0x20");
-extern const char igmNewBestTime[];
+
 __asm__(".set igmYourTime, igmPauseText + 0x30");
-extern const char igmYourTime[];
+
 __asm__(".set igmBestTime, igmPauseText + 0x40");
-extern const char igmBestTime[];
+
 __asm__(".set igmMissionBriefing, igmPauseText + 0x310");
-extern const char igmMissionBriefing[];
+
 __asm__(".set igmYourTimeSoFar, igmPauseText + 0x328");
-extern const char igmYourTimeSoFar[];
+
 __asm__(".set igmStoryGameOver, igmPauseText + 0x340");
-extern const char igmStoryGameOver[];
+
 __asm__(".set igmAwaitingPlayers, igmPauseText + 0x350");
-extern const char igmAwaitingPlayers[];
+
 __asm__(".set igmEscortWin, igmPauseText + 0x368");
-extern const char igmEscortWin[];
+
 __asm__(".set igmEscortLose, igmPauseText + 0x378");
-extern const char igmEscortLose[];
+
 __asm__(".set igmEscortDied, igmPauseText + 0x388");
-extern const char igmEscortDied[];
+
 __asm__(".set igmLastStandObjective, igmPauseText + 0x398");
-extern const char igmLastStandObjective[];
+
 __asm__(".set igmLastStandDoomed, igmPauseText + 0x3b0");
-extern const char igmLastStandDoomed[];
+
 __asm__(".set igmLastStandDefend, igmPauseText + 0x418");
-extern const char igmLastStandDefend[];
+
 __asm__(".set igmGameOver, igmPauseText + 0x468");
-extern const char igmGameOver[];
+
 #endif
 extern int gameframe;
-extern int lvnumplayers;
+
 char *gameFormatTime(int t);
 
 
@@ -1509,23 +1509,23 @@ void drawStoryCompleted(void) {
 }
 #ifdef VERSION_US_1_1
 __asm__(".set igmBriefingAnkh, igmPauseText + 0x50");
-extern const char igmBriefingAnkh[];
+
 __asm__(".set igmBriefingGangFiles, igmPauseText + 0x88");
-extern const char igmBriefingGangFiles[];
+
 __asm__(".set igmBriefingCyborgPlans, igmPauseText + 0xc8");
-extern const char igmBriefingCyborgPlans[];
+
 __asm__(".set igmBriefingCursedArtifact, igmPauseText + 0x108");
-extern const char igmBriefingCursedArtifact[];
+
 __asm__(".set igmBriefingJewels, igmPauseText + 0x148");
-extern const char igmBriefingJewels[];
+
 __asm__(".set igmBriefingCyberbrain, igmPauseText + 0x190");
-extern const char igmBriefingCyberbrain[];
+
 __asm__(".set igmBriefingRemains, igmPauseText + 0x1d8");
-extern const char igmBriefingRemains[];
+
 __asm__(".set igmBriefingRansom, igmPauseText + 0x228");
-extern const char igmBriefingRansom[];
+
 __asm__(".set igmBriefingDutyFree, igmPauseText + 0x270");
-extern const char igmBriefingDutyFree[];
+
 #define STORY_BRIEFING(index, english) (english)
 #else
 #define STORY_BRIEFING(index, english) (languages[cur_language][index])

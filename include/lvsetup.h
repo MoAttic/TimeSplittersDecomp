@@ -31,4 +31,11 @@ int lvGetOverseerState(void);
 float lvGetOverseerBackSleepTime(void);
 void lvInitStoryState(void);
 
+extern int challenge9cChrset[];
+extern int gunpresets[][5];
+extern int levelDefaultChrset[];
+extern int setup_prison[];
+extern int story_state1;
+extern LastStandSpawn *tmparray[];
+
 #endif

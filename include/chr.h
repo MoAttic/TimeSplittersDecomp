@@ -1,6 +1,8 @@
 #ifndef CHR_H
 #define CHR_H
 
+#include "types.h"
+
 #include "chr_layout.h"
 
 extern float fbbMax[], fbbMin[];
@@ -33,5 +35,17 @@ int chrCountLosses(int *c);
 int teamGetScore(int team);
 int chrGetScore(int index);
 float chrGetScale(int type);
+
+extern int chrnew_lastchrnum;
+extern int flinchsfx[];
+extern float lineLimit[];
+extern const float respawnMax[];
+extern int s_LastHitPart__003a40f8;
+extern int s_LastHitPart__003afa2c;
+extern int s_LastHitPart__003c9c94;
+extern int s_PossibleLastHitPart__003a40fc;
+extern int s_PossibleLastHitPart__003afa30;
+extern int s_PossibleLastHitPart__003c9c98;
+extern float swipeLimit[];
 
 #endif

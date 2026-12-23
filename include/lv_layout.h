@@ -1,6 +1,8 @@
 #ifndef LV_LAYOUT_H
 #define LV_LAYOUT_H
 
+#include "types.h"
+
 typedef struct {
     int pad0[2];
     u16 tune;

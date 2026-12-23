@@ -14,4 +14,7 @@ int moveTest(int id, float *from, float *to, float height, float radius, float *
 int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float radius, float height);
 void moveCylGfx(float x, float y, float z, float height, float radius);
 
+extern float moveFloorConsts[3];
+extern float moveFloorMin[];
+
 #endif

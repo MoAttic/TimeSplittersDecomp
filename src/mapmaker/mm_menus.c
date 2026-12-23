@@ -1,5 +1,5 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mm_menus.c. */
-
+#include "../../include/boss.h"
 #include "../../include/mm_files.h"
 #include "../../include/mm_menus_layout.h"
 
@@ -15,39 +15,39 @@ void stringeditDraw(int, void *page, int);
 extern ZoomBox zoomboxes[];
 #ifdef VERSION_EU
 extern char msgbox_msg[] __asm__("msgbox_msg__01fc0480");
-extern int msgbox_state;
+
 extern int msgbox_colour __asm__("msgbox_colour__003ca234");
 extern int (*msgbox_func)(void) __asm__("msgbox_func__003ca230");
-extern int msgbox_saveflags;
+
 #elif defined(VERSION_US_1_1)
 extern char msgbox_msg[] __asm__("msgbox_msg__01fbc038");
-extern int msgbox_state;
+
 extern int msgbox_colour __asm__("msgbox_colour__003a4724");
 extern int (*msgbox_func)(void) __asm__("msgbox_func__003a4720");
-extern int msgbox_saveflags;
+
 #else
 extern char msgbox_msg[] __asm__("msgbox_msg__01fc3a00");
-extern int msgbox_state;
+
 extern int msgbox_colour __asm__("msgbox_colour__003b002c");
 extern int (*msgbox_func)(void) __asm__("msgbox_func__003b0028");
-extern int msgbox_saveflags;
+
 #endif
 
 extern u32 editflags;
 #ifdef VERSION_EU
-extern unsigned char mfstate__003ca240;
+
 #define mm_mfstate mfstate__003ca240
 extern EditorFrontCtl *front;
 extern MmTextBox *textbox;
 extern int curmapentry __asm__("curmapentry__003ca254");
 #elif defined(VERSION_US_1_1)
-extern unsigned char mfstate__003a4730;
+
 #define mm_mfstate mfstate__003a4730
 extern EditorFrontCtl *front;
 extern MmTextBox *textbox;
 extern int curmapentry __asm__("curmapentry__003a4744");
 #else
-extern unsigned char mfstate__003b0038;
+
 #define mm_mfstate mfstate__003b0038
 extern EditorFrontCtl *front;
 extern MmTextBox *textbox;
@@ -56,12 +56,12 @@ extern int curmapentry __asm__("curmapentry__003b004c");
 void mmClearMap(void);
 void mmInitView(void);
 void stringeditTick(int mode, void *page);
-extern int menusize[];
+
 extern int pagemargins[];
 extern u8 flashalpha;
-extern u8 mmmain_page[];
-extern u8 settings_menu[];
-extern u8 mapsettings_menu[];
+
+
+
 int menumake(void *boxes, void *m);
 extern EditorWinGeom window;
 
@@ -82,8 +82,8 @@ MenuBox *isinlist(void *m, u16 id);
 void gvSetValue(GvVal *gv, int val);
 void mmDrawCursor(void);
 void mmExitMenu(EditorPage *page);
-extern GvVal gv_tune;
-extern u8 disptunenums[];
+
+
 
 void frontPageSet(int idx, void *pd);
 
@@ -188,7 +188,7 @@ void mmExitMenu(EditorPage *page) {
 extern EditorMenuEntry *highlightitem[4];
 extern int menuitem_normalfont;
 extern u8 menuitemflash;
-extern char mmArrow[];
+
 void textPrint(int *x, int *y, char *s, int col);
 extern int menuitem_bigfont;
 int textSelect(int f);
@@ -237,7 +237,7 @@ void draw_slider(int x, int y, int value, int max, int enabled);
 char *gvGetStringValue(MenuValue *value);
 char *vafmt(char *format, ...);
 int textWidth(char *str);
-extern char mmValueFormat[];
+
 __asm__(".set mmValueFormat, mmArrow + 8");
 
 /**
@@ -340,7 +340,7 @@ void draw_mi(void *ptr) {
     }
 }
 
-extern int cur_language;
+
 extern char **languages[];
 void textSize(int *w, int *h, char *s);
 void makebox(IBx *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *));
@@ -763,10 +763,10 @@ void mmenterdesc_pageDraw(EditorPage *page) {
 
 extern u8 mapname[];
 extern char mapdesc[];
-extern char tempmapdesc[];
-extern char mmUnnamedMap[];
+
+
 #ifdef VERSION_US_1_1
-extern char mmEnterDescText[];
+
 #endif
 char *strcpy(char *d, const char *s);
 void stringeditStart(int mode, char *buf, int max, int, int w, int x, int y);
@@ -823,9 +823,9 @@ void mapsettings_pageTick(EditorPage *page) {
     page->boxCount = menumake((void *)page->boxes, mapsettings_menu);
 }
 
-extern u8 gamemodeenable[4];
+
 #ifdef VERSION_US_1_1
-extern char mmTestmapHelpText[];
+
 #endif
 /**
  * Draws the test map page with an icon showing which game modes can run, and a help note for a
@@ -849,9 +849,9 @@ void testmap_pageDraw(EditorPage *page) {
 #endif
     }
 }
-extern u8 gamemodelist[];
-extern IIt m0400[];
-extern u8 testmap_menu[];
+
+
+
 #ifdef VERSION_US_1_1
 extern char *gamemodedata[][3];
 #else
@@ -967,12 +967,12 @@ int CircleYesTriangleNo(void) {
     return 0;
 }
 
-extern int cur_language;
+
 extern char **languages[];
-extern char mmMapsPath[];
+
 #ifdef VERSION_US_1_1
-extern char mmDeletingText[];
-extern char mmSavingText[];
+
+
 #endif
 int crcCalc(void *p, int n);
 void mcseqSave(int a, char *name, int b, char *path, void *dir, int size, int c);
@@ -1021,7 +1021,7 @@ extern MapFileMenu mapfile_menu __asm__("mapfile_menu__00356ba8");
 extern int firstmap __asm__("firstmap__003ae9bc");
 extern int numdispfiles __asm__("numdispfiles__003b0050");
 #endif
-extern int numlistentries, newfileentry;
+
 int mcseqPollCount(void);
 char *rtcFormatTime(int time);
 int textWidth(char *str);
@@ -1574,12 +1574,12 @@ void menu_pageDrawAfter(EditorPage *page) {
         dlFillRectangle(menusize[0], menusize[1], menusize[2], menusize[3], 10304);
     }
 }
-extern u8 mmmain_menu[];
-extern EditorMenuEntry m0100[];
+
+
 extern int nummapobjects;
 void mmUndoMap(void);
 #ifdef VERSION_US_1_1
-extern u8 mmClearText[], mmInfoText[], mmQuitText[];
+
 #else
 #define mmClearText ((u8 *)languages[cur_language][997])
 #define mmInfoText ((u8 *)languages[cur_language][998])
@@ -1657,7 +1657,7 @@ __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.06c0_0740.s\"");
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set mmLimitFormat, .\n.popsection");
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0150_0170.s\"");
 #endif
-extern int rolloffset;
+
 
 /**
  * Builds boxes for a rolling menu that shows the current item with its neighbours and animates the
@@ -1731,12 +1731,12 @@ extern PadObject *zoomtileobj, *mapobjects;
 extern EditorPadSlot *aimpadinfo;
 extern ItemDef itemdefs[];
 extern int itemgrouplimits[];
-extern MenuLayout padact_menu;
+
 extern u16 padactcuritem;
-extern GvVal gv_padactstart, gv_padactdrop, gv_padacthealth, gv_padactgun, gv_padactarmour;
-extern char mmLimitFormat[];
+
+
 #ifdef VERSION_US_1_1
-extern u8 mmFullText[];
+
 #define PAD_FULL_TEXT mmFullText
 #else
 #define PAD_FULL_TEXT ((u8 *)languages[cur_language][871])

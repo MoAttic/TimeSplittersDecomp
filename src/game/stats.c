@@ -1,5 +1,5 @@
 /* TimeSplitters (USA) v2.00, game/stats.c. */
-
+#include "../../include/boss.h"
 typedef struct {
     float vals[69];
     float gunstats[33][5];
@@ -10,16 +10,16 @@ typedef struct {
     int chain;
     float last;
 } PlayerStats;
-
+#include "../../include/enemy.h"
 #include "../../include/stats_layout.h"
 #include "../../include/stats.h"
-
-
+#include "../../include/game.h"
+#include "../../include/lv.h"
 extern PlayerStats matchstats[14];
 extern StatsGameParms curgameparms;
-extern int lvnumplayers;
-extern int numactivechars;
-extern int awards[4][3];
+
+
+
 void StatsReset(void);
 void StatsResetStruct(PlayerStats *s);
 void StatsAdd(int stat, int chr, float val);
@@ -42,7 +42,7 @@ __asm__(".pushsection .sdata\n.set statsFloatLimits, . - 12\n.popsection\n");
 #else
 __asm__(".set statsFloatLimits, signonarray + 4");
 #endif
-extern const float statsFloatLimits[];
+
 
 /**
  * Clears the match stats of all characters.
@@ -111,7 +111,7 @@ int StatsTick(void) {
     return joyBut(0);
 }
 #define STATS_VALID_CHR(c) ((c) < 14 && ((curgameparms.gametype != 6 && curgameparms.gametype != 7 && !(curgameparms.flags & 0x20)) ? ((c) < lvnumplayers + numactivechars) : ((c) < 4)))
-extern int gameframe;
+
 void StatsAddChar(int stat, int chr, int chr2, float val);
 void StatsAddGun(int stat, int chr, int gun, float val);
 void StatsSet(int stat, int chr, float val);
@@ -370,14 +370,14 @@ void StatsSetChar(int, int, int, float);
 #define EACH_PLAYER(i) for (i = 0; INDIVIDUAL ? i < lvnumplayers + numactivechars : i < 4; i++)
 
 
-extern int medals[4][3];
-extern int cur_language;
+
+
 extern int *languages[];
 int gameGetRankTeam(int team);
 unsigned int newrnd(void);
 #ifdef VERSION_US_1_1
 extern int medaltext[];
-extern char noAward[];
+
 __asm__(".pushsection .sdata\n.set noAward, statsFloatLimits + 8\n.popsection");
 #else
 extern short medaltext[];
@@ -817,8 +817,8 @@ void StatsLifeReset(StatsLifeStats *stats) {
         stats->unk15c[i] = 0;
     }
 }
-extern int gameframe;
-extern float StatsGetGun(int stat, int player, int gun);
+
+
 
 /**
  * Adds the match stats of a player into a lifetime record.

@@ -1,9 +1,9 @@
 #include "../../include/matrix.h" /* TimeSplitters (USA) v2.00, util/matrix.c. */
 extern void sceVu0UnitMatrix(float m[4][4]);
 extern void sceVu0CopyMatrix(float dst[4][4], float src[4][4]);
-extern float sinf(float x);
-extern float cosf(float x);
-extern void matrixLook(float m[4][4], float px, float py, float pz, float dx, float dy, float dz, float ux, float uy, float uz);
+#include "../../include/libm_math.h"
+
+
 
 /**
  * Builds a rotation matrix about the x axis.
@@ -233,7 +233,7 @@ void matrixScaleSet(float m[4][4], float sx, float sy, float sz)
 	m[2][2] = sz;
 }
 
-extern float sqrtf(float x);
+
 
 /**
  * Builds a view matrix from a position, a look direction and an up vector. The direction is
@@ -537,7 +537,7 @@ extern const int matrix_rodata_pad[4];
 #else
 static const int matrix_rodata_pad[4];
 #endif
-extern float sqrtf(float x);
+
 #define MATRIX_AT(m, r, c) (*(float *)((char *)(m) + ((r) * 16 + (c) * 4)))
 
 /**
@@ -700,8 +700,8 @@ void matrixLerp(float m1[4][4], float m2[4][4], float out[4][4], float t)
 	out[2][3] = s * m1[2][3] + t * m2[2][3];
 	out[3][3] = s * m1[3][3] + t * m2[3][3];
 }
-extern float asinf(float x);
-extern double sqrt(double x);
+
+
 
 /**
  * Extracts the Euler angles of a rotation matrix.

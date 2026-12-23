@@ -1,5 +1,5 @@
 #include "../../include/cam.h" /* TimeSplitters (USA) v2.00, cam/cam.c. */
-extern int cammode;
+
 
 float pm[4][2][16] = { { 0 } };
 float mvm[4][2][16] = { { 0 } };
@@ -112,13 +112,13 @@ int camGetMode(void) {
 
 #include "../../include/cam_layout.h"
 extern CamPlayer *currentplayer;
-extern int mnum, viewprop_mode;
-extern float viewprop_dirx, viewprop_diry, viewprop_dist, viewprop_side, viewprop_height;
+
+
 extern float camNear __asm__("near.105");
 extern float camFar __asm__("far.106");
 extern CamVec lastcampos __asm__("lastcampos.107");
 extern CamVec lastproppos __asm__("lastproppos.108");
-extern const CamVec camUp;
+
 void *memset(void *, int, unsigned int);
 int debugmenuGetJoyMode(void);
 void viewTick(void);

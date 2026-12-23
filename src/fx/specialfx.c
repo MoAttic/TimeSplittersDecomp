@@ -1,29 +1,29 @@
 #include "../../include/specialfx_layout.h"
 #include "../../include/specialfx.h"
 /* TimeSplitters (USA) v2.00, fx/specialfx.c. */
-
+#include "../../include/lv.h"
 void specialfxRestart(void);
 void spawnfxTick(void);
 void specialfxGroupsTick(void);
-
+#include "../../include/rnd.h"
 void propDelete(SpecialFxProp *p);
 void specialPropDelete(SpecialFxProp *p);
 void propDeleteCorpse(SpecialFxProp *p);
 void particleFree(void *p);
+#include "../../include/timer.h"
 
-extern SpecialFxGroup fxgroups[];
-extern const char tsElectricTexture[];
-extern const char tsBlastTexture[];
+
+
 void propAddPreLoad(int type);
 void preloadAddTexName(const char *name, int flags);
 
-extern SpawnFxGroup spawngroups[];
-extern int tselecnum;
-extern int tsblastnum;
+
+
+
 SpecialFxTexture *preloadGetTexName(const char *name);
 void *memset(void *dest, int value, unsigned int size);
 
-extern const SpecialFxVector outdoorsDirection;
+
 int bgLineTest(int room, SpecialFxVector *start, SpecialFxVector *end, int type,
     float *distance, float *normal, int index, int flags, int, int);
 void specialfxTimeSplitterHandsGfx(int idx);
@@ -96,7 +96,7 @@ void specialfxEnd(void) {
     }
 }
 
-extern unsigned int newrnd(void);
+
 extern float g_SinTable[];
 void *particleNewTrail(void *, int, float *, int);
 void *particleNewManual(void *, int, float *);
@@ -872,7 +872,7 @@ void specialfxGfx(void) {
 #define SPAWN_OVERRIDE 3
 #define SPAWN_CLEAR -1
 #endif
-extern int lvnumplayers;
+
 extern float spawnfadeouttime[], spawnfadeintime[], spawnlockedtime[], updateframesf;
 void obInstSetOverrideStates(void *inst, int state, int color, int blend, unsigned char alpha);
 void specialfxFreeSpawn(int *p);
@@ -1022,8 +1022,8 @@ __asm__(".purgem la");
 void *ts_particleNewStream(void *owner, int type, float *pos, int flag, float f, int rate) __asm__("particleNewStream");
 void particleUpdatePos(void *p, float *pos);
 void particleUpdateRate(void *p, float rate);
-extern unsigned int newrnd(void);
-extern int updateframesi;
+
+
 extern float g_SinTable[];
 void soundStartRange(int id, float *pos, float distance, int flags);
 
@@ -1076,7 +1076,7 @@ void specialfxOccasionalRocketSmokeTick(int idx) {
 #else
 #define SPAWN_TICK (1.0f / 60.0f)
 #endif
-extern float updateframesf;
+
 void matrixRotY(float *m, float a);
 void matrixScaleSet(float *m, float x, float y, float z);
 void sceVu0MulMatrix(void *d, void *a, void *b);
@@ -1411,7 +1411,7 @@ void specialfxTick(void) {
     specialfxGroupsTick();
 }
 
-extern int planetspawncolours[3][6];
+
 SpecialFxProp *propNewCorpse(SpecialFxProp *p);
 int soundStart(int id, float *pos);
 int bgRoomBBIntersectionNumRooms(float bounds[2][3]);
@@ -1671,7 +1671,7 @@ int specialfxIsSpace(int type, SpecialFxVector *position, int room) {
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0174_0180.s\"");
 #endif
 
-extern int lvnumplayers;
+
 
 #ifdef VERSION_US_1_1
 int specialfxGetBestSpawnType(int player, SpecialFxVector *pos, int room) {

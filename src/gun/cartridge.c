@@ -1,8 +1,8 @@
 #include "../../include/cartridge_layout.h"
-
+#include "../../include/timer.h"
 #include "../../include/cartridge.h"
-extern int updateframesi;
-extern float updateframesf;
+
+
 void obInstSetAnim(void *, int, float);
 void matrixRotZXY(float *, float, float, float);
 void sceVu0MulMatrix(float *, float *, float *);
@@ -16,7 +16,7 @@ CartridgeGroup cartridge_groups[1] __attribute__((section(".data"))) = {{0}};
  * The search probes its first word before rejecting a missing type. */
 const int cartridge_types[4] __asm__("cartridge_table") __attribute__((section(".rodata"))) = {0xda, 0xdb, 0xdc, 0xdd};
 static const double rodata_001 __attribute__((section(".rodata.p1"))) = 0.01;
-extern const int cartridge_table[5];
+
 static const double rodata_pad __attribute__((section(".rodata.p1"))) = 0.0;
 /**
  * Clears the cartridge group.

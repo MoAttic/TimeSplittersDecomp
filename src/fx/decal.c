@@ -1,13 +1,13 @@
 #include "../../include/decal_layout.h"
 #include "../../include/decal.h"
 /* TimeSplitters (USA) v2.00, fx/decal.c. */
+#include "../../include/bg.h"
+#include "../../include/boss.h"
+#include "../../include/lv.h"
 
-extern int restart;
-extern Decal *s_Decals;
-extern int s_MovingPropRoom;
-extern int s_MaxNumDecals;
-extern DecalCreateItem s_DecalCreateList[];
-extern Decal *s_pDecalDrawList[];
+
+
+
 
 /* Return type unconfirmed: decalRemoveDecal ends with a jal to this function and then returns, and this
    compiler makes that sequence only when the call's value is returned; otherwise it makes a tail call. */
@@ -20,7 +20,7 @@ void decalRestart(void);
 void *memAlloc(int size, int align);
 extern void *memset(void *s, int c, unsigned int n);
 
-extern DecalTex s_DecalTextures[];
+
 void preloadAddTexName(char *name, int flag);
 
 __asm__(".include \"asm/data/fx/decal.c.0/data.s\"");
@@ -37,12 +37,12 @@ void decalPreload(void) {
         preloadAddTexName(s_DecalTextures[i].name, 0);
     }
 }
-extern int bgNumRooms;
-extern int s_NumGroups;
-extern int s_DecalsToGroup;
-extern int s_NextDecal[];
-extern int s_DecalCreateListRead;
-extern int s_DecalCreateListWrite;
+
+
+
+
+
+
 DecalTexName *preloadGetTexName(char *name);
 /**
  * Restarts the decal system and clears all decal slots and draw lists.
@@ -107,7 +107,7 @@ void decalReset(void) {
     decalRestart();
 }
 #else
-extern int lvnumplayers;
+
 
 /**
  * Resets the decal system for a new level.

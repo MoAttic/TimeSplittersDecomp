@@ -1,17 +1,17 @@
 #include "../../include/player_layout.h"
 #include "../../include/player.h"
 /* TimeSplitters (USA) v2.00, player/player.c. */
-
-extern int autoaimskipframes;
-extern int nexttestfrom;
-extern int nexttestto;
-
+#include "../../include/boss.h"
+#include "../../include/enemy.h"
+#include "../../include/imageproc.h"
+#include "../../include/lv.h"
+#include "../../include/pad.h"
 void *memAlloc(int size, int flags);
 void *memset(void *dst, int c, unsigned int n);
 void *memcpy(void *dst, const void *src, unsigned int n);
 void propDelete(void *prop);
 void playerRestart(void);
-
+#include "../../include/timer.h"
 __asm__(".include \"asm/data/player/player.c.0/data.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/player/player.c.0/rodata.0000_00a8.s\"");
@@ -46,7 +46,7 @@ __asm__(".include \"asm/data/player/player.c.0/bss.s\"");
 void playerprintpos(void) {
 }
 
-extern int lvnumplayers;
+
 extern int curgameparms[];
 extern PlayerSignon *signonarray;
 
@@ -124,10 +124,10 @@ void playerSetStartGun(PlayerStartGun *p) {
     }
 }
 
-extern int lvlevelnum, numpads;
+
 extern StartPad *levelpads;
 #ifndef VERSION_US_1_1
-extern const float startMinimum[];
+
 __asm__(".set startMinimum, viewprop_mode + 4");
 #endif
 StartLevel *lvGetLevelSetup(int);
@@ -348,14 +348,14 @@ void playerSetControls(PscPlayer *p) {
 }
 
 extern PlayerPos *players;
-extern int lvnumplayers;
+
 
 extern RestartPlayer *restartPlayers __asm__("players");
 extern RestartPlayer *restartCurrent __asm__("currentplayer");
 extern PscConfig demoPrefs __asm__("demoplayer_prefs.129");
 extern RestartDef restartDefs[] __asm__("chrs");
 extern int teamdata[][2], charcolours[], bosscammode, bosscampropnum;
-extern const char playerThirdPerson[];
+
 void playerprefsNew(PscConfig *);
 unsigned char *demoGetHeader(void);
 RestartProp *chrNew(int, int, int, int, float, float, float, float, int, int);
@@ -370,7 +370,7 @@ int propGetNum(int);
 
 extern RestartParms restartParms __asm__("curgameparms");
 
-extern void *restartCases[];
+
 
 /**
  * Resets every local player for a level restart. It rebuilds the player state from the start
@@ -764,8 +764,8 @@ void playerDirtyPosReset(void) {
 extern PrPlayer *prPlayer __asm__("currentplayer");
 extern PrHud prHud[] __asm__("hudparms");
 extern PrChrDef chrs[];
-extern int numactivechars;
-extern const char playerThirdPerson[];
+
+
 void chrRespawn(PrChr *chr);
 void chrResetAmmo(PrChr *chr);
 void chrClearGunsPr(PrChr *chr) __asm__("chrClearGuns");
@@ -837,9 +837,9 @@ void playerRespawn(void) {
     prPlayer->unk370 = 0.0f;
 }
 
-extern const char playerDeathFormat[];
+
 #ifndef VERSION_US_1_1
-extern int cur_language;
+
 extern const char **languages[];
 #endif
 char *vafmt(const char *format, ...);
@@ -1089,9 +1089,9 @@ void playerAutoAimTick(void) {
 }
 extern ViewChr *viewChrs __asm__("chrinfo");
 
-extern int ipblur[], updateframesi;
+
 extern ViewPlayer *viewPlayer __asm__("currentplayer");
-extern float viewMin[];
+
 __asm__(".set viewMin, nexttestto + 4");
 #ifdef VERSION_EU
 #define VIEW_DELAY 20.0f
@@ -1273,7 +1273,7 @@ void playerHitPosGfx(void) {
 }
 
 extern TestPlayer *currentplayer;
-extern int playanim;
+
 int joyNewBut(int pad);
 int curAnim(TestProp *p, int anim);
 void setAnim(TestProp *p, int anim, float, float);

@@ -7,7 +7,7 @@ typedef struct {
 	float xscale, yscale;
 	int xwide, ywide;
 } Window;
-
+#include "../../include/ilink.h"
 Window window __attribute__((section(".data"))) = {0};
 Window windowsave __attribute__((section(".bss")));
 
@@ -71,7 +71,7 @@ void windowEnd(void)
 {
 }
 
-extern int ilinkGetNumLocalPlayers(void);
+
 
 /**
  * Sets the active window from screen corners and derives the width, height, center and scales.

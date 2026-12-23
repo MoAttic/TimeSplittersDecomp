@@ -1,23 +1,23 @@
 #include "../../include/gun_layout.h"
 #include "../../include/gun.h"
 /* TimeSplitters (USA) v2.00, gun/gun.c. */
-
+#include "../../include/debugmenu.h"
 extern GunInfo guns[];
 extern GunSoundInfo gunSoundInfo[] __asm__("guns");
 extern AmmoInfo ammoinfo[];
-extern int numactivechars;
+#include "../../include/enemy.h"
 extern GunCurrentPlayer *currentplayer;
 extern GunChrEntry *chrinfo;
-
-extern int lvnumplayers;
+#include "../../include/game.h"
+#include "../../include/lv.h"
 extern GunPlayer *players;
 extern unsigned int curgameparms[];
 extern unsigned int unlockedcheats;
 extern unsigned int selectedcheats;
 extern unsigned int allowedcheats;
-extern int updateframesi;
+#include "../../include/timer.h"
 extern ComboPair guncombos[];
-extern int gunsinventory[33];
+
 void gunRestart(void);
 int getmostpowerfulcombo(GunHand *g);
 int gunShouldKeepWithNoAmmo(GunChr *chr, int type);
@@ -716,7 +716,7 @@ void gunPlayerFire(GunFlashChr *hand, ReloadState *view, int mode, int alt, int 
     if (gun->flag) view->flag = 1;
 }
 
-extern int df, offscreenshots, propershots;
+
 int curAnim(ChrShotProp *, int);
 int moveFindRoom(float *, float, float);
 double sqrt(double);
@@ -1553,7 +1553,7 @@ void resetPlayerGun(ResetGun *g, ResetGunOwner *p) {
 }
 
 extern float updateframesf, g_SinTable[];
-extern int gameframe;
+
 void matrixRotZXY(float *, float, float, float);
 void sceVu0UnitMatrix(float *);
 void sceVu0CopyMatrix(float *, float *);
@@ -1803,7 +1803,7 @@ void updateShotgunReload(ReloadState *v, GunFlashChr *hand) {
     }
 }
 
-extern int gameframe;
+
 void matrixVecMulAligned(float *m, float *v);
 int *particleNewGunSparks(int a, float *pos, float *vel);
 void particleSetViewmask(int *p, int m);
@@ -1870,7 +1870,7 @@ void gunSetPlayerZoom(GunZoomPlayer *chr, int id) {
 }
 __asm__(".include \"asm/fn/gunUpdate.s\"");
 
-extern int viewguns;
+
 
 void propDelete(GcuProp *p);
 void propSetAttached(GcuProp *p, GcuObj *obj, int part, int mode);
@@ -1936,8 +1936,8 @@ void gunCreatePlayerGun(ResetGun *g, GcuHand *hand, int left) {
         g->unk0 = 0;
     }
 }
-extern int padlinkedit, propedit, righthandprevammo;
-extern float updateframesf;
+
+
 float sinf(float x);
 int joyNewBut(int player);
 void StatsAdd(int stat, int player, float value);
