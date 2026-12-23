@@ -1,6 +1,8 @@
 struct VfprintfReent;
 
 #include "../../../../../include/vfprintf_layout.h"
+#include "../../../../../include/locale.h"
+#include "../../../../../include/vfprintf.h"
 
 
 extern struct VfprintfReent *_impure_ptr __attribute__((section(".data")));
@@ -90,7 +92,6 @@ int vfprintf(VfprintfFILE *fp, const char *format, char *args)
 		fp->data = _impure_ptr;
 		__asm__(".p2align 3");
 	}
-	__asm__("" : "+r"(fmt), "+r"(ap));
 	if (!fp->data->sdidinit)
 		__sinit(fp->data);
 	return FORMAT_R(fp->data, fp, fmt, ap);
@@ -188,10 +189,6 @@ int _vfiprintf_r(struct VfprintfReent *data, VfprintfFILE *fp, const char *fmt0,
 struct lconv {
 	char *decimal_point;
 };
-extern struct lconv *localeconv(void);
-extern int isinf(double), isnan(double);
-extern char *cvt(struct VfprintfReent *, double, int, int, char *, int *, int, int *);
-extern int exponent(char *, int, int);
 
 int _vfprintf_r(struct VfprintfReent *data, VfprintfFILE *fp, const char *fmt0, va_list ap)
 #endif

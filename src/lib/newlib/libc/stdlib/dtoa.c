@@ -104,8 +104,6 @@ extern struct DtoaBigint *_lshift(struct DtoaReent *r, struct DtoaBigint *b, int
 extern struct DtoaBigint *__mdiff(struct DtoaReent *r, struct DtoaBigint *a, struct DtoaBigint *b);
 extern struct DtoaBigint *_d2b(struct DtoaReent *r, double value, int *exponent, int *bits);
 extern void *memcpy(void *, const void *, unsigned int);
-extern const double __mprec_tens[];
-extern const double __mprec_bigtens[];
 
 #define Exp_shift1 20
 #define Exp_msk1 ((unsigned int)0x100000L)

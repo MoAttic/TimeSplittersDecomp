@@ -1,6 +1,6 @@
 #include "../../../../../include/libc_stdlib.h"
-extern int raise(int sig);
-extern void _exit(int status);
+#include "../../../../../include/libgcc2.h"
+#include "../../../../../include/signal.h"
 
 void abort(void)
 {

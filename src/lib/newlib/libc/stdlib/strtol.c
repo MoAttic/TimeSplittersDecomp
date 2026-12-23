@@ -1,8 +1,6 @@
 #include "../../../../../include/libc_stdlib.h"
 struct _reent { int error; };
-extern const unsigned char _ctype_[];
 extern struct _reent *_impure_ptr __attribute__((section(".data")));
-extern long _strtol_r(struct _reent *reent, const char *s, char **end, int base);
 
 long _strtol_r(struct _reent *r, const char *text, char **end, int base)
 {

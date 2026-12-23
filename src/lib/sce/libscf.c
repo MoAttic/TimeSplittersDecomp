@@ -1,4 +1,6 @@
 #include "../../../include/libscf.h"
+#include "../../../include/filestub.h"
+#include "../../../include/libc_stdio.h"
 struct config {
 	short zone;
 	unsigned char aspect;
@@ -14,20 +16,9 @@ struct clock_data {
 };
 
 extern struct config gConfig __attribute__((section(".data")));
-extern char gRomName[16];
 extern int sceOpen(const char *path, int mode);
-extern int sceRead(int fd, void *dest, int size);
-extern int sceClose(int fd);
-extern void GetOsdConfigParam(unsigned int *param);
 extern void GetOsdConfigParam2(unsigned char *param, int size, int offset);
-extern int printf(const char *format, ...);
 extern void __assert(const char *file, int line, const char *test);
-extern const char scfStrings[], openError[], readError[];
-extern const char clockCheck[], bcdCheck[], minuteCheck[];
-extern const char decimalCheck[];
-extern const char scfFile[];
-extern void adddate(struct clock_data *clock);
-extern void subdate(struct clock_data *clock);
 
 char *GetRomName(void)
 {
@@ -226,8 +217,6 @@ void converttobcd(struct clock_data *clock)
 	clock->second = tobcd(clock->second);
 }
 
-extern const char monthLengths[12];
-
 void adddate(struct clock_data *clock)
 {
 	char days[12];
@@ -331,7 +320,6 @@ void sceScfGetLocalTimefromRTC(struct clock_data *clock)
 	int minutes = sceScfGetTimeZone();
 	int offset = sceScfGetSummerTime() * 60 - 540;
 
-	__asm__("" : "+r"(offset));
 	minutes += offset;
 
 	if (!clock)

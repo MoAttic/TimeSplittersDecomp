@@ -1,5 +1,9 @@
 #include "../../../include/sifrpc.h"
 #include "include/syscall.h"
+#include "../../../include/eecdvd.h"
+#include "../../../include/iopreset.h"
+#include "../../../include/sifcmd.h"
+#include "../../../include/thread.h"
 
 struct packet {
 	int header[4];
@@ -52,12 +56,7 @@ struct queue {
 };
 
 extern int _sceSifInitCheck __attribute__((section(".data")));
-extern void sceSifExitCmd(void);
-extern struct request *sceSifGetNextRequest(struct queue *queue);
-extern void sceSifExecRequest(struct request *request);
-extern int SleepThread(void);
 
-extern int sceSifSendCmd(int id, void *packet, int size, void *src, void *dst, int len);
 #if defined(VERSION_EU)
 #define rpcTable _data_table__01fecb80
 #define rpcPackets _packet_buffer__01feb380
@@ -71,19 +70,11 @@ extern int sceSifSendCmd(int id, void *packet, int size, void *src, void *dst, i
 extern struct packet_pool rpcTable;
 
 extern char rpcPackets[], _free_buffer[], _free_buffer2[];
-extern void sceSifInitCmd(void);
-extern int sceSifGetReg(int reg);
 extern void sceSifSetReg(int reg, int value);
-extern int sceSifGetSreg(int index);
-extern void sceSifAddCmdHandler(int id, void (*func)(void *, void *), void *arg);
 struct end_packet;
 struct bind_request;
 struct call;
 struct data_request;
-extern void _request_end(struct end_packet *, struct packet_pool *);
-extern void _request_bind(struct bind_request *, struct packet_pool *);
-extern void _request_call(struct call *, struct packet_pool *);
-extern void _request_rdata(struct data_request *, struct packet_pool *);
 
 #define DISABLE_AND_LOAD_HIGH(high, table) \
 	DISABLE_AND_SET(high, "lui %0,%%hi(%1)", "i"(&(table)))
@@ -169,7 +160,7 @@ void sceSifExitRpc(void)
 struct packet *_sceRpcGetPacket(struct packet_pool *pool)
 {
 	int i;
-	register int count __asm__("$2");
+	register int count;
 	char *cursor;
 
 	disableInterrupts();
@@ -178,7 +169,7 @@ struct packet *_sceRpcGetPacket(struct packet_pool *pool)
 	cursor = pool->packets;
 	i = 0;
 	if (count > 0) {
-		register int limit __asm__("$6") = count;
+		register int limit = count;
 
 		__asm__("" : "+r"(limit));
 		do {
@@ -186,7 +177,7 @@ struct packet *_sceRpcGetPacket(struct packet_pool *pool)
 
 			if (!(packet->flags & 1)) {
 				int id;
-				register int serial __asm__("$2");
+				register int serial;
 
 				packet->flags = (i << 16) | 5;
 				serial = pool->serial;
@@ -255,8 +246,6 @@ struct end_packet {
 	void *cb_buffer;
 };
 
-extern int iSignalSema(int id);
-
 void _request_end(struct end_packet *reply, struct packet_pool *pool)
 {
 	struct rpc_client *client;
@@ -303,8 +292,6 @@ struct data_request {
 	int size;
 };
 
-extern int isceSifSendCmd(int id, void *packet, int size, void *src, void *dst, int len);
-
 void _request_rdata(struct data_request *request, struct packet_pool *pool)
 {
 	struct data_reply *reply = _sceRpcGetFPacket(pool);
@@ -327,8 +314,6 @@ struct rpc_sema {
 };
 
 extern int CreateSema(struct rpc_sema *sema);
-extern int WaitSema(int id);
-extern int DeleteSema(int id);
 
 int sceSifGetOtherData(struct rpc_client *client, void *src, void *dst, int size, int mode)
 {
@@ -459,8 +444,6 @@ struct call {
 	struct request *server;
 };
 
-extern int iWakeupThread(int thread);
-
 void _request_call(struct call *call, struct packet_pool *pool)
 {
 	struct request *server = call->server;
@@ -488,8 +471,6 @@ void _request_call(struct call *call, struct packet_pool *pool)
 	if (queue->thread >= 0 && !queue->active)
 		iWakeupThread(queue->thread);
 }
-
-extern void sceSifWriteBackDCache(void *address, int size);
 
 int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, int size,
 		  void *recv, int recv_size, void (*end)(void *), void *arg)

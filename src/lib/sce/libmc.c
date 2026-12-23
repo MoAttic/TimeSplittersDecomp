@@ -1,9 +1,11 @@
 #include "../../../include/libmc.h"
 #include "include/syscall.h"
 #include "../../../include/sce_sif.h"
+#include "../../../include/eeloadfile.h"
+#include "../../../include/libc_stdio.h"
+#include "../../../include/sifcmd.h"
 
 extern int mcRunCmdNo __attribute__((section(".data")));
-extern int retval[];
 
 struct client {
 	int header[9];
@@ -36,22 +38,13 @@ struct file_info {
 	char name[32];
 };
 
-extern struct file_info buffFileInfo;
-extern char currentDir[];
 extern void FlushCache(int mode);
-extern void sceSifWriteBackDCache(void *addr, int size);
-extern struct client mcClientID;
-extern struct file_command sifParamOrd;
-extern struct path_command sifParamFname;
 extern int *typeAddr __attribute__((section(".bss")));
 extern int *freeAddr __attribute__((section(".bss")));
 extern int *formAddr __attribute__((section(".bss")));
-extern char *strncpy(char *dest, const char *src, unsigned int count);
 
 extern void sceSifInitRpc(int mode);
 extern int sceSifBindRpc(struct client *client, int id, int mode);
-extern int printf(const char *format, ...);
-extern const char mcBindError[], mcVersionError[], mcServerError[];
 
 int sceMcInit(void)
 {
@@ -190,8 +183,6 @@ void mceIntrReadFixAlign(void *arg)
 }
 
 __asm__(".purgem nop");
-
-extern char sifParamNext[192];
 
 int sceMcRead(int fd, void *buffer, int size)
 {

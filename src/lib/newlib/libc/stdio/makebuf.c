@@ -28,11 +28,11 @@ typedef struct {
 } FILE;
 
 #include "../../../../../include/makebuf_layout.h"
+#include "../../../../../include/glue.h"
+#include "../../../../../include/stdio.h"
 
 extern int _fstat_r(struct MakebufReent *r, int fd, void *st);
 extern void *_malloc_r(struct MakebufReent *r, unsigned int n);
-extern int isatty(int fd);
-extern long __sseek(void *cookie, long off, int whence);
 extern void _cleanup_r(struct MakebufReent *r);
 
 void __smakebuf(FILE *fp)

@@ -1,6 +1,7 @@
+#include "../../../../../include/glue.h"
+
 struct _reent { int _errno; };
 extern int errno __attribute__((section(".bss")));
-extern char *sbrk(int incr);
 
 char *_sbrk_r(struct _reent *ptr, int incr)
 {

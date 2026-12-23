@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_math.h"
-extern double atan(double x);
 extern double absolute(double x) __asm__("fabs");
 
 /* Only us-2.0 splits the constant pool into two sections. */

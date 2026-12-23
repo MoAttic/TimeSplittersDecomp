@@ -17,7 +17,6 @@ int kputchar(int c)
 
 extern int lineCount __attribute__((section(".data")));
 __asm__("lineCount = _putchar - 4");
-extern char linebuf[128];
 extern void kputs(const char *line);
 
 /* Restore the return address after forming the newline address.
@@ -153,7 +152,6 @@ double itof(long long input)
 	return sign | ((unsigned long long)exponent << 52) | input;
 }
 
-extern int kprintf(const char *fmt, ...);
 extern void (*_putchar)(int) __attribute__((section(".data")));
 typedef unsigned long long real_bits;
 extern int dpcmp(real_bits a, real_bits b);
@@ -161,7 +159,6 @@ extern real_bits dpmul(real_bits a, real_bits b);
 extern real_bits dpdiv(real_bits a, real_bits b);
 extern real_bits dpsub(real_bits a, real_bits b);
 extern real_bits __fixunsdfdi(real_bits a);
-extern const char mantissa[], positivePower[], negativePower[];
 extern const real_bits tenth, smallScale, lowerLimit, largeScale;
 
 /* Pair the initial zero with the input save and pass it after saving

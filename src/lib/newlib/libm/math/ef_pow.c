@@ -1,4 +1,5 @@
 #include "../../../../../include/libm_math.h"
+#include "../../../../../include/libm_common.h"
 /* ef_pow.c -- float version of e_pow.c.
  * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
  */
@@ -13,10 +14,6 @@
  * is preserved.
  * ====================================================
  */
-
-extern float __ieee754_sqrtf(float);
-extern float fabsf(float);
-extern float scalbnf(float, int);
 
 typedef union {
 	float value;

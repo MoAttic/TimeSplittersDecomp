@@ -1,13 +1,11 @@
 #include "../../../include/sdr_main.h"
+#include "../../../include/libc_stdio.h"
 typedef void (*callback)(void *);
 extern callback gEnd_func __attribute__((section(".data")));
 
 #include "include/syscall.h"
 #include "../../../include/sce_sif.h"
 
-extern char gCd[40];
-extern const char sdBindError[];
-extern int printf(const char *format, ...);
 extern void sceSifInitRpc(int mode);
 extern int sceSifBindRpc(void *client, unsigned int id, int mode);
 extern void FlushCache(int mode);
@@ -42,7 +40,6 @@ struct sd_transfer {
 
 extern struct sd_transfer transData __asm__("transData.6");
 extern int sceSifSetDma(struct sd_transfer *transfer, int count);
-extern int sceSifDmaStat(int id);
 
 /* The EE issues the source store before saving the link register.
    Pair the destination store with the argument move. */
@@ -87,7 +84,6 @@ extern void (*_sce_sdr_spu2IntrHdr)(int, void *) __attribute__((section(".data")
 extern void *_sce_sdr_transIntr0Arg __attribute__((section(".data")));
 extern void *_sce_sdr_transIntr1Arg __attribute__((section(".data")));
 extern void *_sce_sdr_spu2IntrArg __attribute__((section(".data")));
-extern int sbuff[16];
 
 /* Interleave buffer address setup with the variable argument saves. */
 __asm__(".macro subu stack,src,size\n.purgem subu\n.macro lui p,hi\n.purgem lui\n"

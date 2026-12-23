@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_math.h"
-extern float __ieee754_sqrtf(float x);
 
 float __ieee754_acosf(float x)
 {

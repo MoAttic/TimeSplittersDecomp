@@ -1,6 +1,7 @@
+#include "../../../../../include/glue.h"
+
 struct _reent { int _errno; };
 extern int errno __attribute__((section(".bss")));
-extern int close(int fd);
 
 int _close_r(struct _reent *ptr, int fd)
 {

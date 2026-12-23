@@ -1,5 +1,8 @@
 #include "../../../include/graphdev.h"
 #include "../../../include/ps2regs.h"
+#include "../../../include/glue.h"
+#include "../../../include/intr.h"
+#include "../../../include/libc_stdio.h"
 struct gs_params {
 	short interlace;
 	short video;
@@ -11,9 +14,6 @@ struct gs_params {
 
 #ifdef OBJECT_0
 extern struct gs_params *sceGsGetGParam(void);
-extern void GsPutIMR(int mask);
-extern int DisableIntc(int cause);
-extern int RemoveIntcHandler(int cause, int handler);
 extern void SetGsCrt(int interlace, int mode, int frame);
 
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
@@ -90,7 +90,6 @@ void sceGsResetPath(void)
 		: "+r"(control) : : "memory");
 	data = init_vif_regs;
 	fifo = (volatile quadword *)EE_VIF1_FIFO;
-	__asm__("" : "+r"(data), "+r"(fifo));
 	__asm__ volatile(".set push\n\t.set arch=r5900\n\tlq $4,0(%2)\n\t"
 		"lui %0,0x1000\n\tori %0,%0,0x3000\n\tsq $4,0(%1)\n\t"
 		"lq $2,16(%2)\n\tsq $2,0(%1)\n\t.set pop"
@@ -330,8 +329,6 @@ __asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_3
-extern void sceGsPutDispEnv(const unsigned long long *env);
-extern int sceGsPutDrawEnv(const unsigned long long *env);
 
 int sceGsSwapDBuff(char *buffers, int frame)
 {
@@ -352,8 +349,6 @@ __asm__(".text\n.align 3");
 
 #ifdef OBJECT_4
 extern struct gs_params *sceGsGetGParam(void);
-extern void VSync(void);
-extern long long VSync2(void);
 
 int sceGsSyncV(void)
 {
@@ -375,7 +370,6 @@ __asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_5
-extern int printf(const char *format, ...);
 #define REG(addr) (*(volatile unsigned int *)(addr))
 
 static inline unsigned int vuStatus(void)
@@ -457,7 +451,6 @@ int sceGsSyncPath(int mode)
 		text = gif;
 		goto report;
 	report:
-		__asm__("" : "+r"(text));
 		printf(text);
 		printf(oneControl, REG(0x10009000));
 		printf(oneTag, REG(0x10009030));
@@ -494,8 +487,6 @@ __asm__(".include \"asm/data/lib/sce/graphdev.c.5/rodata.s\"");
 #ifdef OBJECT_6
 typedef unsigned long long gs_word;
 typedef unsigned int quadword __attribute__((mode(TI)));
-extern int printf(const char *format, ...);
-extern const char imageTooLarge[];
 
 #ifdef VERSION_US_2_0
 /* US 2.0 pools the switch table and both diagnostics in the first object. */
@@ -678,8 +669,6 @@ __asm__(".pushsection .rodata\n.align 3\n.globl displayError\ndisplayError:\n"
 #endif
 
 #ifdef OBJECT_7
-extern int GsGetIMR(void);
-extern void GsPutIMR(int mask);
 
 int sceGsPutIMR(int mask)
 {
@@ -713,7 +702,6 @@ void sceGsSetHalfOffset(void *draw, short cx, short cy, short field)
 #endif
 
 #ifdef OBJECT_9
-extern int GsGetIMR(void);
 
 int sceGsGetIMR(void)
 {
@@ -728,8 +716,6 @@ __asm__(".text\n.align 3");
 
 #ifdef OBJECT_10
 extern struct gs_params *sceGsGetGParam(void);
-extern int printf(const char *format, ...);
-extern const char displayError[];
 typedef unsigned long long gs_word;
 
 #ifdef VERSION_US_2_0
@@ -997,8 +983,6 @@ extern const char drawTimeout[];
 #else
 #define drawTimeout "sceGsPutDrawEnv: DMA Ch.2 does not terminate\r\n"
 #endif
-
-extern int printf(const char *format, ...);
 
 int sceGsPutDrawEnv(const unsigned long long *env)
 {

@@ -14,5 +14,9 @@ void fs_read_intr(void *arg);
 int sceRead(int fd, void *data, int size);
 int sceWrite(int fd, void *data, int size);
 int sceIoctl(int fd, int command, int *result);
+extern int _send_data[], _rcv_data[];
+extern char _cd[];
+extern struct iob _iob[16];
+extern char _intr_data[];
 
 #endif

@@ -1,18 +1,11 @@
 #include "../../../include/eecdvd.h"
 #include "../../../include/sce_sif.h"
+#include "../../../include/libc_stdio.h"
 
-extern int ncmd_prechk(int command);
 extern volatile int ncmd_semid __attribute__((section(".data")));
 extern volatile int c_cb_sem __attribute__((section(".data")));
-extern int ncmdrdata[], _lbn_prm[];
-extern char cdrd[];
-extern int scmd_prechk(int command);
-extern int SignalSema(int id);
 extern int scmd_semid __attribute__((section(".data")));
-extern int scmdrdata[], _mmode[], TrayReq[];
-extern char cdrc[];
 extern void sceSifWriteBackDCache(void *data, int size);
-extern int printf(const char *format, ...);
 extern int CD_debug __attribute__((section(".data")));
 
 typedef void (*callback)(int);
@@ -22,7 +15,6 @@ extern callback sceCdCbfunc __attribute__((section(".data")));
 extern volatile int sceCdCbfunc_num __attribute__((section(".data")));
 extern int stm_status __attribute__((section(".data")));
 extern struct read_mode dum_mode __attribute__((section(".data")));
-extern unsigned int _Read_cur_pos[];
 extern int sceCdSync(int mode);
 extern int sceCdStream(unsigned int start, unsigned int size, void *buf, int cmd, struct read_mode *mode);
 
@@ -43,7 +35,6 @@ callback sceCdCallback(callback func)
 	iSignalSema(id); \
 } while (0)
 
-extern int iSignalSema(int id);
 extern volatile int Init_seq __attribute__((section(".data")));
 extern volatile int sceCdCbfunc_number __attribute__((section(".data")));
 extern int cb_thid __attribute__((section(".data")));
@@ -94,10 +85,6 @@ signal:
 	__asm__ volatile("sw $0,%%lo(sceCdCbfunc_num)(%0)" : : "r"(high) : "memory");
 }
 
-extern int WaitSema(int id);
-extern void ExitThread(void);
-extern int PowerOffCB(void);
-extern const char callbackText[];
 __asm__("callbackText = syncText - 408");
 
 void _Cdvd_cbLoop(void)
@@ -179,15 +166,6 @@ struct thread_params {
 };
 
 extern int my_thid __attribute__((section(".bss")));
-extern char my_th_info[];
-extern struct thread_params cb_tp;
-extern char _gp[];
-extern void _Cdvd_cbLoop(void);
-extern int GetThreadId(void);
-extern int ReferThreadStatus(int id, void *info);
-extern int CreateThread(struct thread_params *params);
-extern int StartThread(int id, void *arg);
-extern int ChangeThreadPriority(int id, int priority);
 
 int sceCdInitEeCB(int priority, void *stack, int size)
 {
@@ -269,7 +247,6 @@ struct sema_params {
 };
 
 extern int CreateSema(struct sema_params *params);
-extern int DeleteSema(int id);
 
 void cmd_sem_init(void)
 {
@@ -352,9 +329,7 @@ int sceCdPosToInt(const unsigned char *pos)
 extern void sceSifInitRpc(int mode);
 extern int sceSifBindRpc(void *client, int id, int mode);
 extern int _icmd_bind __attribute__((section(".data")));
-extern char icmdcd[];
 extern int func_num __attribute__((section(".bss")));
-extern const char powerError[];
 __asm__("powerError = syncText - 368");
 
 /* Save the return address after the bind registers and load the client
@@ -431,7 +406,6 @@ int PowerOffCB(void)
 		return failed < result;
 	}
 }
-extern int PollSema(int id);
 extern int ncmd_sema_keep_cmd __attribute__((section(".data")));
 
 struct cd_file {
@@ -447,10 +421,6 @@ struct search_request {
 };
 
 extern int _sf_bind __attribute__((section(".data")));
-extern char cdrdsf[];
-extern struct search_request _sf_data;
-extern int sfrdata[];
-extern const char searchError[], searchPath[], searchName[], searchSize[], searchSector[];
 __asm__("searchError = syncText - 336");
 __asm__("searchPath = syncText - 304");
 __asm__("searchName = syncText - 280");
@@ -616,8 +586,6 @@ __asm__(".purgem save_search\n.purgem path_add");
 
 extern void sceSifInitRpc(int mode);
 extern int sceSifBindRpc(void *client, int id, int mode);
-extern int PollSema(int id);
-extern const char nBusy[], nError[], sBusy[], sError[], iopText[];
 __asm__("nBusy = syncText - 224");
 __asm__("nError = syncText - 184");
 __asm__("sBusy = syncText + 32");
@@ -734,8 +702,6 @@ struct chain_request {
 	void *position;
 };
 
-extern struct chain_request _rdc_data;
-extern const char chainStart[], chainData[], chainBlock[], chainSend[];
 __asm__("chainStart = syncText - 160");
 __asm__("chainData = syncText - 136");
 __asm__("chainBlock = syncText - 112");
@@ -953,10 +919,6 @@ struct read_request {
 	void *edges, *position;
 };
 
-extern struct read_request _rd_data;
-extern char _rd_intr_data[];
-
-extern const char readStart[];
 __asm__("readStart = syncText - 24");
 
 /* Share the failure return and use the request page in the precheck slot.
@@ -1099,9 +1061,6 @@ int sceCdReadIOPm(unsigned int sector, unsigned int count, void *buffer, struct 
 	return 1;
 }
 
-extern unsigned char tocbf[];
-extern void *_gt_data[3];
-
 /* Let the assembler fill each copy loop delay slot with the destination increment. */
 __asm__(".macro addu dest,src,step\n"
 	".ifc \\dest,$5\n.ifc \\step,32\n"
@@ -1212,7 +1171,6 @@ int sceCdPause(void)
 }
 
 extern int sceSifCheckStatRpc(void *client);
-extern const char syncText[], syncSText[], statusText[], readClockText[], clockResultText[];
 
 #ifdef VERSION_EU
 __asm__("syncText = cdStrings + 408");
@@ -1308,11 +1266,9 @@ int scmd_prechk(int command)
 	return 1;
 }
 
-extern char cdit[];
 extern int _i_mode __attribute__((section(".bss")));
 extern int _ncmd_bind, _scmd_bk_bind, _it_bind __attribute__((section(".data")));
 extern int initCount __asm__("c_cnt.78") __attribute__((section(".data")));
-extern const char initError[], initExit[];
 __asm__("initError = syncText + 96");
 __asm__("initExit = syncText + 128");
 
@@ -1492,10 +1448,8 @@ response_ready:
 	}
 	return 1;
 }
-extern char cddr[];
 extern int _dr_mode __attribute__((section(".bss")));
 extern int _scmd_dr_bind __attribute__((section(".data")));
-extern const char readyStart[], readyError[], readyEnd[];
 __asm__("readyStart = syncText + 144");
 __asm__("readyError = syncText + 160");
 __asm__("readyEnd = syncText + 192");
@@ -1776,7 +1730,6 @@ int sceCdStStop(void)
 	return sceCdStream(0, 0, 0, 3, &dum_mode);
 }
 
-extern const char stReadStart[], stReadError[], stReadEnd[];
 __asm__("stReadStart = syncText + 296");
 __asm__("stReadError = syncText + 344");
 __asm__("stReadEnd = syncText + 416");
@@ -1894,8 +1847,6 @@ struct stream_request {
 	struct read_mode mode;
 };
 
-extern struct stream_request _rs_data;
-extern const char streamStart[], streamSend[];
 __asm__("streamStart = syncText + 520");
 __asm__("streamSend = syncText + 544");
 

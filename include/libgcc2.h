@@ -12,5 +12,6 @@ double __floatdidf(long long value);
 long long __moddi3(long long dividend, long long divisor);
 long long __muldi3(long long x, long long y);
 long long __fixdfdi(double value);
+void _exit(int status);
 
 #endif

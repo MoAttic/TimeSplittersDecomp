@@ -1,6 +1,4 @@
 #include "../../../../../include/libm_math.h"
-extern int __ieee754_rem_pio2f(float x, float *remainder);
-extern float __kernel_tanf(float x, float tail, int sign);
 
 float tanf(float x)
 {

@@ -25,5 +25,17 @@ int sceMcSetFileInfo(int port, int slot, const char *path, const struct file_inf
 int sceMcRename(int port, int slot, const char *path, const char *name);
 int sceMcUnformat(int port, int slot);
 int sceMcGetEntSpace(int port, int slot, const char *path);
+struct client;
+struct file_command;
+struct path_command;
+
+extern int retval[];
+extern struct file_info buffFileInfo;
+extern char currentDir[];
+extern struct client mcClientID;
+extern struct file_command sifParamOrd;
+extern struct path_command sifParamFname;
+extern const char mcBindError[], mcVersionError[], mcServerError[];
+extern char sifParamNext[192];
 
 #endif

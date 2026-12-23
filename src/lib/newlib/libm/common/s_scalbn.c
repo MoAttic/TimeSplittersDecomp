@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_common.h"
-extern double copysign(double magnitude, double sign);
 
 static double factors[] __attribute__((section(".rodata"))) = {
 	1.8014398509481984e16, 5.5511151231257827e-17, 1.0e300, 1.0e-300, 1.0e-300, 1.0e300

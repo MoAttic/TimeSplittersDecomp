@@ -9,5 +9,7 @@ double itof(long long input);
 int _printf(const char *format, char *input);
 int kprintf(const char *fmt, ...);
 int scePrintf(const char *fmt, ...);
+extern char linebuf[128];
+extern const char mantissa[], positivePower[], negativePower[];
 
 #endif

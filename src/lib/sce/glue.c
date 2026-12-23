@@ -1,6 +1,7 @@
 #include "../../../include/glue.h"
 #include "../../../include/ps2regs.h"
 #include "include/syscall.h"
+#include "../../../include/libc_reent.h"
 
 #include "../../../include/glue_layout.h"
 
@@ -10,9 +11,6 @@ struct mem_info {
 	int reserved;
 };
 
-extern int *__errno(void);
-extern void Exit(int status);
-extern void print(const char *s);
 extern int ttyinit __attribute__((section(".data")));
 extern int sceTtyInit(void);
 extern int sceTtyWrite(const void *buf, int len);
@@ -34,8 +32,6 @@ void VSync(void)
 	} while (1);
 	*status = mask;
 }
-
-extern void SetVSyncFlag(volatile int *flag, volatile long long *count);
 
 long long VSync2(void)
 {
@@ -102,7 +98,6 @@ int lseek(int fd, int offset, int whence)
 }
 
 extern char *heap_ptr __asm__("heap_ptr.27") __attribute__((section(".data")));
-extern char *EndOfHeap(void);
 
 char *sbrk(int incr)
 {

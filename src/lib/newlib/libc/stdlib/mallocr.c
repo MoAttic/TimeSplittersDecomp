@@ -1,4 +1,6 @@
 #include "../../../../../include/mallocr.h"
+#include "../../../../../include/libc_reent.h"
+#include "../../../../../include/libgcc2.h"
 struct _reent;
 struct chunk {
 	unsigned int previous;
@@ -35,7 +37,6 @@ unsigned long long __malloc_max_sbrked_mem __attribute__((section(".data"))) = 0
 unsigned long long __malloc_max_total_mem __attribute__((section(".data"))) = 0;
 int __malloc_current_mallinfo[10] = { 0 };
 
-extern char *_sbrk_r(struct _reent *r, int increment);
 extern void _free_r(struct _reent *r, void *mem);
 
 #define top __malloc_av_[2]
@@ -324,12 +325,9 @@ __asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_1
-extern struct chunk *__malloc_av_[258];
 extern char *__malloc_sbrk_base __attribute__((section(".data")));
-extern int __malloc_current_mallinfo[10];
 extern void __malloc_lock(struct _reent *r);
 extern void __malloc_unlock(struct _reent *r);
-extern char *_sbrk_r(struct _reent *r, int increment);
 
 #define top __malloc_av_[2]
 
@@ -436,9 +434,6 @@ void _free_r(struct _reent *r, void *mem)
 	__malloc_unlock(r);
 }
 
-extern unsigned long long __udivdi3(unsigned long long value, unsigned long long divisor);
-extern long long __muldi3(long long a, long long b);
-
 int _malloc_trim_r(struct _reent *r, unsigned int pad)
 {
 	long long size, extra;
@@ -486,11 +481,9 @@ void *_calloc_r(struct _reent *r, unsigned int count, unsigned int size)
 	unsigned int *p;
 
 	if (!block) {
-		__asm__ volatile("");
 		return 0;
 	}
 	header = block[-1];
-	__asm__("" : "+r"(header));
 	bytes = (header & ~3U) - sizeof(unsigned int);
 	if (bytes <= 36) {
 		p = block;
@@ -518,7 +511,6 @@ __asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_3
-extern struct chunk *__malloc_av_[258];
 extern void __malloc_lock(struct _reent *r);
 extern void __malloc_unlock(struct _reent *r);
 

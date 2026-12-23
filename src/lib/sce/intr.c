@@ -1,19 +1,6 @@
 #include "../../../include/intr.h"
 #include "include/syscall.h"
 
-extern int _DisableIntc(int channel);
-extern int _EnableIntc(int channel);
-extern int _DisableDmac(int channel);
-extern int _EnableDmac(int channel);
-extern int _SetAlarm(unsigned short ticks, void (*handler)(int, unsigned short, void *), void *arg);
-extern int _ReleaseAlarm(int id);
-extern int _iEnableIntc(int channel);
-extern int _iDisableIntc(int channel);
-extern int _iEnableDmac(int channel);
-extern int _iDisableDmac(int channel);
-extern int _iSetAlarm(unsigned short ticks, void (*handler)(int, unsigned short, void *), void *arg);
-extern int _iReleaseAlarm(int id);
-
 int DisableIntc(int channel)
 {
 	int enabled = suspendInterrupts();

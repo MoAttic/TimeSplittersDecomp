@@ -10,5 +10,6 @@ int __sprint(VfprintfFILE *fp, struct uio *uio);
 int __sbprintf(VfprintfFILE *fp, const char *format, char *args);
 char *cvt(struct VfprintfReent *r, double value, int digits, int flags, char *sign, int *decimal, int format, int *length);
 int exponent(char *start, int value, int marker);
+extern int isinf(double), isnan(double);
 
 #endif

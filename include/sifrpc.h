@@ -31,5 +31,6 @@ struct queue *sceSifRemoveRpcQueue(struct queue *queue);
 struct request *sceSifGetNextRequest(struct queue *queue);
 void sceSifExecRequest(struct request *request);
 void sceSifRpcLoop(struct queue *queue);
+int SleepThread(void);
 
 #endif

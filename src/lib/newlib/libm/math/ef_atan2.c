@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_math.h"
-extern float atanf(float x);
 extern float absolute(float x) __asm__("fabsf");
 
 static float tiny_data __attribute__((section(".rodata"))) = 1.0000000032e-30f;

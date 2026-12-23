@@ -1,7 +1,5 @@
 #include "../../../../../include/libm_math.h"
 extern float absolute(float) __asm__("fabsf");
-extern int __kernel_rem_pio2f(float *, float *, int, int, int, const int *);
-extern const int npio2_hw[], two_over_pi[];
 
 int __ieee754_rem_pio2f(float x, float *out)
 {

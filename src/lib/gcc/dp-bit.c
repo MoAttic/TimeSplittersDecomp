@@ -1,4 +1,5 @@
 #include "../../../include/dp_bit.h"
+#include "../../../include/fp_bit.h"
 
 
 
@@ -18,7 +19,6 @@ extern void __unpack_d(const double *value, parts *out);
 
 extern parts *_fpadd_parts(parts *left, parts *right, parts *result);
 extern int __fpcmp_parts_d(parts *left, parts *right);
-extern float __make_fp(unsigned int category, int sign, int exponent, unsigned int fraction);
 
 static parts not_number __attribute__((section(".bss"))) = {0};
 

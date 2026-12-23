@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_common.h"
-extern float copysignf(float magnitude, float sign);
 
 float scalbnf(float x, int n)
 {

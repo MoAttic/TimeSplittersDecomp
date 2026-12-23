@@ -21,5 +21,9 @@ int stat(const char *path, struct stat *st);
 int unlink(const char *path);
 void putnum(unsigned int value);
 void get_mem_info(struct mem_info *info);
+void Exit(int status);
+void print(const char *s);
+void SetVSyncFlag(volatile int *flag, volatile long long *count);
+char *EndOfHeap(void);
 
 #endif

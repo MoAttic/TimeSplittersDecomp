@@ -1,5 +1,7 @@
 #include "../../../include/sdr_cb.h"
 #include "../../../include/sce_sif.h"
+#include "../../../include/eecdvd.h"
+#include "../../../include/libc_stdio.h"
 
 struct thread_params {
 	int status;
@@ -22,13 +24,7 @@ extern void *_sce_sdr_transIntr0Arg __attribute__((section(".data")));
 extern void *_sce_sdr_transIntr1Arg __attribute__((section(".data")));
 extern void *_sce_sdr_spu2IntrArg __attribute__((section(".data")));
 extern int sceSdRemote(int count, int command, ...);
-extern void _sdrCBThread(void);
 extern char stack[] __asm__("stack.3");
-extern char _gp[];
-extern const char sdThreadError[];
-extern int CreateThread(struct thread_params *params);
-extern int StartThread(int thread, void *arg);
-extern int printf(const char *format, ...);
 
 int sceSdRemoteCallbackInit(int priority)
 {
@@ -58,11 +54,9 @@ int sceSdRemoteCallbackInit(int priority)
 }
 
 extern void sceSifInitRpc(int mode);
-extern int GetThreadId(void);
 extern void sceSifSetRpcQueue(void *queue, int thread);
 extern void sceSifRpcLoop(void *queue);
 extern void *_sdrCB(int function, void *data, int size);
-extern int gEECBData[];
 
 void _sdrCBThread(void)
 {

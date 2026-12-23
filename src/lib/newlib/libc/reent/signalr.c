@@ -1,7 +1,7 @@
+#include "../../../../../include/glue.h"
+
 struct _reent { int _errno; };
 extern int errno __attribute__((section(".bss")));
-extern int kill(int pid, int sig);
-extern int getpid(void);
 
 int _kill_r(struct _reent *ptr, int pid, int sig)
 {

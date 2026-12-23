@@ -1,4 +1,5 @@
 #include "../../../../../include/signal.h"
+#include "../../../../../include/libc_reent.h"
 typedef void (*handler)(int);
 
 struct _reent {
@@ -38,9 +39,6 @@ handler _signal_r(struct _reent *r, int number, handler action)
 	r->handlers[number] = action;
 	return old;
 }
-
-extern int _getpid_r(struct _reent *r);
-extern int _kill_r(struct _reent *r, int pid, int number);
 
 int _raise_r(struct _reent *r, int number)
 {

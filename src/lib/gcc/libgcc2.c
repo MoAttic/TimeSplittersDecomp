@@ -1,4 +1,5 @@
 #include "../../../include/libgcc2.h"
+#include "../../../include/findfp.h"
 #ifdef OBJECT_0
 typedef void (*initializer)(void);
 extern initializer __DTOR_LIST__[];
@@ -263,9 +264,6 @@ __asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_3
-extern void __do_global_dtors(void);
-extern void _cleanup(void);
-extern void _exit(int status);
 
 void exit(int status)
 {

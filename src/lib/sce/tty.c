@@ -1,4 +1,5 @@
 #include "../../../include/tty.h"
+#include "../../../include/kprintf.h"
 struct queue {
 	int size;
 	int count;
@@ -54,9 +55,7 @@ extern int sceDeci2ReqSend(int handle, int dest);
 extern void sceDeci2Poll(int handle);
 extern int sceDeci2ExSend(int handle, void *buf, unsigned short size);
 extern int sceDeci2ExRecv(int handle, void *buf, unsigned short size);
-extern int kprintf(const char *format, ...);
 __asm__(".pushsection .rodata\nttyMessages:\n.popsection");
-extern const char ttyMessages[];
 
 /* Save the packet register in the dispatch branch delay slot. */
 __asm__(".macro tty_save\n.macro sd reg,slot\n.purgem sd\n"
@@ -253,7 +252,6 @@ end:
 }
 
 extern void FlushCache(int mode);
-extern void sceTtyHandler(int event, int param, void *arg);
 extern int sceDeci2Open(int protocol, void *info, void (*handler)(int, int, void *));
 
 int sceTtyInit(void)

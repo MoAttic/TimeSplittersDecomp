@@ -7,8 +7,6 @@ struct _reent {
 struct lconv;
 
 extern struct _reent *_impure_ptr __attribute__((section(".data")));
-extern struct lconv lconv;
-extern char *_setlocale_r(struct _reent *r, int category, const char *locale);
 
 extern int strcmp(const char *, const char *);
 

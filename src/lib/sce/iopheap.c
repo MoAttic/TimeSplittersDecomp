@@ -93,7 +93,6 @@ int sceSifLoadIopHeap(const char *path, void *address)
 				*(char *)client = value;
 			} while (value);
 		}
-		__asm__("" : "+r"(i));
 		__asm__ volatile(".macro bne a,b,target\n.purgem bne\n.set push\n.set noreorder\n"
 				 "bnel \\a,\\b,1f\nsw %0,%%lo(_lih_data)(%1)\n.set pop\n.endm"
 				 : : "r"(address), "r"(high));

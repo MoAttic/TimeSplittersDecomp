@@ -1,9 +1,7 @@
 #include "../../../include/libmtap.h"
 #include "include/syscall.h"
 #include "../../../include/sce_sif.h"
-
-extern char port_open[], port_close[], get_connection[], get_slot_number[], change_slot[];
-extern int sif_buffer[32];
+#include "../../../include/libgcc2.h"
 
 const char mtap_bind_error[] __attribute__((aligned(8))) = "libmtap: bind failed\n";
 
@@ -14,7 +12,6 @@ void DPRINT(const char *fmt, ...)
 
 extern void sceSifInitRpc(int mode);
 extern int sceSifBindRpc(void *client, int id, int mode);
-extern void exit(int status);
 
 static inline void bindPort(char *client, int id)
 {

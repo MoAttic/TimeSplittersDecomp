@@ -1,7 +1,6 @@
 #include "../../../include/eeloadfile.h"
 #include "../../../include/sce_sif.h"
 
-extern int _lf_bind(void);
 unsigned int _senddata[128] __attribute__((section(".bss"))) = {0};
 static char cd[64] __attribute__((section(".bss"))) = {0};
 struct exec_data;
@@ -49,7 +48,6 @@ int sceSifLoadFileReset(void)
 	return 0;
 }
 
-extern char *strncpy(char *dst, const char *src, unsigned int length);
 extern void *memcpy(void *dst, const void *src, unsigned int length);
 
 struct load_request {

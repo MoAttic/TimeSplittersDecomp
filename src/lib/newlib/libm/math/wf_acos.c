@@ -1,4 +1,6 @@
 #include "../../../../../include/libm_math.h"
+#include "../../../../../include/libc_reent.h"
+#include "../../../../../include/s_matherr.h"
 struct exception {
 	int type;
 	const char *name;
@@ -9,11 +11,7 @@ struct exception {
 };
 
 extern const int __fdlib_version __attribute__((section(".rodata")));
-extern int matherr(struct exception *error);
-extern int *__errno(void);
-extern int isnanf(float x);
 extern float absolute(float x) __asm__("fabsf");
-extern float __ieee754_acosf(float x);
 
 float acosf(float x)
 {

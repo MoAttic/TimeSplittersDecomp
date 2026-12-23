@@ -1,4 +1,7 @@
 #include "../../../../../include/libm_math.h"
+#include "../../../../../include/libc_reent.h"
+#include "../../../../../include/libm_common.h"
+#include "../../../../../include/s_matherr.h"
 struct exception {
 	int type;
 	const char *name;
@@ -9,13 +12,7 @@ struct exception {
 };
 
 extern const int __fdlib_version __attribute__((section(".rodata")));
-extern int matherr(struct exception *error);
-extern int *__errno(void);
-extern int isnan(double x);
-extern int finite(double x);
-extern double __ieee754_pow(double x, double y);
 extern const double __infinity __attribute__((section(".rodata")));
-extern double rint(double);
 
 static const char name[] __attribute__((section(".rodata"), aligned(8))) = "pow";
 static double invalid __attribute__((section(".rodata"), aligned(8))) = 0.0 / 0.0;

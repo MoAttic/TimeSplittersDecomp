@@ -11,22 +11,18 @@
 #define TABLE_BASE(base, high, table) \
 	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(base) : "r"(high), "i"(&(table)))
 
-extern int _send_data[], _rcv_data[];
-extern char _cd[];
-
 struct iob {
 	int handle;
 	int flags;
 	int reserved[2];
 };
 
-extern struct iob _iob[16];
 extern int _fs_init __attribute__((section(".data")));
 
 struct iob *new_iob(void)
 {
 	struct iob *file;
-	register int high __asm__("$2");
+	register int high;
 	struct iob *base;
 
 	LOCK_TABLE(high, _iob);
@@ -52,7 +48,6 @@ struct iob *get_iob(int fd)
 extern void sceSifInitRpc(int mode);
 extern int sceSifBindRpc(void *client, int id, int mode);
 extern void sceSifWriteBackDCache(void *data, int size);
-extern char _intr_data[];
 
 int sceFsInit(void)
 {
@@ -192,7 +187,7 @@ int sceClose(int fd)
 int sceLseek(int fd, int offset, int origin)
 {
 	unsigned int mode;
-	register int length __asm__("$10");
+	register int length;
 	int *args = _send_data;
 	struct iob *file = get_iob(fd);
 

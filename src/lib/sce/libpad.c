@@ -209,7 +209,7 @@ int scePadGetFrameCount(int port, int slot)
 
 int scePadRead(int port, int slot, void *data)
 {
-	register struct pad_frame *frames __asm__("$16");
+	register struct pad_frame *frames;
 	int *length;
 	struct pad_data *pad;
 	int index;

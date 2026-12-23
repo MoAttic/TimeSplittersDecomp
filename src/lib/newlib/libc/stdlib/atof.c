@@ -1,5 +1,5 @@
 #include "../../../../../include/libc_stdlib.h"
-extern double strtod(const char *s, char **end);
+#include "../../../../../include/strtod.h"
 
 double atof(const char *s)
 {

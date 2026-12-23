@@ -1,7 +1,9 @@
 #include "../../../include/iopreset.h"
-extern int sceSifGetReg(int reg);
+#include "../../../include/libc_stdio.h"
+#include "../../../include/sifcmd.h"
+#include "../../../include/sifrpc.h"
+#include "../../../include/tty.h"
 extern int sceSifSetReg(int reg, int value);
-extern int sceTtyInit(void);
 
 struct reset_packet {
 	unsigned long long size : 8;
@@ -22,8 +24,6 @@ struct dma_transfer {
 };
 
 static struct reset_packet rdata __attribute__((section(".bss"))) = {0};
-extern void sceSifStopDma(void);
-extern void sceSifWriteBackDCache(void *start, int size);
 extern int sceSifSetDma(struct dma_transfer *transfer, int count);
 
 int sceSifResetIop(const char *args, int mode)
@@ -101,9 +101,7 @@ int sceSifSyncIop(void)
 	return 0;
 }
 
-extern int printf(const char *format, ...);
 extern void sceSifInitRpc(int mode);
-extern void sceSifExitRpc(void);
 
 /* Pair the argument save with the load through its incoming register. */
 __asm__(".macro sd first,a\n.purgem sd\n"

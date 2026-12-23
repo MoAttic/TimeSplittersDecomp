@@ -34,5 +34,9 @@ float asinf(float x);
 float atan2f(float y, float x);
 float powf(float x, float y);
 float sqrtf(float x);
+extern const int npio2_hw[], two_over_pi[];
+extern const int init_jk[];
+extern const float PIo2[];
+extern const float T[];
 
 #endif

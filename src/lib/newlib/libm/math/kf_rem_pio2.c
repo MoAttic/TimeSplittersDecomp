@@ -1,7 +1,5 @@
 #include "../../../../../include/libm_math.h"
-extern const int init_jk[];
-extern const float PIo2[];
-extern float scalbnf(float, int);
+#include "../../../../../include/libm_common.h"
 extern float integral(float) __asm__("floorf");
 
 int __kernel_rem_pio2f(float *x, float *y, int e0, int nx, int prec, const int *digits)

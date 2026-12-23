@@ -1,4 +1,5 @@
 #include "../../../../../include/libm_math.h" /* @(#)e_pow.c 5.1 93/09/24 */
+#include "../../../../../include/libm_common.h"
 /*
  * ====================================================
  * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
@@ -54,10 +55,6 @@
  * compiler will convert from decimal to binary accurately enough
  * to produce the hexadecimal values shown.
  */
-
-extern double __ieee754_sqrt(double);
-extern double fabs(double);
-extern double scalbn(double, int);
 
 typedef union {
 	double value;

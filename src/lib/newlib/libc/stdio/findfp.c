@@ -2,13 +2,10 @@ struct FindfpReent;
 
 #include "../../../../../include/findfp_layout.h"
 #include "../../../../../include/findfp.h"
+#include "../../../../../include/stdio.h"
 
 
 extern struct FindfpReent *_impure_ptr __attribute__((section(".data")));
-extern int __sread(void *cookie, char *buf, int n);
-extern int __swrite(void *cookie, const char *buf, int n);
-extern long __sseek(void *cookie, long off, int whence);
-extern int __sclose(void *cookie);
 extern void __sinit(struct FindfpReent *r);
 extern void *_malloc_r(struct FindfpReent *r, unsigned int n);
 extern void *memset(void *p, int c, unsigned long n);

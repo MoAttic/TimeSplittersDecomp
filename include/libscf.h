@@ -25,5 +25,12 @@ void subhour(struct clock_data *clock);
 void AdjustTime(struct clock_data *clock, int minutes);
 void sceScfGetGMTfromRTC(struct clock_data *clock);
 void sceScfGetLocalTimefromRTC(struct clock_data *clock);
+extern char gRomName[16];
+void GetOsdConfigParam(unsigned int *param);
+extern const char scfStrings[], openError[], readError[];
+extern const char clockCheck[], bcdCheck[], minuteCheck[];
+extern const char decimalCheck[];
+extern const char scfFile[];
+extern const char monthLengths[12];
 
 #endif

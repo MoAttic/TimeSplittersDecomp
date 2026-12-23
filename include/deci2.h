@@ -11,5 +11,6 @@ int sceDeci2ExReqSend(int socket, signed char dest);
 int sceDeci2ExLock(int socket);
 int sceDeci2ExUnLock(int socket);
 int kputs(const char *str);
+int Deci2Call(int operation, int *args);
 
 #endif
