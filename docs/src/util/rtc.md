@@ -81,13 +81,19 @@ Parameters:
 - `m`: Receives the minutes.
 - `s`: Receives the seconds.
 
-### GetOsdConfigParam2
+### getOsdConfigParam2
 
 ```c
-void GetOsdConfigParam2(void);
+void getOsdConfigParam2(unsigned char *param, int size, int offset);
 ```
 
 Calls the system call that reads the console OSD settings.
+
+Parameters:
+
+- `param`: Receives the setting bytes.
+- `size`: The number of bytes to read.
+- `offset`: The offset of the first setting byte.
 
 ### rtcGetTime
 
