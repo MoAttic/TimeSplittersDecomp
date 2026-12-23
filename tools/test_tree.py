@@ -2,7 +2,7 @@
 
     python3 -I tools/test_tree.py ROOT
 
-Fails when a file of a version's unit table is missing from src/, when src/ holds a file no version's unit table
+Fails when a file of a version's unit table is missing from src/ (a path whose pieces are all data needs none), when src/ holds a file no version's unit table
 names, when two objects claim one address, when the pieces of a section do not tile it, when a unit's kind is
 not the kind of its region, or when a stub names another object's assembly.
 """
@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from project import load, read_rows, unit_kind, versions  # noqa: E402
+from report import dump_data_paths  # noqa: E402
 from symbols import read_symbols  # noqa: E402
 
 
@@ -37,7 +38,8 @@ def check_version(root, ver, on_disk, site):
             objects[(p, o)].append(sec)
             pieces[sec].append((int(r["start"], 16), int(r["end"], 16), p, o))
     paths = {p for p, _o in objects}
-    for p in sorted(paths - on_disk):
+    data_paths = dump_data_paths(os.path.join(v, "units.tsv"))
+    for p in sorted(paths - on_disk - data_paths):
         errors.append("%s: missing from src/: %s" % (ver, p))
     for sec, (addr, size) in sections.items():
         cur = addr

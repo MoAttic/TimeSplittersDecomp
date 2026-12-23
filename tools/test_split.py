@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cc import compare_nops, div_nops, gp_rel_la, hazards, lis_slots, lui_constant, r5900_hilo_div, r5900_mfc1_mult, r5900_mult, r5900_sqrt  # noqa: E402
 from project import dump, load, versions  # noqa: E402
-from report import active_source  # noqa: E402
+from report import active_source, dump_data_paths, dump_data_unit  # noqa: E402
 from setup import program_of  # noqa: E402
 from symbols import read_symbols  # noqa: E402
 from split import Splitter, code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -118,6 +118,35 @@ class DataAssembly(unittest.TestCase):
         lines = data_asm(Stub(), ".data", ".data", 0x1000, 0x1008, 0x1000, 0x1004)
         self.assertIn('\t.pushsection .data,"aw",@progbits', lines)
         self.assertEqual(lines[-2:], ["\t.popsection", "\t.set pop"])
+
+
+class DumpDataUnits(unittest.TestCase):
+    def test_a_path_of_only_data_pieces_is_a_dump_data_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            table = Path(tmp) / "units.tsv"
+            table.write_text(
+                "path\tobject\tbinary_name\tregion\tstart\tend\tkind\n"
+                "d.c\t0\td.c\t.data\t0x10\t0x20\tdata\n"
+                "d.c\t0\td.c\t.rodata\t0x30\t0x40\tdata\n"
+                "m.c\t0\tm.c\t.text\t0x50\t0x60\tcode\n"
+                "m.c\t0\tm.c\t.data\t0x60\t0x70\tdata\n"
+                "e.c\t0\te.c\t-\t-\t-\tnone\n")
+            self.assertEqual(dump_data_paths(table), {"d.c"})
+
+    def test_a_missing_source_of_a_data_path_links_from_the_dump(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertTrue(dump_data_unit(tmp, "d.c", {"d.c"}))
+
+    def test_an_existing_source_file_is_never_a_dump_unit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "src").mkdir()
+            (Path(tmp) / "src" / "d.c").write_text("int x;\n")
+            self.assertFalse(dump_data_unit(tmp, "d.c", {"d.c"}))
+
+    def test_a_missing_source_of_a_code_path_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SystemExit):
+                dump_data_unit(tmp, "m.c", {"d.c"})
 
 
 class MultiVersionHelpers(unittest.TestCase):

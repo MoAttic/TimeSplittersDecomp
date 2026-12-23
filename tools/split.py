@@ -3,7 +3,8 @@
     python3 -I tools/split.py ROOT VERSION
 
 Reads   the dump cakeunbake.toml names for VERSION, ROOT/versions/VERSION/units.tsv, symbols.tsv and the
-        source stubs under src/.
+        source files under src/. A path whose pieces are all data has no source file: its object is linked as
+        written here.
 Writes  ROOT/asm/VERSION/<path>.<object>.s    the assembly of each object (generated, untracked)
         ROOT/build/VERSION/link.ld            the linker script that pins every piece at its address
         ROOT/build/VERSION/units.mk           the object lists the Makefile reads
@@ -24,7 +25,7 @@ from cakeunbake.binary.elf import Elf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from project import dump, load, read_rows  # noqa: E402
-from report import active_source  # noqa: E402
+from report import active_source, dump_data_paths, dump_data_unit  # noqa: E402
 from symbols import read_symbols  # noqa: E402
 
 OBJDUMP = os.environ.get("OBJDUMP", "mips-linux-gnu-objdump")
@@ -158,6 +159,7 @@ class Splitter:
         self.elf_path = dump(root, load(root), version)
         self.elf = Elf.read(self.elf_path)
         self.units = read_units(os.path.join(root, "versions", version, "units.tsv"))
+        self.data_paths = dump_data_paths(os.path.join(root, "versions", version, "units.tsv"))
         self.symbols, self.functions = read_symbols(os.path.join(root, "versions", version, "symbols.tsv"))
         self.insn = disassemble(self.elf_path)
         self.text = self.elf.section(".text")
@@ -388,6 +390,8 @@ class Splitter:
         return stats
 
     def write_data_includes(self, asm_root, path, ob, pcs):
+        if dump_data_unit(self.root, path, self.data_paths):
+            return  # linked as the whole object: no source file includes a piece of it
         data_dir = os.path.join(asm_root, "data", "%s.%d" % (path, ob))
         by_tag = {}
         for name, sec, a, b in self.piece_names(pcs):
@@ -424,6 +428,9 @@ class Splitter:
             for name, sec, a, b in self.piece_names(pcs):
                 order[sec].append((a, path, ob, name))
             if not pcs:
+                continue
+            if dump_data_unit(self.root, path, self.data_paths):
+                asm_objs.append("%s.%d" % (path, ob))
                 continue
             with open(os.path.join(self.root, "src", path)) as f:
                 stub = active_source(f.read(), self.version, ob)

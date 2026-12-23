@@ -18,12 +18,31 @@ from cakeunbake.binary.elf import Elf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from blobs import decode as decode_blobs  # noqa: E402
-from project import dump, load, unit_rows, versions  # noqa: E402
+from project import dump, load, read_rows, unit_kind, unit_rows, versions  # noqa: E402
 from symbols import read_symbols  # noqa: E402
 
 HAND = (".s", ".S", ".vsm", ".dsm")
 CODE = {".text"}
 DATA = {".vutext", ".data", ".rodata", ".lit4", ".sdata"}
+
+
+def dump_data_paths(units_path):
+    """The paths of a unit table whose every piece is data. Such a path needs no source file: its object is the
+    assembly split.py writes from the dump, linked as it is."""
+    kinds = {}
+    for r in read_rows(units_path):
+        kinds.setdefault(r["path"], set()).add(unit_kind(r["region"]))
+    return {p for p, k in kinds.items() if k == {"data"}}
+
+
+def dump_data_unit(root, path, data_paths):
+    """True when path has no source file and is a dump data unit. A path without a file that holds code is an
+    error, never a unit to skip."""
+    if os.path.exists(os.path.join(root, "src", path)):
+        return False
+    if path not in data_paths:
+        raise SystemExit("src/%s is missing and the unit table gives the path code or no bytes" % path)
+    return True
 
 
 def require_blob_total(version, spans, total):
@@ -240,6 +259,7 @@ def report_version(root, project, version):
     units = unit_rows(os.path.join(root, "versions", version, "units.tsv"))
     _, funcs = read_symbols(os.path.join(root, "versions", version, "symbols.tsv"))
 
+    data_paths = dump_data_paths(os.path.join(root, "versions", version, "units.tsv"))
     stub_cache = {}
 
     def stub(p, o):
@@ -254,7 +274,7 @@ def report_version(root, project, version):
     def whole(p, o):
         if p.endswith(HAND):
             return True
-        if is_fb(p, o):
+        if dump_data_unit(root, p, data_paths) or is_fb(p, o):
             return False
         return "__asm__" not in stub(p, o)
 

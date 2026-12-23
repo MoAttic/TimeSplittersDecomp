@@ -6,6 +6,7 @@
 # make setup          makes the dump cakeunbake.toml names (roms/<version>/<program>) from your own dump (a CHD,
 #                     a disc image or the program itself).
 # make split          writes asm/<version>/ for every object of versions/<version>/units.tsv, build/<version>/link.ld and units.mk.
+#                     A path whose pieces are all data has no source file: its assembly is linked as it is.
 # make                (the same as make check) builds the program from the objects and runs cakeunbake verify.
 # make check-all      builds and verifies every version of cakeunbake.toml (us-2.0, us-1.1, eu).
 # make check CHECK=tree
@@ -76,7 +77,7 @@ setup:
 $(ROM):
 	$(Q)$(PYTHON) tools/setup.py . $(VERSION)
 
-$(B)/units.mk: $(shell find src -type f) $(ROM) cakeunbake.toml tools/split.py tools/project.py tools/symbols.py versions/$(VERSION)/units.tsv versions/$(VERSION)/symbols.tsv $(wildcard versions/$(VERSION)/asm_fallback.txt)
+$(B)/units.mk: $(shell find src -type f) $(ROM) cakeunbake.toml tools/split.py tools/project.py tools/report.py tools/symbols.py versions/$(VERSION)/units.tsv versions/$(VERSION)/symbols.tsv $(wildcard versions/$(VERSION)/asm_fallback.txt)
 	$(Q)$(PYTHON) tools/split.py . $(VERSION)
 
 split:

@@ -1,10 +1,11 @@
 """Unit tests for tools/check_tree.py: python3 -I tools/test_check_tree.py"""
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from check_tree import refuse  # noqa: E402
+from check_tree import data_only_paths, refuse, refuse_data_stub  # noqa: E402
 
 
 class CheckTreeHexArrays(unittest.TestCase):
@@ -49,6 +50,35 @@ class CheckTreeHexArrays(unittest.TestCase):
     def test_refuses_binary_outside_docs_png(self):
         self.assertIsNotNone(refuse("src/banner.png", b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"))
         self.assertIsNotNone(refuse("docs/fake.png", b"NOTAPNG\x00\x01"))
+
+
+class DataOnlyStubs(unittest.TestCase):
+    STUB = (b'/* a stub */\n#include "../../include/x.h"\n'
+            b'__asm__(".include \\"asm/lv/setup_bank.c.0.s\\"");\n')
+
+    def test_refuses_a_stub_of_a_data_only_unit(self):
+        self.assertIsNotNone(refuse_data_stub("src/lv/setup_bank.c", self.STUB, {"lv/setup_bank.c"}))
+
+    def test_allows_the_same_stub_of_a_unit_with_code(self):
+        self.assertIsNone(refuse_data_stub("src/lv/setup_bank.c", self.STUB, set()))
+
+    def test_allows_a_data_only_file_with_c_content(self):
+        src = self.STUB + b"int table[2] = {1, 2};\n"
+        self.assertIsNone(refuse_data_stub("src/lv/setup_bank.c", src, {"lv/setup_bank.c"}))
+
+    def test_allows_a_stub_that_includes_another_object(self):
+        src = b'__asm__(".include \\"asm/lv/other.c.0.s\\"");\n'
+        self.assertIsNone(refuse_data_stub("src/lv/setup_bank.c", src, {"lv/setup_bank.c"}))
+
+    def test_data_only_paths_need_data_in_every_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            head = "path\tobject\tbinary_name\tregion\tstart\tend\tkind\n"
+            for ver, rows in (("a", "d.c\t0\td.c\t.data\t0x1\t0x2\tdata\nm.c\t0\tm.c\t.data\t0x2\t0x3\tdata\n"),
+                              ("b", "d.c\t0\td.c\t.rodata\t0x1\t0x2\tdata\nm.c\t0\tm.c\t.text\t0x2\t0x3\tcode\n")):
+                os.makedirs(os.path.join(tmp, "versions", ver))
+                with open(os.path.join(tmp, "versions", ver, "units.tsv"), "w") as f:
+                    f.write(head + rows)
+            self.assertEqual(data_only_paths(tmp), {"d.c"})
 
 
 if __name__ == "__main__":

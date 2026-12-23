@@ -152,6 +152,7 @@ int helper(void) { return 10; }
             split = Splitter.__new__(Splitter)
             split.root, split.version, split.fallback = root, version, set()
             split.units = read_units(v / "units.tsv")
+            split.data_paths = set()
             split.elf = program(sections, 0x100, section_bytes=lambda _: bytes(24))
             with patch("split.SECTIONS", [".text"]):
                 split.write_build(build)

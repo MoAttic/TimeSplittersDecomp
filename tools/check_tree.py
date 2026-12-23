@@ -4,12 +4,17 @@
 
 Reads every tracked file of the repository (the index, through git; every file of the folder when there is no
 git) and refuses the program, a disc image, an extracted asset, generated assembly and any file with binary
-content. The CI entry runs it, and so does the gate before a head is sent.
+content. It also refuses a source file that only includes the assembly of a data only unit. The CI entry
+runs it, and so does the gate before a head is sent.
 """
 import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from project import read_rows  # noqa: E402
+from report import dump_data_paths  # noqa: E402
 
 BAD_SUFFIX = (".iso", ".bin", ".cue", ".chd", ".elf", ".o", ".a", ".irx", ".img", ".pak", ".msc", ".vag", ".adp",
               ".pss", ".ico", ".tm2", ".tim", ".dat", ".z64", ".n64", ".v64", ".gz", ".xz", ".zip", ".7z", ".tar")
@@ -111,12 +116,41 @@ def refuse(path, data):
     return None
 
 
+def data_only_paths(root):
+    """The paths whose every piece is data in every version that lists them."""
+    data, other = set(), set()
+    vdir = os.path.join(root, "versions")
+    for ver in sorted(os.listdir(vdir)) if os.path.isdir(vdir) else []:
+        units = os.path.join(vdir, ver, "units.tsv")
+        if not os.path.isfile(units):
+            continue
+        listed = {r["path"] for r in read_rows(units)}
+        found = dump_data_paths(units)
+        data |= found
+        other |= listed - found
+    return data - other
+
+
+def refuse_data_stub(path, data, data_paths):
+    """A source file that only includes the dump assembly of a data only unit. split.py links such a unit from
+    the dump, so the file stands for nothing."""
+    if not path.startswith("src/") or path[4:] not in data_paths:
+        return None
+    body = re.sub(rb"/\*.*?\*/|//[^\n]*", b"", data, flags=re.S)
+    body = re.sub(rb'^\s*#\s*include\s*[<"][^\n]*$', b"", body, flags=re.M)
+    own = rb'__asm__\s*\(\s*"\.include\s+\\"asm/' + re.escape(path[4:].encode()) + rb'\.\d+\.s\\""\s*\)\s*;'
+    if re.fullmatch(rb"\s*" + own + rb"\s*", body):
+        return "a stub of a data only unit, which links from the dump with no source file"
+    return None
+
+
 def main():
     root = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else "."
     bad, count = [], 0
+    data_paths = data_only_paths(root)
     for path, data in tracked(root):
         count += 1
-        why = refuse(path, data)
+        why = refuse(path, data) or refuse_data_stub(path, data, data_paths)
         if why:
             bad.append((path, why))
     for path, why in bad:
