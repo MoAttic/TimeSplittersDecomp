@@ -16,18 +16,13 @@ typedef struct {
 	UnlockDef *unlock;
 } CheatDef;
 
-typedef struct {
-	int pad[18];
-	int mode;
-	int pad2;
-	int flags;
-} GameParms;
+#include "../../include/cheats_layout.h"
 
 extern int unlockedset(UnlockDef *u);
 
 extern signed char pcarray[];
 extern int lvlevelnum;
-extern GameParms curgameparms;
+extern CheatsGameParms curgameparms;
 
 #ifdef VERSION_EU
 #define CHEAT_TIME(n) ((n) * 5 / 6)

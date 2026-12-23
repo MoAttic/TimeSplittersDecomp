@@ -4,20 +4,8 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 typedef short s16;
+#include "../../include/front_mpg_layout.h"
 
-typedef struct {
-    void *tick;
-    void *draw;
-    u16 firstbox;
-    u16 unkA;
-    int unkc;
-    int unk10;
-    int x;
-    int y;
-    int w;
-    int h;
-    int closing;
-} PageDef40;
 
 typedef struct {
     u16 x;
@@ -61,32 +49,6 @@ typedef struct {
     int unkc;
 } MenuDef;
 
-typedef struct {
-    PageDef40 *def;
-    u16 cur;
-    u16 unk6;
-    void *boxes;
-    int numboxes;
-} PageInfo;
-
-typedef struct {
-    int unk0;
-    PageInfo *pages;
-    int unk8;
-    int flags;
-    int joyhold;
-    int numpages;
-    int pad18[4];
-    int unk28;
-} FrontState;
-
-typedef struct {
-    u8 pad[1024];
-    int (*func)(int);
-    int colour;
-    int arg;
-    int state;
-} MsgBox;
 
 typedef struct {
     int step;
@@ -100,20 +62,6 @@ typedef struct {
     void *def;
 } MTreeEntry;
 
-typedef struct {
-    int unk0;
-    int unk4;
-    int playerFlags[4];
-    int messageTimer;
-    int gamemode;
-    int story_lvl;
-    int pad24[2];
-    int challenge;
-    int unk30;
-    int demotimer;
-    int unk38;
-    u8 allowedteams[4];
-} MpgState;
 
 typedef struct {
     unsigned int DX : 12;
@@ -143,102 +91,6 @@ typedef struct {
     u8 text[256];
 } SplitMsg;
 
-typedef struct {
-    u8 pad0[4];
-    s16 id;
-    u8 pad6[2966];
-    float angle;
-} CharData;
-
-typedef struct {
-    int pad[3];
-    int mode;
-} FrontAnimState;
-
-typedef struct {
-    int id;
-    u8 pad4[84];
-    FrontAnimState *state;
-    int *parts;
-    int anim;
-    float frame;
-    u8 pad68[24];
-    float offset[3];
-    float speed;
-    u8 pad90[148];
-    u16 bits;
-} FrontAnimOb;
-
-typedef struct {
-    u8 pad0[12];
-    int owner;
-    u32 flags;
-    u8 pad14[12];
-    FrontAnimOb *ob;
-    u8 pad24[12];
-    float x, y, z;
-    u8 pad3c[16];
-    float heading;
-    int unk50;
-    float angle;
-    u8 pad58[256];
-    int unk158;
-    int unk15c;
-    CharData *chr;
-#ifdef VERSION_US_1_1
-    u8 pad164[204];
-#else
-    u8 pad164[220];
-#endif
-    int player;
-} CharProp;
-
-typedef struct {
-    int x;
-    int w;
-    int centerX;
-    int padc[2];
-    int y;
-    int h;
-    int pad1c[15];
-    int xwide, ywide;
-} WindowInfo;
-
-typedef struct {
-    char pad0[8];
-    int cur;
-    int width;
-} FontInfo;
-
-typedef struct {
-#ifdef VERSION_US_1_1
-    char *title;
-#else
-    s16 title_idx;
-    s16 pad2;
-#endif
-    int level, mode, flags;
-    u8 pad10[32];
-    int *chrs;
-    u8 pad34[8];
-#ifdef VERSION_US_1_1
-    char *name;
-#else
-    s16 name_idx;
-#endif
-} ChallengeSetup;
-
-typedef struct {
-#ifdef VERSION_US_1_1
-    char *name;
-    u8 pad[16];
-#else
-    s16 name_idx, long_idx;
-    u8 pad[12];
-#endif
-    int gender;
-    u8 tail[24];
-} ChrDef;
 
 typedef struct {
 #ifdef VERSION_US_1_1
@@ -259,7 +111,7 @@ extern MsgBox msgboxes[];
 extern PageDef40 zoomboxes[];
 extern int menuitem_fgcol;
 extern int menuitem_bgcol;
-extern ChrDef chrs[];
+extern FrontMpgChrDef chrs[];
 extern MTreeEntry mtree[];
 extern int mtreepos;
 extern u16 tofocus[4];
@@ -275,12 +127,6 @@ extern u8 state__003aff28[4];
 #define mpg_state state__003aff28
 #endif
 extern SplitMsg splitmsgs[];
-typedef struct {
-    int value;
-    u8 pad[20];
-    char *units;
-    u8 pad1c[12];
-} FrontGameVar;
 
 typedef struct {
     int chr;
@@ -321,13 +167,6 @@ extern MpgState mpg;
 extern u32 selectedcheats;
 extern u32 tickframenum;
 extern int frontmpg_numplayers;
-typedef struct {
-    int players, localPlayers, bots, teamCount;
-    u8 teams[5], chr[14], team[14], skill[14], pad3f;
-    int level, challenge, mode, difficulty, flags, pad54;
-    int time, kills, score;
-    int pad64[3];
-} GameParams;
 extern GameParams gameparms;
 extern StoryEntry storydata[];
 extern PageDef40 characterselect_page;
@@ -460,11 +299,6 @@ void frontGfx(void);
 void frontTick(void);
 int signonGet(int idx);
 
-typedef struct {
-    u8 name[32];
-    int prefs[24];
-    u8 pad80[2936 - 128];
-} MpgSignon;
 
 extern MpgSignon *signonarray;
 void fxSelectCharGfx(void);
@@ -914,15 +748,6 @@ int splitMessageTick(int idx) {
     }
     return 0;
 }
-typedef struct {
-    int player;
-    unsigned char pad4[148];
-    float pos[3];
-    unsigned char pada4[12];
-    float forward[3];
-    unsigned char padbc[1572];
-    u32 *projection, *view, *combined;
-} FrontStageCamera;
 extern FrontStageCamera *currentplayer;
 typedef struct {
     u16 qwc;
@@ -1370,11 +1195,6 @@ void memcardFileMakeCRC(void *buf, int version, int size);
 int signonFileGetName(void *file, const char *name);
 void signonFileDelete(void *file, int index);
 void signonDelete(int index);
-typedef struct {
-    int header, selected, id;
-    int pad[2];
-    u8 data[1];
-} SignonFile;
 #ifdef VERSION_US_1_1
 extern char deleteLoad[], deleteSave[], deletePrompt[], deleteMismatch[], deleteUnavailable[];
 __asm__(".set deleteLoad, playerDialogTitleFormat + 0x3e0\n"
@@ -1998,7 +1818,6 @@ void textPrint(int *x, int *y, char *s, u32 colour);
 typedef struct { u32 row[5]; } WeaponColours;
 extern const WeaponColours weaponColours;
 #ifdef VERSION_US_1_1
-extern struct { int pad[3]; char *name; } guncombos[];
 #define comboName(n) guncombos[n].name
 extern char presetLabel[], customLabel[], listLabel[];
 __asm__(".set weaponColours, playerDialogTitleFormat + 0x4e8\n"
@@ -2006,7 +1825,6 @@ __asm__(".set weaponColours, playerDialogTitleFormat + 0x4e8\n"
         ".set customLabel, playerDialogTitleFormat + 0x510\n"
         ".set listLabel, playerDialogTitleFormat + 0x528");
 #else
-extern struct { s16 pad[3]; s16 name; } guncombos[];
 #define comboName(n) languages[cur_language][guncombos[n].name]
 #define presetLabel languages[cur_language][412]
 #define customLabel languages[cur_language][413]
@@ -3288,20 +3106,6 @@ void rotateChar(CharProp *p, float angle) {
     p->chr->angle = angle;
     p->unk50 = 0;
 }
-typedef struct {
-    unsigned char pad0[16];
-    unsigned int flags;
-    unsigned char pad14[12];
-    FrontAnimOb *ob;
-    unsigned char pad24[12];
-    float pos[3];
-#ifdef VERSION_US_1_1
-    unsigned char pad3c[500];
-#else
-    unsigned char pad3c[516];
-#endif
-    int player;
-} FrontStage;
 
 extern FrontStage *stage[4];
 extern float fxStageOffset[4];
@@ -5230,18 +5034,6 @@ typedef struct {
     int score;
 } ChallengeScore;
 
-typedef struct {
-    int games, frames, kills, losses, killsWithoutDying, rapidKills, longestStreak;
-    int shots, hits;
-    float headshots, otherHits[3];
-    int headsShotOff, headsPunchedOff, glassBroken;
-    int unk40[34];
-    float gunTime[34];
-    int splitters;
-    int wins;
-    float distance;
-    signed char earned[48];
-} LifeStats;
 
 typedef struct {
     u32 usage[80];
@@ -5617,12 +5409,6 @@ typedef struct {
     int index;
     char *text;
 } StatsDisplay;
-typedef struct {
-    int value, min, max;
-    int pad[4];
-    int width;
-    int tail[2];
-} StatsOption;
 extern StatsDisplay disp_statsplayer[], disp_statstype[], disp_statscat[];
 extern StatsOption gv_statsplayer, gv_statstype, gv_statscat;
 
@@ -5776,9 +5562,9 @@ selected:
     if (favourite < 0) {
         name = languages[cur_language][267];
     } else {
-        register int offset __asm__("$4") = favourite * sizeof(ChrDef);
+        register int offset __asm__("$4") = favourite * sizeof(FrontMpgChrDef);
         char **language = languages[cur_language];
-        name = language[((ChrDef *)((char *)chrs + offset))->name_idx];
+        name = language[((FrontMpgChrDef *)((char *)chrs + offset))->name_idx];
     }
     __asm__("" : : "r"(favourite));
     x = 570 - textWidth(name);
@@ -7993,13 +7779,13 @@ void animTick(PageInfo *page) {
         if (curAnim(p, ANIM(0)) && (!curAnim(p, ANIM(1)) || p->ob->speed == 0) &&
             !animplayed[SLOT][id]) {
             int sound;
-            ChrDef *table = chrs;
-            register int offset __asm__("$4") = id * sizeof(ChrDef);
-            ChrDef *def;
+            FrontMpgChrDef *table = chrs;
+            register int offset __asm__("$4") = id * sizeof(FrontMpgChrDef);
+            FrontMpgChrDef *def;
             s16 *sounds;
             /* Keep the table base and entry address separate for EE GCC. */
             __asm__("" : "+r"(table));
-            def = (ChrDef *)((int)table + offset);
+            def = (FrontMpgChrDef *)((int)table + offset);
             __asm__("" : "+r"(def));
             sounds = *(s16 **)(def->pad + SOUND_OFFSET);
             sound = sounds[24];

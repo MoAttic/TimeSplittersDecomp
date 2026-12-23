@@ -1,4 +1,4 @@
-struct _reent;
+struct WsetupReent;
 
 typedef struct {
 	unsigned char *p;
@@ -24,17 +24,14 @@ typedef struct {
 	int lsize;
 	int blksize;
 	int offset;
-	struct _reent *data;
+	struct WsetupReent *data;
 } FILE;
 
-struct _reent {
-	char pad[56];
-	int sdidinit;
-};
+#include "../../../../../include/wsetup_layout.h"
 
-extern struct _reent *_impure_ptr __attribute__((section(".data")));
-extern void __sinit(struct _reent *r);
-extern void _free_r(struct _reent *r, void *p);
+extern struct WsetupReent *_impure_ptr __attribute__((section(".data")));
+extern void __sinit(struct WsetupReent *r);
+extern void _free_r(struct WsetupReent *r, void *p);
 extern void __smakebuf(FILE *fp);
 
 int __swsetup(FILE *fp)

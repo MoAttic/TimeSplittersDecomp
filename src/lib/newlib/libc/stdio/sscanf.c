@@ -1,24 +1,8 @@
-typedef struct {
-	const char *p;
-	int r;
-	int w;
-	short flags;
-	short file;
-	const char *base;
-	int size;
-	char pad[8];
-	int (*read)(void *, char *, int);
-	char reserved[12];
-	char *unget;
-	char unused[16];
-	char *line;
-	char tail[12];
-	void *data;
-} FILE;
+#include "../../../../../include/sscanf_layout.h"
 
 extern void *_impure_ptr __attribute__((section(".data")));
 extern unsigned int strlen(const char *s);
-extern int __svfscanf(FILE *fp, const char *fmt, char *ap);
+extern int __svfscanf(SscanfFILE *fp, const char *fmt, char *ap);
 
 static int eofread(void *cookie, char *buf, int n)
 {
@@ -27,7 +11,7 @@ static int eofread(void *cookie, char *buf, int n)
 
 int sscanf(const char *str, const char *fmt, ...)
 {
-	FILE f;
+	SscanfFILE f;
 	char *ap;
 
 	f.flags = 4;

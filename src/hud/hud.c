@@ -1,32 +1,11 @@
 /* TimeSplitters (USA) v2.00, hud/hud.c. */
 
 typedef unsigned char u8;
-typedef signed char i8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+#include "../../include/hud_layout.h"
+typedef signed char i8;
 
-typedef struct {
-    u8 unk0[256];
-    float health;
-    int flash, lastPain;
-    int unk268;
-    int unk272;
-    int scoretime;
-    int scoreval;
-    char msg[63];
-    u8 msgend;
-    int msgtimer;
-} HudParms;
-
-typedef struct {
-    int id;
-    int unk04[34];
-    float pos[3];
-    int pad98[31];
-    float heading;
-    int pad118[4];
-    int unk128;
-} HudPlayer;
 
 typedef struct {
     int x0, x1, xc, w, hw;
@@ -37,46 +16,18 @@ typedef struct {
     int xwide, ywide;
 } HudWindow;
 
-typedef struct {
-    int unk00[3];
-    int h;
-} HudFont;
 
 typedef struct {
     int pad0;
     u32 col;
 } HudTeamData;
 
-typedef struct {
-    u16 w;
-    u16 h;
-    int pad[9];
-} HudTexInfo;
 
 typedef struct {
     int pad0;
     HudTexInfo *texinfos;
 } HudTexBuf;
 
-typedef struct {
-    int pad0[88];
-    void *data;
-} HudProp;
-
-typedef struct {
-    int pad0[4];
-    int team;
-} HudBagData;
-
-typedef struct {
-    int pad0[121];
-    HudProp *bagprop;
-} HudPlayerData;
-
-typedef struct {
-    int unk0[96];
-    HudProp *prop;
-} HudPlayerFull;
 
 extern u8 flashalpha;
 extern int txbag;
@@ -147,25 +98,18 @@ __asm__(".include \"asm/data/hud/hud.c.0/bss.s\"");
 char *hudGetBagIconFileName(int index) {
     return vafmt(bagIconPathFormat, bagiconfiles[index]);
 }
-typedef struct {
-    int pad0[5];
-    int tex;
-} HudTexName;
 HudTexName *preloadGetTexName(char *name);
 void *memset(void *s, int c, unsigned int n);
 extern char hudBloodTexName[], hudSpotTexName[];
 extern int txblood, txspot, bagicon;
 extern int txammo[15];
 extern char *txfilenames[15];
-typedef struct { int pad[4], ammo, capacity, rest[94]; } HudGun;
 #ifdef VERSION_US_1_1
 typedef struct { int pad, left, right, unused; } HudCombo;
 #else
 typedef struct { short pad, left, right, unused; } HudCombo;
 #endif
 typedef struct { int pad; char *icon; } HudAmmo;
-typedef struct { int flags, id, type, pad[9]; } HudItem;
-typedef struct { int pad[4]; HudItem *items; int count; } HudSetup;
 extern HudGun guns[];
 extern HudCombo guncombos[];
 extern HudAmmo ammoinfo[];
@@ -542,12 +486,6 @@ void drawTitleBox(int num, int x, int y, int w, int h, u32 bg) {
     fontflags &= ~1;
 }
 
-typedef struct {
-    int pad0[5];
-    u32 col;
-    int pad18[56];
-    int score;
-} HudLSData;
 
 float *enemyGetBase(int);
 int enemyGetNumBases(void);
@@ -1061,22 +999,6 @@ typedef struct {
 } HudVertex;
 void dlDrawTriangleStrip(HudVertex *, int, int);
 
-typedef struct {
-    int pad[4];
-    u32 flags;
-    int pad14[7];
-    float pos[3];
-} RadarProp;
-
-typedef struct {
-    int pad[5];
-    u32 colour;
-    u8 pad18[2692];
-    int active;
-    u8 padAA0[300];
-    RadarProp *prop;
-    u8 padBD0[1600];
-} RadarChr;
 
 typedef struct {
     float angle, distance;
@@ -1093,7 +1015,6 @@ typedef struct {
 extern RadarChr *chrinfo;
 extern int lvnumplayers, numactivechars, numPickupBags;
 extern struct { int pad; RadarProp *prop; } bagspawn[];
-extern struct { RadarProp *prop; int pad[4]; } escort;
 #ifdef VERSION_US_1_1
 extern RadarSpot spots[] __asm__("spots.156");
 #else

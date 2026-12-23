@@ -1,4 +1,4 @@
-struct _reent;
+struct UngetcReent;
 
 typedef struct {
 	unsigned char *p;
@@ -24,18 +24,15 @@ typedef struct {
 	int lsize;
 	int blksize;
 	int offset;
-	struct _reent *data;
+	struct UngetcReent *data;
 } FILE;
 
-struct _reent {
-	char pad[56];
-	int sdidinit;
-};
+#include "../../../../../include/ungetc_layout.h"
 
-extern struct _reent *_impure_ptr __attribute__((section(".data")));
-extern void __sinit(struct _reent *r);
-extern void *_malloc_r(struct _reent *r, unsigned int n);
-extern void *_realloc_r(struct _reent *r, void *p, unsigned int n);
+extern struct UngetcReent *_impure_ptr __attribute__((section(".data")));
+extern void __sinit(struct UngetcReent *r);
+extern void *_malloc_r(struct UngetcReent *r, unsigned int n);
+extern void *_realloc_r(struct UngetcReent *r, void *p, unsigned int n);
 extern void *memcpy(void *dst, const void *src, unsigned long n);
 extern int fflush(FILE *fp);
 

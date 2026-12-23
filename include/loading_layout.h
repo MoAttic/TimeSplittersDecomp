@@ -1,0 +1,36 @@
+#ifndef LOADING_LAYOUT_H
+#define LOADING_LAYOUT_H
+
+typedef struct {
+	int pad0[16];
+	int level;
+	int pad1[3];
+	int pad2[8];
+} LoadingDemoStart;
+
+typedef struct {
+	int pad0;
+	int x, y, w, h;
+} PlayerView;
+
+typedef struct {
+	int pad0[2];
+	int centrex;
+	int pad1[3];
+	int bottom;
+	int centrey;
+} Window;
+
+typedef struct {
+	int pad0[5];
+	int tex;
+} TexName;
+
+#ifdef VERSION_EU
+typedef struct {
+	int pad[3];
+	int h;
+} MenuFont;
+#endif
+
+#endif

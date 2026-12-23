@@ -22,9 +22,7 @@ typedef struct {
 	int unk0c;
 } PageDef;
 
-typedef struct {
-	int unk00[8];
-} MenuItem;
+#include "../../include/mcseq_layout.h"
 
 extern Window window;
 extern FrontDef *front;

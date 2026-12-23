@@ -17,18 +17,11 @@
  *
  ***************************************************************/
 
-struct bigint {
-	struct bigint *next;
-	int k;
-	int maxwds;
-	int sign;
-	int wds;
-	unsigned int x[1];
-};
+#include "../../../../../include/dtoa_layout.h"
 
-extern int __mcmp(struct bigint *a, struct bigint *b);
+extern int __mcmp(struct DtoaBigint *a, struct DtoaBigint *b);
 
-int quorem(struct bigint *b, struct bigint *s)
+int quorem(struct DtoaBigint *b, struct DtoaBigint *s)
 {
 	int n, borrow, low, high;
 	unsigned int factor;
@@ -95,25 +88,20 @@ int quorem(struct bigint *b, struct bigint *s)
 	return q;
 }
 
-struct _reent {
-	char pad[64];
-	struct bigint *result;
-	int result_k;
-};
 union double_union {
 	double d;
 	unsigned int i[2];
 };
-extern struct bigint *_Balloc(struct _reent *r, int k);
-extern void _Bfree(struct _reent *r, struct bigint *b);
-extern struct bigint *_multadd(struct _reent *r, struct bigint *b, int m, int a);
+extern struct DtoaBigint *_Balloc(struct DtoaReent *r, int k);
+extern void _Bfree(struct DtoaReent *r, struct DtoaBigint *b);
+extern struct DtoaBigint *_multadd(struct DtoaReent *r, struct DtoaBigint *b, int m, int a);
 extern int _hi0bits(unsigned int x);
-extern struct bigint *_i2b(struct _reent *r, int i);
-extern struct bigint *_multiply(struct _reent *r, struct bigint *a, struct bigint *b);
-extern struct bigint *_pow5mult(struct _reent *r, struct bigint *b, int exponent);
-extern struct bigint *_lshift(struct _reent *r, struct bigint *b, int shift);
-extern struct bigint *__mdiff(struct _reent *r, struct bigint *a, struct bigint *b);
-extern struct bigint *_d2b(struct _reent *r, double value, int *exponent, int *bits);
+extern struct DtoaBigint *_i2b(struct DtoaReent *r, int i);
+extern struct DtoaBigint *_multiply(struct DtoaReent *r, struct DtoaBigint *a, struct DtoaBigint *b);
+extern struct DtoaBigint *_pow5mult(struct DtoaReent *r, struct DtoaBigint *b, int exponent);
+extern struct DtoaBigint *_lshift(struct DtoaReent *r, struct DtoaBigint *b, int shift);
+extern struct DtoaBigint *__mdiff(struct DtoaReent *r, struct DtoaBigint *a, struct DtoaBigint *b);
+extern struct DtoaBigint *_d2b(struct DtoaReent *r, double value, int *exponent, int *bits);
 extern void *memcpy(void *, const void *, unsigned int);
 extern const double __mprec_tens[];
 extern const double __mprec_bigtens[];
@@ -139,7 +127,7 @@ extern const double __mprec_bigtens[];
 static const char infinity[] __attribute__((section(".rodata"), aligned(8))) = "Infinity";
 static const char nan_string[] __attribute__((section(".rodata"), aligned(8))) = "NaN";
 static const char zero_digit[] __attribute__((section(".rodata"), aligned(8))) = "0";
-char *_dtoa_r(struct _reent *ptr, double _d, int mode, int ndigits, int *decpt, int *sign,
+char *_dtoa_r(struct DtoaReent *ptr, double _d, int mode, int ndigits, int *decpt, int *sign,
 	      char **rve)
 {
 	/*	Arguments ndigits, decpt, sign are similar to those
@@ -182,7 +170,7 @@ char *_dtoa_r(struct _reent *ptr, double _d, int mode, int ndigits, int *decpt, 
 	int L;
 	int denorm;
 	unsigned int x;
-	struct bigint *b, *b1, *delta, *mlo, *mhi, *S;
+	struct DtoaBigint *b, *b1, *delta, *mlo, *mhi, *S;
 	double ds;
 	char *s, *s0;
 
@@ -319,7 +307,7 @@ char *_dtoa_r(struct _reent *ptr, double _d, int mode, int ndigits, int *decpt, 
 			i = 1;
 	}
 	j = sizeof(unsigned int);
-	for (ptr->result_k = 0; sizeof(struct bigint) - sizeof(unsigned int) + j <= i; j <<= 1)
+	for (ptr->result_k = 0; sizeof(struct DtoaBigint) - sizeof(unsigned int) + j <= i; j <<= 1)
 		ptr->result_k++;
 	ptr->result = _Balloc(ptr, ptr->result_k);
 	s = s0 = (char *)ptr->result;

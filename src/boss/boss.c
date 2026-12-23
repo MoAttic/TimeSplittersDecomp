@@ -1,10 +1,8 @@
 #include "../../include/ps2regs.h"
 /* TimeSplitters (USA) v2.00, boss/boss.c. */
 
-typedef struct {
-    unsigned char pad0[128];
-    unsigned int madr;
-} DmaChan;
+typedef unsigned int BossWord;
+#include "../../include/boss_layout.h"
 
 extern unsigned char db[];
 extern int gsdone_sid;
@@ -318,23 +316,11 @@ void bossTurtleCpu(void) {
 void bossTurtleGs(void) {
 }
 
-typedef unsigned int BossWord;
 typedef struct {
     unsigned short qwc;
     unsigned char pad, id;
     BossWord next, reserved[2];
 } BossTag;
-typedef struct {
-    int pad[4], flags;
-} BossProp;
-typedef struct {
-    int index, left, top, right, bottom;
-    unsigned char pad14[364];
-    BossProp *prop;
-    unsigned char pad184[1372];
-    BossWord *matrix;
-    unsigned char pad6e4[56];
-} BossPlayer;
 extern BossPlayer *players, *currentplayer;
 extern int lvnumplayers, lvlevelnum, turtlecpu, turtlegs, gamestate;
 extern BossTag *gfxtag;

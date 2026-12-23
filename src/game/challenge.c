@@ -34,12 +34,7 @@ typedef struct {
 	int unk3c;
 } ChallengeDef;
 
-typedef struct {
-	int unk00[17];
-	int challengenum;
-	int fields48[3];
-	unsigned int challengeflags;
-} GameParms;
+#include "../../include/challenge_layout.h"
 
 extern GameParms curgameparms;
 extern int challengescore;
@@ -79,15 +74,6 @@ int challengeGetScore(void) {
 __asm__(".include \"asm/data/game/challenge.c.0/rodata.0000_1530.s\"");
 #endif
 
-typedef struct {
-    int played;
-    int score;
-} ChallengeRecord;
-
-typedef struct {
-    unsigned char pad00[1400];
-    ChallengeRecord scores[27];
-} ChallengePlayerScores;
 
 ChallengePlayerScores *statsGetPlayer(int player);
 ChallengeCondition *challengeGetScoreCondition(int index);
@@ -323,12 +309,6 @@ void challengeGetDisplayScore(const char **label, char **value) {
     }
 }
 
-typedef struct {
-    unsigned char pad0[352];
-    unsigned char *data;
-    unsigned char pad164[164];
-    float health;
-} ChallengeProp;
 
 extern ChallengeProp *escort[];
 int chrCountKills(void *chr);

@@ -23,26 +23,7 @@ typedef struct {
 	int flags, repeat;
 } FrontDef;
 
-typedef struct MenuItem {
-	unsigned short unk00[4];
-	unsigned short id;
-	unsigned short flags;
-	void *data;
-	unsigned short dir[4];
-	int unk18[2];
-} MenuItem;
-
-typedef struct {
-	unsigned short numitems;
-	unsigned short unk02[7];
-	MenuItem items[1];
-} MenuList;
-
-typedef struct {
-	int numitems;
-	int unk04[3];
-	MenuItem items[1];
-} Menu;
+#include "../../include/menus_layout.h"
 
 extern FrontDef *front;
 extern void *memset(void *s, int c, unsigned int n);
@@ -74,23 +55,14 @@ void makebox(Box *b, short x, short y, short w, short h, unsigned short id, unsi
 
 #ifndef MENUS_STD_DECLS
 #define MENUS_STD_DECLS
-typedef struct {
-	int pad0[3];
-	int h;
-} MenuFont;
-typedef struct {
-	int pad0[22];
-	int xshift;
-	int yshift;
-} MenuWindow;
-extern MenuWindow window;
-extern MenuFont *curfont;
+extern MenusWindow window;
+extern MenusMenuFont *curfont;
 extern unsigned char fontflags;
 extern int menuitem_normalfont;
 extern int menuitem_bigfont;
 extern int textSelect(int font);
 extern int std_menulistmake(Box *b, MenuList *list);
-extern void std_menuitemmake(Box *b, short *pos, MenuItem *it);
+extern void std_menuitemmake(Box *b, short *pos, MenusMenuItem *it);
 #endif
 extern unsigned int menuitem_fgcol;
 extern unsigned int menuitem_bgcol;
@@ -104,7 +76,7 @@ extern void textOutline(int x, int y, const char *str, unsigned int col1, unsign
  * @param b Box of the item.
  */
 void std_drawmenuitemtext(Box *b) {
-	MenuItem *it = (MenuItem *)b->unk10;
+	MenusMenuItem *it = (MenusMenuItem *)b->unk10;
 	int old = textSelect((it->flags & 0x100) ? menuitem_bigfont : menuitem_normalfont);
 	int pos[2];
 	int x;
@@ -188,7 +160,7 @@ extern int textWidth(char *s);
  */
 void draw_menuitem(void *arg) {
 	Box *b = arg;
-	MenuItem *it = (MenuItem *)b->unk10;
+	MenusMenuItem *it = (MenusMenuItem *)b->unk10;
 #ifdef VERSION_US_1_1
 	register MenuVariable *var __asm__("$21");
 #else
@@ -282,7 +254,7 @@ extern char **languages[];
  * @param x Left origin.
  * @param margins Receives the smallest and largest edge.
  */
-void std_menugetmargins(MenuItem *it, int n, short x, short *margins) {
+void std_menugetmargins(MenusMenuItem *it, int n, short x, short *margins) {
 	int i;
 	int xx = x;
 	margins[0] = 32767;
@@ -326,7 +298,7 @@ extern void textSize(int *w, int *h, char *s);
  * @param p Layout cursor, advanced past the item.
  * @param it Item to place.
  */
-void std_menuitemmake(Box *b, short *p, MenuItem *it) {
+void std_menuitemmake(Box *b, short *p, MenusMenuItem *it) {
 	int x;
 	int y = p[1];
 	int sz[2];
@@ -383,7 +355,7 @@ int std_menulistmake(Box *start, MenuList *menu)
 {
 	Box *b = start;
 	MenuList *list = menu;
-	MenuItem *it = list->items;
+	MenusMenuItem *it = list->items;
 	register Box *boxes __asm__("$21") = b;
 	short pos[2];
 	unsigned char *first = (unsigned char *)&list->unk02[5];
@@ -397,7 +369,7 @@ int std_menulistmake(Box *start, MenuList *menu)
 	startIndex = first[front->index];
 	i = startIndex;
 	advance = startIndex << 5;
-	it = (MenuItem *)((char *)it + advance);
+	it = (MenusMenuItem *)((char *)it + advance);
 	for (; i < first[front->index] + list->unk02[0] && i < list->numitems; i++, b++, it++) {
 		pos[0] = ((short)list->unk02[1] + (short)it->unk00[2]) >> window.xshift;
 		std_menuitemmake(b, pos, it);
@@ -407,37 +379,28 @@ int std_menulistmake(Box *start, MenuList *menu)
 }
 #ifndef MENUS_STD_DECLS
 #define MENUS_STD_DECLS
-typedef struct {
-	int pad0[3];
-	int h;
-} MenuFont;
-typedef struct {
-	int pad0[22];
-	int xshift;
-	int yshift;
-} MenuWindow;
-extern MenuWindow window;
-extern MenuFont *curfont;
+extern MenusWindow window;
+extern MenusMenuFont *curfont;
 extern unsigned char fontflags;
 extern int menuitem_normalfont;
 extern int menuitem_bigfont;
 extern int textSelect(int font);
 extern int std_menulistmake(Box *b, MenuList *list);
-extern void std_menuitemmake(Box *b, short *pos, MenuItem *it);
+extern void std_menuitemmake(Box *b, short *pos, MenusMenuItem *it);
 #endif
 /**
  * Creates the boxes of a whole menu.
  *
  * @param b First box to use.
- * @param m Menu to lay out.
+ * @param m MenusMenu to lay out.
  * @return Number of boxes used.
  */
-int std_menumake(Box *b, Menu *m) {
+int std_menumake(Box *b, MenusMenu *m) {
 	Box *boxes = b;
 	int i;
 	short pos[2];
 	int old = textSelect(menuitem_normalfont);
-	MenuItem *it = m->items;
+	MenusMenuItem *it = m->items;
 	for (i = 0; i < m->numitems; i++, it++) {
 		if (it->flags & 2) {
 			b += std_menulistmake(b, (MenuList *)it->data);
@@ -468,18 +431,18 @@ int std_menumake(Box *b, Menu *m) {
 /**
  * Finds a menu item by id, searching inside lists too.
  *
- * @param m Menu to search.
+ * @param m MenusMenu to search.
  * @param id Item id.
  * @return The item, or null when none matches.
  */
-MenuItem *menuitem(Menu *m, unsigned short id) {
+MenusMenuItem *menuitem(MenusMenu *m, unsigned short id) {
 	int i;
-	MenuItem *it = m->items;
+	MenusMenuItem *it = m->items;
 	for (i = 0; i < m->numitems; i++, it++) {
 		if (it->flags & 2) {
 			MenuList *list = (MenuList *)it->data;
 			int j;
-			MenuItem *sub = list->items;
+			MenusMenuItem *sub = list->items;
 			for (j = 0; j < list->numitems; j++, sub++) {
 				if (sub->id == id) {
 					return sub;
@@ -497,17 +460,17 @@ MenuItem *menuitem(Menu *m, unsigned short id) {
 /**
  * Finds the item of a menu that is marked as selected.
  *
- * @param m Menu to search.
+ * @param m MenusMenu to search.
  * @return The selected item, or null.
  */
-MenuItem *menuitemGetSelect(Menu *m) {
+MenusMenuItem *menuitemGetSelect(MenusMenu *m) {
 	int i;
-	MenuItem *it = m->items;
+	MenusMenuItem *it = m->items;
 	for (i = 0; i < m->numitems; i++, it++) {
 		if (it->flags & 2) {
 			MenuList *list = (MenuList *)it->data;
 			int j;
-			MenuItem *sub = list->items;
+			MenusMenuItem *sub = list->items;
 			for (j = 0; j < list->numitems; j++, sub++) {
 				if (sub->flags & 0x80) {
 					return sub;
@@ -525,11 +488,11 @@ MenuItem *menuitemGetSelect(Menu *m) {
 /**
  * Marks one item as selected and clears the mark on others.
  *
- * @param m Menu to change.
+ * @param m MenusMenu to change.
  * @param id Id of the item to select.
  */
-void menuitemSelect(Menu *m, unsigned short id) {
-	MenuItem *it;
+void menuitemSelect(MenusMenu *m, unsigned short id) {
+	MenusMenuItem *it;
 	while ((it = menuitemGetSelect(m))) {
 		it->flags &= ~0x80;
 	}
@@ -556,18 +519,18 @@ void menuitemHighlight(Page *p) {
 /**
  * Finds the list of a menu that holds an item.
  *
- * @param m Menu to search.
+ * @param m MenusMenu to search.
  * @param id Item id.
  * @return The list, or null when the item is not in a list.
  */
-MenuList *isinlist(Menu *m, unsigned short id) {
+MenuList *isinlist(MenusMenu *m, unsigned short id) {
 	int i;
-	MenuItem *it = m->items;
+	MenusMenuItem *it = m->items;
 	for (i = 0; i < m->numitems; i++, it++) {
 		if (it->flags & 2) {
 			MenuList *list = (MenuList *)it->data;
 			int j;
-			MenuItem *sub = list->items;
+			MenusMenuItem *sub = list->items;
 			for (j = 0; j < list->numitems; j++, sub++) {
 				if (sub->id == id) {
 					return list;
@@ -587,10 +550,10 @@ void gvSetValue(MenuVariable *var, int value);
  * Standard tick of a menu page, which moves the focus and edits the focused item.
  *
  * @param p Page being ticked.
- * @param m Menu of the page.
+ * @param m MenusMenu of the page.
  */
-void std_menutick(Page *p, Menu *m) {
-	MenuItem *it;
+void std_menutick(Page *p, MenusMenu *m) {
+	MenusMenuItem *it;
 	MenuList *list;
 	int i;
 	if (!p->curbox) goto done;
@@ -606,7 +569,7 @@ void std_menutick(Page *p, Menu *m) {
 	}
 	list = isinlist(m, p->curbox);
 	if (list) {
-		MenuItem *items = list->items;
+		MenusMenuItem *items = list->items;
 		int index = it - items;
 		unsigned char *first = (unsigned char *)&list->unk02[5];
 		int row = index - first[front->index];

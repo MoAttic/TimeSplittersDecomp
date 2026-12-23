@@ -1,0 +1,17 @@
+#ifndef DEBUGMENU_LAYOUT_H
+#define DEBUGMENU_LAYOUT_H
+
+typedef struct {
+	int pad[16];
+	int mode;
+	int pad2[11];
+} DeferedResetArg;
+
+typedef struct {
+	int pad[96];
+	int unk180;
+	int pad2[129];
+	int viewprop;
+} Player;
+
+#endif

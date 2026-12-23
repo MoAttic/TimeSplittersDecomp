@@ -1,15 +1,7 @@
 #include "../../../include/ps2regs.h"
 #include "include/syscall.h"
 
-struct channel {
-	volatile int control;
-	int pad0[3];
-	void *volatile address;
-	int pad1[3];
-	volatile int count;
-	int pad2[3];
-	void *tag;
-};
+#include "../../../include/libdma_layout.h"
 
 struct environment {
 	unsigned char stall_source, stall_dest, fifo, release;

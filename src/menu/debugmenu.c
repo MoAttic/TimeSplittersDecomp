@@ -17,18 +17,8 @@ typedef struct Menu {
 	void *unk0c;
 } Menu;
 
-typedef struct {
-	int pad[16];
-	int mode;
-	int pad2[11];
-} DeferedResetArg;
+#include "../../include/debugmenu_layout.h"
 
-typedef struct {
-	int pad[96];
-	int unk180;
-	int pad2[129];
-	int viewprop;
-} Player;
 
 extern void camSetMode(int mode);
 extern int camGetMode(void);

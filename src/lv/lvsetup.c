@@ -35,12 +35,7 @@ typedef struct {
 } LvItemDef;
 extern LvItemDef itemdefs[];
 void propAddPreLoad(int type);
-typedef struct {
-    unsigned char pad00[72];
-    int gametype;
-    unsigned char pad4c[24];
-    unsigned char teams[4];
-} LvTsParms;
+#include "../../include/lvsetup_layout.h"
 /**
  * Walks the loaded tile set level file and queues the textures its tiles use.
  */
@@ -87,15 +82,6 @@ void lvTileSetLevelPreload(void) {
         p += hdr->size;
     }
 }
-typedef struct {
-    unsigned char pad0[16];
-    void *props;
-    int numprops;
-    unsigned char pad18[8];
-    void *extrefs;
-    int numextrefs;
-    unsigned char pad28[72];
-} LvTileSetSetup;
 extern unsigned char *mmtempbuffer;
 void *memset(void *dst, int c, unsigned int n);
 void *memAlloc(int size, int align);
@@ -146,15 +132,6 @@ void lvAllocTileSetSetup(LvTileSetSetup *s) {
     }
 }
 
-typedef struct {
-    int unknown;
-    int count;
-    int pad;
-    struct {
-        int id;
-        int rest[6];
-    } pads[0];
-} TilePads;
 typedef struct {
     int flags, ref, type, unused;
 } TileRef;
@@ -735,14 +712,6 @@ typedef struct {
     short pad00, other, gun, pad06;
 #endif
 } LvGunCombo;
-typedef struct {
-    int pad00;
-    int pad04;
-    int prop;
-    int pickup;
-    int ammo, pad14, quantity;
-    unsigned char pad1c[372];
-} LvGun;
 extern LvGunCombo guncombos[];
 extern LvGun guns[];
 unsigned short *mmfileGetInfo(void *buf);
@@ -870,25 +839,7 @@ int lvGetPropNum(int propid) {
     }
     return 0x80000000;
 }
-typedef struct {
-    int extref;
-    unsigned char pad04[16];
-    int group;
-} LastStandSpawn;
 
-typedef struct {
-    unsigned char pad00[40];
-    LastStandSpawn *spawns;
-    int count;
-} LastStandLevel;
-
-typedef struct {
-    unsigned char pad00[680];
-    int pad;
-    unsigned char pad2ac[2032];
-    int active;
-    unsigned char padaa0[1904];
-} LastStandCharacter;
 
 extern LastStandCharacter *chrinfo;
 extern LastStandSpawn *tmparray[];
@@ -965,17 +916,6 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
     return spawn;
 }
 
-typedef struct {
-    unsigned int flags;
-    int unused;
-    int mask;
-    int pad;
-} SpawnPad;
-typedef struct {
-    unsigned char pad0[32];
-    SpawnPad *pads;
-    int count;
-} SpawnLevel;
 int lvCheckCreateFlags(unsigned int flags);
 int lvCheckCreateFlagsChallenge(unsigned int flags);
 extern int numpads;
@@ -1121,14 +1061,7 @@ int lvGetRandomPadExtref(int flags, float *pos) {
     }
     return ok ? pad->extref : ok;
 }
-typedef struct {
-    unsigned char pad0[140];
-    float pos[3];
-    unsigned char pad98[36];
-    float look[3];
-    unsigned char padc8[1620];
-} LvPlayer;
-extern LvPlayer *players;
+extern LvsetupPlayer *players;
 float sqrtf(float);
 
 /**
@@ -1279,43 +1212,16 @@ int lvGetPadExtrefFromData(int data) {
     return data;
 }
 
-typedef struct {
-    int unk0;
-    int propid;
-    float x;
-    float y;
-    float z;
-    float angle;
-    int extref;
-    unsigned char pad1c[16];
-    int padnum;
-} LvSetupProp;
-
-typedef struct {
-    int unk0;
-    int extref;
-    int unk8;
-    int padnum;
-} LvSetupExtref;
-
-typedef struct {
-    unsigned char pad0[16];
-    LvSetupProp *props;
-    int numprops;
-    unsigned char pad18[8];
-    LvSetupExtref *extrefs;
-    int numextrefs;
-} LvSetup;
 
 /**
  * Fills the pad number of each setup prop from its external reference.
  */
 void lvLevelSetPadNumbers(void) {
-    LvSetup *s = (LvSetup *)lvGetLevelSetup(lvlevelnum);
+    LvsetupLvSetup *s = (LvsetupLvSetup *)lvGetLevelSetup(lvlevelnum);
     int i;
     if (s != 0) {
         for (i = 0; i < s->numprops; i++) {
-            LvSetupProp *p = &s->props[i];
+            LvsetupLvSetupProp *p = &s->props[i];
             if (lvGetPropNum(p->propid) >= 0) {
                 p->padnum = padNumFromExtref(p->extref);
             }
@@ -1331,7 +1237,7 @@ void lvLevelSetPadNumbers(void) {
  *
  * @param p Setup entry to create.
  */
-void setupProp(LvSetupProp *p) {
+void setupProp(LvsetupLvSetupProp *p) {
     switch (getPropType(p->propid)) {
     case 128:
         specialPropNew(p->propid, p->x, p->y, p->z, p->angle, p->extref);
@@ -1407,64 +1313,7 @@ int lvCheckCreateFlagsChallenge(unsigned int flags) {
     return f != 0;
 }
 
-typedef struct {
-    int type;
-    float pos[3];
-    int param;
-} LvEffect;
-typedef struct {
-    unsigned int flags;
-    int prop;
-    unsigned char pad08[20];
-} LvPreA;
-typedef struct {
-    unsigned int flags;
-    int prop;
-    int type;
-    float height;
-    int pad10, options, extref;
-    float x, y, z, angle;
-    int pad;
-} LvPreB;
-typedef struct {
-    int pad00;
-    int prop;
-    int volume, options;
-} LvPreC;
-typedef struct {
-    unsigned int flags;
-    int prop;
-    int args[6];
-} LvPreD;
-typedef struct {
-    int pad00;
-    int prop;
-    int flags, owner;
-    float pos[3], yaw, origin[3], range, min, max, angle, velocity;
-} LvPreE;
-typedef struct {
-    unsigned char pad00[8];
-    LvPreA *a;
-    int numa;
-    LvPreB *b;
-    int numb;
-    LvPreC *c;
-    int numc;
-    unsigned char pad20[40];
-    LvPreD *d;
-    int numd;
-    LvPreE *e;
-    int nume;
-    LvPreA *f;
-    int numf;
-    LvEffect *fx;
-    int numfx, intensity, weather;
-} LvPreSetup;
 void lvTileSetLevelPreload(void);
-typedef struct {
-    unsigned char pad00[100];
-    unsigned char teams[4];
-} LvPreParms;
 void propAddPreLoad(int prop);
 
 /**
@@ -1572,12 +1421,12 @@ void lvLevelSetup(void) {
         for (i = 0; i < setup->numa; i++) {
             LvPreA *p = &setup->a[i];
             if (lvCheckCreateFlags(p->flags))
-                setupProp((LvSetupProp *)p);
+                setupProp((LvsetupLvSetupProp *)p);
         }
         for (i = 0; i < setup->numf; i++) {
             LvPreA *p = &setup->f[i];
             if (lvCheckCreateFlags(p->flags))
-                setupProp((LvSetupProp *)p);
+                setupProp((LvsetupLvSetupProp *)p);
         }
         for (i = 0; i < setup->numb; i++) {
             LvPreB *p = &setup->b[i];

@@ -57,7 +57,7 @@ __asm__(
 
 extern unsigned char chartab1[56];
 extern unsigned char chartab2[56];
-extern struct FrontState { int pad[3]; int flags; } *front;
+#include "../../include/textbox_layout.h"
 void stringeditSet(int idx);
 int joyNewBut(int idx);
 void soundStart(int id, int arg);
@@ -65,7 +65,6 @@ int textSelect(int font);
 int textWidth(char *text);
 extern int specialcharcol[4], specialcharw[4];
 extern unsigned char fontflags, flashalpha;
-extern struct EditFont { int pad[3], height; } *curfont;
 extern int tickframenum, framenum;
 extern unsigned int menuitem_fgcol, menuitem_bgcol;
 #ifdef VERSION_US_1_1

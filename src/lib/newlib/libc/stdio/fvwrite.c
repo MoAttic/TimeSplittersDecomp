@@ -1,20 +1,6 @@
 struct _reent;
 
-typedef struct {
-	unsigned char *p;
-	int r;
-	int w;
-	short flags;
-	short file;
-	unsigned char *base;
-	int size;
-	int lbfsize;
-	void *cookie;
-	int (*read)(void *, char *, int);
-	int (*write)(void *, const char *, int);
-	char pad[44];
-	struct _reent *data;
-} FILE;
+#include "../../../../../include/fvwrite_layout.h"
 
 struct iovec {
 	const char *base;
@@ -27,12 +13,12 @@ struct uio {
 	int residual;
 };
 
-extern int __swsetup(FILE *fp);
-extern int fflush(FILE *fp);
+extern int __swsetup(FvwriteFILE *fp);
+extern int fflush(FvwriteFILE *fp);
 extern void *memmove(void *dst, const void *src, unsigned int size);
 extern void *memchr(const void *src, int c, unsigned int size);
 
-int __sfvwrite(FILE *fp, struct uio *uio)
+int __sfvwrite(FvwriteFILE *fp, struct uio *uio)
 {
 	struct iovec *iov;
 	const char *p, *newline;

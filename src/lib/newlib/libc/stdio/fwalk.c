@@ -1,25 +1,11 @@
-typedef struct {
-	char pad[12];
-	short flags;
-	char pad2[74];
-} FILE;
+#include "../../../../../include/fwalk_layout.h"
 
-struct glue {
-	struct glue *next;
-	int niobs;
-	FILE *iobs;
-};
 
-struct _reent {
-	char pad[472];
-	struct glue sglue;
-};
-
-int _fwalk(struct _reent *ptr, int (*function)(FILE *))
+int _fwalk(struct FwalkReent *ptr, int (*function)(FwalkFILE *))
 {
-	FILE *fp;
+	FwalkFILE *fp;
 	int n, ret = 0;
-	struct glue *g;
+	struct FwalkGlue *g;
 
 	for (g = &ptr->sglue; g != 0; g = g->next)
 		for (fp = g->iobs, n = g->niobs; --n >= 0; fp++)

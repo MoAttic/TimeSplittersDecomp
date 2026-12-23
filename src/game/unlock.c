@@ -11,10 +11,7 @@ typedef struct {
 	UnlockDef defs[1];
 } UnlockSet;
 
-typedef struct {
-	int unk0;
-	int unk4;
-} ChallengeStat;
+#include "../../include/unlock_layout.h"
 
 #ifdef VERSION_US_1_1
 typedef int StoryLevel;
@@ -32,16 +29,6 @@ typedef struct {
 } UnlockStoryEntry;
 #endif
 
-typedef struct {
-	unsigned char pad0[328];
-	struct {
-		int solo[3];
-		int coop[3];
-		int pad[3];
-	} levels[28];
-	unsigned char pad718[68];
-	ChallengeStat challenges[1];
-} SaveData;
 
 extern int val1;
 extern UnlockStoryEntry storydata[];

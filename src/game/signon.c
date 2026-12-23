@@ -17,12 +17,7 @@ typedef struct {
 	int unk24;
 } GameVar;
 
-typedef struct {
-	int flags;
-	int unk04;
-	int unk08[18];
-	int parms_80;
-} GameParms;
+#include "../../include/signon_layout.h"
 
 typedef struct {
 	short unk00;
@@ -43,7 +38,7 @@ typedef struct {
 } SignonInfo;
 
 extern GVDisp disp_yesno[];
-extern GameParms curgameparms;
+extern SignonGameParms curgameparms;
 extern int tickframenum;
 extern int rtcGetTime(void);
 extern void *memAlloc(int size, int flags);
@@ -241,24 +236,6 @@ void statsDebug(void) {
 	}
 }
 
-typedef struct {
-	int col0;
-	int col1;
-	int col2;
-	int col3;
-	int col4;
-	int col5;
-	int col6;
-	int col7;
-	int col8;
-} StatsRow;
-
-typedef struct {
-	int unk00[80];
-	StatsRow rows[30];
-	int pairs[27][2];
-	unsigned char life[3][396];
-} NewStats;
 
 /**
  * Zeroes a stats block.

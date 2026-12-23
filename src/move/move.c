@@ -3,16 +3,8 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+#include "../../include/move_layout.h"
 
-typedef struct {
-    u8 pad0[292];
-    u16 numfloors;
-} RoomDef;
-
-typedef struct {
-    u8 pad0[32];
-    RoomDef *def;
-} BgRoom;
 
 extern BgRoom **roomprops;
 
@@ -420,14 +412,6 @@ void MoveTestWall(float **walls, int mask, float *bounds, float *pos, float radi
         nearest[1] = close[1];
     }
 }
-typedef struct {
-    int pad[1125], blocked;
-    float floor;
-    int room;
-    void *prop;
-    int pad2[5], hit, part;
-    int pad3[20];
-} SlideChr;
 extern SlideChr *chrinfo;
 extern int lvnumplayers;
 int bgWallBBIntersection(float *, int *, int);
@@ -752,12 +736,6 @@ int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float r
     return result;
 }
 
-typedef struct {
-    u16 qwc;
-    u8 pad2, id;
-    u32 *next;
-    u32 pad[2];
-} MoveTag;
 
 extern MoveTag *gfxtag;
 void *memdbAlloc(int size);

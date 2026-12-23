@@ -4,19 +4,8 @@ typedef unsigned char u8;
 typedef short s16;
 typedef unsigned short u16;
 typedef unsigned int u32;
+#include "../../include/ingame_layout.h"
 
-typedef struct {
-    u8 pad0[4];
-    u16 title;
-    u16 pad6;
-} MenuPage;
-
-typedef struct {
-    void (*tick)(MenuPage *);
-    u8 pad4[4];
-    u16 title;
-    u16 padA;
-} IgmItem;
 
 typedef struct {
     u16 unk0;
@@ -29,14 +18,6 @@ typedef struct {
     IgmItem *pending[10];
 } IgmParms;
 
-typedef struct {
-    u8 pad0[24];
-    u16 *controls;
-    int bindings[18];
-    u8 pad64[296 - 100];
-    int state;
-    u8 pad1[1820 - 300];
-} IgmPlayer;
 
 typedef struct {
     int values[19];
@@ -48,13 +29,6 @@ typedef struct {
     int bindings[18];
 } IgmControlConfig;
 
-typedef struct {
-    u8 pad0[68];
-    int challenge;
-    int mode;
-    int pad4c;
-    u32 flags;
-} GameParms;
 
 typedef struct {
     void (*tick)(void);
@@ -68,25 +42,8 @@ extern int *currentplayer;
 extern int lvnumplayers;
 extern int gamestate;
 extern int *front;
-extern GameParms curgameparms;
-typedef struct GameVar {
-    int value;
-    int min;
-    int max;
-    int flags;
-    void *display;
-    void (*onChange)(struct GameVar *);
-    u8 pad18[12];
-    int step;
-} GameVar;
+extern IngameGameParms curgameparms;
 
-typedef struct {
-    int x0, x1, xc, width, halfWidth;
-    int y0, y1, yc;
-    u8 pad20[56];
-    int scaleShift;
-    int ywide;
-} IgmWindow;
 
 extern IgmWindow window;
 #ifndef VERSION_US_1_1
@@ -114,14 +71,6 @@ extern int menuitem_normalfont;
 extern int menuitem_bigfont;
 extern int pauseplayer;
 
-typedef struct {
-    u8 pad0[12];
-    int joyflags;
-    int joyhold;
-    int numpages;
-    u8 pad18[16];
-    int unk28;
-} IgmFront;
 
 IgmFront *frontGet(int player);
 void guiRestart(void);
@@ -295,10 +244,6 @@ void topmenuTick(MenuPage *page) {
         menu->cur = tab;
     }
 }
-typedef struct {
-    int pad[3];
-    int height;
-} IgmFont;
 
 extern unsigned char fontflags;
 extern IgmFont *curfont;
@@ -435,22 +380,7 @@ void outPage(int player, IgmItem *item) {
     soundStart(142, 0);
     p->unk2--;
 }
-typedef struct {
-    int label;
-    int pad4;
-    u16 title;
-    u16 flags;
-    GameVar *var;
-    u16 dir[4];
-    u8 pad18[8];
-} ControlItem;
 
-typedef struct {
-    u16 count, height;
-    u8 pad4[8];
-    u8 cursor[4];
-    ControlItem items[1];
-} ControlList;
 
 ControlItem *menuitem(void *menu, u16 id);
 ControlList *isinlist(void *menu, u16 id);
@@ -525,20 +455,7 @@ void ingame_menutick(MenuPage *page, void *menu) {
         joyClearAll(*currentplayer);
     }
 }
-typedef struct {
-    int id;
-    int pad[3];
-    const char *name;
-    u32 colour;
-    int team, unused;
-    s16 scores[108];
-    u8 padEnd[4624 - 248];
-} RankChr;
 
-typedef struct {
-    u8 pad0[352];
-    RankChr *chr;
-} RankProp;
 
 typedef struct {
     int score;
@@ -941,11 +858,6 @@ void setup_pageGfx(void) {
     setup_vars();
 }
 
-typedef struct {
-    int count;
-    u16 scale;
-    u8 pad6[10];
-} SetupMenu;
 
 extern SetupMenu setup_menu;
 extern SavedControls savecustomcontrols[];
@@ -1364,22 +1276,7 @@ void tickRetryQuit(void) {
         }
     }
 }
-typedef struct {
-#ifdef VERSION_US_1_1
-    const char *title;
-    u8 pad4[56];
-    const char *description;
-#else
-    s16 title;
-    u8 pad2[58];
-    s16 description;
-#endif
-} IgmChallenge;
 
-typedef struct {
-    u8 pad[1400];
-    struct { int valid, score; } results[0];
-} IgmStats;
 
 IgmChallenge *challengeGetSetup(void);
 int challengeGetScore(void);
@@ -1551,16 +1448,6 @@ extern int gameframe;
 extern int lvnumplayers;
 char *gameFormatTime(int t);
 
-typedef struct {
-    int solo[3];
-    int coop[3];
-    int pad[3];
-} DscLevel;
-
-typedef struct {
-    u8 pad0[328];
-    DscLevel levels[1];
-} DscStats;
 
 DscStats *statsGet(void);
 
@@ -1758,15 +1645,6 @@ static void story_pageTick(void) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
-typedef struct {
-    u8 pad0[520];
-    float timer;
-} EscortState;
-
-typedef struct {
-    EscortState *state;
-    int pad4[4];
-} EscortInfo;
 
 extern EscortInfo escort;
 
@@ -1820,21 +1698,6 @@ void drawEscortCompleted(void) {
 }
 void drawEscortNotCompleted(void) {
 }
-
-typedef struct {
-    u8 pad0[248];
-    int kills;
-} DlsChr;
-
-typedef struct {
-    u8 pad0[352];
-    DlsChr *chr;
-} DlsProp;
-
-typedef struct {
-    u8 pad0[384];
-    DlsProp *prop;
-} DlsPlayer;
 
 
 void drawLastStand(void) {

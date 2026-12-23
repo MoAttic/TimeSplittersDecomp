@@ -97,16 +97,7 @@ typedef struct {
     int unk24;
 } GvVal;
 
-typedef struct {
-    int unk00;
-    int unk04;
-    int unk08;
-    int joyflags;
-    int joyhold;
-    int numpages;
-    int pad18[4];
-    int unk28;
-} FrontState;
+#include "../../include/soundtool_layout.h"
 
 typedef struct {
     int unk00;
@@ -122,7 +113,7 @@ typedef struct {
 } ZoomBox;
 
 extern SoundDef sounds[1215];
-extern FrontState *front;
+extern SoundtoolFrontState *front;
 extern int menujoy;
 extern int *currentplayer;
 

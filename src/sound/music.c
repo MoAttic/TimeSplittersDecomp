@@ -1,15 +1,12 @@
 /* TimeSplitters (USA) v2.00, sound/music.c. */
-typedef struct {
-	int val;
-	int pad[9];
-} GameVar;
+#include "../../include/music_layout.h"
 
 extern int sprintf(char *buf, const char *fmt, ...);
 extern int stream_RPC(int cmd, int arg);
 extern int stream_RPCinit(void);
 extern int lvGetTuneNum(void);
-extern GameVar gv_playmusic;
-extern GameVar gv_musicvolume;
+extern MusicGameVar gv_playmusic;
+extern MusicGameVar gv_musicvolume;
 extern int lvlevelnum;
 
 char *tunefilenames[32] __attribute__((section(".data"))) = {

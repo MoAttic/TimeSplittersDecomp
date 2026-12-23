@@ -1,4 +1,4 @@
-struct _reent;
+struct MakebufReent;
 
 typedef struct {
 	unsigned char *p;
@@ -24,29 +24,22 @@ typedef struct {
 	int lsize;
 	int blksize;
 	int offset;
-	struct _reent *data;
+	struct MakebufReent *data;
 } FILE;
 
-struct _reent {
-	char pad[60];
-	void (*cleanup)(struct _reent *);
-};
+#include "../../../../../include/makebuf_layout.h"
 
-extern int _fstat_r(struct _reent *r, int fd, void *st);
-extern void *_malloc_r(struct _reent *r, unsigned int n);
+extern int _fstat_r(struct MakebufReent *r, int fd, void *st);
+extern void *_malloc_r(struct MakebufReent *r, unsigned int n);
 extern int isatty(int fd);
 extern long __sseek(void *cookie, long off, int whence);
-extern void _cleanup_r(struct _reent *r);
+extern void _cleanup_r(struct MakebufReent *r);
 
 void __smakebuf(FILE *fp)
 {
 	unsigned int size, couldbetty;
 	char *p;
-	struct {
-		int dev;
-		int mode;
-		char pad[104];
-	} st;
+	MakebufStat st;
 
 	if (fp->flags & 0x2) {
 		fp->base = fp->p = fp->nbuf;

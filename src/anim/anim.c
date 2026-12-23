@@ -9,39 +9,8 @@ typedef struct {
     int prop;
 } AnimEntry;
 
-typedef struct {
-    int unk0[3];
-    int mode;
-} AnimCurUnk58;
+#include "../../include/anim_layout.h"
 
-typedef struct {
-    unsigned char pad0[88];
-    AnimCurUnk58 *unk58;
-    int pad5c;
-    int slot1;
-    unsigned char pad64[40];
-    float speed;
-    unsigned char pad90[8];
-    int complete0;
-    int unk9c;
-    int flag;
-    unsigned char padA4[52];
-    int complete1;
-} CurAnim;
-
-typedef struct {
-    int pad0[2];
-    int unk8;
-} AnimChrSub;
-
-typedef struct AnimChr {
-    unsigned char pad0[32];
-    CurAnim *cur;
-    unsigned char pad24[308];
-    int unk158;
-    int unk15c;
-    AnimChrSub *sub;
-} AnimChr;
 
 typedef struct {
     void *p0;
@@ -74,32 +43,6 @@ __asm__(".include \"asm/data/anim/anim.c.0/sdata.s\"");
 __asm__(".include \"asm/data/anim/anim.c.0/sbss.s\"");
 __asm__(".include \"asm/data/anim/anim.c.0/bss.s\"");
 
-typedef struct {
-    unsigned char pad0[8];
-    int unk8;
-} AnimUpdateChr;
-
-typedef struct {
-    int unk0;
-    int id;
-    int type;
-    unsigned char padc[340];
-    AnimUpdateChr *chr;
-} AnimUpdateProp;
-
-typedef struct {
-    int unk0;
-    int numparts;
-} AnimUpdateModel;
-
-typedef struct {
-    AnimUpdateModel *model;
-    float (*mtx)[16];
-    unsigned char pad8[88];
-    int unk60;
-    unsigned char pad64[144];
-    AnimUpdateProp *prop;
-} AnimUpdateOb;
 
 void calMatrices(AnimUpdateOb *ob);
 
@@ -133,9 +76,6 @@ void animUpdate(AnimUpdateOb *ob) {
     }
 }
 __asm__(".include \"asm/fn/calMatrices.s\"");
-typedef struct {
-    int numparts;
-} CalModel;
 
 typedef struct {
     CalModel *model;
@@ -155,20 +95,6 @@ typedef struct {
     float frame;
 } AnimKeyRef;
 
-typedef struct {
-    int anim;
-    float frame;
-    float pos[3], prev[3], delta[3], speed;
-    int pad[2], complete;
-} PropState;
-typedef struct {
-    void *model;
-    union { float (*mtx)[4]; float (*parts)[16]; } u;
-    unsigned char pad8[88];
-    PropState state;
-    unsigned char pad9c[88];
-    struct { int pad[4]; unsigned int flags; } *prop;
-} PropOb;
 extern float updateframesf;
 void extractAnimData(void *, AnimEntry *, int, int, float *, float);
 /* EE passes the blend in f12 independently of the three pointers. */
@@ -265,15 +191,6 @@ void calPropMatrices(PropOb *ob, float scale) {
     }
 }
 
-typedef struct {
-    int unk0;
-    int type;
-    int unk8;
-    int n;
-    int x16;
-    float *data;
-    int pad18[2];
-} EadTrack;
 
 typedef struct {
     int frames;
@@ -364,14 +281,6 @@ void setAnimProp(int idx, int prop) {
 AnimEntry *getAnimation(int idx) {
     return pAnimations[idx];
 }
-typedef struct {
-    signed char type;
-    signed char mtxidx;
-    signed char pad2;
-    signed char child;
-    signed char next;
-    signed char pad5[75];
-} CalPart;
 
 void sceVu0MulMatrix(float *dst, float *m1, float *m2);
 
@@ -404,19 +313,7 @@ void calGlobalMatrices(CalOb *ob, float (*mtx)[16], int idx, int parent) {
     }
 }
 void sceVu0CopyMatrix(float *dst, float *src);
-typedef struct {
-    float (*mtx)[16];
-} CalDoubleAlt;
 
-typedef struct {
-    CalModel *model;
-    union {
-        float (*mtx)[16];
-        float *f;
-    } u;
-    unsigned char pad8[80];
-    CalDoubleAlt *alt;
-} CalDoubleOb;
 
 void calInbetweenMatrix(float t, float *a, float *b, float *c, CalDoubleOb *ob);
 
@@ -502,37 +399,6 @@ void getKeyFrames(int i, AnimKeyRef *r, float endFrame, int *keyLo, int *keyHi) 
         }
     }
 }
-typedef struct {
-    int anim;
-    float frame, pos[3], prev[3], x, y, z, speed, pad, time;
-    int done, side;
-} AnimSlot;
-typedef struct {
-    unsigned char pad[88];
-    AnimCurUnk58 *model;
-    int pad92;
-    AnimSlot a, b;
-    float blend, unk228, weight;
-    int flag;
-} AnimObject;
-typedef struct {
-    int id;
-    short type, head;
-    int mode;
-    unsigned char pad[2828];
-    float scale;
-    unsigned char pad2[124];
-    float turn;
-    float angle;
-} AnimActor;
-typedef struct {
-    int pad[8];
-    AnimObject *ob;
-    int pad2[3];
-    float pos[3], pad3[5], angle;
-    int pad4[65], variant, pad5;
-    AnimActor *actor;
-} AnimProp;
 extern int updateframesi;
 extern int flinchsfx[];
 int soundDelayStartEx(int, float *, int, int);
@@ -653,21 +519,6 @@ void setAnim(AnimProp *p, int n, float blend, float speed) {
 }
 
 
-
-typedef struct {
-    int pad0;
-    float *bones;
-    int pad8;
-    int mode;
-} EadSkel;
-
-typedef struct {
-    unsigned char pad0[88];
-    EadSkel *skel;
-    unsigned char pad5c[4];
-    int anim;
-} EadModel;
-
 /**
  * Copies the seven channel floats of one animation sample.
  *
@@ -755,15 +606,6 @@ void extractAnimData(void *object, AnimEntry *animation, int track, int frame, f
     out[1] *= scale;
     out[2] *= scale;
 }
-typedef struct {
-    int unk0;
-    int type;
-    int unk8;
-    int n;
-    int x16;
-    float *data;
-    int pad18[2];
-} EarTrack;
 
 typedef struct {
     int frames;
@@ -777,29 +619,6 @@ typedef struct {
     EarTrack *tracks;
 } EarAnim;
 
-typedef struct {
-    unsigned char pad0[12];
-    int mode;
-} EarSkel;
-
-typedef struct {
-    unsigned char pad0[88];
-    EarSkel *skel;
-    unsigned char pad5c[4];
-    int anim;
-} EarModel;
-
-typedef struct {
-    unsigned char pad0[2840];
-    float scale;
-} EarChr;
-
-typedef struct {
-    unsigned char pad0[32];
-    EarModel *model;
-    unsigned char pad24[352 - 36];
-    EarChr *chr;
-} EarOb;
 
 /**
  * Computes the root motion offset of the model animation over a frame range. The mode picks the
@@ -1107,10 +926,6 @@ void curAnimSpeed(CurAnim *a, float speed) {
     }
     a->speed = speed;
 }
-typedef struct {
-    unsigned char pad[200];
-    float hitReactTime;
-} AnimHitReact;
 
 /**
  * Starts the hit reaction for 0.3 time units.
@@ -1120,28 +935,7 @@ typedef struct {
 void animHitReact(AnimHitReact *anim) {
     anim->hitReactTime = 0.3f;
 }
-typedef struct {
-    unsigned char pad0[16];
-    int unk10;
-    int unk14;
-} AhuSub;
 
-typedef struct {
-    unsigned char pad0[92];
-    AhuSub *sub;
-} AhuCur;
-
-typedef struct {
-    unsigned char pad0[32];
-    AhuCur *cur;
-    unsigned char pad24[164];
-    float time;
-    unsigned char padcc[4];
-    float mtx0[4][4];
-    float mtx1[4][4];
-    int bone0;
-    int bone1;
-} AhuOb;
 
 extern float updateframesf;
 void matrixRotZ(float m[4][4], float ang);

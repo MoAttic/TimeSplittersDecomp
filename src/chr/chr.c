@@ -4,43 +4,12 @@
 #include "../../include/hittest.h"
 
 typedef unsigned char u8;
+#include "../../include/chr_layout.h"
 
-typedef struct {
-    short unk0;
-    short name;
-#ifdef VERSION_US_1_1
-    char *text;
-#endif
-    int unk4;
-    int model;
-    int model2;
-    u8 pad[24];
-    float scale;
-} ChrDef;
 
 extern int restart;
 extern int lvlevelnum;
-typedef struct {
-    unsigned char pad0[24];
-    int team;
-    int unk1c;
-    short losses[2296];
-} ChrLossEntry;
 
-typedef struct {
-    unsigned char pad0[16];
-    int homeTeam;
-} ChrFlag;
-
-typedef struct {
-    unsigned char pad0[352];
-    ChrLossEntry *chr;
-} ChrTeamProp;
-
-typedef struct {
-    unsigned char pad0[352];
-    ChrFlag *flag;
-} ChrFlagProp;
 
 extern void *chrinfo;
 extern int curgameparms[];
@@ -68,34 +37,6 @@ extern int s_PossibleLastHitPart__003afa30;
 void *memset(void *dst, int c, unsigned int n);
 void *memAlloc(int size, int align);
 
-typedef struct {
-    unsigned char pad0[108];
-    int owner;
-} ChrMine;
-
-typedef struct {
-    unsigned char pad0[8];
-    int unk8;
-    unsigned char padc[260 - 12];
-    int combo;
-    int unk108;
-    int lefttype;
-    unsigned char pad110[332 - 272];
-    void *leftprop;
-    unsigned char pad150[376 - 336];
-    int righttype;
-    unsigned char pad17c[440 - 380];
-    void *rightprop;
-    unsigned char pad1bc[484 - 444];
-    void *bagprop;
-    int clip[33];
-    unsigned char pad26c[2704 - 620];
-    unsigned int flags;
-    unsigned char pada94[3020 - 2708];
-    void *prop;
-    unsigned char padbd0[4544 - 3024];
-    ChrMine *mines[20];
-} ChrGunClear;
 
 void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp);
 void propDrop(void *prop, ChrGunClear *chr, void *hand);
@@ -161,34 +102,6 @@ void chrSetLastHitPart(int part) {
     chr_s_LastHitPart = part;
 }
 
-typedef struct {
-    u8 pad0[16];
-    float *now;
-    float *prev;
-} FloorMotion;
-
-typedef struct {
-    int unk0, id;
-    u8 pad8[40];
-    float pos[3];
-    u8 pad3c[16];
-    float yaw;
-    u8 pad50[32];
-    float prev[3];
-    int unk7c;
-    float prevYaw;
-    u8 pad84[352 - 132];
-    FloorMotion *motion;
-    u8 pad164[480 - 356];
-    int *stamp;
-} MovingFloor;
-
-typedef struct {
-    u8 pad0[4508];
-    int stamp;
-    MovingFloor *floor;
-    u8 pad11a4[108];
-} FloorChr;
 
 float sqrtf(float x);
 float atan2f(float y, float x);
@@ -244,24 +157,7 @@ void chrAddFloorMoveToPos(int index, float *pos, float *yaw) {
         }
     }
 }
-typedef struct {
-    int *strips;
-    float *verts;
-    int pad8[2];
-    unsigned char *flags;
-} BbSub;
 
-typedef struct {
-    signed char type;
-    signed char mtxidx;
-    signed char parent;
-    signed char child;
-    unsigned char pad4[4];
-    void *geom;
-    unsigned char padc[8];
-    BbSub sub;
-    unsigned char pad28[40];
-} BbPart;
 
 typedef struct {
     int pad0, stripIndex, pad8;
@@ -409,24 +305,7 @@ void FindBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float
     matrixVecMul(mtxC, outA);
     matrixVecMul(mtxC, outB);
 }
-typedef struct {
-    int *strips;
-    float *verts;
-    int pad8[2];
-    unsigned char *flags;
-} FpSub;
 
-typedef struct {
-    signed char type;
-    signed char mtxidx;
-    signed char parent;
-    signed char child;
-    unsigned char pad4[4];
-    void *geom;
-    unsigned char padc[8];
-    FpSub sub;
-    unsigned char pad28[40];
-} FpPart;
 
 typedef struct {
     int pad0, stripIndex, pad8;
@@ -435,14 +314,6 @@ typedef struct {
     int end;
 } FpGeom;
 
-typedef struct {
-    int numparts;
-} FpModel;
-
-typedef struct {
-    FpModel *model;
-    float (*mtx)[16];
-} FpOb;
 
 #ifdef VERSION_EU
 __asm__(".set fpcMax, s_PossibleLastHitPart__003c9c98 + 12\n.set fpcMin, s_PossibleLastHitPart__003c9c98 + 16");
@@ -540,21 +411,6 @@ void FindPartCenterPos(FpOb *ob, int idx, float *out) {
     out[1] = min[1] + (max[1] - min[1]) * 0.5f;
     out[2] = min[2] + (max[2] - min[2]) * 0.5f;
 }
-typedef struct {
-    signed char bone, kind;
-    short pad;
-    float radiusSq, a[3], b[3];
-} ChrHitShape;
-typedef struct {
-    int pad[755];
-    struct {
-        int pad[8];
-        FpOb *ob;
-    } *prop;
-    int reserved[3];
-    float min[3], max[3];
-    ChrHitShape parts[0];
-} ChrBounds;
 
 
 #define BOUNDS_COPY(dst, src) \
@@ -767,22 +623,6 @@ __asm__(".purgem sw\n.purgem lw\n.purgem boundsSlots");
 #undef BOUNDS_COPY
 #undef BOUNDS_CHILD
 #undef BOUNDS_ABS
-typedef struct {
-    int *count;
-    float (*bones)[16];
-} ChrHitOb;
-typedef struct {
-    int pad[8];
-    ChrHitOb *ob;
-    int more[3];
-    float pos[3], unused[4], yaw;
-    int rest[68];
-    struct {
-        int pad[759];
-        float min[3], max[3];
-        ChrHitShape parts[0];
-    } *chr;
-} ChrHitProp;
 extern float swipeLimit[];
 __asm__(".set swipeLimit, chrnew_lastchrnum - 4");
 void matrixTransRotY(float *, float, float, float, float);
@@ -1139,57 +979,9 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
 #undef SWIPE_CROSS
 #undef SWIPE_WEDGE
 __asm__(".pushsection .rodata,\"a\"\n.p2align 4\n.popsection");
-typedef struct {
-    unsigned char pad0[292];
-    unsigned short flags;
-} CnObj;
 
-typedef struct {
-    unsigned char pad0[12];
-    float x;
-    float y;
-    float z;
-    float angle;
-} CnPad;
 
-typedef struct CnChr CnChr;
 
-typedef struct {
-    unsigned char pad0[16];
-    int type;
-    unsigned char pad14[12];
-    CnObj *obj;
-    unsigned char pad24[40];
-    float unk4c;
-    float unk50;
-    unsigned char pad54[268];
-    CnChr *chr;
-} CnProp;
-
-struct CnChr {
-    int chrnum;
-    short type;
-    short head;
-    int unk8;
-    int padc;
-    char *name;
-    int colour;
-    int team;
-    int pad1c;
-    unsigned char unk20[216];
-    int unkf8;
-    unsigned char padfc[80];
-    int unk14c;
-    unsigned char pad150[104];
-    int unk1b8;
-    unsigned char pad1bc[40];
-    int unk1e4;
-    unsigned char pad1e8[2352];
-    float scale;
-    unsigned char padb1c[176];
-    CnProp *prop;
-    unsigned char padbd0[1600];
-};
 
 typedef struct {
     int unk0;
@@ -1306,14 +1098,6 @@ extern const float respawnMax[];
 unsigned int newrnd(void);
 int chrGetChrHeadProp(int, int);
 int closestpad(float *, float);
-typedef struct {
-    int pad[4];
-    unsigned flags;
-    int pad2[3];
-    struct RespawnObject *obj;
-    int pad3[3];
-    float pos[3], pad4[5], angle, pad5[109], alpha;
-} RespawnProp;
 #define RESP_INT(off) c[(off) / 4]
 #define RESP_FLOAT(off) ((float *)c)[(off) / 4]
 
@@ -1719,12 +1503,6 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.0624_0630.s\"");
 #else
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.01c4_01d0.s\"");
 #endif
-typedef struct {
-    int idx;
-    int pad4[4];
-    unsigned int col;
-    int team;
-} ChrSelect;
 
 typedef struct {
     int unk0;
@@ -1848,42 +1626,7 @@ void chrClearGuns(ChrGunClear *chr) {
         mines[i] = 0;
     }
 }
-typedef struct {
-    int unk0;
-    int flags;
-    unsigned char pad8[20];
-} SdPad;
 
-typedef struct {
-    unsigned char pad0[12];
-    int mode;
-} SdSkel;
-
-typedef struct {
-    unsigned char pad0[88];
-    SdSkel *skel;
-} SdModel;
-
-typedef struct {
-    unsigned char pad0[8];
-    int unk8;
-    unsigned char padc[668];
-    int pad;
-    unsigned char pad2ac[2024];
-    int flags;
-    unsigned char pada98[148];
-    float f2860;
-    unsigned char padb30[12];
-    float f2876;
-} SdChr;
-
-typedef struct {
-    unsigned char pad0[32];
-    SdModel *model;
-    unsigned char pad24[316];
-    SdChr *chr;
-    int unk164;
-} SdProp;
 
 unsigned int newrnd(void);
 int curAnim(SdProp *p, int anim);
@@ -2080,13 +1823,6 @@ int chrCountLosses(int *c) {
     }
     return sum;
 }
-typedef struct {
-    unsigned char pad0[24];
-    int team;
-    unsigned char pad1C[220];
-    int score;
-    unsigned char padFC[4372];
-} ChrScoreEntry;
 
 /**
  * Totals the score of a team by the scoring rule of the game.

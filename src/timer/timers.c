@@ -124,9 +124,7 @@ void timerEnd(void)
 {
 }
 
-typedef struct {
-    unsigned char pad[24];
-} TimerBytes;
+#include "../../include/timers_layout.h"
 
 /**
  * Frees a timer by moving the last one into its slot.

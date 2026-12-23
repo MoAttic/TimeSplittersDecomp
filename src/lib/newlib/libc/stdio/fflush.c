@@ -1,29 +1,11 @@
-struct _reent;
+struct FflushReent;
 
-typedef struct {
-	unsigned char *p;
-	int r;
-	int w;
-	short flags;
-	short file;
-	unsigned char *base;
-	int size;
-	int lbfsize;
-	void *cookie;
-	int (*read)(void *, char *, int);
-	int (*write)(void *, const char *, int);
-	char pad[44];
-	struct _reent *data;
-} FILE;
+#include "../../../../../include/fflush_layout.h"
 
-struct _reent {
-	char pad[56];
-	int sdidinit;
-};
 
-extern struct _reent *_impure_ptr __attribute__((section(".data")));
-extern int _fwalk(struct _reent *r, int (*fn)(FILE *));
-extern void __sinit(struct _reent *r);
+extern struct FflushReent *_impure_ptr __attribute__((section(".data")));
+extern int _fwalk(struct FflushReent *r, int (*fn)(FILE *));
+extern void __sinit(struct FflushReent *r);
 
 int fflush(FILE *fp)
 {

@@ -10,13 +10,10 @@ typedef struct {
 	int timer;
 } ZoomBox;
 
-typedef struct {
-	int pad0[5];
-	int tex;
-} TexName;
+#include "../../include/zoombox_layout.h"
 
 extern void preloadAddTexName(char *name, int flags);
-extern TexName *preloadGetTexName(char *name);
+extern ZoomboxTexName *preloadGetTexName(char *name);
 extern void dlFillRectangle(int x0, int y0, int x1, int y1);
 extern void dlSelectTextureKick(int tex);
 extern void dlTextureRectangle(int x0, int y0, int x1, int y1, int texU0, int texV0, int texU1, int texV1, int col);

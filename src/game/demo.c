@@ -1,10 +1,4 @@
-typedef struct {
-	int pad0[16];
-	int field40;
-	int pad1[3];
-	int field50;
-	int pad2[7];
-} DemoStart;
+#include "../../include/demo_layout.h"
 
 extern int gamestate;
 extern int *memAlloc(int size, int flags);

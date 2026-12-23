@@ -1,12 +1,7 @@
 #include "../../../include/ps2regs.h"
 #include "include/syscall.h"
 
-struct stat {
-	unsigned int dev;
-	unsigned int mode;
-	char pad[64];
-	long long blocks;
-};
+#include "../../../include/glue_layout.h"
 
 struct mem_info {
 	int size;

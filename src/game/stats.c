@@ -11,23 +11,8 @@ typedef struct {
     float last;
 } PlayerStats;
 
-typedef struct {
-    unsigned char pad0[72];
-    int gametype;
-    int pad4c;
-    int flags;
-} StatsGameParms;
+#include "../../include/stats_layout.h"
 
-typedef struct {
-    int unk00[16];
-    int unk40[34];
-    float unkc8[33];
-    float unk14c;
-    int unk150;
-    int unk154;
-    int unk158;
-    unsigned char unk15c[48];
-} LifeStats;
 
 extern PlayerStats matchstats[14];
 extern StatsGameParms curgameparms;
@@ -387,7 +372,6 @@ void StatsSetChar(int, int, int, float);
 extern int medals[4][3];
 extern int cur_language;
 extern int *languages[];
-extern struct { int pad[6]; int team; char rest[4596]; } *chrinfo;
 int gameGetRankTeam(int team);
 unsigned int newrnd(void);
 #ifdef VERSION_US_1_1
@@ -667,7 +651,6 @@ void StatsCalcMedals(void) {
 }
 
 
-
 /**
  * Sets a match stat of a character.
  *
@@ -805,7 +788,7 @@ void StatsAddChar(int stat, int chr, int chr2, float val) {
  *
  * @param stats Record to clear.
  */
-void StatsLifeReset(LifeStats *stats) {
+void StatsLifeReset(StatsLifeStats *stats) {
     int i;
     stats->unk00[0] = 0;
     stats->unk00[1] = 0;
@@ -842,7 +825,7 @@ extern float StatsGetGun(int stat, int player, int gun);
  * @param life Lifetime record to update.
  * @param player Player index.
  */
-void StatsAddToLife(LifeStats *life, int player) {
+void StatsAddToLife(StatsLifeStats *life, int player) {
     int i;
     int m;
     int j;
@@ -894,7 +877,7 @@ void StatsAddToLife(LifeStats *life, int player) {
  * @param lifeB Second record.
  * @param lifeC Third record.
  */
-void StatsGetOverallLifestats(LifeStats *out, LifeStats *lifeA, LifeStats *lifeB, LifeStats *lifeC) {
+void StatsGetOverallLifestats(StatsLifeStats *out, StatsLifeStats *lifeA, StatsLifeStats *lifeB, StatsLifeStats *lifeC) {
     int i;
     int m;
 

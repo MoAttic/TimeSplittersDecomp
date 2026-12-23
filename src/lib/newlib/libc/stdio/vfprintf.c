@@ -1,29 +1,11 @@
-struct _reent;
+struct VfprintfReent;
 
-typedef struct {
-	unsigned char *p;
-	int r;
-	int w;
-	short flags;
-	short file;
-	unsigned char *base;
-	int size;
-	int lbfsize;
-	void *cookie;
-	int (*read)(void *, char *, int);
-	int (*write)(void *, const char *, int);
-	char pad[44];
-	struct _reent *data;
-} FILE;
+#include "../../../../../include/vfprintf_layout.h"
 
-struct _reent {
-	char pad[56];
-	int sdidinit;
-};
 
-extern struct _reent *_impure_ptr __attribute__((section(".data")));
-extern void __sinit(struct _reent *r);
-extern int fflush(FILE *fp);
+extern struct VfprintfReent *_impure_ptr __attribute__((section(".data")));
+extern void __sinit(struct VfprintfReent *r);
+extern int fflush(VfprintfFILE *fp);
 
 struct uio {
 	void *iov;
@@ -31,7 +13,7 @@ struct uio {
 	int residual;
 };
 
-extern int __sfvwrite(FILE *fp, struct uio *uio);
+extern int __sfvwrite(VfprintfFILE *fp, struct uio *uio);
 
 #if defined(OBJECT_0) && !defined(VERSION_US_1_1)
 #ifdef VERSION_US_2_0
@@ -41,8 +23,8 @@ extern int __sfvwrite(FILE *fp, struct uio *uio);
 #define __sprint __sprint__002e6b10
 #define __sbprintf __sbprintf__002e6b58
 #endif
-extern int vfiprintf(FILE *fp, const char *format, char *args);
-extern int _vfiprintf_r(struct _reent *r, FILE *fp, const char *format, char *args);
+extern int vfiprintf(VfprintfFILE *fp, const char *format, char *args);
+extern int _vfiprintf_r(struct VfprintfReent *r, VfprintfFILE *fp, const char *format, char *args);
 #define FORMAT vfiprintf
 #define FORMAT_R _vfiprintf_r
 #else
@@ -53,13 +35,13 @@ extern int _vfiprintf_r(struct _reent *r, FILE *fp, const char *format, char *ar
 #define __sprint __sprint__002e7858
 #define __sbprintf __sbprintf__002e78a0
 #endif
-extern int vfprintf(FILE *fp, const char *format, char *args);
-extern int _vfprintf_r(struct _reent *r, FILE *fp, const char *format, char *args);
+extern int vfprintf(VfprintfFILE *fp, const char *format, char *args);
+extern int _vfprintf_r(struct VfprintfReent *r, VfprintfFILE *fp, const char *format, char *args);
 #define FORMAT vfprintf
 #define FORMAT_R _vfprintf_r
 #endif
 
-int __sprint(FILE *fp, struct uio *uio)
+int __sprint(VfprintfFILE *fp, struct uio *uio)
 {
 	int result;
 
@@ -73,10 +55,10 @@ int __sprint(FILE *fp, struct uio *uio)
 	return result;
 }
 
-int __sbprintf(FILE *fp, const char *format, char *args)
+int __sbprintf(VfprintfFILE *fp, const char *format, char *args)
 {
 	int result;
-	FILE buffered;
+	VfprintfFILE buffered;
 	unsigned char buf[1024];
 
 	buffered.data = fp->data;
@@ -96,9 +78,9 @@ int __sbprintf(FILE *fp, const char *format, char *args)
 }
 
 #if defined(OBJECT_0) && !defined(VERSION_US_1_1)
-int vfiprintf(FILE *fp, const char *format, char *args)
+int vfiprintf(VfprintfFILE *fp, const char *format, char *args)
 #else
-int vfprintf(FILE *fp, const char *format, char *args)
+int vfprintf(VfprintfFILE *fp, const char *format, char *args)
 #endif
 {
 	register char *ap __asm__("$18") = args;
@@ -156,7 +138,7 @@ typedef char *va_list;
 #define va_arg(a, t) (*(t *)((a += 8) - 8))
 
 extern int __mb_cur_max __attribute__((section(".data")));
-extern int _mbtowc_r(struct _reent *, wchar_t *, const char *, size_t, int *);
+extern int _mbtowc_r(struct VfprintfReent *, wchar_t *, const char *, size_t, int *);
 extern void *memchr(const void *, int, size_t);
 extern size_t strlen(const char *);
 typedef unsigned long u_long;
@@ -172,7 +154,7 @@ struct __siov {
 #define __SRW 16
 #define __sferror(fp) ((fp)->flags & 64)
 #define cantwrite(fp) ((!((fp)->flags & __SWR) || !(fp)->base) && __swsetup(fp))
-extern int __swsetup(FILE *);
+extern int __swsetup(VfprintfFILE *);
 
 /*
  * Macros for converting digits to letters and vice versa
@@ -196,7 +178,7 @@ extern int __swsetup(FILE *);
 
 #if defined(OBJECT_0) && !defined(VERSION_US_1_1)
 #define BUF 40
-int _vfiprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap)
+int _vfiprintf_r(struct VfprintfReent *data, VfprintfFILE *fp, const char *fmt0, va_list ap)
 #else
 #define FLOATING_POINT
 #define MAXEXP 308
@@ -208,10 +190,10 @@ struct lconv {
 };
 extern struct lconv *localeconv(void);
 extern int isinf(double), isnan(double);
-extern char *cvt(struct _reent *, double, int, int, char *, int *, int, int *);
+extern char *cvt(struct VfprintfReent *, double, int, int, char *, int *, int, int *);
 extern int exponent(char *, int, int);
 
-int _vfprintf_r(struct _reent *data, FILE *fp, const char *fmt0, va_list ap)
+int _vfprintf_r(struct VfprintfReent *data, VfprintfFILE *fp, const char *fmt0, va_list ap)
 #endif
 {
 	char *fmt;	     /* format string */
@@ -772,9 +754,9 @@ error:
 	return (__sferror(fp) ? EOF : ret);
 }
 #if !defined(OBJECT_0) || defined(VERSION_US_1_1)
-extern char *_dtoa_r(struct _reent *, double, int, int, int *, int *, char **);
+extern char *_dtoa_r(struct VfprintfReent *, double, int, int, int *, int *, char **);
 
-char *cvt(struct _reent *r, double value, int digits, int flags, char *sign,
+char *cvt(struct VfprintfReent *r, double value, int digits, int flags, char *sign,
 		int *decimal, int format, int *length)
 {
 	int mode, negative;

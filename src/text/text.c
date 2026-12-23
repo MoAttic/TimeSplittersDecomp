@@ -8,20 +8,13 @@ typedef struct {
 	int linesize;
 } Font;
 
-typedef struct {
-	int unk00[5];
-	int texnum;
-} TexInfo;
+#include "../../include/text_layout.h"
 
 typedef struct {
 	unsigned short x1, y1, x2, y2;
 	signed char yoff, pad;
 } FontChar;
 
-typedef struct {
-	unsigned short w, h;
-	unsigned int pad[9];
-} TextTexBufEntry;
 
 typedef struct {
 	unsigned int pad0;

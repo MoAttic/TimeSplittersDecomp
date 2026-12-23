@@ -2,12 +2,12 @@ typedef char *va_list;
 #define va_start(ap, last) ((ap) = (char *)__builtin_next_arg(last) - 48)
 #define va_end(ap)
 
-typedef struct { char pad[84]; void *data; } FILE;
-struct _reent { int errno_; int stdin_; FILE *stdout_; };
+#include "../../../../../include/printf_layout.h"
+struct _reent { int errno_; int stdin_; PrintfFILE *stdout_; };
 
 extern struct _reent *_impure_ptr __attribute__((section(".data")));
-extern int vfprintf(FILE *fp, const char *fmt, va_list ap);
-extern int _vfprintf_r(struct _reent *r, FILE *fp, const char *fmt, va_list ap);
+extern int vfprintf(PrintfFILE *fp, const char *fmt, va_list ap);
+extern int _vfprintf_r(struct _reent *r, PrintfFILE *fp, const char *fmt, va_list ap);
 
 int _printf_r(struct _reent *ptr, const char *fmt, ...)
 {

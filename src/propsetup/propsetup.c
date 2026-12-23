@@ -2,55 +2,18 @@
 extern int sprintf(char *buf, char *fmt, ...);
 extern float atan2f(float y, float x);
 
-#define PPROP(p) (*(Prop **)((char *)(p) + 384))
+#define PPROP(p) (*(PropsetupProp **)((char *)(p) + 384))
 
-typedef struct Prop {
-	int extref;
-	int num;
-	int pad0[2];
-	unsigned int flags;
-	int pad1[7];
-	float pos[3];
-	int pad2[4];
-	float angle;
-	int pad3[68];
-	struct PropData *data;
-} Prop;
+#include "../../include/propsetup_layout.h"
 
-typedef struct PropData {
-	char pad0[332];
-	Prop *attach1;
-	char pad1[104];
-	Prop *attach2;
-	char pad2[2532];
-	float lineTestData[3];
-} PropData;
 
-typedef struct PropType {
-	int type;
-	int pad[6];
-} PropType;
-
-typedef struct Player {
-	char pad0[152];
-	float org[3];
-	char pad1[220];
-	Prop *volatile prop_;
-	char pad2[408];
-	int hitmode;
-	char pad3[28];
-	int hit;
-	float aimpos[3];
-	float aimdir[3];
-} Player;
-
-extern Prop *propNew(int num, float x, float y, float z, float angle);
+extern PropsetupProp *propNew(int num, float x, float y, float z, float angle);
 extern int propGetNewExtref(void);
-extern void propDelete(Prop *prop);
+extern void propDelete(PropsetupProp *prop);
 #include "../../include/bg.h"
 
 extern int lvlevelnum;
-extern Player *currentplayer;
+extern PropsetupPlayer *currentplayer;
 extern PropType proptable[];
 
 static int lasteditpropnum __attribute__((section(".sdata"))) = 194;
@@ -93,7 +56,7 @@ int propEditable(void)
 /**
  * Tells whether a prop number may be placed by the editor. Only prop types 1 and 8 qualify.
  *
- * @param n Prop table index.
+ * @param n PropsetupProp table index.
  * @return Nonzero when valid.
  */
 static int propEditValidPropnum(int n)
@@ -105,9 +68,9 @@ static int propEditValidPropnum(int n)
 /**
  * Deletes a prop from the world.
  *
- * @param prop Prop to delete.
+ * @param prop PropsetupProp to delete.
  */
-static void propEditDelete(Prop *prop)
+static void propEditDelete(PropsetupProp *prop)
 {
 	propDelete(prop);
 }
@@ -115,19 +78,19 @@ static void propEditDelete(Prop *prop)
 /**
  * Creates a prop at the aim point of the current player.
  *
- * @param num Prop table index.
+ * @param num PropsetupProp table index.
  * @param extref External reference value for the new prop.
  * @return The new prop.
  */
-static Prop *propEditCreate(int num, int extref)
+static PropsetupProp *propEditCreate(int num, int extref)
 {
 	struct {
 		int unused;
 		int num;
 		float x, y, z, a;
 	} s;
-	Player *p = currentplayer;
-	Prop *prop;
+	PropsetupPlayer *p = currentplayer;
+	PropsetupProp *prop;
 
 	s.num = num;
 	s.x = p->aimpos[0];
@@ -148,13 +111,13 @@ static Prop *propEditCreate(int num, int extref)
 /**
  * Moves the held prop to the aim position of the current player.
  *
- * @param prop Prop being moved.
+ * @param prop PropsetupProp being moved.
  */
-void propEditMove(Prop *prop)
+void propEditMove(PropsetupProp *prop)
 {
 	unsigned int flags = prop->flags & ~0x20;
-	Player *player = currentplayer;
-	Prop *playerProp = player->prop_;
+	PropsetupPlayer *player = currentplayer;
+	PropsetupProp *playerProp = player->prop_;
 	PropData *data;
 	int mode;
 	int hit;
@@ -177,9 +140,9 @@ void propEditMove(Prop *prop)
 	hit = bgLineTest(mode, player->org, PPROP(player)->data->lineTestData,
 		1, aimPosition, aimDirection, 0, 0, 0, 0);
 	{
-		Player *active = currentplayer;
-		Prop *attachment = data->attach1;
-		Prop *activeProp = active->prop_;
+		PropsetupPlayer *active = currentplayer;
+		PropsetupProp *attachment = data->attach1;
+		PropsetupProp *activeProp = active->prop_;
 		float angle;
 
 		/* Keep the prop reload ahead of the hit result store. */
@@ -204,10 +167,10 @@ void propEditMove(Prop *prop)
  * Steps a prop to the next valid prop number in a direction. Wraps at both ends of the table,
  * whose last index is 713.
  *
- * @param prop Prop being changed.
+ * @param prop PropsetupProp being changed.
  * @param dir Step of 1 or -1.
  */
-void propEditChange(Prop *prop, int dir)
+void propEditChange(PropsetupProp *prop, int dir)
 {
 	int extref = prop->extref;
 	int n = prop->num + dir;

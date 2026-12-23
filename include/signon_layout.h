@@ -1,0 +1,30 @@
+#ifndef SIGNON_LAYOUT_H
+#define SIGNON_LAYOUT_H
+
+typedef struct {
+	int flags;
+	int unk04;
+	int unk08[18];
+	int parms_80;
+} SignonGameParms;
+
+typedef struct {
+	int col0;
+	int col1;
+	int col2;
+	int col3;
+	int col4;
+	int col5;
+	int col6;
+	int col7;
+	int col8;
+} StatsRow;
+
+typedef struct {
+	int unk00[80];
+	StatsRow rows[30];
+	int pairs[27][2];
+	unsigned char life[3][396];
+} NewStats;
+
+#endif

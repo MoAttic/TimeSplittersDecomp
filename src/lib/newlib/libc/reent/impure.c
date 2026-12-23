@@ -1,25 +1,5 @@
-struct glue {
-	struct glue *next;
-	int niobs;
-	char *iobs;
-};
+#include "../../../../../include/impure_layout.h"
 
-struct reent {
-	int err;
-	char *in;
-	char *out;
-	char *errp;
-	int inc;
-	char emergency[25];
-	int category;
-	const char *locale;
-	char pad1[32];
-	int rand_lo;
-	int rand_hi;
-	char pad2[376];
-	struct glue sglue;
-	char sf[3][88];
-};
 
 #ifdef VERSION_US_1_1
 static const char localec[8] __attribute__((section(".rodata"))) = "C";

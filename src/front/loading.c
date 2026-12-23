@@ -1,34 +1,11 @@
 /* TimeSplitters (USA) v2.00, front/loading.c. */
-typedef struct {
-	int pad0[16];
-	int level;
-	int pad1[3];
-	int pad2[8];
-} DemoStart;
-
-typedef struct {
-	int pad0;
-	int x, y, w, h;
-} PlayerView;
-
-typedef struct {
-	int pad0[2];
-	int centrex;
-	int pad1[3];
-	int bottom;
-	int centrey;
-} Window;
-
-typedef struct {
-	int pad0[5];
-	int tex;
-} TexName;
+#include "../../include/loading_layout.h"
 
 extern int sprintf(char *buf, char *fmt, ...);
 extern void *memset();
 extern void preloadAddTexName(char *name, int flags);
 extern TexName *preloadGetTexName(char *name);
-extern void gameDeferedReset(DemoStart *start);
+extern void gameDeferedReset(LoadingDemoStart *start);
 extern void windowSet(int x, int y, int w, int h);
 extern void windowGfx(void);
 extern void dlSetClipTag(int tag);
@@ -90,7 +67,7 @@ extern int joyNewBut(int pad);
  */
 void loadingTick(void)
 {
-	DemoStart start;
+	LoadingDemoStart start;
 
 	if (state == 0) {
 		switch (sceScfGetLanguage()) {
@@ -162,7 +139,7 @@ void loadingTick(void)
  */
 void loadingTick(void)
 {
-	DemoStart start;
+	LoadingDemoStart start;
 
 	count++;
 	if (count == 10) {
@@ -174,10 +151,6 @@ void loadingTick(void)
 #endif
 
 #ifdef VERSION_EU
-typedef struct {
-	int pad[3];
-	int h;
-} MenuFont;
 extern MenuFont *curfont;
 extern unsigned char flashalpha;
 extern void guiFlashAlpha(void);

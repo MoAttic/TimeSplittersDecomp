@@ -1,60 +1,20 @@
-struct _reent;
+struct FindfpReent;
 
-typedef struct {
-	unsigned char *p;
-	int r;
-	int w;
-	short flags;
-	short file;
-	unsigned char *base;
-	int size;
-	int lbfsize;
-	void *cookie;
-	int (*read)(void *, char *, int);
-	int (*write)(void *, const char *, int);
-	long (*seek)(void *, long, int);
-	int (*close)(void *);
-	unsigned char *ubase;
-	int usize;
-	unsigned char *up;
-	int ur;
-	unsigned char ubuf[3];
-	unsigned char nbuf[1];
-	unsigned char *lbase;
-	int lsize;
-	int blksize;
-	int offset;
-	struct _reent *data;
-} FILE;
+#include "../../../../../include/findfp_layout.h"
 
-struct glue {
-	struct glue *next;
-	int niobs;
-	FILE *iobs;
-};
 
-struct _reent {
-	int err;
-	char pad[52];
-	int sdidinit;
-	void (*cleanup)(struct _reent *);
-	char pad2[408];
-	struct glue sglue;
-	FILE sf[3];
-};
-
-extern struct _reent *_impure_ptr __attribute__((section(".data")));
+extern struct FindfpReent *_impure_ptr __attribute__((section(".data")));
 extern int __sread(void *cookie, char *buf, int n);
 extern int __swrite(void *cookie, const char *buf, int n);
 extern long __sseek(void *cookie, long off, int whence);
 extern int __sclose(void *cookie);
-extern void __sinit(struct _reent *r);
-extern void *_malloc_r(struct _reent *r, unsigned int n);
+extern void __sinit(struct FindfpReent *r);
+extern void *_malloc_r(struct FindfpReent *r, unsigned int n);
 extern void *memset(void *p, int c, unsigned long n);
-extern int fflush(FILE *fp);
-extern int _fwalk(struct _reent *r, int (*fn)(FILE *));
+extern int fflush(FindfpFILE *fp);
+extern int _fwalk(struct FindfpReent *r, int (*fn)(FindfpFILE *));
 
-void std(FILE *ptr, int flags, int file, struct _reent *data)
+void std(FindfpFILE *ptr, int flags, int file, struct FindfpReent *data)
 {
 	ptr->data = data;
 	ptr->flags = flags;
@@ -71,16 +31,16 @@ void std(FILE *ptr, int flags, int file, struct _reent *data)
 	ptr->p = 0;
 }
 
-struct glue *__sfmoreglue(struct _reent *d, int n)
+struct glue *__sfmoreglue(struct FindfpReent *d, int n)
 {
 	struct glue *g;
-	FILE *p;
-	int size = n * sizeof(FILE);
+	FindfpFILE *p;
+	int size = n * sizeof(FindfpFILE);
 
 	g = (struct glue *)_malloc_r(d, sizeof(struct glue) + size);
 	if (g == 0)
 		return 0;
-	p = (FILE *)(g + 1);
+	p = (FindfpFILE *)(g + 1);
 	g->next = 0;
 	g->niobs = n;
 	g->iobs = p;
@@ -88,9 +48,9 @@ struct glue *__sfmoreglue(struct _reent *d, int n)
 	return g;
 }
 
-FILE *__sfp(struct _reent *d)
+FindfpFILE *__sfp(struct FindfpReent *d)
 {
-	FILE *fp;
+	FindfpFILE *fp;
 	int n;
 	struct glue *g;
 
@@ -122,7 +82,7 @@ found:
 	return fp;
 }
 
-void _cleanup_r(struct _reent *d)
+void _cleanup_r(struct FindfpReent *d)
 {
 	_fwalk(d, fflush);
 }
@@ -132,7 +92,7 @@ void _cleanup(void)
 	_cleanup_r(_impure_ptr);
 }
 
-void __sinit(struct _reent *s)
+void __sinit(struct FindfpReent *s)
 {
 	s->cleanup = _cleanup_r;
 	s->sdidinit = 1;

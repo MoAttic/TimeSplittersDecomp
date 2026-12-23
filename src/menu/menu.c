@@ -1,53 +1,11 @@
 /* TimeSplitters (USA) v2.00, menu/menu.c. */
-typedef struct MenuItem {
-	void *text;
-	unsigned char xalign;
-	unsigned char pad05;
-	unsigned short x;
-	struct MenuItem *xref;
-	unsigned char yalign;
-	unsigned char pad0d;
-	unsigned short y;
-	struct MenuItem *yref;
-	unsigned char flags;
-	unsigned char pad15[3];
-	void *func;
-	void *arg;
-} MenuItem;
+#include "../../include/menu_layout.h"
 
-typedef struct Menu {
-	char *title;
-	unsigned char numitems;
-	unsigned char pad05[3];
-	MenuItem *focus;
-	void *unk0c;
-} Menu;
-
-typedef struct {
-	int joynum;
-	int pad[199];
-	int crosshair;
-	int pad204[2];
-	float crosshair_x;
-	float crosshair_y;
-} Player;
-
-typedef struct {
-	int x;
-	int y;
-	int pad08;
-	int w;
-	int xoff;
-	int yoff;
-	int pad18[2];
-	int h;
-	int w2;
-} Window;
 
 extern void text_data_split(void);
 extern char **languages[];
-extern Window window;
-extern Player *currentplayer;
+extern MenuWindow window;
+extern MenuPlayer *currentplayer;
 extern int debugmenuGetJoyMode(void);
 extern void debugmenuEnd(void);
 extern int joyNewBut(int joy);
@@ -100,12 +58,12 @@ void toggledebug(void) {
  * Moves the focus to the next focusable item, wrapping around.
  */
 void focusnext(void) {
-	MenuItem *first = 0;
-	MenuItem *next = 0;
+	MenuMenuItem *first = 0;
+	MenuMenuItem *next = 0;
 	int found = 0;
 	int i;
 	for (i = 0; i < curmenu->numitems; i++) {
-		MenuItem *it = &((MenuItem *)(curmenu + 1))[i];
+		MenuMenuItem *it = &((MenuMenuItem *)(curmenu + 1))[i];
 		if (it->flags & 1) {
 			if (!first) {
 				first = it;
@@ -127,12 +85,12 @@ void focusnext(void) {
  * Moves the focus to the previous focusable item, wrapping around.
  */
 void focusprev(void) {
-	MenuItem *last = 0;
-	MenuItem *prev = 0;
+	MenuMenuItem *last = 0;
+	MenuMenuItem *prev = 0;
 	int found = 0;
 	int i = curmenu->numitems - 1;
 	for (; i >= 0; i--) {
-		MenuItem *it = &((MenuItem *)(curmenu + 1))[i];
+		MenuMenuItem *it = &((MenuMenuItem *)(curmenu + 1))[i];
 		if (it->flags & 1) {
 			if (!last) {
 				last = it;
@@ -169,7 +127,7 @@ int istext(unsigned int ptr) {
  * @param it Item to pass to it.
  * @return The text the function returns.
  */
-void *gettextfromfunction(void *(*fn)(MenuItem *), MenuItem *it) {
+void *gettextfromfunction(void *(*fn)(MenuMenuItem *), MenuMenuItem *it) {
 	return fn(it);
 }
 
@@ -179,10 +137,10 @@ void *gettextfromfunction(void *(*fn)(MenuItem *), MenuItem *it) {
  * @param it Item to measure.
  * @param sz Receives the width and height in pixels.
  */
-void menuitemCalcSize(MenuItem *it, int *sz) {
+void menuitemCalcSize(MenuMenuItem *it, int *sz) {
 	unsigned int text = (unsigned int)it->text;
 	if (!istext(text)) {
-		text = (unsigned int)gettextfromfunction((void *(*)(MenuItem *))text, it);
+		text = (unsigned int)gettextfromfunction((void *(*)(MenuMenuItem *))text, it);
 	}
 #ifndef VERSION_US_1_1
 	if ((int)text < 1246) {
@@ -244,11 +202,11 @@ int menuitemCalcPos(int align, int x, int sz, int r1, int r2) {
  *
  * @param it Item to place.
  */
-void menuitemInit(MenuItem *it) {
+void menuitemInit(MenuMenuItem *it) {
 	int sz[2];
 	int refsz[2];
 	int refpos = 0;
-	MenuItem *ref;
+	MenuMenuItem *ref;
 	menuitemCalcSize(it, sz);
 	ref = it->xref;
 	if (ref) {
@@ -285,7 +243,7 @@ void menuStart(Menu *m) {
 	menu_stackpos = pos + 1;
 	curmenu = m;
 	for (i = 0; i < curmenu->numitems; i++) {
-		menuitemInit(&((MenuItem *)(curmenu + 1))[i]);
+		menuitemInit(&((MenuMenuItem *)(curmenu + 1))[i]);
 	}
 	if (!curmenu->focus) {
 		focusnext();
@@ -322,11 +280,11 @@ void menuTick(void) {
 			focusnext();
 		}
 		if (joyNewBut(currentplayer->joynum) & 0x40) {
-			MenuItem *item = curmenu->focus;
+			MenuMenuItem *item = curmenu->focus;
 			unsigned char flags = item->flags;
 
 			if (flags & 4) {
-				((void (*)(MenuItem *))item->func)(item);
+				((void (*)(MenuMenuItem *))item->func)(item);
 			} else if (flags & 0x40) {
 				menuStart((Menu *)item->func);
 			} else if (flags & 0x80) {
@@ -344,20 +302,20 @@ void menuTick(void) {
  *
  * @param it Item to draw.
  */
-void menuitemGfx(MenuItem *it) {
+void menuitemGfx(MenuMenuItem *it) {
 	int pos[2];
 	unsigned int col;
 	unsigned int text;
 	pos[0] = window.x + it->x;
 	pos[1] = window.yoff + it->y;
-	if (it == curmenu->focus || ((it->flags & 2) && (MenuItem *)it->func == curmenu->focus)) {
+	if (it == curmenu->focus || ((it->flags & 2) && (MenuMenuItem *)it->func == curmenu->focus)) {
 		col = 0x557f557f;
 	} else {
 		col = 0x007f0070;
 	}
 	text = (unsigned int)it->text;
 	if (!istext(text)) {
-		text = (unsigned int)gettextfromfunction((void *(*)(MenuItem *))text, it);
+		text = (unsigned int)gettextfromfunction((void *(*)(MenuMenuItem *))text, it);
 	}
 #ifndef VERSION_US_1_1
 	if ((int)text < 1246) {
@@ -406,7 +364,7 @@ void menuGfx(void) {
 		register int borderRight asm("$23");
 		register int borderBottom asm("$20");
 		for (i = 0; i < curmenu->numitems; i++) {
-			MenuItem *item = &((MenuItem *)(curmenu + 1))[i];
+			MenuMenuItem *item = &((MenuMenuItem *)(curmenu + 1))[i];
 			menuitemCalcSize(item, size);
 			if (item->x < left) left = item->x;
 			if (item->y < top) top = item->y;
@@ -439,7 +397,7 @@ void menuGfx(void) {
 		dlFillRectangle(borderLeft, y, borderLeft, borderBottom, 0x7f0070);
 		dlFillRectangle(borderRight, y, borderRight, borderBottom, 0x7f0070);
 		textPrint(&titleX, &titleY, curmenu->title, 0x7f0070);
-		for (i = 0; i < curmenu->numitems; i++) menuitemGfx(&((MenuItem *)(curmenu + 1))[i]);
+		for (i = 0; i < curmenu->numitems; i++) menuitemGfx(&((MenuMenuItem *)(curmenu + 1))[i]);
 	}
 }
 

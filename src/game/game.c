@@ -1,73 +1,10 @@
 /* TimeSplitters (USA) v2.00, game/game.c. */
 
 typedef unsigned char u8;
+#include "../../include/game_layout.h"
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-typedef struct {
-    int players, local, bots, numteams;
-    u8 teams[33], values[15];
-    int levelnum;
-    int pad44;
-    int gametype;
-    int pad4c;
-    int flags;
-    int pad54[3];
-    int scorelimit;
-    u8 active[5], pad69[3];
-    int total;
-} GameParms;
-
-typedef struct {
-    int pad0;
-    int id;
-    u8 pad8[8];
-} RankEntry;
-
-typedef struct {
-    int id;
-    u8 pad4[16];
-} LastStandInfo;
-
-typedef struct {
-    u8 pad0[16];
-    char *name;
-    u8 pad14[228];
-    int alive;
-    u8 padfc[232];
-    int hasBag;
-    u8 pad1e8[4136];
-} ChrInfo;
-
-typedef struct {
-    u8 pad0[248];
-    int state;
-    u8 padfc[680 - 252];
-    int destpad;
-} EscortData;
-
-typedef struct {
-    u8 pad0[8];
-    int mode;
-    u8 padc[340];
-    EscortData *data;
-} Prop;
-
-typedef struct {
-    int flags;
-    int pad4;
-    int type;
-    u8 padc[12];
-    int extref;
-    u8 pad1c[16];
-    int unk2c;
-} LvSetupProp;
-
-typedef struct {
-    u8 pad0[16];
-    LvSetupProp *props;
-    int numprops;
-} LvSetup;
 
 extern int restart;
 extern int lvend;
@@ -102,7 +39,7 @@ __asm__(".include \"asm/data/game/game.c.0/rodata.0000_0010.s\"");
 #endif
 __asm__(".include \"asm/data/game/game.c.0/sdata.s\"");
 
-extern GameParms curgameparms;
+extern GameGameParms curgameparms;
 extern RankEntry *gameranksteam[108];
 extern RankEntry *gamerankschr[108];
 extern LastStandInfo lsdesc[5];
@@ -127,7 +64,7 @@ static char timestr_pad[24] __attribute__((section(".bss")));
 u8 kobagpos[80] __attribute__((section(".bss")));
 RankEntry ranktableteam[54] __attribute__((section(".bss")));
 RankEntry ranktablechr[54] __attribute__((section(".bss")));
-GameParms deferedgameparms __attribute__((section(".bss")));
+GameGameParms deferedgameparms __attribute__((section(".bss")));
 
 typedef struct {
 #ifdef VERSION_US_1_1
@@ -287,15 +224,7 @@ char *gameFormatTime(int ticks) {
 #endif
     return timestr_pad;
 }
-typedef struct {
-    int id;
-    unsigned char pad04[12];
-} RankChallengeChr;
 
-typedef struct {
-    unsigned char pad00[48];
-    RankChallengeChr *characters;
-} RankChallenge;
 
 RankChallenge *challengeGetSetup(void);
 
@@ -353,40 +282,6 @@ int UnlockCombo2(void) {
 
 
 extern int allowedcheats, selectedcheats, unlockedcheats;
-typedef struct {
-    int plays;
-    unsigned time;
-    unsigned solo[3], coop[3];
-    int arcadePlays;
-} LevelStats;
-typedef struct {
-    int wins, score;
-} ChallengeStats;
-typedef struct {
-    int chars[80];
-    LevelStats levels[30];
-    ChallengeStats challenges[27];
-    int story[85];
-    int completed;
-    int pad[13];
-    int arcade[99];
-    int challenge[99];
-} StatusStats;
-typedef struct {
-    int pad;
-    short id;
-} StatusChar;
-typedef struct {
-    u8 pad[352];
-    StatusChar *chr;
-} StatusProp;
-typedef struct {
-    u8 pad[296];
-    int state;
-    u8 gap[84];
-    StatusProp *prop;
-    u8 tail[1432];
-} StatusPlayer;
 extern StatusPlayer *statusPlayers __asm__("players");
 void StatsCalc(void);
 void StatsCalcMedals(void);
@@ -817,31 +712,6 @@ void knockoutSetup(void) {
     bagspawntimer = 0;
 }
 
-typedef struct {
-    int extref;
-    int pad4[2];
-    float pos[3];
-    int pad18;
-} BagPad;
-
-typedef struct {
-    u8 pad0[20];
-    float height;
-    u8 pad18[12];
-    int pad;
-    u8 pad28[24];
-    int dest;
-    int state;
-} BagData;
-
-typedef struct {
-    u8 pad0[16];
-    int flags;
-    u8 pad14[28];
-    float pos[3];
-    u8 pad3c[292];
-    BagData *data;
-} BagProp;
 
 typedef struct {
     int pad;
@@ -1024,23 +894,6 @@ typedef struct {
     float radius;
     float time;
 } LsInfo;
-typedef struct {
-    u8 pad0[252];
-    int deadline;
-} LsData;
-typedef struct {
-    u8 pad0[48];
-    float pos[3];
-    u8 pad3c[292];
-    LsData *data;
-} LsProp;
-typedef struct {
-    u8 pad0[296];
-    int state;
-    u8 pad12c[84];
-    LsProp *prop;
-    u8 pad184[1432];
-} LsPlayer;
 extern LsPlayer *lsPlayers __asm__("players");
 extern char gmLastStandFormat[];
 extern char gmLastStandTooLate[];
@@ -1303,7 +1156,7 @@ void gameLevelTick(void) {
  * @param parms Parameters of the next game.
  * @note Level 104 skips the music fade and ends at once.
  */
-void gameDeferedReset(GameParms *parms) {
+void gameDeferedReset(GameGameParms *parms) {
     deferedgameparms = *parms;
     if (parms->levelnum == 104 || lvlevelnum == 104) {
         lvend = 666;
@@ -1349,7 +1202,7 @@ void gameRestart(void) {
     }
 }
 void demoLoad(int level);
-GameParms *demoGetHeader(void);
+GameGameParms *demoGetHeader(void);
 void *memset(void *dst, int c, unsigned int n);
 void statsCombine(int numplayers);
 void replayReset(int a, int b, int c, int d);
@@ -1369,7 +1222,7 @@ typedef struct {
  */
 void gameReset(void) {
     if (deferedgameparms.flags & 0x2000) {
-        GameParms *hdr;
+        GameGameParms *hdr;
         demoLoad(deferedgameparms.levelnum);
         hdr = demoGetHeader();
         memset(&curgameparms, 0, 112);
@@ -1470,12 +1323,6 @@ __asm__(".include \"asm/data/game/game.c.0/rodata.0308_0310.s\"");
 __asm__(".include \"asm/data/game/game.c.0/rodata.0158_0160.s\"");
 #endif
 
-typedef struct {
-    unsigned char pad00[12];
-    unsigned int flags;
-    int repeatTimer;
-    int numPages;
-} GameTickFront;
 
 extern GameTickFront *front;
 void *memset(void *output, int value, unsigned int size);
@@ -1504,7 +1351,7 @@ void gameTick(void) {
         }
         break;
     case 5: {
-        GameParms parms;
+        GameGameParms parms;
         memset(&parms, 0, sizeof(parms));
         if (curgameparms.flags & 0x2000) {
             parms.levelnum = 102;

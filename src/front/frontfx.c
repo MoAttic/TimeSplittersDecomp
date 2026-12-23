@@ -5,11 +5,7 @@ extern int logoposy;
 extern int logotop1num;
 extern int logotop2num;
 extern int logolayerstexnum[4];
-typedef struct {
-	unsigned short w;
-	unsigned short h;
-	unsigned char pad[36];
-} FrontTexInfo;
+#include "../../include/frontfx_layout.h"
 typedef struct {
 	int pad;
 	FrontTexInfo *texinfos;
@@ -50,10 +46,6 @@ extern int frontFlareNumbers[] __asm__("flareTextureNum__01fb9c38");
 #else
 extern int frontFlareNumbers[] __asm__("flareTextureNum__01fbd1b8");
 #endif
-typedef struct {
-	int pad[5];
-	int id;
-} FrontTexture;
 FrontTexture *preloadGetTexName(const char *name);
 void frontfxGoodiesReset(void);
 int dlSetBlend(int mode);

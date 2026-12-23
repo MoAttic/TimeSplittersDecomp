@@ -3,6 +3,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+#include "../../include/sound_layout.h"
 
 typedef struct {
     u32 start;
@@ -34,21 +35,6 @@ typedef struct {
     int ch;
 } DelaySound;
 
-typedef struct {
-    int pad0[4];
-    u32 data;
-    u32 size;
-} SoundPreloadFile;
-
-typedef struct {
-    int pad0;
-    u32 file;
-    u16 pad8[7];
-    u16 flags;
-    u32 unk18;
-    u32 data;
-    u32 size;
-} SoundEntry;
 
 extern u8 sounds[];
 extern int lvlevelnum;
@@ -343,13 +329,6 @@ void soundBatchReset(void) {
     soundbatchlen = 0;
 }
 
-typedef struct {
-    u8 pad[152];
-    float pos[3];
-    u8 pad164[1600];
-    float (*view)[4];
-    u8 pad1768[52];
-} SoundPlayer;
 
 extern SoundPlayer *players, *currentplayer;
 extern int lvnumplayers;
@@ -467,15 +446,6 @@ void announceTick(void)
 	}
 	lastannounce = snd;
 }
-typedef struct {
-	int pad0;
-	u32 file;
-	u16 pad8[7];
-	u16 flags;
-	u32 unk18;
-	void * data;
-	int size;
-} SoundSlot;
 extern SoundSlot soundslots[] __asm__("sounds");
 extern int tickframesi;
 extern void announceTick(void);

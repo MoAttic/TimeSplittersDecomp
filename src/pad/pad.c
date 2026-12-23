@@ -1,6 +1,7 @@
 /* TimeSplitters (USA) v2.00, pad/pad.c. */
 
 typedef unsigned char u8;
+#include "../../include/pad_layout.h"
 typedef unsigned short u16;
 typedef unsigned int u32;
 
@@ -30,14 +31,10 @@ typedef struct {
     float f;
 } Route;
 
-typedef struct {
-    u8 pad0[72];
-    int gametype;
-} GameParms;
 
 extern int restart;
 extern int lvlevelnum;
-extern GameParms curgameparms;
+extern PadGameParms curgameparms;
 
 int sprintf(char *s, const char *fmt, ...);
 void *memAlloc(int size, int align);
@@ -290,11 +287,6 @@ void padOneLinkGfx(void) {
 void printpadinfo(Pad *p) {
 }
 
-typedef struct {
-    u8 pad0[832];
-    float pos[3];
-    float dir[3];
-} PadPlayer;
 extern PadPlayer *currentplayer;
 float atan2f(float y, float x);
 /**
@@ -769,11 +761,6 @@ void padAddTilePads(int *data, float *matrix, PadTile *tile) {
     numhalls += halls;
 }
 
-typedef struct {
-    int pad[4];
-    void *data;
-    int size;
-} PadPreload;
 
 PadPreload *preloadGetFile(char *name);
 void *fileLoad(char *name, int mode, int *size);

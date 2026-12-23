@@ -1,24 +1,14 @@
 typedef char *va_list;
 
-typedef struct {
-	char *p;
-	int r;
-	int w;
-	short flags;
-	short file;
-	char *base;
-	int size;
-	char pad[60];
-	void *data;
-} FILE;
+#include "../../../../../include/vsprintf_layout.h"
 
 extern int *_impure_ptr __attribute__((section(".data")));
-extern int vfprintf(FILE *fp, const char *fmt, va_list ap);
+extern int vfprintf(VsprintfFILE *fp, const char *fmt, va_list ap);
 
 int vsprintf(char *str, const char *fmt, va_list ap)
 {
 	int ret;
-	FILE f;
+	VsprintfFILE f;
 
 	f.flags = 0x208;
 	f.p = str;

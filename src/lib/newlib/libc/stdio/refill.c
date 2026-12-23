@@ -1,4 +1,4 @@
-struct _reent;
+struct RefillReent;
 
 typedef struct {
 	unsigned char *p;
@@ -24,20 +24,17 @@ typedef struct {
 	int lsize;
 	int blksize;
 	int offset;
-	struct _reent *data;
+	struct RefillReent *data;
 } FILE;
 
-struct _reent {
-	char pad[56];
-	int sdidinit;
-};
+#include "../../../../../include/refill_layout.h"
 
-extern struct _reent *_impure_ptr __attribute__((section(".data")));
-extern void __sinit(struct _reent *r);
-extern void _free_r(struct _reent *r, void *p);
+extern struct RefillReent *_impure_ptr __attribute__((section(".data")));
+extern void __sinit(struct RefillReent *r);
+extern void _free_r(struct RefillReent *r, void *p);
 extern void __smakebuf(FILE *fp);
 extern int fflush(FILE *fp);
-extern int _fwalk(struct _reent *r, int (*fn)(FILE *));
+extern int _fwalk(struct RefillReent *r, int (*fn)(FILE *));
 
 static int lflush(FILE *fp)
 {

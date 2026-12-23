@@ -1,25 +1,13 @@
-struct bigint {
-	struct bigint *next;
-	int k;
-	int maxwds;
-	int sign;
-	int wds;
-	unsigned int x[1];
-};
+#include "../../../../../include/mprec_layout.h"
 
-struct _reent {
-	char pad[72];
-	struct bigint *powers;
-	struct bigint **freelist;
-};
 
-extern void *_calloc_r(struct _reent *r, unsigned int n, unsigned int size);
+extern void *_calloc_r(struct MprecReent *r, unsigned int n, unsigned int size);
 extern const double __mprec_tens[];
 
-struct bigint *_Balloc(struct _reent *r, int k)
+struct MprecBigint *_Balloc(struct MprecReent *r, int k)
 {
 	int size;
-	struct bigint *b;
+	struct MprecBigint *b;
 
 	if (!r->freelist && !(r->freelist = _calloc_r(r, sizeof(b), 16)))
 		return 0;
@@ -37,7 +25,7 @@ struct bigint *_Balloc(struct _reent *r, int k)
 	return b;
 }
 
-void _Bfree(struct _reent *r, struct bigint *b)
+void _Bfree(struct MprecReent *r, struct MprecBigint *b)
 {
 	if (b) {
 		b->next = r->freelist[b->k];
@@ -47,7 +35,7 @@ void _Bfree(struct _reent *r, struct bigint *b)
 
 extern void *memcpy(void *dest, const void *src, unsigned int size);
 
-struct bigint *_multadd(struct _reent *r, struct bigint *b, int m, int a)
+struct MprecBigint *_multadd(struct MprecReent *r, struct MprecBigint *b, int m, int a)
 {
 	int i = 0, n = b->wds;
 	unsigned int *p = b->x;
@@ -61,7 +49,7 @@ struct bigint *_multadd(struct _reent *r, struct bigint *b, int m, int a)
 	} while (++i < n);
 	if (carry) {
 		if (n >= b->maxwds) {
-			struct bigint *next = _Balloc(r, b->k + 1);
+			struct MprecBigint *next = _Balloc(r, b->k + 1);
 
 			memcpy(&next->sign, &b->sign, b->wds * 4 + 8);
 			_Bfree(r, b);
@@ -73,10 +61,10 @@ struct bigint *_multadd(struct _reent *r, struct bigint *b, int m, int a)
 	return b;
 }
 
-struct bigint *_s2b(struct _reent *r, const char *s, int before, int digits, unsigned int first)
+struct MprecBigint *_s2b(struct MprecReent *r, const char *s, int before, int digits, unsigned int first)
 {
 	int k, i, j, words = (digits + 8) / 9;
-	struct bigint *b;
+	struct MprecBigint *b;
 
 	for (k = 0, j = 1; j < words; j <<= 1)
 		k++;
@@ -167,18 +155,18 @@ int _lo0bits(unsigned int *value)
 	return n;
 }
 
-struct bigint *_i2b(struct _reent *r, int i)
+struct MprecBigint *_i2b(struct MprecReent *r, int i)
 {
-	struct bigint *b = _Balloc(r, 1);
+	struct MprecBigint *b = _Balloc(r, 1);
 
 	b->x[0] = i;
 	b->wds = 1;
 	return b;
 }
 
-struct bigint *_multiply(struct _reent *r, struct bigint *a, struct bigint *b)
+struct MprecBigint *_multiply(struct MprecReent *r, struct MprecBigint *a, struct MprecBigint *b)
 {
-	struct bigint *c;
+	struct MprecBigint *c;
 	int k, wa, wb, wc;
 	unsigned int *x, *xa, *xae, *xb, *xbe, *xc0;
 	unsigned int *xc;
@@ -252,9 +240,9 @@ struct bigint *_multiply(struct _reent *r, struct bigint *a, struct bigint *b)
 }
 extern const int powers[] __asm__("p05.27");
 
-struct bigint *_pow5mult(struct _reent *r, struct bigint *b, int exponent)
+struct MprecBigint *_pow5mult(struct MprecReent *r, struct MprecBigint *b, int exponent)
 {
-	struct bigint *power, *next, *product;
+	struct MprecBigint *power, *next, *product;
 	int low = exponent & 3;
 
 	if (low)
@@ -282,13 +270,13 @@ struct bigint *_pow5mult(struct _reent *r, struct bigint *b, int exponent)
 	return b;
 }
 
-struct bigint *_lshift(struct _reent *r, struct bigint *b, int shift)
+struct MprecBigint *_lshift(struct MprecReent *r, struct MprecBigint *b, int shift)
 {
 	int words = shift >> 5;
 	int n = words + b->wds + 1;
 	int k = b->k, capacity = b->maxwds;
 	unsigned int *in, *out, *end, carry;
-	struct bigint *result;
+	struct MprecBigint *result;
 
 	for (; capacity < n; capacity <<= 1)
 		k++;
@@ -317,7 +305,7 @@ struct bigint *_lshift(struct _reent *r, struct bigint *b, int shift)
 	return result;
 }
 
-int __mcmp(struct bigint *a, struct bigint *b)
+int __mcmp(struct MprecBigint *a, struct MprecBigint *b)
 {
 	int n = b->wds;
 	int diff = a->wds - n;
@@ -344,9 +332,9 @@ int __mcmp(struct bigint *a, struct bigint *b)
 	return 0;
 }
 
-struct bigint *__mdiff(struct _reent *r, struct bigint *a, struct bigint *b)
+struct MprecBigint *__mdiff(struct MprecReent *r, struct MprecBigint *a, struct MprecBigint *b)
 {
-	struct bigint *c;
+	struct MprecBigint *c;
 	int sign, n, m, borrow;
 	unsigned int *xa, *xae, *xb, *xbe, *xc;
 	int low, high;
@@ -429,7 +417,7 @@ double _ulp(double value)
 	return result.value;
 }
 
-double _b2d(struct bigint *b, int *exponent)
+double _b2d(struct MprecBigint *b, int *exponent)
 {
 	unsigned int *start = b->x, *p = start + b->wds;
 	unsigned int high = *--p, low;
@@ -466,14 +454,14 @@ double _b2d(struct bigint *b, int *exponent)
 	return result.value;
 }
 
-struct bigint *_d2b(struct _reent *r, double value, int *exponent, int *bits)
+struct MprecBigint *_d2b(struct MprecReent *r, double value, int *exponent, int *bits)
 {
 	double_words x;
 	unsigned int low, high, *out;
 	register unsigned int mask __asm__("$3");
 	register unsigned int top __asm__("$5");
 	int e, shift, words;
-	struct bigint *b = _Balloc(r, 1);
+	struct MprecBigint *b = _Balloc(r, 1);
 
 	x.value = value;
 	out = b->x;
@@ -510,7 +498,7 @@ struct bigint *_d2b(struct _reent *r, double value, int *exponent, int *bits)
 	return b;
 }
 
-double _ratio(struct bigint *a, struct bigint *b)
+double _ratio(struct MprecBigint *a, struct MprecBigint *b)
 {
 	union {
 		double value;
