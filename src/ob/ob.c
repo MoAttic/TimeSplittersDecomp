@@ -1,4 +1,5 @@
 #include "../../include/ps2regs.h"
+#include "../../include/ob_layout.h"
 /* TimeSplitters (USA) v2.00, ob/ob.c. */
 
 typedef struct {
@@ -10,67 +11,7 @@ typedef struct {
     void *dmaData[2];
 } ObModel;
 
-typedef struct {
-    unsigned char pad[152];
-} ObBgLight;
-
-typedef struct {
-    int (*packets)[4];
-    float (*xyz)[3];
-} ObGeometry;
-
-typedef struct {
-    int pad0[4];
-    unsigned int flags;
-} OgProp;
-
-
-typedef struct {
-    signed char unk0;
-    signed char matrix;
-    signed char parent;
-    signed char child;
-    signed char next;
-    unsigned char pad5;
-    signed char numlights;
-    unsigned char pad7[1];
-    int *chunks[2];
-    ObBgLight *lights;
-    ObGeometry geometry0;
-    unsigned char pad1c[16];
-    ObGeometry geometry1;
-    unsigned char pad34[28];
-} ObPart;
-
-typedef struct {
-    int offset;
-    int pad[2];
-    unsigned int flags;
-} ObTexInfo;
-
-typedef struct {
-    int pad[3], id;
-    unsigned char pad10[532];
-    unsigned int explosion;
-    float pos[3];
-} ObLightOwner;
-
 typedef struct { unsigned char pad[244]; ObLightOwner *owner; unsigned char padF8[48]; int blendMode, ditherMatrix, zbMode, fixedRgba; float f312; int c1, c2, c3; } ObInst;
-
-typedef struct {
-    int unk0;
-    unsigned char pad4[20];
-    int unk18;
-    int unk1c;
-} ObInstDel;
-
-typedef struct {
-    unsigned char pad0[12];
-    void *texlist;
-    unsigned char pad10[20];
-    int unk24;
-    int buf;
-} ObTex;
 
 extern int lvlevelnum;
 extern int max_instances;
@@ -80,15 +21,6 @@ extern ObBgLight *bglights[];
 extern int num_instances;
 extern int num_deleted_instances;
 extern int doclip;
-typedef struct {
-    unsigned char pad0[16];
-    int *data;
-} ObPreloadInfo;
-
-typedef struct {
-    unsigned char pad0[36];
-    int preloaded;
-} ObPreloadTail;
 
 void *memAlloc(int size, int align);
 ObPreloadInfo *preloadGetOb(int id);
@@ -263,37 +195,6 @@ void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second
 }
 __asm__(".include \"asm/data/ob/ob.c.0/sdata.0014_004c.s\"");
 __asm__(".include \"asm/fn/obinstCalcAmbientLight.s\"");
-typedef struct {
-    unsigned char pad[292];
-    unsigned short flags;
-} ObFlashState;
-
-typedef struct {
-    unsigned char pad[32];
-    ObFlashState *state;
-} ObFlash;
-
-typedef struct {
-    unsigned char pad[12];
-    ObFlash *flash;
-    float pos[3];
-    unsigned char pad1c[164];
-} ObHand;
-
-typedef struct {
-    unsigned char pad[228];
-    float velocity[3];
-    unsigned char padf0[168];
-    ObHand hand[2];
-    unsigned char pad318[980];
-    float *viewMatrix;
-    unsigned char pad6ec[44];
-} ObPlayer;
-
-typedef struct {
-    int pad[3];
-    float colour[3], pos[3];
-} ObBullet;
 
 extern ObPlayer *players;
 extern int gameframe, updateframesi;
@@ -682,7 +583,6 @@ void obReset(void)
     memset(obinstances, 0, (max_instances * size + 15) & mask);
     obRestart();
 }
-
 
 typedef struct {
     int pad, firstPacket, pad8, firstVertex;
@@ -1134,7 +1034,6 @@ int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBou
 #undef POLY_CORNER
 
 #undef POLY_NORMALIZE
-
 
 /* The EE scheduler keeps the second bounds address in a register.
    Delay a compiler instruction until its corresponding operand is ready. */
@@ -2461,7 +2360,6 @@ void relocateParts(ObSkeletonInstance *inst, void *model, int first)
 }
 
 __asm__(".include \"asm/data/ob/ob.c.0/rodata.009a_00a0.s\"");
-
 
 void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, int *index) {
     ObModel *model;

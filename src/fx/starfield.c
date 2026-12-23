@@ -1,3 +1,4 @@
+#include "../../include/starfield_layout.h"
 /* TimeSplitters (USA) v2.00, fx/starfield.c. */
 extern int lvlevelnum;
 extern unsigned int newrnd(void);
@@ -37,19 +38,9 @@ void setStar(int i)
 	stars[i].col = ((r % 28 + 100) << 16) + ((g % 28 + 100) << 8) + (b % 28 + 100);
 }
 
-typedef struct {
-	int pad[5], tex;
-} StarTexture;
 StarTexture *preloadGetTexName(const char *);
 extern const float fireOrigin[3] __asm__("spacefirestart");
 extern int starfieldtexnum, spacefiretexnum;
-typedef union {
-	float v[6];
-	struct {
-		float pad[5];
-		unsigned int col;
-	} data;
-} Fire;
 
 void starfieldRestart(void)
 {
@@ -215,12 +206,6 @@ static inline void drawParticle(int w, int h, unsigned int *col, int i,
 	*p++ = 0;
 }
 
-typedef struct {
-	int pad[65];
-	float fov;
-	int rest[374];
-	float *projection, *view;
-} StarPlayer;
 typedef struct {
 	int x0, x1, xc, w, hw, y0, y1, yc, h, hh;
 } StarWindow;

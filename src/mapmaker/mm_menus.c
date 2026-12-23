@@ -1,15 +1,7 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mm_menus.c. */
 
 #include "../../include/mm_files.h"
-
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-
-typedef struct {
-    u8 pad0[20];
-    int x, y, w, h, closing;
-} ZoomBox;
+#include "../../include/mm_menus_layout.h"
 
 int joyNewBut(int player);
 void mmBackupMap(void);
@@ -20,19 +12,6 @@ void stringeditDraw(int, void *page, int);
 typedef struct {
     u16 x, y, w, h;
 } FrontBox;
-
-typedef struct {
-    u16 text;
-    u16 unk2;
-    u16 flags;
-    u16 pad6;
-    u16 id;
-    u16 itemflags;
-    void *data;
-    u16 dir[4];
-    u32 unk18;
-    u32 unk1c;
-} MenuItem;
 
 typedef struct {
     u16 w;
@@ -49,33 +28,6 @@ typedef struct {
     int max;
     u32 flags;
 } GvVal;
-
-typedef struct {
-    u16 *pageptr;
-    u16 cur;
-    u16 unk6;
-    int boxes;
-    int boxCount;
-} PageInfo;
-
-typedef struct {
-    int curpage_idx;
-    PageInfo *pages;
-    int unk8;
-    u32 flags;
-    int joyhold;
-    int numpages;
-    int pad18[4];
-    void (*cursor_fn)(void);
-} FrontState;
-
-typedef struct {
-    int x;
-    int pad4, center_x, padc[2];
-    int y_or_pad;
-    int pad18, center_y;
-    int pad20[14], shift;
-} WindowInfo;
 
 #define window_w (*(int *)((u8 *)&window + 20))
 
@@ -99,13 +51,6 @@ extern int msgbox_colour __asm__("msgbox_colour__003b002c");
 extern int (*msgbox_func)(void) __asm__("msgbox_func__003b0028");
 extern int msgbox_saveflags;
 #endif
-typedef struct {
-    u8 pad0[32];
-    int accepted;
-    int cancelled;
-    unsigned char pad28[16];
-    char *text;
-} MmTextBox;
 
 extern u32 editflags;
 #ifdef VERSION_EU
@@ -253,13 +198,6 @@ void mmExitMenu(PageInfo *page) {
     }
 }
 
-typedef struct {
-    u16 x, y, w, h;
-    int pad[2];
-    MenuItem *item;
-    char *label;
-} TextBox;
-
 extern MenuItem *highlightitem[4];
 extern int menuitem_normalfont;
 extern u8 menuitemflash;
@@ -302,25 +240,12 @@ void drawmenuitemtext(TextBox *box) {
         textSelect(prev);
 }
 
-typedef struct {
-    int value;
-    char *label;
-} MenuChoice;
-
-typedef struct {
-    int value, min, max, flags;
-    MenuChoice *choices;
-    int pad[2];
-    int right, leftOffset, rightOffset;
-} MenuValue;
-
 void draw_slider(int x, int y, int value, int max, int enabled);
 char *gvGetStringValue(MenuValue *value);
 char *vafmt(char *format, ...);
 int textWidth(char *str);
 extern char mmValueFormat[];
 __asm__(".set mmValueFormat, mmArrow + 8");
-
 
 void draw_mi(void *ptr) {
     TextBox *box = ptr;
@@ -1042,7 +967,6 @@ void mapfile_pageDraw(PageInfo *page) {
         }
     }
 }
-
 
 void mapfile_pageTick(PageInfo *page) {
     FileItem *item;

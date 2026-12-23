@@ -1,16 +1,5 @@
+#include "../../include/mm_dialogs_layout.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. */
-
-typedef struct {
-    int pad0;
-    int pages;
-    int pad8;
-    int joyflags;
-    int pad10;
-    int numpages;
-    int pad18[2];
-    int mouse_x;
-    int mouse_y;
-} DialogFrontState;
 
 typedef enum { CursorDefault = 16 } CursorType;
 extern CursorType mmcursor;
@@ -295,10 +284,6 @@ void mm_makepadinfo(int n) {
 typedef struct { unsigned short unk0; unsigned short type; } SpiItem;
 SpiItem *objFindItem(void *obj, int unk00, int type);
 extern void *zoomtileobj_v __asm__("zoomtileobj");
-typedef struct {
-    unsigned char pad0[32];
-    void **slot;
-} MmPadIcon;
 
 void mm_setpadicon(int **z) {
     int icon = 1;
@@ -395,19 +380,6 @@ float zoomtileSizeToDist(int type) {
     }
     return d;
 }
-
-typedef struct {
-    int pad[4];
-    unsigned int flags;
-    int pad14[3];
-    unsigned short *inst;
-    int pad24[3];
-    float pos[3];
-    int pad3c[4];
-    float rot;
-    int pad50[15];
-    int active;
-} ZoomProp;
 
 extern int zoomtileflags, zoomtilenum, tickframenum;
 extern float zoomtileroty, zoomtiletilt, zoomtiledist;
@@ -509,11 +481,6 @@ void zoomtileTick(void) {
     }
 }
 
-typedef struct {
-    unsigned char pad[1760];
-    float (*projection)[4];
-    float (*view)[4];
-} ZoomPlayer;
 extern ZoomPlayer *currentplayer;
 void matrixVecMulAligned(float m[4][4], float v[4]);
 void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4]);
@@ -554,7 +521,6 @@ void findHighlightPad(void) {
 extern Tile tileset1[];
 extern int editlevel;
 extern unsigned char quickflash;
-
 
 void windowSave(void);
 void windowSet(int, int, int, int);
@@ -1258,7 +1224,6 @@ __asm__(".set countFmt, mmcursor - 12\n.set noCount, mmcursor - 4");
 #endif
 #define COUNT_LABEL(n) ((n) ? vafmt(countFmt, (n)) : noCount)
 #define SUMMARY_TEXT(x,y,s) textOutline(x, y, (char *)(s), menuitem_fgcol, menuitem_bgcol)
-
 
 /* Keep the EE compiler's argument order for the two offset counts. */
 #define SUMMARY_OFFSET_COUNT(s, y)                                                                           \

@@ -1,8 +1,6 @@
+#include "../../include/mm_draw_layout.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_draw.c. */
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef short s16;
 typedef unsigned int u32;
 typedef long long s64;
 
@@ -26,15 +24,6 @@ extern int m_x, m_y, m_x2, m_y2, m_w, m_h;
 extern int scale_mtowx, scale_mtowy, scale_wtomx, scale_wtomy;
 extern int panning;
 extern int min_x, min_y, max_x, max_y, min_w, min_h, max_w, max_h;
-typedef struct {
-    int unk00[5];
-    int numpages;
-    int unk18[2];
-    s16 unk20;
-    s16 cursorx;
-    s16 unk24;
-    s16 cursory;
-} MmDrawFront;
 
 extern MmDrawFront *front;
 extern unsigned int editflags;
@@ -98,7 +87,6 @@ __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.p1.s\"");
 #endif
 
-
 void mmDrawRect(int x1, int y1, int x2, int y2, int col) {
     dlFillRectangleFloat(col, (float)w_x + (float)FMUL(x1 - m_x, scale_mtowx) * (1.0f / 65536.0f),
                          (float)w_y + (float)FMUL(y1 - m_y, scale_mtowy) * (1.0f / 65536.0f),
@@ -114,30 +102,6 @@ void mmDrawLine(int x1, int y1, int x2, int y2, int col) {
                w_y + (FMUL(y2 - m_y, scale_mtowy) >> 16), col);
 }
 
-
-typedef struct { u8 dir, x, z, level, width; } TileDoor;
-typedef struct {
-    int w, h, nlevels;
-    u8 *rows[4];
-    int count;
-    TileDoor doors[16];
-    void *rot;
-} FbTile;
-typedef struct Item {
-    u16 type, id;
-    struct Item *next;
-} Item;
-typedef struct FbObj {
-    int type;
-    int flags, unk8;
-    int x, z;
-    int level;
-    int rot;
-    int unk1c[2];
-    FbTile *tiles[4];
-    Item *items;
-    struct FbObj *next;
-} FbObj;
 extern FbObj *mapobjects;
 void mmFindBoundaries(void) {
     FbObj *o;
@@ -466,10 +430,6 @@ void mmDrawGrid(void) {
 }
 
 extern int otherlevel;
-typedef struct {
-    u8 type;
-    u8 phase;
-} MmLightInfo;
 
 extern FbObj *highlightobj;
 void mmDrawRooms(void) {

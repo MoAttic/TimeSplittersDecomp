@@ -1,3 +1,4 @@
+#include "../../include/credits_layout.h"
 /* TimeSplitters (USA) v2.00, fx/credits.c. */
 typedef struct { int unk0; int unk4; int unk8; int type; int id; float wait; float time; } CreditsTextEntry;
 typedef struct {
@@ -7,15 +8,6 @@ typedef struct {
         struct { int red, green, blue; } rgb[3];
     } channels;
 } TunnelPoint;
-typedef struct { float s, t, q, pad; } CreditST;
-typedef struct TunnelData {
-    float xyzw[3][12][4][4];
-    CreditST st[3][12][4];
-    unsigned int col[3][12][4];
-    struct TunnelData *next;
-    int section;
-    unsigned char pad2[8];
-} TunnelData;
 typedef struct { int x0, x1, xc, w, hw; int y0, y1, yc, h, hh; int sx0, sx1, sxc, sw, shw; int sy0, sy1, syc, sh, shh; float xscale, yscale; int xwide, ywide; } Window;
 
 extern Window window;

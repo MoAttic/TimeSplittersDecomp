@@ -1,35 +1,7 @@
+#include "../../include/mm_main_layout.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_main.c. */
 
-typedef unsigned char u8;
 typedef unsigned short u16;
-typedef unsigned int u32;
-
-typedef struct { u8 dir, x, z, level, width; } TileDoor;
-
-typedef struct {
-    int w;
-    int h;
-    int numlevels;
-    u8 *cells[4];
-    int count;
-    TileDoor doors[16];
-    void *rot;
-} MmTileDef;
-
-typedef struct MmObj {
-    int unk0;
-    u32 flags;
-    int unk8;
-    int x;
-    int z;
-    int level;
-    int dir;
-    u8 type, phase, pad[2];
-    int light;
-    MmTileDef *defs[4];
-    void *items;
-    struct MmObj *next;
-} MmObj;
 
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/sdata.s\"");
@@ -62,24 +34,6 @@ MmObj *mmcellobject = 0;
 extern char mapname[];
 extern char mapdesc[];
 extern int nummapobjects;
-typedef struct {
-    u8 pad0[28];
-    u8 r;
-    u8 g;
-    u8 pad1e[2];
-    int light;
-} MmTileLight;
-
-typedef struct {
-    u8 pad[12];
-    int flags;
-    int pad10;
-    void *page;
-    int pad18[2];
-    int mouse_x;
-    int mouse_y;
-    void (*cursor)(void);
-} MmMainFront;
 
 int joyNewBut(int player);
 void mmFreeItem(MmObj *obj, void *item);
@@ -551,7 +505,6 @@ void mmSetTileLight(MmTileLight *t, u8 r, u8 g, int light) {
     t->light = light;
     t->g = g;
 }
-
 
 extern float lighthue;
 extern float lightsaturation;

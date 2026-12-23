@@ -1,4 +1,5 @@
 #include "../../include/ps2regs.h"
+#include "../../include/zbtest_layout.h"
 typedef struct {
 	int unk00;
 	int unk04;
@@ -34,17 +35,6 @@ typedef struct {
 	float x, y, z;
 	float dx, dy, dz;
 } Torch;
-
-typedef struct {
-	int pad[8];
-	void *unk20;
-	int pad2[3];
-	float x, y, z;
-	int pad3[3];
-	float dx, dy;
-	int pad4[2];
-	float dz;
-} TorchProp;
 
 extern void preloadAddTexName(const char *name, void *arg);
 extern int preloadGetTexName(const char *name);
@@ -458,7 +448,6 @@ void dlSetZB(int mode);
 void dlSetBlend(int mode);
 void dlSetDitherMatrix(int mode);
 void drawTorch(Torch *t) __asm__("torchGfx");
-
 
 void zbtestGfx(void)
 {

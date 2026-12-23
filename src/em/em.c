@@ -1,7 +1,7 @@
 #include "../../include/ps2regs.h"
+#include "../../include/em_layout.h"
 /* TimeSplitters (USA) v2.00, em/em.c. */
 
-typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
@@ -15,10 +15,6 @@ typedef struct {
     int flags;
     TexSize *layout;
 } TexPage;
-typedef struct {
-    u8 pad0[36];
-    u8 flags;
-} EmTex;
 extern TexSize tsizes[];
 int PowerOf2(int);
 
@@ -464,7 +460,6 @@ end:
 #undef EM_STAGE
 #undef EM_MIP
 #undef EM_REG
-
 
 void emLoadTextureAddr(int name, int texData, int *outid) {
     TexBuf *tb = thistexbuf;

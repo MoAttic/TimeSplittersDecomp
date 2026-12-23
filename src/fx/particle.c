@@ -1,17 +1,5 @@
+#include "../../include/particle_layout.h"
 /* TimeSplitters (USA) v2.00, fx/particle.c. */
-
-typedef struct ParticleList {
-    unsigned char pad0[8];
-    unsigned int flags;
-    unsigned char padc[16];
-    float x, y, z;
-    unsigned char pad28[4];
-    int rate;
-    int viewmask;
-    float fade;
-    unsigned char pad38[12];
-    struct ParticleList *next;
-} ParticleList;
 
 int particleGetNum(int n);
 
@@ -24,19 +12,6 @@ extern ParticleTex particletextures[];
 extern ParticleList *freepgroups;
 extern ParticleList *usedpgroups[];
 void preloadAddTexName(char *name, int flag);
-
-typedef struct {
-    unsigned char pad0[12];
-    float radius;
-    unsigned char pad10[12];
-    float pos[3];
-    unsigned char pad28[932 - 40];
-    int param6;
-    float vec936[3];
-    float vec948[3];
-    int param9;
-    int param4;
-} ParticleExp;
 
 extern struct {
     int index, pad[64];
@@ -87,24 +62,6 @@ void particlePreload(void) {
         preloadAddTexName(particletextures[i].name, 0);
     }
 }
-typedef struct PRGroup {
-    int type;
-    unsigned char pad4[52];
-    int unk38;
-    int unk3c;
-    struct PRGroup *prev;
-    struct PRGroup *next;
-    unsigned char pad48[6048 - 72];
-} PRGroup;
-typedef struct {
-    char *name;
-    int pad4[2];
-    int tex;
-} PRTex;
-typedef struct {
-    int pad0[5];
-    int tex;
-} PRTexName;
 extern PRTex prtextures[] __asm__("particletextures");
 extern int usedpgroupSizes[];
 extern int sparktexnum, spritesparktexnum, explosiontexnum, tracertexnum, raytexnum, smoketexnum, gunsparktexnum;
@@ -171,15 +128,6 @@ void particleprintsizes(void) {
     }
 }
 #endif
-typedef struct PFree {
-    int type;
-    unsigned char pad4[16];
-    struct PFree **owner;
-    unsigned char pad18[36];
-    struct PFree *link;
-    struct PFree *prev;
-    struct PFree *next;
-} PFree;
 void enemyRemoveFromExplosionList(void *p);
 void particleFree(ParticleList *pl) {
     PFree *p = (PFree *)pl;
@@ -232,18 +180,6 @@ void particledebug(void) {
 #ifdef VERSION_US_1_1
 void exit(int status);
 #endif
-typedef struct PGet {
-    int type;
-    unsigned char pad4[16];
-    int unk14;
-    unsigned char pad18[24];
-    int unk30;
-    unsigned char pad34[4];
-    int busy;
-    struct PGet *child;
-    struct PGet *prev;
-    struct PGet *next;
-} PGet;
 typedef struct {
     int unk0;
     int child;
@@ -324,38 +260,9 @@ void particleUpdateGroundHeight(float *p, float h) {
     }
 }
 
-typedef struct {
-    int pad0;
-    int unk04;
-    int unk08;
-    float unk0c;
-    float unk10;
-    int unk14;
-    int unk18;
-    float origin[3];
-    float groundHeight;
-    int unk2c;
-    int unk30;
-    float unk34;
-    unsigned char pad38[928 - 0x38];
-    float pos[3];
-    float vec[3];
-} PGroup;
-
 void *getgroup(int type);
 extern unsigned int newrnd(void);
 void bgCalcRoomArray(void *, float, float, float, float, float, float);
-
-typedef struct {
-    int pad0, unk04, unk08;
-    float unk0c, unk10;
-    int unk14, unk18;
-    float origin[3], groundHeight;
-    int unk2c, unk30;
-    float unk34;
-    unsigned char pad38[16], rooms[928 - 72];
-    float pos[3], velocity[50][3];
-} Spark;
 
 PGroup *particleNewSparks(int owner, float *pos, float *dir)
 {
@@ -424,18 +331,6 @@ PGroup *particleNewGunSparks(int owner, float *pos, float *dir)
     return (PGroup *)g;
 }
 
-typedef struct {
-    int pad0, unk04, unk08;
-    float unk0c, unk10;
-    int unk14, unk18;
-    float origin[3], groundHeight;
-    int unk2c, unk30;
-    float unk34;
-    unsigned char pad38[16], rooms[928 - 72];
-    int type;
-    float pos[3], velocity[30][3];
-} SpriteSpark;
-
 PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir)
 {
     int i;
@@ -470,26 +365,8 @@ PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir)
     return (PGroup *)g;
 }
 
-#ifdef VERSION_US_1_1
-#define EXPLOSION_PARTICLES 70
-#else
-#define EXPLOSION_PARTICLES 69
-#endif
 typedef struct { int colour; float radius; } ExplosionDef;
 extern ExplosionDef explosiondefs[];
-typedef struct {
-    int pad, type, flags;
-    float time, lifetime;
-    int owner, count;
-    float origin[3], floor;
-    int rate, mask;
-    float fade;
-    int pad38[4], rooms[214];
-    int kind, source;
-    float a[3], b[3];
-    int arg, *target;
-    float pos[EXPLOSION_PARTICLES][3], scale[EXPLOSION_PARTICLES];
-} ExplosionGroup;
 void enemyAddToExplosionList(float *pos, ExplosionGroup *group);
 
 /* In this frame the EE saves the return address after the last saved
@@ -587,17 +464,6 @@ ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source
 }
 __asm__(".purgem saveFrame");
 
-typedef struct {
-    int pad0, unk04, unk08;
-    float unk0c, unk10;
-    int unk14, unk18;
-    float origin[3], groundHeight;
-    int unk2c, unk30;
-    float unk34;
-    unsigned char pad38[16], rooms[928 - 72];
-    float pos[3], pad[2], angle[20];
-} Smoke;
-
 PGroup *particleNewSmoke(int owner, float *pos) {
     int i;
     Smoke *g = getgroup(2);
@@ -620,18 +486,6 @@ PGroup *particleNewSmoke(int owner, float *pos) {
     bgCalcRoomArray(g->rooms, pos[0] - 2.0f, pos[0] + 2.0f, pos[1] - 2.0f, pos[1] + 1.5f + 2.0f, pos[2] - 2.0f, pos[2] + 2.0f);
     return (PGroup *)g;
 }
-
-typedef struct {
-    int pad0, unk04, unk08;
-    float unk0c, unk10;
-    int unk14, unk18;
-    float origin[3], groundHeight;
-    int unk2c, unk30;
-    float unk34;
-    unsigned char pad[928 - 56];
-    int type;
-    float pos[3], dir[3], angle[20];
-} Pulse;
 
 PGroup *particleNewPulse(int owner, int in_type, float *pos, float *dir, int mask) {
     register int type __asm__("$17") = in_type;
@@ -719,21 +573,6 @@ PGroup *particleNewTracer(int a, float *pos, float *vec, int d)
     return g;
 }
 __asm__(".include \"asm/data/fx/particle.c.0/lit4.0038_0050.s\"");
-typedef struct {
-    int texture, blend;
-    int count;
-    float lifetime;
-    int pad10[2];
-    float fadeIn, duration;
-    unsigned int colour;
-    float spread;
-    float size, growthX, growthY;
-    float gravity;
-    float velocity[3], variation[3];
-    float trailOffset[3];
-    int pad5c[2];
-    float fade;
-} ParticleInfo;
 
 extern ParticleInfo particleinfos[];
 
@@ -773,17 +612,6 @@ PGroup *particleNewManual(void *owner, int index, float *pos)
     g->groundHeight = 0.0f;
     return g;
 }
-typedef struct {
-    int pad, type, flags;
-    float time, lifetime;
-    int owner, count;
-    float origin[3], floor;
-    int rate, mask;
-    float fade;
-    unsigned char pad38[928 - 56];
-    float pos[100][4];
-    float velocity[100][3], offset[100];
-} BurstGroup;
 
 /* The EE compiler assigns the same temporary pointers to different stack
    slots. Keep each load paired with its store in the original frame. */
@@ -872,18 +700,6 @@ PGroup *particleNewStream(int a, int in_index, float *pos, int in_flag, float he
     return g;
 }
 __asm__(".include \"asm/fn/glassSetQuad.s\"");
-typedef struct GlassGroup {
-    int type, index, flags;
-    float age, life;
-    int owner, state;
-    float origin[3], floor;
-    int rate, mask;
-    float fade;
-    int pad38;
-    struct GlassGroup *next;
-    unsigned char pad40[8], rooms[928 - 72];
-    float matrix[80][16];
-} GlassGroup;
 
 typedef struct {
     unsigned int colour[80][4];
@@ -1146,18 +962,6 @@ __asm__(".purgem glassFirst\n.purgem glassLast");
 #undef GLASS_LAYER
 #undef GLASS_JITTER
 #undef GLASS_RANDOM
-typedef struct {
-    int pad, type, flags;
-    float time, lifetime;
-    int owner, count;
-    float origin[3], floor;
-    int rate;
-    unsigned char pad30[928 - 48];
-    float pos[100][3];
-    float offset[100];
-    float velocity[100][3];
-    float last;
-} TrailGroup;
 
 #define PARTICLE_JITTER() (newrnd() * 2.3283064e-10f - 0.5f)
 PARTICLE_SLOTS(SLOT(4, 8) SLOT(8, 12) SLOT(12, 4));
@@ -1197,14 +1001,6 @@ void particleManualTick(void *group) {
 
 extern float updateframesf;
 extern int updateframesi;
-typedef struct {
-    int pad[13];
-    float gravity;
-    int pad38[9];
-    float friction, bounce;
-    int pad64;
-} BurstInfo;
-
 
 #ifdef VERSION_EU
 #define BURST_STEP(value) ((value) * updateframesf * 1.2f)
@@ -1248,17 +1044,6 @@ void particleBurstTick(BurstGroup *group) {
     }
 }
 #undef BURST_STEP
-typedef struct {
-    int pad, type, flags;
-    float time, lifetime;
-    int owner, count;
-    float origin[3], floor;
-    int rate;
-    unsigned char pad30[928 - 48];
-    float cursor;
-    float pos[100][3], velocity[100][3];
-    float start[100], offset[100];
-} StreamGroup;
 
 #ifdef VERSION_EU
 #define PARTICLE_FPS 50.0f
@@ -1393,23 +1178,6 @@ void particleGlassTick(GlassGroup *g)
 END_PARTICLE_SLOTS;
 #endif
 #undef GLASS_DRAG
-
-typedef struct {
-    int type, index;
-    int flags;
-    float age, life;
-    unsigned char pad14[28];
-    unsigned int viewmask;
-    float delay;
-    unsigned char pad38[16];
-    int rooms[(928 - 72) / 4];
-    union {
-        struct { int type; float pos[3], vel[3], angle[20]; } pulse;
-        struct { int kind; } explosion;
-        struct { float pos[3], vel[3]; } tracer;
-        unsigned char storage[6048 - 928];
-    } data;
-} TickGroup;
 
 void particleExplosionTick(ParticleExp *p);
 int bgIsAnyRoomsVisibleByPlayer(int *rooms, int player);
@@ -2155,7 +1923,6 @@ void particleExplosionGfx(void *group, int colour, float *mat)
 }
 #undef SPRITE_QUAD
 
-
 __asm__("particleStart $18");
 /* Keep the EE packet order. RGB and the first X share a register.
    The next vertex releases the Y register for the DMA count. */
@@ -2711,7 +2478,6 @@ __asm__(".purgem particleHeader\n.purgem particleWords\n.purgem rayStart");
     ".macro " #name "\n" TAKE(op, dst,rest:vararg) \
     ".ifnc \\dst," #reg "\n" #op " \\dst,\\rest\n" #name "\n.exitm\n.endif\n"
 #define ARM(name) END END #name "\n"
-
 
 /* Load the particle table first. Save the loop index reset for the
    space between the link and frame pointer saves. */
@@ -3725,7 +3491,6 @@ void particleGfx(void)
 #undef VISIBLE
 #undef PARTICLE_ADD
 #undef PARTICLE_BLEND
-
 
 /* The distance sentinel follows the group pointer in small data. */
 extern float explosionMaxDistance[] __asm__("pgroups+4");

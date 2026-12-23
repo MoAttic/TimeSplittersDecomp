@@ -1,4 +1,5 @@
 #include "../../include/ps2regs.h"
+#include "../../include/bg_layout.h"
 /* TimeSplitters (USA) v2.00, bg/bg.c. */
 
 typedef struct {
@@ -16,13 +17,6 @@ typedef struct {
     float bbmax[3];
 } BgRoom;
 
-struct BgLoadOb {
-    int pad0[3];
-    void *textures;
-    int pad10[5];
-    int unk24;
-};
-
 typedef struct BgFloorList {
     int count;
     unsigned short pad4;
@@ -39,12 +33,6 @@ typedef struct BgWall {
 } BgWall;
 
 typedef struct {
-    unsigned char pad0[12];
-    int count;
-    unsigned char items[1][40];
-} BgGlassList;
-
-typedef struct {
     int r1;
     int r2;
     float normal[3];
@@ -54,25 +42,9 @@ typedef struct {
 } BgPortal;
 
 typedef struct {
-    int id;
-    int room;
-    unsigned char pad8[36];
-} BgTileVolume;
-
-typedef struct {
     int r1;
     int r2;
 } BgTilePortal;
-
-typedef struct {
-    int id;
-    unsigned char pad4[4];
-    float pos[3];
-    float dir[3];
-    unsigned char pad20[4];
-    float ang;
-    unsigned char pad28[4];
-} BgVolume;
 
 typedef struct {
     int id; float x,y,z; int rot; unsigned short seal; int colour, gridx, gridz;
@@ -102,21 +74,6 @@ typedef struct {
     unsigned short seal;
     int colour;
 } BgTile;
-
-typedef struct {
-    unsigned char pad0[292];
-    unsigned short flags;
-} BgRoomOb;
-
-typedef struct {
-    unsigned char pad0[12];
-    int room;
-    unsigned char pad10[16];
-    BgRoomOb *ob;
-    unsigned char pad24[100];
-    int unk88;
-    int unk8c;
-} BgRoomProp;
 
 typedef struct {
     int count;
@@ -166,7 +123,6 @@ BgPortal **levelportals __attribute__((section(".sdata"))) = 0;
 BgVolume *levelvolumes __attribute__((section(".sdata"))) = 0;
 __asm__(".include \"asm/data/bg/bg.c.0/sbss.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/bss.s\"");
-
 
 typedef struct Preload {
     int type;
@@ -1190,11 +1146,6 @@ void bgTileSetCreateRoomProps(void) {
         p->ob->flags = roomseals[i];
     }
 }
-typedef struct {
-    float hp;
-    unsigned char pad4[172];
-    int marks[4];
-} BgRoomGlassState;
 
 extern int lvlevelnum;
 
@@ -1343,16 +1294,6 @@ void bgGfx(void) {
     display[bgNumRooms] = 0;
 }
 
-typedef struct {
-    unsigned char pad0[384];
-    int *prop;
-    unsigned char pad184[408];
-    int fallback;
-    unsigned char pad320[108];
-    int count;
-    int rooms[212];
-    unsigned char pad6e0[60];
-} RoomPlayer;
 extern RoomPlayer *players;
 int bgGetNeighbours(int room, int *neighbours, int max);
 
@@ -1473,11 +1414,6 @@ int bgWallBBIntersection(float *bb, int *rooms, int max) {
     }
     return count;
 }
-typedef struct {
-    float min[3];
-    float max[3];
-    int pad[6];
-} BgPortalBounds;
 
 extern int bgNumPortals;
 
@@ -1565,16 +1501,6 @@ BgVolume *bgGetVolume(int id) {
     return 0;
 }
 
-typedef struct {
-    int pad[6];
-    int left;
-    int top;
-    int right;
-    int bottom;
-    int needsClip;
-    int unk2c;
-} BgPortalClip;
-
 extern int maxlevel[];
 
 void bgPortalCalcInit(void) {
@@ -1652,12 +1578,6 @@ int bgPortalBackFaceTest(int room, const float pos[3], const BgPortal *portal) {
     }
 }
 __asm__(".set pop");
-
-typedef struct {
-    int pad[10];
-    int needsClip;
-    int unk2c;
-} BgPortalBackFaceState;
 
 void bgPortalCalcBackFace(int room) {
     int *portals = levelrooms[room].portals;
@@ -1842,7 +1762,6 @@ void bgPortalPlaneClip(const BgClipPolygon *input, BgClipPolygon *output,
     }
 }
 
-typedef float BgPortalMatrix[4][4];
 void matrixVec3Mul4(BgPortalMatrix matrix, float *v, BgClipVertex *dest);
 
 int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
@@ -1956,17 +1875,6 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
     return visible;
 }
 
-
-
-typedef struct {
-    unsigned char pad00[896];
-    int viewRoom;
-    int fallbackRoom;
-    unsigned char pad388[856];
-    BgPortalMatrix *viewMatrix;
-    BgPortalMatrix *projectionMatrix;
-} BgPortalView;
-
 void sceVu0MulMatrix(BgPortalMatrix out, const BgPortalMatrix first, const BgPortalMatrix second);
 void bgPortalCalcRoomDepth(int room, int depth);
 
@@ -2041,11 +1949,6 @@ typedef struct {
     void *next;
     int reserved[2];
 } GlassTag;
-typedef struct {
-    int pad[8];
-    void *packet;
-    int flags;
-} GlassTexture;
 typedef struct {
     void *entries;
     GlassTexture *texs;
@@ -2431,22 +2334,6 @@ int bgHittestDistGlass(const float origin[3], const float delta[3], float length
     return 1;
 }
 
-
-typedef struct {
-    float position[3];
-    unsigned char pad0c[28];
-} BgSmashVertex;
-
-typedef struct {
-    float hp;
-    int texture;
-    int material;
-    int pad0c;
-    BgSmashVertex vertices[4];
-    unsigned char padb0[16];
-    unsigned int flags;
-} BgSmashPane;
-
 unsigned int newrnd(void);
 int soundStart(int sound, float *position);
 void particleNewGlass(int mode, unsigned int flags, int texture, int material,
@@ -2497,15 +2384,6 @@ void bgSmashGlass(BgSmashPane *pane, const float position[3], const float normal
     }
 }
 
-typedef struct {
-    unsigned char pad00[8];
-    int type;
-    int room;
-    unsigned int flags;
-    unsigned char pad14[332];
-    int *character;
-} BgSwipeProp;
-
 void StatsAdd(int stat, int chr, float amount);
 
 void bgGlassSwipeTestRoom(int room, BgSwipeProp *prop, const float origin[3],
@@ -2546,24 +2424,6 @@ void bgGlassSwipeTestRoom(int room, BgSwipeProp *prop, const float origin[3],
     }
 }
 
-typedef struct {
-    unsigned char pad00[32];
-    int *hit;
-} BgMoveDamage;
-typedef struct {
-    int *parts;
-    unsigned char pad04[88];
-    BgMoveDamage *damage;
-} BgMoveChr;
-typedef struct {
-    unsigned char pad00[32];
-    BgMoveChr *chr;
-} BgMoveProp;
-typedef struct {
-    unsigned char pad0000[3020];
-    BgMoveProp *prop;
-    unsigned char pad0bd0[1600];
-} BgMoveChrInfo;
 extern BgMoveChrInfo *chrinfo;
 extern float updateframesf;
 void chrSetLastHitPart(int part);
@@ -2661,10 +2521,6 @@ void bgGlassLineTestRoom(int room, const float origin[3], const float delta[3], 
         }
     }
 }
-typedef struct {
-    unsigned char pad0[176];
-    int decals[4];
-} GlassPaneD;
 int decalNewGlassDecal(void *prop, int room, float *position, float *normal, float (*verts)[3], int count);
 void bgProcessGlasshits(void *prop, int numhits, float *tint, float damage) {
     int i;
@@ -2722,13 +2578,6 @@ int bgAmountGlassLeft(void) {
 int bgAllGlassBroken(void) {
     return bgAmountGlassLeft() == 0;
 }
-
-typedef struct {
-    unsigned char pad00[72];
-    int gametype;
-    int pad4c;
-    unsigned int flags;
-} BgGameParms;
 
 extern BgGameParms curgameparms;
 extern float updateframesf;

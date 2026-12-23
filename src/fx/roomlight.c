@@ -1,3 +1,4 @@
+#include "../../include/roomlight_layout.h"
 /* TimeSplitters (USA) v2.00, fx/roomlight.c. */
 typedef struct {
 	int mode;
@@ -26,11 +27,6 @@ typedef struct {
 	int unk10;
 	int unk14;
 } Override;
-
-typedef struct {
-	int pad[8];
-	int *unk20;
-} RoomProp;
 
 extern int bgNumRooms;
 extern RoomProp **roomprops;
@@ -174,17 +170,6 @@ void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsign
     }
 }
 typedef struct { int word[20]; } LightPart;
-typedef struct { int word[12]; } LightBuffer;
-typedef struct {
-    int *model;
-    int pad04[61];
-    LightBuffer *buffers;
-    void *data;
-    int pad100[3];
-    unsigned **colours[2][2];
-    int pad11c;
-    int index;
-} LightInstance;
 void obPrecalcDbufGfxData(LightInstance *inst);
 
 void obInstLight(void *object, RoomLight *light)
@@ -295,7 +280,6 @@ extern int updateframesi;
 extern float updateframesf;
 unsigned int newrnd(void);
 float sinf(float x);
-
 
 void roomlightTick(void)
 {

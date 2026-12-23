@@ -1,3 +1,4 @@
+#include "../../include/imageproc_layout.h"
 typedef struct {
 	int x1;
 	int x2;
@@ -21,14 +22,6 @@ extern void dlSetBlend(int mode);
 extern void dlSetDitherMatrix(int mode);
 extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col);
 extern void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
-
-typedef struct {
-	unsigned short qwc;
-	unsigned char pad2;
-	unsigned char id;
-	unsigned int next;
-	unsigned int pad8[2];
-} DmaTag;
 
 extern DmaTag *gfxtag;
 extern int lastfrbuf;

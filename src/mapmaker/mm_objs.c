@@ -1,3 +1,4 @@
+#include "../../include/mm_objs_layout.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_objs.c. */
 typedef struct MMItem {
 	unsigned short unk00;
@@ -22,24 +23,6 @@ typedef struct MMObj {
 	MMItem *items;
 	struct MMObj *next;
 } MMObj;
-
-typedef struct TileDef {
-	int pad[6];
-	int cost;
-	int pad2[21];
-	struct TileDef *unk70;
-} TileDef;
-
-typedef struct {
-#ifdef VERSION_US_1_1
-	char *name;
-#else
-	short name_id;
-	short pad;
-#endif
-	int group;
-	int pad2[2];
-} ItemDef;
 
 extern void *memset(void *s, int c, unsigned int n);
 
@@ -180,7 +163,6 @@ void mmFreeObject(MMObj *obj)
 		obj = next;
 	}
 }
-
 
 int mmPlaceObject(MMObj *obj) {
     int n = 0, cost = 0, items = 0;

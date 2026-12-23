@@ -1,23 +1,9 @@
+#include "../../include/specialfx_layout.h"
 /* TimeSplitters (USA) v2.00, fx/specialfx.c. */
 
 void specialfxRestart(void);
 void spawnfxTick(void);
 void specialfxGroupsTick(void);
-
-typedef struct SpecialFxProp {
-    unsigned char pad0[8];
-    int type;
-    unsigned char pad0c[20];
-    void *inst;
-    unsigned char pad24[12];
-    float pos[3];
-    unsigned char pad3c[12];
-    float pitch;
-    unsigned char pad4c[276];
-    float *data;
-    unsigned char pad164[180];
-    struct SpecialFxProp *child;
-} SpecialFxProp;
 
 typedef struct {
     int type;
@@ -50,11 +36,6 @@ typedef struct {
     float time;
     int detached, special, colour;
 } SpawnFxGroup;
-
-typedef struct {
-    unsigned char pad[20];
-    int texnum;
-} SpecialFxTexture;
 
 extern SpawnFxGroup spawngroups[];
 extern int tselecnum;
@@ -126,11 +107,6 @@ void specialfxEnd(void) {
     }
 }
 
-typedef struct {
-    int pad[6], count;
-    unsigned char rest[928 - 28];
-    float matrix[16], pos[100][3], colour[100], spin[100];
-} FxManual;
 extern unsigned int newrnd(void);
 extern float g_SinTable[];
 void *particleNewTrail(void *, int, float *, int);
