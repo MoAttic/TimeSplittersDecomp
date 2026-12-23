@@ -1770,6 +1770,6 @@ Parameters:
 
 ## Related
 
-- Uses: [front_mpg_layout](../../include/front_mpg_layout.md)
+- Uses: [front_mpg_layout](../../include/front_mpg_layout.md), [game_libc](../../include/game_libc.md)
 - Used By: none
 - Related Blobs: none

@@ -81,4 +81,8 @@ extern float lastfloorheight;
 
 extern Plug *tileplugpads[];
 
+extern PadGameParms padCurgameparms __asm__("curgameparms");
+extern PadPlayer *padCurrentplayer __asm__("currentplayer");
+extern PiWindow padWindow __asm__("window");
+
 #endif

@@ -13,4 +13,6 @@ int _kill_r(struct _reent *ptr, int pid, int sig);
 int _getpid_r(struct _reent *ptr);
 int _write_r(struct _reent *ptr, int fd, void *buf, int cnt);
 
+extern int *_impure_ptr __attribute__((section(".data")));
+
 #endif

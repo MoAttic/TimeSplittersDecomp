@@ -13,4 +13,7 @@ void _cleanup_r(struct FindfpReent *d);
 void _cleanup(void);
 void __sinit(struct FindfpReent *s);
 
+struct FindfpReent;
+extern struct FindfpReent *findfp_impure_ptr __asm__("_impure_ptr") __attribute__((section(".data")));
+
 #endif

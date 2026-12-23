@@ -1,13 +1,5 @@
 #include "../../../include/fp_bit.h"
-typedef struct {
-	unsigned int category;
-	int sign;
-	int exponent;
-	unsigned int fraction;
-} parts;
 
-extern float __pack_f(parts *value);
-extern void __unpack_f(const float *value, parts *out);
 #if defined(VERSION_US_2_0)
 #define _fpadd_parts _fpadd_parts__002e3c08
 #elif defined(VERSION_US_1_1)
@@ -16,11 +8,7 @@ extern void __unpack_f(const float *value, parts *out);
 #define _fpadd_parts _fpadd_parts__002e3f88
 #endif
 
-extern parts *_fpadd_parts(parts *left, parts *right, parts *result);
-extern int __fpcmp_parts_f(parts *left, parts *right);
-extern double __make_dp(unsigned int category, int sign, int exponent, unsigned long long fraction);
-
-static parts not_number __attribute__((section(".bss"))) = {0};
+static fpBitParts not_number __attribute__((section(".bss"))) = {0};
 
 typedef union {
 	float value;
@@ -31,22 +19,22 @@ typedef union {
 	} bits;
 } packed_float;
 
-static inline int is_zero(const parts *a)
+static inline int is_zero(const fpBitParts *a)
 {
 	return a->category == 2;
 }
 
-static inline int is_nan(const parts *a)
+static inline int is_nan(const fpBitParts *a)
 {
 	return a->category < 2;
 }
 
-static inline int is_infinite(const parts *a)
+static inline int is_infinite(const fpBitParts *a)
 {
 	return a->category == 4;
 }
 
-float __pack_f(parts *a)
+float __pack_f(fpBitParts *a)
 {
 	packed_float result;
 	unsigned int fraction = a->fraction;
@@ -91,7 +79,7 @@ float __pack_f(parts *a)
 	return result.value;
 }
 
-void __unpack_f(const float *value, parts *out)
+void __unpack_f(const float *value, fpBitParts *out)
 {
 	packed_float x;
 	unsigned int fraction, exponent;
@@ -119,7 +107,7 @@ void __unpack_f(const float *value, parts *out)
 	}
 }
 
-parts *_fpadd_parts(parts *a, parts *b, parts *result)
+fpBitParts *_fpadd_parts(fpBitParts *a, fpBitParts *b, fpBitParts *result)
 {
 	int ax, bx, gap;
 	unsigned int af, bf;
@@ -208,7 +196,7 @@ parts *_fpadd_parts(parts *a, parts *b, parts *result)
 
 float fpadd(float x, float y)
 {
-	parts a, b, result;
+	fpBitParts a, b, result;
 
 	__unpack_f(&x, &a);
 	__unpack_f(&y, &b);
@@ -217,7 +205,7 @@ float fpadd(float x, float y)
 
 float fpsub(float x, float y)
 {
-	parts a, b, result;
+	fpBitParts a, b, result;
 
 	__unpack_f(&x, &a);
 	__unpack_f(&y, &b);
@@ -225,7 +213,7 @@ float fpsub(float x, float y)
 	return __pack_f(_fpadd_parts(&a, &b, &result));
 }
 
-static inline parts *multiply(parts *a, parts *b, parts *result)
+static inline fpBitParts *multiply(fpBitParts *a, fpBitParts *b, fpBitParts *result)
 {
 	unsigned int low, high;
 
@@ -295,14 +283,14 @@ static inline parts *multiply(parts *a, parts *b, parts *result)
 
 float fpmul(float x, float y)
 {
-	parts a, b, result;
+	fpBitParts a, b, result;
 
 	__unpack_f(&x, &a);
 	__unpack_f(&y, &b);
 	return __pack_f(multiply(&a, &b, &result));
 }
 
-static inline parts *divide(parts *a, parts *b)
+static inline fpBitParts *divide(fpBitParts *a, fpBitParts *b)
 {
 	unsigned int bit, quotient, numerator, denominator;
 
@@ -349,14 +337,14 @@ static inline parts *divide(parts *a, parts *b)
 
 float fpdiv(float x, float y)
 {
-	parts a, b;
+	fpBitParts a, b;
 
 	__unpack_f(&x, &a);
 	__unpack_f(&y, &b);
 	return __pack_f(divide(&a, &b));
 }
 
-int __fpcmp_parts_f(parts *a, parts *b)
+int __fpcmp_parts_f(fpBitParts *a, fpBitParts *b)
 {
 	if (is_nan(a) || is_nan(b))
 		return 1;
@@ -389,7 +377,7 @@ int __fpcmp_parts_f(parts *a, parts *b)
 
 int fpcmp(float x, float y)
 {
-	parts a, b;
+	fpBitParts a, b;
 
 	__unpack_f(&x, &a);
 	__unpack_f(&y, &b);
@@ -398,7 +386,7 @@ int fpcmp(float x, float y)
 
 float sitofp(int value)
 {
-	parts a;
+	fpBitParts a;
 
 	a.category = 3;
 	a.sign = value < 0;
@@ -422,7 +410,7 @@ float sitofp(int value)
 
 int fptosi(float value)
 {
-	parts a;
+	fpBitParts a;
 	int magnitude;
 
 	__unpack_f(&value, &a);
@@ -442,7 +430,7 @@ int fptosi(float value)
 
 unsigned int fptoui(float value)
 {
-	parts a;
+	fpBitParts a;
 
 	__unpack_f(&value, &a);
 	if (is_zero(&a))
@@ -464,7 +452,7 @@ unsigned int fptoui(float value)
 
 float __negsf2(float x)
 {
-	parts a;
+	fpBitParts a;
 
 	__unpack_f(&x, &a);
 	a.sign = !a.sign;
@@ -473,7 +461,7 @@ float __negsf2(float x)
 
 float __make_fp(unsigned int category, int sign, int exponent, unsigned int fraction)
 {
-	parts a;
+	fpBitParts a;
 
 	a.category = category;
 	a.sign = sign;
@@ -484,8 +472,8 @@ float __make_fp(unsigned int category, int sign, int exponent, unsigned int frac
 
 double fptodp(float x)
 {
-	parts a;
+	fpBitParts a;
 
 	__unpack_f(&x, &a);
-	return __make_dp(a.category, a.sign, a.exponent, (unsigned long long)a.fraction << 30);
+	return fpBit__make_dp(a.category, a.sign, a.exponent, (unsigned long long)a.fraction << 30);
 }

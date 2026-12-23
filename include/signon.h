@@ -45,4 +45,8 @@ extern Signon *signonarray;
 
 extern SignonInfo signoninfo[144];
 
+extern signonGVDisp signonDisp_yesno[] __asm__("disp_yesno");
+extern StatsData statsTotal __asm__("multiplayer_gamestatus");
+extern void signonStatsLifeReset(void *life) __asm__("statsLifeReset");
+
 #endif

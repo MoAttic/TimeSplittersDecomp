@@ -3,7 +3,6 @@ typedef char *va_list;
 
 #include "../../../../../include/sprintf_layout.h"
 
-extern int *_impure_ptr __attribute__((section(".data")));
 #include "../../../../../include/vfprintf.h"
 
 int _sprintf_r(int *reent, char *str, const char *fmt, ...)
@@ -35,7 +34,7 @@ int sprintf(char *str, const char *fmt, ...)
 	f.base = str;
 	f.w = 0x7fffffff;
 	f.size = 0x7fffffff;
-	f.data = _impure_ptr;
+	f.data = sprintf_impure_ptr;
 	ap = (char *)__builtin_next_arg(fmt) - 48;
 	ret = vfprintf(&f, fmt, ap);
 	*f.p = 0;

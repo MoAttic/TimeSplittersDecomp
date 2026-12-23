@@ -167,6 +167,6 @@ Returns: The inflated size.
 
 ## Related
 
-- Uses: none
+- Uses: [game_libc](../../include/game_libc.md)
 - Used By: none
 - Related Blobs: none

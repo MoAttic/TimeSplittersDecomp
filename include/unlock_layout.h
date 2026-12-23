@@ -29,4 +29,25 @@ typedef struct {
 	UnlockDef defs[1];
 } UnlockSet;
 
+#ifdef VERSION_US_1_1
+typedef int StoryLevel;
+#endif
+#if !(defined(VERSION_US_1_1))
+typedef short StoryLevel;
+#endif
+#ifdef VERSION_US_1_1
+typedef struct {
+	char *name;
+	StoryLevel lvl;
+	int score;
+} UnlockStoryEntry;
+#endif
+#if !(defined(VERSION_US_1_1))
+typedef struct {
+	short name_id;
+	StoryLevel lvl;
+	int attempts;
+} UnlockStoryEntry;
+#endif
+
 #endif

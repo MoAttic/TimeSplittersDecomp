@@ -70,7 +70,7 @@ Parameters:
 int menulistmake(IBx *boxes, EditorMenuBlock *m);
 ```
 
-Builds boxes for the visible window of a scrolling list, ten pixels apart.
+Builds boxes for the visible mmMenusWindow of a scrolling list, ten pixels apart.
 
 Parameters:
 
@@ -183,7 +183,7 @@ Keeps the mouse inside the message box and runs its check function. When it retu
 void mmStartMessage(unsigned char *msg, int colour, int (*func)(void));
 ```
 
-Opens a message box centred in the window with a copy of the text, a colour and an optional check function.
+Opens a message box centred in the mmMenusWindow with a copy of the text, a colour and an optional check function.
 
 Parameters:
 
@@ -359,7 +359,7 @@ Opens the main menu page and plays the open sound.
 void exitmapmaker(void);
 ```
 
-Backs up the map and starts a game reset back to the front end level.
+Backs up the map and starts a game reset back to the mmMenusFront end level.
 
 ### quitconfirmfunc
 

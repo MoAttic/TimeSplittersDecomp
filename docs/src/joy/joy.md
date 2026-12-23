@@ -586,6 +586,6 @@ Note: Players beyond the local count are shifted down.
 
 ## Related
 
-- Uses: [joy_layout](../../include/joy_layout.md)
+- Uses: [game_libc](../../include/game_libc.md), [joy_layout](../../include/joy_layout.md)
 - Used By: none
 - Related Blobs: none

@@ -139,4 +139,14 @@ extern ControlItem *highlightitem[];
 extern IgmParms igmparms[4];
 extern SavedControls savecustomcontrols[];
 
+extern u16 prefsmenu_items16[] __asm__("prefsmenu_items");
+#ifdef VERSION_US_1_1
+extern const char *ingameFixedgunname __asm__("fixedgunname");
+#endif
+#if !(defined(VERSION_US_1_1))
+extern short ingameFixedgunname __asm__("fixedgunname");
+#endif
+extern int ingameGameframe __asm__("gameframe");
+extern EscortInfo ingameEscort __asm__("escort");
+
 #endif

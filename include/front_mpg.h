@@ -756,4 +756,17 @@ extern StatsDisplay disp_wpsets[];
 #endif
 extern int animRightTag[];
 
+#ifdef VERSION_US_1_1
+extern char *arcadechrsetnames[];
+#endif
+#ifdef VERSION_US_1_1
+extern char *arcadegunsetnames[];
+#endif
+#ifndef VERSION_US_1_1
+extern s16 arcadechrsetnames[];
+#endif
+#ifndef VERSION_US_1_1
+extern s16 arcadegunsetnames[];
+#endif
+
 #endif

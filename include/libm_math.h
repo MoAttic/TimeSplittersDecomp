@@ -39,4 +39,25 @@ extern const int init_jk[];
 extern const float PIo2[];
 extern const float T[];
 
+extern double absolute(double x) __asm__("fabs");
+extern float efAsinAbsolute(float x) __asm__("fabsf");
+extern float efAtan2Absolute(float x) __asm__("fabsf");
+extern float efRemPio2Absolute(float) __asm__("fabsf");
+extern float integral(float) __asm__("floorf");
+extern float kfTanAbsolute(float x) __asm__("fabsf");
+extern double sAtanAbsolute(double x) __asm__("fabs");
+extern float sfAtanAbsolute(float x) __asm__("fabsf");
+extern const int __fdlib_version __attribute__((section(".rodata")));
+extern const int wPow__fdlib_version __asm__("__fdlib_version") __attribute__((section(".rodata")));
+extern const double wPow__infinity __asm__("__infinity") __attribute__((section(".rodata")));
+extern const int wSqrt__fdlib_version __asm__("__fdlib_version") __attribute__((section(".rodata")));
+extern const int wfAcos__fdlib_version __asm__("__fdlib_version") __attribute__((section(".rodata")));
+extern float wfAcosAbsolute(float x) __asm__("fabsf");
+extern const int wfAsin__fdlib_version __asm__("__fdlib_version") __attribute__((section(".rodata")));
+extern float wfAsinAbsolute(float x) __asm__("fabsf");
+extern const int wfAtan2__fdlib_version __asm__("__fdlib_version") __attribute__((section(".rodata")));
+extern const int wfPow__fdlib_version __asm__("__fdlib_version") __attribute__((section(".rodata")));
+extern const double wfPow__infinity __asm__("__infinity") __attribute__((section(".rodata")));
+extern const int wfSqrt__fdlib_version __asm__("__fdlib_version") __attribute__((section(".rodata")));
+
 #endif

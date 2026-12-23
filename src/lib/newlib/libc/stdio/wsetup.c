@@ -1,43 +1,15 @@
 struct WsetupReent;
 
-typedef struct {
-	unsigned char *p;
-	int r;
-	int w;
-	short flags;
-	short file;
-	unsigned char *base;
-	int size;
-	int lbfsize;
-	void *cookie;
-	int (*read)(void *, char *, int);
-	int (*write)(void *, const char *, int);
-	int (*seek)(void *, int, int);
-	int (*close)(void *);
-	unsigned char *ubase;
-	int usize;
-	unsigned char *up;
-	int ur;
-	unsigned char ubuf[3];
-	unsigned char nbuf[1];
-	unsigned char *lbase;
-	int lsize;
-	int blksize;
-	int offset;
-	struct WsetupReent *data;
-} FILE;
 
 #include "../../../../../include/wsetup_layout.h"
 
-extern struct WsetupReent *_impure_ptr __attribute__((section(".data")));
 #include "../../../../../include/findfp.h"
 #include "../../../../../include/mallocr.h"
-extern void __smakebuf(FILE *fp);
 
-int __swsetup(FILE *fp)
+int __swsetup(wsetupFILE *fp)
 {
 	if (fp->data == 0)
-		fp->data = _impure_ptr;
+		fp->data = wsetup_impure_ptr;
 	if (!fp->data->sdidinit)
 		__sinit(fp->data);
 	if ((fp->flags & 0x8) == 0) {
@@ -56,7 +28,7 @@ int __swsetup(FILE *fp)
 		fp->flags |= 0x8;
 	}
 	if (fp->base == 0)
-		__smakebuf(fp);
+		wsetup__smakebuf(fp);
 	if (fp->flags & 0x1) {
 		fp->w = 0;
 		fp->lbfsize = -fp->size;

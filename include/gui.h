@@ -33,4 +33,6 @@ void guiDlTextureRectangleFloat(int texU1, int texV1, int texU2, int texV2, int 
 extern Font *guiCurfont __asm__("curfont");
 extern GuiTexBuf *guiThistexbuf __asm__("thistexbuf");
 
+extern GuiWindow guiWindow __asm__("window");
+
 #endif

@@ -6,13 +6,6 @@
 
 
 #include "../../include/frontfx_layout.h"
-typedef struct {
-	int pad;
-	FrontTexInfo *texinfos;
-} FrontTexBuf;
-extern FrontTexBuf *thistexbuf;
-extern void dlSelectTextureKick(int tex);
-extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col);
 
 
 
@@ -46,21 +39,11 @@ extern struct {
 	int x1, x2, xc, w, hw;
 	int y1, y2, yc, h, hh;
 } window;
-typedef struct {
-	int count;
-	float offset[6];
-	float scale[6];
-	int tex[6];
-	float colour[6][3];
-} FrontFlares;
 #ifdef VERSION_US_1_1
-extern FrontFlares flares __asm__("flares__00347888");
 #define FRONT_BLEND 2
 #elif defined(VERSION_EU)
-extern FrontFlares flares __asm__("flares__00352e28");
 #define FRONT_BLEND 1
 #else
-extern FrontFlares flares __asm__("flares__00352a90");
 #define FRONT_BLEND 1
 #endif
 void frontfxWaveyTexture(int, unsigned int, int, int, float, float, float, float,
@@ -259,11 +242,11 @@ void frontfxGfx(int state)
 			frontfxLogoGfx(state);
 			dlSetBlend(FRONT_BLEND + 1);
 			sqrtf(flarescalarx * flarescalarx + flarescalary * flarescalary);
-			for (i = 0; i < flares.count; i++) {
+			for (i = 0; i < frontfxFlares.count; i++) {
 				float intensity = flareintensity[i] * 127.0f;
-				float g = flares.colour[i][1] * 127.0f;
-				float r = flares.colour[i][0] * 127.0f;
-				float b = flares.colour[i][2] * 127.0f;
+				float g = frontfxFlares.colour[i][1] * 127.0f;
+				float r = frontfxFlares.colour[i][0] * 127.0f;
+				float b = frontfxFlares.colour[i][2] * 127.0f;
 				unsigned int alpha = (unsigned int)intensity;
 				unsigned int red = (unsigned int)r << 24;
 				unsigned int redAlpha = red | alpha;
@@ -271,11 +254,11 @@ void frontfxGfx(int state)
 				unsigned int green = (unsigned int)g << 16;
 				unsigned int bg = blue | green;
 				unsigned int col = redAlpha | bg;
-				float x = logoposx + window.hw * flarescalarx * flares.offset[i];
-				float y = logoposy + window.hh * -flarescalary * flares.offset[i];
-				float w = flares.scale[i] * 256.0f;
+				float x = logoposx + window.hw * flarescalarx * frontfxFlares.offset[i];
+				float y = logoposy + window.hh * -flarescalary * frontfxFlares.offset[i];
+				float w = frontfxFlares.scale[i] * 256.0f;
 				float h = w * 0.5f;
-				dlSelectTextureKick(frontFlareNumbers[flares.tex[i]]);
+				frontfxDlSelectTextureKick(frontFlareNumbers[frontfxFlares.tex[i]]);
 				dlTextureRectangleFloat(x - w, y - h, x + w, y + h, 0, 0, 1024, 1024, col);
 			}
 		}
@@ -287,13 +270,6 @@ void frontfxGfx(int state)
 	dlSetBlend(blend);
 	dlSetDitherMatrix(dither);
 }
-typedef struct {
-	int id;
-	float start, end;
-	float x, y, tx, ty;
-	float rgba[4], target[4];
-} LogoLayer;
-extern LogoLayer logolayers[20];
 
 void frontfxRenderLayer(int, float, float, float, float, float, float);
 #define LOGO_PHASE (gameframe * FRONT_STEP * 0.3f * 2.0f * FRONT_PI)
@@ -378,14 +354,14 @@ void frontfxRenderLayer(int layer, float sx, float sy, float a, float b, float g
 	if (layer == -1) {
 		int y1 = (int)((float)cy - sy * 56.0f);
 		int y2 = (int)((float)cy + sy * 56.0f);
-		dlSelectTextureKick(logotop1num);
-		dlTextureRectangle((int)((float)logoposx - sx * 256.0f), y1, logoposx, y2, 0, 0,
-			(thistexbuf->texinfos[logotop1num].w - 1) << 4,
-			(thistexbuf->texinfos[logotop1num].h - 1) << 4, col);
-		dlSelectTextureKick(logotop2num);
-		dlTextureRectangle(logoposx, y1, (int)((float)logoposx + sx * 256.0f), y2, 0, 0,
-			(thistexbuf->texinfos[logotop2num].w - 1) << 4,
-			(thistexbuf->texinfos[logotop2num].h - 1) << 4, col);
+		frontfxDlSelectTextureKick(logotop1num);
+		frontfxDlTextureRectangle((int)((float)logoposx - sx * 256.0f), y1, logoposx, y2, 0, 0,
+			(frontfxThistexbuf->texinfos[logotop1num].w - 1) << 4,
+			(frontfxThistexbuf->texinfos[logotop1num].h - 1) << 4, col);
+		frontfxDlSelectTextureKick(logotop2num);
+		frontfxDlTextureRectangle(logoposx, y1, (int)((float)logoposx + sx * 256.0f), y2, 0, 0,
+			(frontfxThistexbuf->texinfos[logotop2num].w - 1) << 4,
+			(frontfxThistexbuf->texinfos[logotop2num].h - 1) << 4, col);
 	} else {
 		float dx = sx * 320.0f;
 		float dy = sy * 56.0f;
@@ -393,10 +369,10 @@ void frontfxRenderLayer(int layer, float sx, float sy, float a, float b, float g
 		int y1 = (int)((float)cy - dy);
 		int x2 = (int)((float)logoposx + dx);
 		int y2 = (int)((float)cy + dy);
-		dlSelectTextureKick(logolayerstexnum[layer]);
-		dlTextureRectangle(x1, y1, x2, y2, 0, 0,
-			(thistexbuf->texinfos[logolayerstexnum[layer]].w - 1) << 4,
-			(thistexbuf->texinfos[logolayerstexnum[layer]].h - 1) << 4, col);
+		frontfxDlSelectTextureKick(logolayerstexnum[layer]);
+		frontfxDlTextureRectangle(x1, y1, x2, y2, 0, 0,
+			(frontfxThistexbuf->texinfos[logolayerstexnum[layer]].w - 1) << 4,
+			(frontfxThistexbuf->texinfos[logolayerstexnum[layer]].h - 1) << 4, col);
 	}
 }
 #ifdef VERSION_US_2_0
@@ -540,12 +516,6 @@ typedef struct {
 	unsigned int colour;
 	float x, y, dx, dy;
 } WavePoint;
-typedef struct {
-	unsigned short qwc;
-	unsigned char pad, id;
-	unsigned int next, reserved[2];
-} WaveTag;
-extern WaveTag *gfxtag;
 #include "../../include/memdb.h"
 
 /* The packet carries four textured vertices in triangle strip order. */
@@ -560,13 +530,13 @@ static inline void drawWaveQuad(int *v)
 	register WaveTag *dma __asm__("$5");
 	int k;
 	out = memdbAlloc(224);
-	gfxtag->id = 48;
+	frontfxGfxtag->id = 48;
 	*out = 0x6c0d8000;
-	dma = gfxtag;
+	dma = frontfxGfxtag;
 	dma->next = (unsigned int)out;
 	{
 		register WaveTag *next __asm__("$3") = dma + 1;
-		gfxtag = next;
+		frontfxGfxtag = next;
 	}
 	out++;
 	{
@@ -655,7 +625,7 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 	register int cols __asm__("$18") = repeatX;
 	register int rows __asm__("$17") = repeatY;
 	register int offset __asm__("$2") = tex * 40;
-	register FrontTexBuf *buf __asm__("$3") = thistexbuf;
+	register FrontTexBuf *buf __asm__("$3") = frontfxThistexbuf;
 	register FrontTexInfo *base __asm__("$4") = buf->texinfos;
 	FrontTexInfo *info = (FrontTexInfo *)(offset + (int)base);
 	float stepX = (640.0f + ampX * 4.0f) / 15.0f;
@@ -679,7 +649,7 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 			p->dy = (FRONT_WAVE(x * xy + frontbgtime * ty) + FRONT_WAVE(y * yy + frontbgtime * uy)) * ampY;
 		}
 	}
-	dlSelectTextureKick(tex);
+	frontfxDlSelectTextureKick(tex);
 	old = dlSetDitherMatrix(1);
 
 	for (row = 0; row < 7; row++) {
@@ -776,18 +746,18 @@ void frontfxGoodiesGfx(void)
 	zero = 0;
 	rgb = 0;
 	alpha = 0;
-	dlSelectTextureKick(logotop1num);
+	frontfxDlSelectTextureKick(logotop1num);
 	for (i = 0; i < 256; i++) {
-		dlTextureRectangle(i + 64, 40, i + 65, 140, i << 4, 0,
-			(i + 1) << 4, thistexbuf->texinfos[logotop1num].h << 4, (alpha << 24) | frontfxalpha[i] | rgb);
+		frontfxDlTextureRectangle(i + 64, 40, i + 65, 140, i << 4, 0,
+			(i + 1) << 4, frontfxThistexbuf->texinfos[logotop1num].h << 4, (alpha << 24) | frontfxalpha[i] | rgb);
 		alpha = zero;
 	}
 	zero = 0;
 	rgb = 0;
-	dlSelectTextureKick(logotop2num);
+	frontfxDlSelectTextureKick(logotop2num);
 	for (i = 0; i < 256; i++) {
-		dlTextureRectangle(i + 320, 40, i + 321, 140, i << 4, 0,
-			(i + 1) << 4, thistexbuf->texinfos[logotop2num].h << 4, (alpha << 24) | frontfxalpha[i + 256] | rgb);
+		frontfxDlTextureRectangle(i + 320, 40, i + 321, 140, i << 4, 0,
+			(i + 1) << 4, frontfxThistexbuf->texinfos[logotop2num].h << 4, (alpha << 24) | frontfxalpha[i + 256] | rgb);
 		alpha = zero;
 	}
 }

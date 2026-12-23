@@ -157,6 +157,6 @@ Parameters:
 
 ## Related
 
-- Uses: [image_layout](../../include/image_layout.md)
+- Uses: [game_libc](../../include/game_libc.md), [image_layout](../../include/image_layout.md)
 - Used By: none
 - Related Blobs: none

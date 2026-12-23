@@ -41,4 +41,14 @@ extern AaChr *aaChrs __asm__("chrinfo");
 extern AaCur *aaCur __asm__("currentplayer");
 extern ViewChr *viewChrs __asm__("chrinfo");
 extern ViewPlayer *viewPlayer __asm__("currentplayer");
+
+extern int playerCurgameparms[] __asm__("curgameparms");
+extern PlayerPos *playerPlayers __asm__("players");
+extern int playerTeamdata[][2] __asm__("teamdata");
+extern int playerCharcolours[] __asm__("charcolours");
+extern PrChrDef playerChrs[] __asm__("chrs");
+extern PlayerHud playerHudparms[] __asm__("hudparms");
+extern TestPlayer *playerCurrentplayer __asm__("currentplayer");
+extern DbgPlayer *dbgplayers __asm__("players");
+
 #endif

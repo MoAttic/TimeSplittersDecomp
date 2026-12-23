@@ -12,4 +12,6 @@ extern CartridgePlayer *currentplayer;
 
 extern const int cartridge_table[5];
 
+extern void cartridgePropDelete(void *prop) __asm__("propDelete");
+
 #endif

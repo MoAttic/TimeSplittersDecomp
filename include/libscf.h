@@ -33,4 +33,17 @@ extern const char decimalCheck[];
 extern const char scfFile[];
 extern const char monthLengths[12];
 
+struct config {
+	short zone;
+	unsigned char aspect;
+	unsigned char date_format;
+	unsigned char language;
+	unsigned char spdif;
+	unsigned char summer;
+	unsigned char time_format;
+};
+
+struct config;
+extern struct config gConfig __attribute__((section(".data")));
+
 #endif

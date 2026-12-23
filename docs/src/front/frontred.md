@@ -8,13 +8,7 @@ Source: `src/front/frontred.c`
 
 ## Data
 
-### struct Window
-
-```c
-struct Window
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

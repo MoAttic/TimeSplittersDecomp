@@ -52,4 +52,10 @@ extern unsigned char setup_tileset[];
 extern LvGun guns[];
 extern LastStandCharacter *chrinfo;
 extern LvsetupPlayer *players;
+
+extern int lvsetupCurgameparms[] __asm__("curgameparms");
+extern LvItemDef lvsetupItemdefs[] __asm__("itemdefs");
+extern LvGunCombo lvsetupGuncombos[] __asm__("guncombos");
+extern LvPad *lvsetupLevelpads __asm__("levelpads");
+
 #endif

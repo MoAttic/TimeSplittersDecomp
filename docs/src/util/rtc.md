@@ -123,6 +123,6 @@ Returns: The text buffer.
 
 ## Related
 
-- Uses: none
+- Uses: [libscf](../../include/libscf.md)
 - Used By: none
 - Related Blobs: none

@@ -25,4 +25,6 @@ typedef struct {
     unsigned short seal;
 } PadTile;
 
+typedef struct { int x0, x1, xc, w, hw, y0; } PiWindow;
+
 #endif

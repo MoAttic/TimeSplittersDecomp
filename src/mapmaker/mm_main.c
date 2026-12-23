@@ -618,7 +618,6 @@ void mmClampView(void) {
 
 #define HELP_TEXT(n) mmHelp##n
 #else
-extern int *mmMainLanguages[];
 
 #define HELP_TEXT(n) ((char *)mmMainLanguages[cur_language][n])
 #endif

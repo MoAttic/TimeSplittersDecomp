@@ -40,6 +40,14 @@ struct UnlockSet
 
 No docblock yet.
 
+### struct UnlockStoryEntry
+
+```c
+struct UnlockStoryEntry
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

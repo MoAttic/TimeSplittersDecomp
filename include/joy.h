@@ -55,4 +55,8 @@ extern unsigned char *replayptr;
 extern int val1;
 
 extern unsigned long long newrndseedval;
+
+extern int joyGameframe __asm__("gameframe");
+extern int joyTickframesi __asm__("tickframesi");
+
 #endif

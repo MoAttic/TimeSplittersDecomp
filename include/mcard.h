@@ -100,4 +100,9 @@ extern int slot;
 extern sceMcIconSys mkdir_iconsys;
 extern CardDirEntry getdir_table[7];
 
+extern void *mcardMemAlloc(int size) __asm__("memAlloc");
+#if (defined(VERSION_US_1_1) || defined(VERSION_EU))
+extern char mcard_write_fd_area[] __asm__("write_fd") __attribute__((aligned(4)));
+#endif
+
 #endif

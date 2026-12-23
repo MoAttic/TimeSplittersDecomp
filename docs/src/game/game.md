@@ -8,14 +8,6 @@ Source: `src/game/game.c`
 
 ## Data
 
-### struct BagTagPlayer
-
-```c
-struct BagTagPlayer
-```
-
-No docblock yet.
-
 ### struct LsInfo
 
 ```c
@@ -218,7 +210,7 @@ Per frame update of knockout, which moves the bag and ends the match on the scor
 void gmEscortSetup(void);
 ```
 
-Finds the destination pad of the escort mode in the level setup.
+Finds the destination pad of the gameEscort mode in the level setup.
 
 ### gmEscorteeReachedDest
 
@@ -236,7 +228,7 @@ Returns: 1 when it has arrived, else 0.
 void gmEscortTick(void);
 ```
 
-Per frame check of escort mode, which ends the match when a team scores.
+Per frame check of gameEscort mode, which ends the match when a team scores.
 
 ### getLastStandInfo
 

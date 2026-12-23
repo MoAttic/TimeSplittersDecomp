@@ -8,7 +8,6 @@ struct _reent {
 	handler *handlers;
 };
 
-extern struct _reent *_impure_ptr __attribute__((section(".data")));
 #include "../../../../../include/mallocr.h"
 
 int _init_signal_r(struct _reent *r)
@@ -93,20 +92,20 @@ int __sigtramp_r(struct _reent *r, int number)
 
 int raise(int number)
 {
-	return _raise_r(_impure_ptr, number);
+	return _raise_r(signal_impure_ptr, number);
 }
 
 handler signal(int number, handler action)
 {
-	return _signal_r(_impure_ptr, number, action);
+	return _signal_r(signal_impure_ptr, number, action);
 }
 
 int _init_signal(void)
 {
-	return _init_signal_r(_impure_ptr);
+	return _init_signal_r(signal_impure_ptr);
 }
 
 int __sigtramp(int number)
 {
-	return __sigtramp_r(_impure_ptr, number);
+	return __sigtramp_r(signal_impure_ptr, number);
 }

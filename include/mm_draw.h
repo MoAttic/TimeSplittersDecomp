@@ -71,4 +71,7 @@ extern FbObj *mmDrawMmcellobject __asm__("mmcellobject");
 extern FbObj *mmDrawHighlightobj __asm__("highlightobj");
 extern FbObj *mmDrawUsedobj __asm__("usedobj");
 
+extern u8 mmDrawLighttype __asm__("lighttype");
+extern u8 mmDrawLightphase __asm__("lightphase");
+
 #endif

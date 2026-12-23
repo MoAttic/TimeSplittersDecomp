@@ -24,6 +24,22 @@ struct TextTexBufEntry
 
 No docblock yet.
 
+### struct TextTexBuf
+
+```c
+struct TextTexBuf
+```
+
+No docblock yet.
+
+### struct textFont
+
+```c
+struct textFont
+```
+
+No docblock yet.
+
 ## Functions
 
 None.
@@ -33,5 +49,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [src/text/text](../src/text/text.md)
+- Used By: [include/text](text.md), [src/text/text](../src/text/text.md)
 - Related Blobs: none

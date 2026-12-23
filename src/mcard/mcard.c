@@ -2,7 +2,6 @@
 #include "../../include/file.h"
 #include "../../include/libmc.h"
 #include "../../include/fx.h"
-extern void *memAlloc(int size);
 #include "../../include/crc.h"
 #include "../../include/game_libc.h"
 #include "../../include/mm_files.h"
@@ -19,7 +18,6 @@ extern void *memAlloc(int size);
 
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 /* The icon header string has no label of its own here: it follows write_fd. */
-extern char mcard_write_fd_area[] __asm__("write_fd") __attribute__((aligned(4)));
 #define mcard_ps2d (mcard_write_fd_area + 8)
 #else
 
@@ -875,7 +873,7 @@ int memcardFileSize(int size) {
  * @return The buffer.
  */
 void *memcardFileAlloc(int size) {
-	return memAlloc((int)((unsigned int)(size + 23) & ~15U));
+	return mcardMemAlloc((int)((unsigned int)(size + 23) & ~15U));
 }
 
 /**

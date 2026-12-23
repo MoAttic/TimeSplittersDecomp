@@ -41,4 +41,23 @@ extern const char padStrings[];
 extern const char alignmentError[];
 extern const char *PadStateStr[], *ReqStateStr[];
 
+struct pad_data {
+	int header[3];
+	struct pad_frame *frames;
+	void *destination;
+	char reserved[12];
+	int command[16];
+};
+
+struct pad_data;
+struct pad_frame;
+struct dma_transfer;
+extern struct pad_data PadData[][8];
+extern void libpadSyncDCache(void *start, void *end) __asm__("SyncDCache");
+extern void libpadSceSifWriteBackDCache(void *start, int size) __asm__("sceSifWriteBackDCache");
+extern int isInit __attribute__((section(".data")));
+extern int libpadSceSifSetDma(struct dma_transfer *transfers, int count) __asm__("sceSifSetDma");
+extern int libpadSceSifBindRpc(void *client, int id, int mode) __asm__("sceSifBindRpc");
+extern const char libpadVersionError[] __asm__("versionError");
+
 #endif

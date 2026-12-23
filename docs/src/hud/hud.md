@@ -8,50 +8,10 @@ Source: `src/hud/hud.c`
 
 ## Data
 
-### struct HudWindow
-
-```c
-struct HudWindow
-```
-
-No docblock yet.
-
-### struct HudTexBuf
-
-```c
-struct HudTexBuf
-```
-
-No docblock yet.
-
-### struct HudCombo
-
-```c
-struct HudCombo
-```
-
-No docblock yet.
-
-### struct HudAmmo
-
-```c
-struct HudAmmo
-```
-
-No docblock yet.
-
 ### struct HudVertex
 
 ```c
 struct HudVertex
-```
-
-No docblock yet.
-
-### struct RadarSpot
-
-```c
-struct RadarSpot
 ```
 
 No docblock yet.
@@ -197,7 +157,7 @@ Note: The caption pointer comes in as an int for call compatibility with the ori
 void hudBaseGfx(void);
 ```
 
-Draws the base HUD elements of the current player in the window corner, such as health, armor and the item bar.
+Draws the base HUD elements of the current player in the hudWindow corner, such as health, armor and the item bar.
 
 ### hudAmountBarGfx
 

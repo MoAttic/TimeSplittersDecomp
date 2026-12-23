@@ -42,6 +42,7 @@ Page: [anim_layout](../include/anim_layout.md)
 - [anim_layout struct AhuOb](../include/anim_layout.md#struct-ahuob): No docblock yet.
 - [anim_layout struct AnimEntry](../include/anim_layout.md#struct-animentry): No docblock yet.
 - [anim_layout struct CalOb](../include/anim_layout.md#struct-calob): No docblock yet.
+- [anim_layout struct Skeleton](../include/anim_layout.md#struct-skeleton): No docblock yet.
 
 ## include/bg_layout.h
 
@@ -182,6 +183,7 @@ Page: [challenge_layout](../include/challenge_layout.md)
 Page: [cheats_layout](../include/cheats_layout.md)
 
 - [cheats_layout struct CheatsGameParms](../include/cheats_layout.md#struct-cheatsgameparms): No docblock yet.
+- [cheats_layout struct cheatsUnlockDef](../include/cheats_layout.md#struct-cheatsunlockdef): No docblock yet.
 
 ## include/chr.h
 
@@ -368,6 +370,12 @@ Page: [findfp_layout](../include/findfp_layout.md)
 - [findfp_layout struct glue](../include/findfp_layout.md#struct-glue): No docblock yet.
 - [findfp_layout struct FindfpReent](../include/findfp_layout.md#struct-findfpreent): No docblock yet.
 
+## include/fp_bit.h
+
+Page: [fp_bit](../include/fp_bit.md)
+
+- [fp_bit struct fpBitParts](../include/fp_bit.md#struct-fpbitparts): No docblock yet.
+
 ## include/front_layout.h
 
 Page: [front_layout](../include/front_layout.md)
@@ -433,12 +441,17 @@ Page: [frontfx_layout](../include/frontfx_layout.md)
 
 - [frontfx_layout struct FrontTexInfo](../include/frontfx_layout.md#struct-fronttexinfo): No docblock yet.
 - [frontfx_layout struct FrontTexture](../include/frontfx_layout.md#struct-fronttexture): No docblock yet.
+- [frontfx_layout struct FrontTexBuf](../include/frontfx_layout.md#struct-fronttexbuf): No docblock yet.
+- [frontfx_layout struct FrontFlares](../include/frontfx_layout.md#struct-frontflares): No docblock yet.
+- [frontfx_layout struct LogoLayer](../include/frontfx_layout.md#struct-logolayer): No docblock yet.
+- [frontfx_layout struct WaveTag](../include/frontfx_layout.md#struct-wavetag): No docblock yet.
 
 ## include/frontred.h
 
 Page: [include/frontred](../include/frontred.md)
 
 - [include/frontred struct LevelEntry](../include/frontred.md#struct-levelentry): No docblock yet.
+- [include/frontred struct frontredWindow2](../include/frontred.md#struct-frontredwindow2): No docblock yet.
 
 ## include/fvwrite_layout.h
 
@@ -488,6 +501,13 @@ Page: [game_layout](../include/game_layout.md)
 - [game_layout struct LsProp](../include/game_layout.md#struct-lsprop): No docblock yet.
 - [game_layout struct LsPlayer](../include/game_layout.md#struct-lsplayer): No docblock yet.
 - [game_layout struct GameTickFront](../include/game_layout.md#struct-gametickfront): No docblock yet.
+- [game_layout struct BagTagPlayer](../include/game_layout.md#struct-bagtagplayer): No docblock yet.
+
+## include/game_libc.h
+
+Page: [game_libc](../include/game_libc.md)
+
+- [game_libc struct freadFILE](../include/game_libc.md#struct-freadfile): No docblock yet.
 
 ## include/glue_layout.h
 
@@ -495,12 +515,19 @@ Page: [glue_layout](../include/glue_layout.md)
 
 - [glue_layout struct stat](../include/glue_layout.md#struct-stat): No docblock yet.
 
+## include/graphdev.h
+
+Page: [graphdev](../include/graphdev.md)
+
+- [graphdev struct gs_params](../include/graphdev.md#struct-gs_params): No docblock yet.
+
 ## include/gui_layout.h
 
 Page: [gui_layout](../include/gui_layout.md)
 
 - [gui_layout struct Font](../include/gui_layout.md#struct-font): No docblock yet.
 - [gui_layout struct GuiTexBuf](../include/gui_layout.md#struct-guitexbuf): No docblock yet.
+- [gui_layout struct GuiWindow](../include/gui_layout.md#struct-guiwindow): No docblock yet.
 
 ## include/gun_layout.h
 
@@ -601,6 +628,11 @@ Page: [hud_layout](../include/hud_layout.md)
 - [hud_layout struct RadarProp](../include/hud_layout.md#struct-radarprop): No docblock yet.
 - [hud_layout struct RadarChr](../include/hud_layout.md#struct-radarchr): No docblock yet.
 - [hud_layout struct HudEscort](../include/hud_layout.md#struct-hudescort): No docblock yet.
+- [hud_layout struct HudTexBuf](../include/hud_layout.md#struct-hudtexbuf): No docblock yet.
+- [hud_layout struct HudWindow](../include/hud_layout.md#struct-hudwindow): No docblock yet.
+- [hud_layout struct HudCombo](../include/hud_layout.md#struct-hudcombo): No docblock yet.
+- [hud_layout struct HudAmmo](../include/hud_layout.md#struct-hudammo): No docblock yet.
+- [hud_layout struct RadarSpot](../include/hud_layout.md#struct-radarspot): No docblock yet.
 
 ## include/image_layout.h
 
@@ -662,11 +694,30 @@ Page: [joy_layout](../include/joy_layout.md)
 
 - [joy_layout struct Controller](../include/joy_layout.md#struct-controller): No docblock yet.
 
+## include/libc_stdlib.h
+
+Page: [libc_stdlib](../include/libc_stdlib.md)
+
+- [libc_stdlib struct vfscanfFILE](../include/libc_stdlib.md#struct-vfscanffile): No docblock yet.
+
 ## include/libdma_layout.h
 
 Page: [libdma_layout](../include/libdma_layout.md)
 
 - [libdma_layout struct channel](../include/libdma_layout.md#struct-channel): No docblock yet.
+- [libdma_layout struct environment](../include/libdma_layout.md#struct-environment): No docblock yet.
+
+## include/libpad.h
+
+Page: [libpad](../include/libpad.md)
+
+- [libpad struct pad_data](../include/libpad.md#struct-pad_data): No docblock yet.
+
+## include/libscf.h
+
+Page: [libscf](../include/libscf.md)
+
+- [libscf struct config](../include/libscf.md#struct-config): No docblock yet.
 
 ## include/loading_layout.h
 
@@ -717,6 +768,9 @@ Page: [lvsetup_layout](../include/lvsetup_layout.md)
 - [lvsetup_layout struct LvPreE](../include/lvsetup_layout.md#struct-lvpree): No docblock yet.
 - [lvsetup_layout struct LvPreSetup](../include/lvsetup_layout.md#struct-lvpresetup): No docblock yet.
 - [lvsetup_layout struct LvPreParms](../include/lvsetup_layout.md#struct-lvpreparms): No docblock yet.
+- [lvsetup_layout struct LvItemDef](../include/lvsetup_layout.md#struct-lvitemdef): No docblock yet.
+- [lvsetup_layout struct LvGunCombo](../include/lvsetup_layout.md#struct-lvguncombo): No docblock yet.
+- [lvsetup_layout struct LvPad](../include/lvsetup_layout.md#struct-lvpad): No docblock yet.
 
 ## include/makebuf_layout.h
 
@@ -763,6 +817,8 @@ Page: [menus_layout](../include/menus_layout.md)
 - [menus_layout struct MenusBox](../include/menus_layout.md#struct-menusbox): No docblock yet.
 - [menus_layout struct MenusPage](../include/menus_layout.md#struct-menuspage): No docblock yet.
 - [menus_layout struct MenusFrontDef](../include/menus_layout.md#struct-menusfrontdef): No docblock yet.
+- [menus_layout struct menusMenuChoice](../include/menus_layout.md#struct-menusmenuchoice): No docblock yet.
+- [menus_layout struct MenuVariable](../include/menus_layout.md#struct-menuvariable): No docblock yet.
 
 ## include/misc_layout.h
 
@@ -1010,6 +1066,7 @@ Page: [pad_layout](../include/pad_layout.md)
 - [pad_layout struct PadPlayer](../include/pad_layout.md#struct-padplayer): No docblock yet.
 - [pad_layout struct PadPreload](../include/pad_layout.md#struct-padpreload): No docblock yet.
 - [pad_layout struct PadTile](../include/pad_layout.md#struct-padtile): No docblock yet.
+- [pad_layout struct PiWindow](../include/pad_layout.md#struct-piwindow): No docblock yet.
 
 ## include/particle_layout.h
 
@@ -1226,6 +1283,7 @@ Page: [ps2regs](../include/ps2regs.md)
 Page: [refill_layout](../include/refill_layout.md)
 
 - [refill_layout struct RefillReent](../include/refill_layout.md#struct-refillreent): No docblock yet.
+- [refill_layout struct refillFILE](../include/refill_layout.md#struct-refillfile): No docblock yet.
 
 ## include/roomlight_layout.h
 
@@ -1239,6 +1297,12 @@ Page: [roomlight_layout](../include/roomlight_layout.md)
 - [roomlight_layout struct Override](../include/roomlight_layout.md#struct-override): No docblock yet.
 - [roomlight_layout struct LightPart](../include/roomlight_layout.md#struct-lightpart): No docblock yet.
 - [roomlight_layout struct RoomLightData](../include/roomlight_layout.md#struct-roomlightdata): No docblock yet.
+
+## include/sdr_main.h
+
+Page: [sdr_main](../include/sdr_main.md)
+
+- [sdr_main struct sd_transfer](../include/sdr_main.md#struct-sd_transfer): No docblock yet.
 
 ## include/signon.h
 
@@ -1255,6 +1319,10 @@ Page: [signon_layout](../include/signon_layout.md)
 - [signon_layout struct NewStats](../include/signon_layout.md#struct-newstats): No docblock yet.
 - [signon_layout struct PlayerPrefs](../include/signon_layout.md#struct-playerprefs): No docblock yet.
 - [signon_layout struct Signon](../include/signon_layout.md#struct-signon): No docblock yet.
+- [signon_layout struct signonGVDisp](../include/signon_layout.md#struct-signongvdisp): No docblock yet.
+- [signon_layout struct StatsChallenge](../include/signon_layout.md#struct-statschallenge): No docblock yet.
+- [signon_layout struct StatsLevel](../include/signon_layout.md#struct-statslevel): No docblock yet.
+- [signon_layout struct StatsData](../include/signon_layout.md#struct-statsdata): No docblock yet.
 
 ## include/sound_layout.h
 
@@ -1380,6 +1448,8 @@ Page: [text_layout](../include/text_layout.md)
 
 - [text_layout struct TexInfo](../include/text_layout.md#struct-texinfo): No docblock yet.
 - [text_layout struct TextTexBufEntry](../include/text_layout.md#struct-texttexbufentry): No docblock yet.
+- [text_layout struct TextTexBuf](../include/text_layout.md#struct-texttexbuf): No docblock yet.
+- [text_layout struct textFont](../include/text_layout.md#struct-textfont): No docblock yet.
 
 ## include/textbox.h
 
@@ -1393,6 +1463,7 @@ Page: [textbox_layout](../include/textbox_layout.md)
 
 - [textbox_layout struct TextboxFrontState](../include/textbox_layout.md#struct-textboxfrontstate): No docblock yet.
 - [textbox_layout struct EditFont](../include/textbox_layout.md#struct-editfont): No docblock yet.
+- [textbox_layout struct textboxWindow2](../include/textbox_layout.md#struct-textboxwindow2): No docblock yet.
 
 ## include/thread.h
 
@@ -1411,6 +1482,7 @@ Page: [timers_layout](../include/timers_layout.md)
 Page: [ungetc_layout](../include/ungetc_layout.md)
 
 - [ungetc_layout struct UngetcReent](../include/ungetc_layout.md#struct-ungetcreent): No docblock yet.
+- [ungetc_layout struct ungetcFILE](../include/ungetc_layout.md#struct-ungetcfile): No docblock yet.
 
 ## include/unlock_layout.h
 
@@ -1420,6 +1492,7 @@ Page: [unlock_layout](../include/unlock_layout.md)
 - [unlock_layout struct SaveData](../include/unlock_layout.md#struct-savedata): No docblock yet.
 - [unlock_layout struct UnlockDef](../include/unlock_layout.md#struct-unlockdef): No docblock yet.
 - [unlock_layout struct UnlockSet](../include/unlock_layout.md#struct-unlockset): No docblock yet.
+- [unlock_layout struct UnlockStoryEntry](../include/unlock_layout.md#struct-unlockstoryentry): No docblock yet.
 
 ## include/vfprintf_layout.h
 
@@ -1445,6 +1518,7 @@ Page: [weather_layout](../include/weather_layout.md)
 Page: [wsetup_layout](../include/wsetup_layout.md)
 
 - [wsetup_layout struct WsetupReent](../include/wsetup_layout.md#struct-wsetupreent): No docblock yet.
+- [wsetup_layout struct wsetupFILE](../include/wsetup_layout.md#struct-wsetupfile): No docblock yet.
 
 ## include/zbtest_layout.h
 

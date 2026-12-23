@@ -13,4 +13,9 @@ struct EditFont {
 extern struct TextboxFrontState *front;
 extern struct EditFont *curfont;
 
+typedef struct {
+	int x0, x1, xc, w, hw;
+	int y0, y1, yc, h, hh;
+} textboxWindow2;
+
 #endif

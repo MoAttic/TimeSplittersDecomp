@@ -654,7 +654,7 @@ Parameters:
 
 - `room`: Room number.
 
-Note: Quirk: the room the viewer is in uses the whole window.
+Note: Quirk: the room the viewer is in uses the whole bgWindow.
 
 ### bgPortalCalcOutCode
 

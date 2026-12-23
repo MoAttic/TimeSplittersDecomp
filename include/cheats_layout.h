@@ -8,4 +8,12 @@ typedef struct {
 	int flags;
 } CheatsGameParms;
 
+typedef struct {
+	int cheatId;
+	int nameStr;
+	int descStr;
+	int unk0c;
+	int sortKey;
+} cheatsUnlockDef;
+
 #endif

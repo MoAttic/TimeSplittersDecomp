@@ -301,6 +301,6 @@ Returns: Nonzero when the save is valid.
 
 ## Related
 
-- Uses: [include/mcard](../../include/mcard.md), [mm_files](../../include/mm_files.md)
+- Uses: [game_libc](../../include/game_libc.md), [include/mcard](../../include/mcard.md), [mm_files](../../include/mm_files.md)
 - Used By: none
 - Related Blobs: none

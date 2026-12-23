@@ -16,6 +16,14 @@ struct RefillReent
 
 No docblock yet.
 
+### struct refillFILE
+
+```c
+struct refillFILE
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

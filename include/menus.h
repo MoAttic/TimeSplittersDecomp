@@ -41,4 +41,8 @@ extern MenusWindow window;
 extern MenusMenuFont *curfont;
 extern unsigned char fontflags;
 #endif
+
+extern MenusBox *menusFrontGetBox(MenusPage *p, unsigned short id) __asm__("frontGetBox");
+extern char *menusGvGetStringValue(MenuVariable *) __asm__("gvGetStringValue");
+
 #endif

@@ -330,7 +330,6 @@ void soundBatchReset(void) {
 }
 
 
-extern SoundPlayer *players, *currentplayer;
 
 
 
@@ -355,9 +354,9 @@ void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float di
     nearest = s_sdata_fltmax[0];
     if (pos) {
         for (i = 0; i < lvnumplayers; i++) {
-            delta[0] = pos[0] - players[i].pos[0];
-            delta[1] = pos[1] - players[i].pos[1];
-            delta[2] = pos[2] - players[i].pos[2];
+            delta[0] = pos[0] - soundPlayers[i].pos[0];
+            delta[1] = pos[1] - soundPlayers[i].pos[1];
+            delta[2] = pos[2] - soundPlayers[i].pos[2];
             sq = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2];
             if (sq < nearest)
                 nearest = sq;
@@ -373,10 +372,10 @@ void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float di
     }
     *left = range;
     *right = range;
-    if (pos && lvnumplayers == 1 && currentplayer->view) {
+    if (pos && lvnumplayers == 1 && soundCurrentplayer->view) {
         float dx;
         register float pan __asm__("$f3");
-        matrixVecRotAligned(currentplayer->view, delta);
+        matrixVecRotAligned(soundCurrentplayer->view, delta);
         d = sqrtf(delta[0] * delta[0] + delta[2] * delta[2]);
         dx = delta[0];
         pan = dx / d;

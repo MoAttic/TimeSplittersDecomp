@@ -33,4 +33,8 @@ extern int isclr[10];
 extern struct channel *dch[10];
 extern unsigned char ststbl[10], stdtbl[10], mfdtbl[10];
 
+struct environment;
+extern int sceDmaDebugMode __attribute__((section(".data")));
+extern struct environment sceDmaCurrentEnv;
+
 #endif

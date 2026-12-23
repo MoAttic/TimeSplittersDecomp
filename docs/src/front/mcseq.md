@@ -73,6 +73,6 @@ Returns: Result of the current step, or the user choice while a prompt is up.
 
 ## Related
 
-- Uses: [include/mcard](../../include/mcard.md), [mcseq_layout](../../include/mcseq_layout.md), [mm_files](../../include/mm_files.md), [include/signon](../../include/signon.md), [include/text](../../include/text.md)
+- Uses: [game_libc](../../include/game_libc.md), [include/mcard](../../include/mcard.md), [mcseq_layout](../../include/mcseq_layout.md), [mm_files](../../include/mm_files.md), [include/signon](../../include/signon.md), [include/text](../../include/text.md)
 - Used By: none
 - Related Blobs: none

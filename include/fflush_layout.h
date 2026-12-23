@@ -22,4 +22,7 @@ struct FflushReent {
 	int sdidinit;
 };
 
+struct FflushReent;
+extern struct FflushReent *fflush_impure_ptr __asm__("_impure_ptr") __attribute__((section(".data")));
+
 #endif

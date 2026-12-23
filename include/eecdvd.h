@@ -127,4 +127,7 @@ extern int initCount __asm__("c_cnt.78") __attribute__((section(".data")));
 extern int _dr_mode __attribute__((section(".bss")));
 extern int _scmd_dr_bind __attribute__((section(".data")));
 
+struct sema_params;
+extern int CreateSema(struct sema_params *params);
+
 #endif

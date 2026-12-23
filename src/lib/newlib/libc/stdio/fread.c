@@ -1,12 +1,7 @@
-typedef struct {
-	unsigned char *p;
-	int r;
-} FILE;
 
 #include "../../../../../include/game_libc.h"
-extern int __srefill(FILE *fp);
 
-unsigned int fread(void *buf, unsigned int size, unsigned int count, FILE *fp)
+unsigned int fread(void *buf, unsigned int size, unsigned int count, freadFILE *fp)
 {
 	unsigned int resid;
 	char *p;
@@ -24,7 +19,7 @@ unsigned int fread(void *buf, unsigned int size, unsigned int count, FILE *fp)
 		fp->p += r;
 		p += r;
 		resid -= r;
-		if (__srefill(fp))
+		if (fread__srefill(fp))
 			return (total - resid) / size;
 	}
 	memcpy((void *)p, (void *)fp->p, resid);

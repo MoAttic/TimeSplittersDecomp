@@ -568,7 +568,6 @@ void bossScreenDump(void) {
 
 
 
-extern volatile int gsdone;
 
 
 
@@ -742,7 +741,6 @@ void lockupalarm(int id, int time, int arg) {
 
 
 
-extern volatile int gsdone;
 
 
 
@@ -907,7 +905,6 @@ void gsMain(void) {
 #endif
     }
 }
-extern int gsdone;
 
 
 

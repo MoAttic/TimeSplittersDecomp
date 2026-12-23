@@ -38,4 +38,9 @@ extern struct path_command sifParamFname;
 extern const char mcBindError[], mcVersionError[], mcServerError[];
 extern char sifParamNext[192];
 
+extern int mcRunCmdNo __attribute__((section(".data")));
+extern int *typeAddr __attribute__((section(".bss")));
+extern int *freeAddr __attribute__((section(".bss")));
+extern int *formAddr __attribute__((section(".bss")));
+
 #endif

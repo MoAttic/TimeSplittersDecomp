@@ -61,7 +61,6 @@ struct command_data *sceSifGetDataTable(void)
 }
 
 #include "../../../include/iopreset.h"
-extern int sceSifSetReg(int reg, int value);
 #include "../../../include/game_libc.h"
 #include "../../../include/deci2.h"
 
@@ -195,8 +194,8 @@ void sceSifInitCmd(void)
 	__asm__ volatile("" : "+r"(status) : : "memory");
 	packet = 0x80000000U;
 	__asm__("" : "+r"(packet));
-	sceSifSetReg(packet, status);
-	sceSifSetReg(0x80000001, (int)initialized);
+	sifcmdSceSifSetReg(packet, status);
+	sifcmdSceSifSetReg(0x80000001, (int)initialized);
 	__asm__("addiu %0,%1,%%lo(_packet_buffer)" : "=r"(status) : "r"(packetPage));
 	__asm__ volatile("lui %0,%%hi(_csdata)" : "=r"(request));
 	__asm__ volatile("addiu %0,%0,%%lo(_csdata)" : "+r"(request));
@@ -269,8 +268,6 @@ struct header {
 	int id;
 };
 
-extern int sceSifSetDma(struct transfer *list, int count);
-extern int isceSifSetDma(struct transfer *list, int count);
 
 int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *dst, int len)
 {
@@ -325,7 +322,7 @@ int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *ds
 	sceSifWriteBackDCache(packet, size);
 	if (mode & 1)
 		return isceSifSetDma((struct transfer *)list, count);
-	return sceSifSetDma((struct transfer *)list, count);
+	return sifcmdSceSifSetDma((struct transfer *)list, count);
 }
 
 int sceSifSendCmd(int id, void *packet, int size, void *src, void *dst, int len)

@@ -14,17 +14,7 @@ struct thread_params {
 	int id;
 };
 
-extern void (*_sce_sdr_gDMA0CB)(void) __attribute__((section(".data")));
-extern void (*_sce_sdr_gDMA1CB)(void) __attribute__((section(".data")));
-extern void (*_sce_sdr_gIRQCB)(void) __attribute__((section(".data")));
-extern void (*_sce_sdr_transIntr0Hdr)(int, void *) __attribute__((section(".data")));
-extern void (*_sce_sdr_transIntr1Hdr)(int, void *) __attribute__((section(".data")));
-extern void (*_sce_sdr_spu2IntrHdr)(int, void *) __attribute__((section(".data")));
-extern void *_sce_sdr_transIntr0Arg __attribute__((section(".data")));
-extern void *_sce_sdr_transIntr1Arg __attribute__((section(".data")));
-extern void *_sce_sdr_spu2IntrArg __attribute__((section(".data")));
 #include "../../../include/sdr_main.h"
-extern char stack[] __asm__("stack.3");
 
 int sceSdRemoteCallbackInit(int priority)
 {

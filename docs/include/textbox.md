@@ -24,6 +24,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [textbox_layout](textbox_layout.md)
 - Used By: [src/front/textbox](../src/front/textbox.md)
 - Related Blobs: none

@@ -8,4 +8,11 @@ extern char *strcpy(char *dst, const char *src);
 extern int strncmp(const char *, const char *, unsigned int);
 extern char *strncpy(char *dst, const char *src, unsigned int n);
 
+typedef struct {
+	unsigned char *p;
+	int r;
+} freadFILE;
+
+extern int fread__srefill(freadFILE *fp) __asm__("__srefill");
+
 #endif

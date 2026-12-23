@@ -16,6 +16,14 @@ struct LevelEntry
 
 No docblock yet.
 
+### struct frontredWindow2
+
+```c
+struct frontredWindow2
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

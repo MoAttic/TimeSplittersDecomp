@@ -5,7 +5,6 @@
 #include "../../../include/libc_stdio.h"
 #include "../../../include/sifcmd.h"
 
-extern int mcRunCmdNo __attribute__((section(".data")));
 
 struct client {
 	int header[9];
@@ -39,9 +38,6 @@ struct file_info {
 };
 
 #include "../../../include/game_libc.h"
-extern int *typeAddr __attribute__((section(".bss")));
-extern int *freeAddr __attribute__((section(".bss")));
-extern int *formAddr __attribute__((section(".bss")));
 
 #include "../../../include/sifrpc.h"
 

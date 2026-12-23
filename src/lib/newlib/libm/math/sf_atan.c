@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_math.h"
-extern float absolute(float x) __asm__("fabsf");
 
 static float high[] __attribute__((section(".rodata"))) = {
 	4.6364760399e-1f,
@@ -58,7 +57,7 @@ float atanf(float x)
 			return x;
 		id = -1;
 	} else {
-		x = absolute(x);
+		x = sfAtanAbsolute(x);
 		if (magnitude < 0x3f980000) {
 			id = 0;
 			if (magnitude < 0x3f300000) {

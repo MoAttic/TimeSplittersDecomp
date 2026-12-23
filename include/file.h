@@ -18,4 +18,12 @@ void packfileEnd(void);
 
 extern const char packHostPrefix[];
 
+extern void *fileMalloc(unsigned int size) __asm__("malloc");
+extern int fileFileInflate(void *src, int dst_off, void *dst) __asm__("fileInflate");
+extern int fileSceCdRead(unsigned int lsn, unsigned int sectors, void *buf, void *mode) __asm__("sceCdRead");
+extern int fileSceCdSync(int mode) __asm__("sceCdSync");
+extern int fileSceCdGetError(void) __asm__("sceCdGetError");
+extern void fileBcopy(const void *src, void *dst, int n) __asm__("bcopy");
+extern int fileSceeCdSearchFile(void *fp, const char *name) __asm__("sceeCdSearchFile");
+
 #endif

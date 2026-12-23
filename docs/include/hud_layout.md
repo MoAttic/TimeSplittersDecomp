@@ -136,6 +136,46 @@ struct HudEscort
 
 No docblock yet.
 
+### struct HudTexBuf
+
+```c
+struct HudTexBuf
+```
+
+No docblock yet.
+
+### struct HudWindow
+
+```c
+struct HudWindow
+```
+
+No docblock yet.
+
+### struct HudCombo
+
+```c
+struct HudCombo
+```
+
+No docblock yet.
+
+### struct HudAmmo
+
+```c
+struct HudAmmo
+```
+
+No docblock yet.
+
+### struct RadarSpot
+
+```c
+struct RadarSpot
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

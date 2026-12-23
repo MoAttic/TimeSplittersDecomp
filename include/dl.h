@@ -41,4 +41,7 @@ extern unsigned int ucode_loadrgba[6];
 extern unsigned int ucode_loadnorm[6];
 extern unsigned int ucode_loadbind[6];
 extern unsigned char db[];
+
+extern TexBuf *dlThistexbuf __asm__("thistexbuf");
+
 #endif

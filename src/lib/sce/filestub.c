@@ -17,7 +17,6 @@ struct iob {
 	int reserved[2];
 };
 
-extern int _fs_init __attribute__((section(".data")));
 
 struct iob *new_iob(void)
 {

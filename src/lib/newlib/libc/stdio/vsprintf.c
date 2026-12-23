@@ -3,7 +3,6 @@ typedef char *va_list;
 
 #include "../../../../../include/vsprintf_layout.h"
 
-extern int *_impure_ptr __attribute__((section(".data")));
 #include "../../../../../include/vfprintf.h"
 
 int vsprintf(char *str, const char *fmt, va_list ap)
@@ -16,7 +15,7 @@ int vsprintf(char *str, const char *fmt, va_list ap)
 	f.base = str;
 	f.w = 0x7fffffff;
 	f.size = 0x7fffffff;
-	f.data = _impure_ptr;
+	f.data = vsprintf_impure_ptr;
 	ret = vfprintf(&f, fmt, ap);
 	*f.p = 0;
 	return ret;

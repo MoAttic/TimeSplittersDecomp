@@ -175,6 +175,6 @@ Parameters:
 
 ## Related
 
-- Uses: [mmfile_layout](../../include/mmfile_layout.md)
+- Uses: [game_libc](../../include/game_libc.md), [mmfile_layout](../../include/mmfile_layout.md)
 - Used By: none
 - Related Blobs: none

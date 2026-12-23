@@ -150,4 +150,7 @@ extern DebugmenuMenuItem dm6b;
 extern DebugmenuMenuItem dm6a2;
 extern DebugmenuMenuItem dm6b2;
 
+extern void debugmenuMenuStart(DebugmenuMenu *m) __asm__("menuStart");
+extern void debugmenuMenuTextBoxGfx(void) __asm__("menuTextBoxGfx");
+
 #endif

@@ -55,22 +55,7 @@ struct queue {
 	struct queue *next;
 };
 
-extern int _sceSifInitCheck __attribute__((section(".data")));
 
-#if defined(VERSION_EU)
-#define rpcTable _data_table__01fecb80
-#define rpcPackets _packet_buffer__01feb380
-#elif defined(VERSION_US_1_1)
-#define rpcTable _data_table__01fe8900
-#define rpcPackets _packet_buffer__01fe7100
-#else
-#define rpcTable _data_table__01ff0100
-#define rpcPackets _packet_buffer__01fee900
-#endif
-extern struct packet_pool rpcTable;
-
-extern char rpcPackets[], _free_buffer[], _free_buffer2[];
-extern void sceSifSetReg(int reg, int value);
 struct end_packet;
 struct bind_request;
 struct call;
@@ -148,7 +133,7 @@ void sceSifInitRpc(int mode)
 	sceSifSendCmd(0x80000002, init, 16, 0, 0, 0);
 	while (!sceSifGetSreg(0))
 		;
-	return sceSifSetReg(0x80000002, 1);
+	return sifrpcSceSifSetReg(0x80000002, 1);
 }
 
 void sceSifExitRpc(void)
@@ -313,7 +298,6 @@ struct rpc_sema {
 	int count, max, initial, threads, attr, option;
 };
 
-extern int CreateSema(struct rpc_sema *sema);
 
 int sceSifGetOtherData(struct rpc_client *client, void *src, void *dst, int size, int mode)
 {
@@ -338,7 +322,7 @@ int sceSifGetOtherData(struct rpc_client *client, void *src, void *dst, int size
 		__asm__("" ::: "$3");
 		sema.max = 1;
 		sema.initial = 0;
-		client->sema = CreateSema(&sema);
+		client->sema = sifrpcCreateSema(&sema);
 		if (client->sema < 0)
 			return -3;
 		if (!sceSifSendCmd(0x8000000c, request, 64, 0, 0, 0))
@@ -418,7 +402,7 @@ int sceSifBindRpc(struct rpc_client *client, int id, int mode)
 	if (!(mode & 1)) {
 		sema.max = 1;
 		sema.initial = 0;
-		client->sema = CreateSema(&sema);
+		client->sema = sifrpcCreateSema(&sema);
 		if (client->sema < 0)
 			return -3;
 		if (!sceSifSendCmd(0x80000009, request, 64, 0, 0, 0))
@@ -520,7 +504,7 @@ int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, i
 	} else {
 		sema.max = 1;
 		sema.initial = 0;
-		client->sema = CreateSema(&sema);
+		client->sema = sifrpcCreateSema(&sema);
 		if (client->sema < 0)
 			return -3;
 		call->mode = 1;
@@ -678,7 +662,6 @@ struct dma_transfer {
 	int flags;
 };
 
-extern int sceSifSetDma(struct dma_transfer *transfer, int count);
 
 void sceSifExecRequest(struct request *request)
 {
@@ -748,7 +731,7 @@ void sceSifExecRequest(struct request *request)
 	dma[count].flags = 0;
 	count++;
 	do {
-		id = sceSifSetDma((struct dma_transfer *)dma, count);
+		id = sifrpcSceSifSetDma((struct dma_transfer *)dma, count);
 		if (!id) {
 			register int delay __asm__("$3");
 			register int stop __asm__("$4");

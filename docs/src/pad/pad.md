@@ -40,14 +40,6 @@ struct Hall
 
 No docblock yet.
 
-### struct PiWindow
-
-```c
-struct PiWindow
-```
-
-No docblock yet.
-
 ### struct TileLink
 
 ```c

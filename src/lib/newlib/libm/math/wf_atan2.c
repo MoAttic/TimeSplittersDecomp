@@ -10,7 +10,6 @@ struct exception {
 	int err;
 };
 
-extern const int __fdlib_version __attribute__((section(".rodata")));
 
 float atan2f(float y, float x)
 {
@@ -18,7 +17,7 @@ float atan2f(float y, float x)
 	struct exception error;
 	float result = __ieee754_atan2f(y, x);
 
-	if (__fdlib_version == -1 || isnanf(x) || isnanf(y))
+	if (wfAtan2__fdlib_version == -1 || isnanf(x) || isnanf(y))
 		return result;
 	if (x == 0.0f && y == 0.0f) {
 		error.param1 = y;
@@ -27,7 +26,7 @@ float atan2f(float y, float x)
 		error.name = name;
 		error.err = 0;
 		error.retval = 0.0;
-		if (__fdlib_version == 2 || !matherr(&error))
+		if (wfAtan2__fdlib_version == 2 || !matherr(&error))
 			*__errno() = 33;
 		if (error.err)
 			*__errno() = error.err;

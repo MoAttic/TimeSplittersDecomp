@@ -1,8 +1,6 @@
 #include "../../include/debugmenu.h" /* TimeSplitters (USA) v2.00, menu/debugmenu.c. */
 #include "../../include/sound.h"
 #include "../../include/game.h"
-extern void menuStart(DebugmenuMenu *m);
-extern void menuTextBoxGfx(void);
 #include "../../include/cam.h"
 #include "../../include/em.h"
 #include "../../include/debugmenu_layout.h"
@@ -601,7 +599,7 @@ void displayposGfx(void) {
  */
 void debugmenuStart(void) {
 	debugmenujoymode = 1;
-	menuStart(&debugmenu);
+	debugmenuMenuStart(&debugmenu);
 }
 
 /**
@@ -620,7 +618,7 @@ void debugmenuGfx(void) {
 	if (displayspeed) displayspeedGfx();
 	if (displayperfstats) displayperfstatsGfx();
 	if (displaypos) displayposGfx();
-	if (debugmenuInMessage) menuTextBoxGfx();
+	if (debugmenuInMessage) debugmenuMenuTextBoxGfx();
 }
 
 /**

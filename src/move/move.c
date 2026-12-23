@@ -24,7 +24,6 @@ float propFindFloorHeightRoom(int room, float *pos, int *pflags, void **pprop);
 int bgFloorBBIntersectionXZ(float *bb, int *rooms, int maxrooms);
 
 
-extern float lastfloorheight[4];
 __asm__(".include \"asm/data/move/move.c.0/sdata.s\"");
 
 float s_HitNormFrac[2] __attribute__((section(".sbss")));
@@ -244,7 +243,7 @@ float moveFindFloor(float *pos, int *pflags, void **pprop, float yoff, float rad
     int i;
     int bestflags = 0;
     void *bestprop = 0;
-    float best = lastfloorheight[2];
+    float best = moveLastfloorheight[2];
     int n;
     bb[0] = pos[0] - rad;
     bb[3] = pos[0] + rad;
@@ -292,7 +291,7 @@ float distFromWallSq(float *pos, float *wall, float height, float *normal, float
     delta[1] = pos[2] - wall[3];
     edge[1] = wall[7] - wall[3];
     if (edge[1] * delta[0] + -edge[0] * delta[1] < 0.0f) {
-        return lastfloorheight[3];
+        return moveLastfloorheight[3];
     }
     dot = delta[0] * edge[0] + delta[1] * edge[1];
     lengthSq = edge[0] * edge[0] + edge[1] * edge[1];

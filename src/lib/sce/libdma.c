@@ -4,14 +4,7 @@
 
 #include "../../../include/libdma_layout.h"
 
-struct environment {
-	unsigned char stall_source, stall_dest, fifo, release;
-	unsigned short priority, enabled, skip, transfer;
-	unsigned int ring_base, ring_size;
-};
 
-extern int sceDmaDebugMode __attribute__((section(".data")));
-extern struct environment sceDmaCurrentEnv;
 
 #include "../../../include/libc_stdio.h"
 

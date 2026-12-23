@@ -15,4 +15,6 @@ int sceSifLoadElf(const char *path, struct exec_data *data);
 int sceSifGetIopAddr(unsigned int address, void *data, int size);
 int sceSifSetIopAddr(unsigned int address, const void *data, int size);
 
+extern int _bind_check __attribute__((section(".data")));
+
 #endif

@@ -8,9 +8,6 @@
 #include "../../include/propsetup.h"
 
 
-extern PropsetupProp *propNew(int num, float x, float y, float z, float angle);
-extern int propGetNewExtref(void);
-extern void propDelete(PropsetupProp *prop);
 #include "../../include/bg.h"
 
 
@@ -71,7 +68,7 @@ static int propEditValidPropnum(int n)
  */
 static void propEditDelete(PropsetupProp *prop)
 {
-	propDelete(prop);
+	propsetupPropDelete(prop);
 }
 
 /**
@@ -99,11 +96,11 @@ static PropsetupProp *propEditCreate(int num, int extref)
 		s.a = 0;
 	else
 		s.a = atan2f(p->aimdir[0], p->aimdir[2]) * 180.0f / 3.14159265f;
-	prop = propNew(s.num, s.x, s.y, s.z, s.a);
+	prop = propsetupPropNew(s.num, s.x, s.y, s.z, s.a);
 	if (extref != -1)
 		prop->extref = extref;
 	else
-		prop->extref = propGetNewExtref();
+		prop->extref = propsetupPropGetNewExtref();
 	return prop;
 }
 

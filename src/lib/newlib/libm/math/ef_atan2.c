@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_math.h"
-extern float absolute(float x) __asm__("fabsf");
 
 static float tiny_data __attribute__((section(".rodata"))) = 1.0000000032e-30f;
 static float zero_data __attribute__((section(".rodata"))) = 0.0f;
@@ -86,7 +85,7 @@ nan:
 	else {
 		register float divisor __asm__("$f2") = arg;
 		__asm__("" : "+f"(divisor));
-		z = atanf(absolute(y / divisor));
+		z = atanf(efAtan2Absolute(y / divisor));
 	}
 	switch (quadrant) {
 	case 0: return z;

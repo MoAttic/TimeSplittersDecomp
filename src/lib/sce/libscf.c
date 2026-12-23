@@ -2,21 +2,11 @@
 #include "../../../include/filestub.h"
 #include "../../../include/libc_stdio.h"
 #include "../../../include/rtc.h"
-struct config {
-	short zone;
-	unsigned char aspect;
-	unsigned char date_format;
-	unsigned char language;
-	unsigned char spdif;
-	unsigned char summer;
-	unsigned char time_format;
-};
 
 struct clock_data {
 	unsigned char status, second, minute, hour, reserved, day, month, year;
 };
 
-extern struct config gConfig __attribute__((section(".data")));
 #include "../../../include/assert.h"
 
 char *GetRomName(void)

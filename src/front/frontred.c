@@ -1,14 +1,7 @@
 #include "../../include/frontred.h" /* TimeSplitters (USA) v2.00, front/frontred.c. */
 #include "../../include/boss.h"
-typedef struct {
-	int x0, x1, xc, w, hw;
-	int y0, y1, yc, h, hh;
-} Window;
 #include "../../include/joy.h"
-extern Window window;
 
-extern void dlSetBlend(int mode);
-extern void textPrint(int *x, int *y, const char *str, unsigned int col);
 
 
 
@@ -96,15 +89,15 @@ void frontredGfx(void) {
 	int y;
 	int i;
 #ifdef VERSION_US_1_1
-	dlSetBlend(2);
+	frontredDlSetBlend(2);
 #else
-	dlSetBlend(1);
+	frontredDlSetBlend(1);
 #endif
-	x = window.x0 + 50;
-	y = window.y0 + 50;
-	textPrint(&x, &y, frontred_title, 0x407f7f7fU);
+	x = frontredWindow.x0 + 50;
+	y = frontredWindow.y0 + 50;
+	frontredTextPrint(&x, &y, frontred_title, 0x407f7f7fU);
 	for (i = 0; i < numlevels; i++) {
-		textPrint(&x, &y, levels[i].name, (i == curselect) ? 0x7f7f7f7fU : 0x4040407fU);
+		frontredTextPrint(&x, &y, levels[i].name, (i == curselect) ? 0x7f7f7f7fU : 0x4040407fU);
 	}
 }
 

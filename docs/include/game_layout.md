@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](game.md) | [Up](../Home.md) | [Next](glue_layout.md)
+[Prev](game.md) | [Up](../Home.md) | [Next](game_libc.md)
 
 # game_layout
 
@@ -188,6 +188,14 @@ No docblock yet.
 
 ```c
 struct GameTickFront
+```
+
+No docblock yet.
+
+### struct BagTagPlayer
+
+```c
+struct BagTagPlayer
 ```
 
 No docblock yet.

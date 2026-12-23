@@ -8,7 +8,6 @@ void matrixRotZXY(float *, float, float, float);
 void sceVu0MulMatrix(float *, float *, float *);
 
 #include "../../include/fx.h"
-extern void propDelete(void *prop);
 
 CartridgeGroup cartridge_groups[1] __attribute__((section(".data"))) = {{0}};
 
@@ -44,7 +43,7 @@ void cartridgesEnd(void)
 		for (j = 0; j < 10; j++) {
 			Cartridge *c = &cartridge_groups[i].items[j];
 			if (c->prop) {
-				propDelete(c->prop);
+				cartridgePropDelete(c->prop);
 				c->prop = 0;
 			}
 		}
@@ -89,7 +88,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
         {
             CartridgeProp *old = (group->items + group->next)->prop;
             if (old) {
-                propDelete(old);
+                cartridgePropDelete(old);
                 (group->items + group->next)->prop = 0;
             }
         }
@@ -253,7 +252,7 @@ void cartridgesTick(void) {
                 Cartridge *old = &group->items[group->next];
                 group->num--;
                 if (old->prop) {
-                    propDelete(old->prop);
+                    cartridgePropDelete(old->prop);
                     group->items[group->next].prop = 0;
                 }
                 if (++group->next >= 10) group->next = 0;

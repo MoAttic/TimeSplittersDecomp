@@ -68,4 +68,7 @@ extern UnlockDef unlock_botset5;
 extern UnlockDef unlock_botset6;
 extern UnlockDef unlock_botset7;
 extern UnlockDef unlock_challengemode;
+
+extern UnlockStoryEntry unlockStorydata[] __asm__("storydata");
+
 #endif

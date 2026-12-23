@@ -90,7 +90,7 @@ Returns: The box, or null when the page has none with that id.
 void frontControlsTick(int player);
 ```
 
-Reads one player's controller and turns it into front end movement and button events.
+Reads one player's controller and turns it into frontFront end movement and button events.
 
 Parameters:
 
@@ -102,7 +102,7 @@ Parameters:
 void frontMouseTick(void);
 ```
 
-Moves the front end pointer from the stick with a speed that builds up while held.
+Moves the frontFront end pointer from the stick with a speed that builds up while held.
 
 ### frontFocusTick
 
@@ -122,7 +122,7 @@ Parameters:
 void frontRestart(void);
 ```
 
-Clears the page stacks of all four front end players.
+Clears the page stacks of all four frontFront end players.
 
 ### frontReset
 
@@ -130,7 +130,7 @@ Clears the page stacks of all four front end players.
 void frontReset(void);
 ```
 
-Clears the front end state and links each player to its page storage.
+Clears the frontFront end state and links each player to its page storage.
 
 ### frontSet
 
@@ -138,7 +138,7 @@ Clears the front end state and links each player to its page storage.
 void frontSet(int idx);
 ```
 
-Selects the front end of a player as the current one.
+Selects the frontFront end of a player as the current one.
 
 Parameters:
 
@@ -150,7 +150,7 @@ Parameters:
 FrontDef *frontGet(int idx);
 ```
 
-Gets the front end of a player.
+Gets the frontFront end of a player.
 
 Parameters:
 
@@ -164,7 +164,7 @@ Returns: Front end state of that player.
 void frontTick(void);
 ```
 
-Per frame update of the current front end, handling page changes, input and box ticks.
+Per frame update of the current frontFront end, handling page changes, input and box ticks.
 
 ### frontGfx
 
@@ -172,7 +172,7 @@ Per frame update of the current front end, handling page changes, input and box 
 void frontGfx(void);
 ```
 
-Draws the pages and boxes of the current front end.
+Draws the pages and boxes of the current frontFront end.
 
 ### frontEnd
 
@@ -180,7 +180,7 @@ Draws the pages and boxes of the current front end.
 void frontEnd(void);
 ```
 
-Clears the page stacks of all four front end players at the end of the level.
+Clears the page stacks of all four frontFront end players at the end of the level.
 
 ### frontPageSet
 
@@ -188,7 +188,7 @@ Clears the page stacks of all four front end players at the end of the level.
 void frontPageSet(int idx, PageDef *page);
 ```
 
-Requests a page change for the current front end.
+Requests a page change for the current frontFront end.
 
 Parameters:
 

@@ -237,4 +237,12 @@ typedef struct {
     CalModel *model;
 } CalOb;
 
+typedef struct {
+    void *p0;
+    void *p4;
+    int flag;
+    int idx;
+    int arg;
+} Skeleton;
+
 #endif

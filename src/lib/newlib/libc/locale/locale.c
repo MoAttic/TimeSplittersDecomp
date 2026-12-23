@@ -6,7 +6,6 @@ struct _reent {
 };
 struct lconv;
 
-extern struct _reent *_impure_ptr __attribute__((section(".data")));
 
 #include "../../../../../include/mm_files.h"
 
@@ -31,12 +30,12 @@ struct lconv *_localeconv_r(struct _reent *r)
 
 char *setlocale(int category, const char *locale)
 {
-	return _setlocale_r(_impure_ptr, category, locale);
+	return _setlocale_r(locale_impure_ptr, category, locale);
 }
 
 struct lconv *localeconv(void)
 {
-	return _localeconv_r(_impure_ptr);
+	return _localeconv_r(locale_impure_ptr);
 }
 
 __asm__(".include \"asm/data/lib/newlib/libc/locale/locale.c.0/data.s\"");

@@ -72,6 +72,22 @@ struct MenusFrontDef
 
 No docblock yet.
 
+### struct menusMenuChoice
+
+```c
+struct menusMenuChoice
+```
+
+No docblock yet.
+
+### struct MenuVariable
+
+```c
+struct MenuVariable
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

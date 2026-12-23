@@ -3,17 +3,8 @@
 #include "../../../include/glue.h"
 #include "../../../include/intr.h"
 #include "../../../include/libc_stdio.h"
-struct gs_params {
-	short interlace;
-	short video;
-	short frame;
-	short output;
-	int mode;
-	int handler;
-};
 
 #ifdef OBJECT_0
-extern struct gs_params *sceGsGetGParam(void);
 
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 {
@@ -54,7 +45,6 @@ void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 	}
 }
 
-extern struct gs_params params __asm__("gp.6");
 
 struct gs_params *sceGsGetGParam(void)
 {
@@ -71,8 +61,6 @@ __asm__(".pushsection .rodata\n.globl drawTimeout\ndrawTimeout = . - 48\n.popsec
 #endif
 
 #ifdef OBJECT_1
-typedef unsigned int quadword __attribute__((mode(TI)));
-extern quadword init_vif_regs[2] __asm__("init_vif_regs.3");
 
 void sceGsResetPath(void)
 {
@@ -100,7 +88,6 @@ __asm__(".include \"asm/data/lib/sce/graphdev.c.1/data.s\"");
 
 #ifdef OBJECT_2
 #include "../../../include/sce_gs.h"
-typedef unsigned int quadword __attribute__((mode(TI)));
 
 /* Interleave the sign extensions and saves of the EE argument registers. */
 __asm__(".macro sll r3,a3,b3\n.purgem sll\nsll \\r3,\\a3,\\b3\n.macro sll r2,a2,b2\n"
@@ -343,11 +330,10 @@ int sceGsSwapDBuff(char *buffers, int frame)
 #endif
 
 #ifdef OBJECT_4
-extern struct gs_params *sceGsGetGParam(void);
 
 int sceGsSyncV(void)
 {
-	struct gs_params *params = sceGsGetGParam();
+	struct gs_params *params = graphdevSceGsGetGParam();
 
 	if (!params->mode) {
 		VSync();
@@ -479,7 +465,6 @@ __asm__(".include \"asm/data/lib/sce/graphdev.c.5/rodata.s\"");
 
 #ifdef OBJECT_6
 typedef unsigned long long gs_word;
-typedef unsigned int quadword __attribute__((mode(TI)));
 
 #ifdef VERSION_US_2_0
 /* US 2.0 pools the switch table and both diagnostics in the first object. */
@@ -705,7 +690,6 @@ int sceGsGetIMR(void)
 #endif
 
 #ifdef OBJECT_10
-extern struct gs_params *sceGsGetGParam(void);
 typedef unsigned long long gs_word;
 
 #ifdef VERSION_US_2_0
@@ -716,7 +700,7 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 {
 	register int dx __asm__("$20") = arg_dx;
 	register int dy __asm__("$18") = arg_dy;
-	struct gs_params *p = sceGsGetGParam();
+	struct gs_params *p = graphdevSceGsGetGParam();
 	register int scale __asm__("$2");
 
 	register int vert __asm__("$3"), field __asm__("$6"), horiz __asm__("$5");
@@ -850,13 +834,12 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 #endif
 
 #ifdef OBJECT_11
-extern struct gs_params *sceGsGetGParam(void);
 
 #define GS_REG(address) (*(volatile unsigned long long *)(address))
 
 void sceGsPutDispEnv(const unsigned long long *env)
 {
-	if (sceGsGetGParam()->output == 1) {
+	if (graphdevSceGsGetGParam()->output == 1) {
 		GS_REG(0x12000000) = env[0];
 		GS_REG(0x12000070) = env[2];
 		GS_REG(0x12000080) = env[3];
@@ -873,11 +856,10 @@ void sceGsPutDispEnv(const unsigned long long *env)
 #endif
 
 #ifdef OBJECT_12
-extern struct gs_params *sceGsGetGParam(void);
 
 short sceGszbufaddr(short format, short width, short height)
 {
-	struct gs_params *params = sceGsGetGParam();
+	struct gs_params *params = graphdevSceGsGetGParam();
 	int cols = (width + 63) / 64;
 	int rows;
 
@@ -893,7 +875,6 @@ short sceGszbufaddr(short format, short width, short height)
 #endif
 
 #ifdef OBJECT_13
-extern short sceGszbufaddr(short format, short width, short height);
 typedef unsigned long long gs_word;
 
 int sceGsSetDefDrawEnv(gs_word *env, short format, short width, short height, short test, short zformat)
@@ -902,9 +883,9 @@ int sceGsSetDefDrawEnv(gs_word *env, short format, short width, short height, sh
 	env[0] = ((gs_word)(((width + 63) >> 6) & 63) << 16) | ((gs_word)(format & 15) << 24);
 	env[3] = 78;
 	if (!test)
-		env[2] = (gs_word)sceGszbufaddr(format, width, height) | ((gs_word)(zformat & 15) << 24) | (1ULL << 32);
+		env[2] = (gs_word)graphdevSceGszbufaddr(format, width, height) | ((gs_word)(zformat & 15) << 24) | (1ULL << 32);
 	else
-		env[2] = (gs_word)sceGszbufaddr(format, width, height) | ((gs_word)(zformat & 15) << 24);
+		env[2] = (gs_word)graphdevSceGszbufaddr(format, width, height) | ((gs_word)(zformat & 15) << 24);
 	env[5] = 24;
 	env[4] = ((2048ULL - (short)(width >> 1)) << 4) | ((2048ULL - (short)(height >> 1)) << 36);
 	env[7] = 64;
@@ -962,9 +943,7 @@ int sceGsSetDefClear(gs_word *env, short test, short x, short y, short w, short 
 #endif
 
 #ifdef OBJECT_15
-#ifdef VERSION_US_2_0
-extern const char drawTimeout[];
-#else
+#ifndef VERSION_US_2_0
 #define drawTimeout "sceGsPutDrawEnv: DMA Ch.2 does not terminate\r\n"
 #endif
 

@@ -11,7 +11,6 @@ struct mem_info {
 	int reserved;
 };
 
-extern int ttyinit __attribute__((section(".data")));
 #include "../../../include/tty.h"
 
 void VSync(void)
@@ -95,7 +94,6 @@ int lseek(int fd, int offset, int whence)
 	return -1;
 }
 
-extern char *heap_ptr __asm__("heap_ptr.27") __attribute__((section(".data")));
 
 char *sbrk(int incr)
 {

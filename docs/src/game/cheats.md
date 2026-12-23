@@ -8,14 +8,6 @@ Source: `src/game/cheats.c`
 
 ## Data
 
-### struct UnlockDef
-
-```c
-struct UnlockDef
-```
-
-No docblock yet.
-
 ### struct CheatDef
 
 ```c

@@ -1,6 +1,5 @@
 #include "../../../../../include/libc_stdlib.h"
 struct _reent { int error; };
-extern struct _reent *_impure_ptr __attribute__((section(".data")));
 
 unsigned long _strtoul_r(struct _reent *r, const char *text, char **end, int base)
 {
@@ -54,5 +53,5 @@ unsigned long _strtoul_r(struct _reent *r, const char *text, char **end, int bas
 
 unsigned long strtoul(const char *s, char **end, int base)
 {
-	return _strtoul_r(_impure_ptr, s, end, base);
+	return _strtoul_r(strtoul_impure_ptr, s, end, base);
 }

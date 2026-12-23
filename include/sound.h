@@ -43,4 +43,7 @@ extern int tickframenum;
 
 extern u8 sounds[];
 
+extern SoundPlayer *soundPlayers __asm__("players");
+extern SoundPlayer *soundCurrentplayer __asm__("currentplayer");
+
 #endif

@@ -10,7 +10,6 @@ struct exception {
 	int err;
 };
 
-extern const int __fdlib_version __attribute__((section(".rodata")));
 
 double atan2(double y, double x)
 {

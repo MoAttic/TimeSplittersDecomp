@@ -3,7 +3,6 @@
 #include "../../../include/libc_stdio.h"
 
 #include "../../../include/sifcmd.h"
-extern int CreateSema(struct sema_params *params);
 
 struct read_mode;
 

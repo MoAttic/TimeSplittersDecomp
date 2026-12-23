@@ -11,8 +11,6 @@
 
 
 
-extern void *chrinfo;
-extern int curgameparms[];
 
 
 #ifdef VERSION_EU
@@ -56,14 +54,14 @@ void chrReset(void);
  */
 void chrRestart(void) {
     int n = (lvlevelnum == 102) ? 4 : 108;
-    memset(chrinfo, 0, n * 4624);
+    memset(chrChrinfo, 0, n * 4624);
 }
 /**
  * Allocates the character table and clears it.
  */
 void chrReset(void) {
     int n = (lvlevelnum == 102) ? 4 : 108;
-    chrinfo = memAlloc(n * 4624, 1);
+    chrChrinfo = memAlloc(n * 4624, 1);
     chrRestart();
 }
 /**
@@ -71,7 +69,7 @@ void chrReset(void) {
  */
 void chrEnd(void) {
     if (!restart) {
-        chrinfo = 0;
+        chrChrinfo = 0;
     }
 }
 
@@ -113,7 +111,7 @@ float atan2f(float y, float x);
  * @param yaw Yaw, updated.
  */
 void chrAddFloorMoveToPos(int index, float *pos, float *yaw) {
-    FloorChr *chr = &((FloorChr *)chrinfo)[index];
+    FloorChr *chr = &((FloorChr *)chrChrinfo)[index];
     MovingFloor *floor = chr->floor;
     if (floor) {
         if (chr->stamp && floor->id == 310 && chr->stamp != *floor->stamp) {
@@ -983,8 +981,6 @@ __asm__(".pushsection .rodata,\"a\"\n.p2align 4\n.popsection");
 
 
 
-extern CnPad *levelpads;
-extern CnTeam teamNames[];
 __asm__(".set teamNames, teamdata - 8");
 CnProp *propNew(int model, float x, float y, float z, float angle);
 void chrRespawnCn(CnChr *c) __asm__("chrRespawn");
@@ -1017,9 +1013,9 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     if (pad < 0) {
         prop = propNew(model, x, y, z, angle);
     } else {
-        prop = propNew(model, levelpads[pad].x, levelpads[pad].y, levelpads[pad].z, levelpads[pad].angle);
+        prop = propNew(model, chrLevelpads[pad].x, chrLevelpads[pad].y, chrLevelpads[pad].z, chrLevelpads[pad].angle);
     }
-    c = &((CnChr *)chrinfo)[chrnum];
+    c = &((CnChr *)chrChrinfo)[chrnum];
     prop->type = 289;
     prop->obj->flags |= 0xc000;
     c->chrnum = chrnum;
@@ -1029,7 +1025,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     c->prop = prop;
     c->type = type;
     c->head = head;
-    if (curgameparms[18] == 7 || (curgameparms[20] & 0x100) || (curgameparms[18] == 6 && lvlevelnum == 8)) {
+    if (chrCurgameparms[18] == 7 || (chrCurgameparms[20] & 0x100) || (chrCurgameparms[18] == 6 && lvlevelnum == 8)) {
         if ((head >= 40 && head < 45) || head == 60 || head == 61 || head == 64) {
             if (c->chrnum >= lvnumplayers) {
                 c->mode = 1;
@@ -1039,13 +1035,13 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     if (head >= 79) {
         c->mode = 3;
     }
-    if (curgameparms[18] == 7 || (curgameparms[20] & 0x400)) {
+    if (chrCurgameparms[18] == 7 || (chrCurgameparms[20] & 0x400)) {
         if (head >= 69 && head < 73) {
             c->mode = 2;
         }
     }
-    if (curgameparms[20] & 1) {
-        switch (curgameparms[18]) {
+    if (chrCurgameparms[20] & 1) {
+        switch (chrCurgameparms[18]) {
         case 6:
             c->team = 5;
             break;
@@ -1110,7 +1106,7 @@ void chrRespawn(int *c) {
     RESP_INT(256) = 0;
     RESP_INT(2708) = 1;
     RESP_INT(28) = 0;
-    if (levelpads) RESP_INT(680) = closestpad(p->pos, RESP_FLOAT(12));
+    if (chrLevelpads) RESP_INT(680) = closestpad(p->pos, RESP_FLOAT(12));
     else RESP_INT(680) = 1;
     RESP_FLOAT(2832) = 0.5f;
     RESP_FLOAT(2900) = 2.5f;
@@ -1174,8 +1170,8 @@ void chrRespawn(int *c) {
     mode = RESP_INT(8);
     for (i = 19; i >= 0; --i) c[1136 + i] = 0;
     RESP_FLOAT(2964) = 0.02f;
-    __asm__("" : : "m"(RESP_FLOAT(2964)), "r"(curgameparms), "r"(6));
-    game = curgameparms[18];
+    __asm__("" : : "m"(RESP_FLOAT(2964)), "r"(chrCurgameparms), "r"(6));
+    game = chrCurgameparms[18];
     obj->words[26] = 0;
     obj->words[27] = 0;
     obj->words[28] = 0;
@@ -1491,7 +1487,6 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.01c4_01d0.s\"");
 #endif
 
 
-extern ChrTeamCol teamdata[];
 
 /**
  * Picks the team and color of a character for the level. Level 25 forces team 5.
@@ -1507,7 +1502,7 @@ void chrSelectTeam(ChrSelect *chr) {
         chr->col = (teamdata - 1)[5].col;
         return;
     }
-    switch (curgameparms[18]) {
+    switch (chrCurgameparms[18]) {
     case 6:
         goto t5;
     case 7:
@@ -1515,8 +1510,8 @@ void chrSelectTeam(ChrSelect *chr) {
         chr->col = (teamdata - 1)[5].col;
         break;
     case 1: case 2: case 3: case 4: case 5:
-        if (curgameparms[20] & 1) {
-            team = ((unsigned char *)curgameparms)[35 + idx];
+        if (chrCurgameparms[20] & 1) {
+            team = ((unsigned char *)chrCurgameparms)[35 + idx];
             chr->team = team;
             chr->col = (teamdata - 1)[team].col;
         } else {
@@ -1634,7 +1629,7 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
             setAnimSd(prop, 471, 0.0f, 1.0f);
             return;
         }
-        if (((SdPad *)levelpads)[chr->curpad].flags & 2) {
+        if (((SdPad *)chrLevelpads)[chr->curpad].flags & 2) {
             anim = 570;
             r = newrnd() % 3;
             if (r != 0) {
@@ -1778,13 +1773,13 @@ int chrCountKills(ChrLossEntry *c) {
     int sum = 0;
     int i;
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        if (((ChrLossEntry *)chrinfo)[i].team != c->team) {
+        if (((ChrLossEntry *)chrChrinfo)[i].team != c->team) {
             sum += c->losses[i];
         }
     }
-    if (curgameparms[20] & 0x10) {
+    if (chrCurgameparms[20] & 0x10) {
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            sum -= ((ChrLossEntry *)chrinfo)[i].losses[*(int *)c];
+            sum -= ((ChrLossEntry *)chrChrinfo)[i].losses[*(int *)c];
         }
     }
     return sum;
@@ -1800,7 +1795,7 @@ int chrCountLosses(int *c) {
     int sum = 0;
     int i;
     for (i = 0; i < total; i++) {
-        sum += ((ChrLossEntry *)chrinfo)[i].losses[*c];
+        sum += ((ChrLossEntry *)chrChrinfo)[i].losses[*c];
     }
     return sum;
 }
@@ -1816,10 +1811,10 @@ int teamGetScore(int team) {
     int i;
 
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        ChrScoreEntry *entries = (ChrScoreEntry *)chrinfo;
+        ChrScoreEntry *entries = (ChrScoreEntry *)chrChrinfo;
 
         if (entries[i].team == team) {
-            switch (curgameparms[18]) {
+            switch (chrCurgameparms[18]) {
             case 3:
                 score += chrCountKills(&((ChrLossEntry *)entries)[i]);
                 break;
@@ -1850,9 +1845,9 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_01f0.s\"");
 int chrGetScore(int index) {
     int score;
 
-    switch (curgameparms[18]) {
+    switch (chrCurgameparms[18]) {
     case 3:
-        score = chrCountKills(&((ChrLossEntry *)chrinfo)[index]);
+        score = chrCountKills(&((ChrLossEntry *)chrChrinfo)[index]);
         break;
     case 1:
     case 2:
@@ -1860,7 +1855,7 @@ int chrGetScore(int index) {
     case 5:
     case 6:
     case 7: {
-        const ChrScoreEntry *entry = chrinfo;
+        const ChrScoreEntry *entry = chrChrinfo;
         return (entry + index)->score;
     }
     default:

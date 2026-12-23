@@ -116,7 +116,6 @@ void replayReset(int mode, int len, unsigned char *buf, int numplayers)
 	}
 }
 
-extern int gameframe, tickframesi, updateframesi;
 
 int joyBut(int player);
 void playerprintpos(int player);
@@ -157,11 +156,11 @@ void replayTick(void)
 			if (!replayend && replayptr < (unsigned char *)replaybuf + replaybuflen) {
 				Controller *c;
 				int seed, last;
-				tickframesi = buffRemoveu8(&replayptr);
-				tickframesf = tickframesi;
+				joyTickframesi = buffRemoveu8(&replayptr);
+				tickframesf = joyTickframesi;
 				updateframesi = buffRemoveu8(&replayptr);
 				updateframesf = updateframesi;
-				gameframe = buffRemoveu32(&replayptr);
+				joyGameframe = buffRemoveu32(&replayptr);
 				last = buffRemoveu16(&replayptr);
 				c = &controllers[pad];
 				c->oldbuts = last;
@@ -179,8 +178,8 @@ void replayTick(void)
 			} else {
 				Controller *c = &controllers[pad];
 				end = 1;
-				tickframesi = 1;
-				tickframesf = tickframesi;
+				joyTickframesi = 1;
+				tickframesf = joyTickframesi;
 				updateframesf = 0.0f;
 				updateframesi = 0;
 				c->oldbuts = 0;

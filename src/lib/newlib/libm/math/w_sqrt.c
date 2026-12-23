@@ -10,7 +10,6 @@ struct exception {
 	int err;
 };
 
-extern const int __fdlib_version __attribute__((section(".rodata")));
 
 double sqrt(double x)
 {
@@ -19,18 +18,18 @@ double sqrt(double x)
 	struct exception error;
 	double result = __ieee754_sqrt(x);
 
-	if (__fdlib_version == -1 || isnan(x))
+	if (wSqrt__fdlib_version == -1 || isnan(x))
 		return result;
 	if (x < 0.0) {
 		error.type = 1;
 		error.name = name;
 		error.err = 0;
 		error.param1 = error.param2 = x;
-		if (__fdlib_version == 0)
+		if (wSqrt__fdlib_version == 0)
 			error.retval = 0.0;
 		else
 			error.retval = invalid;
-		if (__fdlib_version == 2 || !matherr(&error))
+		if (wSqrt__fdlib_version == 2 || !matherr(&error))
 			*__errno() = 33;
 		if (error.err)
 			*__errno() = error.err;

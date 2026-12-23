@@ -68,6 +68,6 @@ Registers the 21 built in tiles of the tile set, fixes up their level row pointe
 
 ## Related
 
-- Uses: [mm_tiles_layout](../../include/mm_tiles_layout.md)
+- Uses: [game_libc](../../include/game_libc.md), [mm_tiles_layout](../../include/mm_tiles_layout.md)
 - Used By: none
 - Related Blobs: none

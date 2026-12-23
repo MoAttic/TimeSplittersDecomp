@@ -40,4 +40,9 @@ extern Box boxes[512];
 extern Page pages[16];
 extern float speed_x __asm__("speed_x.109");
 extern float speed_y __asm__("speed_y.110");
+
+extern unsigned int frontFptodp(float f) __asm__("fptodp");
+extern char *frontVafmt(const char *fmt, ...) __asm__("vafmt");
+extern FrontDef *frontFront __asm__("front");
+
 #endif

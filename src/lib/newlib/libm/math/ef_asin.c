@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_math.h"
-extern float absolute(float x) __asm__("fabsf");
 
 float __ieee754_asinf(float x)
 {
@@ -36,7 +35,7 @@ float __ieee754_asinf(float x)
 		w = p / q;
 		return x + x * w;
 	}
-	w = 1.0f - absolute(x);
+	w = 1.0f - efAsinAbsolute(x);
 	t = w * 0.5f;
 	p = t * (1.6666667163e-1f + t * (-3.2556581497e-1f + t * (2.0121252537e-1f +
 	       t * (-4.0055535734e-2f + t * (7.9153501429e-4f + t * 3.4793309169e-5f)))));

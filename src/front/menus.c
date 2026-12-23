@@ -27,7 +27,6 @@
 #include "../../include/menus.h"
 
 #include "../../include/fx.h"
-extern MenusBox *frontGetBox(MenusPage *p, unsigned short id);
 
 /**
  * Initializes a front end box.
@@ -124,19 +123,8 @@ void drawSlider(int x, int y, int value, int max, int enabled)
 		dlFillRectangle(x, y, right, bottom, 64);
 }
 
-typedef struct {
-	int value, label;
-} MenuChoice;
 
-typedef struct {
-	int value, min, max, flags;
-	MenuChoice *choices;
-	void (*onchange)(void *, int);
-	char *suffix;
-	int right, leftOffset, rightOffset;
-} MenuVariable;
 
-extern char *gvGetStringValue(MenuVariable *);
 
 
 
@@ -172,7 +160,7 @@ void drawMenuitem(void *arg) {
 	fg = (it->flags & 0x40) ? 0x1e1e1e80 : menuitem_fgcol;
 	bg = (it->flags & 0x40) ? 64 : menuitem_bgcol;
 	old = 0;
-	str = gvGetStringValue(var);
+	str = menusGvGetStringValue(var);
 	if (it->flags & 0x100) old = textSelect(menuitem_bigfont);
 	if (!var->right) {
 		right = (unsigned short)b->x;
@@ -198,7 +186,7 @@ void drawMenuitem(void *arg) {
 #ifdef VERSION_US_1_1
 					int w = textWidth((char *)var->choices[i].label);
 #else
-					int w = textWidth(gvGetStringValue(var));
+					int w = textWidth(menusGvGetStringValue(var));
 #endif
 					if (w > width) width = w;
 					found |= var->choices[i].value == var->value;
@@ -489,7 +477,7 @@ void menuitemSelect(MenusMenu *m, unsigned short id) {
  * @param p MenusPage to read.
  */
 void menuitemHighlight(MenusPage *p) {
-	MenusBox *b = frontGetBox(p, p->curbox);
+	MenusBox *b = menusFrontGetBox(p, p->curbox);
 	if (b) {
 		highlightitem[front->index] = b->item;
 	} else {

@@ -16,14 +16,6 @@ struct LvChunk
 
 No docblock yet.
 
-### struct LvItemDef
-
-```c
-struct LvItemDef
-```
-
-No docblock yet.
-
 ### struct TileRef
 
 ```c
@@ -36,22 +28,6 @@ No docblock yet.
 
 ```c
 struct TileProp
-```
-
-No docblock yet.
-
-### struct LvGunCombo
-
-```c
-struct LvGunCombo
-```
-
-No docblock yet.
-
-### struct LvPad
-
-```c
-struct LvPad
 ```
 
 No docblock yet.

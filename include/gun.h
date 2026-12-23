@@ -43,4 +43,8 @@ extern unsigned int selectedcheats;
 extern unsigned int allowedcheats;
 extern ComboPair guncombos[];
 extern PartsInfo partInfo[] __asm__("guns");
+
+extern GunInfo gunGuns[] __asm__("guns");
+extern float gunG_SinTable[] __asm__("g_SinTable");
+
 #endif

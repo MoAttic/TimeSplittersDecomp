@@ -14,4 +14,15 @@ long long __muldi3(long long x, long long y);
 long long __fixdfdi(double value);
 void _exit(int status);
 
+#ifdef OBJECT_0
+typedef void (*initializer)(void);
+#endif
+
+#ifdef OBJECT_0
+extern initializer __DTOR_LIST__[];
+#endif
+#ifdef OBJECT_0
+extern initializer __CTOR_LIST__[];
+#endif
+
 #endif

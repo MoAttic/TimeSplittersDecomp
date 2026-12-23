@@ -40,4 +40,25 @@ typedef struct {
 	int stats[701];
 } Signon;
 
+typedef struct {
+	int val;
+	int disp_val;
+} signonGVDisp;
+typedef struct {
+	int played;
+	int score;
+} StatsChallenge;
+typedef struct {
+	int count;
+	int time;
+	unsigned int solo[3];
+	unsigned int coop[3];
+	int kills;
+} StatsLevel;
+typedef struct {
+	int totals[80];
+	StatsLevel levels[30];
+	StatsChallenge challenges[27];
+} StatsData;
+
 #endif

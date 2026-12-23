@@ -2,7 +2,6 @@
 #include "../../../include/ps2regs.h"
 /* VU0 macro mode uses the vector registers directly. The compiler supplies
  * the operands and the assembler places the store in the return slot. */
-typedef float Vector[4];
 typedef int IntVector[4];
 typedef Vector Matrix[4];
 
@@ -223,7 +222,6 @@ void sceVu0UnitMatrix(Matrix out)
 
 /* VU0 receives the reduced angle in vf6 and returns sine and cosine in vf4.
  * The four coefficients weight the odd powers from nine down to three. */
-extern Vector S5432;
 
 void _sceVu0ecossin(void)
 {

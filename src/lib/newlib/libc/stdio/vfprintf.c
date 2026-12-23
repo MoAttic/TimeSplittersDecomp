@@ -4,7 +4,6 @@ struct VfprintfReent;
 #include "../../../../../include/locale.h"
 #include "../../../../../include/vfprintf.h"
 
-extern struct VfprintfReent *_impure_ptr __attribute__((section(".data")));
 #include "../../../../../include/findfp.h"
 #include "../../../../../include/libc_stdio.h"
 
@@ -24,7 +23,6 @@ struct uio {
 #define __sprint __sprint__002e6b10
 #define __sbprintf __sbprintf__002e6b58
 #endif
-extern int _vfiprintf_r(struct VfprintfReent *r, VfprintfFILE *fp, const char *format, char *args);
 #define FORMAT vfiprintf
 #define FORMAT_R _vfiprintf_r
 #else
@@ -35,7 +33,6 @@ extern int _vfiprintf_r(struct VfprintfReent *r, VfprintfFILE *fp, const char *f
 #define __sprint __sprint__002e7858
 #define __sbprintf __sbprintf__002e78a0
 #endif
-extern int _vfprintf_r(struct VfprintfReent *r, VfprintfFILE *fp, const char *format, char *args);
 #define FORMAT vfprintf
 #define FORMAT_R _vfprintf_r
 #endif
@@ -86,7 +83,7 @@ int vfprintf(VfprintfFILE *fp, const char *format, char *args)
 	register const char *fmt __asm__("$17") = format;
 
 	if (!fp->data) {
-		fp->data = _impure_ptr;
+		fp->data = vfprintf_impure_ptr;
 		__asm__(".p2align 3");
 	}
 	if (!fp->data->sdidinit)
@@ -135,7 +132,6 @@ typedef unsigned int size_t;
 typedef char *va_list;
 #define va_arg(a, t) (*(t *)((a += 8) - 8))
 
-extern int __mb_cur_max __attribute__((section(".data")));
 #include "../../../../../include/libc_stdlib.h"
 #include "../../../../../include/mm_files.h"
 typedef unsigned long u_long;
@@ -311,7 +307,7 @@ int _vfprintf_r(struct VfprintfReent *data, VfprintfFILE *fp, const char *fmt0, 
 	 */
 	for (;;) {
 		cp = fmt;
-		while ((n = _mbtowc_r(_impure_ptr, &wc, fmt, __mb_cur_max, &state)) > 0) {
+		while ((n = _mbtowc_r(vfprintf_impure_ptr, &wc, fmt, __mb_cur_max, &state)) > 0) {
 			fmt += n;
 			if (wc == '%') {
 				fmt--;

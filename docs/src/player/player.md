@@ -26,7 +26,7 @@ Debug position print hook. It does nothing in this build.
 void playerSetWindow(PlayerWin *w);
 ```
 
-Sets a player's screen rectangle from the number of local players. One player gets the full screen, two split it in half vertically, three or four split it into quarters.
+Sets a player's screen rectangle from the number of local playerPlayers. One player gets the full screen, two split it in half vertically, three or four split it into quarters.
 
 Parameters:
 
@@ -58,7 +58,7 @@ Parameters:
 
 - `player`: Player to place.
 
-Note: Quirk: players beyond the pad count are lined up at the origin. Level 6 forces z to 4.
+Note: Quirk: playerPlayers beyond the pad count are lined up at the origin. Level 6 forces z to 4.
 
 ### playerPreload
 
@@ -66,7 +66,7 @@ Note: Quirk: players beyond the pad count are lined up at the origin. Level 6 fo
 void playerPreload(void);
 ```
 
-Preloads what the players need. It loads the sky prop, one character model per local player and the four team marker props 427 to 430.
+Preloads what the playerPlayers need. It loads the sky prop, one character model per local player and the four team marker props 427 to 430.
 
 ### playerSetControls
 
@@ -94,7 +94,7 @@ Resets every local player for a level restart. It rebuilds the player state from
 void playerReset(void);
 ```
 
-Allocates the player array and one 1296 byte buffer per player, then restarts the players.
+Allocates the player array and one 1296 byte buffer per player, then restarts the playerPlayers.
 
 ### playerClearGuns
 

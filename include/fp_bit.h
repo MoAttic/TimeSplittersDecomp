@@ -13,4 +13,16 @@ float __negsf2(float x);
 float __make_fp(unsigned int category, int sign, int exponent, unsigned int fraction);
 double fptodp(float x);
 
+typedef struct {
+	unsigned int category;
+	int sign;
+	int exponent;
+	unsigned int fraction;
+} fpBitParts;
+
+extern float __pack_f(fpBitParts *value);
+extern void __unpack_f(const float *value, fpBitParts *out);
+extern int __fpcmp_parts_f(fpBitParts *left, fpBitParts *right);
+extern double fpBit__make_dp(unsigned int category, int sign, int exponent, unsigned long long fraction) __asm__("__make_dp");
+
 #endif

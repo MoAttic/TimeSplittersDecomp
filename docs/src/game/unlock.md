@@ -8,13 +8,7 @@ Source: `src/game/unlock.c`
 
 ## Data
 
-### struct UnlockStoryEntry
-
-```c
-struct UnlockStoryEntry
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

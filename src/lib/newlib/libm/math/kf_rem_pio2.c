@@ -1,6 +1,5 @@
 #include "../../../../../include/libm_math.h"
 #include "../../../../../include/libm_common.h"
-extern float integral(float) __asm__("floorf");
 
 int __kernel_rem_pio2f(float *x, float *y, int e0, int nx, int prec, const int *digits)
 {

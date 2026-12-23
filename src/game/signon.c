@@ -1,15 +1,11 @@
 #include "../../include/signon.h" /* TimeSplitters (USA) v2.00, game/signon.c. */
-typedef struct {
-	int val;
-	int disp_val;
-} GVDisp;
 #include "../../include/game_libc.h"
 typedef struct {
 	int value;
 	int min;
 	int max;
 	int flags;
-	GVDisp *disp;
+	signonGVDisp *disp;
 	void (*onchange)(void *, int);
 	int fmtArg;
 	int unk1c;
@@ -33,7 +29,6 @@ typedef struct {
 
 
 
-extern GVDisp disp_yesno[];
 #include "../../include/mm_files.h"
 
 #include "../../include/fx.h"
@@ -87,23 +82,6 @@ typedef struct {
 	int limit;
 	int type;
 } StatsScoreCond;
-typedef struct {
-	int count;
-	int time;
-	unsigned int solo[3];
-	unsigned int coop[3];
-	int kills;
-} StatsLevel;
-typedef struct {
-	int played;
-	int score;
-} StatsChallenge;
-typedef struct {
-	int totals[80];
-	StatsLevel levels[30];
-	StatsChallenge challenges[27];
-} StatsData;
-extern StatsData statsTotal __asm__("multiplayer_gamestatus");
 StatsScoreCond *challengeGetScoreCondition(int idx);
 void cheatsUpdate(void);
 
@@ -210,7 +188,6 @@ int *statsGetPlayer(int idx) {
 }
 
 
-extern void statsLifeReset(void *life);
 
 /**
  * Debug hook that walks the stats, with no output.
@@ -255,9 +232,9 @@ void statsNew(int *stats) {
 		s->pairs[i][0] = 0;
 		s->pairs[i][1] = 0;
 	}
-	statsLifeReset(s->life[0]);
-	statsLifeReset(s->life[1]);
-	statsLifeReset(s->life[2]);
+	signonStatsLifeReset(s->life[0]);
+	signonStatsLifeReset(s->life[1]);
+	signonStatsLifeReset(s->life[2]);
 }
 
 /**
@@ -591,7 +568,7 @@ int signonGet(int idx) {
 	return playersignon[idx];
 }
 
-GameVar gv_autosave = { 1, 0, 1, 0, disp_yesno, 0, 0, 0, 0, 0 };
+GameVar gv_autosave = { 1, 0, 1, 0, signonDisp_yesno, 0, 0, 0, 0, 0 };
 SignonInfo signoninfo[144] = { { 0 } };
 
 __asm__(

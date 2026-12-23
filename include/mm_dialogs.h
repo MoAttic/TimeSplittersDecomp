@@ -124,4 +124,11 @@ extern int button_text[];
 extern unsigned short mmDialogsPadactcuritem __asm__("padactcuritem");
 extern ZtObj *mmDialogsZoomtileobj __asm__("zoomtileobj");
 
+#ifdef VERSION_US_1_1
+extern char *mmDialogsEditmode_desc[] __asm__("editmode_desc");
+#endif
+#if !(defined(VERSION_US_1_1))
+extern short mmDialogsEditmode_desc[] __asm__("editmode_desc");
+#endif
+
 #endif

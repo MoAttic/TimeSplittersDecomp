@@ -1,12 +1,4 @@
 #include "../../include/text.h" /* TimeSplitters (USA) v2.00, text/text.c. */
-typedef struct {
-	void *entries;
-	void *extra;
-	void *grid;
-	int height;
-	int texnum;
-	int linesize;
-} Font;
 #include "../../include/boss.h"
 #include "../../include/text_layout.h"
 #include "../../include/dl.h"
@@ -16,20 +8,13 @@ typedef struct {
 } FontChar;
 #include "../../include/lv.h"
 
-typedef struct {
-	unsigned int pad0;
-	TextTexBufEntry *entries;
-} TextTexBuf;
-
-
-extern void preloadAddTexName(const char *name, void *arg);
-extern TexInfo *preloadGetTexName(const char *name);
 
 
 
 
 
-extern TextTexBuf *thistexbuf;
+
+
 void textSize(int *w, int *h, const char *s);
 void textPrint(int *px, int *py, const char *s, int col);
 int getXOffset(const char *s);
@@ -51,10 +36,9 @@ int getXOffset(const char *s);
 
 
 
-extern Font *curfont;
 
 
-Font fonts[5] = {
+textFont fonts[5] = {
 	{ h09font, defaultfontextra, defaultgrid, 16, -1, 16 },
 	{ h07font, defaultfontextra, defaultgrid, 12, -1, 13 },
 	{ newsfont, newsfontextra, newsgrid, 16, -1, 20 },
@@ -109,7 +93,7 @@ __asm__(
 #elif defined(VERSION_US_1_1)
 int h09fontentries = 0x60;
 int h07fontentries = 0x60;
-Font *curfont __attribute__((section(".sdata"))) = fonts;
+textFont *curfont __attribute__((section(".sdata"))) = fonts;
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.globl done.96\n"
@@ -123,7 +107,7 @@ __asm__(
 #else
 int h09fontentries = 0x60;
 int h07fontentries = 0x60;
-Font *curfont __attribute__((section(".sdata"))) = 0;
+textFont *curfont __attribute__((section(".sdata"))) = 0;
 char *s_font07 = "host0:textures/misc/font07.qpm";
 char *s_newsfont = "host0:textures/misc/newsfont.qpm";
 char *s_font09 = "host0:textures/misc/font09.qpm";
@@ -155,20 +139,20 @@ __asm__(
  */
 void textPreload(void) {
 #ifdef VERSION_US_1_1
-	preloadAddTexName("host0:textures/misc/font07.qpm", 0);
-	preloadAddTexName("host0:textures/misc/newsfont.qpm", 0);
+	textPreloadAddTexName("host0:textures/misc/font07.qpm", 0);
+	textPreloadAddTexName("host0:textures/misc/newsfont.qpm", 0);
 	if (lvlevelnum != 104) {
-		preloadAddTexName("host0:textures/misc/font09.qpm", 0);
-		preloadAddTexName("host0:textures/misc/squarefont.qpm", 0);
-		preloadAddTexName("host0:textures/misc/itckabelfont.qpm", 0);
+		textPreloadAddTexName("host0:textures/misc/font09.qpm", 0);
+		textPreloadAddTexName("host0:textures/misc/squarefont.qpm", 0);
+		textPreloadAddTexName("host0:textures/misc/itckabelfont.qpm", 0);
 	}
 #else
-	preloadAddTexName(s_font07, 0);
-	preloadAddTexName(s_newsfont, 0);
-	preloadAddTexName(s_squarefont, 0);
+	textPreloadAddTexName(s_font07, 0);
+	textPreloadAddTexName(s_newsfont, 0);
+	textPreloadAddTexName(s_squarefont, 0);
 	if (lvlevelnum != 104) {
-		preloadAddTexName(s_font09, 0);
-		preloadAddTexName(s_itckabelfont, 0);
+		textPreloadAddTexName(s_font09, 0);
+		textPreloadAddTexName(s_itckabelfont, 0);
 	}
 #endif
 }
@@ -178,27 +162,27 @@ void textPreload(void) {
  */
 void textRestart(void) {
 #ifdef VERSION_US_1_1
-	fonts[1].texnum = preloadGetTexName("host0:textures/misc/font07.qpm")->texnum;
-	fonts[2].texnum = preloadGetTexName("host0:textures/misc/newsfont.qpm")->texnum;
+	fonts[1].texnum = textPreloadGetTexName("host0:textures/misc/font07.qpm")->texnum;
+	fonts[2].texnum = textPreloadGetTexName("host0:textures/misc/newsfont.qpm")->texnum;
 	if (lvlevelnum != 104) {
-		fonts[0].texnum = preloadGetTexName("host0:textures/misc/font09.qpm")->texnum;
-		fonts[3].texnum = preloadGetTexName("host0:textures/misc/squarefont.qpm")->texnum;
-		fonts[4].texnum = preloadGetTexName("host0:textures/misc/itckabelfont.qpm")->texnum;
+		fonts[0].texnum = textPreloadGetTexName("host0:textures/misc/font09.qpm")->texnum;
+		fonts[3].texnum = textPreloadGetTexName("host0:textures/misc/squarefont.qpm")->texnum;
+		fonts[4].texnum = textPreloadGetTexName("host0:textures/misc/itckabelfont.qpm")->texnum;
 	}
 	fontflags = 0;
 	textSelect(1);
 #else
-	fonts[1].texnum = preloadGetTexName(s_font07)->texnum;
-	fonts[2].texnum = preloadGetTexName(s_newsfont)->texnum;
-	fonts[3].texnum = preloadGetTexName(s_squarefont)->texnum;
+	fonts[1].texnum = textPreloadGetTexName(s_font07)->texnum;
+	fonts[2].texnum = textPreloadGetTexName(s_newsfont)->texnum;
+	fonts[3].texnum = textPreloadGetTexName(s_squarefont)->texnum;
 	if (lvlevelnum != 104) {
-		fonts[0].texnum = preloadGetTexName(s_font09)->texnum;
-		fonts[4].texnum = preloadGetTexName(s_itckabelfont)->texnum;
+		fonts[0].texnum = textPreloadGetTexName(s_font09)->texnum;
+		fonts[4].texnum = textPreloadGetTexName(s_itckabelfont)->texnum;
 	}
 	fontcaps_texnum = fonts[3].texnum;
 	fontflags = 0;
 	textSelect(1);
-	curfont = fonts;
+	textCurfont = fonts;
 #endif
 }
 
@@ -261,12 +245,12 @@ void textEnd(void) {
 /**
  * Selects the current font.
  *
- * @param idx Font index.
+ * @param idx textFont index.
  * @return Index of the previously selected font.
  */
 int textSelect(int idx) {
-	int prev = curfont - fonts;
-	curfont = &fonts[idx];
+	int prev = textCurfont - fonts;
+	textCurfont = &fonts[idx];
 	return prev;
 }
 
@@ -276,11 +260,6 @@ typedef struct {
 	int offset;
 } FontExtra;
 
-#ifndef VERSION_US_1_1
-
-
-
-#endif
 
 /**
  * Gets the kerning adjustment of the font for the first characters of a string.
@@ -294,7 +273,7 @@ int getXOffset(const char *s)
 {
 	int c0, c1, row, col;
 	int offset = 0;
-	Font *f = curfont;
+	textFont *f = textCurfont;
 	FontExtra *extra = (FontExtra *)f->extra;
 #ifndef VERSION_US_1_1
 	if ((unsigned char)s[0] & 0x80)
@@ -325,7 +304,7 @@ int getXOffset(const char *s)
 					col = extra[next].col;
 #ifndef VERSION_US_1_1
 					index = row * 11 + col;
-					grid = (int *)curfont->grid;
+					grid = (int *)textCurfont->grid;
 					if ((unsigned int)index < 121)
 						offset += grid[index];
 #else
@@ -389,7 +368,7 @@ void textPrint(int *px, int *py, const char *str, int col)
 {
 	const unsigned char *s = (const unsigned char *)str;
 	int x = *px, y = *py;
-	FontChar *entries = curfont->entries;
+	FontChar *entries = textCurfont->entries;
 	int shift = fontflags & 1;
 	int zb, dither;
 #ifdef VERSION_EU
@@ -406,7 +385,7 @@ void textPrint(int *px, int *py, const char *str, int col)
 	if (!(fontflags & 8))
 		dither = dlSetDitherMatrix(2);
 	zb = dlSetZB(0);
-	dlSelectTextureKick(curfont->texnum);
+	dlSelectTextureKick(textCurfont->texnum);
 
 #ifdef VERSION_US_1_1
 #define PRINT_BYTE (*s)
@@ -426,7 +405,7 @@ void textPrint(int *px, int *py, const char *str, int col)
 
 		if (PRINT_BYTE == '\n') {
 			x = *px;
-			y += curfont->height >> shift;
+			y += textCurfont->height >> shift;
 			s++;
 #ifdef VERSION_US_1_1
 			continue;
@@ -446,14 +425,14 @@ void textPrint(int *px, int *py, const char *str, int col)
 #endif
 		if (PRINT_BYTE == '^') {
 			int tex = texnum_text_gfx[*++s - '1'];
-			int w = thistexbuf->entries[tex].w;
-			int h = thistexbuf->entries[tex].h;
-			int top = curfont->height > 12 ? y + 2 : y;
+			int w = textThistexbuf->entries[tex].w;
+			int h = textThistexbuf->entries[tex].h;
+			int top = textCurfont->height > 12 ? y + 2 : y;
 			if (!(fontflags & 4)) {
 				dlSelectTextureKick(tex);
 				dlTextureRectangle(x, top, x + (w >> shift), top + (h >> (shift + 1)),
 					0, 0, w << 4, h << 4, 0x7f7f7f7f);
-				dlSelectTextureKick(curfont->texnum);
+				dlSelectTextureKick(textCurfont->texnum);
 			}
 			x += w >> shift;
 		} else {
@@ -477,10 +456,10 @@ void textPrint(int *px, int *py, const char *str, int col)
 						break;
 					case '1':
 						x += 4;
-						advance = (curfont->linesize >> shift) - 4;
+						advance = (textCurfont->linesize >> shift) - 4;
 						break;
 					default:
-						advance = curfont->linesize >> shift;
+						advance = textCurfont->linesize >> shift;
 						break;
 					}
 				} else {
@@ -498,11 +477,11 @@ void textPrint(int *px, int *py, const char *str, int col)
 #endif
 			} else if (fontflags & 2) {
 #ifdef VERSION_US_1_1
-				x += curfont->linesize >> shift;
+				x += textCurfont->linesize >> shift;
 			} else {
 				x += glyph->x2 >> shift;
 #else
-				advance = curfont->linesize >> shift;
+				advance = textCurfont->linesize >> shift;
 			} else {
 				advance = glyph->x2 >> shift;
 #endif
@@ -511,19 +490,19 @@ void textPrint(int *px, int *py, const char *str, int col)
 			if (cur_language && (*s & 0x80) && asciicaps[*s & 0x7f]) {
 				int idx = asciicaps[*s & 0x7f] - 1;
 				int u = capsinfo[idx].x;
-				int v = curfont->height > 12 ? 77 : 61;
+				int v = textCurfont->height > 12 ? 77 : 61;
 				int dy = (ch >= 'A' && ch <= 'Z') ? -1 : (1 >> shift);
 				int dx;
 				if (idx == 5 || idx == 6)
 					dy = 2;
 				dx = (advance - capsinfo[idx].w) / 2;
-				if (curfont->texnum != fontcaps_texnum)
+				if (textCurfont->texnum != fontcaps_texnum)
 					dlSelectTextureKick(fontcaps_texnum);
 				dlTextureRectangle(x + dx, y + dy, x + dx + (capsinfo[idx].w >> shift),
 					y + dy + (capsinfo[idx].h >> shift), u << 4, v << 4,
 					(u + capsinfo[idx].w) << 4, (v + capsinfo[idx].h) << 4, col);
-				if (curfont->texnum != fontcaps_texnum)
-					dlSelectTextureKick(curfont->texnum);
+				if (textCurfont->texnum != fontcaps_texnum)
+					dlSelectTextureKick(textCurfont->texnum);
 			}
 			x += advance;
 #endif
@@ -626,9 +605,9 @@ void textSize(int *w, int *h, const char *str)
 #else
 	register int y __asm__("$22"), extra __asm__("$23");
 #endif
-	FontChar *entries = curfont->entries;
+	FontChar *entries = textCurfont->entries;
 	int shift = fontflags & 1;
-	int line = curfont->height >> shift, half;
+	int line = textCurfont->height >> shift, half;
 
 	if (!s) {
 		*w = 0;
@@ -659,8 +638,8 @@ void textSize(int *w, int *h, const char *str)
 				break;
 			case '^': {
 				int tex = texnum_text_gfx[(unsigned char)*++s - '1'];
-				x += thistexbuf->entries[tex].w >> shift;
-				bottom = y + extra + ((thistexbuf->entries[tex].h >> 1) >> shift);
+				x += textThistexbuf->entries[tex].w >> shift;
+				bottom = y + extra + ((textThistexbuf->entries[tex].h >> 1) >> shift);
 				if (bottom > height)
 					height = bottom;
 				if (x - 1 > width)
@@ -690,7 +669,7 @@ void textSize(int *w, int *h, const char *str)
 						x += 6;
 						break;
 					default:
-						x += curfont->linesize >> shift;
+						x += textCurfont->linesize >> shift;
 						break;
 					}
 				} else {

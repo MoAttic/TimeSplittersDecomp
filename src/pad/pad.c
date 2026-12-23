@@ -34,7 +34,6 @@ typedef struct {
 
 
 
-extern PadGameParms curgameparms;
 
 int sprintf(char *s, const char *fmt, ...);
 void *memAlloc(int size, int align);
@@ -120,8 +119,8 @@ Route r_routes[1000] __attribute__((section(".bss")));
  */
 char *padFileInName(void) {
     if (lvlevelnum == 27 && (
-            curgameparms.gametype == 1 || curgameparms.gametype == 2 || curgameparms.gametype == 3 ||
-            curgameparms.gametype == 5 || curgameparms.gametype == 6)) {
+            padCurgameparms.gametype == 1 || padCurgameparms.gametype == 2 || padCurgameparms.gametype == 3 ||
+            padCurgameparms.gametype == 5 || padCurgameparms.gametype == 6)) {
         sprintf(padfileinname, "host0:pad/data/level%d_reduced.raw", lvlevelnum);
     } else {
         sprintf(padfileinname, "host0:pad/data/level%d.raw", lvlevelnum);
@@ -287,7 +286,6 @@ void padOneLinkGfx(void) {
 void printpadinfo(Pad *p) {
 }
 
-extern PadPlayer *currentplayer;
 float atan2f(float y, float x);
 /**
  * Fills a pad from the position and angle of the current player.
@@ -295,7 +293,7 @@ float atan2f(float y, float x);
  * @param p Pad to fill.
  */
 void generatepad(Pad *p) {
-    PadPlayer *pl = currentplayer;
+    PadPlayer *pl = padCurrentplayer;
     p->extref = -1;
     p->flags = 1;
     p->hall = curhall;
@@ -541,8 +539,6 @@ void padTogglePadFlag(Pad *p, int flag) {
 }
 
 
-typedef struct { int x0, x1, xc, w, hw, y0; } PiWindow;
-extern PiWindow window;
 
 void textPrint(int *x, int *y, char *s, int col);
 /**
@@ -553,8 +549,8 @@ void textPrint(int *x, int *y, char *s, int col);
 void padInfoGfx(Pad *p) {
     char buf[1008];
     char flags[112];
-    int x = window.x0 + 360;
-    int y = window.y0 + 60;
+    int x = padWindow.x0 + 360;
+    int y = padWindow.y0 + 60;
     padFlagsToString(p->flags, 8, flags);
     sprintf(buf, padInfoFmt, p->extref, p->pos[0], p->pos[1], p->pos[2], p->heading, flags);
     textPrint(&x, &y, buf, 0x7f7f7f7f);

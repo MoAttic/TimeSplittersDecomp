@@ -3,18 +3,6 @@
 #include "../../include/dl.h"
 #include "../../include/libm_math.h"
 #include "../../include/boss.h"
-typedef struct {
-	int x1;
-	int x2;
-	int cx;
-	int unk0c;
-	int cyPrev;
-	int y1;
-	int y2;
-	int unk1c;
-	int w;
-	int cy;
-} GuiWindow;
 #include "../../include/game_libc.h"
 typedef struct {
 	unsigned int col;
@@ -30,7 +18,6 @@ typedef struct {
 
 
 
-extern GuiWindow window;
 
 
 
@@ -361,7 +348,7 @@ void guiDrawFormattedText(unsigned char *text, int unused, int y, int font, unsi
 		}
 		s = text + i;
 		if (*s) {
-			textOutline(window.cx - textWidth((char *)s) / 2, y, (char *)s, c1, c2);
+			textOutline(guiWindow.cx - textWidth((char *)s) / 2, y, (char *)s, c1, c2);
 		}
 		i += strlen((char *)s) + 1;
 		y += (fontflags & 1) ? (guiCurfont->h >> 1) : guiCurfont->h;

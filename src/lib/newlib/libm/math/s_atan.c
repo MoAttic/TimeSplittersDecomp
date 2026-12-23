@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_math.h"
-extern double absolute(double x) __asm__("fabs");
 
 static const double high[] __attribute__((section(".rodata"))) = {
 	4.63647609000806094e-1,
@@ -73,7 +72,7 @@ double atan(double x)
 			return x;
 		id = -1;
 	} else {
-		x = absolute(x);
+		x = sAtanAbsolute(x);
 		if (magnitude < 0x3ff30000) {
 			if (magnitude < 0x3fe60000) {
 				id = 0;

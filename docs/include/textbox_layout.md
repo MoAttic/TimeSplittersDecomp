@@ -24,6 +24,14 @@ struct EditFont
 
 No docblock yet.
 
+### struct textboxWindow2
+
+```c
+struct textboxWindow2
+```
+
+No docblock yet.
+
 ## Functions
 
 None.
@@ -33,5 +41,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [src/front/textbox](../src/front/textbox.md)
+- Used By: [include/textbox](textbox.md), [src/front/textbox](../src/front/textbox.md)
 - Related Blobs: none

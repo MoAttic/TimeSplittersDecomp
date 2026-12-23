@@ -16,6 +16,14 @@ struct UngetcReent
 
 No docblock yet.
 
+### struct ungetcFILE
+
+```c
+struct ungetcFILE
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

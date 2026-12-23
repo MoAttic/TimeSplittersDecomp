@@ -176,6 +176,30 @@ struct LvPreParms
 
 No docblock yet.
 
+### struct LvItemDef
+
+```c
+struct LvItemDef
+```
+
+No docblock yet.
+
+### struct LvGunCombo
+
+```c
+struct LvGunCombo
+```
+
+No docblock yet.
+
+### struct LvPad
+
+```c
+struct LvPad
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

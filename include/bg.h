@@ -93,4 +93,23 @@ extern GlassTextureBuffer *thistexbuf;
 extern BgMoveChrInfo *chrinfo;
 extern int glasshitreverse;
 extern BgGameParms curgameparms;
+
+extern BgRoomProps *bgRoomprops __asm__("roomprops");
+extern int *bgCurrentplayer __asm__("currentplayer");
+extern float bgTilerotang[] __asm__("tilerotang");
+extern int bgTilepaddata[21] __asm__("tilepaddata");
+extern char bgTilefilenames[21][64] __asm__("tilefilenames");
+extern char bgTilepadfilenames[21][64] __asm__("tilepadfilenames");
+extern float bgTilerotmtx[4][16] __asm__("tilerotmtx");
+extern unsigned char *bgMmtempbuffer __asm__("mmtempbuffer");
+extern BgInitialLight *bgRoomlightinitial __asm__("roomlightinitial");
+extern int bgWindow[] __asm__("window");
+extern GlassTag *bgGfxtag __asm__("gfxtag");
+extern GWord bgStartucode[6][8] __asm__("startucode");
+extern GWord bgUcode_loadrgba[6] __asm__("ucode_loadrgba");
+extern GWord bgUcode_loadxyzw[6] __asm__("ucode_loadxyzw");
+extern GWord bgUcode_loadst[6] __asm__("ucode_loadst");
+extern GWord bgVif_load_mmtx[4] __asm__("vif_load_mmtx");
+extern GWord bgVif_entry_loadm[4] __asm__("vif_entry_loadm");
+
 #endif

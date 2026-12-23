@@ -2,7 +2,6 @@
 #include "../../include/dl.h"
 /* TimeSplitters (USA) v2.00, em/dl.c. */
 #include "../../include/boss.h"
-extern TexBuf *thistexbuf;
 
 void *memdbAlloc(int size);
 
@@ -56,7 +55,7 @@ void dlFinish(void) {
 void dlSelectTextureKick(int idx) {
     void *kick;
     if (idx < 0) idx = 0;
-    kick = thistexbuf->entries[idx].kick;
+    kick = dlThistexbuf->entries[idx].kick;
     gfxtag->id = 48;
     gfxtag->next = (u32)kick;
     gfxtag->qwc = 8;

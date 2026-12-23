@@ -16,4 +16,9 @@ struct MprecReent {
 	struct MprecBigint **freelist;
 };
 
+struct MprecReent;
+extern void *mprec_calloc_r(struct MprecReent *r, unsigned int n, unsigned int size) __asm__("_calloc_r");
+extern const double mprec__mprec_tens[] __asm__("__mprec_tens");
+extern const int powers[] __asm__("p05.27");
+
 #endif

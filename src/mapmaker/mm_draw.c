@@ -538,7 +538,6 @@ void mmDrawUsedObject(void) {
     }
 }
 
-extern u8 lighttype, lightphase;
 
 int textSelect(int f);
 int textWidth(char *s);
@@ -575,7 +574,7 @@ void mmDrawPad(int x, int y) {
         if (editflags & 0x100000) {
             width += textWidth(left);
             width += textWidth(right);
-            width += lighttype < 2 ? 28 : 50;
+            width += mmDrawLighttype < 2 ? 28 : 50;
         }
         tx = x - width / 2;
         textOutline(tx, y + 6, mmDrawButton_text[1], menuitem_fgcol, 128);
@@ -586,8 +585,8 @@ void mmDrawPad(int x, int y) {
             dlFillRectangle(tx, y + 6, tx + 24, y + 18, 128);
             dlFillRectangle(tx + 4, y + 8, tx + 20, y + 16, hsv2col(lighthue, lightsaturation, lightvolume));
             tx += 28;
-            if (lighttype >= 2) {
-                guiDrawImage(lightphase + 24, 0x80808080, tx, y + 6);
+            if (mmDrawLighttype >= 2) {
+                guiDrawImage(mmDrawLightphase + 24, 0x80808080, tx, y + 6);
                 tx += 24;
             }
             textOutline(tx, y + 6, right, menuitem_fgcol, 128);

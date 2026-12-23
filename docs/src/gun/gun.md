@@ -18,7 +18,7 @@ None.
 void gunSetAmmoToMax(GunChr *chr, int combo);
 ```
 
-Fills the reserve ammo for both guns of a combo to their limit.
+Fills the reserve ammo for both gunGuns of a combo to their limit.
 
 Parameters:
 
@@ -31,7 +31,7 @@ Parameters:
 void gunPreload(void);
 ```
 
-Queues the models and shot sounds of the guns the level may hand out, plus the shell casing and fixed prop models. It also handles the gun of a challenge setup.
+Queues the models and shot sounds of the gunGuns the level may hand out, plus the shell casing and fixed prop models. It also handles the gun of a challenge setup.
 
 Note: Quirk: the sound choice follows the alternate shot cheat flags.
 
@@ -61,7 +61,7 @@ Finds the next gun combo in the inventory order that the character may switch to
 
 Parameters:
 
-- `chr`: Character that owns the guns.
+- `chr`: Character that owns the gunGuns.
 
 Returns: The next combo index, or the current combo when no other fits.
 
@@ -89,7 +89,7 @@ Finds the previous gun combo in the inventory order that the character may switc
 
 Parameters:
 
-- `chr`: Character that owns the guns.
+- `chr`: Character that owns the gunGuns.
 
 Returns: The previous combo index, or the current combo when no other fits.
 
@@ -131,7 +131,7 @@ Starts a reload of a hand. It plays the reload sound and sets the view state. Th
 
 Parameters:
 
-- `chr`: Character that owns the guns.
+- `chr`: Character that owns the gunGuns.
 - `hand`: Hand to reload.
 - `view`: Gun view state.
 - `manual`: Nonzero when the player asked for the reload.
@@ -294,7 +294,7 @@ Parameters:
 void resetPlayerGunReload(ResetGun *g, GunFlashChr *c);
 ```
 
-Clears the reload state of a gun view. The shotgun style guns also reset their shell display from the clip count.
+Clears the reload state of a gun view. The shotgun style gunGuns also reset their shell display from the clip count.
 
 Parameters:
 
@@ -448,7 +448,7 @@ Note: Quirk: the bob timer uses a different divisor on the EU build.
 void chrgunTick(void);
 ```
 
-Updates the guns of all active computer characters.
+Updates the gunGuns of all active computer characters.
 
 ### gunGfx
 
@@ -456,7 +456,7 @@ Updates the guns of all active computer characters.
 void gunGfx(void);
 ```
 
-Draws the first person guns of the current player in three passes with different depth and blend modes. It restores the previous depth and dither modes after. Nothing draws when the field of view is very narrow.
+Draws the first person gunGuns of the current player in three passes with different depth and blend modes. It restores the previous depth and dither modes after. Nothing draws when the field of view is very narrow.
 
 Note: Quirk: the blend mode numbers differ on the 1.1 build.
 
@@ -488,11 +488,11 @@ Parameters:
 int gunGetGunAmmo(GunChr *chr, int ammotype);
 ```
 
-Counts the rounds of an ammo type that are loaded in the guns of the current combo.
+Counts the rounds of an ammo type that are loaded in the gunGuns of the current combo.
 
 Parameters:
 
-- `chr`: Character that owns the guns.
+- `chr`: Character that owns the gunGuns.
 - `ammotype`: Ammo type.
 
 Returns: The loaded round count.
@@ -559,7 +559,7 @@ Tests whether a combo may stay selected with no ammo. This is true for the mine 
 
 Parameters:
 
-- `chr`: Character that owns the guns.
+- `chr`: Character that owns the gunGuns.
 - `type`: Combo index.
 
 Returns: 1 to keep it, otherwise 0.

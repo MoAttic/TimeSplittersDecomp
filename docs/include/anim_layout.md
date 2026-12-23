@@ -264,6 +264,14 @@ struct CalOb
 
 No docblock yet.
 
+### struct Skeleton
+
+```c
+struct Skeleton
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

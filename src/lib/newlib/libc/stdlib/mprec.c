@@ -1,20 +1,19 @@
 #include "../../../../../include/mprec_layout.h"
+#include "../../../../../include/game_libc.h"
 
-extern void *_calloc_r(struct MprecReent *r, unsigned int n, unsigned int size);
-extern const double __mprec_tens[];
 
 struct MprecBigint *_Balloc(struct MprecReent *r, int k)
 {
 	int size;
 	struct MprecBigint *b;
 
-	if (!r->freelist && !(r->freelist = _calloc_r(r, sizeof(b), 16)))
+	if (!r->freelist && !(r->freelist = mprec_calloc_r(r, sizeof(b), 16)))
 		return 0;
 	if ((b = r->freelist[k]) != 0)
 		r->freelist[k] = b->next;
 	else {
 		size = 1 << k;
-		b = _calloc_r(r, 1, sizeof(*b) + (size - 1) * sizeof(unsigned int));
+		b = mprec_calloc_r(r, 1, sizeof(*b) + (size - 1) * sizeof(unsigned int));
 		if (!b)
 			return 0;
 		b->k = k;
@@ -32,7 +31,6 @@ void _Bfree(struct MprecReent *r, struct MprecBigint *b)
 	}
 }
 
-extern void *memcpy(void *dest, const void *src, unsigned int size);
 
 struct MprecBigint *_multadd(struct MprecReent *r, struct MprecBigint *b, int m, int a)
 {
@@ -237,7 +235,6 @@ struct MprecBigint *_multiply(struct MprecReent *r, struct MprecBigint *a, struc
 	c->wds = wc;
 	return c;
 }
-extern const int powers[] __asm__("p05.27");
 
 struct MprecBigint *_pow5mult(struct MprecReent *r, struct MprecBigint *b, int exponent)
 {
@@ -520,7 +517,7 @@ double _mprec_log10(int n)
 	double result = 1.0;
 
 	if (n < 24)
-		return __mprec_tens[n];
+		return mprec__mprec_tens[n];
 	while (n > 0) {
 		result *= 10.0;
 		n--;

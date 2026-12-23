@@ -5,7 +5,6 @@ unsigned int _senddata[128] __attribute__((section(".bss"))) = {0};
 static char cd[64] __attribute__((section(".bss"))) = {0};
 struct exec_data;
 
-extern int _bind_check __attribute__((section(".data")));
 
 #include "include/syscall.h"
 

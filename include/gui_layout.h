@@ -15,4 +15,17 @@ typedef struct {
 	unsigned short *texinfos;
 } GuiTexBuf;
 
+typedef struct {
+	int x1;
+	int x2;
+	int cx;
+	int unk0c;
+	int cyPrev;
+	int y1;
+	int y2;
+	int unk1c;
+	int w;
+	int cy;
+} GuiWindow;
+
 #endif

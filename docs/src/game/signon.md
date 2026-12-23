@@ -8,14 +8,6 @@ Source: `src/game/signon.c`
 
 ## Data
 
-### struct GVDisp
-
-```c
-struct GVDisp
-```
-
-No docblock yet.
-
 ### struct GameVar
 
 ```c
@@ -28,30 +20,6 @@ No docblock yet.
 
 ```c
 struct StatsScoreCond
-```
-
-No docblock yet.
-
-### struct StatsLevel
-
-```c
-struct StatsLevel
-```
-
-No docblock yet.
-
-### struct StatsChallenge
-
-```c
-struct StatsChallenge
-```
-
-No docblock yet.
-
-### struct StatsData
-
-```c
-struct StatsData
 ```
 
 No docblock yet.
@@ -353,6 +321,6 @@ Debug hook that lists the profiles once a second.
 
 ## Related
 
-- Uses: [include/mcard](../../include/mcard.md), [mm_files](../../include/mm_files.md), [include/signon](../../include/signon.md), [signon_layout](../../include/signon_layout.md)
+- Uses: [game_libc](../../include/game_libc.md), [include/mcard](../../include/mcard.md), [mm_files](../../include/mm_files.md), [include/signon](../../include/signon.md), [signon_layout](../../include/signon_layout.md)
 - Used By: none
 - Related Blobs: none

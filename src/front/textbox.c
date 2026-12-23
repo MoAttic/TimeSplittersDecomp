@@ -1,12 +1,6 @@
 #include "../../include/textbox.h" /* TimeSplitters (USA) v2.00, front/textbox.c. */
 #include "../../include/boss.h"
-typedef struct {
-	int x0, x1, xc, w, hw;
-	int y0, y1, yc, h, hh;
-} Window;
 
-extern Window window;
-extern StringEdit *textbox;
 
 #ifdef VERSION_US_2_0
 __asm__(
@@ -43,10 +37,8 @@ int joyNewBut(int idx);
 void soundStart(int id, int arg);
 int textSelect(int font);
 int textWidth(char *text);
-extern unsigned char fontflags, flashalpha;
 #include "../../include/gui.h"
 #include "../../include/timer.h"
-extern unsigned int menuitem_fgcol, menuitem_bgcol;
 #ifdef VERSION_US_1_1
 __asm__(".set editCursor, textbox - 36");
 #else
@@ -59,14 +51,7 @@ void textSize(int *, int *, char *);
 void textPrint(int *, int *, char *, unsigned int);
 void textOutline(int, int, char *, unsigned int, unsigned int);
 
-#ifdef VERSION_US_1_1
-
-extern char editDelete[] __asm__("textbox-28");
-extern char editSpace[] __asm__("textbox-20");
-extern char editCapsOn[] __asm__("textbox-12");
-extern char editCapsOff[] __asm__("textbox_help-16");
-extern char editOK[] __asm__("textbox-4");
-#else
+#ifndef VERSION_US_1_1
 
 #define editDelete languages[cur_language][492]
 #define editSpace languages[cur_language][493]
@@ -108,17 +93,17 @@ void stringeditDraw(int idx, void *page, int active) {
 	char *label;
 
 	stringeditSet(idx);
-	left = window.x0 + textbox->x;
-	top = window.y0 + textbox->y;
-	zoomboxDraw(left, top, left + textbox->w, top + textbox->h,
+	left = textboxWindow.x0 + textboxTextbox->x;
+	top = textboxWindow.y0 + textboxTextbox->y;
+	zoomboxDraw(left, top, left + textboxTextbox->w, top + textboxTextbox->h,
 		0x2880, active ? 0x7f7f7f80 : 0x20202080);
-	i = textbox->chartab[textbox->cy * 11 + textbox->cx];
+	i = textboxTextbox->chartab[textboxTextbox->cy * 11 + textboxTextbox->cx];
 	start = left + 8;
 	{
 #ifdef VERSION_US_1_1
-		register int row __asm__("$2") = textbox->cy * 12 + 4;
+		register int row __asm__("$2") = textboxTextbox->cy * 12 + 4;
 #else
-		int row = textbox->cy * 12 + 4;
+		int row = textboxTextbox->cy * 12 + 4;
 #endif
 		keyY = top + row;
 	}
@@ -126,26 +111,26 @@ void stringeditDraw(int idx, void *page, int active) {
 		keyX = start + specialcharcol[i - 252] * 24;
 		keyWidth = specialcharw[i - 252] * 24;
 	} else {
-		keyX = start + textbox->cx * 24;
+		keyX = start + textboxTextbox->cx * 24;
 		keyWidth = 24;
 	}
 	{
 #ifdef VERSION_US_1_1
-		register int dx __asm__("$3") = textbox->cx * 24 + 8;
+		register int dx __asm__("$3") = textboxTextbox->cx * 24 + 8;
 #else
-		int dx = textbox->cx * 24 + 8;
+		int dx = textboxTextbox->cx * 24 + 8;
 #endif
 #ifdef VERSION_US_1_1
-		register int dy __asm__("$7") = textbox->cy * 12 + 4;
+		register int dy __asm__("$7") = textboxTextbox->cy * 12 + 4;
 #else
-		int dy = textbox->cy * 12 + 4;
+		int dy = textboxTextbox->cy * 12 + 4;
 #endif
 		x = left + dx;
 		y = top + dy;
 	}
 	keyRight = keyX + keyWidth;
 	keyBottom = keyY + 11;
-	dlFillRectangle(keyX, keyY, keyRight - 1, keyBottom, 0x8000 | flashalpha);
+	dlFillRectangle(keyX, keyY, keyRight - 1, keyBottom, 0x8000 | textboxFlashalpha);
 	col = 0;
 	x = left + 20;
 	label = 0;
@@ -153,16 +138,16 @@ void stringeditDraw(int idx, void *page, int active) {
 	helpY = top - 14;
 	str[1] = 0;
 	for (i = 0; i < 55; i++) {
-		if (textbox->chartab[i] >= 252) {
-			int special = textbox->chartab[i] - 252;
+		if (textboxTextbox->chartab[i] >= 252) {
+			int special = textboxTextbox->chartab[i] - 252;
 			if (col == specialcharcol[special]) {
 				pos[0] = specialcharw[special] * 12 - 12;
 				pos[0] = x + pos[0];
 				fontflags |= 1;
-				switch (textbox->chartab[i]) {
+				switch (textboxTextbox->chartab[i]) {
 				case 254: label = editDelete; break;
 				case 253: label = editSpace; break;
-				case 252: label = textbox->chartab == chartab1 ? editCapsOn : editCapsOff; break;
+				case 252: label = textboxTextbox->chartab == chartab1 ? editCapsOn : editCapsOff; break;
 				case 255: label = editOK; break;
 				}
 				pos[0] -= textWidth(label) / 2;
@@ -171,7 +156,7 @@ void stringeditDraw(int idx, void *page, int active) {
 				fontflags &= ~1;
 			}
 		} else {
-			str[0] = textbox->chartab[i];
+			str[0] = textboxTextbox->chartab[i];
 			pos[0] = x - textWidth(str) / 2;
 			pos[1] = y;
 			textPrint(pos, pos + 1, str, 0x64646480);
@@ -184,43 +169,43 @@ void stringeditDraw(int idx, void *page, int active) {
 		}
 	}
 	if (active) zoomboxDraw(keyX, keyY, keyRight, keyBottom, 0, 0x7f7f80);
-	if (textbox->rows < 2) {
+	if (textboxTextbox->rows < 2) {
 		int width;
-		x = left + (textbox->w - textbox->pixelWidth) / 2;
+		x = left + (textboxTextbox->w - textboxTextbox->pixelWidth) / 2;
 		{
 #ifdef VERSION_US_1_1
 			register int line __asm__("$3") = top - 26;
 #else
 			int line = top - 26;
 #endif
-			y = line + textbox->h;
+			y = line + textboxTextbox->h;
 		}
-		dlFillRectangle(x, y, x + textbox->pixelWidth, y + 10, 0x5080);
-		width = textbox->buf ? textWidth((char *)textbox->buf) : 0;
-		if (width) textOutline(x, y, (char *)textbox->buf, 0x40787880, 0x5080);
+		dlFillRectangle(x, y, x + textboxTextbox->pixelWidth, y + 10, 0x5080);
+		width = textboxTextbox->buf ? textWidth((char *)textboxTextbox->buf) : 0;
+		if (width) textOutline(x, y, (char *)textboxTextbox->buf, 0x40787880, 0x5080);
 		if (active && (tickframenum & 16))
 			textOutline(x + width, y, editCursor, 0x40787880, 0x5080);
 	} else {
-		int width = textbox->pixelWidth;
-		int height = textbox->rows * EDIT_HEIGHT;
-		textSize(pos + 2, pos + 3, (char *)textbox->buf);
+		int width = textboxTextbox->pixelWidth;
+		int height = textboxTextbox->rows * EDIT_HEIGHT;
+		textSize(pos + 2, pos + 3, (char *)textboxTextbox->buf);
 		x = left;
-		y = top + textbox->h + 8;
+		y = top + textboxTextbox->h + 8;
 		zoomboxDraw(x, y, x + width + 32, y + (height + EDIT_HEIGHT) + 8,
 			0x2880, active ? 0x7f7f7f80 : 0x20202080);
 		x += 16;
 		y += 4;
-		textOutline(x, y - 1, (char *)textbox->title, menuitem_fgcol, menuitem_bgcol);
+		textOutline(x, y - 1, (char *)textboxTextbox->title, textboxMenuitem_fgcol, textboxMenuitem_bgcol);
 		y += EDIT_HEIGHT;
 		dlFillRectangle(x, y, x + width - 1, y + height - 1, 0x5080);
-		textPrint(&x, &y, (char *)textbox->buf, 0x40787880);
+		textPrint(&x, &y, (char *)textboxTextbox->buf, 0x40787880);
 		if (active && (framenum & 16))
 			textOutline(x, y, editCursor, 0x40787880, 0x5080);
 	}
-	textOutline(start, helpY + textbox->h, textbox_help, menuitem_fgcol, menuitem_bgcol);
+	textOutline(start, helpY + textboxTextbox->h, textbox_help, textboxMenuitem_fgcol, textboxMenuitem_bgcol);
 	textSelect(old);
 	if (!active)
-		dlFillRectangle(left, top, left + textbox->w - 1, top + textbox->h - 1, 0x2860);
+		dlFillRectangle(left, top, left + textboxTextbox->w - 1, top + textboxTextbox->h - 1, 0x2860);
 }
 
 #ifdef VERSION_US_1_1
@@ -243,57 +228,57 @@ void stringeditTick(int idx) {
 	stringeditSet(idx);
 	if (front->flags & 0x3c) soundStart(141, 0);
 	if (front->flags & 0x10) {
-		row = textbox->chartab + textbox->cy * 11;
-		ch = row[textbox->cx];
-		while (row[textbox->cx] == ch) {
-			if (--textbox->cx < 0) textbox->cx = 10;
+		row = textboxTextbox->chartab + textboxTextbox->cy * 11;
+		ch = row[textboxTextbox->cx];
+		while (row[textboxTextbox->cx] == ch) {
+			if (--textboxTextbox->cx < 0) textboxTextbox->cx = 10;
 		}
 	} else if (front->flags & 0x20) {
-		row = textbox->chartab + textbox->cy * 11;
-		ch = row[textbox->cx];
-		while (row[textbox->cx] == ch) {
-			if (++textbox->cx >= 11) textbox->cx = 0;
+		row = textboxTextbox->chartab + textboxTextbox->cy * 11;
+		ch = row[textboxTextbox->cx];
+		while (row[textboxTextbox->cx] == ch) {
+			if (++textboxTextbox->cx >= 11) textboxTextbox->cx = 0;
 		}
 	} else if (front->flags & 4) {
-		if (--textbox->cy < 0) textbox->cy = 4;
+		if (--textboxTextbox->cy < 0) textboxTextbox->cy = 4;
 	} else if (front->flags & 8) {
-		if (++textbox->cy >= 5) textbox->cy = 0;
+		if (++textboxTextbox->cy >= 5) textboxTextbox->cy = 0;
 	} else if (joyNewBut(idx) & 0x80) {
 		goto erase;
 	} else if (joyNewBut(idx) & 0x40) {
-		pos = textbox->cy * 11 + textbox->cx;
+		pos = textboxTextbox->cy * 11 + textboxTextbox->cx;
 		if (pos < 44) {
-			str[0] = textbox->chartab[pos];
+			str[0] = textboxTextbox->chartab[pos];
 append:
 			str[1] = 0;
-			if (textbox->len < textbox->maxlen) {
+			if (textboxTextbox->len < textboxTextbox->maxlen) {
 				ok = 1;
-				line = textbox->buf;
+				line = textboxTextbox->buf;
 				lines = 1;
 				{
 					register int k __asm__("$6");
-					for (k = 0; textbox->buf[k]; k++) {
-						if (textbox->buf[k] == '\n') {
-							line = &textbox->buf[k] + 1;
+					for (k = 0; textboxTextbox->buf[k]; k++) {
+						if (textboxTextbox->buf[k] == '\n') {
+							line = &textboxTextbox->buf[k] + 1;
 							lines++;
 						}
 					}
 				}
-				textbox->buf[textbox->len++] = str[0];
-				textbox->buf[textbox->len] = 0;
+				textboxTextbox->buf[textboxTextbox->len++] = str[0];
+				textboxTextbox->buf[textboxTextbox->len] = 0;
 				font = textSelect(1);
-				if (textWidth((char *)line) > textbox->pixelWidth) {
-					if (lines >= textbox->rows) goto reject;
+				if (textWidth((char *)line) > textboxTextbox->pixelWidth) {
+					if (lines >= textboxTextbox->rows) goto reject;
 					{
 						if (str[0] == ' ') {
-							textbox->buf[textbox->len - 1] = '\n';
+							textboxTextbox->buf[textboxTextbox->len - 1] = '\n';
 						} else {
-							p = &textbox->buf[textbox->len - 1];
+							p = &textboxTextbox->buf[textboxTextbox->len - 1];
 							while (p >= line && *p != ' ') p--;
-							if (p < line && textbox->len < textbox->maxlen) {
-								textbox->buf[textbox->len - 1] = '\n';
-								textbox->buf[textbox->len++] = str[0];
-								textbox->buf[textbox->len] = 0;
+							if (p < line && textboxTextbox->len < textboxTextbox->maxlen) {
+								textboxTextbox->buf[textboxTextbox->len - 1] = '\n';
+								textboxTextbox->buf[textboxTextbox->len++] = str[0];
+								textboxTextbox->buf[textboxTextbox->len] = 0;
 							} else if (p < line) {
 reject:
 								ok = 0;
@@ -306,7 +291,7 @@ reject:
 				if (ok) {
 					soundStart(140, 0);
 				} else {
-					textbox->buf[--textbox->len] = 0;
+					textboxTextbox->buf[--textboxTextbox->len] = 0;
 					soundStart(142, 0);
 				}
 				textSelect(font);
@@ -314,32 +299,32 @@ reject:
 				soundStart(142, 0);
 			}
 		} else {
-			register unsigned char key __asm__("$4") = textbox->chartab[pos];
+			register unsigned char key __asm__("$4") = textboxTextbox->chartab[pos];
 			if (key == 0xfe) {
 erase:
-				if (textbox->len > 0) {
-					textbox->buf[--textbox->len] = 0;
+				if (textboxTextbox->len > 0) {
+					textboxTextbox->buf[--textboxTextbox->len] = 0;
 					soundStart(142, 0);
 				}
 			} else if (key == 0xfd) {
 				str[0] = ' ';
 				goto append;
 			} else if (key == 0xfc) {
-				textbox->chartab = textbox->chartab == chartab1 ? chartab2 : chartab1;
+				textboxTextbox->chartab = textboxTextbox->chartab == chartab1 ? chartab2 : chartab1;
 				soundStart(141, 0);
 			} else if (key == 0xff) {
-				for (i = 0; textbox->buf[i]; i++) {}
-				while (i > 0 && textbox->buf[i - 1] == ' ') {
-					textbox->buf[i - 1] = 0;
+				for (i = 0; textboxTextbox->buf[i]; i++) {}
+				while (i > 0 && textboxTextbox->buf[i - 1] == ' ') {
+					textboxTextbox->buf[i - 1] = 0;
 					i--;
 				}
-				if (!i) textbox->gridy = 1;
-				else textbox->gridx = 1;
+				if (!i) textboxTextbox->gridy = 1;
+				else textboxTextbox->gridx = 1;
 				soundStart(143, 0);
 			}
 		}
 	} else if (joyNewBut(idx) & 0x10) {
-		textbox->gridy = 1;
+		textboxTextbox->gridy = 1;
 		soundStart(142, 0);
 	}
 }
@@ -357,33 +342,33 @@ erase:
  */
 void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int pixelWidth, int x, int y) {
 	stringeditSet(idx);
-	textbox->maxlen = maxlen;
-	textbox->buf = buf;
-	textbox->x = x;
-	textbox->y = y;
-	textbox->gridx = 0;
-	textbox->gridy = 0;
-	textbox->len = 0;
-	while (buf[textbox->len]) {
-		textbox->len++;
+	textboxTextbox->maxlen = maxlen;
+	textboxTextbox->buf = buf;
+	textboxTextbox->x = x;
+	textboxTextbox->y = y;
+	textboxTextbox->gridx = 0;
+	textboxTextbox->gridy = 0;
+	textboxTextbox->len = 0;
+	while (buf[textboxTextbox->len]) {
+		textboxTextbox->len++;
 	}
-	textbox->rows = mode;
-	textbox->pixelWidth = pixelWidth;
+	textboxTextbox->rows = mode;
+	textboxTextbox->pixelWidth = pixelWidth;
 	if (!x) {
-		textbox->x = (window.xc - window.x0) - 140;
+		textboxTextbox->x = (textboxWindow.xc - textboxWindow.x0) - 140;
 	}
 	if (!y) {
-		textbox->y = (window.yc - window.y0) - 46;
+		textboxTextbox->y = (textboxWindow.yc - textboxWindow.y0) - 46;
 	}
-	textbox->w = 280;
-	textbox->h = 92;
+	textboxTextbox->w = 280;
+	textboxTextbox->h = 92;
 	if (mode >= 3) {
-		textbox->h = 79;
+		textboxTextbox->h = 79;
 	}
-	textbox->cx = 0;
-	textbox->cy = 0;
-	textbox->chartab = chartab1;
-	textbox->title = 0;
+	textboxTextbox->cx = 0;
+	textboxTextbox->cy = 0;
+	textboxTextbox->chartab = chartab1;
+	textboxTextbox->title = 0;
 }
 
 /**
@@ -392,7 +377,7 @@ void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int pixe
  * @param idx Text box index.
  */
 void stringeditSet(int idx) {
-	textbox = &tbinfo[idx];
+	textboxTextbox = &tbinfo[idx];
 }
 
 __asm__(

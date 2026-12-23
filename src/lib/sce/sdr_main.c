@@ -1,7 +1,5 @@
 #include "../../../include/sdr_main.h"
 #include "../../../include/libc_stdio.h"
-typedef void (*callback)(void *);
-extern callback gEnd_func __attribute__((section(".data")));
 
 #include "include/syscall.h"
 #include "../../../include/sce_sif.h"
@@ -30,15 +28,7 @@ int sceSdRemoteInit(void)
 	return 1;
 }
 
-struct sd_transfer {
-	void *source;
-	void *destination;
-	int size;
-	int attr;
-};
 
-extern struct sd_transfer transData __asm__("transData.6");
-extern int sceSifSetDma(struct sd_transfer *transfer, int count);
 
 /* The EE issues the source store before saving the link register.
    Pair the destination store with the argument move. */
@@ -60,7 +50,7 @@ int sceSdTransToIOP(void *src, void *dst, int size, int wait)
 	transData.destination = dst;
 	transData.size = size;
 	transData.attr = 0;
-	id = sceSifSetDma(&transData, 1);
+	id = sdrMainSceSifSetDma(&transData, 1);
 	if (wait == 1)
 		while (sceSifDmaStat(id) >= 0)
 			;
@@ -69,20 +59,11 @@ int sceSdTransToIOP(void *src, void *dst, int size, int wait)
 
 __asm__(".purgem save_link");
 
-void sceSdCallBack(callback func)
+void sceSdCallBack(sdrMainCallback func)
 {
 	gEnd_func = func;
 }
 
-extern void (*_sce_sdr_gDMA0CB)(void) __attribute__((section(".data")));
-extern void (*_sce_sdr_gDMA1CB)(void) __attribute__((section(".data")));
-extern void (*_sce_sdr_gIRQCB)(void) __attribute__((section(".data")));
-extern void (*_sce_sdr_transIntr0Hdr)(int, void *) __attribute__((section(".data")));
-extern void (*_sce_sdr_transIntr1Hdr)(int, void *) __attribute__((section(".data")));
-extern void (*_sce_sdr_spu2IntrHdr)(int, void *) __attribute__((section(".data")));
-extern void *_sce_sdr_transIntr0Arg __attribute__((section(".data")));
-extern void *_sce_sdr_transIntr1Arg __attribute__((section(".data")));
-extern void *_sce_sdr_spu2IntrArg __attribute__((section(".data")));
 
 /* Interleave buffer address setup with the variable argument saves. */
 __asm__(".macro subu stack,src,size\n.purgem subu\n.macro lui p,hi\n.purgem lui\n"
@@ -93,7 +74,7 @@ __asm__(".macro subu stack,src,size\n.purgem subu\n.macro lui p,hi\n.purgem lui\
 int sceSdRemote(int wait, ...)
 {
 	register int command __asm__("$8");
-	register callback end __asm__("$11") = 0;
+	register sdrMainCallback end __asm__("$11") = 0;
 	register int mode __asm__("$9") = wait;
 	register int result __asm__("$17");
 	register int *out __asm__("$6");
@@ -143,9 +124,9 @@ int sceSdRemote(int wait, ...)
 		fn = base[2];
 
 		if (!channel)
-			_sce_sdr_gDMA0CB = (void (*)(void))fn;
+			sdrMain_sce_sdr_gDMA0CB = (void (*)(void))fn;
 		else
-			_sce_sdr_gDMA1CB = (void (*)(void))fn;
+			sdrMain_sce_sdr_gDMA1CB = (void (*)(void))fn;
 	} else if (command == 0x8120) {
 		register int *irq __asm__("$2");
 		register unsigned int irqPage __asm__("$4");

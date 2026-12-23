@@ -68,4 +68,11 @@ extern unsigned int allowedcheats;
 extern unsigned int selectedcheats;
 extern unsigned int unlockedcheats;
 extern unsigned int charcolours[];
+
+extern void *chrChrinfo __asm__("chrinfo");
+extern int chrCurgameparms[] __asm__("curgameparms");
+extern CnPad *chrLevelpads __asm__("levelpads");
+extern CnTeam teamNames[];
+extern ChrTeamCol teamdata[];
+
 #endif

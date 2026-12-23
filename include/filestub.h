@@ -19,4 +19,6 @@ extern char _cd[];
 extern struct iob _iob[16];
 extern char _intr_data[];
 
+extern int _fs_init __attribute__((section(".data")));
+
 #endif

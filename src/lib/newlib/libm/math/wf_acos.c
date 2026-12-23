@@ -10,8 +10,6 @@ struct exception {
 	int err;
 };
 
-extern const int __fdlib_version __attribute__((section(".rodata")));
-extern float absolute(float x) __asm__("fabsf");
 
 float acosf(float x)
 {
@@ -19,15 +17,15 @@ float acosf(float x)
 	struct exception error;
 	float result = __ieee754_acosf(x);
 
-	if (__fdlib_version == -1 || isnanf(x))
+	if (wfAcos__fdlib_version == -1 || isnanf(x))
 		return result;
-	if (absolute(x) > 1.0f) {
+	if (wfAcosAbsolute(x) > 1.0f) {
 		error.type = 1;
 		error.name = name;
 		error.err = 0;
 		error.param1 = error.param2 = x;
 		error.retval = 0.0;
-		if (__fdlib_version == 2 || !matherr(&error))
+		if (wfAcos__fdlib_version == 2 || !matherr(&error))
 			*__errno() = 33;
 		if (error.err)
 			*__errno() = error.err;

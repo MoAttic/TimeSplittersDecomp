@@ -1,5 +1,5 @@
-extern int *_impure_ptr __attribute__((section(".data")));
 
+#include "../../../../../include/libc_reent.h"
 int *__errno(void)
 {
 	return _impure_ptr;

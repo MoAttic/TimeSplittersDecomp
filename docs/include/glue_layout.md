@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](game_layout.md) | [Up](../Home.md) | [Next](gui_layout.md)
+[Prev](game_libc.md) | [Up](../Home.md) | [Next](graphdev.md)
 
 # glue_layout
 

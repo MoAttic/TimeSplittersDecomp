@@ -4,7 +4,6 @@
 #include "../../include/lv.h"
 #include "../../include/streamrpc.h"
 #include "../../include/sprintf.h"
-extern MusicGameVar gv_playmusic;
 
 
 

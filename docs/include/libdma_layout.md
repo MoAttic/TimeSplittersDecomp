@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](joy_layout.md) | [Up](../Home.md) | [Next](loading_layout.md)
+[Prev](libc_stdlib.md) | [Up](../Home.md) | [Next](libpad.md)
 
 # libdma_layout
 
@@ -12,6 +12,14 @@ Source: `include/libdma_layout.h`
 
 ```c
 struct channel
+```
+
+No docblock yet.
+
+### struct environment
+
+```c
+struct environment
 ```
 
 No docblock yet.

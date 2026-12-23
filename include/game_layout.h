@@ -173,4 +173,8 @@ typedef struct {
     int numPages;
 } GameTickFront;
 
+typedef struct {
+    unsigned char bytes[1820];
+} BagTagPlayer;
+
 #endif

@@ -11,4 +11,17 @@ typedef struct {
 	unsigned int pad[9];
 } TextTexBufEntry;
 
+typedef struct {
+	unsigned int pad0;
+	TextTexBufEntry *entries;
+} TextTexBuf;
+typedef struct {
+	void *entries;
+	void *extra;
+	void *grid;
+	int height;
+	int texnum;
+	int linesize;
+} textFont;
+
 #endif

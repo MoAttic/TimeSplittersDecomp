@@ -7,7 +7,6 @@
 #include "../../include/front_mpg_layout.h"
 #include "../../include/front_mpg.h"
 #include "../../include/game_libc.h"
-extern char *emptySignOnMessage(int player, const char *message);
 
 
 typedef struct {
@@ -85,8 +84,6 @@ char *strcpy(char *dst, const char *src);
 char *vafmt(char *fmt, ...);
 char *mcseqSlotGetLongName(void);
 void mcseqMessage(int flags, const char *message, const char *prompt);
-#ifdef VERSION_US_1_1
-#endif
 int unlockedEx(WeaponSetUnlock *def, int mode);
 
 void frontSet(int plr);
@@ -912,8 +909,6 @@ char *getPlayerSignOnMessage(int player, const char *message) {
     strcat(signOnMessage, local);
     return signOnMessage;
 }
-#ifdef VERSION_US_1_1
-#endif
 int mcseqGetCurCard(void);
 void mcseqSetCurCard(int card);
 void mcseqLoad(int user, char *title, char *activeTitle, const char *filename, void *buffer, int length, int seek);
@@ -2537,8 +2532,6 @@ void drawTeamBots(int team, int *x, int y, int flag) {
     }
 }
 
-#ifdef VERSION_US_1_1
-#endif
 /**
  * Draws the bot set label and its icons.
  *
@@ -2711,8 +2704,6 @@ void audiovideoPageDraw(PageInfo *page) {
         dlDrawLine(right, y + 2, right, bottom - 3, edge);
     }
 }
-#ifdef VERSION_US_1_1
-#endif
 /**
  * Ticks the audio and video options page.
  *
@@ -4643,8 +4634,6 @@ typedef struct {
 FrontStats *statsGetPlayer(int player);
 FrontStats *statsGet(void);
 char *gameFormatTime(int time);
-#ifdef VERSION_US_1_1
-#endif
 
 /**
  * Draws the story level select page with its times.
@@ -6732,7 +6721,6 @@ void demoplaybackTick(void) {
     }
 }
 #ifdef VERSION_US_1_1
-extern char *arcadechrsetnames[], *arcadegunsetnames[];
 __asm__(".set customSetFormat, playerDialogTitleFormat + 0x13a8\n"
         ".set customWeaponLabel, goodieContinueText + 0x110");
 #endif
@@ -6815,7 +6803,6 @@ void zoomboxReset(void);
 void mmfileReset(void);
 void *memcardFileAlloc(int size, int flags);
 #ifndef VERSION_US_1_1
-extern s16 arcadechrsetnames[], arcadegunsetnames[];
 __asm__(".set customSetFormat, curdemo - 6");
 #endif
 /**

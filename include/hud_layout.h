@@ -96,4 +96,28 @@ typedef struct { RadarProp *prop; int pad[4]; } HudEscort;
 
 extern HudEscort escort;
 
+typedef struct {
+    int pad0;
+    HudTexInfo *texinfos;
+} HudTexBuf;
+typedef struct {
+    int x0, x1, xc, w, hw;
+    int y0, y1, yc, h, hh;
+    int sx0, sx1, sxc, sw, shw;
+    int sy0, sy1, syc, sh, shh;
+    float xscale, yscale;
+    int xwide, ywide;
+} HudWindow;
+#ifdef VERSION_US_1_1
+typedef struct { int pad, left, right, unused; } HudCombo;
+#endif
+#if !(defined(VERSION_US_1_1))
+typedef struct { short pad, left, right, unused; } HudCombo;
+#endif
+typedef struct { int pad; char *icon; } HudAmmo;
+typedef struct {
+    float angle, distance;
+    u32 colour;
+} RadarSpot;
+
 #endif

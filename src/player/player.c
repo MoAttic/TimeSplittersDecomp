@@ -47,7 +47,6 @@ void playerprintpos(void) {
 }
 
 
-extern int curgameparms[];
 
 int ilinkGetNumLocalPlayers(void);
 int lvGetSkyPropNum(void);
@@ -59,7 +58,7 @@ int *lvGetGunComboNums(void);
 void gunSetAmmoToMax(PlayerStartGunChr *chr, int combo);
 
 /**
- * Sets a player's screen rectangle from the number of local players. One player gets the full
+ * Sets a player's screen rectangle from the number of local playerPlayers. One player gets the full
  * screen, two split it in half vertically, three or four split it into quarters.
  *
  * @param w Window record with the player index. Receives x1, y1, x2 and y2.
@@ -107,9 +106,9 @@ void playerSetWindow(PlayerWin *w) {
 void playerSetStartGun(PlayerStartGun *p) {
     PlayerStartGunChr *chr = p->prop->chr;
     int combo = 0;
-    if (curgameparms[20] & 0x20) {
+    if (playerCurgameparms[20] & 0x20) {
         combo = challengeGetSetup()->startgun;
-    } else if (curgameparms[20] & 0x200) {
+    } else if (playerCurgameparms[20] & 0x200) {
         int g = lvGetGunComboNums()[0];
         combo = 1;
         if (g >= 1) {
@@ -145,14 +144,14 @@ void *specialfxNewSpawn(int,float *,int,StartChr *,int);
  * then finds the room and the spawn effect, and sets the start gun.
  *
  * @param player Player to place.
- * @note Quirk: players beyond the pad count are lined up at the origin. Level 6 forces z to 4.
+ * @note Quirk: playerPlayers beyond the pad count are lined up at the origin. Level 6 forces z to 4.
  */
 void playerSetStartPos(void *player) {
     StartPlayer *p = player;
     int pad;
     if (p->index < numpads) {
         pad = 0;
-        if (curgameparms[18] == 7) {
+        if (playerCurgameparms[18] == 7) {
             StartLevel *level = lvGetLevelSetup(lvlevelnum);
             int index = p->index;
             int i;
@@ -162,7 +161,7 @@ void playerSetStartPos(void *player) {
                     break;
                 }
             }
-        } else if (curgameparms[20] & 32) {
+        } else if (playerCurgameparms[20] & 32) {
             StartChr *chr = p->prop->chr;
             int ref = challengeGetSetup()->padextref;
             pad = -1;
@@ -229,7 +228,7 @@ void playerSetStartPos(void *player) {
             specialfxFreeSpawn(chr->fx);
             chr->fx = 0;
         }
-        if (curgameparms[18] != 7) {
+        if (playerCurgameparms[18] != 7) {
             int type = specialfxGetBestSpawnType(p->index, p->pos, room);
             chr->fx = specialfxNewSpawn(type, p->pos, -1, chr, 0);
         }
@@ -244,7 +243,7 @@ void playerSetStartPos(void *player) {
 }
 
 /**
- * Preloads what the players need. It loads the sky prop, one character model per local player and
+ * Preloads what the playerPlayers need. It loads the sky prop, one character model per local player and
  * the four team marker props 427 to 430.
  */
 void playerPreload(void) {
@@ -255,9 +254,9 @@ void playerPreload(void) {
     }
     for (i = 0; i < lvnumplayers; i++) {
         int chr;
-        if (curgameparms[20] & 0x2000) {
+        if (playerCurgameparms[20] & 0x2000) {
             chr = 0;
-        } else if (curgameparms[20] & 0x20) {
+        } else if (playerCurgameparms[20] & 0x20) {
             chr = challengeGetSetup()->chrs[0];
         } else {
             chr = signonarray[signonGet(i)].chr;
@@ -345,10 +344,8 @@ void playerSetControls(PscPlayer *p) {
     }
 }
 
-extern PlayerPos *players;
 
 
-extern int teamdata[][2], charcolours[], bosscammode, bosscampropnum;
 
 void playerprefsNew(PscConfig *);
 unsigned char *demoGetHeader(void);
@@ -497,14 +494,14 @@ void playerRestart(void) {
                 /* These labels follow the original mode table. */
                 forced:
                     c[6] = 1;
-                    c[5] = (teamdata - 1)[1][1];
+                    c[5] = (playerTeamdata - 1)[1][1];
                     goto assigned;
                 selected: {
                     int team;
                     register int *entry asm("$2");
                     team = restartParms.teams[i];
                     c[6] = team;
-                    entry = (teamdata - 1)[team];
+                    entry = (playerTeamdata - 1)[team];
                     c[5] = entry[1];
                 }
                     goto assigned;
@@ -515,12 +512,12 @@ void playerRestart(void) {
                             register int *entry asm("$2");
                             team = restartParms.teams[i];
                             c[6] = team;
-                            entry = (teamdata - 1)[team];
+                            entry = (playerTeamdata - 1)[team];
                             c[5] = entry[1];
                         }
                     } else {
                         c[6] = i + 1;
-                        c[5] = charcolours[i];
+                        c[5] = playerCharcolours[i];
                     }
                 assigned:;
                 }
@@ -689,13 +686,13 @@ void playerRestart(void) {
 }
 
 /**
- * Allocates the player array and one 1296 byte buffer per player, then restarts the players.
+ * Allocates the player array and one 1296 byte buffer per player, then restarts the playerPlayers.
  */
 void playerReset(void) {
     int i;
-    players = memAlloc((lvnumplayers * 1820 + 15) & 0xfffffff0, 1);
+    playerPlayers = memAlloc((lvnumplayers * 1820 + 15) & 0xfffffff0, 1);
     for (i = 0; i < lvnumplayers; i++) {
-        PlayerPos *p = &players[i];
+        PlayerPos *p = &playerPlayers[i];
         p->scratch = memAlloc(1296, 1);
     }
     playerRestart();
@@ -747,14 +744,13 @@ void playerClearGuns(PlayerPos *player) {
 void playerDirtyPosReset(void) {
     int i;
     for (i = 0; i < lvnumplayers; i++) {
-        PlayerPos *p = &players[i];
+        PlayerPos *p = &playerPlayers[i];
         playerSetStartPos(p);
         p->spawned = 1;
         p->startPlaced = 1;
     }
 }
 
-extern PrChrDef chrs[];
 
 
 void chrRespawn(PrChr *chr);
@@ -782,7 +778,7 @@ void playerRespawn(void) {
     chrRespawn(chr);
     prPlayer->prop->flags |= 0x121;
     prPlayer->flags &= ~3;
-    prPlayer->eyeheight = chrs[chr->def].eyeheight;
+    prPlayer->eyeheight = playerChrs[chr->def].eyeheight;
     chrResetAmmo(chr);
     if (!bossCheckParm(playerThirdPerson)) {
         camSetMode(0);
@@ -819,7 +815,7 @@ void playerRespawn(void) {
     prPlayer->unk6f0[0] = 0.0f;
     prPlayer->unk6f0[1] = 0.0f;
     prPlayer->bob = 0.0f;
-    if (curgameparms[18] == 7) {
+    if (playerCurgameparms[18] == 7) {
         chr->unkb54 = 0.0f;
     }
     prPlayer->lastPos[0] = prPlayer->pos[0];
@@ -914,12 +910,11 @@ void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int par
     chrClearGuns(p->prop->chr);
     playerClearGuns((PlayerPos *)p);
     camSetMode(7);
-    if (curgameparms[18] == 7) {
+    if (playerCurgameparms[18] == 7) {
         ingamemenuStart(p->index);
     }
 }
 
-extern PlayerHud hudparms[];
 
 /**
  * Shows a message on a player's HUD or clears it.
@@ -930,18 +925,18 @@ extern PlayerHud hudparms[];
  */
 void playerMessage(PlayerWin *player, const unsigned char *message) {
     if (message == 0) {
-        (player->index + hudparms)->messageTimer = 0;
+        (player->index + playerHudparms)->messageTimer = 0;
     } else {
         int length = 0;
         while (message[length] != '\0') {
             length++;
         }
-        memcpy(hudparms[player->index].message, message, length > 255 ? 256 : length + 1);
-        hudparms[player->index].message[255] = '\0';
+        memcpy(playerHudparms[player->index].message, message, length > 255 ? 256 : length + 1);
+        playerHudparms[player->index].message[255] = '\0';
 #ifdef VERSION_EU
-        hudparms[player->index].messageTimer = 150;
+        playerHudparms[player->index].messageTimer = 150;
 #else
-        hudparms[player->index].messageTimer = 180;
+        playerHudparms[player->index].messageTimer = 180;
 #endif
     }
 }
@@ -1254,21 +1249,20 @@ void playerFrustrumGfx(void) {
 void playerHitPosGfx(void) {
 }
 
-extern TestPlayer *currentplayer;
 
 int joyNewBut(int pad);
 int curAnim(TestProp *p, int anim);
 void setAnim(TestProp *p, int anim, float, float);
 
 void testanims(void) {
-    TestProp *p = currentplayer->prop;
-    if (joyNewBut(currentplayer->playernum) & currentplayer->but1) {
+    TestProp *p = playerCurrentplayer->prop;
+    if (joyNewBut(playerCurrentplayer->playernum) & playerCurrentplayer->but1) {
         playanim++;
         if (playanim >= 443) {
             playanim = 223;
         }
     }
-    if (joyNewBut(currentplayer->playernum) & currentplayer->but2) {
+    if (joyNewBut(playerCurrentplayer->playernum) & playerCurrentplayer->but2) {
         p->animslot++;
         if (p->animslot >= 10) {
             p->animslot = 0;
@@ -1277,8 +1271,8 @@ void testanims(void) {
     if (!curAnim(p, playanim)) {
         setAnim(p, playanim, 0.0f, 1.0f);
     }
-    p->x = currentplayer->val;
-    p->y = currentplayer->val;
+    p->x = playerCurrentplayer->val;
+    p->y = playerCurrentplayer->val;
 }
 
 double fabs(double);
@@ -1288,7 +1282,7 @@ int curAnimSlot1(TestProp *, int);
 int curAnimSlot2(TestProp *, int);
 void curAnimSpeed(int *, float);
 void extractAnimRoot(TestProp *, float *, float *, float *, int);
-#define ANIM_PLAYER ((AnimPlayer *)currentplayer)
+#define ANIM_PLAYER ((AnimPlayer *)playerCurrentplayer)
 #ifdef VERSION_EU
 #define ANIM_FPS 50.0f
 #else
@@ -1434,7 +1428,6 @@ float anglediff(float a, float b) {
     return d;
 }
 
-extern DbgPlayer *dbgplayers __asm__("players");
 int bgLineTest(int room, float *start, float *dir, int type, float *o1, float *o2, float *o3, int flags, int a8,
                int a9);
 void drawLine(float *a, float *b, unsigned int color, float w);

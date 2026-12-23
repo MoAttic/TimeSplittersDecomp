@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_math.h"
-extern float absolute(float x) __asm__("fabsf");
 
 float __kernel_tanf(float x, float tail, int mode)
 {
@@ -20,7 +19,7 @@ float __kernel_tanf(float x, float tail, int mode)
 		raw = magnitude | (mode + 1);
 		__asm__("" : "+r"(raw));
 		if (!raw)
-			return 1.0f / absolute(x);
+			return 1.0f / kfTanAbsolute(x);
 		raw = 1;
 		__asm__(".align 3" : "+r"(raw));
 		if (mode != raw)

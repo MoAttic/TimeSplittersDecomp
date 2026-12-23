@@ -1,5 +1,4 @@
 #include "../../../../../include/libm_math.h"
-extern float absolute(float) __asm__("fabsf");
 
 int __ieee754_rem_pio2f(float x, float *out)
 {
@@ -63,7 +62,7 @@ int __ieee754_rem_pio2f(float x, float *out)
 		return -1;
 	}
 	if (magnitude <= 0x43490f80) {
-		t = absolute(x);
+		t = efRemPio2Absolute(x);
 		n = (int)(t * inv + 0.5f);
 		fn = (float)n;
 		r = t - fn * first;

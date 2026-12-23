@@ -1,41 +1,13 @@
 struct UngetcReent;
 
-typedef struct {
-	unsigned char *p;
-	int r;
-	int w;
-	short flags;
-	short file;
-	unsigned char *base;
-	int size;
-	int lbfsize;
-	void *cookie;
-	int (*read)(void *, char *, int);
-	int (*write)(void *, const char *, int);
-	long (*seek)(void *, long, int);
-	int (*close)(void *);
-	unsigned char *ubase;
-	int usize;
-	unsigned char *up;
-	int ur;
-	unsigned char ubuf[3];
-	unsigned char nbuf[1];
-	unsigned char *lbase;
-	int lsize;
-	int blksize;
-	int offset;
-	struct UngetcReent *data;
-} FILE;
 
 #include "../../../../../include/ungetc_layout.h"
 
-extern struct UngetcReent *_impure_ptr __attribute__((section(".data")));
 #include "../../../../../include/findfp.h"
 #include "../../../../../include/mallocr.h"
 #include "../../../../../include/game_libc.h"
-extern int fflush(FILE *fp);
 
-int __submore(FILE *fp)
+int __submore(ungetcFILE *fp)
 {
 	int i;
 	unsigned char *p;
@@ -63,12 +35,12 @@ int __submore(FILE *fp)
 	return 0;
 }
 
-int ungetc(int c, FILE *fp)
+int ungetc(int c, ungetcFILE *fp)
 {
 	if (c == -1)
 		return -1;
 	if (fp->data == 0)
-		fp->data = _impure_ptr;
+		fp->data = ungetc_impure_ptr;
 	if (!fp->data->sdidinit)
 		__sinit(fp->data);
 	fp->flags &= ~0x20;
@@ -76,7 +48,7 @@ int ungetc(int c, FILE *fp)
 		if ((fp->flags & 0x10) == 0)
 			return -1;
 		if (fp->flags & 0x8) {
-			if (fflush(fp))
+			if (ungetcFflush(fp))
 				return -1;
 			fp->flags &= ~0x8;
 			fp->w = 0;

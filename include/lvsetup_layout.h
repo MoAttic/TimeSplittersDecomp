@@ -171,4 +171,28 @@ typedef struct {
     unsigned char teams[4];
 } LvPreParms;
 
+typedef struct {
+    int name;
+    int group;
+    int pad8;
+    int prop;
+} LvItemDef;
+typedef struct {
+#ifdef VERSION_US_1_1
+    int pad00;
+    int other;
+    int gun;
+    int pad0c;
+#else
+    short pad00, other, gun, pad06;
+#endif
+} LvGunCombo;
+typedef struct {
+    int extref;
+    unsigned int flags;
+    int pad8;
+    float pos[3];
+    int pad18;
+} LvPad;
+
 #endif

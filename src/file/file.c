@@ -15,14 +15,12 @@ typedef struct {
 	int inflated;
 } PackEntry;
 #include "../../include/filestub.h"
-extern void *malloc(unsigned int size);
 #include "../../include/game_libc.h"
 #include "../../include/kprintf.h"
 #include "../../include/libgcc2.h"
 #include "../../include/lv.h"
 #include "../../include/mem.h"
 #include "../../include/mm_files.h"
-extern int fileInflate(void *src, int dst_off, void *dst);
 #include "../../include/sifcmd.h"
 
 
@@ -53,11 +51,7 @@ int fileLoadTo(const char *name, void *dst, int size);
 void pause(void);
 
 
-extern int sceCdRead(unsigned int lsn, unsigned int sectors, void *buf, void *mode);
-extern int sceCdSync(int mode);
-extern int sceCdGetError(void);
 
-extern void bcopy(const void *src, void *dst, int n);
 
 /**
  * Reads bytes from the disc by sector into memory, retrying on errors. Reads whole 2048 byte
@@ -83,11 +77,11 @@ void fileLoadCD(int sector, void *dst, int size)
 		}
 		retry = 1;
 		do {
-			while (!sceCdRead(sector, n, dst, rmode)) {
-				scePrintf(rodata_err, sceCdGetError());
+			while (!fileSceCdRead(sector, n, dst, rmode)) {
+				scePrintf(rodata_err, fileSceCdGetError());
 			}
 			do {
-				r = sceCdSync(0);
+				r = fileSceCdSync(0);
 				if (r) {
 					i = 0x100000;
 					do {
@@ -99,7 +93,7 @@ void fileLoadCD(int sector, void *dst, int size)
 					} while (i != 0);
 				}
 			} while (r);
-			if (sceCdGetError() == 0) {
+			if (fileSceCdGetError() == 0) {
 				retry = 0;
 			} else {
 				scePrintf(rodata_r1);
@@ -112,11 +106,11 @@ void fileLoadCD(int sector, void *dst, int size)
 	if (rem) {
 		retry2 = 1;
 		do {
-			while (!sceCdRead(sector, 1, oneblockbuffer, rmode)) {
-				scePrintf(rodata_err, sceCdGetError());
+			while (!fileSceCdRead(sector, 1, oneblockbuffer, rmode)) {
+				scePrintf(rodata_err, fileSceCdGetError());
 			}
 			do {
-				r = sceCdSync(0);
+				r = fileSceCdSync(0);
 				if (r) {
 					i = 0x100000;
 					do {
@@ -128,13 +122,13 @@ void fileLoadCD(int sector, void *dst, int size)
 					} while (i != 0);
 				}
 			} while (r);
-			if (sceCdGetError() == 0) {
+			if (fileSceCdGetError() == 0) {
 				retry2 = 0;
 			} else {
 				scePrintf(rodata_r2);
 			}
 		} while (retry2);
-		bcopy(oneblockbuffer, dst, rem);
+		fileBcopy(oneblockbuffer, dst, rem);
 		sceSifWriteBackDCache(dst, rem);
 	}
 }
@@ -144,7 +138,6 @@ typedef struct {
 	int unk;
 	unsigned int size;
 } PackHdr;
-extern int sceeCdSearchFile(void *fp, const char *name);
 
 /**
  * Opens a pack file from disc, reads its table and registers it for lookups.
@@ -168,7 +161,7 @@ void packfileLoad(const char *name, int level, int flags)
 		exit(-1);
 	}
 	while (!found) {
-		if (sceeCdSearchFile(cdfp, name + 7) == 1) {
+		if (fileSceeCdSearchFile(cdfp, name + 7) == 1) {
 			sector = cdfp[0];
 			found = 1;
 			size = cdfp[1];
@@ -394,7 +387,7 @@ int fileLoadTo(const char *name, void *dst, int size)
 			if (displayallfileops != 0) {
 				pause();
 			}
-			ret = fileInflate(tmp, e->inflated, dst);
+			ret = fileFileInflate(tmp, e->inflated, dst);
 		}
 		return ret;
 	}
@@ -428,7 +421,7 @@ void fileCopy(const char *src, const char *dst)
 {
 	int size = fileSize(src);
 	if (!copybuffer) {
-		copybuffer = malloc(0x400000);
+		copybuffer = fileMalloc(0x400000);
 	}
 	if (size > 0) {
 		fileLoadTo(src, copybuffer, size);

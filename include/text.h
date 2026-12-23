@@ -1,6 +1,8 @@
 #ifndef TEXT_H
 #define TEXT_H
 
+#include "text_layout.h"
+
 
 
 typedef struct {
@@ -59,5 +61,10 @@ extern char *s_itckabelfont;
 extern unsigned char fontflags;
 
 extern CapsInfo capsinfo[];
+
+extern void textPreloadAddTexName(const char *name, void *arg) __asm__("preloadAddTexName");
+extern TexInfo *textPreloadGetTexName(const char *name) __asm__("preloadGetTexName");
+extern TextTexBuf *textThistexbuf __asm__("thistexbuf");
+extern textFont *textCurfont __asm__("curfont");
 
 #endif

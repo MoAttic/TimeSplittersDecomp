@@ -8,26 +8,10 @@ Source: `src/text/text.c`
 
 ## Data
 
-### struct Font
-
-```c
-struct Font
-```
-
-No docblock yet.
-
 ### struct FontChar
 
 ```c
 struct FontChar
-```
-
-No docblock yet.
-
-### struct TextTexBuf
-
-```c
-struct TextTexBuf
 ```
 
 No docblock yet.
@@ -86,7 +70,7 @@ Selects the current font.
 
 Parameters:
 
-- `idx`: Font index.
+- `idx`: textFont index.
 
 Returns: Index of the previously selected font.
 

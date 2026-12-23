@@ -4,7 +4,6 @@ struct FflushReent;
 #include "../../../../../include/libc_stdio.h"
 
 
-extern struct FflushReent *_impure_ptr __attribute__((section(".data")));
 #include "../../../../../include/menu.h"
 #include "../../../../../include/findfp.h"
 
@@ -14,9 +13,9 @@ int fflush(FILE *fp)
 	int n, t;
 
 	if (fp == 0)
-		return _fwalk(_impure_ptr, fflush);
+		return _fwalk(fflush_impure_ptr, fflush);
 	if (fp->data == 0)
-		fp->data = _impure_ptr;
+		fp->data = fflush_impure_ptr;
 	if (!fp->data->sdidinit)
 		__sinit(fp->data);
 	t = fp->flags;

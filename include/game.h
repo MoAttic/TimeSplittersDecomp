@@ -83,4 +83,20 @@ extern RankEntry *gamerankschr[108];
 extern LastStandInfo lsdesc[5];
 extern StatusPlayer *statusPlayers __asm__("players");
 extern LsPlayer *lsPlayers __asm__("players");
+
+extern ChrInfo *gameChrinfo __asm__("chrinfo");
+extern EscortObject *gameEscort[] __asm__("escort");
+extern GameGameParms gameCurgameparms __asm__("curgameparms");
+extern TeamName gameTeamNames[] __asm__("teamNames");
+#ifndef VERSION_US_1_1
+extern char **gameLanguages[] __asm__("languages");
+#endif
+extern int gameAllowedcheats __asm__("allowedcheats");
+extern int gameSelectedcheats __asm__("selectedcheats");
+extern int gameUnlockedcheats __asm__("unlockedcheats");
+extern BagTagPlayer *gamePlayers __asm__("players");
+extern BagSpawn bagspawn[];
+extern BagPad *gameLevelpads __asm__("levelpads");
+extern GameTickFront *gameFront __asm__("front");
+
 #endif

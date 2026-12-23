@@ -16,6 +16,14 @@ struct CheatsGameParms
 
 No docblock yet.
 
+### struct cheatsUnlockDef
+
+```c
+struct cheatsUnlockDef
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

@@ -13,25 +13,9 @@
 
 #include "../../include/unlock_layout.h"
 
-#ifdef VERSION_US_1_1
-typedef int StoryLevel;
-typedef struct {
-	char *name;
-	StoryLevel lvl;
-	int score;
-} UnlockStoryEntry;
-#else
-typedef short StoryLevel;
-typedef struct {
-	short name_id;
-	StoryLevel lvl;
-	int attempts;
-} UnlockStoryEntry;
-#endif
 
 
 
-extern UnlockStoryEntry storydata[];
 
 
 
@@ -250,12 +234,12 @@ int unlockedset(UnlockSet *set) {
 
 /* The early disc indexes the story table directly. Later discs step through the level fields. */
 #ifdef VERSION_US_1_1
-#define STORY_LEVEL storydata[level].lvl
+#define STORY_LEVEL unlockStorydata[level].lvl
 #define STORY_LOOP(first, end) for (level = first; level < end; level++)
 #else
 #define STORY_LEVEL (*(StoryLevel *)(off + (unsigned)base))
 #define STORY_LOOP(first, end) \
-	UnlockStoryEntry *base = storydata; \
+	UnlockStoryEntry *base = unlockStorydata; \
 	int off; \
 	for (off = sizeof(StoryLevel) + (first) * sizeof(UnlockStoryEntry), level = first; \
 	     level < end; level++, off += sizeof(UnlockStoryEntry))

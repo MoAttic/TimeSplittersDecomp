@@ -59,4 +59,15 @@ typedef struct {
 	int flags, repeat;
 } MenusFrontDef;
 
+typedef struct {
+	int value, label;
+} menusMenuChoice;
+typedef struct {
+	int value, min, max, flags;
+	menusMenuChoice *choices;
+	void (*onchange)(void *, int);
+	char *suffix;
+	int right, leftOffset, rightOffset;
+} MenuVariable;
+
 #endif

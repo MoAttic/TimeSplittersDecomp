@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](glue_layout.md) | [Up](../Home.md) | [Next](gun_layout.md)
+[Prev](graphdev.md) | [Up](../Home.md) | [Next](gun_layout.md)
 
 # gui_layout
 
@@ -20,6 +20,14 @@ No docblock yet.
 
 ```c
 struct GuiTexBuf
+```
+
+No docblock yet.
+
+### struct GuiWindow
+
+```c
+struct GuiWindow
 ```
 
 No docblock yet.

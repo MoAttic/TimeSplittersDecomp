@@ -3,7 +3,6 @@
 #include "../../../include/sifcmd.h"
 #include "../../../include/sifrpc.h"
 #include "../../../include/tty.h"
-extern int sceSifSetReg(int reg, int value);
 
 struct reset_packet {
 	unsigned long long size : 8;
@@ -24,7 +23,6 @@ struct dma_transfer {
 };
 
 static struct reset_packet rdata __attribute__((section(".bss"))) = {0};
-extern int sceSifSetDma(struct dma_transfer *transfer, int count);
 
 int sceSifResetIop(const char *args, int mode)
 {

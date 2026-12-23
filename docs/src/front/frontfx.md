@@ -8,42 +8,10 @@ Source: `src/front/frontfx.c`
 
 ## Data
 
-### struct FrontTexBuf
-
-```c
-struct FrontTexBuf
-```
-
-No docblock yet.
-
-### struct FrontFlares
-
-```c
-struct FrontFlares
-```
-
-No docblock yet.
-
-### struct LogoLayer
-
-```c
-struct LogoLayer
-```
-
-No docblock yet.
-
 ### struct WavePoint
 
 ```c
 struct WavePoint
-```
-
-No docblock yet.
-
-### struct WaveTag
-
-```c
-struct WaveTag
 ```
 
 No docblock yet.

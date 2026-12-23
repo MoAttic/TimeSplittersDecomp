@@ -15,9 +15,7 @@ int kputchar(int c)
 	return result;
 }
 
-extern int lineCount __attribute__((section(".data")));
 __asm__("lineCount = _putchar - 4");
-extern void kputs(const char *line);
 
 /* Restore the return address after forming the newline address.
  * The two saved pointers remain available until the terminator move. */
@@ -42,7 +40,7 @@ void deci2Putchar(int c)
 		__asm__("" : "+r"(buffer));
 		lineCount = 0;
 		buffer[127] = 0;
-		kputs(buffer);
+		kprintfKputs(buffer);
 	}
 	index = lineCount;
 	if (c == '\n') {
@@ -61,7 +59,7 @@ void deci2Putchar(int c)
 		buffer = end;
 		__asm__("" : "+r"(buffer));
 		buffer[1] = 0;
-		kputs(base);
+		kprintfKputs(base);
 	} else {
 		__asm__ volatile("addiu %0,%1,%%lo(linebuf)" : "=r"(buffer) : "r"(high));
 		__asm__("" : "+r"(buffer), "+r"(index));
@@ -152,14 +150,6 @@ double itof(long long input)
 	return sign | ((unsigned long long)exponent << 52) | input;
 }
 
-extern void (*_putchar)(int) __attribute__((section(".data")));
-typedef unsigned long long real_bits;
-extern int dpcmp(real_bits a, real_bits b);
-extern real_bits dpmul(real_bits a, real_bits b);
-extern real_bits dpdiv(real_bits a, real_bits b);
-extern real_bits dpsub(real_bits a, real_bits b);
-extern real_bits __fixunsdfdi(real_bits a);
-extern const real_bits tenth, smallScale, lowerLimit, largeScale;
 
 /* Pair the initial zero with the input save and pass it after saving
    the two format registers. */
@@ -183,21 +173,21 @@ void printfloat(real_bits value)
 
 	limit = ten;
 	__asm__("" : "+r"(limit));
-	if (dpcmp(value, limit) < 0) {
-		value = dpsub(ten, value);
+	if (kprintfDpcmp(value, limit) < 0) {
+		value = kprintfDpsub(ten, value);
 		_putchar('-');
 	}
 	__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(tenth)\n\tld %0,%%lo(tenth)($1)\n\t.set pop" : "=r"(limit) : : "$1");
-	if (dpcmp(value, limit) < 0) {
+	if (kprintfDpcmp(value, limit) < 0) {
 		ten = 0x4024000000000000ULL;
 		__asm__("lui %0,%%hi(mantissa)" : "=r"(formatPage));
 		__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(smallScale)\n\tld %0,%%lo(smallScale)($1)\n\t.set pop" : "=r"(scale) : : "$1");
 		__asm__("lui %0,%%hi(negativePower)" : "=r"(expPage));
 		for (;;) {
 			__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(lowerLimit)\n\tld %0,%%lo(lowerLimit)($1)\n\t.set pop" : "=r"(limit) : : "$1");
-			if (dpcmp(value, limit) >= 0)
+			if (kprintfDpcmp(value, limit) >= 0)
 				break;
-			value = dpmul(value, ten);
+			value = kprintfDpmul(value, ten);
 			exponent--;
 		}
 	} else {
@@ -206,20 +196,20 @@ void printfloat(real_bits value)
 		__asm__("" : "+r"(limit));
 		ten = 0x4024000000000000ULL;
 		__asm__("lui %0,%%hi(mantissa)" : "=r"(formatPage));
-		compare = dpcmp(value, limit);
+		compare = kprintfDpcmp(value, limit);
 		__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(largeScale)\n\tld %0,%%lo(largeScale)($1)\n\t.set pop" : "=r"(scale) : : "$1");
 		__asm__("lui %0,%%hi(negativePower)" : "=r"(expPage));
 		/* Enter through the scale comparison on the first pass. */
 		__asm__ volatile(".macro daddu arg,value,z\n.purgem daddu\nb 1f\n"
 			".macro dli reg,bits\n.purgem dli\n1: dli \\reg,\\bits\n.endm\n.endm");
 		if (compare >= 0) do {
-			value = dpdiv(value, ten);
+			value = kprintfDpdiv(value, ten);
 			exponent++;
-		} while (dpcmp(value, 0x3ff0000000000000ULL) >= 0);
+		} while (kprintfDpcmp(value, 0x3ff0000000000000ULL) >= 0);
 		__asm__("" : "+r"(value));
 	}
 	{
-		int digits = ftoi(__fixunsdfdi(dpmul(value, scale)));
+		int digits = ftoi(kprintf__fixunsdfdi(kprintfDpmul(value, scale)));
 		__asm__("addiu %0,%1,%%lo(mantissa)" : "=r"(format) : "r"(formatPage));
 		kprintf(format, digits);
 	}
@@ -252,13 +242,10 @@ __asm__(".pushsection .rodata\n"
 	"lowerLimit: .double 0.1\nlargeScale: .double 1000000.0\n"
 	".space 8\n.popsection\nmantissa = positivePower - 8");
 
-extern real_bits fptodp(float value);
 
 /* Keep the callback address local to each conversion so that the
    conversion's scratch register can be reused for the address. */
-#define OUTPUT_REF(name) \
-	extern void (*name)(int) __attribute__((section(".data"))); \
-	__asm__(#name " = _putchar")
+#define OUTPUT_REF(name) __asm__(#name " = _putchar")
 OUTPUT_REF(putOctal);
 OUTPUT_REF(putHex);
 OUTPUT_REF(putSign);
@@ -464,7 +451,7 @@ floating:
 			if (!value)
 				putZero('0');
 			else
-				printfloat(fptodp(value));
+				printfloat(kprintfFptodp(value));
 			goto advance;
 string:
 			str = NEXT(char *);

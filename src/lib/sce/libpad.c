@@ -1,6 +1,9 @@
 #include "../../../include/libpad.h"
 #include "include/syscall.h"
 #include "../../../include/sce_sif.h"
+#include "../../../include/fx.h"
+#include "../../../include/game_libc.h"
+#include "../../../include/libc_stdio.h"
 
 typedef int quad __attribute__((mode(TI)));
 
@@ -26,19 +29,7 @@ struct pad_frame {
 	char reserved[13];
 };
 
-struct pad_data {
-	int header[3];
-	struct pad_frame *frames;
-	void *destination;
-	char reserved[12];
-	int command[16];
-};
 
-extern struct pad_data PadData[][8];
-extern void SyncDCache(void *start, void *end);
-extern void sceSifWriteBackDCache(void *start, int size);
-extern int isInit __attribute__((section(".data")));
-extern void *memcpy(void *dst, const void *src, unsigned int len);
 
 struct dma_transfer {
 	void *source;
@@ -47,8 +38,6 @@ struct dma_transfer {
 	int flags;
 };
 
-extern int sceSifSetDma(struct dma_transfer *transfers, int count);
-extern int printf(const char *format, ...);
 
 void _send_to_iop(int port, int slot)
 {
@@ -61,12 +50,10 @@ void _send_to_iop(int port, int slot)
 		(port * sizeof(PadData[0]) + slot * sizeof(*pad))))->destination;
 	transfer->size = 20;
 	transfer->flags = 0;
-	if (!sceSifSetDma(transfer, 1))
+	if (!libpadSceSifSetDma(transfer, 1))
 		printf(padStrings);
 }
 
-extern int sceSifBindRpc(void *client, int id, int mode);
-extern const char versionError[];
 __asm__("versionError = padStrings + 72");
 
 int scePadInit(int mode)
@@ -78,7 +65,7 @@ int scePadInit(int mode)
 	isInit = 1;
 	for (;;) {
 		first = padsif;
-		sceSifBindRpc(first, 0x80000100, 0);
+		libpadSceSifBindRpc(first, 0x80000100, 0);
 		i = 0x10000;
 		if (*(int *)(first + 36))
 			break;
@@ -87,14 +74,14 @@ int scePadInit(int mode)
 	client = first;
 	__asm__("" : "+r"(client), "+r"(first));
 	for (;;) {
-		sceSifBindRpc(first + 40, 0x80000101, 0);
+		libpadSceSifBindRpc(first + 40, 0x80000101, 0);
 		i = 0x10000;
 		if (*(int *)(client + 76))
 			break;
 		RPC_BIND_DELAY(i);
 	}
 	if (scePadGetModVersion() < 0x204) {
-		printf(versionError);
+		printf(libpadVersionError);
 		return 0;
 	}
 	return scePadInit2(mode);
@@ -131,7 +118,6 @@ int scePadEnd(void)
 	return result;
 }
 
-extern void *memset(void *dest, int value, unsigned int size);
 __asm__("alignmentError = padStrings + 112");
 
 int scePadPortOpen(int port, int slot, struct pad_frame *frames)
@@ -188,7 +174,7 @@ struct pad_frame *scePadGetDmaStr(int port, int slot)
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
 
-	SyncDCache(frames, frames + 2);
+	libpadSyncDCache(frames, frames + 2);
 	index = 0;
 	if (frames[0].frame < frames[1].frame)
 		index = 1;
@@ -211,7 +197,7 @@ int scePadRead(int port, int slot, void *data)
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
 
-	sceSifWriteBackDCache(frames, 256);
+	libpadSceSifWriteBackDCache(frames, 256);
 	__asm__("" : "+r"(frames));
 	index = 0;
 	if (frames[0].frame < frames[1].frame)
@@ -236,7 +222,7 @@ int scePadGetState(int port, int slot)
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
 
-	sceSifWriteBackDCache(frames, 256);
+	libpadSceSifWriteBackDCache(frames, 256);
 	second = frames[1].frame;
 	first = frames[0].frame;
 	__asm__("" : "+r"(second), "+r"(first), "+r"(frames));
@@ -261,7 +247,6 @@ int scePadGetState(int port, int slot)
 	}
 }
 
-extern char *strcpy(char *dest, const char *src);
 
 __asm__(".pushsection .rodata\npadStrings:\n.popsection");
 __asm__(".include \"asm/data/lib/sce/libpad.c.0/rodata.0000_00c8.s\"");
@@ -285,7 +270,7 @@ int scePadSetReqState(int port, int slot, int state)
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
 
-	sceSifWriteBackDCache(frames, 256);
+	libpadSceSifWriteBackDCache(frames, 256);
 	index = 0;
 	if (frames[0].frame < frames[1].frame)
 		index = 1;
@@ -304,7 +289,7 @@ int scePadGetReqState(int port, int slot)
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
 
-	sceSifWriteBackDCache(frames, 256);
+	libpadSceSifWriteBackDCache(frames, 256);
 	index = 0;
 	if (frames[0].frame < frames[1].frame)
 		index = 1;

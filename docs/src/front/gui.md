@@ -8,14 +8,6 @@ Source: `src/front/gui.c`
 
 ## Data
 
-### struct GuiWindow
-
-```c
-struct GuiWindow
-```
-
-No docblock yet.
-
 ### struct GuiVtxLocal
 
 ```c
@@ -232,6 +224,6 @@ Draws the loading indicator.
 
 ## Related
 
-- Uses: [mm_files](../../include/mm_files.md), [include/text](../../include/text.md)
+- Uses: [game_libc](../../include/game_libc.md), [mm_files](../../include/mm_files.md), [include/text](../../include/text.md)
 - Used By: none
 - Related Blobs: none

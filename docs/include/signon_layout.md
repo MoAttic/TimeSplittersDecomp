@@ -48,6 +48,38 @@ struct Signon
 
 No docblock yet.
 
+### struct signonGVDisp
+
+```c
+struct signonGVDisp
+```
+
+No docblock yet.
+
+### struct StatsChallenge
+
+```c
+struct StatsChallenge
+```
+
+No docblock yet.
+
+### struct StatsLevel
+
+```c
+struct StatsLevel
+```
+
+No docblock yet.
+
+### struct StatsData
+
+```c
+struct StatsData
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

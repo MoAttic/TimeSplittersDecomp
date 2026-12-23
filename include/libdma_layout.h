@@ -11,4 +11,10 @@ struct channel {
 	void *tag;
 };
 
+struct environment {
+	unsigned char stall_source, stall_dest, fifo, release;
+	unsigned short priority, enabled, skip, transfer;
+	unsigned int ring_base, ring_size;
+};
+
 #endif

@@ -139,4 +139,12 @@ extern int chrset9a[];
 extern int chrset9b[];
 extern int chrset9c[];
 #endif
+
+extern GameParms challengeCurgameparms __asm__("curgameparms");
+extern unsigned char *challengeChrinfo __asm__("chrinfo");
+extern ChallengeProp *challengeEscort[] __asm__("escort");
+#if !(defined(VERSION_US_1_1))
+extern char diedFormat[];
+#endif
+
 #endif

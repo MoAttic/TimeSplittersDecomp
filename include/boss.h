@@ -119,4 +119,7 @@ extern int bossWindow[] __asm__("window");
 extern volatile BossDbInfo dbinfo[2];
 extern BossParms bossgameparms;
 
+extern volatile int gsdone;
+extern int gsdone;
+
 #endif

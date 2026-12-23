@@ -51,10 +51,6 @@ struct tty_packet {
 
 #include "include/syscall.h"
 
-extern int sceDeci2ReqSend(int handle, int dest);
-extern void sceDeci2Poll(int handle);
-extern int sceDeci2ExSend(int handle, void *buf, unsigned short size);
-extern int sceDeci2ExRecv(int handle, void *buf, unsigned short size);
 __asm__(".pushsection .rodata\nttyMessages:\n.popsection");
 
 /* Save the packet register in the dispatch branch delay slot. */
@@ -86,7 +82,7 @@ void sceTtyHandler(int event, int param, void *arg)
 				register char *buffer __asm__("$5") = info->read_buffer;
 
 				__asm__("" : "+r"(offset), "+r"(buffer));
-				amount = sceDeci2ExRecv(info->handle, buffer + offset, amount);
+				amount = ttySceDeci2ExRecv(info->handle, buffer + offset, amount);
 			}
 			if (amount < 0)
 				kprintf(ttyMessages + 40);
@@ -109,7 +105,7 @@ void sceTtyHandler(int event, int param, void *arg)
 		}
 		break;
 	case 3:
-		sent = sceDeci2ExSend(info->handle, info->write_buffer, info->state[0]);
+		sent = ttySceDeci2ExSend(info->handle, info->write_buffer, info->state[0]);
 		if (sent < 0) {
 			kprintf(ttyMessages + 64, sent);
 			info->state[2] = 0;
@@ -211,7 +207,7 @@ int sceTtyWrite(const char *data, int len)
 	dest = packet->to;
 	__asm__("lw %0,%%lo(tinfo)(%1)" : "=r"(handle) : "r"(high), "r"(dest) : "memory");
 	packet->size = busy;
-	if (sceDeci2ReqSend(handle, dest) < 0) {
+	if (ttySceDeci2ReqSend(handle, dest) < 0) {
 		info->state[2] = 0;
 		restoreInterrupts(1);
 		return -1;
@@ -220,7 +216,7 @@ int sceTtyWrite(const char *data, int len)
 		__asm__("lw %0,%%lo(tinfo)(%1)" : "=r"(handle) : "r"(high) : "memory");
 		__asm__ volatile("" : "+r"(handle));
 		__asm__ volatile("nop");
-		sceDeci2Poll(handle);
+		ttySceDeci2Poll(handle);
 	}
 	restoreInterrupts(1);
 	return consumed;
@@ -251,8 +247,6 @@ end:
 	return i;
 }
 
-extern void FlushCache(int mode);
-extern int sceDeci2Open(int protocol, void *info, void (*handler)(int, int, void *));
 
 int sceTtyInit(void)
 {
@@ -261,8 +255,8 @@ int sceTtyInit(void)
 	register void *read_buffer __asm__("$4");
 	register unsigned int uncached __asm__("$3");
 
-	FlushCache(0);
-	info->handle = sceDeci2Open(0x210, info, sceTtyHandler);
+	ttyFlushCache(0);
+	info->handle = ttySceDeci2Open(0x210, info, sceTtyHandler);
 	if (*(volatile int *)&info->handle < 0)
 		return 0;
 	uncached = 0x20000000;

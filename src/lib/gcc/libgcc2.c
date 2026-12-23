@@ -1,8 +1,6 @@
 #include "../../../include/libgcc2.h"
 #include "../../../include/findfp.h"
 #ifdef OBJECT_0
-typedef void (*initializer)(void);
-extern initializer __DTOR_LIST__[];
 
 void __do_global_dtors(void)
 {
@@ -17,7 +15,6 @@ void __do_global_dtors(void)
 	}
 }
 
-extern initializer __CTOR_LIST__[];
 
 void __do_global_ctors(void)
 {

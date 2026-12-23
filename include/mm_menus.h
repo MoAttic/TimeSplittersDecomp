@@ -127,4 +127,30 @@ extern int nummapobjects;
 extern EditorPadSlot *aimpadinfo;
 extern int itemgrouplimits[];
 extern u16 padactcuritem;
+
+#ifdef VERSION_EU
+extern int (*msgbox_func)(void) __asm__("msgbox_func__003ca230");
+#endif
+#if !(defined(VERSION_EU)) && (defined(VERSION_US_1_1))
+extern int (*msgbox_func)(void) __asm__("msgbox_func__003a4720");
+#endif
+#if !(defined(VERSION_EU) || (defined(VERSION_US_1_1)))
+extern int (*msgbox_func)(void) __asm__("msgbox_func__003b0028");
+#endif
+extern u32 mmMenusEditflags __asm__("editflags");
+#ifdef VERSION_EU
+extern EditorFrontCtl *mmMenusFront __asm__("front");
+#endif
+#if !(defined(VERSION_EU)) && (defined(VERSION_US_1_1))
+extern EditorFrontCtl *mmMenusFront __asm__("front");
+#endif
+#if !(defined(VERSION_EU) || (defined(VERSION_US_1_1)))
+extern EditorFrontCtl *mmMenusFront __asm__("front");
+#endif
+extern EditorWinGeom mmMenusWindow __asm__("window");
+extern char mmMenusMapdesc[] __asm__("mapdesc");
+extern PadObject *mmMenusZoomtileobj __asm__("zoomtileobj");
+extern PadObject *mmMenusMapobjects __asm__("mapobjects");
+extern ItemDef mmMenusItemdefs[] __asm__("itemdefs");
+
 #endif

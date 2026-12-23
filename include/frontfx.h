@@ -1,6 +1,8 @@
 #ifndef FRONTFX_H
 #define FRONTFX_H
 
+#include "frontfx_layout.h"
+
 void frontfxPreload(void);
 void frontfxReset(void);
 int frontfxFinished(int layer);
@@ -87,4 +89,20 @@ extern float g_SinTable[];
 #if !(defined(VERSION_US_2_0)) && defined(VERSION_US_1_1)
 extern void frontfxPageInCall(void) __asm__("frontfxPageIn");
 #endif
+
+extern FrontTexBuf *frontfxThistexbuf __asm__("thistexbuf");
+extern void frontfxDlSelectTextureKick(int tex) __asm__("dlSelectTextureKick");
+extern void frontfxDlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col) __asm__("dlTextureRectangle");
+#ifdef VERSION_US_1_1
+extern FrontFlares frontfxFlares __asm__("flares__00347888");
+#endif
+#if !(defined(VERSION_US_1_1)) && (defined(VERSION_EU))
+extern FrontFlares frontfxFlares __asm__("flares__00352e28");
+#endif
+#if !(defined(VERSION_US_1_1) || (defined(VERSION_EU)))
+extern FrontFlares frontfxFlares __asm__("flares__00352a90");
+#endif
+extern LogoLayer logolayers[20];
+extern WaveTag *frontfxGfxtag __asm__("gfxtag");
+
 #endif

@@ -1024,14 +1024,12 @@ void drawColourbox(ColourBox *b) {
 
 #ifdef VERSION_US_1_1
 
-extern char *editmode_desc[];
 
 __asm__(".set dialogExit, mmcursor - 0x60");
 #define DIALOG_TEXT(id, text) (text)
 #define DIALOG_NAME(name) (name)
 #else
 
-extern short editmode_desc[];
 #define DIALOG_TEXT(id, text) ((char *)languages[cur_language][id])
 #define DIALOG_NAME(name) DIALOG_TEXT(name, 0)
 #endif
@@ -1150,7 +1148,7 @@ int makedialog(ColourPage *page, NtBox *b) {
     int tabH = 15;
     for (i = 0, x = 50; i < 3; i++, x += step) {
         makebox(b, x, tabY, tabW, tabH, i + 10, 0, drawNeattext);
-        b->text = DIALOG_NAME(editmode_desc[i]);
+        b->text = DIALOG_NAME(mmDialogsEditmode_desc[i]);
         b->info = editmode == i ? &nt_editmodeon : &nt_editmodeoff;
         b++;
     }

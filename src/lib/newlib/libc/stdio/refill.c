@@ -1,50 +1,21 @@
 struct RefillReent;
 
-typedef struct {
-	unsigned char *p;
-	int r;
-	int w;
-	short flags;
-	short file;
-	unsigned char *base;
-	int size;
-	int lbfsize;
-	void *cookie;
-	int (*read)(void *, char *, int);
-	int (*write)(void *, const char *, int);
-	long (*seek)(void *, long, int);
-	int (*close)(void *);
-	unsigned char *ubase;
-	int usize;
-	unsigned char *up;
-	int ur;
-	unsigned char ubuf[3];
-	unsigned char nbuf[1];
-	unsigned char *lbase;
-	int lsize;
-	int blksize;
-	int offset;
-	struct RefillReent *data;
-} FILE;
 
 #include "../../../../../include/refill_layout.h"
 
-extern struct RefillReent *_impure_ptr __attribute__((section(".data")));
 #include "../../../../../include/findfp.h"
 #include "../../../../../include/mallocr.h"
-extern void __smakebuf(FILE *fp);
-extern int fflush(FILE *fp);
 #include "../../../../../include/menu.h"
 
-static int lflush(FILE *fp)
+static int lflush(refillFILE *fp)
 {
-	return fflush(fp);
+	return refillFflush(fp);
 }
 
-int __srefill(FILE *fp)
+int __srefill(refillFILE *fp)
 {
 	if (fp->data == 0)
-		fp->data = _impure_ptr;
+		fp->data = refill_impure_ptr;
 	if (!fp->data->sdidinit)
 		__sinit(fp->data);
 	fp->r = 0;
@@ -54,7 +25,7 @@ int __srefill(FILE *fp)
 		if ((fp->flags & 0x10) == 0)
 			return -1;
 		if (fp->flags & 0x8) {
-			if (fflush(fp))
+			if (refillFflush(fp))
 				return -1;
 			fp->flags &= ~0x8;
 			fp->w = 0;
@@ -73,7 +44,7 @@ int __srefill(FILE *fp)
 		}
 	}
 	if (fp->base == 0)
-		__smakebuf(fp);
+		refill__smakebuf(fp);
 	if (fp->flags & (0x1 | 0x2))
 		_fwalk(fp->data, lflush);
 	fp->p = fp->base;

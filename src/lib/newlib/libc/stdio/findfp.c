@@ -5,7 +5,6 @@ struct FindfpReent;
 #include "../../../../../include/stdio.h"
 
 
-extern struct FindfpReent *_impure_ptr __attribute__((section(".data")));
 #include "../../../../../include/mallocr.h"
 #include "../../../../../include/fx.h"
 #include "../../../../../include/libc_stdio.h"
@@ -86,7 +85,7 @@ void _cleanup_r(struct FindfpReent *d)
 
 void _cleanup(void)
 {
-	_cleanup_r(_impure_ptr);
+	_cleanup_r(findfp_impure_ptr);
 }
 
 void __sinit(struct FindfpReent *s)

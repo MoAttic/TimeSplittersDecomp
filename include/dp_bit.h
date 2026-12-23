@@ -16,4 +16,8 @@ double __negdf2(double x);
 double __make_dp(unsigned int category, int sign, int exponent, unsigned long long fraction);
 float dptofp(double x);
 
+extern double __pack_d(parts *value);
+extern void __unpack_d(const double *value, parts *out);
+extern int __fpcmp_parts_d(parts *left, parts *right);
+
 #endif

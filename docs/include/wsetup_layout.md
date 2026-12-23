@@ -16,6 +16,14 @@ struct WsetupReent
 
 No docblock yet.
 
+### struct wsetupFILE
+
+```c
+struct wsetupFILE
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

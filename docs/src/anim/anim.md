@@ -8,14 +8,6 @@ Source: `src/anim/anim.c`
 
 ## Data
 
-### struct Skeleton
-
-```c
-struct Skeleton
-```
-
-No docblock yet.
-
 ### struct AnimKeyEntry
 
 ```c
@@ -466,7 +458,7 @@ Loads the front end animations when the level is the front end level 102. Does n
 void animMake(void);
 ```
 
-Loads the animation pack, both skeletons and every game animation file into the animation table.
+Loads the animation pack, both animSkeletons and every game animation file into the animation table.
 
 ### animTest
 

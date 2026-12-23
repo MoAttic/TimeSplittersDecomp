@@ -3,14 +3,9 @@
 /* TimeSplitters (USA) v2.00, em/image.c. */
 #include "../../include/game_libc.h"
 #include "../../include/libc_stdio.h"
-extern int fileSize(const char *filename);
-extern void fileLoadTo(const char *filename, void *buf, int size);
-extern void bcopy(const void *src, void *dst, int len);
 #include "../../include/libgcc2.h"
 #include "../../include/misc.h"
-extern void *memset(void *s, int c, unsigned int n);
-extern void *memAlloc(unsigned int size, int align);
-extern void memFree(void *ptr);
+#include "../../include/fx.h"
 
 
 static unsigned char *bigbuffer = 0;
@@ -214,15 +209,15 @@ void openRgb(char *filename, Image *img) {
 		h.zsize = ((h.zsize & 255) << 8) | (h.zsize >> 8);
 	}
 	for (i = 0; i <= h.zsize; i++) {
-		h.buffers[i] = memAlloc(h.xsize * 256, 0);
+		h.buffers[i] = imageMemAlloc(h.xsize * 256, 0);
 		if (!h.buffers[i])
 			exit(1);
 	}
 	if ((h.type & 0xff00) == 256) {
 		unsigned int rows = h.ysize * h.zsize;
 		x = rows * 4;
-		h.rowstart = memAlloc(((unsigned)x + 15) & ~15, 0);
-		h.rowsize = memAlloc(((unsigned)x + 15) & ~15, 0);
+		h.rowstart = imageMemAlloc(((unsigned)x + 15) & ~15, 0);
+		h.rowsize = imageMemAlloc(((unsigned)x + 15) & ~15, 0);
 		if (!h.rowstart || !h.rowsize)
 			exit(1);
 		h.dataStart = 512 + rows * 8;
@@ -267,11 +262,11 @@ void openRgb(char *filename, Image *img) {
 		}
 	}
 	if (h.rowsize)
-		memFree(h.rowsize);
+		imageMemFree(h.rowsize);
 	if (h.rowstart)
-		memFree(h.rowstart);
+		imageMemFree(h.rowstart);
 	for (i = h.zsize; i >= 0; i--)
-		memFree(h.buffers[i]);
+		imageMemFree(h.buffers[i]);
 }
 
 /**
@@ -311,7 +306,7 @@ int getImageFormat(unsigned short *hdr) {
 int imageGetDetails(char *filename) {
 	bigbuffer = scratchbuffer;
 	downloadbuffer = scratchbuffer + 0x10480;
-	fileLoadTo(filename, bigbuffer, fileSize(filename));
+	imageFileLoadTo(filename, bigbuffer, imageFileSize(filename));
 	return getImageFormat((unsigned short *)bigbuffer);
 }
 
@@ -353,7 +348,7 @@ void imageLoad(char *filename, Image *img) {
 int imageGetDetailsFromMem(void *data) {
 	bigbuffer = scratchbuffer;
 	downloadbuffer = scratchbuffer + 0x10480;
-	bcopy(data, bigbuffer, 0x10480);
+	imageBcopy(data, bigbuffer, 0x10480);
 	return getImageFormat((unsigned short *)bigbuffer);
 }
 

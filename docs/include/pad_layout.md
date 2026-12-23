@@ -40,6 +40,14 @@ struct PadTile
 
 No docblock yet.
 
+### struct PiWindow
+
+```c
+struct PiWindow
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

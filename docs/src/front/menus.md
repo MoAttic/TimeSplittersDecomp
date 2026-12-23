@@ -8,21 +8,7 @@ Source: `src/front/menus.c`
 
 ## Data
 
-### struct MenuChoice
-
-```c
-struct MenuChoice
-```
-
-No docblock yet.
-
-### struct MenuVariable
-
-```c
-struct MenuVariable
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

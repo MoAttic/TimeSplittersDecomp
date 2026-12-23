@@ -821,7 +821,6 @@ void setup_pageGfx(void) {
 
 
 
-extern SavedControls savecustomcontrols[];
 
 void setup_pageTick(MenuPage *page) {
     int *fields = (int *)page;
@@ -911,7 +910,6 @@ void prefs_pageGfx(void) {
 }
 
 
-extern u16 prefsmenu_items16[] __asm__("prefsmenu_items");
 
 void prefs_pageTick(MenuPage *page) {
     int *fields = (int *)page;
@@ -1126,11 +1124,9 @@ void drawStats(void) {
 #undef STAT_NONE
 #ifdef VERSION_US_1_1
 #define AWARD_FORMAT (igmFmtD + 0x100)
-extern const char *fixedgunname;
 extern struct { int fields[3]; const char *name; } guncombos[];
 #else
 #define AWARD_FORMAT (igmFmtD + 0x20)
-extern short fixedgunname;
 extern struct { short fields[3]; short name; } guncombos[];
 #endif
 
@@ -1175,9 +1171,9 @@ void drawAwards(void) {
     if (statsGetStat(43, *currentplayer) != 0.0f) {
         if (statsGetStat(43, *currentplayer) == 33.0f) {
 #ifdef VERSION_US_1_1
-            text = fixedgunname;
+            text = ingameFixedgunname;
 #else
-            text = languages[cur_language][fixedgunname];
+            text = languages[cur_language][ingameFixedgunname];
 #endif
         } else {
 #ifdef VERSION_US_1_1
@@ -1405,7 +1401,6 @@ __asm__(".set igmLastStandDefend, igmPauseText + 0x418");
 __asm__(".set igmGameOver, igmPauseText + 0x468");
 
 #endif
-extern int gameframe;
 
 char *gameFormatTime(int t);
 
@@ -1425,7 +1420,7 @@ void drawStoryCompleted(void) {
     sel = ilinkGetNumLocalPlayers() > 1 ? 0 : 2;
     ilinkGetNumLocalPlayers();
     font = textSelect(sel);
-    frame = gameframe;
+    frame = ingameGameframe;
     y0 = window.y0 + (window.ywide ? 20 : 38);
     y = window.ywide ? y0 + 9 : y0 + 14;
     text = IGM_TEXT(450, igmLevelCompleted);
@@ -1529,7 +1524,6 @@ const char *StoryGetBriefing(void) {
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/menu/ingame.c.0/rodata.07b8_0920.s\"");
 #endif
-extern int gameframe;
 char *gameFormatBagTagTime(int t);
 
 void drawStoryNotCompleted(void) {
@@ -1561,7 +1555,7 @@ void drawStoryNotCompleted(void) {
         textOutline(window.xc - width / 2, y, text, menuitem_fgcol, 0x50);
         y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
         textSelect(sel);
-        text = gameFormatBagTagTime(gameframe);
+        text = gameFormatBagTagTime(ingameGameframe);
         fontflags |= 2;
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
@@ -1607,7 +1601,6 @@ static void storyPageTick(void) {
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 
-extern EscortInfo escort;
 
 void drawEscortCompleted(void) {
     int sel;
@@ -1645,7 +1638,7 @@ void drawEscortCompleted(void) {
     width = textWidth(text);
     textOutline(window.xc - width / 2, y, text, colour, outline);
     y += (window.ywide ? 2 : 16) + (curfont->height >> (fontflags & 1));
-    if (!(curgameparms.flags & 0x10000000) && escort.state->timer <= 0.0f) {
+    if (!(curgameparms.flags & 0x10000000) && ingameEscort.state->timer <= 0.0f) {
         text = IGM_TEXT(458, igmEscortDied);
         textSelect(1);
         width = textWidth(text);

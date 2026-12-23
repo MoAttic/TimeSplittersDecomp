@@ -19,4 +19,6 @@ typedef struct {
 	void *data;
 } SscanfFILE;
 
+extern void *sscanf_impure_ptr __asm__("_impure_ptr") __attribute__((section(".data")));
+
 #endif

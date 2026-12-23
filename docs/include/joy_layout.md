@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](ingame_layout.md) | [Up](../Home.md) | [Next](libdma_layout.md)
+[Prev](ingame_layout.md) | [Up](../Home.md) | [Next](libc_stdlib.md)
 
 # joy_layout
 

@@ -1,11 +1,4 @@
 #include "../../include/cheats.h"
-typedef struct {
-	int cheatId;
-	int nameStr;
-	int descStr;
-	int unk0c;
-	int sortKey;
-} UnlockDef;
 #include "../../include/lv.h"
 typedef struct {
 #ifdef VERSION_US_1_1
@@ -14,15 +7,13 @@ typedef struct {
 	int text_id;
 #endif
 	int mode;
-	UnlockDef *unlock;
+	cheatsUnlockDef *unlock;
 } CheatDef;
 
 #include "../../include/cheats_layout.h"
 
-extern int unlockedset(UnlockDef *u);
 
 
-extern CheatsGameParms curgameparms;
 
 #ifdef VERSION_EU
 #define CHEAT_TIME(n) ((n) * 5 / 6)
@@ -30,21 +21,21 @@ extern CheatsGameParms curgameparms;
 #define CHEAT_TIME(n) (n)
 #endif
 
-UnlockDef unlock_cheat_bigheads __attribute__((section(".sdata"))) = {1, 2, 0x00080000, 0, CHEAT_TIME(0x2a30)};
-UnlockDef unlock_cheat_smallheads __attribute__((section(".sdata"))) = {1, 2, 0x001b0002, 0, CHEAT_TIME(0x5b68)};
-UnlockDef unlock_cheat_bigguns __attribute__((section(".sdata"))) = {1, 2, 0x00180001, 0, CHEAT_TIME(0x2a30)};
-UnlockDef unlock_cheat_infiniteammo __attribute__((section(".sdata"))) = {1, 2, 0x00050001, 0, CHEAT_TIME(0x1518)};
-UnlockDef unlock_cheat_paintball __attribute__((section(".sdata"))) = {1, 2, 0x00170000, 0, CHEAT_TIME(0x0e10)};
-UnlockDef unlock_cheat_gunsounds __attribute__((section(".sdata"))) = {1, 2, 0x00150001, 0, CHEAT_TIME(0x300c)};
-UnlockDef unlock_cheat_npcrockets __attribute__((section(".sdata"))) = {1, 2, 0x000e0002, 0, CHEAT_TIME(0x6270)};
-UnlockDef unlock_cheat_npcbricks __attribute__((section(".sdata"))) = {1, 6, 0x0000000a, 2, 0};
-UnlockDef unlock_cheat_npcbonuschr1 __attribute__((section(".sdata"))) = {1, 6, 0x0000000d, 2, 0};
-UnlockDef unlock_cheat_npcbonuschr2 __attribute__((section(".sdata"))) = {1, 6, 0x00000016, 2, 0};
-UnlockDef unlock_cheat_npcbonuschr3 __attribute__((section(".sdata"))) = {1, 6, 0x00000013, 2, 0};
-UnlockDef unlock_cheat_npcbonuschr4 __attribute__((section(".sdata"))) = {1, 6, 0x00000004, 2, 0};
-UnlockDef unlock_cheat_npcbonuschr5 __attribute__((section(".sdata"))) = {1, 6, 0x00000007, 2, 0};
-UnlockDef unlock_cheat_headless __attribute__((section(".sdata"))) = {1, 2, 0x00090002, 0, CHEAT_TIME(0x49d4)};
-UnlockDef unlock_cheat_headsremovable __attribute__((section(".sdata"))) = {1, 2, 0x00020000, 0, CHEAT_TIME(0x0708)};
+cheatsUnlockDef unlock_cheat_bigheads __attribute__((section(".sdata"))) = {1, 2, 0x00080000, 0, CHEAT_TIME(0x2a30)};
+cheatsUnlockDef unlock_cheat_smallheads __attribute__((section(".sdata"))) = {1, 2, 0x001b0002, 0, CHEAT_TIME(0x5b68)};
+cheatsUnlockDef unlock_cheat_bigguns __attribute__((section(".sdata"))) = {1, 2, 0x00180001, 0, CHEAT_TIME(0x2a30)};
+cheatsUnlockDef unlock_cheat_infiniteammo __attribute__((section(".sdata"))) = {1, 2, 0x00050001, 0, CHEAT_TIME(0x1518)};
+cheatsUnlockDef unlock_cheat_paintball __attribute__((section(".sdata"))) = {1, 2, 0x00170000, 0, CHEAT_TIME(0x0e10)};
+cheatsUnlockDef unlock_cheat_gunsounds __attribute__((section(".sdata"))) = {1, 2, 0x00150001, 0, CHEAT_TIME(0x300c)};
+cheatsUnlockDef unlock_cheat_npcrockets __attribute__((section(".sdata"))) = {1, 2, 0x000e0002, 0, CHEAT_TIME(0x6270)};
+cheatsUnlockDef unlock_cheat_npcbricks __attribute__((section(".sdata"))) = {1, 6, 0x0000000a, 2, 0};
+cheatsUnlockDef unlock_cheat_npcbonuschr1 __attribute__((section(".sdata"))) = {1, 6, 0x0000000d, 2, 0};
+cheatsUnlockDef unlock_cheat_npcbonuschr2 __attribute__((section(".sdata"))) = {1, 6, 0x00000016, 2, 0};
+cheatsUnlockDef unlock_cheat_npcbonuschr3 __attribute__((section(".sdata"))) = {1, 6, 0x00000013, 2, 0};
+cheatsUnlockDef unlock_cheat_npcbonuschr4 __attribute__((section(".sdata"))) = {1, 6, 0x00000004, 2, 0};
+cheatsUnlockDef unlock_cheat_npcbonuschr5 __attribute__((section(".sdata"))) = {1, 6, 0x00000007, 2, 0};
+cheatsUnlockDef unlock_cheat_headless __attribute__((section(".sdata"))) = {1, 2, 0x00090002, 0, CHEAT_TIME(0x49d4)};
+cheatsUnlockDef unlock_cheat_headsremovable __attribute__((section(".sdata"))) = {1, 2, 0x00020000, 0, CHEAT_TIME(0x0708)};
 
 int unlockedcheats __attribute__((section(".sdata"))) = 0;
 int selectedcheats __attribute__((section(".sdata"))) = 0;
@@ -94,7 +85,7 @@ void cheatsUpdate(void)
 	int i;
 	unlockedcheats = 0;
 	for (i = 0; i < 15; i++) {
-		if ((signed char)pcarray[3] || unlockedset(cheatdefs[i].unlock)) {
+		if ((signed char)pcarray[3] || cheatsUnlockedset(cheatdefs[i].unlock)) {
 			unlockedcheats |= 1 << i;
 		}
 	}
@@ -167,9 +158,9 @@ void cheatsMake(void)
  */
 void cheatsReset(void)
 {
-	if (curgameparms.flags & 0x2020) {
+	if (cheatsCurgameparms.flags & 0x2020) {
 		allowedcheats = 0;
-	} else if (curgameparms.mode == 7) {
+	} else if (cheatsCurgameparms.mode == 7) {
 		allowedcheats = cheatsStory();
 	} else {
 		allowedcheats = cheatsArcade();

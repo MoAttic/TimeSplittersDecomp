@@ -484,10 +484,9 @@ ret:
 	return sign ? -rv.d : rv.d;
 }
 
-extern struct _reent *_impure_ptr __attribute__((section(".data")));
 double strtod(const char *s, char **end)
 {
-	return _strtod_r(_impure_ptr, s, end);
+	return _strtod_r(strtod_impure_ptr, s, end);
 }
 
 float strtodf(const char *s, char **end)

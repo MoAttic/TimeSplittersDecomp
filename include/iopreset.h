@@ -8,4 +8,8 @@ int sceSifRebootIop(const char *args);
 int sceSifGetReg(int reg);
 void sceSifStopDma(void);
 
+struct dma_transfer;
+extern int sceSifSetReg(int reg, int value);
+extern int sceSifSetDma(struct dma_transfer *transfer, int count);
+
 #endif

@@ -94,7 +94,6 @@ void mmMakeTileRotations(TileCell *t)
 	t->rot = 0;
 }
 
-extern TileCell tileset1[];
 
 /**
  * Registers the 21 built in tiles of the tile set, fixes up their level row pointers and builds
@@ -104,7 +103,7 @@ void mmLoadTiles(void)
 {
 	numtiles = 0;
 	do {
-		TileCell *t = &tileset1[numtiles];
+		TileCell *t = &mmTilesTileset1[numtiles];
 		int i;
 		tiles[numtiles] = t;
 		for (i = 1; i < t->d; i++) {

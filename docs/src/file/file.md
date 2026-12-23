@@ -221,6 +221,6 @@ Drops the packs of the level unless the level is only restarting.
 
 ## Related
 
-- Uses: [mm_files](../../include/mm_files.md)
+- Uses: [game_libc](../../include/game_libc.md), [mm_files](../../include/mm_files.md)
 - Used By: none
 - Related Blobs: none

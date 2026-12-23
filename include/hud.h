@@ -82,4 +82,24 @@ extern RadarChr *chrinfo;
 extern char pausedText[] __asm__("flashcount.166+8");
 extern char escortText[] __asm__("hudBagTimeLabel+48");
 #endif
+
+extern HudTeamData hudTeamdata[] __asm__("teamdata");
+extern HudTexBuf *hudThistexbuf __asm__("thistexbuf");
+extern HudWindow hudWindow __asm__("window");
+extern HudCombo hudGuncombos[] __asm__("guncombos");
+extern HudAmmo hudAmmoinfo[] __asm__("ammoinfo");
+#ifdef VERSION_US_1_1
+extern RadarSpot spots[] __asm__("spots.156");
+#endif
+#if !(defined(VERSION_US_1_1))
+extern RadarSpot spots[] __asm__("spots.157");
+#endif
+extern int *hudFront __asm__("front");
+#ifdef VERSION_US_1_1
+extern int flashcount __asm__("flashcount.166");
+#endif
+#if !(defined(VERSION_US_1_1))
+extern int flashcount __asm__("flashcount.167");
+#endif
+
 #endif
