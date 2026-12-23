@@ -95,6 +95,6 @@ Returns: The integer.
 
 ## Related
 
-- Uses: none
+- Uses: [mm_files](../../include/mm_files.md)
 - Used By: none
 - Related Blobs: none

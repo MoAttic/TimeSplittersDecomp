@@ -72,6 +72,6 @@ Returns: Sky prop id, or a fallback value when the level is not listed.
 
 ## Related
 
-- Uses: [lv_layout](../../include/lv_layout.md)
+- Uses: [lv_layout](../../include/lv_layout.md), [mm_files](../../include/mm_files.md)
 - Used By: none
 - Related Blobs: none
