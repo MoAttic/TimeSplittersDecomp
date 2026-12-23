@@ -16,8 +16,6 @@ struct uio {
 
 extern int __swsetup(FvwriteFILE *fp);
 extern int fflush(FvwriteFILE *fp);
-extern void *memmove(void *dst, const void *src, unsigned int size);
-extern void *memchr(const void *src, int c, unsigned int size);
 
 int __sfvwrite(FvwriteFILE *fp, struct uio *uio)
 {

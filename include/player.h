@@ -24,4 +24,21 @@ extern void *restartCases[];
 extern const float startMinimum[];
 extern float viewMin[];
 
+extern PlayerSignon *signonarray;
+extern StartPad *levelpads;
+extern RestartPlayer *restartPlayers __asm__("players");
+extern RestartPlayer *restartCurrent __asm__("currentplayer");
+extern PscConfig demoPrefs __asm__("demoplayer_prefs.129");
+extern RestartDef restartDefs[] __asm__("chrs");
+extern RestartParms restartParms __asm__("curgameparms");
+extern PrPlayer *prPlayer __asm__("currentplayer");
+extern PrHud prHud[] __asm__("hudparms");
+#if !defined(VERSION_US_1_1)
+extern const char **languages[];
+#endif
+extern AaPlayer *aaPlayers __asm__("players");
+extern AaChr *aaChrs __asm__("chrinfo");
+extern AaCur *aaCur __asm__("currentplayer");
+extern ViewChr *viewChrs __asm__("chrinfo");
+extern ViewPlayer *viewPlayer __asm__("currentplayer");
 #endif

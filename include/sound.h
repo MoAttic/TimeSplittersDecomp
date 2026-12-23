@@ -34,4 +34,10 @@ void soundAddPreLoad(int snd);
 
 extern float s_sdata_fltmax[];
 
+extern SoundSlot soundslots[] __asm__("sounds");
+extern int tickframesi;
+extern u8 scratchbuffer[];
+extern SoundEntry soundtab[] __asm__("sounds");
+extern int gv_playsound[];
+extern int tickframenum;
 #endif

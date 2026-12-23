@@ -10,4 +10,6 @@ struct _reent;
 extern struct lconv lconv;
 char *_setlocale_r(struct _reent *r, int category, const char *locale);
 
+extern char empty[] __asm__("locale_empty");
+extern char c_locale[] __asm__("locale_c");
 #endif

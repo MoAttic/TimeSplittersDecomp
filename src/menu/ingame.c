@@ -38,21 +38,9 @@ typedef struct {
     int unkc;
 } PageDef;
 
-extern IgmPlayer *players;
-extern int *currentplayer;
-
-extern int gamestate;
-extern int *front;
-extern IngameGameParms curgameparms;
 
 
-extern IgmWindow window;
-#ifndef VERSION_US_1_1
-extern char **languages[];
 
-#else
-
-#endif
 int textSelect(int font);
 int textWidth(const char *text);
 void textOutline(int x, int y, const char *text, u32 colour, u32 outline);
@@ -66,10 +54,6 @@ void textOutline(int x, int y, const char *text, u32 colour, u32 outline);
 
 
 
-extern int menuitem_fgcol;
-extern int menuitem_bgcol;
-extern int menuitem_normalfont;
-extern int menuitem_bigfont;
 
 
 
@@ -206,7 +190,6 @@ __asm__(".include \"asm/data/menu/ingame.c.0/sdata.p1.s\"");
 __asm__(".include \"asm/data/menu/ingame.c.0/sbss.s\"");
 __asm__(".include \"asm/data/menu/ingame.c.0/bss.s\"");
 
-extern unsigned int tickframesi;
 
 /**
  * Tick of the top level pause menu, which reads the player's input and moves between tabs.
@@ -246,14 +229,10 @@ void topmenuTick(MenuPage *page) {
     }
 }
 
-extern unsigned char fontflags;
-extern IgmFont *curfont;
-extern int tickframenum;
 
 void guiDrawImage(int image, float x, float y, u32 colour);
 void menuitemHighlight(MenuPage *page);
 #ifdef VERSION_US_1_1
-extern char *topmenus[];
 
 __asm__(".set igmPressStart, igmPauseText - 0x458");
 __asm__(".set igmCancel, igmPauseText - 0x448");
@@ -262,7 +241,6 @@ __asm__(".set igmBack, igmFmtD - 8");
 #define TAB_TITLE topmenus[cur]
 #define START_MASK 0x800008
 #else
-extern s16 topmenus[];
 #define TAB_TITLE languages[cur_language][topmenus[cur]]
 #define START_MASK 0x400008
 #endif
@@ -463,7 +441,6 @@ typedef struct {
     RankChr *chr;
 } RankEntry;
 
-extern RankChr *chrinfo;
 
 
 char *vafmt(const char *, ...);
@@ -674,8 +651,6 @@ typedef struct {
     ControlItem *item;
     int flags;
 } ControlBox;
-extern u8 flashalpha;
-extern ControlItem *highlightitem[];
 void guiDrawBox(int x0, int y0, int x1, int y1, u32 colour, int flag);
 void makebox(ControlBox *box, s16 x, s16 y, s16 w, s16 h, u16 id, u8 flags, void (*gfx)(void *));
 void drawMenuitem(void *box);

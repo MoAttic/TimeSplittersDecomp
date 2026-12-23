@@ -22,4 +22,7 @@ int isceSifSendCmd(int id, void *packet, int size, void *src, void *dst, int len
 int _sceSifCmdIntrHdlr(void);
 void sceSifWriteBackDCache(void *address, int size);
 
+extern int RemoveDmacHandler(int channel, int id);
+extern void sceSifSetDChain(void);
+extern void isceSifSetDChain(void);
 #endif

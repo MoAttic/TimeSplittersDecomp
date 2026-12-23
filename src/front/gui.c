@@ -49,15 +49,11 @@ extern void preloadAddTexName(const char *name, int flags);
 
 
 extern Font *curfont;
-extern unsigned char fontflags;
 extern Window window;
 
-extern int tickframenum;
 
-extern int texnum_text_gfx[9];
 extern TexBuf *thistexbuf;
 
-extern char **languages[];
 
 #ifdef VERSION_US_1_1
 

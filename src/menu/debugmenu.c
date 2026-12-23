@@ -37,7 +37,6 @@ extern int in_message;
 extern void (*in_message_ticker)(void);
 extern Player *currentplayer;
 
-extern int debugmode;
 
 
 char *ontext = (char *)(&in_message_ticker) + 8;

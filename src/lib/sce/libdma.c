@@ -38,7 +38,6 @@ struct channel *sceDmaGetChan(int index)
 	return 0;
 }
 
-extern int isclr[10];
 extern int sceDmaPutEnv(struct environment *env);
 
 int sceDmaReset(int enable)

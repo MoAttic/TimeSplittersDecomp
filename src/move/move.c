@@ -6,7 +6,6 @@
 #include "../../include/move_layout.h"
 
 
-extern RoomRef **roomprops;
 
 int bgGetFloors(int room);
 
@@ -166,7 +165,6 @@ float moveFindFloorRoom(int room, float *pos, int *pflags, void **pprop) {
 
 __asm__(".set moveFloorConsts, lastfloorheight + 4");
 
-extern float lastfloorheight_s __asm__("lastfloorheight");
 int bgPortalCrossed(float *pos, float *dir, int room, int prev, int flags);
 
 /**
@@ -412,7 +410,6 @@ void moveTestWall(float **walls, int mask, float *bounds, float *pos, float radi
         nearest[1] = close[1];
     }
 }
-extern SlideChr *chrinfo;
 
 int bgWallBBIntersection(float *, int *, int);
 void *bgGetWalls(int);
@@ -737,7 +734,6 @@ int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float r
 }
 
 
-extern MoveTag *gfxtag;
 void *memdbAlloc(int size);
 void dlSetClipTag(int id);
 float sinf(float angle);

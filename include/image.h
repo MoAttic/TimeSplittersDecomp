@@ -6,4 +6,5 @@
 void imageLoad(char *filename, Image *img);
 void imageLoadFromMem(void *data, Image *img);
 
+extern unsigned char scratchbuffer[];
 #endif

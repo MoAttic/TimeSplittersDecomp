@@ -24,7 +24,6 @@ extern int __sfvwrite(VfprintfFILE *fp, struct uio *uio);
 #define __sprint __sprint__002e6b10
 #define __sbprintf __sbprintf__002e6b58
 #endif
-extern int vfiprintf(VfprintfFILE *fp, const char *format, char *args);
 extern int _vfiprintf_r(struct VfprintfReent *r, VfprintfFILE *fp, const char *format, char *args);
 #define FORMAT vfiprintf
 #define FORMAT_R _vfiprintf_r
@@ -36,7 +35,6 @@ extern int _vfiprintf_r(struct VfprintfReent *r, VfprintfFILE *fp, const char *f
 #define __sprint __sprint__002e7858
 #define __sbprintf __sbprintf__002e78a0
 #endif
-extern int vfprintf(VfprintfFILE *fp, const char *format, char *args);
 extern int _vfprintf_r(struct VfprintfReent *r, VfprintfFILE *fp, const char *format, char *args);
 #define FORMAT vfprintf
 #define FORMAT_R _vfprintf_r

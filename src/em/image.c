@@ -13,7 +13,6 @@ extern void *memAlloc(unsigned int size, int align);
 extern void memFree(void *ptr);
 
 
-extern unsigned char scratchbuffer[];
 static unsigned char *bigbuffer = 0;
 static unsigned char *downloadbuffer = 0;
 static unsigned char palettebuffer[1024];

@@ -83,4 +83,20 @@ extern char *spanish[];
 extern int ucodecycles;
 extern int ucodetris;
 
+#if defined(VERSION_US_1_1)
+extern int firsttime __asm__("firsttime.132");
+extern int lvfirstframe __asm__("lvfirstframe.133");
+#endif
+#if !(defined(VERSION_US_1_1))
+extern int firsttime __asm__("firsttime.129");
+extern int lvfirstframe __asm__("lvfirstframe.130");
+#endif
+#if defined(VERSION_US_1_1)
+extern int bossCpuCount __asm__("count.134");
+extern float lastgfxstarttime;
+#endif
+#if !(defined(VERSION_US_1_1))
+extern volatile float lastgfxstarttime;
+#endif
+extern float lastgfxendtime;
 #endif

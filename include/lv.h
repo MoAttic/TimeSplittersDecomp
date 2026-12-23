@@ -41,4 +41,5 @@ extern unsigned char setup_tomb_arcade[];
 extern unsigned char setup_village_1up[];
 extern unsigned char setup_village_arcade[];
 
+extern int lvlevelnum;
 #endif

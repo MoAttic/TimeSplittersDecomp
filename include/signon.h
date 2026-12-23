@@ -34,4 +34,7 @@ extern int multiplayer_gamestatus[702];
 extern int playersignon[4];
 extern int signonGet(int idx);
 
+extern SignonGameParms curgameparms;
+extern int tickframenum;
+extern Signon *signonarray;
 #endif

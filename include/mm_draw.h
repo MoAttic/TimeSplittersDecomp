@@ -43,4 +43,19 @@ extern int w_w;
 extern int w_x;
 extern int w_y;
 
+#if defined(VERSION_US_1_1)
+extern char *editmode_desc[];
+#endif
+#if !(defined(VERSION_US_1_1))
+extern s16 editmode_desc[];
+#endif
+extern u8 flashalpha;
+extern PadBlock *tilepaddata[];
+extern float tilerotmtx[][4][4];
+extern u8 quickflash;
+extern int menuitem_fgcol;
+extern u8 quickflash;
+extern int tickframenum;
+extern u8 fontflags;
+extern int *curfont;
 #endif

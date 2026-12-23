@@ -26,4 +26,6 @@ extern unsigned int outcnt;
 extern unsigned char *slide;
 extern unsigned int spadalloc;
 
+extern unsigned char scratchbuffer[];
+extern unsigned int bb;
 #endif

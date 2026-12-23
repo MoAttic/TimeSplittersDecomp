@@ -70,4 +70,15 @@ extern int zoomtilewcy;
 extern int zoomtilewh;
 extern int zoomtileww;
 
+extern Tile *tiles[];
+extern int w_w;
+extern int w_h;
+extern char tilefilenames[][64];
+extern char tilepadfilenames[][64];
+extern ZtPropDef proptable[];
+extern void *zoomtileobj_v __asm__("zoomtileobj");
+extern ZoomPlayer *currentplayer;
+extern int editlevel;
+extern StartLabel disp_padactstart[];
+extern float tilerotang[];
 #endif

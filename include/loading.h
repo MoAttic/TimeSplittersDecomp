@@ -11,4 +11,9 @@ void loadingTick(void);
 #endif
 void loadingGfx(void);
 
+extern char **languages[];
+extern unsigned char fontflags;
+#if defined(VERSION_EU)
+extern unsigned char flashalpha;
+#endif
 #endif

@@ -17,4 +17,8 @@ void moveCylGfx(float x, float y, float z, float height, float radius);
 extern float moveFloorConsts[3];
 extern float moveFloorMin[];
 
+extern RoomRef **roomprops;
+extern float lastfloorheight_s __asm__("lastfloorheight");
+extern SlideChr *chrinfo;
+extern MoveTag *gfxtag;
 #endif

@@ -30,18 +30,12 @@ typedef struct {
 } HudTexBuf;
 
 
-extern u8 flashalpha;
 
 extern HudTeamData teamdata[];
 extern HudTexBuf *thistexbuf;
-extern unsigned char fontflags;
-extern HudFont *curfont;
 
-extern HudParms hudparms[4];
-extern HudPlayer *currentplayer;
 extern HudWindow window;
 
-extern int curgameparms[];
 
 
 char *vafmt(char *fmt, ...);
@@ -111,7 +105,6 @@ typedef struct { int pad, left, right, unused; } HudCombo;
 typedef struct { short pad, left, right, unused; } HudCombo;
 #endif
 typedef struct { int pad; char *icon; } HudAmmo;
-extern HudGun guns[];
 extern HudCombo guncombos[];
 extern HudAmmo ammoinfo[];
 
@@ -270,7 +263,6 @@ void hudMessageTick(int player) {
 #endif
 
 int ilinkGetNumLocalPlayers(void);
-extern float g_SinTable[];
 unsigned int strlen(const char *s);
 char *strchr(const char *s, int c);
 void exit(int status);
@@ -491,8 +483,6 @@ void drawTitleBox(int num, int x, int y, int w, int h, u32 bg) {
 float *enemyGetBase(int);
 int enemyGetNumBases(void);
 
-extern char **languages[];
-extern int tickframenum;
 
 /**
  * Draws the base HUD elements of the current player in the window corner, such as health, armor
@@ -770,11 +760,6 @@ void hudLSScoreGfx(int unused, int y, int xoff)
 __asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");
 #if defined(VERSION_US_1_1)
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.0040_0078.s\"");
-extern char hudFirst[] __asm__("flashcount.166-40");
-extern char hudSecond[] __asm__("flashcount.166-32");
-extern char hudThird[] __asm__("flashcount.166-24");
-extern char hudRankFormat[] __asm__("flashcount.166-16");
-extern char hudRankLabel[] __asm__("flashcount.166-8");
 int gameGetRankTeam(int team);
 /**
  * Draws the rank of a player in the match as a first, second, third or numbered label.
@@ -799,7 +784,6 @@ void hudRankGfx(int *p, int y, int xoff) {
 }
 #else
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.0038_0098.s\"");
-extern char *hudnth[][4] __asm__("nth.144");
 int gameGetRankTeam(int team);
 /**
  * Draws the rank of a player in the match as a first, second, third or numbered label.
@@ -930,7 +914,6 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     dlSetDitherMatrix(oldDither);
     textSelect(oldFont);
 }
-extern int gameframe;
 void bulletGetMinesAttachedToProp(HudProp *, int *, int *, int *);
 
 /**
@@ -1013,7 +996,6 @@ typedef struct {
     int x, y;
 } RadarPair;
 
-extern RadarChr *chrinfo;
 
 extern struct { int pad; RadarProp *prop; } bagspawn[];
 #ifdef VERSION_US_1_1
@@ -1236,8 +1218,6 @@ void hudMeterGfx(int x, int y, int w, int h, u32 col, float startFrac, float end
 extern int gamestate, *front;
 #ifdef VERSION_US_1_1
 extern int flashcount __asm__("flashcount.166");
-extern char pausedText[] __asm__("flashcount.166+8");
-extern char escortText[] __asm__("hudBagTimeLabel+48");
 #else
 extern int flashcount __asm__("flashcount.167");
 #endif

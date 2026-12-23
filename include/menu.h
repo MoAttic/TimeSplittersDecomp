@@ -24,4 +24,7 @@ void menuTextBoxGfx(void);
 extern int debugmode;
 extern void (*in_message_ticker)(void);
 
+extern char **languages[];
+extern MenuWindow window;
+extern MenuPlayer *currentplayer;
 #endif

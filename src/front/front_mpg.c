@@ -108,23 +108,12 @@ typedef struct {
 } StoryEntry;
 
 extern FrontState *front;
-extern MsgBox msgboxes[];
-extern PageDef40 zoomboxes[];
-extern int menuitem_fgcol;
-extern int menuitem_bgcol;
-extern FrontMpgChrDef chrs[];
 extern MTreeEntry mtree[];
-extern int mtreepos;
-extern u16 tofocus[4];
-extern char mtreetitle[];
 #ifdef VERSION_EU
-extern u8 state__003ca130[4];
 #define mpg_state state__003ca130
 #elif defined(VERSION_US_1_1)
-extern u8 state[4];
 #define mpg_state state
 #else
-extern u8 state__003aff28[4];
 #define mpg_state state__003aff28
 #endif
 extern SplitMsg splitmsgs[];
@@ -136,56 +125,19 @@ typedef struct {
     int active;
 } ChrSelSlot;
 
-extern GameVarUnits gv_weaponset;
-extern GameVarUnits gv_chrset;
-extern GameVarUnits gv_teamplay;
-extern GameVarUnits gv_friendfire;
-extern GameVarUnits gv_dispradar;
-extern GameVarUnits gv_timelimit;
-extern GameVarUnits gv_killlimit;
-extern GameVarUnits gv_scoremethod;
-extern GameVarUnits gv_scorelimit;
-extern GameVarUnits gv_oneshotkill;
 typedef struct {
     int opts[8];
 } GmOptions;
 
 extern ChrSelSlot chrsel[];
 extern GmOptions gmoptions[];
-extern int gunpresets[][5];
-extern int gunzpack[];
-extern int so_player;
 void windowSet(int x, int y, int w, int h);
 void windowGfx(void);
 void drawLittleGuys(void);
 void splitMessageDraw(int idx);
-extern WindowInfo window;
-extern u8 fontflags;
-extern FontInfo *curfont;
-extern char **languages[];
 
-extern MpgState mpg;
-extern u32 selectedcheats;
 extern u32 tickframenum;
-extern int frontmpg_numplayers;
-extern GameParams gameparms;
 extern StoryEntry storydata[];
-extern PageDef40 characterselect_page;
-extern PageDef40 storychr_page;
-extern PageDef40 challengechr_page;
-extern PageDef40 gametype_page;
-extern PageDef40 arcadeoptions_page;
-extern PageDef40 signon_page;
-extern PageDef40 nplayers_page;
-extern PageDef40 signonplr_page;
-extern PageDef40 goodies_page;
-extern PageDef40 cheats_page;
-extern PageDef40 statsupdate_page;
-extern u8 signondelete;
-extern u8 signonmessage;
-extern int sozoomframes;
-extern int sozoomstarted;
-extern int sozoomfrom[4];
 
 typedef struct {
     int slot;
@@ -194,18 +146,6 @@ typedef struct {
 
 extern MpgSignonInfo signoninfo[];
 void soZoomGfx(void);
-#ifdef VERSION_EU
-extern PageDef40 story_page __asm__("story_page__003551a0");
-extern PageDef40 challenge_page __asm__("challenge_page__00355250");
-#elif defined(VERSION_US_1_1)
-extern PageDef40 story_page __asm__("story_page__00349c00");
-extern PageDef40 challenge_page __asm__("challenge_page__00349cb0");
-#else
-extern PageDef40 story_page __asm__("story_page__00354e08");
-extern PageDef40 challenge_page __asm__("challenge_page__00354eb8");
-#endif
-extern PageDef40 chrplayer_page;
-extern PageDef40 storychrsel_page;
 extern GvVal gv_dispx;
 extern MenuDef story_menu;
 extern MenuItem i0440[];
@@ -232,13 +172,9 @@ void mmfilePreloadBuiltinMaps(void);
 char *strcat(char *dst, const char *src);
 char *strcpy(char *dst, const char *src);
 char *vafmt(char *fmt, ...);
-extern int frontmpg_numplayers;
-extern char dialogTitle[] __asm__("sDialogTitle.187");
 extern char playerDialogTitleFormat[];
 extern char playerSignOnFormat[];
-extern char signOnMessage[] __asm__("sDialogMessage.191");
 extern char badLoadFormat[];
-extern char *signOnMessageCall(int player, const char *message) __asm__("getPlayerSignOnMessage");
 char *mcseqSlotGetLongName(void);
 void mcseqMessage(int flags, const char *message, const char *prompt);
 #ifdef VERSION_US_1_1
@@ -251,27 +187,8 @@ typedef struct {
 extern const WeaponSetUnlock weaponSetUnlock;
 int unlockedEx(WeaponSetUnlock *def, int mode);
 extern DispDB db;
-extern int *mmtempbuffer;
-extern u32 unlockedcheats;
-extern u8 soupstate;
-extern int actingsound[];
-extern int fxCameraFlash[];
-extern float fxCameraFlashScalar[];
-extern int goodies_cheats;
-extern int goodies_levels;
-extern int goodies_botsets;
-extern u8 goodies_misc;
-extern int goodiemsgtimer;
-extern char *goodiemsg;
-extern u32 goodies_availablechrs[3];
-extern u32 goodies_playablechrs[3];
 extern FrontState *front;
-extern u8 characterorder[64];
 extern u8 curdemo;
-extern int chrpresets[];
-extern signed char custombotsets[3][10];
-extern GameVarUnits gv_cheats[];
-extern u32 selectedcheats;
 
 void frontSet(int plr);
 int joyBut(int pad);
@@ -301,9 +218,7 @@ void frontTick(void);
 int signonGet(int idx);
 
 
-extern MpgSignon *signonarray;
 void fxSelectCharGfx(void);
-extern void drawCharNameCall(PageInfo *page, u16 id, char *name, int selected) __asm__("drawCharName");
 void pageIn(PageInfo *page);
 int textSelect(int idx);
 int dlSetBlend(int mode);
@@ -336,7 +251,6 @@ void mcseqUnvalidateCards(void);
 void signonLoadRetry(void *p);
 void drawBotSet(int x, int y);
 void guiDrawImage(int img, u32 col, float x, float y);
-extern u8 flashalpha;
 void splitpageDraw(PageInfo *page, PageDef40 *def);
 void strncpy(char *dst, const char *src, int n);
 __asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
@@ -346,11 +260,6 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, . +
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, .\n.set playerSignOnFormat, . + 0x10\n.set weaponSetUnlock, . + 0x230\n.set badLoadFormat, . + 0x50\n.set signonPath, . + 0x20\n.set storyDiffUnlock, . + 0x498\n.popsection");
 #endif
 #ifdef VERSION_US_1_1
-extern char s_cheats_on[];
-extern char s_cheats_menu[];
-extern char s_select[];
-extern char s_select_level[];
-extern char s_select_challenge[];
 extern char s_story[];
 __asm__(
 	"\t.pushsection .rodata,\"a\",@progbits\n"
@@ -725,7 +634,6 @@ void splitMessageDraw(int idx) {
         }
     }
 }
-extern int split_joybutton[4] __asm__("joybutton.147");
 /**
  * Advances the message of a split screen slot and handles its control markers.
  *
@@ -1037,13 +945,10 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 void textSize(int *w, int *h, char *s);
 void zoomboxInit(int index, int *rect, int fill);
 #ifdef VERSION_US_1_1
-extern char message_page__00348878[];
 #define MESSAGE_PAGE message_page__00348878
 #elif defined(VERSION_EU)
-extern char message_page__00353e18[];
 #define MESSAGE_PAGE message_page__00353e18
 #else
-extern char message_page__00353a80[];
 #define MESSAGE_PAGE message_page__00353a80
 #endif
 
@@ -1123,8 +1028,6 @@ extern char signonPath[];
 extern char signonLoadTitle[];
 extern char signonLoadingText[];
 #endif
-extern void *signon_buf;
-extern int signonloadfileid;
 int mcseqGetCurCard(void);
 void mcseqSetCurCard(int card);
 void mcseqLoad(int user, char *title, char *activeTitle, const char *filename, void *buffer, int length, int seek);
@@ -1210,7 +1113,6 @@ __asm__(".set deleteMismatch, playerDialogTitleFormat + 0x1e0\n"
 #define deleteSave languages[cur_language][474]
 #define deletePrompt languages[cur_language][403]
 #endif
-extern unsigned int mcseq_flags;
 
 int mcseqGetNumCards(void);
 int signonCount(void);
@@ -1650,7 +1552,6 @@ void signonDeleteStart(int player) {
     mpg.unk4 |= 1;
     mpg.unk4 &= ~8;
 }
-extern u8 signontodelete;
 /**
  * Steps the memory card delete of a profile and reports when it finishes.
  *
@@ -1913,7 +1814,6 @@ int checkNoGuns(void) {
 }
 extern MenuDef weapons_menu;
 extern MenuItem i0600[];
-extern PageDef40 weapons_page;
 #ifdef VERSION_US_1_1
 extern char weaponsTitle[], weaponsEdit[], weaponsBack[];
 __asm__(".set weaponsTitle, playerDialogTitleFormat + 0x540\n"
@@ -2011,7 +1911,6 @@ void weaponsPageTick(PageInfo *page) {
     page->numboxes = stdMenumake(page->boxes, &weapons_menu);
 }
 /* The EE passes image coordinates separately from the integer arguments. */
-extern void drawBotImage(float x, int image, float y, u32 colour) __asm__("guiDrawImage");
 extern int chrlistnum, chrmovefromrow, chrmovefromcol, chrgridrow, chrgridcol;
 extern int chrlistrowtop, chrlistrow, chrgridfirstcol, chrselflags, chrlist[];
 void guiTriGradient(int x, int y, int right, int bottom, u32 colour, int, int);
@@ -2264,7 +2163,6 @@ void chrsetInc(void) {
         }
     } while (gv_chrset.value < 8 && !botsetAvail(gv_chrset.value));
 }
-extern PageDef40 chrsets_page;
 extern MenuDef chrsets_menu;
 extern MenuItem i0500[];
 void *memcpy(void *dst, const void *src, unsigned int size);
@@ -2568,7 +2466,6 @@ int numAllowedTeams(void) {
     }
     return count;
 }
-extern GameVarUnits gv_useteamstarts;
 typedef struct {
     int name;
     int requiresStarts;
@@ -2621,7 +2518,6 @@ int countBots(int team) {
     }
     return count;
 }
-extern int playerteams[];
 /**
  * Tells whether a team can be chosen in the current mode.
  *
@@ -2939,7 +2835,6 @@ void drawWarning(int x, int y, char *msg) {
     textOutline(x + 16, y, msg, col, 128);
     textSelect(old);
 }
-extern u8 quickflash;
 void dlFillRectangle(int x0, int y0, int x1, int y1, u32 col);
 void dlDrawLine(int x0, int y0, int x1, int y1, u32 col);
 
@@ -2971,7 +2866,6 @@ void audiovideoPageDraw(PageInfo *page) {
         dlDrawLine(right, y + 2, right, bottom - 3, edge);
     }
 }
-extern PageDef40 audiovideo_page;
 extern MenuDef audiovideo_menu;
 extern MenuItem i04b00[];
 extern GameVarUnits gv_playmusic;
@@ -3035,7 +2929,6 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0aa0_0ab0.s\"");
 #endif
 extern CharProp *chrprops[4], *stageprop[4], *gun[4], *gun2[4];
 extern int propdrawflag[4], gundrawflag[4], gundrawflag2[4];
-extern int fe_animation_list[][5];
 void obFreeTextures(int id);
 void propDelete(CharProp *p);
 /* The EE passes the preview coordinates in a separate floating point register bank. */
@@ -3108,8 +3001,6 @@ void rotateChar(CharProp *p, float angle) {
     p->unk50 = 0;
 }
 
-extern FrontStage *stage[4];
-extern float fxStageOffset[4];
 void matrixRotY(float *matrix, float radians);
 void matrixVecRotAligned(float *matrix, float *v);
 int dlSetZB(int mode);
@@ -3201,7 +3092,6 @@ void drawSelectCharArrows(int y, char *text) {
     guiDrawImage(20, 0x00800080, (float)(window.centerX - width / 2 - 18), arrowY);
     guiDrawImage(21, 0x00800080, (float)(window.centerX + width / 2), arrowY);
 }
-extern void drawSelectCharArrowsCall(int y, char *text) __asm__("drawSelectCharArrows");
 
 /**
  * Draws the name of a character in the box of a page.
@@ -3245,11 +3135,9 @@ void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
 }
 
 #ifdef VERSION_US_1_1
-extern char *handicapstrings[];
 extern char handicapTitle[];
 __asm__(".set handicapTitle, playerDialogTitleFormat + 0xa70");
 #else
-extern s16 handicapstrings[];
 #define handicapTitle languages[cur_language][421]
 #endif
 /**
@@ -3561,7 +3449,6 @@ void characterselectPageDrawAfter(void) {
     windowGfx();
     drawLittleGuys();
 }
-extern u32 allowedcheats;
 u32 cheatsChrSelect(void);
 void fxSelectCharReset(void);
 void fxSelectCharInit(int player, int chr);
@@ -3714,7 +3601,6 @@ void actingsoundStop(int idx) {
         actingsound[idx] = -1;
     }
 }
-extern float fxStageAlt[4];
 
 /**
  * Starts the stage transition to a new character.
@@ -3851,7 +3737,6 @@ __asm__(".purgem la");
 #undef STAGE_FRAME
 #undef FLASH_STEP
 
-extern int gamestate;
 void dlFillRectangle(int x0, int y0, int x1, int y1, u32 col);
 #ifdef VERSION_US_1_1
 #define FXSEL_BLEND_ADD 2
@@ -3998,7 +3883,6 @@ void arcadeoptionsPageDraw(PageInfo *page) {
 extern MenuItem null_menuitem, i0410[], bagtag_menuitems[], ctf_menuitems[];
 extern MenuItem deathmatch_menuitems[], escort_menuitems[], knockout_menuitems[], laststand_menuitems[];
 extern MenuDef arcadeoptions_menu;
-extern PageDef40 chrsets_page;
 #ifdef VERSION_US_1_1
 extern char optionsTitle[], optionsEdit[], optionsMinutes[], optionsPoints[];
 __asm__(".set optionsTitle, s_story - 0x50\n"
@@ -4210,7 +4094,6 @@ void cheatsPageDraw(PageInfo *page) {
 }
 extern MenuDef cheats_menu;
 extern MenuItem cheats_mi[15];
-extern GameVarUnits gv_cheat;
 typedef struct {
 #ifdef VERSION_US_1_1
     char *name;
@@ -4288,19 +4171,10 @@ typedef struct {
 } MapDirectory;
 extern MapDirectory *mapdir1;
 #ifdef VERSION_EU
-extern int firstmap __asm__("firstmap__003c8aa8");
-extern int numdispfiles __asm__("numdispfiles__003ca17c");
-extern u8 mfstate __asm__("mfstate__003ca180");
 extern MenuDef mapfile_menu __asm__("mapfile_menu__00354bd8");
 #elif defined(VERSION_US_1_1)
-extern int firstmap __asm__("firstmap__003a2c30");
-extern int numdispfiles __asm__("numdispfiles__003a466c");
-extern u8 mfstate __asm__("mfstate__003a4670");
 extern MenuDef mapfile_menu __asm__("mapfile_menu__00349638");
 #else
-extern int firstmap __asm__("firstmap__003ae840");
-extern int numdispfiles __asm__("numdispfiles__003aff74");
-extern u8 mfstate __asm__("mfstate__003aff78");
 extern MenuDef mapfile_menu __asm__("mapfile_menu__00354840");
 #endif
 void frontGetPageSize(PageInfo *page, int *rect);
@@ -4366,30 +4240,18 @@ extern MenuItem mi_dirtop __asm__("mi_dirtop__00354da8");
 extern MenuItem mi_dirfile __asm__("mi_dirfile__00354dc8");
 extern MenuItem mi_dirempty __asm__("mi_dirempty__00354de8");
 extern MenuItem mi_dirback __asm__("mi_dirback__00354e08");
-extern unsigned int entrynum __asm__("entrynum__003ca184");
-extern int curmapentry __asm__("curmapentry__003ca188");
-extern char titletop[] __asm__("titletop__01fbfa70");
-extern char dispfiles[][34] __asm__("dispfiles__01fbfab0");
 extern MapEntry entryinfo __asm__("entryinfo__01fbfc08");
 #elif defined(VERSION_US_1_1)
 extern MenuItem mi_dirtop __asm__("mi_dirtop__00349808");
 extern MenuItem mi_dirfile __asm__("mi_dirfile__00349828");
 extern MenuItem mi_dirempty __asm__("mi_dirempty__00349848");
 extern MenuItem mi_dirback __asm__("mi_dirback__00349868");
-extern unsigned int entrynum __asm__("entrynum__003a4674");
-extern int curmapentry __asm__("curmapentry__003a4678");
-extern char titletop[] __asm__("titletop__01fbb6c0");
-extern char dispfiles[][34] __asm__("dispfiles__01fbb6e0");
 extern MapEntry entryinfo __asm__("entryinfo__01fbb838");
 #else
 extern MenuItem mi_dirtop __asm__("mi_dirtop__00354a10");
 extern MenuItem mi_dirfile __asm__("mi_dirfile__00354a30");
 extern MenuItem mi_dirempty __asm__("mi_dirempty__00354a50");
 extern MenuItem mi_dirback __asm__("mi_dirback__00354a70");
-extern unsigned int entrynum __asm__("entrynum__003aff7c");
-extern int curmapentry __asm__("curmapentry__003aff80");
-extern char titletop[] __asm__("titletop__01fc2ff0");
-extern char dispfiles[][34] __asm__("dispfiles__01fc3030");
 extern MapEntry entryinfo __asm__("entryinfo__01fc3188");
 #endif
 void mmfileDirReset(void);
@@ -4402,25 +4264,10 @@ void mcseqPollLoop(void);
 char *mcseqSlotGetShortName(void);
 extern unsigned int strlen(const char *);
 #ifdef VERSION_US_1_1
-extern char mapLoadTitle[] __asm__("playerDialogTitleFormat+3096");
-extern char mapPath[] __asm__("playerDialogTitleFormat+3120");
 extern char sampleMaps[];
 __asm__(".set sampleMaps, playerDialogTitleFormat + 3168");
-extern char badDirectory[] __asm__("playerDialogTitleFormat+3184");
-extern char noCard[] __asm__("playerDialogTitleFormat+3216");
-extern char mapSlotFmt[] __asm__("playerDialogTitleFormat+3256");
-extern char badMapVersion[] __asm__("playerDialogTitleFormat+3272");
-extern char badMapData[] __asm__("playerDialogTitleFormat+3320");
-extern char mapLoadFailed[] __asm__("playerDialogTitleFormat+3360");
 #define MAP_TEXT(id, text) text
 #else
-extern char mapPath[] __asm__("playerDialogTitleFormat+1000");
-extern char badMapVersion[] __asm__("playerDialogTitleFormat+1048");
-#ifdef VERSION_EU
-extern char mapSlotFmt[] __asm__("firstmap__003c8aa8+8");
-#else
-extern char mapSlotFmt[] __asm__("firstmap__003ae840+8");
-#endif
 #define MAP_TEXT(id, text) languages[cur_language][id]
 #endif
 
@@ -4668,7 +4515,6 @@ void tilesetOnChange(u16 *val) {
         ((u16 *)mmfileGetInfo(mmtempbuffer))[4] = *val;
     }
 }
-extern PageDef40 arcade_mmload_page;
 char *lvGetNameFromNum(int num);
 #ifdef VERSION_US_1_1
 extern char mapMakerName[];
@@ -4726,18 +4572,9 @@ void arcadePageDraw(PageInfo *page) {
     }
     textSelect(old);
 }
-extern PageDef40 arcade_page;
 extern MenuDef arcade_menu1;
 extern MenuItem i0400[];
 extern int arcadelevels[], setup_tileset[];
-extern u8 gmtab[][2];
-#ifdef VERSION_EU
-extern GameVarUnits gv_tileset __asm__("gv_tileset__00354e98");
-#elif defined(VERSION_US_1_1)
-extern GameVarUnits gv_tileset __asm__("gv_tileset__003498f8");
-#else
-extern GameVarUnits gv_tileset __asm__("gv_tileset__00354b00");
-#endif
 int *lvGetARCADESetup(int level);
 void gameDeferedReset(void *start);
 #ifdef VERSION_US_1_1
@@ -5002,7 +4839,6 @@ void storychrPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     splitpageDraw(page, &storychrsel_page);
 }
-extern PageDef40 storychrsel_page;
 /**
  * Ticks the story character select page.
  *
@@ -5094,7 +4930,6 @@ void storyPageDraw(PageInfo *page) {
     textSelect(old);
 }
 extern const WeaponSetUnlock storyDiffUnlock;
-extern signed char pcarray[];
 /**
  * Tells whether a story difficulty is unlocked on a level.
  *
@@ -5579,43 +5414,10 @@ selected:
 #define STATS_FRAME (1.0f / 60.0f)
 #endif
 #ifdef VERSION_US_1_1
-extern char *fixedgunname;
-extern char timeLabel[] __asm__("playerDialogTitleFormat+3648");
-extern char daysFmt[] __asm__("playerDialogTitleFormat+3664");
-extern char hoursFmt[] __asm__("playerDialogTitleFormat+3680");
-extern char minutesFmt[] __asm__("playerDialogTitleFormat+3696");
-extern char secondsFmt[] __asm__("playerDialogTitleFormat+3712");
-extern char gamesLabel[] __asm__("playerDialogTitleFormat+3728");
-extern char killsLabel[] __asm__("playerDialogTitleFormat+3744");
-extern char lossesLabel[] __asm__("playerDialogTitleFormat+3760");
-extern char survivalLabel[] __asm__("playerDialogTitleFormat+3776");
-extern char rapidKillsLabel[] __asm__("playerDialogTitleFormat+3808");
-extern char streakLabel[] __asm__("playerDialogTitleFormat+3840");
-extern char winsLabel[] __asm__("playerDialogTitleFormat+3864");
-extern char noData[] __asm__("playerDialogTitleFormat+3880");
-extern char notApplicable[] __asm__("playerDialogTitleFormat+3896");
-extern char splittersLabel[] __asm__("playerDialogTitleFormat+3912");
-extern char levelLabel[] __asm__("playerDialogTitleFormat+3944");
-extern char gunLabel[] __asm__("playerDialogTitleFormat+3960");
-extern char shotsLabel[] __asm__("playerDialogTitleFormat+3984");
-extern char accuracyLabel[] __asm__("playerDialogTitleFormat+4008");
-extern char headshotsLabel[] __asm__("playerDialogTitleFormat+4024");
-extern char shotOffLabel[] __asm__("playerDialogTitleFormat+4040");
-extern char punchedOffLabel[] __asm__("playerDialogTitleFormat+4056");
-extern char glassLabel[] __asm__("playerDialogTitleFormat+4080");
-extern char distanceLabel[] __asm__("playerDialogTitleFormat+4104");
-extern char milesFmt[] __asm__("playerDialogTitleFormat+4128");
-extern char speedLabel[] __asm__("playerDialogTitleFormat+4144");
-extern char speedFmt[] __asm__("playerDialogTitleFormat+4160");
-extern char awardsLabel[] __asm__("playerDialogTitleFormat+4176");
-extern char noLevel[] __asm__("firstmap__003a2c30+80");
-extern char noTime[] __asm__("firstmap__003a2c30+88");
-extern char noGun[] __asm__("firstmap__003a2c30+112");
 #define STAT_TEXT(id, text) text
 #define TIME_PART(value, fmt, id) strcat(buffer, vafmt(fmt, value))
 #define STAT_BASE "firstmap__003a2c30+96"
 #else
-extern s16 fixedgunname;
 #define STAT_TEXT(id, text) languages[cur_language][id]
 #define TIME_PART(value, fmt, id) strcat(buffer, vafmt(timeFmt, value, languages[cur_language][id]))
 #ifdef VERSION_EU
@@ -5794,7 +5596,6 @@ void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, i
 #undef STATS_FRAME
 #undef comboName
 
-extern PageDef40 statistics_page;
 extern MenuDef statistics_menu;
 extern char statsCat0[], statsCat1[];
 #ifdef VERSION_US_1_1
@@ -6180,9 +5981,6 @@ void signonplrPageDraw(PageInfo *input) {
     if (mpg_state[front->unk0] == 4) stringeditDraw(front->unk0, page, active);
 }
 extern MenuDef signonplr_menu;
-extern u16 lastfocus[4];
-extern unsigned char plrnewname[4][30];
-extern int *textbox;
 void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int width, int x, int y);
 void stringeditTick(int idx, PageInfo *page);
 void signonSet(int idx, int val);
@@ -7036,7 +6834,6 @@ void goodieMessage(char *msg) {
 }
 
 extern char *strchr(const char *, int);
-extern float g_SinTable[];
 
 /**
  * Draws the unlock announcement with a fade.
@@ -7224,11 +7021,9 @@ void demoplaybackTick(void) {
     }
 }
 extern int arcadelevels[];
-extern u16 lastfocus[4];
 #ifdef VERSION_US_1_1
 extern int chrselflags;
 extern char *arcadechrsetnames[], *arcadegunsetnames[];
-extern char customSetNames[3][9] __asm__("txt.531");
 extern StatsDisplay disp_chrset[], disp_wpsets[];
 extern char customSetFormat[], customWeaponLabel[];
 __asm__(".set customSetFormat, playerDialogTitleFormat + 0x13a8\n"
@@ -7308,7 +7103,6 @@ void frontmpgPreload(void) {
     mmfilePreloadBuiltinMaps();
 }
 extern int menuitem_normalfont, menuitem_bigfont;
-extern PageDef40 arcade_page;
 void frontfxReset(void);
 void guiReset(void);
 void zoomboxReset(void);
@@ -7317,7 +7111,6 @@ void *memcardFileAlloc(int size, int flags);
 #ifndef VERSION_US_1_1
 extern int chrselflags;
 extern s16 arcadechrsetnames[], arcadegunsetnames[];
-extern char customSetNames[3][32] __asm__("txt.537");
 extern StatsDisplay disp_chrset[], disp_wpsets[];
 extern char customSetFormat[];
 __asm__(".set customSetFormat, curdemo - 6");

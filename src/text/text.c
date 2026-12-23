@@ -48,19 +48,10 @@ int getXOffset(const char *s);
 
 
 
-extern int h09fontentries;
-extern int h07fontentries;
 
 
 
-extern unsigned char text_reset_done __asm__("done.96");
 extern Font *curfont;
-extern char *s_font07;
-extern char *s_newsfont;
-extern char *s_font09;
-extern char *s_squarefont;
-extern char *s_itckabelfont;
-extern unsigned char fontflags;
 
 
 Font fonts[5] = {

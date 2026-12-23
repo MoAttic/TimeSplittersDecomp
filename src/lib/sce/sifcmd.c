@@ -34,7 +34,6 @@ struct handler _sys_buffer[32] __attribute__((section(".bss"))) = {0};
 int soft_reg[32] __attribute__((section(".bss"))) = {0};
 
 extern int DisableDmac(int channel);
-extern int RemoveDmacHandler(int channel, int id);
 extern int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *dst, int len);
 
 void _set_sreg(struct command *packet, struct command_data *data)
@@ -67,7 +66,6 @@ extern int sceSifSendCmd(int id, void *packet, int size, void *src, void *dst, i
 extern int sceSifGetReg(int reg);
 extern int sceSifSetReg(int reg, int value);
 extern void FlushCache(int mode);
-extern void sceSifSetDChain(void);
 extern int AddDmacHandler(int channel, int (*handler)(void), int next);
 extern int EnableDmac(int channel);
 
@@ -345,7 +343,6 @@ int isceSifSendCmd(int id, void *packet, int size, void *src, void *dst, int len
 	return _sceSifSendCmd(id, 1, packet, size, src, dst, len);
 }
 
-extern void isceSifSetDChain(void);
 
 typedef unsigned int quadword __attribute__((mode(TI)));
 

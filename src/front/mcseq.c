@@ -27,7 +27,6 @@ typedef struct {
 extern Window window;
 extern FrontDef *front;
 #include "../../include/signon.h"
-extern char **languages[];
 #include "../../include/sprintf.h"
 #include "../../include/window.h"
 extern int strlen(const char *s);
@@ -42,49 +41,11 @@ extern void mcseq_pageDraw(void *);
 extern void mcseq_pageTick(void *);
 
 extern int mcseq_state;
-extern unsigned int mcseq_flags;
-extern int mcseq_msgflags;
-extern int mcseq_windowopened;
-extern char *mcseq_title;
-extern char *mcseq_titleact;
-extern char *mcseq_msg;
-extern char *mcseq_msg2;
-extern int mcseq_pollcount;
-extern int pollcounter;
-extern int mcseq_extras;
-extern int mcseq_extra[2];
-extern int mcseq_controller;
-extern int mcseq_user;
-extern int mcseq_action;
-extern void *mcseq_buffer;
-extern int mcseq_length;
-extern int mcseq_seek;
-extern int mcseq_overwrite;
-extern int mcseq_result;
-extern int mcseq_statesuccess;
-extern int mcseq_statefailure;
-extern int pollcard;
-extern int mcseq_curcard;
-extern int availentries;
-extern int useclusters;
 
 extern char mcseq_slotname[32];
-extern char messageline1[256] __asm__("messageline1.161");
-extern char messageline2[256] __asm__("messageline2.162");
-extern char mcseq_filename[128];
-extern int mcseq_pollcards[8];
-extern int mcseq_cards[8];
-extern int mcseq_free[8];
-extern int mcseq_states[8];
 extern MenuItem mi_msgs[12];
-#ifdef VERSION_US_1_1
-extern char slotnames[8][21];
-#else
-extern char slotnames[8][32];
-#endif
 extern PageDef mcseq_page;
 
-extern char mcseq_slotbuf[] __asm__("mcseq_slotname.90");
 #ifdef VERSION_US_1_1
 /**
  * Builds the display name of a memory card slot.
@@ -107,7 +68,6 @@ char *mcseqSlotMakeName(int card) {
 	return mcseq_slotbuf;
 }
 #else
-extern char mcseq_slotfmt[] __asm__("mcseq_state+8");
 /**
  * Builds the display name of a memory card slot.
  *
@@ -178,7 +138,6 @@ extern int mmfileMaxSize(void);
 extern char *vafmt(const char *, ...);
 
 extern int soundStart(int, int);
-extern char formatMessage[128] __asm__("msg.100");
 extern char cardText[], optionPath[], formatChoice[];
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set cardText, .\n"
 #ifdef VERSION_US_1_1
@@ -191,11 +150,6 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.set cardText, .\n"
 __asm__(".include \"asm/data/front/mcseq.c.0/rodata.0000_0070.s\"");
 #else
 __asm__(".include \"asm/data/front/mcseq.c.0/rodata.0000_0030.s\"");
-#endif
-#ifdef VERSION_US_1_1
-extern char cardRoot[] __asm__("mcseq_state+8");
-#else
-extern char cardRoot[] __asm__("mcseq_state+16");
 #endif
 
 /**

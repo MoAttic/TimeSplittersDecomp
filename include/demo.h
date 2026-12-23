@@ -8,4 +8,5 @@ int *demoGetHeader(void);
 void demoStart(int n);
 void demoEnd(void);
 
+extern int gamestate;
 #endif

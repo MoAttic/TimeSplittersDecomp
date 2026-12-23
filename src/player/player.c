@@ -48,7 +48,6 @@ void playerprintpos(void) {
 
 
 extern int curgameparms[];
-extern PlayerSignon *signonarray;
 
 int ilinkGetNumLocalPlayers(void);
 int lvGetSkyPropNum(void);
@@ -125,7 +124,6 @@ void playerSetStartGun(PlayerStartGun *p) {
 }
 
 
-extern StartPad *levelpads;
 #ifndef VERSION_US_1_1
 
 __asm__(".set startMinimum, viewprop_mode + 4");
@@ -350,10 +348,6 @@ void playerSetControls(PscPlayer *p) {
 extern PlayerPos *players;
 
 
-extern RestartPlayer *restartPlayers __asm__("players");
-extern RestartPlayer *restartCurrent __asm__("currentplayer");
-extern PscConfig demoPrefs __asm__("demoplayer_prefs.129");
-extern RestartDef restartDefs[] __asm__("chrs");
 extern int teamdata[][2], charcolours[], bosscammode, bosscampropnum;
 
 void playerprefsNew(PscConfig *);
@@ -368,7 +362,6 @@ int bossCheckParm(const char *);
 void camSetMode(int);
 int propGetNum(int);
 
-extern RestartParms restartParms __asm__("curgameparms");
 
 
 
@@ -761,8 +754,6 @@ void playerDirtyPosReset(void) {
     }
 }
 
-extern PrPlayer *prPlayer __asm__("currentplayer");
-extern PrHud prHud[] __asm__("hudparms");
 extern PrChrDef chrs[];
 
 
@@ -838,10 +829,6 @@ void playerRespawn(void) {
 }
 
 
-#ifndef VERSION_US_1_1
-
-extern const char **languages[];
-#endif
 char *vafmt(const char *format, ...);
 void playerMessage(PlayerWin *player, const unsigned char *message);
 void hudMessage(int player, const char *message);
@@ -990,9 +977,6 @@ void playerAutoAimCalc(float *a, float *dir, float *out) {
     out[1] = a[0] * n[0] + a[1] * n[1] + a[2] * n[2];
 }
 
-extern AaPlayer *aaPlayers __asm__("players");
-extern AaChr *aaChrs __asm__("chrinfo");
-extern AaCur *aaCur __asm__("currentplayer");
 void matrixTransRotY(float *m, float x, float y, float z, float ang);
 void sceVu0MulMatrix(float *dst, float *a, float *b);
 AaHit *aaLineTest(int room, float *start, float *dir, int type, float *o1, float *o2, float *o3, int flags, int a8, int a9) __asm__("bgLineTest");
@@ -1087,10 +1071,8 @@ void playerAutoAimTick(void) {
         }
     }
 }
-extern ViewChr *viewChrs __asm__("chrinfo");
 
 
-extern ViewPlayer *viewPlayer __asm__("currentplayer");
 
 __asm__(".set viewMin, nexttestto + 4");
 #ifdef VERSION_EU

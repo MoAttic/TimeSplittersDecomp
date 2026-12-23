@@ -2,18 +2,10 @@
 #include "../../include/dl.h"
 /* TimeSplitters (USA) v2.00, em/dl.c. */
 #include "../../include/boss.h"
-extern DmaTag *gfxtag;
 extern TexBuf *thistexbuf;
 
 void *memdbAlloc(int size);
 
-extern unsigned int startucode[48];
-extern unsigned int ucode_loadgif[6];
-extern unsigned int ucode_loadxyzw[6];
-extern unsigned int ucode_loadst[6];
-extern unsigned int ucode_loadrgba[6];
-extern unsigned int ucode_loadnorm[6];
-extern unsigned int ucode_loadbind[6];
 
 
 
@@ -421,7 +413,6 @@ void dlClearFB(int x1, int y1, int x2, int y2, int rgba) {
     *p = 0;
 }
 
-extern unsigned char db[];
 
 /**
  * Queues a write of the GS frame register with a new frame buffer write mask for the buffer being

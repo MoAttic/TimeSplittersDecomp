@@ -642,7 +642,6 @@ int sceVu0ClipAll(const Vector low, const Vector high, Matrix matrix, Vector *po
 	return outside;
 }
 
-extern const unsigned int vifInit[8] __asm__("init_vif_regs.126");
 
 void sceVpu0Reset(void)
 {

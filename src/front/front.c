@@ -57,7 +57,6 @@
 
 
 
-extern char **languages[];
 extern unsigned int fptodp(float f);
 extern char *vafmt(const char *fmt, ...);
 extern void *memset(void *s, int c, unsigned int n);
@@ -92,12 +91,6 @@ __asm__(
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/front/front.c.0/data.s\"");
-extern GVDisp disp_off[2];
-extern GVDisp disp_none[2];
-extern GVDisp disp_onoff[3];
-extern GVDisp disp_yesno[3];
-extern FrontDef frontdefs[4];
-extern signed char btnticks[4][4] __asm__("btnticks.105");
 #else
 GVDisp disp_off[2] = { { 0, 113 }, { 0, 0 } };
 GVDisp disp_none[2] = { { 0, 111 }, { 0, 0 } };
@@ -109,8 +102,6 @@ static signed char btnticks[4][4] = {
 FrontDef frontdefs[4] = { { 0 } };
 #endif
 
-extern Box boxes[512];
-extern Page pages[16];
 
 __asm__(
 	".pushsection .sbss,\"aw\",@nobits\n"
@@ -326,8 +317,6 @@ void frontControlsTick(int player) {
     }
 }
 
-extern float speed_x __asm__("speed_x.109");
-extern float speed_y __asm__("speed_y.110");
 
 /**
  * Moves the front end pointer from the stick with a speed that builds up while held.

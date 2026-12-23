@@ -38,4 +38,18 @@ extern int setup_prison[];
 extern int story_state1;
 extern LastStandSpawn *tmparray[];
 
+extern unsigned char *mmtempbuffer;
+extern unsigned char *mmtempbuffer;
+extern TilePads *tilepaddata[];
+extern int chrpresets[][11];
+extern int allowedcheats;
+extern int selectedcheats;
+extern int unlockedcheats;
+extern int unlockedcheats;
+extern int selectedcheats;
+extern int tmpguns[] __asm__("tmpguns.107");
+extern unsigned char setup_tileset[];
+extern LvGun guns[];
+extern LastStandCharacter *chrinfo;
+extern LvsetupPlayer *players;
 #endif

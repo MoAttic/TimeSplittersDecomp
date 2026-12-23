@@ -9,4 +9,5 @@ void sceVu0UnitMatrix(float (*out)[4]);
 void _sceVu0ecossin(void);
 void sceVpu0Reset(void);
 
+extern const unsigned int vifInit[8] __asm__("init_vif_regs.126");
 #endif

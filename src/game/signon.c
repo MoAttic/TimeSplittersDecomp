@@ -38,8 +38,6 @@ typedef struct {
 } SignonInfo;
 
 extern GVDisp disp_yesno[];
-extern SignonGameParms curgameparms;
-extern int tickframenum;
 extern int rtcGetTime(void);
 
 extern void *memset(void *s, int c, unsigned int n);
@@ -52,7 +50,6 @@ extern int strcmp(const char *lhs, const char *rhs);
 
 
 
-extern Signon *signonarray;
 
 
 

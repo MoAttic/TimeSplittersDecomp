@@ -4,15 +4,7 @@
 #include "../../include/boss.h"
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/sdata.s\"");
-extern void *mmtempbuffer;
-extern int editmode;
 extern unsigned int editflags;
-extern int editlevel;
-extern int otherlevel;
-extern int warnlevel;
-extern int select_box;
-extern int mapcost;
-extern int flyingobjcost;
 extern MmObj *highlightobj;
 extern MmObj *usedobj;
 extern MmObj *mmcellobject;
@@ -32,7 +24,6 @@ MmObj *mmcellobject = 0;
 #endif
 extern char mapname[];
 extern char mapdesc[];
-extern int nummapobjects;
 
 int joyNewBut(int player);
 void mmFreeItem(MmObj *obj, void *item);
@@ -45,11 +36,6 @@ int mmItemListCount(void *list, int type);
 extern MmMainFront *front;
 extern MmObj *mapobjects;
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
-extern int lasso_x;
-extern int lasso_y;
-extern int lassocount;
-extern int savemouse_x;
-extern int savemouse_y;
 #else
 int lasso_x = 0;
 int lasso_y = 0;
@@ -566,9 +552,6 @@ void mmSetTileLight(MmTileLight *t, u8 r, u8 g, int light) {
     t->g = g;
 }
 
-extern float lighthue;
-extern float lightsaturation;
-extern float lightvolume;
 /**
  * Converts a packed colour into the hue, saturation and volume used by the colour picker.
  *
@@ -637,7 +620,6 @@ void mmClampView(void) {
         mmPanWindow(0, 0x2800000 - cy);
     }
 }
-extern int mmcursor;
 extern u8 panning;
 
 #ifdef VERSION_US_1_1
@@ -795,10 +777,8 @@ int confirmPasteTileNoItems(void) {
 }
 extern int w_w, w_h, m_x2, m_y2, scale_mtowx, scale_mtowy;
 extern u8 lighttype, lightphase;
-extern int itemgrouplimits[10];
 extern float tilerotang[4], zoomtileroty, zoomtiledist, zoomtiletilt;
 extern int zoomtilenum, zoomtileflags;
-extern MmObj *zoomtileobj;
 extern MmTileDef tileset1[];
 
 extern MmMargins pagemargins;
@@ -1259,11 +1239,8 @@ int mmCalcFileSize(void) {
     return n + (mmItemCount(-1) << 2);
 }
 
-extern char gv_tileset[];
 extern MmTileDef tileset1[];
 
-extern PadBlock *tilepaddata[];
-extern float tilerotmtx[][4][4];
 void matrixVecMulAligned(float m[4][4], float v[4]);
 int mmGetTuneNum(void);
 void gvSetValue(void *, int);
@@ -1511,8 +1488,6 @@ void mapmakerPreload(void) {
 }
 
 extern int menuitem_fgcol, menuitem_bgcol, menuitem_normalfont, menuitem_bigfont;
-extern MmObj *objects;
-extern void *itemspool;
 void mmfileReset(void);
 void zoomboxReset(void);
 void guiReset(void);

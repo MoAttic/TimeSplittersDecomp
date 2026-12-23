@@ -19,4 +19,7 @@ extern const char imageTooLarge[];
 int GsGetIMR(void);
 extern const char displayError[];
 
+#if defined(OBJECT_0)
+extern void SetGsCrt(int interlace, int mode, int frame);
+#endif
 #endif

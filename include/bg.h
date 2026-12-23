@@ -76,4 +76,21 @@ extern void *roomstack;
 extern float topfrac;
 extern BgClipVertex *tpd;
 
+extern int bgNumRooms;
+extern BgRoomBB *roombb;
+extern void *portaldata;
+extern void *leveltextures;
+extern BgRoom *levelrooms;
+extern BgPortal **levelportals;
+extern BgVolume *levelvolumes;
+extern int bgNumVolumes;
+extern int bgNumPortals;
+extern int bgNumPortals;
+extern char bgfilename[] __asm__("bgfilename.168");
+extern RoomPlayer *players;
+extern int bgNumPortals;
+extern GlassTextureBuffer *thistexbuf;
+extern BgMoveChrInfo *chrinfo;
+extern int glasshitreverse;
+extern BgGameParms curgameparms;
 #endif

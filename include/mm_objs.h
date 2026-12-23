@@ -25,4 +25,12 @@ extern char mmItemGroupStrings[];
 extern int numfreeobjs;
 extern int nummapobjects;
 
+extern TileDef *tiles[];
+extern ObjItemRec itemdefs[];
+extern MMObj *mapobjects;
+extern MMObj *objects;
+extern MMItem *itemspool;
+extern MMObj *highlightobj;
+extern int usedobj;
+extern char **languages[];
 #endif

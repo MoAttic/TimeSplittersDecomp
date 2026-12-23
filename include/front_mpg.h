@@ -344,4 +344,258 @@ extern char weaponsEdit[];
 extern char weaponsTitle[];
 extern PageDef40 weapons_page;
 
+extern MsgBox msgboxes[];
+extern PageDef40 zoomboxes[];
+extern int menuitem_fgcol;
+extern int menuitem_bgcol;
+extern FrontMpgChrDef chrs[];
+extern int mtreepos;
+extern u16 tofocus[4];
+extern char mtreetitle[];
+#if defined(VERSION_EU)
+extern u8 state__003ca130[4];
+#endif
+#if !(defined(VERSION_EU)) && (defined(VERSION_US_1_1))
+extern u8 state[4];
+#endif
+#if !(defined(VERSION_EU)) && !((defined(VERSION_US_1_1)))
+extern u8 state__003aff28[4];
+#endif
+extern GameVarUnits gv_weaponset;
+extern GameVarUnits gv_chrset;
+extern GameVarUnits gv_teamplay;
+extern GameVarUnits gv_friendfire;
+extern GameVarUnits gv_dispradar;
+extern GameVarUnits gv_timelimit;
+extern GameVarUnits gv_killlimit;
+extern GameVarUnits gv_scoremethod;
+extern GameVarUnits gv_scorelimit;
+extern GameVarUnits gv_oneshotkill;
+extern int gunpresets[][5];
+extern int gunzpack[];
+extern int so_player;
+extern WindowInfo window;
+extern u8 fontflags;
+extern FontInfo *curfont;
+extern char **languages[];
+extern MpgState mpg;
+extern u32 selectedcheats;
+extern int frontmpg_numplayers;
+extern GameParams gameparms;
+extern PageDef40 characterselect_page;
+extern PageDef40 storychr_page;
+extern PageDef40 challengechr_page;
+extern PageDef40 gametype_page;
+extern PageDef40 arcadeoptions_page;
+extern PageDef40 signon_page;
+extern PageDef40 nplayers_page;
+extern PageDef40 signonplr_page;
+extern PageDef40 goodies_page;
+extern PageDef40 cheats_page;
+extern PageDef40 statsupdate_page;
+extern u8 signondelete;
+extern u8 signonmessage;
+extern int sozoomframes;
+extern int sozoomstarted;
+extern int sozoomfrom[4];
+#if defined(VERSION_EU)
+extern PageDef40 story_page __asm__("story_page__003551a0");
+extern PageDef40 challenge_page __asm__("challenge_page__00355250");
+#endif
+#if !(defined(VERSION_EU)) && (defined(VERSION_US_1_1))
+extern PageDef40 story_page __asm__("story_page__00349c00");
+extern PageDef40 challenge_page __asm__("challenge_page__00349cb0");
+#endif
+#if !(defined(VERSION_EU)) && !((defined(VERSION_US_1_1)))
+extern PageDef40 story_page __asm__("story_page__00354e08");
+extern PageDef40 challenge_page __asm__("challenge_page__00354eb8");
+#endif
+extern PageDef40 chrplayer_page;
+extern PageDef40 storychrsel_page;
+extern int frontmpg_numplayers;
+extern char dialogTitle[] __asm__("sDialogTitle.187");
+extern char signOnMessage[] __asm__("sDialogMessage.191");
+extern char *signOnMessageCall(int player, const char *message) __asm__("getPlayerSignOnMessage");
+extern int *mmtempbuffer;
+extern u32 unlockedcheats;
+extern u8 soupstate;
+extern int actingsound[];
+extern int fxCameraFlash[];
+extern float fxCameraFlashScalar[];
+extern int goodies_cheats;
+extern int goodies_levels;
+extern int goodies_botsets;
+extern u8 goodies_misc;
+extern int goodiemsgtimer;
+extern char *goodiemsg;
+extern u32 goodies_availablechrs[3];
+extern u32 goodies_playablechrs[3];
+extern u8 characterorder[64];
+extern int chrpresets[];
+extern signed char custombotsets[3][10];
+extern GameVarUnits gv_cheats[];
+extern u32 selectedcheats;
+extern MpgSignon *signonarray;
+extern void drawCharNameCall(PageInfo *page, u16 id, char *name, int selected) __asm__("drawCharName");
+extern u8 flashalpha;
+#if defined(VERSION_US_1_1)
+extern char s_cheats_on[];
+extern char s_cheats_menu[];
+extern char s_select[];
+extern char s_select_level[];
+extern char s_select_challenge[];
+#endif
+extern int split_joybutton[4] __asm__("joybutton.147");
+#if defined(VERSION_US_1_1)
+extern char message_page__00348878[];
+#endif
+#if !(defined(VERSION_US_1_1)) && (defined(VERSION_EU))
+extern char message_page__00353e18[];
+#endif
+#if !(defined(VERSION_US_1_1)) && !((defined(VERSION_EU)))
+extern char message_page__00353a80[];
+#endif
+extern void *signon_buf;
+extern int signonloadfileid;
+extern unsigned int mcseq_flags;
+extern u8 signontodelete;
+extern PageDef40 weapons_page;
+extern void drawBotImage(float x, int image, float y, u32 colour) __asm__("guiDrawImage");
+extern PageDef40 chrsets_page;
+extern GameVarUnits gv_useteamstarts;
+extern int playerteams[];
+extern u8 quickflash;
+extern PageDef40 audiovideo_page;
+extern int fe_animation_list[][5];
+extern FrontStage *stage[4];
+extern float fxStageOffset[4];
+extern void drawSelectCharArrowsCall(int y, char *text) __asm__("drawSelectCharArrows");
+#if defined(VERSION_US_1_1)
+extern char *handicapstrings[];
+#endif
+#if !(defined(VERSION_US_1_1))
+extern s16 handicapstrings[];
+#endif
+extern u32 allowedcheats;
+extern float fxStageAlt[4];
+extern int gamestate;
+extern PageDef40 chrsets_page;
+extern GameVarUnits gv_cheat;
+#if defined(VERSION_EU)
+extern int firstmap __asm__("firstmap__003c8aa8");
+extern int numdispfiles __asm__("numdispfiles__003ca17c");
+extern u8 mfstate __asm__("mfstate__003ca180");
+#endif
+#if !(defined(VERSION_EU)) && (defined(VERSION_US_1_1))
+extern int firstmap __asm__("firstmap__003a2c30");
+extern int numdispfiles __asm__("numdispfiles__003a466c");
+extern u8 mfstate __asm__("mfstate__003a4670");
+#endif
+#if !(defined(VERSION_EU)) && !((defined(VERSION_US_1_1)))
+extern int firstmap __asm__("firstmap__003ae840");
+extern int numdispfiles __asm__("numdispfiles__003aff74");
+extern u8 mfstate __asm__("mfstate__003aff78");
+#endif
+#if defined(VERSION_EU)
+extern unsigned int entrynum __asm__("entrynum__003ca184");
+extern int curmapentry __asm__("curmapentry__003ca188");
+extern char titletop[] __asm__("titletop__01fbfa70");
+extern char dispfiles[][34] __asm__("dispfiles__01fbfab0");
+#endif
+#if !(defined(VERSION_EU)) && (defined(VERSION_US_1_1))
+extern unsigned int entrynum __asm__("entrynum__003a4674");
+extern int curmapentry __asm__("curmapentry__003a4678");
+extern char titletop[] __asm__("titletop__01fbb6c0");
+extern char dispfiles[][34] __asm__("dispfiles__01fbb6e0");
+#endif
+#if !(defined(VERSION_EU)) && !((defined(VERSION_US_1_1)))
+extern unsigned int entrynum __asm__("entrynum__003aff7c");
+extern int curmapentry __asm__("curmapentry__003aff80");
+extern char titletop[] __asm__("titletop__01fc2ff0");
+extern char dispfiles[][34] __asm__("dispfiles__01fc3030");
+#endif
+#if defined(VERSION_US_1_1)
+extern char mapLoadTitle[] __asm__("playerDialogTitleFormat+3096");
+extern char mapPath[] __asm__("playerDialogTitleFormat+3120");
+extern char badDirectory[] __asm__("playerDialogTitleFormat+3184");
+extern char noCard[] __asm__("playerDialogTitleFormat+3216");
+extern char mapSlotFmt[] __asm__("playerDialogTitleFormat+3256");
+extern char badMapVersion[] __asm__("playerDialogTitleFormat+3272");
+extern char badMapData[] __asm__("playerDialogTitleFormat+3320");
+extern char mapLoadFailed[] __asm__("playerDialogTitleFormat+3360");
+#endif
+#if !(defined(VERSION_US_1_1))
+extern char mapPath[] __asm__("playerDialogTitleFormat+1000");
+extern char badMapVersion[] __asm__("playerDialogTitleFormat+1048");
+#endif
+#if !(defined(VERSION_US_1_1)) && defined(VERSION_EU)
+extern char mapSlotFmt[] __asm__("firstmap__003c8aa8+8");
+#endif
+#if !(defined(VERSION_US_1_1)) && !(defined(VERSION_EU))
+extern char mapSlotFmt[] __asm__("firstmap__003ae840+8");
+#endif
+extern PageDef40 arcade_mmload_page;
+extern PageDef40 arcade_page;
+extern u8 gmtab[][2];
+#if defined(VERSION_EU)
+extern GameVarUnits gv_tileset __asm__("gv_tileset__00354e98");
+#endif
+#if !(defined(VERSION_EU)) && (defined(VERSION_US_1_1))
+extern GameVarUnits gv_tileset __asm__("gv_tileset__003498f8");
+#endif
+#if !(defined(VERSION_EU)) && !((defined(VERSION_US_1_1)))
+extern GameVarUnits gv_tileset __asm__("gv_tileset__00354b00");
+#endif
+extern PageDef40 storychrsel_page;
+extern signed char pcarray[];
+#if defined(VERSION_US_1_1)
+extern char *fixedgunname;
+extern char timeLabel[] __asm__("playerDialogTitleFormat+3648");
+extern char daysFmt[] __asm__("playerDialogTitleFormat+3664");
+extern char hoursFmt[] __asm__("playerDialogTitleFormat+3680");
+extern char minutesFmt[] __asm__("playerDialogTitleFormat+3696");
+extern char secondsFmt[] __asm__("playerDialogTitleFormat+3712");
+extern char gamesLabel[] __asm__("playerDialogTitleFormat+3728");
+extern char killsLabel[] __asm__("playerDialogTitleFormat+3744");
+extern char lossesLabel[] __asm__("playerDialogTitleFormat+3760");
+extern char survivalLabel[] __asm__("playerDialogTitleFormat+3776");
+extern char rapidKillsLabel[] __asm__("playerDialogTitleFormat+3808");
+extern char streakLabel[] __asm__("playerDialogTitleFormat+3840");
+extern char winsLabel[] __asm__("playerDialogTitleFormat+3864");
+extern char noData[] __asm__("playerDialogTitleFormat+3880");
+extern char notApplicable[] __asm__("playerDialogTitleFormat+3896");
+extern char splittersLabel[] __asm__("playerDialogTitleFormat+3912");
+extern char levelLabel[] __asm__("playerDialogTitleFormat+3944");
+extern char gunLabel[] __asm__("playerDialogTitleFormat+3960");
+extern char shotsLabel[] __asm__("playerDialogTitleFormat+3984");
+extern char accuracyLabel[] __asm__("playerDialogTitleFormat+4008");
+extern char headshotsLabel[] __asm__("playerDialogTitleFormat+4024");
+extern char shotOffLabel[] __asm__("playerDialogTitleFormat+4040");
+extern char punchedOffLabel[] __asm__("playerDialogTitleFormat+4056");
+extern char glassLabel[] __asm__("playerDialogTitleFormat+4080");
+extern char distanceLabel[] __asm__("playerDialogTitleFormat+4104");
+extern char milesFmt[] __asm__("playerDialogTitleFormat+4128");
+extern char speedLabel[] __asm__("playerDialogTitleFormat+4144");
+extern char speedFmt[] __asm__("playerDialogTitleFormat+4160");
+extern char awardsLabel[] __asm__("playerDialogTitleFormat+4176");
+extern char noLevel[] __asm__("firstmap__003a2c30+80");
+extern char noTime[] __asm__("firstmap__003a2c30+88");
+extern char noGun[] __asm__("firstmap__003a2c30+112");
+#endif
+#if !(defined(VERSION_US_1_1))
+extern s16 fixedgunname;
+#endif
+extern PageDef40 statistics_page;
+extern u16 lastfocus[4];
+extern unsigned char plrnewname[4][30];
+extern int *textbox;
+extern float g_SinTable[];
+extern u16 lastfocus[4];
+#if defined(VERSION_US_1_1)
+extern char customSetNames[3][9] __asm__("txt.531");
+#endif
+extern PageDef40 arcade_page;
+#if !defined(VERSION_US_1_1)
+extern char customSetNames[3][32] __asm__("txt.537");
+#endif
 #endif

@@ -34,4 +34,6 @@ int scePadGetSlotMax(int port);
 int scePadGetConnection(int port, int slot);
 int scePadGetModVersion(void);
 
+extern char padsif[];
+extern int buffer[32];
 #endif

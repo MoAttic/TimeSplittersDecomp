@@ -16,7 +16,6 @@ typedef struct {
 #include "../../include/game.h"
 #include "../../include/lv.h"
 extern PlayerStats matchstats[14];
-extern StatsGameParms curgameparms;
 
 
 
@@ -358,11 +357,6 @@ void statsCalc(void) {
     }
 }
 
-#ifdef VERSION_US_1_1
-extern int guncombos[33][4];
-#else
-extern short guncombos[33][4];
-#endif
 float statsGetChar(int, int, int);
 void statsSetChar(int, int, int, float);
 #define INDIVIDUAL (curgameparms.gametype != 6 && curgameparms.gametype != 7 && !(curgameparms.flags & 0x20))
@@ -376,11 +370,9 @@ extern int *languages[];
 int gameGetRankTeam(int team);
 unsigned int newrnd(void);
 #ifdef VERSION_US_1_1
-extern int medaltext[];
 
 __asm__(".pushsection .sdata\n.set noAward, statsFloatLimits + 8\n.popsection");
 #else
-extern short medaltext[];
 #endif
 /**
  * Scores the characters and picks the medal winners of the match.

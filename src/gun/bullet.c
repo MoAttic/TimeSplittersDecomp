@@ -2,11 +2,9 @@
 #include "../../include/bullet.h"
 /* TimeSplitters (USA) v2.00, gun/bullet.c. */
 #include "../../include/timer.h"
-extern int glasshitreverse;
 void statsAdd(int stat, int chr, float val);
 void bgProcessGlasshits(int type, void *, float val, float *pos);
 
-extern BulletRoomProp **roomprops;
 void *obGetLastHitInst(int *part, int *chunk, int *poly);
 int obInstLineTest(void *ob, float *a, float *b, int flag, float *out1, float *out2);
 void obConfirmLastHitInst(void);
@@ -64,8 +62,6 @@ void bulletReset(void) {
     bulletRestart();
 }
 
-extern BulletPlayer *players;
-extern BulletChr *chrinfo;
 void propDelete(BulletOb *);
 void particleUpdateRate(int *, float);
 void particleFree(int);

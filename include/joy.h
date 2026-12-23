@@ -54,4 +54,5 @@ extern int joy_justdisconnected;
 extern unsigned char *replayptr;
 extern int val1;
 
+extern unsigned long long newrndseedval;
 #endif

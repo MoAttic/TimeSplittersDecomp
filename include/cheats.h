@@ -8,4 +8,5 @@ int cheatsStory(void);
 void cheatsMake(void);
 void cheatsReset(void);
 
+extern signed char pcarray[];
 #endif

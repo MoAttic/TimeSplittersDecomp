@@ -33,4 +33,17 @@ extern int medals[4][3];
 extern char noAward[];
 extern const float statsFloatLimits[];
 
+extern StatsGameParms curgameparms;
+#if defined(VERSION_US_1_1)
+extern int guncombos[33][4];
+#endif
+#if !(defined(VERSION_US_1_1))
+extern short guncombos[33][4];
+#endif
+#if defined(VERSION_US_1_1)
+extern int medaltext[];
+#endif
+#if !(defined(VERSION_US_1_1))
+extern short medaltext[];
+#endif
 #endif

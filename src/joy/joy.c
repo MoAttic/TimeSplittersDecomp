@@ -118,7 +118,6 @@ void replayReset(int mode, int len, unsigned char *buf, int numplayers)
 
 extern int gameframe, tickframesi, updateframesi;
 
-extern unsigned long long newrndseedval;
 int joyBut(int player);
 void playerprintpos(int player);
 void demoEnd(void);

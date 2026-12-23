@@ -4,9 +4,6 @@
 #include "../../include/bg.h"
 extern CursorType mmcursor;
 #include "../../include/boss.h"
-extern Tile *tiles[];
-extern int w_w;
-extern int w_h;
 
 
 extern unsigned int editflags;
@@ -219,8 +216,6 @@ void mmDrawCursor(CursorBox *box) {
 }
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0044_0090.s\"");
 
-extern char tilefilenames[][64];
-extern char tilepadfilenames[][64];
 
 
 
@@ -250,7 +245,6 @@ void zoomtilePreload(void) {
     }
 }
 
-extern ZtPropDef proptable[];
 
 
 extern void *tilepaddata[];
@@ -304,7 +298,6 @@ void mmMakepadinfo(int n) {
 }
 
 SpiItem *objFindItem(void *obj, int unk00, int type);
-extern void *zoomtileobj_v __asm__("zoomtileobj");
 
 /**
  * Chooses the marker icon for a pad from the type of the item placed on it and assigns that model
@@ -547,7 +540,6 @@ void zoomtileTick(void) {
     }
 }
 
-extern ZoomPlayer *currentplayer;
 void matrixVecMulAligned(float m[4][4], float v[4]);
 void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4]);
 
@@ -591,7 +583,6 @@ void findHighlightPad(void) {
     }
 }
 extern Tile tileset1[];
-extern int editlevel;
 extern unsigned char quickflash;
 
 void windowSave(void);
@@ -1319,7 +1310,6 @@ extern int menuitem_fgcol, menuitem_bgcol;
 
 __asm__(".set teamRows, teamdata - 8");
 
-extern StartLabel disp_padactstart[];
 void guiHGradient(int, int, int, int, int, int, int);
 int mmItemCount(int type);
 char *vafmt(char *, ...);
@@ -1712,7 +1702,6 @@ void zoomtilePageTick(ZPage *page) {
 extern Tile tileset1[];
 
 extern ZtObj *zoomtileobj;
-extern float tilerotang[];
 void zoomtileWindow(int x, int y, int w);
 float zoomtileSizeToDist(int n);
 void zoomtileWindowDest(int x, int y, int w, int frames);

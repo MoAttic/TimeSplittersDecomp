@@ -5,19 +5,11 @@
 #include "../../include/boss.h"
 #include "../../include/lv.h"
 #include "../../include/timer.h"
-extern int bgNumRooms;
-extern BgRoomBB *roombb;
-extern void *portaldata;
 extern BgRoomProps *roomprops;
 
 
 
-extern void *leveltextures;
 extern int *currentplayer;
-extern BgRoom *levelrooms;
-extern BgPortal **levelportals;
-extern BgVolume *levelvolumes;
-extern int bgNumVolumes;
 extern float tilerotang[];
 
 
@@ -47,7 +39,6 @@ void obPrecalcGfxData(void *);
 void *memAlloc(int, int);
 void bgRoomInitBB(void);
 void bgPortalInitBB(void);
-extern int bgNumPortals;
 /**
  * Loads a prebuilt level background file. Relocates the room, portal, floor, wall, glass and
  * volume tables from file offsets to pointers, then allocates the per level bounding box and room
@@ -1005,7 +996,6 @@ void bgRoomInitBB(void) {
         }
     }
 }
-extern int bgNumPortals;
 /**
  * Computes the bounding box of every portal from its vertices and stores it in the portal data
  * buffer.
@@ -1053,7 +1043,6 @@ BgRoomProps *roomprops __attribute__((section(".sdata"))) = 0;
 #ifndef VERSION_US_1_1
 static int bgSdataPad __attribute__((section(".sdata"))) = 0;
 #endif
-extern char bgfilename[] __asm__("bgfilename.168");
 
 
 
@@ -1353,7 +1342,6 @@ void bgGfx(void) {
     display[bgNumRooms] = 0;
 }
 
-extern RoomPlayer *players;
 int bgGetNeighbours(int room, int *neighbours, int max);
 
 /**
@@ -1520,7 +1508,6 @@ int bgWallBBIntersection(float *bb, int *rooms, int max) {
     return count;
 }
 
-extern int bgNumPortals;
 
 /**
  * Collects the rooms on either side of portals whose bounding box overlaps a box. Each room is
@@ -2193,7 +2180,6 @@ void bgWallGfx(void) {
 void bgWallGfxRoom(void) {
 }
 
-extern GlassTextureBuffer *thistexbuf;
 extern GlassTag *gfxtag;
 extern GWord startucode[6][8], ucode_loadrgba[6], ucode_loadxyzw[6], ucode_loadst[6];
 extern GWord vif_load_mmtx[4], vif_entry_loadm[4];
@@ -2735,7 +2721,6 @@ void bgGlassSwipeTestRoom(int room, BgSwipeProp *prop, const float origin[3],
     }
 }
 
-extern BgMoveChrInfo *chrinfo;
 
 void chrSetLastHitPart(int part);
 void propDamage(void *p, float damage, void *source, const float *pos, int hitPart, int a5, int a6, int a7,
@@ -2797,7 +2782,6 @@ void bgGlassMoveTestRoom(int chrnum, int room, const float pos[3], const float d
 }
 
 
-extern int glasshitreverse;
 
 /**
  * Records the glass panes of a room that a line crosses. Stores the hits in the shared hit list
@@ -2925,7 +2909,6 @@ int bgAllGlassBroken(void) {
     return bgAmountGlassLeft() == 0;
 }
 
-extern BgGameParms curgameparms;
 
 void decalRemoveDecal(int decal);
 void decalSetAlphaScale(int decal, float alpha);

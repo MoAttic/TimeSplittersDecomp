@@ -593,13 +593,6 @@ extern volatile int gsdone;
 
 
 
-#ifdef VERSION_US_1_1
-extern int firsttime __asm__("firsttime.132");
-extern int lvfirstframe __asm__("lvfirstframe.133");
-#else
-extern int firsttime __asm__("firsttime.129");
-extern int lvfirstframe __asm__("lvfirstframe.130");
-#endif
 
 
 
@@ -614,7 +607,6 @@ void gameDeferedReset(BossParms *parms);
 
 
 #ifdef VERSION_US_1_1
-extern int bossCpuCount __asm__("count.134");
 void logevent(int event);
 __asm__(".set bossCpuMainStart, bossIopImage + 288\n.set bossGsNotDoneStart, bossIopImage + 304\n"
         ".set bossGsNotDoneEnd, bossIopImage + 328\n.set bossDmaFailed, bossIopImage + 352");
@@ -782,12 +774,6 @@ extern volatile int gsdone;
 
 
 
-#ifdef VERSION_US_1_1
-extern float lastgfxstarttime;
-#else
-extern volatile float lastgfxstarttime;
-#endif
-extern float lastgfxendtime;
 extern DmaChan *dmaVif1;
 
 void scePrintf(const char *fmt, ...);
@@ -803,9 +789,6 @@ void zbtestDoTest(void);
 void zbtestAdvanceTestPtr(void);
 void lockupalarm(int id, int time, int arg);
 
-#ifdef VERSION_US_1_1
-
-#endif
 /**
  * Entry point of the GS thread, which waits for a finished display list and sends it to the GS.
  */

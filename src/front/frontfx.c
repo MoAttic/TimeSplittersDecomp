@@ -24,13 +24,6 @@ extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int te
 
 
 
-#ifdef VERSION_US_1_1
-extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00347870");
-#elif defined(VERSION_EU)
-extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00352e10");
-#else
-extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00352a78");
-#endif
 
 
 
@@ -39,13 +32,6 @@ void preloadAddTexName(const char *name, int flags);
 
 
 
-#ifdef VERSION_US_1_1
-extern int frontFlareNumbers[] __asm__("flareTextureNum__01fb58c8");
-#elif defined(VERSION_EU)
-extern int frontFlareNumbers[] __asm__("flareTextureNum__01fb9c38");
-#else
-extern int frontFlareNumbers[] __asm__("flareTextureNum__01fbd1b8");
-#endif
 FrontTexture *preloadGetTexName(const char *name);
 void frontfxGoodiesReset(void);
 int dlSetBlend(int mode);
@@ -175,7 +161,6 @@ __asm__(".include \"asm/data/front/frontfx.c.0/rodata.0000_01a0.s\"");
 
 void frontfxBgTick(void);
 void frontfxGoodiesTick(void);
-extern float g_SinTable[];
 #define FRONT_PI 3.141592653589793
 #define FRONT_WAVE(x) g_SinTable[(int)((x) * 325.94931f + 0.5) & 2047]
 #ifdef VERSION_EU
@@ -495,7 +480,6 @@ void frontfxPageOut(void)
 }
 #endif
 #ifdef VERSION_US_1_1
-extern void frontfxPageInCall(void) __asm__("frontfxPageIn");
 int joyNewBut(int port);
 #endif
 

@@ -21,4 +21,8 @@ extern const char guiButtonTextureFormat[];
 extern const char guiCursorTextureFormat[];
 extern const char gui_loading_str[];
 
+extern unsigned char fontflags;
+extern int tickframenum;
+extern int texnum_text_gfx[9];
+extern char **languages[];
 #endif

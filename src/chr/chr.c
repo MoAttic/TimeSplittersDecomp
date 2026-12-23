@@ -13,10 +13,8 @@
 
 extern void *chrinfo;
 extern int curgameparms[];
-extern int teamflag[5];
 
 
-extern ChrDef chrs[];
 #ifdef VERSION_EU
 
 
@@ -990,11 +988,6 @@ typedef struct {
 
 
 extern CnPad *levelpads;
-#ifndef VERSION_US_1_1
-
-extern char **languages[];
-#endif
-extern unsigned int charcolours[];
 extern CnTeam teamNames[];
 __asm__(".set teamNames, teamdata - 8");
 CnProp *propNew(int model, float x, float y, float z, float angle);
@@ -1456,9 +1449,6 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.05b4_05c0.s\"");
 #else
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.0154_0160.s\"");
 #endif
-extern unsigned int allowedcheats;
-extern unsigned int selectedcheats;
-extern unsigned int unlockedcheats;
 int chrGetChrHeadPropUse(int body, int head);
 
 /**
@@ -1510,7 +1500,6 @@ typedef struct {
 } ChrTeamCol;
 
 extern ChrTeamCol teamdata[];
-extern unsigned int charcolours[];
 
 /**
  * Picks the team and color of a character for the level. Level 25 forces team 5.

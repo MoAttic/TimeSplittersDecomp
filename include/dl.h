@@ -32,4 +32,13 @@ extern unsigned int texrect_end[4];
 extern unsigned int texturekick[24];
 extern unsigned int zbvifpackets[64];
 
+extern DmaTag *gfxtag;
+extern unsigned int startucode[48];
+extern unsigned int ucode_loadgif[6];
+extern unsigned int ucode_loadxyzw[6];
+extern unsigned int ucode_loadst[6];
+extern unsigned int ucode_loadrgba[6];
+extern unsigned int ucode_loadnorm[6];
+extern unsigned int ucode_loadbind[6];
+extern unsigned char db[];
 #endif

@@ -11,8 +11,6 @@ extern struct _reent *_impure_ptr __attribute__((section(".data")));
 extern int strcmp(const char *, const char *);
 
 /* The locale strings follow lconv even when split into a second input section. */
-extern char empty[] __asm__("locale_empty");
-extern char c_locale[] __asm__("locale_c");
 __asm__(".set locale_empty,lconv+48\n.set locale_c,lconv+64");
 
 char *_setlocale_r(struct _reent *r, int category, const char *locale)

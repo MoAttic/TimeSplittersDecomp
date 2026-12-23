@@ -21,7 +21,6 @@ typedef struct {
 
 extern int unlockedset(UnlockDef *u);
 
-extern signed char pcarray[];
 
 extern CheatsGameParms curgameparms;
 

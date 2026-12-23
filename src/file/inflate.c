@@ -1,7 +1,6 @@
 #include "../../include/inflate.h" /* TimeSplitters (USA) v2.00, file/inflate.c. */
 #include "../../include/game_libc.h"
 #include "../../include/libgcc2.h"
-extern unsigned char scratchbuffer[];
 
 struct huft;
 extern int huftBuild(unsigned int *, unsigned int, unsigned int, unsigned short *, unsigned short *, struct huft **, int *);
@@ -48,7 +47,6 @@ int dbits __attribute__((section(".sdata"))) = 6;
 
 
 
-extern unsigned int bb;
 
 
 __asm__(

@@ -9,4 +9,6 @@ void propEditMove(PropsetupProp *prop);
 void propEditChange(PropsetupProp *prop, int dir);
 void propEditGfx(void);
 
+extern PropsetupPlayer *currentplayer;
+extern PropType proptable[];
 #endif

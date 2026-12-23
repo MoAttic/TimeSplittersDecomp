@@ -32,4 +32,15 @@ extern int offscreenshots;
 extern int propershots;
 extern int righthandprevammo;
 
+extern GunSoundInfo gunSoundInfo[] __asm__("guns");
+extern AmmoInfo ammoinfo[];
+extern GunCurrentPlayer *currentplayer;
+extern GunChrEntry *chrinfo;
+extern GunPlayer *players;
+extern unsigned int curgameparms[];
+extern unsigned int unlockedcheats;
+extern unsigned int selectedcheats;
+extern unsigned int allowedcheats;
+extern ComboPair guncombos[];
+extern PartsInfo partInfo[] __asm__("guns");
 #endif

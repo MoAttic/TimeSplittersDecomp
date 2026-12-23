@@ -93,4 +93,30 @@ extern SetupMenu setup_menu;
 extern IgmItem setup_page[];
 extern IgmItem setupcontrols_page[];
 
+extern IgmPlayer *players;
+extern int *currentplayer;
+extern int gamestate;
+extern int *front;
+extern IngameGameParms curgameparms;
+extern IgmWindow window;
+#if !defined(VERSION_US_1_1)
+extern char **languages[];
+#endif
+extern int menuitem_fgcol;
+extern int menuitem_bgcol;
+extern int menuitem_normalfont;
+extern int menuitem_bigfont;
+extern unsigned int tickframesi;
+extern unsigned char fontflags;
+extern IgmFont *curfont;
+extern int tickframenum;
+#if defined(VERSION_US_1_1)
+extern char *topmenus[];
+#endif
+#if !(defined(VERSION_US_1_1))
+extern s16 topmenus[];
+#endif
+extern RankChr *chrinfo;
+extern u8 flashalpha;
+extern ControlItem *highlightitem[];
 #endif

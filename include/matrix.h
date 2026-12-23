@@ -31,4 +31,7 @@ void matrixroll(float m[4][4], float *axis, float angle);
 void matrixLerp(float m1[4][4], float m2[4][4], float out[4][4], float t);
 void matrix2Euler(float m[4][4], float euler[3]);
 
+#if defined(VERSION_US_2_0)
+extern const int matrix_rodata_pad[4];
+#endif
 #endif

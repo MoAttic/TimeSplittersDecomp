@@ -1,7 +1,6 @@
 #include "../../include/demo.h"
 #include "../../include/demo_layout.h"
 #include "../../include/libgcc2.h"
-extern int gamestate;
 extern int *memAlloc(int size, int flags);
 #include "../../include/misc.h"
 extern void *memset(void *p, int c, int n);

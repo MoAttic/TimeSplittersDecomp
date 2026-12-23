@@ -12,4 +12,10 @@ char *cvt(struct VfprintfReent *r, double value, int digits, int flags, char *si
 int exponent(char *start, int value, int marker);
 extern int isinf(double), isnan(double);
 
+#if (defined(OBJECT_0) && !defined(VERSION_US_1_1))
+extern int vfiprintf(VfprintfFILE *fp, const char *format, char *args);
+#endif
+#if !((defined(OBJECT_0) && !defined(VERSION_US_1_1)))
+extern int vfprintf(VfprintfFILE *fp, const char *format, char *args);
+#endif
 #endif

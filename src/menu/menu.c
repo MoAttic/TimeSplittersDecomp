@@ -5,9 +5,6 @@
 #include "../../include/marker.h"
 #include "../../include/debugmenu.h"
 #include "../../include/gui.h"
-extern char **languages[];
-extern MenuWindow window;
-extern MenuPlayer *currentplayer;
 #include "../../include/joy.h"
 
 

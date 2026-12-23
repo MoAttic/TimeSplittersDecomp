@@ -13,4 +13,9 @@ extern int specialcharcol[4];
 extern int specialcharw[4];
 extern char textbox_help[];
 
+extern unsigned char chartab1[56];
+extern unsigned char chartab2[56];
+#if !(defined(VERSION_US_1_1))
+extern char **languages[];
+#endif
 #endif

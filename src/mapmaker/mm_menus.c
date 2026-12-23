@@ -12,23 +12,16 @@ void stringeditDraw(int, void *page, int);
 
 #define window_w (*(int *)((u8 *)&window + 20))
 
-extern ZoomBox zoomboxes[];
 #ifdef VERSION_EU
-extern char msgbox_msg[] __asm__("msgbox_msg__01fc0480");
 
-extern int msgbox_colour __asm__("msgbox_colour__003ca234");
 extern int (*msgbox_func)(void) __asm__("msgbox_func__003ca230");
 
 #elif defined(VERSION_US_1_1)
-extern char msgbox_msg[] __asm__("msgbox_msg__01fbc038");
 
-extern int msgbox_colour __asm__("msgbox_colour__003a4724");
 extern int (*msgbox_func)(void) __asm__("msgbox_func__003a4720");
 
 #else
-extern char msgbox_msg[] __asm__("msgbox_msg__01fc3a00");
 
-extern int msgbox_colour __asm__("msgbox_colour__003b002c");
 extern int (*msgbox_func)(void) __asm__("msgbox_func__003b0028");
 
 #endif
@@ -38,27 +31,19 @@ extern u32 editflags;
 
 #define mm_mfstate mfstate__003ca240
 extern EditorFrontCtl *front;
-extern MmTextBox *textbox;
-extern int curmapentry __asm__("curmapentry__003ca254");
 #elif defined(VERSION_US_1_1)
 
 #define mm_mfstate mfstate__003a4730
 extern EditorFrontCtl *front;
-extern MmTextBox *textbox;
-extern int curmapentry __asm__("curmapentry__003a4744");
 #else
 
 #define mm_mfstate mfstate__003b0038
 extern EditorFrontCtl *front;
-extern MmTextBox *textbox;
-extern int curmapentry __asm__("curmapentry__003b004c");
 #endif
 void mmClearMap(void);
 void mmInitView(void);
 void stringeditTick(int mode, void *page);
 
-extern int pagemargins[];
-extern u8 flashalpha;
 
 
 
@@ -185,15 +170,9 @@ void mmExitMenu(EditorPage *page) {
     }
 }
 
-extern EditorMenuEntry *highlightitem[4];
-extern int menuitem_normalfont;
-extern u8 menuitemflash;
 
 void textPrint(int *x, int *y, char *s, int col);
-extern int menuitem_bigfont;
 int textSelect(int f);
-extern int menuitem_fgcol;
-extern int menuitem_bgcol;
 void textOutline(int x, int y, char *s, int col, int col2);
 
 /**
@@ -341,7 +320,6 @@ void drawMenuItem(void *ptr) {
 }
 
 
-extern char **languages[];
 void textSize(int *w, int *h, char *s);
 void makebox(IBx *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *));
 void drawMenuItem(void *);
@@ -390,8 +368,6 @@ void menuitemmake(IBx *b, IPt *p, IIt *it) {
 #endif
 }
 
-extern u8 fontflags;
-extern int *curfont;
 
 /**
  * Builds boxes for the visible window of a scrolling list, ten pixels apart.
@@ -691,14 +667,6 @@ void messagePageTick(void) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
-extern int mmcursor;
-#ifdef VERSION_EU
-extern u8 message_page[] __asm__("message_page__00356bc0");
-#elif defined(VERSION_US_1_1)
-extern u8 message_page[] __asm__("message_page__0034b640");
-#else
-extern u8 message_page[] __asm__("message_page__00356828");
-#endif
 
 void zoomboxInit(int idx, int *rect, int colour);
 
@@ -761,13 +729,9 @@ void mmenterdescPageDraw(EditorPage *page) {
     }
 }
 
-extern u8 mapname[];
 extern char mapdesc[];
 
 
-#ifdef VERSION_US_1_1
-
-#endif
 char *strcpy(char *d, const char *s);
 void stringeditStart(int mode, char *buf, int max, int, int w, int x, int y);
 void stringeditSet(int mode);
@@ -824,9 +788,6 @@ void mapsettingsPageTick(EditorPage *page) {
 }
 
 
-#ifdef VERSION_US_1_1
-
-#endif
 /**
  * Draws the test map page with an icon showing which game modes can run, and a help note for a
  * disabled mode.
@@ -852,11 +813,6 @@ void testmapPageDraw(EditorPage *page) {
 
 
 
-#ifdef VERSION_US_1_1
-extern char *gamemodedata[][3];
-#else
-extern short gamemodedata[][6];
-#endif
 int mmCheckGameModes(int flags);
 
 /**
@@ -968,12 +924,7 @@ int circleYesTriangleNo(void) {
 }
 
 
-extern char **languages[];
 
-#ifdef VERSION_US_1_1
-
-
-#endif
 int crcCalc(void *p, int n);
 void mcseqSave(int a, char *name, int b, char *path, void *dir, int size, int c);
 /**
@@ -1008,19 +959,6 @@ void updateDir(int a) {
     }
 }
 
-#ifdef VERSION_EU
-extern MapFileMenu mapfile_menu __asm__("mapfile_menu__00356f40");
-extern int firstmap __asm__("firstmap__003c8c24");
-extern int numdispfiles __asm__("numdispfiles__003ca258");
-#elif defined(VERSION_US_1_1)
-extern MapFileMenu mapfile_menu __asm__("mapfile_menu__0034b9c0");
-extern int firstmap __asm__("firstmap__003a2f08");
-extern int numdispfiles __asm__("numdispfiles__003a4748");
-#else
-extern MapFileMenu mapfile_menu __asm__("mapfile_menu__00356ba8");
-extern int firstmap __asm__("firstmap__003ae9bc");
-extern int numdispfiles __asm__("numdispfiles__003b0050");
-#endif
 
 int mcseqPollCount(void);
 char *rtcFormatTime(int time);
@@ -1576,7 +1514,6 @@ void menuPageDrawAfter(EditorPage *page) {
 }
 
 
-extern int nummapobjects;
 void mmUndoMap(void);
 #ifdef VERSION_US_1_1
 
@@ -1728,11 +1665,8 @@ void padactPageDraw(EditorPage *page) {
 }
 
 extern PadObject *zoomtileobj, *mapobjects;
-extern EditorPadSlot *aimpadinfo;
 extern ItemDef itemdefs[];
-extern int itemgrouplimits[];
 
-extern u16 padactcuritem;
 
 
 #ifdef VERSION_US_1_1

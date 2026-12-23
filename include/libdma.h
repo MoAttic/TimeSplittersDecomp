@@ -26,4 +26,5 @@ int sceDmaPause(struct channel *chan);
 int sceDmaRestart(struct channel *chan);
 int sceDmaCallback(void);
 
+extern int isclr[10];
 #endif

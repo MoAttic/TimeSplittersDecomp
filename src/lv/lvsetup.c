@@ -25,7 +25,6 @@ typedef struct {
     int type;
     int size;
 } LvChunk;
-extern unsigned char *mmtempbuffer;
 
 typedef struct {
     int name;
@@ -83,7 +82,6 @@ void lvTileSetLevelPreload(void) {
         p += hdr->size;
     }
 }
-extern unsigned char *mmtempbuffer;
 void *memset(void *dst, int c, unsigned int n);
 void *memAlloc(int size, int align);
 /**
@@ -143,7 +141,6 @@ typedef struct {
     float height;
     int e;
 } TileProp;
-extern TilePads *tilepaddata[];
 void exit(int);
 /**
  * Builds the setup of a tile set level from the chunks of the loaded file.
@@ -286,7 +283,6 @@ __asm__(".include \"asm/data/lv/lvsetup.c.0/sdata.0010_0038.s\"");
 __asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.005c_0060.s\"");
 #endif
 
-extern int chrpresets[][11];
 
 
 
@@ -354,9 +350,6 @@ int *lvGetLevelChrTypeNums(int level) {
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0270_02b0.s\"");
 #endif
-extern int allowedcheats;
-extern int selectedcheats;
-extern int unlockedcheats;
 
 /**
  * Looks up the character type chosen in the current game setup, and the default of the level.
@@ -421,10 +414,7 @@ void lvGetChrTypeNumFromSetup(int slot, int *selected, int *levelDefault) {
     *levelDefault = lvGetLevelChrTypeNums(lvlevelnum)[index];
 }
 
-extern int unlockedcheats;
-extern int selectedcheats;
 
-extern int tmpguns[] __asm__("tmpguns.107");
 int frontmpgGetGunComboNum(int i);
 int *challengeGetSetup(void);
 /**
@@ -526,7 +516,6 @@ int lvIsValidGunCombo(int combo, int param1) {
 
 
 
-extern unsigned char setup_tileset[];
 
 /**
  * Gets the arcade mode setup table of a level.
@@ -714,7 +703,6 @@ typedef struct {
 #endif
 } LvGunCombo;
 extern LvGunCombo guncombos[];
-extern LvGun guns[];
 unsigned short *mmfileGetInfo(void *buf);
 
 /**
@@ -842,7 +830,6 @@ int lvGetPropNum(int propid) {
 }
 
 
-extern LastStandCharacter *chrinfo;
 
 
 
@@ -1062,7 +1049,6 @@ int lvGetRandomPadExtref(int flags, float *pos) {
     }
     return ok ? pad->extref : ok;
 }
-extern LvsetupPlayer *players;
 float sqrtf(float);
 
 /**

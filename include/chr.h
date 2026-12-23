@@ -48,4 +48,14 @@ extern int s_PossibleLastHitPart__003afa30;
 extern int s_PossibleLastHitPart__003c9c98;
 extern float swipeLimit[];
 
+extern int teamflag[5];
+extern ChrDef chrs[];
+#if !defined(VERSION_US_1_1)
+extern char **languages[];
+#endif
+extern unsigned int charcolours[];
+extern unsigned int allowedcheats;
+extern unsigned int selectedcheats;
+extern unsigned int unlockedcheats;
+extern unsigned int charcolours[];
 #endif

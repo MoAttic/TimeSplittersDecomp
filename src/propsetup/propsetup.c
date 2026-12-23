@@ -14,8 +14,6 @@ extern void propDelete(PropsetupProp *prop);
 #include "../../include/bg.h"
 
 
-extern PropsetupPlayer *currentplayer;
-extern PropType proptable[];
 
 static int lasteditpropnum __attribute__((section(".sdata"))) = 194;
 static void *pbuffer __attribute__((section(".sdata"))) = 0;

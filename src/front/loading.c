@@ -18,8 +18,6 @@ extern void textPrint(int *x, int *y, char *str, int col);
 #include "../../include/window.h"
 extern LoadingPlayer *currentplayer;
 
-extern char **languages[];
-extern unsigned char fontflags;
 extern LoadRect window;
 
 static int state;
@@ -152,7 +150,6 @@ void loadingTick(void)
 
 #ifdef VERSION_EU
 extern MenuFont *curfont;
-extern unsigned char flashalpha;
 extern void guiFlashAlpha(void);
 extern int textWidth(const char *s);
 extern void textOutline(int x, int y, const char *s, int fg, int bg);

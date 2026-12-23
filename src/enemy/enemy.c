@@ -16,7 +16,6 @@ extern EnemyPad *levelpads;
 
 
 extern int curgameparms[];
-extern int story_state1;
 
 void doorOpen(int door);
 void doorUnlock(int door);
@@ -641,8 +640,6 @@ void aiTickBefore(void) {
 }
 
 
-extern char enemyStateNames[][8] __asm__("totactivespawnedchars+72");
-extern char enemyLongStateNames[][16] __asm__("enemyFwdVec-304");
 void statsAdd(int, int, float);
 char *strncpy(char *, const char *, unsigned int);
 void checkProgress(Enemy *e);
@@ -6283,8 +6280,6 @@ int sprintf(char *, const char *, ...);
 void textPrint(int *, int *, char *, int);
 
 unsigned long long fptodp(float);
-#ifdef VERSION_US_1_1
-#endif
 
 void debugPrintStateInfo(void) {
     char text[112];

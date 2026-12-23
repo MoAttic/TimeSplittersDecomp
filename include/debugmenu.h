@@ -79,4 +79,5 @@ extern int viewportals;
 extern int viewvolumes;
 extern int viewwalls;
 
+extern int debugmode;
 #endif

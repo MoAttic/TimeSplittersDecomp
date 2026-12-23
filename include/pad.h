@@ -71,4 +71,5 @@ extern float padListMaxDist[];
 extern char padRecord[];
 extern float padTwinMaxDist[];
 
+extern float lastfloorheight;
 #endif

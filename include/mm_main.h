@@ -51,4 +51,33 @@ extern int savemouse_y;
 extern int select_box;
 extern int warnlevel;
 
+#if (defined(VERSION_US_1_1) || defined(VERSION_EU))
+extern void *mmtempbuffer;
+extern int editmode;
+extern int editlevel;
+extern int otherlevel;
+extern int warnlevel;
+extern int select_box;
+extern int mapcost;
+extern int flyingobjcost;
+#endif
+extern int nummapobjects;
+#if (defined(VERSION_US_1_1) || defined(VERSION_EU))
+extern int lasso_x;
+extern int lasso_y;
+extern int lassocount;
+extern int savemouse_x;
+extern int savemouse_y;
+#endif
+extern float lighthue;
+extern float lightsaturation;
+extern float lightvolume;
+extern int mmcursor;
+extern int itemgrouplimits[10];
+extern MmObj *zoomtileobj;
+extern char gv_tileset[];
+extern PadBlock *tilepaddata[];
+extern float tilerotmtx[][4][4];
+extern MmObj *objects;
+extern void *itemspool;
 #endif

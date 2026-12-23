@@ -447,8 +447,6 @@ void announceTick(void)
 	}
 	lastannounce = snd;
 }
-extern SoundSlot soundslots[] __asm__("sounds");
-extern int tickframesi;
 
 void *fileGetMem(u32 name);
 int soundStart(int snd, float *pos);
@@ -551,8 +549,6 @@ void soundTick(void)
 	soundBatchExec();
 	soundBatchReset();
 }
-extern u8 scratchbuffer[];
-extern SoundEntry soundtab[] __asm__("sounds");
 int fileSize(u32 name);
 int fileLoadTo(u32 name, void *dst, int size);
 void sceSifWriteBackDCache(void *addr, int size);
@@ -646,8 +642,6 @@ void getNextChannel(int *pc, int *pv) {
     }
 }
 
-extern int gv_playsound[];
-extern int tickframenum;
 
 
 /**

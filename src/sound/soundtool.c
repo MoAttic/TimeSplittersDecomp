@@ -114,8 +114,6 @@ typedef struct {
 
 extern SoundDef sounds[1215];
 extern SoundtoolFrontState *front;
-extern int menujoy;
-extern int *currentplayer;
 
 static char s_st_nums[16][4] __attribute__((section(".bss")));
 u16 pitches[576] __attribute__((section(".bss")));
@@ -181,7 +179,6 @@ extern StWindow window;
 __asm__(".include \"asm/data/sound/soundtool.c.0/data.s\"");
 __asm__("\t.pushsection .rodata,\"a\",@progbits\n_st_rodata_start:\n\t.popsection\n.include \"asm/data/sound/soundtool.c.0/rodata.0000_3438.s\"");
 __asm__(".include \"asm/data/sound/soundtool.c.0/sdata.0000_0008.s\"");
-extern const char _st_rodata_start[];
 
 typedef struct {
     int cursound;
@@ -189,10 +186,6 @@ typedef struct {
 } SndToolState;
 extern SndToolState snd __attribute__((section(".sdata")));
 extern int first_sound __attribute__((section(".sdata")));
-extern int envmax[6];
-extern float lindectable[128];
-extern float lininctable[128];
-extern float expdectable[128];
 /* "Sound:" sits 0x58 past first_sound in this version's sdata. */
 #define st_s_sound (st_first_sound_area + 0x58)
 extern GvVal gv_volume;
@@ -219,14 +212,6 @@ float expdectable[128] __attribute__((section(".data"))) = {
     7.000000186963007e-05f, 9.000000136438757e-05f, 0.00011000000085914508f, 0.00014000000373926014f, 0.00018000000272877514f, 0.0002099999983329326f, 0.0002500000118743628f, 0.0003100000030826777f, 0.00039000000106170774f, 0.00044999999227002263f, 0.0005300000193528831f, 0.0006399999838322401f, 0.0008099999977275729f, 0.0009299999801442027f, 0.0010999999940395355f, 0.0013000000035390258f, 0.0015999999595806003f, 0.0019000000320374966f, 0.002199999988079071f, 0.0026000000070780516f, 0.0032999999821186066f, 0.003800000064074993f, 0.004399999976158142f, 0.0052999998442828655f, 0.0066999997943639755f, 0.007600000128149986f, 0.008899999782443047f, 0.010999999940395355f, 0.013000000268220901f, 0.014999999664723873f, 0.017999999225139618f, 0.020999999716877937f, 0.027000000700354576f, 0.03099999949336052f, 0.035999998450279236f, 0.0430000014603138f, 0.05299999937415123f, 0.061000000685453415f, 0.07100000232458115f, 0.0860000029206276f, 0.10999999940395355f, 0.11999999731779099f, 0.14000000059604645f, 0.17000000178813934f, 0.20999999344348907f, 0.23999999463558197f, 0.28999999165534973f, 0.3400000035762787f, 0.4300000071525574f, 0.49000000953674316f, 0.5699999928474426f, 0.6800000071525574f, 0.8600000143051147f, 0.9800000190734863f, 1.100000023841858f, 1.399999976158142f, 1.7000000476837158f, 2.0f, 2.299999952316284f, 2.700000047683716f, 3.4000000953674316f, 3.9000000953674316f, 4.599999904632568f, 5.5f, 6.800000190734863f, 7.800000190734863f, 9.100000381469727f, 11.0f, 14.0f, 16.0f, 18.0f, 22.0f, 27.0f, 31.0f, 36.0f, 44.0f, 55.0f, 63.0f, 73.0f, 88.0f, 109.0f, 125.0f, 146.0f, 175.0f, 219.0f, 250.0f, 292.0f, 350.0f, 438.0f, 500.0f, 584.0f, 700.0f, 876.0f, 1000.0f, 1168.0f, 1400.0f, 1752.0f, 2000.0f, 2336.0f, 2800.0f, 3504.0f, 4000.0f, 4672.0f, 5600.0f, 7008.0f, 8000.0f, 9344.0f, 11200.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, 999999.0f
 };
 
-extern char st_s_save[];
-extern char st_s_vol[];
-extern char st_s_pitch[];
-extern char st_s_rr[];
-extern char st_s_sl[];
-extern char st_s_sr[];
-extern char st_s_dr[];
-extern char st_s_ar[];
 extern char st_s_sound[];
 
 struct {
@@ -411,7 +396,6 @@ static void menutick(PageInfo *page, Menu *m) {
     }
 }
 
-extern u8 flashalpha;
 int textSelect(int idx);
 void frontGetPageSize(PageInfo *page, int *rect);
 void dlFillRectangle(int x0, int y0, int x1, int y1, u32 colour);
@@ -525,7 +509,6 @@ void soundselectPageDraw(PageInfo *page) {
 #endif
 
 /* The "%d" format string has no label of its own: it is the sdata string eight bytes past first_sound. */
-extern char st_first_sound_area[] __asm__("first_sound");
 #define st_s_num (st_first_sound_area + 8)
 /**
  * Tick of the sound select page that scrolls and picks a sound.

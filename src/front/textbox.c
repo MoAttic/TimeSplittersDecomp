@@ -55,8 +55,6 @@ __asm__(
 );
 #endif
 
-extern unsigned char chartab1[56];
-extern unsigned char chartab2[56];
 #include "../../include/textbox_layout.h"
 void stringeditSet(int idx);
 int joyNewBut(int idx);
@@ -88,7 +86,6 @@ extern char editCapsOff[] __asm__("textbox_help-16");
 extern char editOK[] __asm__("textbox-4");
 #else
 
-extern char **languages[];
 #define editDelete languages[cur_language][492]
 #define editSpace languages[cur_language][493]
 #define editCapsOn languages[cur_language][494]

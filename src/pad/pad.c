@@ -826,7 +826,6 @@ void padLoad(char *name) {
         }
     }
 }
-extern float lastfloorheight;
 int moveFindRoom(float *pos, float height, float rad);
 
 /**

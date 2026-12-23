@@ -51,4 +51,30 @@ extern int txblood;
 extern char *txfilenames[15];
 extern int txspot;
 
+extern u8 flashalpha;
+extern unsigned char fontflags;
+extern HudFont *curfont;
+extern HudParms hudparms[4];
+extern HudPlayer *currentplayer;
+extern int curgameparms[];
+extern HudGun guns[];
+extern float g_SinTable[];
+extern char **languages[];
+extern int tickframenum;
+#if (defined(VERSION_US_1_1))
+extern char hudFirst[] __asm__("flashcount.166-40");
+extern char hudSecond[] __asm__("flashcount.166-32");
+extern char hudThird[] __asm__("flashcount.166-24");
+extern char hudRankFormat[] __asm__("flashcount.166-16");
+extern char hudRankLabel[] __asm__("flashcount.166-8");
+#endif
+#if !((defined(VERSION_US_1_1)))
+extern char *hudnth[][4] __asm__("nth.144");
+#endif
+extern int gameframe;
+extern RadarChr *chrinfo;
+#if defined(VERSION_US_1_1)
+extern char pausedText[] __asm__("flashcount.166+8");
+extern char escortText[] __asm__("hudBagTimeLabel+48");
+#endif
 #endif

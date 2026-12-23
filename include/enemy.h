@@ -73,4 +73,7 @@ extern int updatedistindex;
 extern int updateplayer;
 extern EnemySpawn weaponspawn[];
 
+extern int story_state1;
+extern char enemyStateNames[][8] __asm__("totactivespawnedchars+72");
+extern char enemyLongStateNames[][16] __asm__("enemyFwdVec-304");
 #endif

@@ -533,7 +533,6 @@ typedef struct {
 } MatrixNxt;
 #ifdef VERSION_US_2_0
 /* Here the next-axis table sits in the util/rtc.c read only range. */
-extern const int matrix_rodata_pad[4];
 #else
 static const int matrix_rodata_pad[4];
 #endif

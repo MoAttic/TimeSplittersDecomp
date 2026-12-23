@@ -3,20 +3,10 @@
 /* TimeSplitters (USA) v2.00, gun/gun.c. */
 #include "../../include/debugmenu.h"
 extern GunInfo guns[];
-extern GunSoundInfo gunSoundInfo[] __asm__("guns");
-extern AmmoInfo ammoinfo[];
 #include "../../include/enemy.h"
-extern GunCurrentPlayer *currentplayer;
-extern GunChrEntry *chrinfo;
 #include "../../include/game.h"
 #include "../../include/lv.h"
-extern GunPlayer *players;
-extern unsigned int curgameparms[];
-extern unsigned int unlockedcheats;
-extern unsigned int selectedcheats;
-extern unsigned int allowedcheats;
 #include "../../include/timer.h"
-extern ComboPair guncombos[];
 
 void gunRestart(void);
 int getmostpowerfulcombo(GunHand *g);
@@ -1562,7 +1552,6 @@ int joyGetShockLeft(int);
 int joyGetShockRight(int);
 void joySetShock(int, int, int);
 
-extern PartsInfo partInfo[] __asm__("guns");
 
 #ifdef VERSION_EU
 #define GUN_FRAME(x) ((float)((x) / 1.2))

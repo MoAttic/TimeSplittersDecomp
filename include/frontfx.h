@@ -65,4 +65,26 @@ extern int logoposy;
 extern int logotop1num;
 extern int logotop2num;
 
+#if defined(VERSION_US_1_1)
+extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00347870");
+#endif
+#if !(defined(VERSION_US_1_1)) && (defined(VERSION_EU))
+extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00352e10");
+#endif
+#if !(defined(VERSION_US_1_1)) && !((defined(VERSION_EU)))
+extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00352a78");
+#endif
+#if defined(VERSION_US_1_1)
+extern int frontFlareNumbers[] __asm__("flareTextureNum__01fb58c8");
+#endif
+#if !(defined(VERSION_US_1_1)) && (defined(VERSION_EU))
+extern int frontFlareNumbers[] __asm__("flareTextureNum__01fb9c38");
+#endif
+#if !(defined(VERSION_US_1_1)) && !((defined(VERSION_EU)))
+extern int frontFlareNumbers[] __asm__("flareTextureNum__01fbd1b8");
+#endif
+extern float g_SinTable[];
+#if !(defined(VERSION_US_2_0)) && defined(VERSION_US_1_1)
+extern void frontfxPageInCall(void) __asm__("frontfxPageIn");
+#endif
 #endif

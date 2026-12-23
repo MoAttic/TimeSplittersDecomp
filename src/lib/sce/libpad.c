@@ -38,8 +38,6 @@ extern struct pad_data PadData[][8];
 extern void SyncDCache(void *start, void *end);
 extern void sceSifWriteBackDCache(void *start, int size);
 extern int scePadSetButtonInfo(int port, int slot, int buttons);
-extern char padsif[];
-extern int buffer[32];
 extern int isInit __attribute__((section(".data")));
 extern void *memcpy(void *dst, const void *src, unsigned int len);
 

@@ -14,16 +14,10 @@ extern Window window;
 extern void dlSetBlend(int mode);
 extern void textPrint(int *x, int *y, const char *str, unsigned int col);
 
-extern int curselect;
-extern int numlevels;
 
 
-extern const char frontred_title[];
 extern LevelEntry levels[6];
 
-#ifdef VERSION_EU
-
-#endif
 
 #ifdef VERSION_US_1_1
 LevelEntry levels[6] = {

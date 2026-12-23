@@ -94,7 +94,6 @@ int sceeCdSearchFile(int result[2], const char *path)
 }
 
 /* Directory records use the full EE return register before narrowing. */
-extern long long readDirectoryInt(int sector, int offset) __asm__("makeInt");
 
 /**
  * Searches one directory for a file name.

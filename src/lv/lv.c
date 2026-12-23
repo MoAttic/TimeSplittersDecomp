@@ -338,7 +338,6 @@ const char *lvGetNameFromNum(int level) {
     return 0;
 }
 
-extern int lvlevelnum;
 
 /**
  * Chooses the music track of the current level.

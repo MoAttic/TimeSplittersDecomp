@@ -14,7 +14,6 @@ struct gs_params {
 
 #ifdef OBJECT_0
 extern struct gs_params *sceGsGetGParam(void);
-extern void SetGsCrt(int interlace, int mode, int frame);
 
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 {

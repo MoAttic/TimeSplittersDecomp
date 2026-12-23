@@ -63,4 +63,9 @@ extern char teamNameSecond[];
 extern const char threeKillsLeft[];
 extern const char twoKillsLeft[];
 
+extern RankEntry *gameranksteam[108];
+extern RankEntry *gamerankschr[108];
+extern LastStandInfo lsdesc[5];
+extern StatusPlayer *statusPlayers __asm__("players");
+extern LsPlayer *lsPlayers __asm__("players");
 #endif

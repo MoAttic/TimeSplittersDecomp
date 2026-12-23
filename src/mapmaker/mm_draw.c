@@ -3,11 +3,6 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mm_draw.c. */
 #include "../../include/bg.h"
 extern MmWindow window;
-#ifdef VERSION_US_1_1
-extern char *editmode_desc[];
-#else
-extern s16 editmode_desc[];
-#endif
 extern u8 mapname[32];
 extern u8 mapdesc[128];
 extern char *button_text[5];
@@ -23,7 +18,6 @@ extern unsigned int editflags;
 
 
 
-extern u8 flashalpha;
 
 void dlDrawLine(int x1, int y1, int x2, int y2, int col);
 void dlFillRectangleFloat(int rgba, float x1, float y1, float x2, float y2);
@@ -211,9 +205,7 @@ void mmPanWindow(int dx, int dy) {
     m_y2 = m_y + m_h;
 }
 
-extern PadBlock *tilepaddata[];
 extern FbTile tileset1[];
-extern float tilerotmtx[][4][4];
 extern int itemdefs[][4];
 void matrixVecMulAligned(float m[4][4], float v[4]);
 void guiDrawImage(int img, int col, float x, float y);
@@ -313,7 +305,6 @@ TileDoor *mmFindPlug(FbObj *o, TileDoor *src, int x, int z, int level) {
     return 0;
 }
 
-extern u8 quickflash;
 extern FbObj *mmcellobject;
 int mmCellBits(int x, int z);
 
@@ -560,7 +551,6 @@ void mmDrawUsedObject(void) {
     }
 }
 
-extern int menuitem_fgcol;
 extern u8 lighttype, lightphase;
 
 int textSelect(int f);
@@ -655,7 +645,6 @@ void mmDraw2DView(void) {
 }
 
 
-extern u8 quickflash;
 /**
  * Draws the seven level indicator boxes with the edited, other and warning levels highlighted.
  */
@@ -686,14 +675,8 @@ void mmDrawLevelBox(void) {
 }
 
 
-extern int tickframenum;
-extern u8 fontflags;
 
 extern char **languages[];
-#ifdef VERSION_US_1_1
-
-#endif
-extern int *curfont;
 void zoomboxDraw(int x1, int y1, int x2, int y2, int fill, int border);
 
 /**

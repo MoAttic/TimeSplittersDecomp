@@ -22,4 +22,8 @@ extern Bullet *bullets;
 extern int bullettail[2];
 extern int *ricochetsoundarrays[];
 
+extern int glasshitreverse;
+extern BulletRoomProp **roomprops;
+extern BulletPlayer *players;
+extern BulletChr *chrinfo;
 #endif

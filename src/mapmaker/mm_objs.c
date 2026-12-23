@@ -4,8 +4,6 @@
 #include "../../include/boss.h"
 extern void *memset(void *s, int c, unsigned int n);
 
-extern TileDef *tiles[];
-extern ObjItemRec itemdefs[];
 
 #ifdef VERSION_US_2_0
 static const unsigned int sdata_pad[5] __attribute__((section(".sdata"))) = {
@@ -14,9 +12,6 @@ static const unsigned int sdata_pad[5] __attribute__((section(".sdata"))) = {
 #endif
 
 
-extern MMObj *mapobjects;
-extern MMObj *objects;
-extern MMItem *itemspool;
 
 
 __asm__(
@@ -48,9 +43,6 @@ MMObj *freeobjs __attribute__((section(".sbss")));
 MMItem *freeitems __attribute__((section(".sbss")));
 int numfreeitems __attribute__((section(".sbss")));
 
-extern MMObj *highlightobj;
-extern int usedobj;
-extern char **languages[];
 
 
 void mmFreeSingleObject(MMObj *obj);
@@ -442,9 +434,6 @@ void mmItemGroupCount(MMItem *list, int *counts)
 	}
 }
 
-#ifdef VERSION_US_1_1
-
-#endif
 /**
  * Returns the display name of an item group.
  *

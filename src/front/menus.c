@@ -26,10 +26,8 @@
 #include "../../include/menus_layout.h"
 #include "../../include/menus.h"
 
-extern MenusFrontDef *front;
 extern void *memset(void *s, int c, unsigned int n);
 extern MenusBox *frontGetBox(MenusPage *p, unsigned short id);
-extern int highlightitem[4];
 
 /**
  * Initializes a front end box.
@@ -56,19 +54,12 @@ void makebox(MenusBox *b, short x, short y, short w, short h, unsigned short id,
 
 #ifndef MENUS_STD_DECLS
 #define MENUS_STD_DECLS
-extern MenusWindow window;
-extern MenusMenuFont *curfont;
-extern unsigned char fontflags;
 
 
 extern int textSelect(int font);
 
 
 #endif
-extern unsigned int menuitem_fgcol;
-extern unsigned int menuitem_bgcol;
-extern unsigned char flashalpha;
-extern char menus_joyglyph[] __asm__("menujoy+8");
 extern void textPrint(int *x, int *y, char *text, unsigned int rgba);
 extern void textOutline(int x, int y, const char *str, unsigned int col1, unsigned int col2);
 /**
@@ -147,8 +138,6 @@ typedef struct {
 	int right, leftOffset, rightOffset;
 } MenuVariable;
 
-extern char menus_number[] __asm__("menujoy+16");
-extern void restoreMenuFont(int) __asm__("textSelect");
 extern char *gvGetStringValue(MenuVariable *);
 
 
@@ -245,7 +234,6 @@ void drawMenuitem(void *arg) {
 	restoreMenuFont(old);
 }
 
-extern char **languages[];
 #define MENU_ITEXT(it) (*(char **)(it))
 /**
  * Finds the left and right extent of a run of menu items.
@@ -380,9 +368,6 @@ int stdMenulistmake(MenusBox *start, MenuList *menu)
 }
 #ifndef MENUS_STD_DECLS
 #define MENUS_STD_DECLS
-extern MenusWindow window;
-extern MenusMenuFont *curfont;
-extern unsigned char fontflags;
 
 
 extern int textSelect(int font);

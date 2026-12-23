@@ -3,8 +3,6 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mmfile.c. */
 #include "../../include/boss.h"
 #include "../../include/game_libc.h"
-extern int **languages[];
-extern unsigned char *mmtempbuffer;
 #include "../../include/lv.h"
 #include "../../include/mem.h"
 

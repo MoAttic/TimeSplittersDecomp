@@ -41,9 +41,6 @@ __asm__(".include \"asm/data/game/game.c.0/rodata.0000_0010.s\"");
 __asm__(".include \"asm/data/game/game.c.0/sdata.s\"");
 
 extern GameGameParms curgameparms;
-extern RankEntry *gameranksteam[108];
-extern RankEntry *gamerankschr[108];
-extern LastStandInfo lsdesc[5];
 
 
 
@@ -283,7 +280,6 @@ int unlockCombo2(void) {
 
 
 extern int allowedcheats, selectedcheats, unlockedcheats;
-extern StatusPlayer *statusPlayers __asm__("players");
 void statsCalc(void);
 void statsCalcMedals(void);
 StatusStats *statsGetPlayer(int);
@@ -895,7 +891,6 @@ typedef struct {
     float radius;
     float time;
 } LsInfo;
-extern LsPlayer *lsPlayers __asm__("players");
 
 
 

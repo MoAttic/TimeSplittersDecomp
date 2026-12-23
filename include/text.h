@@ -40,4 +40,13 @@ extern int squarefontentries;
 extern char squarefontextra[];
 extern char squaregrid[];
 
+extern int h09fontentries;
+extern int h07fontentries;
+extern unsigned char text_reset_done __asm__("done.96");
+extern char *s_font07;
+extern char *s_newsfont;
+extern char *s_font09;
+extern char *s_squarefont;
+extern char *s_itckabelfont;
+extern unsigned char fontflags;
 #endif

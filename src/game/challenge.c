@@ -40,7 +40,6 @@ extern GameParms curgameparms;
 
 
 
-extern ChallengeDef challengedefs[27];
 
 /**
  * Gets the definition of a challenge by number.
@@ -120,7 +119,6 @@ int challengeIsBestScore(void) {
     return 0;
 }
 
-extern char **languages[];
 
 
 
@@ -207,7 +205,6 @@ int getChallengeTimeLeft(void) {
     return 0;
 }
 
-extern char **languages[];
 
 
 #if defined(VERSION_US_1_1)
@@ -238,7 +235,6 @@ int propNumBallelsNotBlownUp(void);
 int teamGetScore(int team);
 
 #ifdef VERSION_US_1_1
-extern const char accuracyLabel[];
 
 
 
@@ -577,57 +573,6 @@ __asm__(
 	".include \"asm/data/game/challenge.c.0/sbss.s\"\n"
 );
 #else
-extern int c1a_conditions[];
-extern int c1b_conditions[];
-extern int c1c_conditions[];
-extern int c2a_conditions[];
-extern int c2b_conditions[];
-extern int c2c_conditions[];
-extern int c3a_conditions[];
-extern int c3b_conditions[];
-extern int c3c_conditions[];
-extern int c4a_conditions[];
-extern int c4b_conditions[];
-extern int c4c_conditions[];
-extern int c5a_conditions[];
-extern int c5b_conditions[];
-extern int c5c_conditions[];
-extern int c6a_conditions[];
-extern int c6c_conditions[];
-extern int c7a_conditions[];
-extern int c7b_conditions[];
-extern int c7c_conditions[];
-extern int c8a_conditions[];
-extern int c8b_conditions[];
-extern int c8c_conditions[];
-extern int c9a_conditions[];
-extern int c9c_conditions[];
-extern int chrset1a[];
-extern int chrset1c[];
-extern int chrset2a[];
-extern int chrset2b[];
-extern int chrset2c[];
-extern int chrset3a[];
-extern int chrset3b[];
-extern int chrset3c[];
-extern int chrset4a[];
-extern int chrset4b[];
-extern int chrset4c[];
-extern int chrset5a[];
-extern int chrset5b[];
-extern int chrset5c[];
-extern int chrset6a[];
-extern int chrset6b[];
-extern int chrset6c[];
-extern int chrset7a[];
-extern int chrset7b[];
-extern int chrset7c[];
-extern int chrset8a[];
-extern int chrset8b[];
-extern int chrset8c[];
-extern int chrset9a[];
-extern int chrset9b[];
-extern int chrset9c[];
 
 int c1a_conditions[16] = { 1, 0, 0, 3, 0x00001c20, 0x0001000a, 0, 0, 1, 0x00001c20, 2, 7, 23, 4, 0x00320000, 0 };
 int c1b_conditions[16] = { 1, 0, 0, 3, 0x00000e10, 0x0001000a, 0, 0, 1, 0x00000e10, 2, 7, 23, 4, 0x001e0000, 0 };
