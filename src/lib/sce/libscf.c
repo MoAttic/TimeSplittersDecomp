@@ -1,6 +1,7 @@
 #include "../../../include/libscf.h"
 #include "../../../include/filestub.h"
 #include "../../../include/libc_stdio.h"
+#include "../../../include/rtc.h"
 struct config {
 	short zone;
 	unsigned char aspect;
@@ -17,7 +18,6 @@ struct clock_data {
 
 extern struct config gConfig __attribute__((section(".data")));
 extern int sceOpen(const char *path, int mode);
-extern void GetOsdConfigParam2(unsigned char *param, int size, int offset);
 extern void __assert(const char *file, int line, const char *test);
 
 char *GetRomName(void)
@@ -118,7 +118,7 @@ int sceScfGetDateNotation(void)
 		if (!((param >> 13) & 7))
 			value = 0;
 		else {
-			GetOsdConfigParam2((unsigned char *)&extra, 1, 1);
+			getOsdConfigParam2((unsigned char *)&extra, 1, 1);
 			bits = *(unsigned char *)&extra;
 			__asm__("" : "+r"(bits));
 			value = bits >> 6;
@@ -142,7 +142,7 @@ int sceScfGetSummerTime(void)
 		if (!((param >> 13) & 7))
 			value = 0;
 		else {
-			GetOsdConfigParam2((unsigned char *)&extra, 1, 1);
+			getOsdConfigParam2((unsigned char *)&extra, 1, 1);
 			bits = *(unsigned char *)&extra;
 			__asm__("" : "+r"(bits));
 			value = (bits >> 4) & 1;
@@ -166,7 +166,7 @@ int sceScfGetTimeNotation(void)
 		if (!((param >> 13) & 7))
 			value = 0;
 		else {
-			GetOsdConfigParam2((unsigned char *)&extra, 1, 1);
+			getOsdConfigParam2((unsigned char *)&extra, 1, 1);
 			bits = *(unsigned char *)&extra;
 			__asm__("" : "+r"(bits));
 			value = (bits >> 5) & 1;

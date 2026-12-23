@@ -2,6 +2,7 @@
 #include "../../include/menu_layout.h"
 #include "../../include/menu.h"
 #include "../../include/boss.h"
+#include "../../include/marker.h"
 #include "../../include/debugmenu.h"
 #include "../../include/gui.h"
 extern char **languages[];

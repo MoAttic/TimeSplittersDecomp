@@ -93,8 +93,12 @@ void getHoursMinutesSeconds(int *h, int *m, int *s)
 #ifndef VERSION_US_1_1
 /**
  * Calls the system call that reads the console OSD settings.
+ *
+ * @param param Receives the setting bytes.
+ * @param size The number of bytes to read.
+ * @param offset The offset of the first setting byte.
  */
-void GetOsdConfigParam2(void)
+void getOsdConfigParam2(unsigned char *param, int size, int offset)
 {
 	__asm__ volatile("li $3,111\n\tsyscall");
 }

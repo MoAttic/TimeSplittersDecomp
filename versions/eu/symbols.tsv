@@ -1959,7 +1959,7 @@ int2bcd	0x002b3d08	40	func	util/rtc.c	local
 clock2u32	0x002b3d30	192	func	util/rtc.c	local
 u322clock	0x002b3df0	252	func	util/rtc.c	local
 getHoursMinutesSeconds	0x002b3ef0	184	func	util/rtc.c	global
-GetOsdConfigParam2	0x002b3fa8	16	func	util/rtc.c	global
+getOsdConfigParam2	0x002b3fa8	16	func	util/rtc.c	global
 rtcGetTime	0x002b3fb8	64	func	util/rtc.c	global
 rtcFormatTime	0x002b3ff8	112	func	util/rtc.c	global
 crcCalc	0x002b4068	80	func	util/crc.c	global

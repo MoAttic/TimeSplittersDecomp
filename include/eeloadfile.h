@@ -1,6 +1,8 @@
 #ifndef EELOADFILE_H
 #define EELOADFILE_H
 
+#include "game_libc.h"
+
 struct exec_data;
 
 int _lf_bind(void);
@@ -12,6 +14,5 @@ int sceSifLoadElfPart(const char *path, const char *part, struct exec_data *data
 int sceSifLoadElf(const char *path, struct exec_data *data);
 int sceSifGetIopAddr(unsigned int address, void *data, int size);
 int sceSifSetIopAddr(unsigned int address, const void *data, int size);
-char *strncpy(char *dst, const char *src, unsigned int length);
 
 #endif
