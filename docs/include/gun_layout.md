@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](glue_layout.md) | [Up](../Home.md) | [Next](hud_layout.md)
+[Prev](glue_layout.md) | [Up](../Home.md) | [Next](hud.md)
 
 # gun_layout
 

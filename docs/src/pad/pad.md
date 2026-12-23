@@ -48,14 +48,6 @@ struct PiWindow
 
 No docblock yet.
 
-### struct Plug
-
-```c
-struct Plug
-```
-
-No docblock yet.
-
 ### struct TileLink
 
 ```c
@@ -798,6 +790,6 @@ Returns: The pad index.
 
 ## Related
 
-- Uses: [pad_layout](../../include/pad_layout.md)
+- Uses: [include/pad](../../include/pad.md), [pad_layout](../../include/pad_layout.md)
 - Used By: none
 - Related Blobs: none

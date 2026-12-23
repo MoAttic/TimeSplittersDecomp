@@ -138,6 +138,6 @@ Parameters:
 
 ## Related
 
-- Uses: [car_layout](../../include/car_layout.md)
+- Uses: [car_layout](../../include/car_layout.md), [include/game](../../include/game.md)
 - Used By: none
 - Related Blobs: none

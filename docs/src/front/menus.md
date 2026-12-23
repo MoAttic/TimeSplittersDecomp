@@ -230,6 +230,6 @@ Parameters:
 
 ## Related
 
-- Uses: [menus_layout](../../include/menus_layout.md)
+- Uses: [menus_layout](../../include/menus_layout.md), [include/text](../../include/text.md)
 - Used By: none
 - Related Blobs: none

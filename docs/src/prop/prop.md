@@ -1149,6 +1149,6 @@ Parameters:
 
 ## Related
 
-- Uses: [prop_layout](../../include/prop_layout.md)
+- Uses: [include/game](../../include/game.md), [prop_layout](../../include/prop_layout.md)
 - Used By: none
 - Related Blobs: none

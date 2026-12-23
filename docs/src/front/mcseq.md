@@ -95,6 +95,6 @@ Returns: Result of the current step, or the user choice while a prompt is up.
 
 ## Related
 
-- Uses: [mcseq_layout](../../include/mcseq_layout.md)
+- Uses: [include/mcard](../../include/mcard.md), [mcseq_layout](../../include/mcseq_layout.md), [include/signon](../../include/signon.md), [include/text](../../include/text.md)
 - Used By: none
 - Related Blobs: none

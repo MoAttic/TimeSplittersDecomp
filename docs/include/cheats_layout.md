@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](challenge_layout.md) | [Up](../Home.md) | [Next](chr_layout.md)
+[Prev](challenge_layout.md) | [Up](../Home.md) | [Next](chr.md)
 
 # cheats_layout
 

@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](sscanf_layout.md) | [Up](../Home.md) | [Next](stats_layout.md)
+[Prev](sscanf_layout.md) | [Up](../Home.md) | [Next](stats.md)
 
 # starfield_layout
 

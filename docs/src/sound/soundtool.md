@@ -8,14 +8,6 @@ Source: `src/sound/soundtool.c`
 
 ## Data
 
-### struct SoundDef
-
-```c
-struct SoundDef
-```
-
-No docblock yet.
-
 ### struct Menu
 
 ```c
@@ -298,6 +290,6 @@ Opens the sound tool and shows its main page.
 
 ## Related
 
-- Uses: [soundtool_layout](../../include/soundtool_layout.md)
+- Uses: [include/soundtool](../../include/soundtool.md), [soundtool_layout](../../include/soundtool_layout.md)
 - Used By: none
 - Related Blobs: none

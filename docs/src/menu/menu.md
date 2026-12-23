@@ -201,6 +201,6 @@ Draws the message box text on a centered panel.
 
 ## Related
 
-- Uses: [menu_layout](../../include/menu_layout.md)
+- Uses: [menu_layout](../../include/menu_layout.md), [include/text](../../include/text.md)
 - Used By: none
 - Related Blobs: none

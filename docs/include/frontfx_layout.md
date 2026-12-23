@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](front_mpg_layout.md) | [Up](../Home.md) | [Next](fvwrite_layout.md)
+[Prev](front_mpg_layout.md) | [Up](../Home.md) | [Next](frontred.md)
 
 # frontfx_layout
 

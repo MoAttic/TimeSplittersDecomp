@@ -84,6 +84,6 @@ Ends demo playback by switching the game state to leaving the level.
 
 ## Related
 
-- Uses: [demo_layout](../../include/demo_layout.md)
+- Uses: [demo_layout](../../include/demo_layout.md), [include/game](../../include/game.md)
 - Used By: none
 - Related Blobs: none

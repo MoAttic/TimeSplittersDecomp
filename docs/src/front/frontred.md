@@ -8,14 +8,6 @@ Source: `src/front/frontred.c`
 
 ## Data
 
-### struct LevelEntry
-
-```c
-struct LevelEntry
-```
-
-No docblock yet.
-
 ### struct Window
 
 ```c
@@ -62,6 +54,6 @@ Draws the level list.
 
 ## Related
 
-- Uses: none
+- Uses: [include/frontred](../../include/frontred.md)
 - Used By: none
 - Related Blobs: none

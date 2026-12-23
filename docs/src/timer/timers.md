@@ -83,6 +83,6 @@ Parameters:
 
 ## Related
 
-- Uses: [timers_layout](../../include/timers_layout.md)
+- Uses: [include/game](../../include/game.md), [timers_layout](../../include/timers_layout.md)
 - Used By: none
 - Related Blobs: none

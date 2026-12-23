@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](starfield_layout.md) | [Up](../Home.md) | [Next](texbuf.md)
+[Prev](stats.md) | [Up](../Home.md) | [Next](texbuf.md)
 
 # stats_layout
 
@@ -41,5 +41,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [stats](../src/game/stats.md)
+- Used By: [include/stats](stats.md), [src/game/stats](../src/game/stats.md)
 - Related Blobs: none

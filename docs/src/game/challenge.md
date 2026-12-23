@@ -170,6 +170,6 @@ Checks the conditions of the current challenge each frame and completes or fails
 
 ## Related
 
-- Uses: [challenge_layout](../../include/challenge_layout.md)
+- Uses: [challenge_layout](../../include/challenge_layout.md), [include/game](../../include/game.md)
 - Used By: none
 - Related Blobs: none

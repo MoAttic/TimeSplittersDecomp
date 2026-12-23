@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](impure_layout.md) | [Up](../Home.md) | [Next](joy_layout.md)
+[Prev](ingame.md) | [Up](../Home.md) | [Next](joy_layout.md)
 
 # ingame_layout
 
@@ -193,5 +193,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [ingame](../src/menu/ingame.md)
+- Used By: [include/ingame](ingame.md), [src/menu/ingame](../src/menu/ingame.md)
 - Related Blobs: none

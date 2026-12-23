@@ -199,6 +199,6 @@ Draws the credits text lines with the wave offset and fade applied.
 
 ## Related
 
-- Uses: [credits_layout](../../include/credits_layout.md)
+- Uses: [credits_layout](../../include/credits_layout.md), [include/game](../../include/game.md)
 - Used By: none
 - Related Blobs: none

@@ -248,6 +248,6 @@ Draws the loading indicator.
 
 ## Related
 
-- Uses: [mm_files](../../include/mm_files.md)
+- Uses: [mm_files](../../include/mm_files.md), [include/text](../../include/text.md)
 - Used By: none
 - Related Blobs: none

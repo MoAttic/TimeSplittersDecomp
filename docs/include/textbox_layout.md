@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](text_layout.md) | [Up](../Home.md) | [Next](thread.md)
+[Prev](textbox.md) | [Up](../Home.md) | [Next](thread.md)
 
 # textbox_layout
 
@@ -33,5 +33,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [textbox](../src/front/textbox.md)
+- Used By: [src/front/textbox](../src/front/textbox.md)
 - Related Blobs: none

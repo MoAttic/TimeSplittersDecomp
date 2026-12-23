@@ -8,26 +8,10 @@ Source: `src/game/game.c`
 
 ## Data
 
-### struct TeamName
-
-```c
-struct TeamName
-```
-
-No docblock yet.
-
 ### struct BagTagPlayer
 
 ```c
 struct BagTagPlayer
-```
-
-No docblock yet.
-
-### struct BagSpawn
-
-```c
-struct BagSpawn
 ```
 
 No docblock yet.
@@ -382,6 +366,6 @@ Leaves the game and ends the level.
 
 ## Related
 
-- Uses: [game_layout](../../include/game_layout.md)
+- Uses: [include/game](../../include/game.md), [game_layout](../../include/game_layout.md)
 - Used By: none
 - Related Blobs: none

@@ -781,6 +781,6 @@ Parameters:
 
 ## Related
 
-- Uses: [special_layout](../../include/special_layout.md)
+- Uses: [include/game](../../include/game.md), [special_layout](../../include/special_layout.md)
 - Used By: none
 - Related Blobs: none

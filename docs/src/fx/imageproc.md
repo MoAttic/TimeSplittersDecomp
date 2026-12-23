@@ -80,6 +80,6 @@ Draws the depth buffer to the screen for debugging.
 
 ## Related
 
-- Uses: [imageproc_layout](../../include/imageproc_layout.md)
+- Uses: [include/game](../../include/game.md), [imageproc_layout](../../include/imageproc_layout.md)
 - Used By: none
 - Related Blobs: none

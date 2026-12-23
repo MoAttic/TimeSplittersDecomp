@@ -40,26 +40,10 @@ struct FpGeom
 
 No docblock yet.
 
-### struct CnTeam
-
-```c
-struct CnTeam
-```
-
-No docblock yet.
-
 ### struct RespawnObject
 
 ```c
 struct RespawnObject
-```
-
-No docblock yet.
-
-### struct ChrTeamCol
-
-```c
-struct ChrTeamCol
 ```
 
 No docblock yet.
@@ -444,6 +428,6 @@ Returns: The scale.
 
 ## Related
 
-- Uses: [chr_layout](../../include/chr_layout.md)
+- Uses: [include/chr](../../include/chr.md), [chr_layout](../../include/chr_layout.md)
 - Used By: none
 - Related Blobs: none

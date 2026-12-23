@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](fvwrite_layout.md) | [Up](../Home.md) | [Next](game_layout.md)
+[Prev](fvwrite_layout.md) | [Up](../Home.md) | [Next](game.md)
 
 # fwalk_layout
 

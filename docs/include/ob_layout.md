@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](music_layout.md) | [Up](../Home.md) | [Next](pad_layout.md)
+[Prev](music_layout.md) | [Up](../Home.md) | [Next](pad.md)
 
 # ob_layout
 

@@ -8,22 +8,6 @@ Source: `src/menu/ingame.c`
 
 ## Data
 
-### struct IgmParms
-
-```c
-struct IgmParms
-```
-
-No docblock yet.
-
-### struct SavedControls
-
-```c
-struct SavedControls
-```
-
-No docblock yet.
-
 ### struct IgmControlConfig
 
 ```c
@@ -157,6 +141,6 @@ Builds the items of the controls menu page.
 
 ## Related
 
-- Uses: [ingame_layout](../../include/ingame_layout.md)
+- Uses: [include/ingame](../../include/ingame.md), [ingame_layout](../../include/ingame_layout.md)
 - Used By: none
 - Related Blobs: none

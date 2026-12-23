@@ -680,6 +680,6 @@ Returns: 1 when auto aim applies, otherwise 0.
 
 ## Related
 
-- Uses: [gun_layout](../../include/gun_layout.md)
+- Uses: [include/game](../../include/game.md), [gun_layout](../../include/gun_layout.md)
 - Used By: none
 - Related Blobs: none

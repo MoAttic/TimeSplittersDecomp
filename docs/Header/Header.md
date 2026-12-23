@@ -180,6 +180,13 @@ Page: [cheats_layout](../include/cheats_layout.md)
 
 - [cheats_layout struct CheatsGameParms](../include/cheats_layout.md#struct-cheatsgameparms): No docblock yet.
 
+## include/chr.h
+
+Page: [include/chr](../include/chr.md)
+
+- [include/chr struct CnTeam](../include/chr.md#struct-cnteam): No docblock yet.
+- [include/chr struct ChrTeamCol](../include/chr.md#struct-chrteamcol): No docblock yet.
+
 ## include/chr_layout.h
 
 Page: [chr_layout](../include/chr_layout.md)
@@ -401,6 +408,12 @@ Page: [frontfx_layout](../include/frontfx_layout.md)
 - [frontfx_layout struct FrontTexInfo](../include/frontfx_layout.md#struct-fronttexinfo): No docblock yet.
 - [frontfx_layout struct FrontTexture](../include/frontfx_layout.md#struct-fronttexture): No docblock yet.
 
+## include/frontred.h
+
+Page: [include/frontred](../include/frontred.md)
+
+- [include/frontred struct LevelEntry](../include/frontred.md#struct-levelentry): No docblock yet.
+
 ## include/fvwrite_layout.h
 
 Page: [fvwrite_layout](../include/fvwrite_layout.md)
@@ -414,6 +427,13 @@ Page: [fwalk_layout](../include/fwalk_layout.md)
 - [fwalk_layout struct FwalkFILE](../include/fwalk_layout.md#struct-fwalkfile): No docblock yet.
 - [fwalk_layout struct FwalkGlue](../include/fwalk_layout.md#struct-fwalkglue): No docblock yet.
 - [fwalk_layout struct FwalkReent](../include/fwalk_layout.md#struct-fwalkreent): No docblock yet.
+
+## include/game.h
+
+Page: [include/game](../include/game.md)
+
+- [include/game struct TeamName](../include/game.md#struct-teamname): No docblock yet.
+- [include/game struct BagSpawn](../include/game.md#struct-bagspawn): No docblock yet.
 
 ## include/game_layout.h
 
@@ -522,6 +542,12 @@ Page: [gun_layout](../include/gun_layout.md)
 - [gun_layout struct CpgInfo](../include/gun_layout.md#struct-cpginfo): No docblock yet.
 - [gun_layout struct TickPlayer](../include/gun_layout.md#struct-tickplayer): No docblock yet.
 
+## include/hud.h
+
+Page: [include/hud](../include/hud.md)
+
+- [include/hud struct HudTeamData](../include/hud.md#struct-hudteamdata): No docblock yet.
+
 ## include/hud_layout.h
 
 Page: [hud_layout](../include/hud_layout.md)
@@ -562,6 +588,13 @@ Page: [impure_layout](../include/impure_layout.md)
 
 - [impure_layout struct ImpureGlue](../include/impure_layout.md#struct-impureglue): No docblock yet.
 - [impure_layout struct reent](../include/impure_layout.md#struct-reent): No docblock yet.
+
+## include/ingame.h
+
+Page: [include/ingame](../include/ingame.md)
+
+- [include/ingame struct IgmParms](../include/ingame.md#struct-igmparms): No docblock yet.
+- [include/ingame struct SavedControls](../include/ingame.md#struct-savedcontrols): No docblock yet.
 
 ## include/ingame_layout.h
 
@@ -657,6 +690,13 @@ Page: [makebuf_layout](../include/makebuf_layout.md)
 
 - [makebuf_layout struct MakebufReent](../include/makebuf_layout.md#struct-makebufreent): No docblock yet.
 - [makebuf_layout struct MakebufStat](../include/makebuf_layout.md#struct-makebufstat): No docblock yet.
+
+## include/mcard.h
+
+Page: [include/mcard](../include/mcard.md)
+
+- [include/mcard struct sceMcIconSys](../include/mcard.md#struct-scemciconsys): No docblock yet.
+- [include/mcard struct CardDirEntry](../include/mcard.md#struct-carddirentry): No docblock yet.
 
 ## include/mcseq_layout.h
 
@@ -918,6 +958,12 @@ Page: [ob_layout](../include/ob_layout.md)
 - [ob_layout struct ObLineOwner](../include/ob_layout.md#struct-oblineowner): No docblock yet.
 - [ob_layout struct ObLineInst](../include/ob_layout.md#struct-oblineinst): No docblock yet.
 
+## include/pad.h
+
+Page: [include/pad](../include/pad.md)
+
+- [include/pad struct Plug](../include/pad.md#struct-plug): No docblock yet.
+
 ## include/pad_layout.h
 
 Page: [pad_layout](../include/pad_layout.md)
@@ -1156,6 +1202,12 @@ Page: [roomlight_layout](../include/roomlight_layout.md)
 - [roomlight_layout struct LightPart](../include/roomlight_layout.md#struct-lightpart): No docblock yet.
 - [roomlight_layout struct RoomLightData](../include/roomlight_layout.md#struct-roomlightdata): No docblock yet.
 
+## include/signon.h
+
+Page: [include/signon](../include/signon.md)
+
+- [include/signon struct SignonInfo](../include/signon.md#struct-signoninfo): No docblock yet.
+
 ## include/signon_layout.h
 
 Page: [signon_layout](../include/signon_layout.md)
@@ -1174,6 +1226,12 @@ Page: [sound_layout](../include/sound_layout.md)
 - [sound_layout struct SoundEntry](../include/sound_layout.md#struct-soundentry): No docblock yet.
 - [sound_layout struct SoundPlayer](../include/sound_layout.md#struct-soundplayer): No docblock yet.
 - [sound_layout struct SoundSlot](../include/sound_layout.md#struct-soundslot): No docblock yet.
+
+## include/soundtool.h
+
+Page: [include/soundtool](../include/soundtool.md)
+
+- [include/soundtool struct SoundDef](../include/soundtool.md#struct-sounddef): No docblock yet.
 
 ## include/soundtool_layout.h
 
@@ -1241,6 +1299,12 @@ Page: [starfield_layout](../include/starfield_layout.md)
 - [starfield_layout struct StarWindow](../include/starfield_layout.md#struct-starwindow): No docblock yet.
 - [starfield_layout struct StarOrigin](../include/starfield_layout.md#struct-starorigin): No docblock yet.
 
+## include/stats.h
+
+Page: [include/stats](../include/stats.md)
+
+- [include/stats struct PlayerStats](../include/stats.md#struct-playerstats): No docblock yet.
+
 ## include/stats_layout.h
 
 Page: [stats_layout](../include/stats_layout.md)
@@ -1256,12 +1320,24 @@ Page: [texbuf](../include/texbuf.md)
 - [texbuf struct TexBufEntry](../include/texbuf.md#struct-texbufentry): No docblock yet.
 - [texbuf struct TexBuf](../include/texbuf.md#struct-texbuf): No docblock yet.
 
+## include/text.h
+
+Page: [include/text](../include/text.md)
+
+- [include/text struct CapsInfo](../include/text.md#struct-capsinfo): No docblock yet.
+
 ## include/text_layout.h
 
 Page: [text_layout](../include/text_layout.md)
 
 - [text_layout struct TexInfo](../include/text_layout.md#struct-texinfo): No docblock yet.
 - [text_layout struct TextTexBufEntry](../include/text_layout.md#struct-texttexbufentry): No docblock yet.
+
+## include/textbox.h
+
+Page: [include/textbox](../include/textbox.md)
+
+- [include/textbox struct StringEdit](../include/textbox.md#struct-stringedit): No docblock yet.
 
 ## include/textbox_layout.h
 

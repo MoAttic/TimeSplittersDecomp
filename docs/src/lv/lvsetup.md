@@ -411,6 +411,6 @@ Sets the starting doors, links and story flags of the current story level.
 
 ## Related
 
-- Uses: [lvsetup_layout](../../include/lvsetup_layout.md)
+- Uses: [lvsetup_layout](../../include/lvsetup_layout.md), [include/pad](../../include/pad.md)
 - Used By: none
 - Related Blobs: none

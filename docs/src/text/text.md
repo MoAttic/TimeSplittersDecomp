@@ -40,14 +40,6 @@ struct FontExtra
 
 No docblock yet.
 
-### struct CapsInfo
-
-```c
-struct CapsInfo
-```
-
-No docblock yet.
-
 ## Functions
 
 ### textPreload
@@ -193,6 +185,6 @@ Parameters:
 
 ## Related
 
-- Uses: [text_layout](../../include/text_layout.md)
+- Uses: [include/text](../../include/text.md), [text_layout](../../include/text_layout.md)
 - Used By: none
 - Related Blobs: none

@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](makebuf_layout.md) | [Up](../Home.md) | [Next](menu_layout.md)
+[Prev](mcard.md) | [Up](../Home.md) | [Next](menu_layout.md)
 
 # mcseq_layout
 

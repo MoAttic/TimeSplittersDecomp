@@ -24,14 +24,6 @@ struct GameVar
 
 No docblock yet.
 
-### struct SignonInfo
-
-```c
-struct SignonInfo
-```
-
-No docblock yet.
-
 ### struct StatsScoreCond
 
 ```c
@@ -361,6 +353,6 @@ Debug hook that lists the profiles once a second.
 
 ## Related
 
-- Uses: [signon_layout](../../include/signon_layout.md)
+- Uses: [include/mcard](../../include/mcard.md), [mm_files](../../include/mm_files.md), [include/signon](../../include/signon.md), [signon_layout](../../include/signon_layout.md)
 - Used By: none
 - Related Blobs: none

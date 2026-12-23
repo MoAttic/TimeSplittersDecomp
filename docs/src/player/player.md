@@ -234,6 +234,6 @@ Note: Quirk: the scan delay and step differ by version. Later versions spread th
 
 ## Related
 
-- Uses: [player_layout](../../include/player_layout.md)
+- Uses: [include/pad](../../include/pad.md), [player_layout](../../include/player_layout.md)
 - Used By: none
 - Related Blobs: none

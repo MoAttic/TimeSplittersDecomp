@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](cheats_layout.md) | [Up](../Home.md) | [Next](credits_layout.md)
+[Prev](chr.md) | [Up](../Home.md) | [Next](credits_layout.md)
 
 # chr_layout
 
@@ -273,5 +273,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [chr](../src/chr/chr.md)
+- Used By: [include/chr](chr.md), [src/chr/chr](../src/chr/chr.md)
 - Related Blobs: none

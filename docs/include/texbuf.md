@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](stats_layout.md) | [Up](../Home.md) | [Next](text_layout.md)
+[Prev](stats_layout.md) | [Up](../Home.md) | [Next](text.md)
 
 # texbuf
 

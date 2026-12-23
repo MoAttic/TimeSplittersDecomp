@@ -8,22 +8,6 @@ Source: `src/mcard/mcard.c`
 
 ## Data
 
-### struct sceMcIconSys
-
-```c
-struct sceMcIconSys
-```
-
-No docblock yet.
-
-### struct CardDirEntry
-
-```c
-struct CardDirEntry
-```
-
-No docblock yet.
-
 ### struct Mat4i
 
 ```c
@@ -317,6 +301,6 @@ Returns: Nonzero when the save is valid.
 
 ## Related
 
-- Uses: [mm_files](../../include/mm_files.md)
+- Uses: [include/mcard](../../include/mcard.md), [mm_files](../../include/mm_files.md)
 - Used By: none
 - Related Blobs: none

@@ -105,6 +105,6 @@ Note: Quirk: US 1.1 and later versions differ. Later versions refresh the explos
 
 ## Related
 
-- Uses: [ob_layout](../../include/ob_layout.md), [ps2regs](../../include/ps2regs.md)
+- Uses: [include/chr](../../include/chr.md), [include/game](../../include/game.md), [ob_layout](../../include/ob_layout.md), [ps2regs](../../include/ps2regs.md)
 - Used By: none
 - Related Blobs: none

@@ -8,14 +8,6 @@ Source: `src/front/textbox.c`
 
 ## Data
 
-### struct StringEdit
-
-```c
-struct StringEdit
-```
-
-No docblock yet.
-
 ### struct Window
 
 ```c
@@ -86,6 +78,6 @@ Parameters:
 
 ## Related
 
-- Uses: [textbox_layout](../../include/textbox_layout.md)
+- Uses: [include/textbox](../../include/textbox.md), [textbox_layout](../../include/textbox_layout.md)
 - Used By: none
 - Related Blobs: none

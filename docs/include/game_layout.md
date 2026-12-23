@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](fwalk_layout.md) | [Up](../Home.md) | [Next](glue_layout.md)
+[Prev](game.md) | [Up](../Home.md) | [Next](glue_layout.md)
 
 # game_layout
 
@@ -201,5 +201,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [game](../src/game/game.md)
+- Used By: [include/game](game.md), [src/game/game](../src/game/game.md)
 - Related Blobs: none

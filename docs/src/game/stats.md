@@ -8,13 +8,7 @@ Source: `src/game/stats.c`
 
 ## Data
 
-### struct PlayerStats
-
-```c
-struct PlayerStats
-```
-
-No docblock yet.
+None.
 
 ## Functions
 
@@ -364,6 +358,6 @@ Returns: Number of awards, up to 3.
 
 ## Related
 
-- Uses: [stats_layout](../../include/stats_layout.md)
+- Uses: [include/game](../../include/game.md), [include/stats](../../include/stats.md), [stats_layout](../../include/stats_layout.md)
 - Used By: none
 - Related Blobs: none

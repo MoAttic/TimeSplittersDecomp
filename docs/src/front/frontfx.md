@@ -237,6 +237,6 @@ Draws the unlock announcement effect.
 
 ## Related
 
-- Uses: [frontfx_layout](../../include/frontfx_layout.md)
+- Uses: [frontfx_layout](../../include/frontfx_layout.md), [include/game](../../include/game.md)
 - Used By: none
 - Related Blobs: none

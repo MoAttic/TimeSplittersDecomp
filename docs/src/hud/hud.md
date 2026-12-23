@@ -16,14 +16,6 @@ struct HudWindow
 
 No docblock yet.
 
-### struct HudTeamData
-
-```c
-struct HudTeamData
-```
-
-No docblock yet.
-
 ### struct HudTexBuf
 
 ```c
@@ -431,6 +423,6 @@ Empty hook called when the level ends.
 
 ## Related
 
-- Uses: [hud_layout](../../include/hud_layout.md)
+- Uses: [include/hud](../../include/hud.md), [hud_layout](../../include/hud_layout.md)
 - Used By: none
 - Related Blobs: none

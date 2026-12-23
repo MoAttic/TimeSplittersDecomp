@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](sound_layout.md) | [Up](../Home.md) | [Next](special_layout.md)
+[Prev](soundtool.md) | [Up](../Home.md) | [Next](special_layout.md)
 
 # soundtool_layout
 
@@ -25,5 +25,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [soundtool](../src/sound/soundtool.md)
+- Used By: [src/sound/soundtool](../src/sound/soundtool.md)
 - Related Blobs: none

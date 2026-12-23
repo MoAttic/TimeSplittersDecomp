@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](gun_layout.md) | [Up](../Home.md) | [Next](image_layout.md)
+[Prev](hud.md) | [Up](../Home.md) | [Next](image_layout.md)
 
 # hud_layout
 
@@ -145,5 +145,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [hud](../src/hud/hud.md)
+- Used By: [include/hud](hud.md), [src/hud/hud](../src/hud/hud.md)
 - Related Blobs: none

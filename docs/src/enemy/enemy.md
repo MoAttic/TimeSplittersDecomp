@@ -77,6 +77,6 @@ Note: Quirk: the frame rate is 50 on EU and 60 elsewhere. A dead state name is w
 
 ## Related
 
-- Uses: [enemy_layout](../../include/enemy_layout.md)
+- Uses: [enemy_layout](../../include/enemy_layout.md), [include/pad](../../include/pad.md)
 - Used By: none
 - Related Blobs: none
