@@ -772,30 +772,30 @@ void statsAddChar(int stat, int chr, int chr2, float val) {
  */
 void statsLifeReset(StatsLifeStats *stats) {
     int i;
-    stats->unk00[0] = 0;
-    stats->unk00[1] = 0;
-    stats->unk00[2] = 0;
-    stats->unk00[3] = 0;
-    stats->unk00[4] = 0;
-    stats->unk00[5] = 0;
-    stats->unk00[6] = 0;
-    stats->unk00[7] = 0;
-    stats->unk00[8] = 0;
-    stats->unk00[9] = 0;
-    stats->unk00[10] = 0;
-    stats->unk00[11] = 0;
-    stats->unk00[12] = 0;
-    stats->unk00[13] = 0;
-    stats->unk00[14] = 0;
-    stats->unk00[15] = 0;
+    stats->totals[0] = 0;
+    stats->totals[1] = 0;
+    stats->totals[2] = 0;
+    stats->totals[3] = 0;
+    stats->totals[4] = 0;
+    stats->totals[5] = 0;
+    stats->totals[6] = 0;
+    stats->totals[7] = 0;
+    stats->totals[8] = 0;
+    stats->totals[9] = 0;
+    stats->totals[10] = 0;
+    stats->totals[11] = 0;
+    stats->totals[12] = 0;
+    stats->totals[13] = 0;
+    stats->totals[14] = 0;
+    stats->totals[15] = 0;
     for (i = 0; i < 34; i++) {
-        stats->unk40[i] = 0;
+        stats->gunUses[i] = 0;
     }
-    stats->unk150 = 0;
-    stats->unk154 = 0;
-    stats->unk158 = 0;
+    stats->splitters = 0;
+    stats->wins = 0;
+    stats->distance = 0;
     for (i = 0; i < 48; i++) {
-        stats->unk15c[i] = 0;
+        stats->earned[i] = 0;
     }
 }
 
@@ -812,41 +812,41 @@ void statsAddToLife(StatsLifeStats *life, int player) {
     int m;
     int j;
 
-    life->unk00[1] += gameframe;
-    life->unk00[2] += statsGetStat(0, player);
-    life->unk00[3] += statsGetStat(1, player);
-    if (statsGetStat(5, player) > life->unk00[4]) {
-        life->unk00[4] = statsGetStat(5, player);
+    life->totals[1] += gameframe;
+    life->totals[2] += statsGetStat(0, player);
+    life->totals[3] += statsGetStat(1, player);
+    if (statsGetStat(5, player) > life->totals[4]) {
+        life->totals[4] = statsGetStat(5, player);
     }
-    if (statsGetStat(6, player) > life->unk00[5]) {
-        life->unk00[5] = statsGetStat(6, player);
+    if (statsGetStat(6, player) > life->totals[5]) {
+        life->totals[5] = statsGetStat(6, player);
     }
-    if (statsGetStat(7, player) > life->unk00[6]) {
-        life->unk00[6] = statsGetStat(7, player);
+    if (statsGetStat(7, player) > life->totals[6]) {
+        life->totals[6] = statsGetStat(7, player);
     }
-    life->unk00[7] += statsGetStat(8, player);
-    life->unk00[8] += statsGetStat(9, player);
-    ((float *)life->unk00)[9] += statsGetStat(13, player);
-    ((float *)life->unk00)[10] += statsGetStat(15, player);
-    ((float *)life->unk00)[11] += statsGetStat(16, player);
-    ((float *)life->unk00)[12] += statsGetStat(17, player);
-    life->unk00[13] += statsGetStat(23, player) - statsGetStat(24, player);
-    life->unk00[14] += statsGetStat(24, player);
-    life->unk00[15] += statsGetStat(32, player);
+    life->totals[7] += statsGetStat(8, player);
+    life->totals[8] += statsGetStat(9, player);
+    ((float *)life->totals)[9] += statsGetStat(13, player);
+    ((float *)life->totals)[10] += statsGetStat(15, player);
+    ((float *)life->totals)[11] += statsGetStat(16, player);
+    ((float *)life->totals)[12] += statsGetStat(17, player);
+    life->totals[13] += statsGetStat(23, player) - statsGetStat(24, player);
+    life->totals[14] += statsGetStat(24, player);
+    life->totals[15] += statsGetStat(32, player);
     for (i = 0; i < 33; i++) {
-        life->unk40[i] += statsGetGun(0, player, i);
-        life->unkc8[i] += statsGetGun(3, player, i);
+        life->gunUses[i] += statsGetGun(0, player, i);
+        life->gunTimes[i] += statsGetGun(3, player, i);
     }
-    life->unk40[33] += statsGetStat(62, player);
-    life->unk14c += statsGetStat(63, player);
-    life->unk150 += statsGetStat(64, player);
-    *(float *)&life->unk158 += statsGetStat(46, player);
+    life->gunUses[33] += statsGetStat(62, player);
+    life->gunTimeLast += statsGetStat(63, player);
+    life->splitters += statsGetStat(64, player);
+    *(float *)&life->distance += statsGetStat(46, player);
     for (m = 0; m < 48; m++) {
         for (j = 0; j < 3; j++) {
             if (medals[player][j] == m &&
                 (unsigned int)(curgameparms.gametype - 6) >= 2 &&
                 !(curgameparms.flags & 0x20)) {
-                life->unk15c[m] = 1;
+                life->earned[m] = 1;
             }
         }
     }
@@ -863,58 +863,58 @@ void statsGetOverallLifestats(StatsLifeStats *out, StatsLifeStats *lifeA, StatsL
     int i;
     int m;
 
-    out->unk00[0] = lifeA->unk00[0] + lifeB->unk00[0] + lifeC->unk00[0];
-    out->unk00[1] = lifeA->unk00[1] + lifeB->unk00[1] + lifeC->unk00[1];
-    out->unk00[2] = lifeA->unk00[2] + lifeB->unk00[2] + lifeC->unk00[2];
-    out->unk00[3] = lifeA->unk00[3] + lifeB->unk00[3] + lifeC->unk00[3];
+    out->totals[0] = lifeA->totals[0] + lifeB->totals[0] + lifeC->totals[0];
+    out->totals[1] = lifeA->totals[1] + lifeB->totals[1] + lifeC->totals[1];
+    out->totals[2] = lifeA->totals[2] + lifeB->totals[2] + lifeC->totals[2];
+    out->totals[3] = lifeA->totals[3] + lifeB->totals[3] + lifeC->totals[3];
     {
-        int best = lifeC->unk00[4];
-        if (lifeB->unk00[4] > best) {
-            best = lifeB->unk00[4];
+        int best = lifeC->totals[4];
+        if (lifeB->totals[4] > best) {
+            best = lifeB->totals[4];
         }
-        if (lifeA->unk00[4] > best) {
-            best = lifeA->unk00[4];
+        if (lifeA->totals[4] > best) {
+            best = lifeA->totals[4];
         }
-        out->unk00[4] = best;
+        out->totals[4] = best;
     }
     {
-        int best = lifeC->unk00[5];
-        if (lifeB->unk00[5] > best) {
-            best = lifeB->unk00[5];
+        int best = lifeC->totals[5];
+        if (lifeB->totals[5] > best) {
+            best = lifeB->totals[5];
         }
-        if (lifeA->unk00[5] > best) {
-            best = lifeA->unk00[5];
+        if (lifeA->totals[5] > best) {
+            best = lifeA->totals[5];
         }
-        out->unk00[5] = best;
+        out->totals[5] = best;
     }
     {
-        int best = lifeC->unk00[6];
-        if (lifeB->unk00[6] > best) {
-            best = lifeB->unk00[6];
+        int best = lifeC->totals[6];
+        if (lifeB->totals[6] > best) {
+            best = lifeB->totals[6];
         }
-        if (lifeA->unk00[6] > best) {
-            best = lifeA->unk00[6];
+        if (lifeA->totals[6] > best) {
+            best = lifeA->totals[6];
         }
-        out->unk00[6] = best;
+        out->totals[6] = best;
     }
-    out->unk00[7] = lifeA->unk00[7] + lifeB->unk00[7] + lifeC->unk00[7];
-    out->unk00[8] = lifeA->unk00[8] + lifeB->unk00[8] + lifeC->unk00[8];
-    ((float *)out->unk00)[9] = ((float *)lifeA->unk00)[9] + ((float *)lifeB->unk00)[9] + ((float *)lifeC->unk00)[9];
-    out->unk00[13] = lifeA->unk00[13] + lifeB->unk00[13] + lifeC->unk00[13];
-    ((float *)out->unk00)[10] = ((float *)lifeA->unk00)[10] + ((float *)lifeB->unk00)[10] + ((float *)lifeC->unk00)[10];
-    out->unk00[14] = lifeA->unk00[14] + lifeB->unk00[14] + lifeC->unk00[14];
-    ((float *)out->unk00)[11] = ((float *)lifeA->unk00)[11] + ((float *)lifeB->unk00)[11] + ((float *)lifeC->unk00)[11];
-    out->unk00[15] = lifeA->unk00[15] + lifeB->unk00[15] + lifeC->unk00[15];
-    ((float *)out->unk00)[12] = ((float *)lifeA->unk00)[12] + ((float *)lifeB->unk00)[12] + ((float *)lifeC->unk00)[12];
+    out->totals[7] = lifeA->totals[7] + lifeB->totals[7] + lifeC->totals[7];
+    out->totals[8] = lifeA->totals[8] + lifeB->totals[8] + lifeC->totals[8];
+    ((float *)out->totals)[9] = ((float *)lifeA->totals)[9] + ((float *)lifeB->totals)[9] + ((float *)lifeC->totals)[9];
+    out->totals[13] = lifeA->totals[13] + lifeB->totals[13] + lifeC->totals[13];
+    ((float *)out->totals)[10] = ((float *)lifeA->totals)[10] + ((float *)lifeB->totals)[10] + ((float *)lifeC->totals)[10];
+    out->totals[14] = lifeA->totals[14] + lifeB->totals[14] + lifeC->totals[14];
+    ((float *)out->totals)[11] = ((float *)lifeA->totals)[11] + ((float *)lifeB->totals)[11] + ((float *)lifeC->totals)[11];
+    out->totals[15] = lifeA->totals[15] + lifeB->totals[15] + lifeC->totals[15];
+    ((float *)out->totals)[12] = ((float *)lifeA->totals)[12] + ((float *)lifeB->totals)[12] + ((float *)lifeC->totals)[12];
     for (i = 0; i < 34; i++) {
-        out->unk40[i] = lifeA->unk40[i] + lifeB->unk40[i] + lifeC->unk40[i];
-        out->unkc8[i] = lifeA->unkc8[i] + lifeB->unkc8[i] + lifeC->unkc8[i];
+        out->gunUses[i] = lifeA->gunUses[i] + lifeB->gunUses[i] + lifeC->gunUses[i];
+        out->gunTimes[i] = lifeA->gunTimes[i] + lifeB->gunTimes[i] + lifeC->gunTimes[i];
     }
-    *(float *)&out->unk158 = *(float *)&lifeA->unk158 + *(float *)&lifeB->unk158 + *(float *)&lifeC->unk158;
-    out->unk150 = -1;
-    out->unk154 = -1;
+    *(float *)&out->distance = *(float *)&lifeA->distance + *(float *)&lifeB->distance + *(float *)&lifeC->distance;
+    out->splitters = -1;
+    out->wins = -1;
     for (m = 0; m < 48; m++) {
-        out->unk15c[m] = lifeB->unk15c[m];
+        out->earned[m] = lifeB->earned[m];
     }
 }
 /**

@@ -17,18 +17,18 @@ typedef struct {
     u16 flags;
     void *gfx;
     void *data;
-    int unk14;
+    int highlighted;
 } Box;
 
 typedef struct {
     void *text;
-    u16 unk4;
+    u16 state;
     u16 flags;
     u16 id;
     u16 itemflags;
     void *data;
     u16 dir[4];
-    int unk18;
+    int reserved18;
     int unk1c;
 } MenuItem;
 
@@ -36,7 +36,7 @@ typedef struct {
     u16 w;
     u16 h;
     u16 id;
-    u16 unk6;
+    u16 reserved6;
     u16 flags;
     u16 cur_sel;
     u8 cur[4];
@@ -46,7 +46,7 @@ typedef struct {
     int count;
     u16 x;
     u16 y;
-    int unk8;
+    int reserved8;
     int unkc;
 } MenuDef;
 
@@ -88,7 +88,7 @@ typedef struct {
 } DispDB;
 
 typedef struct {
-    int unk0;
+    int kind;
     u8 text[256];
 } SplitMsg;
 
@@ -96,14 +96,14 @@ typedef struct {
 typedef struct {
 #ifdef VERSION_US_1_1
     int id;
-    int unk2;
-    u16 unk4;
-    u16 unk6;
+    int levelId;
+    u16 chrA;
+    u16 chrB;
 #else
     s16 id;
-    s16 unk2;
-    s16 unk4;
-    s16 unk6;
+    s16 levelId;
+    s16 chrA;
+    s16 chrB;
 #endif
 } StoryEntry;
 
@@ -412,15 +412,15 @@ static void menutick(PageInfo *page, MenuDef *m) {
             u8 *curs = box->cur;
             MenuItem *items = (MenuItem *)(box + 1);
             int idx = mi - items;
-            int diff = idx - curs[front->unk0];
+            int diff = idx - curs[front->activePlayer];
             if (diff <= 0) {
                 int nv = idx - 1;
-                curs[front->unk0] = (nv >= 0) ? nv : 0;
+                curs[front->activePlayer] = (nv >= 0) ? nv : 0;
             } else if (diff >= box->h - 1) {
-                curs[front->unk0] = (idx - (u8)box->h) + 2;
+                curs[front->activePlayer] = (idx - (u8)box->h) + 2;
             }
             if (idx >= box->w - 1) {
-                curs[front->unk0] = (u8)box->w - (u8)box->h;
+                curs[front->activePlayer] = (u8)box->w - (u8)box->h;
             }
         }
         if ((front->flags & 0x30) && (mi->itemflags & 4)) {
@@ -439,7 +439,7 @@ static void menutick(PageInfo *page, MenuDef *m) {
                 soundStart(142, 0);
             }
         }
-        if (joyNewBut(front->unk0) & 0x40) {
+        if (joyNewBut(front->activePlayer) & 0x40) {
             box = isinlist(m, page->cur);
             if (box && (box->flags & 1)) {
                 if (!(mi->itemflags & 0x40)) {
@@ -451,7 +451,7 @@ static void menutick(PageInfo *page, MenuDef *m) {
                 front->flags &= ~0x3c;
             }
         }
-        if (joyNewBut(front->unk0) & 0x40) {
+        if (joyNewBut(front->activePlayer) & 0x40) {
             box = isinlist(m, page->cur);
             if (box && (box->flags & 1)) {
                 if (!(mi->itemflags & 0x40)) {
@@ -476,7 +476,7 @@ static void menutick(PageInfo *page, MenuDef *m) {
             }
         }
     }
-    if (!(joyNewBut(front->unk0) & 0x10)) {
+    if (!(joyNewBut(front->activePlayer) & 0x10)) {
         return;
     }
     pageOut();
@@ -594,7 +594,7 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 void splitMessageStart(int idx, int val, const char *str) {
     SplitMsg *m = &splitmsgs[idx];
     strncpy(((char *)m) + 4, str, 256);
-    m->unk0 = val;
+    m->kind = val;
     (((char *)m) + 4)[255] = 0;
 }
 /**
@@ -603,7 +603,7 @@ void splitMessageStart(int idx, int val, const char *str) {
  * @param idx Slot index.
  */
 void splitMessageClear(int idx) {
-    splitmsgs[idx].unk0 = 0;
+    splitmsgs[idx].kind = 0;
 }
 /**
  * Draws the message of a split screen slot.
@@ -612,7 +612,7 @@ void splitMessageClear(int idx) {
  */
 void splitMessageDraw(int idx) {
     SplitMsg *m = &splitmsgs[idx];
-    if (m->unk0 != 0) {
+    if (m->kind != 0) {
 #ifdef VERSION_EU
         const int y1 = 72;
         const int y2 = 183;
@@ -643,7 +643,7 @@ void splitMessageDraw(int idx) {
 int splitMessageTick(int idx) {
     SplitMsg *m = &splitmsgs[idx];
     int i;
-    if (m->unk0 != 0) {
+    if (m->kind != 0) {
         for (i = 0; m->text[i] != 0; i++) {
             if (m->text[i] == '^') {
                 int c = m->text[i + 1];
@@ -680,11 +680,11 @@ void setWindow(int player, int players, int draw) {
 #ifdef VERSION_EU
     const int height = 256;
     const float aspect = 1.33333325f;
-    int top = (mpg.unk4 & 0x100) ? 38 : 0;
+    int top = (mpg.stateFlags & 0x100) ? 38 : 0;
 #else
     const int height = 224;
     const float aspect = 1.33333333f;
-    int top = (mpg.unk4 & 0x100) ? 32 : 0;
+    int top = (mpg.stateFlags & 0x100) ? 32 : 0;
 #endif
     /* The original frame reserves two rectangles. */
     int bounds[8];
@@ -795,9 +795,9 @@ void splitpageDraw(PageInfo *page, PageDef40 *def) {
  */
 void splitpageTick(PageInfo *page, PageDef40 *def) {
     int i;
-    mpg.unk4 &= ~0x100;
+    mpg.stateFlags &= ~0x100;
     if (mtree[mtreepos].title != 0) {
-        mpg.unk4 |= 0x100;
+        mpg.stateFlags |= 0x100;
     }
     frontSet(0);
     setWindow(0, frontmpg_numplayers, 0);
@@ -886,10 +886,10 @@ void messagePageDraw(void) __asm__("message_pageDraw__002312e0");
  * Draws the message box page.
  */
 void messagePageDraw(void) {
-    MsgBox *mb = &msgboxes[front->unk0];
-    zoomboxGfx(front->unk0);
-    if (zoomboxes[front->unk0].closing == 0) {
-        guiDrawFormattedText(mb, zoomboxes[front->unk0].x + (zoomboxes[front->unk0].w / 2), zoomboxes[front->unk0].y + 3, 1, mb->colour, menuitem_bgcol);
+    MsgBox *mb = &msgboxes[front->activePlayer];
+    zoomboxGfx(front->activePlayer);
+    if (zoomboxes[front->activePlayer].closing == 0) {
+        guiDrawFormattedText(mb, zoomboxes[front->activePlayer].x + (zoomboxes[front->activePlayer].w / 2), zoomboxes[front->activePlayer].y + 3, 1, mb->colour, menuitem_bgcol);
     }
 }
 
@@ -925,18 +925,18 @@ void messagePageTick(void) __asm__("message_pageTick__002313b0");
  * Ticks the message box and records whether it is done.
  */
 void messagePageTick(void) {
-    MsgBox *mb = &msgboxes[front->unk0];
+    MsgBox *mb = &msgboxes[front->activePlayer];
     if (mb->func) {
         mb->state = mb->func(mb->arg);
     } else {
         mb->state = defaultmessagetick(mb->arg);
     }
-    if (messageGetState(front->unk0)) {
+    if (messageGetState(front->activePlayer)) {
         soundStart(140, 0);
         front->numpages--;
         joyClearAll(mb->arg);
     } else {
-        zoomboxTick(front->unk0);
+        zoomboxTick(front->activePlayer);
     }
 }
 
@@ -964,7 +964,7 @@ void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int
     int rect[4];
     int w, h;
     int i = 0;
-    MsgBox *mb = &msgboxes[front->unk0];
+    MsgBox *mb = &msgboxes[front->activePlayer];
     while (text[i] && i < 1023) {
         mb->text[i] = text[i];
         ++i;
@@ -980,7 +980,7 @@ void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int
     rect[1] = window.centerY - h / 2;
     rect[2] = rect[0] + w;
     rect[3] = rect[1] + h;
-    zoomboxInit(front->unk0, rect, 10368);
+    zoomboxInit(front->activePlayer, rect, 10368);
     frontPageSet(front->numpages, MESSAGE_PAGE);
 }
 #undef MESSAGE_PAGE
@@ -1056,9 +1056,9 @@ void signonLoadRetry(void *p)
 #endif
     mcseqController((int)p);
     signonloadfileid = 0;
-    mpg.unk4 |= 1;
-    mpg.unk4 &= ~4;
-    mpg.unk4 &= ~8;
+    mpg.stateFlags |= 1;
+    mpg.stateFlags &= ~4;
+    mpg.stateFlags &= ~8;
 }
 /**
  * Starts loading a profile after rechecking the memory cards.
@@ -1087,7 +1087,7 @@ void corruptLoadMessage(int player) {
     message = signOnMessageCall(who, message);
     mcseqMessage(6, message, languages[cur_language][404]);
 #endif
-    mpg.unk4 |= 8;
+    mpg.stateFlags |= 8;
 }
 int mcseqGetState(void);
 int mcseqGetResult(void);
@@ -1189,17 +1189,17 @@ int signonLoadTick(int player) {
         case 3:
             soundStart(142, 0);
             mcseqMessage(6, signOnMessageCall(player, mcseqGetMsg(3)), retryPrompt);
-            mpg.unk4 |= 4;
+            mpg.stateFlags |= 4;
             break;
         case 6:
             soundStart(142, 0);
             mcseqMessage(6, signOnMessageCall(player, mcseqGetMsg(2)), retryPrompt);
-            mpg.unk4 |= 4;
+            mpg.stateFlags |= 4;
             break;
         case 4:
             soundStart(142, 0);
             mcseqMessage(6, signOnMessageCall(player, mcseqGetCurCard() == -1 ? mcseqGetMsg(0) : mcseqGetMsg(1)), deletePrompt);
-            mpg.unk4 |= 4;
+            mpg.stateFlags |= 4;
             break;
         case 8:
             soundStart(142, 0);
@@ -1215,12 +1215,12 @@ int signonLoadTick(int player) {
         done = 1;
         break;
     case 2:
-        if (mpg.unk4 & 12) signonLoadRetry((void *)player);
+        if (mpg.stateFlags & 12) signonLoadRetry((void *)player);
         else done = 1;
         break;
     case 3:
         if (mcseqGetResult() == 4) signonLoadStart((void *)player);
-        else if (mpg.unk4 & 12) {
+        else if (mpg.stateFlags & 12) {
             if (mcseqGetNumCards() >= 2) signonLoadStart((void *)player);
             else done = 2;
         } else done = 1;
@@ -1238,7 +1238,7 @@ int signonLoadTick(int player) {
     }
     if (done) {
         mcseqWindowClose();
-        mpg.unk4 &= ~1;
+        mpg.stateFlags &= ~1;
     }
     return done;
 }
@@ -1256,10 +1256,10 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.00d0_0120.s\"");
  */
 void signonUpdateStart(int player) {
     soupstate = 0;
-    mpg.unk4 |= 1;
-    mpg.unk4 &= ~4;
-    mpg.unk4 &= ~8;
-    mpg.unk4 &= ~0x20;
+    mpg.stateFlags |= 1;
+    mpg.stateFlags &= ~4;
+    mpg.stateFlags &= ~8;
+    mpg.stateFlags &= ~0x20;
 }
 
 void mcseqAddOption(int option);
@@ -1330,7 +1330,7 @@ int signonUpdateTick(int player) {
 corrupt:
             mcseqMessage(5, signOnMessageCall(player, mcseqGetMsg(10)), replacePrompt);
             soupstate = 9;
-            mpg.unk4 |= 8;
+            mpg.stateFlags |= 8;
             break;
         case 9:
             done = 1;
@@ -1343,7 +1343,7 @@ corrupt:
             soundStart(142, 0);
             mcseqMessage(6, signOnMessageCall(player, mcseqGetCurCard() == -1 ? mcseqGetMsg(0) : mcseqGetMsg(1)), deletePrompt);
             soupstate = 9;
-            mpg.unk4 |= 4;
+            mpg.stateFlags |= 4;
             break;
         case 7:
             mcseqMessage(2, signOnMessageCall(player, mcseqGetMsg(11)), deletePrompt);
@@ -1383,7 +1383,7 @@ corrupt:
 #endif
             mcseqMessage(6, signOnMessageCall(player, msg), deletePrompt);
             soupstate = 9;
-            mpg.unk4 |= 4;
+            mpg.stateFlags |= 4;
             break;
         }
         if (signonFileGetName(data, (char *)signonarray[index].name) >= 0) {
@@ -1395,7 +1395,7 @@ corrupt:
 #endif
             mcseqMessage(6, signOnMessageCall(player, msg), deletePrompt);
             soupstate = 9;
-            mpg.unk4 |= 4;
+            mpg.stateFlags |= 4;
             break;
         }
         ((MpgSignon *)(header + 4))[slot] = signonarray[index];
@@ -1416,7 +1416,7 @@ corrupt:
 saveError:
             mcseqMessage(2, signOnMessageCall(player, mcseqGetMsg(11)), deletePrompt);
             soupstate = 9;
-            mpg.unk4 |= 4;
+            mpg.stateFlags |= 4;
             break;
         case 8:
             done = 2;
@@ -1424,7 +1424,7 @@ saveError:
         case 2: case 3: case 4: case 5: case 6: default:
             mcseqMessage(2, signOnMessageCall(player, mcseqGetMsg(5)), deletePrompt);
             soupstate = 9;
-            mpg.unk4 |= 4;
+            mpg.stateFlags |= 4;
             break;
         }
         break;
@@ -1457,7 +1457,7 @@ changed:
 #endif
                 mcseqMessage(6, signOnMessageCall(player, msg), retryPrompt);
                 soupstate = 9;
-                mpg.unk4 |= 32;
+                mpg.stateFlags |= 32;
                 break;
             }
             slot = signonFileGetName(file->data, (char *)signonarray[index].name);
@@ -1481,7 +1481,7 @@ changed:
 #endif
             mcseqMessage(6, signOnMessageCall(player, msg), retryPrompt);
             soupstate = 9;
-            mpg.unk4 |= 32;
+            mpg.stateFlags |= 32;
             break;
         }
         case 3: case 8: default: goto failed;
@@ -1509,18 +1509,18 @@ failed:
         soupstate = 10;
         break;
     case 10:
-        if (mcseqGetState() == 1 && (mpg.unk4 & 8)) {
+        if (mcseqGetState() == 1 && (mpg.stateFlags & 8)) {
             soupstate = 2;
-            mpg.unk4 &= ~8;
+            mpg.stateFlags &= ~8;
         }
         if (mcseqGetState() == 2) {
-            if (mpg.unk4 & 36) signonUpdateStart(player);
+            if (mpg.stateFlags & 36) signonUpdateStart(player);
             else done = 1;
         } else if (mcseqGetState() == 3) {
-            if (mpg.unk4 & 12) signonUpdateStart(player);
+            if (mpg.stateFlags & 12) signonUpdateStart(player);
             else {
                 done = 1;
-                if (mpg.unk4 & 32) done = 2;
+                if (mpg.stateFlags & 32) done = 2;
             }
         }
         break;
@@ -1528,7 +1528,7 @@ failed:
     if (done) {
         mcseqWindowClose();
 finish:
-        mpg.unk4 &= ~1;
+        mpg.stateFlags &= ~1;
     }
     return done;
 }
@@ -1549,8 +1549,8 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.01e0_01f0.s\"");
  */
 void signonDeleteStart(int player) {
     soupstate = 0;
-    mpg.unk4 |= 1;
-    mpg.unk4 &= ~8;
+    mpg.stateFlags |= 1;
+    mpg.stateFlags &= ~8;
 }
 /**
  * Steps the memory card delete of a profile and reports when it finishes.
@@ -1641,14 +1641,14 @@ mismatch:
     case 4:
         if (mcseqGetState() == 2) done = 1;
         else if (mcseqGetState() == 3) {
-            if (mpg.unk4 & 8) signonDeleteStart(player);
+            if (mpg.stateFlags & 8) signonDeleteStart(player);
             else done = 2;
         }
         break;
     }
     if (done) {
         mcseqWindowClose();
-        mpg.unk4 &= ~1;
+        mpg.stateFlags &= ~1;
     }
     return done;
 }
@@ -1869,7 +1869,7 @@ void weaponsPageTick(PageInfo *page) {
             front->flags &= ~0x20;
 #endif
         }
-    } else if (joyNewBut(front->unk0) & 0x40) {
+    } else if (joyNewBut(front->activePlayer) & 0x40) {
         if (page->cur == 2) {
             if (!gv_weaponset.value) {
                 soundStart(140, 0);
@@ -1884,7 +1884,7 @@ void weaponsPageTick(PageInfo *page) {
                 soundStart(142, 0);
             }
         }
-    } else if (joyNewBut(front->unk0) & 0x80) {
+    } else if (joyNewBut(front->activePlayer) & 0x80) {
         if (page->cur == 1) {
             for (i = 0; i < 5 && gunzpack[i] >= 0; i++) {}
             if (i > 0) {
@@ -1892,7 +1892,7 @@ void weaponsPageTick(PageInfo *page) {
                 soundStart(142, 0);
             }
         }
-    } else if (joyNewBut(front->unk0) & 0x10) {
+    } else if (joyNewBut(front->activePlayer) & 0x10) {
         if (page->cur == 1) {
             soundStart(140, 0);
             page->cur = 2;
@@ -2047,7 +2047,7 @@ void chrsetsPageDraw(PageInfo *page) {
         }
     }
     y = LEGEND;
-    if (mpg.unk30 == 4) {
+    if (mpg.selectedMode == 4) {
         fontflags |= 1;
         guiTriGradient(293, LEGEND + 1, 313 + SHIFT * 6, LEGEND + STEP - 1, teamdata[0].colour, 128, 64);
         textOutline(324, LEGEND + 3, botsLeft, 0x40787880, 20608);
@@ -2064,7 +2064,7 @@ void chrsetsPageDraw(PageInfo *page) {
         for (j = 0; j < 10; j++)
             if (chrsel[j].team == i && chrsel[j].chr >= 0) break;
         if (j < 10) {
-            label = mpg.unk30 == 4 ? botsModeWarn : botsWarn;
+            label = mpg.selectedMode == 4 ? botsModeWarn : botsWarn;
             drawWarning(292, y, label);
             break;
         }
@@ -2353,7 +2353,7 @@ assign:
                 if (chrgridrow == 10) chrgridrow = chrlistrow;
             }
         }
-    } else if (joyNewBut(front->unk0) & 16) {
+    } else if (joyNewBut(front->activePlayer) & 16) {
         if (chrselflags & 1) {
             if (!chrmovefromcol) {
                 page->cur = 2;
@@ -2481,19 +2481,19 @@ void checkAllowedTeams(void) {
     int i;
     memset(mpg.allowedteams, 1, 4);
     if (mpg.arcadeIdx == 18 && mmtempbuffer[0] == 0x1324626) {
-        if (((mpg.unk30 == 3 || mpg.unk30 == 1) && gv_teamplay.value && gv_useteamstarts.value)
-            || (gamemodedata + mpg.unk30)->requiresStarts) {
+        if (((mpg.selectedMode == 3 || mpg.selectedMode == 1) && gv_teamplay.value && gv_useteamstarts.value)
+            || (gamemodedata + mpg.selectedMode)->requiresStarts) {
             for (i = 0; i < 4; i++) {
                 if (!mmfileGetItemCount(mmtempbuffer, i + 1)) mpg.allowedteams[i] = 0;
             }
         }
-        if ((gamemodedata + mpg.unk30)->requiresBases) {
+        if ((gamemodedata + mpg.selectedMode)->requiresBases) {
             for (i = 0; i < 4; i++) {
                 if (!mmfileGetItemCount(mmtempbuffer, i + 5)) mpg.allowedteams[i] = 0;
             }
         }
     }
-    if (mpg.unk30 == 4) {
+    if (mpg.selectedMode == 4) {
         memset(mpg.allowedteams, 0, 4);
         mpg.allowedteams[1] = mpg.allowedteams[0] = 1;
     }
@@ -2528,10 +2528,10 @@ int selectableTeam(int team) {
     int i;
     int count;
     int unavail;
-    if (mpg.unk30 == 4) {
+    if (mpg.selectedMode == 4) {
         return team == 1;
     }
-    if (mpg.unk30 == 6) {
+    if (mpg.selectedMode == 6) {
         return team == 1;
     }
     if (!mpg.allowedteams[team - 1]) {
@@ -2600,7 +2600,7 @@ __asm__(".set needOpponents, playerDialogTitleFormat + 0x6e0\n"
  */
 int checkOkToGo(void) {
     int i, count;
-    switch (mpg.unk30) {
+    switch (mpg.selectedMode) {
     case 4:
         if (!countBots(2)) {
             frontStartMessage(0, needOpponents, 0x6464647f, 0);
@@ -2620,8 +2620,8 @@ int checkOkToGo(void) {
             return 0;
         }
         if (mpg.arcadeIdx == 18 && mmtempbuffer[0] == 0x1324626) {
-            if (((mpg.unk30 == 3 || mpg.unk30 == 1) && gv_teamplay.value && gv_useteamstarts.value)
-                || (gamemodedata + mpg.unk30)->requiresStarts) {
+            if (((mpg.selectedMode == 3 || mpg.selectedMode == 1) && gv_teamplay.value && gv_useteamstarts.value)
+                || (gamemodedata + mpg.selectedMode)->requiresStarts) {
                 count = 0;
                 for (i = 0; i < 4; i++) {
                     if (mmfileGetItemCount(mmtempbuffer, i + 1)) count++;
@@ -2708,7 +2708,7 @@ void drawBotSet(int x, int y)
 #else
     label = countBots(0) ? languages[cur_language][362] : languages[cur_language][363];
 #endif
-    if (mpg.unk30 != 6) {
+    if (mpg.selectedMode != 6) {
         textOutline(x, y, label, menuitem_fgcol, menuitem_bgcol);
         if (countBots(0)) {
             y += 2;
@@ -2743,7 +2743,7 @@ void drawLittleGuys(void)
     register int available __asm__("$19");
     int count, x;
 
-    if (mpg.unk30 == 6)
+    if (mpg.selectedMode == 6)
         return;
     if (!gv_teamplay.value) {
         int start = 20;
@@ -2799,7 +2799,7 @@ void drawLittleGuys(void)
         }
         guiVGradient(left, y + 1, right - 1, y + 9, (teamdata + i)->colour, 0, 128);
         x = left + 4;
-        if (mpg.unk30 == 4) {
+        if (mpg.selectedMode == 4) {
             fontflags |= 1;
 #ifdef VERSION_US_1_1
             textOutline(left + 4, y + 2, i + 1 == 1 ? defendersLabel : attackersLabel, 0x40787880, 20608);
@@ -2974,7 +2974,7 @@ void selectChar(int player, int chr) {
     p->player = player;
     p->flags |= 0x01000000;
     p->flags &= ~0x0e000000;
-    p->unk158 = 0;
+    p->animTime = 0;
     if (chr >= 41 && chr <= 43) {
         obInstSetAnim(p->ob, fe_animation_list[chr][0], 0.0f);
     } else if (chr == 29) {
@@ -2982,7 +2982,7 @@ void selectChar(int player, int chr) {
     } else {
         obInstSetAnim(p->ob, fe_animation_list[chr][0], 1.0f);
     }
-    p->unk158 = 0;
+    p->animTime = 0;
     p->x = currentplayer->pos[0] + currentplayer->forward[0] * 2.3f;
     p->y = currentplayer->pos[1] + currentplayer->forward[1] * 2.3f - 1.0f;
     p->z = currentplayer->pos[2] + currentplayer->forward[2] * 2.3f;
@@ -2998,7 +2998,7 @@ void selectChar(int player, int chr) {
 void rotateChar(CharProp *p, float angle) {
     p->angle = angle;
     p->chr->angle = angle;
-    p->unk50 = 0;
+    p->spin = 0;
 }
 
 void matrixRotY(float *matrix, float radians);
@@ -3007,8 +3007,8 @@ int dlSetZB(int mode);
 void obInstGfx(FrontAnimOb *ob, int pass);
 
 #define DRAW_PREVIEW(prop, enabled, pass) \
-    if (prop[front->unk0] && enabled[front->unk0] && !(prop[front->unk0]->flags & 0x100)) \
-        obInstGfx(prop[front->unk0]->ob, pass)
+    if (prop[front->activePlayer] && enabled[front->activePlayer] && !(prop[front->activePlayer]->flags & 0x100)) \
+        obInstGfx(prop[front->activePlayer]->ob, pass)
 
 /**
  * Draws the stage character with its transform.
@@ -3036,16 +3036,16 @@ void drawChar(CharProp *p) {
         break;
     }
     p->z += offset[2];
-    if (stageprop[front->unk0] && propdrawflag[front->unk0]) {
-        offset[0] = stageprop[front->unk0]->ob->offset[0];
-        offset[1] = stageprop[front->unk0]->ob->offset[1];
-        offset[2] = stageprop[front->unk0]->ob->offset[2];
-        matrixRotY(matrix, stageprop[front->unk0]->heading * 3.1415927f / 180.0f);
+    if (stageprop[front->activePlayer] && propdrawflag[front->activePlayer]) {
+        offset[0] = stageprop[front->activePlayer]->ob->offset[0];
+        offset[1] = stageprop[front->activePlayer]->ob->offset[1];
+        offset[2] = stageprop[front->activePlayer]->ob->offset[2];
+        matrixRotY(matrix, stageprop[front->activePlayer]->heading * 3.1415927f / 180.0f);
         matrixVecRotAligned(matrix, offset);
-        stageprop[front->unk0]->x += offset[0];
-        stageprop[front->unk0]->z += offset[2];
-        stageprop[front->unk0]->angle = 180.0f;
-        stageprop[front->unk0]->heading = 180.0f;
+        stageprop[front->activePlayer]->x += offset[0];
+        stageprop[front->activePlayer]->z += offset[2];
+        stageprop[front->activePlayer]->angle = 180.0f;
+        stageprop[front->activePlayer]->heading = 180.0f;
     }
     if (p->flags & 1) {
 #ifdef VERSION_US_1_1
@@ -3057,7 +3057,7 @@ void drawChar(CharProp *p) {
         obInstGfx(p->ob, 0);
         DRAW_PREVIEW(gun, gundrawflag, 0);
         DRAW_PREVIEW(gun2, gundrawflag2, 0);
-        if (stage[front->unk0]) obInstGfx(stage[front->unk0]->ob, 0);
+        if (stage[front->activePlayer]) obInstGfx(stage[front->activePlayer]->ob, 0);
         DRAW_PREVIEW(stageprop, propdrawflag, 0);
 #ifdef VERSION_US_1_1
         dlSetBlend(2);
@@ -3071,9 +3071,9 @@ void drawChar(CharProp *p) {
         DRAW_PREVIEW(stageprop, propdrawflag, 1);
         dlSetZB(zb);
     }
-    p->x += fxStageOffset[front->unk0];
-    stage[front->unk0]->pos[0] += fxStageOffset[front->unk0];
-    if (stageprop[front->unk0]) stageprop[front->unk0]->x += fxStageOffset[front->unk0];
+    p->x += fxStageOffset[front->activePlayer];
+    stage[front->activePlayer]->pos[0] += fxStageOffset[front->activePlayer];
+    if (stageprop[front->activePlayer]) stageprop[front->activePlayer]->x += fxStageOffset[front->activePlayer];
 }
 #undef DRAW_PREVIEW
 /**
@@ -3146,24 +3146,24 @@ __asm__(".set handicapTitle, playerDialogTitleFormat + 0xa70");
  * @param page Page being drawn.
  */
 void chrplayerPageDraw(PageInfo *page) {
-    int *prefs = signonarray[signonGet(front->unk0)].prefs;
+    int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
     int chr = prefs[21];
     Box *box;
     int rect[4];
     int x, y, old;
     u32 fg, bg, selected;
     char *s;
-    if (front->unk0 > 0) menuitemHighlight(page);
+    if (front->activePlayer > 0) menuitemHighlight(page);
     fxSelectCharGfx();
     box = frontGetBox(page, page->cur);
-    if (box && box->unk14) {
+    if (box && box->highlighted) {
         rect[0] = window.centerX - window.padc[0] / 4;
         rect[1] = window.y + box->y + 1;
         rect[2] = window.centerX + window.padc[0] / 4;
         rect[3] = window.y + box->y + box->h - 1;
         dlFillRectangle(rect[0], rect[1], rect[2], rect[3], flashalpha | 0x8000);
     }
-    switch (mpg_state[front->unk0]) {
+    switch (mpg_state[front->activePlayer]) {
     case 2:
 #ifdef VERSION_US_1_1
         drawCharNameCall(page, 1, chrs[chr].name, 1);
@@ -3191,11 +3191,11 @@ void chrplayerPageDraw(PageInfo *page) {
             register int ty __asm__("$5");
 #ifdef VERSION_US_1_1
             register int phase __asm__("$5");
-            s = (teamdata + playerteams[front->unk0])->name;
+            s = (teamdata + playerteams[front->activePlayer])->name;
             phase = tickframenum;
             selected = (phase & 32) ? 0x7f7f7f80 : 0x40787880;
 #else
-            s = languages[cur_language][teamdata[playerteams[front->unk0]].name];
+            s = languages[cur_language][teamdata[playerteams[front->activePlayer]].name];
             selected = (tickframenum & 32) ? 0x7f7f7f80 : 0x40787880;
 #endif
             old = textSelect(2);
@@ -3205,7 +3205,7 @@ void chrplayerPageDraw(PageInfo *page) {
             x = window.centerX - (180 >> window.xwide);
             guiHGradient(x, y - 1, x + (360 >> window.xwide),
                          y + ((fontflags & 1) ? curfont->width >> 1 : curfont->width),
-                         (teamdata + playerteams[front->unk0])->colour, 128, 0);
+                         (teamdata + playerteams[front->activePlayer])->colour, 128, 0);
             fg = page->cur == 1 ? selected : menuitem_fgcol;
             bg = page->cur == 1 ? 20608 : menuitem_bgcol;
             textOutline(window.centerX - textWidth(s) / 2, y, s, fg, bg);
@@ -3272,25 +3272,25 @@ void frontmpgStartGame(void);
  */
 void chrplayerPageTick(PageInfo *page) {
     MenuDef *m = 0;
-    int *prefs = signonarray[signonGet(front->unk0)].prefs;
+    int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
     int i, team;
     fxSelectCharTick(0);
     animTick(page);
-    switch (mpg_state[front->unk0]) {
+    switch (mpg_state[front->activePlayer]) {
     case 2:
-        playerteams[front->unk0] = -1;
-        if (!front->unk0 && (joyNewBut(0) & 16)) {
+        playerteams[front->activePlayer] = -1;
+        if (!front->activePlayer && (joyNewBut(0) & 16)) {
             pageOut();
             return;
         }
-        joyClearButs(front->unk0, 16);
-        if (((joyNewBut(front->unk0) & 0x840) || fxSelect[front->unk0]) && page->cur == 1) {
-            if (fxCurChr[front->unk0] == fxNewChr[front->unk0]) fxSelect[front->unk0] = 1;
-            if (!fxStageDirection[front->unk0]) {
-                fxSelectCharFlashInit(front->unk0);
-                fxSelect[front->unk0] = 0;
+        joyClearButs(front->activePlayer, 16);
+        if (((joyNewBut(front->activePlayer) & 0x840) || fxSelect[front->activePlayer]) && page->cur == 1) {
+            if (fxCurChr[front->activePlayer] == fxNewChr[front->activePlayer]) fxSelect[front->activePlayer] = 1;
+            if (!fxStageDirection[front->activePlayer]) {
+                fxSelectCharFlashInit(front->activePlayer);
+                fxSelect[front->activePlayer] = 0;
                 if (!gv_handicaps.value) goto chooseTeam;
-                mpg_state[front->unk0] = 3;
+                mpg_state[front->activePlayer] = 3;
                 m = &chrselect_handicap_menu;
                 joyClearAll(0);
                 break;
@@ -3299,17 +3299,17 @@ void chrplayerPageTick(PageInfo *page) {
         if (page->cur == 1) {
             for (i = 0; (u32)i < sizeof(characterorder); i++)
                 if (characterorder[i] == prefs[21]) break;
-            if ((front->flags & 16) && fxStageDirection[front->unk0] != -1) {
+            if ((front->flags & 16) && fxStageDirection[front->activePlayer] != -1) {
                 soundStart(140, 0);
                 fxSelectCharLeft(0);
-                fxSelectCharInit(front->unk0, prefs[21]);
-            } else if ((front->flags & 32) && fxStageDirection[front->unk0] != 1) {
+                fxSelectCharInit(front->activePlayer, prefs[21]);
+            } else if ((front->flags & 32) && fxStageDirection[front->activePlayer] != 1) {
                 soundStart(140, 0);
                 fxSelectCharRight(0);
-                fxSelectCharInit(front->unk0, prefs[21]);
+                fxSelectCharInit(front->activePlayer, prefs[21]);
             }
         }
-        m = front->unk0 > 0 ? &chrselect_main_menu_p234 : &chrselect_main_menu;
+        m = front->activePlayer > 0 ? &chrselect_main_menu_p234 : &chrselect_main_menu;
         break;
     case 3:
         m = &chrselect_handicap_menu;
@@ -3323,80 +3323,80 @@ void chrplayerPageTick(PageInfo *page) {
                 if (++handicap > 6) handicap = 0;
             }
             if (prefs[23] != handicap) prefs[23] = handicap;
-        } else if (joyNewBut(front->unk0) & 0x840) {
+        } else if (joyNewBut(front->activePlayer) & 0x840) {
             soundStart(140, 0);
 chooseTeam:
             if (gv_teamplay.value) {
                 team = onlyoneselectableteam();
                 if (!team) {
-                    mpg_state[front->unk0] = 4;
+                    mpg_state[front->activePlayer] = 4;
                     page->cur = 1;
-                    playerteams[front->unk0] = prefs[20];
+                    playerteams[front->activePlayer] = prefs[20];
                     m = &chrselect_team_menu;
-                    joyClearAll(front->unk0);
+                    joyClearAll(front->activePlayer);
                     break;
                 }
-                playerteams[front->unk0] = team - 1;
+                playerteams[front->activePlayer] = team - 1;
             }
-            mpg_state[front->unk0] = 5;
-            joyClearAll(front->unk0);
+            mpg_state[front->activePlayer] = 5;
+            joyClearAll(front->activePlayer);
             goto waiting;
-        } else if (joyNewBut(front->unk0) & 16) {
+        } else if (joyNewBut(front->activePlayer) & 16) {
 backToCharacter:
-            mpg_state[front->unk0] = 2;
+            mpg_state[front->activePlayer] = 2;
             page->cur = 1;
-            fxSelectCharFlashInit(front->unk0);
-            actingsoundStop(front->unk0);
+            fxSelectCharFlashInit(front->activePlayer);
+            actingsoundStop(front->activePlayer);
             return;
         }
         break;
     case 4:
-        while (!selectableTeam(playerteams[front->unk0] + 1)) {
-            if (++playerteams[front->unk0] >= 4) playerteams[front->unk0] = 0;
+        while (!selectableTeam(playerteams[front->activePlayer] + 1)) {
+            if (++playerteams[front->activePlayer] >= 4) playerteams[front->activePlayer] = 0;
         }
         if (page->cur == 1) {
             if (front->flags & 16) {
                 soundStart(140, 0);
                 do {
-                    if (--playerteams[front->unk0] < 0) playerteams[front->unk0] = 3;
-                } while (!selectableTeam(playerteams[front->unk0] + 1));
+                    if (--playerteams[front->activePlayer] < 0) playerteams[front->activePlayer] = 3;
+                } while (!selectableTeam(playerteams[front->activePlayer] + 1));
             } else if (front->flags & 32) {
                 soundStart(140, 0);
                 do {
-                    if (++playerteams[front->unk0] >= 4) playerteams[front->unk0] = 0;
-                } while (!selectableTeam(playerteams[front->unk0] + 1));
+                    if (++playerteams[front->activePlayer] >= 4) playerteams[front->activePlayer] = 0;
+                } while (!selectableTeam(playerteams[front->activePlayer] + 1));
             }
         }
-        if (joyNewBut(front->unk0) & 0x840) {
+        if (joyNewBut(front->activePlayer) & 0x840) {
             soundStart(140, 0);
-            prefs[20] = playerteams[front->unk0];
-            mpg_state[front->unk0] = 5;
-            joyClearAll(front->unk0);
+            prefs[20] = playerteams[front->activePlayer];
+            mpg_state[front->activePlayer] = 5;
+            joyClearAll(front->activePlayer);
             goto waiting;
         }
-        if (joyNewBut(front->unk0) & 16) {
+        if (joyNewBut(front->activePlayer) & 16) {
 backToHandicap:
             if (!gv_handicaps.value) goto backToCharacter;
             soundStart(142, 0);
-            mpg_state[front->unk0] = 3;
+            mpg_state[front->activePlayer] = 3;
             m = &chrselect_handicap_menu;
-            joyClearAll(front->unk0);
+            joyClearAll(front->activePlayer);
         } else m = &chrselect_team_menu;
         break;
     case 5:
 waiting:
         page->cur = 0;
-        if (joyNewBut(front->unk0) & 16) {
+        if (joyNewBut(front->activePlayer) & 16) {
             if (!gv_teamplay.value) goto backToHandicap;
             if (onlyoneselectableteam()) goto backToCharacter;
             soundStart(142, 0);
-            mpg_state[front->unk0] = 4;
+            mpg_state[front->activePlayer] = 4;
             page->cur = 1;
-            joyClearButs(front->unk0, 16);
+            joyClearButs(front->activePlayer, 16);
             return;
         }
         m = &chrselect_ready_waiting;
-        if (!front->unk0) {
+        if (!front->activePlayer) {
             for (i = 0; i < frontmpg_numplayers; i++) {
                 if (mpg_state[i] != 5) break;
             }
@@ -3464,7 +3464,7 @@ void characterselectPageTick(PageInfo *page)
     pageSet(0, &characterselect_page);
     allowedcheats = cheatsArcade() & cheatsChrSelect();
     frontfxTick(2);
-    if (mpg_state[front->unk0] == 1) {
+    if (mpg_state[front->activePlayer] == 1) {
         fxSelectCharReset();
         splitpageInit(&chrplayer_page);
         setStates(2);
@@ -3545,10 +3545,10 @@ void fxSelectCharReset(void) {
  * @param story Non zero in story mode, where the choice swaps between two characters.
  */
 void fxSelectCharLeft(int story) {
-    int *prefs = signonarray[signonGet(front->unk0)].prefs;
+    int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
     if (story) {
         StoryEntry *level = &storydata[mpg.story_lvl];
-        prefs[21] = prefs[21] != (u16)level->unk4 ? (u16)level->unk4 : (u16)level->unk6;
+        prefs[21] = prefs[21] != (u16)level->chrA ? (u16)level->chrA : (u16)level->chrB;
     } else {
         int i = 0;
         while ((unsigned int)i < sizeof(characterorder) && characterorder[i] != prefs[21]) {
@@ -3571,10 +3571,10 @@ void fxSelectCharLeft(int story) {
  * @param story Non zero in story mode, where the choice swaps between two characters.
  */
 void fxSelectCharRight(int story) {
-    int *prefs = signonarray[signonGet(front->unk0)].prefs;
+    int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
     if (story) {
         StoryEntry *level = &storydata[mpg.story_lvl];
-        prefs[21] = prefs[21] != (u16)level->unk4 ? (u16)level->unk4 : (u16)level->unk6;
+        prefs[21] = prefs[21] != (u16)level->chrA ? (u16)level->chrA : (u16)level->chrB;
     } else {
         int i = 0;
         while ((unsigned int)i < sizeof(characterorder) && characterorder[i] != prefs[21]) {
@@ -3654,81 +3654,81 @@ __asm__(".macro la reg, symbol\n"
  * @param story Non zero in story mode.
  */
 void fxSelectCharTick(int story) {
-    int *prefs = signonarray[signonGet(front->unk0)].prefs;
-    if (fxStageDirection[front->unk0] == -1) {
-        if (fxStageSkip[front->unk0]) fxStageSpeed[front->unk0] = STAGE_FAST;
-        else fxStageSpeed[front->unk0] = STAGE_NORMAL;
-        fxStageScalar[front->unk0] -= STAGE_STEP(front->unk0);
-        if (fxNewChr[front->unk0] != fxCurChr[front->unk0]) {
-            if (fxStageScalar[front->unk0] <= -1.0f) {
-                selectChar(front->unk0, fxNewChr[front->unk0]);
-                fxCurChr[front->unk0] = fxNewChr[front->unk0];
-                fxStageScalar[front->unk0] = 1.0f;
-                if (front->flags & 0x100) fxStageSkip[front->unk0] = 1;
-                else fxStageSkip[front->unk0] = 0;
+    int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
+    if (fxStageDirection[front->activePlayer] == -1) {
+        if (fxStageSkip[front->activePlayer]) fxStageSpeed[front->activePlayer] = STAGE_FAST;
+        else fxStageSpeed[front->activePlayer] = STAGE_NORMAL;
+        fxStageScalar[front->activePlayer] -= STAGE_STEP(front->activePlayer);
+        if (fxNewChr[front->activePlayer] != fxCurChr[front->activePlayer]) {
+            if (fxStageScalar[front->activePlayer] <= -1.0f) {
+                selectChar(front->activePlayer, fxNewChr[front->activePlayer]);
+                fxCurChr[front->activePlayer] = fxNewChr[front->activePlayer];
+                fxStageScalar[front->activePlayer] = 1.0f;
+                if (front->flags & 0x100) fxStageSkip[front->activePlayer] = 1;
+                else fxStageSkip[front->activePlayer] = 0;
             }
         } else {
-            if (fxStageSkip[front->unk0] && !(front->flags & 0x100)) {
-                fxStageSkip[front->unk0] = 0;
-                fxStageAlt[front->unk0] = 1.0f / fxStageScalar[front->unk0];
+            if (fxStageSkip[front->activePlayer] && !(front->flags & 0x100)) {
+                fxStageSkip[front->activePlayer] = 0;
+                fxStageAlt[front->activePlayer] = 1.0f / fxStageScalar[front->activePlayer];
             }
-            if (fxStageScalar[front->unk0] <= 0.0f) {
-                if (fxStageSkip[front->unk0] == 1) {
+            if (fxStageScalar[front->activePlayer] <= 0.0f) {
+                if (fxStageSkip[front->activePlayer] == 1) {
                     fxSelectCharLeft(story);
-                    fxNewChr[front->unk0] = prefs[21];
+                    fxNewChr[front->activePlayer] = prefs[21];
                 } else {
-                    fxNewChr[front->unk0] = -1;
-                    fxStageDirection[front->unk0] = 0;
-                    fxStageScalar[front->unk0] = 0.0f;
+                    fxNewChr[front->activePlayer] = -1;
+                    fxStageDirection[front->activePlayer] = 0;
+                    fxStageScalar[front->activePlayer] = 0.0f;
                 }
             }
         }
-    } else if (fxStageDirection[front->unk0] == 1) {
-        if (fxStageSkip[front->unk0]) fxStageSpeed[front->unk0] = STAGE_FAST;
-        else fxStageSpeed[front->unk0] = STAGE_NORMAL;
-        fxStageScalar[front->unk0] += STAGE_STEP(front->unk0);
-        if (fxNewChr[front->unk0] != fxCurChr[front->unk0]) {
-            if (fxStageScalar[front->unk0] >= 1.0f) {
-                selectChar(front->unk0, fxNewChr[front->unk0]);
-                fxCurChr[front->unk0] = fxNewChr[front->unk0];
-                fxStageScalar[front->unk0] = -1.0f;
-                if (front->flags & 0x200) fxStageSkip[front->unk0] = 1;
-                else fxStageSkip[front->unk0] = 0;
+    } else if (fxStageDirection[front->activePlayer] == 1) {
+        if (fxStageSkip[front->activePlayer]) fxStageSpeed[front->activePlayer] = STAGE_FAST;
+        else fxStageSpeed[front->activePlayer] = STAGE_NORMAL;
+        fxStageScalar[front->activePlayer] += STAGE_STEP(front->activePlayer);
+        if (fxNewChr[front->activePlayer] != fxCurChr[front->activePlayer]) {
+            if (fxStageScalar[front->activePlayer] >= 1.0f) {
+                selectChar(front->activePlayer, fxNewChr[front->activePlayer]);
+                fxCurChr[front->activePlayer] = fxNewChr[front->activePlayer];
+                fxStageScalar[front->activePlayer] = -1.0f;
+                if (front->flags & 0x200) fxStageSkip[front->activePlayer] = 1;
+                else fxStageSkip[front->activePlayer] = 0;
             }
         } else {
-            if (fxStageSkip[front->unk0] && !(front->flags & 0x200)) {
-                fxStageSkip[front->unk0] = 0;
-                fxStageAlt[front->unk0] = 1.0f / fabs(fxStageScalar[front->unk0]);
+            if (fxStageSkip[front->activePlayer] && !(front->flags & 0x200)) {
+                fxStageSkip[front->activePlayer] = 0;
+                fxStageAlt[front->activePlayer] = 1.0f / fabs(fxStageScalar[front->activePlayer]);
             }
-            if (fxStageScalar[front->unk0] >= 0.0f) {
-                if (fxStageSkip[front->unk0]) {
+            if (fxStageScalar[front->activePlayer] >= 0.0f) {
+                if (fxStageSkip[front->activePlayer]) {
                     fxSelectCharRight(story);
-                    fxNewChr[front->unk0] = prefs[21];
+                    fxNewChr[front->activePlayer] = prefs[21];
                 } else {
-                    fxNewChr[front->unk0] = -1;
-                    fxStageDirection[front->unk0] = 0;
-                    fxStageScalar[front->unk0] = 0.0f;
+                    fxNewChr[front->activePlayer] = -1;
+                    fxStageDirection[front->activePlayer] = 0;
+                    fxStageScalar[front->activePlayer] = 0.0f;
                 }
             }
         }
     }
-    if (fxStageSkip[front->unk0]) {
-        fxStageOffset[front->unk0] = fxStageScalar[front->unk0] * -2.7f;
+    if (fxStageSkip[front->activePlayer]) {
+        fxStageOffset[front->activePlayer] = fxStageScalar[front->activePlayer] * -2.7f;
     } else {
-        fxStageOffset[front->unk0] = fxStageScalar[front->unk0] * fabs(fxStageScalar[front->unk0])
-            * -2.7f * fxStageAlt[front->unk0];
+        fxStageOffset[front->activePlayer] = fxStageScalar[front->activePlayer] * fabs(fxStageScalar[front->activePlayer])
+            * -2.7f * fxStageAlt[front->activePlayer];
     }
-    if (fxCameraFlash[front->unk0]) {
-        fxCameraFlashScalar[front->unk0] += FLASH_STEP;
-        if (fxCameraFlashScalar[front->unk0] >= 1.0f) {
-            fxCameraFlash[front->unk0] = 0;
-            fxCameraFlashScalar[front->unk0] = 0;
+    if (fxCameraFlash[front->activePlayer]) {
+        fxCameraFlashScalar[front->activePlayer] += FLASH_STEP;
+        if (fxCameraFlashScalar[front->activePlayer] >= 1.0f) {
+            fxCameraFlash[front->activePlayer] = 0;
+            fxCameraFlashScalar[front->activePlayer] = 0;
         }
     }
     if (frontmpg_numplayers >= 2)
-        phi[front->unk0][0] = 180.0f - fxStageScalar[front->unk0] * 180.0f;
+        phi[front->activePlayer][0] = 180.0f - fxStageScalar[front->activePlayer] * 180.0f;
     else
-        phi[front->unk0][0] = 180.0f - fxStageScalar[front->unk0] * 60.0f;
+        phi[front->activePlayer][0] = 180.0f - fxStageScalar[front->activePlayer] * 60.0f;
 }
 __asm__(".purgem la");
 #undef STAGE_FAST
@@ -3750,8 +3750,8 @@ void dlFillRectangle(int x0, int y0, int x1, int y1, u32 col);
  */
 void fxSelectCharGfx(void) {
     int n;
-    drawChar(chrprops[front->unk0]);
-    n = front->unk0;
+    drawChar(chrprops[front->activePlayer]);
+    n = front->activePlayer;
     if (fxCameraFlash[n] && gamestate != 5 && gamestate != 6) {
         float f = fxCameraFlashScalar[n] + fxCameraFlashScalar[n];
         float h, d, e;
@@ -3915,7 +3915,7 @@ void arcadeoptionsPageTick(PageInfo *page) {
     count = 0;
     hint = 0;
     for (i = 0; i < 10; i++) slots[i] = null_menuitem;
-    switch (mpg.unk30) {
+    switch (mpg.selectedMode) {
     case 1: items = bagtag_menuitems; count = 8; break;
     case 2: items = ctf_menuitems; count = 6; break;
     case 3: items = deathmatch_menuitems; count = 10; break;
@@ -3931,9 +3931,9 @@ void arcadeoptionsPageTick(PageInfo *page) {
     }
     i0410[11].dir[0] = count + 1;
 #ifdef VERSION_US_1_1
-    i0410[0].text = (void *)gamemodedata[mpg.unk30].name;
+    i0410[0].text = (void *)gamemodedata[mpg.selectedMode].name;
 #else
-    i0410[0].text = languages[cur_language][(short)gamemodedata[mpg.unk30].name];
+    i0410[0].text = languages[cur_language][(short)gamemodedata[mpg.selectedMode].name];
 #endif
     for (i = 1; i <= 10; i++) {
         if (i0410[i].data == &gv_teamplay) {
@@ -3971,7 +3971,7 @@ void arcadeoptionsPageTick(PageInfo *page) {
         i0410[13].flags = 150;
     }
 #endif
-    if (mpg.unk30 == 6) {
+    if (mpg.selectedMode == 6) {
         if (page->cur == 12 || page->cur == 13) page->cur = 14;
         i0410[12].itemflags |= 0x4200;
         i0410[11].itemflags |= 0x4200;
@@ -3990,8 +3990,8 @@ void arcadeoptionsPageTick(PageInfo *page) {
         break;
     }
     i0410[15].text = hint;
-    storeGameModeOptions(mpg.unk30);
-    if (joyNewBut(front->unk0) & 0x40) {
+    storeGameModeOptions(mpg.selectedMode);
+    if (joyNewBut(front->activePlayer) & 0x40) {
         switch (page->cur) {
         case 14:
 start:
@@ -4005,7 +4005,7 @@ start:
         case 12: frontPageSet(0, &weapons_page); pageIn(page); break;
         case 13: frontPageSet(0, &chrsets_page); pageIn(page); break;
         }
-    } else if (joyNewBut(front->unk0) & 0x800) goto start;
+    } else if (joyNewBut(front->activePlayer) & 0x800) goto start;
     if (page->cur == 12) {
         if (front->flags & 16) weaponSetDec();
         else if (front->flags & 32) weaponSetInc();
@@ -4116,11 +4116,11 @@ __asm__(".set arcadeCheats, playerDialogTitleFormat + 0xbb8\n.set storyCheats, p
 void cheatsPageTick(PageInfo *page) {
     int i, j, count;
     MenuItem *item;
-    u32 allowed = mpg.unk4 & 0x40 ? cheatsArcade() : cheatsStory();
+    u32 allowed = mpg.stateFlags & 0x40 ? cheatsArcade() : cheatsStory();
 #ifdef VERSION_US_1_1
-    char *title = mpg.unk4 & 0x40 ? arcadeCheats : storyCheats;
+    char *title = mpg.stateFlags & 0x40 ? arcadeCheats : storyCheats;
 #else
-    char *title = mpg.unk4 & 0x40 ? languages[cur_language][233] : languages[cur_language][234];
+    char *title = mpg.stateFlags & 0x40 ? languages[cur_language][233] : languages[cur_language][234];
 #endif
     mtree[mtreepos - 1].title = 0;
     pageSet(title, &cheats_page);
@@ -4144,7 +4144,7 @@ void cheatsPageTick(PageInfo *page) {
 #else
             item->text = languages[cur_language][cheatdefs[i].name];
 #endif
-            item->unk4 = 0;
+            item->state = 0;
             item->flags = 0;
             item->itemflags = 4;
             item->data = &gv_cheats[i];
@@ -4204,7 +4204,7 @@ void arcadeMmloadPageDraw(PageInfo *page) {
     zoomboxDraw(rect[0], rect[1], rect[2], rect[3], 10368,
         page - front->pages == front->numpages - 1 ? 0x7f7f7f7f : 0x3f3f3f7f);
     if (mfstate != 3 && mfstate != 4) return;
-    if (!(mpg.unk4 & 16) && mcseqPollCount() <= 0) return;
+    if (!(mpg.stateFlags & 16) && mcseqPollCount() <= 0) return;
     colour = ((u32)(flashalpha >> 1) << 24) | (flashalpha << 16) | (flashalpha << 8) | 0x80;
     if (page - front->pages == front->numpages - 1) {
         box = frontGetBox(page, page->cur);
@@ -4217,7 +4217,7 @@ void arcadeMmloadPageDraw(PageInfo *page) {
     if (firstmap > 0) guiDrawImage(6, colour, window.centerX, (s16)mapfile_menu.y + 16);
     if (mapdir1->count - (firstmap + numdispfiles) > 0)
         guiDrawImage(5, colour, window.centerX, (s16)mapfile_menu.y + HEIGHT - 33);
-    if (numdispfiles > 0 && !(mpg.unk4 & 16)) {
+    if (numdispfiles > 0 && !(mpg.stateFlags & 16)) {
         box = frontGetBox(page, 1);
         if (box) {
             for (i = 0; i < numdispfiles; i++, box++) {
@@ -4290,7 +4290,7 @@ void arcadeMmloadPageTick(PageInfo *page) {
             mapPath, mapdir1, mmfileDirSize(), 0);
         mcseqAddOption((int)MAP_TEXT(488, sampleMaps));
         mfstate = 1;
-        mpg.unk4 &= ~16;
+        mpg.stateFlags &= ~16;
         curmapentry = -1;
         firstmap = 0;
         return;
@@ -4311,7 +4311,7 @@ void arcadeMmloadPageTick(PageInfo *page) {
         case 9:
             mmfileDirBuiltinMaps();
             mfstate = 2;
-            mpg.unk4 |= 16;
+            mpg.stateFlags |= 16;
             return;
         case 4:
             front->numpages = 1;
@@ -4332,7 +4332,7 @@ void arcadeMmloadPageTick(PageInfo *page) {
             return;
         }
     case 2:
-        if (!(mpg.unk4 & 16)) mcseqPollLoop();
+        if (!(mpg.stateFlags & 16)) mcseqPollLoop();
         if (mapdir1->count > 0)
             page->cur = curmapentry >= 0 ? curmapentry - firstmap + 1 : 1;
         else if (mapdir1->state != -666) page->cur = 1;
@@ -4344,15 +4344,15 @@ void arcadeMmloadPageTick(PageInfo *page) {
         item = (MenuItem *)(&mapfile_menu + 1);
         mapfile_menu.count = 0;
 #ifdef VERSION_US_1_1
-        if (mpg.unk4 & 16) __builtin_memcpy(titletop, sampleMaps, 12);
+        if (mpg.stateFlags & 16) __builtin_memcpy(titletop, sampleMaps, 12);
         else if (mcseqSlotGetLongName())
             strcpy(titletop, vafmt(mapSlotFmt, mcseqSlotGetLongName()));
 #else
-        if (mpg.unk4 & 16) strcpy(titletop, languages[cur_language][488]);
+        if (mpg.stateFlags & 16) strcpy(titletop, languages[cur_language][488]);
         else if (mcseqSlotGetLongName())
             strcpy(titletop, vafmt(mapSlotFmt, languages[cur_language][241], mcseqSlotGetShortName()));
 #endif
-        if ((mpg.unk4 & 16) || mcseqSlotGetLongName()) {
+        if ((mpg.stateFlags & 16) || mcseqSlotGetLongName()) {
             *item++ = mi_dirtop;
             mapfile_menu.count++;
         }
@@ -4395,7 +4395,7 @@ void arcadeMmloadPageTick(PageInfo *page) {
         }
         mfstate = 4;
     case 4:
-        if (!(mpg.unk4 & 16)) {
+        if (!(mpg.stateFlags & 16)) {
             state = mcseqGetState();
             switch (state) {
             case 6:
@@ -4435,13 +4435,13 @@ reload:
             front->numpages = 1;
             return;
         } else if ((joyNewBut(0) & 0x40) && entrynum < mapdir1->count) {
-            if (mpg.unk4 & 16) {
+            if (mpg.stateFlags & 16) {
                 if (!mmfileLoadBuiltinMap(entrynum)) {
                     front->numpages = 1;
                     frontStartMessage(0, badMapVersion, 0x7f3c3c7f, 0);
                     return;
                 }
-                mpg.unk4 |= 128;
+                mpg.stateFlags |= 128;
                 front->numpages = 1;
                 return;
             }
@@ -4470,7 +4470,7 @@ reload:
                 return;
             }
             front->numpages = 1;
-            mpg.unk4 |= 128;
+            mpg.stateFlags |= 128;
             return;
         }
         mmtempbuffer[0] = 0;
@@ -4636,15 +4636,15 @@ void arcadePageTick(PageInfo *page) {
         setup_tileset[0] = *(int *)mmfileGetInfo(mmtempbuffer);
         i0400[0].itemflags &= ~0x4200;
     } else i0400[0].itemflags |= 0x4200;
-    if ((mpg.unk4 & 128) && mpg.arcadeIdx == 18 && mmtempbuffer[0] == 0x1324626) {
+    if ((mpg.stateFlags & 128) && mpg.arcadeIdx == 18 && mmtempbuffer[0] == 0x1324626) {
         gv_tileset.value = ((u16 *)mmfileGetInfo(mmtempbuffer))[4];
-        mpg.unk4 &= ~128;
+        mpg.stateFlags &= ~128;
         page->cur = 3;
     }
     y = i0400[1].flags + 15;
     hint = 0;
     setup = lvGetARCADESetup(mpg.arcadeLevel);
-    mpg.unk38 = 0;
+    mpg.modeCount = 0;
     item = &i0400[2];
     for (i = 0; i < 6; i++) item[i].itemflags |= 0x4240;
     if (mpg.arcadeIdx != 18 || mmtempbuffer[0] == 0x1324626) {
@@ -4660,12 +4660,12 @@ void arcadePageTick(PageInfo *page) {
 #endif
                 if (*setup & (gmtab[i][1] << 7)) item->itemflags |= 64;
                 item++;
-                modes[mpg.unk38++] = i;
+                modes[mpg.modeCount++] = i;
                 y += ((fontflags & 1) ? curfont->width >> 1 : curfont->width) - 1;
             }
         }
     }
-    count = mpg.unk38;
+    count = mpg.modeCount;
     if (mpg.arcadeIdx == 18) {
         if (count > 0) y += 9;
         item->flags = y;
@@ -4689,24 +4689,24 @@ void arcadePageTick(PageInfo *page) {
     i0400[9].text = hint;
     i0400[10].text = cheatOption(cheatsArcade());
     if ((joyNewBut(0) & 32) && cheatsArcade()) {
-        mpg.unk4 |= 64;
+        mpg.stateFlags |= 64;
         frontPageSet(0, &cheats_page);
         pageIn(page);
     } else if (joyNewBut(0) & 0x840) {
-        if ((unsigned)(page->cur - 3) < (unsigned)mpg.unk38) {
+        if ((unsigned)(page->cur - 3) < (unsigned)mpg.modeCount) {
             if (!(menuitem(&arcade_menu1, page->cur)->itemflags & 64)) {
                 mtree[mtreepos].title = arcadeOptionsTitle;
                 frontPageSet(0, &arcadeoptions_page);
                 pageIn(page);
-                mpg.unk30 = gmtab[modes[page->cur - 3]][0];
-                getGameModeOptions(mpg.unk30);
+                mpg.selectedMode = gmtab[modes[page->cur - 3]][0];
+                getGameModeOptions(mpg.selectedMode);
             }
-        } else if (page->cur == mpg.unk38 + 3) {
+        } else if (page->cur == mpg.modeCount + 3) {
             mmfileDirReset();
             frontPageSet(front->numpages, &arcade_mmload_page);
             mfstate = 0;
             soundStart(140, 0);
-        } else if (page->cur == mpg.unk38 + 4) {
+        } else if (page->cur == mpg.modeCount + 4) {
             GameParams start;
             memset(&start, 0, sizeof(start));
             start.level = 103;
@@ -4716,7 +4716,7 @@ void arcadePageTick(PageInfo *page) {
             start.difficulty = 0;
             start.flags = 0;
             gameDeferedReset(&start);
-            mpg.unk0 = 5;
+            mpg.lastMode = 5;
             soundStart(140, 0);
         }
     }
@@ -4730,12 +4730,12 @@ void arcadePageTick(PageInfo *page) {
  * @param page Page being drawn.
  */
 void storychrselPageDraw(PageInfo *page) {
-    int *prefs = signonarray[signonGet(front->unk0)].prefs;
-    if (front->unk0 > 0) {
+    int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
+    if (front->activePlayer > 0) {
         menuitemHighlight(page);
     }
     fxSelectCharGfx();
-    if (mpg_state[front->unk0] == 2) {
+    if (mpg_state[front->activePlayer] == 2) {
         int chr = prefs[21];
 #ifdef VERSION_US_1_1
         drawCharNameCall(page, 1, chrs[chr].name, 1);
@@ -4757,52 +4757,52 @@ void frontmpgStartGame(void);
  */
 void storychrselPageTick(PageInfo *page) {
     MenuDef *m = 0;
-    int *prefs = signonarray[signonGet(front->unk0)].prefs;
+    int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
     int i;
     fxSelectCharTick(1);
     animTick(page);
-    switch (mpg_state[front->unk0]) {
+    switch (mpg_state[front->activePlayer]) {
     case 2:
-        if (!front->unk0 && (joyNewBut(0) & 0x10)) {
+        if (!front->activePlayer && (joyNewBut(0) & 0x10)) {
             pageOut();
             return;
         }
-        joyClearButs(front->unk0, 16);
-        if ((joyNewBut(front->unk0) & 0x840) || fxSelect[front->unk0]) {
+        joyClearButs(front->activePlayer, 16);
+        if ((joyNewBut(front->activePlayer) & 0x840) || fxSelect[front->activePlayer]) {
             if (page->cur == 1) {
-                if (fxCurChr[front->unk0] == fxNewChr[front->unk0]) fxSelect[front->unk0] = 1;
-                if (!fxStageDirection[front->unk0]) {
-                    fxSelectCharFlashInit(front->unk0);
-                    fxSelect[front->unk0] = 0;
-                    mpg_state[front->unk0] = 5;
+                if (fxCurChr[front->activePlayer] == fxNewChr[front->activePlayer]) fxSelect[front->activePlayer] = 1;
+                if (!fxStageDirection[front->activePlayer]) {
+                    fxSelectCharFlashInit(front->activePlayer);
+                    fxSelect[front->activePlayer] = 0;
+                    mpg_state[front->activePlayer] = 5;
                     page->cur = 0;
                     return;
                 }
                 break;
             }
         } else if (page->cur == 1) {
-            if ((front->flags & 16) && fxStageDirection[front->unk0] != -1) {
+            if ((front->flags & 16) && fxStageDirection[front->activePlayer] != -1) {
                 soundStart(140, 0);
                 fxSelectCharLeft(1);
-                fxSelectCharInit(front->unk0, prefs[21]);
-            } else if ((front->flags & 32) && fxStageDirection[front->unk0] != 1) {
+                fxSelectCharInit(front->activePlayer, prefs[21]);
+            } else if ((front->flags & 32) && fxStageDirection[front->activePlayer] != 1) {
                 soundStart(140, 0);
                 fxSelectCharRight(1);
-                fxSelectCharInit(front->unk0, prefs[21]);
+                fxSelectCharInit(front->activePlayer, prefs[21]);
             }
         }
         m = &storychrsel_menu;
         break;
     case 5:
-        if (joyNewBut(front->unk0) & 0x10) {
-            mpg_state[front->unk0] = 2;
+        if (joyNewBut(front->activePlayer) & 0x10) {
+            mpg_state[front->activePlayer] = 2;
             page->cur = 1;
-            fxSelectCharFlashInit(front->unk0);
-            actingsoundStop(front->unk0);
-            joyClearButs(front->unk0, 16);
+            fxSelectCharFlashInit(front->activePlayer);
+            actingsoundStop(front->activePlayer);
+            joyClearButs(front->activePlayer, 16);
         }
         m = &chrselect_ready_waiting;
-        if (!front->unk0) {
+        if (!front->activePlayer) {
             for (i = 0; i < frontmpg_numplayers; i++) {
                 if (mpg_state[i] != 5) break;
             }
@@ -4850,15 +4850,15 @@ void storychrPageTick(PageInfo *page)
     pageSet(0, &storychr_page);
     allowedcheats = cheatsStory() & cheatsChrSelect();
     frontfxTick(2);
-    if (mpg_state[front->unk0] == 1) {
+    if (mpg_state[front->activePlayer] == 1) {
         fxSelectCharReset();
         splitpageInit(&storychrsel_page);
         setStates(2);
         for (i = 0; i < frontmpg_numplayers; i++) {
             int *prefs = signonarray[signonGet(i)].prefs;
             StoryEntry *level = &storydata[mpg.story_lvl];
-            if (prefs[21] != (u16)level->unk4 && prefs[21] != (u16)level->unk6) {
-                prefs[21] = (front->unk0 & 1) ? (u16)level->unk6 : (u16)level->unk4;
+            if (prefs[21] != (u16)level->chrA && prefs[21] != (u16)level->chrB) {
+                prefs[21] = (front->activePlayer & 1) ? (u16)level->chrB : (u16)level->chrA;
             }
             fxCreateStage(i);
             fxSelectCharInit(i, prefs[21]);
@@ -4912,7 +4912,7 @@ void storyPageDraw(PageInfo *page) {
     textSelect(1);
     for (i = 0; i < 3; i++) {
         int tx, ty;
-        level = storydata[mpg.story_lvl].unk2;
+        level = storydata[mpg.story_lvl].levelId;
         if (frontmpg_numplayers == 1) {
             time = statsGetPlayer(0)->levels[level].solo[i];
         } else {
@@ -4954,7 +4954,7 @@ int storyDifficultyAvail(int lvl, int diff)
 loop:
     ok = i < end;
     if (ok) {
-        unlock.values[1] = (storydata[i].unk2 << 16) | (diff & 0xffff);
+        unlock.values[1] = (storydata[i].levelId << 16) | (diff & 0xffff);
         if (unlockedEx(&unlock, frontmpg_numplayers >= 2)) {
             i++;
             goto loop;
@@ -5012,10 +5012,10 @@ static void storyPageTick(PageInfo *page) {
     prev = (mpg.story_lvl < 1) ? 8 : (mpg.story_lvl - 1);
     next = (mpg.story_lvl + 1 > 8) ? 0 : (mpg.story_lvl + 1);
     mpg.playerFlags[0] &= ~0x30;
-    if (levelAvailSTORY(storydata[prev].unk2, frontmpg_numplayers >= 2)) {
+    if (levelAvailSTORY(storydata[prev].levelId, frontmpg_numplayers >= 2)) {
         mpg.playerFlags[0] |= 0x10;
     }
-    if (levelAvailSTORY(storydata[next].unk2, frontmpg_numplayers >= 2)) {
+    if (levelAvailSTORY(storydata[next].levelId, frontmpg_numplayers >= 2)) {
         mpg.playerFlags[0] |= 0x20;
     }
     if (page->cur != 0) {
@@ -5036,7 +5036,7 @@ static void storyPageTick(PageInfo *page) {
         }
     }
     if (cheatsStory() && (joyNewBut(0) & 0x20)) {
-        mpg.unk4 &= ~0x40;
+        mpg.stateFlags &= ~0x40;
         frontPageSet(0, &cheats_page);
         pageIn(page);
     } else if (joyNewBut(0) & 0x840) {
@@ -5076,7 +5076,7 @@ void challengechrPageDraw(PageInfo *page) {
     int chr = challengeGetSetupNum(mpg.challenge)->chrs[0];
     pagebackgroundGfx(page);
     fxSelectCharGfx();
-    if (mpg_state[front->unk0] == 2) {
+    if (mpg_state[front->activePlayer] == 2) {
 #ifdef VERSION_US_1_1
         drawCharNameCall(page, 1, chrs[chr].name, 0);
 #else
@@ -5095,7 +5095,7 @@ void challengechrPageTick(PageInfo *page) {
     pageSet(0, &challengechr_page);
     allowedcheats = 0;
     frontfxTick(2);
-    if (mpg_state[front->unk0] == 1) {
+    if (mpg_state[front->activePlayer] == 1) {
         int chr = challengeGetSetupNum(mpg.challenge)->chrs[0];
         fxSelectCharReset();
         setStates(2);
@@ -5104,25 +5104,25 @@ void challengechrPageTick(PageInfo *page) {
     }
     fxSelectCharTick(1);
     animTick(page);
-    switch (mpg_state[front->unk0]) {
+    switch (mpg_state[front->activePlayer]) {
     case 2:
-        if (joyNewBut(front->unk0) & 0x10) {
+        if (joyNewBut(front->activePlayer) & 0x10) {
             pageOut();
             return;
         }
-        if (joyNewBut(front->unk0) & 0x840) {
-            fxSelectCharFlashInit(front->unk0);
-            mpg_state[front->unk0] = 5;
+        if (joyNewBut(front->activePlayer) & 0x840) {
+            fxSelectCharFlashInit(front->activePlayer);
+            mpg_state[front->activePlayer] = 5;
         } else {
             m = &chrselect_main_menu;
         }
         break;
     case 5:
-        if (joyNewBut(front->unk0) & 0x10) {
-            mpg_state[front->unk0] = 2;
-            fxSelectCharFlashInit(front->unk0);
-            actingsoundStop(front->unk0);
-            joyClearButs(front->unk0, 16);
+        if (joyNewBut(front->activePlayer) & 0x10) {
+            mpg_state[front->activePlayer] = 2;
+            fxSelectCharFlashInit(front->activePlayer);
+            actingsoundStop(front->activePlayer);
+            joyClearButs(front->activePlayer, 16);
         }
         m = &chrselect_ready_go;
         if (joyNewBut(0) & 0x840) {
@@ -5744,7 +5744,7 @@ void gametypePageTick(PageInfo *page) {
             start[1] = 1;
             start[18] = 0;
             gameDeferedReset(start);
-            mpg.unk0 = 6;
+            mpg.lastMode = 6;
             return;
         }
         break;
@@ -5844,10 +5844,10 @@ void signonplrPageDraw(PageInfo *input) {
     char *name;
     Box *b;
     active = 0;
-    if (!signondelete && !signonsave && !signonload && !signonmessage) active = !splitmsgs[0].unk0;
-    if (front->unk0 > 0) menuitemHighlight(page);
+    if (!signondelete && !signonsave && !signonload && !signonmessage) active = !splitmsgs[0].kind;
+    if (front->activePlayer > 0) menuitemHighlight(page);
     old = textSelect(2);
-    if (mpg_state[front->unk0] != 1) {
+    if (mpg_state[front->activePlayer] != 1) {
         if (!active) {
             fg = 0x28282880;
             bg = 128;
@@ -5855,16 +5855,16 @@ void signonplrPageDraw(PageInfo *input) {
             fg = 0x40787880;
             bg = 20608;
         }
-        if (mpg_state[front->unk0] == 5) {
-            name = (char *)signonarray[signonGet(front->unk0)].name;
+        if (mpg_state[front->activePlayer] == 5) {
+            name = (char *)signonarray[signonGet(front->activePlayer)].name;
             if (textWidth(name) > 300) textSelect(1);
             textOutline(window.centerX - textWidth(name) / 2,
                         window.y + (signon_ready_waiting.y >> window.ywide) - 15, name, fg, bg);
         } else {
 #ifdef VERSION_US_1_1
-            name = vafmt(signonPlayerFormat, front->unk0 + 1);
+            name = vafmt(signonPlayerFormat, front->activePlayer + 1);
 #else
-            name = vafmt(signonPlayerFormat, languages[cur_language][326], front->unk0 + 1);
+            name = vafmt(signonPlayerFormat, languages[cur_language][326], front->activePlayer + 1);
 #endif
             textOutline(window.x + (signonplr_list.x >> window.xwide),
                         window.y + (signonplr_list.y >> window.ywide) - 15, name, fg, bg);
@@ -5873,7 +5873,7 @@ void signonplrPageDraw(PageInfo *input) {
     /* Address each player flag relative to the start of mpg. */
     if (active) {
         register MpgState *ptr __asm__("$3");
-        register int index __asm__("$4") = front->unk0;
+        register int index __asm__("$4") = front->activePlayer;
         ptr = &mpg;
         index *= 4;
         __asm__("addu %0,%0,%1" : "+r"(ptr) : "r"(index));
@@ -5910,7 +5910,7 @@ void signonplrPageDraw(PageInfo *input) {
             textPrint(&x, &y, signonPlayerHint, colour);
         }
     }
-    if (mpg_state[front->unk0] == 2) {
+    if (mpg_state[front->activePlayer] == 2) {
         /* The list header immediately precedes its menu items. */
         items = somi;
         textSelect(1);
@@ -5923,7 +5923,7 @@ void signonplrPageDraw(PageInfo *input) {
         for (i = 0; i < signonplr_list.rows; i++) {
             register u32 shade __asm__("$8");
             __asm__("addiu %0,%1,174" : "=r"(right) : "r"(left));
-            id = items[signonplr_list.scroll[front->unk0] + i].id - 1;
+            id = items[signonplr_list.scroll[front->activePlayer] + i].id - 1;
             if (id < signonCount()) {
 #ifdef VERSION_US_1_1
                 dlSetBlend(3);
@@ -5978,7 +5978,7 @@ void signonplrPageDraw(PageInfo *input) {
         }
     }
     textSelect(old);
-    if (mpg_state[front->unk0] == 4) stringeditDraw(front->unk0, page, active);
+    if (mpg_state[front->activePlayer] == 4) stringeditDraw(front->activePlayer, page, active);
 }
 extern MenuDef signonplr_menu;
 void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int width, int x, int y);
@@ -5996,30 +5996,30 @@ void signonplrPageTick(PageInfo *page) {
     MenuItem *item;
     int i;
 
-    mpg.playerFlags[front->unk0] = 0;
+    mpg.playerFlags[front->activePlayer] = 0;
     if (signonsave || signonload || signondelete || signonmessage) {
         front->flags &= ~60;
-        joyClearAll(front->unk0);
+        joyClearAll(front->activePlayer);
     }
-    switch (mpg_state[front->unk0]) {
+    switch (mpg_state[front->activePlayer]) {
     case 1:
-        signonSet(front->unk0, -1);
-        page->cur = lastfocus[front->unk0];
-        mpg_state[front->unk0] = 2;
+        signonSet(front->activePlayer, -1);
+        page->cur = lastfocus[front->activePlayer];
+        mpg_state[front->activePlayer] = 2;
         return;
     case 2:
         /* Keep the state base in the same register across menu calls. */
         __asm__("" : : "r"(mpg_state));
-        if (tofocus[front->unk0]) {
-            page->cur = tofocus[front->unk0];
-            tofocus[front->unk0] = 0;
+        if (tofocus[front->activePlayer]) {
+            page->cur = tofocus[front->activePlayer];
+            tofocus[front->activePlayer] = 0;
         }
         if (page->cur < 2000 && page->cur > signonCount()) page->cur = 2000;
-        lastfocus[front->unk0] = page->cur;
+        lastfocus[front->activePlayer] = page->cur;
         item = menuitem(&signonplr_menu, page->cur);
         if (item && !(item->itemflags & 64)) {
-            mpg.playerFlags[front->unk0] |= 2;
-            if ((u32)(page->cur - 1) < (u32)signonCount()) mpg.playerFlags[front->unk0] |= 8;
+            mpg.playerFlags[front->activePlayer] |= 2;
+            if ((u32)(page->cur - 1) < (u32)signonCount()) mpg.playerFlags[front->activePlayer] |= 8;
         }
         if (signonsave || signonload || signondelete || signonmessage) {
             menu = &signonplr_menu;
@@ -6027,12 +6027,12 @@ void signonplrPageTick(PageInfo *page) {
         }
         {
             register int sound __asm__("$4");
-            if (joyNewBut(front->unk0) & 16) {
-                joyClearButs(front->unk0, 0xffff);
-                if (!front->unk0) {
+            if (joyNewBut(front->activePlayer) & 16) {
+                joyClearButs(front->activePlayer, 0xffff);
+                if (!front->activePlayer) {
                     int i;
                     for (i = 0; i < frontmpg_numplayers; i++) {
-                        if (splitmsgs[i].unk0 || (mpg_state[i] != 2 && mpg_state[i] != 5)) break;
+                        if (splitmsgs[i].kind || (mpg_state[i] != 2 && mpg_state[i] != 5)) break;
                     }
                     if (i == frontmpg_numplayers) {
                         pageOut();
@@ -6041,7 +6041,7 @@ void signonplrPageTick(PageInfo *page) {
                 }
                 soundStart(142, 0);
                 break;
-            } else if ((joyNewBut(front->unk0) & 128) && (mpg.playerFlags[front->unk0] & 8) && !signondelete) {
+            } else if ((joyNewBut(front->activePlayer) & 128) && (mpg.playerFlags[front->activePlayer] & 8) && !signondelete) {
                 register u8 *ids __asm__("$3");
                 register u8 *chosen __asm__("$4");
                 register int id __asm__("$5");
@@ -6050,43 +6050,43 @@ void signonplrPageTick(PageInfo *page) {
                 register int player __asm__("$2");
                 register int who __asm__("$3");
                 ids = signonids;
-                player = (u8)front->unk0;
-                flags = mpg.unk4;
+                player = (u8)front->activePlayer;
+                flags = mpg.stateFlags;
                 chosen = page->cur + ids;
                 signondelete = player + 1;
                 deleted = signontobedeleted;
                 id = chosen[-1];
                 flags &= ~2;
-                who = front->unk0;
+                who = front->activePlayer;
                 sound = 140;
                 __asm__("" : "+r"(flags) : "r"(id), "r"(who));
-                mpg.unk4 = flags;
+                mpg.stateFlags = flags;
                 deleted[who] = (u8)(id + 1);
                 goto play;
-            } else if (joyNewBut(front->unk0) & 64) {
-                if (!(mpg.playerFlags[front->unk0] & 2)) {
+            } else if (joyNewBut(front->activePlayer) & 64) {
+                if (!(mpg.playerFlags[front->activePlayer] & 2)) {
                     sound = 142;
                     goto play;
                 } else if ((u32)(page->cur - 1) < (u32)signonCount()) {
                     item->itemflags |= 64;
                     soundStart(140, 0);
-                    signonSet(front->unk0, signonids[page->cur - 1]);
-                    mpg_state[front->unk0] = 5;
+                    signonSet(front->activePlayer, signonids[page->cur - 1]);
+                    mpg_state[front->activePlayer] = 5;
                     menu = (MenuDef *)&signon_ready_waiting;
                     break;
                 } else if (page->cur == 2000) {
                     if (signonCount() < 144) {
                         soundStart(141, 0);
-                        plrnewname[front->unk0][0] = 0;
-                        mpg_state[front->unk0] = 3;
+                        plrnewname[front->activePlayer][0] = 0;
+                        mpg_state[front->activePlayer] = 3;
                         return;
                     }
                     sound = 142;
 play:
                     soundStart(sound, 0);
                 } else if (page->cur == 2001 && !signonload) {
-                    signonload = front->unk0 + 1;
-                    mpg.unk4 &= ~2;
+                    signonload = front->activePlayer + 1;
+                    mpg.stateFlags &= ~2;
                     soundStart(141, 0);
                     break;
                 }
@@ -6095,20 +6095,20 @@ play:
             break;
         }
     case 3:
-        stringeditStart(front->unk0, plrnewname[front->unk0], 30, 1, 174, 0, 0);
-        mpg_state[front->unk0] = 4;
+        stringeditStart(front->activePlayer, plrnewname[front->activePlayer], 30, 1, 174, 0, 0);
+        mpg_state[front->activePlayer] = 4;
         break;
     case 4:
         menu = 0;
         if (signondelete || signonsave || signonload || signonmessage) break;
-        stringeditTick(front->unk0, page);
+        stringeditTick(front->activePlayer, page);
         if (textbox[8]) {
-            int id = signonNew((const char *)plrnewname[front->unk0]);
-            signonSet(front->unk0, id);
-            signonsave = front->unk0 + 1;
-            mpg_state[front->unk0] = 2;
+            int id = signonNew((const char *)plrnewname[front->activePlayer]);
+            signonSet(front->activePlayer, id);
+            signonsave = front->activePlayer + 1;
+            mpg_state[front->activePlayer] = 2;
         } else if (textbox[9]) {
-            mpg_state[front->unk0] = 2;
+            mpg_state[front->activePlayer] = 2;
             page->cur = 2000;
         }
         menu = 0;
@@ -6117,20 +6117,20 @@ play:
         __asm__("" : : "r"(mpg_state));
         page->cur = 0;
         for (i = 0; i < signonCount(); i++) {
-            if (signonids[i] == signonGet(front->unk0)) lastfocus[front->unk0] = i + 1;
+            if (signonids[i] == signonGet(front->activePlayer)) lastfocus[front->activePlayer] = i + 1;
         }
-        if (joyNewBut(front->unk0) & 16) {
-            page->cur = lastfocus[front->unk0];
-            signonSet(front->unk0, -1);
-            mpg_state[front->unk0] = 2;
-            joyClearButs(front->unk0, 16);
+        if (joyNewBut(front->activePlayer) & 16) {
+            page->cur = lastfocus[front->activePlayer];
+            signonSet(front->activePlayer, -1);
+            mpg_state[front->activePlayer] = 2;
+            joyClearButs(front->activePlayer, 16);
             soundStart(142, 0);
         }
         menu = (MenuDef *)&signon_ready_waiting;
         break;
     }
     if (menu) {
-        if (mpg_state[front->unk0] == 2) {
+        if (mpg_state[front->activePlayer] == 2) {
             signonplr_list.rows = window.ywide > 0 ? 5 : 8;
             if (signonplr_list.count < signonplr_list.rows) signonplr_list.rows = signonplr_list.count;
         }
@@ -6153,7 +6153,7 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.04c4_0510.s\"");
  */
 void signonPageDrawBefore(PageInfo *page) {
     pagebackgroundGfx(page);
-    if (!(mpg.unk4 & 0x200)) {
+    if (!(mpg.stateFlags & 0x200)) {
         splitpageDraw(page, &signonplr_page);
     }
 }
@@ -6223,9 +6223,9 @@ void signonPageDrawAfter(void) {
     setWindow(0, 1, 1);
     if (sozoomframes >= -1) {
         soZoomGfx();
-    } else if (signondelete != 0 && splitmsgs[signondelete - 1].unk0 != 0) {
+    } else if (signondelete != 0 && splitmsgs[signondelete - 1].kind != 0) {
         splitMessageDraw(signondelete - 1);
-    } else if (signonmessage != 0 && splitmsgs[signonmessage - 1].unk0 != 0) {
+    } else if (signonmessage != 0 && splitmsgs[signonmessage - 1].kind != 0) {
         splitMessageDraw(signonmessage - 1);
     }
 }
@@ -6265,7 +6265,7 @@ void signonPageTick(PageInfo *page) {
     pageSet(languages[cur_language][118], &signon_page);
 #endif
     frontfxTick(0);
-    if (mpg_state[front->unk0] == 1) {
+    if (mpg_state[front->activePlayer] == 1) {
         splitpageInit(&signonplr_page);
         signonload = 0;
         sozoomframes = -2;
@@ -6293,7 +6293,7 @@ void signonPageTick(PageInfo *page) {
         int player = signonload - 1;
         if (!sozoomstarted) {
             soZoomStart(player);
-        } else if (!(mpg.unk4 & 1)) {
+        } else if (!(mpg.stateFlags & 1)) {
             signonLoadStart((void *)player);
             sozoomframes = -1;
         } else if (signonLoadTick(player)) {
@@ -6319,7 +6319,7 @@ void signonPageTick(PageInfo *page) {
         int player = signonsave - 1;
         if (!sozoomstarted) {
             soZoomStart(player);
-        } else if (!(mpg.unk4 & 1)) {
+        } else if (!(mpg.stateFlags & 1)) {
             signonUpdateStart(player);
         } else {
             int result = signonUpdateTick(player);
@@ -6364,7 +6364,7 @@ void signonPageTick(PageInfo *page) {
                             mpg_state[player] = 2;
                             splitMessageStart(player, 2, msg);
                             signonmessage = player + 1;
-                            mpg.unk4 |= 2;
+                            mpg.stateFlags |= 2;
                         }
                     }
                     if (signonGet(player) >= 0) {
@@ -6395,7 +6395,7 @@ void signonPageTick(PageInfo *page) {
         id = *slot - 1;
         if (!zoom) {
             soZoomStart(player);
-        } else if (!(mpg.unk4 & 2)) {
+        } else if (!(mpg.stateFlags & 2)) {
             char *msg;
             if ((unsigned)signoninfo[id].slot < 8) {
 #ifdef VERSION_US_1_1
@@ -6417,8 +6417,8 @@ void signonPageTick(PageInfo *page) {
             }
             splitMessageStart(player, 1, msg);
             sozoomframes = -1;
-            mpg.unk4 |= 2;
-        } else if (!(mpg.unk4 & 1)) {
+            mpg.stateFlags |= 2;
+        } else if (!(mpg.stateFlags & 1)) {
             int answer = splitMessageTick(player);
             if (answer == 2) {
                 tofocus[player] = 2000;
@@ -6464,12 +6464,12 @@ void signonPageTick(PageInfo *page) {
                 int *prefs = signonarray[signonGet(i)].prefs;
                 if (!chrPlayable(prefs[21])) prefs[21] = 0;
             }
-            mpg.unk4 |= 512;
+            mpg.stateFlags |= 512;
             for (i = 0; i < 4; i++) frontGet(i)->pages->numboxes = 0;
             checkUnavailableThings();
             frontPageSet(0, &gametype_page);
             pageIn(page);
-        } else mpg.unk4 &= ~512;
+        } else mpg.stateFlags &= ~512;
     }
 }
 /**
@@ -6511,7 +6511,7 @@ void nplayersPageTick(PageInfo *page) {
     if (!page->cur) page->cur = 1;
     if (frontfxFinished(1)) {
         if (joyNewBut(currentplayer->player) & 0x800) emPrintStats();
-        if ((joyNewBut(front->unk0) & 0x840) && (unsigned)(page->cur - 1) < (unsigned)ports) {
+        if ((joyNewBut(front->activePlayer) & 0x840) && (unsigned)(page->cur - 1) < (unsigned)ports) {
             frontmpg_numplayers = page->cur;
             nplayers_page.firstbox = frontmpg_numplayers;
             frontPageSet(0, &signon_page);
@@ -6527,8 +6527,8 @@ void nplayersPageTick(PageInfo *page) {
  * Restores the menu tree position of the last game mode played.
  */
 void setlastgamemodepage(void) {
-    int mode = mpg.unk0;
-    mpg.unk4 &= ~0x10000;
+    int mode = mpg.lastMode;
+    mpg.stateFlags &= ~0x10000;
     switch (mode) {
     case 2:
         mtreepos = 3;
@@ -6565,7 +6565,7 @@ int setStatsUpdatePage(void) {
     }
     so_player = i;
     splitMessageClear(i);
-    mpg.unk4 &= ~3;
+    mpg.stateFlags &= ~3;
     frontPageSet(0, &statsupdate_page);
     return 1;
 }
@@ -6576,7 +6576,7 @@ int setStatsUpdatePage(void) {
  */
 void statsupdatePageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
-    if (splitmsgs[so_player].unk0 != 0) {
+    if (splitmsgs[so_player].kind != 0) {
         splitMessageDraw(so_player);
     }
 }
@@ -6600,17 +6600,17 @@ void statsupdatePageTick(PageInfo *page) {
     pageSet(languages[cur_language][117], &nplayers_page);
 #endif
     frontfxTick(0);
-    if (!(mpg.unk4 & 2)) {
+    if (!(mpg.stateFlags & 2)) {
 prompt:
 #ifdef VERSION_US_1_1
         splitMessageStart(so_player, 1, signOnMessageCall(so_player, statsPrompt));
 #else
         splitMessageStart(so_player, 1, signOnMessageCall(so_player, languages[cur_language][481]));
 #endif
-        mpg.unk4 |= 2;
+        mpg.stateFlags |= 2;
         return;
     }
-    if (!(mpg.unk4 & 1)) {
+    if (!(mpg.stateFlags & 1)) {
         result = splitMessageTick(so_player);
         if (result) splitMessageClear(so_player);
         if (result == 2) {
@@ -6627,7 +6627,7 @@ next:
         so_player++;
     } while (so_player < frontmpg_numplayers && signoninfo[signonGet(so_player)].slot == 8);
     if (so_player < frontmpg_numplayers) {
-        mpg.unk4 &= ~1;
+        mpg.stateFlags &= ~1;
         goto prompt;
     }
     pageSet(0, &nplayers_page);
@@ -6971,7 +6971,7 @@ void goodiesPageTick(void) {
     if (goodiemsgtimer) {
         return;
     }
-    if ((mpg.unk4 & 0x10000) && setStatsUpdatePage()) {
+    if ((mpg.stateFlags & 0x10000) && setStatsUpdatePage()) {
         return;
     }
     setlastgamemodepage();
@@ -6981,7 +6981,7 @@ void goodiesPageTick(void) {
  */
 void frontmpgSetGoodiesPage(void) {
     splitMessageClear(0);
-    mpg.unk4 &= ~3;
+    mpg.stateFlags &= ~3;
     frontPageSet(0, &goodies_page);
     goodieMessage(getNextGoodieString());
 }
@@ -7008,7 +7008,7 @@ void demoplaybackTick(void) {
     }
     if (--mpg.demotimer == -1) {
         demoStart(curdemo);
-        mpg.unk0 = 1;
+        mpg.lastMode = 1;
 #ifdef VERSION_EU
         mpg.demotimer = 4500;
 #else
@@ -7036,7 +7036,7 @@ void frontmpgMake(void) {
     int i;
     frontmpg_numplayers = 1;
     memset(&mpg, 0, sizeof(mpg));
-    mpg.unk0 = 0;
+    mpg.lastMode = 0;
     mpg.story_lvl = 0;
     mpg.challenge = 0;
     for (i = 0; i < 18; i++) {
@@ -7149,10 +7149,10 @@ void frontmpgReset(void) {
     disp_wpsets[10].text = 0;
 #endif
     memset(chrprops, 0, sizeof(chrprops));
-    mpg.unk4 &= 0xffff0000;
+    mpg.stateFlags &= 0xffff0000;
     signon_buf = memcardFileAlloc(0xb790, 0);
-    mpg.unk4 &= ~1;
-    switch (mpg.unk0) {
+    mpg.stateFlags &= ~1;
+    switch (mpg.lastMode) {
     case 0: case 1:
         frontPageSet(0, &nplayers_page);
         break;
@@ -7161,17 +7161,17 @@ void frontmpgReset(void) {
             frontmpgSetGoodiesPage();
             break;
         }
-        if ((mpg.unk4 & 0x10000) && setStatsUpdatePage()) break;
+        if ((mpg.stateFlags & 0x10000) && setStatsUpdatePage()) break;
         setlastgamemodepage();
         break;
     case 5:
-        mpg.unk4 |= 0x80;
+        mpg.stateFlags |= 0x80;
     default:
         mtreepos = 3;
         frontPageSet(0, &arcade_page);
         break;
     }
-    front->unk28 = 0;
+    front->pageState = 0;
     front->flags &= ~3;
     mmfileReset();
     for (i = 3; i >= 0; i--) {
@@ -7213,7 +7213,7 @@ void frontmpgEnd(void) {
  * @param flags Flag bits to set.
  */
 void frontmpgSetFlags(int flags) {
-    mpg.unk4 |= flags;
+    mpg.stateFlags |= flags;
 }
 /**
  * Copies the saved display setting into the menu variable.
@@ -7254,8 +7254,8 @@ void frontmpgStartGame(void) {
 
     switch (gametype_page.firstbox) {
     case 1:
-        mpg.unk0 = 2;
-        p->level = storydata[mpg.story_lvl].unk2;
+        mpg.lastMode = 2;
+        p->level = storydata[mpg.story_lvl].levelId;
         p->mode = 7;
         p->flags = 8;
         p->time = 0;
@@ -7289,14 +7289,14 @@ void frontmpgStartGame(void) {
                 if (teams[i]) p->teams[p->teamCount++] = i;
             }
         }
-        mpg.unk0 = 4;
+        mpg.lastMode = 4;
         break;
     }
     case 2: {
         int teams[5], i;
         int j;
         p->level = mpg.arcadeLevel;
-        p->mode = mpg.unk30;
+        p->mode = mpg.selectedMode;
         p->difficulty = 1;
         p->flags = gv_dispradar.value ? 2 : 0;
         p->flags |= gv_spawngun.value ? 0x200 : 0;
@@ -7362,7 +7362,7 @@ void frontmpgStartGame(void) {
             i++;
         }
         p->bots = i - frontmpg_numplayers;
-        mpg.unk0 = 3;
+        mpg.lastMode = 3;
         break;
     }
     }
@@ -7426,7 +7426,7 @@ void setAnim(CharProp *, int, float, float);
 void propSetAttached(CharProp *, FrontAnimOb *, int, int);
 int soundDelayStartEx(int, int, int, int);
 float sqrtf(float);
-#define SLOT front->unk0
+#define SLOT front->activePlayer
 #define ANIM(n) fe_animation_list[id][n]
 #define PROP(n) fe_propanim[ANIM(4) - 1][n]
 #define NEWPROP(n) ((CharProp *)propNew(n, 0, 0, 0, 0))
@@ -7454,14 +7454,14 @@ void animTick(PageInfo *page) {
     register CharProp *p __asm__("$17") = chrprops[SLOT];
     int id = p->chr->id;
     int a, b;
-    p->unk158 = 0;
+    p->animTime = 0;
     p->x -= fxStageOffset[SLOT];
     stage[SLOT]->pos[0] -= fxStageOffset[SLOT];
     if (stageprop[SLOT])
         stageprop[SLOT]->x -= fxStageOffset[SLOT];
     if (id == 29 && gun[SLOT])
         gun[SLOT]->x = stage[SLOT]->pos[0];
-    p->unk158 = 0;
+    p->animTime = 0;
     if (page->def != &characterselect_page && page->def != &chrplayer_page &&
         page->def != &storychrsel_page && page->def != &storychr_page && page->def != &challengechr_page)
         return;

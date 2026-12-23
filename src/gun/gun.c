@@ -172,8 +172,8 @@ int getmostpowerfulcombo(GunHand *g) {
     int bestscore = 100;
     int i;
     for (i = 0; i < 33; i++) {
-        if (guncombos[i].unk0 < bestscore && gunShouldSwitchTo(g, i)) {
-            bestscore = guncombos[i].unk0;
+        if (guncombos[i].rank < bestscore && gunShouldSwitchTo(g, i)) {
+            bestscore = guncombos[i].rank;
             best = i;
         }
     }
@@ -314,11 +314,11 @@ void gunReload(GunChr *chr, GunFlashChr *hand, ReloadState *view, int manual, in
             if (hand->type == 24) {
                 view->state = 9;
                 view->first = propNew(222, 0.0f, 0.0f, 0.0f, 0.0f);
-                view->first->unk88 = view->first->unk8c = 2;
+                view->first->meshMode = view->first->meshModeNext = 2;
                 view->first->room = currentplayer->index + 201;
                 view->first->flags |= 0x40000000;
                 view->second = propNew(222, 0.0f, 0.0f, 0.0f, 0.0f);
-                view->second->unk88 = view->second->unk8c = 2;
+                view->second->meshMode = view->second->meshModeNext = 2;
                 view->second->room = currentplayer->index + 201;
                 view->second->flags |= 0x40000000;
                 updateShotgunReload(view, hand);
@@ -689,7 +689,7 @@ void gunPlayerFire(GunFlashChr *hand, ReloadState *view, int mode, int alt, int 
             else chr->ammo[ammo] -= count;
         }
         view->tick = 0;
-        hand->unk44 = 0;
+        hand->shotTimer = 0;
         view->fired = 1;
         view->prop = currentplayer->prop;
         view->speed = info->speed;
@@ -781,7 +781,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
                 else
                     count = damage->type == 9 ? 3 : 1;
                 if (curgameparms[18] == 7) {
-                    hand->unk44 = 0;
+                    hand->shotTimer = 0;
                     return;
                 }
                 switch (((unsigned char *)curgameparms)[49 + chr->index]) {
@@ -806,7 +806,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
                                ((float *)damage)[5] * scale * (1 - chr->miss));
                     offscreenshots++;
                 }
-                hand->unk44 = (int)curgameparms[27] / 40.0f * 8 * SHOT_RAND;
+                hand->shotTimer = (int)curgameparms[27] / 40.0f * 8 * SHOT_RAND;
                 return;
             }
             tx = target->pos[0];
@@ -881,7 +881,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
         base = model->model->base;
         seg = (FuseSeg *)base - *base;
     }
-    hand->unk44 = 0;
+    hand->shotTimer = 0;
     chrMuzzleFlash(hand);
     if (df < seg->count) point = ((float(*)[3])seg->verts)[df];
     if ((prop->flags & 0xf000000)
@@ -1074,7 +1074,7 @@ void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, i
     if (!right) info = &gun->modes[0].remote;
     if (updateframesi <= 0) return;
     {
-        register int elapsed asm("$2") = hand->unk44;
+        register int elapsed asm("$2") = hand->shotTimer;
         register int delay asm("$3") = repeat ? info->delay[1] : info->delay[0];
         if (elapsed < delay) return;
     }
@@ -1105,7 +1105,7 @@ void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, i
         if (seg->count > 0) point = seg->points[0];
     }
     __asm__("" : : "r"(hand));
-    hand->unk44 = 0;
+    hand->shotTimer = 0;
     matrixTransRotY(m, prop->pos[0], prop->pos[1], prop->pos[2], prop->angle * 3.1415927f / 180.0f);
     sceVu0MulMatrix(out, m, prop->model->matrix);
     sceVu0MulMatrix(out, out, prop->model->matrix[part]);
@@ -1244,7 +1244,7 @@ void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *veloc
     b->player = player;
     b->force = mode->force;
     b->source = source;
-    b->field156 = 0;
+    b->hitCount = 0;
     b->radius = mode->radius;
     b->room = prop->room;
     b->velocity[0] = velocity[0];
@@ -1252,25 +1252,25 @@ void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *veloc
     b->velocity[2] = velocity[2];
     b->trail[0] = 0;
     b->trail[1] = 0;
-    b->field204 = 0;
-    b->field208 = 0;
+    b->trailEmitter = 0;
+    b->glowEmitter = 0;
     b->flags = 0;
     b->extra2 = 0;
     b->extra1 = 0;
     b->spin[0] = 0;
-    b->field256 = -1;
-    __asm__("" : : "m"(b->field256) : "memory");
+    b->targetSlot = -1;
+    __asm__("" : : "m"(b->targetSlot) : "memory");
     b->spin[1] = 0;
     b->id = id;
     b->spin[2] = 0;
     b->timer = 0;
-    b->field212 = 0;
+    b->shotCount = 0;
     b->active = 1;
     b->owner = prop;
-    b->field224 = 0;
-    __asm__("" : : "m"(b->field224));
-    b->field228 = -1;
-    b->field260 = 0;
+    b->sourceHitId = 0;
+    __asm__("" : : "m"(b->sourceHitId));
+    b->sourceHitSlot = -1;
+    b->lockState = 0;
     b->flag = 0;
     if (source == active) {
         if (currentplayer->viewFlags & 2) b->flag = 1;
@@ -1388,7 +1388,7 @@ void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *veloc
         b->color[1] = 0.3f;
         b->color[2] = 0.1f;
         b->model = propNew(232, hand->pos[0], hand->pos[1], hand->pos[2], 0);
-        b->model->unk8c = 2;
+        b->model->meshModeNext = 2;
         b->model->flags &= ~32;
         b->spin[0] = (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 70;
         b->spin[1] = 0;
@@ -1403,7 +1403,7 @@ void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *veloc
         b->color[1] = 0.6f;
 
         model = propNew(230, hand->pos[0], hand->pos[1], hand->pos[2], 0);
-        model->unk8c = 2;
+        model->meshModeNext = 2;
         model->flags |= 0x40000000;
         b->model = model;
         index = -1;
@@ -1431,7 +1431,7 @@ void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *veloc
         b->color[1] = 0.3f;
         b->color[2] = 0.3f;
         b->model = propNew(231, hand->pos[0], hand->pos[1], hand->pos[2], 0);
-        b->model->unk8c = 2;
+        b->model->meshModeNext = 2;
         b->model->flags |= 0x40000000;
         break;
     case 16: {
@@ -1441,14 +1441,14 @@ void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *veloc
         b->color[0] = 0.4f;
         model = propNew(227, hand->pos[0], hand->pos[1], hand->pos[2], 0);
         model->flags |= 0x40000000;
-        model->unk8c = 2;
+        model->meshModeNext = 2;
         b->model = model;
         b->extra2 = propNew(228, hand->pos[0], hand->pos[1], hand->pos[2], 0);
         b->extra2->flags |= 0x40000000;
-        b->extra2->unk8c = 2;
+        b->extra2->meshModeNext = 2;
         b->extra1 = propNew(229, hand->pos[0], hand->pos[1], hand->pos[2], 0);
         b->extra1->flags |= 0x40000000;
-        b->extra1->unk8c = 2;
+        b->extra1->meshModeNext = 2;
         break;
     }
     case 19:
@@ -1456,7 +1456,7 @@ void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *veloc
         b->color[1] = 0;
         b->color[2] = 0;
         b->model = propNew(233, hand->pos[0], hand->pos[1], hand->pos[2], b->color[0]);
-        b->model->unk8c = 2;
+        b->model->meshModeNext = 2;
         b->model->flags |= 0x40000000;
         b->spin[0] = (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 70;
         b->spin[1] = 0;
@@ -1482,26 +1482,26 @@ __asm__(".include \"asm/data/gun/gun.c.0/rodata.0208_0260.s\"");
  */
 void resetPlayerGunReload(ResetGun *g, GunFlashChr *c) {
     int type = c->type;
-    g->unk80 = 0;
-    g->unk84 = 0;
+    g->reloadTimer = 0;
+    g->reloadPhase = 0;
     if (type == 11 || type == 13) {
-        g->unk54 = 0;
-        g->unk58 = 0;
+        g->shellA = 0;
+        g->shellB = 0;
     }
-    g->unkb8 = 0;
+    g->shellsLoaded = 0;
     if (c->type == 11 || c->type == 13) {
         int clip = c->clip[guns[c->type].ammotype];
         int i;
         if (clip > 0) {
-            g->unkc->ob->flags = 2;
+            g->sub->ob->flags = 2;
         }
         for (i = 0; i < clip - 1; i++) {
-            g->unkc->ob->flags |= (256 >> i);
+            g->sub->ob->flags |= (256 >> i);
         }
     }
-    g->unka4 = 0;
-    g->unk98 = -1;
-    g->unka0 = 0;
+    g->reloadDone = 0;
+    g->reloadAnim = -1;
+    g->reloadStage = 0;
 }
 
 /**
@@ -1512,34 +1512,34 @@ void resetPlayerGunReload(ResetGun *g, GunFlashChr *c) {
  */
 void resetPlayerGun(ResetGun *g, ResetGunOwner *p) {
     ResetGunSub *sub;
-    g->unk4 = 0;
-    sub = g->unkc;
-    g->unk44 = 0;
-    g->unk48 = 0;
-    g->unk4c = 0;
-    g->unk3c = 0;
-    g->unk40 = 0;
-    sub->unk48 = 0;
-    sub->unk4c = 0;
-    sub->unk58 = 0;
-    g->unk50 = 0;
-    g->unk5c = 0;
-    g->unk60 = 0;
-    g->unk64 = 0;
-    g->unk74 = 0;
-    g->unk78 = 0;
-    g->unk7c = 0;
-    g->unk88 = 0;
-    g->unk54 = 0;
-    g->unk58 = 0;
-    g->unk8c = 0;
-    g->unk90 = 0;
-    g->unkbc = 0;
-    g->unk0 = 5;
-    g->unk9c = 1;
+    g->animId = 0;
+    sub = g->sub;
+    g->swayX = 0;
+    g->swayY = 0;
+    g->swayZ = 0;
+    g->recoilTimer = 0;
+    g->recoilStep = 0;
+    sub->animFrame = 0;
+    sub->animSpeed = 0;
+    sub->animBlend = 0;
+    g->swayVel = 0;
+    g->kickTimer = 0;
+    g->kickVel = 0;
+    g->kickOffset = 0;
+    g->bobTimer = 0;
+    g->bobPhase = 0;
+    g->bobAmount = 0;
+    g->aimTimer = 0;
+    g->shellA = 0;
+    g->shellB = 0;
+    g->aimPhase = 0;
+    g->idleTimer = 0;
+    g->ejectTimer = 0;
+    g->state = 5;
+    g->fireReady = 1;
     resetPlayerGunReload(g, (GunFlashChr *)p);
-    g->unk94 = 1000;
-    p->unk44 = 1000;
+    g->idleDelay = 1000;
+    p->shotTimer = 1000;
 }
 
 extern float updateframesf, g_SinTable[];
@@ -1894,11 +1894,11 @@ void gunCreatePlayerGun(ResetGun *g, GcuHand *hand, int left) {
     }
     if (!left || gunLeftHandAble((GunHand *)chr)) {
         ob = gunNew(info->obj, 0.0f, -100.0f, 0.0f, 0.0f);
-        ob->unk8c = 2;
-        ob->unk88 = 2;
+        ob->meshModeNext = 2;
+        ob->meshMode = 2;
         ob->room = ((CpgPlayer *)currentplayer)->index + 201;
         ob->flags |= 0x40000000;
-        g->unkc = (ResetGunSub *)ob;
+        g->sub = (ResetGunSub *)ob;
         obInstSetAnim(ob->inst, 1, 0.0f);
         hand->prop = propNew(info->model, -8.6f, 1.0f, -9.3f, 0.0f);
         p = ((CpgPlayer *)currentplayer)->prop;
@@ -1922,7 +1922,7 @@ void gunCreatePlayerGun(ResetGun *g, GcuHand *hand, int left) {
             ((CpgPlayer *)currentplayer)->fov = 60.0f;
         }
     } else {
-        g->unk0 = 0;
+        g->state = 0;
     }
 }
 
@@ -2067,16 +2067,16 @@ void gunTick(void) {
     p->sway = amount * sinf(angle);
     ((TickPlayer *)currentplayer)->bob = amount * sinf(bobAngle);
     righthandprevammo = 0;
-    ((TickPlayer *)currentplayer)->unk194 = 0.0f;
+    ((TickPlayer *)currentplayer)->recoilPitch = 0.0f;
     if (chr->right.type != -1) {
         righthandprevammo = chr->right.clip[guns[chr->right.type].ammotype];
     }
     gunUpdate(&((TickPlayer *)currentplayer)->right, 0);
     gunUpdate(&((TickPlayer *)currentplayer)->left, 1);
-    if (((TickPlayer *)currentplayer)->right.unk0 == 4) {
+    if (((TickPlayer *)currentplayer)->right.state == 4) {
         gunCreatePlayerGun(&((TickPlayer *)currentplayer)->right, (GcuHand *)&chr->right, 0);
     }
-    if (((TickPlayer *)currentplayer)->left.unk0 == 4) {
+    if (((TickPlayer *)currentplayer)->left.state == 4) {
         gunCreatePlayerGun(&((TickPlayer *)currentplayer)->left, (GcuHand *)&chr->left, 1);
     }
 #ifdef VERSION_EU
@@ -2173,20 +2173,20 @@ int gunGetGunAmmo(GunChr *chr, int ammotype) {
     int left = 0, leftType = 0, right = 0, rightType = 0;
     int total = 0;
 
-    if (guncombos[chr->unk108].right != -1) {
+    if (guncombos[chr->pendingCombo].right != -1) {
         GunFlashChr *hand = &chr->right;
         char *view = currentplayer->rightView;
         if (view && hand) {
-            int ammo = guns[guncombos[chr->unk108].right].ammotype;
+            int ammo = guns[guncombos[chr->pendingCombo].right].ammotype;
             right = hand->clip[ammo];
             rightType = ammo;
         }
     }
-    if (guncombos[chr->unk108].left != -1) {
+    if (guncombos[chr->pendingCombo].left != -1) {
         GunFlashChr *hand = &chr->left;
         char *view = currentplayer->leftView;
         if (view && hand) {
-            int ammo = guns[guncombos[chr->unk108].left].ammotype;
+            int ammo = guns[guncombos[chr->pendingCombo].left].ammotype;
             left = hand->clip[ammo];
             leftType = ammo;
         }
@@ -2215,20 +2215,20 @@ int gunShouldSwitchTo(GunHand *g, int idx) {
         leftAmmo = 1;
         rightType = right = leftType = left = 0;
 
-        if (guncombos[chr->unk108].right != -1) {
+        if (guncombos[chr->pendingCombo].right != -1) {
             GunFlashChr *hand = &chr->right;
             char *view = currentplayer->rightView;
             if (view && hand) {
-                int ammo = guns[guncombos[chr->unk108].right].ammotype;
+                int ammo = guns[guncombos[chr->pendingCombo].right].ammotype;
                 right = hand->clip[ammo];
                 rightType = ammo;
             }
         }
-        if (guncombos[chr->unk108].left != -1) {
+        if (guncombos[chr->pendingCombo].left != -1) {
             GunFlashChr *hand = &chr->left;
             char *view = currentplayer->leftView;
             if (view && hand) {
-                int ammo = guns[guncombos[chr->unk108].left].ammotype;
+                int ammo = guns[guncombos[chr->pendingCombo].left].ammotype;
                 left = hand->clip[ammo];
                 leftType = ammo;
             }
@@ -2297,7 +2297,7 @@ void gunPickedUpAmmo(GunChr *chr, int ammotype, int flag) {
                 }
             }
             if (has && n == 0) {
-                if (!(guncombos[chr->combo].unk0 < guncombos[i].unk0)) {
+                if (!(guncombos[chr->combo].rank < guncombos[i].rank)) {
                     chr->combo = i;
                 }
             }
@@ -2316,7 +2316,7 @@ int gunShouldSwitchToOnPickup(GunChr *chr, int combo) {
     GunSwitchPlayer *player = chr->prop->player;
     int autoswitch = 0;
     if (player == 0) {
-        return guncombos[combo].unk0 <= guncombos[chr->combo].unk0;
+        return guncombos[combo].rank <= guncombos[chr->combo].rank;
     } else {
         if (player->prefs != 0) {
             autoswitch = player->prefs[22];
@@ -2327,7 +2327,7 @@ int gunShouldSwitchToOnPickup(GunChr *chr, int combo) {
         case 1:
             return 0;
         case 2:
-            if (guncombos[chr->combo].unk0 < guncombos[combo].unk0) {
+            if (guncombos[chr->combo].rank < guncombos[combo].rank) {
                 return 0;
             }
             return gunShouldSwitchTo((GunHand *)chr, combo);

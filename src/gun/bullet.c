@@ -37,13 +37,13 @@ void bulletRestart(void) {
         bullets[i].ob96 = 0;
         bullets[i].ob144 = 0;
         bullets[i].ob140 = 0;
-        bullets[i].unk112 = 0;
-        bullets[i].unk116 = 0;
-        bullets[i].unk204 = 0;
-        bullets[i].unk208 = 0;
+        bullets[i].smokeId = 0;
+        bullets[i].sparkId = 0;
+        bullets[i].trailEmitter = 0;
+        bullets[i].glowEmitter = 0;
         bullets[i].next = i + 1;
         bullets[i].prev = i - 1;
-        bullets[i].unk108 = -1;
+        bullets[i].ownerIndex = -1;
     }
     bullethead[0] = 0;
     bullettail[0] = 19;
@@ -78,8 +78,8 @@ void disconnect(int idx, int group) {
     int prev = b->prev;
     int next = b->next;
     int i;
-    if (b->unk108 >= 0) {
-        BulletChr *chr = &chrinfo[b->unk108];
+    if (b->ownerIndex >= 0) {
+        BulletChr *chr = &chrinfo[b->ownerIndex];
         for (i = 0; i < 20; i++) {
             if (chr->attached[i] == b)
                 chr->attached[i] = 0;
@@ -97,23 +97,23 @@ void disconnect(int idx, int group) {
         propDelete(b->ob140);
         b->ob140 = 0;
     }
-    if (b->unk204) {
-        particleUpdateRate(b->unk204, 0.0f);
-        b->unk204[5] = 0;
-        b->unk204 = 0;
+    if (b->trailEmitter) {
+        particleUpdateRate(b->trailEmitter, 0.0f);
+        b->trailEmitter[5] = 0;
+        b->trailEmitter = 0;
     }
-    if (b->unk208) {
-        particleUpdateRate(b->unk208, 0.0f);
-        b->unk208[5] = 0;
-        b->unk208 = 0;
+    if (b->glowEmitter) {
+        particleUpdateRate(b->glowEmitter, 0.0f);
+        b->glowEmitter[5] = 0;
+        b->glowEmitter = 0;
     }
-    if (b->unk112) {
-        particleFree(b->unk112);
-        b->unk112 = 0;
+    if (b->smokeId) {
+        particleFree(b->smokeId);
+        b->smokeId = 0;
     }
-    if (b->unk116) {
-        particleFree(b->unk116);
-        b->unk116 = 0;
+    if (b->sparkId) {
+        particleFree(b->sparkId);
+        b->sparkId = 0;
     }
     if (next >= 0) {
         bullets[next].prev = prev;
@@ -352,7 +352,7 @@ void bulletInitialiseStraightLineTest(Bullet *b) {
     if (obInstLineTest(roomprops[b->room]->ob, b->pos, b->dir, 1, b->v160, b->v172)) {
         b->hitprop = roomprops[b->room];
         obConfirmLastHitInst();
-        b->hitres = (int)obGetLastHitInst(&b->unk192, &b->unk196, &b->unk200);
+        b->hitres = (int)obGetLastHitInst(&b->hitInstA, &b->hitInstB, &b->hitInstC);
         obSetLastHitInst(lastinst, part, chunk, poly);
     } else {
         b->hitprop = 0;
@@ -385,17 +385,17 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
         int room;
         register unsigned mask asm("$2");
         b->first = 0;
-        if (b->unk104 == 1) {
+        if (b->ownerKind == 1) {
             origin[0] = ((float *)b->owner->player)[38];
             origin[1] = ((float *)b->owner->player)[39];
             origin[2] = ((float *)b->owner->player)[40];
             room = b->owner->player[199];
-        } else if (b->unk104 == 2) {
+        } else if (b->ownerKind == 2) {
             origin[0] = ((float *)b->owner->chr)[702];
             origin[1] = ((float *)b->owner->chr)[703];
             origin[2] = ((float *)b->owner->chr)[704];
             room = b->owner->room;
-        } else if (b->unk104 == 3) {
+        } else if (b->ownerKind == 3) {
             register int *chr asm("$3");
             remoteGetPivotePos(b->owner, origin);
             mask = ~32U;
@@ -441,7 +441,7 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
                 if (dir[0]*d[0] + dir[1]*d[1] + dir[2]*d[2] <= 0.0f) goto done;
             }
             hit = result;
-            obSetLastHitInst((void *)b->hitres, b->unk192, b->unk196, b->unk200);
+            obSetLastHitInst((void *)b->hitres, b->hitInstA, b->hitInstB, b->hitInstC);
             b->owner->flags = flags;
             point[0] = b->v160[0];
             point[1] = b->v160[1];
@@ -466,7 +466,7 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
                     d[2] = point[2] - b->v160[2];
                     if (dir[0]*d[0] + dir[1]*d[1] + dir[2]*d[2] <= 0.0f) goto done;
                 }
-                obSetLastHitInst((void *)b->hitres, b->unk192, b->unk196, b->unk200);
+                obSetLastHitInst((void *)b->hitres, b->hitInstA, b->hitInstB, b->hitInstC);
                 b->owner->flags = flags;
                 point[0] = b->v160[0];
                 point[1] = b->v160[1];
@@ -511,17 +511,17 @@ int bulletNonStraightLineTest(Bullet *b, float *dir, float *point, float *normal
         int saved = 0;
         int room;
         b->first = 0;
-        if (b->unk104 == 1) {
+        if (b->ownerKind == 1) {
             origin[0] = ((float *)b->owner->player)[38];
             origin[1] = ((float *)b->owner->player)[39];
             origin[2] = ((float *)b->owner->player)[40];
             room = b->owner->player[199];
-        } else if (b->unk104 == 2) {
+        } else if (b->ownerKind == 2) {
             origin[0] = ((float *)b->owner->chr)[702];
             origin[1] = ((float *)b->owner->chr)[703];
             origin[2] = ((float *)b->owner->chr)[704];
             room = b->owner->room;
-        } else if (b->unk104 == 3) {
+        } else if (b->ownerKind == 3) {
             remoteGetPivotePos(b->owner, origin);
             remote = (BulletOb *)b->owner->chr[24];
             room = b->owner->chr[30];
@@ -574,9 +574,9 @@ void bulletExplodeMines(float *pos, float radius) {
                     if (b->state < 2) b->state = 2;
                 } else {
                     void *owner = 0;
-                    if (b->unk108 >= 0) {
-                        if (b->unk104 == 1) owner = players[b->unk108].prop;
-                        else if (b->unk104 == 2) owner = chrinfo[b->unk108].prop;
+                    if (b->ownerIndex >= 0) {
+                        if (b->ownerKind == 1) owner = players[b->ownerIndex].prop;
+                        else if (b->ownerKind == 2) owner = chrinfo[b->ownerIndex].prop;
                     }
                     soundStart(98 + newrnd() % 6, b->pos);
                     particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->dir, owner, 0);
@@ -627,8 +627,8 @@ void bulletGetMinesAttachedToProp(void *prop, int *a, int *b, int *c) {
  */
 void bulletExplodeRemoteMine(Bullet *b) {
     void *owner = 0;
-    if (b->unk104 == 1 && b->unk108 >= 0) owner = players[b->unk108].prop;
-    else if (b->unk104 == 2 && b->unk108 >= 0) owner = chrinfo[b->unk108].prop;
+    if (b->ownerKind == 1 && b->ownerIndex >= 0) owner = players[b->ownerIndex].prop;
+    else if (b->ownerKind == 2 && b->ownerIndex >= 0) owner = chrinfo[b->ownerIndex].prop;
     soundStart(98 + newrnd() % 6, b->pos);
     particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->dir, owner, 0);
     particleNewSmoke(0, b->pos);
@@ -769,9 +769,9 @@ void bulletProcessGlasshits(Bullet *b, void *param1) {
         break;
     }
     if (glasshitreverse != 0) {
-        b->unk152 = 0;
+        b->glassHit = 0;
     }
-    if (b->unk108 >= 0 && b->unk104 == 1 && b->owner != 0) {
+    if (b->ownerIndex >= 0 && b->ownerKind == 1 && b->owner != 0) {
         statsAdd(32, b->owner->chr[0], 1.0f);
     }
     bgProcessGlasshits(b->type, param1, f, b->v84);

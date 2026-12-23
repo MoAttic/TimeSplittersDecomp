@@ -41,7 +41,7 @@ typedef struct {
     int curpad;
     int nextpad;
     unsigned char pad2b0[1000];
-    int unk698;
+    int padStepsLeft;
     unsigned char pad69c[1000];
     int unka84;
     unsigned char pada88[8];
@@ -77,7 +77,7 @@ typedef struct {
     unsigned char pad0[140];
     float pos[3];
     unsigned char pad98[384 - 152];
-    int unk180;
+    int prop;
     unsigned char pad184[868 - 388];
     float camp[3];
     float camptimer;
@@ -90,11 +90,11 @@ typedef struct {
     unsigned char pad0[10];
     short hall;
     float pos[3];
-    float unk18;
+    float heading;
 } EnemyPad;
 
 typedef struct {
-    int unk0;
+    int reserved0;
     int type;
     unsigned char pad8[8];
     unsigned int flags10;
@@ -117,7 +117,7 @@ typedef struct {
 
 typedef struct { int info[5], path; } PatrolInfo;
 
-typedef struct { int *pads; int unk4; } PatrolPath;
+typedef struct { int *pads; int padCount; } PatrolPath;
 
 typedef struct {
     int pad[10];
@@ -132,14 +132,14 @@ typedef struct {
 } SpawnSetup;
 
 typedef struct {
-    int unk0;
-    int unk4;
+    int pad;
+    int prop;
 } EnemyBase;
 
 /* Type name unconfirmed. Each entry holds a pad number and the prop placed on it (see lvLevelSetup). */
 typedef struct {
-    int unk0;
-    void *unk4;
+    int pad;
+    void *prop;
 } EnemySpawn;
 
 typedef struct { unsigned char pad[4524]; int enabled; } ResetChr;

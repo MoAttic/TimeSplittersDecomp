@@ -80,7 +80,7 @@ void particleRestart(void)
     for (i = 0; i < 100; i++) {
         pg[i].type = -1;
         pg[i].unk3c = 0;
-        pg[i].unk38 = 0;
+        pg[i].active = 0;
         if (i == 0) {
             pg[0].prev = 0;
         } else {
@@ -252,12 +252,12 @@ void *getgroup(int type) {
     usedpgroupSizes[type]++;
     p->type = type;
     p->busy = 1;
-    p->unk30 = 0;
+    p->mask = 0;
     p->prev = 0;
     {
         int c = particletypeinfos[type].child;
         p->child = 0;
-        p->unk14 = 0;
+        p->owner = 0;
         if (c != -1) {
             p->child = getgroup(c);
         }
@@ -330,22 +330,22 @@ PGroup *particleNewSparks(int owner, float *pos, float *dir)
 {
     int i;
     Spark *g = getgroup(0);
-    g->unk14 = owner;
-    g->unk0c = 0.0f;
-    g->unk34 = 0.0f;
-    g->unk08 = 4;
-    g->unk10 = 0.4f;
-    g->unk04 = -1;
+    g->owner = owner;
+    g->time = 0.0f;
+    g->fade = 0.0f;
+    g->flags = 4;
+    g->lifetime = 0.4f;
+    g->groupType = -1;
 #ifdef VERSION_US_1_1
-    g->unk18 = particleGetNum(50);
+    g->count = particleGetNum(50);
 #else
-    g->unk18 = particleGetNum(46);
+    g->count = particleGetNum(46);
 #endif
-    g->unk2c = 0;
+    g->rate = 0;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
-    for (i = 0; i < g->unk18; ) {
+    for (i = 0; i < g->count; ) {
         g->velocity[i][0] = (newrnd() * 2.3283064e-10f + dir[0]) * 3.0f - 1.5f;
         g->velocity[i][1] = (newrnd() * 2.3283064e-10f + dir[1]) * 3.0f - 0.5f;
         g->velocity[i][2] = (newrnd() * 2.3283064e-10f + dir[2]) * 3.0f - 1.5f;
@@ -374,17 +374,17 @@ PGroup *particleNewGunSparks(int owner, float *pos, float *dir)
 {
     int i;
     Spark *g = getgroup(15);
-    g->unk14 = owner;
-    g->unk0c = 0.0f;
-    g->unk08 = 4;
-    g->unk10 = 0.3f;
-    g->unk04 = -1;
-    g->unk18 = particleGetNum(10);
-    g->unk2c = 0;
+    g->owner = owner;
+    g->time = 0.0f;
+    g->flags = 4;
+    g->lifetime = 0.3f;
+    g->groupType = -1;
+    g->count = particleGetNum(10);
+    g->rate = 0;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
-    for (i = 0; i < g->unk18; ) {
+    for (i = 0; i < g->count; ) {
         g->velocity[i][0] = dir[0] + newrnd() * 2.3283064e-10f * 1.5f - 0.75f;
         g->velocity[i][1] = dir[1] + newrnd() * 2.3283064e-10f * 1.5f;
         g->velocity[i][2] = dir[2] + newrnd() * 2.3283064e-10f * 1.5f - 0.75f;
@@ -414,20 +414,20 @@ PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir)
 {
     int i;
     SpriteSpark *g = getgroup(1);
-    g->unk14 = owner;
-    g->unk0c = 0.0f;
-    g->unk34 = 0.0f;
-    g->unk08 = 4;
-    g->unk10 = 0.4f;
-    g->unk04 = -1;
-    g->unk18 = particleGetNum(30);
+    g->owner = owner;
+    g->time = 0.0f;
+    g->fade = 0.0f;
+    g->flags = 4;
+    g->lifetime = 0.4f;
+    g->groupType = -1;
+    g->count = particleGetNum(30);
     g->type = type;
-    g->unk2c = 0;
+    g->rate = 0;
     __asm__("" : "=r"(pos) : "0"(pos), "m"(g->type));
     { float v = pos[0]; g->pos[0] = v; }
     { float v = pos[1]; g->pos[1] = v; }
     { float v = pos[2]; g->pos[2] = v; }
-    for (i = 0; i < g->unk18; ) {
+    for (i = 0; i < g->count; ) {
         g->velocity[i][0] = (newrnd() * 2.3283064e-10f + dir[0]) * 3.0f - 1.5f;
         g->velocity[i][1] = (newrnd() * 2.3283064e-10f + dir[1]) * 3.0f - 0.5f;
         g->velocity[i][2] = (newrnd() * 2.3283064e-10f + dir[2]) * 3.0f - 1.5f;
@@ -564,18 +564,18 @@ __asm__(".purgem saveFrame");
 PGroup *particleNewSmoke(int owner, float *pos) {
     int i;
     Smoke *g = getgroup(2);
-    g->unk14 = owner;
-    g->unk0c = 0.0f;
-    g->unk34 = 0.0f;
-    g->unk08 = 4;
-    g->unk10 = 2.0f;
-    g->unk04 = -1;
-    g->unk18 = particleGetNum(5);
-    g->unk2c = 0;
+    g->owner = owner;
+    g->time = 0.0f;
+    g->fade = 0.0f;
+    g->flags = 4;
+    g->lifetime = 2.0f;
+    g->groupType = -1;
+    g->count = particleGetNum(5);
+    g->rate = 0;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
-    for (i = 0; i < g->unk18; ) {
+    for (i = 0; i < g->count; ) {
         g->angle[i] = (newrnd() * 2.3283064e-10f - 0.5f) * 180.0f;
         ++i;
         __asm__("" : : : "$f2", "memory");
@@ -609,10 +609,10 @@ PGroup *particleNewPulse(int owner, int in_type, float *pos, float *dir, int mas
     ((volatile Pulse *)g)->type = type;
     minus = -1;
     count = 20;
-    ((volatile Pulse *)g)->unk10 = life;
-    g->unk0c = 0.0f;
-    ((volatile Pulse *)g)->unk34 = 0.0f;
-    g->unk14 = owner;
+    ((volatile Pulse *)g)->lifetime = life;
+    g->time = 0.0f;
+    ((volatile Pulse *)g)->fade = 0.0f;
+    g->owner = owner;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
@@ -620,13 +620,13 @@ PGroup *particleNewPulse(int owner, int in_type, float *pos, float *dir, int mas
     g->dir[0] = dir[0];
     g->dir[1] = dir[1];
     g->dir[2] = dir[2];
-    g->unk04 = minus;
-    g->unk18 = count;
-    g->unk30 = mask;
-    g->unk08 = 0;
-    g->unk2c = 0;
+    g->groupType = minus;
+    g->count = count;
+    g->mask = mask;
+    g->flags = 0;
+    g->rate = 0;
     angle = g->angle;
-    for (i = 0; i < g->unk18;) {
+    for (i = 0; i < g->count;) {
         float r = newrnd() * 2.3283064e-10f;
         ++i;
         *angle = r * degrees;
@@ -649,21 +649,21 @@ PGroup *particleNewRay(int a, float *pos, float *vec, int d)
 {
     register int ra __asm__("$18") = a;
     PGroup *g = getgroup(13);
-    g->unk0c = 0.0f;
-    g->unk10 = 5.0f;
-    g->unk34 = 0.0f;
-    g->unk14 = ra;
-    g->unk30 = d;
+    g->time = 0.0f;
+    g->lifetime = 5.0f;
+    g->fade = 0.0f;
+    g->owner = ra;
+    g->mask = d;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
-    g->unk04 = -1;
+    g->groupType = -1;
     g->vec[0] = vec[0];
     g->vec[1] = vec[1];
     g->vec[2] = vec[2];
-    g->unk08 = 0;
-    g->unk18 = 0;
-    g->unk2c = 0;
+    g->flags = 0;
+    g->count = 0;
+    g->rate = 0;
     return g;
 }
 
@@ -680,21 +680,21 @@ PGroup *particleNewTracer(int a, float *pos, float *vec, int d)
 {
     register int ra __asm__("$18") = a;
     PGroup *g = getgroup(3);
-    g->unk0c = 0.0f;
-    g->unk10 = 0.4f;
-    g->unk34 = 0.0f;
-    g->unk14 = ra;
-    g->unk30 = d;
+    g->time = 0.0f;
+    g->lifetime = 0.4f;
+    g->fade = 0.0f;
+    g->owner = ra;
+    g->mask = d;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
-    g->unk04 = -1;
+    g->groupType = -1;
     g->vec[0] = vec[0];
     g->vec[1] = vec[1];
     g->vec[2] = vec[2];
-    g->unk08 = 0;
-    g->unk18 = 0;
-    g->unk2c = 0;
+    g->flags = 0;
+    g->count = 0;
+    g->rate = 0;
     return g;
 }
 __asm__(".include \"asm/data/fx/particle.c.0/lit4.0038_0050.s\"");
@@ -713,14 +713,14 @@ PGroup *particleNewTrail(int a, int index, float *pos, int in_rate)
     register int ra __asm__("$20") = a;
     register int rate __asm__("$18") = in_rate;
     PGroup *g = getgroup(6);
-    g->unk04 = index;
-    g->unk0c = 0.0f;
-    g->unk14 = ra;
-    g->unk08 = 0;
-    g->unk34 = particleinfos[index].fade;
-    g->unk10 = particleinfos[index].lifetime + particleinfos[index].duration;
-    g->unk2c = particleGetNum(rate);
-    g->unk18 = 0;
+    g->groupType = index;
+    g->time = 0.0f;
+    g->owner = ra;
+    g->flags = 0;
+    g->fade = particleinfos[index].fade;
+    g->lifetime = particleinfos[index].lifetime + particleinfos[index].duration;
+    g->rate = particleGetNum(rate);
+    g->count = 0;
     g->origin[0] = pos[0];
     g->origin[1] = pos[1];
     g->origin[2] = pos[2];
@@ -737,15 +737,15 @@ PGroup *particleNewTrail(int a, int index, float *pos, int in_rate)
 PGroup *particleNewManual(void *owner, int index, float *pos)
 {
     PGroup *g = getgroup(11);
-    g->unk0c = 0.0f;
-    g->unk04 = index;
-    g->unk08 = 0;
-    g->unk2c = 0;
+    g->time = 0.0f;
+    g->groupType = index;
+    g->flags = 0;
+    g->rate = 0;
     /* Manual groups store the owner pointer in this slot. */
-    *(void **)&g->unk14 = owner;
-    g->unk34 = particleinfos[index].fade;
-    g->unk10 = particleinfos[index].lifetime;
-    g->unk18 = particleGetNum(particleinfos[index].count);
+    *(void **)&g->owner = owner;
+    g->fade = particleinfos[index].fade;
+    g->lifetime = particleinfos[index].lifetime;
+    g->count = particleGetNum(particleinfos[index].count);
     g->origin[0] = pos[0];
     g->origin[1] = pos[1];
     g->origin[2] = pos[2];
@@ -845,14 +845,14 @@ PGroup *particleNewStream(int a, int in_index, float *pos, int in_flag, float he
     register int rate __asm__("$21") = in_rate;
     register int flag __asm__("$18") = in_flag;
     PGroup *g = getgroup(5);
-    g->unk0c = 0.0f;
-    g->unk14 = ra;
-    g->unk04 = index;
-    g->unk08 = flag != 0;
-    g->unk10 = particleinfos[index].lifetime;
-    g->unk2c = particleGetNum(rate);
-    g->unk18 = 0;
-    g->unk34 = particleinfos[g->unk04].fade;
+    g->time = 0.0f;
+    g->owner = ra;
+    g->groupType = index;
+    g->flags = flag != 0;
+    g->lifetime = particleinfos[index].lifetime;
+    g->rate = particleGetNum(rate);
+    g->count = 0;
+    g->fade = particleinfos[g->groupType].fade;
     g->origin[0] = pos[0];
     g->origin[1] = pos[1];
     g->origin[2] = pos[2];
@@ -1394,7 +1394,7 @@ void particleTick(void)
             g->age -= g->delay;
             g->delay = 0;
         }
-        if (g->age >= g->life && particletypeinfos[g->type].unk8)
+        if (g->age >= g->life && particletypeinfos[g->type].respawns)
             particleFree((ParticleList *)g);
         if (g->type == -1 || g->delay != 0)
             continue;
@@ -1553,7 +1553,7 @@ void particleSparkGroupGfx(void *group, int colour, float offset, float width, f
 {
     Spark *g = group;
     float from[4], to[4], u[4], v[4], a[4], b[4], c[4], d[4];
-    float age = g->unk0c;
+    float age = g->time;
     float tail = age + offset;
 #ifdef VERSION_US_1_1
     register float fall __asm__("$f22") = -2.5f * age * age;
@@ -1571,7 +1571,7 @@ void particleSparkGroupGfx(void *group, int colour, float offset, float width, f
 #endif
     int count = 0, i;
 
-    for (i = 0; i < g->unk18; i++, age = g->unk0c) {
+    for (i = 0; i < g->count; i++, age = g->time) {
         from[0] = g->pos[0] + g->velocity[i][0] * age;
         from[1] = g->pos[1] + g->velocity[i][1] * age + fall;
         from[2] = g->pos[2] + g->velocity[i][2] * age;
@@ -1587,7 +1587,7 @@ void particleSparkGroupGfx(void *group, int colour, float offset, float width, f
             v[1] >= -v[3] && v[1] <= v[3] &&
             v[2] >= -v[3] && v[2] <= v[3]) {
 #ifdef VERSION_US_1_1
-            unsigned int alpha = (int)((0.4f - g->unk0c) / 0.4f * 127) & 255;
+            unsigned int alpha = (int)((0.4f - g->time) / 0.4f * 127) & 255;
 #endif
             float inv0, inv1;
             float dx, dy, x0, y0, z0, x1, y1, z1;
@@ -1797,7 +1797,7 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
 {
     Spark *g = group;
     float from[4], to[4], u[4], v[4], a[4], b[4], c[4], d[4];
-    float age = g->unk0c;
+    float age = g->time;
     float tail = age + offset;
     float fall = -1.5f * age * age;
     float drop = -1.5f * tail * tail;
@@ -1806,7 +1806,7 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
 #endif
     int i;
 
-    for (i = 0; i < g->unk18; i++, age = g->unk0c) {
+    for (i = 0; i < g->count; i++, age = g->time) {
         from[0] = g->pos[0] + g->velocity[i][0] * age;
         from[1] = g->pos[1] + g->velocity[i][1] * age + fall;
         from[2] = g->pos[2] + g->velocity[i][2] * age;
@@ -1822,7 +1822,7 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
             v[1] >= -v[3] && v[1] <= v[3] &&
             v[2] >= -v[3] && v[2] <= v[3]) {
 #ifdef VERSION_US_1_1
-            unsigned int alpha = (int)((0.3f - g->unk0c) / 0.3f * 127) & 255;
+            unsigned int alpha = (int)((0.3f - g->time) / 0.3f * 127) & 255;
 #endif
             float inv0 = 1.0f / u[3];
             float inv1 = 1.0f / v[3];
@@ -1990,7 +1990,7 @@ void particleSpriteSparkGroupGfx(void *group, int colour, float *matrix)
 {
     SpriteSpark *g = group;
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
-    float age = g->unk0c;
+    float age = g->time;
 #ifdef VERSION_US_1_1
     float fall = -2.5f * age * age;
     float scale = 60.0f / currentplayer->fov;
@@ -2004,7 +2004,7 @@ void particleSpriteSparkGroupGfx(void *group, int colour, float *matrix)
     int count = 0, i;
 #endif
 
-    for (i = 0; i < g->unk18; i++, age = g->unk0c) {
+    for (i = 0; i < g->count; i++, age = g->time) {
         screen[0] = g->pos[0] + g->velocity[i][0] * age;
         screen[1] = g->pos[1] + g->velocity[i][1] * age + fall;
         screen[2] = g->pos[2] + g->velocity[i][2] * age;
@@ -2018,7 +2018,7 @@ void particleSpriteSparkGroupGfx(void *group, int colour, float *matrix)
             const int yOffset = 30976;
 #endif
 #ifdef VERSION_US_1_1
-            unsigned int alpha = (int)((0.4f - g->unk0c) / 0.4f * 32) & 255;
+            unsigned int alpha = (int)((0.4f - g->time) / 0.4f * 32) & 255;
 #endif
             unsigned int *p;
             float inv;
@@ -2273,10 +2273,10 @@ void particleSmokeGfx(void *group, int colour, float *matrix)
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
     float scale = 60.0f / currentplayer->fov;
     int i;
-    int limit = g->unk18;
+    int limit = g->count;
 
     for (i = 0; i < limit; i++) {
-        float age = g->unk0c - i * 0.5f / 5;
+        float age = g->time - i * 0.5f / 5;
         if (age >= 0 && age < 1.5f) {
             float spin = g->angle[i];
             float opacity = 1;
@@ -2361,7 +2361,7 @@ void particleSmokeGfx(void *group, int colour, float *matrix)
                     *p++ = 0;
                 }
             }
-            limit = g->unk18;
+            limit = g->count;
         }
     }
 }
@@ -2551,7 +2551,7 @@ void particlePulseGfx(void *group, float *m)
     int colour = pulsedefs[type].colour;
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
     int i;
-    for (i = 0; i < g->unk18; i++, type = g->type) {
+    for (i = 0; i < g->count; i++, type = g->type) {
         screen[0] = g->pos[0] + g->dir[0] * i / 20;
         screen[1] = g->pos[1] + g->dir[1] * i / 20;
         screen[2] = g->pos[2] + g->dir[2] * i / 20;
@@ -2651,7 +2651,7 @@ void particleRayGfx(void *group, int input, float *matrix)
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
     float scale = 60.0f / currentplayer->fov;
     int i;
-    for (i = 0; i < g->unk18; i++) {
+    for (i = 0; i < g->count; i++) {
         screen[0] = g->pos[0] + g->vec[0] * i / 40;
         screen[1] = g->pos[1] + g->vec[1] * i / 40;
         screen[2] = g->pos[2] + g->vec[2] * i / 40;

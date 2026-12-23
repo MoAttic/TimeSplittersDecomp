@@ -1064,7 +1064,7 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
         if (propNeedsWallsFloorsCalculating(id)) {
             propCalculateWallsFloorsOriginal(def->type, id);
         }
-        def->unk10[1] = 0;
+        def->relocState[1] = 0;
     }
     p->id = id;
     p->extref = -1;
@@ -1113,7 +1113,7 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
     sceVu0UnitMatrix(PROP_MATRIX_B(p));
     p->parentIndex = -1;
     p->childIndex = -1;
-    p->previousTimer = p->timer = def->unk10[0] == 1 ? 20 : 0;
+    p->previousTimer = p->timer = def->relocState[0] == 1 ? 20 : 0;
     p->scale = 1.0f;
     p->handlerFlags = 0;
     p->partIndex = -1;
@@ -1563,7 +1563,7 @@ int remoteGetPivoteOffset(Prop *p) {
     if (p->id == 425) {
         return part->offset;
     }
-    if (part->unk7 == 1) {
+    if (part->kind == 1) {
         return part->offset;
     }
     return part->offset + 12;
@@ -1667,7 +1667,7 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     r->link->owner = owner;
     r->link->timer = 0;
     __asm__("swc1 %2,%0\n\tsw $0,%1"
-            : "=m" (r->range), "=m" (r->unk104)
+            : "=m" (r->range), "=m" (r->zoomFlag)
             : "f" (range), "m" (r->origin[1]), "m" (r->flags));
     r->link->active = 0;
     remoteGetPivotePos(p, pivot);
@@ -1676,7 +1676,7 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     r->recoil[1] = 0.0f;
     r->recoil[2] = 0.0f;
     r->recoil[3] = 0.0f;
-    if (part->unk7 > 0) {
+    if (part->kind > 0) {
         register float pi __asm__("$f22");
         float *v;
 
@@ -2101,7 +2101,7 @@ void lobsterPropTick(Prop *p) {
     if (p->flags10 & 0x100) {
         return;
     }
-    for (i = 0; i < p->ob->model->unk4; i++) {
+    for (i = 0; i < p->ob->model->mtxCount; i++) {
         sceVu0UnitMatrix((float *)p->ob->mtx + i * 16);
     }
     part = (LobsterPart *)((char *)p->ob->model - p->ob->model->numparts * 80);
@@ -2202,7 +2202,7 @@ void pickupPropTick(Prop *p) {
             return;
         }
     }
-    if (data->unk92 == -1) {
+    if (data->carrierSlot == -1) {
         if (curgameparms[18] != 7 || data->type == 1) {
             if (p->id == 325) {
                 lobsterPropTick(p);
@@ -2212,7 +2212,7 @@ void pickupPropTick(Prop *p) {
                     p->yaw -= 360.0f;
                 }
             }
-            if (data->unk96 != -1) {
+            if (data->hoverSlot != -1) {
                 if (data->type == 2 && !(p->id >= 342 && p->id <= 352)) {
                     p->pos[1] = data->home[1] + g_SinTable[(int)(((float)gameframe * 0.035f
                             + data->phase * 6.283185307179586) * 325.94931f + 0.5f) & 2047] * 0.075f;
@@ -2220,7 +2220,7 @@ void pickupPropTick(Prop *p) {
                 if ((p->flags10 & 1) && data->scale != 1.0f) {
                     int k;
 
-                    for (k = 0; k < p->ob->model->unk4; k++) {
+                    for (k = 0; k < p->ob->model->mtxCount; k++) {
                         matrixScaleSet((float *)((char *)p->ob->mtx + k * 64), data->scale, data->scale, data->scale);
                     }
                 }
@@ -2254,12 +2254,12 @@ void pickupPropTick(Prop *p) {
         dx = p->pos[0] - cprop->pos[0];
         yoff = ((PickupData *)p->door)->yoff;
         dz = p->pos[2] - cprop->pos[2];
-        if (data->unk96 == -1) {
+        if (data->hoverSlot == -1) {
             h = p->pos[1] + PICKUP_F(p, 512, float) - yoff;
         } else {
             h = data->home[1] + PICKUP_F(p, 512, float) - yoff;
         }
-        if (data->unk92 == -1) {
+        if (data->carrierSlot == -1) {
             h -= pickupGetExtraHeight(p->id, data->type);
         }
         r = PICKUP_F(p, 524, float) + 0.4f;
@@ -2277,7 +2277,7 @@ void pickupPropTick(Prop *p) {
             }
         }
         ok = 1;
-        if (chr->unk2708 == 32) {
+        if (chr->aiMode == 32) {
             continue;
         }
         give = 0;
@@ -2321,7 +2321,7 @@ void pickupPropTick(Prop *p) {
                 pickupLevelPads[data->padnum].flags &= ~0x10000;
                 data->padnum = -1;
             }
-            if (data->type != 1 && data->unk92 == -1 && p->unk1e8 == 0) {
+            if (data->type != 1 && data->carrierSlot == -1 && p->unk1e8 == 0) {
                 p->flags10 &= ~1;
                 p->flags10 &= ~2;
                 if (curgameparms[18] != 7) {
@@ -2413,7 +2413,7 @@ void pickupPropTick(Prop *p) {
                 }
                 soundStart(232, p->pos);
                 p->pos[0] = data->home[0];
-                data->unk36 = data->unk40;
+                data->curSlot = data->homeSlot;
                 p->pos[1] = data->home[1];
                 p->flags10 &= ~0x40;
                 p->flags10 |= 1;
@@ -2476,7 +2476,7 @@ void pickupPropTick(Prop *p) {
                         statsAddGun(4, chr->number, chr->gun, 1.0f);
                     }
                 }
-                if (data->unk92 != -1) {
+                if (data->carrierSlot != -1) {
                     pickupPropDelete(p);
                 }
                 return;
@@ -2532,7 +2532,7 @@ void pickupPropTick(Prop *p) {
                 bag->flags10 &= ~0x40000000;
                 bag->ob->flags = 0;
                 obInstSetAnim(bag->ob, 0, bag->pitch);
-                for (k = 0; k < bag->ob->model->unk4; k++) {
+                for (k = 0; k < bag->ob->model->mtxCount; k++) {
                     sceVu0UnitMatrix((float *)((char *)bag->ob->mtx + k * 64));
                 }
                 chr->bag = 0;
@@ -2729,14 +2729,14 @@ Prop *headPropNew(Prop *source, float *velocity) {
     sourceData = (HeadSourceData *)source->door;
     if (relocated[sourceData->head] == 0) {
         transformHead(ob, parts, ((HeadSourceOb *)source->ob)->skeleton->matrices);
-        def->unk10[0] = 2;
+        def->relocState[0] = 2;
         relocated[((HeadSourceData *)source->door)->head] = 1;
     }
     data = (HeadData *)head->door;
-    data->unk68 = 4.0f;
+    data->lifetime = 4.0f;
     source->flags10 |= 0x20000000;
     data->owner = source;
-    data->unk64 = 0;
+    data->bounces = 0;
 #ifdef VERSION_US_1_1
     data->velocity[0] = velocity[0];
     data->velocity[1] = velocity[1];
@@ -2747,12 +2747,12 @@ Prop *headPropNew(Prop *source, float *velocity) {
     data->velocity[1] = velocity[1] / updateframesf;
     data->velocity[2] = velocity[2] / updateframesf;
 #endif
-    data->unk84 = 0.0f;
-    data->unk88 = 0.0f;
-    data->unk92 = 0.0f;
-    data->unk72 = 0.0f;
-    data->unk76 = 0.0f;
-    data->unk80 = 0.0f;
+    data->rotX = 0.0f;
+    data->rotY = 0.0f;
+    data->rotZ = 0.0f;
+    data->rotVelX = 0.0f;
+    data->rotVelY = 0.0f;
+    data->rotVelZ = 0.0f;
 #ifdef VERSION_US_1_1
     head->flags10 = (head->flags10 & 0xfffffffe) | 0x40000000;
 #endif
@@ -3274,7 +3274,7 @@ void remotePropTick(Prop *p) {
     r = (RTRemote *)p->door;
     ob->flags &= 0xfffc;
     if (r->state == 0 || !(p->flags10 & 1)) {
-        for (i = 0; i < p->ob->model->unk4; i++) {
+        for (i = 0; i < p->ob->model->mtxCount; i++) {
             sceVu0UnitMatrix(RT_MTX(i));
         }
         return;
@@ -3283,7 +3283,7 @@ void remotePropTick(Prop *p) {
     part = (PropPart *)ob->model - ob->model->numparts;
     if (p->id == 425) {
         mode = 3;
-    } else if (part->unk7 == 1) {
+    } else if (part->kind == 1) {
         mode = 2;
     } else {
         mode = 1;
@@ -3395,7 +3395,7 @@ void remotePropTick(Prop *p) {
         dir[2] *= inv;
         matrixRotY(m, -(p->yaw * RT_PI / 180.0f));
         matrixVecRotAligned(m, dir);
-        if (part->unk7 == 1) {
+        if (part->kind == 1) {
             pitch = r->pitch;
             ok = 0;
         } else {
@@ -3542,10 +3542,10 @@ void remotePropTick(Prop *p) {
                 } else if (r->usePitch > 30.0f) {
                     r->usePitch = 30.0f;
                 }
-                if (ci->unk260 == ci->unk264) {
-                    ci->unk264 = ci->unk260;
+                if (ci->combo == ci->pendingCombo) {
+                    ci->pendingCombo = ci->combo;
                 }
-                ci->unk260 = 0;
+                ci->combo = 0;
                 gunSetPlayerZoom(pl, r->link->owner);
             }
         }
@@ -3566,10 +3566,10 @@ void remotePropTick(Prop *p) {
             chr->remote = 0;
             r->state = 4;
             pl->mode = 0;
-            if (chr->unk264) {
-                chr->unk260 = chr->unk264;
+            if (chr->pendingCombo) {
+                chr->combo = chr->pendingCombo;
             }
-            chr->unk264 = 0;
+            chr->pendingCombo = 0;
         } else {
             int yawDone = 0;
             int pitchDone = 0;
@@ -3618,18 +3618,18 @@ void remotePropTick(Prop *p) {
             chr->remote = 0;
             r->state = 4;
             pl->mode = 0;
-            if (chr->unk264) {
-                chr->unk260 = chr->unk264;
+            if (chr->pendingCombo) {
+                chr->combo = chr->pendingCombo;
             }
-            chr->unk264 = 0;
+            chr->pendingCombo = 0;
             soundStart(219, pl->pos);
         } else {
-            r->yaw = chr->unk2972 - p->yaw;
-            r->pitch = -chr->unk2968;
+            r->yaw = chr->aimYaw - p->yaw;
+            r->pitch = -chr->aimPitch;
         }
         statsAdd(63, pl->joy, updateframesf * (1.0f / RT_FPS));
     }
-    for (i = 0; i < p->ob->model->unk4; i++) {
+    for (i = 0; i < p->ob->model->mtxCount; i++) {
         sceVu0UnitMatrix(RT_MTX(i));
     }
     matrixTrans(m, pivot[0], pivot[1], pivot[2]);
@@ -4246,7 +4246,7 @@ void droppingPickupPropTick(Prop *p) {
 
             p->pos[1] = restY;
         }
-        data->unk36 = data->padIndex;
+        data->prevPadIndex = data->padIndex;
         /* Keep the mode test's 1 in $2 below the state store so both share one load. */
         __asm__ volatile ("");
         p->pos[2] = data->restPos[2];
@@ -4373,7 +4373,7 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     i = 0;
     p->ob->flags = 0;
     obInstSetAnim(p->ob, 0, 0.0f);
-    data->unk44 = 2;
+    data->phase = 2;
     data->number = chr->number;
     data->padnum = -1;
     best = 10000.0f;
@@ -4420,12 +4420,12 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     }
     if (thrown == 0) {
         p->flags10 |= 3;
-        if (data->padnum != data->unk28) {
+        if (data->padnum != data->anchorPadnum) {
             p->flags10 |= 0x40;
         } else {
             p->flags10 &= ~0x40;
         }
-        data->unk24 = data->padnum;
+        data->lastPadnum = data->padnum;
     }
     pdPads[data->padnum].flags |= 0x10000;
     {
@@ -4467,7 +4467,7 @@ void propUnattach(Prop *p) {
     p->attachUnk2 = 0;
     if (p->ob != 0 && p->ob->mtx != 0) {
         int i;
-        for (i = 0; i < p->ob->model->unk4; i++) {
+        for (i = 0; i < p->ob->model->mtxCount; i++) {
             sceVu0UnitMatrix((float *)p->ob->mtx + i * 16);
         }
     }
@@ -4508,7 +4508,7 @@ void propTickBefore(void) {
         if ((int)p->flags10 < 0) {
             continue;
         }
-        size = ((PropTickOb *)p->ob)->model->unk4;
+        size = ((PropTickOb *)p->ob)->model->mtxCount;
         if (size == 0) {
             PropTickOb *ob = (PropTickOb *)p->ob;
 
@@ -4529,7 +4529,7 @@ void propTickBefore(void) {
             p->flags10 &= ~0x100;
         }
         if (((PropTickOb *)p->ob)->model->lightCount != 0) {
-            int lightSize = ((PropTickOb *)p->ob)->model->unk4;
+            int lightSize = ((PropTickOb *)p->ob)->model->mtxCount;
 
             if (lightSize == 0 || !(p->flags10 & 0xf000000)) {
                 lightSize = 64;
@@ -4874,7 +4874,7 @@ void propAttachUpdate(Prop *p) {
     int i;
 
     if ((OWNER(p)->flags10 & 0x80) || !(OWNER(p)->flags10 & 0x0f000000) || ATT(p)->mtx == 0) {
-        for (i = 0; i < p->ob->model->unk4; i++) {
+        for (i = 0; i < p->ob->model->mtxCount; i++) {
             sceVu0UnitMatrix((float *)p->ob->mtx + i * 16);
         }
         p->pos[0] = OWNER(p)->pos[0];
@@ -4911,7 +4911,7 @@ void propAttachUpdate(Prop *p) {
     p->pitch = OWNER(p)->pitch;
     p->yaw = OWNER(p)->yaw;
     p->rollOffset = OWNER(p)->rollOffset;
-    for (i = 1; i < p->ob->model->unk4; i++) {
+    for (i = 1; i < p->ob->model->mtxCount; i++) {
         sceVu0UnitMatrix((float *)p->ob->mtx + i * 16);
     }
     {
@@ -4924,7 +4924,7 @@ void propAttachUpdate(Prop *p) {
             PropObModel *model = p->ob->model;
             AttachPart *part = (AttachPart *)((char *)model - model->numparts * 80);
 
-            if (((PropPart *)part)->unk7 > 0 && model->numparts >= 2) {
+            if (((PropPart *)part)->kind > 0 && model->numparts >= 2) {
                 float *pivot = part->pivot;
                 float *bone = m + 16;
 
@@ -4970,7 +4970,7 @@ void propSetMtxRoll(Prop *p, ObInstance *ob, const float pos[3], float roll, flo
     p->unk5c = 0.0f;
     p->fpos[0] = pos[0];
     p->mode = 4;
-    p->ob->model->unk4 = 1;
+    p->ob->model->mtxCount = 1;
     p->fpos[1] = pos[1];
     p->fpos[2] = pos[2];
 }
@@ -6673,14 +6673,14 @@ Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
         data->flags = flags;
         data->pos[1] = py;
     }
-    data->unk2c = a4;
-    data->unk30 = a5;
-    data->unk44 = 1;
+    data->argA = a4;
+    data->argB = a5;
+    data->phase = 1;
     data->type = type;
-    data->unk4 = 0;
-    data->unk24 = -1;
-    data->unk28 = -1;
-    data->unk40 = -1;
+    data->variant = 0;
+    data->lastPadnum = -1;
+    data->anchorPadnum = -1;
+    data->homeSlot = -1;
     if (type == 16) {
         p->flags10 &= ~1;
     }
@@ -6763,22 +6763,22 @@ Prop *propNewCorpse(Prop *old) {
     ((CorpseOb *)p->ob)->mtx160 = ((CorpseOb *)old->ob)->mtx160;
     src = (CorpseOb *)old->ob;
     dst = (CorpseOb *)p->ob;
-    dst->unk292 = src->unk292;
-    dst->unk224[0] = src->unk224[0];
-    dst->unk224[1] = src->unk224[1];
-    dst->unk224[2] = src->unk224[2];
-    dst->unk236[0] = src->unk236[0];
-    dst->unk236[1] = src->unk236[1];
-    dst->unk32[0] = src->unk32[0];
-    dst->unk32[1] = src->unk32[1];
+    dst->deathFlags = src->deathFlags;
+    dst->centre[0] = src->centre[0];
+    dst->centre[1] = src->centre[1];
+    dst->centre[2] = src->centre[2];
+    dst->limbFlags[0] = src->limbFlags[0];
+    dst->limbFlags[1] = src->limbFlags[1];
+    dst->limbOb[0] = src->limbOb[0];
+    dst->limbOb[1] = src->limbOb[1];
     {
         int a;
         int b;
 
         for (a = 0; a < 2; a++) {
             for (b = 0; b < 3; b++) {
-                dst->unk64[a][b - 6] = src->unk64[a][b - 6];
-                dst->unk64[a][b] = src->unk64[a][b];
+                dst->limbDir[a][b - 6] = src->limbDir[a][b - 6];
+                dst->limbDir[a][b] = src->limbDir[a][b];
             }
         }
     }
@@ -6797,8 +6797,8 @@ Prop *propNewCorpse(Prop *old) {
     }
     data = (CorpseData *)p->door;
     data->index = index;
-    data->unk4 = CF(chr, 2968);
-    data->unk8 = CF(chr, 2972);
+    data->aimPitch = CF(chr, 2968);
+    data->aimYaw = CF(chr, 2972);
     p->flags10 &= ~1;
     data->unkc = CF(chr, 2840);
     return p;
@@ -6821,7 +6821,7 @@ void propMakeVisible(Prop *p) {
     PropPickupData *d = (PropPickupData *)p->door;
     p->flags10 |= 3;
     if (p->type == 64 && d->unk5c == -1) {
-        int t = d->unk0;
+        int t = d->kind;
         if (t == 1 || t == 2 || t == 4 || t == 8 || t == 32) {
             float pos[3];
             pos[0] = d->pos[0];
@@ -6848,7 +6848,7 @@ void matrixroll(AnimMtx *matrix, float *axis, float angle);
 #define ANIM_VIEW_DIRECT(n)                                                 \
     if (p->flags10 & (0x1000000 << (n))) {                                  \
         sceVu0MulMatrix(view, ((PlayerMtxHolder *)players)[n].mtx, matrix);      \
-        for (j = 0; j < ob->model->unk4; j++) {                             \
+        for (j = 0; j < ob->model->mtxCount; j++) {                             \
             sceVu0MulMatrix(ob->view[n][j], view, ob->mtx[j]);              \
         }                                                                   \
     }
@@ -6860,7 +6860,7 @@ void matrixroll(AnimMtx *matrix, float *axis, float angle);
         } else {                                                            \
             sceVu0CopyMatrix(view, matrix);                                 \
         }                                                                   \
-        for (j = 0; j < ob->model->unk4; j++) {                             \
+        for (j = 0; j < ob->model->mtxCount; j++) {                             \
             sceVu0MulMatrix(ob->view[n][j], view, ob->mtx[j]);              \
         }                                                                   \
     }
@@ -6890,7 +6890,7 @@ void animMtxTick(void) {
             ANIM_VIEW_DIRECT(3)
             continue;
         }
-        if (ob->model->unk4 <= 0) {
+        if (ob->model->mtxCount <= 0) {
             continue;
         }
         if (p->attached != 0) {

@@ -8,8 +8,8 @@ typedef struct {
     void *draw;
     u16 firstbox;
     u16 reservedA;
-    int unkc;
-    int unk10;
+    int reservedC;
+    int reserved10;
     int x;
     int y;
     int w;
@@ -20,20 +20,20 @@ typedef struct {
 typedef struct {
     PageDef40 *def;
     u16 cur;
-    u16 unk6;
+    u16 reserved6;
     void *boxes;
     int numboxes;
 } PageInfo;
 
 typedef struct {
-    int unk0;
+    int activePlayer;
     PageInfo *pages;
-    int unk8;
+    int reserved8;
     int flags;
     int joyhold;
     int numpages;
     int pad18[4];
-    int unk28;
+    int pageState;
 } FrontState;
 
 typedef struct {
@@ -45,8 +45,8 @@ typedef struct {
 } MsgBox;
 
 typedef struct {
-    int unk0;
-    int unk4;
+    int lastMode;
+    int stateFlags;
     int playerFlags[4];
     int messageTimer;
     int gamemode;
@@ -54,9 +54,9 @@ typedef struct {
     int arcadeIdx;
     int arcadeLevel;
     int challenge;
-    int unk30;
+    int selectedMode;
     int demotimer;
-    int unk38;
+    int modeCount;
     u8 allowedteams[4];
 } MpgState;
 
@@ -96,10 +96,10 @@ typedef struct {
     float x, y, z;
     u8 pad3c[16];
     float heading;
-    int unk50;
+    int spin;
     float angle;
     u8 pad58[256];
-    int unk158;
+    int animTime;
     int unk15c;
     CharData *chr;
 #ifdef VERSION_US_1_1
@@ -219,7 +219,7 @@ typedef struct {
     int shots, hits;
     float headshots, otherHits[3];
     int headsShotOff, headsPunchedOff, glassBroken;
-    int unk40[34];
+    int gunUses[34];
     float gunTime[34];
     int splitters;
     int wins;

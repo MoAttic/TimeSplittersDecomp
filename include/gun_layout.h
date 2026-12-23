@@ -15,7 +15,7 @@ typedef struct {
     int type;
     int clip[15];
     GunFlashInfo *info;
-    int unk44;
+    int shotTimer;
     float muzzle[3];
     unsigned char pad54[24];
 } GunFlashChr;
@@ -33,7 +33,7 @@ typedef struct {
 typedef struct {
     unsigned char pad0[260];
     int combo;
-    int unk108;
+    int pendingCombo;
     GunFlashChr left;
     GunFlashChr right;
     int flags;
@@ -151,15 +151,15 @@ typedef struct {
 
 typedef struct {
 #ifdef VERSION_US_1_1
-    int unk0;
+    int rank;
     int left;
     int right;
-    int unk6;
+    int reserved6;
 #else
-    short unk0;
+    short rank;
     short left;
     short right;
-    short unk6;
+    short reserved6;
 #endif
 } ComboPair;
 
@@ -178,7 +178,7 @@ typedef struct {
     float localPos[3], velocity[3];
     float rx, ry, pad50[2], rz;
     unsigned char pad5c[44];
-    int unk88, unk8c;
+    int meshMode, meshModeNext;
 #ifdef VERSION_US_1_1
     unsigned char pad90[548 - 144];
 #else
@@ -370,9 +370,9 @@ typedef struct FireEffect {
     GcuProp *extra1, *extra2;
     int unused;
     float radius;
-    int field156, more[11], field204, field208, field212, active;
+    int hitCount, more[11], trailEmitter, glowEmitter, shotCount, active;
     NtgProp *owner;
-    int field224, field228, tail[6], field256, field260;
+    int sourceHitId, sourceHitSlot, tail[6], targetSlot, lockState;
     float scale;
     int flag, id;
 } FireEffect;
@@ -390,51 +390,51 @@ typedef struct {
     unsigned char pad0[32];
     GunFlashOb *ob;
     unsigned char pad24[36];
-    int unk48;
-    int unk4c;
+    int animFrame;
+    int animSpeed;
     unsigned char pad50[8];
-    int unk58;
+    int animBlend;
 } ResetGunSub;
 
 typedef struct {
-    int unk0;
-    int unk4;
+    int state;
+    int animId;
     unsigned char pad8[4];
-    ResetGunSub *unkc;
+    ResetGunSub *sub;
     unsigned char pad10[44];
-    int unk3c;
-    int unk40;
-    int unk44;
-    int unk48;
-    int unk4c;
-    int unk50;
-    int unk54;
-    int unk58;
-    int unk5c;
-    int unk60;
-    int unk64;
+    int recoilTimer;
+    int recoilStep;
+    int swayX;
+    int swayY;
+    int swayZ;
+    int swayVel;
+    int shellA;
+    int shellB;
+    int kickTimer;
+    int kickVel;
+    int kickOffset;
     unsigned char pad68[12];
-    int unk74;
-    int unk78;
-    int unk7c;
-    int unk80;
-    int unk84;
-    int unk88;
-    int unk8c;
-    int unk90;
-    int unk94;
-    int unk98;
-    int unk9c;
-    int unka0;
-    int unka4;
+    int bobTimer;
+    int bobPhase;
+    int bobAmount;
+    int reloadTimer;
+    int reloadPhase;
+    int aimTimer;
+    int aimPhase;
+    int idleTimer;
+    int idleDelay;
+    int reloadAnim;
+    int fireReady;
+    int reloadStage;
+    int reloadDone;
     unsigned char pada8[16];
-    int unkb8;
-    int unkbc;
+    int shellsLoaded;
+    int ejectTimer;
 } ResetGun;
 
 typedef struct {
     unsigned char pad0[68];
-    int unk44;
+    int shotTimer;
 } ResetGunOwner;
 
 typedef struct {
@@ -497,7 +497,7 @@ typedef struct {
 typedef struct {
     unsigned char pad0[260];
     int combo;
-    int unk108;
+    int pendingCombo;
     GcuHand left;
     unsigned char padl[108 - 68];
     GcuHand right;
@@ -515,7 +515,7 @@ typedef struct {
 } GcuOwner;
 
 typedef struct {
-    int unk0;
+    int state;
     int model;
     unsigned char pad8[392];
 } GcuGun;
@@ -527,8 +527,8 @@ typedef struct {
     unsigned char pad14[12];
     void *inst;
     unsigned char pad24[100];
-    int unk88;
-    int unk8c;
+    int meshMode;
+    int meshModeNext;
 } CpgOb;
 
 typedef struct {
@@ -564,7 +564,7 @@ typedef struct {
     GunProp *prop;
     int reserved184;
     float phase, sway, bob;
-    float unk194;
+    float recoilPitch;
     ResetGun left, right;
 } TickPlayer;
 

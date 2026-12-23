@@ -9,14 +9,14 @@ typedef struct {
 } StatsGameParms;
 
 typedef struct {
-    int unk00[16];
-    int unk40[34];
-    float unkc8[33];
-    float unk14c;
-    int unk150;
-    int unk154;
-    int unk158;
-    unsigned char unk15c[48];
+    int totals[16];
+    int gunUses[34];
+    float gunTimes[33];
+    float gunTimeLast;
+    int splitters;
+    int wins;
+    int distance;
+    unsigned char earned[48];
 } StatsLifeStats;
 
 typedef struct { int pad[6]; int team; char rest[4596]; } StatsChrInfo;

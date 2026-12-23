@@ -32,7 +32,7 @@ typedef struct {
 typedef struct PRGroup {
     int type;
     unsigned char pad4[52];
-    int unk38;
+    int active;
     int unk3c;
     struct PRGroup *prev;
     struct PRGroup *next;
@@ -63,9 +63,9 @@ typedef struct PFree {
 typedef struct PGet {
     int type;
     unsigned char pad4[16];
-    int unk14;
+    int owner;
     unsigned char pad18[24];
-    int unk30;
+    int mask;
     unsigned char pad34[4];
     int busy;
     struct PGet *child;
@@ -75,40 +75,40 @@ typedef struct PGet {
 
 typedef struct {
     int pad0;
-    int unk04;
-    int unk08;
-    float unk0c;
-    float unk10;
-    int unk14;
-    int unk18;
+    int groupType;
+    int flags;
+    float time;
+    float lifetime;
+    int owner;
+    int count;
     float origin[3];
     float groundHeight;
-    int unk2c;
-    int unk30;
-    float unk34;
+    int rate;
+    int mask;
+    float fade;
     unsigned char pad38[928 - 0x38];
     float pos[3];
     float vec[3];
 } PGroup;
 
 typedef struct {
-    int pad0, unk04, unk08;
-    float unk0c, unk10;
-    int unk14, unk18;
+    int pad0, groupType, flags;
+    float time, lifetime;
+    int owner, count;
     float origin[3], groundHeight;
-    int unk2c, unk30;
-    float unk34;
+    int rate, mask;
+    float fade;
     unsigned char pad38[16], rooms[928 - 72];
     float pos[3], velocity[50][3];
 } Spark;
 
 typedef struct {
-    int pad0, unk04, unk08;
-    float unk0c, unk10;
-    int unk14, unk18;
+    int pad0, groupType, flags;
+    float time, lifetime;
+    int owner, count;
     float origin[3], groundHeight;
-    int unk2c, unk30;
-    float unk34;
+    int rate, mask;
+    float fade;
     unsigned char pad38[16], rooms[928 - 72];
     int type;
     float pos[3], velocity[30][3];
@@ -135,23 +135,23 @@ typedef struct {
 } ExplosionGroup;
 
 typedef struct {
-    int pad0, unk04, unk08;
-    float unk0c, unk10;
-    int unk14, unk18;
+    int pad0, groupType, flags;
+    float time, lifetime;
+    int owner, count;
     float origin[3], groundHeight;
-    int unk2c, unk30;
-    float unk34;
+    int rate, mask;
+    float fade;
     unsigned char pad38[16], rooms[928 - 72];
     float pos[3], pad[2], angle[20];
 } Smoke;
 
 typedef struct {
-    int pad0, unk04, unk08;
-    float unk0c, unk10;
-    int unk14, unk18;
+    int pad0, groupType, flags;
+    float time, lifetime;
+    int owner, count;
     float origin[3], groundHeight;
-    int unk2c, unk30;
-    float unk34;
+    int rate, mask;
+    float fade;
     unsigned char pad[928 - 56];
     int type;
     float pos[3], dir[3], angle[20];
@@ -254,9 +254,9 @@ typedef struct {
 } ParticleTex;
 
 typedef struct {
-    int unk0;
+    int textureId;
     int child;
-    int unk8;
+    int respawns;
     int max;
 } PTypeInfo;
 

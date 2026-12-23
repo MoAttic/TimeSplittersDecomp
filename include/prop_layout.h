@@ -18,7 +18,7 @@ typedef struct {
     void *ob;
     char *name;
     int obnum;
-    int unk10[2];
+    int relocState[2];
     int flags;
 } PropDef;
 
@@ -52,7 +52,7 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[7];
-    signed char unk7;
+    signed char kind;
     const PropGeometryRecord *positions;
     const PropGeometryRecord *attributes;
     unsigned char pad10[52];
@@ -64,7 +64,7 @@ typedef struct {
 
 typedef struct {
     int numparts;
-    int unk4;
+    int mtxCount;
     int lightCount;
 } PropObModel;
 
@@ -233,7 +233,7 @@ typedef struct {
 } CentreRecord;
 
 typedef struct {
-    int unk0;
+    int vertCount;
     float (*verts)[3];
     unsigned char pad8[16];
 } CentreVerts;
@@ -297,16 +297,16 @@ typedef struct {
     int team;
     float yoff;
     float home[3];
-    int unk36;
-    int unk40;
+    int curSlot;
+    int homeSlot;
     int ammoA;
     int ammoB;
     unsigned char pad34[12];
     int padnum;
     int state;
     unsigned char pad48[20];
-    int unk92;
-    int unk96;
+    int carrierSlot;
+    int hoverSlot;
     float scale;
     float phase;
 } PickupData;
@@ -325,7 +325,7 @@ typedef struct {
     int hasGun[33];
     int ammo[30];
     unsigned char pad2e4[1968];
-    int unk2708;
+    int aiMode;
     int pad2712;
     int state;
     unsigned char pad2720[300];
@@ -406,14 +406,14 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[64];
-    int unk64;
-    float unk68;
-    float unk72;
-    float unk76;
-    float unk80;
-    float unk84;
-    float unk88;
-    float unk92;
+    int bounces;
+    float lifetime;
+    float rotVelX;
+    float rotVelY;
+    float rotVelZ;
+    float rotX;
+    float rotY;
+    float rotZ;
     Prop *owner;
     float velocity[3];
 } HeadData;
@@ -436,13 +436,13 @@ typedef struct {
     unsigned char pad0[24];
     int team;
     unsigned char pad1c[232];
-    int unk260;
-    int unk264;
+    int combo;
+    int pendingCombo;
     unsigned char pad10c[2440];
     int flags;
     unsigned char padab8[256];
-    float unk2968;
-    float unk2972;
+    float aimPitch;
+    float aimYaw;
     unsigned char padba0[44];
     Prop *prop;
     unsigned char padbd0[1508];
@@ -497,7 +497,7 @@ typedef struct {
 typedef struct {
     int mode;
     unsigned char pad4[32];
-    int unk36;
+    int prevPadIndex;
     unsigned char pad28[12];
     float restPos[3];
     int padIndex;
@@ -542,12 +542,12 @@ typedef struct {
     unsigned char pad0[20];
     float yOffset;
     unsigned char pad18[12];
-    int unk24;
-    int unk28;
+    int lastPadnum;
+    int anchorPadnum;
     unsigned char pad2c[8];
     float target[3];
     int padnum;
-    int unk44;
+    int phase;
     int number;
     int frames;
     float step[3];
@@ -576,7 +576,7 @@ typedef struct {
 } AttachProp;
 
 typedef struct {
-    int unk0;
+    int kind;
     float victim;
     float attacker;
     int unkc;
@@ -588,9 +588,9 @@ typedef struct {
 } PdChallengeSetup;
 
 typedef struct {
-    int unk0;
+    int name;
 #ifdef VERSION_US_1_1
-    int unk4;
+    int longName;
 #endif
     short *sounds;
     unsigned char pad8[36];
@@ -653,7 +653,7 @@ typedef struct {
     float range;
     Prop *target;
     RTLink *link;
-    int unk104;
+    int zoomFlag;
     float useYaw;
     float usePitch;
     int timer;
@@ -689,7 +689,7 @@ typedef struct {
 } HeadTickData;
 
 typedef struct {
-    int unk0;
+    int padnum;
     void *padptr;
 } DropPadProp;
 
@@ -710,7 +710,7 @@ typedef struct {
     short text;
     short pad2;
 #endif
-    int unk4;
+    int colour;
 } PdTeam;
 
 typedef struct {
@@ -721,19 +721,19 @@ typedef struct {
 
 typedef struct {
     int type;
-    int unk4;
+    int variant;
     float height;
     int quantity;
     int flags;
     float yOffset;
     float pos[3];
-    int unk24;
-    int unk28;
-    int unk2c;
-    int unk30;
+    int lastPadnum;
+    int anchorPadnum;
+    int argA;
+    int argB;
     unsigned char pad34[12];
-    int unk40;
-    int unk44;
+    int homeSlot;
+    int phase;
     unsigned char pad48[20];
     int slot;
     int posIndex;
@@ -748,27 +748,27 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[32];
-    void *unk32[2];
-    float unk40[2][3];
-    float unk64[2][3];
+    void *limbOb[2];
+    float limbPos[2][3];
+    float limbDir[2][3];
     unsigned char pad88[8];
     CorpseMtx mtx96;
     CorpseMtx mtx160;
-    float unk224[3];
-    int unk236[2];
+    float centre[3];
+    int limbFlags[2];
     unsigned char pad244[48];
-    unsigned short unk292;
+    unsigned short deathFlags;
 } CorpseOb;
 
 typedef struct {
     int index;
-    float unk4;
-    float unk8;
+    float aimPitch;
+    float aimYaw;
     float unkc;
 } CorpseData;
 
 typedef struct {
-    int unk0;
+    int kind;
     unsigned char pad4[20];
     float pos[3];
     unsigned char pad24[56];
