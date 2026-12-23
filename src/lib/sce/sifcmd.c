@@ -1,3 +1,4 @@
+#include "../../../include/ps2regs.h"
 #include "include/syscall.h"
 
 struct command {
@@ -165,9 +166,9 @@ void sceSifInitCmd(void)
 	system[0].arg = table;
 	restoreInterrupts(1);
 	FlushCache(0);
-	if (*(volatile unsigned int *)0x1000e010 & 32)
-		*(volatile unsigned int *)0x1000e010 = i;
-	if (!(*(volatile unsigned int *)0x1000c000 & 256))
+	if (*(volatile unsigned int *)EE_D_STAT & 32)
+		*(volatile unsigned int *)EE_D_STAT = i;
+	if (!(*(volatile unsigned int *)EE_D5_CHCR & 256))
 		sceSifSetDChain();
 	sif0_handleid = AddDmacHandler(5, _sceSifCmdIntrHdlr, 0);
 	EnableDmac(5);

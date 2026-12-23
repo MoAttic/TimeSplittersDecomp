@@ -1,3 +1,4 @@
+#include "../../include/ps2regs.h"
 typedef struct {
 	int unk00;
 	int unk04;
@@ -207,7 +208,7 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 	}
 #endif
 	{
-		register volatile unsigned int *fifo __asm__("$3") = (void *)0x10003c00;
+		register volatile unsigned int *fifo __asm__("$3") = (void *)EE_VIF1_STAT;
 		*fifo = 0x800000;
 	}
 	IMAGE_STAGE(6);
@@ -215,7 +216,7 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 	REG64(0x12001040) = 1;
 #else
 	{
-		register volatile GSWord *bus __asm__("$2") = (void *)0x12001040;
+		register volatile GSWord *bus __asm__("$2") = (void *)EE_GS_BUSDIR;
 		*bus = 1;
 	}
 #endif
@@ -250,7 +251,7 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 #ifdef VERSION_US_1_1
 		register ImageQuad *src __asm__("$2") = (ImageQuad *)initImage;
 		register ImageQuad data __asm__("$4") = *src;
-		*(volatile ImageQuad *)0x10005000 = data;
+		*(volatile ImageQuad *)EE_VIF1_FIFO = data;
 #else
 		register GSWord *src __asm__("$3") = initImage;
 		register int dst __asm__("$4") = 0x10005000;

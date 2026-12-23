@@ -59,7 +59,7 @@ typedef struct {
     int unkaa0;
     int unkaa4;
     int stateId, stateTime;
-    unsigned char padab0[52];
+    char stateName[52];
     int unkae4;
     unsigned char padaec[100];
     int unkb4c;
@@ -777,7 +777,7 @@ void enemyTick(Enemy *e) {
     if (!c->unka9c) {
         c->prop->flags &= ~0xf000000;
         c->prop->flags &= ~32u;
-        strncpy((char *)c + 2736, enemyStateNames[0], 30);
+        strncpy(c->stateName, enemyStateNames[0], 30);
         return;
     }
     step = updateframesf / ENEMY_FPS;
@@ -821,133 +821,133 @@ void enemyTick(Enemy *e) {
     }
     switch ((unsigned)c->unka9c) {
     case 0x2:
-        strncpy((char *)c + 2736, enemyStateNames[1], 30);
+        strncpy(c->stateName, enemyStateNames[1], 30);
         updatePos(e);
         setAnimation(e);
         attack(e);
         break;
     case 0x4:
-        strncpy((char *)c + 2736, enemyStateNames[2], 30);
+        strncpy(c->stateName, enemyStateNames[2], 30);
         updatePos(e);
         setAnimation(e);
         enemyDefend(e);
         break;
     case 0x8:
-        strncpy((char *)c + 2736, enemyLongStateNames[0], 30);
+        strncpy(c->stateName, enemyLongStateNames[0], 30);
         updatePos(e);
         trackTarget(e);
         setAnimation(e);
         break;
     case 0x800:
-        strncpy((char *)c + 2736, enemyStateNames[3], 30);
+        strncpy(c->stateName, enemyStateNames[3], 30);
         updatePos(e);
         followTarget(e);
         setAnimation(e);
         break;
     case 0x80:
-        strncpy((char *)c + 2736, enemyLongStateNames[1], 30);
+        strncpy(c->stateName, enemyLongStateNames[1], 30);
         updatePos(e);
         selectTarget(e);
         setAnimation(e);
         break;
     case 0x10:
-        strncpy((char *)c + 2736, enemyStateNames[4], 30);
+        strncpy(c->stateName, enemyStateNames[4], 30);
         updatePos(e);
         dying(e);
         setAnimation(e);
         break;
     case 0x20:
-        strncpy((char *)c + 2736, enemyStateNames[5], 30);
+        strncpy(c->stateName, enemyStateNames[5], 30);
         spawn(e);
         break;
     case 0x40:
-        strncpy((char *)c + 2736, enemyStateNames[6], 30);
+        strncpy(c->stateName, enemyStateNames[6], 30);
         updatePos(e);
         findweapon(e);
         setAnimation(e);
         break;
     case 0x100:
-        strncpy((char *)c + 2736, enemyLongStateNames[2], 30);
+        strncpy(c->stateName, enemyLongStateNames[2], 30);
         updatePos(e);
         findbearings(e);
         setAnimation(e);
         break;
     case 0x200:
-        strncpy((char *)c + 2736, enemyLongStateNames[3], 30);
+        strncpy(c->stateName, enemyLongStateNames[3], 30);
         updatePos(e);
         findmypad(e);
         setAnimation(e);
         break;
     case 0x400:
-        strncpy((char *)c + 2736, enemyLongStateNames[4], 30);
+        strncpy(c->stateName, enemyLongStateNames[4], 30);
         robotAI(e);
         break;
     case 0x10000:
-        strncpy((char *)c + 2736, enemyStateNames[7], 30);
+        strncpy(c->stateName, enemyStateNames[7], 30);
         updatePos(e);
         enemyPatrol(e);
         setAnimation(e);
         break;
     case 0x2000:
-        strncpy((char *)c + 2736, enemyStateNames[8], 30);
+        strncpy(c->stateName, enemyStateNames[8], 30);
         enemySleep(e);
         break;
     case 0x20000:
-        strncpy((char *)c + 2736, enemyStateNames[9], 30);
+        strncpy(c->stateName, enemyStateNames[9], 30);
         updatePos(e);
         enemyAwake(e);
         break;
     case 0x8000:
-        strncpy((char *)c + 2736, enemyLongStateNames[5], 30);
+        strncpy(c->stateName, enemyLongStateNames[5], 30);
         updatePos(e);
         enemyAmbushLeft(e);
         break;
     case 0x4000:
-        strncpy((char *)c + 2736, enemyLongStateNames[6], 30);
+        strncpy(c->stateName, enemyLongStateNames[6], 30);
         updatePos(e);
         enemyAmbushRight(e);
         break;
     case 0x80000:
-        strncpy((char *)c + 2736, enemyLongStateNames[7], 30);
+        strncpy(c->stateName, enemyLongStateNames[7], 30);
         updatePos(e);
         enemyAmbushCrouch(e);
         setAnimation(e);
         break;
     case 0x2000000:
-        strncpy((char *)c + 2736, enemyLongStateNames[8], 30);
+        strncpy(c->stateName, enemyLongStateNames[8], 30);
         if (c->stateId > 0) updatePos(e);
         enemyPillarAlien(e);
         break;
     case 0x100000:
-        strncpy((char *)c + 2736, enemyStateNames[10], 30);
+        strncpy(c->stateName, enemyStateNames[10], 30);
         updatePos(e);
         enemySnipe1(e);
         setAnimation(e);
         break;
     case 0x400000:
-        strncpy((char *)c + 2736, enemyLongStateNames[9], 30);
+        strncpy(c->stateName, enemyLongStateNames[9], 30);
         updatePos(e);
         enemyAmbushWallLeft(e);
         break;
     case 0x200000:
-        strncpy((char *)c + 2736, enemyLongStateNames[10], 30);
+        strncpy(c->stateName, enemyLongStateNames[10], 30);
         updatePos(e);
         enemyAmbushWallRight(e);
         break;
     case 0x1000000:
-        strncpy((char *)c + 2736, enemyStateNames[11], 30);
+        strncpy(c->stateName, enemyStateNames[11], 30);
         updatePos(e);
         enemyWindow(e);
         setAnimation(e);
         break;
     case 0x4000000:
-        strncpy((char *)c + 2736, enemyStateNames[12], 30);
+        strncpy(c->stateName, enemyStateNames[12], 30);
         updatePos(e);
         enemyNoRoute(e);
         setAnimation(e);
         break;
     default:
-        strncpy((char *)c + 2736, enemyStateNames[13], 30);
+        strncpy(c->stateName, enemyStateNames[13], 30);
         break;
     }
     if (c->unka9c != c->unkaa0) {
@@ -6445,7 +6445,7 @@ void debugPrintStateInfo(void) {
         if (c->unka9c && c->unka9c != 8192) {
             x = 0;
             y = 105 + row * 10;
-            sprintf(text, stateFmt, c->idx, c->stateId, (char *)c + 2736);
+            sprintf(text, stateFmt, c->idx, c->stateId, c->stateName);
             textPrint(&x, &y, text, 0x7f7f7f7f);
             sprintf(text, positionFmt, fptodp(p->pos[0]), fptodp(p->pos[1]), fptodp(p->pos[2]), fptodp(AT_F(p, 80)));
             x = 195;

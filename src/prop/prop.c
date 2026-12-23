@@ -6618,7 +6618,7 @@ void pickupposGfx(void) {
         kick = thistexbuf->entries[texture].kick;
         {
             register DmaTag *tag __asm__("$2");
-            ((u8 *)gfxtag)[3] = 48;
+            gfxtag->id = 48;
             tag = gfxtag;
             tag->next = (u32)(kick);
             tag->qwc = 8;
@@ -6626,7 +6626,7 @@ void pickupposGfx(void) {
         }
         {
             register DmaTag *tag __asm__("$2");
-            ((u8 *)gfxtag)[3] = 48;
+            gfxtag->id = 48;
             tag = gfxtag;
             *packet = 0;
             tag->next = (u32)(packet);
@@ -6639,7 +6639,7 @@ void pickupposGfx(void) {
         *packet++ = 0x6c008000 | (count << 16);
         {
             register DmaTag *tag __asm__("$2");
-            ((u8 *)gfxtag)[3] = 48;
+            gfxtag->id = 48;
             tag = gfxtag;
             tag->next = (u32)(packet);
             tag->qwc = count;
@@ -6655,7 +6655,7 @@ void pickupposGfx(void) {
             register int stride __asm__("$6");
             {
                 register DmaTag *tag __asm__("$2");
-                ((u8 *)gfxtag)[3] = 48;
+                gfxtag->id = 48;
                 stride = 48;
                 tag = gfxtag;
                 *packet = 0;
@@ -6671,7 +6671,7 @@ void pickupposGfx(void) {
                 register DmaTag *tag __asm__("$2");
                 {
                     register int id __asm__("$6") = stride;
-                    ((u8 *)gfxtag)[3] = id;
+                    gfxtag->id = id;
                 }
                 tag = gfxtag;
                 {
@@ -6688,7 +6688,7 @@ void pickupposGfx(void) {
                 register DmaTag *tag __asm__("$2");
                 {
                     register int id __asm__("$6") = stride;
-                    ((u8 *)gfxtag)[3] = id;
+                    gfxtag->id = id;
                 }
                 tag = gfxtag;
                 *packet = 0;
@@ -6707,7 +6707,7 @@ void pickupposGfx(void) {
                 register DmaTag *tag __asm__("$2");
                 {
                     register int id __asm__("$6") = stride;
-                    ((u8 *)gfxtag)[3] = id;
+                    gfxtag->id = id;
                 }
                 tag = gfxtag;
                 {
@@ -6724,7 +6724,7 @@ void pickupposGfx(void) {
                 register DmaTag *tag __asm__("$2");
                 {
                     register int id __asm__("$6") = stride;
-                    ((u8 *)gfxtag)[3] = id;
+                    gfxtag->id = id;
                 }
                 tag = gfxtag;
                 gfxtag = tag + 1;
@@ -6742,7 +6742,7 @@ void pickupposGfx(void) {
                 register DmaTag *tag __asm__("$2");
                 {
                     register int id __asm__("$6") = stride;
-                    ((u8 *)gfxtag)[3] = id;
+                    gfxtag->id = id;
                 }
                 tag = gfxtag;
                 {
@@ -6756,7 +6756,7 @@ void pickupposGfx(void) {
                 register DmaTag *tag __asm__("$2");
                 {
                     register int id __asm__("$6") = stride;
-                    ((u8 *)gfxtag)[3] = id;
+                    gfxtag->id = id;
                 }
                 tag = gfxtag;
                 *packet = 0x14000000;

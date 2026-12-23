@@ -1,3 +1,4 @@
+#include "../../include/ps2regs.h"
 /* TimeSplitters (USA) v2.00, ob/ob.c. */
 
 typedef struct {
@@ -171,7 +172,7 @@ void bglightAdd(ObModel **ob) {
         p++;
     }
 }
-typedef struct { char pad[6]; short directional; char pad8[60]; float pos[3]; char pad50[48]; float dir[3]; } Light;
+typedef struct { char pad[6]; short directional; char pad8[60]; float pos[3]; char pad50[48]; float dir[3]; unsigned int colour; int pad90; unsigned char intensity; } Light;
 typedef struct { Light *light; float x, y, z, dist; int pad; } LightTest;
 typedef struct { char pad[544]; short a, b; } Lighting;
 typedef struct { char pad[244]; Lighting *lighting; char end[80]; } LitInst;
@@ -460,10 +461,10 @@ void obinstCalcAmbientLight(LightInstance *, float *);
     if (test->light) {                                                                             \
         float gain = test->dist <= 9.0f ? 1.0f : (20.0f - sqrtf(test->dist)) / 17.0f;              \
         gain *= 1.0f / 256.0f;                                                                     \
-        gain *= ((unsigned char *)test->light)[148] * (1.0f / 256.0f);                             \
-        rgb[0] = (float)((*(unsigned int *)((char *)test->light + 140) >> 24) & 255U);             \
-        rgb[1] = (float)((*(unsigned int *)((char *)test->light + 140) >> 16) & 255U);             \
-        rgb[2] = (float)((*(unsigned int *)((char *)test->light + 140) >> 8) & 255U);              \
+        gain *= test->light->intensity * (1.0f / 256.0f);                                          \
+        rgb[0] = (float)((test->light->colour >> 24) & 255U);                                      \
+        rgb[1] = (float)((test->light->colour >> 16) & 255U);                                      \
+        rgb[2] = (float)((test->light->colour >> 8) & 255U);                                       \
         if (obj->previous[k]) {                                                                    \
             MIX(obj->position[k], test->light->pos, work);                                         \
             dir[k][0] = obj->position[k][0] - pos[0];                                              \
@@ -2412,7 +2413,7 @@ void relocateParts(ObSkeletonInstance *inst, void *model, int first)
     int i;
     Animation *anim;
     char *name = model;
-    ObMatrix *scratch = (ObMatrix *)0x70000000;
+    ObMatrix *scratch = (ObMatrix *)EE_SCRATCHPAD;
     ObMatrixAlignment *obj = (ObMatrixAlignment *)inst;
     loadAnimation(name, 2);
     anim = getAnimation(2);

@@ -1,3 +1,4 @@
+#include "../../include/ps2regs.h"
 /* TimeSplitters (USA) v2.00, boss/boss.c. */
 
 typedef struct {
@@ -756,8 +757,8 @@ void gsMain(void) {
 #ifdef VERSION_US_1_1
             li6 = 3;
 #endif
-            *(volatile unsigned int *)0x10000010 = 131;
-            *(volatile unsigned int *)0x10000000 = 0;
+            *(volatile unsigned int *)EE_TIMER0_MODE = 131;
+            *(volatile unsigned int *)EE_TIMER0_COUNT = 0;
             gfxstarttime = t;
         }
         dbinfo[curgsdmabuf].count++;
@@ -826,12 +827,12 @@ void gsMain(void) {
                 }
 #else
                 numdmafail++;
-                *(volatile unsigned int *)0x1000f590 = 0;
-                *(volatile unsigned int *)0x10009000 = 5;
-                *(volatile unsigned int *)0x10003c10 = 1;
-                *(volatile unsigned int *)0x10003000 = 1;
-                *(volatile unsigned long *)0x12001000 = 256;
-                *(volatile unsigned int *)0x1000f590 = 1;
+                *(volatile unsigned int *)EE_D_ENABLEW = 0;
+                *(volatile unsigned int *)EE_D1_CHCR = 5;
+                *(volatile unsigned int *)EE_VIF1_FBRST = 1;
+                *(volatile unsigned int *)EE_GIF_CTRL = 1;
+                *(volatile unsigned long *)EE_GS_CSR = 256;
+                *(volatile unsigned int *)EE_D_ENABLEW = 1;
 #endif
             }
         }
@@ -847,8 +848,8 @@ void gsMain(void) {
         {
             register int mode __asm__("$4") = 131;
             register int step __asm__("$5") = 14;
-            *(volatile unsigned int *)0x10000810 = mode;
-            ucodecycles = (long)*(volatile int *)0x10000800 * 0x112492;
+            *(volatile unsigned int *)EE_TIMER1_MODE = mode;
+            ucodecycles = (long)*(volatile int *)EE_TIMER1_COUNT * 0x112492;
             li6 = step;
             if (cpudone) {
                 /* Keep the timer mode live through the cycle calculation. */
@@ -859,8 +860,8 @@ void gsMain(void) {
             li6 = 16;
         }
 #else
-        *(volatile unsigned int *)0x10000810 = 131;
-        ucodecycles = (long)*(volatile int *)0x10000800 * 0x112492;
+        *(volatile unsigned int *)EE_TIMER1_MODE = 131;
+        ucodecycles = (long)*(volatile int *)EE_TIMER1_COUNT * 0x112492;
         if (cpudone) {
             SignalSema(bufffree_sid);
         }
@@ -931,7 +932,7 @@ int gsIntHandler(void) {
 #ifdef VERSION_US_1_1
     logevent(20);
 #endif
-    *(volatile unsigned long long *)0x12001000 = 1;
+    *(volatile unsigned long long *)EE_GS_CSR = 1;
     iSignalSema(gsdone_sid);
     __asm__ volatile(".set push\n\t.set arch=r5900\n\tsync\n\tei\n\t.set pop");
     return 1;

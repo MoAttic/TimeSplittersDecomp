@@ -1,3 +1,4 @@
+#include "../../include/ps2regs.h"
 /* TimeSplitters (USA) v2.00, bg/bg.c. */
 
 typedef struct {
@@ -1884,7 +1885,7 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         index2 = other * sizeof(RoomData);
         table = roomdata;
 
-        scratch = (BgClipVertex *)0x70000000;
+        scratch = (BgClipVertex *)EE_SCRATCHPAD;
 
         tpd = scratch;
         records = table[player];

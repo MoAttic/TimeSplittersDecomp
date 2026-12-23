@@ -1884,7 +1884,7 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
                 register unsigned int *p __asm__("$2") = memdbAlloc(176);
 #ifdef VERSION_US_1_1
                 register unsigned int format __asm__("$6") = 14;
-                { register unsigned int id __asm__("$4") = 48; ((unsigned char *)gfxtag)[3] = id; }
+                { register unsigned int id __asm__("$4") = 48; gfxtag->id = id; }
                 { register unsigned int cmd __asm__("$3") = 0x6c0a8000; *p = cmd; }
                 {
                     register DmaTag *packet __asm__("$9") = gfxtag;
@@ -1901,7 +1901,7 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
                 *p++ = 0x3f800000;
 #else
                 register unsigned int tag __asm__("$6") = 0x8001;
-                ((unsigned char *)gfxtag)[3] = 48;
+                gfxtag->id = 48;
                 *p = 0x6c0a8000;
                 gfxtag->next = p;
                 p++;
@@ -2331,7 +2331,7 @@ void particleSmokeGfx(void *group, int colour, float *matrix)
                     register unsigned int *p __asm__("$2") = memdbAlloc(176);
                     register DmaTag *packet __asm__("$9");
                     register unsigned int format __asm__("$6") = 14;
-                    ((unsigned char *)gfxtag)[3] = 48;
+                    gfxtag->id = 48;
                     { register unsigned int cmd __asm__("$3") = 0x6c0a8000; *p = cmd; }
                     packet = gfxtag;
                     packet->next = p;
@@ -2454,7 +2454,7 @@ void particleTracerGfx(void *group, int colour, float *m)
         d[1] = t[1] + size1 * (dx + dy) * 0.5f;
         p = memdbAlloc(192);
         rgba = colour | 0x80000000;
-        ((unsigned char *)gfxtag)[3] = 48;
+        gfxtag->id = 48;
         *p = 0x6c0b8000;
         gfxtag->next = p;
         p++;
@@ -2578,7 +2578,7 @@ void particlePulseGfx(void *group, float *m)
 #endif
                 register unsigned int *p __asm__("$2") = memdbAlloc(176);
                 register unsigned int tag __asm__("$6") = 0x8001;
-                ((unsigned char *)gfxtag)[3] = 48;
+                gfxtag->id = 48;
                 *p = 0x6c0a8000;
                 gfxtag->next = p;
                 p++;
@@ -2672,7 +2672,7 @@ void particleRayGfx(void *group, int input, float *matrix)
 #endif
                 register unsigned int *p __asm__("$2") = memdbAlloc(176);
                 register unsigned int tag __asm__("$6") = 0x8001;
-                ((unsigned char *)gfxtag)[3] = 48;
+                gfxtag->id = 48;
                 *p = 0x6c0a8000;
                 gfxtag->next = p;
                 p++;
@@ -3435,7 +3435,7 @@ void particleRender(int w, int h, unsigned int colour, float *a, float *b, float
     const int yOffset = 30976;
 #endif
     unsigned int *p = memdbAlloc(176);
-    ((unsigned char *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = 0x6c0a8000;
     gfxtag->next = p;
     p++;

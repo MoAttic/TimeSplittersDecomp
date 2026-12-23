@@ -8,6 +8,8 @@ struct chunk {
 #define bin(i) ((struct chunk *)&__malloc_av_[2 * (i)])
 
 #define offset(p, n) ((struct chunk *)((char *)(p) + (n)))
+/* The memory of a block starts behind its previous and size words. */
+#define chunk2mem(p) ((char *)(p) + 8)
 #define unlink_chunk(p) do { \
 	back = (p)->prev; \
 	front = (p)->next; \
@@ -96,7 +98,7 @@ void malloc_extend_top(struct _reent *r, unsigned int bytes)
 			fence = (unsigned int *)((char *)old + old_size);
 			fence[2] = fence[1] = 5;
 			if (old_size >= 16)
-				_free_r(r, (char *)old + 8);
+				_free_r(r, chunk2mem(old));
 		}
 	}
 	if (arena > __malloc_max_sbrked_mem)
@@ -150,7 +152,7 @@ void *_malloc_r(struct _reent *r, unsigned int bytes)
 			back->next = front;
 			offset(victim, victim_size)->size |= 1;
 			__malloc_unlock(r);
-			return (char *)victim + 8;
+			return chunk2mem(victim);
 		}
 		idx += 2;
 	} else {
@@ -180,13 +182,13 @@ void *_malloc_r(struct _reent *r, unsigned int bytes)
 			remainder->size = remainder_size | 1;
 			offset(remainder, remainder_size)->previous = remainder_size;
 			__malloc_unlock(r);
-			return (char *)victim + 8;
+			return chunk2mem(victim);
 		}
 		bin(1)->next = bin(1)->prev = bin(1);
 		if (remainder_size >= 0) {
 			offset(victim, victim_size)->size |= 1;
 			__malloc_unlock(r);
-			return (char *)victim + 8;
+			return chunk2mem(victim);
 		}
 		if (victim_size < 512) {
 			remainder_index = victim_size >> 3;
@@ -281,7 +283,7 @@ take_large:
 	offset(victim, victim_size)->size |= 1;
 	__malloc_unlock(r);
 	__asm__ volatile("");
-	return (char *)victim + 8;
+	return chunk2mem(victim);
 
 split_bin:
 	remainder = offset(victim, nb);
@@ -296,7 +298,7 @@ split_bin:
 	offset(remainder, remainder_size)->previous = remainder_size;
 	__malloc_unlock(r);
 	__asm__ volatile("");
-	return (char *)victim + 8;
+	return chunk2mem(victim);
 
 take_bin:
 	offset(victim, victim_size)->size |= 1;
@@ -306,7 +308,7 @@ take_bin:
 	back->next = front;
 	__malloc_unlock(r);
 	__asm__ volatile("");
-	return (char *)victim + 8;
+	return chunk2mem(victim);
 
 use_top:
 	victim = top;
@@ -314,7 +316,7 @@ use_top:
 	top = offset(victim, nb);
 	top->size = remainder_size | 1;
 	__malloc_unlock(r);
-	return (char *)victim + 8;
+	return chunk2mem(victim);
 }
 
 __asm__(".text\n.align 3");
@@ -581,14 +583,14 @@ void *_realloc_r(struct _reent *r, void *mem, unsigned int request)
 					top->size = (size - bytes) | 1;
 					old->size = (old->size & 1) | bytes;
 					__malloc_unlock(r);
-					return (char *)old + 8;
+					return chunk2mem(old);
 				}
 			} else if (following + size >= bytes) {
 				front = next->next;
 				__asm__("" : "+r"(front));
 				size += following;
 				back = next->prev;
-				result = (char *)old + 8;
+				result = chunk2mem(old);
 				front->prev = back;
 				back->next = front;
 				goto split;
@@ -608,7 +610,7 @@ void *_realloc_r(struct _reent *r, void *mem, unsigned int request)
 						size += following + previous;
 						unlink_chunk(prev);
 						p = prev;
-						result = (char *)p + 8;
+						result = chunk2mem(p);
 						copy_data(result, (void)0);
 						top = offset(p, bytes);
 						top->size = (size - bytes) | 1;
@@ -624,7 +626,7 @@ void *_realloc_r(struct _reent *r, void *mem, unsigned int request)
 					back = next->prev;
 					__asm__("" : "+r"(extent), "+r"(p) : "r"(back));
 					size = extent;
-					result = (char *)p + 8;
+					result = chunk2mem(p);
 					__asm__("" :  : "r"(result));
 					front->prev = back;
 					back->next = front;
@@ -641,11 +643,11 @@ void *_realloc_r(struct _reent *r, void *mem, unsigned int request)
 				__asm__("" : "+r"(total) : "r"(front), "r"(p));
 				size = total;
 				__asm__("" : "+r"(p) : "r"(size));
-				result = (char *)p + 8;
+				result = chunk2mem(p);
 			move_previous:
 				front->prev = back;
 				back->next = front;
-				copy_data((void *)((char *)p + 8), { flags = prev->size; goto split_flags; });
+				copy_data((void *)(chunk2mem(p)), { flags = prev->size; goto split_flags; });
 				goto split;
 			}
 		}
@@ -659,7 +661,7 @@ void *_realloc_r(struct _reent *r, void *mem, unsigned int request)
 			__asm__("" : : "r"(p) : "$4");
 			size += chunk_size(p);
 			p = old;
-			result = (char *)p + 8;
+			result = chunk2mem(p);
 			goto split;
 		} else {
 			copy_data(result, (void)0);
@@ -668,7 +670,7 @@ void *_realloc_r(struct _reent *r, void *mem, unsigned int request)
 			return result;
 		}
 	}
-	result = (char *)p + 8;
+	result = chunk2mem(p);
 split:
 	flags = p->size;
 split_flags:
@@ -680,7 +682,7 @@ split_flags:
 		p->size = (flags & 1) | bytes;
 		rest->size = remaining | 1;
 		offset(rest, remaining)->size |= 1;
-		_free_r(r, (char *)rest + 8);
+		_free_r(r, chunk2mem(rest));
 	} else {
 		p->size = (flags & 1) | size;
 		offset(p, size)->size |= 1;

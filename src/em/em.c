@@ -1,3 +1,4 @@
+#include "../../include/ps2regs.h"
 /* TimeSplitters (USA) v2.00, em/em.c. */
 
 typedef unsigned char u8;
@@ -243,9 +244,9 @@ extern char emDmaTimeoutMsg2[];
 __asm__(".pushsection .rodata\n.set emDmaTimeoutMsg1, .\n.set emDmaTimeoutMsg2, . + 64\n.popsection");
 __asm__(".include \"asm/data/em/em.c.0/rodata.0000_0080.s\"");
 
-#define D2_CHCR ((volatile u32 *)0x1000a000)
-#define D2_MADR ((volatile u32 *)0x1000a010)
-#define D2_QWC ((volatile u32 *)0x1000a020)
+#define D2_CHCR ((volatile u32 *)EE_D2_CHCR)
+#define D2_MADR ((volatile u32 *)EE_D2_MADR)
+#define D2_QWC ((volatile u32 *)EE_D2_QWC)
 int scePrintf(const char *fmt, ...);
 
 int sjeGsExecLoadImage(void *packet, void *data) {

@@ -1,3 +1,4 @@
+#include "../../../include/ps2regs.h"
 #include "include/syscall.h"
 
 struct stat {
@@ -24,7 +25,7 @@ extern int sceTtyRead(void *buf, int len);
 void VSync(void)
 {
 	unsigned int mask;
-	register volatile unsigned int *status __asm__("$3") = (volatile unsigned int *)0x1000f000;
+	register volatile unsigned int *status __asm__("$3") = (volatile unsigned int *)EE_INTC_STAT;
 
 	__asm__("" : "+r"(status));
 	*status = 4;
@@ -47,7 +48,7 @@ long long VSync2(void)
 	register volatile unsigned int *status __asm__("$3");
 
 	SetVSyncFlag(&flag, &count);
-	status = (volatile unsigned int *)0x1000f000;
+	status = (volatile unsigned int *)EE_INTC_STAT;
 	flag = 0;
 	__asm__("" : "+r"(status));
 	*status = 4;

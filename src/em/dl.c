@@ -56,7 +56,7 @@ u32 fixed_rgba __attribute__((section(".sbss")));
 
 void dlFinish(void) {
     u32 *p = (u32 *)memdbAlloc(48);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = 0x6c028000;
     gfxtag->next = (u32)p;
     p++;
@@ -79,11 +79,11 @@ void dlSelectTextureKick(int idx) {
     void *kick;
     if (idx < 0) idx = 0;
     kick = thistexbuf->entries[idx].kick;
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     gfxtag->next = (u32)kick;
     gfxtag->qwc = 8;
     gfxtag++;
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     gfxtag->next = (u32)texturekick;
     gfxtag->qwc = 6;
     gfxtag++;
@@ -94,7 +94,7 @@ void dlLoadTexture(int base, int stride, int format, int width, int height, void
     DmaTag *tag;
     u64 *p = memdbAlloc(112);
     int qwc = (width * height * 2) >> 4;
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     tag = gfxtag;
     tag->qwc = 7;
     gfxtag++;
@@ -116,7 +116,7 @@ void dlLoadTexture(int base, int stride, int format, int width, int height, void
     p[11] = 83;
     p[12] = 0x0800000000000000ULL | (qwc | 0x8000);
     p[13] = 0;
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     gfxtag->next = (u32)data;
     gfxtag->qwc = qwc;
     gfxtag++;
@@ -124,7 +124,7 @@ void dlLoadTexture(int base, int stride, int format, int width, int height, void
 
 void dlSetClipTag(int id) {
     int tag = 48;
-    ((u8 *)gfxtag)[3] = tag;
+    gfxtag->id = tag;
     gfxtag->next = (u32)&cliptagvifpackets[id];
     gfxtag->qwc = 3;
     gfxtag++;
@@ -135,7 +135,7 @@ int dlSetZB(int mode) {
     if (mode != prev && mode != -1) {
         DmaTag *tag;
         int qwc = 4;
-        ((u8 *)gfxtag)[3] = 48;
+        gfxtag->id = 48;
         zbmode = mode;
         tag = gfxtag;
         tag->next = (u32)&zbvifpackets[mode * 16];
@@ -147,7 +147,7 @@ int dlSetZB(int mode) {
 
 void dlLabel(u32 label) {
     u32 *p = (u32 *)memdbAlloc(48);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = 0x6c028000;
     gfxtag->next = (u32)p;
     p++;
@@ -203,7 +203,7 @@ int dlSetBlend(int mode) {
     int prev = dlBlendMode;
     if (mode != prev && mode != -1) {
         u32 *p = (u32 *)memdbAlloc(80);
-        ((u8 *)gfxtag)[3] = 48;
+        gfxtag->id = 48;
         *p = 0x6c048000;
         gfxtag->next = (u32)p;
         p++;
@@ -255,13 +255,13 @@ int dlSetBlend(int mode) {
         dlBlendMode = mode;
         if (mode < 3) {
             u32 offset = (u32)mode * 80;
-            ((u8 *)gfxtag)[3] = 48;
+            gfxtag->id = 48;
             gfxtag->next = offset + (u32)dlSetBlendVif;
             gfxtag->qwc = 5;
             gfxtag++;
         } else {
             u32 *p = (u32 *)memdbAlloc(80);
-            ((u8 *)gfxtag)[3] = 48;
+            gfxtag->id = 48;
             *p = 0x6c048000;
             gfxtag->next = (u32)p;
             p++;
@@ -300,7 +300,7 @@ int dlSetBlend(int mode) {
 #endif
 void dlSetClip(int x1, int y1, int x2, int y2) {
     u32 *p = (u32 *)memdbAlloc(48);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = 0x6c028000;
     gfxtag->next = (u32)p;
     p++;
@@ -334,7 +334,7 @@ void dlSetClip(int x1, int y1, int x2, int y2) {
 
 void dlClearFB(int x1, int y1, int x2, int y2, int rgba) {
     u32 *p = (u32 *)memdbAlloc(80);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = 0x6c048000;
     gfxtag->next = (u32)p;
     p++;
@@ -374,7 +374,7 @@ void dlSetFBMSK(int fbmsk) {
     u32 *p;
     val.FBMSK = fbmsk;
     p = (u32 *)memdbAlloc(48);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = 0x6c028000;
     gfxtag->next = (u32)p;
     p++;
@@ -394,7 +394,7 @@ void dlSetFBMSK(int fbmsk) {
 }
 void dlFillRectangle(int x1, int y1, int x2, int y2, int rgba) {
     u32 *p = (u32 *)memdbAlloc(80);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = 0x6c048000;
     gfxtag->next = (u32)p;
     p++;
@@ -422,7 +422,7 @@ void dlFillRectangle(int x1, int y1, int x2, int y2, int rgba) {
 }
 void dlFillRectangleFloat(int rgba, float x1, float y1, float x2, float y2) {
     u32 *p = (u32 *)memdbAlloc(80);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = 0x6c048000;
     gfxtag->next = (u32)p;
     p++;
@@ -458,7 +458,7 @@ void dlFillRectangleFloat(int rgba, float x1, float y1, float x2, float y2) {
 }
 void dlDrawPoint(int x, int y, int rgba) {
     u32 *p = (u32 *)memdbAlloc(64);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = 0x6c038000;
     gfxtag->next = (u32)p;
     p++;
@@ -486,7 +486,7 @@ void dlDrawPoint(int x, int y, int rgba) {
 }
 void dlDrawLine(int x1, int y1, int x2, int y2, int rgba) {
     u32 *p = (u32 *)memdbAlloc(80);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = 0x6c048000;
     gfxtag->next = (u32)p;
     p++;
@@ -531,7 +531,7 @@ void dlDrawTriangleStrip(int *v, int count, int textured) {
         words = count * 3;
     size = words + 2;
     p = memdbAlloc(size * 16);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     tag = words + 1;
     *p = 0x6c008000 | (tag << 16);
     dma = gfxtag;
@@ -571,12 +571,12 @@ void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, in
     u32 *p = (u32 *)memdbAlloc(80);
     int prev = dlSetZB(0);
 
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     gfxtag->next = (u32)texrect_begin;
     gfxtag->qwc = 2;
     gfxtag++;
 
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = (u32)col >> 24;
     gfxtag->next = (u32)p;
     p++;
@@ -610,7 +610,7 @@ void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, in
     *p++ = -1;
     *p = 0;
 
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     gfxtag->next = (u32)texrect_end;
     gfxtag->qwc = 1;
     gfxtag++;
@@ -628,12 +628,12 @@ void dlTextureRectangleFloat(float x1, float y1, float x2, float y2,
     int yOffset = 30976;
 #endif
 
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     gfxtag->next = (u32)texrect_begin;
     gfxtag->qwc = 2;
     gfxtag++;
 
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     *p = (u32)col >> 24;
     gfxtag->next = (u32)p;
     p++;
@@ -659,7 +659,7 @@ void dlTextureRectangleFloat(float x1, float y1, float x2, float y2,
     p[0] = -1;
     p[1] = 0;
 
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     gfxtag->next = (u32)texrect_end;
     gfxtag->qwc = 1;
     gfxtag++;
@@ -674,7 +674,7 @@ void dlPushDmaTag(DmaTag *tag) {
 
 void dlPopDmaTag(void) {
     DmaTag *t;
-    ((u8 *)gfxtag)[3] = 96;
+    gfxtag->id = 96;
     t = gfxtag;
     t->next = 0;
     gfxtag = pushgfxtag;

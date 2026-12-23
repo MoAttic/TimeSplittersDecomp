@@ -1,3 +1,4 @@
+#include "../../../include/ps2regs.h"
 /* VU0 macro mode uses the vector registers directly. The compiler supplies
  * the operands and the assembler places the store in the return slot. */
 typedef float Vector[4];
@@ -647,14 +648,14 @@ void sceVpu0Reset(void)
 	register const unsigned int *init __asm__("$4");
 	register unsigned int *fifo __asm__("$5");
 
-	*(volatile int *)0x10003830 = 0;
-	*(volatile int *)0x10003820 = 0;
-	*(volatile int *)0x10003810 = 1;
+	*(volatile int *)EE_VIF0_MARK = 0;
+	*(volatile int *)EE_VIF0_ERR = 0;
+	*(volatile int *)EE_VIF0_FBRST = 1;
 	__asm__ volatile(".set noreorder\n\tcfc2 $8,$vi28\n\tori $8,$8,2\n\tctc2 $8,$vi28\n\tsync.p\n\t.set reorder"
 		: : : "$8", "memory");
 	/* Send both quadwords to the same VIF0 FIFO port. */
 	init = vifInit;
-	fifo = (unsigned int *)0x10004000;
+	fifo = (unsigned int *)EE_VIF0_FIFO;
 	__asm__ volatile("lq $2,0(%0)\n\tsq $2,0(%1)\n\tlq $3,16(%0)\n\tsq $3,0(%1)"
 		: : "r"(init), "r"(fifo) : "$2", "$3", "memory");
 }

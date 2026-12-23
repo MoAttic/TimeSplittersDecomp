@@ -1,3 +1,4 @@
+#include "../../include/ps2regs.h"
 extern int ilinkIsILinkGame(void);
 extern void ilinkSetFramesi(int n);
 extern float floorf(float x);
@@ -14,8 +15,8 @@ float cpustarttime __attribute__((section(".sdata"))) = 0.0f;
 float cpuendtime __attribute__((section(".sdata"))) = 0.0f;
 int gamepaused __attribute__((section(".sdata"))) = 0;
 
-#define T0_COUNT (*(volatile int *)0x10000800)
-#define T0_MODE (*(volatile int *)0x10000810)
+#define T0_COUNT (*(volatile int *)EE_TIMER1_COUNT)
+#define T0_MODE (*(volatile int *)EE_TIMER1_MODE)
 
 void timeMake(void)
 {

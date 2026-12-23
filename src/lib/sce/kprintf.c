@@ -1,3 +1,4 @@
+#include "../../../include/ps2regs.h"
 #include "include/syscall.h"
 
 int kputchar(int c)
@@ -5,11 +6,11 @@ int kputchar(int c)
 	int busy, result;
 
 	do {
-		busy = *(volatile unsigned int *)0x1000f130 & 0x8000;
+		busy = *(volatile unsigned int *)EE_SIO_ISR & 0x8000;
 		PAD_SHORT_LOOP(busy);
 		result = c;
 	} while (busy);
-	*(volatile unsigned char *)0x1000f180 = c;
+	*(volatile unsigned char *)EE_SIO_TXFIFO = c;
 	return result;
 }
 

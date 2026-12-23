@@ -1,0 +1,46 @@
+#ifndef PS2REGS_H
+#define PS2REGS_H
+
+/* Physical addresses of the Emotion Engine hardware registers and of its scratchpad. */
+
+enum Ps2Address {
+    EE_SCRATCHPAD = 0x70000000,
+
+    EE_TIMER0_COUNT = 0x10000000,
+    EE_TIMER0_MODE = 0x10000010,
+    EE_TIMER1_COUNT = 0x10000800,
+    EE_TIMER1_MODE = 0x10000810,
+
+    EE_GIF_CTRL = 0x10003000,
+    EE_VIF0_FBRST = 0x10003810,
+    EE_VIF0_ERR = 0x10003820,
+    EE_VIF0_MARK = 0x10003830,
+    EE_VIF1_STAT = 0x10003c00,
+    EE_VIF1_FBRST = 0x10003c10,
+    EE_VIF1_ERR = 0x10003c20,
+    EE_VIF0_FIFO = 0x10004000,
+    EE_VIF1_FIFO = 0x10005000,
+
+    EE_D1_CHCR = 0x10009000,
+    EE_D2_CHCR = 0x1000a000,
+    EE_D2_MADR = 0x1000a010,
+    EE_D2_QWC = 0x1000a020,
+    EE_D5_CHCR = 0x1000c000,
+
+    EE_D_CTRL = 0x1000e000,
+    EE_D_STAT = 0x1000e010,
+    EE_D_PCR = 0x1000e020,
+    EE_D_SQWC = 0x1000e030,
+    EE_D_RBSR = 0x1000e040,
+    EE_D_RBOR = 0x1000e050,
+
+    EE_INTC_STAT = 0x1000f000,
+    EE_SIO_ISR = 0x1000f130,
+    EE_SIO_TXFIFO = 0x1000f180,
+    EE_D_ENABLEW = 0x1000f590,
+
+    EE_GS_CSR = 0x12001000,
+    EE_GS_BUSDIR = 0x12001040
+};
+
+#endif

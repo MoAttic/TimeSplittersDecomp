@@ -1,3 +1,4 @@
+#include "../../../include/ps2regs.h"
 struct gs_params {
 	short interlace;
 	short video;
@@ -81,13 +82,13 @@ void sceGsResetPath(void)
 	register volatile unsigned int *gif __asm__("$3");
 	register unsigned int control __asm__("$4") = 0;
 
-	*(volatile unsigned int *)0x10003c10 = 1;
-	*(volatile unsigned int *)0x10003c20 = 2;
+	*(volatile unsigned int *)EE_VIF1_FBRST = 1;
+	*(volatile unsigned int *)EE_VIF1_ERR = 2;
 	__asm__ volatile(".set push\n\t.set arch=r5900\n\t.set noreorder\n\tsync\n\t"
 		"cfc2 %0,$vi28\n\tori %0,%0,0x200\n\tctc2 %0,$vi28\n\tsync.p\n\t.set pop"
 		: "+r"(control) : : "memory");
 	data = init_vif_regs;
-	fifo = (volatile quadword *)0x10005000;
+	fifo = (volatile quadword *)EE_VIF1_FIFO;
 	__asm__("" : "+r"(data), "+r"(fifo));
 	__asm__ volatile(".set push\n\t.set arch=r5900\n\tlq $4,0(%2)\n\t"
 		"lui %0,0x1000\n\tori %0,%0,0x3000\n\tsq $4,0(%1)\n\t"
@@ -360,7 +361,7 @@ int sceGsSyncV(void)
 	if (!params->mode) {
 		VSync();
 		if (params->interlace == 1)
-			return (*(volatile unsigned long long *)0x12001000 >> 13) & 1;
+			return (*(volatile unsigned long long *)EE_GS_CSR >> 13) & 1;
 	} else {
 		long long field = (VSync2() >> 13) & 1;
 		if (params->interlace == 1)
@@ -1003,18 +1004,18 @@ int sceGsPutDrawEnv(const unsigned long long *env)
 	unsigned int spins = 0;
 	unsigned int address = (unsigned int)env;
 
-	while (*(volatile unsigned int *)0x1000a000 & 0x100) {
+	while (*(volatile unsigned int *)EE_D2_CHCR & 0x100) {
 		if (spins++ > 0x1000000) {
 			printf(drawTimeout);
 			return -1;
 		}
 	}
-	*(volatile unsigned int *)0x1000a020 = (int)(*env & 0x7fff) + 1;
+	*(volatile unsigned int *)EE_D2_QWC = (int)(*env & 0x7fff) + 1;
 	if ((address & 0x70000000) == 0x70000000)
-		*(volatile unsigned int *)0x1000a010 = (address & 0xfffffff) | 0x80000000;
+		*(volatile unsigned int *)EE_D2_MADR = (address & 0xfffffff) | 0x80000000;
 	else
-		*(volatile unsigned int *)0x1000a010 = address & 0xfffffff;
-	*(volatile unsigned int *)0x1000a000 = 0x101;
+		*(volatile unsigned int *)EE_D2_MADR = address & 0xfffffff;
+	*(volatile unsigned int *)EE_D2_CHCR = 0x101;
 	return 0;
 }
 

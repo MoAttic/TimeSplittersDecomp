@@ -1,3 +1,4 @@
+#include "../../../include/ps2regs.h"
 #include "include/syscall.h"
 
 struct channel {
@@ -50,7 +51,7 @@ extern int sceDmaPutEnv(struct environment *env);
 int sceDmaReset(int enable)
 {
 	struct environment env;
-	volatile unsigned int *control = (volatile unsigned int *)0x1000e000;
+	volatile unsigned int *control = (volatile unsigned int *)EE_D_CTRL;
 	register volatile unsigned int *status __asm__("$3");
 	unsigned int previous = *control & 1;
 	int i;
@@ -67,7 +68,7 @@ int sceDmaReset(int enable)
 			regs[16] = 0;
 		}
 	}
-	status = (volatile unsigned int *)0x1000e010;
+	status = (volatile unsigned int *)EE_D_STAT;
 	*status = 0xff1f;
 	*status &= 0xff1f0000;
 	memclr((unsigned char *)&env, sizeof(env));
@@ -114,11 +115,11 @@ __asm__(COPY_PAIR(ldl) COPY_PAIR(ldr) COPY_PAIR(sdl) COPY_PAIR(sdr));
 
 int sceDmaPutEnv(struct environment *env)
 {
-	unsigned int control = *(volatile unsigned int *)0x1000e000;
-	unsigned int priority = *(volatile unsigned int *)0x1000e020;
-	unsigned int skip = *(volatile unsigned int *)0x1000e030;
-	register unsigned int base __asm__("$6") = *(volatile unsigned int *)0x1000e050;
-	unsigned int size = *(volatile unsigned int *)0x1000e040;
+	unsigned int control = *(volatile unsigned int *)EE_D_CTRL;
+	unsigned int priority = *(volatile unsigned int *)EE_D_PCR;
+	unsigned int skip = *(volatile unsigned int *)EE_D_SQWC;
+	register unsigned int base __asm__("$6") = *(volatile unsigned int *)EE_D_RBOR;
+	unsigned int size = *(volatile unsigned int *)EE_D_RBSR;
 
 	if (env->stall_source >= 10)
 		return -1;
@@ -140,12 +141,12 @@ int sceDmaPutEnv(struct environment *env)
 	priority = ((unsigned int)env->priority << 16) | env->enabled;
 	skip = ((unsigned int)env->transfer << 16) | env->skip;
 	size = env->ring_size;
-	*(volatile unsigned int *)0x1000e000 = control;
-	*(volatile unsigned int *)0x1000e020 = priority;
-	*(volatile unsigned int *)0x1000e030 = skip;
+	*(volatile unsigned int *)EE_D_CTRL = control;
+	*(volatile unsigned int *)EE_D_PCR = priority;
+	*(volatile unsigned int *)EE_D_SQWC = skip;
 	base = env->ring_base;
-	*(volatile unsigned int *)0x1000e050 = base;
-	*(volatile unsigned int *)0x1000e040 = size;
+	*(volatile unsigned int *)EE_D_RBOR = base;
+	*(volatile unsigned int *)EE_D_RBSR = size;
 	sceDmaCurrentEnv = *env;
 	__asm__ volatile("" ::: "memory");
 	return 0;

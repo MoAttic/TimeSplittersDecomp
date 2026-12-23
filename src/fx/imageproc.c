@@ -49,7 +49,7 @@ void ipSetScreenAsTexture(int page)
 {
 	unsigned int *p = (unsigned int *)memdbAlloc(112);
 	unsigned long val;
-	((unsigned char *)gfxtag)[3] = 48;
+	gfxtag->id = 48;
 	*p = 0x6c068000;
 	gfxtag->next = (unsigned int)p;
 	p++;
@@ -166,7 +166,7 @@ void ipViewZB(void)
 void ipInvertScreen(void)
 {
 	unsigned int *p = (unsigned int *)memdbAlloc(48);
-	((unsigned char *)gfxtag)[3] = 48;
+	gfxtag->id = 48;
 	*p = 0x6c028000U;
 	gfxtag->next = (unsigned int)p;
 	p++;

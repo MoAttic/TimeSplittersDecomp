@@ -505,7 +505,7 @@ static inline void drawWaveQuad(int *v)
 	register WaveTag *dma __asm__("$5");
 	int k;
 	out = memdbAlloc(224);
-	((unsigned char *)gfxtag)[3] = 48;
+	gfxtag->id = 48;
 	*out = 0x6c0d8000;
 	dma = gfxtag;
 	dma->next = (unsigned int)out;

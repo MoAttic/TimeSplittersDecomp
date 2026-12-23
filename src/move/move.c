@@ -649,7 +649,8 @@ int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float r
 }
 
 typedef struct {
-    u16 qwc, flags;
+    u16 qwc;
+    u8 pad2, id;
     u32 *next;
     u32 pad[2];
 } MoveTag;
@@ -664,7 +665,7 @@ void moveCylGfx(float x, float y, float z, float height, float radius) {
     u32 *p = memdbAlloc(784);
     int i;
     dlSetClipTag(0);
-    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->id = 48;
     gfxtag->next = p;
     gfxtag->qwc = 49;
     gfxtag++;
