@@ -2,7 +2,6 @@
 unsigned long long newrndseedval __attribute__((section(".sdata"))) = 0x21454a53ULL;
 int rndcount __attribute__((section(".sdata"))) = 0;
 
-extern unsigned int newrnd2(void);
 
 /**
  * Advances the 64 bit generator and returns the next value. Uses inline assembly for the multiply.

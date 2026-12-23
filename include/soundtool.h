@@ -3,6 +3,18 @@
 
 
 #include "types.h"
+
+typedef struct {
+    char *name;
+    char *fname;
+    short adsr[5];
+    u16 pitch;
+    u16 vol;
+    u16 flags;
+    int unk24;
+    int unk28;
+    int len;
+} SoundDef;
 void calcPitches(void);
 void setcursound(int s);
 void sounddataSave(void);

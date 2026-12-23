@@ -81,4 +81,10 @@ extern ZoomPlayer *currentplayer;
 extern int editlevel;
 extern StartLabel disp_padactstart[];
 extern float tilerotang[];
+
+extern unsigned int editflags;
+extern unsigned char lighttype;
+extern unsigned char lightphase;
+extern char countFmt[], noCount[];
+
 #endif

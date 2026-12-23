@@ -670,10 +670,6 @@ void padLinkTileSetPads(void) {
 
 
 
-typedef struct {
-    short extref;
-    u16 mask;
-} Plug;
 
 typedef struct {
     int flags, from, to;
@@ -681,7 +677,6 @@ typedef struct {
     int spare;
 } TileLink;
 
-extern Plug *tileplugpads[];
 void matrixVecMul(float *, float *);
 
 /**

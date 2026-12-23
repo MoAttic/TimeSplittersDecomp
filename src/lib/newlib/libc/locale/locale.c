@@ -8,7 +8,7 @@ struct lconv;
 
 extern struct _reent *_impure_ptr __attribute__((section(".data")));
 
-extern int strcmp(const char *, const char *);
+#include "../../../../../include/mm_files.h"
 
 /* The locale strings follow lconv even when split into a second input section. */
 __asm__(".set locale_empty,lconv+48\n.set locale_c,lconv+64");

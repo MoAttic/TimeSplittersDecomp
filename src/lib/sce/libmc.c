@@ -38,13 +38,12 @@ struct file_info {
 	char name[32];
 };
 
-extern void FlushCache(int mode);
+#include "../../../include/game_libc.h"
 extern int *typeAddr __attribute__((section(".bss")));
 extern int *freeAddr __attribute__((section(".bss")));
 extern int *formAddr __attribute__((section(".bss")));
 
-extern void sceSifInitRpc(int mode);
-extern int sceSifBindRpc(struct client *client, int id, int mode);
+#include "../../../include/sifrpc.h"
 
 int sceMcInit(void)
 {
@@ -303,7 +302,6 @@ int sceMcWrite(int fd, const char *buffer, int size)
 	}
 }
 
-extern int sceSifCheckStatRpc(struct client *client);
 
 /* Form the command address while saving its callee-saved register. */
 __asm__(".macro sd saved,slot\n.purgem sd\n"
@@ -444,8 +442,7 @@ int sceMcGetDir(int port, int slot, const char *path, int flags, int count, void
 	return sendCommand(13, &sifParamFname, sizeof(sifParamFname));
 }
 
-extern unsigned int strlen(const char *text);
-extern void *memcpy(void *dst, const void *src, unsigned int size);
+#include "../../../include/mm_files.h"
 
 void mceStorePwd(void *arg)
 {

@@ -1,21 +1,10 @@
 /* TimeSplitters (USA) v2.00, game/stats.c. */
 #include "../../include/boss.h"
-typedef struct {
-    float vals[69];
-    float gunstats[33][5];
-    float charstats[14][6];
-    int streak;
-    float times[20];
-    int cursor;
-    int chain;
-    float last;
-} PlayerStats;
 #include "../../include/enemy.h"
 #include "../../include/stats_layout.h"
 #include "../../include/stats.h"
 #include "../../include/game.h"
 #include "../../include/lv.h"
-extern PlayerStats matchstats[14];
 
 
 
@@ -366,7 +355,7 @@ void statsSetChar(int, int, int, float);
 
 
 
-extern int *languages[];
+#include "../../include/challenge.h"
 int gameGetRankTeam(int team);
 unsigned int newrnd(void);
 #ifdef VERSION_US_1_1

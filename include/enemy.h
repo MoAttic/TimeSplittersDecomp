@@ -76,4 +76,9 @@ extern EnemySpawn weaponspawn[];
 extern int story_state1;
 extern char enemyStateNames[][8] __asm__("totactivespawnedchars+72");
 extern char enemyLongStateNames[][16] __asm__("enemyFwdVec-304");
+
+extern Enemy *chr[];
+extern NLink *levellinks;
+extern PadExtra *levelpadsextra;
+
 #endif

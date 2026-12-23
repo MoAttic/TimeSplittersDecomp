@@ -10,8 +10,7 @@ void DPRINT(const char *fmt, ...)
 	sceArgs(__builtin_next_arg(fmt));
 }
 
-extern void sceSifInitRpc(int mode);
-extern int sceSifBindRpc(void *client, int id, int mode);
+#include "../../../include/sifrpc.h"
 
 static inline void bindPort(char *client, int id)
 {

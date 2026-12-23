@@ -6,12 +6,10 @@ static char cd[64] __attribute__((section(".bss"))) = {0};
 struct exec_data;
 
 extern int _bind_check __attribute__((section(".data")));
-extern int _sceSifLoadModule(const char *path, int arg_len, const char *args, int mode);
-extern int _sceSifLoadElfPart(const char *path, const char *part, struct exec_data *data, int mode);
 
 #include "include/syscall.h"
 
-extern int sceSifBindRpc(void *client, int id, int mode);
+#include "../../../include/sifrpc.h"
 
 /* The EE reads the bind flag through a temporary high half while saving
    the register that will hold that address across RPC calls. */
@@ -48,7 +46,7 @@ int sceSifLoadFileReset(void)
 	return 0;
 }
 
-extern void *memcpy(void *dst, const void *src, unsigned int length);
+#include "../../../include/game_libc.h"
 
 struct load_request {
 	int length;

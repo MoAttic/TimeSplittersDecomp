@@ -45,9 +45,8 @@ struct iob *get_iob(int fd)
 	return &_iob[fd];
 }
 
-extern void sceSifInitRpc(int mode);
-extern int sceSifBindRpc(void *client, int id, int mode);
-extern void sceSifWriteBackDCache(void *data, int size);
+#include "../../../include/sifrpc.h"
+#include "../../../include/sifcmd.h"
 
 int sceFsInit(void)
 {
@@ -371,7 +370,6 @@ failed:
 	}
 }
 
-extern int sceSifCheckStatRpc(void *client);
 
 int sceIoctl(int fd, int command, int *result)
 {

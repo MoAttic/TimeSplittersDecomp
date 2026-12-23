@@ -3,6 +3,11 @@
 
 #include "signon_layout.h"
 
+typedef struct {
+	int slot;
+	int fileid;
+} SignonInfo;
+
 void playerprefsNew(PlayerPrefs *prefs);
 int signonFileGetFree(Signon *s);
 int signonFileGetName(Signon *s, const char *name);
@@ -37,4 +42,7 @@ extern int signonGet(int idx);
 extern SignonGameParms curgameparms;
 extern int tickframenum;
 extern Signon *signonarray;
+
+extern SignonInfo signoninfo[144];
+
 #endif

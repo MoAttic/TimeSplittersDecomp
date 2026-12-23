@@ -11,7 +11,7 @@ unsigned char *memBuffer __attribute__((section(".sdata"))) = 0;
 int memBufferSize __attribute__((section(".sdata"))) = 0;
 #include "../../include/boss.h"
 #include "../../include/libgcc2.h"
-extern void *memset(void *s, int c, unsigned int n);
+#include "../../include/fx.h"
 
 void memRestart(void);
 

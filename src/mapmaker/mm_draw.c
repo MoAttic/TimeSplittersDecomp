@@ -3,7 +3,6 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mm_draw.c. */
 #include "../../include/bg.h"
 extern MmWindow window;
-extern u8 mapname[32];
 extern u8 mapdesc[128];
 extern char *button_text[5];
 #include "../../include/boss.h"
@@ -676,7 +675,6 @@ void mmDrawLevelBox(void) {
 
 
 
-extern char **languages[];
 void zoomboxDraw(int x1, int y1, int x2, int y2, int fill, int border);
 
 /**

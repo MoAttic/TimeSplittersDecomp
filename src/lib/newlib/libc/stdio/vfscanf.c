@@ -33,10 +33,7 @@ typedef struct {
 extern unsigned int fread(void *, unsigned int, unsigned int, FILE *);
 extern int ungetc(int, FILE *);
 extern int __srefill(FILE *);
-extern long strtol(const char *, char **, int);
-extern unsigned long strtoul(const char *, char **, int);
-extern double atof(const char *);
-extern const unsigned char _ctype_[];
+#include "../../../../../include/libc_stdlib.h"
 #define isspace(c) ((_ctype_ + 1)[c] & 8)
 #define isupper(c) ((_ctype_ + 1)[c] & 1)
 #define BUF (MAXEXP + MAXFRACT + 3)

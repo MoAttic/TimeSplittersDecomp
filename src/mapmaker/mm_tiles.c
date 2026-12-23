@@ -4,7 +4,7 @@
 #include "../../include/game_libc.h"
 #include "../../include/mem.h"
 
-extern void *memset(void *s, int c, unsigned int n);
+#include "../../include/fx.h"
 
 TileCell *tiles[21] __attribute__((section(".data"))) = {0};
 int numtiles __attribute__((section(".sdata"))) = 0;

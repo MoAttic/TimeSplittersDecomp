@@ -1,21 +1,4 @@
 #include "../../include/textbox.h" /* TimeSplitters (USA) v2.00, front/textbox.c. */
-typedef struct {
-	int x;
-	int y;
-	int w;
-	int h;
-	int unk10;
-	int unk14;
-	int len;
-	unsigned char *chartab;
-	int gridx;
-	int gridy;
-	int cx;
-	int cy;
-	unsigned char *buf;
-	int maxlen;
-	int unk38;
-} StringEdit;
 #include "../../include/boss.h"
 typedef struct {
 	int x0, x1, xc, w, hw;
@@ -24,7 +7,6 @@ typedef struct {
 
 extern Window window;
 extern StringEdit *textbox;
-extern StringEdit tbinfo[4];
 
 #ifdef VERSION_US_2_0
 __asm__(
@@ -61,9 +43,9 @@ int joyNewBut(int idx);
 void soundStart(int id, int arg);
 int textSelect(int font);
 int textWidth(char *text);
-extern int specialcharcol[4], specialcharw[4];
 extern unsigned char fontflags, flashalpha;
-extern int tickframenum, framenum;
+#include "../../include/gui.h"
+#include "../../include/timer.h"
 extern unsigned int menuitem_fgcol, menuitem_bgcol;
 #ifdef VERSION_US_1_1
 __asm__(".set editCursor, textbox - 36");

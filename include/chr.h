@@ -5,6 +5,16 @@
 
 #include "chr_layout.h"
 
+typedef struct {
+    int unk0;
+    int colour;
+} CnTeam;
+
+typedef struct {
+    int unk0;
+    unsigned int col;
+} ChrTeamCol;
+
 extern float fbbMax[], fbbMin[];
 extern float fpcMax[], fpcMin[];
 extern float boundsMinT[], boundsMaxT[];

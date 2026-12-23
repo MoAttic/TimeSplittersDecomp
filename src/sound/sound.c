@@ -37,7 +37,6 @@ typedef struct {
 } DelaySound;
 
 
-extern u8 sounds[];
 
 
 void soundRestart(void);

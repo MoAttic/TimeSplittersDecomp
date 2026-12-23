@@ -277,16 +277,9 @@ typedef struct {
 } FontExtra;
 
 #ifndef VERSION_US_1_1
-typedef struct {
-	unsigned char x;
-	unsigned char w;
-	unsigned char h;
-	unsigned char ch;
-} CapsInfo;
 
 
 
-extern CapsInfo capsinfo[];
 #endif
 
 /**

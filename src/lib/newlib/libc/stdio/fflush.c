@@ -5,8 +5,8 @@ struct FflushReent;
 
 
 extern struct FflushReent *_impure_ptr __attribute__((section(".data")));
-extern int _fwalk(struct FflushReent *r, int (*fn)(FILE *));
-extern void __sinit(struct FflushReent *r);
+#include "../../../../../include/menu.h"
+#include "../../../../../include/findfp.h"
 
 int fflush(FILE *fp)
 {

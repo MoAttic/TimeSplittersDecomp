@@ -2,8 +2,7 @@
 #include "../../include/music_layout.h"
 #include "../../include/front_mpg.h"
 #include "../../include/lv.h"
-extern int streamRpc(int cmd, int arg);
-extern int streamRpcInit(void);
+#include "../../include/streamrpc.h"
 #include "../../include/sprintf.h"
 extern MusicGameVar gv_playmusic;
 

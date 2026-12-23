@@ -1,8 +1,4 @@
 #include "../../include/frontred.h" /* TimeSplitters (USA) v2.00, front/frontred.c. */
-typedef struct {
-	const char *name;
-	int lvl;
-} LevelEntry;
 #include "../../include/boss.h"
 typedef struct {
 	int x0, x1, xc, w, hw;
@@ -16,7 +12,6 @@ extern void textPrint(int *x, int *y, const char *str, unsigned int col);
 
 
 
-extern LevelEntry levels[6];
 
 
 #ifdef VERSION_US_1_1

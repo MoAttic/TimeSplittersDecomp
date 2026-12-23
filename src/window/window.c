@@ -136,8 +136,8 @@ typedef struct {
 	unsigned int reserved[2];
 } DmaTag;
 
-extern DmaTag *gfxtag;
-extern void *memdbAlloc(int size);
+#include "../../include/blastring.h"
+#include "../../include/memdb.h"
 
 /**
  * Queues the display list packet that sets the window clip and center.

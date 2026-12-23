@@ -1,6 +1,25 @@
 #ifndef TEXTBOX_H
 #define TEXTBOX_H
 
+
+
+typedef struct {
+	int x;
+	int y;
+	int w;
+	int h;
+	int unk10;
+	int unk14;
+	int len;
+	unsigned char *chartab;
+	int gridx;
+	int gridy;
+	int cx;
+	int cy;
+	unsigned char *buf;
+	int maxlen;
+	int unk38;
+} StringEdit;
 void stringeditDraw(int idx, void *page, int active);
 void stringeditTick(int idx);
 void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int, int x, int y);
@@ -18,4 +37,7 @@ extern unsigned char chartab2[56];
 #if !(defined(VERSION_US_1_1))
 extern char **languages[];
 #endif
+
+extern StringEdit tbinfo[4];
+
 #endif

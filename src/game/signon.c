@@ -32,18 +32,11 @@ typedef struct {
 
 
 
-typedef struct {
-	int slot;
-	int fileid;
-} SignonInfo;
 
 extern GVDisp disp_yesno[];
-extern int rtcGetTime(void);
+#include "../../include/mm_files.h"
 
-extern void *memset(void *s, int c, unsigned int n);
-
-
-extern int strcmp(const char *lhs, const char *rhs);
+#include "../../include/fx.h"
 
 
 
@@ -53,7 +46,8 @@ extern int strcmp(const char *lhs, const char *rhs);
 
 
 
-extern SignonInfo signoninfo[144];
+
+
 
 /**
  * Fills a player preferences record with default values.

@@ -4,7 +4,7 @@ typedef char *va_list;
 #include "../../../../../include/vsprintf_layout.h"
 
 extern int *_impure_ptr __attribute__((section(".data")));
-extern int vfprintf(VsprintfFILE *fp, const char *fmt, va_list ap);
+#include "../../../../../include/vfprintf.h"
 
 int vsprintf(char *str, const char *fmt, va_list ap)
 {

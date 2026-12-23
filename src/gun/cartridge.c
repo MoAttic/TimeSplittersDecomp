@@ -7,7 +7,7 @@ void obInstSetAnim(void *, int, float);
 void matrixRotZXY(float *, float, float, float);
 void sceVu0MulMatrix(float *, float *, float *);
 
-extern void *memset(void *s, int c, unsigned int n);
+#include "../../include/fx.h"
 extern void propDelete(void *prop);
 
 CartridgeGroup cartridge_groups[1] __attribute__((section(".data"))) = {{0}};

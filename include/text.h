@@ -1,6 +1,14 @@
 #ifndef TEXT_H
 #define TEXT_H
 
+
+
+typedef struct {
+	unsigned char x;
+	unsigned char w;
+	unsigned char h;
+	unsigned char ch;
+} CapsInfo;
 void textPreload(void);
 void textRestart(void);
 void textReset(void);
@@ -49,4 +57,7 @@ extern char *s_font09;
 extern char *s_squarefont;
 extern char *s_itckabelfont;
 extern unsigned char fontflags;
+
+extern CapsInfo capsinfo[];
+
 #endif

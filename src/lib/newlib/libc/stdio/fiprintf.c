@@ -4,7 +4,7 @@ typedef char *va_list;
 #define va_start(ap, last) ((ap) = (char *)__builtin_next_arg(last) - 48)
 #define va_end(ap)
 
-extern int vfiprintf(void *fp, const char *fmt, va_list ap);
+#include "../../../../../include/vfprintf.h"
 
 int fiprintf(void *fp, const char *fmt, ...)
 {

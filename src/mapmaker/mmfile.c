@@ -6,9 +6,8 @@
 #include "../../include/lv.h"
 #include "../../include/mem.h"
 
-extern void preloadAddFile(const char *name, void *arg);
-extern void *memset(void *s, int c, unsigned int n);
-extern FilePreloadReq *preloadGetFile(const char *name);
+#include "../../include/preload.h"
+#include "../../include/fx.h"
 
 
 

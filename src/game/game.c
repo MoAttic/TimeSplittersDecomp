@@ -64,15 +64,6 @@ RankEntry ranktableteam[54] __attribute__((section(".bss")));
 RankEntry ranktablechr[54] __attribute__((section(".bss")));
 GameGameParms deferedgameparms __attribute__((section(".bss")));
 
-typedef struct {
-#ifdef VERSION_US_1_1
-    char *name;
-#else
-    short textid;
-    short pad;
-#endif
-    int colour;
-} TeamName;
 
 extern TeamName teamNames[];
 
@@ -710,10 +701,6 @@ void knockoutSetup(void) {
 }
 
 
-typedef struct {
-    int pad;
-    BagProp *prop;
-} BagSpawn;
 
 extern BagSpawn bagspawn[];
 

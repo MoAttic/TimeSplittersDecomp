@@ -5,7 +5,7 @@
 extern volatile int ncmd_semid __attribute__((section(".data")));
 extern volatile int c_cb_sem __attribute__((section(".data")));
 extern int scmd_semid __attribute__((section(".data")));
-extern void sceSifWriteBackDCache(void *data, int size);
+#include "../../../include/sifcmd.h"
 extern int CD_debug __attribute__((section(".data")));
 
 typedef void (*callback)(int);
@@ -15,8 +15,6 @@ extern callback sceCdCbfunc __attribute__((section(".data")));
 extern volatile int sceCdCbfunc_num __attribute__((section(".data")));
 extern int stm_status __attribute__((section(".data")));
 extern struct read_mode dum_mode __attribute__((section(".data")));
-extern int sceCdSync(int mode);
-extern int sceCdStream(unsigned int start, unsigned int size, void *buf, int cmd, struct read_mode *mode);
 
 callback sceCdCallback(callback func)
 {
@@ -326,8 +324,7 @@ int sceCdPosToInt(const unsigned char *pos)
 }
 
 #include "include/syscall.h"
-extern void sceSifInitRpc(int mode);
-extern int sceSifBindRpc(void *client, int id, int mode);
+#include "../../../include/sifrpc.h"
 extern int _icmd_bind __attribute__((section(".data")));
 extern int func_num __attribute__((section(".bss")));
 __asm__("powerError = syncText - 368");
@@ -584,8 +581,6 @@ finish:
 __asm__(".purgem save_search\n.purgem path_add");
 #include "include/syscall.h"
 
-extern void sceSifInitRpc(int mode);
-extern int sceSifBindRpc(void *client, int id, int mode);
 __asm__("nBusy = syncText - 224");
 __asm__("nError = syncText - 184");
 __asm__("sBusy = syncText + 32");
@@ -1170,7 +1165,6 @@ int sceCdPause(void)
 	return 1;
 }
 
-extern int sceSifCheckStatRpc(void *client);
 
 #ifdef VERSION_EU
 __asm__("syncText = cdStrings + 408");

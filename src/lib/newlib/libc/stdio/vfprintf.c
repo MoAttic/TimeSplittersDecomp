@@ -5,8 +5,8 @@ struct VfprintfReent;
 #include "../../../../../include/vfprintf.h"
 
 extern struct VfprintfReent *_impure_ptr __attribute__((section(".data")));
-extern void __sinit(struct VfprintfReent *r);
-extern int fflush(VfprintfFILE *fp);
+#include "../../../../../include/findfp.h"
+#include "../../../../../include/libc_stdio.h"
 
 struct uio {
 	void *iov;
@@ -14,7 +14,7 @@ struct uio {
 	int residual;
 };
 
-extern int __sfvwrite(VfprintfFILE *fp, struct uio *uio);
+#include "../../../../../include/fvwrite.h"
 
 #if defined(OBJECT_0) && !defined(VERSION_US_1_1)
 #ifdef VERSION_US_2_0
@@ -136,9 +136,8 @@ typedef char *va_list;
 #define va_arg(a, t) (*(t *)((a += 8) - 8))
 
 extern int __mb_cur_max __attribute__((section(".data")));
-extern int _mbtowc_r(struct VfprintfReent *, wchar_t *, const char *, size_t, int *);
-extern void *memchr(const void *, int, size_t);
-extern size_t strlen(const char *);
+#include "../../../../../include/libc_stdlib.h"
+#include "../../../../../include/mm_files.h"
 typedef unsigned long u_long;
 typedef unsigned short u_short;
 typedef unsigned int u_int;
@@ -152,7 +151,6 @@ struct __siov {
 #define __SRW 16
 #define __sferror(fp) ((fp)->flags & 64)
 #define cantwrite(fp) ((!((fp)->flags & __SWR) || !(fp)->base) && __swsetup(fp))
-extern int __swsetup(VfprintfFILE *);
 
 /*
  * Macros for converting digits to letters and vice versa
@@ -748,7 +746,7 @@ error:
 	return (__sferror(fp) ? EOF : ret);
 }
 #if !defined(OBJECT_0) || defined(VERSION_US_1_1)
-extern char *_dtoa_r(struct VfprintfReent *, double, int, int, int *, int *, char **);
+#include "../../../../../include/dtoa.h"
 
 char *cvt(struct VfprintfReent *r, double value, int digits, int flags, char *sign,
 		int *decimal, int format, int *length)

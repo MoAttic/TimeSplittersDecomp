@@ -1,6 +1,6 @@
 struct _reent { int _errno; };
 extern int errno __attribute__((section(".bss")));
-extern int fstat(int fd, void *pstat);
+#include "../../../../../include/glue.h"
 
 int _fstat_r(struct _reent *ptr, int fd, void *pstat)
 {

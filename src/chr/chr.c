@@ -981,10 +981,6 @@ __asm__(".pushsection .rodata,\"a\"\n.p2align 4\n.popsection");
 
 
 
-typedef struct {
-    int unk0;
-    int colour;
-} CnTeam;
 
 
 extern CnPad *levelpads;
@@ -1494,10 +1490,6 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.0624_0630.s\"");
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.01c4_01d0.s\"");
 #endif
 
-typedef struct {
-    int unk0;
-    unsigned int col;
-} ChrTeamCol;
 
 extern ChrTeamCol teamdata[];
 

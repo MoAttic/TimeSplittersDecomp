@@ -9,7 +9,7 @@ struct _reent {
 };
 
 extern struct _reent *_impure_ptr __attribute__((section(".data")));
-extern void *_malloc_r(struct _reent *r, unsigned int size);
+#include "../../../../../include/mallocr.h"
 
 int _init_signal_r(struct _reent *r)
 {

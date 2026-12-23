@@ -2,6 +2,22 @@
 #define INGAME_H
 
 #include "ingame_layout.h"
+#include "types.h"
+
+typedef struct {
+    u16 unk0;
+    s16 unk2;
+    u16 cur;
+    u16 prev;
+    u16 flags;
+    u16 tabTimer;
+    IgmItem *items[10];
+    IgmItem *pending[10];
+} IgmParms;
+
+typedef struct {
+    int values[19];
+} SavedControls;
 
 void topmenuTick(MenuPage *page);
 void topmenuGfx(MenuPage *page);
@@ -119,4 +135,8 @@ extern s16 topmenus[];
 extern RankChr *chrinfo;
 extern u8 flashalpha;
 extern ControlItem *highlightitem[];
+
+extern IgmParms igmparms[4];
+extern SavedControls savecustomcontrols[];
+
 #endif

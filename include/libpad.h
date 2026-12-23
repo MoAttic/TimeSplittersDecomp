@@ -36,4 +36,9 @@ int scePadGetModVersion(void);
 
 extern char padsif[];
 extern int buffer[32];
+
+extern const char padStrings[];
+extern const char alignmentError[];
+extern const char *PadStateStr[], *ReqStateStr[];
+
 #endif

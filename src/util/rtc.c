@@ -1,6 +1,6 @@
 #include "../../include/rtc.h"
-extern int sceCdReadClock(unsigned char *clock);
-extern void sceScfGetLocalTimefromRTC(unsigned char *clock);
+#include "../../include/eecdvd.h"
+#include "../../include/libscf.h"
 #include "../../include/sprintf.h"
 
 /**

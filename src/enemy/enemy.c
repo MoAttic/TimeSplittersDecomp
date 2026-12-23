@@ -199,7 +199,6 @@ void enemyPreload(void) {
     }
 }
 
-extern Enemy *chr[];
 /* The EE passes coordinates in floating point registers independently of the integer arguments. */
 Enemy *chrNewAt(int type, int head, int alt, int idx, float x, float y, float z, float angle,
                 int pad, int bbox) __asm__("chrNew");
@@ -1593,7 +1592,6 @@ __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0108_0110.s\"");
 #endif
 
 #define NPADS ((NPad *)levelpads)
-extern NLink *levellinks;
 int routeCalc(int from, int to, int *out, int max);
 int hallrouteCalc(int from, int to, int *out, int max);
 int findNextPad(int *pad) {
@@ -3590,7 +3588,6 @@ void findweapon(Enemy *e) {
     }
 }
 
-extern PadExtra *levelpadsextra;
 unsigned int newrnd(void);
 int campingPad(int pad);
 Enemy *selectWeaponPad(Enemy *e) {

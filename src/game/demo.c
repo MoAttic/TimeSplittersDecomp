@@ -1,13 +1,13 @@
 #include "../../include/demo.h"
 #include "../../include/demo_layout.h"
 #include "../../include/libgcc2.h"
-extern int *memAlloc(int size, int flags);
+#include "../../include/mem.h"
 #include "../../include/misc.h"
-extern void *memset(void *p, int c, int n);
+#include "../../include/fx.h"
 
-extern int *fileLoad(char *name, int flags, int *size);
-extern void replayReset(int mode, int first, int *data, int size);
-extern void gameDeferedReset(DemoStart *start);
+#include "../../include/file.h"
+#include "../../include/joy.h"
+#include "../../include/game.h"
 
 static int *demoheader __attribute__((section(".sdata"))) = 0;
 

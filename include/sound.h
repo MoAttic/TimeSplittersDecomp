@@ -40,4 +40,7 @@ extern u8 scratchbuffer[];
 extern SoundEntry soundtab[] __asm__("sounds");
 extern int gv_playsound[];
 extern int tickframenum;
+
+extern u8 sounds[];
+
 #endif

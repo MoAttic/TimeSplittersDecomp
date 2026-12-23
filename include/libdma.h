@@ -1,6 +1,8 @@
 #ifndef LIBDMA_H
 #define LIBDMA_H
 
+
+#include "libdma_layout.h"
 struct channel;
 struct environment;
 
@@ -27,4 +29,8 @@ int sceDmaRestart(struct channel *chan);
 int sceDmaCallback(void);
 
 extern int isclr[10];
+
+extern struct channel *dch[10];
+extern unsigned char ststbl[10], stdtbl[10], mfdtbl[10];
+
 #endif

@@ -1,5 +1,5 @@
 #include "../../include/memdb.h"
-extern char *memAlloc(int size, int flags);
+#include "../../include/mem.h"
 
 int printfree __attribute__((section(".sdata"))) = 0;
 int buflen __attribute__((section(".sdata"))) = 0;

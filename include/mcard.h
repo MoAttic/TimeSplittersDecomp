@@ -1,6 +1,31 @@
 #ifndef MCARD_H
 #define MCARD_H
 
+
+
+typedef struct {
+	char Head[4];
+	unsigned short Reserv1;
+	unsigned short OffsLF;
+	unsigned int Reserv2;
+	unsigned int TransRate;
+	int BgColor[4][4];
+	float LightDir[3][4];
+	float LightColor[3][4];
+	float Ambient[4];
+	unsigned char TitleName[68];
+	unsigned char FNameNormal[64];
+	unsigned char FNameCopy[64];
+	unsigned char FNameDel[64];
+	unsigned char Reserve3[512];
+} sceMcIconSys;
+
+typedef struct {
+	char timestamps[16];
+	int size;
+	char attributes[12];
+	char name[32];
+} CardDirEntry;
 void makeIconSys(int type);
 int mcardIconClusters(int type);
 void mcardMake(void);
@@ -69,5 +94,10 @@ extern char write_filename[128];
 extern int write_len;
 extern int write_overwriteok;
 extern int write_seek;
+
+extern int port;
+extern int slot;
+extern sceMcIconSys mkdir_iconsys;
+extern CardDirEntry getdir_table[7];
 
 #endif

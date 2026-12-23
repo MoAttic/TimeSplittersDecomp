@@ -1,5 +1,5 @@
 #include "../../include/misc.h"
-extern int vsprintf(char *buf, char *fmt, char *ap);
+#include "../../include/libc_stdio.h"
 /**
  * Formats a message with printf rules into one shared buffer. Quirk: the result is overwritten by
  * the next call and holds at most 1024 characters.

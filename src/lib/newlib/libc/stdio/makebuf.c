@@ -31,9 +31,9 @@ typedef struct {
 #include "../../../../../include/glue.h"
 #include "../../../../../include/stdio.h"
 
-extern int _fstat_r(struct MakebufReent *r, int fd, void *st);
-extern void *_malloc_r(struct MakebufReent *r, unsigned int n);
-extern void _cleanup_r(struct MakebufReent *r);
+#include "../../../../../include/libc_reent.h"
+#include "../../../../../include/mallocr.h"
+#include "../../../../../include/findfp.h"
 
 void __smakebuf(FILE *fp)
 {

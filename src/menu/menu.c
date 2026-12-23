@@ -10,9 +10,8 @@
 
 
 
-extern void textSize(int *w, int *h, char *text);
-extern void textPrint(int *x, int *y, char *text, unsigned int rgba);
-extern void dlFillRectangle(int x1, int y1, int x2, int y2, unsigned int rgba);
+#include "../../include/text.h"
+#include "../../include/dl.h"
 
 
 Menu *menustack[10] = { 0 };

@@ -30,11 +30,11 @@ typedef struct {
 #include "../../../../../include/refill_layout.h"
 
 extern struct RefillReent *_impure_ptr __attribute__((section(".data")));
-extern void __sinit(struct RefillReent *r);
-extern void _free_r(struct RefillReent *r, void *p);
+#include "../../../../../include/findfp.h"
+#include "../../../../../include/mallocr.h"
 extern void __smakebuf(FILE *fp);
 extern int fflush(FILE *fp);
-extern int _fwalk(struct RefillReent *r, int (*fn)(FILE *));
+#include "../../../../../include/menu.h"
 
 static int lflush(FILE *fp)
 {

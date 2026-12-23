@@ -6,7 +6,6 @@ extern CursorType mmcursor;
 #include "../../include/boss.h"
 
 
-extern unsigned int editflags;
 extern DialogFrontState *front;
 
 
@@ -16,8 +15,6 @@ extern DialogFrontState *front;
 
 
 
-extern unsigned char lighttype;
-extern unsigned char lightphase;
 
 
 
@@ -833,7 +830,7 @@ void makebox(NtBox *box, short x, short y, short w, short h, unsigned short id,
 
 __asm__(".globl colourBackText\n.set colourBackText, mmcursor - 0x68");
 #else
-extern int *languages[];
+#include "../../include/challenge.h"
 
 #endif
 
@@ -1313,7 +1310,6 @@ __asm__(".set teamRows, teamdata - 8");
 void guiHGradient(int, int, int, int, int, int, int);
 int mmItemCount(int type);
 char *vafmt(char *, ...);
-extern char countFmt[], noCount[];
 #ifdef VERSION_EU
 #define MAIN_Y(y) ((y) + 16)
 #else

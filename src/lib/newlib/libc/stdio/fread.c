@@ -3,7 +3,7 @@ typedef struct {
 	int r;
 } FILE;
 
-extern void *memcpy(void *dst, const void *src, unsigned int n);
+#include "../../../../../include/game_libc.h"
 extern int __srefill(FILE *fp);
 
 unsigned int fread(void *buf, unsigned int size, unsigned int count, FILE *fp)

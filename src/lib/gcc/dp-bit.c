@@ -11,7 +11,6 @@ extern void __unpack_d(const double *value, parts *out);
 #define _fpadd_parts _fpadd_parts__002e32c0
 #endif
 
-extern parts *_fpadd_parts(parts *left, parts *right, parts *result);
 extern int __fpcmp_parts_d(parts *left, parts *right);
 
 static parts not_number __attribute__((section(".bss"))) = {0};

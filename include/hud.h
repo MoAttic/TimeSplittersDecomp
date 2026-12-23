@@ -5,6 +5,11 @@
 
 #include "hud_layout.h"
 
+typedef struct {
+    int pad0;
+    u32 col;
+} HudTeamData;
+
 char *hudGetBagIconFileName(int index);
 void hudPreload(void);
 void hudRestart(void);

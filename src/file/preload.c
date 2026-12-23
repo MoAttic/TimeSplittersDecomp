@@ -15,13 +15,10 @@ typedef struct PreloadPass2 {
 	struct PreloadPass2 *next;
 } PreloadPass2;
 
-extern int fileGetSector(void *name);
-
-extern void emLoadTextureNum(int num, unsigned char *tex, int *outid);
+#include "../../include/file.h"
 
 
-extern int fileLoadTo(const char *name, void *dst, int size);
-extern void *fileLoad(const char *name, int flags, int *size);
+
 
 int numpreload __attribute__((section(".sdata"))) = 0;
 int numpreloadpass2 __attribute__((section(".sbss")));

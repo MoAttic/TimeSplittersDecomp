@@ -3,6 +3,17 @@
 
 #include "stats_layout.h"
 
+typedef struct {
+    float vals[69];
+    float gunstats[33][5];
+    float charstats[14][6];
+    int streak;
+    float times[20];
+    int cursor;
+    int chain;
+    float last;
+} PlayerStats;
+
 void statsReset(void);
 void statsRestart(void);
 int statsTick(void);
@@ -46,4 +57,7 @@ extern int medaltext[];
 #if !(defined(VERSION_US_1_1))
 extern short medaltext[];
 #endif
+
+extern PlayerStats matchstats[14];
+
 #endif

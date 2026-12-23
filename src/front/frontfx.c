@@ -546,7 +546,7 @@ typedef struct {
 	unsigned int next, reserved[2];
 } WaveTag;
 extern WaveTag *gfxtag;
-extern unsigned int *memdbAlloc(int);
+#include "../../include/memdb.h"
 
 /* The packet carries four textured vertices in triangle strip order. */
 /**

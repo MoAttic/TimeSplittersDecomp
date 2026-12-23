@@ -14,8 +14,7 @@ struct uio {
 	int residual;
 };
 
-extern int __swsetup(FvwriteFILE *fp);
-extern int fflush(FvwriteFILE *fp);
+#include "../../../../../include/libc_stdio.h"
 
 int __sfvwrite(FvwriteFILE *fp, struct uio *uio)
 {

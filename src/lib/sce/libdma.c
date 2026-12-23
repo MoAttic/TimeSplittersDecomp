@@ -10,11 +10,10 @@ struct environment {
 	unsigned int ring_base, ring_size;
 };
 
-extern struct channel *dch[10];
 extern int sceDmaDebugMode __attribute__((section(".data")));
 extern struct environment sceDmaCurrentEnv;
 
-extern int printf(const char *format, ...);
+#include "../../../include/libc_stdio.h"
 
 void memclr(unsigned char *p, int count)
 {
@@ -38,7 +37,6 @@ struct channel *sceDmaGetChan(int index)
 	return 0;
 }
 
-extern int sceDmaPutEnv(struct environment *env);
 
 int sceDmaReset(int enable)
 {
@@ -82,7 +80,6 @@ int sceDmaDebug(int mode)
 	return old;
 }
 
-extern unsigned char ststbl[10], stdtbl[10], mfdtbl[10];
 
 /* On EE the ring base load precedes the skip store. Keep the snapshot
    address in the DMA address register until the unaligned copy starts. */

@@ -12,8 +12,7 @@ sceCdRMode CDmode __attribute__((section(".sdata"))) = {0};
 
 int makeInt(int sector, int offset);
 void cdRead(long long sectors, long long lsn, void *buf);
-extern int sceCdRead(unsigned int lsn, unsigned int sectors, void *buf, sceCdRMode *mode);
-extern int sceCdSync(int mode);
+#include "../../include/eecdvd.h"
 
 /**
  * Reads sectors from the disc into a buffer, with 20 retries. Spin control is set to 1.

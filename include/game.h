@@ -5,6 +5,21 @@
 
 #include "game_layout.h"
 
+typedef struct {
+#ifdef VERSION_US_1_1
+    char *name;
+#else
+    short textid;
+    short pad;
+#endif
+    int colour;
+} TeamName;
+
+typedef struct {
+    int pad;
+    BagProp *prop;
+} BagSpawn;
+
 char *gameGetTeamName(int team);
 char *gameFormatBagTagTime(int ticks);
 char *gameFormatTime(int ticks);

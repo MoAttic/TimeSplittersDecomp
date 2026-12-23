@@ -20,7 +20,7 @@
 
 #include "../../../../../include/dtoa_layout.h"
 
-extern int __mcmp(struct DtoaBigint *a, struct DtoaBigint *b);
+#include "../../../../../include/mprec.h"
 
 int quorem(struct DtoaBigint *b, struct DtoaBigint *s)
 {
@@ -93,17 +93,7 @@ union double_union {
 	double d;
 	unsigned int i[2];
 };
-extern struct DtoaBigint *_Balloc(struct DtoaReent *r, int k);
-extern void _Bfree(struct DtoaReent *r, struct DtoaBigint *b);
-extern struct DtoaBigint *_multadd(struct DtoaReent *r, struct DtoaBigint *b, int m, int a);
-extern int _hi0bits(unsigned int x);
-extern struct DtoaBigint *_i2b(struct DtoaReent *r, int i);
-extern struct DtoaBigint *_multiply(struct DtoaReent *r, struct DtoaBigint *a, struct DtoaBigint *b);
-extern struct DtoaBigint *_pow5mult(struct DtoaReent *r, struct DtoaBigint *b, int exponent);
-extern struct DtoaBigint *_lshift(struct DtoaReent *r, struct DtoaBigint *b, int shift);
-extern struct DtoaBigint *__mdiff(struct DtoaReent *r, struct DtoaBigint *a, struct DtoaBigint *b);
-extern struct DtoaBigint *_d2b(struct DtoaReent *r, double value, int *exponent, int *bits);
-extern void *memcpy(void *, const void *, unsigned int);
+#include "../../../../../include/game_libc.h"
 
 #define Exp_shift1 20
 #define Exp_msk1 ((unsigned int)0x100000L)

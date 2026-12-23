@@ -1,20 +1,4 @@
 #include "../../include/mcard.h" /* TimeSplitters (USA) v2.00, mcard/mcard.c. */
-typedef struct {
-	char Head[4];
-	unsigned short Reserv1;
-	unsigned short OffsLF;
-	unsigned int Reserv2;
-	unsigned int TransRate;
-	int BgColor[4][4];
-	float LightDir[3][4];
-	float LightColor[3][4];
-	float Ambient[4];
-	unsigned char TitleName[68];
-	unsigned char FNameNormal[64];
-	unsigned char FNameCopy[64];
-	unsigned char FNameDel[64];
-	unsigned char Reserve3[512];
-} sceMcIconSys;
 #include "../../include/file.h"
 extern void sceMcInit(void);
 extern int sceMcUnformat(int port, int slot);
@@ -45,8 +29,6 @@ extern char mcard_write_fd_area[] __asm__("write_fd") __attribute__((aligned(4))
 
 
 
-extern int port;
-extern int slot;
 
 
 
@@ -78,15 +60,7 @@ extern int slot;
 
 
 
-extern sceMcIconSys mkdir_iconsys;
 
-typedef struct {
-	char timestamps[16];
-	int size;
-	char attributes[12];
-	char name[32];
-} CardDirEntry;
-extern CardDirEntry getdir_table[7];
 
 
 
@@ -116,7 +90,6 @@ Mat3x4f lightcol __attribute__((section(".data"))) = { {
 } };
 Vec4f ambient __attribute__((section(".data"))) = { { 0.2f, 0.1f, 0.1f, 0.0f } };
 
-extern void makeIconSys(int type);
 
 /**
  * Builds the icon.sys record for a save type. Type 0 is the options save, any other the map save.

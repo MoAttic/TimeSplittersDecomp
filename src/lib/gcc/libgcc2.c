@@ -892,7 +892,6 @@ long long __muldi3(long long x, long long y)
 #endif
 
 #ifdef OBJECT_10
-extern unsigned long long __fixunsdfdi(double value);
 
 long long __fixdfdi(double value)
 {

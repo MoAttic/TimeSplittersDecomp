@@ -3,7 +3,6 @@
 #include "../../include/libgcc2.h"
 
 struct huft;
-extern int huftBuild(unsigned int *, unsigned int, unsigned int, unsigned short *, unsigned short *, struct huft **, int *);
 
 
 
@@ -104,7 +103,7 @@ struct huft {
 void flushOut(void);
 
 
-extern void *memset(void *s, int c, unsigned int n);
+#include "../../include/fx.h"
 /**
  * Builds a Huffman decoding table from a list of code lengths.
  *

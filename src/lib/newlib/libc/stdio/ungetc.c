@@ -30,10 +30,9 @@ typedef struct {
 #include "../../../../../include/ungetc_layout.h"
 
 extern struct UngetcReent *_impure_ptr __attribute__((section(".data")));
-extern void __sinit(struct UngetcReent *r);
-extern void *_malloc_r(struct UngetcReent *r, unsigned int n);
-extern void *_realloc_r(struct UngetcReent *r, void *p, unsigned int n);
-extern void *memcpy(void *dst, const void *src, unsigned long n);
+#include "../../../../../include/findfp.h"
+#include "../../../../../include/mallocr.h"
+#include "../../../../../include/game_libc.h"
 extern int fflush(FILE *fp);
 
 int __submore(FILE *fp)

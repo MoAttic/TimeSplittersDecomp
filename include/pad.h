@@ -2,6 +2,12 @@
 #define PAD_H
 
 #include "pad_layout.h"
+#include "types.h"
+
+typedef struct {
+    short extref;
+    u16 mask;
+} Plug;
 
 void padAddTilePads(int *data, float *matrix, PadTile *tile);
 char *padFileInName(void);
@@ -72,4 +78,7 @@ extern char padRecord[];
 extern float padTwinMaxDist[];
 
 extern float lastfloorheight;
+
+extern Plug *tileplugpads[];
+
 #endif

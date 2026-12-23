@@ -1,5 +1,5 @@
 /* TimeSplitters (USA) v2.00, propsetup/propsetup.c. */
-extern int sprintf(char *buf, char *fmt, ...);
+#include "../../include/sprintf.h"
 #include "../../include/libm_math.h"
 #include "../../include/lv.h"
 #define PPROP(p) (*(PropsetupProp **)((char *)(p) + 384))

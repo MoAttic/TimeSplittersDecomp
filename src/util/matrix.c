@@ -1,6 +1,5 @@
 #include "../../include/matrix.h" /* TimeSplitters (USA) v2.00, util/matrix.c. */
-extern void sceVu0UnitMatrix(float m[4][4]);
-extern void sceVu0CopyMatrix(float dst[4][4], float src[4][4]);
+#include "../../include/libvu0.h"
 #include "../../include/libm_math.h"
 
 

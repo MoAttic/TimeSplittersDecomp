@@ -33,8 +33,7 @@ static struct command_data _data_table __attribute__((section(".bss"))) = {0};
 struct handler _sys_buffer[32] __attribute__((section(".bss"))) = {0};
 int soft_reg[32] __attribute__((section(".bss"))) = {0};
 
-extern int DisableDmac(int channel);
-extern int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *dst, int len);
+#include "../../../include/intr.h"
 
 void _set_sreg(struct command *packet, struct command_data *data)
 {
@@ -61,13 +60,10 @@ struct command_data *sceSifGetDataTable(void)
 	return &_data_table;
 }
 
-extern int _sceSifCmdIntrHdlr(void);
-extern int sceSifSendCmd(int id, void *packet, int size, void *src, void *dst, int len);
-extern int sceSifGetReg(int reg);
+#include "../../../include/iopreset.h"
 extern int sceSifSetReg(int reg, int value);
-extern void FlushCache(int mode);
-extern int AddDmacHandler(int channel, int (*handler)(void), int next);
-extern int EnableDmac(int channel);
+#include "../../../include/game_libc.h"
+#include "../../../include/deci2.h"
 
 __asm__(".macro sd reg,addr\n.purgem sd\nli $3,0x10000\nsd \\reg,\\addr\n"
 	".macro li dst,mask\n.purgem li\n.endm\n.endm");
@@ -275,7 +271,6 @@ struct header {
 
 extern int sceSifSetDma(struct transfer *list, int count);
 extern int isceSifSetDma(struct transfer *list, int count);
-extern void sceSifWriteBackDCache(void *address, int size);
 
 int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *dst, int len)
 {

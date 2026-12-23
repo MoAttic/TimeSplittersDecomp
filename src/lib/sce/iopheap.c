@@ -14,7 +14,7 @@ struct load_packet {
 };
 struct load_packet _lih_data __attribute__((section(".bss"))) = {0};
 
-extern int sceSifBindRpc(void *client, int id, int mode);
+#include "../../../include/sifrpc.h"
 
 int sceSifInitIopHeap(void)
 {

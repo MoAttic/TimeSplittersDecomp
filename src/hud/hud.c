@@ -18,10 +18,6 @@ typedef struct {
 } HudWindow;
 
 
-typedef struct {
-    int pad0;
-    u32 col;
-} HudTeamData;
 
 
 typedef struct {

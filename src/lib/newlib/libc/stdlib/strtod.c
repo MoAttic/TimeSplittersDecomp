@@ -25,7 +25,7 @@ union double_union {
 	unsigned int i[2];
 	unsigned long bits;
 };
-extern void *memcpy(void *, const void *, unsigned int);
+#include "../../../../../include/game_libc.h"
 
 #define Exp_msk1 ((unsigned int)0x100000L)
 #define Exp_mask ((unsigned int)0x7ff00000L)

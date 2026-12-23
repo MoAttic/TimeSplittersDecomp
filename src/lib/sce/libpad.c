@@ -37,7 +37,6 @@ struct pad_data {
 extern struct pad_data PadData[][8];
 extern void SyncDCache(void *start, void *end);
 extern void sceSifWriteBackDCache(void *start, int size);
-extern int scePadSetButtonInfo(int port, int slot, int buttons);
 extern int isInit __attribute__((section(".data")));
 extern void *memcpy(void *dst, const void *src, unsigned int len);
 
@@ -50,7 +49,6 @@ struct dma_transfer {
 
 extern int sceSifSetDma(struct dma_transfer *transfers, int count);
 extern int printf(const char *format, ...);
-extern const char padStrings[];
 
 void _send_to_iop(int port, int slot)
 {
@@ -68,8 +66,6 @@ void _send_to_iop(int port, int slot)
 }
 
 extern int sceSifBindRpc(void *client, int id, int mode);
-extern int scePadGetModVersion(void);
-extern int scePadInit2(int mode);
 extern const char versionError[];
 __asm__("versionError = padStrings + 72");
 
@@ -136,7 +132,6 @@ int scePadEnd(void)
 }
 
 extern void *memset(void *dest, int value, unsigned int size);
-extern const char alignmentError[];
 __asm__("alignmentError = padStrings + 112");
 
 int scePadPortOpen(int port, int slot, struct pad_frame *frames)
@@ -228,7 +223,6 @@ int scePadRead(int port, int slot, void *data)
 	return *length;
 }
 
-extern int scePadGetReqState(int port, int slot);
 
 int scePadGetState(int port, int slot)
 {
@@ -268,7 +262,6 @@ int scePadGetState(int port, int slot)
 }
 
 extern char *strcpy(char *dest, const char *src);
-extern const char *PadStateStr[], *ReqStateStr[];
 
 __asm__(".pushsection .rodata\npadStrings:\n.popsection");
 __asm__(".include \"asm/data/lib/sce/libpad.c.0/rodata.0000_00c8.s\"");

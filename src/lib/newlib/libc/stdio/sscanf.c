@@ -2,8 +2,7 @@
 #include "../../../../../include/sscanf_layout.h"
 
 extern void *_impure_ptr __attribute__((section(".data")));
-extern unsigned int strlen(const char *s);
-extern int __svfscanf(SscanfFILE *fp, const char *fmt, char *ap);
+#include "../../../../../include/mm_files.h"
 
 static int eofread(void *cookie, char *buf, int n)
 {

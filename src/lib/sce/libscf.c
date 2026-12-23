@@ -17,8 +17,7 @@ struct clock_data {
 };
 
 extern struct config gConfig __attribute__((section(".data")));
-extern int sceOpen(const char *path, int mode);
-extern void __assert(const char *file, int line, const char *test);
+#include "../../../include/assert.h"
 
 char *GetRomName(void)
 {

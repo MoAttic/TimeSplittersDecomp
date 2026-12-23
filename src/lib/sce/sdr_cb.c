@@ -23,7 +23,7 @@ extern void (*_sce_sdr_spu2IntrHdr)(int, void *) __attribute__((section(".data")
 extern void *_sce_sdr_transIntr0Arg __attribute__((section(".data")));
 extern void *_sce_sdr_transIntr1Arg __attribute__((section(".data")));
 extern void *_sce_sdr_spu2IntrArg __attribute__((section(".data")));
-extern int sceSdRemote(int count, int command, ...);
+#include "../../../include/sdr_main.h"
 extern char stack[] __asm__("stack.3");
 
 int sceSdRemoteCallbackInit(int priority)
@@ -53,10 +53,7 @@ int sceSdRemoteCallbackInit(int priority)
 	return params.id;
 }
 
-extern void sceSifInitRpc(int mode);
-extern void sceSifSetRpcQueue(void *queue, int thread);
-extern void sceSifRpcLoop(void *queue);
-extern void *_sdrCB(int function, void *data, int size);
+#include "../../../include/sifrpc.h"
 
 void _sdrCBThread(void)
 {

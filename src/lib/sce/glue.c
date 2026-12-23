@@ -12,9 +12,7 @@ struct mem_info {
 };
 
 extern int ttyinit __attribute__((section(".data")));
-extern int sceTtyInit(void);
-extern int sceTtyWrite(const void *buf, int len);
-extern int sceTtyRead(void *buf, int len);
+#include "../../../include/tty.h"
 
 void VSync(void)
 {

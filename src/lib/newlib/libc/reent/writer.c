@@ -1,6 +1,6 @@
 struct _reent { int _errno; };
 extern int errno __attribute__((section(".bss")));
-extern int write(int fd, void *buf, int cnt);
+#include "../../../../../include/glue.h"
 
 int _write_r(struct _reent *ptr, int fd, void *buf, int cnt)
 {

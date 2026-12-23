@@ -6,7 +6,7 @@ typedef struct {
 	void *serve;
 } sceSifClientData;
 
-extern int sceSifBindRpc(sceSifClientData *client, int rpc_number, int mode);
+#include "../../include/sifrpc.h"
 
 static int sbuf[16] __attribute__((section(".bss")));
 static sceSifClientData cd __attribute__((section(".bss")));

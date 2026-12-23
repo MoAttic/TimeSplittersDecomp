@@ -7,7 +7,7 @@ typedef char *va_list;
 struct _reent { int errno_; int stdin_; PrintfFILE *stdout_; };
 
 extern struct _reent *_impure_ptr __attribute__((section(".data")));
-extern int vfprintf(PrintfFILE *fp, const char *fmt, va_list ap);
+#include "../../../../../include/vfprintf.h"
 extern int _vfprintf_r(struct _reent *r, PrintfFILE *fp, const char *fmt, va_list ap);
 
 int _printf_r(struct _reent *ptr, const char *fmt, ...)

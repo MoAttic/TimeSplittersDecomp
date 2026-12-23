@@ -33,7 +33,7 @@ extern int strlen(const char *s);
 
 
 
-extern void zoomboxSet(int id, int *rect, int speed);
+#include "../../include/zoombox.h"
 extern void frontPageSet(int idx, void *page);
 extern char *mcseqSlotMakeName(int card);
 extern int mcseqTick(void);
@@ -135,7 +135,7 @@ char *mcseqSlotGetShortName(void) {
 
 extern int mmfileMaxSize(void);
 
-extern char *vafmt(const char *, ...);
+#include "../../include/misc.h"
 
 extern int soundStart(int, int);
 extern char cardText[], optionPath[], formatChoice[];
@@ -475,14 +475,12 @@ extern unsigned int menuitem_fgcol;
 extern unsigned int menuitem_bgcol;
 extern unsigned char flashalpha;
 
-extern void dlSetClip(int x0, int y0, int x1, int y1);
+#include "../../include/dl.h"
 
-extern void zoomboxGfx(int n);
-extern int textHeight(char *s);
-extern void guiDrawFormattedText(char *text, int unused, int y, int font, unsigned int col1, unsigned int col2);
+#include "../../include/text.h"
+#include "../../include/gui.h"
 extern McBox *frontGetBox(McPage *page, int id);
 extern void menuitemHighlight(McPage *page);
-extern void dlFillRectangle(int x0, int y0, int x1, int y1, unsigned int col);
 void mcseq_pageDraw(void *pagev)
 {
 	McPage *page = pagev;
@@ -550,7 +548,6 @@ extern void stdMenuitemmake(McMenuBox *, short *, MenuItem *);
 
 
 extern int soundStart(int, int);
-extern int textWidth(char *);
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/front/mcseq.c.0/rodata.0100_0200.s\"");
@@ -893,7 +890,6 @@ void mcseqMessage(int flags, const char *line1, const char *line2) {
 	mcseq_state = 3;
 }
 
-extern char *vafmt(const char *fmt, ...);
 extern char messageText[];
 #ifndef VERSION_US_1_1
 extern char messagePair[] __asm__("mcseq_state+24");

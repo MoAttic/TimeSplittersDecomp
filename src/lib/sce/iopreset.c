@@ -101,7 +101,6 @@ int sceSifSyncIop(void)
 	return 0;
 }
 
-extern void sceSifInitRpc(int mode);
 
 /* Pair the argument save with the load through its incoming register. */
 __asm__(".macro sd first,a\n.purgem sd\n"

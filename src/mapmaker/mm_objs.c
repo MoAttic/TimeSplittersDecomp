@@ -2,7 +2,7 @@
 #include "../../include/mm_objs.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_objs.c. */
 #include "../../include/boss.h"
-extern void *memset(void *s, int c, unsigned int n);
+#include "../../include/fx.h"
 
 
 #ifdef VERSION_US_2_0

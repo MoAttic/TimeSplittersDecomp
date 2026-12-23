@@ -6,9 +6,8 @@ extern callback gEnd_func __attribute__((section(".data")));
 #include "include/syscall.h"
 #include "../../../include/sce_sif.h"
 
-extern void sceSifInitRpc(int mode);
-extern int sceSifBindRpc(void *client, unsigned int id, int mode);
-extern void FlushCache(int mode);
+#include "../../../include/sifrpc.h"
+#include "../../../include/game_libc.h"
 
 int sceSdRemoteInit(void)
 {

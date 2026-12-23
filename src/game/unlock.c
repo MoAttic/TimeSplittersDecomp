@@ -35,7 +35,7 @@ extern UnlockStoryEntry storydata[];
 
 
 
-extern unsigned char *statsGet(void);
+#include "../../include/signon.h"
 
 
 /**

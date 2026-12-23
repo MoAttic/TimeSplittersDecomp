@@ -8,21 +8,8 @@
 #include "../../include/ingame.h"
 
 
-typedef struct {
-    u16 unk0;
-    s16 unk2;
-    u16 cur;
-    u16 prev;
-    u16 flags;
-    u16 tabTimer;
-    IgmItem *items[10];
-    IgmItem *pending[10];
-} IgmParms;
 
 
-typedef struct {
-    int values[19];
-} SavedControls;
 
 typedef struct {
     u16 preset;
@@ -74,7 +61,6 @@ void frontPageSet(int page, void *def);
 
 
 
-extern IgmParms igmparms[4];
 
 
 
@@ -643,7 +629,6 @@ __asm__(".include \"asm/data/menu/ingame.c.0/rodata.04a8_0750.s\"");
 
 
 
-extern SavedControls savecustomcontrols[];
 
 
 typedef struct {

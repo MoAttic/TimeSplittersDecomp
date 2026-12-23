@@ -26,7 +26,7 @@
 #include "../../include/menus_layout.h"
 #include "../../include/menus.h"
 
-extern void *memset(void *s, int c, unsigned int n);
+#include "../../include/fx.h"
 extern MenusBox *frontGetBox(MenusPage *p, unsigned short id);
 
 /**
@@ -56,12 +56,10 @@ void makebox(MenusBox *b, short x, short y, short w, short h, unsigned short id,
 #define MENUS_STD_DECLS
 
 
-extern int textSelect(int font);
+#include "../../include/text.h"
 
 
 #endif
-extern void textPrint(int *x, int *y, char *text, unsigned int rgba);
-extern void textOutline(int x, int y, const char *str, unsigned int col1, unsigned int col2);
 /**
  * Draws the text of a menu item with the font and color of its state.
  *
@@ -99,7 +97,7 @@ void stdDrawmenuitemtext(MenusBox *b) {
 		textSelect(old);
 	}
 }
-extern void dlFillRectangle(int, int, int, int, unsigned int);
+#include "../../include/dl.h"
 
 /**
  * Draws a slider bar for a value.
@@ -141,7 +139,6 @@ typedef struct {
 extern char *gvGetStringValue(MenuVariable *);
 
 
-extern int textWidth(char *s);
 
 /**
  * MenusBox draw function of a menu item, which draws its text and variable value.
@@ -279,7 +276,6 @@ void stdMenugetmargins(MenusMenuItem *it, int n, short x, short *margins) {
 		}
 	}
 }
-extern void textSize(int *w, int *h, char *s);
 /**
  * Creates the box of one menu item and advances the layout cursor.
  *
@@ -370,7 +366,6 @@ int stdMenulistmake(MenusBox *start, MenuList *menu)
 #define MENUS_STD_DECLS
 
 
-extern int textSelect(int font);
 
 
 #endif

@@ -6,11 +6,10 @@ struct FindfpReent;
 
 
 extern struct FindfpReent *_impure_ptr __attribute__((section(".data")));
-extern void __sinit(struct FindfpReent *r);
-extern void *_malloc_r(struct FindfpReent *r, unsigned int n);
-extern void *memset(void *p, int c, unsigned long n);
-extern int fflush(FindfpFILE *fp);
-extern int _fwalk(struct FindfpReent *r, int (*fn)(FindfpFILE *));
+#include "../../../../../include/mallocr.h"
+#include "../../../../../include/fx.h"
+#include "../../../../../include/libc_stdio.h"
+#include "../../../../../include/menu.h"
 
 void std(FindfpFILE *ptr, int flags, int file, struct FindfpReent *data)
 {
