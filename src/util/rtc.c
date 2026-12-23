@@ -2,11 +2,23 @@ extern int sceCdReadClock(unsigned char *clock);
 extern void sceScfGetLocalTimefromRTC(unsigned char *clock);
 extern int sprintf(char *buf, const char *fmt, ...);
 
+/**
+ * Converts a two digit BCD byte to an integer.
+ *
+ * @param n BCD value.
+ * @return The integer.
+ */
 int bcd2int(int n)
 {
 	return (n >> 4) * 10 + (n & 15);
 }
 
+/**
+ * Converts an integer below 100 to a two digit BCD byte.
+ *
+ * @param n Integer value.
+ * @return The BCD value.
+ */
 int int2bcd(int n)
 {
 	int q = n / 10;
@@ -14,6 +26,12 @@ int int2bcd(int n)
 	return (q << 4) + (n - q * 10);
 }
 
+/**
+ * Converts a BCD clock record to a count of seconds.
+ *
+ * @param c Clock record from the console.
+ * @return The time in seconds.
+ */
 unsigned int clock2u32(unsigned char *c)
 {
 	unsigned int year, month, day, hour, min, sec;
@@ -27,6 +45,12 @@ unsigned int clock2u32(unsigned char *c)
 	return year + month + day + hour + min + sec;
 }
 
+/**
+ * Converts a count of seconds to a BCD clock record.
+ *
+ * @param c Receives the clock record.
+ * @param t Time in seconds.
+ */
 void u322clock(unsigned char *c, unsigned int t)
 {
 	unsigned int a, b, d, e, f;
@@ -44,6 +68,13 @@ void u322clock(unsigned char *c, unsigned int t)
 	c[7] = int2bcd(f);
 }
 
+/**
+ * Reads the console clock and splits it into hours, minutes and seconds.
+ *
+ * @param h Receives the hours.
+ * @param m Receives the minutes.
+ * @param s Receives the seconds.
+ */
 void getHoursMinutesSeconds(int *h, int *m, int *s)
 {
 	unsigned char c[8];
@@ -59,12 +90,20 @@ void getHoursMinutesSeconds(int *h, int *m, int *s)
 }
 
 #ifndef VERSION_US_1_1
+/**
+ * Calls the system call that reads the console OSD settings.
+ */
 void GetOsdConfigParam2(void)
 {
 	__asm__ volatile("li $3,111\n\tsyscall");
 }
 #endif
 
+/**
+ * Reads the console clock.
+ *
+ * @return The time in seconds.
+ */
 unsigned int rtcGetTime(void)
 {
 	unsigned char c[8];
@@ -87,6 +126,12 @@ static char *rettime = (char *)0x003c2598;
 #endif
 
 
+/**
+ * Formats a time as text in a shared buffer.
+ *
+ * @param t Time in seconds.
+ * @return The text buffer.
+ */
 char *rtcFormatTime(unsigned int t)
 {
 	unsigned char c[8];

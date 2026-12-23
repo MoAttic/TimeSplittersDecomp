@@ -15,6 +15,13 @@ void cd_read(long long sectors, long long lsn, void *buf);
 extern int sceCdRead(unsigned int lsn, unsigned int sectors, void *buf, sceCdRMode *mode);
 extern int sceCdSync(int mode);
 
+/**
+ * Reads sectors from the disc into a buffer, with 20 retries. Spin control is set to 1.
+ *
+ * @param sectors Number of sectors.
+ * @param lsn First sector.
+ * @param buf Destination buffer.
+ */
 void cd_read(long long sectors, long long lsn, void *buf)
 {
 	CDmode.trycount = 20;
@@ -24,6 +31,13 @@ void cd_read(long long sectors, long long lsn, void *buf)
 	sceCdSync(0);
 }
 
+/**
+ * Gets the location of the disc root directory. Reads it from the volume descriptor on the first
+ * call and caches it.
+ *
+ * @param lba Receives the first sector.
+ * @param sectors Receives the length in sectors.
+ */
 void GetRootDirDetails(int *lba, int *sectors)
 {
 	if (!readrootdir) {
@@ -36,6 +50,13 @@ void GetRootDirDetails(int *lba, int *sectors)
 
 extern int IsFileInDir(int *lba, int *sectors, const char *name);
 
+/**
+ * Looks up a path on the disc one component at a time.
+ *
+ * @param result Receives the first sector and the size.
+ * @param path Path on the disc.
+ * @return Nonzero when the file is found.
+ */
 int SCEECdSearchFile(int result[2], const char *path)
 {
 	char component[16];
@@ -75,6 +96,14 @@ extern int strcmp(const char *a, const char *b);
 /* Directory records use the full EE return register before narrowing. */
 extern long long readDirectoryInt(int sector, int offset) __asm__("makeInt");
 
+/**
+ * Searches one directory for a file name.
+ *
+ * @param lba First sector of the directory, updated to the entry found.
+ * @param sectors Length in sectors, updated to the entry size.
+ * @param name Name to look for.
+ * @return Nonzero when found.
+ */
 int IsFileInDir(int *lba, int *sectors, const char *name)
 {
 	int offset;
@@ -104,6 +133,14 @@ int IsFileInDir(int *lba, int *sectors, const char *name)
 	return 0;
 }
 
+/**
+ * Reads an integer from a byte offset in the loaded sector buffer. Sectors outside the 12 sector
+ * window starting at 16 are read from disc first.
+ *
+ * @param sector Sector number.
+ * @param offset Byte offset in the sector.
+ * @return The integer.
+ */
 int makeInt(int sector, int offset)
 {
 	sector -= 16;

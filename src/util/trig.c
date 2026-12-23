@@ -2,6 +2,9 @@ extern float sinf(float x);
 
 float g_SinTable[2048] __attribute__((section(".data")));
 
+/**
+ * Fills the 2048 entry sine table over one full turn.
+ */
 void trigMake(void)
 {
 	int i;

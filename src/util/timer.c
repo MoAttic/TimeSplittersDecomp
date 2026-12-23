@@ -18,12 +18,18 @@ int gamepaused __attribute__((section(".sdata"))) = 0;
 #define T0_COUNT (*(volatile int *)EE_TIMER1_COUNT)
 #define T0_MODE (*(volatile int *)EE_TIMER1_MODE)
 
+/**
+ * Starts the hardware timer 0 and clears its count.
+ */
 void timeMake(void)
 {
 	T0_MODE = 131;
 	T0_COUNT = 0;
 }
 
+/**
+ * Counts one vertical retrace and updates the frame number.
+ */
 void timeTickRetrace(void)
 {
 	framenum++;
@@ -33,6 +39,11 @@ void timeTickRetrace(void)
 	}
 }
 
+/**
+ * Reads the elapsed time from the hardware timer.
+ *
+ * @return The time.
+ */
 float timeGet(void)
 {
 	unsigned int c;
@@ -46,6 +57,9 @@ float timeGet(void)
 #endif
 }
 
+/**
+ * Starts the timing of a game tick and computes how many frames passed.
+ */
 void timeTickStart(void)
 {
 	float t;
@@ -84,6 +98,11 @@ void timeTickStart(void)
 	}
 }
 
+/**
+ * Pauses or resumes the game clock.
+ *
+ * @param p Nonzero to pause.
+ */
 void timePause(int p)
 {
 	if (gamepaused == 0) {
@@ -94,11 +113,19 @@ void timePause(int p)
 		gamepaused = -1;
 }
 
+/**
+ * Tells whether the game clock is paused.
+ *
+ * @return Nonzero when paused.
+ */
 int timeGetPause(void)
 {
 	return gamepaused != 0;
 }
 
+/**
+ * Records the time the tick ended.
+ */
 void timeTickEnd(void)
 {
 	cpuendtime = timeGet();

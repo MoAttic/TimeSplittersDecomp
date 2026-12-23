@@ -35,6 +35,9 @@ Preload *preloadGetOb(void *name);
 Preload *preloadGetTexName(void *name);
 Preload *preloadGetTexNum(int num);
 
+/**
+ * Clears all 500 preload entries.
+ */
 void preloadReset(void)
 {
 	int i;
@@ -56,6 +59,11 @@ typedef struct PreloadX {
 	int next;
 	int sector;
 } PreloadX;
+/**
+ * Inserts an entry into the list that is sorted by disc sector.
+ *
+ * @param e Entry to insert.
+ */
 void preloadInsert(Preload *e)
 {
 	PreloadX *entry = (PreloadX *)e;
@@ -91,6 +99,12 @@ void preloadInsert(Preload *e)
 }
 
 
+/**
+ * Queues a file load. Does nothing when the name is queued already.
+ *
+ * @param name File name.
+ * @param arg Destination buffer.
+ */
 void preloadAddFile(void *name, void *arg)
 {
 	Preload *p;
@@ -105,6 +119,12 @@ void preloadAddFile(void *name, void *arg)
 	preloadInsert(p);
 }
 
+/**
+ * Queues an object file load. Does nothing when the name is queued already.
+ *
+ * @param name Object file name.
+ * @param arg Destination for the object.
+ */
 void preloadAddOb(void *name, void *arg)
 {
 	Preload *p;
@@ -120,6 +140,12 @@ void preloadAddOb(void *name, void *arg)
 	preloadInsert(p);
 }
 
+/**
+ * Queues a texture load by name. Does nothing when the name is queued already.
+ *
+ * @param name Texture file name.
+ * @param arg Destination for the texture.
+ */
 void preloadAddTexName(void *name, void *arg)
 {
 	Preload *p;
@@ -135,6 +161,12 @@ void preloadAddTexName(void *name, void *arg)
 	preloadInsert(p);
 }
 
+/**
+ * Queues a texture load by number. Does nothing when the number is queued already.
+ *
+ * @param num Texture number.
+ * @param arg Destination for the texture.
+ */
 void preloadAddTexNum(int num, void *arg)
 {
 	Preload *p;
@@ -150,6 +182,12 @@ void preloadAddTexNum(int num, void *arg)
 	preloadInsert(p);
 }
 
+/**
+ * Finds a queued file load by name.
+ *
+ * @param name File name.
+ * @return The entry, or null.
+ */
 Preload *preloadGetFile(void *name)
 {
 	int i;
@@ -162,6 +200,12 @@ Preload *preloadGetFile(void *name)
 	return 0;
 }
 
+/**
+ * Finds a queued object load by name.
+ *
+ * @param name Object file name.
+ * @return The entry, or null.
+ */
 Preload *preloadGetOb(void *name)
 {
 	int i;
@@ -174,6 +218,12 @@ Preload *preloadGetOb(void *name)
 	return 0;
 }
 
+/**
+ * Finds a queued texture load by name.
+ *
+ * @param name Texture file name.
+ * @return The entry, or null.
+ */
 Preload *preloadGetTexName(void *name)
 {
 	int i;
@@ -186,6 +236,12 @@ Preload *preloadGetTexName(void *name)
 	return 0;
 }
 
+/**
+ * Finds a queued texture load by number.
+ *
+ * @param num Texture number.
+ * @return The entry, or null.
+ */
 Preload *preloadGetTexNum(int num)
 {
 	int i;
@@ -198,6 +254,9 @@ Preload *preloadGetTexNum(int num)
 	return 0;
 }
 
+/**
+ * Runs every queued load in sector order.
+ */
 void preloadExec(void)
 {
 	Preload *entry;
@@ -229,6 +288,11 @@ void preloadExec(void)
 	}
 }
 
+/**
+ * Inserts a second pass entry into its sorted list.
+ *
+ * @param entry Entry to insert.
+ */
 void preloadPass2Insert(PreloadPass2 *entry)
 {
 	PreloadPass2 *head = preloadpass2head;
@@ -263,6 +327,13 @@ void preloadPass2Insert(PreloadPass2 *entry)
 	}
 }
 
+/**
+ * Queues a second pass texture load.
+ *
+ * @param texnum Texture number.
+ * @param param1 Destination buffer.
+ * @param param2 Size output.
+ */
 void preloadPass2AddTexNum(int texnum, int param1, int param2)
 {
 	int n = numpreloadpass2;
@@ -275,6 +346,9 @@ void preloadPass2AddTexNum(int texnum, int param1, int param2)
 	preloadPass2Insert(p);
 }
 
+/**
+ * Runs every queued second pass texture load.
+ */
 void preloadPass2Exec(void)
 {
 	PreloadPass2 *p = preloadpass2head;

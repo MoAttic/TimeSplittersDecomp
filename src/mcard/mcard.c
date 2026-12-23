@@ -118,6 +118,11 @@ Vec4f ambient __attribute__((section(".data"))) = { { 0.2f, 0.1f, 0.1f, 0.0f } }
 
 extern void makeIconSys(int type);
 
+/**
+ * Builds the icon.sys record for a save type. Type 0 is the options save, any other the map save.
+ *
+ * @param type Save type.
+ */
 void makeIconSys(int type)
 {
 	int lf;
@@ -146,6 +151,13 @@ void makeIconSys(int type)
 	strcpy((char *)mkdir_iconsys.FNameDel, ico);
 }
 
+/**
+ * Counts the memory card clusters that the icon files of a save take. The 1.1 build counts one
+ * extra copy of the icon data.
+ *
+ * @param type Save type.
+ * @return Number of 1 KiB clusters.
+ */
 int mcardIconClusters(int type) {
 #ifdef VERSION_US_1_1
 	int s = (iconfilesize[type] + 1023) & 0xfffffc00;
@@ -158,10 +170,16 @@ int mcardIconClusters(int type) {
 #endif
 }
 
+/**
+ * Initialises the memory card library.
+ */
 void mcardMake(void) {
 	sceMcInit();
 }
 
+/**
+ * Loads the icon files and returns the card state machine to idle.
+ */
 void mcardReset(void) {
 	iconfilename[0] = mcard_save_ico;
 	iconfilename[1] = mcard_map_ico;
@@ -170,6 +188,9 @@ void mcardReset(void) {
 	mcardstate = 0;
 }
 
+/**
+ * Ends the memory card module. Does nothing.
+ */
 void mcardEnd(void) {
 }
 
@@ -218,6 +239,9 @@ extern int strcmp(const char *, const char *);
 #define FINISH(code) (mcardstate = 0, mcardresult = (code))
 #define SUBMIT(call, next) if ((call) != 0) FINISH(3); else mcardstate = (next)
 
+/**
+ * Runs one step of the memory card state machine and posts the result of a finished command.
+ */
 void mcardTick(void)
 {
 	int result, cmd;
@@ -709,11 +733,21 @@ void mcardTick(void)
 #undef FINISH
 #undef SUBMIT
 
+/**
+ * Unformats the selected card and waits for it.
+ */
 void mcunformat(void) {
 	sceMcUnformat(port, slot);
 	sceMcSync(0, 0, 0);
 }
 
+/**
+ * Starts a scan of all cards.
+ *
+ * @param cards Receives the card types.
+ * @param frees Receives the free space of each card.
+ * @param states Receives the state of each card.
+ */
 void mcardCheckCards(void *cards, void *frees, void *states) {
 	checkcards_cards_array = cards;
 	checkcards_free_array = frees;
@@ -722,16 +756,31 @@ void mcardCheckCards(void *cards, void *frees, void *states) {
 	mcardresult = 0;
 }
 
+/**
+ * Selects the card that later commands use.
+ *
+ * @param p Port number.
+ * @param s Slot number.
+ */
 void mcardSelectCard(int p, int s) {
 	port = p;
 	slot = s;
 }
 
+/**
+ * Starts a format of the selected card.
+ */
 void mcardFormat(void) {
 	mcardresult = 0;
 	mcardstate = 6;
 }
 
+/**
+ * Starts a query of the space an entry needs.
+ *
+ * @param path Entry path.
+ * @param ret Receives the space.
+ */
 void mcardGetEntSpace(char *path, int *ret) {
 	getentspace_path = path;
 	getentspace_retval = ret;
@@ -739,6 +788,13 @@ void mcardGetEntSpace(char *path, int *ret) {
 	mcardresult = 0;
 }
 
+/**
+ * Starts the creation of a save folder and writes its icon files.
+ *
+ * @param type Save type.
+ * @param overwrite Nonzero to allow replacing an existing folder.
+ * @param copyprot Nonzero to mark the save copy protected.
+ */
 void mcardMkdir(int type, int overwrite, int copyprot) {
 	const char *dir;
 	if (type == 0) {
@@ -756,6 +812,11 @@ void mcardMkdir(int type, int overwrite, int copyprot) {
 	mcardresult = 0;
 }
 
+/**
+ * Starts a check of a save folder.
+ *
+ * @param type Save type.
+ */
 void mcardCheckDir(int type) {
 	const char *dir;
 	if (type == 0) {
@@ -771,12 +832,25 @@ void mcardCheckDir(int type) {
 	mcardresult = 0;
 }
 
+/**
+ * Starts a check that a file exists on the card.
+ *
+ * @param name File name.
+ */
 void mcardFileExists(const char *name) {
 	strcpy(exists_filename, name);
 	mcardresult = 0;
 	mcardstate = 10;
 }
 
+/**
+ * Starts a read of a file on the card.
+ *
+ * @param name File name.
+ * @param buf Destination buffer.
+ * @param len Number of bytes.
+ * @param seek Offset in the file.
+ */
 void mcardFileRead(const char *name, void *buf, int len, int seek) {
 	strcpy(read_filename, name);
 	read_buffer = buf;
@@ -786,6 +860,15 @@ void mcardFileRead(const char *name, void *buf, int len, int seek) {
 	mcardresult = 0;
 }
 
+/**
+ * Starts a write of a file on the card.
+ *
+ * @param name File name.
+ * @param buf Data to write.
+ * @param len Number of bytes.
+ * @param overwrite Nonzero to allow replacing the file.
+ * @param seek Offset in the file.
+ */
 void mcardFileWrite(const char *name, void *buf, int len, int overwrite, int seek) {
 	strcpy(write_filename, name);
 	write_buffer = buf;
@@ -796,29 +879,66 @@ void mcardFileWrite(const char *name, void *buf, int len, int overwrite, int see
 	mcardresult = 0;
 }
 
+/**
+ * Starts the deletion of a file on the card.
+ *
+ * @param name File name.
+ */
 void mcardFileDelete(const char *name) {
 	strcpy(delete_filename, name);
 	mcardresult = 0;
 	mcardstate = 48;
 }
 
+/**
+ * Gets the result of the last command.
+ *
+ * @return The result, 0 while it runs.
+ */
 int mcardGetResult(void) {
 	return mcardresult;
 }
 
+/**
+ * Gets the size of a save file with its version and CRC words.
+ *
+ * @param size Size of the payload.
+ * @return The size plus 8.
+ */
 int memcardFileSize(int size) {
 	return size + 8;
 }
 
+/**
+ * Allocates a buffer for a save file, rounded to 16 bytes.
+ *
+ * @param size Size of the payload.
+ * @return The buffer.
+ */
 void *memcardFileAlloc(int size) {
 	return memAlloc((int)((unsigned int)(size + 23) & ~15U));
 }
 
+/**
+ * Stamps a save buffer with its version and the CRC of its payload.
+ *
+ * @param buf Save buffer.
+ * @param version Version word.
+ * @param size Size of the payload.
+ */
 void memcardFileMakeCRC(char *buf, int version, int size) {
 	*(int *)buf = version;
 	*(unsigned int *)(size + (unsigned int)buf + 4) = crcCalc(buf + 4, size);
 }
 
+/**
+ * Checks a save buffer for the right version and CRC.
+ *
+ * @param buf Save buffer.
+ * @param version Expected version.
+ * @param size Size of the payload.
+ * @return Nonzero when the save is valid.
+ */
 int memcardFileCheck(char *buf, int version, int size) {
 	if (*(int *)buf != version) {
 		return 0;

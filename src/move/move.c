@@ -38,6 +38,16 @@ __asm__(".include \"asm/data/move/move.c.0/sdata.s\"");
 
 float s_HitNormFrac[2] __attribute__((section(".sbss")));
 
+/**
+ * Finds the height of the plane through three points at a position.
+ *
+ * @param a First corner.
+ * @param b Second corner.
+ * @param c Third corner.
+ * @param x Position x.
+ * @param z Position z.
+ * @return The height.
+ */
 float calcfloorheight(float *a, float *b, float *c, float x, float z) {
     float ab[3];
     float bc[3];
@@ -60,6 +70,14 @@ float calcfloorheight(float *a, float *b, float *c, float x, float z) {
 __asm__(".set moveFloorMin, lastfloorheight - 4");
 extern float moveFloorMin[];
 
+/**
+ * Tests whether a position lies inside a floor polygon.
+ *
+ * @param f Floor polygon.
+ * @param pos Position to test.
+ * @param z Z of the previous vertex check, usually the position z.
+ * @return Nonzero when inside.
+ */
 static inline int moveInsideFloor(Floor *f, float *pos, float z) {
     unsigned int n = f->nverts;
     int inside = 0;
@@ -80,6 +98,15 @@ static inline int moveInsideFloor(Floor *f, float *pos, float z) {
     return inside;
 }
 
+/**
+ * Finds the highest floor below a position among a list of floors.
+ *
+ * @param floors Null terminated floor list.
+ * @param mask Floor layer mask.
+ * @param pos Position to test.
+ * @param pfloor Receives the floor found.
+ * @return The floor height.
+ */
 float moveFindFloorHeight(Floor **floors, int mask, float *pos, Floor **pfloor) {
     float best = moveFloorMin[0];
     Floor *bestfloor = 0;
@@ -111,6 +138,15 @@ float moveFindFloorHeight(Floor **floors, int mask, float *pos, Floor **pfloor) 
     return best;
 }
 
+/**
+ * Finds the floor height of a room at a position, including floors that props carry.
+ *
+ * @param room Room number.
+ * @param pos Position to test.
+ * @param pflags Receives the floor flags.
+ * @param pprop Receives the prop that carries the floor.
+ * @return The floor height.
+ */
 float moveFindFloorRoom(int room, float *pos, int *pflags, void **pprop) {
     int flags;
     int pflags2;
@@ -141,6 +177,14 @@ extern float moveFloorConsts[3];
 extern float lastfloorheight_s __asm__("lastfloorheight");
 int bgPortalCrossed(float *pos, float *dir, int room, int prev, int flags);
 
+/**
+ * Finds the room that holds a position. Tests the rooms around the bounding box in turn.
+ *
+ * @param pos Position to test.
+ * @param height Height of the body.
+ * @param rad Radius of the body.
+ * @return The room number.
+ */
 int moveFindRoom(float *pos, float height, float rad) {
     float testpos[3];
     float bb[6];
@@ -193,6 +237,16 @@ int moveFindRoom(float *pos, float height, float rad) {
     return room;
 }
 
+/**
+ * Finds the floor height under a position across the rooms it touches.
+ *
+ * @param pos Position to test.
+ * @param pflags Receives the floor flags.
+ * @param pprop Receives the prop that carries the floor.
+ * @param yoff Height offset of the test.
+ * @param rad Radius of the body.
+ * @return The floor height.
+ */
 float moveFindFloor(float *pos, int *pflags, void **pprop, float yoff, float rad) {
     float testpos[3];
     float bb[6];
@@ -229,6 +283,16 @@ float moveFindFloor(float *pos, int *pflags, void **pprop, float yoff, float rad
 
 float sqrtf(float x);
 
+/**
+ * Gets the squared distance from a position to a wall segment.
+ *
+ * @param pos Position to test.
+ * @param wall Wall data.
+ * @param height Height of the body.
+ * @param normal Receives the wall normal.
+ * @param limit Squared distance limit.
+ * @return The squared distance.
+ */
 float DistFromWallSq(float *pos, float *wall, float height, float *normal, float limit) {
     float delta[2], edge[2];
     float dot, lengthSq, distSq;
@@ -263,6 +327,21 @@ float DistFromWallSq(float *pos, float *wall, float height, float *normal, float
 float hittestMoveCircleToLine(float x, float z, float r, float dx, float dz,
                              float ax, float az, float bx, float bz, float *normal);
 
+/**
+ * Tests a move against a list of walls and finds the nearest hit.
+ *
+ * @param walls Null terminated wall list.
+ * @param mask Wall layer mask.
+ * @param bounds Bounding box of the move.
+ * @param pos Start position.
+ * @param radius Radius of the body.
+ * @param height Height of the body.
+ * @param move Move vector.
+ * @param fraction Receives the hit fraction of the move.
+ * @param normal Receives the wall normal.
+ * @param distance Receives the squared distance.
+ * @param nearest Receives the nearest point.
+ */
 void MoveTestWall(float **walls, int mask, float *bounds, float *pos, float radius, float height,
                   float *move, float *fraction, float *normal,
                   float *distance, float *nearest) {
@@ -356,6 +435,19 @@ void *bgGetWalls(int);
 int propMoveTestRoom(int, int, float *, float *, float, float, float *, float *, float *, float *, float *, int);
 void bgGlassMoveTestRoom(int, int, float *, float *, float, float);
 extern float updateframesf;
+/**
+ * Tests a move for a character against walls and floors and slides along what it hits.
+ *
+ * @param id Character index.
+ * @param from Start position.
+ * @param to Wanted end position.
+ * @param height Height of the body.
+ * @param radius Radius of the body.
+ * @param out Receives the final position.
+ * @param room Room number, updated.
+ * @param update Nonzero to write the result back to the character.
+ * @return Nonzero when the move was blocked.
+ */
 int moveTest(int id, float *from, float *to, float height, float radius, float *out, int *room, int update) {
     float move[2], bounds[6], hit[2];
     int rooms[20];
@@ -557,6 +649,18 @@ int moveTest(int id, float *from, float *to, float height, float radius, float *
     return result;
 }
 
+/**
+ * Retries a blocked move by sliding along the wall that was hit.
+ *
+ * @param id Character index.
+ * @param from Start position.
+ * @param to Wanted end position, updated.
+ * @param room Room number, updated.
+ * @param mask Layer mask.
+ * @param radius Radius of the body.
+ * @param height Height of the body.
+ * @return Nonzero when the character moved.
+ */
 int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float radius, float height) {
     float a[3], b[3], normal[2], dir[2], dest[3], delta[2], slide[2], remain[2];
     SlideChr *chr = &chrinfo[id];
@@ -661,6 +765,15 @@ void dlSetClipTag(int id);
 float sinf(float angle);
 float cosf(float angle);
 
+/**
+ * Queues a display list that draws a debug cylinder.
+ *
+ * @param x Center x.
+ * @param y Base y.
+ * @param z Center z.
+ * @param height Cylinder height.
+ * @param radius Cylinder radius.
+ */
 void moveCylGfx(float x, float y, float z, float height, float radius) {
     u32 *p = memdbAlloc(784);
     int i;

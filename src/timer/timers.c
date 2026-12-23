@@ -20,11 +20,17 @@ void timerRelease(int idx);
 #define TIMER_FPS 60.0f
 #endif
 
+/**
+ * Clears every timer.
+ */
 void timerRestart(void)
 {
 	numtimers = 0;
 }
 
+/**
+ * Resets the timer module, the same as a restart.
+ */
 void timerReset(void)
 {
 	timerRestart();
@@ -45,6 +51,15 @@ __asm__(".macro sw reg,slot\n"
 	"sw \\frame,\\field\n"
 	".endm\n.endm\n.endm\n.endm");
 
+/**
+ * Starts a timer. Quirk: the empty asm statements pin register use for the original codegen.
+ *
+ * @param type Timer kind.
+ * @param arg Argument passed to the callback.
+ * @param func Callback run when the timer fires.
+ * @param time Delay before the timer fires.
+ * @return The timer index, or -1 when all 75 slots are used.
+ */
 int timerNew(int type, int arg, void (*func)(int), float time)
 {
 	if (numtimers >= 75)
@@ -67,6 +82,9 @@ int timerNew(int type, int arg, void (*func)(int), float time)
 	return numtimers++;
 }
 
+/**
+ * Runs the timers by the frames that passed since the last tick and fires the ones that are due.
+ */
 void timerTick(void)
 {
 	int i;
@@ -99,6 +117,9 @@ void timerTick(void)
 	}
 }
 
+/**
+ * Ends the timer module. Does nothing.
+ */
 void timerEnd(void)
 {
 }
@@ -107,6 +128,11 @@ typedef struct {
     unsigned char pad[24];
 } TimerBytes;
 
+/**
+ * Frees a timer by moving the last one into its slot.
+ *
+ * @param idx Timer index.
+ */
 void timerRelease(int idx) {
     if (idx != numtimers - 1) {
         ((TimerBytes *)timers)[idx] = ((TimerBytes *)timers)[numtimers - 1];

@@ -103,6 +103,12 @@ typedef struct {
 
 void calMatrices(AnimUpdateOb *ob);
 
+/**
+ * Advances the animation state of a model for one frame and refreshes its matrices. Returns early
+ * when the model has no parts or the current player is not set up.
+ *
+ * @param ob Update record holding the model and its owning prop.
+ */
 void animUpdate(AnimUpdateOb *ob) {
     AnimUpdateProp *p;
     int type;
@@ -171,6 +177,13 @@ void quaternionToMatrix(float (*)[4], float *);
 void getKeyFrames(int, AnimKeyRef *, float, int *, int *);
 void calGlobalMatrices(CalOb *, float (*)[16], int, int);
 
+/**
+ * Samples a prop animation at its current frame and builds the part matrices. Blends the two
+ * nearest keyframes and clamps at the end frame.
+ *
+ * @param ob Prop whose animation state is sampled.
+ * @param scale Scale applied to the translation channels.
+ */
 void calPropMatrices(PropOb *ob, float scale) {
     float q[4], q0[4], q1[4], matrix[16], a[7], b[7], last[7], first[7];
     int keyLo, k1, i;
@@ -277,10 +290,23 @@ typedef struct {
 extern int animRightTag[];
 void *fileGetMem(const char *name);
 
+/**
+ * Rounds an offset up to the next 16 byte boundary.
+ *
+ * @param offset Offset in bytes.
+ * @return The offset aligned up to 16.
+ */
 static inline unsigned int alignAnim(unsigned int offset) {
     return (offset + 15) & ~15;
 }
 
+/**
+ * Loads an animation file, fixes up its track and key pointers in place and registers it in the
+ * animation table.
+ *
+ * @param name Path of the animation file.
+ * @param index Slot of the animation table to fill.
+ */
 void loadAnimation(const char *name, int index) {
     EadAnim *anim = fileGetMem(name);
     unsigned int base = (unsigned int)anim;
@@ -319,10 +345,22 @@ void loadAnimation(const char *name, int index) {
         track->x16 = anim->keys;
     }
 }
+/**
+ * Stores the property flags of an animation table entry.
+ *
+ * @param idx Animation table slot.
+ * @param prop New property flag word.
+ */
 void setAnimProp(int idx, int prop) {
     pAnimations[idx]->prop = prop;
 }
 
+/**
+ * Looks up an animation table entry.
+ *
+ * @param idx Animation table slot.
+ * @return The animation entry.
+ */
 AnimEntry *getAnimation(int idx) {
     return pAnimations[idx];
 }
@@ -337,6 +375,15 @@ typedef struct {
 
 void sceVu0MulMatrix(float *dst, float *m1, float *m2);
 
+/**
+ * Walks the part tree and multiplies each local matrix by its parent to get global matrices.
+ * Recurses over children and siblings.
+ *
+ * @param ob Model being posed.
+ * @param mtx Matrix array indexed by part matrix index.
+ * @param idx Part to start at.
+ * @param parent Parent part, or negative for the root.
+ */
 void calGlobalMatrices(CalOb *ob, float (*mtx)[16], int idx, int parent) {
     CalModel *model = ob->model;
     CalPart *parts = (CalPart *)((unsigned char *)model - model->numparts * 80);
@@ -373,6 +420,13 @@ typedef struct {
 
 void calInbetweenMatrix(float t, float *a, float *b, float *c, CalDoubleOb *ob);
 
+/**
+ * Blends the matrices of fillet parts between two animation poses. Recurses down the part tree.
+ *
+ * @param ob Model holding both poses.
+ * @param idx Part to start at.
+ * @param t Blend weight from 0 to 1.
+ */
 void calDoubleFillets(CalDoubleOb *ob, int idx, float t) {
     CalPart *parts = (CalPart *)((unsigned char *)ob->model - ob->model->numparts * 80);
     CalPart *p = &parts[idx];
@@ -389,6 +443,13 @@ void calDoubleFillets(CalDoubleOb *ob, int idx, float t) {
     }
 }
 
+/**
+ * Copies the translation of each fillet part child into the fillet matrix. Recurses down the part
+ * tree.
+ *
+ * @param ob Model holding the pose.
+ * @param idx Part to start at.
+ */
 void calDoubleFilletTrans(CalDoubleOb *ob, int idx) {
     CalPart *parts = (CalPart *)((unsigned char *)ob->model - ob->model->numparts * 80);
     CalPart *p = &parts[idx];
@@ -405,6 +466,16 @@ void calDoubleFilletTrans(CalDoubleOb *ob, int idx) {
         calDoubleFilletTrans(ob, p->next);
     }
 }
+/**
+ * Finds the keyframes that bracket a frame. A frame of zero or a single frame animation gives key
+ * 0 for both.
+ *
+ * @param i Track index.
+ * @param r Animation and frame reference.
+ * @param endFrame Last frame of the animation.
+ * @param keyLo Receives the lower keyframe index.
+ * @param keyHi Receives the upper keyframe index.
+ */
 void getKeyFrames(int i, AnimKeyRef *r, float endFrame, int *keyLo, int *keyHi) {
     AnimKeyEntry *a = (AnimKeyEntry *)pAnimations[r->anim];
     float frame = r->frame;
@@ -466,6 +537,15 @@ extern int updateframesi;
 extern int flinchsfx[];
 int soundDelayStartEx(int, float *, int, int);
 
+/**
+ * Switches a prop to another animation with a blend. Does nothing while frames are not updating or
+ * while a non interruptible animation is still playing. A prop flagged 16 skips the blend.
+ *
+ * @param p Animated prop.
+ * @param n Animation table slot to play.
+ * @param blend Blend time from the old animation.
+ * @param speed Playback speed.
+ */
 void setAnim(AnimProp *p, int n, float blend, float speed) {
     float pos[8];
     AnimActor *actor = p->actor;
@@ -588,6 +668,12 @@ typedef struct {
     int anim;
 } EadModel;
 
+/**
+ * Copies the seven channel floats of one animation sample.
+ *
+ * @param out Destination sample.
+ * @param d Source sample.
+ */
 static inline void eadCopy(float *out, float *d) {
     out[0] = d[0];
     out[1] = d[1];
@@ -598,6 +684,17 @@ static inline void eadCopy(float *out, float *d) {
     out[6] = d[6];
 }
 
+/**
+ * Reads the channels of one track at a frame into a sample, by track type. Scales the translation
+ * by the given factor.
+ *
+ * @param object Animation model the track belongs to.
+ * @param animation Animation holding the tracks.
+ * @param track Track index.
+ * @param frame Frame to read.
+ * @param out Receives the seven channel sample.
+ * @param scale Translation scale.
+ */
 void extractAnimData(void *object, AnimEntry *animation, int track, int frame, float *out, float scale) {
     EadModel *ob = object;
     EadTrack *t = &((EadAnim *)animation)->tracks[track];
@@ -704,6 +801,16 @@ typedef struct {
     EarChr *chr;
 } EarOb;
 
+/**
+ * Computes the root motion offset of the model animation over a frame range. The mode picks the
+ * start and end frames.
+ *
+ * @param ob Character holding the model.
+ * @param outx Receives the x offset.
+ * @param outz Receives the z offset.
+ * @param frames Frame range, updated by the call.
+ * @param mode Range selection mode.
+ */
 void extractAnimRoot(EarOb *ob, float *outx, float *outz, float *frames, int mode) {
     EarModel *model = ob->model;
     EarAnim *a = (EarAnim *)pAnimations[model->anim];
@@ -750,6 +857,17 @@ void extractAnimRoot(EarOb *ob, float *outx, float *outz, float *frames, int mod
     *outx *= scale;
     *outz *= scale;
 }
+/**
+ * Computes the root motion offset of a named animation slot over a frame range. Like
+ * extractAnimRoot but for any slot.
+ *
+ * @param ob Character whose scale is used.
+ * @param anim Animation table slot.
+ * @param outx Receives the x offset.
+ * @param outz Receives the z offset.
+ * @param frames Frame range, updated by the call.
+ * @param mode Range selection mode.
+ */
 void extractAnimRootData(EarOb *ob, int anim, float *outx, float *outz, float *frames, int mode) {
     EarAnim *a = (EarAnim *)pAnimations[anim];
     float scale = ob->chr->scale;
@@ -795,14 +913,31 @@ void extractAnimRootData(EarOb *ob, int anim, float *outx, float *outz, float *f
     *outx *= scale;
     *outz *= scale;
 }
+/**
+ * Loads a matrix from the matrix array as the modelview.
+ *
+ * @param idx Index into the matrix array, 64 bytes each.
+ */
 void anim_LoadMatrix(int idx) {
     anim_SetModelview((char *)animMTXarray + (idx << 6), 2);
 }
 
+/**
+ * Sets the matrix array that anim_LoadMatrix reads.
+ *
+ * @param arr Array of 4 by 4 matrices.
+ */
 void anim_SetMatrixArray(void *arr) {
     animMTXarray = arr;
 }
 
+/**
+ * Pushes or replaces the modelview matrix. Bit 1 of the mode pushes a new stack level and bit 2
+ * multiplies by the current top.
+ *
+ * @param mtx Matrix to apply.
+ * @param mode Combination of the push and multiply bits.
+ */
 void anim_SetModelview(void *mtx, int mode) {
     int pos = animMTX_stackpos;
     if (mode & 2) {
@@ -824,14 +959,30 @@ void anim_SetModelview(void *mtx, int mode) {
         }
     }
 }
+/**
+ * Pops one level of the modelview stack and clears the offset.
+ */
 void anim_PopModelview(void) {
     animMTX_stackpos--;
     animMTX_offset = 0;
 }
 
+/**
+ * Gets the matrix at the top of the modelview stack.
+ *
+ * @return The current modelview matrix.
+ */
 float *anim_GetModelview(void) {
     return animMTX[animMTX_stackpos + animMTX_offset];
 }
+/**
+ * Maps an animation slot to the one that plays for this character. Applies the variant offset for
+ * the swapped slot ranges and the alternate range for mode 1.
+ *
+ * @param a Character animation state.
+ * @param slot Base animation slot.
+ * @return The resolved animation slot.
+ */
 int curAnim(AnimChr *a, int slot) {
     if (a->sub != 0 && a->sub->unk8 == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
@@ -849,6 +1000,14 @@ int curAnim(AnimChr *a, int slot) {
     return 0;
 }
 #ifndef VERSION_US_1_1
+/**
+ * Tests whether the current animation is a variant of the given base slot. Compares modulo the 11
+ * slot variant stride.
+ *
+ * @param a Character animation state.
+ * @param slot Base animation slot.
+ * @return Nonzero when the current animation belongs to the slot.
+ */
 int curAnimBases(AnimChr *a, int slot) {
     int s;
     int slotRel;
@@ -881,6 +1040,13 @@ int curAnimBases(AnimChr *a, int slot) {
     return 0;
 }
 #endif
+/**
+ * Tests the first animation slot of the character against a base slot after the variant mapping.
+ *
+ * @param a Character animation state.
+ * @param slot Base animation slot.
+ * @return Nonzero when the first slot matches.
+ */
 int curAnimSlot1(AnimChr *a, int slot) {
     if (a->sub->unk8 == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
@@ -895,6 +1061,13 @@ int curAnimSlot1(AnimChr *a, int slot) {
     return a->cur->slot1 == slot;
 }
 
+/**
+ * Tests the second animation slot of the character against a base slot after the variant mapping.
+ *
+ * @param a Character animation state.
+ * @param slot Base animation slot.
+ * @return Nonzero when the second slot matches.
+ */
 int curAnimSlot2(AnimChr *a, int slot) {
     if (a->sub->unk8 == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
@@ -908,12 +1081,26 @@ int curAnimSlot2(AnimChr *a, int slot) {
     }
     return a->cur->flag == slot;
 }
+/**
+ * Tells whether the current animation has finished. Reads the completion flag of whichever slot is
+ * active.
+ *
+ * @param a Current animation record.
+ * @return Nonzero when the animation is complete.
+ */
 int curAnimComplete(CurAnim *a) {
     if (!a->flag) {
         return a->complete0;
     }
     return a->complete1;
 }
+/**
+ * Sets the playback speed of the current animation. Quirk: a negative stored speed is cleared
+ * first, then overwritten by the argument anyway.
+ *
+ * @param a Current animation record.
+ * @param speed New speed.
+ */
 void curAnimSpeed(CurAnim *a, float speed) {
     if (a->speed < 0.0f) {
         a->speed = 0.0f;
@@ -925,6 +1112,11 @@ typedef struct {
     float hitReactTime;
 } AnimHitReact;
 
+/**
+ * Starts the hit reaction for 0.3 time units.
+ *
+ * @param anim Animation state of the hit character.
+ */
 void animHitReact(AnimHitReact *anim) {
     anim->hitReactTime = 0.3f;
 }
@@ -954,6 +1146,12 @@ typedef struct {
 extern float updateframesf;
 void matrixRotZ(float m[4][4], float ang);
 
+/**
+ * Counts the hit reaction timer down by the frame time and clamps it at zero. Uses 50 Hz in the EU
+ * build and 60 Hz otherwise.
+ *
+ * @param a Animation state of the hit character.
+ */
 void animHitReactUpdate(AhuOb *a) {
     float f;
 #ifdef VERSION_EU
@@ -983,6 +1181,12 @@ void animHitReactUpdate(AhuOb *a) {
         matrixRotZ(a->mtx1, f * -0.296706f * f * f);
     }
 }
+/**
+ * Allocates the buffers of a skeleton slot and marks it in use.
+ *
+ * @param idx Skeleton slot.
+ * @param arg Skeleton file name pointer stored for later loading.
+ */
 void loadSkeleton(int idx, int arg) {
     Skeleton *s = &skeletons[idx];
     s->p0 = memAlloc(1152, 2);
@@ -991,12 +1195,19 @@ void loadSkeleton(int idx, int arg) {
     s->idx = idx;
     s->arg = arg;
 }
+/**
+ * Restarts the animation module. Does nothing.
+ */
 void animRestart(void) {
 }
 
 extern int lvlevelnum;
 void packfileLoad(const char *, int, int);
 
+/**
+ * Loads the front end animations when the level is the front end level 102. Does nothing for other
+ * levels.
+ */
 void animReset(void) {
     if (lvlevelnum != 102) return;
     loadAnimation("host0:anim/data/spb_m0.raw", 617);
@@ -1201,6 +1412,9 @@ void animReset(void) {
     setAnimProp(708, 3);
 }
 
+/**
+ * Loads the animation pack, both skeletons and every game animation file into the animation table.
+ */
 void animMake(void) {
     int i;
     packfileLoad("cdrom0:\\PAK\\ANIM.PAK;1", 1, 2);
@@ -2083,6 +2297,11 @@ void animMake(void) {
 void extractAnimData(void *object, AnimEntry *animation, int firstFrame,
                      int lastFrame, float *output, float fraction);
 
+/**
+ * Walks the animation table and samples every animation as a check. Skips a few unused slots.
+ *
+ * @param object Animation model sampled against.
+ */
 void animTest(void *object) {
     float output[7];
     int index;

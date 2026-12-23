@@ -65,6 +65,11 @@ static float lastpropy __attribute__((section(".sdata"))) = -3.40282347e38f;
 static int psize;
 static char propfileinname[64];
 
+/**
+ * Builds the prop setup file name of the current level.
+ *
+ * @return The shared name buffer.
+ */
 char *propFileInName(void)
 {
 	sprintf(propfileinname, "host0:propsetup/data/level%d.raw", lvlevelnum);
@@ -75,22 +80,45 @@ char *propFileInName(void)
 const float propeditaxis[4] = {0, 1, 0, 0};
 #endif
 
+/**
+ * Tells whether props may be edited.
+ *
+ * @return Always 1.
+ */
 int propEditable(void)
 {
 	return 1;
 }
 
+/**
+ * Tells whether a prop number may be placed by the editor. Only prop types 1 and 8 qualify.
+ *
+ * @param n Prop table index.
+ * @return Nonzero when valid.
+ */
 static int propEditValidPropnum(int n)
 {
 	int t = proptable[n].type;
 	return t == 1 || t == 8;
 }
 
+/**
+ * Deletes a prop from the world.
+ *
+ * @param prop Prop to delete.
+ */
 static void propEditDelete(Prop *prop)
 {
 	propDelete(prop);
 }
 
+/**
+ * Creates a prop at the aim point of the current player.
+ *
+ * @param num Prop table index.
+ * @param extref External reference value for the new prop.
+ * @return The new prop.
+ */
 static Prop *propEditCreate(int num, int extref)
 {
 	struct {
@@ -117,6 +145,11 @@ static Prop *propEditCreate(int num, int extref)
 	return prop;
 }
 
+/**
+ * Moves the held prop to the aim position of the current player.
+ *
+ * @param prop Prop being moved.
+ */
 void propEditMove(Prop *prop)
 {
 	unsigned int flags = prop->flags & ~0x20;
@@ -167,6 +200,13 @@ void propEditMove(Prop *prop)
 	}
 }
 
+/**
+ * Steps a prop to the next valid prop number in a direction. Wraps at both ends of the table,
+ * whose last index is 713.
+ *
+ * @param prop Prop being changed.
+ * @param dir Step of 1 or -1.
+ */
 void propEditChange(Prop *prop, int dir)
 {
 	int extref = prop->extref;
@@ -184,6 +224,9 @@ void propEditChange(Prop *prop, int dir)
 	lasteditpropnum = n;
 }
 
+/**
+ * Draws the prop editor display. Does nothing.
+ */
 void propEditGfx(void)
 {
 }

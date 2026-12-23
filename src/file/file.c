@@ -58,6 +58,14 @@ extern int sceCdGetError(void);
 extern int scePrintf(const char *fmt, ...);
 extern void bcopy(const void *src, void *dst, int n);
 extern void sceSifWriteBackDCache(void *addr, int size);
+/**
+ * Reads bytes from the disc by sector into memory, retrying on errors. Reads whole 2048 byte
+ * sectors first, then the remainder.
+ *
+ * @param sector First sector to read.
+ * @param dst Destination buffer.
+ * @param size Number of bytes to read.
+ */
 void fileLoadCD(int sector, void *dst, int size)
 {
 	int nsect = size >> 11;
@@ -137,6 +145,13 @@ typedef struct {
 } PackHdr;
 extern int SCEECdSearchFile(void *fp, const char *name);
 extern void *memAlloc(int size, int flags);
+/**
+ * Opens a pack file from disc, reads its table and registers it for lookups.
+ *
+ * @param name Disc path of the pack file.
+ * @param level Nonzero when the pack belongs to the level and is dropped at level end.
+ * @param flags Memory allocation flags for the table.
+ */
 void packfileLoad(const char *name, int level, int flags)
 {
 	PackHdr hdr;
@@ -206,6 +221,13 @@ extern int strcmp(const char *left, const char *right);
 extern char *strncpy(char *dst, const char *src, unsigned int n);
 extern const char packHostPrefix[];
 
+/**
+ * Looks up a file name in the loaded packs. Names that start with the host prefix are not searched
+ * in the packs.
+ *
+ * @param name File name.
+ * @return The pack entry, or null when absent.
+ */
 PackEntry *packfileSeek(const char *name)
 {
 	union {
@@ -247,6 +269,13 @@ PackEntry *packfileSeek(const char *name)
 	return 0;
 }
 
+/**
+ * Gets the address of a file that is already resident in a pack. Null for a file that is
+ * compressed or not aligned to 16.
+ *
+ * @param name File name.
+ * @return The address, or null.
+ */
 void *fileGetMem(const char *name)
 {
 	if (numpackfiles) {
@@ -258,10 +287,19 @@ void *fileGetMem(const char *name)
 	return 0;
 }
 
+/**
+ * Pauses. Does nothing.
+ */
 void pause(void)
 {
 }
 
+/**
+ * Gets the disc sector where a pack file starts.
+ *
+ * @param name File name.
+ * @return The sector, or 0 when the file is not in a pack.
+ */
 int fileGetSector(const char *name)
 {
 	PackEntry *e = packfileSeek(name);
@@ -271,6 +309,13 @@ int fileGetSector(const char *name)
 	return 0;
 }
 
+/**
+ * Gets the size of a file, from the pack table or from the host. A compressed pack entry reports
+ * its inflated size plus 256.
+ *
+ * @param name File name.
+ * @return The size in bytes, or a negative value when absent.
+ */
 int fileSize(const char *name)
 {
 	int fd;
@@ -297,6 +342,14 @@ int fileSize(const char *name)
 	return -1;
 }
 
+/**
+ * Allocates a buffer for a file and loads it.
+ *
+ * @param name File name.
+ * @param flags Memory allocation flags.
+ * @param psize Receives the size when not null.
+ * @return The buffer, or null when the file is empty or absent.
+ */
 void *fileLoad(const char *name, int flags, int *psize)
 {
 	void *buf = 0;
@@ -311,6 +364,14 @@ void *fileLoad(const char *name, int flags, int *psize)
 	return buf;
 }
 
+/**
+ * Loads a file into a buffer, inflating it when the pack entry is compressed.
+ *
+ * @param name File name.
+ * @param dst Destination buffer.
+ * @param size Size of the destination buffer.
+ * @return The number of bytes loaded, or 0 when the file is absent.
+ */
 int fileLoadTo(const char *name, void *dst, int size)
 {
 	if (numpackfiles != 0) {
@@ -339,6 +400,13 @@ int fileLoadTo(const char *name, void *dst, int size)
 	return 0;
 }
 
+/**
+ * Writes a buffer to a host file. Quirk: exits the program when the file cannot be opened.
+ *
+ * @param name File name.
+ * @param src Data to write.
+ * @param size Number of bytes.
+ */
 void fileSave(const char *name, void *src, int size)
 {
 	int fd = sceOpen(name, 1538);
@@ -349,6 +417,12 @@ void fileSave(const char *name, void *src, int size)
 	sceClose(fd);
 }
 
+/**
+ * Copies a file through a 4 MiB buffer allocated on first use.
+ *
+ * @param src Source file name.
+ * @param dst Destination file name.
+ */
 void fileCopy(const char *src, const char *dst)
 {
 	int size = fileSize(src);
@@ -361,6 +435,9 @@ void fileCopy(const char *src, const char *dst)
 	}
 }
 
+/**
+ * Loads the four always resident packs, MISC, BG, OB and SFX.
+ */
 void packfileMake(void)
 {
 	numpackfiles = 0;
@@ -370,10 +447,16 @@ void packfileMake(void)
 	packfileLoad("cdrom0:\\PAK\\SFX.PAK;1", 0, 2);
 }
 
+/**
+ * Restarts the pack module. Does nothing.
+ */
 void packfileRestart(void)
 {
 }
 
+/**
+ * Loads the front end pack when the level is the front end level 102.
+ */
 void packfileReset(void)
 {
 	numlevelpackfiles = 0;
@@ -382,6 +465,9 @@ void packfileReset(void)
 	}
 }
 
+/**
+ * Drops the packs of the level unless the level is only restarting.
+ */
 void packfileEnd(void)
 {
 	if (!restart) {

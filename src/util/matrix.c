@@ -5,6 +5,12 @@ extern float sinf(float x);
 extern float cosf(float x);
 extern void matrixLook(float m[4][4], float px, float py, float pz, float dx, float dy, float dz, float ux, float uy, float uz);
 
+/**
+ * Builds a rotation matrix about the x axis.
+ *
+ * @param m Receives the matrix.
+ * @param ang Angle in radians.
+ */
 void matrixRotX(float m[4][4], float ang)
 {
 	float s, c;
@@ -17,6 +23,12 @@ void matrixRotX(float m[4][4], float ang)
 	m[2][1] = -s;
 }
 
+/**
+ * Builds a rotation matrix about the y axis.
+ *
+ * @param m Receives the matrix.
+ * @param ang Angle in radians.
+ */
 void matrixRotY(float m[4][4], float ang)
 {
 	float s, c;
@@ -29,6 +41,12 @@ void matrixRotY(float m[4][4], float ang)
 	m[0][2] = -s;
 }
 
+/**
+ * Builds a rotation matrix about the z axis.
+ *
+ * @param m Receives the matrix.
+ * @param ang Angle in radians.
+ */
 void matrixRotZ(float m[4][4], float ang)
 {
 	float s, c;
@@ -41,6 +59,14 @@ void matrixRotZ(float m[4][4], float ang)
 	m[1][0] = -s;
 }
 
+/**
+ * Builds a rotation matrix from three angles, applied in z, x, y order.
+ *
+ * @param m Receives the matrix.
+ * @param rx Angle about x in radians.
+ * @param ry Angle about y in radians.
+ * @param rz Angle about z in radians.
+ */
 void matrixRotZXY(float m[4][4], float rx, float ry, float rz)
 {
 	float sx = sinf(rx);
@@ -69,6 +95,15 @@ void matrixRotZXY(float m[4][4], float rx, float ry, float rz)
 	m[3][3] = 1.0f;
 }
 
+/**
+ * Builds a matrix that rotates about y and then moves by a translation.
+ *
+ * @param m Receives the matrix.
+ * @param tx Translation x.
+ * @param ty Translation y.
+ * @param tz Translation z.
+ * @param ry Angle about y in radians.
+ */
 void matrixTransRotY(float m[4][4], float tx, float ty, float tz, float ry)
 {
 	float s, c;
@@ -84,6 +119,17 @@ void matrixTransRotY(float m[4][4], float tx, float ty, float tz, float ry)
 	m[0][0] = c;
 }
 
+/**
+ * Builds a matrix that rotates in z, x, y order and then moves by a translation.
+ *
+ * @param m Receives the matrix.
+ * @param tx Translation x.
+ * @param ty Translation y.
+ * @param tz Translation z.
+ * @param rx Angle about x in radians.
+ * @param ry Angle about y in radians.
+ * @param rz Angle about z in radians.
+ */
 void matrixTransRotZXY(float m[4][4], float tx, float ty, float tz, float rx, float ry, float rz)
 {
 	float sx = sinf(rx);
@@ -112,6 +158,14 @@ void matrixTransRotZXY(float m[4][4], float tx, float ty, float tz, float rx, fl
 	m[3][3] = 1.0f;
 }
 
+/**
+ * Builds a pure translation matrix.
+ *
+ * @param m Receives the matrix.
+ * @param x Translation x.
+ * @param y Translation y.
+ * @param z Translation z.
+ */
 void matrixTrans(float m[4][4], float x, float y, float z)
 {
 	sceVu0UnitMatrix(m);
@@ -120,6 +174,14 @@ void matrixTrans(float m[4][4], float x, float y, float z)
 	m[3][2] = z;
 }
 
+/**
+ * Overwrites the translation row of a matrix and leaves the rest alone.
+ *
+ * @param m Matrix to change.
+ * @param x Translation x.
+ * @param y Translation y.
+ * @param z Translation z.
+ */
 void matrixSetTrans(float m[4][4], float x, float y, float z)
 {
 	m[3][0] = x;
@@ -127,6 +189,12 @@ void matrixSetTrans(float m[4][4], float x, float y, float z)
 	m[3][2] = z;
 }
 
+/**
+ * Builds a uniform scale matrix.
+ *
+ * @param m Receives the matrix.
+ * @param s Scale factor.
+ */
 void matrixScale(float m[4][4], float s)
 {
 	sceVu0UnitMatrix(m);
@@ -135,6 +203,12 @@ void matrixScale(float m[4][4], float s)
 	m[2][2] = s;
 }
 
+/**
+ * Scales the x column of a matrix in place.
+ *
+ * @param m Matrix to change.
+ * @param s Scale factor.
+ */
 void matrixDoScaleX(float m[4][4], float s)
 {
 	m[0][0] *= s;
@@ -143,6 +217,14 @@ void matrixDoScaleX(float m[4][4], float s)
 	m[3][0] *= s;
 }
 
+/**
+ * Builds a scale matrix with one factor per axis.
+ *
+ * @param m Receives the matrix.
+ * @param sx Scale x.
+ * @param sy Scale y.
+ * @param sz Scale z.
+ */
 void matrixScaleSet(float m[4][4], float sx, float sy, float sz)
 {
 	sceVu0UnitMatrix(m);
@@ -153,6 +235,21 @@ void matrixScaleSet(float m[4][4], float sx, float sy, float sz)
 
 extern float sqrtf(float x);
 
+/**
+ * Builds a view matrix from a position, a look direction and an up vector. The direction is
+ * normalised inside.
+ *
+ * @param m Receives the matrix.
+ * @param px Eye x.
+ * @param py Eye y.
+ * @param pz Eye z.
+ * @param dx Direction x.
+ * @param dy Direction y.
+ * @param dz Direction z.
+ * @param ux Up x.
+ * @param uy Up y.
+ * @param uz Up z.
+ */
 void matrixLook(float m[4][4], float px, float py, float pz, float dx, float dy, float dz, float ux, float uy, float uz)
 {
 	float right[3];
@@ -196,12 +293,29 @@ void matrixLook(float m[4][4], float px, float py, float pz, float dx, float dy,
 	m[3][2] = -(px * dx + py * dy + pz * dz);
 }
 
+/**
+ * Builds a view matrix that looks from an eye point to a target.
+ *
+ * @param m Receives the matrix.
+ * @param eye Eye position.
+ * @param target Point looked at.
+ * @param up Up vector.
+ */
 void matrixLookAt(float m[4][4], float eye[3], float target[3], float up[3])
 {
 	matrixLook(m, eye[0], eye[1], eye[2],
 		target[0] - eye[0], target[1] - eye[1], target[2] - eye[2],
 		up[0], up[1], up[2]);
 }
+/**
+ * Builds a perspective projection matrix.
+ *
+ * @param m Receives the matrix.
+ * @param aspect Width over height.
+ * @param fovy Vertical field of view in radians.
+ * @param near Near plane distance.
+ * @param far Far plane distance.
+ */
 void matrixPerspective(float m[4][4], float aspect, float fovy, float near, float far)
 {
 	float half = fovy * 0.5f;
@@ -225,6 +339,17 @@ void matrixPerspective(float m[4][4], float aspect, float fovy, float near, floa
 	m[3][2] = -(near * far * 2.0f) / df;
 }
 
+/**
+ * Builds an orthographic projection matrix.
+ *
+ * @param m Receives the matrix.
+ * @param l Left plane.
+ * @param b Bottom plane.
+ * @param r Right plane.
+ * @param t Top plane.
+ * @param n Near plane.
+ * @param f Far plane.
+ */
 void matrixOrtho(float m[4][4], float l, float b, float r, float t, float n, float f)
 {
 	m[0][0] = 2.0f / (r - l);
@@ -245,6 +370,12 @@ void matrixOrtho(float m[4][4], float l, float b, float r, float t, float n, flo
 	m[3][3] = 1.0f;
 }
 
+/**
+ * Transforms a point by a matrix in place, translation included.
+ *
+ * @param m Transform.
+ * @param v Point to change.
+ */
 void matrixVecMul(float m[4][4], float v[3])
 {
 	float tmp[3];
@@ -260,6 +391,13 @@ void matrixVecMul(float m[4][4], float v[3])
 		v[i] = tmp[i];
 	}
 }
+/**
+ * Transforms a 16 byte aligned point by a matrix in place using VU0 code. The fourth component is
+ * kept for the multiply.
+ *
+ * @param m Transform.
+ * @param v Aligned point to change.
+ */
 void matrixVecMulAligned(float m[4][4], float v[4])
 {
 	__asm__ __volatile__(
@@ -277,6 +415,13 @@ void matrixVecMulAligned(float m[4][4], float v[4])
 		".set pop\n"
 		: : "r"(m), "r"(v) : "memory");
 }
+/**
+ * Transforms a point by a matrix into a four component result.
+ *
+ * @param m Transform.
+ * @param v Point to transform.
+ * @param out Receives the four components.
+ */
 void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
 {
 	int i;
@@ -288,6 +433,13 @@ void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
 		out[i] = v[0] * m0[i] + v[1] * m1[i] + v[2] * m2[i] + m3[i];
 	}
 }
+/**
+ * Transforms an aligned point by a matrix into a four component result using VU0 code.
+ *
+ * @param m Transform.
+ * @param v Aligned point to transform.
+ * @param out Receives the four components.
+ */
 void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4])
 {
 	__asm__ __volatile__(
@@ -305,6 +457,12 @@ void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4])
 		".set pop\n"
 		: : "r"(m), "r"(v), "r"(out) : "memory");
 }
+/**
+ * Rotates a vector by a matrix in place and ignores the translation.
+ *
+ * @param m Transform.
+ * @param v Vector to change.
+ */
 void matrixVecRot(float m[4][4], float v[3])
 {
 	float tmp[3];
@@ -320,6 +478,12 @@ void matrixVecRot(float m[4][4], float v[3])
 	}
 }
 
+/**
+ * Rotates an aligned vector by a matrix in place using VU0 code and ignores the translation.
+ *
+ * @param m Transform.
+ * @param v Aligned vector to change.
+ */
 void matrixVecRotAligned(float m[4][4], float v[4])
 {
 	__asm__ __volatile__(
@@ -336,6 +500,12 @@ void matrixVecRotAligned(float m[4][4], float v[4])
 		: : "r"(m), "r"(v) : "memory");
 }
 
+/**
+ * Adds the translation row of a matrix to a point in place.
+ *
+ * @param m Matrix holding the translation.
+ * @param v Point to change.
+ */
 void matrixVecTrans(float m[4][4], float v[3])
 {
 	int i;
@@ -344,6 +514,11 @@ void matrixVecTrans(float m[4][4], float v[3])
 	}
 }
 
+/**
+ * Prints the 16 values of a matrix.
+ *
+ * @param m Matrix to print.
+ */
 void matrixPrintf(float m[4][4])
 {
 	int i, j;
@@ -365,6 +540,12 @@ static const int matrix_rodata_pad[4];
 extern float sqrtf(float x);
 #define MATRIX_AT(m, r, c) (*(float *)((char *)(m) + ((r) * 16 + (c) * 4)))
 
+/**
+ * Converts a rotation matrix to a quaternion.
+ *
+ * @param q Receives the quaternion.
+ * @param m Rotation matrix.
+ */
 void matrixToQuaternion(float *q, float m[4][4])
 {
 	float tr, s;
@@ -403,6 +584,13 @@ void matrixToQuaternion(float *q, float m[4][4])
 	}
 }
 
+/**
+ * Converts a rotation matrix to a quaternion by choosing the largest diagonal term. Newer form of
+ * matrixToQuaternion.
+ *
+ * @param q Receives the quaternion.
+ * @param m Rotation matrix.
+ */
 void matrixToQuaternionNew(float *q, float m[4][4])
 {
 	float pad[4];
@@ -441,12 +629,27 @@ void matrixToQuaternionNew(float *q, float m[4][4])
 	__asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)\n.set pop\n" : : "r"(q), "r"(qt) : "memory");
 }
 
+/**
+ * Blends two matrices by weight t into a new matrix.
+ *
+ * @param m1 Matrix at t of 0.
+ * @param m2 Matrix at t of 1.
+ * @param out Receives the blended matrix.
+ * @param t Blend weight.
+ */
 void calInbetweenMatrix(float m1[4][4], float m2[4][4], float out[4][4], float t)
 {
 	float tmp[16];
 	sceVu0CopyMatrix(out, m2);
 }
 
+/**
+ * Rotates a matrix about an axis by an angle given in degrees.
+ *
+ * @param m Matrix to change.
+ * @param axis Axis of the rotation.
+ * @param angle Angle in degrees.
+ */
 void matrixroll(float m[4][4], float *axis, float angle)
 {
 	float a = angle * 3.14159265f / 180.0f;
@@ -469,6 +672,14 @@ void matrixroll(float m[4][4], float *axis, float angle)
 	m[2][1] = t * y * z + s * x;
 	m[2][2] = t * (z * z) + c;
 }
+/**
+ * Interpolates two matrices element by element.
+ *
+ * @param m1 Matrix at t of 0.
+ * @param m2 Matrix at t of 1.
+ * @param out Receives the result.
+ * @param t Blend weight.
+ */
 void matrixLerp(float m1[4][4], float m2[4][4], float out[4][4], float t)
 {
 	float s = 1.0f - t;
@@ -492,6 +703,12 @@ void matrixLerp(float m1[4][4], float m2[4][4], float out[4][4], float t)
 extern float asinf(float x);
 extern double sqrt(double x);
 
+/**
+ * Extracts the Euler angles of a rotation matrix.
+ *
+ * @param m Rotation matrix.
+ * @param euler Receives the three angles in radians.
+ */
 void matrix2Euler(float m[4][4], float euler[3])
 {
 	float s = -m[1][3];

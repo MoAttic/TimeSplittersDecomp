@@ -1,4 +1,11 @@
 extern int vsprintf(char *buf, char *fmt, char *ap);
+/**
+ * Formats a message with printf rules into one shared buffer. Quirk: the result is overwritten by
+ * the next call and holds at most 1024 characters.
+ *
+ * @param fmt Format string, followed by the format arguments.
+ * @return The shared buffer.
+ */
 char *vafmt(char *fmt, ...)
 {
 	static char string[1024];
@@ -9,6 +16,12 @@ char *vafmt(char *fmt, ...)
 	return string;
 }
 
+/**
+ * Gets the exponent of the smallest power of two that holds a value.
+ *
+ * @param n Value to fit.
+ * @return The exponent.
+ */
 int PowerOf2(int n)
 {
 	int r = 0;
@@ -26,6 +39,14 @@ typedef struct {
 	int pad;
 } SortItem;
 
+/**
+ * Sorts items by key from highest to lowest. Writes pointers to the items and leaves the items in
+ * place.
+ *
+ * @param items Items to sort.
+ * @param out Receives pointers to the items in order.
+ * @param n Number of items.
+ */
 void bubbleSort(SortItem *items, SortItem **out, int n)
 {
 	unsigned char used[n];

@@ -15,10 +15,16 @@ extern void dlFillRectangle(int x0, int y0, int x1, int y1, int col);
 Profile profdata[20] __attribute__((section(".data"))) = {{0}};
 int profilenumtiming __attribute__((section(".sdata"))) = 0;
 
+/**
+ * Creates the profiler. Does nothing.
+ */
 void profileMake(void)
 {
 }
 
+/**
+ * Clears the 20 profile slots.
+ */
 void profileRestart(void)
 {
 	int i;
@@ -28,11 +34,17 @@ void profileRestart(void)
 	}
 }
 
+/**
+ * Resets the profiler, the same as a restart.
+ */
 void profileReset(void)
 {
 	profileRestart();
 }
 
+/**
+ * Updates every active profile slot once per tick.
+ */
 void profileTick(void)
 {
 	Profile *entry = profdata;
@@ -44,6 +56,15 @@ void profileTick(void)
 	} while ((int)entry < (int)(profdata + 20));
 }
 
+/**
+ * Draws a time bar with a flat color.
+ *
+ * @param x Left edge.
+ * @param y Top edge.
+ * @param col Bar color.
+ * @param a Time of the bar start.
+ * @param b Time of the bar end.
+ */
 void profileSimpleTimeBar(int x, int y, unsigned int col, float a, float b)
 {
 	float f, c;
@@ -63,27 +84,51 @@ void profileSimpleTimeBar(int x, int y, unsigned int col, float a, float b)
 	}
 }
 
+/**
+ * Draws the profiler display. Does nothing.
+ */
 void profileGfx(void)
 {
 }
 
+/**
+ * Ends the profiler. Does nothing.
+ */
 void profileEnd(void)
 {
 }
 
+/**
+ * Starts the timing hardware. Does nothing.
+ */
 void profileStartTiming(void)
 {
 }
 
+/**
+ * Stops the timing hardware. Does nothing.
+ */
 void profileStopTiming(void)
 {
 }
 
+/**
+ * Reads the current time.
+ *
+ * @return The time from timeGet.
+ */
 float profileTimeGet(void)
 {
 	return timeGet();
 }
 
+/**
+ * Activates a profile slot with a name and color.
+ *
+ * @param n Slot index.
+ * @param name Label of the slot.
+ * @param col Bar color.
+ */
 void profileStart(int n, const char *name, unsigned int col)
 {
 	profdata[n].active = 1;
@@ -93,11 +138,21 @@ void profileStart(int n, const char *name, unsigned int col)
 	profdata[n].col = col;
 }
 
+/**
+ * Deactivates a profile slot.
+ *
+ * @param n Slot index.
+ */
 void profileFinish(int n)
 {
 	profdata[n].active = 0;
 }
 
+/**
+ * Starts timing a profile slot, and starts the timer when no slot is timing.
+ *
+ * @param n Slot index.
+ */
 void profileTimeStart(int n)
 {
 	if (!profilenumtiming) {
@@ -111,6 +166,11 @@ void profileTimeStart(int n)
 	profdata[n].time -= profileTimeGet();
 }
 
+/**
+ * Stops timing a profile slot.
+ *
+ * @param n Slot index.
+ */
 void profileTimeEnd(int n)
 {
 	/* Unused, but its address keeps profdata itself in a for the field addresses below. */
@@ -127,6 +187,15 @@ void profileTimeEnd(int n)
 	}
 }
 
+/**
+ * Draws a time bar for a profile slot.
+ *
+ * @param x Left edge.
+ * @param y Top edge.
+ * @param col Bar color.
+ * @param a Time of the bar start.
+ * @param b Time of the bar end.
+ */
 void profileTimeBar(int x, int y, unsigned int col, float a, float b)
 {
 	float f;

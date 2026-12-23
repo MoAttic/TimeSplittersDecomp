@@ -4,6 +4,11 @@ int rndcount __attribute__((section(".sdata"))) = 0;
 
 extern unsigned int newrnd2(void);
 
+/**
+ * Advances the 64 bit generator and returns the next value. Uses inline assembly for the multiply.
+ *
+ * @return The next random value.
+ */
 unsigned int newrnd2(void)
 {
 	register unsigned long long *p __asm__("$2") = &newrndseedval;
@@ -26,6 +31,11 @@ unsigned int newrnd2(void)
 	return r;
 }
 
+/**
+ * Gets the next random number and counts the call.
+ *
+ * @return The next random value.
+ */
 unsigned int newrnd(void)
 {
 	unsigned int n = rndcount + 1;
@@ -33,6 +43,11 @@ unsigned int newrnd(void)
 	return newrnd2();
 }
 
+/**
+ * Seeds the random generator and resets the call count.
+ *
+ * @param seed Seed value.
+ */
 void newrndseed(unsigned int seed)
 {
 	rndcount = 0;

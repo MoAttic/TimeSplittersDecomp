@@ -66,6 +66,13 @@ unsigned int crc_32_tab[256] = {
 	0xb40bbe37, 0xc30c8ea1, 0x5a05df1b, 0x2d02ef8d,
 };
 
+/**
+ * Computes the CRC of a byte buffer, starting from an all ones value.
+ *
+ * @param data Bytes to check.
+ * @param len Number of bytes.
+ * @return The CRC value.
+ */
 unsigned int crcCalc(unsigned char *data, int len)
 {
 	unsigned int crc = 0xffffffff;
@@ -78,6 +85,14 @@ unsigned int crcCalc(unsigned char *data, int len)
 	return ~crc;
 }
 
+/**
+ * Tests a buffer against a stored CRC.
+ *
+ * @param data Bytes to check.
+ * @param len Number of bytes.
+ * @param crc Expected CRC.
+ * @return Nonzero when the CRC matches.
+ */
 int crcCheck(unsigned char *data, int len, unsigned int crc)
 {
 	return crcCalc(data, len) == crc;

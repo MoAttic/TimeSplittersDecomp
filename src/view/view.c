@@ -16,6 +16,9 @@ void *viewmatrix __attribute__((section(".sdata"))) = 0;
 
 static const Vec3 upvec = { 0, 1.0f, 0 };
 
+/**
+ * Updates the free view camera each frame from the pad buttons, using the world up vector.
+ */
 void viewTick(void)
 {
 	float at[3];

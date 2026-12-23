@@ -3,6 +3,12 @@ extern float sinf(float x);
 extern float cosf(float x);
 extern float sqrtf(float x);
 
+/**
+ * Builds a quaternion for a rotation about x.
+ *
+ * @param q Receives the quaternion.
+ * @param ang Angle in radians.
+ */
 void rotx2fquat(float *q, float ang)
 {
 	float half = ang * 0.5f;
@@ -12,6 +18,12 @@ void rotx2fquat(float *q, float ang)
 	q[3] = 0.0f;
 }
 
+/**
+ * Builds a quaternion for a rotation about y.
+ *
+ * @param q Receives the quaternion.
+ * @param ang Angle in radians.
+ */
 void roty2fquat(float *q, float ang)
 {
 	float half = ang * 0.5f;
@@ -21,6 +33,12 @@ void roty2fquat(float *q, float ang)
 	q[3] = 0.0f;
 }
 
+/**
+ * Builds a quaternion for a rotation about z.
+ *
+ * @param q Receives the quaternion.
+ * @param ang Angle in radians.
+ */
 void rotz2fquat(float *q, float ang)
 {
 	float half = ang * 0.5f;
@@ -30,6 +48,12 @@ void rotz2fquat(float *q, float ang)
 	q[3] = sinf(half);
 }
 
+/**
+ * Builds a quaternion from three Euler angles.
+ *
+ * @param rot The three angles in radians.
+ * @param q Receives the quaternion.
+ */
 void rot2fquat(float *rot, float *q)
 {
 	float x = rot[0] * 0.5f;
@@ -48,6 +72,13 @@ void rot2fquat(float *rot, float *q)
 	q[3] = cxcy * sz - sxsy * cz;
 }
 
+/**
+ * Converts a quaternion to a rotation matrix. The quaternion is scaled by its own length so it
+ * need not be normalised.
+ *
+ * @param m Receives the matrix.
+ * @param q Quaternion to convert.
+ */
 void quaternionToMatrix(float m[4][4], float *q)
 {
 	float s, xs, ys, zs, wx, wy, wz, xx, xy, xz, yy, yz, zz;
@@ -83,6 +114,14 @@ extern float acosf(float x);
 #define VU_SUBSQ(d, a, b) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvsub.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(a), "r"(b))
 #define VU_ADDSQ(d, a, b) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvadd.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(a), "r"(b))
 #define VU_NEG(d, s) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nvsub.xyzw $vf2,$vf0,$vf0\nvsub.xyzw $vf2,$vf2,$vf1\nsqc2 $vf2,0(%0)\n.set pop" : : "r"(d), "r"(s))
+/**
+ * Interpolates two quaternions along the shorter arc.
+ *
+ * @param q1 Quaternion at t of 0.
+ * @param q2 Quaternion at t of 1.
+ * @param out Receives the result.
+ * @param t Blend weight.
+ */
 void quaternionSlerp(float *q1, float *q2, float *out, float t)
 {
 	float qt[4];
@@ -128,6 +167,15 @@ void quaternionSlerp(float *q1, float *q2, float *out, float t)
 		out[3] = s1 * q1[3] - s2 * qt[3];
 	}
 }
+/**
+ * Interpolates two quaternions. Variant of quaternionSlerp that compiles to a different
+ * instruction order.
+ *
+ * @param q1 Quaternion at t of 0.
+ * @param q2 Quaternion at t of 1.
+ * @param out Receives the result.
+ * @param t Blend weight.
+ */
 void quaternionSlerp2(float *q1, float *q2, float *out, float t)
 {
 	float qt[4];
@@ -172,6 +220,14 @@ void quaternionSlerp2(float *q1, float *q2, float *out, float t)
 	}
 }
 
+/**
+ * Interpolates two quaternions linearly without renormalising.
+ *
+ * @param q1 Quaternion at t of 0.
+ * @param q2 Quaternion at t of 1.
+ * @param out Receives the result.
+ * @param t Blend weight.
+ */
 void quaternionLerp(float *q1, float *q2, float *out, float t)
 {
 	float s = 1.0f - t;
@@ -181,6 +237,13 @@ void quaternionLerp(float *q1, float *q2, float *out, float t)
 	out[3] = s * q1[3] + t * q2[3];
 }
 
+/**
+ * Multiplies two quaternions.
+ *
+ * @param out Receives the product.
+ * @param q1 Left quaternion.
+ * @param q2 Right quaternion.
+ */
 void quaternionMul(float *out, float *q1, float *q2)
 {
 	out[0] = q1[3] * q2[0] + q1[0] * q2[3] + q1[1] * q2[2] - q1[2] * q2[1];
@@ -189,6 +252,12 @@ void quaternionMul(float *out, float *q1, float *q2)
 	out[3] = q1[3] * q2[3] - q1[0] * q2[0] - q1[1] * q2[1] - q1[2] * q2[2];
 }
 
+/**
+ * Gets the conjugate of a quaternion.
+ *
+ * @param out Receives the result.
+ * @param in Quaternion to invert.
+ */
 void quaternionInvert(float *out, float *in)
 {
 	out[0] = -in[0];
@@ -197,6 +266,11 @@ void quaternionInvert(float *out, float *in)
 	out[3] = in[3];
 }
 
+/**
+ * Scales a quaternion to unit length in place.
+ *
+ * @param q Quaternion to change.
+ */
 void quaternionNormalise(float *q)
 {
 	float inv = 1.0f / sqrtf(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);

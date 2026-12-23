@@ -11,6 +11,9 @@ typedef struct {
 Window window __attribute__((section(".data"))) = {0};
 Window windowsave __attribute__((section(".bss")));
 
+/**
+ * Sets the screen window to the full screen size. The EU build uses the PAL height.
+ */
 void windowMake(void)
 {
 	window.sx0 = 0;
@@ -32,6 +35,9 @@ void windowMake(void)
 #endif
 }
 
+/**
+ * Resets the active window to the full screen window.
+ */
 void windowRestart(void)
 {
 	window.x0 = window.sx0;
@@ -50,17 +56,31 @@ void windowRestart(void)
 	window.ywide = 0;
 }
 
+/**
+ * Resets the window module, the same as a restart.
+ */
 void windowReset(void)
 {
 	windowRestart();
 }
 
+/**
+ * Ends the window module. Does nothing.
+ */
 void windowEnd(void)
 {
 }
 
 extern int ilinkGetNumLocalPlayers(void);
 
+/**
+ * Sets the active window from screen corners and derives the width, height, center and scales.
+ *
+ * @param x0 Left edge.
+ * @param y0 Top edge.
+ * @param x1 Right edge.
+ * @param y1 Bottom edge.
+ */
 void windowSet(int x0, int y0, int x1, int y1)
 {
 	int w = x1 - x0 + 1;
@@ -84,11 +104,17 @@ void windowSet(int x0, int y0, int x1, int y1)
 	window.ywide = ilinkGetNumLocalPlayers() >= 2;
 }
 
+/**
+ * Saves the active window.
+ */
 void windowSave(void)
 {
 	windowsave = window;
 }
 
+/**
+ * Swaps the active window with the saved one.
+ */
 void windowSwitch(void)
 {
 	Window tmp = window;
@@ -96,6 +122,9 @@ void windowSwitch(void)
 	windowsave = tmp;
 }
 
+/**
+ * Ticks the window module. Does nothing.
+ */
 void windowTick(void)
 {
 }
@@ -110,6 +139,9 @@ typedef struct {
 extern DmaTag *gfxtag;
 extern void *memdbAlloc(int size);
 
+/**
+ * Queues the display list packet that sets the window clip and center.
+ */
 void windowGfx(void)
 {
 	float *p = memdbAlloc(80);

@@ -67,6 +67,13 @@ __asm__(
 	"\t.popsection\n"
 );
 
+/**
+ * Hands out memory from the scratchpad, rounded up to 4 bytes. Quirk: exits when the scratchpad is
+ * full.
+ *
+ * @param size Number of bytes.
+ * @return The block.
+ */
 void *AllocMem(unsigned int size)
 {
 	unsigned int ptr = spadalloc;
@@ -78,6 +85,9 @@ void *AllocMem(unsigned int size)
 	return (void *)ptr;
 }
 
+/**
+ * Frees all scratchpad memory used by the inflater.
+ */
 void AllocReset(void)
 {
 	spadalloc = 0x70000000;
@@ -97,6 +107,18 @@ void FlushOut(void);
 
 
 extern void *memset(void *s, int c, unsigned int n);
+/**
+ * Builds a Huffman decoding table from a list of code lengths.
+ *
+ * @param b Code lengths.
+ * @param n Number of codes.
+ * @param s Number of simple codes.
+ * @param d Base values for the non simple codes.
+ * @param e Extra bits for the non simple codes.
+ * @param t Receives the table.
+ * @param m Lookup bits, updated to the value used.
+ * @return 0 on success, 1 for an incomplete set and 2 for a bad one.
+ */
 int huft_build(unsigned int *b, unsigned int n, unsigned int s, unsigned short *d, unsigned short *e, struct huft **t, int *m)
 {
 	unsigned int a;
@@ -242,6 +264,15 @@ int huft_build(unsigned int *b, unsigned int n, unsigned int s, unsigned short *
 	return y != 0 && g != 1;
 }
 
+/**
+ * Decodes the literals and copies of one compressed block.
+ *
+ * @param tlp Literal and length table.
+ * @param tdp Distance table.
+ * @param bl Bits looked up in the literal table.
+ * @param bd Bits looked up in the distance table.
+ * @return 0 on success.
+ */
 int inflate_codes(void *tlp, void *tdp, int bl, int bd)
 {
 	unsigned int e;
@@ -327,6 +358,11 @@ int inflate_codes(void *tlp, void *tdp, int bl, int bd)
 }
 void FlushOut(void);
 
+/**
+ * Copies a stored block without compression.
+ *
+ * @return 0 on success.
+ */
 int inflate_stored(void)
 {
 	unsigned int out = outcnt;
@@ -387,6 +423,11 @@ int inflate_stored(void)
 	return 0;
 }
 
+/**
+ * Decodes a block that uses the fixed Huffman tables.
+ *
+ * @return 0 on success.
+ */
 int inflate_fixed(void)
 {
 	unsigned int lengths[288];
@@ -425,6 +466,11 @@ int inflate_fixed(void)
 	return inflate_codes(literalTable, distanceTable, literalBits, distanceBits) != 0;
 }
 
+/**
+ * Decodes a block that carries its own Huffman tables.
+ *
+ * @return 0 on success.
+ */
 int inflate_dynamic(void)
 {
 	int i;
@@ -534,6 +580,12 @@ int inflate_dynamic(void)
 	return inflate_codes(tl, td, bl, bd) != 0;
 }
 
+/**
+ * Decodes the next block and reads its type from the stream.
+ *
+ * @param last Receives the last block flag.
+ * @return 0 on success.
+ */
 int inflate_block(int *last)
 {
 	unsigned int bits = bk;
@@ -580,6 +632,9 @@ int inflate_block(int *last)
 	return 0;
 }
 
+/**
+ * Copies the sliding window to the output buffer and empties it.
+ */
 void FlushOut(void)
 {
 	if (outcnt != 0) {
@@ -591,6 +646,9 @@ void FlushOut(void)
 
 #define HEADER_BYTE() ((unsigned int)inptr < insize ? inbuf[inptr++] : -1)
 
+/**
+ * Reads and checks the gzip header. Quirk: exits when the magic bytes are wrong.
+ */
 void GetHeader(void)
 {
 	unsigned char magic[2];
@@ -637,6 +695,11 @@ void GetHeader(void)
 
 #undef HEADER_BYTE
 
+/**
+ * Decodes every block of the stream. Quirk: exits on a decoding error.
+ *
+ * @return 0 on success.
+ */
 int Inflate(void)
 {
 	int e;
@@ -656,6 +719,14 @@ int Inflate(void)
 	return 0;
 }
 
+/**
+ * Inflates a gzip stream into a buffer using the scratch buffer as the window.
+ *
+ * @param in Compressed bytes.
+ * @param len Number of compressed bytes.
+ * @param out Destination buffer.
+ * @return The inflated size.
+ */
 int fileInflate(unsigned char *in, int len, unsigned char *out)
 {
 	bufferout = out;

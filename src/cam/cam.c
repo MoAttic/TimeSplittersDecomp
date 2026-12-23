@@ -71,21 +71,40 @@ __asm__(
 	"\t.popsection\n"
 );
 
+/**
+ * Restarts the camera module by returning to mode 0.
+ */
 void camRestart(void) {
 	cammode = 0;
 }
 
+/**
+ * Resets the camera module, the same as a restart.
+ */
 void camReset(void) {
 	camRestart();
 }
 
+/**
+ * Ends the camera module. Does nothing.
+ */
 void camEnd(void) {
 }
 
+/**
+ * Sets the camera mode.
+ *
+ * @param mode New camera mode.
+ */
 void camSetMode(int mode) {
 	cammode = mode;
 }
 
+/**
+ * Gets the camera mode.
+ *
+ * @return The current camera mode.
+ */
 int camGetMode(void) {
 	return cammode;
 }
@@ -161,6 +180,10 @@ int bgLineTest(int, CamVec *, CamVec *, int, CamVec *, CamVec *, int *, int, int
 #endif
 #define PI 3.14159265f
 
+/**
+ * Updates the camera of the current player each frame. Builds the look target from the player
+ * position and view angles and uses the world up vector.
+ */
 void camTick(void) {
     CamPlayer *p = currentplayer;
     CamVec up = camUp;
