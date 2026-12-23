@@ -106,7 +106,7 @@ int chrAvail(int chr) {
 	}
 	for (b = 0; b < 8; b++) {
 		if (botsetAvail(b)) {
-			int *bots = (int *)((char *)chrpresets + 0x18c + b * 44);
+			int *bots = ((int (*)[11])(chrpresets + 99))[b];
 			for (i = 0; i < 10; i++) {
 				if (bots[i] == chr) {
 					return 1;

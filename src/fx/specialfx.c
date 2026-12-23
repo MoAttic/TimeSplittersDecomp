@@ -1152,8 +1152,8 @@ void specialfxPlanetSpawnTick(int idx) {
         s = 1.0f - t * 2.4f;
         matrixScaleSet(scale, s, 1.0f - t * 1.2f, s);
 #endif
-        sceVu0MulMatrix((char *)fxgroups[idx].particles[0] + 928, (char *)fxgroups[idx].particles[0] + 928, scale);
-        sceVu0MulMatrix((char *)fxgroups[idx].particles[0] + 928, (char *)fxgroups[idx].particles[0] + 928, rot);
+        sceVu0MulMatrix(((FxManual *)fxgroups[idx].particles[0])->matrix, ((FxManual *)fxgroups[idx].particles[0])->matrix, scale);
+        sceVu0MulMatrix(((FxManual *)fxgroups[idx].particles[0])->matrix, ((FxManual *)fxgroups[idx].particles[0])->matrix, rot);
     }
     if (fxgroups[idx].time > 4.0f)
         specialfxFree(idx);
@@ -1234,8 +1234,8 @@ void specialfxRingSpawnTick(int idx) {
         matrixRotY(rot, t * 300.0f * 3.14159265f / 180.0f * fxgroups[idx].direction);
 #endif
         matrixScaleSet(scale, 1.0f, 1.0f, 1.0f);
-        sceVu0MulMatrix((char *)fxgroups[idx].particles[0] + 928, (char *)fxgroups[idx].particles[0] + 928, scale);
-        sceVu0MulMatrix((char *)fxgroups[idx].particles[0] + 928, (char *)fxgroups[idx].particles[0] + 928, rot);
+        sceVu0MulMatrix(((FxManual *)fxgroups[idx].particles[0])->matrix, ((FxManual *)fxgroups[idx].particles[0])->matrix, scale);
+        sceVu0MulMatrix(((FxManual *)fxgroups[idx].particles[0])->matrix, ((FxManual *)fxgroups[idx].particles[0])->matrix, rot);
     }
     if (fxgroups[idx].particles[1]) {
 #ifdef VERSION_US_1_1
@@ -1244,8 +1244,8 @@ void specialfxRingSpawnTick(int idx) {
         matrixRotY(rot, t * -300.0f * 3.14159265f / 180.0f * fxgroups[idx].direction);
 #endif
         matrixScaleSet(scale, 1.0f, 1.0f, 1.0f);
-        sceVu0MulMatrix((char *)fxgroups[idx].particles[1] + 928, (char *)fxgroups[idx].particles[1] + 928, scale);
-        sceVu0MulMatrix((char *)fxgroups[idx].particles[1] + 928, (char *)fxgroups[idx].particles[1] + 928, rot);
+        sceVu0MulMatrix(((FxManual *)fxgroups[idx].particles[1])->matrix, ((FxManual *)fxgroups[idx].particles[1])->matrix, scale);
+        sceVu0MulMatrix(((FxManual *)fxgroups[idx].particles[1])->matrix, ((FxManual *)fxgroups[idx].particles[1])->matrix, rot);
     }
     if (fxgroups[idx].time > 3.0f)
         specialfxFree(idx);
@@ -1283,8 +1283,8 @@ void specialfxSphereSpawnTick(int idx) {
         s = t * 0.9f + 1.0f;
         matrixScaleSet(scale, s, t * 0.9 + 1.0, s);
 #endif
-        sceVu0MulMatrix((char *)fxgroups[idx].particles[0] + 928, (char *)fxgroups[idx].particles[0] + 928, scale);
-        sceVu0MulMatrix((char *)fxgroups[idx].particles[0] + 928, (char *)fxgroups[idx].particles[0] + 928, rot);
+        sceVu0MulMatrix(((FxManual *)fxgroups[idx].particles[0])->matrix, ((FxManual *)fxgroups[idx].particles[0])->matrix, scale);
+        sceVu0MulMatrix(((FxManual *)fxgroups[idx].particles[0])->matrix, ((FxManual *)fxgroups[idx].particles[0])->matrix, rot);
     }
     if (fxgroups[idx].time > 4.0f)
         specialfxFree(idx);
@@ -1311,8 +1311,8 @@ void specialfxPickupSpawnTick(int idx) {
         s = t * 0.48f + 1.0f;
 #endif
         matrixScaleSet(scale, s, 1.0f, s);
-        sceVu0MulMatrix((char *)fxgroups[idx].particles[0] + 928, (char *)fxgroups[idx].particles[0] + 928, scale);
-        sceVu0MulMatrix((char *)fxgroups[idx].particles[0] + 928, (char *)fxgroups[idx].particles[0] + 928, rot);
+        sceVu0MulMatrix(((FxManual *)fxgroups[idx].particles[0])->matrix, ((FxManual *)fxgroups[idx].particles[0])->matrix, scale);
+        sceVu0MulMatrix(((FxManual *)fxgroups[idx].particles[0])->matrix, ((FxManual *)fxgroups[idx].particles[0])->matrix, rot);
     }
     if (fxgroups[idx].time > 3.5f) {
         specialfxFree(idx);

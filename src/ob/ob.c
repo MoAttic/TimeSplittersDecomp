@@ -15,6 +15,17 @@ typedef struct {
 } ObBgLight;
 
 typedef struct {
+    int (*packets)[4];
+    float (*xyz)[3];
+} ObGeometry;
+
+typedef struct {
+    int pad0[4];
+    unsigned int flags;
+} OgProp;
+
+
+typedef struct {
     signed char unk0;
     signed char matrix;
     signed char parent;
@@ -22,9 +33,13 @@ typedef struct {
     signed char next;
     unsigned char pad5;
     signed char numlights;
-    unsigned char pad7[9];
+    unsigned char pad7[1];
+    int *chunks[2];
     ObBgLight *lights;
-    unsigned char pad14[80 - 20];
+    ObGeometry geometry0;
+    unsigned char pad1c[16];
+    ObGeometry geometry1;
+    unsigned char pad34[28];
 } ObPart;
 
 typedef struct {
@@ -270,7 +285,9 @@ typedef struct {
     float velocity[3];
     unsigned char padf0[168];
     ObHand hand[2];
-    unsigned char pad318[1028];
+    unsigned char pad318[980];
+    float *viewMatrix;
+    unsigned char pad6ec[44];
 } ObPlayer;
 
 typedef struct {
@@ -618,7 +635,7 @@ void obInstLightUpdate(LightInstance *obj)
         SET3(third, dir[2]);
         if (obj->matrix) {
             if (usePlayer) {
-                sceVu0MulMatrix(temp, *(float **)((char *)player + 1772), world);
+                sceVu0MulMatrix(temp, player->viewMatrix, world);
                 sceVu0MulMatrix(combined, temp, obj->matrix[i]);
             } else
                 sceVu0MulMatrix(combined, world, obj->matrix[i]);
@@ -666,11 +683,6 @@ void obReset(void)
     obRestart();
 }
 
-
-typedef struct {
-    int (*packets)[4];
-    float (*xyz)[3];
-} ObGeometry;
 
 typedef struct {
     int pad, firstPacket, pad8, firstVertex;
@@ -1375,10 +1387,10 @@ void obCalcPartBounds(ObPart *p, void *bounds)
     ObChunkBounds *entry;
     if (bounds) {
         first = ((int **)p)[3];
-        geometry = (ObGeometry *)((char *)p + 44);
+        geometry = &p->geometry1;
     } else {
         first = ((int **)p)[2];
-        geometry = (ObGeometry *)((char *)p + 20);
+        geometry = &p->geometry0;
     }
     n = 0;
     for (chunk = first; chunk && chunk[5] >= 0; chunk += 6)
@@ -1933,12 +1945,12 @@ nextPart: {
         alt = local.alt;
         chunk = alt ? ((int **)p)[3] : ((int **)p)[2];
         __asm__("" : "+m"(local.alt));
-        second = (ObGeometry *)((char *)p + 20);
+        second = &p->geometry0;
         __asm__("" : "+r"(second));
         alt = local.alt;
         local.geometry = second;
         __asm__("" : "+m"(local.geometry), "+r"(alt));
-        second = (ObGeometry *)((char *)p + 44);
+        second = &p->geometry1;
         first = local.geometry;
         __asm__("movn %0,%1,%2" : "+r"(first) : "r"(second), "r"(alt));
         local.geometry = first;
@@ -2265,10 +2277,6 @@ typedef struct {
     int pad0[10];
     int texbuf;
 } OgModel;
-typedef struct {
-    int pad0[4];
-    unsigned int flags;
-} OgProp;
 extern int *ogCurPlayer __asm__("currentplayer");
 void emSelectTexBuffer(int buf);
 void dlSetFixedRGBA(int col);
@@ -2279,7 +2287,7 @@ void partGfx(ObInst *inst, int part, int flag);
 void obInstGfx(ObInst *inst, int flag)
 {
     OgModel *model = *(OgModel **)inst;
-    unsigned int flags = (*(OgProp **)((char *)inst + 244))->flags;
+    unsigned int flags = ((OgProp *)inst->owner)->flags;
     int blend, dither, zb;
     if (!((0x1000000 << *ogCurPlayer) & flags)) {
         return;
@@ -2777,10 +2785,10 @@ int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *h
             continue;
         if (box->mode) {
             chunk = ((int **)p)[3];
-            geom = (ObGeometry *)((char *)p + 44);
+            geom = &p->geometry1;
         } else {
             chunk = ((int **)p)[2];
-            geom = (ObGeometry *)((char *)p + 20);
+            geom = &p->geometry0;
         }
         mask = ((unsigned short *)p)[34];
         if (mask && !(mask & inst->mask))

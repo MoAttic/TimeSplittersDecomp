@@ -140,7 +140,7 @@ typedef struct {
 
 typedef struct {
     int unk0;
-    u8 pad4[256];
+    u8 text[256];
 } SplitMsg;
 
 typedef struct {
@@ -826,7 +826,7 @@ void splitMessageDraw(int idx) {
         b[3] = y2;
         zoomboxDraw(b[0], b[1], b[2], b[3], 10368, 0x7f7f7f80);
         {
-            char *s = (char *)m + 4;
+            char *s = (char *)m->text;
             guiDrawFormattedText((MsgBox *)s, 0, (h - textHeight(s)) / 2, 1, menuitem_fgcol, menuitem_bgcol);
         }
     }
@@ -836,9 +836,9 @@ int splitMessageTick(int idx) {
     SplitMsg *m = &splitmsgs[idx];
     int i;
     if (m->unk0 != 0) {
-        for (i = 0; m->pad4[i] != 0; i++) {
-            if (m->pad4[i] == '^') {
-                int c = m->pad4[i + 1];
+        for (i = 0; m->text[i] != 0; i++) {
+            if (m->text[i] == '^') {
+                int c = m->text[i + 1];
                 if ((unsigned int)(c - '1') < 4) {
                     if (joyNewBut(idx) & split_joybutton[c - '1']) {
                         return c - '0';
@@ -2178,7 +2178,7 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0274_0280.s\"");
 void botsetInit(int set) {
     int i;
     if (set < 8) {
-        int *bots = (int *)((char *)chrpresets + 0x18c + set * 44);
+        int *bots = ((int (*)[11])(chrpresets + 99))[set];
         for (i = 0; i < 10; i++) {
             chrsel[i].chr = bots[i];
         }

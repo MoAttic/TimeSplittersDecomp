@@ -97,6 +97,9 @@ typedef struct {
     float viewFov;
     unsigned char pad108[120];
     GunProp *prop;
+    unsigned char pad184[20];
+    char leftView[192];
+    char rightView[192];
 } GunCurrentPlayer;
 
 typedef struct {
@@ -127,14 +130,36 @@ typedef struct {
 } GunSoundInfo;
 
 typedef struct {
+    int type, pad[6];
+    float speed, spread;
+    int pad24[5];
+    float offset, scale, pad40[2], recoil, pad4c[5], shake, pad64[7], duration;
+} ShotMode;
+typedef struct {
+    int pad[2], delay[2], more[3];
+    float speed, spread;
+    int rest[25];
+} RemoteMode;
+typedef struct {
+    int type, pad[3];
+    float radius, damage, force;
+    int rest[27];
+} EffectMode;
+typedef union {
+    ShotMode shot;
+    RemoteMode remote;
+    EffectMode effect;
+} GunMode;
+
+typedef struct {
     unsigned char pad0[16];
     int ammotype;
     int clipsize;
     unsigned char pad18[20];
     float fov1;
     float fov2;
-    int bullettype;
-    unsigned char pad38[388 - 56];
+    GunMode modes[2];
+    unsigned char pad144[64];
     int shotDelay, flag;
     int delay;
 } GunInfo;
@@ -378,7 +403,9 @@ typedef struct {
 } GcuProp;
 
 typedef struct {
-    unsigned char pad0[72];
+    unsigned char pad0[7];
+    signed char count;
+    unsigned char pad8[64];
     float *verts;
     unsigned char pad4c[4];
 } FuseSeg;
@@ -564,12 +591,6 @@ void chrMuzzleFlash(GunFlashChr *c) {
 }
 
 typedef struct {
-    int type, pad[6];
-    float speed, spread;
-    int pad24[5];
-    float offset, scale, pad40[2], recoil, pad4c[5], shake, pad64[7], duration;
-} ShotMode;
-typedef struct {
     int pad[85], muzzle, pad158[4], sparks, pivot, pad170[4], part, tail[3];
 } ShotGun;
 typedef struct {
@@ -667,7 +688,7 @@ void playerFireShots(ReloadView *view) {
     pos[1] = prop->pos[1] + offset[1];
     pos[2] = prop->pos[2] + offset[2];
     p = zero;
-    if (((signed char *)seg)[7] > 0) p = seg->verts;
+    if (seg->count > 0) p = seg->verts;
     point[0] = p[0];
     point[1] = p[1];
     point[2] = p[2];
@@ -979,7 +1000,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
         base = model->model->base;
         seg = (FuseSeg *)base - *base;
         tableHigh = GUN_TABLE_HIGH;
-        if (++df >= ((signed char *)seg)[7]) df = 0;
+        if (++df >= seg->count) df = 0;
     } else if (chr->kind == 2) {
         if (prop->flags & 128) return;
         matrixTransRotY(m, prop->pos[0], prop->pos[1], prop->pos[2], prop->ry * 3.1415927f / 180.0f);
@@ -1017,7 +1038,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
     }
     hand->unk44 = 0;
     chrMuzzleFlash(hand);
-    if (df < ((signed char *)seg)[7]) point = ((float(*)[3])seg->verts)[df];
+    if (df < seg->count) point = ((float(*)[3])seg->verts)[df];
     if ((prop->flags & 0xf000000)
 #ifndef VERSION_US_1_1
         && model->model->parts
@@ -1134,7 +1155,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
         register int idx asm("$3") = hand->type;
         __asm__("addiu %0,%1,%%lo(guns)" : "=r"(table) : "r"(tableHigh));
         gun = (GunInfo *)(idx * sizeof(GunInfo) + (unsigned)table);
-        info = (ShotMode *)((char *)gun + 52);
+        info = &gun->modes[0].shot;
     }
     count = info->type == 4 ? 3 : 1;
     for (i = 0; i < count; i++) {
@@ -1205,11 +1226,6 @@ typedef struct {
     int tail[68];
     RemoteState *state;
 } RemoteProp;
-typedef struct {
-    int pad[2], delay[2], more[3];
-    float speed, spread;
-    int rest[25];
-} RemoteMode;
 unsigned int newrnd(void);
 float sqrtf(float);
 void StatsAdd(int, int, float);
@@ -1235,8 +1251,8 @@ void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, i
     other = model;
     state = prop->state;
     hand->clip[gun->ammotype] = gun->clipsize ? gun->clipsize : 1;
-    info = (RemoteMode *)((char *)gun + 188);
-    if (!right) info = (RemoteMode *)((char *)gun + 52);
+    info = &gun->modes[1].remote;
+    if (!right) info = &gun->modes[0].remote;
     if (updateframesi <= 0) return;
     {
         register int elapsed asm("$2") = hand->unk44;
@@ -1378,7 +1394,7 @@ void npcThrowGrenade(NtgProp *prop, float *vel, NtgProp *target) {
     }
 }
 int gunGetBulletType(GunHand *g) {
-    return guns[g->unkac[0]].bullettype;
+    return guns[g->unkac[0]].modes[0].shot.type;
 }
 typedef struct FireEffect {
     int type, pad[2];
@@ -1401,11 +1417,6 @@ typedef struct {
     int more[403];
     FireEffect *mines[20];
 } FireActor;
-typedef struct {
-    int type, pad[3];
-    float radius, damage, force;
-    int rest[27];
-} EffectMode;
 typedef struct { int pad[4]; float pos[3]; int more[31]; int tick; } FireView;
 FireEffect *bulletNew(int type);
 int particleNewTracer(int *, float *, float *, int);
@@ -1416,11 +1427,11 @@ void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *veloc
     FireActor *actor = (FireActor *)prop->chr;
     FireView *view = (FireView *)viewAddr;
     GunInfo *gun = &guns[hand->type];
-    EffectMode *mode = (EffectMode *)((char *)gun + 188);
+    EffectMode *mode = &gun->modes[1].effect;
     int type;
     FireEffect *b;
     int active;
-    if (!right) mode = (EffectMode *)((char *)gun + 52);
+    if (!right) mode = &gun->modes[0].effect;
     type = mode->type;
     b = bulletNew(type);
     if (source != 3 && source != 4) {
@@ -2447,7 +2458,7 @@ int gunGetGunAmmo(GunChr *chr, int ammotype) {
 
     if (guncombos[chr->unk108].right != -1) {
         GunFlashChr *hand = &chr->right;
-        char *view = (char *)currentplayer + 600;
+        char *view = currentplayer->rightView;
         if (view && hand) {
             int ammo = guns[guncombos[chr->unk108].right].ammotype;
             right = hand->clip[ammo];
@@ -2456,7 +2467,7 @@ int gunGetGunAmmo(GunChr *chr, int ammotype) {
     }
     if (guncombos[chr->unk108].left != -1) {
         GunFlashChr *hand = &chr->left;
-        char *view = (char *)currentplayer + 408;
+        char *view = currentplayer->leftView;
         if (view && hand) {
             int ammo = guns[guncombos[chr->unk108].left].ammotype;
             left = hand->clip[ammo];
@@ -2480,7 +2491,7 @@ int gunShouldSwitchTo(GunHand *g, int idx) {
 
         if (guncombos[chr->unk108].right != -1) {
             GunFlashChr *hand = &chr->right;
-            char *view = (char *)currentplayer + 600;
+            char *view = currentplayer->rightView;
             if (view && hand) {
                 int ammo = guns[guncombos[chr->unk108].right].ammotype;
                 right = hand->clip[ammo];
@@ -2489,7 +2500,7 @@ int gunShouldSwitchTo(GunHand *g, int idx) {
         }
         if (guncombos[chr->unk108].left != -1) {
             GunFlashChr *hand = &chr->left;
-            char *view = (char *)currentplayer + 408;
+            char *view = currentplayer->leftView;
             if (view && hand) {
                 int ammo = guns[guncombos[chr->unk108].left].ammotype;
                 left = hand->clip[ammo];

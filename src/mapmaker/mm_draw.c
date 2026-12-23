@@ -466,6 +466,11 @@ void mmDrawGrid(void) {
 }
 
 extern int otherlevel;
+typedef struct {
+    u8 type;
+    u8 phase;
+} MmLightInfo;
+
 extern FbObj *highlightobj;
 void mmDrawRooms(void) {
     FbObj *o;
@@ -736,8 +741,8 @@ void mapmakerGfx(void) {
         if (highlightobj->type == 1 && editmode == 2) {
             int i;
             for (i = 0; i < 11; i++)
-                if (lighttypes[i].type == ((u8 *)highlightobj->unk1c)[0]) break;
-            if (i >= 2) phase = ((u8 *)highlightobj->unk1c)[1];
+                if (lighttypes[i].type == ((MmLightInfo *)highlightobj->unk1c)->type) break;
+            if (i >= 2) phase = ((MmLightInfo *)highlightobj->unk1c)->phase;
 #ifdef VERSION_US_1_1
             label = vafmt(lightFormat, lighttypes[i].name);
 #else

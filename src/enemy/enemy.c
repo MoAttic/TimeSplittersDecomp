@@ -44,7 +44,8 @@ typedef struct {
     EnemyProp *right;
     unsigned char gap1bc[484 - 444];
     int unk1e4;
-    unsigned char pad1e8[680 - 488];
+    unsigned char pad1e8[620 - 488];
+    int slotAmmo[15];
     int pad;
     int nextpad;
     unsigned char pad2b0[1000];
@@ -65,12 +66,20 @@ typedef struct {
     int unkb4c;
     unsigned char padb50[12];
     int unkb5c;
-    unsigned char padb60[108];
+    unsigned char padb60[60];
+    float facing;
+    unsigned char padb9c[44];
     EnemyProp *prop;
     unsigned char padbd0[8];
     EnemyGroup *group;
-    unsigned char padbdc[4624 - 3036];
+    unsigned char padbdc[4544 - 3036];
+    char *mines[20];
 } EnemyChr;
+
+typedef struct {
+    unsigned char pad0[88];
+    void *rig;
+} EnemyInstance;
 
 typedef struct {
     unsigned char pad0[140];
@@ -99,7 +108,9 @@ typedef struct {
     unsigned int flags10;
     unsigned char pad14[28];
     float pos[3];
-    unsigned char pad3c[352 - 60];
+    unsigned char pad3c[20];
+    float yawMin;
+    unsigned char pad54[352 - 84];
     EnemyChr *chr;
     unsigned char pad164[4516 - 356];
     int *spawnfx;
@@ -1990,7 +2001,7 @@ void enemyGunUpdate(Enemy *e) {
 #endif
 void bulletExplodeRemoteMine(void *m);
 void enemyDetonateMines(Enemy *e) {
-    char **mines = (char **)((char *)e->chr + 4544);
+    char **mines = e->chr->mines;
     int i;
     for (i = 0; i < 20; i++) {
         char *m = mines[i];
@@ -2844,11 +2855,12 @@ void attack(Enemy *e) {
 #endif
         ) {
 #ifndef VERSION_US_1_1
-            void *instance, *rig;
-            instance = (void *)AT_I(e, 32);
+            EnemyInstance *instance;
+            void *rig;
+            instance = (EnemyInstance *)AT_I(e, 32);
             c->animFlags |= 256;
             /* The rig load precedes the facing update in both later builds. */
-            rig = *(void *volatile *)((char *)instance + 88);
+            rig = ((volatile EnemyInstance *)instance)->rig;
             AT_F(e, 76) = AT_F(e, 80);
             if (!AT_I(rig, 12)) setAnim(e, 609, 0.0f, 1.0f);
             else setAnim(e, 612, 0.0f, 1.0f);
@@ -4249,7 +4261,7 @@ int checkInFront(Enemy *e, float *pos, float dot) {
     d[0] *= 1.0f / len;
     d[1] *= 1.0f / len;
     d[2] *= 1.0f / len;
-    matrixRotY(m, *(float *)((char *)e + 80) * 3.1415927f / 180.0f);
+    matrixRotY(m, e->yawMin * 3.1415927f / 180.0f);
     matrixVecRotAligned(m, &fwd);
     if (d[0] * fwd.x + d[1] * fwd.y + d[2] * fwd.z > dot) {
         return 1;
@@ -4302,7 +4314,7 @@ int checkAimingFront(Enemy *a, Enemy *b, float dot) {
     d[0] *= 1.0f / len;
     d[1] *= 1.0f / len;
     d[2] *= 1.0f / len;
-    matrixRotY(m, *(float *)((char *)b->chr + 2972) * 3.1415927f / 180.0f);
+    matrixRotY(m, b->chr->facing * 3.1415927f / 180.0f);
     matrixVecRotAligned(m, &fwd);
     if (d[0] * fwd.x + d[1] * fwd.y + d[2] * fwd.z > dot) {
         return 1;
@@ -4318,7 +4330,7 @@ int checkSide(Enemy *e, float *pos, float dot) {
     d[0] = pos[0] - e->pos[0];
     d[1] = pos[1] - e->pos[1];
     d[2] = pos[2] - e->pos[2];
-    matrixRotY(m, *(float *)((char *)e + 80) * 3.1415927f / 180.0f);
+    matrixRotY(m, e->yawMin * 3.1415927f / 180.0f);
     matrixVecRotAligned(m, &side);
     if (d[0] * side.x + d[1] * side.y + d[2] * side.z > dot) {
         return 1;
@@ -4369,7 +4381,7 @@ void enemyDie(Enemy *e, Enemy *killer, int param2, int param3, int param4, int p
     if (AT_I(c, 440)) {
         unsigned int r = newrnd();
         int v = r % (int)(guns[AT_I(c, 376)].maxammo * 0.3f) + 5;
-        int *p = (int *)((char *)c + 620);
+        int *p = c->slotAmmo;
         p += guns[AT_I(c, 376)].slot;
         *p = v;
     }

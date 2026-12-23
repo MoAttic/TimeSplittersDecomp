@@ -103,6 +103,8 @@ typedef struct {
     u8 pad0[32];
     int accepted;
     int cancelled;
+    unsigned char pad28[16];
+    char *text;
 } MmTextBox;
 
 extern u32 editflags;
@@ -787,9 +789,9 @@ void mmenterdesc_pageTick(PageInfo *page) {
         stringeditStart(0, tempmapdesc, 127, 3, 320, window.x + 160, window_w + 40);
         stringeditSet(0);
 #ifdef VERSION_US_1_1
-        *(char **)((u8 *)textbox + 56) = mmEnterDescText;
+        textbox->text = mmEnterDescText;
 #else
-        *(char **)((u8 *)textbox + 56) = languages[cur_language][467];
+        textbox->text = languages[cur_language][467];
 #endif
         mm_mfstate = 1;
     case 1:
@@ -870,28 +872,31 @@ void testmap_pageTick(PageInfo *page) {
     if (joyNewBut(0) & 0x40) {
         if ((u32)(page->cur - 2) < 4) {
             if (gamemodeenable[page->cur - 2]) {
-                int parms[28];
-                memset(parms, 0, sizeof(parms));
+                union {
+                    int w[28];
+                    u8 b[112];
+                } parms;
+                memset(&parms, 0, sizeof(parms));
                 editflags |= 0x200;
                 mmSaveMapFile(mmtempbuffer, 1);
-                parms[0] = 1;
-                parms[2] = 0;
-                parms[16] = 100;
-                parms[18] = gamemodelist[page->cur - 2];
-                parms[19] = 1;
-                parms[20] = 0x40002;
-                parms[22] = 0;
-                parms[23] = 0;
-                if (parms[18] == 2 || parms[18] == 5) {
-                    parms[20] |= 1;
-                    parms[3] = 4;
-                    ((u8 *)parms)[16] = 1;
-                    ((u8 *)parms)[17] = 2;
-                    ((u8 *)parms)[18] = 3;
-                    ((u8 *)parms)[19] = 4;
-                    ((u8 *)parms)[35] = 1;
+                parms.w[0] = 1;
+                parms.w[2] = 0;
+                parms.w[16] = 100;
+                parms.w[18] = gamemodelist[page->cur - 2];
+                parms.w[19] = 1;
+                parms.w[20] = 0x40002;
+                parms.w[22] = 0;
+                parms.w[23] = 0;
+                if (parms.w[18] == 2 || parms.w[18] == 5) {
+                    parms.w[20] |= 1;
+                    parms.w[3] = 4;
+                    parms.b[16] = 1;
+                    parms.b[17] = 2;
+                    parms.b[18] = 3;
+                    parms.b[19] = 4;
+                    parms.b[35] = 1;
                 }
-                gameDeferedReset(parms);
+                gameDeferedReset(parms.w);
             } else {
                 mmCheckGameModes((int)m0400[page->cur - 1].data);
             }
@@ -940,7 +945,7 @@ extern char mmSavingText[];
 int crcCalc(void *p, int n);
 void mcseqSave(int a, char *name, int b, char *path, void *dir, int size, int c);
 void updateDir(int a) {
-    char *p = (char *)mapdir1 + 4;
+    char *p = (char *)&mapdir1->revision;
     char *name;
     mapdir1->revision++;
     mapdir1->crc = crcCalc(p, mmfileDirSize() - 4);

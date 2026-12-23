@@ -15,6 +15,10 @@ typedef struct {
     int flags;
     TexSize *layout;
 } TexPage;
+typedef struct {
+    u8 pad0[36];
+    u8 flags;
+} EmTex;
 extern TexSize tsizes[];
 int PowerOf2(int);
 
@@ -159,7 +163,7 @@ int emGetNextPos(int *tex, int palette, int unused) {
         unsigned pageWidth, pageHeight;
         TexSize *layout;
         u32 mask;
-        if (((u8 *)tex)[36] & 1) {
+        if (((EmTex *)tex)->flags & 1) {
             pageWidth = 128;
             pageHeight = 64;
             width = tex[1];
@@ -234,7 +238,7 @@ int GSBufferWidth(int *tex) {
     if ((u32)w > 64) {
         res = (u32)w >> 6;
     } else {
-        res = (((u8 *)tex)[36] & 1) ? 2 : 1;
+        res = (((EmTex *)tex)->flags & 1) ? 2 : 1;
     }
     return res;
 }

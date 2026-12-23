@@ -295,6 +295,11 @@ void mm_makepadinfo(int n) {
 typedef struct { unsigned short unk0; unsigned short type; } SpiItem;
 SpiItem *objFindItem(void *obj, int unk00, int type);
 extern void *zoomtileobj_v __asm__("zoomtileobj");
+typedef struct {
+    unsigned char pad0[32];
+    void **slot;
+} MmPadIcon;
+
 void mm_setpadicon(int **z) {
     int icon = 1;
     SpiItem *it = objFindItem(zoomtileobj_v, *z[0], -1);
@@ -336,7 +341,7 @@ void mm_setpadicon(int **z) {
             break;
         }
     }
-    **(void ***)((char *)z[1] + 32) = iconobs[icon];
+    *((MmPadIcon *)z[1])->slot = iconobs[icon];
 }
 
 void zoomtileWindow(int x, int y, int w) {

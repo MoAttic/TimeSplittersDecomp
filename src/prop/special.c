@@ -9,6 +9,8 @@ typedef struct {
 typedef struct {
     SpecialObModel *model;
     float *mtx;
+    unsigned char pad8[284];
+    unsigned short flags;
 } SpecialOb;
 
 typedef struct {
@@ -675,7 +677,9 @@ SpecialProp *waterPropNew(int id, float x, float y, float z, float angle) {
     return p;
 }
 typedef struct {
-    unsigned char pad0[48];
+    unsigned char pad0[6];
+    signed char count;
+    unsigned char pad7[41];
     const float (*positions)[3];
     const float (*vertices)[4];
     const unsigned int *colors;
@@ -1377,11 +1381,11 @@ void electricityPropTick(SpecialProp *p) {
             }
         }
     }
-    *(unsigned short *)((unsigned char *)p->ob + 292) = 0;
+    p->ob->flags = 0;
     for (j = 0; j < 12; j++) {
         if (electricityOn[j] == 1) {
             float *t = &electricityTime[j];
-            *(unsigned short *)((unsigned char *)p->ob + 292) |= 1 << (j + 1);
+            p->ob->flags |= 1 << (j + 1);
 #ifdef VERSION_EU
             *t += updateframesf / 50.0f;
 #else
@@ -1792,7 +1796,7 @@ void laserPropTick(SpecialProp *p) {
 
             *colors++ = (color & 0xffffff) | ((color & 0xff) + (alpha << 24));
         }
-        for (j = 0; j < ((const signed char *)current)[6]; j++) {
+        for (j = 0; j < current->count; j++) {
         }
     }
     t = (float)gameframe * 0.6f;
@@ -1943,7 +1947,7 @@ void rotatespawnPropTick(SpecialProp *p) {
     int i;
     float *d = (float *)p->data;
     for (i = 0; i < p->ob->model->numparts; i++) {
-        matrixScaleSet(p->ob->mtx + i * 16, *(float *)((unsigned char *)d + 44), *(float *)((unsigned char *)d + 44), *(float *)((unsigned char *)d + 44));
+        matrixScaleSet(p->ob->mtx + i * 16, d[11], d[11], d[11]);
     }
     p->rx += updateframesf * 8.0f;
     p->ry += updateframesf * 8.0f;
@@ -1953,7 +1957,7 @@ void blastspawnPropTick(SpecialProp *p) {
     float *d = (float *)p->data;
     p->ry += updateframesf * 10.0f;
     for (i = 0; i < p->ob->model->numparts; i++) {
-        matrixScaleSet(p->ob->mtx + i * 16, *(float *)((unsigned char *)d + 48), *(float *)((unsigned char *)d + 44), *(float *)((unsigned char *)d + 48));
+        matrixScaleSet(p->ob->mtx + i * 16, d[12], d[11], d[12]);
     }
 }
 extern const float ringSpawnWidth;
@@ -1973,7 +1977,7 @@ void splitterdomePropTick(SpecialProp *p) {
     int i;
     float *d = (float *)p->data;
     for (i = 0; i < p->ob->model->numparts; i++) {
-        matrixScaleSet(p->ob->mtx + i * 16, 1.0f, *(float *)((unsigned char *)d + 44), 1.0f);
+        matrixScaleSet(p->ob->mtx + i * 16, 1.0f, d[11], 1.0f);
     }
     p->ry -= updateframesf * 2.0f;
 }

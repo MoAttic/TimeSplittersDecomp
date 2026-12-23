@@ -26,13 +26,25 @@ typedef struct {
 } CarData;
 
 typedef struct {
+    int n;
+    int count;
+} CarModel;
+
+typedef struct {
+    CarModel *model;
+    float (*mtx)[4][4];
+    u8 pad8[292 - 8];
+    u16 flags;
+} CarObInst;
+
+typedef struct {
     int pad0;
     int id;
     int pad8;
     int health;
     int flags;
     int unk14[3];
-    void *obinst;
+    CarObInst *obinst;
     int unk24[3];
     float pos[3];
     int unk3c[73];
@@ -625,13 +637,13 @@ Prop *carPropNew(int param0, int param1, float *param2, int param3, int param4, 
         } else {
             p->health = 0;
         }
-        *(u16 *)((u8 *)p->obinst + 292) = 0;
+        p->obinst->flags = 0;
         data[27] = soundStartLoopRange(26, p->pos, 180.0f);
     }
     if (p->id == 313) {
         p->flags |= 0x40000000;
         p->health = 212;
-        *(u16 *)((u8 *)p->obinst + 292) = 0;
+        p->obinst->flags = 0;
     }
     return p;
 }
@@ -667,18 +679,6 @@ typedef struct {
     float *pos;
     u8 pad4c[80 - 76];
 } CarPart;
-
-typedef struct {
-    int n;
-    int count;
-} CarModel;
-
-typedef struct {
-    CarModel *model;
-    float (*mtx)[4][4];
-    u8 pad8[292 - 8];
-    u16 flags;
-} CarObInst;
 
 #define CARPARTS(m) ((CarPart *)(m) - (m)->n)
 #define CARSIN(x) g_SinTable[(int)((x) * 325.94931f + 0.5f) & 2047]
@@ -802,11 +802,11 @@ void carPropTick(Prop *p) {
         }
         ob = (CarObInst *)p->obinst;
         ob->flags = a + b + c;
-        for (i = 0; i < ((CarObInst *)p->obinst)->model->count; i++) {
-            sceVu0UnitMatrix(((CarObInst *)p->obinst)->mtx[i]);
+        for (i = 0; i < p->obinst->model->count; i++) {
+            sceVu0UnitMatrix(p->obinst->mtx[i]);
             CARBODYROT(CarMtxPtr, m, bb, __asm__("$29"));
-            sceVu0CopyMatrix(tmp, ((CarObInst *)p->obinst)->mtx[i]);
-            sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], m, tmp);
+            sceVu0CopyMatrix(tmp, p->obinst->mtx[i]);
+            sceVu0MulMatrix(p->obinst->mtx[i], m, tmp);
         }
         break;
     }
@@ -831,27 +831,27 @@ void carPropTick(Prop *p) {
         }
         ob = (CarObInst *)p->obinst;
         ob->flags = a + b + c;
-        for (i = 0; i < ((CarObInst *)p->obinst)->model->count; i++) {
+        for (i = 0; i < p->obinst->model->count; i++) {
             if (i == 6) {
-                float *v6 = CARPARTS(((CarObInst *)p->obinst)->model)->pos;
-                matrixTrans(((CarObInst *)p->obinst)->mtx[i], v6[0], v6[1], v6[2]);
+                float *v6 = CARPARTS(p->obinst->model)->pos;
+                matrixTrans(p->obinst->mtx[i], v6[0], v6[1], v6[2]);
                 matrixRotZXY(m, 0.0f, data->rotor * 3.1415927f / 180.0f, 0.0f);
-                sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], ((CarObInst *)p->obinst)->mtx[i], m);
+                sceVu0MulMatrix(p->obinst->mtx[i], p->obinst->mtx[i], m);
                 matrixTrans(m, -v6[0], -v6[1], -v6[2]);
-                sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], ((CarObInst *)p->obinst)->mtx[i], m);
+                sceVu0MulMatrix(p->obinst->mtx[i], p->obinst->mtx[i], m);
             } else if (i == 7) {
-                float *v7 = CARPARTS(((CarObInst *)p->obinst)->model)->pos + 3;
-                matrixTrans(((CarObInst *)p->obinst)->mtx[i], v7[0], v7[1], v7[2]);
+                float *v7 = CARPARTS(p->obinst->model)->pos + 3;
+                matrixTrans(p->obinst->mtx[i], v7[0], v7[1], v7[2]);
                 matrixRotZXY(m, data->rotor * 3.1415927f / 180.0f, 0.0f, 0.0f);
-                sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], ((CarObInst *)p->obinst)->mtx[i], m);
+                sceVu0MulMatrix(p->obinst->mtx[i], p->obinst->mtx[i], m);
                 matrixTrans(m, -v7[0], -v7[1], -v7[2]);
-                sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], ((CarObInst *)p->obinst)->mtx[i], m);
+                sceVu0MulMatrix(p->obinst->mtx[i], p->obinst->mtx[i], m);
             } else {
-                sceVu0UnitMatrix(((CarObInst *)p->obinst)->mtx[i]);
+                sceVu0UnitMatrix(p->obinst->mtx[i]);
             }
             CARBODYROT3(m);
-            sceVu0CopyMatrix(tmp, ((CarObInst *)p->obinst)->mtx[i]);
-            sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[i], m, tmp);
+            sceVu0CopyMatrix(tmp, p->obinst->mtx[i]);
+            sceVu0MulMatrix(p->obinst->mtx[i], m, tmp);
         }
         soundSetLoopPos(data->sound, p->pos);
         break;
@@ -879,7 +879,7 @@ void carPropTick(Prop *p) {
         b1[0] = endpoint1[0];
         b1[1] = endpoint1[1];
         b1[2] = endpoint1[2];
-        parts = CARPARTS(((CarObInst *)p->obinst)->model);
+        parts = CARPARTS(p->obinst->model);
         r1 = parts[1].pos;
         r6 = parts[6].pos;
         d[0] = p->pos[0] - a->p0[0];
@@ -902,87 +902,87 @@ void carPropTick(Prop *p) {
         zero = 0.0f;
         half = 180.0f;
         pi = 3.1415927f;
-        matrixTrans(((CarObInst *)p->obinst)->mtx[0], zero, zero, zero);
-        matrixRotY(((CarObInst *)p->obinst)->mtx[1], ang1);
+        matrixTrans(p->obinst->mtx[0], zero, zero, zero);
+        matrixRotY(p->obinst->mtx[1], ang1);
         ang1 = ang1 * half / pi;
         spin = speed * 0.022f;
 
         carRot1 += spin;
         yaw = data->rot[1] - ang1;
         v = parts[2].pos;
-        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[2], ((CarObInst *)p->obinst)->mtx[1]);
+        sceVu0CopyMatrix(p->obinst->mtx[2], p->obinst->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
-        dep = carMulMatrix(((CarObInst *)p->obinst)->mtx[2], ((CarObInst *)p->obinst)->mtx[2], m);
+        dep = carMulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
         __asm__("" : "+f"(yaw) : "r"(dep));
         yaw *= pi;
         matrixRotY(m, yaw / half);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[2], ((CarObInst *)p->obinst)->mtx[2], m);
+        sceVu0MulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
         matrixRotX(m, carRot1);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[2], ((CarObInst *)p->obinst)->mtx[2], m);
+        sceVu0MulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[2], ((CarObInst *)p->obinst)->mtx[2], m);
+        sceVu0MulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
 
         carRot2 += spin;
         yaw = data->rot[1] - ang1;
         v = parts[3].pos;
-        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[3], ((CarObInst *)p->obinst)->mtx[1]);
+        sceVu0CopyMatrix(p->obinst->mtx[3], p->obinst->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
-        dep = carMulMatrix(((CarObInst *)p->obinst)->mtx[3], ((CarObInst *)p->obinst)->mtx[3], m);
+        dep = carMulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
         __asm__("" : "+f"(yaw) : "r"(dep));
         yaw *= pi;
         matrixRotY(m, yaw / half);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[3], ((CarObInst *)p->obinst)->mtx[3], m);
+        sceVu0MulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
         matrixRotX(m, carRot2);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[3], ((CarObInst *)p->obinst)->mtx[3], m);
+        sceVu0MulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[3], ((CarObInst *)p->obinst)->mtx[3], m);
+        sceVu0MulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
 
         carRot3 += spin;
         v = parts[4].pos;
-        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[4], ((CarObInst *)p->obinst)->mtx[1]);
+        sceVu0CopyMatrix(p->obinst->mtx[4], p->obinst->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[4], ((CarObInst *)p->obinst)->mtx[4], m);
+        sceVu0MulMatrix(p->obinst->mtx[4], p->obinst->mtx[4], m);
         matrixRotX(m, carRot3);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[4], ((CarObInst *)p->obinst)->mtx[4], m);
+        sceVu0MulMatrix(p->obinst->mtx[4], p->obinst->mtx[4], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[4], ((CarObInst *)p->obinst)->mtx[4], m);
+        sceVu0MulMatrix(p->obinst->mtx[4], p->obinst->mtx[4], m);
 
         carRot4 += spin;
         v = parts[5].pos;
-        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[5], ((CarObInst *)p->obinst)->mtx[1]);
+        sceVu0CopyMatrix(p->obinst->mtx[5], p->obinst->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[5], ((CarObInst *)p->obinst)->mtx[5], m);
+        sceVu0MulMatrix(p->obinst->mtx[5], p->obinst->mtx[5], m);
         matrixRotX(m, carRot4);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[5], ((CarObInst *)p->obinst)->mtx[5], m);
+        sceVu0MulMatrix(p->obinst->mtx[5], p->obinst->mtx[5], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[5], ((CarObInst *)p->obinst)->mtx[5], m);
+        sceVu0MulMatrix(p->obinst->mtx[5], p->obinst->mtx[5], m);
 
-        matrixTrans(((CarObInst *)p->obinst)->mtx[6], a->p0[0] - p->pos[0], a->p0[1] - p->pos[1],
+        matrixTrans(p->obinst->mtx[6], a->p0[0] - p->pos[0], a->p0[1] - p->pos[1],
                 a->p0[2] - p->pos[2]);
         matrixRotY(m, ang2);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[6], ((CarObInst *)p->obinst)->mtx[6], m);
+        sceVu0MulMatrix(p->obinst->mtx[6], p->obinst->mtx[6], m);
         matrixTrans(m, zero, zero, 2.17f);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[6], ((CarObInst *)p->obinst)->mtx[6], m);
+        sceVu0MulMatrix(p->obinst->mtx[6], p->obinst->mtx[6], m);
 
         carRot5 += spin;
         v = parts[7].pos;
-        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[7], ((CarObInst *)p->obinst)->mtx[6]);
+        sceVu0CopyMatrix(p->obinst->mtx[7], p->obinst->mtx[6]);
         matrixTrans(m, v[0], v[1], v[2]);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[7], ((CarObInst *)p->obinst)->mtx[7], m);
+        sceVu0MulMatrix(p->obinst->mtx[7], p->obinst->mtx[7], m);
         matrixRotX(m, carRot5);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[7], ((CarObInst *)p->obinst)->mtx[7], m);
+        sceVu0MulMatrix(p->obinst->mtx[7], p->obinst->mtx[7], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[7], ((CarObInst *)p->obinst)->mtx[7], m);
+        sceVu0MulMatrix(p->obinst->mtx[7], p->obinst->mtx[7], m);
 
         carRot6 += spin;
         v = parts[8].pos;
-        sceVu0CopyMatrix(((CarObInst *)p->obinst)->mtx[8], ((CarObInst *)p->obinst)->mtx[6]);
+        sceVu0CopyMatrix(p->obinst->mtx[8], p->obinst->mtx[6]);
         matrixTrans(m, v[0], v[1], v[2]);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[8], ((CarObInst *)p->obinst)->mtx[8], m);
+        sceVu0MulMatrix(p->obinst->mtx[8], p->obinst->mtx[8], m);
         matrixRotX(m, carRot6);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[8], ((CarObInst *)p->obinst)->mtx[8], m);
+        sceVu0MulMatrix(p->obinst->mtx[8], p->obinst->mtx[8], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(((CarObInst *)p->obinst)->mtx[8], ((CarObInst *)p->obinst)->mtx[8], m);
+        sceVu0MulMatrix(p->obinst->mtx[8], p->obinst->mtx[8], m);
         break;
     }
     }

@@ -86,7 +86,7 @@ void OpenXPM(char *filename, Image *img, int fmt) {
 	case 2:
 	case 4:
 		bytes = 4;
-		sscanf((char *)bigbuffer + 2, "\n%hu\n%hu\n%d", &img->w, &img->h, &maxval);
+		sscanf((char *)&bigbuffer[2], "\n%hu\n%hu\n%d", &img->w, &img->h, &maxval);
 		img->flags = 0;
 		break;
 	case 5:

@@ -33,6 +33,12 @@ typedef struct {
 } DecalMesh;
 
 typedef struct {
+    signed char unk0;
+    signed char matrix;
+    short unk2;
+} DecalPartHeader;
+
+typedef struct {
     int id, pad;
     DecalRange *ranges[2];
     int unk;
@@ -640,8 +646,8 @@ void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal)
         matrixVecMul(inverse, item->pos);
         matrixVecMul(inverse, item->normal);
         /* The matrix index occupies the second byte of the part header. */
-        if (item->target->matrices && ((signed char *)part)[1] >= 0) {
-            sceVu0CopyMatrix(matrix, item->target->matrices[((signed char *)part)[1]]);
+        if (item->target->matrices && ((DecalPartHeader *)part)->matrix >= 0) {
+            sceVu0CopyMatrix(matrix, item->target->matrices[((DecalPartHeader *)part)->matrix]);
             item->pos[0] -= matrix[12];
             item->pos[1] -= matrix[13];
             item->pos[2] -= matrix[14];
@@ -950,8 +956,8 @@ void decalTick(void) {
 
         {
             int result = decalAddNewDecal(tex, u, v, scale, col, prop,
-                                          target->matrices && ((signed char *)part)[1] >= 0
-                                              ? ((signed char *)part)[1] : -1,
+                                          target->matrices && ((DecalPartHeader *)part)->matrix >= 0
+                                              ? ((DecalPartHeader *)part)->matrix : -1,
                                           room, hits[read].pos, hits[read].normal, vertices,
                                           face->polys[k].indices, face->polys[k].count, edges);
             read++;

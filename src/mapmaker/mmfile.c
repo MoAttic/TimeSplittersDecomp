@@ -28,6 +28,12 @@ typedef struct {
 } MapHeader;
 
 typedef struct {
+	MapHeader header;
+	unsigned char body[8180];
+	unsigned char tail[4];
+} MapFile;
+
+typedef struct {
 	int magic;
 	int size;
 } MapChunk;
@@ -164,7 +170,7 @@ void *mmfileGetInfo(void *buf)
 	if (hdr->magic != 0x1324626 || hdr->version != 114)
 		return 0;
 	p += sizeof(MapHeader);
-	while (p < (unsigned char *)buf + 8188) {
+	while (p < ((MapFile *)buf)->tail) {
 		MapChunk *chunk = (MapChunk *)p;
 		p = (unsigned char *)(chunk + 1);
 		if (chunk->magic == 0x1324629)
@@ -184,7 +190,7 @@ int mmfileGetItemCount(void *buf, int type)
 	if (hdr->magic != 0x1324626 || hdr->version != 114)
 		return 0;
 	p += sizeof(MapHeader);
-	while (p < (unsigned char *)buf + 8188) {
+	while (p < ((MapFile *)buf)->tail) {
 		MapChunk *chunk = (MapChunk *)p;
 		p = (unsigned char *)(chunk + 1);
 		if (chunk->magic == 0x1324629)

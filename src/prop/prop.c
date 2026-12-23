@@ -666,6 +666,37 @@ void propCalculateFloors(Prop *p, int animated) {
     }
 }
 typedef struct {
+    unsigned char pad0[88];
+    int *anims;
+    void *partTypes;
+    int animNumber;
+    unsigned char pad64[40];
+    float animFrame;
+} PropObAnim;
+
+#define PROP_OB_ANIM(p) ((PropObAnim *)(p)->ob)
+
+typedef struct {
+    unsigned char pad0[8];
+    int state;
+    unsigned char padc[2696];
+    int flags2708;
+    unsigned char pad2712[4];
+    int flags2716;
+    unsigned char pad2720[256];
+    float aim[3];
+    unsigned char pad2988[1532];
+    int *fx;
+} ChrData;
+
+/* Character props keep their own record where doors keep a door, and two matrices in the bytes after the id. */
+#define PROP_CHR_DATA(p) ((ChrData *)(p)->door)
+#define PROP_MATRIX_A(p) ((float *)&(p)->padc8[8])
+#define PROP_MATRIX_B(p) ((float *)&(p)->padf8[24])
+#define PROP_GUN(p) ((struct Prop *)(p)->gunData)
+#define PROP_SOURCE(p) ((unsigned char *)(p)->handlerFlags)
+
+typedef struct {
     unsigned char pad0[12];
     int start;
     int count;
@@ -1224,8 +1255,8 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
     p->attached = 0;
     p->attachUnk1 = -1;
     p->attachUnk2 = 0;
-    sceVu0UnitMatrix((float *)((char *)p + 208));
-    sceVu0UnitMatrix((float *)((char *)p + 272));
+    sceVu0UnitMatrix(PROP_MATRIX_A(p));
+    sceVu0UnitMatrix(PROP_MATRIX_B(p));
     p->parentIndex = -1;
     p->childIndex = -1;
     p->previousTimer = p->timer = def->unk10[0] == 1 ? 20 : 0;
@@ -1314,7 +1345,7 @@ allocated:
         PropPart *parts = (PropPart *)model - count;
         register int j __asm__("$5");
         for (j = 0; j < count; j++) {
-            PropPartTypes *types = *(PropPartTypes **)((char *)ob + 92);
+            PropPartTypes *types = ((PropObAnim *)ob)->partTypes;
             unsigned int type = types->partTypes[j] - 8;
             __asm__("" : : "i" (&&marked), "i" (&&other));
             if (type < 7) {
@@ -2911,7 +2942,7 @@ Prop *headPropNew(Prop *source, float *velocity) {
         return 0;
     }
     head = propNew(((HeadSourceData *)source->door)->headId, source->pos[0], source->pos[1], source->pos[2], 0.0f);
-    relocated = &((signed char *)headrelocated)[0];
+    relocated = (signed char *)headrelocated;
     def = &proptable[head->id];
     ob = head->ob;
     model = ob->model;
@@ -3970,8 +4001,8 @@ __asm__(".purgem mtc1");
 #define CHRI(o) (*(int *)((char *)chr + (o)))
 #define CHRF(o) (*(float *)((char *)chr + (o)))
 #define OBI(o) (*(int *)((char *)ob + (o)))
-#define PANIM (*(int *)((char *)p + 344))
-#define PPREV (*(int *)((char *)p + 348))
+#define PANIM (p->timer)
+#define PPREV (p->previousTimer)
 #define CHRRAND() ((float)(unsigned int)newrnd() * 2.3283064e-10f)
 
 typedef struct {
@@ -4140,7 +4171,7 @@ void chrPropTick(Prop *p) {
         } else {
             PANIM = 0;
         }
-        if ((*(int **)((char *)p->ob + 88))[3] == 1) {
+        if (PROP_OB_ANIM(p)->anims[3] == 1) {
             PANIM += 20;
         }
         return;
@@ -4276,16 +4307,16 @@ void chrPropTick(Prop *p) {
     }
     {
         PropOb *ob = p->ob;
-        int *anims = *(int **)((char *)p->ob + 88);
+        int *anims = PROP_OB_ANIM(p)->anims;
 
         if (anims != 0 && anims[3] == 1) {
             PANIM += 20;
         }
         if (PANIM != PPREV) {
-            int n = *(int *)((char *)p->ob + 96);
+            int n = PROP_OB_ANIM(p)->animNumber;
 
             if (n >= 3 && n < 443) {
-                setAnim(p, (n - 3) % 11 + 3, 0.3f, *(float *)((char *)p->ob + 140));
+                setAnim(p, (n - 3) % 11 + 3, 0.3f, PROP_OB_ANIM(p)->animFrame);
             }
         }
     }
@@ -4307,13 +4338,6 @@ typedef struct {
     int anim;
     float frame;
 } ChrAfterOb;
-
-typedef struct {
-    unsigned char pad0[8];
-    int state;
-    unsigned char padc[4508];
-    int *fx;
-} ChrAfterData;
 
 extern float updateframesf;
 extern float g_SinTable[2048];
@@ -4337,8 +4361,8 @@ __asm__(".macro mtc1 source, destination\n"
         ".endif\n"
         ".endm");
 void chrPropTickAfter(Prop *p) {
-    Prop *gun = *(Prop **)((unsigned char *)p + 536);
-    ChrAfterData *data;
+    Prop *gun = PROP_GUN(p);
+    ChrData *data;
     ChrAfterOb *ob;
 
     if (gun != 0) {
@@ -4348,9 +4372,9 @@ void chrPropTickAfter(Prop *p) {
         float height;
 
         if ((p->flags10 & 0x0f000000) && !(*(long long *)&p->flags10 & 0x80000180)) {
-            matrixRotY(matrix, *(float *)((unsigned char *)p + 80) * 3.14159265f / 180.0f);
+            matrixRotY(matrix, p->yawMin * 3.14159265f / 180.0f);
             matrixVecMul((float *)matrix, offset);
-            gun = *(Prop **)((unsigned char *)p + 536);
+            gun = PROP_GUN(p);
             gun->pos[0] = p->pos[0] + offset[0];
             gun->pos[2] = p->pos[2] + offset[2];
             gun->yaw += updateframesf * 2.0f;
@@ -4366,7 +4390,7 @@ void chrPropTickAfter(Prop *p) {
         gun->flags10 |= p->flags10 & 1;
         gun->room = p->room;
     }
-    data = *(ChrAfterData **)((unsigned char *)p + 352);
+    data = PROP_CHR_DATA(p);
     if (data->state == 2) {
         ob = (ChrAfterOb *)p->ob;
         if (ob->anim == 553 && 0.0f <= ob->frame && ob->frame < 3.5f) {
@@ -5393,7 +5417,7 @@ Prop *propLineTestRoom(int room, float *start, float *dir, int mode, float *outP
             }
             candidate = 0;
             if (t == 8) {
-                if ((flags & 4) && (*(int *)((char *)p->door + 2708) & 0x20)) {
+                if ((flags & 4) && (PROP_CHR_DATA(p)->flags2708 & 0x20)) {
                 } else if (!(p->flags10 & 0x80)) {
                     if (chrLineTestChr(p, start, unit, end, mode, pos, normal, flags)) {
                         candidate = p;
@@ -5655,7 +5679,7 @@ int propMoveTestRoom(int chrnum, int room, float *box, float *pos, float radius,
             if (self == p) {
                 continue;
             }
-            if (*(int *)((char *)self + 356) != 0 || *(int *)((char *)p + 356) != 0) {
+            if (self->handlerFlags != 0 || p->handlerFlags != 0) {
                 scale = 1.0f;
             } else {
                 scale = 0.5f;
@@ -5857,7 +5881,7 @@ int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float 
     int count;
     int result;
     int i;
-    unsigned char *source = *(unsigned char **)((unsigned char *)p + 356);
+    unsigned char *source = PROP_SOURCE(p);
 
     if (source != 0) {
         start[0] = *(float *)(source + 152);
@@ -7019,9 +7043,9 @@ void sceVu0CopyMatrix(void *dst, void *src);
 Prop *propNewCorpse(Prop *old) {
 #ifdef VERSION_US_1_1
     Prop *p = propNew(old->id, old->pos[0], old->pos[1], old->pos[2], old->yaw);
-    unsigned char *chr = *(unsigned char **)((unsigned char *)old + 352);
+    unsigned char *chr = (unsigned char *)PROP_CHR_DATA(old);
 #else
-    unsigned char *chr = *(unsigned char **)((unsigned char *)old + 352);
+    unsigned char *chr = (unsigned char *)PROP_CHR_DATA(old);
     Prop *p = propNew(old->id, old->pos[0], old->pos[1], old->pos[2], old->yaw);
 #endif
     CorpseOb *src;
@@ -7058,8 +7082,8 @@ Prop *propNewCorpse(Prop *old) {
     CF(p, 132) = CF(old, 132);
     CI(p, 136) = CI(old, 136);
     CI(p, 140) = CI(old, 140);
-    sceVu0CopyMatrix((unsigned char *)p + 208, (unsigned char *)old + 208);
-    sceVu0CopyMatrix((unsigned char *)p + 272, (unsigned char *)old + 272);
+    sceVu0CopyMatrix(PROP_MATRIX_A(p), PROP_MATRIX_A(old));
+    sceVu0CopyMatrix(PROP_MATRIX_B(p), PROP_MATRIX_B(old));
     CI(p, 336) = CI(old, 336);
     CI(p, 340) = CI(old, 340);
     CI(p, 344) = CI(old, 344);
@@ -7250,7 +7274,7 @@ void animMtxTick(void) {
             break;
         case 4:
             matrixTransRotY((float *)matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.1415927f / 180.0f);
-            matrixroll(((AnimOb *)p->ob)->mtx, (float *)((char *)p + 100), p->unk5c);
+            matrixroll(((AnimOb *)p->ob)->mtx, (float *)p->pad64, p->unk5c);
             sceVu0MulMatrix(matrix, matrix, ((AnimOb *)p->ob)->mtx);
             break;
         }
@@ -7304,7 +7328,7 @@ int propMovingPropInRange(const float origin[3], int room, float radius) {
                 goto next;
             }
             if (p->type == doorType) {
-                int flags = *(const int *)((const unsigned char *)p->door + 2716);
+                int flags = PROP_CHR_DATA(p)->flags2716;
                 if ((flags & 0x2010) == 0 && flags != 0) {
                     goto testRange;
                 }
@@ -7802,7 +7826,7 @@ void explosionDamage(int unused, float *pos, int hitPart, int hitType, int unuse
             amount = scale;
             hit = 0;
             if (p->type == 8) {
-                int state = *(int *)(*(unsigned char **)((unsigned char *)p + 352) + 2716);
+                int state = PROP_CHR_DATA(p)->flags2716;
 
                 if (!(state & 0x2010) && state != 0) {
                     hit = 1;
@@ -7810,11 +7834,11 @@ void explosionDamage(int unused, float *pos, int hitPart, int hitType, int unuse
                 }
             } else if (p->id == 420 || p->id == 423) {
                 hit = 1;
-                target[1] = p->pos[1] + *(float *)((unsigned char *)p + 512);
+                target[1] = p->pos[1] + p->boundsCenter[1];
                 amount *= 2.3f;
             } else {
                 hit = 1;
-                target[1] = p->pos[1] + *(float *)((unsigned char *)p + 512);
+                target[1] = p->pos[1] + p->boundsCenter[1];
                 amount *= 0.5f;
             }
             if (!hit) {

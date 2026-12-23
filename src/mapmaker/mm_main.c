@@ -774,7 +774,7 @@ float zoomtileSizeToDist(int);
 void zoomtileTick(void);
 #ifdef VERSION_US_1_1
 #define groupWarning (mmHelp899 + 112)
-#define pasteError ((u8 *)mmHelp899 + 200)
+#define pasteError ((u8 *)&mmHelp899[200])
 #else
 static const char groupWarning[16] = "%s %d\n~%s.%s\n";
 #endif
@@ -1153,7 +1153,7 @@ int mmCheckGameModes(int flags) {
     for (o = mapobjects; o; o = o->next) {
         if (o->unk0 == 1) {
             MmItemN *it;
-            for (it = *(MmItemN **)((char *)o + 52); it; it = it->next) {
+            for (it = o->items; it; it = it->next) {
                 switch (it->type) {
                 case 14: a++; break;
                 case 15: b++; break;

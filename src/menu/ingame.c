@@ -508,6 +508,11 @@ typedef struct {
 } RankChr;
 
 typedef struct {
+    u8 pad0[352];
+    RankChr *chr;
+} RankProp;
+
+typedef struct {
     int score;
     RankChr *chr;
 } RankEntry;
@@ -528,7 +533,7 @@ void drawRankingsTable(int cur) {
     RankEntry *order[18];
     u8 seen[109];
     int limit, font;
-    RankChr *me = *(RankChr **)((u8 *)currentplayer[96] + 352);
+    RankChr *me = ((RankProp *)currentplayer[96])->chr;
     int mine, left, right;
     RankChr *chr;
     int cell, i, rank, remaining, y;
