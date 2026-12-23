@@ -17,7 +17,7 @@ typedef struct {
     unsigned **colours[2][2];
     int pad11c;
     int index;
-} LightInstance;
+} RoomLightSet;
 
 typedef struct {
 	int mode;

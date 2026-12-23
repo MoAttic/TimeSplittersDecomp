@@ -1470,7 +1470,7 @@ void dlSelectTextureKick(int texture);
 int dlSetDitherMatrix(int mode);
 void matrixVec3Mul4Aligned(float *m, float *in, float *out);
 
-extern DmaTag *gfxtag;
+extern DmaTagPtr *gfxtag;
 void *memdbAlloc(int);
 
 extern int vif_entry_pass[4];
@@ -1881,11 +1881,11 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
                 { register unsigned int id __asm__("$4") = 48; gfxtag->id = id; }
                 { register unsigned int cmd __asm__("$3") = 0x6c0a8000; *p = cmd; }
                 {
-                    register DmaTag *packet __asm__("$9") = gfxtag;
+                    register DmaTagPtr *packet __asm__("$9") = gfxtag;
                     packet->next = p;
                     p++;
                     { register int count __asm__("$7") = 11; packet->qwc = count; }
-                    { register DmaTag *next __asm__("$12") = packet + 1; gfxtag = next; }
+                    { register DmaTagPtr *next __asm__("$12") = packet + 1; gfxtag = next; }
                     PARTICLE_WORD("$5", 0x8001);
                 }
                 PARTICLE_WORD("$3", 0x90ae4000);
@@ -1900,7 +1900,7 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
                 gfxtag->next = p;
                 p++;
                 { register int count __asm__("$7") = 11; gfxtag->qwc = count; }
-                { register DmaTag *next __asm__("$12") = gfxtag + 1; gfxtag = next; }
+                { register DmaTagPtr *next __asm__("$12") = gfxtag + 1; gfxtag = next; }
                 *p++ = tag;
                 *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
@@ -2348,14 +2348,14 @@ void particleSmokeGfx(void *group, int colour, float *matrix)
                     const int yOffset = 30976;
 #endif
                     register unsigned int *p __asm__("$2") = memdbAlloc(176);
-                    register DmaTag *packet __asm__("$9");
+                    register DmaTagPtr *packet __asm__("$9");
                     register unsigned int format __asm__("$6") = 14;
                     gfxtag->id = 48;
                     { register unsigned int cmd __asm__("$3") = 0x6c0a8000; *p = cmd; }
                     packet = gfxtag;
                     packet->next = p;
                     p++;
-                    { register DmaTag *next __asm__("$11") = packet + 1; gfxtag = next; }
+                    { register DmaTagPtr *next __asm__("$11") = packet + 1; gfxtag = next; }
                     PARTICLE_WORD("$5", 0x8001);
                     PARTICLE_WORD("$3", 0x90ae4000);
                     PARTICLE_WORD("$4", 0xeeeeeeee);
@@ -2485,7 +2485,7 @@ void particleTracerGfx(void *group, int colour, float *m)
         gfxtag->next = p;
         p++;
         { register int count __asm__("$3") = 12; gfxtag->qwc = count; }
-        { register DmaTag *next __asm__("$4") = gfxtag + 1; gfxtag = next; }
+        { register DmaTagPtr *next __asm__("$4") = gfxtag + 1; gfxtag = next; }
         PARTICLE_WORD("$6", 0x8001);
         *p++ = 0xa02e4000;
         *p++ = 0xeeeeeeee;
@@ -2615,7 +2615,7 @@ void particlePulseGfx(void *group, float *m)
                 gfxtag->next = p;
                 p++;
                 gfxtag->qwc = 11;
-                { register DmaTag *next __asm__("$9") = gfxtag+1; gfxtag = next; }
+                { register DmaTagPtr *next __asm__("$9") = gfxtag+1; gfxtag = next; }
                 *p++ = tag;
                 *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
@@ -2716,7 +2716,7 @@ void particleRayGfx(void *group, int input, float *matrix)
                 gfxtag->next = p;
                 p++;
                 { register int count __asm__("$7") = 11; gfxtag->qwc = count; }
-                { register DmaTag *next __asm__("$8") = gfxtag + 1; gfxtag = next; }
+                { register DmaTagPtr *next __asm__("$8") = gfxtag + 1; gfxtag = next; }
                 *p++ = tag;
                 *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
@@ -3399,7 +3399,7 @@ void particleManualGfx(void *group, float *matrix)
                 int w, h, index;
                 register unsigned int *p __asm__("$2");
                 unsigned int rgba;
-                register DmaTag *packet __asm__("$6");
+                register DmaTagPtr *packet __asm__("$6");
                 if (!count) {
                     header = memdbAlloc(32);
                     gfxtag->id = 48;
@@ -3442,7 +3442,7 @@ void particleManualGfx(void *group, float *matrix)
                 packet->next = p;
                 p++;
 
-                {register DmaTag *next __asm__("$8") = packet + 1; gfxtag = next;}
+                {register DmaTagPtr *next __asm__("$8") = packet + 1; gfxtag = next;}
                 {register unsigned int unit __asm__("$5") = 0x3f800000; *p++ = unit;}
                 *p++ = 1;
                 *p++ = 0;
@@ -3552,7 +3552,7 @@ void particleRender(int w, int h, unsigned int colour, float *a, float *b, float
     *p++ = 0;
 }
 
-extern struct { int pad; GlassTexture *tex; } *thistexbuf;
+extern struct { int pad; GlassTexSlot *tex; } *thistexbuf;
 extern int vif_load_mmtx[4], vif_entry_loadm[4], startucode[][8];
 /* The splitter suffixes the two repeated VIF names in this packet table. */
 __asm__(".set vif_load_mmtx,vif_entry_pass-32\n"

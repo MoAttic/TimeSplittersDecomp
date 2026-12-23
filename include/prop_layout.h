@@ -1,6 +1,12 @@
 #ifndef PROP_LAYOUT_H
 #define PROP_LAYOUT_H
 
+#include "texbuf.h"
+
+#include "dmatag.h"
+
+#include "types.h"
+
 typedef struct {
     void *fn;
     void (*damage)(void);
@@ -77,7 +83,7 @@ typedef struct {
     void *overridePtrs;
     unsigned char padf8[40];
     unsigned short flags;
-} PropOb;
+} ObInstance;
 
 typedef struct {
     int number;
@@ -94,7 +100,7 @@ typedef struct Prop {
     unsigned int previousFlags;
     int extraFlags;
     unsigned int flags;
-    PropOb *ob;
+    ObInstance *ob;
     float basePos[3];
     float pos[3];
     float fpos[3];
@@ -155,12 +161,12 @@ typedef struct {
     int team;
     unsigned char pad14[48];
     int state;
-} BagData;
+} BagState;
 
 typedef struct {
     unsigned char pad0[352];
-    BagData *data;
-} BagProp;
+    BagState *data;
+} BagHolder;
 
 typedef struct {
     int number;
@@ -668,7 +674,7 @@ typedef struct {
 typedef union {
     float f[16];
     void *v;
-    PropOb *o;
+    ObInstance *o;
     int i[16];
 } HeadMtx;
 
@@ -712,31 +718,6 @@ typedef struct {
     float position[3];
     unsigned char pad18[4];
 } PickupPad;
-
-typedef unsigned char u8;
-
-typedef unsigned short u16;
-
-typedef unsigned int u32;
-
-typedef struct {
-    u16 qwc;
-    u8 pad2;
-    u8 id;
-    u32 next;
-    u32 pad8[2];
-} DmaTag;
-
-typedef struct {
-    u32 pad[8];
-    void *kick;
-    u32 pad24;
-} TexBufEntry;
-
-typedef struct {
-    u32 pad0;
-    TexBufEntry *entries;
-} TexBuf;
 
 typedef struct {
     int type;
@@ -806,7 +787,7 @@ typedef struct {
     unsigned char pad0[1764];
     AnimMtx *mtx;
     unsigned char pad6e8[52];
-} AnimPlayer;
+} PlayerMtxHolder;
 
 typedef struct {
     unsigned char pad0[2976];

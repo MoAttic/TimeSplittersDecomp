@@ -1,6 +1,8 @@
 #ifndef ENEMY_LAYOUT_H
 #define ENEMY_LAYOUT_H
 
+#include "types.h"
+
 typedef struct {
     unsigned char pad0[16];
     int team;
@@ -203,8 +205,6 @@ typedef struct {
     unsigned char pad0[8];
     Enemy *slot[5];
 } PadExtra;
-
-typedef unsigned int u32;
 
 typedef struct {
     unsigned short qwc;

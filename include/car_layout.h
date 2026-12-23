@@ -1,9 +1,7 @@
 #ifndef CAR_LAYOUT_H
 #define CAR_LAYOUT_H
 
-typedef unsigned char u8;
-
-typedef unsigned short u16;
+#include "types.h"
 
 typedef struct {
     int unk0;
@@ -23,7 +21,7 @@ typedef struct {
     float turn;
     int unk64;
     float f68;
-    int unk6c;
+    int reserved6C;
 } CarData;
 
 typedef struct {
@@ -56,7 +54,7 @@ typedef struct {
     float bb_min_x;
     float unk200;
     float bb_min_z;
-} Prop;
+} CarObject;
 
 typedef struct {
     int type;
@@ -134,8 +132,6 @@ typedef struct {
     float rotor;
     int sound;
 } CarTickData;
-
-typedef unsigned int u32;
 
 typedef struct {
     u8 pad0[72];

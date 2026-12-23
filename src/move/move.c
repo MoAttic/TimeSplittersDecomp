@@ -6,7 +6,7 @@ typedef unsigned int u32;
 #include "../../include/move_layout.h"
 
 
-extern BgRoom **roomprops;
+extern RoomRef **roomprops;
 
 int bgGetFloors(int room);
 

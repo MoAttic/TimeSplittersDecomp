@@ -1318,9 +1318,9 @@ void extractAnimRoot(TestProp *, float *, float *, float *, int);
 #define IDLE() { if (ANIM_PLAYER->flags & 1) { PLAY(113); } else { PLAY(3); } }
 #define MOVE_ANIM(a,b) { if (ANIM_PLAYER->flags & 1) { PLAY(a); } else { PLAY(b); } }
 void playerselectanim(float forward, float side, float turn) {
-    AnimProp *prop = ANIM_PLAYER->prop;
+    PropMotion *prop = ANIM_PLAYER->prop;
     TestProp *p = (TestProp *)prop;
-    AnimChr *chr = prop->chr;
+    ChrMotion *chr = prop->chr;
     float speed, angle, start, end, frames, distance;
     int axis;
     if (ANIM_PLAYER->state == 4) {

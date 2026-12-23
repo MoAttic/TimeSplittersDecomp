@@ -5,7 +5,7 @@
 extern void *memset(void *s, int c, unsigned int n);
 
 extern TileDef *tiles[];
-extern ItemDef itemdefs[];
+extern ObjItemRec itemdefs[];
 
 #ifdef VERSION_US_2_0
 static const unsigned int sdata_pad[5] __attribute__((section(".sdata"))) = {

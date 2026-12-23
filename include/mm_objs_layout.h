@@ -17,7 +17,7 @@ typedef struct {
 #endif
 	int group;
 	int pad2[2];
-} ItemDef;
+} ObjItemRec;
 
 typedef struct MMItem {
 	unsigned short unk00;

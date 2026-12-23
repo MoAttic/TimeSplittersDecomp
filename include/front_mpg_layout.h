@@ -5,7 +5,7 @@ typedef struct {
     void *tick;
     void *draw;
     u16 firstbox;
-    u16 unkA;
+    u16 reservedA;
     int unkc;
     int unk10;
     int x;
@@ -159,7 +159,7 @@ typedef struct {
     u8 pad[20];
     char *units;
     u8 pad1c[12];
-} FrontGameVar;
+} GameVarUnits;
 
 typedef struct {
     int players, localPlayers, bots, teamCount;

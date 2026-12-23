@@ -1,6 +1,8 @@
 #ifndef BG_LAYOUT_H
 #define BG_LAYOUT_H
 
+#include "preload_layout.h"
+
 struct BgLoadOb {
     int pad0[3];
     void *textures;
@@ -243,15 +245,6 @@ typedef struct {
     float wallbbmin[3];
     float wallbbmax[3];
 } BgRoomBB;
-
-typedef struct Preload {
-    int type;
-    struct Preload *next;
-    int sector;
-    void *name;
-    void *arg;
-    int loaded;
-} Preload;
 
 typedef struct {
     int pad;

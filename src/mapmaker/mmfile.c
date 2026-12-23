@@ -10,7 +10,7 @@ extern int lvlevelnum;
 extern char *strncpy(char *dst, const char *src, unsigned int n);
 extern void preloadAddFile(const char *name, void *arg);
 extern void *memset(void *s, int c, unsigned int n);
-extern Preload *preloadGetFile(const char *name);
+extern FilePreloadReq *preloadGetFile(const char *name);
 extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern void *memAlloc(int size, int eter);
 
@@ -64,7 +64,7 @@ static const unsigned int rodata_pad[10] __attribute__((section(".rodata"))) = {
 };
 #endif
 
-MapDir *mapdir1 __attribute__((section(".sdata"))) = 0;
+FileDirTable *mapdir1 __attribute__((section(".sdata"))) = 0;
 
 /**
  * Fills the map directory with the names of the ten built in maps.
@@ -105,7 +105,7 @@ void mmfilePreloadBuiltinMaps(void)
  */
 int mmfileLoadBuiltinMap(int n)
 {
-	Preload *p;
+	FilePreloadReq *p;
 	memset(mmtempbuffer, 0, 8188);
 	p = preloadGetFile(builtinmaps[n].filename);
 	if (!p) {
@@ -113,7 +113,7 @@ int mmfileLoadBuiltinMap(int n)
 	}
 	memcpy(mmtempbuffer, p->arg, p->loaded);
 	{
-		MapHeader *hdr = (MapHeader *)mmtempbuffer;
+		FileMagicHeader *hdr = (FileMagicHeader *)mmtempbuffer;
 		if (hdr->magic != 0x1324626 || hdr->version != 114) {
 			hdr->magic = 0;
 			return 0;
@@ -130,13 +130,13 @@ int mmfileLoadBuiltinMap(int n)
  */
 void *mmfileGetInfo(void *buf)
 {
-	MapHeader *hdr = buf;
+	FileMagicHeader *hdr = buf;
 	unsigned char *p = buf;
 	if (hdr->magic != 0x1324626 || hdr->version != 114)
 		return 0;
-	p += sizeof(MapHeader);
+	p += sizeof(FileMagicHeader);
 	while (p < ((MapFile *)buf)->tail) {
-		MapChunk *chunk = (MapChunk *)p;
+		FileMagicChunk *chunk = (FileMagicChunk *)p;
 		p = (unsigned char *)(chunk + 1);
 		if (chunk->magic == 0x1324629)
 			break;
@@ -157,13 +157,13 @@ void *mmfileGetInfo(void *buf)
 int mmfileGetItemCount(void *buf, int type)
 {
 	int objects = 0, count = 0;
-	MapHeader *hdr = buf;
+	FileMagicHeader *hdr = buf;
 	unsigned char *p = buf;
 	if (hdr->magic != 0x1324626 || hdr->version != 114)
 		return 0;
-	p += sizeof(MapHeader);
+	p += sizeof(FileMagicHeader);
 	while (p < ((MapFile *)buf)->tail) {
-		MapChunk *chunk = (MapChunk *)p;
+		FileMagicChunk *chunk = (FileMagicChunk *)p;
 		p = (unsigned char *)(chunk + 1);
 		if (chunk->magic == 0x1324629)
 			break;
@@ -275,7 +275,7 @@ int mmfileGetFreeBlock(void)
  * @param entry Entry to copy in.
  * @return Index of the new entry, or -1 if the directory is full at 100 entries.
  */
-int mmfileEntryNew(MapDirEntry *entry)
+int mmfileEntryNew(FileDirSlot *entry)
 {
 	int idx = -1;
 	if (mapdir1->numentries < 100) {

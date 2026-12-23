@@ -1,16 +1,12 @@
 #ifndef EM_LAYOUT_H
 #define EM_LAYOUT_H
 
-typedef unsigned char u8;
+#include "types.h"
 
 typedef struct {
     u8 pad0[36];
     u8 flags;
 } EmTex;
-
-typedef unsigned short u16;
-
-typedef unsigned int u32;
 
 typedef struct {
     int width, height;
@@ -33,7 +29,7 @@ typedef struct {
     int start;
     int count;
     int maxtex;
-} TexBuf;
+} TexCache;
 
 typedef unsigned long long EmWord;
 

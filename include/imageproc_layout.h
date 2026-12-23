@@ -1,13 +1,7 @@
 #ifndef IMAGEPROC_LAYOUT_H
 #define IMAGEPROC_LAYOUT_H
 
-typedef struct {
-	unsigned short qwc;
-	unsigned char pad2;
-	unsigned char id;
-	unsigned int next;
-	unsigned int pad8[2];
-} DmaTag;
+#include "dmatag.h"
 
 typedef struct {
 	int x1;
@@ -20,6 +14,6 @@ typedef struct {
 	int unk1c;
 	int w;
 	int cy;
-} Window;
+} ImageRect;
 
 #endif

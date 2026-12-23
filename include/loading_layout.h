@@ -19,7 +19,7 @@ typedef struct {
 	int pad1[3];
 	int bottom;
 	int centrey;
-} Window;
+} LoadRect;
 
 typedef struct {
 	int pad0[5];

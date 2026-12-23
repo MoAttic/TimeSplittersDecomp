@@ -13,7 +13,7 @@ extern int lvlevelnum;
 extern int lvnumplayers;
 extern int numactivechars;
 extern ChrInfo *chrinfo;
-extern Prop *escort[];
+extern EscortObject *escort[];
 
 LvSetup *lvGetLevelSetup(int level);
 int lvCheckCreateFlags(int flags);

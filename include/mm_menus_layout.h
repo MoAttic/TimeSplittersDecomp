@@ -1,11 +1,7 @@
 #ifndef MM_MENUS_LAYOUT_H
 #define MM_MENUS_LAYOUT_H
 
-typedef unsigned char u8;
-
-typedef unsigned short u16;
-
-typedef unsigned int u32;
+#include "types.h"
 
 typedef struct {
     u8 pad0[20];
@@ -23,7 +19,7 @@ typedef struct {
     u16 dir[4];
     u32 unk18;
     u32 unk1c;
-} MenuItem;
+} EditorMenuEntry;
 
 typedef struct {
     u16 *pageptr;
@@ -31,18 +27,18 @@ typedef struct {
     u16 unk6;
     int boxes;
     int boxCount;
-} PageInfo;
+} EditorPage;
 
 typedef struct {
     int curpage_idx;
-    PageInfo *pages;
+    EditorPage *pages;
     int unk8;
     u32 flags;
     int joyhold;
     int numpages;
     int pad18[4];
     void (*cursor_fn)(void);
-} FrontState;
+} EditorFrontCtl;
 
 typedef struct {
     int x;
@@ -50,7 +46,7 @@ typedef struct {
     int y_or_pad;
     int pad18, center_y;
     int pad20[14], shift;
-} WindowInfo;
+} EditorWinGeom;
 
 typedef struct {
     u8 pad0[32];
@@ -63,7 +59,7 @@ typedef struct {
 typedef struct {
     u16 x, y, w, h;
     int pad[2];
-    MenuItem *item;
+    EditorMenuEntry *item;
     char *label;
 } TextBox;
 
@@ -110,7 +106,7 @@ typedef struct {
     u16 x, y;
     int unk8;
     u8 cur[4];
-} MenuList;
+} EditorMenuBlock;
 
 typedef struct {
     int count;
@@ -136,7 +132,7 @@ typedef struct {
 
 typedef struct {
     int *id;
-} PadInfo;
+} EditorPadSlot;
 
 typedef struct {
     int id, group, flags, cost;

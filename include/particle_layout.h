@@ -1,6 +1,8 @@
 #ifndef PARTICLE_LAYOUT_H
 #define PARTICLE_LAYOUT_H
 
+#include "dmatag.h"
+
 typedef struct ParticleList {
     unsigned char pad0[8];
     unsigned int flags;
@@ -269,8 +271,6 @@ typedef struct {
 
 typedef struct { float v[80][4][4]; } GlassQuads;
 
-typedef struct { unsigned short qwc; unsigned char pad, id; void *next; unsigned int rest[2]; } DmaTag;
-
 typedef struct {
     int pad, type, flags;
     float age, lifetime;
@@ -279,7 +279,7 @@ typedef struct {
     float matrix[16], pos[100][3], colour[100], spin[100];
 } ManualGroup;
 
-typedef struct { int pad[8]; void *kick; int end; } GlassTexture;
+typedef struct { int pad[8]; void *kick; int end; } GlassTexSlot;
 
 typedef struct {
     int index, pad[64];

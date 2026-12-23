@@ -37,19 +37,19 @@ extern u32 editflags;
 #ifdef VERSION_EU
 extern unsigned char mfstate__003ca240;
 #define mm_mfstate mfstate__003ca240
-extern FrontState *front;
+extern EditorFrontCtl *front;
 extern MmTextBox *textbox;
 extern int curmapentry __asm__("curmapentry__003ca254");
 #elif defined(VERSION_US_1_1)
 extern unsigned char mfstate__003a4730;
 #define mm_mfstate mfstate__003a4730
-extern FrontState *front;
+extern EditorFrontCtl *front;
 extern MmTextBox *textbox;
 extern int curmapentry __asm__("curmapentry__003a4744");
 #else
 extern unsigned char mfstate__003b0038;
 #define mm_mfstate mfstate__003b0038
-extern FrontState *front;
+extern EditorFrontCtl *front;
 extern MmTextBox *textbox;
 extern int curmapentry __asm__("curmapentry__003b004c");
 #endif
@@ -63,7 +63,7 @@ extern u8 mmmain_page[];
 extern u8 settings_menu[];
 extern u8 mapsettings_menu[];
 int menumake(void *boxes, void *m);
-extern WindowInfo window;
+extern EditorWinGeom window;
 
 void zoomboxGfx(int idx);
 void guiDrawFormattedText(char *s, int x, int y, int align, int col, int maxw);
@@ -71,17 +71,17 @@ int joyNewBut(int pad);
 void mmClampMouse(int *rect);
 int soundStart(int id, int);
 void zoomboxTick(int idx);
-FrontBox *frontGetBox(PageInfo *page, u16 id);
-void frontGetPageSize(PageInfo *page, int *sz);
+FrontBox *frontGetBox(EditorPage *page, u16 id);
+void frontGetPageSize(EditorPage *page, int *sz);
 void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, int col);
 void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
-void menuitemHighlight(PageInfo *page);
+void menuitemHighlight(EditorPage *page);
 void guiDrawImage(int img, float x, float y, int col);
-MenuItem *menuitem(void *m, u16 id);
+EditorMenuEntry *menuitem(void *m, u16 id);
 MenuBox *isinlist(void *m, u16 id);
 void gvSetValue(GvVal *gv, int val);
 void mmDrawCursor(void);
-void mmExitMenu(PageInfo *page);
+void mmExitMenu(EditorPage *page);
 extern GvVal gv_tune;
 extern u8 disptunenums[];
 
@@ -172,8 +172,8 @@ __asm__(
  *
  * @param page Page being closed.
  */
-void mmExitMenu(PageInfo *page) {
-    FrontState *f = front;
+void mmExitMenu(EditorPage *page) {
+    EditorFrontCtl *f = front;
     page->pageptr[4] = page->cur;
     if (--f->numpages == 0) {
         editflags &= ~8;
@@ -185,7 +185,7 @@ void mmExitMenu(PageInfo *page) {
     }
 }
 
-extern MenuItem *highlightitem[4];
+extern EditorMenuEntry *highlightitem[4];
 extern int menuitem_normalfont;
 extern u8 menuitemflash;
 extern char mmArrow[];
@@ -203,7 +203,7 @@ void textOutline(int x, int y, char *s, int col, int col2);
  * @param box Text box that holds the item and its label.
  */
 void drawmenuitemtext(TextBox *box) {
-    MenuItem *item = box->item;
+    EditorMenuEntry *item = box->item;
     int pos[2];
     int fg, bg;
     int prev = textSelect((item->itemflags & 0x100) ? menuitem_bigfont : menuitem_normalfont);
@@ -249,7 +249,7 @@ __asm__(".set mmValueFormat, mmArrow + 8");
  */
 void draw_mi(void *ptr) {
     TextBox *box = ptr;
-    MenuItem *item = box->item;
+    EditorMenuEntry *item = box->item;
     register MenuValue *gv __asm__("$20");
     register int x __asm__("$21"), left __asm__("$18");
     int fg, bg, old, y, right;
@@ -400,7 +400,7 @@ extern int *curfont;
  * @param m List definition.
  * @return Number of boxes made.
  */
-int menulistmake(IBx *boxes, MenuList *m) {
+int menulistmake(IBx *boxes, EditorMenuBlock *m) {
     IBx *start = boxes;
     IPt p;
     int i;
@@ -446,11 +446,11 @@ int menumake(void *boxes, void *m) {
     return b - start;
 }
 #ifdef VERSION_EU
-static void menutick(PageInfo *page, void *m) __asm__("menutick__0024c6e8");
+static void menutick(EditorPage *page, void *m) __asm__("menutick__0024c6e8");
 #elif defined(VERSION_US_1_1)
-static void menutick(PageInfo *page, void *m) __asm__("menutick__00249d80");
+static void menutick(EditorPage *page, void *m) __asm__("menutick__00249d80");
 #else
-static void menutick(PageInfo *page, void *m) __asm__("menutick__0024c3a8");
+static void menutick(EditorPage *page, void *m) __asm__("menutick__0024c3a8");
 #endif
 /**
  * Handles menu input. It moves the cursor, scrolls lists, changes values with left and right, and
@@ -459,8 +459,8 @@ static void menutick(PageInfo *page, void *m) __asm__("menutick__0024c3a8");
  * @param page Page that owns the cursor.
  * @param m Menu layout.
  */
-static void menutick(PageInfo *page, void *m) {
-    MenuItem *mi;
+static void menutick(EditorPage *page, void *m) {
+    EditorMenuEntry *mi;
     MenuBox *box;
     int dir;
     if (!page->cur) return;
@@ -478,7 +478,7 @@ static void menutick(PageInfo *page, void *m) {
     box = isinlist(m, page->cur);
     if (box) {
         u8 *curs = box->cur;
-        MenuItem *items = (MenuItem *)(box + 1);
+        EditorMenuEntry *items = (EditorMenuEntry *)(box + 1);
         int idx = mi - items;
         int diff = idx - curs[front->curpage_idx];
         if (diff < 2) {
@@ -531,11 +531,11 @@ static void menutick(PageInfo *page, void *m) {
 }
 
 #ifdef VERSION_EU
-static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024c9b0");
+static void pagebackgroundGfx(EditorPage *page) __asm__("pagebackgroundGfx__0024c9b0");
 #elif defined(VERSION_US_1_1)
-static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024a048");
+static void pagebackgroundGfx(EditorPage *page) __asm__("pagebackgroundGfx__0024a048");
 #else
-static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024c670");
+static void pagebackgroundGfx(EditorPage *page) __asm__("pagebackgroundGfx__0024c670");
 #endif
 /**
  * Draws the framed background and the highlight bar of a menu page. Only the top page gets the
@@ -543,7 +543,7 @@ static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024c6
  *
  * @param page Page to draw.
  */
-static void pagebackgroundGfx(PageInfo *page) {
+static void pagebackgroundGfx(EditorPage *page) {
     FrontBox *b = frontGetBox(page, page->cur);
     if (page->boxCount > 0) {
         int col;
@@ -730,7 +730,7 @@ void mmStartMessage(unsigned char *msg, int colour, int (*func)(void)) {
     zoomboxInit(0, r, 10368);
     frontPageSet(front->numpages, message_page);
     {
-        register FrontState *f __asm__("$5") = front;
+        register EditorFrontCtl *f __asm__("$5") = front;
         f->flags |= 2;
     }
     mmcursor = 16;
@@ -741,7 +741,7 @@ void mmStartMessage(unsigned char *msg, int colour, int (*func)(void)) {
  *
  * @param page Settings page.
  */
-void settings_pageTick(PageInfo *page) {
+void settings_pageTick(EditorPage *page) {
     if (joyNewBut(0) & 0x900) {
         mmExitMenu(page);
         return;
@@ -754,7 +754,7 @@ void settings_pageTick(PageInfo *page) {
  *
  * @param page Page to draw.
  */
-void mmenterdesc_pageDraw(PageInfo *page) {
+void mmenterdesc_pageDraw(EditorPage *page) {
     pagebackgroundGfx(page);
     if (mm_mfstate == 1) {
         stringeditDraw(0, page, 1);
@@ -777,7 +777,7 @@ void stringeditSet(int mode);
  *
  * @param page Page being ticked.
  */
-void mmenterdesc_pageTick(PageInfo *page) {
+void mmenterdesc_pageTick(EditorPage *page) {
     switch (mm_mfstate) {
     case 0:
         strcpy(tempmapdesc, mapdesc);
@@ -811,7 +811,7 @@ void mmenterdesc_pageTick(PageInfo *page) {
  *
  * @param page Page being ticked.
  */
-void mapsettings_pageTick(PageInfo *page) {
+void mapsettings_pageTick(EditorPage *page) {
     if (joyNewBut(0) & 0x900) {
         mmExitMenu(page);
         return;
@@ -833,7 +833,7 @@ extern char mmTestmapHelpText[];
  *
  * @param page Page to draw.
  */
-void testmap_pageDraw(PageInfo *page) {
+void testmap_pageDraw(EditorPage *page) {
     u32 i;
     pagebackgroundGfx(page);
     for (i = 0; i < 4; i++) {
@@ -865,7 +865,7 @@ int mmCheckGameModes(int flags);
  *
  * @param page Page being ticked.
  */
-void testmap_pageTick(PageInfo *page) {
+void testmap_pageTick(EditorPage *page) {
     u32 i;
     int modes = mmCheckGameModes(0);
     IIt *it = m0400 + 1;
@@ -922,7 +922,7 @@ void testmap_pageTick(PageInfo *page) {
  *
  * @param page Page to draw.
  */
-void mapnameedit_pageDraw(PageInfo *page) {
+void mapnameedit_pageDraw(EditorPage *page) {
     pagebackgroundGfx(page);
     stringeditDraw(0, page, 1);
 }
@@ -931,7 +931,7 @@ void mapnameedit_pageDraw(PageInfo *page) {
  *
  * @param page Page being ticked.
  */
-void mapnameedit_pageTick(PageInfo *page) {
+void mapnameedit_pageTick(EditorPage *page) {
     stringeditTick(0, page);
     if (textbox->accepted || textbox->cancelled) {
         front->numpages--;
@@ -1032,7 +1032,7 @@ int textWidth(char *str);
  * @param page Page to draw.
  * @note The frame is taller in the EU build.
  */
-void mapfile_pageDraw(PageInfo *page) {
+void mapfile_pageDraw(EditorPage *page) {
 #ifdef VERSION_EU
     const int fileHeight = 180;
 #else
@@ -1091,7 +1091,7 @@ void mapfile_pageDraw(PageInfo *page) {
  *
  * @param page Page being ticked.
  */
-void mapfile_pageTick(PageInfo *page) {
+void mapfile_pageTick(EditorPage *page) {
     FileItem *item;
     int i, y, len, state, offset, crc;
     char *title;
@@ -1569,13 +1569,13 @@ int clearmapconfirmfunc(void) {
  *
  * @param page Page to draw.
  */
-void menu_pageDrawAfter(PageInfo *page) {
+void menu_pageDrawAfter(EditorPage *page) {
     if ((page - front->pages) != front->numpages - 1) {
         dlFillRectangle(menusize[0], menusize[1], menusize[2], menusize[3], 10304);
     }
 }
 extern u8 mmmain_menu[];
-extern MenuItem m0100[];
+extern EditorMenuEntry m0100[];
 extern int nummapobjects;
 void mmUndoMap(void);
 #ifdef VERSION_US_1_1
@@ -1592,8 +1592,8 @@ extern u8 mmClearText[], mmInfoText[], mmQuitText[];
  *
  * @param page Main menu page.
  */
-void mmmain_pageTick(PageInfo *page) {
-    MenuItem *mi = menuitem(mmmain_menu, page->cur);
+void mmmain_pageTick(EditorPage *page) {
+    EditorMenuEntry *mi = menuitem(mmmain_menu, page->cur);
     if (editflags & 0x8000) {
         front->numpages = 0;
         front->flags = 0;
@@ -1673,7 +1673,7 @@ int rollmenumake(IBx *b, MenuLayout *menu, u16 id, int single) {
     IBx *start = b;
     IPt p;
     int i;
-    MenuItem *it, *up, *down, *cur = menuitem(menu, id);
+    EditorMenuEntry *it, *up, *down, *cur = menuitem(menu, id);
     if (!cur) return 0;
     up = menuitem(menu, cur->dir[0]);
     down = menuitem(menu, cur->dir[1]);
@@ -1697,7 +1697,7 @@ int rollmenumake(IBx *b, MenuLayout *menu, u16 id, int single) {
         p.y += 10;
         if (it) menuitemmake(b++, &p, (IIt *)it);
     }
-    it = (MenuItem *)(menu + 1);
+    it = (EditorMenuEntry *)(menu + 1);
     for (i = 0; i < menu->count; i++, it++) {
         if (it != cur) it->itemflags |= 0x40;
         else it->itemflags &= ~0x40;
@@ -1711,7 +1711,7 @@ int rollmenumake(IBx *b, MenuLayout *menu, u16 id, int single) {
  *
  * @param page Page to draw.
  */
-void padact_pageDraw(PageInfo *page) {
+void padact_pageDraw(EditorPage *page) {
     FrontBox *b = frontGetBox(page, page->cur);
     if (b) {
         int r[4];
@@ -1728,7 +1728,7 @@ void padact_pageDraw(PageInfo *page) {
 }
 
 extern PadObject *zoomtileobj, *mapobjects;
-extern PadInfo *aimpadinfo;
+extern EditorPadSlot *aimpadinfo;
 extern ItemDef itemdefs[];
 extern int itemgrouplimits[];
 extern MenuLayout padact_menu;
@@ -1746,7 +1746,7 @@ void mmFreeItem(PadObject *, PadItem *);
 PadItem *mmNewItem(PadObject *, u16, int);
 void mmItemGroupCount(void *, int *);
 char *mmItemGroupName(int);
-void mm_setpadicon(PadInfo *);
+void mm_setpadicon(EditorPadSlot *);
 int mmMapCost(void);
 unsigned int mmCalcFileSize(void);
 
@@ -1756,7 +1756,7 @@ unsigned int mmCalcFileSize(void);
  *
  * @param page Page being ticked.
  */
-void padact_pageTick(PageInfo *page) {
+void padact_pageTick(EditorPage *page) {
     PadItem *item;
     padactcuritem = page->cur;
     if (joyNewBut(0) & 0x10) return;
@@ -1858,7 +1858,7 @@ void padact_pageTick(PageInfo *page) {
     }
     menutick(page, &padact_menu);
     if (page->cur != padactcuritem) {
-        MenuItem *prev = menuitem(&padact_menu, padactcuritem);
+        EditorMenuEntry *prev = menuitem(&padact_menu, padactcuritem);
         if (page->cur == prev->dir[0]) rolloffset = -10;
         else if (page->cur == prev->dir[1]) rolloffset = 10;
     }

@@ -1107,7 +1107,7 @@ void matrixVecMulAligned(float *, float *);
 int ilinkGetNumLocalPlayers(void);
 extern struct { int x0, x1, xc, width, hw, y0, y1, yc, height, hh; } window;
 
-extern DmaTag *gfxtag;
+extern DmaTagPtr *gfxtag;
 void matrixTransRotZXY(float *, float, float, float, float, float, float);
 void matrixTransRotY(float *, float, float, float, float);
 void sceVu0MulMatrix(float *, float *, float *);

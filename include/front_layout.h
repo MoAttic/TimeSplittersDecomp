@@ -32,7 +32,7 @@ typedef struct {
 	void (*tick)(void *);
 	void (*init)(void *);
 	unsigned short firstbox;
-	unsigned short unk0a;
+	unsigned short reserved0A;
 	void (*draw)(void *);
 } PageDef;
 

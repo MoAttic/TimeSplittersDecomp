@@ -16,7 +16,7 @@ extern unsigned int unlockedcheats;
 extern unsigned int selectedcheats;
 extern unsigned int allowedcheats;
 extern int updateframesi;
-extern GunCombo guncombos[];
+extern ComboPair guncombos[];
 extern int gunsinventory[33];
 void gunRestart(void);
 int getmostpowerfulcombo(GunHand *g);
@@ -88,13 +88,13 @@ void gunPreload(void) {
     if (curgameparms[20] & 0x20) {
         int id = challengeGetSetup()[14];
         if (id > 0 && id <= 32) {
-            GunCombo *combo = &guncombos[id];
+            ComboPair *combo = &guncombos[id];
             PRELOAD_GUN(combo->left);
             PRELOAD_GUN(combo->right);
         }
     }
     for (i = 0; i < 5; i++) {
-        GunCombo *combo = &guncombos[list[i]];
+        ComboPair *combo = &guncombos[list[i]];
         PRELOAD_GUN(combo->left);
         PRELOAD_GUN(combo->right);
     }
@@ -378,7 +378,7 @@ void matrixTransRotZXY(float *m, float x, float y, float z, float rx, float ry, 
 void sceVu0MulMatrix(float *out, float *a, void *b);
 void matrixVecRotAligned(float *, float *);
 void matrixVecMul(float *, float *);
-void addCartridge(int, int, int, CaseHand *, CaseFireState *, CaseGun *, GunChr *);
+void addCartridge(int, int, int, HandCaseRec *, CaseFireState *, GunCaseRec *, GunChr *);
 
 /**
  * Works out the barrel points of the first person view and hand models and spawns a shell casing
@@ -389,7 +389,7 @@ void addCartridge(int, int, int, CaseHand *, CaseFireState *, CaseGun *, GunChr 
  * @param gun Gun data with the vertex indexes.
  * @param mode Fire mode data. Index 1 is the casing type, or -1 for none.
  */
-void fireCartridges(CaseFireState *v, CaseHand *hand, CaseGun *gun, int *mode) {
+void fireCartridges(CaseFireState *v, HandCaseRec *hand, GunCaseRec *gun, int *mode) {
     float m[16], out[16], offset[3], pos[3], zero[3];
     GunChr *chr;
     float *p;
@@ -621,7 +621,7 @@ void playerFireShots(ReloadState *view) {
         if (type != 4 || i < 2) full = 1;
         playerShot(v->prop, v->hand, v, v->mode, vel, v->fired, v->player, full);
     }
-    if (hand->type != 20) fireCartridges((CaseFireState *)v, (CaseHand *)hand, (CaseGun *)gun, (int *)info);
+    if (hand->type != 20) fireCartridges((CaseFireState *)v, (HandCaseRec *)hand, (GunCaseRec *)gun, (int *)info);
     if (!(hand->type == 18 && v->state == 17 && !v->mode && v->timer > 1.7f))
         gunFireSfx(hand, v->mode, 0);
     v->sent = 1;
@@ -1649,7 +1649,7 @@ void gunUpdateParts(PartsState *v, GunFlashChr *hand)
     else if (v->tick >= GUN_FRAME(25) && v->tick < GUN_FRAME(33))
         v->recoil += RECOIL_DELTA(mode->speed);
     else if (v->tick > GUN_FRAME(33) && !v->ejected) {
-        fireCartridges((CaseFireState *)v, (CaseHand *)hand, (CaseGun *)info, (int *)mode);
+        fireCartridges((CaseFireState *)v, (HandCaseRec *)hand, (GunCaseRec *)info, (int *)mode);
         v->ejected = 1;
     } else if (v->tick > GUN_FRAME(37) && v->tick < GUN_FRAME(50))
         v->recoil -= RECOIL_DELTA(mode->speed);
@@ -2005,7 +2005,7 @@ void gunChrUpdate(GcuOwner *p, int left) {
     GcuChr *chr = p->chr;
     int gun;
     GcuHand *h = left ? &chr->left : &chr->right;
-    GunCombo *c = &guncombos[chr->combo];
+    ComboPair *c = &guncombos[chr->combo];
     if (left) {
         gun = c->left;
     } else {

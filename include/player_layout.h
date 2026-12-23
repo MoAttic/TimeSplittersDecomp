@@ -101,7 +101,7 @@ typedef struct {
     unsigned char pad616[124];
     int clips2[3];
     unsigned char pad752[40];
-    int flags, room, unk800;
+    int flags, room, reserved800;
     float view[4];
     int (*targets)[3];
     int moving;
@@ -111,7 +111,7 @@ typedef struct {
     int roomA, roomB, cam, unk908;
     unsigned char pad912[848];
     float rotation[3];
-    int unk1772;
+    int reserved1772;
     float tilt[4];
     unsigned char tail[28];
 } RestartPlayer;
@@ -428,19 +428,19 @@ typedef struct {
     float weight, padb94;
     int turning;
     float yaw, padba0[382], floor;
-} AnimChr;
+} ChrMotion;
 
 typedef struct {
     int pad[8], *model, pad24[10];
     float heading, body, direction, pad58[66];
-    AnimChr *chr;
-} AnimProp;
+    ChrMotion *chr;
+} PropMotion;
 
 typedef struct {
     int pad[5], flags, pad18[30];
     float height, pad94[19], offset, pade4[12], yaw;
     int pad118[4], state, pad12c[21];
-    AnimProp *prop;
+    PropMotion *prop;
 } AnimPlayer;
 
 typedef struct {

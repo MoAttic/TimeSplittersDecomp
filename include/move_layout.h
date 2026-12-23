@@ -9,7 +9,7 @@ typedef struct {
 typedef struct {
     unsigned char pad0[32];
     RoomDef *def;
-} BgRoom;
+} RoomRef;
 
 typedef struct {
     int pad[1125], blocked;

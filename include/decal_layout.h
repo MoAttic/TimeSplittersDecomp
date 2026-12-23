@@ -1,7 +1,9 @@
 #ifndef DECAL_LAYOUT_H
 #define DECAL_LAYOUT_H
 
-typedef unsigned char u8;
+#include "dmatag.h"
+
+#include "types.h"
 
 typedef struct {
     int unk0[2];
@@ -122,8 +124,6 @@ typedef struct {
     int part, face, index;
     Point pos, normal;
 } DecalHit;
-
-typedef struct { unsigned short qwc; unsigned char pad, id; void *next; unsigned int rest[2]; } DmaTag;
 
 typedef struct {
     unsigned char pad[884];

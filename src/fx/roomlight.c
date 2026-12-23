@@ -157,7 +157,7 @@ void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsign
     }
 }
 
-void obPrecalcDbufGfxData(LightInstance *inst);
+void obPrecalcDbufGfxData(RoomLightSet *inst);
 
 /**
  * Applies a room light to an object instance.
@@ -167,7 +167,7 @@ void obPrecalcDbufGfxData(LightInstance *inst);
  */
 void obInstLight(void *object, RoomLight *light)
 {
-    LightInstance *inst = object;
+    RoomLightSet *inst = object;
     register int size __asm__("$4") = 80;
     register int *model __asm__("$6") = inst->model;
     LightPart *parts = (LightPart *)((char *)model - model[0] * size);

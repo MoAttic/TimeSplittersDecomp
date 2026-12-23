@@ -14,24 +14,24 @@ int sprintf(char *s, const char *fmt, ...);
 
 #ifdef VERSION_EU
 __asm__(".include \"asm/data/em/em.c.0/data.0000_0530.s\"");
-TexBuf texbuf[5] __attribute__((section(".data"))) = {{0}};
+TexCache texbuf[5] __attribute__((section(".data"))) = {{0}};
 u32 emTexPad[14] __attribute__((section(".data"))) = {0};
 u32 pTex[24] __attribute__((section(".data"))) = {0};
 #elif defined(VERSION_US_1_1)
 __asm__(".include \"asm/data/em/em.c.0/data.0000_04f0.s\"");
-TexBuf texbuf[5] __attribute__((section(".data"))) = {{0}};
+TexCache texbuf[5] __attribute__((section(".data"))) = {{0}};
 u32 emTexPad[14] __attribute__((section(".data"))) = {0};
 u32 pTex[24] __attribute__((section(".data"))) = {0};
 #else
 __asm__(".include \"asm/data/em/em.c.0/data.s\"");
 __asm__(".include \"asm/data/em/em.c.0/data.p1.0000_04d0.s\"");
 
-TexBuf texbuf[5] __attribute__((section(".data.p1"))) = {{0}};
+TexCache texbuf[5] __attribute__((section(".data.p1"))) = {{0}};
 u32 emTexPad[14] __attribute__((section(".data.p1"))) = {0};
 u32 pTex[24] __attribute__((section(".data.p1"))) = {0};
 #endif
 
-TexBuf *thistexbuf __attribute__((section(".sdata"))) = &texbuf[0];
+TexCache *thistexbuf __attribute__((section(".sdata"))) = &texbuf[0];
 static int em_sdata_pad __attribute__((section(".sdata"))) = 0;
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/em/em.c.0/sdata.0008_0014.s\"");
@@ -47,7 +47,7 @@ short texids[5008] __attribute__((section(".bss")));
  * @param idx Texture buffer index.
  */
 void emResetTexBuffer(int idx) {
-    TexBuf *tb = &texbuf[idx];
+    TexCache *tb = &texbuf[idx];
     memset(tb->texs, 0, tb->maxtex * 40);
     memset(tb->map, 0, sizeof(tb->map));
     memset(tb->flags, 0, 512);
@@ -64,7 +64,7 @@ void emResetTexBuffer(int idx) {
  * @param maxtex Maximum number of textures.
  */
 void emCreateTexBuffer(int idx, int start, int count, int maxtex) {
-    TexBuf *tb = &texbuf[idx];
+    TexCache *tb = &texbuf[idx];
     tb->start = start;
     tb->count = count;
     tb->maxtex = maxtex;
@@ -121,7 +121,7 @@ void emPrintStats(void) {
     int i;
     int count = 0;
     for (i = 0; i < thistexbuf->count; i++) {
-        register TexBuf *tb __asm__("$3") = thistexbuf;
+        register TexCache *tb __asm__("$3") = thistexbuf;
         register int flags __asm__("$2");
         register char *entry __asm__("$2");
         int used;
@@ -500,7 +500,7 @@ end:
  * @param outid Receives the texture slot.
  */
 void emLoadTextureAddr(int name, int texData, int *outid) {
-    TexBuf *tb = thistexbuf;
+    TexCache *tb = thistexbuf;
     *outid = tb->nextid--;
     emLoadTexture(*outid, (char *)name, (void *)texData);
 }
@@ -537,7 +537,7 @@ void emLoadTextureNum(int num, u8 *tex, int *outid) {
  * @param outid Receives the texture slot.
  */
 void emLoadTextureName(char *name, void *tex, int *outid) {
-    TexBuf *tb = thistexbuf;
+    TexCache *tb = thistexbuf;
     int id = tb->nextid--;
     emLoadTexture(id, name, tex);
     *outid = id;

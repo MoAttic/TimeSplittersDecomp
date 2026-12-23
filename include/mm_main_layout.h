@@ -1,11 +1,9 @@
 #ifndef MM_MAIN_LAYOUT_H
 #define MM_MAIN_LAYOUT_H
 
-typedef unsigned char u8;
+#include "mm_types.h"
 
-typedef unsigned int u32;
-
-typedef struct { u8 dir, x, z, level, width; } TileDoor;
+#include "types.h"
 
 typedef struct {
     int w;
@@ -51,8 +49,6 @@ typedef struct {
     void (*cursor)(void);
 } MmMainFront;
 
-typedef unsigned short u16;
-
 typedef struct { u8 pad[34]; short cursorx; short pad24; short cursory; } MmLassoFront;
 
 typedef char *HelpText;
@@ -64,10 +60,6 @@ typedef struct MmItemN {
     u16 type;
     struct MmItemN *next;
 } MmItemN;
-
-typedef struct { int type, pad[2]; float xyz[3]; int other; } TilePad;
-
-typedef struct { int unused, count, extra; TilePad pads[0]; } PadBlock;
 
 typedef struct { int tag, size; } MapChunk;
 

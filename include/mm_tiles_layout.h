@@ -3,14 +3,14 @@
 
 typedef struct {
 	unsigned char dir, x, y, level, width;
-} TileDoor;
+} DoorSlot;
 
 typedef struct {
 	int w, h, d;
 	unsigned char *rows[4];
 	int numdoors;
-	TileDoor doors[16];
+	DoorSlot doors[16];
 	void *rot;
-} Tile;
+} TileCell;
 
 #endif

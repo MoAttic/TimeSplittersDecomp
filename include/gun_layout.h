@@ -161,7 +161,7 @@ typedef struct {
     short right;
     short unk6;
 #endif
-} GunCombo;
+} ComboPair;
 
 typedef struct {
     int max;
@@ -223,11 +223,11 @@ typedef struct {
     int fired, player;
 } ReloadState;
 
-typedef struct { int pad[16]; FuseOb *prop; int pad44[4]; float a[3], b[3]; } CaseHand;
+typedef struct { int pad[16]; FuseOb *prop; int pad44[4]; float a[3], b[3]; } HandCaseRec;
 
-typedef struct { int pad[3]; FuseOb *prop; int pad10[3]; float a[3], b[3], pad34[4], offset[3]; int pad50[23]; CaseHand *hand; int padb0, player; } CaseFireState;
+typedef struct { int pad[3]; FuseOb *prop; int pad10[3]; float a[3], b[3], pad34[4], offset[3]; int pad50[23]; HandCaseRec *hand; int padb0, player; } CaseFireState;
 
-typedef struct { int pad[86]; int left, right; } CaseGun;
+typedef struct { int pad[86]; int left, right; } GunCaseRec;
 
 typedef struct {
     int pad[85], muzzle, pad158[4], sparks, pivot, pad170[4], part, tail[3];
@@ -562,7 +562,7 @@ typedef struct {
     unsigned char pad158[36];
     float stride;
     GunProp *prop;
-    int unk184;
+    int reserved184;
     float phase, sway, bob;
     float unk194;
     ResetGun left, right;

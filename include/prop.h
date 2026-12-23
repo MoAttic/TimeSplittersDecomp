@@ -31,7 +31,7 @@ void propTickPlayer(void);
 void propGfxRoomPreproc(void);
 void propGfxRoom(int room, int renderPass);
 void propSetAttached(Prop *p, Prop *parent, int param2, int param3);
-void propSetMtxRoll(Prop *p, PropOb *ob, const float pos[3], float roll, float yaw);
+void propSetMtxRoll(Prop *p, ObInstance *ob, const float pos[3], float roll, float yaw);
 Prop *propGetNext(Prop *p, int type);
 Prop *propGetNum(int id);
 Prop *propLineTestRoom(int room, float *start, float *dir, int mode, float *outPos, float *outNormal, int mask, int flags);

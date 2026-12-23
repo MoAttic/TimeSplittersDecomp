@@ -1,6 +1,8 @@
 #ifndef STARFIELD_LAYOUT_H
 #define STARFIELD_LAYOUT_H
 
+#include "dmatag.h"
+
 typedef struct {
 	int pad[5], tex;
 } StarTexture;
@@ -29,12 +31,6 @@ typedef struct {
 	float dz;
 	unsigned int col;
 } Star;
-
-typedef struct {
-	unsigned short qwc;
-	unsigned char pad, id;
-	unsigned int next, rest[2];
-} DmaTag;
 
 typedef struct {
 	int x0, x1, xc, w, hw, y0, y1, yc, h, hh;

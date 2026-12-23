@@ -6,7 +6,7 @@ extern void *memAlloc(int size, int eter);
 extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern void *memset(void *s, int c, unsigned int n);
 
-Tile *tiles[21] __attribute__((section(".data"))) = {0};
+TileCell *tiles[21] __attribute__((section(".data"))) = {0};
 int numtiles __attribute__((section(".sdata"))) = 0;
 unsigned char *tilemem __attribute__((section(".sbss")));
 int tilemem_pos __attribute__((section(".sbss")));
@@ -40,13 +40,13 @@ void mmClearTiles(void)
  * @param d Number of levels.
  * @return The new tile inside the arena.
  */
-Tile *mmAllocTile(int w, int h, int d)
+TileCell *mmAllocTile(int w, int h, int d)
 {
-	Tile *t;
+	TileCell *t;
 	int i;
 	unsigned int size;
 	size = (w * h * d + 119) & 0xfffffffc;
-	t = (Tile *)&tilemem[tilemem_pos];
+	t = (TileCell *)&tilemem[tilemem_pos];
 	t->rows[0] = (unsigned char *)(t + 1);
 	for (i = 1; i < d; i++) {
 		t->rows[i] = t->rows[i - 1] + w * h;
@@ -61,11 +61,11 @@ Tile *mmAllocTile(int w, int h, int d)
  *
  * @param t Unrotated source tile. Its rot field becomes the first rotation.
  */
-void mmMakeTileRotations(Tile *t)
+void mmMakeTileRotations(TileCell *t)
 {
 	int rot, level, x, y, i;
 	for (rot = 1; rot < 4; rot++) {
-		Tile *r = mmAllocTile(t->w, t->h, t->d);
+		TileCell *r = mmAllocTile(t->w, t->h, t->d);
 		r->w = t->h;
 		r->h = t->w;
 		r->d = t->d;
@@ -94,7 +94,7 @@ void mmMakeTileRotations(Tile *t)
 	t->rot = 0;
 }
 
-extern Tile tileset1[];
+extern TileCell tileset1[];
 
 /**
  * Registers the 21 built in tiles of the tile set, fixes up their level row pointers and builds
@@ -104,7 +104,7 @@ void mmLoadTiles(void)
 {
 	numtiles = 0;
 	do {
-		Tile *t = &tileset1[numtiles];
+		TileCell *t = &tileset1[numtiles];
 		int i;
 		tiles[numtiles] = t;
 		for (i = 1; i < t->d; i++) {

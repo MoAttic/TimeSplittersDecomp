@@ -126,7 +126,7 @@ typedef struct {
     AnimCurUnk58 *model;
     int pad92;
     AnimSlot a, b;
-    float blend, unk228, weight;
+    float blend, reserved228, weight;
     int flag;
 } AnimObject;
 

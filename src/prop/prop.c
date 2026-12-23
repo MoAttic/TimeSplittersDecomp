@@ -130,7 +130,7 @@ extern int pickuppos_texnum;
 void propRestartWallMem(void);
 void preloadAddOb(int obnum, int arg);
 void propDelete(Prop *p);
-void obInstDelete(PropOb *ob);
+void obInstDelete(ObInstance *ob);
 void propUnattach(Prop *p);
 void propRemovePropFromCollisionList(Prop *p);
 void propDamage(Prop *p, float damage, Prop *source, const float *pos, int hitPart,
@@ -1177,7 +1177,7 @@ void freehead(PropHead *head) {
 void obLoadSetClip(int clip);
 void *obLoad(int id);
 void obCalcBounds(void *model, int mode);
-PropOb *obInstNew(Prop *p, PropDef *def);
+ObInstance *obInstNew(Prop *p, PropDef *def);
 void propCalculateWallsFloorsOriginal(int type, int id);
 int getPropViewportDrawFlags(void);
 void propCalcRooms(Prop *p);
@@ -1382,7 +1382,7 @@ allocated:
         }
     }
     if (p->type == 8) {
-        register PropOb *ob __asm__("$4") = p->ob;
+        register ObInstance *ob __asm__("$4") = p->ob;
         PropObModel *model = ob->model;
         int count = model->numparts;
         PropPart *parts = (PropPart *)model - count;
@@ -1434,7 +1434,7 @@ void controlActivate(Prop *p);
  * @param p Prop.
  */
 void initDamagedProps(Prop *p) {
-    register PropOb *ob __asm__("$5");
+    register ObInstance *ob __asm__("$5");
     register unsigned int flags __asm__("$4");
     register unsigned short obFlags __asm__("$3");
     register void (*damage)(void) __asm__("$2");
@@ -1536,7 +1536,7 @@ createGun:
         controlPanelActivated = 0;
         __asm__("" : "+r"(activate), "+r"(controlFlags), "+r"(controlObFlags));
         control->flags10 = controlFlags;
-        ((volatile PropOb *)ob)->flags = controlObFlags;
+        ((volatile ObInstance *)ob)->flags = controlObFlags;
         control->handlers[2].fn = (void *)activate;
         return;
     }
@@ -2284,8 +2284,8 @@ void propUpdateRooms(void) {
  * @param bag Bag prop.
  * @return 1 if allowed, else 0.
  */
-int propChrCanPickupBag(BagChr *chr, BagProp *bag) {
-    BagData *data = bag->data;
+int propChrCanPickupBag(BagChr *chr, BagHolder *bag) {
+    BagState *data = bag->data;
     int can = 0;
     if (!(chr->flags & 0x1020) && chr->unk1e4 == 0 && data->state != 4) {
         can = 1;
@@ -2576,7 +2576,7 @@ void pickupPropTick(Prop *p) {
             }
             switch (data->type) {
             case 1:
-                if (propChrCanPickupBag((BagChr *)chr, (BagProp *)p)) {
+                if (propChrCanPickupBag((BagChr *)chr, (BagHolder *)p)) {
                     if (curgameparms[18] == 2 && !(p->flags10 & 0x40)) {
                         int k;
 #ifdef VERSION_US_1_1
@@ -2763,7 +2763,7 @@ void pickupPropTick(Prop *p) {
             Prop *bag = chr->bag;
 
             if (bag && chr->team == data->team) {
-                BagData *bagData = (BagData *)bag->door;
+                BagState *bagData = (BagState *)bag->door;
                 int k;
 
                 propDropBagOnDrop(chr, p, bag);
@@ -2968,7 +2968,7 @@ void bagSecuredMessage(BagChr *character) {
 
 
 extern float updateframesf;
-void transformHead(PropOb *ob, void *parts, void *matrices);
+void transformHead(ObInstance *ob, void *parts, void *matrices);
 int soundDelayStartEx(int snd, float *pos, int vol, int delay);
 
 /**
@@ -2982,7 +2982,7 @@ Prop *headPropNew(Prop *source, float *velocity) {
     Prop *head;
     HeadData *data;
     PropDef *def;
-    PropOb *ob;
+    ObInstance *ob;
     PropObModel *model;
     char *parts;
     register HeadSourceData *sourceData __asm__("$5");
@@ -3363,7 +3363,7 @@ void doorPropTick(Prop *p) {
         matrixTrans(p->ob->mtx, d->travel * prog, 0.0f, 0.0f);
         break;
     case 2: {
-        PropOb *ob = p->ob;
+        ObInstance *ob = p->ob;
         char *parts = (char *)ob->model - ob->model->numparts * 80;
         int a = parts[3];
         int b = (parts + a * 80)[4];
@@ -3563,7 +3563,7 @@ void remotePropTick(Prop *p) {
     float dir2[3];
     float from[3];
     float from2[3];
-    PropOb *ob;
+    ObInstance *ob;
     RTRemote *r;
     PropPart *part;
     int mode;
@@ -4143,7 +4143,7 @@ void chrPropTick(Prop *p) {
                     obInstSetOverrideCol(p->ob, alpha, r, g, b);
                 }
             } else {
-                PropOb *ob = p->ob;
+                ObInstance *ob = p->ob;
 
                 obInstSetOverrideCol(ob, alpha, OBI(316), OBI(320), OBI(324));
             }
@@ -4358,7 +4358,7 @@ void chrPropTick(Prop *p) {
         PANIM = 0;
     }
     {
-        PropOb *ob = p->ob;
+        ObInstance *ob = p->ob;
         int *anims = PROP_OB_ANIM(p)->anims;
 
         if (anims != 0 && anims[3] == 1) {
@@ -4985,7 +4985,7 @@ rotate:
 void propAttachUpdate(Prop *p);
 void headPropTick(Prop *p);
 void chrPropTickAfter(Prop *p);
-void obInstLightUpdate(PropOb *ob);
+void obInstLightUpdate(ObInstance *ob);
 
 /* Each pass loads its lighting mask into a callee-saved register. Keep the
  * inlined lighting update on the same register across the callback. */
@@ -4996,7 +4996,7 @@ void obInstLightUpdate(PropOb *ob);
  * @param attached Nonzero if attached.
  */
 static __inline__ void propUpdateObjectLighting(Prop *p, int attached) {
-    PropOb *ob = p->ob;
+    ObInstance *ob = p->ob;
     if (ob->model->lightCount != 0) {
         register PropObDefinition *definition __asm__("$3") = ob->definition;
         register unsigned int flags __asm__("$3");
@@ -5026,8 +5026,8 @@ static __inline__ void propUpdateObjectLighting(Prop *p, int attached) {
             }
         }
         if (!updated) {
-            ((volatile PropOb *)p->ob)->lightData[1] = 0.0f;
-            ((volatile PropOb *)p->ob)->lightData[0] = 0.0f;
+            ((volatile ObInstance *)p->ob)->lightData[1] = 0.0f;
+            ((volatile ObInstance *)p->ob)->lightData[0] = 0.0f;
         }
     }
 }
@@ -5171,7 +5171,7 @@ void propGfxRoomPreproc(void) {
 
 extern PropWindow window;
 void dlSetClip(int x0, int y0, int x1, int y1);
-void obInstGfx(PropOb *ob, int renderPass);
+void obInstGfx(ObInstance *ob, int renderPass);
 
 /**
  * Draws the props of a room.
@@ -5199,7 +5199,7 @@ void matrixRotZXY(float *matrix, float x, float y, float z);
 void matrixTransRotZXY(float *matrix, float x, float y, float z, float rx, float ry, float rz);
 
 #define ATTACH_POS(p) (((AttachProp *)(p))->pos)
-#define ATT(p) ((PropOb *)(p)->attached)
+#define ATT(p) ((ObInstance *)(p)->attached)
 #define OWNER(p) ((Prop *)ATT(p)->definition)
 
 /**
@@ -5278,7 +5278,7 @@ void propAttachUpdate(Prop *p) {
             }
         }
     }
-    p->room = ((Prop *)((PropOb *)p->attached)->definition)->room;
+    p->room = ((Prop *)((ObInstance *)p->attached)->definition)->room;
 }
 /**
  * Attaches a prop to a parent.
@@ -5305,7 +5305,7 @@ void propSetAttached(Prop *p, Prop *parent, int param2, int param3) {
  * @param roll Roll.
  * @param yaw Yaw.
  */
-void propSetMtxRoll(Prop *p, PropOb *ob, const float pos[3], float roll, float yaw) {
+void propSetMtxRoll(Prop *p, ObInstance *ob, const float pos[3], float roll, float yaw) {
     p->roll = roll;
     p->unk5c = 0.0f;
     p->fpos[0] = pos[0];
@@ -5367,7 +5367,7 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
 extern float propLineFar[];
 extern Prop **roomprops;
 float sqrtf(float x);
-int obInstLineTest(PropOb *ob, float *start, float *dir, int mode, float *pos, float *normal);
+int obInstLineTest(ObInstance *ob, float *start, float *dir, int mode, float *pos, float *normal);
 int chrLineTestChr(Prop *p, float *start, float *dir, float *end, int mode, float *pos, float *normal, int flags);
 void obConfirmLastHitInst(void);
 void chrConfirmLastHitPart(void);
@@ -7317,7 +7317,7 @@ void matrixroll(AnimMtx *matrix, float *axis, float angle);
 
 #define ANIM_VIEW_DIRECT(n)                                                 \
     if (p->flags10 & (0x1000000 << (n))) {                                  \
-        sceVu0MulMatrix(view, ((AnimPlayer *)players)[n].mtx, matrix);      \
+        sceVu0MulMatrix(view, ((PlayerMtxHolder *)players)[n].mtx, matrix);      \
         for (j = 0; j < ob->model->unk4; j++) {                             \
             sceVu0MulMatrix(ob->view[n][j], view, ob->mtx[j]);              \
         }                                                                   \
@@ -7326,7 +7326,7 @@ void matrixroll(AnimMtx *matrix, float *axis, float angle);
 #define ANIM_VIEW_MODE(n)                                                   \
     if (p->flags10 & (0x1000000 << (n))) {                                  \
         if (((int *)p)[34] == 1) {                                          \
-            sceVu0MulMatrix(view, ((AnimPlayer *)players)[n].mtx, matrix);  \
+            sceVu0MulMatrix(view, ((PlayerMtxHolder *)players)[n].mtx, matrix);  \
         } else {                                                            \
             sceVu0CopyMatrix(view, matrix);                                 \
         }                                                                   \
@@ -7465,14 +7465,14 @@ next:
     return 0;
 }
 void allocateOverridePointers(Prop *p) {
-    PropOb *ob = p->ob;
+    ObInstance *ob = p->ob;
     int n = numgfxpointers;
     ob->overridePtrs = levelgfxpointers + n * 24;
     numgfxpointers = n + ob->model->numparts * 2;
     nullOverridePointers(p);
 }
 void nullOverridePointers(Prop *p) {
-    register volatile PropOb *ob __asm__("$6") = p->ob;
+    register volatile ObInstance *ob __asm__("$6") = p->ob;
 
     if (ob->model->numparts * 2 > 0) {
         register int i __asm__("$5") = 0;
@@ -7500,7 +7500,7 @@ void nullOverridePointers(Prop *p) {
     }
 }
 void *getOverrideChunk(Prop *p, int partIndex, int stream, int buffer, int *count) {
-    PropOb *ob = p->ob;
+    ObInstance *ob = p->ob;
     PropObModel *model = ob->model;
     const PropPart *parts = (const PropPart *)model - model->numparts;
     register unsigned int offset __asm__("$5") = partIndex * sizeof(*parts);
@@ -7686,7 +7686,7 @@ void baseDamage(Prop *p, float damage, Prop *source, const float *position, int 
         const float *direction, const float *normal) {
     float health = p->health;
     register int burstHitPart __asm__("$18") = hitPart;
-    register PropOb *ob __asm__("$5");
+    register ObInstance *ob __asm__("$5");
     register Prop *damaged __asm__("$4");
     register unsigned short nextFlags __asm__("$2");
     register int changed __asm__("$4");

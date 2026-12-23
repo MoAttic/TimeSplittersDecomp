@@ -48,7 +48,7 @@ typedef struct {
     int mode;
     u8 padc[340];
     EscortData *data;
-} Prop;
+} EscortObject;
 
 typedef struct {
     int flags;

@@ -136,16 +136,16 @@ typedef struct {
     int active;
 } ChrSelSlot;
 
-extern FrontGameVar gv_weaponset;
-extern FrontGameVar gv_chrset;
-extern FrontGameVar gv_teamplay;
-extern FrontGameVar gv_friendfire;
-extern FrontGameVar gv_dispradar;
-extern FrontGameVar gv_timelimit;
-extern FrontGameVar gv_killlimit;
-extern FrontGameVar gv_scoremethod;
-extern FrontGameVar gv_scorelimit;
-extern FrontGameVar gv_oneshotkill;
+extern GameVarUnits gv_weaponset;
+extern GameVarUnits gv_chrset;
+extern GameVarUnits gv_teamplay;
+extern GameVarUnits gv_friendfire;
+extern GameVarUnits gv_dispradar;
+extern GameVarUnits gv_timelimit;
+extern GameVarUnits gv_killlimit;
+extern GameVarUnits gv_scoremethod;
+extern GameVarUnits gv_scorelimit;
+extern GameVarUnits gv_oneshotkill;
 typedef struct {
     int opts[8];
 } GmOptions;
@@ -270,7 +270,7 @@ extern u8 characterorder[64];
 extern u8 curdemo;
 extern int chrpresets[];
 extern signed char custombotsets[3][10];
-extern FrontGameVar gv_cheats[];
+extern GameVarUnits gv_cheats[];
 extern u32 selectedcheats;
 
 void frontSet(int plr);
@@ -2568,7 +2568,7 @@ int numAllowedTeams(void) {
     }
     return count;
 }
-extern FrontGameVar gv_useteamstarts;
+extern GameVarUnits gv_useteamstarts;
 typedef struct {
     int name;
     int requiresStarts;
@@ -2974,8 +2974,8 @@ void audiovideo_pageDraw(PageInfo *page) {
 extern PageDef40 audiovideo_page;
 extern MenuDef audiovideo_menu;
 extern MenuItem i04b00[];
-extern FrontGameVar gv_playmusic;
-extern FrontGameVar gv_playsound;
+extern GameVarUnits gv_playmusic;
+extern GameVarUnits gv_playsound;
 #ifdef VERSION_US_1_1
 extern char s_audiovideo[];
 #endif
@@ -3366,7 +3366,7 @@ void resetchrprops(void)
 extern MenuDef chrselect_main_menu, chrselect_main_menu_p234;
 extern MenuDef chrselect_handicap_menu, chrselect_team_menu;
 extern MenuDef chrselect_ready_waiting, chrselect_ready_go;
-extern FrontGameVar gv_handicaps;
+extern GameVarUnits gv_handicaps;
 extern int fxCurChr[4], fxNewChr[4], fxStageDirection[4], fxSelect[4];
 void fxSelectCharTick(int story);
 void fxSelectCharLeft(int story);
@@ -3896,7 +3896,7 @@ void fxSelectCharFlashInit(int idx) {
     fxCameraFlashScalar[idx] = 0;
     soundStart(146, 0);
 }
-extern FrontGameVar gv_spawngun, gv_handicaps, gv_bagshoot;
+extern GameVarUnits gv_spawngun, gv_handicaps, gv_bagshoot;
 
 /**
  * Sets the default game options and mode option tables.
@@ -4149,7 +4149,7 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.03e8_0450.s\"");
  * @param val Changed option value.
  */
 void cheatOnChange(int *val) {
-    int idx = (FrontGameVar *)val - gv_cheats;
+    int idx = (GameVarUnits *)val - gv_cheats;
     int bit = 1 << idx;
     if (bit & 0x3) {
         selectedcheats &= ~0x3;
@@ -4210,7 +4210,7 @@ void cheats_pageDraw(PageInfo *page) {
 }
 extern MenuDef cheats_menu;
 extern MenuItem cheats_mi[15];
-extern FrontGameVar gv_cheat;
+extern GameVarUnits gv_cheat;
 typedef struct {
 #ifdef VERSION_US_1_1
     char *name;
@@ -4732,11 +4732,11 @@ extern MenuItem i0400[];
 extern int arcadelevels[], setup_tileset[];
 extern u8 gmtab[][2];
 #ifdef VERSION_EU
-extern FrontGameVar gv_tileset __asm__("gv_tileset__00354e98");
+extern GameVarUnits gv_tileset __asm__("gv_tileset__00354e98");
 #elif defined(VERSION_US_1_1)
-extern FrontGameVar gv_tileset __asm__("gv_tileset__003498f8");
+extern GameVarUnits gv_tileset __asm__("gv_tileset__003498f8");
 #else
-extern FrontGameVar gv_tileset __asm__("gv_tileset__00354b00");
+extern GameVarUnits gv_tileset __asm__("gv_tileset__00354b00");
 #endif
 int *lvGetARCADESetup(int level);
 void gameDeferedReset(void *start);

@@ -1,6 +1,8 @@
 #ifndef MM_DIALOGS_LAYOUT_H
 #define MM_DIALOGS_LAYOUT_H
 
+#include "mm_types.h"
+
 typedef struct {
     int pad0;
     int pages;
@@ -105,12 +107,6 @@ typedef struct {
     int level;
     int tail[10];
 } Brick;
-
-#ifdef VERSION_US_1_1
-typedef struct { char *name; unsigned char type, pad[3]; } LightType;
-#else
-typedef struct { short name; unsigned char type, pad; } LightType;
-#endif
 
 #ifdef VERSION_US_1_1
 typedef struct { char *name; int group; int pad2[2]; } ZtItemDef;

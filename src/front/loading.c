@@ -20,7 +20,7 @@ extern LoadingPlayer *currentplayer;
 extern int cur_language;
 extern char **languages[];
 extern unsigned char fontflags;
-extern Window window;
+extern LoadRect window;
 
 static int state;
 static int count;

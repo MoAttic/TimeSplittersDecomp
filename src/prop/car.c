@@ -5,13 +5,13 @@
 extern int lvnumplayers;
 
 void *propNew(int, float x, float y, float z, float yaw);
-void updateData(Prop *p);
+void updateData(CarObject *p);
 void obInstSetAnim(void *obinst, int anim, float speed);
 int closestpad(float *pos, float unused);
 int soundStartLoopRange(int snd, float *pos, float dist);
-void taxiDamage(Prop *p, int source, int hit, int effect, int flags,
+void taxiDamage(CarObject *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage);
-void copterDamage(Prop *p, int source, int hit, int effect, int flags,
+void copterDamage(CarObject *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage);
 
 __asm__(".pushsection .rodata,\"a\",@progbits\n"
@@ -61,7 +61,7 @@ __asm__(".macro mtc1 source, destination\n"
  * @param p Car prop whose path data is updated.
  * @param dist Distance to travel along the path.
  */
-void pathPosUpdateAbs(Prop *p, float dist) {
+void pathPosUpdateAbs(CarObject *p, float dist) {
     CarData *data = p->cardata;
 
     while (dist > 0.0f) {
@@ -211,7 +211,7 @@ __asm__(".macro mtc1 source, destination\n"
  * @param p Car prop whose path data is updated.
  * @param dist Distance to travel along the path.
  */
-void pathPosUpdateRel(Prop *p, float dist) {
+void pathPosUpdateRel(CarObject *p, float dist) {
     CarData *data = p->cardata;
 
     while (dist > 0.0f) {
@@ -418,7 +418,7 @@ __asm__(".macro mfc1 t, s
  *
  * @param p Car prop whose path data is refreshed.
  */
-void updateData(Prop *p) {
+void updateData(CarObject *p) {
     register CarPathData *data __asm__("$17");
     register CarNode *node __asm__("$16");
     register CarNode *n __asm__("$5");
@@ -522,7 +522,7 @@ __asm__(".purgem mfc1");
 /**
  * Creates a car prop at the given position and sets up its path data and starting orientation.
  *
- * @param param0 Prop type id.
+ * @param param0 CarObject type id.
  * @param param1 Path or car selector.
  * @param param2 Position array, read from index 1 for x.
  * @param param3 Extra setup value.
@@ -531,9 +531,9 @@ __asm__(".purgem mfc1");
  * @param param6 Extra setup value.
  * @return The new car prop.
  */
-Prop *carPropNew(int param0, int param1, float *param2, int param3, int param4, int param5, int param6) {
+CarObject *carPropNew(int param0, int param1, float *param2, int param3, int param4, int param5, int param6) {
     float pos[3];
-    Prop *p = (Prop *)propNew(param0, param2[1], param2[2], param2[3], 0.0f);
+    CarObject *p = (CarObject *)propNew(param0, param2[1], param2[2], param2[3], 0.0f);
     u32 *data = (u32 *)p->cardata;
     ((volatile u32 *)data)[0] = param1;
     ((volatile u32 *)data)[3] = (u32)param2;
@@ -594,8 +594,8 @@ extern float carRot3 __asm__("rot.125");
 extern float carRot4 __asm__("rot.126");
 extern float carRot5 __asm__("rot.127");
 extern float carRot6 __asm__("rot.128");
-void pathPosUpdateAbs(Prop *p, float dist);
-void pathPosUpdateRel(Prop *p, float dist);
+void pathPosUpdateAbs(CarObject *p, float dist);
+void pathPosUpdateRel(CarObject *p, float dist);
 void matrixRotZXY(float matrix[4][4], float x, float y, float z);
 void matrixTrans(float m[4][4], float x, float y, float z);
 void matrixRotX(float matrix[4][4], float angle);
@@ -651,7 +651,7 @@ __asm__(".macro sqrt.s destination, source\n"
  *
  * @param p Car prop to update.
  */
-void carPropTick(Prop *p) {
+void carPropTick(CarObject *p) {
     CarTickData *data = (CarTickData *)p->cardata;
     float speed = data->speed;
     float m[4][4];
@@ -919,7 +919,7 @@ float acosf(float value);
  * @param piConstant Pointer to the pi constant for the vehicle type.
  * @param turnScale Scale applied to the resulting turn.
  */
-static __inline__ void vehicleDamage(Prop *p, const float direction[3],
+static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
         float damage, const float *piConstant, float turnScale) {
     float matrix[4][4];
     VehicleVector unit;
@@ -935,7 +935,7 @@ static __inline__ void vehicleDamage(Prop *p, const float direction[3],
     register float forwardY __asm__("$f0");
     register float forwardZ __asm__("$f1");
     float rotX, rotY, rotZ;
-    register Prop *vehicle __asm__("$4") = p;
+    register CarObject *vehicle __asm__("$4") = p;
     CarData *data = p->cardata;
 
     __asm__("" : "+r"(forwardVector));
@@ -1004,7 +1004,7 @@ static __inline__ void vehicleDamage(Prop *p, const float direction[3],
  * @param direction Direction of the hit.
  * @param damage Amount of damage dealt.
  */
-void taxiDamage(Prop *p, int source, int hit, int effect, int flags,
+void taxiDamage(CarObject *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage) {
     vehicleDamage(p, direction, damage, &taxiDamagePi, 13.0f);
 }
@@ -1020,7 +1020,7 @@ void taxiDamage(Prop *p, int source, int hit, int effect, int flags,
  * @param direction Direction of the hit.
  * @param damage Amount of damage dealt.
  */
-void copterDamage(Prop *p, int source, int hit, int effect, int flags,
+void copterDamage(CarObject *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage) {
     vehicleDamage(p, direction, damage, &copterDamagePi, 20.0f);
 }

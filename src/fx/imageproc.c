@@ -14,7 +14,7 @@ extern void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
 
 extern DmaTag *gfxtag;
 extern int lastfrbuf;
-extern Window window;
+extern ImageRect window;
 extern int *currentplayer;
 extern int lvnumplayers;
 extern int gameframe;

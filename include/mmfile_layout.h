@@ -14,23 +14,23 @@ typedef struct {
 	char name[32];
 	int unk20;
 	unsigned short block;
-	unsigned short unk26;
-} MapDirEntry;
+	unsigned short reserved26;
+} FileDirSlot;
 
 typedef struct {
 	int unk0;
 	int unk4;
 	int numentries;
-	MapDirEntry entries[100];
-} MapDir;
+	FileDirSlot entries[100];
+} FileDirTable;
 
 typedef struct {
 	int magic;
 	int version;
-} MapHeader;
+} FileMagicHeader;
 
 typedef struct {
-	MapHeader header;
+	FileMagicHeader header;
 	unsigned char body[8180];
 	unsigned char tail[4];
 } MapFile;
@@ -38,7 +38,7 @@ typedef struct {
 typedef struct {
 	int magic;
 	int size;
-} MapChunk;
+} FileMagicChunk;
 
 typedef struct {
 	unsigned short fields[5];
@@ -58,6 +58,6 @@ typedef struct {
 	void *name;
 	void *arg;
 	int loaded;
-} Preload;
+} FilePreloadReq;
 
 #endif
