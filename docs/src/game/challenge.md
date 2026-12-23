@@ -103,10 +103,10 @@ void challengeRestart(void);
 
 Clears the challenge score at the start of a run.
 
-### GetChallengeTimeLeft
+### getChallengeTimeLeft
 
 ```c
-int GetChallengeTimeLeft(void);
+int getChallengeTimeLeft(void);
 ```
 
 Gets the frames left before the time limit of the current challenge.
@@ -140,10 +140,10 @@ Parameters:
 - `value`: Receives the value text.
 - `message`: Receives the failure message.
 
-### DisplayChallengeDebug
+### displayChallengeDebug
 
 ```c
-void DisplayChallengeDebug(void);
+void displayChallengeDebug(void);
 ```
 
 Debug hook that refreshes the time left of the current challenge.

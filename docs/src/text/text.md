@@ -98,10 +98,10 @@ Parameters:
 
 Returns: Index of the previously selected font.
 
-### GetXOffset
+### getXOffset
 
 ```c
-int GetXOffset(const char *s);
+int getXOffset(const char *s);
 ```
 
 Gets the kerning adjustment of the font for the first characters of a string.

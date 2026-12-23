@@ -114,10 +114,10 @@ Parameters:
 
 Returns: The floor height.
 
-### DistFromWallSq
+### distFromWallSq
 
 ```c
-float DistFromWallSq(float *pos, float *wall, float height, float *normal, float limit);
+float distFromWallSq(float *pos, float *wall, float height, float *normal, float limit);
 ```
 
 Gets the squared distance from a position to a wall segment.
@@ -132,10 +132,10 @@ Parameters:
 
 Returns: The squared distance.
 
-### MoveTestWall
+### moveTestWall
 
 ```c
-void MoveTestWall(float **walls, int mask, float *bounds, float *pos, float radius, float height, float *move, float *fraction, float *normal, float *distance, float *nearest);
+void moveTestWall(float **walls, int mask, float *bounds, float *pos, float radius, float height, float *move, float *fraction, float *normal, float *distance, float *nearest);
 ```
 
 Tests a move against a list of walls and finds the nearest hit.

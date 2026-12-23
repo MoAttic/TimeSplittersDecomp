@@ -18,20 +18,20 @@ No docblock yet.
 
 ## Functions
 
-### stream_RPCinit
+### streamRpcInit
 
 ```c
-int stream_RPCinit(void);
+int streamRpcInit(void);
 ```
 
 Binds to the stream RPC server on the IOP.
 
 Returns: 0 on success, -1 when the bind fails.
 
-### stream_RPC
+### streamRpc
 
 ```c
-int stream_RPC(int command, int *data);
+int streamRpc(int command, int *data);
 ```
 
 Sends one command to the stream server and returns its answer.

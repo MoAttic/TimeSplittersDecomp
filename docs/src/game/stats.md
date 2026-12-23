@@ -18,18 +18,18 @@ No docblock yet.
 
 ## Functions
 
-### StatsReset
+### statsReset
 
 ```c
-void StatsReset(void);
+void statsReset(void);
 ```
 
 Clears the match stats of all characters.
 
-### StatsResetStruct
+### statsResetStruct
 
 ```c
-void StatsResetStruct(PlayerStats *s);
+void statsResetStruct(PlayerStats *s);
 ```
 
 Clears the stats of one character.
@@ -38,28 +38,28 @@ Parameters:
 
 - `s`: Stats record to clear.
 
-### StatsRestart
+### statsRestart
 
 ```c
-void StatsRestart(void);
+void statsRestart(void);
 ```
 
 Clears the match stats, which is the same work as a reset.
 
-### StatsTick
+### statsTick
 
 ```c
-int StatsTick(void);
+int statsTick(void);
 ```
 
 Stats tick that reports the buttons the first player holds.
 
 Returns: Held buttons of the first player.
 
-### StatsKillMade
+### statsKillMade
 
 ```c
-void StatsKillMade(int *from, int *to);
+void statsKillMade(int *from, int *to);
 ```
 
 Records a kill in the stats of the killer and the victim.
@@ -69,10 +69,10 @@ Parameters:
 - `from`: Character that made the kill, or null for none.
 - `to`: Character that died.
 
-### StatsBodyPartHit
+### statsBodyPartHit
 
 ```c
-void StatsBodyPartHit(int *chr_from, int *chr_to, int part);
+void statsBodyPartHit(int *chr_from, int *chr_to, int part);
 ```
 
 Counts a hit on a body part for the shooter and the target.
@@ -83,10 +83,10 @@ Parameters:
 - `chr_to`: Target character, or null.
 - `part`: Body part number.
 
-### StatsGetMax
+### statsGetMax
 
 ```c
-int StatsGetMax(int stat, int count);
+int statsGetMax(int stat, int count);
 ```
 
 Finds the character with the highest value of a stat.
@@ -98,10 +98,10 @@ Parameters:
 
 Returns: Index of the winner, or -1 when none.
 
-### StatsGetMin
+### statsGetMin
 
 ```c
-int StatsGetMin(int stat, int count);
+int statsGetMin(int stat, int count);
 ```
 
 Finds the character with the lowest value of a stat.
@@ -113,10 +113,10 @@ Parameters:
 
 Returns: Index of the winner, or -1 when none.
 
-### StatsGetAverage
+### statsGetAverage
 
 ```c
-float StatsGetAverage(int stat, int count);
+float statsGetAverage(int stat, int count);
 ```
 
 Averages a stat over the characters.
@@ -128,26 +128,26 @@ Parameters:
 
 Returns: Mean value.
 
-### StatsCalc
+### statsCalc
 
 ```c
-void StatsCalc(void);
+void statsCalc(void);
 ```
 
 Derives the rates and ratios of the match stats from the raw counts.
 
-### StatsCalcMedals
+### statsCalcMedals
 
 ```c
-void StatsCalcMedals(void);
+void statsCalcMedals(void);
 ```
 
 Scores the characters and picks the medal winners of the match.
 
-### StatsSet
+### statsSet
 
 ```c
-void StatsSet(int stat, int chr, float val);
+void statsSet(int stat, int chr, float val);
 ```
 
 Sets a match stat of a character.
@@ -160,10 +160,10 @@ Parameters:
 
 Note: Ignored when the character id is out of range.
 
-### StatsAdd
+### statsAdd
 
 ```c
-void StatsAdd(int stat, int chr, float val);
+void statsAdd(int stat, int chr, float val);
 ```
 
 Adds to a match stat of a character.
@@ -176,10 +176,10 @@ Parameters:
 
 Note: Ignored when the character id is out of range.
 
-### StatsGet
+### statsGetStat
 
 ```c
-float StatsGet(int stat, int chr);
+float statsGetStat(int stat, int chr);
 ```
 
 Reads a match stat of a character.
@@ -191,10 +191,10 @@ Parameters:
 
 Returns: Value, or 0 when the character id is out of range.
 
-### StatsGetGun
+### statsGetGun
 
 ```c
-float StatsGetGun(int stat, int chr, int gun);
+float statsGetGun(int stat, int chr, int gun);
 ```
 
 Reads a per gun stat of a character.
@@ -207,10 +207,10 @@ Parameters:
 
 Returns: Value, or 0 when an index is out of range.
 
-### StatsGetChar
+### statsGetChar
 
 ```c
-float StatsGetChar(int stat, int chr, int other);
+float statsGetChar(int stat, int chr, int other);
 ```
 
 Reads a stat of one character against another.
@@ -223,10 +223,10 @@ Parameters:
 
 Returns: Value, or 0 when an id is out of range.
 
-### StatsSetGun
+### statsSetGun
 
 ```c
-void StatsSetGun(int stat, int chr, int gun, float val);
+void statsSetGun(int stat, int chr, int gun, float val);
 ```
 
 Sets a per gun stat of a character.
@@ -240,10 +240,10 @@ Parameters:
 
 Note: Ignored when an index is out of range.
 
-### StatsAddGun
+### statsAddGun
 
 ```c
-void StatsAddGun(int stat, int chr, int gun, float val);
+void statsAddGun(int stat, int chr, int gun, float val);
 ```
 
 Adds to a per gun stat of a character.
@@ -257,10 +257,10 @@ Parameters:
 
 Note: Ignored when an index is out of range.
 
-### StatsSetChar
+### statsSetChar
 
 ```c
-void StatsSetChar(int stat, int chr, int chr2, float val);
+void statsSetChar(int stat, int chr, int chr2, float val);
 ```
 
 Sets a stat of one character against another.
@@ -274,10 +274,10 @@ Parameters:
 
 Note: Ignored when an id is out of range.
 
-### StatsAddChar
+### statsAddChar
 
 ```c
-void StatsAddChar(int stat, int chr, int chr2, float val);
+void statsAddChar(int stat, int chr, int chr2, float val);
 ```
 
 Adds to a stat of one character against another.
@@ -291,10 +291,10 @@ Parameters:
 
 Note: Ignored when an id is out of range.
 
-### StatsLifeReset
+### statsLifeReset
 
 ```c
-void StatsLifeReset(StatsLifeStats *stats);
+void statsLifeReset(StatsLifeStats *stats);
 ```
 
 Clears a lifetime stats record.
@@ -303,10 +303,10 @@ Parameters:
 
 - `stats`: Record to clear.
 
-### StatsAddToLife
+### statsAddToLife
 
 ```c
-void StatsAddToLife(StatsLifeStats *life, int player);
+void statsAddToLife(StatsLifeStats *life, int player);
 ```
 
 Adds the match stats of a player into a lifetime record.
@@ -316,10 +316,10 @@ Parameters:
 - `life`: Lifetime record to update.
 - `player`: Player index.
 
-### StatsGetOverallLifestats
+### statsGetOverallLifestats
 
 ```c
-void StatsGetOverallLifestats(StatsLifeStats *out, StatsLifeStats *lifeA, StatsLifeStats *lifeB, StatsLifeStats *lifeC);
+void statsGetOverallLifestats(StatsLifeStats *out, StatsLifeStats *lifeA, StatsLifeStats *lifeB, StatsLifeStats *lifeC);
 ```
 
 Sums three lifetime records into one overall record.
@@ -331,10 +331,10 @@ Parameters:
 - `lifeB`: Second record.
 - `lifeC`: Third record.
 
-### StatsGetAward
+### statsGetAward
 
 ```c
-int StatsGetAward(int player, int slot);
+int statsGetAward(int player, int slot);
 ```
 
 Gets one of the awards a player won.
@@ -346,10 +346,10 @@ Parameters:
 
 Returns: Award id, or 0 when out of range.
 
-### StatsGetNumAwards
+### statsGetNumAwards
 
 ```c
-int StatsGetNumAwards(int player);
+int statsGetNumAwards(int player);
 ```
 
 Counts the awards a player won.

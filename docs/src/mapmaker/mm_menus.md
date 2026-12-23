@@ -36,10 +36,10 @@ Parameters:
 
 - `box`: Text box that holds the item and its label.
 
-### draw_mi
+### drawMenuItem
 
 ```c
-void draw_mi(void *ptr);
+void drawMenuItem(void *ptr);
 ```
 
 Draws a menu item. After its label it draws a slider, or a value text with left and right arrows for items that hold a value.
@@ -151,10 +151,10 @@ Gets the result of the last message box.
 
 Returns: 0 while open, 1 for accept, 2 for cancel.
 
-### message_pageDraw
+### messagePageDraw
 
 ```c
-void message_pageDraw(void);
+void messagePageDraw(void);
 ```
 
 Draws the message box frame and its text once the box has finished opening.
@@ -169,10 +169,10 @@ Default message box input. Any of the confirm or cancel buttons accepts.
 
 Returns: 1 when a button was pressed, otherwise 0.
 
-### message_pageTick
+### messagePageTick
 
 ```c
-void message_pageTick(void);
+void messagePageTick(void);
 ```
 
 Keeps the mouse inside the message box and runs its check function. When it returns a result the page closes, a sound plays and the saved flags are restored.
@@ -191,10 +191,10 @@ Parameters:
 - `colour`: Box colour.
 - `func`: Check function that returns 0, 1 or 2, or null for the default.
 
-### settings_pageTick
+### settingsPageTick
 
 ```c
-void settings_pageTick(EditorPage *page);
+void settingsPageTick(EditorPage *page);
 ```
 
 Ticks the settings page. A cancel button closes it.
@@ -203,10 +203,10 @@ Parameters:
 
 - `page`: Settings page.
 
-### mmenterdesc_pageDraw
+### mmenterdescPageDraw
 
 ```c
-void mmenterdesc_pageDraw(EditorPage *page);
+void mmenterdescPageDraw(EditorPage *page);
 ```
 
 Draws the description entry page and its text editor.
@@ -215,10 +215,10 @@ Parameters:
 
 - `page`: Page to draw.
 
-### mmenterdesc_pageTick
+### mmenterdescPageTick
 
 ```c
-void mmenterdesc_pageTick(EditorPage *page);
+void mmenterdescPageTick(EditorPage *page);
 ```
 
 Runs the description text entry. It starts the editor on the first tick, then copies the text to the map description on accept and fills in a default map name if it is empty.
@@ -227,10 +227,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### mapsettings_pageTick
+### mapsettingsPageTick
 
 ```c
-void mapsettings_pageTick(EditorPage *page);
+void mapsettingsPageTick(EditorPage *page);
 ```
 
 Ticks the map settings page. Choosing item 3 restarts the description entry state.
@@ -239,10 +239,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### testmap_pageDraw
+### testmapPageDraw
 
 ```c
-void testmap_pageDraw(EditorPage *page);
+void testmapPageDraw(EditorPage *page);
 ```
 
 Draws the test map page with an icon showing which game modes can run, and a help note for a disabled mode.
@@ -251,10 +251,10 @@ Parameters:
 
 - `page`: Page to draw.
 
-### testmap_pageTick
+### testmapPageTick
 
 ```c
-void testmap_pageTick(EditorPage *page);
+void testmapPageTick(EditorPage *page);
 ```
 
 Updates the game mode names and which modes can run. Choosing a mode saves the map and starts a game reset with it, with four players for modes 2 and 5.
@@ -263,10 +263,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### mapnameedit_pageDraw
+### mapnameeditPageDraw
 
 ```c
-void mapnameedit_pageDraw(EditorPage *page);
+void mapnameeditPageDraw(EditorPage *page);
 ```
 
 Draws the map name entry page.
@@ -275,10 +275,10 @@ Parameters:
 
 - `page`: Page to draw.
 
-### mapnameedit_pageTick
+### mapnameeditPageTick
 
 ```c
-void mapnameedit_pageTick(EditorPage *page);
+void mapnameeditPageTick(EditorPage *page);
 ```
 
 Runs the map name editor and closes the page when it is accepted or cancelled.
@@ -297,10 +297,10 @@ Message box check function that accepts on the confirm button and cancels on the
 
 Returns: 1 for accept, 2 for cancel, 0 for neither.
 
-### CircleYesTriangleNo
+### circleYesTriangleNo
 
 ```c
-int CircleYesTriangleNo(void);
+int circleYesTriangleNo(void);
 ```
 
 Message box check function that accepts on the circle button and cancels on the triangle button.
@@ -319,10 +319,10 @@ Parameters:
 
 - `a`: Non zero when the save follows a delete, which picks the deleting text and sets a flag.
 
-### mapfile_pageDraw
+### mapfilePageDraw
 
 ```c
-void mapfile_pageDraw(EditorPage *page);
+void mapfilePageDraw(EditorPage *page);
 ```
 
 Draws the load and save file list with its frame, scroll arrows and the time stamp of each file.
@@ -333,10 +333,10 @@ Parameters:
 
 Note: The frame is taller in the EU build.
 
-### mapfile_pageTick
+### mapfilePageTick
 
 ```c
-void mapfile_pageTick(EditorPage *page);
+void mapfilePageTick(EditorPage *page);
 ```
 
 Runs the file page state machine. It reads the directory from the card, then handles the list, new file, load, save and delete steps.
@@ -381,10 +381,10 @@ Message box check function for clear map. Accepting backs up the map, clears it 
 
 Returns: 1 for accept, 2 for cancel, 0 for neither.
 
-### menu_pageDrawAfter
+### menuPageDrawAfter
 
 ```c
-void menu_pageDrawAfter(EditorPage *page);
+void menuPageDrawAfter(EditorPage *page);
 ```
 
 Dims a menu page that is not on top.
@@ -393,10 +393,10 @@ Parameters:
 
 - `page`: Page to draw.
 
-### mmmain_pageTick
+### mmmainPageTick
 
 ```c
-void mmmain_pageTick(EditorPage *page);
+void mmmainPageTick(EditorPage *page);
 ```
 
 Ticks the main menu. It enables items by map state and runs undo, centre, clear, info, load, save and quit.
@@ -422,10 +422,10 @@ Parameters:
 
 Returns: Number of boxes made, or 0 when the id is not found.
 
-### padact_pageDraw
+### padactPageDraw
 
 ```c
-void padact_pageDraw(EditorPage *page);
+void padactPageDraw(EditorPage *page);
 ```
 
 Draws the highlight bar, the item highlight and the pointer for the pad action page, shifted by the roll offset.
@@ -434,10 +434,10 @@ Parameters:
 
 - `page`: Page to draw.
 
-### padact_pageTick
+### padactPageTick
 
 ```c
-void padact_pageTick(EditorPage *page);
+void padactPageTick(EditorPage *page);
 ```
 
 Ticks the pad action page. It can load the current pad item into the menu, remove it, or set it, and it refuses an item whose group limit would be passed.

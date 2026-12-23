@@ -114,20 +114,20 @@ Gets the rank value that the current game mode shows.
 
 Returns: Rank value.
 
-### UnlockCombo
+### unlockCombo
 
 ```c
-int UnlockCombo(void);
+int unlockCombo(void);
 ```
 
 Stub that never unlocks a combo.
 
 Returns: Always 0.
 
-### UnlockCombo2
+### unlockCombo2
 
 ```c
-int UnlockCombo2(void);
+int unlockCombo2(void);
 ```
 
 Stub that never unlocks a second combo.

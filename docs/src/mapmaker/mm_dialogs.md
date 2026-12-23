@@ -34,10 +34,10 @@ Reads the colour in the custom palette slot of the selected light colour.
 
 Returns: Packed RGBA colour of the selected slot.
 
-### draw_neattext
+### drawNeattext
 
 ```c
-void draw_neattext(NtBox *b);
+void drawNeattext(NtBox *b);
 ```
 
 Draws one text box of a mapmaker dialog. Fills the background if the style has one, then draws the outlined text, centred when the style asks for it.
@@ -110,10 +110,10 @@ void zoomtileReset(void);
 
 Builds the props for the 21 tile models, caches each tile pad block and loads the 12 icon models. Also creates the aim circle prop.
 
-### mm_makepadinfo
+### mmMakepadinfo
 
 ```c
-void mm_makepadinfo(int n);
+void mmMakepadinfo(int n);
 ```
 
 Collects the item pads of one tile into the pad info table, up to 64 entries. Creates a marker prop per entry and picks its icon. Clears the aim pad.
@@ -122,10 +122,10 @@ Parameters:
 
 - `n`: Tile index.
 
-### mm_setpadicon
+### mmSetpadicon
 
 ```c
-void mm_setpadicon(int **z);
+void mmSetpadicon(int **z);
 ```
 
 Chooses the marker icon for a pad from the type of the item placed on it and assigns that model to the pad prop slot.
@@ -239,10 +239,10 @@ Reads the sticks and buttons to rotate, tilt and zoom the preview tile. Clamps t
 
 Note: Quirk: in spin mode a slow stick leaves a decaying automatic spin.
 
-### draw_colourwheel
+### drawColourwheel
 
 ```c
-void draw_colourwheel(NtBox *b);
+void drawColourwheel(NtBox *b);
 ```
 
 Draws the hue and saturation wheel as a triangle strip of 24 hue wedges and then the marker for the current colour.
@@ -253,10 +253,10 @@ Parameters:
 
 Note: Quirk: register pins fix the float register use and the strip is closed by copying the first vertices.
 
-### draw_colourslide
+### drawColourslide
 
 ```c
-void draw_colourslide(NtBox *b);
+void drawColourslide(NtBox *b);
 ```
 
 Draws the brightness slider as a shaded strip in the current hue and a marker at the current volume.
@@ -279,18 +279,18 @@ Parameters:
 
 Returns: Number of boxes written.
 
-### mapmakercolour_pageDraw
+### mapmakercolourPageDraw
 
 ```c
-void mapmakercolour_pageDraw(void);
+void mapmakercolourPageDraw(void);
 ```
 
 Draws the frame of the colour picker page. The frame position differs in the EU build.
 
-### mapmakercolour_pageTick
+### mapmakercolourPageTick
 
 ```c
-void mapmakercolour_pageTick(ColourPage *page);
+void mapmakercolourPageTick(ColourPage *page);
 ```
 
 Runs the colour picker. A confirm press stores the colour and closes the page. Dragging picks hue and saturation on the wheel or volume on the slider, then the boxes are rebuilt.
@@ -301,10 +301,10 @@ Parameters:
 
 Note: Quirk: the mouse is pulled back onto the wheel rim when it leaves the circle.
 
-### draw_selectbrick
+### drawSelectbrick
 
 ```c
-void draw_selectbrick(ColourBox *b);
+void drawSelectbrick(ColourBox *b);
 ```
 
 Draws a tile choice in the tile list with its grid and preview. Temporarily swaps the map scale and object list so the tile draws small and restores them after.
@@ -315,10 +315,10 @@ Parameters:
 
 Note: Quirk: register pins fix the compiler allocation.
 
-### draw_colourbox
+### drawColourbox
 
 ```c
-void draw_colourbox(ColourBox *b);
+void drawColourbox(ColourBox *b);
 ```
 
 Draws one palette swatch and a bright frame if it is the selected slot.
@@ -344,10 +344,10 @@ Returns: Number of boxes written.
 
 Note: Quirk: the asm macros above pin registers so the compiler matches the original schedule.
 
-### mapmakermain_pageDraw
+### mapmakermainPageDraw
 
 ```c
-void mapmakermain_pageDraw(void *page);
+void mapmakermainPageDraw(void *page);
 ```
 
 Draws the main dialog frame and in the item mode the table of start and drop counts, item counts and group states.
@@ -358,10 +358,10 @@ Parameters:
 
 Note: Quirk: layout offsets differ in the EU build and register pins keep the early US schedule.
 
-### mapmakermain_pageDrawAfter
+### mapmakermainPageDrawAfter
 
 ```c
-void mapmakermain_pageDrawAfter(void *page);
+void mapmakermainPageDrawAfter(void *page);
 ```
 
 Draws the page arrows after the page body. In tile mode it also draws the tile preview, and dims the frame area for pages that are not on top.
@@ -378,10 +378,10 @@ void cycleTilePage(void);
 
 Switches between the first and second page of tile choices.
 
-### mapmakermain_pageTick
+### mapmakermainPageTick
 
 ```c
-void mapmakermain_pageTick(ColourPage *page);
+void mapmakermainPageTick(ColourPage *page);
 ```
 
 Handles input for the main dialog. Switches edit modes, drives the tile preview, and acts on a confirm press on a tab, tile, palette slot or light type.
@@ -400,10 +400,10 @@ void mmStartMainDialog(void);
 
 Opens the main mapmaker dialog and resets the cursor stack and preview state.
 
-### zoomtile_pageDraw
+### zoomtilePageDraw
 
 ```c
-void zoomtile_pageDraw(void *page);
+void zoomtilePageDraw(void *page);
 ```
 
 Draws the zoomed tile view with the button help and a popup naming the aimed item.
@@ -412,10 +412,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### zoomtile_pageTick
+### zoomtilePageTick
 
 ```c
-void zoomtile_pageTick(ZPage *page);
+void zoomtilePageTick(ZPage *page);
 ```
 
 Updates the zoomed tile view. Exit stores the chosen item, otherwise it rotates the tile, ticks the animation, finds the aimed pad and lets the pad action page run.

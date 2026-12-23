@@ -12,10 +12,10 @@ None.
 
 ## Functions
 
-### text_data_split
+### textDataSplit
 
 ```c
-void text_data_split(void);
+void textDataSplit(void);
 ```
 
 Empty marker function that splits the text and data sections of the link.

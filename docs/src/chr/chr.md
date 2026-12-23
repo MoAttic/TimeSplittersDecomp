@@ -142,10 +142,10 @@ Parameters:
 - `pos`: Position, updated.
 - `yaw`: Yaw, updated.
 
-### FindBestBonePos
+### findBestBonePos
 
 ```c
-void FindBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float *outB);
+void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float *outB);
 ```
 
 Finds the pair of points on a bone box that is nearest to a segment.
@@ -159,10 +159,10 @@ Parameters:
 - `outA`: Receives the point on the segment.
 - `outB`: Receives the point on the bone.
 
-### FindPartCenterPos
+### findPartCenterPos
 
 ```c
-void FindPartCenterPos(FpOb *ob, int idx, float *out);
+void findPartCenterPos(FpOb *ob, int idx, float *out);
 ```
 
 Finds the center of a model part in world space.
@@ -173,10 +173,10 @@ Parameters:
 - `idx`: Part index.
 - `out`: Receives the center.
 
-### InitialiseChrBoundingBoxData
+### initialiseChrBoundingBoxData
 
 ```c
-void InitialiseChrBoundingBoxData(ChrBounds *chr);
+void initialiseChrBoundingBoxData(ChrBounds *chr);
 ```
 
 Builds the bounding box and radius of a character from the parts of its model.

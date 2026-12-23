@@ -152,10 +152,10 @@ Parameters:
 
 Returns: Slot count last read.
 
-### set_cheat
+### setCheat
 
 ```c
-void set_cheat(int idx);
+void setCheat(int idx);
 ```
 
 Toggles a cheat flag and plays a confirmation sound.
@@ -432,10 +432,10 @@ Initializes the multitap and pad libraries, opens all eight controllers and read
 
 Note: A port with no multitap gets one slot.
 
-### BuffAddu8
+### buffAddu8
 
 ```c
-void BuffAddu8(unsigned char **buf, unsigned char val);
+void buffAddu8(unsigned char **buf, unsigned char val);
 ```
 
 Appends a byte to a write cursor.
@@ -445,10 +445,10 @@ Parameters:
 - `buf`: Write cursor, advanced by one.
 - `val`: Value to store.
 
-### BuffAddu16
+### buffAddu16
 
 ```c
-void BuffAddu16(unsigned char **buf, unsigned short val);
+void buffAddu16(unsigned char **buf, unsigned short val);
 ```
 
 Appends a 16 bit value to a write cursor.
@@ -458,10 +458,10 @@ Parameters:
 - `buf`: Write cursor, advanced by two.
 - `val`: Value to store.
 
-### BuffAddu32
+### buffAddu32
 
 ```c
-void BuffAddu32(unsigned char **buf, unsigned int val);
+void buffAddu32(unsigned char **buf, unsigned int val);
 ```
 
 Appends a 32 bit value to a write cursor.
@@ -471,10 +471,10 @@ Parameters:
 - `buf`: Write cursor, advanced by four.
 - `val`: Value to store.
 
-### BuffAddfloat
+### buffAddfloat
 
 ```c
-void BuffAddfloat(unsigned char **buf, float val);
+void buffAddfloat(unsigned char **buf, float val);
 ```
 
 Appends a float to a write cursor.
@@ -484,10 +484,10 @@ Parameters:
 - `buf`: Write cursor, advanced by four.
 - `val`: Value to store.
 
-### BuffRemoveu8
+### buffRemoveu8
 
 ```c
-unsigned char BuffRemoveu8(unsigned char **buf);
+unsigned char buffRemoveu8(unsigned char **buf);
 ```
 
 Reads a byte from a read cursor.
@@ -498,10 +498,10 @@ Parameters:
 
 Returns: Value read.
 
-### BuffRemoveu16
+### buffRemoveu16
 
 ```c
-unsigned short BuffRemoveu16(unsigned char **buf);
+unsigned short buffRemoveu16(unsigned char **buf);
 ```
 
 Reads a 16 bit value from a read cursor.
@@ -512,10 +512,10 @@ Parameters:
 
 Returns: Value read.
 
-### BuffRemoveu32
+### buffRemoveu32
 
 ```c
-unsigned int BuffRemoveu32(unsigned char **buf);
+unsigned int buffRemoveu32(unsigned char **buf);
 ```
 
 Reads a 32 bit value from a read cursor.
@@ -526,10 +526,10 @@ Parameters:
 
 Returns: Value read.
 
-### BuffRemovefloat
+### buffRemovefloat
 
 ```c
-float BuffRemovefloat(unsigned char **buf);
+float buffRemovefloat(unsigned char **buf);
 ```
 
 Reads a float from a read cursor.
@@ -540,10 +540,10 @@ Parameters:
 
 Returns: Value read.
 
-### PutControllerInBuff
+### putControllerInBuff
 
 ```c
-void PutControllerInBuff(int player, unsigned char *buf);
+void putControllerInBuff(int player, unsigned char *buf);
 ```
 
 Packs the state of a player's controller into a network packet buffer.
@@ -553,10 +553,10 @@ Parameters:
 - `player`: Player index.
 - `buf`: Destination buffer.
 
-### GetControllerFromBuff
+### getControllerFromBuff
 
 ```c
-void GetControllerFromBuff(int player, unsigned char *buf);
+void getControllerFromBuff(int player, unsigned char *buf);
 ```
 
 Loads a player's controller state from a network packet buffer.
@@ -566,10 +566,10 @@ Parameters:
 - `player`: Player index.
 - `buf`: Source buffer.
 
-### GetControllerNumber
+### getControllerNumber
 
 ```c
-int GetControllerNumber(int player);
+int getControllerNumber(int player);
 ```
 
 Maps a player to the index of the controller that drives it.

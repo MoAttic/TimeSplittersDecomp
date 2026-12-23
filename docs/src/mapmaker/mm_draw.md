@@ -54,10 +54,10 @@ void mmFindBoundaries(void);
 
 Computes the bounding box of every placed object, counting the full size of tiles. Also sets the minimum view size to 128.
 
-### fdiv_inline
+### fdivInline
 
 ```c
-static __inline__ int fdiv_inline(int a, int b);
+static __inline__ int fdivInline(int a, int b);
 ```
 
 Inline 16.16 fixed point divide that saturates to the int limits when the result would overflow.
@@ -249,10 +249,10 @@ void mapmakerGfx(void);
 
 Main map maker draw. It renders the 2D view, and when no menu is open adds the level box, the light info popup, the tile zoom box, the mode text, the memory bar and the pad. Returns early while a message or menu flag is set. The zoom box rows differ in the EU build.
 
-### FMul
+### floatMul
 
 ```c
-int FMul(int a, int b);
+int floatMul(int a, int b);
 ```
 
 16.16 fixed point multiply using the MIPS multiply with the hi and lo registers.
@@ -264,10 +264,10 @@ Parameters:
 
 Returns: The product shifted right by 16.
 
-### FDiv
+### floatDiv
 
 ```c
-int FDiv(int a, int b);
+int floatDiv(int a, int b);
 ```
 
 16.16 fixed point divide that saturates to the int limits on overflow.

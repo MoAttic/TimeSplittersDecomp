@@ -18,10 +18,10 @@ No docblock yet.
 
 ## Functions
 
-### cd_read
+### cdRead
 
 ```c
-void cd_read(long long sectors, long long lsn, void *buf);
+void cdRead(long long sectors, long long lsn, void *buf);
 ```
 
 Reads sectors from the disc into a buffer, with 20 retries. Spin control is set to 1.
@@ -32,10 +32,10 @@ Parameters:
 - `lsn`: First sector.
 - `buf`: Destination buffer.
 
-### GetRootDirDetails
+### getRootDirDetails
 
 ```c
-void GetRootDirDetails(int *lba, int *sectors);
+void getRootDirDetails(int *lba, int *sectors);
 ```
 
 Gets the location of the disc root directory. Reads it from the volume descriptor on the first call and caches it.
@@ -45,10 +45,10 @@ Parameters:
 - `lba`: Receives the first sector.
 - `sectors`: Receives the length in sectors.
 
-### SCEECdSearchFile
+### sceeCdSearchFile
 
 ```c
-int SCEECdSearchFile(int result[2], const char *path);
+int sceeCdSearchFile(int result[2], const char *path);
 ```
 
 Looks up a path on the disc one component at a time.
@@ -60,10 +60,10 @@ Parameters:
 
 Returns: Nonzero when the file is found.
 
-### IsFileInDir
+### isFileInDir
 
 ```c
-int IsFileInDir(int *lba, int *sectors, const char *name);
+int isFileInDir(int *lba, int *sectors, const char *name);
 ```
 
 Searches one directory for a file name.

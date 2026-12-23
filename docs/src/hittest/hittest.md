@@ -187,10 +187,10 @@ Returns: Nonzero on a hit.
 
 Note: Quirk: heavy register pinning keeps the original code.
 
-### HitTestLineCylinder
+### hitTestLineCylinder
 
 ```c
-int HitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3], float radiusSquared, float intersection[3], float normal[3]);
+int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3], float radiusSquared, float intersection[3], float normal[3]);
 ```
 
 Tests a ray against a capped cylinder between two end points.
@@ -207,10 +207,10 @@ Parameters:
 
 Returns: Nonzero on a hit.
 
-### HitTestLineSphere
+### hitTestLineSphere
 
 ```c
-int HitTestLineSphere(float origin[3], float direction[3], float center[3], float radiusSquared, float intersection[3], float normal[3]);
+int hitTestLineSphere(float origin[3], float direction[3], float center[3], float radiusSquared, float intersection[3], float normal[3]);
 ```
 
 Tests a ray against a sphere. It solves the quadratic and returns the first hit.
@@ -228,10 +228,10 @@ Returns: Nonzero on a hit.
 
 Note: Quirk: the square root has two delay slots in front of it.
 
-### HitTestLineBox
+### hitTestLineBox
 
 ```c
-int HitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *coord, float *norm);
+int hitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *coord, float *norm);
 ```
 
 Tests a ray against an axis aligned box with the candidate plane method.
@@ -247,10 +247,10 @@ Parameters:
 
 Returns: Nonzero on a hit. A start inside the box hits at the origin.
 
-### HitTestDistancePointToLineSquared
+### hitTestDistancePointToLineSquared
 
 ```c
-float HitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *closest);
+float hitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *closest);
 ```
 
 Finds the squared distance from a point to an infinite line.
@@ -264,10 +264,10 @@ Parameters:
 
 Returns: Squared distance.
 
-### HitTestDistancePointToLineSegmentSquared
+### hitTestDistancePointToLineSegmentSquared
 
 ```c
-float HitTestDistancePointToLineSegmentSquared(float point[3], float start[3], float end[3], float closest[3]);
+float hitTestDistancePointToLineSegmentSquared(float point[3], float start[3], float end[3], float closest[3]);
 ```
 
 Finds the squared distance from a point to a segment, clamped to the end points.
@@ -281,10 +281,10 @@ Parameters:
 
 Returns: Squared distance.
 
-### HitTestDistanceLineSegmentToPlane
+### hitTestDistanceLineSegmentToPlane
 
 ```c
-float HitTestDistanceLineSegmentToPlane(float start[3], float end[3], float planePoint[3], float normal[3], float segmentHit[3], float planeHit[3]);
+float hitTestDistanceLineSegmentToPlane(float start[3], float end[3], float planePoint[3], float normal[3], float segmentHit[3], float planeHit[3]);
 ```
 
 Finds the closest approach between a segment and a plane. A segment that crosses the plane has distance zero.
@@ -300,10 +300,10 @@ Parameters:
 
 Returns: The distance between the two points.
 
-### HitTestDistanceLineSegmentToLineSegmentSquared
+### hitTestDistanceLineSegmentToLineSegmentSquared
 
 ```c
-float HitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3], float q0[3], float q1[3], float segP0[3], float segP1[3]);
+float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3], float q0[3], float q1[3], float segP0[3], float segP1[3]);
 ```
 
 Finds the squared distance between two segments and the closest point on each.

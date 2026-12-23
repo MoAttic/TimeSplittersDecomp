@@ -18,10 +18,10 @@ No docblock yet.
 
 ## Functions
 
-### AllocMem
+### allocMem
 
 ```c
-void *AllocMem(unsigned int size);
+void *allocMem(unsigned int size);
 ```
 
 Hands out memory from the scratchpad, rounded up to 4 bytes. Quirk: exits when the scratchpad is full.
@@ -32,18 +32,18 @@ Parameters:
 
 Returns: The block.
 
-### AllocReset
+### allocReset
 
 ```c
-void AllocReset(void);
+void allocReset(void);
 ```
 
 Frees all scratchpad memory used by the inflater.
 
-### huft_build
+### huftBuild
 
 ```c
-int huft_build(unsigned int *b, unsigned int n, unsigned int s, unsigned short *d, unsigned short *e, struct huft **t, int *m);
+int huftBuild(unsigned int *b, unsigned int n, unsigned int s, unsigned short *d, unsigned short *e, struct huft **t, int *m);
 ```
 
 Builds a Huffman decoding table from a list of code lengths.
@@ -60,10 +60,10 @@ Parameters:
 
 Returns: 0 on success, 1 for an incomplete set and 2 for a bad one.
 
-### inflate_codes
+### inflateCodes
 
 ```c
-int inflate_codes(void *tlp, void *tdp, int bl, int bd);
+int inflateCodes(void *tlp, void *tdp, int bl, int bd);
 ```
 
 Decodes the literals and copies of one compressed block.
@@ -77,40 +77,40 @@ Parameters:
 
 Returns: 0 on success.
 
-### inflate_stored
+### inflateStored
 
 ```c
-int inflate_stored(void);
+int inflateStored(void);
 ```
 
 Copies a stored block without compression.
 
 Returns: 0 on success.
 
-### inflate_fixed
+### inflateFixed
 
 ```c
-int inflate_fixed(void);
+int inflateFixed(void);
 ```
 
 Decodes a block that uses the fixed Huffman tables.
 
 Returns: 0 on success.
 
-### inflate_dynamic
+### inflateDynamic
 
 ```c
-int inflate_dynamic(void);
+int inflateDynamic(void);
 ```
 
 Decodes a block that carries its own Huffman tables.
 
 Returns: 0 on success.
 
-### inflate_block
+### inflateBlock
 
 ```c
-int inflate_block(int *last);
+int inflateBlock(int *last);
 ```
 
 Decodes the next block and reads its type from the stream.
@@ -121,26 +121,26 @@ Parameters:
 
 Returns: 0 on success.
 
-### FlushOut
+### flushOut
 
 ```c
-void FlushOut(void);
+void flushOut(void);
 ```
 
 Copies the sliding window to the output buffer and empties it.
 
-### GetHeader
+### getHeader
 
 ```c
-void GetHeader(void);
+void getHeader(void);
 ```
 
 Reads and checks the gzip header. Quirk: exits when the magic bytes are wrong.
 
-### Inflate
+### inflateData
 
 ```c
-int Inflate(void);
+int inflateData(void);
 ```
 
 Decodes every block of the stream. Quirk: exits on a decoding error.

@@ -12,10 +12,10 @@ None.
 
 ## Functions
 
-### _game_assert_fail
+### gameAssertFail
 
 ```c
-void _game_assert_fail(void);
+void gameAssertFail(void);
 ```
 
 Handler for a failed assertion. Does nothing in this build.

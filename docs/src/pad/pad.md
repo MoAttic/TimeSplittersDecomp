@@ -520,18 +520,18 @@ Parameters:
 
 - `rot`: Rotation to change.
 
-### hr_initroutes
+### hrInitroutes
 
 ```c
-void hr_initroutes(void);
+void hrInitroutes(void);
 ```
 
 Chains the hall route nodes into a free list.
 
-### hr_addroute
+### hrAddroute
 
 ```c
-void hr_addroute(int parent, int pad, int dest, float g, float f);
+void hrAddroute(int parent, int pad, int dest, float g, float f);
 ```
 
 Adds a hall route node to the open list, sorted by estimated cost.
@@ -544,10 +544,10 @@ Parameters:
 - `g`: Cost so far.
 - `f`: Estimated total cost.
 
-### hr_findroute
+### hrFindroute
 
 ```c
-int hr_findroute(int *head, int dest);
+int hrFindroute(int *head, int dest);
 ```
 
 Finds the node that leads to a destination in a route list.
@@ -559,10 +559,10 @@ Parameters:
 
 Returns: The node index, or a negative value when absent.
 
-### hr_findroutetohall
+### hrFindroutetohall
 
 ```c
-int hr_findroutetohall(int *head, int hall);
+int hrFindroutetohall(int *head, int hall);
 ```
 
 Finds the node whose pad lies in a hall.
@@ -574,10 +574,10 @@ Parameters:
 
 Returns: The node index, or a negative value when absent.
 
-### hr_deleteroute
+### hrDeleteroute
 
 ```c
-void hr_deleteroute(int *head, int r);
+void hrDeleteroute(int *head, int r);
 ```
 
 Removes a hall route node from a list.
@@ -587,10 +587,10 @@ Parameters:
 - `head`: Head of the list.
 - `r`: Node index.
 
-### hr_calcestcost
+### hrCalcestcost
 
 ```c
-float hr_calcestcost(int from, int to);
+float hrCalcestcost(int from, int to);
 ```
 
 Estimates the cost between two pads as the straight line distance.
@@ -602,10 +602,10 @@ Parameters:
 
 Returns: The estimated cost.
 
-### hr_calclinkcost
+### hrCalclinkcost
 
 ```c
-float hr_calclinkcost(int *link);
+float hrCalclinkcost(int *link);
 ```
 
 Gets the cost of a link as the distance between its pads.
@@ -616,10 +616,10 @@ Parameters:
 
 Returns: The cost.
 
-### hr_addnewroutes
+### hrAddnewroutes
 
 ```c
-int hr_addnewroutes(int parent, int pad, float cost);
+int hrAddnewroutes(int parent, int pad, float cost);
 ```
 
 Opens the hall route nodes for every link of a pad.
@@ -649,18 +649,18 @@ Parameters:
 
 Returns: Number of pads written, or a negative value when no route exists.
 
-### r_initroutes
+### rInitroutes
 
 ```c
-void r_initroutes(void);
+void rInitroutes(void);
 ```
 
 Chains the route nodes into a free list.
 
-### r_addroute
+### rAddroute
 
 ```c
-void r_addroute(int parent, int pad, int dest, float g, float f);
+void rAddroute(int parent, int pad, int dest, float g, float f);
 ```
 
 Adds a route node to the open list, sorted by estimated cost.
@@ -673,10 +673,10 @@ Parameters:
 - `g`: Cost so far.
 - `f`: Estimated total cost.
 
-### r_findroute
+### rFindroute
 
 ```c
-int r_findroute(int *head, int dest);
+int rFindroute(int *head, int dest);
 ```
 
 Finds the node that leads to a destination in a route list.
@@ -688,10 +688,10 @@ Parameters:
 
 Returns: The node index, or a negative value when absent.
 
-### r_deleteroute
+### rDeleteroute
 
 ```c
-void r_deleteroute(int *head, int r);
+void rDeleteroute(int *head, int r);
 ```
 
 Removes a route node from a list.
@@ -701,10 +701,10 @@ Parameters:
 - `head`: Head of the list.
 - `r`: Node index.
 
-### r_calcestcost
+### rCalcestcost
 
 ```c
-float r_calcestcost(int from, int to);
+float rCalcestcost(int from, int to);
 ```
 
 Estimates the cost between two pads as the straight line distance.
@@ -716,10 +716,10 @@ Parameters:
 
 Returns: The estimated cost.
 
-### r_calclinkcost
+### rCalclinkcost
 
 ```c
-float r_calclinkcost(int *link);
+float rCalclinkcost(int *link);
 ```
 
 Gets the cost of a link as the distance between its pads.
@@ -730,10 +730,10 @@ Parameters:
 
 Returns: The cost.
 
-### r_addnewroutes
+### rAddnewroutes
 
 ```c
-int r_addnewroutes(int parent, int pad, float cost);
+int rAddnewroutes(int parent, int pad, float cost);
 ```
 
 Opens the route nodes for every link of a pad.

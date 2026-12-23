@@ -93,10 +93,10 @@ Parameters:
 
 Returns: 1 when a place was found or the size is unsupported, 0 when no page is free.
 
-### GSBufferWidth
+### gsBufferWidth
 
 ```c
-int GSBufferWidth(int *tex);
+int gsBufferWidth(int *tex);
 ```
 
 Computes the GS buffer width in 64 pixel units for a texture.

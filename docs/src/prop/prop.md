@@ -398,10 +398,10 @@ Builds the viewport draw mask for the current player count.
 
 Returns: Mask with one bit per player.
 
-### WritePropKeyFile
+### writePropKeyFile
 
 ```c
-void WritePropKeyFile(void);
+void writePropKeyFile(void);
 ```
 
 Writes the prop key file for the editor into a large buffer, keeping a backup copy.
@@ -1042,10 +1042,10 @@ Parameters:
 
 Returns: The prop hit, or 0.
 
-### MoveTestPropWalls
+### moveTestPropWalls
 
 ```c
-float MoveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radius, float height, float *dir, float *normal, float *out);
+float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radius, float height, float *dir, float *normal, float *out);
 ```
 
 Tests a moving circle against prop walls.

@@ -45,10 +45,10 @@ Parameters:
 - `flags`: MenusBox flags.
 - `gfx`: Draw function of the box.
 
-### std_drawmenuitemtext
+### stdDrawmenuitemtext
 
 ```c
-void std_drawmenuitemtext(MenusBox *b);
+void stdDrawmenuitemtext(MenusBox *b);
 ```
 
 Draws the text of a menu item with the font and color of its state.
@@ -57,10 +57,10 @@ Parameters:
 
 - `b`: MenusBox of the item.
 
-### draw_slider
+### drawSlider
 
 ```c
-void draw_slider(int x, int y, int value, int max, int enabled);
+void drawSlider(int x, int y, int value, int max, int enabled);
 ```
 
 Draws a slider bar for a value.
@@ -73,10 +73,10 @@ Parameters:
 - `max`: Largest value.
 - `enabled`: Non zero when the slider can be changed.
 
-### draw_menuitem
+### drawMenuitem
 
 ```c
-void draw_menuitem(void *arg);
+void drawMenuitem(void *arg);
 ```
 
 MenusBox draw function of a menu item, which draws its text and variable value.
@@ -85,10 +85,10 @@ Parameters:
 
 - `arg`: MenusBox of the item.
 
-### std_menugetmargins
+### stdMenugetmargins
 
 ```c
-void std_menugetmargins(MenusMenuItem *it, int n, short x, short *margins);
+void stdMenugetmargins(MenusMenuItem *it, int n, short x, short *margins);
 ```
 
 Finds the left and right extent of a run of menu items.
@@ -100,10 +100,10 @@ Parameters:
 - `x`: Left origin.
 - `margins`: Receives the smallest and largest edge.
 
-### std_menuitemmake
+### stdMenuitemmake
 
 ```c
-void std_menuitemmake(MenusBox *b, short *p, MenusMenuItem *it);
+void stdMenuitemmake(MenusBox *b, short *p, MenusMenuItem *it);
 ```
 
 Creates the box of one menu item and advances the layout cursor.
@@ -114,10 +114,10 @@ Parameters:
 - `p`: Layout cursor, advanced past the item.
 - `it`: Item to place.
 
-### std_menulistmake
+### stdMenulistmake
 
 ```c
-int std_menulistmake(MenusBox *start, MenuList *menu);
+int stdMenulistmake(MenusBox *start, MenuList *menu);
 ```
 
 Creates the boxes of a menu list.
@@ -129,10 +129,10 @@ Parameters:
 
 Returns: Number of boxes used.
 
-### std_menumake
+### stdMenumake
 
 ```c
-int std_menumake(MenusBox *b, MenusMenu *m);
+int stdMenumake(MenusBox *b, MenusMenu *m);
 ```
 
 Creates the boxes of a whole menu.
@@ -213,10 +213,10 @@ Parameters:
 
 Returns: The list, or null when the item is not in a list.
 
-### std_menutick
+### stdMenutick
 
 ```c
-void std_menutick(MenusPage *p, MenusMenu *m);
+void stdMenutick(MenusPage *p, MenusMenu *m);
 ```
 
 Standard tick of a menu page, which moves the focus and edits the focused item.

@@ -35,8 +35,8 @@ unk = 2706
 "header.owner" = 0
 "style.javadoc" = 0
 "style.local-pad-struct" = 0
-"style.pad-access" = 247
-"naming.function" = 214
+"style.pad-access" = 0
+"naming.function" = 1
 "style.decompiler-temp" = 0
 
 [report]

@@ -265,10 +265,10 @@ Parameters:
 - `frames`: Frame range, updated by the call.
 - `mode`: Range selection mode.
 
-### anim_LoadMatrix
+### animLoadMatrix
 
 ```c
-void anim_LoadMatrix(int idx);
+void animLoadMatrix(int idx);
 ```
 
 Loads a matrix from the matrix array as the modelview.
@@ -277,22 +277,22 @@ Parameters:
 
 - `idx`: Index into the matrix array, 64 bytes each.
 
-### anim_SetMatrixArray
+### animSetMatrixArray
 
 ```c
-void anim_SetMatrixArray(void *arr);
+void animSetMatrixArray(void *arr);
 ```
 
-Sets the matrix array that anim_LoadMatrix reads.
+Sets the matrix array that animLoadMatrix reads.
 
 Parameters:
 
 - `arr`: Array of 4 by 4 matrices.
 
-### anim_SetModelview
+### animSetModelview
 
 ```c
-void anim_SetModelview(void *mtx, int mode);
+void animSetModelview(void *mtx, int mode);
 ```
 
 Pushes or replaces the modelview matrix. Bit 1 of the mode pushes a new stack level and bit 2 multiplies by the current top.
@@ -302,18 +302,18 @@ Parameters:
 - `mtx`: Matrix to apply.
 - `mode`: Combination of the push and multiply bits.
 
-### anim_PopModelview
+### animPopModelview
 
 ```c
-void anim_PopModelview(void);
+void animPopModelview(void);
 ```
 
 Pops one level of the modelview stack and clears the offset.
 
-### anim_GetModelview
+### animGetModelview
 
 ```c
-float *anim_GetModelview(void);
+float *animGetModelview(void);
 ```
 
 Gets the matrix at the top of the modelview stack.

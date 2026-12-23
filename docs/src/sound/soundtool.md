@@ -174,10 +174,10 @@ Parameters:
 - `page`: Page being drawn.
 - `title`: Title text.
 
-### soundselect_pageDraw
+### soundselectPageDraw
 
 ```c
-void soundselect_pageDraw(PageInfo *page);
+void soundselectPageDraw(PageInfo *page);
 ```
 
 Draws the sound select page.
@@ -186,10 +186,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### soundselect_pageTick
+### soundselectPageTick
 
 ```c
-void soundselect_pageTick(PageInfo *page);
+void soundselectPageTick(PageInfo *page);
 ```
 
 Tick of the sound select page that scrolls and picks a sound.
@@ -198,10 +198,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### message_pageDraw
+### messagePageDraw
 
 ```c
-static void message_pageDraw(void);
+static void messagePageDraw(void);
 ```
 
 Draws the message page of the sound tool.
@@ -216,10 +216,10 @@ Default message wait that ends on a button press.
 
 Returns: 1 when a button was pressed, else 0.
 
-### message_pageTick
+### messagePageTick
 
 ```c
-static void message_pageTick(void);
+static void messagePageTick(void);
 ```
 
 Ticks the message page and pops it when its wait function ends.
@@ -238,10 +238,10 @@ Parameters:
 - `col`: Packed text color.
 - `fn`: Wait function that returns non zero to close, or null.
 
-### envelope_draw
+### envelopeDraw
 
 ```c
-void envelope_draw(FrontBox *box);
+void envelopeDraw(FrontBox *box);
 ```
 
 Draws the ADSR envelope of the current sound as a curve in a box.
@@ -250,10 +250,10 @@ Parameters:
 
 - `box`: Box to draw into.
 
-### adsrvalue_draw
+### adsrvalueDraw
 
 ```c
-void adsrvalue_draw(FrontBox *box);
+void adsrvalueDraw(FrontBox *box);
 ```
 
 Draws the ADSR values of the current sound as text in a box.
@@ -262,10 +262,10 @@ Parameters:
 
 - `box`: Box to draw into.
 
-### main_pageDraw
+### mainPageDraw
 
 ```c
-void main_pageDraw(PageInfo *page);
+void mainPageDraw(PageInfo *page);
 ```
 
 Draws the main page of the sound tool, with note, pitch and sound details.
@@ -274,10 +274,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### main_pageTick
+### mainPageTick
 
 ```c
-static void main_pageTick(PageInfo *page);
+static void mainPageTick(PageInfo *page);
 ```
 
 Tick of the main sound tool page, handling sound choice and value edits.

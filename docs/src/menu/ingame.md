@@ -108,10 +108,10 @@ Parameters:
 - `player`: Player index.
 - `item`: Page to show under the current tab.
 
-### ingame_menutick
+### ingameMenutick
 
 ```c
-void ingame_menutick(MenuPage *page, void *menu);
+void ingameMenutick(MenuPage *page, void *menu);
 ```
 
 Tick of an in game menu page, which handles up, down and select on its list of control items.

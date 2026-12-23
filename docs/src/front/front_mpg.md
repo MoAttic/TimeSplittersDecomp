@@ -362,10 +362,10 @@ Parameters:
 
 Returns: 1 when the message finished, else 0.
 
-### SetWindow
+### setWindow
 
 ```c
-void SetWindow(int player, int players, int draw);
+void setWindow(int player, int players, int draw);
 ```
 
 Sets the screen window for one player of a split screen layout.
@@ -416,10 +416,10 @@ Parameters:
 
 - `def`: Page definition.
 
-### displayoffsetx_onchange
+### displayOffsetXOnChange
 
 ```c
-void displayoffsetx_onchange(int *val);
+void displayOffsetXOnChange(int *val);
 ```
 
 Applies the horizontal display offset option to both display buffers.
@@ -428,10 +428,10 @@ Parameters:
 
 - `val`: Option value.
 
-### musicvolume_onchange
+### musicVolumeOnChange
 
 ```c
-void musicvolume_onchange(void);
+void musicVolumeOnChange(void);
 ```
 
 Applies a change of the music volume option.
@@ -464,10 +464,10 @@ Parameters:
 
 Returns: State value, non zero once the box is done.
 
-### message_pageDraw
+### messagePageDraw
 
 ```c
-void message_pageDraw(void);
+void messagePageDraw(void);
 ```
 
 Draws the message box page.
@@ -486,10 +486,10 @@ Parameters:
 
 Returns: 1 when a button was pressed, else 0.
 
-### message_pageTick
+### messagePageTick
 
 ```c
-void message_pageTick(void);
+void messagePageTick(void);
 ```
 
 Ticks the message box and records whether it is done.
@@ -509,10 +509,10 @@ Parameters:
 - `colour`: Packed text color.
 - `func`: Wait function that returns non zero to close, or null for the default.
 
-### GetPlayerDialogTitle
+### getPlayerDialogTitle
 
 ```c
-char *GetPlayerDialogTitle(int player, const char *title);
+char *getPlayerDialogTitle(int player, const char *title);
 ```
 
 Builds a dialog title with the player number appended in multiplayer.
@@ -524,10 +524,10 @@ Parameters:
 
 Returns: Title text in a shared buffer.
 
-### GetPlayerSignOnMessage
+### getPlayerSignOnMessage
 
 ```c
-char *GetPlayerSignOnMessage(int player, const char *message);
+char *getPlayerSignOnMessage(int player, const char *message);
 ```
 
 Builds a sign on message with the player number added in multiplayer.
@@ -687,10 +687,10 @@ void weaponSetInc(void);
 
 Selects the next available weapon set, wrapping around.
 
-### weapons_pageDraw
+### weaponsPageDraw
 
 ```c
-void weapons_pageDraw(PageInfo *page);
+void weaponsPageDraw(PageInfo *page);
 ```
 
 Draws the weapon list page.
@@ -711,10 +711,10 @@ Stub test for a weapon set with no guns.
 
 Returns: Always 0.
 
-### weapons_pageTick
+### weaponsPageTick
 
 ```c
-void weapons_pageTick(PageInfo *page);
+void weaponsPageTick(PageInfo *page);
 ```
 
 Ticks the weapon list page, handling toggles of each weapon.
@@ -723,10 +723,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### chrsets_pageDraw
+### chrsetsPageDraw
 
 ```c
-void chrsets_pageDraw(PageInfo *page);
+void chrsetsPageDraw(PageInfo *page);
 ```
 
 Draws the character set page with its team columns.
@@ -765,10 +765,10 @@ void chrsetInc(void);
 
 Selects the next available character set, wrapping around.
 
-### chrsets_pageTick
+### chrsetsPageTick
 
 ```c
-void chrsets_pageTick(PageInfo *page);
+void chrsetsPageTick(PageInfo *page);
 ```
 
 Ticks the character set page, handling the choice of players and bots.
@@ -915,10 +915,10 @@ Parameters:
 - `y`: Top edge in pixels.
 - `msg`: Warning text.
 
-### audiovideo_pageDraw
+### audiovideoPageDraw
 
 ```c
-void audiovideo_pageDraw(PageInfo *page);
+void audiovideoPageDraw(PageInfo *page);
 ```
 
 Draws the audio and video options page and the screen position guide.
@@ -927,10 +927,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### audiovideo_pageTick
+### audiovideoPageTick
 
 ```c
-void audiovideo_pageTick(PageInfo *page);
+void audiovideoPageTick(PageInfo *page);
 ```
 
 Ticks the audio and video options page.
@@ -1017,10 +1017,10 @@ Parameters:
 - `name`: Name text.
 - `selected`: Non zero when the character is selected.
 
-### chrplayer_pageDraw
+### chrplayerPageDraw
 
 ```c
-void chrplayer_pageDraw(PageInfo *page);
+void chrplayerPageDraw(PageInfo *page);
 ```
 
 Draws the character select page of one player.
@@ -1037,10 +1037,10 @@ void resetchrprops(void);
 
 Deletes the stage props of all players.
 
-### chrplayer_pageTick
+### chrplayerPageTick
 
 ```c
-void chrplayer_pageTick(PageInfo *page);
+void chrplayerPageTick(PageInfo *page);
 ```
 
 Ticks the character select page of one player, handling choice, team and confirm.
@@ -1049,10 +1049,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### characterselect_pageDraw
+### characterselectPageDraw
 
 ```c
-void characterselect_pageDraw(PageInfo *page);
+void characterselectPageDraw(PageInfo *page);
 ```
 
 Draws the arcade character select page.
@@ -1061,20 +1061,20 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### characterselect_pageDrawAfter
+### characterselectPageDrawAfter
 
 ```c
-void characterselect_pageDrawAfter(void);
+void characterselectPageDrawAfter(void);
 ```
 
 Restores the full screen window after the split pages are drawn.
 
 Note: The window height is 256 in eu and 224 in the other versions.
 
-### characterselect_pageTick
+### characterselectPageTick
 
 ```c
-void characterselect_pageTick(PageInfo *page);
+void characterselectPageTick(PageInfo *page);
 ```
 
 Ticks the arcade character select page.
@@ -1216,10 +1216,10 @@ Parameters:
 
 - `idx`: Game mode index.
 
-### arcadeoptions_pageDraw
+### arcadeoptionsPageDraw
 
 ```c
-void arcadeoptions_pageDraw(PageInfo *page);
+void arcadeoptionsPageDraw(PageInfo *page);
 ```
 
 Draws the arcade options page.
@@ -1228,10 +1228,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### arcadeoptions_pageTick
+### arcadeoptionsPageTick
 
 ```c
-void arcadeoptions_pageTick(PageInfo *page);
+void arcadeoptionsPageTick(PageInfo *page);
 ```
 
 Ticks the arcade options page and shows the hint of the focused item.
@@ -1252,10 +1252,10 @@ Parameters:
 
 - `val`: Changed option value.
 
-### cheats_pageDraw
+### cheatsPageDraw
 
 ```c
-void cheats_pageDraw(PageInfo *page);
+void cheatsPageDraw(PageInfo *page);
 ```
 
 Draws the cheats page with its scroll arrows.
@@ -1264,10 +1264,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### cheats_pageTick
+### cheatsPageTick
 
 ```c
-void cheats_pageTick(PageInfo *page);
+void cheatsPageTick(PageInfo *page);
 ```
 
 Ticks the cheats page, listing the cheats that the mode allows.
@@ -1276,10 +1276,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### arcade_mmload_pageDraw
+### arcadeMmloadPageDraw
 
 ```c
-void arcade_mmload_pageDraw(PageInfo *page);
+void arcadeMmloadPageDraw(PageInfo *page);
 ```
 
 Draws the map file picker page.
@@ -1290,10 +1290,10 @@ Parameters:
 
 Note: The list height is 180 in eu and 160 in the other versions.
 
-### arcade_mmload_pageTick
+### arcadeMmloadPageTick
 
 ```c
-void arcade_mmload_pageTick(PageInfo *page);
+void arcadeMmloadPageTick(PageInfo *page);
 ```
 
 Ticks the map file picker, which reads the map directory and loads the chosen map.
@@ -1302,10 +1302,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### tileset_onchange
+### tilesetOnChange
 
 ```c
-void tileset_onchange(u16 *val);
+void tilesetOnChange(u16 *val);
 ```
 
 Stores a changed tile set option in the loaded map file.
@@ -1316,10 +1316,10 @@ Parameters:
 
 Note: Does nothing unless a map file is loaded.
 
-### arcade_pageDraw
+### arcadePageDraw
 
 ```c
-void arcade_pageDraw(PageInfo *page);
+void arcadePageDraw(PageInfo *page);
 ```
 
 Draws the arcade mode page.
@@ -1328,10 +1328,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### arcade_pageTick
+### arcadePageTick
 
 ```c
-void arcade_pageTick(PageInfo *page);
+void arcadePageTick(PageInfo *page);
 ```
 
 Ticks the arcade mode page and picks the game mode and level.
@@ -1340,10 +1340,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### storychrsel_pageDraw
+### storychrselPageDraw
 
 ```c
-void storychrsel_pageDraw(PageInfo *page);
+void storychrselPageDraw(PageInfo *page);
 ```
 
 Draws the story character select page of one player.
@@ -1352,10 +1352,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### storychrsel_pageTick
+### storychrselPageTick
 
 ```c
-void storychrsel_pageTick(PageInfo *page);
+void storychrselPageTick(PageInfo *page);
 ```
 
 Ticks the story character select page of one player.
@@ -1364,10 +1364,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### storychr_pageDraw
+### storychrPageDraw
 
 ```c
-void storychr_pageDraw(PageInfo *page);
+void storychrPageDraw(PageInfo *page);
 ```
 
 Draws the story character select page.
@@ -1376,10 +1376,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### storychr_pageTick
+### storychrPageTick
 
 ```c
-void storychr_pageTick(PageInfo *page);
+void storychrPageTick(PageInfo *page);
 ```
 
 Ticks the story character select page.
@@ -1388,10 +1388,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### story_pageDraw
+### storyPageDraw
 
 ```c
-void story_pageDraw(PageInfo *page);
+void storyPageDraw(PageInfo *page);
 ```
 
 Draws the story level select page with its times.
@@ -1417,10 +1417,10 @@ Returns: 1 when available, else 0.
 
 Note: Levels below 3 and the unlock cheat always pass.
 
-### story_pageTick
+### storyPageTick
 
 ```c
-static void story_pageTick(PageInfo *page);
+static void storyPageTick(PageInfo *page);
 ```
 
 Ticks the story level select page.
@@ -1429,10 +1429,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### challengechr_pageDraw
+### challengechrPageDraw
 
 ```c
-void challengechr_pageDraw(PageInfo *page);
+void challengechrPageDraw(PageInfo *page);
 ```
 
 Draws the challenge character page.
@@ -1441,10 +1441,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### challengechr_pageTick
+### challengechrPageTick
 
 ```c
-void challengechr_pageTick(PageInfo *page);
+void challengechrPageTick(PageInfo *page);
 ```
 
 Ticks the challenge character page.
@@ -1453,10 +1453,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### challenge_pageDraw
+### challengePageDraw
 
 ```c
-void challenge_pageDraw(PageInfo *page);
+void challengePageDraw(PageInfo *page);
 ```
 
 Draws the challenge select page with its records.
@@ -1465,10 +1465,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### challenge_pageTick
+### challengePageTick
 
 ```c
-static void challenge_pageTick(PageInfo *page);
+static void challengePageTick(PageInfo *page);
 ```
 
 Ticks the challenge select page.
@@ -1477,10 +1477,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### statistics_pageDraw
+### statisticsPageDraw
 
 ```c
-void statistics_pageDraw(PageInfo *page);
+void statisticsPageDraw(PageInfo *page);
 ```
 
 Draws the statistics page with its categories and the favorites of a player.
@@ -1489,10 +1489,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### statistics_pageDrawInfo
+### statisticsPageDrawInfo
 
 ```c
-void statistics_pageDrawInfo(int left, int right, u32 colour, LifeStats *stats, int type, int category, int player);
+void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, int type, int category, int player);
 ```
 
 Draws one statistics panel with the figures of a player.
@@ -1509,10 +1509,10 @@ Parameters:
 
 Note: The row step is 11 pixels in eu and a different value elsewhere.
 
-### statistics_pageTick
+### statisticsPageTick
 
 ```c
-void statistics_pageTick(PageInfo *page);
+void statisticsPageTick(PageInfo *page);
 ```
 
 Ticks the statistics page and its player and category choices.
@@ -1521,10 +1521,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### gametype_pageDraw
+### gametypePageDraw
 
 ```c
-void gametype_pageDraw(PageInfo *page);
+void gametypePageDraw(PageInfo *page);
 ```
 
 Draws the game type page.
@@ -1533,10 +1533,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### gametype_pageTick
+### gametypePageTick
 
 ```c
-void gametype_pageTick(PageInfo *page);
+void gametypePageTick(PageInfo *page);
 ```
 
 Ticks the game type page and shows the hint of the focused item.
@@ -1553,10 +1553,10 @@ void makesignonmenu(void);
 
 Builds the profile list menu from the profiles in the main list.
 
-### signonplr_pageDraw
+### signonplrPageDraw
 
 ```c
-void signonplr_pageDraw(PageInfo *input);
+void signonplrPageDraw(PageInfo *input);
 ```
 
 Draws the sign on page of one player with the profile list and the delete confirmation.
@@ -1565,10 +1565,10 @@ Parameters:
 
 - `input`: Page being drawn.
 
-### signonplr_pageTick
+### signonplrPageTick
 
 ```c
-void signonplr_pageTick(PageInfo *page);
+void signonplrPageTick(PageInfo *page);
 ```
 
 Ticks the sign on page of one player, handling profile choice, creation and delete.
@@ -1577,10 +1577,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### signon_pageDrawBefore
+### signonPageDrawBefore
 
 ```c
-void signon_pageDrawBefore(PageInfo *page);
+void signonPageDrawBefore(PageInfo *page);
 ```
 
 Draws the background and the secondary players of the sign on page.
@@ -1613,18 +1613,18 @@ Draws the zoom frame of the sign on page.
 
 Note: The frame edges differ for eu.
 
-### signon_pageDrawAfter
+### signonPageDrawAfter
 
 ```c
-void signon_pageDrawAfter(void);
+void signonPageDrawAfter(void);
 ```
 
 Draws the zoom frame or the delete message of the sign on page.
 
-### signon_pageTick
+### signonPageTick
 
 ```c
-void signon_pageTick(PageInfo *page);
+void signonPageTick(PageInfo *page);
 ```
 
 Ticks the main sign on page, which steps through load, update and delete for each player.
@@ -1633,10 +1633,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### nplayers_pageGfx
+### nplayersPageGfx
 
 ```c
-void nplayers_pageGfx(PageInfo *page);
+void nplayersPageGfx(PageInfo *page);
 ```
 
 Draws the player count page.
@@ -1645,10 +1645,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### nplayers_pageTick
+### nplayersPageTick
 
 ```c
-void nplayers_pageTick(PageInfo *page);
+void nplayersPageTick(PageInfo *page);
 ```
 
 Ticks the player count page, which follows the number of connected controllers.
@@ -1675,10 +1675,10 @@ Starts the stats update page when a profile needs saving.
 
 Returns: 1 when the page was started, else 0.
 
-### statsupdate_pageDraw
+### statsupdatePageDraw
 
 ```c
-void statsupdate_pageDraw(PageInfo *page);
+void statsupdatePageDraw(PageInfo *page);
 ```
 
 Draws the stats update page and its message.
@@ -1687,10 +1687,10 @@ Parameters:
 
 - `page`: Page being drawn.
 
-### statsupdate_pageTick
+### statsupdatePageTick
 
 ```c
-void statsupdate_pageTick(PageInfo *page);
+void statsupdatePageTick(PageInfo *page);
 ```
 
 Ticks the stats update page, which saves the profiles and then moves on.
@@ -1808,20 +1808,20 @@ Parameters:
 
 Note: Timing assumes 50 frames per second in eu and 60 in the other versions.
 
-### goodies_pageGfx
+### goodiesPageGfx
 
 ```c
-void goodies_pageGfx(void);
+void goodiesPageGfx(void);
 ```
 
 Draws the unlock announcement page.
 
 Note: Timing constants differ for eu.
 
-### goodies_pageTick
+### goodiesPageTick
 
 ```c
-void goodies_pageTick(void);
+void goodiesPageTick(void);
 ```
 
 Ticks the unlock announcement page and steps to the next one.

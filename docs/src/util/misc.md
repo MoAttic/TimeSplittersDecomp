@@ -26,10 +26,10 @@ Parameters:
 
 Returns: The shared buffer.
 
-### PowerOf2
+### powerOf2
 
 ```c
-int PowerOf2(int n);
+int powerOf2(int n);
 ```
 
 Gets the exponent of the smallest power of two that holds a value.
