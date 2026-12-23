@@ -1,0 +1,29 @@
+<!-- cakeunbake:generated, do not edit by hand -->
+
+[Prev](makebuf_layout.md) | [Up](../Home.md) | [Next](menu_layout.md)
+
+# mcseq_layout
+
+Source: `include/mcseq_layout.h`
+
+## Data
+
+### struct MenuItem
+
+```c
+struct MenuItem
+```
+
+No docblock yet.
+
+## Functions
+
+None.
+
+---
+
+## Related
+
+- Uses: none
+- Used By: [mcseq](../src/front/mcseq.md)
+- Related Blobs: none

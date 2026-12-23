@@ -8,133 +8,214 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 <!-- cakeunbake:modules:begin -->
 ## Anatomy
 
-- [Header](Header): every header and the symbols it declares.
-- [Blobs](Blobs): every `@blob` tag of the code.
+- [Header](Header/Header.md): every header and the symbols it declares.
+- [Blobs](Blobs/Blobs.md): every `@blob` tag of the code.
 
-### Source
+### include
 
-- [MmFiles](MmFiles): 3 types, 0 functions
+- [anim_layout](include/anim_layout.md): 30 types, 0 functions
+- [bg_layout](include/bg_layout.md): 22 types, 0 functions
+- [boss_layout](include/boss_layout.md): 3 types, 0 functions
+- [bullet_layout](include/bullet_layout.md): 7 types, 0 functions
+- [cam_layout](include/cam_layout.md): 4 types, 0 functions
+- [car_layout](include/car_layout.md): 10 types, 0 functions
+- [cartridge_layout](include/cartridge_layout.md): 3 types, 0 functions
+- [challenge_layout](include/challenge_layout.md): 4 types, 0 functions
+- [cheats_layout](include/cheats_layout.md): 1 type, 0 functions
+- [chr_layout](include/chr_layout.md): 32 types, 0 functions
+- [credits_layout](include/credits_layout.md): 2 types, 0 functions
+- [debugmenu_layout](include/debugmenu_layout.md): 2 types, 0 functions
+- [decal_layout](include/decal_layout.md): 11 types, 0 functions
+- [demo_layout](include/demo_layout.md): 1 type, 0 functions
+- [dl_layout](include/dl_layout.md): 2 types, 0 functions
+- [dtoa_layout](include/dtoa_layout.md): 2 types, 0 functions
+- [em_layout](include/em_layout.md): 1 type, 0 functions
+- [enemy_layout](include/enemy_layout.md): 13 types, 0 functions
+- [fflush_layout](include/fflush_layout.md): 2 types, 0 functions
+- [findfp_layout](include/findfp_layout.md): 3 types, 0 functions
+- [front_mpg_layout](include/front_mpg_layout.md): 22 types, 0 functions
+- [frontfx_layout](include/frontfx_layout.md): 2 types, 0 functions
+- [fvwrite_layout](include/fvwrite_layout.md): 1 type, 0 functions
+- [fwalk_layout](include/fwalk_layout.md): 3 types, 0 functions
+- [game_layout](include/game_layout.md): 23 types, 0 functions
+- [glue_layout](include/glue_layout.md): 1 type, 0 functions
+- [gun_layout](include/gun_layout.md): 19 types, 0 functions
+- [hud_layout](include/hud_layout.md): 16 types, 0 functions
+- [imageproc_layout](include/imageproc_layout.md): 1 type, 0 functions
+- [impure_layout](include/impure_layout.md): 2 types, 0 functions
+- [ingame_layout](include/ingame_layout.md): 22 types, 0 functions
+- [joy_layout](include/joy_layout.md): 1 type, 0 functions
+- [libdma_layout](include/libdma_layout.md): 1 type, 0 functions
+- [loading_layout](include/loading_layout.md): 5 types, 0 functions
+- [lv_layout](include/lv_layout.md): 8 types, 0 functions
+- [lvsetup_layout](include/lvsetup_layout.md): 21 types, 0 functions
+- [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
+- [mcseq_layout](include/mcseq_layout.md): 1 type, 0 functions
+- [menu_layout](include/menu_layout.md): 4 types, 0 functions
+- [menus_layout](include/menus_layout.md): 5 types, 0 functions
+- [mm_dialogs_layout](include/mm_dialogs_layout.md): 4 types, 0 functions
+- [mm_draw_layout](include/mm_draw_layout.md): 6 types, 0 functions
+- [mm_files](include/mm_files.md): 3 types, 0 functions
+- [mm_main_layout](include/mm_main_layout.md): 5 types, 0 functions
+- [mm_menus_layout](include/mm_menus_layout.md): 9 types, 0 functions
+- [mm_objs_layout](include/mm_objs_layout.md): 2 types, 0 functions
+- [move_layout](include/move_layout.md): 4 types, 0 functions
+- [mprec](include/mprec.md): 2 types, 0 functions
+- [mprec_layout](include/mprec_layout.md): 2 types, 0 functions
+- [music_layout](include/music_layout.md): 1 type, 0 functions
+- [ob_layout](include/ob_layout.md): 15 types, 0 functions
+- [pad_layout](include/pad_layout.md): 3 types, 0 functions
+- [particle_layout](include/particle_layout.md): 20 types, 0 functions
+- [player_layout](include/player_layout.md): 48 types, 0 functions
+- [printf_layout](include/printf_layout.md): 1 type, 0 functions
+- [prop_layout](include/prop_layout.md): 65 types, 0 functions
+- [propsetup_layout](include/propsetup_layout.md): 4 types, 0 functions
+- [ps2regs](include/ps2regs.md): 1 type, 0 functions
+- [refill_layout](include/refill_layout.md): 1 type, 0 functions
+- [roomlight_layout](include/roomlight_layout.md): 3 types, 0 functions
+- [signon_layout](include/signon_layout.md): 3 types, 0 functions
+- [sound_layout](include/sound_layout.md): 4 types, 0 functions
+- [soundtool_layout](include/soundtool_layout.md): 1 type, 0 functions
+- [special_layout](include/special_layout.md): 12 types, 0 functions
+- [specialfx_layout](include/specialfx_layout.md): 3 types, 0 functions
+- [sprintf_layout](include/sprintf_layout.md): 1 type, 0 functions
+- [sscanf_layout](include/sscanf_layout.md): 1 type, 0 functions
+- [starfield_layout](include/starfield_layout.md): 3 types, 0 functions
+- [stats_layout](include/stats_layout.md): 3 types, 0 functions
+- [text_layout](include/text_layout.md): 2 types, 0 functions
+- [textbox_layout](include/textbox_layout.md): 2 types, 0 functions
+- [timers_layout](include/timers_layout.md): 1 type, 0 functions
+- [ungetc_layout](include/ungetc_layout.md): 1 type, 0 functions
+- [unlock_layout](include/unlock_layout.md): 2 types, 0 functions
+- [vfprintf_layout](include/vfprintf_layout.md): 2 types, 0 functions
+- [vsprintf_layout](include/vsprintf_layout.md): 1 type, 0 functions
+- [wsetup_layout](include/wsetup_layout.md): 1 type, 0 functions
+- [zbtest_layout](include/zbtest_layout.md): 1 type, 0 functions
+- [zoombox_layout](include/zoombox_layout.md): 1 type, 0 functions
+
+### src
+
 - anim
-  - [Anim](Anim): 37 types, 33 functions
+  - [anim](src/anim/anim.md): 7 types, 33 functions
 - bg
-  - [Bg](Bg): 47 types, 74 functions
+  - [bg](src/bg/bg.md): 25 types, 74 functions
 - boss
-  - [Boss](Boss): 8 types, 18 functions
-  - [Marker](Marker): 0 types, 1 function
+  - [boss](src/boss/boss.md): 5 types, 18 functions
+  - [marker](src/boss/marker.md): 0 types, 1 function
 - cam
-  - [Cam](Cam): 3 types, 6 functions
+  - [cam](src/cam/cam.md): 0 types, 6 functions
 - chr
-  - [Chr](Chr): 40 types, 27 functions
+  - [chr](src/chr/chr.md): 8 types, 27 functions
 - em
-  - [Dl](Dl): 6 types, 21 functions
-  - [Em](Em): 4 types, 13 functions
-  - [Image](Image): 2 types, 10 functions
+  - [dl](src/em/dl.md): 4 types, 21 functions
+  - [em](src/em/em.md): 4 types, 13 functions
+  - [image](src/em/image.md): 2 types, 10 functions
 - enemy
-  - [Enemy](Enemy): 16 types, 6 functions
+  - [enemy](src/enemy/enemy.md): 4 types, 6 functions
 - file
-  - [File](File): 3 types, 15 functions
-  - [Inflate](Inflate): 1 type, 12 functions
-  - [Preload](Preload): 3 types, 14 functions
+  - [file](src/file/file.md): 3 types, 15 functions
+  - [inflate](src/file/inflate.md): 1 type, 12 functions
+  - [preload](src/file/preload.md): 3 types, 14 functions
 - front
-  - [Front](Front): 6 types, 16 functions
-  - [FrontMpg](FrontMpg): 46 types, 149 functions
-  - [Frontfx](Frontfx): 7 types, 16 functions
-  - [Frontred](Frontred): 2 types, 4 functions
-  - [Gui](Gui): 4 types, 15 functions
-  - [Loading](Loading): 5 types, 4 functions
-  - [Mcseq](Mcseq): 4 types, 5 functions
-  - [Menus](Menus): 10 types, 14 functions
-  - [Textbox](Textbox): 2 types, 4 functions
-  - [Zoombox](Zoombox): 3 types, 7 functions
+  - [front](src/front/front.md): 6 types, 16 functions
+  - [front_mpg](src/front/front_mpg.md): 25 types, 149 functions
+  - [frontfx](src/front/frontfx.md): 5 types, 16 functions
+  - [frontred](src/front/frontred.md): 2 types, 4 functions
+  - [gui](src/front/gui.md): 4 types, 15 functions
+  - [loading](src/front/loading.md): 0 types, 4 functions
+  - [mcseq](src/front/mcseq.md): 3 types, 5 functions
+  - [menus](src/front/menus.md): 5 types, 14 functions
+  - [textbox](src/front/textbox.md): 2 types, 4 functions
+  - [zoombox](src/front/zoombox.md): 2 types, 7 functions
 - fx
-  - [Blastring](Blastring): 2 types, 4 functions
-  - [Credits](Credits): 10 types, 18 functions
-  - [Decal](Decal): 15 types, 22 functions
-  - [Imageproc](Imageproc): 2 types, 7 functions
-  - [Particle](Particle): 28 types, 54 functions
-  - [Roomlight](Roomlight): 7 types, 8 functions
-  - [Specialfx](Specialfx): 6 types, 5 functions
-  - [Starfield](Starfield): 7 types, 8 functions
-  - [Weather](Weather): 1 type, 10 functions
-  - [Zbtest](Zbtest): 9 types, 24 functions
+  - [blastring](src/fx/blastring.md): 2 types, 4 functions
+  - [credits](src/fx/credits.md): 8 types, 18 functions
+  - [decal](src/fx/decal.md): 5 types, 22 functions
+  - [imageproc](src/fx/imageproc.md): 1 type, 7 functions
+  - [particle](src/fx/particle.md): 8 types, 54 functions
+  - [roomlight](src/fx/roomlight.md): 4 types, 8 functions
+  - [specialfx](src/fx/specialfx.md): 3 types, 5 functions
+  - [starfield](src/fx/starfield.md): 4 types, 8 functions
+  - [weather](src/fx/weather.md): 1 type, 10 functions
+  - [zbtest](src/fx/zbtest.md): 8 types, 24 functions
 - game
-  - [Challenge](Challenge): 7 types, 13 functions
-  - [Cheats](Cheats): 3 types, 6 functions
-  - [Demo](Demo): 1 type, 6 functions
-  - [Game](Game): 29 types, 32 functions
-  - [Signon](Signon): 12 types, 25 functions
-  - [Stats](Stats): 3 types, 25 functions
-  - [Unlock](Unlock): 5 types, 9 functions
+  - [challenge](src/game/challenge.md): 3 types, 13 functions
+  - [cheats](src/game/cheats.md): 2 types, 6 functions
+  - [demo](src/game/demo.md): 0 types, 6 functions
+  - [game](src/game/game.md): 6 types, 32 functions
+  - [signon](src/game/signon.md): 9 types, 25 functions
+  - [stats](src/game/stats.md): 1 type, 25 functions
+  - [unlock](src/game/unlock.md): 3 types, 9 functions
 - gun
-  - [Bullet](Bullet): 7 types, 23 functions
-  - [Cartridge](Cartridge): 9 types, 5 functions
-  - [Gun](Gun): 67 types, 50 functions
+  - [bullet](src/gun/bullet.md): 0 types, 23 functions
+  - [cartridge](src/gun/cartridge.md): 6 types, 5 functions
+  - [gun](src/gun/gun.md): 49 types, 50 functions
 - hittest
-  - [Hittest](Hittest): 0 types, 15 functions
+  - [hittest](src/hittest/hittest.md): 0 types, 15 functions
 - hud
-  - [Hud](Hud): 23 types, 27 functions
+  - [hud](src/hud/hud.md): 8 types, 27 functions
 - ilink
-  - [Ilink](Ilink): 0 types, 9 functions
+  - [ilink](src/ilink/ilink.md): 0 types, 9 functions
 - joy
-  - [Joy](Joy): 3 types, 44 functions
+  - [joy](src/joy/joy.md): 2 types, 44 functions
 - lv
-  - [Lv](Lv): 3 types, 4 functions
-  - [Lvsetup](Lvsetup): 27 types, 27 functions
+  - [lv](src/lv/lv.md): 1 type, 4 functions
+  - [lvsetup](src/lv/lvsetup.md): 6 types, 27 functions
 - mapmaker
-  - [MmDialogs](MmDialogs): 25 types, 39 functions
-  - [MmDraw](MmDraw): 9 types, 22 functions
-  - [MmMain](MmMain): 14 types, 31 functions
-  - [MmMenus](MmMenus): 24 types, 37 functions
-  - [MmObjs](MmObjs): 4 types, 19 functions
-  - [MmTiles](MmTiles): 2 types, 5 functions
-  - [Mmfile](Mmfile): 8 types, 14 functions
+  - [mm_dialogs](src/mapmaker/mm_dialogs.md): 22 types, 39 functions
+  - [mm_draw](src/mapmaker/mm_draw.md): 4 types, 22 functions
+  - [mm_main](src/mapmaker/mm_main.md): 9 types, 31 functions
+  - [mm_menus](src/mapmaker/mm_menus.md): 15 types, 37 functions
+  - [mm_objs](src/mapmaker/mm_objs.md): 2 types, 19 functions
+  - [mm_tiles](src/mapmaker/mm_tiles.md): 2 types, 5 functions
+  - [mmfile](src/mapmaker/mmfile.md): 9 types, 14 functions
 - mcard
-  - [Mcard](Mcard): 5 types, 22 functions
+  - [mcard](src/mcard/mcard.md): 5 types, 22 functions
 - mem
-  - [Mem](Mem): 0 types, 13 functions
-  - [Memdb](Memdb): 0 types, 5 functions
+  - [mem](src/mem/mem.md): 0 types, 13 functions
+  - [memdb](src/mem/memdb.md): 0 types, 5 functions
 - menu
-  - [Debugmenu](Debugmenu): 4 types, 55 functions
-  - [Ingame](Ingame): 17 types, 8 functions
-  - [Menu](Menu): 4 types, 17 functions
+  - [debugmenu](src/menu/debugmenu.md): 2 types, 55 functions
+  - [ingame](src/menu/ingame.md): 6 types, 8 functions
+  - [menu](src/menu/menu.md): 0 types, 17 functions
 - move
-  - [Move](Move): 6 types, 11 functions
+  - [move](src/move/move.md): 2 types, 11 functions
 - ob
-  - [Ob](Ob): 19 types, 7 functions
+  - [ob](src/ob/ob.md): 6 types, 7 functions
 - pad
-  - [Pad](Pad): 11 types, 61 functions
+  - [pad](src/pad/pad.md): 8 types, 61 functions
 - player
-  - [Player](Player): 47 types, 19 functions
+  - [player](src/player/player.md): 6 types, 19 functions
 - prop
-  - [Car](Car): 12 types, 8 functions
-  - [Prop](Prop): 76 types, 86 functions
-  - [Special](Special): 15 types, 58 functions
+  - [car](src/prop/car.md): 2 types, 8 functions
+  - [prop](src/prop/prop.md): 12 types, 86 functions
+  - [special](src/prop/special.md): 3 types, 58 functions
 - propsetup
-  - [Propsetup](Propsetup): 4 types, 8 functions
+  - [propsetup](src/propsetup/propsetup.md): 0 types, 8 functions
 - sound
-  - [Music](Music): 1 type, 15 functions
-  - [Sound](Sound): 9 types, 28 functions
-  - [Soundtool](Soundtool): 13 types, 17 functions
-  - [Streamrpc](Streamrpc): 1 type, 2 functions
+  - [music](src/sound/music.md): 0 types, 15 functions
+  - [sound](src/sound/sound.md): 5 types, 28 functions
+  - [soundtool](src/sound/soundtool.md): 12 types, 17 functions
+  - [streamrpc](src/sound/streamrpc.md): 1 type, 2 functions
 - text
-  - [Text](Text): 7 types, 11 functions
+  - [text](src/text/text.md): 5 types, 11 functions
 - timer
-  - [Timers](Timers): 2 types, 6 functions
+  - [timers](src/timer/timers.md): 1 type, 6 functions
 - util
-  - [Assert](Assert): 0 types, 1 function
-  - [Crc](Crc): 0 types, 2 functions
-  - [Matrix](Matrix): 1 type, 29 functions
-  - [Misc](Misc): 1 type, 3 functions
-  - [Profile](Profile): 1 type, 15 functions
-  - [Quaternion](Quaternion): 0 types, 11 functions
-  - [Rnd](Rnd): 0 types, 3 functions
-  - [Rtc](Rtc): 0 types, 8 functions
-  - [Sceecd](Sceecd): 1 type, 5 functions
-  - [Screendump](Screendump): 0 types, 4 functions
-  - [Timer](Timer): 0 types, 7 functions
-  - [Trig](Trig): 0 types, 1 function
+  - [assert](src/util/assert.md): 0 types, 1 function
+  - [crc](src/util/crc.md): 0 types, 2 functions
+  - [matrix](src/util/matrix.md): 1 type, 29 functions
+  - [misc](src/util/misc.md): 1 type, 3 functions
+  - [profile](src/util/profile.md): 1 type, 15 functions
+  - [quaternion](src/util/quaternion.md): 0 types, 11 functions
+  - [rnd](src/util/rnd.md): 0 types, 3 functions
+  - [rtc](src/util/rtc.md): 0 types, 8 functions
+  - [sceecd](src/util/sceecd.md): 1 type, 5 functions
+  - [screendump](src/util/screendump.md): 0 types, 4 functions
+  - [timer](src/util/timer.md): 0 types, 7 functions
+  - [trig](src/util/trig.md): 0 types, 1 function
 - view
-  - [View](View): 1 type, 1 function
+  - [view](src/view/view.md): 1 type, 1 function
 - window
-  - [Window](Window): 2 types, 9 functions
+  - [window](src/window/window.md): 2 types, 9 functions
 <!-- cakeunbake:modules:end -->

@@ -1,0 +1,29 @@
+<!-- cakeunbake:generated, do not edit by hand -->
+
+[Prev](vsprintf_layout.md) | [Up](../Home.md) | [Next](zbtest_layout.md)
+
+# wsetup_layout
+
+Source: `include/wsetup_layout.h`
+
+## Data
+
+### struct WsetupReent
+
+```c
+struct WsetupReent
+```
+
+No docblock yet.
+
+## Functions
+
+None.
+
+---
+
+## Related
+
+- Uses: none
+- Used By: none
+- Related Blobs: none
