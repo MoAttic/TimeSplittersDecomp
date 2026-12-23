@@ -391,26 +391,26 @@ __asm__(".macro shadow_neg\n.macro neg.s dst,src\n.purgem neg.s\n"
 
 void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, float c, int point)
 {
-	register float a = nx;
+	float a = nx;
 	register float b __asm__("$f15") = ny;
 	register float dot __asm__("$f0");
-	register float scale __asm__("$f1");
+	float scale;
 
 	/* The dot product adjusts the diagonal for a point light. */
 	if (point) {
-		register float x __asm__("$f1");
-		register float y __asm__("$f2");
+		float x;
+		float y;
 		register float z __asm__("$f3");
 		register float ax __asm__("$f9");
 		register float by __asm__("$f10");
-		register float cz __asm__("$f6");
-		register float unit __asm__("$f5");
+		float cz;
+		float unit;
 		register float mx __asm__("$f7");
-		register float my __asm__("$f4");
-		register float mz __asm__("$f8");
+		float my;
+		float mz;
 		register float bx __asm__("$f7");
-		register float ay __asm__("$f4");
-		register float cx __asm__("$f1");
+		float ay;
+		float cx;
 		register float cy __asm__("$f2");
 		register float az __asm__("$f0");
 		register float bz __asm__("$f3");
@@ -440,11 +440,9 @@ void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, 
 		dot = unit - dot;
 		cx = c * x;
 		out[1][0] = bx;
-		__asm__ volatile("" : "+f"(c) : : "memory");
 		cy = c * y;
 		out[0][1] = ay;
 		unit = dot - unit;
-		__asm__ volatile("" : "+f"(dot) : "f"(unit) : "memory");
 		ax += dot;
 		out[2][0] = cx;
 		__asm__ volatile("" : "+f"(dot) : : "memory");
@@ -453,7 +451,6 @@ void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, 
 		__asm__ volatile("" : "+f"(dot) : : "memory");
 		cz += dot;
 		out[3][3] = unit;
-		__asm__ volatile("" : "+f"(a) : : "memory");
 		az = a * z;
 		out[0][0] = ax;
 		bz = b * z;
@@ -462,15 +459,15 @@ void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, 
 		out[0][2] = az;
 		out[1][2] = bz;
 	} else {
-		register float x __asm__("$f2");
-		register float y __asm__("$f4");
-		register float z __asm__("$f7");
+		float x;
+		float y;
+		float z;
 		register float ax __asm__("$f5");
 		register float by __asm__("$f6");
 		register float cz __asm__("$f8");
 		register float mx __asm__("$f9");
 		register float my __asm__("$f11");
-		register float mz __asm__("$f7");
+		float mz;
 		register float bx __asm__("$f3");
 		register float ay __asm__("$f4");
 		register float cx __asm__("$f2");
@@ -490,7 +487,6 @@ void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, 
 		mx = -x;
 		out[1][3] = 0.0f;
 		dot = ax + by;
-		__asm__ volatile("" : : "f"(dot) : "memory");
 		out[2][3] = 0.0f;
 		cy = c * y;
 		__asm__ volatile("" : "+f"(y) : "f"(cy) : "memory");
@@ -499,10 +495,8 @@ void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, 
 		__asm__ volatile("" : "+f"(b) : "f"(dot) : "memory");
 		bx = b * x;
 		az = a * z;
-		__asm__ volatile("" : "+f"(dot) : "f"(az) : "memory");
 		scale /= dot;
 		ax -= dot;
-		__asm__ volatile("" : "+f"(dot) : "f"(ax) : "memory");
 		by -= dot;
 		cz -= dot;
 		__asm__ volatile("" : "+f"(b) : "f"(cz) : "memory");
@@ -511,13 +505,10 @@ void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, 
 		__asm__ volatile("" : "+f"(c) : "f"(dot) : "memory");
 		cx = c * x;
 		ay = a * y;
-		__asm__ volatile("" : "+f"(z) : "f"(ay) : "memory");
 		mz = -z;
 		dot = scale * dot;
-		__asm__ volatile("" : "+f"(scale) : "f"(dot) : "memory");
 		ax = scale * ax;
 		bx = scale * bx;
-		__asm__ volatile("" : "+f"(scale) : "f"(bx) : "memory");
 		cx = scale * cx;
 		out[3][3] = dot;
 		mx = scale * mx;

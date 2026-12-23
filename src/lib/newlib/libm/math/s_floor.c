@@ -6,7 +6,7 @@ double floor(double x)
 {
 	register double arg __asm__("$5") = x;
 	register double copy __asm__("$2");
-	register int high __asm__("$16"), exponent __asm__("$17");
+	register int high __asm__("$16"), exponent;
 	register unsigned long long upper __asm__("$20");
 	union { double value; unsigned long long raw; } result;
 	double scratch;
@@ -24,7 +24,6 @@ double floor(double x)
 	__asm__("dsra %0,%1,32" : "+r"(low));
 	__asm__("dsra %0,%1,32" : "=r"(high) : "r"(copy), "r"(low));
 	biased = (high >> 20) & 2047;
-	__asm__("" : "+r"(biased));
 	exponent = biased - 1023;
 	if (exponent < 20) {
 		if (exponent < 0) {
@@ -36,7 +35,6 @@ double floor(double x)
 					magnitude = 0x7fff0000;
 					__asm__(".align 3" : "+r"(magnitude));
 					magnitude = (high & (magnitude | 0xffff)) | low;
-					__asm__("" : "+r"(magnitude));
 					if (magnitude) {
 						high = 0xbff00000;
 						low = 0;
@@ -72,7 +70,6 @@ double floor(double x)
 					high++;
 				else {
 					rounded = low + (1U << (52 - exponent));
-					__asm__("" : "+r"(rounded));
 					if (rounded < low)
 						high++;
 					__asm__("" : "+r"(rounded) : "r"(low));
@@ -88,10 +85,8 @@ double floor(double x)
 		lower >>= 32;
 		__asm__("" : "+r"(lower), "+r"(high));
 		upper = (unsigned long long)high << 32;
-		__asm__("" : "+r"(upper));
 		result.raw = upper | lower;
 	}
 	arg = result.value;
-	__asm__("" : "+r"(arg));
 	return arg;
 }

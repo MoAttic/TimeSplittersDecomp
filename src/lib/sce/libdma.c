@@ -35,10 +35,10 @@ int sceDmaReset(int enable)
 {
 	struct environment env;
 	volatile unsigned int *control = (volatile unsigned int *)EE_D_CTRL;
-	register volatile unsigned int *status __asm__("$3");
+	volatile unsigned int *status;
 	unsigned int previous = *control & 1;
 	int i;
-	register int one __asm__("$3");
+	int one;
 
 	for (i = 0; i < 10; i++) {
 		if (isclr[i]) {

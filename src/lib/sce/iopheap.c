@@ -62,18 +62,18 @@ __asm__(".macro sd reg,slot\n.purgem sd\nsd \\reg,\\slot\n"
 
 int sceSifLoadIopHeap(const char *path, void *address)
 {
-	register int i;
-	register unsigned int high;
-	register struct load_packet *packet __asm__("$2");
+	int i;
+	unsigned int high;
+	struct load_packet *packet;
 	register char value __asm__("$3");
-	register char *dest;
+	char *dest;
 	register int result __asm__("$2") = 0;
 
 	if (_bind >= 0) {
-		register unsigned int reply __asm__("$16");
-		register int *response __asm__("$9");
-		register struct load_packet *send __asm__("$7");
-		register void *client __asm__("$4");
+		unsigned int reply;
+		int *response;
+		struct load_packet *send;
+		void *client;
 
 		__asm__ volatile("lui %0,%%hi(_lih_data)\n\tlbu %1,0(%2)" : "=&r"(packet), "=r"(value) : "r"(path) : "memory");
 		high = (unsigned int)packet;

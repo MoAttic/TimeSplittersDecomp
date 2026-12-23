@@ -213,9 +213,9 @@ __asm__(".macro daddu src,arg,z\n.purgem daddu\nlui $2,%hi(mcRunCmdNo)\n"
 int sceMcWrite(int fd, const char *buffer, int size)
 {
 	register int small __asm__("$3");
-	register struct file_command *req;
-	register struct file_command *command;
-	register unsigned int i __asm__("$5");
+	struct file_command *req;
+	struct file_command *command;
+	unsigned int i;
 	register const char *src __asm__("$8") = buffer;
 
 	if (mcRunCmdNo)
@@ -224,9 +224,7 @@ int sceMcWrite(int fd, const char *buffer, int size)
 		return -100;
 	__asm__ volatile("" : "+r"(size) : : "memory");
 	req = &sifParamOrd;
-	__asm__("" : "+r"(req), "+r"(src));
 	small = size <= 16;
-	__asm__("" : "+r"(small));
 	sifParamOrd.fd = fd;
 	if (small) {
 		req->origin = size;
@@ -235,56 +233,45 @@ int sceMcWrite(int fd, const char *buffer, int size)
 		req->size = 0;
 	} else {
 		register int prefix __asm__("$2");
-		register int remaining __asm__("$5");
-		register unsigned int prev __asm__("$4");
-		register unsigned int mask __asm__("$3") = 0xffff0000;
+		int remaining;
+		unsigned int prev;
+		unsigned int mask = 0xffff0000;
 
-		__asm__ volatile("" : "+r"(src));
 		prefix = (unsigned int)src - 1;
-		__asm__("" : "+r"(prefix), "+r"(mask));
 		mask |= 0xfff0;
 		__asm__("" : "+r"(mask), "+r"(src));
 		prev = (unsigned int)src - 16;
 
 		__asm__("" : "+r"(prev));
 		prefix = (prefix & mask) - prev;
-		__asm__("" : "+r"(prefix));
 		remaining = size - prefix;
-		__asm__("" : "+r"(remaining));
 		req->buffer = (void *)(src + prefix);
 		req->size = remaining;
 		__asm__ volatile("" ::: "memory");
 		req->origin = prefix;
 	}
 	{
-		register struct file_command *payload __asm__("$3") = &sifParamOrd;
-		register char *dest __asm__("$7");
-		register unsigned int length __asm__("$2");
+		struct file_command *payload = &sifParamOrd;
+		char *dest;
+		unsigned int length;
 
-		__asm__("" : "+r"(payload));
 		length = payload->origin;
-		__asm__("" : "+r"(length) : : "$5");
 		i = 0;
 		if (length) {
 			__asm__("" : "+r"(payload) : "r"(i));
 			command = payload;
-			__asm__("" : "+r"(command));
 			dest = command->data;
-			__asm__("" : "+r"(dest));
 			do {
 				*(char *)(i + (unsigned int)dest) = src[i];
 				i++;
 				length = command->origin;
-				__asm__("" : "+r"(length));
 				length = i < length;
-				__asm__("" : "+r"(length));
 			} while (length);
 		}
 	}
 	FlushCache(0);
-	__asm__ volatile("" ::: "$9", "memory");
 	{
-		register int *response __asm__("$9");
+		int *response;
 		int result;
 
 		__asm__ volatile("lui %0,%%hi(retval)" : "=r"(response));
@@ -314,13 +301,12 @@ __asm__(".macro sce_client_high reg,addr\n"
 int sceMcSync(int wait, int *cmd, int *out)
 {
 	register int mode __asm__("$16") = wait;
-	register int *command = cmd;
-	register int *result = out;
+	int *command = cmd;
+	int *result = out;
 	register int current __asm__("$3");
 	int busy;
 
 	current = mcRunCmdNo;
-	__asm__("" : "+r"(current));
 	if (!current)
 		return -1;
 	__asm__("" : "+r"(mode), "+r"(command), "+r"(result));
@@ -341,7 +327,6 @@ int sceMcSync(int wait, int *cmd, int *out)
 				delay--;
 			} while (1);
 			delay--;
-			__asm__ volatile("" : : "r"(delay));
 		}
 		busy = 0;
 	}
@@ -532,10 +517,10 @@ __asm__(".macro andi d,s,mask\n.purgem andi\nandi \\d,\\s,\\mask\n"
 
 int sceMcSetFileInfo(int port, int slot, const char *path, const struct file_info *input, int mask)
 {
-	register const struct file_info *info = input;
+	const struct file_info *info = input;
 	register int flags __asm__("$8") = mask;
-	register const char *name;
-	register char *dest;
+	const char *name;
+	char *dest;
 	register struct file_info *buffer __asm__("$3");
 	register struct file_info *target __asm__("$10");
 	/* The EE copies unaligned entries in groups of three doublewords. */
@@ -569,7 +554,7 @@ int sceMcSetFileInfo(int port, int slot, const char *path, const struct file_inf
 		to->last = from->last;
 	}
 	{
-		register int length __asm__("$6");
+		int length;
 
 		__asm__ volatile("" : "+r"(high) : : "$6", "memory");
 		length = 1023;

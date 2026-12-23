@@ -1097,13 +1097,13 @@ TileDoor *mmFindPlug(MmObj *obj, TileDoor *door, int x, int z, int level);
  */
 int mmMakeSeals(MmObj *o) {
     int pos[2];
-    register MmTileDef *t;
-    register int count __asm__("$3");
-    register int i __asm__("$23") = 0;
+    MmTileDef *t;
+    int count;
+    int i = 0;
     register unsigned int bit __asm__("$21") = 1;
     register int seals __asm__("$19") = 0;
     {
-        register int tmp __asm__("$2") = o->x;
+        int tmp = o->x;
         pos[0] = tmp;
         tmp = o->z;
         pos[1] = tmp;
@@ -1112,16 +1112,15 @@ int mmMakeSeals(MmObj *o) {
         count = t->count;
     }
     if (count > 0) {
-        register int bound __asm__("$2");
+        int bound;
         int step = -0x200000;
-        register TileDoor *door __asm__("$18");
-        __asm__("" : "+r"(step));
+        TileDoor *door;
         door = t->doors;
         do {
             register int x __asm__("$16");
             int z, open;
-            register int ox __asm__("$3") = door->x, oz __asm__("$4") = door->z;
-            register int lev __asm__("$5") = door->level;
+            register int ox __asm__("$3") = door->x, oz = door->z;
+            int lev = door->level;
             editlevel = o->level + lev;
             __asm__("" : "+r"(ox), "+r"(oz) : "m"(editlevel));
             ox <<= 21;
@@ -1131,7 +1130,6 @@ int mmMakeSeals(MmObj *o) {
                 x = px + ox;
             }
             oz <<= 21;
-            __asm__("" : "+r"(oz));
             {
                 register int pz __asm__("$2") = pos[1];
                 z = pz + oz;
@@ -1257,7 +1255,7 @@ int mmSaveMapFile(void *buf, int flag) {
     off += sizeof(MapHeader);
     ((volatile MapHeader *)h)->unused = modes;
     {
-        register int ts = *(volatile u16 *)gv_tileset;
+        int ts = *(volatile u16 *)gv_tileset;
         ((volatile MapHeader *)h)->count = count;
         h->tileset = ts;
     }
@@ -1271,7 +1269,6 @@ int mmSaveMapFile(void *buf, int flag) {
             register int kind __asm__("$2") = o->kind;
             MapTile *t = (MapTile *)(base + off);
             register int dx __asm__("$9"), dz __asm__("$5");
-            __asm__("" : "+r"(kind));
             dx = 0;
             dz = 0;
             if (kind == 1) {
@@ -1295,7 +1292,7 @@ int mmSaveMapFile(void *buf, int flag) {
                 }
                 ((u8 *)&t->packed)[1] = o->level;
                 {
-                    register int outZ __asm__("$5") = z + dz;
+                    int outZ = z + dz;
                     ((u8 *)&t->packed)[2] = outZ;
                 }
                 ((u8 *)&t->packed)[3] = o->dir;
@@ -1313,7 +1310,7 @@ int mmSaveMapFile(void *buf, int flag) {
                     register PadBlock *block __asm__("$3") = tilepaddata[t->type];
                     TilePad *pads = block->pads;
                     int n;
-                    register int dir __asm__("$7") = o->dir;
+                    int dir = o->dir;
                     MmItemN *item;
                     item = o->items;
                     __asm__("" : "+r"(block) : "r"(pads));

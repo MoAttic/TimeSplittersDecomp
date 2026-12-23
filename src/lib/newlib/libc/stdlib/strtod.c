@@ -293,9 +293,6 @@ dig_done:
 
 	/* Put digits into bd: true value = bd * 10^e */
 
-	__asm__(""
-		: "=g"(slot0), "=g"(slot1), "=g"(slot2), "=g"(slot3), "=g"(slot4), "=g"(slot5),
-		  "=g"(slot6));
 	bd0 = _s2b(ptr, s0, nd0, nd, y);
 
 	for (;;) {

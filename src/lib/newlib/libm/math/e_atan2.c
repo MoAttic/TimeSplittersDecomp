@@ -31,15 +31,15 @@ static inline double angle(const double *p)
 
 double __ieee754_atan2(double input, double x)
 {
-	register int hx __asm__("$12"), hy __asm__("$9"), ix __asm__("$10"), iy __asm__("$8");
-	register unsigned int lx, ly;
-	register double copy;
+	register int hx, hy __asm__("$9"), ix, iy __asm__("$8");
+	unsigned int lx, ly;
+	double copy;
 	int quadrant;
-	register unsigned int ysign;
+	unsigned int ysign;
 	register int gap __asm__("$2");
 	register double result __asm__("$2");
 	register unsigned int mask __asm__("$3"), temp __asm__("$2");
-	register double z __asm__("$3"), delta __asm__("$5"), pi_value __asm__("$4");
+	double z, delta, pi_value;
 	register unsigned long long lower __asm__("$5");
 	register unsigned int flip __asm__("$4");
 	union { double value; unsigned long long raw; } data;
@@ -62,12 +62,9 @@ double __ieee754_atan2(double input, double x)
 	if (temp > mask)
 		goto nan;
 	temp = -ly;
-	__asm__("" : "+r"(temp));
 	temp = iy | ((ly | temp) >> 31);
-	__asm__("" : "+r"(temp));
 	if (temp > mask) {
 nan:
-		__asm__("" : "+r"(y) : "r"(x) : "$4");
 		return x + y;
 	}
 	temp = (unsigned int)hx - 0x3ff00000;
@@ -87,7 +84,6 @@ nan:
 	temp = ix | lx;
 	if (!temp) {
 		result = angle(&special[1]);
-		__asm__("" : "+r"(result));
 		if (hy < 0)
 			result = angle(&special[2]);
 		return result;
@@ -111,7 +107,6 @@ nan:
 	}
 	if (iy == 0x7ff00000) {
 		result = angle(&special[9]);
-		__asm__("" : "+r"(result));
 		if (hy < 0)
 			result = angle(&special[10]);
 		return result;
@@ -120,7 +115,6 @@ nan:
 	/* Avoid division when the exponent gap already determines the angle. */
 	gap = (iy - ix) >> 20;
 	mask = gap < 61;
-	__asm__("" : "+r"(mask));
 	if (!mask)
 		z = angle(&special[11]);
 	else if (hx < 0 && gap < -60)
@@ -135,12 +129,10 @@ nan:
 		__asm__("dsra %0,%1,32" : "=r"(temp) : "r"(copy) : "$4", "$5");
 		flip = 0x80000000;
 		lower = 0xffffffffULL;
-		__asm__("" : "+r"(flip), "+r"(lower));
 		temp ^= flip;
 		data.value = z;
 		data.raw = (data.raw & lower) | ((unsigned long long)temp << 32);
 		z = data.value;
-		__asm__("" : "+r"(z));
 		return z;
 	case 2:
 		delta = angle(&special[12]);
@@ -148,13 +140,11 @@ nan:
 		result = z - delta;
 		__asm__("" : "+r"(result));
 		pi_value = angle(&special[13]);
-		__asm__("" : "+r"(pi_value), "+r"(result));
 		return pi_value - result;
 	default:
 		delta = angle(&special[14]);
 		__asm__("" : "+r"(delta), "+r"(z));
 		result = z - delta;
-		__asm__("" : "+r"(result));
 		delta = angle(&special[15]);
 		__asm__("" : "+r"(delta), "+r"(result));
 		return result - delta;

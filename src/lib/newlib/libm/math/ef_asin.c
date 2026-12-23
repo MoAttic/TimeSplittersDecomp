@@ -3,13 +3,13 @@
 float __ieee754_asinf(float x)
 {
 	const float half = 1.5707962513e+0f, tail = 7.5497894159e-8f;
-	register int word, magnitude;
+	int word, magnitude;
 	float t, p, q;
-	register float w;
-	register float s;
-	register float r;
+	float w;
+	float s;
+	float r;
 
-	register int raw, bound;
+	int raw, bound;
 	__asm__("mfc1 %0,%1" : "=r"(raw) : "f"(x));
 	__asm__("daddu %0,%1,$0" : "=r"(word) : "r"(raw));
 	__asm__("" : "+r"(word) : : "$2", "$31");
@@ -46,18 +46,16 @@ float __ieee754_asinf(float x)
 		register float angle __asm__("$f1");
 		w = p / q;
 		angle = s * w;
-		__asm__("" : "+f"(angle));
 		angle = s + angle;
-		__asm__("" : "+f"(angle));
 		t = half - (2.0f * angle - tail);
 	} else {
-		register float c __asm__("$f0"), twice __asm__("$f1"), twice_high __asm__("$f2");
-		register float tail_low __asm__("$f3"), sum __asm__("$f4"), base __asm__("$f6");
+		register float c, twice __asm__("$f1"), twice_high;
+		register float tail_low __asm__("$f3"), sum, base;
 
 		/* Split the root and recover the low part from its squared residual. */
 		__asm__ volatile("mfc1 %0,%3\n\tdaddu %1,%0,$0\n\tlui %0,0xffff\n\tori %0,%0,0xf000\n\tand %1,%1,%0\n\tmtc1 %1,%2"
 			: "=r"(raw), "=r"(bound), "=f"(w) : "f"(s));
-#define STEP(dst, expr, next) do { dst = (expr); __asm__ volatile("" : "+f"(dst), "+f"(next)); } while (0)
+#define STEP(dst, expr, next) do { dst = (expr);  } while (0)
 		c = w * w;
 		__asm__ volatile("li.s %0,7.5497894159e-8" : "=f"(tail_low) : "f"(c));
 		__asm__ volatile("li.s %0,7.8539818525e-1" : "=f"(base), "+f"(c), "+f"(s));
@@ -78,7 +76,6 @@ float __ieee754_asinf(float x)
 	__asm__(".align 3" : "+f"(t));
 	if (word > 0)
 		return t;
-	__asm__("" : "+f"(t));
 	return -t;
 }
 

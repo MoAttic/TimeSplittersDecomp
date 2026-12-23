@@ -5,8 +5,8 @@ int isnan(double x)
 		double value;
 		struct { int lo, hi; } word;
 	} a;
-	register unsigned int low;
-	register unsigned int high;
+	unsigned int low;
+	unsigned int high;
 	register unsigned int mask __asm__("$3");
 	register unsigned int neg __asm__("$5");
 	register unsigned int infinity __asm__("$3");
@@ -18,15 +18,12 @@ int isnan(double x)
 	__asm__ volatile("" : "+r"(high));
 	mask = 0x7fffffff;
 	neg = 0U - low;
-	__asm__ volatile("" : "+r"(mask), "+r"(neg));
 	low |= neg;
 	high &= mask;
 	low >>= 31;
-	__asm__ volatile("" : "+r"(low), "+r"(high));
 	infinity = 0x7ff00000;
 	__asm__ volatile("" : "+r"(infinity));
 	high |= low;
 	high = infinity - high;
-	__asm__("" : "+r"(high));
 	return high >> 31;
 }

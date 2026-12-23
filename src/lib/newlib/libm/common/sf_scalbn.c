@@ -7,10 +7,10 @@ float scalbnf(float x, int n)
 	register int stack __asm__("$29");
 	register int word __asm__("$6");
 	register int exponent __asm__("$3");
-	register int mask __asm__("$7");
+	int mask;
 	register int tmp __asm__("$2");
-	register float scaled __asm__("$f1");
-	register float factor __asm__("$f0");
+	float scaled;
+	float factor;
 	register float special __asm__("$f2");
 	const float tiny = 1.0e-30f, huge = 1.0e30f;
 
@@ -23,18 +23,14 @@ float scalbnf(float x, int n)
 	exponent = tmp >> 23;
 	if (!exponent) {
 		tmp = word & 0x7fffffff;
-		__asm__("" : "+r"(tmp));
 		if (!tmp)
 			return arg;
 		__asm__(".align 3");
 		factor = 33554432.0f;
-		__asm__ volatile("" : "+f"(factor), "+r"(arg) : : "$2");
 		scaled = arg;
 		__asm__("" : "+f"(scaled));
 		scaled *= factor;
-		__asm__("" : "+f"(scaled));
 		arg = scaled;
-		__asm__ volatile("" : "+r"(arg) : : "$2");
 		bits.value = arg;
 		word = bits.word;
 		__asm__("" : "+r"(word), "+r"(arg));
@@ -43,7 +39,6 @@ float scalbnf(float x, int n)
 		__asm__ volatile("" : "+r"(exponent) : : "$2");
 		tmp = 0xffff0000;
 		exponent >>= 23;
-		__asm__("" : "+r"(exponent), "+r"(tmp));
 		tmp |= 0x3cb0;
 		exponent -= 25;
 		if (n < tmp)
@@ -77,14 +72,11 @@ float scalbnf(float x, int n)
 	exponent <<= 23;
 	__asm__("" : "+r"(exponent), "+r"(tmp));
 	tmp = word & tmp;
-	__asm__("" : "+r"(tmp));
 	bits.word = tmp | exponent;
 	arg = bits.value;
 	__asm__ volatile("" : "+r"(arg) : : "$f0");
 	factor = 2.98023223876953125e-8f;
-	__asm__("" : "+f"(factor), "+r"(arg));
 	scaled = arg;
-	__asm__("" : "+f"(scaled));
 	factor = scaled * factor;
 	__asm__(".align 3" : "+f"(factor));
 	return factor;

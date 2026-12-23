@@ -211,10 +211,10 @@ int scePadRead(int port, int slot, void *data)
 
 int scePadGetState(int port, int slot)
 {
-	register struct pad_frame *frames;
+	struct pad_frame *frames;
 	struct pad_data *pad;
 	int index;
-	register int second __asm__("$3");
+	int second;
 	register int first __asm__("$4");
 
 	pad = (struct pad_data *)((char *)PadData +
@@ -228,20 +228,18 @@ int scePadGetState(int port, int slot)
 	index = first < second;
 	/* The request query can change the selected frame state. */
 	{
-		register struct pad_frame *p __asm__("$2") =
+		struct pad_frame *p =
 			(struct pad_frame *)((unsigned int)frames + (index << 7));
 		register int state __asm__("$3");
 
-		__asm__("" : "+r"(p));
 		state = p->state;
 		__asm__("" : "+r"(state), "+r"(index));
 		if (state == 6 && scePadGetReqState(port, slot) == 2)
 			return 5;
 	}
 	{
-		register struct pad_frame *p __asm__("$3") =
+		struct pad_frame *p =
 			(struct pad_frame *)((unsigned int)frames + (index << 7));
-		__asm__("" : "+r"(p));
 		return p->state;
 	}
 }

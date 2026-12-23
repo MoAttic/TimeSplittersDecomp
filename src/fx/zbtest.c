@@ -139,7 +139,7 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 	REG64(0x12001040) = 1;
 #else
 	{
-		register volatile GSWord *bus __asm__("$2") = (void *)EE_GS_BUSDIR;
+		volatile GSWord *bus = (void *)EE_GS_BUSDIR;
 		*bus = 1;
 	}
 #endif
@@ -166,18 +166,18 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 	SYNC();
 #ifdef VERSION_US_1_1
 	{
-		register int status __asm__("$5") = 11;
+		int status = 11;
 		li4 = status;
 	}
 #endif
 	{
 #ifdef VERSION_US_1_1
-		register ImageQuad *src __asm__("$2") = (ImageQuad *)initImage;
-		register ImageQuad data __asm__("$4") = *src;
+		ImageQuad *src = (ImageQuad *)initImage;
+		ImageQuad data = *src;
 		*(volatile ImageQuad *)EE_VIF1_FIFO = data;
 #else
 		register GSWord *src __asm__("$3") = initImage;
-		register int dst __asm__("$4") = 0x10005000;
+		int dst = 0x10005000;
 		__asm__ volatile("lq $2,0(%0)\n\tsq $2,0(%1)" : : "r"(src), "r"(dst) : "$2");
 #endif
 	}
@@ -411,9 +411,9 @@ void drawTorch(Torch *t) __asm__("torchGfx");
 void zbtestGfx(void)
 {
     int w, h, i;
-    register int offset = glowtexnum * 40;
-    register GlowTexInfo *base __asm__("$2") = thistexbuf->texinfos;
-    register GlowTexInfo *tex = (GlowTexInfo *)(offset + (int)base);
+    int offset = glowtexnum * 40;
+    GlowTexInfo *base = thistexbuf->texinfos;
+    GlowTexInfo *tex = (GlowTexInfo *)(offset + (int)base);
     w = tex->w;
     h = tex->h;
     dlSelectTextureKick(glowtexnum);
@@ -701,12 +701,12 @@ int zbtestGetVisibleBias(int id, int second, int c)
 	for (i = 0, visible = 0; i < numzbvals[drawptr]; i++) {
 		ZBPoint *p = &zbval[drawptr][i * 9];
 		if (p->tagA == b && p->tagB == c && p->player == a) {
-			register int j;
-			register int z;
+			int j;
+			int z;
 			register int prev __asm__("$2");
 			register int sq __asm__("$5");
-			register int bias __asm__("$9");
-			register int sign __asm__("$4");
+			int bias;
+			int sign;
 			/* Prime the depth comparison before visiting the rest of the samples. */
 			__asm__("lhu %0,18(%5)\n\tli %1,65535\n\tlhu %2,16(%5)\n\tli %3,-1\n\t"
 				".set push\n\t.set arch=r5900\n\tmult %4,%0,%0\n\t.set pop"

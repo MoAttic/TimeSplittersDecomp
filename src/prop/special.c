@@ -463,9 +463,9 @@ void vtxlistWaterxyzPre(int index, SpecialProp *p) {
     SpecialObModel *model = p->ob->model;
     WaterPart *part = (WaterPart *)model - model->numparts;
     register WaterGroup *src __asm__("$2");
-    register WaterGroup *group __asm__("$4");
+    WaterGroup *group;
     register int length __asm__("$3");
-    register float (*points)[3];
+    float (*points)[3];
     int kind = p->id - 315;
     int count = 0;
     WaterParameters periodX = waterPeriodTable;
@@ -480,8 +480,8 @@ void vtxlistWaterxyzPre(int index, SpecialProp *p) {
     WaterParameters maxZ = waterMaxZTable;
     float width = maxX.values[kind] - minX.values[kind];
     float depth = maxZ.values[kind] - minZ.values[kind];
-    register float (*vertex)[3];
-    register int i __asm__("$17");
+    float (*vertex)[3];
+    int i;
 
     waterperiodx = periodX.values[kind];
     waterperiodz = periodZ.values[kind];
@@ -761,33 +761,30 @@ void reflectionsPropTick(SpecialProp *p) {
     allocateOverrideChunk(p, 0, 1, 1);
     override = getOverrideChunk(p, 0, 1, 1, &count);
     if (override != 0) {
-        register int length __asm__("$9") = count;
+        int length = count;
         float (*destination)[3] = override;
         const float (*source)[3] = part->positions;
-        register int frame;
-        register unsigned int sineBase;
-        register int more;
+        int frame;
+        unsigned int sineBase;
+        int more;
         register int i __asm__("$7");
-        __asm__("" : "+r"(length));
         i = 0;
         if (length > 0) {
-            __asm__("" : "+r"(i));
             frame = gameframe;
-            __asm__("" : "+r"(frame));
             __asm__("lui %0,%%hi(g_SinTable)" : "=r"(sineBase) : "r"(frame));
             do {
                 register const float *sineTable __asm__("$3");
                 register float framePhase __asm__("$f4");
                 register float rate __asm__("$f2");
-                register float yPhase __asm__("$f0");
-                register float yScale __asm__("$f8");
+                float yPhase;
+                float yScale;
                 register float xOffset __asm__("$f1");
-                register float zRate __asm__("$f2");
-                register float phaseScale __asm__("$f6");
-                register float rounding __asm__("$f7");
+                float zRate;
+                float phaseScale;
+                float rounding;
                 register float xAmplitude __asm__("$f5");
-                register float x __asm__("$f3");
-                register float zAmplitude __asm__("$f9");
+                float x;
+                float zAmplitude;
                 int xIndex, zIndex;
 
                 __asm__("" : "+r"(frame));
@@ -812,7 +809,6 @@ void reflectionsPropTick(SpecialProp *p) {
                 yPhase += xOffset;
                 __asm__("lwc1 %0,%2" : "=f"(zAmplitude), "+f"(framePhase) : "m"(reflectionZAmplitude), "f"(yPhase));
                 framePhase *= zRate;
-                __asm__("" : "+f"(phaseScale), "+f"(xAmplitude), "+f"(zAmplitude), "+f"(x), "+f"(yPhase));
                 xIndex = (int)(yPhase * phaseScale + rounding) & 2047;
                 (*destination)[0] = x + sineTable[xIndex] * xAmplitude;
                 (*destination)[1] = (*source)[1];
@@ -1305,7 +1301,7 @@ void matrixRotZXY(float *matrix, float x, float y, float z);
 void lanternPropTick(SpecialProp *p) {
     float wind[3];
     float *data = (float *)p->data;
-    register int frame __asm__("$18") = 0;
+    int frame = 0;
     float windScale;
     const float *angles;
 
@@ -1320,9 +1316,9 @@ void lanternPropTick(SpecialProp *p) {
     data[7] += wind[2] * windScale * updateframesf;
     if (updateframesi > 0) {
         register float stiffness __asm__("$f22") = 3.0f;
-        register float damping = lanternDamping;
+        float damping = lanternDamping;
         register float limit __asm__("$f20") = 80.0f;
-        register int moreFrames __asm__("$2");
+        int moreFrames;
 
         do {
             swingProp(p, 0, stiffness, damping, limit);
@@ -1345,7 +1341,7 @@ void chandelierPropTick(SpecialProp *p) {
     float *data = (float *)p->data;
     float windScale;
     float frameDelta;
-    register int frame __asm__("$18") = 0;
+    int frame = 0;
     const float *angles;
 
     weatherGetWindAtPosition(&p->x, p->room, wind);
@@ -1355,10 +1351,10 @@ void chandelierPropTick(SpecialProp *p) {
     data[6] += wind[1] * windScale * frameDelta;
     data[7] += wind[2] * windScale * frameDelta;
     if (updateframesi > 0) {
-        register float stiffness __asm__("$f22") = chandelierStiffness;
-        register float damping = chandelierDamping;
+        float stiffness = chandelierStiffness;
+        float damping = chandelierDamping;
         register float limit __asm__("$f20") = 80.0f;
-        register int moreFrames __asm__("$2");
+        int moreFrames;
 
         do {
             swingProp(p, 0, stiffness, damping, limit);
@@ -1725,17 +1721,16 @@ void greenthingPropTick(SpecialProp *p) {
     register float (*destination)[3] __asm__("$17");
     void *override;
     int count;
-    register int i __asm__("$18");
+    int i;
 
-    __asm__("" : "+r"(model), "+r"(partBytes));
     part = (const SpecialModelPart *)((const unsigned char *)model - partBytes);
     __asm__("" : "+r"(part));
     allocateOverrideChunk(p, 0, 1, 1);
     override = getOverrideChunk(p, 0, 1, 1, &count);
     if (override != 0) {
-        register const float (*source)[3] __asm__("$16") = part->positions;
+        const float (*source)[3] = part->positions;
         register int more __asm__("$4");
-        register unsigned int sineBase __asm__("$19");
+        unsigned int sineBase;
         destination = override;
         __asm__("" : "+r"(source), "+r"(destination));
         if (count <= 0) {
@@ -1747,16 +1742,16 @@ void greenthingPropTick(SpecialProp *p) {
             float x = (*source)[0];
             float z = (*source)[2];
             float radius = sqrtf(x * x + z * z);
-            register float phase __asm__("$f0");
+            float phase;
             float sinusoid;
-            register float timePhase __asm__("$f1");
-            register float rate __asm__("$f2");
-            register float displacement __asm__("$f2");
+            float timePhase;
+            float rate;
+            float displacement;
             register float y __asm__("$f3");
             register float scale __asm__("$f4");
             register float rounding __asm__("$f5");
-            register float amplitude __asm__("$f6");
-            register const float *sineTable __asm__("$3");
+            float amplitude;
+            const float *sineTable;
             int index;
 
             timePhase = (float)gameframe;
@@ -1780,7 +1775,6 @@ void greenthingPropTick(SpecialProp *p) {
             __asm__("" : "+r"(source) : "f"(displacement));
             source++;
             __asm__("" : "+f"(scale), "+f"(rounding), "+f"(amplitude) : "r"(source));
-            __asm__("" : "+f"(y), "+f"(displacement));
             index = (int)(phase * scale + rounding) & 2047;
             sinusoid = sineTable[index];
             (*destination)[2] = z;
@@ -1806,15 +1800,15 @@ void waterfallPropTick(SpecialProp *p, int mode) {
     float (*destination)[4];
     int count;
 #ifdef VERSION_US_1_1
-    register float speed __asm__("$f20");
+    float speed;
 #else
     register float speed __asm__("$f2");
 #endif
-    register float frames;
-    register float current;
-    register float increment __asm__("$f0");
+    float frames;
+    float current;
+    float increment;
     register float wrap __asm__("$f2");
-    register float nextScroll __asm__("$f0");
+    float nextScroll;
 
     allocateOverrideChunk(p, 0, 1, 2);
     destination = getOverrideChunk(p, 0, 1, 2, &count);
@@ -1841,7 +1835,7 @@ void waterfallPropTick(SpecialProp *p, int mode) {
         goto slow;
     }
     /* The dispatcher supplies modes 0 and 1. Keep the original fallback register. */
-    __asm__ ("" : "=f" (speed));
+;
     current = data[10];
     goto scroll;
 fast:
@@ -1856,7 +1850,6 @@ loadScroll:
     frames = updateframesf;
     if (mode == 0) {
         speed = fastWaterfallScroll;
-        __asm__ ("" : "+f" (speed) : "f" (frames));
     }
 #endif
     current = data[10];
@@ -1870,14 +1863,11 @@ scroll:
     __asm__ ("li.s %0,1.0" : "=f" (wrap) : "f" (increment));
 #else
     wrap = 1.0f;
-    __asm__ ("" : "+f" (wrap) : "f" (increment));
 #endif
     nextScroll = current + increment;
-    __asm__ ("" : "+f" (nextScroll));
     data[10] = nextScroll;
     if (nextScroll > wrap) {
         nextScroll -= wrap;
-        __asm__ ("" : "+f" (nextScroll));
         data[10] = nextScroll;
     }
 }

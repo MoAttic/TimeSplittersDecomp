@@ -11,8 +11,8 @@ int __ieee754_rem_pio2f(float x, float *out)
 	register int raw __asm__("$2");
 	register int mask __asm__("$3");
 	register float *ptr __asm__("$4") = out;
-	register float *y __asm__("$17");
-	register int word __asm__("$18");
+	float *y;
+	int word;
 	int magnitude, n, exponent, count;
 
 	__asm__("" : "+r"(ptr) : : "$17");
@@ -70,20 +70,16 @@ int __ieee754_rem_pio2f(float x, float *out)
 		if (n < 32 && (magnitude & 0xffffff00) != npio2_hw[n - 1])
 			y[0] = r - w;
 		else {
-			register int exponent __asm__("$4");
+			int exponent;
 			register int diff __asm__("$3");
-			__asm__("sra %0,%1,23" : "=r"(exponent) : "r"(magnitude));
+			exponent = magnitude >> 23;
 			bits.value = r - w;
 			raw = bits.word;
-			__asm__("" : "+r"(raw));
 			*(unsigned int *)y = raw;
 			__asm__ volatile("" ::: "memory");
 			diff = (unsigned)raw >> 23;
-			__asm__("" : "+r"(diff));
 			diff = exponent - (diff & 255);
-			__asm__("" : "+r"(diff));
 			raw = diff < 9;
-			__asm__("" : "+r"(raw));
 			if (!raw) {
 				t = r;
 				w = fn * second;
@@ -91,15 +87,11 @@ int __ieee754_rem_pio2f(float x, float *out)
 				w = fn * second_tail - ((t - r) - w);
 				bits.value = r - w;
 				raw = bits.word;
-				__asm__("" : "+r"(raw));
 				*(unsigned int *)y = raw;
 				__asm__ volatile("" ::: "memory");
 				diff = (unsigned)raw >> 23;
-				__asm__("" : "+r"(diff));
 				diff = exponent - (diff & 255);
-				__asm__("" : "+r"(diff));
 				raw = diff < 26;
-				__asm__("" : "+r"(raw));
 				if (!raw) {
 					t = r;
 					w = fn * third;
@@ -123,7 +115,6 @@ int __ieee754_rem_pio2f(float x, float *out)
 		}
 		{
 			register int power __asm__("$3") = magnitude >> 23;
-			__asm__("" : "+r"(power));
 			exponent = power - 134;
 		}
 		magnitude -= exponent << 23;
@@ -131,10 +122,9 @@ int __ieee754_rem_pio2f(float x, float *out)
 		z = bits.value;
 		__asm__ volatile("" : "+f"(z) : : "$4", "$f2", "$3");
 		{
-			register float radix __asm__("$f2") = 256.0f;
+			float radix = 256.0f;
 			register int remaining __asm__("$3") = 1;
-			register float *next __asm__("$4") = chunks;
-			__asm__("" : "+f"(radix), "+r"(remaining), "+r"(next));
+			float *next = chunks;
 			do {
 				*next = (float)(int)z;
 				z = (z - *next++) * radix;

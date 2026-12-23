@@ -247,11 +247,11 @@ void propRestart(void) {
  * @note Quirk: pins registers to match the original.
  */
 void propReset(void) {
-    register unsigned int initialized __asm__("$3");
+    register unsigned int initialized;
     register unsigned char *gfx __asm__("$2");
     PropOrigBounds *bounds;
     unsigned int relocated;
-    register int i __asm__("$4");
+    register int i;
 
     max_props = lvlevelnum == 102 ? 20 : 300;
     levelprops = memAlloc(max_props * sizeof(*levelprops), 1);
@@ -410,8 +410,8 @@ void propCalculateWalls(Prop *p, int animated) {
     float b[4];
     PropWallData **walls;
     int *parts;
-    register PropWallData *source __asm__("$16");
-    register PropWallData *wall __asm__("$17");
+    PropWallData *source;
+    PropWallData *wall;
     register float minY __asm__("$f22") = propWallMin[0];
     register float maxY __asm__("$f21") = propWallMax[0];
     float height;
@@ -839,7 +839,7 @@ void propAllocateWallsFloors(Prop *p) {
     }
     {
         int extra;
-        __asm__("addiu %0,%1,2" : "=r" (extra) : "r" (numFloors));
+        extra = numFloors + 2;
         data = propAllocWallMem((numWalls + extra) * sizeof(void *)
                 + numWalls * sizeof(PropWallData) + numFloors * sizeof(PropFloor) + vertices * sizeof(float[3]));
     }
@@ -853,7 +853,7 @@ void propAllocateWallsFloors(Prop *p) {
     }
     ((PropWall **)p->wallList)[numWalls] = 0;
     for (i = 0; i < numFloors; i++) {
-        register PropFloor **to __asm__("$2") = (PropFloor **)(i * 4 + p->floorList);
+        register PropFloor **to = (PropFloor **)(i * 4 + p->floorList);
         register PropFloor **from __asm__("$3") = (PropFloor **)(i * 4 + (int)bounds->floors);
         register PropFloor *floor __asm__("$4");
         __asm__("lw %0,0(%2)\n\tsw %3,0(%4)"
@@ -1015,7 +1015,7 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
 Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
     register int id __asm__("$16") = propId;
     Prop *p = 0;
-    register float x __asm__("$f22") = xArg;
+    register float x = xArg;
     register float y __asm__("$f23") = yArg;
     register float z __asm__("$f21") = zArg;
     PropDef *def;
@@ -1197,7 +1197,7 @@ allocated:
         PropObModel *model = ob->model;
         int count = model->numparts;
         PropPart *parts = (PropPart *)model - count;
-        register int j __asm__("$5");
+        register int j;
         for (j = 0; j < count; j++) {
             PropPartTypes *types = ((PropObAnim *)ob)->partTypes;
             unsigned int type = types->partTypes[j] - 8;
@@ -1246,7 +1246,7 @@ void controlActivate(Prop *p);
  */
 void initDamagedProps(Prop *p) {
     register ObInstance *ob __asm__("$5");
-    register unsigned int flags __asm__("$4");
+    register unsigned int flags;
     register unsigned short obFlags __asm__("$3");
     register void (*damage)(void) __asm__("$2");
     register unsigned int gunFlags __asm__("$2");
@@ -1338,7 +1338,7 @@ createGun:
         return;
     case 287: {
         register void (*activate)(Prop *) __asm__("$4") = controlActivate;
-        register unsigned int controlFlags __asm__("$3");
+        register unsigned int controlFlags;
         register unsigned short controlObFlags __asm__("$2");
         volatile Prop *control = p;
         ob = p->ob;
@@ -1945,10 +1945,10 @@ __asm__(".macro mtc1 source, destination\n"
 void propUpdate(Prop *p) {
     float x = p->pos[0];
     register float y __asm__("$f4");
-    register float z __asm__("$f3");
+    register float z;
     register float pitch __asm__("$f0");
     register float yaw __asm__("$f1");
-    register float rollOffset __asm__("$f2");
+    register float rollOffset;
     unsigned int flags;
     volatile Prop *cached = p;
 
@@ -1964,7 +1964,6 @@ void propUpdate(Prop *p) {
         goto updateRooms;
     }
     z = p->pos[2];
-    __asm__("" : "+f"(z));
     if (z != p->previousPos[2] || p->yaw != p->previousYaw || p->numRooms == 0) {
 updateRooms:
         propCalcRooms(p);
@@ -1982,7 +1981,7 @@ readPosition:
         register float dz __asm__("$f2");
         register float xSquare __asm__("$f12");
         register float ySquare __asm__("$f3");
-        register float zSquare __asm__("$f0");
+        register float zSquare;
         float savedX, savedY, savedZ;
         float previousX = p->previousPos[0];
         float previousY = p->previousPos[1];
@@ -2009,9 +2008,7 @@ readPosition:
         delta[2] = dz;
         __asm__("" : "+f"(xSquare), "+f"(ySquare) : "m"(delta[2]));
         xSquare += ySquare;
-        __asm__("" : "+f"(xSquare));
         fptodp(xSquare + zSquare);
-        __asm__("" : "+m"(delta));
         savedX = delta[0];
         savedY = delta[1];
         savedZ = delta[2];
@@ -2023,7 +2020,6 @@ readPosition:
         __asm__("" : "+f"(x) : : "memory");
         y = p->pos[1];
         z = p->pos[2];
-        __asm__("" : "+f"(y), "+f"(z));
     }
     pitch = p->pitch;
     yaw = p->yaw;
@@ -4296,8 +4292,8 @@ Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
  * @param thrown Receives whether it was thrown.
  */
 void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
-    register PdChr *chr __asm__("$22") = chrArg;
-    register int numVisible __asm__("$21");
+    PdChr *chr = chrArg;
+    int numVisible;
     Prop *parent = (Prop *)p->attached->chr;
     PdData *data;
     float delta[3];
@@ -4329,7 +4325,7 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
                 case 25:
                     break;
                 default: {
-                    register int off __asm__("$2") = id * 400;
+                    int off = id * 400;
                     register char *table __asm__("$3") = (char *)guns;
                     int type;
                     int ammo;
@@ -4337,7 +4333,7 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
                     __asm__("addu %0,%0,%1" : "+r" (table) : "r" (off));
                     type = ((PdGun *)table)->ammoType;
                     {
-                        register char *slot __asm__("$2");
+                        char *slot;
 
                         __asm__("sll %0,%1,2\n\taddu %0,%2,%0" : "=&r" (slot) : "r" (type), "r" (chr));
                         ammo = *(int *)(slot + 620);
@@ -4550,7 +4546,7 @@ void propTickBefore(void) {
         void *ob = p->ob;
         float matrix[4][4];
         float centre[3];
-        register float yaw __asm__("$f1");
+        float yaw;
         int type;
 
         if (!(p->flags10 & 0x80000100)) {
@@ -4638,7 +4634,7 @@ rotate:
         __asm__ volatile("");
         {
             register float angle __asm__("$f12") = propTickPi;
-            register float half __asm__("$f0") = 180.0f;
+            float half = 180.0f;
 
             angle = yaw * angle;
             matrixRotY(matrix, angle / half);
@@ -5294,11 +5290,11 @@ float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radiu
             }
         }
         if (best < propWallFar[0]) {
-            register float n1 __asm__("$f1") = wallNormal[1];
+            register float n1 = wallNormal[1];
             float push = best + 0.02f;
             float len;
-            register float x __asm__("$f3") = pos[0];
-            register float y __asm__("$f4") = pos[1];
+            register float x = pos[0];
+            register float y = pos[1];
             register float n0 __asm__("$f5") = wallNormal[0];
 
             v[0] = x + push * n0;
@@ -5322,7 +5318,6 @@ float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radiu
         }
         return 1.0f;
     }
-    __asm__("" : : "r" (box), "r" (out));
     frac = 1.0f;
     moveTestWall(p->wallList, 0, box, pos, radius, height, dir, &frac, wallNormal, out, hitNormal);
     if (normal) {

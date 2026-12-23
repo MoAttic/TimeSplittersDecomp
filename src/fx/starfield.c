@@ -40,11 +40,11 @@ void setStar(int i)
 void starfieldRestart(void)
 {
 	int i;
-	register int offset;
-	register float *x;
-	register float *y;
+	int offset;
+	float *x;
+	float *y;
 	register Fire *base __asm__("$22");
-	register unsigned int divisor;
+	unsigned int divisor;
 	if (lvlevelnum != 17)
 		return;
 	starfieldtexnum = preloadGetTexName(starfield_tex1)->loaded;
@@ -57,8 +57,8 @@ void starfieldRestart(void)
 		stars[i].dy = newrnd() * 2.3283064e-10f;
 	}
 	{
-		register const float *start;
-		register int h1;
+		const float *start;
+		int h1;
 		register int h2 __asm__("$3");
 		/* Keep the two address loads interleaved as in the EE build. */
 		__asm__("lui %0,%%hi(spacefires)\n\tlui %1,%%hi(spacefirestart)\n\taddiu %2,%0,%%lo(spacefires)"
@@ -69,15 +69,15 @@ void starfieldRestart(void)
 		y = &base[0].v[1];
 		x = &base[0].v[0];
 		do {
-			register unsigned int r __asm__("$17");
-			register unsigned int g __asm__("$16");
+			unsigned int r;
+			unsigned int g;
 			unsigned int b;
 			*x = start[0] + newrnd() * 2.3283064e-10f * 4.0f;
 			{
 				unsigned int value = newrnd();
-				register const float *origin __asm__("$5");
-				register float *out __asm__("$4");
-				register Fire *entry __asm__("$2");
+				const float *origin;
+				float *out;
+				Fire *entry;
 				float yy, z;
 
 				/* Leave the branch delay slot for the origin address. */
@@ -91,7 +91,7 @@ void starfieldRestart(void)
 			}
 			{
 				unsigned int val = newrnd();
-				register float *out __asm__("$4") = &y[3];
+				float *out = &y[3];
 				*out = (val * 2.3283064e-10f + 0.1f) * 0.01f;
 			}
 			__asm__("" : "=r"(base) : "0"(base));
@@ -99,20 +99,20 @@ void starfieldRestart(void)
 			g = newrnd();
 			b = newrnd();
 			{
-				register Fire *entry __asm__("$6") = (Fire *)((char *)base + offset);
+				Fire *entry = (Fire *)((char *)base + offset);
 				entry->data.col =
 					((r % divisor + 100) << 16) + ((g % divisor + 50) << 8) + (b % divisor + 50);
 			}
 			{
 				unsigned int val = newrnd();
-				register float *out __asm__("$4") = &y[2];
+				float *out = &y[2];
 				*out = val * 2.3283064e-10f;
 			}
 			x += 6;
 			offset += 24;
 			y += 6;
 			{
-				register int more __asm__("$2") = (int)x < (int)(base + 50);
+				int more = (int)x < (int)(base + 50);
 				if (!more)
 					break;
 			}
@@ -439,19 +439,19 @@ void starfieldGfx(void)
 		register Star *base __asm__("$18") = stars;
 		register float one __asm__("$f20") = 1;
 		register float zero __asm__("$f21") = 0;
-		register float radius __asm__("$f22") = 150;
-		register float distance __asm__("$f23") = 88;
+		float radius = 150;
+		float distance = 88;
 		register int idx __asm__("$16") = 0;
 		register unsigned int *tint __asm__("$19") = col;
-		register char *speed __asm__("$23") = (char *)&base->dz;
-		register Star *position __asm__("$22") = base;
+		char *speed = (char *)&base->dz;
+		Star *position = base;
 		register int offset __asm__("$17") = 0;
 
 		origin = starOrigin11;
 		visible = 1;
 		for (; idx < 200; idx++, tint++, speed += sizeof(Star), position++, offset += sizeof(Star)) {
-			register Star *star __asm__("$3") = (Star *)(offset + (char *)base);
-			register float *ages __asm__("$2") = &base->dy;
+			Star *star = (Star *)(offset + (char *)base);
+			float *ages = &base->dy;
 			float *dy = (float *)(offset + (char *)ages);
 			register float age __asm__("$f4") = *dy;
 			register float zbase __asm__("$f6") = -100.0f;
@@ -473,7 +473,7 @@ void starfieldGfx(void)
 	}
 
 	if (isroomvisible(47)) {
-		register float depth47 __asm__("$f24") = 100;
+		float depth47 = 100;
 
 		origin = starOrigin47;
 		visible = 1;
@@ -506,7 +506,7 @@ void starfieldGfx(void)
 	}
 
 	if (isroomvisible(16)) {
-		register float depth16 __asm__("$f21") = 300;
+		float depth16 = 300;
 
 		origin = starOrigin16;
 		visible = 1;
@@ -527,7 +527,6 @@ void starfieldGfx(void)
 		}
 	}
 
-	__asm__("" : : "m"(origin));
 	if (visible) {
 		zb = dlSetZB(2);
 		dlSelectTextureKick(starfieldtexnum);

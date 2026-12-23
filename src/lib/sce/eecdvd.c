@@ -35,11 +35,11 @@ __asm__(".macro beq a,b,target\n.purgem beq\nbeq \\a,\\b,1f\n"
 
 void cd_callback(void *arg)
 {
-	register unsigned int high;
-	register unsigned int tmp;
+	unsigned int high;
+	unsigned int tmp;
 	register int number __asm__("$2");
-	register int *target;
-	register int init __asm__("$3");
+	int *target;
+	int init;
 	register int *seq __asm__("$4");
 
 	__asm__("lui %0,%%hi(sceCdCbfunc_num)" : "=r"(tmp));
@@ -52,7 +52,6 @@ void cd_callback(void *arg)
 	__asm__ volatile("lw %0,%%lo(sceCdCbfunc_num)(%1)" : "=r"(number) : "r"(tmp) : "memory");
 	__asm__ volatile("sw %0,%%lo(sceCdCbfunc_number)(%1)" : : "r"(number), "r"(target) : "memory");
 	__asm__ volatile("lw %0,%%lo(Init_seq)(%1)" : "=r"(init) : "r"(seq) : "memory");
-	__asm__("" : "+r"(init));
 	if (init) {
 		__asm__ volatile("lw %0,%%lo(sceCdCbfunc_num)(%1)" : "=r"(init) : "r"(high) : "memory");
 		if (init != 11)
@@ -74,14 +73,14 @@ __asm__("callbackText = syncText - 408");
 
 void _Cdvd_cbLoop(void)
 {
-	register int exitCommand;
+	int exitCommand;
 	register int debugPage __asm__("$23");
-	register int textPage;
-	register int logPage __asm__("$21");
+	int textPage;
+	int logPage;
 	register int powerCommand __asm__("$20");
-	register int busyPage __asm__("$19");
+	int busyPage;
 	register int numberPage __asm__("$18");
-	register unsigned int page __asm__("$2");
+	unsigned int page;
 
 	exitCommand = 1;
 	__asm__("lui %0,%%hi(CD_debug)" : "=r"(debugPage));
@@ -92,12 +91,12 @@ void _Cdvd_cbLoop(void)
 	__asm__("lui %0,%%hi(sceCdCbfunc_number)" : "=r"(numberPage));
 	__asm__ volatile("lui %0,%%hi(cb_semid)" : "=r"(page));
 	for (;;) {
-		register callback func __asm__("$3");
-		register unsigned int funcPage __asm__("$16");
-		register unsigned int argPage __asm__("$17");
-		register int sem __asm__("$4");
-		register int command __asm__("$3");
-		register int arg __asm__("$4");
+		callback func;
+		unsigned int funcPage;
+		unsigned int argPage;
+		int sem;
+		int command;
+		int arg;
 		register int number __asm__("$2");
 
 		__asm__("lw %0,%%lo(cb_semid)(%1)" : "=r"(sem) : "r"(page) : "memory");
@@ -115,7 +114,7 @@ void _Cdvd_cbLoop(void)
 			__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(number) : "r"(debugPage) : "memory");
 		}
 		if (number > 0) {
-			register int value __asm__("$6");
+			int value;
 			register const char *format __asm__("$4");
 			register callback logged __asm__("$5");
 
@@ -181,12 +180,12 @@ struct read_edges {
 void cd_read_intr(void *arg)
 {
 	struct read_edges *edges = (struct read_edges *)((unsigned int)arg | 0x20000000);
-	register char *dst;
+	char *dst;
 	int i;
-	register unsigned int high;
+	unsigned int high;
 	register char *src __asm__("$8");
 	register char *base __asm__("$2");
-	register int count;
+	int count;
 	register void *callback_id __asm__("$4");
 
 	count = edges->first_size;
@@ -197,7 +196,6 @@ void cd_read_intr(void *arg)
 		".macro blez check,end\n.purgem blez\nblez \\check,\\end\n"
 		"addu \\dst,\\base,\\offset\n.endm\n.endm\n.endm"
 		: "=r"(high) : "r"(count));
-	__asm__("" : : "r"(count));
 	if (count > 0) {
 		dst = edges->first_dest;
 		base = edges->first;
@@ -211,7 +209,6 @@ void cd_read_intr(void *arg)
 		".macro blez size,target\n.purgem blez\nblez \\size,\\target\n"
 		"daddu \\d,\\s,\\z\n.endm\n.endm");
 	count = edges->last_size;
-	__asm__("" : : "r"(count));
 	if (count > 0) {
 		dst = edges->last_dest;
 		base = edges->last;
@@ -265,7 +262,7 @@ void cmd_sem_init(void)
 
 void cdvd_exit(void)
 {
-	register unsigned int high __asm__("$16");
+	unsigned int high;
 	int thread = *(volatile int *)&cb_thid;
 
 	__asm__("lui %0,%%hi(cb_semid)" : "=r"(high));
@@ -347,11 +344,11 @@ int PowerOffCB(void)
 {
 	register int delay __asm__("$2");
 	int retries;
-	register char *client __asm__("$16");
+	char *client;
 	int result;
-	register unsigned int high __asm__("$19");
-	register unsigned int tmp __asm__("$3");
-	register int bound __asm__("$2");
+	unsigned int high;
+	unsigned int tmp;
+	int bound;
 
 	sceSifInitRpc(0);
 	__asm__("lui %0,%%hi(_icmd_bind)" : "=r"(tmp));
@@ -381,8 +378,7 @@ int PowerOffCB(void)
 	func_num = 11;
 	result = sceSifCallRpc(icmdcd, 1, 1, 0, 0, 0, 0, cd_callback, &func_num);
 	{
-		register int failed __asm__("$3") = -1;
-		__asm__("" : "+r"(failed));
+		int failed = -1;
 		return failed < result;
 	}
 }
@@ -424,27 +420,27 @@ int sceCdSearchFile(struct cd_file *out, const char *name)
 {
 	register int delay __asm__("$2");
 	int result;
-	register int i __asm__("$5");
-	register char *chars __asm__("$6");
+	int i;
+	char *chars;
 	register struct search_request *dest __asm__("$4");
-	register struct search_request *last __asm__("$2");
-	register unsigned int clientPage __asm__("$20");
-	register unsigned int requestPage __asm__("$17");
+	struct search_request *last;
+	unsigned int clientPage;
+	unsigned int requestPage;
 	register struct search_request *request __asm__("$16");
 	register char *rpc __asm__("$4");
 	register unsigned int debugPage __asm__("$19");
-	register unsigned int resultPage __asm__("$23");
+	unsigned int resultPage;
 	register int *reply __asm__("$9");
-	register int debug __asm__("$2");
+	int debug;
 	register int *data __asm__("$2");
 	register struct cd_file *file __asm__("$21") = out;
 	register const char *path __asm__("$18") = name;
 	register unsigned int semBase __asm__("$16");
-	register unsigned int semPage __asm__("$30");
-	register unsigned int bindPage __asm__("$22");
-	register int id __asm__("$4");
-	register int current __asm__("$3");
-	register unsigned int page __asm__("$2");
+	unsigned int semPage;
+	unsigned int bindPage;
+	int id;
+	int current;
+	unsigned int page;
 	register char *client __asm__("$16");
 
 	__asm__("lui %0,%%hi(ncmd_semid)" : "=r"(semBase));
@@ -481,7 +477,7 @@ int sceCdSearchFile(struct cd_file *out, const char *name)
 			if (sceSifBindRpc(client, 0x80000597, 0) < 0) {
 				__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(debug) : "r"(debugPage) : "memory");
 				if (debug > 0) {
-					register const char *msg __asm__("$4");
+					const char *msg;
 					__asm__ volatile("lui %0,%%hi(searchError)" : "=r"(msg));
 					__asm__("addiu %0,%1,%%lo(searchError)" : "=r"(msg) : "r"(msg));
 					printf(msg);
@@ -508,7 +504,6 @@ int sceCdSearchFile(struct cd_file *out, const char *name)
 		chars = dest->path;
 		__asm__ volatile(".macro path_add\n.macro addu dst,a,b\n.purgem addu\n.ifc \\dst,$4\naddu \\dst,\\b,\\a\n"
 			".else\naddu \\dst,\\a,\\b\npath_add\n.endif\n.endm\n.endm\npath_add");
-		__asm__("" : "+r"(chars));
 		do {
 			i++;
 		} while (i < 256 && (*(i + chars) = path[i]));
@@ -595,8 +590,8 @@ int ncmd_prechk(int command)
 	register int delay __asm__("$2");
 	int poll;
 	unsigned int high;
-	register unsigned int temp;
-	register int bound __asm__("$2");
+	unsigned int temp;
+	int bound;
 
 	cmd_sem_init();
 	{
@@ -615,7 +610,6 @@ int ncmd_prechk(int command)
 		SignalSema(ncmd_semid);
 		return 0;
 	}
-	__asm__ volatile("" ::: "memory");
 	sceSifInitRpc(0);
 	__asm__("lui %0,%%hi(_rd_bind)" : "=r"(temp));
 	__asm__("lw %0,%%lo(_rd_bind)(%1)" : "=r"(bound) : "r"(temp) : "memory");
@@ -693,34 +687,34 @@ __asm__(".macro daddu mode,a,z\n.purgem daddu\ndaddu \\mode,\\a,\\z\n"
 int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 {
 	register unsigned int next __asm__("$2");
-	register int groups __asm__("$3");
-	register unsigned int *first __asm__("$4");
-	register unsigned int *second __asm__("$3");
-	register unsigned int *third __asm__("$2");
-	register unsigned int stop __asm__("$6");
-	register unsigned int addr __asm__("$5");
+	int groups;
+	unsigned int *first;
+	unsigned int *second;
+	unsigned int *third;
+	unsigned int stop;
+	unsigned int addr;
 	register int i __asm__("$17");
-	register int end __asm__("$19");
-	register int bytes __asm__("$18");
+	int end;
+	int bytes;
 	register struct read_mode *mode __asm__("$18") = source;
-	register unsigned int *entry __asm__("$16");
-	register unsigned int debugPage __asm__("$21");
+	unsigned int *entry;
+	unsigned int debugPage;
 	register unsigned int page __asm__("$3");
-	register int debug __asm__("$2");
+	int debug;
 	register unsigned int *input __asm__("$16") = blocks;
 	register unsigned int *dest __asm__("$5");
 	register unsigned int word __asm__("$4");
-	register unsigned int requestPage __asm__("$22");
-	register unsigned int positionPage __asm__("$23");
-	register unsigned int callbackPage __asm__("$30");
+	unsigned int requestPage;
+	unsigned int positionPage;
+	unsigned int callbackPage;
 	register struct chain_request *args __asm__("$5");
 	register struct chain_request *send __asm__("$16");
 	register unsigned int *position __asm__("$7");
 
-	register unsigned int semPage __asm__("$5");
-	register char *client __asm__("$4");
-	register void (*callback)(void *) __asm__("$11");
-	register void *arg __asm__("$3");
+	unsigned int semPage;
+	char *client;
+	void (*callback)(void *);
+	void *arg;
 
 	__asm__("" : "+r"(input));
 	if (sceCdNcmdDiskReady() == 6)
@@ -751,7 +745,6 @@ int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 			if (i >= 192)
 				break;
 			next = *input;
-			__asm__("" : "+r"(next));
 			word = next;
 		} while (next != 0xffffffffU);
 	}
@@ -762,40 +755,28 @@ int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 		"li \\reg,\\upper\n.endm\n.endm\n.endm\n.macro mflo q\n.purgem mflo\nli $8,1\n"
 		"mflo \\q\n.macro li test,one\n.purgem li\n.macro beq value,reg,label\n"
 		".purgem beq\nbeq \\value,$8,\\label\n.endm\n.endm\n.endm");
-	__asm__ volatile("" ::: "memory");
 	groups = i / 3;
 	__asm__("" : "+r"(groups));
 	next = groups << 1;
-	__asm__("" : "+r"(next));
 	end = next + groups;
 	__asm__("addiu %0,%1,%%lo(_rdc_data)" : "=r"(args) : "r"(requestPage));
 	__asm__("addiu %0,%1,%%lo(_Read_cur_pos)" : "=r"(position) : "r"(positionPage));
 	stop = 0xffffffffU;
-	__asm__("" : "+r"(stop), "+r"(args), "+r"(position));
 	/* Terminate the chain at the last complete three-word record. */
 	word = end * 4;
-	__asm__ volatile("" : "+r"(word));
 	groups = end + 1;
 	__asm__ volatile("" : "+r"(groups));
 	first = (unsigned int *)(word + (unsigned int)args);
-	__asm__ volatile("" : "+r"(first));
 	groups *= 4;
-	__asm__ volatile("" : "+r"(groups));
 	next = end + 2;
-	__asm__ volatile("" : "+r"(next) : : "memory");
 	*first = stop;
 	__asm__ volatile("" ::: "memory");
 	second = (unsigned int *)(groups + (unsigned int)args);
-	__asm__ volatile("" : "+r"(second));
 	next *= 4;
-	__asm__ volatile("" : "+r"(next) : : "memory");
 	*second = stop;
-	__asm__ volatile("" ::: "memory");
 	third = (unsigned int *)(next + (unsigned int)args);
-	__asm__ volatile("" : "+r"(third));
 	*third = stop;
 	groups = mode->tries;
-	__asm__("" : "+r"(groups));
 	args->mode.tries = groups;
 	args->mode.speed = mode->speed;
 	args->mode.pattern = mode->pattern;
@@ -821,23 +802,20 @@ int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 	*(int *)positionPage = 0;
 	if (debug > 0)
 		printf(chainData);
-	__asm__ volatile("" ::: "memory");
 	__asm__("" ::: "$20");
 	/* Each record contains a sector, a length and a tagged address. */
 	i = 1;
-	__asm__("" : "+r"(i));
 	if (i < end) {
 		next = (unsigned int)&_rdc_data;
 		entry = (unsigned int *)next + 2;
 
 		do {
 			addr = entry[0];
-			__asm__("" : "+r"(addr));
 			if (!(addr & 1)) {
 				__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(debug) : "r"(debugPage) : "memory");
 				if (debug > 0) {
-					register int length __asm__("$6");
-					__asm__("lw %0,-4(%1)" : "=r"(length) : "r"(entry) : "memory");
+					int length;
+					length = *(int *)((char *)entry + -4);
 					printf(chainBlock, addr, length * bytes);
 				}
 				sceSifWriteBackDCache((void *)entry[0], *(unsigned int *)((int)entry - (int)sizeof(*entry)) * bytes);
@@ -855,7 +833,6 @@ int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 	if (debug > 0)
 		printf(chainSend);
 	next = 1;
-	__asm__("" : "+r"(next));
 	__asm__ volatile("lui %0,%%hi(c_cb_sem)" : "=r"(semPage));
 	__asm__ volatile("sw %0,%%lo(sceCdCbfunc_num)(%1)" : : "r"(next), "r"(callbackPage) : "memory");
 	__asm__ volatile("addiu %0,%1,%%lo(sceCdCbfunc_num)" : "=r"(arg) : "r"(callbackPage));
@@ -907,17 +884,17 @@ int sceCdRead(unsigned int sector, unsigned int count, void *destination, struct
 {
 	register void *buffer __asm__("$19") = destination;
 	register unsigned int factor __asm__("$2");
-	register unsigned int bytes __asm__("$5");
+	unsigned int bytes;
 	register unsigned int base __asm__("$2");
 	register unsigned int requestPage __asm__("$20");
-	register unsigned int edgePage __asm__("$18");
-	register unsigned int posPage __asm__("$8");
-	register unsigned int edge __asm__("$6");
-	register unsigned int pos __asm__("$5");
-	register struct read_request *request __asm__("$3");
-	register void *dest __asm__("$4");
+	unsigned int edgePage;
+	unsigned int posPage;
+	unsigned int edge;
+	unsigned int pos;
+	struct read_request *request;
+	void *dest;
 	register int pattern __asm__("$4");
-	register unsigned int *position __asm__("$16");
+	unsigned int *position;
 	register void *edges __asm__("$19");
 	register struct read_request *send __asm__("$18");
 
@@ -936,12 +913,9 @@ int sceCdRead(unsigned int sector, unsigned int count, void *destination, struct
 	edgePage = edge;
 	posPage = pos;
 	__asm__("" : "+r"(edgePage), "+r"(posPage), "+r"(requestPage));
-	__asm__ volatile("" ::: "memory");
 	pattern = mode->tries;
-	__asm__("" : "+r"(pattern));
 	__asm__("addiu %0,%1,%%lo(_rd_intr_data)" : "=r"(edge) : "r"(edge));
 	__asm__("addiu %0,%1,%%lo(_Read_cur_pos)" : "=r"(pos) : "r"(pos));
-	__asm__("" : "+r"(pattern), "+r"(pos), "+r"(edge));
 	/* Load the first pattern constant ahead of the mode stores. */
 	__asm__ volatile("li $7,1\n.macro li reg,value\n.purgem li\n.endm\n"
 		".macro beq test,one,label\n.purgem beq\nbeq \\test,$7,\\label\n.endm"
@@ -950,12 +924,10 @@ int sceCdRead(unsigned int sector, unsigned int count, void *destination, struct
 	request->mode.speed = mode->speed;
 	pattern = mode->pattern;
 	request->position = (void *)pos;
-	__asm__ volatile("" ::: "memory");
 	request->mode.pattern = pattern;
 	__asm__ volatile("" ::: "memory");
 	request->edges = (void *)edge;
 	pattern = mode->pattern;
-	__asm__("" : "+r"(pattern));
 	switch (pattern) {
 	case 0:
 	default:
@@ -965,11 +937,9 @@ int sceCdRead(unsigned int sector, unsigned int count, void *destination, struct
 		factor = 2328;
 		__asm__("" : "+r"(factor));
 		bytes = count * factor;
-		__asm__("" : "+r"(bytes));
 		break;
 	case 2:
 		factor = 2340;
-		__asm__("" : "+r"(factor));
 		bytes = count * factor;
 		break;
 	}
@@ -1192,8 +1162,8 @@ int scmd_prechk(int command)
 	register int delay __asm__("$2");
 	int poll;
 	unsigned int high;
-	register unsigned int temp;
-	register int bound __asm__("$2");
+	unsigned int temp;
+	int bound;
 
 	cmd_sem_init();
 	{
@@ -1212,7 +1182,6 @@ int scmd_prechk(int command)
 		SignalSema(scmd_semid);
 		return 0;
 	}
-	__asm__ volatile("" ::: "memory");
 	sceSifInitRpc(0);
 	__asm__("lui %0,%%hi(_scmd_bind)" : "=r"(temp));
 	__asm__("lw %0,%%lo(_scmd_bind)(%1)" : "=r"(bound) : "r"(temp) : "memory");
@@ -1242,41 +1211,41 @@ __asm__("initExit = syncText + 128");
 
 int sceCdInit(int requested)
 {
-	register int *send __asm__("$4");
+	int *send;
 	register int delay __asm__("$2");
-	register int mode __asm__("$18") = requested;
-	register int result __asm__("$5");
-	register int code __asm__("$9");
-	register int *response __asm__("$16");
-	register char *client __asm__("$17");
+	int mode = requested;
+	int result;
+	int code;
+	int *response;
+	char *client;
 	register unsigned int modePage __asm__("$20");
 	register int *input __asm__("$19");
-	register unsigned int bindPage __asm__("$23");
-	register unsigned int countPage __asm__("$30");
-	register unsigned int tmp __asm__("$6");
-	register unsigned int bind __asm__("$16");
+	unsigned int bindPage;
+	unsigned int countPage;
+	unsigned int tmp;
+	unsigned int bind;
 	register int debugPage __asm__("$22");
-	register int reset __asm__("$3");
-	register int current __asm__("$5");
-	register unsigned int thread __asm__("$2");
+	int reset;
+	int current;
+	unsigned int thread;
 	register unsigned int threadPage __asm__("$7");
 	register unsigned int seqPage __asm__("$8");
-	register unsigned int initial __asm__("$9");
-	register unsigned int sf __asm__("$10");
-	register unsigned int rd __asm__("$11");
-	register unsigned int ncmd __asm__("$12");
-	register unsigned int scmd __asm__("$13");
-	register unsigned int dr __asm__("$14");
-	register unsigned int bk __asm__("$15");
-	register unsigned int icmd __asm__("$4");
-	register unsigned int errorPage __asm__("$21");
-	register unsigned int clientPage __asm__("$2");
-	register unsigned int responsePage __asm__("$2");
-	register unsigned int ptr __asm__("$2");
-	register int flag __asm__("$4");
-	register unsigned int seq __asm__("$2");
+	unsigned int initial;
+	unsigned int sf;
+	unsigned int rd;
+	unsigned int ncmd;
+	unsigned int scmd;
+	unsigned int dr;
+	unsigned int bk;
+	unsigned int icmd;
+	unsigned int errorPage;
+	unsigned int clientPage;
+	unsigned int responsePage;
+	unsigned int ptr;
+	int flag;
+	unsigned int seq;
 	register unsigned int other __asm__("$3");
-	register unsigned int format __asm__("$4");
+	unsigned int format;
 
 	if (sceCdSyncS(1))
 		return 0;
@@ -1292,13 +1261,10 @@ int sceCdInit(int requested)
 	__asm__ volatile("lui %0,%%hi(my_thid)" : "=r"(threadPage));
 	__asm__ volatile("lw %0,%%lo(c_cnt.78)(%1)" : "=r"(current) : "r"(tmp) : "memory");
 	reset = -1;
-	__asm__ volatile("" : "+r"(reset));
 	__asm__ volatile("lui %0,%%hi(_it_bind)" : "=r"(bind));
 	__asm__ volatile("lui %0,%%hi(Init_seq)" : "=r"(seqPage));
 	current++;
-	__asm__ volatile("" : "+r"(current));
 	initial = 1;
-	__asm__ volatile("" : "+r"(initial));
 	__asm__ volatile("lui %0,%%hi(_sf_bind)" : "=r"(sf));
 	__asm__ volatile("lui %0,%%hi(_rd_bind)" : "=r"(rd));
 	__asm__ volatile("lui %0,%%hi(_ncmd_bind)" : "=r"(ncmd));
@@ -1327,7 +1293,7 @@ bind_client:
 	{
 		result = sceSifBindRpc(client, 0x80000592, 0);
 		if (result < 0) {
-			register int count __asm__("$6");
+			int count;
 			__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(delay) : "r"(debugPage) : "memory");
 			__asm__("lw %0,%%lo(c_cnt.78)(%1)" : "=r"(count) : "r"(countPage) : "memory");
 			if (delay > 0) {
@@ -1364,33 +1330,26 @@ bind_client:
 			goto response_ready;
 		}
 	retry:
-		__asm__ volatile("" ::: "memory");
 		delay = 0x100000;
 		RPC_BIND_DELAY(delay);
 		goto bind_client;
 	}
 response_ready:
 	__asm__ volatile("9:");
-	__asm__ volatile("" ::: "memory");
 	ptr = (unsigned int)(response + 3);
-	__asm__("" : "+r"(ptr));
 	ptr |= 0x20000000;
-	__asm__("" : "+r"(ptr));
 	__asm__ volatile("" : "+r"(ptr));
 	flag = 255;
-	__asm__ volatile("" : "+r"(flag));
 	/* The non-debug case skips the second load of the sequence page. */
 	__asm__(".macro bne value,test,end\n.purgem bne\nbne \\value,\\test,8f\n"
 		"lui $2,%hi(Init_seq)\n.endm");
 	code = *(int *)ptr;
-	__asm__("" : "+r"(code));
 	if (code != flag) {
 		if (code == 254)
 			CD_debug = 1;
 	}
 	__asm__ volatile("lui %0,%%hi(Init_seq)" : "=r"(seq));
 	__asm__ volatile("8: sw $0,%%lo(Init_seq)(%0)" : : "r"(seq) : "memory");
-	__asm__ volatile("" : "+r"(mode) : : "memory");
 	if (mode < 0)
 		goto start;
 	if (mode < 2)
@@ -1401,7 +1360,6 @@ response_ready:
 			printf(initExit);
 		cdvd_exit();
 		flag = -1;
-		__asm__ volatile("" : "+r"(flag));
 		__asm__ volatile("lui %0,%%hi(ncmd_semid)" : "=r"(seq));
 		__asm__ volatile("sw %0,%%lo(ncmd_semid)(%1)" : : "r"(flag), "r"(seq) : "memory");
 		__asm__ volatile("lui %0,%%hi(scmd_semid)" : "=r"(other));
@@ -1423,20 +1381,20 @@ __asm__("readyEnd = syncText + 192");
 int sceCdDiskReady(int requested)
 {
 	register int delay __asm__("$2");
-	register char *client __asm__("$16");
+	char *client;
 	int id;
-	register unsigned int modePage __asm__("$19");
+	unsigned int modePage;
 	register unsigned int responsePage __asm__("$20");
 	register int *input __asm__("$16");
 	register int *response __asm__("$19");
-	register char *target __asm__("$4");
+	char *target;
 	register int mode __asm__("$18") = requested;
-	register unsigned int page __asm__("$3");
+	unsigned int page;
 	register unsigned int debugPage __asm__("$22");
 	register unsigned int semPage __asm__("$21");
-	register unsigned int semBase __asm__("$16");
-	register unsigned int bindPage __asm__("$23");
-	register int value __asm__("$2");
+	unsigned int semBase;
+	unsigned int bindPage;
+	int value;
 	register int sem __asm__("$4");
 	register int current __asm__("$3");
 
@@ -1717,14 +1675,13 @@ __asm__(".macro nop\n.endm");
 unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, unsigned int *error)
 {
 	register unsigned int sectors __asm__("$16") = wanted;
-	register int blocking = mode;
-	register unsigned int total __asm__("$19") = sectors;
-	register unsigned int count __asm__("$18");
-	register unsigned int last __asm__("$22");
+	int blocking = mode;
+	unsigned int total = sectors;
+	unsigned int count;
+	unsigned int last;
 	unsigned int result;
 	register int debug __asm__("$3") = CD_debug;
 
-	__asm__("" : "+r"(debug));
 
 	if (debug > 0)
 		printf(stReadStart, sectors);
@@ -1749,11 +1706,9 @@ unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, u
 			printf(stReadEnd);
 		*error = last;
 	} else {
-		__asm__("" : "+r"(blocking), "+r"(last), "+r"(count));
 		result = sceCdStream(0, sectors, buffer, 2, &dum_mode);
 		count = result & 0xffff;
 		sectors = result >> 16;
-		__asm__("" : "+r"(count), "+r"(sectors));
 		*error = sectors;
 	}
 	return count;

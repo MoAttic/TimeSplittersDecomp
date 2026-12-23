@@ -464,7 +464,6 @@ void playerRestart(void) {
                 c[64] = 0;
                 p->prop->scale = 1;
                 __asm__("" : : "m"(p->prop->scale));
-                __asm__("" : "+r"(arg));
                 c[3] = 0;
                 c[7] = 0;
                 {
@@ -477,7 +476,6 @@ void playerRestart(void) {
                     __asm__(".set push\n\t.set arch=r5900\n\tmult %0,%1,%2\n\t.set pop"
                             : "=r"(off)
                             : "r"(slot), "r"(stride));
-                    __asm__("" : "+r"(off));
                     {
                         register RestartParms *parms asm("$3") = &restartParms;
                         __asm__("" : : "r"(parms), "r"(off));
@@ -598,7 +596,6 @@ void playerRestart(void) {
             p->view[1] = 0;
             p->view[2] = 0;
             p->view[3] = 0;
-            __asm__("" : : "m"(c[1130]));
             c[1129] = 0;
             __asm__("" : : "m"(c[1129]));
             c[1131] = 0;

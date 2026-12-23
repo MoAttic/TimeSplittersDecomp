@@ -31,17 +31,17 @@ static inline void bindPort(char *client, int id)
 int sceMtapInit(void)
 {
 	register int delay __asm__("$2");
-	register unsigned int high __asm__("$17");
+	unsigned int high;
 
 	sceSifInitRpc(0);
 	/* The first bind keeps only the high half across retries. */
 	__asm__ volatile("lui %0,%%hi(port_open)" : "=r"(high));
 	for (;;) {
-		register char *client __asm__("$16");
+		char *client;
 
 		__asm__ volatile("addiu %0,%1,%%lo(port_open)" : "=r"(client) : "r"(high));
 		if (sceSifBindRpc(client, 0x80000901, 0) < 0) {
-			register const char *error __asm__("$4");
+			const char *error;
 
 			__asm__ volatile("lui %0,%%hi(mtap_bind_error)" : "=r"(error));
 			__asm__ volatile("addiu %0,%0,%%lo(mtap_bind_error)" : "+r"(error));

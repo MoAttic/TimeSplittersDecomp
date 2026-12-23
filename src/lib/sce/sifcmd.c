@@ -69,41 +69,38 @@ __asm__(".macro sd reg,addr\n.purgem sd\nli $3,0x10000\nsd \\reg,\\addr\n"
 
 void sceSifInitCmd(void)
 {
-	register struct command_data *table __asm__("$17");
-	register struct command_data *data __asm__("$2");
+	struct command_data *table;
+	struct command_data *data;
 	register struct command_data *initialized __asm__("$16");
 	register unsigned int status __asm__("$2");
 	register unsigned int packet __asm__("$4");
-	register unsigned int packetPage __asm__("$19");
-	register unsigned int tablePage __asm__("$18");
-	register unsigned int sysPage __asm__("$9");
+	unsigned int packetPage;
+	unsigned int tablePage;
+	unsigned int sysPage;
 	register unsigned int outgoing __asm__("$6");
-	register unsigned int uncached __asm__("$2");
+	unsigned int uncached;
 	register unsigned int base __asm__("$7");
-	register struct handler *handlers __asm__("$5");
-	register int *reg __asm__("$2");
-	register int *soft __asm__("$3");
+	struct handler *handlers;
+	int *reg;
+	int *soft;
 	register int size __asm__("$8");
-	register struct handler *entry __asm__("$3");
-	register struct handler *system __asm__("$4");
-	register unsigned int change __asm__("$2"), set __asm__("$3");
-	register struct command *request __asm__("$3");
-	register int i __asm__("$16");
+	struct handler *entry;
+	struct handler *system;
+	unsigned int change, set;
+	struct command *request;
+	int i;
 
 	/* The interrupt loop leaves the receive buffer page in the argument register. */
 	DISABLE_AND_SET(status, "lui $4,%%hi(%1)", "i"(&_packet_buffer));
 	__asm__ volatile("lui %0,%%hi(_send_buffer)" : "=r"(outgoing), "=r"(packet));
 	__asm__ volatile("daddu %0,%1,$0" : "=r"(packetPage) : "r"(packet));
 	uncached = 0x20000000;
-	__asm__ volatile("" : "+r"(uncached));
 	__asm__ volatile("lui %0,%%hi(_sys_buffer)" : "=r"(handlers));
 	__asm__ volatile("addiu %0,%0,%%lo(_send_buffer)" : "+r"(outgoing));
 	__asm__ volatile("addiu %0,%0,%%lo(_packet_buffer)" : "+r"(packet));
 	__asm__ volatile("lui %0,%%hi(_data_table)" : "=r"(base));
 	outgoing |= uncached;
-	__asm__ volatile("" : "+r"(outgoing));
 	packet |= uncached;
-	__asm__ volatile("" : "+r"(outgoing), "+r"(packet));
 	__asm__ volatile("daddu %0,%1,$0" : "=r"(sysPage) : "r"(handlers));
 	__asm__ volatile("lui %0,%%hi(soft_reg)" : "=r"(soft));
 	__asm__ volatile("addiu %0,%1,%%lo(_data_table)" : "=r"(data) : "r"(base));
@@ -113,7 +110,6 @@ void sceSifInitCmd(void)
 	size = 32;
 	__asm__ volatile("" : "+r"(size) : : "memory");
 	data->registers = soft;
-	__asm__ volatile("" ::: "memory");
 	data->send = (void *)outgoing;
 	__asm__ volatile("daddu %0,%1,$0" : "=r"(tablePage) : "r"(base) : "memory");
 	data->system_count = size;
@@ -136,7 +132,6 @@ void sceSifInitCmd(void)
 	} while (i >= 0);
 	i = 31;
 	reg = soft_reg;
-	__asm__("" : "+r"(reg));
 	reg += 31;
 	do {
 		*reg = 0;
@@ -154,7 +149,6 @@ void sceSifInitCmd(void)
 	i = 32;
 	__asm__ volatile("" : "+r"(i) : : "memory");
 	system[1].func = (void (*)(void *, void *))set;
-	__asm__ volatile("" ::: "memory");
 	system[1].arg = table;
 	__asm__ volatile("" ::: "memory");
 	system[0].arg = table;
@@ -170,8 +164,8 @@ void sceSifInitCmd(void)
 	__asm__ volatile("1:" : "+r"(packet));
 	table->address = sceSifGetReg(packet);
 	if (table->address) {
-		register struct command *req __asm__("$5");
-		register int addr __asm__("$2");
+		struct command *req;
+		int addr;
 		__asm__ volatile("lui %0,%%hi(_csdata)" : "=r"(req));
 		__asm__ volatile("lui %0,%%hi(_packet_buffer)" : "=r"(addr));
 		__asm__ volatile("addiu %0,%0,%%lo(_csdata)" : "+r"(req));
@@ -189,7 +183,6 @@ void sceSifInitCmd(void)
 		;
 	__asm__("" : "=r"(initialized));
 	status = sceSifGetReg(2);
-	__asm__("" : "+r"(status));
 	initialized->address = status;
 	__asm__ volatile("" : "+r"(status) : : "memory");
 	packet = 0x80000000U;
@@ -235,7 +228,6 @@ static inline struct handler *commandHandler(int id)
 	register struct handler *table __asm__("$4") = id < 0 ? _data_table.system : _data_table.user;
 	register struct handler *entry __asm__("$3");
 
-	__asm__("" : "+r"(table));
 	entry = (struct handler *)(offset + (unsigned int)table);
 	__asm__("" : "+r"(entry));
 	return entry;
@@ -273,18 +265,16 @@ int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *ds
 {
 	volatile struct transfer list[2];
 	register struct header *head __asm__("$19");
-	register int count __asm__("$18");
-	register volatile int *field __asm__("$3");
+	int count;
+	volatile int *field;
 	volatile int *baseAttr;
-	register volatile int *attr __asm__("$4");
+	volatile int *attr;
 	volatile int *sizep;
-	register void *remote __asm__("$4");
+	void *remote;
 
 	if ((unsigned int)(size - 16) > 96)
 		return 0;
 	head = packet;
-	__asm__("" : "+r"(head));
-	__asm__("" : "+r"(len));
 	count = 0;
 	if (len > 0) {
 		((struct header *)packet)->length = len;
@@ -308,15 +298,11 @@ int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *ds
 	sizep = &list[0].size;
 	__asm__("" : "+r"(sizep) : : "memory");
 	field = (volatile int *)((char *)sizep + count * sizeof(*list));
-	__asm__("" : "+r"(field));
 	head->id = id;
 	__asm__ volatile(".set push\n\t.set mips2\n\tla %0,%1\n\t.set pop" : "=r"(baseAttr) : "m"(list[0].attr));
 	*field = size;
 	attr = (volatile int *)((char *)baseAttr + count * sizeof(*list));
-	__asm__("" : "+r"(attr));
 	head->size = size;
-	__asm__("" : "+r"(attr) : : "memory");
-	__asm__("" : "+r"(count));
 	*attr = 68;
 	count++;
 	sceSifWriteBackDCache(packet, size);
@@ -348,44 +334,35 @@ int _sceSifCmdIntrHdlr(void)
 {
 	quadword copy[7];
 	struct command_data *table = &_data_table;
-	register unsigned char *packet __asm__("$7");
+	unsigned char *packet;
 	register quadword *src __asm__("$6");
-	register quadword *out __asm__("$3");
-	register int words __asm__("$5");
+	quadword *out;
+	int words;
 	register int count __asm__("$4");
 	register int command __asm__("$3");
 	register void (*func)(void *, void *) __asm__("$6");
 	struct handler *handler;
 	int id;
-	register int byte __asm__("$2");
-	register int rounded __asm__("$4");
+	int byte;
+	int rounded;
 
 	restoreInterrupts(1);
 	packet = table->receive;
-	__asm__("" : "+r"(packet));
 	byte = *(volatile unsigned char *)packet;
 	__asm__("" : "+r"(byte));
 	words = byte & 255;
-	__asm__("" : "+r"(words));
 	if (!words)
 		return 0;
-	__asm__ volatile("" ::: "$2");
 	/* Round the signed dividend towards zero before shifting. */
 	{
 		register int size __asm__("$2") = words + 15;
 		register int limit __asm__("$3") = -1;
 
-		__asm__("" : "+r"(size));
-		__asm__("" : "+r"(limit) : "r"(size));
 		rounded = words + 30;
-		__asm__("" : "+r"(size), "+r"(limit), "+r"(rounded));
 		limit = limit < size;
-		__asm__("" : "+r"(limit));
 		__asm__("movn %0,%1,%2" : "+r"(rounded) : "r"(size), "r"(limit));
 	}
-	__asm__("" : "+r"(packet) : "r"(rounded));
 	src = (quadword *)packet;
-	__asm__("" : "+r"(src), "+r"(rounded));
 	words = rounded >> 4;
 	__asm__("" : "+r"(src), "+r"(words) : : "memory");
 	*packet = 0;
@@ -393,7 +370,7 @@ int _sceSifCmdIntrHdlr(void)
 	if (words > 0) {
 		out = copy;
 		do {
-			register quadword data __asm__("$2") = *src;
+			quadword data = *src;
 			__asm__("" : "+r"(data));
 			count--;
 			src++;
@@ -407,13 +384,11 @@ int _sceSifCmdIntrHdlr(void)
 	__asm__ volatile(".macro addu dst,base,index\n.purgem addu\naddu \\dst,\\index,\\base\n"
 		".macro addu d,b,i\n.purgem addu\naddu \\d,\\i,\\b\n.endm\n.endm");
 	command = ((volatile int *)copy)[2];
-	__asm__("" : "+r"(command));
 	if (command < 0) {
 		id = ((volatile int *)copy)[2] & 0x7fffffff;
 		if (id < table->system_count) {
 			handler = table->system + id;
 			func = handler->func;
-			__asm__("" : "+r"(func));
 			if (func)
 				func(copy, handler->arg);
 		}
@@ -422,7 +397,6 @@ int _sceSifCmdIntrHdlr(void)
 		if (id < table->user_count) {
 			handler = table->user + id;
 			func = handler->func;
-			__asm__("" : "+r"(func));
 			if (func)
 				func(copy, handler->arg);
 		}

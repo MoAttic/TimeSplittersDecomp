@@ -929,25 +929,25 @@ int creditsCalcTextWave(int y)
 {
     float wait = creditswaittime;
     float frac = (float)y / window.h;
-    register float start = wait + 4.0f;
+    float start = wait + 4.0f;
     float end = start + creditstexttime;
     float time = creditspagetime;
     register float sample __asm__("$f7") = time;
-    register float t;
-    register int i;
+    float t;
+    int i;
     int result;
-    register int next;
+    int next;
 
     if (time < wait || time >= end + 4.0f || (time >= start && time < end))
         return 0;
 
     if (sample < start) {
         register float local __asm__("$f0") = time - wait;
-        register float delay __asm__("$f1") = frac * 2.0f;
+        float delay = frac * 2.0f;
         t = local - delay;
         if (t >= 0.0f) {
-            register int times __asm__("$6");
-            register int levels __asm__("$17");
+            int times;
+            int levels;
 
             /* Keep the high halves across the interval search and the sine call. */
             i = 0;
@@ -956,11 +956,11 @@ int creditsCalcTextWave(int y)
             for (next = i + 1; ; next = i + 1) {
                 float phase;
                 register float zero __asm__("$f2");
-                register int index __asm__("$16") = i * sizeof(float);
-                register float *base __asm__("$3");
-                register float numerator __asm__("$f3");
+                int index = i * sizeof(float);
+                float *base;
+                float numerator;
                 register float *cur __asm__("$4");
-                register float denom __asm__("$f0");
+                float denom;
 
                 i = next;
                 __asm__("addiu %0,%1,%%lo(sinwavetimestart)" : "=r"(base) : "r"(times), "r"(i));
@@ -972,11 +972,11 @@ int creditsCalcTextWave(int y)
                 phase = numerator / denom;
                 __asm__("" : "+r"(i) : "f"(phase));
                 if (phase >= zero) {
-                    register float one __asm__("$f0");
+                    float one;
                     __asm__("li.s %0,1.0" : "=f"(one) : "f"(phase));
                     if (phase < one) {
                         float wave = sinf(phase * 3.141592653589793);
-                        register float *value __asm__("$2");
+                        float *value;
                         __asm__("addiu %0,%1,%%lo(sinwaveintensity)" : "=r"(value) : "r"(levels), "f"(wave));
                         __asm__("addu %0,%1,%0" : "+r"(value) : "r"(index));
                         result = wave * *value;

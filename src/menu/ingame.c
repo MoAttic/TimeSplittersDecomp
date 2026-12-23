@@ -491,7 +491,6 @@ void drawRankingsTable(int cur) {
             register int offset asm("$4");
             register RankChr *player asm("$5");
             register int mode asm("$2");
-            __asm__("" : "+r"(stride));
             offset = i * stride;
             player = (RankChr *)(offset + (u8 *)chrinfo);
             mode = cur;
@@ -504,7 +503,6 @@ void drawRankingsTable(int cur) {
                 register int pos asm("$2") = *currentplayer;
                 pos *= sizeof(s16);
                 pos = (int)player + pos;
-                __asm__("" : "+r"(pos));
                 count = ((RankChr *)pos)->scores[0];
                 __asm__("" : : "r"(count));
             }

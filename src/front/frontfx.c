@@ -487,7 +487,7 @@ void frontfxBgTick(void)
 	}
 #ifdef VERSION_US_1_1
 	{
-		register float step __asm__("$f3") = 0.04f;
+		float step = 0.04f;
 		register float y __asm__("$f1") = frontbgtranslatey3;
 		register float x __asm__("$f0") = frontbgtranslatex3;
 		y += step;
@@ -527,7 +527,7 @@ typedef struct {
 static inline void drawWaveQuad(int *v)
 {
 	unsigned int *out;
-	register WaveTag *dma __asm__("$5");
+	WaveTag *dma;
 	int k;
 	out = memdbAlloc(224);
 	frontfxGfxtag->id = 48;
@@ -540,15 +540,15 @@ static inline void drawWaveQuad(int *v)
 	}
 	out++;
 	{
-		register int count __asm__("$6") = 0x8004;
+		int count = 0x8004;
 		*out++ = count;
 	}
 	{
-		register unsigned int format __asm__("$2") = 0x30ae4000;
+		unsigned int format = 0x30ae4000;
 		*out++ = format;
 	}
 	{
-		register int prim __asm__("$4") = 1299;
+		int prim = 1299;
 		*(volatile unsigned int *)out++ = prim;
 	}
 	{
@@ -624,9 +624,9 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 	int col, row;
 	register int cols __asm__("$18") = repeatX;
 	register int rows __asm__("$17") = repeatY;
-	register int offset __asm__("$2") = tex * 40;
-	register FrontTexBuf *buf __asm__("$3") = frontfxThistexbuf;
-	register FrontTexInfo *base __asm__("$4") = buf->texinfos;
+	int offset = tex * 40;
+	FrontTexBuf *buf = frontfxThistexbuf;
+	FrontTexInfo *base = buf->texinfos;
 	FrontTexInfo *info = (FrontTexInfo *)(offset + (int)base);
 	float stepX = (640.0f + ampX * 4.0f) / 15.0f;
 #ifdef VERSION_EU

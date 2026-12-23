@@ -36,20 +36,20 @@ __asm__(".macro sqrt.s destination, source\n"
  * @note Quirk: local sqrt.s and mtc1 macros emit the R5900 encodings.
  */
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm) {
-    register float ex = px - x1;
-    register float ey = py - y1;
+    float ex = px - x1;
+    float ey = py - y1;
     float cross = ey * dx - ex * dy;
     float dot, t;
-    register float s;
+    float s;
 
     if (r < cross || r < -cross) {
         return hittestBig[0];
     }
     {
-        register float lo = r - cross;
+        float lo = r - cross;
         register float hi __asm__("$f3") = r + cross;
         register float a __asm__("$f2");
-        register float b __asm__("$f0");
+        float b;
         float prod;
 
         __asm__("" : "+f" (ex) : "f" (hi), "f" (lo));
@@ -82,12 +82,12 @@ float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, 
     }
     if (norm) {
         float len;
-        register float n1 __asm__("$f0") = s * dy;
-        register float q1 __asm__("$f2");
+        float n1 = s * dy;
+        float q1;
         register float n0 __asm__("$f1");
-        register float q0 __asm__("$f3");
-        register float sq1 __asm__("$f4");
-        register float sq0 __asm__("$f2");
+        float q0;
+        float sq1;
+        float sq0;
 
         __asm__("neg.s %0,%1" : "=f" (q1) : "f" (dx), "f" (n1));
         __asm__("mul.s %0,%1,%2" : "=f" (n0) : "f" (s), "f" (dx), "f" (q1));
@@ -288,24 +288,24 @@ int hittestLineBox(float *origin, float *direction, float *min, float *max) {
     register float dx __asm__("$f7");
     register float lx __asm__("$f3");
     register float hx __asm__("$f5");
-    register float dy __asm__("$f4");
+    float dy;
     register float ly __asm__("$f2");
-    register float hy __asm__("$f1");
-    register float a __asm__("$f6");
-    register float b __asm__("$f0");
-    register float c __asm__("$f9");
-    register float d __asm__("$f8");
+    float hy;
+    float a;
+    float b;
+    float c;
+    float d;
     register float nearN __asm__("$f10");
-    register float nearD __asm__("$f6");
+    float nearD;
     register float farN __asm__("$f8");
     register float farD __asm__("$f7");
-    register float dz __asm__("$f4");
-    register float lz __asm__("$f1");
-    register float hz __asm__("$f3");
-    register float swap __asm__("$f0");
+    float dz;
+    float lz;
+    float hz;
+    float swap;
 
     {
-        register float zero __asm__("$f4") = 0.0f;
+        float zero = 0.0f;
         register float o __asm__("$f0");
         register float hi __asm__("$f1");
         register float lo __asm__("$f2");
@@ -331,10 +331,10 @@ int hittestLineBox(float *origin, float *direction, float *min, float *max) {
         hx = swap;
     }
     {
-        register float zero __asm__("$f6");
-        register float o __asm__("$f2");
-        register float hi __asm__("$f1");
-        register float lo __asm__("$f0");
+        float zero;
+        float o;
+        float hi;
+        float lo;
 
         __asm__("mtc1 $0,%0" : "=f" (zero));
         dy = direction[1];
@@ -381,10 +381,10 @@ int hittestLineBox(float *origin, float *direction, float *min, float *max) {
         farD = dy;
     }
     {
-        register float zero __asm__("$f5") = 0.0f;
-        register float o __asm__("$f2");
-        register float hi __asm__("$f1");
-        register float lo __asm__("$f0");
+        float zero = 0.0f;
+        float o;
+        float hi;
+        float lo;
 
         dz = direction[2];
         o = origin[2];
@@ -409,13 +409,12 @@ int hittestLineBox(float *origin, float *direction, float *min, float *max) {
     {
         register float t __asm__("$f2") = nearN * dz;
 
-        register float u __asm__("$f0") = lz * nearD;
+        float u = lz * nearD;
 
         if (t < u) {
             register float v __asm__("$f1") = lz * farD;
             register float w __asm__("$f0");
 
-            __asm__("" : "+f" (farN) : "f" (v));
             w = farN * dz;
 
             if (w < v) {
@@ -423,7 +422,7 @@ fail:
                 return 0;
             }
         } else {
-            register float w __asm__("$f0") = hz * nearD;
+            float w = hz * nearD;
 
             if (w < t) {
                 return 0;
@@ -635,28 +634,28 @@ __asm__(".macro sqrt.s destination, source\n"
  */
 int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, float r, float h0,
         float dx0, float dy0, float dz0, float px0, float py0, float pz0) {
-    register float dx = dx0;
-    register float dz = dz0;
-    register float px = px0;
-    register float pz = pz0;
-    register float py = py0;
-    register float h = h0;
-    register float cy = cy0;
-    register float dy = dy0;
-    register float ex = px - cx;
-    register float ez = pz - cz;
-    register float len = sqrtf(dx * dx + dz * dz);
+    float dx = dx0;
+    float dz = dz0;
+    float px = px0;
+    float pz = pz0;
+    float py = py0;
+    float h = h0;
+    float cy = cy0;
+    float dy = dy0;
+    float ex = px - cx;
+    float ez = pz - cz;
+    float len = sqrtf(dx * dx + dz * dz);
     register float inv __asm__("$f3");
     register float one __asm__("$f0") = 1.0f;
-    register float ca __asm__("$f1") = ez * dx;
-    register float cb __asm__("$f2") = ex * dz;
+    float ca = ez * dx;
+    float cb = ex * dz;
     float cross;
     float s;
     register float y __asm__("$f0");
-    register float top __asm__("$f16");
+    float top;
     register float d __asm__("$f22");
-    register float t1 __asm__("$f4");
-    register float t2 __asm__("$f3");
+    float tEnter;
+    register float tExit __asm__("$f3");
     float m;
     int c1, c2;
 
@@ -668,27 +667,27 @@ int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, flo
     }
     {
         register float lo __asm__("$f1") = r - cross;
-        register float hi __asm__("$f4") = r + cross;
+        float hi = r + cross;
         register float da __asm__("$f2") = ez * dz;
         register float db __asm__("$f0") = ex * dx;
 
         d = (db + da) * -inv;
         s = sqrtf(hi * lo);
     }
-    t1 = d - s;
-    t2 = d + s;
-    if (t1 < 0.0f) {
-        if (r * r < t1 * t1 + cross * cross) {
+    tEnter = d - s;
+    tExit = d + s;
+    if (tEnter < 0.0f) {
+        if (r * r < tEnter * tEnter + cross * cross) {
             return 0;
         }
     }
-    if (t2 < 0.0f) {
-        if (r * r < t2 * t2 + cross * cross) {
+    if (tExit < 0.0f) {
+        if (r * r < tExit * tExit + cross * cross) {
             return 0;
         }
     }
     top = cy + h;
-    m = t1 * dy;
+    m = tEnter * dy;
     y = py + m;
     if (top < y) {
         c1 = 1;
@@ -698,7 +697,7 @@ int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, flo
         c1 = 2;
     }
     {
-        register float m __asm__("$f0") = t2 * dy;
+        float m = tExit * dy;
 
         y = py + m;
     }
@@ -710,13 +709,13 @@ int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, flo
         c2 = 2;
     }
 #define HITTEST_CYL_HIT() { \
-    register float hz __asm__("$f0") = t1 * dz; \
-    register float hy __asm__("$f2"); \
-    register float hx __asm__("$f1"); \
+    float hz = tEnter * dz; \
+    float hy; \
+    float hx; \
     register float nx __asm__("$f4"); \
-    register float ny __asm__("$f3"); \
-    register float nz __asm__("$f2"); \
-    __asm__("mul.s %0,%1,%2" : "=f" (hx) : "f" (t1), "f" (dx), "f" (hz)); \
+    float ny; \
+    float nz; \
+    __asm__("mul.s %0,%1,%2" : "=f" (hx) : "f" (tEnter), "f" (dx), "f" (hz)); \
     __asm__("add.s %0,%1,%2" : "=f" (hy) : "f" (py), "f" (m), "f" (hx)); \
     __asm__("add.s %0,%1,%0" : "+f" (hz) : "f" (pz), "f" (hy)); \
     __asm__("add.s %0,%1,%0" : "+f" (hx) : "f" (px), "f" (hz)); \
@@ -792,11 +791,11 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
     float o[3];
     float axis[3];
     float len;
-    register float inv;
-    register float ln;
+    float inv;
+    float ln;
 #define rs radiusSquared
-    register float one;
-    register float zero;
+    float one;
+    float zero;
 
     axis[0] = p1[0] - p0[0];
     axis[1] = p1[1] - p0[1];
@@ -868,32 +867,32 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         float vout[3];
         float neg[3];
         float c[3];
-        register float dd;
-        register float t;
+        float dd;
+        float t;
         float s;
         double sr;
         register float d0 __asm__("$f20");
-        register float d1 __asm__("$f21");
-        register float d2 __asm__("$f22");
+        float d1;
+        float d2;
         register float din __asm__("$f8");
         register float dout __asm__("$f0");
         register float d __asm__("$f8");
-        register float inv2 __asm__("$f1");
+        float inv2;
         float rr;
-        register float n0 __asm__("$f12");
-        register float n1 __asm__("$f13");
-        register float n2 __asm__("$f14");
-        register float r0 __asm__("$f15");
-        register float r1 __asm__("$f16");
-        register float r2 __asm__("$f5");
-        register float axisX __asm__("$f6");
-        register float axisY __asm__("$f7");
-        register float axisZ __asm__("$f8");
+        float n0;
+        float n1;
+        float n2;
+        float r0;
+        float r1;
+        float r2;
+        float axisX;
+        float axisY;
+        float axisZ;
 
         ln = one / ln;
         {
             register float x0 __asm__("$f0") = n[0];
-            register float x1 __asm__("$f1") = n[1];
+            float x1 = n[1];
             register float x2 __asm__("$f2") = n[2];
 
             r0 = rc[0];
@@ -907,7 +906,7 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         n[0] = n0;
         n[2] = n2;
         {
-            register float m1 __asm__("$f2") = r1 * n1;
+            float m1 = r1 * n1;
             register float m0 __asm__("$f0") = r0 * n0;
             register float m2 __asm__("$f1") = r2 * n2;
 
@@ -926,15 +925,15 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         axisZ = axis[2];
         {
             register float o0 __asm__("$f0");
-            register float o1 __asm__("$f2");
+            float o1;
             register float o2 __asm__("$f3");
-            register float c0 __asm__("$f1");
-            register float c1 __asm__("$f9");
+            float c0;
+            float c1;
             register float c2 __asm__("$f4");
 
             register float ta __asm__("$f4");
-            register float tb __asm__("$f1");
-            register float tc __asm__("$f10");
+            float tb;
+            float tc;
             register float te __asm__("$f5");
             register float sq __asm__("$f12");
 
@@ -983,20 +982,20 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         s = sqrt(rr) / (dir[0] * o[0] + dir[1] * o[1] + dir[2] * o[2]) >= 0
             ? HTLC_ARM : -HTLC_ARM;
         {
-            register float tin __asm__("$f2") = t - s;
-            register float tout __asm__("$f0") = t + s;
-            register float x __asm__("$f4") = origin[0];
-            register float y __asm__("$f5") = origin[1];
-            register float z __asm__("$f6") = origin[2];
+            float tin = t - s;
+            float tout = t + s;
+            float x = origin[0];
+            float y = origin[1];
+            float z = origin[2];
             register float q0 __asm__("$f3");
-            register float q1 __asm__("$f1");
+            float q1;
             register float q2 __asm__("$f2");
-            register float e0 __asm__("$f10") = p1[0];
-            register float e1 __asm__("$f9") = p1[1];
-            register float e2 __asm__("$f12") = p1[2];
-            register float g0 __asm__("$f13") = neg[0];
-            register float g1 __asm__("$f11") = neg[1];
-            register float g2 __asm__("$f14") = neg[2];
+            float e0 = p1[0];
+            float e1 = p1[1];
+            float e2 = p1[2];
+            float g0 = neg[0];
+            float g1 = neg[1];
+            float g2 = neg[2];
 
             q0 = x + tin * d0;
             q1 = y + tin * d1;
@@ -1005,7 +1004,7 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
             pin[1] = q1;
             pin[2] = q2;
             {
-                register float u1 __asm__("$f8") = tout * d1;
+                float u1 = tout * d1;
                 register float u0 __asm__("$f7") = tout * d0;
 
                 q0 = q0 - e0;
@@ -1040,29 +1039,29 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
             dout = x + z;
         }
         {
-            register float zero1 __asm__("$f15") = 0.0f;
+            float zero1 = 0.0f;
 
             if (din < zero1 && dout < zero1) {
                 return 0;
             }
         }
         {
-            register float i0 __asm__("$f14") = pin[0];
+            float i0 = pin[0];
             register float i1 __asm__("$f15") = pin[1];
             register float i2 __asm__("$f13") = pin[2];
-            register float b0 __asm__("$f11") = axis[0];
+            float b0 = axis[0];
             register float b1 __asm__("$f12") = axis[1];
-            register float b2 __asm__("$f10") = axis[2];
+            float b2 = axis[2];
 
             {
-                register float k0 __asm__("$f0") = p0[0];
-                register float k1 __asm__("$f6") = p0[1];
-                register float k2 __asm__("$f9") = p0[2];
-                register float w0 __asm__("$f7") = i0 - k0;
-                register float w1 __asm__("$f8") = i1 - k1;
-                register float w2 __asm__("$f5") = i2 - k2;
-                register float h0 __asm__("$f2") = pout[0] - k0;
-                register float h1 __asm__("$f3") = pout[1] - k1;
+                register float baseX __asm__("$f0") = p0[0];
+                register float baseY __asm__("$f6") = p0[1];
+                register float baseZ __asm__("$f9") = p0[2];
+                register float w0 __asm__("$f7") = i0 - baseX;
+                register float w1 __asm__("$f8") = i1 - baseY;
+                register float w2 __asm__("$f5") = i2 - baseZ;
+                float h0 = pout[0] - baseX;
+                float h1 = pout[1] - baseY;
                 register float h2 __asm__("$f0");
                 register float s4 __asm__("$f4");
                 register float s1 __asm__("$f1");
@@ -1071,7 +1070,7 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
 
                 s4 = w0 * b0;
                 s1 = w1 * b1;
-                h2 = pout[2] - k2;
+                h2 = pout[2] - baseZ;
                 s4 = s4 + s1;
                 vin[2] = w2;
                 s6 = w2 * b2;
@@ -1088,7 +1087,7 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
                 dout = s1 + h2;
             }
             {
-                register float zero2 __asm__("$f2") = 0.0f;
+                float zero2 = 0.0f;
 
                 if (din < zero2 && dout < zero2) {
                     return 0;
@@ -1100,13 +1099,13 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
                 intersection[2] = i2;
             }
             if (normal) {
-                float k2 = p0[2];
-                register float k1 __asm__("$f2") = p0[1];
-                register float k0 __asm__("$f1") = p0[0];
+                float baseZ = p0[2];
+                float baseY = p0[1];
+                register float baseX __asm__("$f1") = p0[0];
 
-                c[2] = k2 - din * b2;
-                c[0] = k0 - din * b0;
-                c[1] = k1 - din * b1;
+                c[2] = baseZ - din * b2;
+                c[0] = baseX - din * b0;
+                c[1] = baseY - din * b1;
                 normal[2] = i2 - c[2];
                 normal[0] = i0 - c[0];
                 normal[1] = i1 - c[1];
@@ -1407,17 +1406,17 @@ float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
     }
     if (segmentHit || planeHit) {
         register float span __asm__("$f0");
-        register float startMagnitude __asm__("$f1");
-        register float zero __asm__("$f3") = 0.0f;
+        float startMagnitude;
+        float zero = 0.0f;
         register float fraction __asm__("$f4");
         register float dx __asm__("$f0");
         register float dy __asm__("$f1");
         register float dz __asm__("$f2");
-        register float hitX __asm__("$f4");
+        float hitX;
         register float hitY __asm__("$f1");
         register float hitZ __asm__("$f0");
 
-        __asm__ ("mov.s %0,%1" : "=f" (span) : "f" (startDistance), "f" (zero));
+        span = startDistance;
         if (!(span >= zero)) {
             span = -span;
         }
@@ -1427,14 +1426,10 @@ float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
         } else {
             span -= endDistance;
         }
-        __asm__ ("" : "+f" (span), "+f" (startMagnitude));
         fraction = startMagnitude / span;
-        __asm__ ("" : "+f" (fraction));
-        __asm__ ("" : "+f" (startZ) : "f" (fraction));
         dx = end[0] - start[0];
         dy = end[1] - start[1];
         dz = end[2] - startZ;
-        __asm__ ("" : "+f" (dx), "+f" (dy), "+f" (dz));
         dx = fraction * dx;
         dy = fraction * dy;
         __asm__ ("" : "+f" (dz) : "f" (dx), "f" (dy));
@@ -1622,7 +1617,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
                         s = 1.0f;
                         sqr = a00 + 2.0 * b0 + c;
                     } else {
-                        __asm__ volatile ("");
                         s = -b0 / a00;
                         __asm__ volatile ("");
                         sqr = b0 * s + c;
@@ -1680,7 +1674,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
                             sqr = c;
                         } else {
                             s = -b0 / a00;
-                            __asm__ volatile ("");
                             sqr = b0 * s + c;
                         }
                     } else {
@@ -1751,7 +1744,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
                         sqr = a00 + 2.0 * b0 + c;
                     } else {
                         s = -b0 / a00;
-                        __asm__ volatile ("");
                         sqr = b0 * s + c;
                     }
                 } else {

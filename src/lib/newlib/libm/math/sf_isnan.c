@@ -6,8 +6,8 @@ int isnanf(float x)
 		int word;
 	} a;
 	register unsigned int magnitude __asm__("$2");
-	register unsigned int mask;
-	register unsigned int bias;
+	unsigned int mask;
+	unsigned int bias;
 
 	a.value = x;
 	magnitude = a.word;
@@ -18,6 +18,5 @@ int isnanf(float x)
 	__asm__ volatile("" : "+r"(bias));
 	magnitude &= mask;
 	magnitude = bias - magnitude;
-	__asm__("" : "+r"(magnitude));
 	return magnitude >> 31;
 }

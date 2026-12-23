@@ -73,31 +73,28 @@ __asm__(".macro subu stack,src,size\n.purgem subu\n.macro lui p,hi\n.purgem lui\
 
 int sceSdRemote(int wait, ...)
 {
-	register int command;
+	int command;
 	register sdrMainCallback end __asm__("$11") = 0;
 	register int mode __asm__("$9") = wait;
 	register int result __asm__("$17");
 	register int *out __asm__("$6");
-	register int i __asm__("$4");
+	int i;
 	register char *args __asm__("$5") = sceArgs(__builtin_next_arg(wait));
 
-	register int *base __asm__("$3");
-	register unsigned int page __asm__("$2");
-	register unsigned int saved __asm__("$16");
+	int *base;
+	unsigned int page;
+	unsigned int saved;
 	register unsigned int client __asm__("$10");
 	unsigned int frame[4];
 
 	__asm__("lui %0,%%hi(sbuff)" : "=r"(page));
 	__asm__("addiu %0,%1,%%lo(sbuff)" : "=r"(base) : "r"(page));
 	args += 8;
-	__asm__("" : "+r"(args));
 	__asm__("daddu %0,%1,$0" : "=r"(saved) : "r"(page));
 	out = base + 1;
 	__asm__("lui %0,%%hi(gCd)" : "=r"(client) : "r"(mode));
-	__asm__("" : "=m"(frame) : "r"(end));
 
 	i = 5;
-	__asm__("" : "+r"(base), "+r"(mode) : "r"(i));
 
 	__asm__ volatile("sw %0,%%lo(sbuff)(%1)" : : "r"(base), "r"(page) : "memory");
 
@@ -117,7 +114,7 @@ int sceSdRemote(int wait, ...)
 		mode = 0;
 	}
 	if (command == 0x8110) {
-		register int channel __asm__("$2");
+		int channel;
 		register int fn __asm__("$3");
 		__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(base) : "r"(saved));
 		channel = base[1];
@@ -128,21 +125,21 @@ int sceSdRemote(int wait, ...)
 		else
 			sdrMain_sce_sdr_gDMA1CB = (void (*)(void))fn;
 	} else if (command == 0x8120) {
-		register int *irq __asm__("$2");
-		register unsigned int irqPage __asm__("$4");
-		register int fn __asm__("$3");
+		int *irq;
+		unsigned int irqPage;
+		int fn;
 		__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(irq) : "r"(saved));
 		__asm__ volatile("lui %0,%%hi(_sce_sdr_gIRQCB)" : "=r"(irqPage) : : "memory");
 		fn = irq[1];
 		__asm__(".macro sw r,slot\n.purgem sw\nsw \\r,%lo(_sce_sdr_gIRQCB)($4)\n.endm");
 		*(int *)irqPage = fn;
 	} else if (command == 0x8160) {
-		register void *arg __asm__("$4");
+		void *arg;
 		__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(base) : "r"(saved));
 		arg = (void *)base[3];
 		if (!base[1]) {
-			register int fn __asm__("$3");
-			register unsigned int hdr __asm__("$5"), param __asm__("$2");
+			int fn;
+			register unsigned int hdr __asm__("$5"), param;
 			__asm__ volatile("lui %0,%%hi(_sce_sdr_transIntr0Hdr)" : "=r"(hdr) : : "memory");
 			fn = base[2];
 			__asm__ volatile("lui %0,%%hi(_sce_sdr_transIntr0Arg)" : "=r"(param) : : "memory");
@@ -150,8 +147,8 @@ int sceSdRemote(int wait, ...)
 			__asm__(".macro sw r,slot\n.purgem sw\nsw \\r,%lo(_sce_sdr_transIntr0Hdr)($5)\n.endm");
 			*(int *)hdr = fn;
 		} else {
-			register int fn __asm__("$3");
-			register unsigned int hdr __asm__("$5"), param __asm__("$2");
+			int fn;
+			register unsigned int hdr __asm__("$5"), param;
 			__asm__ volatile("lui %0,%%hi(_sce_sdr_transIntr1Hdr)" : "=r"(hdr) : : "memory");
 			fn = base[2];
 			__asm__ volatile("lui %0,%%hi(_sce_sdr_transIntr1Arg)" : "=r"(param) : : "memory");
@@ -160,9 +157,9 @@ int sceSdRemote(int wait, ...)
 			*(int *)hdr = fn;
 		}
 	} else if (command == 0x8170) {
-		register unsigned int hdr __asm__("$6"), param __asm__("$2");
-		register int fn __asm__("$3"), argument __asm__("$5");
-		register int *spu __asm__("$4");
+		unsigned int hdr, param;
+		register int fn __asm__("$3"), argument;
+		int *spu;
 		__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(spu) : "r"(saved));
 		__asm__ volatile("lui %0,%%hi(_sce_sdr_spu2IntrHdr)" : "=r"(hdr) : : "memory");
 		argument = spu[2];
@@ -173,14 +170,14 @@ int sceSdRemote(int wait, ...)
 	}
 	{
 		register int *data __asm__("$2");
-		register void *arg __asm__("$3");
-		register char *rpc __asm__("$4");
-		register int number __asm__("$5");
-		register int flags __asm__("$6");
-		register void *send __asm__("$7");
-		register int size __asm__("$8");
-		register void *recv __asm__("$9");
-		register int length __asm__("$10");
+		void *arg;
+		char *rpc;
+		int number;
+		int flags;
+		void *send;
+		int size;
+		void *recv;
+		int length;
 
 		if (command == 0x8130) {
 			__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(data) : "r"(saved));
@@ -188,7 +185,6 @@ int sceSdRemote(int wait, ...)
 			number = data[1];
 			__asm__ volatile("addiu %0,%1,%%lo(gCd)" : "=r"(rpc) : "r"(client) : "memory");
 			send = (void *)data[2];
-			__asm__ volatile("" : "+r"(send));
 			flags = mode;
 			__asm__ volatile("sw %0,0($sp)" : : "r"(arg), "r"(flags) : "memory");
 			__asm__(".macro addu d,page,lo\n.purgem addu\naddiu \\d,\\page,%lo(sbuff)\n.endm");
@@ -203,7 +199,7 @@ int sceSdRemote(int wait, ...)
 			number = ((int *)send)[1];
 			sceSifCallRpc(rpc, number | 0x8140, mode, send, 64, data, 64, end, data);
 			/* This command returns the incoming saved register. */
-			__asm__("" : "=r"(result));
+;
 			return result;
 		} else {
 			/* The one-shot addu above relocates this immediate to %lo(sbuff). */

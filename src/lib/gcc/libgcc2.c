@@ -130,13 +130,13 @@ typedef union {
 
 static inline word leading(word x)
 {
-	register word large __asm__("$2") = x > 65535;
+	word large = x > 65535;
 	word shift;
 	__asm__(".align 3" : "+r"(large));
 	shift = !large ? (x < 256 ? 0 : 8) : (x < 16777216 ? 16 : 24);
 	__asm__(".align 3");
 	{
-		register word index __asm__("$4") = x >> shift;
+		word index = x >> shift;
 		register word len __asm__("$3") = lengths[index];
 		return 32 - (len + shift);
 	}
@@ -154,7 +154,6 @@ static inline wide divide(wide x, wide y)
 	d1 = b.part.hi;
 	__asm__("" : : "r"(d1));
 	n1 = a.part.hi;
-	__asm__("" : : "r"(n1));
 	d0 = b.part.lo;
 	if (!d1) {
 		if (d0 > n1) {
@@ -188,7 +187,6 @@ static inline wide divide(wide x, wide y)
 			DIVIDE(q0, n0, n1, n0, d0, 0, n1);
 		}
 	} else if (d1 > n1) {
-		__asm__ volatile("");
 		q0 = 0;
 		goto clear;
 	} else {
@@ -208,7 +206,6 @@ static inline wide divide(wide x, wide y)
 			n1 = (n1 << shift) | (n0 >> back);
 			n0 <<= shift;
 			DIVIDE(q0, rest, n2, n1, d1, 0, n1);
-			__asm__("" : "+r"(rest));
 			__asm__("multu %2,%3" : "=h"(hi), "=l"(lo) : "r"(q0), "r"(d0));
 			if (hi > rest) goto correct;
 			q1 = 0;
@@ -242,7 +239,6 @@ long long __divdi3(long long dividend, long long divisor)
 	wide q;
 	x.value = dividend;
 	y.value = divisor;
-	__asm__("" : : "r"(x.value), "r"(y.value) : "$4", "$5");
 	sign = 0;
 	if ((int)x.part.hi < 0) {
 		sign = ~sign;
@@ -254,7 +250,6 @@ long long __divdi3(long long dividend, long long divisor)
 	}
 	q = divide(x.value, y.value);
 	if (sign) q = negate(q);
-	__asm__("" : "+r"(q));
 	return q;
 }
 #endif
@@ -310,15 +305,14 @@ typedef union {
 
 static inline word leading(word x, int upper)
 {
-	register word large __asm__("$2") = x > 65535;
+	word large = x > 65535;
 	word shift;
 	if (upper) {
-		__asm__("" : "+r"(large));
 		if (!large)
 			shift = x < 256 ? 0 : 8;
 		else {
-			register word limit __asm__("$2") = 0xff0000;
-			register word count __asm__("$5"), base __asm__("$3");
+			word limit = 0xff0000;
+			register word count __asm__("$5"), base;
 			__asm__(".align 3\n\tli %0,24\n\tori %1,%1,0xffff\n\tli %2,16"
 				: "=r"(count), "+r"(limit), "=r"(base));
 			__asm__("sltu %0,%0,%2\n\tmovz %1,%3,%0"
@@ -332,7 +326,7 @@ static inline word leading(word x, int upper)
 	}
 	__asm__(".align 3");
 	{
-		register word index __asm__("$4") = x >> shift;
+		word index = x >> shift;
 		register word len __asm__("$3") = lengths[index];
 		return 32 - (len + shift);
 	}
@@ -340,15 +334,14 @@ static inline word leading(word x, int upper)
 
 static inline word leading_high(word x, int upper)
 {
-	register word large __asm__("$2") = x > 65535;
+	word large = x > 65535;
 	register word shift __asm__("$6");
 	if (upper) {
-		__asm__("" : "+r"(large));
 		if (!large)
 			shift = x < 256 ? 0 : 8;
 		else {
-			register word limit __asm__("$2") = 0xff0000;
-			register word count __asm__("$6"), base __asm__("$3");
+			word limit = 0xff0000;
+			register word count __asm__("$6"), base;
 			__asm__(".align 3\n\tli %0,24\n\tori %1,%1,0xffff\n\tli %2,16"
 				: "=r"(count), "+r"(limit), "=r"(base));
 			__asm__("sltu %0,%0,%2\n\tmovz %1,%3,%0"
@@ -363,7 +356,7 @@ static inline word leading_high(word x, int upper)
 	__asm__(".align 3");
 
 	{
-		register word index __asm__("$4") = x >> shift;
+		word index = x >> shift;
 		register word len __asm__("$3") = lengths[index];
 		return 32 - (len + shift);
 	}
@@ -372,7 +365,7 @@ static inline word leading_high(word x, int upper)
 static inline wide divide(wide x, wide y, wide *result)
 {
 	pair a, b, quotient, rem;
-	register wide *remainder __asm__("$25");
+	wide *remainder;
 	word n0, n1, n2, d0, d1, q0, q1, shift, back, hi, lo;
 
 	a.value = x;
@@ -382,7 +375,6 @@ static inline wide divide(wide x, wide y, wide *result)
 	d1 = b.part.hi;
 	__asm__("" : : "r"(d1));
 	n1 = a.part.hi;
-	__asm__("" : : "r"(n1));
 	d0 = b.part.lo;
 
 	remainder = result;
@@ -398,8 +390,7 @@ static inline wide divide(wide x, wide y, wide *result)
 			q1 = 0;
 		} else {
 			register word low __asm__("$8") = d0;
-			register word limit __asm__("$2") = 65535;
-			__asm__("" : "+r"(low) : "r"(limit));
+			word limit = 65535;
 			if (!low)
 				low = 1 / (low | d1);
 			d0 = low;
@@ -423,7 +414,6 @@ static inline wide divide(wide x, wide y, wide *result)
 			*remainder = rem.value;
 		}
 	} else {
-		__asm__("" : "+r"(d1) : "r"(n1));
 		if (d1 > n1) {
 			q0 = q1 = 0;
 			if (remainder) {
@@ -457,7 +447,7 @@ static inline wide divide(wide x, wide y, wide *result)
 				n1 = (n1 << shift) | (n0 >> back);
 				n0 <<= shift;
 				{
-					register word rest __asm__("$5");
+					word rest;
 					DIVIDE(q0, rest, n2, n1, d1, 1, n1);
 					__asm__("multu %2,%3" : "=h"(hi), "=l"(lo) : "r"(q0), "r"(d0));
 					if (hi > n1 || (hi == n1 && lo > n0)) {
@@ -475,18 +465,16 @@ static inline wide divide(wide x, wide y, wide *result)
 					q1 = 0;
 					if (remainder) {
 						{
-							register word diff __asm__("$4") = n0 - lo;
+							word diff = n0 - lo;
 							register word upper __asm__("$3");
-							__asm__("subu %0,%1,%2"
-								: "=r"(upper)
-								: "r"(rest), "r"(hi), "r"(diff));
+							upper = rest - hi;
 							n1 = upper - (diff > n0);
 							n0 = diff;
 						}
 						{
 							register word bottom __asm__("$5");
-							register word tail __asm__("$4") = n0;
-							register word top __asm__("$2");
+							word tail = n0;
+							word top;
 							bottom = n1 << back;
 							__asm__("srlv %0,%0,%3\n\tsrlv %1,%2,%3"
 								: "+r"(tail), "=r"(top)
@@ -535,10 +523,8 @@ long long __moddi3(long long dividend, long long divisor)
 	divide(x.value, y.value, frame);
 	if (sign)
 		frame[0] = negate(frame[0]);
-	__asm__("" : "+m"(frame));
 	{
-		register wide value __asm__("$2") = frame[0];
-		__asm__("" : "+r"(value) : "r"(sign));
+		wide value = frame[0];
 		return value;
 	}
 }
@@ -552,14 +538,14 @@ typedef union {
 
 static inline word leading(word x, int upper)
 {
-	register word large __asm__("$2") = x > 65535;
+	word large = x > 65535;
 	word shift;
 	if (!upper) __asm__(".align 3" : "+r"(large));
 	if (!large) shift = x < 256 ? 0 : 8;
 	else {
-		register word limit __asm__("$2") = 0xff0000;
+		word limit = 0xff0000;
 		if (upper) {
-			register word count __asm__("$5"), base __asm__("$3");
+			register word count __asm__("$5"), base;
 			__asm__(".align 3\n\tli %0,24\n\tori %1,%1,0xffff\n\tli %2,16"
 				: "=r"(count), "+r"(limit), "=r"(base));
 			__asm__("sltu %0,%0,%2\n\tmovz %1,%3,%0" : "+r"(limit), "+r"(count) : "r"(x), "r"(base) : "$7");
@@ -569,7 +555,7 @@ static inline word leading(word x, int upper)
 	}
 	__asm__(".align 3");
 	{
-		register word index __asm__("$4") = x >> shift;
+		word index = x >> shift;
 		register word len __asm__("$3") = lengths[index];
 		return 32 - (len + shift);
 	}
@@ -579,7 +565,7 @@ static inline wide divide(wide x, wide y)
 {
 	pair a, b, quotient, rem;
 	word n0, n1, n2, d0, d1, q0, q1, shift, back, lo;
-	register word hi __asm__("$6");
+	word hi;
 
 	a.value = x;
 	b.value = y;
@@ -589,7 +575,6 @@ static inline wide divide(wide x, wide y)
 	__asm__("" : "+r"(n1));
 	d0 = b.part.lo;
 	n0 = a.part.lo;
-	__asm__("" : "+r"(n1), "+r"(d1), "+r"(d0), "+r"(n0));
 	__asm__("" : "+r"(n1), "+r"(d0) : "r"(d1), "r"(n0) : "$10");
 	if (!d1) {
 		__asm__("" : "=m"(rem));
@@ -627,7 +612,6 @@ static inline wide divide(wide x, wide y)
 	} else {
 		__asm__("" : "+r"(d1) : "r"(n1));
 		if (d1 > n1) {
-			__asm__ volatile("");
 			q0 = 0;
 			goto high_zero;
 		} else {
@@ -649,7 +633,6 @@ static inline wide divide(wide x, wide y)
 				{
 					register word rest __asm__("$3");
 					DIVIDE(q0, rest, n2, n1, d1, 0, n1);
-					__asm__("" : "+r"(rest));
 
 					__asm__("multu %2,%3" : "=h"(hi), "=l"(lo) : "r"(q0), "r"(d0));
 					if (hi > rest) goto correct;
@@ -667,11 +650,9 @@ static inline wide divide(wide x, wide y)
 pack:
 	{
 		register wide lower __asm__("$3") = (wide)q0 << 32;
-		register wide upper __asm__("$2") = (wide)q1 << 32;
+		wide upper = (wide)q1 << 32;
 		register wide bottom __asm__("$14");
-		__asm__("" : "+r"(lower), "+r"(upper));
 		bottom = lower >> 32;
-		__asm__("" : "+r"(bottom));
 		quotient.value = bottom | upper;
 	}
 	return quotient.value;
@@ -693,15 +674,14 @@ typedef union {
 
 static inline word leading(word x, int upper)
 {
-	register word large __asm__("$2") = x > 65535;
+	word large = x > 65535;
 	word shift;
 	if (upper) {
-		__asm__("" : "+r"(large));
 		if (!large)
 			shift = x < 256 ? 0 : 8;
 		else {
-			register word limit __asm__("$2") = 0xff0000;
-			register word count __asm__("$5"), base __asm__("$3");
+			word limit = 0xff0000;
+			register word count __asm__("$5"), base;
 			__asm__(".align 3\n\tli %0,24\n\tori %1,%1,0xffff\n\tli %2,16"
 				: "=r"(count), "+r"(limit), "=r"(base));
 			__asm__("sltu %0,%0,%2\n\tmovz %1,%3,%0"
@@ -715,7 +695,7 @@ static inline word leading(word x, int upper)
 	}
 	__asm__(".align 3");
 	{
-		register word index __asm__("$4") = x >> shift;
+		word index = x >> shift;
 		register word len __asm__("$3") = lengths[index];
 		return 32 - (len + shift);
 	}
@@ -734,7 +714,6 @@ static inline wide divide(wide x, wide y, wide *remainder)
 	__asm__("" : "+r"(n1));
 	d0 = b.part.lo;
 	n0 = a.part.lo;
-	__asm__("" : "+r"(n1), "+r"(d0) : "r"(d1), "r"(n0));
 
 	if (!d1) {
 		__asm__("" : : "r"(remainder));
@@ -749,8 +728,7 @@ static inline wide divide(wide x, wide y, wide *remainder)
 			q1 = 0;
 		} else {
 			register word low __asm__("$8") = d0;
-			register word limit __asm__("$2") = 65535;
-			__asm__("" : "+r"(low) : "r"(limit));
+			word limit = 65535;
 			if (!low)
 				low = 1 / (low | d1);
 			d0 = low;
@@ -808,7 +786,7 @@ static inline wide divide(wide x, wide y, wide *remainder)
 				n1 = (n1 << shift) | (n0 >> back);
 				n0 <<= shift;
 				{
-					register word rest __asm__("$5");
+					word rest;
 					DIVIDE(q0, rest, n2, n1, d1, 1, n1);
 					__asm__("multu %2,%3" : "=h"(hi), "=l"(lo) : "r"(q0), "r"(d0));
 					if (hi > n1 || (hi == n1 && lo > n0)) {
@@ -826,18 +804,16 @@ static inline wide divide(wide x, wide y, wide *remainder)
 					q1 = 0;
 					if (remainder) {
 						{
-							register word diff __asm__("$4") = n0 - lo;
+							word diff = n0 - lo;
 							register word upper __asm__("$3");
-							__asm__("subu %0,%1,%2"
-								: "=r"(upper)
-								: "r"(rest), "r"(hi), "r"(diff));
+							upper = rest - hi;
 							n1 = upper - (diff > n0);
 							n0 = diff;
 						}
 						{
 							register word bottom __asm__("$5");
-							register word tail __asm__("$4") = n0;
-							register word top __asm__("$2");
+							word tail = n0;
+							word top;
 							bottom = n1 << back;
 							__asm__("srlv %0,%0,%3\n\tsrlv %1,%2,%3"
 								: "+r"(tail), "=r"(top)
@@ -861,7 +837,6 @@ static inline wide divide(wide x, wide y, wide *remainder)
 wide __umoddi3(wide x, wide y)
 {
 	wide frame[5];
-	__asm__("" : "=m"(frame));
 	divide(x, y, frame);
 	return frame[0];
 }

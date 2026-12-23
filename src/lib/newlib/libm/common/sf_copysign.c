@@ -4,8 +4,8 @@ float copysignf(float x, float y)
 	union { float value; unsigned int word; } a, b;
 	register float left __asm__("$5") = x;
 	register float right __asm__("$4") = y;
-	register unsigned int sign;
-	register unsigned int mask;
+	unsigned int sign;
+	unsigned int mask;
 	register unsigned int high __asm__("$4");
 	register unsigned int result __asm__("$5");
 
@@ -17,11 +17,9 @@ float copysignf(float x, float y)
 	mask = 0x7fffffff;
 	__asm__ volatile("" : "+r"(mask));
 	high = 0x80000000;
-	__asm__ volatile("" : "+r"(mask), "+r"(high));
 	result = a.word & mask;
 	sign &= high;
 	result |= sign;
-	__asm__("" : "+r"(result));
 	a.word = result;
 	return a.value;
 }

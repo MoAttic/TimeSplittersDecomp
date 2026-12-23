@@ -35,7 +35,7 @@ static double huge[] __attribute__((section(".rodata"))) = {
 double atan(double x)
 {
 	union { double value; unsigned int words[2]; } bits;
-	register int word;
+	int word;
 	register int mask __asm__("$3");
 	register int limit __asm__("$2");
 	int magnitude, id;
@@ -44,16 +44,14 @@ double atan(double x)
 	__asm__("" : "+r"(x) : : "$31");
 	__asm__ volatile("" ::: "$2", "$3", "$16", "$17", "$18", "$19", "$21", "$22", "memory");
 	copy = x;
-	__asm__("" : "+r"(copy));
 	__asm__("dsra %0,%1,32" : "=r"(word) : "r"(copy) : "$3");
 	mask = 0x7fffffff;
 	__asm__("" : "+r"(mask) : : "$2");
 	limit = 0x440f0000;
-	__asm__("" : "+r"(limit), "+r"(mask));
 	magnitude = word & mask;
 	limit |= 0xffff;
 	if (magnitude > limit) {
-		register unsigned int low_word __asm__("$3");
+		unsigned int low_word;
 		register int infinity __asm__("$4");
 		copy = x;
 		__asm__("" : "+r"(copy));

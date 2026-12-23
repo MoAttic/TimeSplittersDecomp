@@ -211,8 +211,8 @@ __asm__(".set mmValueFormat, mmArrow + 8");
 void drawMenuItem(void *ptr) {
     TextBox *box = ptr;
     EditorMenuEntry *item = box->item;
-    register MenuValue *gv;
-    register int x __asm__("$21"), left __asm__("$18");
+    MenuValue *gv;
+    register int x, left __asm__("$18");
     int fg, bg, old, y, right;
     char *label;
     if (box->label) drawmenuitemtext(box);
@@ -233,12 +233,10 @@ void drawMenuItem(void *ptr) {
                     int origin = mmMenusWindow.x;
                     x = box->x;
                     if (item->itemflags & 0x8000) {
-                        register int xx __asm__("$2") = x + 252;
-                        __asm__("" : "+r"(xx));
+                        int xx = x + 252;
                         x = xx + origin;
                     } else {
-                        register int xx __asm__("$2") = x + 300;
-                        __asm__("" : "+r"(xx));
+                        int xx = x + 300;
                         x = xx + origin;
                     }
                 } else
@@ -248,7 +246,7 @@ void drawMenuItem(void *ptr) {
             y = mmMenusWindow.y_or_pad + box->y;
             textOutline(left - textWidth(label), y, label, fg, bg);
             if (!(item->itemflags & 0x40)) {
-                register int found __asm__("$23") = 0;
+                int found = 0;
                 if (!gv->leftOffset) {
                     register int width __asm__("$17") = 8, i __asm__("$19");
                     if (gv->choices && gv->choices[0].label) {
@@ -288,9 +286,9 @@ void drawMenuItem(void *ptr) {
                 else
                     fg = 0x400030;
                 {
-                    register int delta __asm__("$6") = gv->rightOffset;
-                    register int xx __asm__("$2") = x + delta;
-                    register int yy __asm__("$3") = box->y + 3;
+                    int delta = gv->rightOffset;
+                    int xx = x + delta;
+                    int yy = box->y + 3;
                     int alt = right;
                     if (!delta) xx = alt;
                     guiDrawImage(21, xx, yy, fg);

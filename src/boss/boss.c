@@ -357,7 +357,7 @@ void dlFinish(void);
  */
 void bossMainLoop(void) {
     int i, port;
-    register int qwc __asm__("$18");
+    int qwc;
     BossWord *p;
     bossCurrentplayer = bossPlayers;
     profileTick();
@@ -383,9 +383,9 @@ void bossMainLoop(void) {
     /* Keep the DMA tag writes in the order used by each display list. */
 #ifdef VERSION_US_1_1
     {
-        register int off __asm__("$3") = curcpudmabuf;
+        int off = curcpudmabuf;
         register BossWord *lists __asm__("$2") = dmalists;
-        register int ev __asm__("$4") = curcpudmabuf;
+        int ev = curcpudmabuf;
         off <<= 2;
         __asm__("" : : "r"(off), "r"(ev), "r"(lists));
         qwc = 5;
@@ -408,8 +408,8 @@ void bossMainLoop(void) {
     {
         register int bytes __asm__("$4");
         register BossTag *dma __asm__("$6");
-        register char *start __asm__("$7");
-        register int len __asm__("$3");
+        char *start;
+        int len;
         dma = (BossTag *)dmalists[curcpudmabuf];
         start = ucode_loadstart;
         len = (ucode_loadend - start) >> 4;
@@ -450,13 +450,13 @@ void bossMainLoop(void) {
          i++) {
         register BossWord cmd __asm__("$3");
         register BossWord id __asm__("$4");
-        register BossWord *m __asm__("$4");
-        register BossWord end __asm__("$6");
+        BossWord *m;
+        BossWord end;
         register BossWord flush __asm__("$7");
         register BossTag *tag __asm__("$5");
         BossWord first;
-        register BossPlayer *cp __asm__("$2");
-        register BossTag *next __asm__("$2");
+        BossPlayer *cp;
+        BossTag *next;
         bossCurrentplayer = &bossPlayers[i];
         windowSet(bossCurrentplayer->left, bossCurrentplayer->top, bossCurrentplayer->right, bossCurrentplayer->bottom);
         /* Keep the VIF command and matrix stores interleaved on the EE. */
@@ -470,14 +470,12 @@ void bossMainLoop(void) {
         *p = cmd;
         __asm__("" : : "m"(*p));
         end = 0x14000000;
-        __asm__("" : "+r"(end));
         cp = bossCurrentplayer;
         end |= 0x79d;
         __asm__("" : : "r"(cp), "r"(end));
         tag = bossGfxtag;
         flush = 0x11000000;
         m = cp->matrix;
-        __asm__("" : : "r"(m), "r"(end), "r"(flush));
         ((volatile BossTag *)tag)->next = (BossWord)p;
         next = tag + 1;
         first = *(volatile BossWord *)m;
@@ -498,7 +496,7 @@ void bossMainLoop(void) {
         *p++ = m[10];
         *p++ = m[11];
         {
-            register BossWord word __asm__("$3");
+            BossWord word;
             *p = m[12];
             word = m[13];
             __asm__("" : : "r"(word));

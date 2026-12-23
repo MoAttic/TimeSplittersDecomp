@@ -3874,9 +3874,9 @@ void cheatsPageDraw(PageInfo *page) {
         int x;
         register u32 col __asm__("$18");
         register u32 alpha __asm__("$2") = flashalpha;
-        register int left = cheats_list.x;
+        int left = cheats_list.x;
         register u32 value __asm__("$4") = alpha;
-        register u32 red __asm__("$5") = value << 16;
+        u32 red = value << 16;
         /* Keep the EE colour packing and coordinate calculations in order. */
         __asm__("" : "+r"(alpha), "+r"(value), "+r"(left), "+r"(red) : : "memory");
         alpha = (alpha >> 1) << 24;
@@ -5007,15 +5007,15 @@ void statisticsPageDraw(PageInfo *page) {
         int x, y, category, favourite;
     } draw;
     register int type __asm__("$20");
-    register int player __asm__("$18");
+    int player;
     register LifeStats *stats __asm__("$23");
     register u32 count __asm__("$19");
-    register u32 colour __asm__("$21");
+    u32 colour;
     char *name;
     pagebackgroundGfx(page);
     {
         register int value __asm__("$2");
-        register int base __asm__("$3");
+        int base;
         /* Keep the original load order for the US statistics options. */
         __asm__("lui %0,%%hi(gv_statstype)\n\t"
                 "lui %1,%%hi(gv_statsplayer)\n\t"
@@ -5052,7 +5052,6 @@ void statisticsPageDraw(PageInfo *page) {
     /* Preserve the compiler's dispatch order and comparison register. */
     {
         register int solo __asm__("$2") = 1;
-        __asm__("" : "+r"(solo));
         if (type == solo) goto soloStats;
         if (type < 2) {
             if (type == 0) goto overallStats;
@@ -5139,7 +5138,6 @@ selected:
         char **language = languages[cur_language];
         name = language[((FrontMpgChrDef *)((char *)chrs + offset))->name_idx];
     }
-    __asm__("" : : "r"(favourite));
     x = 570 - textWidth(name);
     textPrint(&x, &y, name, colour);
     statisticsPageDrawInfo(65, 570, colour, stats, type, category, player);
@@ -5545,7 +5543,7 @@ void signonplrPageDraw(PageInfo *input) {
     int x, y, active, old, i, height, id;
     int top, left;
     int right;
-    register u32 fg;
+    u32 fg;
     u32 colour;
     FrontMpgMenuItem *items;
     u32 bg;
@@ -5580,18 +5578,18 @@ void signonplrPageDraw(PageInfo *input) {
     }
     /* Address each player flag relative to the start of mpg. */
     if (active) {
-        register MpgState *ptr;
-        register int index = frontMpgFront->activePlayer;
+        MpgState *ptr;
+        int index = frontMpgFront->activePlayer;
         ptr = &mpg;
         index *= 4;
         __asm__("addu %0,%0,%1" : "+r"(ptr) : "r"(index));
         if (ptr->playerFlags[0] & 8) {
             /* Place the hint five pixels below the rows, each eleven pixels tall. */
-            register CheatList *list = &signonplr_list;
-            register WindowInfo *w = &window;
-            register int rows;
+            CheatList *list = &signonplr_list;
+            WindowInfo *w = &window;
+            int rows;
             register int dy __asm__("$8");
-            register int sx;
+            int sx;
             register int wy __asm__("$2");
             register int sy __asm__("$3");
             register int dx __asm__("$6");
@@ -5604,7 +5602,6 @@ void signonplrPageDraw(PageInfo *input) {
             __asm__("lw %0,%2" : "=r"(sy), "+r"(dx) : "m"(w->ywide), "r"(style));
             rows *= dx;
             dx = list->x;
-            __asm__("" : "+r"(dx) : "r"(rows));
             __asm__("lw %0,%3\n\tsrav %1,%1,%4\n\tlw %2,%5"
                     : "=r"(sx), "+r"(dy), "=r"(wy)
                     : "m"(w->xwide), "r"(sy), "m"(w->y)
@@ -5629,8 +5626,8 @@ void signonplrPageDraw(PageInfo *input) {
         }
         height = ((fontflags & 1) ? curfont->width >> 1 : curfont->width) - 1;
         for (i = 0; i < signonplr_list.rows; i++) {
-            register u32 shade __asm__("$8");
-            __asm__("addiu %0,%1,174" : "=r"(right) : "r"(left));
+            u32 shade;
+            right = left + 174;
             id = items[signonplr_list.scroll[frontMpgFront->activePlayer] + i].id - 1;
             if (id < signonCount()) {
 #ifdef VERSION_US_1_1
@@ -5657,10 +5654,10 @@ void signonplrPageDraw(PageInfo *input) {
             b = frontGetBox(page, page->cur);
             if (b) {
                 /* Pack the half and full flash intensities into the arrow colour. */
-                register u32 high __asm__("$5");
+                u32 high;
                 register u32 low __asm__("$2");
-                register int ax __asm__("$3");
-                register int ay __asm__("$6");
+                int ax;
+                int ay;
                 register float fy __asm__("$f13");
                 register WindowInfo *win __asm__("$5") = &window;
                 register int bx __asm__("$3");
@@ -5733,7 +5730,7 @@ void signonplrPageTick(PageInfo *page) {
             break;
         }
         {
-            register int sound;
+            int sound;
             if (joyNewBut(frontMpgFront->activePlayer) & 16) {
                 joyClearButs(frontMpgFront->activePlayer, 0xffff);
                 if (!frontMpgFront->activePlayer) {
@@ -5750,11 +5747,11 @@ void signonplrPageTick(PageInfo *page) {
                 break;
             } else if ((joyNewBut(frontMpgFront->activePlayer) & 128) && (mpg.playerFlags[frontMpgFront->activePlayer] & 8) && !signondelete) {
                 register u8 *ids __asm__("$3");
-                register u8 *chosen __asm__("$4");
+                u8 *chosen;
                 register int id __asm__("$5");
                 register int flags __asm__("$6");
-                register u8 *deleted __asm__("$7");
-                register int player __asm__("$2");
+                u8 *deleted;
+                int player;
                 register int who __asm__("$3");
                 ids = signonids;
                 player = (u8)frontMpgFront->activePlayer;
@@ -5766,7 +5763,6 @@ void signonplrPageTick(PageInfo *page) {
                 flags &= ~2;
                 who = frontMpgFront->activePlayer;
                 sound = 140;
-                __asm__("" : "+r"(flags) : "r"(id), "r"(who));
                 mpg.stateFlags = flags;
                 deleted[who] = (u8)(id + 1);
                 goto play;
@@ -7140,7 +7136,7 @@ float sqrtf(float);
  * @param page Page being ticked.
  */
 void animTick(PageInfo *page) {
-    register CharProp *p = chrprops[SLOT];
+    CharProp *p = chrprops[SLOT];
     int id = p->chr->id;
     int a, b;
     p->animTime = 0;
@@ -7261,7 +7257,7 @@ void animTick(PageInfo *page) {
             !animplayed[SLOT][id]) {
             int sound;
             FrontMpgChrDef *table = chrs;
-            register int offset __asm__("$4") = id * sizeof(FrontMpgChrDef);
+            int offset = id * sizeof(FrontMpgChrDef);
             FrontMpgChrDef *def;
             s16 *sounds;
             /* Keep the table base and entry address separate for EE GCC. */

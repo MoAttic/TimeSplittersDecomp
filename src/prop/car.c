@@ -264,8 +264,8 @@ void pathPosUpdateRel(CarObject *p, float dist) {
             float radius = node->radius;
             float arc;
             register float pi __asm__("$f22");
-            register float k180 __asm__("$f20");
-            register float k90 __asm__("$f21");
+            float k180;
+            float k90;
             float r;
 
             if (turn < 0.0f) {
@@ -297,8 +297,8 @@ void pathPosUpdateRel(CarObject *p, float dist) {
             float radius = node->radius;
             float arc;
             register float pi __asm__("$f22");
-            register float k180 __asm__("$f20");
-            register float k90 __asm__("$f21");
+            float k180;
+            float k90;
             float r;
 
             if (turn < 0.0f) {
@@ -418,9 +418,9 @@ __asm__(".macro mfc1 t, s
 void updateData(CarObject *p) {
     register CarPathData *data __asm__("$17");
     register CarNode *node __asm__("$16");
-    register CarNode *n __asm__("$5");
+    CarNode *n;
     float angle;
-    register float a __asm__("$f20");
+    float a;
 
     data = (CarPathData *)p->cardata;
 next:
@@ -470,7 +470,7 @@ next:
         data->f40 = n->param1c;
         return;
     case 1: {
-        register float angle1 __asm__("$f0");
+        float angle1;
 
         angle1 = 360.0f - n->param18 + data->f48 + 180.0f;
         if (angle1 >= 360.0f) {
@@ -483,12 +483,12 @@ next:
         break;
     }
     case 2: {
-        register float angle2 __asm__("$f1");
+        float angle2;
 
         {
-            register float t2 __asm__("$f0") = 360.0f - n->param18;
+            float mirrored = 360.0f - n->param18;
 
-            angle2 = t2 + data->f48;
+            angle2 = mirrored + data->f48;
         }
         if (angle2 >= 360.0f) {
             angle2 -= 360.0f;
@@ -496,7 +496,7 @@ next:
         a = 3.1415927f;
         a = angle2 * a;
         {
-            register float k __asm__("$f0") = 180.0f;
+            float k = 180.0f;
 
             a /= k;
         }
@@ -755,12 +755,12 @@ void carPropTick(CarObject *p) {
         float len;
         int dep;
         register float ang1 __asm__("$f21");
-        register float ang2 __asm__("$f26");
-        register float spin __asm__("$f22");
+        float ang2;
+        float spin;
         register float yaw __asm__("$f20");
-        register float pi __asm__("$f23");
-        register float zero __asm__("$f25");
-        register float half __asm__("$f24");
+        float pi;
+        float zero;
+        float half;
 
         b->p0[0] = a->p0[0];
         b->p0[1] = a->p0[1];
@@ -909,16 +909,16 @@ static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
     float matrix[4][4];
     VehicleVector unit;
     VehicleVector forward = vehicleForward;
-    register VehicleVector *forwardVector __asm__("$17") = &forward;
+    VehicleVector *forwardVector = &forward;
     float pi = *piConstant;
     float halfTurn = 180.0f;
     float turn = 0.0f;
     float length, angle, forwardX, dotX, dotY, dotZ;
-    register float x __asm__("$f2");
+    float x;
     register float y __asm__("$f3");
     register float z __asm__("$f4");
-    register float forwardY __asm__("$f0");
-    register float forwardZ __asm__("$f1");
+    float forwardY;
+    float forwardZ;
     float rotX, rotY, rotZ;
     register CarObject *vehicle __asm__("$4") = p;
     CarData *data = p->cardata;
@@ -943,7 +943,6 @@ static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
     forwardX = forward.x;
     __asm__("" : "+f"(z) : "f"(forwardX) : "memory");
     z /= length;
-    __asm__("" : "+f"(x), "+f"(y), "+f"(z) : : "memory");
     forwardZ = forward.z;
     forwardY = forward.y;
     __asm__("" : "+f"(forwardZ), "+f"(forwardY), "+f"(forwardX));
@@ -956,7 +955,6 @@ static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
     unit.y = y;
     __asm__("" : "+f"(z) : "m"(unit.y));
     dotZ = forwardZ * z;
-    __asm__("" : "+f"(z) : "f"(dotZ));
     unit.z = z;
     __asm__("" : : "m"(unit));
     angle = acosf(dotX + dotY + dotZ) * halfTurn / pi;

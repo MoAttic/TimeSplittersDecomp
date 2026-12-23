@@ -3,15 +3,15 @@
 float __ieee754_acosf(float x)
 {
 	const float pi = 3.1415925026f, half = 1.5707962513f, tail = 7.5497894159e-8f;
-	register int raw __asm__("$2"), word __asm__("$4"), bound __asm__("$5");
-	register int magnitude;
+	register int raw __asm__("$2"), word __asm__("$4"), bound;
+	int magnitude;
 	float z, p, q;
-	register float r;
-	register float product __asm__("$f1"), residual __asm__("$f0");
+	float r;
+	register float product, residual __asm__("$f0");
 	register float one __asm__("$f20");
-	register int high __asm__("$3");
+	int high;
 	float s;
-	register float root __asm__("$f10");
+	float root;
 
 	__asm__("" : "+f"(x) : : "$31");
 	__asm__("mfc1 %0,%3\n\tdaddu %1,%0,$0\n\tlui %0,0x7fff\n\tori %0,%0,0xffff\n\tlui %2,0x3f80"
@@ -25,7 +25,6 @@ float __ieee754_acosf(float x)
 	}
 	__asm__(".align 3");
 	raw = magnitude > bound;
-	__asm__("" : "+r"(raw));
 	if (raw)
 		return (x - x) / (x - x);
 	__asm__ volatile("");
@@ -39,7 +38,6 @@ float __ieee754_acosf(float x)
 		         z * (-6.8828397989e-1f + z * 7.7038154006e-2f)));
 		r = p / q;
 		product = x * r;
-		__asm__("" : "+f"(product));
 		return half - (x - (tail - product));
 	}
 	if (word < 0) {
@@ -49,23 +47,19 @@ float __ieee754_acosf(float x)
 		q = 1.0f + z * (-2.4033949375e+0f + z * (2.0209457874e+0f +
 		         z * (-6.8828397989e-1f + z * 7.7038154006e-2f)));
 		root = __ieee754_sqrtf(z);
-		__asm__("" : "+f"(root));
 		s = root;
 		r = p / q;
 		residual = r * s;
-		__asm__("" : "+f"(residual));
 		residual -= tail;
 		residual = s + residual;
-		__asm__("" : "+f"(residual));
 		return pi - 2.0f * residual;
 	}
 	one = 1.0f;
-	__asm__("" : "+f"(one));
 	z = (one - x) * 0.5f;
 	{
-		register float num __asm__("$f0"), den __asm__("$f1"), correction __asm__("$f2");
+		register float num __asm__("$f0"), den __asm__("$f1"), correction;
 		register float sum __asm__("$f3"), p4 __asm__("$f4"), q3 __asm__("$f5");
-		register float p2 __asm__("$f6"), p0 __asm__("$f7"), p1 __asm__("$f8"), p3 __asm__("$f9");
+		register float p2 __asm__("$f6"), p0 __asm__("$f7"), p1, p3 __asm__("$f9");
 		register float ratio __asm__("$f12"), numerator __asm__("$f20"), denominator __asm__("$f22");
 
 		/* Clear the low twelve fraction bits to split the root. */
@@ -75,7 +69,7 @@ float __ieee754_acosf(float x)
 
 		/* Interleave the residual with the two Horner chains. */
 #define COEFF(dst, value, prev) __asm__ volatile("li.s %0," #value : "=f"(dst), "+f"(z) : "f"(prev))
-#define STEP(dst, expr, next) do { dst = (expr); __asm__ volatile("" : "+f"(dst), "+f"(next)); } while (0)
+#define STEP(dst, expr, next) do { dst = (expr);  } while (0)
 		COEFF(num, 3.4793309169e-5, correction);
 		COEFF(p4, 7.9153501429e-4, num);
 		num = z * num;
@@ -84,16 +78,13 @@ float __ieee754_acosf(float x)
 		STEP(correction, z - correction, den);
 		den = z * den;
 		COEFF(q3, -6.8828397989e-1, den);
-		__asm__ volatile("" : "+f"(num));
 		num += p4;
 		COEFF(p1, -3.2556581497e-1, num);
 		__asm__ volatile("mtc1 %1,%0" : "=f"(p2), "+r"(high));
-		__asm__ volatile("" : "+f"(den), "+f"(num));
 		den += q3;
 		COEFF(p4, 2.0209457874e+0, den);
 		num = z * num;
 		COEFF(p0, 1.6666667163e-1, num);
-		__asm__ volatile("" : "+f"(root));
 		sum = root + p2;
 		COEFF(p2, 2.0121252537e-1, sum);
 		STEP(den, z * den, num);

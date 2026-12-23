@@ -2,20 +2,20 @@
 double __ieee754_sqrt(double input)
 {
 	union { double value; unsigned long long raw; } bits;
-	register unsigned int sign = 0x80000000;
-	register double copy;
+	unsigned int sign = 0x80000000;
+	double copy;
 	register unsigned long long upper __asm__("$20");
 	const double one = 1.0, tiny = 1.0e-300;
 	register int high __asm__("$6"), exponent __asm__("$5");
 	register int test __asm__("$3");
-	register int shift __asm__("$4");
-	register int sum __asm__("$10"), trial __asm__("$4"), root __asm__("$18");
+	int shift;
+	register int sum, trial, root __asm__("$18");
 	register int power __asm__("$21");
-	register unsigned int low __asm__("$7");
-	register unsigned int bit __asm__("$9"), sum_low __asm__("$11");
-	register unsigned int trial_low __asm__("$5"), root_low __asm__("$17");
+	unsigned int low;
+	unsigned int bit, sum_low;
+	register unsigned int trial_low, root_low __asm__("$17");
 	double scratch, rounded;
-	register int temp __asm__("$2"), adjusted __asm__("$3");
+	register int temp __asm__("$2"), adjusted;
 	register unsigned long long bottom __asm__("$2");
 	register double x __asm__("$16") = input;
 
@@ -30,13 +30,11 @@ double __ieee754_sqrt(double input)
 		return input * x + x;
 	if (high <= 0) {
 		temp = 0x7fffffff;
-		__asm__("" : "+r"(temp));
 		temp = (high & temp) | low;
-		__asm__("" : "+r"(temp));
 		if (!temp)
 			return x;
 		{
-			register double value __asm__("$4") = x;
+			double value = x;
 			if (high < 0) {
 				__asm__("" : "+r"(value));
 				value = value - value;
@@ -53,11 +51,9 @@ double __ieee754_sqrt(double input)
 			low <<= 21;
 		}
 		temp = high & 0x00100000;
-		__asm__ volatile("" : "+r"(temp) : : "$4");
 		shift = 0;
 		if (!temp) {
 			adjusted = exponent + 1;
-			__asm__("" : "+r"(adjusted), "+r"(shift));
 			do {
 				high <<= 1;
 				__asm__("lui %0,0x10" : "=r"(temp) : "r"(high));
@@ -72,18 +68,14 @@ double __ieee754_sqrt(double input)
 		__asm__("" : "+r"(temp), "+r"(adjusted));
 		exponent = adjusted - shift;
 		__asm__("srlv %0,%1,%0" : "+r"(temp) : "r"(low), "r"(exponent));
-		__asm__("" : "+r"(temp) : "r"(exponent));
 		high |= temp;
-		__asm__("" : "+r"(high), "+r"(low));
 		low <<= shift;
 	}
 	exponent -= 1023;
 	temp = high & 0xfffff;
-	__asm__("" : "+r"(temp));
 	high = temp | 0x00100000;
 	if (exponent & 1) {
 		temp = high + ((low & sign) >> 31);
-		__asm__("" : "+r"(temp));
 		high += temp;
 		low += low;
 	}
@@ -105,7 +97,6 @@ double __ieee754_sqrt(double input)
 			root += bit;
 		}
 		temp = high + ((low & sign) >> 31);
-		__asm__("" : "+r"(temp));
 		high += temp;
 		low += low;
 	}
@@ -117,22 +108,18 @@ double __ieee754_sqrt(double input)
 			if ((trial_low & sign) == sign && !(sum_low & sign))
 				sum++;
 			high -= trial;
-			__asm__("" : "+r"(high));
 			if (low < trial_low)
 				high--;
 			low -= trial_low;
-			__asm__("" : "+r"(root_low) : "r"(high), "r"(low));
 			root_low += bit;
 		}
 		temp = high + ((low & sign) >> 31);
-		__asm__("" : "+r"(temp));
 		high += temp;
 		low += low;
 	}
 
 	/* A nonzero remainder requires rounding before the exponent is restored. */
 	temp = high | low;
-	__asm__("" : "+r"(temp));
 	if (temp) {
 		rounded = one - tiny;
 		if (rounded >= one) {
@@ -155,23 +142,19 @@ double __ieee754_sqrt(double input)
 	low = root_low >> 1;
 	__asm__("" : "+r"(low), "+r"(root));
 	adjusted = root >> 1;
-	__asm__("" : "+r"(adjusted), "+r"(low));
 	__asm__("lui %0,0x3fe0" : "=r"(temp), "+r"(root), "+r"(low) : "r"(adjusted));
 	exponent = root & 1;
 	__asm__("" : "+r"(temp), "+r"(exponent), "+r"(low));
 	high = adjusted + temp;
 	trial = low | sign;
-	__asm__("" : "+r"(trial), "+r"(high));
 	high += power;
 	__asm__("" : "+r"(trial) : "r"(high));
 	low = exponent ? trial : low;
 	bottom = low;
 	__asm__("" : "+r"(bottom), "+r"(high));
 	upper = (unsigned long long)high << 32;
-	__asm__("" : "+r"(upper));
 	bits.raw = upper | bottom;
 	x = bits.value;
-	__asm__("" : "+r"(x));
 	copy = x;
 	__asm__(".align 3" : "+r"(copy));
 	return copy;

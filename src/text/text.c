@@ -598,7 +598,7 @@ __asm__(".macro srl dst,src,bits\n.purgem srl\nsra \\dst,\\src,\\bits\n.endm");
 void textSize(int *w, int *h, const char *str)
 {
 	const unsigned char *s = (const unsigned char *)str;
-	register int width __asm__("$21") = 0, height __asm__("$20") = 0;
+	register int width __asm__("$21") = 0, height = 0;
 	int x = 0;
 #ifdef VERSION_US_1_1
 	int y, extra;

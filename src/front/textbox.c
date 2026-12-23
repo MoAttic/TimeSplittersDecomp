@@ -101,7 +101,7 @@ void stringeditDraw(int idx, void *page, int active) {
 	start = left + 8;
 	{
 #ifdef VERSION_US_1_1
-		register int row __asm__("$2") = textboxTextbox->cy * 12 + 4;
+		int row = textboxTextbox->cy * 12 + 4;
 #else
 		int row = textboxTextbox->cy * 12 + 4;
 #endif
@@ -116,7 +116,7 @@ void stringeditDraw(int idx, void *page, int active) {
 	}
 	{
 #ifdef VERSION_US_1_1
-		register int dx __asm__("$3") = textboxTextbox->cx * 24 + 8;
+		int dx = textboxTextbox->cx * 24 + 8;
 #else
 		int dx = textboxTextbox->cx * 24 + 8;
 #endif
@@ -174,7 +174,7 @@ void stringeditDraw(int idx, void *page, int active) {
 		x = left + (textboxTextbox->w - textboxTextbox->pixelWidth) / 2;
 		{
 #ifdef VERSION_US_1_1
-			register int line __asm__("$3") = top - 26;
+			int line = top - 26;
 #else
 			int line = top - 26;
 #endif

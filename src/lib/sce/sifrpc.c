@@ -68,16 +68,16 @@ struct data_request;
 
 void sceSifInitRpc(int mode)
 {
-	register volatile struct packet_pool *pool;
-	register char *packets;
+	volatile struct packet_pool *pool;
+	char *packets;
 	register int active __asm__("$17");
 	struct packet *init;
 	register unsigned int mask __asm__("$2");
-	register unsigned int high __asm__("$2");
+	unsigned int high;
 	register unsigned int table __asm__("$8");
 	register char *free __asm__("$3");
 	register char *extra __asm__("$6");
-	register int count __asm__("$7");
+	int count;
 	register unsigned int cmd __asm__("$4");
 
 	if (_sceSifInitCheck)
@@ -92,7 +92,6 @@ void sceSifInitRpc(int mode)
 	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(pool) : "r"(table), "i"(&rpcTable), "r"(extra));
 	__asm__("li %0,32" : "=r"(count) : "r"(pool));
 	__asm__("lui %0,0x2000" : "=r"(mask) : "r"(count));
-	__asm__("" : "+r"(mask), "+r"(pool), "+r"(count));
 	__asm__("addiu %0,%0,%%lo(_free_buffer)" : "+r"(free) : "r"(mask));
 	__asm__("addiu %0,%0,%%lo(_free_buffer2)" : "+r"(extra) : "r"(mask), "r"(free));
 	free = (char *)((unsigned int)free | mask);
@@ -103,7 +102,6 @@ void sceSifInitRpc(int mode)
 	active = 1;
 	__asm__("" : "+r"(active), "+r"(mask));
 	mask = (unsigned int)packets | mask;
-	__asm__("" : "+r"(mask), "+r"(active));
 	__asm__ volatile("sw %0,%%lo(%1)(%2)" :: "r"(active), "i"(&rpcTable), "r"(table) : "memory");
 	cmd = 0x80000000;
 	__asm__ volatile("" : "+r"(cmd) : : "memory");
@@ -653,19 +651,18 @@ struct dma_transfer {
 
 void sceSifExecRequest(struct request *request)
 {
-	register struct end_packet *reply;
+	struct end_packet *reply;
 	struct request *server = request;
-	register int count;
+	int count;
 	register void *result __asm__("$19");
 	register int length __asm__("$20") = 0;
 	volatile struct dma_transfer dma[2];
-	register unsigned int flags __asm__("$5");
-	register int id __asm__("$2");
-	register unsigned int table __asm__("$4");
-	register struct packet_pool *pool __asm__("$4");
-	register int indexed __asm__("$2");
+	unsigned int flags;
+	int id;
+	unsigned int table;
+	struct packet_pool *pool;
+	int indexed;
 
-	__asm__("" : "+r"(length));
 	result = ((void *(*)(int, void *, int))server->func)(server->number, server->buffer, server->size);
 	if (result)
 		length = server->recv_size;
@@ -685,17 +682,13 @@ void sceSifExecRequest(struct request *request)
 	}
 	restoreInterrupts(1);
 	{
-		register int client __asm__("$3");
-		register unsigned int command __asm__("$2") = 0x80000000;
+		int client;
+		unsigned int command = 0x80000000;
 
-		__asm__("" : "+r"(command));
 		client = server->client;
 
-		__asm__("" : "+r"(client));
 		reply->command = command | 10;
-		__asm__ volatile("" ::: "memory");
 		reply->client = (struct rpc_client *)client;
-		__asm__ volatile("" ::: "memory");
 	}
 	if (server->mode) {
 		while (!sceSifSendCmd(0x80000008, reply, 64, result, (void *)server->recv, length))
@@ -703,7 +696,6 @@ void sceSifExecRequest(struct request *request)
 		return;
 	}
 	reply->packet.id = 0;
-	__asm__ volatile("" ::: "memory");
 	count = 0;
 	reply->packet.flags = 0;
 	if (length > 0) {
@@ -721,8 +713,8 @@ void sceSifExecRequest(struct request *request)
 	do {
 		id = sifrpcSceSifSetDma((struct dma_transfer *)dma, count);
 		if (!id) {
-			register int delay __asm__("$3");
-			register int stop __asm__("$4");
+			int delay;
+			int stop;
 
 			/* Only taken retries update the counter and the DMA argument. */
 			__asm__ volatile("lui %0,0x10\n"
@@ -734,7 +726,6 @@ void sceSifExecRequest(struct request *request)
 			delay--;
 			__asm__("" : "+r"(delay));
 			do {
-				__asm__ volatile("" : "+r"(delay));
 				if (delay == stop)
 					break;
 				delay--;

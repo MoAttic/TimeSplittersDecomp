@@ -79,7 +79,7 @@ int vfiprintf(VfprintfFILE *fp, const char *format, char *args)
 int vfprintf(VfprintfFILE *fp, const char *format, char *args)
 #endif
 {
-	register char *ap __asm__("$18") = args;
+	char *ap = args;
 	register const char *fmt __asm__("$17") = format;
 
 	if (!fp->data) {

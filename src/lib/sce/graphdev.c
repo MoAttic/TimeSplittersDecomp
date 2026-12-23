@@ -8,13 +8,13 @@
 
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 {
-	register volatile unsigned long long *csr;
+	volatile unsigned long long *csr;
 	struct gs_params *p;
 	register int crt_interlace __asm__("$22") = interlace;
 	register int crt_mode __asm__("$20") = mode;
 	register int crt_frame __asm__("$21") = frame;
 	register unsigned long long revision __asm__("$2");
-	register int mask __asm__("$4");
+	int mask;
 	register int active __asm__("$3");
 
 	switch (reset) {
@@ -110,22 +110,22 @@ void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_h
 {
 	register gs_word *env __asm__("$18");
 	register int wide __asm__("$23");
-	register int tall __asm__("$30");
+	int tall;
 	register int format __asm__("$22");
-	register int width __asm__("$19");
-	register int height __asm__("$20");
+	int width;
+	int height;
 	register int test __asm__("$21");
-	register int depth __asm__("$16");
-	register int clear __asm__("$17");
+	int depth;
+	int clear;
 	register int color __asm__("$5");
 	register int ztest __asm__("$8");
 	volatile int w, h, c;
 	struct gs_params *params;
-	register int savedW __asm__("$5");
+	int savedW;
 	register int savedH __asm__("$6");
-	register int result __asm__("$2");
-	register int colorArg __asm__("$4");
-	register int pages __asm__("$6");
+	int result;
+	int colorArg;
+	int pages;
 
 	color = (unsigned)arg_format << 16;
 	ztest = (unsigned)arg_test << 16;
@@ -154,25 +154,20 @@ void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_h
 	h = height;
 	c = clear;
 	params = sceGsGetGParam();
-	__asm__ volatile("" : "+m"(params));
 	sceGsSetDefDispEnv(env, format, width, height, 0, 0);
 	sceGsSetDefDispEnv(env + 5, format, width, height, 0, 0);
 	sceGsSetDefDrawEnv(env + 12, format, width, height, test, depth);
 	sceGsSetDefDrawEnv(env + 42, format, width, height, test, depth);
 	if (clear) {
-		register int x __asm__("$16") = 2048;
+		int x = 2048;
 		register int y __asm__("$17");
 		register int half __asm__("$2");
-		__asm__("" : "+r"(x));
 		__asm__ volatile("" : "+r"(tall));
 		y = tall >> 17;
-		__asm__("" : "+r"(y));
 		y = x - y;
 		__asm__ volatile("" : "+r"(y));
 		half = wide >> 17;
-		__asm__("" : "+r"(half), "+r"(y));
 		x -= half;
-		__asm__ volatile("" : "+r"(x) : : "memory");
 
 		/* Interleave the clear arguments with the stack stores. */
 		__asm__(".macro addu out,base,off\n.purgem addu\n.macro sw v,slot\n.purgem sw\n"
@@ -184,63 +179,49 @@ void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_h
 	}
 	{
 		/* Write one packed GIF tag for each draw environment. */
-		register gs_word header __asm__("$4"), other __asm__("$6");
-		register gs_word reg __asm__("$7"), reg2 __asm__("$8");
+		register gs_word header, other __asm__("$6");
+		gs_word reg, reg2;
 		register gs_word loops __asm__("$2"), loops2 __asm__("$3");
-		register int count __asm__("$5");
-		register gs_word ad __asm__("$9"), mask __asm__("$5");
-		register quadword empty __asm__("$2") = 0;
+		int count;
+		gs_word ad, mask;
+		quadword empty = 0;
 
 		__asm__ volatile("" : "+r"(empty));
 		mask = ~32767ULL;
-		__asm__ volatile("" : "+r"(mask) : : "memory");
 		*(quadword *)(env + 10) = empty;
 		ad = 14;
 		__asm__ volatile("" : "+r"(ad) : : "memory");
 		*(quadword *)(env + 40) = empty;
 		loops2 = 8;
-		__asm__ volatile("" : "+r"(loops2) : : "memory");
 		header = env[10];
 		loops = 8;
 		__asm__ volatile("" : "+r"(header), "+r"(loops) : : "memory");
 		other = env[40];
 		header &= mask;
-		__asm__ volatile("" : "+r"(other), "+r"(header) : : "memory");
 		reg = env[11];
-		__asm__ volatile("" : "+r"(reg));
 		other &= mask;
-		__asm__ volatile("" : "+r"(reg), "+r"(other) : : "memory");
 		reg2 = env[41];
-		__asm__ volatile("" : "+r"(reg2) : : "memory");
 		count = c;
 		__asm__ volatile("movn %0,%1,%2" : "+r"(loops) : "r"(ad), "r"(count));
 		__asm__ volatile("movn %0,%1,%2" : "+r"(loops2) : "r"(ad), "r"(count));
-		__asm__("" : "+r"(loops), "+r"(loops2));
 		header |= loops;
 		other |= loops2;
-		__asm__("" : "+r"(header), "+r"(other));
 		loops = 0x8000;
 		loops2 = ~0ULL >> 4;
-		__asm__("" : "+r"(loops), "+r"(loops2));
 		other |= loops;
 		__asm__ volatile("" : "+r"(other));
 		header |= loops;
-		__asm__ volatile("" : "+r"(header), "+r"(other));
 		mask = ~15ULL;
-		__asm__("" : "+r"(header), "+r"(other), "+r"(mask));
 		loops = 1ULL << 60;
-		__asm__("" : "+r"(loops));
 		reg &= mask;
 		__asm__ volatile("" : "+r"(reg));
 		header &= loops2;
 		header |= loops;
 		__asm__ volatile("" : "+r"(header), "+r"(reg));
 		reg |= ad;
-		__asm__("" : "+r"(header), "+r"(reg));
 		env[10] = header;
 		__asm__ volatile("" ::: "memory");
 		reg2 &= mask;
-		__asm__ volatile("" : "+r"(reg2) : : "memory");
 		env[11] = reg;
 		__asm__ volatile("" ::: "memory");
 		other &= loops2;
@@ -249,7 +230,6 @@ void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_h
 		reg2 |= ad;
 		__asm__ volatile("" : "+r"(other), "+r"(reg2) : : "memory");
 		savedW = w;
-		__asm__ volatile("" : "+r"(savedW) : : "memory");
 		colorArg = format;
 		__asm__ volatile("" : "+r"(colorArg) : : "memory");
 		env[40] = other;
@@ -258,18 +238,14 @@ void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_h
 	}
 	result = sceGszbufaddr(colorArg, savedW, savedH);
 	{
-		register struct gs_params *p __asm__("$3") = params;
+		struct gs_params *p = params;
 		register struct gs_params *q __asm__("$5");
-		register gs_word state __asm__("$2");
-		register gs_word target __asm__("$4") = 0x100000001ULL;
-		register gs_word filter __asm__("$3");
-		__asm__("" : "+r"(p));
+		gs_word state;
+		gs_word target = 0x100000001ULL;
+		gs_word filter;
 		pages = result;
-		__asm__("" : "+r"(pages), "+r"(p), "+r"(target));
 		state = *(gs_word *)p;
-		__asm__("" : "+r"(state));
 		filter = 0xffff0000ffffULL;
-		__asm__("" : "+r"(filter));
 		if ((state & filter) != target) {
 			q = params;
 			__asm__("" : "+r"(q));
@@ -278,31 +254,24 @@ void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_h
 		}
 	}
 	{
-		register gs_word disp __asm__("$4");
-		register gs_word draw __asm__("$3");
+		gs_word disp;
+		gs_word draw;
 		register gs_word mask __asm__("$5");
-		register int offset __asm__("$2");
-		__asm__ volatile("" : "+r"(pages));
+		int offset;
 		pages >>= 1;
-		__asm__("" : "+r"(pages));
 		disp = env[7];
 		draw = env[12];
 		offset = (unsigned)pages << 16;
 		mask = ~511ULL;
 		__asm__("" : "+r"(disp), "+r"(draw), "+r"(offset), "+r"(mask));
 		offset >>= 16;
-		__asm__ volatile("" : "+r"(offset));
 		draw &= mask;
-		__asm__("" : "+r"(draw), "+r"(offset));
 		offset &= 511;
-		__asm__ volatile("" : "+r"(offset));
 		disp &= mask;
 		__asm__ volatile("" : "+r"(disp));
 		pages &= 511;
-		__asm__("" : "+r"(disp), "+r"(pages), "+r"(offset));
 		__asm__("or %0,%0,%1" : "+r"(disp) : "r"(offset));
-		__asm__("or %0,%0,%1" : "+r"(draw) : "r"(pages));
-		__asm__("" : "+r"(disp), "+r"(draw));
+		draw = draw | pages;
 		env[12] = draw;
 		__asm__ volatile("" ::: "memory");
 		env[7] = disp;
@@ -323,7 +292,6 @@ int sceGsSwapDBuff(char *buffers, int frame)
 		result = sceGsPutDrawEnv((const unsigned long long *)(buffers + 320));
 	else
 		result = sceGsPutDrawEnv((const unsigned long long *)(buffers + 80));
-	__asm__("" : "+r"(result));
 	return result;
 }
 
@@ -488,16 +456,16 @@ __asm__(".macro sra fmt,raw,sh\n.purgem sra\nsra \\fmt,\\raw,\\sh\n.macro sra x,
 int sceGsSetDefLoadImage(gs_word *arg_env, short arg_base, short arg_stride, short arg_format, short arg_x, short arg_y,
 			 short arg_width, short arg_height)
 {
-	register gs_word *env = arg_env;
-	register int format = arg_format;
-	register int x = arg_x;
-	register int y = arg_y;
+	gs_word *env = arg_env;
+	int format = arg_format;
+	int x = arg_x;
+	int y = arg_y;
 	register int stride __asm__("$12") = arg_stride;
 	register int base __asm__("$7") = arg_base;
 	register int width __asm__("$10") = arg_width;
 	register int height __asm__("$8") = arg_height;
-	register int total __asm__("$3");
-	register int pixels __asm__("$2");
+	int total;
+	int pixels;
 	register int count __asm__("$6") = 0;
 
 	/* Convert the pixel count to 128-bit transfer units. */
@@ -505,15 +473,12 @@ int sceGsSetDefLoadImage(gs_word *arg_env, short arg_base, short arg_stride, sho
 	case 0:
 	case 48:
 		pixels = width * height;
-		__asm__("" : "+r"(pixels));
 		count = pixels >> 2;
 		break;
 	case 1:
 	case 49:
 		total = width * height;
-		__asm__("" : "+r"(total));
 		pixels = total * 3;
-		__asm__("" : "+r"(pixels));
 		count = pixels >> 4;
 		break;
 	case 2:
@@ -521,20 +486,17 @@ int sceGsSetDefLoadImage(gs_word *arg_env, short arg_base, short arg_stride, sho
 	case 50:
 	case 58:
 		pixels = width * height;
-		__asm__("" : "+r"(pixels));
 		count = pixels >> 3;
 		break;
 	case 19:
 	case 27:
 		pixels = width * height;
-		__asm__("" : "+r"(pixels));
 		count = pixels >> 4;
 		break;
 	case 20:
 	case 36:
 	case 44:
 		pixels = width * height;
-		__asm__("" : "+r"(pixels));
 		count = pixels >> 5;
 		break;
 	}
@@ -544,65 +506,52 @@ int sceGsSetDefLoadImage(gs_word *arg_env, short arg_base, short arg_stride, sho
 	}
 	{
 		/* Set the GIF tags, transfer buffer, origin and extent. */
-		register gs_word image __asm__("$4");
-		register gs_word header __asm__("$5");
+		gs_word image;
+		gs_word header;
 		register gs_word desc __asm__("$11");
 		register gs_word buffer __asm__("$6");
 		register gs_word pos __asm__("$9");
 		register gs_word size __asm__("$10");
-		register gs_word loops __asm__("$3");
-		register gs_word mask __asm__("$7");
+		gs_word loops;
+		gs_word mask;
 		register quadword empty __asm__("$2") = 0;
-		register gs_word value __asm__("$2"), end __asm__("$3");
+		register gs_word value __asm__("$2"), end;
 		register gs_word pitch __asm__("$12"), rows __asm__("$8");
 		register gs_word psm __asm__("$13");
 		__asm__ volatile("" : "+r"(empty));
 		loops = count & 32767;
-		__asm__ volatile("" : "+r"(loops) : : "memory");
 		*(quadword *)(env + 10) = empty;
 		__asm__ volatile("" : "+r"(base) : : "memory");
 		buffer = (gs_word)base << 48;
 		__asm__ volatile("" : "+r"(buffer) : : "memory");
 		*(quadword *)env = empty;
 		mask = ~(3ULL << 58);
-		__asm__ volatile("" : "+r"(mask) : : "memory");
 		image = env[10];
 		value = ~32767ULL;
-		__asm__ volatile("" : "+r"(image), "+r"(value) : : "memory");
 		header = env[0];
 		pitch = (gs_word)stride << 48;
-		__asm__ volatile("" : "+r"(header), "+r"(pitch) : : "memory");
 		image &= value;
-		__asm__ volatile("" : "+r"(image) : : "memory");
 		desc = env[1];
-		__asm__ volatile("" : "+r"(desc));
 		header &= value;
 		image |= loops;
-		__asm__ volatile("" : "+r"(desc), "+r"(header), "+r"(image));
 		value = 4;
 		end = 0x8000;
 		__asm__ volatile("" : "+r"(value), "+r"(end));
 		header |= value;
 		image |= end;
-		__asm__ volatile("" : "+r"(image), "+r"(header));
 		value = (1ULL << 60) - 1;
 		end = ~15ULL;
-		__asm__ volatile("" : "+r"(value), "+r"(end));
 		header &= value;
 		desc &= end;
 		image &= mask;
-		__asm__ volatile("" : "+r"(header), "+r"(desc), "+r"(image));
 		buffer = (long long)buffer >> 16;
 		size = (gs_word)width << 48;
 		rows = (gs_word)height << 48;
-		__asm__ volatile("" : "+r"(buffer), "+r"(size), "+r"(rows));
 		buffer |= pitch;
 		rows = (long long)rows >> 16;
-		__asm__ volatile("" : "+r"(buffer), "+r"(rows));
 		value = 1ULL << 60;
 		end = 14;
 		mask = 2ULL << 58;
-		__asm__ volatile("" : "+r"(value), "+r"(end), "+r"(mask));
 		pos = (gs_word)x << 48;
 		size = (long long)size >> 48;
 		__asm__ volatile("" : "+r"(pos), "+r"(size));
@@ -610,20 +559,16 @@ int sceGsSetDefLoadImage(gs_word *arg_env, short arg_base, short arg_stride, sho
 		size |= rows;
 		desc |= end;
 		image |= mask;
-		__asm__ volatile("" : "+r"(header), "+r"(size), "+r"(desc), "+r"(image));
 		psm = (gs_word)format << 56;
 		pos = (long long)pos >> 16;
 		__asm__ volatile("" : "+r"(psm), "+r"(pos));
 		pitch = (gs_word)y << 48;
-		__asm__ volatile("" : "+r"(psm), "+r"(pos), "+r"(pitch));
 		buffer |= psm;
 		pos |= pitch;
-		__asm__ volatile("" : "+r"(buffer), "+r"(pos));
 		value = 80;
 		end = 81;
 		mask = 82;
 		rows = 83;
-		__asm__ volatile("" : "+r"(value), "+r"(end), "+r"(mask), "+r"(rows) : : "memory");
 		env[10] = image;
 		env[0] = header;
 		env[1] = desc;
@@ -683,7 +628,6 @@ int sceGsGetIMR(void)
 {
 	int mask = GsGetIMR();
 
-	__asm__("" : "+r"(mask));
 	return mask;
 }
 
@@ -703,11 +647,11 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 	struct gs_params *p = graphdevSceGsGetGParam();
 	register int scale __asm__("$2");
 
-	register int vert __asm__("$3"), field __asm__("$6"), horiz __asm__("$5");
-	register int pixels __asm__("$4"), col __asm__("$7"), row __asm__("$5");
-	register gs_word top __asm__("$7"), mag __asm__("$10"), left __asm__("$5");
+	register int vert __asm__("$3"), field, horiz __asm__("$5");
+	register int pixels, col __asm__("$7"), row __asm__("$5");
+	register gs_word top, mag __asm__("$10"), left;
 	register gs_word xpos __asm__("$3"), extent __asm__("$3"), display __asm__("$2");
-	register gs_word lines __asm__("$6"), origin __asm__("$5"), span __asm__("$4");
+	register gs_word lines __asm__("$6"), origin, span;
 
 	env[0] = 102;
 	if (p->interlace != 0) {
@@ -727,7 +671,6 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 			vert &= 4095;
 			top = (gs_word)vert << 12;
 			field = p->frame;
-			__asm__("" : "+r"(field), "+r"(top), "+r"(scale));
 			__asm__("mult1\t%0,%2,%3\n\tmult\t%1,%3,%4"
 				: "=r"(horiz), "=r"(pixels) : "r"((int)dx), "r"(scale), "r"((int)width));
 			scale--;
@@ -742,7 +685,7 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 			if (!field)
 				goto single;
 			scale = height * 2;
-			__asm__("or %0,%1,%0" : "+r"(extent) : "r"(mag));
+			extent = mag | extent;
 			scale--;
 			goto pack;
 		} else {
@@ -752,10 +695,8 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 			row = dy + 25;
 			__asm__("" : "+r"(row), "+r"(lines));
 			origin = (gs_word)(row & 4095) << 12;
-			__asm__("" : "+r"(origin), "+r"(scale));
 			col = dx * scale;
 			pixels = scale * width;
-			__asm__("" : "+r"(col), "+r"(pixels));
 			scale--;
 			xpos = (gs_word)col + 636;
 			goto progressive;
@@ -768,7 +709,6 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 			vert &= 4095;
 			top = (gs_word)vert << 12;
 			field = p->frame;
-			__asm__("" : "+r"(field), "+r"(top), "+r"(scale));
 			__asm__("mult1\t%0,%2,%3\n\tmult\t%1,%3,%4"
 				: "=r"(horiz), "=r"(pixels) : "r"((int)dx), "r"(scale), "r"((int)width));
 			scale--;
@@ -788,15 +728,12 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 			goto pack;
 		single:
 			scale = height - 1;
-			__asm__("or %0,%1,%0" : "+r"(extent) : "r"(mag));
+			extent = mag | extent;
 		pack:
 			display = (gs_word)scale << 44;
 			display = left | display;
-			__asm__("" : "+r"(display), "+r"(extent));
 			extent |= display;
-			__asm__("" : "+r"(extent));
 			display = extent | top;
-			__asm__("" : "+r"(display));
 			env[3] = display;
 		} else {
 			/* Progressive display uses the full height. */
@@ -805,25 +742,20 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 			row = dy + 36;
 			__asm__("" : "+r"(row), "+r"(lines));
 			origin = (gs_word)(row & 4095) << 12;
-			__asm__("" : "+r"(origin), "+r"(scale));
 			col = dx * scale;
 			pixels = scale * width;
-			__asm__("" : "+r"(col), "+r"(pixels));
 			scale--;
 			xpos = (gs_word)col + 656;
 		progressive:
 			display = (gs_word)scale << 23;
 			__asm__ volatile("" : "+r"(display), "+r"(xpos));
 			xpos &= 4095;
-			__asm__("" : "+r"(xpos));
 			pixels--;
 			xpos |= lines;
 			__asm__("" : "+r"(pixels), "+r"(xpos));
 			span = (gs_word)pixels << 32;
 			display |= span;
-			__asm__("" : "+r"(display));
 			display |= xpos;
-			__asm__("" : "+r"(display));
 			env[3] = display | origin;
 		}
 	} else {

@@ -62,8 +62,8 @@ __asm__(".macro tty_save\n.macro sd reg,slot\n.purgem sd\n"
 
 void sceTtyHandler(int event, int param, void *arg)
 {
-	register struct tty_info *info = arg;
-	register int amount = param;
+	struct tty_info *info = arg;
+	int amount = param;
 	struct tty_packet *packet;
 	register int i __asm__("$16");
 	int sent;
@@ -77,10 +77,9 @@ void sceTtyHandler(int event, int param, void *arg)
 			if ((unsigned int)(info->state[1] + amount) > sizeof(rbuf))
 				kprintf(ttyMessages);
 			{
-				register int offset = info->state[1];
-				register char *buffer = info->read_buffer;
+				int offset = info->state[1];
+				char *buffer = info->read_buffer;
 
-				__asm__("" : "+r"(offset), "+r"(buffer));
 				amount = ttySceDeci2ExRecv(info->handle, buffer + offset, amount);
 			}
 			if (amount < 0)
@@ -89,10 +88,9 @@ void sceTtyHandler(int event, int param, void *arg)
 		} else {
 			packet = info->read_buffer;
 			for (i = 12; i < packet->size; i++) {
-				register struct queue *queue __asm__("$2") = info->queue;
+				struct queue *queue = info->queue;
 				register unsigned char *source __asm__("$3");
 
-				__asm__("" : "+r"(queue) : : "memory");
 				source = info->read_buffer;
 				/* Reuse the size register before loading the next queue pointer. */
 				__asm__(".macro slt dst,index,size\n.purgem slt\nslt \\size,\\index,\\size\n"
@@ -125,43 +123,39 @@ __asm__(".purgem tty_save");
 
 int sceTtyWrite(const char *data, int len)
 {
-	register struct tty_info *info;
-	register const char *buf = data;
-	register unsigned int high;
+	struct tty_info *info;
+	const char *buf = data;
+	unsigned int high;
 	register struct tty_info *first __asm__("$2");
-	register struct tty_info *shared __asm__("$4");
-	register int busy __asm__("$3");
+	struct tty_info *shared;
+	int busy;
 	register unsigned int mask __asm__("$2");
 	register struct tty_packet *write __asm__("$3");
-	register struct tty_packet *packet __asm__("$9");
-	register char *out __asm__("$6");
-	register int consumed __asm__("$18") = 0;
-	register int length __asm__("$8");
-	register int nl __asm__("$10");
-	register int cr __asm__("$4");
+	struct tty_packet *packet;
+	char *out;
+	int consumed = 0;
+	int length;
+	int nl;
+	int cr;
 	register int end __asm__("$11");
-	register int total __asm__("$2");
-	register int size __asm__("$5") = len;
-	register int dest __asm__("$5");
-	register int handle __asm__("$4");
+	int total;
+	int size = len;
+	int dest;
+	int handle;
 
 	__asm__("lui %0,%%hi(tinfo)" : "=r"(first));
 	high = (unsigned int)first;
 	__asm__("addiu %0,%1,%%lo(tinfo)" : "=r"(first) : "r"(first));
 	length = 0;
 	busy = first->state[2];
-	__asm__("" : "+r"(busy), "+r"(size), "+r"(buf), "+r"(length), "+r"(consumed));
-	__asm__ volatile("" : "+r"(busy) : : "$2");
 	if (busy)
 		return -1;
 	DISABLE_AND_SET(mask, "lui %0,%1", "i"(0x2000));
-	__asm__ volatile("" : "+r"(size), "+r"(length), "+r"(consumed));
 	write = (struct tty_packet *)wbuf;
 	__asm__("addiu %0,%1,%%lo(tinfo)" : "=r"(shared) : "r"(high), "r"(write));
 	__asm__("or %0,%0,%1" : "+r"(write) : "r"(mask), "r"(shared));
-	__asm__("" : "+r"(write), "+r"(shared));
 	__asm__("li %0,-1" : "=r"(end) : "r"(write));
-	__asm__("li %0,1" : "=r"(mask) : "r"(end));
+	mask = 1;
 	__asm__("" : "+r"(end), "+r"(mask), "+r"(write));
 	packet = write;
 	__asm__("" : "+r"(packet));
@@ -171,7 +165,6 @@ int sceTtyWrite(const char *data, int len)
 	__asm__ volatile("" ::: "memory");
 	nl = 10;
 	cr = 13;
-	__asm__("" : "+r"(nl), "+r"(cr), "+r"(size));
 	for (;;) {
 		size--;
 		__asm__("addiu %0,%1,%%lo(tinfo)" : "=r"(info) : "r"(high), "r"(size));
@@ -184,7 +177,6 @@ int sceTtyWrite(const char *data, int len)
 		}
 		{
 			register unsigned char ch __asm__("$3") = *buf;
-			__asm__("" : "+r"(ch));
 			length++;
 			buf++;
 			consumed++;
@@ -196,13 +188,10 @@ int sceTtyWrite(const char *data, int len)
 			break;
 		}
 	}
-	__asm__("" : "+r"(info));
 	__asm__("" : "+r"(length));
 	total = length + 12;
-	__asm__("" : "+r"(total));
 	info->state[0] = total;
 	busy = info->state[0];
-	__asm__("" : "+r"(busy));
 	dest = packet->to;
 	__asm__("lw %0,%%lo(tinfo)(%1)" : "=r"(handle) : "r"(high), "r"(dest) : "memory");
 	packet->size = busy;

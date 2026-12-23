@@ -102,17 +102,16 @@ __asm__(".macro lui init,addr\n.purgem lui\nlui \\init,\\addr\nlui $3,%hi(_send_
 
 int sceOpen(const char *path, int flags)
 {
-	register struct open_request *request = (struct open_request *)_send_data;
-	register int mode = flags;
-	register struct iob *file __asm__("$17");
-	register int i;
-	register int handle __asm__("$9");
-	register int *reply __asm__("$16");
-	register char *client __asm__("$4");
-	register struct iob *base __asm__("$2");
+	struct open_request *request = (struct open_request *)_send_data;
+	int mode = flags;
+	struct iob *file;
+	int i;
+	int handle;
+	int *reply;
+	char *client;
+	struct iob *base;
 	register int ready __asm__("$6") = _fs_init;
 
-	__asm__("" : "+r"(request), "+r"(mode), "+r"(ready));
 	if (!ready)
 		sceFsInit();
 	file = new_iob();
@@ -120,8 +119,7 @@ int sceOpen(const char *path, int flags)
 		return -19;
 	i = 0;
 	if ((request->name[0] = path[0])) {
-		register char *name __asm__("$5") = request->name;
-		__asm__("" : "+r"(name));
+		char *name = request->name;
 		while (++i < 1024 && (name[i] = path[i]))
 			;
 	}
@@ -129,31 +127,26 @@ int sceOpen(const char *path, int flags)
 		request->name[1023] = 0;
 		i = 1023;
 	}
-	__asm__("" : "+r"(i) : : "memory");
 	{
 		register int masked __asm__("$2") = 0x0fff0000;
-		register unsigned int high __asm__("$3");
+		unsigned int high;
 
 		__asm__ volatile("lui %0,%%hi(_rcv_data)" : "=r"(high) : "r"(i));
 		__asm__("" : "+r"(masked) : "r"(high));
 		masked |= 0xffff;
 		__asm__("addiu %0,%1,%%lo(_rcv_data)" : "=r"(reply) : "r"(high), "r"(masked));
-		__asm__("" : "+r"(masked) : "r"(reply));
 		masked = mode & masked;
 		__asm__ volatile("lui %0,%%hi(_cd)" : "=r"(client) : "r"(masked));
 		request->flags = masked;
 		__asm__ volatile("addiu %0,%0,%%lo(_cd)" : "+r"(client) : : "memory");
 	}
-	__asm__("" : "+r"(i) : "r"(client));
 	i += 5;
 	if (sceSifCallRpc(client, 0, 0, _send_data, i, reply, 4, 0, 0) < 0)
 		return -1;
 	{
-		register int *uncached __asm__("$2") = (int *)((unsigned int)reply | 0x20000000);
-		__asm__("" : "+r"(uncached));
+		int *uncached = (int *)((unsigned int)reply | 0x20000000);
 		handle = *uncached;
 	}
-	__asm__("" : "+r"(handle));
 	if (handle < 0) {
 		file->flags = 0;
 		return handle;
@@ -161,7 +154,6 @@ int sceOpen(const char *path, int flags)
 	file->handle = handle;
 	file->flags |= mode;
 	base = _iob;
-	__asm__("" : "+r"(base));
 	return file - base;
 }
 
@@ -270,15 +262,15 @@ int sceWrite(int fd, void *data, int size)
 	register int *args __asm__("$21");
 	register int mode __asm__("$22") = 0;
 	register struct iob *file __asm__("$19");
-	register int prefix __asm__("$16");
-	register int i __asm__("$5");
+	int prefix;
+	int i;
 	register char *bytes __asm__("$17");
-	register char *client __asm__("$4");
-	register int ready __asm__("$3");
-	register unsigned int response __asm__("$18");
+	char *client;
+	int ready;
+	unsigned int response;
 	register int *reply __asm__("$9");
 	register int *send __asm__("$7");
-	register int handle __asm__("$2");
+	int handle;
 
 	__asm__("lui %0,%%hi(_send_data)" : "=r"(high));
 	saved = high;
@@ -295,9 +287,7 @@ int sceWrite(int fd, void *data, int size)
 		return -9;
 
 	handle = file->handle;
-	__asm__("" : "+r"(handle));
 	ready = (unsigned int)data & 15;
-	__asm__("" : "+r"(ready));
 	args[2] = size;
 	/* Use the zero register for the aligned prefix. */
 	__asm__ volatile("sw %0,%%lo(_send_data)(%1)\n"
@@ -307,9 +297,8 @@ int sceWrite(int fd, void *data, int size)
 	if (!ready)
 		prefix = 0;
 	else {
-		register unsigned int block __asm__("$2") = (unsigned int)data >> 4;
-		register unsigned int before __asm__("$3") = (unsigned int)data - 16;
-		__asm__("" : "+r"(block), "+r"(before));
+		unsigned int block = (unsigned int)data >> 4;
+		unsigned int before = (unsigned int)data - 16;
 		prefix = (block << 4) - before;
 	}
 	{
@@ -323,7 +312,6 @@ int sceWrite(int fd, void *data, int size)
 	}
 	if (!(file->flags & 0x20000000))
 		sceSifWriteBackDCache(data, size);
-	__asm__ volatile("" : "+r"(data) : : "memory");
 	bytes = (char *)((unsigned int)data | 0x20000000);
 	args[3] = prefix;
 	i = 0;
@@ -335,7 +323,6 @@ int sceWrite(int fd, void *data, int size)
 		".macro nop\n.purgem nop\nsb \\value,\\addr\n.endm\n.endm");
 	if (prefix > 0) {
 		register char *dest __asm__("$6") = (char *)(args + 4);
-		__asm__("" : "+r"(dest));
 		do {
 			dest[i] = bytes[i];
 		} while (++i < prefix);
@@ -357,11 +344,10 @@ failed:
 		return -1;
 	}
 	handle = file->flags & 0x8000;
-	__asm__("" : "+r"(handle));
 	if (handle)
 		return 0;
 	{
-		register int value __asm__("$2");
+		int value;
 
 		__asm__("lw %0,%%lo(_rcv_data)(%1)" : "=r"(value) : "r"(response) : "memory");
 		return value;

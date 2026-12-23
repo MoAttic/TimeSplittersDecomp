@@ -13,11 +13,11 @@ float __ieee754_atan2f(float input, float x)
 	union { float value; int word; } bits;
 	const float tiny = 1.0000000032e-30f, quarter = 7.8539818525e-1f;
 	const float half = 1.5707963705e+0f, pi = 3.1415925026e+0f, tail = 1.5099578832e-7f;
-	register int hx, hy;
-	register int ix, iy;
-	register int mask, raw;
+	int hx, hy;
+	int ix, iy;
+	int mask, raw;
 	int quadrant;
-	register int gap;
+	int gap;
 	register float z __asm__("$3");
 
 	register float arg __asm__("$8");
@@ -75,7 +75,6 @@ nan:
 	/* Avoid division when the exponent gap already determines the angle. */
 	gap = (iy - ix) >> 23;
 	raw = gap < 61;
-	__asm__("" : "+r"(raw));
 	if (!raw) {
 		__asm__ volatile("" ::: "$3");
 		raw = 0x3fc90fdc;

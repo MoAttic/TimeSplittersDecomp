@@ -5,11 +5,11 @@ int isinf(double x)
 		double value;
 		struct { int lo, hi; } word;
 	} a;
-	register unsigned int low;
-	register unsigned int high;
+	unsigned int low;
+	unsigned int high;
 	register unsigned int mask __asm__("$3");
 	register unsigned int neg __asm__("$5");
-	register unsigned int infinity __asm__("$5");
+	unsigned int infinity;
 
 	a.value = x;
 	low = a.word.lo;
@@ -22,11 +22,8 @@ int isinf(double x)
 	low |= neg;
 	high &= mask;
 	low >>= 31;
-	__asm__ volatile("" : "+r"(low), "+r"(high));
 	infinity = 0x7ff00000;
-	__asm__ volatile("" : "+r"(infinity));
 	high |= low;
 	high = infinity - high;
-	__asm__("" : "+r"(high));
 	return 1 - ((high | (0U - high)) >> 31);
 }

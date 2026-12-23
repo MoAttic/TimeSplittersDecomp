@@ -374,7 +374,7 @@ void emLoadTexture(int id, char *name, void *params) {
 
 #ifdef VERSION_US_1_1
             {
-                register int sid __asm__("$4") = gsavail_sid;
+                int sid = gsavail_sid;
                 __asm__("" : : "r"(sid) : "memory");
                 WaitSema(sid);
             }
@@ -408,7 +408,7 @@ end:
 
 #ifdef VERSION_US_1_1
         {
-            register int sid __asm__("$4") = gsavail_sid;
+            int sid = gsavail_sid;
             __asm__("" : : "r"(sid) : "memory");
             WaitSema(sid);
         }
@@ -443,10 +443,9 @@ end:
         {
             EmWord mode;
             EmWord bias;
-            register EmWord levels __asm__("$2");
+            EmWord levels;
             levels = image->levels - 1;
             mode = ((EmWord)min << 6) | ((EmWord)mag << 5);
-            __asm__("" : "+r"(mode));
             bias = 0xffffffe200000000ULL;
             levels <<= 2;
             levels |= bias;
@@ -473,12 +472,12 @@ end:
     bits = (image->flags & 2) && image->levels >= 4 ? EM_MIP(4) : 0;
     EM_REG(54);
     {
-        register int u __asm__("$6") = image->clampS ? 2 : 0;
+        int u = image->clampS ? 2 : 0;
         EmWord w = (EmWord)(image->width - 1) << 14;
         EmWord h = (EmWord)(image->height - 1) << 34;
         if (image->clampT) {
-            register EmWord tmp __asm__("$3") = u | h;
-            register EmWord other __asm__("$2") = w | 8;
+            EmWord tmp = u | h;
+            EmWord other = w | 8;
             bits = tmp | other;
         } else
             bits = u | w | h;

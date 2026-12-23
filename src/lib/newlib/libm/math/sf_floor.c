@@ -4,7 +4,7 @@ static const float huge __attribute__((section(".rodata"))) = 1.0e30f;
 float floorf(float x)
 {
 	union { float value; int word; } bits;
-	register int word __asm__("$4");
+	int word;
 	int exponent;
 	int mask;
 	register float result __asm__("$f12");
@@ -18,10 +18,9 @@ float floorf(float x)
 				if (word >= 0)
 					word = 0;
 				else {
-					register unsigned int nonzero __asm__("$2") = word & 0x7fffffff;
-					register int minus_one = 0xbf800000;
+					unsigned int nonzero = word & 0x7fffffff;
+					int minus_one = 0xbf800000;
 
-					__asm__("" : "+r"(nonzero), "+r"(minus_one));
 					if (nonzero)
 						word = minus_one;
 				}
@@ -30,7 +29,6 @@ float floorf(float x)
 			mask = 0x007fffff >> exponent;
 			if (!(word & mask)) {
 integral:
-				__asm__ volatile("");
 				return x;
 			}
 			if (huge + x > 0.0f) {

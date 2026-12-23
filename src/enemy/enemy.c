@@ -555,7 +555,7 @@ void aiTickBefore(void) {
     if (++updatedistindex >= numactivechars + lvnumplayers) updatedistindex = 0;
     for (i = 0; i < numactivechars; i++) {
         /* Keep separate room visibility tests across the nested player loop. */
-        register EnemyProp *right __asm__("$11");
+        EnemyProp *right;
         EnemyProp *left;
         register EnemyProp *visibleRight __asm__("$19");
         EnemyProp *visibleLeft;
@@ -600,7 +600,7 @@ void aiTickBefore(void) {
         register int count __asm__("$9") = numtriggerpads;
         if (count > 1) {
             int (*pads)[2] = (int (*)[2])triggerpads;
-            register int end __asm__("$4");
+            int end;
             __asm__("addiu %0,%1,-1" : "=r"(end) : "r"(count));
             pads[last][0] = pads[end][0];
             /* Copy the character index at the same stride as the pad number. */

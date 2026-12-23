@@ -278,13 +278,13 @@ void hudMessageDraw(int player)
     if (hp->msgtimer) {
         int dither = dlSetDitherMatrix(2);
         int font = textSelect(ilinkGetNumLocalPlayers() >= 3 ? 1 : 2);
-        register int lines __asm__("$9") = 1;
+        int lines = 1;
         int i, y, xoff;
 #ifndef VERSION_US_1_1
         int length;
 #endif
         u8 *line;
-        register u8 *scan __asm__("$7") = msg;
+        u8 *scan = msg;
         __asm__("" : "+r"(scan) : : "memory");
         line = msg;
         for (i = 0; line[i]; i++) {
@@ -468,13 +468,13 @@ void hudBaseGfx(void) {
     int i;
 #ifdef VERSION_US_1_1
     int width;
-    __asm__("li %0,50" : "=r"(width));
+    width = 50;
 #endif
     for (i = 0; i < enemyGetNumBases(); i++) {
         float *base = enemyGetBase(i);
 #ifdef VERSION_US_1_1
-        register int v = 128 - (int)(base[133] * 128.0f);
-        register int top = y + 9;
+        int v = 128 - (int)(base[133] * 128.0f);
+        int top = y + 9;
         int product = v * width;
         int split = x + product / 128;
         u32 col = ((u32)(128 - v) << 24) | ((((v >> 1) + 64) & 255) << 16) | 0x80;
@@ -489,10 +489,10 @@ void hudBaseGfx(void) {
         int test = -1;
         u32 col;
         register int width __asm__("$2");
-        register int product __asm__("$3");
+        int product;
         register int green __asm__("$2");
         register char **lang __asm__("$2") = languages[cur_language];
-        register char *label __asm__("$5");
+        char *label;
         __asm__("lw %0,3236(%1)" : "=r"(label) : "r"(lang), "r"(v));
         v = 128 - v;
         __asm__("li %0,50" : "=r"(width) : "r"(v));
@@ -523,25 +523,23 @@ void hudBaseGfx(void) {
  * @param amount Fill fraction from 0 to 1.
  */
 void hudAmountBarGfx(int x, int in_y, int w, int h, float amount) {
-    register int py __asm__("$5") = in_y;
-    register int y __asm__("$18");
+    int py = in_y;
+    int y;
     u32 col;
     register int low __asm__("$2");
     register float scaled __asm__("$f0") = amount * 128.0f;
     float width = amount * w;
     float one = 1.0f;
     int v = (int)scaled;
-    register int split __asm__("$19");
+    int split;
 
     /* The EE sets its floating-point condition here but does not clamp the bar. */
     __asm__("c.olt.s %1,%2" : "+f"(width) : "f"(one), "f"(amount));
     __asm__("" : "+f"(width) : "r"(v));
     {
         register int pixels __asm__("$2") = (int)width;
-        __asm__("" : "+r"(pixels));
         split = x + pixels;
     }
-    __asm__("" : "+r"(py) : "r"(split));
     y = py;
     low = v <= 40;
     if (!low || (tickframenum & 16)) {
@@ -606,9 +604,9 @@ int gameFormatBagTagTime(int score);
  */
 void hudScoreGfx(int *input, int y, int xoff) {
 #ifdef VERSION_US_1_1
-    register int *data __asm__("$17") = input;
-    register int left __asm__("$7") = hudWindow.x0;
-    register int margin __asm__("$8") = 32;
+    int *data = input;
+    int left = hudWindow.x0;
+    int margin = 32;
     int x = left + (margin >> hudWindow.xwide) + xoff;
 #else
     int *data = input;
@@ -618,7 +616,6 @@ void hudScoreGfx(int *input, int y, int xoff) {
     int alpha = (((xoff + w + 4) * 100) / (w + 4)) & 255;
     u32 fg = 0x7f7f7f00 | alpha;
 #ifdef VERSION_US_1_1
-    __asm__("" : "+r"(data));
 #endif
     switch (curgameparms[18]) {
     case 1:
@@ -636,16 +633,16 @@ void hudScoreGfx(int *input, int y, int xoff) {
     }
     case 2: case 3: case 4: case 5: case 6: case 7:
     {
-        register u32 red __asm__("$11");
+        u32 red;
 #ifdef VERSION_US_1_1
         int score = teamGetScore(data[6]);
         register int label __asm__("$20");
         register int high __asm__("$2");
 #else
-        register int score __asm__("$16") = teamGetScore(data[6]);
-        register int label __asm__("$17") = (int)languages[cur_language][811];
+        int score = teamGetScore(data[6]);
+        int label = (int)languages[cur_language][811];
 #endif
-        register u32 bg __asm__("$10");
+        u32 bg;
         int text;
         int limit;
         int nonnegative;
@@ -831,7 +828,7 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     int y = hudWindow.y1 - (int)(hudWindow.yscale * 20.0f);
     int tx, ty;
     char *s;
-    register int texture;
+    int texture;
     int font;
 
     if (!hudWindow.ywide) {
@@ -851,18 +848,18 @@ void hudAmmoGfx(int *weapon, int unused, int x)
         texture = tex[type];
     }
     if (texture >= 0) {
-        register int offset __asm__("$2") = texture * sizeof(HudTexInfo);
+        int offset = texture * sizeof(HudTexInfo);
         HudTexInfo *info = (HudTexInfo *)(offset + (int)hudThistexbuf->texinfos);
         int w = info->w;
-        register int h __asm__("$18") = info->h;
-        register int left __asm__("$5") = x - 16;
+        int h = info->h;
+        int left = x - 16;
         int top = hudWindow.ywide ? y - 2 : y;
         tx = left;
         dlSelectTextureKick(texture);
         dlTextureRectangle(tx, top, tx + w, top + (h >> 1), 0, 0, w << 4, h << 4, 0x7f7f7f7f);
     }
     {
-        register int offset __asm__("$2") = gun->ammo * 4;
+        int offset = gun->ammo * 4;
         s = vafmt("%d", ((int *)((int)state + offset))[155]);
     }
     tx = x + 20;
@@ -872,10 +869,10 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     ty = y;
     textOutline(tx, ty, s, 0x7f7f7f80, 100);
     if (gun->capacity > 0) {
-        register int offset __asm__("$2") = gun->ammo * 4;
+        int offset = gun->ammo * 4;
         s = vafmt("%d", ((int *)((int)weapon + offset))[1]);
         {
-            register int width __asm__("$2") = textWidth(s) + 16;
+            int width = textWidth(s) + 16;
             tx = x - width;
         }
         ty = y + 2;
@@ -1079,34 +1076,34 @@ void hudPainGfx(u32 colour)
 {
     HudVertex verts[38];
 
-    register u32 col = colour;
+    u32 col = colour;
     register HudWindow *win __asm__("$6") = &hudWindow;
     float cy = win->yc;
-    register float width __asm__("$f1") = win->w;
+    float width = win->w;
     float cx = win->xc;
-    register float scale __asm__("$f2") = 0.75f;
+    float scale = 0.75f;
     int h = win->h;
     register int half __asm__("$5") = h / 2;
-    register int quarter __asm__("$2") = h / 4;
+    int quarter = h / 4;
     float iy = quarter;
     float ix = half;
-    register float rx __asm__("$f21") = width * scale;
-    register float height __asm__("$f0") = h;
-    register float ry __asm__("$f22") = height * scale;
-    register u32 mask __asm__("$8") = 0xffffff00;
+    float rx = width * scale;
+    float height = h;
+    float ry = height * scale;
+    u32 mask = 0xffffff00;
     float a = 0.0f, b = bludangle;
-    register u32 clear __asm__("$13") = col & mask;
-    register int i __asm__("$10");
+    u32 clear = col & mask;
+    int i;
     int old;
-    register HudVertex *p __asm__("$9") = verts;
+    HudVertex *p = verts;
     int *xy;
     for (i = 0, xy = &verts[0].x; i < 19; i++, a += 20.0f) {
         int angle = (int)(a * 3.14159274f / 180.0f * 325.94931f + 0.5f);
         int phase = (int)(b * 3.14159274f / 180.0f * 325.94931f + 0.5f);
-        register float c __asm__("$f2") = g_SinTable[(angle + 512) & 2047];
-        register int x __asm__("$6") = cx + c * ix;
-        register float s __asm__("$f3") = g_SinTable[angle & 2047];
-        register int y __asm__("$7") = cy - s * iy;
+        float c = g_SinTable[(angle + 512) & 2047];
+        int x = cx + c * ix;
+        float s = g_SinTable[angle & 2047];
+        int y = cy - s * iy;
         register int u __asm__("$3") = g_SinTable[(phase + 512) & 2047] * 64.0f + s * 16.0f;
         register int v __asm__("$2") = g_SinTable[phase & 2047] * 64.0f + c * 16.0f;
 
@@ -1126,11 +1123,11 @@ void hudPainGfx(u32 colour)
         xy += 10;
         {
             /* Close both rings with the first pair of positions. */
-            register int *end __asm__("$4");
+            int *end;
             __asm__("addiu %0,%1,28" : "=r"(end) : "r"(xy));
             p += 2;
             if (i == 18) {
-                register int x0 __asm__("$2") = verts[0].x;
+                int x0 = verts[0].x;
                 register int y0 __asm__("$3");
                 __asm__ volatile("sw %1,-68(%0)" : : "r"(end), "r"(x0) : "memory");
                 y0 = verts[0].y;
@@ -1146,8 +1143,8 @@ void hudPainGfx(u32 colour)
     old = dlSetDitherMatrix(2);
     
     {
-        register int count __asm__("$5");
-        register int mode __asm__("$6");
+        int count;
+        int mode;
         __asm__("li %0,38\n\tli %1,1" : "=r"(count), "=r"(mode) : "r"(old) : "$4");
         dlDrawTriangleStrip(verts, count, mode);
     }

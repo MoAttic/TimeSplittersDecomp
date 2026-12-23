@@ -360,12 +360,11 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
     int i, k;
     int j;
     int idx = tile->id;
-    register int *padptr __asm__("$4") = bgTilepaddata;
-    register int off __asm__("$3") = idx << 2;
-    register int *counts __asm__("$2") = numeachtile;
-    register int value __asm__("$5");
+    int *padptr = bgTilepaddata;
+    int off = idx << 2;
+    int *counts = numeachtile;
+    int value;
     padptr = (int *)((int)padptr + off);
-    __asm__("" : "+r"(padptr) : "r"(off), "r"(counts));
     value = (int)pads->arg;
     off += (int)counts;
     __asm__("" : "+r"(off) : "r"(value) : "memory");
@@ -381,16 +380,16 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
     }
     __asm__("" : "+r"(idx));
     {
-        register int shift __asm__("$3") = idx << 2;
+        int shift = idx << 2;
         int *num;
-        register float(*rot)[16] __asm__("$6");
+        float(*rot)[16];
         __asm__("" : : "r"(shift));
         num = numeachtile;
         shift += (int)num;
         __asm__("" : : "r"(shift));
         rot = bgTilerotmtx;
         {
-            register int n __asm__("$2") = *(int *)shift;
+            int n = *(int *)shift;
             __asm__("" : "+r"(n) : "r"(rot));
             *(int *)shift = n - 1;
         }
@@ -426,9 +425,9 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
             t->rooms[i].portals = (void *)((int)t->rooms[i].portals + (int)base);
         if (t->rooms[i].floors) {
             BgFloorList **floors = t->rooms[i].floors = (void *)((int)t->rooms[i].floors + (int)base);
-            register int off __asm__("$4");
+            int off;
             register int step __asm__("$2");
-            register BgFloorList **slot __asm__("$2");
+            BgFloorList **slot;
             register BgFloorList **probe __asm__("$3");
             j = 0;
             if (floors[0]) {
@@ -448,9 +447,9 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
         }
         if (t->rooms[i].walls) {
             BgWall **walls = t->rooms[i].walls = (void *)((int)t->rooms[i].walls + (int)base);
-            register int off __asm__("$4");
+            int off;
             register int step __asm__("$2");
-            register BgWall **slot __asm__("$2");
+            BgWall **slot;
             register BgWall **probe __asm__("$3");
             j = 0;
             if (walls[0]) {
@@ -1997,12 +1996,12 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         int other = p->r1 == room ? p->r2 : p->r1;
         int mask;
         register int test __asm__("$2");
-        register int index2;
-        register int player;
+        int index2;
+        int player;
         RoomData **table;
-        register RoomData *records;
-        register BgClipVertex *scratch;
-        register int n __asm__("$5");
+        RoomData *records;
+        BgClipVertex *scratch;
+        int n;
         register int lo __asm__("$3");
         register int hi __asm__("$4");
         player = *bgCurrentplayer;

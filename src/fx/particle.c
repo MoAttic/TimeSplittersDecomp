@@ -503,13 +503,13 @@ ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source
     g->source = source;
     g->rate = 0;
     __asm__("" : "+r"(a) : "m"(g->kind), "m"(g->source));
-    { register float v __asm__("$f1") = a[0]; g->a[0] = v; }
-    { register float v __asm__("$f0") = a[1]; g->a[1] = v; }
-    { register float v __asm__("$f1") = a[2]; g->a[2] = v; }
+    { float v = a[0]; g->a[0] = v; }
+    { float v = a[1]; g->a[1] = v; }
+    { float v = a[2]; g->a[2] = v; }
     g->b[0] = b[0];
     g->b[1] = b[1];
     {
-        register float last __asm__("$f0") = b[2];
+        float last = b[2];
         __asm__("sw %1,%0" : "=m"(g->arg) : "r"(arg), "f"(last));
         g->b[2] = last;
     }
@@ -517,7 +517,7 @@ ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source
     g->target = 0;
     if (target && (target[4] & 0x10))
         g->target = target;
-    __asm__("div.s %0,%1,%2" : "=f"(radius) : "f"(explosiondefs[kind].radius), "f"(500.0f));
+    radius = explosiondefs[kind].radius / 500.0f;
 
     count = g->count;
     limit = count / 3;
@@ -599,11 +599,11 @@ PGroup *particleNewPulse(int owner, int in_type, float *pos, float *dir, int mas
     int i;
     float *angle;
     register Pulse *allocated __asm__("$2") = getgroup(14);
-    register float life = 5.0f;
-    register Pulse *g;
-    register int minus;
-    register float degrees __asm__("$f20");
-    register int count __asm__("$3");
+    float life = 5.0f;
+    Pulse *g;
+    int minus;
+    float degrees;
+    int count;
     __asm__("daddu %0,%1,$0" : "=r"(g) : "r"(allocated), "f"(life) : "$3");
 
     ((volatile Pulse *)g)->type = type;
@@ -710,12 +710,12 @@ __asm__(".include \"asm/data/fx/particle.c.0/lit4.0038_0050.s\"");
  */
 PGroup *particleNewTrail(int a, int index, float *pos, int in_rate)
 {
-    register int ra __asm__("$20") = a;
+    int ownerId = a;
     register int rate __asm__("$18") = in_rate;
     PGroup *g = getgroup(6);
     g->groupType = index;
     g->time = 0.0f;
-    g->owner = ra;
+    g->owner = ownerId;
     g->flags = 0;
     g->fade = particleinfos[index].fade;
     g->lifetime = particleinfos[index].lifetime + particleinfos[index].duration;
@@ -778,12 +778,12 @@ PARTICLE_SLOTS(SLOT(32, 36) SLOT(36, 32));
  */
 BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag, float floor)
 {
-    register int flag __asm__("$17") = in_flag;
+    int flag = in_flag;
     register int type __asm__("$18") = in_type;
     register int owner __asm__("$20") = in_owner;
     float range[3], half[3];
     int i;
-    register ParticleInfo *info __asm__("$3");
+    ParticleInfo *info;
     int offset;
     BurstGroup *g = getgroup(4);
     /* Keep the header stores interleaved with the table lookup. */
@@ -840,13 +840,13 @@ END_PARTICLE_SLOTS;
  */
 PGroup *particleNewStream(int a, int in_index, float *pos, int in_flag, float height, int in_rate)
 {
-    register int ra __asm__("$23") = a;
-    register int index __asm__("$20") = in_index;
+    int ownerId = a;
+    int index = in_index;
     register int rate __asm__("$21") = in_rate;
-    register int flag __asm__("$18") = in_flag;
+    int flag = in_flag;
     PGroup *g = getgroup(5);
     g->time = 0.0f;
-    g->owner = ra;
+    g->owner = ownerId;
     g->groupType = index;
     g->flags = flag != 0;
     g->lifetime = particleinfos[index].lifetime;
@@ -1193,7 +1193,6 @@ void particleManualTick(void *group) {
 void particleBurstTick(BurstGroup *group) {
     int i;
     BurstGroup *g = group;
-    __asm__("" : "+r"(g));
     if (g->flags & 1) {
         for (i = 0; i < ((volatile BurstGroup *)g)->count; i++) {
             BurstInfo *info;
@@ -1636,7 +1635,7 @@ void particleSparkGroupGfx(void *group, int colour, float offset, float width, f
                 *p = colour | (alpha << 24);
                 gfxtag->next = p;
                 p++;
-                { register int amount __asm__("$5") = 9; gfxtag->qwc = amount; }
+                { int amount = 9; gfxtag->qwc = amount; }
                 gfxtag++;
                 *p++ = 0x3f800000;
                 *p++ = 1;
@@ -1860,7 +1859,7 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
                 register unsigned int *p __asm__("$2") = memdbAlloc(176);
 #ifdef VERSION_US_1_1
                 register unsigned int format __asm__("$6") = 14;
-                { register unsigned int id __asm__("$4") = 48; gfxtag->id = id; }
+                { unsigned int id = 48; gfxtag->id = id; }
                 { register unsigned int cmd __asm__("$3") = 0x6c0a8000; *p = cmd; }
                 {
                     register DmaTagPtr *packet __asm__("$9") = gfxtag;
@@ -2092,7 +2091,7 @@ void particleExplosionGfx(void *group, int colour, float *mat)
     unsigned int *header = 0;
 #endif
     int count = 0, i;
-    register int limit __asm__("$4") = g->count;
+    int limit = g->count;
 
     for (i = 0; i < limit; i++) {
         float age = (g->time - g->scale[i]) * 2;
@@ -2330,7 +2329,7 @@ void particleSmokeGfx(void *group, int colour, float *matrix)
                     const int yOffset = 30976;
 #endif
                     register unsigned int *p __asm__("$2") = memdbAlloc(176);
-                    register DmaTagPtr *packet __asm__("$9");
+                    DmaTagPtr *packet;
                     register unsigned int format __asm__("$6") = 14;
                     gfxtag->id = 48;
                     { register unsigned int cmd __asm__("$3") = 0x6c0a8000; *p = cmd; }
@@ -2342,7 +2341,7 @@ void particleSmokeGfx(void *group, int colour, float *matrix)
                     PARTICLE_WORD("$3", 0x90ae4000);
                     PARTICLE_WORD("$4", 0xeeeeeeee);
                     *p++ = format;
-                    { register int rgb __asm__("$5") = colour; PARTICLE_WORD("$16", rgb | (alpha << 24)); }
+                    { int rgb = colour; PARTICLE_WORD("$16", rgb | (alpha << 24)); }
                     PARTICLE_WORD("$7", 0x3f800000);
                     PARTICLE_WORD("$8", 1);
                     *p++ = 0;
@@ -2421,7 +2420,7 @@ void particleTracerGfx(void *group, int colour, float *m)
         v[2] >= -v[3] && v[2] <= v[3]) {
         float q0 = 1.0f / u[3], q1 = 1.0f / v[3];
         float dx, dy, inv;
-        register float length __asm__("$f7");
+        float length;
         float size0, size1;
         float deltax, deltay;
         float z0 = u[2], z1 = v[2];
@@ -2466,8 +2465,8 @@ void particleTracerGfx(void *group, int colour, float *m)
         *p = 0x6c0b8000;
         gfxtag->next = p;
         p++;
-        { register int count __asm__("$3") = 12; gfxtag->qwc = count; }
-        { register DmaTagPtr *next __asm__("$4") = gfxtag + 1; gfxtag = next; }
+        { int count = 12; gfxtag->qwc = count; }
+        { DmaTagPtr *next = gfxtag + 1; gfxtag = next; }
         PARTICLE_WORD("$6", 0x8001);
         *p++ = 0xa02e4000;
         *p++ = 0xeeeeeeee;
@@ -2597,7 +2596,7 @@ void particlePulseGfx(void *group, float *m)
                 gfxtag->next = p;
                 p++;
                 gfxtag->qwc = 11;
-                { register DmaTagPtr *next __asm__("$9") = gfxtag+1; gfxtag = next; }
+                { DmaTagPtr *next = gfxtag+1; gfxtag = next; }
                 *p++ = tag;
                 *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
@@ -2644,7 +2643,7 @@ __asm__(".macro rayStart divide\n"
  */
 void particleRayGfx(void *group, int input, float *matrix)
 {
-    register int colour __asm__("$21") = input;
+    int colour = input;
     register float *m __asm__("$22") = matrix;
     PGroup *g = group;
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
@@ -2661,7 +2660,7 @@ void particleRayGfx(void *group, int input, float *matrix)
             float inv = 1.0f / clip[3];
             float z = clip[2], angle, x, y;
             int size, index;
-            register int alpha __asm__("$19") = 127;
+            int alpha = 127;
             clip[0] *= inv;
             size = (i + 50.0f) * scale / z;
             clip[1] *= inv;
@@ -2697,7 +2696,7 @@ void particleRayGfx(void *group, int input, float *matrix)
                 *p = 0x6c0a8000;
                 gfxtag->next = p;
                 p++;
-                { register int count __asm__("$7") = 11; gfxtag->qwc = count; }
+                { int count = 11; gfxtag->qwc = count; }
                 { register DmaTagPtr *next __asm__("$8") = gfxtag + 1; gfxtag = next; }
                 *p++ = tag;
                 *p++ = 0x90ae4000;
@@ -2950,7 +2949,7 @@ void particleTrailGfx(void *group, float *m)
 #endif
                 int w, h, index, width, height;
                 float size, x, y;
-                register float inv __asm__("$f6") = 1.0f / clip[3];
+                float inv = 1.0f / clip[3];
                 unsigned int opacity;
                 unsigned int *p;
                 clip[0] *= inv;
@@ -3351,13 +3350,13 @@ void particleManualGfx(void *group, float *matrix)
     limit = g->count;
     for (i = 0; i < limit; i++) {
         float age = g->age;
-        register float total __asm__("$f0");
+        float total;
         register float saved __asm__("$f21");
         if (age >= 0 && age < (total = saved = info->lifetime)) {
-            register float rot = g->spin[i] * age;
+            float rot = g->spin[i] * age;
             float angle;
             float alpha = 1;
-            register float fade __asm__("$f3");
+            float fade;
             unsigned int colour = g->colour[i];
 
             angle = rot * 3.14159265f / 180;
@@ -3379,9 +3378,9 @@ void particleManualGfx(void *group, float *matrix)
 #endif
                 float inv, size, x, y;
                 int w, h, index;
-                register unsigned int *p __asm__("$2");
+                unsigned int *p;
                 unsigned int rgba;
-                register DmaTagPtr *packet __asm__("$6");
+                DmaTagPtr *packet;
                 if (!count) {
                     header = memdbAlloc(32);
                     gfxtag->id = 48;
@@ -3424,7 +3423,7 @@ void particleManualGfx(void *group, float *matrix)
                 packet->next = p;
                 p++;
 
-                {register DmaTagPtr *next __asm__("$8") = packet + 1; gfxtag = next;}
+                {DmaTagPtr *next = packet + 1; gfxtag = next;}
                 {register unsigned int unit __asm__("$5") = 0x3f800000; *p++ = unit;}
                 *p++ = 1;
                 *p++ = 0;
@@ -3576,7 +3575,7 @@ void particleGlassGfx(void *group, float *m)
     GlassGroup *g = group;
     float (*matrices)[16] = g->matrix;
     register GlassGroup *xyz __asm__("$16") = g->next;
-    register GlassGroup *st __asm__("$3") = xyz->next;
+    GlassGroup *st = xyz->next;
     register GlassGroup *meta __asm__("$12") = st->next;
     GlassQuads *points = (void *)xyz->matrix;
     GlassQuads *textures = (void *)st->matrix;

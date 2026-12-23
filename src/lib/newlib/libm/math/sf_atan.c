@@ -31,7 +31,7 @@ static const float huge __attribute__((section(".rodata"))) = 1.0e30f;
 float atanf(float x)
 {
 	int word, magnitude, id;
-	register int mask;
+	int mask;
 	register int threshold __asm__("$2");
 	float z, w, odd, even;
 
@@ -39,7 +39,7 @@ float atanf(float x)
 	word = threshold;
 	__asm__("" : "+r"(word));
 	__asm__ volatile("" : : "r"(word) : "memory");
-	__asm__("li %0,0x7fffffff" : "=r"(mask) : "r"(word));
+	mask = 0x7fffffff;
 	__asm__("lui %0,0x507f" : "=r"(threshold), "+r"(mask));
 	magnitude = word & mask;
 	threshold |= 0xffff;

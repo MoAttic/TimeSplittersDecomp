@@ -87,19 +87,16 @@ void __unpack_d(const double *value, parts *out)
 	register unsigned long long raw __asm__("$2");
 	register unsigned long long fraction __asm__("$3");
 	register unsigned int limit __asm__("$2");
-	register unsigned int field __asm__("$4");
+	unsigned int field;
 
 	x.value = *value;
 	raw = x.word;
-	__asm__("" : "+r"(raw));
 	fraction = (1ULL << 52) - 1;
-	__asm__("" : "+r"(fraction));
 	out->sign = raw >> 63;
 	fraction = raw & fraction;
 	raw >>= 52;
-	__asm__("" : "+r"(fraction), "+r"(raw));
 	{
-		register unsigned int high __asm__("$2");
+		unsigned int high;
 		__asm__("" : "=r"(high) : "0"(raw));
 		field = high & 2047;
 	}
@@ -114,7 +111,6 @@ void __unpack_d(const double *value, parts *out)
 			else {
 				register unsigned long long quiet __asm__("$2") = fraction & (1ULL << 51);
 
-				__asm__("" : "+r"(quiet));
 				if (quiet)
 					out->category = 1;
 				else
@@ -186,7 +182,6 @@ parts *_fpadd_parts(parts *a, parts *b, parts *result)
 			difference = bf - af;
 		} else {
 			difference = af - bf;
-			__asm__("" : "+r"(difference));
 		}
 		if (difference >= 0) {
 			result->exponent = ax;
@@ -194,7 +189,6 @@ parts *_fpadd_parts(parts *a, parts *b, parts *result)
 			result->sign = 0;
 		} else {
 			register unsigned long long magnitude __asm__("$3") = -difference;
-			__asm__("" : "+r"(magnitude));
 			result->exponent = ax;
 			result->fraction = magnitude;
 			result->sign = 1;
@@ -239,11 +233,11 @@ static inline parts *multiply(parts *a, parts *b, parts *result)
 {
 	register unsigned long long low __asm__("$4");
 	unsigned long long high;
-	register unsigned long long limit __asm__("$2");
+	unsigned long long limit;
 	register int ax __asm__("$5");
-	register int bx __asm__("$7");
+	int bx;
 	register int as __asm__("$3");
-	register int bs __asm__("$6");
+	int bs;
 
 	if (is_nan(a)) {
 		a->sign = a->sign != b->sign;
@@ -282,14 +276,13 @@ static inline parts *multiply(parts *a, parts *b, parts *result)
 		unsigned long long bl = b->fraction & mask;
 		unsigned long long bh = b->fraction >> 32;
 		register unsigned long long ll __asm__("$20") = bl * al;
-		register unsigned long long lh __asm__("$17") = bh * al;
-		register unsigned long long hl __asm__("$16") = bl * ah;
-		register unsigned long long hh __asm__("$2") = bh * ah;
-		register unsigned long long middle __asm__("$16");
+		unsigned long long lh = bh * al;
+		unsigned long long hl = bl * ah;
+		unsigned long long hh = bh * ah;
+		unsigned long long middle;
 		register unsigned long long carry __asm__("$17");
 
 		/* Keep the cross sum after the last multiply and preserve both carries. */
-		__asm__("" : "+r"(lh), "+r"(ll));
 		__asm__("daddu %0,%1,%2" : "=r"(middle) : "r"(lh), "r"(hl), "r"(hh));
 		ax = a->exponent;
 		carry = middle < lh;

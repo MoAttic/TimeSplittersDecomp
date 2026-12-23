@@ -7,8 +7,8 @@ static double factors[] __attribute__((section(".rodata"))) = {
 double scalbn(double x, int n)
 {
 	union { unsigned long long raw; double value; struct { int low, high; } words; } bits;
-	register int high;
-	register int exponent;
+	int high;
+	int exponent;
 	register double arg __asm__("$4") = x;
 	register double copy __asm__("$2");
 	register double sign __asm__("$5");
@@ -21,7 +21,6 @@ double scalbn(double x, int n)
 	register int field_bits __asm__("$5");
 	register int low __asm__("$5");
 
-	__asm__("" : "+r"(n) : : "$31");
 	__asm__ volatile("" ::: "$2", "$3", "$17", "memory");
 
 	copy = arg;
@@ -31,31 +30,24 @@ double scalbn(double x, int n)
 	__asm__("dsra %0,%1,32" : "+r"(low));
 	__asm__("" : "+r"(low), "+r"(high) : : "$17");
 	exp_mask = 0x7ff00000;
-	__asm__("" : "+r"(exp_mask));
 	{
-		register int field __asm__("$2") = high & exp_mask;
-		__asm__("" : "+r"(field));
+		int field = high & exp_mask;
 		exponent = field >> 20;
 	}
 	if (!exponent) {
-		register int magnitude __asm__("$2") = 0x7fffffff;
-		__asm__("" : "+r"(magnitude));
+		int magnitude = 0x7fffffff;
 		magnitude = low | (high & magnitude);
-		__asm__("" : "+r"(magnitude));
 		if (!magnitude)
 			return arg;
 		/* Normalize a subnormal input before adjusting its exponent. */
 		sign = 1.8014398509481984e16;
 		__asm__(".align 2" : "+r"(sign));
 		copy = arg * sign;
-		__asm__("" : "+r"(copy));
 		arg = copy;
 		__asm__("dsra %0,%1,32" : "=r"(high) : "r"(copy), "r"(arg));
 		exponent = high & exp_mask;
-		__asm__("" : "+r"(exponent) : : "$2");
 		exponent >>= 20;
 		limit = -50000;
-		__asm__("" : "+r"(limit), "+r"(exponent));
 		exponent -= 54;
 		if (n < limit)
 			return arg * factors[4];
@@ -65,7 +57,6 @@ double scalbn(double x, int n)
 	exponent += n;
 	if (exponent > 2046) {
 		sign = arg;
-		__asm__("" : "+r"(sign));
 		factor = factors[5];
 		return copysign(factor, sign) * factor;
 	}
@@ -81,19 +72,16 @@ double scalbn(double x, int n)
 		__asm__("" : "+r"(new_high));
 		bits.words.high = new_high;
 		arg = bits.value;
-		__asm__("" : "+r"(arg));
 		return arg;
 	}
 	__asm__(".align 3");
 	if (exponent <= -54) {
 		if (n > 50000) {
 			sign = arg;
-			__asm__("" : "+r"(sign));
 			factor = factors[5];
 			return copysign(factor, sign) * factor;
 		}
 		sign = arg;
-		__asm__("" : "+r"(sign));
 		factor = factors[4];
 		return copysign(factor, sign) * factor;
 	}
@@ -103,11 +91,9 @@ double scalbn(double x, int n)
 	new_high = 0x800fffff;
 	__asm__("" : "+r"(new_high) : : "$5");
 	field_bits = exponent << 20;
-	__asm__("" : "+r"(field_bits), "+r"(new_high));
 	new_high = high & new_high;
 	__asm__("" : "+r"(new_high) : : "$3");
 	low_mask = 0xffffffffULL;
-	__asm__("" : "+r"(low_mask), "+r"(new_high));
 	new_high |= field_bits;
 	bits.value = arg;
 	bits.raw &= low_mask;

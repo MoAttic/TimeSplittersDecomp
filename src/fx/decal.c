@@ -774,7 +774,7 @@ int decalNewGlassDecal(int type, int room, float *pos, float *normal, Point *ver
         b = (newrnd() % 2) * 2;
     {
         u8 list[10] = {0,1,2,3,4,5,6,7,8,9};
-        register int selected __asm__("$2") = selectedcheats;
+        int selected = selectedcheats;
         int active = unlockedcheats & selected;
         register int allowed __asm__("$4") = allowedcheats & 16;
         int white = 0xffffff;

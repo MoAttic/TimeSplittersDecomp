@@ -575,7 +575,6 @@ void *_realloc_r(struct _reent *r, void *mem, unsigned int request)
 			}
 		} else {
 			next = 0;
-			__asm__("" : "+r"(mem));
 			following = 0;
 		}
 		if (!(old->size & 1)) {
@@ -653,7 +652,6 @@ split:
 	flags = p->size;
 split_flags:
 	payload = result;
-	__asm__("" : "+r"(payload));
 	remaining = size - bytes;
 	if (remaining >= 16) {
 		rest = offset(p, bytes);

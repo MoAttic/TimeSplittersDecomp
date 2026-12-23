@@ -16,14 +16,14 @@ RoomLightInitial *roomlightinitial __attribute__((section(".sdata"))) = 0;
 void roomlightRestart(void)
 {
 	int i;
-	register int j;
-	register int count = 0;
+	int j;
+	int count = 0;
 	int rooms;
 	i = 0;
 	if (bgNumRooms <= 0)
 		return;
 	do {
-		register RoomLight *light = &roomlights[i + 1];
+		RoomLight *light = &roomlights[i + 1];
 		RoomProp *rp;
 		register RoomLightData *data __asm__("$7");
 		RoomProp **props;
@@ -50,21 +50,21 @@ void roomlightRestart(void)
 			light->col2 = 0xffffffff;
 		}
 		{
-			register int stride = 48;
+			int stride = 48;
 			data = (RoomLightData *)rp->lightList;
 			data->list = (Override *)((char *)base + count * stride);
 		}
 		count += (int)*data->num;
 		{
-			register int limit;
+			int limit;
 			j = 0;
 			if ((int)*data->num * 2 > 0) {
 				rooms = bgNumRooms;
 				do {
-					register Override *o;
-					register int size = 24;
-					register Override *list;
-					register unsigned int *num;
+					Override *o;
+					int size = 24;
+					Override *list;
+					unsigned int *num;
 					__asm__("" : "+m"(data->num), "+m"(data->list));
 					num = data->num;
 
@@ -74,7 +74,6 @@ void roomlightRestart(void)
 					limit = (int)*num * 2;
 					__asm__("" : "+r"(limit), "+r"(size));
 					__asm__("addu %0,%1,%2" : "=r"(o) : "r"(size), "r"(list));
-					__asm__("" : "+r"(o));
 					o->mode = 0;
 					o->speed = 0;
 					o->phase = 0;
@@ -166,8 +165,8 @@ void obPrecalcDbufGfxData(RoomLightSet *inst);
 void obInstLight(void *object, RoomLight *light)
 {
     RoomLightSet *inst = object;
-    register int size = 80;
-    register int *model = inst->model;
+    int size = 80;
+    int *model = inst->model;
     LightPart *parts = (LightPart *)((char *)model - model[0] * size);
     int i;
     if (!inst->data) {
@@ -181,16 +180,16 @@ void obInstLight(void *object, RoomLight *light)
     do {
         LightPart *part = &parts[i];
         register int *start __asm__("$2") = (int *)part->word[2];
-        register int *chunk __asm__("$5");
+        int *chunk;
         chunk = start;
         if (start) {
-            register LightBuffer *output __asm__("$9");
+            LightBuffer *output;
             unsigned *dst;
             int count;
             register unsigned cur __asm__("$8");
             register unsigned mask __asm__("$7");
-            register int off __asm__("$2");
-            register unsigned ***table __asm__("$4");
+            int off;
+            unsigned ***table;
             if (chunk[5] >= 0) {
                 while (chunk[11] >= 0)
                     chunk += 6;
@@ -198,40 +197,34 @@ void obInstLight(void *object, RoomLight *light)
             off = inst->index * 8;
             table = &inst->colours[0][0];
             cur = light->cur;
-            __asm__("" : "+r"(cur));
             count = chunk[3] + chunk[4];
             output = &inst->buffers[i];
-            __asm__("" : "+r"(output));
             dst = (*(unsigned ***)((int)table + off))[i];
             mask = light->mask;
-            __asm__("" : "+r"(mask), "+r"(cur));
             output->word[3] = (int)dst;
             vtxlistcolour((unsigned *)part->word[8], dst, count, mask, cur);
         }
         start = (int *)part->word[3];
         chunk = start;
         if (start) {
-            register LightBuffer *output __asm__("$9");
+            LightBuffer *output;
             unsigned *dst;
             int count;
             register unsigned cur __asm__("$8");
             register unsigned mask __asm__("$7");
-            register int off __asm__("$2");
-            register unsigned ***table __asm__("$4");
+            int off;
+            unsigned ***table;
             if (chunk[5] >= 0) {
                 while (chunk[11] >= 0)
                     chunk += 6;
             }
             off = inst->index * 8;
             cur = light->cur;
-            __asm__("" : "+r"(cur));
             count = chunk[3] + chunk[4];
             output = &inst->buffers[i];
             table = &inst->colours[0][1];
-            __asm__("" : "+r"(output));
             dst = (*(unsigned ***)((int)table + off))[i];
             mask = light->mask;
-            __asm__("" : "+r"(mask), "+r"(cur));
             output->word[9] = (int)dst;
             vtxlistcolour((unsigned *)part->word[14], dst, count, mask, cur);
         }

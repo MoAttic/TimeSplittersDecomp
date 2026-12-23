@@ -31,20 +31,19 @@ __asm__(".macro ld link,slot\n.purgem ld\n"
 void deci2Putchar(int c)
 {
 	register int index __asm__("$3");
-	register char *buffer __asm__("$2");
-	register unsigned int high __asm__("$18");
+	char *buffer;
+	unsigned int high;
 
 	__asm__("lui %0,%%hi(linebuf)" : "=r"(high));
 	if (lineCount >= 126) {
 		__asm__ volatile("addiu %0,%1,%%lo(linebuf)" : "=r"(buffer) : "r"(high));
-		__asm__("" : "+r"(buffer));
 		lineCount = 0;
 		buffer[127] = 0;
 		kprintfKputs(buffer);
 	}
 	index = lineCount;
 	if (c == '\n') {
-		register char *base __asm__("$4");
+		char *base;
 		register char *end __asm__("$3");
 		register int offset __asm__("$2");
 
@@ -80,42 +79,32 @@ void serialPutchar(int c)
 /* The formatter passes the raw double bits and handles the sign separately. */
 int ftoi(unsigned long long bits)
 {
-	register unsigned long long mantissa __asm__("$5") = bits;
+	unsigned long long mantissa = bits;
 	register long long power __asm__("$6");
 	register unsigned long long temp __asm__("$2");
-	register unsigned long long shift __asm__("$3");
-	register unsigned long long low __asm__("$4");
+	unsigned long long shift;
+	unsigned long long low;
 
-	__asm__("" : "+r"(mantissa));
 	temp = mantissa << 1;
-	__asm__("" : "+r"(temp));
 	power = temp >> 53;
-	__asm__("" : "+r"(power));
 	power -= 1075;
 
-	__asm__("" : "+r"(power));
 	if (power < -53)
 		return 0;
 	if (power > 12)
 		return 9999;
 	temp = mantissa << 12;
-	__asm__("" : "+r"(temp));
 	shift = 1ULL << 52;
-	__asm__("" : "+r"(shift));
 	mantissa = temp >> 12;
-	__asm__("" : "+r"(mantissa));
 	mantissa |= shift;
 	if (power < 0) {
 		power = -power;
 		/* Keep two rounding bits. The EE masks variable shifts to six bits. */
 		shift = power - 2;
-		__asm__("" : "+r"(shift));
 		__asm__("dsrlv %0,%0,%1" : "+r"(mantissa) : "r"((int)shift));
 		low = mantissa & 3;
-		__asm__("" : "+r"(low));
 		if (low == 3) {
 			temp = mantissa >> 2;
-			__asm__("" : "+r"(temp));
 			mantissa = temp + 1;
 		} else
 			mantissa >>= 2;
@@ -164,10 +153,10 @@ void printfloat(real_bits value)
 {
 	register int exponent __asm__("$17") = 0;
 	register real_bits ten __asm__("$18") = 0;
-	register real_bits limit __asm__("$5");
-	register real_bits scale __asm__("$19");
-	register unsigned int formatPage __asm__("$21");
-	register unsigned int expPage __asm__("$20");
+	real_bits limit;
+	real_bits scale;
+	unsigned int formatPage;
+	unsigned int expPage;
 	register const char *format __asm__("$4");
 	__asm__("" : "+r"(ten));
 
@@ -225,7 +214,6 @@ void printfloat(real_bits value)
 		__asm__("" : "+r"(exponent));
 		kprintf(positivePower, exponent);
 	} else {
-		__asm__("" : "+r"(exponent));
 		__asm__ volatile("" ::: "memory");
 		kprintf(format, exponent);
 	}
@@ -275,20 +263,20 @@ __asm__(".macro b test\n.purgem b\nb \\test\n.macro daddu pad,z,nil\n.purgem dad
 int _printf(const char *format, char *input)
 {
 	register const char *fmt __asm__("$19") = format;
-	register char *args __asm__("$18") = input;
+	char *args = input;
 	char buffer[32];
-	register char *digits __asm__("$16");
-	register char *padding __asm__("$20");
-	register int length __asm__("$7");
+	char *digits;
+	char *padding;
+	int length;
 	register int width __asm__("$3");
-	register int first __asm__("$5");
-	register int second __asm__("$6");
-	register unsigned long long number __asm__("$17");
-	register long long decimal __asm__("$17");
+	int first;
+	int second;
+	unsigned long long number;
+	long long decimal;
 	float value;
 	register int current __asm__("$2");
-	register char *last __asm__("$2");
-	register char *str __asm__("$3");
+	char *last;
+	char *str;
 
 	/* Index by the conversion byte minus ASCII zero. Unhandled bytes
 	   consume no argument. The table follows the floating point constants. */
@@ -302,8 +290,8 @@ int _printf(const char *format, char *input)
 		&&string, &&advance, &&unsignedCase, &&advance, &&advance, &&hex
 	};
 #undef SKIP_TEN
-	register int codeIndex __asm__("$4");
-	register int byte __asm__("$3");
+	int codeIndex;
+	int byte;
 	register int shift __asm__("$2");
 	register void *dest __asm__("$4");
 	register void *const *address __asm__("$3");
@@ -338,7 +326,6 @@ zero:
 				if ((unsigned int)(second - '0') < 10) {
 					width = 10;
 					width = first * width - '0';
-					__asm__("" : "+r"(width));
 					width += second;
 					fmt += 2;
 					if (width > 31)
@@ -348,7 +335,6 @@ zero:
 					fmt++;
 				}
 				last = buffer + 31;
-				__asm__("" : "+r"(last));
 				/* Set the padding start in the width test delay slot. */
 				__asm__(
 				    ".macro subu pad,last,count\n.purgem subu\n.macro blez width,next\n"
@@ -455,7 +441,6 @@ floating:
 			goto advance;
 string:
 			str = NEXT(char *);
-			__asm__("" : "+r"(str));
 			current = *str;
 			digits = str;
 			if (!current) {
@@ -466,7 +451,6 @@ string:
 				putEmpty('l');
 				putEmpty(')');
 			} else {
-				__asm__("" : "+r"(digits));
 				/* Test the signed byte and reload only on a taken branch. */
 				__asm__(".macro lbu d,slot\n.purgem lbu\nlb \\d,\\slot\n.endm");
 				do {
@@ -479,7 +463,7 @@ character:
 			putChar(decimal);
 			goto advance;
 		} else {
-			register void (*emit)(int) __asm__("$2") = putLiteral;
+			void (*emit)(int) = putLiteral;
 			emit(codeIndex);
 			/* The format byte is fetched even for the final terminator. */
 			__asm__(".macro bnel c,z,lab\n.purgem bnel\nbne \\c,\\z,\\lab\n.endm");

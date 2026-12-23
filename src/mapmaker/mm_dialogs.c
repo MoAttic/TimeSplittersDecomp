@@ -709,9 +709,9 @@ void drawColourwheel(NtBox *b) {
     int v[150], *p = v;
     int i;
     register int a __asm__("$2");
-    register float pi = 3.1415927f;
+    float pi = 3.1415927f;
     float w = b->w / 2;
-    register float halfTurn = 180.0f;
+    float halfTurn = 180.0f;
     register float one __asm__("$f25") = 1.0f;
     float x = b->x + w;
     register float h __asm__("$f3") = b->h / 2;
@@ -721,9 +721,9 @@ void drawColourwheel(NtBox *b) {
     float ry = h - 2.0f;
     float hue = 0.0f;
     float co;
-    register float si __asm__("$f21");
-    register float scale __asm__("$f29") = 325.9493f;
-    register float bias __asm__("$f28") = 0.5f;
+    float si;
+    float scale = 325.9493f;
+    float bias = 0.5f;
 
     for (i = 0; i <= 24; i++) {
         a = (int)(hue * pi / halfTurn * scale + bias);
@@ -750,9 +750,9 @@ void drawColourwheel(NtBox *b) {
         }
     }
     {
-        register float markerCos __asm__("$f12");
-        register float markerSin __asm__("$f20");
-        register float markerX __asm__("$f21");
+        float markerCos;
+        float markerSin;
+        float markerX;
         float markerY;
 
         dlDrawTriangleStrip(v, 50, 0);
@@ -1346,8 +1346,8 @@ void mapmakermainPageDraw(void *page) {
         int y, i, n;
         char *s;
 #ifdef VERSION_US_1_1
-        register int *team __asm__("$21");
-        register char **row __asm__("$22");
+        int *team;
+        char **row;
 #endif
         textOutline(66, MAIN_Y(50), (char *)ZT_MSG(879, mainStarts), fg, bg);
         textOutline(198, MAIN_Y(50), (char *)ZT_MSG(880, mainDrops), fg, bg);
@@ -1355,8 +1355,8 @@ void mapmakermainPageDraw(void *page) {
         textSelect(menuitem_normalfont);
 #ifdef VERSION_US_1_1
         {
-            register int (*teams)[2] __asm__("$3") = teamRows;
-            register StartLabel *start __asm__("$2") = disp_padactstart;
+            int (*teams)[2] = teamRows;
+            StartLabel *start = disp_padactstart;
             row = &start->text;
             team = &teams[0][1];
         }
@@ -1382,7 +1382,7 @@ void mapmakermainPageDraw(void *page) {
 #ifdef VERSION_US_1_1
                 int edge = 198;
                 {
-                    register int left __asm__("$4") = edge - w;
+                    int left = edge - w;
                     SUMMARY_TEXT(left, y, s);
                 }
 #else

@@ -27,13 +27,13 @@ static struct reset_packet rdata __attribute__((section(".bss"))) = {0};
 int sceSifResetIop(const char *args, int mode)
 {
 	struct dma_transfer transfer;
-	register int destination;
+	int destination;
 	int length;
-	register const char *source;
-	register char *target;
-	register struct reset_packet *packet;
+	const char *source;
+	char *target;
+	struct reset_packet *packet;
 	register int byte __asm__("$4");
-	register int reg;
+	int reg;
 
 	sceSifStopDma();
 	__asm__ volatile("lui %0,0x8000\n\t.set push\n\t.set noreorder\n\t"
@@ -48,7 +48,7 @@ int sceSifResetIop(const char *args, int mode)
 	length = 0;
 	if (*args) {
 		target = packet->args;
-		__asm__("daddu %0,%1,$0" : "=r"(source) : "r"(args), "r"(target));
+		source = args;
 		do {
 			register char *out __asm__("$3");
 
