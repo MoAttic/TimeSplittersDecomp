@@ -15,7 +15,7 @@ typedef struct {
     float speed;
     unsigned char pad90[8];
     int complete0;
-    int unk9c;
+    int reserved9c;
     int flag;
     unsigned char padA4[52];
     int complete1;
@@ -31,7 +31,7 @@ typedef struct AnimChr {
     CurAnim *cur;
     unsigned char pad24[308];
     int slotBank;
-    int unk15c;
+    int reserved15c;
     AnimChrSub *sub;
 } AnimChr;
 

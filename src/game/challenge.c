@@ -12,7 +12,7 @@ typedef struct {
 	int chr;
 	int pad;
 	int flags;
-	int unk0c;
+	int reserved0c;
 } ChallengeChr;
 
 
@@ -95,7 +95,7 @@ int challengeIsBestScore(void) {
         }
         previous = record->score;
         condition = challengeGetScoreCondition(challengeCurgameparms.challengenum);
-        switch (condition->unk0c) {
+        switch (condition->compare) {
         case 0:
         case 1:
             if (score < previous) {
@@ -507,7 +507,7 @@ void challengeTick(void) {
 		default:
 			continue;
 		}
-		switch (c->unk0c) {
+		switch (c->compare) {
 		case 0:
 			cond = v < c->time;
 			break;

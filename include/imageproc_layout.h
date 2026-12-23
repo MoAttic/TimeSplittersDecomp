@@ -7,11 +7,11 @@ typedef struct {
 	int x1;
 	int x2;
 	int pitch;
-	int unk0c;
+	int reserved0c;
 	int cx;
 	int y1;
 	int y2;
-	int unk1c;
+	int reserved1c;
 	int w;
 	int cy;
 } ImageRect;

@@ -47,7 +47,7 @@ void weatherReset(void)
 void weatherSet(void)
 {
 	weather.def = defaultweather;
-	weather.unk0c = 0;
+	weather.prevX = 0;
 	weather.cur[0] = 0.0f;
 	weather.targetX = 0;
 	weather.blendTime = 0.5f;
@@ -92,19 +92,19 @@ void weatherTick(void)
 	float diff[3];
 	float t;
 	if (weather.blendTime >= 0.5f) {
-		weather.unk0c = weather.targetX;
+		weather.prevX = weather.targetX;
 		weather.prevY = weather.targetY;
-		weather.prevZ = weather.unk2c;
+		weather.prevZ = weather.targetZ;
 		weather.blendTime = 0.0f;
 		weather.targetX = (((float)(unsigned int)newrnd() * 2.3283064e-10f) - 0.5f) * 2.0f * 0.3f;
 		weather.targetY = 0.0f;
-		weather.unk2c = (((float)(unsigned int)newrnd() * 2.3283064e-10f) - 0.5f) * 2.0f * 0.3f;
+		weather.targetZ = (((float)(unsigned int)newrnd() * 2.3283064e-10f) - 0.5f) * 2.0f * 0.3f;
 	}
 	t = weather.blendTime * 2.0f;
-	diff[0] = weather.targetX - weather.unk0c;
+	diff[0] = weather.targetX - weather.prevX;
 	diff[1] = weather.targetY - weather.prevY;
-	diff[2] = weather.unk2c - weather.prevZ;
-	weather.cur[0] = weather.unk0c + t * diff[0];
+	diff[2] = weather.targetZ - weather.prevZ;
+	weather.cur[0] = weather.prevX + t * diff[0];
 	weather.cur[1] = weather.prevY + t * diff[1];
 	weather.cur[2] = weather.prevZ + t * diff[2];
 	weather.blendTime += updateframesf / 60.0f;
@@ -119,7 +119,7 @@ void weatherSet(void)
 {
 	weather.def = defaultweather;
 	weather.time = 0.0f;
-	weather.unk0c = 0;
+	weather.prevX = 0;
 	weather.state = 0;
 	weather.targetX = 0;
 	weather.xscale = 9.0f;

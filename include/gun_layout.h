@@ -61,7 +61,7 @@ typedef struct {
 typedef struct {
     int chr;
     unsigned char pad4[168];
-    int *unkac;
+    int *gunIds;
     unsigned char padb0[260 - 176];
     int type;
     unsigned char pad108[484 - 264];
@@ -72,7 +72,7 @@ typedef struct {
     unsigned char pad0[612];
     GunProp *prop;
     unsigned char pad268[756 - 616];
-    int unk2f4;
+    int reserved2f4;
     unsigned char pad2f8[1820 - 760];
 } GunPlayer;
 
@@ -217,7 +217,7 @@ typedef struct {
     int pad84;
     float angle;
     GcuProp *first, *second;
-    int tick, delay, unk9c, active, unka4;
+    int tick, delay, reserved9c, active, reserveda4;
     GunProp *prop;
     GunFlashChr *hand;
     int fired, player;
@@ -241,7 +241,7 @@ typedef struct {
     float pos[3], pad1c[6];
     int mode, empty;
     float distance, pad40, offset[3], recoil, pad54[2], shake[3], impulse[3], shakeTime, flash;
-    int pad7c[8], sent, active, unka4;
+    int pad7c[8], sent, active, reserveda4;
     GcuProp *prop;
     GunFlashChr *hand;
     int fired, player, count;

@@ -1080,7 +1080,7 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
     p->flags10 = (def->flags & 32) ? p->flags10 | 0x800 : p->flags10;
     p->extraFlags = 0;
     p->flags = 0;
-    p->unk1e8 = 0;
+    p->fading = 0;
     p->basePos[0] = x;
     p->basePos[1] = y;
     p->basePos[2] = z;
@@ -1100,7 +1100,7 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
     p->rollOffset = 0.0f;
     p->previousPitch = 0.0f;
     p->previousRollOffset = 0.0f;
-    p->unk5c = 0.0f;
+    p->rollAngle = 0.0f;
     p->roll = 0.0f;
     p->health = 0.0f;
     p->gunData = 0;
@@ -2061,7 +2061,7 @@ void propUpdateRooms(void) {
 int propChrCanPickupBag(BagChr *chr, BagHolder *bag) {
     BagState *data = bag->data;
     int can = 0;
-    if (!(chr->flags & 0x1020) && chr->unk1e4 == 0 && data->state != 4) {
+    if (!(chr->flags & 0x1020) && chr->dropTarget == 0 && data->state != 4) {
         can = 1;
         if (curgameparms[18] != 1 && chr->team == data->team) {
             can = 0;
@@ -2185,19 +2185,19 @@ void pickupPropTick(Prop *p) {
     PickupData *data = (PickupData *)p->door;
     int i;
 
-    if (p->unk1e8) {
-        p->unk1ec -= updateframesi;
-        if ((float)p->unk1ec <= PICKUP_FADE) {
+    if (p->fading) {
+        p->fadeFrames -= updateframesi;
+        if ((float)p->fadeFrames <= PICKUP_FADE) {
 #ifdef VERSION_US_1_1
-            obInstSetOverrideStates(p->ob, 4, -1, -1, (unsigned char)((float)p->unk1ec * 127.0f / PICKUP_FADE));
+            obInstSetOverrideStates(p->ob, 4, -1, -1, (unsigned char)((float)p->fadeFrames * 127.0f / PICKUP_FADE));
 #else
-            obInstSetOverrideStates(p->ob, 3, -1, -1, (unsigned char)((float)p->unk1ec * 127.0f / PICKUP_FADE));
+            obInstSetOverrideStates(p->ob, 3, -1, -1, (unsigned char)((float)p->fadeFrames * 127.0f / PICKUP_FADE));
 #endif
             if (data->type == 2) {
                 pickupLevelPads[data->padnum].flags &= ~0x10000;
             }
         }
-        if (p->unk1ec <= 0) {
+        if (p->fadeFrames <= 0) {
             pickupPropDelete(p);
             return;
         }
@@ -2321,7 +2321,7 @@ void pickupPropTick(Prop *p) {
                 pickupLevelPads[data->padnum].flags &= ~0x10000;
                 data->padnum = -1;
             }
-            if (data->type != 1 && data->carrierSlot == -1 && p->unk1e8 == 0) {
+            if (data->type != 1 && data->carrierSlot == -1 && p->fading == 0) {
                 p->flags10 &= ~1;
                 p->flags10 &= ~2;
                 if (curgameparms[18] != 7) {
@@ -4225,11 +4225,11 @@ void droppingPickupPropTick(Prop *p) {
         if (mode == state) {
             soundStart(196, p->pos);
             if (curgameparms[18] != 7) {
-                p->unk1e8 = 1;
+                p->fading = 1;
 #ifdef VERSION_EU
-                p->unk1ec = 600;
+                p->fadeFrames = 600;
 #else
-                p->unk1ec = 720;
+                p->fadeFrames = 720;
 #endif
             }
             p->pitch = 0;
@@ -4967,7 +4967,7 @@ void propSetAttached(Prop *p, Prop *parent, int param2, int param3) {
  */
 void propSetMtxRoll(Prop *p, ObInstance *ob, const float pos[3], float roll, float yaw) {
     p->roll = roll;
-    p->unk5c = 0.0f;
+    p->rollAngle = 0.0f;
     p->fpos[0] = pos[0];
     p->mode = 4;
     p->ob->model->mtxCount = 1;
@@ -6596,12 +6596,12 @@ Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
                     }
                 }
                 q = (Prop *)tmpPickupDataProp[index];
-                if (q->unk1e8 == 0) {
-                    q->unk1e8 = 1;
+                if (q->fading == 0) {
+                    q->fading = 1;
 #ifdef VERSION_EU
-                    q->unk1ec = 3750;
+                    q->fadeFrames = 3750;
 #else
-                    q->unk1ec = 5400;
+                    q->fadeFrames = 5400;
 #endif
                 }
             }
@@ -6800,7 +6800,7 @@ Prop *propNewCorpse(Prop *old) {
     data->aimPitch = CF(chr, 2968);
     data->aimYaw = CF(chr, 2972);
     p->flags10 &= ~1;
-    data->unkc = CF(chr, 2840);
+    data->reservedc = CF(chr, 2840);
     return p;
 }
 #undef CF
@@ -6820,7 +6820,7 @@ void propDeleteCorpse(Prop *p) {
 void propMakeVisible(Prop *p) {
     PropPickupData *d = (PropPickupData *)p->door;
     p->flags10 |= 3;
-    if (p->type == 64 && d->unk5c == -1) {
+    if (p->type == 64 && d->reserved5c == -1) {
         int t = d->kind;
         if (t == 1 || t == 2 || t == 4 || t == 8 || t == 32) {
             float pos[3];
@@ -6915,7 +6915,7 @@ void animMtxTick(void) {
             break;
         case 4:
             matrixTransRotY((float *)matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.1415927f / 180.0f);
-            matrixroll(((AnimOb *)p->ob)->mtx, p->rollAxis, p->unk5c);
+            matrixroll(((AnimOb *)p->ob)->mtx, p->rollAxis, p->rollAngle);
             sceVu0MulMatrix(matrix, matrix, ((AnimOb *)p->ob)->mtx);
             break;
         }

@@ -108,7 +108,7 @@ typedef struct Prop {
     float yaw;
     float yawMin, yawMax;
     float rollOffset;
-    float unk5c;
+    float rollAngle;
     float roll;
     float rollAxis[3];
     float previousPos[3];
@@ -131,8 +131,8 @@ typedef struct Prop {
     PropHandler handlers[10];
     int floorList;
     int *wallList;
-    int unk1e8;
-    int unk1ec;
+    int fading;
+    int fadeFrames;
     unsigned char pad1f0[12];
     float boundsCenter[3];
     float scale;
@@ -173,7 +173,7 @@ typedef struct {
     unsigned char pad4[20];
     int team;
     unsigned char pad1c[484 - 28];
-    int unk1e4;
+    int dropTarget;
     unsigned char pad1e8[2708 - 488];
     int flags;
 } BagChr;
@@ -579,7 +579,7 @@ typedef struct {
     int kind;
     float victim;
     float attacker;
-    int unkc;
+    int reservedc;
 } PdChallengeMod;
 
 typedef struct {
@@ -764,7 +764,7 @@ typedef struct {
     int index;
     float aimPitch;
     float aimYaw;
-    float unkc;
+    float reservedc;
 } CorpseData;
 
 typedef struct {
@@ -772,7 +772,7 @@ typedef struct {
     unsigned char pad4[20];
     float pos[3];
     unsigned char pad24[56];
-    int unk5c;
+    int reserved5c;
 } PropPickupData;
 
 typedef float AnimMtx[4][4];

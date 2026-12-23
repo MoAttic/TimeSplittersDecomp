@@ -1977,7 +1977,7 @@ void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int second
     getBoneMatrixNumCall(model->model, model->bones);
 }
 void obInstDelete(ObInstDel *inst) {
-    inst->unk1c = 0;
+    inst->reserved1c = 0;
     inst->kind = 0;
     num_deleted_instances++;
     inst->timer = 0;
@@ -1988,8 +1988,8 @@ void obInstSetAnim(ObInst *o, int anim, float speed) {
     a->anim = anim;
     a->speed = speed;
     a->frame = 0;
-    a->unk9c = -1;
-    a->unkdc = -1;
+    a->reserved9c = -1;
+    a->reserveddc = -1;
     a->blendB[0] = 0;
     a->blendB[1] = 0;
     a->blendB[2] = 0;
@@ -1999,15 +1999,15 @@ void obInstSetAnim(ObInst *o, int anim, float speed) {
     a->blendA[3] = 0;
     a->blendA[4] = 0;
     a->blendA[5] = 0;
-    a->unkc0[0] = 0;
-    a->unkc0[1] = 0;
-    a->unkc0[2] = 0;
-    a->unka8[0] = 0;
-    a->unka8[1] = 0;
-    a->unka8[2] = 0;
-    a->unka8[3] = 0;
-    a->unka8[4] = 0;
-    a->unkbc = 0;
+    a->reservedc0[0] = 0;
+    a->reservedc0[1] = 0;
+    a->reservedc0[2] = 0;
+    a->reserveda8[0] = 0;
+    a->reserveda8[1] = 0;
+    a->reserveda8[2] = 0;
+    a->reserveda8[3] = 0;
+    a->reserveda8[4] = 0;
+    a->reservedbc = 0;
 }
 __asm__(".include \"asm/fn/partGfx.s\"");
 

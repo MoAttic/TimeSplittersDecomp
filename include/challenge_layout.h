@@ -30,7 +30,7 @@ typedef struct {
 	unsigned short scoreType;
 	int type;
 	int operand;
-	int unk0c;
+	int compare;
 	int time;
 } ChallengeCondition;
 
@@ -38,19 +38,19 @@ typedef struct {
 	int name;
 	int level;
 	int difficulty;
-	int unk0c;
+	int reserved0c;
 	void *conditions;
 	int numconditions;
 	int bronze;
-	int unk1c;
+	int reserved1c;
 	int silver;
 	int gold;
 	int par;
-	int unk2c;
+	int reserved2c;
 	void *chrset;
 	int unlockFlag;
 	int unlockMask;
-	int unk3c;
+	int reserved3c;
 } ChallengeDef;
 
 #endif

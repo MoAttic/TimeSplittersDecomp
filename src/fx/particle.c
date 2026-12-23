@@ -79,7 +79,7 @@ void particleRestart(void)
     last = &pg[99];
     for (i = 0; i < 100; i++) {
         pg[i].type = -1;
-        pg[i].unk3c = 0;
+        pg[i].reserved3c = 0;
         pg[i].active = 0;
         if (i == 0) {
             pg[0].prev = 0;

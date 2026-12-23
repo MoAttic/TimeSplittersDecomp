@@ -1149,7 +1149,7 @@ void bgCreateRoomProps(void) {
         BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
         ((BgRoomProp **)bgRoomprops)[i + 1] = p;
         p->room = i + 1;
-        p->unk8c = 0;
+        p->reserved8c = 0;
         p->flags = 0;
     }
 }
@@ -1163,7 +1163,7 @@ void bgTileSetCreateRoomProps(void) {
         BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
         ((BgRoomProp **)bgRoomprops)[i + 1] = p;
         p->room = i + 1;
-        p->unk8c = 0;
+        p->reserved8c = 0;
         p->flags = 0;
         p->ob->flags = roomseals[i];
     }
@@ -1637,7 +1637,7 @@ void bgPortalCalcInit(void) {
     int i;
     for (i = 0; i < bgNumPortals; i++) {
         BgPortalClip *clip = &((BgPortalClip *)portaldata)[i] + 1;
-        clip->unk2c = 0;
+        clip->traversed = 0;
         clip->needsClip = 1;
         clip->left = 640;
 #ifdef VERSION_EU
@@ -1843,7 +1843,7 @@ void bgRoomCalcClip(int room) {
         for (i = 0; i < count; i++) {
             BgPortal *portal = levelportals[list[i + 1]];
             BgPortalClip *clip = &((BgPortalClip *)portaldata)[list[i + 1]];
-            if (!clip->unk2c) {
+            if (!clip->traversed) {
                 int other = portal->r1 == room ? portal->r2 : portal->r1;
                 if (roomdata[*bgCurrentplayer][other].level < roomdata[*bgCurrentplayer][room].level) {
                     if (clip->left < min[0])
@@ -1861,11 +1861,11 @@ void bgRoomCalcClip(int room) {
             for (i = 0; i < count; i++) {
                 BgPortal *portal = levelportals[list[i + 1]];
                 BgPortalClip *clip = &((BgPortalClip *)portaldata)[list[i + 1]];
-                if (!clip->unk2c) {
+                if (!clip->traversed) {
                     int other = portal->r1 == room ? portal->r2 : portal->r1;
                     if (roomdata[*bgCurrentplayer][other].level >=
                         roomdata[*bgCurrentplayer][room].level)
-                        clip->unk2c = 1;
+                        clip->traversed = 1;
                 }
             }
         }
@@ -2037,7 +2037,7 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         input.count = p->numverts;
         input.vertices[input.count] = input.vertices[0];
         if (mask) {
-            clip->unk2c = 1;
+            clip->traversed = 1;
             continue;
         }
         bgPortalPlaneClip(&input, &output, -1.0f, 0.0f, 3, 16);
@@ -2046,7 +2046,7 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         bgPortalPlaneClip(&output, &input, 1.0f, topfrac, 1, 1);
         bgPortalPlaneClip(&input, &output, 1.0f, bottomfrac, 1, 2);
         if (!output.count) {
-            clip->unk2c = 1;
+            clip->traversed = 1;
             continue;
         }
         for (j = 0; j < output.count; j++) {
@@ -2065,7 +2065,7 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         if (clip->right < 0)
             continue;
         if (clip->right < min[0] || clip->bottom < min[1] || clip->left > max[0] || clip->top > max[1]) {
-            clip->unk2c = 1;
+            clip->traversed = 1;
             continue;
         }
         if (clip->left < min[0])

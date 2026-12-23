@@ -34,7 +34,7 @@ typedef struct FbObj {
     int x, z;
     int level;
     int rot;
-    int unk1c[2];
+    int payload[2];
     FbTile *tiles[4];
     Item *items;
     struct FbObj *next;

@@ -681,7 +681,7 @@ void knockoutSetup(void) {
             if (kobagpropnum == 0) {
                 kobagpropnum = p->propnum;
             }
-            ((int *)kobagpos)[numkobagpos++] = p->unk2c;
+            ((int *)kobagpos)[numkobagpos++] = p->kobagPos;
         }
     }
     bagspawntimer = 0;

@@ -12,7 +12,7 @@ typedef struct {
 	int cheatId;
 	int nameStr;
 	int descStr;
-	int unk0c;
+	int reserved0c;
 	int sortKey;
 } cheatsUnlockDef;
 

@@ -79,10 +79,10 @@ typedef struct Decal {
     struct Decal *prev;
     int count;
     int room;
-    int unkd0;
+    int drawRoom;
     int part;
     void *prop;
-    float unkdc;
+    float alphaScale;
     float alpha;
     unsigned int colour;
     int pade8[2];

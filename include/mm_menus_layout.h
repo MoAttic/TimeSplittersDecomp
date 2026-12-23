@@ -18,7 +18,7 @@ typedef struct {
     void *data;
     u16 dir[4];
     u32 arg;
-    u32 unk1c;
+    u32 reserved1c;
 } EditorMenuEntry;
 
 typedef struct {
@@ -111,7 +111,7 @@ typedef struct {
 typedef struct {
     int count;
     u16 x, y;
-    int entryCount, unkc;
+    int entryCount, reservedc;
 } MenuLayout;
 
 typedef struct { char c[12]; } MmStr12;

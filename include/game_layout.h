@@ -61,7 +61,7 @@ typedef struct {
     u8 padc[12];
     int extref;
     u8 pad1c[16];
-    int unk2c;
+    int kobagPos;
 } LvSetupProp;
 
 typedef struct {

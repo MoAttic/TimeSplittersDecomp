@@ -213,7 +213,7 @@ MMObj *mmNewTile(int type, int x, int y, int z, int rot) {
     obj->cost = t->cost;
     obj->tile = t;
     obj->linkA = t->link;
-    obj->unk2c = t->link->link;
+    obj->linkB = t->link->link;
     obj->linkC = t->link->link->link;
     obj->flags = 0;
     mmSetTileLight(obj, 0, 0, 0x7f7f7f80);

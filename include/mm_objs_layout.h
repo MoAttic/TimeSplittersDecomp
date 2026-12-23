@@ -33,11 +33,11 @@ typedef struct MMObj {
 	int y;
 	int z;
 	int rot;
-	int unk1c;
+	int reserved1c;
 	int nameId;
 	void *tile;
 	void *linkA;
-	void *unk2c;
+	void *linkB;
 	void *linkC;
 	MMItem *items;
 	struct MMObj *next;

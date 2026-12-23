@@ -6,13 +6,13 @@ typedef struct {
 	int kind;
 	void *def;
 	float intensity;
-	float unk0c;
+	float prevX;
 	float prevY;
 	float prevZ;
 	float cur[3];
 	float targetX;
 	float targetY;
-	float unk2c;
+	float targetZ;
 	float blendTime;
 } Weather;
 #else
@@ -20,15 +20,15 @@ typedef struct {
 	int kind;
 	void *def;
 	float intensity;
-	int unk0c;
+	int prevX;
 	float prevY;
 	float prevZ;
 	int state;
-	float unk1c;
+	float reserved1c;
 	float fade;
 	int targetX;
 	float targetY;
-	float unk2c;
+	float targetZ;
 	float xscale;
 	float yscale;
 	float zscale;

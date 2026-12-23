@@ -654,7 +654,7 @@ void gunPlayerFire(GunFlashChr *hand, ReloadState *view, int mode, int alt, int 
     view->active = 1;
     view->mode = mode;
     view->empty = alt;
-    view->unka4 = 0;
+    view->reserveda4 = 0;
     count = alt ? info->altCost : info->cost;
     if (hand->clip[ammo] < count && gun->clipsize > 0) {
         view->delay = -1;
@@ -693,7 +693,7 @@ void gunPlayerFire(GunFlashChr *hand, ReloadState *view, int mode, int alt, int 
         view->prop = currentplayer->prop;
         view->speed = info->speed;
         view->player = currentplayer->index;
-        view->unk9c = 0;
+        view->reserved9c = 0;
         view->hand = hand;
         if (hand->type == 18 && mode == 0) {
             view->state = 15;
@@ -1189,7 +1189,7 @@ void npcThrowGrenade(NtgProp *prop, float *vel, NtgProp *target) {
  * @return The bullet type.
  */
 int gunGetBulletType(GunHand *g) {
-    return gunGuns[g->unkac[0]].modes[0].shot.type;
+    return gunGuns[g->gunIds[0]].modes[0].shot.type;
 }
 
 FireEffect *bulletNew(int type);
@@ -2449,7 +2449,7 @@ int gunBothHandsActive(GunHand *g) {
 int gunIsPunching(GunHand *g) {
     if (g != 0 && g->chr < lvnumplayers) {
         GunPlayer *p = &players[g->chr];
-        if (g->type == 0 && p->prop != 0 && p->unk2f4 != 0 && (p->prop->ob->flags & 0x8000)) {
+        if (g->type == 0 && p->prop != 0 && p->reserved2f4 != 0 && (p->prop->ob->flags & 0x8000)) {
             return 1;
         }
     }

@@ -22,7 +22,7 @@ typedef struct {
     void (*tick)(void);
     void (*draw)(void);
     int param;
-    int unkc;
+    int reservedc;
 } PageDef;
 
 

@@ -44,7 +44,7 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set pathAbsReversePi, taxiDamagePi - 0x74\n"
         ".popsection");
 
-#define PATH_NODE(data) (*(PathNode **)&(data)->unkc)
+#define PATH_NODE(data) (*(PathNode **)&(data)->node)
 
 /* GNU as puts a hazard nop between mtc1 and a dependent c.lt.s. Emit the words directly. */
 __asm__(".macro mtc1 source, destination\n"
@@ -189,7 +189,7 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set pathRelWobbleScale, taxiDamagePi - 0x58\n"
         ".popsection");
 
-#define REL_NODE(data) (*(PathRelNode **)&(data)->unkc)
+#define REL_NODE(data) (*(PathRelNode **)&(data)->node)
 #define CAR_F(data, i) (((float *)(data))[i])
 
 __asm__(".macro mtc1 source, destination\n"
@@ -778,7 +778,7 @@ void carPropTick(CarObject *p) {
         a->p0[0] += (len + r1[2]) / len * d[0];
         a->p0[1] += (len + r1[2]) / len * d[1];
         a->p0[2] += (len + r1[2]) / len * d[2];
-        ((float *)p->unk3c)[4] = 0.0f;
+        ((float *)p->reserved3c)[4] = 0.0f;
         ang1 = atan2f(d[0], d[2]);
         d[0] = a->p0[0] - endpoint1[0];
         d[1] = a->p0[1] - endpoint1[1];

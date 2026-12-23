@@ -773,7 +773,7 @@ void playerRespawn(void) {
     int i;
     prPlayer->deathState = 0;
     chr = (PrChr *)((PrProp **)prPlayer->prop)[88];
-    (prPlayer->index + prHud)->unk10c = 0;
+    (prPlayer->index + prHud)->reserved10c = 0;
     (prPlayer->index + prHud)->hitFlash = 0;
     chrRespawn(chr);
     prPlayer->prop->flags |= 0x121;
@@ -812,11 +812,11 @@ void playerRespawn(void) {
     prPlayer->prop->ob->pos2[0] = prPlayer->pos[0];
     prPlayer->prop->ob->pos2[1] = prPlayer->pos[1];
     prPlayer->prop->ob->pos2[2] = prPlayer->pos[2];
-    prPlayer->unk6f0[0] = 0.0f;
-    prPlayer->unk6f0[1] = 0.0f;
+    prPlayer->reserved6f0[0] = 0.0f;
+    prPlayer->reserved6f0[1] = 0.0f;
     prPlayer->bob = 0.0f;
     if (playerCurgameparms[18] == 7) {
-        chr->unkb54 = 0.0f;
+        chr->reservedb54 = 0.0f;
     }
     prPlayer->lastPos[0] = prPlayer->pos[0];
     prPlayer->lastPos[1] = prPlayer->pos[1];
@@ -1023,7 +1023,7 @@ void playerAutoAimTick(void) {
             return;
         }
         if (nexttestto >= lvnumplayers) {
-            if (c->unka9c == 0 || (prop->flags & 0x80) || !(prop->flags & 0x0f000000) || (prop->flags & 0x100)) {
+            if (c->behavior == 0 || (prop->flags & 0x80) || !(prop->flags & 0x0f000000) || (prop->flags & 0x100)) {
                 return;
             }
         }
@@ -1032,7 +1032,7 @@ void playerAutoAimTick(void) {
             continue;
         }
         if (nexttestto >= lvnumplayers) {
-            if (c->unka9c == 0 || c->unka9c == 8192 || (prop->flags & 0x80) || !(prop->flags & 0x0f000000) || (prop->flags & 0x100)) {
+            if (c->behavior == 0 || c->behavior == 8192 || (prop->flags & 0x80) || !(prop->flags & 0x0f000000) || (prop->flags & 0x100)) {
                 continue;
             }
         }

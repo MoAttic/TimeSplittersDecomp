@@ -429,7 +429,7 @@ void mmDrawTile(int x, int z, FbTile *t, int col, FbObj *o)
             cz = z + ((t->h << 21) >> 1) - step / 4;
             mmDrawRect(cx, cz, cx + step / 2, cz + step / 2, 128);
             mmDrawRect(cx + step / 16, cz + step / 16,
-                       cx + 7 * step / 16, cz + 7 * step / 16, o->unk1c[1]);
+                       cx + 7 * step / 16, cz + 7 * step / 16, o->payload[1]);
         }
     }
 }
@@ -786,8 +786,8 @@ void mapmakerGfx(void) {
         if (mmDrawHighlightobj->type == 1 && editmode == 2) {
             int i;
             for (i = 0; i < 11; i++)
-                if (lighttypes[i].type == ((MmLightInfo *)mmDrawHighlightobj->unk1c)->type) break;
-            if (i >= 2) phase = ((MmLightInfo *)mmDrawHighlightobj->unk1c)->phase;
+                if (lighttypes[i].type == ((MmLightInfo *)mmDrawHighlightobj->payload)->type) break;
+            if (i >= 2) phase = ((MmLightInfo *)mmDrawHighlightobj->payload)->phase;
 #ifdef VERSION_US_1_1
             label = vafmt(lightFormat, lighttypes[i].name);
 #else

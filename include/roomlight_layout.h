@@ -33,7 +33,7 @@ typedef struct {
 	int mode;
 	float speed;
 	float phase;
-	int unk0c;
+	int col1;
 	int col2;
 	int col;
 } RoomLightInitial;
@@ -42,7 +42,7 @@ typedef struct {
 	int mode;
 	int speed;
 	int phase;
-	int unk0c;
+	int col1;
 	int col2;
 	int col3;
 } Override;

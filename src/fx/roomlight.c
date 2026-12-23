@@ -39,7 +39,7 @@ void roomlightRestart(void)
 			light->speed = init->speed;
 			light->phase = init->phase;
 			light->mask = 0xf0f0f;
-			light->col1 = init->unk0c;
+			light->col1 = init->col1;
 			light->col2 = init->col2;
 		} else {
 			light->mode = 0;
@@ -78,7 +78,7 @@ void roomlightRestart(void)
 					o->mode = 0;
 					o->speed = 0;
 					o->phase = 0;
-					o->unk0c = 0;
+					o->col1 = 0;
 					o->col2 = 0;
 					o->col3 = 0;
 				} while (++j < limit);

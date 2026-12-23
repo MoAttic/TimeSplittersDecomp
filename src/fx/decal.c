@@ -73,7 +73,7 @@ void decalRestart(void) {
         s_Decals[i].room = -1;
         s_Decals[i].next = 0;
         s_Decals[i].prev = 0;
-        s_Decals[i].unkd0 = 0;
+        s_Decals[i].drawRoom = 0;
     }
 #endif
     for (i = 0; i < 12; i++) {
@@ -364,7 +364,7 @@ void decalAddToDrawList(Decal *d, int room) {
         s_pDecalDrawList[room]->prev = d;
         d->next = s_pDecalDrawList[room];
     }
-    d->unkd0 = room;
+    d->drawRoom = room;
     s_pDecalDrawList[room] = d;
     d = &s_Decals[start];
     for (i = 0; i < s_DecalsToGroup; i++, d++) {
@@ -380,11 +380,11 @@ void decalAddToDrawList(Decal *d, int room) {
  */
 int decalRemoveFromDrawList(Decal *d) {
     if (d->next == 0 && d->prev == 0) {
-        if (d->unkd0 > 0 && s_pDecalDrawList[d->unkd0] == d) {
-            s_pDecalDrawList[d->unkd0] = 0;
+        if (d->drawRoom > 0 && s_pDecalDrawList[d->drawRoom] == d) {
+            s_pDecalDrawList[d->drawRoom] = 0;
         }
     } else if (d->prev == 0) {
-        s_pDecalDrawList[d->unkd0] = d->next;
+        s_pDecalDrawList[d->drawRoom] = d->next;
         d->next->prev = 0;
         d->next = 0;
     } else if (d->next == 0) {
@@ -396,7 +396,7 @@ int decalRemoveFromDrawList(Decal *d) {
         d->prev = 0;
         d->next = 0;
     }
-    d->unkd0 = 0;
+    d->drawRoom = 0;
 }
 #endif
 
@@ -462,7 +462,7 @@ int decalAddNewDecal(int tex, int u, int v, float scale, int colour, DecalProp *
         d->prop = 0;
     }
 #ifndef VERSION_US_1_1
-    d->unkdc = 1;
+    d->alphaScale = 1;
 #endif
     d->alpha = 1;
     d->room = s_DecalTextures[tex].id;
@@ -470,7 +470,7 @@ int decalAddNewDecal(int tex, int u, int v, float scale, int colour, DecalProp *
 #ifdef VERSION_US_1_1
     d->group = room;
 #else
-    d->unkd0 = room;
+    d->drawRoom = room;
 #endif
     /* Choose a reference axis away from the surface normal. */
     dot = DOT3(up, normal);
@@ -535,7 +535,7 @@ int decalAddNewDecal(int tex, int u, int v, float scale, int colour, DecalProp *
         }
         s_NextDecal[group] = (s_NextDecal[group] + 1) % s_DecalsToGroup;
 #ifndef VERSION_US_1_1
-        decalAddToDrawList(d, d->unkd0);
+        decalAddToDrawList(d, d->drawRoom);
 #endif
         return index;
     }
@@ -855,7 +855,7 @@ void decalSetAlphaScale(int idx, float alpha) {
 #ifdef VERSION_US_1_1
     s_Decals[idx].alpha = alpha;
 #else
-    s_Decals[idx].unkdc = alpha;
+    s_Decals[idx].alphaScale = alpha;
 #endif
 }
 
@@ -1244,7 +1244,7 @@ void decalDraw(Decal *d, float alpha)
 #ifdef VERSION_US_1_1
     colour = d->colour | ((int)(alpha * 127 * d->alpha) << 24);
 #else
-    colour = d->colour | ((int)(alpha * 127 * d->unkdc) << 24);
+    colour = d->colour | ((int)(alpha * 127 * d->alphaScale) << 24);
 #endif
     dlSelectTextureKick(d->room);
     p = memdbAlloc((d->count * 3 + 2) * 16);
