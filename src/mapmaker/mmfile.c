@@ -122,6 +122,12 @@ static const unsigned int rodata_pad[10] __attribute__((section(".rodata"))) = {
 
 MapDir *mapdir1 __attribute__((section(".sdata"))) = 0;
 
+/**
+ * Fills the map directory with the names of the ten built in maps.
+ *
+ * @note Quirk: names come from the language table, except in the early US build where they are
+ *     fixed strings.
+ */
 void mmfileDirBuiltinMaps(void)
 {
 	int i;
@@ -136,6 +142,9 @@ void mmfileDirBuiltinMaps(void)
 	}
 }
 
+/**
+ * Queues the ten built in map files for loading.
+ */
 void mmfilePreloadBuiltinMaps(void)
 {
 	int i;
@@ -144,6 +153,12 @@ void mmfilePreloadBuiltinMaps(void)
 	}
 }
 
+/**
+ * Copies a preloaded built in map into the temporary map buffer and checks its header.
+ *
+ * @param n Built in map index.
+ * @return 1 on success, 0 if the file is missing or the header is not valid.
+ */
 int mmfileLoadBuiltinMap(int n)
 {
 	Preload *p;
@@ -163,6 +178,12 @@ int mmfileLoadBuiltinMap(int n)
 	return 1;
 }
 
+/**
+ * Finds the header chunk of a map file image.
+ *
+ * @param buf Map file image.
+ * @return Pointer to the header data, or null.
+ */
 void *mmfileGetInfo(void *buf)
 {
 	MapHeader *hdr = buf;
@@ -182,6 +203,13 @@ void *mmfileGetInfo(void *buf)
 	return 0;
 }
 
+/**
+ * Counts the items of one type in a map file image.
+ *
+ * @param buf Map file image.
+ * @param type Item type to count.
+ * @return Number of matching items, or 0 for an invalid image.
+ */
 int mmfileGetItemCount(void *buf, int type)
 {
 	int objects = 0, count = 0;
@@ -219,16 +247,29 @@ int mmfileGetItemCount(void *buf, int type)
 	return count;
 }
 
+/**
+ * Gives the size of the map directory in bytes.
+ *
+ * @return 4016.
+ */
 int mmfileDirSize(void)
 {
 	return 4016;
 }
 
+/**
+ * Gives the size of the largest map file, the directory plus 800 KiB of block data.
+ *
+ * @return Size in bytes.
+ */
 int mmfileMaxSize(void)
 {
 	return mmfileDirSize() + 0xc8000;
 }
 
+/**
+ * Clears the map directory.
+ */
 void mmfileDirReset(void)
 {
 	memset(mapdir1, 0, mmfileDirSize());
@@ -236,6 +277,9 @@ void mmfileDirReset(void)
 	mapdir1->numentries = 0;
 }
 
+/**
+ * Allocates the map directory, with room for block data on level 103, and clears it.
+ */
 void mmfileReset(void)
 {
 	int size = (lvlevelnum == 103) ? mmfileMaxSize() : mmfileDirSize();
@@ -243,16 +287,32 @@ void mmfileReset(void)
 	mmfileDirReset();
 }
 
+/**
+ * Gives the file offset of a data block. Blocks are 8 KiB and follow the directory.
+ *
+ * @param block Block number.
+ * @return Byte offset.
+ */
 int mmfileOffset(int block)
 {
 	return mmfileDirSize() + (block << 13);
 }
 
+/**
+ * Copies a loaded directory image into the map directory.
+ *
+ * @param buf Directory image.
+ */
 void mmfileDirLoaded(void *buf)
 {
 	memcpy(mapdir1, buf, mmfileDirSize());
 }
 
+/**
+ * Finds the first data block no directory entry uses.
+ *
+ * @return Block number, or 100 if all are used.
+ */
 int mmfileGetFreeBlock(void)
 {
 	unsigned char used[100];
@@ -265,6 +325,12 @@ int mmfileGetFreeBlock(void)
 	}
 	return i;
 }
+/**
+ * Appends a directory entry.
+ *
+ * @param entry Entry to copy in.
+ * @return Index of the new entry, or -1 if the directory is full at 100 entries.
+ */
 int mmfileEntryNew(MapDirEntry *entry)
 {
 	int idx = -1;
@@ -276,6 +342,11 @@ int mmfileEntryNew(MapDirEntry *entry)
 	return idx;
 }
 
+/**
+ * Removes a directory entry and shifts the later ones down. Ignores an index out of range.
+ *
+ * @param idx Entry index.
+ */
 void mmfileEntryDelete(int idx)
 {
 	int n = mapdir1->numentries;

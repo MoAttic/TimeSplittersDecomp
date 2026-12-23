@@ -66,10 +66,20 @@ __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.p1.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sbss.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/bss.s\"");
 
+/**
+ * Stores a colour in the custom palette slot of the selected light colour.
+ *
+ * @param col Packed RGBA colour to store.
+ */
 void mmDialogsSetCurLightCol(int col) {
     custompalette[curlightcol & 0xf] = col;
 }
 
+/**
+ * Reads the colour in the custom palette slot of the selected light colour.
+ *
+ * @return Packed RGBA colour of the selected slot.
+ */
 int mmDialogsGetCurLightColRGB(void) {
     return custompalette[curlightcol & 0xf];
 }
@@ -86,6 +96,14 @@ int textSelect(int f);
 int textWidth(char *s);
 void textOutline(int x, int y, char *s, int col, int col2);
 int dlSetDitherMatrix(int m);
+/**
+ * Draws one text box of a mapmaker dialog. Fills the background if the style has one, then draws
+ * the outlined text, centred when the style asks for it.
+ *
+ * @param b Text box with position, size, text and style.
+ * @note Quirk: the style flags are 1 centre, 2 big font and 4 greyed out. The previous font is
+ *     restored after drawing.
+ */
 void draw_neattext(NtBox *b) {
     NtInfo *info = b->info;
     int old = textSelect((info->flags & 2) ? menuitem_bigfont : menuitem_normalfont);
@@ -110,6 +128,10 @@ void draw_neattext(NtBox *b) {
         textSelect(old);
     }
 }
+/**
+ * Closes the mapmaker dialog stack. Clears the pages, drops the dialog edit flag and restores the
+ * saved cursor position.
+ */
 void exitDialogs(void) {
     front->joyflags = 0;
     front->numpages = 0;
@@ -117,6 +139,10 @@ void exitDialogs(void) {
     front->joyflags = 3;
     mmPopCursorPos();
 }
+/**
+ * Centres the dialog mouse in the window and fills the whole cursor stack with that position and
+ * the default cursor.
+ */
 void mmResetCursorPos(void) {
     int i;
     front->mouse_x = (w_w << 16) >> 1;
@@ -128,6 +154,10 @@ void mmResetCursorPos(void) {
     }
 }
 
+/**
+ * Saves the current mouse position and cursor type on the cursor stack and loads the entry above
+ * it. Does nothing when the stack is full.
+ */
 void mmPushCursorPos(void) {
     if (cursorstackpos < 10) {
         cursorstack[cursorstackpos].x = front->mouse_x;
@@ -142,6 +172,10 @@ void mmPushCursorPos(void) {
     }
 }
 
+/**
+ * Saves the current mouse position into the top slot, steps down the stack and restores the
+ * position and cursor type found there. Does nothing on an empty stack.
+ */
 void mmPopCursorPos(void) {
     if (cursorstackpos > 0) {
         cursorstack[cursorstackpos].x = front->mouse_x;
@@ -165,6 +199,14 @@ void dlDrawLine(int x1, int y1, int x2, int y2, int col);
 void draw_colourwheel(NtBox *box);
 void draw_colourslide(NtBox *box);
 
+/**
+ * Draws the dialog cursor and a flashing frame around the hovered box. The cursor image is offset
+ * by a hotspot that depends on the cursor type.
+ *
+ * @param box Box under the cursor, or null for none.
+ * @note Quirk: the frame is skipped for the colour wheel and slider boxes. The blend mode number
+ *     differs in the early US build.
+ */
 void mmDrawCursor(CursorBox *box) {
     int x, y;
     int col = flashalpha | 0x7f7f7f00;
@@ -222,6 +264,9 @@ int sprintf(char *s, const char *fmt, ...);
 void preloadAddOb(char *name, int flag);
 void preloadAddFile(char *name, int flag);
 void propAddPreLoad(int n);
+/**
+ * Clears the pad info table and queues the tile models, tile pad files and icon props for loading.
+ */
 void zoomtilePreload(void) {
     int i;
     memset(padinfo, 0, 1536);
@@ -247,6 +292,10 @@ void *obLoad(char *name);
 void propSetOb(int n, void *ob);
 void *propNew(int n, float x, float y, float z, float r);
 ZtPreload *preloadGetFile(char *name);
+/**
+ * Builds the props for the 21 tile models, caches each tile pad block and loads the 12 icon
+ * models. Also creates the aim circle prop.
+ */
 void zoomtileReset(void) {
     int i;
     for (i = 0; i < 21; i++) {
@@ -262,6 +311,12 @@ void zoomtileReset(void) {
     }
     circleprop = propNew(234, 0.0f, 0.0f, 0.0f, 0.0f);
 }
+/**
+ * Collects the item pads of one tile into the pad info table, up to 64 entries. Creates a marker
+ * prop per entry and picks its icon. Clears the aim pad.
+ *
+ * @param n Tile index.
+ */
 void mm_makepadinfo(int n) {
     int *data = tilepaddata[n];
     int count = data[1];
@@ -285,6 +340,13 @@ typedef struct { unsigned short unk0; unsigned short type; } SpiItem;
 SpiItem *objFindItem(void *obj, int unk00, int type);
 extern void *zoomtileobj_v __asm__("zoomtileobj");
 
+/**
+ * Chooses the marker icon for a pad from the type of the item placed on it and assigns that model
+ * to the pad prop slot.
+ *
+ * @param z Pair of pointers, the pad data and the icon slot record.
+ * @note Quirk: an empty pad uses icon 1.
+ */
 void mm_setpadicon(int **z) {
     int icon = 1;
     SpiItem *it = objFindItem(zoomtileobj_v, *z[0], -1);
@@ -329,6 +391,15 @@ void mm_setpadicon(int **z) {
     *((MmPadIcon *)z[1])->slot = iconobs[icon];
 }
 
+/**
+ * Sets the zoom tile window directly. The height keeps a fixed aspect ratio and any pending
+ * animation is cancelled.
+ *
+ * @param x Centre x.
+ * @param y Centre y.
+ * @param w Width.
+ * @note Quirk: the aspect ratio differs in the EU build, 256 over 640 against 224 over 640.
+ */
 void zoomtileWindow(int x, int y, int w) {
     zoomtilewcx = x;
     zoomtilewcy = y;
@@ -341,12 +412,24 @@ void zoomtileWindow(int x, int y, int w) {
     zoomdestframes = 0;
 }
 
+/**
+ * Starts an animation of the zoom tile window towards a target centre and width.
+ *
+ * @param x Target centre x.
+ * @param y Target centre y.
+ * @param w Target width.
+ * @param frames Number of frames to take.
+ */
 void zoomtileWindowDest(int x, int y, int w, int frames) {
     zoomdestframes = frames;
     zoomtiledest[0] = x;
     zoomtiledest[1] = y;
     zoomtiledest[2] = w;
 }
+/**
+ * Advances the window animation one frame by moving a fraction of the remaining distance and
+ * updating the height.
+ */
 void zoomtileWindowTick(void) {
     int n = zoomdestframes;
     if (n > 0) {
@@ -362,10 +445,21 @@ void zoomtileWindowTick(void) {
     }
 }
 
+/**
+ * Tells whether the window animation has finished.
+ *
+ * @return Nonzero when no animation frames remain.
+ */
 int zoomtileZoomed(void) {
     return zoomdestframes < 1;
 }
 
+/**
+ * Picks a camera distance that frames a tile of the given footprint.
+ *
+ * @param type Tile index.
+ * @return Camera distance, larger for bigger tiles.
+ */
 float zoomtileSizeToDist(int type) {
     float d;
     if (tiles[type]->w < 2 && tiles[type]->h < 2) {
@@ -387,6 +481,12 @@ extern float flexcam[], g_SinTable[];
 void matrixRotY(float *, float);
 void matrixVecMul(float *, float *);
 
+/**
+ * Updates the rotating tile preview. Positions the tile prop and pad markers, spins the aimed
+ * marker, places the aim circle and computes the preview camera from tilt and distance.
+ *
+ * @note Quirk: the volatile stores into the camera vector are needed to match the original code.
+ */
 void zoomtileTick(void) {
     float origin[4], delta[4], m[16];
     ZoomProp *p;
@@ -485,6 +585,12 @@ extern ZoomPlayer *currentplayer;
 void matrixVecMulAligned(float m[4][4], float v[4]);
 void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4]);
 
+/**
+ * Finds the pad marker nearest the mouse in screen space and stores it as the aimed pad. Projects
+ * every marker with the current player matrices.
+ *
+ * @note Quirk: the vertical distance is doubled and a deeper marker only wins on a clear margin.
+ */
 void findHighlightPad(void) {
     int mx, my, i;
     int best;
@@ -533,6 +639,13 @@ void obInstGfx(void *, int);
 
 #define ZINST(p) (((ZoomProp *)(p))->inst)
 
+/**
+ * Draws the tile preview in its window. Draws each level of the tile, highlights the level being
+ * edited, then draws the pad markers and aim circle in the placement view.
+ *
+ * @note Quirk: the blend mode numbers differ in the early US build. Register pins fix the compiler
+ *     argument order.
+ */
 void zoomtileGfx(void) {
 #ifdef VERSION_US_1_1
     enum { BlendDefault = 2, BlendTile = 3, BlendHighlight = 5 };
@@ -603,6 +716,12 @@ float joyGetAxis(int player, int axis);
 int joyBut(int player);
 extern float tilerotyinc, lastrotydir;
 
+/**
+ * Reads the sticks and buttons to rotate, tilt and zoom the preview tile. Clamps tilt to 45
+ * degrees each way, wraps the yaw and keeps the distance between 1 and 50.
+ *
+ * @note Quirk: in spin mode a slow stick leaves a decaying automatic spin.
+ */
 void rotateMiniTile(void) {
     float rot = -joyGetAxis(0, 2) * 4.0f;
     float speed = rot >= 0.0f ? rot : -rot;
@@ -638,6 +757,14 @@ unsigned int hsv2col(float h, float s, float v);
 void dlDrawTriangleStrip(int *v, int count, int textured);
 void dlFillRectangleFloat(int col, float x1, float y1, float x2, float y2);
 
+/**
+ * Draws the hue and saturation wheel as a triangle strip of 24 hue wedges and then the marker for
+ * the current colour.
+ *
+ * @param b Box giving the wheel area.
+ * @note Quirk: register pins fix the float register use and the strip is closed by copying the
+ *     first vertices.
+ */
 void draw_colourwheel(NtBox *b) {
     int v[150], *p = v;
     int i;
@@ -698,6 +825,12 @@ void draw_colourwheel(NtBox *b) {
     }
 }
 
+/**
+ * Draws the brightness slider as a shaded strip in the current hue and a marker at the current
+ * volume.
+ *
+ * @param b Box giving the slider area.
+ */
 void draw_colourslide(NtBox *b) {
     GuiVtx v[4];
     unsigned col = hsv2col(lighthue, lightsaturation, 1.0f);
@@ -747,6 +880,12 @@ extern int *languages[];
 extern int cur_language;
 #endif
 
+/**
+ * Builds the boxes of the colour picker page, a label, the wheel and the slider.
+ *
+ * @param b Output array of boxes.
+ * @return Number of boxes written.
+ */
 int makecolourdialog(NtBox *b) {
     NtBox *start = b;
     int x = w_x;
@@ -769,6 +908,9 @@ int makecolourdialog(NtBox *b) {
     return b - start;
 }
 
+/**
+ * Draws the frame of the colour picker page. The frame position differs in the EU build.
+ */
 void mapmakercolour_pageDraw(void) {
 #ifdef VERSION_EU
     zoomboxDraw(54, 66, 313, 219, 10368, 0x7f7f7f7f);
@@ -788,6 +930,13 @@ float sqrtf(float x);
 float atan2f(float y, float x);
 void mmClampMouse(int *rect);
 
+/**
+ * Runs the colour picker. A confirm press stores the colour and closes the page. Dragging picks
+ * hue and saturation on the wheel or volume on the slider, then the boxes are rebuilt.
+ *
+ * @param page Page record holding the box array.
+ * @note Quirk: the mouse is pulled back onto the wheel rim when it leaves the circle.
+ */
 void mapmakercolour_pageTick(ColourPage *page) {
 #ifdef VERSION_EU
     enum { wheelY = 71 };
@@ -855,6 +1004,13 @@ void mmDrawTile(int, int, Tile *, int, Brick *);
 int FMul(int, int);
 int FDiv(int, int);
 
+/**
+ * Draws a tile choice in the tile list with its grid and preview. Temporarily swaps the map scale
+ * and object list so the tile draws small and restores them after.
+ *
+ * @param b Box carrying the tile choice id, 200 plus the tile index.
+ * @note Quirk: register pins fix the compiler allocation.
+ */
 void draw_selectbrick(ColourBox *b) {
     int scale[4];
     Brick obj;
@@ -936,6 +1092,11 @@ void draw_selectbrick(ColourBox *b) {
     scale_wtomy = scale[3];
 }
 
+/**
+ * Draws one palette swatch and a bright frame if it is the selected slot.
+ *
+ * @param b Box whose id is 64 plus the palette slot.
+ */
 void draw_colourbox(ColourBox *b) {
     if (curlightcol == b->id - 64) {
         dlFillRectangle(b->x - 2, b->y - 1, b->x + b->w + 2, b->y + b->h + 1, 0x7f7f7f80);
@@ -1048,6 +1209,15 @@ __asm__(".macro dialogLights\n"
         ".else\nli \\reg,\\value\ndialogLightY\n.endif\n.endm\n.endm\n");
 #undef DIALOG_PIN
 
+/**
+ * Builds the boxes of the main mapmaker dialog for the current edit mode. Adds the mode tabs and
+ * the buttons, then the tile choices, the palette and light type list.
+ *
+ * @param page Page record for the dialog.
+ * @param b Output array of boxes.
+ * @return Number of boxes written.
+ * @note Quirk: the asm macros above pin registers so the compiler matches the original schedule.
+ */
 int makedialog(ColourPage *page, NtBox *b) {
     NtBox *start = b;
     int i, x, n;
@@ -1250,6 +1420,13 @@ __asm__(".set countFmt, mmcursor - 12\n.set noCount, mmcursor - 4");
         }                                                                                                    \
     }
 
+/**
+ * Draws the main dialog frame and in the item mode the table of start and drop counts, item counts
+ * and group states.
+ *
+ * @param page Page being drawn.
+ * @note Quirk: layout offsets differ in the EU build and register pins keep the early US schedule.
+ */
 void mapmakermain_pageDraw(void *page) {
     int top = (((int)page - front->pages) >> 4) == front->numpages - 1;
     zoomboxDraw(46, MAIN_Y(25), 593, MAIN_Y(198), 10340, top ? 0x7f7f7f7f : 0x1f1f1f7f);
@@ -1352,6 +1529,12 @@ void mapmakermain_pageDraw(void *page) {
 
 int dlSetZB(int zb);
 void zoomtileGfx(void);
+/**
+ * Draws the page arrows after the page body. In tile mode it also draws the tile preview, and dims
+ * the frame area for pages that are not on top.
+ *
+ * @param page Page being drawn.
+ */
 void mapmakermain_pageDrawAfter(void *page) {
 #ifdef VERSION_EU
     guiDrawImage(20, 50.0f, 47.0f, 0x800080);
@@ -1373,6 +1556,9 @@ void mapmakermain_pageDrawAfter(void *page) {
     }
 }
 
+/**
+ * Switches between the first and second page of tile choices.
+ */
 void cycleTilePage(void) {
     if (firsttile < 16) {
         firsttile = 16;
@@ -1389,6 +1575,13 @@ void *mmNewTile(int, int, int, int, int);
 void frontPageSet(int, void *);
 void joyClearAll(int);
 
+/**
+ * Handles input for the main dialog. Switches edit modes, drives the tile preview, and acts on a
+ * confirm press on a tab, tile, palette slot or light type.
+ *
+ * @param page Page record holding the box array.
+ * @note Quirk: confirming the selected palette slot opens the colour picker.
+ */
 void mapmakermain_pageTick(ColourPage *page) {
     if (joyNewBut(0) & 0x10) {
 out:
@@ -1469,6 +1662,9 @@ extern float lastrotydir;
 extern int zoomtilenum;
 void frontPageSet(int idx, void *pd);
 void mmPushCursorPos(void);
+/**
+ * Opens the main mapmaker dialog and resets the cursor stack and preview state.
+ */
 void mmStartMainDialog(void) {
     editflags |= 0x80;
     frontPageSet(0, mapmakermain_page);
@@ -1489,6 +1685,11 @@ void mmDrawPopup(char *label, int x1, int y1, int x2, int y2, int col, char *val
 void padact_pageDraw(void *page);
 int dlSetZB(int zb);
 void zoomtileGfx(void);
+/**
+ * Draws the zoomed tile view with the button help and a popup naming the aimed item.
+ *
+ * @param page Page being drawn.
+ */
 void zoomtile_pageDraw(void *page) {
     SpiItem *it;
     dlSetZB(0);
@@ -1536,6 +1737,12 @@ void exitDialogs(void);
 void zoomtileWindowTick(void);
 void zoomtileTick(void);
 void padact_pageTick(ZPage *);
+/**
+ * Updates the zoomed tile view. Exit stores the chosen item, otherwise it rotates the tile, ticks
+ * the animation, finds the aimed pad and lets the pad action page run.
+ *
+ * @param page Page record of the view.
+ */
 void zoomtile_pageTick(ZPage *page) {
     int top = (page - (ZPage *)front->pages) == front->numpages - 1;
     if (top) {
@@ -1581,6 +1788,13 @@ void zoomtileWindowDest(int x, int y, int w, int frames);
 #define ZT_DEST_Y 115
 #define ZT_FRAMES 15
 #endif
+/**
+ * Opens the zoomed tile view for a placed tile. Sets the starting angle from the tile rotation and
+ * starts the zoom in animation.
+ *
+ * @param o Tile object to show.
+ * @note Quirk: animation numbers differ in the EU build.
+ */
 void mmStartZoomTileView(ZtObj *o) {
     float rot;
     zoomtileobj = o;
@@ -1604,9 +1818,16 @@ void mmStartZoomTileView(ZtObj *o) {
     mm_makepadinfo(zoomtilenum);
     editflags &= ~0x2000;
 }
+/**
+ * Seeds the custom palette from the default light palette.
+ */
 void mmDialogsMake(void) {
     *(MmPalette *)custompalette = lightpalette;
 }
+/**
+ * Resets the dialog state, selecting palette slot 4 and the first tile page, and clears the cursor
+ * stack.
+ */
 void mmDialogsReset(void) {
     curlightcol = 4;
     firsttile = 0;

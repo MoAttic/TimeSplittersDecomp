@@ -123,6 +123,13 @@ __asm__(
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/rodata.s\"");
 #endif
 
+/**
+ * Finds the tile on the edit level that has a solid cell at a map position.
+ *
+ * @param x Map x in fixed point.
+ * @param z Map z in fixed point.
+ * @return Tile object found, or null.
+ */
 MmObj *mmCheckObject(int x, int z) {
     MmObj *o;
     for (o = mapobjects; o; o = o->next) {
@@ -147,6 +154,16 @@ extern int w_x, w_y, m_x, m_y, scale_wtomx, scale_wtomy;
 int FMul(int a, int b);
 typedef struct { u8 pad[34]; short cursorx; short pad24; short cursory; } MmLassoFront;
 
+/**
+ * Reads the cell bits at a map position, from the placed tiles first. If none is found and a tile
+ * is held, the held tile is checked at the cursor.
+ *
+ * @param x Map x in fixed point.
+ * @param z Map z in fixed point.
+ * @return Cell bits, or 0 if the cell is empty.
+ * @note Quirk: sets the held tile flag in the edit flags and stores the tile found in a global.
+ *     Cells are 2 to the 21st units wide.
+ */
 int mmCellBits(int x, int z) {
     MmObj *o = mmCheckObject(x, z);
     register MmTileDef *def __asm__("$6");
@@ -201,6 +218,12 @@ int mmCellBits(int x, int z) {
     return 0;
 }
 
+/**
+ * Finds the map object under the cursor. Looks for the same kind as the held object, otherwise
+ * tries the object kinds in order.
+ *
+ * @return Object under the cursor, or null.
+ */
 MmObj *mmObjectUnderCursor(void) {
     register MmObj *held __asm__("$12");
     int x = m_x + FMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx);
@@ -238,6 +261,12 @@ MmObj *mmObjectUnderCursor(void) {
 done:
     return o;
 }
+/**
+ * Checks whether the held tiles fit at the cursor. Fails outside the map bounds or on overlap with
+ * a placed cell, and then raises the overlap warning for that level.
+ *
+ * @return 1 if placement is valid, otherwise 0.
+ */
 int mmCheckPlacement(void) {
     int level = editlevel;
     int cx = m_x + FMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
@@ -280,6 +309,10 @@ int mmCheckPlacement(void) {
     return 1;
 }
 
+/**
+ * Marks the tiles inside the lasso rectangle between the lasso start and the cursor. Does nothing
+ * while the box is smaller than a cell.
+ */
 void mmFindLassoed(void) {
     int x1 = m_x + FMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx);
     int y1 = m_y + FMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy);
@@ -337,6 +370,9 @@ void mmFindLassoed(void) {
     }
 }
 
+/**
+ * Clears the lasso mark of every object and resets the lasso count.
+ */
 void mmClearLassoed(void) {
     MmObj *obj = mapobjects;
     while (obj != 0) {
@@ -346,6 +382,10 @@ void mmClearLassoed(void) {
     lassocount = 0;
 }
 
+/**
+ * Recentres the held tiles around their bounding box, snapped to the cell grid. Does nothing
+ * unless the held object is a tile.
+ */
 void mmCenterFlyingObj(void) {
     MmObj *head = usedobj;
     if (head != 0 && head->unk0 == 1) {
@@ -380,6 +420,9 @@ void mmCenterFlyingObj(void) {
     }
 }
 
+/**
+ * Saves an undo copy and frees every object that has a mark.
+ */
 void mmDeleteAllMarked(void) {
     MmObj *obj;
     mmBackupMap();
@@ -396,6 +439,12 @@ void mmDeleteAllMarked(void) {
 
 void mmDuplicateItems(MmObj *src, MmObj *dst);
 
+/**
+ * Copies the object under the cursor or the lassoed objects into the held list. Stores positions
+ * relative to the cursor.
+ *
+ * @param cut Nonzero to move the items out and delete the source.
+ */
 void mmDoCopy(int cut) {
     MmObj *obj = mmObjectUnderCursor();
     MmObj *tail, *next;
@@ -466,6 +515,11 @@ void mmDoCopy(int cut) {
     }
     if (cut) mmDeleteAllMarked();
 }
+/**
+ * Places the held objects at the cursor on the edit level and then frees the held list.
+ *
+ * @return 1 on success, 0 if a placement failed.
+ */
 int mmDoPaste(void) {
     int x, y;
     MmObj *o;
@@ -500,6 +554,14 @@ done:
     return 1;
 }
 
+/**
+ * Sets the light fields of a tile.
+ *
+ * @param t Tile light record.
+ * @param r Red value.
+ * @param g Green value.
+ * @param light Packed light colour.
+ */
 void mmSetTileLight(MmTileLight *t, u8 r, u8 g, int light) {
     t->r = r;
     t->light = light;
@@ -509,6 +571,12 @@ void mmSetTileLight(MmTileLight *t, u8 r, u8 g, int light) {
 extern float lighthue;
 extern float lightsaturation;
 extern float lightvolume;
+/**
+ * Converts a packed colour into the hue, saturation and volume used by the colour picker.
+ *
+ * @param col Packed RGBA colour.
+ * @note Quirk: the low bit of each channel is dropped before conversion.
+ */
 void mmSetLightFromRGB(u32 col) {
     float r = ((col >> 23) & 0xfe) * 0.00390625f;
     float g = ((col >> 15) & 0xfe) * 0.00390625f;
@@ -541,6 +609,9 @@ void mmSetLightFromRGB(u32 col) {
         lighthue += 360.0f;
     }
 }
+/**
+ * Clears all objects, the map name and description and the highlight.
+ */
 void mmClearMap(void) {
     mmClearObjects();
     mapname[0] = 0;
@@ -551,6 +622,9 @@ void mmClearMap(void) {
 }
 extern int m_x, m_y, m_w, m_h;
 void mmPanWindow(int dx, int dy);
+/**
+ * Pans the view back so its centre stays inside the map bounds.
+ */
 void mmClampView(void) {
     int cx = m_x + m_w / 2;
     int cy = m_y + m_h / 2;
@@ -581,6 +655,13 @@ extern int cur_language;
 #endif
 extern HelpText button_text[5];
 
+/**
+ * Chooses the button help texts and cursor shape for the map view from the edit mode, the lasso
+ * and the object under the cursor.
+ *
+ * @note Quirk: the help strings are asm symbols in the early US build and language table entries
+ *     in the later builds.
+ */
 void mmMapViewHelp(void) {
     int cursor = 16;
     MmObj *o = mmObjectUnderCursor();
@@ -646,6 +727,11 @@ void mmMapViewHelp(void) {
     }
     mmcursor = cursor;
 }
+/**
+ * Clamps the dialog mouse position into a rectangle.
+ *
+ * @param rect Four values, min y, max y, min x and max x in fixed point.
+ */
 void mmClampMouse(int *rect) {
     if (front->mouse_x < rect[2]) {
         front->mouse_x = rect[2];
@@ -658,6 +744,10 @@ void mmClampMouse(int *rect) {
         front->mouse_y = rect[1];
     }
 }
+/**
+ * Recomputes the cost of the map and of the held objects and raises the over limit flag above
+ * 5000.
+ */
 void mmUpdateMapCost(void) {
     MmObj *obj;
     mapcost = mmMapCost();
@@ -678,6 +768,12 @@ void mmUpdateMapCost(void) {
         editflags &= ~0x400000;
     }
 }
+/**
+ * Waits for the answer to the prompt about pasting a tile without its items. Confirm strips the
+ * items and pastes. Cancel drops the held tiles.
+ *
+ * @return 1 when pasted, 2 when cancelled, 0 while waiting.
+ */
 int confirmPasteTileNoItems(void) {
     if (joyNewBut(0) & 0x40) {
         MmObj *obj = usedobj;
@@ -732,6 +828,10 @@ void zoomtileTick(void);
 static const char groupWarning[16] = "%s %d\n~%s.%s\n";
 #endif
 
+/**
+ * Runs one frame of the mapmaker. Reads the pad, drives the view, lasso, tile placement, item
+ * editing, copy and paste, undo, saving, the dialogs and the help text.
+ */
 void mapmakerTick(void) {
     int zoom = 0;
     MmMargins bounds;
@@ -1010,6 +1110,15 @@ void mapmakerTick(void) {
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/rodata.0010_0028.s\"");
 #endif
 
+/**
+ * Writes a two word chunk header into a file buffer.
+ *
+ * @param base Start of the buffer.
+ * @param off Byte offset to write at.
+ * @param a First word, the chunk tag.
+ * @param b Second word, the chunk size.
+ * @return Offset after the header.
+ */
 int mmWriteChunk(u8 *base, int off, int a, int b) {
     u8 *p = base + off;
     *(int *)(p + 0) = a;
@@ -1019,6 +1128,14 @@ int mmWriteChunk(u8 *base, int off, int a, int b) {
 
 TileDoor *mmFindPlug(MmObj *obj, TileDoor *door, int x, int z, int level);
 
+/**
+ * Builds the mask of tile doors that need a seal. A door is sealed when no tile with a matching
+ * plug sits on the other side.
+ *
+ * @param o Tile object.
+ * @return Bit mask with one bit per door.
+ * @note Quirk: register pins fix the allocation, and it leaves the edit level changed.
+ */
 int mmMakeSeals(MmObj *o) {
     int pos[2];
     register MmTileDef *t __asm__("$22");
@@ -1095,6 +1212,13 @@ extern char mmGmStr916[], mmGmStr917[], mmGmStr918[];
 #define GMMSG(n) languages[cur_language][n]
 #endif
 void mmStartMessage(unsigned char *msg, int colour, int (*func)(void));
+/**
+ * Works out which game modes the map supports from its starts and special items. Shows a message
+ * for any mode named in flags that is missing.
+ *
+ * @param flags Bits for the modes to warn about.
+ * @return Bit mask of the supported modes.
+ */
 int mmCheckGameModes(int flags) {
     int A[4];
     int B[4];
@@ -1132,6 +1256,11 @@ int mmCheckGameModes(int flags) {
     return res;
 }
 
+/**
+ * Computes the size in bytes of the saved map file.
+ *
+ * @return Size of the header, tiles and items.
+ */
 int mmCalcFileSize(void) {
     int n = mmObjCount(1) * 36 + 204;
     return n + (mmItemCount(-1) << 2);
@@ -1156,6 +1285,14 @@ typedef struct { int unused, count; u16 tileset, tune; char name[32], desc[128];
 typedef struct { int type, unk4; u16 unk8, count; u32 light; u8 r,g,pad[2]; int x, level, z, dir; } MapTile;
 typedef struct { short id; u16 type; } MapItem;
 
+/**
+ * Writes the map into a buffer as header, tile and end chunks. Item positions are rotated by the
+ * tile direction.
+ *
+ * @param buf Output buffer.
+ * @param flag Nonzero for an undo backup, which keeps the held objects and the unsaved flag.
+ * @return Number of bytes written, or 0 for an empty map.
+ */
 int mmSaveMapFile(void *buf, int flag) {
     u8 *base = buf;
     int count = mmObjCount(1);
@@ -1265,6 +1402,14 @@ int mmSaveMapFile(void *buf, int flag) {
     return off;
 }
 
+/**
+ * Clears the map and loads one from a buffer. Rebuilds tiles with their light and items, and picks
+ * the lowest level to edit.
+ *
+ * @param buf Map file image.
+ * @param flag Nonzero for an undo restore, which keeps the edit level.
+ * @return 1 on success, 0 if the header is not valid.
+ */
 int mmLoadMapFile(void *buf, int flag) {
     register MapChunk *head __asm__("$21") = buf;
     u8 *p;
@@ -1329,6 +1474,11 @@ int mmLoadMapFile(void *buf, int flag) {
     }
     return 1;
 }
+/**
+ * Saves the map into the undo buffer.
+ *
+ * @return 0 if the map does not fit, otherwise 1.
+ */
 int mmBackupMap(void) {
     int size = mmSaveMapFile(mmtempbuffer, 1);
     if (size >= 8189) {
@@ -1344,11 +1494,17 @@ int mmBackupMap(void) {
     return 1;
 }
 
+/**
+ * Restores the map from the undo buffer.
+ */
 void mmUndoMap(void) {
     mmLoadMapFile(mmtempbuffer, 1);
     editflags = (editflags & ~0x100) | 0x1000;
 }
 
+/**
+ * Allocates and clears the undo buffer and sets up the dialogs.
+ */
 void mapmakerMake(void) {
     mmtempbuffer = memAlloc(8192, 2);
     memset(mmtempbuffer, 0, 8192);
@@ -1356,6 +1512,9 @@ void mapmakerMake(void) {
     mmDialogsMake();
 }
 
+/**
+ * Queues the files the mapmaker needs.
+ */
 void mapmakerPreload(void) {
     zoomtilePreload();
     zoomboxPreload();
@@ -1382,6 +1541,10 @@ void mmDebugObjects(void);
 int textSelect(int font);
 void camSetMode(int mode);
 
+/**
+ * Starts the mapmaker. Sets up the menu colours and loads the tiles, then restores a map from the
+ * undo buffer if one is there.
+ */
 void mapmakerReset(void) {
     unsigned keep;
     mmfileReset();
@@ -1426,5 +1589,8 @@ void mapmakerReset(void) {
     camSetMode(8);
 }
 
+/**
+ * Ends the mapmaker. Does nothing.
+ */
 void mapmakerEnd(void) {
 }

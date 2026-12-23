@@ -185,6 +185,12 @@ __asm__(
     ".include \"asm/data/mapmaker/mm_menus.c.0/bss.s\""
 );
 
+/**
+ * Closes the top menu page and remembers its cursor. When the last page closes it clears the menu
+ * flag and restores the map cursor.
+ *
+ * @param page Page being closed.
+ */
 void mmExitMenu(PageInfo *page) {
     FrontState *f = front;
     page->pageptr[4] = page->cur;
@@ -209,6 +215,12 @@ extern int menuitem_fgcol;
 extern int menuitem_bgcol;
 void textOutline(int x, int y, char *s, int col, int col2);
 
+/**
+ * Draws the label of a menu item with colours for disabled, highlighted and normal states. The
+ * back item also gets an arrow.
+ *
+ * @param box Text box that holds the item and its label.
+ */
 void drawmenuitemtext(TextBox *box) {
     MenuItem *item = box->item;
     int pos[2];
@@ -247,6 +259,13 @@ int textWidth(char *str);
 extern char mmValueFormat[];
 __asm__(".set mmValueFormat, mmArrow + 8");
 
+/**
+ * Draws a menu item. After its label it draws a slider, or a value text with left and right arrows
+ * for items that hold a value.
+ *
+ * @param ptr Text box that holds the item.
+ * @note The code pins many values to fixed registers to match the original.
+ */
 void draw_mi(void *ptr) {
     TextBox *box = ptr;
     MenuItem *item = box->item;
@@ -348,6 +367,14 @@ extern char **languages[];
 void textSize(int *w, int *h, char *s);
 void makebox(IBx *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *));
 void draw_mi(void *);
+/**
+ * Fills a draw box for one menu item from its text size. Value items get a fixed width. The label
+ * is a language table index below 1246 or a literal string.
+ *
+ * @param b Box to fill.
+ * @param p Position of the item.
+ * @param it Item definition.
+ */
 void menuitemmake(IBx *b, IPt *p, IIt *it) {
     int x = p->x;
     int y = p->y;
@@ -400,6 +427,13 @@ typedef struct {
 extern u8 fontflags;
 extern int *curfont;
 
+/**
+ * Builds boxes for the visible window of a scrolling list, ten pixels apart.
+ *
+ * @param boxes Output box array.
+ * @param m List definition.
+ * @return Number of boxes made.
+ */
 int menulistmake(IBx *boxes, MenuList *m) {
     IBx *start = boxes;
     IPt p;
@@ -417,6 +451,13 @@ int menulistmake(IBx *boxes, MenuList *m) {
     return boxes - start;
 }
 
+/**
+ * Builds the boxes of a whole menu, expanding list entries and placing each item from its offsets.
+ *
+ * @param boxes Output box array.
+ * @param m Menu layout.
+ * @return Number of boxes made.
+ */
 int menumake(void *boxes, void *m) {
     IBx *b = boxes;
     IBx *start = b;
@@ -445,6 +486,13 @@ static void menutick(PageInfo *page, void *m) __asm__("menutick__00249d80");
 #else
 static void menutick(PageInfo *page, void *m) __asm__("menutick__0024c3a8");
 #endif
+/**
+ * Handles menu input. It moves the cursor, scrolls lists, changes values with left and right, and
+ * runs confirm and back actions.
+ *
+ * @param page Page that owns the cursor.
+ * @param m Menu layout.
+ */
 static void menutick(PageInfo *page, void *m) {
     MenuItem *mi;
     MenuBox *box;
@@ -523,6 +571,12 @@ static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024a0
 #else
 static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024c670");
 #endif
+/**
+ * Draws the framed background and the highlight bar of a menu page. Only the top page gets the
+ * highlight and the pointer.
+ *
+ * @param page Page to draw.
+ */
 static void pagebackgroundGfx(PageInfo *page) {
     FrontBox *b = frontGetBox(page, page->cur);
     if (page->boxCount > 0) {
@@ -560,10 +614,20 @@ static void pagebackgroundGfx(PageInfo *page) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
+/**
+ * Gets the music tune number selected in the settings.
+ *
+ * @return Tune number.
+ */
 int mmGetTuneNum(void) {
     return disptunenums[gv_tune.step];
 }
 
+/**
+ * Selects the settings entry that holds a given tune number.
+ *
+ * @param tune Tune number to select.
+ */
 void mmSetTuneNum(int tune) {
     unsigned int i;
     for (i = 0; i < 24; i++) {
@@ -579,6 +643,11 @@ int messageGetState(void) __asm__("messageGetState__0024a2e0");
 #else
 int messageGetState(void) __asm__("messageGetState__0024c908");
 #endif
+/**
+ * Gets the result of the last message box.
+ *
+ * @return 0 while open, 1 for accept, 2 for cancel.
+ */
 int messageGetState(void) { return msgbox_state; }
 
 #ifdef VERSION_EU
@@ -588,6 +657,9 @@ void message_pageDraw(void) __asm__("message_pageDraw__0024a2e8");
 #else
 void message_pageDraw(void) __asm__("message_pageDraw__0024c910");
 #endif
+/**
+ * Draws the message box frame and its text once the box has finished opening.
+ */
 void message_pageDraw(void) {
     zoomboxGfx(0);
     if (zoomboxes[0].closing == 0) {
@@ -602,6 +674,11 @@ int defaultmessagetick(void) __asm__("defaultmessagetick__0024a340");
 #else
 int defaultmessagetick(void) __asm__("defaultmessagetick__0024c968");
 #endif
+/**
+ * Default message box input. Any of the confirm or cancel buttons accepts.
+ *
+ * @return 1 when a button was pressed, otherwise 0.
+ */
 int defaultmessagetick(void) {
     return ((unsigned int)(joyNewBut(0) & 0x50)) > 0;
 }
@@ -613,6 +690,10 @@ void message_pageTick(void) __asm__("message_pageTick__0024a368");
 #else
 void message_pageTick(void) __asm__("message_pageTick__0024c990");
 #endif
+/**
+ * Keeps the mouse inside the message box and runs its check function. When it returns a result the
+ * page closes, a sound plays and the saved flags are restored.
+ */
 void message_pageTick(void) {
     int rect[4];
     int res;
@@ -655,6 +736,14 @@ extern u8 message_page[] __asm__("message_page__00356828");
 
 void zoomboxInit(int idx, int *rect, int colour);
 
+/**
+ * Opens a message box centred in the window with a copy of the text, a colour and an optional
+ * check function.
+ *
+ * @param msg Text, at most 1023 bytes are copied.
+ * @param colour Box colour.
+ * @param func Check function that returns 0, 1 or 2, or null for the default.
+ */
 void mmStartMessage(unsigned char *msg, int colour, int (*func)(void)) {
     int r[6];
     int i;
@@ -681,6 +770,11 @@ void mmStartMessage(unsigned char *msg, int colour, int (*func)(void)) {
     mmcursor = 16;
     editflags |= 0x4000;
 }
+/**
+ * Ticks the settings page. A cancel button closes it.
+ *
+ * @param page Settings page.
+ */
 void settings_pageTick(PageInfo *page) {
     if (joyNewBut(0) & 0x900) {
         mmExitMenu(page);
@@ -689,6 +783,11 @@ void settings_pageTick(PageInfo *page) {
     menutick(page, settings_menu);
     page->boxCount = menumake((void *)page->boxes, settings_menu);
 }
+/**
+ * Draws the description entry page and its text editor.
+ *
+ * @param page Page to draw.
+ */
 void mmenterdesc_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (mm_mfstate == 1) {
@@ -707,6 +806,12 @@ extern char mmEnterDescText[];
 char *strcpy(char *d, const char *s);
 void stringeditStart(int mode, char *buf, int max, int, int w, int x, int y);
 void stringeditSet(int mode);
+/**
+ * Runs the description text entry. It starts the editor on the first tick, then copies the text to
+ * the map description on accept and fills in a default map name if it is empty.
+ *
+ * @param page Page being ticked.
+ */
 void mmenterdesc_pageTick(PageInfo *page) {
     switch (mm_mfstate) {
     case 0:
@@ -736,6 +841,11 @@ void mmenterdesc_pageTick(PageInfo *page) {
         break;
     }
 }
+/**
+ * Ticks the map settings page. Choosing item 3 restarts the description entry state.
+ *
+ * @param page Page being ticked.
+ */
 void mapsettings_pageTick(PageInfo *page) {
     if (joyNewBut(0) & 0x900) {
         mmExitMenu(page);
@@ -752,6 +862,12 @@ extern u8 gamemodeenable[4];
 #ifdef VERSION_US_1_1
 extern char mmTestmapHelpText[];
 #endif
+/**
+ * Draws the test map page with an icon showing which game modes can run, and a help note for a
+ * disabled mode.
+ *
+ * @param page Page to draw.
+ */
 void testmap_pageDraw(PageInfo *page) {
     u32 i;
     pagebackgroundGfx(page);
@@ -778,6 +894,12 @@ extern short gamemodedata[][6];
 #endif
 int mmCheckGameModes(int flags);
 
+/**
+ * Updates the game mode names and which modes can run. Choosing a mode saves the map and starts a
+ * game reset with it, with four players for modes 2 and 5.
+ *
+ * @param page Page being ticked.
+ */
 void testmap_pageTick(PageInfo *page) {
     u32 i;
     int modes = mmCheckGameModes(0);
@@ -830,16 +952,31 @@ void testmap_pageTick(PageInfo *page) {
     menutick(page, testmap_menu);
     page->boxCount = menumake((void *)page->boxes, testmap_menu);
 }
+/**
+ * Draws the map name entry page.
+ *
+ * @param page Page to draw.
+ */
 void mapnameedit_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     stringeditDraw(0, page, 1);
 }
+/**
+ * Runs the map name editor and closes the page when it is accepted or cancelled.
+ *
+ * @param page Page being ticked.
+ */
 void mapnameedit_pageTick(PageInfo *page) {
     stringeditTick(0, page);
     if (textbox->accepted || textbox->cancelled) {
         front->numpages--;
     }
 }
+/**
+ * Message box check function that accepts on the confirm button and cancels on the back button.
+ *
+ * @return 1 for accept, 2 for cancel, 0 for neither.
+ */
 int confirmyesno(void) {
     if (joyNewBut(0) & 0x40) {
         return 1;
@@ -850,6 +987,11 @@ int confirmyesno(void) {
     return 0;
 }
 
+/**
+ * Message box check function that accepts on the circle button and cancels on the triangle button.
+ *
+ * @return 1 for accept, 2 for cancel, 0 for neither.
+ */
 int CircleYesTriangleNo(void) {
     if (joyNewBut(0) & 0x20) {
         return 1;
@@ -869,6 +1011,12 @@ extern char mmSavingText[];
 #endif
 int crcCalc(void *p, int n);
 void mcseqSave(int a, char *name, int b, char *path, void *dir, int size, int c);
+/**
+ * Bumps the directory revision, refreshes its checksum and starts a memory card save of the
+ * directory.
+ *
+ * @param a Non zero when the save follows a delete, which picks the deleting text and sets a flag.
+ */
 void updateDir(int a) {
     char *p = (char *)&mapdir1->revision;
     char *name;
@@ -915,6 +1063,12 @@ int mcseqPollCount(void);
 char *rtcFormatTime(int time);
 int textWidth(char *str);
 
+/**
+ * Draws the load and save file list with its frame, scroll arrows and the time stamp of each file.
+ *
+ * @param page Page to draw.
+ * @note The frame is taller in the EU build.
+ */
 void mapfile_pageDraw(PageInfo *page) {
 #ifdef VERSION_EU
     const int fileHeight = 180;
@@ -968,6 +1122,12 @@ void mapfile_pageDraw(PageInfo *page) {
     }
 }
 
+/**
+ * Runs the file page state machine. It reads the directory from the card, then handles the list,
+ * new file, load, save and delete steps.
+ *
+ * @param page Page being ticked.
+ */
 void mapfile_pageTick(PageInfo *page) {
     FileItem *item;
     int i, y, len, state, offset, crc;
@@ -1394,12 +1554,18 @@ __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0444_06a0.s\"");
 #else
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0124_0130.s\"");
 #endif
+/**
+ * Opens the main menu page and plays the open sound.
+ */
 void mmStartMainMenu(void) {
     frontPageSet(0, mmmain_page);
     front->flags = (int)front->flags & ~3;
     editflags |= 8;
     soundStart(140, 0);
 }
+/**
+ * Backs up the map and starts a game reset back to the front end level.
+ */
 void exitmapmaker(void) {
     struct {
         int pad0[16];
@@ -1411,6 +1577,11 @@ void exitmapmaker(void) {
     parms.level = 102;
     gameDeferedReset(&parms);
 }
+/**
+ * Message box check function for quit. Accepting sets the quit flag.
+ *
+ * @return 1 for accept, 2 for cancel, 0 for neither.
+ */
 int quitconfirmfunc(void) {
     if (joyNewBut(0) & 0x40) {
         editflags |= 0x8000;
@@ -1418,6 +1589,12 @@ int quitconfirmfunc(void) {
     }
     return (joyNewBut(0) & 0x10) ? 2 : 0;
 }
+/**
+ * Message box check function for clear map. Accepting backs up the map, clears it and resets the
+ * view.
+ *
+ * @return 1 for accept, 2 for cancel, 0 for neither.
+ */
 int clearmapconfirmfunc(void) {
     if (joyNewBut(0) & 0x40) {
         mmBackupMap();
@@ -1428,6 +1605,11 @@ int clearmapconfirmfunc(void) {
     }
     return (joyNewBut(0) & 0x10) ? 2 : 0;
 }
+/**
+ * Dims a menu page that is not on top.
+ *
+ * @param page Page to draw.
+ */
 void menu_pageDrawAfter(PageInfo *page) {
     if ((page - front->pages) != front->numpages - 1) {
         dlFillRectangle(menusize[0], menusize[1], menusize[2], menusize[3], 10304);
@@ -1445,6 +1627,12 @@ extern u8 mmClearText[], mmInfoText[], mmQuitText[];
 #define mmQuitText ((u8 *)languages[cur_language][999])
 #endif
 
+/**
+ * Ticks the main menu. It enables items by map state and runs undo, centre, clear, info, load,
+ * save and quit.
+ *
+ * @param page Main menu page.
+ */
 void mmmain_pageTick(PageInfo *page) {
     MenuItem *mi = menuitem(mmmain_menu, page->cur);
     if (editflags & 0x8000) {
@@ -1512,6 +1700,16 @@ __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0150_0170.s\"");
 #endif
 extern int rolloffset;
 
+/**
+ * Builds boxes for a rolling menu that shows the current item with its neighbours and animates the
+ * scroll. All other items are disabled.
+ *
+ * @param b Output box array.
+ * @param menu Menu layout.
+ * @param id Id of the current item.
+ * @param single Non zero to show only the current item.
+ * @return Number of boxes made, or 0 when the id is not found.
+ */
 int rollmenumake(IBx *b, MenuLayout *menu, u16 id, int single) {
     IBx *start = b;
     IPt p;
@@ -1548,6 +1746,12 @@ int rollmenumake(IBx *b, MenuLayout *menu, u16 id, int single) {
     return b - start;
 }
 
+/**
+ * Draws the highlight bar, the item highlight and the pointer for the pad action page, shifted by
+ * the roll offset.
+ *
+ * @param page Page to draw.
+ */
 void padact_pageDraw(PageInfo *page) {
     FrontBox *b = frontGetBox(page, page->cur);
     if (b) {
@@ -1601,6 +1805,12 @@ void mm_setpadicon(PadInfo *);
 int mmMapCost(void);
 unsigned int mmCalcFileSize(void);
 
+/**
+ * Ticks the pad action page. It can load the current pad item into the menu, remove it, or set it,
+ * and it refuses an item whose group limit would be passed.
+ *
+ * @param page Page being ticked.
+ */
 void padact_pageTick(PageInfo *page) {
     PadItem *item;
     padactcuritem = page->cur;

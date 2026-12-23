@@ -64,6 +64,9 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.set tsElectricTexture, .\n.set t
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0000_0040.s\"");
 __asm__(".include \"asm/data/fx/specialfx.c.0/sbss.s\"");
 
+/**
+ * Preloads the textures used by special effects.
+ */
 void specialfxPreload(void) {
     propAddPreLoad(294);
     propAddPreLoad(295);
@@ -82,6 +85,9 @@ void specialfxPreload(void) {
     preloadAddTexName(tsElectricTexture, 0);
     preloadAddTexName(tsBlastTexture, 0);
 }
+/**
+ * Restarts the special effect system and clears every slot.
+ */
 void specialfxRestart(void) {
     int i;
     memset(fxgroups, 0, 56 * sizeof(*fxgroups));
@@ -95,11 +101,17 @@ void specialfxRestart(void) {
     tselecnum = preloadGetTexName(tsElectricTexture)->texnum;
     tsblastnum = preloadGetTexName(tsBlastTexture)->texnum;
 }
+/**
+ * Resets the special effect system for a new level.
+ */
 void specialfxReset(void) {
     specialfxRestart();
 }
 
 void specialfxFree(int idx);
+/**
+ * Ends the special effect system.
+ */
 void specialfxEnd(void) {
     int i;
     for (i = 0; i < 56; i++) {
@@ -179,6 +191,19 @@ SpecialFxProp *specialPropNew(int id, float x, float y, float z, float angle, in
     rgb[1] = g; \
     rgb[2] = b
 
+/**
+ * Creates a special effect of a type.
+ *
+ * @param type Effect type.
+ * @param pos Start position.
+ * @param dir Facing direction.
+ * @param vel Start velocity.
+ * @param room Room index.
+ * @param owner Owner of the effect.
+ * @param arg Type specific argument.
+ * @param group Group index.
+ * @return The new effect, or null when none is free.
+ */
 void *specialfxCreate(int type, const float *pos, const float *dir, const float *vel, int room,
                       int owner, void *arg, int group) {
     union FxParticle {

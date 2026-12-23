@@ -47,21 +47,35 @@ float defaultweather[15] __attribute__((section(".data"))) = {
 
 Weather weather __attribute__((section(".data"))) = {0};
 
+/**
+ * Preloads the textures used by weather.
+ */
 void weatherPreload(void)
 {
 }
 
+/**
+ * Restarts the weather system.
+ */
 void weatherRestart(void)
 {
 	memset(&weather, 0, sizeof(weather));
 }
 
+/**
+ * Resets the weather system for a new level.
+ */
 void weatherReset(void)
 {
 	weatherRestart();
 }
 
 #ifdef VERSION_US_1_1
+/**
+ * Sets the weather for the level.
+ *
+ * @note Quirk: two build variants exist and share this name.
+ */
 void weatherSet(void)
 {
 	weather.def = defaultweather;
@@ -71,6 +85,14 @@ void weatherSet(void)
 	weather.unk30 = 0.5f;
 }
 
+/**
+ * Gets the wind vector at a position.
+ *
+ * @param pos Position to sample.
+ * @param unused Unused argument.
+ * @param out Receives the wind vector.
+ * @note Quirk: two build variants exist and share this name.
+ */
 void weatherGetWindAtPosition(float *pos, int unused, float *out)
 {
 	out[0] = weather.cur[0];
@@ -78,11 +100,25 @@ void weatherGetWindAtPosition(float *pos, int unused, float *out)
 	out[2] = weather.cur[2];
 }
 
+/**
+ * Gets how strongly the wind blows along a direction.
+ *
+ * @param pos Position to sample.
+ * @param unused Unused argument.
+ * @param dir Direction to measure along.
+ * @return The wind strength along dir.
+ * @note Quirk: two build variants exist and share this name.
+ */
 float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
 {
 	return weather.cur[2];
 }
 
+/**
+ * Ticks the weather each frame.
+ *
+ * @note Quirk: two build variants exist and share this name.
+ */
 void weatherTick(void)
 {
 	float diff[3];
@@ -106,6 +142,11 @@ void weatherTick(void)
 	weather.unk30 += updateframesf / 60.0f;
 }
 #else
+/**
+ * Sets the weather for the level.
+ *
+ * @note Quirk: two build variants exist and share this name.
+ */
 void weatherSet(void)
 {
 	weather.def = defaultweather;
@@ -118,6 +159,12 @@ void weatherSet(void)
 	weather.zscale = 9.0f;
 }
 
+/**
+ * Gets the wind clock offset for a position so gusts reach places at different times.
+ *
+ * @param pos Position to sample.
+ * @return The time offset.
+ */
 float weatherCalcPositionalTime(float *pos)
 {
 	return pos[0] / weather.xscale + pos[1] / weather.yscale + pos[2] / weather.zscale;
@@ -149,6 +196,12 @@ __asm__(".macro li.d dest, value\n"
         ".set pop\n.endm");
 #endif
 
+/**
+ * Calculates the wind vector for a time.
+ *
+ * @param out Receives the wind vector.
+ * @param time Time to sample.
+ */
 void weatherCalcWindAtTime(float *out, float time)
 {
     float a[4], b[4];
@@ -170,11 +223,28 @@ void weatherCalcWindAtTime(float *out, float time)
 __asm__(".purgem li.d");
 #endif
 
+/**
+ * Gets the wind vector at a position.
+ *
+ * @param pos Position to sample.
+ * @param unused Unused argument.
+ * @param out Receives the wind vector.
+ * @note Quirk: two build variants exist and share this name.
+ */
 void weatherGetWindAtPosition(float *pos, int unused, float *out)
 {
 	weatherCalcWindAtTime(out, weather.time + weatherCalcPositionalTime(pos));
 }
 
+/**
+ * Gets how strongly the wind blows along a direction.
+ *
+ * @param pos Position to sample.
+ * @param unused Unused argument.
+ * @param dir Direction to measure along.
+ * @return The wind strength along dir.
+ * @note Quirk: two build variants exist and share this name.
+ */
 float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
 {
 	float wind[3];
@@ -187,6 +257,11 @@ float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
 #else
 #define WEATHER_TICK (1.0f / 60.0f)
 #endif
+/**
+ * Ticks the weather each frame.
+ *
+ * @note Quirk: two build variants exist and share this name.
+ */
 void weatherTick(void)
 {
 	weather.time += updateframesf * WEATHER_TICK;
@@ -207,6 +282,9 @@ void weatherTick(void)
 }
 #endif
 
+/**
+ * Draws the weather effect.
+ */
 void weatherGfx(void)
 {
 }

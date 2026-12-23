@@ -55,6 +55,13 @@ __asm__(".macro mtc1 source, destination\n"
         ".ifc \\destination,$f26\n.word 0x4480d000\n.endif\n"
         ".endm");
 
+/**
+ * Advances a car along its absolute path nodes by a travel distance. Consumes the distance node by
+ * node until it is used up.
+ *
+ * @param p Car prop whose path data is updated.
+ * @param dist Distance to travel along the path.
+ */
 void pathPosUpdateAbs(Prop *p, float dist) {
     CarData *data = p->cardata;
 
@@ -198,6 +205,13 @@ __asm__(".macro mtc1 source, destination\n"
         ".endif\n"
         ".endr\n"
         ".endm");
+/**
+ * Advances a car along its relative path nodes by a travel distance. Walks the relative node list
+ * and tracks the fraction covered on the current node.
+ *
+ * @param p Car prop whose path data is updated.
+ * @param dist Distance to travel along the path.
+ */
 void pathPosUpdateRel(Prop *p, float dist) {
     CarData *data = p->cardata;
 
@@ -399,6 +413,12 @@ __asm__(".macro mfc1 t, s
         ".word 0x44020800
 "
         ".endm");
+/**
+ * Refreshes the car path target from the current path node, including the node heading and offset.
+ * Uses fixed registers and a local mfc1 encoding so the build matches.
+ *
+ * @param p Car prop whose path data is refreshed.
+ */
 void updateData(Prop *p) {
     register CarPathData *data __asm__("$17");
     register CarNode *node __asm__("$16");
@@ -500,6 +520,18 @@ next:
 }
 __asm__(".purgem mfc1");
 
+/**
+ * Creates a car prop at the given position and sets up its path data and starting orientation.
+ *
+ * @param param0 Prop type id.
+ * @param param1 Path or car selector.
+ * @param param2 Position array, read from index 1 for x.
+ * @param param3 Extra setup value.
+ * @param param4 Extra setup value.
+ * @param param5 Extra setup value.
+ * @param param6 Extra setup value.
+ * @return The new car prop.
+ */
 Prop *carPropNew(int param0, int param1, float *param2, int param3, int param4, int param5, int param6) {
     float pos[3];
     Prop *p = (Prop *)propNew(param0, param2[1], param2[2], param2[3], 0.0f);
@@ -620,6 +652,12 @@ typedef float (*CarMtxPtr)[4];
         __asm__("" : "+r"(bb) : "f"(rx), "f"(ry), "f"(rz), "r"(i)); \
         matrixRotZXY(bb, rx, ry, rz); \
     }
+/**
+ * Runs one frame of car behaviour. Follows the path, applies speed and turning, and rebuilds the
+ * car matrices from the rotation angles.
+ *
+ * @param p Car prop to update.
+ */
 void carPropTick(Prop *p) {
     CarTickData *data = (CarTickData *)p->cardata;
     float speed = data->speed;
@@ -882,6 +920,16 @@ float dptofp(unsigned long long value);
 unsigned long long vehicleSqrtDouble(unsigned long long value) __asm__("sqrt");
 float acosf(float value);
 
+/**
+ * Applies a hit to a vehicle. Turns the vehicle away from the hit direction in proportion to
+ * damage.
+ *
+ * @param p Vehicle prop that was hit.
+ * @param direction Direction of the hit.
+ * @param damage Amount of damage dealt.
+ * @param piConstant Pointer to the pi constant for the vehicle type.
+ * @param turnScale Scale applied to the resulting turn.
+ */
 static __inline__ void vehicleDamage(Prop *p, const float direction[3],
         float damage, const float *piConstant, float turnScale) {
     float matrix[4][4];
@@ -956,11 +1004,33 @@ static __inline__ void vehicleDamage(Prop *p, const float direction[3],
     data->turn += damage * turn * turnScale;
 }
 
+/**
+ * Damage handler for taxis. Forwards the hit to vehicleDamage with the taxi turn scale.
+ *
+ * @param p Taxi prop that was hit.
+ * @param source Source of the hit.
+ * @param hit Hit type.
+ * @param effect Effect id.
+ * @param flags Hit flags.
+ * @param direction Direction of the hit.
+ * @param damage Amount of damage dealt.
+ */
 void taxiDamage(Prop *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage) {
     vehicleDamage(p, direction, damage, &taxiDamagePi, 13.0f);
 }
 
+/**
+ * Damage handler for helicopters. Forwards the hit to vehicleDamage with the copter turn scale.
+ *
+ * @param p Helicopter prop that was hit.
+ * @param source Source of the hit.
+ * @param hit Hit type.
+ * @param effect Effect id.
+ * @param flags Hit flags.
+ * @param direction Direction of the hit.
+ * @param damage Amount of damage dealt.
+ */
 void copterDamage(Prop *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage) {
     vehicleDamage(p, direction, damage, &copterDamagePi, 20.0f);

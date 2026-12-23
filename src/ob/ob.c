@@ -83,6 +83,14 @@ __asm__(".macro sqrt.s destination, source\n"
         ".word 0x460c0004\n"
         ".endif\n"
         ".endm");
+/**
+ * Normalizes a 3D vector by dividing by its length.
+ *
+ * @param dst Output vector.
+ * @param src Input vector.
+ * @note Quirk: a zero vector gives NaN values because there is no length check. The sqrt.s macro
+ *     emits the R5900 encoding.
+ */
 void v3Normalize(float *dst, const float *src) {
     float length = sqrtf(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]);
     dst[0] = src[0] / length;
@@ -90,6 +98,12 @@ void v3Normalize(float *dst, const float *src) {
     dst[2] = src[2] / length;
 }
 
+/**
+ * Normalizes a 3D vector using one reciprocal and three multiplies.
+ *
+ * @param dst Output vector.
+ * @param src Input vector.
+ */
 void v3NormalizeFaster(float *dst, const float *src) {
     float inv = 1.0f / sqrtf(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]);
     dst[0] = src[0] * inv;
@@ -97,13 +111,25 @@ void v3NormalizeFaster(float *dst, const float *src) {
     dst[2] = src[2] * inv;
 }
 __asm__(".purgem sqrt.s");
+/**
+ * Restarts the background light list. It does nothing.
+ */
 void bglightRestart(void) {
 }
 
+/**
+ * Clears the background light list and restarts it.
+ */
 void bglightReset(void) {
     numbglights = 0;
     bglightRestart();
 }
+/**
+ * Adds every light of every part of a model to the background light list. The list holds at most
+ * 300 lights and further lights are dropped.
+ *
+ * @param ob Pointer to the model pointer.
+ */
 void bglightAdd(ObModel **ob) {
     ObModel *m = *ob;
     ObPart *p = (ObPart *)m - m->numparts;
@@ -126,6 +152,16 @@ typedef struct { char pad[244]; Lighting *lighting; char end[80]; } LitInst;
 extern LightTest test1, test2, test3;
 extern int updateframesi, gameframe;
 
+/**
+ * Finds the two nearest background lights for an instance. It reuses the cached pair for seven of
+ * every eight frames per instance and refreshes when a cached light is 20 units away or more.
+ * Directional lights facing away are ignored.
+ *
+ * @param inst Lit instance that stores the cached light indices.
+ * @param pos World position of the point to light.
+ * @param first Receives the nearest light test.
+ * @param second Receives the second nearest light test.
+ */
 void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second)
 {
     int id = inst - (LitInst *)obinstances;
@@ -204,6 +240,18 @@ void bulletGetBulletColour(int type, float *colour);
 ObBullet *bulletGetClosest(float *pos, float *distance);
 int particleGetClosestExplosion(float *pos, float *centre, float *distance, float *colour);
 
+/**
+ * Finds the bullet or explosion that lights an instance most strongly. Player instances 201 to 204
+ * first use their gun muzzle flash. Otherwise it takes the closest bullet or explosion and writes
+ * the strength.
+ *
+ * @param inst Lit instance.
+ * @param pos World position of the point to light.
+ * @param strength Receives the light strength.
+ * @return The closest bullet, or null when only an explosion lights the point.
+ * @note Quirk: US 1.1 and later versions differ. Later versions refresh the explosion search once
+ *     per four frames per instance.
+ */
 ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
 {
     float centre[4], colour[4], flashColour[4];

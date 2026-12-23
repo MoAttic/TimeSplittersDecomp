@@ -152,6 +152,19 @@ extern volatile int li4;
 #define IMAGE_STAGE(value)
 #endif
 
+/**
+ * Stores an image rectangle from the frame buffer into memory.
+ *
+ * @param buf Destination buffer.
+ * @param base Frame buffer base.
+ * @param stride Row stride.
+ * @param format Pixel format.
+ * @param u Left edge.
+ * @param v Top edge.
+ * @param w Width.
+ * @param h Height.
+ * @param dest Destination address.
+ */
 void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, int w, int h, int dest)
 {
 	ImagePacket *p = buf;
@@ -270,6 +283,9 @@ __asm__(".include \"asm/data/fx/zbtest.c.0/rodata.01cc_0228.s\"");
 __asm__(".include \"asm/data/fx/zbtest.c.0/rodata.01cc_01f8.s\"");
 #endif
 
+/**
+ * Preloads the textures used by flares and torches.
+ */
 void zbtestPreload(void)
 {
 	int i;
@@ -291,6 +307,9 @@ void zbtestPreload(void)
 #endif
 }
 
+/**
+ * Restarts the depth test system.
+ */
 void zbtestRestart(void)
 {
 	addptr = 2;
@@ -310,6 +329,9 @@ void zbtestRestart(void)
 #define MAX_ZBPOS 72
 #endif
 
+/**
+ * Resets the depth test system for a new level.
+ */
 void zbtestReset(void)
 {
 #ifdef VERSION_EU
@@ -331,10 +353,16 @@ void zbtestReset(void)
 	zbtestRestart();
 }
 
+/**
+ * Runs the depth test restart work that must follow other restarts.
+ */
 void zbtestRestartAfter(void)
 {
 }
 
+/**
+ * Runs the depth test reset work that must follow other resets.
+ */
 void zbtestResetAfter(void)
 {
 	int i;
@@ -344,6 +372,9 @@ void zbtestResetAfter(void)
 	zbtestRestartAfter();
 }
 
+/**
+ * Ends the depth test system.
+ */
 void zbtestEnd(void)
 {
 	if (!restart) {
@@ -371,6 +402,11 @@ float sqrtf(float);
 void dlSelectTextureKick(int tex);
 void dlTextureRectangleFloat(float x1, float y1, float x2, float y2, int u, int v, int w, int h, unsigned col);
 
+/**
+ * Draws a lens flare.
+ *
+ * @param f Flare to draw.
+ */
 void flareGfx(FlareFx *f)
 {
 	float vec[4], pos[4], mat[16];
@@ -425,6 +461,12 @@ void flareGfx(FlareFx *f)
 }
 
 #ifdef VERSION_US_1_1
+/**
+ * Draws a torch glow.
+ *
+ * @param t Torch to draw.
+ * @note Quirk: two build variants exist and differ in their arguments.
+ */
 void torchGfx(Torch *t)
 {
 	TorchProp *p = torchprop;
@@ -437,6 +479,11 @@ void torchGfx(Torch *t)
 	obInstGfx(p->unk20, 1);
 }
 #else
+/**
+ * Draws a torch glow.
+ *
+ * @note Quirk: this variant takes no torch argument and draws nothing.
+ */
 void torchGfx(void)
 {
 }
@@ -449,6 +496,9 @@ void dlSetBlend(int mode);
 void dlSetDitherMatrix(int mode);
 void drawTorch(Torch *t) __asm__("torchGfx");
 
+/**
+ * Draws the depth tested glows for the frame.
+ */
 void zbtestGfx(void)
 {
     int w, h, i;
@@ -495,6 +545,11 @@ void zbtestGfx(void)
 }
 
 #ifdef VERSION_US_1_1
+/**
+ * Starts adding glow points for the frame.
+ *
+ * @note Quirk: two build variants exist and one returns a value.
+ */
 void zbtestStartAddGlow(void)
 {
 	CurrentAddIndex = 0;
@@ -506,6 +561,11 @@ void zbtestStartAddGlow(void)
 	}
 }
 
+/**
+ * Finishes adding glow points for the frame.
+ *
+ * @note Quirk: two build variants exist and share this name.
+ */
 void zbtestEndAddGlow(void)
 {
 	if (numzbvals[addptr] < 112) {
@@ -513,6 +573,12 @@ void zbtestEndAddGlow(void)
 	}
 }
 #else
+/**
+ * Starts adding glow points for the frame.
+ *
+ * @return Result of the setup pass.
+ * @note Quirk: two build variants exist and one returns a value.
+ */
 int zbtestStartAddGlow(void)
 {
 	int n = numzbvals[addptr];
@@ -529,6 +595,11 @@ int zbtestStartAddGlow(void)
 	return 0;
 }
 
+/**
+ * Finishes adding glow points for the frame.
+ *
+ * @note Quirk: two build variants exist and share this name.
+ */
 void zbtestEndAddGlow(void)
 {
 	if (numzbvals[addptr] < MAX_ZBPOS && CurrentAddIndex > 0) {
@@ -537,6 +608,17 @@ void zbtestEndAddGlow(void)
 }
 #endif
 
+/**
+ * Adds one glow test point.
+ *
+ * @param a First tag.
+ * @param b Second tag.
+ * @param c Third tag.
+ * @param x Screen x.
+ * @param y Screen y.
+ * @param depth Depth to test against.
+ * @param flag Behaviour flag.
+ */
 void zbtestAddPoint(int a, int b, int c, int x, int y, int depth, int flag)
 {
 	int offset = (y * 640 + x) * 2;
@@ -560,6 +642,16 @@ void zbtestAddPoint(int a, int b, int c, int x, int y, int depth, int flag)
 		CurrentAddIndex = slot + 1;
 	}
 }
+/**
+ * Draws one glow sprite.
+ *
+ * @param u0 First tag.
+ * @param u1 Second tag.
+ * @param x Screen x.
+ * @param y Screen y.
+ * @param sz Sprite size.
+ * @param col Packed colour.
+ */
 void zbtestDrawGlow(int u0, int u1, float x, float y, int sz, unsigned int col) {
     if (numglows < 60) {
         Glow *g = &glows[numglows++];
@@ -572,6 +664,14 @@ void zbtestDrawGlow(int u0, int u1, float x, float y, int sz, unsigned int col) 
     }
 }
 
+/**
+ * Draws a flare effect at a position.
+ *
+ * @param u0 First tag.
+ * @param u1 Second tag.
+ * @param pos World position.
+ * @param u2 Third tag.
+ */
 void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2)
 {
 	if (numflarefx < 12) {
@@ -591,6 +691,14 @@ void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2)
 #define MAX_TORCHES 0
 #endif
 
+/**
+ * Draws a torch beam between two points.
+ *
+ * @param u0 First tag.
+ * @param u1 Second tag.
+ * @param p1 Start point.
+ * @param p2 End point.
+ */
 void zbtestDrawTorch(int u0, int u1, float *p1, float *p2)
 {
 	if (numtorches < MAX_TORCHES) {
@@ -606,16 +714,25 @@ void zbtestDrawTorch(int u0, int u1, float *p1, float *p2)
 	}
 }
 
+/**
+ * Moves the add pointer to the next test slot.
+ */
 void zbtestAdvanceAddPtr(void)
 {
 	addptr = (addptr + 1) % 3;
 }
 
+/**
+ * Moves the test pointer to the next test slot.
+ */
 void zbtestAdvanceTestPtr(void)
 {
 	testptr = (testptr + 1) % 3;
 }
 
+/**
+ * Moves the draw pointer to the next test slot.
+ */
 void zbtestAdvanceDrawPtr(void)
 {
 	numglows = 0;
@@ -625,6 +742,9 @@ void zbtestAdvanceDrawPtr(void)
 	drawptr = (drawptr + 1) % 3;
 }
 
+/**
+ * Copies the depth buffer so glow points can be tested against it.
+ */
 void zbtestCopyZB(void)
 {
 #ifdef VERSION_US_1_1
@@ -641,6 +761,9 @@ void zbtestCopyZB(void)
 	gs_simagenum = 1 - gs_simagenum;
 }
 
+/**
+ * Runs the depth test over the queued glow points.
+ */
 void zbtestDoTest(void)
 {
 	int count = numzbvals[testptr] * 9;
@@ -653,6 +776,14 @@ void zbtestDoTest(void)
 	}
 }
 
+/**
+ * Gets how visible a glow is after the depth test.
+ *
+ * @param id Glow id.
+ * @param second Nonzero to read the second sample.
+ * @param c Extra argument.
+ * @return The visibility bias.
+ */
 int zbtestGetVisibleBias(int id, int second, int c)
 {
 	register int a __asm__("$11") = id;

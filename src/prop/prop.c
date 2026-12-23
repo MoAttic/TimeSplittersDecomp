@@ -3,108 +3,9 @@
 #include "../../include/prop_layout.h"
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 typedef struct {
     void *chunks[6];
 } PropOverride;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -323,10 +224,18 @@ __asm__(".include \"asm/data/prop/prop.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/sbss.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/bss.s\"");
 
+/**
+ * Returns whether a control panel has been activated.
+ *
+ * @return Nonzero once activated.
+ */
 int propControlPanelActivated(void) {
     return controlPanelActivated;
 }
 
+/**
+ * Marks every wall memory block as empty without freeing it.
+ */
 void propRestartWallMem(void) {
     WallMem *w = (WallMem *)s_PropWallMem;
     while (w != 0) {
@@ -334,10 +243,19 @@ void propRestartWallMem(void) {
         w = w->next;
     }
 }
+/**
+ * Clears the wall memory chain and then empties it.
+ */
 void propResetWallMem(void) {
     s_PropWallMem[0] = 0;
     propRestartWallMem();
 }
+/**
+ * Allocates wall memory from the 4096 byte blocks.
+ *
+ * @param size Bytes needed.
+ * @return Pointer to the memory, or 0 when size exceeds a block.
+ */
 void *propAllocWallMem(int size) {
     WallMem *w = (WallMem *)s_PropWallMem;
     if (size > 4096) {
@@ -359,6 +277,13 @@ void *propAllocWallMem(int size) {
         }
     }
 }
+/**
+ * Returns the original wall list and part counts for a prop type.
+ *
+ * @param propNum Prop type.
+ * @param walls Receives the wall list.
+ * @param parts Receives the wall part counts.
+ */
 void propGetOriginalWalls(int propNum, PropWall ***walls, int **parts) {
     PropWall **originalWalls = PropWallsFloors[propNum].walls;
     int *originalParts = PropWallsFloors[propNum].wallParts;
@@ -366,6 +291,13 @@ void propGetOriginalWalls(int propNum, PropWall ***walls, int **parts) {
     *parts = originalParts;
 }
 
+/**
+ * Returns the original floor list and part counts for a prop type.
+ *
+ * @param propNum Prop type.
+ * @param floors Receives the floor list.
+ * @param parts Receives the floor part counts.
+ */
 void propGetOriginalFloors(int propNum, PropFloor ***floors, int **parts) {
     PropFloor **originalFloors = PropWallsFloors[propNum].floors;
     int *originalParts = PropWallsFloors[propNum].floorParts;
@@ -373,6 +305,13 @@ void propGetOriginalFloors(int propNum, PropFloor ***floors, int **parts) {
     *floors = originalFloors;
 }
 
+/**
+ * Debug scan over an array of props. Only classifies each prop type.
+ *
+ * @param props First prop.
+ * @param count Number of props.
+ * @note Quirk: an asm barrier keeps the type check as in the original.
+ */
 void propDump(const Prop *props, int count) {
     if (count > 0) {
         do {
@@ -393,6 +332,9 @@ extern int tmpPickupDataProp[20], tmpPickupDataFramenum[20];
 extern unsigned char corpseData[480];
 void *memset(void *dst, int value, unsigned int size);
 
+/**
+ * Clears the prop counters and collision lists for a level restart.
+ */
 void propRestart(void) {
     num_props = 0;
     num_deleted_props = 0;
@@ -426,6 +368,11 @@ void propRestart(void) {
 }
 extern unsigned char headrelocated[80];
 
+/**
+ * Allocates the level prop tables and initializes wall and floor data when a level loads.
+ *
+ * @note Quirk: pins registers to match the original.
+ */
 void propReset(void) {
     register unsigned int initialized __asm__("$3");
     register unsigned char *gfx __asm__("$2");
@@ -470,6 +417,9 @@ void propReset(void) {
         relocated--;
     } while (i >= 0);
 }
+/**
+ * Releases the level prop tables unless the level is restarting.
+ */
 void propEnd(void) {
     if (!restart) {
         levelprops = 0;
@@ -482,23 +432,54 @@ void propEnd(void) {
         levelgfxpointers = 0;
     }
 }
+/**
+ * Returns the name of a prop type.
+ *
+ * @param type Prop type.
+ * @return Name string.
+ */
 char *propGetName(int type) {
     return proptable[type].name;
 }
 
+/**
+ * Sets the object used by a prop type.
+ *
+ * @param type Prop type.
+ * @param ob Object pointer.
+ */
 void propSetOb(int type, void *ob) {
     proptable[type].ob = ob;
 }
 
+/**
+ * Sets a handler slot on a prop.
+ *
+ * @param p Prop.
+ * @param idx Handler slot.
+ * @param fn Handler function.
+ * @param data Handler data.
+ */
 void propSetHandler(Prop *p, int idx, void *fn, void *data) {
     p->handlers[idx].data = data;
     p->handlers[idx].fn = fn;
 }
 
+/**
+ * Returns the kind of a prop type from the table.
+ *
+ * @param type Prop type.
+ * @return Kind value.
+ */
 int getPropType(int type) {
     return proptable[type].type;
 }
 
+/**
+ * Queues the object of a prop type for preloading.
+ *
+ * @param type Prop type.
+ */
 void propAddPreLoad(int type) {
     PropDef *def = &proptable[type];
     preloadAddOb(def->obnum, 0);
@@ -520,6 +501,11 @@ void propAddPreLoad(int type) {
 extern AimPlayer *currentplayer;
 int hittestLineBox(float *origin, float *direction, float *min, float *max);
 
+/**
+ * Finds the prop the player is aiming at using a small box test around each prop.
+ *
+ * @return The aimed prop, or 0.
+ */
 Prop *propGetAimProp(void) {
     float min[3], max[3];
     Prop *aimProp = 0;
@@ -559,6 +545,13 @@ extern float propWallMax[];
 void matrixTransRotY(float *matrix, float x, float y, float z, float angle);
 void matrixVecMulAligned(float *matrix, float *vector);
 
+/**
+ * Builds the world space walls of a prop from its original walls.
+ *
+ * @param p Prop.
+ * @param animated Nonzero when the prop moves.
+ * @note Quirk: uses pinned registers.
+ */
 void propCalculateWalls(Prop *p, int animated) {
     float matrix[16];
     float a[4];
@@ -631,6 +624,13 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
 extern float propFloorsPi;
 void matrixVecMul(float *matrix, float *vector);
 
+/**
+ * Builds the world space floors of a prop from its original floors.
+ *
+ * @param p Prop.
+ * @param animated Nonzero when the prop moves.
+ * @note Quirk: line number sensitive, so keep this file's line numbers.
+ */
 void propCalculateFloors(Prop *p, int animated) {
     float matrix[16];
     PropFloor **floors;
@@ -711,6 +711,12 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".popsection");
 extern const float propOriginalMin[], propOriginalMax[];
 
+/**
+ * Computes the original wall and floor data and bounds of a prop model.
+ *
+ * @param type Prop type.
+ * @param id Prop id.
+ */
 void propCalculateWallsFloorsOriginal(int type, int id) {
     float min[3], max[3];
     int count;
@@ -913,6 +919,11 @@ extern const float propBoundsMin[], propBoundsMax[];
 extern float s_PropCentrePos[][3];
 void matrixRotY(float matrix[4][4], float angle);
 
+/**
+ * Computes the centre position of a prop from its model part bounds.
+ *
+ * @param p Prop.
+ */
 void propCalculateCentrePos(Prop *p) {
     float matrix[4][4];
     float centre[3];
@@ -990,6 +1001,11 @@ void propCalculateCentrePos(Prop *p) {
     }
 }
 __asm__(".include \"asm/data/prop/prop.c.0/lit4.000c_002c.s\"");
+/**
+ * Allocates the wall and floor lists of a prop from its original bounds.
+ *
+ * @param p Prop.
+ */
 void propAllocateWallsFloors(Prop *p) {
     PropOrigBounds *bounds = &PropWallsFloors[p->id];
     int numWalls, numFloors, i;
@@ -1033,21 +1049,50 @@ void propAllocateWallsFloors(Prop *p) {
     }
     ((PropFloor **)p->floorList)[numFloors] = 0;
 }
+/**
+ * Tells whether a prop type needs walls or floors calculated.
+ *
+ * @param type Prop type.
+ * @return Nonzero if flags 6 are set.
+ */
 int propNeedsWallsFloorsCalculating(int type) {
     return proptable[type].flags & 6;
 }
 
+/**
+ * Tells whether a prop type needs bounds calculated.
+ *
+ * @param type Prop type.
+ * @return Nonzero if flag 1 is set.
+ */
 int propNeedsBoundsCalculating(int type) {
     return proptable[type].flags & 1;
 }
 
+/**
+ * Tells whether a prop type does collisions but cannot push.
+ *
+ * @param type Prop type.
+ * @return Nonzero if flag 0x10 is set.
+ */
 int propDoCollisionsCanNotPush(int type) {
     return proptable[type].flags & 0x10;
 }
 
+/**
+ * Tells whether a prop type does collisions and can push.
+ *
+ * @param type Prop type.
+ * @return Nonzero if flag 8 is set.
+ */
 int propDoCollisionsCanPush(int type) {
     return proptable[type].flags & 8;
 }
+/**
+ * Adds a prop to the matching collision list, reusing a deleted slot when one exists.
+ *
+ * @param p Prop.
+ */
 void propPutPropInCollisionList(Prop *p) {
     int i;
 
@@ -1093,6 +1138,11 @@ void propPutPropInCollisionList(Prop *p) {
         }
     }
 }
+/**
+ * Takes a free head slot from the head pool.
+ *
+ * @return The head, or 0 if all 15 are used.
+ */
 PropHead *getfreehead(void) {
     int i;
     PropHead *h = levelheads;
@@ -1106,6 +1156,11 @@ PropHead *getfreehead(void) {
     return 0;
 }
 
+/**
+ * Returns a head to the pool.
+ *
+ * @param head Head to free.
+ */
 void freehead(PropHead *head) {
     int i;
     PropHead *h = levelheads;
@@ -1135,6 +1190,17 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".popsection");
 extern void *propPartCases[];
 
+/**
+ * Creates a prop of a type at a position, reusing a deleted slot when possible.
+ *
+ * @param propId Prop type.
+ * @param xArg X position.
+ * @param yArg Y position.
+ * @param zArg Z position.
+ * @param yaw Yaw angle.
+ * @return The new prop.
+ * @note Quirk: pins registers.
+ */
 Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
     register int id __asm__("$16") = propId;
     Prop *p = 0;
@@ -1362,6 +1428,11 @@ PropDamageHandler drumDamage, crateDamage, baseDamage, autogunDamage, deergunDam
 void metalcrateDamage(void);
 void controlActivate(Prop *p);
 
+/**
+ * Sets up damage handlers and gun links for a prop based on its object flags.
+ *
+ * @param p Prop.
+ */
 void initDamagedProps(Prop *p) {
     register PropOb *ob __asm__("$5");
     register unsigned int flags __asm__("$4");
@@ -1471,6 +1542,11 @@ createGun:
     }
     }
 }
+/**
+ * Builds the viewport draw mask for the current player count.
+ *
+ * @return Mask with one bit per player.
+ */
 int getPropViewportDrawFlags(void) {
     switch (lvnumplayers) {
         case 1:
@@ -1493,6 +1569,9 @@ int fileSize(const char *name);
 void fileCopy(const char *source, const char *destination);
 void fileSave(const char *name, void *source, int count);
 
+/**
+ * Writes the prop key file for the editor into a large buffer, keeping a backup copy.
+ */
 void WritePropKeyFile(void) {
     char backup[1000];
     const char *filename = propKeyFilename;
@@ -1538,6 +1617,9 @@ __asm__(".macro madd d,s,t\n"
         ".word 0x70000000 | (.Lmadds << 21) | (.Lmaddt << 16) | (.Lmaddd << 11)\n"
         ".endm");
 
+/**
+ * Saves the edited props of the current level to a file named from the level number.
+ */
 void propEditSave(void) {
     char filename[64];
     char backup[1000];
@@ -1581,6 +1663,11 @@ void propEditSave(void) {
     WritePropKeyFile();
 }
 __asm__(".purgem madd");
+/**
+ * Finds an unused external reference id.
+ *
+ * @return One more than the highest used id, starting above 1000.
+ */
 int propGetNewExtref(void) {
     int best = 1000;
     int i;
@@ -1592,6 +1679,12 @@ int propGetNewExtref(void) {
     }
     return best + 1;
 }
+/**
+ * Deletes a prop, frees its object and head, and removes it from collision lists.
+ *
+ * @param p Prop.
+ * @note Quirk: pins registers to keep store order.
+ */
 void propDelete(Prop *p) {
     /* Keep the original register assignment and store order under ee-gcc. */
     register int type __asm__ ("$6");
@@ -1623,6 +1716,11 @@ void propDelete(Prop *p) {
     num_deleted_props++;
     propRemovePropFromCollisionList(p);
 }
+/**
+ * Removes a prop from the push collision list and counts the freed slot.
+ *
+ * @param p Prop.
+ */
 void propRemovePropFromCollisionList(Prop *p) {
     int i;
 
@@ -1644,6 +1742,12 @@ void propRemovePropFromCollisionList(Prop *p) {
         }
     }
 }
+/**
+ * Returns the pivot offset of a remote prop part.
+ *
+ * @param p Remote prop.
+ * @return Pointer to the offset, passed as an int.
+ */
 int remoteGetPivoteOffset(Prop *p) {
     PropObModel *m = p->ob->model;
     PropPart *part = (PropPart *)m - m->numparts;
@@ -1659,6 +1763,12 @@ extern const float pivotPi;
 void matrixRotY(float matrix[4][4], float angle);
 void matrixVecRotAligned(float matrix[4][4], float *vector);
 
+/**
+ * Computes the world position of a remote pivot.
+ *
+ * @param p Remote prop.
+ * @param result Receives the position.
+ */
 void remoteGetPivotePos(Prop *p, float *result) {
     float offset[3];
     float matrix[4][4];
@@ -1716,6 +1826,23 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".popsection");
 extern float remoteMargin, remotePi;
 
+/**
+ * Creates a remote controlled prop such as a turret with its limits and owner.
+ *
+ * @param id Prop type.
+ * @param positionArg Position.
+ * @param yaw Yaw angle.
+ * @param originArg Origin.
+ * @param flagsArg Flags.
+ * @param range Range.
+ * @param yawMinArg Minimum yaw.
+ * @param yawMax Maximum yaw.
+ * @param angle Angle.
+ * @param velocity Velocity.
+ * @param ownerArg Owner.
+ * @param teamArg Team.
+ * @return The new prop.
+ */
 Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int flagsArg,
         float range, float yawMinArg, float yawMax, float angle, float velocity, int ownerArg, int teamArg) {
     float offset[3];
@@ -1800,6 +1927,14 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
 
 DoorVolume *bgGetVolume(int id);
 Prop *doorNew(int id, float x, float y, float z, int direction);
+/**
+ * Creates a door placed and rotated from a level volume.
+ *
+ * @param id Prop type.
+ * @param volumeId Volume id.
+ * @param direction Door direction.
+ * @return The door prop.
+ */
 Prop *doorNewInVolume(int id, int volumeId, int direction) {
     DoorVolume *volume = bgGetVolume(volumeId);
     const double pi = 3.141592653589793;
@@ -1813,6 +1948,11 @@ Prop *doorNewInVolume(int id, int volumeId, int direction) {
     return p;
 }
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.5358_5360.s\"");
+/**
+ * Handler that flags a door as activated.
+ *
+ * @param p Door prop.
+ */
 void doorActivate(Prop *p) {
     p->flags |= 1;
 }
@@ -1820,6 +1960,16 @@ void obInstSetAnim(void *ob, int anim, float speed);
 extern Prop *doors[];
 extern const float doorTravel280, doorTravel170, doorTravel171, doorTravel172;
 
+/**
+ * Creates a door prop and sets its travel, origin and handler.
+ *
+ * @param id Prop type.
+ * @param x X position.
+ * @param y Y position.
+ * @param z Z position.
+ * @param index Door direction.
+ * @return The door prop.
+ */
 Prop *doorNew(int id, float x, float y, float z, int index) {
     Prop *p = propNew(id, x, y, z, 0.0f);
     DoorData *data = p->door;
@@ -1899,6 +2049,16 @@ setMovement:
     }
     return p;
 }
+/**
+ * Creates a gun prop.
+ *
+ * @param id Prop type.
+ * @param x X position.
+ * @param y Y position.
+ * @param z Z position.
+ * @param yaw Yaw angle.
+ * @return The new prop.
+ */
 Prop *gunNew(int id, float x, float y, float z, float yaw) {
     return propNew(id, x, y, z, yaw);
 }
@@ -1906,6 +2066,11 @@ extern const float roomSearchMargin;
 int moveFindRoom(float *position, float horizontalMargin, float verticalMargin);
 int bgRoomBBIntersection(float *bounds, int *rooms, int max);
 
+/**
+ * Finds the rooms a prop touches from its bounds.
+ *
+ * @param p Prop.
+ */
 void propCalcRooms(Prop *p) {
     float bounds[6];
     float position[3];
@@ -1957,6 +2122,11 @@ void propCalcRooms(Prop *p) {
         p->numRooms = bgRoomBBIntersection(bounds, p->rooms, 10);
     }
 }
+/**
+ * Chooses the main room of a prop from its touched rooms.
+ *
+ * @param p Prop.
+ */
 void propSetRoom(Prop *p) {
     int i;
     int bestRoom;
@@ -1992,6 +2162,12 @@ void StatsAdd(int stat, int character, float value);
 __asm__(".macro mtc1 source, destination\n"
         ".ifc \\source,$0\n.word 0x44800000\n"
         ".else\nmtc1 \\source, \\destination\n.endif\n.endm");
+/**
+ * Rebuilds the position and rotation of a prop and its walls and floors.
+ *
+ * @param p Prop.
+ * @note Quirk: pins float registers.
+ */
 void propUpdate(Prop *p) {
     float x = p->pos[0];
     register float y __asm__("$f4");
@@ -2089,6 +2265,9 @@ readPosition:
     cached->previousRollOffset = rollOffset;
 }
 __asm__(".purgem mtc1");
+/**
+ * Updates the room of every prop that is not attached.
+ */
 void propUpdateRooms(void) {
     int i;
     for (i = 0; i < num_props; i++) {
@@ -2098,6 +2277,13 @@ void propUpdateRooms(void) {
         }
     }
 }
+/**
+ * Tells whether a character can pick up a bag.
+ *
+ * @param chr Character.
+ * @param bag Bag prop.
+ * @return 1 if allowed, else 0.
+ */
 int propChrCanPickupBag(BagChr *chr, BagProp *bag) {
     BagData *data = bag->data;
     int can = 0;
@@ -2119,6 +2305,11 @@ void matrixRotZXY(float *matrix, float x, float y, float z);
 void sceVu0MulMatrix(void *m0, void *m1, void *m2);
 void sceVu0CopyMatrix(void *m0, void *m1);
 
+/**
+ * Animates a lobster prop claw and parts each frame.
+ *
+ * @param p Lobster prop.
+ */
 void lobsterPropTick(Prop *p) {
     LobsterData *d = (LobsterData *)p->door;
     float frame = (float)gameframe;
@@ -2231,6 +2422,11 @@ __asm__(".macro sqrt.s destination, source\n"
         ".ifnc \\source,$f12\n.error \"unexpected sqrt.s source\"\n.endif\n"
         ".irp n,0,1,2,3,4,5,6,7,8,9,10,11\n.ifc \\destination,$f\\n\n.word 0x460c0004 + (\\n << 6)\n.endif\n.endr\n"
         ".endm");
+/**
+ * Runs one frame of a pickup prop, including fade out and respawn.
+ *
+ * @param p Pickup prop.
+ */
 void pickupPropTick(Prop *p) {
     PickupData *data = (PickupData *)p->door;
     int i;
@@ -2643,6 +2839,13 @@ char *vafmt(const char *format, ...);
 void bagSecuredMessage(BagChr *character);
 void propMakeVisible(Prop *p);
 
+/**
+ * Drops a bag at a drop pad and handles securing it.
+ *
+ * @param character Character dropping the bag.
+ * @param pad Drop pad prop.
+ * @param p Bag prop.
+ */
 void propDropBagOnDrop(void *character, void *pad, Prop *p) {
     DropChr *chr = character;
     Prop *chrProp = chr->prop;
@@ -2732,6 +2935,11 @@ extern int cur_language;
 extern const char **languages[];
 #endif
 
+/**
+ * Shows the bag secured message to the team.
+ *
+ * @param character Character who secured the bag.
+ */
 void bagSecuredMessage(BagChr *character) {
     int i;
 
@@ -2763,6 +2971,13 @@ extern float updateframesf;
 void transformHead(PropOb *ob, void *parts, void *matrices);
 int soundDelayStartEx(int snd, float *pos, int vol, int delay);
 
+/**
+ * Creates a flying head prop from a source prop.
+ *
+ * @param source Source prop.
+ * @param velocity Starting velocity.
+ * @return The head prop.
+ */
 Prop *headPropNew(Prop *source, float *velocity) {
     Prop *head;
     HeadData *data;
@@ -2863,6 +3078,11 @@ __asm__(".macro sqrt.s destination, source\n"
         ".ifnc \\source,$f12\n.error \"unexpected sqrt.s source\"\n.endif\n"
         ".irp n,0,1,2,3,4,5,6,7,8,9,10,11\n.ifc \\destination,$f\\n\n.word 0x460c0004 + (\\n << 6)\n.endif\n.endr\n"
         ".endm");
+/**
+ * Moves a head prop each frame with bounce and collision.
+ *
+ * @param p Head prop.
+ */
 void headPropTick(Prop *p) {
     HeadTickData *data;
     float inv;
@@ -3093,6 +3313,11 @@ __asm__(".macro mtc1 source, destination\n"
         ".ifc \\destination,$f13\n.word 0x44806800\n.endif\n"
         ".ifc \\destination,$f20\n.word 0x4480a000\n.endif\n"
         ".endm");
+/**
+ * Runs one frame of a door, moving it between open and closed.
+ *
+ * @param p Door prop.
+ */
 void doorPropTick(Prop *p) {
     DoorData *d = p->door;
     float prog;
@@ -3154,21 +3379,48 @@ void doorPropTick(Prop *p) {
     }
 }
 __asm__(".purgem mtc1");
+/**
+ * Locks a door.
+ *
+ * @param idx Door index.
+ */
 void doorLock(int idx) {
     doors[idx]->door->locked = 1;
 }
 
+/**
+ * Unlocks a door.
+ *
+ * @param idx Door index.
+ */
 void doorUnlock(int idx) {
     doors[idx]->door->locked = 0;
 }
 
+/**
+ * Opens a door.
+ *
+ * @param idx Door index.
+ */
 void doorOpen(int idx) {
     doors[idx]->door->open = 1;
 }
 
+/**
+ * Closes a door.
+ *
+ * @param idx Door index.
+ */
 void doorClose(int idx) {
     doors[idx]->door->open = 0;
 }
+/**
+ * Computes where a player stands to use a remote prop.
+ *
+ * @param p Remote prop.
+ * @param yaw Yaw angle.
+ * @param position Receives the position.
+ */
 void remoteGetStandPos(Prop *p, float yaw, float *position) {
     float standingOffset[3];
     float offset[3];
@@ -3194,6 +3446,13 @@ void remoteGetStandPos(Prop *p, float yaw, float *position) {
 }
 float atan2f(float y, float x);
 
+/**
+ * Computes the angle toward a remote prop from a position.
+ *
+ * @param p Remote prop.
+ * @param position Position.
+ * @return The angle.
+ */
 float remoteGetStandAngle(Prop *p, const float *position) {
     float offset[3];
     float matrix[4][4];
@@ -3292,6 +3551,11 @@ __asm__(".macro mtc1 rs, fs\n"
         ".endr\n"
         ".word 0x44800000 | (rtick_rs << 16) | (rtick_ft << 11)\n"
         ".endm");
+/**
+ * Runs one frame of a remote controlled prop.
+ *
+ * @param p Remote prop.
+ */
 void remotePropTick(Prop *p) {
     float m[4][4];
     float dir[3];
@@ -3815,6 +4079,12 @@ __asm__(".macro sqrt.s fd, fs\n"
         ".endr\n"
         ".word 0x46000004 | (chrtick_fs << 16) | (chrtick_fd << 6)\n"
         ".endm");
+/**
+ * Runs one frame of a character prop.
+ *
+ * @param p Character prop.
+ * @note Quirk: reads fields through fixed byte offsets.
+ */
 void chrPropTick(Prop *p) {
     char *chr = (char *)p->door;
     int rank;
@@ -4128,6 +4398,11 @@ __asm__(".macro mtc1 source, destination\n"
         ".ifc \\destination,$f1\n.word 0x44810800\n.endif\n"
         ".endif\n"
         ".endm");
+/**
+ * Runs the character prop work that follows the main tick, such as gun placement.
+ *
+ * @param p Character prop.
+ */
 void chrPropTickAfter(Prop *p) {
     Prop *gun = PROP_GUN(p);
     ChrData *data;
@@ -4215,6 +4490,11 @@ void chrPropTickAfter(Prop *p) {
     }
 }
 __asm__(".purgem mtc1");
+/**
+ * Updates corpse flags each frame.
+ *
+ * @param p Corpse prop.
+ */
 void corpsePropTick(Prop *p) {
     if (!(p->flags10 & 0x100)) {
         p->flags10 |= 1;
@@ -4222,6 +4502,9 @@ void corpsePropTick(Prop *p) {
         p->flags10 &= ~1;
     }
 }
+/**
+ * Tick for gun props. Does nothing.
+ */
 void gunPropTick(void) {
 }
 
@@ -4239,6 +4522,11 @@ extern float updateframesf;
 DropPadProp *enemyGetPadProp(void);
 void propDropBagOnDrop(void *chr, void *pad, Prop *p);
 
+/**
+ * Runs one frame of a pickup that is being dropped.
+ *
+ * @param p Pickup prop.
+ */
 void droppingPickupPropTick(Prop *p) {
     PickupDropData *data = (PickupDropData *)p->door;
     DropPadProp *padProp;
@@ -4326,6 +4614,13 @@ int checkInFront(void *prop, float *pos, float angle);
 Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
         float x, float y, float z, float, float, float, float, int, int, int);
 
+/**
+ * Drops a prop from a character and places it.
+ *
+ * @param p Prop.
+ * @param chrArg Character.
+ * @param thrown Receives whether it was thrown.
+ */
 void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     register PdChr *chr __asm__("$22") = chrArg;
     register int numVisible __asm__("$21");
@@ -4486,6 +4781,11 @@ __asm__(".include \"asm/data/prop/prop.c.0/lit4.0104_0108.s\"");
 #else
 __asm__(".include \"asm/data/prop/prop.c.0/lit4.0108_010c.s\"");
 #endif
+/**
+ * Detaches a prop from its owner and resets its matrices.
+ *
+ * @param p Prop.
+ */
 void propUnattach(Prop *p) {
     p->attachUnk1 = -1;
     p->flags10 &= ~0x40000000;
@@ -4525,6 +4825,9 @@ void droppingPickupPropTick(Prop *p);
 void gunPropTick(void);
 void matrixRotY(float matrix[4][4], float angle);
 
+/**
+ * Runs the pre tick for every prop each frame.
+ */
 void propTickBefore(void) {
     int i;
 
@@ -4686,6 +4989,12 @@ void obInstLightUpdate(PropOb *ob);
 
 /* Each pass loads its lighting mask into a callee-saved register. Keep the
  * inlined lighting update on the same register across the callback. */
+/**
+ * Updates the object lighting of a prop.
+ *
+ * @param p Prop.
+ * @param attached Nonzero if attached.
+ */
 static __inline__ void propUpdateObjectLighting(Prop *p, int attached) {
     PropOb *ob = p->ob;
     if (ob->model->lightCount != 0) {
@@ -4723,6 +5032,11 @@ static __inline__ void propUpdateObjectLighting(Prop *p, int attached) {
     }
 }
 
+/**
+ * Runs the post tick for every prop each frame.
+ *
+ * @note Quirk: pins registers.
+ */
 void propTickAfter(void) {
     register int i __asm__("$17");
     register int count __asm__("$4") = num_props;
@@ -4800,6 +5114,9 @@ nextAttached:
 }
 int joyNewBut(int joy);
 
+/**
+ * Handles player use of props, such as pressing the action button near a prop.
+ */
 void propTickPlayer(void) {
     int i;
     for (i = 0; i < num_props; i++) {
@@ -4820,6 +5137,9 @@ void propTickPlayer(void) {
         }
     }
 }
+/**
+ * Builds the per room prop lists before drawing.
+ */
 void propGfxRoomPreproc(void) {
     int i;
     for (i = 212; i >= 0; i--) {
@@ -4853,6 +5173,12 @@ extern PropWindow window;
 void dlSetClip(int x0, int y0, int x1, int y1);
 void obInstGfx(PropOb *ob, int renderPass);
 
+/**
+ * Draws the props of a room.
+ *
+ * @param room Room index.
+ * @param renderPass Render pass.
+ */
 void propGfxRoom(int room, int renderPass) {
     int i;
     for (i = 0; i < p_numroomprops[room]; i++) {
@@ -4876,6 +5202,11 @@ void matrixTransRotZXY(float *matrix, float x, float y, float z, float rx, float
 #define ATT(p) ((PropOb *)(p)->attached)
 #define OWNER(p) ((Prop *)ATT(p)->definition)
 
+/**
+ * Updates the matrices of an attached prop from its owner.
+ *
+ * @param p Prop.
+ */
 void propAttachUpdate(Prop *p) {
     float tmp[4][4];
     float unused[4][4];
@@ -4949,6 +5280,14 @@ void propAttachUpdate(Prop *p) {
     }
     p->room = ((Prop *)((PropOb *)p->attached)->definition)->room;
 }
+/**
+ * Attaches a prop to a parent.
+ *
+ * @param p Prop.
+ * @param parent Parent prop.
+ * @param param2 Attach value.
+ * @param param3 Attach value.
+ */
 void propSetAttached(Prop *p, Prop *parent, int param2, int param3) {
     p->flags10 = (p->flags10 & ~0x20) | 0x40000000;
     p->mode = 3;
@@ -4957,6 +5296,15 @@ void propSetAttached(Prop *p, Prop *parent, int param2, int param3) {
     p->attached = parent;
     p->room = parent->chr->room;
 }
+/**
+ * Sets the roll and position used for a prop matrix.
+ *
+ * @param p Prop.
+ * @param ob Object.
+ * @param pos Position.
+ * @param roll Roll.
+ * @param yaw Yaw.
+ */
 void propSetMtxRoll(Prop *p, PropOb *ob, const float pos[3], float roll, float yaw) {
     p->roll = roll;
     p->unk5c = 0.0f;
@@ -4966,6 +5314,13 @@ void propSetMtxRoll(Prop *p, PropOb *ob, const float pos[3], float roll, float y
     p->fpos[1] = pos[1];
     p->fpos[2] = pos[2];
 }
+/**
+ * Finds the next prop of a type after a given prop, wrapping the list.
+ *
+ * @param p Start prop or 0.
+ * @param type Prop type.
+ * @return The next prop, or 0.
+ */
 Prop *propGetNext(Prop *p, int type) {
     int wraps = 0;
     Prop *end = &levelprops[num_props - 1];
@@ -4991,6 +5346,12 @@ Prop *propGetNext(Prop *p, int type) {
     return 0;
 }
 
+/**
+ * Finds a prop by id.
+ *
+ * @param id Prop id.
+ * @return The prop, or 0.
+ */
 Prop *propGetNum(int id) {
     int n = num_props;
     Prop *p = levelprops;
@@ -5014,6 +5375,19 @@ void chrConfirmLastHitPart(void);
 __asm__(".macro sqrt.s destination, source\n"
         ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
         ".endm");
+/**
+ * Tests a line against the props in a room.
+ *
+ * @param room Room.
+ * @param start Start.
+ * @param dir Direction.
+ * @param mode Mode.
+ * @param outPos Hit position.
+ * @param outNormal Hit normal.
+ * @param mask Mask.
+ * @param flags Flags.
+ * @return The prop hit, or 0.
+ */
 Prop *propLineTestRoom(int room, float *start, float *dir, int mode, float *outPos, float *outNormal, int mask,
                        int flags) {
     float hitPos[3];
@@ -5175,6 +5549,20 @@ __asm__(".macro sqrt.s destination, source\n"
         ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
         ".ifc \\destination,$f3\n.word 0x460c00c4\n.endif\n"
         ".endm");
+/**
+ * Tests a moving circle against prop walls.
+ *
+ * @param param0 Test mode.
+ * @param p Prop.
+ * @param box Bounds.
+ * @param pos Position.
+ * @param radius Radius.
+ * @param height Height.
+ * @param dir Direction.
+ * @param normal Hit normal.
+ * @param out Output.
+ * @return Fraction of the move allowed.
+ */
 float MoveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radius, float height, float *dir,
                         float *normal, float *out) {
     float wallNormal[2];
@@ -5303,6 +5691,23 @@ __asm__(".macro sqrt.s destination, source\n"
         ".ifc \\source\\destination,$0$f1\n.word 0x44800800\n.endif\n"
         ".ifc \\source\\destination,$2$f1\n.word 0x44820800\n.endif\n"
         ".endm");
+/**
+ * Tests a character move against the props in a room.
+ *
+ * @param chrnum Character number.
+ * @param room Room.
+ * @param box Bounds.
+ * @param pos Position.
+ * @param radius Radius.
+ * @param height Height.
+ * @param dir Move.
+ * @param outFrac Fraction allowed.
+ * @param outNormal Hit normal.
+ * @param outRadius Hit radius.
+ * @param outRadiusNormal Radius normal.
+ * @param canPush Nonzero if pushing is allowed.
+ * @return Id of the prop hit, or -1.
+ */
 int propMoveTestRoom(int chrnum, int room, float *box, float *pos, float radius, float height, float *dir,
                      float *outFrac, float *outNormal, float *outRadius, float *outRadiusNormal, int canPush) {
     float hitNormal[2];
@@ -5517,6 +5922,15 @@ __asm__(".purgem sqrt.s\n.purgem mtc1");
 extern const float noPropFloor[3];
 float moveFindFloorHeight(int floors, int numFloors, float *position, int *flags);
 
+/**
+ * Finds the highest prop floor under a position in a room.
+ *
+ * @param room Room.
+ * @param position Position.
+ * @param flags Receives floor flags.
+ * @param floorProp Receives the floor prop.
+ * @return Floor height.
+ */
 float propFindFloorHeightRoom(int room, float *position, int *flags, void **floorProp) {
     float highest = noPropFloor[0];
     int bestFlags = 0;
@@ -5563,6 +5977,17 @@ void bgGlassSwipeTestRoom(int room, Prop *p, const float *origin, const float *a
 int bgLineTest(int room, const float *origin, const float *direction, int type,
         float *distance, float *normal, int index, int flags, int, int);
 
+/**
+ * Tests a swipe segment against a prop.
+ *
+ * @param p Prop.
+ * @param pos Position.
+ * @param a Swipe start.
+ * @param b Swipe end.
+ * @param hitPos Receives the hit position.
+ * @param hitNormal Receives the hit normal.
+ * @return Nonzero on a hit.
+ */
 int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float *hitNormal) {
     float bb[2][3];
     int rooms[24];
@@ -5703,6 +6128,19 @@ __asm__(".macro mtc1 source, destination\n"
         ".ifc \\destination,$f\\f\n.word 0x44800000 | (\\f << 11)\n.endif\n"
         ".endr\n"
         ".else\nmtc1 \\source, \\destination\n.endif\n.endm");
+/**
+ * Applies damage to a prop and calls its damage handler.
+ *
+ * @param p Prop.
+ * @param damage Damage.
+ * @param source Source prop.
+ * @param pos Hit position.
+ * @param type Damage type.
+ * @param hitType Hit type.
+ * @param hitDir Hit direction.
+ * @param extra Extra value.
+ * @param flags Flags.
+ */
 void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                 int hitType, const float *hitDir, int extra, int flags) {
     float original = damage;

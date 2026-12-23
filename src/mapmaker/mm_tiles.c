@@ -20,6 +20,10 @@ int numtiles __attribute__((section(".sdata"))) = 0;
 unsigned char *tilemem __attribute__((section(".sbss")));
 int tilemem_pos __attribute__((section(".sbss")));
 
+/**
+ * Allocates the tile arena and clears it, then rewinds the arena position. Called before tiles are
+ * built.
+ */
 void mmResetTiles(void)
 {
 	tilemem = memAlloc(9744, 1);
@@ -27,12 +31,24 @@ void mmResetTiles(void)
 	tilemem_pos = 0;
 }
 
+/**
+ * Clears the tile pointer table and sets the tile count to zero.
+ */
 void mmClearTiles(void)
 {
 	memset(tiles, 0, 84);
 	numtiles = 0;
 }
 
+/**
+ * Carves a tile out of the arena and points its level rows at the cell data that follows the
+ * header. The size is rounded up to a multiple of four.
+ *
+ * @param w Width in cells.
+ * @param h Height in cells.
+ * @param d Number of levels.
+ * @return The new tile inside the arena.
+ */
 Tile *mmAllocTile(int w, int h, int d)
 {
 	Tile *t;
@@ -48,6 +64,12 @@ Tile *mmAllocTile(int w, int h, int d)
 	return t;
 }
 
+/**
+ * Builds the three quarter turn rotations of a tile and chains them through the rot field. Cell
+ * wall bits, door positions and door directions are rotated to match.
+ *
+ * @param t Unrotated source tile. Its rot field becomes the first rotation.
+ */
 void mmMakeTileRotations(Tile *t)
 {
 	int rot, level, x, y, i;
@@ -83,6 +105,10 @@ void mmMakeTileRotations(Tile *t)
 
 extern Tile tileset1[];
 
+/**
+ * Registers the 21 built in tiles of the tile set, fixes up their level row pointers and builds
+ * their rotations.
+ */
 void mmLoadTiles(void)
 {
 	numtiles = 0;

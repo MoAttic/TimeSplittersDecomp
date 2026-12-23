@@ -90,6 +90,14 @@ __asm__(".include \"asm/data/enemy/enemy.c.0/sdata.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/sbss.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/bss.s\"");
 
+/**
+ * Resets all enemy bookkeeping for a level restart. It clears the trigger pads, pickup spawn
+ * tables, bases, escorts, explosion data and team flags, resets each character's AI fields and the
+ * spawn points of the level setup, and sets the phase and attack timers to their idle values.
+ *
+ * @note Quirk: the active character count is 0 on levels 6 and 101 to 104 and comes from the game
+ *     parameters otherwise.
+ */
 void enemyRestart(void) {
     int i, j;
     totactivespawnedchars = 0;
@@ -165,6 +173,9 @@ void enemyRestart(void) {
     maxchrs = 15;
 }
 
+/**
+ * Resets the enemy module, the same as a restart.
+ */
 void enemyReset(void) {
     enemyRestart();
 }
@@ -173,6 +184,11 @@ extern int lvlevelnum;
 void lvGetChrTypeNumFromSetup(int i, int *a, int *b);
 void chrPreload(int a, int b);
 typedef struct { int pad0[2]; int numchars; unsigned char pad0c[9]; unsigned char chrs[51]; int gametype; } EpGameParms;
+/**
+ * Preloads the character models the level will spawn. Story mode loads the eleven setup
+ * characters. Other modes load each character listed in the game parameters, and level 25 always
+ * loads model 79.
+ */
 void enemyPreload(void) {
     int a, b;
     int i;
@@ -209,6 +225,15 @@ void exit(int);
 extern char planetphase[], industrialphase[], mansionphase[], futurephase[];
 extern char planetsnipergrp[], industrialsnipergrp[], mansionsnipergrp[], futuresnipergrp[];
 
+/**
+ * Spawns the level characters and runs the per level setup. Story mode builds the characters from
+ * the level setup list. Other modes spawn them from the game parameters, pick their teams, set
+ * their idle animations and add team marker props when requested.
+ *
+ * @note It also sets up escorts, doors and phases for the mode.
+ * @note Quirk: the character constructor takes coordinates in float registers, so it is reached
+ *     through an asm name alias.
+ */
 void enemySetup(void) {
     int i, type, head;
     setup = lvGetLevelSetup(lvlevelnum);
@@ -398,6 +423,13 @@ float lvGetOverseerBackSleepTime(void);
 int bgLineTest(int start, const float origin[3], const float delta[3], int mode, float *hit,
                float *normal, int *last, int mask, void *ignore, int *panes);
 
+/**
+ * Runs the AI work done before the characters tick. It runs the current level event handler,
+ * updates pad positions and camping detection, then checks one sleeping character per four frames
+ * and one active character per frame for a line of sight to its target.
+ *
+ * @note Quirk: the line test mask is 112 for sleep and player checks and 48 for ordinary targets.
+ */
 void aiTickBefore(void) {
     int i, j, k, found, stop;
     int last;
@@ -655,6 +687,14 @@ void enemyNoRoute(Enemy *e);
 #else
 #define ENEMY_FPS 60.0f
 #endif
+/**
+ * Runs one frame of a character. It advances the character timers by the frame time, applies the
+ * animation flag rules and then calls the handler for the current state.
+ *
+ * @param e Character to update.
+ * @note Quirk: the frame rate is 50 on EU and 60 elsewhere. A dead state name is written when the
+ *     state is 0.
+ */
 void enemyTick(Enemy *e) {
     EnemyChr *c = e->chr;
     float step;

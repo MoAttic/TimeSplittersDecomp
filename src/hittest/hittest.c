@@ -24,6 +24,21 @@ __asm__(".macro sqrt.s destination, source\n"
         ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
         ".ifc \\destination,$f4\n.word 0x44802000\n.endif\n"
         ".endm");
+/**
+ * Sweeps a moving circle in 2D toward a fixed point and finds how far along the move it first
+ * touches the point.
+ *
+ * @param x1 Circle start x.
+ * @param y1 Circle start y.
+ * @param r Circle radius.
+ * @param dx Move direction x. The caller normalizes it.
+ * @param dy Move direction y. The caller normalizes it.
+ * @param px Point x.
+ * @param py Point y.
+ * @param norm Receives the unit contact normal when there is a hit.
+ * @return Distance along the move to the contact, or a large value when the circle misses.
+ * @note Quirk: local sqrt.s and mtc1 macros emit the R5900 encodings.
+ */
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm) {
     register float ex __asm__("$f2") = px - x1;
     register float ey __asm__("$f18") = py - y1;
@@ -113,6 +128,24 @@ __asm__(".macro sqrt.s destination, source\n"
         ".ifc \\destination,$f1\n.word 0x44800800\n.endif\n"
         ".ifc \\destination,$f2\n.word 0x44801000\n.endif\n"
         ".endm");
+/**
+ * Sweeps a moving circle in 2D against a wall segment and finds how far along the move it first
+ * touches the wall.
+ *
+ * @param x Circle start x.
+ * @param y Circle start y.
+ * @param r Circle radius.
+ * @param dx Move vector x.
+ * @param dy Move vector y.
+ * @param ax Wall start x.
+ * @param ay Wall start y.
+ * @param bx Wall end x.
+ * @param by Wall end y.
+ * @param norm Receives the contact normal when there is a hit.
+ * @return Fraction of the move up to the contact, or 2 when there is no hit. Back facing walls and
+ *     zero moves count as no hit.
+ * @note Quirk: end points are tested through hittestMoveCircleToPoint.
+ */
 float hittestMoveCircleToLine(float x, float y, float r, float dx, float dy, float ax, float ay,
         float bx, float by, float *norm) {
     float len = sqrtf(dx * dx + dy * dy);
@@ -196,6 +229,21 @@ __asm__(".macro sqrt.s destination, source\n"
         ".macro mtc1 source, destination\n"
         ".word 0x44800800\n"
         ".endm");
+/**
+ * Sweeps a moving circle against a fixed circle by growing the point test radius to the sum of
+ * both radii.
+ *
+ * @param x Circle start x.
+ * @param y Circle start y.
+ * @param radius Moving circle radius.
+ * @param dx Move vector x.
+ * @param dy Move vector y.
+ * @param otherX Fixed circle x.
+ * @param otherY Fixed circle y.
+ * @param otherRadius Fixed circle radius.
+ * @param normal Receives the contact normal.
+ * @return Fraction of the move up to the contact, or 1 when there is no hit.
+ */
 float hittestMoveCircleToCircle(float x, float y, float radius, float dx,
         float dy, float otherX, float otherY, float otherRadius, float *normal) {
     float inverseLength = 1.0f / sqrtf(dx * dx + dy * dy);
@@ -212,6 +260,15 @@ float hittestMoveCircleToCircle(float x, float y, float radius, float dx,
 }
 __asm__(".purgem mtc1\n.purgem sqrt.s");
 
+/**
+ * Tests whether two axis aligned boxes overlap.
+ *
+ * @param min1 Minimum corner of the first box.
+ * @param max1 Maximum corner of the first box.
+ * @param min2 Minimum corner of the second box.
+ * @param max2 Maximum corner of the second box.
+ * @return 1 when the boxes overlap, 0 when they do not.
+ */
 int hittestBoxBox(float *min1, float *max1, float *min2, float *max2) {
     if (min1[0] > max2[0] || max1[0] < min2[0] ||
         min1[1] > max2[1] || max1[1] < min2[1] ||
@@ -221,6 +278,16 @@ int hittestBoxBox(float *min1, float *max1, float *min2, float *max2) {
     return 1;
 }
 
+/**
+ * Tests a ray against an axis aligned box with the slab method.
+ *
+ * @param origin Ray start.
+ * @param direction Ray direction.
+ * @param min Minimum corner of the box.
+ * @param max Maximum corner of the box.
+ * @return Nonzero when the ray hits the box.
+ * @note Quirk: pinned float registers keep the original instruction order.
+ */
 int hittestLineBox(float *origin, float *direction, float *min, float *max) {
     register float dx __asm__("$f7");
     register float lx __asm__("$f3");
@@ -369,6 +436,19 @@ fail:
         return 1;
     }
 }
+/**
+ * Tests a ray against a triangle. It finds the plane hit and checks that the hit lies inside the
+ * three edges.
+ *
+ * @param origin Ray start.
+ * @param dir Ray direction.
+ * @param triA First triangle vertex.
+ * @param triB Second triangle vertex.
+ * @param triC Third triangle vertex.
+ * @param hitOut Receives the hit point.
+ * @param normalOut Receives the triangle normal.
+ * @return 1 on a hit, 0 otherwise. Rays parallel to the plane never hit.
+ */
 int hittestLineTri(float *origin, float *dir, float *triA, float *triB, float *triC, float *hitOut, float *normalOut) {
     float e[3];
     float w[3];
@@ -441,6 +521,19 @@ int hittestLineTri(float *origin, float *dir, float *triA, float *triB, float *t
     }
     return 1;
 }
+/**
+ * Tests a ray against a convex polygon with a given plane normal. Only front facing hits count.
+ *
+ * @param origin Ray start.
+ * @param dir Ray direction.
+ * @param verts Vertex array.
+ * @param indices Vertex indices around the polygon.
+ * @param count Number of indices.
+ * @param n Polygon plane normal.
+ * @param hitOut Receives the hit point.
+ * @param normalOut Receives the normal.
+ * @return 1 on a hit, 0 otherwise.
+ */
 int hittestLinePoly(float *origin, float *dir, float verts[][3], unsigned char *indices,
         int count, float *n, float *hitOut, float *normalOut) {
     float e[3];
@@ -525,6 +618,25 @@ __asm__(".macro sqrt.s destination, source\n"
         ".macro mtc1 source, destination\n"
         ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
         ".endm");
+/**
+ * Tests a ray against an upright cylinder and gives the hit point and normal.
+ *
+ * @param hit Receives the hit point.
+ * @param normal Receives the surface normal.
+ * @param cx Cylinder center x.
+ * @param cy0 Cylinder base y.
+ * @param cz Cylinder center z.
+ * @param r Cylinder radius.
+ * @param h0 Cylinder height.
+ * @param dx0 Ray direction x.
+ * @param dy0 Ray direction y.
+ * @param dz0 Ray direction z.
+ * @param px0 Ray start x.
+ * @param py0 Ray start y.
+ * @param pz0 Ray start z.
+ * @return Nonzero on a hit.
+ * @note Quirk: heavy register pinning keeps the original code.
+ */
 int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, float r, float h0,
         float dx0, float dy0, float dz0, float px0, float py0, float pz0) {
     register float dx __asm__("$f23") = dx0;
@@ -664,6 +776,18 @@ __asm__(".macro sqrt.s destination, source\n"
         ".ifc \\destination,$f22\n.word 0x4481b000\n.endif\n"
         ".endif\n"
         ".endm");
+/**
+ * Tests a ray against a capped cylinder between two end points.
+ *
+ * @param origin Ray start.
+ * @param dir Ray direction.
+ * @param p0 First axis end point.
+ * @param p1 Second axis end point.
+ * @param radiusSquared Squared cylinder radius.
+ * @param intersection Receives the hit point. May be null.
+ * @param normal Receives the surface normal. May be null.
+ * @return Nonzero on a hit.
+ */
 int HitTestLineCylinder(const float origin[3], const float dir[3], const float p0[3], const float p1[3],
         float radiusSquared, float intersection[3], float normal[3]) {
     float rc[3];
@@ -1001,6 +1125,18 @@ __asm__(".purgem sqrt.s\n.purgem mtc1");
 __asm__(".macro sqrt.s destination, source\n"
         ".word 0x460c0104\n"
         ".endm");
+/**
+ * Tests a ray against a sphere. It solves the quadratic and returns the first hit.
+ *
+ * @param origin Ray start.
+ * @param direction Unit ray direction.
+ * @param center Sphere center.
+ * @param radiusSquared Squared sphere radius.
+ * @param intersection Receives the hit point. May be null.
+ * @param normal Receives the surface normal. May be null.
+ * @return Nonzero on a hit.
+ * @note Quirk: the square root has two delay slots in front of it.
+ */
 int HitTestLineSphere(const float origin[3], const float direction[3], const float center[3],
         float radiusSquared, float intersection[3], float normal[3]) {
     float offset[3];
@@ -1042,6 +1178,17 @@ int HitTestLineSphere(const float origin[3], const float direction[3], const flo
     return 0;
 }
 __asm__(".purgem sqrt.s");
+/**
+ * Tests a ray against an axis aligned box with the candidate plane method.
+ *
+ * @param origin Ray start.
+ * @param dir Ray direction.
+ * @param minB Minimum corner of the box.
+ * @param maxB Maximum corner of the box.
+ * @param coord Receives the hit point. May be null.
+ * @param norm Receives the face normal. May be null.
+ * @return Nonzero on a hit. A start inside the box hits at the origin.
+ */
 int HitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *coord, float *norm) {
     int inside = 1;
     int quadrant[3];
@@ -1104,6 +1251,15 @@ int HitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *c
     return 1;
 }
 
+/**
+ * Finds the squared distance from a point to an infinite line.
+ *
+ * @param pt Point.
+ * @param lp Point on the line.
+ * @param ld Unit direction of the line.
+ * @param closest Receives the closest point on the line. May be null.
+ * @return Squared distance.
+ */
 float HitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *closest) {
     float diff[3];
     float proj[3];
@@ -1126,6 +1282,15 @@ float HitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *
     return diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2];
 }
 
+/**
+ * Finds the squared distance from a point to a segment, clamped to the end points.
+ *
+ * @param point Point.
+ * @param start Segment start.
+ * @param end Segment end.
+ * @param closest Receives the closest point on the segment.
+ * @return Squared distance.
+ */
 float HitTestDistancePointToLineSegmentSquared(const float point[3],
         const float start[3], const float end[3], float closest[3]) {
     float offset[3];
@@ -1175,6 +1340,18 @@ __asm__(".macro mtc1 source, destination\n"
         ".ifc \\destination,$f2\n.word 0x44801000\n.endif\n"
         ".ifc \\destination,$f3\n.word 0x44801800\n.endif\n"
         ".endm");
+/**
+ * Finds the closest approach between a segment and a plane. A segment that crosses the plane has
+ * distance zero.
+ *
+ * @param start Segment start.
+ * @param end Segment end.
+ * @param planePoint Point on the plane.
+ * @param normal Plane normal.
+ * @param segmentHit Receives the point on the segment.
+ * @param planeHit Receives the point on the plane.
+ * @return The distance between the two points.
+ */
 float HitTestDistanceLineSegmentToPlane(const float start[3], const float end[3],
         const float planePoint[3], const float normal[3], float segmentHit[3],
         float planeHit[3]) {
@@ -1376,6 +1553,17 @@ __asm__(".macro mtc1 source, destination\n"
         ".ifc \\source\\destination,$1$f30\n.word 0x4481f000\n.endif\n"
         ".ifc \\source\\destination,$1$f31\n.word 0x4481f800\n.endif\n"
         ".endm");
+/**
+ * Finds the squared distance between two segments and the closest point on each.
+ *
+ * @param p0 First segment start.
+ * @param p1 First segment end.
+ * @param q0 Second segment start.
+ * @param q1 Second segment end.
+ * @param segP0 Receives the closest point on the first segment.
+ * @param segP1 Receives the closest point on the second segment.
+ * @return Squared distance.
+ */
 float HitTestDistanceLineSegmentToLineSegmentSquared(const float p0[3], const float p1[3],
         const float q0[3], const float q1[3], float segP0[3], float segP1[3]) {
     float diff[3];

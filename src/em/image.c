@@ -43,6 +43,13 @@ static unsigned char *bigbuffer = 0;
 static unsigned char *downloadbuffer = 0;
 static unsigned char palettebuffer[1024];
 
+/**
+ * Reorders a 256 color palette into the CSM1 layout by swapping the middle two groups of eight
+ * colors in each block.
+ *
+ * @param src Source palette.
+ * @param dst Destination palette.
+ */
 void MakeCSM1Palette(unsigned int *src, unsigned int *dst) {
     int i = 0;
     int j;
@@ -64,6 +71,13 @@ void MakeCSM1Palette(unsigned int *src, unsigned int *dst) {
     } while (i < 256);
 }
 
+/**
+ * Skips the text header of an image after three newlines.
+ *
+ * @param p Start of the header.
+ * @return Pointer to the first raw data byte, or the end of the first 32 bytes when fewer lines
+ *     are found.
+ */
 unsigned char *FindRawData(unsigned char *p) {
     int n = 0;
     if (p < bigbuffer + 32) {
@@ -77,6 +91,16 @@ unsigned char *FindRawData(unsigned char *p) {
     return p;
 }
 
+/**
+ * Parses a text header image and copies its pixels into the download buffer. Palette images get a
+ * CSM1 palette and mip images are padded per level.
+ *
+ * @param filename File name. Not used.
+ * @param img Image record to fill.
+ * @param fmt Format code from GetFormat, 2 and 4 for plain, 5 for 8 bit paletted, 6 for mipped and
+ *     7 for mipped paletted.
+ * @note Quirk: an empty asm statement clobbers saved registers to match the original codegen.
+ */
 void OpenXPM(char *filename, Image *img, int fmt) {
 	char kind;
 	int maxval, colors, bytes;
@@ -154,6 +178,15 @@ void OpenXPM(char *filename, Image *img, int fmt) {
 	}
 }
 
+/**
+ * Reads one row of one channel from an SGI image. Run length rows are decoded and plain rows are
+ * copied.
+ *
+ * @param hdr Parsed image header.
+ * @param dst Receives the row bytes.
+ * @param y Row number.
+ * @param z Channel number.
+ */
 void RGBGetRow(RGBHeader *hdr, unsigned char *dst, int y, int z) {
 	if ((hdr->type & 0xff00) == 256) {
 		int idx = y + z * hdr->ysize;
@@ -184,6 +217,14 @@ void RGBGetRow(RGBHeader *hdr, unsigned char *dst, int y, int z) {
 	}
 }
 
+/**
+ * Parses an SGI image and converts it to 4 byte pixels in the download buffer. Rows are padded to
+ * a power of two width.
+ *
+ * @param filename File name. Not used.
+ * @param img Image record to fill.
+ * @note Quirk: exits when allocation fails or the result would exceed 64 KiB.
+ */
 void OpenRGB(char *filename, Image *img) {
 	RGBHeader h;
 	int i, y, z;
@@ -260,6 +301,12 @@ void OpenRGB(char *filename, Image *img) {
 }
 
 
+/**
+ * Identifies an image format from its first 16 bits.
+ *
+ * @param hdr Start of the file.
+ * @return 1 for SGI, 2 to 7 for the text header formats and 0 when unknown.
+ */
 int GetFormat(unsigned short *hdr) {
 	if (*hdr == 474 || *hdr == 0xda01) {
 		return 1;
@@ -282,6 +329,12 @@ int GetFormat(unsigned short *hdr) {
 	}
 }
 
+/**
+ * Loads an image file into the scratch buffer and identifies its format.
+ *
+ * @param filename File name.
+ * @return Format code from GetFormat.
+ */
 int ImageGetDetails(char *filename) {
 	bigbuffer = scratchbuffer;
 	downloadbuffer = scratchbuffer + 0x10480;
@@ -289,6 +342,12 @@ int ImageGetDetails(char *filename) {
 	return GetFormat((unsigned short *)bigbuffer);
 }
 
+/**
+ * Loads an image file and decodes it into the download buffer. Exits on an unknown format.
+ *
+ * @param filename File name.
+ * @param img Image record to fill.
+ */
 void ImageLoad(char *filename, Image *img) {
 	int fmt = ImageGetDetails(filename);
 	*(int *)img = 0;
@@ -312,6 +371,12 @@ void ImageLoad(char *filename, Image *img) {
 	}
 }
 
+/**
+ * Copies an image from memory into the scratch buffer and identifies its format.
+ *
+ * @param data Image data in memory.
+ * @return Format code from GetFormat.
+ */
 int ImageGetDetailsFromMem(void *data) {
 	bigbuffer = scratchbuffer;
 	downloadbuffer = scratchbuffer + 0x10480;
@@ -319,6 +384,12 @@ int ImageGetDetailsFromMem(void *data) {
 	return GetFormat((unsigned short *)bigbuffer);
 }
 
+/**
+ * Decodes an image held in memory into the download buffer. Exits on an unknown format.
+ *
+ * @param data Image data in memory.
+ * @param img Image record to fill.
+ */
 void ImageLoadFromMem(void *data, Image *img) {
 	int fmt = ImageGetDetailsFromMem(data);
 	*(int *)img = 0;

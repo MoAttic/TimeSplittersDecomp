@@ -38,6 +38,11 @@ int ipviewzb[4] __attribute__((section(".data"))) = {0};
 
 extern void ipFishEye(float p1, float p2);
 
+/**
+ * Points texture state at a screen buffer page so it can be sampled.
+ *
+ * @param page Screen page index.
+ */
 void ipSetScreenAsTexture(int page)
 {
 	unsigned int *p = (unsigned int *)memdbAlloc(112);
@@ -82,21 +87,33 @@ void ipSetScreenAsTexture(int page)
 	*p = 0;
 }
 
+/**
+ * Uses the current screen buffer as the texture.
+ */
 void ipSetCurScreenAsTexture(void)
 {
 	ipSetScreenAsTexture((lastfrbuf & 1) ? 0 : 40);
 }
 
+/**
+ * Uses the previous frame screen buffer as the texture.
+ */
 void ipSetLastScreenAsTexture(void)
 {
 	ipSetScreenAsTexture((lastfrbuf & 1) ? 40 : 0);
 }
 
+/**
+ * Uses the depth buffer as the texture.
+ */
 void ipSetZBAsTexture(void)
 {
 	ipSetScreenAsTexture(80);
 }
 
+/**
+ * Applies a defocus blur by drawing the screen over itself.
+ */
 void ipDefocus(void)
 {
 	int i = 0;
@@ -118,6 +135,11 @@ void ipDefocus(void)
 	} while (i >= 0);
 }
 
+/**
+ * Applies a motion blur by blending the previous frame over the screen.
+ *
+ * @param alpha Blend alpha of the old frame.
+ */
 void ipMotionBlur(int alpha)
 {
 	unsigned int a = alpha & 0xff;
@@ -133,6 +155,9 @@ void ipMotionBlur(int alpha)
 
 void ipSetZBAsTexture(void);
 
+/**
+ * Draws the depth buffer to the screen for debugging.
+ */
 void ipViewZB(void)
 {
 	int y;

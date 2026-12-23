@@ -21,16 +21,25 @@ const int cartridge_types[4] __asm__("cartridge_table") __attribute__((section("
 static const double rodata_001 __attribute__((section(".rodata.p1"))) = 0.01;
 extern const int cartridge_table[5];
 static const double rodata_pad __attribute__((section(".rodata.p1"))) = 0.0;
+/**
+ * Clears the cartridge group.
+ */
 void cartridgesRestart(void)
 {
 	memset(cartridge_groups, 0, sizeof(CartridgeGroup));
 }
 
+/**
+ * Resets the cartridge module, the same as a restart.
+ */
 void cartridgesReset(void)
 {
 	cartridgesRestart();
 }
 
+/**
+ * Deletes the prop of every live cartridge.
+ */
 void cartridgesEnd(void)
 {
 	int i, j;
@@ -53,6 +62,22 @@ CartridgeProp *propNew(int, float, float, float, float);
 void matrixVecRotAligned(float *, float *);
 unsigned int newrnd(void);
 int getPropViewportDrawFlags(void);
+/**
+ * Spawns an ejected shell casing for a shot. It uses the first person view data for the local
+ * player and the hand data for a remote one. When the ring of 10 is full the oldest casing is
+ * dropped. The velocity comes from the barrel direction, a random scatter and the motion of the
+ * shooter.
+ *
+ * @param player Player index. Selects the viewport draw flags.
+ * @param remote Nonzero for a character seen by other players.
+ * @param type Casing model type. Unknown types spawn nothing.
+ * @param hand Hand data with the barrel points.
+ * @param view First person view data.
+ * @param gun Gun data with spread and scale.
+ * @param chr Character data that holds the owner prop.
+ * @note Quirk: register pins keep the original codegen. The type table is also read through a
+ *     linked offset.
+ */
 void addCartridge(int player, int remote, int type, CaseHand *hand, CaseView *view, CaseGun *gun,
                   CaseChr *chr) {
     float velocity[4], scatter[4], delta[4];
@@ -210,6 +235,13 @@ __asm__(".macro li.d dst, value\n"
         "ld \\dst,%lo(cartridge_table+16)($1)\n"
         ".set pop\n.endm");
 
+/**
+ * Moves every live casing each frame. It applies gravity, bounces off the floor height, damps the
+ * sideways speed, spins the model and removes casings older than 100 frames.
+ *
+ * @note Quirk: the EU build uses stronger gravity and a faster spin, and an asm macro loads the
+ *     rest threshold from the type table.
+ */
 void cartridgesTick(void) {
     int i, j, k;
     for (i = 0; i < 1; i++) {

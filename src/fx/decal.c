@@ -40,6 +40,9 @@ __asm__(".include \"asm/data/fx/decal.c.0/rodata.0000_0228.s\"");
 __asm__(".include \"asm/data/fx/decal.c.0/sdata.s\"");
 __asm__(".include \"asm/data/fx/decal.c.0/bss.s\"");
 
+/**
+ * Preloads the textures used by decals.
+ */
 void decalPreload(void) {
     int i;
     for (i = 0; i < 12; i++) {
@@ -53,6 +56,9 @@ extern int s_NextDecal[];
 extern int s_DecalCreateListRead;
 extern int s_DecalCreateListWrite;
 DecalTexName *preloadGetTexName(char *name);
+/**
+ * Restarts the decal system and clears all decal slots and draw lists.
+ */
 void decalRestart(void) {
     int i;
     s_MovingPropRoom = bgNumRooms;
@@ -102,6 +108,11 @@ void decalRestart(void) {
     s_DecalCreateListWrite = 0;
 }
 #ifdef VERSION_US_1_1
+/**
+ * Resets the decal system for a new level.
+ *
+ * @note Quirk: two build variants exist and both share this name.
+ */
 void decalReset(void) {
     s_Decals = memAlloc(500 * sizeof(Decal), 1);
     memset(s_Decals, 0, 500 * sizeof(Decal));
@@ -110,6 +121,11 @@ void decalReset(void) {
 #else
 extern int lvnumplayers;
 
+/**
+ * Resets the decal system for a new level.
+ *
+ * @note Quirk: two build variants exist and both share this name.
+ */
 void decalReset(void) {
     register unsigned int bytes __asm__("$2");
     switch (lvnumplayers) {
@@ -125,6 +141,9 @@ void decalReset(void) {
     decalRestart();
 }
 #endif
+/**
+ * Ends the decal system.
+ */
 void decalEnd(void) {
     if (!restart) {
         s_Decals = 0;
@@ -220,6 +239,19 @@ __asm__(".macro div.s scale:vararg\n.purgem div.s; div.s \\scale\n"
         ".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n");
 #undef DECAL_PIN
 
+/**
+ * Clips a decal to a surface polygon and stores the clipped shape.
+ *
+ * @param d Decal being built.
+ * @param normal Surface normal.
+ * @param u First projection axis.
+ * @param v Second projection axis.
+ * @param vertices Polygon vertices.
+ * @param indices Vertex indices of the polygon.
+ * @param count Number of indices.
+ * @param edges Polygon edge data.
+ * @return Nonzero when the decal has visible area left.
+ */
 int decalClipToPoly(Decal *d, float *normal, int u, int v, Point *vertices, u8 *indices, int count, Edge *edges) {
     Point buffer[2][8], us[2], vs[2], plane, side, offset, delta;
     Point *in = buffer[0], *out = buffer[1];
@@ -332,11 +364,23 @@ __asm__(".purgem decalOrigin\n.purgem decalAxis");
 #undef INTERSECTION
 #undef RECORD_EDGE
 
+/**
+ * Gets the room a prop sits in for decal purposes.
+ *
+ * @param p Prop room data.
+ * @return The room index.
+ */
 int decalGetRoomFromProp(PropRoom *p) {
     return (p->type == 256) ? s_MovingPropRoom : p->room;
 }
 
 #ifndef VERSION_US_1_1
+/**
+ * Links a decal into the draw list of a room.
+ *
+ * @param d Decal to add.
+ * @param room Room index.
+ */
 void decalAddToDrawList(Decal *d, int room) {
     int group = room / 8;
     int start = group * s_DecalsToGroup;
@@ -353,6 +397,12 @@ void decalAddToDrawList(Decal *d, int room) {
         d->alpha = age <= 10 ? age * 0.1f : 1.0f;
     }
 }
+/**
+ * Unlinks a decal from its room draw list.
+ *
+ * @param d Decal to remove.
+ * @return Nonzero when the decal was found and removed.
+ */
 int decalRemoveFromDrawList(Decal *d) {
     if (d->next == 0 && d->prev == 0) {
         if (d->unkd0 > 0 && s_pDecalDrawList[d->unkd0] == d) {
@@ -389,6 +439,26 @@ void matrixVecMul(float *, float *);
         uv[i][0] = d->uv[i][0] = (u == a || u == b) ? 0.0f : 1.0f;                                             \
         uv[i][1] = d->uv[i][1] = (v == a || v == b) ? 0.0f : 1.0f;                                             \
     }
+/**
+ * Allocates a decal slot and fills it from the clipped polygon. Reuses the oldest slot when none
+ * is free.
+ *
+ * @param tex Texture index.
+ * @param u First projection axis.
+ * @param v Second projection axis.
+ * @param scale Decal size scale.
+ * @param colour Packed colour.
+ * @param prop Prop the decal sticks to, or null.
+ * @param part Prop part index.
+ * @param room Room index.
+ * @param pos Impact position.
+ * @param normal Surface normal.
+ * @param vertices Surface polygon vertices.
+ * @param indices Vertex indices.
+ * @param count Number of indices.
+ * @param edges Polygon edge data.
+ * @return The decal index.
+ */
 int decalAddNewDecal(int tex, int u, int v, float scale, int colour, DecalProp *prop, int part, int room,
                      float *pos, float *normal, Point *vertices, u8 *indices, int count, Edge *edges) {
     int invalid = -1;
@@ -502,6 +572,14 @@ int decalAddNewDecal(int tex, int u, int v, float scale, int colour, DecalProp *
 
 int bgLineTest(int, const float *, const float *, int, float *, float *, int *, int, void *, int *);
 
+/**
+ * Creates a decal of a kind at a hit point by finding the surface polygon under it.
+ *
+ * @param kind Decal kind.
+ * @param prop Prop that was hit, or null for world.
+ * @param pos Impact position.
+ * @param normal Surface normal.
+ */
 void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal)
 {
     float start[3], delta[3];
@@ -600,6 +678,15 @@ finish##axis: \
     } \
 } while (0)
 
+/**
+ * Creates a decal of a kind in a room.
+ *
+ * @param kind Decal kind.
+ * @param room Room index.
+ * @param prop Prop that was hit, or null.
+ * @param pos Impact position.
+ * @param normal Surface normal.
+ */
 void decalNewDecal(int kind, int room, DecalProp *prop, float *pos, float *normal)
 {
     float delta[3], point[3], direction[3];
@@ -646,6 +733,14 @@ void decalNewDecal(int kind, int room, DecalProp *prop, float *pos, float *norma
 unsigned int newrnd(void);
 extern int unlockedcheats, selectedcheats, allowedcheats;
 
+/**
+ * Looks up texture, scale and colour for a bullet hole type.
+ *
+ * @param type Bullet decal type.
+ * @param tex Receives the texture index.
+ * @param scale Receives the scale.
+ * @param col Receives the packed colour.
+ */
 void decalGetBulletTexScaleCol(int type, int *tex, float *scale, int *col) {
     switch (type) {
     case 2: case 3: case 4: default:
@@ -682,6 +777,17 @@ void decalGetBulletTexScaleCol(int type, int *tex, float *scale, int *col) {
     }
 }
 
+/**
+ * Creates a glass crack decal.
+ *
+ * @param type Glass decal type.
+ * @param room Room index.
+ * @param pos Impact position.
+ * @param normal Surface normal.
+ * @param vertices Pane vertices.
+ * @param count Number of vertices.
+ * @return The decal index.
+ */
 int decalNewGlassDecal(int type, int room, float *pos, float *normal, Point *vertices, int count) {
     int tex = newrnd() % 5 + 5;
     int a = newrnd() % 4;
@@ -710,6 +816,12 @@ __asm__(".include \"asm/data/fx/decal.c.0/rodata.02e2_02f0.s\"");
 #ifdef VERSION_US_1_1
 /* With an int return type $2 stays live at the return, and the compiler no longer fills the delay slot as the
    program does. */
+/**
+ * Removes one decal by index and frees its slot.
+ *
+ * @param idx Decal index.
+ * @note Quirk: two build variants exist and one returns a value.
+ */
 void decalRemoveDecal(int idx) {
     if (idx >= 0) {
         s_Decals[idx].room = -1;
@@ -717,6 +829,13 @@ void decalRemoveDecal(int idx) {
 }
 #else
 /* Return type unconfirmed, see decalRemoveFromDrawList. */
+/**
+ * Removes one decal by index and frees its slot.
+ *
+ * @param idx Decal index.
+ * @return Result of removing the decal from the draw list.
+ * @note Quirk: two build variants exist and one returns a value.
+ */
 int decalRemoveDecal(int idx) {
     if (idx < s_MaxNumDecals && idx >= 0) {
         s_Decals[idx].room = -1;
@@ -724,6 +843,11 @@ int decalRemoveDecal(int idx) {
     }
 }
 #endif
+/**
+ * Removes every decal attached to a prop.
+ *
+ * @param p Prop whose decals go.
+ */
 void decalRemoveDecalsFromProp(void *p) {
     int i;
 #ifdef VERSION_US_1_1
@@ -747,6 +871,12 @@ void decalRemoveDecalsFromProp(void *p) {
     }
 }
 
+/**
+ * Sets how opaque a decal draws.
+ *
+ * @param idx Decal index.
+ * @param alpha Alpha scale.
+ */
 void decalSetAlphaScale(int idx, float alpha) {
 #ifdef VERSION_US_1_1
     s_Decals[idx].alpha = alpha;
@@ -787,6 +917,9 @@ typedef struct {
 
 /* Pair the loop temporaries with their original frame slots. */
 DECAL_SLOTS(DECAL_SLOT(728, 732) DECAL_SLOT(732, 728));
+/**
+ * Ticks all decals each frame. Fades timed decals and frees expired ones.
+ */
 void decalTick(void) {
     Edge edges[8];
     DecalHit hits[10];
@@ -1002,6 +1135,12 @@ void matrixVec3Mul4Aligned(float *, float *, float *);
 void dlSelectTextureKick(int);
 void *memdbAlloc(int);
 
+/**
+ * Keeps a block of memory referenced so the compiler does not drop or reorder it.
+ *
+ * @param addr Address of the block.
+ * @param count Number of items.
+ */
 static __inline__ void decalRef(void *addr, int count)
 {
     gfxtag->id = 48;
@@ -1016,6 +1155,12 @@ static __inline__ void decalRef(void *addr, int count)
 #define DECAL_Y 30976
 #endif
 #define DECAL_ABS(x) ((x) >= 0 ? (x) : -(x))
+/**
+ * Draws one decal as a textured polygon.
+ *
+ * @param d Decal to draw.
+ * @param alpha Alpha scale for the draw.
+ */
 void decalDraw(Decal *d, float alpha)
 {
     float clip[8][4];
@@ -1169,6 +1314,12 @@ void decalDraw(Decal *d, float alpha)
 #undef DECAL_Y
 
 #ifdef VERSION_US_1_1
+/**
+ * Draws all decals of a room.
+ *
+ * @param room Room index.
+ * @note Quirk: two build variants exist and share this name.
+ */
 void decalGfx(int room) {
     int group = room / 8;
     int base = group * s_DecalsToGroup;
@@ -1193,6 +1344,12 @@ void decalGfx(int room) {
     dlSetZB(zb);
 }
 #else
+/**
+ * Draws all decals of a room.
+ *
+ * @param room Room index.
+ * @note Quirk: two build variants exist and share this name.
+ */
 void decalGfx(int room) {
     int zb = dlSetZB(2);
     Decal *decal;
@@ -1212,6 +1369,11 @@ void decalGfx(int room) {
 #endif
 
 #ifdef VERSION_US_1_1
+/**
+ * Draws decals attached to moving props.
+ *
+ * @note Quirk: two build variants exist and share this name.
+ */
 void decalGfxMoving(void) {
     int group = s_MovingPropRoom / 8;
     int base = group * s_DecalsToGroup;
@@ -1236,6 +1398,11 @@ void decalGfxMoving(void) {
     dlSetZB(zb);
 }
 #else
+/**
+ * Draws decals attached to moving props.
+ *
+ * @note Quirk: two build variants exist and share this name.
+ */
 void decalGfxMoving(void) {
     int zb = dlSetZB(2);
     Decal *d;

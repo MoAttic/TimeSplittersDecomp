@@ -64,6 +64,11 @@ __asm__(".include \"asm/data/em/em.c.0/sdata.0008_000c.s\"");
 
 short texids[5008] __attribute__((section(".bss")));
 
+/**
+ * Clears the texture records, page map and flags of a texture buffer and resets its id allocator.
+ *
+ * @param idx Texture buffer index.
+ */
 void emResetTexBuffer(int idx) {
     TexBuf *tb = &texbuf[idx];
     memset(tb->texs, 0, tb->maxtex * 40);
@@ -72,6 +77,15 @@ void emResetTexBuffer(int idx) {
     tb->nextid = tb->maxtex - 1;
 }
 
+/**
+ * Sets up a texture buffer that covers a range of GS pages and allocates its command and texture
+ * record memory.
+ *
+ * @param idx Texture buffer index.
+ * @param start First GS page of the buffer.
+ * @param count Number of GS pages.
+ * @param maxtex Maximum number of textures.
+ */
 void emCreateTexBuffer(int idx, int start, int count, int maxtex) {
     TexBuf *tb = &texbuf[idx];
     tb->start = start;
@@ -82,14 +96,26 @@ void emCreateTexBuffer(int idx, int start, int count, int maxtex) {
     emResetTexBuffer(idx);
 }
 
+/**
+ * Makes a texture buffer the current one.
+ *
+ * @param idx Texture buffer index.
+ */
 void emSelectTexBuffer(int idx) {
     thistexbuf = &texbuf[idx];
 }
 
+/**
+ * Restarts the module by selecting texture buffer 0.
+ */
 void emRestart(void) {
     emSelectTexBuffer(0);
 }
 
+/**
+ * Clears the texture id table and creates the texture buffers. The level with number 102 uses five
+ * small buffers and every other level uses one large buffer.
+ */
 void emReset(void) {
     int i;
     for (i = 0; i < 5000; i++) {
@@ -109,6 +135,11 @@ void emReset(void) {
 
 __asm__("\t.p2align 3\n");
 
+/**
+ * Counts used texture pages. The printing code is gone, so only the loops remain.
+ *
+ * @note Quirk: inline asm keeps a conditional flag test that matches the original code.
+ */
 void emPrintStats(void) {
     int i;
     int count = 0;
@@ -136,6 +167,16 @@ void emPrintStats(void) {
     }
 }
 
+/**
+ * Finds GS memory for a texture or a palette in the current buffer and writes the address into the
+ * texture record.
+ *
+ * @param tex Texture record as an int array. Index 4 gets the texture address and index 6 gets the
+ *     palette address.
+ * @param palette Nonzero to place a palette, zero to place pixel data.
+ * @param unused Not used.
+ * @return 1 when a place was found or the size is unsupported, 0 when no page is free.
+ */
 int emGetNextPos(int *tex, int palette, int unused) {
     int i, j, k;
 
@@ -228,6 +269,12 @@ int emGetNextPos(int *tex, int palette, int unused) {
     }
 }
 
+/**
+ * Computes the GS buffer width in 64 pixel units for a texture.
+ *
+ * @param tex Texture record as an int array. Index 1 is the width.
+ * @return The buffer width, at least 1 or 2 for small textures with the paletted flag.
+ */
 int GSBufferWidth(int *tex) {
     int w = tex[1];
     int res;
@@ -249,6 +296,14 @@ __asm__(".include \"asm/data/em/em.c.0/rodata.0000_0080.s\"");
 #define D2_QWC ((volatile u32 *)EE_D2_QWC)
 int scePrintf(const char *fmt, ...);
 
+/**
+ * Starts two DMA transfers on channel 2. The first sends the image load packet and the second
+ * sends the pixel data. Each wait gives up after about 100000 polls.
+ *
+ * @param packet Image load packet.
+ * @param data Pixel data to upload.
+ * @return 0 on success, -1 when the DMA channel times out.
+ */
 int sjeGsExecLoadImage(void *packet, void *data) {
     u32 i = 0;
     while (*D2_CHCR & 0x100) {
@@ -310,6 +365,16 @@ extern int li1, li2;
     *p++ = reg;                                                                                              \
     *p++ = 0
 
+/**
+ * Loads a texture file, uploads each mip level and the palette to GS memory and builds the texture
+ * command packet for the draw list.
+ *
+ * @param id Texture slot in the current buffer.
+ * @param name File name or memory source of the texture.
+ * @param params Option words. Index 1 and 2 are clamp s and t, and index 3 holds flags such as
+ *     0x10000000 to load from memory and 0x20000000 for nearest filtering. May be null.
+ * @note Quirk: register pins and stage markers keep the original codegen.
+ */
 void emLoadTexture(int id, char *name, void *params) {
     int *options = params;
     EmImage level;
@@ -461,12 +526,27 @@ end:
 #undef EM_MIP
 #undef EM_REG
 
+/**
+ * Loads a texture into the next free slot and returns that slot. The name is passed as an address
+ * in an int.
+ *
+ * @param name Address of the file name.
+ * @param texData Address of the option words.
+ * @param outid Receives the texture slot.
+ */
 void emLoadTextureAddr(int name, int texData, int *outid) {
     TexBuf *tb = thistexbuf;
     *outid = tb->nextid--;
     emLoadTexture(*outid, (char *)name, (void *)texData);
 }
 
+/**
+ * Loads a numbered texture from the textures folder unless it is already loaded.
+ *
+ * @param num Texture number.
+ * @param tex Texture option bytes. Byte 12 becomes the slot flags.
+ * @param outid Receives the texture slot. May be null.
+ */
 void emLoadTextureNum(int num, u8 *tex, int *outid) {
     char buf[1008];
     if (texids[num] >= 0) {
@@ -484,6 +564,13 @@ void emLoadTextureNum(int num, u8 *tex, int *outid) {
     }
 }
 
+/**
+ * Loads a texture by file name into the next free slot.
+ *
+ * @param name File name of the texture.
+ * @param tex Option words.
+ * @param outid Receives the texture slot.
+ */
 void emLoadTextureName(char *name, void *tex, int *outid) {
     TexBuf *tb = thistexbuf;
     int id = tb->nextid--;

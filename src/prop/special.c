@@ -107,6 +107,10 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
 __asm__(".include \"asm/data/prop/special.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
 
+/**
+ * Preloads the sixteen water animation textures on the levels that use animated water. Only levels
+ * 2, 21 and 24 queue the textures.
+ */
 void specialPreload(void) {
     int i;
     if (lvlevelnum == 2 || lvlevelnum == 21 || lvlevelnum == 24) {
@@ -115,6 +119,9 @@ void specialPreload(void) {
         }
     }
 }
+/**
+ * Clears the temporary special data slots and the level special count for a level restart.
+ */
 void specialRestart(void) {
     int i;
     for (i = 49; i >= 0; i--) {
@@ -123,11 +130,18 @@ void specialRestart(void) {
     numspecials = 0;
 }
 
+/**
+ * Allocates the level special data block and zeroes it, then restarts the special bookkeeping. The
+ * block holds 25 records of 148 bytes.
+ */
 void specialReset(void) {
     levelspecials = memAlloc(3712, 1);
     memset(levelspecials, 0, 3712);
     specialRestart();
 }
+/**
+ * Drops the level special data pointer at level end unless the level is restarting.
+ */
 void specialEnd(void) {
     if (!restart) {
         levelspecials = 0;
@@ -163,6 +177,20 @@ SpecialDamageFunc pubsignDamage, boatsignDamage, gongDamage, bannerDamage, lante
 #define SPECIAL_OB_FLAGS(p) (*(unsigned short *)((unsigned char *)(p)->ob + 292))
 #define SPECIAL_OB_OVERRIDES(p) (*(void **)((unsigned char *)(p)->ob + 248))
 
+/**
+ * Creates a special prop and gives it a 148 byte data record, then applies the per id setup for
+ * its flags, mode, sounds and damage hook. Props flagged 0x800 take one of 50 temporary slots.
+ * Others take the next of 25 level slots.
+ *
+ * @param id Prop id that picks the special behavior.
+ * @param arg Extra argument stored in the data record.
+ * @param x World x position.
+ * @param y World y position.
+ * @param z World z position.
+ * @param angle Initial angle.
+ * @return The new prop, or 0 when no data slot is free.
+ * @note Quirk: case 276 falls into 277 and case 294 falls into 295 on purpose.
+ */
 SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float angle) {
     SpecialProp *p = propNew(id, x, y, z, angle);
     int *data;
@@ -417,6 +445,11 @@ SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float an
     return p;
 }
 __asm__(".include \"asm/data/prop/special.c.0/rodata.03b8_0478.s\"");
+/**
+ * Releases the temporary data slot of a special prop and deletes the prop.
+ *
+ * @param p Prop to delete. A null pointer is ignored.
+ */
 void specialPropDelete(SpecialProp *p) {
     if (p == 0) {
         return;
@@ -437,6 +470,15 @@ typedef struct {
 extern const WaterParameters waterPeriodTable, waterSpeedTable, waterAmplitudeTable, waterReductionTable;
 extern const WaterParameters waterMinXTable, waterMaxXTable, waterMinZTable, waterMaxZTable;
 
+/**
+ * Prepares the water wave parameters for one water kind and fills the per vertex wave reduction
+ * table. The kind comes from the prop id minus 315. The table is memory allocated once and skipped
+ * on restart.
+ *
+ * @param index Vertex list to use, 0 for the main vertices and 1 for the alternate ones.
+ * @param p Water prop.
+ * @note Quirk: pinned registers and inline asm keep the original instruction order.
+ */
 void vtxlistWaterxyzPre(int index, SpecialProp *p) {
     SpecialObModel *model = p->ob->model;
     WaterPart *part = (WaterPart *)model - model->numparts;
@@ -519,6 +561,16 @@ allocate:
         }
     }
 }
+/**
+ * Writes the animated water surface positions. Each point gets two summed sine waves along x and
+ * z, scaled by the stored reduction value.
+ *
+ * @param source Rest positions.
+ * @param destination Output positions.
+ * @param count Number of points.
+ * @param mode Index of the reduction table to read.
+ * @param p Water prop, unused.
+ */
 void vtxlistWaterxyz(const float source[][3], float destination[][3], int count, int mode, SpecialProp *p) {
     int i;
 
@@ -543,6 +595,14 @@ void vtxlistWaterxyz(const float source[][3], float destination[][3], int count,
 extern float waterOffsets, waterOffsett;
 /* The compatibility pass adds a delay after mfc1 that this cast does not need. */
 __asm__(".macro nop\n.endm");
+/**
+ * Scrolls the water texture coordinates with a small sine wobble and advances the scroll offsets.
+ *
+ * @param source Rest texture coordinates.
+ * @param destination Output texture coordinates.
+ * @param count Number of coordinates.
+ * @note Quirk: the scroll offsets wrap back into the range once they pass -1.
+ */
 void vtxlistWaterst(const float source[][4], float destination[][4], int count) {
     float phase = (float)gameframe * 0.022f * 325.94931f;
     float s = waterOffsets + g_SinTable[(int)(phase + 0.5f) & 2047] * 0.06f;
@@ -586,6 +646,17 @@ void allocateOverridePointers(SpecialProp *p);
 WaterPreloadTexture *preloadGetTexName(const char *name);
 void vtxlistWaterxyzPre(int index, SpecialProp *p);
 
+/**
+ * Creates a water prop, picks its room from its id, loads the water animation textures and builds
+ * the wave tables.
+ *
+ * @param id Water prop id, 315 to 317.
+ * @param x World x position.
+ * @param y World y position.
+ * @param z World z position.
+ * @param angle Initial angle.
+ * @return The new prop.
+ */
 SpecialProp *waterPropNew(int id, float x, float y, float z, float angle) {
     SpecialProp *p = propNew(id, x, y, z, angle);
     char **name;
@@ -624,6 +695,12 @@ void allocateOverrideChunk(SpecialProp *p, int part, int stream, int buffer);
 float (*getOverrideChunk(SpecialProp *p, int part, int stream, int buffer, int *count))[4];
 void vtxlistWaterxyz(const float source[][3], float destination[][3], int count, int mode, SpecialProp *p);
 
+/**
+ * Animates a water prop. It rewrites every part's positions and texture coordinates and cycles the
+ * surface texture every five frames across sixteen textures.
+ *
+ * @param p Water prop.
+ */
 void waterPropTick(SpecialProp *p) {
     SpecialObModel *model = p->ob->model;
     const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
@@ -657,6 +734,12 @@ void waterPropTick(SpecialProp *p) {
     texture = watertexinfo[frameIndex].texture;
     *activeTexture = texture;
 }
+/**
+ * Waves the streamer vertices with three sine terms scaled by each vertex x, offset by a per prop
+ * phase.
+ *
+ * @param p Streamer prop.
+ */
 void streamersPropTick(SpecialProp *p) {
     int *data = p->data;
     SpecialObModel *model = p->ob->model;
@@ -693,6 +776,12 @@ extern float reflectionXAmplitude, reflectionZRate, reflectionZAmplitude;
 
 /* The compatibility pass adds a delay after mfc1 that these casts do not need. */
 __asm__(".macro nop\n.endm");
+/**
+ * Wobbles the reflection vertices in x and z with sine terms driven by the frame counter.
+ *
+ * @param p Reflection prop.
+ * @note Quirk: register pinned asm keeps the original instruction schedule.
+ */
 void reflectionsPropTick(SpecialProp *p) {
     SpecialObModel *model = p->ob->model;
     const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
@@ -766,6 +855,11 @@ void reflectionsPropTick(SpecialProp *p) {
     }
 }
 __asm__(".purgem nop");
+/**
+ * Spins the scanner around x and sets mode 2.
+ *
+ * @param p Scanner prop.
+ */
 void scannerPropTick(SpecialProp *p) {
     p->mode = 2;
     p->rx += updateframesf * 0.5f;
@@ -774,6 +868,11 @@ void scannerPropTick(SpecialProp *p) {
     }
 }
 
+/**
+ * Spins the fan around y at 5 degrees per frame.
+ *
+ * @param p Fan prop.
+ */
 void fanPropTick(SpecialProp *p) {
     p->ry += updateframesf * 5.0f;
     if (p->ry >= 360.0f) {
@@ -781,6 +880,11 @@ void fanPropTick(SpecialProp *p) {
     }
 }
 
+/**
+ * Spins the fan shadow around y at 5 degrees per frame, matching the fan.
+ *
+ * @param p Fan shadow prop.
+ */
 void fanshadowPropTick(SpecialProp *p) {
     p->ry += updateframesf * 5.0f;
     if (p->ry >= 360.0f) {
@@ -788,6 +892,11 @@ void fanshadowPropTick(SpecialProp *p) {
     }
 }
 
+/**
+ * Spins the sci-fi fan around x in the negative direction at 2.5 degrees per frame.
+ *
+ * @param p Sci-fi fan prop.
+ */
 void fanscifiPropTick(SpecialProp *p) {
     p->rx -= updateframesf * 2.5f;
     if (p->rx < 0.0f) {
@@ -795,6 +904,11 @@ void fanscifiPropTick(SpecialProp *p) {
     }
 }
 
+/**
+ * Spins the Chinese level fan around y in the negative direction at 7 degrees per frame.
+ *
+ * @param p Fan prop.
+ */
 void fanChinesePropTick(SpecialProp *p) {
     p->ry -= updateframesf * 7.0f;
     if (p->ry <= 0.0f) {
@@ -802,6 +916,11 @@ void fanChinesePropTick(SpecialProp *p) {
     }
 }
 
+/**
+ * Spins the first mall fan around z in the negative direction at 4 degrees per frame.
+ *
+ * @param p Mall fan prop.
+ */
 void mallfan1PropTick(SpecialProp *p) {
     p->rz -= updateframesf * 4.0f;
     if (p->rz <= 0.0f) {
@@ -809,6 +928,11 @@ void mallfan1PropTick(SpecialProp *p) {
     }
 }
 
+/**
+ * Spins the second mall fan around z in the negative direction at 10 degrees per frame.
+ *
+ * @param p Mall fan prop.
+ */
 void mallfan2PropTick(SpecialProp *p) {
     p->rz -= updateframesf * 10.0f;
     if (p->rz <= 0.0f) {
@@ -823,6 +947,10 @@ void getHoursMinutesSeconds(int *hours, int *minutes, int *seconds);
 void matrixRotZ(float *mtx, float radians);
 int soundStartRange(int sound, float *pos, int range, float dist);
 
+/**
+ * Reads the wall clock and stores hours, minutes and seconds along with the hand angles in
+ * radians.
+ */
 void calculateClockTime(void) {
     int hours, minutes, seconds;
     float hoursDegrees, minutesDegrees, secondsDegrees;
@@ -839,6 +967,12 @@ void calculateClockTime(void) {
     clockRadMinutes = minutesDegrees * clockPi / 180.0f;
 }
 
+/**
+ * Updates the clock hand matrices from the current time and plays the chime once at the top of
+ * each hour.
+ *
+ * @param p Clock prop.
+ */
 void clockPropTick(SpecialProp *p) {
     if (updateframesi != 0) {
         calculateClockTime();
@@ -859,6 +993,11 @@ void clockPropTick(SpecialProp *p) {
     }
 }
 
+/**
+ * Updates the mall clock hand matrices from the current time and ticks a sound each new second.
+ *
+ * @param p Mall clock prop.
+ */
 static void mallclockPropTick(SpecialProp *p) {
     if (updateframesi != 0) {
         calculateClockTime();
@@ -885,6 +1024,16 @@ void matrixVecRot(float *matrix, float *vector);
 
 /* The original square root uses the R5900 operand encoding. */
 __asm__(".macro sqrt.s destination, source\n.word 0x460c0084\n.endm");
+/**
+ * Turns a hit direction into a swing push factor. It rotates the direction by the prop angles and
+ * measures the angle to an axis.
+ *
+ * @param direction Hit direction vector.
+ * @param axis Swing axis to compare against.
+ * @param angle Prop rotation in degrees.
+ * @return A factor from -1 to 1.
+ * @note Quirk: the sqrt.s macro emits the R5900 encoding.
+ */
 float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, SwingVector *angle) {
     float matrix[16];
     float localDirection[3];
@@ -935,6 +1084,17 @@ __asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00c8.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00c4.s\"");
 #endif
 
+/**
+ * Pushes the pub sign swing when it is hit and plays a hit sound.
+ *
+ * @param p Sign prop.
+ * @param damage Damage dealt.
+ * @param source Attacker, unused.
+ * @param pos Hit position, unused.
+ * @param hitPart Hit part, unused.
+ * @param hitType Hit type, unused.
+ * @param direction Hit direction.
+ */
 void pubsignDamage(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction) {
     SwingVector axis = swingAxisX;
@@ -947,6 +1107,17 @@ void pubsignDamage(SpecialProp *p, float damage, void *source, const float *pos,
     soundStart(34, &p->x);
 }
 
+/**
+ * Pushes the boat sign swing when it is hit.
+ *
+ * @param p Sign prop.
+ * @param damage Damage dealt.
+ * @param source Attacker, unused.
+ * @param pos Hit position, unused.
+ * @param hitPart Hit part, unused.
+ * @param hitType Hit type, unused.
+ * @param direction Hit direction.
+ */
 void boatsignDamage(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction) {
     SwingVector axis = swingAxisX;
@@ -958,6 +1129,17 @@ void boatsignDamage(SpecialProp *p, float damage, void *source, const float *pos
     data[5] += getSwingDirectionMultiplier(direction, &axis, &angle) * damage * 18.0f;
 }
 
+/**
+ * Pushes the gong swing when it is hit and plays the gong sound.
+ *
+ * @param p Gong prop.
+ * @param damage Damage dealt.
+ * @param source Attacker, unused.
+ * @param pos Hit position, unused.
+ * @param hitPart Hit part, unused.
+ * @param hitType Hit type, unused.
+ * @param direction Hit direction.
+ */
 void gongDamage(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction) {
     SwingVector axis = swingAxisX;
@@ -972,6 +1154,17 @@ void gongDamage(SpecialProp *p, float damage, void *source, const float *pos,
 
 extern const SwingVector bannerDamageAngle;
 
+/**
+ * Pushes the banner swing when it is hit. The push reverses when the banner faces the other way.
+ *
+ * @param p Banner prop.
+ * @param damage Damage dealt.
+ * @param source Attacker, unused.
+ * @param pos Hit position, unused.
+ * @param hitPart Hit part, unused.
+ * @param hitType Hit type, unused.
+ * @param direction Hit direction.
+ */
 void bannerDamage(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction) {
     float *data = (float *)p->data;
@@ -991,6 +1184,17 @@ void bannerDamage(SpecialProp *p, float damage, void *source, const float *pos,
     data[5] = impulse;
 }
 
+/**
+ * Pushes the lantern swing on both axes when it is hit.
+ *
+ * @param p Lantern prop.
+ * @param damage Damage dealt.
+ * @param source Attacker, unused.
+ * @param pos Hit position, unused.
+ * @param hitPart Hit part, unused.
+ * @param hitType Hit type, unused.
+ * @param direction Hit direction.
+ */
 void lanternDamage(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction) {
     SwingVector axisX = swingAxisX;
@@ -1006,6 +1210,18 @@ void lanternDamage(SpecialProp *p, float damage, void *source, const float *pos,
     data[7] += getSwingDirectionMultiplier(direction, &axisZ, &angle) * damage * scale;
 }
 
+/**
+ * Pushes the chandelier swing on both axes when it is hit.
+ *
+ * @param p Chandelier prop.
+ * @param damage Damage dealt.
+ * @param source Attacker, unused.
+ * @param pos Hit position, unused.
+ * @param hitPart Hit part, unused.
+ * @param hitType Hit type, unused.
+ * @param direction Hit direction.
+ * @note Quirk: the push scale is 24 on US 1.1 and 10 on the other versions.
+ */
 void chandelierDamage(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction) {
     SwingVector axisX = swingAxisX;
@@ -1027,6 +1243,12 @@ void chandelierDamage(SpecialProp *p, float damage, void *source, const float *p
 extern const float pubSignDamping, pubSignPi;
 float weatherCalcWindStrengthInDir(float *pos, int room, float *direction);
 
+/**
+ * Swings the pub sign. It adds wind on versions after US 1.1, steps the swing once per frame and
+ * rotates the sign.
+ *
+ * @param p Pub sign prop.
+ */
 void pubsignPropTick(SpecialProp *p) {
 #ifndef VERSION_US_1_1
     float *data = (float *)p->data;
@@ -1046,6 +1268,11 @@ void pubsignPropTick(SpecialProp *p) {
 extern const float boatSignDamping, boatSignPi;
 extern const float gongDamping, gongPi;
 
+/**
+ * Swings the boat sign with its damping and rotates it around x.
+ *
+ * @param p Boat sign prop.
+ */
 void boatsignPropTick(SpecialProp *p) {
     int frame;
     float *data;
@@ -1058,6 +1285,11 @@ void boatsignPropTick(SpecialProp *p) {
     matrixRotX(p->ob->mtx + 16, data[2] * boatSignPi / 180.0f);
 }
 
+/**
+ * Swings the gong with its damping and rotates it around x.
+ *
+ * @param p Gong prop.
+ */
 void gongPropTick(SpecialProp *p) {
     int frame;
     float *data;
@@ -1071,6 +1303,13 @@ void gongPropTick(SpecialProp *p) {
 }
 extern const float bannerReverseWind, bannerWind, bannerDamping, bannerPi;
 
+/**
+ * Swings the banner under wind and rotates it. Wind pushes the other way when the banner faces
+ * back.
+ *
+ * @param p Banner prop.
+ * @note Quirk: stiffness is 3 on US 1.1 and 2 on other versions.
+ */
 void bannerPropTick(SpecialProp *p) {
     float *data = (float *)p->data;
 #ifdef VERSION_US_1_1
@@ -1101,6 +1340,11 @@ extern const float lanternPi, lanternWind;
 void weatherGetWindAtPosition(float *position, int room, float wind[3]);
 void matrixRotZXY(float *matrix, float x, float y, float z);
 
+/**
+ * Swings the lantern on two axes under wind and applies the angles to its matrix.
+ *
+ * @param p Lantern prop.
+ */
 void lanternPropTick(SpecialProp *p) {
     float wind[3];
     float *data = (float *)p->data;
@@ -1135,6 +1379,11 @@ void lanternPropTick(SpecialProp *p) {
 }
 extern const float chandelierWind, chandelierStiffness, chandelierDamping, chandelierPi;
 
+/**
+ * Swings the chandelier on two axes under wind and applies the angles to its matrix.
+ *
+ * @param p Chandelier prop.
+ */
 void chandelierPropTick(SpecialProp *p) {
     float wind[3];
     float *data = (float *)p->data;
@@ -1173,6 +1422,17 @@ __asm__(".macro mtc1 source, destination\n"
         ".ifc \\destination,$f\\f\n.word 0x44800000 | (\\f << 11)\n.endif\n"
         ".endr\n"
         ".endm");
+/**
+ * Advances one pendulum step on one axis. It clamps the velocity, adds a restoring force by angle
+ * quadrant, wraps the angle and enforces the swing limit.
+ *
+ * @param p Prop with swing data.
+ * @param part Axis index in the swing data.
+ * @param stiffness Restoring force scale.
+ * @param damping Velocity scale per step.
+ * @param limit Largest swing angle in degrees. Zero means no limit.
+ * @note Quirk: a local mtc1 macro avoids the delay after a zero move.
+ */
 void swingProp(SpecialProp *p, int part, float stiffness, float damping, float limit) {
     SwingData *data = (SwingData *)p->data;
     float old;
@@ -1218,6 +1478,11 @@ void swingProp(SpecialProp *p, int part, float stiffness, float damping, float l
     data->velocity[part] = data->angle[part] - old;
 }
 __asm__(".purgem mtc1");
+/**
+ * Spins the pole around y at 1.5 degrees per frame.
+ *
+ * @param p Pole prop.
+ */
 void polePropTick(SpecialProp *p) {
     p->ry += updateframesf * 1.5f;
     if (p->ry >= 360.0f) {
@@ -1249,6 +1514,14 @@ __asm__(".macro electricityRegister symbol, register\n"
         "electricityRegister maddT, \\rt\n"
         ".word 0x70000000 | (maddS << 21) | (maddT << 16) | (maddD << 11)\n"
         ".endm");
+/**
+ * Animates the electric arcs. Active arcs get a jittered surface and scrolling texture. Arcs time
+ * out at random and new ones start so about four stay on, with a random zap sound.
+ *
+ * @param p Electricity prop.
+ * @note Quirk: the lifetime step is 1/50 s on EU and 1/60 s elsewhere. A local madd macro supplies
+ *     the R5900 form.
+ */
 void electricityPropTick(SpecialProp *p) {
     int count;
     int numOn = 0;
@@ -1361,6 +1634,11 @@ extern const float bigshipAmplitude;
 /* The compatibility pass adds a delay after mfc1 that these R5900 casts do not need. */
 __asm__(".macro nop\n.endm");
 
+/**
+ * Bobs the outer wheel up and down on a sine wave.
+ *
+ * @param p Wheel prop.
+ */
 void outerwheelsPropTick(SpecialProp *p) {
     float phase = (float)gameframe * outerWheelRate * outerWheelPhaseScale;
     float base = p->baseY + outerWheelHeight;
@@ -1369,6 +1647,12 @@ void outerwheelsPropTick(SpecialProp *p) {
 }
 extern const float innerWheelRate, innerWheelAmplitude, innerWheelPhaseScale;
 
+/**
+ * Bobs the inner wheel on a sine wave with the phase set by its height and the direction set by
+ * the height sign.
+ *
+ * @param p Wheel prop.
+ */
 void innerwheelsPropTick(SpecialProp *p) {
     float base = p->baseY;
     float height = base;
@@ -1390,6 +1674,12 @@ int newrnd(void);
 void allocateOverrideChunk(SpecialProp *p, int part, int stream, int buffer);
 float (*getOverrideChunk(SpecialProp *p, int part, int stream, int buffer, int *count))[4];
 
+/**
+ * Moves the first spaceship on slow sine paths, rolls it and scrolls its texture. The roll scale
+ * is picked at random when the roll swings through zero.
+ *
+ * @param p Spaceship prop.
+ */
 void spaceship1PropTick(SpecialProp *p) {
     float frame = (float)gameframe;
     float *data;
@@ -1438,6 +1728,11 @@ void spaceship1PropTick(SpecialProp *p) {
         }
     }
 }
+/**
+ * Moves the second spaceship on three slow sine paths.
+ *
+ * @param p Spaceship prop.
+ */
 void spaceship2PropTick(SpecialProp *p) {
     p->x = p->baseX + g_SinTable[(int)(gameframe * 0.005f * 325.94931f + 0.5f) & 2047] * 3.0f;
     p->y = p->baseY + g_SinTable[(int)(gameframe * 0.003f * 325.94931f + 0.5f) & 2047];
@@ -1449,12 +1744,22 @@ __asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0124.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_0120.s\"");
 #endif
 __asm__(".macro nop\n.endm");
+/**
+ * Bobs the third spaceship up and down on a sine wave.
+ *
+ * @param p Spaceship prop.
+ */
 void spaceship3PropTick(SpecialProp *p) {
     float phase = (float)gameframe * spaceship3Rate * spaceship3PhaseScale;
     int index = (int)(phase + 0.5f) & 2047;
     p->y = p->baseY + g_SinTable[index] * spaceship3Rate;
 }
 
+/**
+ * Bobs the big ship up and down on a sine wave.
+ *
+ * @param p Ship prop.
+ */
 void bigshipPropTick(SpecialProp *p) {
     float phase = (float)gameframe * bigshipRate * bigshipPhaseScale;
     int index = (int)(phase + 0.5f) & 2047;
@@ -1466,6 +1771,12 @@ extern float greenWaveRate, greenWavePhaseScale, greenWaveRadius, greenWaveAmpli
 /* Preserve the R5900 square root and the cast schedule. */
 __asm__(".macro sqrt.s destination, source\n.word 0,0,0x460c01c4\n.endm\n"
         ".macro nop\n.endm");
+/**
+ * Ripples the green thing vertices outward from its center with a radial sine wave.
+ *
+ * @param p Green thing prop.
+ * @note Quirk: heavy register pinning and a custom sqrt.s encoding keep the original code.
+ */
 void greenthingPropTick(SpecialProp *p) {
     register SpecialObModel *model __asm__("$3") = p->ob->model;
     register unsigned int partBytes __asm__("$2") = model->numparts * sizeof(SpecialModelPart);
@@ -1541,6 +1852,13 @@ __asm__(".purgem nop\n.purgem sqrt.s");
 extern const volatile float fastWaterfallScroll, slowWaterfallScroll;
 
 /* specialPropTick dispatches the two waterfall modes, 0 and 1. */
+/**
+ * Scrolls the waterfall texture vertically. The scroll wraps at 1.
+ *
+ * @param p Waterfall prop.
+ * @param mode 0 for the fast scroll, 1 for the slow scroll.
+ * @note Quirk: the US 1.1 build keeps a goto layout for the original register use.
+ */
 void waterfallPropTick(SpecialProp *p, int mode) {
     float *data = (float *)p->data;
     SpecialObModel *model = p->ob->model;
@@ -1631,6 +1949,12 @@ extern HologramChr *chrinfo;
 float sqrtf(float value);
 
 __asm__(".macro sqrt.s destination, source\n.word 0x460c0004\n.endm");
+/**
+ * Fades the hologram in when a live character is within 8 units and out otherwise, writes the
+ * alpha into the vertex colors and spins the prop.
+ *
+ * @param p Hologram prop.
+ */
 void hologramPropTick(SpecialProp *p) {
     int i;
     int near = 0;
@@ -1690,6 +2014,11 @@ void hologramPropTick(SpecialProp *p) {
     p->ry = p->rx = (float)gameframe * 0.6f;
 }
 __asm__(".purgem sqrt.s");
+/**
+ * Applies the shared hologram alpha to the laser colors, sweeps its angle and pulses its scale.
+ *
+ * @param p Laser prop.
+ */
 void laserPropTick(SpecialProp *p) {
     unsigned int alpha = (unsigned int)(hologramAlpha * 127.0f);
     SpecialObModel *model = p->ob->model;
@@ -1737,6 +2066,13 @@ __asm__(".macro mtc1 source, destination\n"
         ".ifc \\destination,$f\\f\n.word 0x44800000 | (\\f << 11)\n.endif\n"
         ".endr\n"
         ".endm");
+/**
+ * Runs the lift. Once a player stands near, it eases between the base and target positions with a
+ * cosine curve and holds at each end.
+ *
+ * @param p Lift prop.
+ * @note Quirk: the time step is 1/50 s on EU and 1/60 s elsewhere.
+ */
 void liftPropTick(SpecialProp *p) {
     LiftData *data = (LiftData *)p->data;
 #ifdef VERSION_EU
@@ -1798,6 +2134,11 @@ void liftPropTick(SpecialProp *p) {
 }
 __asm__(".purgem sqrt.s\n.purgem mtc1");
 
+/**
+ * Colors the planet vertices with a gradient from the spawn data and sets its vertical scale.
+ *
+ * @param p Planet spawn prop.
+ */
 void planetspawnPropTick(SpecialProp *p) {
     SpecialObModel *model = p->ob->model;
     PlanetSpawnData *data = (PlanetSpawnData *)p->data;
@@ -1835,9 +2176,19 @@ void planetspawnPropTick(SpecialProp *p) {
     matrixScaleSet(p->ob->mtx, 1.0f, data->scale, 1.0f);
 }
 
+/**
+ * Does nothing. The second planet spawn needs no per frame work.
+ *
+ * @param p Planet spawn prop, unused.
+ */
 void planetspawn2PropTick(SpecialProp *p) {
 }
 
+/**
+ * Scales every part from the spawn data and spins the prop on x and y.
+ *
+ * @param p Rotating spawn prop.
+ */
 void rotatespawnPropTick(SpecialProp *p) {
     int i;
     float *d = (float *)p->data;
@@ -1847,6 +2198,11 @@ void rotatespawnPropTick(SpecialProp *p) {
     p->rx += updateframesf * 8.0f;
     p->ry += updateframesf * 8.0f;
 }
+/**
+ * Spins the blast spawn on y and scales every part from the spawn data.
+ *
+ * @param p Blast spawn prop.
+ */
 void blastspawnPropTick(SpecialProp *p) {
     int i;
     float *d = (float *)p->data;
@@ -1857,6 +2213,11 @@ void blastspawnPropTick(SpecialProp *p) {
 }
 extern const float ringSpawnWidth;
 
+/**
+ * Scales every ring part with a fixed width and spawn height and spins the ring on y.
+ *
+ * @param p Ring spawn prop.
+ */
 void ringspawnPropTick(SpecialProp *p) {
     int i = 0;
     float *data = (float *)p->data;
@@ -1868,6 +2229,11 @@ void ringspawnPropTick(SpecialProp *p) {
     }
     p->ry += updateframesf * 6.0f;
 }
+/**
+ * Scales the dome parts by the spawn height and turns the dome slowly on y.
+ *
+ * @param p Splitter dome prop.
+ */
 void splitterdomePropTick(SpecialProp *p) {
     int i;
     float *d = (float *)p->data;
@@ -1876,6 +2242,11 @@ void splitterdomePropTick(SpecialProp *p) {
     }
     p->ry -= updateframesf * 2.0f;
 }
+/**
+ * Scrolls the torch flame texture, wraps the scroll back into range and turns the torch.
+ *
+ * @param p Tomb torch prop.
+ */
 void tombtorchPropTick(SpecialProp *p) {
     float *data = (float *)p->data;
     SpecialObModel *model = p->ob->model;
@@ -1917,6 +2288,11 @@ void greenthingPropTick(SpecialProp *p);
 void reflectionsPropTick(SpecialProp *p);
 void streamersPropTick(SpecialProp *p);
 void planetspawnPropTick(SpecialProp *p);
+/**
+ * Dispatches the per frame update of a special prop by its id.
+ *
+ * @param p Special prop.
+ */
 void specialPropTick(SpecialProp *p) {
     switch (p->id) {
     case 246:

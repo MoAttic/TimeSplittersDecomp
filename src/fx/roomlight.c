@@ -38,6 +38,9 @@ RoomLight *roomlights __attribute__((section(".sdata"))) = 0;
 Override *overrides __attribute__((section(".sdata"))) = 0;
 RoomLightInitial *roomlightinitial __attribute__((section(".sdata"))) = 0;
 
+/**
+ * Restarts the room light system and clears every light.
+ */
 void roomlightRestart(void)
 {
 	int i;
@@ -119,6 +122,9 @@ void roomlightRestart(void)
 	} while (++i < rooms);
 }
 
+/**
+ * Resets the room light system for a new level.
+ */
 void roomlightReset(void)
 {
 	int i;
@@ -132,6 +138,9 @@ void roomlightReset(void)
 	roomlightRestart();
 }
 
+/**
+ * Ends the room light system.
+ */
 void roomlightEnd(void)
 {
 	if (!restart) {
@@ -139,6 +148,15 @@ void roomlightEnd(void)
 	}
 }
 
+/**
+ * Tints a vertex colour list by a colour and a factor.
+ *
+ * @param src Source colours.
+ * @param dst Destination colours.
+ * @param count Number of colours.
+ * @param col Tint colour.
+ * @param fac Blend factor.
+ */
 void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsigned fac)
 {
     register unsigned colour __asm__("$3") = col;
@@ -172,6 +190,12 @@ void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsign
 typedef struct { int word[20]; } LightPart;
 void obPrecalcDbufGfxData(LightInstance *inst);
 
+/**
+ * Applies a room light to an object instance.
+ *
+ * @param object Object instance.
+ * @param light Light to apply.
+ */
 void obInstLight(void *object, RoomLight *light)
 {
     LightInstance *inst = object;
@@ -249,6 +273,15 @@ void obInstLight(void *object, RoomLight *light)
 
 #ifdef VERSION_US_1_1
 /* Taking the room light's address first gives the register choice of this version. */
+/**
+ * Gets the light colour and intensity of a room.
+ *
+ * @param room Room index.
+ * @param col Receives the colour.
+ * @param intensity Receives the intensity.
+ * @return Nonzero when the room has a light.
+ * @note Quirk: two build variants exist and share this name.
+ */
 int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *intensity)
 {
 	if (roomlightinitial) {
@@ -260,6 +293,15 @@ int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *i
 	return 0;
 }
 #else
+/**
+ * Gets the light colour and intensity of a room.
+ *
+ * @param room Room index.
+ * @param col Receives the colour.
+ * @param intensity Receives the intensity.
+ * @return Nonzero when the room has a light.
+ * @note Quirk: two build variants exist and share this name.
+ */
 int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *intensity)
 {
 	if (roomlightinitial) {
@@ -281,6 +323,9 @@ extern float updateframesf;
 unsigned int newrnd(void);
 float sinf(float x);
 
+/**
+ * Ticks every room light each frame. Animates colours by mode and speed.
+ */
 void roomlightTick(void)
 {
     int i;
@@ -339,6 +384,16 @@ void roomlightTick(void)
 }
 #undef ROOMLIGHT_FPS
 
+/**
+ * Sets the light mode of a room.
+ *
+ * @param room Room index.
+ * @param mode Light mode.
+ * @param col1 First colour.
+ * @param col2 Second colour.
+ * @param speed Animation speed.
+ * @param phase Animation phase.
+ */
 void roomlightSet(int room, int mode, int col1, int col2, float speed, float phase)
 {
 	RoomLight *rl = &roomlights[room];

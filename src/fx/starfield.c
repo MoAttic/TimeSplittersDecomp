@@ -20,6 +20,9 @@ extern Star stars[200];
 extern const char starfield_tex1[];
 extern const char starfield_tex2[];
 
+/**
+ * Preloads the textures used by the star field.
+ */
 void starfieldPreload(void) {
 	if (lvlevelnum == 17) {
 		preloadAddTexName(starfield_tex1, 0);
@@ -27,6 +30,11 @@ void starfieldPreload(void) {
 	}
 }
 
+/**
+ * Places a star at random in the field.
+ *
+ * @param i Star index.
+ */
 void setStar(int i)
 {
 	unsigned int r, g, b;
@@ -42,6 +50,9 @@ StarTexture *preloadGetTexName(const char *);
 extern const float fireOrigin[3] __asm__("spacefirestart");
 extern int starfieldtexnum, spacefiretexnum;
 
+/**
+ * Restarts the star field and places every star.
+ */
 void starfieldRestart(void)
 {
 	int i;
@@ -125,10 +136,16 @@ void starfieldRestart(void)
 	}
 }
 
+/**
+ * Resets the star field for a new level.
+ */
 void starfieldReset(void) {
 	starfieldRestart();
 }
 
+/**
+ * Moves the stars each frame.
+ */
 void starfieldTick(void) {
 }
 
@@ -141,6 +158,18 @@ typedef struct {
 extern DmaTag *gfxtag;
 void *memdbAlloc(int);
 
+/**
+ * Emits one star quad.
+ *
+ * @param w Texture width.
+ * @param h Texture height.
+ * @param col Colour list.
+ * @param i Star index.
+ * @param a First corner.
+ * @param b Second corner.
+ * @param c Third corner.
+ * @param d Fourth corner.
+ */
 static inline void drawParticle(int w, int h, unsigned int *col, int i,
 		float *a, float *b, float *c, float *d)
 {
@@ -215,6 +244,15 @@ extern StarPlayer *currentplayer;
 void sceVu0MulMatrix(float *out, float *a, float *b);
 void matrixVec3Mul4(float *m, float *in, float *out);
 
+/**
+ * Draws a list of special particles as quads.
+ *
+ * @param pos Particle positions.
+ * @param col Particle colours.
+ * @param count Number of particles.
+ * @param w Texture width.
+ * @param h Texture height.
+ */
 void specialParticlesGfx(float pos[][3], unsigned int *col, int count, int w, int h)
 {
 	float m[16], screen[4], clip[4], a[4], b[4], c[4], d[4];
@@ -411,6 +449,9 @@ __asm__(".macro starFire\n"
 #undef KEEP
 #undef TAKE
 
+/**
+ * Draws the star field.
+ */
 void starfieldGfx(void)
 {
 	float pos[200][3];

@@ -83,11 +83,19 @@ int mmCalcFileSize(void);
 void mmSetTileLight(MMObj *obj, int a, int b, int col);
 int mmItemListCount(MMItem *list, int type);
 
+/**
+ * Debug helper that reports how many map items are free.
+ *
+ * @return Count of free items.
+ */
 int debugitems(void)
 {
 	return numfreeitems;
 }
 
+/**
+ * Debug helper that walks the placed object list. It has no other effect.
+ */
 void mmDebugObjects(void)
 {
 	MMObj *p = mapobjects;
@@ -96,6 +104,9 @@ void mmDebugObjects(void)
 	}
 }
 
+/**
+ * Rebuilds the free lists for all 1024 objects and 258 items and resets the used object marker.
+ */
 void mmClearObjects(void)
 {
 	int i;
@@ -118,6 +129,11 @@ void mmClearObjects(void)
 	numfreeitems = 258;
 }
 
+/**
+ * Takes an object off the free list and zeroes its first 60 bytes.
+ *
+ * @return The object, or null when none are free.
+ */
 MMObj *mmAllocObject(void)
 {
 	MMObj *obj = freeobjs;
@@ -129,6 +145,12 @@ MMObj *mmAllocObject(void)
 	return obj;
 }
 
+/**
+ * Unlinks one object from the placed list, frees the items of a tile object and returns it to the
+ * free list. Clears the highlight if it pointed at this object.
+ *
+ * @param obj Object to release.
+ */
 void mmFreeSingleObject(MMObj *obj)
 {
 	MMObj *cur;
@@ -155,6 +177,11 @@ void mmFreeSingleObject(MMObj *obj)
 	numfreeobjs++;
 }
 
+/**
+ * Frees a whole chain of objects by following the next links.
+ *
+ * @param obj Head of the chain, may be null.
+ */
 void mmFreeObject(MMObj *obj)
 {
 	while (obj) {
@@ -164,6 +191,13 @@ void mmFreeObject(MMObj *obj)
 	}
 }
 
+/**
+ * Adds a chain of objects to the map if the map cost limit of 5000 and the file size limit of 8189
+ * bytes both still hold.
+ *
+ * @param obj Head of the chain to place.
+ * @return 1 when placed, 0 when a limit would be exceeded.
+ */
 int mmPlaceObject(MMObj *obj) {
     int n = 0, cost = 0, items = 0;
     MMObj *p;
@@ -192,6 +226,16 @@ int mmPlaceObject(MMObj *obj) {
     return 1;
 }
 
+/**
+ * Creates a tile object from the tile set with default light and links its level data.
+ *
+ * @param type Index into the tile table.
+ * @param x X position.
+ * @param y Y position.
+ * @param z Z position.
+ * @param rot Rotation, 0 to 3.
+ * @return The new object.
+ */
 MMObj *mmNewTile(int type, int x, int y, int z, int rot) {
     MMObj *obj = mmAllocObject();
     TileDef *t = tiles[type];
@@ -209,6 +253,11 @@ MMObj *mmNewTile(int type, int x, int y, int z, int rot) {
     obj->rot = rot;
     return obj;
 }
+/**
+ * Takes an item off the free list and marks its id and type as unset (0xffff).
+ *
+ * @return The item, or null when none are free.
+ */
 MMItem *mmAllocItem(void)
 {
 	MMItem *it = 0;
@@ -221,6 +270,12 @@ MMItem *mmAllocItem(void)
 	}
 	return it;
 }
+/**
+ * Unlinks an item from its owner object and returns it to the free list.
+ *
+ * @param obj Owner object, may be null.
+ * @param item Item to release.
+ */
 void mmFreeItem(MMObj *obj, MMItem *item)
 {
 	MMItem *it = freeitems;
@@ -247,6 +302,13 @@ void mmFreeItem(MMObj *obj, MMItem *item)
 	numfreeitems++;
 }
 
+/**
+ * Copies the item list of one object onto another. Stops quietly when items run out. The copied
+ * list ends up in reverse order.
+ *
+ * @param src Object to copy from.
+ * @param dst Object that receives the copies.
+ */
 void mmDuplicateItems(MMObj *src, MMObj *dst)
 {
 	MMItem *s = src->items;
@@ -265,6 +327,14 @@ void mmDuplicateItems(MMObj *src, MMObj *dst)
 	dst->items = head;
 }
 
+/**
+ * Allocates an item and pushes it on the front of an object's list.
+ *
+ * @param obj Owner object.
+ * @param a Value stored in the first field.
+ * @param b Item type.
+ * @return The item, or null when none are free.
+ */
 MMItem *mmNewItem(MMObj *obj, unsigned short a, int b) {
     MMItem *item = mmAllocItem();
     if (item == 0) {
@@ -276,6 +346,14 @@ MMItem *mmNewItem(MMObj *obj, unsigned short a, int b) {
     item->type = b;
     return item;
 }
+/**
+ * Finds the first item whose first field or type matches. Either match is enough.
+ *
+ * @param obj Object to search.
+ * @param unk00 First field value to match.
+ * @param type Type value to match.
+ * @return The item, or null.
+ */
 MMItem *objFindItem(MMObj *obj, int unk00, int type)
 {
 	MMItem *it = obj->items;
@@ -288,6 +366,12 @@ MMItem *objFindItem(MMObj *obj, int unk00, int type)
 	return 0;
 }
 
+/**
+ * Counts placed objects of one type.
+ *
+ * @param type Object type.
+ * @return Number of matches.
+ */
 int mmObjCount(int type)
 {
 	int count = 0;
@@ -305,6 +389,11 @@ int mmObjCount(int type)
 	return count;
 }
 
+/**
+ * Sums the cost of all placed objects plus one per item on each tile object.
+ *
+ * @return Total map cost.
+ */
 int mmMapCost(void)
 {
 	int cost = 0;
@@ -321,6 +410,13 @@ int mmMapCost(void)
 	return cost;
 }
 
+/**
+ * Counts items in a list.
+ *
+ * @param list First item.
+ * @param type Type to count, or a negative value to count every item.
+ * @return Number of items counted.
+ */
 int mmItemListCount(MMItem *list, int type)
 {
 	int count = 0;
@@ -335,6 +431,12 @@ int mmItemListCount(MMItem *list, int type)
 	return count;
 }
 
+/**
+ * Counts items of a type across all tile objects on the map.
+ *
+ * @param type Item type, or negative for all.
+ * @return Number of items.
+ */
 int mmItemCount(int type)
 {
 	MMObj *p = mapobjects;
@@ -348,6 +450,12 @@ int mmItemCount(int type)
 	return count;
 }
 
+/**
+ * Adds one to a per group counter for every item in a list.
+ *
+ * @param list First item.
+ * @param counts Array of group counters, updated in place.
+ */
 void mmItemGroupCount(MMItem *list, int *counts)
 {
 	while (list) {
@@ -359,6 +467,13 @@ void mmItemGroupCount(MMItem *list, int *counts)
 #ifdef VERSION_US_1_1
 extern char mmItemGroupStrings[];
 #endif
+/**
+ * Returns the display name of an item group.
+ *
+ * @param group Group index.
+ * @return Name string. The text comes from the language table, or from fixed strings in the US 1.1
+ *     build.
+ */
 char *mmItemGroupName(int group)
 {
 	int i;

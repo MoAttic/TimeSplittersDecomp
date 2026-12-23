@@ -10,10 +10,19 @@ typedef struct {
 BlastRing br[5] __attribute__((section(".data"))) = {{0}};
 int numrings __attribute__((section(".sdata"))) = 0;
 
+/**
+ * Resets the blast ring effect. Nothing needs clearing, so the body is empty.
+ */
 void blastringReset(void)
 {
 }
 
+/**
+ * Starts a new set of blast rings. Fills the ring slots from the shared ring table.
+ *
+ * @note Quirk: the angle and two constants are pinned to float registers and a barrier keeps the
+ *     compiler from moving them.
+ */
 void blastringNew(void)
 {
 	float one = 1.0f;
@@ -70,6 +79,10 @@ void dlSetClipTag(int id);
 #define END_RING_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem ringSlots")
 
 RING_SLOTS(SLOT(632, 636) SLOT(636, 640) SLOT(640, 632));
+/**
+ * Draws every active blast ring around the first player. Builds each ring from inner and outer rim
+ * points and queues the quads.
+ */
 void blastringGfx(void)
 {
 	float points[42][3], origin[4], inner[4], outer[4], matrix[16];
@@ -175,6 +188,9 @@ END_RING_SLOTS;
 #undef RING_SLOTS
 #undef END_RING_SLOTS
 
+/**
+ * Ends the blast ring effect. Nothing needs freeing, so the body is empty.
+ */
 void blastringEnd(void)
 {
 }

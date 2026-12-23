@@ -39,6 +39,9 @@ __asm__(".include \"asm/data/player/player.c.0/sbss.s\"");
 #endif
 __asm__(".include \"asm/data/player/player.c.0/bss.s\"");
 
+/**
+ * Debug position print hook. It does nothing in this build.
+ */
 void playerprintpos(void) {
 }
 
@@ -63,6 +66,13 @@ void chrPreload(int chr, int head);
 int *lvGetGunComboNums(void);
 void gunSetAmmoToMax(PlayerStartGunChr *chr, int combo);
 
+/**
+ * Sets a player's screen rectangle from the number of local players. One player gets the full
+ * screen, two split it in half vertically, three or four split it into quarters.
+ *
+ * @param w Window record with the player index. Receives x1, y1, x2 and y2.
+ * @note Quirk: the height is 255 on EU and 223 on the other versions.
+ */
 void playerSetWindow(PlayerWin *w) {
 #ifdef VERSION_EU
     const int h = 255;
@@ -96,6 +106,12 @@ void playerSetWindow(PlayerWin *w) {
     }
 }
 
+/**
+ * Gives a player their starting guns and ammo. The combo comes from the challenge setup, the level
+ * gun combos or the default, then the ammo is filled to the maximum.
+ *
+ * @param p Player with the character record.
+ */
 void playerSetStartGun(PlayerStartGun *p) {
     PlayerStartGunChr *chr = p->prop->chr;
     int combo = 0;
@@ -134,6 +150,14 @@ void specialfxFreeSpawn(void *);
 int specialfxGetBestSpawnType(int, float *, int);
 void *specialfxNewSpawn(int,float *,int,StartChr *,int);
 
+/**
+ * Places a player at a start pad and resets position, view and room state. Story mode uses the
+ * level setup pads. Challenge mode uses the challenge pad. Other modes pick a random spawn. It
+ * then finds the room and the spawn effect, and sets the start gun.
+ *
+ * @param player Player to place.
+ * @note Quirk: players beyond the pad count are lined up at the origin. Level 6 forces z to 4.
+ */
 void playerSetStartPos(void *player) {
     StartPlayer *p = player;
     int pad;
@@ -230,6 +254,10 @@ void playerSetStartPos(void *player) {
     playerSetStartGun((PlayerStartGun *)p);
 }
 
+/**
+ * Preloads what the players need. It loads the sky prop, one character model per local player and
+ * the four team marker props 427 to 430.
+ */
 void playerPreload(void) {
     int sky = lvGetSkyPropNum();
     int i;
@@ -253,6 +281,12 @@ void playerPreload(void) {
     propAddPreLoad(430);
 }
 
+/**
+ * Sets a player's button mapping from the control preset. Preset 0 copies the saved mapping.
+ * Presets 1 and 2 fill fixed layouts. A missing config uses preset 2.
+ *
+ * @param p Player to set up.
+ */
 void playerSetControls(PscPlayer *p) {
     int preset = p->cfg ? p->cfg->preset : 2;
     switch (preset) {
@@ -349,6 +383,10 @@ extern RestartParms restartParms __asm__("curgameparms");
 typedef struct { int pad[67]; int a,b; int tail[19]; } RestartHud;
 extern void *restartCases[];
 
+/**
+ * Resets every local player for a level restart. It rebuilds the player state from the start
+ * definitions, sets team, model, controls and window, and restarts auto aim.
+ */
 void playerRestart(void) {
     int i, j;
     for (i = 0; i < lvnumplayers; i++) {
@@ -668,6 +706,9 @@ void playerRestart(void) {
     playerAutoAimRestart();
 }
 
+/**
+ * Allocates the player array and one 1296 byte buffer per player, then restarts the players.
+ */
 void playerReset(void) {
     int i;
     players = memAlloc((lvnumplayers * 1820 + 15) & 0xfffffff0, 1);
@@ -678,6 +719,12 @@ void playerReset(void) {
     playerRestart();
 }
 
+/**
+ * Removes the guns a player holds. It deletes the left and right gun props and their sub props and
+ * clears the gun states and clips.
+ *
+ * @param player Player to clear.
+ */
 void playerClearGuns(PlayerPos *player) {
     PlayerClear *p = (PlayerClear *)player;
     PlayerClearChr *chr = p->prop->chr;
@@ -712,6 +759,9 @@ void playerClearGuns(PlayerPos *player) {
     memset(chr->rightclip, 0, sizeof(chr->rightclip));
 }
 
+/**
+ * Puts every player back at their start position and marks their position data dirty.
+ */
 void playerDirtyPosReset(void) {
     int i;
     for (i = 0; i < lvnumplayers; i++) {
@@ -737,6 +787,10 @@ void setAnimPr(PrProp *p, int anim, float, float) __asm__("setAnim");
 
 void camSetMode(int mode);
 
+/**
+ * Respawns the current player. It revives the character, restores the eye height and ammo, picks
+ * the first or third person camera, clears the guns and moves the player to a start position.
+ */
 void playerRespawn(void) {
     PrChr *chr;
     float y;
@@ -803,6 +857,13 @@ char *vafmt(const char *format, ...);
 void playerMessage(PlayerWin *player, const unsigned char *message);
 void hudMessage(int player, const char *message);
 
+/**
+ * Shows the kill message on the HUD when another player killed this one. A suicide clears the
+ * message instead.
+ *
+ * @param player Player who died.
+ * @note Quirk: later versions pass a language string to the format.
+ */
 void playerDeathMessage(PlayerDie *player) {
     PlayerDieChr *victim = player->prop->chr;
     PlayerDieProp *killer = victim->killer;
@@ -827,6 +888,18 @@ void specialfxFreePtr(void *p);
 void StatsKillMade(PlayerDieChr *killer, PlayerDieChr *victim);
 void playerOnGroundDie(PlayerDie *p, int, int, int, int, int);
 
+/**
+ * Handles a player death. It frees the spawn effect, records the kill in the stats and starts the
+ * on ground death unless the player is in state 2.
+ *
+ * @param p Player who died.
+ * @param killer Prop that dealt the death, or null.
+ * @param param1 Death animation argument.
+ * @param param2 Death animation argument.
+ * @param param3 Death animation argument.
+ * @param param4 Death animation argument.
+ * @param param5 Death animation argument.
+ */
 void playerDie(PlayerDie *p, PlayerDieProp *killer, int param1, int param2, int param3, int param4, int param5) {
     PlayerDieChr *chr = p->prop->chr;
     if (chr->spawnfx != 0) {
@@ -844,6 +917,17 @@ void chrClearGuns(PlayerDieChr *chr);
 void camSetMode(int mode);
 void ingamemenuStart(int player);
 
+/**
+ * Starts the ground death. It picks the death animation, shows the message, clears the guns,
+ * switches the camera to mode 7 and opens the in game menu in story mode.
+ *
+ * @param p Player who died.
+ * @param param1 Death animation argument.
+ * @param param2 Death animation argument.
+ * @param param3 Death animation argument.
+ * @param param4 Death animation argument.
+ * @param param5 Death animation argument.
+ */
 void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int param4, int param5) {
     p->unk128 = 4;
     p->flags &= ~0x20;
@@ -861,6 +945,13 @@ void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int par
 
 extern PlayerHud hudparms[];
 
+/**
+ * Shows a message on a player's HUD or clears it.
+ *
+ * @param player Player window record that holds the index.
+ * @param message Text to show, or null to clear it.
+ * @note Quirk: the text is cut to 255 characters. The timer is 150 on EU and 180 elsewhere.
+ */
 void playerMessage(PlayerWin *player, const unsigned char *message) {
     if (message == 0) {
         (player->index + hudparms)->messageTimer = 0;
@@ -878,6 +969,9 @@ void playerMessage(PlayerWin *player, const unsigned char *message) {
 #endif
     }
 }
+/**
+ * Resets the auto aim test cursor.
+ */
 void playerAutoAimRestart(void) {
 #ifndef VERSION_US_1_1
     autoaimskipframes = 0;
@@ -887,6 +981,14 @@ void playerAutoAimRestart(void) {
 }
 float sqrtf(float x);
 
+/**
+ * Measures a direction for auto aim. It outputs the length and the dot of the aim vector with the
+ * unit direction.
+ *
+ * @param a Aim vector.
+ * @param dir Direction to the target.
+ * @param out Receives the distance at index 2 and the dot at index 1.
+ */
 void playerAutoAimCalc(float *a, float *dir, float *out) {
     float n[3];
     float len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
@@ -906,6 +1008,12 @@ void matrixTransRotY(float *m, float x, float y, float z, float ang);
 void sceVu0MulMatrix(float *dst, float *a, float *b);
 AaHit *aaLineTest(int room, float *start, float *dir, int type, float *o1, float *o2, float *o3, int flags, int a8, int a9) __asm__("bgLineTest");
 
+/**
+ * Tests one player and character pair per call for auto aim. It builds the target chest position,
+ * runs a line test and records whether the target is visible.
+ *
+ * @note Quirk: later versions run it once every four frames and skip dead targets.
+ */
 void playerAutoAimTick(void) {
     int found = 0;
     int count = 0;
@@ -1018,6 +1126,13 @@ __asm__(".set viewMin, nexttestto + 4");
     (a)[2] = (p)->z - viewPlayer->pos[2]; \
 }
 
+/**
+ * Runs the death camera. It eases the eye height, follows a focused character and scans for the
+ * best character to look at, using the dot with the view direction and a line test.
+ *
+ * @note Quirk: the scan delay and step differ by version. Later versions spread the scan over
+ *     eight frames.
+ */
 void playerDeathView(void) {
     AaProp *self;
     ViewActor *actor;
