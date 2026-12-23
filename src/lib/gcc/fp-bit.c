@@ -164,7 +164,6 @@ fpBitParts *_fpadd_parts(fpBitParts *a, fpBitParts *b, fpBitParts *result)
 			difference = bf - af;
 		} else {
 			difference = af - bf;
-			__asm__("" : "+r"(difference));
 		}
 		if (difference >= 0) {
 			result->exponent = ax;
@@ -172,7 +171,6 @@ fpBitParts *_fpadd_parts(fpBitParts *a, fpBitParts *b, fpBitParts *result)
 			result->sign = 0;
 		} else {
 			register unsigned int magnitude __asm__("$3") = -difference;
-			__asm__("" : "+r"(magnitude));
 			result->exponent = ax;
 			result->fraction = magnitude;
 			result->sign = 1;

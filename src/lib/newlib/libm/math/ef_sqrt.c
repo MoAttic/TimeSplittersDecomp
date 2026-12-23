@@ -2,9 +2,9 @@
 float __ieee754_sqrtf(float x)
 {
 	union { float value; int word; } bits;
-	register int word __asm__("$5");
+	register int word;
 	register int exponent __asm__("$6");
-	register int root __asm__("$4");
+	register int root;
 	register int sum __asm__("$7");
 	register int trial __asm__("$3");
 	register int scale __asm__("$8");

@@ -408,7 +408,7 @@ void playerRestart(void) {
             p->motion[5] = p->height;
             p->prefs = 0;
         } else {
-            register int hudBase asm("$21");
+            register int hudBase;
             if (restartParms.flags & 0x2000) {
                 playerprefsNew(&demoPrefs);
                 demoPrefs.preset = 2;
@@ -447,11 +447,11 @@ void playerRestart(void) {
                 p->sky = 0;
             {
                 RestartProp *owner = p->prop;
-                register int ammo asm("$3");
+                register int ammo;
                 __asm__("lui %0,%%hi(hudparms)\n\tli %1,32" : "=r"(hudBase), "=r"(ammo) : "r"(owner));
                 c = owner->chr;
                 {
-                    register int *dst asm("$2") = c + 154;
+                    register int *dst = c + 154;
                     do {
                         *dst-- = 0;
                     } while (--ammo >= 0);

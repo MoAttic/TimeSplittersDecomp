@@ -599,9 +599,9 @@ PGroup *particleNewPulse(int owner, int in_type, float *pos, float *dir, int mas
     int i;
     float *angle;
     register Pulse *allocated __asm__("$2") = getgroup(14);
-    register float life __asm__("$f0") = 5.0f;
-    register Pulse *g __asm__("$21");
-    register int minus __asm__("$2");
+    register float life = 5.0f;
+    register Pulse *g;
+    register int minus;
     register float degrees __asm__("$f20");
     register int count __asm__("$3");
     __asm__("daddu %0,%1,$0" : "=r"(g) : "r"(allocated), "f"(life) : "$3");
@@ -1206,7 +1206,6 @@ void particleBurstTick(BurstGroup *group) {
                 BurstInfo *params;
                 int offset = g->type * (int)sizeof(BurstInfo);
                 __asm__("addu %0,%1,%2" : "=r"(params) : "r"(info), "r"(offset));
-                __asm__("" : "+r"(params));
                 g->velocity[i][1] += BURST_STEP(params->gravity);
             }
             if (g->pos[i][1] < g->floor && updateframesi > 0) {
@@ -3355,7 +3354,7 @@ void particleManualGfx(void *group, float *matrix)
         register float total __asm__("$f0");
         register float saved __asm__("$f21");
         if (age >= 0 && age < (total = saved = info->lifetime)) {
-            register float rot __asm__("$f20") = g->spin[i] * age;
+            register float rot = g->spin[i] * age;
             float angle;
             float alpha = 1;
             register float fade __asm__("$f3");

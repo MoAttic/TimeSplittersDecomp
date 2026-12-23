@@ -106,7 +106,6 @@ void openXpm(char *filename, Image *img, int fmt) {
 	default:
 		bytes = 0;
 	}
-	__asm__("" : : "r"(img) : "$16", "$17", "$18", "$20", "$21", "$22", "$23", "$30");
 	img->pow2w = 1 << powerOf2(img->w);
 	raw = findRawData(bigbuffer);
 	if (img->flags & 1) {

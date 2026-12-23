@@ -11,9 +11,7 @@ float floorf(float x)
 
 	bits.value = x;
 	word = bits.word;
-	__asm__("" : "+r"(word));
 	exponent = ((word >> 23) & 255) - 127;
-	__asm__("" : "+r"(word));
 	if (exponent < 23) {
 		if (exponent < 0) {
 			if (huge + x > 0.0f) {
@@ -21,7 +19,7 @@ float floorf(float x)
 					word = 0;
 				else {
 					register unsigned int nonzero __asm__("$2") = word & 0x7fffffff;
-					register int minus_one __asm__("$3") = 0xbf800000;
+					register int minus_one = 0xbf800000;
 
 					__asm__("" : "+r"(nonzero), "+r"(minus_one));
 					if (nonzero)

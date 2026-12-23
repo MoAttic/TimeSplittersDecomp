@@ -40,11 +40,11 @@ void setStar(int i)
 void starfieldRestart(void)
 {
 	int i;
-	register int offset __asm__("$21");
-	register float *x __asm__("$20");
-	register float *y __asm__("$19");
+	register int offset;
+	register float *x;
+	register float *y;
 	register Fire *base __asm__("$22");
-	register unsigned int divisor __asm__("$18");
+	register unsigned int divisor;
 	if (lvlevelnum != 17)
 		return;
 	starfieldtexnum = preloadGetTexName(starfield_tex1)->loaded;
@@ -57,8 +57,8 @@ void starfieldRestart(void)
 		stars[i].dy = newrnd() * 2.3283064e-10f;
 	}
 	{
-		register const float *start __asm__("$23");
-		register int h1 __asm__("$2");
+		register const float *start;
+		register int h1;
 		register int h2 __asm__("$3");
 		/* Keep the two address loads interleaved as in the EE build. */
 		__asm__("lui %0,%%hi(spacefires)\n\tlui %1,%%hi(spacefirestart)\n\taddiu %2,%0,%%lo(spacefires)"

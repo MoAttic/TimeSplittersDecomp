@@ -383,7 +383,7 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
         BulletOb *remote = 0;
         int saved = 0;
         int room;
-        register unsigned mask asm("$2");
+        register unsigned mask;
         b->first = 0;
         if (b->ownerKind == 1) {
             origin[0] = ((float *)b->owner->player)[38];
@@ -400,13 +400,11 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
             remoteGetPivotePos(b->owner, origin);
             mask = ~32U;
             chr = b->owner->chr;
-            __asm__("" : "+r"(chr));
             remote = (BulletOb *)chr[24];
             room = chr[30];
             saved = remote->flags;
             __asm__("" : : "m"(saved), "r"(mask));
             mask = remote->flags & mask;
-            __asm__("" : "+r"(mask));
             remote->flags = mask;
         } else {
             origin[0] = b->owner->pos[0];
@@ -429,7 +427,6 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
     inst = b->hitprop;
     result = inst;
     if (inst) {
-        __asm__("" : "+r"(result));
         d[0] = b->v160[0] - (b->pos[0] + dir[0]);
         d[1] = b->v160[1] - (b->pos[1] + dir[1]);
         d[2] = b->v160[2] - (b->pos[2] + dir[2]);
@@ -731,7 +728,6 @@ Bullet *bulletGetClosest(float *pos, float *distance) {
                 best = dsq;
                 closest = b;
             }
-            __asm__("" : : "r"(i));
             break;
         }
     }

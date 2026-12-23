@@ -306,19 +306,17 @@ int __mcmp(struct MprecBigint *a, struct MprecBigint *b)
 	int n = b->wds;
 	int diff = a->wds - n;
 	/* The right cursor reuses the byte count register after both end addresses are formed. */
-	register unsigned int *x __asm__("$6");
-	register unsigned int *start __asm__("$7");
-	register unsigned int *base __asm__("$2");
-	register unsigned int *y __asm__("$3");
-	register int bytes __asm__("$3");
+	register unsigned int *x;
+	register unsigned int *start;
+	register unsigned int *base;
+	register unsigned int *y;
+	register int bytes;
 
 	if (diff)
 		return diff;
 	bytes = n * sizeof(unsigned int);
-	__asm__("" : "+r"(a), "+r"(b) : "r"(bytes));
 	start = a->x;
 	base = b->x;
-	__asm__("" : "+r"(base), "+r"(start));
 	x = (unsigned int *)((char *)start + bytes);
 	y = (unsigned int *)((char *)base + bytes);
 	do {
@@ -418,8 +416,8 @@ double _b2d(struct MprecBigint *b, int *exponent)
 	unsigned int *start = b->x, *p = start + b->wds;
 	unsigned int high = *--p, low;
 	int shift = _hi0bits(high);
-	register int right __asm__("$2");
-	register int left __asm__("$3");
+	register int right;
+	register int left;
 	double_words result;
 	volatile double frame[1]; /* Preserve the original stack frame. */
 
@@ -427,12 +425,10 @@ double _b2d(struct MprecBigint *b, int *exponent)
 	if (shift < 11) {
 		result.word.hi = 0x3ff00000 | (high >> (11 - shift));
 		{
-			register unsigned int next __asm__("$4") = p > start ? *--p : 0;
+			register unsigned int next = p > start ? *--p : 0;
 
 			right = 11 - shift;
-			__asm__("" : "+r"(right));
 			left = shift + 21;
-			__asm__("" : "+r"(left));
 			result.word.lo = (high << left) | (next >> right);
 		}
 	} else {
@@ -454,8 +450,8 @@ struct MprecBigint *_d2b(struct MprecReent *r, double value, int *exponent, int 
 {
 	double_words x;
 	unsigned int low, high, *out;
-	register unsigned int mask __asm__("$3");
-	register unsigned int top __asm__("$5");
+	register unsigned int mask;
+	register unsigned int top;
 	int e, shift, words;
 	struct MprecBigint *b = _Balloc(r, 1);
 

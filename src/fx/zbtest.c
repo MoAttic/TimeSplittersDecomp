@@ -411,10 +411,9 @@ void drawTorch(Torch *t) __asm__("torchGfx");
 void zbtestGfx(void)
 {
     int w, h, i;
-    register int offset __asm__("$3") = glowtexnum * 40;
+    register int offset = glowtexnum * 40;
     register GlowTexInfo *base __asm__("$2") = thistexbuf->texinfos;
-    register GlowTexInfo *tex __asm__("$3") = (GlowTexInfo *)(offset + (int)base);
-    __asm__("" : "+r"(tex));
+    register GlowTexInfo *tex = (GlowTexInfo *)(offset + (int)base);
     w = tex->w;
     h = tex->h;
     dlSelectTextureKick(glowtexnum);
@@ -702,8 +701,8 @@ int zbtestGetVisibleBias(int id, int second, int c)
 	for (i = 0, visible = 0; i < numzbvals[drawptr]; i++) {
 		ZBPoint *p = &zbval[drawptr][i * 9];
 		if (p->tagA == b && p->tagB == c && p->player == a) {
-			register int j __asm__("$6");
-			register int z __asm__("$3");
+			register int j;
+			register int z;
 			register int prev __asm__("$2");
 			register int sq __asm__("$5");
 			register int bias __asm__("$9");

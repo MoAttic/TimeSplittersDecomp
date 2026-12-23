@@ -32,10 +32,10 @@ static inline double angle(const double *p)
 double __ieee754_atan2(double input, double x)
 {
 	register int hx __asm__("$12"), hy __asm__("$9"), ix __asm__("$10"), iy __asm__("$8");
-	register unsigned int lx __asm__("$7"), ly __asm__("$6");
-	register double copy __asm__("$2");
+	register unsigned int lx, ly;
+	register double copy;
 	int quadrant;
-	register unsigned int ysign __asm__("$4");
+	register unsigned int ysign;
 	register int gap __asm__("$2");
 	register double result __asm__("$2");
 	register unsigned int mask __asm__("$3"), temp __asm__("$2");

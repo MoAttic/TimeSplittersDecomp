@@ -3,18 +3,16 @@
 float tanf(float x)
 {
 	float y[2];
-	register int ix __asm__("$4");
+	register int ix;
 	register int raw __asm__("$2");
-	register int mask __asm__("$3");
+	register int mask;
 	int quadrant;
 
 	__asm__("mfc1 %0,%1" : "=r"(raw) : "f"(x));
 	ix = raw;
 	__asm__("" : "+r"(ix) : "r"(y));
 	mask = 0x7fffffff;
-	__asm__("" : "+r"(mask) : "r"(ix));
 	ix &= mask;
-	__asm__("" : "+r"(ix));
 	if (ix <= 0x3f490fda)
 		return __kernel_tanf(x, 0.0f, 1);
 	if (ix >= 0x7f800000)

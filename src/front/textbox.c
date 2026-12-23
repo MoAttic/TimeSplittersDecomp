@@ -256,7 +256,7 @@ append:
 				line = textboxTextbox->buf;
 				lines = 1;
 				{
-					register int k __asm__("$6");
+					register int k;
 					for (k = 0; textboxTextbox->buf[k]; k++) {
 						if (textboxTextbox->buf[k] == '\n') {
 							line = &textboxTextbox->buf[k] + 1;
@@ -299,7 +299,7 @@ reject:
 				soundStart(142, 0);
 			}
 		} else {
-			register unsigned char key __asm__("$4") = textboxTextbox->chartab[pos];
+			register unsigned char key = textboxTextbox->chartab[pos];
 			if (key == 0xfe) {
 erase:
 				if (textboxTextbox->len > 0) {

@@ -561,15 +561,11 @@ void aiTickBefore(void) {
         EnemyProp *visibleLeft;
         Enemy *actor = chr[i];
         unsigned flags;
-        __asm__("" : "+r"(actor));
         c = actor->chr;
         flags = actor->flags10;
         right = c->right;
-        __asm__ volatile("" : : "r"(flags), "r"(right));
         flags &= ~0xf000000;
-        __asm__("" : "+r"(right) : "r"(flags));
         visibleRight = right;
-        __asm__("" : "+&r"(visibleRight), "+r"(flags) : "r"(right));
         actor->flags10 = flags;
         if (right) { right->flags &= ~0xf000000; }
         left = c->left; visibleLeft = left;

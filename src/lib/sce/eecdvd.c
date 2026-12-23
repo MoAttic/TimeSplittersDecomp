@@ -35,10 +35,10 @@ __asm__(".macro beq a,b,target\n.purgem beq\nbeq \\a,\\b,1f\n"
 
 void cd_callback(void *arg)
 {
-	register unsigned int high __asm__("$16");
-	register unsigned int tmp __asm__("$3");
+	register unsigned int high;
+	register unsigned int tmp;
 	register int number __asm__("$2");
-	register int *target __asm__("$5");
+	register int *target;
 	register int init __asm__("$3");
 	register int *seq __asm__("$4");
 
@@ -74,9 +74,9 @@ __asm__("callbackText = syncText - 408");
 
 void _Cdvd_cbLoop(void)
 {
-	register int exitCommand __asm__("$30");
+	register int exitCommand;
 	register int debugPage __asm__("$23");
-	register int textPage __asm__("$22");
+	register int textPage;
 	register int logPage __asm__("$21");
 	register int powerCommand __asm__("$20");
 	register int busyPage __asm__("$19");
@@ -181,12 +181,12 @@ struct read_edges {
 void cd_read_intr(void *arg)
 {
 	struct read_edges *edges = (struct read_edges *)((unsigned int)arg | 0x20000000);
-	register char *dst __asm__("$7");
+	register char *dst;
 	int i;
-	register unsigned int high __asm__("$9");
+	register unsigned int high;
 	register char *src __asm__("$8");
 	register char *base __asm__("$2");
-	register int count __asm__("$3");
+	register int count;
 	register void *callback_id __asm__("$4");
 
 	count = edges->first_size;
@@ -234,7 +234,7 @@ struct sema_params {
 void cmd_sem_init(void)
 {
 	struct sema_params params;
-	register unsigned int high __asm__("$16");
+	register unsigned int high;
 	int next;
 	register struct sema_params *arg __asm__("$4");
 	int first = ncmd_semid;
@@ -595,7 +595,7 @@ int ncmd_prechk(int command)
 	register int delay __asm__("$2");
 	int poll;
 	unsigned int high;
-	register unsigned int temp __asm__("$3");
+	register unsigned int temp;
 	register int bound __asm__("$2");
 
 	cmd_sem_init();
@@ -1192,7 +1192,7 @@ int scmd_prechk(int command)
 	register int delay __asm__("$2");
 	int poll;
 	unsigned int high;
-	register unsigned int temp __asm__("$3");
+	register unsigned int temp;
 	register int bound __asm__("$2");
 
 	cmd_sem_init();
@@ -1717,7 +1717,7 @@ __asm__(".macro nop\n.endm");
 unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, unsigned int *error)
 {
 	register unsigned int sectors __asm__("$16") = wanted;
-	register int blocking __asm__("$17") = mode;
+	register int blocking = mode;
 	register unsigned int total __asm__("$19") = sectors;
 	register unsigned int count __asm__("$18");
 	register unsigned int last __asm__("$22");

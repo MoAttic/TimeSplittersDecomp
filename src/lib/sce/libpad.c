@@ -59,8 +59,8 @@ __asm__("versionError = padStrings + 72");
 int scePadInit(int mode)
 {
 	register int i __asm__("$2");
-	register char *client __asm__("$17");
-	register char *first __asm__("$16");
+	register char *client;
+	register char *first;
 
 	isInit = 1;
 	for (;;) {
@@ -203,7 +203,6 @@ int scePadRead(int port, int slot, void *data)
 	if (frames[0].frame < frames[1].frame)
 		index = 1;
 	length = &frames->length;
-	__asm__("" : "+r"(length));
 	length = (int *)((char *)length + index * sizeof(*frames));
 	memcpy(data, frames[index].data, *length);
 	return *length;
@@ -212,7 +211,7 @@ int scePadRead(int port, int slot, void *data)
 
 int scePadGetState(int port, int slot)
 {
-	register struct pad_frame *frames __asm__("$16");
+	register struct pad_frame *frames;
 	struct pad_data *pad;
 	int index;
 	register int second __asm__("$3");

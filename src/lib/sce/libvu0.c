@@ -391,7 +391,7 @@ __asm__(".macro shadow_neg\n.macro neg.s dst,src\n.purgem neg.s\n"
 
 void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, float c, int point)
 {
-	register float a __asm__("$f16") = nx;
+	register float a = nx;
 	register float b __asm__("$f15") = ny;
 	register float dot __asm__("$f0");
 	register float scale __asm__("$f1");
@@ -643,7 +643,7 @@ int sceVu0ClipAll(const Vector low, const Vector high, Matrix matrix, Vector *po
 
 void sceVpu0Reset(void)
 {
-	register const unsigned int *init __asm__("$4");
+	register const unsigned int *init;
 	register unsigned int *fifo __asm__("$5");
 
 	*(volatile int *)EE_VIF0_MARK = 0;

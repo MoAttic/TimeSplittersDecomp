@@ -226,14 +226,14 @@ void mmDrawItems(FbObj *o) {
     dz <<= 21;
     for (item = o->items; item; item = item->next) {
         int i, colour;
-        register int x __asm__("$3"), y __asm__("$2");
+        register int x, y;
         for (i = 0; pads[i].type != item->type && i < n; i++);
         v[0] = pads[i].xyz[0];
         v[1] = pads[i].xyz[1];
         v[2] = pads[i].xyz[2];
         if (v[1] < low || low + 4.0f < v[1]) continue;
         {
-            register int *defs __asm__("$6") = &mmDrawItemdefs[0][2];
+            register int *defs = &mmDrawItemdefs[0][2];
             colour = defs[item->id * 4];
         }
         if (o->rot) {
@@ -268,7 +268,7 @@ TileDoor *mmFindPlug(FbObj *o, TileDoor *src, int x, int z, int level) {
     int count = tile->count;
     int ox, oz, ol;
     if (editflags & 16) {
-        register int xscale __asm__("$4") = scale_wtomx;
+        register int xscale = scale_wtomx;
         register int zscale __asm__("$7") = scale_wtomy;
         int sx = mmDrawFront->cursorx - w_x;
         int sz = mmDrawFront->cursory - w_y;

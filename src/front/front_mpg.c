@@ -2629,7 +2629,7 @@ void drawLittleGuys(void)
             right = left + span;
         }
         {
-            register int edge __asm__("$4") = window.padc[0];
+            register int edge = window.padc[0];
             register int test __asm__("$3") = edge - 16;
             /* Keep the clamp in the taken branch delay slot. */
             __asm__ volatile(".set push\n\t.set noreorder\n\tslt %1,%1,%0\n\tbnezl %1,1f\n\taddiu %0,%2,-16\n1:\n\t.set pop"
@@ -2940,7 +2940,7 @@ void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
             drawSelectCharArrowsCall(y, name);
             {
                 register u32 rgb __asm__("$16");
-                register u32 selectedColor __asm__("$2");
+                register u32 selectedColor;
                 register u32 phase __asm__("$3");
                 /* Match the EE compiler's ordering of the color immediates. */
                 __asm__ volatile("lui %0,0x7f7f\n\t"
@@ -3874,7 +3874,7 @@ void cheatsPageDraw(PageInfo *page) {
         int x;
         register u32 col __asm__("$18");
         register u32 alpha __asm__("$2") = flashalpha;
-        register int left __asm__("$3") = cheats_list.x;
+        register int left = cheats_list.x;
         register u32 value __asm__("$4") = alpha;
         register u32 red __asm__("$5") = value << 16;
         /* Keep the EE colour packing and coordinate calculations in order. */
@@ -5545,7 +5545,7 @@ void signonplrPageDraw(PageInfo *input) {
     int x, y, active, old, i, height, id;
     int top, left;
     int right;
-    register u32 fg __asm__("$16");
+    register u32 fg;
     u32 colour;
     FrontMpgMenuItem *items;
     u32 bg;
@@ -5580,18 +5580,18 @@ void signonplrPageDraw(PageInfo *input) {
     }
     /* Address each player flag relative to the start of mpg. */
     if (active) {
-        register MpgState *ptr __asm__("$3");
-        register int index __asm__("$4") = frontMpgFront->activePlayer;
+        register MpgState *ptr;
+        register int index = frontMpgFront->activePlayer;
         ptr = &mpg;
         index *= 4;
         __asm__("addu %0,%0,%1" : "+r"(ptr) : "r"(index));
         if (ptr->playerFlags[0] & 8) {
             /* Place the hint five pixels below the rows, each eleven pixels tall. */
-            register CheatList *list __asm__("$2") = &signonplr_list;
-            register WindowInfo *w __asm__("$5") = &window;
-            register int rows __asm__("$7");
+            register CheatList *list = &signonplr_list;
+            register WindowInfo *w = &window;
+            register int rows;
             register int dy __asm__("$8");
-            register int sx __asm__("$9");
+            register int sx;
             register int wy __asm__("$2");
             register int sy __asm__("$3");
             register int dx __asm__("$6");
@@ -5733,7 +5733,7 @@ void signonplrPageTick(PageInfo *page) {
             break;
         }
         {
-            register int sound __asm__("$4");
+            register int sound;
             if (joyNewBut(frontMpgFront->activePlayer) & 16) {
                 joyClearButs(frontMpgFront->activePlayer, 0xffff);
                 if (!frontMpgFront->activePlayer) {
@@ -7140,7 +7140,7 @@ float sqrtf(float);
  * @param page Page being ticked.
  */
 void animTick(PageInfo *page) {
-    register CharProp *p __asm__("$17") = chrprops[SLOT];
+    register CharProp *p = chrprops[SLOT];
     int id = p->chr->id;
     int a, b;
     p->animTime = 0;
@@ -7267,7 +7267,6 @@ void animTick(PageInfo *page) {
             /* Keep the table base and entry address separate for EE GCC. */
             __asm__("" : "+r"(table));
             def = (FrontMpgChrDef *)((int)table + offset);
-            __asm__("" : "+r"(def));
             sounds = def->sounds;
             sound = sounds[24];
             animplayed[SLOT][id] = 1;

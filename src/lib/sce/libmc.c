@@ -68,7 +68,6 @@ int sceMcInit(void)
 			delay--;
 		} while (1);
 		delay--;
-		__asm__ volatile("" : : "r"(delay));
 	}
 	result = sceSifCallRpc(&mcClientID, 254, 0, &sifParamOrd, sizeof(sifParamOrd),
 				retval, 12, 0, 0);
@@ -214,8 +213,8 @@ __asm__(".macro daddu src,arg,z\n.purgem daddu\nlui $2,%hi(mcRunCmdNo)\n"
 int sceMcWrite(int fd, const char *buffer, int size)
 {
 	register int small __asm__("$3");
-	register struct file_command *req __asm__("$7");
-	register struct file_command *command __asm__("$6");
+	register struct file_command *req;
+	register struct file_command *command;
 	register unsigned int i __asm__("$5");
 	register const char *src __asm__("$8") = buffer;
 
@@ -315,8 +314,8 @@ __asm__(".macro sce_client_high reg,addr\n"
 int sceMcSync(int wait, int *cmd, int *out)
 {
 	register int mode __asm__("$16") = wait;
-	register int *command __asm__("$17") = cmd;
-	register int *result __asm__("$18") = out;
+	register int *command = cmd;
+	register int *result = out;
 	register int current __asm__("$3");
 	int busy;
 
@@ -533,10 +532,10 @@ __asm__(".macro andi d,s,mask\n.purgem andi\nandi \\d,\\s,\\mask\n"
 
 int sceMcSetFileInfo(int port, int slot, const char *path, const struct file_info *input, int mask)
 {
-	register const struct file_info *info __asm__("$7") = input;
+	register const struct file_info *info = input;
 	register int flags __asm__("$8") = mask;
-	register const char *name __asm__("$5");
-	register char *dest __asm__("$4");
+	register const char *name;
+	register char *dest;
 	register struct file_info *buffer __asm__("$3");
 	register struct file_info *target __asm__("$10");
 	/* The EE copies unaligned entries in groups of three doublewords. */

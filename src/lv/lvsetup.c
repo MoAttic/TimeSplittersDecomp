@@ -172,7 +172,6 @@ void lvCreateTileSetSetup(LvTileSetSetup *s) {
                     unsigned int code;
                     code = t;
                     id = lvsetupItemdefs[(short)t].prop;
-                    __asm__("" : "+r"(t));
                     for (k = 0; k < pads->count; k++)
                         if (pads->pads[k].id == *(short *)(q + 2))
                             break;
@@ -829,10 +828,10 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
     int choice;
     int first;
     LastStandSpawn *spawn;
-    register LastStandSpawn **out __asm__("$4");
+    register LastStandSpawn **out;
     LastStandSpawn **list;
     register int remaining __asm__("$6");
-    register unsigned int offset __asm__("$5");
+    register unsigned int offset;
     register int spawnCount __asm__("$8");
 
     if (!setup || !(spawnCount = setup->count)) {
@@ -852,7 +851,6 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
         remaining = spawnCount;
         offset = 0;
         out = list;
-        __asm__ volatile ("" : : "r" (out), "r" (remaining), "r" (offset));
         do {
             LastStandSpawn *candidate = (LastStandSpawn *)(offset + (unsigned int)setup->spawns);
             if (candidate->group == group) {

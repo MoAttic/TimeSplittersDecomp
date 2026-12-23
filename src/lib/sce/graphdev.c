@@ -8,7 +8,7 @@
 
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 {
-	register volatile unsigned long long *csr __asm__("$3");
+	register volatile unsigned long long *csr;
 	struct gs_params *p;
 	register int crt_interlace __asm__("$22") = interlace;
 	register int crt_mode __asm__("$20") = mode;
@@ -488,10 +488,10 @@ __asm__(".macro sra fmt,raw,sh\n.purgem sra\nsra \\fmt,\\raw,\\sh\n.macro sra x,
 int sceGsSetDefLoadImage(gs_word *arg_env, short arg_base, short arg_stride, short arg_format, short arg_x, short arg_y,
 			 short arg_width, short arg_height)
 {
-	register gs_word *env __asm__("$14") = arg_env;
-	register int format __asm__("$13") = arg_format;
-	register int x __asm__("$15") = arg_x;
-	register int y __asm__("$24") = arg_y;
+	register gs_word *env = arg_env;
+	register int format = arg_format;
+	register int x = arg_x;
+	register int y = arg_y;
 	register int stride __asm__("$12") = arg_stride;
 	register int base __asm__("$7") = arg_base;
 	register int width __asm__("$10") = arg_width;

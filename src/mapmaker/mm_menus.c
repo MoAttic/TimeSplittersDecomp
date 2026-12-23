@@ -211,7 +211,7 @@ __asm__(".set mmValueFormat, mmArrow + 8");
 void drawMenuItem(void *ptr) {
     TextBox *box = ptr;
     EditorMenuEntry *item = box->item;
-    register MenuValue *gv __asm__("$20");
+    register MenuValue *gv;
     register int x __asm__("$21"), left __asm__("$18");
     int fg, bg, old, y, right;
     char *label;

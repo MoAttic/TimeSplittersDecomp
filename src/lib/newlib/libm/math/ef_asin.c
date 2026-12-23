@@ -3,13 +3,13 @@
 float __ieee754_asinf(float x)
 {
 	const float half = 1.5707962513e+0f, tail = 7.5497894159e-8f;
-	register int word __asm__("$17"), magnitude __asm__("$16");
+	register int word, magnitude;
 	float t, p, q;
-	register float w __asm__("$f8");
-	register float s __asm__("$f7");
-	register float r __asm__("$f5");
+	register float w;
+	register float s;
+	register float r;
 
-	register int raw __asm__("$2"), bound __asm__("$3");
+	register int raw, bound;
 	__asm__("mfc1 %0,%1" : "=r"(raw) : "f"(x));
 	__asm__("daddu %0,%1,$0" : "=r"(word) : "r"(raw));
 	__asm__("" : "+r"(word) : : "$2", "$31");
@@ -18,7 +18,6 @@ float __ieee754_asinf(float x)
 	if (magnitude == bound)
 		return x * half + x * tail;
 	raw = magnitude > bound;
-	__asm__("" : "+r"(raw));
 	if (raw)
 		return (x - x) / (x - x);
 	__asm__ volatile("");

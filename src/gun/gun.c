@@ -1063,7 +1063,7 @@ void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, i
     model = prop->model;
     gun = &gunGuns[hand->type];
     {
-        register RemoteSegment *s asm("$7") = model->segment;
+        register RemoteSegment *s = model->segment;
         seg = s - s->index;
     }
     other = model;
@@ -1074,13 +1074,12 @@ void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, i
     if (updateframesi <= 0) return;
     {
         register int elapsed asm("$2") = hand->shotTimer;
-        register int delay asm("$3") = repeat ? info->delay[1] : info->delay[0];
+        register int delay = repeat ? info->delay[1] : info->delay[0];
         if (elapsed < delay) return;
     }
     if (prop->type == 425) {
         part = 3;
         model->flags &= ~3;
-        __asm__("" : "+r"(other));
         {
             register unsigned int flags asm("$7") = model->flags;
             register int value asm("$2");

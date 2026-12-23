@@ -2,8 +2,8 @@
 double __ieee754_sqrt(double input)
 {
 	union { double value; unsigned long long raw; } bits;
-	register unsigned int sign __asm__("$19") = 0x80000000;
-	register double copy __asm__("$2");
+	register unsigned int sign = 0x80000000;
+	register double copy;
 	register unsigned long long upper __asm__("$20");
 	const double one = 1.0, tiny = 1.0e-300;
 	register int high __asm__("$6"), exponent __asm__("$5");

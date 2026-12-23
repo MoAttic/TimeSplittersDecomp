@@ -23,12 +23,11 @@ void blastringNew(void)
 	float one = 1.0f;
 	int count;
 	BlastRing *ring;
-	register float angle __asm__("$f1");
+	register float angle;
 	register float two __asm__("$f2");
 	__asm__("" : : "f"(one));
 	ring = br;
 	count = numrings;
-	__asm__("" : : "r"(count));
 	two = 2.0f;
 	angle = 90.0f;
 	__asm__("" : : "f"(two), "f"(angle));

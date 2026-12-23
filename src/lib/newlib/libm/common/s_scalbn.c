@@ -7,8 +7,8 @@ static double factors[] __attribute__((section(".rodata"))) = {
 double scalbn(double x, int n)
 {
 	union { unsigned long long raw; double value; struct { int low, high; } words; } bits;
-	register int high __asm__("$6");
-	register int exponent __asm__("$3");
+	register int high;
+	register int exponent;
 	register double arg __asm__("$4") = x;
 	register double copy __asm__("$2");
 	register double sign __asm__("$5");

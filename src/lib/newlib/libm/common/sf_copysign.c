@@ -4,8 +4,8 @@ float copysignf(float x, float y)
 	union { float value; unsigned int word; } a, b;
 	register float left __asm__("$5") = x;
 	register float right __asm__("$4") = y;
-	register unsigned int sign __asm__("$3");
-	register unsigned int mask __asm__("$2");
+	register unsigned int sign;
+	register unsigned int mask;
 	register unsigned int high __asm__("$4");
 	register unsigned int result __asm__("$5");
 

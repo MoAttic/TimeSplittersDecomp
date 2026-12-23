@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Pinned CakeUnbakeFramework commit; keep in sync with CONTRIBUTING.md.
-      CAKEUNBAKE_PIN: a8e5bbfdd8e2451568a76d4109e6b90bd07a0bdc
+      CAKEUNBAKE_PIN: a99748828fc167f2150a682085ecc3948027b845
     steps:
       - uses: actions/checkout@v4
         with:

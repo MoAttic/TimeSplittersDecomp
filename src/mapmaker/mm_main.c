@@ -144,7 +144,7 @@ int mmCellBits(int x, int z) {
     register MmTileDef *def __asm__("$6");
     int dx, dz, level;
     int w, h, x0, z0;
-    register int col __asm__("$9");
+    register int col;
     register int index __asm__("$5");
     if (o) {
         int level, dx;
@@ -178,7 +178,7 @@ int mmCellBits(int x, int z) {
             if ((u32)dz < (u32)h) {
                 /* The cell array starts three words into the tile definition. */
                 register int offset __asm__("$4") = level * (int)sizeof(u8 *);
-                register u8 **cells __asm__("$4") = (u8 **)((int)def + offset);
+                register u8 **cells = (u8 **)((int)def + offset);
                 col = dz >> 21;
                 index = col * def->w;
                 col = dx >> 21;
@@ -1097,7 +1097,7 @@ TileDoor *mmFindPlug(MmObj *obj, TileDoor *door, int x, int z, int level);
  */
 int mmMakeSeals(MmObj *o) {
     int pos[2];
-    register MmTileDef *t __asm__("$22");
+    register MmTileDef *t;
     register int count __asm__("$3");
     register int i __asm__("$23") = 0;
     register unsigned int bit __asm__("$21") = 1;
@@ -1257,7 +1257,7 @@ int mmSaveMapFile(void *buf, int flag) {
     off += sizeof(MapHeader);
     ((volatile MapHeader *)h)->unused = modes;
     {
-        register int ts __asm__("$2") = *(volatile u16 *)gv_tileset;
+        register int ts = *(volatile u16 *)gv_tileset;
         ((volatile MapHeader *)h)->count = count;
         h->tileset = ts;
     }

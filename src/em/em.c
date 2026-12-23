@@ -121,11 +121,10 @@ void emPrintStats(void) {
     int i;
     int count = 0;
     for (i = 0; i < thistexbuf->count; i++) {
-        register TexCache *tb __asm__("$3") = thistexbuf;
+        register TexCache *tb = thistexbuf;
         register int flags __asm__("$2");
         register char *entry __asm__("$2");
         int used;
-        __asm__("" : "+r"(tb));
         entry = (char *)tb + i * 12;
         __asm__("" : "+r"(entry));
         flags = *(int *)(entry + 12);

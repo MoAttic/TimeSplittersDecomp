@@ -1004,7 +1004,7 @@ void hrInitroutes(void) {
 void hrAddroute(int parent, int pad, int dest, float g, float f) {
     int index = hr_freelist;
     Route *route = &hr_routes[index];
-    register int cur __asm__("$7") = hr_openlist;
+    register int cur = hr_openlist;
     Route *next;
     hr_freelist = route->next;
     if (cur < 0) {
@@ -1245,7 +1245,7 @@ void rInitroutes(void) {
 void rAddroute(int parent, int pad, int dest, float g, float f) {
     int index = r_freelist;
     Route *route = &r_routes[index];
-    register int cur __asm__("$7") = r_openlist;
+    register int cur = r_openlist;
     Route *next;
     r_freelist = route->next;
     if (cur < 0) {

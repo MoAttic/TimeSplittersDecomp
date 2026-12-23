@@ -13,11 +13,11 @@ float __ieee754_atan2f(float input, float x)
 	union { float value; int word; } bits;
 	const float tiny = 1.0000000032e-30f, quarter = 7.8539818525e-1f;
 	const float half = 1.5707963705e+0f, pi = 3.1415925026e+0f, tail = 1.5099578832e-7f;
-	register int hx __asm__("$7"), hy __asm__("$6");
-	register int ix __asm__("$5"), iy __asm__("$4");
-	register int mask __asm__("$2"), raw __asm__("$3");
+	register int hx, hy;
+	register int ix, iy;
+	register int mask, raw;
 	int quadrant;
-	register int gap __asm__("$2");
+	register int gap;
 	register float z __asm__("$3");
 
 	register float arg __asm__("$8");

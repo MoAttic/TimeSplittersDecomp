@@ -723,7 +723,6 @@ int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float r
             }
         }
     }
-    __asm__("" : : "r"(hit));
     __asm__("" : : "r"(result));
     if (hit && !chr->hit) {
         chr->hit = hit;

@@ -465,7 +465,7 @@ void vtxlistWaterxyzPre(int index, SpecialProp *p) {
     register WaterGroup *src __asm__("$2");
     register WaterGroup *group __asm__("$4");
     register int length __asm__("$3");
-    register float (*points)[3] __asm__("$17");
+    register float (*points)[3];
     int kind = p->id - 315;
     int count = 0;
     WaterParameters periodX = waterPeriodTable;
@@ -480,7 +480,7 @@ void vtxlistWaterxyzPre(int index, SpecialProp *p) {
     WaterParameters maxZ = waterMaxZTable;
     float width = maxX.values[kind] - minX.values[kind];
     float depth = maxZ.values[kind] - minZ.values[kind];
-    register float (*vertex)[3] __asm__("$19");
+    register float (*vertex)[3];
     register int i __asm__("$17");
 
     waterperiodx = periodX.values[kind];
@@ -764,9 +764,9 @@ void reflectionsPropTick(SpecialProp *p) {
         register int length __asm__("$9") = count;
         float (*destination)[3] = override;
         const float (*source)[3] = part->positions;
-        register int frame __asm__("$8");
-        register unsigned int sineBase __asm__("$10");
-        register int more __asm__("$4");
+        register int frame;
+        register unsigned int sineBase;
+        register int more;
         register int i __asm__("$7");
         __asm__("" : "+r"(length));
         i = 0;
@@ -1320,7 +1320,7 @@ void lanternPropTick(SpecialProp *p) {
     data[7] += wind[2] * windScale * updateframesf;
     if (updateframesi > 0) {
         register float stiffness __asm__("$f22") = 3.0f;
-        register float damping __asm__("$f21") = lanternDamping;
+        register float damping = lanternDamping;
         register float limit __asm__("$f20") = 80.0f;
         register int moreFrames __asm__("$2");
 
@@ -1356,7 +1356,7 @@ void chandelierPropTick(SpecialProp *p) {
     data[7] += wind[2] * windScale * frameDelta;
     if (updateframesi > 0) {
         register float stiffness __asm__("$f22") = chandelierStiffness;
-        register float damping __asm__("$f21") = chandelierDamping;
+        register float damping = chandelierDamping;
         register float limit __asm__("$f20") = 80.0f;
         register int moreFrames __asm__("$2");
 
@@ -1810,8 +1810,8 @@ void waterfallPropTick(SpecialProp *p, int mode) {
 #else
     register float speed __asm__("$f2");
 #endif
-    register float frames __asm__("$f0");
-    register float current __asm__("$f1");
+    register float frames;
+    register float current;
     register float increment __asm__("$f0");
     register float wrap __asm__("$f2");
     register float nextScroll __asm__("$f0");

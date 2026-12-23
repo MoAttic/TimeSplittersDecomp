@@ -62,8 +62,8 @@ __asm__(".macro tty_save\n.macro sd reg,slot\n.purgem sd\n"
 
 void sceTtyHandler(int event, int param, void *arg)
 {
-	register struct tty_info *info __asm__("$17") = arg;
-	register int amount __asm__("$16") = param;
+	register struct tty_info *info = arg;
+	register int amount = param;
 	struct tty_packet *packet;
 	register int i __asm__("$16");
 	int sent;
@@ -76,10 +76,9 @@ void sceTtyHandler(int event, int param, void *arg)
 		if (amount) {
 			if ((unsigned int)(info->state[1] + amount) > sizeof(rbuf))
 				kprintf(ttyMessages);
-			__asm__ volatile("" ::: "memory");
 			{
-				register int offset __asm__("$2") = info->state[1];
-				register char *buffer __asm__("$5") = info->read_buffer;
+				register int offset = info->state[1];
+				register char *buffer = info->read_buffer;
 
 				__asm__("" : "+r"(offset), "+r"(buffer));
 				amount = ttySceDeci2ExRecv(info->handle, buffer + offset, amount);
@@ -126,9 +125,9 @@ __asm__(".purgem tty_save");
 
 int sceTtyWrite(const char *data, int len)
 {
-	register struct tty_info *info __asm__("$16");
-	register const char *buf __asm__("$7") = data;
-	register unsigned int high __asm__("$17");
+	register struct tty_info *info;
+	register const char *buf = data;
+	register unsigned int high;
 	register struct tty_info *first __asm__("$2");
 	register struct tty_info *shared __asm__("$4");
 	register int busy __asm__("$3");
@@ -251,9 +250,9 @@ end:
 int sceTtyInit(void)
 {
 	struct tty_info *info = (struct tty_info *)tinfo;
-	register struct tty_packet *packet __asm__("$2");
-	register void *read_buffer __asm__("$4");
-	register unsigned int uncached __asm__("$3");
+	register struct tty_packet *packet;
+	register void *read_buffer;
+	register unsigned int uncached;
 
 	ttyFlushCache(0);
 	info->handle = ttySceDeci2Open(0x210, info, sceTtyHandler);

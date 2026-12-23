@@ -425,7 +425,7 @@ void guiVGradient(int x, int y, int right, int bottom, u32 col, int a, int b);
  * @note The caption pointer comes in as an int for call compatibility with the original.
  */
 void drawTitleBox(int num, int x, int y, int w, int h, u32 bg) {
-    register char *str __asm__("$23") = (char *)num;
+    register char *str = (char *)num;
     int oldfont = textSelect(2);
     int right;
     int bottom;
@@ -473,8 +473,8 @@ void hudBaseGfx(void) {
     for (i = 0; i < enemyGetNumBases(); i++) {
         float *base = enemyGetBase(i);
 #ifdef VERSION_US_1_1
-        register int v __asm__("$18") = 128 - (int)(base[133] * 128.0f);
-        register int top __asm__("$19") = y + 9;
+        register int v = 128 - (int)(base[133] * 128.0f);
+        register int top = y + 9;
         int product = v * width;
         int split = x + product / 128;
         u32 col = ((u32)(128 - v) << 24) | ((((v >> 1) + 64) & 255) << 16) | 0x80;
@@ -831,7 +831,7 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     int y = hudWindow.y1 - (int)(hudWindow.yscale * 20.0f);
     int tx, ty;
     char *s;
-    register int texture __asm__("$7");
+    register int texture;
     int font;
 
     if (!hudWindow.ywide) {
@@ -922,7 +922,7 @@ void hudMinesGfx(HudProp *prop, int y)
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
     }
     {
-        register int next __asm__("$2") = y + 2;
+        register int next = y + 2;
         y = next + height;
     }
     if (b > 0) {
@@ -936,7 +936,7 @@ void hudMinesGfx(HudProp *prop, int y)
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
     }
     {
-        register int next __asm__("$2") = y + 2;
+        register int next = y + 2;
         y = next + height;
     }
     if (c > 0) {
@@ -988,7 +988,7 @@ int hudRadarGfx(void)
 {
     RadarPair pairs[17];
     float heading = currentplayer->heading * 3.14159274f / 180.0f;
-    register int *out __asm__("$17");
+    register int *out;
     int count, i;
     float rx, ry, cx, cy;
 
@@ -1079,7 +1079,7 @@ void hudPainGfx(u32 colour)
 {
     HudVertex verts[38];
 
-    register u32 col __asm__("$12") = colour;
+    register u32 col = colour;
     register HudWindow *win __asm__("$6") = &hudWindow;
     float cy = win->yc;
     register float width __asm__("$f1") = win->w;
@@ -1340,8 +1340,8 @@ void hudGfx(void)
         case 4:
             if (escort.prop) {
                 int x, top;
-                register int left __asm__("$3") = hudWindow.x0;
-                register int offset __asm__("$2");
+                register int left = hudWindow.x0;
+                register int offset;
                 if (lvnumplayers < 3 ? (offset = left + 1) : left)
                     x = hudWindow.xc - 70;
                 else

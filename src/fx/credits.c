@@ -929,14 +929,14 @@ int creditsCalcTextWave(int y)
 {
     float wait = creditswaittime;
     float frac = (float)y / window.h;
-    register float start __asm__("$f5") = wait + 4.0f;
+    register float start = wait + 4.0f;
     float end = start + creditstexttime;
     float time = creditspagetime;
     register float sample __asm__("$f7") = time;
-    register float t __asm__("$f4");
-    register int i __asm__("$5");
+    register float t;
+    register int i;
     int result;
-    register int next __asm__("$2");
+    register int next;
 
     if (time < wait || time >= end + 4.0f || (time >= start && time < end))
         return 0;

@@ -68,8 +68,8 @@ struct data_request;
 
 void sceSifInitRpc(int mode)
 {
-	register volatile struct packet_pool *pool __asm__("$16");
-	register char *packets __asm__("$18");
+	register volatile struct packet_pool *pool;
+	register char *packets;
 	register int active __asm__("$17");
 	struct packet *init;
 	register unsigned int mask __asm__("$2");
@@ -150,7 +150,6 @@ struct packet *_sceRpcGetPacket(struct packet_pool *pool)
 
 	disableInterrupts();
 	count = pool->count;
-	__asm__("" : "+r"(count));
 	cursor = pool->packets;
 	i = 0;
 	if (count > 0) {
@@ -166,7 +165,6 @@ struct packet *_sceRpcGetPacket(struct packet_pool *pool)
 
 				packet->flags = (i << 16) | 5;
 				serial = pool->serial;
-				__asm__("" : "+r"(serial));
 				id = serial + 1;
 				pool->serial = id;
 				/* The first packet keeps ID 1 while the pool skips ID 2. */
@@ -241,7 +239,6 @@ void _request_end(struct end_packet *reply, struct packet_pool *pool)
 	switch (reply->command) {
 	case 0x8000000a:
 		target = reply->client;
-		__asm__("" : "+r"(target));
 		if (target->end)
 			target->end(target->arg);
 		break;
@@ -303,14 +300,13 @@ int sceSifGetOtherData(struct rpc_client *client, void *src, void *dst, int size
 {
 	struct data_request *request;
 	struct rpc_sema sema;
-	register int async __asm__("$3");
+	register int async;
 
 	request = (struct data_request *)_sceRpcGetPacket(&rpcTable);
 	if (!request)
 		return -1;
 	client->packet = &request->packet;
 	async = mode & 1;
-	__asm__("" : "+r"(async));
 	client->id = request->packet.id;
 	__asm__ volatile("" ::: "memory");
 	request->src = src;
@@ -319,7 +315,6 @@ int sceSifGetOtherData(struct rpc_client *client, void *src, void *dst, int size
 	request->packet.client = (int)request;
 	request->client = (int)client;
 	if (!async) {
-		__asm__("" ::: "$3");
 		sema.max = 1;
 		sema.initial = 0;
 		client->sema = sifrpcCreateSema(&sema);
@@ -361,7 +356,7 @@ struct bind_request {
 void _request_bind(struct bind_request *request, struct packet_pool *pool)
 {
 	struct bind_request *reply = _sceRpcGetFPacket(pool);
-	register struct request *found __asm__("$3");
+	register struct request *found;
 	struct request *server;
 	int packet = request->packet.client;
 	int client = request->client;
@@ -461,19 +456,16 @@ int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, i
 {
 	struct call *call = (struct call *)_sceRpcGetPacket(&rpcTable);
 	struct rpc_sema sema;
-	register int skip __asm__("$4");
+	register int skip;
 	register int id __asm__("$3");
-	register void *argument __asm__("$2");
+	register void *argument;
 
 	if (!call)
 		return -1;
-	__asm__ volatile("" ::: "memory");
 	argument = arg;
 	skip = mode & 2;
 	id = call->packet.id;
-	__asm__("" : "+r"(id), "+r"(argument), "+r"(skip));
 	client->arg = argument;
-	__asm__ volatile("" ::: "memory");
 	client->packet = &call->packet;
 	__asm__ volatile("" ::: "memory");
 	client->id = id;
@@ -538,22 +530,20 @@ int sceSifCheckStatRpc(struct rpc_client *client)
 
 void sceSifSetRpcQueue(struct queue *queue, int thread)
 {
-	register struct queue *last __asm__("$3");
-	register int high __asm__("$2");
-	register struct packet_pool *pool __asm__("$2");
+	register struct queue *last;
+	register int high;
+	register struct packet_pool *pool;
 
 	DISABLE_AND_LOAD_HIGH(high, rpcTable);
 	queue->thread = thread;
 	__asm__ volatile("" ::: "memory");
 	TABLE_BASE(pool, high, rpcTable);
 	queue->active = 0;
-	__asm__ volatile("" ::: "memory");
 	last = pool->queues;
 	queue->servers = 0;
 	queue->head = 0;
 	queue->tail = 0;
 	queue->next = 0;
-	__asm__("" : "+r"(last));
 	if (!last)
 		pool->queues = queue;
 	else {
@@ -566,8 +556,8 @@ void sceSifSetRpcQueue(struct queue *queue, int thread)
 void sceSifRegisterRpc(struct request *server, int id, void *func, void *buffer,
 		       void *callback, void *cb_buffer, struct queue *queue)
 {
-	register struct request *last __asm__("$3");
-	register struct request *head __asm__("$2");
+	register struct request *last;
+	register struct request *head;
 
 	disableInterrupts();
 	server->next = 0;
@@ -579,12 +569,10 @@ void sceSifRegisterRpc(struct request *server, int id, void *func, void *buffer,
 	server->callback = callback;
 	server->cb_buffer = cb_buffer;
 	server->queue = queue;
-	__asm__("" : "+r"(head));
 	if (!head)
 		queue->servers = server;
 	else {
 		last = head;
-		__asm__("" : "+r"(last));
 		if (last->link) {
 			last = *(struct request *volatile *)&last->link;
 			FIND_TAIL(last, 56);
@@ -618,8 +606,8 @@ struct request *sceSifRemoveRpc(struct request *server, struct queue *queue)
 struct queue *sceSifRemoveRpcQueue(struct queue *queue)
 {
 	struct queue *entry;
-	register int high __asm__("$2");
-	register struct packet_pool *pool __asm__("$3");
+	register int high;
+	register struct packet_pool *pool;
 
 	DISABLE_AND_LOAD_HIGH(high, rpcTable);
 	TABLE_BASE(pool, high, rpcTable);
@@ -665,9 +653,9 @@ struct dma_transfer {
 
 void sceSifExecRequest(struct request *request)
 {
-	register struct end_packet *reply __asm__("$16");
+	register struct end_packet *reply;
 	struct request *server = request;
-	register int count __asm__("$18");
+	register int count;
 	register void *result __asm__("$19");
 	register int length __asm__("$20") = 0;
 	volatile struct dma_transfer dma[2];

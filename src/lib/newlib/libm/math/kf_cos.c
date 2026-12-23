@@ -2,8 +2,8 @@
 float __kernel_cosf(float x, float tail)
 {
 	register int raw __asm__("$2");
-	register int magnitude __asm__("$4");
-	register int mask __asm__("$3");
+	register int magnitude;
+	register int mask;
 	union { float value; int word; } bits;
 	register float quarter __asm__("$2");
 	float z;

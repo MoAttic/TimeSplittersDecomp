@@ -73,7 +73,7 @@ __asm__(".macro subu stack,src,size\n.purgem subu\n.macro lui p,hi\n.purgem lui\
 
 int sceSdRemote(int wait, ...)
 {
-	register int command __asm__("$8");
+	register int command;
 	register sdrMainCallback end __asm__("$11") = 0;
 	register int mode __asm__("$9") = wait;
 	register int result __asm__("$17");

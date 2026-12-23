@@ -16,14 +16,14 @@ RoomLightInitial *roomlightinitial __attribute__((section(".sdata"))) = 0;
 void roomlightRestart(void)
 {
 	int i;
-	register int j __asm__("$6");
-	register int count __asm__("$14") = 0;
+	register int j;
+	register int count = 0;
 	int rooms;
 	i = 0;
 	if (bgNumRooms <= 0)
 		return;
 	do {
-		register RoomLight *light __asm__("$5") = &roomlights[i + 1];
+		register RoomLight *light = &roomlights[i + 1];
 		RoomProp *rp;
 		register RoomLightData *data __asm__("$7");
 		RoomProp **props;
@@ -50,21 +50,21 @@ void roomlightRestart(void)
 			light->col2 = 0xffffffff;
 		}
 		{
-			register int stride __asm__("$3") = 48;
+			register int stride = 48;
 			data = (RoomLightData *)rp->lightList;
 			data->list = (Override *)((char *)base + count * stride);
 		}
 		count += (int)*data->num;
 		{
-			register int limit __asm__("$3");
+			register int limit;
 			j = 0;
 			if ((int)*data->num * 2 > 0) {
 				rooms = bgNumRooms;
 				do {
-					register Override *o __asm__("$2");
-					register int size __asm__("$2") = 24;
-					register Override *list __asm__("$5");
-					register unsigned int *num __asm__("$4");
+					register Override *o;
+					register int size = 24;
+					register Override *list;
+					register unsigned int *num;
 					__asm__("" : "+m"(data->num), "+m"(data->list));
 					num = data->num;
 
@@ -166,8 +166,8 @@ void obPrecalcDbufGfxData(RoomLightSet *inst);
 void obInstLight(void *object, RoomLight *light)
 {
     RoomLightSet *inst = object;
-    register int size __asm__("$4") = 80;
-    register int *model __asm__("$6") = inst->model;
+    register int size = 80;
+    register int *model = inst->model;
     LightPart *parts = (LightPart *)((char *)model - model[0] * size);
     int i;
     if (!inst->data) {
@@ -334,7 +334,7 @@ void roomlightTick(void)
         b = (light->col1 >> 8) & 255;
         a = (light->col1 >> 0) & 255;
         {
-            register float dr __asm__("$f2") = ((int)((light->col2 >> 24) & 255) - r);
+            register float dr = ((int)((light->col2 >> 24) & 255) - r);
             register float dg __asm__("$f3") = ((int)((light->col2 >> 16) & 255) - g);
             float db = ((int)((light->col2 >> 8) & 255) - b);
             float da = ((int)((light->col2 >> 0) & 255) - a);

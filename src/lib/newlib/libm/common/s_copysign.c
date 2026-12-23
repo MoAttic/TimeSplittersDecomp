@@ -7,9 +7,9 @@ double copysign(double x, double y)
 		unsigned long long bits;
 	} a, b, result;
 	register double copy __asm__("$2") = x;
-	register int high __asm__("$2");
-	register unsigned int mask __asm__("$3");
-	register unsigned long long low __asm__("$6");
+	register int high;
+	register unsigned int mask;
+	register unsigned long long low;
 	register unsigned long long lowMask __asm__("$4");
 	register unsigned long long combined __asm__("$4");
 	register int sign __asm__("$5");

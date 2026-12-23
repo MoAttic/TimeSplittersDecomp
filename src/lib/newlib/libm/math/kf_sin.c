@@ -3,7 +3,7 @@ float __kernel_sinf(float x, float tail, int reduced)
 {
 	register int raw __asm__("$2");
 	register int magnitude __asm__("$4");
-	register int mask __asm__("$3");
+	register int mask;
 	register int mode __asm__("$5") = reduced;
 	float z, v, r;
 	const float S1 = -1.6666667163e-1f, S2 = 8.3333337680e-3f;

@@ -51,7 +51,7 @@ int sceFsInit(void)
 {
 	register int delay __asm__("$2");
 	struct iob *file;
-	register struct iob *end __asm__("$4");
+	register struct iob *end;
 
 	sceSifInitRpc(0);
 	for (;;) {
@@ -81,7 +81,6 @@ int sceFsInit(void)
 		__asm__ volatile("lui %0,%%hi(_fs_init)" : "=r"(high) : "r"(ready));
 		__asm__ volatile("sw %0,%%lo(_fs_init)(%1)" : : "r"(ready), "r"(high) : "memory");
 	}
-	__asm__ volatile("" ::: "memory");
 	return 0;
 }
 
@@ -103,10 +102,10 @@ __asm__(".macro lui init,addr\n.purgem lui\nlui \\init,\\addr\nlui $3,%hi(_send_
 
 int sceOpen(const char *path, int flags)
 {
-	register struct open_request *request __asm__("$18") = (struct open_request *)_send_data;
-	register int mode __asm__("$19") = flags;
+	register struct open_request *request = (struct open_request *)_send_data;
+	register int mode = flags;
 	register struct iob *file __asm__("$17");
-	register int i __asm__("$8");
+	register int i;
 	register int handle __asm__("$9");
 	register int *reply __asm__("$16");
 	register char *client __asm__("$4");

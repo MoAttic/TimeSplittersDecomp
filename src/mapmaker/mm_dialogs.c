@@ -612,8 +612,8 @@ void zoomtileGfx(void) {
                 dlSetBlend(BlendHighlight);
                 {
                     register void **props __asm__("$4") = tileprops;
-                    register int n __asm__("$3") = zoomtilenum;
-                    register void *p __asm__("$2") = props[n];
+                    register int n = zoomtilenum;
+                    register void *p = props[n];
                     obInstGfx(ZINST(p), 0);
                 }
             } else {
@@ -709,9 +709,9 @@ void drawColourwheel(NtBox *b) {
     int v[150], *p = v;
     int i;
     register int a __asm__("$2");
-    register float pi __asm__("$f31") = 3.1415927f;
+    register float pi = 3.1415927f;
     float w = b->w / 2;
-    register float halfTurn __asm__("$f30") = 180.0f;
+    register float halfTurn = 180.0f;
     register float one __asm__("$f25") = 1.0f;
     float x = b->x + w;
     register float h __asm__("$f3") = b->h / 2;
@@ -777,7 +777,7 @@ void drawColourslide(NtBox *b) {
     float x1, y1, x2, y2;
     register int w __asm__("$3") = b->w;
     register int right __asm__("$9") = b->x;
-    register int bottom __asm__("$8") = b->y;
+    register int bottom = b->y;
     register int left __asm__("$7");
     register int top __asm__("$3");
     right += w;
@@ -932,13 +932,13 @@ void drawSelectbrick(ColourBox *b) {
     int scale[4];
     Brick obj;
     Brick *saved;
-    register int bid __asm__("$8") = b->id;
+    register int bid = b->id;
     int selected[1];
     int flag = *(unsigned short *)(mmDialogsFront->pages + mmDialogsFront->numpages * 16 - 12) == bid;
-    register int id __asm__("$17") = bid - 200;
-    register int x __asm__("$19"), y __asm__("$18");
+    register int id = bid - 200;
+    register int x, y;
     int w, h, i;
-    register int old __asm__("$9") = scale_mtowx;
+    register int old = scale_mtowx;
     scale[0] = old;
     selected[0] = flag;
     scale[1] = scale_mtowy;
@@ -953,16 +953,16 @@ void drawSelectbrick(ColourBox *b) {
     dlFillRectangle(b->x, b->y, b->x + b->w, b->y + b->h, 0x0a0a1480);
     {
         int off = floatMul((b->x - w_x) << 16, scale_wtomx);
-        register int mx __asm__("$6") = m_x;
+        register int mx = m_x;
         x = mx + off;
     }
     {
         int off = floatMul((b->y - w_y) << 16, scale_wtomy);
-        register int my __asm__("$3") = m_y;
+        register int my = m_y;
         y = my + off;
     }
     {
-        register int sel __asm__("$6") = selected[0];
+        register int sel = selected[0];
         if (sel) {
             x -= 10;
             y -= 4;
@@ -1511,11 +1511,10 @@ out:
         m %= 3;
         editmode = m;
     } else if (joyNewBut(0) & 0x8000) {
-        register int m __asm__("$3");
+        register int m;
         m = --editmode;
         if (m < 0) {
             m = 2;
-            __asm__("" : "+r"(m));
             editmode = m;
         }
     } else if (joyNewBut(0) & 0x20) cycleTilePage();

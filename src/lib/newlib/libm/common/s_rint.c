@@ -12,9 +12,9 @@ double rint(double x)
 {
 	union { double value; unsigned long long raw; } bits;
 	register unsigned int low __asm__("$7"), sign __asm__("$19");
-	register int biased __asm__("$3");
+	register int biased;
 	unsigned int mask;
-	register double arg __asm__("$5") = x;
+	register double arg = x;
 	register double copy __asm__("$2");
 	register int high __asm__("$6"), exponent __asm__("$8");
 	double rounded;

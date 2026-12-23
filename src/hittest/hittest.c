@@ -36,17 +36,17 @@ __asm__(".macro sqrt.s destination, source\n"
  * @note Quirk: local sqrt.s and mtc1 macros emit the R5900 encodings.
  */
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm) {
-    register float ex __asm__("$f2") = px - x1;
-    register float ey __asm__("$f18") = py - y1;
+    register float ex = px - x1;
+    register float ey = py - y1;
     float cross = ey * dx - ex * dy;
     float dot, t;
-    register float s __asm__("$f1");
+    register float s;
 
     if (r < cross || r < -cross) {
         return hittestBig[0];
     }
     {
-        register float lo __asm__("$f1") = r - cross;
+        register float lo = r - cross;
         register float hi __asm__("$f3") = r + cross;
         register float a __asm__("$f2");
         register float b __asm__("$f0");
@@ -539,10 +539,10 @@ int hittestLinePoly(float *origin, float *dir, float verts[][3], unsigned char *
     float c1[3];
     float denom, d, t;
     float *vertex, *previous;
-    register int stride __asm__("$13");
-    register float (*vertices)[3] __asm__("$14") = verts;
+    register int stride;
+    register float (*vertices)[3] = verts;
     int i;
-    register int offset __asm__("$2");
+    register int offset;
     register float *first __asm__("$6");
 
     denom = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2];
@@ -635,17 +635,17 @@ __asm__(".macro sqrt.s destination, source\n"
  */
 int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, float r, float h0,
         float dx0, float dy0, float dz0, float px0, float py0, float pz0) {
-    register float dx __asm__("$f23") = dx0;
-    register float dz __asm__("$f24") = dz0;
-    register float px __asm__("$f30") = px0;
-    register float pz __asm__("$f29") = pz0;
-    register float py __asm__("$f28") = py0;
-    register float h __asm__("$f31") = h0;
-    register float cy __asm__("$f26") = cy0;
-    register float dy __asm__("$f25") = dy0;
-    register float ex __asm__("$f27") = px - cx;
-    register float ez __asm__("$f22") = pz - cz;
-    register float len __asm__("$f3") = sqrtf(dx * dx + dz * dz);
+    register float dx = dx0;
+    register float dz = dz0;
+    register float px = px0;
+    register float pz = pz0;
+    register float py = py0;
+    register float h = h0;
+    register float cy = cy0;
+    register float dy = dy0;
+    register float ex = px - cx;
+    register float ez = pz - cz;
+    register float len = sqrtf(dx * dx + dz * dz);
     register float inv __asm__("$f3");
     register float one __asm__("$f0") = 1.0f;
     register float ca __asm__("$f1") = ez * dx;
@@ -792,11 +792,11 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
     float o[3];
     float axis[3];
     float len;
-    register float inv __asm__("$f0");
-    register float ln __asm__("$f11");
+    register float inv;
+    register float ln;
 #define rs radiusSquared
-    register float one __asm__("$f22");
-    register float zero __asm__("$f17");
+    register float one;
+    register float zero;
 
     axis[0] = p1[0] - p0[0];
     axis[1] = p1[1] - p0[1];
@@ -868,8 +868,8 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         float vout[3];
         float neg[3];
         float c[3];
-        register float dd __asm__("$f20");
-        register float t __asm__("$f23");
+        register float dd;
+        register float t;
         float s;
         double sr;
         register float d0 __asm__("$f20");
@@ -1712,7 +1712,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
                         sqr = a11 + 2.0 * b1 + c;
                     } else {
 #line 5000
-                        __asm__ ("" : "+f"(a11));
                         t = -b1 / a11;
                         sqr = b1 * t + c;
                     }
@@ -1738,7 +1737,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
                             sqr = a11 + 2.0 * b1 + c;
                         } else {
 #line 5000
-                        __asm__ ("" : "+f"(a11));
                             t = -b1 / a11;
                             sqr = b1 * t + c;
                         }

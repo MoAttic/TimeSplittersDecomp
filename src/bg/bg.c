@@ -1997,11 +1997,11 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         int other = p->r1 == room ? p->r2 : p->r1;
         int mask;
         register int test __asm__("$2");
-        register int index2 __asm__("$5");
-        register int player __asm__("$2");
+        register int index2;
+        register int player;
         RoomData **table;
-        register RoomData *records __asm__("$4");
-        register BgClipVertex *scratch __asm__("$3");
+        register RoomData *records;
+        register BgClipVertex *scratch;
         register int n __asm__("$5");
         register int lo __asm__("$3");
         register int hi __asm__("$4");

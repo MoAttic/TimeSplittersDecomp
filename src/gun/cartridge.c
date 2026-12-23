@@ -99,7 +99,6 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
     item = &group->items[index];
     if (!remote) {
         float m[16];
-        __asm__("" : : "r"(chr));
         {
             register int offset asm("$2") = i * 4;
             register const int *table asm("$3") = cartridge_table;

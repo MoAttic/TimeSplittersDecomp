@@ -865,7 +865,7 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
     float best = swipeLimit[0];
     ChrHitShape *part;
     float length;
-    register float inv asm("$f1");
+    register float inv;
     int i;
 
     length = (a[0] - start[0]) * (a[0] - start[0]) + (a[1] - start[1]) * (a[1] - start[1]) +

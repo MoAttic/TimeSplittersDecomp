@@ -137,9 +137,9 @@ void drawMenuitem(void *arg) {
 	MenusBox *b = arg;
 	MenusMenuItem *it = (MenusMenuItem *)b->item;
 #ifdef VERSION_US_1_1
-	register MenuVariable *var __asm__("$21");
+	register MenuVariable *var;
 #else
-	register MenuVariable *var __asm__("$19");
+	register MenuVariable *var;
 #endif
 	int right;
 	int x;
@@ -203,9 +203,9 @@ void drawMenuitem(void *arg) {
 			fg = (front->flags & 0x100) ? 0x7f7f7f80 : (0x800000 | ((flashalpha >> 1) + 64));
 		else fg = 0x400030;
 		{
-			register float ax __asm__("$f12") = x;
+			register float ax = x;
 			register float ay __asm__("$f13") = y;
-			register unsigned int color __asm__("$5") = fg;
+			register unsigned int color = fg;
 			
 			guiDrawImage(20, ax, ay, color);
 		}

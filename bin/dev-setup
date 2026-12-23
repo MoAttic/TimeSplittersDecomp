@@ -3,7 +3,7 @@
 # Set CAKEUNBAKE_SRC to a framework source folder to use it instead of an install.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-pin=a8e5bbfdd8e2451568a76d4109e6b90bd07a0bdc
+pin=a99748828fc167f2150a682085ecc3948027b845
 if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'; then
     echo "dev-setup: Python 3.12 or newer is required" >&2
     exit 1

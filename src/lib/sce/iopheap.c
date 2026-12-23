@@ -62,11 +62,11 @@ __asm__(".macro sd reg,slot\n.purgem sd\nsd \\reg,\\slot\n"
 
 int sceSifLoadIopHeap(const char *path, void *address)
 {
-	register int i __asm__("$8");
-	register unsigned int high __asm__("$7");
+	register int i;
+	register unsigned int high;
 	register struct load_packet *packet __asm__("$2");
 	register char value __asm__("$3");
-	register char *dest __asm__("$9");
+	register char *dest;
 	register int result __asm__("$2") = 0;
 
 	if (_bind >= 0) {

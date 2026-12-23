@@ -5,8 +5,8 @@ int isnan(double x)
 		double value;
 		struct { int lo, hi; } word;
 	} a;
-	register unsigned int low __asm__("$2");
-	register unsigned int high __asm__("$4");
+	register unsigned int low;
+	register unsigned int high;
 	register unsigned int mask __asm__("$3");
 	register unsigned int neg __asm__("$5");
 	register unsigned int infinity __asm__("$3");

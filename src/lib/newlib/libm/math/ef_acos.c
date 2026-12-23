@@ -4,9 +4,9 @@ float __ieee754_acosf(float x)
 {
 	const float pi = 3.1415925026f, half = 1.5707962513f, tail = 7.5497894159e-8f;
 	register int raw __asm__("$2"), word __asm__("$4"), bound __asm__("$5");
-	register int magnitude __asm__("$3");
+	register int magnitude;
 	float z, p, q;
-	register float r __asm__("$f12");
+	register float r;
 	register float product __asm__("$f1"), residual __asm__("$f0");
 	register float one __asm__("$f20");
 	register int high __asm__("$3");

@@ -35,7 +35,7 @@ static double huge[] __attribute__((section(".rodata"))) = {
 double atan(double x)
 {
 	union { double value; unsigned int words[2]; } bits;
-	register int word __asm__("$22");
+	register int word;
 	register int mask __asm__("$3");
 	register int limit __asm__("$2");
 	int magnitude, id;

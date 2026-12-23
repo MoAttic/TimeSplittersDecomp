@@ -190,7 +190,6 @@ void replayTick(void)
 				c->axis1 = 128;
 				c->axis2 = 128;
 				c->axis3 = 128;
-				__asm__("" : : "r"(c));
 			}
 			__asm__("" : : : "$5");
 			if (end && !replayend) {
@@ -652,7 +651,7 @@ void joyClearAll(int player)
  */
 void joySetCentreZone(int player, float zone)
 {
-	register int idx __asm__("$4");
+	register int idx;
 	register Controller *base __asm__("$2");
 	register int offset __asm__("$4");
 	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {

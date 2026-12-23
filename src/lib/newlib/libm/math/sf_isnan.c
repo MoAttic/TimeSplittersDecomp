@@ -6,8 +6,8 @@ int isnanf(float x)
 		int word;
 	} a;
 	register unsigned int magnitude __asm__("$2");
-	register unsigned int mask __asm__("$4");
-	register unsigned int bias __asm__("$3");
+	register unsigned int mask;
+	register unsigned int bias;
 
 	a.value = x;
 	magnitude = a.word;
