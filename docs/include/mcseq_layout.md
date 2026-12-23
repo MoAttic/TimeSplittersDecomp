@@ -16,6 +16,38 @@ struct MenuItem
 
 No docblock yet.
 
+### struct McseqWindow
+
+```c
+struct McseqWindow
+```
+
+No docblock yet.
+
+### struct McseqFrontDef
+
+```c
+struct McseqFrontDef
+```
+
+No docblock yet.
+
+### struct McseqPageDef
+
+```c
+struct McseqPageDef
+```
+
+No docblock yet.
+
+### struct McZoomBox
+
+```c
+struct McZoomBox
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

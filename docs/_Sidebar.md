@@ -41,6 +41,7 @@
   - [game](include/game.md)
   - [game_layout](include/game_layout.md)
   - [glue_layout](include/glue_layout.md)
+  - [gui_layout](include/gui_layout.md)
   - [gun_layout](include/gun_layout.md)
   - [hud](include/hud.md)
   - [hud_layout](include/hud_layout.md)

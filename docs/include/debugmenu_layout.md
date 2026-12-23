@@ -24,6 +24,22 @@ struct Player
 
 No docblock yet.
 
+### struct DebugmenuMenuItem
+
+```c
+struct DebugmenuMenuItem
+```
+
+No docblock yet.
+
+### struct DebugmenuMenu
+
+```c
+struct DebugmenuMenu
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

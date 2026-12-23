@@ -1,32 +1,12 @@
 #include "../../include/soundtool.h" /* TimeSplitters (USA) v2.00, sound/soundtool.c. */
 #include "../../include/types.h"
+#include "../../include/dl.h"
 
 
 
 
 
-typedef struct {
-    int count;
-    u16 x;
-    u16 y;
-    int selected;
-    int unk0c;
-} Menu;
 
-typedef struct {
-    char *text;
-    u16 x;
-    u16 y;
-    u16 id;
-    u16 flags;
-    void *data;
-    u16 up;
-    u16 down;
-    u16 left;
-    u16 right;
-    int arg;
-    int unk1c;
-} MenuItem;
 
 typedef struct {
     u16 w;
@@ -38,71 +18,14 @@ typedef struct {
     u8 cur[4];
 } MenuBox;
 
-typedef struct {
-    u16 x;
-    u16 y;
-    u16 w;
-    u16 h;
-    u16 id;
-    u16 flags;
-    int unk0c;
-    int item;
-    int text;
-} FrontBox;
 
-typedef struct {
-    int id;
-    u16 cur;
-    u16 selected;
-    FrontBox *boxes;
-    int numboxes;
-    int extra;
-} PageInfo;
 
-typedef struct {
-    void (*tick)(PageInfo *);
-    void (*draw)(PageInfo *);
-    int flags;
-    int unk0c;
-} PageDef;
 
-typedef struct {
-    int min;
-    int max;
-    int cur;
-    int step;
-} DispVal;
 
-typedef struct {
-    int cur;
-    int min;
-    int max;
-    int step;
-    DispVal *disp;
-    int flags;
-    int label;
-    int unk1c;
-    int fmt;
-    int unit;
-} GvVal;
 
 #include "../../include/soundtool_layout.h"
 
-typedef struct {
-    int kind;
-    int flags;
-    int id;
-    int unk0c;
-    int cursor;
-    int x;
-    int y;
-    int w;
-    int h;
-    int state;
-} ZoomBox;
 
-extern SoundDef sounds[1215];
-extern SoundtoolFrontState *front;
 
 static char s_st_nums[16][4] __attribute__((section(".bss")));
 u16 pitches[576] __attribute__((section(".bss")));
@@ -124,11 +47,11 @@ double pow(double x, double y);
 int dlSetBlend(int mode);
 int joyNewBut(int pad);
 int soundStart(int s, int flag);
-MenuItem *menuitem(Menu *m, int id);
-MenuBox *isinlist(Menu *m, int id);
-void menuitemSelect(Menu *m, int id);
-void gvSetValue(GvVal *gv, int val);
-void frontPageSet(int idx, PageDef *p);
+SoundtoolMenuItem *menuitem(SoundtoolMenu *m, int id);
+MenuBox *isinlist(SoundtoolMenu *m, int id);
+void menuitemSelect(SoundtoolMenu *m, int id);
+void gvSetValue(SoundtoolGvVal *gv, int val);
+void frontPageSet(int idx, SoundtoolPageDef *p);
 void calcPitches(void);
 void zoomboxInit(int idx, int *coords, int flags);
 void zoomboxGfx(int idx);
@@ -137,52 +60,35 @@ void textPrint(int *x, int *y, const char *s, u32 col);
 void textSize(int *w, int *h, const char *s);
 int textWidth(const char *s);
 char *vafmt(const char *fmt, ...);
-FrontBox *frontGetBox(PageInfo *p, int id);
+SoundtoolFrontBox *frontGetBox(SoundtoolPageInfo *p, int id);
 void makebox(void *box, short x, short y, short w, short h, int col, int flag, void *fn);
-int stdMenumake(void *boxes, Menu *m);
+int stdMenumake(void *boxes, SoundtoolMenu *m);
 
 #ifdef VERSION_US_1_1
-static void menutick(PageInfo *page, Menu *m) __asm__("menutick__00206060");
+static void menutick(SoundtoolPageInfo *page, SoundtoolMenu *m) __asm__("menutick__00206060");
 #else
-static void menutick(PageInfo *page, Menu *m) __asm__("menutick__002062c0");
+static void menutick(SoundtoolPageInfo *page, SoundtoolMenu *m) __asm__("menutick__002062c0");
 #endif
-void pagedrawbg(PageInfo *page, char *title);
-void soundselectPageDraw(PageInfo *page);
-void soundselectPageTick(PageInfo *page);
+void pagedrawbg(SoundtoolPageInfo *page, char *title);
+void soundselectPageDraw(SoundtoolPageInfo *page);
+void soundselectPageTick(SoundtoolPageInfo *page);
 static void messagePageDraw(void) __asm__("message_pageDraw__00206b08");
 static int defaultmessagetick(void) __asm__("defaultmessagetick__00206b68");
 static void messagePageTick(void) __asm__("message_pageTick__00206b90");
 void startMessage(char *msg, u32 col, int (*fn)(void));
-void envelopeDraw(FrontBox *box);
-void adsrvalueDraw(FrontBox *box);
-void mainPageDraw(PageInfo *page);
-static void mainPageTick(PageInfo *page) __asm__("main_pageTick__002073c0");
+void envelopeDraw(SoundtoolFrontBox *box);
+void adsrvalueDraw(SoundtoolFrontBox *box);
+void mainPageDraw(SoundtoolPageInfo *page);
+static void mainPageTick(SoundtoolPageInfo *page) __asm__("main_pageTick__002073c0");
 
-extern ZoomBox zoomboxes[];
-typedef struct {
-    int x0, x1, xc, w, hw, y0, y1, yc;
-} StWindow;
-extern StWindow window;
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/sound/soundtool.c.0/data.s\"");
 __asm__("\t.pushsection .rodata,\"a\",@progbits\n_st_rodata_start:\n\t.popsection\n.include \"asm/data/sound/soundtool.c.0/rodata.0000_3438.s\"");
 __asm__(".include \"asm/data/sound/soundtool.c.0/sdata.0000_0008.s\"");
 
-typedef struct {
-    int cursound;
-    short *adsr;
-} SndToolState;
-extern SndToolState snd __attribute__((section(".sdata")));
-extern int first_sound __attribute__((section(".sdata")));
 /* "Sound:" sits 0x58 past first_sound in this version's sdata. */
 #define st_s_sound (st_first_sound_area + 0x58)
-extern GvVal gv_volume;
-extern Menu main_menu;
-extern MenuItem i0000[12];
-extern Menu soundselect_menu;
-extern MenuItem soundselect_menuitems[21];
-extern PageDef main_page __asm__("main_page__0031e450");
 #else
 
 int envmax[6] __attribute__((section(".data"))) = {
@@ -250,7 +156,7 @@ int getNote(u16 pitch) {
  */
 void setcursound(int s) {
     snd.cursound = s;
-    snd.adsr = sounds[s].adsr;
+    snd.adsr = soundtoolSounds[s].adsr;
 }
 
 /**
@@ -271,7 +177,7 @@ void sounddataSave(void)
 	sprintf(buf, "//THIS FILE CREATED BY IN-GAME TOOL\n\n#include \"common.h\"\n#include \"sound.h\"\n\nsound sounds[NUM_SOUNDS]=\n{\n");
 	p = buf + strlen(buf);
 	for (i = 0; i < 1215; i++) {
-		s = &sounds[i];
+		s = &soundtoolSounds[i];
 		a = s->adsr;
 		if (s->flags & 8) {
 			sprintf(p, "    {\"%s\",\"%s\", {%d,%d,%d,%d,%d}, %d, %d, %sSOUNDFLAG_LEVEL(%d)},\n", s->name, s->fname, a[0], a[1], a[2], a[3], a[4], s->pitch, s->vol, (s->flags & 0x10) ? "SOUNDFLAG_SPECIAL|" : "", s->flags >> 8);
@@ -315,17 +221,17 @@ __asm__(
  * Tick of the menu items of the sound tool pages.
  *
  * @param page Page being ticked.
- * @param m Menu of the page.
+ * @param m SoundtoolMenu of the page.
  */
-static void menutick(PageInfo *page, Menu *m) {
-    MenuItem *mi;
+static void menutick(SoundtoolPageInfo *page, SoundtoolMenu *m) {
+    SoundtoolMenuItem *mi;
     MenuBox *box;
     int dir;
     if (!page->cur) return;
     mi = menuitem(m, page->cur);
     if (!mi) return;
     for (dir = 0; dir < 4; dir++) {
-        if (front->joyflags & (4 << dir)) {
+        if (soundtoolFront->joyflags & (4 << dir)) {
             u16 *nxt = &mi->up;
             if (nxt[dir]) {
                 page->cur = nxt[dir];
@@ -336,7 +242,7 @@ static void menutick(PageInfo *page, Menu *m) {
     box = isinlist(m, page->cur);
     if (box) {
         u8 *curs = box->cur;
-        MenuItem *items = (MenuItem *)(box + 1);
+        SoundtoolMenuItem *items = (SoundtoolMenuItem *)(box + 1);
         int idx = mi - items;
         int diff = idx - curs[*currentplayer];
         if (diff < 2) {
@@ -349,10 +255,10 @@ static void menutick(PageInfo *page, Menu *m) {
             curs[*currentplayer] = (u8)box->w - (u8)box->h;
         }
     }
-    if (front->joyflags & 0x30) {
+    if (soundtoolFront->joyflags & 0x30) {
         if (((*(u32 *)&mi->id) & 0x440000) == 0x40000) {
-            GvVal *gv = (GvVal *)mi->data;
-            int step = front->joyhold;
+            SoundtoolGvVal *gv = (SoundtoolGvVal *)mi->data;
+            int step = soundtoolFront->joyhold;
             if (gv->step & 2) {
                 step *= 655;
             }
@@ -373,22 +279,21 @@ static void menutick(PageInfo *page, Menu *m) {
     }
     if (!(mi->flags & 0x40) && (joyNewBut(menujoy) & 0x40) && (mi->flags & 1)) {
         if (mi->id == 0x8000) {
-            front->numpages--;
+            soundtoolFront->numpages--;
             return;
         }
-        frontPageSet(front->numpages, (PageDef *)mi->data);
+        frontPageSet(soundtoolFront->numpages, (SoundtoolPageDef *)mi->data);
         return;
     }
     if (joyNewBut(menujoy) & 0x10) {
-        front->numpages--;
+        soundtoolFront->numpages--;
     }
 }
 
 int textSelect(int idx);
-void frontGetPageSize(PageInfo *page, int *rect);
-void dlFillRectangle(int x0, int y0, int x1, int y1, u32 colour);
+void frontGetPageSize(SoundtoolPageInfo *page, int *rect);
 void textOutline(int x, int y, const char *s, u32 fg, u32 outline);
-void menuitemHighlight(PageInfo *page);
+void menuitemHighlight(SoundtoolPageInfo *page);
 
 /**
  * Draws the background box and title of a sound tool page.
@@ -396,12 +301,12 @@ void menuitemHighlight(PageInfo *page);
  * @param page Page being drawn.
  * @param title Title text.
  */
-void pagedrawbg(PageInfo *page, char *title)
+void pagedrawbg(SoundtoolPageInfo *page, char *title)
 {
     int rect[4], w, h;
     int old;
     int left, top, right, bottom, tx, ty;
-    FrontBox *box;
+    SoundtoolFrontBox *box;
     old = textSelect(0);
     frontGetPageSize(page, rect);
     left = rect[0];
@@ -415,12 +320,12 @@ void pagedrawbg(PageInfo *page, char *title)
         left = tx;
     if (tx + w > right)
         right = tx + w;
-    left = window.x0 + left - 6;
-    right = window.x0 + right + 6;
-    top = window.y0 + top - 2;
-    bottom = window.y0 + bottom + 6;
-    tx += window.x0;
-    ty += window.y0;
+    left = soundtoolWindow.x0 + left - 6;
+    right = soundtoolWindow.x0 + right + 6;
+    top = soundtoolWindow.y0 + top - 2;
+    bottom = soundtoolWindow.y0 + bottom + 6;
+    tx += soundtoolWindow.x0;
+    ty += soundtoolWindow.y0;
     dlFillRectangle(left + 1, ty + 1, right - 1, top - 1, 0x1e0080);
     dlFillRectangle(left + 1, top + 1, right - 1, bottom - 1, 0x1e0080);
     dlFillRectangle(left, ty, right, ty, 0x7f0080);
@@ -441,13 +346,13 @@ void pagedrawbg(PageInfo *page, char *title)
 #ifndef VERSION_US_1_1
 int first_sound __attribute__((section(".sdata"))) = 0;
 
-Menu soundselect_menu __attribute__((section(".data"))) = {
+SoundtoolMenu soundselect_menu __attribute__((section(".data"))) = {
     21, 0x0080, 0x0016, 0, 0
 };
 
-PageDef main_page __asm__("main_page__00329710");
+SoundtoolPageDef main_page __asm__("main_page__00329710");
 
-MenuItem soundselect_menuitems[21] __attribute__((section(".data"))) = {
+SoundtoolMenuItem soundselect_menuitems[21] __attribute__((section(".data"))) = {
     {"Press Left & Right to change page\nPress START to play sound\n", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     {0, 0, 30, 0, 0, 0, 0, 2, 0, 0, 0, 0},
     {0, 0, 0, 0, 32, 0, 0, 2, 0, 0, 0, 0},
@@ -471,7 +376,7 @@ MenuItem soundselect_menuitems[21] __attribute__((section(".data"))) = {
     {0, 44, 0, 10, 32, &main_page, 9, 1, 0, 0, 0, 0},
 };
 
-PageDef soundselect_page __attribute__((section(".data"))) = {
+SoundtoolPageDef soundselect_page __attribute__((section(".data"))) = {
     soundselectPageTick, soundselectPageDraw, 1, 0
 };
 
@@ -480,7 +385,7 @@ PageDef soundselect_page __attribute__((section(".data"))) = {
  *
  * @param page Page being drawn.
  */
-void soundselectPageDraw(PageInfo *page) {
+void soundselectPageDraw(SoundtoolPageInfo *page) {
     dlSetBlend(1);
     pagedrawbg(page, "SOUND SELECT");
 }
@@ -490,7 +395,7 @@ void soundselectPageDraw(PageInfo *page) {
  *
  * @param page Page being drawn.
  */
-void soundselectPageDraw(PageInfo *page) {
+void soundselectPageDraw(SoundtoolPageInfo *page) {
     dlSetBlend(2);
     pagedrawbg(page, (char *)(_st_rodata_start + 0x3698));
 }
@@ -503,7 +408,7 @@ void soundselectPageDraw(PageInfo *page) {
  *
  * @param page Page being ticked.
  */
-void soundselectPageTick(PageInfo *page)
+void soundselectPageTick(SoundtoolPageInfo *page)
 {
 	int i, n;
 	if (first_sound == 0x80000000) {
@@ -530,35 +435,35 @@ void soundselectPageTick(PageInfo *page)
 		} else if (first_sound + page->cur - 1 >= 1215) {
 			page->cur = 6;
 		}
-	} else if (front->joyflags & 8) {
+	} else if (soundtoolFront->joyflags & 8) {
 		if (first_sound + 10 < 1215) {
 			if (page->cur == 10) {
-				front->joyflags &= ~8;
+				soundtoolFront->joyflags &= ~8;
 				page->cur = 1;
 				goto down;
 			}
 		} else if (first_sound + page->cur >= 1215) {
 			first_sound = 0;
-			front->joyflags &= ~8;
+			soundtoolFront->joyflags &= ~8;
 			page->cur = 1;
 		}
-	} else if (front->joyflags & 4) {
+	} else if (soundtoolFront->joyflags & 4) {
 		if (page->cur == 1) {
-			front->joyflags &= ~4;
+			soundtoolFront->joyflags &= ~4;
 			page->cur = 10;
 			goto up;
 		}
 	}
 	if ((joyNewBut(0) & 0x40) && page->cur - 1 + first_sound < 1215) {
 		setcursound(page->cur - 1 + first_sound);
-		front->numpages--;
+		soundtoolFront->numpages--;
 		return;
 	}
 	menutick(page, &soundselect_menu);
 	for (i = 0; i < 10; i++) {
 		n = first_sound + i;
 		if (n < 1215) {
-			soundselect_menuitems[i + 11].text = sounds[n].name;
+			soundselect_menuitems[i + 11].text = soundtoolSounds[n].name;
 			sprintf(s_st_nums[i], st_s_num, n);
 			soundselect_menuitems[i + 1].text = s_st_nums[i];
 		} else {
@@ -570,10 +475,9 @@ void soundselectPageTick(PageInfo *page)
 }
 
 #ifdef VERSION_US_1_1
-extern PageDef message_page __asm__("message_page__0031e278");
 #else
-PageDef message_page __asm__("message_page__00329538") __attribute__((section(".data"))) = {
-    (void (*)(PageInfo *))messagePageTick, (void (*)(PageInfo *))messagePageDraw, 0, 0
+SoundtoolPageDef soundtoolMessage_page __asm__("message_page__00329538") __attribute__((section(".data"))) = {
+    (void (*)(SoundtoolPageInfo *))messagePageTick, (void (*)(SoundtoolPageInfo *))messagePageDraw, 0, 0
 };
 #endif
 
@@ -582,9 +486,9 @@ PageDef message_page __asm__("message_page__00329538") __attribute__((section(".
  */
 static void messagePageDraw(void) {
     zoomboxGfx(0);
-    if (zoomboxes[0].state == 0) {
-        int x = zoomboxes[0].x + 8;
-        int y = zoomboxes[0].y + 3;
+    if (soundtoolZoomboxes[0].state == 0) {
+        int x = soundtoolZoomboxes[0].x + 8;
+        int y = soundtoolZoomboxes[0].y + 3;
         textPrint(&x, &y, msgbox_msg, msgbox_colour);
     }
 }
@@ -605,7 +509,7 @@ __asm__("\t.p2align 3\n");
  */
 static void messagePageTick(void) {
     if ((msgbox_func && msgbox_func()) || defaultmessagetick()) {
-        front->numpages--;
+        soundtoolFront->numpages--;
     } else {
         zoomboxTick(0);
     }
@@ -632,14 +536,14 @@ void startMessage(char *msg, u32 col, int (*fn)(void)) {
     msgbox_colour = col;
     msgbox_msg[i] = 0;
     textSize(&w, &h, msg);
-    x = window.xc - (w / 2);
-    y = window.yc - (h / 2);
+    x = soundtoolWindow.xc - (w / 2);
+    y = soundtoolWindow.yc - (h / 2);
     box[0] = x;
     box[1] = y;
     box[2] = x + w + 16;
     box[3] = y + h + 6;
     zoomboxInit(0, box, 10368);
-    frontPageSet(front->numpages, &message_page);
+    frontPageSet(soundtoolFront->numpages, &soundtoolMessage_page);
 }
 
 #ifndef VERSION_US_1_1
@@ -647,15 +551,15 @@ DispVal disp_vol __attribute__((section(".data"))) = {
     100, 0x485, 0, 0
 };
 
-GvVal gv_volume __attribute__((section(".data"))) = {
+SoundtoolGvVal gv_volume __attribute__((section(".data"))) = {
     0, 0, 100, 1, &disp_vol, 0, 0, 0, 0, 0
 };
 
-Menu main_menu __attribute__((section(".data"))) = {
+SoundtoolMenu main_menu __attribute__((section(".data"))) = {
     12, 0x0040, 0x002c, 0, 0
 };
 
-MenuItem i0000[12] __attribute__((section(".data"))) = {
+SoundtoolMenuItem i0000[12] __attribute__((section(".data"))) = {
     {st_s_sound, 0, 0, 1, 128, 0, 0, 0, 0, 0, 0, 0},
     {0, 96, 0, 2, 1, &soundselect_page, 0, 5, 0, 0, 0, 0},
     {"(L1/R1: prev/next, START: play)", 96, 0, 3, 32, 0, 0, 0, 0, 0, 0, 0},
@@ -670,20 +574,18 @@ MenuItem i0000[12] __attribute__((section(".data"))) = {
     {st_s_save, 0, 0, 12, 32, 0, 11, 0, 0, 0, 0, 0},
 };
 
-PageDef main_page __asm__("main_page__00329710") __attribute__((section(".data"))) = {
+SoundtoolPageDef main_page __asm__("main_page__00329710") __attribute__((section(".data"))) = {
     mainPageTick, mainPageDraw, 2, 0
 };
 #endif
 
-extern void dlFillRectangle(int x0, int y0, int x1, int y1, u32 colour);
-extern void dlDrawLine(int x0, int y0, int x1, int y1, u32 colour);
 
 /**
  * Draws the ADSR envelope of the current sound as a curve in a box.
  *
  * @param box Box to draw into.
  */
-void envelopeDraw(FrontBox *box)
+void envelopeDraw(SoundtoolFrontBox *box)
 {
     int width = box->w;
     int x1;
@@ -711,7 +613,7 @@ void envelopeDraw(FrontBox *box)
  *
  * @param box Box to draw into.
  */
-void adsrvalueDraw(FrontBox *box)
+void adsrvalueDraw(SoundtoolFrontBox *box)
 {
 	char buf[16];
 	int x, y;
@@ -773,21 +675,21 @@ void adsrvalueDraw(FrontBox *box)
  *
  * @param page Page being drawn.
  */
-void mainPageDraw(PageInfo *page)
+void mainPageDraw(SoundtoolPageInfo *page)
 {
 	int x, y;
 	int i, note, fine, n, oct;
 	char *s;
-	FrontBox *b;
+	SoundtoolFrontBox *b;
 	dlSetBlend(ST_MAIN_BLEND);
-	pagedrawbg(page, vafmt("SOUND EDIT (%s)", sounds[snd.cursound].name));
+	pagedrawbg(page, vafmt("SOUND EDIT (%s)", soundtoolSounds[snd.cursound].name));
 	if (frontGetBox(page, 5) == 0) {
 		return;
 	}
 	for (i = 0; i < 5; i++) {
 		adsrvalueDraw(frontGetBox(page, (u16)(i + 5)));
 	}
-	note = getNote(sounds[snd.cursound].pitch);
+	note = getNote(soundtoolSounds[snd.cursound].pitch);
 	b = frontGetBox(page, 10);
 	x = b->x + 224;
 	y = b->y;
@@ -836,7 +738,7 @@ void mainPageDraw(PageInfo *page)
 	y = b->y;
 	textPrint(&x, &y, s, 0x64646480);
 	b = frontGetBox(page, 4);
-	s = vafmt("Dur. %d msec", sounds[snd.cursound].len * 1000 / 22528);
+	s = vafmt("Dur. %d msec", soundtoolSounds[snd.cursound].len * 1000 / 22528);
 	x = b->x;
 	y = b->y + 20;
 	textPrint(&x, &y, s, 0x64646480);
@@ -855,25 +757,25 @@ __asm__(
  *
  * @param page Page being ticked.
  */
-static void mainPageTick(PageInfo *page) {
+static void mainPageTick(SoundtoolPageInfo *page) {
     int note;
     u16 pitch;
-    FrontBox *b;
-    if (((front->joyflags & 0x10) && page->cur == 2) || (joyNewBut(0) & 4)) {
+    SoundtoolFrontBox *b;
+    if (((soundtoolFront->joyflags & 0x10) && page->cur == 2) || (joyNewBut(0) & 4)) {
         snd.cursound--;
         if (snd.cursound < 0) snd.cursound = 1214;
         setcursound(snd.cursound);
-    } else if (((front->joyflags & 0x20) && page->cur == 2) || (joyNewBut(0) & 8)) {
+    } else if (((soundtoolFront->joyflags & 0x20) && page->cur == 2) || (joyNewBut(0) & 8)) {
         snd.cursound++;
         if (snd.cursound >= 1215) snd.cursound = 0;
         setcursound(snd.cursound);
     }
-    pitch = sounds[snd.cursound].pitch;
+    pitch = soundtoolSounds[snd.cursound].pitch;
     note = getNote(pitch);
-    gvSetValue(&gv_volume, sounds[snd.cursound].vol);
+    gvSetValue(&gv_volume, soundtoolSounds[snd.cursound].vol);
     if (joyNewBut(0) & 0x100) {
-        front->numpages = 0;
-        front->joyflags = 0;
+        soundtoolFront->numpages = 0;
+        soundtoolFront->joyflags = 0;
         return;
     }
     if (joyNewBut(0) & 0x800) {
@@ -889,7 +791,7 @@ static void mainPageTick(PageInfo *page) {
         } else if (page->cur == 2) {
             first_sound = 0x80000000;
         }
-    } else if (front->joyflags & 0x10) {
+    } else if (soundtoolFront->joyflags & 0x10) {
         int idx = page->cur - 5;
         if ((u32)idx < 5) {
             snd.adsr[idx]--;
@@ -897,7 +799,7 @@ static void mainPageTick(PageInfo *page) {
         } else if (page->cur == 10) {
             note--;
         }
-    } else if (front->joyflags & 0x20) {
+    } else if (soundtoolFront->joyflags & 0x20) {
         int idx = page->cur - 5;
         if ((u32)idx < 5) {
             snd.adsr[idx]++;
@@ -909,15 +811,15 @@ static void mainPageTick(PageInfo *page) {
     if (note != getNote(pitch)) {
         if (note >= 576) note = 575;
         else if (note < 0) note = 0;
-        sounds[snd.cursound].pitch = pitches[note];
+        soundtoolSounds[snd.cursound].pitch = pitches[note];
     }
     menutick(page, &main_menu);
-    sounds[snd.cursound].vol = gv_volume.cur;
+    soundtoolSounds[snd.cursound].vol = gv_volume.cur;
     b = page->boxes + page->numboxes;
     makebox(b, 300, (short)(main_menu.y + 30), 200, 50, 0, 1, envelopeDraw);
     b++;
     page->numboxes = b - page->boxes;
-    i0000[1].text = sounds[snd.cursound].fname;
+    i0000[1].text = soundtoolSounds[snd.cursound].fname;
     page->numboxes += stdMenumake(page->boxes + page->numboxes, &main_menu);
 }
 
@@ -997,10 +899,10 @@ __asm__(
  */
 void soundtoolStart(void) {
     calcPitches();
-    front->numpages = 0;
-    front->joyflags = 0;
+    soundtoolFront->numpages = 0;
+    soundtoolFront->joyflags = 0;
     frontPageSet(0, &main_page);
-    front->closing = 0;
-    front->joyflags = 0;
+    soundtoolFront->closing = 0;
+    soundtoolFront->joyflags = 0;
     setcursound(snd.cursound);
 }

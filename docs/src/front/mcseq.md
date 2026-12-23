@@ -8,29 +8,7 @@ Source: `src/front/mcseq.c`
 
 ## Data
 
-### struct Window
-
-```c
-struct Window
-```
-
-No docblock yet.
-
-### struct FrontDef
-
-```c
-struct FrontDef
-```
-
-No docblock yet.
-
-### struct PageDef
-
-```c
-struct PageDef
-```
-
-No docblock yet.
+None.
 
 ## Functions
 
@@ -95,6 +73,6 @@ Returns: Result of the current step, or the user choice while a prompt is up.
 
 ## Related
 
-- Uses: [include/mcard](../../include/mcard.md), [mcseq_layout](../../include/mcseq_layout.md), [include/signon](../../include/signon.md), [include/text](../../include/text.md)
+- Uses: [include/mcard](../../include/mcard.md), [mcseq_layout](../../include/mcseq_layout.md), [mm_files](../../include/mm_files.md), [include/signon](../../include/signon.md), [include/text](../../include/text.md)
 - Used By: none
 - Related Blobs: none

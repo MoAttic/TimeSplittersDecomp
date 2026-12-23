@@ -1,21 +1,9 @@
 #include "../../include/debugmenu.h" /* TimeSplitters (USA) v2.00, menu/debugmenu.c. */
-typedef struct MenuItem {
-	char *text;
-	int enabled;
-	void *onLeft;
-	int unk0c;
-	void *onRight;
-	int flags;
-	void *func;
-	void *arg;
-} MenuItem;
+#include "../../include/sound.h"
+#include "../../include/game.h"
+extern void menuStart(DebugmenuMenu *m);
+extern void menuTextBoxGfx(void);
 #include "../../include/cam.h"
-typedef struct Menu {
-	char *title;
-	int numitems;
-	void *parent;
-	void *unk0c;
-} Menu;
 #include "../../include/em.h"
 #include "../../include/debugmenu_layout.h"
 #include "../../include/lv.h"
@@ -25,17 +13,10 @@ typedef struct Menu {
 
 
 
-extern void soundStart(int sound, int unk);
-extern void gameDeferedReset(DeferedResetArg *arg);
-extern void menuStart(Menu *m);
-extern void menuTextBoxGfx(void);
 
 
 
 
-extern int in_message;
-extern void (*in_message_ticker)(void);
-extern Player *currentplayer;
 
 
 
@@ -68,24 +49,6 @@ __asm__(
 	"\t.popsection\n"
 );
 
-extern Menu debugmenu;
-extern MenuItem dm1a, dm1b, dm1c, dm1d, dm1e, dm1f, dm1g, dm1h, dm1i, dm1j, dm1k;
-extern MenuItem dm1a2, dm1b2, dm1c2, dm1d2, dm1f2;
-extern Menu debugmenu2;
-extern MenuItem dm2a, dm2b, dm2c, dm2d, dm2e, dm2f;
-extern MenuItem dm2a2, dm2b2, dm2c2;
-extern Menu debugmenu3;
-extern MenuItem dm3a, dm3b, dm3c, dm3d, dm3e, dm3f, dm3g;
-extern MenuItem dm3a2, dm3b2, dm3c2;
-extern Menu debugmenu4;
-extern MenuItem dm4a, dm4b, dm4c, dm4d, dm4e, dm4f, dm4g;
-extern MenuItem dm4a2, dm4b2, dm4c2, dm4d2, dm4e2, dm4f2, dm4g2;
-extern Menu debugmenu5;
-extern MenuItem dm5a, dm5b;
-extern MenuItem dm5a2, dm5b2;
-extern Menu debugmenu6;
-extern MenuItem dm6a, dm6b;
-extern MenuItem dm6a2, dm6b2;
 
 /**
  * Debug menu action that switches the camera to free move view.
@@ -145,12 +108,12 @@ void cyclepropview(void) {
 	int mode = camGetMode();
 	if (mode >= 4) {
 		if (mode < 6) {
-			currentplayer->viewprop = currentplayer->viewTarget;
+			debugmenuCurrentplayer->viewprop = debugmenuCurrentplayer->viewTarget;
 			camSetMode(9);
 			return;
 		}
 	}
-	currentplayer->viewprop = currentplayer->viewTarget;
+	debugmenuCurrentplayer->viewprop = debugmenuCurrentplayer->viewTarget;
 	camSetMode(4);
 }
 
@@ -166,7 +129,7 @@ void cyclepropview(void) {
 char *getpropview(void) {
 	static char text[32] __attribute__((aligned(16)));
 	int mode = camGetMode();
-	if (!currentplayer->viewprop) return offtext;
+	if (!debugmenuCurrentplayer->viewprop) return offtext;
 	switch (mode) {
 	case 4: case 5:
 		__builtin_memcpy(text, viewPropText, 9);
@@ -223,23 +186,23 @@ void exitlevel(void) {
 	gameDeferedReset(&arg);
 }
 
-Menu debugmenu = { "Debug Menu\n", 16, 0, 0 };
-MenuItem dm1a = { "Move View\n", 0x00320000, 0, 0x001e0000, 0, 5, startmoveview, 0 };
-MenuItem dm1b = { "Game View\n", 1, &dm1a, 0x00010003, &dm1a, 5, startgameview, 0 };
-MenuItem dm1c = { "3rd Person View\n", 1, &dm1b, 0x00010003, &dm1b, 5, startthirdpersonview, 0 };
-MenuItem dm1d = { "Prop View\n", 1, &dm1c, 0x00010003, &dm1c, 5, cyclepropview, 0 };
-MenuItem dm1e = { "Editors\n", 1, &dm1d, 0x00010003, &dm1d, 0x41, &debugmenu5, 0 };
-MenuItem dm1f = { "Display Pos\n", 1, &dm1e, 0x00010003, &dm1e, 5, toggledisplaypos, 0 };
-MenuItem dm1g = { "View Items\n", 1, &dm1f, 0x00010003, &dm1f, 0x41, &debugmenu4, 0 };
-MenuItem dm1h = { "Statistics\n", 1, &dm1g, 0x00010003, &dm1g, 0x41, &debugmenu3, 0 };
-MenuItem dm1i = { (char *)sdata_cheats, 1, &dm1h, 0x00010003, &dm1h, 0x41, &debugmenu2, 0 };
-MenuItem dm1j = { (char *)sdata_tests, 1, &dm1i, 0x00010003, &dm1i, 0x41, &debugmenu6, 0 };
-MenuItem dm1k = { "Exit Level\n", 1, &dm1j, 0x00010003, &dm1j, 5, exitlevel, 0 };
-MenuItem dm1a2 = { (char *)getmoveview, 0x00460003, &dm1a, 1, &dm1a, 2, &dm1a, 0 };
-MenuItem dm1b2 = { (char *)getgameview, 1, &dm1a2, 0x00020003, &dm1a2, 2, &dm1b, 0 };
-MenuItem dm1c2 = { (char *)getthirdpersonview, 1, &dm1b2, 0x00020003, &dm1b2, 2, &dm1c, 0 };
-MenuItem dm1d2 = { (char *)getpropview, 1, &dm1c2, 0x00020003, &dm1c2, 2, &dm1d, 0 };
-MenuItem dm1f2 = { (char *)getdisplaypos, 1, &dm1d2, 0x00100003, &dm1d2, 2, &dm1f, 0 };
+DebugmenuMenu debugmenu = { "Debug Menu\n", 16, 0, 0 };
+DebugmenuMenuItem dm1a = { "Move View\n", 0x00320000, 0, 0x001e0000, 0, 5, startmoveview, 0 };
+DebugmenuMenuItem dm1b = { "Game View\n", 1, &dm1a, 0x00010003, &dm1a, 5, startgameview, 0 };
+DebugmenuMenuItem dm1c = { "3rd Person View\n", 1, &dm1b, 0x00010003, &dm1b, 5, startthirdpersonview, 0 };
+DebugmenuMenuItem dm1d = { "Prop View\n", 1, &dm1c, 0x00010003, &dm1c, 5, cyclepropview, 0 };
+DebugmenuMenuItem dm1e = { "Editors\n", 1, &dm1d, 0x00010003, &dm1d, 0x41, &debugmenu5, 0 };
+DebugmenuMenuItem dm1f = { "Display Pos\n", 1, &dm1e, 0x00010003, &dm1e, 5, toggledisplaypos, 0 };
+DebugmenuMenuItem dm1g = { "View Items\n", 1, &dm1f, 0x00010003, &dm1f, 0x41, &debugmenu4, 0 };
+DebugmenuMenuItem dm1h = { "Statistics\n", 1, &dm1g, 0x00010003, &dm1g, 0x41, &debugmenu3, 0 };
+DebugmenuMenuItem dm1i = { (char *)sdata_cheats, 1, &dm1h, 0x00010003, &dm1h, 0x41, &debugmenu2, 0 };
+DebugmenuMenuItem dm1j = { (char *)sdata_tests, 1, &dm1i, 0x00010003, &dm1i, 0x41, &debugmenu6, 0 };
+DebugmenuMenuItem dm1k = { "Exit Level\n", 1, &dm1j, 0x00010003, &dm1j, 5, exitlevel, 0 };
+DebugmenuMenuItem dm1a2 = { (char *)getmoveview, 0x00460003, &dm1a, 1, &dm1a, 2, &dm1a, 0 };
+DebugmenuMenuItem dm1b2 = { (char *)getgameview, 1, &dm1a2, 0x00020003, &dm1a2, 2, &dm1b, 0 };
+DebugmenuMenuItem dm1c2 = { (char *)getthirdpersonview, 1, &dm1b2, 0x00020003, &dm1b2, 2, &dm1c, 0 };
+DebugmenuMenuItem dm1d2 = { (char *)getpropview, 1, &dm1c2, 0x00020003, &dm1c2, 2, &dm1d, 0 };
+DebugmenuMenuItem dm1f2 = { (char *)getdisplaypos, 1, &dm1d2, 0x00100003, &dm1d2, 2, &dm1f, 0 };
 
 int invincible = 0;
 int invisible = 0;
@@ -312,16 +275,16 @@ char *getcollisions(void) {
 void notdone(void) {
 }
 
-Menu debugmenu2 = { "Cheat Menu\n", 9, 0, 0 };
-MenuItem dm2a = { "Invincible\n", 0x003c0000, 0, 0x005a0000, 0, 5, toggleinvincible, 0 };
-MenuItem dm2b = { "Invisible\n", 1, &dm2a, 0x00020003, &dm2a, 5, toggleinvisible, 0 };
-MenuItem dm2c = { "Collisions\n", 1, &dm2b, 0x00020003, &dm2b, 5, togglecollisions, 0 };
-MenuItem dm2d = { (char *)sdata_q, 1, &dm2c, 0x00020003, &dm2c, 5, notdone, 0 };
-MenuItem dm2e = { (char *)sdata_q, 1, &dm2d, 0x00020003, &dm2d, 5, notdone, 0 };
-MenuItem dm2f = { (char *)sdata_exit, 1, &dm2e, 0x00020003, &dm2e, 0x81, 0, 0 };
-MenuItem dm2a2 = { (char *)getinvincible, 0x000a0003, &dm2a, 1, &dm2a, 2, &dm2a, 0 };
-MenuItem dm2b2 = { (char *)getinvisible, 1, &dm2a2, 0x00020003, &dm2a2, 2, &dm2b, 0 };
-MenuItem dm2c2 = { (char *)getcollisions, 1, &dm2b2, 0x00020003, &dm2b2, 2, &dm2c, 0 };
+DebugmenuMenu debugmenu2 = { "Cheat Menu\n", 9, 0, 0 };
+DebugmenuMenuItem dm2a = { "Invincible\n", 0x003c0000, 0, 0x005a0000, 0, 5, toggleinvincible, 0 };
+DebugmenuMenuItem dm2b = { "Invisible\n", 1, &dm2a, 0x00020003, &dm2a, 5, toggleinvisible, 0 };
+DebugmenuMenuItem dm2c = { "Collisions\n", 1, &dm2b, 0x00020003, &dm2b, 5, togglecollisions, 0 };
+DebugmenuMenuItem dm2d = { (char *)sdata_q, 1, &dm2c, 0x00020003, &dm2c, 5, notdone, 0 };
+DebugmenuMenuItem dm2e = { (char *)sdata_q, 1, &dm2d, 0x00020003, &dm2d, 5, notdone, 0 };
+DebugmenuMenuItem dm2f = { (char *)sdata_exit, 1, &dm2e, 0x00020003, &dm2e, 0x81, 0, 0 };
+DebugmenuMenuItem dm2a2 = { (char *)getinvincible, 0x000a0003, &dm2a, 1, &dm2a, 2, &dm2a, 0 };
+DebugmenuMenuItem dm2b2 = { (char *)getinvisible, 1, &dm2a2, 0x00020003, &dm2a2, 2, &dm2b, 0 };
+DebugmenuMenuItem dm2c2 = { (char *)getcollisions, 1, &dm2b2, 0x00020003, &dm2b2, 2, &dm2c, 0 };
 
 int displayspeed = 0;
 int displayperfstats = 0;
@@ -375,17 +338,17 @@ char *getdisplayrooms(void) {
 	return displayrooms ? ontext : offtext;
 }
 
-Menu debugmenu3 = { "Statistics Menu\n", 10, 0, 0 };
-MenuItem dm3a = { "Display Speed\n", 0x005a0000, 0, 0x005a0000, 0, 5, toggledisplayspeed, 0 };
-MenuItem dm3b = { "Display Perf Stats\n", 1, &dm3a, 0x00020003, &dm3a, 5, toggledisplayperfstats, 0 };
-MenuItem dm3c = { "Display Rooms Drawn\n", 1, &dm3b, 0x00020003, &dm3b, 5, toggledisplayrooms, 0 };
-MenuItem dm3d = { "Memory Use\n", 1, &dm3c, 0x00020003, &dm3c, 5, memPrintFree, 0 };
-MenuItem dm3e = { "dbuff Memory Use\n", 1, &dm3d, 0x00020003, &dm3d, 5, memdbPrintFree, 0 };
-MenuItem dm3f = { "Stack Use\n", 1, &dm3e, 0x00020003, &dm3e, 5, notdone, 0 };
-MenuItem dm3g = { "GS Memory Use\n", 1, &dm3f, 0x00020003, &dm3f, 5, emPrintStats, 0 };
-MenuItem dm3a2 = { (char *)getdisplayspeed, 0x005a0003, &dm3a, 1, &dm3a, 2, &dm3a, 0 };
-MenuItem dm3b2 = { (char *)getdisplayperfstats, 1, &dm3a2, 1, &dm3b, 2, &dm3b, 0 };
-MenuItem dm3c2 = { (char *)getdisplayrooms, 1, &dm3b2, 1, &dm3c, 2, &dm3c, 0 };
+DebugmenuMenu debugmenu3 = { "Statistics Menu\n", 10, 0, 0 };
+DebugmenuMenuItem dm3a = { "Display Speed\n", 0x005a0000, 0, 0x005a0000, 0, 5, toggledisplayspeed, 0 };
+DebugmenuMenuItem dm3b = { "Display Perf Stats\n", 1, &dm3a, 0x00020003, &dm3a, 5, toggledisplayperfstats, 0 };
+DebugmenuMenuItem dm3c = { "Display Rooms Drawn\n", 1, &dm3b, 0x00020003, &dm3b, 5, toggledisplayrooms, 0 };
+DebugmenuMenuItem dm3d = { "Memory Use\n", 1, &dm3c, 0x00020003, &dm3c, 5, memPrintFree, 0 };
+DebugmenuMenuItem dm3e = { "dbuff Memory Use\n", 1, &dm3d, 0x00020003, &dm3d, 5, memdbPrintFree, 0 };
+DebugmenuMenuItem dm3f = { "Stack Use\n", 1, &dm3e, 0x00020003, &dm3e, 5, notdone, 0 };
+DebugmenuMenuItem dm3g = { "GS Memory Use\n", 1, &dm3f, 0x00020003, &dm3f, 5, emPrintStats, 0 };
+DebugmenuMenuItem dm3a2 = { (char *)getdisplayspeed, 0x005a0003, &dm3a, 1, &dm3a, 2, &dm3a, 0 };
+DebugmenuMenuItem dm3b2 = { (char *)getdisplayperfstats, 1, &dm3a2, 1, &dm3b, 2, &dm3b, 0 };
+DebugmenuMenuItem dm3c2 = { (char *)getdisplayrooms, 1, &dm3b2, 1, &dm3c, 2, &dm3c, 0 };
 
 /**
  * Debug menu action that toggles drawing of portals.
@@ -499,21 +462,21 @@ char *getviewbg(void) {
 	return viewbg ? ontext : offtext;
 }
 
-Menu debugmenu4 = { "View Items Menu\n", 14, 0, 0 };
-MenuItem dm4a = { "View Portals\n", 0x005a0000, 0, 0x003c0000, 0, 5, toggleviewportals, 0 };
-MenuItem dm4b = { "View Portal Rects\n", 1, &dm4a, 0x00010003, &dm4a, 5, toggleviewportalrects, 0 };
-MenuItem dm4c = { "View Floors\n", 1, &dm4b, 0x00010003, &dm4b, 5, toggleviewfloors, 0 };
-MenuItem dm4d = { "View Walls\n", 1, &dm4c, 0x00010003, &dm4c, 5, toggleviewwalls, 0 };
-MenuItem dm4e = { "View Volumes\n", 1, &dm4d, 0x00010003, &dm4d, 5, toggleviewvolumes, 0 };
-MenuItem dm4f = { "View Guns\n", 1, &dm4e, 0x00010003, &dm4e, 5, toggleviewguns, 0 };
-MenuItem dm4g = { "View Background\n", 1, &dm4f, 0x00010003, &dm4f, 5, toggleviewbg, 0 };
-MenuItem dm4a2 = { (char *)getviewportals, 0x00460003, &dm4a, 1, &dm4a, 2, &dm4a, 0 };
-MenuItem dm4b2 = { (char *)getviewportalrects, 1, &dm4a2, 0x00020003, &dm4a2, 2, &dm4b, 0 };
-MenuItem dm4c2 = { (char *)getviewfloors, 1, &dm4b2, 0x00020003, &dm4b2, 2, &dm4c, 0 };
-MenuItem dm4d2 = { (char *)getviewwalls, 1, &dm4c2, 0x00020003, &dm4c2, 2, &dm4d, 0 };
-MenuItem dm4e2 = { (char *)getviewvolumes, 1, &dm4d2, 0x00020003, &dm4d2, 2, &dm4e, 0 };
-MenuItem dm4f2 = { (char *)getviewguns, 1, &dm4e2, 0x00020003, &dm4e2, 2, &dm4f, 0 };
-MenuItem dm4g2 = { (char *)getviewbg, 1, &dm4f2, 0x00020003, &dm4f2, 2, &dm4g, 0 };
+DebugmenuMenu debugmenu4 = { "View Items Menu\n", 14, 0, 0 };
+DebugmenuMenuItem dm4a = { "View Portals\n", 0x005a0000, 0, 0x003c0000, 0, 5, toggleviewportals, 0 };
+DebugmenuMenuItem dm4b = { "View Portal Rects\n", 1, &dm4a, 0x00010003, &dm4a, 5, toggleviewportalrects, 0 };
+DebugmenuMenuItem dm4c = { "View Floors\n", 1, &dm4b, 0x00010003, &dm4b, 5, toggleviewfloors, 0 };
+DebugmenuMenuItem dm4d = { "View Walls\n", 1, &dm4c, 0x00010003, &dm4c, 5, toggleviewwalls, 0 };
+DebugmenuMenuItem dm4e = { "View Volumes\n", 1, &dm4d, 0x00010003, &dm4d, 5, toggleviewvolumes, 0 };
+DebugmenuMenuItem dm4f = { "View Guns\n", 1, &dm4e, 0x00010003, &dm4e, 5, toggleviewguns, 0 };
+DebugmenuMenuItem dm4g = { "View Background\n", 1, &dm4f, 0x00010003, &dm4f, 5, toggleviewbg, 0 };
+DebugmenuMenuItem dm4a2 = { (char *)getviewportals, 0x00460003, &dm4a, 1, &dm4a, 2, &dm4a, 0 };
+DebugmenuMenuItem dm4b2 = { (char *)getviewportalrects, 1, &dm4a2, 0x00020003, &dm4a2, 2, &dm4b, 0 };
+DebugmenuMenuItem dm4c2 = { (char *)getviewfloors, 1, &dm4b2, 0x00020003, &dm4b2, 2, &dm4c, 0 };
+DebugmenuMenuItem dm4d2 = { (char *)getviewwalls, 1, &dm4c2, 0x00020003, &dm4c2, 2, &dm4d, 0 };
+DebugmenuMenuItem dm4e2 = { (char *)getviewvolumes, 1, &dm4d2, 0x00020003, &dm4d2, 2, &dm4e, 0 };
+DebugmenuMenuItem dm4f2 = { (char *)getviewguns, 1, &dm4e2, 0x00020003, &dm4e2, 2, &dm4f, 0 };
+DebugmenuMenuItem dm4g2 = { (char *)getviewbg, 1, &dm4f2, 0x00020003, &dm4f2, 2, &dm4g, 0 };
 
 /**
  * Debug menu action that toggles the pad and link editor and turns the prop editor off.
@@ -549,11 +512,11 @@ char *getpropedit(void) {
 	return propedit ? ontext : offtext;
 }
 
-Menu debugmenu5 = { "Editors Menu\n", 4, 0, 0 };
-MenuItem dm5a = { "Pad/Link Edit\n", 0x005a0000, 0, 0x003c0000, 0, 5, togglepadlinkedit, 0 };
-MenuItem dm5b = { "Prop Edit\n", 1, &dm5a, 0x00010003, &dm5a, 5, togglepropedit, 0 };
-MenuItem dm5a2 = { (char *)getpadlinkedit, 0x00960001, &dm5a, 1, &dm5a, 2, &dm5a, 0 };
-MenuItem dm5b2 = { (char *)getpropedit, 0x00960001, &dm5b, 1, &dm5b, 2, &dm5b, 0 };
+DebugmenuMenu debugmenu5 = { "Editors Menu\n", 4, 0, 0 };
+DebugmenuMenuItem dm5a = { "Pad/Link Edit\n", 0x005a0000, 0, 0x003c0000, 0, 5, togglepadlinkedit, 0 };
+DebugmenuMenuItem dm5b = { "Prop Edit\n", 1, &dm5a, 0x00010003, &dm5a, 5, togglepropedit, 0 };
+DebugmenuMenuItem dm5a2 = { (char *)getpadlinkedit, 0x00960001, &dm5a, 1, &dm5a, 2, &dm5a, 0 };
+DebugmenuMenuItem dm5b2 = { (char *)getpropedit, 0x00960001, &dm5b, 1, &dm5b, 2, &dm5b, 0 };
 
 /**
  * Debug menu label for the CPU profiling hook.
@@ -587,11 +550,11 @@ void toggleturtlegs(void) {
 	turtlegs = 1 - turtlegs;
 }
 
-Menu debugmenu6 = { "Misc Menu\n", 4, 0, 0 };
-MenuItem dm6a = { "Turtle CPU\n", 0x005a0000, 0, 0x003c0000, 0, 5, toggleturtlecpu, 0 };
-MenuItem dm6b = { "Turtle GS\n", 1, &dm6a, 0x00010003, &dm6a, 5, toggleturtlegs, 0 };
-MenuItem dm6a2 = { (char *)getturtlecpu, 0x00960001, &dm6a, 1, &dm6a, 2, &dm6a, 0 };
-MenuItem dm6b2 = { (char *)getturtlegs, 0x00960001, &dm6b, 1, &dm6b, 2, &dm6b, 0 };
+DebugmenuMenu debugmenu6 = { "Misc Menu\n", 4, 0, 0 };
+DebugmenuMenuItem dm6a = { "Turtle CPU\n", 0x005a0000, 0, 0x003c0000, 0, 5, toggleturtlecpu, 0 };
+DebugmenuMenuItem dm6b = { "Turtle GS\n", 1, &dm6a, 0x00010003, &dm6a, 5, toggleturtlegs, 0 };
+DebugmenuMenuItem dm6a2 = { (char *)getturtlecpu, 0x00960001, &dm6a, 1, &dm6a, 2, &dm6a, 0 };
+DebugmenuMenuItem dm6b2 = { (char *)getturtlegs, 0x00960001, &dm6b, 1, &dm6b, 2, &dm6b, 0 };
 
 int debugmenujoymode = 0;
 int lastgfxstarttime = 0;
@@ -645,7 +608,7 @@ void debugmenuStart(void) {
  * Runs the ticker of the pending debug message box, if any.
  */
 void debugmenuTick(void) {
-	if (in_message && in_message_ticker) {
+	if (debugmenuInMessage && in_message_ticker) {
 		in_message_ticker();
 	}
 }
@@ -657,7 +620,7 @@ void debugmenuGfx(void) {
 	if (displayspeed) displayspeedGfx();
 	if (displayperfstats) displayperfstatsGfx();
 	if (displaypos) displayposGfx();
-	if (in_message) menuTextBoxGfx();
+	if (debugmenuInMessage) menuTextBoxGfx();
 }
 
 /**

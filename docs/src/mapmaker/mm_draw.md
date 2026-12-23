@@ -18,7 +18,7 @@ None.
 void mmDrawRect(int x1, int y1, int x2, int y2, int col);
 ```
 
-Fills a rectangle given in map coordinates by converting it to window coordinates.
+Fills a rectangle given in map coordinates by converting it to mmDrawWindow coordinates.
 
 Parameters:
 
@@ -34,7 +34,7 @@ Parameters:
 void mmDrawLine(int x1, int y1, int x2, int y2, int col);
 ```
 
-Draws a line given in map coordinates by converting it to window coordinates.
+Draws a line given in map coordinates by converting it to mmDrawWindow coordinates.
 
 Parameters:
 
@@ -44,7 +44,7 @@ Parameters:
 - `y2`: End Y in map units.
 - `col`: Line colour.
 
-Note: The window X origin is pinned to register $11 to keep the original code.
+Note: The mmDrawWindow X origin is pinned to register $11 to keep the original code.
 
 ### mmFindBoundaries
 
@@ -75,7 +75,7 @@ Returns: Quotient in 16.16 fixed point.
 void mmCenterMap(void);
 ```
 
-Centres the view on the map bounds at the standard zoom and recomputes the map to window scale factors.
+Centres the view on the map bounds at the standard zoom and recomputes the map to mmDrawWindow scale factors.
 
 ### mmInitView
 
@@ -83,7 +83,7 @@ Centres the view on the map bounds at the standard zoom and recomputes the map t
 void mmInitView(void);
 ```
 
-Takes the window rectangle, then sets the view to the standard zoom centred on the origin and recomputes the scale factors.
+Takes the mmDrawWindow rectangle, then sets the view to the standard zoom centred on the origin and recomputes the scale factors.
 
 ### mmPanWindow
 

@@ -1,10 +1,7 @@
 #include "../../include/gui.h"
-typedef struct {
-	int texture;
-	int charSet;
-	int w;
-	int h;
-} Font;
+#include "../../include/preload.h"
+#include "../../include/dl.h"
+#include "../../include/libm_math.h"
 #include "../../include/boss.h"
 typedef struct {
 	int x1;
@@ -17,42 +14,25 @@ typedef struct {
 	int unk1c;
 	int w;
 	int cy;
-} Window;
+} GuiWindow;
 #include "../../include/game_libc.h"
 typedef struct {
 	unsigned int col;
 	int x, y;
-} GuiVtx;
+} GuiVtxLocal;
 #include "../../include/lv.h"
-typedef struct {
-	int pad;
-	unsigned short *texinfos;
-} TexBuf;
 #include "../../include/mm_files.h"
-extern int preloadGetTexName(const char *name);
-extern void dlSelectTextureKick(int tex);
-extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col);
-extern void dlTextureRectangleFloat(int texU1, int texV1, int texU2, int texV2, int col, float x1, float y1, float x2, float y2);
-extern void dlDrawTriangleStrip(GuiVtx *vtx, int count, int unk);
-extern void dlFillRectangle(int x1, int y1, int x2, int y2, unsigned int col);
-extern int dlSetBlend(int mode);
-extern int dlSetDitherMatrix(int mode);
-extern int dlSetZB(int mode);
 #include "../../include/sprintf.h"
 #include "../../include/text.h"
 
-extern double floor(double x);
-extern void preloadAddTexName(const char *name, int flags);
 
 
 
 
 
-extern Font *curfont;
-extern Window window;
+extern GuiWindow window;
 
 
-extern TexBuf *thistexbuf;
 
 
 #ifdef VERSION_US_1_1
@@ -123,11 +103,11 @@ void guiRestart(void)
 {
 	int i;
 	for (i = 4; i >= 0; i--) {
-		texnum_text_gfx[i] = *(int *)(preloadGetTexName(buttontex_filenames[i]) + 20);
+		texnum_text_gfx[i] = *(int *)(guiPreloadGetTexName(buttontex_filenames[i]) + 20);
 	}
 	for (i = 0; i < 37; i++) {
 		if (lvlevelnum == 103 || (unsigned int)(i - 24) >= 12) {
-			cursortexnum[i] = *(int *)(preloadGetTexName(cursortex_filenames[i]) + 20);
+			cursortexnum[i] = *(int *)(guiPreloadGetTexName(cursortex_filenames[i]) + 20);
 		}
 	}
 }
@@ -151,8 +131,8 @@ void guiReset(void)
 void guiDrawButton(int x, int y, int idx, int lit)
 {
 	int tex = texnum_text_gfx[idx];
-	int w = thistexbuf->texinfos[tex * 20];
-	int h = thistexbuf->texinfos[tex * 20 + 1];
+	int w = guiThistexbuf->texinfos[tex * 20];
+	int h = guiThistexbuf->texinfos[tex * 20 + 1];
 	dlSelectTextureKick(tex);
 	dlTextureRectangle(x, y, x + 24, y + 11, 0, 0, w << 4, h << 4, lit ? 0x7f7f7f7f : 0x5f5f5f3f);
 }
@@ -165,7 +145,7 @@ void guiDrawButton(int x, int y, int idx, int lit)
  */
 int guiGetImageWidth(int idx)
 {
-	return thistexbuf->texinfos[cursortexnum[idx] * 20];
+	return guiThistexbuf->texinfos[cursortexnum[idx] * 20];
 }
 
 /**
@@ -176,7 +156,7 @@ int guiGetImageWidth(int idx)
  */
 int guiGetImageHeight(int idx)
 {
-	return thistexbuf->texinfos[cursortexnum[idx] * 20 + 1];
+	return guiThistexbuf->texinfos[cursortexnum[idx] * 20 + 1];
 }
 
 /**
@@ -190,10 +170,10 @@ int guiGetImageHeight(int idx)
 void guiDrawImage(int idx, float x, float y, unsigned int col)
 {
 	int tex = cursortexnum[idx];
-	int w = thistexbuf->texinfos[tex * 20];
-	int h = thistexbuf->texinfos[tex * 20 + 1];
+	int w = guiThistexbuf->texinfos[tex * 20];
+	int h = guiThistexbuf->texinfos[tex * 20 + 1];
 	dlSelectTextureKick(tex);
-	dlTextureRectangleFloat(0, 0, (w - 1) << 4, (h - 1) << 4, col, x, y, x + (float)w, y + (float)h * 0.5f);
+	guiDlTextureRectangleFloat(0, 0, (w - 1) << 4, (h - 1) << 4, col, x, y, x + (float)w, y + (float)h * 0.5f);
 }
 
 /**
@@ -252,7 +232,7 @@ unsigned int hsv2col(float h, float s, float v)
  */
 void guiHGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB)
 {
-	GuiVtx v[4];
+	GuiVtxLocal v[4];
 	unsigned int c2;
 	unsigned int c1;
 	col &= ~0xffU;
@@ -286,7 +266,7 @@ void guiHGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, 
  */
 void guiVGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB)
 {
-	GuiVtx v[4];
+	GuiVtxLocal v[4];
 	unsigned int c2;
 	unsigned int c1;
 	col &= ~0xffU;
@@ -320,7 +300,7 @@ void guiVGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, 
  */
 void guiTriGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB)
 {
-	GuiVtx v[4];
+	GuiVtxLocal v[4];
 	unsigned int c2;
 	unsigned int c1;
 	col &= ~0xffU;
@@ -376,7 +356,7 @@ void guiDrawFormattedText(unsigned char *text, int unused, int y, int font, unsi
 			c2 = 0x5080;
 			i++;
 		} else if (*s == '`') {
-			y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) / 2;
+			y += ((fontflags & 1) ? (guiCurfont->h >> 1) : guiCurfont->h) / 2;
 			i++;
 		}
 		s = text + i;
@@ -384,7 +364,7 @@ void guiDrawFormattedText(unsigned char *text, int unused, int y, int font, unsi
 			textOutline(window.cx - textWidth((char *)s) / 2, y, (char *)s, c1, c2);
 		}
 		i += strlen((char *)s) + 1;
-		y += (fontflags & 1) ? (curfont->h >> 1) : curfont->h;
+		y += (fontflags & 1) ? (guiCurfont->h >> 1) : guiCurfont->h;
 		if (nl) {
 			*nl = '\n';
 		}

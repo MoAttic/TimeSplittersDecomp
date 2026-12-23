@@ -1,6 +1,8 @@
 #ifndef GUI_H
 #define GUI_H
 
+
+#include "gui_layout.h"
 void guiFlashAlpha(void);
 void guiPreload(void);
 void guiRestart(void);
@@ -25,4 +27,10 @@ extern unsigned char fontflags;
 extern int tickframenum;
 extern int texnum_text_gfx[9];
 extern char **languages[];
+
+int guiPreloadGetTexName(const char *name) __asm__("preloadGetTexName");
+void guiDlTextureRectangleFloat(int texU1, int texV1, int texU2, int texV2, int col, float x1, float y1, float x2, float y2) __asm__("dlTextureRectangleFloat");
+extern Font *guiCurfont __asm__("curfont");
+extern GuiTexBuf *guiThistexbuf __asm__("thistexbuf");
+
 #endif

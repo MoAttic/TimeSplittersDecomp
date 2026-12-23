@@ -25,5 +25,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [gui](../src/front/gui.md), [mcseq](../src/front/mcseq.md), [menus](../src/front/menus.md), [menu](../src/menu/menu.md), [src/text/text](../src/text/text.md)
+- Used By: [gui](../src/front/gui.md), [loading](../src/front/loading.md), [mcseq](../src/front/mcseq.md), [menus](../src/front/menus.md), [menu](../src/menu/menu.md), [src/text/text](../src/text/text.md)
 - Related Blobs: none

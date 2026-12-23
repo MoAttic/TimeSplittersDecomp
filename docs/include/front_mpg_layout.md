@@ -184,6 +184,174 @@ struct GunCombo
 
 No docblock yet.
 
+### struct FrontMpgMenuItem
+
+```c
+struct FrontMpgMenuItem
+```
+
+No docblock yet.
+
+### struct MenuDef
+
+```c
+struct MenuDef
+```
+
+No docblock yet.
+
+### struct FrontMpgGvVal
+
+```c
+struct FrontMpgGvVal
+```
+
+No docblock yet.
+
+### struct MTreeEntry
+
+```c
+struct MTreeEntry
+```
+
+No docblock yet.
+
+### struct GsDisplay
+
+```c
+struct GsDisplay
+```
+
+No docblock yet.
+
+### struct GsDispEnv
+
+```c
+struct GsDispEnv
+```
+
+No docblock yet.
+
+### struct DispDB
+
+```c
+struct DispDB
+```
+
+No docblock yet.
+
+### struct SplitMsg
+
+```c
+struct SplitMsg
+```
+
+No docblock yet.
+
+### struct StoryEntry
+
+```c
+struct StoryEntry
+```
+
+No docblock yet.
+
+### struct ChrSelSlot
+
+```c
+struct ChrSelSlot
+```
+
+No docblock yet.
+
+### struct GmOptions
+
+```c
+struct GmOptions
+```
+
+No docblock yet.
+
+### struct MpgSignonInfo
+
+```c
+struct MpgSignonInfo
+```
+
+No docblock yet.
+
+### struct WeaponSetUnlock
+
+```c
+struct WeaponSetUnlock
+```
+
+No docblock yet.
+
+### struct FrontGfxTag
+
+```c
+struct FrontGfxTag
+```
+
+No docblock yet.
+
+### struct WeaponColours
+
+```c
+struct WeaponColours
+```
+
+No docblock yet.
+
+### struct GameModeData
+
+```c
+struct GameModeData
+```
+
+No docblock yet.
+
+### struct CheatList
+
+```c
+struct CheatList
+```
+
+No docblock yet.
+
+### struct CheatDef
+
+```c
+struct CheatDef
+```
+
+No docblock yet.
+
+### struct MapEntry
+
+```c
+struct MapEntry
+```
+
+No docblock yet.
+
+### struct MapDirectory
+
+```c
+struct MapDirectory
+```
+
+No docblock yet.
+
+### struct StatsDisplay
+
+```c
+struct StatsDisplay
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

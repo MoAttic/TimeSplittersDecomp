@@ -1,6 +1,9 @@
 #include "../../../../../include/mallocr.h"
 #include "../../../../../include/libc_reent.h"
 #include "../../../../../include/libgcc2.h"
+#include "../../../../../include/mlock.h"
+#include "../../../../../include/fx.h"
+#include "../../../../../include/game_libc.h"
 struct _reent;
 struct chunk {
 	unsigned int previous;
@@ -37,7 +40,6 @@ unsigned long long __malloc_max_sbrked_mem __attribute__((section(".data"))) = 0
 unsigned long long __malloc_max_total_mem __attribute__((section(".data"))) = 0;
 int __malloc_current_mallinfo[10] = { 0 };
 
-extern void _free_r(struct _reent *r, void *mem);
 
 #define top __malloc_av_[2]
 #define arena __malloc_current_mallinfo[0]
@@ -115,8 +117,6 @@ void malloc_extend_top(struct _reent *r, unsigned int bytes)
 				(size >> 9) <= 84 ? 110 + (size >> 12) : \
 				(size >> 9) <= 340 ? 119 + (size >> 15) : \
 				(size >> 9) <= 1364 ? 124 + (size >> 18) : 126)
-extern void __malloc_lock(struct _reent *r);
-extern void __malloc_unlock(struct _reent *r);
 
 #define chunk_size(p) ((p)->size & ~3U)
 #define difference(a, b) ((a) < (b) ? -(long long)((b) - (a)) : (long long)((a) - (b)))
@@ -324,14 +324,9 @@ use_top:
 #endif
 
 #ifdef OBJECT_1
-extern char *__malloc_sbrk_base __attribute__((section(".data")));
-extern void __malloc_lock(struct _reent *r);
-extern void __malloc_unlock(struct _reent *r);
 
 #define top __malloc_av_[2]
 
-extern unsigned long long __malloc_trim_threshold __attribute__((section(".data")));
-extern unsigned long long __malloc_top_pad __attribute__((section(".data")));
 int _malloc_trim_r(struct _reent *r, unsigned int pad);
 
 #define mark(i) (((struct chunk *)__malloc_av_)->size |= 1ULL << ((i) / 4))
@@ -468,8 +463,6 @@ unchanged:
 
 #ifdef OBJECT_2
 struct _reent;
-extern void *_malloc_r(struct _reent *r, unsigned int size);
-extern void *memset(void *dst, int c, unsigned int n);
 
 void *_calloc_r(struct _reent *r, unsigned int count, unsigned int size)
 {
@@ -508,14 +501,9 @@ void *_calloc_r(struct _reent *r, unsigned int count, unsigned int size)
 #endif
 
 #ifdef OBJECT_3
-extern void __malloc_lock(struct _reent *r);
-extern void __malloc_unlock(struct _reent *r);
 
 #define top __malloc_av_[2]
 
-extern void *_malloc_r(struct _reent *r, unsigned int request);
-extern void _free_r(struct _reent *r, void *mem);
-extern void *memcpy(void *dst, const void *src, unsigned int n);
 
 /* Small chunks contain three words plus up to three pairs of words. */
 #define chunk_size(p) ((p)->size & ~3U)

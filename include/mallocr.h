@@ -14,4 +14,14 @@ struct chunk;
 extern struct chunk *__malloc_av_[258];
 extern int __malloc_current_mallinfo[10];
 
+#if defined(OBJECT_1)
+extern char *__malloc_sbrk_base __attribute__((section(".data")));
+#endif
+#if defined(OBJECT_1)
+extern unsigned long long __malloc_trim_threshold __attribute__((section(".data")));
+#endif
+#if defined(OBJECT_1)
+extern unsigned long long __malloc_top_pad __attribute__((section(".data")));
+#endif
+
 #endif

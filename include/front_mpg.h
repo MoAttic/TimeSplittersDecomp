@@ -416,7 +416,7 @@ extern int frontmpg_numplayers;
 extern char dialogTitle[] __asm__("sDialogTitle.187");
 extern char signOnMessage[] __asm__("sDialogMessage.191");
 extern char *signOnMessageCall(int player, const char *message) __asm__("getPlayerSignOnMessage");
-extern int *mmtempbuffer;
+extern int *frontMpgMmtempbuffer __asm__("mmtempbuffer");
 extern u32 unlockedcheats;
 extern u8 soupstate;
 extern int actingsound[];
@@ -457,7 +457,7 @@ extern char message_page__00353a80[];
 #endif
 extern void *signon_buf;
 extern int signonloadfileid;
-extern unsigned int mcseq_flags;
+extern unsigned int frontMpgMcseqFlags __asm__("mcseq_flags");
 extern u8 signontodelete;
 extern PageDef40 weapons_page;
 extern void drawBotImage(float x, int image, float y, u32 colour) __asm__("guiDrawImage");
@@ -598,4 +598,162 @@ extern PageDef40 arcade_page;
 #if !defined(VERSION_US_1_1)
 extern char customSetNames[3][32] __asm__("txt.537");
 #endif
+
+#ifdef VERSION_EU
+extern MenuDef frontMpgMapfile_menu __asm__("mapfile_menu__00354bd8");
+#elif defined(VERSION_US_1_1)
+extern MenuDef frontMpgMapfile_menu __asm__("mapfile_menu__00349638");
+#else
+extern MenuDef frontMpgMapfile_menu __asm__("mapfile_menu__00354840");
+#endif
+#ifdef VERSION_EU
+extern FrontMpgMenuItem mi_dirtop __asm__("mi_dirtop__00354da8");
+extern FrontMpgMenuItem mi_dirfile __asm__("mi_dirfile__00354dc8");
+extern FrontMpgMenuItem mi_dirempty __asm__("mi_dirempty__00354de8");
+extern FrontMpgMenuItem frontMpgMi_dirback __asm__("mi_dirback__00354e08");
+extern MapEntry frontMpgEntryinfo __asm__("entryinfo__01fbfc08");
+#elif defined(VERSION_US_1_1)
+extern FrontMpgMenuItem mi_dirtop __asm__("mi_dirtop__00349808");
+extern FrontMpgMenuItem mi_dirfile __asm__("mi_dirfile__00349828");
+extern FrontMpgMenuItem mi_dirempty __asm__("mi_dirempty__00349848");
+extern FrontMpgMenuItem frontMpgMi_dirback __asm__("mi_dirback__00349868");
+extern MapEntry frontMpgEntryinfo __asm__("entryinfo__01fbb838");
+#else
+extern FrontMpgMenuItem mi_dirtop __asm__("mi_dirtop__00354a10");
+extern FrontMpgMenuItem mi_dirfile __asm__("mi_dirfile__00354a30");
+extern FrontMpgMenuItem mi_dirempty __asm__("mi_dirempty__00354a50");
+extern FrontMpgMenuItem frontMpgMi_dirback __asm__("mi_dirback__00354a70");
+extern MapEntry frontMpgEntryinfo __asm__("entryinfo__01fc3188");
+#endif
+#ifdef VERSION_US_1_1
+#define FRONT_STAT_BASE "firstmap__003a2c30+96"
+#elif defined(VERSION_EU)
+#define FRONT_STAT_BASE "firstmap__003c8aa8+24"
+#else
+#define FRONT_STAT_BASE "firstmap__003ae840+24"
+#endif
+#ifdef VERSION_US_1_1
+extern char fractionFmt[] __asm__(FRONT_STAT_BASE "+24");
+#else
+extern char milesFmt[] __asm__(FRONT_STAT_BASE "+24");
+extern char speedFmt[] __asm__(FRONT_STAT_BASE "+32");
+extern char fractionFmt[] __asm__(FRONT_STAT_BASE "+16");
+#endif
+extern FrontState *frontMpgFront __asm__("front");
+extern MTreeEntry mtree[];
+extern SplitMsg splitmsgs[];
+extern ChrSelSlot chrsel[];
+extern GmOptions gmoptions[];
+extern u32 frontMpgTickframenum __asm__("tickframenum");
+extern StoryEntry storydata[];
+extern MpgSignonInfo frontMpgSignoninfo[] __asm__("signoninfo");
+extern FrontMpgGvVal gv_dispx;
+extern MenuDef story_menu;
+extern FrontMpgMenuItem i0440[];
+extern MenuDef challenge_menu;
+extern FrontMpgMenuItem i0700[];
+extern const WeaponSetUnlock weaponSetUnlock;
+extern DispDB frontMpgDb __asm__("db");
+extern FrontStageCamera *frontMpgCurrentplayer __asm__("currentplayer");
+extern FrontGfxTag *frontMpgGfxtag __asm__("gfxtag");
+#if defined(VERSION_US_1_1)
+extern char deleteUnavailable[];
+#endif
+#if !(defined(VERSION_US_1_1))
+extern char deleteUnavailable[];
+#endif
+extern char duplicateFormat[];
+extern char nameFormat[];
+extern char changedFormat[];
+extern const WeaponColours weaponColours;
+extern MenuDef weapons_menu;
+extern FrontMpgMenuItem i0600[];
+extern MenuDef chrsets_menu;
+extern FrontMpgMenuItem i0500[];
+extern GameModeData frontMpgGamemodedata[] __asm__("gamemodedata");
+extern MenuDef audiovideo_menu;
+extern FrontMpgMenuItem i04b00[];
+extern GameVarUnits frontMpgGvPlaymusic __asm__("gv_playmusic");
+extern GameVarUnits frontMpgGv_playsound __asm__("gv_playsound");
+extern CharProp *frontMpgStageprop[4] __asm__("stageprop");
+extern CharProp *gun[4];
+extern CharProp *gun2[4];
+extern MenuDef chrselect_main_menu;
+extern MenuDef chrselect_main_menu_p234;
+extern MenuDef chrselect_handicap_menu;
+extern MenuDef chrselect_team_menu;
+extern MenuDef chrselect_ready_waiting;
+extern MenuDef chrselect_ready_go;
+extern float frontMpgTheta[4][3] __asm__("theta");
+extern float frontMpgPhi[4][3] __asm__("phi");
+extern float lighty[4][3];
+extern float fxStageSpeed[4];
+extern int frontMpgFrontambient __asm__("frontambient");
+extern GameVarUnits gv_bagshoot;
+extern FrontMpgMenuItem null_menuitem;
+extern FrontMpgMenuItem i0410[];
+extern FrontMpgMenuItem bagtag_menuitems[];
+extern FrontMpgMenuItem ctf_menuitems[];
+extern FrontMpgMenuItem deathmatch_menuitems[];
+extern FrontMpgMenuItem escort_menuitems[];
+extern FrontMpgMenuItem knockout_menuitems[];
+extern FrontMpgMenuItem laststand_menuitems[];
+extern MenuDef arcadeoptions_menu;
+extern CheatList cheats_list;
+extern MenuDef cheats_menu;
+extern FrontMpgMenuItem cheats_mi[15];
+extern CheatDef cheatdefs[];
+extern MapDirectory *frontMpgMapdir1 __asm__("mapdir1");
+#if defined(VERSION_US_1_1)
+extern char sampleMaps[];
+#endif
+extern MenuDef arcade_menu1;
+extern FrontMpgMenuItem i0400[];
+extern int frontMpgSetup_tileset[] __asm__("setup_tileset");
+extern MenuDef storychrsel_menu;
+extern const WeaponSetUnlock storyDiffUnlock;
+#if defined(VERSION_US_1_1)
+extern char scoreLabel[];
+#endif
+extern StatsDisplay disp_statsplayer[];
+extern StatsDisplay disp_statstype[];
+extern StatsDisplay disp_statscat[];
+extern StatsOption gv_statstype;
+extern StatsOption gv_statscat;
+#if !(defined(VERSION_US_1_1))
+extern char timeFmt[] __asm__(FRONT_STAT_BASE "-8");
+#endif
+extern char countFmt[] __asm__(FRONT_STAT_BASE);
+extern char percentFmt[] __asm__(FRONT_STAT_BASE "+8");
+extern MenuDef statistics_menu;
+extern char statsCat1[];
+extern MenuDef gamemode_menu;
+extern FrontMpgMenuItem i0300[];
+extern FrontMpgMenuItem somi[];
+extern FrontMpgMenuItem mi_signon;
+extern FrontMpgMenuItem mi_signonnew;
+extern FrontMpgMenuItem mi_signonload;
+extern CheatList signonplr_list;
+extern u8 signontobedeleted[4];
+extern u8 signonload;
+extern u8 signonsave;
+extern CheatList signon_ready_waiting;
+extern MenuDef signonplr_menu;
+extern char duplicateNameFormat[];
+extern char deleteSlotFormat[];
+extern char deleteLocalFormat[];
+extern FrontMpgMenuItem i0100[];
+extern MenuDef nplayers_menu;
+#if defined(VERSION_US_1_1)
+extern StatsDisplay disp_chrset[];
+extern StatsDisplay disp_wpsets[];
+#endif
+extern int menuitem_normalfont;
+extern int menuitem_bigfont;
+#if !defined(VERSION_US_1_1)
+extern StatsDisplay disp_chrset[];
+extern StatsDisplay disp_wpsets[];
+#endif
+extern int animRightTag[];
+
 #endif

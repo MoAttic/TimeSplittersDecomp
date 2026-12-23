@@ -24,30 +24,6 @@ struct BossChcr
 
 No docblock yet.
 
-### struct BossTag
-
-```c
-struct BossTag
-```
-
-No docblock yet.
-
-### struct BossDbInfo
-
-```c
-struct BossDbInfo
-```
-
-No docblock yet.
-
-### struct BossParms
-
-```c
-struct BossParms
-```
-
-No docblock yet.
-
 ## Functions
 
 ### logevent

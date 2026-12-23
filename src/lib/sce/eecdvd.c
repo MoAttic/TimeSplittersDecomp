@@ -2,19 +2,11 @@
 #include "../../../include/sce_sif.h"
 #include "../../../include/libc_stdio.h"
 
-extern volatile int ncmd_semid __attribute__((section(".data")));
-extern volatile int c_cb_sem __attribute__((section(".data")));
-extern int scmd_semid __attribute__((section(".data")));
 #include "../../../include/sifcmd.h"
-extern int CD_debug __attribute__((section(".data")));
+extern int CreateSema(struct sema_params *params);
 
-typedef void (*callback)(int);
 struct read_mode;
 
-extern callback sceCdCbfunc __attribute__((section(".data")));
-extern volatile int sceCdCbfunc_num __attribute__((section(".data")));
-extern int stm_status __attribute__((section(".data")));
-extern struct read_mode dum_mode __attribute__((section(".data")));
 
 callback sceCdCallback(callback func)
 {
@@ -33,10 +25,6 @@ callback sceCdCallback(callback func)
 	iSignalSema(id); \
 } while (0)
 
-extern volatile int Init_seq __attribute__((section(".data")));
-extern volatile int sceCdCbfunc_number __attribute__((section(".data")));
-extern int cb_thid __attribute__((section(".data")));
-extern int cb_semid __attribute__((section(".data")));
 
 /* The EE enters the signal path one word before the aligned label.
    Use that word for the semaphore load instead of padding it. */
@@ -163,7 +151,6 @@ struct thread_params {
 	int reserved[12];
 };
 
-extern int my_thid __attribute__((section(".bss")));
 
 int sceCdInitEeCB(int priority, void *stack, int size)
 {
@@ -244,7 +231,6 @@ struct sema_params {
 	int count, max, initial, threads, attr, option;
 };
 
-extern int CreateSema(struct sema_params *params);
 
 void cmd_sem_init(void)
 {
@@ -325,8 +311,6 @@ int sceCdPosToInt(const unsigned char *pos)
 
 #include "include/syscall.h"
 #include "../../../include/sifrpc.h"
-extern int _icmd_bind __attribute__((section(".data")));
-extern int func_num __attribute__((section(".bss")));
 __asm__("powerError = syncText - 368");
 
 /* Save the return address after the bind registers and load the client
@@ -403,7 +387,6 @@ int PowerOffCB(void)
 		return failed < result;
 	}
 }
-extern int ncmd_sema_keep_cmd __attribute__((section(".data")));
 
 struct cd_file {
 	unsigned int sector, size;
@@ -417,7 +400,6 @@ struct search_request {
 	struct cd_file *result;
 };
 
-extern int _sf_bind __attribute__((section(".data")));
 __asm__("searchError = syncText - 336");
 __asm__("searchPath = syncText - 304");
 __asm__("searchName = syncText - 280");
@@ -587,8 +569,6 @@ __asm__("sBusy = syncText + 32");
 __asm__("sError = syncText + 72");
 __asm__("iopText = syncText - 40");
 
-extern int ncmd_sema_keep_cmd __attribute__((section(".data")));
-extern int _rd_bind __attribute__((section(".data")));
 
 /* The EE saves the bind register in the semaphore setup call's delay slot. */
 #define SAVE_BIND_REGISTER \
@@ -1205,8 +1185,6 @@ int sceCdSyncS(int mode)
 	return sceSifCheckStatRpc(cdrc);
 }
 
-extern int scmd_sema_keep_cmd __attribute__((section(".data")));
-extern int _scmd_bind __attribute__((section(".data")));
 
 SAVE_BIND_REGISTER;
 BIND_DELAY_ENTRY;
@@ -1260,9 +1238,6 @@ int scmd_prechk(int command)
 	return 1;
 }
 
-extern int _i_mode __attribute__((section(".bss")));
-extern int _ncmd_bind, _scmd_bk_bind, _it_bind __attribute__((section(".data")));
-extern int initCount __asm__("c_cnt.78") __attribute__((section(".data")));
 __asm__("initError = syncText + 96");
 __asm__("initExit = syncText + 128");
 
@@ -1442,8 +1417,6 @@ response_ready:
 	}
 	return 1;
 }
-extern int _dr_mode __attribute__((section(".bss")));
-extern int _scmd_dr_bind __attribute__((section(".data")));
 __asm__("readyStart = syncText + 144");
 __asm__("readyError = syncText + 160");
 __asm__("readyEnd = syncText + 192");

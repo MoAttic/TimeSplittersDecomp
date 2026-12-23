@@ -14,4 +14,22 @@ typedef struct {
 	int viewprop;
 } Player;
 
+typedef struct DebugmenuMenuItem {
+	char *text;
+	int enabled;
+	void *onLeft;
+	int unk0c;
+	void *onRight;
+	int flags;
+	void *func;
+	void *arg;
+} DebugmenuMenuItem;
+
+typedef struct DebugmenuMenu {
+	char *title;
+	int numitems;
+	void *parent;
+	void *unk0c;
+} DebugmenuMenu;
+
 #endif

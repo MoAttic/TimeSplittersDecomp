@@ -16,170 +16,10 @@ struct Box
 
 No docblock yet.
 
-### struct MenuItem
-
-```c
-struct MenuItem
-```
-
-No docblock yet.
-
 ### struct MenuBox
 
 ```c
 struct MenuBox
-```
-
-No docblock yet.
-
-### struct MenuDef
-
-```c
-struct MenuDef
-```
-
-No docblock yet.
-
-### struct GvVal
-
-```c
-struct GvVal
-```
-
-No docblock yet.
-
-### struct MTreeEntry
-
-```c
-struct MTreeEntry
-```
-
-No docblock yet.
-
-### struct GsDisplay
-
-```c
-struct GsDisplay
-```
-
-No docblock yet.
-
-### struct GsDispEnv
-
-```c
-struct GsDispEnv
-```
-
-No docblock yet.
-
-### struct DispDB
-
-```c
-struct DispDB
-```
-
-No docblock yet.
-
-### struct SplitMsg
-
-```c
-struct SplitMsg
-```
-
-No docblock yet.
-
-### struct StoryEntry
-
-```c
-struct StoryEntry
-```
-
-No docblock yet.
-
-### struct ChrSelSlot
-
-```c
-struct ChrSelSlot
-```
-
-No docblock yet.
-
-### struct GmOptions
-
-```c
-struct GmOptions
-```
-
-No docblock yet.
-
-### struct MpgSignonInfo
-
-```c
-struct MpgSignonInfo
-```
-
-No docblock yet.
-
-### struct WeaponSetUnlock
-
-```c
-struct WeaponSetUnlock
-```
-
-No docblock yet.
-
-### struct FrontGfxTag
-
-```c
-struct FrontGfxTag
-```
-
-No docblock yet.
-
-### struct WeaponColours
-
-```c
-struct WeaponColours
-```
-
-No docblock yet.
-
-### struct GameModeData
-
-```c
-struct GameModeData
-```
-
-No docblock yet.
-
-### struct CheatList
-
-```c
-struct CheatList
-```
-
-No docblock yet.
-
-### struct CheatDef
-
-```c
-struct CheatDef
-```
-
-No docblock yet.
-
-### struct MapEntry
-
-```c
-struct MapEntry
-```
-
-No docblock yet.
-
-### struct MapDirectory
-
-```c
-struct MapDirectory
 ```
 
 No docblock yet.
@@ -196,14 +36,6 @@ No docblock yet.
 
 ```c
 struct FrontStats
-```
-
-No docblock yet.
-
-### struct StatsDisplay
-
-```c
-struct StatsDisplay
 ```
 
 No docblock yet.
@@ -1852,7 +1684,7 @@ Note: The idle time is 4500 frames in eu and 5400 elsewhere, and any button pres
 void frontmpgMake(void);
 ```
 
-Sets the multiplayer front end up at boot.
+Sets the multiplayer frontMpgFront end up at boot.
 
 ### frontmpgPreload
 
@@ -1860,7 +1692,7 @@ Sets the multiplayer front end up at boot.
 void frontmpgPreload(void);
 ```
 
-Queues the assets of the front end and its stage props.
+Queues the assets of the frontMpgFront end and its stage props.
 
 ### frontmpgReset
 
@@ -1868,7 +1700,7 @@ Queues the assets of the front end and its stage props.
 void frontmpgReset(void);
 ```
 
-Sets up the front end state for a new visit, including colors and the starting page.
+Sets up the frontMpgFront end state for a new visit, including colors and the starting page.
 
 ### frontmpgEnd
 
@@ -1876,7 +1708,7 @@ Sets up the front end state for a new visit, including colors and the starting p
 void frontmpgEnd(void);
 ```
 
-Deletes the stage props at the end of the front end.
+Deletes the stage props at the end of the frontMpgFront end.
 
 ### frontmpgSetFlags
 
@@ -1884,7 +1716,7 @@ Deletes the stage props at the end of the front end.
 void frontmpgSetFlags(int flags);
 ```
 
-Sets flag bits of the multiplayer front end.
+Sets flag bits of the multiplayer frontMpgFront end.
 
 Parameters:
 
@@ -1912,7 +1744,7 @@ Copies the menu variable into the saved display setting.
 void frontmpgStartGame(void);
 ```
 
-Builds the game parameters from the front end choices and starts the match.
+Builds the game parameters from the frontMpgFront end choices and starts the match.
 
 ### animStopImmediately
 

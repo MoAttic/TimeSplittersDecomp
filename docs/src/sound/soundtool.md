@@ -8,90 +8,10 @@ Source: `src/sound/soundtool.c`
 
 ## Data
 
-### struct Menu
-
-```c
-struct Menu
-```
-
-No docblock yet.
-
-### struct MenuItem
-
-```c
-struct MenuItem
-```
-
-No docblock yet.
-
 ### struct MenuBox
 
 ```c
 struct MenuBox
-```
-
-No docblock yet.
-
-### struct FrontBox
-
-```c
-struct FrontBox
-```
-
-No docblock yet.
-
-### struct PageInfo
-
-```c
-struct PageInfo
-```
-
-No docblock yet.
-
-### struct PageDef
-
-```c
-struct PageDef
-```
-
-No docblock yet.
-
-### struct DispVal
-
-```c
-struct DispVal
-```
-
-No docblock yet.
-
-### struct GvVal
-
-```c
-struct GvVal
-```
-
-No docblock yet.
-
-### struct ZoomBox
-
-```c
-struct ZoomBox
-```
-
-No docblock yet.
-
-### struct StWindow
-
-```c
-struct StWindow
-```
-
-No docblock yet.
-
-### struct SndToolState
-
-```c
-struct SndToolState
 ```
 
 No docblock yet.
@@ -143,7 +63,7 @@ Writes the edited sound definitions back to the sound data source file.
 ### menutick
 
 ```c
-static void menutick(PageInfo *page, Menu *m);
+static void menutick(SoundtoolPageInfo *page, SoundtoolMenu *m);
 ```
 
 Tick of the menu items of the sound tool pages.
@@ -151,12 +71,12 @@ Tick of the menu items of the sound tool pages.
 Parameters:
 
 - `page`: Page being ticked.
-- `m`: Menu of the page.
+- `m`: SoundtoolMenu of the page.
 
 ### pagedrawbg
 
 ```c
-void pagedrawbg(PageInfo *page, char *title);
+void pagedrawbg(SoundtoolPageInfo *page, char *title);
 ```
 
 Draws the background box and title of a sound tool page.
@@ -169,7 +89,7 @@ Parameters:
 ### soundselectPageDraw
 
 ```c
-void soundselectPageDraw(PageInfo *page);
+void soundselectPageDraw(SoundtoolPageInfo *page);
 ```
 
 Draws the sound select page.
@@ -181,7 +101,7 @@ Parameters:
 ### soundselectPageTick
 
 ```c
-void soundselectPageTick(PageInfo *page);
+void soundselectPageTick(SoundtoolPageInfo *page);
 ```
 
 Tick of the sound select page that scrolls and picks a sound.
@@ -233,7 +153,7 @@ Parameters:
 ### envelopeDraw
 
 ```c
-void envelopeDraw(FrontBox *box);
+void envelopeDraw(SoundtoolFrontBox *box);
 ```
 
 Draws the ADSR envelope of the current sound as a curve in a box.
@@ -245,7 +165,7 @@ Parameters:
 ### adsrvalueDraw
 
 ```c
-void adsrvalueDraw(FrontBox *box);
+void adsrvalueDraw(SoundtoolFrontBox *box);
 ```
 
 Draws the ADSR values of the current sound as text in a box.
@@ -257,7 +177,7 @@ Parameters:
 ### mainPageDraw
 
 ```c
-void mainPageDraw(PageInfo *page);
+void mainPageDraw(SoundtoolPageInfo *page);
 ```
 
 Draws the main page of the sound tool, with note, pitch and sound details.
@@ -269,7 +189,7 @@ Parameters:
 ### mainPageTick
 
 ```c
-static void mainPageTick(PageInfo *page);
+static void mainPageTick(SoundtoolPageInfo *page);
 ```
 
 Tick of the main sound tool page, handling sound choice and value edits.

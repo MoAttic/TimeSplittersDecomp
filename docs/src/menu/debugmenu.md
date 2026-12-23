@@ -8,21 +8,7 @@ Source: `src/menu/debugmenu.c`
 
 ## Data
 
-### struct MenuItem
-
-```c
-struct MenuItem
-```
-
-No docblock yet.
-
-### struct Menu
-
-```c
-struct Menu
-```
-
-No docblock yet.
+None.
 
 ## Functions
 
@@ -524,6 +510,6 @@ Leaves the debug menu and picks the joy mode to match the current camera view.
 
 ## Related
 
-- Uses: [debugmenu_layout](../../include/debugmenu_layout.md)
+- Uses: [debugmenu_layout](../../include/debugmenu_layout.md), [include/game](../../include/game.md)
 - Used By: none
 - Related Blobs: none

@@ -109,6 +109,9 @@ Page: [boss_layout](../include/boss_layout.md)
 - [boss_layout struct DmaChan](../include/boss_layout.md#struct-dmachan): No docblock yet.
 - [boss_layout struct BossProp](../include/boss_layout.md#struct-bossprop): No docblock yet.
 - [boss_layout struct BossPlayer](../include/boss_layout.md#struct-bossplayer): No docblock yet.
+- [boss_layout struct BossTag](../include/boss_layout.md#struct-bosstag): No docblock yet.
+- [boss_layout struct BossDbInfo](../include/boss_layout.md#struct-bossdbinfo): No docblock yet.
+- [boss_layout struct BossParms](../include/boss_layout.md#struct-bossparms): No docblock yet.
 
 ## include/bullet_layout.h
 
@@ -245,6 +248,8 @@ Page: [debugmenu_layout](../include/debugmenu_layout.md)
 
 - [debugmenu_layout struct DeferedResetArg](../include/debugmenu_layout.md#struct-deferedresetarg): No docblock yet.
 - [debugmenu_layout struct Player](../include/debugmenu_layout.md#struct-player): No docblock yet.
+- [debugmenu_layout struct DebugmenuMenuItem](../include/debugmenu_layout.md#struct-debugmenumenuitem): No docblock yet.
+- [debugmenu_layout struct DebugmenuMenu](../include/debugmenu_layout.md#struct-debugmenumenu): No docblock yet.
 
 ## include/decal_layout.h
 
@@ -400,6 +405,27 @@ Page: [front_mpg_layout](../include/front_mpg_layout.md)
 - [front_mpg_layout struct LifeStats](../include/front_mpg_layout.md#struct-lifestats): No docblock yet.
 - [front_mpg_layout struct StatsOption](../include/front_mpg_layout.md#struct-statsoption): No docblock yet.
 - [front_mpg_layout struct GunCombo](../include/front_mpg_layout.md#struct-guncombo): No docblock yet.
+- [front_mpg_layout struct FrontMpgMenuItem](../include/front_mpg_layout.md#struct-frontmpgmenuitem): No docblock yet.
+- [front_mpg_layout struct MenuDef](../include/front_mpg_layout.md#struct-menudef): No docblock yet.
+- [front_mpg_layout struct FrontMpgGvVal](../include/front_mpg_layout.md#struct-frontmpggvval): No docblock yet.
+- [front_mpg_layout struct MTreeEntry](../include/front_mpg_layout.md#struct-mtreeentry): No docblock yet.
+- [front_mpg_layout struct GsDisplay](../include/front_mpg_layout.md#struct-gsdisplay): No docblock yet.
+- [front_mpg_layout struct GsDispEnv](../include/front_mpg_layout.md#struct-gsdispenv): No docblock yet.
+- [front_mpg_layout struct DispDB](../include/front_mpg_layout.md#struct-dispdb): No docblock yet.
+- [front_mpg_layout struct SplitMsg](../include/front_mpg_layout.md#struct-splitmsg): No docblock yet.
+- [front_mpg_layout struct StoryEntry](../include/front_mpg_layout.md#struct-storyentry): No docblock yet.
+- [front_mpg_layout struct ChrSelSlot](../include/front_mpg_layout.md#struct-chrselslot): No docblock yet.
+- [front_mpg_layout struct GmOptions](../include/front_mpg_layout.md#struct-gmoptions): No docblock yet.
+- [front_mpg_layout struct MpgSignonInfo](../include/front_mpg_layout.md#struct-mpgsignoninfo): No docblock yet.
+- [front_mpg_layout struct WeaponSetUnlock](../include/front_mpg_layout.md#struct-weaponsetunlock): No docblock yet.
+- [front_mpg_layout struct FrontGfxTag](../include/front_mpg_layout.md#struct-frontgfxtag): No docblock yet.
+- [front_mpg_layout struct WeaponColours](../include/front_mpg_layout.md#struct-weaponcolours): No docblock yet.
+- [front_mpg_layout struct GameModeData](../include/front_mpg_layout.md#struct-gamemodedata): No docblock yet.
+- [front_mpg_layout struct CheatList](../include/front_mpg_layout.md#struct-cheatlist): No docblock yet.
+- [front_mpg_layout struct CheatDef](../include/front_mpg_layout.md#struct-cheatdef): No docblock yet.
+- [front_mpg_layout struct MapEntry](../include/front_mpg_layout.md#struct-mapentry): No docblock yet.
+- [front_mpg_layout struct MapDirectory](../include/front_mpg_layout.md#struct-mapdirectory): No docblock yet.
+- [front_mpg_layout struct StatsDisplay](../include/front_mpg_layout.md#struct-statsdisplay): No docblock yet.
 
 ## include/frontfx_layout.h
 
@@ -468,6 +494,13 @@ Page: [game_layout](../include/game_layout.md)
 Page: [glue_layout](../include/glue_layout.md)
 
 - [glue_layout struct stat](../include/glue_layout.md#struct-stat): No docblock yet.
+
+## include/gui_layout.h
+
+Page: [gui_layout](../include/gui_layout.md)
+
+- [gui_layout struct Font](../include/gui_layout.md#struct-font): No docblock yet.
+- [gui_layout struct GuiTexBuf](../include/gui_layout.md#struct-guitexbuf): No docblock yet.
 
 ## include/gun_layout.h
 
@@ -657,6 +690,7 @@ Page: [lv_layout](../include/lv_layout.md)
 - [lv_layout struct LvTag](../include/lv_layout.md#struct-lvtag): No docblock yet.
 - [lv_layout struct LvTexture](../include/lv_layout.md#struct-lvtexture): No docblock yet.
 - [lv_layout struct LvWindow](../include/lv_layout.md#struct-lvwindow): No docblock yet.
+- [lv_layout struct LvSoundPosition](../include/lv_layout.md#struct-lvsoundposition): No docblock yet.
 
 ## include/lvsetup_layout.h
 
@@ -703,6 +737,10 @@ Page: [include/mcard](../include/mcard.md)
 Page: [mcseq_layout](../include/mcseq_layout.md)
 
 - [mcseq_layout struct MenuItem](../include/mcseq_layout.md#struct-menuitem): No docblock yet.
+- [mcseq_layout struct McseqWindow](../include/mcseq_layout.md#struct-mcseqwindow): No docblock yet.
+- [mcseq_layout struct McseqFrontDef](../include/mcseq_layout.md#struct-mcseqfrontdef): No docblock yet.
+- [mcseq_layout struct McseqPageDef](../include/mcseq_layout.md#struct-mcseqpagedef): No docblock yet.
+- [mcseq_layout struct McZoomBox](../include/mcseq_layout.md#struct-mczoombox): No docblock yet.
 
 ## include/menu_layout.h
 
@@ -1238,6 +1276,16 @@ Page: [include/soundtool](../include/soundtool.md)
 Page: [soundtool_layout](../include/soundtool_layout.md)
 
 - [soundtool_layout struct SoundtoolFrontState](../include/soundtool_layout.md#struct-soundtoolfrontstate): No docblock yet.
+- [soundtool_layout struct SoundtoolMenu](../include/soundtool_layout.md#struct-soundtoolmenu): No docblock yet.
+- [soundtool_layout struct SoundtoolMenuItem](../include/soundtool_layout.md#struct-soundtoolmenuitem): No docblock yet.
+- [soundtool_layout struct SoundtoolFrontBox](../include/soundtool_layout.md#struct-soundtoolfrontbox): No docblock yet.
+- [soundtool_layout struct SoundtoolPageInfo](../include/soundtool_layout.md#struct-soundtoolpageinfo): No docblock yet.
+- [soundtool_layout struct SoundtoolPageDef](../include/soundtool_layout.md#struct-soundtoolpagedef): No docblock yet.
+- [soundtool_layout struct DispVal](../include/soundtool_layout.md#struct-dispval): No docblock yet.
+- [soundtool_layout struct SoundtoolGvVal](../include/soundtool_layout.md#struct-soundtoolgvval): No docblock yet.
+- [soundtool_layout struct SoundtoolZoomBox](../include/soundtool_layout.md#struct-soundtoolzoombox): No docblock yet.
+- [soundtool_layout struct StWindow](../include/soundtool_layout.md#struct-stwindow): No docblock yet.
+- [soundtool_layout struct SndToolState](../include/soundtool_layout.md#struct-sndtoolstate): No docblock yet.
 
 ## include/special_layout.h
 

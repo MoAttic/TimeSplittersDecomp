@@ -41,5 +41,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [file](../src/file/file.md), [preload](../src/file/preload.md), [gui](../src/front/gui.md), [src/game/signon](../src/game/signon.md), [lv](../src/lv/lv.md), [mm_menus](../src/mapmaker/mm_menus.md), [src/mcard/mcard](../src/mcard/mcard.md), [sceecd](../src/util/sceecd.md)
+- Used By: [file](../src/file/file.md), [preload](../src/file/preload.md), [gui](../src/front/gui.md), [mcseq](../src/front/mcseq.md), [src/game/signon](../src/game/signon.md), [lv](../src/lv/lv.md), [mm_menus](../src/mapmaker/mm_menus.md), [src/mcard/mcard](../src/mcard/mcard.md), [sceecd](../src/util/sceecd.md)
 - Related Blobs: none

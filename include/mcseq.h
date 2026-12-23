@@ -2,6 +2,7 @@
 #define MCSEQ_H
 
 #include "types.h"
+#include "mcseq_layout.h"
 
 #ifdef VERSION_US_1_1
 char *mcseqSlotMakeName(int card);
@@ -49,7 +50,7 @@ extern int pollcounter;
 extern int useclusters;
 
 extern char **languages[];
-extern unsigned int mcseq_flags;
+extern unsigned int mcseqMcseqFlags __asm__("mcseq_flags");
 extern int mcseq_msgflags;
 extern int mcseq_windowopened;
 extern char *mcseq_title;
@@ -98,4 +99,48 @@ extern char cardRoot[] __asm__("mcseq_state+8");
 #if !(defined(VERSION_US_1_1))
 extern char cardRoot[] __asm__("mcseq_state+16");
 #endif
+
+extern McseqWindow mcseqWindow __asm__("window");
+extern McseqFrontDef *mcseqFront __asm__("front");
+extern MenuItem mi_msgs[12];
+extern McseqPageDef mcseq_page;
+extern char optionPath[];
+extern char formatChoice[];
+extern McZoomBox mcseqZoomboxes[] __asm__("zoomboxes");
+extern unsigned int mcseqMenuitem_fgcol __asm__("menuitem_fgcol");
+extern unsigned int mcseqMenuitem_bgcol __asm__("menuitem_bgcol");
+extern unsigned char mcseqFlashalpha __asm__("flashalpha");
+extern MenuItem mi_msg;
+extern MenuItem mi_card;
+#if defined(VERSION_US_1_1)
+extern char mcseqNoCard[] __asm__("cardText+256");
+#endif
+#if defined(VERSION_US_1_1)
+extern char insertCard[] __asm__("cardText+288");
+#endif
+#if defined(VERSION_US_1_1)
+extern char selectCard[] __asm__("cardText+352");
+#endif
+#if defined(VERSION_US_1_1)
+extern char acceptCard[] __asm__("cardText+384");
+#endif
+#if defined(VERSION_US_1_1)
+extern char cancelCard[] __asm__("cardText+408");
+#endif
+#if defined(VERSION_US_1_1)
+extern char cardCancelled[] __asm__("cardText+424");
+#endif
+#if defined(VERSION_US_1_1)
+extern char cardFormatting[] __asm__("cardText+448");
+#endif
+#if defined(VERSION_US_1_1)
+extern char cardWaiting[] __asm__("cardText+464");
+#endif
+#if defined(VERSION_US_1_1)
+extern char cardWarning[] __asm__("cardText+480");
+#endif
+#if !defined(VERSION_US_1_1)
+extern char messagePair[] __asm__("mcseq_state+24");
+#endif
+
 #endif

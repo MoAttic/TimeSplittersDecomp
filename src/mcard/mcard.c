@@ -1,14 +1,12 @@
 #include "../../include/mcard.h" /* TimeSplitters (USA) v2.00, mcard/mcard.c. */
 #include "../../include/file.h"
-extern void sceMcInit(void);
-extern int sceMcUnformat(int port, int slot);
-extern int sceMcSync(int mode, int *cmd, int *result);
+#include "../../include/libmc.h"
+#include "../../include/fx.h"
+extern void *memAlloc(int size);
+#include "../../include/crc.h"
 #include "../../include/game_libc.h"
-extern void *memset(void *s, int c, unsigned int n);
 #include "../../include/mm_files.h"
 #include "../../include/sprintf.h"
-extern void *memAlloc(int size);
-extern unsigned int crcCalc(void *data, int size);
 
 
 
@@ -193,18 +191,6 @@ __asm__(
 	"\t.popsection\n"
 );
 
-extern int sceMcGetInfo(int, int, int *, int *, int *);
-extern int sceMcFormat(int, int);
-extern int sceMcGetEntSpace(int, int, const char *);
-extern int sceMcOpen(int, int, const char *, int);
-extern int sceMcClose(int);
-extern int sceMcMkdir(int, int, const char *);
-extern int sceMcGetDir(int, int, const char *, int, int, void *);
-extern int sceMcWrite(int, const void *, int);
-extern int sceMcRead(int, void *, int);
-extern int sceMcSeek(int, int, int);
-extern int sceMcSetFileInfo(int, int, const char *, void *, int);
-extern int sceMcDelete(int, int, const char *);
 
 
 

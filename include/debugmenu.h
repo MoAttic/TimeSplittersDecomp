@@ -1,6 +1,8 @@
 #ifndef DEBUGMENU_H
 #define DEBUGMENU_H
 
+
+#include "debugmenu_layout.h"
 void startmoveview(void);
 char *getmoveview(void);
 void startgameview(void);
@@ -80,4 +82,72 @@ extern int viewvolumes;
 extern int viewwalls;
 
 extern int debugmode;
+
+extern int debugmenuInMessage __asm__("in_message");
+extern void (*in_message_ticker)(void);
+extern Player *debugmenuCurrentplayer __asm__("currentplayer");
+extern DebugmenuMenu debugmenu;
+extern DebugmenuMenuItem dm1a;
+extern DebugmenuMenuItem dm1b;
+extern DebugmenuMenuItem dm1c;
+extern DebugmenuMenuItem dm1d;
+extern DebugmenuMenuItem dm1e;
+extern DebugmenuMenuItem dm1f;
+extern DebugmenuMenuItem dm1g;
+extern DebugmenuMenuItem dm1h;
+extern DebugmenuMenuItem dm1i;
+extern DebugmenuMenuItem dm1j;
+extern DebugmenuMenuItem dm1k;
+extern DebugmenuMenuItem dm1a2;
+extern DebugmenuMenuItem dm1b2;
+extern DebugmenuMenuItem dm1c2;
+extern DebugmenuMenuItem dm1d2;
+extern DebugmenuMenuItem dm1f2;
+extern DebugmenuMenu debugmenu2;
+extern DebugmenuMenuItem dm2a;
+extern DebugmenuMenuItem dm2b;
+extern DebugmenuMenuItem dm2c;
+extern DebugmenuMenuItem dm2d;
+extern DebugmenuMenuItem dm2e;
+extern DebugmenuMenuItem dm2f;
+extern DebugmenuMenuItem dm2a2;
+extern DebugmenuMenuItem dm2b2;
+extern DebugmenuMenuItem dm2c2;
+extern DebugmenuMenu debugmenu3;
+extern DebugmenuMenuItem dm3a;
+extern DebugmenuMenuItem dm3b;
+extern DebugmenuMenuItem dm3c;
+extern DebugmenuMenuItem dm3d;
+extern DebugmenuMenuItem dm3e;
+extern DebugmenuMenuItem dm3f;
+extern DebugmenuMenuItem dm3g;
+extern DebugmenuMenuItem dm3a2;
+extern DebugmenuMenuItem dm3b2;
+extern DebugmenuMenuItem dm3c2;
+extern DebugmenuMenu debugmenu4;
+extern DebugmenuMenuItem dm4a;
+extern DebugmenuMenuItem dm4b;
+extern DebugmenuMenuItem dm4c;
+extern DebugmenuMenuItem dm4d;
+extern DebugmenuMenuItem dm4e;
+extern DebugmenuMenuItem dm4f;
+extern DebugmenuMenuItem dm4g;
+extern DebugmenuMenuItem dm4a2;
+extern DebugmenuMenuItem dm4b2;
+extern DebugmenuMenuItem dm4c2;
+extern DebugmenuMenuItem dm4d2;
+extern DebugmenuMenuItem dm4e2;
+extern DebugmenuMenuItem dm4f2;
+extern DebugmenuMenuItem dm4g2;
+extern DebugmenuMenu debugmenu5;
+extern DebugmenuMenuItem dm5a;
+extern DebugmenuMenuItem dm5b;
+extern DebugmenuMenuItem dm5a2;
+extern DebugmenuMenuItem dm5b2;
+extern DebugmenuMenu debugmenu6;
+extern DebugmenuMenuItem dm6a;
+extern DebugmenuMenuItem dm6b;
+extern DebugmenuMenuItem dm6a2;
+extern DebugmenuMenuItem dm6b2;
+
 #endif

@@ -24,6 +24,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [soundtool_layout](soundtool_layout.md)
 - Used By: [src/sound/soundtool](../src/sound/soundtool.md)
 - Related Blobs: none

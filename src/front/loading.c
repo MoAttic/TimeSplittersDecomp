@@ -1,24 +1,17 @@
 #include "../../include/loading.h" /* TimeSplitters (USA) v2.00, front/loading.c. */
 #include "../../include/loading_layout.h"
 #include "../../include/boss.h"
-extern int sprintf(char *buf, char *fmt, ...);
-extern void *memset();
-extern void preloadAddTexName(char *name, int flags);
-extern TexName *preloadGetTexName(char *name);
-extern void gameDeferedReset(LoadingDemoStart *start);
+#include "../../include/sprintf.h"
+#include "../../include/fx.h"
+#include "../../include/preload.h"
+#include "../../include/game.h"
+#include "../../include/dl.h"
+#include "../../include/text.h"
+#include "../../include/gui.h"
 #include "../../include/joy.h"
 #include "../../include/libscf.h"
-extern void dlSetClipTag(int tag);
-extern void dlSelectTextureKick(int tex);
-extern void dlTextureRectangle(int x0, int y0, int x1, int y1, int u, int v, int du, int dv, int col);
-extern void dlSetBlend(int mode);
-extern int textSelect(int font);
-extern void textSize(int *w, int *h, char *str);
-extern void textPrint(int *x, int *y, char *str, int col);
 #include "../../include/window.h"
-extern LoadingPlayer *currentplayer;
 
-extern LoadRect window;
 
 static int state;
 static int count;
@@ -149,11 +142,6 @@ void loadingTick(void)
 #endif
 
 #ifdef VERSION_EU
-extern MenuFont *curfont;
-extern void guiFlashAlpha(void);
-extern int textWidth(const char *s);
-extern void textOutline(int x, int y, const char *s, int fg, int bg);
-extern void guiTriGradient(int x, int y, int x2, int y2, int colour, int size, int flags);
 #define LOADING_TOP 27
 #else
 #define LOADING_TOP 10
@@ -173,14 +161,14 @@ void loadingGfx(void)
 	int x, y;
 	int j;
 
-	windowSet(currentplayer->x, currentplayer->y, currentplayer->w, currentplayer->h);
+	windowSet(loadingCurrentplayer->x, loadingCurrentplayer->y, loadingCurrentplayer->w, loadingCurrentplayer->h);
 	windowGfx();
 #ifdef VERSION_EU
 	if (state == 1) {
 		int i;
 		int old = textSelect(2);
-		int step = ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + 2;
-		int row = window.centrey;
+		int step = ((fontflags & 1) ? (loadingCurfont->h >> 1) : loadingCurfont->h) + 2;
+		int row = loadingWindow.centrey;
 		unsigned int fg, bg;
 		row -= step * 5 / 2;
 		dlSetBlend(1);
@@ -188,13 +176,13 @@ void loadingGfx(void)
 		fg = ((unsigned)flashalpha << 24) | 0x787880;
 		bg = ((flashalpha + 40) << 7) | 0x80;
 		for (i = 0; i < 5; i++) {
-			px = window.centrex - textWidth(items[i]) / 2;
+			px = loadingWindow.centrex - textWidth(items[i]) / 2;
 			py = row;
 			if (i == curitem) {
-				guiTriGradient(window.centrex, py + 8, window.centrex - 128, py, (flashalpha << 15) | 0x8080, 128, 0);
-				guiTriGradient(window.centrex, py + 8, window.centrex - 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
-				guiTriGradient(window.centrex, py + 8, window.centrex + 128, py, (flashalpha << 15) | 0x8080, 128, 0);
-				guiTriGradient(window.centrex, py + 8, window.centrex + 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(loadingWindow.centrex, py + 8, loadingWindow.centrex - 128, py, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(loadingWindow.centrex, py + 8, loadingWindow.centrex - 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(loadingWindow.centrex, py + 8, loadingWindow.centrex + 128, py, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(loadingWindow.centrex, py + 8, loadingWindow.centrex + 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
 				textOutline(px, py, items[i], fg, bg);
 			} else {
 				textPrint(&px, &py, (char *)items[i], 0x50505080);
@@ -206,7 +194,7 @@ void loadingGfx(void)
 	}
 #endif
 	for (j = 0; j < 3; j++) {
-		tex[j] = preloadGetTexName(loadingtexfilenames[j])->tex;
+		tex[j] = ((TexName *)preloadGetTexName(loadingtexfilenames[j]))->tex;
 	}
 	dlSetClipTag(1);
 	dlSelectTextureKick(tex[0]);
@@ -220,12 +208,12 @@ void loadingGfx(void)
 	fontflags |= 1;
 	textSize(&w, &h, buf);
 #ifdef VERSION_EU
-	x = window.centrex - w / 2;
+	x = loadingWindow.centrex - w / 2;
 #else
 	x = w / 2;
-	x = window.centrex - x;
+	x = loadingWindow.centrex - x;
 #endif
-	y = window.bottom - h - 10;
+	y = loadingWindow.bottom - h - 10;
 	dlSetBlend(1);
 	textPrint(&x, &y, buf, 0x7f7f7f7f);
 	fontflags &= ~1;

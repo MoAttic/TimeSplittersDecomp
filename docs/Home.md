@@ -16,7 +16,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [anim_layout](include/anim_layout.md): 32 types, 0 functions
 - [bg_layout](include/bg_layout.md): 46 types, 0 functions
 - [blastring_layout](include/blastring_layout.md): 3 types, 0 functions
-- [boss_layout](include/boss_layout.md): 3 types, 0 functions
+- [boss_layout](include/boss_layout.md): 6 types, 0 functions
 - [bullet_layout](include/bullet_layout.md): 7 types, 0 functions
 - [cam_layout](include/cam_layout.md): 4 types, 0 functions
 - [car_layout](include/car_layout.md): 12 types, 0 functions
@@ -26,7 +26,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [chr](include/chr.md): 2 types, 0 functions
 - [chr_layout](include/chr_layout.md): 32 types, 0 functions
 - [credits_layout](include/credits_layout.md): 10 types, 0 functions
-- [debugmenu_layout](include/debugmenu_layout.md): 2 types, 0 functions
+- [debugmenu_layout](include/debugmenu_layout.md): 4 types, 0 functions
 - [decal_layout](include/decal_layout.md): 16 types, 0 functions
 - [demo_layout](include/demo_layout.md): 1 type, 0 functions
 - [dl_layout](include/dl_layout.md): 3 types, 0 functions
@@ -38,7 +38,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [fflush_layout](include/fflush_layout.md): 2 types, 0 functions
 - [findfp_layout](include/findfp_layout.md): 3 types, 0 functions
 - [front_layout](include/front_layout.md): 6 types, 0 functions
-- [front_mpg_layout](include/front_mpg_layout.md): 22 types, 0 functions
+- [front_mpg_layout](include/front_mpg_layout.md): 43 types, 0 functions
 - [frontfx_layout](include/frontfx_layout.md): 2 types, 0 functions
 - [frontred](include/frontred.md): 1 type, 0 functions
 - [fvwrite_layout](include/fvwrite_layout.md): 1 type, 0 functions
@@ -46,6 +46,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [game](include/game.md): 2 types, 0 functions
 - [game_layout](include/game_layout.md): 23 types, 0 functions
 - [glue_layout](include/glue_layout.md): 1 type, 0 functions
+- [gui_layout](include/gui_layout.md): 2 types, 0 functions
 - [gun_layout](include/gun_layout.md): 68 types, 0 functions
 - [hud](include/hud.md): 1 type, 0 functions
 - [hud_layout](include/hud_layout.md): 16 types, 0 functions
@@ -57,11 +58,11 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [joy_layout](include/joy_layout.md): 1 type, 0 functions
 - [libdma_layout](include/libdma_layout.md): 1 type, 0 functions
 - [loading_layout](include/loading_layout.md): 5 types, 0 functions
-- [lv_layout](include/lv_layout.md): 8 types, 0 functions
+- [lv_layout](include/lv_layout.md): 9 types, 0 functions
 - [lvsetup_layout](include/lvsetup_layout.md): 21 types, 0 functions
 - [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
 - [mcard](include/mcard.md): 2 types, 0 functions
-- [mcseq_layout](include/mcseq_layout.md): 1 type, 0 functions
+- [mcseq_layout](include/mcseq_layout.md): 5 types, 0 functions
 - [menu_layout](include/menu_layout.md): 4 types, 0 functions
 - [menus_layout](include/menus_layout.md): 8 types, 0 functions
 - [misc_layout](include/misc_layout.md): 1 type, 0 functions
@@ -94,7 +95,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [signon_layout](include/signon_layout.md): 5 types, 0 functions
 - [sound_layout](include/sound_layout.md): 4 types, 0 functions
 - [soundtool](include/soundtool.md): 1 type, 0 functions
-- [soundtool_layout](include/soundtool_layout.md): 1 type, 0 functions
+- [soundtool_layout](include/soundtool_layout.md): 11 types, 0 functions
 - [special_layout](include/special_layout.md): 15 types, 0 functions
 - [specialfx_layout](include/specialfx_layout.md): 12 types, 0 functions
 - [sprintf_layout](include/sprintf_layout.md): 1 type, 0 functions
@@ -125,7 +126,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - bg
   - [bg](src/bg/bg.md): 0 types, 74 functions
 - boss
-  - [boss](src/boss/boss.md): 5 types, 18 functions
+  - [boss](src/boss/boss.md): 2 types, 18 functions
   - [marker](src/boss/marker.md): 0 types, 1 function
 - cam
   - [cam](src/cam/cam.md): 0 types, 6 functions
@@ -143,12 +144,12 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [preload](src/file/preload.md): 2 types, 14 functions
 - front
   - [front](src/front/front.md): 0 types, 16 functions
-  - [front_mpg](src/front/front_mpg.md): 25 types, 149 functions
+  - [front_mpg](src/front/front_mpg.md): 4 types, 149 functions
   - [frontfx](src/front/frontfx.md): 5 types, 16 functions
   - [frontred](src/front/frontred.md): 1 type, 4 functions
-  - [gui](src/front/gui.md): 4 types, 15 functions
+  - [gui](src/front/gui.md): 2 types, 15 functions
   - [loading](src/front/loading.md): 0 types, 4 functions
-  - [mcseq](src/front/mcseq.md): 3 types, 5 functions
+  - [mcseq](src/front/mcseq.md): 0 types, 5 functions
   - [menus](src/front/menus.md): 2 types, 14 functions
   - [textbox](src/front/textbox.md): 1 type, 4 functions
   - [zoombox](src/front/zoombox.md): 0 types, 7 functions
@@ -200,7 +201,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [mem](src/mem/mem.md): 0 types, 13 functions
   - [memdb](src/mem/memdb.md): 0 types, 5 functions
 - menu
-  - [debugmenu](src/menu/debugmenu.md): 2 types, 55 functions
+  - [debugmenu](src/menu/debugmenu.md): 0 types, 55 functions
   - [ingame](src/menu/ingame.md): 4 types, 8 functions
   - [menu](src/menu/menu.md): 0 types, 17 functions
 - move
@@ -220,7 +221,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - sound
   - [music](src/sound/music.md): 0 types, 15 functions
   - [sound](src/sound/sound.md): 5 types, 28 functions
-  - [soundtool](src/sound/soundtool.md): 11 types, 17 functions
+  - [soundtool](src/sound/soundtool.md): 1 type, 17 functions
   - [streamrpc](src/sound/streamrpc.md): 1 type, 2 functions
 - text
   - [text](src/text/text.md): 4 types, 11 functions

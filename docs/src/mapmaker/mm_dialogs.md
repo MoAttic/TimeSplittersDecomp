@@ -62,7 +62,7 @@ Closes the mapmaker dialog stack. Clears the pages, drops the dialog edit flag a
 void mmResetCursorPos(void);
 ```
 
-Centres the dialog mouse in the window and fills the whole cursor stack with that position and the default cursor.
+Centres the dialog mouse in the mmDialogsWindow and fills the whole cursor stack with that position and the default cursor.
 
 ### mmPushCursorPos
 
@@ -142,7 +142,7 @@ Note: Quirk: an empty pad uses icon 1.
 void zoomtileWindow(int x, int y, int w);
 ```
 
-Sets the zoom tile window directly. The height keeps a fixed aspect ratio and any pending animation is cancelled.
+Sets the zoom tile mmDialogsWindow directly. The height keeps a fixed aspect ratio and any pending animation is cancelled.
 
 Parameters:
 
@@ -158,7 +158,7 @@ Note: Quirk: the aspect ratio differs in the EU build, 256 over 640 against 224 
 void zoomtileWindowDest(int x, int y, int w, int frames);
 ```
 
-Starts an animation of the zoom tile window towards a target centre and width.
+Starts an animation of the zoom tile mmDialogsWindow towards a target centre and width.
 
 Parameters:
 
@@ -173,7 +173,7 @@ Parameters:
 void zoomtileWindowTick(void);
 ```
 
-Advances the window animation one frame by moving a fraction of the remaining distance and updating the height.
+Advances the mmDialogsWindow animation one frame by moving a fraction of the remaining distance and updating the height.
 
 ### zoomtileZoomed
 
@@ -181,7 +181,7 @@ Advances the window animation one frame by moving a fraction of the remaining di
 int zoomtileZoomed(void);
 ```
 
-Tells whether the window animation has finished.
+Tells whether the mmDialogsWindow animation has finished.
 
 Returns: Nonzero when no animation frames remain.
 
@@ -225,7 +225,7 @@ Note: Quirk: the vertical distance is doubled and a deeper marker only wins on a
 void zoomtileGfx(void);
 ```
 
-Draws the tile preview in its window. Draws each level of the tile, highlights the level being edited, then draws the pad markers and aim circle in the placement view.
+Draws the tile preview in its mmDialogsWindow. Draws each level of the tile, highlights the level being edited, then draws the pad markers and aim circle in the placement view.
 
 Note: Quirk: the blend mode numbers differ in the early US build. Register pins fix the compiler argument order.
 

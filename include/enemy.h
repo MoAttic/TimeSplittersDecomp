@@ -81,4 +81,34 @@ extern Enemy *chr[];
 extern NLink *levellinks;
 extern PadExtra *levelpadsextra;
 
+#ifdef VERSION_US_1_1
+extern int enemyGuncombos[][4] __asm__("guncombos");
+#else
+extern short enemyGuncombos[][4] __asm__("guncombos");
+#endif
+#ifdef VERSION_US_1_1
+extern const float routeMax[] __asm__("enemyTargetMaxDist+4");
+#else
+extern const float routeMax[] __asm__("enemyTargetMaxDist+12");
+#endif
+extern void *enemyEscort[] __asm__("escort");
+extern EnemyChr *enemyChrinfo __asm__("chrinfo");
+extern EnemyPlayer *enemyPlayers __asm__("players");
+extern EnemyPad *enemyLevelpads __asm__("levelpads");
+extern int enemyCurgameparms[] __asm__("curgameparms");
+extern EnemySpawn enemyBagspawn[] __asm__("bagspawn");
+extern int enemyTeamflag[] __asm__("teamflag");
+extern int phase;
+extern LinePlayer *enemyCurrentplayer __asm__("currentplayer");
+extern DieGun enemyGuns[] __asm__("guns");
+extern int *pAnimations[];
+extern float spawnFloor[] __asm__("enemyTargetMaxDist-12");
+extern float enemyMaxScore[] __asm__("enemyTargetMaxDist-8");
+extern float enemyMinScore[] __asm__("enemyTargetMaxDist-4");
+extern LineTag *enemyGfxtag __asm__("gfxtag");
+#if !(defined(VERSION_US_1_1))
+extern char **enemyLanguages[] __asm__("languages");
+#endif
+extern float lasthallroutecost;
+
 #endif

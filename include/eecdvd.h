@@ -1,6 +1,8 @@
 #ifndef EECDVD_H
 #define EECDVD_H
 
+
+typedef void (*callback)(int);
 struct cd_file;
 struct read_mode;
 
@@ -96,5 +98,33 @@ extern const char readyStart[], readyError[], readyEnd[];
 extern const char stReadStart[], stReadError[], stReadEnd[];
 extern struct stream_request _rs_data;
 extern const char streamStart[], streamSend[];
+
+extern volatile int ncmd_semid __attribute__((section(".data")));
+extern volatile int c_cb_sem __attribute__((section(".data")));
+extern int scmd_semid __attribute__((section(".data")));
+extern int CD_debug __attribute__((section(".data")));
+extern callback sceCdCbfunc __attribute__((section(".data")));
+extern volatile int sceCdCbfunc_num __attribute__((section(".data")));
+extern int stm_status __attribute__((section(".data")));
+extern struct read_mode dum_mode __attribute__((section(".data")));
+extern volatile int Init_seq __attribute__((section(".data")));
+extern volatile int sceCdCbfunc_number __attribute__((section(".data")));
+extern int cb_thid __attribute__((section(".data")));
+extern int cb_semid __attribute__((section(".data")));
+extern int my_thid __attribute__((section(".bss")));
+extern int _icmd_bind __attribute__((section(".data")));
+extern int func_num __attribute__((section(".bss")));
+extern int ncmd_sema_keep_cmd __attribute__((section(".data")));
+extern int _sf_bind __attribute__((section(".data")));
+extern int _rd_bind __attribute__((section(".data")));
+extern int scmd_sema_keep_cmd __attribute__((section(".data")));
+extern int _scmd_bind __attribute__((section(".data")));
+extern int _i_mode __attribute__((section(".bss")));
+extern int _ncmd_bind;
+extern int _scmd_bk_bind;
+extern int _it_bind __attribute__((section(".data")));
+extern int initCount __asm__("c_cnt.78") __attribute__((section(".data")));
+extern int _dr_mode __attribute__((section(".bss")));
+extern int _scmd_dr_bind __attribute__((section(".data")));
 
 #endif

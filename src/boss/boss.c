@@ -2,10 +2,8 @@
 #include "../../include/ps2regs.h"
 /* TimeSplitters (USA) v2.00, boss/boss.c. */
 #include "../../include/timer.h"
-typedef unsigned int BossWord;
 #include "../../include/boss_layout.h"
 
-extern unsigned char db[];
 
 
 
@@ -13,7 +11,6 @@ extern unsigned char db[];
 
 
 
-extern DmaChan *dmaSpr;
 
 
 void sceGsSwapDBuff(void *dbuff, int buf);
@@ -196,7 +193,6 @@ typedef struct {
 
 
 
-extern DmaChan *dmaVif1;
 
 
 
@@ -317,20 +313,10 @@ void bossTurtleCpu(void) {
 void bossTurtleGs(void) {
 }
 
-typedef struct {
-    unsigned short qwc;
-    unsigned char pad, id;
-    BossWord next, reserved[2];
-} BossTag;
-extern BossPlayer *players, *currentplayer;
-extern int lvnumplayers, lvlevelnum, turtlecpu, turtlegs, gamestate;
-extern BossTag *gfxtag;
 
 
-extern char ucode_loadstart[], ucode_loadend[];
 /* The final VU program ends just beyond the last label in its unit. */
 __asm__(".set ucode_loadend, _$NEWLDIR3 + 104");
-extern int window[];
 void profileTick(void);
 void debugmenuTick(void);
 void windowSet(int, int, int, int);
@@ -373,7 +359,7 @@ void bossMainLoop(void) {
     int i, port;
     register int qwc __asm__("$18");
     BossWord *p;
-    currentplayer = players;
+    bossCurrentplayer = bossPlayers;
     profileTick();
     debugmenuTick();
     windowSet(0, 0, 639, SCREEN_HEIGHT - 1);
@@ -384,12 +370,12 @@ void bossMainLoop(void) {
     gameTick();
     lvTickBefore();
     for (i = 0; i < lvnumplayers; i++) {
-        currentplayer = &players[i];
-        if (currentplayer->prop) {
+        bossCurrentplayer = &bossPlayers[i];
+        if (bossCurrentplayer->prop) {
             if (camGetMode() != 2 && lvlevelnum != 6)
-                currentplayer->prop->flags &= ~(0x1000000 << i);
+                bossCurrentplayer->prop->flags &= ~(0x1000000 << i);
             else
-                currentplayer->prop->flags |= 0x1000000 << i;
+                bossCurrentplayer->prop->flags |= 0x1000000 << i;
         }
         lvTickPlayer();
     }
@@ -407,16 +393,16 @@ void bossMainLoop(void) {
         off += (int)lists;
         ev += 120;
         __asm__("" : : "r"(off), "r"(ev));
-        gfxtag = (BossTag *)*(BossWord *)off;
+        bossGfxtag = (BossTag *)*(BossWord *)off;
         logevent(ev);
     }
-    gfxtag->id = 48;
+    bossGfxtag->id = 48;
     {
         int len = (ucode_loadend - ucode_loadstart) >> 4;
-        gfxtag->next = (BossWord)ucode_loadstart;
-        gfxtag->qwc = len;
+        bossGfxtag->next = (BossWord)ucode_loadstart;
+        bossGfxtag->qwc = len;
     }
-    gfxtag++;
+    bossGfxtag++;
     p = memdbAlloc(48);
 #else
     {
@@ -428,28 +414,28 @@ void bossMainLoop(void) {
         start = ucode_loadstart;
         len = (ucode_loadend - start) >> 4;
         bytes = 48;
-        gfxtag = dma;
+        bossGfxtag = dma;
         dma->id = 48;
         __asm__("" : : "r"(bytes), "r"(len), "r"(start) : "memory");
         qwc = 5;
         __asm__("" : : "r"(qwc) : "memory");
-        gfxtag->next = (BossWord)start;
-        gfxtag->qwc = len;
-        gfxtag++;
+        bossGfxtag->next = (BossWord)start;
+        bossGfxtag->qwc = len;
+        bossGfxtag++;
         p = memdbAlloc(bytes);
     }
 #endif
-    gfxtag->id = 48;
+    bossGfxtag->id = 48;
     *p = 0x01000404;
-    gfxtag->next = (BossWord)p;
+    bossGfxtag->next = (BossWord)p;
     p++;
     *p++ = 0x6c028000;
     *p++ = 0x8001;
     *p++ = 0x10000000;
     *p++ = 14;
-    gfxtag->qwc = 3;
+    bossGfxtag->qwc = 3;
     *p++ = 0;
-    gfxtag++;
+    bossGfxtag++;
     *p++ = 1;
     *p++ = 0;
     *p++ = 70;
@@ -471,11 +457,11 @@ void bossMainLoop(void) {
         BossWord first;
         register BossPlayer *cp __asm__("$2");
         register BossTag *next __asm__("$2");
-        currentplayer = &players[i];
-        windowSet(currentplayer->left, currentplayer->top, currentplayer->right, currentplayer->bottom);
+        bossCurrentplayer = &bossPlayers[i];
+        windowSet(bossCurrentplayer->left, bossCurrentplayer->top, bossCurrentplayer->right, bossCurrentplayer->bottom);
         /* Keep the VIF command and matrix stores interleaved on the EE. */
         p = memdbAlloc(80);
-        tag = gfxtag;
+        tag = bossGfxtag;
         id = 48;
         __asm__("" : "+r"(p) : "r"(tag), "r"(id));
         cmd = 0x6c040000;
@@ -485,10 +471,10 @@ void bossMainLoop(void) {
         __asm__("" : : "m"(*p));
         end = 0x14000000;
         __asm__("" : "+r"(end));
-        cp = currentplayer;
+        cp = bossCurrentplayer;
         end |= 0x79d;
         __asm__("" : : "r"(cp), "r"(end));
-        tag = gfxtag;
+        tag = bossGfxtag;
         flush = 0x11000000;
         m = cp->matrix;
         __asm__("" : : "r"(m), "r"(end), "r"(flush));
@@ -497,7 +483,7 @@ void bossMainLoop(void) {
         first = *(volatile BossWord *)m;
         __asm__("" : : "r"(next), "r"(first));
         p++;
-        gfxtag = next;
+        bossGfxtag = next;
         ((volatile BossTag *)tag)->qwc = qwc;
         *p++ = first;
         *p++ = m[1];
@@ -535,17 +521,17 @@ void bossMainLoop(void) {
 #else
         dlSetBlend(0);
 #endif
-        dlFillRectangle(currentplayer->left - 2, currentplayer->top - 1, currentplayer->right + 1,
-                        currentplayer->top, 128);
-        dlFillRectangle(currentplayer->left - 2, currentplayer->bottom, currentplayer->right + 1,
-                        currentplayer->bottom + 1, 128);
-        dlFillRectangle(currentplayer->left - 2, currentplayer->top - 1, currentplayer->left + 1,
-                        currentplayer->bottom + 1, 128);
-        dlFillRectangle(currentplayer->right - 1, currentplayer->top - 1, currentplayer->right + 2,
-                        currentplayer->bottom + 1, 128);
+        dlFillRectangle(bossCurrentplayer->left - 2, bossCurrentplayer->top - 1, bossCurrentplayer->right + 1,
+                        bossCurrentplayer->top, 128);
+        dlFillRectangle(bossCurrentplayer->left - 2, bossCurrentplayer->bottom, bossCurrentplayer->right + 1,
+                        bossCurrentplayer->bottom + 1, 128);
+        dlFillRectangle(bossCurrentplayer->left - 2, bossCurrentplayer->top - 1, bossCurrentplayer->left + 1,
+                        bossCurrentplayer->bottom + 1, 128);
+        dlFillRectangle(bossCurrentplayer->right - 1, bossCurrentplayer->top - 1, bossCurrentplayer->right + 2,
+                        bossCurrentplayer->bottom + 1, 128);
     }
     if (ilinkGetNumLocalPlayers() == 3 && lvGetBgCol() != 128) {
-        BossPlayer *player = &players[3];
+        BossPlayer *player = &bossPlayers[3];
         int old = dlSetZB(1);
         player->index = 3;
         playerSetWindow(player);
@@ -556,16 +542,16 @@ void bossMainLoop(void) {
     zbtestAdvanceAddPtr();
     zbtestAdvanceDrawPtr();
     windowSet(0, 0, 639, SCREEN_HEIGHT - 1);
-    dlSetClip(window[0], window[5], window[1], window[6]);
+    dlSetClip(bossWindow[0], bossWindow[5], bossWindow[1], bossWindow[6]);
     if (gamestate == 6)
         guiLoadingGfx();
     debugmenuGfx();
     profileGfx();
     dlFinish();
-    gfxtag->id = 112;
-    gfxtag->next = 0;
-    gfxtag->qwc = 0;
-    gfxtag++;
+    bossGfxtag->id = 112;
+    bossGfxtag->next = 0;
+    bossGfxtag->qwc = 0;
+    bossGfxtag++;
 #ifdef VERSION_US_1_1
     logevent(curcpudmabuf + 240);
 #endif
@@ -577,12 +563,6 @@ void bossMainLoop(void) {
 void bossScreenDump(void) {
 }
 
-typedef struct {
-    int busy;
-    int frame;
-    int count;
-} BossDbInfo;
-extern volatile BossDbInfo dbinfo[2];
 
 
 
@@ -596,12 +576,6 @@ extern volatile int gsdone;
 
 
 
-typedef struct {
-    int players, local, bots, numteams;
-    unsigned char teams[5], characters[28], values[15];
-    int level, pad, mode, time, flags, pad2, limit, limit2, rest[4];
-} BossParms;
-extern BossParms bossgameparms;
 
 void gameDeferedReset(BossParms *parms);
 
@@ -703,7 +677,7 @@ void cpuMain(void) {
             dbinfo[curcpudmabuf].frame = framenum;
             dbinfo[curcpudmabuf].count = 0;
             bossMainLoop();
-            len = (((unsigned int)gfxtag & 0x0fffffff) - (dmalists[curcpudmabuf] & 0x0fffffff)) >> 4;
+            len = (((unsigned int)bossGfxtag & 0x0fffffff) - (dmalists[curcpudmabuf] & 0x0fffffff)) >> 4;
             if (maxdmalistlen < len) {
                 maxdmalistlen = len;
             }
@@ -774,7 +748,6 @@ extern volatile int gsdone;
 
 
 
-extern DmaChan *dmaVif1;
 
 void scePrintf(const char *fmt, ...);
 int WaitSema(int sid);

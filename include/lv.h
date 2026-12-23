@@ -1,6 +1,8 @@
 #ifndef LV_H
 #define LV_H
 
+
+#include "lv_layout.h"
 int lvGetNumFromName(const char *name);
 const char *lvGetNameFromNum(int level);
 int lvGetTuneNum(void);
@@ -42,4 +44,20 @@ extern unsigned char setup_village_1up[];
 extern unsigned char setup_village_arcade[];
 
 extern int lvlevelnum;
+
+extern char **lvLanguages[] __asm__("languages");
+extern LvPlayer *lvCurrentplayer __asm__("currentplayer");
+extern LvTag *lvGfxtag __asm__("gfxtag");
+#if defined(VERSION_US_1_1)
+extern u8 lvFontflags __asm__("fontflags");
+#endif
+extern const LvSoundPosition level11Ambient1;
+extern const LvSoundPosition level11Ambient2;
+extern const LvSoundPosition level11Ambient3;
+extern const LvSoundPosition level21Ambient1;
+extern const LvSoundPosition level21Ambient2;
+extern const LvSoundPosition level21Ambient3;
+extern const LvSoundPosition level17Ambient1;
+extern const LvSoundPosition level17Ambient2;
+
 #endif

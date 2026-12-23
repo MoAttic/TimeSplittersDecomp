@@ -3,6 +3,7 @@
 
 
 #include "types.h"
+#include "soundtool_layout.h"
 
 typedef struct {
     char *name;
@@ -57,4 +58,34 @@ extern char st_s_ar[];
 #endif
 extern u8 flashalpha;
 extern char st_first_sound_area[] __asm__("first_sound");
+
+extern SoundDef soundtoolSounds[1215] __asm__("sounds");
+extern SoundtoolFrontState *soundtoolFront __asm__("front");
+extern SoundtoolZoomBox soundtoolZoomboxes[] __asm__("zoomboxes");
+extern StWindow soundtoolWindow __asm__("window");
+#if defined(VERSION_US_1_1)
+extern SndToolState snd __attribute__((section(".sdata")));
+#endif
+#if defined(VERSION_US_1_1)
+extern SoundtoolGvVal gv_volume;
+#endif
+#if defined(VERSION_US_1_1)
+extern SoundtoolMenu main_menu;
+#endif
+#if defined(VERSION_US_1_1)
+extern SoundtoolMenuItem i0000[12];
+#endif
+#if defined(VERSION_US_1_1)
+extern SoundtoolMenu soundselect_menu;
+#endif
+#if defined(VERSION_US_1_1)
+extern SoundtoolMenuItem soundselect_menuitems[21];
+#endif
+#if defined(VERSION_US_1_1)
+extern SoundtoolPageDef main_page __asm__("main_page__0031e450");
+#endif
+#if defined(VERSION_US_1_1)
+extern SoundtoolPageDef soundtoolMessage_page __asm__("message_page__0031e278");
+#endif
+
 #endif

@@ -72,6 +72,14 @@ struct LvWindow
 
 No docblock yet.
 
+### struct LvSoundPosition
+
+```c
+struct LvSoundPosition
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

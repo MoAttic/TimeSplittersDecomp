@@ -8,34 +8,18 @@ Source: `src/front/gui.c`
 
 ## Data
 
-### struct Font
+### struct GuiWindow
 
 ```c
-struct Font
+struct GuiWindow
 ```
 
 No docblock yet.
 
-### struct Window
+### struct GuiVtxLocal
 
 ```c
-struct Window
-```
-
-No docblock yet.
-
-### struct GuiVtx
-
-```c
-struct GuiVtx
-```
-
-No docblock yet.
-
-### struct TexBuf
-
-```c
-struct TexBuf
+struct GuiVtxLocal
 ```
 
 No docblock yet.

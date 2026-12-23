@@ -63,7 +63,11 @@ typedef struct {
     int rest[16];
 } LvWindow;
 
-extern LvWindow window;
+extern LvWindow lvWindow __asm__("window");
 #endif
+
+typedef struct {
+    float coords[3];
+} LvSoundPosition;
 
 #endif

@@ -48,6 +48,6 @@ Draws the loading screen.
 
 ## Related
 
-- Uses: [loading_layout](../../include/loading_layout.md)
+- Uses: [include/game](../../include/game.md), [loading_layout](../../include/loading_layout.md), [include/text](../../include/text.md)
 - Used By: none
 - Related Blobs: none

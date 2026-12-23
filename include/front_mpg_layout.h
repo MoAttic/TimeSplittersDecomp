@@ -242,4 +242,146 @@ typedef struct { s16 pad[3]; s16 name; } GunCombo;
 
 extern GunCombo guncombos[];
 
+typedef struct {
+    void *text;
+    u16 state;
+    u16 flags;
+    u16 id;
+    u16 itemflags;
+    void *data;
+    u16 dir[4];
+    int reserved18;
+    int unk1c;
+} FrontMpgMenuItem;
+
+typedef struct {
+    int count;
+    u16 x;
+    u16 y;
+    int reserved8;
+    int unkc;
+} MenuDef;
+
+typedef struct {
+    int step;
+    int min;
+    int max;
+    u32 flags;
+} FrontMpgGvVal;
+
+typedef struct {
+    char *title;
+    void *def;
+} MTreeEntry;
+
+typedef struct {
+    unsigned int DX : 12;
+    unsigned int DY : 11;
+    unsigned int MAGH : 4;
+    unsigned int MAGV : 2;
+    unsigned int p0 : 3;
+    unsigned int DW : 12;
+    unsigned int DH : 11;
+    unsigned int p1 : 9;
+} GsDisplay;
+
+typedef struct {
+    unsigned long pmode;
+    unsigned long smode2;
+    unsigned long dispfb;
+    GsDisplay display;
+    unsigned long bgcolor;
+} GsDispEnv;
+
+typedef struct {
+    GsDispEnv disp[2];
+} DispDB;
+
+typedef struct {
+    int kind;
+    u8 text[256];
+} SplitMsg;
+
+typedef struct {
+#ifdef VERSION_US_1_1
+    int id;
+    int levelId;
+    u16 chrA;
+    u16 chrB;
+#else
+    s16 id;
+    s16 levelId;
+    s16 chrA;
+    s16 chrB;
+#endif
+} StoryEntry;
+
+typedef struct {
+    int chr;
+    int team;
+    int skill;
+    int active;
+} ChrSelSlot;
+
+typedef struct {
+    int opts[8];
+} GmOptions;
+
+typedef struct {
+    int slot;
+    int fileid;
+} MpgSignonInfo;
+
+typedef struct {
+    int values[4];
+} WeaponSetUnlock;
+
+typedef struct {
+    u16 qwc;
+    u8 pad, id;
+    void *next;
+    int tail[2];
+} FrontGfxTag;
+
+typedef struct { u32 row[5]; } WeaponColours;
+
+typedef struct {
+    int name;
+    int requiresStarts;
+    int requiresBases;
+} GameModeData;
+
+typedef struct {
+    u16 count, rows;
+    short x, y;
+    int pad;
+    u8 scroll[4];
+} CheatList;
+
+typedef struct {
+#ifdef VERSION_US_1_1
+    char *name;
+#else
+    s16 name, pad;
+#endif
+    int data[2];
+} CheatDef;
+
+typedef struct {
+    char name[32];
+    u32 timestamp;
+    u16 block, length;
+} MapEntry;
+
+typedef struct {
+    u32 crc, state;
+    int count;
+    MapEntry files[100];
+} MapDirectory;
+
+typedef struct {
+    int index;
+    char *text;
+} StatsDisplay;
+
 #endif

@@ -1,50 +1,22 @@
-#include "../../include/mcseq.h" /* TimeSplitters (USA) v2.00, front/mcseq.c. */
-typedef struct {
-	int x0, x1, xc, w, hw;
-	int y0, y1, yc, h, hh;
-} Window;
+#include "../../include/mcseq.h" /* TimeSplitters (USA) v2.00, mcseqFront/mcseq.c. */
+#include "../../include/mm_files.h"
+#include "../../include/front.h"
+#include "../../include/sound.h"
+#include "../../include/menus.h"
 #include "../../include/boss.h"
-typedef struct {
-	int index;
-	void *pages;
-	void *boxes;
-	unsigned int flags;
-	int repeat_timer;
-	int numpages;
-	int nextpage_idx;
-	void *nextpage;
-} FrontDef;
 #include "../../include/game_libc.h"
-typedef struct {
-	void (*tick)(void *);
-	void (*draw)(void *);
-	int param;
-	int unk0c;
-} PageDef;
 #include "../../include/joy.h"
 #include "../../include/mcseq_layout.h"
 #include "../../include/mcard.h"
-extern Window window;
-extern FrontDef *front;
 #include "../../include/signon.h"
 #include "../../include/sprintf.h"
 #include "../../include/window.h"
-extern int strlen(const char *s);
 
 
 
 #include "../../include/zoombox.h"
-extern void frontPageSet(int idx, void *page);
-extern char *mcseqSlotMakeName(int card);
-extern int mcseqTick(void);
-extern void mcseq_pageDraw(void *);
-extern void mcseq_pageTick(void *);
 
-extern int mcseq_state;
 
-extern char mcseq_slotname[32];
-extern MenuItem mi_msgs[12];
-extern PageDef mcseq_page;
 
 #ifdef VERSION_US_1_1
 /**
@@ -133,12 +105,9 @@ char *mcseqSlotGetShortName(void) {
 
 
 
-extern int mmfileMaxSize(void);
 
 #include "../../include/misc.h"
 
-extern int soundStart(int, int);
-extern char cardText[], optionPath[], formatChoice[];
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set cardText, .\n"
 #ifdef VERSION_US_1_1
 	".set formatChoice, . + 0x40\n.set optionPath, . + 0x50\n"
@@ -178,7 +147,7 @@ int mcseqTick(void)
 	case 1:
 		return mcseq_user;
 	case 2:
-		mcseq_flags &= ~24U;
+		mcseqMcseqFlags &= ~24U;
 		return mcseq_user;
 	case 3:
 		return 0;
@@ -207,7 +176,7 @@ int mcseqTick(void)
 		for (i = joyMtapGetSlots(1) + 4; i < 8; i++)
 			mcseq_cards[i] = 0;
 		mcardCheckCards(mcseq_cards, mcseq_free, mcseq_states);
-		mcseq_flags |= 16;
+		mcseqMcseqFlags |= 16;
 		mcseqAwait(mcseq_curcard != -1 ? 9 : 5, 2);
 		break;
 	case 5:
@@ -226,7 +195,7 @@ int mcseqTick(void)
 		}
 		break;
 	case 6:
-		mcseq_flags &= ~16U;
+		mcseqMcseqFlags &= ~16U;
 		for (i = 0; i < 8; i++)
 			mcseq_pollcards[i] = mcseq_cards[i] >= 4;
 		pollcard = -1;
@@ -265,15 +234,15 @@ int mcseqTick(void)
 	case 9:
 		mcardSelectCard(mcseq_curcard >> 2, mcseq_curcard & 3);
 		if (mcseq_cards[mcseq_curcard] == 5) {
-			if (!mcseq_action && !(mcseq_flags & 32)) {
+			if (!mcseq_action && !(mcseqMcseqFlags & 32)) {
 				mcseq_state = 2;
 				mcseq_result = 6;
 			} else {
 				mcseq_state = 10;
 			}
 		} else {
-			mcseq_flags &= ~16U;
-			if (mcseq_flags & 6) {
+			mcseqMcseqFlags &= ~16U;
+			if (mcseqMcseqFlags & 6) {
 				mcseq_state = 16;
 				break;
 			}
@@ -293,7 +262,7 @@ int mcseqTick(void)
 #endif
 		if (joyNewBut(mcseq_controller) & 0x20) {
 			soundStart(140, 0);
-			mcseq_flags |= 8;
+			mcseqMcseqFlags |= 8;
 			mcardFormat();
 			mcseq_cards[mcseq_curcard] = 1;
 			mcseqAwait(11, 2);
@@ -302,8 +271,8 @@ int mcseqTick(void)
 		}
 		break;
 	case 11:
-		mcseq_flags &= ~8U;
-		mcseq_flags &= ~16U;
+		mcseqMcseqFlags &= ~8U;
+		mcseqMcseqFlags &= ~16U;
 		mcardCheckCards(mcseq_cards, mcseq_free, mcseq_states);
 		mcseqAwait(9, 2);
 		break;
@@ -358,7 +327,7 @@ int mcseqTick(void)
 		break;
 	}
 	case 15:
-		mcseq_flags |= 4;
+		mcseqMcseqFlags |= 4;
 		mcseq_state = 4;
 		mcseq_cards[mcseq_curcard] = 1;
 		break;
@@ -382,7 +351,7 @@ int mcseqTick(void)
 		}
 		break;
 	case 17:
-		mcseq_flags |= 2;
+		mcseqMcseqFlags |= 2;
 		switch (mcseq_action) {
 		case 0:
 			mcardFileRead(mcseq_filename, mcseq_buffer, mcseq_length, mcseq_seek);
@@ -448,12 +417,12 @@ int mcseqTick(void)
 
 void mcseqWindowSet(void) {
 	int rect[4];
-	int dx = window.w / 8;
-	int dy = window.h / 4;
+	int dx = mcseqWindow.w / 8;
+	int dy = mcseqWindow.h / 4;
 	rect[0] = dx;
 	rect[1] = dy;
-	rect[2] = window.x1 - dx;
-	rect[3] = window.y1 - dy;
+	rect[2] = mcseqWindow.x1 - dx;
+	rect[3] = mcseqWindow.y1 - dy;
 	zoomboxSet(0, rect, 10368);
 }
 
@@ -464,23 +433,11 @@ typedef struct {
 	void *def;
 	unsigned short curbox;
 } McPage;
-typedef struct {
-	int rect[4];
-	int fill;
-	int x, y, w, h;
-	int timer;
-} McZoomBox;
-extern McZoomBox zoomboxes[];
-extern unsigned int menuitem_fgcol;
-extern unsigned int menuitem_bgcol;
-extern unsigned char flashalpha;
 
 #include "../../include/dl.h"
 
 #include "../../include/text.h"
 #include "../../include/gui.h"
-extern McBox *frontGetBox(McPage *page, int id);
-extern void menuitemHighlight(McPage *page);
 void mcseq_pageDraw(void *pagev)
 {
 	McPage *page = pagev;
@@ -489,7 +446,7 @@ void mcseq_pageDraw(void *pagev)
 #else
 	windowSet(0, 0, 639, 223);
 #endif
-	dlSetClip(window.x0, window.y0, window.x1, window.y1);
+	dlSetClip(mcseqWindow.x0, mcseqWindow.y0, mcseqWindow.x1, mcseqWindow.y1);
 	windowGfx();
 	zoomboxGfx(0);
 	if (mcseq_state == 3 || mcseq_state == 10) {
@@ -507,14 +464,14 @@ void mcseq_pageDraw(void *pagev)
 			int t = h1;
 			int u = h2 + 8;
 			t += u;
-			pos[1] = zoomboxes[0].y + (zoomboxes[0].h - t) / 2;
+			pos[1] = mcseqZoomboxes[0].y + (mcseqZoomboxes[0].h - t) / 2;
 		}
 		if (mcseq_msg) {
-			guiDrawFormattedText(mcseq_msg, 0, pos[1], 1, menuitem_fgcol, menuitem_bgcol);
+			guiDrawFormattedText(mcseq_msg, 0, pos[1], 1, mcseqMenuitem_fgcol, mcseqMenuitem_bgcol);
 			pos[1] += h1 + 8;
 		}
 		if (mcseq_msg2) {
-			guiDrawFormattedText(mcseq_msg2, 0, pos[1], 1, menuitem_fgcol, menuitem_bgcol);
+			guiDrawFormattedText(mcseq_msg2, 0, pos[1], 1, mcseqMenuitem_fgcol, mcseqMenuitem_bgcol);
 			pos[1] += h2 + 20;
 		}
 	} else {
@@ -522,11 +479,11 @@ void mcseq_pageDraw(void *pagev)
 			McBox *b = frontGetBox(page, page->curbox);
 			if (b) {
 				int r[4];
-				r[0] = zoomboxes[0].x + 2;
-				r[1] = window.y0 + b->y + 1;
-				r[2] = r[0] + zoomboxes[0].w - 4;
-				r[3] = window.y0 + b->y + b->h - 1;
-				dlFillRectangle(r[0], r[1], r[2], r[3], flashalpha | 0x8000);
+				r[0] = mcseqZoomboxes[0].x + 2;
+				r[1] = mcseqWindow.y0 + b->y + 1;
+				r[2] = r[0] + mcseqZoomboxes[0].w - 4;
+				r[3] = mcseqWindow.y0 + b->y + b->h - 1;
+				dlFillRectangle(r[0], r[1], r[2], r[3], mcseqFlashalpha | 0x8000);
 			}
 		}
 		menuitemHighlight(page);
@@ -543,23 +500,11 @@ typedef struct {
 	int count;
 } McMenuPage;
 
-extern MenuItem mi_msg, mi_card;
-extern void stdMenuitemmake(McMenuBox *, short *, MenuItem *);
 
 
-extern int soundStart(int, int);
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/front/mcseq.c.0/rodata.0100_0200.s\"");
-extern char noCard[] __asm__("cardText+256");
-extern char insertCard[] __asm__("cardText+288");
-extern char selectCard[] __asm__("cardText+352");
-extern char acceptCard[] __asm__("cardText+384");
-extern char cancelCard[] __asm__("cardText+408");
-extern char cardCancelled[] __asm__("cardText+424");
-extern char cardFormatting[] __asm__("cardText+448");
-extern char cardWaiting[] __asm__("cardText+464");
-extern char cardWarning[] __asm__("cardText+480");
 #define MC_TEXT(id, label) label
 #else
 #define MC_TEXT(id, label) languages[cur_language][id]
@@ -596,11 +541,11 @@ void mcseq_pageTick(void *pagev)
 			page->current = 1;
 		if (total > 3) {
 			int height = (total - 3) * 10;
-			zoomboxes[0].y -= height >> 1;
-			zoomboxes[0].h += height;
+			mcseqZoomboxes[0].y -= height >> 1;
+			mcseqZoomboxes[0].h += height;
 		}
 		pos[0] = 0;
-		pos[1] = zoomboxes[0].y + 10;
+		pos[1] = mcseqZoomboxes[0].y + 10;
 		*item = mi_msg;
 		item->labels[0] = (int)mcseq_title;
 		((unsigned short *)item)[5] |= 0x100;
@@ -610,7 +555,7 @@ void mcseq_pageTick(void *pagev)
 			pos[1] += 20;
 		*++item = mi_msg;
 		item->labels[0] = (int)(n ? MC_TEXT(471, selectCard) :
-			mcseq_extras ? MC_TEXT(470, noCard) : MC_TEXT(477, insertCard));
+			mcseq_extras ? MC_TEXT(470, mcseqNoCard) : MC_TEXT(477, insertCard));
 		stdMenuitemmake(box++, pos, item);
 		pos[1] += 20;
 		for (i = 0; i < total; i++) {
@@ -625,7 +570,7 @@ void mcseq_pageTick(void *pagev)
 			stdMenuitemmake(box++, pos, item);
 			pos[1] += 10;
 		}
-		pos[1] = zoomboxes[0].y + zoomboxes[0].h - 30;
+		pos[1] = mcseqZoomboxes[0].y + mcseqZoomboxes[0].h - 30;
 		*++item = mi_msg;
 		item->labels[0] = (int)(total ? MC_TEXT(370, acceptCard) : MC_TEXT(371, cancelCard));
 		stdMenuitemmake(box++, pos, item);
@@ -671,9 +616,9 @@ void mcseq_pageTick(void *pagev)
 #ifndef VERSION_US_1_1
 		if (mcseq_msg) {
 			int w = textWidth(mcseq_msg) + 8;
-			if (w > zoomboxes[0].w && w < window.w) {
-				zoomboxes[0].x -= (w - zoomboxes[0].w) / 2;
-				zoomboxes[0].w = w;
+			if (w > mcseqZoomboxes[0].w && w < mcseqWindow.w) {
+				mcseqZoomboxes[0].x -= (w - mcseqZoomboxes[0].w) / 2;
+				mcseqZoomboxes[0].w = w;
 			}
 		}
 #endif
@@ -681,25 +626,25 @@ void mcseq_pageTick(void *pagev)
 	default:
 	busy:
 		pos[0] = 0;
-		pos[1] = zoomboxes[0].y + 10;
+		pos[1] = mcseqZoomboxes[0].y + 10;
 		*item = mi_msg;
-		if (mcseq_flags & 16)
+		if (mcseqMcseqFlags & 16)
 			item->labels[0] = (int)mcseq_title;
-		else if (mcseq_flags & 8)
+		else if (mcseqMcseqFlags & 8)
 			item->labels[0] = (int)MC_TEXT(476, cardFormatting);
 		else
 			item->labels[0] = (int)mcseq_titleact;
 		((unsigned short *)item)[5] |= 0x100;
 		stdMenuitemmake(box++, pos, item);
 		item++;
-		pos[1] = zoomboxes[0].y + 45;
+		pos[1] = mcseqZoomboxes[0].y + 45;
 		*item = mi_msg;
 		item->labels[0] = (int)MC_TEXT(373, cardWaiting);
 		stdMenuitemmake(box++, pos, item);
 		item++;
 		*item = mi_msg;
 		item->labels[0] = (int)MC_TEXT(478, cardWarning);
-		pos[1] = zoomboxes[0].y + zoomboxes[0].h - 30;
+		pos[1] = mcseqZoomboxes[0].y + mcseqZoomboxes[0].h - 30;
 		stdMenuitemmake(box++, pos, item);
 		page->current = 666;
 	}
@@ -714,7 +659,7 @@ void mcseqWindowOpen(void) {
 
 void mcseqWindowClose(void) {
 	if (*(unsigned char *)&mcseq_windowopened) {
-		front->numpages--;
+		mcseqFront->numpages--;
 	}
 	*(unsigned char *)&mcseq_windowopened = 0;
 }
@@ -770,7 +715,7 @@ void mcseqLoad(int user, char *title, char *activeTitle, const char *filename,
 	strcpy(mcseq_filename, filename);
 	mcseq_buffer = buffer;
 	mcseq_length = length;
-	mcseq_flags &= 6;
+	mcseqMcseqFlags &= 6;
 	mcseq_seek = seek;
 	mcseq_state = 4;
 	if (title) {
@@ -781,7 +726,7 @@ void mcseqLoad(int user, char *title, char *activeTitle, const char *filename,
 		mcseq_titleact = title;
 		if (!*(unsigned char *)&mcseq_windowopened) {
 			mcseqWindowOpen();
-			frontPageSet(front->numpages, &mcseq_page);
+			frontPageSet(mcseqFront->numpages, &mcseq_page);
 		}
 	}
 }
@@ -796,7 +741,7 @@ void mcseqSave(int user, char *title, char *activeTitle, const char *filename,
 	strcpy(mcseq_filename, filename);
 	mcseq_buffer = buffer;
 	mcseq_length = length;
-	mcseq_flags &= 6;
+	mcseqMcseqFlags &= 6;
 	mcseq_seek = seek;
 	mcseq_state = 4;
 	if (title) {
@@ -807,7 +752,7 @@ void mcseqSave(int user, char *title, char *activeTitle, const char *filename,
 		mcseq_titleact = title;
 		if (!*(unsigned char *)&mcseq_windowopened) {
 			mcseqWindowOpen();
-			frontPageSet(front->numpages, &mcseq_page);
+			frontPageSet(mcseqFront->numpages, &mcseq_page);
 		}
 	}
 }
@@ -844,7 +789,7 @@ void mcseqUnvalidateCards(void) {
 		mcseq_cards[i] = 1;
 	}
 	mcseq_curcard = -1;
-	mcseq_flags &= ~6U;
+	mcseqMcseqFlags &= ~6U;
 }
 
 int mcseqGetCurCard(void) {
@@ -853,7 +798,7 @@ int mcseqGetCurCard(void) {
 
 void mcseqSetCurCard(int card) {
 	mcseq_cards[card] = 1;
-	mcseq_flags &= ~6U;
+	mcseqMcseqFlags &= ~6U;
 	mcseq_curcard = card;
 }
 
@@ -890,9 +835,7 @@ void mcseqMessage(int flags, const char *line1, const char *line2) {
 	mcseq_state = 3;
 }
 
-extern char messageText[];
 #ifndef VERSION_US_1_1
-extern char messagePair[] __asm__("mcseq_state+24");
 #define MESSAGE_LINE(index) languages[cur_language][index]
 #endif
 
@@ -958,7 +901,7 @@ unsigned int mcseq_slotcolours[10] = {
 
 MenuItem mi_msg = { { 0, 0, 0x00100000, 0, 0, 0, 0, 0 } };
 MenuItem mi_card = { { 0, 0, 0x00100000, 0, 0, 0, 0, 0 } };
-PageDef mcseq_page = { mcseq_pageTick, mcseq_pageDraw, 0, 0 };
+McseqPageDef mcseq_page = { mcseq_pageTick, mcseq_pageDraw, 0, 0 };
 
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"

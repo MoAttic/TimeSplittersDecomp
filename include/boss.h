@@ -1,6 +1,8 @@
 #ifndef BOSS_H
 #define BOSS_H
 
+
+#include "boss_layout.h"
 #ifdef VERSION_US_1_1
 void logevent(int event);
 #endif
@@ -99,4 +101,22 @@ extern float lastgfxstarttime;
 extern volatile float lastgfxstarttime;
 #endif
 extern float lastgfxendtime;
+
+extern unsigned char db[];
+extern DmaChan *dmaSpr;
+extern DmaChan *dmaVif1;
+extern BossPlayer *bossPlayers __asm__("players");
+extern BossPlayer *bossCurrentplayer __asm__("currentplayer");
+extern int lvnumplayers;
+extern int lvlevelnum;
+extern int turtlecpu;
+extern int turtlegs;
+extern int gamestate;
+extern BossTag *bossGfxtag __asm__("gfxtag");
+extern char ucode_loadstart[];
+extern char ucode_loadend[];
+extern int bossWindow[] __asm__("window");
+extern volatile BossDbInfo dbinfo[2];
+extern BossParms bossgameparms;
+
 #endif
