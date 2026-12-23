@@ -23,7 +23,7 @@ typedef struct {
     signed char next;
     unsigned char pad5;
     signed char numlights;
-    unsigned char pad7[1];
+    unsigned char numpoints;
     int *chunks[2];
     ObBgLight *lights;
     ObGeometry geometry0;
@@ -258,7 +258,7 @@ typedef struct {
 
 typedef struct {
     int *matrixToPart;
-    int pad04;
+    int rootY;
     int boneMatrix[6];
     int *partToBone;
     void *matrices[2];

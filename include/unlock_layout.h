@@ -7,7 +7,7 @@ typedef struct {
 } ChallengeStat;
 
 typedef struct {
-	unsigned char pad0[328];
+	unsigned char header[328];
 	struct {
 		int solo[3];
 		int coop[3];

@@ -700,7 +700,7 @@ void hudScoreGfx(int *input, int y, int xoff) {
     }
     }
 }
-int GetChallengeTimeLeft(void);
+int getChallengeTimeLeft(void);
 /**
  * Draws the challenge time remaining as minutes and seconds.
  *
@@ -711,9 +711,9 @@ void hudChallengeTimeLeftGfx(int y)
 {
     int x = window.x0 + (32 >> window.xwide);
 #ifdef VERSION_EU
-    int t = (GetChallengeTimeLeft() + 49) / 50;
+    int t = (getChallengeTimeLeft() + 49) / 50;
 #else
-    int t = (GetChallengeTimeLeft() + 59) / 60;
+    int t = (getChallengeTimeLeft() + 59) / 60;
 #endif
     char *s = vafmt("%02d:%02d", t / 60 % 60, t % 60);
 #ifdef VERSION_US_1_1
@@ -1317,7 +1317,7 @@ void hudGfx(void)
         }
     } else if (!front[5]) {
         int y = window.y0 + (window.ywide ? 14 : 26);
-        if ((curgameparms[20] & 0x20) && GetChallengeTimeLeft()) {
+        if ((curgameparms[20] & 0x20) && getChallengeTimeLeft()) {
             hudChallengeTimeLeftGfx(y);
             y += 22 + (2 >> window.ywide);
         }

@@ -11,7 +11,7 @@ static int readrootdir __attribute__((section(".sdata"))) = 0;
 sceCdRMode CDmode __attribute__((section(".sdata"))) = {0};
 
 int makeInt(int sector, int offset);
-void cd_read(long long sectors, long long lsn, void *buf);
+void cdRead(long long sectors, long long lsn, void *buf);
 extern int sceCdRead(unsigned int lsn, unsigned int sectors, void *buf, sceCdRMode *mode);
 extern int sceCdSync(int mode);
 
@@ -22,7 +22,7 @@ extern int sceCdSync(int mode);
  * @param lsn First sector.
  * @param buf Destination buffer.
  */
-void cd_read(long long sectors, long long lsn, void *buf)
+void cdRead(long long sectors, long long lsn, void *buf)
 {
 	CDmode.trycount = 20;
 	CDmode.spindlctrl = 1;
@@ -38,10 +38,10 @@ void cd_read(long long sectors, long long lsn, void *buf)
  * @param lba Receives the first sector.
  * @param sectors Receives the length in sectors.
  */
-void GetRootDirDetails(int *lba, int *sectors)
+void getRootDirDetails(int *lba, int *sectors)
 {
 	if (!readrootdir) {
-		cd_read(11, 16, loadbuf);
+		cdRead(11, 16, loadbuf);
 		readrootdir = 1;
 	}
 	*lba = makeInt(16, 158);
@@ -57,7 +57,7 @@ void GetRootDirDetails(int *lba, int *sectors)
  * @param path Path on the disc.
  * @return Nonzero when the file is found.
  */
-int SCEECdSearchFile(int result[2], const char *path)
+int sceeCdSearchFile(int result[2], const char *path)
 {
 	char component[16];
 	int lba, sectors;
@@ -66,7 +66,7 @@ int SCEECdSearchFile(int result[2], const char *path)
 	if (*path != '\\') {
 		return 0;
 	}
-	GetRootDirDetails(&lba, &sectors);
+	getRootDirDetails(&lba, &sectors);
 	for (depth = 0; depth < 8; depth++) {
 		char *end;
 		int bytes;
@@ -78,7 +78,7 @@ int SCEECdSearchFile(int result[2], const char *path)
 		}
 		*end = 0;
 		if (*path == '\0') {
-			bytes = IsFileInDir(&lba, &sectors, component);
+			bytes = isFileInDir(&lba, &sectors, component);
 			if (bytes) {
 				result[1] = bytes;
 				result[0] = lba;
@@ -86,7 +86,7 @@ int SCEECdSearchFile(int result[2], const char *path)
 			}
 			return -1;
 		}
-		if (!IsFileInDir(&lba, &sectors, component)) {
+		if (!isFileInDir(&lba, &sectors, component)) {
 			return -2;
 		}
 	}
@@ -104,7 +104,7 @@ extern long long readDirectoryInt(int sector, int offset) __asm__("makeInt");
  * @param name Name to look for.
  * @return Nonzero when found.
  */
-int IsFileInDir(int *lba, int *sectors, const char *name)
+int isFileInDir(int *lba, int *sectors, const char *name)
 {
 	int offset;
 	for (offset = 0; offset < *sectors; offset++) {

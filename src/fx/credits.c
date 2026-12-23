@@ -787,13 +787,13 @@ void creditsSetQuad(TunnelData *td, int sliceA, int sliceB, int quad)
         td->xyzw[i][quad][3][2] = end[2];
         td->xyzw[i][quad][3][3] = 1;
         td->st[i][quad][0].q = 1;
-        td->st[i][quad][0].pad = 1;
+        td->st[i][quad][0].w = 1;
         td->st[i][quad][1].q = 1;
-        td->st[i][quad][1].pad = 1;
+        td->st[i][quad][1].w = 1;
         td->st[i][quad][2].q = 1;
-        td->st[i][quad][2].pad = 1;
+        td->st[i][quad][2].w = 1;
         td->st[i][quad][3].q = 1;
-        td->st[i][quad][3].pad = 1;
+        td->st[i][quad][3].w = 1;
         td->col[i][quad][0] = a.channels.rgb[i].red |
             (a.channels.rgb[i].green << 8) | (a.channels.rgb[i].blue << 16) | 0x7f000000;
         td->col[i][quad][1] = td->col[i][quad][0];

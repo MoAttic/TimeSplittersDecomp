@@ -32,7 +32,7 @@ extern TexInfo *preloadGetTexName(const char *name);
 extern TextTexBuf *thistexbuf;
 void textSize(int *w, int *h, const char *s);
 void textPrint(int *px, int *py, const char *s, int col);
-int GetXOffset(const char *s);
+int getXOffset(const char *s);
 
 
 
@@ -306,7 +306,7 @@ extern CapsInfo capsinfo[];
  * @note Characters with the high bit set are mapped through a table of seven bit equivalents
  *   outside us-1.1.
  */
-int GetXOffset(const char *s)
+int getXOffset(const char *s)
 {
 	int c0, c1, row, col;
 	int offset = 0;
@@ -500,7 +500,7 @@ void textPrint(int *px, int *py, const char *str, int col)
 						break;
 					}
 				} else {
-					advance = (glyph->x2 + GetXOffset((const char *)s)) >> shift;
+					advance = (glyph->x2 + getXOffset((const char *)s)) >> shift;
 				}
 				dlTextureRectangle(x, y + (glyph->yoff >> shift),
 					x + (glyph->x2 >> shift), y + ((glyph->yoff + glyph->y2) >> shift),
@@ -710,7 +710,7 @@ void textSize(int *w, int *h, const char *str)
 						break;
 					}
 				} else {
-					x += (glyph->x2 + GetXOffset((const char *)s)) >> shift;
+					x += (glyph->x2 + getXOffset((const char *)s)) >> shift;
 				}
 				if (x - 1 > width)
 					width = x - 1;

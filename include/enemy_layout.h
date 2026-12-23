@@ -38,7 +38,7 @@ typedef struct {
     int unk1e4;
     unsigned char pad1e8[620 - 488];
     int slotAmmo[15];
-    int pad;
+    int curpad;
     int nextpad;
     unsigned char pad2b0[1000];
     int unk698;
@@ -109,7 +109,7 @@ typedef struct {
 } Enemy;
 
 typedef struct {
-    int create, id, combo, flags, trigger, pad, limits, total;
+    int create, id, combo, flags, trigger, paddata, limits, total;
     float delay;
     int active, count, alive;
     float timer;
@@ -228,6 +228,6 @@ typedef struct {
 
 typedef struct { int group; float min, max; } StandSnipers;
 
-typedef struct { int pad, unused, type, flags, item; } StandNPC;
+typedef struct { int padnum, unused, type, flags, item; } StandNPC;
 
 #endif

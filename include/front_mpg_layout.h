@@ -37,7 +37,7 @@ typedef struct {
 } FrontState;
 
 typedef struct {
-    u8 pad[1024];
+    u8 text[1024];
     int (*func)(int);
     int colour;
     int arg;
@@ -51,7 +51,8 @@ typedef struct {
     int messageTimer;
     int gamemode;
     int story_lvl;
-    int pad24[2];
+    int arcadeIdx;
+    int arcadeLevel;
     int challenge;
     int unk30;
     int demotimer;
@@ -116,7 +117,9 @@ typedef struct {
     int padc[2];
     int y;
     int h;
-    int pad1c[15];
+    int centerY;
+    int fullHeight;
+    int pad24[13];
     int xwide, ywide;
 } WindowInfo;
 
@@ -147,10 +150,13 @@ typedef struct {
 typedef struct {
 #ifdef VERSION_US_1_1
     char *name;
-    u8 pad[16];
+    char *longName;
+    s16 *sounds;
+    u8 pad[8];
 #else
     s16 name_idx, long_idx;
-    u8 pad[12];
+    s16 *sounds;
+    u8 pad[8];
 #endif
     int gender;
     u8 tail[24];

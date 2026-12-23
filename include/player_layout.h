@@ -4,7 +4,7 @@
 typedef struct {
     unsigned char pad0[48];
     int *chrs;
-    int pad34;
+    int padextref;
     int startgun;
 } PlayerChallengeSetup;
 
@@ -413,7 +413,7 @@ typedef struct {
 } TestProp;
 
 typedef struct {
-    int pad;
+    int playernum;
     unsigned char pad4[32];
     int but1;
     int but2;
@@ -481,7 +481,7 @@ typedef struct { int pad[3]; float pos[3], angle; } StartPad;
 
 typedef char sizeCheck[sizeof(RestartPlayer)==1820 ? 1 : -1];
 
-typedef struct { unsigned char pad[35], teams[4], more[33]; int mode, field, flags; } RestartParms;
+typedef struct { unsigned char header[21], chr[14], teams[4], more[33]; int mode, field, flags; } RestartParms;
 
 typedef struct { int pad[67]; int a,b; int tail[19]; } RestartHud;
 

@@ -266,7 +266,7 @@ typedef struct {
     unsigned char pad0[8];
     int unk8;
     unsigned char padc[668];
-    int pad;
+    int curpad;
     unsigned char pad2ac[2024];
     int flags;
     unsigned char pada98[148];

@@ -16,7 +16,7 @@ static sceSifClientData cd __attribute__((section(".bss")));
  *
  * @return 0 on success, -1 when the bind fails.
  */
-int stream_RPCinit(void)
+int streamRpcInit(void)
 {
 	do {
 		if (sceSifBindRpc(&cd, 0x534a4521, 0) < 0)
@@ -32,7 +32,7 @@ int stream_RPCinit(void)
  * @param data Argument value, or a file name pointer for the open command.
  * @return First word of the server reply.
  */
-int stream_RPC(int command, int *data)
+int streamRpc(int command, int *data)
 {
 	if ((command & 0xfff0) == 0x8020) {
 		sceSifCallRpc(&cd, command, 0, data, 64, sbuf, 64, 0, 0);

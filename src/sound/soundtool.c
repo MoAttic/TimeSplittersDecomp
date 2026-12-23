@@ -152,7 +152,7 @@ int textWidth(const char *s);
 char *vafmt(const char *fmt, ...);
 FrontBox *frontGetBox(PageInfo *p, int id);
 void makebox(void *box, short x, short y, short w, short h, int col, int flag, void *fn);
-int std_menumake(void *boxes, Menu *m);
+int stdMenumake(void *boxes, Menu *m);
 
 #ifdef VERSION_US_1_1
 static void menutick(PageInfo *page, Menu *m) __asm__("menutick__00206060");
@@ -160,16 +160,16 @@ static void menutick(PageInfo *page, Menu *m) __asm__("menutick__00206060");
 static void menutick(PageInfo *page, Menu *m) __asm__("menutick__002062c0");
 #endif
 void pagedrawbg(PageInfo *page, char *title);
-void soundselect_pageDraw(PageInfo *page);
-void soundselect_pageTick(PageInfo *page);
-static void message_pageDraw(void) __asm__("message_pageDraw__00206b08");
+void soundselectPageDraw(PageInfo *page);
+void soundselectPageTick(PageInfo *page);
+static void messagePageDraw(void) __asm__("message_pageDraw__00206b08");
 static int defaultmessagetick(void) __asm__("defaultmessagetick__00206b68");
-static void message_pageTick(void) __asm__("message_pageTick__00206b90");
+static void messagePageTick(void) __asm__("message_pageTick__00206b90");
 void startMessage(char *msg, u32 col, int (*fn)(void));
-void envelope_draw(FrontBox *box);
-void adsrvalue_draw(FrontBox *box);
-void main_pageDraw(PageInfo *page);
-static void main_pageTick(PageInfo *page) __asm__("main_pageTick__002073c0");
+void envelopeDraw(FrontBox *box);
+void adsrvalueDraw(FrontBox *box);
+void mainPageDraw(PageInfo *page);
+static void mainPageTick(PageInfo *page) __asm__("main_pageTick__002073c0");
 
 extern ZoomBox zoomboxes[];
 typedef struct {
@@ -500,7 +500,7 @@ MenuItem soundselect_menuitems[21] __attribute__((section(".data"))) = {
 };
 
 PageDef soundselect_page __attribute__((section(".data"))) = {
-    soundselect_pageTick, soundselect_pageDraw, 1, 0
+    soundselectPageTick, soundselectPageDraw, 1, 0
 };
 
 /**
@@ -508,7 +508,7 @@ PageDef soundselect_page __attribute__((section(".data"))) = {
  *
  * @param page Page being drawn.
  */
-void soundselect_pageDraw(PageInfo *page) {
+void soundselectPageDraw(PageInfo *page) {
     dlSetBlend(1);
     pagedrawbg(page, "SOUND SELECT");
 }
@@ -518,7 +518,7 @@ void soundselect_pageDraw(PageInfo *page) {
  *
  * @param page Page being drawn.
  */
-void soundselect_pageDraw(PageInfo *page) {
+void soundselectPageDraw(PageInfo *page) {
     dlSetBlend(2);
     pagedrawbg(page, (char *)(_st_rodata_start + 0x3698));
 }
@@ -532,7 +532,7 @@ extern char st_first_sound_area[] __asm__("first_sound");
  *
  * @param page Page being ticked.
  */
-void soundselect_pageTick(PageInfo *page)
+void soundselectPageTick(PageInfo *page)
 {
 	int i, n;
 	if (first_sound == 0x80000000) {
@@ -595,21 +595,21 @@ void soundselect_pageTick(PageInfo *page)
 			soundselect_menuitems[i + 1].text = 0;
 		}
 	}
-	page->numboxes = std_menumake(page->boxes, &soundselect_menu);
+	page->numboxes = stdMenumake(page->boxes, &soundselect_menu);
 }
 
 #ifdef VERSION_US_1_1
 extern PageDef message_page __asm__("message_page__0031e278");
 #else
 PageDef message_page __asm__("message_page__00329538") __attribute__((section(".data"))) = {
-    (void (*)(PageInfo *))message_pageTick, (void (*)(PageInfo *))message_pageDraw, 0, 0
+    (void (*)(PageInfo *))messagePageTick, (void (*)(PageInfo *))messagePageDraw, 0, 0
 };
 #endif
 
 /**
  * Draws the message page of the sound tool.
  */
-static void message_pageDraw(void) {
+static void messagePageDraw(void) {
     zoomboxGfx(0);
     if (zoomboxes[0].state == 0) {
         int x = zoomboxes[0].x + 8;
@@ -632,7 +632,7 @@ __asm__("\t.p2align 3\n");
 /**
  * Ticks the message page and pops it when its wait function ends.
  */
-static void message_pageTick(void) {
+static void messagePageTick(void) {
     if ((msgbox_func && msgbox_func()) || defaultmessagetick()) {
         front->numpages--;
     } else {
@@ -700,7 +700,7 @@ MenuItem i0000[12] __attribute__((section(".data"))) = {
 };
 
 PageDef main_page __asm__("main_page__00329710") __attribute__((section(".data"))) = {
-    main_pageTick, main_pageDraw, 2, 0
+    mainPageTick, mainPageDraw, 2, 0
 };
 #endif
 
@@ -712,7 +712,7 @@ extern void dlDrawLine(int x0, int y0, int x1, int y1, u32 colour);
  *
  * @param box Box to draw into.
  */
-void envelope_draw(FrontBox *box)
+void envelopeDraw(FrontBox *box)
 {
     int width = box->w;
     int x1;
@@ -740,7 +740,7 @@ void envelope_draw(FrontBox *box)
  *
  * @param box Box to draw into.
  */
-void adsrvalue_draw(FrontBox *box)
+void adsrvalueDraw(FrontBox *box)
 {
 	char buf[16];
 	int x, y;
@@ -802,7 +802,7 @@ void adsrvalue_draw(FrontBox *box)
  *
  * @param page Page being drawn.
  */
-void main_pageDraw(PageInfo *page)
+void mainPageDraw(PageInfo *page)
 {
 	int x, y;
 	int i, note, fine, n, oct;
@@ -814,7 +814,7 @@ void main_pageDraw(PageInfo *page)
 		return;
 	}
 	for (i = 0; i < 5; i++) {
-		adsrvalue_draw(frontGetBox(page, (u16)(i + 5)));
+		adsrvalueDraw(frontGetBox(page, (u16)(i + 5)));
 	}
 	note = getNote(sounds[snd.cursound].pitch);
 	b = frontGetBox(page, 10);
@@ -884,7 +884,7 @@ __asm__(
  *
  * @param page Page being ticked.
  */
-static void main_pageTick(PageInfo *page) {
+static void mainPageTick(PageInfo *page) {
     int note;
     u16 pitch;
     FrontBox *b;
@@ -943,11 +943,11 @@ static void main_pageTick(PageInfo *page) {
     menutick(page, &main_menu);
     sounds[snd.cursound].vol = gv_volume.cur;
     b = page->boxes + page->numboxes;
-    makebox(b, 300, (short)(main_menu.y + 30), 200, 50, 0, 1, envelope_draw);
+    makebox(b, 300, (short)(main_menu.y + 30), 200, 50, 0, 1, envelopeDraw);
     b++;
     page->numboxes = b - page->boxes;
     i0000[1].text = sounds[snd.cursound].fname;
-    page->numboxes += std_menumake(page->boxes + page->numboxes, &main_menu);
+    page->numboxes += stdMenumake(page->boxes + page->numboxes, &main_menu);
 }
 
 #ifdef VERSION_EU

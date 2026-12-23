@@ -2684,7 +2684,7 @@ void bgSmashGlass(BgSmashPane *pane, const float position[3], const float normal
     }
 }
 
-void StatsAdd(int stat, int chr, float amount);
+void statsAdd(int stat, int chr, float amount);
 
 /**
  * Tests a swing of a melee weapon against the glass of a room. Breaks any pane the segment
@@ -2726,7 +2726,7 @@ void bgGlassSwipeTestRoom(int room, BgSwipeProp *prop, const float origin[3],
             if (!(*bgLineTest)(prop->room, origin, approach, 0, 0, 0, 0, 0, 0, 0)) {
                 float tint[3] = {1.0f, 1.0f, 1.0f};
                 if (prop->type == 8) {
-                    StatsAdd(32, prop->character[0], 1.0f);
+                    statsAdd(32, prop->character[0], 1.0f);
                 }
                 bgSmashGlass(pane, hit, normal, delta, tint, 0.25f);
             }
@@ -2783,7 +2783,7 @@ void bgGlassMoveTestRoom(int chrnum, int room, const float pos[3], const float d
             float speed = sqrtf(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]) / updateframesf;
             int n = chrinfo[chrnum].prop->chr->parts[0];
             int j;
-            StatsAdd(32, chrnum, 1.0f);
+            statsAdd(32, chrnum, 1.0f);
             bgSmashGlass(pane, hit, normal, delta, tint, speed * 10.0f);
             for (j = 0; j < n; j++) {
                 if (chrinfo[chrnum].prop->chr->damage->hit[j] == 0) {

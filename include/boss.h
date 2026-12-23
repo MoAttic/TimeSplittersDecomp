@@ -21,7 +21,7 @@ void cpuMain(void);
 void lockupalarm(int id, int time, int arg);
 void gsMain(void);
 int vblIntHandler(void);
-void text_data_split(void);
+void textDataSplit(void);
 
 extern char _gp[] __attribute__((section(".sdata")));
 extern int alarm_activated;

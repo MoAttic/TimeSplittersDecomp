@@ -110,7 +110,7 @@ typedef struct Prop {
     float rollOffset;
     float unk5c;
     float roll;
-    unsigned char pad64[12];
+    float rollAxis[3];
     float previousPos[3];
     float previousPitch;
     float previousYaw;
@@ -302,7 +302,7 @@ typedef struct {
     int ammoA;
     int ammoB;
     unsigned char pad34[12];
-    int pad;
+    int padnum;
     int state;
     unsigned char pad48[20];
     int unk92;
@@ -456,7 +456,7 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[24];
-    RTPad *pad;
+    RTPad *padstate;
     unsigned char pad1c[356];
     Prop *prop;
     unsigned char pad184[1432];
@@ -519,7 +519,7 @@ typedef struct {
     int gun;
     unsigned char pad108[356];
     int ammo[15];
-    int pad;
+    int curpad;
     unsigned char pad2ac[2336];
     void *prop;
 } PdChr;
@@ -690,7 +690,7 @@ typedef struct {
 
 typedef struct {
     int unk0;
-    void *pad;
+    void *padptr;
 } DropPadProp;
 
 typedef struct {

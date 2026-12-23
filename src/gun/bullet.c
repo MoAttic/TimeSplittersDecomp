@@ -3,7 +3,7 @@
 /* TimeSplitters (USA) v2.00, gun/bullet.c. */
 #include "../../include/timer.h"
 extern int glasshitreverse;
-void StatsAdd(int stat, int chr, float val);
+void statsAdd(int stat, int chr, float val);
 void bgProcessGlasshits(int type, void *, float val, float *pos);
 
 extern BulletRoomProp **roomprops;
@@ -776,7 +776,7 @@ void bulletProcessGlasshits(Bullet *b, void *param1) {
         b->unk152 = 0;
     }
     if (b->unk108 >= 0 && b->unk104 == 1 && b->owner != 0) {
-        StatsAdd(32, b->owner->chr[0], 1.0f);
+        statsAdd(32, b->owner->chr[0], 1.0f);
     }
     bgProcessGlasshits(b->type, param1, f, b->v84);
 }

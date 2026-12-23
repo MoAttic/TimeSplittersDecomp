@@ -25,7 +25,7 @@ void gameEndLevelSound(void);
 void ingamemenuStart(int p);
 int gameStatusUpdated(void);
 int teamGetScore(int t);
-int UnlockCombo(void);
+int unlockCombo(void);
 void gameLevelCompleted(void);
 int enemyGetNumBases(void);
 u8 *enemyGetBase(int idx);
@@ -237,7 +237,7 @@ RankChallenge *challengeGetSetup(void);
 int gameModeDisplayRank(void) {
     if (curgameparms.flags & 0x20) {
         RankChallenge *challenge = challengeGetSetup();
-        switch (curgameparms.pad44) {
+        switch (curgameparms.challenge) {
         case 0:
         case 1:
         case 17:
@@ -268,7 +268,7 @@ __asm__(".include \"asm/data/game/game.c.0/rodata.007c_0080.s\"");
  *
  * @return Always 0.
  */
-int UnlockCombo(void) {
+int unlockCombo(void) {
     return 0;
 }
 
@@ -277,19 +277,19 @@ int UnlockCombo(void) {
  *
  * @return Always 0.
  */
-int UnlockCombo2(void) {
+int unlockCombo2(void) {
     return 0;
 }
 
 
 extern int allowedcheats, selectedcheats, unlockedcheats;
 extern StatusPlayer *statusPlayers __asm__("players");
-void StatsCalc(void);
-void StatsCalcMedals(void);
+void statsCalc(void);
+void statsCalcMedals(void);
 StatusStats *statsGetPlayer(int);
 int challengeIsBestScore(void);
 int challengeGetScore(void);
-void StatsAddToLife(int *, int);
+void statsAddToLife(int *, int);
 void statsCombine(int);
 /**
  * Computes the match stats and medals and records any new unlock.
@@ -300,8 +300,8 @@ void statsCombine(int);
 int gameStatusUpdated(void) {
     int updated = 0, i;
     LevelStats *levelStats;
-    StatsCalc();
-    StatsCalcMedals();
+    statsCalc();
+    statsCalcMedals();
     if (!(allowedcheats & selectedcheats & unlockedcheats) && !(curgameparms.flags & 0x2000)) {
         if (curgameparms.gametype == 7 && (unsigned)lvlevelnum < 30) {
             unsigned time = gameframe;
@@ -318,16 +318,16 @@ int gameStatusUpdated(void) {
                         unsigned *record;
                         levelStats = &statsGetPlayer(i)->levels[lvlevelnum];
                         record = lvnumplayers == 1 ? levelStats->solo : levelStats->coop;
-                        if (!record[curgameparms.pad4c] || record[curgameparms.pad4c] >= time) {
+                        if (!record[curgameparms.difficulty] || record[curgameparms.difficulty] >= time) {
                             curgameparms.flags |= 0x40000000u << i;
-                            record[curgameparms.pad4c] = time;
+                            record[curgameparms.difficulty] = time;
                         }
                     }
                 }
             }
         }
         if (curgameparms.flags & 32) {
-            ChallengeStats *c = &statsGetPlayer(0)->challenges[curgameparms.pad44];
+            ChallengeStats *c = &statsGetPlayer(0)->challenges[curgameparms.challenge];
             if (curgameparms.flags & 0x10000000) {
                 if (challengeIsBestScore()) {
                     curgameparms.flags |= 0x40000000;
@@ -344,15 +344,15 @@ int gameStatusUpdated(void) {
         for (i = 0; i < lvnumplayers; i++) {
             if (curgameparms.flags & 32) {
                 statsGetPlayer(i)->challenge[0]++;
-                StatsAddToLife(statsGetPlayer(i)->challenge, i);
+                statsAddToLife(statsGetPlayer(i)->challenge, i);
             } else if (curgameparms.gametype == 7) {
                 statsGetPlayer(i)->story[0]++;
-                StatsAddToLife(statsGetPlayer(i)->story, i);
+                statsAddToLife(statsGetPlayer(i)->story, i);
             } else {
                 LevelStats *p = &statsGetPlayer(i)->levels[lvlevelnum];
                 p->arcadePlays++;
                 statsGetPlayer(i)->arcade[0]++;
-                StatsAddToLife(statsGetPlayer(i)->arcade, i);
+                statsAddToLife(statsGetPlayer(i)->arcade, i);
             }
         }
         statsCombine(lvnumplayers);
@@ -498,7 +498,7 @@ void gmStoryTick(void) {
         }
         i++;
     }
-    if (UnlockCombo()) {
+    if (unlockCombo()) {
         curgameparms.flags |= 0x10000000;
         gameLevelCompleted();
     }
@@ -556,15 +556,15 @@ void gmDeathmatchTick(void) {
                 if (best < score) {
                     best = score;
                 }
-                if (score >= curgameparms.pad54[2]) {
+                if (score >= curgameparms.teamScoreLimit) {
                     gameLevelCompleted();
                     break;
                 }
             }
         }
     }
-    if (best != (int)0x80000000 && best < curgameparms.pad54[2]) {
-        int remaining = curgameparms.pad54[2] - best;
+    if (best != (int)0x80000000 && best < curgameparms.teamScoreLimit) {
+        int remaining = curgameparms.teamScoreLimit - best;
         const char *message = 0;
         if (remaining >= 4) {
             curgameparms.flags &= ~0x01000000;
@@ -595,7 +595,7 @@ void gmDeathmatchTick(void) {
             }
         }
     }
-    if (UnlockCombo()) {
+    if (unlockCombo()) {
         gameLevelCompleted();
     }
 }
@@ -667,7 +667,7 @@ void gmBagTagTick(void) {
 #endif
         }
     }
-    if (UnlockCombo()) {
+    if (unlockCombo()) {
         gameLevelCompleted();
     }
 }
@@ -686,7 +686,7 @@ void gmCtfTick(void) {
             }
         }
     }
-    if (UnlockCombo()) {
+    if (unlockCombo()) {
         gameLevelCompleted();
     }
 }
@@ -705,7 +705,7 @@ void knockoutSetup(void) {
         LvSetupProp *p = &setup->props[i];
         if (lvCheckCreateFlags(p->flags) && p->type == 1) {
             if (kobagpropnum == 0) {
-                kobagpropnum = p->pad4;
+                kobagpropnum = p->propnum;
             }
             ((int *)kobagpos)[numkobagpos++] = p->unk2c;
         }
@@ -763,7 +763,7 @@ void gmKnockOutTick(void) {
                 for (i = 0; i < numPickupBags; i++) {
                     BagProp *prop = bagspawn[i].prop;
                     BagData *data = prop->data;
-                    if ((prop->flags & 1) && ((data->state == 1 && data->pad == pad) ||
+                    if ((prop->flags & 1) && ((data->state == 1 && data->padnum == pad) ||
                                               (data->state == 2 && data->dest == pad))) {
                         if (++index == numkobagpos)
                             index = 0;
@@ -791,14 +791,14 @@ void gmKnockOutTick(void) {
             }
             data = prop->data;
             prop->flags |= 1;
-            data->pad = pad;
+            data->padnum = pad;
             prop->pos[0] = levelpads[pad].pos[0];
             prop->pos[1] = levelpads[pad].pos[1] + data->height;
             prop->pos[2] = levelpads[pad].pos[2];
             soundStart(200, 0);
         }
     }
-    if (UnlockCombo())
+    if (unlockCombo())
         gameLevelCompleted();
 }
 
@@ -849,7 +849,7 @@ void gmEscortTick(void) {
         curgameparms.flags |= 0x10000000;
         gameLevelCompleted();
     }
-    if (UnlockCombo()) {
+    if (unlockCombo()) {
         curgameparms.flags |= 0x10000000;
         gameLevelCompleted();
     }
@@ -1077,15 +1077,15 @@ void gameLevelTick(void) {
         }
     }
     if (curgameparms.flags & 0x4000) {
-        if (curgameparms.pad54[1] > 0) {
+        if (curgameparms.timeLimit > 0) {
             char *msg = 0;
 #ifdef VERSION_EU
-            int secs = curgameparms.pad54[1] / 50;
+            int secs = curgameparms.timeLimit / 50;
 #else
-            int secs = curgameparms.pad54[1] / 60;
+            int secs = curgameparms.timeLimit / 60;
 #endif
-            if (secs < 60 && !(curgameparms.pad54[0] & 1)) {
-                curgameparms.pad54[0] |= 1;
+            if (secs < 60 && !(curgameparms.timeWarned & 1)) {
+                curgameparms.timeWarned |= 1;
 #ifdef VERSION_US_1_1
                 msg = gameOneMinuteLeft;
 #else
@@ -1095,7 +1095,7 @@ void gameLevelTick(void) {
             } else {
                 int k;
                 for (k = 9; k >= 0; k--) {
-                    if (secs < k + 1 && !(curgameparms.pad54[0] & (2 << k))) {
+                    if (secs < k + 1 && !(curgameparms.timeWarned & (2 << k))) {
 #ifdef VERSION_US_1_1
                         if (k + 1 != 10) {
                             msg = vafmt(gameLevelTickFormat, k + 1);
@@ -1109,7 +1109,7 @@ void gameLevelTick(void) {
                             msg = vafmt(gameLevelTickFormat, k + 1);
                         }
 #endif
-                        curgameparms.pad54[0] |= 2 << k;
+                        curgameparms.timeWarned |= 2 << k;
                         soundStart(200, 0);
                         break;
                     }
@@ -1120,8 +1120,8 @@ void gameLevelTick(void) {
                     hudMessage(j, msg);
                 }
             }
-            curgameparms.pad54[1] -= updateframesi;
-            if (curgameparms.pad54[1] <= 0) {
+            curgameparms.timeLimit -= updateframesi;
+            if (curgameparms.timeLimit <= 0) {
                 gameLevelCompleted();
                 soundStart(198, 0);
             }
@@ -1178,7 +1178,7 @@ void gameRestart(void) {
     gameframe = 0;
     timePause(0);
     curgameparms.flags &= 0xfffff;
-    curgameparms.pad54[0] = 0;
+    curgameparms.timeWarned = 0;
     memset(curgameparms.active, 0, 5);
     for (i = 0; i < curgameparms.numteams; i++) {
         curgameparms.active[curgameparms.teams[i] - 1] = 1;
@@ -1263,10 +1263,10 @@ void gameReset(void) {
     lvlevelnum = curgameparms.levelnum;
     lvnumplayers = ((int *)&curgameparms)[0];
     ilinkSetNumLocalPlayers(((int *)&curgameparms)[1]);
-    if (curgameparms.pad54[1] > 0) {
+    if (curgameparms.timeLimit > 0) {
         curgameparms.flags |= 0x4000;
     }
-    if (curgameparms.pad54[2] > 0) {
+    if (curgameparms.teamScoreLimit > 0) {
         curgameparms.flags |= 0x8000;
     }
     cheatsReset();

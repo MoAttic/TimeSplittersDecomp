@@ -10,7 +10,7 @@ typedef struct {
 } MmFileInfo;
 
 typedef struct {
-    int pad0;
+    int playernum;
     int x1;
     int y1;
     int x2;

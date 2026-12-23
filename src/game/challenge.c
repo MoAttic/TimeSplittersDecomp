@@ -138,7 +138,7 @@ char *gameFormatTime(int ticks);
  */
 char *challengeFormatScore(int idx, int score) {
 	char *s;
-	switch (challengeGetScoreCondition(idx)->pad02) {
+	switch (challengeGetScoreCondition(idx)->scoreType) {
 	case 1:
 		s = gameFormatTime(score);
 		break;
@@ -195,7 +195,7 @@ void challengeRestart(void) {
  *
  * @return Frames remaining, or 0 when the challenge has no time limit.
  */
-int GetChallengeTimeLeft(void) {
+int getChallengeTimeLeft(void) {
     ChallengeDef *d = challengeGetSetup();
     int i;
     for (i = 0; i < d->numconditions; i++) {
@@ -232,7 +232,7 @@ extern unsigned char *chrinfo;
 
 
 char *vafmt(char *fmt, ...);
-float StatsGet(int stat, int player);
+float statsGetStat(int stat, int player);
 int bgAmountGlassLeft(void);
 int propNumBallelsNotBlownUp(void);
 int teamGetScore(int team);
@@ -274,7 +274,7 @@ void challengeGetDisplayScore(const char **label, char **value) {
         for (i = 0; i < challenge->numconditions; i++) {
             ChallengeCondition *condition = &((ChallengeCondition *)challenge->conditions)[i];
             if (condition->type == 7) {
-                *value = vafmt(scoreAccuracyFormat, (int)StatsGet(23, 0), (int)(condition->time * (1.0f / 65536.0f)));
+                *value = vafmt(scoreAccuracyFormat, (int)statsGetStat(23, 0), (int)(condition->time * (1.0f / 65536.0f)));
                 break;
             }
         }
@@ -397,11 +397,11 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
 /**
  * Debug hook that refreshes the time left of the current challenge.
  */
-void DisplayChallengeDebug(void) {
+void displayChallengeDebug(void) {
     ChallengeDef *challenge = challengeGetSetup();
     ChallengeChr *character;
 
-    GetChallengeTimeLeft();
+    getChallengeTimeLeft();
     /* Keep the original jump table for all 27 challenge slots. */
     switch (curgameparms.challengenum) {
     case 0: case 1: case 2: case 3: case 4: case 5:
@@ -478,7 +478,7 @@ void challengeTick(void) {
 	int done = 0;
 	int i;
 	ChallengeDef *challenge = challengeGetSetup();
-	DisplayChallengeDebug();
+	displayChallengeDebug();
 	for (i = 0; i < challenge->numconditions; i++) {
 		ChallengeCondition *c = &((ChallengeCondition *)challenge->conditions)[i];
 		int v;
@@ -507,7 +507,7 @@ void challengeTick(void) {
 			v = teamGetScore(*(int *)(chrinfo + c->unk08 * 4624 + 24));
 			break;
 		case 7:
-			v = StatsGet(c->unk08 & 0xffff, (unsigned int)c->unk08 >> 16) * 65536.0f;
+			v = statsGetStat(c->unk08 & 0xffff, (unsigned int)c->unk08 >> 16) * 65536.0f;
 			break;
 		case 8:
 			v = ((int (*)(void))c->unk08)();

@@ -1572,7 +1572,7 @@ void fileSave(const char *name, void *source, int count);
 /**
  * Writes the prop key file for the editor into a large buffer, keeping a backup copy.
  */
-void WritePropKeyFile(void) {
+void writePropKeyFile(void) {
     char backup[1000];
     const char *filename = propKeyFilename;
     register unsigned long capacity __asm__("$4") = 1000000UL & ~0xffffUL;
@@ -1660,7 +1660,7 @@ void propEditSave(void) {
         fileSave(filename, buffer, cursor - buffer);
     }
     free(buffer);
-    WritePropKeyFile();
+    writePropKeyFile();
 }
 __asm__(".purgem madd");
 /**
@@ -2156,7 +2156,7 @@ void propSetRoom(Prop *p) {
 unsigned long long fptodp(float value);
 float dptofp(unsigned long long value);
 unsigned long long propSqrtDouble(unsigned long long value) __asm__("sqrt");
-void StatsAdd(int stat, int character, float value);
+void statsAdd(int stat, int character, float value);
 
 /* Preserve the original zero load before the single precision comparison. */
 __asm__(".macro mtc1 source, destination\n"
@@ -2243,7 +2243,7 @@ readPosition:
         savedZ = delta[2];
         distance = dptofp(propSqrtDouble(fptodp(savedX * savedX + savedY * savedY + savedZ * savedZ)));
         if (distance > 0.0f) {
-            StatsAdd(46, ((PropChr *)p->door)->number, distance);
+            statsAdd(46, ((PropChr *)p->door)->number, distance);
         }
         x = p->pos[0];
         __asm__("" : "+f"(x) : : "memory");
@@ -2407,7 +2407,7 @@ void pickupPlayerMessage(void *player, const char *message) __asm__("playerMessa
 void propSetAttached(Prop *p, Prop *parent, int, int);
 void updateTeamFlags(Prop *chr, Prop *bag, int add);
 void hudMessage(int player, const char *message);
-void StatsAddGun(int stat, int character, int gun, float value);
+void statsAddGun(int stat, int character, int gun, float value);
 void bagSecuredMessage(BagChr *character);
 void propMakeVisible(Prop *p);
 int lvIsValidGunCombo(int gun);
@@ -2440,7 +2440,7 @@ void pickupPropTick(Prop *p) {
             obInstSetOverrideStates(p->ob, 3, -1, -1, (unsigned char)((float)p->unk1ec * 127.0f / PICKUP_FADE));
 #endif
             if (data->type == 2) {
-                pickupLevelPads[data->pad].flags &= ~0x10000;
+                pickupLevelPads[data->padnum].flags &= ~0x10000;
             }
         }
         if (p->unk1ec <= 0) {
@@ -2563,9 +2563,9 @@ void pickupPropTick(Prop *p) {
             give = 0;
         }
         if (ok) {
-            if (data->pad >= 0) {
-                pickupLevelPads[data->pad].flags &= ~0x10000;
-                data->pad = -1;
+            if (data->padnum >= 0) {
+                pickupLevelPads[data->padnum].flags &= ~0x10000;
+                data->padnum = -1;
             }
             if (data->type != 1 && data->unk92 == -1 && p->unk1e8 == 0) {
                 p->flags10 &= ~1;
@@ -2642,7 +2642,7 @@ void pickupPropTick(Prop *p) {
 #endif
                         }
                     }
-                    StatsAdd(37, chr->number, 1.0f);
+                    statsAdd(37, chr->number, 1.0f);
                     return;
                 }
                 if (curgameparms[18] != 2) {
@@ -2719,7 +2719,7 @@ void pickupPropTick(Prop *p) {
                                 break;
                             }
                         }
-                        StatsAddGun(4, chr->number, chr->gun, 1.0f);
+                        statsAddGun(4, chr->number, chr->gun, 1.0f);
                     }
                 }
                 if (data->unk92 != -1) {
@@ -2734,7 +2734,7 @@ void pickupPropTick(Prop *p) {
                 if (PICKUP_F(cprop, 356, int *)) {
                     soundStart(184, cprop->pos);
                 }
-                StatsAdd(33, chr->number, 1.0f);
+                statsAdd(33, chr->number, 1.0f);
                 return;
             case 8:
                 chr->health += data->amount;
@@ -2744,7 +2744,7 @@ void pickupPropTick(Prop *p) {
                 if (PICKUP_F(cprop, 356, int *)) {
                     soundStart(185, cprop->pos);
                 }
-                StatsAdd(34, chr->number, 1.0f);
+                statsAdd(34, chr->number, 1.0f);
                 return;
             case 32: {
                 int old = chr->ammo[data->team];
@@ -2753,7 +2753,7 @@ void pickupPropTick(Prop *p) {
                 if (PICKUP_F(cprop, 356, int *)) {
                     soundStart(183, cprop->pos);
                 }
-                StatsAdd(35, chr->number, 1.0f);
+                statsAdd(35, chr->number, 1.0f);
                 gunPickedUpAmmo(chr, data->team, old);
                 return;
             }
@@ -2859,7 +2859,7 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
     bag = (DropBag *)p->door;
     if (chr->team == padBag->team) {
         if (bag->team != padBag->team) {
-            StatsAdd(39, chr->number, 1.0f);
+            statsAdd(39, chr->number, 1.0f);
             chr->bagScore++;
             for (i = 0; i < lvnumplayers; i++) {
                 if (((DropChr *)players[i].prop->door)->team == chr->team) {
@@ -2906,7 +2906,7 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
 #else
                 hudMessage(j, languages[cur_language][1156]);
 #endif
-                StatsAdd(39, j, 1.0f);
+                statsAdd(39, j, 1.0f);
             }
         }
     }
@@ -2943,7 +2943,7 @@ extern const char **languages[];
 void bagSecuredMessage(BagChr *character) {
     int i;
 
-    StatsAdd(38, character->number, 1.0f);
+    statsAdd(38, character->number, 1.0f);
     for (i = 0; i < lvnumplayers; i++) {
         unsigned int offset = i * sizeof(AimPlayer);
         AimPlayer *player = (AimPlayer *)(offset + (unsigned int)players);
@@ -3929,7 +3929,7 @@ void remotePropTick(Prop *p) {
             r->yaw = chr->unk2972 - p->yaw;
             r->pitch = -chr->unk2968;
         }
-        StatsAdd(63, pl->joy, updateframesf * (1.0f / RT_FPS));
+        statsAdd(63, pl->joy, updateframesf * (1.0f / RT_FPS));
     }
     for (i = 0; i < p->ob->model->unk4; i++) {
         sceVu0UnitMatrix(RT_MTX(i));
@@ -3958,7 +3958,7 @@ void remotePropTick(Prop *p) {
             if (pl) {
                 int k = pl->joy;
 
-                if ((rtPlayers[k].pad->flags & 0x50) == 0x50) {
+                if ((rtPlayers[k].padstate->flags & 0x50) == 0x50) {
                     int left = joyGetShockLeft(k);
 
                     joySetShock(k, left, joyGetShockRight(k) + (int)(r->recoil[3] * 128.0f));
@@ -4152,16 +4152,16 @@ void chrPropTick(Prop *p) {
         }
     }
     if (CHRI(260) != 0 || gunIsPunching(chr)) {
-        StatsAddGun(3, CHRI(0), CHRI(260), updateframesf * (1.0f / CHRTICK_FPS));
+        statsAddGun(3, CHRI(0), CHRI(260), updateframesf * (1.0f / CHRTICK_FPS));
     }
     if (CHRI(484) != 0) {
-        StatsAdd(36, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
+        statsAdd(36, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
     }
     rank = gameGetRankTeam(CHRI(24));
     if (rank == 0) {
-        StatsAdd(40, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
+        statsAdd(40, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
     } else if (rank == lvnumplayers + chrTickNumActiveChars - 1) {
-        StatsAdd(41, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
+        statsAdd(41, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
     }
     if (lvlevelnum == 102) {
         PANIM = 0;
@@ -4586,7 +4586,7 @@ void droppingPickupPropTick(Prop *p) {
             dropPads[data->padIndex].flags &= 0xfffeffff;
         }
         data->padIndex = -1;
-        propDropBagOnDrop(chrinfo + data->chrIndex * 4624, padProp->pad, p);
+        propDropBagOnDrop(chrinfo + data->chrIndex * 4624, padProp->padptr, p);
         return;
     }
     p->pos[0] += p->fpos[0] * updateframesf;
@@ -4703,8 +4703,8 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     data->number = chr->number;
     data->padnum = -1;
     best = 10000.0f;
-    count = findpadslinked2pad(chr->pad, linked, 19);
-    linked[count] = chr->pad;
+    count = findpadslinked2pad(chr->curpad, linked, 19);
+    linked[count] = chr->curpad;
     count++;
     for (; i < count; i++) {
         PdPad *pad = &pdPads[linked[i]];
@@ -4729,7 +4729,7 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
         }
     }
     if (data->padnum == -1) {
-        data->padnum = chr->pad;
+        data->padnum = chr->curpad;
         best = 10000.0f;
         for (i = 0; i < count; i++) {
             PdPad *pad = &pdPads[linked[i]];
@@ -5542,7 +5542,7 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
 
 float sqrtf(float x);
 int moveTest(int, float *from, float *to, float height, float radius, int, int, int);
-int MoveTestWall(int *walls, int, float *box, float *pos, float radius, float height, float *dir, float *frac,
+int moveTestWall(int *walls, int, float *box, float *pos, float radius, float height, float *dir, float *frac,
                  float *normal, float *out, float *hitNormal);
 
 __asm__(".macro sqrt.s destination, source\n"
@@ -5563,7 +5563,7 @@ __asm__(".macro sqrt.s destination, source\n"
  * @param out Output.
  * @return Fraction of the move allowed.
  */
-float MoveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radius, float height, float *dir,
+float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radius, float height, float *dir,
                         float *normal, float *out) {
     float wallNormal[2];
     float v[3];
@@ -5665,7 +5665,7 @@ float MoveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radiu
     }
     __asm__("" : : "r" (box), "r" (out));
     frac = 1.0f;
-    MoveTestWall(p->wallList, 0, box, pos, radius, height, dir, &frac, wallNormal, out, hitNormal);
+    moveTestWall(p->wallList, 0, box, pos, radius, height, dir, &frac, wallNormal, out, hitNormal);
     if (normal) {
         if (frac < 1.0f) {
             normal[0] = wallNormal[0];
@@ -5680,7 +5680,7 @@ float MoveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radiu
 __asm__(".purgem sqrt.s");
 float hittestMoveCircleToCircle(float x, float y, float radius, float dx, float dy, float otherX, float otherY,
                                 float otherRadius, float *normal);
-float MoveTestPropWalls(int, Prop *p, float *box, float *pos, float radius, float height, float *dir,
+float moveTestPropWalls(int, Prop *p, float *box, float *pos, float radius, float height, float *dir,
                         float *normal, float *out);
 
 __asm__(".macro sqrt.s destination, source\n"
@@ -5879,7 +5879,7 @@ normalDone:
                 propCalculateWalls(p, 1);
             }
             if (p->wallList) {
-                float frac = MoveTestPropWalls(chrnum, p, box, pos, radius, height, dir, normal, &wallRadius);
+                float frac = moveTestPropWalls(chrnum, p, box, pos, radius, height, dir, normal, &wallRadius);
 
                 if (wallRadius < near) {
                     near = wallRadius;
@@ -6104,10 +6104,10 @@ __asm__(".set propDamageTeams, teamdata - 8");
 extern PdTeam pdTeams[] __asm__("propDamageTeams");
 
 PdChallengeSetup *challengeGetSetup(void);
-void StatsAddChar(int stat, int character, int other, float value);
-float StatsGet(int stat, int character);
-void StatsKillMade(char *attacker, char *victim);
-void StatsBodyPartHit(char *attacker, char *victim, int part);
+void statsAddChar(int stat, int character, int other, float value);
+float statsGetStat(int stat, int character);
+void statsKillMade(char *attacker, char *victim);
+void statsBodyPartHit(char *attacker, char *victim, int part);
 void animHitReact(Prop *p);
 int chrGetLastHitPart(void);
 int bulletTypeExplosive(int type);
@@ -6189,21 +6189,21 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
         }
         if (attacker != 0 && (extra != 0 || type == 1)) {
             if (type == 1) {
-                StatsAdd(14, PD_I(attacker, 0), 1.0f);
-                StatsAdd(28, PD_I(chr, 0), 1.0f);
+                statsAdd(14, PD_I(attacker, 0), 1.0f);
+                statsAdd(28, PD_I(chr, 0), 1.0f);
             } else {
-                StatsAddGun(2, PD_I(attacker, 0), PD_I(attacker, 260), 1.0f);
-                StatsAddChar(3, PD_I(chr, 0), PD_I(attacker, 0), 1.0f);
-                if (StatsGet(9, PD_I(attacker, 0)) < StatsGet(8, PD_I(attacker, 0))) {
-                    StatsAdd(9, PD_I(attacker, 0), 1.0f);
+                statsAddGun(2, PD_I(attacker, 0), PD_I(attacker, 260), 1.0f);
+                statsAddChar(3, PD_I(chr, 0), PD_I(attacker, 0), 1.0f);
+                if (statsGetStat(9, PD_I(attacker, 0)) < statsGetStat(8, PD_I(attacker, 0))) {
+                    statsAdd(9, PD_I(attacker, 0), 1.0f);
                 }
-                StatsAddChar(2, PD_I(attacker, 0), PD_I(chr, 0), 1.0f);
+                statsAddChar(2, PD_I(attacker, 0), PD_I(chr, 0), 1.0f);
             }
             if (extra != 0 && PD_I(extra, 156) != 0) {
-                StatsAdd(61, PD_I(attacker, 0), 1.0f);
+                statsAdd(61, PD_I(attacker, 0), 1.0f);
             }
         }
-        StatsAdd(26, PD_I(chr, 0), 1.0f);
+        statsAdd(26, PD_I(chr, 0), 1.0f);
         if (PD_F(chr, 2900) > 0.0f && (unsigned int)(curgameparms[18] - 6) >= 2 && !(flags & 2)) {
             soundStart(217, p->pos);
             return;
@@ -6260,21 +6260,21 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                         if (PD_I(PD_CHR(p), 8) == 1) {
                             PD_F(p, 520) = 0.0f;
                             if (attacker != 0) {
-                                StatsKillMade(attacker, PD_CHR(p));
+                                statsKillMade(attacker, PD_CHR(p));
                                 if (curgameparms[18] == 6 && source != 0 && source->type == 8) {
                                     PD_I(PD_CHR(source), 248) += 10;
                                 }
                             }
                         }
                         if (attacker != 0) {
-                            StatsAdd(23, PD_I(attacker, 0), 1.0f);
+                            statsAdd(23, PD_I(attacker, 0), 1.0f);
                             if (PD_I(attacker, 260) == 0) {
-                                StatsAdd(24, PD_I(attacker, 0), 1.0f);
+                                statsAdd(24, PD_I(attacker, 0), 1.0f);
                             }
                         }
-                        StatsAdd(29, PD_I(chr, 0), 1.0f);
+                        statsAdd(29, PD_I(chr, 0), 1.0f);
                         if (attacker != 0 && PD_I(attacker, 260) == 0) {
-                            StatsAdd(30, PD_I(chr, 0), 1.0f);
+                            statsAdd(30, PD_I(chr, 0), 1.0f);
                         }
                     }
                     break;
@@ -6293,13 +6293,13 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                     break;
                 }
                 if (extra != 0 && attacker != 0 && type != 1) {
-                    StatsBodyPartHit(attacker, chr, part);
+                    statsBodyPartHit(attacker, chr, part);
                 }
             }
         }
         if (PD_F(p, 520) <= 0.0f && PD_I(PD_CHR(p), 8) != 1) {
             if (extra != 0 && attacker != 0 && PD_I(attacker, 260) != 0) {
-                StatsAdd(12, PD_I(attacker, 0), 1.0f);
+                statsAdd(12, PD_I(attacker, 0), 1.0f);
             }
             return;
         }
@@ -6381,8 +6381,8 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             if (!(curgameparms[20] & 8)) {
                 damage = 0.0f;
             }
-            StatsAdd(25, PD_I(attacker, 0), 1.0f);
-            StatsAdd(31, PD_I(chr, 0), 1.0f);
+            statsAdd(25, PD_I(attacker, 0), 1.0f);
+            statsAdd(31, PD_I(chr, 0), 1.0f);
         }
         if (PD_F(chr, 12) > 0.0f) {
             float armor = PD_F(chr, 12);
@@ -6515,7 +6515,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                         scorer = PD_PLAYER(source);
                     }
                     if (scorer != 0 && (PD_I(scorer, 20) & 2)) {
-                        StatsAdd(68, source->id, 1.0f);
+                        statsAdd(68, source->id, 1.0f);
                     }
                 }
                 if (curgameparms[18] == 3 && (curgameparms[20] & 0x8000)
@@ -7385,7 +7385,7 @@ void animMtxTick(void) {
             break;
         case 4:
             matrixTransRotY((float *)matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.1415927f / 180.0f);
-            matrixroll(((AnimOb *)p->ob)->mtx, (float *)p->pad64, p->unk5c);
+            matrixroll(((AnimOb *)p->ob)->mtx, p->rollAxis, p->unk5c);
             sceVu0MulMatrix(matrix, matrix, ((AnimOb *)p->ob)->mtx);
             break;
         }

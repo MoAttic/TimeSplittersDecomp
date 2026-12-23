@@ -11,8 +11,8 @@ void mmDrawTile(int x, int z, FbTile *t, int col, FbObj *o);
 void mmDrawPad(int x, int y);
 void mmDrawPopup(char *label, int x1, int y1, int x2, int y2, int col, char *value, int icon);
 void mapmakerGfx(void);
-int FMul(int a, int b);
-int FDiv(int a, int b);
+int floatMul(int a, int b);
+int floatDiv(int a, int b);
 
 extern int cursor_savepos[2];
 extern char lightFormat[];

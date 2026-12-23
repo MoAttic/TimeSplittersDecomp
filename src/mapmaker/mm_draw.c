@@ -149,7 +149,7 @@ void mmFindBoundaries(void) {
  * @param b Divisor.
  * @return Quotient in 16.16 fixed point.
  */
-static __inline__ int fdiv_inline(int a, int b) {
+static __inline__ int fdivInline(int a, int b) {
     int aa = (a < 0) ? -a : a;
     int bb = (b < 0) ? -b : b;
     if ((aa >> 14) >= bb) {
@@ -165,15 +165,15 @@ static __inline__ int fdiv_inline(int a, int b) {
 void mmCenterMap(void) {
     mmFindBoundaries();
     m_w = 0x2000000;
-    m_h = FMUL(m_w, fdiv_inline(w_h << 17, w_w << 16));
+    m_h = FMUL(m_w, fdivInline(w_h << 17, w_w << 16));
     m_x = ((min_x + max_x) / 2) - (m_w / 2);
     m_y = ((min_y + max_y) / 2) - (m_h / 2);
     m_x2 = m_x + m_w;
     m_y2 = m_y + m_h;
-    scale_mtowx = fdiv_inline(w_w << 16, m_w);
-    scale_mtowy = fdiv_inline(w_h << 16, m_h);
-    scale_wtomx = fdiv_inline(0x10000, scale_mtowx);
-    scale_wtomy = fdiv_inline(0x10000, scale_mtowy);
+    scale_mtowx = fdivInline(w_w << 16, m_w);
+    scale_mtowy = fdivInline(w_h << 16, m_h);
+    scale_wtomx = fdivInline(0x10000, scale_mtowx);
+    scale_wtomy = fdivInline(0x10000, scale_mtowy);
 }
 
 /**
@@ -187,15 +187,15 @@ void mmInitView(void) {
     w_h = window.h;
     mmFindBoundaries();
     m_w = 0x2000000;
-    m_h = FMUL(m_w, fdiv_inline(w_h << 17, w_w << 16));
+    m_h = FMUL(m_w, fdivInline(w_h << 17, w_w << 16));
     m_x = -(m_w / 2);
     m_y = -(m_h / 2);
     m_x2 = m_x + m_w;
     m_y2 = m_y + m_h;
-    scale_mtowx = fdiv_inline(w_w << 16, m_w);
-    scale_mtowy = fdiv_inline(w_h << 16, m_h);
-    scale_wtomx = fdiv_inline(0x10000, scale_mtowx);
-    scale_wtomy = fdiv_inline(0x10000, scale_mtowy);
+    scale_mtowx = fdivInline(w_w << 16, m_w);
+    scale_mtowy = fdivInline(w_h << 16, m_h);
+    scale_wtomx = fdivInline(0x10000, scale_mtowx);
+    scale_wtomy = fdivInline(0x10000, scale_mtowy);
 }
 
 /**
@@ -866,7 +866,7 @@ end:
  * @param b Second factor.
  * @return The product shifted right by 16.
  */
-int FMul(int a, int b) {
+int floatMul(int a, int b) {
     register unsigned lo __asm__("$6");
     int hi;
     __asm__("mult %2,%3" : "=l"(lo), "=h"(hi) : "r"(a), "r"(b));
@@ -880,7 +880,7 @@ int FMul(int a, int b) {
  * @param b Divisor.
  * @return Quotient in 16.16 fixed point.
  */
-int FDiv(int a, int b) {
+int floatDiv(int a, int b) {
     int aa = (a < 0) ? -a : a;
     int bb = (b < 0) ? -b : b;
     if ((aa >> 14) >= bb) {

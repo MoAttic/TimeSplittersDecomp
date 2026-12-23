@@ -219,7 +219,7 @@ int *statsGetPlayer(int idx) {
 }
 
 
-extern void StatsLifeReset(void *life);
+extern void statsLifeReset(void *life);
 
 /**
  * Debug hook that walks the stats, with no output.
@@ -264,9 +264,9 @@ void statsNew(int *stats) {
 		s->pairs[i][0] = 0;
 		s->pairs[i][1] = 0;
 	}
-	StatsLifeReset(s->life[0]);
-	StatsLifeReset(s->life[1]);
-	StatsLifeReset(s->life[2]);
+	statsLifeReset(s->life[0]);
+	statsLifeReset(s->life[1]);
+	statsLifeReset(s->life[2]);
 }
 
 /**

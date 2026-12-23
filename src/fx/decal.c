@@ -139,7 +139,7 @@ void decalEnd(void) {
 }
 
 float sqrtf(float);
-float HitTestDistancePointToLineSegmentSquared(float *, float *, float *, float *);
+float hitTestDistancePointToLineSegmentSquared(float *, float *, float *, float *);
 
 #define DIFF3(d, a, b) ((d)[0] = (a)[0] - (b)[0], (d)[1] = (a)[1] - (b)[1], (d)[2] = (a)[2] - (b)[2])
 #define COPY3(d, s) ((d)[0] = (s)[0], (d)[1] = (s)[1], (d)[2] = (s)[2])
@@ -328,8 +328,8 @@ int decalClipToPoly(Decal *d, float *normal, int u, int v, Point *vertices, u8 *
             p = in[(size - i / 2) % size];
 #endif
         COPY3(d->point[i], p);
-        d->uv[i][0] = sqrtf(HitTestDistancePointToLineSegmentSquared(p, us[0], us[1], 0) / width);
-        d->uv[i][1] = sqrtf(HitTestDistancePointToLineSegmentSquared(p, vs[0], vs[1], 0) / height);
+        d->uv[i][0] = sqrtf(hitTestDistancePointToLineSegmentSquared(p, us[0], us[1], 0) / width);
+        d->uv[i][1] = sqrtf(hitTestDistancePointToLineSegmentSquared(p, vs[0], vs[1], 0) / height);
         if (d->uv[i][0] < 0) d->uv[i][0] = 0;
         if (d->uv[i][0] > 1) d->uv[i][0] = 1;
         if (d->uv[i][1] < 0) d->uv[i][1] = 0;

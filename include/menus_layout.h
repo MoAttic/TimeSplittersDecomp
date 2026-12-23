@@ -28,7 +28,9 @@ typedef struct {
 } MenusMenuFont;
 
 typedef struct {
-	int pad0[22];
+	int x0, x1, xc, w, hw;
+	int y0, y1, yc, h, hh;
+	int pad28[12];
 	int xshift;
 	int yshift;
 } MenusWindow;

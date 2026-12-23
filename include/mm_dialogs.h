@@ -8,7 +8,7 @@ int mmDialogsGetCurLightColRGB(void);
 void mmResetCursorPos(void);
 void zoomtilePreload(void);
 void zoomtileReset(void);
-void mm_setpadicon(int **z);
+void mmSetpadicon(int **z);
 void zoomtileWindow(int x, int y, int w);
 float zoomtileSizeToDist(int type);
 void zoomtileTick(void);

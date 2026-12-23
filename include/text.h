@@ -6,7 +6,7 @@ void textRestart(void);
 void textReset(void);
 void textEnd(void);
 int textSelect(int idx);
-int GetXOffset(const char *s);
+int getXOffset(const char *s);
 void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outline);
 void textPrint(int *px, int *py, const char *str, int col);
 int textWidth(const char *s);

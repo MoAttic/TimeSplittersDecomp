@@ -592,7 +592,7 @@ typedef struct {
 } McMenuPage;
 
 extern MenuItem mi_msg, mi_card;
-extern void std_menuitemmake(McMenuBox *, short *, MenuItem *);
+extern void stdMenuitemmake(McMenuBox *, short *, MenuItem *);
 
 
 extern int soundStart(int, int);
@@ -653,14 +653,14 @@ void mcseq_pageTick(void *pagev)
 		*item = mi_msg;
 		item->unk00[0] = (int)mcseq_title;
 		((unsigned short *)item)[5] |= 0x100;
-		std_menuitemmake(box++, pos, item);
+		stdMenuitemmake(box++, pos, item);
 		pos[1] += 15;
 		if (!total)
 			pos[1] += 20;
 		*++item = mi_msg;
 		item->unk00[0] = (int)(n ? MC_TEXT(471, selectCard) :
 			mcseq_extras ? MC_TEXT(470, noCard) : MC_TEXT(477, insertCard));
-		std_menuitemmake(box++, pos, item);
+		stdMenuitemmake(box++, pos, item);
 		pos[1] += 20;
 		for (i = 0; i < total; i++) {
 			*++item = mi_card;
@@ -671,13 +671,13 @@ void mcseq_pageTick(void *pagev)
 				item->unk00[0] = mcseq_extra[i - n];
 			}
 			((unsigned short *)item)[4] = i + 1;
-			std_menuitemmake(box++, pos, item);
+			stdMenuitemmake(box++, pos, item);
 			pos[1] += 10;
 		}
 		pos[1] = zoomboxes[0].y + zoomboxes[0].h - 30;
 		*++item = mi_msg;
 		item->unk00[0] = (int)(total ? MC_TEXT(370, acceptCard) : MC_TEXT(371, cancelCard));
-		std_menuitemmake(box++, pos, item);
+		stdMenuitemmake(box++, pos, item);
 		if ((joyNewBut(mcseq_controller) & 0x1000) && page->current > 1) {
 			page->current--;
 			soundStart(141, 0);
@@ -739,17 +739,17 @@ void mcseq_pageTick(void *pagev)
 		else
 			item->unk00[0] = (int)mcseq_titleact;
 		((unsigned short *)item)[5] |= 0x100;
-		std_menuitemmake(box++, pos, item);
+		stdMenuitemmake(box++, pos, item);
 		item++;
 		pos[1] = zoomboxes[0].y + 45;
 		*item = mi_msg;
 		item->unk00[0] = (int)MC_TEXT(373, cardWaiting);
-		std_menuitemmake(box++, pos, item);
+		stdMenuitemmake(box++, pos, item);
 		item++;
 		*item = mi_msg;
 		item->unk00[0] = (int)MC_TEXT(478, cardWarning);
 		pos[1] = zoomboxes[0].y + zoomboxes[0].h - 30;
-		std_menuitemmake(box++, pos, item);
+		stdMenuitemmake(box++, pos, item);
 		page->current = 666;
 	}
 	page->count = box - page->boxes;

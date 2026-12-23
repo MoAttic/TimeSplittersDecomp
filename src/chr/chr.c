@@ -197,7 +197,7 @@ void sceVu0InversMatrix(void *dst, void *src);
  * @param outA Receives the point on the segment.
  * @param outB Receives the point on the bone.
  */
-void FindBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float *outB) {
+void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float *outB) {
     BbModel *model = ob->model;
     BbPart *parts = (BbPart *)((char *)model - model->numparts * 80);
     BbPart *part = &parts[idx];
@@ -331,7 +331,7 @@ void matrixVecMul(void *m, float *v);
  * @param idx Part index.
  * @param out Receives the center.
  */
-void FindPartCenterPos(FpOb *ob, int idx, float *out) {
+void findPartCenterPos(FpOb *ob, int idx, float *out) {
     FpModel *model = ob->model;
     FpPart *parts = (FpPart *)((char *)model - model->numparts * 80);
     FpPart *part = &parts[idx];
@@ -437,7 +437,7 @@ __asm__(".set boundsMinT, PrintDebug - 8\n.set boundsMaxT, PrintDebug - 4\n"
  *
  * @param chr Character whose bounds are filled.
  */
-void InitialiseChrBoundingBoxData(ChrBounds *chr) {
+void initialiseChrBoundingBoxData(ChrBounds *chr) {
     int i;
     FpOb *ob = chr->prop->ob;
     FpModel *model = ob->model;
@@ -499,7 +499,7 @@ void InitialiseChrBoundingBoxData(ChrBounds *chr) {
         }
         if (bones[1] < 0) {
             shape->kind = 1;
-            FindPartCenterPos(ob, i, origin);
+            findPartCenterPos(ob, i, origin);
         } else {
             int j;
             shape->kind = 2;
@@ -508,7 +508,7 @@ void InitialiseChrBoundingBoxData(ChrBounds *chr) {
                     float pos[2][3];
                     BOUNDS_COPY(pos[0], &ob->mtx[bones[j]][12]);
                     BOUNDS_COPY(pos[1], &ob->mtx[bones[j + 1]][12]);
-                    FindBestBonePos((BbOb *)ob, i, pos[0], pos[1], start[j], end[j]);
+                    findBestBonePos((BbOb *)ob, i, pos[0], pos[1], start[j], end[j]);
                 }
             }
         }
@@ -554,7 +554,7 @@ void InitialiseChrBoundingBoxData(ChrBounds *chr) {
                                 delta[0] = end[k][0] - start[k][0];
                                 delta[1] = end[k][1] - start[k][1];
                                 delta[2] = end[k][2] - start[k][2];
-                                dist = HitTestDistancePointToLineSquared(v, start[k], delta, closest);
+                                dist = hitTestDistancePointToLineSquared(v, start[k], delta, closest);
                                 t = 0.0f;
                                 for (n = 0; n < 3; n++) {
                                     if (delta[n] != 0.0f) {
@@ -628,9 +628,9 @@ __asm__(".set swipeLimit, chrnew_lastchrnum - 4");
 void matrixTransRotY(float *, float, float, float, float);
 void matrixVecMulAligned(float *, float *);
 void matrixRotY(float *, float);
-float HitTestDistancePointToLineSegmentSquared(float *, float *, float *, float *);
-float HitTestDistanceLineSegmentToPlane(float *, float *, float *, float *, float *, float *);
-float HitTestDistanceLineSegmentToLineSegmentSquared(float *, float *, float *, float *, float *, float *);
+float hitTestDistancePointToLineSegmentSquared(float *, float *, float *, float *);
+float hitTestDistanceLineSegmentToPlane(float *, float *, float *, float *, float *, float *);
+float hitTestDistanceLineSegmentToLineSegmentSquared(float *, float *, float *, float *, float *, float *);
 #define HIT_SUB(r, a, b)          \
     {                             \
         (r)[0] = (a)[0] - (b)[0]; \
@@ -667,8 +667,8 @@ float HitTestDistanceLineSegmentToLineSegmentSquared(float *, float *, float *, 
 __asm__(".set lineLimit, chrnew_lastchrnum - 8");
 
 int hittestLineBox(float *, float *, float *, float *);
-int HitTestLineCylinder(float *, float *, float *, float *, float, float *, float *);
-int HitTestLineSphere(float *, float *, float *, float, float *, float *);
+int hitTestLineCylinder(float *, float *, float *, float *, float, float *, float *);
+int hitTestLineSphere(float *, float *, float *, float, float *, float *);
 int hittestLineTri(float *, float *, float *, float *, float *, float *, float *);
 #define LINE_VERTEX(dst, src)                                 \
     {                                                         \
@@ -730,7 +730,7 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
         hit[0] = prop->pos[0];
         hit[1] = prop->pos[1] + 1.8f;
         hit[2] = prop->pos[2];
-        return HitTestLineCylinder(start, direction, prop->pos, hit, 0.09f, pos, normal);
+        return hitTestLineCylinder(start, direction, prop->pos, hit, 0.09f, pos, normal);
     }
     min[0] = prop->pos[0] + chr->min[0];
     min[1] = prop->pos[1] + chr->min[1];
@@ -765,13 +765,13 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
             if (shape->kind == 1) {
                 HIT_COPY(center, shape->a);
                 matrixVecMulAligned(ob->bones[shape->bone], center);
-                ok = HitTestLineSphere(origin, ray, center, shape->radiusSq, hit, norm);
+                ok = hitTestLineSphere(origin, ray, center, shape->radiusSq, hit, norm);
             } else {
                 HIT_COPY(a, shape->a);
                 HIT_COPY(b, shape->b);
                 matrixVecMulAligned(ob->bones[shape->bone], a);
                 matrixVecMulAligned(ob->bones[shape->bone], b);
-                ok = HitTestLineCylinder(origin, ray, a, b, shape->radiusSq, hit, norm);
+                ok = hitTestLineCylinder(origin, ray, a, b, shape->radiusSq, hit, norm);
             }
             if (!ok)
                 continue;
@@ -907,9 +907,9 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
             if (t > part->radiusSq)
                 continue;
             {
-                float f = HitTestDistancePointToLineSegmentSquared(center, second, origin, near);
+                float f = hitTestDistancePointToLineSegmentSquared(center, second, origin, near);
                 if (f * f <= part->radiusSq ||
-                    ((f = HitTestDistancePointToLineSegmentSquared(center, first, origin, near)),
+                    ((f = hitTestDistancePointToLineSegmentSquared(center, first, origin, near)),
                      f * f <= part->radiusSq)) {
                     HIT_COPY(q, near);
                 } else {
@@ -933,15 +933,15 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
             HIT_COPY(delta, part->b);
             matrixVecMulAligned(ob->bones[part->bone], p0);
             matrixVecMulAligned(ob->bones[part->bone], delta);
-            if (HitTestDistancePointToLineSegmentSquared(origin, p0, delta, center) > length + part->radiusSq)
+            if (hitTestDistancePointToLineSegmentSquared(origin, p0, delta, center) > length + part->radiusSq)
                 continue;
-            dist = HitTestDistanceLineSegmentToPlane(p0, delta, origin, n, 0, q);
+            dist = hitTestDistanceLineSegmentToPlane(p0, delta, origin, n, 0, q);
             value = dist = dist * dist;
             if (dist > part->radiusSq)
                 continue;
-            if (HitTestDistanceLineSegmentToLineSegmentSquared(p0, delta, second, origin, 0, near) <=
+            if (hitTestDistanceLineSegmentToLineSegmentSquared(p0, delta, second, origin, 0, near) <=
                     part->radiusSq ||
-                HitTestDistanceLineSegmentToLineSegmentSquared(p0, delta, first, origin, 0, near) <=
+                hitTestDistanceLineSegmentToLineSegmentSquared(p0, delta, first, origin, 0, near) <=
                     part->radiusSq) {
                 HIT_COPY(q, near);
             }
@@ -1089,7 +1089,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     chrRespawnCn(c);
     c->scale = chrs[type].scale;
     if (bbox) {
-        InitialiseChrBoundingBoxData((ChrBounds *)c);
+        initialiseChrBoundingBoxData((ChrBounds *)c);
     }
     return prop;
 }
@@ -1653,7 +1653,7 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
             setAnimSd(prop, 471, 0.0f, 1.0f);
             return;
         }
-        if (((SdPad *)levelpads)[chr->pad].flags & 2) {
+        if (((SdPad *)levelpads)[chr->curpad].flags & 2) {
             anim = 570;
             r = newrnd() % 3;
             if (r != 0) {

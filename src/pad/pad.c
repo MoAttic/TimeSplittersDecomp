@@ -40,8 +40,8 @@ int sprintf(char *s, const char *fmt, ...);
 void *memAlloc(int size, int align);
 void *memset(void *dst, int val, unsigned int size);
 void preloadAddFile(const char *name, int flag);
-float hr_calcestcost(int from, int to);
-float r_calcestcost(int from, int to);
+float hrCalcestcost(int from, int to);
+float rCalcestcost(int from, int to);
 float sqrtf(float x);
 void generatepad(Pad *p);
 void printpadinfo(Pad *p);
@@ -991,7 +991,7 @@ void editRotate(float *rot) {
 /**
  * Chains the hall route nodes into a free list.
  */
-void hr_initroutes(void) {
+void hrInitroutes(void) {
     int i;
     for (i = 0; i < 999; i++) {
         hr_routes[i].next = i + 1;
@@ -1011,7 +1011,7 @@ void hr_initroutes(void) {
  * @param g Cost so far.
  * @param f Estimated total cost.
  */
-void hr_addroute(int parent, int pad, int dest, float g, float f) {
+void hrAddroute(int parent, int pad, int dest, float g, float f) {
     int index = hr_freelist;
     Route *route = &hr_routes[index];
     register int cur __asm__("$7") = hr_openlist;
@@ -1049,7 +1049,7 @@ void hr_addroute(int parent, int pad, int dest, float g, float f) {
  * @param dest Destination pad.
  * @return The node index, or a negative value when absent.
  */
-int hr_findroute(int *head, int dest) {
+int hrFindroute(int *head, int dest) {
     int r = *head;
     while (r >= 0) {
         if (hr_routes[r].dest == dest) {
@@ -1067,7 +1067,7 @@ int hr_findroute(int *head, int dest) {
  * @param hall Hall number.
  * @return The node index, or a negative value when absent.
  */
-int hr_findroutetohall(int *head, int hall) {
+int hrFindroutetohall(int *head, int hall) {
     int r = *head;
     while (r >= 0) {
         if (levelpads[hr_routes[r].unk4].hall == hall) {
@@ -1084,7 +1084,7 @@ int hr_findroutetohall(int *head, int hall) {
  * @param head Head of the list.
  * @param r Node index.
  */
-void hr_deleteroute(int *head, int r) {
+void hrDeleteroute(int *head, int r) {
     if (*head == r) {
         *head = hr_routes[r].next;
     } else {
@@ -1110,7 +1110,7 @@ void hr_deleteroute(int *head, int r) {
  * @param to End pad.
  * @return The estimated cost.
  */
-float hr_calcestcost(int from, int to) {
+float hrCalcestcost(int from, int to) {
     Pad *a = &levelpads[from];
     Pad *b = &levelpads[to];
     float dx = b->pos[0] - a->pos[0];
@@ -1125,8 +1125,8 @@ float hr_calcestcost(int from, int to) {
  * @param link Link record.
  * @return The cost.
  */
-float hr_calclinkcost(int *link) {
-    return hr_calcestcost(link[1], link[2]);
+float hrCalclinkcost(int *link) {
+    return hrCalcestcost(link[1], link[2]);
 }
 
 /**
@@ -1137,7 +1137,7 @@ float hr_calclinkcost(int *link) {
  * @param cost Cost to reach the pad.
  * @return Number of nodes added.
  */
-int hr_addnewroutes(int parent, int pad, float cost) {
+int hrAddnewroutes(int parent, int pad, float cost) {
     Pad *p = levelpads + pad;
     int hall = p->hall;
     Hall *h = halls[hall];
@@ -1158,29 +1158,29 @@ int hr_addnewroutes(int parent, int pad, float cost) {
             dest = l->from;
         } else
             continue;
-        g = cost + hr_calcestcost(pad, from) + hr_calclinkcost((int *)l);
-        f = g + hr_calcestcost(dest, hr_destpadnum);
-        r = hr_findroute(&hr_openlist, id);
+        g = cost + hrCalcestcost(pad, from) + hrCalclinkcost((int *)l);
+        f = g + hrCalcestcost(dest, hr_destpadnum);
+        r = hrFindroute(&hr_openlist, id);
         {
             int open = r >= 0;
             if (!open)
-                r = hr_findroute(&hr_closedlist, id);
+                r = hrFindroute(&hr_closedlist, id);
             if (open) {
                 if (f < hr_routes[r].f) {
-                    hr_deleteroute(&hr_openlist, r);
-                    hr_addroute(parent, dest, id, g, f);
+                    hrDeleteroute(&hr_openlist, r);
+                    hrAddroute(parent, dest, id, g, f);
                 }
             } else if (r >= 0) {
                 if (f < hr_routes[r].f && hr_routes[r].unk4 == dest) {
-                    hr_deleteroute(&hr_closedlist, r);
-                    hr_addroute(parent, dest, id, g, f);
+                    hrDeleteroute(&hr_closedlist, r);
+                    hrAddroute(parent, dest, id, g, f);
                 }
             } else {
-                hr_addroute(parent, dest, id, g, f);
+                hrAddroute(parent, dest, id, g, f);
             }
         }
     }
-    return hr_findroutetohall(&hr_openlist, hr_desthallnum);
+    return hrFindroutetohall(&hr_openlist, hr_desthallnum);
 }
 
 /**
@@ -1197,10 +1197,10 @@ int hallrouteCalc(int from, int to, int *out, int max) {
     Route *route = 0;
     int count = 0;
     int link;
-    hr_initroutes();
+    hrInitroutes();
     hr_destpadnum = to;
     hr_desthallnum = levelpads[to].hall;
-    link = hr_addnewroutes(-1, from, 0.0f);
+    link = hrAddnewroutes(-1, from, 0.0f);
     if (hr_openlist < 0) return 0;
     while (link < 0) {
         unsigned short closed;
@@ -1213,7 +1213,7 @@ int hallrouteCalc(int from, int to, int *out, int max) {
         __asm__("" : "+r"(route) : "m"(hr_closedlist));
         g = route->g;
         route->next = closed;
-        link = hr_addnewroutes(index, route->unk4, g);
+        link = hrAddnewroutes(index, route->unk4, g);
         if (hr_openlist < 0) return 0;
     }
     if (max > 0) {
@@ -1232,7 +1232,7 @@ int hallrouteCalc(int from, int to, int *out, int max) {
 /**
  * Chains the route nodes into a free list.
  */
-void r_initroutes(void) {
+void rInitroutes(void) {
     int i;
     for (i = 0; i < 999; i++) {
         r_routes[i].next = i + 1;
@@ -1252,7 +1252,7 @@ void r_initroutes(void) {
  * @param g Cost so far.
  * @param f Estimated total cost.
  */
-void r_addroute(int parent, int pad, int dest, float g, float f) {
+void rAddroute(int parent, int pad, int dest, float g, float f) {
     int index = r_freelist;
     Route *route = &r_routes[index];
     register int cur __asm__("$7") = r_openlist;
@@ -1290,7 +1290,7 @@ void r_addroute(int parent, int pad, int dest, float g, float f) {
  * @param dest Destination pad.
  * @return The node index, or a negative value when absent.
  */
-int r_findroute(int *head, int dest) {
+int rFindroute(int *head, int dest) {
     int r = *head;
     while (r >= 0) {
         if (r_routes[r].dest == dest) {
@@ -1307,7 +1307,7 @@ int r_findroute(int *head, int dest) {
  * @param head Head of the list.
  * @param r Node index.
  */
-void r_deleteroute(int *head, int r) {
+void rDeleteroute(int *head, int r) {
     if (*head == r) {
         *head = r_routes[r].next;
     } else {
@@ -1333,7 +1333,7 @@ void r_deleteroute(int *head, int r) {
  * @param to End pad.
  * @return The estimated cost.
  */
-float r_calcestcost(int from, int to) {
+float rCalcestcost(int from, int to) {
     Pad *a = &levelpads[from];
     Pad *b = &levelpads[to];
     float dx = b->pos[0] - a->pos[0];
@@ -1348,8 +1348,8 @@ float r_calcestcost(int from, int to) {
  * @param link Link record.
  * @return The cost.
  */
-float r_calclinkcost(int *link) {
-    return r_calcestcost(link[1], link[2]);
+float rCalclinkcost(int *link) {
+    return rCalcestcost(link[1], link[2]);
 }
 
 /**
@@ -1360,7 +1360,7 @@ float r_calclinkcost(int *link) {
  * @param cost Cost to reach the pad.
  * @return Number of nodes added.
  */
-int r_addnewroutes(int parent, int pad, float cost) {
+int rAddnewroutes(int parent, int pad, float cost) {
     Pad *p = levelpads + pad;
     int hall = p->hall;
     Hall *h = halls[hall];
@@ -1380,25 +1380,25 @@ int r_addnewroutes(int parent, int pad, float cost) {
         else
             continue;
         if (dest == r_destpadnum) return id;
-        g = cost + r_calclinkcost((int *)l);
-        f = g + r_calcestcost(dest, r_destpadnum);
-        r = r_findroute(&r_openlist, id);
+        g = cost + rCalclinkcost((int *)l);
+        f = g + rCalcestcost(dest, r_destpadnum);
+        r = rFindroute(&r_openlist, id);
         {
             int open = r >= 0;
             if (!open)
-                r = r_findroute(&r_closedlist, id);
+                r = rFindroute(&r_closedlist, id);
             if (open) {
                 if (f < r_routes[r].f) {
-                    r_deleteroute(&r_openlist, r);
-                    r_addroute(parent, dest, id, g, f);
+                    rDeleteroute(&r_openlist, r);
+                    rAddroute(parent, dest, id, g, f);
                 }
             } else if (r >= 0) {
                 if (f < r_routes[r].f && r_routes[r].unk4 == dest) {
-                    r_deleteroute(&r_closedlist, r);
-                    r_addroute(parent, dest, id, g, f);
+                    rDeleteroute(&r_closedlist, r);
+                    rAddroute(parent, dest, id, g, f);
                 }
             } else {
-                r_addroute(parent, dest, id, g, f);
+                rAddroute(parent, dest, id, g, f);
             }
         }
     }
@@ -1419,9 +1419,9 @@ int routeCalc(int from, int to, int *out, int max) {
     Route *route = 0;
     int count = 0;
     int link;
-    r_initroutes();
+    rInitroutes();
     r_destpadnum = to;
-    link = r_addnewroutes(-1, from, 0.0f);
+    link = rAddnewroutes(-1, from, 0.0f);
     while (link < 0) {
         unsigned short closed;
         float g;
@@ -1433,7 +1433,7 @@ int routeCalc(int from, int to, int *out, int max) {
         __asm__("" : "+r"(route) : "m"(r_openlist), "m"(r_closedlist));
         g = route->g;
         route->next = closed;
-        link = r_addnewroutes(index, route->unk4, g);
+        link = rAddnewroutes(index, route->unk4, g);
     }
     if (max > 0) {
         out[count++] = link;

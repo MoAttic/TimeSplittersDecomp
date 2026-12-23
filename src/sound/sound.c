@@ -368,9 +368,9 @@ void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float di
         d = sqrtf(nearest);
         if (d > dist)
             d = dist;
-        range += (int)((entry->pad8[6] / 100.0f) * (8191 - range) * ((dist - d) / dist));
+        range += (int)((entry->rangeScale / 100.0f) * (8191 - range) * ((dist - d) / dist));
     } else {
-        range += (int)((entry->pad8[6] / 100.0f) * (8191 - range));
+        range += (int)((entry->rangeScale / 100.0f) * (8191 - range));
     }
     *left = range;
     *right = range;
@@ -697,12 +697,12 @@ int soundStartRange(int snd, float *pos, int range, float dist)
 	soundCalcVol(entry, pos, &left, &right, dist, range);
 	soundBatchAdd(1, core | (voice << 1), left);
 	soundBatchAdd(1, core | (voice << 1) | 0x100, right);
-	soundBatchAdd(1, core | (voice << 1) | 0x200, entry->pad8[5]);
+	soundBatchAdd(1, core | (voice << 1) | 0x200, entry->pitch);
 	soundBatchAdd(1, core | (voice << 1) | 0x300,
-				  ((((entry->pad8[0] & 0x7f) << 8) | (entry->pad8[3] & 0xf)) | 0x8000)
-				  | ((entry->pad8[1] & 0xf) << 4));
+				  ((((entry->attack & 0x7f) << 8) | (entry->sustainLevel & 0xf)) | 0x8000)
+				  | ((entry->decay & 0xf) << 4));
 	soundBatchAdd(1, core | (voice << 1) | 0x400,
-				  ((entry->pad8[2] & 0x7f) << 6) | ((entry->pad8[4] & 0x1f) | 0xc020));
+				  ((entry->sustainRate & 0x7f) << 6) | ((entry->release & 0x1f) | 0xc020));
 	soundBatchAdd(3, core | (voice << 1) | 0x2040, entry->unk18);
 	soundBatchAdd(2, core | 0x1500, 1U << voice);
 	return core | (voice << 1);

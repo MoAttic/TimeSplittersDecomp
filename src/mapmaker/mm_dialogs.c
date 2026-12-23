@@ -41,7 +41,7 @@ __asm__(
     ".popsection"
 );
 /* The cursor and pad icon switches emit jump tables at 0 and 0x90. */
-/* The last two words, 570.0f and 0.3f, are the constants mapmakermain_pageDrawAfter and mmStartMainDialog load; the compiler emits them there. */
+/* The last two words, 570.0f and 0.3f, are the constants mapmakermainPageDrawAfter and mmStartMainDialog load; the compiler emits them there. */
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.p1.s\"");
@@ -83,7 +83,7 @@ int dlSetDitherMatrix(int m);
  * @note Quirk: the style flags are 1 centre, 2 big font and 4 greyed out. The previous font is
  *     restored after drawing.
  */
-void draw_neattext(NtBox *b) {
+void drawNeattext(NtBox *b) {
     NtInfo *info = b->info;
     int old = textSelect((info->flags & 2) ? menuitem_bigfont : menuitem_normalfont);
     int c = info->bgcol;
@@ -171,8 +171,8 @@ extern unsigned char flashalpha;
 void guiDrawImage(int img, float x, float y, int col);
 void dlSetBlend(int blend);
 void dlDrawLine(int x1, int y1, int x2, int y2, int col);
-void draw_colourwheel(NtBox *box);
-void draw_colourslide(NtBox *box);
+void drawColourwheel(NtBox *box);
+void drawColourslide(NtBox *box);
 
 /**
  * Draws the dialog cursor and a flashing frame around the hovered box. The cursor image is offset
@@ -191,7 +191,7 @@ void mmDrawCursor(CursorBox *box) {
 #else
         dlSetBlend(1);
 #endif
-        if (box && !(box->flags & 1) && box->draw != draw_colourwheel && box->draw != draw_colourslide) {
+        if (box && !(box->flags & 1) && box->draw != drawColourwheel && box->draw != drawColourslide) {
             int x1 = box->x;
             int y1 = box->y;
             int x2 = x1 + box->w;
@@ -225,7 +225,7 @@ extern char tilepadfilenames[][64];
 
 
 extern int **aimpadinfo;
-void mm_setpadicon(int **z);
+void mmSetpadicon(int **z);
 
 
 void *memset(void *p, int c, unsigned int n);
@@ -284,7 +284,7 @@ void zoomtileReset(void) {
  *
  * @param n Tile index.
  */
-void mm_makepadinfo(int n) {
+void mmMakepadinfo(int n) {
     int *data = tilepaddata[n];
     int count = data[1];
     int *p = data + 3;
@@ -292,11 +292,11 @@ void mm_makepadinfo(int n) {
     numpadinfo = 0;
     for (i = 0; i < count && numpadinfo < 64; i++, p += 7) {
         if (p[1] & 0x10) {
-            padinfo[numpadinfo].pad = p;
+            padinfo[numpadinfo].padrec = p;
             padinfo[numpadinfo].state = 0;
             if (!padinfo[numpadinfo].prop)
                 padinfo[numpadinfo].prop = propNew(235, 0, 0, 0, 0);
-            mm_setpadicon((int **)&padinfo[numpadinfo]);
+            mmSetpadicon((int **)&padinfo[numpadinfo]);
             numpadinfo++;
         }
     }
@@ -313,7 +313,7 @@ extern void *zoomtileobj_v __asm__("zoomtileobj");
  * @param z Pair of pointers, the pad data and the icon slot record.
  * @note Quirk: an empty pad uses icon 1.
  */
-void mm_setpadicon(int **z) {
+void mmSetpadicon(int **z) {
     int icon = 1;
     SpiItem *it = objFindItem(zoomtileobj_v, *z[0], -1);
     if (it) {
@@ -485,7 +485,7 @@ void zoomtileTick(void) {
         origin[1] += delta[1];
         origin[2] += delta[2];
         for (i = 0; i < numpadinfo; i++) {
-            int *pad = padinfo[i].pad;
+            int *pad = padinfo[i].padrec;
             ZoomProp *obj = padinfo[i].prop;
             if (pad[1] & 16) {
                 float *pos = obj->pos;
@@ -731,7 +731,7 @@ void dlFillRectangleFloat(int col, float x1, float y1, float x2, float y2);
  * @note Quirk: register pins fix the float register use and the strip is closed by copying the
  *     first vertices.
  */
-void draw_colourwheel(NtBox *b) {
+void drawColourwheel(NtBox *b) {
     int v[150], *p = v;
     int i;
     register int a __asm__("$2");
@@ -797,7 +797,7 @@ void draw_colourwheel(NtBox *b) {
  *
  * @param b Box giving the slider area.
  */
-void draw_colourslide(NtBox *b) {
+void drawColourslide(NtBox *b) {
     GuiVtx v[4];
     unsigned col = hsv2col(lighthue, lightsaturation, 1.0f);
     float x1, y1, x2, y2;
@@ -861,7 +861,7 @@ int makecolourdialog(NtBox *b) {
 #else
     enum { labelY = 158, wheelY = 55 };
 #endif
-    makebox(b, 54, labelY, 260, 10, 0, 1, draw_neattext);
+    makebox(b, 54, labelY, 260, 10, 0, 1, drawNeattext);
 #ifdef VERSION_US_1_1
     b->text = colourBackText;
 #else
@@ -869,15 +869,15 @@ int makecolourdialog(NtBox *b) {
 #endif
     b->info = &nt_center;
     b++;
-    makebox(b++, x + 64, y + wheelY, 192, 96, 1, 0, draw_colourwheel);
-    makebox(b++, x + 266, y + wheelY, 30, 96, 2, 0, draw_colourslide);
+    makebox(b++, x + 64, y + wheelY, 192, 96, 1, 0, drawColourwheel);
+    makebox(b++, x + 266, y + wheelY, 30, 96, 2, 0, drawColourslide);
     return b - start;
 }
 
 /**
  * Draws the frame of the colour picker page. The frame position differs in the EU build.
  */
-void mapmakercolour_pageDraw(void) {
+void mapmakercolourPageDraw(void) {
 #ifdef VERSION_EU
     zoomboxDraw(54, 66, 313, 219, 10368, 0x7f7f7f7f);
 #else
@@ -897,7 +897,7 @@ void mmClampMouse(int *rect);
  * @param page Page record holding the box array.
  * @note Quirk: the mouse is pulled back onto the wheel rim when it leaves the circle.
  */
-void mapmakercolour_pageTick(ColourPage *page) {
+void mapmakercolourPageTick(ColourPage *page) {
 #ifdef VERSION_EU
     enum { wheelY = 71 };
 #else
@@ -948,8 +948,8 @@ extern int w_x, w_y, m_x, m_y;
 extern int scale_mtowx, scale_mtowy, scale_wtomx, scale_wtomy;
 void mmDrawLine(int, int, int, int, int);
 void mmDrawTile(int, int, Tile *, int, Brick *);
-int FMul(int, int);
-int FDiv(int, int);
+int floatMul(int, int);
+int floatDiv(int, int);
 
 /**
  * Draws a tile choice in the tile list with its grid and preview. Temporarily swaps the map scale
@@ -958,7 +958,7 @@ int FDiv(int, int);
  * @param b Box carrying the tile choice id, 200 plus the tile index.
  * @note Quirk: register pins fix the compiler allocation.
  */
-void draw_selectbrick(ColourBox *b) {
+void drawSelectbrick(ColourBox *b) {
     int scale[4];
     Brick obj;
     Brick *saved;
@@ -976,18 +976,18 @@ void draw_selectbrick(ColourBox *b) {
     scale[3] = scale_wtomy;
     scale_mtowx = 32768;
     scale_mtowy = 16384;
-    scale_wtomx = FDiv(65536, scale_mtowx);
-    scale_wtomy = FDiv(65536, scale_mtowy);
+    scale_wtomx = floatDiv(65536, scale_mtowx);
+    scale_wtomy = floatDiv(65536, scale_mtowy);
     saved = mapobjects;
     mapobjects = 0;
     dlFillRectangle(b->x, b->y, b->x + b->w, b->y + b->h, 0x0a0a1480);
     {
-        int off = FMul((b->x - w_x) << 16, scale_wtomx);
+        int off = floatMul((b->x - w_x) << 16, scale_wtomx);
         register int mx __asm__("$6") = m_x;
         x = mx + off;
     }
     {
-        int off = FMul((b->y - w_y) << 16, scale_wtomy);
+        int off = floatMul((b->y - w_y) << 16, scale_wtomy);
         register int my __asm__("$3") = m_y;
         y = my + off;
     }
@@ -1044,7 +1044,7 @@ void draw_selectbrick(ColourBox *b) {
  *
  * @param b Box whose id is 64 plus the palette slot.
  */
-void draw_colourbox(ColourBox *b) {
+void drawColourbox(ColourBox *b) {
     if (curlightcol == b->id - 64) {
         dlFillRectangle(b->x - 2, b->y - 1, b->x + b->w + 2, b->y + b->h + 1, 0x7f7f7f80);
     }
@@ -1096,7 +1096,7 @@ __asm__(DIALOG_PIN(mult, args:vararg) "mult \\args\n"
    shifted until makebox needs its signed coordinate in a2. */
 __asm__(".macro dialogRow\n"
         DIALOG_PIN(lui, base hi)
-        ".ifc \\hi,%hi(draw_colourbox)\n"
+        ".ifc \\hi,%hi(drawColourbox)\n"
         DIALOG_PIN(sll, row y bits)
         DIALOG_PIN(li, column:vararg)
         "li \\column\nsll \\row,\\y,\\bits\n"
@@ -1180,16 +1180,16 @@ int makedialog(ColourPage *page, NtBox *b) {
     int tabW = step - 10;
     int tabH = 15;
     for (i = 0, x = 50; i < 3; i++, x += step) {
-        makebox(b, x, tabY, tabW, tabH, i + 10, 0, draw_neattext);
+        makebox(b, x, tabY, tabW, tabH, i + 10, 0, drawNeattext);
         b->text = DIALOG_NAME(editmode_desc[i]);
         b->info = editmode == i ? &nt_editmodeon : &nt_editmodeoff;
         b++;
     }
-    makebox(b, (unsigned short)window.xc - 80, top + 132, 0, 12, 0, 1, draw_neattext);
+    makebox(b, (unsigned short)window.xc - 80, top + 132, 0, 12, 0, 1, drawNeattext);
     b->text = page->id - 64 == curlightcol ? DIALOG_TEXT(874, "^2 Edit Color") : DIALOG_TEXT(875, "^2 Select");
     b->info = &nt_center;
     b++;
-    makebox(b, (unsigned short)window.xc + 80, top + 132, 0, 12, 0, 1, draw_neattext);
+    makebox(b, (unsigned short)window.xc + 80, top + 132, 0, 12, 0, 1, drawNeattext);
     b->text = DIALOG_TEXT(891, dialogExit);
     b->info = &nt_center;
     b++;
@@ -1215,7 +1215,7 @@ int makedialog(ColourPage *page, NtBox *b) {
             else w = 48;
             h = w >> 1;
             makebox(b, x, y, w, h, id < numtiles ? id + 200 : 0, id >= numtiles,
-                    id < numtiles ? (void (*)(NtBox *))draw_selectbrick : 0);
+                    id < numtiles ? (void (*)(NtBox *))drawSelectbrick : 0);
             next = b + 1;
             b = next;
             if (i % n == 3) {
@@ -1231,7 +1231,7 @@ int makedialog(ColourPage *page, NtBox *b) {
                 x += w + dx;
             }
         }
-        makebox(b, left, top + tileRows * rowHeight, 222, 12, 5, 0, draw_neattext);
+        makebox(b, left, top + tileRows * rowHeight, 222, 12, 5, 0, drawNeattext);
         b->text = DIALOG_TEXT(876, "^1 NEXT PAGE");
         b->info = &nt_nextpage;
         b++;
@@ -1258,7 +1258,7 @@ int makedialog(ColourPage *page, NtBox *b) {
             do {
                 next = b + 1;
             drawCell:
-                makebox(b, x, row >> 16, 40, 20, 64 + n, 0, (void (*)(NtBox *))draw_colourbox);
+                makebox(b, x, row >> 16, 40, 20, 64 + n, 0, (void (*)(NtBox *))drawColourbox);
                 x += 48;
                 b = next;
                 n++;
@@ -1267,16 +1267,16 @@ int makedialog(ColourPage *page, NtBox *b) {
             next = b + 1;
         } while (i < top + 96);
         listX = 306;
-        makebox(b, 50, top + 100, 192, 12, 2, 0, draw_neattext);
+        makebox(b, 50, top + 100, 192, 12, 2, 0, drawNeattext);
         b->text = DIALOG_TEXT(877, "RESET PALETTE");
         b->info = &nt_nextpage;
         b = next;
-        makebox(b, 306, listY, 280, 110, 0, 1, draw_neattext);
+        makebox(b, 306, listY, 280, 110, 0, 1, drawNeattext);
         b->text = 0;
         b->info = &nt_listbg;
         b++;
         for (n = 0, i = top; n < 11; n++, i += 10) {
-            makebox(b, listX, i, 280, 10, n + 100, 0, draw_neattext);
+            makebox(b, listX, i, 280, 10, n + 100, 0, drawNeattext);
             b->text = DIALOG_NAME(lighttypes[n].name);
             b->info = lighttype == lighttypes[n].type ? &nt_liston : &nt_listoff;
             b++;
@@ -1374,7 +1374,7 @@ __asm__(".set countFmt, mmcursor - 12\n.set noCount, mmcursor - 4");
  * @param page Page being drawn.
  * @note Quirk: layout offsets differ in the EU build and register pins keep the early US schedule.
  */
-void mapmakermain_pageDraw(void *page) {
+void mapmakermainPageDraw(void *page) {
     int top = (((int)page - front->pages) >> 4) == front->numpages - 1;
     zoomboxDraw(46, MAIN_Y(25), 593, MAIN_Y(198), 10340, top ? 0x7f7f7f7f : 0x1f1f1f7f);
     if (editmode == 1) {
@@ -1482,7 +1482,7 @@ void zoomtileGfx(void);
  *
  * @param page Page being drawn.
  */
-void mapmakermain_pageDrawAfter(void *page) {
+void mapmakermainPageDrawAfter(void *page) {
 #ifdef VERSION_EU
     guiDrawImage(20, 50.0f, 47.0f, 0x800080);
     guiDrawImage(21, 570.0f, 47.0f, 0x800080);
@@ -1529,7 +1529,7 @@ void joyClearAll(int);
  * @param page Page record holding the box array.
  * @note Quirk: confirming the selected palette slot opens the colour picker.
  */
-void mapmakermain_pageTick(ColourPage *page) {
+void mapmakermainPageTick(ColourPage *page) {
     if (joyNewBut(0) & 0x10) {
 out:
         exitDialogs();
@@ -1629,7 +1629,7 @@ extern int button_text[];
 extern unsigned short padactcuritem;
 void mmDrawPad(int x, int y);
 void mmDrawPopup(char *label, int x1, int y1, int x2, int y2, int col, char *value, int icon);
-void padact_pageDraw(void *page);
+void padactPageDraw(void *page);
 int dlSetZB(int zb);
 void zoomtileGfx(void);
 /**
@@ -1637,7 +1637,7 @@ void zoomtileGfx(void);
  *
  * @param page Page being drawn.
  */
-void zoomtile_pageDraw(void *page) {
+void zoomtilePageDraw(void *page) {
     SpiItem *it;
     dlSetZB(0);
     zoomboxDraw(zoomtilewcx - zoomtileww / 2, zoomtilewcy - zoomtilewh / 2, zoomtilewcx + zoomtileww / 2,
@@ -1668,7 +1668,7 @@ void zoomtile_pageDraw(void *page) {
 #endif
         }
     }
-    padact_pageDraw(page);
+    padactPageDraw(page);
 }
 
 extern int pagemargins[];
@@ -1676,14 +1676,14 @@ extern unsigned short padactcuritem;
 void exitDialogs(void);
 void zoomtileWindowTick(void);
 void zoomtileTick(void);
-void padact_pageTick(ZPage *);
+void padactPageTick(ZPage *);
 /**
  * Updates the zoomed tile view. Exit stores the chosen item, otherwise it rotates the tile, ticks
  * the animation, finds the aimed pad and lets the pad action page run.
  *
  * @param page Page record of the view.
  */
-void zoomtile_pageTick(ZPage *page) {
+void zoomtilePageTick(ZPage *page) {
     int top = (page - (ZPage *)front->pages) == front->numpages - 1;
     if (top) {
         front->joyflags |= 2;
@@ -1706,7 +1706,7 @@ void zoomtile_pageTick(ZPage *page) {
         return;
     }
     findHighlightPad();
-    padact_pageTick(page);
+    padactPageTick(page);
 }
 
 extern Tile tileset1[];
@@ -1754,7 +1754,7 @@ void mmStartZoomTileView(ZtObj *o) {
     zoomtiletilt = 45.0f;
     zoomtileflags = 3;
     zoomtileWindowDest(330, ZT_DEST_Y, 600, ZT_FRAMES);
-    mm_makepadinfo(zoomtilenum);
+    mmMakepadinfo(zoomtilenum);
     editflags &= ~0x2000;
 }
 /**

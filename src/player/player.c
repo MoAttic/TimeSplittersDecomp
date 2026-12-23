@@ -166,7 +166,7 @@ void playerSetStartPos(void *player) {
             }
         } else if (curgameparms[20] & 32) {
             StartChr *chr = p->prop->chr;
-            int ref = challengeGetSetup()->pad34;
+            int ref = challengeGetSetup()->padextref;
             pad = -1;
             if (ref >= 0) pad = padNumFromExtref(ref);
             if (pad == -1) pad = lvGetRandomPlayerSpawn(chr);
@@ -430,7 +430,7 @@ void playerRestart(void) {
                 p->prefs = (PscConfig *)((char *)&signonarray[signonGet(i)] + 32);
             }
             playerSetControls((PscPlayer *)p);
-            model = (restartParms.flags & 32) ? restartParms.pad[21] : ((int *)p->prefs)[21];
+            model = (restartParms.flags & 32) ? restartParms.chr[0] : ((int *)p->prefs)[21];
             def = &restartDefs[model];
             prop = chrNew(model, model, 0, i, 0, 0, 0, 180, -1, 1);
             prop->id = 1;
@@ -874,7 +874,7 @@ void playerDeathMessage(PlayerDie *player) {
 }
 
 void specialfxFreePtr(void *p);
-void StatsKillMade(PlayerDieChr *killer, PlayerDieChr *victim);
+void statsKillMade(PlayerDieChr *killer, PlayerDieChr *victim);
 void playerOnGroundDie(PlayerDie *p, int, int, int, int, int);
 
 /**
@@ -895,7 +895,7 @@ void playerDie(PlayerDie *p, PlayerDieProp *killer, int param1, int param2, int 
         specialfxFreePtr(chr->spawnfx);
         chr->spawnfx = 0;
     }
-    StatsKillMade((killer != 0 && killer->type == 8) ? killer->chr : 0, p->prop->chr);
+    statsKillMade((killer != 0 && killer->type == 8) ? killer->chr : 0, p->prop->chr);
     if (p->unk128 != 2) {
         playerOnGroundDie(p, param1, param2, param3, param4, param5);
     }
@@ -1280,13 +1280,13 @@ void setAnim(TestProp *p, int anim, float, float);
 
 void testanims(void) {
     TestProp *p = currentplayer->prop;
-    if (joyNewBut(currentplayer->pad) & currentplayer->but1) {
+    if (joyNewBut(currentplayer->playernum) & currentplayer->but1) {
         playanim++;
         if (playanim >= 443) {
             playanim = 223;
         }
     }
-    if (joyNewBut(currentplayer->pad) & currentplayer->but2) {
+    if (joyNewBut(currentplayer->playernum) & currentplayer->but2) {
         p->animslot++;
         if (p->animslot >= 10) {
             p->animslot = 0;

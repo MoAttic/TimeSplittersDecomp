@@ -7,11 +7,13 @@ typedef struct {
     int players, local, bots, numteams;
     u8 teams[33], values[15];
     int levelnum;
-    int pad44;
+    int challenge;
     int gametype;
-    int pad4c;
+    int difficulty;
     int flags;
-    int pad54[3];
+    int timeWarned;
+    int timeLimit;
+    int teamScoreLimit;
     int scorelimit;
     u8 active[5], pad69[3];
     int total;
@@ -54,7 +56,7 @@ typedef struct {
 
 typedef struct {
     int flags;
-    int pad4;
+    int propnum;
     int type;
     u8 padc[12];
     int extref;
@@ -129,7 +131,7 @@ typedef struct {
     u8 pad0[20];
     float height;
     u8 pad18[12];
-    int pad;
+    int padnum;
     u8 pad28[24];
     int dest;
     int state;

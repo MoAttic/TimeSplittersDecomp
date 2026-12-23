@@ -165,7 +165,7 @@ void enemyPreload(void);
 void ingamemenuPreload(void);
 void pickupposPreload(void);
 void lvLevelSetupPreload(void);
-void StatsRestart(void);
+void statsRestart(void);
 void textRestart(void);
 void soundRestartAfter(void);
 void pickupposRestart(void);
@@ -196,7 +196,7 @@ void musicReset(void);
 void mapmakerReset(void);
 void loadingReset(void);
 void creditsReset(void);
-void StatsReset(void);
+void statsReset(void);
 void pickupposReset(void);
 void particleReset(void);
 void weatherReset(void);
@@ -273,7 +273,7 @@ void roomlightTick(void);
 void chrgunTick(void);
 void aiEndTick(void);
 void timerTick(void);
-int StatsTick(void);
+int statsTick(void);
 void lvSoundsTick(void);
 void ingamemenuCheckUnpause(void);
 void frontSet(int p);
@@ -536,7 +536,7 @@ void lvPreload(void) {
 }
 
 void lvRestartAfter(void) {
-    StatsRestart();
+    statsRestart();
     textRestart();
     soundRestartAfter();
     pickupposRestart();
@@ -598,7 +598,7 @@ void lvResetAfter(void) {
         musicReset();
         break;
     default:
-        StatsReset();
+        statsReset();
         pickupposReset();
         particleReset();
         weatherReset();
@@ -773,7 +773,7 @@ void lvTickAfter(void) {
         soundTick();
         musicTick();
         timerTick();
-        StatsTick();
+        statsTick();
         lvSoundsTick();
         ingamemenuCheckUnpause();
         break;
@@ -781,7 +781,7 @@ void lvTickAfter(void) {
 }
 
 void lvTickPlayer(void) {
-    frontSet(currentplayer->pad0);
+    frontSet(currentplayer->playernum);
     windowTick();
     windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
     frontTick();
@@ -795,16 +795,16 @@ void lvTickPlayer(void) {
     case 103:
         break;
     default:
-        if (currentplayer->pad0 == 0) {
+        if (currentplayer->playernum == 0) {
             menuTick();
         }
         if (debugmenuGetJoyMode() != 1) {
-            if ((joyNewBut(currentplayer->pad0) & 0x800) || joy_justdisconnected) {
-                ingamemenuPause(currentplayer->pad0);
-                joyClearButs(currentplayer->pad0, 0x800);
-            } else if (joyNewBut(currentplayer->pad0) & 0x100) {
-                ingamemenuStart(currentplayer->pad0);
-                joyClearButs(currentplayer->pad0, 0x100);
+            if ((joyNewBut(currentplayer->playernum) & 0x800) || joy_justdisconnected) {
+                ingamemenuPause(currentplayer->playernum);
+                joyClearButs(currentplayer->playernum, 0x800);
+            } else if (joyNewBut(currentplayer->playernum) & 0x100) {
+                ingamemenuStart(currentplayer->playernum);
+                joyClearButs(currentplayer->playernum, 0x100);
             }
         }
         playerTick();
@@ -878,8 +878,8 @@ void lvGfx(void) {
 
     propUpdateRooms();
     propGfxRoomPreproc();
-    frontSet(currentplayer->pad0);
-    if (!currentplayer->pad0) {
+    frontSet(currentplayer->playernum);
+    if (!currentplayer->playernum) {
         guiFlashAlpha();
     }
     switch (lvlevelnum) {

@@ -5,6 +5,6 @@
 
 void bubbleSort(SortItem *items, SortItem **out, int n);
 char *vafmt(char *fmt, ...);
-int PowerOf2(int n);
+int powerOf2(int n);
 
 #endif

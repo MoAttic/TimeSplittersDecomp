@@ -128,7 +128,7 @@ typedef struct {
     int frames;
     u8 pad58[0x60 - 0x58];
     float turn;
-    int pad;
+    int curpad;
     float rotor;
     int sound;
 } CarTickData;

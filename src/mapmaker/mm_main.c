@@ -150,7 +150,7 @@ MmObj *mmCheckObject(int x, int z) {
     return o;
 }
 extern int w_x, w_y, m_x, m_y, scale_wtomx, scale_wtomy;
-int FMul(int a, int b);
+int floatMul(int a, int b);
 
 /**
  * Reads the cell bits at a map position, from the placed tiles first. If none is found and a tile
@@ -184,8 +184,8 @@ int mmCellBits(int x, int z) {
         return def->cells[level][index];
     }
     if ((editflags & 0x800000) && usedobj) {
-        int cx = m_x + FMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
-        int cz = m_y + FMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
+        int cx = m_x + floatMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
+        int cz = m_y + floatMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
         for (o = usedobj; o; o = o->next) {
             if (o->unk0 != 1) continue;
             def = o->defs[o->dir];
@@ -224,8 +224,8 @@ int mmCellBits(int x, int z) {
  */
 MmObj *mmObjectUnderCursor(void) {
     register MmObj *held __asm__("$12");
-    int x = m_x + FMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx);
-    int y = m_y + FMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy);
+    int x = m_x + floatMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx);
+    int y = m_y + floatMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy);
     unsigned type = 1;
     MmObj *o;
     held = usedobj;
@@ -267,8 +267,8 @@ done:
  */
 int mmCheckPlacement(void) {
     int level = editlevel;
-    int cx = m_x + FMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
-    int cz = m_y + FMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
+    int cx = m_x + floatMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
+    int cz = m_y + floatMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
     MmObj *o;
     for (o = usedobj; o; o = o->next) {
         if (o->unk0 == 1) {
@@ -312,8 +312,8 @@ int mmCheckPlacement(void) {
  * while the box is smaller than a cell.
  */
 void mmFindLassoed(void) {
-    int x1 = m_x + FMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx);
-    int y1 = m_y + FMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy);
+    int x1 = m_x + floatMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx);
+    int y1 = m_y + floatMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy);
     int x0, y0, dx, dy;
     MmObj *o;
     if (x1 < lasso_x) {
@@ -457,8 +457,8 @@ void mmDoCopy(int cut) {
         if (!usedobj) return;
         *usedobj = *obj;
         usedobj->next = 0;
-        usedobj->x = obj->x - (m_x + FMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx));
-        usedobj->z = obj->z - (m_y + FMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy));
+        usedobj->x = obj->x - (m_x + floatMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx));
+        usedobj->z = obj->z - (m_y + floatMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy));
         usedobj->level = obj->level - editlevel;
         usedobj->flags &= ~1;
         if (cut) {
@@ -504,8 +504,8 @@ void mmDoCopy(int cut) {
         obj = next;
         tail = copy;
     } while (obj);
-    x = m_x + FMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx);
-    z = m_y + FMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy);
+    x = m_x + floatMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx);
+    z = m_y + floatMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy);
     for (next = usedobj; next; next = next->next) {
         next->x -= x;
         next->z -= z;
@@ -522,8 +522,8 @@ int mmDoPaste(void) {
     int x, y;
     MmObj *o;
     mmBackupMap();
-    x = m_x + FMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
-    y = m_y + FMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
+    x = m_x + floatMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
+    y = m_y + floatMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
     for (o = usedobj; o; o = o->next) {
         int type;
         MmObj *p = mmAllocObject();
@@ -815,7 +815,7 @@ char *mmItemGroupName(int);
 char *vafmt(char *, ...);
 void mmStartMessage(unsigned char *, int, int (*)(void));
 int soundStart(int, int);
-int FDiv(int, int);
+int floatDiv(int, int);
 void zoomtileWindow(int, int, int);
 float zoomtileSizeToDist(int);
 void zoomtileTick(void);
@@ -992,8 +992,8 @@ void mapmakerTick(void) {
                     } else soundStart(142, 0);
                 } else {
                     editflags |= 0x40;
-                    lasso_x = m_x + FMul(((front->mouse_x >> 16) - w_x) << 16, scale_wtomx);
-                    lasso_y = m_y + FMul(((front->mouse_y >> 16) - w_y) << 16, scale_wtomy);
+                    lasso_x = m_x + floatMul(((front->mouse_x >> 16) - w_x) << 16, scale_wtomx);
+                    lasso_y = m_y + floatMul(((front->mouse_y >> 16) - w_y) << 16, scale_wtomy);
                 }
             } else if ((pressed & 0x80) && editmode != 1) {
                 if (editmode == 2) {
@@ -1051,34 +1051,34 @@ void mapmakerTick(void) {
     if (zoom) {
         int x, y, min, max, aspect;
         editflags |= 1;
-        x = m_x + FMul(front->mouse_x - (w_x << 16), scale_wtomx);
-        y = m_y + FMul(front->mouse_y - (w_y << 16), scale_wtomy);
+        x = m_x + floatMul(front->mouse_x - (w_x << 16), scale_wtomx);
+        y = m_y + floatMul(front->mouse_y - (w_y << 16), scale_wtomy);
         m_x += m_w >> 1;
         m_y += m_h >> 1;
         m_x += (x - m_x) >> 4;
         m_y += (y - m_y) >> 4;
-        min = FDiv(w_w << 16, 1920 << 16);
-        max = FDiv(w_w << 16, 256 << 16);
-        scale_mtowx = FMul(scale_mtowx, zoom);
-        scale_mtowy = FMul(scale_mtowy, zoom);
-        aspect = FDiv(w_h << 17, w_w << 16);
+        min = floatDiv(w_w << 16, 1920 << 16);
+        max = floatDiv(w_w << 16, 256 << 16);
+        scale_mtowx = floatMul(scale_mtowx, zoom);
+        scale_mtowy = floatMul(scale_mtowy, zoom);
+        aspect = floatDiv(w_h << 17, w_w << 16);
         if (scale_mtowx < min) {
             scale_mtowx = min;
-            scale_mtowy = FDiv(w_h << 16, FMul(1920 << 16, aspect));
+            scale_mtowy = floatDiv(w_h << 16, floatMul(1920 << 16, aspect));
         } else if (scale_mtowx > max) {
             scale_mtowx = max;
-            scale_mtowy = FDiv(w_h << 16, FMul(256 << 16, aspect));
+            scale_mtowy = floatDiv(w_h << 16, floatMul(256 << 16, aspect));
         }
-        scale_wtomx = FDiv(65536, scale_mtowx);
-        scale_wtomy = FDiv(65536, scale_mtowy);
-        m_w = FMul(w_w << 16, scale_wtomx);
-        m_h = FMul(w_h << 16, scale_wtomy);
+        scale_wtomx = floatDiv(65536, scale_mtowx);
+        scale_wtomy = floatDiv(65536, scale_mtowy);
+        m_w = floatMul(w_w << 16, scale_wtomx);
+        m_h = floatMul(w_h << 16, scale_wtomy);
         m_x -= m_w / 2;
         m_y -= m_h / 2;
         m_x2 = m_x + m_w;
         m_y2 = m_y + m_h;
-        front->mouse_x = (w_x << 16) + FMul(x - m_x, scale_mtowx);
-        front->mouse_y = (w_y << 16) + FMul(y - m_y, scale_mtowy);
+        front->mouse_x = (w_x << 16) + floatMul(x - m_x, scale_mtowx);
+        front->mouse_y = (w_y << 16) + floatMul(y - m_y, scale_mtowy);
     }
     mmClampView();
     if (!front->page && highlightobj && highlightobj->unk0 == 1) {

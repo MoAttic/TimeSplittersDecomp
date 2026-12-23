@@ -465,8 +465,8 @@ void matrixVecRot(float *, float *);
 void matrixVecMulAligned(float *, float *);
 int *particleNewGunSparks(int, float *, float *);
 void particleSetViewmask(int *, int);
-void StatsAdd(int, int, float);
-void StatsAddGun(int, int, int, float);
+void statsAdd(int, int, float);
+void statsAddGun(int, int, int, float);
 void playerShot(GcuProp *, GunFlashChr *, ShotState *, int, float *, int, int, int) __asm__("gunFire");
 
 /**
@@ -593,8 +593,8 @@ void playerFireShots(ReloadState *view) {
     type = info->type;
     if (type == 4) count = 6;
     else count = type == 9 ? 3 : 1;
-    StatsAdd(8, v->player, count);
-    StatsAddGun(0, v->player, chr->combo, count);
+    statsAdd(8, v->player, count);
+    statsAddGun(0, v->player, chr->combo, count);
     for (i = 0; i < count; i++) {
         float x = (newrnd() * (1.0f / 4294967296.0f) * 2 - 1) * info->spread;
         float y = (newrnd() * (1.0f / 4294967296.0f) * 2 - 1) * info->spread;
@@ -1046,7 +1046,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
 
 unsigned int newrnd(void);
 float sqrtf(float);
-void StatsAdd(int, int, float);
+void statsAdd(int, int, float);
 void remoteShot(RemoteProp *, GunFlashChr *, int, int, float *, int, int, int) __asm__("gunFire");
 
 /**
@@ -1148,8 +1148,8 @@ void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, i
         vel[2] = out[10];
     }
     if (prop->type == 425) {
-        StatsAdd(8, player, 1.0f);
-        StatsAdd(62, player, 1.0f);
+        statsAdd(8, player, 1.0f);
+        statsAdd(62, player, 1.0f);
     }
     remoteShot(prop, hand, 0, right, vel, kind, player, 1);
     gunFireSfx(hand, right, prop->pos);
@@ -1940,7 +1940,7 @@ void gunCreatePlayerGun(ResetGun *g, GcuHand *hand, int left) {
 
 float sinf(float x);
 int joyNewBut(int player);
-void StatsAdd(int stat, int player, float value);
+void statsAdd(int stat, int player, float value);
 void gunUpdate(ResetGun *gun, int left);
 /**
  * Tests whether the left gun of the current player should show.
@@ -2059,11 +2059,11 @@ void gunTick(void) {
                ((TickPlayer *)currentplayer)->state != 6 &&
                ((TickPlayer *)currentplayer)->state != 7) {
         if (joyNewBut(currentplayer->index) & ((TickPlayer *)currentplayer)->next) {
-            StatsAdd(60, *(int *)chr, 1.0f);
+            statsAdd(60, *(int *)chr, 1.0f);
             chr->combo = getnextcombo(chr);
         }
         if (joyNewBut(currentplayer->index) & ((TickPlayer *)currentplayer)->prev) {
-            StatsAdd(60, *(int *)chr, 1.0f);
+            statsAdd(60, *(int *)chr, 1.0f);
             chr->combo = getprevcombo(chr);
         }
     }

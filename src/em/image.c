@@ -25,7 +25,7 @@ static unsigned char palettebuffer[1024];
  * @param src Source palette.
  * @param dst Destination palette.
  */
-void MakeCSM1Palette(unsigned int *src, unsigned int *dst) {
+void makeCsm1Palette(unsigned int *src, unsigned int *dst) {
     int i = 0;
     int j;
     /* Swap the middle two groups of eight colors in each block. */
@@ -53,7 +53,7 @@ void MakeCSM1Palette(unsigned int *src, unsigned int *dst) {
  * @return Pointer to the first raw data byte, or the end of the first 32 bytes when fewer lines
  *     are found.
  */
-unsigned char *FindRawData(unsigned char *p) {
+unsigned char *findRawData(unsigned char *p) {
     int n = 0;
     if (p < bigbuffer + 32) {
         do {
@@ -72,11 +72,11 @@ unsigned char *FindRawData(unsigned char *p) {
  *
  * @param filename File name. Not used.
  * @param img Image record to fill.
- * @param fmt Format code from GetFormat, 2 and 4 for plain, 5 for 8 bit paletted, 6 for mipped and
+ * @param fmt Format code from getImageFormat, 2 and 4 for plain, 5 for 8 bit paletted, 6 for mipped and
  *     7 for mipped paletted.
  * @note Quirk: an empty asm statement clobbers saved registers to match the original codegen.
  */
-void OpenXPM(char *filename, Image *img, int fmt) {
+void openXpm(char *filename, Image *img, int fmt) {
 	char kind;
 	int maxval, colors, bytes;
 	unsigned char *raw, *src, *dst;
@@ -113,18 +113,18 @@ void OpenXPM(char *filename, Image *img, int fmt) {
 		bytes = 0;
 	}
 	__asm__("" : : "r"(img) : "$16", "$17", "$18", "$20", "$21", "$22", "$23", "$30");
-	img->pow2w = 1 << PowerOf2(img->w);
-	raw = FindRawData(bigbuffer);
+	img->pow2w = 1 << powerOf2(img->w);
+	raw = findRawData(bigbuffer);
 	if (img->flags & 1) {
 		img->palette = palettebuffer;
 		memset(img->palette, 63, 1024);
-		MakeCSM1Palette((unsigned int *)raw, img->palette);
+		makeCsm1Palette((unsigned int *)raw, img->palette);
 		raw += colors * 4;
 	}
 	img->data = downloadbuffer;
 	if (img->flags & 2) {
-		if (img->w == (1 << PowerOf2(img->w)))
-			PowerOf2(img->h);
+		if (img->w == (1 << powerOf2(img->w)))
+			powerOf2(img->h);
 		src = raw;
 		dst = img->data;
 		for (i = 0; i < img->mipmaps; i++) {
@@ -162,7 +162,7 @@ void OpenXPM(char *filename, Image *img, int fmt) {
  * @param y Row number.
  * @param z Channel number.
  */
-void RGBGetRow(RGBHeader *hdr, unsigned char *dst, int y, int z) {
+void rgbGetRow(RGBHeader *hdr, unsigned char *dst, int y, int z) {
 	if ((hdr->type & 0xff00) == 256) {
 		int idx = y + z * hdr->ysize;
 		unsigned char *src;
@@ -200,7 +200,7 @@ void RGBGetRow(RGBHeader *hdr, unsigned char *dst, int y, int z) {
  * @param img Image record to fill.
  * @note Quirk: exits when allocation fails or the result would exceed 64 KiB.
  */
-void OpenRGB(char *filename, Image *img) {
+void openRgb(char *filename, Image *img) {
 	RGBHeader h;
 	int i, y, z;
 	int x;
@@ -244,14 +244,14 @@ void OpenRGB(char *filename, Image *img) {
 	}
 	img->w = h.xsize;
 	img->h = h.ysize;
-	img->pow2w = 1 << PowerOf2(img->w);
+	img->pow2w = 1 << powerOf2(img->w);
 	p = downloadbuffer;
 	if ((unsigned)img->pow2w * h.ysize * 4 > 65536)
 		exit(1);
 	img->data = p;
 	for (y = 0; y < h.ysize; y++) {
 		for (z = 0; z < h.zsize; z++)
-			RGBGetRow(&h, h.buffers[z + 1], y, z);
+			rgbGetRow(&h, h.buffers[z + 1], y, z);
 		for (x = 0; x < h.xsize; x++) {
 			for (z = 0; z < h.zsize; z++) {
 				int value = h.buffers[z + 1][x];
@@ -281,7 +281,7 @@ void OpenRGB(char *filename, Image *img) {
  * @param hdr Start of the file.
  * @return 1 for SGI, 2 to 7 for the text header formats and 0 when unknown.
  */
-int GetFormat(unsigned short *hdr) {
+int getImageFormat(unsigned short *hdr) {
 	if (*hdr == 474 || *hdr == 0xda01) {
 		return 1;
 	}
@@ -307,13 +307,13 @@ int GetFormat(unsigned short *hdr) {
  * Loads an image file into the scratch buffer and identifies its format.
  *
  * @param filename File name.
- * @return Format code from GetFormat.
+ * @return Format code from getImageFormat.
  */
-int ImageGetDetails(char *filename) {
+int imageGetDetails(char *filename) {
 	bigbuffer = scratchbuffer;
 	downloadbuffer = scratchbuffer + 0x10480;
 	fileLoadTo(filename, bigbuffer, fileSize(filename));
-	return GetFormat((unsigned short *)bigbuffer);
+	return getImageFormat((unsigned short *)bigbuffer);
 }
 
 /**
@@ -322,20 +322,20 @@ int ImageGetDetails(char *filename) {
  * @param filename File name.
  * @param img Image record to fill.
  */
-void ImageLoad(char *filename, Image *img) {
-	int fmt = ImageGetDetails(filename);
+void imageLoad(char *filename, Image *img) {
+	int fmt = imageGetDetails(filename);
 	*(int *)img = 0;
 	img->mipmaps = 1;
 	switch (fmt) {
 		case 1:
-			OpenRGB(filename, img);
+			openRgb(filename, img);
 			break;
 		case 2:
 		case 4:
 		case 5:
 		case 6:
 		case 7:
-			OpenXPM(filename, img, fmt);
+			openXpm(filename, img, fmt);
 			break;
 		case 0:
 		case 3:
@@ -349,13 +349,13 @@ void ImageLoad(char *filename, Image *img) {
  * Copies an image from memory into the scratch buffer and identifies its format.
  *
  * @param data Image data in memory.
- * @return Format code from GetFormat.
+ * @return Format code from getImageFormat.
  */
-int ImageGetDetailsFromMem(void *data) {
+int imageGetDetailsFromMem(void *data) {
 	bigbuffer = scratchbuffer;
 	downloadbuffer = scratchbuffer + 0x10480;
 	bcopy(data, bigbuffer, 0x10480);
-	return GetFormat((unsigned short *)bigbuffer);
+	return getImageFormat((unsigned short *)bigbuffer);
 }
 
 /**
@@ -364,20 +364,20 @@ int ImageGetDetailsFromMem(void *data) {
  * @param data Image data in memory.
  * @param img Image record to fill.
  */
-void ImageLoadFromMem(void *data, Image *img) {
-	int fmt = ImageGetDetailsFromMem(data);
+void imageLoadFromMem(void *data, Image *img) {
+	int fmt = imageGetDetailsFromMem(data);
 	*(int *)img = 0;
 	img->mipmaps = 1;
 	switch (fmt) {
 		case 1:
-			OpenRGB("mem", img);
+			openRgb("mem", img);
 			break;
 		case 2:
 		case 4:
 		case 5:
 		case 6:
 		case 7:
-			OpenXPM("mem", img, fmt);
+			openXpm("mem", img, fmt);
 			break;
 		case 0:
 		case 3:

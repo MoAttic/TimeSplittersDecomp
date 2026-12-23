@@ -51,7 +51,7 @@ typedef struct {
 
 typedef struct {
     unsigned char pad00[680];
-    int pad;
+    int curpad;
     unsigned char pad2ac[2032];
     int active;
     unsigned char padaa0[1904];
@@ -61,7 +61,7 @@ typedef struct {
     unsigned int flags;
     int unused;
     int mask;
-    int pad;
+    int padnum;
 } SpawnPad;
 
 typedef struct {
@@ -125,11 +125,11 @@ typedef struct {
     float height;
     int pad10, options, extref;
     float x, y, z, angle;
-    int pad;
+    int padnum;
 } LvPreB;
 
 typedef struct {
-    int pad00;
+    int create;
     int prop;
     int volume, options;
 } LvPreC;
@@ -141,7 +141,7 @@ typedef struct {
 } LvPreD;
 
 typedef struct {
-    int pad00;
+    int create;
     int prop;
     int flags, owner;
     float pos[3], yaw, origin[3], range, min, max, angle, velocity;

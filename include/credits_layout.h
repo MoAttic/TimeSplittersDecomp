@@ -1,7 +1,7 @@
 #ifndef CREDITS_LAYOUT_H
 #define CREDITS_LAYOUT_H
 
-typedef struct { float s, t, q, pad; } CreditST;
+typedef struct { float s, t, q, w; } CreditST;
 
 typedef struct TunnelData {
     float xyzw[3][12][4][4];

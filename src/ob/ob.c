@@ -1773,7 +1773,7 @@ nextPart: {
                     matrixVecMul(matrix, v + 15);
                 }
             }
-            for (i = 0; i < (signed char)p->pad7[0]; i++)
+            for (i = 0; i < (signed char)p->numpoints; i++)
                 matrixVecMul(matrix, ((float **)p)[18] + 3 * i);
         }
         if (chunk) {
@@ -2156,11 +2156,11 @@ float chrGetScale(int);
 void extractAnimData(ObSkeletonInstance *, Animation *, int, int, Pose *, float);
 void quaternionToMatrix(ObMatrix *, float *);
 void calGlobalMatrices(void *, ObMatrix *, int, int);
-void anim_SetMatrixArray(ObMatrix *);
+void animSetMatrixArray(ObMatrix *);
 void calDoubleFillets(void *, int, float);
 void sceVu0UnitMatrix(ObMatrix *);
-void anim_SetModelview(ObMatrix *, int);
-void anim_PopModelview(void);
+void animSetModelview(ObMatrix *, int);
+void animPopModelview(void);
 
 void relocateParts(ObSkeletonInstance *inst, void *model, int first)
 {
@@ -2199,16 +2199,16 @@ void relocateParts(ObSkeletonInstance *inst, void *model, int first)
     index = 0;
     matrixAlign(obj, scratch, 0, &index);
     calGlobalMatrices(inst, obj->matrices, 0, -1);
-    anim_SetMatrixArray(obj->matrices);
+    animSetMatrixArray(obj->matrices);
     calDoubleFillets(inst, 0, 0.5f);
     sceVu0CopyMatrix(inst->bones->matrices[0], &obj->matrices[inst->bones->matrixToPart[11]]);
     sceVu0CopyMatrix(inst->bones->matrices[1], &obj->matrices[inst->bones->matrixToPart[2]]);
     sceVu0UnitMatrix(&identity);
-    anim_SetModelview(&identity, 1);
-    *(float *)&inst->bones->pad04 = obj->matrices[0].value[3][1];
+    animSetModelview(&identity, 1);
+    *(float *)&inst->bones->rootY = obj->matrices[0].value[3][1];
     if (!first)
         partRelocate((ObModel **)inst, 0);
-    anim_PopModelview();
+    animPopModelview();
 }
 
 __asm__(".include \"asm/data/ob/ob.c.0/rodata.009a_00a0.s\"");
@@ -2256,8 +2256,8 @@ loop:
 void sceVu0TransposeMatrix(float *dst, float *src);
 void matrixVecRotAligned(float *m, float *v);
 void matrixVecRot(float *m, float *v);
-void anim_LoadMatrix(int matrix);
-float *anim_GetModelview(void);
+void animLoadMatrix(int matrix);
+float *animGetModelview(void);
 
 void transformPart(ObModel **ob, ObPart *p, int flag)
 {
@@ -2288,16 +2288,16 @@ void transformPart(ObModel **ob, ObPart *p, int flag)
         a = parts + p->parent;
         b = parts + p->child;
         if (a->matrix >= 0) {
-            anim_LoadMatrix(a->matrix);
-            sceVu0CopyMatrix((ObMatrix *)parent, (ObMatrix *)anim_GetModelview());
+            animLoadMatrix(a->matrix);
+            sceVu0CopyMatrix((ObMatrix *)parent, (ObMatrix *)animGetModelview());
         }
         if (b->matrix >= 0) {
-            anim_LoadMatrix(b->matrix);
-            sceVu0CopyMatrix((ObMatrix *)child, (ObMatrix *)anim_GetModelview());
+            animLoadMatrix(b->matrix);
+            sceVu0CopyMatrix((ObMatrix *)child, (ObMatrix *)animGetModelview());
         }
         if (p->matrix >= 0) {
-            anim_LoadMatrix(p->matrix);
-            sceVu0CopyMatrix((ObMatrix *)local, (ObMatrix *)anim_GetModelview());
+            animLoadMatrix(p->matrix);
+            sceVu0CopyMatrix((ObMatrix *)local, (ObMatrix *)animGetModelview());
         }
         for (; e->last >= 0; e++) {
             float *v = g->verts + e->start * 3;
@@ -2334,8 +2334,8 @@ void transformPart(ObModel **ob, ObPart *p, int flag)
             }
         }
     } else {
-        anim_LoadMatrix(p->matrix);
-        sceVu0CopyMatrix((ObMatrix *)local, (ObMatrix *)anim_GetModelview());
+        animLoadMatrix(p->matrix);
+        sceVu0CopyMatrix((ObMatrix *)local, (ObMatrix *)animGetModelview());
         for (; e->last >= 0; e++) {
             float *v = g->verts + e->start * 3;
             float *n = 0;
@@ -2443,7 +2443,7 @@ void matrixRotZXY(ObMatrix *, float, float, float);
 void matrixRotY(ObMatrix *, float);
 void sceVu0InversMatrix(ObMatrix *, ObMatrix *);
 void matrixVecMulAligned(ObMatrix *, float *);
-int HitTestLineBox(float *, float *, float *, float *, float *, float *);
+int hitTestLineBox(float *, float *, float *, float *, float *, float *);
 int hittestLinePoly(float *, float *, float (*)[3], unsigned char *, int, float *, float *, float *);
 
 #define OB_COPY(d,s) ((d)[0]=(s)[0], (d)[1]=(s)[1], (d)[2]=(s)[2])
@@ -2533,7 +2533,7 @@ int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *h
             int k;
             if (!ray && (OB_OUTSIDE(0) || OB_OUTSIDE(1) || OB_OUTSIDE(2)))
                 continue;
-            if (!HitTestLineBox(origin, delta, box->bounds.min, box->bounds.max, 0, 0))
+            if (!hitTestLineBox(origin, delta, box->bounds.min, box->bounds.max, 0, 0))
                 continue;
             for (k = 0; k < box->index; k++) {
                 ObPolygon *poly = &box->polys[k];

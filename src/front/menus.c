@@ -76,15 +76,15 @@ extern void textOutline(int x, int y, const char *str, unsigned int col1, unsign
  *
  * @param b MenusBox of the item.
  */
-void std_drawmenuitemtext(MenusBox *b) {
+void stdDrawmenuitemtext(MenusBox *b) {
 	MenusMenuItem *it = (MenusMenuItem *)b->unk10;
 	int old = textSelect((it->flags & 0x100) ? menuitem_bigfont : menuitem_normalfont);
 	int pos[2];
 	int x;
 	unsigned int fg;
 	unsigned int bg;
-	pos[1] = window.pad0[5] + (unsigned short)b->y;
-	x = window.pad0[0] + (unsigned short)b->x;
+	pos[1] = window.y0 + (unsigned short)b->y;
+	x = window.x0 + (unsigned short)b->x;
 	if (it->flags & 0x80) {
 		fg = 0x80802880;
 		bg = 0x20200a80;
@@ -119,11 +119,11 @@ extern void dlFillRectangle(int, int, int, int, unsigned int);
  * @param max Largest value.
  * @param enabled Non zero when the slider can be changed.
  */
-void draw_slider(int x, int y, int value, int max, int enabled)
+void drawSlider(int x, int y, int value, int max, int enabled)
 {
-	int width = window.pad0[3] * 0.4f;
-	int height = window.pad0[8] * 0.03f;
-	register int portion __asm__("$16") = (value * 0.4f / max) * window.pad0[3];
+	int width = window.w * 0.4f;
+	int height = window.h * 0.03f;
+	register int portion __asm__("$16") = (value * 0.4f / max) * window.w;
 	int right = x + width - 1;
 	int bottom = y + height - 1;
 	int split = x + portion;
@@ -159,7 +159,7 @@ extern int textWidth(char *s);
  *
  * @param arg MenusBox of the item.
  */
-void draw_menuitem(void *arg) {
+void drawMenuitem(void *arg) {
 	MenusBox *b = arg;
 	MenusMenuItem *it = (MenusMenuItem *)b->unk10;
 #ifdef VERSION_US_1_1
@@ -175,11 +175,11 @@ void draw_menuitem(void *arg) {
 	unsigned int bg;
 
 	if (it->flags & 0x200) return;
-	if (b->unk14) std_drawmenuitemtext(b);
+	if (b->unk14) stdDrawmenuitemtext(b);
 	if (!(it->flags & 4)) return;
 	var = it->data;
 	if (it->flags & 8) {
-		draw_slider((unsigned short)b->x, (unsigned short)b->y + 14,
+		drawSlider((unsigned short)b->x, (unsigned short)b->y + 14,
 			var->value - var->min, var->max - var->min, !(it->flags & 0x40));
 		return;
 	}
@@ -191,19 +191,19 @@ void draw_menuitem(void *arg) {
 	if (!var->right) {
 		right = (unsigned short)b->x;
 		if (it->flags & 0x100)
-			right += (window.pad0[3] < 500 ? 320 : 448) + window.pad0[0];
+			right += (window.w < 500 ? 320 : 448) + window.x0;
 		else
-			right += (window.pad0[3] < 500 ? 256 : 384) + window.pad0[0];
+			right += (window.w < 500 ? 256 : 384) + window.x0;
 	} else {
 		right = var->right;
 		
 	}
 	x = right;
-	y = window.pad0[5] + (unsigned short)b->y;
+	y = window.y0 + (unsigned short)b->y;
 	textOutline(x - textWidth(str), y, str, fg, bg);
 	if (!(it->flags & 0x40)) {
 		int found = 0;
-		y = window.pad0[5] + (unsigned short)b->y + ((it->flags & 0x100) ? 4 : 2);
+		y = window.y0 + (unsigned short)b->y + ((it->flags & 0x100) ? 4 : 2);
 		if (!var->leftOffset) {
 			int width = 8;
 			if (var->choices) {
@@ -255,7 +255,7 @@ extern char **languages[];
  * @param x Left origin.
  * @param margins Receives the smallest and largest edge.
  */
-void std_menugetmargins(MenusMenuItem *it, int n, short x, short *margins) {
+void stdMenugetmargins(MenusMenuItem *it, int n, short x, short *margins) {
 	int i;
 	int xx = x;
 	margins[0] = 32767;
@@ -299,7 +299,7 @@ extern void textSize(int *w, int *h, char *s);
  * @param p Layout cursor, advanced past the item.
  * @param it Item to place.
  */
-void std_menuitemmake(MenusBox *b, short *p, MenusMenuItem *it) {
+void stdMenuitemmake(MenusBox *b, short *p, MenusMenuItem *it) {
 	int x;
 	int y = p[1];
 	int sz[2];
@@ -331,9 +331,9 @@ void std_menuitemmake(MenusBox *b, short *p, MenusMenuItem *it) {
 		sz[0] += 32;
 	}
 	if (it->flags & 0x10) {
-		x = (window.pad0[3] - sz[0]) / 2 + p[0];
+		x = (window.w - sz[0]) / 2 + p[0];
 	}
-	makebox(b, x, y, sz[0], sz[1], it->id, 0, draw_menuitem);
+	makebox(b, x, y, sz[0], sz[1], it->id, 0, drawMenuitem);
 	b->unk10 = (int)it;
 #ifdef VERSION_US_1_1
 	b->unk14 = (int)MENU_ITEXT(it);
@@ -352,7 +352,7 @@ void std_menuitemmake(MenusBox *b, short *p, MenusMenuItem *it) {
  * @param menu List to lay out.
  * @return Number of boxes used.
  */
-int std_menulistmake(MenusBox *start, MenuList *menu)
+int stdMenulistmake(MenusBox *start, MenuList *menu)
 {
 	MenusBox *b = start;
 	MenuList *list = menu;
@@ -373,7 +373,7 @@ int std_menulistmake(MenusBox *start, MenuList *menu)
 	it = (MenusMenuItem *)((char *)it + advance);
 	for (; i < first[front->index] + list->unk02[0] && i < list->numitems; i++, b++, it++) {
 		pos[0] = ((short)list->unk02[1] + (short)it->unk00[2]) >> window.xshift;
-		std_menuitemmake(b, pos, it);
+		stdMenuitemmake(b, pos, it);
 		pos[1] += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) - 1;
 	}
 	return b - boxes;
@@ -396,7 +396,7 @@ extern int textSelect(int font);
  * @param m MenusMenu to lay out.
  * @return Number of boxes used.
  */
-int std_menumake(MenusBox *b, MenusMenu *m) {
+int stdMenumake(MenusBox *b, MenusMenu *m) {
 	MenusBox *boxes = b;
 	int i;
 	short pos[2];
@@ -404,7 +404,7 @@ int std_menumake(MenusBox *b, MenusMenu *m) {
 	MenusMenuItem *it = m->items;
 	for (i = 0; i < m->numitems; i++, it++) {
 		if (it->flags & 2) {
-			b += std_menulistmake(b, (MenuList *)it->data);
+			b += stdMenulistmake(b, (MenuList *)it->data);
 			continue;
 		}
 		if (it->flags & 0x100) {
@@ -416,7 +416,7 @@ int std_menumake(MenusBox *b, MenusMenu *m) {
 		} else {
 			pos[1] += (((short)it->unk00[3] - 2) >> window.yshift) + ((fontflags & 1) ? (curfont->h >> 1) : curfont->h);
 		}
-		std_menuitemmake(b, pos, it);
+		stdMenuitemmake(b, pos, it);
 		b++;
 		if (it->flags & 8) {
 			pos[1] += (fontflags & 1) ? (curfont->h >> 1) : curfont->h;
@@ -553,7 +553,7 @@ void gvSetValue(MenuVariable *var, int value);
  * @param p MenusPage being ticked.
  * @param m MenusMenu of the page.
  */
-void std_menutick(MenusPage *p, MenusMenu *m) {
+void stdMenutick(MenusPage *p, MenusMenu *m) {
 	MenusMenuItem *it;
 	MenuList *list;
 	int i;

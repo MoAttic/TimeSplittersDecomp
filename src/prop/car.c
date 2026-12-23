@@ -888,9 +888,9 @@ void carPropTick(CarObject *p) {
         break;
     }
     }
-    n = findpadslinked2pad(data->pad, &pads[1], 19);
-    pads[0] = data->pad;
-    data->pad = closestpadinlist(p->pos, n + 1, pads);
+    n = findpadslinked2pad(data->curpad, &pads[1], 19);
+    pads[0] = data->curpad;
+    data->curpad = closestpadinlist(p->pos, n + 1, pads);
 }
 __asm__(".purgem sqrt.s");
 __asm__(".include \"asm/data/prop/car.c.0/lit4.007c_0084.s\"");

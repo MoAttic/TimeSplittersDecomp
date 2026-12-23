@@ -901,7 +901,7 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
         spawn = list[choice];
         pad = padNumFromExtref(spawn->extref);
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            if (chrinfo[i].active && chrinfo[i].pad == pad) {
+            if (chrinfo[i].active && chrinfo[i].curpad == pad) {
                 choice++;
                 if (choice == count) {
                     choice = 0;
@@ -966,15 +966,15 @@ int lvGetRandomPad(int chr, int input) {
         return newrnd() % numpads;
     first = choice = newrnd() % count;
     do {
-        pad = setup->pads[list[choice]].pad;
+        pad = setup->pads[list[choice]].padnum;
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            if (chr != (int)&chrinfo[i] && chrinfo[i].pad == pad) {
+            if (chr != (int)&chrinfo[i] && chrinfo[i].curpad == pad) {
                 if (++choice == count)
                     choice = 0;
                 pad = -1;
                 if (choice == first) {
                     choice = newrnd() % count;
-                    return setup->pads[list[choice]].pad;
+                    return setup->pads[list[choice]].padnum;
                 }
                 break;
             }
@@ -1098,7 +1098,7 @@ int lvGetPseudoRandomPadExtref(int flags) {
         for (i = 0; i < n; i++) {
             float d[4], e[4], dist, scale;
             int off = (i & 1) ? i : -i;
-            int index = chrinfo[0].pad + off;
+            int index = chrinfo[0].curpad + off;
             if (index >= numpads)
                 index -= numpads;
             if (index < 0)
@@ -1151,7 +1151,7 @@ int lvGetPseudoRandomPadExtref(int flags) {
         for (i = 0; i < n; i++) {
             float d[4], e[4], dist, scale;
             int off = (i & 1) ? i : -i;
-            int index = chrinfo[1].pad + off;
+            int index = chrinfo[1].curpad + off;
             if (index >= numpads)
                 index -= numpads;
             if (index < 0)
@@ -1456,18 +1456,18 @@ void lvLevelSetup(void) {
                     }
                     switch (p->type) {
                     case 2:
-                        enemyAddToWeaponList(obj, p->pad);
+                        enemyAddToWeaponList(obj, p->padnum);
                         break;
                     case 4:
                     case 8:
-                        enemyAddToHealthList(obj, p->pad);
+                        enemyAddToHealthList(obj, p->padnum);
                         break;
                     case 16:
-                        enemyAddToDropList(obj, p->pad);
+                        enemyAddToDropList(obj, p->padnum);
                         break;
                     case 1:
                         if (curgameparms[18] != 5)
-                            enemyAddToBagList(obj, p->pad);
+                            enemyAddToBagList(obj, p->padnum);
                         break;
                     }
                     if ((unsigned)(-6 - p->prop) < 4 && curgameparms[18] == 2) {
@@ -1491,7 +1491,7 @@ void lvLevelSetup(void) {
         }
         for (i = 0; i < setup->numc; i++) {
             LvPreC *p = &setup->c[i];
-            if (lvCheckCreateFlags(p->pad00))
+            if (lvCheckCreateFlags(p->create))
                 doorNewInVolume(p->prop, p->volume, p->options);
         }
         if (lvlevelnum != 27 || curgameparms[18] == 7) {
@@ -1507,7 +1507,7 @@ void lvLevelSetup(void) {
         }
         for (i = 0; i < setup->nume; i++) {
             LvPreE *p = &setup->e[i];
-            if (lvCheckCreateFlags(p->pad00)) {
+            if (lvCheckCreateFlags(p->create)) {
                 remotePropNew(p->prop, p->pos, p->yaw, p->origin, p->range, p->flags, p->min, p->max,
                               p->angle, p->velocity, p->owner, 0);
             }

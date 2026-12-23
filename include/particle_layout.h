@@ -266,7 +266,7 @@ typedef struct {
     unsigned int colour[80][4];
     float velocity[80][3], rotation[80][3], spin[80][3];
     float age[80];
-    int texture, pad, count, program;
+    int texture, mode, count, program;
 } GlassData;
 
 typedef struct { float v[80][4][4]; } GlassQuads;

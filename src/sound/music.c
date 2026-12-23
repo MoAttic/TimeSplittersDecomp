@@ -2,8 +2,8 @@
 #include "../../include/music_layout.h"
 #include "../../include/front_mpg.h"
 #include "../../include/lv.h"
-extern int stream_RPC(int cmd, int arg);
-extern int stream_RPCinit(void);
+extern int streamRpc(int cmd, int arg);
+extern int streamRpcInit(void);
 #include "../../include/sprintf.h"
 extern MusicGameVar gv_playmusic;
 
@@ -60,7 +60,7 @@ static void musicOpen(int tune)
 {
 	if (tune) {
 		sprintf(streamFilename, "cdrom0:\\MUSIC\\%d.MSC;1", tune + 1000);
-		stream_RPC(0x8020, (int)streamFilename);
+		streamRpc(0x8020, (int)streamFilename);
 		musicopened = 1;
 	}
 }
@@ -72,7 +72,7 @@ static void musicClose(void)
 {
 	if (musicopened) {
 		musicopened = 0;
-		stream_RPC(48, 0);
+		streamRpc(48, 0);
 	}
 	tunenum = 0;
 }
@@ -95,9 +95,9 @@ static int musicGetState(void)
 static void musicStart(void)
 {
 	if (musicstate == 1) {
-		stream_RPC(0x8060, 0);
+		streamRpc(0x8060, 0);
 	} else {
-		stream_RPC(0x8050, 0);
+		streamRpc(0x8050, 0);
 	}
 	musicstate = 2;
 }
@@ -107,8 +107,8 @@ static void musicStart(void)
  */
 static void musicStop(void)
 {
-	if (stream_RPC(0x80e0, 0) == 20480) {
-		stream_RPC(0x8070, 0);
+	if (streamRpc(0x80e0, 0) == 20480) {
+		streamRpc(0x8070, 0);
 		musicstate = 1;
 	}
 }
@@ -127,7 +127,7 @@ void musicPrintState(void)
  */
 int musicDefinitelyStopped(void)
 {
-	return stream_RPC(0x80e0, 0) == 0;
+	return streamRpc(0x80e0, 0) == 0;
 }
 
 /**
@@ -135,8 +135,8 @@ int musicDefinitelyStopped(void)
  */
 static void musicStopClose(void)
 {
-	if (stream_RPC(0x80e0, 0) == 20480) {
-		stream_RPC(0x80f0, 0);
+	if (streamRpc(0x80e0, 0) == 20480) {
+		streamRpc(0x80f0, 0);
 		musicstate = 0;
 	}
 	musicopened = 0;
@@ -151,7 +151,7 @@ static void musicStopClose(void)
  */
 void musicSetVol(int vol, int immediate)
 {
-	stream_RPC(immediate ? 192 : 176, (vol << 16) | vol);
+	streamRpc(immediate ? 192 : 176, (vol << 16) | vol);
 }
 
 /**
@@ -174,9 +174,9 @@ void musicSetFrontEndVolume(void)
  */
 void musicMake(void)
 {
-	if (stream_RPCinit() >= 0) {
-		stream_RPC(32752, 0);
-		stream_RPC(0x8000, 0x60000);
+	if (streamRpcInit() >= 0) {
+		streamRpc(32752, 0);
+		streamRpc(0x8000, 0x60000);
 	}
 }
 
@@ -191,8 +191,8 @@ void musicRestart(void)
 	}
 	if (tunenum) {
 		musicOpen(tunenum);
-		stream_RPC(128, 0);
-		stream_RPC(129, 1);
+		streamRpc(128, 0);
+		streamRpc(129, 1);
 		musicSetFrontEndVolume();
 		musicStart();
 	}

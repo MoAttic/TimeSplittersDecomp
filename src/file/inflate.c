@@ -4,7 +4,7 @@
 extern unsigned char scratchbuffer[];
 
 struct huft;
-extern int huft_build(unsigned int *, unsigned int, unsigned int, unsigned short *, unsigned short *, struct huft **, int *);
+extern int huftBuild(unsigned int *, unsigned int, unsigned int, unsigned short *, unsigned short *, struct huft **, int *);
 
 
 
@@ -74,7 +74,7 @@ __asm__(
  * @param size Number of bytes.
  * @return The block.
  */
-void *AllocMem(unsigned int size)
+void *allocMem(unsigned int size)
 {
 	unsigned int ptr = spadalloc;
 	unsigned int next = ptr + ((size + 3) & 0xfffffffcU);
@@ -88,7 +88,7 @@ void *AllocMem(unsigned int size)
 /**
  * Frees all scratchpad memory used by the inflater.
  */
-void AllocReset(void)
+void allocReset(void)
 {
 	spadalloc = 0x70000000;
 }
@@ -103,7 +103,7 @@ struct huft {
 };
 #define NEEDBITS(n) while (k < (n)) { if ((unsigned int)inptr < insize) { b |= (unsigned int)inbuf[inptr++] << k; } else { b |= ~0U << k; } k += 8; }
 #define DUMPBITS(n) { b >>= (n); k -= (n); }
-void FlushOut(void);
+void flushOut(void);
 
 
 extern void *memset(void *s, int c, unsigned int n);
@@ -119,7 +119,7 @@ extern void *memset(void *s, int c, unsigned int n);
  * @param m Lookup bits, updated to the value used.
  * @return 0 on success, 1 for an incomplete set and 2 for a bad one.
  */
-int huft_build(unsigned int *b, unsigned int n, unsigned int s, unsigned short *d, unsigned short *e, struct huft **t, int *m)
+int huftBuild(unsigned int *b, unsigned int n, unsigned int s, unsigned short *d, unsigned short *e, struct huft **t, int *m)
 {
 	unsigned int a;
 	unsigned int c[17];
@@ -217,7 +217,7 @@ int huft_build(unsigned int *b, unsigned int n, unsigned int s, unsigned short *
 				}
 				z = 1 << j;
 
-				if ((q = (struct huft *)AllocMem((z + 1) * sizeof(struct huft))) == (struct huft *)0) {
+				if ((q = (struct huft *)allocMem((z + 1) * sizeof(struct huft))) == (struct huft *)0) {
 					return 3;
 				}
 				*t = q + 1;
@@ -273,7 +273,7 @@ int huft_build(unsigned int *b, unsigned int n, unsigned int s, unsigned short *
  * @param bd Bits looked up in the distance table.
  * @return 0 on success.
  */
-int inflate_codes(void *tlp, void *tdp, int bl, int bd)
+int inflateCodes(void *tlp, void *tdp, int bl, int bd)
 {
 	unsigned int e;
 	unsigned int n, d;
@@ -307,7 +307,7 @@ int inflate_codes(void *tlp, void *tdp, int bl, int bd)
 			slide[w++] = (unsigned char)t->v.n;
 			if (w == 0x8000) {
 				outcnt = w;
-				FlushOut();
+				flushOut();
 				w = 0;
 			}
 		} else {
@@ -345,7 +345,7 @@ int inflate_codes(void *tlp, void *tdp, int bl, int bd)
 				}
 				if (w == 0x8000) {
 					outcnt = w;
-					FlushOut();
+					flushOut();
 					w = 0;
 				}
 			} while (n);
@@ -356,14 +356,14 @@ int inflate_codes(void *tlp, void *tdp, int bl, int bd)
 	bk = k;
 	return 0;
 }
-void FlushOut(void);
+void flushOut(void);
 
 /**
  * Copies a stored block without compression.
  *
  * @return 0 on success.
  */
-int inflate_stored(void)
+int inflateStored(void)
 {
 	unsigned int out = outcnt;
 	unsigned int bits = bk;
@@ -411,7 +411,7 @@ int inflate_stored(void)
 		slide[out++] = buffer;
 		if (out == 0x8000) {
 			outcnt = out;
-			FlushOut();
+			flushOut();
 			out = 0;
 		}
 		buffer >>= 8;
@@ -428,7 +428,7 @@ int inflate_stored(void)
  *
  * @return 0 on success.
  */
-int inflate_fixed(void)
+int inflateFixed(void)
 {
 	unsigned int lengths[288];
 	struct huft *literalTable;
@@ -451,7 +451,7 @@ int inflate_fixed(void)
 		lengths[i] = 8;
 	}
 	literalBits = 7;
-	status = huft_build(lengths, 288, 257, cplens, cplext, &literalTable, &literalBits);
+	status = huftBuild(lengths, 288, 257, cplens, cplext, &literalTable, &literalBits);
 	if (status != 0) {
 		return status;
 	}
@@ -459,11 +459,11 @@ int inflate_fixed(void)
 		lengths[status] = 5;
 	}
 	distanceBits = 5;
-	status = huft_build(lengths, 30, 0, cpdist, cpdext, &distanceTable, &distanceBits);
+	status = huftBuild(lengths, 30, 0, cpdist, cpdext, &distanceTable, &distanceBits);
 	if (status >= 2) {
 		return status;
 	}
-	return inflate_codes(literalTable, distanceTable, literalBits, distanceBits) != 0;
+	return inflateCodes(literalTable, distanceTable, literalBits, distanceBits) != 0;
 }
 
 /**
@@ -471,7 +471,7 @@ int inflate_fixed(void)
  *
  * @return 0 on success.
  */
-int inflate_dynamic(void)
+int inflateDynamic(void)
 {
 	int i;
 	unsigned int j;
@@ -512,7 +512,7 @@ int inflate_dynamic(void)
 		ll[border[j]] = 0;
 	}
 	bl = 7;
-	if ((i = huft_build(ll, 19, 19, 0, 0, &tl, &bl)) != 0) {
+	if ((i = huftBuild(ll, 19, 19, 0, 0, &tl, &bl)) != 0) {
 		return i;
 	}
 	n = nl + nd;
@@ -562,7 +562,7 @@ int inflate_dynamic(void)
 	bb = b;
 	bk = k;
 	bl = lbits;
-	if ((i = huft_build(ll, nl, 257, cplens, cplext, &tl, &bl)) != 0) {
+	if ((i = huftBuild(ll, nl, 257, cplens, cplext, &tl, &bl)) != 0) {
 		if (i == 1) {
 			exit(1);
 		} else {
@@ -570,14 +570,14 @@ int inflate_dynamic(void)
 		}
 	}
 	bd = dbits;
-	if ((i = huft_build(ll + nl, nd, 0, cpdist, cpdext, &td, &bd)) != 0) {
+	if ((i = huftBuild(ll + nl, nd, 0, cpdist, cpdext, &td, &bd)) != 0) {
 		if (i == 1) {
 			exit(1);
 		} else {
 			return i;
 		}
 	}
-	return inflate_codes(tl, td, bl, bd) != 0;
+	return inflateCodes(tl, td, bl, bd) != 0;
 }
 
 /**
@@ -586,7 +586,7 @@ int inflate_dynamic(void)
  * @param last Receives the last block flag.
  * @return 0 on success.
  */
-int inflate_block(int *last)
+int inflateBlock(int *last)
 {
 	unsigned int bits = bk;
 	unsigned int buffer = bb;
@@ -617,16 +617,16 @@ int inflate_block(int *last)
 	buffer >>= 2;
 	bk = bits;
 	bb = buffer;
-	AllocReset();
+	allocReset();
 
 	if (type == 2) {
-		return inflate_dynamic();
+		return inflateDynamic();
 	}
 	if (type == 0) {
-		return inflate_stored();
+		return inflateStored();
 	}
 	if (type == 1) {
-		return inflate_fixed();
+		return inflateFixed();
 	}
 	exit(1);
 	return 0;
@@ -635,7 +635,7 @@ int inflate_block(int *last)
 /**
  * Copies the sliding window to the output buffer and empties it.
  */
-void FlushOut(void)
+void flushOut(void)
 {
 	if (outcnt != 0) {
 		memcpy(bufferout + bytes_out, slide, outcnt);
@@ -649,7 +649,7 @@ void FlushOut(void)
 /**
  * Reads and checks the gzip header. Quirk: exits when the magic bytes are wrong.
  */
-void GetHeader(void)
+void getHeader(void)
 {
 	unsigned char magic[2];
 	unsigned char flags;
@@ -700,14 +700,14 @@ void GetHeader(void)
  *
  * @return 0 on success.
  */
-int Inflate(void)
+int inflateData(void)
 {
 	int e;
 	outcnt = 0;
 	bk = 0;
 	bb = 0;
 	do {
-		if (inflate_block(&e) != 0) {
+		if (inflateBlock(&e) != 0) {
 			exit(1);
 		}
 	} while (!e);
@@ -715,7 +715,7 @@ int Inflate(void)
 		bk -= 8;
 		inptr--;
 	}
-	FlushOut();
+	flushOut();
 	return 0;
 }
 
@@ -736,7 +736,7 @@ int fileInflate(unsigned char *in, int len, unsigned char *out)
 	bytes_out = 0;
 	outcnt = 0;
 	inptr = 0;
-	GetHeader();
-	Inflate();
+	getHeader();
+	inflateData();
 	return bytes_out;
 }

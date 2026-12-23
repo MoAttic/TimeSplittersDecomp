@@ -8,8 +8,8 @@ int mmGetTuneNum(void);
 void mmSetTuneNum(int tune);
 void mmStartMessage(unsigned char *msg, int colour, int (*func)(void));
 void mmStartMainMenu(void);
-void padact_pageDraw(EditorPage *page);
-void padact_pageTick(EditorPage *page);
+void padactPageDraw(EditorPage *page);
+void padactPageTick(EditorPage *page);
 
 extern StartLabel disp_padactstart[];
 extern u8 disptunenums[];

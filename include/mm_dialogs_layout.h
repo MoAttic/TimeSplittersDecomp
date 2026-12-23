@@ -73,7 +73,7 @@ typedef struct {
 } CursorBox;
 
 typedef struct {
-    int *pad;
+    int *padrec;
     void *prop;
     int state;
     float pos[3];

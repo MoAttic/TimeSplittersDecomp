@@ -28,7 +28,7 @@ int bgLineTest(int room, SpecialFxVector *start, SpecialFxVector *end, int type,
     float *distance, float *normal, int index, int flags, int, int);
 void specialfxTimeSplitterHandsGfx(int idx);
 void *bgGetWalls(int room);
-float DistFromWallSq(SpecialFxVector *pos, void *wall, int, float, float);
+float distFromWallSq(SpecialFxVector *pos, void *wall, int, float, float);
 void specialfxTimeSplitterRadiusGfx(int idx);
 
 __asm__(".include \"asm/data/fx/specialfx.c.0/data.s\"");
@@ -1592,7 +1592,7 @@ float specialfxCalcDistSqFromWall(SpecialFxVector *pos, int room) {
         w = *walls;
         p = walls + 1;
         while (w) {
-            d = DistFromWallSq(pos, w, 0, 1.2f, 4.0f);
+            d = distFromWallSq(pos, w, 0, 1.2f, 4.0f);
             if (d < best) {
                 best = d;
             }
@@ -1645,7 +1645,7 @@ int specialfxIsSpace(int type, SpecialFxVector *position, int room) {
     wall = walls[0];
     i = 1;
     while (wall) {
-        float d = DistFromWallSq(position, wall, 0, 1.2f, 4.0f);
+        float d = distFromWallSq(position, wall, 0, 1.2f, 4.0f);
         if (d < dist) dist = d;
         wall = walls[i++];
     }

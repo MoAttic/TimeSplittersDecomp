@@ -12,7 +12,7 @@ typedef struct {
 typedef struct {
     int pad0;
     u32 file;
-    u16 pad8[7];
+    u16 attack, decay, sustainRate, sustainLevel, release, pitch, rangeScale;
     u16 flags;
     u32 unk18;
     u32 data;
@@ -30,7 +30,7 @@ typedef struct {
 typedef struct {
 	int pad0;
 	u32 file;
-	u16 pad8[7];
+	u16 attack, decay, sustainRate, sustainLevel, release, pitch, rangeScale;
 	u16 flags;
 	u32 unk18;
 	void * data;

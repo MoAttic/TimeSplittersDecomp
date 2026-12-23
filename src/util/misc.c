@@ -23,7 +23,7 @@ char *vafmt(char *fmt, ...)
  * @param n Value to fit.
  * @return The exponent.
  */
-int PowerOf2(int n)
+int powerOf2(int n)
 {
 	int r = 0;
 

@@ -29,7 +29,7 @@ extern Skeleton skeletons[];
 
 extern int *currentplayer;
 void *memAlloc(int size, int align);
-void anim_SetModelview(void *mtx, int mode);
+void animSetModelview(void *mtx, int mode);
 void sceVu0UnitMatrix(float *m);
 
 __asm__(".include \"asm/data/anim/anim.c.0/data.s\"");
@@ -737,16 +737,16 @@ void extractAnimRootData(EarOb *ob, int anim, float *outx, float *outz, float *f
  *
  * @param idx Index into the matrix array, 64 bytes each.
  */
-void anim_LoadMatrix(int idx) {
-    anim_SetModelview((char *)animMTXarray + (idx << 6), 2);
+void animLoadMatrix(int idx) {
+    animSetModelview((char *)animMTXarray + (idx << 6), 2);
 }
 
 /**
- * Sets the matrix array that anim_LoadMatrix reads.
+ * Sets the matrix array that animLoadMatrix reads.
  *
  * @param arr Array of 4 by 4 matrices.
  */
-void anim_SetMatrixArray(void *arr) {
+void animSetMatrixArray(void *arr) {
     animMTXarray = arr;
 }
 
@@ -757,7 +757,7 @@ void anim_SetMatrixArray(void *arr) {
  * @param mtx Matrix to apply.
  * @param mode Combination of the push and multiply bits.
  */
-void anim_SetModelview(void *mtx, int mode) {
+void animSetModelview(void *mtx, int mode) {
     int pos = animMTX_stackpos;
     if (mode & 2) {
         if (mode & 1) {
@@ -781,7 +781,7 @@ void anim_SetModelview(void *mtx, int mode) {
 /**
  * Pops one level of the modelview stack and clears the offset.
  */
-void anim_PopModelview(void) {
+void animPopModelview(void) {
     animMTX_stackpos--;
     animMTX_offset = 0;
 }
@@ -791,7 +791,7 @@ void anim_PopModelview(void) {
  *
  * @return The current modelview matrix.
  */
-float *anim_GetModelview(void) {
+float *animGetModelview(void) {
     return animMTX[animMTX_stackpos + animMTX_offset];
 }
 /**

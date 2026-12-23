@@ -285,7 +285,7 @@ float sqrtf(float x);
  * @param limit Squared distance limit.
  * @return The squared distance.
  */
-float DistFromWallSq(float *pos, float *wall, float height, float *normal, float limit) {
+float distFromWallSq(float *pos, float *wall, float height, float *normal, float limit) {
     float delta[2], edge[2];
     float dot, lengthSq, distSq;
 
@@ -334,7 +334,7 @@ float hittestMoveCircleToLine(float x, float z, float r, float dx, float dz,
  * @param distance Receives the squared distance.
  * @param nearest Receives the nearest point.
  */
-void MoveTestWall(float **walls, int mask, float *bounds, float *pos, float radius, float height,
+void moveTestWall(float **walls, int mask, float *bounds, float *pos, float radius, float height,
                   float *move, float *fraction, float *normal,
                   float *distance, float *nearest) {
     float hit[2], close[2], box[6];
@@ -365,7 +365,7 @@ void MoveTestWall(float **walls, int mask, float *bounds, float *pos, float radi
                     box[1] < pos[1] + height && pos[1] < box[4] &&
                     box[2] < pos[2] + radius && pos[2] - radius < box[5]) {
                     float n[2];
-                    float d = DistFromWallSq(pos, wall, height, n, limit);
+                    float d = distFromWallSq(pos, wall, height, n, limit);
                     if (d < limit) {
                         limit = d;
                         close[0] = n[0];
@@ -380,7 +380,7 @@ void MoveTestWall(float **walls, int mask, float *bounds, float *pos, float radi
                                                   wall[1], wall[3], wall[5], wall[7], n);
                 if (t > 1.0f) {
                     float m[2];
-                    float d = DistFromWallSq(pos, wall, height, m, limit);
+                    float d = distFromWallSq(pos, wall, height, m, limit);
                     if (d < limit) {
                         limit = d;
                         close[0] = m[0];
@@ -388,7 +388,7 @@ void MoveTestWall(float **walls, int mask, float *bounds, float *pos, float radi
                     }
                 } else if (t < best) {
                     float m[2];
-                    float d = DistFromWallSq(pos, wall, height, m, limit);
+                    float d = distFromWallSq(pos, wall, height, m, limit);
                     best = t;
                     hit[0] = n[0];
                     hit[1] = n[1];
@@ -471,7 +471,7 @@ int moveTest(int id, float *from, float *to, float height, float radius, float *
         count = bgWallBBIntersection(bounds, rooms, 20);
         for (i = 0; i < count; i++) {
             float **walls = bgGetWalls(rooms[i]);
-            MoveTestWall(walls, roomprops[rooms[i]]->def->numfloors, bounds, from, radius, height, move, &wt, wn, &wd, wc);
+            moveTestWall(walls, roomprops[rooms[i]]->def->numfloors, bounds, from, radius, height, move, &wt, wn, &wd, wc);
             if (wd < distance) {
                 distance = wd;
                 close[0] = wc[0];

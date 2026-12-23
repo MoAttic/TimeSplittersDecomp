@@ -4,7 +4,7 @@
 /* TimeSplitters (USA) v2.00, em/em.c. */
 #include "../../include/boss.h"
 #include "../../include/lv.h"
-int PowerOf2(int);
+int powerOf2(int);
 
 
 
@@ -181,12 +181,12 @@ int emGetNextPos(int *tex, int palette, int unused) {
             pageWidth = 128;
             pageHeight = 64;
             width = tex[1];
-            height = 1 << PowerOf2(((u16 *)tex)[1]);
+            height = 1 << powerOf2(((u16 *)tex)[1]);
         } else {
             pageWidth = 128;
             pageHeight = 64;
             width = tex[1] * 2;
-            height = 2 << PowerOf2(((u16 *)tex)[1]);
+            height = 2 << powerOf2(((u16 *)tex)[1]);
         }
         if (width < 16)
             width = 16;
@@ -252,7 +252,7 @@ int emGetNextPos(int *tex, int palette, int unused) {
  * @param tex Texture record as an int array. Index 1 is the width.
  * @return The buffer width, at least 1 or 2 for small textures with the paletted flag.
  */
-int GSBufferWidth(int *tex) {
+int gsBufferWidth(int *tex) {
     int w = tex[1];
     int res;
     if ((u32)w > 64) {
@@ -307,8 +307,8 @@ int sjeGsExecLoadImage(void *packet, void *data) {
 }
 
 
-void ImageLoadFromMem(char *, EmImage *);
-void ImageLoad(char *, EmImage *);
+void imageLoadFromMem(char *, EmImage *);
+void imageLoad(char *, EmImage *);
 void sceDmaGetChan(int);
 void sceGsSetDefLoadImage(void *, short, short, short, short, short, short, short);
 void FlushCache(int);
@@ -351,9 +351,9 @@ void emLoadTexture(int id, char *name, void *params) {
     image->clampS = options ? options[1] : 0;
     image->clampT = options ? options[2] : 0;
     if (options && (options[3] & 0x10000000))
-        ImageLoadFromMem(name, image);
+        imageLoadFromMem(name, image);
     else
-        ImageLoad(name, image);
+        imageLoad(name, image);
     if (image->flags & 1)
         emGetNextPos((int *)image, 1, 0);
     level = *image;
@@ -363,7 +363,7 @@ void emLoadTexture(int id, char *name, void *params) {
         if (!emGetNextPos((int *)&level, 0, 0))
             level.address = 0;
         addr[i] = level.address;
-        width[i] = GSBufferWidth((int *)&level);
+        width[i] = gsBufferWidth((int *)&level);
         if (!level.address)
             goto end;
         sceDmaGetChan(2);
@@ -462,12 +462,12 @@ end:
     }
     EM_REG(20);
     if (image->flags & 1)
-        bits = addr[0] | ((EmWord)width[0] << 14) | 0x1300000 | ((EmWord)PowerOf2(image->width) << 26) |
-               ((EmWord)PowerOf2(image->height) << 30) | (1ULL << 34) | ((EmWord)image->palette << 37) |
+        bits = addr[0] | ((EmWord)width[0] << 14) | 0x1300000 | ((EmWord)powerOf2(image->width) << 26) |
+               ((EmWord)powerOf2(image->height) << 30) | (1ULL << 34) | ((EmWord)image->palette << 37) |
                (1ULL << 63);
     else
-        bits = addr[0] | ((EmWord)width[0] << 14) | ((EmWord)PowerOf2(image->width) << 26) |
-               ((EmWord)PowerOf2(image->height) << 30) | (1ULL << 34);
+        bits = addr[0] | ((EmWord)width[0] << 14) | ((EmWord)powerOf2(image->width) << 26) |
+               ((EmWord)powerOf2(image->height) << 30) | (1ULL << 34);
     EM_REG(6);
     bits = image->flags & 2 ? EM_MIP(1) : 0;
     EM_REG(52);

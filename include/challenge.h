@@ -10,10 +10,10 @@ int challengeGetScore(void);
 int challengeIsBestScore(void);
 char *challengeFormatScore(int idx, int score);
 void challengeRestart(void);
-int GetChallengeTimeLeft(void);
+int getChallengeTimeLeft(void);
 void challengeGetDisplayScore(const char **label, char **value);
 void challengeGetDisplayFailed(const char **outLabel, char **value, const char **message);
-void DisplayChallengeDebug(void);
+void displayChallengeDebug(void);
 void challengeMessagesTick(void);
 void challengeTick(void);
 

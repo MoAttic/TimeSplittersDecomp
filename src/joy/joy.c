@@ -81,14 +81,14 @@ void cheatTick(void);
 void replayTick(void);
 float joyFixVal(int val, float centre);
 void joyClearButs(int player, int mask);
-void BuffAddu8(unsigned char **buf, unsigned char val);
-void BuffAddu16(unsigned char **buf, unsigned short val);
-void BuffAddu32(unsigned char **buf, unsigned int val);
-void BuffAddfloat(unsigned char **buf, float val);
-unsigned char BuffRemoveu8(unsigned char **buf);
-unsigned short BuffRemoveu16(unsigned char **buf);
-unsigned int BuffRemoveu32(unsigned char **buf);
-float BuffRemovefloat(unsigned char **buf);
+void buffAddu8(unsigned char **buf, unsigned char val);
+void buffAddu16(unsigned char **buf, unsigned short val);
+void buffAddu32(unsigned char **buf, unsigned int val);
+void buffAddfloat(unsigned char **buf, float val);
+unsigned char buffRemoveu8(unsigned char **buf);
+unsigned short buffRemoveu16(unsigned char **buf);
+unsigned int buffRemoveu32(unsigned char **buf);
+float buffRemovefloat(unsigned char **buf);
 
 /**
  * Switches the replay mode and, for playback, points the reader at the recorded data and reseeds
@@ -158,23 +158,23 @@ void replayTick(void)
 			if (!replayend && replayptr < (unsigned char *)replaybuf + replaybuflen) {
 				Controller *c;
 				int seed, last;
-				tickframesi = BuffRemoveu8(&replayptr);
+				tickframesi = buffRemoveu8(&replayptr);
 				tickframesf = tickframesi;
-				updateframesi = BuffRemoveu8(&replayptr);
+				updateframesi = buffRemoveu8(&replayptr);
 				updateframesf = updateframesi;
-				gameframe = BuffRemoveu32(&replayptr);
-				last = BuffRemoveu16(&replayptr);
+				gameframe = buffRemoveu32(&replayptr);
+				last = buffRemoveu16(&replayptr);
 				c = &controllers[pad];
 				c->oldbuts = last;
-				c->buts = BuffRemoveu16(&replayptr);
-				c->newbuts = BuffRemoveu16(&replayptr);
-				c->relbuts = BuffRemoveu16(&replayptr);
-				c->axis0 = BuffRemoveu8(&replayptr);
-				c->axis1 = BuffRemoveu8(&replayptr);
-				c->axis2 = BuffRemoveu8(&replayptr);
-				c->axis3 = BuffRemoveu8(&replayptr);
-				seed = BuffRemoveu32(&replayptr);
-				BuffRemoveu32(&replayptr);
+				c->buts = buffRemoveu16(&replayptr);
+				c->newbuts = buffRemoveu16(&replayptr);
+				c->relbuts = buffRemoveu16(&replayptr);
+				c->axis0 = buffRemoveu8(&replayptr);
+				c->axis1 = buffRemoveu8(&replayptr);
+				c->axis2 = buffRemoveu8(&replayptr);
+				c->axis3 = buffRemoveu8(&replayptr);
+				seed = buffRemoveu32(&replayptr);
+				buffRemoveu32(&replayptr);
 				if (seed != (int)(newrndseedval & 0xffffffff))
 					end = 1;
 			} else {
@@ -459,7 +459,7 @@ int joyMtapGetSlots(int port)
  * @param idx Index into the cheat flag array.
  * @note The sound differs between on and off.
  */
-void set_cheat(int idx)
+void setCheat(int idx)
 {
 	int v = 1 - pcarray[idx];
 	pcarray[idx] = v;
@@ -479,23 +479,23 @@ void cheat1(void)
 /**
  * Toggles cheat flag 1.
  */
-void setcheat1(void) { set_cheat(1); }
+void setcheat1(void) { setCheat(1); }
 /**
  * Toggles cheat flag 2.
  */
-void setcheat2(void) { set_cheat(2); }
+void setcheat2(void) { setCheat(2); }
 /**
  * Toggles cheat flag 3.
  */
-void setcheat3(void) { set_cheat(3); }
+void setcheat3(void) { setCheat(3); }
 /**
  * Toggles cheat flag 4.
  */
-void setcheat4(void) { set_cheat(4); }
+void setcheat4(void) { setCheat(4); }
 /**
  * Toggles cheat flag 5.
  */
-void setcheat5(void) { set_cheat(5); }
+void setcheat5(void) { setCheat(5); }
 
 typedef struct {
 	unsigned short buttons[20];
@@ -825,7 +825,7 @@ void joyMake(void)
  * @param buf Write cursor, advanced by one.
  * @param val Value to store.
  */
-void BuffAddu8(unsigned char **buf, unsigned char val)
+void buffAddu8(unsigned char **buf, unsigned char val)
 {
 	memcpy(*buf, &val, 1);
 	*buf += 1;
@@ -837,7 +837,7 @@ void BuffAddu8(unsigned char **buf, unsigned char val)
  * @param buf Write cursor, advanced by two.
  * @param val Value to store.
  */
-void BuffAddu16(unsigned char **buf, unsigned short val)
+void buffAddu16(unsigned char **buf, unsigned short val)
 {
 	memcpy(*buf, &val, 2);
 	*buf += 2;
@@ -849,7 +849,7 @@ void BuffAddu16(unsigned char **buf, unsigned short val)
  * @param buf Write cursor, advanced by four.
  * @param val Value to store.
  */
-void BuffAddu32(unsigned char **buf, unsigned int val)
+void buffAddu32(unsigned char **buf, unsigned int val)
 {
 	memcpy(*buf, &val, 4);
 	*buf += 4;
@@ -861,7 +861,7 @@ void BuffAddu32(unsigned char **buf, unsigned int val)
  * @param buf Write cursor, advanced by four.
  * @param val Value to store.
  */
-void BuffAddfloat(unsigned char **buf, float val)
+void buffAddfloat(unsigned char **buf, float val)
 {
 	memcpy(*buf, &val, 4);
 	*buf += 4;
@@ -873,7 +873,7 @@ void BuffAddfloat(unsigned char **buf, float val)
  * @param buf Read cursor, advanced by one.
  * @return Value read.
  */
-unsigned char BuffRemoveu8(unsigned char **buf)
+unsigned char buffRemoveu8(unsigned char **buf)
 {
 	unsigned char val;
 	memcpy(&val, *buf, 1);
@@ -887,7 +887,7 @@ unsigned char BuffRemoveu8(unsigned char **buf)
  * @param buf Read cursor, advanced by two.
  * @return Value read.
  */
-unsigned short BuffRemoveu16(unsigned char **buf)
+unsigned short buffRemoveu16(unsigned char **buf)
 {
 	unsigned short val;
 	memcpy(&val, *buf, 2);
@@ -901,7 +901,7 @@ unsigned short BuffRemoveu16(unsigned char **buf)
  * @param buf Read cursor, advanced by four.
  * @return Value read.
  */
-unsigned int BuffRemoveu32(unsigned char **buf)
+unsigned int buffRemoveu32(unsigned char **buf)
 {
 	unsigned int val;
 	memcpy(&val, *buf, 4);
@@ -915,7 +915,7 @@ unsigned int BuffRemoveu32(unsigned char **buf)
  * @param buf Read cursor, advanced by four.
  * @return Value read.
  */
-float BuffRemovefloat(unsigned char **buf)
+float buffRemovefloat(unsigned char **buf)
 {
 	float val;
 	memcpy(&val, *buf, 4);
@@ -929,7 +929,7 @@ float BuffRemovefloat(unsigned char **buf)
  * @param player Player index.
  * @param buf Destination buffer.
  */
-void PutControllerInBuff(int player, unsigned char *buf)
+void putControllerInBuff(int player, unsigned char *buf)
 {
 	Controller *c;
 	if (player >= ilinkGetNumLocalPlayers()) {
@@ -938,15 +938,15 @@ void PutControllerInBuff(int player, unsigned char *buf)
 	}
 	player = playercontrollers[player];
 	c = &controllers[player];
-	BuffAddu16(&buf, c->buts);
-	BuffAddu16(&buf, c->clearbuts);
-	BuffAddu16(&buf, c->newbuts);
-	BuffAddu16(&buf, c->relbuts);
-	BuffAddu8(&buf, c->axis0);
-	BuffAddu8(&buf, c->axis1);
-	BuffAddu8(&buf, c->axis2);
-	BuffAddu8(&buf, c->axis3);
-	BuffAddfloat(&buf, c->centrezone);
+	buffAddu16(&buf, c->buts);
+	buffAddu16(&buf, c->clearbuts);
+	buffAddu16(&buf, c->newbuts);
+	buffAddu16(&buf, c->relbuts);
+	buffAddu8(&buf, c->axis0);
+	buffAddu8(&buf, c->axis1);
+	buffAddu8(&buf, c->axis2);
+	buffAddu8(&buf, c->axis3);
+	buffAddfloat(&buf, c->centrezone);
 }
 /**
  * Loads a player's controller state from a network packet buffer.
@@ -954,7 +954,7 @@ void PutControllerInBuff(int player, unsigned char *buf)
  * @param player Player index.
  * @param buf Source buffer.
  */
-void GetControllerFromBuff(int player, unsigned char *buf)
+void getControllerFromBuff(int player, unsigned char *buf)
 {
 	int buts;
 	Controller *c;
@@ -963,17 +963,17 @@ void GetControllerFromBuff(int player, unsigned char *buf)
 		player -= off;
 	}
 	player = playercontrollers[player];
-	buts = BuffRemoveu16(&buf);
+	buts = buffRemoveu16(&buf);
 	c = &controllers[player];
 	c->buts = buts;
-	c->clearbuts = BuffRemoveu16(&buf);
-	c->newbuts = BuffRemoveu16(&buf);
-	c->relbuts = BuffRemoveu16(&buf);
-	c->axis0 = BuffRemoveu8(&buf);
-	c->axis1 = BuffRemoveu8(&buf);
-	c->axis2 = BuffRemoveu8(&buf);
-	c->axis3 = BuffRemoveu8(&buf);
-	c->centrezone = BuffRemovefloat(&buf);
+	c->clearbuts = buffRemoveu16(&buf);
+	c->newbuts = buffRemoveu16(&buf);
+	c->relbuts = buffRemoveu16(&buf);
+	c->axis0 = buffRemoveu8(&buf);
+	c->axis1 = buffRemoveu8(&buf);
+	c->axis2 = buffRemoveu8(&buf);
+	c->axis3 = buffRemoveu8(&buf);
+	c->centrezone = buffRemovefloat(&buf);
 }
 
 /**
@@ -983,7 +983,7 @@ void GetControllerFromBuff(int player, unsigned char *buf)
  * @return Controller slot index.
  * @note Players beyond the local count are shifted down.
  */
-int GetControllerNumber(int player)
+int getControllerNumber(int player)
 {
 	if (player >= ilinkGetNumLocalPlayers()) {
 		int off = ilinkGetNumLocalPlayers() - 4;

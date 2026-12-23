@@ -1010,7 +1010,7 @@ GlassGroup *particleNewGlass(int owner, int flags, int texture, int mode,
     g3->fade = 0;
     g3->rate = 0;
     data->texture = texture;
-    data->pad = mode;
+    data->mode = mode;
     if (mode == 1) data->program = 2;
     else data->program = 0;
     du[0] = b[0] - a[0];

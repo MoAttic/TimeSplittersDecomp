@@ -599,7 +599,7 @@ void aiTickBefore(void) {
     last = -1;
     for (j = 0; j < lvnumplayers; j++) {
         for (k = 0; k < numtriggerpads; k++) {
-            if (chrinfo[j].pad == ((int (*)[2])triggerpads)[k][0]) {
+            if (chrinfo[j].curpad == ((int (*)[2])triggerpads)[k][0]) {
                 last = k;
                 c = &chrinfo[((int (*)[2])triggerpads)[k][1]];
                 c->prop->flags |= 0x1000000 << j;
@@ -643,7 +643,7 @@ void aiTickBefore(void) {
 
 extern char enemyStateNames[][8] __asm__("totactivespawnedchars+72");
 extern char enemyLongStateNames[][16] __asm__("enemyFwdVec-304");
-void StatsAdd(int, int, float);
+void statsAdd(int, int, float);
 char *strncpy(char *, const char *, unsigned int);
 void checkProgress(Enemy *e);
 void enemyCheckSpawnfx(Enemy *e);
@@ -704,7 +704,7 @@ void enemyTick(Enemy *e) {
     AT_F(c, 2952) += step;
     AT_F(c, 2948) += step;
     if (c->unka9c != 8192 && c->unka9c != 0x20000) AT_F(c, 2904) += step;
-    if (c->unka9c != 16) StatsAdd(65, c->idx, updateframesf * (1.0f / ENEMY_FPS));
+    if (c->unka9c != 16) statsAdd(65, c->idx, updateframesf * (1.0f / ENEMY_FPS));
 #ifndef VERSION_US_1_1
     if (AT_I(c, 4516) && AT_I(AT_I(c, 4516), 8)) {
         updatePos(e);
@@ -1008,7 +1008,7 @@ void updatePos(Enemy *e) {
             if (c->unka9c & 0x300) {
                 AT_F(c, 4504) = e->pos[1];
                 enemySetRoom(e, 1);
-            } else if ((c->unka9c & 0x1084c) && c->pad >= 0) {
+            } else if ((c->unka9c & 0x1084c) && c->curpad >= 0) {
                 float scale;
                 float inv;
                 float len;
@@ -1100,8 +1100,8 @@ void rotateChr(Enemy *e) {
     if ((unsigned)(anim - 566) < 41 || anim == 472 || anim == 471 ||
         anim == 510 || anim == 509 || (unsigned)(anim - 524) < 6) return;
     if (c->unka9c == 0x20000) {
-        AT_F(c, 2784) = AT_F(c, 2780) = anglediff(AT_F(e, 80), levelpads[c->pad].unk18);
-        facing = levelpads[c->pad].unk18;
+        AT_F(c, 2784) = AT_F(c, 2780) = anglediff(AT_F(e, 80), levelpads[c->curpad].unk18);
+        facing = levelpads[c->curpad].unk18;
     }
     if (c->unka9c == 4 && (c->animFlags & 8)) {
         int i, idx = -1;
@@ -1659,12 +1659,12 @@ void updatePlayerPadPos(void) {
     int pads[20];
     for (i = 0; i < lvnumplayers; i++) {
         EnemyChr *c = ((Enemy *)players[i].unk180)->chr;
-        int n = findpadslinked2pad(c->pad, &pads[1], 19);
+        int n = findpadslinked2pad(c->curpad, &pads[1], 19);
         int best;
-        pads[0] = c->pad;
+        pads[0] = c->curpad;
         best = closestpadinlist((float *)((char *)&players[i] + 140), n + 1, pads);
-        if (best != c->pad) {
-            c->pad = best;
+        if (best != c->curpad) {
+            c->curpad = best;
         }
     }
     framecheck++;
@@ -1698,15 +1698,15 @@ void enemyCheckValidPad(int idx) {
     pos[2] = e->pos[2];
     __asm__ volatile("" : : : "memory");
     best = closestpad(pos, 0.0f);
-    next = c->unk698 > 0 ? findNextPad(&c->pad) : -1;
-    if (best == c->pad || best == next || best <= 0) return;
+    next = c->unk698 > 0 ? findNextPad(&c->curpad) : -1;
+    if (best == c->curpad || best == next || best <= 0) return;
     dx = pos[0] - levelpads[best].pos[0];
     dy = pos[1] - levelpads[best].pos[1];
     dz = pos[2] - levelpads[best].pos[2];
     nearDist = sqrtf(dx * dx + dy * dy + dz * dz);
-    dx = pos[0] - levelpads[c->pad].pos[0];
-    dy = pos[1] - levelpads[c->pad].pos[1];
-    dz = pos[2] - levelpads[c->pad].pos[2];
+    dx = pos[0] - levelpads[c->curpad].pos[0];
+    dy = pos[1] - levelpads[c->curpad].pos[1];
+    dz = pos[2] - levelpads[c->curpad].pos[2];
     oldDist = sqrtf(dx * dx + dy * dy + dz * dz);
     diff = nearDist - oldDist;
     if (diff < 0.0) diff = 0.0 - diff;
@@ -1724,7 +1724,7 @@ void enemyCheckValidPad(int idx) {
             hit = bgLineTest(AT_I(e, 12), (float *)((char *)&players[idx] + 152), dir, 0, 0, 0, 0, 56, 0, 0);
         }
         if (!hit) {
-            c->pad = best;
+            c->curpad = best;
             c->unk698 = 0;
             c->unka84 = 0;
         }
@@ -1733,12 +1733,12 @@ void enemyCheckValidPad(int idx) {
 void updateNPCPadPos(Enemy *e) {
     EnemyChr *c = e->chr;
     int pads[20];
-    int n = findpadslinked2pad(c->pad, &pads[1], 19);
+    int n = findpadslinked2pad(c->curpad, &pads[1], 19);
     int best;
-    pads[0] = c->pad;
+    pads[0] = c->curpad;
     best = closestpadinlist(e->pos, n + 1, pads);
-    if (best != c->pad) {
-        c->pad = best;
+    if (best != c->curpad) {
+        c->curpad = best;
         c->unk698 = 0;
         c->unka84 = 0;
     }
@@ -1896,7 +1896,7 @@ void trackTarget(Enemy *e) {
         c->unka84 = 0;
     }
     c->nextpad = pad;
-    p = findNextPad(&c->pad);
+    p = findNextPad(&c->curpad);
     if (p == -2) {
         c->unkaa0 = c->unka9c;
         c->unka9c = 0x4000000;
@@ -1937,7 +1937,7 @@ void trackTarget(Enemy *e) {
         }
     }
     if (enemyReselectTarget(e)) return;
-    if (p == -1 && c->pad == c->nextpad && c->nextpad > 0) {
+    if (p == -1 && c->curpad == c->nextpad && c->nextpad > 0) {
         switch (curgameparms[18]) {
         case 3:
         case 4:
@@ -1963,16 +1963,16 @@ void trackTarget(Enemy *e) {
                 if (!ref) ref = lvGetRandomPadExtref(0xe0005028, ((Enemy *)c->prop)->pos);
                 if (!ref) ref = lvGetRandomPadExtref(0xe0006400, ((Enemy *)c->prop)->pos);
                 c->nextpad = padNumFromExtref(ref);
-                if (findNextPad(&c->pad) < 0) {
+                if (findNextPad(&c->curpad) < 0) {
                     int i;
                     for (i = 1; i < 10; ++i) {
                         ref = lvGetRandomPadExtref(0xe0000a00, ((Enemy *)c->prop)->pos);
                         if (ref) {
                             c->nextpad = padNumFromExtref(ref);
-                            if (findNextPad(&c->pad) >= 0) i = 10;
+                            if (findNextPad(&c->curpad) >= 0) i = 10;
                         }
                     }
-                    if (findNextPad(&c->pad) < 0) c->nextpad = prev;
+                    if (findNextPad(&c->curpad) < 0) c->nextpad = prev;
                 }
                 c->unk698 = 0;
                 c->unka84 = 0;
@@ -1996,7 +1996,7 @@ void trackTarget(Enemy *e) {
         float dy = e->pos[1] - AT_F(c, 2800);
         float dz = e->pos[2] - AT_F(c, 2804);
         if (dx * dx + dy * dy + dz * dz < 0.45f * 0.45f) {
-            c->pad = p;
+            c->curpad = p;
             c->unk698--;
         }
     }
@@ -2030,13 +2030,13 @@ void enemyDefend(Enemy *e) {
         c->unka84 = 0;
     }
     c->nextpad = pad;
-    p = findNextPad(&c->pad);
+    p = findNextPad(&c->curpad);
     if (p == -2) {
         c->unkaa0 = c->unka9c;
         c->unka9c = 128;
         goto clr;
     }
-    if (p == -1 && c->pad == c->nextpad) {
+    if (p == -1 && c->curpad == c->nextpad) {
         enemySetMoveMode(e, 8);
         if (c->unkae4) {
             if (AT_I(c, 2772)) {
@@ -2066,7 +2066,7 @@ void enemyDefend(Enemy *e) {
         float dy = e->pos[1] - AT_F(c, 2800);
         float dz = e->pos[2] - AT_F(c, 2804);
         if (dx * dx + dy * dy + dz * dz < 0.45f * 0.45f) {
-            c->pad = p;
+            c->curpad = p;
             c->unk698--;
         }
     }
@@ -2300,7 +2300,7 @@ int enemyGetTargetPad(Enemy *e) {
         }
         break;
     case 8:
-        pad = t->data->pad;
+        pad = t->data->curpad;
         break;
     case 256:
         pad = ((int *)t->data)[25];
@@ -2332,7 +2332,7 @@ void followTarget(Enemy *e) {
         c->unka84 = 0;
     }
     c->nextpad = pad;
-    p = findNextPad(&c->pad);
+    p = findNextPad(&c->curpad);
     if (p == -2) {
         c->unkaa0 = c->unka9c;
         c->unka9c = 128;
@@ -2352,7 +2352,7 @@ void followTarget(Enemy *e) {
         float dy = e->pos[1] - AT_F(c, 2800);
         float dz = e->pos[2] - AT_F(c, 2804);
         if (dx * dx + dy * dy + dz * dz < 0.45f * 0.45f) {
-            c->pad = p;
+            c->curpad = p;
             c->unk698--;
         }
     }
@@ -2422,7 +2422,7 @@ void attack(Enemy *e) {
     distance = sqrtf(dx * dx + dy * dy + dz * dz);
     if (AT_I(c, 2772) && ((c->species == 0 && AT_F(c, 2912) > enemyReactTime(e)) ||
         (c->species == 1 && AT_F(c, 2912) > enemyReactTime(e)))) c->unka90 |= 2;
-    if ((AT_I(&levelpads[c->pad], 4) & 2) && AT_I(c, 2772)) {
+    if ((AT_I(&levelpads[c->curpad], 4) & 2) && AT_I(c, 2772)) {
         c->stateId = 0;
         angle = e->pos[1] - VICTIM->pos[1];
         if (angle < 0.0) angle = 0.0 - angle;
@@ -2432,7 +2432,7 @@ void attack(Enemy *e) {
         } else {
             pad = enemyGetTargetPad(e);
             c->nextpad = pad;
-            p = findNextPad(&c->pad);
+            p = findNextPad(&c->curpad);
             if (p == -2) goto disengage;
             if (p == -1) {
                 if (AT_F(c, 2912) > AT_F(c, 2832) + 0.5f + 3.0f) c->unka90 |= 6;
@@ -2448,7 +2448,7 @@ void attack(Enemy *e) {
             dy = e->pos[1] - AT_F(c, 2800);
             dz = e->pos[2] - AT_F(c, 2804);
             if (dx * dx + dy * dy + dz * dz < 0.225f * 0.225f) {
-                c->pad = p;
+                c->curpad = p;
                 c->unk698--;
                 enemySetMoveMode(e, 8);
                 c->unka90 |= 6;
@@ -2591,7 +2591,7 @@ void attack(Enemy *e) {
         }
         break;
     case 9:
-        count = findpadslinked2pad(c->pad, pads, 20);
+        count = findpadslinked2pad(c->curpad, pads, 20);
         for (i = 0; i < count; i++) {
             if (enemyGetTargetPad(e) != pads[i] && checkInFront(e, levelpads[pads[i]].pos, 0.0f)) {
                 AT_F(c, 2796) = levelpads[pads[i]].pos[0];
@@ -3273,7 +3273,7 @@ void spawn(Enemy *e) {
                         if (id < total) {
                             PatrolInfo *p = &s->chars[id - n];
                             if (lvCheckCreateFlags(p->info[2])) {
-                                c->pad = padNumFromExtref(p->info[0]);
+                                c->curpad = padNumFromExtref(p->info[0]);
                                 AT_I(c, 2696) = padNumFromExtref(p->info[1]);
                                 if (p->info[4] != -1) AT_I(c, 260) = guns[p->info[4]];
                                 {
@@ -3308,7 +3308,7 @@ void spawn(Enemy *e) {
                             c->unkaa0 = c->unka9c;
                             c->unka9c = 65536;
                             c->unkb4c = 0;
-                            c->pad = padNumFromExtref(setup->paths->pads[0]);
+                            c->curpad = padNumFromExtref(setup->paths->pads[0]);
                             c->unkae4 = 0;
                         } else {
                             /* Enter before the first attempt, then count only occupied pads. */
@@ -3317,9 +3317,9 @@ void spawn(Enemy *e) {
                                 ++i;
                             retry:
                                 if (i >= 10) break;
-                                c->pad = lvGetRandomAiSpawn(c);
-                            } while (campingPad(c->pad));
-                            campingPad(c->pad);
+                                c->curpad = lvGetRandomAiSpawn(c);
+                            } while (campingPad(c->curpad));
+                            campingPad(c->curpad);
                             c->unkae4 = 0;
                             switch (c->species) {
                             case 3:
@@ -3378,7 +3378,7 @@ void spawn(Enemy *e) {
     }
     {
         register float oldY __asm__("$f0") = AT_F(c, 2856);
-        register int num __asm__("$2") = c->pad;
+        register int num __asm__("$2") = c->curpad;
         {
             register int size __asm__("$3") = sizeof(EnemyPad);
             int *par = curgameparms;
@@ -3556,7 +3556,7 @@ void findweapon(Enemy *e) {
         c->unkb4c = 0;
         return;
     }
-    p = findNextPad(&c->pad);
+    p = findNextPad(&c->curpad);
     if (p == -2) {
         c->unkaa0 = c->unka9c;
         c->unka9c = 256;
@@ -3581,7 +3581,7 @@ void findweapon(Enemy *e) {
         float dy = e->pos[1] - AT_F(c, 2800);
         float dz = e->pos[2] - AT_F(c, 2804);
         if (dx * dx + dy * dy + dz * dz < 0.45f * 0.45f) {
-            c->pad = p;
+            c->curpad = p;
             c->unk698--;
         }
     }
@@ -3605,14 +3605,14 @@ Enemy *selectWeaponPad(Enemy *e) {
     Enemy *p;
     int d;
     for (i = 4; i >= 0; i--) {
-        pad = c->pad;
+        pad = c->curpad;
         p = levelpadsextra[pad].slot[i];
         if (p == 0) continue;
         if (!(p->flags10 & 1)) continue;
         d = ((int *)p->chr)[9];
         if (pad == d) continue;
         if (campingPad(d)) continue;
-        pad = c->pad;
+        pad = c->curpad;
         list[n++] = levelpadsextra[pad].slot[i];
     }
     if (n == 1) {
@@ -3621,7 +3621,7 @@ Enemy *selectWeaponPad(Enemy *e) {
     if (n >= 2) {
         return list[newrnd() % n];
     }
-    pad = c->pad;
+    pad = c->curpad;
     for (i = 4; i >= 0; i--) {
         p = levelpadsextra[pad].slot[i];
         if (p != 0 && (p->flags10 & 1) && pad != ((int *)p->chr)[9]) {
@@ -3853,7 +3853,7 @@ void selectTarget(Enemy *e) {
         kind = AT_I(t, 8);
         switch (kind) {
         case 8:
-            c->nextpad = t->chr->pad;
+            c->nextpad = t->chr->curpad;
             kind = (unsigned)(c->species - 1) < 2;
             break;
         case 64: c->nextpad = kind = AT_I(t->chr, 36); break;
@@ -3946,7 +3946,7 @@ void findbearings(Enemy *e) {
         }
         if (!visible) {
             float *anim;
-            c->pad = pad;
+            c->curpad = pad;
             c->unk698 = 0;
             c->unka84 = 0;
             e->pos[0] = levelpads[pad].pos[0];
@@ -3971,12 +3971,12 @@ void findbearings(Enemy *e) {
         }
     }
     enemySetMoveMode(e, 8);
-    if (!AT_I(c, 3000) || c->pad < 0) {
+    if (!AT_I(c, 3000) || c->curpad < 0) {
         pad = closestpad(e->pos, 0.0f);
     } else {
-        dx = e->pos[0] - levelpads[c->pad].pos[0];
-        dy = e->pos[1] - levelpads[c->pad].pos[1];
-        dz = e->pos[2] - levelpads[c->pad].pos[2];
+        dx = e->pos[0] - levelpads[c->curpad].pos[0];
+        dy = e->pos[1] - levelpads[c->curpad].pos[1];
+        dz = e->pos[2] - levelpads[c->curpad].pos[2];
         pad = closestpad(e->pos, sqrtf(dx * dx + dy * dy + dz * dz));
     }
     if (pad != -1) {
@@ -4011,7 +4011,7 @@ void findbearings(Enemy *e) {
         e->pos[2] = levelpads[pad].pos[2];
         AT_I(e, 12) = levelpads[pad].hall;
     }
-    c->pad = pad;
+    c->curpad = pad;
     c->unk698 = 0;
     c->unka84 = 0;
     c->unkb4c = 0;
@@ -4024,9 +4024,9 @@ void findmypad(Enemy *e) {
     float dx, dy, dz;
     AT_F(c, 2872) = AT_F(c, 2860);
     enemySetMoveMode(e, 1);
-    AT_F(c, 2796) = levelpads[c->pad].pos[0];
-    AT_F(c, 2800) = levelpads[c->pad].pos[1];
-    AT_F(c, 2804) = levelpads[c->pad].pos[2];
+    AT_F(c, 2796) = levelpads[c->curpad].pos[0];
+    AT_F(c, 2800) = levelpads[c->curpad].pos[1];
+    AT_F(c, 2804) = levelpads[c->curpad].pos[2];
     dx = e->pos[0] - AT_F(c, 2796);
     dy = e->pos[1] - AT_F(c, 2800);
     dz = e->pos[2] - AT_F(c, 2804);
@@ -4195,7 +4195,7 @@ int checkSide(Enemy *e, float *pos, float dot) {
 
 void specialfxFreePtr(int p);
 void obInstResetOverride(int ob);
-void StatsKillMade(EnemyChr *killer, EnemyChr *victim);
+void statsKillMade(EnemyChr *killer, EnemyChr *victim);
 void chrSelectDeathAnim(Enemy *e, int, int, int, int, int);
 unsigned int newrnd(void);
 int gunCanDetonateMines(EnemyChr *c);
@@ -4213,7 +4213,7 @@ void enemyDie(Enemy *e, Enemy *killer, int param2, int param3, int param4, int p
         kc = killer->chr;
     }
     if (c->species != 1) {
-        StatsKillMade(kc, c);
+        statsKillMade(kc, c);
         if (curgameparms[18] == 6 && killer && AT_I(killer, 8) == 8) {
             AT_I(killer->chr, 248) += 10;
         }
@@ -4261,7 +4261,7 @@ void enemyInformHit(Enemy *e, Enemy *o) {
                     tc = t->chr;
                     c->unka84 = 0;
                     old = c->unka9c;
-                    np = tc->pad;
+                    np = tc->curpad;
                     c->unka9c = 8;
                     c->nextpad = np;
                     c->unkaa0 = old;
@@ -4334,12 +4334,12 @@ void robotAI(Enemy *e) {
     if (!AT_I(c, 2772)) {
         int pad;
         c->stateId = 0;
-        if (c->nextpad != tc->pad) {
+        if (c->nextpad != tc->curpad) {
             c->unk698 = 0;
             c->unka84 = 0;
         }
-        c->nextpad = tc->pad;
-        pad = findNextPad(&c->pad);
+        c->nextpad = tc->curpad;
+        pad = findNextPad(&c->curpad);
         if (pad == -1 || pad == -2) {
             enemySetMoveMode(e, 8);
             return;
@@ -4355,7 +4355,7 @@ void robotAI(Enemy *e) {
         __asm__("" : "+r"(c) : "f"(dx), "f"(dz));
         if (dx * dx + dy * dy + dz * dz < 0.45f * 0.45f) {
             c->unk698--;
-            c->pad = pad;
+            c->curpad = pad;
         }
         __asm__ volatile("");
     } else {
@@ -4381,7 +4381,7 @@ void robotAI(Enemy *e) {
         case 3: {
             int pads[20], i, n;
             enemySetMoveMode(e, 1);
-            n = findpadslinked2pad(c->pad, pads, 20);
+            n = findpadslinked2pad(c->curpad, pads, 20);
             for (i = 0; i < n; i++) {
                 AT_F(c, 2796) = levelpads[pads[i]].pos[0];
                 AT_F(c, 2800) = levelpads[pads[i]].pos[1];
@@ -4645,14 +4645,14 @@ void enemySetRoom(Enemy *e, int reset) {
     EnemyChr *c = e->chr;
     float from[4], dir[4], m[16], out[16];
     int room, prev, r;
-    if (!(e->flags10 & 0xf000000) && c->pad != -1) {
-        AT_I(e, 12) = levelpads[c->pad].hall;
+    if (!(e->flags10 & 0xf000000) && c->curpad != -1) {
+        AT_I(e, 12) = levelpads[c->curpad].hall;
         AT_F(c, 2808) = e->pos[0];
         AT_F(c, 2812) = e->pos[1] + 1.6f;
         AT_F(c, 2816) = e->pos[2];
-        from[0] = levelpads[c->pad].pos[0];
-        from[1] = levelpads[c->pad].pos[1] + 1.6f;
-        from[2] = levelpads[c->pad].pos[2];
+        from[0] = levelpads[c->curpad].pos[0];
+        from[1] = levelpads[c->curpad].pos[1] + 1.6f;
+        from[2] = levelpads[c->curpad].pos[2];
         dir[0] = AT_F(c, 2808) - from[0];
         dir[1] = AT_F(c, 2812) - from[1];
         dir[2] = AT_F(c, 2816) - from[2];
@@ -4667,7 +4667,7 @@ void enemySetRoom(Enemy *e, int reset) {
             } while (r != prev);
         }
         AT_I(e, 12) = r;
-        if (!r) AT_I(e, 12) = levelpads[c->pad].hall;
+        if (!r) AT_I(e, 12) = levelpads[c->curpad].hall;
     } else {
         propCalcRooms(e);
         if (reset) {
@@ -4704,10 +4704,10 @@ void enemySetRoom(Enemy *e, int reset) {
             e->pos[1] = pos[1] = moveFindFloor(pos, 0, 0, 1.8f, AT_F(currentplayer, 132));
             AT_I(e, 12) = moveFindRoom(e->pos, 1.8f, AT_F(currentplayer, 132));
             if (!AT_I(e, 12)) {
-                e->pos[0] = levelpads[c->pad].pos[0];
-                e->pos[1] = levelpads[c->pad].pos[1];
-                e->pos[2] = levelpads[c->pad].pos[2];
-                AT_I(e, 12) = levelpads[c->pad].hall;
+                e->pos[0] = levelpads[c->curpad].pos[0];
+                e->pos[1] = levelpads[c->curpad].pos[1];
+                e->pos[2] = levelpads[c->curpad].pos[2];
+                AT_I(e, 12) = levelpads[c->curpad].hall;
             }
             AT_F(c, 2808) = e->pos[0];
             AT_F(c, 2812) = e->pos[1];
@@ -4790,7 +4790,7 @@ void enemyPatrol(Enemy *e) {
         c->unkaa4 = 0;
         break;
     }
-    p = findNextPad(&c->pad);
+    p = findNextPad(&c->curpad);
     if (curgameparms[18] != 4) {
         int aware = awareOfTarget(e);
         if (aware != 3) {
@@ -4818,7 +4818,7 @@ void enemyPatrol(Enemy *e) {
             c->unka84 = 0;
             if (path[AT_I(c, 3028)] == -1) AT_I(c, 3028) = 0;
             c->nextpad = padNumFromExtref(path[AT_I(c, 3028)]);
-            findNextPad(&c->pad);
+            findNextPad(&c->curpad);
             __asm__ volatile("");
             return;
         }
@@ -4832,7 +4832,7 @@ void enemyPatrol(Enemy *e) {
         float dy = e->pos[1] - AT_F(c, 2800);
         float dz = e->pos[2] - AT_F(c, 2804);
         if (dx * dx + dy * dy + dz * dz < 0.45f * 0.45f) {
-            c->pad = p;
+            c->curpad = p;
             c->unk698--;
         }
     }
@@ -4947,7 +4947,7 @@ void enemyAmbushWallRight(Enemy *e) {
     case 0:
         if (!curAnim(e, 457)) {
             y = e->pos[1];
-            angle = levelpads[c->pad].unk18;
+            angle = levelpads[c->curpad].unk18;
             AT_F(e, 84) = angle;
             AT_F(c, 2972) = angle;
             AT_F(e, 80) = angle;
@@ -4959,7 +4959,7 @@ void enemyAmbushWallRight(Enemy *e) {
             AT_F(c, 2828) = e->pos[2];
         }
         if (enemyTriggered(e)) c->stateId = 1;
-        if (checkInFrontOfPad(c->pad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
+        if (checkInFrontOfPad(c->curpad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
             setAnim(e, 3, 0.0f, 1.0f);
             AT_F(c, 2892) = 0.0f;
             c->unkaa0 = c->unka9c;
@@ -4973,8 +4973,8 @@ void enemyAmbushWallRight(Enemy *e) {
         if (height < 2.0) {
             setAnim(e, 457, 0.0f, 1.0f);
             c->stateId = 2;
-            angle = atan2f(levelpads[c->pad].pos[0] - ((Enemy *)c->unkae4)->pos[0],
-                           levelpads[c->pad].pos[2] - ((Enemy *)c->unkae4)->pos[2]) *
+            angle = atan2f(levelpads[c->curpad].pos[0] - ((Enemy *)c->unkae4)->pos[0],
+                           levelpads[c->curpad].pos[2] - ((Enemy *)c->unkae4)->pos[2]) *
                     180.0f / 3.1415927f;
             while (angle < 0.0f) angle += 360.0f;
             while (angle >= 360.0f) angle -= 360.0f;
@@ -4982,7 +4982,7 @@ void enemyAmbushWallRight(Enemy *e) {
             AT_F(c, 2972) = angle;
             AT_F(e, 80) = angle;
             AT_F(e, 76) = angle;
-        } else if (checkInFrontOfPad(c->pad, target->pos, 0.0f)) {
+        } else if (checkInFrontOfPad(c->curpad, target->pos, 0.0f)) {
             setAnim(e, 3, 0.0f, 1.0f);
             AT_F(c, 2892) = 0.0f;
             c->unkaa0 = c->unka9c;
@@ -5006,7 +5006,7 @@ void enemyAmbushWallRight(Enemy *e) {
                           "$24", "$25", "$16");
                 dist = sqrtf(sum);
             }
-            if (!checkInFrontOfPad(c->pad, ((Enemy *)c->unkae4)->pos, 0.0f) &&
+            if (!checkInFrontOfPad(c->curpad, ((Enemy *)c->unkae4)->pos, 0.0f) &&
                 ((newrnd() * (1.0f / 4294967296.0f)) < 0.8f || dist > 6.0f)) {
                 c->stateId = 3;
             } else {
@@ -5037,7 +5037,7 @@ void enemyAmbushWallRight(Enemy *e) {
             else
                 AT_F(c, 2732) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 2.0f;
             c->stateId = 4;
-        } else if (!curAnim(e, 456) && checkInFrontOfPad(c->pad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
+        } else if (!curAnim(e, 456) && checkInFrontOfPad(c->curpad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
             AT_F(e, 76) += 180.0f;
             AT_F(e, 80) += 180.0f;
             AT_F(e, 84) = AT_F(e, 76);
@@ -5059,15 +5059,15 @@ void enemyAmbushWallRight(Enemy *e) {
         if (AT_F(c, 2892) > AT_F(c, 2732) && curAnimComplete(AT_I(e, 32))) {
             if (updateframesi > 0) soundStart(138, 0);
             c->stateId = 1;
-            e->pos[0] = levelpads[c->pad].pos[0];
-            e->pos[1] = levelpads[c->pad].pos[1];
-            e->pos[2] = levelpads[c->pad].pos[2];
+            e->pos[0] = levelpads[c->curpad].pos[0];
+            e->pos[1] = levelpads[c->curpad].pos[1];
+            e->pos[2] = levelpads[c->curpad].pos[2];
         }
         if (curAnimComplete(AT_I(e, 32))) {
-            e->pos[0] = levelpads[c->pad].pos[0];
-            e->pos[1] = levelpads[c->pad].pos[1];
-            e->pos[2] = levelpads[c->pad].pos[2];
-            if (checkInFrontOfPad(c->pad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
+            e->pos[0] = levelpads[c->curpad].pos[0];
+            e->pos[1] = levelpads[c->curpad].pos[1];
+            e->pos[2] = levelpads[c->curpad].pos[2];
+            if (checkInFrontOfPad(c->curpad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
                 setAnim(e, 3, 0.0f, 1.0f);
                 c->unkaa0 = c->unka9c;
                 c->unka9c = 2;
@@ -5098,7 +5098,7 @@ void enemyAmbushWallLeft(Enemy *e) {
     case 0:
         if (!curAnim(e, 455)) {
             y = e->pos[1];
-            angle = levelpads[c->pad].unk18;
+            angle = levelpads[c->curpad].unk18;
             AT_F(e, 84) = angle;
             AT_F(c, 2972) = angle;
             AT_F(e, 80) = angle;
@@ -5110,7 +5110,7 @@ void enemyAmbushWallLeft(Enemy *e) {
             AT_F(c, 2828) = e->pos[2];
         }
         if (enemyTriggered(e)) c->stateId = 1;
-        if (checkInFrontOfPad(c->pad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
+        if (checkInFrontOfPad(c->curpad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
             setAnim(e, 3, 0.0f, 1.0f);
             AT_F(c, 2892) = 0.0f;
             c->unkaa0 = c->unka9c;
@@ -5124,8 +5124,8 @@ void enemyAmbushWallLeft(Enemy *e) {
         if (height < 2.0) {
             setAnim(e, 455, 0.0f, 1.0f);
             c->stateId = 2;
-            angle = atan2f(levelpads[c->pad].pos[0] - ((Enemy *)c->unkae4)->pos[0],
-                           levelpads[c->pad].pos[2] - ((Enemy *)c->unkae4)->pos[2]) *
+            angle = atan2f(levelpads[c->curpad].pos[0] - ((Enemy *)c->unkae4)->pos[0],
+                           levelpads[c->curpad].pos[2] - ((Enemy *)c->unkae4)->pos[2]) *
                     180.0f / 3.1415927f;
             while (angle < 0.0f) angle += 360.0f;
             while (angle >= 360.0f) angle -= 360.0f;
@@ -5133,7 +5133,7 @@ void enemyAmbushWallLeft(Enemy *e) {
             AT_F(c, 2972) = angle;
             AT_F(e, 80) = angle;
             AT_F(e, 76) = angle;
-        } else if (checkInFrontOfPad(c->pad, target->pos, 0.0f)) {
+        } else if (checkInFrontOfPad(c->curpad, target->pos, 0.0f)) {
             setAnim(e, 3, 0.0f, 1.0f);
             AT_F(c, 2892) = 0.0f;
             c->unkaa0 = c->unka9c;
@@ -5157,7 +5157,7 @@ void enemyAmbushWallLeft(Enemy *e) {
                           "$24", "$25", "$16");
                 dist = sqrtf(sum);
             }
-            if (!checkInFrontOfPad(c->pad, ((Enemy *)c->unkae4)->pos, 0.0f) &&
+            if (!checkInFrontOfPad(c->curpad, ((Enemy *)c->unkae4)->pos, 0.0f) &&
                 ((newrnd() * (1.0f / 4294967296.0f)) < 0.8f || dist > 6.0f)) {
                 c->stateId = 3;
             } else {
@@ -5188,7 +5188,7 @@ void enemyAmbushWallLeft(Enemy *e) {
             else
                 AT_F(c, 2732) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 2.0f;
             c->stateId = 4;
-        } else if (!curAnim(e, 456) && checkInFrontOfPad(c->pad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
+        } else if (!curAnim(e, 456) && checkInFrontOfPad(c->curpad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
             AT_F(e, 76) += 180.0f;
             AT_F(e, 80) += 180.0f;
             AT_F(e, 84) = AT_F(e, 76);
@@ -5210,14 +5210,14 @@ void enemyAmbushWallLeft(Enemy *e) {
         if (AT_F(c, 2892) > AT_F(c, 2732) && curAnimComplete(AT_I(e, 32))) {
             if (updateframesi > 0) soundStart(138, 0);
             c->stateId = 1;
-            e->pos[0] = levelpads[c->pad].pos[0];
-            e->pos[1] = levelpads[c->pad].pos[1];
-            e->pos[2] = levelpads[c->pad].pos[2];
+            e->pos[0] = levelpads[c->curpad].pos[0];
+            e->pos[1] = levelpads[c->curpad].pos[1];
+            e->pos[2] = levelpads[c->curpad].pos[2];
         } else if (curAnimComplete(AT_I(e, 32))) {
-            e->pos[0] = levelpads[c->pad].pos[0];
-            e->pos[1] = levelpads[c->pad].pos[1];
-            e->pos[2] = levelpads[c->pad].pos[2];
-            if (checkInFrontOfPad(c->pad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
+            e->pos[0] = levelpads[c->curpad].pos[0];
+            e->pos[1] = levelpads[c->curpad].pos[1];
+            e->pos[2] = levelpads[c->curpad].pos[2];
+            if (checkInFrontOfPad(c->curpad, ((Enemy *)c->unkae4)->pos, 0.0f)) {
                 setAnim(e, 3, 0.0f, 1.0f);
                 c->unkaa0 = c->unka9c;
                 c->unka9c = 2;
@@ -5242,7 +5242,7 @@ int enemyTriggered(Enemy *e) {
     int i;
     setup = lvGetLevelSetup(lvlevelnum);
     for (i = 0; i < lvnumplayers; i++) {
-        if (chrinfo[i].pad == AT_I(chr, 2696)) {
+        if (chrinfo[i].curpad == AT_I(chr, 2696)) {
             chr->unkae4 = suggestTarget(e, (int)chrinfo[i].prop, 4);
             chr->unka90 |= 0x1000;
             return 1;
@@ -5270,8 +5270,8 @@ void enemyAmbushCrouch(Enemy *e) {
 #ifdef VERSION_US_1_1
     if (lvnumplayers > 1) c->unkae4 = checkCoopTarget(e);
 #endif
-    e->pos[0] = levelpads[c->pad].pos[0];
-    e->pos[2] = levelpads[c->pad].pos[2];
+    e->pos[0] = levelpads[c->curpad].pos[0];
+    e->pos[2] = levelpads[c->curpad].pos[2];
 #ifndef VERSION_US_1_1
     if (lvnumplayers > 1) c->unkae4 = checkCoopTarget(e);
 #endif
@@ -5668,7 +5668,7 @@ void enemyNoRoute(Enemy *e) {
         c->stateId = 3;
         AT_F(c, 2732) = newrnd() * (1.0f / 4294967296.0f) * 2.0f + 0.5f;
         AT_F(c, 2892) = 0;
-        c->pad = closestpad(e->pos, AT_F(c, 2892));
+        c->curpad = closestpad(e->pos, AT_F(c, 2892));
         break;
     case 1:
         d = AT_F(c, 2780);
@@ -5696,11 +5696,11 @@ void enemyNoRoute(Enemy *e) {
         if (c->unkae4) {
             EnemyChr *other = ((Enemy *)c->unkae4)->chr;
             c->stateId = 1;
-            c->nextpad = other->pad;
+            c->nextpad = other->curpad;
             if (c->nextpad >= 0) {
                 c->unk698 = 0;
                 c->unka84 = 0;
-                if (findNextPad(&c->pad) >= 0) {
+                if (findNextPad(&c->curpad) >= 0) {
                     c->unkaa0 = c->unka9c;
                     c->unka9c = 8;
                     AT_F(c, 2892) = 0;
@@ -5938,7 +5938,7 @@ void enemyInformOthers(Enemy *e) {
 int enemyStoryPlayerAtPad(int extref) {
     int i;
     for (i = 0; i < lvnumplayers; i++) {
-        if (chrinfo[i].pad == padNumFromExtref(extref)) {
+        if (chrinfo[i].curpad == padNumFromExtref(extref)) {
             return 1;
         }
     }
@@ -5958,7 +5958,7 @@ void enemyAIDefaultSpawnHandler1(void) {
         if (!(p->active & 1)) {
             for (j = 0; j < lvnumplayers; j++) {
                 if ((p->active & 4) && !chrinfo[j].unk1e4) continue;
-                if (!(p->active & 2) || chrinfo[j].pad == padNumFromExtref(p->trigger))
+                if (!(p->active & 2) || chrinfo[j].curpad == padNumFromExtref(p->trigger))
                     p->active |= 1;
             }
         }
@@ -5975,7 +5975,7 @@ void enemyAIDefaultSpawnHandler1(void) {
                 if (p->timer <= 0.0f) spawn = 1;
             }
             if (spawn) {
-                int pad = lvGetPadExtrefFromData(p->pad);
+                int pad = lvGetPadExtrefFromData(p->paddata);
                 if (pad) {
                     int item = p->combo == -1 ? -1 : combo[p->combo];
                     int type, head, idx;
@@ -6228,7 +6228,7 @@ void enemyDeleteNPC(Enemy *e) {
     prop = chr->prop;
     prop->flags = (prop->flags & ~0x21) | 0x80;
     chrClearGuns(chr);
-    chr->pad = -1;
+    chr->curpad = -1;
     group = chr->group;
     if (group != 0) {
         chr->group = 0;
@@ -6311,7 +6311,7 @@ void debugPrintStateInfo(void) {
             x = 195;
             textPrint(&x, &y, text, 0x7f7f7f7f);
             x = 395;
-            sprintf(text, pathFmt, AT_I(p, 12), !!(p->flags10 & 0xf000000), AT_I(c, 2772), c->pad, c->nextpad);
+            sprintf(text, pathFmt, AT_I(p, 12), !!(p->flags10 & 0xf000000), AT_I(c, 2772), c->curpad, c->nextpad);
             textPrint(&x, &y, text, 0x7f7f7f7f);
             row++;
         }
@@ -6407,7 +6407,7 @@ void enemyAIFutureLastStandHandler(void) {
                     register int item __asm__("$17") = npc->item == -1 ? -1 : combo[npc->item];
                     __asm__("" : "+r"(item));
                     lvGetChrTypeNumFromSetup(npc->type, &type, &head);
-                    idx = enemyCreateNPC(npc->pad, type, head, item, npc->flags | 0x40000, -1, -1);
+                    idx = enemyCreateNPC(npc->padnum, type, head, item, npc->flags | 0x40000, -1, -1);
                     pnum = curphase;
                     if (numBases > 0) {
                         register int phaseOffset __asm__("$3") = sizeof(StandPhase);
@@ -6508,7 +6508,7 @@ void enemyAIFutureLastStandHandler(void) {
                 int type, head;
                 register int item __asm__("$17") = combo[npc->item];
                 lvGetChrTypeNumFromSetup(npc->type, &type, &head);
-                idx = enemyCreateNPC(npc->pad, type, head, item, npc->flags | 0x40000, -1, -1);
+                idx = enemyCreateNPC(npc->padnum, type, head, item, npc->flags | 0x40000, -1, -1);
                 snipertarget = newrnd() % numBases;
                 if (snipertarget < numBases) {
                     while (AT_F(bases[snipertarget].unk4, 532) >= 1.0f)
@@ -6674,7 +6674,7 @@ void playerCampingDetection(void) {
         float z = p->pos[2] - p->camp[2];
         p->camptimer = 0;
         if (x * x + y * y + z * z > 36.0f) {
-            int index = chrinfo[i].pad;
+            int index = chrinfo[i].curpad;
             p->camptimer = 0;
             p->camp[0] = levelpads[index].pos[0];
             p->camp[1] = levelpads[index].pos[1];

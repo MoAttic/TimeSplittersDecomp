@@ -144,7 +144,7 @@ typedef struct {
 	int unk;
 	unsigned int size;
 } PackHdr;
-extern int SCEECdSearchFile(void *fp, const char *name);
+extern int sceeCdSearchFile(void *fp, const char *name);
 
 /**
  * Opens a pack file from disc, reads its table and registers it for lookups.
@@ -168,7 +168,7 @@ void packfileLoad(const char *name, int level, int flags)
 		exit(-1);
 	}
 	while (!found) {
-		if (SCEECdSearchFile(cdfp, name + 7) == 1) {
+		if (sceeCdSearchFile(cdfp, name + 7) == 1) {
 			sector = cdfp[0];
 			found = 1;
 			size = cdfp[1];

@@ -111,8 +111,8 @@ void drawEscortCompleted(void);
 void drawEscortNotCompleted(void);
 void drawLastStand(void);
 void drawRankingsTable(int cur);
-void ingame_menutick(MenuPage *page, void *menu);
-int std_menumake(int boxes, void *menu);
+void ingameMenutick(MenuPage *page, void *menu);
+int stdMenumake(int boxes, void *menu);
 void drawStoryCompleted(void);
 void drawStoryNotCompleted(void);
 void ingamemenuExit(int);
@@ -123,68 +123,68 @@ void main_pageGfx(MenuPage *page);
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0840.s\"");
 
-static void challenge_pageTick(void);
-static void story_pageTick(void);
-static void main_pageTick(MenuPage *page);
+static void challengePageTick(void);
+static void storyPageTick(void);
+static void mainPageTick(MenuPage *page);
 
 PageDef challenge_page __asm__("challenge_page__0031f7a0") __attribute__((section(".data"))) = {
-    (void (*)(void))challenge_pageTick, challenge_pageGfx, 1, 0
+    (void (*)(void))challengePageTick, challenge_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0850_08e0.s\"");
 
 PageDef story_page __asm__("story_page__0031f840") __attribute__((section(".data"))) = {
-    (void (*)(void))story_pageTick, story_pageGfx, 1, 0
+    (void (*)(void))storyPageTick, story_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.08f0_0900.s\"");
 
 PageDef main_page __asm__("main_page__0031f860") __attribute__((section(".data"))) = {
-    (void (*)(void))main_pageTick, (void (*)(void))main_pageGfx, 0, 0
+    (void (*)(void))mainPageTick, (void (*)(void))main_pageGfx, 0, 0
 };
 #elif defined(VERSION_EU)
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0830.s\"");
 
-static void challenge_pageTick(void);
-static void story_pageTick(void);
-static void main_pageTick(MenuPage *page);
+static void challengePageTick(void);
+static void storyPageTick(void);
+static void mainPageTick(MenuPage *page);
 
 PageDef challenge_page __asm__("challenge_page__0032add0") __attribute__((section(".data"))) = {
-    (void (*)(void))challenge_pageTick, challenge_pageGfx, 1, 0
+    (void (*)(void))challengePageTick, challenge_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0840_08d0.s\"");
 
 PageDef story_page __asm__("story_page__0032ae70") __attribute__((section(".data"))) = {
-    (void (*)(void))story_pageTick, story_pageGfx, 1, 0
+    (void (*)(void))storyPageTick, story_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.08e0_08f0.s\"");
 
 PageDef main_page __asm__("main_page__0032ae90") __attribute__((section(".data"))) = {
-    (void (*)(void))main_pageTick, (void (*)(void))main_pageGfx, 0, 0
+    (void (*)(void))mainPageTick, (void (*)(void))main_pageGfx, 0, 0
 };
 #else
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0830.s\"");
 
-static void challenge_pageTick(void);
-static void story_pageTick(void);
-static void main_pageTick(MenuPage *page);
+static void challengePageTick(void);
+static void storyPageTick(void);
+static void mainPageTick(MenuPage *page);
 
 PageDef challenge_page __asm__("challenge_page__0032aa50") __attribute__((section(".data"))) = {
-    (void (*)(void))challenge_pageTick, challenge_pageGfx, 1, 0
+    (void (*)(void))challengePageTick, challenge_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0840_08d0.s\"");
 
 PageDef story_page __asm__("story_page__0032aaf0") __attribute__((section(".data"))) = {
-    (void (*)(void))story_pageTick, story_pageGfx, 1, 0
+    (void (*)(void))storyPageTick, story_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.08e0_08f0.s\"");
 
 PageDef main_page __asm__("main_page__0032ab10") __attribute__((section(".data"))) = {
-    (void (*)(void))main_pageTick, (void (*)(void))main_pageGfx, 0, 0
+    (void (*)(void))mainPageTick, (void (*)(void))main_pageGfx, 0, 0
 };
 #endif
 
@@ -393,7 +393,7 @@ void gvSetValue(GameVar *var, int value);
  * @param page Menu page being ticked.
  * @param menu Menu that owns the page.
  */
-void ingame_menutick(MenuPage *page, void *menu) {
+void ingameMenutick(MenuPage *page, void *menu) {
     ControlItem *item;
     ControlList *list;
     int dir;
@@ -678,7 +678,7 @@ extern u8 flashalpha;
 extern ControlItem *highlightitem[];
 void guiDrawBox(int x0, int y0, int x1, int y1, u32 colour, int flag);
 void makebox(ControlBox *box, s16 x, s16 y, s16 w, s16 h, u16 id, u8 flags, void (*gfx)(void *));
-void draw_menuitem(void *box);
+void drawMenuitem(void *box);
 void dlFillRectangle(int x0, int y0, int x1, int y1, u32 colour);
 
 #ifdef VERSION_US_1_1
@@ -786,7 +786,7 @@ void setupcontrols_pageGfx(MenuPage *page) {
         makebox(&box, x - window.x0, y - window.y0 + ((fontflags & 1) ? curfont->height >> 1 : curfont->height) - 1, 0, 0, 0, 0, 0);
         box.item = item;
         box.flags = 0;
-        draw_menuitem(&box);
+        drawMenuitem(&box);
         y += height + 1;
     }
     textSelect(font);
@@ -807,7 +807,7 @@ void setupcontrols_pageTick(MenuPage *page) {
 #ifdef VERSION_US_1_1
     controls_list[1] = window.ywide ? 3 : 5;
 #endif
-    ingame_menutick(page, controls_menu);
+    ingameMenutick(page, controls_menu);
 }
 void aimmode_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
@@ -881,8 +881,8 @@ void setup_pageTick(MenuPage *page) {
         gv_crouchmode.step = step;
         gv_lookahead.step = step;
     }
-    ingame_menutick(page, &setup_menu);
-    fields[3] += std_menumake(fields[2], &setup_menu);
+    ingameMenutick(page, &setup_menu);
+    fields[3] += stdMenumake(fields[2], &setup_menu);
 }
 void autoaim_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
@@ -967,8 +967,8 @@ void prefs_pageTick(MenuPage *page) {
         gv_vibration.step = step;
         gv_vibmode.step = step;
     }
-    ingame_menutick(page, &prefs_menu);
-    fields[3] = std_menumake(fields[2], &prefs_menu);
+    ingameMenutick(page, &prefs_menu);
+    fields[3] = stdMenumake(fields[2], &prefs_menu);
 }
 
 
@@ -994,8 +994,8 @@ void confirmendgame_pageTick(MenuPage *page) {
     } else {
         int *menu = confirmendgame_menu;
 
-        ingame_menutick(page, menu);
-        fields[3] += std_menumake(fields[2], menu);
+        ingameMenutick(page, menu);
+        fields[3] += stdMenumake(fields[2], menu);
     }
 }
 
@@ -1040,16 +1040,16 @@ void endgame_pageTick(MenuPage *page) {
     } else {
         int *menu = endgame_menu;
 
-        ingame_menutick(page, menu);
-        fields[3] += std_menumake(fields[2], menu);
+        ingameMenutick(page, menu);
+        fields[3] += stdMenumake(fields[2], menu);
     }
 }
-int StatsGetNumAwards(int player);
-int StatsGetAward(int player, int index);
-float StatsGet(int stat, int player);
+int statsGetNumAwards(int player);
+int statsGetAward(int player, int index);
+float statsGetStat(int stat, int player);
 char *vafmt(const char *fmt, ...);
 
-void StatsCalc(void);
+void statsCalc(void);
 #ifdef VERSION_US_1_1
 
 __asm__(".set igmStat1099, igmPauseText - 0x190");
@@ -1074,12 +1074,12 @@ __asm__(".set igmStat1114, igmPauseText - 0xb8");
 
 __asm__(".set igmStatTimes, igmPauseText - 0x180");
 #define STAT_TEXT(index) igmStat##index
-#define STAT_TIMES(stat, label, fmt) vafmt(fmt, (int)StatsGet(stat, *currentplayer))
+#define STAT_TIMES(stat, label, fmt) vafmt(fmt, (int)statsGetStat(stat, *currentplayer))
 #define STAT_PERCENT (igmFmtD + 0xf0)
 #define STAT_NONE (igmFmtD + 0xf8)
 #else
 #define STAT_TEXT(index) languages[cur_language][index]
-#define STAT_TIMES(stat, label, fmt) vafmt(igmFmtD + 8, (int)StatsGet(stat, *currentplayer), languages[cur_language][label])
+#define STAT_TIMES(stat, label, fmt) vafmt(igmFmtD + 8, (int)statsGetStat(stat, *currentplayer), languages[cur_language][label])
 #define STAT_PERCENT (igmFmtD + 24)
 #define STAT_NONE languages[cur_language][1115]
 #endif
@@ -1096,25 +1096,25 @@ void drawStats(void) {
     if (!window.ywide) gap = 18;
     y = window.y0 + (window.ywide ? 20 : 38);
     y += window.ywide ? 3 : gap;
-    StatsCalc();
+    statsCalc();
     if (curgameparms.mode == 2) {
         y += gap;
         textOutline(left, y, STAT_TEXT(1099), 0x7f7f7f80, 80);
-        if ((int)StatsGet(39, *currentplayer) == 1)
+        if ((int)statsGetStat(39, *currentplayer) == 1)
             text = STAT_TIMES(39, 1100, igmFmtD + 0xe0);
         else
             text = STAT_TIMES(39, 1101, igmStatTimes);
         textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
         y += gap;
         textOutline(left, y, STAT_TEXT(1102), 0x7f7f7f80, 80);
-        if ((int)StatsGet(37, *currentplayer) == 1)
+        if ((int)statsGetStat(37, *currentplayer) == 1)
             text = STAT_TIMES(37, 1103, igmFmtD + 0xe0);
         else
             text = STAT_TIMES(37, 1104, igmStatTimes);
         textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
         y += gap;
         textOutline(left, y, STAT_TEXT(1105), 0x7f7f7f80, 80);
-        if ((int)StatsGet(38, *currentplayer) == 1)
+        if ((int)statsGetStat(38, *currentplayer) == 1)
             text = STAT_TIMES(38, 1106, igmFmtD + 0xe0);
         else
             text = STAT_TIMES(38, 1107, igmStatTimes);
@@ -1122,26 +1122,26 @@ void drawStats(void) {
     } else {
         y += gap;
         textOutline(left, y, STAT_TEXT(1108), 0x7f7f7f80, 80);
-        text = vafmt(igmFmtD, (int)StatsGet(5, *currentplayer));
+        text = vafmt(igmFmtD, (int)statsGetStat(5, *currentplayer));
         textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
         y += gap;
         text = ilinkGetNumLocalPlayers() >= 3 ? STAT_TEXT(1109) : STAT_TEXT(1110);
         textOutline(left, y, text, 0x7f7f7f80, 80);
-        text = vafmt(igmFmtD, (int)StatsGet(6, *currentplayer));
+        text = vafmt(igmFmtD, (int)statsGetStat(6, *currentplayer));
         textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
         y += gap;
         textOutline(left, y, STAT_TEXT(1111), 0x7f7f7f80, 80);
-        text = vafmt(igmFmtD, (int)StatsGet(7, *currentplayer));
+        text = vafmt(igmFmtD, (int)statsGetStat(7, *currentplayer));
         textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
     }
     y += gap;
-    percent = StatsGet(10, *currentplayer) * 100.0f;
+    percent = statsGetStat(10, *currentplayer) * 100.0f;
     textOutline(left, y, STAT_TEXT(1112), 0x7f7f7f80, 80);
     value = (int)percent;
 #ifdef VERSION_US_1_1
     __asm__("" : : "r"(value));
 #endif
-    if (StatsGet(8, *currentplayer) >= 1.0f) {
+    if (statsGetStat(8, *currentplayer) >= 1.0f) {
         if (value == 0)
             text = vafmt(STAT_PERCENT - 8, percent);
         else
@@ -1151,9 +1151,9 @@ void drawStats(void) {
     }
     textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
     y += gap;
-    value = (int)(StatsGet(18, *currentplayer) * 100.0f);
+    value = (int)(statsGetStat(18, *currentplayer) * 100.0f);
     textOutline(left, y, STAT_TEXT(1114), 0x7f7f7f80, 80);
-    if (StatsGet(13, *currentplayer) >= 1.0f)
+    if (statsGetStat(13, *currentplayer) >= 1.0f)
         text = vafmt(STAT_PERCENT, value);
     else
         text = STAT_NONE;
@@ -1184,7 +1184,7 @@ void drawAwards(void) {
     gap = window.ywide ? 10 : 16;
     offset = window.ywide ? heading + 3 : heading * 2;
     y = window.y0 + (window.ywide ? 20 : 38);
-    switch (StatsGetNumAwards(*currentplayer)) {
+    switch (statsGetNumAwards(*currentplayer)) {
     case 2: offset -= window.ywide ? 4 : 5; break;
     case 3: offset -= window.ywide ? 6 : 10; break;
     case 4: offset -= window.ywide ? 8 : 15; break;
@@ -1198,8 +1198,8 @@ void drawAwards(void) {
     textOutline(x - textWidth(text) / 2, y, text, 0x40787880, 0x5080);
     y += heading;
     for (i = 0; i < 3; i++) {
-        if (StatsGetAward(*currentplayer, i)) {
-            text = vafmt(AWARD_FORMAT, (const char *)StatsGetAward(*currentplayer, i));
+        if (statsGetAward(*currentplayer, i)) {
+            text = vafmt(AWARD_FORMAT, (const char *)statsGetAward(*currentplayer, i));
             textOutline(x - textWidth(text) / 2, y, text, 0x7f7f7f80, 0x50);
             y += gap;
         }
@@ -1212,8 +1212,8 @@ void drawAwards(void) {
 #endif
     textOutline(x - textWidth(text) / 2, y, text, 0x40787880, 0x5080);
     y += heading;
-    if (StatsGet(43, *currentplayer) != 0.0f) {
-        if (StatsGet(43, *currentplayer) == 33.0f) {
+    if (statsGetStat(43, *currentplayer) != 0.0f) {
+        if (statsGetStat(43, *currentplayer) == 33.0f) {
 #ifdef VERSION_US_1_1
             text = fixedgunname;
 #else
@@ -1221,9 +1221,9 @@ void drawAwards(void) {
 #endif
         } else {
 #ifdef VERSION_US_1_1
-            text = vafmt(AWARD_FORMAT, guncombos[(int)StatsGet(43, *currentplayer)].name);
+            text = vafmt(AWARD_FORMAT, guncombos[(int)statsGetStat(43, *currentplayer)].name);
 #else
-            text = vafmt(AWARD_FORMAT, languages[cur_language][guncombos[(int)StatsGet(43, *currentplayer)].name]);
+            text = vafmt(AWARD_FORMAT, languages[cur_language][guncombos[(int)statsGetStat(43, *currentplayer)].name]);
 #endif
         }
     } else {
@@ -1384,15 +1384,15 @@ void challenge_pageGfx(void) {
 #undef IGM_HEIGHT
 #undef CHALLENGE_TEXT
 
-static void challenge_pageTick(void) {
+static void challengePageTick(void) {
     tickRetryQuit();
 }
 
 static void mainsetup_pageTick(MenuPage *page) {
     int *p = (int *)page;
     int *m = mainsetup_menu;
-    ingame_menutick(page, m);
-    p[3] += std_menumake(p[2], m);
+    ingameMenutick(page, m);
+    p[3] += stdMenumake(p[2], m);
 }
 void drawPause(void) {
     int font = textSelect(ilinkGetNumLocalPlayers() > 1 ? 0 : 2);
@@ -1629,7 +1629,7 @@ void story_pageGfx(void) {
         drawStoryNotCompleted();
     }
 }
-static void story_pageTick(void) {
+static void storyPageTick(void) {
     int p1done = (players[0].state == 4);
     int p2done = (lvnumplayers >= 2) ? (players[1].state == 4) : 1;
     if (p1done && p2done && !(curgameparms.flags & 0x20000000)) {
@@ -1833,7 +1833,7 @@ void main_pageGfx(MenuPage *page) {
         }
     }
 }
-static void main_pageTick(MenuPage *page) {
+static void mainPageTick(MenuPage *page) {
     IgmParms *p = &igmparms[*currentplayer];
     if (gamestate < 5) {
         if (p->pending[p->cur] != 0) {

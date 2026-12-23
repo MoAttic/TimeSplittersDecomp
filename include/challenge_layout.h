@@ -27,7 +27,7 @@ typedef struct {
 
 typedef struct {
 	unsigned short flags;
-	unsigned short pad02;
+	unsigned short scoreType;
 	int type;
 	int unk08;
 	int unk0c;

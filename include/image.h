@@ -3,7 +3,7 @@
 
 #include "image_layout.h"
 
-void ImageLoad(char *filename, Image *img);
-void ImageLoadFromMem(void *data, Image *img);
+void imageLoad(char *filename, Image *img);
+void imageLoadFromMem(void *data, Image *img);
 
 #endif

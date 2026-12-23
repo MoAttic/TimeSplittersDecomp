@@ -132,7 +132,7 @@ extern SplitMsg splitmsgs[];
 typedef struct {
     int chr;
     int team;
-    int pad8;
+    int skill;
     int active;
 } ChrSelSlot;
 
@@ -238,7 +238,7 @@ extern char playerDialogTitleFormat[];
 extern char playerSignOnFormat[];
 extern char signOnMessage[] __asm__("sDialogMessage.191");
 extern char badLoadFormat[];
-extern char *signOnMessageCall(int player, const char *message) __asm__("GetPlayerSignOnMessage");
+extern char *signOnMessageCall(int player, const char *message) __asm__("getPlayerSignOnMessage");
 char *mcseqSlotGetLongName(void);
 void mcseqMessage(int flags, const char *message, const char *prompt);
 #ifdef VERSION_US_1_1
@@ -295,7 +295,7 @@ void splitMessageClear(int idx);
 void frontPageSet(int idx, void *def);
 void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, u32 col);
 int textHeight(char *s);
-void SetWindow(int a, int b, int c);
+void setWindow(int a, int b, int c);
 void frontGfx(void);
 void frontTick(void);
 int signonGet(int idx);
@@ -328,7 +328,7 @@ void frontfxTick(int a);
 int storyDifficultyAvail(int lvl, int diff);
 int levelAvailSTORY(int id, int coop);
 void setStates(int s);
-int std_menumake(void *boxes, MenuDef *m);
+int stdMenumake(void *boxes, MenuDef *m);
 ChallengeSetup *challengeGetSetupNum(int num);
 int challengeAvail(int num);
 int *settingsGet(void);
@@ -768,7 +768,7 @@ void sceVu0MulMatrix(void *dst, void *a, void *b);
  * @param draw Non zero to also set the drawing offset.
  * @note The screen height is 256 in eu and 224 in the other versions.
  */
-void SetWindow(int player, int players, int draw) {
+void setWindow(int player, int players, int draw) {
 #ifdef VERSION_EU
     const int height = 256;
     const float aspect = 1.33333325f;
@@ -870,11 +870,11 @@ void splitpageDraw(PageInfo *page, PageDef40 *def) {
     int i;
     for (i = 1; i < frontmpg_numplayers; i++) {
         frontSet(i);
-        SetWindow(i, frontmpg_numplayers, 1);
+        setWindow(i, frontmpg_numplayers, 1);
         frontGfx();
     }
     frontSet(0);
-    SetWindow(0, frontmpg_numplayers, 1);
+    setWindow(0, frontmpg_numplayers, 1);
     if (def->draw != 0) {
         ((void (*)(PageInfo *))def->draw)(page);
     }
@@ -892,11 +892,11 @@ void splitpageTick(PageInfo *page, PageDef40 *def) {
         mpg.unk4 |= 0x100;
     }
     frontSet(0);
-    SetWindow(0, frontmpg_numplayers, 0);
+    setWindow(0, frontmpg_numplayers, 0);
     ((void (*)(PageInfo *))def->tick)(page);
     for (i = 1; i < frontmpg_numplayers; i++) {
         frontSet(i);
-        SetWindow(i, frontmpg_numplayers, 0);
+        setWindow(i, frontmpg_numplayers, 0);
         frontTick();
     }
     frontSet(0);
@@ -922,14 +922,14 @@ void splitpageInit(void *def) {
  *
  * @param val Option value.
  */
-void displayoffsetx_onchange(int *val) {
+void displayOffsetXOnChange(int *val) {
     db.disp[0].display.DX = (*val * 4 + 676) & 0xffc;
     db.disp[1].display.DX = db.disp[0].display.DX;
 }
 /**
  * Applies a change of the music volume option.
  */
-void musicvolume_onchange(void) {
+void musicVolumeOnChange(void) {
     musicSetFrontEndVolume();
 }
 /**
@@ -968,16 +968,16 @@ int messageGetState(int idx) {
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 #ifdef VERSION_EU
-void message_pageDraw(void) __asm__("message_pageDraw__00231600");
+void messagePageDraw(void) __asm__("message_pageDraw__00231600");
 #elif defined(VERSION_US_1_1)
-void message_pageDraw(void) __asm__("message_pageDraw__00230328");
+void messagePageDraw(void) __asm__("message_pageDraw__00230328");
 #else
-void message_pageDraw(void) __asm__("message_pageDraw__002312e0");
+void messagePageDraw(void) __asm__("message_pageDraw__002312e0");
 #endif
 /**
  * Draws the message box page.
  */
-void message_pageDraw(void) {
+void messagePageDraw(void) {
     MsgBox *mb = &msgboxes[front->unk0];
     zoomboxGfx(front->unk0);
     if (zoomboxes[front->unk0].closing == 0) {
@@ -1007,16 +1007,16 @@ int defaultmessagetick(int pad) {
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 #ifdef VERSION_EU
-void message_pageTick(void) __asm__("message_pageTick__002316d0");
+void messagePageTick(void) __asm__("message_pageTick__002316d0");
 #elif defined(VERSION_US_1_1)
-void message_pageTick(void) __asm__("message_pageTick__002303f8");
+void messagePageTick(void) __asm__("message_pageTick__002303f8");
 #else
-void message_pageTick(void) __asm__("message_pageTick__002313b0");
+void messagePageTick(void) __asm__("message_pageTick__002313b0");
 #endif
 /**
  * Ticks the message box and records whether it is done.
  */
-void message_pageTick(void) {
+void messagePageTick(void) {
     MsgBox *mb = &msgboxes[front->unk0];
     if (mb->func) {
         mb->state = mb->func(mb->arg);
@@ -1061,10 +1061,10 @@ void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int
     int i = 0;
     MsgBox *mb = &msgboxes[front->unk0];
     while (text[i] && i < 1023) {
-        mb->pad[i] = text[i];
+        mb->text[i] = text[i];
         ++i;
     }
-    mb->pad[i] = 0;
+    mb->text[i] = 0;
     mb->func = func;
     mb->colour = colour;
     mb->arg = arg;
@@ -1072,7 +1072,7 @@ void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int
     w += 32;
     h += 16;
     rect[0] = window.centerX - w / 2;
-    rect[1] = window.pad1c[0] - h / 2;
+    rect[1] = window.centerY - h / 2;
     rect[2] = rect[0] + w;
     rect[3] = rect[1] + h;
     zoomboxInit(front->unk0, rect, 10368);
@@ -1086,7 +1086,7 @@ void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int
  * @param title Base title.
  * @return Title text in a shared buffer.
  */
-char *GetPlayerDialogTitle(int player, const char *title) {
+char *getPlayerDialogTitle(int player, const char *title) {
     strcpy(dialogTitle, title);
     if (frontmpg_numplayers >= 2) {
 #ifdef VERSION_US_1_1
@@ -1104,7 +1104,7 @@ char *GetPlayerDialogTitle(int player, const char *title) {
  * @param message Base message.
  * @return Message text in a shared buffer.
  */
-char *GetPlayerSignOnMessage(int player, const char *message) {
+char *getPlayerSignOnMessage(int player, const char *message) {
     char local[256];
     strcpy(local, message);
     signOnMessage[0] = 0;
@@ -1139,9 +1139,9 @@ void signonLoadRetry(void *p)
 {
     char *title;
 #ifdef VERSION_US_1_1
-    title = GetPlayerDialogTitle((int)p, signonLoadTitle);
+    title = getPlayerDialogTitle((int)p, signonLoadTitle);
 #else
-    title = GetPlayerDialogTitle((int)p, languages[cur_language][479]);
+    title = getPlayerDialogTitle((int)p, languages[cur_language][479]);
 #endif
     if (mcseqGetCurCard() >= 0) {
         mcseqSetCurCard(mcseqGetCurCard());
@@ -1223,7 +1223,7 @@ __asm__(".set emptyFormat, playerDialogTitleFormat + 0xc0\n"
 #define retryPrompt badLoadPrompt
 extern char loadedPrompt[];
 extern char *emptySignOnMessage(int player, const char *message);
-__asm__(".set emptySignOnMessage, GetPlayerSignOnMessage\n.set loadedPrompt, signonLoadingText + 8");
+__asm__(".set emptySignOnMessage, getPlayerSignOnMessage\n.set loadedPrompt, signonLoadingText + 8");
 #else
 __asm__(".set emptyFormat, playerDialogTitleFormat + 0x60\n"
         ".set duplicateFormat, playerDialogTitleFormat + 0x70");
@@ -1394,7 +1394,7 @@ __asm__(".set fullFormat, playerDialogTitleFormat + 208\n"
 int signonUpdateTick(int player) {
     int done = 0;
     int index = signonGet(player);
-    char *title = GetPlayerDialogTitle(player, updateTitle);
+    char *title = getPlayerDialogTitle(player, updateTitle);
     switch (soupstate) {
     case 0:
         if (signoninfo[index].slot == 8) {
@@ -1838,7 +1838,7 @@ __asm__(".set weaponColours, playerDialogTitleFormat + 0x240");
  * @param page Page being drawn.
  * @note Row layout constants differ for eu.
  */
-void weapons_pageDraw(PageInfo *page) {
+void weaponsPageDraw(PageInfo *page) {
 #ifdef VERSION_EU
     enum { TOP = 58, FIRST = 73, STEP = 14, OFFSET = 1, BOTTOM = 212, DOWN = 200 };
 #else
@@ -1929,7 +1929,7 @@ __asm__(".set weaponsTitle, playerDialogTitleFormat + 0x540\n"
  *
  * @param page Page being ticked.
  */
-void weapons_pageTick(PageInfo *page) {
+void weaponsPageTick(PageInfo *page) {
     int i;
     pageSet(weaponsTitle, &weapons_page);
     frontfxTick(0);
@@ -2008,7 +2008,7 @@ void weapons_pageTick(PageInfo *page) {
         i0600[2].text = weaponsBack;
     }
     menutick(page, &weapons_menu);
-    page->numboxes = std_menumake(page->boxes, &weapons_menu);
+    page->numboxes = stdMenumake(page->boxes, &weapons_menu);
 }
 /* The EE passes image coordinates separately from the integer arguments. */
 extern void drawBotImage(float x, int image, float y, u32 colour) __asm__("guiDrawImage");
@@ -2027,7 +2027,7 @@ __asm__(".set botsPreset, playerDialogTitleFormat + 1424\n"
         ".set botsWarn, playerDialogTitleFormat + 1528\n"
         ".set botsModeWarn, playerDialogTitleFormat + 1504");
 #define shortName(c) chrs[c].name
-#define longName(c) (*(char **)chrs[c].pad)
+#define longName(c) chrs[c].longName
 #else
 extern struct { s16 name; u32 colour; } teamdata[];
 #define botsPreset languages[cur_language][418]
@@ -2046,7 +2046,7 @@ extern struct { s16 name; u32 colour; } teamdata[];
  * @param page Page being drawn.
  * @note Row layout constants differ for eu.
  */
-void chrsets_pageDraw(PageInfo *page) {
+void chrsetsPageDraw(PageInfo *page) {
 #ifdef VERSION_EU
     enum { TOP=53, FIRST=68, STEP=14, BOTTOM=207, COL=491, WIDTH=28, LEGEND=209, DOWN=195,
            TEAM=499, LEFT=523, MID=528, RIGHT=534, ACTIVE=549, SHIFT=1 };
@@ -2092,7 +2092,7 @@ void chrsets_pageDraw(PageInfo *page) {
             if (!mpg.allowedteams[chrsel[i].team])
                 guiDrawImage(36, (flashalpha << 24) | (flashalpha << 16) | 128, TEAM, y + 2);
         }
-        switch (chrsel[i].pad8) {
+        switch (chrsel[i].skill) {
         case 0:
             drawBotImage(MID, 17, y + 3 + SHIFT, 0x80502880);
             break;
@@ -2295,7 +2295,7 @@ __asm__(".set chrSetText168, signonLoadingText + 32");
  *
  * @param page Page being ticked.
  */
-void chrsets_pageTick(PageInfo *page) {
+void chrsetsPageTick(PageInfo *page) {
     int set = gv_chrset.value;
     int preset = set < 8;
     int i, j;
@@ -2412,7 +2412,7 @@ void chrsets_pageTick(PageInfo *page) {
 assign:
                         for (i = chrgridrow - 1; i >= 0; i--) if (chrsel[i].chr >= 0) break;
                         if (i >= 0) chrsel[chrgridrow] = chrsel[i];
-                        else chrsel[chrgridrow].pad8 = 2;
+                        else chrsel[chrgridrow].skill = 2;
                         chrsel[chrgridrow].chr = chrlist[chrlistrowtop + chrlistrow];
                         chrselflags &= ~1;
                         chrsel[chrgridrow].active = 1;
@@ -2429,7 +2429,7 @@ assign:
                 chrsel[chrgridrow].team = (chrsel[chrgridrow].team + 1) % 4;
                 soundStart(140, 0);
             } else if (chrgridcol == 2) {
-                chrsel[chrgridrow].pad8 = (chrsel[chrgridrow].pad8 + 1) % 5;
+                chrsel[chrgridrow].skill = (chrsel[chrgridrow].skill + 1) % 5;
                 soundStart(140, 0);
             } else if (chrgridcol == 3) {
                 chrsel[chrgridrow].active ^= 1;
@@ -2485,7 +2485,7 @@ assign:
                 switch (chrgridcol) {
                 case 0: chrsel[i].chr = chrsel[chrgridrow].chr; break;
                 case 1: chrsel[i].team = chrsel[chrgridrow].team; break;
-                case 2: chrsel[i].pad8 = chrsel[chrgridrow].pad8; break;
+                case 2: chrsel[i].skill = chrsel[chrgridrow].skill; break;
                 case 3: chrsel[i].active = chrsel[chrgridrow].active; break;
                 }
             }
@@ -2512,7 +2512,7 @@ assign:
     if (page->cur == 1) front->flags &= ~48;
 #endif
     menutick(page, &chrsets_menu);
-    page->numboxes = std_menumake(page->boxes, &chrsets_menu);
+    page->numboxes = stdMenumake(page->boxes, &chrsets_menu);
 }
 
 #undef CHRSET_TEXT
@@ -2583,7 +2583,7 @@ int mmfileGetItemCount(int *map, int item);
 void checkAllowedTeams(void) {
     int i;
     memset(mpg.allowedteams, 1, 4);
-    if (mpg.pad24[0] == 18 && mmtempbuffer[0] == 0x1324626) {
+    if (mpg.arcadeIdx == 18 && mmtempbuffer[0] == 0x1324626) {
         if (((mpg.unk30 == 3 || mpg.unk30 == 1) && gv_teamplay.value && gv_useteamstarts.value)
             || (gamemodedata + mpg.unk30)->requiresStarts) {
             for (i = 0; i < 4; i++) {
@@ -2723,7 +2723,7 @@ int checkOkToGo(void) {
             frontStartMessage(0, needPlayers, 0x6464647f, 0);
             return 0;
         }
-        if (mpg.pad24[0] == 18 && mmtempbuffer[0] == 0x1324626) {
+        if (mpg.arcadeIdx == 18 && mmtempbuffer[0] == 0x1324626) {
             if (((mpg.unk30 == 3 || mpg.unk30 == 1) && gv_teamplay.value && gv_useteamstarts.value)
                 || (gamemodedata + mpg.unk30)->requiresStarts) {
                 count = 0;
@@ -2851,7 +2851,7 @@ void drawLittleGuys(void)
         return;
     if (!gv_teamplay.value) {
         int start = 20;
-        int bottom = window.pad1c[1];
+        int bottom = window.fullHeight;
         y = bottom - 10;
         guiVGradient(16, bottom - 9, window.padc[0] - 17, bottom - 1, 0x50505080, 0, 128);
         drawTeamPlayers(0, &start, y);
@@ -2881,7 +2881,7 @@ void drawLittleGuys(void)
     }
     largeWidth = width + extra;
     {
-        register int bottom __asm__("$4") = window.pad1c[1];
+        register int bottom __asm__("$4") = window.fullHeight;
         y = bottom - 10;
     }
     left = 16;
@@ -2948,7 +2948,7 @@ void dlDrawLine(int x0, int y0, int x1, int y1, u32 col);
  *
  * @param page Page being drawn.
  */
-void audiovideo_pageDraw(PageInfo *page) {
+void audiovideoPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (page->cur == 5) {
         int left = window.x + 2;
@@ -2984,7 +2984,7 @@ extern char s_audiovideo[];
  *
  * @param page Page being ticked.
  */
-void audiovideo_pageTick(PageInfo *page)
+void audiovideoPageTick(PageInfo *page)
 {
     mtree[mtreepos - 1].title = 0;
 #ifdef VERSION_US_1_1
@@ -3004,7 +3004,7 @@ void audiovideo_pageTick(PageInfo *page)
         i04b00[3].itemflags |= 0x4040;
     }
     menutick(page, &audiovideo_menu);
-    page->numboxes = std_menumake(page->boxes, &audiovideo_menu);
+    page->numboxes = stdMenumake(page->boxes, &audiovideo_menu);
 }
 /**
  * Nudges the stage position of characters whose model is off center.
@@ -3257,7 +3257,7 @@ extern s16 handicapstrings[];
  *
  * @param page Page being drawn.
  */
-void chrplayer_pageDraw(PageInfo *page) {
+void chrplayerPageDraw(PageInfo *page) {
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
     int chr = prefs[21];
     Box *box;
@@ -3382,7 +3382,7 @@ void frontmpgStartGame(void);
  *
  * @param page Page being ticked.
  */
-void chrplayer_pageTick(PageInfo *page) {
+void chrplayerPageTick(PageInfo *page) {
     MenuDef *m = 0;
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
     int i, team;
@@ -3533,7 +3533,7 @@ waiting:
         default: m->y = 150; break;
         }
         menutick(page, m);
-        page->numboxes = std_menumake(page->boxes, m);
+        page->numboxes = stdMenumake(page->boxes, m);
     }
 }
 
@@ -3542,7 +3542,7 @@ waiting:
  *
  * @param page Page being drawn.
  */
-void characterselect_pageDraw(PageInfo *page) {
+void characterselectPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     splitpageDraw(page, &chrplayer_page);
 }
@@ -3551,7 +3551,7 @@ void characterselect_pageDraw(PageInfo *page) {
  *
  * @note The window height is 256 in eu and 224 in the other versions.
  */
-void characterselect_pageDrawAfter(void) {
+void characterselectPageDrawAfter(void) {
 #ifdef VERSION_EU
     windowSet(0, 0, 639, 255);
 #else
@@ -3571,7 +3571,7 @@ void fxCreateStage(int player);
  *
  * @param page Page being ticked.
  */
-void characterselect_pageTick(PageInfo *page)
+void characterselectPageTick(PageInfo *page)
 {
     int i;
     pageSet(0, &characterselect_page);
@@ -3874,7 +3874,7 @@ void fxSelectCharGfx(void) {
         if (f > 1.0f) {
             f = 2.0f - f;
         }
-        h = (float)window.pad1c[1];
+        h = (float)window.fullHeight;
         d = h * 0.5f * f;
         alpha = (int)(f * 127.0f);
         e = h - d;
@@ -3987,7 +3987,7 @@ void storeGameModeOptions(int idx) {
  *
  * @param page Page being drawn.
  */
-void arcadeoptions_pageDraw(PageInfo *page) {
+void arcadeoptionsPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
 #ifdef VERSION_EU
     drawBotSet(364, 240);
@@ -4017,7 +4017,7 @@ __asm__(".set optionsTitle, s_story - 0x50\n"
  *
  * @param page Page being ticked.
  */
-void arcadeoptions_pageTick(PageInfo *page) {
+void arcadeoptionsPageTick(PageInfo *page) {
     MenuItem *items, *slots;
     int count;
     char *hint;
@@ -4132,7 +4132,7 @@ start:
         front->flags &= ~48;
     }
     menutick(page, &arcadeoptions_menu);
-    page->numboxes = std_menumake(page->boxes, &arcadeoptions_menu);
+    page->numboxes = stdMenumake(page->boxes, &arcadeoptions_menu);
     gv_timelimit.units = gv_timelimit.value > 0 ? optionsMinutes : 0;
     gv_scorelimit.units = gv_scorelimit.value > 0 ? optionsPoints : 0;
     gv_killlimit.units = gv_killlimit.value > 0 ? optionsPoints : 0;
@@ -4177,7 +4177,7 @@ extern CheatList cheats_list;
  *
  * @param page Page being drawn.
  */
-void cheats_pageDraw(PageInfo *page) {
+void cheatsPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (cheats_list.rows < cheats_list.count) {
         int x;
@@ -4230,7 +4230,7 @@ __asm__(".set arcadeCheats, playerDialogTitleFormat + 0xbb8\n.set storyCheats, p
  *
  * @param page Page being ticked.
  */
-void cheats_pageTick(PageInfo *page) {
+void cheatsPageTick(PageInfo *page) {
     int i, j, count;
     MenuItem *item;
     u32 allowed = mpg.unk4 & 0x40 ? cheatsArcade() : cheatsStory();
@@ -4274,7 +4274,7 @@ void cheats_pageTick(PageInfo *page) {
     cheats_list.count = count;
     cheats_list.rows = count > 15 ? 15 : count;
     menutick(page, &cheats_menu);
-    page->numboxes = std_menumake(page->boxes, &cheats_menu);
+    page->numboxes = stdMenumake(page->boxes, &cheats_menu);
 }
 typedef struct {
     char name[32];
@@ -4313,7 +4313,7 @@ char *rtcFormatTime(u32 time);
  * @param page Page being drawn.
  * @note The list height is 180 in eu and 160 in the other versions.
  */
-void arcade_mmload_pageDraw(PageInfo *page) {
+void arcadeMmloadPageDraw(PageInfo *page) {
 #ifdef VERSION_EU
     enum { HEIGHT = 180 };
 #else
@@ -4429,7 +4429,7 @@ extern char mapSlotFmt[] __asm__("firstmap__003ae840+8");
  *
  * @param page Page being ticked.
  */
-void arcade_mmload_pageTick(PageInfo *page) {
+void arcadeMmloadPageTick(PageInfo *page) {
     MenuItem *item;
     int i, y, len, state, offset;
     switch (mfstate) {
@@ -4631,7 +4631,7 @@ reload:
         frontStartMessage(0, MAP_TEXT(243, mapLoadFailed), 0x6464647f, 0);
         mfstate = 2;
     }
-    page->numboxes = std_menumake(page->boxes, &mapfile_menu);
+    page->numboxes = stdMenumake(page->boxes, &mapfile_menu);
 }
 #undef MAP_TEXT
 
@@ -4663,7 +4663,7 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0494_04b0.s\"");
  * @param val New option value.
  * @note Does nothing unless a map file is loaded.
  */
-void tileset_onchange(u16 *val) {
+void tilesetOnChange(u16 *val) {
     if (mmtempbuffer[0] == 0x1324626) {
         ((u16 *)mmfileGetInfo(mmtempbuffer))[4] = *val;
     }
@@ -4680,7 +4680,7 @@ __asm__(".set mapMakerName, playerDialogTitleFormat + 0xd98");
  *
  * @param page Page being drawn.
  */
-void arcade_pageDraw(PageInfo *page) {
+void arcadePageDraw(PageInfo *page) {
     int old, x, y, right;
     Box *box;
     char *name;
@@ -4696,8 +4696,8 @@ void arcade_pageDraw(PageInfo *page) {
         if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, 0x800080, x - 32, y + 5);
         if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, 0x800080, right - 64, y + 5);
     }
-    if (mpg.pad24[0] != 18) {
-        name = lvGetNameFromNum(mpg.pad24[1]);
+    if (mpg.arcadeIdx != 18) {
+        name = lvGetNameFromNum(mpg.arcadeLevel);
     } else {
 #ifdef VERSION_US_1_1
         name = mapMakerName;
@@ -4706,7 +4706,7 @@ void arcade_pageDraw(PageInfo *page) {
 #endif
     }
     textOutline(x, y, name, 0x40787880, 20608);
-    if (mpg.pad24[0] == 18 && mmtempbuffer[0] == 0x1324626) {
+    if (mpg.arcadeIdx == 18 && mmtempbuffer[0] == 0x1324626) {
         char *info = mmfileGetInfo(mmtempbuffer);
         x = box->x;
 #ifdef VERSION_EU
@@ -4758,7 +4758,7 @@ __asm__(".set arcadeTitle, playerDialogTitleFormat + 0xda8\n"
  *
  * @param page Page being ticked.
  */
-void arcade_pageTick(PageInfo *page) {
+void arcadePageTick(PageInfo *page) {
     int prev, next, i;
     int count;
     int modes[6];
@@ -4771,12 +4771,12 @@ void arcade_pageTick(PageInfo *page) {
     frontfxTick(0);
     if (front->numpages >= 2 && front->pages[1].def == &arcade_mmload_page) return;
     mpg.playerFlags[0] &= ~48;
-    next = mpg.pad24[0];
+    next = mpg.arcadeIdx;
     do {
         if (++next >= 19) next = 0;
     } while (!levelAvail(arcadelevels[next]));
     mpg.playerFlags[0] |= 32;
-    prev = mpg.pad24[0];
+    prev = mpg.arcadeIdx;
     do {
         if (--prev < 0) prev = 18;
     } while (!levelAvail(arcadelevels[prev]));
@@ -4784,33 +4784,33 @@ void arcade_pageTick(PageInfo *page) {
     if (page->cur >= 2) {
         if (front->flags & 16) {
             if (mpg.playerFlags[0] & 16) {
-                mpg.pad24[0] = prev;
+                mpg.arcadeIdx = prev;
                 soundStart(140, 0);
             } else soundStart(142, 0);
         } else if (front->flags & 32) {
             if (mpg.playerFlags[0] & 32) {
-                mpg.pad24[0] = next;
+                mpg.arcadeIdx = next;
                 soundStart(140, 0);
             } else soundStart(142, 0);
         }
     }
-    mpg.pad24[1] = arcadelevels[mpg.pad24[0]];
-    if (mpg.pad24[0] == 18 && mmtempbuffer[0] == 0x1324626) {
+    mpg.arcadeLevel = arcadelevels[mpg.arcadeIdx];
+    if (mpg.arcadeIdx == 18 && mmtempbuffer[0] == 0x1324626) {
         setup_tileset[0] = *(int *)mmfileGetInfo(mmtempbuffer);
         i0400[0].itemflags &= ~0x4200;
     } else i0400[0].itemflags |= 0x4200;
-    if ((mpg.unk4 & 128) && mpg.pad24[0] == 18 && mmtempbuffer[0] == 0x1324626) {
+    if ((mpg.unk4 & 128) && mpg.arcadeIdx == 18 && mmtempbuffer[0] == 0x1324626) {
         gv_tileset.value = ((u16 *)mmfileGetInfo(mmtempbuffer))[4];
         mpg.unk4 &= ~128;
         page->cur = 3;
     }
     y = i0400[1].flags + 15;
     hint = 0;
-    setup = lvGetARCADESetup(mpg.pad24[1]);
+    setup = lvGetARCADESetup(mpg.arcadeLevel);
     mpg.unk38 = 0;
     item = &i0400[2];
     for (i = 0; i < 6; i++) item[i].itemflags |= 0x4240;
-    if (mpg.pad24[0] != 18 || mmtempbuffer[0] == 0x1324626) {
+    if (mpg.arcadeIdx != 18 || mmtempbuffer[0] == 0x1324626) {
         for (i = 0; i < 6; i++) {
             if (gmtab[i][0] == 6 && frontmpg_numplayers >= 3) continue;
             if (setup && (*setup & gmtab[i][1])) {
@@ -4829,7 +4829,7 @@ void arcade_pageTick(PageInfo *page) {
         }
     }
     count = mpg.unk38;
-    if (mpg.pad24[0] == 18) {
+    if (mpg.arcadeIdx == 18) {
         if (count > 0) y += 9;
         item->flags = y;
         item->itemflags &= ~0x4240;
@@ -4884,7 +4884,7 @@ void arcade_pageTick(PageInfo *page) {
         }
     }
     menutick(page, &arcade_menu1);
-    page->numboxes = std_menumake(page->boxes, &arcade_menu1);
+    page->numboxes = stdMenumake(page->boxes, &arcade_menu1);
 }
 
 /**
@@ -4892,7 +4892,7 @@ void arcade_pageTick(PageInfo *page) {
  *
  * @param page Page being drawn.
  */
-void storychrsel_pageDraw(PageInfo *page) {
+void storychrselPageDraw(PageInfo *page) {
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
     if (front->unk0 > 0) {
         menuitemHighlight(page);
@@ -4918,7 +4918,7 @@ void frontmpgStartGame(void);
  *
  * @param page Page being ticked.
  */
-void storychrsel_pageTick(PageInfo *page) {
+void storychrselPageTick(PageInfo *page) {
     MenuDef *m = 0;
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
     int i;
@@ -4990,7 +4990,7 @@ void storychrsel_pageTick(PageInfo *page) {
         default: m->y = 150; break;
         }
         menutick(page, m);
-        page->numboxes = std_menumake(page->boxes, m);
+        page->numboxes = stdMenumake(page->boxes, m);
     }
 }
 /**
@@ -4998,7 +4998,7 @@ void storychrsel_pageTick(PageInfo *page) {
  *
  * @param page Page being drawn.
  */
-void storychr_pageDraw(PageInfo *page) {
+void storychrPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     splitpageDraw(page, &storychrsel_page);
 }
@@ -5008,7 +5008,7 @@ extern PageDef40 storychrsel_page;
  *
  * @param page Page being ticked.
  */
-void storychr_pageTick(PageInfo *page)
+void storychrPageTick(PageInfo *page)
 {
     int i;
     pageSet(0, &storychr_page);
@@ -5057,7 +5057,7 @@ extern char noScore[];
  *
  * @param page Page being drawn.
  */
-void story_pageDraw(PageInfo *page) {
+void storyPageDraw(PageInfo *page) {
     int old, x, y, i, level, time;
     char *text;
     u32 colour;
@@ -5128,18 +5128,18 @@ loop:
     return !ok;
 }
 #ifdef VERSION_EU
-static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023c228");
+static void storyPageTick(PageInfo *page) __asm__("story_pageTick__0023c228");
 #elif defined(VERSION_US_1_1)
-static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023a5d0");
+static void storyPageTick(PageInfo *page) __asm__("story_pageTick__0023a5d0");
 #else
-static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023bee8");
+static void storyPageTick(PageInfo *page) __asm__("story_pageTick__0023bee8");
 #endif
 /**
  * Ticks the story level select page.
  *
  * @param page Page being ticked.
  */
-static void story_pageTick(PageInfo *page) {
+static void storyPageTick(PageInfo *page) {
     MenuItem *mi = menuitem(&story_menu, page->cur);
     int prev, next;
     mtree[mtreepos - 1].title = 0;
@@ -5227,7 +5227,7 @@ static void story_pageTick(PageInfo *page) {
         }
     }
     menutick(page, &story_menu);
-    page->numboxes = std_menumake(page->boxes, &story_menu);
+    page->numboxes = stdMenumake(page->boxes, &story_menu);
 }
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
@@ -5237,7 +5237,7 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
  *
  * @param page Page being drawn.
  */
-void challengechr_pageDraw(PageInfo *page) {
+void challengechrPageDraw(PageInfo *page) {
     int chr = challengeGetSetupNum(mpg.challenge)->chrs[0];
     pagebackgroundGfx(page);
     fxSelectCharGfx();
@@ -5255,7 +5255,7 @@ extern MenuDef chrselect_main_menu;
  *
  * @param page Page being ticked.
  */
-void challengechr_pageTick(PageInfo *page) {
+void challengechrPageTick(PageInfo *page) {
     MenuDef *m = 0;
     pageSet(0, &challengechr_page);
     allowedcheats = 0;
@@ -5303,7 +5303,7 @@ void challengechr_pageTick(PageInfo *page) {
     if (m) {
         m->y = 170;
         menutick(page, m);
-        page->numboxes = std_menumake(page->boxes, m);
+        page->numboxes = stdMenumake(page->boxes, m);
     }
 }
 char *challengeFormatScore(int challenge, int score);
@@ -5320,7 +5320,7 @@ __asm__(".set scoreLabel, goodieContinueText + 0x78\n.set noScore, goodieContinu
  *
  * @param page Page being drawn.
  */
-void challenge_pageDraw(PageInfo *page) {
+void challengePageDraw(PageInfo *page) {
     int old, x, y;
     u32 colour;
     char *score;
@@ -5355,18 +5355,18 @@ void challenge_pageDraw(PageInfo *page) {
     textSelect(old);
 }
 #ifdef VERSION_EU
-static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023cb48");
+static void challengePageTick(PageInfo *page) __asm__("challenge_pageTick__0023cb48");
 #elif defined(VERSION_US_1_1)
-static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023ae48");
+static void challengePageTick(PageInfo *page) __asm__("challenge_pageTick__0023ae48");
 #else
-static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023c808");
+static void challengePageTick(PageInfo *page) __asm__("challenge_pageTick__0023c808");
 #endif
 /**
  * Ticks the challenge select page.
  *
  * @param page Page being ticked.
  */
-static void challenge_pageTick(PageInfo *page) {
+static void challengePageTick(PageInfo *page) {
     ChallengeSetup *cs;
     mtree[mtreepos - 1].title = 0;
 #ifdef VERSION_US_1_1
@@ -5401,7 +5401,7 @@ static void challenge_pageTick(PageInfo *page) {
         pageIn(page);
     }
     menutick(page, &challenge_menu);
-    page->numboxes = std_menumake(page->boxes, &challenge_menu);
+    page->numboxes = stdMenumake(page->boxes, &challenge_menu);
 }
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
@@ -5419,15 +5419,15 @@ __asm__(".set favouriteLabel, playerDialogTitleFormat + 0xe28\n"
         ".set noFavourite, goodieContinueText + 0x90");
 #endif
 void textPrint(int *x, int *y, char *s, u32 colour);
-void StatsGetOverallLifestats(LifeStats *all, LifeStats *a, LifeStats *b, LifeStats *c);
-void statistics_pageDrawInfo(int left, int right, u32 colour, LifeStats *stats, int type, int category, int player);
+void statsGetOverallLifestats(LifeStats *all, LifeStats *a, LifeStats *b, LifeStats *c);
+void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, int type, int category, int player);
 
 /**
  * Draws the statistics page with its categories and the favorites of a player.
  *
  * @param page Page being drawn.
  */
-void statistics_pageDraw(PageInfo *page) {
+void statisticsPageDraw(PageInfo *page) {
     LifeStats all;
 #ifdef VERSION_US_1_1
     int i;
@@ -5491,7 +5491,7 @@ void statistics_pageDraw(PageInfo *page) {
     }
     goto selected;
 overallStats:
-    StatsGetOverallLifestats(&all, &statsGetPlayer(player)->life[0],
+    statsGetOverallLifestats(&all, &statsGetPlayer(player)->life[0],
         &statsGetPlayer(player)->life[1], &statsGetPlayer(player)->life[2]);
     stats = &all;
     goto selected;
@@ -5535,7 +5535,7 @@ selected:
         name = chrs[draw.favourite].name;
     draw.x = 570 - textWidth(name);
     textPrint(&draw.x, &draw.y, name, colour);
-    statistics_pageDrawInfo(65, 570, colour, stats, type, draw.category, player);
+    statisticsPageDrawInfo(65, 570, colour, stats, type, draw.category, player);
 #else
     {
         int *xp;
@@ -5570,7 +5570,7 @@ selected:
     __asm__("" : : "r"(favourite));
     x = 570 - textWidth(name);
     textPrint(&x, &y, name, colour);
-    statistics_pageDrawInfo(65, 570, colour, stats, type, category, player);
+    statisticsPageDrawInfo(65, 570, colour, stats, type, category, player);
 #endif
 }
 #ifdef VERSION_EU
@@ -5652,7 +5652,7 @@ extern char fractionFmt[] __asm__(STAT_BASE "+16");
  * @param player Player whose stats are shown.
  * @note The row step is 11 pixels in eu and a different value elsewhere.
  */
-void statistics_pageDrawInfo(int left, int right, u32 colour, LifeStats *stats, int type, int category, int player) {
+void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, int type, int category, int player) {
     char buffer[256];
     int x, y, i;
     char *text;
@@ -5820,7 +5820,7 @@ __asm__(".set statsCat0, gunzlistrowtop + 0x48\n.set statsCat1, gunzlistrowtop +
  *
  * @param page Page being ticked.
  */
-void statistics_pageTick(PageInfo *page) {
+void statisticsPageTick(PageInfo *page) {
     int i;
     mtree[mtreepos - 1].title = 0;
     pageSet(statisticsTitle, &statistics_page);
@@ -5853,14 +5853,14 @@ void statistics_pageTick(PageInfo *page) {
     gv_statstype.width = 570;
     gv_statscat.width = 570;
     menutick(page, &statistics_menu);
-    page->numboxes = std_menumake(page->boxes, &statistics_menu);
+    page->numboxes = stdMenumake(page->boxes, &statistics_menu);
 }
 /**
  * Draws the game type page.
  *
  * @param page Page being drawn.
  */
-void gametype_pageDraw(PageInfo *page) {
+void gametypePageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
 }
 extern MenuDef gamemode_menu;
@@ -5880,7 +5880,7 @@ __asm__(".set gameTypeTitle, playerDialogTitleFormat + 0x10a0\n"
  *
  * @param page Page being ticked.
  */
-void gametype_pageTick(PageInfo *page) {
+void gametypePageTick(PageInfo *page) {
     char *hint = 0;
     mtree[mtreepos - 1].title = 0;
 #ifdef VERSION_US_1_1
@@ -5955,7 +5955,7 @@ void gametype_pageTick(PageInfo *page) {
         joyClearAll(0);
     }
     menutick(page, &gamemode_menu);
-    page->numboxes = std_menumake(page->boxes, &gamemode_menu);
+    page->numboxes = stdMenumake(page->boxes, &gamemode_menu);
 }
 extern MenuItem somi[], mi_signon, mi_signonnew, mi_signonload;
 extern CheatList signonplr_list;
@@ -6031,7 +6031,7 @@ __asm__(".set signonPlayerFormat, gunzlistrowtop + 0x58");
  *
  * @param input Page being drawn.
  */
-void signonplr_pageDraw(PageInfo *input) {
+void signonplrPageDraw(PageInfo *input) {
     PageInfo *page = input;
     int x, y, active, old, i, height, id;
     int top, left;
@@ -6193,7 +6193,7 @@ int signonNew(const char *name);
  *
  * @param page Page being ticked.
  */
-void signonplr_pageTick(PageInfo *page) {
+void signonplrPageTick(PageInfo *page) {
     MenuDef *menu = 0;
     MenuItem *item;
     int i;
@@ -6339,7 +6339,7 @@ play:
         signon_ready_waiting.y = frontmpg_numplayers == 2 ? 140 : 80;
         signonplr_list.y = frontmpg_numplayers == 2 ? 130 : 40;
         menutick(page, menu);
-        page->numboxes += std_menumake((Box *)page->boxes + page->numboxes, menu);
+        page->numboxes += stdMenumake((Box *)page->boxes + page->numboxes, menu);
     }
 }
 
@@ -6353,7 +6353,7 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.04c4_0510.s\"");
  *
  * @param page Page being drawn.
  */
-void signon_pageDrawBefore(PageInfo *page) {
+void signonPageDrawBefore(PageInfo *page) {
     pagebackgroundGfx(page);
     if (!(mpg.unk4 & 0x200)) {
         splitpageDraw(page, &signonplr_page);
@@ -6378,14 +6378,14 @@ void soZoomStart(int player) {
         sozoomfrom[3] = BOTTOM;
     } else {
         int x, y;
-        SetWindow(player, frontmpg_numplayers, 0);
+        setWindow(player, frontmpg_numplayers, 0);
         x = window.x;
         y = window.y;
         sozoomfrom[0] = x + 40;
         sozoomfrom[1] = y + TOP_MARGIN;
         sozoomfrom[2] = x + 280;
         sozoomfrom[3] = y + BOTTOM_MARGIN;
-        SetWindow(0, 1, 0);
+        setWindow(0, 1, 0);
         if (frontmpg_numplayers >= 3 && player >= 2) {
             sozoomfrom[1] -= LOWER_SHIFT;
             sozoomfrom[3] -= LOWER_SHIFT;
@@ -6421,8 +6421,8 @@ void soZoomGfx(void) {
 /**
  * Draws the zoom frame or the delete message of the sign on page.
  */
-void signon_pageDrawAfter(void) {
-    SetWindow(0, 1, 1);
+void signonPageDrawAfter(void) {
+    setWindow(0, 1, 1);
     if (sozoomframes >= -1) {
         soZoomGfx();
     } else if (signondelete != 0 && splitmsgs[signondelete - 1].unk0 != 0) {
@@ -6458,7 +6458,7 @@ __asm__(".set fullFormat, playerDialogTitleFormat + 0x4c8\n"
  *
  * @param page Page being ticked.
  */
-void signon_pageTick(PageInfo *page) {
+void signonPageTick(PageInfo *page) {
     int i;
     mtree[mtreepos - 1].title = 0;
 #ifdef VERSION_US_1_1
@@ -6607,7 +6607,7 @@ void signon_pageTick(PageInfo *page) {
                 msg = vafmt(deleteSlotFormat, lang[336], signonarray[id].name, lang[337],
                             mcseqSlotMakeName(signoninfo[id].slot), languages[cur_language][338], languages[cur_language][339]);
 #endif
-                msg = GetPlayerSignOnMessage(player, msg);
+                msg = getPlayerSignOnMessage(player, msg);
             } else {
 #ifdef VERSION_US_1_1
                 msg = vafmt(deleteLocalFormat, signonarray[id].name);
@@ -6615,7 +6615,7 @@ void signon_pageTick(PageInfo *page) {
                 char **lang = languages[cur_language];
                 msg = vafmt(deleteLocalFormat, lang[341], signonarray[id].name, lang[342], lang[343]);
 #endif
-                msg = GetPlayerSignOnMessage(player, msg);
+                msg = getPlayerSignOnMessage(player, msg);
             }
             splitMessageStart(player, 1, msg);
             sozoomframes = -1;
@@ -6660,7 +6660,7 @@ void signon_pageTick(PageInfo *page) {
             settingsToMenus();
             statsCombine(frontmpg_numplayers);
             mpg.story_lvl = 0;
-            mpg.pad24[0] = 0;
+            mpg.arcadeIdx = 0;
             mpg.challenge = 0;
             for (i = 0; i < frontmpg_numplayers; i++) {
                 int *prefs = signonarray[signonGet(i)].prefs;
@@ -6679,7 +6679,7 @@ void signon_pageTick(PageInfo *page) {
  *
  * @param page Page being drawn.
  */
-void nplayers_pageGfx(PageInfo *page) {
+void nplayersPageGfx(PageInfo *page) {
     pagebackgroundGfx(page);
 }
 extern MenuItem i0100[];
@@ -6693,7 +6693,7 @@ void demoplaybackTick(void);
  *
  * @param page Page being ticked.
  */
-void nplayers_pageTick(PageInfo *page) {
+void nplayersPageTick(PageInfo *page) {
     int ports = joyUpdatePorts();
     int i;
     frontfxTick(1);
@@ -6722,7 +6722,7 @@ void nplayers_pageTick(PageInfo *page) {
             return;
         }
         menutick(page, &nplayers_menu);
-        page->numboxes = std_menumake(page->boxes, &nplayers_menu);
+        page->numboxes = stdMenumake(page->boxes, &nplayers_menu);
     }
 }
 /**
@@ -6776,7 +6776,7 @@ int setStatsUpdatePage(void) {
  *
  * @param page Page being drawn.
  */
-void statsupdate_pageDraw(PageInfo *page) {
+void statsupdatePageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (splitmsgs[so_player].unk0 != 0) {
         splitMessageDraw(so_player);
@@ -6793,7 +6793,7 @@ int signonUpdateTick(int player);
  *
  * @param page Page being ticked.
  */
-void statsupdate_pageTick(PageInfo *page) {
+void statsupdatePageTick(PageInfo *page) {
     int result;
     pageRoot();
 #ifdef VERSION_US_1_1
@@ -7106,7 +7106,7 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.13d8_13f0.s\"");
  *
  * @note Timing constants differ for eu.
  */
-void goodies_pageGfx(void) {
+void goodiesPageGfx(void) {
     int i;
 #ifdef VERSION_EU
     enum { PROMPT_START = 50, PROMPT_LENGTH = 100 };
@@ -7142,7 +7142,7 @@ void goodies_pageGfx(void) {
  *
  * @note Timing constants differ for eu.
  */
-void goodies_pageTick(void) {
+void goodiesPageTick(void) {
 #ifdef VERSION_EU
     enum { FIRST = 50, HOLD_START = 58, HOLD_LENGTH = 100, FAST_START = 151, HOLD_END = 158, NEXT = 200 };
 #else
@@ -7247,8 +7247,8 @@ void frontmpgMake(void) {
     for (i = 0; i < 18; i++) {
         if (arcadelevels[i] == 14) break;
     }
-    mpg.pad24[0] = i;
-    mpg.pad24[1] = arcadelevels[i];
+    mpg.arcadeIdx = i;
+    mpg.arcadeLevel = arcadelevels[i];
 #ifdef VERSION_US_1_1
     chrselflags = 0;
     for (i = 0; i < 8; i++) {
@@ -7264,7 +7264,7 @@ void frontmpgMake(void) {
 #endif
     for (i = 0; i < 10; i++) {
         chrsel[i].team = i < 6 ? i / 3 : (i - 6) / 2 + 2;
-        chrsel[i].pad8 = 1;
+        chrsel[i].skill = 1;
         chrsel[i].active = i < 6;
     }
     memset(custombotsets, 255, sizeof(custombotsets));
@@ -7502,7 +7502,7 @@ void frontmpgStartGame(void) {
     case 2: {
         int teams[5], i;
         int j;
-        p->level = mpg.pad24[1];
+        p->level = mpg.arcadeLevel;
         p->mode = mpg.unk30;
         p->difficulty = 1;
         p->flags = gv_dispradar.value ? 2 : 0;
@@ -7565,7 +7565,7 @@ void frontmpgStartGame(void) {
             if ((p->flags & 1) && !mpg.allowedteams[chrsel[j].team]) continue;
             p->team[i] = (p->flags & 1) ? chrsel[j].team + 1 : 0;
             p->chr[i] = chrsel[j].chr;
-            p->skill[i] = chrsel[j].pad8;
+            p->skill[i] = chrsel[j].skill;
             i++;
         }
         p->bots = i - frontmpg_numplayers;
@@ -7614,7 +7614,6 @@ void animStopImmediately(void) {
 #define FRAME7 12.0833339691f
 #define FRAME8 12.4000005722f
 #define FRAME9 13.0333337784f
-#define SOUND_OFFSET 4
 #else
 #define FRAME0 9.1668491364f
 #define FRAME1 9.6168584824f
@@ -7626,7 +7625,6 @@ void animStopImmediately(void) {
 #define FRAME7 12.0835742950f
 #define FRAME8 12.4002475739f
 #define FRAME9 13.0335931778f
-#define SOUND_OFFSET 0
 #endif
 extern int animplayed[][80], fe_propanim[][4], animRightTag[];
 int curAnim(CharProp *, int);
@@ -7788,7 +7786,7 @@ void animTick(PageInfo *page) {
             __asm__("" : "+r"(table));
             def = (FrontMpgChrDef *)((int)table + offset);
             __asm__("" : "+r"(def));
-            sounds = *(s16 **)(def->pad + SOUND_OFFSET);
+            sounds = def->sounds;
             sound = sounds[24];
             animplayed[SLOT][id] = 1;
             if (id == 29)

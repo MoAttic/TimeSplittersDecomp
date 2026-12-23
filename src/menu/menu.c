@@ -118,7 +118,7 @@ void focusprev(void) {
  *   tells them apart by address.
  */
 int istext(unsigned int ptr) {
-	return ptr > (unsigned int)text_data_split;
+	return ptr > (unsigned int)textDataSplit;
 }
 
 /**

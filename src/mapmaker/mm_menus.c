@@ -233,7 +233,7 @@ void drawmenuitemtext(TextBox *box) {
         textSelect(prev);
 }
 
-void draw_slider(int x, int y, int value, int max, int enabled);
+void drawSlider(int x, int y, int value, int max, int enabled);
 char *gvGetStringValue(MenuValue *value);
 char *vafmt(char *format, ...);
 int textWidth(char *str);
@@ -247,7 +247,7 @@ __asm__(".set mmValueFormat, mmArrow + 8");
  * @param ptr Text box that holds the item.
  * @note The code pins many values to fixed registers to match the original.
  */
-void draw_mi(void *ptr) {
+void drawMenuItem(void *ptr) {
     TextBox *box = ptr;
     EditorMenuEntry *item = box->item;
     register MenuValue *gv __asm__("$20");
@@ -258,7 +258,7 @@ void draw_mi(void *ptr) {
     if (item->itemflags & 4) {
         gv = item->data;
         if (item->itemflags & 8) {
-            draw_slider(box->x, box->y + 14, gv->value - gv->min, gv->max - gv->min,
+            drawSlider(box->x, box->y + 14, gv->value - gv->min, gv->max - gv->min,
                         !(item->itemflags & 0x40));
         } else {
             fg = (item->itemflags & 0x40) ? 0x1e1e1e80 : menuitem_fgcol;
@@ -344,7 +344,7 @@ void draw_mi(void *ptr) {
 extern char **languages[];
 void textSize(int *w, int *h, char *s);
 void makebox(IBx *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *));
-void draw_mi(void *);
+void drawMenuItem(void *);
 /**
  * Fills a draw box for one menu item from its text size. Value items get a fixed width. The label
  * is a language table index below 1246 or a literal string.
@@ -377,7 +377,7 @@ void menuitemmake(IBx *b, IPt *p, IIt *it) {
     if (it->fl & 4) {
         sz[0] = (it->fl & 0x8000) ? 252 : 332;
     }
-    makebox(b, x, y, sz[0], sz[1], it->id, 0, draw_mi);
+    makebox(b, x, y, sz[0], sz[1], it->id, 0, drawMenuItem);
     b->unk10 = it;
 #ifdef VERSION_US_1_1
     b->unk14 = it->text;
@@ -617,16 +617,16 @@ int messageGetState(void) __asm__("messageGetState__0024c908");
 int messageGetState(void) { return msgbox_state; }
 
 #ifdef VERSION_EU
-void message_pageDraw(void) __asm__("message_pageDraw__0024cc50");
+void messagePageDraw(void) __asm__("message_pageDraw__0024cc50");
 #elif defined(VERSION_US_1_1)
-void message_pageDraw(void) __asm__("message_pageDraw__0024a2e8");
+void messagePageDraw(void) __asm__("message_pageDraw__0024a2e8");
 #else
-void message_pageDraw(void) __asm__("message_pageDraw__0024c910");
+void messagePageDraw(void) __asm__("message_pageDraw__0024c910");
 #endif
 /**
  * Draws the message box frame and its text once the box has finished opening.
  */
-void message_pageDraw(void) {
+void messagePageDraw(void) {
     zoomboxGfx(0);
     if (zoomboxes[0].closing == 0) {
         guiDrawFormattedText(msgbox_msg, zoomboxes[0].x + 16, zoomboxes[0].y + 3, 1, msgbox_colour, 80);
@@ -650,17 +650,17 @@ int defaultmessagetick(void) {
 }
 
 #ifdef VERSION_EU
-void message_pageTick(void) __asm__("message_pageTick__0024ccd0");
+void messagePageTick(void) __asm__("message_pageTick__0024ccd0");
 #elif defined(VERSION_US_1_1)
-void message_pageTick(void) __asm__("message_pageTick__0024a368");
+void messagePageTick(void) __asm__("message_pageTick__0024a368");
 #else
-void message_pageTick(void) __asm__("message_pageTick__0024c990");
+void messagePageTick(void) __asm__("message_pageTick__0024c990");
 #endif
 /**
  * Keeps the mouse inside the message box and runs its check function. When it returns a result the
  * page closes, a sound plays and the saved flags are restored.
  */
-void message_pageTick(void) {
+void messagePageTick(void) {
     int rect[4];
     int res;
     ZoomBox *zb = &zoomboxes[0];
@@ -741,7 +741,7 @@ void mmStartMessage(unsigned char *msg, int colour, int (*func)(void)) {
  *
  * @param page Settings page.
  */
-void settings_pageTick(EditorPage *page) {
+void settingsPageTick(EditorPage *page) {
     if (joyNewBut(0) & 0x900) {
         mmExitMenu(page);
         return;
@@ -754,7 +754,7 @@ void settings_pageTick(EditorPage *page) {
  *
  * @param page Page to draw.
  */
-void mmenterdesc_pageDraw(EditorPage *page) {
+void mmenterdescPageDraw(EditorPage *page) {
     pagebackgroundGfx(page);
     if (mm_mfstate == 1) {
         stringeditDraw(0, page, 1);
@@ -777,7 +777,7 @@ void stringeditSet(int mode);
  *
  * @param page Page being ticked.
  */
-void mmenterdesc_pageTick(EditorPage *page) {
+void mmenterdescPageTick(EditorPage *page) {
     switch (mm_mfstate) {
     case 0:
         strcpy(tempmapdesc, mapdesc);
@@ -811,7 +811,7 @@ void mmenterdesc_pageTick(EditorPage *page) {
  *
  * @param page Page being ticked.
  */
-void mapsettings_pageTick(EditorPage *page) {
+void mapsettingsPageTick(EditorPage *page) {
     if (joyNewBut(0) & 0x900) {
         mmExitMenu(page);
         return;
@@ -833,7 +833,7 @@ void mapsettings_pageTick(EditorPage *page) {
  *
  * @param page Page to draw.
  */
-void testmap_pageDraw(EditorPage *page) {
+void testmapPageDraw(EditorPage *page) {
     u32 i;
     pagebackgroundGfx(page);
     for (i = 0; i < 4; i++) {
@@ -865,7 +865,7 @@ int mmCheckGameModes(int flags);
  *
  * @param page Page being ticked.
  */
-void testmap_pageTick(EditorPage *page) {
+void testmapPageTick(EditorPage *page) {
     u32 i;
     int modes = mmCheckGameModes(0);
     IIt *it = m0400 + 1;
@@ -922,7 +922,7 @@ void testmap_pageTick(EditorPage *page) {
  *
  * @param page Page to draw.
  */
-void mapnameedit_pageDraw(EditorPage *page) {
+void mapnameeditPageDraw(EditorPage *page) {
     pagebackgroundGfx(page);
     stringeditDraw(0, page, 1);
 }
@@ -931,7 +931,7 @@ void mapnameedit_pageDraw(EditorPage *page) {
  *
  * @param page Page being ticked.
  */
-void mapnameedit_pageTick(EditorPage *page) {
+void mapnameeditPageTick(EditorPage *page) {
     stringeditTick(0, page);
     if (textbox->accepted || textbox->cancelled) {
         front->numpages--;
@@ -957,7 +957,7 @@ int confirmyesno(void) {
  *
  * @return 1 for accept, 2 for cancel, 0 for neither.
  */
-int CircleYesTriangleNo(void) {
+int circleYesTriangleNo(void) {
     if (joyNewBut(0) & 0x20) {
         return 1;
     }
@@ -1032,7 +1032,7 @@ int textWidth(char *str);
  * @param page Page to draw.
  * @note The frame is taller in the EU build.
  */
-void mapfile_pageDraw(EditorPage *page) {
+void mapfilePageDraw(EditorPage *page) {
 #ifdef VERSION_EU
     const int fileHeight = 180;
 #else
@@ -1091,7 +1091,7 @@ void mapfile_pageDraw(EditorPage *page) {
  *
  * @param page Page being ticked.
  */
-void mapfile_pageTick(EditorPage *page) {
+void mapfilePageTick(EditorPage *page) {
     FileItem *item;
     int i, y, len, state, offset, crc;
     char *title;
@@ -1332,7 +1332,7 @@ void mapfile_pageTick(EditorPage *page) {
         mmStartMessage((u8 *)vafmt(deleteFmt, languages[cur_language][976], mapdir1->entries[entrynum].name,
             languages[cur_language][977], mcseqSlotGetLongName(), languages[cur_language][978]),
 #endif
-            0x6464647f, CircleYesTriangleNo);
+            0x6464647f, circleYesTriangleNo);
         __builtin_memcpy(&entryinfo, &mapdir1->entries[entrynum], sizeof(entryinfo));
         mm_mfstate = 7;
         newmap = 0;
@@ -1569,7 +1569,7 @@ int clearmapconfirmfunc(void) {
  *
  * @param page Page to draw.
  */
-void menu_pageDrawAfter(EditorPage *page) {
+void menuPageDrawAfter(EditorPage *page) {
     if ((page - front->pages) != front->numpages - 1) {
         dlFillRectangle(menusize[0], menusize[1], menusize[2], menusize[3], 10304);
     }
@@ -1592,7 +1592,7 @@ void mmUndoMap(void);
  *
  * @param page Main menu page.
  */
-void mmmain_pageTick(EditorPage *page) {
+void mmmainPageTick(EditorPage *page) {
     EditorMenuEntry *mi = menuitem(mmmain_menu, page->cur);
     if (editflags & 0x8000) {
         front->numpages = 0;
@@ -1711,7 +1711,7 @@ int rollmenumake(IBx *b, MenuLayout *menu, u16 id, int single) {
  *
  * @param page Page to draw.
  */
-void padact_pageDraw(EditorPage *page) {
+void padactPageDraw(EditorPage *page) {
     FrontBox *b = frontGetBox(page, page->cur);
     if (b) {
         int r[4];
@@ -1746,7 +1746,7 @@ void mmFreeItem(PadObject *, PadItem *);
 PadItem *mmNewItem(PadObject *, u16, int);
 void mmItemGroupCount(void *, int *);
 char *mmItemGroupName(int);
-void mm_setpadicon(EditorPadSlot *);
+void mmSetpadicon(EditorPadSlot *);
 int mmMapCost(void);
 unsigned int mmCalcFileSize(void);
 
@@ -1756,7 +1756,7 @@ unsigned int mmCalcFileSize(void);
  *
  * @param page Page being ticked.
  */
-void padact_pageTick(EditorPage *page) {
+void padactPageTick(EditorPage *page) {
     PadItem *item;
     padactcuritem = page->cur;
     if (joyNewBut(0) & 0x10) return;
@@ -1801,7 +1801,7 @@ void padact_pageTick(EditorPage *page) {
                     editflags = flags | 0x2000;
                 }
                 mmFreeItem(zoomtileobj, item);
-                mm_setpadicon(aimpadinfo);
+                mmSetpadicon(aimpadinfo);
             }
         } else {
             int type = -1;
@@ -1848,7 +1848,7 @@ void padact_pageTick(EditorPage *page) {
                         item = objFindItem(zoomtileobj, *aimpadinfo->id, -1);
                         if (item) mmFreeItem(zoomtileobj, item);
                         if (mmNewItem(zoomtileobj, *aimpadinfo->id, type))
-                            mm_setpadicon(aimpadinfo);
+                            mmSetpadicon(aimpadinfo);
                         else
                             mmStartMessage(PAD_FULL_TEXT, 0x7f7f3c7f, 0);
                     }

@@ -785,7 +785,7 @@ __asm__(".macro sqrt.s destination, source\n"
  * @param normal Receives the surface normal. May be null.
  * @return Nonzero on a hit.
  */
-int HitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
+int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         float radiusSquared, float intersection[3], float normal[3]) {
     float rc[3];
     float n[3];
@@ -1134,7 +1134,7 @@ __asm__(".macro sqrt.s destination, source\n"
  * @return Nonzero on a hit.
  * @note Quirk: the square root has two delay slots in front of it.
  */
-int HitTestLineSphere(float origin[3], float direction[3], float center[3],
+int hitTestLineSphere(float origin[3], float direction[3], float center[3],
         float radiusSquared, float intersection[3], float normal[3]) {
     float offset[3];
     float point[3];
@@ -1186,7 +1186,7 @@ __asm__(".purgem sqrt.s");
  * @param norm Receives the face normal. May be null.
  * @return Nonzero on a hit. A start inside the box hits at the origin.
  */
-int HitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *coord, float *norm) {
+int hitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *coord, float *norm) {
     int inside = 1;
     int quadrant[3];
     int i;
@@ -1257,7 +1257,7 @@ int HitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *c
  * @param closest Receives the closest point on the line. May be null.
  * @return Squared distance.
  */
-float HitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *closest) {
+float hitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *closest) {
     float diff[3];
     float proj[3];
     float t;
@@ -1288,7 +1288,7 @@ float HitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *
  * @param closest Receives the closest point on the segment.
  * @return Squared distance.
  */
-float HitTestDistancePointToLineSegmentSquared(float point[3],
+float hitTestDistancePointToLineSegmentSquared(float point[3],
         float start[3], float end[3], float closest[3]) {
     float offset[3];
     float segment[3];
@@ -1349,7 +1349,7 @@ __asm__(".macro mtc1 source, destination\n"
  * @param planeHit Receives the point on the plane.
  * @return The distance between the two points.
  */
-float HitTestDistanceLineSegmentToPlane(float start[3], float end[3],
+float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
         float planePoint[3], float normal[3], float segmentHit[3],
         float planeHit[3]) {
     float endOffset[3];
@@ -1561,7 +1561,7 @@ __asm__(".macro mtc1 source, destination\n"
  * @param segP1 Receives the closest point on the second segment.
  * @return Squared distance.
  */
-float HitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
+float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
         float q0[3], float q1[3], float segP0[3], float segP1[3]) {
     float diff[3];
     float d0[3];
