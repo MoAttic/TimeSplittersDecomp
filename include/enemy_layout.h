@@ -132,13 +132,13 @@ typedef struct {
 } SpawnSetup;
 
 typedef struct {
-    int pad;
+    int navPad;
     int prop;
 } EnemyBase;
 
 /* Type name unconfirmed. Each entry holds a pad number and the prop placed on it (see lvLevelSetup). */
 typedef struct {
-    int pad;
+    int navPad;
     void *prop;
 } EnemySpawn;
 

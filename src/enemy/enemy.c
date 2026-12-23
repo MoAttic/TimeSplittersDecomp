@@ -2291,7 +2291,7 @@ int enemyGetTargetPad(Enemy *e) {
         break;
     case 1:
         if (curgameparms[18] == 6) {
-            pad = bases[currentbase].pad;
+            pad = bases[currentbase].navPad;
         }
         break;
     case 8:
@@ -2310,7 +2310,7 @@ int selectDrop(Enemy *e) {
         EnemyDropProp *p = (EnemyDropProp *)dropspawn[i].prop;
         if (p->data->team == chr->team) {
             chr->unka90 = (chr->unka90 | 0x80) & ~0x40;
-            return dropspawn[i].pad;
+            return dropspawn[i].navPad;
         }
     }
     return -1;
@@ -3654,7 +3654,7 @@ int enemyCheckHealth(Enemy *e) {
             if (score > best) {
                 best = score;
                 *(void **)&c->unkae4 = healthspawn[i].prop;
-                pad = healthspawn[i].pad;
+                pad = healthspawn[i].navPad;
             }
         }
     }
@@ -3854,7 +3854,7 @@ void selectTarget(Enemy *e) {
         case 256: c->nextpad = kind = AT_I(t->chr, 100); break;
         case 1:
             kind = (int)bases;
-            c->nextpad = ((EnemyBase *)kind)[currentbase].pad;
+            c->nextpad = ((EnemyBase *)kind)[currentbase].navPad;
             break;
         default: goto assign;
         }
@@ -4574,7 +4574,7 @@ void drawLine(float *a, float *b, unsigned int input, float unused) {
     }
 }
 void enemyAddToWeaponList(void *prop, int pad) {
-    weaponspawn[numPickupWeapons].pad = pad;
+    weaponspawn[numPickupWeapons].navPad = pad;
     weaponspawn[numPickupWeapons].prop = prop;
     if (numPickupWeapons < 35) {
         numPickupWeapons++;
@@ -4582,7 +4582,7 @@ void enemyAddToWeaponList(void *prop, int pad) {
 }
 
 void enemyAddToBagList(void *prop, int pad) {
-    bagspawn[numPickupBags].pad = pad;
+    bagspawn[numPickupBags].navPad = pad;
     bagspawn[numPickupBags].prop = prop;
     if (numPickupBags < 6) {
         numPickupBags++;
@@ -4590,7 +4590,7 @@ void enemyAddToBagList(void *prop, int pad) {
 }
 
 void enemyAddToHealthList(void *prop, int pad) {
-    healthspawn[numPickupHealth].pad = pad;
+    healthspawn[numPickupHealth].navPad = pad;
     healthspawn[numPickupHealth].prop = prop;
     if (numPickupHealth < 25) {
         numPickupHealth++;
@@ -4598,7 +4598,7 @@ void enemyAddToHealthList(void *prop, int pad) {
 }
 
 void enemyAddToDropList(void *prop, int pad) {
-    dropspawn[numPickupDrops].pad = pad;
+    dropspawn[numPickupDrops].navPad = pad;
     dropspawn[numPickupDrops].prop = prop;
     if (numPickupDrops < 20) {
         numPickupDrops++;
@@ -4610,7 +4610,7 @@ void enemyAddToPropList(Enemy *p) {
     int n = numBases;
     if (p->type == 201 || p->type == 202) {
         bases[n].prop = (int)p;
-        bases[numBases].pad = closestpad(p->pos, 0.0f);
+        bases[numBases].navPad = closestpad(p->pos, 0.0f);
         if (numBases < 10) {
             numBases++;
         }
@@ -6583,9 +6583,9 @@ void enemyPreCalcEnemyRoutes(void) {
         }
         for (i = 0; i < numPickupWeapons; i++) {
             data = ((Enemy *)weaponspawn[i].prop)->chr;
-            if (j != weaponspawn[i].pad) {
+            if (j != weaponspawn[i].navPad) {
                 route.from = j;
-                route.to = weaponspawn[i].pad;
+                route.to = weaponspawn[i].navPad;
                 route.numroute = 0;
                 route.numhall = 0;
                 lastroutecost = 0;
@@ -6602,7 +6602,7 @@ void enemyPreCalcEnemyRoutes(void) {
             }
             if (n != -1 && cost < distance[n]) {
                 distance[n] = cost;
-                pads[n] = weaponspawn[i].pad;
+                pads[n] = weaponspawn[i].navPad;
                 props[n] = weaponspawn[i].prop;
             }
         }
@@ -6701,7 +6701,7 @@ int enemyRoomDrawn(int room) {
 EnemySpawn *enemyGetPadProp(int pad) {
     int i;
     for (i = 0; i < numPickupDrops; i++) {
-        if (dropspawn[i].pad == pad) {
+        if (dropspawn[i].navPad == pad) {
             return &dropspawn[i];
         }
     }
