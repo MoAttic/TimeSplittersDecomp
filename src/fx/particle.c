@@ -1,24 +1,14 @@
 #include "../../include/particle_layout.h"
+#include "../../include/particle.h"
 /* TimeSplitters (USA) v2.00, fx/particle.c. */
 
 int particleGetNum(int n);
-
-typedef struct {
-    char *name;
-    int w, h, tex;
-} ParticleTex;
 
 extern ParticleTex particletextures[];
 extern ParticleList *freepgroups;
 extern ParticleList *usedpgroups[];
 void preloadAddTexName(char *name, int flag);
 
-extern struct {
-    int index, pad[64];
-    float fov;
-    unsigned char pad108[1760 - 264];
-    float *view, *projection;
-} *currentplayer;
 extern int restart;
 extern void *pgroups;
 
@@ -225,12 +215,7 @@ void particledebug(void) {
 #ifdef VERSION_US_1_1
 void exit(int status);
 #endif
-typedef struct {
-    int unk0;
-    int child;
-    int unk8;
-    int max;
-} PTypeInfo;
+
 extern PTypeInfo particletypeinfos[];
 /**
  * Allocates a particle group of a type.
@@ -465,7 +450,6 @@ PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir)
     return (PGroup *)g;
 }
 
-typedef struct { int colour; float radius; } ExplosionDef;
 extern ExplosionDef explosiondefs[];
 void enemyAddToExplosionList(float *pos, ExplosionGroup *group);
 
@@ -887,14 +871,6 @@ PGroup *particleNewStream(int a, int in_index, float *pos, int in_flag, float he
 }
 __asm__(".include \"asm/fn/glassSetQuad.s\"");
 
-typedef struct {
-    unsigned int colour[80][4];
-    float velocity[80][3], rotation[80][3], spin[80][3];
-    float age[80];
-    int texture, pad, count, program;
-} GlassData;
-
-typedef struct { float v[80][4][4]; } GlassQuads;
 float sqrtf(float);
 
 void glassSetQuad(float matrix[][16], GlassQuads *xyz, GlassQuads *st, GlassData *data,
@@ -1493,7 +1469,7 @@ extern float g_SinTable[];
 void dlSelectTextureKick(int texture);
 int dlSetDitherMatrix(int mode);
 void matrixVec3Mul4Aligned(float *m, float *in, float *out);
-typedef struct { unsigned short qwc; unsigned char pad, id; void *next; unsigned int rest[2]; } DmaTag;
+
 extern DmaTag *gfxtag;
 void *memdbAlloc(int);
 
@@ -3230,13 +3206,6 @@ void particleStreamGfx(StreamGroup *g, float *m)
 }
 __asm__(".purgem streamLoad\n"
         ".if streamStrides != 3\n.error \"Unexpected stream stride count\"\n.endif");
-typedef struct {
-    int pad, type, flags;
-    float age, lifetime;
-    int owner, count;
-    unsigned char rest[928 - 28];
-    float matrix[16], pos[100][3], colour[100], spin[100];
-} ManualGroup;
 
 void sceVu0MulMatrix(float *, float *, float *);
 
@@ -3583,7 +3552,6 @@ void particleRender(int w, int h, unsigned int colour, float *a, float *b, float
     *p++ = 0;
 }
 
-typedef struct { int pad[8]; void *kick; int end; } GlassTexture;
 extern struct { int pad; GlassTexture *tex; } *thistexbuf;
 extern int vif_load_mmtx[4], vif_entry_loadm[4], startucode[][8];
 /* The splitter suffixes the two repeated VIF names in this packet table. */

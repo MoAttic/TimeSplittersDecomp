@@ -1,0 +1,28 @@
+#ifndef PARTICLE_H
+#define PARTICLE_H
+
+#include "particle_layout.h"
+
+void particlePreload(void);
+void particleRestart(void);
+void particleReset(void);
+void particleEnd(void);
+void particleFree(ParticleList *pl);
+void particleSetViewmask(int *p, int m);
+void particleUpdateRate(ParticleList *p, float rate);
+void particleUpdatePos(ParticleList *p, float *pos);
+PGroup *particleNewGunSparks(int owner, float *pos, float *dir);
+ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source, float *a, float *b, int arg, int *target);
+PGroup *particleNewSmoke(int owner, float *pos);
+PGroup *particleNewPulse(int owner, int in_type, float *pos, float *dir, int mask);
+PGroup *particleNewTracer(int a, float *pos, float *vec, int d);
+PGroup *particleNewTrail(int a, int index, float *pos, int in_rate);
+BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag, float floor);
+GlassGroup *particleNewGlass(int owner, int flags, int texture, int mode, float *a, float *b, float *c, float *d, float *hit, float *vec, float *colour, float *normal, float speed);
+void particleTick(void);
+void particleRender(int w, int h, unsigned int colour, float *a, float *b, float *c, float *d);
+void particleGfx(void);
+int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rgb);
+extern ParticlePlayer *currentplayer;
+
+#endif

@@ -596,4 +596,221 @@ typedef struct {
     unsigned char pad110[80];
 } PdHud;
 
+typedef struct {
+    void *chunks[6];
+} PropOverride;
+
+typedef struct WallMem {
+    struct WallMem *next;
+    int used;
+} WallMem;
+
+typedef struct PropWall PropWall;
+
+typedef struct PropFloor PropFloor;
+
+typedef struct {
+    PropWall **walls;
+    int *wallParts;
+    PropFloor **floors;
+    int *floorParts;
+} PropOrigBounds;
+
+struct PropFloor {
+    unsigned int count;
+    unsigned short type, flags;
+    float vertices[0][3];
+};
+
+typedef void PropDamageHandler(Prop *, float, Prop *, const float *, int, const float *, const float *);
+
+typedef struct {
+    int flags;
+    int state;
+    int team;
+    float pitch;
+    float pitchTarget;
+    float yaw;
+    float yawTarget;
+    float roll;
+    float pitchMin;
+    float pitchMax;
+    float yawMin;
+    float yawMax;
+    float rollMin;
+    float rollMax;
+    float pitchVel;
+    float yawVel;
+    float rollVel;
+    float origin[3];
+    float aim[3];
+    float range;
+    Prop *target;
+    RTLink *link;
+    int unk104;
+    float useYaw;
+    float usePitch;
+    int timer;
+    int room;
+    float recoil[4];
+} RTRemote;
+
+#ifdef VERSION_US_1_1
+typedef struct {
+    const char *names[4];
+} DropTeamNames;
+#else
+typedef struct {
+    short text[4];
+} DropTeamText;
+#endif
+
+typedef union {
+    float f[16];
+    void *v;
+    PropOb *o;
+    int i[16];
+} HeadMtx;
+
+typedef struct {
+    float mtx[16];
+    int state;
+    float timer;
+    float rot[3];
+    float ang[3];
+    Prop *owner;
+    float vel[3];
+} HeadTickData;
+
+typedef struct {
+    int unk0;
+    void *pad;
+} DropPadProp;
+
+typedef struct {
+    int x0;
+    int x1;
+    int xCenter;
+    int width;
+    int halfWidth;
+    int y0;
+    int y1;
+} PropWindow;
+
+typedef struct {
+#ifdef VERSION_US_1_1
+    const char *name;
+#else
+    short text;
+    short pad2;
+#endif
+    int unk4;
+} PdTeam;
+
+typedef struct {
+    unsigned char pad0[12];
+    float position[3];
+    unsigned char pad18[4];
+} PickupPad;
+
+typedef unsigned char u8;
+
+typedef unsigned short u16;
+
+typedef unsigned int u32;
+
+typedef struct {
+    u16 qwc;
+    u8 pad2;
+    u8 id;
+    u32 next;
+    u32 pad8[2];
+} DmaTag;
+
+typedef struct {
+    u32 pad[8];
+    void *kick;
+    u32 pad24;
+} TexBufEntry;
+
+typedef struct {
+    u32 pad0;
+    TexBufEntry *entries;
+} TexBuf;
+
+typedef struct {
+    int type;
+    int unk4;
+    float height;
+    int quantity;
+    int flags;
+    float yOffset;
+    float pos[3];
+    int unk24;
+    int unk28;
+    int unk2c;
+    int unk30;
+    unsigned char pad34[12];
+    int unk40;
+    int unk44;
+    unsigned char pad48[20];
+    int slot;
+    int posIndex;
+    float scale;
+    float random;
+    unsigned char pad6c[12];
+} NewPickupData;
+
+typedef struct {
+    float m[4][4];
+} CorpseMtx;
+
+typedef struct {
+    unsigned char pad0[32];
+    void *unk32[2];
+    float unk40[2][3];
+    float unk64[2][3];
+    unsigned char pad88[8];
+    CorpseMtx mtx96;
+    CorpseMtx mtx160;
+    float unk224[3];
+    int unk236[2];
+    unsigned char pad244[48];
+    unsigned short unk292;
+} CorpseOb;
+
+typedef struct {
+    int index;
+    float unk4;
+    float unk8;
+    float unkc;
+} CorpseData;
+
+typedef struct {
+    int unk0;
+    unsigned char pad4[20];
+    float pos[3];
+    unsigned char pad24[56];
+    int unk5c;
+} PropPickupData;
+
+typedef float AnimMtx[4][4];
+
+typedef struct {
+    PropObModel *model;
+    AnimMtx *mtx;
+    AnimMtx *view[4];
+} AnimOb;
+
+typedef struct {
+    unsigned char pad0[1764];
+    AnimMtx *mtx;
+    unsigned char pad6e8[52];
+} AnimPlayer;
+
+typedef struct {
+    unsigned char pad0[2976];
+    float direction[3];
+} AimDirectionRef;
+
 #endif

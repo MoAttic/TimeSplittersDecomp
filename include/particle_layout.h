@@ -246,4 +246,46 @@ typedef struct {
     } data;
 } TickGroup;
 
+typedef struct {
+    char *name;
+    int w, h, tex;
+} ParticleTex;
+
+typedef struct {
+    int unk0;
+    int child;
+    int unk8;
+    int max;
+} PTypeInfo;
+
+typedef struct { int colour; float radius; } ExplosionDef;
+
+typedef struct {
+    unsigned int colour[80][4];
+    float velocity[80][3], rotation[80][3], spin[80][3];
+    float age[80];
+    int texture, pad, count, program;
+} GlassData;
+
+typedef struct { float v[80][4][4]; } GlassQuads;
+
+typedef struct { unsigned short qwc; unsigned char pad, id; void *next; unsigned int rest[2]; } DmaTag;
+
+typedef struct {
+    int pad, type, flags;
+    float age, lifetime;
+    int owner, count;
+    unsigned char rest[928 - 28];
+    float matrix[16], pos[100][3], colour[100], spin[100];
+} ManualGroup;
+
+typedef struct { int pad[8]; void *kick; int end; } GlassTexture;
+
+typedef struct {
+    int index, pad[64];
+    float fov;
+    unsigned char pad108[1760 - 264];
+    float *view, *projection;
+} ParticlePlayer;
+
 #endif

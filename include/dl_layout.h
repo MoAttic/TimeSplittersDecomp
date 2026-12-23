@@ -21,4 +21,18 @@ typedef struct {
     u32 pad24;
 } TexBufEntry;
 
+typedef struct {
+    u32 pad0;
+    TexBufEntry *entries;
+} TexBuf;
+
+typedef struct { u32 w[12]; } ClipTagVif;
+
+typedef struct { u32 w[20]; } BlendVif;
+
+typedef struct {
+    unsigned long lo : 32;
+    unsigned long FBMSK : 32;
+} DlGsFrame;
+
 #endif

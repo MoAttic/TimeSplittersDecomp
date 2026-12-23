@@ -465,4 +465,24 @@ typedef struct {
     int target;
 } DbgPlayer;
 
+typedef struct {
+    int index;
+    int x1;
+    int y1;
+    int x2;
+    int y2;
+} PlayerWin;
+
+typedef struct { int flags, pad[2], index; } StartRef;
+
+typedef struct { int pad[8]; StartRef *refs; int count; } StartLevel;
+
+typedef struct { int pad[3]; float pos[3], angle; } StartPad;
+
+typedef char sizeCheck[sizeof(RestartPlayer)==1820 ? 1 : -1];
+
+typedef struct { unsigned char pad[35], teams[4], more[33]; int mode, field, flags; } RestartParms;
+
+typedef struct { int pad[67]; int a,b; int tail[19]; } RestartHud;
+
 #endif

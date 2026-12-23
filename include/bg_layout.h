@@ -93,7 +93,7 @@ typedef struct {
     unsigned char pad388[856];
     BgPortalMatrix *viewMatrix;
     BgPortalMatrix *projectionMatrix;
-} BgPortalView;
+} BgPortalPlayer;
 
 typedef struct {
     int pad[8];
@@ -158,5 +158,176 @@ typedef struct {
     int pad4c;
     unsigned int flags;
 } BgGameParms;
+
+typedef struct {
+    float hp;
+    int tex;
+} BgGlass;
+
+typedef struct {
+    struct BgLoadOb *ob;
+    int *portals;
+    struct BgFloorList **floors;
+    struct BgWall **walls;
+    BgGlass **glass;
+    float bbmin[3];
+    float bbmax[3];
+} BgRoom;
+
+typedef struct BgFloorList {
+    int count;
+    unsigned short pad4;
+    unsigned short flags;
+    float verts[3][3];
+} BgFloorList;
+
+typedef struct BgWall {
+    int flags;
+    float vert1[3];
+    float h1;
+    float vert2[3];
+    float h2;
+} BgWall;
+
+typedef struct {
+    int r1;
+    int r2;
+    float normal[3];
+    short numverts;
+    unsigned short flags;
+    float verts[1][3];
+} BgPortal;
+
+typedef struct {
+    int r1;
+    int r2;
+} BgTilePortal;
+
+typedef struct {
+    int id; float x,y,z; int rot; unsigned short seal; int colour, gridx, gridz;
+} BgTransformTile;
+
+typedef struct {
+    int level;
+    int minx;
+    int unk8;
+    int maxx;
+    int unk10;
+} RoomData;
+
+typedef struct {
+    BgRoom *rooms;
+    BgTilePortal **portals;
+    int (*textures)[4];
+    BgTileVolume *volumes;
+    int numrooms;
+    int numportals;
+    int numtextures;
+    int numvolumes;
+    int roombase;
+    int portalbase;
+    int texbase;
+    int x,z;
+    unsigned short seal;
+    int colour;
+} BgTile;
+
+typedef struct {
+    int count;
+    BgRoomProp *props[1];
+} BgRoomProps;
+
+typedef struct {
+    float bbmin[3];
+    float bbmax[3];
+    float wallbbmin[3];
+    float wallbbmax[3];
+} BgRoomBB;
+
+typedef struct Preload {
+    int type;
+    struct Preload *next;
+    int sector;
+    void *name;
+    void *arg;
+    int loaded;
+} Preload;
+
+typedef struct {
+    int pad;
+    float x;
+    float y;
+    float z;
+    int rotation;
+} BgRoomTransform;
+
+typedef struct {
+    int type;
+    int size;
+} BgChunk;
+
+typedef struct {
+    int mode;
+    float speed, phase;
+    unsigned int mask, base, colour;
+} BgInitialLight;
+
+typedef struct {
+    float v[3];
+} BgPoint;
+
+typedef struct {
+    int number;
+    int data[3];
+} BgTextureRef;
+
+typedef struct {
+    float x;
+    float y;
+    float z;
+    float w;
+    int code;
+} BgClipVertex;
+
+typedef struct {
+    BgClipVertex *vertices[20];
+    int count;
+} BgClipPolygon;
+
+typedef unsigned int GWord;
+
+typedef struct {
+    float position[3], st[3], colour[4];
+} GlassVertex;
+
+typedef struct {
+    float hp;
+    int texture, material, pad;
+    GlassVertex v[4];
+} GlassPanel;
+
+typedef struct {
+    unsigned short qwc;
+    unsigned char pad, id;
+    void *next;
+    int reserved[2];
+} GlassTag;
+
+typedef struct {
+    void *entries;
+    GlassTexture *texs;
+} GlassTextureBuffer;
+
+typedef struct {
+    float x, y, z;
+} BgLineVector;
+
+typedef struct {
+    float position[3];
+    float delta[3];
+    float normal[3];
+    int room;
+    int index;
+} BgGlassHit;
 
 #endif

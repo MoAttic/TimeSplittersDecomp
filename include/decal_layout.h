@@ -101,4 +101,35 @@ typedef struct {
     int pad5c[12], rotation;
 } DecalProp;
 
+typedef struct {
+    int unk0;
+    DecalCreateTarget *target;
+    int part, face, index;
+    float pos[3], normal[3];
+} DecalCreateItem;
+
+typedef struct {
+    int id;
+    float f;
+    char *name;
+} DecalTex;
+
+typedef struct {
+    int from, to;
+} Edge;
+
+typedef struct {
+    int part, face, index;
+    Point pos, normal;
+} DecalHit;
+
+typedef struct { unsigned short qwc; unsigned char pad, id; void *next; unsigned int rest[2]; } DmaTag;
+
+typedef struct {
+    unsigned char pad[884];
+    float eye[3];
+    unsigned char pad380[872];
+    float *projection;
+} DecalPlayer;
+
 #endif

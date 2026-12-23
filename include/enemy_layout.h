@@ -129,4 +129,105 @@ typedef struct {
     int count;
 } SpawnSetup;
 
+typedef struct {
+    int unk0;
+    int unk4;
+} EnemyBase;
+
+/* Type name unconfirmed. Each entry holds a pad number and the prop placed on it (see lvLevelSetup). */
+typedef struct {
+    int unk0;
+    void *unk4;
+} EnemySpawn;
+
+typedef struct { unsigned char pad[4524]; int enabled; } ResetChr;
+
+typedef struct { int pad0[2]; int numchars; unsigned char pad0c[9]; unsigned char chrs[51]; int gametype; } EpGameParms;
+
+typedef struct { float x, y, z; } EnemyVec;
+
+typedef struct {
+    char pad[1764];
+    float *matrix;
+} LinePlayer;
+
+typedef struct {
+    int pad0[4];
+    int slot;
+    int pad14;
+    int maxammo;
+    int flags;
+    unsigned char pad20[28];
+    int interval;
+    unsigned char pad40[336];
+} DieGun;
+
+typedef struct {
+    int from;
+    int to;
+    int route[250];
+    int numroute;
+    int hallroute[250];
+    int numhall;
+} NavRoute;
+
+typedef struct {
+    int flags;
+    int from;
+    int to;
+    int a;
+    int b;
+} NLink;
+
+/* A pad seen with the short at 8, the hall that the route code compares. */
+typedef struct { unsigned char p0[8]; short hall; unsigned char pa[18]; } NPad;
+
+typedef struct {
+    unsigned char pad[49];
+    unsigned char difficulty[21];
+} ReactParms;
+
+typedef struct {
+    float nearDist, farDist;
+    int rate;
+} AttackRange;
+
+typedef struct {
+    unsigned char pad0[8];
+    int type;
+    unsigned char padc[340];
+    EnemyChr *data;
+} EnemyTarget;
+
+typedef struct {
+    unsigned char pad0[8];
+    Enemy *slot[5];
+} PadExtra;
+
+typedef unsigned int u32;
+
+typedef struct {
+    unsigned short qwc;
+    unsigned char pad, id;
+    void *addr;
+    int spare[2];
+} LineTag;
+
+typedef struct {
+    int count, group, base;
+    float spacing, delay;
+} StandAttack;
+
+typedef struct {
+    float delay;
+    int loops;
+    StandAttack attacks[10];
+    int count;
+    float time;
+} StandPhase;
+
+typedef struct { int group; float min, max; } StandSnipers;
+
+typedef struct { int pad, unused, type, flags, item; } StandNPC;
+
 #endif

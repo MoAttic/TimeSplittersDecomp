@@ -1,18 +1,12 @@
 #include "../../include/dl_layout.h"
+#include "../../include/dl.h"
 /* TimeSplitters (USA) v2.00, em/dl.c. */
-
-typedef struct {
-    u32 pad0;
-    TexBufEntry *entries;
-} TexBuf;
 
 extern DmaTag *gfxtag;
 extern TexBuf *thistexbuf;
 
 void *memdbAlloc(int size);
 
-typedef struct { u32 w[12]; } ClipTagVif;
-typedef struct { u32 w[20]; } BlendVif;
 extern unsigned int startucode[48];
 extern unsigned int ucode_loadgif[6];
 extern unsigned int ucode_loadxyzw[6];
@@ -428,11 +422,6 @@ void dlClearFB(int x1, int y1, int x2, int y2, int rgba) {
 }
 extern int lastfrbuf;
 extern unsigned char db[];
-
-typedef struct {
-    unsigned long lo : 32;
-    unsigned long FBMSK : 32;
-} DlGsFrame;
 
 /**
  * Queues a write of the GS frame register with a new frame buffer write mask for the buffer being

@@ -26,4 +26,21 @@ typedef struct {
     int pad[2];
 } CartridgeGroup;
 
+typedef union { float f; void *p; } MatrixValue;
+
+typedef enum { Stopped = 0, Moving = 1 } Motion;
+
+typedef struct { int type; int pad[20]; float a[3], b[3]; } CaseHand;
+
+typedef struct { int pad[3]; CartridgeProp *model; int more[3]; float a[3], b[3]; } CaseModelState;
+
+typedef struct { int pad[81]; float spread[3], scale; } CaseGun;
+
+typedef struct { int pad[755]; CartridgeProp *prop; } CaseChr;
+
+typedef struct {
+    int pad[96];
+    CartridgeProp *prop;
+} CartridgePlayer;
+
 #endif

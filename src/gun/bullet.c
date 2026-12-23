@@ -1,4 +1,5 @@
 #include "../../include/bullet_layout.h"
+#include "../../include/bullet.h"
 /* TimeSplitters (USA) v2.00, gun/bullet.c. */
 
 extern int glasshitreverse;

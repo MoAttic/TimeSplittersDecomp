@@ -1,14 +1,6 @@
 #include "../../include/credits_layout.h"
+#include "../../include/credits.h"
 /* TimeSplitters (USA) v2.00, fx/credits.c. */
-typedef struct { int unk0; int unk4; int unk8; int type; int id; float wait; float time; } CreditsTextEntry;
-typedef struct {
-    float pos[3];
-    union {
-        int data[9];
-        struct { int red, green, blue; } rgb[3];
-    } channels;
-} TunnelPoint;
-typedef struct { int x0, x1, xc, w, hw; int y0, y1, yc, h, hh; int sx0, sx1, sxc, sw, shw; int sy0, sy1, syc, sh, shh; float xscale, yscale; int xwide, ywide; } Window;
 
 extern Window window;
 extern float updateframesf;
@@ -32,7 +24,6 @@ int creditsCalcTextWave(int y);
 void textPrint(int *px, int *py, const char *s, int col);
 void textOutline(int x, int y, const char *s, int col, int outline);
 
-typedef struct { unsigned char pad0[20]; int texnum; } CreditsPreloadTex;
 CreditsPreloadTex *preloadGetTexName(const char *name);
 unsigned int newrnd(void);
 extern unsigned int ucode_loadgif[6];
@@ -81,7 +72,7 @@ void creditsTextReset(void);
 void creditsRestartTunnel(void);
 void creditsTextTick(void);
 #else
-typedef struct { int unk0; int unk4; int unk8; int type; short id; short pad12; float wait; float time; } LocalizedCreditsTextEntry;
+
 extern LocalizedCreditsTextEntry creditsText[];
 extern const char **languages[];
 extern int cur_language;
@@ -862,9 +853,7 @@ void creditsSetST(TunnelData *td, int a, int b)
         }
     }
 }
-typedef struct { unsigned short qwc; unsigned char pad, id; void *addr; int rest[2]; } CreditTag;
-typedef struct { int pad[8]; void *kick; int end; } CreditTexture;
-typedef struct { int pad; CreditTexture *tex; } CreditBuffer;
+
 extern CreditTag *gfxtag;
 extern CreditBuffer *thistexbuf;
 extern int *players;

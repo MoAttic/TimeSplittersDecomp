@@ -1,32 +1,6 @@
 #include "../../include/roomlight_layout.h"
+#include "../../include/roomlight.h"
 /* TimeSplitters (USA) v2.00, fx/roomlight.c. */
-typedef struct {
-	int mode;
-	float speed;
-	float phase;
-	unsigned int mask;
-	unsigned int col1;
-	unsigned int col2;
-	unsigned int cur;
-} RoomLight;
-
-typedef struct {
-	int unk00;
-	float unk04;
-	float unk08;
-	int unk0c;
-	int unk10;
-	int col;
-} RoomLightInitial;
-
-typedef struct {
-	int unk00;
-	int unk04;
-	int unk08;
-	int unk0c;
-	int unk10;
-	int unk14;
-} Override;
 
 extern int bgNumRooms;
 extern RoomProp **roomprops;
@@ -53,12 +27,7 @@ void roomlightRestart(void)
 	do {
 		register RoomLight *light __asm__("$5") = &roomlights[i + 1];
 		RoomProp *rp;
-		typedef struct {
-			unsigned int *num;
-			int pad[61];
-			Override *list;
-		} RoomData;
-		register RoomData *data __asm__("$7");
+		register RoomLightData *data __asm__("$7");
 		RoomProp **props;
 		Override *base;
 		RoomLightInitial *initial;
@@ -84,7 +53,7 @@ void roomlightRestart(void)
 		}
 		{
 			register int stride __asm__("$3") = 48;
-			data = (RoomData *)rp->unk20;
+			data = (RoomLightData *)rp->unk20;
 			data->list = (Override *)((char *)base + count * stride);
 		}
 		count += (int)*data->num;
@@ -187,7 +156,7 @@ void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsign
         if (!count) return;
     }
 }
-typedef struct { int word[20]; } LightPart;
+
 void obPrecalcDbufGfxData(LightInstance *inst);
 
 /**

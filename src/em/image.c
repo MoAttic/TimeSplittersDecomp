@@ -1,31 +1,6 @@
+#include "../../include/image_layout.h"
+#include "../../include/image.h"
 /* TimeSplitters (USA) v2.00, em/image.c. */
-typedef struct {
-	unsigned short magic;
-	unsigned short type;
-	unsigned short dim;
-	unsigned short xsize;
-	unsigned short ysize;
-	unsigned short zsize;
-	unsigned char *buffers[5];
-	int dataStart;
-	unsigned int *rowstart;
-	unsigned int *rowsize;
-} RGBHeader;
-
-typedef struct {
-	unsigned short w;
-	unsigned short h;
-	int pow2w;
-	int unk08;
-	int unk0c;
-	int unk10;
-	void *data;
-	int unk18;
-	void *palette;
-	int unk20;
-	unsigned char flags;
-	unsigned char mipmaps;
-} Image;
 
 extern int PowerOf2(int x);
 extern int fileSize(const char *filename);
@@ -299,7 +274,6 @@ void OpenRGB(char *filename, Image *img) {
 	for (i = h.zsize; i >= 0; i--)
 		memFree(h.buffers[i]);
 }
-
 
 /**
  * Identifies an image format from its first 16 bits.

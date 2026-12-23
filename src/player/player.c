@@ -1,4 +1,5 @@
 #include "../../include/player_layout.h"
+#include "../../include/player.h"
 /* TimeSplitters (USA) v2.00, player/player.c. */
 
 extern int autoaimskipframes;
@@ -44,14 +45,6 @@ __asm__(".include \"asm/data/player/player.c.0/bss.s\"");
  */
 void playerprintpos(void) {
 }
-
-typedef struct {
-    int index;
-    int x1;
-    int y1;
-    int x2;
-    int y2;
-} PlayerWin;
 
 extern int lvnumplayers;
 extern int curgameparms[];
@@ -130,9 +123,7 @@ void playerSetStartGun(PlayerStartGun *p) {
         gunSetAmmoToMax(chr, combo);
     }
 }
-typedef struct { int flags, pad[2], index; } StartRef;
-typedef struct { int pad[8]; StartRef *refs; int count; } StartLevel;
-typedef struct { int pad[3]; float pos[3], angle; } StartPad;
+
 extern int lvlevelnum, numpads;
 extern StartPad *levelpads;
 #ifndef VERSION_US_1_1
@@ -377,10 +368,8 @@ int bossCheckParm(const char *);
 void camSetMode(int);
 int propGetNum(int);
 
-typedef char sizeCheck[sizeof(RestartPlayer)==1820 ? 1 : -1];
-typedef struct { unsigned char pad[35], teams[4], more[33]; int mode, field, flags; } RestartParms;
 extern RestartParms restartParms __asm__("curgameparms");
-typedef struct { int pad[67]; int a,b; int tail[19]; } RestartHud;
+
 extern void *restartCases[];
 
 /**

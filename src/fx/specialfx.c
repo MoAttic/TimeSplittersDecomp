@@ -1,23 +1,10 @@
 #include "../../include/specialfx_layout.h"
+#include "../../include/specialfx.h"
 /* TimeSplitters (USA) v2.00, fx/specialfx.c. */
 
 void specialfxRestart(void);
 void spawnfxTick(void);
 void specialfxGroupsTick(void);
-
-typedef struct {
-    int type;
-    int direction;
-    int owner;
-    float pos[3];
-    float dir[3];
-    float vel[3];
-    float time;
-    float rnd;
-    SpecialFxProp *props[4];
-    void *particles[2];
-    float velocity[3];
-} SpecialFxGroup;
 
 void propDelete(SpecialFxProp *p);
 void specialPropDelete(SpecialFxProp *p);
@@ -29,22 +16,12 @@ extern const char tsElectricTexture[];
 extern const char tsBlastTexture[];
 void propAddPreLoad(int type);
 void preloadAddTexName(const char *name, int flags);
-typedef struct {
-    int type;
-    int phase, locked;
-    SpecialFxProp *prop;
-    float time;
-    int detached, special, colour;
-} SpawnFxGroup;
 
 extern SpawnFxGroup spawngroups[];
 extern int tselecnum;
 extern int tsblastnum;
 SpecialFxTexture *preloadGetTexName(const char *name);
 void *memset(void *dest, int value, unsigned int size);
-typedef struct {
-    float x, y, z;
-} SpecialFxVector;
 
 extern const SpecialFxVector outdoorsDirection;
 int bgLineTest(int room, SpecialFxVector *start, SpecialFxVector *end, int type,
@@ -579,9 +556,7 @@ void specialfxFree(int idx) {
     }
     fxgroups[idx].type = -1;
 }
-typedef struct { unsigned short qwc; unsigned char pad, id; void *addr; int rest[2]; } FxTag;
-typedef struct { int pad[8]; void *kick; int end; } FxTexture;
-typedef struct { int pad; FxTexture *tex; } FxBuffer;
+
 extern FxTag *gfxtag;
 extern FxBuffer *thistexbuf;
 extern unsigned int ucode_loadxyzw[], ucode_loadst[], ucode_loadrgba[];
@@ -665,13 +640,6 @@ void quadRenderAligned(int texture, void *matrix, float points[4][4], int width,
     }
     fxRef(startucode, 1);
 }
-typedef struct {
-    unsigned char pad[260];
-    float fov;
-    unsigned char rest[1496];
-    void *projection;
-    void *viewMatrix;
-} SpecialFxPlayer;
 
 extern SpecialFxPlayer *currentplayer;
 int dlSetBlend(int mode);
@@ -905,7 +873,6 @@ void specialfxGfx(void) {
 #define SPAWN_CLEAR -1
 #endif
 extern int lvnumplayers;
-extern struct { int pad[18]; int mode, reserved, flags; } curgameparms;
 extern float spawnfadeouttime[], spawnfadeintime[], spawnlockedtime[], updateframesf;
 void obInstSetOverrideStates(void *inst, int state, int color, int blend, unsigned char alpha);
 void specialfxFreeSpawn(int *p);
@@ -1444,11 +1411,6 @@ void specialfxTick(void) {
     specialfxGroupsTick();
 }
 
-typedef struct {
-    int pad[6], team;
-    char rest[2992];
-    SpecialFxProp *prop;
-} SpawnChr;
 extern int planetspawncolours[3][6];
 SpecialFxProp *propNewCorpse(SpecialFxProp *p);
 int soundStart(int id, float *pos);

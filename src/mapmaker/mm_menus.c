@@ -3,31 +3,12 @@
 #include "../../include/mm_files.h"
 #include "../../include/mm_menus_layout.h"
 
+#include "../../include/mm_menus.h"
 int joyNewBut(int player);
 void mmBackupMap(void);
 void *memset(void *s, int c, unsigned int n);
 void gameDeferedReset(void *parms);
 void stringeditDraw(int, void *page, int);
-
-typedef struct {
-    u16 x, y, w, h;
-} FrontBox;
-
-typedef struct {
-    u16 w;
-    u16 h;
-    u16 id;
-    u16 flags;
-    u32 unk8;
-    u8 cur[4];
-} MenuBox;
-
-typedef struct {
-    int step;
-    int min;
-    int max;
-    u32 flags;
-} GvVal;
 
 #define window_w (*(int *)((u8 *)&window + 20))
 
@@ -359,9 +340,6 @@ void draw_mi(void *ptr) {
     }
 }
 
-typedef struct { short x, y, w, h; unsigned short id, flags; void (*gfx)(void *); void *unk10; char *unk14; } IBx;
-typedef struct { char *text; u16 ox, oy; u16 id, fl; void *data; int pad[4]; } IIt;
-typedef struct { short x, y; } IPt;
 extern int cur_language;
 extern char **languages[];
 void textSize(int *w, int *h, char *s);
@@ -411,18 +389,6 @@ void menuitemmake(IBx *b, IPt *p, IIt *it) {
     }
 #endif
 }
-typedef struct {
-    u16 count, visible;
-    u16 x, y;
-    int unk8;
-    u8 cur[4];
-} MenuList;
-
-typedef struct {
-    int count;
-    u16 x, y;
-    int unk8, unkc;
-} MenuLayout;
 
 extern u8 fontflags;
 extern int *curfont;
@@ -795,7 +761,6 @@ void mmenterdesc_pageDraw(PageInfo *page) {
     }
 }
 
-typedef struct { char c[12]; } MmStr12;
 extern u8 mapname[];
 extern char mapdesc[];
 extern char tempmapdesc[];
@@ -1043,8 +1008,6 @@ void updateDir(int a) {
     }
 }
 
-typedef struct { int count; short x, y; int pad[2]; } MapFileMenu;
-typedef struct { u16 x, y, w, h; int pad[4]; } FileBox;
 #ifdef VERSION_EU
 extern MapFileMenu mapfile_menu __asm__("mapfile_menu__00356f40");
 extern int firstmap __asm__("firstmap__003c8c24");
@@ -1567,11 +1530,7 @@ void mmStartMainMenu(void) {
  * Backs up the map and starts a game reset back to the front end level.
  */
 void exitmapmaker(void) {
-    struct {
-        int pad0[16];
-        int level;
-        int pad44[11];
-    } parms;
+    MapResetParms parms;
     mmBackupMap();
     memset(&parms, 0, sizeof(parms));
     parms.level = 102;
@@ -1767,20 +1726,6 @@ void padact_pageDraw(PageInfo *page) {
         guiDrawImage(3, (float)(window.x + b->x - 30), (float)(window.y_or_pad + b->y + 2 - rolloffset), flashalpha | 0x7f7f7f00);
     }
 }
-typedef struct PadObject {
-    int fields[13];
-    void *items;
-    struct PadObject *next;
-} PadObject;
-typedef struct {
-    u16 pad, type;
-} PadItem;
-typedef struct {
-    int *id;
-} PadInfo;
-typedef struct {
-    int id, group, flags, cost;
-} ItemDef;
 
 extern PadObject *zoomtileobj, *mapobjects;
 extern PadInfo *aimpadinfo;

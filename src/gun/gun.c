@@ -1,24 +1,6 @@
 #include "../../include/gun_layout.h"
+#include "../../include/gun.h"
 /* TimeSplitters (USA) v2.00, gun/gun.c. */
-
-typedef struct {
-#ifdef VERSION_US_1_1
-    int unk0;
-    int left;
-    int right;
-    int unk6;
-#else
-    short unk0;
-    short left;
-    short right;
-    short unk6;
-#endif
-} GunCombo;
-
-typedef struct {
-    int max;
-    int pad4;
-} AmmoInfo;
 
 extern GunInfo guns[];
 extern GunSoundInfo gunSoundInfo[] __asm__("guns");
@@ -292,63 +274,9 @@ int gunReloadCore(GunChr *chr, GunFlashChr *hand, void *view) {
         return add;
     }
 }
-typedef struct {
-    unsigned char pad0[12];
-    int room;
-    unsigned int flags;
-    unsigned char pad14[12];
-    void *ob;
-    unsigned char pad24[12];
-    float localPos[3], velocity[3];
-    float rx, ry, pad50[2], rz;
-    unsigned char pad5c[44];
-    int unk88, unk8c;
-#ifdef VERSION_US_1_1
-    unsigned char pad90[548 - 144];
-#else
-    unsigned char pad90[564 - 144];
-#endif
-    float pos[3];
-} GcuProp;
-
-typedef struct {
-    unsigned char pad0[7];
-    signed char count;
-    unsigned char pad8[64];
-    float *verts;
-    unsigned char pad4c[4];
-} FuseSeg;
-
-typedef struct {
-    unsigned char pad0[32];
-    int **segs;
-    unsigned char pad24[12];
-    float pos[3];
-    unsigned char pad3c[12];
-    float rx;
-    float ry;
-    unsigned char pad50[8];
-    float rz;
-} FuseOb;
-
-typedef struct {
-    int state, timer, pad8;
-    FuseOb *model;
-    int pad10[9], mode, empty, pad3c[5];
-    float recoil, pad54, speed;
-    int pad5c[8], flag;
-    float kick;
-    int pad84;
-    float angle;
-    GcuProp *first, *second;
-    int tick, delay, unk9c, active, unka4;
-    GunProp *prop;
-    GunFlashChr *hand;
-    int fired, player;
-} ReloadView;
 
 int gunBothHandsActive(GunHand *g);
-void updateShotgunReload(ReloadView *view, GunFlashChr *hand);
+void updateShotgunReload(ReloadState *view, GunFlashChr *hand);
 GcuProp *propNew(int model, float x, float y, float z, float w);
 
 /**
@@ -362,7 +290,7 @@ GcuProp *propNew(int model, float x, float y, float z, float w);
  * @param manual Nonzero when the player asked for the reload.
  * @param left Nonzero when this is the left hand.
  */
-void gunReload(GunChr *chr, GunFlashChr *hand, ReloadView *view, int manual, int left) {
+void gunReload(GunChr *chr, GunFlashChr *hand, ReloadState *view, int manual, int left) {
     int ammo = guns[hand->type].ammotype;
     if (view->delay != -1 && view->delay <= guns[hand->type].delay) return;
     if (guns[hand->type].clipsize == -1) {
@@ -442,9 +370,7 @@ void gunFireSfx(GunFlashChr *hand, int right, float *position) {
         }
     }
 }
-typedef struct { int pad[16]; FuseOb *prop; int pad44[4]; float a[3], b[3]; } CaseHand;
-typedef struct { int pad[3]; FuseOb *prop; int pad10[3]; float a[3], b[3], pad34[4], offset[3]; int pad50[23]; CaseHand *hand; int padb0, player; } CaseView;
-typedef struct { int pad[86]; int left, right; } CaseGun;
+
 void *memset(void *, int, unsigned int);
 void matrixTrans(float *, float, float, float);
 void matrixTransRotY(float *m, float x, float y, float z, float ry);
@@ -452,7 +378,7 @@ void matrixTransRotZXY(float *m, float x, float y, float z, float rx, float ry, 
 void sceVu0MulMatrix(float *out, float *a, void *b);
 void matrixVecRotAligned(float *, float *);
 void matrixVecMul(float *, float *);
-void addCartridge(int, int, int, CaseHand *, CaseView *, CaseGun *, GunChr *);
+void addCartridge(int, int, int, CaseHand *, CaseFireState *, CaseGun *, GunChr *);
 
 /**
  * Works out the barrel points of the first person view and hand models and spawns a shell casing
@@ -463,7 +389,7 @@ void addCartridge(int, int, int, CaseHand *, CaseView *, CaseGun *, GunChr *);
  * @param gun Gun data with the vertex indexes.
  * @param mode Fire mode data. Index 1 is the casing type, or -1 for none.
  */
-void fireCartridges(CaseView *v, CaseHand *hand, CaseGun *gun, int *mode) {
+void fireCartridges(CaseFireState *v, CaseHand *hand, CaseGun *gun, int *mode) {
     float m[16], out[16], offset[3], pos[3], zero[3];
     GunChr *chr;
     float *p;
@@ -532,24 +458,6 @@ void chrMuzzleFlash(GunFlashChr *c) {
     c->info->ob->flags |= 1;
 }
 
-typedef struct {
-    int pad[85], muzzle, pad158[4], sparks, pivot, pad170[4], part, tail[3];
-} ShotGun;
-typedef struct {
-    int state;
-    float timer;
-    int pad;
-    FuseOb *model;
-    float pos[3], pad1c[6];
-    int mode, empty;
-    float distance, pad40, offset[3], recoil, pad54[2], shake[3], impulse[3], shakeTime, flash;
-    int pad7c[8], sent, active, unka4;
-    GcuProp *prop;
-    GunFlashChr *hand;
-    int fired, player, count;
-    float duration;
-} ShotView;
-typedef struct { float xyz[3]; } ShotVector;
 unsigned int newrnd(void);
 float sqrtf(float);
 void matrixRotZXY(float *, float, float, float);
@@ -559,7 +467,7 @@ int *particleNewGunSparks(int, float *, float *);
 void particleSetViewmask(int *, int);
 void StatsAdd(int, int, float);
 void StatsAddGun(int, int, int, float);
-void playerShot(GcuProp *, GunFlashChr *, ShotView *, int, float *, int, int, int) __asm__("gunFire");
+void playerShot(GcuProp *, GunFlashChr *, ShotState *, int, float *, int, int, int) __asm__("gunFire");
 
 /**
  * Fires the local player's shot. It spins the muzzle model, sets recoil, shake and flash, finds
@@ -569,8 +477,8 @@ void playerShot(GcuProp *, GunFlashChr *, ShotView *, int, float *, int, int, in
  * @param view Gun view state of the firing hand.
  * @note Quirk: the shot function is bound to the gun fire symbol by an asm name.
  */
-void playerFireShots(ReloadView *view) {
-    ShotView *v = (ShotView *)view;
+void playerFireShots(ReloadState *view) {
+    ShotState *v = (ShotState *)view;
     float vel[3], zero[3], point[3], rot[16], m[16], out[16], pos[3], offset[3];
     GunFlashChr *hand;
     FuseOb *prop, *model;
@@ -713,7 +621,7 @@ void playerFireShots(ReloadView *view) {
         if (type != 4 || i < 2) full = 1;
         playerShot(v->prop, v->hand, v, v->mode, vel, v->fired, v->player, full);
     }
-    if (hand->type != 20) fireCartridges((CaseView *)v, (CaseHand *)hand, (CaseGun *)gun, (int *)info);
+    if (hand->type != 20) fireCartridges((CaseFireState *)v, (CaseHand *)hand, (CaseGun *)gun, (int *)info);
     if (!(hand->type == 18 && v->state == 17 && !v->mode && v->timer > 1.7f))
         gunFireSfx(hand, v->mode, 0);
     v->sent = 1;
@@ -729,11 +637,6 @@ void playerFireShots(ReloadView *view) {
     }
 }
 
-typedef struct {
-    int pad[9], cost, altCost, pad2c[7];
-    float recoil, pad4c, speed, pad54[6], kick;
-    int pad70[6];
-} FireMode;
 void gunDetonateRemoteMines(GunChr *);
 
 /**
@@ -747,7 +650,7 @@ void gunDetonateRemoteMines(GunChr *);
  * @param alt Nonzero for the alternate cost.
  * @param left Nonzero when this is the left hand.
  */
-void gunPlayerFire(GunFlashChr *hand, ReloadView *view, int mode, int alt, int left) {
+void gunPlayerFire(GunFlashChr *hand, ReloadState *view, int mode, int alt, int left) {
     GunChr *chr = currentplayer->prop->chr;
     GunInfo *gun = &guns[hand->type];
     FireMode *info = (FireMode *)((char *)gun + (!mode ? 52 : 188));
@@ -813,27 +716,6 @@ void gunPlayerFire(GunFlashChr *hand, ReloadView *view, int mode, int alt, int l
     if (gun->flag) view->flag = 1;
 }
 
-typedef struct ChrShotProp ChrShotProp;
-typedef struct {
-    int index, pad, kind, padc[694];
-    ChrShotProp *target;
-    int padae8[4];
-    float origin[3], padb04[4], miss, padb18[31], spread, padb98[2], aim[3];
-} ChrShooter;
-typedef struct {
-    int *base;
-    float (*parts)[16];
-    int pad[21], *bones;
-} ChrShotModel;
-struct ChrShotProp {
-    int pad[2], kind, room, flags, pad14[3];
-    ChrShotModel *model;
-    int pad24[3];
-    float pos[3], pad3c[4], ry, pad50[68];
-    ChrShooter *chr;
-    int pad164[38];
-    float center[3];
-};
 extern int df, offscreenshots, propershots;
 int curAnim(ChrShotProp *, int);
 int moveFindRoom(float *, float, float);
@@ -853,7 +735,8 @@ void chrShot(ChrShotProp *, GunFlashChr *, int, int, float *, int, int, int) __a
     } while (0)
 /* All three editions share the rounded upper half of %hi(guns).
  * Keep the load in the branch delay slot and relocate the low half below. */
-#define GUN_TABLE_HIGH ((GunInfo *)0x360000)
+enum { GUN_TABLE_HIGH_HALF = 0x360000 };
+#define GUN_TABLE_HIGH ((GunInfo *)GUN_TABLE_HIGH_HALF)
 #define SHOT_RAND (newrnd() * (1.0f / 4294967296.0f))
 
 /**
@@ -1161,43 +1044,6 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
 #undef SHOT_SCALE
 #undef SHOT_LEN2
 
-typedef struct {
-    int index;
-    unsigned char pad[3];
-    signed char count;
-    int rest[16];
-    float (*points)[3];
-    int end;
-} RemoteSegment;
-typedef struct {
-    RemoteSegment *segment;
-    float (*matrix)[16];
-    unsigned char pad[284];
-    unsigned short flags;
-} RemoteModel;
-typedef struct {
-    int pad[57];
-    float up[3], side[3];
-    int more[144];
-    int tracking;
-    float target[3];
-} RemotePlayer;
-typedef struct { int pad[89]; RemotePlayer *player; } RemoteOwner;
-typedef struct {
-    int pad[24];
-    RemoteOwner *owner;
-    int unused, part;
-    int more[4];
-    float pulse[2], spare, active;
-} RemoteState;
-typedef struct {
-    int pad, type, unused[6];
-    RemoteModel *model;
-    int more[3];
-    float pos[3], spare[4], angle;
-    int tail[68];
-    RemoteState *state;
-} RemoteProp;
 unsigned int newrnd(void);
 float sqrtf(float);
 void StatsAdd(int, int, float);
@@ -1309,43 +1155,6 @@ void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, i
     gunFireSfx(hand, right, prop->pos);
 }
 
-typedef struct {
-    int type;
-    unsigned char pad4[68];
-    float pos[3];
-    unsigned char pad54[28];
-} NtgShot;
-
-typedef struct {
-    unsigned char pad0[24];
-    int part;
-} NtgModel;
-
-typedef struct {
-    unsigned char pad0[4];
-    unsigned char *mtx;
-    unsigned char pad8[84];
-    NtgModel *model;
-} NtgOb;
-
-typedef struct {
-    int gun;
-} NtgChr;
-
-typedef struct {
-    unsigned char pad0[12];
-    int room;
-    unsigned int flags;
-    unsigned char pad14[12];
-    NtgOb *ob;
-    unsigned char pad24[12];
-    float pos[3];
-    unsigned char pad3c[16];
-    float ry;
-    unsigned char pad50[272];
-    NtgChr *chr;
-} NtgProp;
-
 float sqrtf(float);
 void gunFire(NtgProp *prop, NtgShot *shot, int a, int b, float *vel, int c, int gun, int d);
 
@@ -1393,28 +1202,7 @@ void npcThrowGrenade(NtgProp *prop, float *vel, NtgProp *target) {
 int gunGetBulletType(GunHand *g) {
     return guns[g->unkac[0]].modes[0].shot.type;
 }
-typedef struct FireEffect {
-    int type, pad[2];
-    float color[3], pos[3], last[3], velocity[3], spin[3];
-    float age, damage, force, tint[3];
-    GcuProp *model;
-    int room, source, player, trail[2], flags, timer, pad128[3];
-    GcuProp *extra1, *extra2;
-    int unused;
-    float radius;
-    int field156, more[11], field204, field208, field212, active;
-    NtgProp *owner;
-    int field224, field228, tail[6], field256, field260;
-    float scale;
-    int flag, id;
-} FireEffect;
-typedef struct {
-    int pad[728], clock, type;
-    float pos[3];
-    int more[403];
-    FireEffect *mines[20];
-} FireActor;
-typedef struct { int pad[4]; float pos[3]; int more[31]; int tick; } FireView;
+
 FireEffect *bulletNew(int type);
 int particleNewTracer(int *, float *, float *, int);
 int particleNewPulse(int *, int, float *, float *, int);
@@ -1435,7 +1223,7 @@ void propSetMtxRoll(GcuProp *, void *, float *, float);
  */
 void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *velocity, int source, int player, int id) {
     FireActor *actor = (FireActor *)prop->chr;
-    FireView *view = (FireView *)viewAddr;
+    FireState *view = (FireState *)viewAddr;
     GunInfo *gun = &guns[hand->type];
     EffectMode *mode = &gun->modes[1].effect;
     int type;
@@ -1694,56 +1482,6 @@ __asm__(".include \"asm/data/gun/gun.c.0/rodata.03b8_0410.s\"");
 #else
 __asm__(".include \"asm/data/gun/gun.c.0/rodata.0208_0260.s\"");
 #endif
-typedef struct {
-    unsigned char pad0[32];
-    GunFlashOb *ob;
-    unsigned char pad24[36];
-    int unk48;
-    int unk4c;
-    unsigned char pad50[8];
-    int unk58;
-} ResetGunSub;
-
-typedef struct {
-    int unk0;
-    int unk4;
-    unsigned char pad8[4];
-    ResetGunSub *unkc;
-    unsigned char pad10[44];
-    int unk3c;
-    int unk40;
-    int unk44;
-    int unk48;
-    int unk4c;
-    int unk50;
-    int unk54;
-    int unk58;
-    int unk5c;
-    int unk60;
-    int unk64;
-    unsigned char pad68[12];
-    int unk74;
-    int unk78;
-    int unk7c;
-    int unk80;
-    int unk84;
-    int unk88;
-    int unk8c;
-    int unk90;
-    int unk94;
-    int unk98;
-    int unk9c;
-    int unka0;
-    int unka4;
-    unsigned char pada8[16];
-    int unkb8;
-    int unkbc;
-} ResetGun;
-
-typedef struct {
-    unsigned char pad0[68];
-    int unk44;
-} ResetGunOwner;
 
 /**
  * Clears the reload state of a gun view. The shotgun style guns also reset their shell display
@@ -1824,28 +1562,6 @@ int joyGetShockLeft(int);
 int joyGetShockRight(int);
 void joySetShock(int, int, int);
 
-typedef struct {
-    int pad[3];
-    FuseOb *model;
-    int pad10[9], mode, empty;
-    float shift, pad40, offset[3], recoil, angle, spin;
-    float drift[3], velocity[3], weight, shake;
-    int phase;
-    float kick, returnAngle;
-    int pad88[4], tick, fired, pada0, ejected, pada8[5];
-    float rumble;
-} PartsView;
-
-typedef struct {
-    int pad[17];
-    float damp, speed, decay, pad50, spinDecay, strength, shakeDecay, pad60, weightDecay;
-    float kickSpeed, kickLimit, kickDecay, returnSpeed, returnLimit, returnDecay, pad80, rumbleDecay;
-} PartsMode;
-typedef struct {
-    int pad[13];
-    PartsMode modes[2];
-    int pad144[7], pivot[4], matrix[4], pad180, delay, stages, pad18c;
-} PartsInfo;
 extern PartsInfo partInfo[] __asm__("guns");
 
 #ifdef VERSION_EU
@@ -1887,7 +1603,7 @@ extern PartsInfo partInfo[] __asm__("guns");
  * @param v Gun view state.
  * @param hand Hand that holds the gun.
  */
-void gunUpdateParts(PartsView *v, GunFlashChr *hand)
+void gunUpdateParts(PartsState *v, GunFlashChr *hand)
 {
     PartsInfo *info = &partInfo[hand->type];
     PartsMode *mode = &info->modes[1];
@@ -1901,7 +1617,7 @@ void gunUpdateParts(PartsView *v, GunFlashChr *hand)
     if (v->tick != -1)
         v->tick += updateframesi;
     if (!v->fired && v->tick >= info->delay && hand->type != 18 && updateframesi > 0)
-        playerFireShots((ReloadView *)v);
+        playerFireShots((ReloadState *)v);
     t = (float)gameframe / 20;
     v->model->pos[0] +=
         v->offset[0] + PART_SIN(t * 1.1f) * mode->strength * v->shake + v->drift[0] * v->weight;
@@ -1933,7 +1649,7 @@ void gunUpdateParts(PartsView *v, GunFlashChr *hand)
     else if (v->tick >= GUN_FRAME(25) && v->tick < GUN_FRAME(33))
         v->recoil += RECOIL_DELTA(mode->speed);
     else if (v->tick > GUN_FRAME(33) && !v->ejected) {
-        fireCartridges((CaseView *)v, (CaseHand *)hand, (CaseGun *)info, (int *)mode);
+        fireCartridges((CaseFireState *)v, (CaseHand *)hand, (CaseGun *)info, (int *)mode);
         v->ejected = 1;
     } else if (v->tick > GUN_FRAME(37) && v->tick < GUN_FRAME(50))
         v->recoil -= RECOIL_DELTA(mode->speed);
@@ -2025,7 +1741,7 @@ void gunUpdateParts(PartsView *v, GunFlashChr *hand)
  * @param v Gun view state.
  * @param hand Hand that holds the gun.
  */
-void updateShotgunReload(ReloadView *v, GunFlashChr *hand) {
+void updateShotgunReload(ReloadState *v, GunFlashChr *hand) {
     float m[16], hinge[16], rot[16], offset[3], pivot[3];
     int *base = v->model->segs[0];
     float *mtx = (float *)v->model->segs[1] + 32;
@@ -2086,17 +1802,6 @@ void updateShotgunReload(ReloadView *v, GunFlashChr *hand) {
         }
     }
 }
-
-typedef struct {
-    unsigned char pad0[12];
-    FuseOb *ob;
-} FuseGun;
-
-typedef struct {
-    int index;
-    unsigned char pad4[1768];
-    float *mtx;
-} FusePlayer;
 
 extern int gameframe;
 void matrixVecMulAligned(float *m, float *v);
@@ -2165,88 +1870,10 @@ void gunSetPlayerZoom(GunZoomPlayer *chr, int id) {
 }
 __asm__(".include \"asm/fn/gunUpdate.s\"");
 
-typedef struct {
-    int type;
-    int clip[15];
-    GcuProp *prop;
-} GcuHand;
-
-typedef struct {
-    unsigned char pad0[24];
-    int left;
-    int right;
-} GcuSub;
-
-typedef struct {
-    unsigned char pad0[92];
-    GcuSub *sub;
-} GcuObj;
-
-typedef struct {
-    unsigned char pad0[48];
-    float pos[3];
-} GcuPos;
-
-typedef struct {
-    unsigned char pad0[260];
-    int combo;
-    int unk108;
-    GcuHand left;
-    unsigned char padl[108 - 68];
-    GcuHand right;
-    unsigned char padr[3020 - 376 - 68];
-    GcuPos *prop;
-} GcuChr;
-
-typedef struct {
-    unsigned char pad0[32];
-    GcuObj *obj;
-    unsigned char pad24[12];
-    float x, y, z;
-    unsigned char pad3c[352 - 60];
-    GcuChr *chr;
-} GcuOwner;
-
-typedef struct {
-    int unk0;
-    int model;
-    unsigned char pad8[392];
-} GcuGun;
-
 extern int viewguns;
 
 void propDelete(GcuProp *p);
 void propSetAttached(GcuProp *p, GcuObj *obj, int part, int mode);
-typedef struct {
-    unsigned char pad0[12];
-    int room;
-    unsigned int flags;
-    unsigned char pad14[12];
-    void *inst;
-    unsigned char pad24[100];
-    int unk88;
-    int unk8c;
-} CpgOb;
-
-typedef struct {
-    int index;
-    unsigned char pad4[16];
-    unsigned int flags;
-    unsigned char pad18[240];
-    float fov;
-    float fov1;
-    float fov2;
-    unsigned char pad114[108];
-    GcuOwner *prop;
-} CpgPlayer;
-
-typedef struct {
-    int obj;
-    int model;
-    unsigned char pad8[36];
-    float fov1;
-    float fov2;
-} CpgInfo;
 
 CpgOb *gunNew(int obj, float x, float y, float z, float w);
 void obInstSetAnim(void *inst, int anim, float t);
@@ -2414,22 +2041,6 @@ void gunChrUpdate(GcuOwner *p, int left) {
         }
     }
 }
-typedef struct {
-    int index;
-    unsigned char pad4[56];
-    int next, prev;
-    unsigned char pad44[296 - 68];
-    int state;
-    unsigned char pad12c[40];
-    int speed;
-    unsigned char pad158[36];
-    float stride;
-    GunProp *prop;
-    int unk184;
-    float phase, sway, bob;
-    float unk194;
-    ResetGun left, right;
-} TickPlayer;
 
 /**
  * Runs the gun logic of the current player each frame. It handles the combo switch buttons,

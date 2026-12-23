@@ -1,41 +1,7 @@
 #include "../../include/ps2regs.h"
 #include "../../include/zbtest_layout.h"
-typedef struct {
-	int unk00;
-	int unk04;
-	int unk08;
-	int vram;
-	unsigned short unk10;
-	unsigned short z;
-	int unk14;
-} ZBPoint;
 
-typedef struct {
-	int unk00;
-	int unk04;
-	int unk08;
-	float x;
-	float y;
-	int size;
-	unsigned int col;
-} Glow;
-
-typedef struct {
-	int unk00;
-	int unk04;
-	float x;
-	float y;
-	float z;
-	int unk14;
-} FlareFx;
-
-typedef struct {
-	int unk00;
-	int unk04;
-	float x, y, z;
-	float dx, dy, dz;
-} Torch;
-
+#include "../../include/zbtest.h"
 extern void preloadAddTexName(const char *name, void *arg);
 extern int preloadGetTexName(const char *name);
 extern void *memAlloc(int size, int eter);
@@ -134,8 +100,6 @@ extern Torch torches[];
 __asm__(".include \"asm/data/fx/zbtest.c.0/bss.s\"");
 #endif
 
-typedef unsigned long GSWord;
-typedef struct { unsigned int tag[4]; GSWord data[12]; } ImagePacket;
 extern int gsdone_sid;
 void FlushCache(int);
 void WaitSema(int);
@@ -144,7 +108,7 @@ extern GSWord initImage[2] __asm__("init_mp3.111");
 #define REG32(a) (*(volatile unsigned int *)(a))
 #define REG64(a) (*(volatile GSWord *)(a))
 #define SYNC() __asm__ volatile("sync")
-typedef unsigned int ImageQuad __attribute__((mode(TI)));
+
 #ifdef VERSION_US_1_1
 extern volatile int li4;
 #define IMAGE_STAGE(value) li4 = (value)
@@ -385,13 +349,6 @@ void zbtestEnd(void)
 	}
 }
 
-typedef struct {
-	int count;
-	float offset[10], scale[10];
-	int tex[10];
-	float rgb[10][3];
-} FlareData;
-
 extern FlareData flaredata[3];
 extern struct { int x0, x1, xc, w, hw, y0, y1, yc, h, hh; } window;
 extern int *currentplayer;
@@ -488,8 +445,7 @@ void torchGfx(void)
 {
 }
 #endif
-typedef struct { unsigned short w, h; int pad[9]; } GlowTexInfo;
-typedef struct { int pad; GlowTexInfo *texinfos; } GlowTexBuffer;
+
 extern GlowTexBuffer *thistexbuf;
 void dlSetZB(int mode);
 void dlSetBlend(int mode);

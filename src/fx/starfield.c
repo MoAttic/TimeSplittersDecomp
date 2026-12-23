@@ -1,18 +1,9 @@
 #include "../../include/starfield_layout.h"
+#include "../../include/starfield.h"
 /* TimeSplitters (USA) v2.00, fx/starfield.c. */
 extern int lvlevelnum;
 extern unsigned int newrnd(void);
 extern void preloadAddTexName(const char *name, void *arg);
-
-typedef struct {
-	float x;
-	float y;
-	float z;
-	float dx;
-	float dy;
-	float dz;
-	unsigned int col;
-} Star;
 
 const float spacefirestart[3] = { -20.0f, -10.0f, 90.0f };
 
@@ -149,12 +140,6 @@ void starfieldReset(void) {
 void starfieldTick(void) {
 }
 
-typedef struct {
-	unsigned short qwc;
-	unsigned char pad, id;
-	unsigned int next, rest[2];
-} DmaTag;
-
 extern DmaTag *gfxtag;
 void *memdbAlloc(int);
 
@@ -235,10 +220,6 @@ static inline void drawParticle(int w, int h, unsigned int *col, int i,
 	*p++ = 0;
 }
 
-typedef struct {
-	int x0, x1, xc, w, hw, y0, y1, yc, h, hh;
-} StarWindow;
-
 extern StarWindow window;
 extern StarPlayer *currentplayer;
 void sceVu0MulMatrix(float *out, float *a, float *b);
@@ -315,7 +296,6 @@ __asm__(
 	"\t.popsection\n"
 );
 
-typedef struct { float xyz[3]; } StarOrigin;
 extern const StarOrigin starOrigin11, starOrigin47, starOrigin16;
 extern float updateframesf;
 extern Fire spacefires[50];

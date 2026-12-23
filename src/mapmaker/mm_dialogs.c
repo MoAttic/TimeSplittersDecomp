@@ -1,22 +1,8 @@
 #include "../../include/mm_dialogs_layout.h"
+#include "../../include/mm_dialogs.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. */
 
-typedef enum { CursorDefault = 16 } CursorType;
 extern CursorType mmcursor;
-
-typedef struct {
-    CursorType type;
-    int x;
-    int y;
-} CursorPos;
-
-typedef struct {
-    int w, h, d;
-    unsigned char *rows[4];
-    int numdoors;
-    unsigned char doors[80];
-    void *rot;
-} Tile;
 
 extern Tile *tiles[];
 extern int w_w;
@@ -35,9 +21,6 @@ extern int curlightcol;
 extern int cursorstackpos;
 extern unsigned char lighttype;
 extern unsigned char lightphase;
-typedef struct {
-    int c[16];
-} MmPalette;
 
 extern MmPalette lightpalette;
 extern int custompalette[];
@@ -84,10 +67,6 @@ int mmDialogsGetCurLightColRGB(void) {
     return custompalette[curlightcol & 0xf];
 }
 
-typedef struct { int flags; int col; int bgcol; } NtInfo;
-typedef struct { unsigned short x, y, w, h; int unk8, unkc; char *text; NtInfo *info; } NtBox;
-typedef struct { int unk0[3]; int h; } NtFont;
-typedef struct { int x0, x1, xc, w, hw, y0, y1, yc, h, hh; } NtWindow;
 extern NtWindow window;
 extern NtFont *curfont;
 extern unsigned char fontflags;
@@ -188,10 +167,6 @@ void mmPopCursorPos(void) {
     }
 }
 
-typedef struct {
-    unsigned short x, y, w, h, id, flags;
-    void (*draw)(NtBox *);
-} CursorBox;
 extern unsigned char flashalpha;
 void guiDrawImage(int img, float x, float y, int col);
 void dlSetBlend(int blend);
@@ -246,12 +221,6 @@ __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0044_0090.s\"");
 
 extern char tilefilenames[][64];
 extern char tilepadfilenames[][64];
-typedef struct {
-    int *pad;
-    void *prop;
-    int state;
-    float pos[3];
-} PadInfo;
 
 extern PadInfo padinfo[64];
 extern int numpadinfo;
@@ -281,8 +250,6 @@ void zoomtilePreload(void) {
     }
 }
 
-typedef struct { int unk0; void *ob; int unk8; char *name; int pad[3]; } ZtPropDef;
-typedef struct { int unk0[4]; void *data; } ZtPreload;
 extern ZtPropDef proptable[];
 extern void *iconobs[];
 extern void *tileprops[];
@@ -336,7 +303,6 @@ void mm_makepadinfo(int n) {
     aimpadinfo = 0;
 }
 
-typedef struct { unsigned short unk0; unsigned short type; } SpiItem;
 SpiItem *objFindItem(void *obj, int unk00, int type);
 extern void *zoomtileobj_v __asm__("zoomtileobj");
 
@@ -751,7 +717,7 @@ void rotateMiniTile(void) {
     if (zoomtiledist < 1.0f) zoomtiledist = 1.0f;
     if (zoomtiledist > 50.0f) zoomtiledist = 50.0f;
 }
-typedef struct { unsigned int col; int x, y; } GuiVtx;
+
 extern float lighthue, lightsaturation, lightvolume;
 unsigned int hsv2col(float h, float s, float v);
 void dlDrawTriangleStrip(int *v, int count, int textured);
@@ -919,12 +885,6 @@ void mapmakercolour_pageDraw(void) {
 #endif
 }
 
-typedef struct {
-    int unk;
-    unsigned short id, pad;
-    NtBox *boxes;
-    int count;
-} ColourPage;
 int joyNewBut(int);
 float sqrtf(float x);
 float atan2f(float y, float x);
@@ -983,19 +943,6 @@ void mapmakercolour_pageTick(ColourPage *page) {
     page->count = makecolourdialog(page->boxes);
 }
 
-typedef struct {
-    unsigned short x;
-    unsigned short y;
-    unsigned short w;
-    unsigned short h;
-    unsigned short id;
-} ColourBox;
-
-typedef struct {
-    int prefix[5];
-    int level;
-    int tail[10];
-} Brick;
 extern Brick *mapobjects;
 extern int w_x, w_y, m_x, m_y;
 extern int scale_mtowx, scale_mtowy, scale_wtomx, scale_wtomy;
@@ -1107,14 +1054,14 @@ void draw_colourbox(ColourBox *b) {
 extern int editmode, numtiles;
 extern NtInfo nt_liston, nt_listoff, nt_listbg, nt_editmodeon, nt_editmodeoff, nt_nextpage;
 #ifdef VERSION_US_1_1
-typedef struct { char *name; unsigned char type, pad[3]; } LightType;
+
 extern char *editmode_desc[];
 extern char dialogExit[];
 __asm__(".set dialogExit, mmcursor - 0x60");
 #define DIALOG_TEXT(id, text) (text)
 #define DIALOG_NAME(name) (name)
 #else
-typedef struct { short name; unsigned char type, pad; } LightType;
+
 extern short editmode_desc[];
 #define DIALOG_TEXT(id, text) ((char *)languages[cur_language][id])
 #define DIALOG_NAME(name) DIALOG_TEXT(name, 0)
@@ -1347,7 +1294,7 @@ __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0178_0198.s\"");
 #endif
 
 #ifdef VERSION_US_1_1
-typedef struct { char *name; int group; int pad2[2]; } ZtItemDef;
+
 extern char zoomtileStrClear[], zoomtileStrPlace[], zoomtileStrExit[], zoomtileStrCopy[];
 __asm__(
     ".globl zoomtileStrClear\n"
@@ -1362,7 +1309,7 @@ __asm__(
 #define ZT_MSG(n, s) ((int)(s))
 #define ZT_ITEMNAME(d) ((int)(d).name)
 #else
-typedef struct { short name_id; short pad; int group; int pad2[2]; } ZtItemDef;
+
 #define ZT_MSG(n, s) (languages[cur_language][n])
 #define ZT_ITEMNAME(d) (languages[cur_language][(d).name_id])
 #endif
@@ -1371,7 +1318,7 @@ extern ZtItemDef itemdefs[];
 extern int menuitem_fgcol, menuitem_bgcol;
 extern int teamRows[][2];
 __asm__(".set teamRows, teamdata - 8");
-typedef struct { int value; char *text; } StartLabel;
+
 extern StartLabel disp_padactstart[];
 void guiHGradient(int, int, int, int, int, int, int);
 int mmItemCount(int type);
@@ -1724,13 +1671,6 @@ void zoomtile_pageDraw(void *page) {
     padact_pageDraw(page);
 }
 
-typedef struct ZPI {
-    unsigned short *pageptr;
-    unsigned short cur;
-    unsigned short unk6;
-    int unk8;
-    int unkc;
-} ZPage;
 extern int pagemargins[];
 extern unsigned short padactcuritem;
 void exitDialogs(void);
@@ -1769,7 +1709,6 @@ void zoomtile_pageTick(ZPage *page) {
     padact_pageTick(page);
 }
 
-typedef struct { int type; int pad4[5]; int rot; int pad1c[2]; Tile *tile; } ZtObj;
 extern Tile tileset1[];
 extern char zoomtile_page[];
 extern ZtObj *zoomtileobj;

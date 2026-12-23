@@ -19,4 +19,28 @@ typedef struct {
 	int pad2[2];
 } ItemDef;
 
+typedef struct MMItem {
+	unsigned short unk00;
+	unsigned short type;
+	struct MMItem *next;
+} MMItem;
+
+typedef struct MMObj {
+	enum { TileType = 1 } type;
+	int unk04;
+	int cost;
+	int x;
+	int y;
+	int z;
+	int rot;
+	int unk1c;
+	int unk20;
+	void *tile;
+	void *unk28;
+	void *unk2c;
+	void *unk30;
+	MMItem *items;
+	struct MMObj *next;
+} MMObj;
+
 #endif

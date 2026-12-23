@@ -1,14 +1,11 @@
 #include "../../include/cartridge_layout.h"
 
-
-extern struct { int pad[96]; CartridgeProp *prop; } *currentplayer;
+#include "../../include/cartridge.h"
 extern int updateframesi;
 extern float updateframesf;
 void obInstSetAnim(void *, int, float);
 void matrixRotZXY(float *, float, float, float);
 void sceVu0MulMatrix(float *, float *, float *);
-typedef union { float f; void *p; } MatrixValue;
-typedef enum { Stopped = 0, Moving = 1 } Motion;
 
 extern void *memset(void *s, int c, unsigned int n);
 extern void propDelete(void *prop);
@@ -54,10 +51,6 @@ void cartridgesEnd(void)
 	}
 }
 
-typedef struct { int type; int pad[20]; float a[3], b[3]; } CaseHand;
-typedef struct { int pad[3]; CartridgeProp *model; int more[3]; float a[3], b[3]; } CaseView;
-typedef struct { int pad[81]; float spread[3], scale; } CaseGun;
-typedef struct { int pad[755]; CartridgeProp *prop; } CaseChr;
 CartridgeProp *propNew(int, float, float, float, float);
 void matrixVecRotAligned(float *, float *);
 unsigned int newrnd(void);
@@ -78,7 +71,7 @@ int getPropViewportDrawFlags(void);
  * @note Quirk: register pins keep the original codegen. The type table is also read through a
  *     linked offset.
  */
-void addCartridge(int player, int remote, int type, CaseHand *hand, CaseView *view, CaseGun *gun,
+void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelState *view, CaseGun *gun,
                   CaseChr *chr) {
     float velocity[4], scatter[4], delta[4];
     CartridgeGroup *group;

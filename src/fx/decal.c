@@ -1,12 +1,6 @@
 #include "../../include/decal_layout.h"
+#include "../../include/decal.h"
 /* TimeSplitters (USA) v2.00, fx/decal.c. */
-
-typedef struct {
-    int unk0;
-    DecalCreateTarget *target;
-    int part, face, index;
-    float pos[3], normal[3];
-} DecalCreateItem;
 
 extern int restart;
 extern Decal *s_Decals;
@@ -25,12 +19,6 @@ void decalDraw(Decal *d, float alpha);
 void decalRestart(void);
 void *memAlloc(int size, int align);
 extern void *memset(void *s, int c, unsigned int n);
-
-typedef struct {
-    int id;
-    float f;
-    char *name;
-} DecalTex;
 
 extern DecalTex s_DecalTextures[];
 void preloadAddTexName(char *name, int flag);
@@ -152,9 +140,7 @@ void decalEnd(void) {
 
 float sqrtf(float);
 float HitTestDistancePointToLineSegmentSquared(float *, float *, float *, float *);
-typedef struct {
-    int from, to;
-} Edge;
+
 #define DIFF3(d, a, b) ((d)[0] = (a)[0] - (b)[0], (d)[1] = (a)[1] - (b)[1], (d)[2] = (a)[2] - (b)[2])
 #define COPY3(d, s) ((d)[0] = (s)[0], (d)[1] = (s)[1], (d)[2] = (s)[2])
 #define DOT3(a, b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2])
@@ -885,11 +871,6 @@ void decalSetAlphaScale(int idx, float alpha) {
 #endif
 }
 
-typedef struct {
-    int part, face, index;
-    Point pos, normal;
-} DecalHit;
-
 #define BOUNDS(k)                                      \
     if (a[k] < b[k]) {                                 \
         bounds[0][k] = a[k];                                 \
@@ -1122,11 +1103,10 @@ END_DECAL_SLOTS;
 #undef COPY3
 #undef DIFF3
 
-extern struct { unsigned char pad[884]; float eye[3]; unsigned char pad380[872]; float *projection; } *currentplayer;
 void matrixVecMulAligned(float *, float *);
 int ilinkGetNumLocalPlayers(void);
 extern struct { int x0, x1, xc, width, hw, y0, y1, yc, height, hh; } window;
-typedef struct { unsigned short qwc; unsigned char pad, id; void *next; unsigned int rest[2]; } DmaTag;
+
 extern DmaTag *gfxtag;
 void matrixTransRotZXY(float *, float, float, float, float, float, float);
 void matrixTransRotY(float *, float, float, float, float);

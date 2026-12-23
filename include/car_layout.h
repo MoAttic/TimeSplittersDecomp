@@ -135,4 +135,18 @@ typedef struct {
     int sound;
 } CarTickData;
 
+typedef unsigned int u32;
+
+typedef struct {
+    u8 pad0[72];
+    float *pos;
+    u8 pad4c[80 - 76];
+} CarPart;
+
+typedef float (*CarMtxPtr)[4];
+
+typedef struct {
+    float x, y, z;
+} VehicleVector;
+
 #endif

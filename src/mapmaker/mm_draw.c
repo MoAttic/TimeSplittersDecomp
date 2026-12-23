@@ -1,13 +1,6 @@
 #include "../../include/mm_draw_layout.h"
+#include "../../include/mm_draw.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_draw.c. */
-
-typedef unsigned int u32;
-typedef long long s64;
-
-typedef struct {
-    int x0, x1, xc, w, hw;
-    int y0, y1, yc, h, hh;
-} MmWindow;
 
 extern MmWindow window;
 #ifdef VERSION_US_1_1
@@ -218,8 +211,6 @@ void mmPanWindow(int dx, int dy) {
     m_y2 = m_y + m_h;
 }
 
-typedef struct { int type, pad[2]; float xyz[3]; int other; } TilePad;
-typedef struct { int unused, count, extra; TilePad pads[0]; } PadBlock;
 extern PadBlock *tilepaddata[];
 extern FbTile tileset1[];
 extern float tilerotmtx[][4][4];
@@ -786,12 +777,12 @@ void mmDrawMemFree(int x, int y) {
 extern int editmode;
 extern char lightFormat[];
 #ifdef VERSION_US_1_1
-typedef struct { char *name; u8 type, pad[3]; } LightType;
+
 extern char phaseText[];
 #define PHASE_TEXT phaseText
 #define MODE_TEXT editmode_desc[editmode]
 #else
-typedef struct { s16 name; u8 type, pad; } LightType;
+
 #define PHASE_TEXT languages[cur_language][897]
 #define MODE_TEXT languages[cur_language][editmode_desc[editmode]]
 #endif

@@ -1,17 +1,6 @@
 #include "../../include/imageproc_layout.h"
-typedef struct {
-	int x1;
-	int x2;
-	int unk08;
-	int unk0c;
-	int cx;
-	int y1;
-	int y2;
-	int unk1c;
-	int w;
-	int cy;
-} Window;
 
+#include "../../include/imageproc.h"
 extern float sinf(float x);
 extern float acosf(float x);
 extern float sqrtf(float x);

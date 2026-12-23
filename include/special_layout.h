@@ -112,4 +112,22 @@ typedef struct {
     float blueHigh;
 } PlanetSpawnData;
 
+typedef void SpecialDamageFunc(SpecialProp *p, float damage, void *source, const float *pos,
+        int hitPart, int hitType, const float *direction);
+
+typedef struct {
+    float values[3];
+} WaterParameters;
+
+typedef struct {
+    int texture;
+    int flags;
+    int width;
+    int height;
+} WaterTextureInfo;
+
+typedef struct {
+    float x, y, z;
+} SwingVector;
+
 #endif

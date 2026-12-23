@@ -1,7 +1,6 @@
 #include "../../include/mm_main_layout.h"
+#include "../../include/mm_main.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_main.c. */
-
-typedef unsigned short u16;
 
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/sdata.s\"");
@@ -152,7 +151,6 @@ MmObj *mmCheckObject(int x, int z) {
 }
 extern int w_x, w_y, m_x, m_y, scale_wtomx, scale_wtomy;
 int FMul(int a, int b);
-typedef struct { u8 pad[34]; short cursorx; short pad24; short cursory; } MmLassoFront;
 
 /**
  * Reads the cell bits at a map position, from the placed tiles first. If none is found and a tile
@@ -641,7 +639,7 @@ void mmClampView(void) {
 }
 extern int mmcursor;
 extern u8 panning;
-typedef char *HelpText;
+
 #ifdef VERSION_US_1_1
 extern char mmHelp898[], mmHelp899[], mmHelp900[], mmHelp901[], mmHelp902[];
 extern char mmHelp903[], mmHelp904[], mmHelp905[], mmHelp906[], mmHelp907[];
@@ -802,7 +800,7 @@ extern float tilerotang[4], zoomtileroty, zoomtiledist, zoomtiletilt;
 extern int zoomtilenum, zoomtileflags;
 extern MmObj *zoomtileobj;
 extern MmTileDef tileset1[];
-typedef struct { int edge[4]; } MmMargins;
+
 extern MmMargins pagemargins;
 int joyBut(int player);
 float joyGetAxis(int player, int axis);
@@ -1198,11 +1196,6 @@ skip:
     return seals;
 }
 
-typedef struct MmItemN {
-    u16 unk0;
-    u16 type;
-    struct MmItemN *next;
-} MmItemN;
 extern int *languages[];
 extern int cur_language;
 #ifdef VERSION_US_1_1
@@ -1268,8 +1261,7 @@ int mmCalcFileSize(void) {
 
 extern char gv_tileset[];
 extern MmTileDef tileset1[];
-typedef struct { int type, pad[2]; float xyz[3]; int other; } TilePad;
-typedef struct { int unused, count, extra; TilePad pads[0]; } PadBlock;
+
 extern PadBlock *tilepaddata[];
 extern float tilerotmtx[][4][4];
 void matrixVecMulAligned(float m[4][4], float v[4]);
@@ -1280,10 +1272,6 @@ void mmClearMap(void);
 char *strcpy(char *, const char *);
 MmObj *mmNewTile(int, int, int, int, int);
 void *mmNewItem(MmObj *, u16, int);
-typedef struct { int tag, size; } MapChunk;
-typedef struct { int unused, count; u16 tileset, tune; char name[32], desc[128]; } MapHeader;
-typedef struct { int type, unk4; u16 unk8, count; u32 light; u8 r,g,pad[2]; int x, level, z, dir; } MapTile;
-typedef struct { short id; u16 type; } MapItem;
 
 /**
  * Writes the map into a buffer as header, tile and end chunks. Item positions are rotated by the

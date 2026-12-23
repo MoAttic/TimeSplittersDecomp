@@ -1,7 +1,6 @@
 #include "../../include/car_layout.h"
+#include "../../include/car.h"
 /* TimeSplitters (USA) v2.00, prop/car.c. */
-
-typedef unsigned int u32;
 
 extern int lvnumplayers;
 
@@ -577,12 +576,6 @@ Prop *carPropNew(int param0, int param1, float *param2, int param3, int param4, 
     return p;
 }
 
-typedef struct {
-    u8 pad0[72];
-    float *pos;
-    u8 pad4c[80 - 76];
-} CarPart;
-
 #define CARPARTS(m) ((CarPart *)(m) - (m)->n)
 #define CARSIN(x) g_SinTable[(int)((x) * 325.94931f + 0.5f) & 2047]
 #ifdef VERSION_EU
@@ -621,7 +614,7 @@ __asm__(".macro sqrt.s destination, source\n"
         ".ifc \\destination,$f1\n.word 0x460c0044\n.endif\n"
         ".ifc \\destination,$f2\n.word 0x460c0084\n.endif\n"
         ".endm");
-typedef float (*CarMtxPtr)[4];
+
 /* Body rotation. The empty asm keeps the matrix argument (and, in CARBODYROT3, the loop
  * increment) after the three divides, as the original schedule has it. */
 #define CARBODYROT(T, base, mtx, R) { \
@@ -906,10 +899,6 @@ __asm__(".include \"asm/data/prop/car.c.0/rodata.0040_0050.s\"");
 #else
 __asm__(".include \"asm/data/prop/car.c.0/rodata.0050_0060.s\"");
 #endif
-
-typedef struct {
-    float x, y, z;
-} VehicleVector;
 
 extern const VehicleVector vehicleForward;
 extern const float taxiDamagePi, copterDamagePi;

@@ -1,15 +1,6 @@
+#include "../../include/mm_tiles_layout.h"
+#include "../../include/mm_tiles.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_tiles.c. */
-typedef struct {
-	unsigned char dir, x, y, level, width;
-} TileDoor;
-
-typedef struct {
-	int w, h, d;
-	unsigned char *rows[4];
-	int numdoors;
-	TileDoor doors[16];
-	void *rot;
-} Tile;
 
 extern void *memAlloc(int size, int eter);
 extern void *memcpy(void *dst, const void *src, unsigned int n);

@@ -3,11 +3,7 @@
 #include "../../include/anim.h"
 #include "../../include/enemy_layout.h"
 
-typedef struct {
-    int unk0;
-    int unk4;
-} EnemyBase;
-
+#include "../../include/enemy.h"
 extern int numBases;
 extern EnemyBase bases[];
 extern int numEscorts;
@@ -42,11 +38,6 @@ extern int numPickupWeapons;
 extern int numPickupBags;
 extern int numPickupHealth;
 extern int numPickupDrops;
-/* Type name unconfirmed. Each entry holds a pad number and the prop placed on it (see lvLevelSetup). */
-typedef struct {
-    int unk0;
-    void *unk4;
-} EnemySpawn;
 
 extern EnemySpawn weaponspawn[];
 extern EnemySpawn bagspawn[];
@@ -58,7 +49,7 @@ void *lvGetLevelSetup(int level);
 
 #define AT_F(p, o) (*(float *)((char *)(p) + (o)))
 #define AT_I(p, o) (*(int *)((char *)(p) + (o)))
-typedef struct { unsigned char pad[4524]; int enabled; } ResetChr;
+
 extern int lvlevelnum, numtriggerpads, updateplayer, checksleepplayer, checksleepframe;
 extern int updatedistindex, currAIEventHandler, currentbase, framecheck, updatechr;
 extern int numExplosions, totalmaxactive, triggerpads[], teamflag[];
@@ -183,7 +174,7 @@ void enemyReset(void) {
 extern int lvlevelnum;
 void lvGetChrTypeNumFromSetup(int i, int *a, int *b);
 void chrPreload(int a, int b);
-typedef struct { int pad0[2]; int numchars; unsigned char pad0c[9]; unsigned char chrs[51]; int gametype; } EpGameParms;
+
 /**
  * Preloads the character models the level will spawn. Story mode loads the eleven setup
  * characters. Other modes load each character listed in the game parameters, and level 25 always
@@ -906,11 +897,7 @@ void enemyCheckSpawnfx(Enemy *e) {
         }
     }
 }
-typedef struct { float x, y, z; } EnemyVec;
-typedef struct {
-    char pad[1764];
-    float *matrix;
-} LinePlayer;
+
 extern LinePlayer *currentplayer;
 void rotateChr(Enemy *e);
 void enemyCheckValidPad(int idx);
@@ -1227,16 +1214,6 @@ void rotateChr(Enemy *e) {
     AT_F(c, 2972) = AT_F(e, 80);
 }
 
-typedef struct {
-    int pad0[4];
-    int slot;
-    int pad14;
-    int maxammo;
-    int flags;
-    unsigned char pad20[28];
-    int interval;
-    unsigned char pad40[336];
-} DieGun;
 extern DieGun guns[];
 extern int *pAnimations[];
 
@@ -1618,23 +1595,6 @@ void setTimeSplitterAnimation(Enemy *e) {
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0108_0110.s\"");
 #endif
 
-typedef struct {
-    int from;
-    int to;
-    int route[250];
-    int numroute;
-    int hallroute[250];
-    int numhall;
-} NavRoute;
-typedef struct {
-    int flags;
-    int from;
-    int to;
-    int a;
-    int b;
-} NLink;
-/* A pad seen with the short at 8, the hall that the route code compares. */
-typedef struct { unsigned char p0[8]; short hall; unsigned char pa[18]; } NPad;
 #define NPADS ((NPad *)levelpads)
 extern NLink *levellinks;
 int routeCalc(int from, int to, int *out, int max);
@@ -1808,14 +1768,7 @@ void checkProgress(Enemy *e) {
     AT_F(c, 2992) = e->pos[1];
     AT_F(c, 2996) = e->pos[2];
 }
-typedef struct {
-    unsigned char pad[49];
-    unsigned char difficulty[21];
-} ReactParms;
-typedef struct {
-    float nearDist, farDist;
-    int rate;
-} AttackRange;
+
 extern AttackRange firerange[];
 void gunChrMuzzleOff(Enemy *e, int hand);
 void gunChrUpdate(Enemy *e, int hand);
@@ -2207,12 +2160,7 @@ int enemyOnPad(Enemy *e, int pad) {
     }
     return 0;
 }
-typedef struct {
-    unsigned char pad0[8];
-    int type;
-    unsigned char padc[340];
-    EnemyChr *data;
-} EnemyTarget;
+
 int suggestTarget(Enemy *e, int target, int mode);
 int enemyReselectTarget(Enemy *e) {
     EnemyChr *c = e->chr;
@@ -3645,10 +3593,6 @@ void findweapon(Enemy *e) {
     }
 }
 
-typedef struct {
-    unsigned char pad0[8];
-    Enemy *slot[5];
-} PadExtra;
 extern PadExtra *levelpadsextra;
 unsigned int newrnd(void);
 int campingPad(int pad);
@@ -4532,13 +4476,7 @@ void robotAI(Enemy *e) {
     AT_I(e, 12) = r;
     updateNPCPadPos(e);
 }
-typedef unsigned int u32;
-typedef struct {
-    unsigned short qwc;
-    unsigned char pad, id;
-    void *addr;
-    int spare[2];
-} LineTag;
+
 extern LineTag *gfxtag;
 void *memdbAlloc(int);
 int dlSetZB(int);
@@ -6412,19 +6350,6 @@ void debugPrintStateInfo(void) {
 #endif
 }
 
-typedef struct {
-    int count, group, base;
-    float spacing, delay;
-} StandAttack;
-typedef struct {
-    float delay;
-    int loops;
-    StandAttack attacks[10];
-    int count;
-    float time;
-} StandPhase;
-typedef struct { int group; float min, max; } StandSnipers;
-typedef struct { int pad, unused, type, flags, item; } StandNPC;
 StandNPC *lvGetRandomLastStandNPC(int group);
 char *vafmt(char *, ...);
 void hudMessage(int, char *);

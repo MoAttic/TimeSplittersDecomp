@@ -1,11 +1,6 @@
+#include "../../include/blastring_layout.h"
+#include "../../include/blastring.h"
 /* TimeSplitters (USA) v2.00, fx/blastring.c. */
-typedef struct {
-	float inner, outer, unk08;
-	union { float value; int bits; } age;
-	float angle;
-	union { float value; int bits; } speed;
-	union { float v[3]; struct { float x; int y, z; } init; } axis;
-} BlastRing;
 
 BlastRing br[5] __attribute__((section(".data"))) = {{0}};
 int numrings __attribute__((section(".sdata"))) = 0;
@@ -49,15 +44,7 @@ void blastringNew(void)
 	ring->axis.init.z = 0;
 }
 
-typedef struct {
-	unsigned short qwc;
-	unsigned char pad, id;
-	unsigned int *next;
-	unsigned int rest[2];
-} RingTag;
-
 extern RingTag *gfxtag;
-extern struct { char pad[152]; float pos[3]; } *players;
 extern float updateframesf;
 void matrixroll(float *matrix, float *axis, float angle);
 void matrixVecRotAligned(float *matrix, float *vector);

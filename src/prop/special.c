@@ -1,4 +1,5 @@
 #include "../../include/special_layout.h"
+#include "../../include/special.h"
 /* TimeSplitters (USA) v2.00, prop/special.c. */
 
 extern int restart;
@@ -147,8 +148,6 @@ void specialEnd(void) {
         levelspecials = 0;
     }
 }
-typedef void SpecialDamageFunc(SpecialProp *p, float damage, void *source, const float *pos,
-        int hitPart, int hitType, const float *direction);
 
 extern unsigned char tmpSpecialData[50][148];
 extern int electricityOn[12];
@@ -463,10 +462,6 @@ extern float *waterMemory[2];
 extern float waterperiodx, waterperiodz, waterspeedx, waterspeedz, wateramplitude, waterreduction;
 float sqrtf(float value);
 
-typedef struct {
-    float values[3];
-} WaterParameters;
-
 extern const WaterParameters waterPeriodTable, waterSpeedTable, waterAmplitudeTable, waterReductionTable;
 extern const WaterParameters waterMinXTable, waterMaxXTable, waterMinZTable, waterMaxZTable;
 
@@ -632,13 +627,6 @@ void vtxlistWaterst(const float source[][4], float destination[][4], int count) 
     }
 }
 __asm__(".purgem nop");
-
-typedef struct {
-    int texture;
-    int flags;
-    int width;
-    int height;
-} WaterTextureInfo;
 
 extern WaterTextureInfo watertexinfo[16];
 SpecialProp *propNew(int id, float x, float y, float z, float angle);
@@ -1011,9 +999,6 @@ static void mallclockPropTick(SpecialProp *p) {
         soundStartRange(30, &p->x, 0, 8.0f);
     }
 }
-typedef struct {
-    float x, y, z;
-} SwingVector;
 
 extern const SwingVector swingAxisX, swingAxisY, swingAxisZ;
 extern const SwingVector bannerDamageAngle;

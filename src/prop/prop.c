@@ -1,11 +1,7 @@
 /* TimeSplitters (USA) v2.00, prop/prop.c. */
 
 #include "../../include/prop_layout.h"
-
-
-typedef struct {
-    void *chunks[6];
-} PropOverride;
+#include "../../include/prop.h"
 
 
 
@@ -50,10 +46,14 @@ typedef struct {
 
 
 
-typedef struct WallMem {
-    struct WallMem *next;
-    int used;
-} WallMem;
+
+
+
+
+
+
+
+
 
 
 
@@ -101,15 +101,15 @@ extern int tmpPickupDataUsed[];
 extern int corpseDataUsed[];
 extern int controlPanelActivated;
 extern int s_PropWallMem[];
-typedef struct PropWall PropWall;
-typedef struct PropFloor PropFloor;
 
-typedef struct {
-    PropWall **walls;
-    int *wallParts;
-    PropFloor **floors;
-    int *floorParts;
-} PropOrigBounds;
+
+
+
+
+
+
+
+
 
 extern PropDef proptable[];
 extern PropOrigBounds PropWallsFloors[];
@@ -522,7 +522,7 @@ Prop *propGetAimProp(void) {
         max[1] = p->pos[1] + radius;
         max[2] = p->pos[2] + radius;
         if (hittestLineBox(currentplayer->origin,
-                (float *)((unsigned char *)currentplayer->prop->door + 2976), min, max)) {
+                ((AimDirectionRef *)currentplayer->prop->door)->direction, min, max)) {
             aimProp = &levelprops[i];
         }
     }
@@ -612,11 +612,11 @@ void propCalculateWalls(Prop *p, int animated) {
         }
     }
 }
-struct PropFloor {
-    unsigned int count;
-    unsigned short type, flags;
-    float vertices[0][3];
-};
+
+
+
+
+
 
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set propFloorsPi, pivotPi - 8\n"
@@ -1423,7 +1423,7 @@ other:
     initDamagedProps(p);
     return p;
 }
-typedef void PropDamageHandler(Prop *, float, Prop *, const float *, int, const float *, const float *);
+
 PropDamageHandler drumDamage, crateDamage, baseDamage, autogunDamage, deergunDamage;
 void metalcrateDamage(void);
 void controlActivate(Prop *p);
@@ -1784,36 +1784,36 @@ void remoteGetPivotePos(Prop *p, float *result) {
     result[2] = offset[2] + p->pos[2];
 }
 
-typedef struct {
-    int flags;
-    int state;
-    int team;
-    float pitch;
-    float pitchTarget;
-    float yaw;
-    float yawTarget;
-    float roll;
-    float pitchMin;
-    float pitchMax;
-    float yawMin;
-    float yawMax;
-    float rollMin;
-    float rollMax;
-    float pitchVel;
-    float yawVel;
-    float rollVel;
-    float origin[3];
-    float aim[3];
-    float range;
-    Prop *target;
-    RTLink *link;
-    int unk104;
-    float useYaw;
-    float usePitch;
-    int timer;
-    int room;
-    float recoil[4];
-} RTRemote;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 extern AimPlayer *players;
 void obInstSetAnim(void *ob, int anim, float speed);
@@ -2795,9 +2795,9 @@ __asm__(".include \"asm/data/prop/prop.c.0/rodata.5718_5778.s\"");
 
 
 #ifdef VERSION_US_1_1
-typedef struct {
-    const char *names[4];
-} DropTeamNames;
+
+
+
 
 __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".set bagDropTeamNames, propKeyFilename + 0x4e8\n"
@@ -2810,9 +2810,9 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
 extern const char bagDropTeamNames[];
 extern const char bagDropScoredFormat[], bagDropIndirectText[], bagDropScoredText[];
 #else
-typedef struct {
-    short text[4];
-} DropTeamText;
+
+
+
 
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set bagDropPairFormat, propKeyBackupFormat + 8\n"
@@ -3031,22 +3031,22 @@ Prop *headPropNew(Prop *source, float *velocity) {
     head->room = data->owner->room;
     return head;
 }
-typedef union {
-    float f[16];
-    void *v;
-    PropOb *o;
-    int i[16];
-} HeadMtx;
 
-typedef struct {
-    float mtx[16];
-    int state;
-    float timer;
-    float rot[3];
-    float ang[3];
-    Prop *owner;
-    float vel[3];
-} HeadTickData;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 extern float updateframesf;
 extern int headtick;
@@ -4510,10 +4510,10 @@ void gunPropTick(void) {
 
 
 
-typedef struct {
-    int unk0;
-    void *pad;
-} DropPadProp;
+
+
+
+
 
 extern DropPad *dropPads __asm__("levelpads");
 extern unsigned char *chrinfo;
@@ -5159,15 +5159,15 @@ void propGfxRoomPreproc(void) {
         }
     }
 }
-typedef struct {
-    int x0;
-    int x1;
-    int xCenter;
-    int width;
-    int halfWidth;
-    int y0;
-    int y1;
-} PropWindow;
+
+
+
+
+
+
+
+
+
 
 extern PropWindow window;
 void dlSetClip(int x0, int y0, int x1, int y1);
@@ -6074,15 +6074,15 @@ int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float 
 
 
 
-typedef struct {
-#ifdef VERSION_US_1_1
-    const char *name;
-#else
-    short text;
-    short pad2;
-#endif
-    int unk4;
-} PdTeam;
+
+
+
+
+
+
+
+
+
 
 #ifndef VERSION_US_1_1
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
@@ -6609,11 +6609,11 @@ int propInPropList(Prop *p) {
     }
     return 0;
 }
-typedef struct {
-    unsigned char pad0[12];
-    float position[3];
-    unsigned char pad18[4];
-} PickupPad;
+
+
+
+
+
 
 extern PickupPad *levelpads;
 int padNumFromExtref(int extref);
@@ -6695,28 +6695,28 @@ __asm__(".include \"asm/data/prop/prop.c.0/lit4.01a8_01b4.s\"");
 #else
 __asm__(".include \"asm/data/prop/prop.c.0/lit4.01ac_01bc.s\"");
 #endif
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
 
-typedef struct {
-    u16 qwc;
-    u8 pad2;
-    u8 id;
-    u32 next;
-    u32 pad8[2];
-} DmaTag;
 
-typedef struct {
-    u32 pad[8];
-    void *kick;
-    u32 pad24;
-} TexBufEntry;
 
-typedef struct {
-    u32 pad0;
-    TexBufEntry *entries;
-} TexBuf;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 extern DmaTag *gfxtag;
 extern TexBuf *thistexbuf;
@@ -6936,28 +6936,28 @@ static float pickupGetExtraHeight(int propNum, int pickupType) {
     }
     return 0.0f;
 }
-typedef struct {
-    int type;
-    int unk4;
-    float height;
-    int quantity;
-    int flags;
-    float yOffset;
-    float pos[3];
-    int unk24;
-    int unk28;
-    int unk2c;
-    int unk30;
-    unsigned char pad34[12];
-    int unk40;
-    int unk44;
-    unsigned char pad48[20];
-    int slot;
-    int posIndex;
-    float scale;
-    float random;
-    unsigned char pad6c[12];
-} NewPickupData;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 int pickupposAdd(float *pos);
 void pickupPropDelete(Prop *p);
@@ -7119,30 +7119,30 @@ void pickupPropDelete(Prop *p) {
     }
     propDelete(p);
 }
-typedef struct {
-    float m[4][4];
-} CorpseMtx;
 
-typedef struct {
-    unsigned char pad0[32];
-    void *unk32[2];
-    float unk40[2][3];
-    float unk64[2][3];
-    unsigned char pad88[8];
-    CorpseMtx mtx96;
-    CorpseMtx mtx160;
-    float unk224[3];
-    int unk236[2];
-    unsigned char pad244[48];
-    unsigned short unk292;
-} CorpseOb;
 
-typedef struct {
-    int index;
-    float unk4;
-    float unk8;
-    float unkc;
-} CorpseData;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 extern CorpseData corpseDataSlots[30] __asm__("corpseData");
 void sceVu0CopyMatrix(void *dst, void *src);
@@ -7265,13 +7265,13 @@ void propDeleteCorpse(Prop *p) {
     }
     propDelete(p);
 }
-typedef struct {
-    int unk0;
-    unsigned char pad4[20];
-    float pos[3];
-    unsigned char pad24[56];
-    int unk5c;
-} PropPickupData;
+
+
+
+
+
+
+
 
 void propMakeVisible(Prop *p) {
     PropPickupData *d = (PropPickupData *)p->door;
@@ -7298,19 +7298,19 @@ void propMakeVisible(Prop *p) {
         }
     }
 }
-typedef float AnimMtx[4][4];
 
-typedef struct {
-    PropObModel *model;
-    AnimMtx *mtx;
-    AnimMtx *view[4];
-} AnimOb;
 
-typedef struct {
-    unsigned char pad0[1764];
-    AnimMtx *mtx;
-    unsigned char pad6e8[52];
-} AnimPlayer;
+
+
+
+
+
+
+
+
+
+
+
 
 extern Prop *stageprop[4];
 void matrixroll(AnimMtx *matrix, float *axis, float angle);

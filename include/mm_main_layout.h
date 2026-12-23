@@ -51,4 +51,30 @@ typedef struct {
     void (*cursor)(void);
 } MmMainFront;
 
+typedef unsigned short u16;
+
+typedef struct { u8 pad[34]; short cursorx; short pad24; short cursory; } MmLassoFront;
+
+typedef char *HelpText;
+
+typedef struct { int edge[4]; } MmMargins;
+
+typedef struct MmItemN {
+    u16 unk0;
+    u16 type;
+    struct MmItemN *next;
+} MmItemN;
+
+typedef struct { int type, pad[2]; float xyz[3]; int other; } TilePad;
+
+typedef struct { int unused, count, extra; TilePad pads[0]; } PadBlock;
+
+typedef struct { int tag, size; } MapChunk;
+
+typedef struct { int unused, count; u16 tileset, tune; char name[32], desc[128]; } MapHeader;
+
+typedef struct { int type, unk4; u16 unk8, count; u32 light; u8 r,g,pad[2]; int x, level, z, dir; } MapTile;
+
+typedef struct { short id; u16 type; } MapItem;
+
 #endif

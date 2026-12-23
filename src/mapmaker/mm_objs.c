@@ -1,28 +1,6 @@
 #include "../../include/mm_objs_layout.h"
+#include "../../include/mm_objs.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_objs.c. */
-typedef struct MMItem {
-	unsigned short unk00;
-	unsigned short type;
-	struct MMItem *next;
-} MMItem;
-
-typedef struct MMObj {
-	enum { TileType = 1 } type;
-	int unk04;
-	int cost;
-	int x;
-	int y;
-	int z;
-	int rot;
-	int unk1c;
-	int unk20;
-	void *tile;
-	void *unk28;
-	void *unk2c;
-	void *unk30;
-	MMItem *items;
-	struct MMObj *next;
-} MMObj;
 
 extern void *memset(void *s, int c, unsigned int n);
 
