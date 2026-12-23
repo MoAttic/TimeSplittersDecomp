@@ -25,7 +25,7 @@ extern int sceTtyRead(void *buf, int len);
 void VSync(void)
 {
 	unsigned int mask;
-	register volatile unsigned int *status __asm__("$3") = (volatile unsigned int *)EE_INTC_STAT;
+	register volatile unsigned int *status = (volatile unsigned int *)EE_INTC_STAT;
 
 	__asm__("" : "+r"(status));
 	*status = 4;
@@ -45,7 +45,7 @@ long long VSync2(void)
 {
 	volatile int flag;
 	volatile long long count;
-	register volatile unsigned int *status __asm__("$3");
+	register volatile unsigned int *status;
 
 	SetVSyncFlag(&flag, &count);
 	status = (volatile unsigned int *)EE_INTC_STAT;

@@ -50,7 +50,6 @@ one:
 		if (y == 0.0) {
 			init(&error, 1, x, y);
 			error.retval = 0.0;
-			__asm__ volatile("" ::: "memory");
 			if (__fdlib_version != 0)
 				goto one;
 			else if (!matherr(&error))
@@ -61,7 +60,6 @@ one:
 				error.retval = 0.0;
 			else {
 				error.retval = 0.0 - __infinity;
-				__asm__ volatile("" ::: "memory");
 			}
 			if (__fdlib_version == 2 || !matherr(&error))
 				*__errno() = 33;
