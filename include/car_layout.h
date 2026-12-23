@@ -4,13 +4,13 @@
 #include "types.h"
 
 typedef struct {
-    int unk0;
-    int unk4;
-    int unk8;
+    int pathMode;
+    int pathSeg;
+    int pathDir;
     int unkc;
-    int unk10;
-    int unk14;
-    int unk18;
+    int nodeFlags;
+    int nodeIndex;
+    int lastTick;
     u8 pad1c[0x34 - 0x1c];
     float rotation[3];
     u8 pad40[0x50 - 0x40];
@@ -19,7 +19,7 @@ typedef struct {
     float f58;
     float f5c;
     float turn;
-    int unk64;
+    int heading;
     float f68;
     int reserved6C;
 } CarData;
@@ -42,17 +42,17 @@ typedef struct {
     int pad8;
     int health;
     int flags;
-    int unk14[3];
+    int rotAxis[3];
     CarObInst *obinst;
-    int unk24[3];
+    int rotDelta[3];
     float pos[3];
     int unk3c[73];
     CarData *cardata;
-    int unk164[11];
+    int wheelState[11];
     void (*damage_fn)(void *, ...);
-    int unk194[26];
+    int suspension[26];
     float bb_min_x;
-    float unk200;
+    float steerAngle;
     float bb_min_z;
 } CarObject;
 
@@ -89,9 +89,9 @@ typedef struct {
 } CarNode;
 
 typedef struct {
-    int unk0;
+    int relative;
     CarNode *first;
-    int unk8;
+    int segment;
     CarNode *node;
     u8 pad10[0x1c - 0x10];
     float target[3];
@@ -104,7 +104,7 @@ typedef struct {
     float f48;
     float f4c;
     float f50;
-    int unk54;
+    int elapsed;
 } CarPathData;
 
 typedef struct {
@@ -113,9 +113,9 @@ typedef struct {
 } CarPair;
 
 typedef struct {
-    int unk0;
-    int unk4;
-    int unk8;
+    int relative;
+    int rate;
+    int limit;
     int unkc;
     CarPair *a;
     CarPair *b;

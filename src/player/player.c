@@ -223,8 +223,8 @@ void playerSetStartPos(void *player) {
         p->room = to;
         p->room2 = to;
         p->room3 = to;
-        p->unk904 = 0;
-        p->unk824 = 0;
+        p->camRoomPrev = 0;
+        p->respawnPending = 0;
         if (chr->fx) {
             specialfxFreeSpawn(chr->fx);
             chr->fx = 0;
@@ -235,10 +235,10 @@ void playerSetStartPos(void *player) {
         }
     }
 #ifndef VERSION_US_1_1
-    p->unk1792 = 0;
-    p->unk1808 = 0;
-    p->unk1812 = 0;
-    p->unk1816 = startMinimum[0];
+    p->hitFlash = 0;
+    p->hitTimer = 0;
+    p->hitAngle = 0;
+    p->minimum = startMinimum[0];
 #endif
     playerSetStartGun((PlayerStartGun *)p);
 }
@@ -595,7 +595,7 @@ void playerRestart(void) {
             p->left[2] = -1;
             playerClearGuns((PlayerPos *)p);
             p->flags = 0;
-            p->unk908 = 0;
+            p->camPrev = 0;
             c[1130] = 0;
             p->view[0] = 0;
             p->view[1] = 0;
@@ -696,7 +696,7 @@ void playerReset(void) {
     players = memAlloc((lvnumplayers * 1820 + 15) & 0xfffffff0, 1);
     for (i = 0; i < lvnumplayers; i++) {
         PlayerPos *p = &players[i];
-        p->unk334 = memAlloc(1296, 1);
+        p->scratch = memAlloc(1296, 1);
     }
     playerRestart();
 }
@@ -749,8 +749,8 @@ void playerDirtyPosReset(void) {
     for (i = 0; i < lvnumplayers; i++) {
         PlayerPos *p = &players[i];
         playerSetStartPos(p);
-        p->unk124 = 1;
-        p->unk154 = 1;
+        p->spawned = 1;
+        p->startPlaced = 1;
     }
 }
 
@@ -775,10 +775,10 @@ void playerRespawn(void) {
     PrChr *chr;
     float y;
     int i;
-    prPlayer->unk128 = 0;
+    prPlayer->deathState = 0;
     chr = (PrChr *)((PrProp **)prPlayer->prop)[88];
     (prPlayer->index + prHud)->unk10c = 0;
-    (prPlayer->index + prHud)->unk110 = 0;
+    (prPlayer->index + prHud)->hitFlash = 0;
     chrRespawn(chr);
     prPlayer->prop->flags |= 0x121;
     prPlayer->flags &= ~3;
@@ -792,12 +792,12 @@ void playerRespawn(void) {
     chrClearGunsPr(chr);
     playerClearGunsPr(prPlayer);
     playerSetStartPosPr(prPlayer);
-    prPlayer->unk324[0] = 0;
-    prPlayer->unk324[1] = 0;
-    prPlayer->unk324[2] = 0;
-    prPlayer->unk324[3] = 0;
+    prPlayer->lookDelta[0] = 0;
+    prPlayer->lookDelta[1] = 0;
+    prPlayer->lookDelta[2] = 0;
+    prPlayer->lookDelta[3] = 0;
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        prPlayer->targets[i].unk0 = 0;
+        prPlayer->targets[i].visible = 0;
     }
     prPlayer->fov0 = 60.0f;
     prPlayer->fov1 = 60.0f;
@@ -818,14 +818,14 @@ void playerRespawn(void) {
     prPlayer->prop->ob->pos2[2] = prPlayer->pos[2];
     prPlayer->unk6f0[0] = 0.0f;
     prPlayer->unk6f0[1] = 0.0f;
-    prPlayer->unk80 = 0.0f;
+    prPlayer->bob = 0.0f;
     if (curgameparms[18] == 7) {
         chr->unkb54 = 0.0f;
     }
-    prPlayer->unk374[0] = prPlayer->pos[0];
-    prPlayer->unk374[1] = prPlayer->pos[1];
-    prPlayer->unk374[2] = prPlayer->pos[2];
-    prPlayer->unk370 = 0.0f;
+    prPlayer->lastPos[0] = prPlayer->pos[0];
+    prPlayer->lastPos[1] = prPlayer->pos[1];
+    prPlayer->lastPos[2] = prPlayer->pos[2];
+    prPlayer->spinAngle = 0.0f;
 }
 
 
@@ -883,7 +883,7 @@ void playerDie(PlayerDie *p, PlayerDieProp *killer, int param1, int param2, int 
         chr->spawnfx = 0;
     }
     statsKillMade((killer != 0 && killer->type == 8) ? killer->chr : 0, p->prop->chr);
-    if (p->unk128 != 2) {
+    if (p->deathState != 2) {
         playerOnGroundDie(p, param1, param2, param3, param4, param5);
     }
 }
@@ -905,7 +905,7 @@ void ingamemenuStart(int player);
  * @param param5 Death animation argument.
  */
 void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int param4, int param5) {
-    p->unk128 = 4;
+    p->deathState = 4;
     p->flags &= ~0x20;
     obInstResetOverride(p->prop->object);
     chrSelectDeathAnim(p->prop, param1, param2, param3, param4, param5);
@@ -1022,7 +1022,7 @@ void playerAutoAimTick(void) {
         c = &aaChrs[nexttestto];
         t = &p->targets[nexttestto];
         prop = c->prop;
-        t->unk0 = 0;
+        t->visible = 0;
 #ifdef VERSION_US_1_1
         if (p->prop->chr->team == c->team) {
             return;
@@ -1043,7 +1043,7 @@ void playerAutoAimTick(void) {
         }
 #endif
         matrixTransRotY(m1[0], prop->x, prop->y, prop->z, prop->angle * 3.1415927f / 180.0f);
-        sceVu0MulMatrix(m2[0], m1[0], c->prop->obj->mtx[c->prop->obj->model->unk14]);
+        sceVu0MulMatrix(m2[0], m1[0], c->prop->obj->mtx[c->prop->obj->model->jointIndex]);
         pos[0] = m2[3][0];
         pos[1] = m2[3][1] - 0.15f;
         pos[2] = m2[3][2];
@@ -1051,15 +1051,15 @@ void playerAutoAimTick(void) {
         dir[1] = pos[1] - p->pos[1];
         dir[2] = pos[2] - p->pos[2];
         playerAutoAimCalc(p->aim, dir, (float *)t);
-        if (t->unk4 > 0.5f) {
+        if (t->score > 0.5f) {
             r = aaLineTest(p->room, p->pos, dir, 0, 0, 0, 0, 120, 1, 0);
             found = 1;
             if (r == 0) {
                 if (aaChrs[nexttestto].team != aaChrs[nexttestfrom].team && aaCur->state != 4) {
                     aaChrs[nexttestto].target = nexttestfrom;
                 }
-                t->unk0 = 1;
-            } else if (r->unk8 == 2) {
+                t->visible = 1;
+            } else if (r->kind == 2) {
                 aaChrs[nexttestto].target = -1;
                 aaChrs[nexttestto].flags |= 8;
 

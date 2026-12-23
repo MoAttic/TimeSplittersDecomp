@@ -16,7 +16,7 @@ typedef struct {
 } OgProp;
 
 typedef struct {
-    signed char unk0;
+    signed char kind;
     signed char matrix;
     signed char parent;
     signed char child;
@@ -46,9 +46,9 @@ typedef struct {
 } ObLightOwner;
 
 typedef struct {
-    int unk0;
+    int kind;
     unsigned char pad4[20];
-    int unk18;
+    int timer;
     int unk1c;
 } ObInstDel;
 
@@ -56,7 +56,7 @@ typedef struct {
     unsigned char pad0[12];
     void *texlist;
     unsigned char pad10[20];
-    int unk24;
+    int loaded;
     int buf;
 } ObTex;
 
@@ -286,10 +286,10 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[96];
-    int unk60;
-    int unk64;
-    int unk68[6];
-    int unk80[3];
+    int anim;
+    int frame;
+    int blendA[6];
+    int blendB[3];
     float speed;
     unsigned char pad90[12];
     int unk9c;
@@ -319,7 +319,7 @@ typedef struct {
 
 typedef struct { float pos[3], rotation[4]; } Pose;
 
-typedef struct { int pad; Pose *poses; int unk08, saved; } Rig;
+typedef struct { int pad; Pose *poses; int count, saved; } Rig;
 
 typedef struct { int pad[2], count; } Animation;
 

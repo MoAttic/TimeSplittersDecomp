@@ -3,7 +3,7 @@
 
 typedef struct {
 	int pad[8];
-	void *unk20;
+	void *inst;
 	int pad2[3];
 	float x, y, z;
 	int pad3[3];
@@ -13,19 +13,19 @@ typedef struct {
 } TorchProp;
 
 typedef struct {
-	int unk00;
-	int unk04;
-	int unk08;
+	int player;
+	int tagA;
+	int tagB;
 	int vram;
-	unsigned short unk10;
+	unsigned short prevDepth;
 	unsigned short z;
-	int unk14;
+	int weight;
 } ZBPoint;
 
 typedef struct {
-	int unk00;
-	int unk04;
-	int unk08;
+	int player;
+	int tagA;
+	int tagB;
 	float x;
 	float y;
 	int size;
@@ -33,17 +33,17 @@ typedef struct {
 } Glow;
 
 typedef struct {
-	int unk00;
-	int unk04;
+	int player;
+	int tagA;
 	float x;
 	float y;
 	float z;
-	int unk14;
+	int weight;
 } FlareFx;
 
 typedef struct {
-	int unk00;
-	int unk04;
+	int player;
+	int tagA;
 	float x, y, z;
 	float dx, dy, dz;
 } Torch;

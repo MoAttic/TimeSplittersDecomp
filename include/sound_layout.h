@@ -14,7 +14,7 @@ typedef struct {
     u32 file;
     u16 attack, decay, sustainRate, sustainLevel, release, pitch, rangeScale;
     u16 flags;
-    u32 unk18;
+    u32 bufOffset;
     u32 data;
     u32 size;
 } SoundEntry;
@@ -32,7 +32,7 @@ typedef struct {
 	u32 file;
 	u16 attack, decay, sustainRate, sustainLevel, release, pitch, rangeScale;
 	u16 flags;
-	u32 unk18;
+	u32 bufOffset;
 	void * data;
 	int size;
 } SoundSlot;

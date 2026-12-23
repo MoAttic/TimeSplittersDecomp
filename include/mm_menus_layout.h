@@ -10,21 +10,21 @@ typedef struct {
 
 typedef struct {
     u16 text;
-    u16 unk2;
+    u16 kind;
     u16 flags;
     u16 pad6;
     u16 id;
     u16 itemflags;
     void *data;
     u16 dir[4];
-    u32 unk18;
+    u32 arg;
     u32 unk1c;
 } EditorMenuEntry;
 
 typedef struct {
     u16 *pageptr;
     u16 cur;
-    u16 unk6;
+    u16 selected;
     int boxes;
     int boxCount;
 } EditorPage;
@@ -32,7 +32,7 @@ typedef struct {
 typedef struct {
     int curpage_idx;
     EditorPage *pages;
-    int unk8;
+    int cursor;
     u32 flags;
     int joyhold;
     int numpages;
@@ -84,7 +84,7 @@ typedef struct {
     u16 h;
     u16 id;
     u16 flags;
-    u32 unk8;
+    u32 item;
     u8 cur[4];
 } MenuBox;
 
@@ -95,7 +95,7 @@ typedef struct {
     u32 flags;
 } GvVal;
 
-typedef struct { short x, y, w, h; unsigned short id, flags; void (*gfx)(void *); void *unk10; char *unk14; } IBx;
+typedef struct { short x, y, w, h; unsigned short id, flags; void (*gfx)(void *); void *item; char *text; } IBx;
 
 typedef struct { char *text; u16 ox, oy; u16 id, fl; void *data; int pad[4]; } IIt;
 
@@ -104,14 +104,14 @@ typedef struct { short x, y; } IPt;
 typedef struct {
     u16 count, visible;
     u16 x, y;
-    int unk8;
+    int entryCount;
     u8 cur[4];
 } EditorMenuBlock;
 
 typedef struct {
     int count;
     u16 x, y;
-    int unk8, unkc;
+    int entryCount, unkc;
 } MenuLayout;
 
 typedef struct { char c[12]; } MmStr12;

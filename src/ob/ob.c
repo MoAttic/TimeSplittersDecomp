@@ -1410,10 +1410,10 @@ void obLoadTextures(void *ob)
         for (i = 0; list[i].offset != -1; i++)
             emLoadTextureNum(list[i].offset, &list[i], &list[i]);
     }
-    tex->unk24 = 1;
+    tex->loaded = 1;
 }
 void obFreeTextures(ObTex *tex) {
-    tex->unk24 = 0;
+    tex->loaded = 0;
     emResetTexBuffer(tex->buf);
     tbuffers[tex->buf - 1] = 0;
 }
@@ -1781,7 +1781,7 @@ nextPart: {
                 chunk = next;
             }
         }
-        if (p->child >= 0 && p->unk0 != 3)
+        if (p->child >= 0 && p->kind != 3)
             partTransform(local.ob, p->child, local.alt, matrix);
         idx = p->next;
     }
@@ -1829,7 +1829,7 @@ void partColour(void *a, int idx, int alt, void *colour)
                 chunk += 6;
             } while (chunk[5] >= 0);
         }
-        if (p->child >= 0 && p->unk0 != 3)
+        if (p->child >= 0 && p->kind != 3)
             partColour(a, p->child, alt, (void *)col);
         idx = p->next;
     } while (idx >= 0);
@@ -1848,7 +1848,7 @@ ObInst *obInstNew(int *owner, ObSkeletalModel *model)
     ObModel *geometry = model->model;
     int i;
     int *words;
-    if (!((ObTex *)geometry)->unk24) {
+    if (!((ObTex *)geometry)->loaded) {
         obLoadTextures(geometry);
         geometry = model->model;
     }
@@ -1978,27 +1978,27 @@ void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int second
 }
 void obInstDelete(ObInstDel *inst) {
     inst->unk1c = 0;
-    inst->unk0 = 0;
+    inst->kind = 0;
     num_deleted_instances++;
-    inst->unk18 = 0;
+    inst->timer = 0;
 }
 
 void obInstSetAnim(ObInst *o, int anim, float speed) {
     ObInstAnim *a = (ObInstAnim *)o;
-    a->unk60 = anim;
+    a->anim = anim;
     a->speed = speed;
-    a->unk64 = 0;
+    a->frame = 0;
     a->unk9c = -1;
     a->unkdc = -1;
-    a->unk80[0] = 0;
-    a->unk80[1] = 0;
-    a->unk80[2] = 0;
-    a->unk68[0] = 0;
-    a->unk68[1] = 0;
-    a->unk68[2] = 0;
-    a->unk68[3] = 0;
-    a->unk68[4] = 0;
-    a->unk68[5] = 0;
+    a->blendB[0] = 0;
+    a->blendB[1] = 0;
+    a->blendB[2] = 0;
+    a->blendA[0] = 0;
+    a->blendA[1] = 0;
+    a->blendA[2] = 0;
+    a->blendA[3] = 0;
+    a->blendA[4] = 0;
+    a->blendA[5] = 0;
     a->unkc0[0] = 0;
     a->unkc0[1] = 0;
     a->unkc0[2] = 0;
@@ -2105,7 +2105,7 @@ void getBoneMatrixNum(ObModel *model, ObBones *bones) {
             break;
         }
         mapping[i] = bone;
-        if (part->unk0 == 0) {
+        if (part->kind == 0) {
             bone++;
         }
         i++;
@@ -2187,14 +2187,14 @@ void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, in
 loop:
     model = inst->model;
     entry = (ObPart *)model - model->numparts + part;
-    if (entry->unk0 != 1 && entry->unk0 != 3) {
+    if (entry->kind != 1 && entry->kind != 3) {
         sceVu0CopyMatrix(&inst->matrices[entry->matrix], &matrices[*index]);
-        if (entry->unk0 == 0) {
+        if (entry->kind == 0) {
             inst->bones->matrixToPart[*index] = entry->matrix;
             (*index)++;
         }
     }
-    if (entry->child >= 0 && entry->unk0 != 3) {
+    if (entry->child >= 0 && entry->kind != 3) {
         matrixAlign(inst, matrices, entry->child, index);
     }
     if (entry->next >= 0) {
@@ -2212,7 +2212,7 @@ loop:
     p = (ObPart *)m - m->numparts + part;
     transformPart(ob, p, 0);
     transformPart(ob, p, 1);
-    if (p->child >= 0 && p->unk0 != 3) {
+    if (p->child >= 0 && p->kind != 3) {
         partRelocate(ob, p->child);
     }
     if (p->next >= 0) {
@@ -2251,7 +2251,7 @@ void transformPart(ObModel **ob, ObPart *p, int flag)
         e = part->alternate;
         g = &part->alternateGeom;
     }
-    if (p->unk0 >= 1 && p->unk0 <= 3) {
+    if (p->kind >= 1 && p->kind <= 3) {
         ObPart *parts = (ObPart *)*ob - (*ob)->numparts;
         a = parts + p->parent;
         b = parts + p->child;

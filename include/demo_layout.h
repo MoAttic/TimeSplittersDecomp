@@ -3,9 +3,9 @@
 
 typedef struct {
 	int pad0[16];
-	int field40;
+	int levelIndex;
 	int pad1[3];
-	int field50;
+	int flagBits;
 	int pad2[7];
 } DemoStart;
 

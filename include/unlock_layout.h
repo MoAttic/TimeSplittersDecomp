@@ -2,8 +2,8 @@
 #define UNLOCK_LAYOUT_H
 
 typedef struct {
-	int unk0;
-	int unk4;
+	int score;
+	int attempts;
 } ChallengeStat;
 
 typedef struct {

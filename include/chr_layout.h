@@ -6,12 +6,12 @@
 typedef struct CnChr CnChr;
 
 typedef struct {
-    short unk0;
+    short bodyId;
     short name;
 #ifdef VERSION_US_1_1
     char *text;
 #endif
-    int unk4;
+    int sounds;
     int model;
     int model2;
     u8 pad[24];
@@ -47,10 +47,10 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[8];
-    int unk8;
+    int mode;
     unsigned char padc[260 - 12];
     int combo;
-    int unk108;
+    int clearTimer;
     int lefttype;
     unsigned char pad110[332 - 272];
     void *leftprop;
@@ -76,7 +76,7 @@ typedef struct {
 } FloorMotion;
 
 typedef struct {
-    int unk0, id;
+    int kind, id;
     u8 pad8[40];
     float pos[3];
     u8 pad3c[16];
@@ -200,7 +200,7 @@ typedef struct {
     CnObj *obj;
     unsigned char pad24[40];
     float unk4c;
-    float unk50;
+    float lastTime;
     unsigned char pad54[268];
     CnChr *chr;
 } CnProp;
@@ -209,13 +209,13 @@ struct CnChr {
     int chrnum;
     short type;
     short head;
-    int unk8;
+    int mode;
     int padc;
     char *name;
     int colour;
     int team;
     int pad1c;
-    unsigned char unk20[216];
+    unsigned char state[216];
     int unkf8;
     unsigned char padfc[80];
     int unk14c;
@@ -247,7 +247,7 @@ typedef struct {
 } ChrSelect;
 
 typedef struct {
-    int unk0;
+    int index;
     int flags;
     unsigned char pad8[20];
 } SdPad;
@@ -264,7 +264,7 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[8];
-    int unk8;
+    int mode;
     unsigned char padc[668];
     int curpad;
     unsigned char pad2ac[2024];
@@ -280,7 +280,7 @@ typedef struct {
     SdModel *model;
     unsigned char pad24[316];
     SdChr *chr;
-    int unk164;
+    int animBusy;
 } SdProp;
 
 typedef struct {

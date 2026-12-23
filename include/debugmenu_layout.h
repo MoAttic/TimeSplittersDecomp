@@ -9,7 +9,7 @@ typedef struct {
 
 typedef struct {
 	int pad[96];
-	int unk180;
+	int viewTarget;
 	int pad2[129];
 	int viewprop;
 } Player;

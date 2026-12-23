@@ -16,9 +16,9 @@ typedef struct {
 } MmTileDef;
 
 typedef struct MmObj {
-    int unk0;
+    int kind;
     u32 flags;
-    int unk8;
+    int cost;
     int x;
     int z;
     int level;
@@ -56,7 +56,7 @@ typedef char *HelpText;
 typedef struct { int edge[4]; } MmMargins;
 
 typedef struct MmItemN {
-    u16 unk0;
+    u16 typeId;
     u16 type;
     struct MmItemN *next;
 } MmItemN;
@@ -65,7 +65,7 @@ typedef struct { int tag, size; } MapChunk;
 
 typedef struct { int unused, count; u16 tileset, tune; char name[32], desc[128]; } MapHeader;
 
-typedef struct { int type, unk4; u16 unk8, count; u32 light; u8 r,g,pad[2]; int x, level, z, dir; } MapTile;
+typedef struct { int type, packed; u16 seals, count; u32 light; u8 r,g,pad[2]; int x, level, z, dir; } MapTile;
 
 typedef struct { short id; u16 type; } MapItem;
 

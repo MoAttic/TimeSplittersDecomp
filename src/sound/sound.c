@@ -209,7 +209,7 @@ void soundReset(void) {
     }
     for (i = 0; i < 1215; i++) {
         SoundEntry *s = &((SoundEntry *)sounds)[i];
-        s->unk18 = 0;
+        s->bufOffset = 0;
         s->flags &= ~0x80;
     }
     soundRestart();
@@ -507,11 +507,11 @@ void soundTick(void)
 				soundSelectBuffer(s_demandbuf + 1);
 				soundResetBuffer(s_demandbuf + 1);
 			}
-			soundslots[d->snd].unk18 = thissoundbuf->cur;
+			soundslots[d->snd].bufOffset = thissoundbuf->cur;
 			if (soundslots[d->snd].size <= 0) {
 				d->active = 0;
 			} else {
-				sceSdRemote(1, 0x80d0, 1, 0, ioploadbuf + 64, soundslots[d->snd].unk18, soundslots[d->snd].size);
+				sceSdRemote(1, 0x80d0, 1, 0, ioploadbuf + 64, soundslots[d->snd].bufOffset, soundslots[d->snd].size);
 				d->active = 5;
 			}
 			soundSelectBuffer(0);
@@ -563,7 +563,7 @@ void soundLoad(int snd)
 	int size, aligned, len;
 	u8 *data;
 	volatile int i, j;
-	if (soundtab[snd].unk18 != 0) {
+	if (soundtab[snd].bufOffset != 0) {
 		return;
 	}
 	size = fileSize(soundtab[snd].file);
@@ -579,11 +579,11 @@ void soundLoad(int snd)
 	}
 	sceSifWriteBackDCache(data, len);
 	sceSdTransToIOP(data, ioploadbuf, len, 1);
-	soundtab[snd].unk18 = thissoundbuf->cur;
+	soundtab[snd].bufOffset = thissoundbuf->cur;
 	soundtab[snd].size = len;
 	thissoundbuf->cur += len;
 	thissoundbuf->rem -= len;
-	sceSdRemote(1, 0x80d0, 1, 0, ioploadbuf, soundtab[snd].unk18, len);
+	sceSdRemote(1, 0x80d0, 1, 0, ioploadbuf, soundtab[snd].bufOffset, len);
 	sceSdRemote(1, 0x80f0, 1, 1);
 	for (i = 0; i < 1000000; i++) {
 		j = i * i;
@@ -677,7 +677,7 @@ int soundStartRange(int snd, float *pos, int range, float dist)
 	if (s_numsounds < 100) {
 		soundsplayed_buf[s_numsounds++] = snd;
 	}
-	if (!entry->unk18) {
+	if (!entry->bufOffset) {
 		return -1;
 	}
 	if (sound_voice >= 0) {
@@ -696,7 +696,7 @@ int soundStartRange(int snd, float *pos, int range, float dist)
 				  | ((entry->decay & 0xf) << 4));
 	soundBatchAdd(1, core | (voice << 1) | 0x400,
 				  ((entry->sustainRate & 0x7f) << 6) | ((entry->release & 0x1f) | 0xc020));
-	soundBatchAdd(3, core | (voice << 1) | 0x2040, entry->unk18);
+	soundBatchAdd(3, core | (voice << 1) | 0x2040, entry->bufOffset);
 	soundBatchAdd(2, core | 0x1500, 1U << voice);
 	return core | (voice << 1);
 }

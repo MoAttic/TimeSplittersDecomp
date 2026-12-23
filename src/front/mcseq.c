@@ -18,7 +18,7 @@ typedef struct {
 typedef struct {
 	void (*tick)(void *);
 	void (*draw)(void *);
-	int unk08;
+	int param;
 	int unk0c;
 } PageDef;
 #include "../../include/joy.h"
@@ -602,14 +602,14 @@ void mcseq_pageTick(void *pagev)
 		pos[0] = 0;
 		pos[1] = zoomboxes[0].y + 10;
 		*item = mi_msg;
-		item->unk00[0] = (int)mcseq_title;
+		item->labels[0] = (int)mcseq_title;
 		((unsigned short *)item)[5] |= 0x100;
 		stdMenuitemmake(box++, pos, item);
 		pos[1] += 15;
 		if (!total)
 			pos[1] += 20;
 		*++item = mi_msg;
-		item->unk00[0] = (int)(n ? MC_TEXT(471, selectCard) :
+		item->labels[0] = (int)(n ? MC_TEXT(471, selectCard) :
 			mcseq_extras ? MC_TEXT(470, noCard) : MC_TEXT(477, insertCard));
 		stdMenuitemmake(box++, pos, item);
 		pos[1] += 20;
@@ -617,9 +617,9 @@ void mcseq_pageTick(void *pagev)
 			*++item = mi_card;
 			if (i < n) {
 				strcpy(slotnames[i], mcseqSlotMakeName(cards[i]));
-				item->unk00[0] = (int)slotnames[i];
+				item->labels[0] = (int)slotnames[i];
 			} else {
-				item->unk00[0] = mcseq_extra[i - n];
+				item->labels[0] = mcseq_extra[i - n];
 			}
 			((unsigned short *)item)[4] = i + 1;
 			stdMenuitemmake(box++, pos, item);
@@ -627,7 +627,7 @@ void mcseq_pageTick(void *pagev)
 		}
 		pos[1] = zoomboxes[0].y + zoomboxes[0].h - 30;
 		*++item = mi_msg;
-		item->unk00[0] = (int)(total ? MC_TEXT(370, acceptCard) : MC_TEXT(371, cancelCard));
+		item->labels[0] = (int)(total ? MC_TEXT(370, acceptCard) : MC_TEXT(371, cancelCard));
 		stdMenuitemmake(box++, pos, item);
 		if ((joyNewBut(mcseq_controller) & 0x1000) && page->current > 1) {
 			page->current--;
@@ -684,21 +684,21 @@ void mcseq_pageTick(void *pagev)
 		pos[1] = zoomboxes[0].y + 10;
 		*item = mi_msg;
 		if (mcseq_flags & 16)
-			item->unk00[0] = (int)mcseq_title;
+			item->labels[0] = (int)mcseq_title;
 		else if (mcseq_flags & 8)
-			item->unk00[0] = (int)MC_TEXT(476, cardFormatting);
+			item->labels[0] = (int)MC_TEXT(476, cardFormatting);
 		else
-			item->unk00[0] = (int)mcseq_titleact;
+			item->labels[0] = (int)mcseq_titleact;
 		((unsigned short *)item)[5] |= 0x100;
 		stdMenuitemmake(box++, pos, item);
 		item++;
 		pos[1] = zoomboxes[0].y + 45;
 		*item = mi_msg;
-		item->unk00[0] = (int)MC_TEXT(373, cardWaiting);
+		item->labels[0] = (int)MC_TEXT(373, cardWaiting);
 		stdMenuitemmake(box++, pos, item);
 		item++;
 		*item = mi_msg;
-		item->unk00[0] = (int)MC_TEXT(478, cardWarning);
+		item->labels[0] = (int)MC_TEXT(478, cardWarning);
 		pos[1] = zoomboxes[0].y + zoomboxes[0].h - 30;
 		stdMenuitemmake(box++, pos, item);
 		page->current = 666;

@@ -58,7 +58,7 @@ typedef struct {
     int joyhold;
     int numpages;
     u8 pad18[16];
-    int unk28;
+    int closing;
 } IgmFront;
 
 typedef struct {

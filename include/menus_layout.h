@@ -2,23 +2,23 @@
 #define MENUS_LAYOUT_H
 
 typedef struct MenusMenuItem {
-	unsigned short unk00[4];
+	unsigned short rect[4];
 	unsigned short id;
 	unsigned short flags;
 	void *data;
 	unsigned short dir[4];
-	int unk18[2];
+	int extra[2];
 } MenusMenuItem;
 
 typedef struct {
 	unsigned short numitems;
-	unsigned short unk02[7];
+	unsigned short params[7];
 	MenusMenuItem items[1];
 } MenuList;
 
 typedef struct {
 	int numitems;
-	int unk04[3];
+	int origin[3];
 	MenusMenuItem items[1];
 } MenusMenu;
 
@@ -40,14 +40,14 @@ typedef struct {
 	unsigned short id;
 	unsigned short flags;
 	void (*gfx)(void *);
-	int unk10;
-	int unk14;
+	int item;
+	int text;
 } MenusBox;
 
 typedef struct {
 	void *def;
 	unsigned short curbox;
-	short unk06;
+	short selected;
 	MenusBox *boxes;
 	int numboxes;
 } MenusPage;

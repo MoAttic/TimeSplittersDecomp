@@ -79,7 +79,7 @@ typedef struct {
 } LvsetupPlayer;
 
 typedef struct {
-    int unk0;
+    int kind;
     int propid;
     float x;
     float y;
@@ -91,9 +91,9 @@ typedef struct {
 } LvsetupLvSetupProp;
 
 typedef struct {
-    int unk0;
+    int kind;
     int extref;
-    int unk8;
+    int count;
     int padnum;
 } LvSetupExtref;
 

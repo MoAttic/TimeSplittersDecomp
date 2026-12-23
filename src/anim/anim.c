@@ -61,14 +61,14 @@ void animUpdate(AnimUpdateOb *ob) {
     }
     p = ob->prop;
     type = p->type;
-    if ((type == 8 && p->chr->unk8 != 3) || (type == 16 && p->id < 80) ||
+    if ((type == 8 && p->chr->kind != 3) || (type == 16 && p->id < 80) ||
         (type == 4096 && p->id < 80)) {
         if (ob->mtx != 0) {
             calMatrices(ob);
             return;
         }
     }
-    if (ob->unk60 == 1) {
+    if (ob->state == 1) {
         return;
     }
     for (i = 0; i < ob->model->numparts; i++) {
@@ -82,7 +82,7 @@ __asm__(".include \"asm/fn/calMatrices.s\"");
 
 
 typedef struct {
-    int unk0;
+    int kind;
     int frameCount;
     union { int count; float f; } tracks;
     int prop;
@@ -195,7 +195,7 @@ void calPropMatrices(PropOb *ob, float scale) {
 typedef struct {
     int frames;
     int nkeys;
-    int unk8;
+    int kind;
     int tag;
     float endFrame;
     int keys;
@@ -610,7 +610,7 @@ void extractAnimData(void *object, AnimEntry *animation, int track, int frame, f
 typedef struct {
     int frames;
     int nkeys;
-    int unk8;
+    int kind;
     int tag;
     float endFrame;
     int keys;
@@ -803,13 +803,13 @@ float *animGetModelview(void) {
  * @return The resolved animation slot.
  */
 int curAnim(AnimChr *a, int slot) {
-    if (a->sub != 0 && a->sub->unk8 == 0) {
+    if (a->sub != 0 && a->sub->locked == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
-            slot += a->unk158 * 11;
+            slot += a->slotBank * 11;
         }
     }
     if ((unsigned int)(slot - 443) < 32) {
-        if (a->cur->unk58->mode == 1) {
+        if (a->cur->info->mode == 1) {
             slot += 38;
         }
     }
@@ -831,7 +831,7 @@ int curAnimBases(AnimChr *a, int slot) {
     int s;
     int slotRel;
     int s113;
-    if (a->sub != 0 && a->sub->unk8 == 0 && ((unsigned int)(slotRel = slot - 3) < 11 || (unsigned int)(s113 = slot - 113) < 11)) {
+    if (a->sub != 0 && a->sub->locked == 0 && ((unsigned int)(slotRel = slot - 3) < 11 || (unsigned int)(s113 = slot - 113) < 11)) {
         s113 = slot - 113;
         if (slot >= 113 && (unsigned int)(a->cur->slot1 - 113) < 330) {
             return (a->cur->slot1 - 113) % 11 == s113;
@@ -849,7 +849,7 @@ int curAnimBases(AnimChr *a, int slot) {
         s = slot;
     }
     if ((unsigned int)(s - 443) < 32) {
-        if (a->cur->unk58->mode == 1) {
+        if (a->cur->info->mode == 1) {
             s += 38;
         }
     }
@@ -867,13 +867,13 @@ int curAnimBases(AnimChr *a, int slot) {
  * @return Nonzero when the first slot matches.
  */
 int curAnimSlot1(AnimChr *a, int slot) {
-    if (a->sub->unk8 == 0) {
+    if (a->sub->locked == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
-            slot += a->unk158 * 11;
+            slot += a->slotBank * 11;
         }
     }
     if ((unsigned int)(slot - 443) < 32) {
-        if (a->cur->unk58->mode == 1) {
+        if (a->cur->info->mode == 1) {
             slot += 38;
         }
     }
@@ -888,13 +888,13 @@ int curAnimSlot1(AnimChr *a, int slot) {
  * @return Nonzero when the second slot matches.
  */
 int curAnimSlot2(AnimChr *a, int slot) {
-    if (a->sub->unk8 == 0) {
+    if (a->sub->locked == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
-            slot += a->unk158 * 11;
+            slot += a->slotBank * 11;
         }
     }
     if ((unsigned int)(slot - 443) < 32) {
-        if (a->cur->unk58->mode == 1) {
+        if (a->cur->info->mode == 1) {
             slot += 38;
         }
     }
@@ -958,11 +958,11 @@ void animHitReactUpdate(AhuOb *a) {
         a->bone0 = -1;
         a->bone1 = -1;
     }
-    a->bone0 = a->cur->sub->unk10;
+    a->bone0 = a->cur->sub->boneA;
     f = a->time / 0.3f;
     matrixRotZ(a->mtx0, f * 0.34906587f);
     if (a->time > 0.18f) {
-        a->bone1 = a->cur->sub->unk14;
+        a->bone1 = a->cur->sub->boneB;
         f = (a->time - 0.18f) / 0.120000005f;
         if (f > 0.5f) {
             matrixRotZ(a->mtx1, (f * 2.0f - 1.0f) * 0.296706f);
@@ -971,7 +971,7 @@ void animHitReactUpdate(AhuOb *a) {
         }
     } else {
         f = a->time / 0.18f;
-        a->bone1 = a->cur->sub->unk14;
+        a->bone1 = a->cur->sub->boneB;
         matrixRotZ(a->mtx1, f * -0.296706f * f * f);
     }
 }

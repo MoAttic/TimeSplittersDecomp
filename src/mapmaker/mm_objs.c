@@ -212,10 +212,10 @@ MMObj *mmNewTile(int type, int x, int y, int z, int rot) {
     obj->type = 1;
     obj->cost = t->cost;
     obj->tile = t;
-    obj->unk28 = t->unk70;
-    obj->unk2c = t->unk70->unk70;
-    obj->unk30 = t->unk70->unk70->unk70;
-    obj->unk04 = 0;
+    obj->linkA = t->link;
+    obj->unk2c = t->link->link;
+    obj->linkC = t->link->link->link;
+    obj->flags = 0;
     mmSetTileLight(obj, 0, 0, 0x7f7f7f80);
     obj->x = x;
     obj->y = y;
@@ -235,7 +235,7 @@ MMItem *mmAllocItem(void)
 		it = freeitems;
 		freeitems = it->next;
 		numfreeitems--;
-		it->unk00 = 0xffff;
+		it->slot = 0xffff;
 		it->type = 0xffff;
 	}
 	return it;
@@ -288,7 +288,7 @@ void mmDuplicateItems(MMObj *src, MMObj *dst)
 		if (!it) {
 			break;
 		}
-		it->unk00 = s->unk00;
+		it->slot = s->slot;
 		it->type = s->type;
 		it->next = head;
 		head = it;
@@ -312,7 +312,7 @@ MMItem *mmNewItem(MMObj *obj, unsigned short a, int b) {
     }
     item->next = obj->items;
     obj->items = item;
-    item->unk00 = a;
+    item->slot = a;
     item->type = b;
     return item;
 }
@@ -320,15 +320,15 @@ MMItem *mmNewItem(MMObj *obj, unsigned short a, int b) {
  * Finds the first item whose first field or type matches. Either match is enough.
  *
  * @param obj Object to search.
- * @param unk00 First field value to match.
+ * @param slot First field value to match.
  * @param type Type value to match.
  * @return The item, or null.
  */
-MMItem *objFindItem(MMObj *obj, int unk00, int type)
+MMItem *objFindItem(MMObj *obj, int slot, int type)
 {
 	MMItem *it = obj->items;
 	while (it) {
-		if (it->unk00 == unk00 || it->type == type) {
+		if (it->slot == slot || it->type == type) {
 			return it;
 		}
 		it = it->next;

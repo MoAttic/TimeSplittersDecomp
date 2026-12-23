@@ -11,7 +11,7 @@ typedef struct {
     short hall;
     short room;
     float pos[3];
-    float unk18;
+    float heading;
 } Pad;
 
 typedef struct {
@@ -25,7 +25,7 @@ typedef struct {
 typedef struct {
     short next;
     short parent;
-    short unk4;
+    short navPad;
     short dest;
     float g;
     float f;
@@ -303,11 +303,11 @@ void generatepad(Pad *p) {
     p->pos[1] = pl->pos[1];
     p->pos[2] = pl->pos[2];
     if (pl->dir[1] == 1.0f) {
-        p->unk18 = 0;
+        p->heading = 0;
     } else if (pl->dir[1] == -1.0f) {
-        p->unk18 = 0;
+        p->heading = 0;
     } else {
-        p->unk18 = atan2f(pl->dir[0], pl->dir[2]) * 180.0f / 3.1415927f;
+        p->heading = atan2f(pl->dir[0], pl->dir[2]) * 180.0f / 3.1415927f;
     }
 }
 /**
@@ -556,7 +556,7 @@ void padInfoGfx(Pad *p) {
     int x = window.x0 + 360;
     int y = window.y0 + 60;
     padFlagsToString(p->flags, 8, flags);
-    sprintf(buf, padInfoFmt, p->extref, p->pos[0], p->pos[1], p->pos[2], p->unk18, flags);
+    sprintf(buf, padInfoFmt, p->extref, p->pos[0], p->pos[1], p->pos[2], p->heading, flags);
     textPrint(&x, &y, buf, 0x7f7f7f7f);
 }
 
@@ -702,20 +702,20 @@ void padAddTilePads(int *data, float *matrix, PadTile *tile) {
         levelpads[k].pos[0] = pads[i].pos[0];
         levelpads[k].pos[1] = pads[i].pos[1];
         levelpads[k].pos[2] = pads[i].pos[2];
-        levelpads[k].unk18 = pads[i].unk18;
-        if (tile->rot == 1) levelpads[k].unk18 -= 90.0f;
-        else if (tile->rot == 2) levelpads[k].unk18 -= 180.0f;
-        else if (tile->rot == 3) levelpads[k].unk18 -= 270.0f;
-        if (levelpads[k].unk18 < 0.0f) levelpads[k].unk18 += 360.0f;
+        levelpads[k].heading = pads[i].heading;
+        if (tile->rot == 1) levelpads[k].heading -= 90.0f;
+        else if (tile->rot == 2) levelpads[k].heading -= 180.0f;
+        else if (tile->rot == 3) levelpads[k].heading -= 270.0f;
+        if (levelpads[k].heading < 0.0f) levelpads[k].heading += 360.0f;
         matrixVecMul(matrix, levelpads[k].pos);
         if (levelpads[k].flags & 1) numactivepads++;
         plug = tileplugpads[tile->id];
         while (plug->extref > 0 && plug->extref != pads[i].extref) plug++;
         if (plug->extref > 0 && !(plug->mask & tile->seal)) {
-            if (levelpads[k].unk18 == 0.0f) levelpads[k].flags |= 128;
-            else if (levelpads[k].unk18 == 90.0f) levelpads[k].flags |= 64;
-            else if (levelpads[k].unk18 == 180.0f) levelpads[k].flags |= 32;
-            else if (levelpads[k].unk18 == 270.0f) levelpads[k].flags |= 256;
+            if (levelpads[k].heading == 0.0f) levelpads[k].flags |= 128;
+            else if (levelpads[k].heading == 90.0f) levelpads[k].flags |= 64;
+            else if (levelpads[k].heading == 180.0f) levelpads[k].flags |= 32;
+            else if (levelpads[k].heading == 270.0f) levelpads[k].flags |= 256;
         }
     }
     for (i = 0; i < linkCount; i++) {
@@ -797,7 +797,7 @@ void padLoad(char *name) {
             levelpads[i].pos[2] = pads[i].pos[2];
             levelpads[i].hall = pads[i].hall;
             levelpads[i].flags = pads[i].flags;
-            levelpads[i].unk18 = pads[i].unk18;
+            levelpads[i].heading = pads[i].heading;
             if (levelpads[i].flags & 1) numactivepads++;
         }
         count = numlinks;
@@ -896,7 +896,7 @@ void padSave(void) {
         p->flags &= ~0x10000;
         if ((p->flags & 1) && p->extref != -1) {
             sprintf(out, padRecord, pad_rev, p->extref, p->flags, p->hall,
-                    levelpads[i].pos[0], levelpads[i].pos[1], levelpads[i].pos[2], levelpads[i].unk18);
+                    levelpads[i].pos[0], levelpads[i].pos[1], levelpads[i].pos[2], levelpads[i].heading);
             out += strlen(out);
         }
     }
@@ -1030,7 +1030,7 @@ void hrAddroute(int parent, int pad, int dest, float g, float f) {
         } while (!done);
     }
     route->parent = parent;
-    route->unk4 = pad;
+    route->navPad = pad;
     route->dest = dest;
     route->g = g;
     route->f = f;
@@ -1064,7 +1064,7 @@ int hrFindroute(int *head, int dest) {
 int hrFindroutetohall(int *head, int hall) {
     int r = *head;
     while (r >= 0) {
-        if (levelpads[hr_routes[r].unk4].hall == hall) {
+        if (levelpads[hr_routes[r].navPad].hall == hall) {
             return hr_routes[r].dest;
         }
         r = hr_routes[r].next;
@@ -1165,7 +1165,7 @@ int hrAddnewroutes(int parent, int pad, float cost) {
                     hrAddroute(parent, dest, id, g, f);
                 }
             } else if (r >= 0) {
-                if (f < hr_routes[r].f && hr_routes[r].unk4 == dest) {
+                if (f < hr_routes[r].f && hr_routes[r].navPad == dest) {
                     hrDeleteroute(&hr_closedlist, r);
                     hrAddroute(parent, dest, id, g, f);
                 }
@@ -1207,7 +1207,7 @@ int hallrouteCalc(int from, int to, int *out, int max) {
         __asm__("" : "+r"(route) : "m"(hr_closedlist));
         g = route->g;
         route->next = closed;
-        link = hrAddnewroutes(index, route->unk4, g);
+        link = hrAddnewroutes(index, route->navPad, g);
         if (hr_openlist < 0) return 0;
     }
     if (max > 0) {
@@ -1271,7 +1271,7 @@ void rAddroute(int parent, int pad, int dest, float g, float f) {
         } while (!done);
     }
     route->parent = parent;
-    route->unk4 = pad;
+    route->navPad = pad;
     route->dest = dest;
     route->g = g;
     route->f = f;
@@ -1387,7 +1387,7 @@ int rAddnewroutes(int parent, int pad, float cost) {
                     rAddroute(parent, dest, id, g, f);
                 }
             } else if (r >= 0) {
-                if (f < r_routes[r].f && r_routes[r].unk4 == dest) {
+                if (f < r_routes[r].f && r_routes[r].navPad == dest) {
                     rDeleteroute(&r_closedlist, r);
                     rAddroute(parent, dest, id, g, f);
                 }
@@ -1427,7 +1427,7 @@ int routeCalc(int from, int to, int *out, int max) {
         __asm__("" : "+r"(route) : "m"(r_openlist), "m"(r_closedlist));
         g = route->g;
         route->next = closed;
-        link = rAddnewroutes(index, route->unk4, g);
+        link = rAddnewroutes(index, route->navPad, g);
     }
     if (max > 0) {
         out[count++] = link;

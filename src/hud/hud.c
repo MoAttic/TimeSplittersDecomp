@@ -393,17 +393,17 @@ void hudTick(void) {
             bludangle -= 360.0f;
         }
     }
-    if (currentplayer->unk128 == 4) {
-        hp->unk268 = HUD_TIMER_TICKS;
+    if (currentplayer->deathState == 4) {
+        hp->painTimer = HUD_TIMER_TICKS;
     } else {
-        hp->unk268 -= updateframesi;
-        if (hp->unk268 < 0) {
-            hp->unk268 = 0;
+        hp->painTimer -= updateframesi;
+        if (hp->painTimer < 0) {
+            hp->painTimer = 0;
         }
     }
-    hp->unk272 -= updateframesi;
-    if (hp->unk272 < 0) {
-        hp->unk272 = 0;
+    hp->flashTimer -= updateframesi;
+    if (hp->flashTimer < 0) {
+        hp->flashTimer = 0;
     }
     if (hp->scoretime) {
         if (hp->scoretime < hp->scoreval) {
@@ -1248,33 +1248,33 @@ void hudGfx(void)
     dlSetBlend(1);
 #endif
     menu = front;
-    if (!menu[5] && hp->unk268) {
+    if (!menu[5] && hp->painTimer) {
         int colour[4];
         int limit = HUD_TIMER_TICKS / 2;
         int value = limit;
-        register int within __asm__("$4") = hp->unk268 < HUD_TIMER_TICKS / 2 + 1;
+        register int within __asm__("$4") = hp->painTimer < HUD_TIMER_TICKS / 2 + 1;
         if (within)
-            value = hp->unk268;
+            value = hp->painTimer;
         colour[0] = 127;
         colour[1] = 20;
         colour[2] = 10;
-        if (hp->unk268 == HUD_TIMER_TICKS) {
+        if (hp->painTimer == HUD_TIMER_TICKS) {
             colour[0] = 63;
             colour[2] = 20;
         }
         colour[3] = (value * 160 / (HUD_TIMER_TICKS / 2)) & 255;
         hudPainGfx(HUD_RGBA(colour));
     }
-    if (hp->unk268) {
-        if (hp->lastPain < hp->unk268) {
-            hp->lastPain = hp->unk268;
+    if (hp->painTimer) {
+        if (hp->lastPain < hp->painTimer) {
+            hp->lastPain = hp->painTimer;
             hp->flash = 127;
         } else if (hp->flash > 0) {
             hp->flash--;
         }
     } else {
         hp->flash = -1;
-        hp->lastPain = hp->unk268;
+        hp->lastPain = hp->painTimer;
         hp->health = HUD_HEALTH(HUD_PROP);
     }
     if (curgameparms[20] & 0x2000) {
@@ -1320,9 +1320,9 @@ void hudGfx(void)
         if ((curgameparms[20] & 0x20) && hudChallengeScoreGfx(y))
             y += 22 + (2 >> window.ywide);
         hudBagIconGfx(y);
-        if (hp->unk272) {
+        if (hp->flashTimer) {
             int dither = dlSetDitherMatrix(2);
-            int alpha = (hp->unk272 * 128 / (HUD_TIMER_TICKS * 3 / 10)) & 255;
+            int alpha = (hp->flashTimer * 128 / (HUD_TIMER_TICKS * 3 / 10)) & 255;
             u32 fg = 0x407f7f00 | alpha;
             u32 outline = 0x5000 | alpha;
             int previous = textSelect(ilinkGetNumLocalPlayers() >= 3 ? 1 : 2);
@@ -1333,7 +1333,7 @@ void hudGfx(void)
             dlSetDitherMatrix(dither);
         }
         hudMessageDraw(currentplayer->id);
-        if (currentplayer->unk128 != 4) {
+        if (currentplayer->deathState != 4) {
             int height = 8 >> window.ywide;
             int width = 160 >> window.xwide;
             int x = window.x0 + (32 >> window.xwide);
@@ -1346,7 +1346,7 @@ void hudGfx(void)
             colour[1] = 50 + (int)(value * 50.0f);
             colour[2] = 100;
             colour[3] = 96;
-            if (hp->unk268)
+            if (hp->painTimer)
                 colour[3] = 159;
             hudMeterGfx(x, meters, width, height, HUD_RGBA(colour), value, value, 127);
             meters += 1 + height;

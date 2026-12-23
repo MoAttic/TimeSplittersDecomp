@@ -49,8 +49,8 @@ void weatherSet(void)
 	weather.def = defaultweather;
 	weather.unk0c = 0;
 	weather.cur[0] = 0.0f;
-	weather.unk24 = 0;
-	weather.unk30 = 0.5f;
+	weather.targetX = 0;
+	weather.blendTime = 0.5f;
 }
 
 /**
@@ -91,23 +91,23 @@ void weatherTick(void)
 {
 	float diff[3];
 	float t;
-	if (weather.unk30 >= 0.5f) {
-		weather.unk0c = weather.unk24;
-		weather.unk10 = weather.unk28;
-		weather.unk14 = weather.unk2c;
-		weather.unk30 = 0.0f;
-		weather.unk24 = (((float)(unsigned int)newrnd() * 2.3283064e-10f) - 0.5f) * 2.0f * 0.3f;
-		weather.unk28 = 0.0f;
+	if (weather.blendTime >= 0.5f) {
+		weather.unk0c = weather.targetX;
+		weather.prevY = weather.targetY;
+		weather.prevZ = weather.unk2c;
+		weather.blendTime = 0.0f;
+		weather.targetX = (((float)(unsigned int)newrnd() * 2.3283064e-10f) - 0.5f) * 2.0f * 0.3f;
+		weather.targetY = 0.0f;
 		weather.unk2c = (((float)(unsigned int)newrnd() * 2.3283064e-10f) - 0.5f) * 2.0f * 0.3f;
 	}
-	t = weather.unk30 * 2.0f;
-	diff[0] = weather.unk24 - weather.unk0c;
-	diff[1] = weather.unk28 - weather.unk10;
-	diff[2] = weather.unk2c - weather.unk14;
+	t = weather.blendTime * 2.0f;
+	diff[0] = weather.targetX - weather.unk0c;
+	diff[1] = weather.targetY - weather.prevY;
+	diff[2] = weather.unk2c - weather.prevZ;
 	weather.cur[0] = weather.unk0c + t * diff[0];
-	weather.cur[1] = weather.unk10 + t * diff[1];
-	weather.cur[2] = weather.unk14 + t * diff[2];
-	weather.unk30 += updateframesf / 60.0f;
+	weather.cur[1] = weather.prevY + t * diff[1];
+	weather.cur[2] = weather.prevZ + t * diff[2];
+	weather.blendTime += updateframesf / 60.0f;
 }
 #else
 /**
@@ -120,8 +120,8 @@ void weatherSet(void)
 	weather.def = defaultweather;
 	weather.time = 0.0f;
 	weather.unk0c = 0;
-	weather.unk18 = 0;
-	weather.unk24 = 0;
+	weather.state = 0;
+	weather.targetX = 0;
 	weather.xscale = 9.0f;
 	weather.yscale = 9.0f;
 	weather.zscale = 9.0f;

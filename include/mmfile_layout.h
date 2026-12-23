@@ -12,14 +12,14 @@ typedef struct {
 
 typedef struct {
 	char name[32];
-	int unk20;
+	int size;
 	unsigned short block;
 	unsigned short reserved26;
 } FileDirSlot;
 
 typedef struct {
-	int unk0;
-	int unk4;
+	int count;
+	int used;
 	int numentries;
 	FileDirSlot entries[100];
 } FileDirTable;

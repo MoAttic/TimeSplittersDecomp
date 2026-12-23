@@ -13,7 +13,7 @@ typedef struct {
 	int flags;
 	GVDisp *disp;
 	void (*onchange)(void *, int);
-	int unk18;
+	int fmtArg;
 } FrontGameVar;
 
 typedef struct {
@@ -24,8 +24,8 @@ typedef struct {
 	unsigned short id;
 	unsigned short flags;
 	void (*gfx)(void *);
-	int unk10;
-	int unk14;
+	int item;
+	int text;
 } Box;
 
 typedef struct {
@@ -39,7 +39,7 @@ typedef struct {
 typedef struct {
 	PageDef *def;
 	unsigned short curbox;
-	short unk06;
+	short selected;
 	Box *boxes;
 	int numboxes;
 } Page;
@@ -55,7 +55,7 @@ typedef struct {
 	int nextpage_idx;
 	int mouse_x;
 	int mouse_y;
-	void (*unk28)(Box *);
+	void (*onDraw)(Box *);
 } FrontDef;
 
 #endif

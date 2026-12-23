@@ -5,8 +5,8 @@
 #include "types.h"
 
 typedef struct {
-    u16 unk0;
-    s16 unk2;
+    u16 tabMask;
+    s16 pauseDelay;
     u16 cur;
     u16 prev;
     u16 flags;

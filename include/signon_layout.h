@@ -3,8 +3,8 @@
 
 typedef struct {
 	int flags;
-	int unk04;
-	int unk08[18];
+	int mode;
+	int extra[18];
 	int parms_80;
 } SignonGameParms;
 
@@ -21,15 +21,15 @@ typedef struct {
 } StatsRow;
 
 typedef struct {
-	int unk00[80];
+	int header[80];
 	StatsRow rows[30];
 	int pairs[27][2];
 	unsigned char life[3][396];
 } NewStats;
 
 typedef struct {
-	short unk00;
-	short unk02;
+	short version;
+	short brightness;
 	int values[23];
 } PlayerPrefs;
 

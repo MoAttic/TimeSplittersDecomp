@@ -145,12 +145,12 @@ void cyclepropview(void) {
 	int mode = camGetMode();
 	if (mode >= 4) {
 		if (mode < 6) {
-			currentplayer->viewprop = currentplayer->unk180;
+			currentplayer->viewprop = currentplayer->viewTarget;
 			camSetMode(9);
 			return;
 		}
 	}
-	currentplayer->viewprop = currentplayer->unk180;
+	currentplayer->viewprop = currentplayer->viewTarget;
 	camSetMode(4);
 }
 

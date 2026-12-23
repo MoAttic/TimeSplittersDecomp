@@ -2,13 +2,13 @@
 #define ANIM_LAYOUT_H
 
 typedef struct {
-    int unk0[3];
+    int kind[3];
     int mode;
 } AnimCurUnk58;
 
 typedef struct {
     unsigned char pad0[88];
-    AnimCurUnk58 *unk58;
+    AnimCurUnk58 *info;
     int pad5c;
     int slot1;
     unsigned char pad64[40];
@@ -23,25 +23,25 @@ typedef struct {
 
 typedef struct {
     int pad0[2];
-    int unk8;
+    int locked;
 } AnimChrSub;
 
 typedef struct AnimChr {
     unsigned char pad0[32];
     CurAnim *cur;
     unsigned char pad24[308];
-    int unk158;
+    int slotBank;
     int unk15c;
     AnimChrSub *sub;
 } AnimChr;
 
 typedef struct {
     unsigned char pad0[8];
-    int unk8;
+    int kind;
 } AnimUpdateChr;
 
 typedef struct {
-    int unk0;
+    int kind;
     int id;
     int type;
     unsigned char padc[340];
@@ -49,7 +49,7 @@ typedef struct {
 } AnimUpdateProp;
 
 typedef struct {
-    int unk0;
+    int kind;
     int numparts;
 } AnimUpdateModel;
 
@@ -57,7 +57,7 @@ typedef struct {
     AnimUpdateModel *model;
     float (*mtx)[16];
     unsigned char pad8[88];
-    int unk60;
+    int state;
     unsigned char pad64[144];
     AnimUpdateProp *prop;
 } AnimUpdateOb;
@@ -83,9 +83,9 @@ typedef struct {
 } PropOb;
 
 typedef struct {
-    int unk0;
+    int tag;
     int type;
-    int unk8;
+    int kind;
     int n;
     int x16;
     float *data;
@@ -165,9 +165,9 @@ typedef struct {
 } EadModel;
 
 typedef struct {
-    int unk0;
+    int tag;
     int type;
-    int unk8;
+    int kind;
     int n;
     int x16;
     float *data;
@@ -205,8 +205,8 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[16];
-    int unk10;
-    int unk14;
+    int boneA;
+    int boneB;
 } AhuSub;
 
 typedef struct {
@@ -227,9 +227,9 @@ typedef struct {
 } AhuOb;
 
 typedef struct {
-    int unk0;
+    int tag;
     int frameCount;
-    int unk8;
+    int kind;
     int prop;
 } AnimEntry;
 

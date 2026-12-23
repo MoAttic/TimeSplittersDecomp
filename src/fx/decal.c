@@ -577,7 +577,7 @@ void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal)
     if ((s_DecalCreateListWrite + 1) % 15 == s_DecalCreateListRead)
         s_DecalCreateListRead = (s_DecalCreateListRead + 1) % 15;
     item = &s_DecalCreateList[s_DecalCreateListWrite];
-    item->unk0 = kind;
+    item->kind = kind;
     target = obGetLastHitInst(&item->part, &item->face, &item->index);
     item->target = target;
     part = target->parts - target->parts->id + item->part;
@@ -908,7 +908,7 @@ void decalTick(void) {
     if (s_DecalCreateListRead == s_DecalCreateListWrite)
         return;
     item = &s_DecalCreateList[s_DecalCreateListRead];
-    type = item->unk0;
+    type = item->kind;
     target = item->target;
     p = item->part;
     f = item->face;

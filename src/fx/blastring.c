@@ -35,7 +35,7 @@ void blastringNew(void)
 	ring->inner = one;
 	numrings = count + 1;
 	ring->outer = two;
-	ring->unk08 = one;
+	ring->growth = one;
 	ring->age.bits = 0;
 	ring->angle = angle;
 	ring->speed.bits = 0;

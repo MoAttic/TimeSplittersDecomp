@@ -3,31 +3,31 @@
 
 #ifdef VERSION_US_1_1
 typedef struct {
-	int unk00;
+	int kind;
 	void *def;
-	float unk08;
+	float intensity;
 	float unk0c;
-	float unk10;
-	float unk14;
+	float prevY;
+	float prevZ;
 	float cur[3];
-	float unk24;
-	float unk28;
+	float targetX;
+	float targetY;
 	float unk2c;
-	float unk30;
+	float blendTime;
 } Weather;
 #else
 typedef struct {
-	int unk00;
+	int kind;
 	void *def;
-	float unk08;
+	float intensity;
 	int unk0c;
-	float unk10;
-	float unk14;
-	int unk18;
+	float prevY;
+	float prevZ;
+	int state;
 	float unk1c;
-	float unk20;
-	int unk24;
-	float unk28;
+	float fade;
+	int targetX;
+	float targetY;
 	float unk2c;
 	float xscale;
 	float yscale;

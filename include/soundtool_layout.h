@@ -2,14 +2,14 @@
 #define SOUNDTOOL_LAYOUT_H
 
 typedef struct {
-    int unk00;
-    int unk04;
-    int unk08;
+    int curPage;
+    int curItem;
+    int curRow;
     int joyflags;
     int joyhold;
     int numpages;
     int pad18[4];
-    int unk28;
+    int closing;
 } SoundtoolFrontState;
 
 #endif

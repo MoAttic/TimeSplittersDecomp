@@ -2,7 +2,7 @@
 #define CHALLENGE_LAYOUT_H
 
 typedef struct {
-	int unk00[17];
+	int head[17];
 	int challengenum;
 	int fields48[3];
 	unsigned int challengeflags;
@@ -29,7 +29,7 @@ typedef struct {
 	unsigned short flags;
 	unsigned short scoreType;
 	int type;
-	int unk08;
+	int operand;
 	int unk0c;
 	int time;
 } ChallengeCondition;
@@ -37,19 +37,19 @@ typedef struct {
 typedef struct {
 	int name;
 	int level;
-	int unk08;
+	int difficulty;
 	int unk0c;
 	void *conditions;
 	int numconditions;
-	int unk18;
+	int bronze;
 	int unk1c;
-	int unk20;
-	int unk24;
-	int unk28;
+	int silver;
+	int gold;
+	int par;
 	int unk2c;
 	void *chrset;
-	int unk34;
-	int unk38;
+	int unlockFlag;
+	int unlockMask;
 	int unk3c;
 } ChallengeDef;
 

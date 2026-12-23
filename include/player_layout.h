@@ -47,10 +47,10 @@ typedef struct {
     int roll;
     float pad7[13], prev[3], prevEye[3], pad8[4];
     StartProp *prop;
-    int pad9[102], room, pad10[6], unk824, pad11[14];
+    int pad9[102], room, pad10[6], respawnPending, pad11[14];
     float camera[3];
-    int room2, room3, unk904, pad12[221], unk1792, pad13[3], unk1808, unk1812;
-    float unk1816;
+    int room2, room3, camRoomPrev, pad12[221], hitFlash, pad13[3], hitTimer, hitAngle;
+    float minimum;
 } StartPlayer;
 
 typedef struct {
@@ -71,11 +71,11 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[292];
-    int unk124;
+    int spawned;
     unsigned char pad128[340 - 296];
-    int unk154;
+    int startPlaced;
     unsigned char pad158[820 - 344];
-    void *unk334;
+    void *scratch;
     unsigned char pad338[1820 - 824];
 } PlayerPos;
 
@@ -108,7 +108,7 @@ typedef struct {
     float sway[7];
     unsigned char pad856[28];
     float previous[3];
-    int roomA, roomB, cam, unk908;
+    int roomA, roomB, cam, camPrev;
     unsigned char pad912[848];
     float rotation[3];
     int reserved1772;
@@ -213,7 +213,7 @@ typedef struct {
 } PrChr;
 
 typedef struct {
-    int unk0;
+    int visible;
     unsigned char pad4[8];
 } PrTarget;
 
@@ -224,7 +224,7 @@ typedef struct {
     unsigned char pad18[88];
     float eyeheight;
     unsigned char pad74[12];
-    float unk80;
+    float bob;
     unsigned char pad84[8];
     float pos[3];
     unsigned char pad98[108];
@@ -233,15 +233,15 @@ typedef struct {
     float fov2;
     float fov3;
     unsigned char pad114[20];
-    int unk128;
+    int deathState;
     unsigned char pad12c[84];
     PrProp *prop;
     unsigned char pad184[416];
-    float unk324[4];
+    float lookDelta[4];
     PrTarget *targets;
     unsigned char pad338[56];
-    float unk370;
-    float unk374[3];
+    float spinAngle;
+    float lastPos[3];
     unsigned char pad380[880];
     float unk6f0[2];
 } PrPlayer;
@@ -249,7 +249,7 @@ typedef struct {
 typedef struct {
     unsigned char pad0[268];
     int unk10c;
-    int unk110;
+    int hitFlash;
     unsigned char pad114[76];
 } PrHud;
 
@@ -281,7 +281,7 @@ typedef struct {
     unsigned char pad4[16];
     int flags;
     unsigned char pad18[272];
-    int unk128;
+    int deathState;
     unsigned char pad12c[84];
     PlayerDieProp *prop;
 } PlayerDie;
@@ -295,7 +295,7 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[20];
-    int unk14;
+    int jointIndex;
 } AaModel;
 
 typedef struct {
@@ -326,9 +326,9 @@ typedef struct {
 } AaProp;
 
 typedef struct {
-    int unk0;
-    float unk4;
-    float unk8;
+    int visible;
+    float score;
+    float weight;
 } AaTarget;
 
 typedef struct {
@@ -361,7 +361,7 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[8];
-    int unk8;
+    int kind;
 } AaHit;
 
 typedef struct {

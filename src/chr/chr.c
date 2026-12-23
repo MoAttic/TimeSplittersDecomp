@@ -1023,8 +1023,8 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     prop->type = 289;
     prop->obj->flags |= 0xc000;
     c->chrnum = chrnum;
-    c->unk8 = 0;
-    prop->unk50 = prop->unk4c;
+    c->mode = 0;
+    prop->lastTime = prop->unk4c;
     prop->chr = c;
     c->prop = prop;
     c->type = type;
@@ -1032,16 +1032,16 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     if (curgameparms[18] == 7 || (curgameparms[20] & 0x100) || (curgameparms[18] == 6 && lvlevelnum == 8)) {
         if ((head >= 40 && head < 45) || head == 60 || head == 61 || head == 64) {
             if (c->chrnum >= lvnumplayers) {
-                c->unk8 = 1;
+                c->mode = 1;
             }
         }
     }
     if (head >= 79) {
-        c->unk8 = 3;
+        c->mode = 3;
     }
     if (curgameparms[18] == 7 || (curgameparms[20] & 0x400)) {
         if (head >= 69 && head < 73) {
-            c->unk8 = 2;
+            c->mode = 2;
         }
     }
     if (curgameparms[20] & 1) {
@@ -1070,7 +1070,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
 #else
     c->name = languages[cur_language][chrs[type].name];
 #endif
-    memset(c->unk20, 0, 216);
+    memset(c->state, 0, 216);
     c->unkf8 = 0;
     c->unk1b8 = 0;
     c->unk14c = 0;
@@ -1541,7 +1541,7 @@ void soundAddPreLoad(int snd);
  * @param head Head type.
  */
 void chrPreload(int chr, int head) {
-    CpSounds *s = (CpSounds *)chrs[chr].unk4;
+    CpSounds *s = (CpSounds *)chrs[chr].sounds;
     int i;
     int p;
     propAddPreLoad(chrs[chr].model);
@@ -1575,7 +1575,7 @@ void chrResetAmmo(u8 *chr) {
 void chrClearGuns(ChrGunClear *chr) {
     int i;
     ChrMine **mines;
-    if (chr->unk8 == 2 || chr->unk8 == 3) {
+    if (chr->mode == 2 || chr->mode == 3) {
         return;
     }
     if (chr->bagprop != 0) {
@@ -1592,7 +1592,7 @@ void chrClearGuns(ChrGunClear *chr) {
         chr->leftprop = 0;
     }
     chr->combo = 0;
-    chr->unk108 = 0;
+    chr->clearTimer = 0;
     chr->righttype = -1;
     chr->lefttype = -1;
     mines = chr->mines;
@@ -1629,7 +1629,7 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
     int anim;
     unsigned int r;
     float v[3];
-    if (chr->unk8 != 1) {
+    if (chr->mode != 1) {
         if (weapon == -1) {
             setAnimSd(prop, 471, 0.0f, 1.0f);
             return;
@@ -1677,14 +1677,14 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
                 if (anim == 580) {
                     anim++;
                 }
-                if (prop->unk164 != 0 && (anim == 568 || anim == 579)) {
+                if (prop->animBusy != 0 && (anim == 568 || anim == 579)) {
                     anim = newrnd() % 3 + 576;
                 }
             } else {
                 r = newrnd() & 1;
                 anim = !r ? 566 : 567;
             }
-            if (prop->unk164 == 0 && chr->flags == 1 && chr->f2876 > chr->f2860) {
+            if (prop->animBusy == 0 && chr->flags == 1 && chr->f2876 > chr->f2860) {
                 if (newrnd() % 5 == 0) {
                     anim = 580;
                 }

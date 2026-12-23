@@ -6,12 +6,12 @@
 #include "chr_layout.h"
 
 typedef struct {
-    int unk0;
+    int team;
     int colour;
 } CnTeam;
 
 typedef struct {
-    int unk0;
+    int team;
     unsigned int col;
 } ChrTeamCol;
 

@@ -184,9 +184,9 @@ void stringeditDraw(int idx, void *page, int active) {
 		}
 	}
 	if (active) zoomboxDraw(keyX, keyY, keyRight, keyBottom, 0, 0x7f7f80);
-	if (textbox->unk10 < 2) {
+	if (textbox->rows < 2) {
 		int width;
-		x = left + (textbox->w - textbox->unk14) / 2;
+		x = left + (textbox->w - textbox->pixelWidth) / 2;
 		{
 #ifdef VERSION_US_1_1
 			register int line __asm__("$3") = top - 26;
@@ -195,14 +195,14 @@ void stringeditDraw(int idx, void *page, int active) {
 #endif
 			y = line + textbox->h;
 		}
-		dlFillRectangle(x, y, x + textbox->unk14, y + 10, 0x5080);
+		dlFillRectangle(x, y, x + textbox->pixelWidth, y + 10, 0x5080);
 		width = textbox->buf ? textWidth((char *)textbox->buf) : 0;
 		if (width) textOutline(x, y, (char *)textbox->buf, 0x40787880, 0x5080);
 		if (active && (tickframenum & 16))
 			textOutline(x + width, y, editCursor, 0x40787880, 0x5080);
 	} else {
-		int width = textbox->unk14;
-		int height = textbox->unk10 * EDIT_HEIGHT;
+		int width = textbox->pixelWidth;
+		int height = textbox->rows * EDIT_HEIGHT;
 		textSize(pos + 2, pos + 3, (char *)textbox->buf);
 		x = left;
 		y = top + textbox->h + 8;
@@ -210,7 +210,7 @@ void stringeditDraw(int idx, void *page, int active) {
 			0x2880, active ? 0x7f7f7f80 : 0x20202080);
 		x += 16;
 		y += 4;
-		textOutline(x, y - 1, (char *)textbox->unk38, menuitem_fgcol, menuitem_bgcol);
+		textOutline(x, y - 1, (char *)textbox->title, menuitem_fgcol, menuitem_bgcol);
 		y += EDIT_HEIGHT;
 		dlFillRectangle(x, y, x + width - 1, y + height - 1, 0x5080);
 		textPrint(&x, &y, (char *)textbox->buf, 0x40787880);
@@ -282,8 +282,8 @@ append:
 				textbox->buf[textbox->len++] = str[0];
 				textbox->buf[textbox->len] = 0;
 				font = textSelect(1);
-				if (textWidth((char *)line) > textbox->unk14) {
-					if (lines >= textbox->unk10) goto reject;
+				if (textWidth((char *)line) > textbox->pixelWidth) {
+					if (lines >= textbox->rows) goto reject;
 					{
 						if (str[0] == ' ') {
 							textbox->buf[textbox->len - 1] = '\n';
@@ -351,11 +351,11 @@ erase:
  * @param buf Buffer to edit.
  * @param maxlen Maximum length of the text.
  * @param mode Edit mode.
- * @param unk20 Extra mode value.
+ * @param pixelWidth Extra mode value.
  * @param x Left edge of the box.
  * @param y Top edge of the box.
  */
-void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int unk20, int x, int y) {
+void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int pixelWidth, int x, int y) {
 	stringeditSet(idx);
 	textbox->maxlen = maxlen;
 	textbox->buf = buf;
@@ -367,8 +367,8 @@ void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int unk2
 	while (buf[textbox->len]) {
 		textbox->len++;
 	}
-	textbox->unk10 = mode;
-	textbox->unk14 = unk20;
+	textbox->rows = mode;
+	textbox->pixelWidth = pixelWidth;
 	if (!x) {
 		textbox->x = (window.xc - window.x0) - 140;
 	}
@@ -383,7 +383,7 @@ void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int unk2
 	textbox->cx = 0;
 	textbox->cy = 0;
 	textbox->chartab = chartab1;
-	textbox->unk38 = 0;
+	textbox->title = 0;
 }
 
 /**

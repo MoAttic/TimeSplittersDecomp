@@ -25,7 +25,7 @@ typedef short StoryLevel;
 typedef struct {
 	short name_id;
 	StoryLevel lvl;
-	int unk4;
+	int attempts;
 } UnlockStoryEntry;
 #endif
 
@@ -216,7 +216,7 @@ int challengeAvail(int chal) {
 				}
 				for (i = 0; i < set; i++) {
 					SaveData *st = (SaveData *)statsGet();
-					if (st->challenges[i * 3 + 2].unk0 != 0) {
+					if (st->challenges[i * 3 + 2].score != 0) {
 						cleared++;
 					}
 				}
@@ -226,7 +226,7 @@ int challengeAvail(int chal) {
 		case 'C':
 			{
 				SaveData *st = (SaveData *)statsGet();
-				return st->challenges[chal - 1].unk0 != 0;
+				return st->challenges[chal - 1].score != 0;
 			}
 	}
 	return 0;
@@ -325,7 +325,7 @@ int unlockedEx(UnlockDef *def, int mode) {
 		return 1;
 	case 6: {
 		int i = def->param0;
-		score = ((SaveData *)statsGet())->challenges[i].unk0;
+		score = ((SaveData *)statsGet())->challenges[i].score;
 		if (score && def->param1 == 2)
 			return 1;
 		if (score && def->param1 == 0 && score <= def->param2)

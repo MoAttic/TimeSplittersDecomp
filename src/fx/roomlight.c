@@ -35,12 +35,12 @@ void roomlightRestart(void)
 		rp = props[i + 1];
 		if (initial) {
 			RoomLightInitial *init = &initial[i];
-			light->mode = init->unk00;
-			light->speed = init->unk04;
-			light->phase = init->unk08;
+			light->mode = init->mode;
+			light->speed = init->speed;
+			light->phase = init->phase;
 			light->mask = 0xf0f0f;
 			light->col1 = init->unk0c;
-			light->col2 = init->unk10;
+			light->col2 = init->col2;
 		} else {
 			light->mode = 0;
 			light->speed = 0.0f;
@@ -51,7 +51,7 @@ void roomlightRestart(void)
 		}
 		{
 			register int stride __asm__("$3") = 48;
-			data = (RoomLightData *)rp->unk20;
+			data = (RoomLightData *)rp->lightList;
 			data->list = (Override *)((char *)base + count * stride);
 		}
 		count += (int)*data->num;
@@ -75,12 +75,12 @@ void roomlightRestart(void)
 					__asm__("" : "+r"(limit), "+r"(size));
 					__asm__("addu %0,%1,%2" : "=r"(o) : "r"(size), "r"(list));
 					__asm__("" : "+r"(o));
-					o->unk00 = 0;
-					o->unk04 = 0;
-					o->unk08 = 0;
+					o->mode = 0;
+					o->speed = 0;
+					o->phase = 0;
 					o->unk0c = 0;
-					o->unk10 = 0;
-					o->unk14 = 0;
+					o->col2 = 0;
+					o->col3 = 0;
 				} while (++j < limit);
 			} else {
 				rooms = bgNumRooms;
@@ -99,7 +99,7 @@ void roomlightReset(void)
 	roomlights = memAlloc(((bgNumRooms + 1) * 28 + 15) & 0xfffffff0U, 1);
 	for (i = 0; i < bgNumRooms; i++) {
 		RoomProp *rp = roomprops[i + 1];
-		count += *(int *)rp->unk20[0];
+		count += *(int *)rp->lightList[0];
 	}
 	overrides = memAlloc(count * 48, 1);
 	roomlightRestart();
@@ -345,7 +345,7 @@ void roomlightTick(void)
         }
         light->cur = ((unsigned)r << 24) | (g << 16) | (b << 8) | a;
         if (light->cur != 0xffffffff)
-            obInstLight(rp->unk20, light);
+            obInstLight(rp->lightList, light);
     }
 }
 #undef ROOMLIGHT_FPS

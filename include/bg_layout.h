@@ -7,7 +7,7 @@ struct BgLoadOb {
     int pad0[3];
     void *textures;
     int pad10[5];
-    int unk24;
+    int loaded;
 };
 
 typedef struct {
@@ -43,7 +43,7 @@ typedef struct {
     unsigned char pad10[16];
     BgRoomOb *ob;
     unsigned char pad24[100];
-    int unk88;
+    int flags;
     int unk8c;
 } BgRoomProp;
 
@@ -212,9 +212,9 @@ typedef struct {
 typedef struct {
     int level;
     int minx;
-    int unk8;
+    int minY;
     int maxx;
-    int unk10;
+    int maxY;
 } RoomData;
 
 typedef struct {

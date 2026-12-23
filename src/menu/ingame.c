@@ -21,7 +21,7 @@ typedef struct {
 typedef struct {
     void (*tick)(void);
     void (*draw)(void);
-    int unk8;
+    int param;
     int unkc;
 } PageDef;
 
@@ -195,7 +195,7 @@ void topmenuTick(MenuPage *page) {
             if (--tab < 0) {
                 tab = 9;
             }
-        } while (((int)menu->unk0 >> tab) & 1);
+        } while (((int)menu->tabMask >> tab) & 1);
         ((IgmFront *)front)->joyflags &= ~0x10;
     } else if (joyNewBut(*currentplayer) & 0x2000) {
         menu->tabTimer = 0;
@@ -204,7 +204,7 @@ void topmenuTick(MenuPage *page) {
             if (++tab >= 10) {
                 tab = 0;
             }
-        } while (((int)menu->unk0 >> tab) & 1);
+        } while (((int)menu->tabMask >> tab) & 1);
         ((IgmFront *)front)->joyflags &= ~0x20;
     } else {
         previous = menu->cur;
@@ -256,7 +256,7 @@ void topmenuGfx(MenuPage *page) {
 #endif
     }
     title = TAB_TITLE;
-    if (!menu->unk2 && (*(u32 *)&menu->flags & START_MASK) == START_MASK) {
+    if (!menu->pauseDelay && (*(u32 *)&menu->flags & START_MASK) == START_MASK) {
 #ifdef VERSION_US_1_1
         title = igmPressStart;
 #else
@@ -266,7 +266,7 @@ void topmenuGfx(MenuPage *page) {
     width = textWidth(title);
     y = window.y0 + (window.ywide ? 8 : 26);
     textOutline(window.x0 + (window.width - width) / 2, y, title, 0x7f0080, 0x180080);
-    if (menu->unk2 > 0) {
+    if (menu->pauseDelay > 0) {
         y += (fontflags & 1) ? curfont->height >> 1 : curfont->height;
         if (menu->items[menu->cur] == setupcontrols_page) {
 #ifdef VERSION_US_1_1
@@ -297,7 +297,7 @@ void topmenuGfx(MenuPage *page) {
         tab = menu->cur;
         do {
             if (--tab < 0) tab = 9;
-        } while (((int)menu->unk0 >> tab) & 1);
+        } while (((int)menu->tabMask >> tab) & 1);
         if (tab != menu->cur) {
             int third = window.width / 3;
             register int left asm("$3") = window.xc;
@@ -330,7 +330,7 @@ void inPage(int player, IgmItem *item) {
     IgmParms *p = &igmparms[player];
     p->pending[p->cur] = item;
     soundStart(140, 0);
-    p->unk2++;
+    p->pauseDelay++;
 }
 
 /**
@@ -343,7 +343,7 @@ void outPage(int player, IgmItem *item) {
     IgmParms *p = &igmparms[player];
     p->pending[p->cur] = item;
     soundStart(142, 0);
-    p->unk2--;
+    p->pauseDelay--;
 }
 
 
@@ -1808,18 +1808,18 @@ static void mainPageTick(MenuPage *page) {
             p->prev = p->cur;
         }
         if (!(p->flags & 2)) {
-            if (p->unk2 == 0) {
+            if (p->pauseDelay == 0) {
                 topmenuTick(page);
             }
             if (p->items[p->cur] != 0 && p->items[p->cur]->tick != 0) {
                 p->items[p->cur]->tick(page);
             }
         }
-        if (!(p->flags & 4) && p->unk2 == 0 && gamestate == 3 && (joyNewBut(*currentplayer) & 0x910)) {
+        if (!(p->flags & 4) && p->pauseDelay == 0 && gamestate == 3 && (joyNewBut(*currentplayer) & 0x910)) {
             if (!((joyNewBut(*currentplayer) & 0x10) && (p->flags & 2))) {
                 ingamemenuExit(*front);
             }
-        } else if (p->unk2 == 0 && (joyNewBut(*currentplayer) & 0x800) && (p->flags & 8)) {
+        } else if (p->pauseDelay == 0 && (joyNewBut(*currentplayer) & 0x800) && (p->flags & 8)) {
             ingamemenuExit(*front);
         }
     }
@@ -1846,33 +1846,33 @@ int gameModeDisplayRank(void);
 
 void ingamemenuRoot(int player) {
     IgmParms *p = &igmparms[player];
-    p->unk0 = 64;
+    p->tabMask = 64;
     p->flags &= 3;
-    if (gamestate != 4) p->unk0 |= 512;
+    if (gamestate != 4) p->tabMask |= 512;
     if (curgameparms.mode == 6 || curgameparms.mode == 7 || (curgameparms.flags & 32)) {
-        p->unk0 |= 2;
-        p->unk0 |= 4;
-        p->unk0 |= 512;
-        if (curgameparms.flags & 32) p->unk0 |= 1;
+        p->tabMask |= 2;
+        p->tabMask |= 4;
+        p->tabMask |= 512;
+        if (curgameparms.flags & 32) p->tabMask |= 1;
     }
-    if (!gameModeDisplayRank()) p->unk0 |= 8;
+    if (!gameModeDisplayRank()) p->tabMask |= 8;
     if (curgameparms.flags & 32) {
         switch (curgameparms.challenge) {
         case 0: case 1: case 2: case 3: case 4: case 5:
         case 8: case 9: case 10: case 11:
         case 15: case 16: case 17: case 25: case 26:
-            p->unk0 |= 8;
+            p->tabMask |= 8;
             break;
         }
     }
-    if (curgameparms.mode != 7) p->unk0 |= 16;
-    if (!(curgameparms.flags & 32)) p->unk0 |= 32;
+    if (curgameparms.mode != 7) p->tabMask |= 16;
+    if (!(curgameparms.flags & 32)) p->tabMask |= 32;
     if (gamestate == 4) p->flags |= 4;
     if (curgameparms.mode == 7 && players[player].state == 4) p->flags |= 4;
     if (p->flags & 4) {
-        p->unk0 |= 128;
-        p->unk0 |= 256;
-        if (curgameparms.mode == 1 || (curgameparms.flags & 32)) p->unk0 |= 512;
+        p->tabMask |= 128;
+        p->tabMask |= 256;
+        if (curgameparms.mode == 1 || (curgameparms.flags & 32)) p->tabMask |= 512;
         switch (curgameparms.mode) {
         case 4: break;
         case 6: break;
@@ -1887,7 +1887,7 @@ void ingamemenuRoot(int player) {
     }
     if (curgameparms.flags & 0x40000) {
         p->cur = 8;
-        p->unk0 |= 0x20f;
+        p->tabMask |= 0x20f;
     } else if (curgameparms.mode == 0) {
         p->cur = 7;
     } else if (lvnumplayers >= 2 && player == pauseplayer) {
@@ -1898,7 +1898,7 @@ void ingamemenuRoot(int player) {
         p->cur = 4;
     } else {
         p->cur = 3;
-        while ((p->unk0 >> p->cur) & 1) p->cur++;
+        while ((p->tabMask >> p->cur) & 1) p->cur++;
     }
     p->prev = 10;
 }
@@ -1916,7 +1916,7 @@ void setRootPages(int player) {
     p->items[1] = 0;
     p->items[2] = 0;
     memset(p->pending, 0, sizeof(p->pending));
-    p->unk2 = 0;
+    p->pauseDelay = 0;
 }
 void ingamemenuStart(int player) {
     if ((igmparms[player].flags & 3) == 3) {
@@ -1929,7 +1929,7 @@ void ingamemenuStart(int player) {
     ((IgmFront *)front)->numpages = 0;
     ((IgmFront *)front)->joyflags = 0;
     frontPageSet(0, &main_page);
-    ((IgmFront *)front)->unk28 = 0;
+    ((IgmFront *)front)->closing = 0;
     ((IgmFront *)front)->joyflags &= ~1;
     setRootPages(player);
 }

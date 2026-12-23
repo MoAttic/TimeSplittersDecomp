@@ -12,7 +12,7 @@ typedef struct TunnelData {
     unsigned char pad2[8];
 } TunnelData;
 
-typedef struct { int unk0; int unk4; int unk8; int type; int id; float wait; float time; } CreditsTextEntry;
+typedef struct { int height; int fg; int bg; int type; int id; float wait; float time; } CreditsTextEntry;
 
 typedef struct {
     float pos[3];
@@ -27,7 +27,7 @@ typedef struct { int x0, x1, xc, w, hw; int y0, y1, yc, h, hh; int sx0, sx1, sxc
 typedef struct { unsigned char pad0[20]; int texnum; } CreditsPreloadTex;
 
 #ifndef VERSION_US_1_1
-typedef struct { int unk0; int unk4; int unk8; int type; short id; short pad12; float wait; float time; } LocalizedCreditsTextEntry;
+typedef struct { int height; int fg; int bg; int type; short id; short pad12; float wait; float time; } LocalizedCreditsTextEntry;
 #endif
 
 typedef struct { unsigned short qwc; unsigned char pad, id; void *addr; int rest[2]; } CreditTag;

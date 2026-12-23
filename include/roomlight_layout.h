@@ -3,7 +3,7 @@
 
 typedef struct {
 	int pad[8];
-	int *unk20;
+	int *lightList;
 } RoomProp;
 
 typedef struct { int word[12]; } LightBuffer;
@@ -30,21 +30,21 @@ typedef struct {
 } RoomLight;
 
 typedef struct {
-	int unk00;
-	float unk04;
-	float unk08;
+	int mode;
+	float speed;
+	float phase;
 	int unk0c;
-	int unk10;
+	int col2;
 	int col;
 } RoomLightInitial;
 
 typedef struct {
-	int unk00;
-	int unk04;
-	int unk08;
+	int mode;
+	int speed;
+	int phase;
 	int unk0c;
-	int unk10;
-	int unk14;
+	int col2;
+	int col3;
 } Override;
 
 typedef struct { int word[20]; } LightPart;

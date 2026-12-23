@@ -2,7 +2,7 @@
 #define BLASTRING_LAYOUT_H
 
 typedef struct {
-	float inner, outer, unk08;
+	float inner, outer, growth;
 	union { float value; int bits; } age;
 	float angle;
 	union { float value; int bits; } speed;

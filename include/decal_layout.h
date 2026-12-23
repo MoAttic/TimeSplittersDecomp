@@ -6,7 +6,7 @@
 #include "types.h"
 
 typedef struct {
-    int unk0[2];
+    int rooms[2];
     int type;
     int room;
 } PropRoom;
@@ -36,9 +36,9 @@ typedef struct {
 } DecalMesh;
 
 typedef struct {
-    signed char unk0;
+    signed char part;
     signed char matrix;
-    short unk2;
+    short numTris;
 } DecalPartHeader;
 
 typedef struct {
@@ -104,7 +104,7 @@ typedef struct {
 } DecalProp;
 
 typedef struct {
-    int unk0;
+    int kind;
     DecalCreateTarget *target;
     int part, face, index;
     float pos[3], normal[3];

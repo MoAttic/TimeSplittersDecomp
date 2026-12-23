@@ -66,7 +66,7 @@ void makebox(MenusBox *b, short x, short y, short w, short h, unsigned short id,
  * @param b MenusBox of the item.
  */
 void stdDrawmenuitemtext(MenusBox *b) {
-	MenusMenuItem *it = (MenusMenuItem *)b->unk10;
+	MenusMenuItem *it = (MenusMenuItem *)b->item;
 	int old = textSelect((it->flags & 0x100) ? menuitem_bigfont : menuitem_normalfont);
 	int pos[2];
 	int x;
@@ -92,7 +92,7 @@ void stdDrawmenuitemtext(MenusBox *b) {
 		textPrint(&pos[0], &pos[1], menus_joyglyph, 0x7f7f7f80);
 		x += 32;
 	}
-	{ int y = pos[1]; textOutline(x, y, (char *)b->unk14, fg, bg); }
+	{ int y = pos[1]; textOutline(x, y, (char *)b->text, fg, bg); }
 	if (it->flags & 0x100) {
 		textSelect(old);
 	}
@@ -147,7 +147,7 @@ extern char *gvGetStringValue(MenuVariable *);
  */
 void drawMenuitem(void *arg) {
 	MenusBox *b = arg;
-	MenusMenuItem *it = (MenusMenuItem *)b->unk10;
+	MenusMenuItem *it = (MenusMenuItem *)b->item;
 #ifdef VERSION_US_1_1
 	register MenuVariable *var __asm__("$21");
 #else
@@ -161,7 +161,7 @@ void drawMenuitem(void *arg) {
 	unsigned int bg;
 
 	if (it->flags & 0x200) return;
-	if (b->unk14) stdDrawmenuitemtext(b);
+	if (b->text) stdDrawmenuitemtext(b);
 	if (!(it->flags & 4)) return;
 	var = it->data;
 	if (it->flags & 8) {
@@ -249,7 +249,7 @@ void stdMenugetmargins(MenusMenuItem *it, int n, short x, short *margins) {
 		short left;
 		short w = 100;
 		short right;
-		int ofs = it->unk00[2];
+		int ofs = it->rect[2];
 		left = xx + ofs;
 		if (MENU_ITEXT(it) != 0) {
 #ifdef VERSION_US_1_1
@@ -318,14 +318,14 @@ void stdMenuitemmake(MenusBox *b, short *p, MenusMenuItem *it) {
 		x = (window.w - sz[0]) / 2 + p[0];
 	}
 	makebox(b, x, y, sz[0], sz[1], it->id, 0, drawMenuitem);
-	b->unk10 = (int)it;
+	b->item = (int)it;
 #ifdef VERSION_US_1_1
-	b->unk14 = (int)MENU_ITEXT(it);
+	b->text = (int)MENU_ITEXT(it);
 #else
 	if ((int)MENU_ITEXT(it) < 1246) {
-		b->unk14 = (int)languages[cur_language][(int)MENU_ITEXT(it)];
+		b->text = (int)languages[cur_language][(int)MENU_ITEXT(it)];
 	} else {
-		b->unk14 = (int)MENU_ITEXT(it);
+		b->text = (int)MENU_ITEXT(it);
 	}
 #endif
 }
@@ -343,20 +343,20 @@ int stdMenulistmake(MenusBox *start, MenuList *menu)
 	MenusMenuItem *it = list->items;
 	register MenusBox *boxes __asm__("$21") = b;
 	short pos[2];
-	unsigned char *first = (unsigned char *)&list->unk02[5];
+	unsigned char *first = (unsigned char *)&list->params[5];
 	register int startIndex __asm__("$3");
 	int i;
 	register int shift __asm__("$4");
 	register int advance __asm__("$3");
 
 	shift = window.yshift;
-	pos[1] = (short)list->unk02[2] >> shift;
+	pos[1] = (short)list->params[2] >> shift;
 	startIndex = first[front->index];
 	i = startIndex;
 	advance = startIndex << 5;
 	it = (MenusMenuItem *)((char *)it + advance);
-	for (; i < first[front->index] + list->unk02[0] && i < list->numitems; i++, b++, it++) {
-		pos[0] = ((short)list->unk02[1] + (short)it->unk00[2]) >> window.xshift;
+	for (; i < first[front->index] + list->params[0] && i < list->numitems; i++, b++, it++) {
+		pos[0] = ((short)list->params[1] + (short)it->rect[2]) >> window.xshift;
 		stdMenuitemmake(b, pos, it);
 		pos[1] += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) - 1;
 	}
@@ -390,11 +390,11 @@ int stdMenumake(MenusBox *b, MenusMenu *m) {
 		if (it->flags & 0x100) {
 			textSelect(menuitem_bigfont);
 		}
-		pos[0] = ((short)m->unk04[0] + (short)it->unk00[2]) >> window.xshift;
+		pos[0] = ((short)m->origin[0] + (short)it->rect[2]) >> window.xshift;
 		if (!(it->flags & 0x20)) {
-			pos[1] = (((short *)m)[3] + (short)it->unk00[3]) >> window.yshift;
+			pos[1] = (((short *)m)[3] + (short)it->rect[3]) >> window.yshift;
 		} else {
-			pos[1] += (((short)it->unk00[3] - 2) >> window.yshift) + ((fontflags & 1) ? (curfont->h >> 1) : curfont->h);
+			pos[1] += (((short)it->rect[3] - 2) >> window.yshift) + ((fontflags & 1) ? (curfont->h >> 1) : curfont->h);
 		}
 		stdMenuitemmake(b, pos, it);
 		b++;
@@ -491,7 +491,7 @@ void menuitemSelect(MenusMenu *m, unsigned short id) {
 void menuitemHighlight(MenusPage *p) {
 	MenusBox *b = frontGetBox(p, p->curbox);
 	if (b) {
-		highlightitem[front->index] = b->unk10;
+		highlightitem[front->index] = b->item;
 	} else {
 		highlightitem[front->index] = 0;
 	}
@@ -552,15 +552,15 @@ void stdMenutick(MenusPage *p, MenusMenu *m) {
 	if (list) {
 		MenusMenuItem *items = list->items;
 		int index = it - items;
-		unsigned char *first = (unsigned char *)&list->unk02[5];
+		unsigned char *first = (unsigned char *)&list->params[5];
 		int row = index - first[front->index];
 		if (row <= 0) {
 			first[front->index] = index - 1 > -1 ? index - 1 : 0;
-		} else if (row >= list->unk02[0] - 1) {
-			first[front->index] = index - list->unk02[0] + 2;
+		} else if (row >= list->params[0] - 1) {
+			first[front->index] = index - list->params[0] + 2;
 		}
 		if (index >= list->numitems - 1) {
-			first[front->index] = list->numitems - list->unk02[0];
+			first[front->index] = list->numitems - list->params[0];
 		}
 	}
 	if ((front->flags & 0x30) && (it->flags & 4) && !(it->flags & 0x40)) {
@@ -576,9 +576,9 @@ void stdMenutick(MenusPage *p, MenusMenu *m) {
 	if (joyNewBut(menujoy) & 0x40) {
 		if (it->flags & 0x40) return;
 		list = isinlist(m, p->curbox);
-		if (list && (list->unk02[3] & 1)) {
+		if (list && (list->params[3] & 1)) {
 			menuitemSelect(m, p->curbox);
-			list->unk02[4] = p->curbox;
+			list->params[4] = p->curbox;
 		} else if (!(it->flags & 0x40) && (it->flags & 1) && it->id != 0x8000) {
 			frontPageSet(0, it->data);
 			return;

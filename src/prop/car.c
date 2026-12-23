@@ -457,12 +457,12 @@ next:
         p->pos[2] = n->pos[2];
         data->f34 = n->param20;
         data->f48 = n->param10;
-        if (data->unk0 == 0) {
+        if (data->relative == 0) {
             data->f38 = node->param10;
         }
         data->f3c = n->param24;
         data->node = n + 1;
-        data->unk54 = 0;
+        data->elapsed = 0;
         data->f4c = n->param28;
         data->f44 = n->param1c;
         goto next;
@@ -653,13 +653,13 @@ void carPropTick(CarObject *p) {
     p->pos[1] -= data->height;
     speed *= updateframesf;
 #ifdef VERSION_US_1_1
-    if (data->unk0 == 0) {
+    if (data->relative == 0) {
         pathPosUpdateAbs(p, speed * 0.015f);
     } else {
         pathPosUpdateRel(p, speed * 0.015f);
     }
 #else
-    if (data->unk0 == 0) {
+    if (data->relative == 0) {
         pathPosUpdateAbs(p, speed * 0.9 * CARFRAME);
     } else {
         pathPosUpdateRel(p, speed * 0.9f * CARFRAME);

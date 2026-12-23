@@ -11,8 +11,8 @@ typedef struct {
     u16 pitch;
     u16 vol;
     u16 flags;
-    int unk24;
-    int unk28;
+    int loopStart;
+    int loopEnd;
     int len;
 } SoundDef;
 void calcPitches(void);

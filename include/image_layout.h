@@ -18,13 +18,13 @@ typedef struct {
 	unsigned short w;
 	unsigned short h;
 	int pow2w;
-	int unk08;
+	int pow2h;
 	int unk0c;
-	int unk10;
+	int format;
 	void *data;
-	int unk18;
+	int clutSize;
 	void *palette;
-	int unk20;
+	int clutFormat;
 	unsigned char flags;
 	unsigned char mipmaps;
 } Image;

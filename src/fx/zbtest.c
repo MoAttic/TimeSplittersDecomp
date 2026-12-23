@@ -323,7 +323,7 @@ void flareGfx(FlareFx *f)
 	float vec[4], pos[4], mat[16];
 	int visible;
 	int more;
-	int type = f->unk04;
+	int type = f->tagA;
 	float scale = 1.0f;
 	float inv, intensity;
 	unsigned int alpha;
@@ -346,7 +346,7 @@ void flareGfx(FlareFx *f)
 		intensity = 1.4f - sqrtf(pos[0] * pos[0] + pos[1] * pos[1]);
 		{
 			float mul = (intensity > 1.0f ? 1.0f : intensity) * scale;
-			alpha = mul * (unsigned int)f->unk14;
+			alpha = mul * (unsigned int)f->weight;
 		}
 
 		for (i = 0; (more = i < flaredata[type].count); i++) {
@@ -387,7 +387,7 @@ void torchGfx(Torch *t)
 	p->dx = t->dx;
 	p->dy = t->dy;
 	p->dz = t->dz;
-	obInstGfx(p->unk20, 1);
+	obInstGfx(p->inst, 1);
 }
 #else
 /**
@@ -422,7 +422,7 @@ void zbtestGfx(void)
     dlSetDitherMatrix(2);
     for (i = 0; i < numglows; i++) {
         Glow *g = &glows[i];
-        if (g->unk00 == *currentplayer) {
+        if (g->player == *currentplayer) {
             register float dx __asm__("$f12") = g->size;
             float dy = dx * GLOW_SCALE;
             unsigned alpha = g->col & 255;
@@ -441,14 +441,14 @@ void zbtestGfx(void)
     dlSetBlend(2);
 #endif
     for (i = 0; i < numflarefx; i++) {
-        if (flares[i].unk00 == *currentplayer)
+        if (flares[i].player == *currentplayer)
             flareGfx(&flares[i]);
     }
     dlSetDitherMatrix(1);
     dlSetZB(3);
     for (i = 0; i < numtorches; i++) {
         Torch *torch = (Torch *)(i * 32 + (char *)torches);
-        if (torch->unk00 == *currentplayer)
+        if (torch->player == *currentplayer)
             drawTorch(torch);
     }
 }
@@ -465,7 +465,7 @@ void zbtestStartAddGlow(void)
 	if (numzbvals[addptr] < 112) {
 		int i;
 		for (i = 0; i < 9; i++) {
-			zbval[addptr][numzbvals[addptr] * 9 + i].unk00 = -1;
+			zbval[addptr][numzbvals[addptr] * 9 + i].player = -1;
 		}
 	}
 }
@@ -496,7 +496,7 @@ int zbtestStartAddGlow(void)
 		int i;
 		ZBPoint *p = &zbval[addptr][n * 9];
 		for (i = 8; i >= 0; i--) {
-			p->unk00 = -1;
+			p->player = -1;
 			p++;
 		}
 		return 1;
@@ -542,12 +542,12 @@ void zbtestAddPoint(int a, int b, int c, int x, int y, int depth, int flag)
 		ZBPoint *points = base[addptr];
 		ZBPoint *p;
 		p = (ZBPoint *)(bytes + (int)points);
-		p->unk00 = first;
+		p->player = first;
 		p->vram = offset;
-		p->unk04 = second;
-		p->unk08 = c;
-		p->unk10 = depth;
-		p->unk14 = flag;
+		p->tagA = second;
+		p->tagB = c;
+		p->prevDepth = depth;
+		p->weight = flag;
 		CurrentAddIndex = slot + 1;
 	}
 }
@@ -565,8 +565,8 @@ void zbtestDrawGlow(int u0, int u1, float x, float y, int sz, unsigned int col) 
     if (numglows < 60) {
         Glow *g = &glows[numglows++];
         g->size = (float)sz;
-        g->unk00 = u0;
-        g->unk08 = u1;
+        g->player = u0;
+        g->tagB = u1;
         g->x = x;
         g->y = y;
         g->col = col;
@@ -586,10 +586,10 @@ void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2)
 	if (numflarefx < 12) {
 		FlareFx *f = &flares[numflarefx++];
 		f->x = pos[0];
-		f->unk14 = u2;
+		f->weight = u2;
 		f->y = pos[1];
-		f->unk00 = u0;
-		f->unk04 = u1;
+		f->player = u0;
+		f->tagA = u1;
 		f->z = pos[2];
 	}
 }
@@ -612,9 +612,9 @@ void zbtestDrawTorch(int u0, int u1, float *p1, float *p2)
 {
 	if (numtorches < MAX_TORCHES) {
 		Torch *t = &torches[numtorches++];
-		t->unk00 = u0;
+		t->player = u0;
 		t->x = p1[0];
-		t->unk04 = u1;
+		t->tagA = u1;
 		t->y = p1[1];
 		t->z = p1[2];
 		t->dx = p2[0];
@@ -679,7 +679,7 @@ void zbtestDoTest(void)
 	int i;
 	for (i = 0; i < count; i++) {
 		ZBPoint *p = &zbval[testptr][i];
-		if (p->unk00 >= 0) {
+		if (p->player >= 0) {
 			p->z = *(unsigned short *)((char *)zbuffer + p->vram);
 		}
 	}
@@ -701,7 +701,7 @@ int zbtestGetVisibleBias(int id, int second, int c)
 	int visible;
 	for (i = 0, visible = 0; i < numzbvals[drawptr]; i++) {
 		ZBPoint *p = &zbval[drawptr][i * 9];
-		if (p->unk04 == b && p->unk08 == c && p->unk00 == a) {
+		if (p->tagA == b && p->tagB == c && p->player == a) {
 			register int j __asm__("$6");
 			register int z __asm__("$3");
 			register int prev __asm__("$2");
@@ -718,15 +718,15 @@ int zbtestGetVisibleBias(int id, int second, int c)
 				register int threshold __asm__("$2") = sign < sq ? sq : sq + bias;
 				++j;
 				if (diff < (threshold >> 16)) {
-					visible += p->unk14;
+					visible += p->weight;
 					__asm__("nop" : "+r"(visible));
 				}
 				p++;
-				if (j >= 9 || p->unk00 != a) goto done;
+				if (j >= 9 || p->player != a) goto done;
 				sign = -1;
 				
 				z = p->z;
-				prev = p->unk10;
+				prev = p->prevDepth;
 				sq = z * z;
 				goto accumulate;
 			}

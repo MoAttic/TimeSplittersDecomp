@@ -11,10 +11,10 @@ typedef struct {
 	int flags;
 	GVDisp *disp;
 	void (*onchange)(void *, int);
-	int unk18;
+	int fmtArg;
 	int unk1c;
-	int unk20;
-	int unk24;
+	int label;
+	int unit;
 } GameVar;
 #include "../../include/mcard.h"
 #include "../../include/signon_layout.h"
@@ -55,7 +55,7 @@ extern GVDisp disp_yesno[];
  * @param prefs Record to fill.
  */
 void playerprefsNew(PlayerPrefs *prefs) {
-	prefs->unk00 = 0;
+	prefs->version = 0;
 	prefs->values[19] = 0;
 	prefs->values[21] = 2;
 	prefs->values[22] = 3;
@@ -66,7 +66,7 @@ void playerprefsNew(PlayerPrefs *prefs) {
 	prefs->values[11] = 0;
 	prefs->values[13] = 2;
 	prefs->values[15] = 0;
-	prefs->unk02 = 253;
+	prefs->brightness = 253;
 	prefs->values[1] = 8;
 	prefs->values[3] = 16;
 	prefs->values[7] = 4;
@@ -82,9 +82,9 @@ void playerprefsNew(PlayerPrefs *prefs) {
 }
 
 typedef struct {
-	int unk00;
-	int unk04;
-	int unk08;
+	int version;
+	int threshold;
+	int limit;
 	int type;
 } StatsScoreCond;
 typedef struct {
@@ -238,7 +238,7 @@ void statsNew(int *stats) {
 	int i;
 	memset(s, 0, 2804);
 	for (i = 79; i >= 0; i--) {
-		s->unk00[i] = 0;
+		s->header[i] = 0;
 	}
 	for (i = 0; i < 30; i++) {
 		s->rows[i].col0 = 0;

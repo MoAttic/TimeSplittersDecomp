@@ -4,11 +4,11 @@
 #include "types.h"
 
 typedef struct {
-    u8 unk0[256];
+    u8 hdr[256];
     float health;
     int flash, lastPain;
-    int unk268;
-    int unk272;
+    int painTimer;
+    int flashTimer;
     int scoretime;
     int scoreval;
     char msg[63];
@@ -18,16 +18,16 @@ typedef struct {
 
 typedef struct {
     int id;
-    int unk04[34];
+    int hdr[34];
     float pos[3];
     int pad98[31];
     float heading;
     int pad118[4];
-    int unk128;
+    int deathState;
 } HudPlayer;
 
 typedef struct {
-    int unk00[3];
+    int hdr[3];
     int h;
 } HudFont;
 
@@ -53,7 +53,7 @@ typedef struct {
 } HudPlayerData;
 
 typedef struct {
-    int unk0[96];
+    int hdr[96];
     HudProp *prop;
 } HudPlayerFull;
 

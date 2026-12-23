@@ -913,7 +913,7 @@ void creditsTextTick(void) {
     creditsPageSize = 0;
     for (i = creditsTextIndex; creditsText[i].type != 4; i++)
         if (creditsText[i].type == 0)
-            creditsPageSize += creditsText[i].unk0;
+            creditsPageSize += creditsText[i].height;
     creditswaittime = creditsText[i].wait;
     creditstexttime = creditsText[i].time;
     creditsStartPos = window.h / 2 - creditsPageSize / 2;
@@ -1024,11 +1024,11 @@ void creditsTextGfx(void)
 	i = creditsTextIndex;
 	while (creditsText[i].type != 4) {
 		if (creditsText[i].type == 0) {
-			y += creditsText[i].unk0;
+			y += creditsText[i].height;
 		} else {
 			int tx;
 			const char *str;
-			textSelect(creditsText[i].unk0);
+			textSelect(creditsText[i].height);
 #ifdef VERSION_US_1_1
 			str = (const char *)creditsText[i].id;
 #else
@@ -1047,10 +1047,10 @@ void creditsTextGfx(void)
 				break;
 			}
 			x = tx + creditsCalcTextWave(y + textHeight(str) / 2);
-			if (!creditsText[i].unk8) {
-				textPrint(&x, &y, str, creditsText[i].unk4);
+			if (!creditsText[i].bg) {
+				textPrint(&x, &y, str, creditsText[i].fg);
 			} else {
-				textOutline(x, y, str, creditsText[i].unk4, creditsText[i].unk8);
+				textOutline(x, y, str, creditsText[i].fg, creditsText[i].bg);
 			}
 		}
 		i++;

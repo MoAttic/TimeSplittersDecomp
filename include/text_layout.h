@@ -2,7 +2,7 @@
 #define TEXT_LAYOUT_H
 
 typedef struct {
-	int unk00[5];
+	int hdr[5];
 	int texnum;
 } TexInfo;
 

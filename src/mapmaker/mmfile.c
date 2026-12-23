@@ -214,7 +214,7 @@ int mmfileMaxSize(void)
 void mmfileDirReset(void)
 {
 	memset(mapdir1, 0, mmfileDirSize());
-	mapdir1->unk4 = 0;
+	mapdir1->used = 0;
 	mapdir1->numentries = 0;
 }
 

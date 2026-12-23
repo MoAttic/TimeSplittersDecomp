@@ -73,8 +73,8 @@ void demoStart(int n)
 	DemoStart start;
 
 	memset(&start, 0, 112);
-	start.field40 = n;
-	start.field50 = 8192;
+	start.levelIndex = n;
+	start.flagBits = 8192;
 	gameDeferedReset(&start);
 }
 

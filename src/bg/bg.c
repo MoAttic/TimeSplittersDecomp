@@ -61,7 +61,7 @@ void bgLoad(char *filename) {
     for (i = 1; levelrooms[i].ob; i++) {
         if (levelrooms[i].ob) {
             levelrooms[i].ob = (void *)((int)levelrooms[i].ob + (int)base);
-            levelrooms[i].ob->unk24 = 1;
+            levelrooms[i].ob->loaded = 1;
             obRelocate(levelrooms[i].ob, (int)base);
             obCalcBounds(levelrooms[i].ob, 0);
         }
@@ -496,7 +496,7 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
         t->numtextures++;
     }
     for (i = 1; t->rooms[i].ob; i++) {
-        t->rooms[i].ob->unk24 = 1;
+        t->rooms[i].ob->loaded = 1;
         obPrecalcGfxData(t->rooms[i].ob);
     }
     t->seal = tile->seal;
@@ -1158,7 +1158,7 @@ void bgCreateRoomProps(void) {
         ((BgRoomProp **)roomprops)[i + 1] = p;
         p->room = i + 1;
         p->unk8c = 0;
-        p->unk88 = 0;
+        p->flags = 0;
     }
 }
 /**
@@ -1172,7 +1172,7 @@ void bgTileSetCreateRoomProps(void) {
         ((BgRoomProp **)roomprops)[i + 1] = p;
         p->room = i + 1;
         p->unk8c = 0;
-        p->unk88 = 0;
+        p->flags = 0;
         p->ob->flags = roomseals[i];
     }
 }
@@ -1880,9 +1880,9 @@ void bgRoomCalcClip(int room) {
         }
     }
     roomdata[*currentplayer][room].minx = min[0];
-    roomdata[*currentplayer][room].unk8 = min[1];
+    roomdata[*currentplayer][room].minY = min[1];
     roomdata[*currentplayer][room].maxx = max[0];
-    roomdata[*currentplayer][room].unk10 = max[1];
+    roomdata[*currentplayer][room].maxY = max[1];
 }
 
 
@@ -1992,11 +1992,11 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         return 0;
     min[0] = roomdata[*currentplayer][room].minx - 1;
     leftfrac = ((float)min[0] - window[2]) / window[4];
-    min[1] = roomdata[*currentplayer][room].unk8 - 1;
+    min[1] = roomdata[*currentplayer][room].minY - 1;
     topfrac = ((float)min[1] - window[7]) / window[9];
     max[0] = roomdata[*currentplayer][room].maxx + 1;
     rightfrac = ((float)max[0] - window[2]) / window[4];
-    max[1] = roomdata[*currentplayer][room].unk10 + 1;
+    max[1] = roomdata[*currentplayer][room].maxY + 1;
     bottomfrac = ((float)max[1] - window[7]) / window[9];
 
     for (i = 0; i < count; i++) {

@@ -8,8 +8,8 @@ typedef struct {
 	int y;
 	int w;
 	int h;
-	int unk10;
-	int unk14;
+	int rows;
+	int pixelWidth;
 	int len;
 	unsigned char *chartab;
 	int gridx;
@@ -18,7 +18,7 @@ typedef struct {
 	int cy;
 	unsigned char *buf;
 	int maxlen;
-	int unk38;
+	int title;
 } StringEdit;
 void stringeditDraw(int idx, void *page, int active);
 void stringeditTick(int idx);

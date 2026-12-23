@@ -6,12 +6,12 @@
 #include "types.h"
 
 typedef struct {
-    int unk00[5];
+    int hdr[5];
     int numpages;
-    int unk18[2];
-    s16 unk20;
+    int extra[2];
+    s16 cursorX;
     s16 cursorx;
-    s16 unk24;
+    s16 cursorY;
     s16 cursory;
 } MmDrawFront;
 
@@ -30,7 +30,7 @@ typedef struct Item {
 
 typedef struct FbObj {
     int type;
-    int flags, unk8;
+    int flags, kind;
     int x, z;
     int level;
     int rot;

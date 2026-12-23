@@ -294,7 +294,7 @@ void mmMakepadinfo(int n) {
     aimpadinfo = 0;
 }
 
-SpiItem *objFindItem(void *obj, int unk00, int type);
+SpiItem *objFindItem(void *obj, int slot, int type);
 
 /**
  * Chooses the marker icon for a pad from the type of the item placed on it and assigns that model

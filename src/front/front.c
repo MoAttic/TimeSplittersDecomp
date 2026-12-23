@@ -149,13 +149,13 @@ char *gvGetStringValue(FrontGameVar *gv)
 	}
 	if (gv->flags & 2) {
 		float f = gv->value * (1.0f / 65536.0f);
-		if (gv->unk18) {
-			return vafmt(gvFmtFloatName, f, gv->unk18);
+		if (gv->fmtArg) {
+			return vafmt(gvFmtFloatName, f, gv->fmtArg);
 		}
 		return vafmt(gvFmtFloat, f);
 	}
-	if (gv->unk18) {
-		return vafmt(gvFmtIntName, gv->value, gv->unk18);
+	if (gv->fmtArg) {
+		return vafmt(gvFmtIntName, gv->value, gv->fmtArg);
 	}
 	return vafmt(gvFmtInt, gv->value);
 }
@@ -476,7 +476,7 @@ void frontGfx(void) {
 			p->def->draw(p);
 		}
 	}
-	if (front->unk28) {
+	if (front->onDraw) {
 		if (front->numpages) {
 			p = &front->pages[front->numpages - 1];
 			b = 0;
@@ -486,7 +486,7 @@ void frontGfx(void) {
 		} else {
 			b = 0;
 		}
-		front->unk28(b);
+		front->onDraw(b);
 	}
 }
 

@@ -9,7 +9,7 @@ typedef struct {
     int count;
     u16 x;
     u16 y;
-    int unk08;
+    int selected;
     int unk0c;
 } Menu;
 
@@ -24,7 +24,7 @@ typedef struct {
     u16 down;
     u16 left;
     u16 right;
-    int unk18;
+    int arg;
     int unk1c;
 } MenuItem;
 
@@ -46,17 +46,17 @@ typedef struct {
     u16 id;
     u16 flags;
     int unk0c;
-    int unk10;
-    int unk14;
+    int item;
+    int text;
 } FrontBox;
 
 typedef struct {
     int id;
     u16 cur;
-    u16 unk06;
+    u16 selected;
     FrontBox *boxes;
     int numboxes;
-    int unk10;
+    int extra;
 } PageInfo;
 
 typedef struct {
@@ -79,21 +79,21 @@ typedef struct {
     int max;
     int step;
     DispVal *disp;
-    int unk14;
-    int unk18;
+    int flags;
+    int label;
     int unk1c;
-    int unk20;
-    int unk24;
+    int fmt;
+    int unit;
 } GvVal;
 
 #include "../../include/soundtool_layout.h"
 
 typedef struct {
-    int unk00;
-    int unk04;
-    int unk08;
+    int kind;
+    int flags;
+    int id;
     int unk0c;
-    int unk10;
+    int cursor;
     int x;
     int y;
     int w;
@@ -1000,7 +1000,7 @@ void soundtoolStart(void) {
     front->numpages = 0;
     front->joyflags = 0;
     frontPageSet(0, &main_page);
-    front->unk28 = 0;
+    front->closing = 0;
     front->joyflags = 0;
     setcursound(snd.cursound);
 }

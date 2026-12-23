@@ -485,28 +485,28 @@ void challengeTick(void) {
 			v = gameframe;
 			break;
 		case 1:
-			v = gameGetRankChr(*(int *)(chrinfo + c->unk08 * 4624));
+			v = gameGetRankChr(*(int *)(chrinfo + c->operand * 4624));
 			break;
 		case 2:
-			v = gameGetRankTeam(*(int *)(chrinfo + c->unk08 * 4624 + 24));
+			v = gameGetRankTeam(*(int *)(chrinfo + c->operand * 4624 + 24));
 			break;
 		case 4:
-			v = chrCountKills(chrinfo + c->unk08 * 4624);
+			v = chrCountKills(chrinfo + c->operand * 4624);
 			break;
 		case 5:
-			v = chrCountLosses(chrinfo + c->unk08 * 4624);
+			v = chrCountLosses(chrinfo + c->operand * 4624);
 			break;
 		case 3:
-			v = (*(float **)(chrinfo + c->unk08 * 4624 + 3020))[130] * 65536.0f;
+			v = (*(float **)(chrinfo + c->operand * 4624 + 3020))[130] * 65536.0f;
 			break;
 		case 6:
-			v = teamGetScore(*(int *)(chrinfo + c->unk08 * 4624 + 24));
+			v = teamGetScore(*(int *)(chrinfo + c->operand * 4624 + 24));
 			break;
 		case 7:
-			v = statsGetStat(c->unk08 & 0xffff, (unsigned int)c->unk08 >> 16) * 65536.0f;
+			v = statsGetStat(c->operand & 0xffff, (unsigned int)c->operand >> 16) * 65536.0f;
 			break;
 		case 8:
-			v = ((int (*)(void))c->unk08)();
+			v = ((int (*)(void))c->operand)();
 			break;
 		default:
 			continue;

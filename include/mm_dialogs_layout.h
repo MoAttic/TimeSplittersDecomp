@@ -61,9 +61,9 @@ typedef struct {
 
 typedef struct { int flags; int col; int bgcol; } NtInfo;
 
-typedef struct { unsigned short x, y, w, h; int unk8, unkc; char *text; NtInfo *info; } NtBox;
+typedef struct { unsigned short x, y, w, h; int flags, unkc; char *text; NtInfo *info; } NtBox;
 
-typedef struct { int unk0[3]; int h; } NtFont;
+typedef struct { int hdr[3]; int h; } NtFont;
 
 typedef struct { int x0, x1, xc, w, hw, y0, y1, yc, h, hh; } NtWindow;
 
@@ -79,11 +79,11 @@ typedef struct {
     float pos[3];
 } PadInfo;
 
-typedef struct { int unk0; void *ob; int unk8; char *name; int pad[3]; } ZtPropDef;
+typedef struct { int kind; void *ob; int size; char *name; int pad[3]; } ZtPropDef;
 
-typedef struct { int unk0[4]; void *data; } ZtPreload;
+typedef struct { int hdr[4]; void *data; } ZtPreload;
 
-typedef struct { unsigned short unk0; unsigned short type; } SpiItem;
+typedef struct { unsigned short slot; unsigned short type; } SpiItem;
 
 typedef struct { unsigned int col; int x, y; } GuiVtx;
 
@@ -119,8 +119,8 @@ typedef struct { int value; char *text; } StartLabel;
 typedef struct ZPI {
     unsigned short *pageptr;
     unsigned short cur;
-    unsigned short unk6;
-    int unk8;
+    unsigned short selected;
+    int extra;
     int unkc;
 } ZPage;
 

@@ -2,7 +2,7 @@
 #define MCSEQ_LAYOUT_H
 
 typedef struct {
-	int unk00[8];
+	int labels[8];
 } MenuItem;
 
 #endif

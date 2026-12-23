@@ -356,14 +356,14 @@ void menuitemmake(IBx *b, IPt *p, IIt *it) {
         sz[0] = (it->fl & 0x8000) ? 252 : 332;
     }
     makebox(b, x, y, sz[0], sz[1], it->id, 0, drawMenuItem);
-    b->unk10 = it;
+    b->item = it;
 #ifdef VERSION_US_1_1
-    b->unk14 = it->text;
+    b->text = it->text;
 #else
     if ((int)it->text < 1246) {
-        b->unk14 = languages[cur_language][(int)it->text];
+        b->text = languages[cur_language][(int)it->text];
     } else {
-        b->unk14 = it->text;
+        b->text = it->text;
     }
 #endif
 }

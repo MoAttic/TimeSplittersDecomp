@@ -5,7 +5,7 @@ typedef struct TileDef {
 	int pad[6];
 	int cost;
 	int pad2[21];
-	struct TileDef *unk70;
+	struct TileDef *link;
 } TileDef;
 
 typedef struct {
@@ -20,25 +20,25 @@ typedef struct {
 } ObjItemRec;
 
 typedef struct MMItem {
-	unsigned short unk00;
+	unsigned short slot;
 	unsigned short type;
 	struct MMItem *next;
 } MMItem;
 
 typedef struct MMObj {
 	enum { TileType = 1 } type;
-	int unk04;
+	int flags;
 	int cost;
 	int x;
 	int y;
 	int z;
 	int rot;
 	int unk1c;
-	int unk20;
+	int nameId;
 	void *tile;
-	void *unk28;
+	void *linkA;
 	void *unk2c;
-	void *unk30;
+	void *linkC;
 	MMItem *items;
 	struct MMObj *next;
 } MMObj;

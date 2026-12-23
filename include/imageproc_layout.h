@@ -6,7 +6,7 @@
 typedef struct {
 	int x1;
 	int x2;
-	int unk08;
+	int pitch;
 	int unk0c;
 	int cx;
 	int y1;
