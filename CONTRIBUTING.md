@@ -5,7 +5,7 @@
 You need GNU Make, Python 3.12 or later, Wine (`wine32` on Debian), MIPS binutils (`mips-linux-gnu-as`, `-ld`, `-objdump`) and [CakeUnbakeFramework](https://github.com/MoAttic/CakeUnbakeFramework) at the commit the CI pins:
 
 ```sh
-pip install "cakeunbake @ git+https://github.com/MoAttic/CakeUnbakeFramework@817e632e1b589d7ed40d9432fba0a52545f9be92"
+pip install "cakeunbake @ git+https://github.com/MoAttic/CakeUnbakeFramework@a8e5bbfdd8e2451568a76d4109e6b90bd07a0bdc"
 ```
 
 The pin must match `CAKEUNBAKE_PIN` in `.github/workflows/ci.yml`. If that commit lands in CakeUnbakeFramework under another SHA, update both.
