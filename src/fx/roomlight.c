@@ -3,10 +3,8 @@
 /* TimeSplitters (USA) v2.00, fx/roomlight.c. */
 #include "../../include/bg.h"
 #include "../../include/boss.h"
-extern RoomProp **roomprops;
 #include "../../include/mem.h"
 #include "../../include/timer.h"
-
 
 RoomLight *roomlights __attribute__((section(".sdata"))) = 0;
 Override *overrides __attribute__((section(".sdata"))) = 0;
@@ -287,7 +285,6 @@ int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *i
 #else
 #define ROOMLIGHT_FPS 60.0f
 #endif
-
 
 unsigned int newrnd(void);
 float sinf(float x);

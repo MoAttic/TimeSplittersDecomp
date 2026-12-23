@@ -7,46 +7,31 @@
 #include "../../include/lv.h"
 #include "../../include/timer.h"
 
-
-
-
-
-
 void *memAlloc(int size, int align);
 ObPreloadInfo *preloadGetOb(int id);
 void *fileGetMem(int id);
 void *fileLoad(int id, int, int);
 void obRelocate(ObModel *ob, int base);
 void obPrecalcGfxData(ObModel *ob);
-extern void obPrecalcGfxDataCall(ObModel *ob) __asm__("obPrecalcGfxData");
 void obLoadTextures(void *ob);
 void preloadPass2AddTexNum(int tex, int, int);
 void *memset(void *dst, int c, unsigned int n);
 
-
-
 #ifdef VERSION_EU
-
 
 #define ob_s_LastHitPart s_LastHitPart__003c8d08
 #define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003c8d0c
 #elif defined(VERSION_US_1_1)
 
-
 #define ob_s_LastHitPart s_LastHitPart__003a3118
 #define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003a311c
 #else
-
 
 #define ob_s_LastHitPart s_LastHitPart__003aeaa0
 #define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003aeaa4
 #endif
 
-
-
-
 void emResetTexBuffer(int idx);
-extern void partSetTextureOffset2(ObTex *t, int off) __asm__("partSetTextureOffset");
 void obCalcPartBounds(ObPart *p, void *bounds);
 
 void bglightRestart(void);
@@ -136,9 +121,6 @@ void bglightAdd(ObModel **ob) {
     }
 }
 
-
-
-
 /**
  * Finds the two nearest background lights for an instance. It reuses the cached pair for seven of
  * every eight frames per instance and refreshes when a cached light is 20 units away or more.
@@ -218,9 +200,6 @@ void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second
 }
 __asm__(".include \"asm/data/ob/ob.c.0/sdata.0014_004c.s\"");
 __asm__(".include \"asm/fn/obinstCalcAmbientLight.s\"");
-
-extern ObPlayer *players;
-
 
 int gunGetBulletType(ObHand *hand);
 void bulletGetBulletColour(int type, float *colour);
@@ -340,7 +319,6 @@ ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
     return bullet;
 }
 
-extern float theta[][3], phi[][3], frontambient;
 float cosf(float), sinf(float);
 void matrixTransRotY(float *, float, float, float, float);
 void matrixVecRotAligned(float *, float *);
@@ -1462,9 +1440,6 @@ void *obLoad(int id) {
     return ob;
 }
 
-extern int ucode_loadgif[6], ucode_loadxyzw[6], ucode_loadst[6];
-extern int ucode_loadrgba[6], ucode_loadnorm[6], ucode_loadbind[6];
-
 #define VIF_UNPACK(table, op, count) \
     *dst++ = 0; \
     *dst++ = 0; \
@@ -1514,9 +1489,6 @@ void partPrecalcVifData(ObModel *ob, int part, int buffer)
 }
 #undef VIF_UNPACK
 
-extern ObDmaTag *gfxtag;
-extern ObTextureBuffer *thistexbuf;
-extern int startucode[6][8];
 void dlPushDmaTag(ObDmaTag *tags);
 void dlPopDmaTag(void);
 
@@ -1980,9 +1952,7 @@ void obInstResetOverride(ObInst *o) {
     o->c3 = 0;
 }
 
-extern ObSkeleton skeletons[];
 void relocateParts(ObSkeletonInstance *inst, void *model, int first);
-extern void getBoneMatrixNumCall(ObModel *model, ObBones *bones) __asm__("getBoneMatrixNum");
 
 void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int secondary) {
     ObBones *bones = model->bones;
@@ -2041,7 +2011,6 @@ void obInstSetAnim(ObInst *o, int anim, float speed) {
 }
 __asm__(".include \"asm/fn/partGfx.s\"");
 
-extern int *ogCurPlayer __asm__("currentplayer");
 void emSelectTexBuffer(int buf);
 void dlSetFixedRGBA(int col);
 int dlSetBlend(int mode);
@@ -2146,7 +2115,6 @@ void getBoneMatrixNum(ObModel *model, ObBones *bones) {
 void sceVu0CopyMatrix(ObMatrix *destination, const ObMatrix *source);
 void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, int *index);
 void partRelocate(ObModel **ob, int part);
-
 
 void loadAnimation(char *, int);
 Animation *getAnimation(int);
@@ -2393,7 +2361,6 @@ void transformHead(void *ob, ThPart *part, float *mtx)
         }
     }
 }
-extern void normalizeDirection(float *dst, const float *src) __asm__("v3NormalizeFaster");
 
 float LinePointDistanceSquared(const float *start, const float *direction, const float *point) {
     float distance[3], norm[3], nearest[3], dot, result;
@@ -2623,5 +2590,3 @@ void testspecialfillets(int **p) {
         } while (n != 0);
     }
 }
-
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

@@ -35,4 +35,8 @@ extern int s_NextDecal[];
 extern int s_NumGroups;
 extern Decal *s_pDecalDrawList[];
 
+extern int unlockedcheats;
+extern int selectedcheats;
+extern int allowedcheats;
+extern DmaTagPtr *gfxtag;
 #endif

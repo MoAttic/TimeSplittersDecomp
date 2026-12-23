@@ -2,7 +2,6 @@
 #include "../../include/credits.h"
 /* TimeSplitters (USA) v2.00, fx/credits.c. */
 #include "../../include/boss.h"
-extern Window window;
 #include "../../include/game.h"
 void preloadAddTexName(const char *name, int flag);
 void *memAlloc(int size, int align);
@@ -24,57 +23,19 @@ int creditsCalcTextWave(int y);
 void textPrint(int *px, int *py, const char *s, int col);
 void textOutline(int x, int y, const char *s, int col, int outline);
 #include "../../include/timer.h"
+#include "../../include/trig.h"
 CreditsPreloadTex *preloadGetTexName(const char *name);
 unsigned int newrnd(void);
-extern unsigned int ucode_loadgif[6];
-extern unsigned int ucode_loadxyzw[6];
-extern unsigned int ucode_loadst[6];
-extern unsigned int ucode_loadrgba[6];
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/fx/credits.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/credits.c.0/rodata.0000_0718.s\"");
 __asm__(".include \"asm/data/fx/credits.c.0/sdata.s\"");
 
-extern CreditsTextEntry creditsText[];
-extern int creditsTextIndex;
-extern int creditsPageSize;
-extern float creditsStartPos;
-extern float creditspagetime;
-extern float creditswaittime;
-extern float creditstexttime;
-extern TunnelData *currenttunneldata;
-extern TunnelData *tunnelDataHead;
-extern int currenttunnelsection;
-extern const char *tunneltexturename[];
-extern int tunneltexnum[];
-extern TunnelPoint tunnel[];
-extern float layerMultiplier[3];
-extern int credits_giftags[4];
-extern int credits_vif_load_mmtx[4];
-extern int credits_vif_entry_loadm[4];
-extern int credits_vif_load_giftags[4];
-extern int credits_vif_load_xyzw[4];
-extern int credits_vif_load_stnorm[4];
-extern int credits_vif_load_rgba[4];
-extern float randomsinewavetime;
-extern float randomsinewaveintensity;
-extern float creditstime;
-extern float creditscampos[3];
-extern int creditalpha[3];
-extern float layerrot[4];
-extern float creditscamrotz;
-extern float creditscamup[4];
-extern float creditscamdir[4];
-extern float dirvec[2];
-extern int creditsmatrix;
 void creditsTextReset(void);
 void creditsRestartTunnel(void);
 void creditsTextTick(void);
 #else
-
-extern LocalizedCreditsTextEntry creditsText[];
-extern const char **languages[];
 
 CreditsTextEntry creditsTextData[183] __asm__("creditsText") __attribute__((section(".data"))) = {
 	{0x00000000, 0x00000000, 0x00000000, 0x00000004, 0x00000000, 0.0f, 0.0f},
@@ -345,9 +306,6 @@ float dirvec[2] __attribute__((section(".sdata"))) = { 0.0f, 0.0f };
 TunnelData *tunnelDataHead __attribute__((section(".sdata"))) = 0;
 TunnelData *currenttunneldata __attribute__((section(".sdata"))) = 0;
 
-__asm__(".pushsection .rodata,\"a\",@progbits\n\t.p2align 3\n\t.popsection");
-
-extern float creditstime;
 void creditsTextReset(void);
 void creditsRestartTunnel(void);
 void creditsTextTick(void);
@@ -411,7 +369,6 @@ void creditsTick(void)
 void creditsGfx(void)
 {
 #ifdef VERSION_US_1_1
-	extern int blur __asm__("blur.123");
 #else
 	static int blur = 88;
 #endif
@@ -680,8 +637,6 @@ void getCreditTunnelSection(TunnelPoint *out, int dist)
     }
 }
 
-extern float g_SinTable[];
-
 /* The EE compiler assigns the same temporary pointers to different stack
    slots. Keep each load paired with its store in the original frame. */
 #define SLOT(from, to) \
@@ -854,10 +809,6 @@ void creditsSetST(TunnelData *td, int a, int b)
     }
 }
 
-extern CreditTag *gfxtag;
-extern CreditBuffer *thistexbuf;
-extern int *players;
-extern int startucode[];
 void *memdbAlloc(int);
 void matrixRotZ(void *, float);
 void matrixVecMul(void *, float *);

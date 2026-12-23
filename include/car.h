@@ -20,4 +20,10 @@ extern const float pathRelWobbleScale;
 extern const float taxiDamagePi;
 extern const VehicleVector vehicleForward;
 
+extern float carRot1 __asm__("rot.123");
+extern float carRot2 __asm__("rot.124");
+extern float carRot3 __asm__("rot.125");
+extern float carRot4 __asm__("rot.126");
+extern float carRot5 __asm__("rot.127");
+extern float carRot6 __asm__("rot.128");
 #endif

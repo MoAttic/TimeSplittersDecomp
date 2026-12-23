@@ -11,18 +11,13 @@ void specialPropDelete(SpecialFxProp *p);
 void propDeleteCorpse(SpecialFxProp *p);
 void particleFree(void *p);
 #include "../../include/timer.h"
-
-
+#include "../../include/trig.h"
 
 void propAddPreLoad(int type);
 void preloadAddTexName(const char *name, int flags);
 
-
-
-
 SpecialFxTexture *preloadGetTexName(const char *name);
 void *memset(void *dest, int value, unsigned int size);
-
 
 int bgLineTest(int room, SpecialFxVector *start, SpecialFxVector *end, int type,
     float *distance, float *normal, int index, int flags, int, int);
@@ -96,8 +91,6 @@ void specialfxEnd(void) {
     }
 }
 
-
-extern float g_SinTable[];
 void *particleNewTrail(void *, int, float *, int);
 void *particleNewManual(void *, int, float *);
 void sceVu0UnitMatrix(float *);
@@ -557,10 +550,6 @@ void specialfxFree(int idx) {
     fxgroups[idx].type = -1;
 }
 
-extern FxTag *gfxtag;
-extern FxBuffer *thistexbuf;
-extern unsigned int ucode_loadxyzw[], ucode_loadst[], ucode_loadrgba[];
-extern int startucode[];
 void *memdbAlloc(int);
 void sceVu0CopyMatrix(void *, void *);
 static __inline__ void fxRef(void *addr, int count)
@@ -570,16 +559,6 @@ static __inline__ void fxRef(void *addr, int count)
     gfxtag->qwc = count;
     gfxtag++;
 }
-#ifdef VERSION_US_1_1
-extern int fxLoad[] __asm__("vif_load_mmtx__00361220");
-extern int fxEntry[] __asm__("vif_entry_loadm__00361230");
-#elif defined(VERSION_EU)
-extern int fxLoad[] __asm__("vif_load_mmtx__0036c530");
-extern int fxEntry[] __asm__("vif_entry_loadm__0036c540");
-#else
-extern int fxLoad[] __asm__("vif_load_mmtx__0036c1a0");
-extern int fxEntry[] __asm__("vif_entry_loadm__0036c1b0");
-#endif
 
 void quadRenderAligned(int texture, void *matrix, float points[4][4], int width, int height,
     unsigned int c0, unsigned int c1, unsigned int col2, unsigned int col3, float u, float v)
@@ -641,7 +620,6 @@ void quadRenderAligned(int texture, void *matrix, float points[4][4], int width,
     fxRef(startucode, 1);
 }
 
-extern SpecialFxPlayer *currentplayer;
 int dlSetBlend(int mode);
 int dlSetZB(int mode);
 void dlSelectTextureKick(int texture);
@@ -651,7 +629,6 @@ void particleRender(int w, int h, unsigned int col, float *a, float *b, float *c
 float sqrtf(float x);
 extern struct FxWindow { int x0,x1,xc,w,hw,y0,y1,yc,h,hh; } window;
 
-extern float g_SinTable[];
 void specialfxBlastRadius(const float *position, float time, float start, float duration, float height);
 
 static inline int fxAngle(float radians)
@@ -873,7 +850,6 @@ void specialfxGfx(void) {
 #define SPAWN_CLEAR -1
 #endif
 
-extern float spawnfadeouttime[], spawnfadeintime[], spawnlockedtime[], updateframesf;
 void obInstSetOverrideStates(void *inst, int state, int color, int blend, unsigned char alpha);
 void specialfxFreeSpawn(int *p);
 
@@ -1023,8 +999,6 @@ void *ts_particleNewStream(void *owner, int type, float *pos, int flag, float f,
 void particleUpdatePos(void *p, float *pos);
 void particleUpdateRate(void *p, float rate);
 
-
-extern float g_SinTable[];
 void soundStartRange(int id, float *pos, float distance, int flags);
 
 void specialfxBlastShardTick(int idx) {
@@ -1411,7 +1385,6 @@ void specialfxTick(void) {
     specialfxGroupsTick();
 }
 
-
 SpecialFxProp *propNewCorpse(SpecialFxProp *p);
 int soundStart(int id, float *pos);
 int bgRoomBBIntersectionNumRooms(float bounds[2][3]);
@@ -1670,8 +1643,6 @@ int specialfxIsSpace(int type, SpecialFxVector *position, int room) {
 }
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0174_0180.s\"");
 #endif
-
-
 
 #ifdef VERSION_US_1_1
 int specialfxGetBestSpawnType(int player, SpecialFxVector *pos, int room) {

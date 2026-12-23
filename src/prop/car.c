@@ -4,6 +4,7 @@
 #include "../../include/game.h"
 #include "../../include/lv.h"
 #include "../../include/timer.h"
+#include "../../include/trig.h"
 void *propNew(int, float x, float y, float z, float yaw);
 void updateData(CarObject *p);
 void obInstSetAnim(void *obinst, int anim, float speed);
@@ -42,7 +43,6 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set pathAbsPi, taxiDamagePi - 0x78\n"
         ".set pathAbsReversePi, taxiDamagePi - 0x74\n"
         ".popsection");
-
 
 #define PATH_NODE(data) (*(PathNode **)&(data)->unkc)
 
@@ -179,7 +179,6 @@ __asm__(".purgem mtc1");
 float sqrtf(float x);
 float sinf(float x);
 float cosf(float x);
-extern float g_SinTable[2048];
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set pathRelReverseTwoPi, taxiDamagePi - 0x70\n"
         ".set pathRelReversePi, taxiDamagePi - 0x6c\n"
@@ -189,8 +188,6 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set pathRelWobblePhase, taxiDamagePi - 0x5c\n"
         ".set pathRelWobbleScale, taxiDamagePi - 0x58\n"
         ".popsection");
-
-
 
 #define REL_NODE(data) (*(PathRelNode **)&(data)->unkc)
 #define CAR_F(data, i) (((float *)(data))[i])
@@ -584,16 +581,6 @@ CarObject *carPropNew(int param0, int param1, float *param2, int param3, int par
 #define CARFRAME (1.0f / 60.0f)
 #endif
 
-
-
-
-extern float g_SinTable[];
-extern float carRot1 __asm__("rot.123");
-extern float carRot2 __asm__("rot.124");
-extern float carRot3 __asm__("rot.125");
-extern float carRot4 __asm__("rot.126");
-extern float carRot5 __asm__("rot.127");
-extern float carRot6 __asm__("rot.128");
 void pathPosUpdateAbs(CarObject *p, float dist);
 void pathPosUpdateRel(CarObject *p, float dist);
 void matrixRotZXY(float matrix[4][4], float x, float y, float z);
@@ -899,8 +886,6 @@ __asm__(".include \"asm/data/prop/car.c.0/rodata.0040_0050.s\"");
 #else
 __asm__(".include \"asm/data/prop/car.c.0/rodata.0050_0060.s\"");
 #endif
-
-
 
 void matrixRotZXY(float matrix[4][4], float x, float y, float z);
 void matrixVecMulAligned(float matrix[4][4], VehicleVector *vector);

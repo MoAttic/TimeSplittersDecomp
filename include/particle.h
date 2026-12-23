@@ -42,4 +42,14 @@ extern int usedpgroupSizes[];
 extern ParticleList *usedpgroups[];
 extern int vif_entry_pass[4];
 
+extern PRTex prtextures[] __asm__("particletextures");
+extern DmaTagPtr *gfxtag;
+extern int vif_load_mmtx[4];
+extern int vif_entry_loadm[4];
+extern int startucode[][8];
+extern unsigned int ucode_loadgif[];
+extern unsigned int ucode_loadxyzw[];
+extern unsigned int ucode_loadst[];
+extern unsigned int ucode_loadrgba[];
+extern float explosionMaxDistance[] __asm__("pgroups+4");
 #endif

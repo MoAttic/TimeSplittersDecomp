@@ -17,4 +17,10 @@ extern const char starfield_tex2[];
 extern int starfieldtexnum;
 extern Star stars[200];
 
+extern const float fireOrigin[3] __asm__("spacefirestart");
+extern DmaTag *gfxtag;
+extern StarWindow window;
+extern StarPlayer *currentplayer;
+extern const StarOrigin starOrigin47;
+extern const StarOrigin starOrigin16;
 #endif

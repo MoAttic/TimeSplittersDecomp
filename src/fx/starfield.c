@@ -3,13 +3,9 @@
 /* TimeSplitters (USA) v2.00, fx/starfield.c. */
 #include "../../include/lv.h"
 #include "../../include/rnd.h"
-extern void preloadAddTexName(const char *name, void *arg);
+#include "../../include/preload.h"
 #include "../../include/timer.h"
 const float spacefirestart[3] = { -20.0f, -10.0f, 90.0f };
-
-extern Star stars[200];
-
-
 
 /**
  * Preloads the textures used by the star field.
@@ -37,9 +33,6 @@ void setStar(int i)
 	stars[i].col = ((r % 28 + 100) << 16) + ((g % 28 + 100) << 8) + (b % 28 + 100);
 }
 
-StarTexture *preloadGetTexName(const char *);
-extern const float fireOrigin[3] __asm__("spacefirestart");
-
 
 /**
  * Restarts the star field and places every star.
@@ -54,8 +47,8 @@ void starfieldRestart(void)
 	register unsigned int divisor __asm__("$18");
 	if (lvlevelnum != 17)
 		return;
-	starfieldtexnum = preloadGetTexName(starfield_tex1)->tex;
-	spacefiretexnum = preloadGetTexName(starfield_tex2)->tex;
+	starfieldtexnum = preloadGetTexName(starfield_tex1)->loaded;
+	spacefiretexnum = preloadGetTexName(starfield_tex2)->loaded;
 	for (i = 0; i < 200; i++) {
 		stars[i].x = newrnd() * 2.3283064e-10f * 0.9f + 0.1f;
 		stars[i].y = newrnd() * 2.3283064e-10f * 0.9f + 0.1f;
@@ -140,7 +133,6 @@ void starfieldReset(void) {
 void starfieldTick(void) {
 }
 
-extern DmaTag *gfxtag;
 void *memdbAlloc(int);
 
 /**
@@ -220,8 +212,6 @@ static inline void drawParticle(int w, int h, unsigned int *col, int i,
 	*p++ = 0;
 }
 
-extern StarWindow window;
-extern StarPlayer *currentplayer;
 void sceVu0MulMatrix(float *out, float *a, float *b);
 void matrixVec3Mul4(float *m, float *in, float *out);
 
@@ -296,9 +286,6 @@ __asm__(
 	"\t.popsection\n"
 );
 
-extern const StarOrigin starOrigin11, starOrigin47, starOrigin16;
-
-extern Fire spacefires[50];
 int isroomvisible(int room);
 int dlSetZB(int mode);
 void dlSelectTextureKick(int texture);

@@ -44,8 +44,6 @@ void blastringNew(void)
 	ring->axis.init.z = 0;
 }
 
-extern RingTag *gfxtag;
-
 void matrixroll(float *matrix, float *axis, float angle);
 void matrixVecRotAligned(float *matrix, float *vector);
 float sinf(float angle);
@@ -181,5 +179,3 @@ END_RING_SLOTS;
 void blastringEnd(void)
 {
 }
-
-__asm__(".pushsection .data,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");

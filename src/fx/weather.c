@@ -1,10 +1,10 @@
 #include "../../include/weather_layout.h"
 #include "../../include/weather.h"
 /* TimeSplitters (USA) v2.00, fx/weather.c. */
+#include "../../include/fx.h"
+#include "../../include/rnd.h"
 #include "../../include/timer.h"
-extern void *memset(void *s, int c, unsigned int n);
-extern int newrnd(void);
-
+#include "../../include/trig.h"
 
 float defaultweather[15] __attribute__((section(".data"))) = {
 	0.0f, 0.0f, 0.0f, 0.0f,
@@ -138,7 +138,6 @@ float weatherCalcPositionalTime(float *pos)
 	return pos[0] / weather.xscale + pos[1] / weather.yscale + pos[2] / weather.zscale;
 }
 
-extern float g_SinTable[];
 #ifdef VERSION_EU
 /* The EU unit table assigns the wind literal pool to the end of zbtest. */
 __asm__(".macro li.d dest, value\n"

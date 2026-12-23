@@ -1833,4 +1833,3 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
     return HTSS_ABS(sqr);
 }
 __asm__(".purgem mtc1");
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

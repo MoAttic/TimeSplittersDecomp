@@ -134,4 +134,48 @@ extern int tmpPickupDataFramenum[20];
 extern int tmpPickupDataProp[20];
 extern int tmpPickupDataUsed[];
 
+extern int curgameparms[];
+extern PropDef proptable[];
+extern Prop *doors[];
+extern int numdoors;
+extern AimPlayer *currentplayer;
+extern AimPlayer *players;
+extern const char **languages[];
+extern PickupTickPad *pickupLevelPads __asm__("levelpads");
+extern PickupChr *pickupChrs __asm__("chrinfo");
+extern PickupPlayer *pickupPlayers __asm__("players");
+extern int pickupNumActiveChars __asm__("numactivechars");
+extern PickupEscort pickupEscort __asm__("escort");
+extern PickupGun pickupGuns[] __asm__("guns");
+extern PickupCombo pickupCombos[] __asm__("guncombos");
+extern DropChr *dropChrs __asm__("chrinfo");
+extern int dropNumActiveChars __asm__("numactivechars");
+extern RTPlayerSlot *rtPlayers __asm__("players");
+extern char *rtChrinfo __asm__("chrinfo");
+extern RTFront *rtFront __asm__("front");
+extern ChrTickGun chrTickGuns[] __asm__("guns");
+extern int chrTickNumActiveChars __asm__("numactivechars");
+extern DropPad *dropPads __asm__("levelpads");
+extern unsigned char *chrinfo;
+extern PdGun guns[];
+extern PdPad *pdPads __asm__("levelpads");
+extern PropWindow window;
+extern Prop **roomprops;
+extern float pdDefaultDirection[] __asm__("bd.363");
+extern float pdHandicapMods[] __asm__("handicapmods.364");
+extern PdChrDef pdChrDefs[] __asm__("chrs");
+extern PdHud pdHudParms[] __asm__("hudparms");
+extern float pdRumble[][2] __asm__("dualshockbulletdamage");
+extern Prop *pdEscort[] __asm__("escort");
+extern PdTeam pdTeams[] __asm__("propDamageTeams");
+extern PickupPad *levelpads;
+extern DmaTag *gfxtag;
+extern TexBuf *thistexbuf;
+extern CorpseData corpseDataSlots[30] __asm__("corpseData");
+extern Prop *stageprop[4];
+extern int bgNumRooms;
+#ifdef VERSION_US_1_1
+#else
+extern const char **languages[];
+#endif
 #endif

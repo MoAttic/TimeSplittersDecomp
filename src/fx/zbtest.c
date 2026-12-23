@@ -2,39 +2,17 @@
 #include "../../include/zbtest_layout.h"
 #include "../../include/boss.h"
 #include "../../include/zbtest.h"
-extern void preloadAddTexName(const char *name, void *arg);
-extern int preloadGetTexName(const char *name);
+#include "../../include/preload.h"
 #include "../../include/lv.h"
-extern void *memset(void *s, int c, unsigned int n);
+#include "../../include/fx.h"
 #include "../../include/mem.h"
-extern void emLoadTextureName(const char *name, void *arg, int *out);
-extern void obInstGfx(void *inst, int flag);
+#include "../../include/em.h"
+void obInstGfx(void *inst, int flag);
 #ifdef VERSION_US_1_1
-
 
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set torchTextureName, . + 0x1d0\n.popsection");
 #endif
-#include "../../include/prop.h"
-
-
-
-
-#ifdef VERSION_US_2_0
-extern const char *flareTexturenames[8] __asm__("flareTexturenames__0036a290");
-extern ZBPoint *zbval[4];
-
-extern int flareTextureNum[8] __asm__("flareTextureNum__0036a5b8");
-#elif defined(VERSION_US_1_1)
-extern const char *flareTexturenames[8] __asm__("flareTexturenames__0035f310");
-extern ZBPoint *zbval[4];
-
-extern int flareTextureNum[8] __asm__("flareTextureNum__0035f638");
-#else
-extern const char *flareTexturenames[8] __asm__("flareTexturenames__0036a620");
-extern ZBPoint *zbval[4];
-
-extern int flareTextureNum[8] __asm__("flareTextureNum__0036a948");
-#endif
+void propAddPreLoad(int type);
 
 __asm__(".include \"asm/data/fx/zbtest.c.0/data.s\"");
 #ifdef VERSION_EU
@@ -56,20 +34,8 @@ int CurrentAddIndex __attribute__((section(".sdata"))) = 0;
 int gs_simagenum __attribute__((section(".sdata"))) = 0;
 #else
 
-extern void *zbuffer;
-extern int glowtexnum;
-extern TorchProp *torchprop;
-extern int CurrentAddIndex;
-extern int gs_simagenum;
 __asm__(".include \"asm/data/fx/zbtest.c.0/sdata.s\"");
 #endif
-
-
-
-
-
-
-
 
 __asm__(
 	".pushsection .sbss,\"aw\",@nobits\n"
@@ -89,22 +55,12 @@ Glow glows[60] __attribute__((section(".bss")));
 FlareFx flares[12] __attribute__((section(".bss")));
 Torch torches[7] __attribute__((section(".bss")));
 #else
-extern int numzbvals[4];
-extern Glow glows[60];
-#ifdef VERSION_US_1_1
-extern FlareFx flares[9] __asm__("flares__01fe2a00");
-#else
-extern FlareFx flares[9] __asm__("flares__01fe71c0");
-#endif
-extern Torch torches[];
 __asm__(".include \"asm/data/fx/zbtest.c.0/bss.s\"");
 #endif
-
 
 void FlushCache(int);
 void WaitSema(int);
 void sceGsSyncPath(int,int);
-extern GSWord initImage[2] __asm__("init_mp3.111");
 #define REG32(a) (*(volatile unsigned int *)(a))
 #define REG64(a) (*(volatile GSWord *)(a))
 #define SYNC() __asm__ volatile("sync")
@@ -331,7 +287,7 @@ void zbtestResetAfter(void)
 {
 	int i;
 	for (i = 6; i >= 0; i--) {
-		flareTextureNum[6 - i] = *(int *)(preloadGetTexName(flareTexturenames[6 - i]) + 20);
+		flareTextureNum[6 - i] = preloadGetTexName(flareTexturenames[6 - i])->loaded;
 	}
 	zbtestRestartAfter();
 }
@@ -349,9 +305,7 @@ void zbtestEnd(void)
 	}
 }
 
-extern FlareData flaredata[3];
 extern struct { int x0, x1, xc, w, hw, y0, y1, yc, h, hh; } window;
-extern int *currentplayer;
 void sceVu0MulMatrix(float *, void *, void *);
 void matrixVec3Mul4(float *, float *, float *);
 int ilinkGetNumLocalPlayers(void);
@@ -446,7 +400,6 @@ void torchGfx(void)
 }
 #endif
 
-extern GlowTexBuffer *thistexbuf;
 void dlSetZB(int mode);
 void dlSetBlend(int mode);
 void dlSetDitherMatrix(int mode);

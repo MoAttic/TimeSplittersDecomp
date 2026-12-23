@@ -97,4 +97,8 @@ extern float waterspeedz;
 extern WaterTextureInfo watertexinfo[16];
 extern char *watertexnames[];
 
+extern int curgameparms[];
+extern const WaterParameters waterSpeedTable;
+extern const WaterParameters waterAmplitudeTable;
+extern HologramChr *chrinfo;
 #endif

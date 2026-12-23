@@ -41,4 +41,22 @@ extern TunnelData *tunnelDataHead;
 extern int tunneltexnum[];
 extern const char *tunneltexturename[];
 
+extern Window window;
+extern unsigned int ucode_loadgif[6];
+extern unsigned int ucode_loadxyzw[6];
+extern unsigned int ucode_loadst[6];
+extern unsigned int ucode_loadrgba[6];
+extern CreditTag *gfxtag;
+extern CreditBuffer *thistexbuf;
+extern int *players;
+extern int startucode[];
+#ifdef VERSION_US_1_1
+extern CreditsTextEntry creditsText[];
+extern int blur __asm__("blur.123");
+#endif
+#ifdef VERSION_US_1_1
+#else
+extern LocalizedCreditsTextEntry creditsText[];
+extern const char **languages[];
+#endif
 #endif

@@ -4,4 +4,5 @@
 #include "blastring_layout.h"
 extern BlastRingPlayer *players;
 
+extern RingTag *gfxtag;
 #endif

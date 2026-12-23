@@ -5,10 +5,6 @@
 #include "../../include/boss.h"
 #include "../../include/lv.h"
 
-
-
-
-
 /* Return type unconfirmed: decalRemoveDecal ends with a jal to this function and then returns, and this
    compiler makes that sequence only when the call's value is returned; otherwise it makes a tail call. */
 int decalRemoveFromDrawList(Decal *d);
@@ -18,8 +14,7 @@ void dlSetDitherMatrix(int mode);
 void decalDraw(Decal *d, float alpha);
 void decalRestart(void);
 void *memAlloc(int size, int align);
-extern void *memset(void *s, int c, unsigned int n);
-
+#include "../../include/fx.h"
 
 void preloadAddTexName(char *name, int flag);
 
@@ -37,11 +32,6 @@ void decalPreload(void) {
         preloadAddTexName(s_DecalTextures[i].name, 0);
     }
 }
-
-
-
-
-
 
 DecalTexName *preloadGetTexName(char *name);
 /**
@@ -107,7 +97,6 @@ void decalReset(void) {
     decalRestart();
 }
 #else
-
 
 /**
  * Resets the decal system for a new level.
@@ -717,7 +706,6 @@ void decalNewDecal(int kind, int room, DecalProp *prop, float *pos, float *norma
 }
 #undef DECAL_PROBE
 unsigned int newrnd(void);
-extern int unlockedcheats, selectedcheats, allowedcheats;
 
 /**
  * Looks up texture, scale and colour for a bullet hole type.
@@ -1107,7 +1095,6 @@ void matrixVecMulAligned(float *, float *);
 int ilinkGetNumLocalPlayers(void);
 extern struct { int x0, x1, xc, width, hw, y0, y1, yc, height, hh; } window;
 
-extern DmaTagPtr *gfxtag;
 void matrixTransRotZXY(float *, float, float, float, float, float, float);
 void matrixTransRotY(float *, float, float, float, float);
 void sceVu0MulMatrix(float *, float *, float *);

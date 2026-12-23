@@ -5,12 +5,9 @@
 int particleGetNum(int n);
 #include "../../include/rnd.h"
 #include "../../include/timer.h"
-
+#include "../../include/trig.h"
 
 void preloadAddTexName(char *name, int flag);
-
-
-
 
 float particleGetScale(void);
 int ilinkGetNumLocalPlayers(void);
@@ -66,8 +63,6 @@ void particlePreload(void) {
         preloadAddTexName(particletextures[i].name, 0);
     }
 }
-extern PRTex prtextures[] __asm__("particletextures");
-
 
 PRTexName *preloadGetTexName(char *name);
 void *memset(void *s, int c, unsigned int n);
@@ -215,7 +210,6 @@ void particledebug(void) {
 #ifdef VERSION_US_1_1
 void exit(int status);
 #endif
-
 
 /**
  * Allocates a particle group of a type.
@@ -449,7 +443,6 @@ PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir)
         pos[2] + ((dir[2] + 1.0f) * 3.0f - 1.5f) * 0.4f + 1.0f);
     return (PGroup *)g;
 }
-
 
 void enemyAddToExplosionList(float *pos, ExplosionGroup *group);
 
@@ -706,8 +699,6 @@ PGroup *particleNewTracer(int a, float *pos, float *vec, int d)
 }
 __asm__(".include \"asm/data/fx/particle.c.0/lit4.0038_0050.s\"");
 
-
-
 /**
  * Creates a trail group that follows a moving point.
  *
@@ -878,7 +869,6 @@ void glassSetQuad(float matrix[][16], GlassQuads *xyz, GlassQuads *st, GlassData
                   float *p, float *q, float *r, float *s, float *hit, float *dir,
                   float *offset, int delay, int flags, float speed);
 
-extern float g_SinTable[];
 double atan2(double, double);
 
 #ifdef VERSION_US_1_1
@@ -1189,9 +1179,6 @@ END_PARTICLE_SLOTS;
 void particleManualTick(void *group) {
 }
 
-
-
-
 #ifdef VERSION_EU
 #define BURST_STEP(value) ((value) * updateframesf * 1.2f)
 #else
@@ -1465,15 +1452,11 @@ void particleTick(void)
 #undef MOVE_PARTICLE
 #undef PARTICLE_FPS
 extern struct { int x0, x1, xc, w, hw, y0, y1, yc, h, hh; } window;
-extern float g_SinTable[];
 void dlSelectTextureKick(int texture);
 int dlSetDitherMatrix(int mode);
 void matrixVec3Mul4Aligned(float *m, float *in, float *out);
 
-extern DmaTagPtr *gfxtag;
 void *memdbAlloc(int);
-
-
 
 #define PARTICLE_WORD(reg, value) { \
     register unsigned int word __asm__(reg) = (value); \
@@ -3553,11 +3536,9 @@ void particleRender(int w, int h, unsigned int colour, float *a, float *b, float
 }
 
 extern struct { int pad; GlassTexSlot *tex; } *thistexbuf;
-extern int vif_load_mmtx[4], vif_entry_loadm[4], startucode[][8];
 /* The splitter suffixes the two repeated VIF names in this packet table. */
 __asm__(".set vif_load_mmtx,vif_entry_pass-32\n"
         ".set vif_entry_loadm,vif_entry_pass-16\n");
-extern unsigned int ucode_loadgif[], ucode_loadxyzw[], ucode_loadst[], ucode_loadrgba[];
 void sceVu0MulMatrix(float *, float *, float *);
 
 /**
@@ -3814,7 +3795,6 @@ void particleGfx(void)
 #undef PARTICLE_BLEND
 
 /* The distance sentinel follows the group pointer in small data. */
-extern float explosionMaxDistance[] __asm__("pgroups+4");
 
 #define EXPLOSION_COLOUR(g) ((unsigned int)explosiondefs[((TickGroup *)(g))->data.explosion.kind].colour)
 
@@ -3956,5 +3936,3 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
     return 0;
 }
 #undef EXPLOSION_COLOUR
-
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

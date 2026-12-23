@@ -37,4 +37,23 @@ extern int tests;
 extern int totalcycles;
 extern int totaltests;
 
+extern ObPlayer *players;
+extern float theta[][3];
+extern float phi[][3];
+extern float frontambient;
+extern int ucode_loadgif[6];
+extern int ucode_loadxyzw[6];
+extern int ucode_loadst[6];
+extern int ucode_loadrgba[6];
+extern int ucode_loadnorm[6];
+extern int ucode_loadbind[6];
+extern ObDmaTag *gfxtag;
+extern ObTextureBuffer *thistexbuf;
+extern int startucode[6][8];
+extern ObSkeleton skeletons[];
+extern int *ogCurPlayer __asm__("currentplayer");
+extern void obPrecalcGfxDataCall(ObModel *ob) __asm__("obPrecalcGfxData");
+extern void partSetTextureOffset2(ObTex *t, int off) __asm__("partSetTextureOffset");
+extern void getBoneMatrixNumCall(ObModel *model, ObBones *bones) __asm__("getBoneMatrixNum");
+extern void normalizeDirection(float *dst, const float *src) __asm__("v3NormalizeFaster");
 #endif

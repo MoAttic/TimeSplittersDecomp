@@ -6,12 +6,7 @@
 #include "../../include/game.h"
 #include "../../include/lv.h"
 #include "../../include/timer.h"
-
-
-
-
-
-extern float g_SinTable[2048];
+#include "../../include/trig.h"
 
 void preloadAddTexName(char *name, int flag);
 void matrixScaleSet(float *mtx, float sx, float sy, float sz);
@@ -149,12 +144,6 @@ void specialEnd(void) {
     }
 }
 
-
-
-
-
-
-extern int curgameparms[];
 SpecialProp *propNew(int id, float x, float y, float z, float angle);
 void allocateOverridePointers(SpecialProp *p);
 void nullOverridePointers(SpecialProp *p);
@@ -459,11 +448,7 @@ void specialPropDelete(SpecialProp *p) {
     propDelete(p);
 }
 
-
 float sqrtf(float value);
-
-extern const WaterParameters waterPeriodTable, waterSpeedTable, waterAmplitudeTable, waterReductionTable;
-
 
 /**
  * Prepares the water wave parameters for one water kind and fills the per vertex wave reduction
@@ -628,7 +613,6 @@ void vtxlistWaterst(const float source[][4], float destination[][4], int count) 
 }
 __asm__(".purgem nop");
 
-
 SpecialProp *propNew(int id, float x, float y, float z, float angle);
 void allocateOverridePointers(SpecialProp *p);
 WaterPreloadTexture *preloadGetTexName(const char *name);
@@ -759,8 +743,6 @@ void streamersPropTick(SpecialProp *p) {
     }
 }
 __asm__(".include \"asm/data/prop/special.c.0/lit4.0038_0054.s\"");
-
-
 
 /* The compatibility pass adds a delay after mfc1 that these casts do not need. */
 __asm__(".macro nop\n.endm");
@@ -929,8 +911,6 @@ void mallfan2PropTick(SpecialProp *p) {
 }
  /* specialLiterals + 0x50 */
 
-
-
 void getHoursMinutesSeconds(int *hours, int *minutes, int *seconds);
 void matrixRotZ(float *mtx, float radians);
 int soundStartRange(int sound, float *pos, int range, float dist);
@@ -999,8 +979,6 @@ static void mallclockPropTick(SpecialProp *p) {
         soundStartRange(30, &p->x, 0, 8.0f);
     }
 }
-
-
 
 float sqrtf(float value);
 float acosf(float value);
@@ -1137,8 +1115,6 @@ void gongDamage(SpecialProp *p, float damage, void *source, const float *pos,
     soundStart(14, &p->x);
 }
 
-
-
 /**
  * Pushes the banner swing when it is hit. The push reverses when the banner faces the other way.
  *
@@ -1251,8 +1227,6 @@ void pubsignPropTick(SpecialProp *p) {
     matrixRotX(p->ob->mtx + 16, ((float *)p->data)[2] * pubSignPi / 180.0f);
 }
 
-
-
 /**
  * Swings the boat sign with its damping and rotates it around x.
  *
@@ -1287,7 +1261,6 @@ void gongPropTick(SpecialProp *p) {
     matrixRotX(p->ob->mtx + 16, data[2] * gongPi / 180.0f);
 }
 
-
 /**
  * Swings the banner under wind and rotates it. Wind pushes the other way when the banner faces
  * back.
@@ -1320,7 +1293,6 @@ void bannerPropTick(SpecialProp *p) {
     }
     matrixRotX(p->ob->mtx, ((float *)p->data)[2] * bannerPi / 180.0f);
 }
-
 
 void weatherGetWindAtPosition(float *position, int room, float wind[3]);
 void matrixRotZXY(float *matrix, float x, float y, float z);
@@ -1362,7 +1334,6 @@ void lanternPropTick(SpecialProp *p) {
     matrixRotZXY(p->ob->mtx, angles[2] * lanternPi / 180.0f, 0.0f,
             angles[4] * lanternPi / 180.0f);
 }
-
 
 /**
  * Swings the chandelier on two axes under wind and applies the angles to its matrix.
@@ -1480,10 +1451,6 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set electricityAmplitude, motionLiterals + 0xa0\n"
         ".set electricityLife, motionLiterals + 0xa4\n"
         ".popsection");
-
-
-
-
 
 int newrnd(void);
 
@@ -1607,15 +1574,6 @@ void electricityPropTick(SpecialProp *p) {
 }
 __asm__(".purgem madd\n.purgem electricityRegister");
 
-
-
-
-
-
-
-
-
-
 /* The compatibility pass adds a delay after mfc1 that these R5900 casts do not need. */
 __asm__(".macro nop\n.endm");
 
@@ -1630,7 +1588,6 @@ void outerwheelsPropTick(SpecialProp *p) {
     int index = (int)(phase + 0.5f) & 2047;
     p->y = base + g_SinTable[index] * outerWheelAmplitude;
 }
-
 
 /**
  * Bobs the inner wheel on a sine wave with the phase set by its height and the direction set by
@@ -1752,7 +1709,6 @@ void bigshipPropTick(SpecialProp *p) {
 }
 __asm__(".purgem nop");
 
-
 /* Preserve the R5900 square root and the cast schedule. */
 __asm__(".macro sqrt.s destination, source\n.word 0,0,0x460c01c4\n.endm\n"
         ".macro nop\n.endm");
@@ -1834,7 +1790,6 @@ void greenthingPropTick(SpecialProp *p) {
     }
 }
 __asm__(".purgem nop\n.purgem sqrt.s");
-
 
 /* specialPropTick dispatches the two waterfall modes, 0 and 1. */
 /**
@@ -1927,10 +1882,6 @@ scroll:
     }
 }
 
-
-
-
-extern HologramChr *chrinfo;
 float sqrtf(float value);
 
 __asm__(".macro sqrt.s destination, source\n.word 0x460c0004\n.endm");
@@ -2196,7 +2147,6 @@ void blastspawnPropTick(SpecialProp *p) {
         matrixScaleSet(p->ob->mtx + i * 16, d[12], d[11], d[12]);
     }
 }
-
 
 /**
  * Scales every ring part with a fixed width and spawn height and spins the ring on y.

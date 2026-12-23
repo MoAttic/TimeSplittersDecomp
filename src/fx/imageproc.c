@@ -5,27 +5,14 @@
 #include "../../include/libm_math.h"
 #include "../../include/lv.h"
 
-
-extern int memdbAlloc(int size);
-extern void dlSetBlend(int mode);
-extern void dlSetDitherMatrix(int mode);
-extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col);
-extern void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
-
-extern DmaTag *gfxtag;
-
-extern ImageRect window;
-extern int *currentplayer;
-
-
+#include "../../include/dl.h"
+#include "../../include/memdb.h"
 
 int ipdefocus[4] __attribute__((section(".data"))) = {0};
 int ipinvert[4] __attribute__((section(".data"))) = {0};
 int ipblur[4] __attribute__((section(".data"))) = {0};
 int ipfisheye[4] __attribute__((section(".data"))) = {0};
 int ipviewzb[4] __attribute__((section(".data"))) = {0};
-
-
 
 /**
  * Points texture state at a screen buffer page so it can be sampled.
@@ -224,7 +211,7 @@ void ipFishEye(float p1, float p2)
 
 int ipIsFisheyeOn(void)
 {
-	return ipfisheye[*currentplayer];
+	return ipfisheye[*ipCurrentPlayer];
 }
 
 void ipTick(void)
@@ -241,20 +228,19 @@ void ipTick(void)
 
 void ipGfx(void)
 {
-    if (ipdefocus[*currentplayer])
+    if (ipdefocus[*ipCurrentPlayer])
         ipDefocus();
-    if (ipinvert[*currentplayer])
+    if (ipinvert[*ipCurrentPlayer])
         ipInvertScreen();
-    if (ipblur[*currentplayer])
-        ipMotionBlur((unsigned char)ipblur[*currentplayer]);
-    if (ipfisheye[*currentplayer]) {
+    if (ipblur[*ipCurrentPlayer])
+        ipMotionBlur((unsigned char)ipblur[*ipCurrentPlayer]);
+    if (ipfisheye[*ipCurrentPlayer]) {
         float a, b;
         __asm__("" : : : "$16");
         a = sinf(gameframe * 3.14159265f / 180.0f);
         b = sinf(gameframe * 0.5f * 3.14159265f / 180.0f);
         ipFishEye(a, fabs(b));
     }
-    if (ipviewzb[*currentplayer])
+    if (ipviewzb[*ipCurrentPlayer])
         ipViewZB();
 }
-__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");
