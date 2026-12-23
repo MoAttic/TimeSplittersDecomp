@@ -1884,7 +1884,6 @@ int sceCdStream(unsigned int start, unsigned int size, void *buf, int cmd, struc
 	}
 	return result;
 }
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/eecdvd.c.0/data.s\"");
 __asm__(".section .rodata\n.align 3\n.previous");
 #ifdef VERSION_EU

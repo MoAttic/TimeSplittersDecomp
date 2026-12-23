@@ -90,5 +90,4 @@ float scalbnf(float x, int n)
 	return factor;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libm/common/sf_scalbn.c.0/rodata.s\"");

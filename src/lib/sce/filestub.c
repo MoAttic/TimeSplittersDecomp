@@ -396,6 +396,5 @@ int sceIoctl(int fd, int command, int *result)
 	return _rcv_data[0];
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/filestub.c.0/data.s\"");
 __asm__(".include \"asm/data/lib/sce/filestub.c.0/bss.s\"");

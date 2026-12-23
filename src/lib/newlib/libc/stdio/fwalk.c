@@ -1,7 +1,6 @@
 #include "../../../../../include/fwalk_layout.h"
 #include "../../../../../include/fwalk.h"
 
-
 int _fwalk(struct FwalkReent *ptr, int (*function)(FwalkFILE *))
 {
 	FwalkFILE *fp;
@@ -16,4 +15,3 @@ int _fwalk(struct FwalkReent *ptr, int (*function)(FwalkFILE *))
 }
 
 /* The program leaves four bytes after the code of this unit. */
-__asm__(".text\n.word 0");

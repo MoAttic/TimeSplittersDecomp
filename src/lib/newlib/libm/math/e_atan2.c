@@ -161,5 +161,3 @@ nan:
 		return result - delta;
 	}
 }
-
-__asm__(".text\n.align 3");

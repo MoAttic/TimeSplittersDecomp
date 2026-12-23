@@ -327,7 +327,6 @@ void sceScfGetLocalTimefromRTC(struct clock_data *clock)
 	AdjustTime(clock, minutes);
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/libscf.c.0/data.s\"");
 __asm__(".pushsection .rodata\nscfStrings:\n.popsection");
 __asm__(".include \"asm/data/lib/sce/libscf.c.0/rodata.s\"");

@@ -32,5 +32,4 @@ float cosf(float x)
 	}
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libm/math/sf_cos.c.0/rodata.s\"");

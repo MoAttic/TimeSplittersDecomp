@@ -246,7 +246,6 @@ int sceSdRemote(int wait, ...)
 	__asm__("lw %0,%%lo(sbuff)(%1)" : "=r"(result) : "r"(saved) : "memory");
 	return result;
 }
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/sdr_main.c.0/data.s\"");
 #ifdef VERSION_EU
 __asm__(".include \"asm/data/lib/sce/sdr_main.c.0/rodata.s\"");

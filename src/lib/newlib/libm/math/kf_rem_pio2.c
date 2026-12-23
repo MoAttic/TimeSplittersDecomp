@@ -157,5 +157,4 @@ recompute:
 	return n & 7;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libm/math/kf_rem_pio2.c.0/rodata.s\"");

@@ -1,12 +1,6 @@
 #include "../../../include/dp_bit.h"
 #include "../../../include/fp_bit.h"
 
-
-
-
-
-
-
 extern double __pack_d(parts *value);
 extern void __unpack_d(const double *value, parts *out);
 #if defined(VERSION_US_2_0)
@@ -549,5 +543,3 @@ float dptofp(double x)
 		fraction |= 1;
 	return __make_fp(a.category, a.sign, a.exponent, fraction);
 }
-
-__asm__(".text\n.align 3");

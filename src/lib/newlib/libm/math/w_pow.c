@@ -102,5 +102,3 @@ exception:
 normal:
 	return result;
 }
-
-__asm__(".text\n.align 3");

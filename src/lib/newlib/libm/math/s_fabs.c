@@ -31,5 +31,3 @@ double fabs(double x)
 	result.bits = combined;
 	return result.value;
 }
-
-__asm__(".text\n.align 3");

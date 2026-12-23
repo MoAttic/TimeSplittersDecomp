@@ -84,5 +84,3 @@ float atanf(float x)
 	z = high[id] - ((x * (odd + even) - low[id]) - x);
 	return word < 0 ? -z : z;
 }
-
-__asm__(".text\n.align 3");

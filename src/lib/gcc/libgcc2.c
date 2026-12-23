@@ -260,7 +260,6 @@ long long __divdi3(long long dividend, long long divisor)
 	__asm__("" : "+r"(q));
 	return q;
 }
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_3
@@ -290,7 +289,6 @@ unsigned long long __fixunsdfdi(double value)
 	return result;
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_5
@@ -547,7 +545,6 @@ long long __moddi3(long long dividend, long long divisor)
 		return value;
 	}
 }
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_7
@@ -687,7 +684,6 @@ wide __udivdi3(wide x, wide y)
 {
 	return divide(x, y);
 }
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_8
@@ -872,7 +868,6 @@ wide __umoddi3(wide x, wide y)
 	divide(x, y, frame);
 	return frame[0];
 }
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_9
@@ -905,7 +900,4 @@ long long __fixdfdi(double value)
 		return -__fixunsdfdi(-value);
 	return __fixunsdfdi(value);
 }
-
-/* Linker padding at the end of .text. */
-__asm__(".text\n.space 8");
 #endif

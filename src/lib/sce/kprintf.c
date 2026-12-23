@@ -509,7 +509,6 @@ test:
 #undef PRINT_DIGITS
 #undef NUMBER
 #undef NEXT
-__asm__(".pushsection .rodata\n.balign 8\n.popsection");
 
 int kprintf(const char *fmt, ...)
 {
@@ -527,6 +526,5 @@ int scePrintf(const char *fmt, ...)
 	return result;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/kprintf.c.0/data.s\"");
 __asm__(".include \"asm/data/lib/sce/kprintf.c.0/bss.s\"");

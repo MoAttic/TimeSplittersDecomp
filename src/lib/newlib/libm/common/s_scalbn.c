@@ -121,5 +121,3 @@ double scalbn(double x, int n)
 	__asm__(".align 2" : "+r"(sign) : "r"(arg));
 	return arg * sign;
 }
-
-__asm__(".text\n.align 3");

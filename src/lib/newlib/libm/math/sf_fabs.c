@@ -11,5 +11,3 @@ float fabsf(float x)
 	a.word = a.word & 0x7fffffff;
 	return a.value;
 }
-
-__asm__(".text\n.align 3");

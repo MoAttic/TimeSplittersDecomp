@@ -1,6 +1,5 @@
 #include "../../../../../include/mprec_layout.h"
 
-
 extern void *_calloc_r(struct MprecReent *r, unsigned int n, unsigned int size);
 extern const double __mprec_tens[];
 
@@ -529,5 +528,4 @@ double _mprec_log10(int n)
 	return result;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libc/stdlib/mprec.c.0/rodata.s\"");

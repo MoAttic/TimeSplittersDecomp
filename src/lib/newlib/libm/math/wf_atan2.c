@@ -35,6 +35,3 @@ float atan2f(float y, float x)
 	}
 	return result;
 }
-
-__asm__(".text\n.align 3");
-__asm__(".section .rodata\n.align 3\n.previous");

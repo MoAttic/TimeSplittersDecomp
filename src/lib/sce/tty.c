@@ -281,5 +281,4 @@ int sceTtyInit(void)
 	info->queue = QueueInit(256);
 	return 1;
 }
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/tty.c.0/rodata.s\"");

@@ -565,7 +565,6 @@ int scePadGetModVersion(void)
 	return buffer[3];
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/libpad.c.0/data.s\"");
 __asm__(".include \"asm/data/lib/sce/libpad.c.0/rodata.00d0_0100.s\"");
 __asm__(".include \"asm/data/lib/sce/libpad.c.0/bss.s\"");

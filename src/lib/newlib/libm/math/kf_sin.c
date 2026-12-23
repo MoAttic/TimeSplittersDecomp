@@ -30,5 +30,4 @@ float __kernel_sinf(float x, float tail, int reduced)
 	return x - ((z * (0.5f * tail - v * r) - tail) - v * S1);
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libm/math/kf_sin.c.0/rodata.s\"");

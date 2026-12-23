@@ -89,5 +89,4 @@ float __kernel_cosf(float x, float tail)
 	return (1.0f - q) - (half - (z * r - x * tail));
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libm/math/kf_cos.c.0/rodata.s\"");

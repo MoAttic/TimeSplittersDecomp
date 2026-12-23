@@ -57,5 +57,3 @@ long strtol(const char *s, char **end, int base)
 {
 	return _strtol_r(_impure_ptr, s, end, base);
 }
-
-__asm__(".text\n.align 3");

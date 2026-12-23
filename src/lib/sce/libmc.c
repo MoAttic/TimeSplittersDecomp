@@ -638,7 +638,6 @@ int sceMcGetEntSpace(int port, int slot, const char *path)
 	return sendCommand(18, &sifParamFname, sizeof(sifParamFname));
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/libmc.c.0/data.s\"");
 #ifndef VERSION_US_1_1
 __asm__(".include \"asm/data/lib/sce/libmc.c.0/rodata.s\"");

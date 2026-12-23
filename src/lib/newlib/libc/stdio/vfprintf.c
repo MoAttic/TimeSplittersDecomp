@@ -4,7 +4,6 @@ struct VfprintfReent;
 #include "../../../../../include/locale.h"
 #include "../../../../../include/vfprintf.h"
 
-
 extern struct VfprintfReent *_impure_ptr __attribute__((section(".data")));
 extern void __sinit(struct VfprintfReent *r);
 extern int fflush(VfprintfFILE *fp);
@@ -823,6 +822,3 @@ int exponent(char *start, int value, int marker)
 	return p - start;
 }
 #endif
-
-__asm__(".text\n.align 3");
-__asm__(".section .rodata\n.align 4\n.text");

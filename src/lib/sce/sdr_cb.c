@@ -116,6 +116,5 @@ void *_sdrCB(int function, void *data, int size)
 const char sdCallbackMessage[40] __attribute__((aligned(8))) = "sceCdCbfunc= %d sceCdCbfunc_num= %d\n";
 #endif
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/sdr_cb.c.0/data.s\"");
 __asm__(".include \"asm/data/lib/sce/sdr_cb.c.0/bss.s\"");

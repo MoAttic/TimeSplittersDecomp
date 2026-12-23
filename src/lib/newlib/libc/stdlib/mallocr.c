@@ -321,7 +321,6 @@ use_top:
 	return chunk2mem(victim);
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_1
@@ -465,7 +464,6 @@ unchanged:
 	return 1;
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_2
@@ -507,7 +505,6 @@ void *_calloc_r(struct _reent *r, unsigned int count, unsigned int size)
 	return block;
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_3
@@ -683,7 +680,5 @@ split_flags:
 	__malloc_unlock(r);
 	return payload;
 }
-
-__asm__(".text\n.align 3");
 
 #endif

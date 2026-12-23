@@ -21,5 +21,3 @@ int isnanf(float x)
 	__asm__("" : "+r"(magnitude));
 	return magnitude >> 31;
 }
-
-__asm__(".text\n.align 3");

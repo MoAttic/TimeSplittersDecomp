@@ -48,7 +48,6 @@ unsigned int *sceGifPkTerminate(struct packet *packet)
 	return p;
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_3
@@ -57,7 +56,6 @@ unsigned int sceGifPkSize(struct packet *packet)
 	return ((unsigned int)packet->cursor - (unsigned int)packet->start) >> 4;
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_4
@@ -71,9 +69,7 @@ void sceGifPkAddGsData(struct packet *packet, long long data)
 }
 
 #ifdef VERSION_EU
-__asm__(".text\n.space 24");
 #endif
 #ifdef VERSION_US_1_1
-__asm__(".text\n.space 32");
 #endif
 #endif

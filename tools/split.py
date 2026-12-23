@@ -448,6 +448,7 @@ class Splitter:
             for a, path, ob, name in items:
                 script.append("    . = 0x%x;" % (a - first))
                 script.append("    build/%s/obj/%s.%d.o(%s)" % (self.version, path, ob, name))
+            script.append("    . = 0x%x;" % self.elf.section(sec).size)
             script.append("  }")
         script.append("  /DISCARD/ : { *(.reginfo) *(.MIPS.abiflags) *(.gnu.attributes) *(.mdebug*) *(.pdr) *(.comment) *(.note*) }")
         script.append("}")

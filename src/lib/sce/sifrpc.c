@@ -783,6 +783,5 @@ void sceSifRpcLoop(struct queue *queue)
 	}
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/sifrpc.c.0/data.s\"");
 __asm__(".include \"asm/data/lib/sce/sifrpc.c.0/bss.s\"");

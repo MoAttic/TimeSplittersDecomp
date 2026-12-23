@@ -90,5 +90,3 @@ int kputs(const char *str)
 	args[0] = (int)str;
 	return Deci2Call(16, args);
 }
-
-__asm__(".text\n.align 3");

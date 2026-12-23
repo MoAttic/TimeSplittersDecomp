@@ -120,5 +120,3 @@ error:
 	fp->flags |= 0x40;
 	return -1;
 }
-
-__asm__(".text\n.align 3");

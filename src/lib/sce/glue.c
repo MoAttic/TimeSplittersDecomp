@@ -186,5 +186,4 @@ void get_mem_info(struct mem_info *info)
 	info->reserved = 0;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/glue.c.0/data.s\"");

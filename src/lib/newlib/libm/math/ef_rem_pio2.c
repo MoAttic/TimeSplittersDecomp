@@ -155,5 +155,4 @@ int __ieee754_rem_pio2f(float x, float *out)
 	return n;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libm/math/ef_rem_pio2.c.0/rodata.s\"");

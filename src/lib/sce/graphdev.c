@@ -62,7 +62,6 @@ struct gs_params *sceGsGetGParam(void)
 	return &params;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/graphdev.c.0/data.s\"");
 #ifdef VERSION_US_2_0
 __asm__(".pushsection .rodata\n.globl gsSyncMessages\ngsSyncMessages:\n.popsection");
@@ -97,7 +96,6 @@ void sceGsResetPath(void)
 	*gif = 1;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/graphdev.c.1/data.s\"");
 #endif
 
@@ -325,7 +323,6 @@ void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_h
 	}
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_3
@@ -344,7 +341,6 @@ int sceGsSwapDBuff(char *buffers, int frame)
 	return result;
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_4
@@ -366,7 +362,6 @@ int sceGsSyncV(void)
 	return 1;
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_5
@@ -477,7 +472,6 @@ int sceGsSyncPath(int mode)
 	return flags;
 }
 
-__asm__(".text\n.align 3");
 #ifndef VERSION_US_2_0
 __asm__(".pushsection .rodata\ngsSyncMessages:\n.popsection");
 __asm__(".include \"asm/data/lib/sce/graphdev.c.5/rodata.s\"");
@@ -661,7 +655,6 @@ int sceGsSetDefLoadImage(gs_word *arg_env, short arg_base, short arg_stride, sho
 	__asm__ volatile("sync" ::: "memory");
 	return 6;
 }
-__asm__(".text\n.align 3");
 #ifndef VERSION_US_2_0
 __asm__(".pushsection .rodata\n.align 3\n.globl displayError\ndisplayError:\n"
 	".asciz \"sceGsDefDispEnv:Not support displaymode for %d!!\\n\"\n.align 3\n.popsection");
@@ -678,7 +671,6 @@ int sceGsPutIMR(int mask)
 	return previous;
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_8
@@ -711,7 +703,6 @@ int sceGsGetIMR(void)
 	return mask;
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_10
@@ -880,7 +871,6 @@ void sceGsPutDispEnv(const unsigned long long *env)
 	}
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_12
@@ -901,7 +891,6 @@ short sceGszbufaddr(short format, short width, short height)
 	return cols * rows * 2;
 }
 
-__asm__(".text\n.align 3");
 #endif
 
 #ifdef OBJECT_13
@@ -939,8 +928,6 @@ int sceGsSetDefDrawEnv(gs_word *env, short format, short width, short height, sh
 	return 8;
 }
 
-__asm__(".text\n.align 3");
-
 #endif
 
 #ifdef OBJECT_14
@@ -973,8 +960,6 @@ int sceGsSetDefClear(gs_word *env, short test, short x, short y, short w, short 
 	return 6;
 }
 
-__asm__(".text\n.align 3");
-
 #endif
 
 #ifdef OBJECT_15
@@ -1004,5 +989,4 @@ int sceGsPutDrawEnv(const unsigned long long *env)
 	return 0;
 }
 
-__asm__(".text\n.align 3");
 #endif

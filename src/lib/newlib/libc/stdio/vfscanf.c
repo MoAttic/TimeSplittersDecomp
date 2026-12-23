@@ -728,6 +728,3 @@ next:
 		}
 	}
 }
-
-__asm__(".text\n.align 3");
-__asm__(".section .rodata\n.align 4\n.text");

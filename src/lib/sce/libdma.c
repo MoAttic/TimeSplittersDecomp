@@ -333,6 +333,4 @@ int sceDmaCallback(void)
 	return 0;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/sce/libdma.c.0/data.s\"");
-__asm__(".section .rodata\n.align 3\n.previous");

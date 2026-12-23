@@ -116,5 +116,4 @@ float __kernel_tanf(float x, float tail, int mode)
 	}
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libm/math/kf_tan.c.0/rodata.s\"");

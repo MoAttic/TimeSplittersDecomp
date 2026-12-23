@@ -23,4 +23,3 @@ int vsprintf(char *str, const char *fmt, va_list ap)
 }
 
 /* The program pads the end of the unit to eight bytes. */
-__asm__(".text\n.align 3");

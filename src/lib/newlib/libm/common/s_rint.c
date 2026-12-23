@@ -144,5 +144,3 @@ double rint(double x)
 	rounded = bias + arg;
 	return rounded - bias;
 }
-
-__asm__(".text\n.align 3");

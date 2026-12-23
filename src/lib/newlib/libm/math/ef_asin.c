@@ -84,5 +84,4 @@ float __ieee754_asinf(float x)
 	return -t;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libm/math/ef_asin.c.0/rodata.s\"");

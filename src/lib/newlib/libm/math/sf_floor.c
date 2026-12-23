@@ -48,5 +48,3 @@ integral:
 	__asm__("mtc1 %1,%0" : "=f"(result) : "r"(word));
 	return result;
 }
-
-__asm__(".text\n.align 3");

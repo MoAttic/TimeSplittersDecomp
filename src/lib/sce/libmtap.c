@@ -112,6 +112,5 @@ int sceMtapChangeSlot(int port, int slot)
 	return sif_buffer[2];
 }
 
-__asm__(".section .rodata\n.align 3");
 __asm__(".include \"asm/data/lib/sce/libmtap.c.0/data.s\"");
 __asm__(".include \"asm/data/lib/sce/libmtap.c.0/bss.s\"");

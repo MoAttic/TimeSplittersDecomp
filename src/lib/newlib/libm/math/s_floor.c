@@ -95,5 +95,3 @@ double floor(double x)
 	__asm__("" : "+r"(arg));
 	return arg;
 }
-
-__asm__(".text\n.align 3");

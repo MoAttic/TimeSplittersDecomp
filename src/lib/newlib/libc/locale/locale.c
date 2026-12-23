@@ -41,7 +41,6 @@ struct lconv *localeconv(void)
 	return _localeconv_r(_impure_ptr);
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libc/locale/locale.c.0/data.s\"");
 __asm__(".include \"asm/data/lib/newlib/libc/locale/locale.c.0/rodata.s\"");
 #ifdef VERSION_US_2_0

@@ -110,5 +110,3 @@ int __sigtramp(int number)
 {
 	return __sigtramp_r(_impure_ptr, number);
 }
-
-__asm__(".text\n.align 3");

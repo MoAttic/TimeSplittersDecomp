@@ -116,5 +116,3 @@ nan:
 	}
 	}
 }
-
-__asm__(".text\n.align 3");

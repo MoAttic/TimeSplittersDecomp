@@ -54,5 +54,3 @@ void iInvalidDCache(void *start, void *end)
 {
 	_sceIDC((unsigned int)start & ~63U, (unsigned int)end & ~63U);
 }
-
-__asm__(".text\n.align 3");

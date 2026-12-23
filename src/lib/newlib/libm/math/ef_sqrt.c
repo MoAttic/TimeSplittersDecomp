@@ -102,5 +102,4 @@ positive:
 	return bits.value;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libm/math/ef_sqrt.c.0/rodata.s\"");

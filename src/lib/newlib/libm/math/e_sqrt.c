@@ -48,7 +48,6 @@ double __ieee754_sqrt(double input)
 	exponent = high >> 20;
 	if (!exponent) {
 		while (!high) {
-			__asm__(".align 3");
 			exponent -= 21;
 			high |= low >> 11;
 			low <<= 21;
@@ -178,5 +177,4 @@ double __ieee754_sqrt(double input)
 	return copy;
 }
 
-__asm__(".text\n.align 3");
 __asm__(".include \"asm/data/lib/newlib/libm/math/e_sqrt.c.0/rodata.s\"");
