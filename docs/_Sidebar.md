@@ -80,6 +80,7 @@
   - [mprec](include/mprec.md)
   - [mprec_layout](include/mprec_layout.md)
   - [music_layout](include/music_layout.md)
+  - [newlib_reent](include/newlib_reent.md)
   - [ob_layout](include/ob_layout.md)
   - [pad](include/pad.md)
   - [pad_layout](include/pad_layout.md)

@@ -1,9 +1,9 @@
 #include "../../../../../include/locale.h"
-struct _reent {
-	char reserved[48];
-	int category;
-	const char *locale;
-};
+/* The locale functions record the category and locale in the Newlib 1.8.2
+ * reentrancy structure, as _current_category and _current_locale.
+ * The whole structure is defined by newlib_reent.h, field by field
+ * as the Newlib 1.8.2 of the PS2 EE lays it out. */
+#include "../../../../../include/newlib_reent.h"
 struct lconv;
 
 
@@ -17,8 +17,8 @@ char *_setlocale_r(struct _reent *r, int category, const char *locale)
 	if (locale) {
 		if (strcmp(locale, c_locale) && strcmp(locale, empty))
 			return 0;
-		r->category = category;
-		r->locale = locale;
+		r->_current_category = category;
+		r->_current_locale = locale;
 	}
 	return c_locale;
 }

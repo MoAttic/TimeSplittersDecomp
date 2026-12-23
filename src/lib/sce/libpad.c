@@ -13,11 +13,11 @@ struct pad_frame {
 	unsigned char combination[4][4];
 	unsigned short modes[4];
 	int frame;
-	int reserved_word;
+	int find_retries;
 	int length;
 	unsigned char mode;
 	unsigned char id;
-	char reserved_mode[2];
+	unsigned char model, data_ready;
 	unsigned char mode_count;
 	unsigned char mode_index;
 	unsigned char actuator_count;
@@ -26,7 +26,7 @@ struct pad_frame {
 	unsigned char state;
 	unsigned char request;
 	unsigned char ready;
-	char reserved[13];
+	unsigned char task, stat70bit[6], stat70bit_last[6];
 };
 
 
@@ -134,7 +134,7 @@ int scePadPortOpen(int port, int slot, struct pad_frame *frames)
 		frame->frame = 0;
 		frame->state = 5;
 		frame->request = 2;
-		frame->reserved_mode[1] = 0;
+		frame->data_ready = 0;
 		memset(frame->data, 255, 32);
 		frame->length = 0;
 	}

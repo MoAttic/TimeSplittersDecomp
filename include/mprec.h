@@ -12,9 +12,7 @@ struct bigint {
 	unsigned int x[1];
 };
 
-struct _reent {
-	int errno;
-};
+#include "newlib_reent.h"
 
 struct MprecBigint;
 struct MprecReent;

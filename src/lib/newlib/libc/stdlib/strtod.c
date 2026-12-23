@@ -224,7 +224,7 @@ dig_done:
 		if (e1 &= ~15) {
 			if (e1 > DBL_MAX_10_EXP) {
 			ovfl:
-				ptr->errno = ERANGE;
+				ptr->_errno = ERANGE;
 				rv.d = __infinity;
 				if (bd0)
 					goto retfree;
@@ -275,7 +275,7 @@ dig_done:
 				if (!rv.d) {
 				undfl:
 					rv.d = 0.;
-					ptr->errno = ERANGE;
+					ptr->_errno = ERANGE;
 					if (bd0)
 						goto retfree;
 					goto ret;

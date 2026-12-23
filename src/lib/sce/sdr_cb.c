@@ -10,10 +10,10 @@ struct thread_params {
 	int size;
 	void *gpReg;
 	int priority;
-	int reserved[2];
-	int id;
+	int current_priority;
+	unsigned int attr;
+	unsigned int option;
 };
-
 #include "../../../include/sdr_main.h"
 
 int sceSdRemoteCallbackInit(int priority)
@@ -35,12 +35,12 @@ int sceSdRemoteCallbackInit(int priority)
 	params.size = 4096;
 	params.priority = priority;
 	params.gpReg = _gp;
-	params.id = CreateThread(&params);
-	if (StartThread(params.id, 0) < 0) {
+	params.option = CreateThread(&params);
+	if (StartThread(params.option, 0) < 0) {
 		printf(sdThreadError);
 		return -1;
 	}
-	return params.id;
+	return params.option;
 }
 
 #include "../../../include/sifrpc.h"

@@ -147,10 +147,10 @@ struct thread_params {
 	int size;
 	void *gpReg;
 	int priority;
-	int reserved[12];
+	int current_priority;
+	unsigned int attr;
+	unsigned int option;
 };
-
-
 int sceCdInitEeCB(int priority, void *stack, int size)
 {
 	int created = 1;

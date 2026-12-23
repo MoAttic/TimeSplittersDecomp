@@ -16,14 +16,6 @@ struct bigint
 
 No docblock yet.
 
-### struct _reent
-
-```c
-struct _reent
-```
-
-No docblock yet.
-
 ## Functions
 
 None.
@@ -32,6 +24,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [newlib_reent](newlib_reent.md)
 - Used By: none
 - Related Blobs: none

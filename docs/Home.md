@@ -82,9 +82,10 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [mm_types](include/mm_types.md): 4 types, 0 functions
 - [mmfile_layout](include/mmfile_layout.md): 9 types, 0 functions
 - [move_layout](include/move_layout.md): 6 types, 0 functions
-- [mprec](include/mprec.md): 2 types, 0 functions
+- [mprec](include/mprec.md): 1 type, 0 functions
 - [mprec_layout](include/mprec_layout.md): 2 types, 0 functions
 - [music_layout](include/music_layout.md): 1 type, 0 functions
+- [newlib_reent](include/newlib_reent.md): 8 types, 0 functions
 - [ob_layout](include/ob_layout.md): 56 types, 0 functions
 - [pad](include/pad.md): 1 type, 0 functions
 - [pad_layout](include/pad_layout.md): 5 types, 0 functions

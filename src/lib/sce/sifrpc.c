@@ -17,7 +17,7 @@ struct packet_pool {
 	int serial;
 	char *packets;
 	int count;
-	int reserved[2];
+	int pending_head, pending_tail;
 	char *free;
 	int free_count;
 	char *extra;
@@ -111,8 +111,8 @@ void sceSifInitRpc(int mode)
 	pool->packets = (char *)mask;
 	pool->free = free;
 	pool->count = count;
-	pool->reserved[0] = 0;
-	pool->reserved[1] = 0;
+	pool->pending_head = 0;
+	pool->pending_tail = 0;
 	pool->free_count = count;
 	pool->next = 0;
 	sceSifAddCmdHandler(cmd | 8, (void (*)(void *, void *))_request_end, (void *)pool);

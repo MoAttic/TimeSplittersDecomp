@@ -2,11 +2,11 @@
 #include "../../../../../include/libc_reent.h"
 typedef void (*handler)(int);
 
-struct _reent {
-	int error;
-	char reserved[464];
-	handler *handlers;
-};
+/* The signal functions keep their handler table in the Newlib 1.8.2 reentrancy
+ * structure, as _sig_func, and report a bad signal number through _errno.
+ * The whole structure is defined by newlib_reent.h, field by field
+ * as the Newlib 1.8.2 of the PS2 EE lays it out. */
+#include "../../../../../include/newlib_reent.h"
 
 #include "../../../../../include/mallocr.h"
 
@@ -14,12 +14,12 @@ int _init_signal_r(struct _reent *r)
 {
 	int i;
 
-	if (!r->handlers) {
-		r->handlers = _malloc_r(r, 32 * sizeof(handler));
-		if (!r->handlers)
+	if (!r->_sig_func) {
+		r->_sig_func = _malloc_r(r, 32 * sizeof(handler));
+		if (!r->_sig_func)
 			return -1;
 		for (i = 31; i >= 0; i--)
-			r->handlers[i] = 0;
+			r->_sig_func[i] = 0;
 	}
 	return 0;
 }
@@ -29,13 +29,13 @@ handler _signal_r(struct _reent *r, int number, handler action)
 	handler old;
 
 	if ((unsigned int)number >= 32) {
-		r->error = 22;
+		r->_errno = 22;
 		return (handler)-1;
 	}
-	if (!r->handlers && _init_signal_r(r))
+	if (!r->_sig_func && _init_signal_r(r))
 		return (handler)-1;
-	old = r->handlers[number];
-	r->handlers[number] = action;
+	old = r->_sig_func[number];
+	r->_sig_func[number] = action;
 	return old;
 }
 
@@ -45,23 +45,23 @@ int _raise_r(struct _reent *r, int number)
 	int result = 0;
 
 	if ((unsigned int)number >= 32) {
-		r->error = 22;
+		r->_errno = 22;
 		return -1;
 	}
-	if (!r->handlers && _init_signal_r(r))
+	if (!r->_sig_func && _init_signal_r(r))
 		return -1;
-	switch ((int)r->handlers[number]) {
+	switch ((int)r->_sig_func[number]) {
 	case 0:
 		return _kill_r(r, _getpid_r(r), number);
 	case 1:
 		break;
 	case -1:
-		r->error = 22;
+		r->_errno = 22;
 		result = 1;
 		break;
 	default:
-		action = r->handlers[number];
-		r->handlers[number] = 0;
+		action = r->_sig_func[number];
+		r->_sig_func[number] = 0;
 		action(number);
 	}
 	return result;
@@ -73,9 +73,9 @@ int __sigtramp_r(struct _reent *r, int number)
 
 	if ((unsigned int)number >= 32)
 		return -1;
-	if (!r->handlers && _init_signal_r(r))
+	if (!r->_sig_func && _init_signal_r(r))
 		return -1;
-	switch ((int)r->handlers[number]) {
+	switch ((int)r->_sig_func[number]) {
 	case 0:
 		return 1;
 	case -1:
@@ -83,8 +83,8 @@ int __sigtramp_r(struct _reent *r, int number)
 	case 1:
 		return 3;
 	default:
-		action = r->handlers[number];
-		r->handlers[number] = 0;
+		action = r->_sig_func[number];
+		r->_sig_func[number] = 0;
 		action(number);
 		return 0;
 	}

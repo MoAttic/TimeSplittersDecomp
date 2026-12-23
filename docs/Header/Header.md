@@ -976,7 +976,6 @@ Page: [move_layout](../include/move_layout.md)
 Page: [mprec](../include/mprec.md)
 
 - [mprec struct bigint](../include/mprec.md#struct-bigint): No docblock yet.
-- [mprec struct _reent](../include/mprec.md#struct-_reent): No docblock yet.
 
 ## include/mprec_layout.h
 
@@ -990,6 +989,19 @@ Page: [mprec_layout](../include/mprec_layout.md)
 Page: [music_layout](../include/music_layout.md)
 
 - [music_layout struct MusicGameVar](../include/music_layout.md#struct-musicgamevar): No docblock yet.
+
+## include/newlib_reent.h
+
+Page: [newlib_reent](../include/newlib_reent.md)
+
+- [newlib_reent struct __sbuf](../include/newlib_reent.md#struct-__sbuf): No docblock yet.
+- [newlib_reent struct __tm](../include/newlib_reent.md#struct-__tm): No docblock yet.
+- [newlib_reent struct _rand48](../include/newlib_reent.md#struct-_rand48): No docblock yet.
+- [newlib_reent struct _mbstate_t](../include/newlib_reent.md#struct-_mbstate_t): No docblock yet.
+- [newlib_reent struct __sFILE](../include/newlib_reent.md#struct-__sfile): No docblock yet.
+- [newlib_reent struct _atexit](../include/newlib_reent.md#struct-_atexit): No docblock yet.
+- [newlib_reent struct _glue](../include/newlib_reent.md#struct-_glue): No docblock yet.
+- [newlib_reent struct _reent](../include/newlib_reent.md#struct-_reent): No docblock yet.
 
 ## include/ob_layout.h
 

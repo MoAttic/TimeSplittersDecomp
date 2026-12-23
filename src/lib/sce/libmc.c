@@ -20,7 +20,7 @@ struct file_command {
 	int origin;
 	void *buffer;
 	void *next;
-	int reserved[4];
+	char data[16];
 };
 
 struct path_command {
@@ -270,7 +270,7 @@ int sceMcWrite(int fd, const char *buffer, int size)
 			__asm__("" : "+r"(payload) : "r"(i));
 			command = payload;
 			__asm__("" : "+r"(command));
-			dest = (char *)command->reserved;
+			dest = command->data;
 			__asm__("" : "+r"(dest));
 			do {
 				*(char *)(i + (unsigned int)dest) = src[i];

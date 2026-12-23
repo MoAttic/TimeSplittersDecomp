@@ -22,7 +22,7 @@ struct command_data {
 	struct handler *user;
 	int user_count;
 	int *registers;
-	int reserved[2];
+	int dma_id, dma_pending;
 };
 
 unsigned char _packet_buffer[128] __attribute__((section(".bss"))) = {0};

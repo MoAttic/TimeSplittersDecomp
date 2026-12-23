@@ -999,13 +999,13 @@ typedef struct {
     int size;
     void *gpReg;
     int priority;
-    int reserved[6];
+    int currentPriority;
+    unsigned int attr;
+    unsigned int option;
+    int waitType;
+    int waitId;
+    int wakeupCount;
 } BossThread;
-
-
-
-
-
 
 
 void newrndseed(int);

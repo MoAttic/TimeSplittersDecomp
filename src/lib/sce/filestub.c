@@ -14,7 +14,7 @@
 struct iob {
 	int handle;
 	int flags;
-	int reserved[2];
+	int position, length;
 };
 
 
