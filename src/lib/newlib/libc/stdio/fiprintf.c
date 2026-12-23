@@ -1,3 +1,4 @@
+#include "../../../../../include/libc_stdio.h"
 typedef char *va_list;
 /* The eabi saves a2 to t3 in front of the stack arguments, so the list starts six words earlier. */
 #define va_start(ap, last) ((ap) = (char *)__builtin_next_arg(last) - 48)

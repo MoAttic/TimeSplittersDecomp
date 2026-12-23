@@ -1,6 +1,7 @@
 struct _reent;
 
 #include "../../../../../include/fvwrite_layout.h"
+#include "../../../../../include/fvwrite.h"
 
 struct iovec {
 	const char *base;

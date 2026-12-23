@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 float __kernel_sinf(float x, float tail, int reduced)
 {
 	register int raw __asm__("$2");

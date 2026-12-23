@@ -1,3 +1,4 @@
+#include "../../include/streamrpc.h"
 #include "../../include/sce_sif.h"
 
 typedef struct {

@@ -1,3 +1,4 @@
+#include "../../include/file.h"
 typedef struct {
 	int unk00;
 	int sector;

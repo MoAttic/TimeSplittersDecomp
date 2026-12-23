@@ -1,3 +1,4 @@
+#include "../../../include/sdr_main.h"
 typedef void (*callback)(void *);
 extern callback gEnd_func __attribute__((section(".data")));
 

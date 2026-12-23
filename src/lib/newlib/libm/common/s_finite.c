@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_common.h"
 int finite(double x)
 {
 	union {

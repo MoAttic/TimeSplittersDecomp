@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, sound/soundtool.c. */
+#include "../../include/soundtool.h" /* TimeSplitters (USA) v2.00, sound/soundtool.c. */
 
 typedef unsigned char u8;
 typedef unsigned short u16;

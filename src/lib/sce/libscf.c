@@ -1,3 +1,4 @@
+#include "../../../include/libscf.h"
 struct config {
 	short zone;
 	unsigned char aspect;

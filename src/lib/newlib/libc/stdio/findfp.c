@@ -1,6 +1,7 @@
 struct FindfpReent;
 
 #include "../../../../../include/findfp_layout.h"
+#include "../../../../../include/findfp.h"
 
 
 extern struct FindfpReent *_impure_ptr __attribute__((section(".data")));

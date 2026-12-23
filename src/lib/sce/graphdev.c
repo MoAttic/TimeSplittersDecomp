@@ -1,3 +1,4 @@
+#include "../../../include/graphdev.h"
 #include "../../../include/ps2regs.h"
 struct gs_params {
 	short interlace;

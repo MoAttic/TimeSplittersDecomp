@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, game/signon.c. */
+#include "../../include/signon.h" /* TimeSplitters (USA) v2.00, game/signon.c. */
 typedef struct {
 	int val;
 	int disp_val;

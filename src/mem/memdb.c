@@ -1,3 +1,4 @@
+#include "../../include/memdb.h"
 extern char *memAlloc(int size, int flags);
 
 int printfree __attribute__((section(".sdata"))) = 0;

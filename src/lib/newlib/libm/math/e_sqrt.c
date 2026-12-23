@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 double __ieee754_sqrt(double input)
 {
 	union { double value; unsigned long long raw; } bits;

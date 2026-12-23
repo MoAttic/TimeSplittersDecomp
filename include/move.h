@@ -1,0 +1,14 @@
+#ifndef MOVE_H
+#define MOVE_H
+
+float calcfloorheight(float *a, float *b, float *c, float x, float z);
+float moveFindFloorRoom(int room, float *pos, int *pflags, void **pprop);
+int moveFindRoom(float *pos, float height, float rad);
+float moveFindFloor(float *pos, int *pflags, void **pprop, float yoff, float rad);
+float DistFromWallSq(float *pos, float *wall, float height, float *normal, float limit);
+void MoveTestWall(float **walls, int mask, float *bounds, float *pos, float radius, float height, float *move, float *fraction, float *normal, float *distance, float *nearest);
+int moveTest(int id, float *from, float *to, float height, float radius, float *out, int *room, int update);
+int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float radius, float height);
+void moveCylGfx(float x, float y, float z, float height, float radius);
+
+#endif

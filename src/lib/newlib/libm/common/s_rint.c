@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_common.h"
 static const double offset[] __attribute__((section(".rodata"))) = {
 	4503599627370496.0, -4503599627370496.0
 };

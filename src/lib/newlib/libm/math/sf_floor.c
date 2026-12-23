@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 static const float huge __attribute__((section(".rodata"))) = 1.0e30f;
 
 float floorf(float x)

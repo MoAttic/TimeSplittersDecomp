@@ -1,3 +1,4 @@
+#include "../../../../../include/libc_stdlib.h"
 int _mbtowc_r(void *reent, int *out, const char *s, unsigned int n, int *state)
 {
 	int temp;

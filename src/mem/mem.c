@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, mem/mem.c. */
+#include "../../include/mem.h" /* TimeSplitters (USA) v2.00, mem/mem.c. */
 int mem_eternal_at __attribute__((section(".sdata"))) = 0;
 int mem_eternal_end __attribute__((section(".sdata"))) = 0;
 int mem_eternal_free __attribute__((section(".sdata"))) = 0;

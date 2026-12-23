@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, front/frontfx.c. */
+#include "../../include/frontfx.h" /* TimeSplitters (USA) v2.00, front/frontfx.c. */
 
 extern int logoposx;
 extern int logoposy;

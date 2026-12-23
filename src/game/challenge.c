@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, game/challenge.c. */
+#include "../../include/challenge.h" /* TimeSplitters (USA) v2.00, game/challenge.c. */
 typedef struct {
 	unsigned short flags;
 	unsigned short pad02;

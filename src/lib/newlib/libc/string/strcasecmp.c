@@ -1,3 +1,4 @@
+#include "../../../../../include/libc_string.h"
 extern const unsigned char _ctype_[];
 
 static inline int lower(int c)

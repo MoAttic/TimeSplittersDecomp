@@ -1,0 +1,20 @@
+#ifndef GUI_H
+#define GUI_H
+
+void guiFlashAlpha(void);
+void guiPreload(void);
+void guiRestart(void);
+void guiReset(void);
+void guiDrawButton(int x, int y, int idx, int lit);
+int guiGetImageWidth(int idx);
+int guiGetImageHeight(int idx);
+void guiDrawImage(int idx, float x, float y, unsigned int col);
+unsigned int hsv2col(float h, float s, float v);
+void guiHGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB);
+void guiVGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB);
+void guiTriGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB);
+void guiDrawFormattedText(unsigned char *text, int unused, int y, int font, unsigned int col1, unsigned int col2);
+void guiDrawBox(int x1, int y1, int x2, int y2, unsigned int col, unsigned int fillcol);
+void guiLoadingGfx(void);
+
+#endif

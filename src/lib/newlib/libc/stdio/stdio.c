@@ -1,3 +1,4 @@
+#include "../../../../../include/stdio.h"
 struct _reent;
 
 typedef struct {

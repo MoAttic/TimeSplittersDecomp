@@ -1,6 +1,5 @@
 /* TimeSplitters (USA) v2.00, anim/anim.c. */
 
-#include "../../include/anim.h"
 
 typedef struct {
     int unk0;
@@ -10,6 +9,7 @@ typedef struct {
 } AnimEntry;
 
 #include "../../include/anim_layout.h"
+#include "../../include/anim.h"
 
 
 typedef struct {

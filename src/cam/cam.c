@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, cam/cam.c. */
+#include "../../include/cam.h" /* TimeSplitters (USA) v2.00, cam/cam.c. */
 extern int cammode;
 
 float pm[4][2][16] = { { 0 } };

@@ -4,6 +4,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 #include "../../include/sound_layout.h"
+#include "../../include/sound.h"
 
 typedef struct {
     u32 start;

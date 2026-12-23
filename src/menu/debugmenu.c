@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, menu/debugmenu.c. */
+#include "../../include/debugmenu.h" /* TimeSplitters (USA) v2.00, menu/debugmenu.c. */
 typedef struct MenuItem {
 	char *text;
 	int unk04;

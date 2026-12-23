@@ -1,9 +1,30 @@
 #ifndef ANIM_H
 #define ANIM_H
 
+#include "anim_layout.h"
+
 #ifndef VERSION_US_1_1
 struct AnimChr;
 int curAnimBases(struct AnimChr *a, int slot);
 #endif
+
+void animUpdate(AnimUpdateOb *ob);
+void calPropMatrices(PropOb *ob, float scale);
+void loadAnimation(const char *name, int index);
+void setAnimProp(int idx, int prop);
+void calDoubleFillets(CalDoubleOb *ob, int idx, float t);
+void calDoubleFilletTrans(CalDoubleOb *ob, int idx);
+void anim_LoadMatrix(int idx);
+void anim_SetMatrixArray(void *arr);
+void anim_SetModelview(void *mtx, int mode);
+void anim_PopModelview(void);
+float *anim_GetModelview(void);
+void animHitReact(AnimHitReact *anim);
+void animHitReactUpdate(AhuOb *a);
+void loadSkeleton(int idx, int arg);
+void animRestart(void);
+void animReset(void);
+void animMake(void);
+void animTest(void *object);
 
 #endif

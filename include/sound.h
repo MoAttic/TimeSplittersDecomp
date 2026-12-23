@@ -1,0 +1,33 @@
+#ifndef SOUND_H
+#define SOUND_H
+
+#include "sound_layout.h"
+
+void soundMake(void);
+void soundSelectBuffer(int idx);
+void soundResetBuffer(int idx);
+void soundRestart(void);
+void soundReset(void);
+void soundRestartAfter(void);
+void soundResetAfter(void);
+void soundPreload(void);
+void soundEnd(void);
+void soundSetChannel(int core, int voice);
+void soundBatchExec(void);
+void soundBatchReset(void);
+void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float dist, int range);
+void announceTick(void);
+void soundTick(void);
+void soundLoad(int snd);
+void soundStop(int ch);
+void soundDelayStop(int idx);
+int soundStart(int snd, float *pos);
+void getNextChannel(int *pc, int *pv);
+int soundStartRange(int snd, float *pos, int range, float dist);
+int soundDelayStartEx(int snd, float *pos, int vol, int delay);
+int soundStartLoop(int snd, float *pos);
+int soundStartLoopRange(int snd, float *pos, float dist);
+void soundSetLoopPos(int ch, float *pos);
+void soundAddPreLoad(int snd);
+
+#endif

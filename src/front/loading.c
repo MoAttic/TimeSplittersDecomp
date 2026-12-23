@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, front/loading.c. */
+#include "../../include/loading.h" /* TimeSplitters (USA) v2.00, front/loading.c. */
 #include "../../include/loading_layout.h"
 
 extern int sprintf(char *buf, char *fmt, ...);

@@ -1,3 +1,4 @@
+#include "../../../include/deci2.h"
 extern int Deci2Call(int operation, int *args);
 
 static int userarea[22];

@@ -36,6 +36,7 @@ typedef struct {
 extern LvItemDef itemdefs[];
 void propAddPreLoad(int type);
 #include "../../include/lvsetup_layout.h"
+#include "../../include/lvsetup.h"
 /**
  * Walks the loaded tile set level file and queues the textures its tiles use.
  */

@@ -1,3 +1,4 @@
+#include "../../../../../include/locale.h"
 struct _reent {
 	char reserved[48];
 	int category;

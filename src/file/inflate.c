@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, file/inflate.c. */
+#include "../../include/inflate.h" /* TimeSplitters (USA) v2.00, file/inflate.c. */
 extern void exit(int code);
 extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern unsigned char scratchbuffer[];

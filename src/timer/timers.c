@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, timer/timers.c. */
+#include "../../include/timers.h" /* TimeSplitters (USA) v2.00, timer/timers.c. */
 typedef struct {
 	int type;
 	int count;

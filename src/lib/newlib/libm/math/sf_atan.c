@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 extern float absolute(float x) __asm__("fabsf");
 
 static float high[] __attribute__((section(".rodata"))) = {

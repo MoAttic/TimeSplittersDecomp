@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 struct exception {
 	int type;
 	const char *name;

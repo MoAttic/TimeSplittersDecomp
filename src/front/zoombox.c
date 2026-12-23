@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, front/zoombox.c. */
+#include "../../include/zoombox.h" /* TimeSplitters (USA) v2.00, front/zoombox.c. */
 typedef struct {
 	int x0, y0, x1, y1;
 } Rect;

@@ -1,0 +1,25 @@
+#ifndef GLUE_H
+#define GLUE_H
+
+struct mem_info;
+struct stat;
+
+void VSync(void);
+long long VSync2(void);
+int write(int fd, const void *buf, int len);
+int read(int fd, void *buf, int len);
+int open(const char *path, int flags, int mode);
+int close(int fd);
+int ioctl(int fd, int request, void *arg);
+int lseek(int fd, int offset, int whence);
+char *sbrk(int incr);
+int isatty(int fd);
+int fstat(int fd, struct stat *st);
+int getpid(void);
+int kill(int pid, int sig);
+int stat(const char *path, struct stat *st);
+int unlink(const char *path);
+void putnum(unsigned int value);
+void get_mem_info(struct mem_info *info);
+
+#endif

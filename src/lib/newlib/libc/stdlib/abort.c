@@ -1,3 +1,4 @@
+#include "../../../../../include/libc_stdlib.h"
 extern int raise(int sig);
 extern void _exit(int status);
 

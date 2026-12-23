@@ -1,3 +1,4 @@
+#include "../../../../../include/libc_stdlib.h"
 struct _reent { int error; };
 extern const unsigned char _ctype_[];
 extern struct _reent *_impure_ptr __attribute__((section(".data")));

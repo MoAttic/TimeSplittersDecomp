@@ -4,6 +4,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 #include "../../include/hud_layout.h"
+#include "../../include/hud.h"
 typedef signed char i8;
 
 

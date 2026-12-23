@@ -1,0 +1,37 @@
+#ifndef LIBPAD_H
+#define LIBPAD_H
+
+struct pad_frame;
+
+void _send_to_iop(int port, int slot);
+int scePadInit(int mode);
+int scePadInit2(int mode);
+int scePadEnd(void);
+int scePadPortOpen(int port, int slot, struct pad_frame *frames);
+int scePadPortClose(int port, int slot);
+struct pad_frame *scePadGetDmaStr(int port, int slot);
+int scePadGetFrameCount(int port, int slot);
+int scePadRead(int port, int slot, void *data);
+int scePadGetState(int port, int slot);
+void scePadStateIntToStr(int state, char *text);
+int scePadSetReqState(int port, int slot, int state);
+int scePadGetReqState(int port, int slot);
+void scePadReqIntToStr(int state, char *text);
+int scePadInfoAct(int port, int slot, int index, int term);
+int scePadInfoComb(int port, int slot, int index, int term);
+int scePadInfoMode(int port, int slot, int term, int index);
+int scePadSetMainMode(int port, int slot, int mode, int lock);
+int scePadSetActDirect(int port, int slot, const unsigned char *values);
+int scePadSetActAlign(int port, int slot, const unsigned char *values);
+int scePadGetButtonMask(int port, int slot);
+int scePadSetButtonInfo(int port, int slot, int buttons);
+int scePadInfoPressMode(int port, int slot);
+int scePadEnterPressMode(int port, int slot);
+int scePadExitPressMode(int port, int slot);
+int scePadSetVrefParam(int port, int slot, const unsigned char *values);
+int scePadGetPortMax(void);
+int scePadGetSlotMax(int port);
+int scePadGetConnection(int port, int slot);
+int scePadGetModVersion(void);
+
+#endif

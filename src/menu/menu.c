@@ -1,5 +1,6 @@
 /* TimeSplitters (USA) v2.00, menu/menu.c. */
 #include "../../include/menu_layout.h"
+#include "../../include/menu.h"
 
 
 extern void text_data_split(void);

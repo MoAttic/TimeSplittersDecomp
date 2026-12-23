@@ -1,3 +1,4 @@
+#include "../../../include/intr.h"
 #include "include/syscall.h"
 
 extern int _DisableIntc(int channel);

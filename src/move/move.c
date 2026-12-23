@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, move/move.c. */
+#include "../../include/move.h" /* TimeSplitters (USA) v2.00, move/move.c. */
 
 typedef unsigned char u8;
 typedef unsigned short u16;

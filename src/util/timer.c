@@ -1,3 +1,4 @@
+#include "../../include/timer.h"
 #include "../../include/ps2regs.h"
 extern int ilinkIsILinkGame(void);
 extern void ilinkSetFramesi(int n);

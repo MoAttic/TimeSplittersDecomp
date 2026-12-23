@@ -1,3 +1,4 @@
+#include "../../../../../include/s_matherr.h"
 struct exception {
 	int type;
 	char *name;

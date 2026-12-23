@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, pad/pad.c. */
+#include "../../include/pad.h" /* TimeSplitters (USA) v2.00, pad/pad.c. */
 
 typedef unsigned char u8;
 #include "../../include/pad_layout.h"

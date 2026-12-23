@@ -1,3 +1,4 @@
+#include "../../../include/eeloadfile.h"
 #include "../../../include/sce_sif.h"
 
 extern int _lf_bind(void);

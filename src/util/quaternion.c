@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, util/quaternion.c. */
+#include "../../include/quaternion.h" /* TimeSplitters (USA) v2.00, util/quaternion.c. */
 extern float sinf(float x);
 extern float cosf(float x);
 extern float sqrtf(float x);

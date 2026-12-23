@@ -5,6 +5,7 @@ typedef short s16;
 typedef unsigned short u16;
 typedef unsigned int u32;
 #include "../../include/ingame_layout.h"
+#include "../../include/ingame.h"
 
 
 typedef struct {

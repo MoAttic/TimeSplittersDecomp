@@ -1,3 +1,4 @@
+#include "../../include/misc.h"
 extern int vsprintf(char *buf, char *fmt, char *ap);
 /**
  * Formats a message with printf rules into one shared buffer. Quirk: the result is overwritten by

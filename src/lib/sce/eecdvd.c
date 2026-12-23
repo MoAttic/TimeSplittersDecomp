@@ -1,3 +1,4 @@
+#include "../../../include/eecdvd.h"
 #include "../../../include/sce_sif.h"
 
 extern int ncmd_prechk(int command);

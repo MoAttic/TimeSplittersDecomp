@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, util/profile.c. */
+#include "../../include/profile.h" /* TimeSplitters (USA) v2.00, util/profile.c. */
 typedef struct {
 	int active;
 	int timing;

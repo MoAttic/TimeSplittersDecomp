@@ -2,6 +2,7 @@
 
 typedef unsigned char u8;
 #include "../../include/game_layout.h"
+#include "../../include/game.h"
 typedef unsigned short u16;
 typedef unsigned int u32;
 

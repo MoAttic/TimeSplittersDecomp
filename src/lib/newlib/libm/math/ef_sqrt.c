@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 float __ieee754_sqrtf(float x)
 {
 	union { float value; int word; } bits;

@@ -1,3 +1,4 @@
+#include "../../include/demo.h"
 #include "../../include/demo_layout.h"
 
 extern int gamestate;

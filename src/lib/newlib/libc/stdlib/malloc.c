@@ -1,3 +1,4 @@
+#include "../../../../../include/malloc.h"
 extern int *_impure_ptr __attribute__((section(".data")));
 extern void *_malloc_r(int *reent, unsigned long n);
 extern void _free_r(int *reent, void *p);

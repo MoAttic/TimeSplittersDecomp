@@ -1,3 +1,4 @@
+#include "../../../include/iopheap.h"
 #include "include/syscall.h"
 #include "../../../include/sce_sif.h"
 

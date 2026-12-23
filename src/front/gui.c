@@ -1,3 +1,4 @@
+#include "../../include/gui.h"
 typedef struct {
 	int unk00;
 	int unk04;

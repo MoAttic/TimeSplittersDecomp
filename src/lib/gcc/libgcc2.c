@@ -1,3 +1,4 @@
+#include "../../../include/libgcc2.h"
 #ifdef OBJECT_0
 typedef void (*initializer)(void);
 extern initializer __DTOR_LIST__[];

@@ -1,3 +1,4 @@
+#include "../../../../../include/sprintf.h"
 typedef char *va_list;
 
 #include "../../../../../include/sprintf_layout.h"

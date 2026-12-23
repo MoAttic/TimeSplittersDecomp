@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, text/text.c. */
+#include "../../include/text.h" /* TimeSplitters (USA) v2.00, text/text.c. */
 typedef struct {
 	void *entries;
 	void *extra;

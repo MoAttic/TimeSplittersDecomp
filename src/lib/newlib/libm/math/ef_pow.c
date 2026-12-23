@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 /* ef_pow.c -- float version of e_pow.c.
  * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
  */

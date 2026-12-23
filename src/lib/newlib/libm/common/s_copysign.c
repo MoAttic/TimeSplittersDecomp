@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_common.h"
 double copysign(double x, double y)
 {
 	union {

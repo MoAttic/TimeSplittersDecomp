@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, file/preload.c. */
+#include "../../include/preload.h" /* TimeSplitters (USA) v2.00, file/preload.c. */
 typedef struct Preload {
 	int type;
 	struct Preload *next;

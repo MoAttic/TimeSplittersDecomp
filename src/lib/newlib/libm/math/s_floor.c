@@ -1,4 +1,4 @@
-/* The constant pool keeps both the declaration and the inexact test operand. */
+#include "../../../../../include/libm_math.h" /* The constant pool keeps both the declaration and the inexact test operand. */
 static const double huge_data __attribute__((section(".rodata"))) = 1.0e300;
 static double large __attribute__((section(".rodata"))) = 1.0e300;
 

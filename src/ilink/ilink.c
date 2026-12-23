@@ -1,3 +1,4 @@
+#include "../../include/ilink.h"
 extern int lvnumplayers;
 
 /**

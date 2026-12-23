@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, sound/music.c. */
+#include "../../include/music.h" /* TimeSplitters (USA) v2.00, sound/music.c. */
 #include "../../include/music_layout.h"
 
 extern int sprintf(char *buf, const char *fmt, ...);

@@ -1,3 +1,4 @@
+#include "../../../include/iopreset.h"
 extern int sceSifGetReg(int reg);
 extern int sceSifSetReg(int reg, int value);
 extern int sceTtyInit(void);

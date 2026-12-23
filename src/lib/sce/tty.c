@@ -1,3 +1,4 @@
+#include "../../../include/tty.h"
 struct queue {
 	int size;
 	int count;

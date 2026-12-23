@@ -1,3 +1,4 @@
+#include "../../../include/libvu0.h"
 #include "../../../include/ps2regs.h"
 /* VU0 macro mode uses the vector registers directly. The compiler supplies
  * the operands and the assembler places the store in the return slot. */

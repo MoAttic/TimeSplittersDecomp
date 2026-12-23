@@ -1,3 +1,4 @@
+#include "../../../include/libgifpk.h"
 struct packet {
 	unsigned int *cursor;
 	unsigned int *start;

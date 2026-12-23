@@ -1,3 +1,4 @@
+#include "../../../include/sifcmd.h"
 #include "../../../include/ps2regs.h"
 #include "include/syscall.h"
 

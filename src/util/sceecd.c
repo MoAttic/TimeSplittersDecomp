@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, util/sceecd.c. */
+#include "../../include/sceecd.h" /* TimeSplitters (USA) v2.00, util/sceecd.c. */
 typedef struct {
 	unsigned char trycount;
 	unsigned char spindlctrl;

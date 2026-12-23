@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_common.h"
 extern double copysign(double magnitude, double sign);
 
 static double factors[] __attribute__((section(".rodata"))) = {

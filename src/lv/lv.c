@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, lv/lv.c. */
+#include "../../include/lv.h" /* TimeSplitters (USA) v2.00, lv/lv.c. */
 
 typedef unsigned char u8;
 typedef unsigned short u16;

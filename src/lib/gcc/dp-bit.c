@@ -1,3 +1,4 @@
+#include "../../../include/dp_bit.h"
 typedef struct {
 	unsigned int category;
 	int sign;

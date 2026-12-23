@@ -1,0 +1,15 @@
+#ifndef LIBGCC2_H
+#define LIBGCC2_H
+
+void __do_global_dtors(void);
+void __do_global_ctors(void);
+void __main(void);
+long long __divdi3(long long dividend, long long divisor);
+void exit(int status);
+unsigned long long __fixunsdfdi(double value);
+double __floatdidf(long long value);
+long long __moddi3(long long dividend, long long divisor);
+long long __muldi3(long long x, long long y);
+long long __fixdfdi(double value);
+
+#endif

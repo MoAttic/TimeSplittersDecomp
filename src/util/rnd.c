@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, util/rnd.c. */
+#include "../../include/rnd.h" /* TimeSplitters (USA) v2.00, util/rnd.c. */
 unsigned long long newrndseedval __attribute__((section(".sdata"))) = 0x21454a53ULL;
 int rndcount __attribute__((section(".sdata"))) = 0;
 

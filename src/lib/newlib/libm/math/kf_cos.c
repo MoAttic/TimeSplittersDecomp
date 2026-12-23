@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 float __kernel_cosf(float x, float tail)
 {
 	register int raw __asm__("$2");

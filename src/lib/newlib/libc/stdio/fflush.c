@@ -1,6 +1,7 @@
 struct FflushReent;
 
 #include "../../../../../include/fflush_layout.h"
+#include "../../../../../include/libc_stdio.h"
 
 
 extern struct FflushReent *_impure_ptr __attribute__((section(".data")));

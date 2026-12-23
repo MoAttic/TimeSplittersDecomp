@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, front/frontred.c. */
+#include "../../include/frontred.h" /* TimeSplitters (USA) v2.00, front/frontred.c. */
 typedef struct {
 	const char *name;
 	int lvl;

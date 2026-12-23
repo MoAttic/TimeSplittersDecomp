@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 extern double absolute(double x) __asm__("fabs");
 
 static const double high[] __attribute__((section(".rodata"))) = {

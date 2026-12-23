@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, game/unlock.c. */
+#include "../../include/unlock.h" /* TimeSplitters (USA) v2.00, game/unlock.c. */
 typedef struct {
 	int type;
 	int param0;

@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_common.h"
 float copysignf(float x, float y)
 {
 	union { float value; unsigned int word; } a, b;

@@ -5,6 +5,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 typedef short s16;
 #include "../../include/front_mpg_layout.h"
+#include "../../include/front_mpg.h"
 
 
 typedef struct {

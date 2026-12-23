@@ -1,3 +1,4 @@
+#include "../../../../../include/mallocr.h"
 struct _reent;
 struct chunk {
 	unsigned int previous;

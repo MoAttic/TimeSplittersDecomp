@@ -1,3 +1,4 @@
+#include "../../../../../include/libc_stdio.h"
 typedef char *va_list;
 
 #include "../../../../../include/vsprintf_layout.h"

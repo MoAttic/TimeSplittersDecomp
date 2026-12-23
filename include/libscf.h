@@ -1,0 +1,29 @@
+#ifndef LIBSCF_H
+#define LIBSCF_H
+
+struct clock_data;
+struct config;
+
+char *GetRomName(void);
+int IsT10K(void);
+int sceScfGetLanguage(void);
+void sceScfSetT10kConfig(const struct config *config);
+int sceScfGetAspect(void);
+int sceScfGetSpdif(void);
+int sceScfGetTimeZone(void);
+int sceScfGetDateNotation(void);
+int sceScfGetSummerTime(void);
+int sceScfGetTimeNotation(void);
+unsigned char tobcd(unsigned char value);
+unsigned char frombcd(unsigned char value);
+void convertfrombcd(struct clock_data *clock);
+void converttobcd(struct clock_data *clock);
+void adddate(struct clock_data *clock);
+void subdate(struct clock_data *clock);
+void addhour(struct clock_data *clock);
+void subhour(struct clock_data *clock);
+void AdjustTime(struct clock_data *clock, int minutes);
+void sceScfGetGMTfromRTC(struct clock_data *clock);
+void sceScfGetLocalTimefromRTC(struct clock_data *clock);
+
+#endif

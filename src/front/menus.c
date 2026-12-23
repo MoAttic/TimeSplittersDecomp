@@ -24,6 +24,7 @@ typedef struct {
 } FrontDef;
 
 #include "../../include/menus_layout.h"
+#include "../../include/menus.h"
 
 extern FrontDef *front;
 extern void *memset(void *s, int c, unsigned int n);

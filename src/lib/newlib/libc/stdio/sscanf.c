@@ -1,3 +1,4 @@
+#include "../../../../../include/libc_stdio.h"
 #include "../../../../../include/sscanf_layout.h"
 
 extern void *_impure_ptr __attribute__((section(".data")));

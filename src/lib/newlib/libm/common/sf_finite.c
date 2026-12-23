@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_common.h"
 int finitef(float x)
 {
 	union {

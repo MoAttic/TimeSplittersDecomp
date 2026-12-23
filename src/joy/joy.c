@@ -1,5 +1,6 @@
 /* TimeSplitters (USA) v2.00, joy/joy.c. */
 #include "../../include/joy_layout.h"
+#include "../../include/joy.h"
 
 typedef struct {
 	int buttons[10];

@@ -1,0 +1,14 @@
+#ifndef RTC_H
+#define RTC_H
+
+int bcd2int(int n);
+int int2bcd(int n);
+unsigned int clock2u32(unsigned char *c);
+void u322clock(unsigned char *c, unsigned int t);
+void getHoursMinutesSeconds(int *h, int *m, int *s);
+#ifndef VERSION_US_1_1
+void GetOsdConfigParam2(void);
+#endif
+char *rtcFormatTime(unsigned int t);
+
+#endif

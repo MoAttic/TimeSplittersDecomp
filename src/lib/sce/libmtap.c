@@ -1,3 +1,4 @@
+#include "../../../include/libmtap.h"
 #include "include/syscall.h"
 #include "../../../include/sce_sif.h"
 

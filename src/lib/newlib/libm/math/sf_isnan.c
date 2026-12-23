@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 int isnanf(float x)
 {
 	union {

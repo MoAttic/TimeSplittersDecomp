@@ -12,6 +12,7 @@ typedef struct {
 } PlayerStats;
 
 #include "../../include/stats_layout.h"
+#include "../../include/stats.h"
 
 
 extern PlayerStats matchstats[14];

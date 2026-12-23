@@ -1,0 +1,38 @@
+#ifndef LIBM_MATH_H
+#define LIBM_MATH_H
+
+double __ieee754_atan2(double input, double x);
+double __ieee754_pow(double x, double y);
+double __ieee754_sqrt(double input);
+float __ieee754_acosf(float x);
+float __ieee754_asinf(float x);
+float __ieee754_atan2f(float input, float x);
+float __ieee754_powf(float x, float y);
+int __ieee754_rem_pio2f(float x, float *out);
+float __ieee754_sqrtf(float x);
+float __kernel_cosf(float x, float tail);
+int __kernel_rem_pio2f(float *x, float *y, int e0, int nx, int prec, const int *digits);
+float __kernel_sinf(float x, float tail, int reduced);
+float __kernel_tanf(float x, float tail, int mode);
+double atan(double x);
+double fabs(double x);
+double floor(double x);
+int isinf(double x);
+int isnan(double x);
+float atanf(float x);
+float cosf(float x);
+float fabsf(float x);
+float floorf(float x);
+int isnanf(float x);
+float sinf(float x);
+float tanf(float x);
+double atan2(double y, double x);
+double pow(double x, double y);
+double sqrt(double x);
+float acosf(float x);
+float asinf(float x);
+float atan2f(float y, float x);
+float powf(float x, float y);
+float sqrtf(float x);
+
+#endif

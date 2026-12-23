@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 extern int __ieee754_rem_pio2f(float x, float *remainder);
 extern float __kernel_sinf(float x, float tail, int reduced);
 extern float __kernel_cosf(float x, float tail);

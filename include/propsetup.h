@@ -1,0 +1,12 @@
+#ifndef PROPSETUP_H
+#define PROPSETUP_H
+
+#include "propsetup_layout.h"
+
+char *propFileInName(void);
+int propEditable(void);
+void propEditMove(PropsetupProp *prop);
+void propEditChange(PropsetupProp *prop, int dir);
+void propEditGfx(void);
+
+#endif

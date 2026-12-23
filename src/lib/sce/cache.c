@@ -1,3 +1,4 @@
+#include "../../../include/cache.h"
 #include "include/syscall.h"
 
 /* Both ways of each index must be checked against the physical range. */

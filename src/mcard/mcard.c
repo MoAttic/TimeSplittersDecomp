@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, mcard/mcard.c. */
+#include "../../include/mcard.h" /* TimeSplitters (USA) v2.00, mcard/mcard.c. */
 typedef struct {
 	char Head[4];
 	unsigned short Reserv1;

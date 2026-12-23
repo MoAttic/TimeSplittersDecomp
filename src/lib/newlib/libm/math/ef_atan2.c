@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 extern float atanf(float x);
 extern float absolute(float x) __asm__("fabsf");
 

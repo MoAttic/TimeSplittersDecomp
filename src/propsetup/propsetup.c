@@ -5,6 +5,7 @@ extern float atan2f(float y, float x);
 #define PPROP(p) (*(PropsetupProp **)((char *)(p) + 384))
 
 #include "../../include/propsetup_layout.h"
+#include "../../include/propsetup.h"
 
 
 extern PropsetupProp *propNew(int num, float x, float y, float z, float angle);

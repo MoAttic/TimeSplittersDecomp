@@ -1,3 +1,4 @@
+#include "../../../include/sdr_cb.h"
 #include "../../../include/sce_sif.h"
 
 struct thread_params {

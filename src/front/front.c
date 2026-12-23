@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, front/front.c. */
+#include "../../include/front.h" /* TimeSplitters (USA) v2.00, front/front.c. */
 typedef struct {
 	int val;
 	int disp_val;

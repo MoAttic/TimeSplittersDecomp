@@ -1,3 +1,4 @@
+#include "../../../../../include/strtod.h"
 /****************************************************************
  *
  * The author of this software is David M. Gay.

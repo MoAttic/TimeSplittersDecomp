@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, front/textbox.c. */
+#include "../../include/textbox.h" /* TimeSplitters (USA) v2.00, front/textbox.c. */
 typedef struct {
 	int x;
 	int y;

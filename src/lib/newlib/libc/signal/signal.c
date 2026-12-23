@@ -1,3 +1,4 @@
+#include "../../../../../include/signal.h"
 typedef void (*handler)(int);
 
 struct _reent {

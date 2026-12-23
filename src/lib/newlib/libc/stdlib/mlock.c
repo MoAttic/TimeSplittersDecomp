@@ -1,3 +1,4 @@
+#include "../../../../../include/mlock.h"
 void __malloc_lock(void *reent)
 {
 }

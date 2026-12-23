@@ -1,4 +1,5 @@
 #include "../../../../../include/fwalk_layout.h"
+#include "../../../../../include/fwalk.h"
 
 
 int _fwalk(struct FwalkReent *ptr, int (*function)(FwalkFILE *))

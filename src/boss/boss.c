@@ -1,3 +1,4 @@
+#include "../../include/boss.h"
 #include "../../include/ps2regs.h"
 /* TimeSplitters (USA) v2.00, boss/boss.c. */
 

@@ -1,3 +1,4 @@
+#include "../../../../../include/libm_math.h"
 extern float absolute(float x) __asm__("fabsf");
 extern const float T[];
 

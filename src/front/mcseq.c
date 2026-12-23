@@ -1,4 +1,4 @@
-/* TimeSplitters (USA) v2.00, front/mcseq.c. */
+#include "../../include/mcseq.h" /* TimeSplitters (USA) v2.00, front/mcseq.c. */
 typedef struct {
 	int x0, x1, xc, w, hw;
 	int y0, y1, yc, h, hh;

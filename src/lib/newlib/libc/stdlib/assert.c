@@ -1,3 +1,4 @@
+#include "../../../../../include/assert.h"
 struct _reent { int a; int b; int c; void *err; };
 
 extern struct _reent *_impure_ptr __attribute__((section(".data")));

@@ -1,3 +1,4 @@
+#include "../../../../../include/libc_stdio.h"
 typedef char *va_list;
 #define va_start(ap, last) ((ap) = (char *)__builtin_next_arg(last) - 48)
 #define va_end(ap)

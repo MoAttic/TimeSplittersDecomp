@@ -1,0 +1,29 @@
+#ifndef LIBDMA_H
+#define LIBDMA_H
+
+struct channel;
+struct environment;
+
+void memclr(unsigned char *p, int count);
+struct channel *sceDmaGetChan(int index);
+int sceDmaReset(int enable);
+int sceDmaDebug(int mode);
+int sceDmaPutEnv(struct environment *env);
+struct environment *sceDmaGetEnv(struct environment *env);
+void *sceDmaPutStallAddr(void *address);
+void sceDmaSend(struct channel *chan, void *address);
+void sceDmaSendN(struct channel *chan, void *address, int count);
+void sceDmaSendI(struct channel *chan, void *address, int count);
+void sceDmaRecv(struct channel *chan);
+void sceDmaRecvN(struct channel *chan, void *address, int count);
+void sceDmaRecvI(struct channel *chan, void *address, int count);
+void sceDmaSendM(void);
+int sceDmaSync(struct channel *chan, int mode, int retry);
+int sceDmaWatch(struct channel *chan, void *end, int mode, int retry);
+int sceDmaSyncN(void);
+void sceDmaLastSyncTime(void);
+int sceDmaPause(struct channel *chan);
+int sceDmaRestart(struct channel *chan);
+int sceDmaCallback(void);
+
+#endif

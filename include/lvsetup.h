@@ -1,0 +1,34 @@
+#ifndef LVSETUP_H
+#define LVSETUP_H
+
+#include "lvsetup_layout.h"
+
+void lvTileSetLevelPreload(void);
+void lvAllocTileSetSetup(LvTileSetSetup *s);
+void lvCreateTileSetSetup(LvTileSetSetup *s);
+int *lvGetLevelChrTypeNums(int level);
+void lvGetChrTypeNumFromSetup(int slot, int *selected, int *levelDefault);
+int lvGetGunComboNums(int param0);
+int lvIsValidGunCombo(int combo, int param1);
+void *lvGetARCADESetup(int level);
+void *lvGetSTORYSetup(int level);
+void *lvGetLevelSetup(int level);
+int lvGetPropNum(int propid);
+LastStandSpawn *lvGetRandomLastStandNPC(int group);
+int lvGetRandomPad(int chr, int input);
+int lvGetRandomPlayerSpawn(int param0);
+int lvGetRandomAiSpawn(int param0);
+int lvGetRandomPadExtref(int flags, float *pos);
+int lvGetPseudoRandomPadExtref(int flags);
+int lvGetPadExtrefFromData(int data);
+void lvLevelSetPadNumbers(void);
+void setupProp(LvsetupLvSetupProp *p);
+int lvCheckCreateFlags(unsigned int flags);
+int lvCheckCreateFlagsChallenge(unsigned int flags);
+void lvLevelSetupPreload(void);
+void lvLevelSetup(void);
+int lvGetOverseerState(void);
+float lvGetOverseerBackSleepTime(void);
+void lvInitStoryState(void);
+
+#endif

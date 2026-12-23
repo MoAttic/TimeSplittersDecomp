@@ -1,10 +1,10 @@
 /* TimeSplitters (USA) v2.00, chr/chr.c. */
 
-#include "../../include/chr.h"
 #include "../../include/hittest.h"
 
 typedef unsigned char u8;
 #include "../../include/chr_layout.h"
+#include "../../include/chr.h"
 
 
 extern int restart;
