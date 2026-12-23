@@ -1149,7 +1149,7 @@ void bgCreateRoomProps(void) {
         BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
         ((BgRoomProp **)bgRoomprops)[i + 1] = p;
         p->room = i + 1;
-        p->reserved8c = 0;
+        p->unk8c = 0;
         p->flags = 0;
     }
 }
@@ -1163,7 +1163,7 @@ void bgTileSetCreateRoomProps(void) {
         BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
         ((BgRoomProp **)bgRoomprops)[i + 1] = p;
         p->room = i + 1;
-        p->reserved8c = 0;
+        p->unk8c = 0;
         p->flags = 0;
         p->ob->flags = roomseals[i];
     }

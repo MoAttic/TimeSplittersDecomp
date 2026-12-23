@@ -61,7 +61,7 @@ typedef struct {
 
 typedef struct { int flags; int col; int bgcol; } NtInfo;
 
-typedef struct { unsigned short x, y, w, h; int flags, reservedc; char *text; NtInfo *info; } NtBox;
+typedef struct { unsigned short x, y, w, h; int flags, unkc; char *text; NtInfo *info; } NtBox;
 
 typedef struct { int hdr[3]; int h; } NtFont;
 
@@ -121,7 +121,7 @@ typedef struct ZPI {
     unsigned short cur;
     unsigned short selected;
     int extra;
-    int reservedc;
+    int unkc;
 } ZPage;
 
 typedef struct { int type; int pad4[5]; int rot; int pad1c[2]; Tile *tile; } ZtObj;

@@ -46,7 +46,7 @@ typedef struct {
     CarObInst *obinst;
     int rotDelta[3];
     float pos[3];
-    int reserved3c[73];
+    int unk3c[73];
     CarData *cardata;
     int wheelState[11];
     void (*damage_fn)(void *, ...);
@@ -116,7 +116,7 @@ typedef struct {
     int relative;
     int rate;
     int limit;
-    int reservedc;
+    int unkc;
     CarPair *a;
     CarPair *b;
     u8 pad18[0x34 - 0x18];

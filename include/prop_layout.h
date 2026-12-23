@@ -579,7 +579,7 @@ typedef struct {
     int kind;
     float victim;
     float attacker;
-    int reservedc;
+    int unkc;
 } PdChallengeMod;
 
 typedef struct {
@@ -764,7 +764,7 @@ typedef struct {
     int index;
     float aimPitch;
     float aimYaw;
-    float reservedc;
+    float unkc;
 } CorpseData;
 
 typedef struct {
@@ -772,7 +772,7 @@ typedef struct {
     unsigned char pad4[20];
     float pos[3];
     unsigned char pad24[56];
-    int reserved5c;
+    int unk5c;
 } PropPickupData;
 
 typedef float AnimMtx[4][4];

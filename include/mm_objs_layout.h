@@ -33,7 +33,7 @@ typedef struct MMObj {
 	int y;
 	int z;
 	int rot;
-	int reserved1c;
+	int unk1c;
 	int nameId;
 	void *tile;
 	void *linkA;

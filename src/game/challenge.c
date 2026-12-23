@@ -12,7 +12,7 @@ typedef struct {
 	int chr;
 	int pad;
 	int flags;
-	int reserved0c;
+	int unk0c;
 } ChallengeChr;
 
 

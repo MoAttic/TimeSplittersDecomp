@@ -33,7 +33,7 @@ typedef struct PRGroup {
     int type;
     unsigned char pad4[52];
     int active;
-    int reserved3c;
+    int unk3c;
     struct PRGroup *prev;
     struct PRGroup *next;
     unsigned char pad48[6048 - 72];

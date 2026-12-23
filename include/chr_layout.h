@@ -21,7 +21,7 @@ typedef struct {
 typedef struct {
     unsigned char pad0[24];
     int team;
-    int reserved1c;
+    int unk1c;
     short losses[2296];
 } ChrLossEntry;
 
@@ -83,7 +83,7 @@ typedef struct {
     float yaw;
     u8 pad50[32];
     float prev[3];
-    int reserved7c;
+    int unk7c;
     float prevYaw;
     u8 pad84[352 - 132];
     FloorMotion *motion;
@@ -199,7 +199,7 @@ typedef struct {
     unsigned char pad14[12];
     CnObj *obj;
     unsigned char pad24[40];
-    float reserved4c;
+    float unk4c;
     float lastTime;
     unsigned char pad54[268];
     CnChr *chr;
@@ -216,11 +216,11 @@ struct CnChr {
     int team;
     int pad1c;
     unsigned char state[216];
-    int reservedf8;
+    int unkf8;
     unsigned char padfc[80];
-    int reserved14c;
+    int unk14c;
     unsigned char pad150[104];
-    int reserved1b8;
+    int unk1b8;
     unsigned char pad1bc[40];
     int dropTarget;
     unsigned char pad1e8[2352];

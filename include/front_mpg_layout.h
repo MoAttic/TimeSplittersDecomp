@@ -100,7 +100,7 @@ typedef struct {
     float angle;
     u8 pad58[256];
     int animTime;
-    int reserved15c;
+    int unk15c;
     CharData *chr;
 #ifdef VERSION_US_1_1
     u8 pad164[204];
@@ -251,7 +251,7 @@ typedef struct {
     void *data;
     u16 dir[4];
     int reserved18;
-    int reserved1c;
+    int unk1c;
 } FrontMpgMenuItem;
 
 typedef struct {
@@ -259,7 +259,7 @@ typedef struct {
     u16 x;
     u16 y;
     int reserved8;
-    int reservedc;
+    int unkc;
 } MenuDef;
 
 typedef struct {

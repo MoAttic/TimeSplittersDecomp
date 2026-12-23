@@ -44,7 +44,7 @@ typedef struct {
     BgRoomOb *ob;
     unsigned char pad24[100];
     int flags;
-    int reserved8c;
+    int unk8c;
 } BgRoomProp;
 
 typedef struct {
@@ -83,7 +83,7 @@ typedef struct {
 typedef struct {
     int pad[10];
     int needsClip;
-    int reserved2c;
+    int unk2c;
 } BgPortalBackFaceState;
 
 typedef float BgPortalMatrix[4][4];

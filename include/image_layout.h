@@ -19,7 +19,7 @@ typedef struct {
 	unsigned short h;
 	int pow2w;
 	int pow2h;
-	int reserved0c;
+	int unk0c;
 	int format;
 	void *data;
 	int clutSize;

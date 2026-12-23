@@ -1988,7 +1988,7 @@ void trackTarget(Enemy *e) {
         c->prevBehavior = c->behavior;
         c->behavior = 256;
     clr:
-        c->reservedb4c = 0;
+        c->unkb4c = 0;
     }
 }
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.012c_0140.s\"");
@@ -2058,7 +2058,7 @@ void enemyDefend(Enemy *e) {
         c->prevBehavior = c->behavior;
         c->behavior = 256;
     clr:
-        c->reservedb4c = 0;
+        c->unkb4c = 0;
     }
 }
 int enemyCycleThroughTargets(Enemy *e) {
@@ -2164,7 +2164,7 @@ int enemyReselectTarget(Enemy *e) {
         } else if (c->target && ((Enemy *)c->target)->chr->animFlags == 32) {
             c->prevBehavior = c->behavior;
             c->behavior = 128;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             return 1;
         }
         break;
@@ -2174,7 +2174,7 @@ int enemyReselectTarget(Enemy *e) {
         if (!c->dropTarget && (target = (EnemyTarget *)c->target)->type == 64 && (AT_I(target->data, 68) & 4)) {
             c->prevBehavior = c->behavior;
             c->behavior = 128;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             return 1;
         }
         if (!c->dropTarget) goto haveTarget;
@@ -2253,7 +2253,7 @@ int enemyReselectTarget(Enemy *e) {
         if (change) {
             c->prevBehavior = c->behavior;
             c->behavior = 128;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             return 1;
         }
     } break;
@@ -2347,7 +2347,7 @@ void followTarget(Enemy *e) {
         c->behavior = 256;
         c->prevBehavior = prev;
     clr:
-        c->reservedb4c = 0;
+        c->unkb4c = 0;
     }
 }
 
@@ -2444,7 +2444,7 @@ void attack(Enemy *e) {
     updateNPCPadPos(e);
     if (c->species == 2 && c->stateId != 8) {
         enemyTimeSplitterAttack(e);
-        c->reservedb4c = 0;
+        c->unkb4c = 0;
     } else switch (c->stateId) {
     case 0:
         if (AT_F(c, 2912) > 5.0f) enemyPlayActivationSound(e);
@@ -2474,13 +2474,13 @@ void attack(Enemy *e) {
         react:
             enemySetMoveMode(e, 8);
             if (AT_F(c, 2912) > enemyReactTime(e)) {
-                c->reservedb4c = 0;
+                c->unkb4c = 0;
                 c->stateId = 3;
             }
         } else if (distance < FAR_RANGE) {
             enemySetMoveMode(e, 1);
             if (AT_F(c, 2912) > enemyReactTime(e)) {
-                c->reservedb4c = 0;
+                c->unkb4c = 0;
                 c->stateFlags |= 2;
             }
         } else {
@@ -2497,7 +2497,7 @@ void attack(Enemy *e) {
         if (angle < 10.0) {
             c->stateId = 7;
             c->stateFlags |= 2;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         }
         break;
     case 4:
@@ -2505,10 +2505,10 @@ void attack(Enemy *e) {
         if (!curAnim(e, 473)) {
             setAnim(e, 473, 0.25f, 1.0f);
             c->stateFlags |= 6;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         } else if (AT_F(c, 2780) > 5.0f || AT_F(c, 2780) < -20.0f || AT_F(c, 2892) > 3.0f) {
             c->stateId = 7;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             enemySetMoveMode(e, 8);
         }
         break;
@@ -2521,10 +2521,10 @@ void attack(Enemy *e) {
         if (!curAnim(e, 449)) {
             setAnim(e, 449, 0.25f, 1.2f);
             c->stateFlags |= 6;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         } else if (AT_F(c, 2780) > 5.0f || AT_F(c, 2780) < -20.0f || AT_F(c, 2892) > 3.0f) {
             c->stateId = 7;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             enemySetMoveMode(e, 8);
         }
         break;
@@ -2534,7 +2534,7 @@ void attack(Enemy *e) {
         if (AT_F(c, 2892) > 3.5f) {
             c->animFlags &= ~4;
             c->stateId = 1;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         }
         if (distance < CLOSE_RANGE - 2.0f) c->stateId = 12;
         break;
@@ -2543,7 +2543,7 @@ void attack(Enemy *e) {
         else if (distance < CLOSE_RANGE - 2.0f) c->stateId = 12;
         else enemySetMoveMode(e, 8);
         if (AT_F(c, 2892) > enemyReactTime(e)) {
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             r = CHANCE;
             if (r < AT_F(c, 2832) * 0.1f + 0.15f && distance > CLOSE_RANGE + 1.0f) {
                 if (AT_F(c, 2832) < 0.5f && !c->left) c->stateId = 6;
@@ -2644,7 +2644,7 @@ void attack(Enemy *e) {
         squared = dx * dx + dy * dy + dz * dz;
         if (squared > 0.45f * 0.45f) {
             c->stateId = 13;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             AT_F(c, 2732) = sqrtf(squared);
         } else c->stateId = 3;
         break;
@@ -2716,7 +2716,7 @@ void attack(Enemy *e) {
         } else if (curAnimComplete(AT_I(e, 32))) {
             c->animFlags &= ~256;
             c->stateId = 3;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         }
         break;
     case 16: {
@@ -2749,7 +2749,7 @@ void attack(Enemy *e) {
         } else if (curAnimComplete(AT_I(e, 32))) {
             c->animFlags &= ~256;
             c->stateId = 5;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             c->stateFlags |= 6;
             enemySetMoveMode(e, 4);
         }
@@ -2763,7 +2763,7 @@ void attack(Enemy *e) {
             if (distance > 5.0f) enemySetMoveMode(e, 1);
             else enemySetMoveMode(e, 8);
             if (AT_F(c, 2892) > 2.0f && AT_I(c, 2772)) {
-                c->reservedb4c = 0;
+                c->unkb4c = 0;
                 c->stateFlags |= 2;
             }
         } else if ((curAnim(e, 526) || curAnim(e, 527) || curAnim(e, 528) || curAnim(e, 529)) &&
@@ -2825,7 +2825,7 @@ void attack(Enemy *e) {
     if (!AT_I(c, 2772) && c->stateId != 15 && c->stateId != 8) {
         c->stateId = 8;
     resetTime:
-        c->reservedb4c = 0;
+        c->unkb4c = 0;
         return;
     }
 finish:
@@ -2833,7 +2833,7 @@ finish:
     disengage:
         c->prevBehavior = c->behavior;
         c->behavior = 128;
-        c->reservedb4c = 0;
+        c->unkb4c = 0;
     }
 }
 #undef VICTIM
@@ -2883,12 +2883,12 @@ void enemyAttackObject(Enemy *e) {
         AT_F(c, 2804) = target->pos[2];
         if (distance < 9.0f) {
             c->stateId = 3;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         } else if (distance < 15.0f) {
             enemySetMoveMode(e, 1);
             if (AT_F(c, 2892) > 0.6f || AT_F(c, 2912) > 0.6f) {
                 c->stateFlags |= 2;
-                c->reservedb4c = 0;
+                c->unkb4c = 0;
             }
         } else c->stateId = 1;
         break;
@@ -2899,7 +2899,7 @@ void enemyAttackObject(Enemy *e) {
         if (angle < 10.0) {
             c->stateId = 7;
             c->stateFlags |= 2;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         }
         break;
     case 4:
@@ -2907,10 +2907,10 @@ void enemyAttackObject(Enemy *e) {
         if (!curAnim(e, 473)) {
             setAnim(e, 473, 0.25f, 1.0f);
             c->stateFlags |= 6;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         } else if (AT_F(c, 2780) > 5.0f || AT_F(c, 2780) < -20.0f || AT_F(c, 2892) > 3.0f) {
             c->stateId = 7;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             enemySetMoveMode(e, 8);
         }
         break;
@@ -2919,10 +2919,10 @@ void enemyAttackObject(Enemy *e) {
         if (!curAnim(e, 449)) {
             setAnim(e, 449, 0.25f, 1.2f);
             c->stateFlags |= 6;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         } else if (AT_F(c, 2780) > 5.0f || AT_F(c, 2780) < -20.0f || AT_F(c, 2892) > 3.0f) {
             c->stateId = 7;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             enemySetMoveMode(e, 8);
         }
         break;
@@ -2932,14 +2932,14 @@ void enemyAttackObject(Enemy *e) {
         if (AT_F(c, 2892) > 3.5f) {
             c->animFlags &= ~4;
             c->stateId = 1;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         }
         break;
     case 7:
         if (distance > 16.0f) c->stateId = 1;
         else enemySetMoveMode(e, 8);
         if (AT_F(c, 2892) > 0.2f) {
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             r = newrnd() * (1.0f / 4294967296.0f);
             if (r < 0.15f && distance > 10.0f) c->stateId = 6;
             else if (r < 0.5f) c->stateId = 3;
@@ -2965,7 +2965,7 @@ void enemyAttackObject(Enemy *e) {
     if (!AT_I(c, 2772) && c->stateId != 8) {
         c->stateId = 8;
     resetTime:
-        c->reservedb4c = 0;
+        c->unkb4c = 0;
     }
 }
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0218_0220.s\"");
@@ -3124,7 +3124,7 @@ void dying(Enemy *e) {
                 c->prevBehavior = c->behavior;
                 c->behavior = 8;
             }
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         } else if ((curAnim(e, 524) || curAnim(e, 525)) && !curAnimComplete(AT_I(e, 32))) {
             e->flags10 |= 32;
         } else if ((curAnim(e, 577) || curAnim(e, 579)) && curAnimComplete(AT_I(e, 32)) &&
@@ -3290,7 +3290,7 @@ void spawn(Enemy *e) {
                         if (mode == 4 && e == enemyEscort[0]) {
                             c->prevBehavior = c->behavior;
                             c->behavior = 65536;
-                            c->reservedb4c = 0;
+                            c->unkb4c = 0;
                             c->curpad = padNumFromExtref(setup->paths->pads[0]);
                             c->target = 0;
                         } else {
@@ -3307,7 +3307,7 @@ void spawn(Enemy *e) {
                             switch (c->species) {
                             case 3:
                                 AT_I(c, 268) = AT_I(c, 376) = 0;
-                                c->reservedb4c = 0;
+                                c->unkb4c = 0;
                                 AT_I(c, 260) = 1;
                                 c->prevBehavior = c->behavior;
                                 c->behavior = 1024;
@@ -3323,7 +3323,7 @@ void spawn(Enemy *e) {
                             case 2:
                                 c->prevBehavior = c->behavior;
                                 c->behavior = 128;
-                                c->reservedb4c = 0;
+                                c->unkb4c = 0;
                                 break;
                             }
                         }
@@ -3513,7 +3513,7 @@ void findweapon(Enemy *e) {
         if (c->species) {
             c->prevBehavior = c->behavior;
             c->behavior = 8;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             return;
         }
         if (AT_I(c, 440) == 0) {
@@ -3536,7 +3536,7 @@ void findweapon(Enemy *e) {
     if (!flag && (AT_I(c, 332) || AT_I(c, 440))) {
         c->prevBehavior = c->behavior;
         c->behavior = 128;
-        c->reservedb4c = 0;
+        c->unkb4c = 0;
         return;
     }
     p = findNextPad(&c->curpad);
@@ -3550,7 +3550,7 @@ void findweapon(Enemy *e) {
         if (flag) {
             c->prevBehavior = c->behavior;
             c->behavior = 128;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             return;
         }
         c->nextpad = p;
@@ -3572,7 +3572,7 @@ void findweapon(Enemy *e) {
         c->prevBehavior = c->behavior;
         c->behavior = 256;
     clr:
-        c->reservedb4c = 0;
+        c->unkb4c = 0;
     }
 }
 
@@ -3994,7 +3994,7 @@ void findbearings(Enemy *e) {
     c->curpad = pad;
     c->padStepsLeft = 0;
     c->padRetries = 0;
-    c->reservedb4c = 0;
+    c->unkb4c = 0;
     c->prevBehavior = c->behavior;
     c->behavior = 512;
 }
@@ -4024,7 +4024,7 @@ void findmypad(Enemy *e) {
             c->prevBehavior = c->behavior;
             c->behavior = 64;
             c->padRetries = 0;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             c->padStepsLeft = 0;
             AT_F(c, 2872) = AT_F(c, 2856);
         } else if (c->target) {
@@ -4045,7 +4045,7 @@ void findmypad(Enemy *e) {
         c->prevBehavior = c->behavior;
         c->behavior = 256;
     clr:
-        c->reservedb4c = 0;
+        c->unkb4c = 0;
     }
 }
 
@@ -4204,7 +4204,7 @@ void enemyDie(Enemy *e, Enemy *killer, int param2, int param3, int param4, int p
     if (!(c->animFlags & 0x1000)) {
         chrSelectDeathAnim(e, param2, param3, param4, param5, param6);
     }
-    c->reservedb4c = 0;
+    c->unkb4c = 0;
     c->prevBehavior = c->behavior;
     c->behavior = 16;
     enemySetMoveMode(e, 32);
@@ -4246,8 +4246,8 @@ void enemyInformHit(Enemy *e, Enemy *o) {
                     c->nextpad = np;
                     c->prevBehavior = old;
                     c->target = (int)t;
-                    c->reservedb4c = 0;
-                    c->reservedb5c = 0;
+                    c->unkb4c = 0;
+                    c->unkb5c = 0;
                 }
             }
             enemyInformOthers(e);
@@ -4778,7 +4778,7 @@ void enemyPatrol(Enemy *e) {
                 AT_F(c, 2872) = AT_F(c, 2856);
                 c->behavior = 2;
                 c->prevBehavior = prev;
-                c->reservedb4c = 0;
+                c->unkb4c = 0;
                 return;
             }
         } else if (!curAnim(e, 450)) {
@@ -4840,7 +4840,7 @@ void enemyAmbushRight(Enemy *e) {
             c->stateFlags |= 6;
             c->prevBehavior = c->behavior;
             c->behavior = 2;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         }
     } else {
         enemySetMoveMode(e, 8);
@@ -4848,7 +4848,7 @@ void enemyAmbushRight(Enemy *e) {
         if (awareOfTarget(e)) {
             c->prevBehavior = c->behavior;
             c->behavior = 2;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         }
     }
 }
@@ -4894,7 +4894,7 @@ void enemyAmbushLeft(Enemy *e) {
         if (curAnimComplete(AT_I(e, 32))) {
             c->prevBehavior = c->behavior;
             c->behavior = 2;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         } else {
             c->stateFlags |= 6;
         }
@@ -4904,7 +4904,7 @@ void enemyAmbushLeft(Enemy *e) {
         if (awareOfTarget(e)) {
             c->prevBehavior = c->behavior;
             c->behavior = 2;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         }
     }
 }
@@ -5441,7 +5441,7 @@ void enemyPillarAlien(Enemy *e) {
             if (dist[i] <= 100.0f) {
                 c->stateId = 1;
                 c->stateTime = 0;
-                c->reservedb4c = 0;
+                c->unkb4c = 0;
                 c->target = (int)*(EnemyProp **)&enemyPlayers[i].prop;
                 break;
             }
@@ -5560,10 +5560,10 @@ void enemySnipe1(Enemy *e) {
     if (enemyCurgameparms[18] == 6) {
         if (AT_F(c->target, 532) >= 1.0f) {
             c->stateId = 5;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         } else if (c->stateId != 6 && c->stateId != 1 && !(c->animFlags & 4) && !AT_I(c, 2772)) {
             c->stateId = 6;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
         }
     }
 }
@@ -5743,7 +5743,7 @@ void enemyFromSleepToAwake(Enemy *e) {
             chr->prevBehavior = prev;
         }
     }
-    chr->reservedb4c = 0;
+    chr->unkb4c = 0;
 }
 
 int awareOfTarget(Enemy *e);
@@ -5767,7 +5767,7 @@ void enemyAwake(Enemy *e) {
             c->stateFlags &= ~0x800;
             c->prevBehavior = c->behavior;
             c->behavior = c->queuedBehavior;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             c->queuedBehavior = 0;
             enemyInformOthers(e);
             return;
@@ -5775,7 +5775,7 @@ void enemyAwake(Enemy *e) {
         if (awareOfTarget(e)) {
             c->prevBehavior = c->behavior;
             c->behavior = c->queuedBehavior;
-            c->reservedb4c = 0;
+            c->unkb4c = 0;
             c->queuedBehavior = 0;
             enemyInformOthers(e);
             return;

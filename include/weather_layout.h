@@ -24,7 +24,7 @@ typedef struct {
 	float prevY;
 	float prevZ;
 	int state;
-	float reserved1c;
+	float unk1c;
 	float fade;
 	int targetX;
 	float targetY;

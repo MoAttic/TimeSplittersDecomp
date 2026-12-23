@@ -19,11 +19,11 @@ typedef struct {
 	int x1;
 	int x2;
 	int cx;
-	int reserved0c;
+	int unk0c;
 	int cyPrev;
 	int y1;
 	int y2;
-	int reserved1c;
+	int unk1c;
 	int w;
 	int cy;
 } GuiWindow;

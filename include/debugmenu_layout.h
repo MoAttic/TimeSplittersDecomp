@@ -18,7 +18,7 @@ typedef struct DebugmenuMenuItem {
 	char *text;
 	int enabled;
 	void *onLeft;
-	int reserved0c;
+	int unk0c;
 	void *onRight;
 	int flags;
 	void *func;
@@ -29,7 +29,7 @@ typedef struct DebugmenuMenu {
 	char *title;
 	int numitems;
 	void *parent;
-	void *reserved0c;
+	void *unk0c;
 } DebugmenuMenu;
 
 #endif

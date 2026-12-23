@@ -8,7 +8,7 @@ typedef struct {
 	signonGVDisp *disp;
 	void (*onchange)(void *, int);
 	int fmtArg;
-	int reserved1c;
+	int unk1c;
 	int label;
 	int unit;
 } GameVar;

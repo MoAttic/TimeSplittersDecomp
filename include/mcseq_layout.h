@@ -25,7 +25,7 @@ typedef struct {
 	void (*tick)(void *);
 	void (*draw)(void *);
 	int param;
-	int reserved0c;
+	int unk0c;
 } McseqPageDef;
 
 typedef struct {

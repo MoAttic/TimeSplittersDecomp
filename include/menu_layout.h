@@ -22,7 +22,7 @@ typedef struct Menu {
 	unsigned char numitems;
 	unsigned char pad05[3];
 	MenuMenuItem *focus;
-	void *reserved0c;
+	void *unk0c;
 } Menu;
 
 typedef struct {

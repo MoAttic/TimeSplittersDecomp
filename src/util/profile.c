@@ -3,7 +3,7 @@ typedef struct {
 	int active;
 	int timing;
 	float time;
-	int reserved0c;
+	int unk0c;
 	int endTime;
 	const char *name;
 	unsigned int col;

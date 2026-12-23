@@ -49,7 +49,7 @@ typedef struct {
     int kind;
     unsigned char pad4[20];
     int timer;
-    int reserved1c;
+    int unk1c;
 } ObInstDel;
 
 typedef struct {
@@ -292,13 +292,13 @@ typedef struct {
     int blendB[3];
     float speed;
     unsigned char pad90[12];
-    int reserved9c;
+    int unk9c;
     unsigned char pada0[8];
-    int reserveda8[5];
-    int reservedbc;
-    int reservedc0[3];
+    int unka8[5];
+    int unkbc;
+    int unkc0[3];
     unsigned char padcc[16];
-    int reserveddc;
+    int unkdc;
 } ObInstAnim;
 
 typedef struct {

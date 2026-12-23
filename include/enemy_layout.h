@@ -55,9 +55,9 @@ typedef struct {
     char stateName[52];
     int target;
     unsigned char padaec[100];
-    int reservedb4c;
+    int unkb4c;
     unsigned char padb50[12];
-    int reservedb5c;
+    int unkb5c;
     unsigned char padb60[60];
     float facing;
     unsigned char padb9c[44];

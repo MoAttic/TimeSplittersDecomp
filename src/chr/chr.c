@@ -1020,7 +1020,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     prop->obj->flags |= 0xc000;
     c->chrnum = chrnum;
     c->mode = 0;
-    prop->lastTime = prop->reserved4c;
+    prop->lastTime = prop->unk4c;
     prop->chr = c;
     c->prop = prop;
     c->type = type;
@@ -1067,9 +1067,9 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     c->name = languages[cur_language][chrs[type].name];
 #endif
     memset(c->state, 0, 216);
-    c->reservedf8 = 0;
-    c->reserved1b8 = 0;
-    c->reserved14c = 0;
+    c->unkf8 = 0;
+    c->unk1b8 = 0;
+    c->unk14c = 0;
     c->dropTarget = 0;
     chrRespawnCn(c);
     c->scale = chrs[type].scale;

@@ -38,19 +38,19 @@ typedef struct {
 	int name;
 	int level;
 	int difficulty;
-	int reserved0c;
+	int unk0c;
 	void *conditions;
 	int numconditions;
 	int bronze;
-	int reserved1c;
+	int unk1c;
 	int silver;
 	int gold;
 	int par;
-	int reserved2c;
+	int unk2c;
 	void *chrset;
 	int unlockFlag;
 	int unlockMask;
-	int reserved3c;
+	int unk3c;
 } ChallengeDef;
 
 #endif

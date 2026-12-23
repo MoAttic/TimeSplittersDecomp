@@ -209,7 +209,7 @@ typedef struct {
     unsigned char pad0[4];
     short def;
     unsigned char pad6[2894];
-    float reservedb54;
+    float unkb54;
 } PrChr;
 
 typedef struct {
@@ -243,12 +243,12 @@ typedef struct {
     float spinAngle;
     float lastPos[3];
     unsigned char pad380[880];
-    float reserved6f0[2];
+    float unk6f0[2];
 } PrPlayer;
 
 typedef struct {
     unsigned char pad0[268];
-    int reserved10c;
+    int unk10c;
     int hitFlash;
     unsigned char pad114[76];
 } PrHud;

@@ -6800,7 +6800,7 @@ Prop *propNewCorpse(Prop *old) {
     data->aimPitch = CF(chr, 2968);
     data->aimYaw = CF(chr, 2972);
     p->flags10 &= ~1;
-    data->reservedc = CF(chr, 2840);
+    data->unkc = CF(chr, 2840);
     return p;
 }
 #undef CF
@@ -6820,7 +6820,7 @@ void propDeleteCorpse(Prop *p) {
 void propMakeVisible(Prop *p) {
     PropPickupData *d = (PropPickupData *)p->door;
     p->flags10 |= 3;
-    if (p->type == 64 && d->reserved5c == -1) {
+    if (p->type == 64 && d->unk5c == -1) {
         int t = d->kind;
         if (t == 1 || t == 2 || t == 4 || t == 8 || t == 32) {
             float pos[3];

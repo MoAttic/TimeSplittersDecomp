@@ -778,7 +778,7 @@ void carPropTick(CarObject *p) {
         a->p0[0] += (len + r1[2]) / len * d[0];
         a->p0[1] += (len + r1[2]) / len * d[1];
         a->p0[2] += (len + r1[2]) / len * d[2];
-        ((float *)p->reserved3c)[4] = 0.0f;
+        ((float *)p->unk3c)[4] = 0.0f;
         ang1 = atan2f(d[0], d[2]);
         d[0] = a->p0[0] - endpoint1[0];
         d[1] = a->p0[1] - endpoint1[1];

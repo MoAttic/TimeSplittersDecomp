@@ -17,7 +17,7 @@ typedef struct {
     u16 x;
     u16 y;
     int selected;
-    int reserved0c;
+    int unk0c;
 } SoundtoolMenu;
 
 typedef struct {
@@ -32,7 +32,7 @@ typedef struct {
     u16 left;
     u16 right;
     int arg;
-    int reserved1c;
+    int unk1c;
 } SoundtoolMenuItem;
 
 typedef struct {
@@ -42,7 +42,7 @@ typedef struct {
     u16 h;
     u16 id;
     u16 flags;
-    int reserved0c;
+    int unk0c;
     int item;
     int text;
 } SoundtoolFrontBox;
@@ -60,7 +60,7 @@ typedef struct {
     void (*tick)(SoundtoolPageInfo *);
     void (*draw)(SoundtoolPageInfo *);
     int flags;
-    int reserved0c;
+    int unk0c;
 } SoundtoolPageDef;
 
 typedef struct {
@@ -78,7 +78,7 @@ typedef struct {
     DispVal *disp;
     int flags;
     int label;
-    int reserved1c;
+    int unk1c;
     int fmt;
     int unit;
 } SoundtoolGvVal;
@@ -87,7 +87,7 @@ typedef struct {
     int kind;
     int flags;
     int id;
-    int reserved0c;
+    int unk0c;
     int cursor;
     int x;
     int y;

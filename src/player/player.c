@@ -773,7 +773,7 @@ void playerRespawn(void) {
     int i;
     prPlayer->deathState = 0;
     chr = (PrChr *)((PrProp **)prPlayer->prop)[88];
-    (prPlayer->index + prHud)->reserved10c = 0;
+    (prPlayer->index + prHud)->unk10c = 0;
     (prPlayer->index + prHud)->hitFlash = 0;
     chrRespawn(chr);
     prPlayer->prop->flags |= 0x121;
@@ -812,11 +812,11 @@ void playerRespawn(void) {
     prPlayer->prop->ob->pos2[0] = prPlayer->pos[0];
     prPlayer->prop->ob->pos2[1] = prPlayer->pos[1];
     prPlayer->prop->ob->pos2[2] = prPlayer->pos[2];
-    prPlayer->reserved6f0[0] = 0.0f;
-    prPlayer->reserved6f0[1] = 0.0f;
+    prPlayer->unk6f0[0] = 0.0f;
+    prPlayer->unk6f0[1] = 0.0f;
     prPlayer->bob = 0.0f;
     if (playerCurgameparms[18] == 7) {
-        chr->reservedb54 = 0.0f;
+        chr->unkb54 = 0.0f;
     }
     prPlayer->lastPos[0] = prPlayer->pos[0];
     prPlayer->lastPos[1] = prPlayer->pos[1];
