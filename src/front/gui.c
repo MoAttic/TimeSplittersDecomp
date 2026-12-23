@@ -1,7 +1,7 @@
 #include "../../include/gui.h"
 typedef struct {
-	int unk00;
-	int unk04;
+	int texture;
+	int charSet;
 	int w;
 	int h;
 } Font;
@@ -11,7 +11,7 @@ typedef struct {
 	int x2;
 	int cx;
 	int unk0c;
-	int unk10;
+	int cyPrev;
 	int y1;
 	int y2;
 	int unk1c;

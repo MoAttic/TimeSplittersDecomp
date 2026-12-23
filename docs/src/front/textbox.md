@@ -47,7 +47,7 @@ Parameters:
 ### stringeditStart
 
 ```c
-void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int unk20, int x, int y);
+void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int pixelWidth, int x, int y);
 ```
 
 Starts editing a text buffer.
@@ -58,7 +58,7 @@ Parameters:
 - `buf`: Buffer to edit.
 - `maxlen`: Maximum length of the text.
 - `mode`: Edit mode.
-- `unk20`: Extra mode value.
+- `pixelWidth`: Extra mode value.
 - `x`: Left edge of the box.
 - `y`: Top edge of the box.
 

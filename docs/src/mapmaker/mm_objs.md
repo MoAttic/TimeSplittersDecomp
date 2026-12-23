@@ -159,7 +159,7 @@ Returns: The item, or null when none are free.
 ### objFindItem
 
 ```c
-MMItem *objFindItem(MMObj *obj, int unk00, int type);
+MMItem *objFindItem(MMObj *obj, int slot, int type);
 ```
 
 Finds the first item whose first field or type matches. Either match is enough.
@@ -167,7 +167,7 @@ Finds the first item whose first field or type matches. Either match is enough.
 Parameters:
 
 - `obj`: Object to search.
-- `unk00`: First field value to match.
+- `slot`: First field value to match.
 - `type`: Type value to match.
 
 Returns: The item, or null.

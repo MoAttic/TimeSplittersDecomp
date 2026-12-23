@@ -1,10 +1,10 @@
 #include "../../include/debugmenu.h" /* TimeSplitters (USA) v2.00, menu/debugmenu.c. */
 typedef struct MenuItem {
 	char *text;
-	int unk04;
-	void *unk08;
+	int enabled;
+	void *onLeft;
 	int unk0c;
-	void *unk10;
+	void *onRight;
 	int flags;
 	void *func;
 	void *arg;
@@ -13,7 +13,7 @@ typedef struct MenuItem {
 typedef struct Menu {
 	char *title;
 	int numitems;
-	void *unk08;
+	void *parent;
 	void *unk0c;
 } Menu;
 #include "../../include/em.h"

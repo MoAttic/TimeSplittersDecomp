@@ -4,7 +4,7 @@ typedef struct {
 	int timing;
 	float time;
 	int unk0c;
-	int unk10;
+	int endTime;
 	const char *name;
 	unsigned int col;
 } Profile;

@@ -1,6 +1,6 @@
 #include "../../include/file.h"
 typedef struct {
-	int unk00;
+	int handle;
 	int sector;
 	int size;
 	int count;
@@ -201,14 +201,14 @@ void packfileLoad(const char *name, int level, int flags)
 		pf->entries = mem + memsize - hdr.size;
 		pf->sector = sector;
 		pf->size = size;
-		pf->unk00 = -1;
+		pf->handle = -1;
 		pf->mem = mem;
 	} else {
 		pf->entries = memAllocAlign64((hdr.size + 15) & 0xfffffff0, 2);
 		fileLoadCD(sector + ((int)(size - hdr.size) >> 11), pf->entries, hdr.size);
 		pf->sector = sector;
 		pf->size = size;
-		pf->unk00 = unk;
+		pf->handle = unk;
 		pf->mem = 0;
 	}
 	packfiles[numpackfiles++] = pf;

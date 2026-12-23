@@ -208,7 +208,7 @@ void textRestart(void) {
 void textReset(void) {
 	if (!text_reset_done) {
 		typedef struct {
-			unsigned short x1, y1, x2, y2, unk08;
+			unsigned short x1, y1, x2, y2, advance;
 		} FontChar;
 		FontChar *c;
 		int i;
@@ -271,9 +271,9 @@ int textSelect(int idx) {
 }
 
 typedef struct {
-	int unk00;
-	int unk04;
-	int unk08;
+	int col;
+	int row;
+	int offset;
 } FontExtra;
 
 #ifndef VERSION_US_1_1
@@ -303,10 +303,10 @@ int getXOffset(const char *s)
 #endif
 		c0 = (unsigned char)s[0] - 32;
 	if ((unsigned int)c0 < 96) {
-		offset = extra ? extra[c0].unk08 : 0;
+		offset = extra ? extra[c0].offset : 0;
 		if (extra && f->grid) {
 			c1 = (unsigned char)s[1];
-			row = extra[c0].unk04;
+			row = extra[c0].row;
 			if (c1 != 0 && c1 != '\n') {
 #ifndef VERSION_US_1_1
 				int next;
@@ -322,7 +322,7 @@ int getXOffset(const char *s)
 					int index;
 					int *grid;
 #endif
-					col = extra[next].unk00;
+					col = extra[next].col;
 #ifndef VERSION_US_1_1
 					index = row * 11 + col;
 					grid = (int *)curfont->grid;

@@ -1,10 +1,10 @@
 #include "../../include/cheats.h"
 typedef struct {
-	int unk00;
-	int unk04;
-	int unk08;
+	int cheatId;
+	int nameStr;
+	int descStr;
 	int unk0c;
-	int unk10;
+	int sortKey;
 } UnlockDef;
 #include "../../include/lv.h"
 typedef struct {

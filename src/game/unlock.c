@@ -18,7 +18,7 @@ typedef int StoryLevel;
 typedef struct {
 	char *name;
 	StoryLevel lvl;
-	int unk8;
+	int score;
 } UnlockStoryEntry;
 #else
 typedef short StoryLevel;
