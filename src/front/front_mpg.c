@@ -555,9 +555,17 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/sdata.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/sbss.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/bss.s\"");
 
+/**
+ * Sets the multiplayer setup state of all four players.
+ *
+ * @param s State value.
+ */
 void setStates(int s) {
     memset(mpg_state, (unsigned char)s, 4);
 }
+/**
+ * Rebuilds the menu path title from the titles on the menu tree stack.
+ */
 void makemtreeTitle(void) {
     char *t = mtreetitle;
     int i;
@@ -570,9 +578,15 @@ void makemtreeTitle(void) {
         i++;
     } while (i <= mtreepos);
 }
+/**
+ * Resets the menu tree stack to its root.
+ */
 void pageRoot(void) {
     mtreepos = 0;
 }
+/**
+ * Leaves a page, stops the acting sounds and pops the menu tree.
+ */
 void pageOut(void) {
     int i;
     for (i = 0; i < 4; i++) {
@@ -586,16 +600,32 @@ void pageOut(void) {
     }
     soundStart(142, 0);
 }
+/**
+ * Enters a page, pushes it on the menu tree and plays the select sound.
+ *
+ * @param page Page being entered.
+ */
 void pageIn(PageInfo *page) {
     mtreepos++;
     mtree[mtreepos].title = 0;
     page->def->firstbox = page->cur;
     soundStart(143, 0);
 }
+/**
+ * Sets the title of the current menu tree level.
+ *
+ * @param title Title text.
+ */
 void pageSetTitle(void *title) {
     mtree[mtreepos].title = title;
     makemtreeTitle();
 }
+/**
+ * Sets the definition and title of the current menu tree level.
+ *
+ * @param title Title text.
+ * @param def Definition of the page.
+ */
 void pageSet(void *title, void *def) {
     mtree[mtreepos].def = def;
     pageSetTitle(title);
@@ -607,6 +637,12 @@ static void menutick(PageInfo *page, MenuDef *m) __asm__("menutick__0022f2b0");
 #else
 static void menutick(PageInfo *page, MenuDef *m) __asm__("menutick__00230238");
 #endif
+/**
+ * Tick of a menu page that moves between items and edits their values.
+ *
+ * @param page Page being ticked.
+ * @param m Menu definition of the page.
+ */
 static void menutick(PageInfo *page, MenuDef *m) {
     MenuItem *mi;
     MenuBox *box;
@@ -711,6 +747,11 @@ static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0022f7
 #else
 static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__00230688");
 #endif
+/**
+ * Draws the background, border and title of a page.
+ *
+ * @param page Page being drawn.
+ */
 static void pagebackgroundGfx(PageInfo *page) {
     int oldtext = textSelect(4);
     int rect[4];
@@ -798,15 +839,33 @@ static void pagebackgroundGfx(PageInfo *page) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
+/**
+ * Starts a message in one of the split screen message slots.
+ *
+ * @param idx Slot index.
+ * @param val Message type or timing value.
+ * @param str Text of the message.
+ * @note Text is cut to 255 characters.
+ */
 void splitMessageStart(int idx, int val, const char *str) {
     SplitMsg *m = &splitmsgs[idx];
     strncpy(((char *)m) + 4, str, 256);
     m->unk0 = val;
     (((char *)m) + 4)[255] = 0;
 }
+/**
+ * Clears a split screen message slot.
+ *
+ * @param idx Slot index.
+ */
 void splitMessageClear(int idx) {
     splitmsgs[idx].unk0 = 0;
 }
+/**
+ * Draws the message of a split screen slot.
+ *
+ * @param idx Slot index.
+ */
 void splitMessageDraw(int idx) {
     SplitMsg *m = &splitmsgs[idx];
     if (m->unk0 != 0) {
@@ -832,6 +891,12 @@ void splitMessageDraw(int idx) {
     }
 }
 extern int split_joybutton[4] __asm__("joybutton.147");
+/**
+ * Advances the message of a split screen slot and handles its control markers.
+ *
+ * @param idx Slot index.
+ * @return 1 when the message finished, else 0.
+ */
 int splitMessageTick(int idx) {
     SplitMsg *m = &splitmsgs[idx];
     int i;
@@ -869,6 +934,14 @@ extern FrontGfxTag *gfxtag;
 void *memdbAlloc(int size);
 void matrixPerspective(void *m, float aspect, float fovy, float near, float far);
 void sceVu0MulMatrix(void *dst, void *a, void *b);
+/**
+ * Sets the screen window for one player of a split screen layout.
+ *
+ * @param player Player index.
+ * @param players Total number of players.
+ * @param draw Non zero to also set the drawing offset.
+ * @note The screen height is 256 in eu and 224 in the other versions.
+ */
 void SetWindow(int player, int players, int draw) {
 #ifdef VERSION_EU
     const int height = 256;
@@ -961,6 +1034,12 @@ void SetWindow(int player, int players, int draw) {
     }
 }
 
+/**
+ * Draws the pages of the secondary players in their own windows.
+ *
+ * @param page Page being drawn.
+ * @param def Page definition.
+ */
 void splitpageDraw(PageInfo *page, PageDef40 *def) {
     int i;
     for (i = 1; i < frontmpg_numplayers; i++) {
@@ -974,6 +1053,12 @@ void splitpageDraw(PageInfo *page, PageDef40 *def) {
         ((void (*)(PageInfo *))def->draw)(page);
     }
 }
+/**
+ * Ticks the pages of the secondary players and keeps the title bar flag in sync.
+ *
+ * @param page Page being ticked.
+ * @param def Page definition.
+ */
 void splitpageTick(PageInfo *page, PageDef40 *def) {
     int i;
     mpg.unk4 &= ~0x100;
@@ -990,6 +1075,11 @@ void splitpageTick(PageInfo *page, PageDef40 *def) {
     }
     frontSet(0);
 }
+/**
+ * Prepares the secondary players for a split page.
+ *
+ * @param def Page definition.
+ */
 void splitpageInit(void *def) {
     int i;
     for (i = 1; i < frontmpg_numplayers; i++) {
@@ -1001,13 +1091,27 @@ void splitpageInit(void *def) {
     }
     frontSet(0);
 }
+/**
+ * Applies the horizontal display offset option to both display buffers.
+ *
+ * @param val Option value.
+ */
 void displayoffsetx_onchange(int *val) {
     db.disp[0].display.DX = (*val * 4 + 676) & 0xffc;
     db.disp[1].display.DX = db.disp[0].display.DX;
 }
+/**
+ * Applies a change of the music volume option.
+ */
 void musicvolume_onchange(void) {
     musicSetFrontEndVolume();
 }
+/**
+ * Gets the text of the cheats menu item.
+ *
+ * @param idx Selector, 0 for none.
+ * @return Text of the entry.
+ */
 char *cheatOption(int idx) {
     if (idx != 0) {
 #ifdef VERSION_US_1_1
@@ -1025,6 +1129,12 @@ int messageGetState(int idx) __asm__("messageGetState__00230308");
 #else
 int messageGetState(int idx) __asm__("messageGetState__002312c0");
 #endif
+/**
+ * Gets the state of a message box.
+ *
+ * @param idx Message box index.
+ * @return State value, non zero once the box is done.
+ */
 int messageGetState(int idx) {
     return msgboxes[idx].state;
 }
@@ -1038,6 +1148,9 @@ void message_pageDraw(void) __asm__("message_pageDraw__00230328");
 #else
 void message_pageDraw(void) __asm__("message_pageDraw__002312e0");
 #endif
+/**
+ * Draws the message box page.
+ */
 void message_pageDraw(void) {
     MsgBox *mb = &msgboxes[front->unk0];
     zoomboxGfx(front->unk0);
@@ -1055,6 +1168,12 @@ int defaultmessagetick(int pad) __asm__("defaultmessagetick__002303d0");
 #else
 int defaultmessagetick(int pad) __asm__("defaultmessagetick__00231388");
 #endif
+/**
+ * Default message wait that ends on a press of the confirm or cancel buttons.
+ *
+ * @param pad Controller whose buttons are tested.
+ * @return 1 when a button was pressed, else 0.
+ */
 int defaultmessagetick(int pad) {
     return (unsigned int)(joyNewBut(pad) & 0x50) > 0;
 }
@@ -1068,6 +1187,9 @@ void message_pageTick(void) __asm__("message_pageTick__002303f8");
 #else
 void message_pageTick(void) __asm__("message_pageTick__002313b0");
 #endif
+/**
+ * Ticks the message box and records whether it is done.
+ */
 void message_pageTick(void) {
     MsgBox *mb = &msgboxes[front->unk0];
     if (mb->func) {
@@ -1099,6 +1221,14 @@ extern char message_page__00353a80[];
 #define MESSAGE_PAGE message_page__00353a80
 #endif
 
+/**
+ * Opens a message box page.
+ *
+ * @param arg Argument passed to the wait function.
+ * @param text Text of the message.
+ * @param colour Packed text color.
+ * @param func Wait function that returns non zero to close, or null for the default.
+ */
 void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int)) {
     int rect[4];
     int w, h;
@@ -1123,6 +1253,13 @@ void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int
     frontPageSet(front->numpages, MESSAGE_PAGE);
 }
 #undef MESSAGE_PAGE
+/**
+ * Builds a dialog title with the player number appended in multiplayer.
+ *
+ * @param player Player index.
+ * @param title Base title.
+ * @return Title text in a shared buffer.
+ */
 char *GetPlayerDialogTitle(int player, const char *title) {
     strcpy(dialogTitle, title);
     if (frontmpg_numplayers >= 2) {
@@ -1134,6 +1271,13 @@ char *GetPlayerDialogTitle(int player, const char *title) {
     }
     return dialogTitle;
 }
+/**
+ * Builds a sign on message with the player number added in multiplayer.
+ *
+ * @param player Player index.
+ * @param message Base message.
+ * @return Message text in a shared buffer.
+ */
 char *GetPlayerSignOnMessage(int player, const char *message) {
     char local[256];
     strcpy(local, message);
@@ -1160,6 +1304,11 @@ void mcseqSetCurCard(int card);
 void mcseqLoad(int user, char *title, char *activeTitle, const char *filename, void *buffer, int length, int seek);
 void mcseqController(int c);
 int signonFileSize(void);
+/**
+ * Starts or restarts reading the profile of a player from the memory card.
+ *
+ * @param p Player index.
+ */
 void signonLoadRetry(void *p)
 {
     char *title;
@@ -1182,10 +1331,20 @@ void signonLoadRetry(void *p)
     mpg.unk4 &= ~4;
     mpg.unk4 &= ~8;
 }
+/**
+ * Starts loading a profile after rechecking the memory cards.
+ *
+ * @param p Player index.
+ */
 void signonLoadStart(void *p) {
     mcseqUnvalidateCards();
     signonLoadRetry(p);
 }
+/**
+ * Shows the message for a corrupt save file.
+ *
+ * @param player Player index.
+ */
 void corruptLoadMessage(int player) {
 #ifdef VERSION_US_1_1
     char *message = vafmt(badLoadFormat, mcseqSlotGetLongName());
@@ -1251,6 +1410,12 @@ __asm__(".set emptyFormat, playerDialogTitleFormat + 0x60\n"
 #define loadedPrompt deletePrompt
 #define emptySignOnMessage signOnMessageCall
 #endif
+/**
+ * Steps the memory card load of a profile and reports when it finishes.
+ *
+ * @param player Player index.
+ * @return 1 when the load is done, else 0.
+ */
 int signonLoadTick(int player) {
     int done = 0;
     switch (mcseqGetState()) {
@@ -1361,6 +1526,11 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.01b0_0350.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.00d0_0120.s\"");
 #endif
 
+/**
+ * Prepares the state machine that saves the profile of a player.
+ *
+ * @param player Player index.
+ */
 void signonUpdateStart(int player) {
     soupstate = 0;
     mpg.unk4 |= 1;
@@ -1394,6 +1564,12 @@ __asm__(".set fullFormat, playerDialogTitleFormat + 208\n"
 #define savingTitle languages[cur_language][473]
 #endif
 
+/**
+ * Steps the memory card save of a profile and reports when it finishes.
+ *
+ * @param player Player index.
+ * @return 1 when the save is done, else 0.
+ */
 int signonUpdateTick(int player) {
     int done = 0;
     int index = signonGet(player);
@@ -1643,12 +1819,23 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0410_04b0.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.01e0_01f0.s\"");
 #endif
 
+/**
+ * Prepares the state machine that deletes a profile from the memory card.
+ *
+ * @param player Player index.
+ */
 void signonDeleteStart(int player) {
     soupstate = 0;
     mpg.unk4 |= 1;
     mpg.unk4 &= ~8;
 }
 extern u8 signontodelete;
+/**
+ * Steps the memory card delete of a profile and reports when it finishes.
+ *
+ * @param player Player index.
+ * @return 1 when the delete is done, else 0.
+ */
 int signonDeleteTick(int player) {
     int done = 0;
     switch (soupstate) {
@@ -1754,11 +1941,24 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.04f0_0640.s\"");
 #undef emptySignOnMessage
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0230_0260.s\"");
 #endif
+/**
+ * Gets the gun combo of the selected weapon set at an index.
+ *
+ * @param idx Index in the set.
+ * @return Combo number, or 0 for an empty entry.
+ */
 int frontmpgGetGunComboNum(int idx) {
     int *table = (gv_weaponset.value != 0) ? gunpresets[gv_weaponset.value + 8] : gunzpack;
     int val = table[idx];
     return (val == -1) ? 0 : val;
 }
+/**
+ * Tells whether a weapon set is unlocked.
+ *
+ * @param set Weapon set index.
+ * @return 1 when available, else 0.
+ * @note Only the last set depends on an unlock.
+ */
 int weaponsetAvail(int set) {
     WeaponSetUnlock unlock = weaponSetUnlock;
     if (set + 9 == 17) {
@@ -1766,6 +1966,9 @@ int weaponsetAvail(int set) {
     }
     return 1;
 }
+/**
+ * Selects the previous available weapon set, wrapping around.
+ */
 void weaponSetDec(void) {
     soundStart(141, 0);
     do {
@@ -1776,6 +1979,9 @@ void weaponSetDec(void) {
     } while (gv_weaponset.value != 0 && !weaponsetAvail(gv_weaponset.value - 1));
 }
 
+/**
+ * Selects the next available weapon set, wrapping around.
+ */
 void weaponSetInc(void) {
     soundStart(141, 0);
     do {
@@ -1807,6 +2013,12 @@ extern struct { s16 pad[3]; s16 name; } guncombos[];
 #define listLabel languages[cur_language][411]
 __asm__(".set weaponColours, playerDialogTitleFormat + 0x240");
 #endif
+/**
+ * Draws the weapon list page.
+ *
+ * @param page Page being drawn.
+ * @note Row layout constants differ for eu.
+ */
 void weapons_pageDraw(PageInfo *page) {
 #ifdef VERSION_EU
     enum { TOP = 58, FIRST = 73, STEP = 14, OFFSET = 1, BOTTOM = 212, DOWN = 200 };
@@ -1872,6 +2084,11 @@ void weapons_pageDraw(PageInfo *page) {
     }
     textSelect(old);
 }
+/**
+ * Stub test for a weapon set with no guns.
+ *
+ * @return Always 0.
+ */
 int checkNoGuns(void) {
     return 0;
 }
@@ -1888,6 +2105,11 @@ __asm__(".set weaponsTitle, playerDialogTitleFormat + 0x540\n"
 #define weaponsEdit languages[cur_language][414]
 #define weaponsBack languages[cur_language][415]
 #endif
+/**
+ * Ticks the weapon list page, handling toggles of each weapon.
+ *
+ * @param page Page being ticked.
+ */
 void weapons_pageTick(PageInfo *page) {
     int i;
     pageSet(weaponsTitle, &weapons_page);
@@ -1999,6 +2221,12 @@ extern struct { s16 name; u32 colour; } teamdata[];
 #define shortName(c) languages[cur_language][chrs[c].name_idx]
 #define longName(c) languages[cur_language][chrs[c].long_idx]
 #endif
+/**
+ * Draws the character set page with its team columns.
+ *
+ * @param page Page being drawn.
+ * @note Row layout constants differ for eu.
+ */
 void chrsets_pageDraw(PageInfo *page) {
 #ifdef VERSION_EU
     enum { TOP=53, FIRST=68, STEP=14, BOTTOM=207, COL=491, WIDTH=28, LEGEND=209, DOWN=195,
@@ -2175,6 +2403,11 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0654_0990.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0274_0280.s\"");
 #endif
 
+/**
+ * Fills the bot character list from a preset bot set.
+ *
+ * @param set Bot set index.
+ */
 void botsetInit(int set) {
     int i;
     if (set < 8) {
@@ -2188,6 +2421,9 @@ void botsetInit(int set) {
         }
     }
 }
+/**
+ * Selects the previous available character set, wrapping around.
+ */
 void chrsetDec(void) {
     soundStart(141, 0);
     do {
@@ -2197,6 +2433,9 @@ void chrsetDec(void) {
         }
     } while (gv_chrset.value < 8 && !botsetAvail(gv_chrset.value));
 }
+/**
+ * Selects the next available character set, wrapping around.
+ */
 void chrsetInc(void) {
     soundStart(141, 0);
     do {
@@ -2232,6 +2471,11 @@ __asm__(".set chrSetText168, signonLoadingText + 32");
 #else
 #define CHRSET_TEXT(i) languages[cur_language][i]
 #endif
+/**
+ * Ticks the character set page, handling the choice of players and bots.
+ *
+ * @param page Page being ticked.
+ */
 void chrsets_pageTick(PageInfo *page) {
     int set = gv_chrset.value;
     int preset = set < 8;
@@ -2457,6 +2701,9 @@ extern int chrlistrow;
 extern int chrlistrowtop;
 extern int gunzlistrow;
 extern int gunzlistrowtop;
+/**
+ * Drops chosen characters and weapons that are not available.
+ */
 void checkUnavailableThings(void) {
     int i, j;
     chrlistrow = 0;
@@ -2487,6 +2734,11 @@ void checkUnavailableThings(void) {
         }
     }
 }
+/**
+ * Counts the teams the current mode allows.
+ *
+ * @return Number of allowed teams.
+ */
 int numAllowedTeams(void) {
     int i;
     int count = 0;
@@ -2506,6 +2758,9 @@ typedef struct {
 extern GameModeData gamemodedata[];
 int mmfileGetItemCount(int *map, int item);
 
+/**
+ * Computes which teams the current mode and map allow.
+ */
 void checkAllowedTeams(void) {
     int i;
     memset(mpg.allowedteams, 1, 4);
@@ -2527,6 +2782,12 @@ void checkAllowedTeams(void) {
         mpg.allowedteams[1] = mpg.allowedteams[0] = 1;
     }
 }
+/**
+ * Counts the active bots in a team or in all allowed teams.
+ *
+ * @param team Team number, or 0 for every team.
+ * @return Number of bots.
+ */
 int countBots(int team) {
     int i;
     int count = 0;
@@ -2542,6 +2803,12 @@ int countBots(int team) {
     return count;
 }
 extern int playerteams[];
+/**
+ * Tells whether a team can be chosen in the current mode.
+ *
+ * @param team Team number.
+ * @return 1 when selectable, else 0.
+ */
 int selectableTeam(int team) {
     int i;
     int count;
@@ -2581,6 +2848,11 @@ int selectableTeam(int team) {
     }
     return 1;
 }
+/**
+ * Tells whether exactly one team can be chosen.
+ *
+ * @return The number of the team when there is one, else 0.
+ */
 int onlyoneselectableteam(void) {
     int last = 0;
     int count = 0;
@@ -2606,6 +2878,11 @@ __asm__(".set needOpponents, playerDialogTitleFormat + 0x6e0\n"
 #define needStarts ((u8 *)languages[cur_language][432])
 #endif
 
+/**
+ * Checks that the match setup can start, and shows a message when it cannot.
+ *
+ * @return 1 when the match may start, else 0.
+ */
 int checkOkToGo(void) {
     int i, count;
     switch (mpg.unk30) {
@@ -2643,6 +2920,13 @@ int checkOkToGo(void) {
     }
     return 1;
 }
+/**
+ * Draws the icons of the human players of a team.
+ *
+ * @param team Team number.
+ * @param x Horizontal cursor, advanced for each icon.
+ * @param y Top edge, or negative to only advance the cursor.
+ */
 void drawTeamPlayers(int team, int *x, int y) {
     int i;
     for (i = 0; i < frontmpg_numplayers; i++) {
@@ -2659,6 +2943,14 @@ void drawTeamPlayers(int team, int *x, int y) {
     }
 }
 
+/**
+ * Draws the icons of the bots of a team.
+ *
+ * @param team Team number.
+ * @param x Horizontal cursor, advanced for each icon.
+ * @param y Top edge, or negative to only advance the cursor.
+ * @param flag Drawing flag passed to the icon draw.
+ */
 void drawTeamBots(int team, int *x, int y, int flag) {
     int i;
     for (i = 0; i < 10; i++) {
@@ -2686,6 +2978,12 @@ void drawTeamBots(int team, int *x, int y, int flag) {
 extern char s_bots[];
 extern char s_nobots[];
 #endif
+/**
+ * Draws the bot set label and its icons.
+ *
+ * @param x Left edge in pixels.
+ * @param y Top edge in pixels.
+ */
 void drawBotSet(int x, int y)
 {
     char *label;
@@ -2718,6 +3016,9 @@ __asm__(".set defendersLabel, playerDialogTitleFormat + 0x8b8\n"
         ".set attackersLabel, playerDialogTitleFormat + 0x8c8");
 #endif
 
+/**
+ * Draws the rows of small character icons for each team.
+ */
 void drawLittleGuys(void)
 {
     int i, left, width;
@@ -2805,6 +3106,13 @@ void drawLittleGuys(void)
     }
 }
 
+/**
+ * Draws a flashing warning with an icon.
+ *
+ * @param x Left edge in pixels.
+ * @param y Top edge in pixels.
+ * @param msg Warning text.
+ */
 void drawWarning(int x, int y, char *msg) {
     u32 col = ((u32)flashalpha << 24) | ((u32)flashalpha << 16) | 0x80;
     int old = textSelect(1);
@@ -2816,6 +3124,11 @@ extern u8 quickflash;
 void dlFillRectangle(int x0, int y0, int x1, int y1, u32 col);
 void dlDrawLine(int x0, int y0, int x1, int y1, u32 col);
 
+/**
+ * Draws the audio and video options page and the screen position guide.
+ *
+ * @param page Page being drawn.
+ */
 void audiovideo_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (page->cur == 5) {
@@ -2847,6 +3160,11 @@ extern FrontGameVar gv_playsound;
 #ifdef VERSION_US_1_1
 extern char s_audiovideo[];
 #endif
+/**
+ * Ticks the audio and video options page.
+ *
+ * @param page Page being ticked.
+ */
 void audiovideo_pageTick(PageInfo *page)
 {
     mtree[mtreepos - 1].title = 0;
@@ -2869,6 +3187,11 @@ void audiovideo_pageTick(PageInfo *page)
     menutick(page, &audiovideo_menu);
     page->numboxes = std_menumake(page->boxes, &audiovideo_menu);
 }
+/**
+ * Nudges the stage position of characters whose model is off center.
+ *
+ * @param p Stage prop of the character.
+ */
 void tlhAdjustChrPosition(CharProp *p) {
     switch (p->chr->id) {
     case 2:
@@ -2902,6 +3225,12 @@ CharProp *previewChrNew(int type, int head, int alt, int chrnum,
 void obInstSetAnim(FrontAnimOb *ob, int anim, float frame);
 void animStopImmediately(void);
 
+/**
+ * Puts a character on the stage of a player.
+ *
+ * @param player Player index.
+ * @param chr Character number.
+ */
 void selectChar(int player, int chr) {
     int i, n;
     CharProp *p;
@@ -2948,6 +3277,12 @@ void selectChar(int player, int chr) {
     tlhAdjustChrPosition(p);
     chrprops[player] = p;
 }
+/**
+ * Turns a stage character to an angle.
+ *
+ * @param p Stage prop of the character.
+ * @param angle New angle in degrees.
+ */
 void rotateChar(CharProp *p, float angle) {
     p->angle = angle;
     p->chr->angle = angle;
@@ -2979,6 +3314,11 @@ void obInstGfx(FrontAnimOb *ob, int pass);
     if (prop[front->unk0] && enabled[front->unk0] && !(prop[front->unk0]->flags & 0x100)) \
         obInstGfx(prop[front->unk0]->ob, pass)
 
+/**
+ * Draws the stage character with its transform.
+ *
+ * @param p Stage prop of the character.
+ */
 void drawChar(CharProp *p) {
     float matrix[16] __attribute__((aligned(16)));
     float offset[4] __attribute__((aligned(16)));
@@ -3040,6 +3380,12 @@ void drawChar(CharProp *p) {
     if (stageprop[front->unk0]) stageprop[front->unk0]->x += fxStageOffset[front->unk0];
 }
 #undef DRAW_PREVIEW
+/**
+ * Draws the left and right arrows around the character name.
+ *
+ * @param y Top edge in pixels.
+ * @param text Name text that sets the arrow spacing, or null.
+ */
 void drawSelectCharArrows(int y, char *text) {
     int width = 400 >> window.xwide;
     float arrowY;
@@ -3052,6 +3398,14 @@ void drawSelectCharArrows(int y, char *text) {
 }
 extern void drawSelectCharArrowsCall(int y, char *text) __asm__("drawSelectCharArrows");
 
+/**
+ * Draws the name of a character in the box of a page.
+ *
+ * @param page Page holding the box.
+ * @param id Box id.
+ * @param name Name text.
+ * @param selected Non zero when the character is selected.
+ */
 void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
     Box *box = frontGetBox(page, id);
     if (box) {
@@ -3093,6 +3447,11 @@ __asm__(".set handicapTitle, playerDialogTitleFormat + 0xa70");
 extern s16 handicapstrings[];
 #define handicapTitle languages[cur_language][421]
 #endif
+/**
+ * Draws the character select page of one player.
+ *
+ * @param page Page being drawn.
+ */
 void chrplayer_pageDraw(PageInfo *page) {
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
     int chr = prefs[21];
@@ -3176,6 +3535,9 @@ void chrplayer_pageDraw(PageInfo *page) {
     }
 }
 void obResetTextures(void);
+/**
+ * Deletes the stage props of all players.
+ */
 void resetchrprops(void)
 {
     int i, j, n;
@@ -3210,6 +3572,11 @@ void animTick(PageInfo *page);
 void joyClearButs(int player, int mask);
 void frontmpgStartGame(void);
 
+/**
+ * Ticks the character select page of one player, handling choice, team and confirm.
+ *
+ * @param page Page being ticked.
+ */
 void chrplayer_pageTick(PageInfo *page) {
     MenuDef *m = 0;
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
@@ -3365,10 +3732,20 @@ waiting:
     }
 }
 
+/**
+ * Draws the arcade character select page.
+ *
+ * @param page Page being drawn.
+ */
 void characterselect_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     splitpageDraw(page, &chrplayer_page);
 }
+/**
+ * Restores the full screen window after the split pages are drawn.
+ *
+ * @note The window height is 256 in eu and 224 in the other versions.
+ */
 void characterselect_pageDrawAfter(void) {
 #ifdef VERSION_EU
     windowSet(0, 0, 639, 255);
@@ -3384,6 +3761,11 @@ u32 cheatsChrSelect(void);
 void fxSelectCharReset(void);
 void fxSelectCharInit(int player, int chr);
 void fxCreateStage(int player);
+/**
+ * Ticks the arcade character select page.
+ *
+ * @param page Page being ticked.
+ */
 void characterselect_pageTick(PageInfo *page)
 {
     int i;
@@ -3409,6 +3791,11 @@ void characterselect_pageTick(PageInfo *page)
 }
 FrontStage *propNew(int type, float x, float y, float z, float angle);
 
+/**
+ * Creates the stage prop and camera of a player.
+ *
+ * @param player Player index.
+ */
 void fxCreateStage(int player) {
     FrontStage *p = stage[player];
     FrontStageCamera *camera;
@@ -3428,6 +3815,9 @@ extern float theta[4][3], phi[4][3], lighty[4][3];
 extern float fxStageScalar[4], fxStageSpeed[4];
 extern int fxSelect[4], frontambient;
 
+/**
+ * Resets the stage animation state of all players.
+ */
 void fxSelectCharReset(void) {
     int i;
     for (i = 0; i < 4; i++) {
@@ -3457,6 +3847,11 @@ void fxSelectCharReset(void) {
     }
     frontambient = 0;
 }
+/**
+ * Selects the previous character on the stage.
+ *
+ * @param story Non zero in story mode, where the choice swaps between two characters.
+ */
 void fxSelectCharLeft(int story) {
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
     if (story) {
@@ -3478,6 +3873,11 @@ void fxSelectCharLeft(int story) {
     }
 }
 
+/**
+ * Selects the next character on the stage.
+ *
+ * @param story Non zero in story mode, where the choice swaps between two characters.
+ */
 void fxSelectCharRight(int story) {
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
     if (story) {
@@ -3498,6 +3898,11 @@ void fxSelectCharRight(int story) {
         }
     }
 }
+/**
+ * Stops the acting sound of a player.
+ *
+ * @param idx Player index.
+ */
 void actingsoundStop(int idx) {
     if (actingsound[idx] >= 0) {
         soundDelayStop(actingsound[idx]);
@@ -3506,6 +3911,12 @@ void actingsoundStop(int idx) {
 }
 extern float fxStageAlt[4];
 
+/**
+ * Starts the stage transition to a new character.
+ *
+ * @param player Player index.
+ * @param chr Character number.
+ */
 void fxSelectCharInit(int player, int chr) {
     if (fxCurChr[player] != -1) {
         if (front->flags & 0x10) {
@@ -3546,6 +3957,11 @@ __asm__(".macro la reg, symbol\n"
         "lui \\reg, %hi(\\symbol)\n"
         "addiu \\reg, \\reg, %lo(\\symbol)\n"
         ".endm");
+/**
+ * Advances the stage transition and animation of a player's character.
+ *
+ * @param story Non zero in story mode.
+ */
 void fxSelectCharTick(int story) {
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
     if (fxStageDirection[front->unk0] == -1) {
@@ -3639,6 +4055,9 @@ void dlFillRectangle(int x0, int y0, int x1, int y1, u32 col);
 #define FXSEL_BLEND_ADD 1
 #define FXSEL_BLEND_NORMAL 0
 #endif
+/**
+ * Draws the stage character and the camera flash.
+ */
 void fxSelectCharGfx(void) {
     int n;
     drawChar(chrprops[front->unk0]);
@@ -3662,6 +4081,11 @@ void fxSelectCharGfx(void) {
         dlSetBlend(FXSEL_BLEND_ADD);
     }
 }
+/**
+ * Starts the camera flash of a player and plays its sound.
+ *
+ * @param idx Player index.
+ */
 void fxSelectCharFlashInit(int idx) {
     fxCameraFlash[idx] = 1;
     fxCameraFlashScalar[idx] = 0;
@@ -3669,6 +4093,9 @@ void fxSelectCharFlashInit(int idx) {
 }
 extern FrontGameVar gv_spawngun, gv_handicaps, gv_bagshoot;
 
+/**
+ * Sets the default game options and mode option tables.
+ */
 void gameoptionsMake(void) {
     int i;
     gv_handicaps.value = 0;
@@ -3718,6 +4145,11 @@ __asm__(
 #else
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.03c8_03d0.s\"");
 #endif
+/**
+ * Loads the saved options of a game mode into the option variables.
+ *
+ * @param idx Game mode index.
+ */
 void getGameModeOptions(int idx) {
     GmOptions *o = &gmoptions[idx];
     gvSetValue((GvVal *)&gv_teamplay, o->opts[0]);
@@ -3729,6 +4161,11 @@ void getGameModeOptions(int idx) {
     gvSetValue((GvVal *)&gv_scoremethod, o->opts[6]);
     gvSetValue((GvVal *)&gv_oneshotkill, o->opts[7]);
 }
+/**
+ * Saves the option variables into the options of a game mode.
+ *
+ * @param idx Game mode index.
+ */
 void storeGameModeOptions(int idx) {
     GmOptions *o = &gmoptions[idx];
     o->opts[0] = gv_teamplay.value;
@@ -3740,6 +4177,11 @@ void storeGameModeOptions(int idx) {
     o->opts[6] = gv_scoremethod.value;
     o->opts[7] = gv_oneshotkill.value;
 }
+/**
+ * Draws the arcade options page.
+ *
+ * @param page Page being drawn.
+ */
 void arcadeoptions_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
 #ifdef VERSION_EU
@@ -3765,6 +4207,11 @@ __asm__(".set optionsTitle, s_story - 0x50\n"
 #define optionsPoints languages[cur_language][230]
 #endif
 
+/**
+ * Ticks the arcade options page and shows the hint of the focused item.
+ *
+ * @param page Page being ticked.
+ */
 void arcadeoptions_pageTick(PageInfo *page) {
     MenuItem *items, *slots;
     int count;
@@ -3891,6 +4338,11 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0be8_0d70.s\"");
 #else
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.03e8_0450.s\"");
 #endif
+/**
+ * Applies a change of a cheat option, turning off the cheats that conflict with it.
+ *
+ * @param val Changed option value.
+ */
 void cheatOnChange(int *val) {
     int idx = (FrontGameVar *)val - gv_cheats;
     int bit = 1 << idx;
@@ -3915,6 +4367,11 @@ typedef struct {
 } CheatList;
 extern CheatList cheats_list;
 
+/**
+ * Draws the cheats page with its scroll arrows.
+ *
+ * @param page Page being drawn.
+ */
 void cheats_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (cheats_list.rows < cheats_list.count) {
@@ -3963,6 +4420,11 @@ extern char arcadeCheats[], storyCheats[];
 __asm__(".set arcadeCheats, playerDialogTitleFormat + 0xbb8\n.set storyCheats, playerDialogTitleFormat + 0xbc8");
 #endif
 
+/**
+ * Ticks the cheats page, listing the cheats that the mode allows.
+ *
+ * @param page Page being ticked.
+ */
 void cheats_pageTick(PageInfo *page) {
     int i, j, count;
     MenuItem *item;
@@ -4040,6 +4502,12 @@ void frontGetPageSize(PageInfo *page, int *rect);
 int mcseqPollCount(void);
 char *rtcFormatTime(u32 time);
 
+/**
+ * Draws the map file picker page.
+ *
+ * @param page Page being drawn.
+ * @note The list height is 180 in eu and 160 in the other versions.
+ */
 void arcade_mmload_pageDraw(PageInfo *page) {
 #ifdef VERSION_EU
     enum { HEIGHT = 180 };
@@ -4151,6 +4619,11 @@ extern char mapSlotFmt[] __asm__("firstmap__003ae840+8");
 #define MAP_TEXT(id, text) languages[cur_language][id]
 #endif
 
+/**
+ * Ticks the map file picker, which reads the map directory and loads the chosen map.
+ *
+ * @param page Page being ticked.
+ */
 void arcade_mmload_pageTick(PageInfo *page) {
     MenuItem *item;
     int i, y, len, state, offset;
@@ -4379,6 +4852,12 @@ __asm__(
 #else
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0494_04b0.s\"");
 #endif
+/**
+ * Stores a changed tile set option in the loaded map file.
+ *
+ * @param val New option value.
+ * @note Does nothing unless a map file is loaded.
+ */
 void tileset_onchange(u16 *val) {
     if (mmtempbuffer[0] == 0x1324626) {
         ((u16 *)mmfileGetInfo(mmtempbuffer))[4] = *val;
@@ -4391,6 +4870,11 @@ extern char mapMakerName[];
 __asm__(".set mapMakerName, playerDialogTitleFormat + 0xd98");
 #endif
 
+/**
+ * Draws the arcade mode page.
+ *
+ * @param page Page being drawn.
+ */
 void arcade_pageDraw(PageInfo *page) {
     int old, x, y, right;
     Box *box;
@@ -4464,6 +4948,11 @@ __asm__(".set arcadeTitle, playerDialogTitleFormat + 0xda8\n"
 #define arcadeOptionsTitle languages[cur_language][252]
 #endif
 
+/**
+ * Ticks the arcade mode page and picks the game mode and level.
+ *
+ * @param page Page being ticked.
+ */
 void arcade_pageTick(PageInfo *page) {
     int prev, next, i;
     int count;
@@ -4593,6 +5082,11 @@ void arcade_pageTick(PageInfo *page) {
     page->numboxes = std_menumake(page->boxes, &arcade_menu1);
 }
 
+/**
+ * Draws the story character select page of one player.
+ *
+ * @param page Page being drawn.
+ */
 void storychrsel_pageDraw(PageInfo *page) {
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
     if (front->unk0 > 0) {
@@ -4614,6 +5108,11 @@ void animTick(PageInfo *page);
 void joyClearButs(int player, int mask);
 void frontmpgStartGame(void);
 
+/**
+ * Ticks the story character select page of one player.
+ *
+ * @param page Page being ticked.
+ */
 void storychrsel_pageTick(PageInfo *page) {
     MenuDef *m = 0;
     int *prefs = signonarray[signonGet(front->unk0)].prefs;
@@ -4689,11 +5188,21 @@ void storychrsel_pageTick(PageInfo *page) {
         page->numboxes = std_menumake(page->boxes, m);
     }
 }
+/**
+ * Draws the story character select page.
+ *
+ * @param page Page being drawn.
+ */
 void storychr_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     splitpageDraw(page, &storychrsel_page);
 }
 extern PageDef40 storychrsel_page;
+/**
+ * Ticks the story character select page.
+ *
+ * @param page Page being ticked.
+ */
 void storychr_pageTick(PageInfo *page)
 {
     int i;
@@ -4750,6 +5259,11 @@ char *gameFormatTime(int time);
 extern char noScore[];
 #endif
 
+/**
+ * Draws the story level select page with its times.
+ *
+ * @param page Page being drawn.
+ */
 void story_pageDraw(PageInfo *page) {
     int old, x, y, i, level, time;
     char *text;
@@ -4788,6 +5302,14 @@ void story_pageDraw(PageInfo *page) {
 }
 extern const WeaponSetUnlock storyDiffUnlock;
 extern signed char pcarray[];
+/**
+ * Tells whether a story difficulty is unlocked on a level.
+ *
+ * @param lvl Level number.
+ * @param diff Difficulty.
+ * @return 1 when available, else 0.
+ * @note Levels below 3 and the unlock cheat always pass.
+ */
 int storyDifficultyAvail(int lvl, int diff)
 {
     WeaponSetUnlock unlock = storyDiffUnlock;
@@ -4819,6 +5341,11 @@ static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023a5d0");
 #else
 static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023bee8");
 #endif
+/**
+ * Ticks the story level select page.
+ *
+ * @param page Page being ticked.
+ */
 static void story_pageTick(PageInfo *page) {
     MenuItem *mi = menuitem(&story_menu, page->cur);
     int prev, next;
@@ -4912,6 +5439,11 @@ static void story_pageTick(PageInfo *page) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
+/**
+ * Draws the challenge character page.
+ *
+ * @param page Page being drawn.
+ */
 void challengechr_pageDraw(PageInfo *page) {
     int chr = challengeGetSetupNum(mpg.challenge)->chrs[0];
     pagebackgroundGfx(page);
@@ -4925,6 +5457,11 @@ void challengechr_pageDraw(PageInfo *page) {
     }
 }
 extern MenuDef chrselect_main_menu;
+/**
+ * Ticks the challenge character page.
+ *
+ * @param page Page being ticked.
+ */
 void challengechr_pageTick(PageInfo *page) {
     MenuDef *m = 0;
     pageSet(0, &challengechr_page);
@@ -4985,6 +5522,11 @@ __asm__(".set scoreLabel, goodieContinueText + 0x78\n.set noScore, goodieContinu
 #define noScore languages[cur_language][261]
 #endif
 
+/**
+ * Draws the challenge select page with its records.
+ *
+ * @param page Page being drawn.
+ */
 void challenge_pageDraw(PageInfo *page) {
     int old, x, y;
     u32 colour;
@@ -5026,6 +5568,11 @@ static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023
 #else
 static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023c808");
 #endif
+/**
+ * Ticks the challenge select page.
+ *
+ * @param page Page being ticked.
+ */
 static void challenge_pageTick(PageInfo *page) {
     ChallengeSetup *cs;
     mtree[mtreepos - 1].title = 0;
@@ -5088,6 +5635,11 @@ void textPrint(int *x, int *y, char *s, u32 colour);
 void StatsGetOverallLifestats(LifeStats *all, LifeStats *a, LifeStats *b, LifeStats *c);
 void statistics_pageDrawInfo(int left, int right, u32 colour, LifeStats *stats, int type, int category, int player);
 
+/**
+ * Draws the statistics page with its categories and the favorites of a player.
+ *
+ * @param page Page being drawn.
+ */
 void statistics_pageDraw(PageInfo *page) {
     LifeStats all;
 #ifdef VERSION_US_1_1
@@ -5301,6 +5853,18 @@ extern char fractionFmt[] __asm__(STAT_BASE "+16");
 #define STAT_ROW(id, label) y += step; STAT_LABEL(id, label)
 #define STAT_COUNT(id, label, field) STAT_ROW(id, label); STAT_VALUE(vafmt(countFmt, stats->field))
 
+/**
+ * Draws one statistics panel with the figures of a player.
+ *
+ * @param left Left edge in pixels.
+ * @param right Right edge in pixels.
+ * @param colour Packed color of the panel.
+ * @param stats Lifetime stats to show.
+ * @param type Kind of panel to draw.
+ * @param category Category of figures to list.
+ * @param player Player whose stats are shown.
+ * @note The row step is 11 pixels in eu and a different value elsewhere.
+ */
 void statistics_pageDrawInfo(int left, int right, u32 colour, LifeStats *stats, int type, int category, int player) {
     char buffer[256];
     int x, y, i;
@@ -5464,6 +6028,11 @@ __asm__(".set statsCat0, gunzlistrowtop + 0x48\n.set statsCat1, gunzlistrowtop +
 #define statsType3 languages[cur_language][311]
 #endif
 
+/**
+ * Ticks the statistics page and its player and category choices.
+ *
+ * @param page Page being ticked.
+ */
 void statistics_pageTick(PageInfo *page) {
     int i;
     mtree[mtreepos - 1].title = 0;
@@ -5499,6 +6068,11 @@ void statistics_pageTick(PageInfo *page) {
     menutick(page, &statistics_menu);
     page->numboxes = std_menumake(page->boxes, &statistics_menu);
 }
+/**
+ * Draws the game type page.
+ *
+ * @param page Page being drawn.
+ */
 void gametype_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
 }
@@ -5514,6 +6088,11 @@ __asm__(".set gameTypeTitle, playerDialogTitleFormat + 0x10a0\n"
         ".set gameTypeExtra, playerDialogTitleFormat + 0x10b8");
 #endif
 
+/**
+ * Ticks the game type page and shows the hint of the focused item.
+ *
+ * @param page Page being ticked.
+ */
 void gametype_pageTick(PageInfo *page) {
     char *hint = 0;
     mtree[mtreepos - 1].title = 0;
@@ -5595,6 +6174,9 @@ extern MenuItem somi[], mi_signon, mi_signonnew, mi_signonload;
 extern CheatList signonplr_list;
 extern u8 signonids[], signontobedeleted[4], signonload, signonsave;
 
+/**
+ * Builds the profile list menu from the profiles in the main list.
+ */
 void makesignonmenu(void) {
     int count = signonCount();
     MenuItem *item = somi;
@@ -5657,6 +6239,11 @@ __asm__(".set signonPlayerFormat, playerDialogTitleFormat + 0x10f0\n"
 __asm__(".set signonPlayerFormat, gunzlistrowtop + 0x58");
 #define signonPlayerHint languages[cur_language][327]
 #endif
+/**
+ * Draws the sign on page of one player with the profile list and the delete confirmation.
+ *
+ * @param input Page being drawn.
+ */
 void signonplr_pageDraw(PageInfo *input) {
     PageInfo *page = input;
     int x, y, active, old, i, height, id;
@@ -5814,6 +6401,11 @@ void stringeditTick(int idx, PageInfo *page);
 void signonSet(int idx, int val);
 int signonNew(const char *name);
 
+/**
+ * Ticks the sign on page of one player, handling profile choice, creation and delete.
+ *
+ * @param page Page being ticked.
+ */
 void signonplr_pageTick(PageInfo *page) {
     MenuDef *menu = 0;
     MenuItem *item;
@@ -5969,12 +6561,23 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.1164_13b8.s\"");
 #else
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.04c4_0510.s\"");
 #endif
+/**
+ * Draws the background and the secondary players of the sign on page.
+ *
+ * @param page Page being drawn.
+ */
 void signon_pageDrawBefore(PageInfo *page) {
     pagebackgroundGfx(page);
     if (!(mpg.unk4 & 0x200)) {
         splitpageDraw(page, &signonplr_page);
     }
 }
+/**
+ * Starts the zoom of the sign on page into the split screen layout.
+ *
+ * @param player Player index.
+ * @note The layout constants differ for eu.
+ */
 void soZoomStart(int player) {
 #ifdef VERSION_EU
     enum { TOP = 104, BOTTOM = 151, TOP_MARGIN = 16, BOTTOM_MARGIN = 112, LOWER_SHIFT = 38 };
@@ -6004,6 +6607,11 @@ void soZoomStart(int player) {
     sozoomframes = 10;
     sozoomstarted = 1;
 }
+/**
+ * Draws the zoom frame of the sign on page.
+ *
+ * @note The frame edges differ for eu.
+ */
 void soZoomGfx(void) {
 #ifdef VERSION_EU
     enum { TOP = 72, BOTTOM = 183 };
@@ -6023,6 +6631,9 @@ void soZoomGfx(void) {
     zoomboxDraw(rect[0], rect[1], rect[2], rect[3], 10368, 0x7f7f7f80);
     if (sozoomframes == -1) sozoomframes = -2;
 }
+/**
+ * Draws the zoom frame or the delete message of the sign on page.
+ */
 void signon_pageDrawAfter(void) {
     SetWindow(0, 1, 1);
     if (sozoomframes >= -1) {
@@ -6055,6 +6666,11 @@ __asm__(".set fullFormat, playerDialogTitleFormat + 0x4c8\n"
         ".set deleteLocalFormat, playerDialogTitleFormat + 0x500");
 #endif
 
+/**
+ * Ticks the main sign on page, which steps through load, update and delete for each player.
+ *
+ * @param page Page being ticked.
+ */
 void signon_pageTick(PageInfo *page) {
     int i;
     mtree[mtreepos - 1].title = 0;
@@ -6271,6 +6887,11 @@ void signon_pageTick(PageInfo *page) {
         } else mpg.unk4 &= ~512;
     }
 }
+/**
+ * Draws the player count page.
+ *
+ * @param page Page being drawn.
+ */
 void nplayers_pageGfx(PageInfo *page) {
     pagebackgroundGfx(page);
 }
@@ -6280,6 +6901,11 @@ int joyUpdatePorts(void);
 void emPrintStats(void);
 void demoplaybackTick(void);
 
+/**
+ * Ticks the player count page, which follows the number of connected controllers.
+ *
+ * @param page Page being ticked.
+ */
 void nplayers_pageTick(PageInfo *page) {
     int ports = joyUpdatePorts();
     int i;
@@ -6312,6 +6938,9 @@ void nplayers_pageTick(PageInfo *page) {
         page->numboxes = std_menumake(page->boxes, &nplayers_menu);
     }
 }
+/**
+ * Restores the menu tree position of the last game mode played.
+ */
 void setlastgamemodepage(void) {
     int mode = mpg.unk0;
     mpg.unk4 &= ~0x10000;
@@ -6334,6 +6963,11 @@ void setlastgamemodepage(void) {
         break;
     }
 }
+/**
+ * Starts the stats update page when a profile needs saving.
+ *
+ * @return 1 when the page was started, else 0.
+ */
 int setStatsUpdatePage(void) {
     int i;
     for (i = 0; i < frontmpg_numplayers; i++) {
@@ -6350,6 +6984,11 @@ int setStatsUpdatePage(void) {
     frontPageSet(0, &statsupdate_page);
     return 1;
 }
+/**
+ * Draws the stats update page and its message.
+ *
+ * @param page Page being drawn.
+ */
 void statsupdate_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (splitmsgs[so_player].unk0 != 0) {
@@ -6362,6 +7001,11 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.set statsTitle, playerDialogTitl
 #endif
 int signonUpdateTick(int player);
 
+/**
+ * Ticks the stats update page, which saves the profiles and then moves on.
+ *
+ * @param page Page being ticked.
+ */
 void statsupdate_pageTick(PageInfo *page) {
     int result;
     pageRoot();
@@ -6404,6 +7048,11 @@ next:
     pageSet(0, &nplayers_page);
     setlastgamemodepage();
 }
+/**
+ * Collects the miscellaneous unlock flags, such as the last weapon set and challenge mode.
+ *
+ * @return Bit mask of the unlocked items.
+ */
 int goodiesGetMisc(void) {
     u8 mask = 0;
     if (weaponsetAvail(8)) {
@@ -6414,6 +7063,11 @@ int goodiesGetMisc(void) {
     }
     return mask;
 }
+/**
+ * Collects the unlocked levels.
+ *
+ * @return Bit mask with one bit per level number.
+ */
 int goodiesGetLevels(void) {
     int mask = 0;
     int i;
@@ -6424,6 +7078,11 @@ int goodiesGetLevels(void) {
     }
     return mask;
 }
+/**
+ * Collects the available characters into a bit set.
+ *
+ * @param buf Receives the bit set of three words.
+ */
 void goodiesGetAvailableChrs(u8 *buf) {
     u32 *bits = (u32 *)buf;
     int i;
@@ -6436,6 +7095,11 @@ void goodiesGetAvailableChrs(u8 *buf) {
         }
     }
 }
+/**
+ * Collects the playable characters into a bit set.
+ *
+ * @param buf Receives the bit set of three words.
+ */
 void goodiesGetPlayableChrs(u8 *buf) {
     u32 *bits = (u32 *)buf;
     int i;
@@ -6448,6 +7112,11 @@ void goodiesGetPlayableChrs(u8 *buf) {
         }
     }
 }
+/**
+ * Collects the unlocked bot sets.
+ *
+ * @return Bit mask with the bot sets at bits 9 to 16.
+ */
 int goodiesGetBotSets(void) {
     int mask = 0;
     int i;
@@ -6458,6 +7127,9 @@ int goodiesGetBotSets(void) {
     }
     return mask;
 }
+/**
+ * Saves the current set of unlocks so a later call can detect new ones.
+ */
 void frontmpgStoreGoodies(void) {
     goodies_cheats = unlockedcheats;
     goodies_levels = goodiesGetLevels();
@@ -6466,6 +7138,11 @@ void frontmpgStoreGoodies(void) {
     goodiesGetAvailableChrs((u8 *)goodies_availablechrs);
     goodiesGetPlayableChrs((u8 *)goodies_playablechrs);
 }
+/**
+ * Tells whether anything was unlocked since the last store.
+ *
+ * @return 1 when there is a new unlock, else 0.
+ */
 int frontmpgNewGoodies(void) {
     unsigned int avail[3];
     unsigned int playable[3];
@@ -6508,6 +7185,11 @@ __asm__(".set unlockMessages, playerDialogTitleFormat + 0x12a8");
 #endif
 void *memcpy(void *dst, const void *src, unsigned int size);
 
+/**
+ * Gets the announcement text for the next new unlock and records it as seen.
+ *
+ * @return Text of the announcement, or null when none is new.
+ */
 char *getNextGoodieString(void) {
     u32 cheats = unlockedcheats;
     int levels = goodiesGetLevels();
@@ -6551,6 +7233,11 @@ char *getNextGoodieString(void) {
     return 0;
 }
 #undef UNLOCK_TEXT
+/**
+ * Starts or cancels the unlock announcement.
+ *
+ * @param msg Text to show, or null to cancel.
+ */
 void goodieMessage(char *msg) {
     if (msg == 0) {
         goodiemsgtimer = 0;
@@ -6564,6 +7251,13 @@ void goodieMessage(char *msg) {
 extern char *strchr(const char *, int);
 extern float g_SinTable[];
 
+/**
+ * Draws the unlock announcement with a fade.
+ *
+ * @param frame Frame count since it began.
+ * @param color Packed color.
+ * @note Timing assumes 50 frames per second in eu and 60 in the other versions.
+ */
 void goodieMessageGfx(int frame, u32 color) {
 #ifdef VERSION_EU
     enum { FPS = 50 };
@@ -6620,6 +7314,11 @@ void goodieMessageGfx(int frame, u32 color) {
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.13d8_13f0.s\"");
 #endif
 
+/**
+ * Draws the unlock announcement page.
+ *
+ * @note Timing constants differ for eu.
+ */
 void goodies_pageGfx(void) {
     int i;
 #ifdef VERSION_EU
@@ -6651,6 +7350,11 @@ void goodies_pageGfx(void) {
         textOutline(window.centerX - textWidth(text) / 2, 180, text, menuitem_fgcol, menuitem_bgcol);
     }
 }
+/**
+ * Ticks the unlock announcement page and steps to the next one.
+ *
+ * @note Timing constants differ for eu.
+ */
 void goodies_pageTick(void) {
 #ifdef VERSION_EU
     enum { FIRST = 50, HOLD_START = 58, HOLD_LENGTH = 100, FAST_START = 151, HOLD_END = 158, NEXT = 200 };
@@ -6688,12 +7392,20 @@ void goodies_pageTick(void) {
     }
     setlastgamemodepage();
 }
+/**
+ * Shows the unlock announcement page with the next announcement.
+ */
 void frontmpgSetGoodiesPage(void) {
     splitMessageClear(0);
     mpg.unk4 &= ~3;
     frontPageSet(0, &goodies_page);
     goodieMessage(getNextGoodieString());
 }
+/**
+ * Counts idle time in the menu and starts a demo when it runs out.
+ *
+ * @note The idle time is 4500 frames in eu and 5400 elsewhere, and any button press resets it.
+ */
 void demoplaybackTick(void) {
     if (joyBut(0)) {
 #ifdef VERSION_EU
@@ -6735,6 +7447,9 @@ extern char customSetFormat[], customWeaponLabel[];
 __asm__(".set customSetFormat, playerDialogTitleFormat + 0x13a8\n"
         ".set customWeaponLabel, goodieContinueText + 0x110");
 #endif
+/**
+ * Sets the multiplayer front end up at boot.
+ */
 void frontmpgMake(void) {
     int i;
     frontmpg_numplayers = 1;
@@ -6778,6 +7493,9 @@ void frontmpgMake(void) {
     for (i = 0; i < 4; i++) lastfocus[i] = signon_page.firstbox;
     gameoptionsMake();
 }
+/**
+ * Queues the assets of the front end and its stage props.
+ */
 void frontmpgPreload(void) {
     frontfxPreload();
     guiPreload();
@@ -6817,6 +7535,9 @@ extern StatsDisplay disp_chrset[], disp_wpsets[];
 extern char customSetFormat[];
 __asm__(".set customSetFormat, curdemo - 6");
 #endif
+/**
+ * Sets up the front end state for a new visit, including colors and the starting page.
+ */
 void frontmpgReset(void) {
     int i;
     frontfxReset();
@@ -6899,18 +7620,32 @@ void frontmpgReset(void) {
     memset(&gameparms, 0, sizeof(gameparms));
 }
 
+/**
+ * Deletes the stage props at the end of the front end.
+ */
 void frontmpgEnd(void) {
     resetchrprops();
 }
 
+/**
+ * Sets flag bits of the multiplayer front end.
+ *
+ * @param flags Flag bits to set.
+ */
 void frontmpgSetFlags(int flags) {
     mpg.unk4 |= flags;
 }
+/**
+ * Copies the saved display setting into the menu variable.
+ */
 void settingsToMenus(void) {
     int *p = settingsGet();
     gvSetValue(&gv_dispx, *p);
 }
 
+/**
+ * Copies the menu variable into the saved display setting.
+ */
 void menusToSettings(void) {
     *settingsGet() = gv_dispx.step;
 }
@@ -6921,6 +7656,9 @@ void menusToSettings(void) {
 #define TICKS_PER_MINUTE 3600
 #endif
 
+/**
+ * Builds the game parameters from the front end choices and starts the match.
+ */
 void frontmpgStartGame(void) {
     GameParams *p = &gameparms;
     u8 *teamsPtr = p->teams;
@@ -7055,6 +7793,9 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.p2align 4\n.popsection");
 
 void calPropMatrices(FrontAnimOb *ob, float frame);
 
+/**
+ * Stops the character animations of all players and returns them to a rest pose.
+ */
 void animStopImmediately(void) {
     int count = frontmpg_numplayers;
     int player = 0;
@@ -7126,6 +7867,11 @@ float sqrtf(float);
         propSetAttached(g[SLOT], p->ob, p->ob->parts[8 - n], n);                                        \
         g[SLOT]->owner = p->owner;                                                                      \
     }
+/**
+ * Advances the stage character animation and its sound for the current player.
+ *
+ * @param page Page being ticked.
+ */
 void animTick(PageInfo *page) {
     register CharProp *p __asm__("$17") = chrprops[SLOT];
     int id = p->chr->id;

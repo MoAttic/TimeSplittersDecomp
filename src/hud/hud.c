@@ -137,6 +137,13 @@ __asm__(".include \"asm/data/hud/hud.c.0/sdata.p1.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/sbss.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/bss.s\"");
 
+/**
+ * Builds the texture path of a bag icon.
+ *
+ * @param index Index into the bag icon file table.
+ * @return Formatted path in the shared format buffer.
+ * @note The result lives in the vafmt scratch buffer, so use it before the next format call.
+ */
 char *hudGetBagIconFileName(int index) {
     return vafmt(bagIconPathFormat, bagiconfiles[index]);
 }
@@ -169,6 +176,12 @@ int *challengeGetSetup(void);
 HudSetup *lvGetARCADESetup(int level);
 int lvCheckCreateFlags(int flags);
 
+/**
+ * Queues the HUD textures for loading, the blood and spot overlays, the bag icon and the weapon
+ * ammo icons.
+ *
+ * @note Clears the cached ammo texture slots to -1 so hudRestart can refill them.
+ */
 void hudPreload(void)
 {
     int i, *combos;
@@ -231,6 +244,9 @@ void hudPreload(void)
         preloadAddTexName(hudGetBagIconFileName(bagicon), ti2);
 }
 
+/**
+ * Clears all per player HUD state and looks up the loaded textures.
+ */
 void hudRestart(void)
 {
     int i;
@@ -253,10 +269,20 @@ void hudRestart(void)
     txammo[9] = txammo[6];
 }
 
+/**
+ * Resets the HUD, which is the same work as a restart.
+ */
 void hudReset(void) {
     hudRestart();
 }
 
+/**
+ * Shows a text message on a player's HUD, or cancels it.
+ *
+ * @param player Player index.
+ * @param msg Message text, or null to cancel the current message.
+ * @note Text is truncated to 64 characters.
+ */
 void hudMessage(int player, const char *msg) {
     HudParms *hp = &hudparms[player];
     if (msg == 0) {
@@ -268,6 +294,13 @@ void hudMessage(int player, const char *msg) {
     }
 }
 
+/**
+ * Advances the message timer of a player and clears the message when its time is over.
+ *
+ * @param player Player index.
+ * @note The display time is 150 frames in eu and 180 in the other versions, matching the 50 Hz and
+ *   60 Hz frame rates.
+ */
 void hudMessageTick(int player) {
     HudParms *hp = &hudparms[player];
 #ifdef VERSION_EU
@@ -317,6 +350,12 @@ __asm__(".macro hudHigh seen\n"
         ".else\nlui \\reg,\\value\nhudHigh \\seen\n.endif\n"
         ".endm\n.endm\nhudHigh 0");
 
+/**
+ * Draws a player's HUD message with a slide in and out animation.
+ *
+ * @param player Player index.
+ * @note The slide length is 25 in eu and 30 in the other versions.
+ */
 void hudMessageDraw(int player)
 {
     HudParms *hp = &hudparms[player];
@@ -409,6 +448,10 @@ __asm__(".purgem hudHigh\n.purgem lw\n.purgem sw\n.purgem hudSlots");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/hud/hud.c.0/rodata.0178_0188.s\"");
 #endif
+/**
+ * Per frame HUD update for the current player, spinning the blood overlay and advancing score and
+ * message timers.
+ */
 void hudTick(void) {
     HudParms *hp = &hudparms[currentplayer->id];
     if (currentplayer->id == 0) {
@@ -442,6 +485,12 @@ void hudTick(void) {
     hudMessageTick(currentplayer->id);
 }
 
+/**
+ * Starts or retargets the score popup of a player.
+ *
+ * @param player Player index.
+ * @param val Score value to show.
+ */
 void hudShowScore(int player, int val) {
     HudParms *hp = &hudparms[player];
     hp->scoreval = val;
@@ -454,6 +503,17 @@ void hudShowScore(int player, int val) {
 
 void guiVGradient(int x, int y, int right, int bottom, u32 col, int a, int b);
 
+/**
+ * Draws a shaded title bar with a body and a centered caption.
+ *
+ * @param num Address of the caption string, passed as an int.
+ * @param x Left edge in pixels.
+ * @param y Top edge in pixels.
+ * @param w Width in pixels, or -1 to fit the caption.
+ * @param h Height in pixels.
+ * @param bg Packed background color, its low byte is the alpha.
+ * @note The caption pointer comes in as an int for call compatibility with the original.
+ */
 void drawTitleBox(int num, int x, int y, int w, int h, u32 bg) {
     register char *str __asm__("$23") = (char *)num;
     int oldfont = textSelect(2);
@@ -495,6 +555,10 @@ extern int cur_language;
 extern char **languages[];
 extern int tickframenum;
 
+/**
+ * Draws the base HUD elements of the current player in the window corner, such as health, armor
+ * and the item bar.
+ */
 void hudBaseGfx(void) {
     int x = window.x0 + (32 >> window.xwide);
     register int yy __asm__("$6") = window.y0;
@@ -547,6 +611,15 @@ void hudBaseGfx(void) {
     }
 }
 
+/**
+ * Draws a horizontal bar filled to a fraction.
+ *
+ * @param x Left edge in pixels.
+ * @param in_y Top edge in pixels.
+ * @param w Full width in pixels.
+ * @param h Height in pixels.
+ * @param amount Fill fraction from 0 to 1.
+ */
 void hudAmountBarGfx(int x, int in_y, int w, int h, float amount) {
     register int py __asm__("$5") = in_y;
     register int y __asm__("$18");
@@ -577,6 +650,20 @@ void hudAmountBarGfx(int x, int in_y, int w, int h, float amount) {
     dlFillRectangle(x, y, split - 1, y + h - 1, col);
     dlFillRectangle(split, y, x + w - 1, y + h - 1, 64);
 }
+/**
+ * Draws a titled box with a centered outlined value text.
+ *
+ * @param num Address of the title string, passed as an int.
+ * @param str_arg Address of the value string, passed as an int.
+ * @param x Left edge in pixels.
+ * @param y Top edge in pixels.
+ * @param w Width in pixels.
+ * @param h Height in pixels.
+ * @param bg Packed background color.
+ * @param fg Packed text color, its low byte is the outline alpha.
+ * @param flags Non zero to draw the text with the shadow flag.
+ * @note Both strings come in as ints for call compatibility with the original.
+ */
 void drawValueBox(int num, int str_arg, int x, int y, int w, int h, u32 bg, u32 fg, int flags) {
     char *str = (char *)str_arg;
     int bottom = y + h;
@@ -597,12 +684,24 @@ void drawValueBox(int num, int str_arg, int x, int y, int w, int h, u32 bg, u32 
     }
     textSelect(oldfont);
 }
+/**
+ * Gets the width of the score box for the current game mode.
+ *
+ * @return 100 for game mode 1 and 54 otherwise.
+ */
 int hudScoreWidth(void) {
     return (curgameparms[18] == 1) ? 100 : 54;
 }
 int teamGetScore(int team);
 int gameFormatBagTagTime(int score);
 
+/**
+ * Draws the score box of the current player.
+ *
+ * @param input Score data block of the player.
+ * @param y Top edge in pixels.
+ * @param xoff Horizontal offset added to the left margin.
+ */
 void hudScoreGfx(int *input, int y, int xoff) {
 #ifdef VERSION_US_1_1
     register int *data __asm__("$17") = input;
@@ -663,6 +762,12 @@ void hudScoreGfx(int *input, int y, int xoff) {
     }
 }
 int GetChallengeTimeLeft(void);
+/**
+ * Draws the challenge time remaining as minutes and seconds.
+ *
+ * @param y Top edge in pixels.
+ * @note The tick rate rounded up is 50 per second in eu and 60 in the other versions.
+ */
 void hudChallengeTimeLeftGfx(int y)
 {
     int x = window.x0 + (32 >> window.xwide);
@@ -686,6 +791,12 @@ __asm__(".include \"asm/data/hud/hud.c.0/rodata.01a8_01d0.s\"");
 #elif defined(VERSION_EU)
 __asm__(".include \"asm/data/hud/hud.c.0/rodata.0178_0190.s\"");
 #endif
+/**
+ * Draws the challenge score box when a score exists.
+ *
+ * @param y Top edge in pixels.
+ * @return 1 when the box was drawn, else 0.
+ */
 int hudChallengeScoreGfx(int y) {
     int score1, score2;
     int x = window.x0 + (32 >> window.xwide);
@@ -699,6 +810,13 @@ int hudChallengeScoreGfx(int y) {
         return 1;
     }
 }
+/**
+ * Draws the Last Stand score box in the color of the player.
+ *
+ * @param unused Unused.
+ * @param y Top edge in pixels.
+ * @param xoff Horizontal offset added to the left margin.
+ */
 void hudLSScoreGfx(int unused, int y, int xoff)
 {
     int x = window.x0 + (32 >> window.xwide) + xoff;
@@ -719,6 +837,14 @@ extern char hudThird[] __asm__("flashcount.166-24");
 extern char hudRankFormat[] __asm__("flashcount.166-16");
 extern char hudRankLabel[] __asm__("flashcount.166-8");
 int gameGetRankTeam(int team);
+/**
+ * Draws the rank of a player in the match as a first, second, third or numbered label.
+ *
+ * @param p Score data block of the player.
+ * @param y Top edge in pixels.
+ * @param xoff Horizontal offset added to the left margin.
+ * @note The wording comes from a language table in the non english versions.
+ */
 void hudRankGfx(int *p, int y, int xoff) {
     int x = window.x0 + (32 >> window.xwide) + xoff;
     int n = gameGetRankTeam(p[6]) + 1;
@@ -736,6 +862,14 @@ void hudRankGfx(int *p, int y, int xoff) {
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.0038_0098.s\"");
 extern char *hudnth[][4] __asm__("nth.144");
 int gameGetRankTeam(int team);
+/**
+ * Draws the rank of a player in the match as a first, second, third or numbered label.
+ *
+ * @param p Score data block of the player.
+ * @param y Top edge in pixels.
+ * @param xoff Horizontal offset added to the left margin.
+ * @note The wording comes from a language table in the non english versions.
+ */
 void hudRankGfx(int *p, int y, int xoff) {
     int x = window.x0 + (32 >> window.xwide) + xoff;
     int rank = gameGetRankTeam(p[6]);
@@ -757,6 +891,11 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n.p2align 3\n.popsection");
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.00a0_00a8.s\"");
 #endif
 #endif
+/**
+ * Draws the icon of the bag the player holds, tinted with its team color in team games.
+ *
+ * @param y Top edge in pixels.
+ */
 void hudBagIconGfx(int y) {
     HudProp *bag = ((HudPlayerData *)((HudPlayerFull *)currentplayer)->prop->data)->bagprop;
     if (bag && txbag >= 0) {
@@ -780,6 +919,13 @@ void hudBagIconGfx(int y) {
 }
 void textPrint(int *x, int *y, const char *text, u32 colour);
 
+/**
+ * Draws the weapon icon and ammo count of a player.
+ *
+ * @param weapon Weapon state block whose first word is the gun index.
+ * @param unused Unused.
+ * @param x Left edge in pixels.
+ */
 void hudAmmoGfx(int *weapon, int unused, int x)
 {
     HudGun *gun = &guns[weapon[0]];
@@ -848,6 +994,13 @@ void hudAmmoGfx(int *weapon, int unused, int x)
 extern int gameframe;
 void bulletGetMinesAttachedToProp(HudProp *, int *, int *, int *);
 
+/**
+ * Draws the counters of the mines a player has attached.
+ *
+ * @param prop Player prop whose mines are counted.
+ * @param y Top edge in pixels.
+ * @note The layout shrinks with three or more local players.
+ */
 void hudMinesGfx(HudProp *prop, int y)
 {
     int a = 0, b = 0, c = 0;
@@ -958,6 +1111,11 @@ void dlTextureRectangleFloat(float x0, float y0, float x1, float y1, int texU0, 
     spots[count].colour = (colourValue); \
 }
 
+/**
+ * Draws the radar of nearby targets around the current player, rotated by the heading.
+ *
+ * @return Number of blips drawn.
+ */
 int hudRadarGfx(void)
 {
     RadarPair pairs[17];
@@ -1044,6 +1202,11 @@ int hudRadarGfx(void)
 }
 #undef RADAR_SPOT
 
+/**
+ * Draws the pain flash around the screen edge as a vertex strip.
+ *
+ * @param colour Packed color of the flash.
+ */
 void hudPainGfx(u32 colour)
 {
     HudVertex verts[38];
@@ -1122,6 +1285,18 @@ void hudPainGfx(u32 colour)
     }
     dlSetDitherMatrix(old);
 }
+/**
+ * Draws a framed meter with a filled span and an optional flashing section.
+ *
+ * @param x Left edge in pixels.
+ * @param y Top edge in pixels.
+ * @param w Width in pixels.
+ * @param h Height in pixels.
+ * @param col Packed fill color.
+ * @param startFrac Start of the highlighted span as a fraction of the width.
+ * @param endFrac End of the highlighted span as a fraction of the width.
+ * @param flash_arg Flash intensity, only the low signed byte is used.
+ */
 void hudMeterGfx(int x, int y, int w, int h, u32 col, float startFrac, float endFrac, int flash_arg) {
     i8 flash = (i8)flash_arg;
     int x1 = x + (int)((float)w * startFrac);
@@ -1155,6 +1330,11 @@ int gunIsLeftGunVisible(int *, int *);
 #define HUD_HEALTH(prop) (*(float *)((char *)(prop) + 520))
 #define HUD_RGBA(c) (((u32)(c)[0] << 24) | (c)[3] | (((c)[2] << 8) | ((c)[1] << 16)))
 
+/**
+ * Draws the whole HUD of the current player for the frame.
+ *
+ * @note Does nothing on level 6 or outside game state 3.
+ */
 void hudGfx(void)
 {
     HudParms *hp = &hudparms[currentplayer->id];
@@ -1327,5 +1507,8 @@ void hudGfx(void)
 #undef HUD_RGBA
 
 
+/**
+ * Empty hook called when the level ends.
+ */
 void hudEnd(void) {
 }

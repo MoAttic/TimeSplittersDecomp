@@ -10,6 +10,11 @@ extern int sceSifBindRpc(sceSifClientData *client, int rpc_number, int mode);
 static int sbuf[16] __attribute__((section(".bss")));
 static sceSifClientData cd __attribute__((section(".bss")));
 
+/**
+ * Binds to the stream RPC server on the IOP.
+ *
+ * @return 0 on success, -1 when the bind fails.
+ */
 int stream_RPCinit(void)
 {
 	do {
@@ -19,6 +24,13 @@ int stream_RPCinit(void)
 	return 0;
 }
 
+/**
+ * Sends one command to the stream server and returns its answer.
+ *
+ * @param command Command code.
+ * @param data Argument value, or a file name pointer for the open command.
+ * @return First word of the server reply.
+ */
 int stream_RPC(int command, int *data)
 {
 	if ((command & 0xfff0) == 0x8020) {

@@ -49,6 +49,18 @@ extern void *memset(void *s, int c, unsigned int n);
 extern Box *frontGetBox(Page *p, unsigned short id);
 extern int highlightitem[4];
 
+/**
+ * Initializes a front end box.
+ *
+ * @param b Box to fill.
+ * @param x Left edge.
+ * @param y Top edge.
+ * @param w Width.
+ * @param h Height.
+ * @param id Box id.
+ * @param flags Box flags.
+ * @param gfx Draw function of the box.
+ */
 void makebox(Box *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *)) {
 	memset(b, 0, sizeof(Box));
 	b->x = x;
@@ -86,6 +98,11 @@ extern unsigned char flashalpha;
 extern char menus_joyglyph[] __asm__("menujoy+8");
 extern void textPrint(int *x, int *y, char *text, unsigned int rgba);
 extern void textOutline(int x, int y, const char *str, unsigned int col1, unsigned int col2);
+/**
+ * Draws the text of a menu item with the font and color of its state.
+ *
+ * @param b Box of the item.
+ */
 void std_drawmenuitemtext(Box *b) {
 	MenuItem *it = (MenuItem *)b->unk10;
 	int old = textSelect((it->flags & 0x100) ? menuitem_bigfont : menuitem_normalfont);
@@ -120,6 +137,15 @@ void std_drawmenuitemtext(Box *b) {
 }
 extern void dlFillRectangle(int, int, int, int, unsigned int);
 
+/**
+ * Draws a slider bar for a value.
+ *
+ * @param x Left edge in pixels.
+ * @param y Top edge in pixels.
+ * @param value Current value.
+ * @param max Largest value.
+ * @param enabled Non zero when the slider can be changed.
+ */
 void draw_slider(int x, int y, int value, int max, int enabled)
 {
 	int width = window.pad0[3] * 0.4f;
@@ -155,6 +181,11 @@ extern char *vafmt(char *, ...);
 extern void guiDrawImage(int, float, float, unsigned int);
 extern int textWidth(char *s);
 
+/**
+ * Box draw function of a menu item, which draws its text and variable value.
+ *
+ * @param arg Box of the item.
+ */
 void draw_menuitem(void *arg) {
 	Box *b = arg;
 	MenuItem *it = (MenuItem *)b->unk10;
@@ -243,6 +274,14 @@ void draw_menuitem(void *arg) {
 extern int cur_language;
 extern char **languages[];
 #define MENU_ITEXT(it) (*(char **)(it))
+/**
+ * Finds the left and right extent of a run of menu items.
+ *
+ * @param it First item.
+ * @param n Number of items.
+ * @param x Left origin.
+ * @param margins Receives the smallest and largest edge.
+ */
 void std_menugetmargins(MenuItem *it, int n, short x, short *margins) {
 	int i;
 	int xx = x;
@@ -280,6 +319,13 @@ void std_menugetmargins(MenuItem *it, int n, short x, short *margins) {
 	}
 }
 extern void textSize(int *w, int *h, char *s);
+/**
+ * Creates the box of one menu item and advances the layout cursor.
+ *
+ * @param b Box to fill.
+ * @param p Layout cursor, advanced past the item.
+ * @param it Item to place.
+ */
 void std_menuitemmake(Box *b, short *p, MenuItem *it) {
 	int x;
 	int y = p[1];
@@ -326,6 +372,13 @@ void std_menuitemmake(Box *b, short *p, MenuItem *it) {
 	}
 #endif
 }
+/**
+ * Creates the boxes of a menu list.
+ *
+ * @param start First box to use.
+ * @param menu List to lay out.
+ * @return Number of boxes used.
+ */
 int std_menulistmake(Box *start, MenuList *menu)
 {
 	Box *b = start;
@@ -372,6 +425,13 @@ extern int textSelect(int font);
 extern int std_menulistmake(Box *b, MenuList *list);
 extern void std_menuitemmake(Box *b, short *pos, MenuItem *it);
 #endif
+/**
+ * Creates the boxes of a whole menu.
+ *
+ * @param b First box to use.
+ * @param m Menu to lay out.
+ * @return Number of boxes used.
+ */
 int std_menumake(Box *b, Menu *m) {
 	Box *boxes = b;
 	int i;
@@ -405,6 +465,13 @@ int std_menumake(Box *b, Menu *m) {
 	return b - boxes;
 }
 
+/**
+ * Finds a menu item by id, searching inside lists too.
+ *
+ * @param m Menu to search.
+ * @param id Item id.
+ * @return The item, or null when none matches.
+ */
 MenuItem *menuitem(Menu *m, unsigned short id) {
 	int i;
 	MenuItem *it = m->items;
@@ -427,6 +494,12 @@ MenuItem *menuitem(Menu *m, unsigned short id) {
 	return 0;
 }
 
+/**
+ * Finds the item of a menu that is marked as selected.
+ *
+ * @param m Menu to search.
+ * @return The selected item, or null.
+ */
 MenuItem *menuitemGetSelect(Menu *m) {
 	int i;
 	MenuItem *it = m->items;
@@ -449,6 +522,12 @@ MenuItem *menuitemGetSelect(Menu *m) {
 	return 0;
 }
 
+/**
+ * Marks one item as selected and clears the mark on others.
+ *
+ * @param m Menu to change.
+ * @param id Id of the item to select.
+ */
 void menuitemSelect(Menu *m, unsigned short id) {
 	MenuItem *it;
 	while ((it = menuitemGetSelect(m))) {
@@ -460,6 +539,11 @@ void menuitemSelect(Menu *m, unsigned short id) {
 	}
 }
 
+/**
+ * Records the item under the focus of a page as the highlighted one.
+ *
+ * @param p Page to read.
+ */
 void menuitemHighlight(Page *p) {
 	Box *b = frontGetBox(p, p->curbox);
 	if (b) {
@@ -469,6 +553,13 @@ void menuitemHighlight(Page *p) {
 	}
 }
 
+/**
+ * Finds the list of a menu that holds an item.
+ *
+ * @param m Menu to search.
+ * @param id Item id.
+ * @return The list, or null when the item is not in a list.
+ */
 MenuList *isinlist(Menu *m, unsigned short id) {
 	int i;
 	MenuItem *it = m->items;
@@ -492,6 +583,12 @@ int joyNewBut(int pad);
 void frontPageSet(int index, void *page);
 void gvSetValue(MenuVariable *var, int value);
 
+/**
+ * Standard tick of a menu page, which moves the focus and edits the focused item.
+ *
+ * @param p Page being ticked.
+ * @param m Menu of the page.
+ */
 void std_menutick(Page *p, Menu *m) {
 	MenuItem *it;
 	MenuList *list;

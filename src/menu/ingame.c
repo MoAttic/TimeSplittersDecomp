@@ -258,6 +258,11 @@ __asm__(".include \"asm/data/menu/ingame.c.0/bss.s\"");
 
 extern unsigned int tickframesi;
 
+/**
+ * Tick of the top level pause menu, which reads the player's input and moves between tabs.
+ *
+ * @param page Menu page being ticked.
+ */
 void topmenuTick(MenuPage *page) {
     IgmParms *menu = &igmparms[*currentplayer];
     int tab = menu->cur;
@@ -316,6 +321,11 @@ extern s16 topmenus[];
 #define START_MASK 0x400008
 #endif
 
+/**
+ * Draws the tab bar and title of the top level pause menu for the current player.
+ *
+ * @param page Menu page being drawn.
+ */
 void topmenuGfx(MenuPage *page) {
     IgmParms *menu = &igmparms[*currentplayer];
     int font = textSelect(ilinkGetNumLocalPlayers() >= 2);
@@ -400,6 +410,12 @@ void topmenuGfx(MenuPage *page) {
 #undef TAB_TITLE
 #undef START_MASK
 
+/**
+ * Opens a submenu page for a player and plays the forward sound.
+ *
+ * @param player Player index.
+ * @param item Page to show under the current tab.
+ */
 void inPage(int player, IgmItem *item) {
     IgmParms *p = &igmparms[player];
     p->pending[p->cur] = item;
@@ -407,6 +423,12 @@ void inPage(int player, IgmItem *item) {
     p->unk2++;
 }
 
+/**
+ * Returns a player to an earlier menu page and plays the back sound.
+ *
+ * @param player Player index.
+ * @param item Page to show under the current tab.
+ */
 void outPage(int player, IgmItem *item) {
     IgmParms *p = &igmparms[player];
     p->pending[p->cur] = item;
@@ -434,6 +456,12 @@ ControlItem *menuitem(void *menu, u16 id);
 ControlList *isinlist(void *menu, u16 id);
 void gvSetValue(GameVar *var, int value);
 
+/**
+ * Tick of an in game menu page, which handles up, down and select on its list of control items.
+ *
+ * @param page Menu page being ticked.
+ * @param menu Menu that owns the page.
+ */
 void ingame_menutick(MenuPage *page, void *menu) {
     ControlItem *item;
     ControlList *list;
@@ -528,6 +556,11 @@ const char *gameGetTeamName(int);
 char *gameFormatBagTagTime(int);
 #define RANK_HEIGHT ((fontflags & 1) ? curfont->height >> 1 : curfont->height)
 
+/**
+ * Draws the match rankings table of all characters sorted by score.
+ *
+ * @param cur Index of the sort column or tab being shown.
+ */
 void drawRankingsTable(int cur) {
     RankEntry entries[108];
     RankEntry *order[18];
@@ -666,6 +699,11 @@ extern GameVar gv_controls[];
 extern int controlsorder[];
 extern int gc_buttons[];
 
+/**
+ * Applies the effect of a changed controller option variable.
+ *
+ * @param var Option variable that changed.
+ */
 void controlOnChange(GameVar *var) {
     int control = controlsorder[var - gv_controls];
     int button;
@@ -726,6 +764,9 @@ void draw_menuitem(void *box);
 void dlFillRectangle(int x0, int y0, int x1, int y1, u32 colour);
 
 #ifdef VERSION_US_1_1
+/**
+ * Builds the items of the controls menu page.
+ */
 static inline void setupControlItems(void) {
 #else
 void customcontrols_makemenu(void) {

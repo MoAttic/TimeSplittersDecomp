@@ -96,6 +96,9 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
 	".set frontLogoTexture, . + 0x110\n.set frontLogoAltTexture, . + 0x138\n"
 	".set frontGlowTexture, . + 0x160\n.set frontGlowAltTexture, . + 0x180\n.popsection");
 
+/**
+ * Queues the logo and background textures of the front end effects.
+ */
 void frontfxPreload(void)
 {
 	const char **flare;
@@ -121,6 +124,9 @@ void frontfxPreload(void)
 	preloadAddTexName(frontGlowTexture, 0);
 	preloadAddTexName(frontGlowAltTexture, 0);
 }
+/**
+ * Resolves the loaded effect textures and resets the effect state.
+ */
 void frontfxReset(void)
 {
 	int j, k;
@@ -153,6 +159,12 @@ void frontfxReset(void)
 	frontstate = -1;
 	frontfxGoodiesReset();
 }
+/**
+ * Tells whether an effect layer has finished its animation.
+ *
+ * @param layer Layer number.
+ * @return 1 when finished, else 0.
+ */
 int frontfxFinished(int layer)
 {
 	switch (layer) {
@@ -180,6 +192,11 @@ extern float g_SinTable[];
 #define FRONT_STEP (1.0f / 60.0f)
 #endif
 
+/**
+ * Advances the front end effects and handles a change of their state.
+ *
+ * @param state Effect state to be in, such as the logo or menu state.
+ */
 void frontfxTick(int state)
 {
 	if (state != frontstate) {
@@ -248,6 +265,11 @@ void frontfxTick(int state)
 	}
 }
 
+/**
+ * Draws the front end effect layers.
+ *
+ * @param state Effect state to draw.
+ */
 void frontfxGfx(int state)
 {
 	int dither, blend, i;
@@ -300,6 +322,11 @@ void frontfxRenderLayer(int, float, float, float, float, float, float);
 #define LOGO_PHASE (gameframe * FRONT_STEP * 0.3f * 2.0f * FRONT_PI)
 #define LOGO_MIX(a, b) ((a) + ((b) - (a)) * t)
 
+/**
+ * Draws the animated logo layers.
+ *
+ * @param state Effect state to draw.
+ */
 void frontfxLogoGfx(int state)
 {
 	int i;
@@ -353,6 +380,17 @@ void frontfxLogoGfx(int state)
 __asm__(".include \"asm/data/front/frontfx.c.0/rodata.0200_0208.s\"");
 #endif
 
+/**
+ * Draws one logo layer with a scale and color.
+ *
+ * @param layer Layer number.
+ * @param sx Horizontal scale.
+ * @param sy Vertical scale.
+ * @param a Alpha, from 0 to 1.
+ * @param b Blue, from 0 to 1.
+ * @param g Green, from 0 to 1.
+ * @param r Red, from 0 to 1.
+ */
 void frontfxRenderLayer(int layer, float sx, float sy, float a, float b, float g, float r)
 {
 	int cy = logoposy;
@@ -386,14 +424,27 @@ void frontfxRenderLayer(int layer, float sx, float sy, float a, float b, float g
 }
 #ifdef VERSION_US_2_0
 
+/**
+ * Hook called when a page opens.
+ *
+ * @note Empty in most versions, and resets the background scroll in one.
+ */
 void frontfxPageIn(void)
 {
 }
 
+/**
+ * Hook called when a page closes.
+ *
+ * @note Empty in most versions, and resets the background scroll in one.
+ */
 void frontfxPageOut(void)
 {
 }
 
+/**
+ * Advances the scrolling of the background layers.
+ */
 void frontfxBgTick(void)
 {
 	frontbgtranslatey1 += 0.00080000004f;
@@ -413,20 +464,40 @@ void frontfxBgTick(void)
 }
 #else
 #ifdef VERSION_US_1_1
+/**
+ * Hook called when a page opens.
+ *
+ * @note Empty in most versions, and resets the background scroll in one.
+ */
 void frontfxPageIn(void)
 {
 	frontbgtranslatex3 = -0.5f;
 }
 
+/**
+ * Hook called when a page closes.
+ *
+ * @note Empty in most versions, and resets the background scroll in one.
+ */
 void frontfxPageOut(void)
 {
 	frontbgtranslatex3 = -0.5f;
 }
 #else
+/**
+ * Hook called when a page opens.
+ *
+ * @note Empty in most versions, and resets the background scroll in one.
+ */
 void frontfxPageIn(void)
 {
 }
 
+/**
+ * Hook called when a page closes.
+ *
+ * @note Empty in most versions, and resets the background scroll in one.
+ */
 void frontfxPageOut(void)
 {
 }
@@ -436,6 +507,9 @@ extern void frontfxPageInCall(void) __asm__("frontfxPageIn");
 int joyNewBut(int port);
 #endif
 
+/**
+ * Advances the scrolling of the background layers.
+ */
 void frontfxBgTick(void)
 {
 #ifdef VERSION_US_1_1
@@ -499,6 +573,11 @@ extern WaveTag *gfxtag;
 extern unsigned int *memdbAlloc(int);
 
 /* The packet carries four textured vertices in triangle strip order. */
+/**
+ * Emits one wavy quad of the background into the display list.
+ *
+ * @param v Vertex data of the quad.
+ */
 static inline void drawWaveQuad(int *v)
 {
 	unsigned int *out;
@@ -569,6 +648,26 @@ __asm__(".macro div1 args:vararg\n.purgem div1\ndiv1 \\args\n"
 	"addu \\index,\\col,\\row\nlw \\dst,\\slot\n"
 	".endm\n.endm\n.endm\n");
 
+/**
+ * Draws a texture warped by sine waves across a grid.
+ *
+ * @param tex Texture number.
+ * @param colour Packed color.
+ * @param repeatX Horizontal repeat count.
+ * @param repeatY Vertical repeat count.
+ * @param xx Horizontal axis x component.
+ * @param xy Horizontal axis y component.
+ * @param yx Vertical axis x component.
+ * @param yy Vertical axis y component.
+ * @param tx Horizontal offset.
+ * @param ty Vertical offset.
+ * @param ux Horizontal size.
+ * @param uy Vertical size.
+ * @param ampX Wave amplitude in x.
+ * @param ampY Wave amplitude in y.
+ * @param scrollX Horizontal scroll.
+ * @param scrollY Vertical scroll.
+ */
 void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 	float xx, float xy, float yx, float yy, float tx, float ty, float ux, float uy,
 	float ampX, float ampY, float scrollX, float scrollY)
@@ -637,6 +736,9 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 }
 #undef FRONT_WAVE
 
+/**
+ * Draws the two wavy background layers of the front end.
+ */
 void frontfxBgGfx(void)
 {
 	frontfxWaveyTexture(bgtexnum, 0x1515256f, 9, 4, 0.1f, 0.15f, 0.12f, 0.07f,
@@ -652,6 +754,9 @@ void frontfxBgGfx(void)
 	dlSetBlend(1);
 #endif
 }
+/**
+ * Clears the unlock announcement effect.
+ */
 void frontfxGoodiesReset(void)
 {
 	int i;
@@ -665,6 +770,9 @@ void frontfxGoodiesReset(void)
 #define GOODIES_DISTANCE(i) sqrtf(((i) - frontfxlpos) * ((i) - frontfxlpos))
 #define GOODIES_RADIUS(i) (GOODIES_DISTANCE(i) < 0.0f ? 0.0f : GOODIES_DISTANCE(i))
 
+/**
+ * Advances the unlock announcement effect.
+ */
 void frontfxGoodiesTick(void)
 {
 	int i;
@@ -680,6 +788,9 @@ void frontfxGoodiesTick(void)
 #undef GOODIES_RADIUS
 #undef GOODIES_DISTANCE
 
+/**
+ * Draws the unlock announcement effect.
+ */
 void frontfxGoodiesGfx(void)
 {
 	int i;

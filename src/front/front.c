@@ -135,6 +135,12 @@ __asm__(
 
 extern char gvFmtFloatName[], gvFmtFloat[], gvFmtIntName[], gvFmtInt[];
 
+/**
+ * Gets the display text of a game variable for its current value.
+ *
+ * @param gv Game variable to describe.
+ * @return Display text, or the number formatted as text when no display table applies.
+ */
 char *gvGetStringValue(GameVar *gv)
 {
 	GVDisp *d;
@@ -163,6 +169,13 @@ char *gvGetStringValue(GameVar *gv)
 	return vafmt(gvFmtInt, gv->value);
 }
 
+/**
+ * Sets a game variable and clamps or wraps it into its range.
+ *
+ * @param gv Game variable to change.
+ * @param val New value.
+ * @note Out of range values clamp when flag 1 is set and wrap around otherwise.
+ */
 void gvSetValue(GameVar *gv, int val) {
 	int old = gv->value;
 	if (val > gv->max) {
@@ -184,6 +197,13 @@ void gvSetValue(GameVar *gv, int val) {
 	}
 }
 
+/**
+ * Finds the index of a value in a display table.
+ *
+ * @param d Display table, ended by an entry with no text.
+ * @param val Value to look up.
+ * @return Index of the entry, or the table length when none matches.
+ */
 int gvDispIndex(GVDisp *d, int val) {
 	int i = 0;
 	while (d->disp_val) {
@@ -196,6 +216,12 @@ int gvDispIndex(GVDisp *d, int val) {
 	return -1;
 }
 
+/**
+ * Computes the bounding rectangle of the boxes of a page.
+ *
+ * @param p Page to measure.
+ * @param rect Receives left, top, right and bottom.
+ */
 void frontGetPageSize(Page *p, int *rect) {
     int i;
     rect[0] = 2000;
@@ -211,6 +237,13 @@ void frontGetPageSize(Page *p, int *rect) {
     }
 }
 
+/**
+ * Finds a box of a page by id.
+ *
+ * @param p Page to search.
+ * @param id Box id.
+ * @return The box, or null when the page has none with that id.
+ */
 Box *frontGetBox(Page *p, unsigned short id) {
 	int i;
 	int n = p->numboxes;
@@ -227,6 +260,11 @@ int joyBut(int player);
 int joyNewBut(int player);
 float joyGetAxis(int player, int axis);
 
+/**
+ * Reads one player's controller and turns it into front end movement and button events.
+ *
+ * @param player Player index.
+ */
 void frontControlsTick(int player) {
     float x, y;
     int buttons, i;
@@ -291,6 +329,9 @@ void frontControlsTick(int player) {
 extern float speed_x __asm__("speed_x.109");
 extern float speed_y __asm__("speed_y.110");
 
+/**
+ * Moves the front end pointer from the stick with a speed that builds up while held.
+ */
 void frontMouseTick(void) {
     if (front->flags & 2) {
         float x = joyGetAxis(0, 0);
@@ -310,6 +351,11 @@ void frontMouseTick(void) {
     }
 }
 
+/**
+ * Focuses the box of a page under the pointer.
+ *
+ * @param p Page to test.
+ */
 void frontFocusTick(Page *p) {
     int i;
     int n = p->numboxes;
@@ -329,6 +375,9 @@ void frontFocusTick(Page *p) {
 
 void frontSet(int idx);
 
+/**
+ * Clears the page stacks of all four front end players.
+ */
 void frontRestart(void) {
 	int i;
 	for (i = 0; i < 4; i++) {
@@ -337,6 +386,9 @@ void frontRestart(void) {
 	}
 }
 
+/**
+ * Clears the front end state and links each player to its page storage.
+ */
 void frontReset(void) {
 	int i;
 	memset(frontdefs, 0, sizeof(frontdefs));
@@ -349,16 +401,30 @@ void frontReset(void) {
 	frontRestart();
 }
 
+/**
+ * Selects the front end of a player as the current one.
+ *
+ * @param idx Player index.
+ */
 void frontSet(int idx) {
 	front = &frontdefs[idx];
 }
 
+/**
+ * Gets the front end of a player.
+ *
+ * @param idx Player index.
+ * @return Front end state of that player.
+ */
 FrontDef *frontGet(int idx) {
 	return &frontdefs[idx];
 }
 
 void joyClearAll(int player);
 
+/**
+ * Per frame update of the current front end, handling page changes, input and box ticks.
+ */
 void frontTick(void) {
     int player = front - frontdefs;
     int unfocused = !(front->flags & 1);
@@ -398,6 +464,9 @@ void frontTick(void) {
 done:
     return;
 }
+/**
+ * Draws the pages and boxes of the current front end.
+ */
 void frontGfx(void) {
 	int i, j, n;
 	Page *p;
@@ -432,6 +501,9 @@ void frontGfx(void) {
 	}
 }
 
+/**
+ * Clears the page stacks of all four front end players at the end of the level.
+ */
 void frontEnd(void) {
 	int i;
 	for (i = 0; i < 4; i++) {
@@ -440,6 +512,12 @@ void frontEnd(void) {
 	}
 }
 
+/**
+ * Requests a page change for the current front end.
+ *
+ * @param idx Index of the page slot.
+ * @param page Definition of the page to show.
+ */
 void frontPageSet(int idx, PageDef *page) {
 	front->nextpage = page;
 	front->nextpage_idx = idx;

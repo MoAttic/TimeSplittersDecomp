@@ -66,14 +66,23 @@ __asm__(
 );
 #endif
 
+/**
+ * Counts the entries of the level list.
+ */
 void frontredReset(void) {
 	for (numlevels = 0; levels[numlevels].name; numlevels++) {
 	}
 }
 
+/**
+ * Empty hook called when the level list ends.
+ */
 void frontredEnd(void) {
 }
 
+/**
+ * Moves the selection of the level list with the d pad.
+ */
 void frontredTick(void) {
 	if (joyNewBut(0) & 0x4000) {
 		if (curselect < numlevels - 1) {
@@ -90,6 +99,9 @@ void frontredTick(void) {
 	}
 }
 
+/**
+ * Draws the level list.
+ */
 void frontredGfx(void) {
 	int x;
 	int y;

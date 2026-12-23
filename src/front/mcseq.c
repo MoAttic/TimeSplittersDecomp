@@ -88,6 +88,12 @@ extern PageDef mcseq_page;
 
 extern char mcseq_slotbuf[] __asm__("mcseq_slotname.90");
 #ifdef VERSION_US_1_1
+/**
+ * Builds the display name of a memory card slot.
+ *
+ * @param card Card index, with the port in the high bits and the slot in the low two bits.
+ * @return Name in a shared buffer.
+ */
 char *mcseqSlotMakeName(int card) {
 	int slot = card & 3;
 	int port = card >> 2;
@@ -104,6 +110,12 @@ char *mcseqSlotMakeName(int card) {
 }
 #else
 extern char mcseq_slotfmt[] __asm__("mcseq_state+8");
+/**
+ * Builds the display name of a memory card slot.
+ *
+ * @param card Card index, with the port in the high bits and the slot in the low two bits.
+ * @return Name in a shared buffer.
+ */
 char *mcseqSlotMakeName(int card) {
 	int slot = card & 3;
 	int port = card >> 2;
@@ -125,6 +137,11 @@ char *mcseqSlotMakeName(int card) {
 }
 #endif
 
+/**
+ * Gets the long name of the current memory card slot.
+ *
+ * @return Name text, or null when no card is chosen.
+ */
 char *mcseqSlotGetLongName(void) {
 	if (mcseq_curcard == -1) {
 		return 0;
@@ -132,6 +149,11 @@ char *mcseqSlotGetLongName(void) {
 	return mcseqSlotMakeName(mcseq_curcard);
 }
 
+/**
+ * Gets the short name of the current memory card slot.
+ *
+ * @return Name text without the prefix word.
+ */
 char *mcseqSlotGetShortName(void) {
 #ifdef VERSION_US_1_1
 	return mcseqSlotMakeName(mcseq_curcard);
@@ -178,6 +200,12 @@ extern char cardRoot[] __asm__("mcseq_state+8");
 extern char cardRoot[] __asm__("mcseq_state+16");
 #endif
 
+/**
+ * Sets the states to go to when the pending card call succeeds or fails.
+ *
+ * @param success State to enter on success.
+ * @param failure State to enter on failure.
+ */
 static inline void mcseqAwait(int success, int failure)
 {
 	mcseq_statesuccess = success;
@@ -186,6 +214,11 @@ static inline void mcseqAwait(int success, int failure)
 }
 
 
+/**
+ * Steps the memory card sequencer state machine.
+ *
+ * @return Result of the current step, or the user choice while a prompt is up.
+ */
 int mcseqTick(void)
 {
 	int i, count, result;

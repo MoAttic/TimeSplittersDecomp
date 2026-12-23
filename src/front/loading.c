@@ -53,6 +53,9 @@ const char *items[6] = { "English", "Francais", "Deutsch", "Italiano", "Spanish"
 #endif
 static char loadingtexfilenames[3][100];
 
+/**
+ * Resets the loading screen state.
+ */
 void loadingReset(void)
 {
 #ifdef VERSION_EU
@@ -65,6 +68,9 @@ void loadingReset(void)
 #endif
 }
 
+/**
+ * Queues the loading screen textures.
+ */
 void loadingPreload(void)
 {
 	int i;
@@ -78,6 +84,10 @@ void loadingPreload(void)
 #ifdef VERSION_EU
 extern int sceScfGetLanguage(void);
 extern int joyNewBut(int pad);
+/**
+ * Per frame update of the loading screen, which picks the language art and starts the attract
+ * demo.
+ */
 void loadingTick(void)
 {
 	DemoStart start;
@@ -146,6 +156,10 @@ void loadingTick(void)
 	}
 }
 #else
+/**
+ * Per frame update of the loading screen, which picks the language art and starts the attract
+ * demo.
+ */
 void loadingTick(void)
 {
 	DemoStart start;
@@ -175,6 +189,9 @@ extern void guiTriGradient(int x, int y, int x2, int y2, int colour, int size, i
 #define LOADING_TOP 10
 #endif
 
+/**
+ * Draws the loading screen.
+ */
 void loadingGfx(void)
 {
 	char buf[2000];

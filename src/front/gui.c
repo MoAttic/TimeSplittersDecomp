@@ -81,6 +81,9 @@ char buttontex_filenames[5][38] __attribute__((section(".bss")));
 char cursortex_filenames[37][38] __attribute__((section(".bss")));
 int cursortexnum[38] __attribute__((section(".bss")));
 
+/**
+ * Updates the pulsing alpha used for flashing items.
+ */
 void guiFlashAlpha(void)
 {
 	flashalpha = tickframenum & 0x7f;
@@ -98,6 +101,9 @@ extern const char guiCursorTextureFormat[];
 #define guiButtonTextureFormat "host0:textures/misc/mm_button0%d.qpm"
 #define guiCursorTextureFormat "host0:textures/misc/mm_cursor%d.qpm"
 #endif
+/**
+ * Queues the button textures.
+ */
 void guiPreload(void)
 {
 	int i;
@@ -113,6 +119,9 @@ void guiPreload(void)
 	}
 }
 
+/**
+ * Looks up the loaded button textures.
+ */
 void guiRestart(void)
 {
 	int i;
@@ -126,11 +135,22 @@ void guiRestart(void)
 	}
 }
 
+/**
+ * Resets the gui, which is the same work as a restart.
+ */
 void guiReset(void)
 {
 	guiRestart();
 }
 
+/**
+ * Draws a button icon.
+ *
+ * @param x Left edge in pixels.
+ * @param y Top edge in pixels.
+ * @param idx Button image index.
+ * @param lit Non zero to draw it lit.
+ */
 void guiDrawButton(int x, int y, int idx, int lit)
 {
 	int tex = texnum_text_gfx[idx];
@@ -140,16 +160,36 @@ void guiDrawButton(int x, int y, int idx, int lit)
 	dlTextureRectangle(x, y, x + 24, y + 11, 0, 0, w << 4, h << 4, lit ? 0x7f7f7f7f : 0x5f5f5f3f);
 }
 
+/**
+ * Gets the width of a gui image.
+ *
+ * @param idx Image index.
+ * @return Width in pixels.
+ */
 int guiGetImageWidth(int idx)
 {
 	return thistexbuf->texinfos[cursortexnum[idx] * 20];
 }
 
+/**
+ * Gets the height of a gui image.
+ *
+ * @param idx Image index.
+ * @return Height in pixels.
+ */
 int guiGetImageHeight(int idx)
 {
 	return thistexbuf->texinfos[cursortexnum[idx] * 20 + 1];
 }
 
+/**
+ * Draws a gui image at a position.
+ *
+ * @param idx Image index.
+ * @param x Left edge in pixels.
+ * @param y Top edge in pixels.
+ * @param col Packed color.
+ */
 void guiDrawImage(int idx, float x, float y, unsigned int col)
 {
 	int tex = cursortexnum[idx];
@@ -159,6 +199,14 @@ void guiDrawImage(int idx, float x, float y, unsigned int col)
 	dlTextureRectangleFloat(0, 0, (w - 1) << 4, (h - 1) << 4, col, x, y, x + (float)w, y + (float)h * 0.5f);
 }
 
+/**
+ * Converts a hue, saturation and value to a packed color.
+ *
+ * @param h Hue.
+ * @param s Saturation.
+ * @param v Value.
+ * @return Packed color.
+ */
 unsigned int hsv2col(float h, float s, float v)
 {
 	int i;
@@ -194,6 +242,17 @@ unsigned int hsv2col(float h, float s, float v)
 	}
 }
 
+/**
+ * Fills a rectangle with a horizontal alpha gradient.
+ *
+ * @param x1 Left edge.
+ * @param y1 Top edge.
+ * @param x2 Right edge.
+ * @param y2 Bottom edge.
+ * @param col Packed color, its alpha byte is ignored.
+ * @param alphaA Alpha at the left edge.
+ * @param alphaB Alpha at the right edge.
+ */
 void guiHGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB)
 {
 	GuiVtx v[4];
@@ -217,6 +276,17 @@ void guiHGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, 
 	dlDrawTriangleStrip(v, 4, 0);
 }
 
+/**
+ * Fills a rectangle with a vertical alpha gradient.
+ *
+ * @param x1 Left edge.
+ * @param y1 Top edge.
+ * @param x2 Right edge.
+ * @param y2 Bottom edge.
+ * @param col Packed color, its alpha byte is ignored.
+ * @param alphaA Alpha at the top edge.
+ * @param alphaB Alpha at the bottom edge.
+ */
 void guiVGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB)
 {
 	GuiVtx v[4];
@@ -240,6 +310,17 @@ void guiVGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, 
 	dlDrawTriangleStrip(v, 4, 0);
 }
 
+/**
+ * Fills a rectangle with a diagonal alpha gradient.
+ *
+ * @param x1 Left edge.
+ * @param y1 Top edge.
+ * @param x2 Right edge.
+ * @param y2 Bottom edge.
+ * @param col Packed color, its alpha byte is ignored.
+ * @param alphaA Alpha at the first corner.
+ * @param alphaB Alpha at the opposite corner.
+ */
 void guiTriGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB)
 {
 	GuiVtx v[4];
@@ -271,6 +352,16 @@ __asm__(
 	"\t.popsection\n"
 );
 #endif
+/**
+ * Prints text lines with control codes for color and centering.
+ *
+ * @param text Text with control codes.
+ * @param unused Unused.
+ * @param y Top edge in pixels.
+ * @param font Font index.
+ * @param col1 First packed color.
+ * @param col2 Second packed color.
+ */
 void guiDrawFormattedText(unsigned char *text, int unused, int y, int font, unsigned int col1, unsigned int col2)
 {
 	int old = textSelect(font);
@@ -304,6 +395,16 @@ void guiDrawFormattedText(unsigned char *text, int unused, int y, int font, unsi
 	textSelect(old);
 }
 
+/**
+ * Draws a one pixel frame with an optional fill.
+ *
+ * @param x1 Left edge.
+ * @param y1 Top edge.
+ * @param x2 Right edge.
+ * @param y2 Bottom edge.
+ * @param col Packed color of the frame.
+ * @param fillcol Packed fill color, or 0 for none.
+ */
 void guiDrawBox(int x1, int y1, int x2, int y2, unsigned int col, unsigned int fillcol)
 {
 	if (fillcol) {
@@ -315,6 +416,9 @@ void guiDrawBox(int x1, int y1, int x2, int y2, unsigned int col, unsigned int f
 	dlFillRectangle(x1 + 1, y2, x2 - 1, y2, col);
 }
 
+/**
+ * Draws the loading indicator.
+ */
 void guiLoadingGfx(void)
 {
 #ifdef VERSION_US_1_1

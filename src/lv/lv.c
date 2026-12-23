@@ -308,6 +308,12 @@ void gunTick(void);
 void bgPortalTick(void);
 void propTickPlayer(void);
 
+/**
+ * Finds a level id by its name, ignoring case.
+ *
+ * @param name Level name.
+ * @return Level id, or the name parsed as a number when no level has that name.
+ */
 int lvGetNumFromName(const char *name) {
     int i;
 #ifdef VERSION_US_1_1
@@ -326,6 +332,12 @@ int lvGetNumFromName(const char *name) {
     return atoi(name);
 }
 
+/**
+ * Finds the name of a level by its id.
+ *
+ * @param level Level id.
+ * @return Level name, or null when unknown.
+ */
 const char *lvGetNameFromNum(int level) {
     int i;
 #ifdef VERSION_US_1_1
@@ -346,6 +358,13 @@ const char *lvGetNameFromNum(int level) {
 
 extern int lvlevelnum;
 
+/**
+ * Chooses the music track of the current level.
+ *
+ * @return Track number, or 0 for none.
+ * @note The -snd switch silences the music, and level 100 reads its track from the loaded map
+ *   file.
+ */
 int lvGetTuneNum(void) {
     int i;
     if (bossCheckParm("-snd")) {
@@ -384,6 +403,11 @@ int lvGetTuneNum(void) {
 int lvlevelnum __attribute__((section(".sdata"))) = 0;
 int lvnumplayers __attribute__((section(".sdata"))) = 0;
 
+/**
+ * Gets the sky prop of the current level from the level table.
+ *
+ * @return Sky prop id, or a fallback value when the level is not listed.
+ */
 int lvGetSkyPropNum(void) {
     int i = 0;
 #ifdef VERSION_US_1_1

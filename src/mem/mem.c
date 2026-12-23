@@ -15,6 +15,13 @@ extern void *memset(void *s, int c, unsigned int n);
 extern void exit(int status);
 void memRestart(void);
 
+/**
+ * Writes the eight byte memory guard pattern across a region.
+ *
+ * @param from Start of the region.
+ * @param to End of the region, exclusive.
+ * @note us-1.1 uses zero bytes and the other versions use the text mem_mark.
+ */
 void memMark(unsigned char *from, unsigned char *to)
 {
 	while (from < to) {
@@ -41,6 +48,12 @@ void memMark(unsigned char *from, unsigned char *to)
 	}
 }
 
+/**
+ * Checks whether the guard pattern is still present at a place.
+ *
+ * @param from Address of the pattern to test.
+ * @return 1 when the pattern is intact, else 0.
+ */
 int memCheck(unsigned char *from)
 {
 #ifdef VERSION_US_1_1
@@ -58,6 +71,13 @@ int memCheck(unsigned char *from)
 #endif
 }
 
+/**
+ * Sets up the memory pools in one buffer, a fixed eternal area first and the level area after it.
+ *
+ * @param buf Start of the buffer.
+ * @param size Size of the buffer in bytes.
+ * @note The eternal area is a fixed size and the remainder is the level area.
+ */
 void memMake(unsigned char *buf, int size)
 {
 	memBuffer = buf;
@@ -73,10 +93,16 @@ void memMake(unsigned char *buf, int size)
 	memMark((unsigned char *)mem_level_at, (unsigned char *)mem_level_end);
 }
 
+/**
+ * Empty hook called when the level pool is reset.
+ */
 void memRestart(void)
 {
 }
 
+/**
+ * Clears the level pool and resets its free counters and the local allocation cursor.
+ */
 void memReset(void)
 {
 	unsigned char *lvl = memBuffer + 0x72b000;
@@ -90,6 +116,9 @@ void memReset(void)
 	memRestart();
 }
 
+/**
+ * Drops the level pool bookkeeping unless a restart is pending.
+ */
 void memEnd(void)
 {
 	if (!restart) {
@@ -100,6 +129,14 @@ void memEnd(void)
 	}
 }
 
+/**
+ * Allocates a block from the level pool, the eternal pool or the local stack.
+ *
+ * @param size Size in bytes.
+ * @param type Pool selector, 0 for local, 1 for level and 2 for eternal.
+ * @return Pointer to the block.
+ * @note Calls exit(1) when the pool is out of space, so the result is never null.
+ */
 void *memAlloc(int size, int type)
 {
 	void *ptr;
@@ -146,6 +183,13 @@ void *memAlloc(int size, int type)
 	return ptr;
 }
 
+/**
+ * Allocates from a pool after rounding its cursor up to a 64 byte boundary.
+ *
+ * @param size Size in bytes.
+ * @param type Pool selector, 1 for level and 2 for eternal.
+ * @return Pointer to the aligned block.
+ */
 void *memAllocAlign64(int size, int type)
 {
 	int d;
@@ -164,6 +208,13 @@ void *memAllocAlign64(int size, int type)
 	return memAlloc(size, type);
 }
 
+/**
+ * Frees the most recent local allocation after checking its header.
+ *
+ * @param ptr Pointer returned by memAlloc for the local pool.
+ * @note Exits when the header tag is bad or the block is not the newest, since locals are freed in
+ *   stack order.
+ */
 void memFree(void *ptr)
 {
 	unsigned int *hdr = (unsigned int *)ptr - 4;
@@ -183,6 +234,9 @@ void memFree(void *ptr)
 	memMark((unsigned char *)hdr, (unsigned char *)ptr + size);
 }
 
+/**
+ * Releases the whole local allocation stack.
+ */
 void memLocalFree(void)
 {
 	int freed = mem_level_end - mem_local_at;
@@ -190,16 +244,29 @@ void memLocalFree(void)
 	mem_level_free += freed;
 }
 
+/**
+ * Reports the space left in the level pool.
+ *
+ * @return Free bytes.
+ */
 int memGetFreeLevel(void)
 {
 	return mem_level_end - mem_level_at;
 }
 
+/**
+ * Reports the space left in the eternal pool.
+ *
+ * @return Free bytes.
+ */
 int memGetFreeEter(void)
 {
 	return mem_eternal_end - mem_eternal_at;
 }
 
+/**
+ * Empty stub of the free space printout.
+ */
 void memPrintFree(void)
 {
 }

@@ -47,14 +47,30 @@ extern int leveltime;
 extern int gameframe;
 extern ChallengeDef challengedefs[27];
 
+/**
+ * Gets the definition of a challenge by number.
+ *
+ * @param idx Challenge number.
+ * @return Challenge definition.
+ */
 ChallengeDef *challengeGetSetupNum(int idx) {
 	return &challengedefs[idx];
 }
 
+/**
+ * Gets the definition of the challenge being played.
+ *
+ * @return Challenge definition of the current game setup.
+ */
 ChallengeDef *challengeGetSetup(void) {
 	return &challengedefs[curgameparms.challengenum];
 }
 
+/**
+ * Gets the score of the current challenge run.
+ *
+ * @return Current challenge score.
+ */
 int challengeGetScore(void) {
 	return challengescore;
 }
@@ -76,6 +92,12 @@ typedef struct {
 ChallengePlayerScores *statsGetPlayer(int player);
 ChallengeCondition *challengeGetScoreCondition(int index);
 
+/**
+ * Tells whether the score of this run beats the saved record of the first player.
+ *
+ * @return 1 when it is a new best, else 0.
+ * @note How the scores compare depends on the challenge, since some count down and some count up.
+ */
 int challengeIsBestScore(void) {
     ChallengePlayerScores *player = statsGetPlayer(0);
     ChallengeRecord *record = &player->scores[curgameparms.challengenum];
@@ -120,6 +142,14 @@ extern char challengeHealthFormat[];
 char *vafmt(char *fmt, ...);
 char *gameFormatTime(int ticks);
 
+/**
+ * Formats a challenge score as text according to the score type of the challenge.
+ *
+ * @param idx Challenge number.
+ * @param score Raw score value.
+ * @return Text in the shared format buffer.
+ * @note The score type decides between a time, a count and a plain number.
+ */
 char *challengeFormatScore(int idx, int score) {
 	char *s;
 	switch (challengeGetScoreCondition(idx)->pad02) {
@@ -150,6 +180,12 @@ char *challengeFormatScore(int idx, int score) {
 	return s;
 }
 
+/**
+ * Finds the condition of a challenge that defines its score.
+ *
+ * @param idx Challenge number.
+ * @return The condition with the score flag, or null when none is flagged.
+ */
 ChallengeCondition *challengeGetScoreCondition(int idx) {
     ChallengeDef *d = challengeGetSetupNum(idx);
     int i;
@@ -161,10 +197,18 @@ ChallengeCondition *challengeGetScoreCondition(int idx) {
     return 0;
 }
 
+/**
+ * Clears the challenge score at the start of a run.
+ */
 void challengeRestart(void) {
 	challengescore = 0;
 }
 
+/**
+ * Gets the frames left before the time limit of the current challenge.
+ *
+ * @return Frames remaining, or 0 when the challenge has no time limit.
+ */
 int GetChallengeTimeLeft(void) {
     ChallengeDef *d = challengeGetSetup();
     int i;
@@ -222,6 +266,12 @@ __asm__(".pushsection .sdata\n.set challengeKillsFormat, challengeSdataEnd - 32\
         ".set scoreAccuracyFormat, challengeSdataEnd - 16\n.popsection");
 #endif
 
+/**
+ * Chooses the label and value text shown for the current challenge score.
+ *
+ * @param label Receives the label text, or null when none is shown.
+ * @param value Receives the formatted value text.
+ */
 void challengeGetDisplayScore(const char **label, char **value) {
     *label = 0;
     switch (curgameparms.challengenum) {
@@ -294,6 +344,13 @@ __asm__(".pushsection .sdata\n.set diedFormat, challengeSdataEnd - 8\n.popsectio
 #define scoreLabel languages[cur_language][463]
 #endif
 
+/**
+ * Chooses the label, value and message shown when the challenge is failed.
+ *
+ * @param outLabel Receives the label text.
+ * @param value Receives the value text.
+ * @param message Receives the failure message.
+ */
 void challengeGetDisplayFailed(const char **outLabel, char **value, const char **message) {
     const char **label = outLabel;
     int mode;
@@ -357,6 +414,9 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
 #endif
 
 
+/**
+ * Debug hook that refreshes the time left of the current challenge.
+ */
 void DisplayChallengeDebug(void) {
     ChallengeDef *challenge = challengeGetSetup();
     ChallengeChr *character;
@@ -386,6 +446,11 @@ extern const char challengeHurryMessage[];
 __asm__(".set challengeHurryMessage, challengeRodataEnd - 96");
 #endif
 
+/**
+ * Shows the time warning and other timed messages of a challenge.
+ *
+ * @note The warning frame count is 500 in eu and 600 in the other versions.
+ */
 void challengeMessagesTick(void) {
 #ifdef VERSION_EU
     const int warningFrames = 500;
@@ -424,6 +489,9 @@ int chrCountLosses(void *chr);
 void gameLevelCompleted(void);
 void challengeMessagesTick(void);
 
+/**
+ * Checks the conditions of the current challenge each frame and completes or fails it.
+ */
 void challengeTick(void) {
 	int ok = 1;
 	int res = 0;

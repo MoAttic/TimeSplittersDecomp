@@ -75,6 +75,9 @@ static const int on_str_word = 0x000a6e4f;
 /* Language index GP variable */
 extern int cur_language;
 
+/**
+ * Swaps the active menu stack with the saved debug stack.
+ */
 void toggledebug(void) {
 	int i;
 	Menu *tmp_cur;
@@ -93,6 +96,9 @@ void toggledebug(void) {
 	debugmode = 1 - debugmode;
 }
 
+/**
+ * Moves the focus to the next focusable item, wrapping around.
+ */
 void focusnext(void) {
 	MenuItem *first = 0;
 	MenuItem *next = 0;
@@ -117,6 +123,9 @@ void focusnext(void) {
 	curmenu->focus = next ? next : first;
 }
 
+/**
+ * Moves the focus to the previous focusable item, wrapping around.
+ */
 void focusprev(void) {
 	MenuItem *last = 0;
 	MenuItem *prev = 0;
@@ -141,14 +150,35 @@ void focusprev(void) {
 	curmenu->focus = prev ? prev : last;
 }
 
+/**
+ * Tells whether a pointer value points at text data rather than at a function.
+ *
+ * @param ptr Pointer value to test.
+ * @return 1 when the value lies above the text and data split marker, else 0.
+ * @note Menu item labels can be either a string or a function that returns one, and this test
+ *   tells them apart by address.
+ */
 int istext(unsigned int ptr) {
 	return ptr > (unsigned int)text_data_split;
 }
 
+/**
+ * Calls a label function of a menu item.
+ *
+ * @param fn Label function.
+ * @param it Item to pass to it.
+ * @return The text the function returns.
+ */
 void *gettextfromfunction(void *(*fn)(MenuItem *), MenuItem *it) {
 	return fn(it);
 }
 
+/**
+ * Measures the size of a menu item from its text.
+ *
+ * @param it Item to measure.
+ * @param sz Receives the width and height in pixels.
+ */
 void menuitemCalcSize(MenuItem *it, int *sz) {
 	unsigned int text = (unsigned int)it->text;
 	if (!istext(text)) {
@@ -162,6 +192,16 @@ void menuitemCalcSize(MenuItem *it, int *sz) {
 	textSize(sz, sz + 1, (char *)text);
 }
 
+/**
+ * Computes one coordinate of an item from its alignment.
+ *
+ * @param align Alignment mode.
+ * @param x Anchor coordinate.
+ * @param sz Item size along this axis.
+ * @param r1 Start of the reference range.
+ * @param r2 End of the reference range.
+ * @return Position along this axis.
+ */
 int menuitemCalcPos(int align, int x, int sz, int r1, int r2) {
 	int res = 0;
 	switch (align) {
@@ -199,6 +239,11 @@ int menuitemCalcPos(int align, int x, int sz, int r1, int r2) {
 	return res;
 }
 
+/**
+ * Measures an item and places it relative to its reference item.
+ *
+ * @param it Item to place.
+ */
 void menuitemInit(MenuItem *it) {
 	int sz[2];
 	int refsz[2];
@@ -224,6 +269,11 @@ void menuitemInit(MenuItem *it) {
 void menuEnd(void);
 void focusprev(void);
 
+/**
+ * Pushes a menu on the stack, lays out its items and focuses the first one.
+ *
+ * @param m Menu to open.
+ */
 void menuStart(Menu *m) {
 	int i;
 	int pos;
@@ -243,6 +293,9 @@ void menuStart(Menu *m) {
 	joyClearAll(currentplayer->joynum);
 }
 
+/**
+ * Pops the top menu, and closes the debug menu when the stack is empty.
+ */
 void menuEnd(void) {
 	menu_stackpos--;
 	if (menu_stackpos == 0) {
@@ -257,6 +310,9 @@ void menuEnd(void) {
 	joyClearAll(currentplayer->joynum);
 }
 
+/**
+ * Reads the controller each frame and moves the focus or runs the focused item.
+ */
 void menuTick(void) {
 	if (curmenu != 0) {
 		if (joyNewBut(currentplayer->joynum) & 0x1000) {
@@ -283,6 +339,11 @@ void menuTick(void) {
 	}
 }
 
+/**
+ * Draws one menu item, highlighted when focused.
+ *
+ * @param it Item to draw.
+ */
 void menuitemGfx(MenuItem *it) {
 	int pos[2];
 	unsigned int col;
@@ -306,6 +367,9 @@ void menuitemGfx(MenuItem *it) {
 	textPrint(&pos[0], &pos[1], (char *)text, col);
 }
 
+/**
+ * Draws the active menu and its crosshair.
+ */
 void menuGfx(void) {
 	if (currentplayer->crosshair) {
 		register int scaledHeight asm("$2");
@@ -381,6 +445,9 @@ void menuGfx(void) {
 
 void menuEndMessage(void);
 
+/**
+ * Default message ticker that ends the message on a button press.
+ */
 void menuDefMsgWaitFunc(void) {
 	if (joyNewBut(currentplayer->joynum) & 0x8f0) {
 		joyClearButs(currentplayer->joynum, 0xffff);
@@ -388,6 +455,13 @@ void menuDefMsgWaitFunc(void) {
 	}
 }
 
+/**
+ * Shows a message box and clears the pressed buttons.
+ *
+ * @param msg Message text.
+ * @param tick Ticker run every frame while the message is shown, or null.
+ * @note Ignored when a message is already shown.
+ */
 void menuStartMessage(char *msg, void (*tick)(void)) {
 	if (!in_message) {
 		in_message = msg;
@@ -396,11 +470,17 @@ void menuStartMessage(char *msg, void (*tick)(void)) {
 	}
 }
 
+/**
+ * Closes the current message box.
+ */
 void menuEndMessage(void) {
 	in_message = 0;
 	in_message_ticker = 0;
 }
 
+/**
+ * Draws the message box text on a centered panel.
+ */
 void menuTextBoxGfx(void) {
 	int w;
 	int h;

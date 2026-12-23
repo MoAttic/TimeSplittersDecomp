@@ -9,6 +9,11 @@ char *lastbuf __attribute__((section(".sbss")));
 char *curbufat __attribute__((section(".sbss")));
 char dbuf[20496] __attribute__((section(".bss")));
 
+/**
+ * Points the debug text buffers back at the start of their storage and sizes them.
+ *
+ * @param which Debug memory mode, 1 for small, 2 for large and anything else for the default size.
+ */
 void memdbRestart(int which)
 {
 	int size;
@@ -27,6 +32,11 @@ void memdbRestart(int which)
 	}
 }
 
+/**
+ * Allocates the double debug text buffer for a mode and restarts it.
+ *
+ * @param which Debug memory mode, 1 for small, 2 for large and anything else keeps the old buffer.
+ */
 void memdbReset(int which)
 {
 	int size;
@@ -39,6 +49,9 @@ void memdbReset(int which)
 	memdbRestart(which);
 }
 
+/**
+ * Flips the two debug buffers once a frame and clears the pending free print request.
+ */
 void memdbTick(void)
 {
 	char *cur = curbuf;
@@ -52,6 +65,13 @@ void memdbTick(void)
 	curbufat = last;
 }
 
+/**
+ * Hands out debug text space from the current buffer.
+ *
+ * @param n Number of bytes wanted.
+ * @return Pointer to the reserved space.
+ * @note There is no bounds check, the buffer length is trusted.
+ */
 char *memdbAlloc(int n)
 {
 	char *p = curbufat;
@@ -61,6 +81,9 @@ char *memdbAlloc(int n)
 	return p;
 }
 
+/**
+ * Asks for the free memory listing to be printed on the next tick.
+ */
 void memdbPrintFree(void)
 {
 	printfree = 1;

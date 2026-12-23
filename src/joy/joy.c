@@ -115,6 +115,17 @@ unsigned short BuffRemoveu16(unsigned char **buf);
 unsigned int BuffRemoveu32(unsigned char **buf);
 float BuffRemovefloat(unsigned char **buf);
 
+/**
+ * Switches the replay mode and, for playback, points the reader at the recorded data and reseeds
+ * the random generator.
+ *
+ * @param mode Replay mode, 0 for off and 1 for playback.
+ * @param len Number of players stored in the recording.
+ * @param buf Buffer holding the recording, its first 112 bytes are a header that is skipped.
+ * @param numplayers Length of the recording in bytes.
+ * @note The parameter names are crossed against the stored fields, len is the player count and
+ *   numplayers is the byte length.
+ */
 void replayReset(int mode, int len, unsigned char *buf, int numplayers)
 {
 	replaymode = mode;
@@ -149,6 +160,13 @@ __asm__(".macro replayStores\n"
 	".else\nsw \\reg,\\slot\nreplayStores\n.endif\n"
 	".endm\n.endm\nreplayStores");
 
+/**
+ * Feeds recorded frame timing, buttons and sticks into the player controllers during playback and
+ * ends the replay when data runs out or the game state diverges.
+ *
+ * @note Ends too when a start or cancel press is held, or the stored random seed no longer
+ *   matches. Ending prints player positions and calls demoEnd.
+ */
 void replayTick(void)
 {
 	int i, j;
@@ -215,6 +233,11 @@ void replayTick(void)
 
 __asm__(".purgem replayStores");
 
+/**
+ * Counts the controllers in the connected state.
+ *
+ * @return Number of connected pads.
+ */
 int joyNum(void)
 {
 	int i;
@@ -227,6 +250,11 @@ int joyNum(void)
 	return count;
 }
 
+/**
+ * Rebuilds the player to controller map from the connected pads, first four only.
+ *
+ * @return Number of connected pads.
+ */
 int joyUpdatePorts(void)
 {
 	int i;
@@ -242,6 +270,15 @@ int joyUpdatePorts(void)
 	return count;
 }
 
+/**
+ * Converts a raw 0 to 255 stick value into a float from -1 to 1, with a dead zone removed.
+ *
+ * @param val Raw axis byte.
+ * @param centre Dead zone radius, 0 for none.
+ * @return Scaled value in the range of -1 to 1.
+ * @note The negative half is scaled by 128 and the positive half by 127, so the range is slightly
+ *   asymmetric.
+ */
 float joyFixVal(int val, float centre)
 {
 	float f;
@@ -261,6 +298,12 @@ float joyFixVal(int val, float centre)
 	}
 	return f;
 }
+/**
+ * Opens the pad port of a controller and resets its rumble state and dead zone.
+ *
+ * @param c Controller to open.
+ * @note Exits when the open fails.
+ */
 void controllerOpen(Controller *c) {
     int i;
     unsigned char *p = &c->shock_right + 5;
@@ -273,6 +316,11 @@ void controllerOpen(Controller *c) {
     }
 }
 #ifdef VERSION_US_1_1
+/**
+ * Closes the pad port of a controller.
+ *
+ * @param c Controller to close.
+ */
 void controllerClose(Controller *c)
 {
 	scePadPortClose(c->port, c->slot);
@@ -287,6 +335,12 @@ int scePadSetActAlign(int, int, unsigned char *);
 int scePadRead(int, int, unsigned char *);
 int scePadSetActDirect(int, int, unsigned char *);
 
+/**
+ * Polls one controller, tracks connect and disconnect, and updates its buttons, sticks and rumble
+ * state.
+ *
+ * @param c Controller to poll.
+ */
 void controllerTick(Controller *c)
 {
 	unsigned char data[32];
@@ -398,6 +452,11 @@ void controllerTick(Controller *c)
 	}
 }
 
+/**
+ * Polls the multitap slot count of port 0 and port 1 on alternating frames.
+ *
+ * @note Each port is queried once every 120 frames.
+ */
 void joyMtapTick(void)
 {
 	if (mtappollcount == 0) {
@@ -408,11 +467,23 @@ void joyMtapTick(void)
 	mtappollcount = (mtappollcount + 1) % 120;
 }
 
+/**
+ * Gets the number of multitap slots of a port.
+ *
+ * @param port Port number.
+ * @return Slot count last read.
+ */
 int joyMtapGetSlots(int port)
 {
 	return max_slots[port];
 }
 
+/**
+ * Toggles a cheat flag and plays a confirmation sound.
+ *
+ * @param idx Index into the cheat flag array.
+ * @note The sound differs between on and off.
+ */
 void set_cheat(int idx)
 {
 	int v = 1 - pcarray[idx];
@@ -420,6 +491,9 @@ void set_cheat(int idx)
 	soundStart((char)v ? 140 : 142, 0);
 }
 
+/**
+ * Toggles the first cheat flag and plays a confirmation sound.
+ */
 void cheat1(void)
 {
 	int v = 1 - val1;
@@ -427,10 +501,25 @@ void cheat1(void)
 	soundStart(v ? 140 : 142, 0);
 }
 
+/**
+ * Toggles cheat flag 1.
+ */
 void setcheat1(void) { set_cheat(1); }
+/**
+ * Toggles cheat flag 2.
+ */
 void setcheat2(void) { set_cheat(2); }
+/**
+ * Toggles cheat flag 3.
+ */
 void setcheat3(void) { set_cheat(3); }
+/**
+ * Toggles cheat flag 4.
+ */
 void setcheat4(void) { set_cheat(4); }
+/**
+ * Toggles cheat flag 5.
+ */
 void setcheat5(void) { set_cheat(5); }
 
 typedef struct {
@@ -438,6 +527,9 @@ typedef struct {
 	int len;
 	void (*func)(void);
 } CheatDefH;
+/**
+ * Matches the recent button history against each cheat code and runs the cheat on a match.
+ */
 void cheatTick(void)
 {
 	unsigned int i;
@@ -462,6 +554,11 @@ void cheatTick(void)
 		}
 	}
 }
+/**
+ * Polls all controllers once a frame.
+ *
+ * @note Cheat code scanning is built in for every version except us-1.1.
+ */
 void joyTick(void)
 {
 	Controller *c;
@@ -479,6 +576,13 @@ void joyTick(void)
 	replayTick();
 }
 
+/**
+ * Gets the held buttons of a player's controller.
+ *
+ * @param player Player index.
+ * @return Held button mask with cleared buttons removed.
+ * @note Players beyond the local count are shifted down, except on level 102.
+ */
 int joyBut(int player)
 {
 	Controller *c;
@@ -490,6 +594,13 @@ int joyBut(int player)
 	return c->buts & ~c->clearbuts;
 }
 
+/**
+ * Gets the buttons newly pressed this frame.
+ *
+ * @param player Player index.
+ * @return New press mask.
+ * @note Players beyond the local count are shifted down, except on level 102.
+ */
 int joyNewBut(int player)
 {
 	Controller *c;
@@ -501,6 +612,13 @@ int joyNewBut(int player)
 	return c->newbuts;
 }
 
+/**
+ * Gets the buttons released this frame.
+ *
+ * @param player Player index.
+ * @return Release mask.
+ * @note Players beyond the local count are shifted down, except on level 102.
+ */
 int joyReleaseBut(int player)
 {
 	Controller *c;
@@ -512,6 +630,12 @@ int joyReleaseBut(int player)
 	return c->relbuts;
 }
 
+/**
+ * Hides buttons from the player until they are released.
+ *
+ * @param player Player index.
+ * @param mask Button mask to hide.
+ */
 void joyClearButs(int player, int mask)
 {
 	Controller *c;
@@ -524,6 +648,11 @@ void joyClearButs(int player, int mask)
 	c->newbuts &= ~mask;
 }
 
+/**
+ * Clears all buttons and recentres the sticks of a player's controller.
+ *
+ * @param player Player index.
+ */
 void joyClearAll(int player)
 {
 	int p;
@@ -542,6 +671,12 @@ void joyClearAll(int player)
 	c->axis3 = 128;
 }
 
+/**
+ * Sets the stick dead zone of a player's controller.
+ *
+ * @param player Player index.
+ * @param zone New dead zone radius.
+ */
 void joySetCentreZone(int player, float zone)
 {
 	register int idx __asm__("$4");
@@ -558,6 +693,14 @@ void joySetCentreZone(int player, float zone)
 	base->centrezone = zone;
 }
 
+/**
+ * Reads a stick axis as a float after dead zone handling.
+ *
+ * @param player Player index.
+ * @param axis Axis number from 0 to 3.
+ * @return Value from -1 to 1, or 0 for an unknown axis.
+ * @note Axes 1 and 3 are inverted, and 1 and 2 map to the swapped raw fields.
+ */
 float joyGetAxis(int player, int axis)
 {
 	Controller *c;
@@ -575,6 +718,14 @@ float joyGetAxis(int player, int axis)
 	return 0.0f;
 }
 
+/**
+ * Sets the rumble strength of a player's controller.
+ *
+ * @param player Player index.
+ * @param left Left motor strength.
+ * @param right Right motor strength.
+ * @note Both strengths are capped at 127.
+ */
 void joySetShock(int player, int left, int right)
 {
 	Controller *c;
@@ -586,6 +737,12 @@ void joySetShock(int player, int left, int right)
 	c->shock_right = (right < 128) ? right : 127;
 	c->shock_left = (left < 128) ? left : 127;
 }
+/**
+ * Gets the left rumble motor strength of a player.
+ *
+ * @param player Player index.
+ * @return Strength from 0 to 127.
+ */
 int joyGetShockLeft(int player)
 {
 	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
@@ -595,6 +752,12 @@ int joyGetShockLeft(int player)
 	return controllers[playercontrollers[player]].shock_left;
 }
 
+/**
+ * Gets the right rumble motor strength of a player.
+ *
+ * @param player Player index.
+ * @return Strength from 0 to 127.
+ */
 int joyGetShockRight(int player)
 {
 	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
@@ -604,18 +767,37 @@ int joyGetShockRight(int player)
 	return controllers[playercontrollers[player]].shock_right;
 }
 
+/**
+ * Gets new button presses for a controller slot without remapping by player count.
+ *
+ * @param player Player index.
+ * @return New press mask.
+ */
 int joyNewButLOCAL(int player)
 {
 	Controller *c = &controllers[playercontrollers[player]];
 	return c->newbuts;
 }
 
+/**
+ * Gets held buttons for a controller slot without remapping by player count.
+ *
+ * @param player Player index.
+ * @return Held button mask with cleared buttons removed.
+ */
 int joyButLOCAL(int player)
 {
 	Controller *c = &controllers[playercontrollers[player]];
 	return c->buts & ~c->clearbuts;
 }
 
+/**
+ * Reads a stick axis for a controller slot without remapping by player count.
+ *
+ * @param player Player index.
+ * @param axis Axis number from 0 to 3.
+ * @return Value from -1 to 1, or 0 for an unknown axis.
+ */
 float joyGetAxisLOCAL(int player, int axis)
 {
 	Controller *c = &controllers[playercontrollers[player]];
@@ -628,6 +810,12 @@ float joyGetAxisLOCAL(int player, int axis)
 	return 0.0f;
 }
 
+/**
+ * Initializes the multitap and pad libraries, opens all eight controllers and reads the multitap
+ * slot counts.
+ *
+ * @note A port with no multitap gets one slot.
+ */
 void joyMake(void)
 {
 	Controller *c;
@@ -656,30 +844,60 @@ void joyMake(void)
 
 extern void *memcpy(void *dst, const void *src, unsigned int n);
 
+/**
+ * Appends a byte to a write cursor.
+ *
+ * @param buf Write cursor, advanced by one.
+ * @param val Value to store.
+ */
 void BuffAddu8(unsigned char **buf, unsigned char val)
 {
 	memcpy(*buf, &val, 1);
 	*buf += 1;
 }
 
+/**
+ * Appends a 16 bit value to a write cursor.
+ *
+ * @param buf Write cursor, advanced by two.
+ * @param val Value to store.
+ */
 void BuffAddu16(unsigned char **buf, unsigned short val)
 {
 	memcpy(*buf, &val, 2);
 	*buf += 2;
 }
 
+/**
+ * Appends a 32 bit value to a write cursor.
+ *
+ * @param buf Write cursor, advanced by four.
+ * @param val Value to store.
+ */
 void BuffAddu32(unsigned char **buf, unsigned int val)
 {
 	memcpy(*buf, &val, 4);
 	*buf += 4;
 }
 
+/**
+ * Appends a float to a write cursor.
+ *
+ * @param buf Write cursor, advanced by four.
+ * @param val Value to store.
+ */
 void BuffAddfloat(unsigned char **buf, float val)
 {
 	memcpy(*buf, &val, 4);
 	*buf += 4;
 }
 
+/**
+ * Reads a byte from a read cursor.
+ *
+ * @param buf Read cursor, advanced by one.
+ * @return Value read.
+ */
 unsigned char BuffRemoveu8(unsigned char **buf)
 {
 	unsigned char val;
@@ -688,6 +906,12 @@ unsigned char BuffRemoveu8(unsigned char **buf)
 	return val;
 }
 
+/**
+ * Reads a 16 bit value from a read cursor.
+ *
+ * @param buf Read cursor, advanced by two.
+ * @return Value read.
+ */
 unsigned short BuffRemoveu16(unsigned char **buf)
 {
 	unsigned short val;
@@ -696,6 +920,12 @@ unsigned short BuffRemoveu16(unsigned char **buf)
 	return val;
 }
 
+/**
+ * Reads a 32 bit value from a read cursor.
+ *
+ * @param buf Read cursor, advanced by four.
+ * @return Value read.
+ */
 unsigned int BuffRemoveu32(unsigned char **buf)
 {
 	unsigned int val;
@@ -704,6 +934,12 @@ unsigned int BuffRemoveu32(unsigned char **buf)
 	return val;
 }
 
+/**
+ * Reads a float from a read cursor.
+ *
+ * @param buf Read cursor, advanced by four.
+ * @return Value read.
+ */
 float BuffRemovefloat(unsigned char **buf)
 {
 	float val;
@@ -712,6 +948,12 @@ float BuffRemovefloat(unsigned char **buf)
 	return val;
 }
 
+/**
+ * Packs the state of a player's controller into a network packet buffer.
+ *
+ * @param player Player index.
+ * @param buf Destination buffer.
+ */
 void PutControllerInBuff(int player, unsigned char *buf)
 {
 	Controller *c;
@@ -731,6 +973,12 @@ void PutControllerInBuff(int player, unsigned char *buf)
 	BuffAddu8(&buf, c->axis3);
 	BuffAddfloat(&buf, c->centrezone);
 }
+/**
+ * Loads a player's controller state from a network packet buffer.
+ *
+ * @param player Player index.
+ * @param buf Source buffer.
+ */
 void GetControllerFromBuff(int player, unsigned char *buf)
 {
 	int buts;
@@ -753,6 +1001,13 @@ void GetControllerFromBuff(int player, unsigned char *buf)
 	c->centrezone = BuffRemovefloat(&buf);
 }
 
+/**
+ * Maps a player to the index of the controller that drives it.
+ *
+ * @param player Player index.
+ * @return Controller slot index.
+ * @note Players beyond the local count are shifted down.
+ */
 int GetControllerNumber(int player)
 {
 	if (player >= ilinkGetNumLocalPlayers()) {

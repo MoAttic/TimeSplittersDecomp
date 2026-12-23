@@ -58,6 +58,9 @@ __asm__(".set statsFloatLimits, signonarray + 4");
 #endif
 extern const float statsFloatLimits[];
 
+/**
+ * Clears the match stats of all characters.
+ */
 void StatsReset(void) {
     int i;
     for (i = 0; i < 14; i++) {
@@ -68,6 +71,11 @@ void StatsReset(void) {
         matchstats[i].chain = 0;
     }
 }
+/**
+ * Clears the stats of one character.
+ *
+ * @param s Stats record to clear.
+ */
 void StatsResetStruct(PlayerStats *s) {
     register float (*gunbase)[5] __asm__ ("$5") = s->gunstats;
     float (*gunstats)[5];
@@ -101,10 +109,18 @@ void StatsResetStruct(PlayerStats *s) {
     }
 }
 
+/**
+ * Clears the match stats, which is the same work as a reset.
+ */
 void StatsRestart(void) {
     StatsReset();
 }
 
+/**
+ * Stats tick that reports the buttons the first player holds.
+ *
+ * @return Held buttons of the first player.
+ */
 int StatsTick(void) {
     return joyBut(0);
 }
@@ -119,6 +135,12 @@ void StatsSet(int stat, int chr, float val);
 #define FRAME_SECONDS (1.0f / 60.0f)
 #endif
 
+/**
+ * Records a kill in the stats of the killer and the victim.
+ *
+ * @param from Character that made the kill, or null for none.
+ * @param to Character that died.
+ */
 void StatsKillMade(int *from, int *to) {
     int i, index, count;
     float latest;
@@ -180,6 +202,13 @@ void StatsKillMade(int *from, int *to) {
     }
 }
 
+/**
+ * Counts a hit on a body part for the shooter and the target.
+ *
+ * @param chr_from Shooter character, or null.
+ * @param chr_to Target character, or null.
+ * @param part Body part number.
+ */
 void StatsBodyPartHit(int *chr_from, int *chr_to, int part) {
     switch (part) {
     case 0:
@@ -220,6 +249,13 @@ void StatsBodyPartHit(int *chr_from, int *chr_to, int part) {
     }
 }
 __asm__("\t.pushsection .rodata,\"a\",@progbits\n\t.p2align 4\n\t.popsection\n");
+/**
+ * Finds the character with the highest value of a stat.
+ *
+ * @param stat Stat number.
+ * @param count Number of characters to compare.
+ * @return Index of the winner, or -1 when none.
+ */
 int StatsGetMax(int stat, int count) {
     int bestidx = -1;
     float best = -1.0f;
@@ -232,6 +268,13 @@ int StatsGetMax(int stat, int count) {
     }
     return bestidx;
 }
+/**
+ * Finds the character with the lowest value of a stat.
+ *
+ * @param stat Stat number.
+ * @param count Number of characters to compare.
+ * @return Index of the winner, or -1 when none.
+ */
 int StatsGetMin(int stat, int count) {
     int bestidx = -1;
     float best = statsFloatLimits[1];
@@ -244,6 +287,13 @@ int StatsGetMin(int stat, int count) {
     }
     return bestidx;
 }
+/**
+ * Averages a stat over the characters.
+ *
+ * @param stat Stat number.
+ * @param count Number of characters.
+ * @return Mean value.
+ */
 float StatsGetAverage(int stat, int count) {
     float sum = 0.0f;
     int i;
@@ -255,6 +305,9 @@ float StatsGetAverage(int stat, int count) {
 }
 float StatsGetGun(int stat, int chr, int gun);
 
+/**
+ * Derives the rates and ratios of the match stats from the raw counts.
+ */
 void StatsCalc(void) {
     float minutes = gameframe * FRAME_SECONDS;
     int i;
@@ -344,6 +397,9 @@ __asm__(".pushsection .sdata\n.set noAward, statsFloatLimits + 8\n.popsection");
 #else
 extern short medaltext[];
 #endif
+/**
+ * Scores the characters and picks the medal winners of the match.
+ */
 void StatsCalcMedals(void) {
     float seconds = gameframe * FRAME_SECONDS;
     float total = 0.0f;
@@ -612,18 +668,41 @@ void StatsCalcMedals(void) {
 
 
 
+/**
+ * Sets a match stat of a character.
+ *
+ * @param stat Stat number.
+ * @param chr Character id.
+ * @param val New value.
+ * @note Ignored when the character id is out of range.
+ */
 void StatsSet(int stat, int chr, float val) {
     if (STATS_VALID_CHR(chr)) {
         matchstats[chr].vals[stat] = val;
     }
 }
 
+/**
+ * Adds to a match stat of a character.
+ *
+ * @param stat Stat number.
+ * @param chr Character id.
+ * @param val Amount to add.
+ * @note Ignored when the character id is out of range.
+ */
 void StatsAdd(int stat, int chr, float val) {
     if (STATS_VALID_CHR(chr)) {
         matchstats[chr].vals[stat] += val;
     }
 }
 
+/**
+ * Reads a match stat of a character.
+ *
+ * @param stat Stat number.
+ * @param chr Character id.
+ * @return Value, or 0 when the character id is out of range.
+ */
 float StatsGet(int stat, int chr) {
     if (STATS_VALID_CHR(chr)) {
         return matchstats[chr].vals[stat];
@@ -631,6 +710,14 @@ float StatsGet(int stat, int chr) {
     return 0.0f;
 }
 
+/**
+ * Reads a per gun stat of a character.
+ *
+ * @param stat Stat number.
+ * @param chr Character id.
+ * @param gun Gun number below 33.
+ * @return Value, or 0 when an index is out of range.
+ */
 float StatsGetGun(int stat, int chr, int gun) {
     if (STATS_VALID_CHR(chr) && gun < 33) {
         return matchstats[chr].gunstats[gun][stat];
@@ -638,6 +725,14 @@ float StatsGetGun(int stat, int chr, int gun) {
     return 0.0f;
 }
 
+/**
+ * Reads a stat of one character against another.
+ *
+ * @param stat Stat number.
+ * @param chr Character id.
+ * @param other Other character id.
+ * @return Value, or 0 when an id is out of range.
+ */
 float StatsGetChar(int stat, int chr, int other) {
     if (STATS_VALID_CHR(chr) && STATS_VALID_CHR(other)) {
         return matchstats[chr].charstats[other][stat];
@@ -645,30 +740,71 @@ float StatsGetChar(int stat, int chr, int other) {
     return 0.0f;
 }
 
+/**
+ * Sets a per gun stat of a character.
+ *
+ * @param stat Stat number.
+ * @param chr Character id.
+ * @param gun Gun number below 33.
+ * @param val New value.
+ * @note Ignored when an index is out of range.
+ */
 void StatsSetGun(int stat, int chr, int gun, float val) {
     if (STATS_VALID_CHR(chr) && gun < 33) {
         matchstats[chr].gunstats[gun][stat] = val;
     }
 }
 
+/**
+ * Adds to a per gun stat of a character.
+ *
+ * @param stat Stat number.
+ * @param chr Character id.
+ * @param gun Gun number below 33.
+ * @param val Amount to add.
+ * @note Ignored when an index is out of range.
+ */
 void StatsAddGun(int stat, int chr, int gun, float val) {
     if (STATS_VALID_CHR(chr) && gun < 33) {
         matchstats[chr].gunstats[gun][stat] += val;
     }
 }
 
+/**
+ * Sets a stat of one character against another.
+ *
+ * @param stat Stat number.
+ * @param chr Character id.
+ * @param chr2 Other character id.
+ * @param val New value.
+ * @note Ignored when an id is out of range.
+ */
 void StatsSetChar(int stat, int chr, int chr2, float val) {
     if (STATS_VALID_CHR(chr) && STATS_VALID_CHR(chr2)) {
         matchstats[chr].charstats[chr2][stat] = val;
     }
 }
 
+/**
+ * Adds to a stat of one character against another.
+ *
+ * @param stat Stat number.
+ * @param chr Character id.
+ * @param chr2 Other character id.
+ * @param val Amount to add.
+ * @note Ignored when an id is out of range.
+ */
 void StatsAddChar(int stat, int chr, int chr2, float val) {
     if (STATS_VALID_CHR(chr) && STATS_VALID_CHR(chr2)) {
         matchstats[chr].charstats[chr2][stat] += val;
     }
 }
 
+/**
+ * Clears a lifetime stats record.
+ *
+ * @param stats Record to clear.
+ */
 void StatsLifeReset(LifeStats *stats) {
     int i;
     stats->unk00[0] = 0;
@@ -700,6 +836,12 @@ void StatsLifeReset(LifeStats *stats) {
 extern int gameframe;
 extern float StatsGetGun(int stat, int player, int gun);
 
+/**
+ * Adds the match stats of a player into a lifetime record.
+ *
+ * @param life Lifetime record to update.
+ * @param player Player index.
+ */
 void StatsAddToLife(LifeStats *life, int player) {
     int i;
     int m;
@@ -744,6 +886,14 @@ void StatsAddToLife(LifeStats *life, int player) {
         }
     }
 }
+/**
+ * Sums three lifetime records into one overall record.
+ *
+ * @param out Receives the sum.
+ * @param lifeA First record.
+ * @param lifeB Second record.
+ * @param lifeC Third record.
+ */
 void StatsGetOverallLifestats(LifeStats *out, LifeStats *lifeA, LifeStats *lifeB, LifeStats *lifeC) {
     int i;
     int m;
@@ -802,6 +952,13 @@ void StatsGetOverallLifestats(LifeStats *out, LifeStats *lifeA, LifeStats *lifeB
         out->unk15c[m] = lifeB->unk15c[m];
     }
 }
+/**
+ * Gets one of the awards a player won.
+ *
+ * @param player Player index below 4.
+ * @param slot Award slot below 3.
+ * @return Award id, or 0 when out of range.
+ */
 int StatsGetAward(int player, int slot) {
     if (player < 4 && slot < 3) {
         return awards[player][slot];
@@ -809,6 +966,12 @@ int StatsGetAward(int player, int slot) {
     return 0;
 }
 
+/**
+ * Counts the awards a player won.
+ *
+ * @param player Player index below 4.
+ * @return Number of awards, up to 3.
+ */
 int StatsGetNumAwards(int player) {
     int n = 0;
     int i;

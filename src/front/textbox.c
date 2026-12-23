@@ -112,6 +112,13 @@ __asm__(".macro editGridOrder\n"
 	".endm\n.endm\neditGridOrder");
 #endif
 
+/**
+ * Draws the on screen keyboard and the text being edited.
+ *
+ * @param idx Text box index.
+ * @param page Page the keyboard is on.
+ * @param active Non zero when the box has the focus.
+ */
 void stringeditDraw(int idx, void *page, int active) {
 	char str[16];
 	int pos[4], x, y;
@@ -242,6 +249,11 @@ void stringeditDraw(int idx, void *page, int active) {
 __asm__(".purgem editGridOrder");
 #endif
 
+/**
+ * Processes controller input for the on screen keyboard.
+ *
+ * @param idx Text box index.
+ */
 void stringeditTick(int idx) {
 	unsigned char ch;
 	unsigned char str[2], *row;
@@ -354,6 +366,17 @@ erase:
 	}
 }
 
+/**
+ * Starts editing a text buffer.
+ *
+ * @param idx Text box index.
+ * @param buf Buffer to edit.
+ * @param maxlen Maximum length of the text.
+ * @param mode Edit mode.
+ * @param unk20 Extra mode value.
+ * @param x Left edge of the box.
+ * @param y Top edge of the box.
+ */
 void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int unk20, int x, int y) {
 	stringeditSet(idx);
 	textbox->maxlen = maxlen;
@@ -385,6 +408,11 @@ void stringeditStart(int idx, unsigned char *buf, int maxlen, int mode, int unk2
 	textbox->unk38 = 0;
 }
 
+/**
+ * Selects the text box that later calls act on.
+ *
+ * @param idx Text box index.
+ */
 void stringeditSet(int idx) {
 	textbox = &tbinfo[idx];
 }

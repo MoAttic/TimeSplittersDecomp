@@ -25,16 +25,33 @@ char texturefile[] = "host0:textures/misc/mm_edge.qpm";
 ZoomBox zoomboxes[4] = {{{0}}};
 static int texturenum;
 
+/**
+ * Queues the zoom box texture.
+ */
 void zoomboxPreload(void)
 {
 	preloadAddTexName(texturefile, 0);
 }
 
+/**
+ * Looks up the loaded zoom box texture.
+ */
 void zoomboxReset(void)
 {
 	texturenum = preloadGetTexName(texturefile)->tex;
 }
 
+/**
+ * Draws the frame of a zoom box.
+ *
+ * @param x0 Left edge.
+ * @param y0 Top edge.
+ * @param x1 Right edge.
+ * @param y1 Bottom edge.
+ * @param fill Packed fill color.
+ * @param col Packed frame color.
+ * @note The frame is drawn 8 pixels wider and 4 pixels taller on each side.
+ */
 void zoomboxDraw(int x0, int y0, int x1, int y1, int fill, int col)
 {
 	x0 -= 8;
@@ -55,6 +72,13 @@ void zoomboxDraw(int x0, int y0, int x1, int y1, int fill, int col)
 	dlTextureRectangle(x1 - 8, y0 + 4, x1, y1 - 4, 256, 128, 384, 256, col);
 }
 
+/**
+ * Starts a zoom box animation toward a rectangle.
+ *
+ * @param idx Zoom box index.
+ * @param rect Target rectangle.
+ * @param fill Packed fill color.
+ */
 void zoomboxInit(int idx, Rect *rect, int fill)
 {
 	ZoomBox *z = &zoomboxes[idx];
@@ -63,6 +87,13 @@ void zoomboxInit(int idx, Rect *rect, int fill)
 	z->fill = fill;
 }
 
+/**
+ * Places a zoom box at its final rectangle at once.
+ *
+ * @param idx Zoom box index.
+ * @param rect Target rectangle.
+ * @param fill Packed fill color.
+ */
 void zoomboxSet(int idx, Rect *rect, int fill)
 {
 	ZoomBox *z = &zoomboxes[idx];
@@ -75,6 +106,11 @@ void zoomboxSet(int idx, Rect *rect, int fill)
 	z->timer = 0;
 }
 
+/**
+ * Advances the zoom animation of a box.
+ *
+ * @param idx Zoom box index.
+ */
 void zoomboxTick(int idx)
 {
 	ZoomBox *z = &zoomboxes[idx];
@@ -95,6 +131,11 @@ void zoomboxTick(int idx)
 	}
 }
 
+/**
+ * Draws a zoom box at its current size.
+ *
+ * @param n Zoom box index.
+ */
 void zoomboxGfx(int n)
 {
 	ZoomBox *z = &zoomboxes[n];

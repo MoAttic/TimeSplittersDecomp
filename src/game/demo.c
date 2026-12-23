@@ -17,6 +17,11 @@ extern void gameDeferedReset(DemoStart *start);
 
 static int *demoheader __attribute__((section(".sdata"))) = 0;
 
+/**
+ * Allocates the demo header buffer.
+ *
+ * @note Exits when the allocation fails.
+ */
 void demoMakeHeader(void)
 {
 	demoheader = memAlloc(112, 1);
@@ -24,6 +29,13 @@ void demoMakeHeader(void)
 		exit(-1);
 }
 
+/**
+ * Builds the file path of a demo recording.
+ *
+ * @param n Demo number.
+ * @return Path in the shared format buffer.
+ * @note eu uses the pal demo file names.
+ */
 char *demoFileName(int n)
 {
 #ifdef VERSION_EU
@@ -33,6 +45,11 @@ char *demoFileName(int n)
 #endif
 }
 
+/**
+ * Loads a demo recording and starts its playback.
+ *
+ * @param n Demo number.
+ */
 void demoLoad(int n)
 {
 	int size;
@@ -42,11 +59,21 @@ void demoLoad(int n)
 	replayReset(1, *file, file, size);
 }
 
+/**
+ * Gets the header of the loaded demo.
+ *
+ * @return Pointer to the demo header.
+ */
 int *demoGetHeader(void)
 {
 	return demoheader;
 }
 
+/**
+ * Starts a game session that plays a demo.
+ *
+ * @param n Demo number.
+ */
 void demoStart(int n)
 {
 	DemoStart start;
@@ -57,6 +84,9 @@ void demoStart(int n)
 	gameDeferedReset(&start);
 }
 
+/**
+ * Ends demo playback by switching the game state to leaving the level.
+ */
 void demoEnd(void)
 {
 	gamestate = 5;

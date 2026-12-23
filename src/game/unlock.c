@@ -79,6 +79,13 @@ extern UnlockDef unlock_botset6;
 extern UnlockDef unlock_botset7;
 extern UnlockDef unlock_challengemode;
 
+/**
+ * Tells whether a character can be picked as a player.
+ *
+ * @param chr Character number.
+ * @return 1 when playable, else 0.
+ * @note A cheat flag makes every unlockable character playable.
+ */
 int chrPlayable(int chr) {
 	if (unlock_playable_chrs[chr].type && pcarray[1]) {
 		return 1;
@@ -86,6 +93,13 @@ int chrPlayable(int chr) {
 	return unlockedEx(&unlock_playable_chrs[chr], 0);
 }
 
+/**
+ * Tells whether a character is available in the character lists.
+ *
+ * @param chr Character number.
+ * @return 1 when available, else 0.
+ * @note A cheat flag makes every unlockable character available.
+ */
 int chrAvail(int chr) {
 	int b;
 	int i;
@@ -117,6 +131,13 @@ int chrAvail(int chr) {
 	return chrPlayable(chr);
 }
 
+/**
+ * Tells whether a level is available in story mode.
+ *
+ * @param lvl Level number.
+ * @param mode Story difficulty or mode.
+ * @return 1 when available, else 0.
+ */
 int levelAvailSTORY(int lvl, int mode) {
 	if (pcarray[0]) {
 		return 1;
@@ -134,6 +155,12 @@ int levelAvailSTORY(int lvl, int mode) {
 	return 1;
 }
 
+/**
+ * Tells whether a level is unlocked for play.
+ *
+ * @param lvl Level number.
+ * @return 1 when available, else 0.
+ */
 int levelAvail(int lvl) {
 	switch (lvl) {
 		case 2:
@@ -174,6 +201,12 @@ int levelAvail(int lvl) {
 	return 0;
 }
 
+/**
+ * Tells whether a bot set is unlocked.
+ *
+ * @param idx Bot set index.
+ * @return 1 when unlocked, else 0.
+ */
 int botsetAvail(int idx) {
 	switch (idx) {
 		case 0:
@@ -196,10 +229,21 @@ int botsetAvail(int idx) {
 	return 0;
 }
 
+/**
+ * Tells whether challenge mode is unlocked.
+ *
+ * @return 1 when unlocked, else 0.
+ */
 int challengeModeAvail(void) {
 	return unlockedEx(&unlock_challengemode, 0);
 }
 
+/**
+ * Tells whether a challenge is unlocked.
+ *
+ * @param chal Challenge number, three per set.
+ * @return 1 when unlocked, else 0.
+ */
 int challengeAvail(int chal) {
 	int set = chal / 3;
 	int sub = chal % 3;
@@ -229,6 +273,12 @@ int challengeAvail(int chal) {
 	return 0;
 }
 
+/**
+ * Tells whether all the definitions of an unlock set are met.
+ *
+ * @param set Set to test.
+ * @return 1 when every definition is met, else 0.
+ */
 int unlockedset(UnlockSet *set) {
 	int i;
 	for (i = 0; i < set->numdefs; i++) {
@@ -269,6 +319,14 @@ int unlockedset(UnlockSet *set) {
 		return level == end; \
 	}
 
+/**
+ * Tells whether one unlock definition is met by the save data.
+ *
+ * @param def Definition to test.
+ * @param mode Test mode.
+ * @return 1 when met, else 0.
+ * @note A cheat flag makes every definition count as met.
+ */
 int unlockedEx(UnlockDef *def, int mode) {
 	int i, level, score;
 	int *times;

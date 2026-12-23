@@ -98,30 +98,60 @@ extern Menu debugmenu6;
 extern MenuItem dm6a, dm6b;
 extern MenuItem dm6a2, dm6b2;
 
+/**
+ * Debug menu action that switches the camera to free move view.
+ */
 void startmoveview(void) {
 	camSetMode(3);
 }
 
+/**
+ * Debug menu label for the free move view item.
+ *
+ * @return On text when the camera is in move view, else off text.
+ */
 char *getmoveview(void) {
 	return camGetMode() == 3 ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that switches the camera back to the normal game view.
+ */
 void startgameview(void) {
 	camSetMode(0);
 }
 
+/**
+ * Debug menu label for the game view item.
+ *
+ * @return On text when the camera is in game view, else off text.
+ */
 char *getgameview(void) {
 	return camGetMode() == 0 ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that switches the camera to third person view.
+ */
 void startthirdpersonview(void) {
 	camSetMode(1);
 }
 
+/**
+ * Debug menu label for the third person view item.
+ *
+ * @return On text when the camera is in third person mode, else off text.
+ * @note The action selects camera mode 1 while this label tests mode 2, so the label can stay off
+ *   after the action.
+ */
 char *getthirdpersonview(void) {
 	return camGetMode() == 2 ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that steps the camera through viewing the selected prop, then its matrix, then
+ * the normal view.
+ */
 void cyclepropview(void) {
 	int mode = camGetMode();
 	if (mode >= 4) {
@@ -139,6 +169,11 @@ extern const char viewPropText[9] __attribute__((aligned(8)));
 extern const char matrixText[] __attribute__((aligned(8)));
 extern const char unknownText[] __attribute__((aligned(8)));
 
+/**
+ * Debug menu label for the prop view item.
+ *
+ * @return Text naming the current prop view mode, or off text when no prop is viewed.
+ */
 char *getpropview(void) {
 	static char text[32] __attribute__((aligned(16)));
 	int mode = camGetMode();
@@ -172,14 +207,27 @@ __asm__(
 	"\t.popsection\n"
 );
 
+/**
+ * Debug menu action that toggles the on screen position readout.
+ */
 void toggledisplaypos(void) {
 	displaypos = 1 - displaypos;
 }
 
+/**
+ * Debug menu label for the position readout.
+ *
+ * @return On text or off text.
+ */
 char *getdisplaypos(void) {
 	return displaypos ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that leaves the level through a deferred reset.
+ *
+ * @note Targets mode 101 in game 1 and mode 102 otherwise.
+ */
 void exitlevel(void) {
 	DeferedResetArg arg;
 	arg.mode = (lvgamenum == 1) ? 101 : 102;
@@ -220,31 +268,58 @@ __asm__(
 	"\t.popsection\n"
 );
 
+/**
+ * Debug menu action that toggles invincibility and plays a confirmation sound.
+ */
 void toggleinvincible(void) {
 	invincible = 1 - invincible;
 	soundStart(invincible ? 150 : 151, 0);
 }
 
+/**
+ * Debug menu label for invincibility.
+ *
+ * @return On text or off text.
+ */
 char *getinvincible(void) {
 	return invincible ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that toggles invisibility to enemies.
+ */
 void toggleinvisible(void) {
 	invisible = 1 - invisible;
 }
 
+/**
+ * Debug menu label for invisibility.
+ *
+ * @return On text or off text.
+ */
 char *getinvisible(void) {
 	return invisible ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that toggles collision checks.
+ */
 void togglecollisions(void) {
 	collisions = 1 - collisions;
 }
 
+/**
+ * Debug menu label for collisions.
+ *
+ * @return On text or off text.
+ */
 char *getcollisions(void) {
 	return collisions ? ontext : offtext;
 }
 
+/**
+ * Placeholder action of debug menu items that were never written.
+ */
 void notdone(void) {
 }
 
@@ -263,26 +338,50 @@ int displayspeed = 0;
 int displayperfstats = 0;
 int displayrooms = 0;
 
+/**
+ * Debug menu action that toggles the speed readout.
+ */
 void toggledisplayspeed(void) {
 	displayspeed = 1 - displayspeed;
 }
 
+/**
+ * Debug menu action that toggles the performance statistics readout.
+ */
 void toggledisplayperfstats(void) {
 	displayperfstats = 1 - displayperfstats;
 }
 
+/**
+ * Debug menu action that toggles the room readout.
+ */
 void toggledisplayrooms(void) {
 	displayrooms = 1 - displayrooms;
 }
 
+/**
+ * Debug menu label for the speed readout.
+ *
+ * @return On text or off text.
+ */
 char *getdisplayspeed(void) {
 	return displayspeed ? ontext : offtext;
 }
 
+/**
+ * Debug menu label for the performance statistics readout.
+ *
+ * @return On text or off text.
+ */
 char *getdisplayperfstats(void) {
 	return displayperfstats ? ontext : offtext;
 }
 
+/**
+ * Debug menu label for the room readout.
+ *
+ * @return On text or off text.
+ */
 char *getdisplayrooms(void) {
 	return displayrooms ? ontext : offtext;
 }
@@ -299,58 +398,114 @@ MenuItem dm3a2 = { (char *)getdisplayspeed, 0x005a0003, &dm3a, 1, &dm3a, 2, &dm3
 MenuItem dm3b2 = { (char *)getdisplayperfstats, 1, &dm3a2, 1, &dm3b, 2, &dm3b, 0 };
 MenuItem dm3c2 = { (char *)getdisplayrooms, 1, &dm3b2, 1, &dm3c, 2, &dm3c, 0 };
 
+/**
+ * Debug menu action that toggles drawing of portals.
+ */
 void toggleviewportals(void) {
 	viewportals = 1 - viewportals;
 }
 
+/**
+ * Debug menu label for portal drawing.
+ *
+ * @return On text or off text.
+ */
 char *getviewportals(void) {
 	return viewportals ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that toggles drawing of portal rectangles.
+ */
 void toggleviewportalrects(void) {
 	viewportalrects = 1 - viewportalrects;
 }
 
+/**
+ * Debug menu label for portal rectangle drawing.
+ *
+ * @return On text or off text.
+ */
 char *getviewportalrects(void) {
 	return viewportalrects ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that toggles drawing of floors.
+ */
 void toggleviewfloors(void) {
 	viewfloors = 1 - viewfloors;
 }
 
+/**
+ * Debug menu label for floor drawing.
+ *
+ * @return On text or off text.
+ */
 char *getviewfloors(void) {
 	return viewfloors ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that toggles drawing of walls.
+ */
 void toggleviewwalls(void) {
 	viewwalls = 1 - viewwalls;
 }
 
+/**
+ * Debug menu label for wall drawing.
+ *
+ * @return On text or off text.
+ */
 char *getviewwalls(void) {
 	return viewwalls ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that toggles drawing of volumes.
+ */
 void toggleviewvolumes(void) {
 	viewvolumes = 1 - viewvolumes;
 }
 
+/**
+ * Debug menu label for volume drawing.
+ *
+ * @return On text or off text.
+ */
 char *getviewvolumes(void) {
 	return viewvolumes ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that toggles drawing of the player gun.
+ */
 void toggleviewguns(void) {
 	viewguns = 1 - viewguns;
 }
 
+/**
+ * Debug menu label for gun drawing.
+ *
+ * @return On text or off text.
+ */
 char *getviewguns(void) {
 	return viewguns ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that toggles drawing of the background.
+ */
 void toggleviewbg(void) {
 	viewbg = 1 - viewbg;
 }
 
+/**
+ * Debug menu label for background drawing.
+ *
+ * @return On text or off text.
+ */
 char *getviewbg(void) {
 	return viewbg ? ontext : offtext;
 }
@@ -371,20 +526,36 @@ MenuItem dm4e2 = { (char *)getviewvolumes, 1, &dm4d2, 0x00020003, &dm4d2, 2, &dm
 MenuItem dm4f2 = { (char *)getviewguns, 1, &dm4e2, 0x00020003, &dm4e2, 2, &dm4f, 0 };
 MenuItem dm4g2 = { (char *)getviewbg, 1, &dm4f2, 0x00020003, &dm4f2, 2, &dm4g, 0 };
 
+/**
+ * Debug menu action that toggles the pad and link editor and turns the prop editor off.
+ */
 void togglepadlinkedit(void) {
 	propedit = 0;
 	padlinkedit = 1 - padlinkedit;
 }
 
+/**
+ * Debug menu label for the pad and link editor.
+ *
+ * @return On text or off text.
+ */
 char *getpadlinkedit(void) {
 	return padlinkedit ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that toggles the prop editor and turns the pad and link editor off.
+ */
 void togglepropedit(void) {
 	padlinkedit = 0;
 	propedit = 1 - propedit;
 }
 
+/**
+ * Debug menu label for the prop editor.
+ *
+ * @return On text or off text.
+ */
 char *getpropedit(void) {
 	return propedit ? ontext : offtext;
 }
@@ -395,18 +566,34 @@ MenuItem dm5b = { "Prop Edit\n", 1, &dm5a, 0x00010003, &dm5a, 5, togglepropedit,
 MenuItem dm5a2 = { (char *)getpadlinkedit, 0x00960001, &dm5a, 1, &dm5a, 2, &dm5a, 0 };
 MenuItem dm5b2 = { (char *)getpropedit, 0x00960001, &dm5b, 1, &dm5b, 2, &dm5b, 0 };
 
+/**
+ * Debug menu label for the CPU profiling hook.
+ *
+ * @return On text or off text.
+ */
 char *getturtlecpu(void) {
 	return turtlecpu ? ontext : offtext;
 }
 
+/**
+ * Debug menu label for the GS profiling hook.
+ *
+ * @return On text or off text.
+ */
 char *getturtlegs(void) {
 	return turtlegs ? ontext : offtext;
 }
 
+/**
+ * Debug menu action that toggles the CPU profiling hook.
+ */
 void toggleturtlecpu(void) {
 	turtlecpu = 1 - turtlecpu;
 }
 
+/**
+ * Debug menu action that toggles the GS profiling hook.
+ */
 void toggleturtlegs(void) {
 	turtlegs = 1 - turtlegs;
 }
@@ -421,34 +608,62 @@ int debugmenujoymode = 0;
 int lastgfxstarttime = 0;
 int lastgfxendtime = 0;
 
+/**
+ * Sets who owns the controller while the debug menu is open.
+ *
+ * @param mode Joy mode, 1 for the menu and 2 for free move control.
+ */
 void debugmenuSetJoyMode(int mode) {
 	debugmenujoymode = mode;
 }
 
+/**
+ * Gets who owns the controller while the debug menu is open.
+ *
+ * @return Current joy mode.
+ */
 int debugmenuGetJoyMode(void) {
 	return debugmenujoymode;
 }
 
+/**
+ * Empty stub of the speed readout drawing.
+ */
 void displayspeedGfx(void) {
 }
 
+/**
+ * Empty stub of the performance statistics drawing.
+ */
 void displayperfstatsGfx(void) {
 }
 
+/**
+ * Empty stub of the position readout drawing.
+ */
 void displayposGfx(void) {
 }
 
+/**
+ * Opens the debug menu and gives it the controller.
+ */
 void debugmenuStart(void) {
 	debugmenujoymode = 1;
 	menuStart(&debugmenu);
 }
 
+/**
+ * Runs the ticker of the pending debug message box, if any.
+ */
 void debugmenuTick(void) {
 	if (in_message && in_message_ticker) {
 		in_message_ticker();
 	}
 }
 
+/**
+ * Draws the enabled debug readouts and the message box.
+ */
 void debugmenuGfx(void) {
 	if (displayspeed) displayspeedGfx();
 	if (displayperfstats) displayperfstatsGfx();
@@ -456,6 +671,9 @@ void debugmenuGfx(void) {
 	if (in_message) menuTextBoxGfx();
 }
 
+/**
+ * Leaves the debug menu and picks the joy mode to match the current camera view.
+ */
 void debugmenuEnd(void) {
 	switch (camGetMode()) {
 	case 3:

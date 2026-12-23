@@ -160,6 +160,12 @@ extern int cur_language;
 extern char **languages[];
 #endif
 
+/**
+ * Gets the name text of a team for the current game type.
+ *
+ * @param team Team number.
+ * @return Team name text.
+ */
 char *gameGetTeamName(int team) {
     if (curgameparms.gametype == 4) {
         if (team == 1) {
@@ -194,6 +200,13 @@ __asm__(".pushsection .sdata\n.set bagTagEmptyTime, . - 48\n.popsection\n");
 __asm__(".set bagTagTimeFormat, gameRodataEnd - 384");
 #endif
 
+/**
+ * Formats a bag tag hold time as text.
+ *
+ * @param ticks Time in frames.
+ * @return Text in the shared format buffer.
+ * @note The frame rate is 50 per second in eu and 60 in the other versions.
+ */
 char *gameFormatBagTagTime(int ticks) {
 #ifdef VERSION_EU
     const int framesPerSecond = 50;
@@ -229,6 +242,13 @@ __asm__(".set gameTimeHoursFormat, teamNameFormat + 8\n.set gameTimeMinutesForma
         ".set gameTimeSecondsFormat, teamNameFormat + 24");
 #endif
 
+/**
+ * Formats a time in frames as minutes, seconds and fractions.
+ *
+ * @param ticks Time in frames.
+ * @return Text in the shared format buffer.
+ * @note The frame rate is 50 per second in eu and 60 in the other versions.
+ */
 char *gameFormatTime(int ticks) {
 #ifdef VERSION_EU
     const int framesPerSecond = 50;
@@ -279,6 +299,11 @@ typedef struct {
 
 RankChallenge *challengeGetSetup(void);
 
+/**
+ * Gets the rank value that the current game mode shows.
+ *
+ * @return Rank value.
+ */
 int gameModeDisplayRank(void) {
     if (curgameparms.flags & 0x20) {
         RankChallenge *challenge = challengeGetSetup();
@@ -308,10 +333,20 @@ __asm__(".include \"asm/data/game/game.c.0/rodata.018c_0190.s\"");
 __asm__(".include \"asm/data/game/game.c.0/rodata.007c_0080.s\"");
 #endif
 
+/**
+ * Stub that never unlocks a combo.
+ *
+ * @return Always 0.
+ */
 int UnlockCombo(void) {
     return 0;
 }
 
+/**
+ * Stub that never unlocks a second combo.
+ *
+ * @return Always 0.
+ */
 int UnlockCombo2(void) {
     return 0;
 }
@@ -360,6 +395,12 @@ int challengeIsBestScore(void);
 int challengeGetScore(void);
 void StatsAddToLife(int *, int);
 void statsCombine(int);
+/**
+ * Computes the match stats and medals and records any new unlock.
+ *
+ * @return 1 when a record or unlock changed, else 0.
+ * @note Does not record when a cheat is active.
+ */
 int gameStatusUpdated(void) {
     int updated = 0, i;
     LevelStats *levelStats;
@@ -428,6 +469,9 @@ void musicSetVol(int volume, int immediate);
 int soundDelayStartEx(int sound, float *position, int volume, int delay);
 int soundStart(int sound, float *position);
 
+/**
+ * Plays the sound that closes the level, which depends on the game type and level.
+ */
 void gameEndLevelSound(void) {
     int sound = -1;
 
@@ -509,16 +553,25 @@ __asm__(".include \"asm/data/game/game.c.0/rodata.00e8_0100.s\"");
 #endif
 
 
+/**
+ * Requests a restart of the current level.
+ */
 void gameLevelRestart(void) {
     restart = 1;
     gamestate = 5;
 }
 
+/**
+ * Requests leaving the current level.
+ */
 void gameLevelQuit(void) {
     restart = 0;
     gamestate = 5;
 }
 
+/**
+ * Marks the level as completed, records the result and starts the end sequence.
+ */
 void gameLevelCompleted(void) {
     int i;
     if (gameStatusUpdated()) {
@@ -536,6 +589,9 @@ void gameLevelCompleted(void) {
     }
 }
 
+/**
+ * Per frame check of story mode, which completes the level when a character dies.
+ */
 void gmStoryTick(void) {
     int i = 0;
     while (i < lvnumplayers + numactivechars) {
@@ -568,6 +624,9 @@ __asm__(".pushsection .sdata\n.set firstKillFormat, . - 32\n.popsection");
 __asm__(".pushsection .sdata\n.set firstKillFormat, . - 16\n.popsection");
 #endif
 
+/**
+ * Per frame check of deathmatch, which ends the match on the kill or time limit.
+ */
 void gmDeathmatchTick(void) {
     int best = (int)0x80000000;
     int i;
@@ -665,6 +724,9 @@ __asm__(".pushsection .sdata\n.set bagTagPickupFormat, . - 64\n.popsection");
 __asm__(".pushsection .sdata\n.set bagTagPickupFormat, . - 48\n.popsection");
 #endif
 
+/**
+ * Per frame update of bag tag, which scores the holder of the bag.
+ */
 void gmBagTagTick(void) {
     int owner = -1;
     int i;
@@ -715,6 +777,9 @@ void gmBagTagTick(void) {
 }
 
 
+/**
+ * Per frame check of capture the flag, which ends the match when a team reaches the score limit.
+ */
 void gmCtfTick(void) {
     if (curgameparms.scorelimit != 0) {
         int i;
@@ -730,6 +795,11 @@ void gmCtfTick(void) {
     }
 }
 
+/**
+ * Collects the bag positions of the knockout mode from the level setup.
+ *
+ * @note Keeps at most 20 positions.
+ */
 void knockoutSetup(void) {
     LvSetup *setup = lvGetLevelSetup(lvlevelnum);
     int i;
@@ -786,6 +856,9 @@ BagProp *propNewPickupOnPadExtref(int, int, int, int, int, int, int, int, float,
                                   float, float);
 void enemyAddToBagList(void *prop, int pad);
 
+/**
+ * Per frame update of knockout, which moves the bag and ends the match on the score limit.
+ */
 void gmKnockOutTick(void) {
     int i, freeIndex = -1, active;
     if (curgameparms.scorelimit) {
@@ -858,6 +931,9 @@ void gmKnockOutTick(void) {
         gameLevelCompleted();
 }
 
+/**
+ * Finds the destination pad of the escort mode in the level setup.
+ */
 void gmEscortSetup(void) {
     LvSetup *setup = lvGetLevelSetup(lvlevelnum);
     escortee_destpad = -1;
@@ -873,12 +949,20 @@ void gmEscortSetup(void) {
     }
 }
 
+/**
+ * Tells whether the escorted character is at its destination.
+ *
+ * @return 1 when it has arrived, else 0.
+ */
 int gmEscorteeReachedDest(void) {
     if (escortee_destpad >= 0 && escort[0] != 0 && escort[0]->mode == 8 && escort[0]->data->destpad == escortee_destpad) {
         return 1;
     }
     return 0;
 }
+/**
+ * Per frame check of escort mode, which ends the match when a team scores.
+ */
 void gmEscortTick(void) {
     EscortData *data = escort[0]->data;
     int i;
@@ -900,6 +984,12 @@ void gmEscortTick(void) {
     }
 }
 
+/**
+ * Finds the description of a Last Stand variant by id.
+ *
+ * @param id Variant id.
+ * @return Description entry, or null when none matches.
+ */
 LastStandInfo *getLastStandInfo(int id) {
     int i;
     for (i = 0; i < 5; i++) {
@@ -910,6 +1000,11 @@ LastStandInfo *getLastStandInfo(int id) {
     return 0;
 }
 
+/**
+ * Tells whether every enemy base has been destroyed.
+ *
+ * @return 1 when all bases are down, else 0.
+ */
 int gmLastStandAllBasesDestroyed(void) {
     int i;
     for (i = 0; i < enemyGetNumBases(); i++) {
@@ -962,6 +1057,11 @@ void lsPlayerMessage(LsPlayer *player, const char *message) __asm__("playerMessa
 void hudMessage(int player, const char *message);
 char *vafmt(char *fmt, ...);
 
+/**
+ * Per frame update of Last Stand, which tracks waves, deaths and the end of the match.
+ *
+ * @note The frame rate used for timers is 50 in eu and 60 in the other versions.
+ */
 void gmLastStandTick(void) {
 #ifdef VERSION_EU
     const int fps = 50;
@@ -1029,6 +1129,12 @@ void gmLastStandTick(void) {
     }
 }
 
+/**
+ * Gets the rank of a team in the sorted team list.
+ *
+ * @param id Team id.
+ * @return Zero based rank, or 0 when the team is not ranked.
+ */
 int gameGetRankTeam(int id) {
     int i;
     for (i = 0; i < gameranksizeteam; i++) {
@@ -1039,6 +1145,12 @@ int gameGetRankTeam(int id) {
     return 0;
 }
 
+/**
+ * Gets the rank of a character in the sorted character list.
+ *
+ * @param id Character id.
+ * @return Zero based rank, or 0 when the character is not ranked.
+ */
 int gameGetRankChr(int id) {
     int i;
     for (i = 0; i < gameranksizechr; i++) {
@@ -1075,6 +1187,10 @@ void gmKnockOutTick(void);
 void gmEscortTick(void);
 void gmLastStandTick(void);
 
+/**
+ * Per frame update of a running level that advances the frame count and ranks and runs the mode
+ * tick.
+ */
 void gameLevelTick(void) {
     u8 seen[109];
     int team;
@@ -1181,6 +1297,12 @@ void gameLevelTick(void) {
         break;
     }
 }
+/**
+ * Stores new game parameters and begins leaving the level so the next reset uses them.
+ *
+ * @param parms Parameters of the next game.
+ * @note Level 104 skips the music fade and ends at once.
+ */
 void gameDeferedReset(GameParms *parms) {
     deferedgameparms = *parms;
     if (parms->levelnum == 104 || lvlevelnum == 104) {
@@ -1193,6 +1315,9 @@ void gameDeferedReset(GameParms *parms) {
 }
 void *memset(void *dst, int c, unsigned int n);
 
+/**
+ * Prepares the game state at the start of a level run.
+ */
 void gameRestart(void) {
     int i;
     gamestate = 2;
@@ -1239,6 +1364,9 @@ typedef struct {
     int local;
     int param8;
 } GPH;
+/**
+ * Loads the game parameters for the next level from the deferred setup, or from a demo.
+ */
 void gameReset(void) {
     if (deferedgameparms.flags & 0x2000) {
         GameParms *hdr;
@@ -1299,6 +1427,9 @@ __asm__(".include \"asm/data/game/game.c.0/rodata.0138_0140.s\"");
 #endif
 void challengeRestart(void);
 
+/**
+ * Finishes the setup after the level is loaded and starts the mode specific state.
+ */
 void gameResetAfter(void) {
     switch (lvlevelnum) {
     case 6:
@@ -1356,6 +1487,9 @@ int levelAvail(int level);
 void frontSet(int pad);
 int musicDefinitelyStopped(void);
 
+/**
+ * Per frame state machine of the game, which runs the level and the end of level screens.
+ */
 void gameTick(void) {
     int pad;
     switch (gamestate) {
@@ -1415,6 +1549,9 @@ __asm__(".include \"asm/data/game/game.c.0/rodata.0178_0180.s\"");
 #endif
 __asm__(".pushsection .rodata\ngameRodataEnd:\n.popsection");
 
+/**
+ * Leaves the game and ends the level.
+ */
 void gameEnd(void) {
     gamestate = 2;
     lvEnd();

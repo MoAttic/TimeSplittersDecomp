@@ -164,6 +164,11 @@ __asm__(
 );
 #endif
 
+/**
+ * Queues the font textures for loading.
+ *
+ * @note The set of fonts depends on the version and skips some fonts on level 104.
+ */
 void textPreload(void) {
 #ifdef VERSION_US_1_1
 	preloadAddTexName("host0:textures/misc/font07.qpm", 0);
@@ -184,6 +189,9 @@ void textPreload(void) {
 #endif
 }
 
+/**
+ * Binds the loaded font textures to the font table.
+ */
 void textRestart(void) {
 #ifdef VERSION_US_1_1
 	fonts[1].texnum = preloadGetTexName("host0:textures/misc/font07.qpm")->texnum;
@@ -210,6 +218,9 @@ void textRestart(void) {
 #endif
 }
 
+/**
+ * Rebuilds the glyph rectangles of the first font once.
+ */
 void textReset(void) {
 	if (!text_reset_done) {
 		typedef struct {
@@ -257,9 +268,18 @@ void textReset(void) {
 	textRestart();
 }
 
+/**
+ * Empty hook called when the level ends.
+ */
 void textEnd(void) {
 }
 
+/**
+ * Selects the current font.
+ *
+ * @param idx Font index.
+ * @return Index of the previously selected font.
+ */
 int textSelect(int idx) {
 	int prev = curfont - fonts;
 	curfont = &fonts[idx];
@@ -285,6 +305,14 @@ extern unsigned char asciicaps[];
 extern CapsInfo capsinfo[];
 #endif
 
+/**
+ * Gets the kerning adjustment of the font for the first characters of a string.
+ *
+ * @param s Text to measure.
+ * @return Pixel offset to apply.
+ * @note Characters with the high bit set are mapped through a table of seven bit equivalents
+ *   outside us-1.1.
+ */
 int GetXOffset(const char *s)
 {
 	int c0, c1, row, col;
@@ -335,6 +363,16 @@ int GetXOffset(const char *s)
 
 extern int dlSetDitherMatrix(int mode);
 
+/**
+ * Prints text with a four way dark outline under it.
+ *
+ * @param x Left edge in pixels.
+ * @param y Top edge in pixels.
+ * @param s Text to print.
+ * @param fg Packed fill color.
+ * @param outline Packed outline color.
+ * @note Uses dither matrix 2 while drawing and restores the old one.
+ */
 void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outline) {
 	int tx = x;
 	int ty = y;
@@ -362,6 +400,14 @@ void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outl
 
 extern int cur_language;
 
+/**
+ * Prints text at a position with the current font and advances the cursor.
+ *
+ * @param px Cursor x, updated to the end of the text.
+ * @param py Cursor y, updated to the final line.
+ * @param str Text to print, with embedded control codes.
+ * @param col Packed color.
+ */
 void textPrint(int *px, int *py, const char *str, int col)
 {
 	const unsigned char *s = (const unsigned char *)str;
@@ -526,12 +572,24 @@ nextByte:
 
 void textSize(int *w, int *h, const char *s);
 
+/**
+ * Measures the width of a text string in the current font.
+ *
+ * @param s Text to measure.
+ * @return Width in pixels.
+ */
 int textWidth(const char *s) {
 	int w, h;
 	textSize(&w, &h, s);
 	return w;
 }
 
+/**
+ * Measures the height of a text string in the current font.
+ *
+ * @param s Text to measure.
+ * @return Height in pixels.
+ */
 int textHeight(const char *s) {
 	int w, h;
 	textSize(&w, &h, s);
@@ -574,6 +632,13 @@ __asm__(".macro textOffsets\n"
 /* Icon heights are unsigned halfwords. The original halves them with sra. */
 __asm__(".macro srl dst,src,bits\n.purgem srl\nsra \\dst,\\src,\\bits\n.endm");
 
+/**
+ * Measures the width and height of a text string in the current font.
+ *
+ * @param w Receives the width in pixels.
+ * @param h Receives the height in pixels.
+ * @param str Text to measure.
+ */
 void textSize(int *w, int *h, const char *str)
 {
 	const unsigned char *s = (const unsigned char *)str;

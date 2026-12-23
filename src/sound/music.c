@@ -53,6 +53,12 @@ int tunenum __attribute__((section(".sdata"))) = 0;
 static int musicstate __attribute__((section(".sdata"))) = 0;
 static int musicopened __attribute__((section(".sdata"))) = 0;
 
+/**
+ * Opens a music stream file on the disc by tune number.
+ *
+ * @param tune Tune number, 0 for none.
+ * @note The file is named after the tune number plus 1000 and the stream state is marked open.
+ */
 static void musicOpen(int tune)
 {
 	if (tune) {
@@ -62,6 +68,9 @@ static void musicOpen(int tune)
 	}
 }
 
+/**
+ * Closes the open music stream and clears the current tune.
+ */
 static void musicClose(void)
 {
 	if (musicopened) {
@@ -71,11 +80,21 @@ static void musicClose(void)
 	tunenum = 0;
 }
 
+/**
+ * Gets the music state flag.
+ *
+ * @return 1 when the stream was paused, else 0.
+ */
 static int musicGetState(void)
 {
 	return musicstate;
 }
 
+/**
+ * Starts or resumes the music stream.
+ *
+ * @note Uses a resume command when the state is paused and a start command otherwise.
+ */
 static void musicStart(void)
 {
 	if (musicstate == 1) {
@@ -86,6 +105,9 @@ static void musicStart(void)
 	musicstate = 2;
 }
 
+/**
+ * Pauses the music stream when it is playing.
+ */
 static void musicStop(void)
 {
 	if (stream_RPC(0x80e0, 0) == 20480) {
@@ -94,15 +116,26 @@ static void musicStop(void)
 	}
 }
 
+/**
+ * Empty stub of the music state printout.
+ */
 void musicPrintState(void)
 {
 }
 
+/**
+ * Asks the stream server whether the music has fully stopped.
+ *
+ * @return 1 when stopped, else 0.
+ */
 int musicDefinitelyStopped(void)
 {
 	return stream_RPC(0x80e0, 0) == 0;
 }
 
+/**
+ * Stops the music stream when playing and closes it.
+ */
 static void musicStopClose(void)
 {
 	if (stream_RPC(0x80e0, 0) == 20480) {
@@ -113,11 +146,20 @@ static void musicStopClose(void)
 	tunenum = 0;
 }
 
+/**
+ * Sets the music volume of both channels.
+ *
+ * @param vol Volume with the left channel in the high half and the right in the low half.
+ * @param immediate Non zero to apply at once instead of fading.
+ */
 void musicSetVol(int vol, int immediate)
 {
 	stream_RPC(immediate ? 192 : 176, (vol << 16) | vol);
 }
 
+/**
+ * Sets the music volume from the options, with the music switch able to mute it.
+ */
 void musicSetFrontEndVolume(void)
 {
 	int vol = (gv_musicvolume.val * 0x3fff) >> 4;
@@ -130,6 +172,9 @@ void musicSetFrontEndVolume(void)
 	musicSetVol((vol << 16) | vol, 0);
 }
 
+/**
+ * Connects to the stream server and sets its initial mode.
+ */
 void musicMake(void)
 {
 	if (stream_RPCinit() >= 0) {
@@ -138,6 +183,9 @@ void musicMake(void)
 	}
 }
 
+/**
+ * Chooses the tune of the level and starts it, unless music is switched off.
+ */
 void musicRestart(void)
 {
 	tunenum = lvGetTuneNum();
@@ -153,11 +201,17 @@ void musicRestart(void)
 	}
 }
 
+/**
+ * Resets the music, which is the same work as a restart.
+ */
 void musicReset(void)
 {
 	musicRestart();
 }
 
+/**
+ * Stops and closes the music when a tune is playing.
+ */
 void musicEnd(void)
 {
 	if (tunenum) {
@@ -165,6 +219,9 @@ void musicEnd(void)
 	}
 }
 
+/**
+ * Fades the music volume toward its target each frame.
+ */
 void musicTick(void)
 {
 	static int destvol __attribute__((section(".sdata"))) = 0x3fff;

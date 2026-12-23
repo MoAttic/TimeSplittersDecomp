@@ -41,6 +41,9 @@ typedef struct {
     unsigned char pad4c[24];
     unsigned char teams[4];
 } LvTsParms;
+/**
+ * Walks the loaded tile set level file and queues the textures its tiles use.
+ */
 void lvTileSetLevelPreload(void) {
     unsigned char *p;
     int numtiles = 0;
@@ -96,6 +99,11 @@ typedef struct {
 extern unsigned char *mmtempbuffer;
 void *memset(void *dst, int c, unsigned int n);
 void *memAlloc(int size, int align);
+/**
+ * Counts the chunks of the loaded tile set file and sizes the setup buffers for it.
+ *
+ * @param s Setup structure to fill.
+ */
 void lvAllocTileSetSetup(LvTileSetSetup *s) {
     unsigned char *p;
     int numtiles = 0;
@@ -159,6 +167,11 @@ typedef struct {
 } TileProp;
 extern TilePads *tilepaddata[];
 void exit(int);
+/**
+ * Builds the setup of a tile set level from the chunks of the loaded file.
+ *
+ * @param s Setup structure to fill.
+ */
 void lvCreateTileSetSetup(LvTileSetSetup *s) {
     float valuesA[2] = {0.5f, 1.0f};
     float valuesB[2] = {0.5f, 1.0f};
@@ -302,6 +315,13 @@ extern int challenge9cChrset[];
 __asm__(".set levelDefaultChrset, default_chrset.99\n"
         ".set challenge9cChrset, challenge9c_chrset.100");
 
+/**
+ * Gets the list of character types allowed in a level.
+ *
+ * @param level Level id.
+ * @return Pointer to the character preset list.
+ * @note A special challenge setting overrides the level list.
+ */
 int *lvGetLevelChrTypeNums(int level) {
     if ((curgameparms[20] & 0x20) && curgameparms[17] == 26) {
         return challenge9cChrset;
@@ -360,6 +380,13 @@ extern int allowedcheats;
 extern int selectedcheats;
 extern int unlockedcheats;
 
+/**
+ * Looks up the character type chosen in the current game setup, and the default of the level.
+ *
+ * @param slot Slot in the setup.
+ * @param selected Receives the chosen type, or -1 when the setup picks none.
+ * @param levelDefault Receives the default type of the level.
+ */
 void lvGetChrTypeNumFromSetup(int slot, int *selected, int *levelDefault) {
     int index = 0;
     int inRange;
@@ -422,6 +449,13 @@ extern int gunpresets[][5];
 extern int tmpguns[] __asm__("tmpguns.107");
 int frontmpgGetGunComboNum(int i);
 int *challengeGetSetup(void);
+/**
+ * Gets the list of five gun combos for the current game mode.
+ *
+ * @param param0 Unused.
+ * @return Pointer to the combo number list.
+ * @note The cheat mode may change the list.
+ */
 int lvGetGunComboNums(int param0) {
     int i;
     if (curgameparms[18] == 7) {
@@ -476,6 +510,13 @@ int lvGetGunComboNums(int param0) {
     return (int)tmpguns;
 }
 
+/**
+ * Tells whether a gun combo is in the list of the current mode.
+ *
+ * @param combo Combo number to test.
+ * @param param1 Unused.
+ * @return 1 when listed, else 0.
+ */
 int lvIsValidGunCombo(int combo, int param1) {
     int *p = (int *)lvGetGunComboNums(combo);
     int i;
@@ -509,6 +550,12 @@ extern unsigned char setup_launch_arcade[];
 extern unsigned char setup_tech_arcade[];
 extern unsigned char setup_tileset[];
 
+/**
+ * Gets the arcade mode setup table of a level.
+ *
+ * @param level Level id.
+ * @return Setup table, or null when the level has none.
+ */
 void *lvGetARCADESetup(int level) {
     void *setup = 0;
 
@@ -605,6 +652,12 @@ extern unsigned char setup_tomb_1up[];
 extern unsigned char setup_docks_1up[];
 extern unsigned char setup_launch_1up[];
 
+/**
+ * Gets the story mode setup table of a level.
+ *
+ * @param level Level id.
+ * @return Setup table, or null when the level has none.
+ */
 void *lvGetSTORYSetup(int level) {
     void *setup = 0;
     switch (level) {
@@ -646,6 +699,12 @@ void *lvGetSTORYSetup(int level) {
     return setup;
 }
 
+/**
+ * Gets the setup table of a level for the current game mode.
+ *
+ * @param level Level id.
+ * @return Setup table, or null when the level has none.
+ */
 void *lvGetLevelSetup(int level) {
     void *ret = 0;
     switch (level) {
@@ -688,6 +747,13 @@ extern LvGunCombo guncombos[];
 extern LvGun guns[];
 unsigned short *mmfileGetInfo(void *buf);
 
+/**
+ * Resolves a setup prop id, which may be an indirect id, to a real prop number.
+ *
+ * @param propid Prop id from the setup, negative for an indirect lookup.
+ * @return Prop number.
+ * @note Level 100 reads indirect ids from the loaded map file.
+ */
 int lvGetPropNum(int propid) {
     if ((curgameparms[20] & 0x20) && curgameparms[17] == 7 && propid == 324) {
         return 334;
@@ -830,6 +896,12 @@ extern int lvnumplayers;
 extern int numactivechars;
 unsigned int newrnd(void);
 
+/**
+ * Picks a random spawn for a Last Stand wave from a group.
+ *
+ * @param group Spawn group.
+ * @return Chosen spawn entry, or null when the group has none.
+ */
 LastStandSpawn *lvGetRandomLastStandNPC(int group) {
     LastStandLevel *setup = lvGetLevelSetup(lvlevelnum);
     int count = 0;
@@ -908,6 +980,14 @@ int lvCheckCreateFlags(unsigned int flags);
 int lvCheckCreateFlagsChallenge(unsigned int flags);
 extern int numpads;
 
+/**
+ * Picks a random spawn pad that fits the flags and is not already used by another character.
+ *
+ * @param chr Address of the character info of the spawning character, passed as an int.
+ * @param input Required spawn flag bits.
+ * @return Pad number.
+ * @note Falls back to any pad when the level has no spawn list or none fits.
+ */
 int lvGetRandomPad(int chr, int input) {
     register int flags __asm__("$19") = input;
     register SpawnLevel *setup __asm__("$17") = lvGetLevelSetup(lvlevelnum);
@@ -962,10 +1042,22 @@ int lvGetRandomPad(int chr, int input) {
     return pad;
 }
 
+/**
+ * Picks a random spawn pad for a player.
+ *
+ * @param param0 Address of the character info of the player, passed as an int.
+ * @return Pad number.
+ */
 int lvGetRandomPlayerSpawn(int param0) {
     return lvGetRandomPad(param0, 2);
 }
 
+/**
+ * Picks a random spawn pad for an AI character.
+ *
+ * @param param0 Address of the character info of the character, passed as an int.
+ * @return Pad number.
+ */
 int lvGetRandomAiSpawn(int param0) {
     return lvGetRandomPad(param0, 1);
 }
@@ -979,6 +1071,13 @@ typedef struct {
 } LvPad;
 extern LvPad *levelpads;
 unsigned int newrnd(void);
+/**
+ * Picks a random pad within distance limits of a position.
+ *
+ * @param flags Flags carrying the minimum distance in the low byte and maximum in the next byte.
+ * @param pos Reference position.
+ * @return Pad external reference number.
+ */
 int lvGetRandomPadExtref(int flags, float *pos) {
     int n = numpads * 0.5f;
     float mind2 = 0.0f;
@@ -1032,6 +1131,12 @@ typedef struct {
 extern LvPlayer *players;
 float sqrtf(float);
 
+/**
+ * Picks a pad by distance limits and the position and facing of the players, so a spawn avoids their view.
+ *
+ * @param flags Flags carrying the distance limits and player reference.
+ * @return Pad external reference number.
+ */
 int lvGetPseudoRandomPadExtref(int flags) {
     int n = numpads * 0.5f;
     float mind2 = 0.0f, maxd2 = mind2, threshold = mind2;
@@ -1161,6 +1266,12 @@ int lvGetPseudoRandomPadExtref(int flags) {
     return ok ? pad->extref : ok;
 }
 
+/**
+ * Resolves a setup data value to a pad reference.
+ *
+ * @param data Pad reference, or a negative value for a random pick.
+ * @return Pad external reference number.
+ */
 int lvGetPadExtrefFromData(int data) {
     if (data < 0) {
         data = lvGetPseudoRandomPadExtref(data);
@@ -1196,6 +1307,9 @@ typedef struct {
     int numextrefs;
 } LvSetup;
 
+/**
+ * Fills the pad number of each setup prop from its external reference.
+ */
 void lvLevelSetPadNumbers(void) {
     LvSetup *s = (LvSetup *)lvGetLevelSetup(lvlevelnum);
     int i;
@@ -1212,6 +1326,11 @@ void lvLevelSetPadNumbers(void) {
         }
     }
 }
+/**
+ * Creates a prop from a setup entry, with special handling for special and water props.
+ *
+ * @param p Setup entry to create.
+ */
 void setupProp(LvSetupProp *p) {
     switch (getPropType(p->propid)) {
     case 128:
@@ -1225,6 +1344,12 @@ void setupProp(LvSetupProp *p) {
         break;
     }
 }
+/**
+ * Tells whether a setup entry is active for the current game mode.
+ *
+ * @param flags Create flag bits of the entry.
+ * @return 1 when the entry applies, else 0.
+ */
 int lvCheckCreateFlags(unsigned int flags) {
     switch (curgameparms[18]) {
     case 1:
@@ -1271,6 +1396,12 @@ int lvCheckCreateFlags(unsigned int flags) {
     }
     return 0;
 }
+/**
+ * Tells whether a setup entry is active in a challenge.
+ *
+ * @param flags Create flag bits of the entry.
+ * @return 1 when bit 0x200 is set, else 0.
+ */
 int lvCheckCreateFlagsChallenge(unsigned int flags) {
     unsigned int f = flags & 0x200;
     return f != 0;
@@ -1336,6 +1467,11 @@ typedef struct {
 } LvPreParms;
 void propAddPreLoad(int prop);
 
+/**
+ * Queues the assets that the level setup of the current level needs.
+ *
+ * @note Does nothing for the menu, demo and special levels.
+ */
 void lvLevelSetupPreload(void) {
     LvPreSetup *setup = lvGetLevelSetup(lvlevelnum);
     int i;
@@ -1416,6 +1552,11 @@ void weatherSet(int, int);
 void playerSetStartPos(void *);
 void enemySetup(void);
 
+/**
+ * Creates the props, enemies and pads of the current level from its setup table.
+ *
+ * @note Does nothing for the menu, demo and special levels.
+ */
 void lvLevelSetup(void) {
     LvPreSetup *setup = lvGetLevelSetup(lvlevelnum);
     int i;
@@ -1538,6 +1679,11 @@ void lvLevelSetup(void) {
     }
 }
 
+/**
+ * Tells whether the current level has an overseer.
+ *
+ * @return 1 for levels 2 and 23, else 0.
+ */
 int lvGetOverseerState(void) {
     if (lvlevelnum == 2 || lvlevelnum == 23) {
         return 1;
@@ -1545,6 +1691,11 @@ int lvGetOverseerState(void) {
     return 0;
 }
 
+/**
+ * Gets the overseer sleep time of the current level.
+ *
+ * @return Seconds, 6 for level 23, 1.5 for level 2 and 0 otherwise.
+ */
 float lvGetOverseerBackSleepTime(void) {
     switch (lvlevelnum) {
     case 23:
@@ -1564,6 +1715,9 @@ void linkDisable(int link);
 void bgPortalDisableFromRooms(int from, int to);
 void bgPortalDisable(int portal);
 
+/**
+ * Sets the starting doors, links and story flags of the current story level.
+ */
 void lvInitStoryState(void) {
     story_state1 = 0;
     switch (lvlevelnum) {

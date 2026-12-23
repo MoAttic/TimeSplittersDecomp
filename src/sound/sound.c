@@ -99,6 +99,11 @@ int ioploadbuf __attribute__((section(".sbss")));
 int iopcmdbuf __attribute__((section(".sbss")));
 int numloopsounds __attribute__((section(".sbss")));
 
+/**
+ * Allocates the IOP buffers and sets up the sound hardware at boot.
+ *
+ * @note Exits when an IOP heap allocation fails.
+ */
 void soundMake(void) {
     int p;
     sceSifInitIopHeap();
@@ -113,16 +118,33 @@ void soundMake(void) {
     sceSdRemote(1, 0x8070, 10, 2048);
 }
 
+/**
+ * Selects the sound memory buffer that later loads go into.
+ *
+ * @param idx Buffer index.
+ */
 void soundSelectBuffer(int idx) {
     thissoundbuf = &soundbuffers[idx];
 }
 
+/**
+ * Empties a sound buffer so loading starts at its beginning again.
+ *
+ * @param idx Buffer index.
+ */
 void soundResetBuffer(int idx) {
     SoundBuffer *b = &soundbuffers[idx];
     b->cur = b->start;
     b->rem = b->size;
 }
 
+/**
+ * Defines the span of a sound buffer in sound memory and empties it.
+ *
+ * @param idx Buffer index.
+ * @param start First address of the span.
+ * @param end End address of the span, exclusive.
+ */
 void soundCreateBuffer(int idx, u32 start, u32 end) {
     SoundBuffer *b = &soundbuffers[idx];
     b->start = start;
@@ -141,6 +163,9 @@ typedef struct {
 
 void soundAddPreLoad(int snd);
 
+/**
+ * Resets the delayed sound slots and voice state at the start of a level.
+ */
 void soundRestart(void)
 {
 	int i;
@@ -179,6 +204,11 @@ void soundRestart(void)
 	lastannounce = -1;
 	announcecountdown = -1;
 }
+/**
+ * Lays out the sound memory buffers for the level type and clears the load state.
+ *
+ * @note The menu levels 101 to 105 use different buffer layouts.
+ */
 void soundReset(void) {
     int i;
     if (lvlevelnum == 102) {
@@ -199,9 +229,15 @@ void soundReset(void) {
     soundRestart();
 }
 
+/**
+ * Empty hook run after soundRestart.
+ */
 void soundRestartAfter(void) {
 }
 
+/**
+ * Points each preloaded sound entry at its loaded data.
+ */
 void soundResetAfter(void) {
     int i;
     for (i = 0; i < 1215; i++) {
@@ -217,6 +253,11 @@ void soundResetAfter(void) {
     }
     soundRestartAfter();
 }
+/**
+ * Queues the sound files a level needs.
+ *
+ * @note Does nothing on level 104, and loads all sounds on levels 101 to 103 and 105.
+ */
 void soundPreload(void) {
     int i;
     if (lvlevelnum == 104) {
@@ -246,16 +287,33 @@ void soundPreload(void) {
     }
 }
 
+/**
+ * Silences both sound cores at the end of a level.
+ */
 void soundEnd(void) {
     sceSdRemote(1, 0x8030, 5632, 0xffffff);
     sceSdRemote(1, 0x8030, 5633, 0xffffff);
 }
 
+/**
+ * Selects the core and voice that later batch commands address.
+ *
+ * @param core Sound core, 0 or 1.
+ * @param voice Voice number on the core.
+ */
 void soundSetChannel(int core, int voice) {
     sound_core = core;
     sound_voice = voice;
 }
 
+/**
+ * Queues a command for the sound hardware to run in the next batch.
+ *
+ * @param cmd Command code.
+ * @param reg Register to write.
+ * @param val Value to write.
+ * @note Silently drops the command when 200 are already queued.
+ */
 void soundBatchAdd(u16 cmd, u16 reg, u32 val) {
     int n = soundbatchlen;
     if (n < 200) {
@@ -267,6 +325,9 @@ void soundBatchAdd(u16 cmd, u16 reg, u32 val) {
     }
 }
 
+/**
+ * Sends the queued commands to the IOP in one transfer.
+ */
 void soundBatchExec(void) {
     int n = soundbatchlen;
     if (n > 0) {
@@ -275,6 +336,9 @@ void soundBatchExec(void) {
     }
 }
 
+/**
+ * Empties the command batch.
+ */
 void soundBatchReset(void) {
     soundbatchlen = 0;
 }
@@ -293,6 +357,16 @@ extern int gv_soundvolume[];
 extern float sqrtf(float x);
 extern void matrixVecRotAligned(float m[4][4], float v[4]);
 
+/**
+ * Computes the left and right volume of a sound from its distance to the listeners.
+ *
+ * @param entry Sound definition being played.
+ * @param pos Position of the sound.
+ * @param left Receives the left volume.
+ * @param right Receives the right volume.
+ * @param dist Distance at which the sound fades out.
+ * @param range Range selector in the sound's volume table.
+ */
 void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float dist, int range)
 {
     float delta[4];
@@ -342,6 +416,11 @@ void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float di
 extern unsigned int newrnd(void);
 extern int updateframesi;
 int soundDelayStartEx(int snd, float *pos, int vol, int delay);
+/**
+ * Counts down and plays the next random announcer line during a match.
+ *
+ * @note The delay range differs for eu because of the 50 Hz frame rate.
+ */
 void announceTick(void)
 {
 	int snd = lastannounce;
@@ -406,6 +485,9 @@ extern void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, f
 void soundBatchAdd(u16 cmd, u16 reg, u32 val);
 void soundBatchExec(void);
 void soundBatchReset(void);
+/**
+ * Per frame update that runs delayed sounds, loop sounds and the command batch.
+ */
 void soundTick(void)
 {
 	int i;
@@ -505,6 +587,11 @@ int fileLoadTo(u32 name, void *dst, int size);
 void sceSifWriteBackDCache(void *addr, int size);
 void InvalidDCache(void *start, void *end);
 void bcopy(const void *src, void *dst, int n);
+/**
+ * Loads one sound into sound memory unless it is already loaded.
+ *
+ * @param snd Sound number.
+ */
 void soundLoad(int snd)
 {
 	int size, aligned, len;
@@ -537,10 +624,20 @@ void soundLoad(int snd)
 	}
 }
 
+/**
+ * Stops a voice by channel number.
+ *
+ * @param ch Channel number, the core is its low bit and the voice the rest.
+ */
 void soundStop(int ch) {
     soundBatchAdd(2, 0x1600 | (ch & 1), 1 << (ch >> 1));
 }
 
+/**
+ * Cancels a delayed sound and stops its voice if it started.
+ *
+ * @param idx Delay slot, negative for none.
+ */
 void soundDelayStop(int idx) {
     if (idx >= 0) {
         if (delaysounds[idx].ch >= 0) {
@@ -550,10 +647,23 @@ void soundDelayStop(int idx) {
     }
 }
 
+/**
+ * Starts a sound with the default range and distance.
+ *
+ * @param snd Sound number.
+ * @param pos Position of the sound, or null for a non positional sound.
+ * @return Channel number used, or -1 when the sound was not started.
+ */
 int soundStart(int snd, float *pos) {
     return soundStartRange(snd, pos, 1024, 50.0f);
 }
 
+/**
+ * Hands out the next voice in rotation across the two cores.
+ *
+ * @param pc Receives the core.
+ * @param pv Receives the voice.
+ */
 void getNextChannel(int *pc, int *pv) {
     *pc = s_c;
     *pv = s_v;
@@ -569,6 +679,15 @@ extern int gv_playsound[];
 extern int tickframenum;
 extern void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float dist, int range);
 
+/**
+ * Starts a sound with a given volume range and fade distance.
+ *
+ * @param snd Sound number.
+ * @param pos Position of the sound, or null for a non positional sound.
+ * @param range Range selector.
+ * @param dist Distance at which the sound fades out.
+ * @return Channel number used, or -1 when the sound was not started.
+ */
 int soundStartRange(int snd, float *pos, int range, float dist)
 {
 	SoundEntry *entry = &((SoundEntry *)sounds)[snd];
@@ -618,6 +737,15 @@ int soundStartRange(int snd, float *pos, int range, float dist)
 	return core | (voice << 1);
 }
 
+/**
+ * Schedules a sound to start after a delay.
+ *
+ * @param snd Sound number.
+ * @param pos Position of the sound.
+ * @param vol Volume.
+ * @param delay Delay in frames.
+ * @return Delay slot used, or -1 when all are busy.
+ */
 int soundDelayStartEx(int snd, float *pos, int vol, int delay) {
     int i;
     DelaySound *d;
@@ -646,10 +774,25 @@ int soundDelayStartEx(int snd, float *pos, int vol, int delay) {
     return -1;
 }
 
+/**
+ * Starts a looping sound with the default distance.
+ *
+ * @param snd Sound number.
+ * @param pos Position of the sound.
+ * @return Channel number of the loop, or 0 when none was free.
+ */
 int soundStartLoop(int snd, float *pos) {
     return soundStartLoopRange(snd, pos, 50.0f);
 }
 
+/**
+ * Starts a looping sound with a given fade distance.
+ *
+ * @param snd Sound number.
+ * @param pos Position of the sound.
+ * @param dist Distance at which the sound fades out.
+ * @return Channel number of the loop, or 0 when six loops already run.
+ */
 int soundStartLoopRange(int snd, float *pos, float dist) {
     int n = numloopsounds;
     LoopSound *l = &loopsounds[n];
@@ -675,6 +818,12 @@ int soundStartLoopRange(int snd, float *pos, float dist) {
     return ch;
 }
 
+/**
+ * Updates the position of a loop sound and marks it active this frame.
+ *
+ * @param ch Channel number of the loop.
+ * @param pos New position.
+ */
 void soundSetLoopPos(int ch, float *pos) {
     LoopSound *l = &loopsounds[ch - 5];
     l->pos[0] = pos[0];
@@ -683,6 +832,11 @@ void soundSetLoopPos(int ch, float *pos) {
     l->pos[2] = pos[2];
 }
 
+/**
+ * Marks a sound for preloading and queues its file.
+ *
+ * @param snd Sound number.
+ */
 void soundAddPreLoad(int snd) {
     u32 *entry = (u32 *)(sounds + snd * 36);
     u16 *flags = (u16 *)((u8 *)entry + 22);

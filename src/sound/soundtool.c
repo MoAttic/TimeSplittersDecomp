@@ -244,6 +244,9 @@ struct {
 } snd __attribute__((section(".sdata"))) = {0, 0};
 #endif
 
+/**
+ * Fills the pitch table for six octaves of twelve notes with eight fine steps each.
+ */
 void calcPitches(void)
 {
 	int oct, note, i;
@@ -260,6 +263,12 @@ void calcPitches(void)
 	}
 }
 
+/**
+ * Finds the note index whose pitch range holds a pitch value.
+ *
+ * @param pitch Pitch value.
+ * @return Note index, or the end of the table when none matches.
+ */
 int getNote(u16 pitch) {
     int i;
     for (i = 0; i < 575; i++) {
@@ -270,11 +279,19 @@ int getNote(u16 pitch) {
     return 288;
 }
 
+/**
+ * Selects a sound in the tool and loads its envelope.
+ *
+ * @param s Sound number.
+ */
 void setcursound(int s) {
     snd.cursound = s;
     snd.adsr = sounds[s].adsr;
 }
 
+/**
+ * Writes the edited sound definitions back to the sound data source file.
+ */
 void sounddataSave(void)
 {
 	char bak[1000];
@@ -330,6 +347,12 @@ __asm__(
 );
 #endif
 
+/**
+ * Tick of the menu items of the sound tool pages.
+ *
+ * @param page Page being ticked.
+ * @param m Menu of the page.
+ */
 static void menutick(PageInfo *page, Menu *m) {
     MenuItem *mi;
     MenuBox *box;
@@ -404,6 +427,12 @@ void dlFillRectangle(int x0, int y0, int x1, int y1, u32 colour);
 void textOutline(int x, int y, const char *s, u32 fg, u32 outline);
 void menuitemHighlight(PageInfo *page);
 
+/**
+ * Draws the background box and title of a sound tool page.
+ *
+ * @param page Page being drawn.
+ * @param title Title text.
+ */
 void pagedrawbg(PageInfo *page, char *title)
 {
     int rect[4], w, h;
@@ -483,11 +512,21 @@ PageDef soundselect_page __attribute__((section(".data"))) = {
     soundselect_pageTick, soundselect_pageDraw, 1, 0
 };
 
+/**
+ * Draws the sound select page.
+ *
+ * @param page Page being drawn.
+ */
 void soundselect_pageDraw(PageInfo *page) {
     dlSetBlend(1);
     pagedrawbg(page, "SOUND SELECT");
 }
 #else
+/**
+ * Draws the sound select page.
+ *
+ * @param page Page being drawn.
+ */
 void soundselect_pageDraw(PageInfo *page) {
     dlSetBlend(2);
     pagedrawbg(page, (char *)(_st_rodata_start + 0x3698));
@@ -497,6 +536,11 @@ void soundselect_pageDraw(PageInfo *page) {
 /* The "%d" format string has no label of its own: it is the sdata string eight bytes past first_sound. */
 extern char st_first_sound_area[] __asm__("first_sound");
 #define st_s_num (st_first_sound_area + 8)
+/**
+ * Tick of the sound select page that scrolls and picks a sound.
+ *
+ * @param page Page being ticked.
+ */
 void soundselect_pageTick(PageInfo *page)
 {
 	int i, n;
@@ -571,6 +615,9 @@ PageDef message_page __asm__("message_page__00329538") __attribute__((section(".
 };
 #endif
 
+/**
+ * Draws the message page of the sound tool.
+ */
 static void message_pageDraw(void) {
     zoomboxGfx(0);
     if (zoomboxes[0].state == 0) {
@@ -580,12 +627,20 @@ static void message_pageDraw(void) {
     }
 }
 
+/**
+ * Default message wait that ends on a button press.
+ *
+ * @return 1 when a button was pressed, else 0.
+ */
 static int defaultmessagetick(void) {
     return (joyNewBut(0) & 0x50) != 0;
 }
 
 __asm__("\t.p2align 3\n");
 
+/**
+ * Ticks the message page and pops it when its wait function ends.
+ */
 static void message_pageTick(void) {
     if ((msgbox_func && msgbox_func()) || defaultmessagetick()) {
         front->numpages--;
@@ -594,6 +649,13 @@ static void message_pageTick(void) {
     }
 }
 
+/**
+ * Opens a message box page.
+ *
+ * @param msg Message text.
+ * @param col Packed text color.
+ * @param fn Wait function that returns non zero to close, or null.
+ */
 void startMessage(char *msg, u32 col, int (*fn)(void)) {
     unsigned char *s = (unsigned char *)msg;
     int i = 0;
@@ -654,6 +716,11 @@ PageDef main_page __asm__("main_page__00329710") __attribute__((section(".data")
 extern void dlFillRectangle(int x0, int y0, int x1, int y1, u32 colour);
 extern void dlDrawLine(int x0, int y0, int x1, int y1, u32 colour);
 
+/**
+ * Draws the ADSR envelope of the current sound as a curve in a box.
+ *
+ * @param box Box to draw into.
+ */
 void envelope_draw(FrontBox *box)
 {
     int width = box->w;
@@ -677,6 +744,11 @@ void envelope_draw(FrontBox *box)
     dlDrawLine(x0, y0, x1, y0, 0x64501e80);
 }
 
+/**
+ * Draws the ADSR values of the current sound as text in a box.
+ *
+ * @param box Box to draw into.
+ */
 void adsrvalue_draw(FrontBox *box)
 {
 	char buf[16];
@@ -734,6 +806,11 @@ void adsrvalue_draw(FrontBox *box)
 #define st_s_o (st_first_sound_area + 0x80)
 #define ST_MAIN_BLEND 1
 #endif
+/**
+ * Draws the main page of the sound tool, with note, pitch and sound details.
+ *
+ * @param page Page being drawn.
+ */
 void main_pageDraw(PageInfo *page)
 {
 	int x, y;
@@ -811,6 +888,11 @@ __asm__(
 );
 #endif
 
+/**
+ * Tick of the main sound tool page, handling sound choice and value edits.
+ *
+ * @param page Page being ticked.
+ */
 static void main_pageTick(PageInfo *page) {
     int note;
     u16 pitch;
@@ -948,6 +1030,9 @@ __asm__(
 );
 #endif
 
+/**
+ * Opens the sound tool and shows its main page.
+ */
 void soundtoolStart(void) {
     calcPitches();
     front->numpages = 0;

@@ -91,6 +91,9 @@ CheatDef cheatdefs[15] __attribute__((section(".data"))) = {
 #endif
 };
 
+/**
+ * Recomputes which cheats are unlocked.
+ */
 void cheatsUpdate(void)
 {
 	int i;
@@ -105,11 +108,21 @@ void cheatsUpdate(void)
 	}
 }
 
+/**
+ * Gets the constant flag word that enables the character select cheat.
+ *
+ * @return The constant 8199.
+ */
 int cheatsChrSelect(void)
 {
 	return 8199;
 }
 
+/**
+ * Collects the unlocked cheats that apply to arcade mode.
+ *
+ * @return Bit mask of arcade cheats.
+ */
 int cheatsArcade(void)
 {
 	int res = 0;
@@ -124,6 +137,11 @@ int cheatsArcade(void)
 	return res;
 }
 
+/**
+ * Collects the unlocked cheats that apply to story mode.
+ *
+ * @return Bit mask of story cheats.
+ */
 int cheatsStory(void)
 {
 	int res = 0;
@@ -138,12 +156,20 @@ int cheatsStory(void)
 	return res;
 }
 
+/**
+ * Clears the selected and allowed cheats at boot.
+ */
 void cheatsMake(void)
 {
 	selectedcheats = 0;
 	allowedcheats = 0;
 }
 
+/**
+ * Sets the allowed cheats for the level being started from the game mode.
+ *
+ * @note Cheats are off for the game flags 0x2020.
+ */
 void cheatsReset(void)
 {
 	if (curgameparms.flags & 0x2020) {

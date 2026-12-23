@@ -63,6 +63,11 @@ extern int playersignon[4];
 extern int multiplayer_gamestatus[702];
 extern SignonInfo signoninfo[144];
 
+/**
+ * Fills a player preferences record with default values.
+ *
+ * @param prefs Record to fill.
+ */
 void playerprefsNew(PlayerPrefs *prefs) {
 	prefs->unk00 = 0;
 	prefs->values[19] = 0;
@@ -116,6 +121,11 @@ extern StatsData statsTotal __asm__("multiplayer_gamestatus");
 StatsScoreCond *challengeGetScoreCondition(int idx);
 void cheatsUpdate(void);
 
+/**
+ * Merges the stats of the local players into the current game status.
+ *
+ * @param numplayers Number of players.
+ */
 void statsCombine(int numplayers) {
 	int i;
 	if (curgameparms.parms_80 & 0x2000) {
@@ -190,10 +200,21 @@ void statsCombine(int numplayers) {
 	cheatsUpdate();
 }
 
+/**
+ * Gets the current game status block.
+ *
+ * @return Address of the status block.
+ */
 int statsGet(void) {
 	return curgamestatus;
 }
 
+/**
+ * Gets the stats of a player's save profile.
+ *
+ * @param idx Player slot.
+ * @return Stats block of the profile, or the shared multiplayer block when none applies.
+ */
 int *statsGetPlayer(int idx) {
 	int s = signonGet(idx);
 	if ((curgameparms.parms_80 & 0x2000) || s < 0) {
@@ -205,6 +226,9 @@ int *statsGetPlayer(int idx) {
 extern void signonSet(int idx, int val);
 extern void StatsLifeReset(void *life);
 
+/**
+ * Debug hook that walks the stats, with no output.
+ */
 void statsDebug(void) {
 	int i;
 	for (i = 0; i < 80; i++) {
@@ -236,6 +260,11 @@ typedef struct {
 	unsigned char life[3][396];
 } NewStats;
 
+/**
+ * Zeroes a stats block.
+ *
+ * @param stats Block to clear.
+ */
 void statsNew(int *stats) {
 	NewStats *s = (NewStats *)stats;
 	int i;
@@ -263,14 +292,30 @@ void statsNew(int *stats) {
 	StatsLifeReset(s->life[2]);
 }
 
+/**
+ * Gets the settings of the first player's profile.
+ *
+ * @return Pointer to the settings.
+ */
 int *settingsGet(void) {
 	return &signonarray[signonGet(0)].settings;
 }
 
+/**
+ * Resets a settings block.
+ *
+ * @param s Settings block to clear.
+ */
 void settingsNew(int *s) {
 	*s = 0;
 }
 
+/**
+ * Finds a free profile slot in a save file list.
+ *
+ * @param s Start of the list of 16 profiles.
+ * @return Index of the free slot, or -1 when full.
+ */
 int signonFileGetFree(Signon *s) {
 	int i;
 	for (i = 0; i < 16; i++, s++) {
@@ -281,6 +326,11 @@ int signonFileGetFree(Signon *s) {
 	return -1;
 }
 
+/**
+ * Finds a free profile slot in the main list of 144 profiles.
+ *
+ * @return Index of the free slot, or -1 when full.
+ */
 int signonGetFree(void) {
 	Signon *s = signonarray;
 	int i;
@@ -292,11 +342,22 @@ int signonGetFree(void) {
 	return -1;
 }
 
+/**
+ * Builds a file id from the clock and the frame counter.
+ *
+ * @return Id value.
+ */
 int signonMakeFileId(void) {
 	int f = (tickframenum % 60) << 26;
 	return (rtcGetTime() & 0x03ffffff) | f;
 }
 
+/**
+ * Creates a new profile with default preferences.
+ *
+ * @param name Name of the profile.
+ * @return Index of the new profile, or -1 when the list is full.
+ */
 int signonNew(const char *name) {
 	int idx = signonGetFree();
 	if (idx >= 0) {
@@ -312,6 +373,13 @@ int signonNew(const char *name) {
 	return -1;
 }
 
+/**
+ * Finds a profile by name in a save file list.
+ *
+ * @param s Start of the list of 16 profiles.
+ * @param name Name to search for.
+ * @return Index of the profile, or -1 when missing.
+ */
 int signonFileGetName(Signon *s, const char *name) {
 	int i;
 	for (i = 0; i < 16; i++) {
@@ -322,6 +390,12 @@ int signonFileGetName(Signon *s, const char *name) {
 	return -1;
 }
 
+/**
+ * Finds a profile by name in the main list.
+ *
+ * @param name Name to search for.
+ * @return Index of the profile, or -1 when missing.
+ */
 int signonGetName(const char *name) {
 	int count = signonCount();
 	int i;
@@ -333,6 +407,12 @@ int signonGetName(const char *name) {
 	return -1;
 }
 
+/**
+ * Makes the profile and slot choices of the four players consistent.
+ *
+ * @param file File being checked.
+ * @param slot Slot number.
+ */
 void signonCheckSlot(int *file, int slot) {
 	int done;
 	do {
@@ -351,6 +431,12 @@ void signonCheckSlot(int *file, int slot) {
 }
 
 
+/**
+ * Adds the profiles of a save file to the main list.
+ *
+ * @param header Save file header.
+ * @param source Source slot of the file.
+ */
 void signonAddFile(int *header, int source) {
     register int i __asm__("$19");
     Signon *s;
@@ -402,6 +488,12 @@ void signonAddFile(int *header, int source) {
 }
 
 
+/**
+ * Counts the profiles of a save file list.
+ *
+ * @param s Start of the list of 16 profiles.
+ * @return Number of profiles.
+ */
 int signonFileCount(Signon *s) {
 	int i = 0;
 	while (i < 16 && s->name[0]) {
@@ -411,6 +503,12 @@ int signonFileCount(Signon *s) {
 	return i;
 }
 
+/**
+ * Removes a profile from a save file list and shifts the rest down.
+ *
+ * @param s Start of the list of 16 profiles.
+ * @param idx Index to remove.
+ */
 void signonFileDelete(Signon *s, int idx) {
 	if (idx < 15) {
 		memcpy(&s[idx], &s[idx + 1], (15 - idx) * sizeof(Signon));
@@ -418,10 +516,20 @@ void signonFileDelete(Signon *s, int idx) {
 	s[15].name[0] = 0;
 }
 
+/**
+ * Gets the size of a profile file on the memory card.
+ *
+ * @return Size in bytes.
+ */
 int signonFileSize(void) {
 	return memcardFileSize(0xb790);
 }
 
+/**
+ * Removes a profile from the main list and fixes the player assignments.
+ *
+ * @param idx Index to remove.
+ */
 void signonDelete(int idx) {
 	int i;
 	for (i = 0; i < 4; i++) {
@@ -439,6 +547,11 @@ void signonDelete(int idx) {
 	signonarray[143].name[0] = 0;
 }
 
+/**
+ * Counts the profiles in the main list.
+ *
+ * @return Number of profiles.
+ */
 int signonCount(void) {
     int i;
     for (i = 0; i < 144; i++) {
@@ -449,6 +562,11 @@ int signonCount(void) {
     return i;
 }
 
+/**
+ * Counts the profiles that came from the memory card.
+ *
+ * @return Number of profiles.
+ */
 int signonMemCount(void) {
     int count = 0;
     int i;
@@ -460,10 +578,19 @@ int signonMemCount(void) {
     return count;
 }
 
+/**
+ * Assigns a profile to a player.
+ *
+ * @param idx Player index.
+ * @param val Profile index, or -1 for none.
+ */
 void signonSet(int idx, int val) {
 	playersignon[idx] = val;
 }
 
+/**
+ * Allocates and clears the main profile list at boot.
+ */
 void signonMake(void) {
 	int i;
 	signonarray = memAlloc(144 * sizeof(Signon), 2);
@@ -477,6 +604,9 @@ void signonMake(void) {
 	curgamestatus = 0;
 }
 
+/**
+ * Debug hook that lists the profiles once a second.
+ */
 void debugsignon(void) {
 	int i;
 #ifdef VERSION_EU
