@@ -8,37 +8,7 @@ Source: `src/mapmaker/mm_draw.c`
 
 ## Data
 
-### struct MmWindow
-
-```c
-struct MmWindow
-```
-
-No docblock yet.
-
-### struct TilePad
-
-```c
-struct TilePad
-```
-
-No docblock yet.
-
-### struct PadBlock
-
-```c
-struct PadBlock
-```
-
-No docblock yet.
-
-### struct LightType
-
-```c
-struct LightType
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

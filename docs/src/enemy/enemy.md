@@ -8,37 +8,7 @@ Source: `src/enemy/enemy.c`
 
 ## Data
 
-### struct EnemyBase
-
-```c
-struct EnemyBase
-```
-
-No docblock yet.
-
-### struct EnemySpawn
-
-```c
-struct EnemySpawn
-```
-
-No docblock yet.
-
-### struct ResetChr
-
-```c
-struct ResetChr
-```
-
-No docblock yet.
-
-### struct EpGameParms
-
-```c
-struct EpGameParms
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

@@ -88,6 +88,22 @@ struct CarTickData
 
 No docblock yet.
 
+### struct CarPart
+
+```c
+struct CarPart
+```
+
+No docblock yet.
+
+### struct VehicleVector
+
+```c
+struct VehicleVector
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

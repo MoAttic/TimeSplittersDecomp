@@ -32,6 +32,38 @@ struct StarPlayer
 
 No docblock yet.
 
+### struct Star
+
+```c
+struct Star
+```
+
+No docblock yet.
+
+### struct DmaTag
+
+```c
+struct DmaTag
+```
+
+No docblock yet.
+
+### struct StarWindow
+
+```c
+struct StarWindow
+```
+
+No docblock yet.
+
+### struct StarOrigin
+
+```c
+struct StarOrigin
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

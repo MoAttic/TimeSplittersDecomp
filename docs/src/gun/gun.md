@@ -8,397 +8,7 @@ Source: `src/gun/gun.c`
 
 ## Data
 
-### struct GunCombo
-
-```c
-struct GunCombo
-```
-
-No docblock yet.
-
-### struct AmmoInfo
-
-```c
-struct AmmoInfo
-```
-
-No docblock yet.
-
-### struct GcuProp
-
-```c
-struct GcuProp
-```
-
-No docblock yet.
-
-### struct FuseSeg
-
-```c
-struct FuseSeg
-```
-
-No docblock yet.
-
-### struct FuseOb
-
-```c
-struct FuseOb
-```
-
-No docblock yet.
-
-### struct ReloadView
-
-```c
-struct ReloadView
-```
-
-No docblock yet.
-
-### struct CaseHand
-
-```c
-struct CaseHand
-```
-
-No docblock yet.
-
-### struct CaseView
-
-```c
-struct CaseView
-```
-
-No docblock yet.
-
-### struct CaseGun
-
-```c
-struct CaseGun
-```
-
-No docblock yet.
-
-### struct ShotGun
-
-```c
-struct ShotGun
-```
-
-No docblock yet.
-
-### struct ShotView
-
-```c
-struct ShotView
-```
-
-No docblock yet.
-
-### struct ShotVector
-
-```c
-struct ShotVector
-```
-
-No docblock yet.
-
-### struct FireMode
-
-```c
-struct FireMode
-```
-
-No docblock yet.
-
-### struct ChrShooter
-
-```c
-struct ChrShooter
-```
-
-No docblock yet.
-
-### struct ChrShotModel
-
-```c
-struct ChrShotModel
-```
-
-No docblock yet.
-
-### struct ChrShotProp
-
-```c
-struct ChrShotProp
-```
-
-No docblock yet.
-
-### struct RemoteSegment
-
-```c
-struct RemoteSegment
-```
-
-No docblock yet.
-
-### struct RemoteModel
-
-```c
-struct RemoteModel
-```
-
-No docblock yet.
-
-### struct RemotePlayer
-
-```c
-struct RemotePlayer
-```
-
-No docblock yet.
-
-### struct RemoteOwner
-
-```c
-struct RemoteOwner
-```
-
-No docblock yet.
-
-### struct RemoteState
-
-```c
-struct RemoteState
-```
-
-No docblock yet.
-
-### struct RemoteProp
-
-```c
-struct RemoteProp
-```
-
-No docblock yet.
-
-### struct NtgShot
-
-```c
-struct NtgShot
-```
-
-No docblock yet.
-
-### struct NtgModel
-
-```c
-struct NtgModel
-```
-
-No docblock yet.
-
-### struct NtgOb
-
-```c
-struct NtgOb
-```
-
-No docblock yet.
-
-### struct NtgChr
-
-```c
-struct NtgChr
-```
-
-No docblock yet.
-
-### struct NtgProp
-
-```c
-struct NtgProp
-```
-
-No docblock yet.
-
-### struct FireEffect
-
-```c
-struct FireEffect
-```
-
-No docblock yet.
-
-### struct FireActor
-
-```c
-struct FireActor
-```
-
-No docblock yet.
-
-### struct FireView
-
-```c
-struct FireView
-```
-
-No docblock yet.
-
-### struct ResetGunSub
-
-```c
-struct ResetGunSub
-```
-
-No docblock yet.
-
-### struct ResetGun
-
-```c
-struct ResetGun
-```
-
-No docblock yet.
-
-### struct ResetGunOwner
-
-```c
-struct ResetGunOwner
-```
-
-No docblock yet.
-
-### struct PartsView
-
-```c
-struct PartsView
-```
-
-No docblock yet.
-
-### struct PartsMode
-
-```c
-struct PartsMode
-```
-
-No docblock yet.
-
-### struct PartsInfo
-
-```c
-struct PartsInfo
-```
-
-No docblock yet.
-
-### struct FuseGun
-
-```c
-struct FuseGun
-```
-
-No docblock yet.
-
-### struct FusePlayer
-
-```c
-struct FusePlayer
-```
-
-No docblock yet.
-
-### struct GcuHand
-
-```c
-struct GcuHand
-```
-
-No docblock yet.
-
-### struct GcuSub
-
-```c
-struct GcuSub
-```
-
-No docblock yet.
-
-### struct GcuObj
-
-```c
-struct GcuObj
-```
-
-No docblock yet.
-
-### struct GcuPos
-
-```c
-struct GcuPos
-```
-
-No docblock yet.
-
-### struct GcuChr
-
-```c
-struct GcuChr
-```
-
-No docblock yet.
-
-### struct GcuOwner
-
-```c
-struct GcuOwner
-```
-
-No docblock yet.
-
-### struct GcuGun
-
-```c
-struct GcuGun
-```
-
-No docblock yet.
-
-### struct CpgOb
-
-```c
-struct CpgOb
-```
-
-No docblock yet.
-
-### struct CpgPlayer
-
-```c
-struct CpgPlayer
-```
-
-No docblock yet.
-
-### struct CpgInfo
-
-```c
-struct CpgInfo
-```
-
-No docblock yet.
-
-### struct TickPlayer
-
-```c
-struct TickPlayer
-```
-
-No docblock yet.
+None.
 
 ## Functions
 
@@ -514,7 +124,7 @@ Returns: The number of rounds moved, or 0 when nothing could be loaded.
 ### gunReload
 
 ```c
-void gunReload(GunChr *chr, GunFlashChr *hand, ReloadView *view, int manual, int left);
+void gunReload(GunChr *chr, GunFlashChr *hand, ReloadState *view, int manual, int left);
 ```
 
 Starts a reload of a hand. It plays the reload sound and sets the view state. The shotgun style gun also creates two shell props. When there is no ammo left and the reload was not manual, it switches combo.
@@ -544,7 +154,7 @@ Parameters:
 ### fireCartridges
 
 ```c
-void fireCartridges(CaseView *v, CaseHand *hand, CaseGun *gun, int *mode);
+void fireCartridges(CaseFireState *v, CaseHand *hand, CaseGun *gun, int *mode);
 ```
 
 Works out the barrel points of the first person view and hand models and spawns a shell casing when the mode has one.
@@ -571,7 +181,7 @@ Parameters:
 ### playerFireShots
 
 ```c
-void playerFireShots(ReloadView *view);
+void playerFireShots(ReloadState *view);
 ```
 
 Fires the local player's shot. It spins the muzzle model, sets recoil, shake and flash, finds the muzzle position, spawns sparks and fires one to six bullets with random spread. It then ejects a casing, plays the sound and sets the follow up state.
@@ -585,7 +195,7 @@ Note: Quirk: the shot function is bound to the gun fire symbol by an asm name.
 ### gunPlayerFire
 
 ```c
-void gunPlayerFire(GunFlashChr *hand, ReloadView *view, int mode, int alt, int left);
+void gunPlayerFire(GunFlashChr *hand, ReloadState *view, int mode, int alt, int left);
 ```
 
 Handles a fire request from the local player. It checks the clip and reserve, plays the empty click, starts a reload when needed, takes the ammo cost and starts the shot. The mine trigger mode detonates remote mines instead.
@@ -707,7 +317,7 @@ Parameters:
 ### gunUpdateParts
 
 ```c
-void gunUpdateParts(PartsView *v, GunFlashChr *hand);
+void gunUpdateParts(PartsState *v, GunFlashChr *hand);
 ```
 
 Animates the moving parts of the first person gun model each frame. It resets the part matrices, fires the shot when its delay is up and then applies sway, recoil and part motion for the gun type.
@@ -720,7 +330,7 @@ Parameters:
 ### updateShotgunReload
 
 ```c
-void updateShotgunReload(ReloadView *v, GunFlashChr *hand);
+void updateShotgunReload(ReloadState *v, GunFlashChr *hand);
 ```
 
 Animates the shell loading of the shotgun style gun. It rotates the barrel hinge and moves the two shell props along the reload states.

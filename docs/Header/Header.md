@@ -40,6 +40,8 @@ Page: [anim_layout](../include/anim_layout.md)
 - [anim_layout struct AhuSub](../include/anim_layout.md#struct-ahusub): No docblock yet.
 - [anim_layout struct AhuCur](../include/anim_layout.md#struct-ahucur): No docblock yet.
 - [anim_layout struct AhuOb](../include/anim_layout.md#struct-ahuob): No docblock yet.
+- [anim_layout struct AnimEntry](../include/anim_layout.md#struct-animentry): No docblock yet.
+- [anim_layout struct CalOb](../include/anim_layout.md#struct-calob): No docblock yet.
 
 ## include/bg_layout.h
 
@@ -56,7 +58,7 @@ Page: [bg_layout](../include/bg_layout.md)
 - [bg_layout struct BgPortalBounds](../include/bg_layout.md#struct-bgportalbounds): No docblock yet.
 - [bg_layout struct BgPortalClip](../include/bg_layout.md#struct-bgportalclip): No docblock yet.
 - [bg_layout struct BgPortalBackFaceState](../include/bg_layout.md#struct-bgportalbackfacestate): No docblock yet.
-- [bg_layout struct BgPortalView](../include/bg_layout.md#struct-bgportalview): No docblock yet.
+- [bg_layout struct BgPortalPlayer](../include/bg_layout.md#struct-bgportalplayer): No docblock yet.
 - [bg_layout struct GlassTexture](../include/bg_layout.md#struct-glasstexture): No docblock yet.
 - [bg_layout struct BgSmashVertex](../include/bg_layout.md#struct-bgsmashvertex): No docblock yet.
 - [bg_layout struct BgSmashPane](../include/bg_layout.md#struct-bgsmashpane): No docblock yet.
@@ -67,6 +69,39 @@ Page: [bg_layout](../include/bg_layout.md)
 - [bg_layout struct BgMoveChrInfo](../include/bg_layout.md#struct-bgmovechrinfo): No docblock yet.
 - [bg_layout struct GlassPaneD](../include/bg_layout.md#struct-glasspaned): No docblock yet.
 - [bg_layout struct BgGameParms](../include/bg_layout.md#struct-bggameparms): No docblock yet.
+- [bg_layout struct BgGlass](../include/bg_layout.md#struct-bgglass): No docblock yet.
+- [bg_layout struct BgRoom](../include/bg_layout.md#struct-bgroom): No docblock yet.
+- [bg_layout struct BgFloorList](../include/bg_layout.md#struct-bgfloorlist): No docblock yet.
+- [bg_layout struct BgWall](../include/bg_layout.md#struct-bgwall): No docblock yet.
+- [bg_layout struct BgPortal](../include/bg_layout.md#struct-bgportal): No docblock yet.
+- [bg_layout struct BgTilePortal](../include/bg_layout.md#struct-bgtileportal): No docblock yet.
+- [bg_layout struct BgTransformTile](../include/bg_layout.md#struct-bgtransformtile): No docblock yet.
+- [bg_layout struct RoomData](../include/bg_layout.md#struct-roomdata): No docblock yet.
+- [bg_layout struct BgTile](../include/bg_layout.md#struct-bgtile): No docblock yet.
+- [bg_layout struct BgRoomProps](../include/bg_layout.md#struct-bgroomprops): No docblock yet.
+- [bg_layout struct BgRoomBB](../include/bg_layout.md#struct-bgroombb): No docblock yet.
+- [bg_layout struct Preload](../include/bg_layout.md#struct-preload): No docblock yet.
+- [bg_layout struct BgRoomTransform](../include/bg_layout.md#struct-bgroomtransform): No docblock yet.
+- [bg_layout struct BgChunk](../include/bg_layout.md#struct-bgchunk): No docblock yet.
+- [bg_layout struct BgInitialLight](../include/bg_layout.md#struct-bginitiallight): No docblock yet.
+- [bg_layout struct BgPoint](../include/bg_layout.md#struct-bgpoint): No docblock yet.
+- [bg_layout struct BgTextureRef](../include/bg_layout.md#struct-bgtextureref): No docblock yet.
+- [bg_layout struct BgClipVertex](../include/bg_layout.md#struct-bgclipvertex): No docblock yet.
+- [bg_layout struct BgClipPolygon](../include/bg_layout.md#struct-bgclippolygon): No docblock yet.
+- [bg_layout struct GlassVertex](../include/bg_layout.md#struct-glassvertex): No docblock yet.
+- [bg_layout struct GlassPanel](../include/bg_layout.md#struct-glasspanel): No docblock yet.
+- [bg_layout struct GlassTag](../include/bg_layout.md#struct-glasstag): No docblock yet.
+- [bg_layout struct GlassTextureBuffer](../include/bg_layout.md#struct-glasstexturebuffer): No docblock yet.
+- [bg_layout struct BgLineVector](../include/bg_layout.md#struct-bglinevector): No docblock yet.
+- [bg_layout struct BgGlassHit](../include/bg_layout.md#struct-bgglasshit): No docblock yet.
+
+## include/blastring_layout.h
+
+Page: [blastring_layout](../include/blastring_layout.md)
+
+- [blastring_layout struct BlastRing](../include/blastring_layout.md#struct-blastring): No docblock yet.
+- [blastring_layout struct RingTag](../include/blastring_layout.md#struct-ringtag): No docblock yet.
+- [blastring_layout struct BlastRingPlayer](../include/blastring_layout.md#struct-blastringplayer): No docblock yet.
 
 ## include/boss_layout.h
 
@@ -111,6 +146,8 @@ Page: [car_layout](../include/car_layout.md)
 - [car_layout struct CarPathData](../include/car_layout.md#struct-carpathdata): No docblock yet.
 - [car_layout struct CarPair](../include/car_layout.md#struct-carpair): No docblock yet.
 - [car_layout struct CarTickData](../include/car_layout.md#struct-cartickdata): No docblock yet.
+- [car_layout struct CarPart](../include/car_layout.md#struct-carpart): No docblock yet.
+- [car_layout struct VehicleVector](../include/car_layout.md#struct-vehiclevector): No docblock yet.
 
 ## include/cartridge_layout.h
 
@@ -119,6 +156,13 @@ Page: [cartridge_layout](../include/cartridge_layout.md)
 - [cartridge_layout struct CartridgeProp](../include/cartridge_layout.md#struct-cartridgeprop): No docblock yet.
 - [cartridge_layout struct Cartridge](../include/cartridge_layout.md#struct-cartridge): No docblock yet.
 - [cartridge_layout struct CartridgeGroup](../include/cartridge_layout.md#struct-cartridgegroup): No docblock yet.
+- [cartridge_layout struct MatrixValue](../include/cartridge_layout.md#struct-matrixvalue): No docblock yet.
+- [cartridge_layout enum Motion](../include/cartridge_layout.md#enum-motion): No docblock yet.
+- [cartridge_layout struct CaseHand](../include/cartridge_layout.md#struct-casehand): No docblock yet.
+- [cartridge_layout struct CaseModelState](../include/cartridge_layout.md#struct-casemodelstate): No docblock yet.
+- [cartridge_layout struct CaseGun](../include/cartridge_layout.md#struct-casegun): No docblock yet.
+- [cartridge_layout struct CaseChr](../include/cartridge_layout.md#struct-casechr): No docblock yet.
+- [cartridge_layout struct CartridgePlayer](../include/cartridge_layout.md#struct-cartridgeplayer): No docblock yet.
 
 ## include/challenge_layout.h
 
@@ -128,6 +172,8 @@ Page: [challenge_layout](../include/challenge_layout.md)
 - [challenge_layout struct ChallengeRecord](../include/challenge_layout.md#struct-challengerecord): No docblock yet.
 - [challenge_layout struct ChallengePlayerScores](../include/challenge_layout.md#struct-challengeplayerscores): No docblock yet.
 - [challenge_layout struct ChallengeProp](../include/challenge_layout.md#struct-challengeprop): No docblock yet.
+- [challenge_layout struct ChallengeCondition](../include/challenge_layout.md#struct-challengecondition): No docblock yet.
+- [challenge_layout struct ChallengeDef](../include/challenge_layout.md#struct-challengedef): No docblock yet.
 
 ## include/cheats_layout.h
 
@@ -178,6 +224,14 @@ Page: [credits_layout](../include/credits_layout.md)
 
 - [credits_layout struct CreditST](../include/credits_layout.md#struct-creditst): No docblock yet.
 - [credits_layout struct TunnelData](../include/credits_layout.md#struct-tunneldata): No docblock yet.
+- [credits_layout struct CreditsTextEntry](../include/credits_layout.md#struct-creditstextentry): No docblock yet.
+- [credits_layout struct TunnelPoint](../include/credits_layout.md#struct-tunnelpoint): No docblock yet.
+- [credits_layout struct Window](../include/credits_layout.md#struct-window): No docblock yet.
+- [credits_layout struct CreditsPreloadTex](../include/credits_layout.md#struct-creditspreloadtex): No docblock yet.
+- [credits_layout struct LocalizedCreditsTextEntry](../include/credits_layout.md#struct-localizedcreditstextentry): No docblock yet.
+- [credits_layout struct CreditTag](../include/credits_layout.md#struct-credittag): No docblock yet.
+- [credits_layout struct CreditTexture](../include/credits_layout.md#struct-credittexture): No docblock yet.
+- [credits_layout struct CreditBuffer](../include/credits_layout.md#struct-creditbuffer): No docblock yet.
 
 ## include/debugmenu_layout.h
 
@@ -201,6 +255,12 @@ Page: [decal_layout](../include/decal_layout.md)
 - [decal_layout struct Decal](../include/decal_layout.md#struct-decal): No docblock yet.
 - [decal_layout struct DecalTexName](../include/decal_layout.md#struct-decaltexname): No docblock yet.
 - [decal_layout struct DecalProp](../include/decal_layout.md#struct-decalprop): No docblock yet.
+- [decal_layout struct DecalCreateItem](../include/decal_layout.md#struct-decalcreateitem): No docblock yet.
+- [decal_layout struct DecalTex](../include/decal_layout.md#struct-decaltex): No docblock yet.
+- [decal_layout struct Edge](../include/decal_layout.md#struct-edge): No docblock yet.
+- [decal_layout struct DecalHit](../include/decal_layout.md#struct-decalhit): No docblock yet.
+- [decal_layout struct DmaTag](../include/decal_layout.md#struct-dmatag): No docblock yet.
+- [decal_layout struct DecalPlayer](../include/decal_layout.md#struct-decalplayer): No docblock yet.
 
 ## include/demo_layout.h
 
@@ -214,6 +274,16 @@ Page: [dl_layout](../include/dl_layout.md)
 
 - [dl_layout struct DmaTag](../include/dl_layout.md#struct-dmatag): No docblock yet.
 - [dl_layout struct TexBufEntry](../include/dl_layout.md#struct-texbufentry): No docblock yet.
+- [dl_layout struct TexBuf](../include/dl_layout.md#struct-texbuf): No docblock yet.
+- [dl_layout struct ClipTagVif](../include/dl_layout.md#struct-cliptagvif): No docblock yet.
+- [dl_layout struct BlendVif](../include/dl_layout.md#struct-blendvif): No docblock yet.
+- [dl_layout struct DlGsFrame](../include/dl_layout.md#struct-dlgsframe): No docblock yet.
+
+## include/dp_bit_layout.h
+
+Page: [dp_bit_layout](../include/dp_bit_layout.md)
+
+- [dp_bit_layout struct parts](../include/dp_bit_layout.md#struct-parts): No docblock yet.
 
 ## include/dtoa_layout.h
 
@@ -227,6 +297,10 @@ Page: [dtoa_layout](../include/dtoa_layout.md)
 Page: [em_layout](../include/em_layout.md)
 
 - [em_layout struct EmTex](../include/em_layout.md#struct-emtex): No docblock yet.
+- [em_layout struct TexSize](../include/em_layout.md#struct-texsize): No docblock yet.
+- [em_layout struct TexPage](../include/em_layout.md#struct-texpage): No docblock yet.
+- [em_layout struct TexBuf](../include/em_layout.md#struct-texbuf): No docblock yet.
+- [em_layout struct EmImage](../include/em_layout.md#struct-emimage): No docblock yet.
 
 ## include/enemy_layout.h
 
@@ -245,6 +319,25 @@ Page: [enemy_layout](../include/enemy_layout.md)
 - [enemy_layout struct PatrolInfo](../include/enemy_layout.md#struct-patrolinfo): No docblock yet.
 - [enemy_layout struct PatrolPath](../include/enemy_layout.md#struct-patrolpath): No docblock yet.
 - [enemy_layout struct SpawnSetup](../include/enemy_layout.md#struct-spawnsetup): No docblock yet.
+- [enemy_layout struct EnemyBase](../include/enemy_layout.md#struct-enemybase): No docblock yet.
+- [enemy_layout struct EnemySpawn](../include/enemy_layout.md#struct-enemyspawn): No docblock yet.
+- [enemy_layout struct ResetChr](../include/enemy_layout.md#struct-resetchr): No docblock yet.
+- [enemy_layout struct EpGameParms](../include/enemy_layout.md#struct-epgameparms): No docblock yet.
+- [enemy_layout struct EnemyVec](../include/enemy_layout.md#struct-enemyvec): No docblock yet.
+- [enemy_layout struct LinePlayer](../include/enemy_layout.md#struct-lineplayer): No docblock yet.
+- [enemy_layout struct DieGun](../include/enemy_layout.md#struct-diegun): No docblock yet.
+- [enemy_layout struct NavRoute](../include/enemy_layout.md#struct-navroute): No docblock yet.
+- [enemy_layout struct NLink](../include/enemy_layout.md#struct-nlink): No docblock yet.
+- [enemy_layout struct NPad](../include/enemy_layout.md#struct-npad): No docblock yet.
+- [enemy_layout struct ReactParms](../include/enemy_layout.md#struct-reactparms): No docblock yet.
+- [enemy_layout struct AttackRange](../include/enemy_layout.md#struct-attackrange): No docblock yet.
+- [enemy_layout struct EnemyTarget](../include/enemy_layout.md#struct-enemytarget): No docblock yet.
+- [enemy_layout struct PadExtra](../include/enemy_layout.md#struct-padextra): No docblock yet.
+- [enemy_layout struct LineTag](../include/enemy_layout.md#struct-linetag): No docblock yet.
+- [enemy_layout struct StandAttack](../include/enemy_layout.md#struct-standattack): No docblock yet.
+- [enemy_layout struct StandPhase](../include/enemy_layout.md#struct-standphase): No docblock yet.
+- [enemy_layout struct StandSnipers](../include/enemy_layout.md#struct-standsnipers): No docblock yet.
+- [enemy_layout struct StandNPC](../include/enemy_layout.md#struct-standnpc): No docblock yet.
 
 ## include/fflush_layout.h
 
@@ -260,6 +353,17 @@ Page: [findfp_layout](../include/findfp_layout.md)
 - [findfp_layout struct FindfpFILE](../include/findfp_layout.md#struct-findfpfile): No docblock yet.
 - [findfp_layout struct glue](../include/findfp_layout.md#struct-glue): No docblock yet.
 - [findfp_layout struct FindfpReent](../include/findfp_layout.md#struct-findfpreent): No docblock yet.
+
+## include/front_layout.h
+
+Page: [front_layout](../include/front_layout.md)
+
+- [front_layout struct GVDisp](../include/front_layout.md#struct-gvdisp): No docblock yet.
+- [front_layout struct FrontGameVar](../include/front_layout.md#struct-frontgamevar): No docblock yet.
+- [front_layout struct Box](../include/front_layout.md#struct-box): No docblock yet.
+- [front_layout struct PageDef](../include/front_layout.md#struct-pagedef): No docblock yet.
+- [front_layout struct Page](../include/front_layout.md#struct-page): No docblock yet.
+- [front_layout struct FrontDef](../include/front_layout.md#struct-frontdef): No docblock yet.
 
 ## include/front_mpg_layout.h
 
@@ -366,6 +470,55 @@ Page: [gun_layout](../include/gun_layout.md)
 - [gun_layout struct EffectMode](../include/gun_layout.md#struct-effectmode): No docblock yet.
 - [gun_layout struct GunMode](../include/gun_layout.md#struct-gunmode): No docblock yet.
 - [gun_layout struct GunInfo](../include/gun_layout.md#struct-guninfo): No docblock yet.
+- [gun_layout struct GunCombo](../include/gun_layout.md#struct-guncombo): No docblock yet.
+- [gun_layout struct AmmoInfo](../include/gun_layout.md#struct-ammoinfo): No docblock yet.
+- [gun_layout struct GcuProp](../include/gun_layout.md#struct-gcuprop): No docblock yet.
+- [gun_layout struct FuseSeg](../include/gun_layout.md#struct-fuseseg): No docblock yet.
+- [gun_layout struct FuseOb](../include/gun_layout.md#struct-fuseob): No docblock yet.
+- [gun_layout struct ReloadState](../include/gun_layout.md#struct-reloadstate): No docblock yet.
+- [gun_layout struct CaseHand](../include/gun_layout.md#struct-casehand): No docblock yet.
+- [gun_layout struct CaseFireState](../include/gun_layout.md#struct-casefirestate): No docblock yet.
+- [gun_layout struct CaseGun](../include/gun_layout.md#struct-casegun): No docblock yet.
+- [gun_layout struct ShotGun](../include/gun_layout.md#struct-shotgun): No docblock yet.
+- [gun_layout struct ShotState](../include/gun_layout.md#struct-shotstate): No docblock yet.
+- [gun_layout struct ShotVector](../include/gun_layout.md#struct-shotvector): No docblock yet.
+- [gun_layout struct FireMode](../include/gun_layout.md#struct-firemode): No docblock yet.
+- [gun_layout struct ChrShooter](../include/gun_layout.md#struct-chrshooter): No docblock yet.
+- [gun_layout struct ChrShotModel](../include/gun_layout.md#struct-chrshotmodel): No docblock yet.
+- [gun_layout struct ChrShotProp](../include/gun_layout.md#struct-chrshotprop): No docblock yet.
+- [gun_layout struct RemoteSegment](../include/gun_layout.md#struct-remotesegment): No docblock yet.
+- [gun_layout struct RemoteModel](../include/gun_layout.md#struct-remotemodel): No docblock yet.
+- [gun_layout struct RemotePlayer](../include/gun_layout.md#struct-remoteplayer): No docblock yet.
+- [gun_layout struct RemoteOwner](../include/gun_layout.md#struct-remoteowner): No docblock yet.
+- [gun_layout struct RemoteState](../include/gun_layout.md#struct-remotestate): No docblock yet.
+- [gun_layout struct RemoteProp](../include/gun_layout.md#struct-remoteprop): No docblock yet.
+- [gun_layout struct NtgShot](../include/gun_layout.md#struct-ntgshot): No docblock yet.
+- [gun_layout struct NtgModel](../include/gun_layout.md#struct-ntgmodel): No docblock yet.
+- [gun_layout struct NtgOb](../include/gun_layout.md#struct-ntgob): No docblock yet.
+- [gun_layout struct NtgChr](../include/gun_layout.md#struct-ntgchr): No docblock yet.
+- [gun_layout struct NtgProp](../include/gun_layout.md#struct-ntgprop): No docblock yet.
+- [gun_layout struct FireEffect](../include/gun_layout.md#struct-fireeffect): No docblock yet.
+- [gun_layout struct FireActor](../include/gun_layout.md#struct-fireactor): No docblock yet.
+- [gun_layout struct FireState](../include/gun_layout.md#struct-firestate): No docblock yet.
+- [gun_layout struct ResetGunSub](../include/gun_layout.md#struct-resetgunsub): No docblock yet.
+- [gun_layout struct ResetGun](../include/gun_layout.md#struct-resetgun): No docblock yet.
+- [gun_layout struct ResetGunOwner](../include/gun_layout.md#struct-resetgunowner): No docblock yet.
+- [gun_layout struct PartsState](../include/gun_layout.md#struct-partsstate): No docblock yet.
+- [gun_layout struct PartsMode](../include/gun_layout.md#struct-partsmode): No docblock yet.
+- [gun_layout struct PartsInfo](../include/gun_layout.md#struct-partsinfo): No docblock yet.
+- [gun_layout struct FuseGun](../include/gun_layout.md#struct-fusegun): No docblock yet.
+- [gun_layout struct FusePlayer](../include/gun_layout.md#struct-fuseplayer): No docblock yet.
+- [gun_layout struct GcuHand](../include/gun_layout.md#struct-gcuhand): No docblock yet.
+- [gun_layout struct GcuSub](../include/gun_layout.md#struct-gcusub): No docblock yet.
+- [gun_layout struct GcuObj](../include/gun_layout.md#struct-gcuobj): No docblock yet.
+- [gun_layout struct GcuPos](../include/gun_layout.md#struct-gcupos): No docblock yet.
+- [gun_layout struct GcuChr](../include/gun_layout.md#struct-gcuchr): No docblock yet.
+- [gun_layout struct GcuOwner](../include/gun_layout.md#struct-gcuowner): No docblock yet.
+- [gun_layout struct GcuGun](../include/gun_layout.md#struct-gcugun): No docblock yet.
+- [gun_layout struct CpgOb](../include/gun_layout.md#struct-cpgob): No docblock yet.
+- [gun_layout struct CpgPlayer](../include/gun_layout.md#struct-cpgplayer): No docblock yet.
+- [gun_layout struct CpgInfo](../include/gun_layout.md#struct-cpginfo): No docblock yet.
+- [gun_layout struct TickPlayer](../include/gun_layout.md#struct-tickplayer): No docblock yet.
 
 ## include/hud_layout.h
 
@@ -388,11 +541,19 @@ Page: [hud_layout](../include/hud_layout.md)
 - [hud_layout struct RadarChr](../include/hud_layout.md#struct-radarchr): No docblock yet.
 - [hud_layout struct HudEscort](../include/hud_layout.md#struct-hudescort): No docblock yet.
 
+## include/image_layout.h
+
+Page: [image_layout](../include/image_layout.md)
+
+- [image_layout struct RGBHeader](../include/image_layout.md#struct-rgbheader): No docblock yet.
+- [image_layout struct Image](../include/image_layout.md#struct-image): No docblock yet.
+
 ## include/imageproc_layout.h
 
 Page: [imageproc_layout](../include/imageproc_layout.md)
 
 - [imageproc_layout struct DmaTag](../include/imageproc_layout.md#struct-dmatag): No docblock yet.
+- [imageproc_layout struct Window](../include/imageproc_layout.md#struct-window): No docblock yet.
 
 ## include/impure_layout.h
 
@@ -445,7 +606,7 @@ Page: [libdma_layout](../include/libdma_layout.md)
 Page: [loading_layout](../include/loading_layout.md)
 
 - [loading_layout struct LoadingDemoStart](../include/loading_layout.md#struct-loadingdemostart): No docblock yet.
-- [loading_layout struct PlayerView](../include/loading_layout.md#struct-playerview): No docblock yet.
+- [loading_layout struct LoadingPlayer](../include/loading_layout.md#struct-loadingplayer): No docblock yet.
 - [loading_layout struct Window](../include/loading_layout.md#struct-window): No docblock yet.
 - [loading_layout struct TexName](../include/loading_layout.md#struct-texname): No docblock yet.
 - [loading_layout struct MenuFont](../include/loading_layout.md#struct-menufont): No docblock yet.
@@ -520,6 +681,15 @@ Page: [menus_layout](../include/menus_layout.md)
 - [menus_layout struct MenusMenu](../include/menus_layout.md#struct-menusmenu): No docblock yet.
 - [menus_layout struct MenusMenuFont](../include/menus_layout.md#struct-menusmenufont): No docblock yet.
 - [menus_layout struct MenusWindow](../include/menus_layout.md#struct-menuswindow): No docblock yet.
+- [menus_layout struct MenusBox](../include/menus_layout.md#struct-menusbox): No docblock yet.
+- [menus_layout struct MenusPage](../include/menus_layout.md#struct-menuspage): No docblock yet.
+- [menus_layout struct MenusFrontDef](../include/menus_layout.md#struct-menusfrontdef): No docblock yet.
+
+## include/misc_layout.h
+
+Page: [misc_layout](../include/misc_layout.md)
+
+- [misc_layout struct SortItem](../include/misc_layout.md#struct-sortitem): No docblock yet.
 
 ## include/mm_dialogs_layout.h
 
@@ -529,6 +699,28 @@ Page: [mm_dialogs_layout](../include/mm_dialogs_layout.md)
 - [mm_dialogs_layout struct MmPadIcon](../include/mm_dialogs_layout.md#struct-mmpadicon): No docblock yet.
 - [mm_dialogs_layout struct ZoomProp](../include/mm_dialogs_layout.md#struct-zoomprop): No docblock yet.
 - [mm_dialogs_layout struct ZoomPlayer](../include/mm_dialogs_layout.md#struct-zoomplayer): No docblock yet.
+- [mm_dialogs_layout enum CursorType](../include/mm_dialogs_layout.md#enum-cursortype): No docblock yet.
+- [mm_dialogs_layout struct CursorPos](../include/mm_dialogs_layout.md#struct-cursorpos): No docblock yet.
+- [mm_dialogs_layout struct Tile](../include/mm_dialogs_layout.md#struct-tile): No docblock yet.
+- [mm_dialogs_layout struct MmPalette](../include/mm_dialogs_layout.md#struct-mmpalette): No docblock yet.
+- [mm_dialogs_layout struct NtInfo](../include/mm_dialogs_layout.md#struct-ntinfo): No docblock yet.
+- [mm_dialogs_layout struct NtBox](../include/mm_dialogs_layout.md#struct-ntbox): No docblock yet.
+- [mm_dialogs_layout struct NtFont](../include/mm_dialogs_layout.md#struct-ntfont): No docblock yet.
+- [mm_dialogs_layout struct NtWindow](../include/mm_dialogs_layout.md#struct-ntwindow): No docblock yet.
+- [mm_dialogs_layout struct CursorBox](../include/mm_dialogs_layout.md#struct-cursorbox): No docblock yet.
+- [mm_dialogs_layout struct PadInfo](../include/mm_dialogs_layout.md#struct-padinfo): No docblock yet.
+- [mm_dialogs_layout struct ZtPropDef](../include/mm_dialogs_layout.md#struct-ztpropdef): No docblock yet.
+- [mm_dialogs_layout struct ZtPreload](../include/mm_dialogs_layout.md#struct-ztpreload): No docblock yet.
+- [mm_dialogs_layout struct SpiItem](../include/mm_dialogs_layout.md#struct-spiitem): No docblock yet.
+- [mm_dialogs_layout struct GuiVtx](../include/mm_dialogs_layout.md#struct-guivtx): No docblock yet.
+- [mm_dialogs_layout struct ColourPage](../include/mm_dialogs_layout.md#struct-colourpage): No docblock yet.
+- [mm_dialogs_layout struct ColourBox](../include/mm_dialogs_layout.md#struct-colourbox): No docblock yet.
+- [mm_dialogs_layout struct Brick](../include/mm_dialogs_layout.md#struct-brick): No docblock yet.
+- [mm_dialogs_layout struct LightType](../include/mm_dialogs_layout.md#struct-lighttype): No docblock yet.
+- [mm_dialogs_layout struct ZtItemDef](../include/mm_dialogs_layout.md#struct-ztitemdef): No docblock yet.
+- [mm_dialogs_layout struct StartLabel](../include/mm_dialogs_layout.md#struct-startlabel): No docblock yet.
+- [mm_dialogs_layout struct ZPI](../include/mm_dialogs_layout.md#struct-zpi): No docblock yet.
+- [mm_dialogs_layout struct ZtObj](../include/mm_dialogs_layout.md#struct-ztobj): No docblock yet.
 
 ## include/mm_draw_layout.h
 
@@ -540,6 +732,10 @@ Page: [mm_draw_layout](../include/mm_draw_layout.md)
 - [mm_draw_layout struct Item](../include/mm_draw_layout.md#struct-item): No docblock yet.
 - [mm_draw_layout struct FbObj](../include/mm_draw_layout.md#struct-fbobj): No docblock yet.
 - [mm_draw_layout struct MmLightInfo](../include/mm_draw_layout.md#struct-mmlightinfo): No docblock yet.
+- [mm_draw_layout struct MmWindow](../include/mm_draw_layout.md#struct-mmwindow): No docblock yet.
+- [mm_draw_layout struct TilePad](../include/mm_draw_layout.md#struct-tilepad): No docblock yet.
+- [mm_draw_layout struct PadBlock](../include/mm_draw_layout.md#struct-padblock): No docblock yet.
+- [mm_draw_layout struct LightType](../include/mm_draw_layout.md#struct-lighttype): No docblock yet.
 
 ## include/mm_files.h
 
@@ -558,6 +754,15 @@ Page: [mm_main_layout](../include/mm_main_layout.md)
 - [mm_main_layout struct MmObj](../include/mm_main_layout.md#struct-mmobj): No docblock yet.
 - [mm_main_layout struct MmTileLight](../include/mm_main_layout.md#struct-mmtilelight): No docblock yet.
 - [mm_main_layout struct MmMainFront](../include/mm_main_layout.md#struct-mmmainfront): No docblock yet.
+- [mm_main_layout struct MmLassoFront](../include/mm_main_layout.md#struct-mmlassofront): No docblock yet.
+- [mm_main_layout struct MmMargins](../include/mm_main_layout.md#struct-mmmargins): No docblock yet.
+- [mm_main_layout struct MmItemN](../include/mm_main_layout.md#struct-mmitemn): No docblock yet.
+- [mm_main_layout struct TilePad](../include/mm_main_layout.md#struct-tilepad): No docblock yet.
+- [mm_main_layout struct PadBlock](../include/mm_main_layout.md#struct-padblock): No docblock yet.
+- [mm_main_layout struct MapChunk](../include/mm_main_layout.md#struct-mapchunk): No docblock yet.
+- [mm_main_layout struct MapHeader](../include/mm_main_layout.md#struct-mapheader): No docblock yet.
+- [mm_main_layout struct MapTile](../include/mm_main_layout.md#struct-maptile): No docblock yet.
+- [mm_main_layout struct MapItem](../include/mm_main_layout.md#struct-mapitem): No docblock yet.
 
 ## include/mm_menus_layout.h
 
@@ -572,6 +777,22 @@ Page: [mm_menus_layout](../include/mm_menus_layout.md)
 - [mm_menus_layout struct TextBox](../include/mm_menus_layout.md#struct-textbox): No docblock yet.
 - [mm_menus_layout struct MenuChoice](../include/mm_menus_layout.md#struct-menuchoice): No docblock yet.
 - [mm_menus_layout struct MenuValue](../include/mm_menus_layout.md#struct-menuvalue): No docblock yet.
+- [mm_menus_layout struct FrontBox](../include/mm_menus_layout.md#struct-frontbox): No docblock yet.
+- [mm_menus_layout struct MenuBox](../include/mm_menus_layout.md#struct-menubox): No docblock yet.
+- [mm_menus_layout struct GvVal](../include/mm_menus_layout.md#struct-gvval): No docblock yet.
+- [mm_menus_layout struct IBx](../include/mm_menus_layout.md#struct-ibx): No docblock yet.
+- [mm_menus_layout struct IIt](../include/mm_menus_layout.md#struct-iit): No docblock yet.
+- [mm_menus_layout struct IPt](../include/mm_menus_layout.md#struct-ipt): No docblock yet.
+- [mm_menus_layout struct MenuList](../include/mm_menus_layout.md#struct-menulist): No docblock yet.
+- [mm_menus_layout struct MenuLayout](../include/mm_menus_layout.md#struct-menulayout): No docblock yet.
+- [mm_menus_layout struct MmStr12](../include/mm_menus_layout.md#struct-mmstr12): No docblock yet.
+- [mm_menus_layout struct MapFileMenu](../include/mm_menus_layout.md#struct-mapfilemenu): No docblock yet.
+- [mm_menus_layout struct FileBox](../include/mm_menus_layout.md#struct-filebox): No docblock yet.
+- [mm_menus_layout struct PadObject](../include/mm_menus_layout.md#struct-padobject): No docblock yet.
+- [mm_menus_layout struct PadItem](../include/mm_menus_layout.md#struct-paditem): No docblock yet.
+- [mm_menus_layout struct PadInfo](../include/mm_menus_layout.md#struct-padinfo): No docblock yet.
+- [mm_menus_layout struct ItemDef](../include/mm_menus_layout.md#struct-itemdef): No docblock yet.
+- [mm_menus_layout struct MapResetParms](../include/mm_menus_layout.md#struct-mapresetparms): No docblock yet.
 
 ## include/mm_objs_layout.h
 
@@ -579,6 +800,29 @@ Page: [mm_objs_layout](../include/mm_objs_layout.md)
 
 - [mm_objs_layout struct TileDef](../include/mm_objs_layout.md#struct-tiledef): No docblock yet.
 - [mm_objs_layout struct ItemDef](../include/mm_objs_layout.md#struct-itemdef): No docblock yet.
+- [mm_objs_layout struct MMItem](../include/mm_objs_layout.md#struct-mmitem): No docblock yet.
+- [mm_objs_layout struct MMObj](../include/mm_objs_layout.md#struct-mmobj): No docblock yet.
+
+## include/mm_tiles_layout.h
+
+Page: [mm_tiles_layout](../include/mm_tiles_layout.md)
+
+- [mm_tiles_layout struct TileDoor](../include/mm_tiles_layout.md#struct-tiledoor): No docblock yet.
+- [mm_tiles_layout struct Tile](../include/mm_tiles_layout.md#struct-tile): No docblock yet.
+
+## include/mmfile_layout.h
+
+Page: [mmfile_layout](../include/mmfile_layout.md)
+
+- [mmfile_layout struct BuiltinMap](../include/mmfile_layout.md#struct-builtinmap): No docblock yet.
+- [mmfile_layout struct MapDirEntry](../include/mmfile_layout.md#struct-mapdirentry): No docblock yet.
+- [mmfile_layout struct MapDir](../include/mmfile_layout.md#struct-mapdir): No docblock yet.
+- [mmfile_layout struct MapHeader](../include/mmfile_layout.md#struct-mapheader): No docblock yet.
+- [mmfile_layout struct MapFile](../include/mmfile_layout.md#struct-mapfile): No docblock yet.
+- [mmfile_layout struct MapChunk](../include/mmfile_layout.md#struct-mapchunk): No docblock yet.
+- [mmfile_layout struct MapFileObject](../include/mmfile_layout.md#struct-mapfileobject): No docblock yet.
+- [mmfile_layout struct MapFileItem](../include/mmfile_layout.md#struct-mapfileitem): No docblock yet.
+- [mmfile_layout struct Preload](../include/mmfile_layout.md#struct-preload): No docblock yet.
 
 ## include/move_layout.h
 
@@ -588,6 +832,8 @@ Page: [move_layout](../include/move_layout.md)
 - [move_layout struct BgRoom](../include/move_layout.md#struct-bgroom): No docblock yet.
 - [move_layout struct SlideChr](../include/move_layout.md#struct-slidechr): No docblock yet.
 - [move_layout struct MoveTag](../include/move_layout.md#struct-movetag): No docblock yet.
+- [move_layout struct FloorVert](../include/move_layout.md#struct-floorvert): No docblock yet.
+- [move_layout struct Floor](../include/move_layout.md#struct-floor): No docblock yet.
 
 ## include/mprec.h
 
@@ -628,6 +874,47 @@ Page: [ob_layout](../include/ob_layout.md)
 - [ob_layout struct ObHand](../include/ob_layout.md#struct-obhand): No docblock yet.
 - [ob_layout struct ObPlayer](../include/ob_layout.md#struct-obplayer): No docblock yet.
 - [ob_layout struct ObBullet](../include/ob_layout.md#struct-obbullet): No docblock yet.
+- [ob_layout struct ObModel](../include/ob_layout.md#struct-obmodel): No docblock yet.
+- [ob_layout struct ObInst](../include/ob_layout.md#struct-obinst): No docblock yet.
+- [ob_layout struct Light](../include/ob_layout.md#struct-light): No docblock yet.
+- [ob_layout struct LightTest](../include/ob_layout.md#struct-lighttest): No docblock yet.
+- [ob_layout struct Lighting](../include/ob_layout.md#struct-lighting): No docblock yet.
+- [ob_layout struct LitInst](../include/ob_layout.md#struct-litinst): No docblock yet.
+- [ob_layout struct LightSource](../include/ob_layout.md#struct-lightsource): No docblock yet.
+- [ob_layout struct LightInstance](../include/ob_layout.md#struct-lightinstance): No docblock yet.
+- [ob_layout struct ObChunkRange](../include/ob_layout.md#struct-obchunkrange): No docblock yet.
+- [ob_layout struct ObBounds](../include/ob_layout.md#struct-obbounds): No docblock yet.
+- [ob_layout struct ObPolygon](../include/ob_layout.md#struct-obpolygon): No docblock yet.
+- [ob_layout struct ObChunkBounds](../include/ob_layout.md#struct-obchunkbounds): No docblock yet.
+- [ob_layout struct ObMerge](../include/ob_layout.md#struct-obmerge): No docblock yet.
+- [ob_layout struct RlPart](../include/ob_layout.md#struct-rlpart): No docblock yet.
+- [ob_layout struct ObDmaGeometry](../include/ob_layout.md#struct-obdmageometry): No docblock yet.
+- [ob_layout struct ObVifChunk](../include/ob_layout.md#struct-obvifchunk): No docblock yet.
+- [ob_layout struct ObVifPart](../include/ob_layout.md#struct-obvifpart): No docblock yet.
+- [ob_layout struct ObDmaTag](../include/ob_layout.md#struct-obdmatag): No docblock yet.
+- [ob_layout struct ObTexture](../include/ob_layout.md#struct-obtexture): No docblock yet.
+- [ob_layout struct ObTextureBuffer](../include/ob_layout.md#struct-obtexturebuffer): No docblock yet.
+- [ob_layout struct ObDmaEntry](../include/ob_layout.md#struct-obdmaentry): No docblock yet.
+- [ob_layout struct ObDmaPart](../include/ob_layout.md#struct-obdmapart): No docblock yet.
+- [ob_layout struct ObDoubleBuffer](../include/ob_layout.md#struct-obdoublebuffer): No docblock yet.
+- [ob_layout struct PsTexEntry](../include/ob_layout.md#struct-pstexentry): No docblock yet.
+- [ob_layout struct PsPart](../include/ob_layout.md#struct-pspart): No docblock yet.
+- [ob_layout struct ObBones](../include/ob_layout.md#struct-obbones): No docblock yet.
+- [ob_layout struct ObSkeleton](../include/ob_layout.md#struct-obskeleton): No docblock yet.
+- [ob_layout struct ObSkeletalModel](../include/ob_layout.md#struct-obskeletalmodel): No docblock yet.
+- [ob_layout struct ObSkeletonInstance](../include/ob_layout.md#struct-obskeletoninstance): No docblock yet.
+- [ob_layout struct ObInstAnim](../include/ob_layout.md#struct-obinstanim): No docblock yet.
+- [ob_layout struct OgModel](../include/ob_layout.md#struct-ogmodel): No docblock yet.
+- [ob_layout struct ObMatrix](../include/ob_layout.md#struct-obmatrix): No docblock yet.
+- [ob_layout struct ObMatrixAlignment](../include/ob_layout.md#struct-obmatrixalignment): No docblock yet.
+- [ob_layout struct Pose](../include/ob_layout.md#struct-pose): No docblock yet.
+- [ob_layout struct Rig](../include/ob_layout.md#struct-rig): No docblock yet.
+- [ob_layout struct Animation](../include/ob_layout.md#struct-animation): No docblock yet.
+- [ob_layout struct ThEntry](../include/ob_layout.md#struct-thentry): No docblock yet.
+- [ob_layout struct ThGeom](../include/ob_layout.md#struct-thgeom): No docblock yet.
+- [ob_layout struct ThPart](../include/ob_layout.md#struct-thpart): No docblock yet.
+- [ob_layout struct ObLineOwner](../include/ob_layout.md#struct-oblineowner): No docblock yet.
+- [ob_layout struct ObLineInst](../include/ob_layout.md#struct-oblineinst): No docblock yet.
 
 ## include/pad_layout.h
 
@@ -636,6 +923,7 @@ Page: [pad_layout](../include/pad_layout.md)
 - [pad_layout struct PadGameParms](../include/pad_layout.md#struct-padgameparms): No docblock yet.
 - [pad_layout struct PadPlayer](../include/pad_layout.md#struct-padplayer): No docblock yet.
 - [pad_layout struct PadPreload](../include/pad_layout.md#struct-padpreload): No docblock yet.
+- [pad_layout struct PadTile](../include/pad_layout.md#struct-padtile): No docblock yet.
 
 ## include/particle_layout.h
 
@@ -661,6 +949,15 @@ Page: [particle_layout](../include/particle_layout.md)
 - [particle_layout struct BurstInfo](../include/particle_layout.md#struct-burstinfo): No docblock yet.
 - [particle_layout struct StreamGroup](../include/particle_layout.md#struct-streamgroup): No docblock yet.
 - [particle_layout struct TickGroup](../include/particle_layout.md#struct-tickgroup): No docblock yet.
+- [particle_layout struct ParticleTex](../include/particle_layout.md#struct-particletex): No docblock yet.
+- [particle_layout struct PTypeInfo](../include/particle_layout.md#struct-ptypeinfo): No docblock yet.
+- [particle_layout struct ExplosionDef](../include/particle_layout.md#struct-explosiondef): No docblock yet.
+- [particle_layout struct GlassData](../include/particle_layout.md#struct-glassdata): No docblock yet.
+- [particle_layout struct GlassQuads](../include/particle_layout.md#struct-glassquads): No docblock yet.
+- [particle_layout struct DmaTag](../include/particle_layout.md#struct-dmatag): No docblock yet.
+- [particle_layout struct ManualGroup](../include/particle_layout.md#struct-manualgroup): No docblock yet.
+- [particle_layout struct GlassTexture](../include/particle_layout.md#struct-glasstexture): No docblock yet.
+- [particle_layout struct ParticlePlayer](../include/particle_layout.md#struct-particleplayer): No docblock yet.
 
 ## include/player_layout.h
 
@@ -714,6 +1011,18 @@ Page: [player_layout](../include/player_layout.md)
 - [player_layout struct AnimPlayer](../include/player_layout.md#struct-animplayer): No docblock yet.
 - [player_layout struct DbgChr](../include/player_layout.md#struct-dbgchr): No docblock yet.
 - [player_layout struct DbgPlayer](../include/player_layout.md#struct-dbgplayer): No docblock yet.
+- [player_layout struct PlayerWin](../include/player_layout.md#struct-playerwin): No docblock yet.
+- [player_layout struct StartRef](../include/player_layout.md#struct-startref): No docblock yet.
+- [player_layout struct StartLevel](../include/player_layout.md#struct-startlevel): No docblock yet.
+- [player_layout struct StartPad](../include/player_layout.md#struct-startpad): No docblock yet.
+- [player_layout struct RestartParms](../include/player_layout.md#struct-restartparms): No docblock yet.
+- [player_layout struct RestartHud](../include/player_layout.md#struct-restarthud): No docblock yet.
+
+## include/preload_layout.h
+
+Page: [preload_layout](../include/preload_layout.md)
+
+- [preload_layout struct Preload](../include/preload_layout.md#struct-preload): No docblock yet.
 
 ## include/printf_layout.h
 
@@ -790,6 +1099,30 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct PdChallengeSetup](../include/prop_layout.md#struct-pdchallengesetup): No docblock yet.
 - [prop_layout struct PdChrDef](../include/prop_layout.md#struct-pdchrdef): No docblock yet.
 - [prop_layout struct PdHud](../include/prop_layout.md#struct-pdhud): No docblock yet.
+- [prop_layout struct PropOverride](../include/prop_layout.md#struct-propoverride): No docblock yet.
+- [prop_layout struct WallMem](../include/prop_layout.md#struct-wallmem): No docblock yet.
+- [prop_layout struct PropOrigBounds](../include/prop_layout.md#struct-proporigbounds): No docblock yet.
+- [prop_layout struct PropFloor](../include/prop_layout.md#struct-propfloor): No docblock yet.
+- [prop_layout struct RTRemote](../include/prop_layout.md#struct-rtremote): No docblock yet.
+- [prop_layout struct DropTeamNames](../include/prop_layout.md#struct-dropteamnames): No docblock yet.
+- [prop_layout struct DropTeamText](../include/prop_layout.md#struct-dropteamtext): No docblock yet.
+- [prop_layout struct HeadMtx](../include/prop_layout.md#struct-headmtx): No docblock yet.
+- [prop_layout struct HeadTickData](../include/prop_layout.md#struct-headtickdata): No docblock yet.
+- [prop_layout struct DropPadProp](../include/prop_layout.md#struct-droppadprop): No docblock yet.
+- [prop_layout struct PropWindow](../include/prop_layout.md#struct-propwindow): No docblock yet.
+- [prop_layout struct PdTeam](../include/prop_layout.md#struct-pdteam): No docblock yet.
+- [prop_layout struct PickupPad](../include/prop_layout.md#struct-pickuppad): No docblock yet.
+- [prop_layout struct DmaTag](../include/prop_layout.md#struct-dmatag): No docblock yet.
+- [prop_layout struct TexBufEntry](../include/prop_layout.md#struct-texbufentry): No docblock yet.
+- [prop_layout struct TexBuf](../include/prop_layout.md#struct-texbuf): No docblock yet.
+- [prop_layout struct NewPickupData](../include/prop_layout.md#struct-newpickupdata): No docblock yet.
+- [prop_layout struct CorpseMtx](../include/prop_layout.md#struct-corpsemtx): No docblock yet.
+- [prop_layout struct CorpseOb](../include/prop_layout.md#struct-corpseob): No docblock yet.
+- [prop_layout struct CorpseData](../include/prop_layout.md#struct-corpsedata): No docblock yet.
+- [prop_layout struct PropPickupData](../include/prop_layout.md#struct-proppickupdata): No docblock yet.
+- [prop_layout struct AnimOb](../include/prop_layout.md#struct-animob): No docblock yet.
+- [prop_layout struct AnimPlayer](../include/prop_layout.md#struct-animplayer): No docblock yet.
+- [prop_layout struct AimDirectionRef](../include/prop_layout.md#struct-aimdirectionref): No docblock yet.
 
 ## include/propsetup_layout.h
 
@@ -819,6 +1152,11 @@ Page: [roomlight_layout](../include/roomlight_layout.md)
 - [roomlight_layout struct RoomProp](../include/roomlight_layout.md#struct-roomprop): No docblock yet.
 - [roomlight_layout struct LightBuffer](../include/roomlight_layout.md#struct-lightbuffer): No docblock yet.
 - [roomlight_layout struct LightInstance](../include/roomlight_layout.md#struct-lightinstance): No docblock yet.
+- [roomlight_layout struct RoomLight](../include/roomlight_layout.md#struct-roomlight): No docblock yet.
+- [roomlight_layout struct RoomLightInitial](../include/roomlight_layout.md#struct-roomlightinitial): No docblock yet.
+- [roomlight_layout struct Override](../include/roomlight_layout.md#struct-override): No docblock yet.
+- [roomlight_layout struct LightPart](../include/roomlight_layout.md#struct-lightpart): No docblock yet.
+- [roomlight_layout struct RoomLightData](../include/roomlight_layout.md#struct-roomlightdata): No docblock yet.
 
 ## include/signon_layout.h
 
@@ -827,6 +1165,8 @@ Page: [signon_layout](../include/signon_layout.md)
 - [signon_layout struct SignonGameParms](../include/signon_layout.md#struct-signongameparms): No docblock yet.
 - [signon_layout struct StatsRow](../include/signon_layout.md#struct-statsrow): No docblock yet.
 - [signon_layout struct NewStats](../include/signon_layout.md#struct-newstats): No docblock yet.
+- [signon_layout struct PlayerPrefs](../include/signon_layout.md#struct-playerprefs): No docblock yet.
+- [signon_layout struct Signon](../include/signon_layout.md#struct-signon): No docblock yet.
 
 ## include/sound_layout.h
 
@@ -859,6 +1199,9 @@ Page: [special_layout](../include/special_layout.md)
 - [special_layout struct HologramChr](../include/special_layout.md#struct-hologramchr): No docblock yet.
 - [special_layout struct LiftData](../include/special_layout.md#struct-liftdata): No docblock yet.
 - [special_layout struct PlanetSpawnData](../include/special_layout.md#struct-planetspawndata): No docblock yet.
+- [special_layout struct WaterParameters](../include/special_layout.md#struct-waterparameters): No docblock yet.
+- [special_layout struct WaterTextureInfo](../include/special_layout.md#struct-watertextureinfo): No docblock yet.
+- [special_layout struct SwingVector](../include/special_layout.md#struct-swingvector): No docblock yet.
 
 ## include/specialfx_layout.h
 
@@ -867,6 +1210,15 @@ Page: [specialfx_layout](../include/specialfx_layout.md)
 - [specialfx_layout struct SpecialFxProp](../include/specialfx_layout.md#struct-specialfxprop): No docblock yet.
 - [specialfx_layout struct SpecialFxTexture](../include/specialfx_layout.md#struct-specialfxtexture): No docblock yet.
 - [specialfx_layout struct FxManual](../include/specialfx_layout.md#struct-fxmanual): No docblock yet.
+- [specialfx_layout struct SpecialFxGroup](../include/specialfx_layout.md#struct-specialfxgroup): No docblock yet.
+- [specialfx_layout struct SpawnFxGroup](../include/specialfx_layout.md#struct-spawnfxgroup): No docblock yet.
+- [specialfx_layout struct SpecialFxVector](../include/specialfx_layout.md#struct-specialfxvector): No docblock yet.
+- [specialfx_layout struct FxTag](../include/specialfx_layout.md#struct-fxtag): No docblock yet.
+- [specialfx_layout struct FxTexture](../include/specialfx_layout.md#struct-fxtexture): No docblock yet.
+- [specialfx_layout struct FxBuffer](../include/specialfx_layout.md#struct-fxbuffer): No docblock yet.
+- [specialfx_layout struct SpecialFxPlayer](../include/specialfx_layout.md#struct-specialfxplayer): No docblock yet.
+- [specialfx_layout struct SpawnChr](../include/specialfx_layout.md#struct-spawnchr): No docblock yet.
+- [specialfx_layout struct SpecialfxGameParms](../include/specialfx_layout.md#struct-specialfxgameparms): No docblock yet.
 
 ## include/sprintf_layout.h
 
@@ -887,6 +1239,10 @@ Page: [starfield_layout](../include/starfield_layout.md)
 - [starfield_layout struct StarTexture](../include/starfield_layout.md#struct-startexture): No docblock yet.
 - [starfield_layout struct Fire](../include/starfield_layout.md#struct-fire): No docblock yet.
 - [starfield_layout struct StarPlayer](../include/starfield_layout.md#struct-starplayer): No docblock yet.
+- [starfield_layout struct Star](../include/starfield_layout.md#struct-star): No docblock yet.
+- [starfield_layout struct DmaTag](../include/starfield_layout.md#struct-dmatag): No docblock yet.
+- [starfield_layout struct StarWindow](../include/starfield_layout.md#struct-starwindow): No docblock yet.
+- [starfield_layout struct StarOrigin](../include/starfield_layout.md#struct-starorigin): No docblock yet.
 
 ## include/stats_layout.h
 
@@ -910,6 +1266,12 @@ Page: [textbox_layout](../include/textbox_layout.md)
 - [textbox_layout struct TextboxFrontState](../include/textbox_layout.md#struct-textboxfrontstate): No docblock yet.
 - [textbox_layout struct EditFont](../include/textbox_layout.md#struct-editfont): No docblock yet.
 
+## include/thread.h
+
+Page: [thread](../include/thread.md)
+
+- [thread struct thread_status](../include/thread.md#struct-thread_status): No docblock yet.
+
 ## include/timers_layout.h
 
 Page: [timers_layout](../include/timers_layout.md)
@@ -928,6 +1290,8 @@ Page: [unlock_layout](../include/unlock_layout.md)
 
 - [unlock_layout struct ChallengeStat](../include/unlock_layout.md#struct-challengestat): No docblock yet.
 - [unlock_layout struct SaveData](../include/unlock_layout.md#struct-savedata): No docblock yet.
+- [unlock_layout struct UnlockDef](../include/unlock_layout.md#struct-unlockdef): No docblock yet.
+- [unlock_layout struct UnlockSet](../include/unlock_layout.md#struct-unlockset): No docblock yet.
 
 ## include/vfprintf_layout.h
 
@@ -942,6 +1306,12 @@ Page: [vsprintf_layout](../include/vsprintf_layout.md)
 
 - [vsprintf_layout struct VsprintfFILE](../include/vsprintf_layout.md#struct-vsprintffile): No docblock yet.
 
+## include/weather_layout.h
+
+Page: [weather_layout](../include/weather_layout.md)
+
+- [weather_layout struct Weather](../include/weather_layout.md#struct-weather): No docblock yet.
+
 ## include/wsetup_layout.h
 
 Page: [wsetup_layout](../include/wsetup_layout.md)
@@ -953,9 +1323,19 @@ Page: [wsetup_layout](../include/wsetup_layout.md)
 Page: [zbtest_layout](../include/zbtest_layout.md)
 
 - [zbtest_layout struct TorchProp](../include/zbtest_layout.md#struct-torchprop): No docblock yet.
+- [zbtest_layout struct ZBPoint](../include/zbtest_layout.md#struct-zbpoint): No docblock yet.
+- [zbtest_layout struct Glow](../include/zbtest_layout.md#struct-glow): No docblock yet.
+- [zbtest_layout struct FlareFx](../include/zbtest_layout.md#struct-flarefx): No docblock yet.
+- [zbtest_layout struct Torch](../include/zbtest_layout.md#struct-torch): No docblock yet.
+- [zbtest_layout struct ImagePacket](../include/zbtest_layout.md#struct-imagepacket): No docblock yet.
+- [zbtest_layout struct FlareData](../include/zbtest_layout.md#struct-flaredata): No docblock yet.
+- [zbtest_layout struct GlowTexInfo](../include/zbtest_layout.md#struct-glowtexinfo): No docblock yet.
+- [zbtest_layout struct GlowTexBuffer](../include/zbtest_layout.md#struct-glowtexbuffer): No docblock yet.
 
 ## include/zoombox_layout.h
 
 Page: [zoombox_layout](../include/zoombox_layout.md)
 
+- [zoombox_layout struct Rect](../include/zoombox_layout.md#struct-rect): No docblock yet.
+- [zoombox_layout struct ZoomboxState](../include/zoombox_layout.md#struct-zoomboxstate): No docblock yet.
 - [zoombox_layout struct ZoomboxTexName](../include/zoombox_layout.md#struct-zoomboxtexname): No docblock yet.

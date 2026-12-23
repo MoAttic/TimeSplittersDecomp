@@ -16,6 +16,38 @@ struct EmTex
 
 No docblock yet.
 
+### struct TexSize
+
+```c
+struct TexSize
+```
+
+No docblock yet.
+
+### struct TexPage
+
+```c
+struct TexPage
+```
+
+No docblock yet.
+
+### struct TexBuf
+
+```c
+struct TexBuf
+```
+
+No docblock yet.
+
+### struct EmImage
+
+```c
+struct EmImage
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

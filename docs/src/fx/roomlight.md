@@ -8,37 +8,7 @@ Source: `src/fx/roomlight.c`
 
 ## Data
 
-### struct RoomLight
-
-```c
-struct RoomLight
-```
-
-No docblock yet.
-
-### struct RoomLightInitial
-
-```c
-struct RoomLightInitial
-```
-
-No docblock yet.
-
-### struct Override
-
-```c
-struct Override
-```
-
-No docblock yet.
-
-### struct LightPart
-
-```c
-struct LightPart
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

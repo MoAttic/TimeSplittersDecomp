@@ -112,6 +112,158 @@ struct SpawnSetup
 
 No docblock yet.
 
+### struct EnemyBase
+
+```c
+struct EnemyBase
+```
+
+No docblock yet.
+
+### struct EnemySpawn
+
+```c
+struct EnemySpawn
+```
+
+No docblock yet.
+
+### struct ResetChr
+
+```c
+struct ResetChr
+```
+
+No docblock yet.
+
+### struct EpGameParms
+
+```c
+struct EpGameParms
+```
+
+No docblock yet.
+
+### struct EnemyVec
+
+```c
+struct EnemyVec
+```
+
+No docblock yet.
+
+### struct LinePlayer
+
+```c
+struct LinePlayer
+```
+
+No docblock yet.
+
+### struct DieGun
+
+```c
+struct DieGun
+```
+
+No docblock yet.
+
+### struct NavRoute
+
+```c
+struct NavRoute
+```
+
+No docblock yet.
+
+### struct NLink
+
+```c
+struct NLink
+```
+
+No docblock yet.
+
+### struct NPad
+
+```c
+struct NPad
+```
+
+No docblock yet.
+
+### struct ReactParms
+
+```c
+struct ReactParms
+```
+
+No docblock yet.
+
+### struct AttackRange
+
+```c
+struct AttackRange
+```
+
+No docblock yet.
+
+### struct EnemyTarget
+
+```c
+struct EnemyTarget
+```
+
+No docblock yet.
+
+### struct PadExtra
+
+```c
+struct PadExtra
+```
+
+No docblock yet.
+
+### struct LineTag
+
+```c
+struct LineTag
+```
+
+No docblock yet.
+
+### struct StandAttack
+
+```c
+struct StandAttack
+```
+
+No docblock yet.
+
+### struct StandPhase
+
+```c
+struct StandPhase
+```
+
+No docblock yet.
+
+### struct StandSnipers
+
+```c
+struct StandSnipers
+```
+
+No docblock yet.
+
+### struct StandNPC
+
+```c
+struct StandNPC
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](particle_layout.md) | [Up](../Home.md) | [Next](printf_layout.md)
+[Prev](particle_layout.md) | [Up](../Home.md) | [Next](preload_layout.md)
 
 # player_layout
 
@@ -388,6 +388,54 @@ No docblock yet.
 
 ```c
 struct DbgPlayer
+```
+
+No docblock yet.
+
+### struct PlayerWin
+
+```c
+struct PlayerWin
+```
+
+No docblock yet.
+
+### struct StartRef
+
+```c
+struct StartRef
+```
+
+No docblock yet.
+
+### struct StartLevel
+
+```c
+struct StartLevel
+```
+
+No docblock yet.
+
+### struct StartPad
+
+```c
+struct StartPad
+```
+
+No docblock yet.
+
+### struct RestartParms
+
+```c
+struct RestartParms
+```
+
+No docblock yet.
+
+### struct RestartHud
+
+```c
+struct RestartHud
 ```
 
 No docblock yet.

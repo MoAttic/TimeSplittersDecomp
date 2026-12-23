@@ -8,21 +8,7 @@ Source: `src/fx/blastring.c`
 
 ## Data
 
-### struct BlastRing
-
-```c
-struct BlastRing
-```
-
-No docblock yet.
-
-### struct RingTag
-
-```c
-struct RingTag
-```
-
-No docblock yet.
+None.
 
 ## Functions
 
@@ -64,6 +50,6 @@ Ends the blast ring effect. Nothing needs freeing, so the body is empty.
 
 ## Related
 
-- Uses: none
+- Uses: [blastring_layout](../../include/blastring_layout.md)
 - Used By: none
 - Related Blobs: none

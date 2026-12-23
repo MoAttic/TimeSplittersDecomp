@@ -248,6 +248,22 @@ struct AhuOb
 
 No docblock yet.
 
+### struct AnimEntry
+
+```c
+struct AnimEntry
+```
+
+No docblock yet.
+
+### struct CalOb
+
+```c
+struct CalOb
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

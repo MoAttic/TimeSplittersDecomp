@@ -8,6 +8,22 @@ Source: `include/zoombox_layout.h`
 
 ## Data
 
+### struct Rect
+
+```c
+struct Rect
+```
+
+No docblock yet.
+
+### struct ZoomboxState
+
+```c
+struct ZoomboxState
+```
+
+No docblock yet.
+
 ### struct ZoomboxTexName
 
 ```c

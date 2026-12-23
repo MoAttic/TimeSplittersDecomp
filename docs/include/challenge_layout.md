@@ -40,6 +40,22 @@ struct ChallengeProp
 
 No docblock yet.
 
+### struct ChallengeCondition
+
+```c
+struct ChallengeCondition
+```
+
+No docblock yet.
+
+### struct ChallengeDef
+
+```c
+struct ChallengeDef
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

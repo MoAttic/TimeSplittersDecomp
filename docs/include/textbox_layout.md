@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](text_layout.md) | [Up](../Home.md) | [Next](timers_layout.md)
+[Prev](text_layout.md) | [Up](../Home.md) | [Next](thread.md)
 
 # textbox_layout
 

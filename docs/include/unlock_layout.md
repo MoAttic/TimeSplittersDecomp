@@ -24,6 +24,22 @@ struct SaveData
 
 No docblock yet.
 
+### struct UnlockDef
+
+```c
+struct UnlockDef
+```
+
+No docblock yet.
+
+### struct UnlockSet
+
+```c
+struct UnlockSet
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

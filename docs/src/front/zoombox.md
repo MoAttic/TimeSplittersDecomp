@@ -8,21 +8,7 @@ Source: `src/front/zoombox.c`
 
 ## Data
 
-### struct Rect
-
-```c
-struct Rect
-```
-
-No docblock yet.
-
-### struct ZoomBox
-
-```c
-struct ZoomBox
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

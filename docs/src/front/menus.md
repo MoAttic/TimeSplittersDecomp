@@ -8,30 +8,6 @@ Source: `src/front/menus.c`
 
 ## Data
 
-### struct Box
-
-```c
-struct Box
-```
-
-No docblock yet.
-
-### struct Page
-
-```c
-struct Page
-```
-
-No docblock yet.
-
-### struct FrontDef
-
-```c
-struct FrontDef
-```
-
-No docblock yet.
-
 ### struct MenuChoice
 
 ```c
@@ -53,33 +29,33 @@ No docblock yet.
 ### makebox
 
 ```c
-void makebox(Box *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *));
+void makebox(MenusBox *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *));
 ```
 
 Initializes a front end box.
 
 Parameters:
 
-- `b`: Box to fill.
+- `b`: MenusBox to fill.
 - `x`: Left edge.
 - `y`: Top edge.
 - `w`: Width.
 - `h`: Height.
-- `id`: Box id.
-- `flags`: Box flags.
+- `id`: MenusBox id.
+- `flags`: MenusBox flags.
 - `gfx`: Draw function of the box.
 
 ### std_drawmenuitemtext
 
 ```c
-void std_drawmenuitemtext(Box *b);
+void std_drawmenuitemtext(MenusBox *b);
 ```
 
 Draws the text of a menu item with the font and color of its state.
 
 Parameters:
 
-- `b`: Box of the item.
+- `b`: MenusBox of the item.
 
 ### draw_slider
 
@@ -103,11 +79,11 @@ Parameters:
 void draw_menuitem(void *arg);
 ```
 
-Box draw function of a menu item, which draws its text and variable value.
+MenusBox draw function of a menu item, which draws its text and variable value.
 
 Parameters:
 
-- `arg`: Box of the item.
+- `arg`: MenusBox of the item.
 
 ### std_menugetmargins
 
@@ -127,21 +103,21 @@ Parameters:
 ### std_menuitemmake
 
 ```c
-void std_menuitemmake(Box *b, short *p, MenusMenuItem *it);
+void std_menuitemmake(MenusBox *b, short *p, MenusMenuItem *it);
 ```
 
 Creates the box of one menu item and advances the layout cursor.
 
 Parameters:
 
-- `b`: Box to fill.
+- `b`: MenusBox to fill.
 - `p`: Layout cursor, advanced past the item.
 - `it`: Item to place.
 
 ### std_menulistmake
 
 ```c
-int std_menulistmake(Box *start, MenuList *menu);
+int std_menulistmake(MenusBox *start, MenuList *menu);
 ```
 
 Creates the boxes of a menu list.
@@ -156,7 +132,7 @@ Returns: Number of boxes used.
 ### std_menumake
 
 ```c
-int std_menumake(Box *b, MenusMenu *m);
+int std_menumake(MenusBox *b, MenusMenu *m);
 ```
 
 Creates the boxes of a whole menu.
@@ -213,14 +189,14 @@ Parameters:
 ### menuitemHighlight
 
 ```c
-void menuitemHighlight(Page *p);
+void menuitemHighlight(MenusPage *p);
 ```
 
 Records the item under the focus of a page as the highlighted one.
 
 Parameters:
 
-- `p`: Page to read.
+- `p`: MenusPage to read.
 
 ### isinlist
 
@@ -240,14 +216,14 @@ Returns: The list, or null when the item is not in a list.
 ### std_menutick
 
 ```c
-void std_menutick(Page *p, MenusMenu *m);
+void std_menutick(MenusPage *p, MenusMenu *m);
 ```
 
 Standard tick of a menu page, which moves the focus and edits the focused item.
 
 Parameters:
 
-- `p`: Page being ticked.
+- `p`: MenusPage being ticked.
 - `m`: MenusMenu of the page.
 
 ---

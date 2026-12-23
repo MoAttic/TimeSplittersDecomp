@@ -8,21 +8,7 @@ Source: `src/em/image.c`
 
 ## Data
 
-### struct RGBHeader
-
-```c
-struct RGBHeader
-```
-
-No docblock yet.
-
-### struct Image
-
-```c
-struct Image
-```
-
-No docblock yet.
+None.
 
 ## Functions
 
@@ -171,6 +157,6 @@ Parameters:
 
 ## Related
 
-- Uses: none
+- Uses: [image_layout](../../include/image_layout.md)
 - Used By: none
 - Related Blobs: none

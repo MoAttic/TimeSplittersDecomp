@@ -8,22 +8,6 @@ Source: `src/game/unlock.c`
 
 ## Data
 
-### struct UnlockDef
-
-```c
-struct UnlockDef
-```
-
-No docblock yet.
-
-### struct UnlockSet
-
-```c
-struct UnlockSet
-```
-
-No docblock yet.
-
 ### struct UnlockStoryEntry
 
 ```c

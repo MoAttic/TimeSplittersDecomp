@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](vsprintf_layout.md) | [Up](../Home.md) | [Next](zbtest_layout.md)
+[Prev](weather_layout.md) | [Up](../Home.md) | [Next](zbtest_layout.md)
 
 # wsetup_layout
 

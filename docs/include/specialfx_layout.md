@@ -32,6 +32,78 @@ struct FxManual
 
 No docblock yet.
 
+### struct SpecialFxGroup
+
+```c
+struct SpecialFxGroup
+```
+
+No docblock yet.
+
+### struct SpawnFxGroup
+
+```c
+struct SpawnFxGroup
+```
+
+No docblock yet.
+
+### struct SpecialFxVector
+
+```c
+struct SpecialFxVector
+```
+
+No docblock yet.
+
+### struct FxTag
+
+```c
+struct FxTag
+```
+
+No docblock yet.
+
+### struct FxTexture
+
+```c
+struct FxTexture
+```
+
+No docblock yet.
+
+### struct FxBuffer
+
+```c
+struct FxBuffer
+```
+
+No docblock yet.
+
+### struct SpecialFxPlayer
+
+```c
+struct SpecialFxPlayer
+```
+
+No docblock yet.
+
+### struct SpawnChr
+
+```c
+struct SpawnChr
+```
+
+No docblock yet.
+
+### struct SpecialfxGameParms
+
+```c
+struct SpecialfxGameParms
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

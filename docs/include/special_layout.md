@@ -104,6 +104,30 @@ struct PlanetSpawnData
 
 No docblock yet.
 
+### struct WaterParameters
+
+```c
+struct WaterParameters
+```
+
+No docblock yet.
+
+### struct WaterTextureInfo
+
+```c
+struct WaterTextureInfo
+```
+
+No docblock yet.
+
+### struct SwingVector
+
+```c
+struct SwingVector
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

@@ -8,60 +8,14 @@ Source: `src/front/front.c`
 
 ## Data
 
-### struct GVDisp
-
-```c
-struct GVDisp
-```
-
-No docblock yet.
-
-### struct GameVar
-
-```c
-struct GameVar
-```
-
-No docblock yet.
-
-### struct Box
-
-```c
-struct Box
-```
-
-No docblock yet.
-
-### struct PageDef
-
-```c
-struct PageDef
-```
-
-No docblock yet.
-
-### struct Page
-
-```c
-struct Page
-```
-
-No docblock yet.
-
-### struct FrontDef
-
-```c
-struct FrontDef
-```
-
-No docblock yet.
+None.
 
 ## Functions
 
 ### gvGetStringValue
 
 ```c
-char *gvGetStringValue(GameVar *gv);
+char *gvGetStringValue(FrontGameVar *gv);
 ```
 
 Gets the display text of a game variable for its current value.
@@ -75,7 +29,7 @@ Returns: Display text, or the number formatted as text when no display table app
 ### gvSetValue
 
 ```c
-void gvSetValue(GameVar *gv, int val);
+void gvSetValue(FrontGameVar *gv, int val);
 ```
 
 Sets a game variable and clamps or wraps it into its range.
@@ -245,6 +199,6 @@ Parameters:
 
 ## Related
 
-- Uses: none
+- Uses: [front_layout](../../include/front_layout.md)
 - Used By: none
 - Related Blobs: none

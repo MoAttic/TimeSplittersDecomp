@@ -32,6 +32,14 @@ struct PadPreload
 
 No docblock yet.
 
+### struct PadTile
+
+```c
+struct PadTile
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

@@ -1,6 +1,6 @@
 #include "../../include/trig.h"
 extern float sinf(float x);
-float g_SinTable[2048] __attribute__((section(".data")));
+float g_SinTable[2048] __attribute__((section(".data"))) = {0};
 
 /**
  * Fills the 2048 entry sine table over one full turn.

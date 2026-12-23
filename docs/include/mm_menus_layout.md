@@ -80,6 +80,134 @@ struct MenuValue
 
 No docblock yet.
 
+### struct FrontBox
+
+```c
+struct FrontBox
+```
+
+No docblock yet.
+
+### struct MenuBox
+
+```c
+struct MenuBox
+```
+
+No docblock yet.
+
+### struct GvVal
+
+```c
+struct GvVal
+```
+
+No docblock yet.
+
+### struct IBx
+
+```c
+struct IBx
+```
+
+No docblock yet.
+
+### struct IIt
+
+```c
+struct IIt
+```
+
+No docblock yet.
+
+### struct IPt
+
+```c
+struct IPt
+```
+
+No docblock yet.
+
+### struct MenuList
+
+```c
+struct MenuList
+```
+
+No docblock yet.
+
+### struct MenuLayout
+
+```c
+struct MenuLayout
+```
+
+No docblock yet.
+
+### struct MmStr12
+
+```c
+struct MmStr12
+```
+
+No docblock yet.
+
+### struct MapFileMenu
+
+```c
+struct MapFileMenu
+```
+
+No docblock yet.
+
+### struct FileBox
+
+```c
+struct FileBox
+```
+
+No docblock yet.
+
+### struct PadObject
+
+```c
+struct PadObject
+```
+
+No docblock yet.
+
+### struct PadItem
+
+```c
+struct PadItem
+```
+
+No docblock yet.
+
+### struct PadInfo
+
+```c
+struct PadInfo
+```
+
+No docblock yet.
+
+### struct ItemDef
+
+```c
+struct ItemDef
+```
+
+No docblock yet.
+
+### struct MapResetParms
+
+```c
+struct MapResetParms
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

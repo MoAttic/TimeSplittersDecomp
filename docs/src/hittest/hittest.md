@@ -190,7 +190,7 @@ Note: Quirk: heavy register pinning keeps the original code.
 ### HitTestLineCylinder
 
 ```c
-int HitTestLineCylinder(const float origin[3], const float dir[3], const float p0[3], const float p1[3], float radiusSquared, float intersection[3], float normal[3]);
+int HitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3], float radiusSquared, float intersection[3], float normal[3]);
 ```
 
 Tests a ray against a capped cylinder between two end points.
@@ -210,7 +210,7 @@ Returns: Nonzero on a hit.
 ### HitTestLineSphere
 
 ```c
-int HitTestLineSphere(const float origin[3], const float direction[3], const float center[3], float radiusSquared, float intersection[3], float normal[3]);
+int HitTestLineSphere(float origin[3], float direction[3], float center[3], float radiusSquared, float intersection[3], float normal[3]);
 ```
 
 Tests a ray against a sphere. It solves the quadratic and returns the first hit.
@@ -267,7 +267,7 @@ Returns: Squared distance.
 ### HitTestDistancePointToLineSegmentSquared
 
 ```c
-float HitTestDistancePointToLineSegmentSquared(const float point[3], const float start[3], const float end[3], float closest[3]);
+float HitTestDistancePointToLineSegmentSquared(float point[3], float start[3], float end[3], float closest[3]);
 ```
 
 Finds the squared distance from a point to a segment, clamped to the end points.
@@ -284,7 +284,7 @@ Returns: Squared distance.
 ### HitTestDistanceLineSegmentToPlane
 
 ```c
-float HitTestDistanceLineSegmentToPlane(const float start[3], const float end[3], const float planePoint[3], const float normal[3], float segmentHit[3], float planeHit[3]);
+float HitTestDistanceLineSegmentToPlane(float start[3], float end[3], float planePoint[3], float normal[3], float segmentHit[3], float planeHit[3]);
 ```
 
 Finds the closest approach between a segment and a plane. A segment that crosses the plane has distance zero.
@@ -303,7 +303,7 @@ Returns: The distance between the two points.
 ### HitTestDistanceLineSegmentToLineSegmentSquared
 
 ```c
-float HitTestDistanceLineSegmentToLineSegmentSquared(const float p0[3], const float p1[3], const float q0[3], const float q1[3], float segP0[3], float segP1[3]);
+float HitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3], float q0[3], float q1[3], float segP0[3], float segP1[3]);
 ```
 
 Finds the squared distance between two segments and the closest point on each.

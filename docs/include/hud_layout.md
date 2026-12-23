@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](gun_layout.md) | [Up](../Home.md) | [Next](imageproc_layout.md)
+[Prev](gun_layout.md) | [Up](../Home.md) | [Next](image_layout.md)
 
 # hud_layout
 

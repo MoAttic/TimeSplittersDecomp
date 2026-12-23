@@ -13,35 +13,39 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 
 ### include
 
-- [anim_layout](include/anim_layout.md): 30 types, 0 functions
-- [bg_layout](include/bg_layout.md): 22 types, 0 functions
+- [anim_layout](include/anim_layout.md): 32 types, 0 functions
+- [bg_layout](include/bg_layout.md): 47 types, 0 functions
+- [blastring_layout](include/blastring_layout.md): 3 types, 0 functions
 - [boss_layout](include/boss_layout.md): 3 types, 0 functions
 - [bullet_layout](include/bullet_layout.md): 7 types, 0 functions
 - [cam_layout](include/cam_layout.md): 4 types, 0 functions
-- [car_layout](include/car_layout.md): 10 types, 0 functions
-- [cartridge_layout](include/cartridge_layout.md): 3 types, 0 functions
-- [challenge_layout](include/challenge_layout.md): 4 types, 0 functions
+- [car_layout](include/car_layout.md): 12 types, 0 functions
+- [cartridge_layout](include/cartridge_layout.md): 10 types, 0 functions
+- [challenge_layout](include/challenge_layout.md): 6 types, 0 functions
 - [cheats_layout](include/cheats_layout.md): 1 type, 0 functions
 - [chr_layout](include/chr_layout.md): 32 types, 0 functions
-- [credits_layout](include/credits_layout.md): 2 types, 0 functions
+- [credits_layout](include/credits_layout.md): 10 types, 0 functions
 - [debugmenu_layout](include/debugmenu_layout.md): 2 types, 0 functions
-- [decal_layout](include/decal_layout.md): 11 types, 0 functions
+- [decal_layout](include/decal_layout.md): 17 types, 0 functions
 - [demo_layout](include/demo_layout.md): 1 type, 0 functions
-- [dl_layout](include/dl_layout.md): 2 types, 0 functions
+- [dl_layout](include/dl_layout.md): 6 types, 0 functions
+- [dp_bit_layout](include/dp_bit_layout.md): 1 type, 0 functions
 - [dtoa_layout](include/dtoa_layout.md): 2 types, 0 functions
-- [em_layout](include/em_layout.md): 1 type, 0 functions
-- [enemy_layout](include/enemy_layout.md): 13 types, 0 functions
+- [em_layout](include/em_layout.md): 5 types, 0 functions
+- [enemy_layout](include/enemy_layout.md): 32 types, 0 functions
 - [fflush_layout](include/fflush_layout.md): 2 types, 0 functions
 - [findfp_layout](include/findfp_layout.md): 3 types, 0 functions
+- [front_layout](include/front_layout.md): 6 types, 0 functions
 - [front_mpg_layout](include/front_mpg_layout.md): 22 types, 0 functions
 - [frontfx_layout](include/frontfx_layout.md): 2 types, 0 functions
 - [fvwrite_layout](include/fvwrite_layout.md): 1 type, 0 functions
 - [fwalk_layout](include/fwalk_layout.md): 3 types, 0 functions
 - [game_layout](include/game_layout.md): 23 types, 0 functions
 - [glue_layout](include/glue_layout.md): 1 type, 0 functions
-- [gun_layout](include/gun_layout.md): 19 types, 0 functions
+- [gun_layout](include/gun_layout.md): 68 types, 0 functions
 - [hud_layout](include/hud_layout.md): 16 types, 0 functions
-- [imageproc_layout](include/imageproc_layout.md): 1 type, 0 functions
+- [image_layout](include/image_layout.md): 2 types, 0 functions
+- [imageproc_layout](include/imageproc_layout.md): 2 types, 0 functions
 - [impure_layout](include/impure_layout.md): 2 types, 0 functions
 - [ingame_layout](include/ingame_layout.md): 22 types, 0 functions
 - [joy_layout](include/joy_layout.md): 1 type, 0 functions
@@ -52,53 +56,59 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
 - [mcseq_layout](include/mcseq_layout.md): 1 type, 0 functions
 - [menu_layout](include/menu_layout.md): 4 types, 0 functions
-- [menus_layout](include/menus_layout.md): 5 types, 0 functions
-- [mm_dialogs_layout](include/mm_dialogs_layout.md): 4 types, 0 functions
-- [mm_draw_layout](include/mm_draw_layout.md): 6 types, 0 functions
+- [menus_layout](include/menus_layout.md): 8 types, 0 functions
+- [misc_layout](include/misc_layout.md): 1 type, 0 functions
+- [mm_dialogs_layout](include/mm_dialogs_layout.md): 26 types, 0 functions
+- [mm_draw_layout](include/mm_draw_layout.md): 10 types, 0 functions
 - [mm_files](include/mm_files.md): 3 types, 0 functions
-- [mm_main_layout](include/mm_main_layout.md): 5 types, 0 functions
-- [mm_menus_layout](include/mm_menus_layout.md): 9 types, 0 functions
-- [mm_objs_layout](include/mm_objs_layout.md): 2 types, 0 functions
-- [move_layout](include/move_layout.md): 4 types, 0 functions
+- [mm_main_layout](include/mm_main_layout.md): 14 types, 0 functions
+- [mm_menus_layout](include/mm_menus_layout.md): 25 types, 0 functions
+- [mm_objs_layout](include/mm_objs_layout.md): 4 types, 0 functions
+- [mm_tiles_layout](include/mm_tiles_layout.md): 2 types, 0 functions
+- [mmfile_layout](include/mmfile_layout.md): 9 types, 0 functions
+- [move_layout](include/move_layout.md): 6 types, 0 functions
 - [mprec](include/mprec.md): 2 types, 0 functions
 - [mprec_layout](include/mprec_layout.md): 2 types, 0 functions
 - [music_layout](include/music_layout.md): 1 type, 0 functions
-- [ob_layout](include/ob_layout.md): 15 types, 0 functions
-- [pad_layout](include/pad_layout.md): 3 types, 0 functions
-- [particle_layout](include/particle_layout.md): 20 types, 0 functions
-- [player_layout](include/player_layout.md): 48 types, 0 functions
+- [ob_layout](include/ob_layout.md): 56 types, 0 functions
+- [pad_layout](include/pad_layout.md): 4 types, 0 functions
+- [particle_layout](include/particle_layout.md): 29 types, 0 functions
+- [player_layout](include/player_layout.md): 54 types, 0 functions
+- [preload_layout](include/preload_layout.md): 1 type, 0 functions
 - [printf_layout](include/printf_layout.md): 1 type, 0 functions
-- [prop_layout](include/prop_layout.md): 65 types, 0 functions
+- [prop_layout](include/prop_layout.md): 89 types, 0 functions
 - [propsetup_layout](include/propsetup_layout.md): 4 types, 0 functions
 - [ps2regs](include/ps2regs.md): 1 type, 0 functions
 - [refill_layout](include/refill_layout.md): 1 type, 0 functions
-- [roomlight_layout](include/roomlight_layout.md): 3 types, 0 functions
-- [signon_layout](include/signon_layout.md): 3 types, 0 functions
+- [roomlight_layout](include/roomlight_layout.md): 8 types, 0 functions
+- [signon_layout](include/signon_layout.md): 5 types, 0 functions
 - [sound_layout](include/sound_layout.md): 4 types, 0 functions
 - [soundtool_layout](include/soundtool_layout.md): 1 type, 0 functions
-- [special_layout](include/special_layout.md): 12 types, 0 functions
-- [specialfx_layout](include/specialfx_layout.md): 3 types, 0 functions
+- [special_layout](include/special_layout.md): 15 types, 0 functions
+- [specialfx_layout](include/specialfx_layout.md): 12 types, 0 functions
 - [sprintf_layout](include/sprintf_layout.md): 1 type, 0 functions
 - [sscanf_layout](include/sscanf_layout.md): 1 type, 0 functions
-- [starfield_layout](include/starfield_layout.md): 3 types, 0 functions
+- [starfield_layout](include/starfield_layout.md): 7 types, 0 functions
 - [stats_layout](include/stats_layout.md): 3 types, 0 functions
 - [text_layout](include/text_layout.md): 2 types, 0 functions
 - [textbox_layout](include/textbox_layout.md): 2 types, 0 functions
+- [thread](include/thread.md): 1 type, 0 functions
 - [timers_layout](include/timers_layout.md): 1 type, 0 functions
 - [ungetc_layout](include/ungetc_layout.md): 1 type, 0 functions
-- [unlock_layout](include/unlock_layout.md): 2 types, 0 functions
+- [unlock_layout](include/unlock_layout.md): 4 types, 0 functions
 - [vfprintf_layout](include/vfprintf_layout.md): 2 types, 0 functions
 - [vsprintf_layout](include/vsprintf_layout.md): 1 type, 0 functions
+- [weather_layout](include/weather_layout.md): 1 type, 0 functions
 - [wsetup_layout](include/wsetup_layout.md): 1 type, 0 functions
-- [zbtest_layout](include/zbtest_layout.md): 1 type, 0 functions
-- [zoombox_layout](include/zoombox_layout.md): 1 type, 0 functions
+- [zbtest_layout](include/zbtest_layout.md): 9 types, 0 functions
+- [zoombox_layout](include/zoombox_layout.md): 3 types, 0 functions
 
 ### src
 
 - anim
-  - [anim](src/anim/anim.md): 7 types, 33 functions
+  - [anim](src/anim/anim.md): 5 types, 33 functions
 - bg
-  - [bg](src/bg/bg.md): 25 types, 74 functions
+  - [bg](src/bg/bg.md): 0 types, 74 functions
 - boss
   - [boss](src/boss/boss.md): 5 types, 18 functions
   - [marker](src/boss/marker.md): 0 types, 1 function
@@ -107,49 +117,49 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - chr
   - [chr](src/chr/chr.md): 8 types, 27 functions
 - em
-  - [dl](src/em/dl.md): 4 types, 21 functions
-  - [em](src/em/em.md): 4 types, 13 functions
-  - [image](src/em/image.md): 2 types, 10 functions
+  - [dl](src/em/dl.md): 0 types, 21 functions
+  - [em](src/em/em.md): 0 types, 13 functions
+  - [image](src/em/image.md): 0 types, 10 functions
 - enemy
-  - [enemy](src/enemy/enemy.md): 4 types, 6 functions
+  - [enemy](src/enemy/enemy.md): 0 types, 6 functions
 - file
   - [file](src/file/file.md): 3 types, 15 functions
   - [inflate](src/file/inflate.md): 1 type, 12 functions
-  - [preload](src/file/preload.md): 3 types, 14 functions
+  - [preload](src/file/preload.md): 2 types, 14 functions
 - front
-  - [front](src/front/front.md): 6 types, 16 functions
+  - [front](src/front/front.md): 0 types, 16 functions
   - [front_mpg](src/front/front_mpg.md): 25 types, 149 functions
   - [frontfx](src/front/frontfx.md): 5 types, 16 functions
   - [frontred](src/front/frontred.md): 2 types, 4 functions
   - [gui](src/front/gui.md): 4 types, 15 functions
   - [loading](src/front/loading.md): 0 types, 4 functions
   - [mcseq](src/front/mcseq.md): 3 types, 5 functions
-  - [menus](src/front/menus.md): 5 types, 14 functions
+  - [menus](src/front/menus.md): 2 types, 14 functions
   - [textbox](src/front/textbox.md): 2 types, 4 functions
-  - [zoombox](src/front/zoombox.md): 2 types, 7 functions
+  - [zoombox](src/front/zoombox.md): 0 types, 7 functions
 - fx
-  - [blastring](src/fx/blastring.md): 2 types, 4 functions
-  - [credits](src/fx/credits.md): 8 types, 18 functions
-  - [decal](src/fx/decal.md): 5 types, 22 functions
-  - [imageproc](src/fx/imageproc.md): 1 type, 7 functions
-  - [particle](src/fx/particle.md): 8 types, 54 functions
-  - [roomlight](src/fx/roomlight.md): 4 types, 8 functions
-  - [specialfx](src/fx/specialfx.md): 3 types, 5 functions
-  - [starfield](src/fx/starfield.md): 4 types, 8 functions
-  - [weather](src/fx/weather.md): 1 type, 10 functions
-  - [zbtest](src/fx/zbtest.md): 8 types, 24 functions
+  - [blastring](src/fx/blastring.md): 0 types, 4 functions
+  - [credits](src/fx/credits.md): 0 types, 18 functions
+  - [decal](src/fx/decal.md): 0 types, 22 functions
+  - [imageproc](src/fx/imageproc.md): 0 types, 7 functions
+  - [particle](src/fx/particle.md): 0 types, 54 functions
+  - [roomlight](src/fx/roomlight.md): 0 types, 8 functions
+  - [specialfx](src/fx/specialfx.md): 0 types, 5 functions
+  - [starfield](src/fx/starfield.md): 0 types, 8 functions
+  - [weather](src/fx/weather.md): 0 types, 10 functions
+  - [zbtest](src/fx/zbtest.md): 0 types, 24 functions
 - game
-  - [challenge](src/game/challenge.md): 3 types, 13 functions
+  - [challenge](src/game/challenge.md): 1 type, 13 functions
   - [cheats](src/game/cheats.md): 2 types, 6 functions
   - [demo](src/game/demo.md): 0 types, 6 functions
   - [game](src/game/game.md): 6 types, 32 functions
-  - [signon](src/game/signon.md): 9 types, 25 functions
+  - [signon](src/game/signon.md): 7 types, 25 functions
   - [stats](src/game/stats.md): 1 type, 25 functions
-  - [unlock](src/game/unlock.md): 3 types, 9 functions
+  - [unlock](src/game/unlock.md): 1 type, 9 functions
 - gun
   - [bullet](src/gun/bullet.md): 0 types, 23 functions
-  - [cartridge](src/gun/cartridge.md): 6 types, 5 functions
-  - [gun](src/gun/gun.md): 49 types, 50 functions
+  - [cartridge](src/gun/cartridge.md): 0 types, 5 functions
+  - [gun](src/gun/gun.md): 0 types, 50 functions
 - hittest
   - [hittest](src/hittest/hittest.md): 0 types, 15 functions
 - hud
@@ -162,13 +172,13 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [lv](src/lv/lv.md): 1 type, 4 functions
   - [lvsetup](src/lv/lvsetup.md): 6 types, 27 functions
 - mapmaker
-  - [mm_dialogs](src/mapmaker/mm_dialogs.md): 22 types, 39 functions
-  - [mm_draw](src/mapmaker/mm_draw.md): 4 types, 22 functions
-  - [mm_main](src/mapmaker/mm_main.md): 9 types, 31 functions
-  - [mm_menus](src/mapmaker/mm_menus.md): 15 types, 37 functions
-  - [mm_objs](src/mapmaker/mm_objs.md): 2 types, 19 functions
-  - [mm_tiles](src/mapmaker/mm_tiles.md): 2 types, 5 functions
-  - [mmfile](src/mapmaker/mmfile.md): 9 types, 14 functions
+  - [mm_dialogs](src/mapmaker/mm_dialogs.md): 0 types, 39 functions
+  - [mm_draw](src/mapmaker/mm_draw.md): 0 types, 22 functions
+  - [mm_main](src/mapmaker/mm_main.md): 0 types, 31 functions
+  - [mm_menus](src/mapmaker/mm_menus.md): 0 types, 37 functions
+  - [mm_objs](src/mapmaker/mm_objs.md): 0 types, 19 functions
+  - [mm_tiles](src/mapmaker/mm_tiles.md): 0 types, 5 functions
+  - [mmfile](src/mapmaker/mmfile.md): 0 types, 14 functions
 - mcard
   - [mcard](src/mcard/mcard.md): 5 types, 22 functions
 - mem
@@ -179,17 +189,17 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [ingame](src/menu/ingame.md): 6 types, 8 functions
   - [menu](src/menu/menu.md): 0 types, 17 functions
 - move
-  - [move](src/move/move.md): 2 types, 11 functions
+  - [move](src/move/move.md): 0 types, 11 functions
 - ob
-  - [ob](src/ob/ob.md): 6 types, 7 functions
+  - [ob](src/ob/ob.md): 0 types, 7 functions
 - pad
-  - [pad](src/pad/pad.md): 8 types, 61 functions
+  - [pad](src/pad/pad.md): 7 types, 61 functions
 - player
-  - [player](src/player/player.md): 6 types, 19 functions
+  - [player](src/player/player.md): 0 types, 19 functions
 - prop
-  - [car](src/prop/car.md): 2 types, 8 functions
-  - [prop](src/prop/prop.md): 12 types, 86 functions
-  - [special](src/prop/special.md): 3 types, 58 functions
+  - [car](src/prop/car.md): 0 types, 8 functions
+  - [prop](src/prop/prop.md): 0 types, 86 functions
+  - [special](src/prop/special.md): 0 types, 58 functions
 - propsetup
   - [propsetup](src/propsetup/propsetup.md): 0 types, 8 functions
 - sound
@@ -205,7 +215,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [assert](src/util/assert.md): 0 types, 1 function
   - [crc](src/util/crc.md): 0 types, 2 functions
   - [matrix](src/util/matrix.md): 1 type, 29 functions
-  - [misc](src/util/misc.md): 1 type, 3 functions
+  - [misc](src/util/misc.md): 0 types, 3 functions
   - [profile](src/util/profile.md): 1 type, 15 functions
   - [quaternion](src/util/quaternion.md): 0 types, 11 functions
   - [rnd](src/util/rnd.md): 0 types, 3 functions

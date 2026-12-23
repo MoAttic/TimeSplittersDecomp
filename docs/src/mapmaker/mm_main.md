@@ -8,77 +8,7 @@ Source: `src/mapmaker/mm_main.c`
 
 ## Data
 
-### struct MmLassoFront
-
-```c
-struct MmLassoFront
-```
-
-No docblock yet.
-
-### struct MmMargins
-
-```c
-struct MmMargins
-```
-
-No docblock yet.
-
-### struct MmItemN
-
-```c
-struct MmItemN
-```
-
-No docblock yet.
-
-### struct TilePad
-
-```c
-struct TilePad
-```
-
-No docblock yet.
-
-### struct PadBlock
-
-```c
-struct PadBlock
-```
-
-No docblock yet.
-
-### struct MapChunk
-
-```c
-struct MapChunk
-```
-
-No docblock yet.
-
-### struct MapHeader
-
-```c
-struct MapHeader
-```
-
-No docblock yet.
-
-### struct MapTile
-
-```c
-struct MapTile
-```
-
-No docblock yet.
-
-### struct MapItem
-
-```c
-struct MapItem
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

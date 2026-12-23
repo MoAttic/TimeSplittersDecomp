@@ -56,6 +56,38 @@ struct MmLightInfo
 
 No docblock yet.
 
+### struct MmWindow
+
+```c
+struct MmWindow
+```
+
+No docblock yet.
+
+### struct TilePad
+
+```c
+struct TilePad
+```
+
+No docblock yet.
+
+### struct PadBlock
+
+```c
+struct PadBlock
+```
+
+No docblock yet.
+
+### struct LightType
+
+```c
+struct LightType
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

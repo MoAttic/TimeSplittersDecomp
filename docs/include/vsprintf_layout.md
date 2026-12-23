@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](vfprintf_layout.md) | [Up](../Home.md) | [Next](wsetup_layout.md)
+[Prev](vfprintf_layout.md) | [Up](../Home.md) | [Next](weather_layout.md)
 
 # vsprintf_layout
 

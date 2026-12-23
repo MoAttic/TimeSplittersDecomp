@@ -528,6 +528,198 @@ struct PdHud
 
 No docblock yet.
 
+### struct PropOverride
+
+```c
+struct PropOverride
+```
+
+No docblock yet.
+
+### struct WallMem
+
+```c
+struct WallMem
+```
+
+No docblock yet.
+
+### struct PropOrigBounds
+
+```c
+struct PropOrigBounds
+```
+
+No docblock yet.
+
+### struct PropFloor
+
+```c
+struct PropFloor
+```
+
+No docblock yet.
+
+### struct RTRemote
+
+```c
+struct RTRemote
+```
+
+No docblock yet.
+
+### struct DropTeamNames
+
+```c
+struct DropTeamNames
+```
+
+No docblock yet.
+
+### struct DropTeamText
+
+```c
+struct DropTeamText
+```
+
+No docblock yet.
+
+### struct HeadMtx
+
+```c
+struct HeadMtx
+```
+
+No docblock yet.
+
+### struct HeadTickData
+
+```c
+struct HeadTickData
+```
+
+No docblock yet.
+
+### struct DropPadProp
+
+```c
+struct DropPadProp
+```
+
+No docblock yet.
+
+### struct PropWindow
+
+```c
+struct PropWindow
+```
+
+No docblock yet.
+
+### struct PdTeam
+
+```c
+struct PdTeam
+```
+
+No docblock yet.
+
+### struct PickupPad
+
+```c
+struct PickupPad
+```
+
+No docblock yet.
+
+### struct DmaTag
+
+```c
+struct DmaTag
+```
+
+No docblock yet.
+
+### struct TexBufEntry
+
+```c
+struct TexBufEntry
+```
+
+No docblock yet.
+
+### struct TexBuf
+
+```c
+struct TexBuf
+```
+
+No docblock yet.
+
+### struct NewPickupData
+
+```c
+struct NewPickupData
+```
+
+No docblock yet.
+
+### struct CorpseMtx
+
+```c
+struct CorpseMtx
+```
+
+No docblock yet.
+
+### struct CorpseOb
+
+```c
+struct CorpseOb
+```
+
+No docblock yet.
+
+### struct CorpseData
+
+```c
+struct CorpseData
+```
+
+No docblock yet.
+
+### struct PropPickupData
+
+```c
+struct PropPickupData
+```
+
+No docblock yet.
+
+### struct AnimOb
+
+```c
+struct AnimOb
+```
+
+No docblock yet.
+
+### struct AnimPlayer
+
+```c
+struct AnimPlayer
+```
+
+No docblock yet.
+
+### struct AimDirectionRef
+
+```c
+struct AimDirectionRef
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

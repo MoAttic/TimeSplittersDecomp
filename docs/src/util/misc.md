@@ -8,13 +8,7 @@ Source: `src/util/misc.c`
 
 ## Data
 
-### struct SortItem
-
-```c
-struct SortItem
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

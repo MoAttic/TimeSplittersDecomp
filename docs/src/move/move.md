@@ -8,21 +8,7 @@ Source: `src/move/move.c`
 
 ## Data
 
-### struct FloorVert
-
-```c
-struct FloorVert
-```
-
-No docblock yet.
-
-### struct Floor
-
-```c
-struct Floor
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

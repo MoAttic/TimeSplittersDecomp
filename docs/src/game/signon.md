@@ -24,22 +24,6 @@ struct GameVar
 
 No docblock yet.
 
-### struct PlayerPrefs
-
-```c
-struct PlayerPrefs
-```
-
-No docblock yet.
-
-### struct Signon
-
-```c
-struct Signon
-```
-
-No docblock yet.
-
 ### struct SignonInfo
 
 ```c

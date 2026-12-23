@@ -48,14 +48,6 @@ struct PiWindow
 
 No docblock yet.
 
-### struct PadTile
-
-```c
-struct PadTile
-```
-
-No docblock yet.
-
 ### struct Plug
 
 ```c

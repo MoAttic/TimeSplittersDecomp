@@ -128,6 +128,334 @@ struct ObBullet
 
 No docblock yet.
 
+### struct ObModel
+
+```c
+struct ObModel
+```
+
+No docblock yet.
+
+### struct ObInst
+
+```c
+struct ObInst
+```
+
+No docblock yet.
+
+### struct Light
+
+```c
+struct Light
+```
+
+No docblock yet.
+
+### struct LightTest
+
+```c
+struct LightTest
+```
+
+No docblock yet.
+
+### struct Lighting
+
+```c
+struct Lighting
+```
+
+No docblock yet.
+
+### struct LitInst
+
+```c
+struct LitInst
+```
+
+No docblock yet.
+
+### struct LightSource
+
+```c
+struct LightSource
+```
+
+No docblock yet.
+
+### struct LightInstance
+
+```c
+struct LightInstance
+```
+
+No docblock yet.
+
+### struct ObChunkRange
+
+```c
+struct ObChunkRange
+```
+
+No docblock yet.
+
+### struct ObBounds
+
+```c
+struct ObBounds
+```
+
+No docblock yet.
+
+### struct ObPolygon
+
+```c
+struct ObPolygon
+```
+
+No docblock yet.
+
+### struct ObChunkBounds
+
+```c
+struct ObChunkBounds
+```
+
+No docblock yet.
+
+### struct ObMerge
+
+```c
+struct ObMerge
+```
+
+No docblock yet.
+
+### struct RlPart
+
+```c
+struct RlPart
+```
+
+No docblock yet.
+
+### struct ObDmaGeometry
+
+```c
+struct ObDmaGeometry
+```
+
+No docblock yet.
+
+### struct ObVifChunk
+
+```c
+struct ObVifChunk
+```
+
+No docblock yet.
+
+### struct ObVifPart
+
+```c
+struct ObVifPart
+```
+
+No docblock yet.
+
+### struct ObDmaTag
+
+```c
+struct ObDmaTag
+```
+
+No docblock yet.
+
+### struct ObTexture
+
+```c
+struct ObTexture
+```
+
+No docblock yet.
+
+### struct ObTextureBuffer
+
+```c
+struct ObTextureBuffer
+```
+
+No docblock yet.
+
+### struct ObDmaEntry
+
+```c
+struct ObDmaEntry
+```
+
+No docblock yet.
+
+### struct ObDmaPart
+
+```c
+struct ObDmaPart
+```
+
+No docblock yet.
+
+### struct ObDoubleBuffer
+
+```c
+struct ObDoubleBuffer
+```
+
+No docblock yet.
+
+### struct PsTexEntry
+
+```c
+struct PsTexEntry
+```
+
+No docblock yet.
+
+### struct PsPart
+
+```c
+struct PsPart
+```
+
+No docblock yet.
+
+### struct ObBones
+
+```c
+struct ObBones
+```
+
+No docblock yet.
+
+### struct ObSkeleton
+
+```c
+struct ObSkeleton
+```
+
+No docblock yet.
+
+### struct ObSkeletalModel
+
+```c
+struct ObSkeletalModel
+```
+
+No docblock yet.
+
+### struct ObSkeletonInstance
+
+```c
+struct ObSkeletonInstance
+```
+
+No docblock yet.
+
+### struct ObInstAnim
+
+```c
+struct ObInstAnim
+```
+
+No docblock yet.
+
+### struct OgModel
+
+```c
+struct OgModel
+```
+
+No docblock yet.
+
+### struct ObMatrix
+
+```c
+struct ObMatrix
+```
+
+No docblock yet.
+
+### struct ObMatrixAlignment
+
+```c
+struct ObMatrixAlignment
+```
+
+No docblock yet.
+
+### struct Pose
+
+```c
+struct Pose
+```
+
+No docblock yet.
+
+### struct Rig
+
+```c
+struct Rig
+```
+
+No docblock yet.
+
+### struct Animation
+
+```c
+struct Animation
+```
+
+No docblock yet.
+
+### struct ThEntry
+
+```c
+struct ThEntry
+```
+
+No docblock yet.
+
+### struct ThGeom
+
+```c
+struct ThGeom
+```
+
+No docblock yet.
+
+### struct ThPart
+
+```c
+struct ThPart
+```
+
+No docblock yet.
+
+### struct ObLineOwner
+
+```c
+struct ObLineOwner
+```
+
+No docblock yet.
+
+### struct ObLineInst
+
+```c
+struct ObLineInst
+```
+
+No docblock yet.
+
 ## Functions
 
 None.

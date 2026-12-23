@@ -8,26 +8,10 @@ Source: `src/anim/anim.c`
 
 ## Data
 
-### struct AnimEntry
-
-```c
-struct AnimEntry
-```
-
-No docblock yet.
-
 ### struct Skeleton
 
 ```c
 struct Skeleton
-```
-
-No docblock yet.
-
-### struct CalOb
-
-```c
-struct CalOb
 ```
 
 No docblock yet.

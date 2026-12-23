@@ -8,53 +8,7 @@ Source: `src/gun/cartridge.c`
 
 ## Data
 
-### struct MatrixValue
-
-```c
-struct MatrixValue
-```
-
-No docblock yet.
-
-### enum Motion
-
-```c
-enum Motion
-```
-
-No docblock yet.
-
-### struct CaseHand
-
-```c
-struct CaseHand
-```
-
-No docblock yet.
-
-### struct CaseView
-
-```c
-struct CaseView
-```
-
-No docblock yet.
-
-### struct CaseGun
-
-```c
-struct CaseGun
-```
-
-No docblock yet.
-
-### struct CaseChr
-
-```c
-struct CaseChr
-```
-
-No docblock yet.
+None.
 
 ## Functions
 
@@ -85,7 +39,7 @@ Deletes the prop of every live cartridge.
 ### addCartridge
 
 ```c
-void addCartridge(int player, int remote, int type, CaseHand *hand, CaseView *view, CaseGun *gun, CaseChr *chr);
+void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelState *view, CaseGun *gun, CaseChr *chr);
 ```
 
 Spawns an ejected shell casing for a shot. It uses the first person view data for the local player and the hand data for a remote one. When the ring of 10 is full the oldest casing is dropped. The velocity comes from the barrel direction, a random scatter and the motion of the shooter.

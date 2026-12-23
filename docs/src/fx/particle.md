@@ -8,69 +8,7 @@ Source: `src/fx/particle.c`
 
 ## Data
 
-### struct ParticleTex
-
-```c
-struct ParticleTex
-```
-
-No docblock yet.
-
-### struct PTypeInfo
-
-```c
-struct PTypeInfo
-```
-
-No docblock yet.
-
-### struct ExplosionDef
-
-```c
-struct ExplosionDef
-```
-
-No docblock yet.
-
-### struct GlassData
-
-```c
-struct GlassData
-```
-
-No docblock yet.
-
-### struct GlassQuads
-
-```c
-struct GlassQuads
-```
-
-No docblock yet.
-
-### struct DmaTag
-
-```c
-struct DmaTag
-```
-
-No docblock yet.
-
-### struct ManualGroup
-
-```c
-struct ManualGroup
-```
-
-No docblock yet.
-
-### struct GlassTexture
-
-```c
-struct GlassTexture
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

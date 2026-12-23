@@ -8,29 +8,7 @@ Source: `src/fx/specialfx.c`
 
 ## Data
 
-### struct SpecialFxGroup
-
-```c
-struct SpecialFxGroup
-```
-
-No docblock yet.
-
-### struct SpawnFxGroup
-
-```c
-struct SpawnFxGroup
-```
-
-No docblock yet.
-
-### struct SpecialFxVector
-
-```c
-struct SpecialFxVector
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

@@ -8,37 +8,7 @@ Source: `src/em/dl.c`
 
 ## Data
 
-### struct TexBuf
-
-```c
-struct TexBuf
-```
-
-No docblock yet.
-
-### struct ClipTagVif
-
-```c
-struct ClipTagVif
-```
-
-No docblock yet.
-
-### struct BlendVif
-
-```c
-struct BlendVif
-```
-
-No docblock yet.
-
-### struct DlGsFrame
-
-```c
-struct DlGsFrame
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

@@ -8,26 +8,10 @@ Source: `src/game/challenge.c`
 
 ## Data
 
-### struct ChallengeCondition
-
-```c
-struct ChallengeCondition
-```
-
-No docblock yet.
-
 ### struct ChallengeChr
 
 ```c
 struct ChallengeChr
-```
-
-No docblock yet.
-
-### struct ChallengeDef
-
-```c
-struct ChallengeDef
 ```
 
 No docblock yet.

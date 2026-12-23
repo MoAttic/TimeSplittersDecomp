@@ -8,77 +8,7 @@ Source: `src/mapmaker/mmfile.c`
 
 ## Data
 
-### struct BuiltinMap
-
-```c
-struct BuiltinMap
-```
-
-No docblock yet.
-
-### struct MapDirEntry
-
-```c
-struct MapDirEntry
-```
-
-No docblock yet.
-
-### struct MapDir
-
-```c
-struct MapDir
-```
-
-No docblock yet.
-
-### struct MapHeader
-
-```c
-struct MapHeader
-```
-
-No docblock yet.
-
-### struct MapFile
-
-```c
-struct MapFile
-```
-
-No docblock yet.
-
-### struct MapChunk
-
-```c
-struct MapChunk
-```
-
-No docblock yet.
-
-### struct MapFileObject
-
-```c
-struct MapFileObject
-```
-
-No docblock yet.
-
-### struct MapFileItem
-
-```c
-struct MapFileItem
-```
-
-No docblock yet.
-
-### struct Preload
-
-```c
-struct Preload
-```
-
-No docblock yet.
+None.
 
 ## Functions
 
@@ -245,6 +175,6 @@ Parameters:
 
 ## Related
 
-- Uses: none
+- Uses: [mmfile_layout](../../include/mmfile_layout.md)
 - Used By: none
 - Related Blobs: none

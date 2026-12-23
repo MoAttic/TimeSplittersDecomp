@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](bg_layout.md) | [Up](../Home.md) | [Next](bullet_layout.md)
+[Prev](blastring_layout.md) | [Up](../Home.md) | [Next](bullet_layout.md)
 
 # boss_layout
 

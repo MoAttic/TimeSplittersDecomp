@@ -16,10 +16,10 @@ struct LoadingDemoStart
 
 No docblock yet.
 
-### struct PlayerView
+### struct LoadingPlayer
 
 ```c
-struct PlayerView
+struct LoadingPlayer
 ```
 
 No docblock yet.

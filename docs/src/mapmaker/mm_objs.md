@@ -8,21 +8,7 @@ Source: `src/mapmaker/mm_objs.c`
 
 ## Data
 
-### struct MMItem
-
-```c
-struct MMItem
-```
-
-No docblock yet.
-
-### struct MMObj
-
-```c
-struct MMObj
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

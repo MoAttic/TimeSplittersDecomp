@@ -8,14 +8,6 @@ Source: `src/file/preload.c`
 
 ## Data
 
-### struct Preload
-
-```c
-struct Preload
-```
-
-No docblock yet.
-
 ### struct PreloadPass2
 
 ```c

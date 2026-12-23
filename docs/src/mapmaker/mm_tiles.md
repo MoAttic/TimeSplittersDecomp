@@ -8,21 +8,7 @@ Source: `src/mapmaker/mm_tiles.c`
 
 ## Data
 
-### struct TileDoor
-
-```c
-struct TileDoor
-```
-
-No docblock yet.
-
-### struct Tile
-
-```c
-struct Tile
-```
-
-No docblock yet.
+None.
 
 ## Functions
 
@@ -82,6 +68,6 @@ Registers the 21 built in tiles of the tile set, fixes up their level row pointe
 
 ## Related
 
-- Uses: none
+- Uses: [mm_tiles_layout](../../include/mm_tiles_layout.md)
 - Used By: none
 - Related Blobs: none

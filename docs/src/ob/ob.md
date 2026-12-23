@@ -8,53 +8,7 @@ Source: `src/ob/ob.c`
 
 ## Data
 
-### struct ObModel
-
-```c
-struct ObModel
-```
-
-No docblock yet.
-
-### struct ObInst
-
-```c
-struct ObInst
-```
-
-No docblock yet.
-
-### struct Light
-
-```c
-struct Light
-```
-
-No docblock yet.
-
-### struct LightTest
-
-```c
-struct LightTest
-```
-
-No docblock yet.
-
-### struct Lighting
-
-```c
-struct Lighting
-```
-
-No docblock yet.
-
-### struct LitInst
-
-```c
-struct LitInst
-```
-
-No docblock yet.
+None.
 
 ## Functions
 

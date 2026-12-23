@@ -96,6 +96,54 @@ struct DecalProp
 
 No docblock yet.
 
+### struct DecalCreateItem
+
+```c
+struct DecalCreateItem
+```
+
+No docblock yet.
+
+### struct DecalTex
+
+```c
+struct DecalTex
+```
+
+No docblock yet.
+
+### struct Edge
+
+```c
+struct Edge
+```
+
+No docblock yet.
+
+### struct DecalHit
+
+```c
+struct DecalHit
+```
+
+No docblock yet.
+
+### struct DmaTag
+
+```c
+struct DmaTag
+```
+
+No docblock yet.
+
+### struct DecalPlayer
+
+```c
+struct DecalPlayer
+```
+
+No docblock yet.
+
 ## Functions
 
 None.
