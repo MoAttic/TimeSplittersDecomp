@@ -130,7 +130,7 @@ static const double ivln2_l RODATA = 1.92596299112661746887e-08; /* 0x3E54AE0B, 
 double __ieee754_pow(double x, double y)
 {
 	double z, ax, z_h, z_l, p_h, p_l;
-	double y1, t1, t2, r, s, t, u, v, w;
+	double y1, logHi, logLo, r, s, t, u, v, w;
 	int i, j, k, yisint, n;
 	int hx, hy, ix, iy;
 	unsigned lx, ly;
@@ -240,11 +240,11 @@ double __ieee754_pow(double x, double y)
 		w = (t * t) * (0.5 - t * (0.3333333333333333333333 - t * 0.25));
 		u = ivln2_h * t; /* ivln2_h has 21 sig. bits */
 		v = t * ivln2_l - w * ivln2;
-		t1 = u + v;
-		SET_LOW_WORD(t1, 0);
-		t2 = v - (t1 - u);
+		logHi = u + v;
+		SET_LOW_WORD(logHi, 0);
+		logLo = v - (logHi - u);
 	} else {
-		double s2, s_h, s_l, t_h, t_l;
+		double sSq, s_h, s_l, t_h, t_l;
 		n = 0;
 		/* take care subnormal number */
 		if (ix < 0x00100000) {
@@ -279,13 +279,13 @@ double __ieee754_pow(double x, double y)
 		t_l = ax - (t_h - bp[k]);
 		s_l = v * ((u - s_h * t_h) - s_h * t_l);
 		/* compute log(ax) */
-		s2 = s * s;
-		r = s2 * s2 * (L1 + s2 * (L2 + s2 * (L3 + s2 * (L4 + s2 * (L5 + s2 * L6)))));
+		sSq = s * s;
+		r = sSq * sSq * (L1 + sSq * (L2 + sSq * (L3 + sSq * (L4 + sSq * (L5 + sSq * L6)))));
 		r += s_l * (s_h + s);
-		s2 = s_h * s_h;
-		t_h = 3.0 + s2 + r;
+		sSq = s_h * s_h;
+		t_h = 3.0 + sSq + r;
 		SET_LOW_WORD(t_h, 0);
-		t_l = r - ((t_h - 3.0) - s2);
+		t_l = r - ((t_h - 3.0) - sSq);
 		/* u+v = s*(1+...) */
 		u = s_h * t_h;
 		v = s_l * t_h + t_l * s;
@@ -297,9 +297,9 @@ double __ieee754_pow(double x, double y)
 		z_l = cp_l * p_h + p_l * cp + dp_l[k];
 		/* log2(ax) = (s+..)*2/(3*log2) = n + dp_h + z_h + z_l */
 		t = (double)n;
-		t1 = (((z_h + z_l) + dp_h[k]) + t);
-		SET_LOW_WORD(t1, 0);
-		t2 = z_l - (((t1 - t) - dp_h[k]) - z_h);
+		logHi = (((z_h + z_l) + dp_h[k]) + t);
+		SET_LOW_WORD(logHi, 0);
+		logLo = z_l - (((logHi - t) - dp_h[k]) - z_h);
 	}
 
 	s = one; /* s (sign of result -ve**odd) = -1 else = 1 */
@@ -309,8 +309,8 @@ double __ieee754_pow(double x, double y)
 	/* split up y into y1+y2 and compute (y1+y2)*(t1+t2) */
 	y1 = y;
 	SET_LOW_WORD(y1, 0);
-	p_l = (y - y1) * t1 + y * t2;
-	p_h = y1 * t1;
+	p_l = (y - y1) * logHi + y * logLo;
+	p_h = y1 * logHi;
 	z = p_l + p_h;
 	EXTRACT_WORDS(j, i, z);
 	if (j >= 0x40900000) {			 /* z >= 1024 */
@@ -351,8 +351,8 @@ double __ieee754_pow(double x, double y)
 	z = u + v;
 	w = v - (z - u);
 	t = z * z;
-	t1 = z - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
-	r = (z * t1) / (t1 - two) - (w + z * w);
+	logHi = z - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
+	r = (z * logHi) / (logHi - two) - (w + z * w);
 	z = one - (r - z);
 	GET_HIGH_WORD(j, z);
 	j += (n << 20);

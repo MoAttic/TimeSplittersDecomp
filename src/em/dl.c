@@ -567,7 +567,7 @@ void dlDrawTriangleStrip(int *v, int count, int textured) {
     *p = 0;
 }
 
-void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, int v2, int col) {
+void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, int col) {
     u32 *p = (u32 *)memdbAlloc(80);
     int prev = dlSetZB(0);
 
@@ -583,9 +583,9 @@ void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, 
     *p++ = (col >> 16) & 0xff;
     *p++ = (col >> 8) & 0xff;
     *p++ = col & 0xff;
-    *p++ = u1 + 8;
+    *p++ = texU1 + 8;
     gfxtag->qwc = 5;
-    *p++ = v1 + 8;
+    *p++ = texV1 + 8;
     gfxtag++;
     *p++ = 0;
     *p++ = 0;
@@ -597,8 +597,8 @@ void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, 
 #endif
     *p++ = -1;
     *p++ = 0;
-    *p++ = u2 + 8;
-    *p++ = v2 + 8;
+    *p++ = texU2 + 8;
+    *p++ = texV2 + 8;
     *p++ = 0;
     *p++ = 0;
     *p++ = (x2 << 4) + 27648;
@@ -619,7 +619,7 @@ void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, 
 }
 
 void dlTextureRectangleFloat(float x1, float y1, float x2, float y2,
-                             int u1, int v1, int u2, int v2, int col) {
+                             int texU1, int texV1, int texU2, int texV2, int col) {
     u32 *p = (u32 *)memdbAlloc(80);
     int prev = dlSetZB(0);
 #ifdef VERSION_EU
@@ -640,8 +640,8 @@ void dlTextureRectangleFloat(float x1, float y1, float x2, float y2,
     *p++ = (col >> 16) & 0xff;
     *p++ = (col >> 8) & 0xff;
     *p++ = col & 0xff;
-    *p++ = u1 + 8;
-    *p++ = v1 + 8;
+    *p++ = texU1 + 8;
+    *p++ = texV1 + 8;
     *p++ = 0;
     *p++ = 0;
     gfxtag->qwc = 5;
@@ -650,8 +650,8 @@ void dlTextureRectangleFloat(float x1, float y1, float x2, float y2,
     *p++ = (int)(y1 * 16.0f) + yOffset;
     *p++ = -1;
     *p++ = 0;
-    *p++ = u2 + 8;
-    *p++ = v2 + 8;
+    *p++ = texU2 + 8;
+    *p++ = texV2 + 8;
     *p++ = 0;
     *p++ = 0;
     *p++ = (int)(x2 * 16.0f) + 27648;

@@ -2,6 +2,7 @@ typedef void (*callback)(void *);
 extern callback gEnd_func __attribute__((section(".data")));
 
 #include "include/syscall.h"
+#include "../../../include/sce_sif.h"
 
 extern char gCd[40];
 extern const char sdBindError[];
@@ -86,8 +87,6 @@ extern void *_sce_sdr_transIntr0Arg __attribute__((section(".data")));
 extern void *_sce_sdr_transIntr1Arg __attribute__((section(".data")));
 extern void *_sce_sdr_spu2IntrArg __attribute__((section(".data")));
 extern int sbuff[16];
-extern int sceSifCallRpc(void *client, int number, int mode, void *send, int size,
-			 void *recv, int recv_size, callback end, void *arg);
 
 /* Interleave buffer address setup with the variable argument saves. */
 __asm__(".macro subu stack,src,size\n.purgem subu\n.macro lui p,hi\n.purgem lui\n"

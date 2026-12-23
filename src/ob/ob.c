@@ -39,7 +39,7 @@ typedef struct {
     float pos[3];
 } ObLightOwner;
 
-typedef struct { unsigned char pad[244]; ObLightOwner *owner; unsigned char padF8[48]; int s0, s1, s2, s3; float f312; int c1, c2, c3; } ObInst;
+typedef struct { unsigned char pad[244]; ObLightOwner *owner; unsigned char padF8[48]; int blendMode, ditherMatrix, zbMode, fixedRgba; float f312; int c1, c2, c3; } ObInst;
 
 typedef struct {
     int unk0;
@@ -77,12 +77,12 @@ typedef struct {
 void *memAlloc(int size, int align);
 ObPreloadInfo *preloadGetOb(int id);
 void *fileGetMem(int id);
-void *fileLoad(int id, int a1, int a2);
+void *fileLoad(int id, int, int);
 void obRelocate(ObModel *ob, int base);
 void obPrecalcGfxData(ObModel *ob);
 extern void obPrecalcGfxDataCall(ObModel *ob) __asm__("obPrecalcGfxData");
 void obLoadTextures(void *ob);
-void preloadPass2AddTexNum(int tex, int a1, int a2);
+void preloadPass2AddTexNum(int tex, int, int);
 void *memset(void *dst, int c, unsigned int n);
 extern void *tbuffers[];
 extern void *s_pLastHitInst;
@@ -1865,20 +1865,20 @@ typedef struct {
 void partSetTextureOffset(ObModel *ob, int idx, int off)
 {
     PsPart *part = (PsPart *)ob - ob->numparts + idx;
-    PsTexEntry *t0, *t1;
+    PsTexEntry *entry0, *entry1;
     if (part->tex0) {
-        t0 = part->tex0;
-        for (; t0->last >= 0; t0++) {
-            if (t0->offset >= 0) {
-                t0->offset += off;
+        entry0 = part->tex0;
+        for (; entry0->last >= 0; entry0++) {
+            if (entry0->offset >= 0) {
+                entry0->offset += off;
             }
         }
     }
     if (part->tex1) {
-        t1 = part->tex1;
-        for (; t1->last >= 0; t1++) {
-            if (t1->offset >= 0) {
-                t1->offset += off;
+        entry1 = part->tex1;
+        for (; entry1->last >= 0; entry1++) {
+            if (entry1->offset >= 0) {
+                entry1->offset += off;
             }
         }
     }
@@ -2171,13 +2171,13 @@ ObInst *obInstNew(int *owner, ObSkeletalModel *model)
 }
 void obInstResetOverride(ObInst *o) {
 #ifdef VERSION_US_1_1
-    o->s0 = 0;
+    o->blendMode = 0;
 #else
-    o->s0 = -1;
+    o->blendMode = -1;
 #endif
-    o->s1 = -1;
-    o->s2 = -1;
-    o->s3 = 0;
+    o->ditherMatrix = -1;
+    o->zbMode = -1;
+    o->fixedRgba = 0;
     o->f312 = 0.0f;
     o->c1 = 0;
     o->c2 = 0;
@@ -2293,23 +2293,23 @@ void obInstGfx(ObInst *inst, int flag)
         emSelectTexBuffer(model->texbuf);
     }
 #ifdef VERSION_US_1_1
-    if (inst->s0 != 0) {
+    if (inst->blendMode != 0) {
 #else
-    if (inst->s0 != -1) {
+    if (inst->blendMode != -1) {
 #endif
-        dlSetFixedRGBA(inst->s3);
-        blend = dlSetBlend(inst->s0);
+        dlSetFixedRGBA(inst->fixedRgba);
+        blend = dlSetBlend(inst->blendMode);
     }
-    if (inst->s1 != -1) {
-        dither = dlSetDitherMatrix(inst->s1);
+    if (inst->ditherMatrix != -1) {
+        dither = dlSetDitherMatrix(inst->ditherMatrix);
     }
-    if (inst->s2 != -1) {
-        zb = dlSetZB(inst->s2);
+    if (inst->zbMode != -1) {
+        zb = dlSetZB(inst->zbMode);
     }
 #ifdef VERSION_US_1_1
-    if (inst->s0 != 0 && inst->s0 != 1 && flag) {
+    if (inst->blendMode != 0 && inst->blendMode != 1 && flag) {
 #else
-    if (inst->s0 != -1 && inst->s0 != 0 && flag) {
+    if (inst->blendMode != -1 && inst->blendMode != 0 && flag) {
 #endif
         partGfx(inst, 0, 0);
         partGfx(inst, 0, 1);
@@ -2878,10 +2878,10 @@ __asm__(".purgem sw\n.purgem lw\n.purgem li\n.purgem mult\n.purgem hitStride\n.p
 __asm__(".include \"asm/data/ob/ob.c.0/sdata.0050_005c.s\"");
 __asm__(".include \"asm/data/ob/ob.c.0/rodata.00ac_00b0.s\"");
 void obInstSetOverrideStates(ObInst *o, int a, int b, int c, unsigned char d) {
-    o->s0 = a;
-    o->s1 = b;
-    o->s2 = c;
-    o->s3 = d;
+    o->blendMode = a;
+    o->ditherMatrix = b;
+    o->zbMode = c;
+    o->fixedRgba = d;
 }
 
 void obInstSetOverrideCol(ObInst *o, float f, int a, int b, int c) {

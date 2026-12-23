@@ -5,9 +5,9 @@ float __kernel_sinf(float x, float tail, int reduced)
 	register int mask __asm__("$3");
 	register int mode __asm__("$5") = reduced;
 	float z, v, r;
-	const float s1 = -1.6666667163e-1f, s2 = 8.3333337680e-3f;
-	const float s3 = -1.9841270114e-4f, s4 = 2.7557314297e-6f;
-	const float s5 = -2.5050759689e-8f, s6 = 1.5896910177e-10f;
+	const float S1 = -1.6666667163e-1f, S2 = 8.3333337680e-3f;
+	const float S3 = -1.9841270114e-4f, S4 = 2.7557314297e-6f;
+	const float S5 = -2.5050759689e-8f, S6 = 1.5896910177e-10f;
 
 	__asm__("" : "+r"(mode));
 	__asm__("mfc1 %0,%1" : "=r"(raw) : "f"(x));
@@ -23,10 +23,10 @@ float __kernel_sinf(float x, float tail, int reduced)
 		return x;
 	z = x * x;
 	v = z * x;
-	r = s2 + z * (s3 + z * (s4 + z * (s5 + z * s6)));
+	r = S2 + z * (S3 + z * (S4 + z * (S5 + z * S6)));
 	if (!mode)
-		return x + v * (s1 + z * r);
-	return x - ((z * (0.5f * tail - v * r) - tail) - v * s1);
+		return x + v * (S1 + z * r);
+	return x - ((z * (0.5f * tail - v * r) - tail) - v * S1);
 }
 
 __asm__(".text\n.align 3");

@@ -3,12 +3,12 @@
 extern int lvlevelnum;
 extern int curgameparms[];
 extern int setup_prison[];
-int lvGetGunComboNums(int a0);
+int lvGetGunComboNums(int);
 void *lvGetARCADESetup(int level);
 void *lvGetSTORYSetup(int level);
 int lvGetPropNum(int propid);
 int padNumFromExtref(int extref);
-int lvGetRandomPad(int a0, int a1);
+int lvGetRandomPad(int, int);
 int lvGetPseudoRandomPadExtref(int flags);
 int getPropType(int type);
 void *specialPropNew(int num, float x, float y, float z, float angle, int extref);
@@ -62,7 +62,7 @@ void lvTileSetLevelPreload(void) {
                 q += 36;
                 for (j = 0; j < n; j++) {
                     int t = *(unsigned short *)q;
-                    int t2;
+                    int tileValue;
                     int k;
                     if ((unsigned int)(t - 5) < 15) {
                         int num = lvGetPropNum(itemdefs[(short)t].prop);
@@ -70,12 +70,12 @@ void lvTileSetLevelPreload(void) {
                             propAddPreLoad(num);
                         }
                     }
-                    t2 = *(unsigned short *)q;
+                    tileValue = *(unsigned short *)q;
                     
-                    t2 = (short)t2;
-                    k = t2 - 5;
+                    tileValue = (short)tileValue;
+                    k = tileValue - 5;
                     if ((unsigned int)k < 4 && ((LvTsParms *)curgameparms)->teams[k] && curgameparms[18] == 2) {
-                        propAddPreLoad(t2 + 315);
+                        propAddPreLoad(tileValue + 315);
                     }
                     q += 4;
                 }
@@ -422,7 +422,7 @@ extern int gunpresets[][5];
 extern int tmpguns[] __asm__("tmpguns.107");
 int frontmpgGetGunComboNum(int i);
 int *challengeGetSetup(void);
-int lvGetGunComboNums(int a0) {
+int lvGetGunComboNums(int param0) {
     int i;
     if (curgameparms[18] == 7) {
         int allowed = allowedcheats & 0x40;
@@ -476,7 +476,7 @@ int lvGetGunComboNums(int a0) {
     return (int)tmpguns;
 }
 
-int lvIsValidGunCombo(int combo, int a1) {
+int lvIsValidGunCombo(int combo, int param1) {
     int *p = (int *)lvGetGunComboNums(combo);
     int i;
     for (i = 0; i < 5; i++) {
@@ -962,12 +962,12 @@ int lvGetRandomPad(int chr, int input) {
     return pad;
 }
 
-int lvGetRandomPlayerSpawn(int a0) {
-    return lvGetRandomPad(a0, 2);
+int lvGetRandomPlayerSpawn(int param0) {
+    return lvGetRandomPad(param0, 2);
 }
 
-int lvGetRandomAiSpawn(int a0) {
-    return lvGetRandomPad(a0, 1);
+int lvGetRandomAiSpawn(int param0) {
+    return lvGetRandomPad(param0, 1);
 }
 
 typedef struct {

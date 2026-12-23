@@ -744,62 +744,62 @@ void StatsAddToLife(LifeStats *life, int player) {
         }
     }
 }
-void StatsGetOverallLifestats(LifeStats *out, LifeStats *s1, LifeStats *s2, LifeStats *s3) {
+void StatsGetOverallLifestats(LifeStats *out, LifeStats *lifeA, LifeStats *lifeB, LifeStats *lifeC) {
     int i;
     int m;
 
-    out->unk00[0] = s1->unk00[0] + s2->unk00[0] + s3->unk00[0];
-    out->unk00[1] = s1->unk00[1] + s2->unk00[1] + s3->unk00[1];
-    out->unk00[2] = s1->unk00[2] + s2->unk00[2] + s3->unk00[2];
-    out->unk00[3] = s1->unk00[3] + s2->unk00[3] + s3->unk00[3];
+    out->unk00[0] = lifeA->unk00[0] + lifeB->unk00[0] + lifeC->unk00[0];
+    out->unk00[1] = lifeA->unk00[1] + lifeB->unk00[1] + lifeC->unk00[1];
+    out->unk00[2] = lifeA->unk00[2] + lifeB->unk00[2] + lifeC->unk00[2];
+    out->unk00[3] = lifeA->unk00[3] + lifeB->unk00[3] + lifeC->unk00[3];
     {
-        int best = s3->unk00[4];
-        if (s2->unk00[4] > best) {
-            best = s2->unk00[4];
+        int best = lifeC->unk00[4];
+        if (lifeB->unk00[4] > best) {
+            best = lifeB->unk00[4];
         }
-        if (s1->unk00[4] > best) {
-            best = s1->unk00[4];
+        if (lifeA->unk00[4] > best) {
+            best = lifeA->unk00[4];
         }
         out->unk00[4] = best;
     }
     {
-        int best = s3->unk00[5];
-        if (s2->unk00[5] > best) {
-            best = s2->unk00[5];
+        int best = lifeC->unk00[5];
+        if (lifeB->unk00[5] > best) {
+            best = lifeB->unk00[5];
         }
-        if (s1->unk00[5] > best) {
-            best = s1->unk00[5];
+        if (lifeA->unk00[5] > best) {
+            best = lifeA->unk00[5];
         }
         out->unk00[5] = best;
     }
     {
-        int best = s3->unk00[6];
-        if (s2->unk00[6] > best) {
-            best = s2->unk00[6];
+        int best = lifeC->unk00[6];
+        if (lifeB->unk00[6] > best) {
+            best = lifeB->unk00[6];
         }
-        if (s1->unk00[6] > best) {
-            best = s1->unk00[6];
+        if (lifeA->unk00[6] > best) {
+            best = lifeA->unk00[6];
         }
         out->unk00[6] = best;
     }
-    out->unk00[7] = s1->unk00[7] + s2->unk00[7] + s3->unk00[7];
-    out->unk00[8] = s1->unk00[8] + s2->unk00[8] + s3->unk00[8];
-    ((float *)out->unk00)[9] = ((float *)s1->unk00)[9] + ((float *)s2->unk00)[9] + ((float *)s3->unk00)[9];
-    out->unk00[13] = s1->unk00[13] + s2->unk00[13] + s3->unk00[13];
-    ((float *)out->unk00)[10] = ((float *)s1->unk00)[10] + ((float *)s2->unk00)[10] + ((float *)s3->unk00)[10];
-    out->unk00[14] = s1->unk00[14] + s2->unk00[14] + s3->unk00[14];
-    ((float *)out->unk00)[11] = ((float *)s1->unk00)[11] + ((float *)s2->unk00)[11] + ((float *)s3->unk00)[11];
-    out->unk00[15] = s1->unk00[15] + s2->unk00[15] + s3->unk00[15];
-    ((float *)out->unk00)[12] = ((float *)s1->unk00)[12] + ((float *)s2->unk00)[12] + ((float *)s3->unk00)[12];
+    out->unk00[7] = lifeA->unk00[7] + lifeB->unk00[7] + lifeC->unk00[7];
+    out->unk00[8] = lifeA->unk00[8] + lifeB->unk00[8] + lifeC->unk00[8];
+    ((float *)out->unk00)[9] = ((float *)lifeA->unk00)[9] + ((float *)lifeB->unk00)[9] + ((float *)lifeC->unk00)[9];
+    out->unk00[13] = lifeA->unk00[13] + lifeB->unk00[13] + lifeC->unk00[13];
+    ((float *)out->unk00)[10] = ((float *)lifeA->unk00)[10] + ((float *)lifeB->unk00)[10] + ((float *)lifeC->unk00)[10];
+    out->unk00[14] = lifeA->unk00[14] + lifeB->unk00[14] + lifeC->unk00[14];
+    ((float *)out->unk00)[11] = ((float *)lifeA->unk00)[11] + ((float *)lifeB->unk00)[11] + ((float *)lifeC->unk00)[11];
+    out->unk00[15] = lifeA->unk00[15] + lifeB->unk00[15] + lifeC->unk00[15];
+    ((float *)out->unk00)[12] = ((float *)lifeA->unk00)[12] + ((float *)lifeB->unk00)[12] + ((float *)lifeC->unk00)[12];
     for (i = 0; i < 34; i++) {
-        out->unk40[i] = s1->unk40[i] + s2->unk40[i] + s3->unk40[i];
-        out->unkc8[i] = s1->unkc8[i] + s2->unkc8[i] + s3->unkc8[i];
+        out->unk40[i] = lifeA->unk40[i] + lifeB->unk40[i] + lifeC->unk40[i];
+        out->unkc8[i] = lifeA->unkc8[i] + lifeB->unkc8[i] + lifeC->unkc8[i];
     }
-    *(float *)&out->unk158 = *(float *)&s1->unk158 + *(float *)&s2->unk158 + *(float *)&s3->unk158;
+    *(float *)&out->unk158 = *(float *)&lifeA->unk158 + *(float *)&lifeB->unk158 + *(float *)&lifeC->unk158;
     out->unk150 = -1;
     out->unk154 = -1;
     for (m = 0; m < 48; m++) {
-        out->unk15c[m] = s2->unk15c[m];
+        out->unk15c[m] = lifeB->unk15c[m];
     }
 }
 int StatsGetAward(int player, int slot) {

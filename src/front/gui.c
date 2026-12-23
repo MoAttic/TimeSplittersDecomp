@@ -30,8 +30,8 @@ typedef struct {
 
 extern int preloadGetTexName(const char *name);
 extern void dlSelectTextureKick(int tex);
-extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, int v2, unsigned int col);
-extern void dlTextureRectangleFloat(int u1, int v1, int u2, int v2, int col, float x1, float y1, float x2, float y2);
+extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col);
+extern void dlTextureRectangleFloat(int texU1, int texV1, int texU2, int texV2, int col, float x1, float y1, float x2, float y2);
 extern void dlDrawTriangleStrip(GuiVtx *vtx, int count, int unk);
 extern void dlFillRectangle(int x1, int y1, int x2, int y2, unsigned int col);
 extern int dlSetBlend(int mode);
@@ -194,14 +194,14 @@ unsigned int hsv2col(float h, float s, float v)
 	}
 }
 
-void guiHGradient(int x1, int y1, int x2, int y2, unsigned int col, int a1, int a2)
+void guiHGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB)
 {
 	GuiVtx v[4];
 	unsigned int c2;
 	unsigned int c1;
 	col &= ~0xffU;
-	c2 = col | (a2 & 0xff);
-	c1 = col | (a1 & 0xff);
+	c2 = col | (alphaB & 0xff);
+	c1 = col | (alphaA & 0xff);
 	v[0].col = c1;
 	v[0].x = x1;
 	v[0].y = y1;
@@ -217,14 +217,14 @@ void guiHGradient(int x1, int y1, int x2, int y2, unsigned int col, int a1, int 
 	dlDrawTriangleStrip(v, 4, 0);
 }
 
-void guiVGradient(int x1, int y1, int x2, int y2, unsigned int col, int a1, int a2)
+void guiVGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB)
 {
 	GuiVtx v[4];
 	unsigned int c2;
 	unsigned int c1;
 	col &= ~0xffU;
-	c2 = col | (a2 & 0xff);
-	c1 = col | (a1 & 0xff);
+	c2 = col | (alphaB & 0xff);
+	c1 = col | (alphaA & 0xff);
 	v[0].col = c1;
 	v[0].x = x1;
 	v[0].y = y1;
@@ -240,14 +240,14 @@ void guiVGradient(int x1, int y1, int x2, int y2, unsigned int col, int a1, int 
 	dlDrawTriangleStrip(v, 4, 0);
 }
 
-void guiTriGradient(int x1, int y1, int x2, int y2, unsigned int col, int a1, int a2)
+void guiTriGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB)
 {
 	GuiVtx v[4];
 	unsigned int c2;
 	unsigned int c1;
 	col &= ~0xffU;
-	c2 = col | (a2 & 0xff);
-	c1 = col | (a1 & 0xff);
+	c2 = col | (alphaB & 0xff);
+	c1 = col | (alphaA & 0xff);
 	v[0].col = c1;
 	v[0].x = x1;
 	v[0].y = y1;

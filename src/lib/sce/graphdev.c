@@ -101,15 +101,8 @@ __asm__(".include \"asm/data/lib/sce/graphdev.c.1/data.s\"");
 #endif
 
 #ifdef OBJECT_2
-typedef unsigned long long gs_word;
+#include "../../../include/sce_gs.h"
 typedef unsigned int quadword __attribute__((mode(TI)));
-
-extern struct gs_params *sceGsGetGParam(void);
-extern void sceGsSetDefDispEnv(gs_word *env, int format, int width, int height, int x, int y);
-extern int sceGsSetDefDrawEnv(gs_word *env, int format, int width, int height, int test, int depth);
-extern int sceGsSetDefClear(gs_word *env, int test, int x, int y, int width, int height,
-			    unsigned char r, unsigned char g, unsigned char b, unsigned char a, unsigned int depth);
-extern int sceGszbufaddr(int format, int width, int height);
 
 /* Interleave the sign extensions and saves of the EE argument registers. */
 __asm__(".macro sll r3,a3,b3\n.purgem sll\nsll \\r3,\\a3,\\b3\n.macro sll r2,a2,b2\n"
@@ -391,10 +384,7 @@ static inline unsigned int vuStatus(void)
 	return status;
 }
 
-extern const char dmaOne[], dmaTwo[], vif[], vu[], gif[],
-	oneControl[], oneTag[], oneAddr[], oneCount[],
-	twoControl[], twoTag[], twoAddr[], twoCount[],
-	vifStatus[], gifStatus[];
+#include "../../../include/gs_sync.h"
 __asm__("dmaOne = gsSyncMessages + 0");
 __asm__("dmaTwo = gsSyncMessages + 224");
 __asm__("vif = gsSyncMessages + 272");

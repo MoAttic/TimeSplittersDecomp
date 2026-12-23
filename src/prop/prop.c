@@ -243,9 +243,9 @@ int isroomvisible(int room);
 void *memAlloc(int size, int align);
 int propNumBallelsNotBlownUp(void);
 int isRoomVisibleByAnyPlayer(int room);
-void obInstSetOverrideStates(void *ob, int a1, int a2, int a3, int a4);
+void obInstSetOverrideStates(void *ob, int, int, int, int);
 int newrnd(void);
-void specialfxNewSpawn(int type, float *pos, int rnd, int a3, Prop *p);
+void specialfxNewSpawn(int type, float *pos, int rnd, int, Prop *p);
 
 extern int viewbg;
 extern Prop *p_roomprops[213][100];
@@ -2301,7 +2301,7 @@ void matrixScaleSet(float *m, float x, float y, float z);
 static float pickupGetExtraHeight(int propNum, int pickupType);
 float sqrtf(float x);
 void pickupPlayerMessage(void *player, const char *message) __asm__("playerMessage");
-void propSetAttached(Prop *p, Prop *parent, int a2, int a3);
+void propSetAttached(Prop *p, Prop *parent, int, int);
 void updateTeamFlags(Prop *chr, Prop *bag, int add);
 void hudMessage(int player, const char *message);
 void StatsAddGun(int stat, int character, int gun, float value);
@@ -2312,7 +2312,7 @@ void gunAddAmmo(void *chr, int type, int amount);
 int gunShouldSwitchToOnPickup(void *chr, int gun);
 char *vafmt(const char *format, ...);
 void gunPickedUpAmmo(void *chr, int type, int old);
-void timerNew(int a0, void *arg, void (*fn)(Prop *), float time);
+void timerNew(int, void *arg, void (*fn)(Prop *), float time);
 void propDropBagOnDrop(void *character, void *pad, Prop *p);
 
 __asm__(".macro sqrt.s destination, source\n"
@@ -2983,13 +2983,13 @@ float sqrtf(float x);
 #else
 #define HEAD_FADE_STATE 3
 #endif
-void propSetAttached(Prop *p, Prop *parent, int a2, int a3);
+void propSetAttached(Prop *p, Prop *parent, int, int);
 void obInstSetAnim(void *ob, int anim, float speed);
 void sceVu0CopyMatrix(void *m0, void *m1);
 void sceVu0MulMatrix(void *m0, void *m1, void *m2);
 void matrixRotZXY(float *matrix, float x, float y, float z);
 int bgLineTest(int room, const float *origin, const float *direction, int type,
-        float *distance, float *normal, int index, int flags, int arg8, int arg9);
+        float *distance, float *normal, int index, int flags, int, int);
 
 #define HEAD_SKEL(ob, off) (*(int *)(*(char **)((char *)(ob) + 92) + (off)))
 
@@ -3447,12 +3447,12 @@ float tanf(float x);
 float anglediff(float a, float b);
 int ilinkGetNumLocalPlayers(void);
 void gunSetPlayerZoom(void *chr, int id);
-void gunRemoteFire(Prop *p, RTLink *link, int a2, int a3, int a4, int a5);
+void gunRemoteFire(Prop *p, RTLink *link, int, int, int, int);
 int joyGetShockLeft(int player);
 int joyGetShockRight(int player);
 void joySetShock(int player, int left, int right);
 int bgLineTest(int room, const float *origin, const float *direction, int type,
-        float *distance, float *normal, int index, int flags, int arg8, int arg9);
+        float *distance, float *normal, int index, int flags, int, int);
 
 /* R5900 sqrt.s takes its source in the ft field. */
 __asm__(".macro sqrt.s fd, fs\n"
@@ -4585,7 +4585,7 @@ int lvIsValidGunCombo(int gun);
 int findpadslinked2pad(int pad, int *list, int max);
 int checkInFront(void *prop, float *pos, float angle);
 Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
-        float x, float y, float z, float f4, float f5, float f6, float f7, int a4, int a5, int a6);
+        float x, float y, float z, float, float, float, float, int, int, int);
 
 void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     register PdChr *chr __asm__("$22") = chrArg;
@@ -5229,11 +5229,11 @@ void propAttachUpdate(Prop *p) {
     }
     p->room = ((Prop *)((PropOb *)p->attached)->definition)->room;
 }
-void propSetAttached(Prop *p, Prop *parent, int a2, int a3) {
+void propSetAttached(Prop *p, Prop *parent, int param2, int param3) {
     p->flags10 = (p->flags10 & ~0x20) | 0x40000000;
     p->mode = 3;
-    p->attachUnk1 = a2;
-    p->attachUnk2 = a3;
+    p->attachUnk1 = param2;
+    p->attachUnk2 = param3;
     p->attached = parent;
     p->room = parent->chr->room;
 }
@@ -5447,15 +5447,15 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".popsection");
 extern float propWallFar[];
 float sqrtf(float x);
-int moveTest(int a0, float *from, float *to, float height, float radius, int a3, int a4, int a5);
-int MoveTestWall(int *walls, int a1, float *box, float *pos, float radius, float height, float *dir, float *frac,
+int moveTest(int, float *from, float *to, float height, float radius, int, int, int);
+int MoveTestWall(int *walls, int, float *box, float *pos, float radius, float height, float *dir, float *frac,
                  float *normal, float *out, float *hitNormal);
 
 __asm__(".macro sqrt.s destination, source\n"
         ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
         ".ifc \\destination,$f3\n.word 0x460c00c4\n.endif\n"
         ".endm");
-float MoveTestPropWalls(int a0, Prop *p, float *box, float *pos, float radius, float height, float *dir,
+float MoveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radius, float height, float *dir,
                         float *normal, float *out) {
     float wallNormal[2];
     float v[3];
@@ -5538,7 +5538,7 @@ float MoveTestPropWalls(int a0, Prop *p, float *box, float *pos, float radius, f
             v[2] = pos[2] + push * n1;
             p->flags10 &= ~0x20;
             v[1] = y;
-            i = moveTest(a0, pos, v, height, radius, 0, 0, 0);
+            i = moveTest(param0, pos, v, height, radius, 0, 0, 0);
             p->flags10 |= 0x20;
             if (!(i & 2)) {
                 pos[0] = v[0];
@@ -5572,7 +5572,7 @@ float MoveTestPropWalls(int a0, Prop *p, float *box, float *pos, float radius, f
 __asm__(".purgem sqrt.s");
 float hittestMoveCircleToCircle(float x, float y, float radius, float dx, float dy, float otherX, float otherY,
                                 float otherRadius, float *normal);
-float MoveTestPropWalls(int a0, Prop *p, float *box, float *pos, float radius, float height, float *dir,
+float MoveTestPropWalls(int, Prop *p, float *box, float *pos, float radius, float height, float *dir,
                         float *normal, float *out);
 
 __asm__(".macro sqrt.s destination, source\n"
@@ -5841,7 +5841,7 @@ int bgPortalCrossed(float *start, float *direction, int room, int previous, int 
 int bgFloorBBIntersectionXZ(float *bb, int *rooms, int max);
 void bgGlassSwipeTestRoom(int room, Prop *p, const float *origin, const float *a, const float *b);
 int bgLineTest(int room, const float *origin, const float *direction, int type,
-        float *distance, float *normal, int index, int flags, int arg8, int arg9);
+        float *distance, float *normal, int index, int flags, int, int);
 
 int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float *hitNormal) {
     float bb[2][3];
@@ -6315,9 +6315,9 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                 }
                 if (n > 0) {
                     {
-                        short *sp = sounds + (unsigned int)newrnd() % n;
+                        short *soundPtr = sounds + (unsigned int)newrnd() % n;
 
-                        soundDelayStartEx(*sp, (float *)pos, 20, 0);
+                        soundDelayStartEx(*soundPtr, (float *)pos, 20, 0);
                     }
                 }
             }
@@ -6349,16 +6349,16 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             }
             if (n > 0) {
                 {
-                    short *sp = sounds + (unsigned int)newrnd() % n;
+                    short *soundPtr = sounds + (unsigned int)newrnd() % n;
 
-                    soundDelayStartEx(sp[18], (float *)pos, 20, 0);
+                    soundDelayStartEx(soundPtr[18], (float *)pos, 20, 0);
                 }
             }
         }
         if (PD_F(p, 520) == 0.0f) {
             if (source != 0 && source->type == 8) {
                 char *sc = PD_CHR(source);
-                char *sp;
+                char *scorer;
 
                 {
                     unsigned short *k = (unsigned short *)(sc + 32);
@@ -6369,17 +6369,17 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                     (*kp)++;
                 }
                 }
-                sp = PD_PLAYER(source);
-                if (sp != 0) {
+                scorer = PD_PLAYER(source);
+                if (scorer != 0) {
                     if (curgameparms[18] == 3) {
 #ifdef VERSION_EU
-                        hudShowScore(PD_I(sp, 0), 164);
+                        hudShowScore(PD_I(scorer, 0), 164);
 #else
-                        hudShowScore(PD_I(sp, 0), 184);
+                        hudShowScore(PD_I(scorer, 0), 184);
 #endif
-                        sp = PD_PLAYER(source);
+                        scorer = PD_PLAYER(source);
                     }
-                    if (sp != 0 && (PD_I(sp, 20) & 2)) {
+                    if (scorer != 0 && (PD_I(scorer, 20) & 2)) {
                         StatsAdd(68, source->id, 1.0f);
                     }
                 }
@@ -6483,15 +6483,15 @@ typedef struct {
 extern PickupPad *levelpads;
 int padNumFromExtref(int extref);
 Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
-        float x, float y, float z, float f4, float f5, float f6, float f7, int a4, int a5, int a6);
+        float x, float y, float z, float, float, float, float, int, int, int);
 
 Prop *propNewPickupOnPadExtref(int id, int type, int quantity, int flags, int extref,
-        int a5, int a6, int a7, float height, float f1, float f2, float f3, float f4) {
+        int param5, int param6, int param7, float height, float fparam1, float fparam2, float fparam3, float fparam4) {
     int padIndex = padNumFromExtref(extref);
     unsigned int offset = padIndex * sizeof(PickupPad);
     PickupPad *pad = (PickupPad *)(offset + (unsigned int)levelpads);
     Prop *p = propNewPickup(id, type, height, quantity, flags,
-            pad->position[0], pad->position[1], pad->position[2], f1, f2, f3, f4, a5, a6, a7);
+            pad->position[0], pad->position[1], pad->position[2], fparam1, fparam2, fparam3, fparam4, param5, param6, param7);
     int *pickup = (int *)p->door;
 
     pickup[9] = padIndex;
@@ -7274,7 +7274,7 @@ __asm__(".include \"asm/data/prop/prop.c.0/rodata.5824_5830.s\"");
 #endif
 extern int bgNumRooms;
 int bgLineTest(int room, const float *origin, const float *direction, int type,
-        float *distance, float *normal, int index, int flags, int arg8, int arg9);
+        float *distance, float *normal, int index, int flags, int, int);
 
 int propMovingPropInRange(const float origin[3], int room, float radius) {
     register int i __asm__("$17") = bgNumRooms;

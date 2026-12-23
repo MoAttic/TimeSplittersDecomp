@@ -1,9 +1,9 @@
 /* TimeSplitters (USA) v2.00, game/unlock.c. */
 typedef struct {
 	int type;
-	int arg0;
-	int arg1;
-	int arg2;
+	int param0;
+	int param1;
+	int param2;
 } UnlockDef;
 
 typedef struct {
@@ -282,23 +282,23 @@ int unlockedEx(UnlockDef *def, int mode) {
 	case 5:
 		STORY_GROUP(6, 9)
 	case 2:
-		level = def->arg0 >> 16;
-		i = def->arg0 & 0xffff;
+		level = def->param0 >> 16;
+		i = def->param0 & 0xffff;
 		if (mode)
 			times = ((SaveData *)statsGet())->levels[level].coop;
 		else {
 			times = (int *)(sizeof(((SaveData *)0)->levels[0]) * (level) + (unsigned int)statsGet());
 			times += sizeof(((SaveData *)0)->pad0) / sizeof(int);
 		}
-		if (def->arg1 == 2) {
+		if (def->param1 == 2) {
 			for (; i < 3; i++)
 				if (times[i])
 					return 1;
 		} else {
 			int score = times[i];
-			if (score && def->arg1 == 0 && score <= def->arg2)
+			if (score && def->param1 == 0 && score <= def->param2)
 				return 1;
-			if (score && def->arg1 == 1 && score >= def->arg2)
+			if (score && def->param1 == 1 && score >= def->param2)
 				return 1;
 		}
 		break;
@@ -307,13 +307,13 @@ int unlockedEx(UnlockDef *def, int mode) {
 	case 1:
 		return 1;
 	case 6: {
-		int i = def->arg0;
+		int i = def->param0;
 		score = ((SaveData *)statsGet())->challenges[i].unk0;
-		if (score && def->arg1 == 2)
+		if (score && def->param1 == 2)
 			return 1;
-		if (score && def->arg1 == 0 && score <= def->arg2)
+		if (score && def->param1 == 0 && score <= def->param2)
 			return 1;
-		if (score && def->arg1 == 1 && score >= def->arg2)
+		if (score && def->param1 == 1 && score >= def->param2)
 			return 1;
 		break;
 	}

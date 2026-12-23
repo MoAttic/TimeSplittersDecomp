@@ -1,7 +1,6 @@
 #include "include/syscall.h"
+#include "../../../include/sce_sif.h"
 
-extern int sceSifCallRpc(void *client, int function, int mode, void *send, int send_size,
-			 void *recv, int recv_size, void (*end)(void *), void *arg);
 extern char port_open[], port_close[], get_connection[], get_slot_number[], change_slot[];
 extern int sif_buffer[32];
 

@@ -369,7 +369,7 @@ fail:
         return 1;
     }
 }
-int hittestLineTri(float *origin, float *dir, float *v0, float *v1, float *v2, float *hitOut, float *normalOut) {
+int hittestLineTri(float *origin, float *dir, float *triA, float *triB, float *triC, float *hitOut, float *normalOut) {
     float e[3];
     float w[3];
     float n[3];
@@ -378,17 +378,17 @@ int hittestLineTri(float *origin, float *dir, float *v0, float *v1, float *v2, f
     float c1[3];
     float denom, d, t;
 
-    e[0] = v1[0] - v0[0];
-    e[1] = v1[1] - v0[1];
-    e[2] = v1[2] - v0[2];
-    w[0] = v2[0] - v0[0];
-    w[1] = v2[1] - v0[1];
-    w[2] = v2[2] - v0[2];
+    e[0] = triB[0] - triA[0];
+    e[1] = triB[1] - triA[1];
+    e[2] = triB[2] - triA[2];
+    w[0] = triC[0] - triA[0];
+    w[1] = triC[1] - triA[1];
+    w[2] = triC[2] - triA[2];
     n[0] = e[1] * w[2] - e[2] * w[1];
     n[1] = e[2] * w[0] - e[0] * w[2];
     n[2] = e[0] * w[1] - e[1] * w[0];
     denom = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2];
-    d = n[0] * v0[0] + n[1] * v0[1] + n[2] * v0[2];
+    d = n[0] * triA[0] + n[1] * triA[1] + n[2] * triA[2];
     if (denom == 0.0f) {
         return 0;
     }
@@ -399,30 +399,30 @@ int hittestLineTri(float *origin, float *dir, float *v0, float *v1, float *v2, f
     hit[0] = origin[0] + t * dir[0];
     hit[1] = origin[1] + t * dir[1];
     hit[2] = origin[2] + t * dir[2];
-    w[0] = v1[0] - hit[0];
-    w[1] = v1[1] - hit[1];
-    w[2] = v1[2] - hit[2];
+    w[0] = triB[0] - hit[0];
+    w[1] = triB[1] - hit[1];
+    w[2] = triB[2] - hit[2];
     c0[0] = e[1] * w[2] - e[2] * w[1];
     c0[1] = e[2] * w[0] - e[0] * w[2];
     c0[2] = e[0] * w[1] - e[1] * w[0];
-    e[0] = v2[0] - v1[0];
-    e[1] = v2[1] - v1[1];
-    e[2] = v2[2] - v1[2];
-    w[0] = v2[0] - hit[0];
-    w[1] = v2[1] - hit[1];
-    w[2] = v2[2] - hit[2];
+    e[0] = triC[0] - triB[0];
+    e[1] = triC[1] - triB[1];
+    e[2] = triC[2] - triB[2];
+    w[0] = triC[0] - hit[0];
+    w[1] = triC[1] - hit[1];
+    w[2] = triC[2] - hit[2];
     c1[0] = e[1] * w[2] - e[2] * w[1];
     c1[1] = e[2] * w[0] - e[0] * w[2];
     c1[2] = e[0] * w[1] - e[1] * w[0];
     if (c0[0] * c1[0] + c0[1] * c1[1] + c0[2] * c1[2] < 0.0f) {
         return 0;
     }
-    e[0] = v0[0] - v2[0];
-    e[1] = v0[1] - v2[1];
-    e[2] = v0[2] - v2[2];
-    w[0] = v0[0] - hit[0];
-    w[1] = v0[1] - hit[1];
-    w[2] = v0[2] - hit[2];
+    e[0] = triA[0] - triC[0];
+    e[1] = triA[1] - triC[1];
+    e[2] = triA[2] - triC[2];
+    w[0] = triA[0] - hit[0];
+    w[1] = triA[1] - hit[1];
+    w[2] = triA[2] - hit[2];
     c1[0] = e[1] * w[2] - e[2] * w[1];
     c1[1] = e[2] * w[0] - e[0] * w[2];
     c1[2] = e[0] * w[1] - e[1] * w[0];
@@ -766,9 +766,9 @@ int HitTestLineCylinder(const float origin[3], const float dir[3], const float p
         register float r0 __asm__("$f15");
         register float r1 __asm__("$f16");
         register float r2 __asm__("$f5");
-        register float a0 __asm__("$f6");
-        register float a1 __asm__("$f7");
-        register float a2 __asm__("$f8");
+        register float axisX __asm__("$f6");
+        register float axisY __asm__("$f7");
+        register float axisZ __asm__("$f8");
 
         ln = one / ln;
         {
@@ -801,9 +801,9 @@ int HitTestLineCylinder(const float origin[3], const float dir[3], const float p
         if (intersection == 0 && normal == 0) {
             return 1;
         }
-        a0 = axis[0];
-        a1 = axis[1];
-        a2 = axis[2];
+        axisX = axis[0];
+        axisY = axis[1];
+        axisZ = axis[2];
         {
             register float o0 __asm__("$f0");
             register float o1 __asm__("$f2");
@@ -818,28 +818,28 @@ int HitTestLineCylinder(const float origin[3], const float dir[3], const float p
             register float te __asm__("$f5");
             register float sq __asm__("$f12");
 
-            o1 = n2 * a0;
-            ta = n2 * a1;
-            tb = n0 * a2;
-            o0 = n1 * a2;
-            o2 = n0 * a1;
+            o1 = n2 * axisX;
+            ta = n2 * axisY;
+            tb = n0 * axisZ;
+            o0 = n1 * axisZ;
+            o2 = n0 * axisY;
             o1 = o1 - tb;
             o0 = o0 - ta;
-            tc = n1 * a0;
-            ta = r2 * a1;
+            tc = n1 * axisX;
+            ta = r2 * axisY;
             o[1] = o1;
-            c1 = r2 * a0;
+            c1 = r2 * axisX;
             o[0] = o0;
-            te = r0 * a2;
-            c0 = r1 * a2;
+            te = r0 * axisZ;
+            c0 = r1 * axisZ;
             o2 = o2 - tc;
             o0 = o0 * o0;
             o1 = o1 * o1;
             c0 = c0 - ta;
             o[2] = o2;
             c1 = c1 - te;
-            c2 = r0 * a1;
-            te = r1 * a0;
+            c2 = r0 * axisY;
+            te = r1 * axisX;
             o0 = o0 + o1;
             o2 = o2 * o2;
             c0 = c0 * n0;
@@ -849,9 +849,9 @@ int HitTestLineCylinder(const float origin[3], const float dir[3], const float p
             c2 = c2 * n2;
             c0 = c0 + c1;
             c0 = c0 + c2;
-            neg[0] = -a0;
-            neg[1] = -a1;
-            neg[2] = -a2;
+            neg[0] = -axisX;
+            neg[1] = -axisY;
+            neg[2] = -axisZ;
             t = -c0 * ln;
             len = sqrtf(sq);
         }

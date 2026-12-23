@@ -165,7 +165,7 @@ void ingame_menutick(MenuPage *page, void *menu);
 int std_menumake(int boxes, void *menu);
 void drawStoryCompleted(void);
 void drawStoryNotCompleted(void);
-void ingamemenuExit(int a0);
+void ingamemenuExit(int);
 void challenge_pageGfx(void);
 void story_pageGfx(void);
 void main_pageGfx(MenuPage *page);

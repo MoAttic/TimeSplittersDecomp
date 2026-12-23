@@ -31,9 +31,9 @@ typedef struct BgFloorList {
 
 typedef struct BgWall {
     int flags;
-    float v1[3];
+    float vert1[3];
     float h1;
-    float v2[3];
+    float vert2[3];
     float h2;
 } BgWall;
 
@@ -324,8 +324,8 @@ void bgFloorTransform(BgFloorList *f, void *m) {
 }
 
 void bgWallTransform(BgWall *w, BgTransformTile *t, void *m) {
-    matrixVecMul(m, w->v1);
-    matrixVecMul(m, w->v2);
+    matrixVecMul(m, w->vert1);
+    matrixVecMul(m, w->vert2);
     w->h1 += t->y;
     w->h2 += t->y;
 }
@@ -984,41 +984,41 @@ void bgRoomInitBB(void) {
         }
         for (j = 0; walls[j]; j++) {
             BgWall *w = walls[j];
-            if (w->v1[0] < bb->wallbbmin[0]) {
-                bb->wallbbmin[0] = w->v1[0];
+            if (w->vert1[0] < bb->wallbbmin[0]) {
+                bb->wallbbmin[0] = w->vert1[0];
             }
-            if (w->v1[0] > bb->wallbbmax[0]) {
-                bb->wallbbmax[0] = w->v1[0];
+            if (w->vert1[0] > bb->wallbbmax[0]) {
+                bb->wallbbmax[0] = w->vert1[0];
             }
-            if (w->v2[0] < bb->wallbbmin[0]) {
-                bb->wallbbmin[0] = w->v2[0];
+            if (w->vert2[0] < bb->wallbbmin[0]) {
+                bb->wallbbmin[0] = w->vert2[0];
             }
-            if (w->v2[0] > bb->wallbbmax[0]) {
-                bb->wallbbmax[0] = w->v2[0];
+            if (w->vert2[0] > bb->wallbbmax[0]) {
+                bb->wallbbmax[0] = w->vert2[0];
             }
-            if (w->v1[1] < bb->wallbbmin[1]) {
-                bb->wallbbmin[1] = w->v1[1];
+            if (w->vert1[1] < bb->wallbbmin[1]) {
+                bb->wallbbmin[1] = w->vert1[1];
             }
             if (w->h1 > bb->wallbbmax[1]) {
                 bb->wallbbmax[1] = w->h1;
             }
-            if (w->v2[1] < bb->wallbbmin[1]) {
-                bb->wallbbmin[1] = w->v2[1];
+            if (w->vert2[1] < bb->wallbbmin[1]) {
+                bb->wallbbmin[1] = w->vert2[1];
             }
             if (w->h2 > bb->wallbbmax[1]) {
                 bb->wallbbmax[1] = w->h2;
             }
-            if (w->v1[2] < bb->wallbbmin[2]) {
-                bb->wallbbmin[2] = w->v1[2];
+            if (w->vert1[2] < bb->wallbbmin[2]) {
+                bb->wallbbmin[2] = w->vert1[2];
             }
-            if (w->v1[2] > bb->wallbbmax[2]) {
-                bb->wallbbmax[2] = w->v1[2];
+            if (w->vert1[2] > bb->wallbbmax[2]) {
+                bb->wallbbmax[2] = w->vert1[2];
             }
-            if (w->v2[2] < bb->wallbbmin[2]) {
-                bb->wallbbmin[2] = w->v2[2];
+            if (w->vert2[2] < bb->wallbbmin[2]) {
+                bb->wallbbmin[2] = w->vert2[2];
             }
-            if (w->v2[2] > bb->wallbbmax[2]) {
-                bb->wallbbmax[2] = w->v2[2];
+            if (w->vert2[2] > bb->wallbbmax[2]) {
+                bb->wallbbmax[2] = w->vert2[2];
             }
         }
     }
@@ -1139,7 +1139,7 @@ typedef struct {
 extern int lvlevelnum;
 extern const char bgLevelFileFormat[];
 int sprintf(char *dst, const char *format, ...);
-void preloadPass2AddTexNum(int texnum, int arg1, int arg2);
+void preloadPass2AddTexNum(int texnum, int, int);
 
 __asm__(".pushsection .rodata\n"
         ".set bgLevelFileFormat, . - 48\n"

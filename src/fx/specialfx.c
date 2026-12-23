@@ -67,10 +67,10 @@ typedef struct {
 
 extern const SpecialFxVector outdoorsDirection;
 int bgLineTest(int room, SpecialFxVector *start, SpecialFxVector *end, int type,
-    float *distance, float *normal, int index, int flags, int arg8, int arg9);
+    float *distance, float *normal, int index, int flags, int, int);
 void specialfxTimeSplitterHandsGfx(int idx);
 void *bgGetWalls(int room);
-float DistFromWallSq(SpecialFxVector *pos, void *wall, int a2, float a3, float a4);
+float DistFromWallSq(SpecialFxVector *pos, void *wall, int, float, float);
 void specialfxTimeSplitterRadiusGfx(int idx);
 
 __asm__(".include \"asm/data/fx/specialfx.c.0/data.s\"");

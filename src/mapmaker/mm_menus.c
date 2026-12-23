@@ -15,7 +15,7 @@ int joyNewBut(int player);
 void mmBackupMap(void);
 void *memset(void *s, int c, unsigned int n);
 void gameDeferedReset(void *parms);
-void stringeditDraw(int a0, void *page, int a2);
+void stringeditDraw(int, void *page, int);
 
 typedef struct {
     u16 x, y, w, h;
@@ -141,7 +141,7 @@ void zoomboxGfx(int idx);
 void guiDrawFormattedText(char *s, int x, int y, int align, int col, int maxw);
 int joyNewBut(int pad);
 void mmClampMouse(int *rect);
-int soundStart(int id, int a1);
+int soundStart(int id, int);
 void zoomboxTick(int idx);
 FrontBox *frontGetBox(PageInfo *page, u16 id);
 void frontGetPageSize(PageInfo *page, int *sz);
@@ -778,7 +778,7 @@ extern char mmUnnamedMap[];
 extern char mmEnterDescText[];
 #endif
 char *strcpy(char *d, const char *s);
-void stringeditStart(int mode, char *buf, int max, int a3, int w, int x, int y);
+void stringeditStart(int mode, char *buf, int max, int, int w, int x, int y);
 void stringeditSet(int mode);
 void mmenterdesc_pageTick(PageInfo *page) {
     switch (mm_mfstate) {

@@ -120,7 +120,7 @@ void bgPortalEnableFromRooms(int r1, int r2);
 int padGetLinkNum(int p1, int p2);
 void linkEnable(int link);
 void soundStart(int sound, int *pos);
-void soundDelayStartEx(int sfx, float *pos, int delay, int a3);
+void soundDelayStartEx(int sfx, float *pos, int delay, int);
 void specialfxFreeSpawn(int *p);
 void chrClearGuns(EnemyChr *chr);
 void enemySetMoveMode(Enemy *e, int mode);
@@ -4329,11 +4329,11 @@ int checkSide(Enemy *e, float *pos, float dot) {
 void specialfxFreePtr(int p);
 void obInstResetOverride(int ob);
 void StatsKillMade(EnemyChr *killer, EnemyChr *victim);
-void chrSelectDeathAnim(Enemy *e, int a2, int a3, int a4, int a5, int a6);
+void chrSelectDeathAnim(Enemy *e, int, int, int, int, int);
 unsigned int newrnd(void);
 int gunCanDetonateMines(EnemyChr *c);
 void gunDetonateRemoteMines(EnemyChr *c);
-void enemyDie(Enemy *e, Enemy *killer, int a2, int a3, int a4, int a5, int a6) {
+void enemyDie(Enemy *e, Enemy *killer, int param2, int param3, int param4, int param5, int param6) {
     EnemyChr *c = e->chr;
     EnemyChr *kc;
     if (AT_I(c, 4520)) {
@@ -4355,7 +4355,7 @@ void enemyDie(Enemy *e, Enemy *killer, int a2, int a3, int a4, int a5, int a6) {
         AT_I(killer->chr, 248) += 1;
     }
     if (!(c->animFlags & 0x1000)) {
-        chrSelectDeathAnim(e, a2, a3, a4, a5, a6);
+        chrSelectDeathAnim(e, param2, param3, param4, param5, param6);
     }
     c->unkb4c = 0;
     c->unkaa0 = c->unka9c;
@@ -4380,7 +4380,7 @@ void enemyDie(Enemy *e, Enemy *killer, int a2, int a3, int a4, int a5, int a6) {
 }
 
 void enemyInformOthers(Enemy *e);
-int suggestTarget(Enemy *e, int a1, int a2);
+int suggestTarget(Enemy *e, int, int);
 void enemyInformHit(Enemy *e, Enemy *o) {
     EnemyChr *c = e->chr;
     if (c->species == 0) {
@@ -5880,7 +5880,7 @@ void enemySleep(Enemy *e) {
         enemyFromSleepToAwake(e);
     }
 }
-int suggestTarget(Enemy *e, int a1, int a2);
+int suggestTarget(Enemy *e, int, int);
 void enemyFromSleepToAwake(Enemy *e) {
     EnemyChr *chr = e->chr;
     if ((curgameparms[20] & 0x20) && curgameparms[17] == 24) {

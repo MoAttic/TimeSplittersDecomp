@@ -47,7 +47,7 @@ typedef struct {
 
 extern int lvnumplayers;
 
-void *propNew(int a0, float x, float y, float z, float yaw);
+void *propNew(int, float x, float y, float z, float yaw);
 void updateData(Prop *p);
 void obInstSetAnim(void *obinst, int anim, float speed);
 int closestpad(float *pos, float unused);
@@ -448,13 +448,13 @@ __asm__(".include \"asm/data/prop/car.c.0/rodata.0014_0020.s\"");
 typedef struct {
     int type;
     float pos[3];
-    float f10;
-    float f14;
-    float f18;
-    float f1c;
-    float f20;
-    float f24;
-    float f28;
+    float param10;
+    float param14;
+    float param18;
+    float param1c;
+    float param20;
+    float param24;
+    float param28;
 } CarNode;
 
 typedef struct {
@@ -521,7 +521,7 @@ next:
         data->node = data->first;
         goto next;
     case 7:
-        data->node = data->first + (int)n->f28;
+        data->node = data->first + (int)n->param28;
         goto next;
     case 6:
         data->last[0] = n->pos[0];
@@ -530,24 +530,24 @@ next:
         p->pos[0] = n->pos[0];
         p->pos[1] = n->pos[1];
         p->pos[2] = n->pos[2];
-        data->f34 = n->f20;
-        data->f48 = n->f10;
+        data->f34 = n->param20;
+        data->f48 = n->param10;
         if (data->unk0 == 0) {
-            data->f38 = node->f10;
+            data->f38 = node->param10;
         }
-        data->f3c = n->f24;
+        data->f3c = n->param24;
         data->node = n + 1;
         data->unk54 = 0;
-        data->f4c = n->f28;
-        data->f44 = n->f1c;
+        data->f4c = n->param28;
+        data->f44 = n->param1c;
         goto next;
     case 4:
-        data->f40 = n->f1c;
+        data->f40 = n->param1c;
         return;
     case 1: {
         register float angle1 __asm__("$f0");
 
-        angle1 = 360.0f - n->f18 + data->f48 + 180.0f;
+        angle1 = 360.0f - n->param18 + data->f48 + 180.0f;
         if (angle1 >= 360.0f) {
             angle1 -= 360.0f;
         }
@@ -561,7 +561,7 @@ next:
         register float angle2 __asm__("$f1");
 
         {
-            register float t2 __asm__("$f0") = 360.0f - n->f18;
+            register float t2 __asm__("$f0") = 360.0f - n->param18;
 
             angle2 = t2 + data->f48;
         }
@@ -583,25 +583,25 @@ next:
     {
         float s = sinf(a);
 
-        data->target[0] = p->pos[0] + node->f14 * s;
+        data->target[0] = p->pos[0] + node->param14 * s;
         node = data->node;
     }
     data->target[1] = p->pos[1];
-    data->target[2] = p->pos[2] + node->f14 * cosf(a);
+    data->target[2] = p->pos[2] + node->param14 * cosf(a);
 }
 __asm__(".purgem mfc1");
 
-Prop *carPropNew(int a0, int a1, float *a2, int a3, int a4, int a5, int a6) {
+Prop *carPropNew(int param0, int param1, float *param2, int param3, int param4, int param5, int param6) {
     float pos[3];
-    Prop *p = (Prop *)propNew(a0, a2[1], a2[2], a2[3], 0.0f);
+    Prop *p = (Prop *)propNew(param0, param2[1], param2[2], param2[3], 0.0f);
     u32 *data = (u32 *)p->cardata;
-    ((volatile u32 *)data)[0] = a1;
-    ((volatile u32 *)data)[3] = (u32)a2;
-    data[2] = a3;
-    data[4] = a4;
-    data[5] = a5;
-    data[6] = a6;
-    ((volatile u32 *)data)[1] = (u32)a2;
+    ((volatile u32 *)data)[0] = param1;
+    ((volatile u32 *)data)[3] = (u32)param2;
+    data[2] = param3;
+    data[4] = param4;
+    data[5] = param5;
+    data[6] = param6;
+    ((volatile u32 *)data)[1] = (u32)param2;
     ((float *)data)[20] = 0.0f;
     ((float *)data)[22] = 0.0f;
     ((float *)data)[23] = 0.0f;
@@ -861,7 +861,7 @@ void carPropTick(Prop *p) {
         CarPair *b = data->b;
         CarPart *parts;
         float *r1, *r6, *v;
-        float *a1 = a->p1;
+        float *endpoint1 = a->p1;
         float *b1 = b->p1;
         float len;
         int dep;
@@ -876,9 +876,9 @@ void carPropTick(Prop *p) {
         b->p0[0] = a->p0[0];
         b->p0[1] = a->p0[1];
         b->p0[2] = a->p0[2];
-        b1[0] = a1[0];
-        b1[1] = a1[1];
-        b1[2] = a1[2];
+        b1[0] = endpoint1[0];
+        b1[1] = endpoint1[1];
+        b1[2] = endpoint1[2];
         parts = CARPARTS(((CarObInst *)p->obinst)->model);
         r1 = parts[1].pos;
         r6 = parts[6].pos;
@@ -891,13 +891,13 @@ void carPropTick(Prop *p) {
         a->p0[2] += (len + r1[2]) / len * d[2];
         ((float *)p->unk3c)[4] = 0.0f;
         ang1 = atan2f(d[0], d[2]);
-        d[0] = a->p0[0] - a1[0];
-        d[1] = a->p0[1] - a1[1];
-        d[2] = a->p0[2] - a1[2];
+        d[0] = a->p0[0] - endpoint1[0];
+        d[1] = a->p0[1] - endpoint1[1];
+        d[2] = a->p0[2] - endpoint1[2];
         len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-        a1[0] += (len + (r6[2] - r1[2])) / len * d[0];
-        a1[1] += (len + (r6[2] - r1[2])) / len * d[1];
-        a1[2] += (len + (r6[2] - r1[2])) / len * d[2];
+        endpoint1[0] += (len + (r6[2] - r1[2])) / len * d[0];
+        endpoint1[1] += (len + (r6[2] - r1[2])) / len * d[1];
+        endpoint1[2] += (len + (r6[2] - r1[2])) / len * d[2];
         ang2 = atan2f(d[0], d[2]);
         zero = 0.0f;
         half = 180.0f;

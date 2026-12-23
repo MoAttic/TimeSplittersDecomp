@@ -173,7 +173,7 @@ void calGlobalMatrices(CalOb *, float (*)[16], int, int);
 
 void calPropMatrices(PropOb *ob, float scale) {
     float q[4], q0[4], q1[4], matrix[16], a[7], b[7], last[7], first[7];
-    int k0, k1, i;
+    int keyLo, k1, i;
     PropState *s = &ob->state;
     AnimKeyEntry *anim = (AnimKeyEntry *)pAnimations[s->anim];
     float end = anim->endFrame, t;
@@ -208,16 +208,16 @@ void calPropMatrices(PropOb *ob, float scale) {
 #ifndef VERSION_US_1_1
     if ((ob->prop->flags & 0x100) || !(ob->prop->flags & 0xf000000)) return;
 #endif
-    getKeyFrames((int)ob, (AnimKeyRef *)s, end, &k0, &k1);
-    if (k0 != k1) {
-        float start = anim->keys[k0] / 60.0f;
+    getKeyFrames((int)ob, (AnimKeyRef *)s, end, &keyLo, &k1);
+    if (keyLo != k1) {
+        float start = anim->keys[keyLo] / 60.0f;
         float stop = anim->keys[k1] / 60.0f;
         t = (s->frame - start) / (stop - start);
     } else {
         t = 0.0f;
     }
     for (i = 0; i < anim->tracks.count; i++) {
-        extractAnimData(ob, (AnimEntry *)anim, i, k0, a, scale);
+        extractAnimData(ob, (AnimEntry *)anim, i, keyLo, a, scale);
         extractAnimData(ob, (AnimEntry *)anim, i, k1, b, scale);
         q0[0] = a[3];
         q0[1] = a[4];
@@ -405,28 +405,28 @@ void calDoubleFilletTrans(CalDoubleOb *ob, int idx) {
         calDoubleFilletTrans(ob, p->next);
     }
 }
-void getKeyFrames(int i, AnimKeyRef *r, float endFrame, int *k0, int *k1) {
+void getKeyFrames(int i, AnimKeyRef *r, float endFrame, int *keyLo, int *keyHi) {
     AnimKeyEntry *a = (AnimKeyEntry *)pAnimations[r->anim];
     float frame = r->frame;
     float end = a->endFrame;
     if (frame == 0.0f || a->frameCount == 1) {
-        *k0 = *k1 = 0;
+        *keyLo = *keyHi = 0;
         return;
     }
     if (frame == end) {
-        *k0 = *k1 = a->frameCount - 1;
+        *keyLo = *keyHi = a->frameCount - 1;
         return;
     }
-    *k0 = *k1 = 0;
+    *keyLo = *keyHi = 0;
     for (i = a->frameCount - 2; i >= 0; i--) {
         float t = a->keys[i] / 60.0f;
         if (t < r->frame) {
-            *k0 = i;
-            *k1 = i + 1;
+            *keyLo = i;
+            *keyHi = i + 1;
             break;
         }
         if (frame == t) {
-            *k0 = *k1 = i;
+            *keyLo = *keyHi = i;
             break;
         }
     }
@@ -851,21 +851,21 @@ int curAnim(AnimChr *a, int slot) {
 #ifndef VERSION_US_1_1
 int curAnimBases(AnimChr *a, int slot) {
     int s;
-    int s3;
+    int slotRel;
     int s113;
-    if (a->sub != 0 && a->sub->unk8 == 0 && ((unsigned int)(s3 = slot - 3) < 11 || (unsigned int)(s113 = slot - 113) < 11)) {
+    if (a->sub != 0 && a->sub->unk8 == 0 && ((unsigned int)(slotRel = slot - 3) < 11 || (unsigned int)(s113 = slot - 113) < 11)) {
         s113 = slot - 113;
         if (slot >= 113 && (unsigned int)(a->cur->slot1 - 113) < 330) {
             return (a->cur->slot1 - 113) % 11 == s113;
         }
         if (slot < 14 && a->cur->slot1 >= 3 && a->cur->slot1 < 333) {
-            return (a->cur->slot1 - 3) % 11 == s3;
+            return (a->cur->slot1 - 3) % 11 == slotRel;
         }
         if (slot >= 113 && (unsigned int)(a->cur->flag - 113) < 330) {
             return (a->cur->flag - 113) % 11 == s113;
         }
         if (slot < 14 && a->cur->flag >= 3 && a->cur->flag < 333) {
-            return (a->cur->flag - 3) % 11 == s3;
+            return (a->cur->flag - 3) % 11 == slotRel;
         }
     } else {
         s = slot;

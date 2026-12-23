@@ -1,4 +1,5 @@
 #include "include/syscall.h"
+#include "../../../include/sce_sif.h"
 
 extern int mcRunCmdNo __attribute__((section(".data")));
 extern int retval[];
@@ -45,8 +46,6 @@ extern int *typeAddr __attribute__((section(".bss")));
 extern int *freeAddr __attribute__((section(".bss")));
 extern int *formAddr __attribute__((section(".bss")));
 extern char *strncpy(char *dest, const char *src, unsigned int count);
-extern int sceSifCallRpc(void *client, int function, int mode, void *send, int send_size,
-			 void *recv, int recv_size, void (*end)(void *), void *arg);
 
 extern void sceSifInitRpc(int mode);
 extern int sceSifBindRpc(struct client *client, int id, int mode);

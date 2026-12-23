@@ -416,11 +416,11 @@ void flareGfx(FlareFx *f)
 			float r = flaredata[type].rgb[i][0] * 127.0f;
 			float b = flaredata[type].rgb[i][2] * 127.0f;
 			unsigned int red = (unsigned int)r << 24;
-			unsigned int ra = red | alpha;
+			unsigned int redAlpha = red | alpha;
 			unsigned int blue = (unsigned int)b << 8;
 			unsigned int green = (unsigned int)g << 16;
 			unsigned int bg = blue | green;
-			unsigned int col = ra | bg;
+			unsigned int col = redAlpha | bg;
 			float x = window.xc + window.hw * pos[0] * flaredata[type].offset[i];
 			float y = window.yc + window.hh * -pos[1] * flaredata[type].offset[i];
 			float width = flaredata[type].scale[i] * 256.0f * (60.0f / ((float *)currentplayer)[65]);

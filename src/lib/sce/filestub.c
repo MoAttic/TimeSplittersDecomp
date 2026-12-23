@@ -1,4 +1,5 @@
 #include "include/syscall.h"
+#include "../../../include/sce_sif.h"
 
 /* Start forming the shared table address in the interrupt loop delay slot. */
 #define LOCK_TABLE(high, table) \
@@ -11,8 +12,6 @@
 
 extern int _send_data[], _rcv_data[];
 extern char _cd[];
-extern int sceSifCallRpc(void *client, int function, int mode, void *send, int send_size,
-			 void *recv, int recv_size, void (*end)(void *), void *arg);
 
 struct iob {
 	int handle;

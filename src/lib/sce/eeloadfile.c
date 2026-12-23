@@ -1,6 +1,6 @@
+#include "../../../include/sce_sif.h"
+
 extern int _lf_bind(void);
-extern int sceSifCallRpc(void *client, int function, int mode, void *send, int send_size,
-			 void *recv, int recv_size, void (*end)(void *), void *arg);
 unsigned int _senddata[128] __attribute__((section(".bss"))) = {0};
 static char cd[64] __attribute__((section(".bss"))) = {0};
 struct exec_data;
@@ -100,7 +100,7 @@ int sceSifLoadModule(const char *path, int arg_len, const char *args)
 
 struct exec_data {
 	unsigned int entry;
-	unsigned int gp;
+	unsigned int gpReg;
 };
 
 int _sceSifLoadElfPart(const char *path, const char *part, struct exec_data *data, int mode)
@@ -116,7 +116,7 @@ int _sceSifLoadElfPart(const char *path, const char *part, struct exec_data *dat
 	if (!_senddata[0])
 		return -65539;
 	data->entry = _senddata[0];
-	data->gp = _senddata[1];
+	data->gpReg = _senddata[1];
 	return 0;
 }
 

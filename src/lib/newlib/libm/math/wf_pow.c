@@ -1,8 +1,8 @@
 struct exception {
 	int type;
 	const char *name;
-	double arg1;
-	double arg2;
+	double param1;
+	double param2;
 	double retval;
 	int err;
 };
@@ -24,8 +24,8 @@ static inline void init(struct exception *error, int type, float x, float y)
 	error->type = type;
 	error->name = name;
 	error->err = 0;
-	error->arg1 = x;
-	error->arg2 = y;
+	error->param1 = x;
+	error->param2 = y;
 }
 
 float powf(float x, float y)

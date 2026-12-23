@@ -30,14 +30,14 @@ LAB_ = 0
 code_ = 0
 INCLUDE_ASM = 0
 unk = 2712
-"header.unit-extern" = 3244
+"header.unit-extern" = 3211
 "header.owner-include" = 1599
-"header.owner" = 982
+"header.owner" = 964
 "style.javadoc" = 1706
 "style.local-pad-struct" = 615
 "style.pad-access" = 249
 "naming.function" = 214
-"style.decompiler-temp" = 83
+"style.decompiler-temp" = 0
 
 [report]
 map_version = "us-2.0"

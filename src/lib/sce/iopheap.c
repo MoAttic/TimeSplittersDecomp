@@ -1,7 +1,6 @@
 #include "include/syscall.h"
+#include "../../../include/sce_sif.h"
 
-extern int sceSifCallRpc(void *client, int function, int mode, void *send, int send_size,
-			 void *recv, int recv_size, void (*end)(void *), void *arg);
 
 int _bind __attribute__((section(".data"))) = -1;
 static char cd[64] __attribute__((section(".bss"))) = {0};

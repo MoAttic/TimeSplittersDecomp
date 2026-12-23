@@ -1,8 +1,8 @@
 struct exception {
 	int type;
 	const char *name;
-	double arg1;
-	double arg2;
+	double param1;
+	double param2;
 	double retval;
 	int err;
 };
@@ -22,8 +22,8 @@ float atan2f(float y, float x)
 	if (__fdlib_version == -1 || isnanf(x) || isnanf(y))
 		return result;
 	if (x == 0.0f && y == 0.0f) {
-		error.arg1 = y;
-		error.arg2 = x;
+		error.param1 = y;
+		error.param2 = x;
 		error.type = 1;
 		error.name = name;
 		error.err = 0;

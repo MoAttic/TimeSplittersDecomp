@@ -974,7 +974,7 @@ void chrClearGunsPr(PrChr *chr) __asm__("chrClearGuns");
 void playerClearGunsPr(PrPlayer *p) __asm__("playerClearGuns");
 void playerSetStartPosPr(PrPlayer *p) __asm__("playerSetStartPos");
 int bossCheckParm(const char *s);
-void setAnimPr(PrProp *p, int anim, float f1, float f2) __asm__("setAnim");
+void setAnimPr(PrProp *p, int anim, float, float) __asm__("setAnim");
 
 
 
@@ -1100,9 +1100,9 @@ void playerDeathMessage(PlayerDie *player) {
 
 void specialfxFreePtr(void *p);
 void StatsKillMade(PlayerDieChr *killer, PlayerDieChr *victim);
-void playerOnGroundDie(PlayerDie *p, int a1, int a2, int a3, int a4, int a5);
+void playerOnGroundDie(PlayerDie *p, int, int, int, int, int);
 
-void playerDie(PlayerDie *p, PlayerDieProp *killer, int a1, int a2, int a3, int a4, int a5) {
+void playerDie(PlayerDie *p, PlayerDieProp *killer, int param1, int param2, int param3, int param4, int param5) {
     PlayerDieChr *chr = p->prop->chr;
     if (chr->spawnfx != 0) {
         specialfxFreePtr(chr->spawnfx);
@@ -1110,20 +1110,20 @@ void playerDie(PlayerDie *p, PlayerDieProp *killer, int a1, int a2, int a3, int 
     }
     StatsKillMade((killer != 0 && killer->type == 8) ? killer->chr : 0, p->prop->chr);
     if (p->unk128 != 2) {
-        playerOnGroundDie(p, a1, a2, a3, a4, a5);
+        playerOnGroundDie(p, param1, param2, param3, param4, param5);
     }
 }
 void obInstResetOverride(void *object);
-void chrSelectDeathAnim(PlayerDieProp *prop, int a1, int a2, int a3, int a4, int a5);
+void chrSelectDeathAnim(PlayerDieProp *prop, int, int, int, int, int);
 void chrClearGuns(PlayerDieChr *chr);
 void camSetMode(int mode);
 void ingamemenuStart(int player);
 
-void playerOnGroundDie(PlayerDie *p, int a1, int a2, int a3, int a4, int a5) {
+void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int param4, int param5) {
     p->unk128 = 4;
     p->flags &= ~0x20;
     obInstResetOverride(p->prop->object);
-    chrSelectDeathAnim(p->prop, a1, a2, a3, a4, a5);
+    chrSelectDeathAnim(p->prop, param1, param2, param3, param4, param5);
     p->prop->chr->deathFlags = 0x20;
     playerDeathMessage(p);
     chrClearGuns(p->prop->chr);
@@ -1581,7 +1581,7 @@ extern TestPlayer *currentplayer;
 extern int playanim;
 int joyNewBut(int pad);
 int curAnim(TestProp *p, int anim);
-void setAnim(TestProp *p, int anim, float f1, float f2);
+void setAnim(TestProp *p, int anim, float, float);
 
 void testanims(void) {
     TestProp *p = currentplayer->prop;

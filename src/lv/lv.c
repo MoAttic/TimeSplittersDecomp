@@ -126,7 +126,7 @@ LvInfo lvinfo[] __attribute__((section(".data"))) = {
 #endif
 };
 
-int strcasecmp(const char *s1, const char *s2);
+int strcasecmp(const char *lhs, const char *rhs);
 int atoi(const char *s);
 int bossCheckParm(const char *parm);
 MmFileInfo *mmfileGetInfo(void *buf);

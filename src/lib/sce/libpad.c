@@ -1,4 +1,5 @@
 #include "include/syscall.h"
+#include "../../../include/sce_sif.h"
 
 typedef int quad __attribute__((mode(TI)));
 
@@ -36,8 +37,6 @@ extern struct pad_data PadData[][8];
 extern void SyncDCache(void *start, void *end);
 extern void sceSifWriteBackDCache(void *start, int size);
 extern int scePadSetButtonInfo(int port, int slot, int buttons);
-extern int sceSifCallRpc(void *client, int function, int mode, void *send, int send_size,
-			 void *recv, int recv_size, void (*end)(void *), void *arg);
 extern char padsif[];
 extern int buffer[32];
 extern int isInit __attribute__((section(".data")));

@@ -376,7 +376,7 @@ void zoomboxGfx(int idx);
 void zoomboxTick(int idx);
 void guiDrawFormattedText(MsgBox *mb, int x, int y, int align, int col, int maxw);
 int joyNewBut(int pad);
-int soundStart(int id, int a1);
+int soundStart(int id, int);
 void joyClearAll(int arg);
 MenuItem *menuitem(MenuDef *m, u16 id);
 MenuBox *isinlist(MenuDef *m, u16 id);
@@ -477,7 +477,7 @@ void frontfxGfx(int mode);
 int frontfxFinished(int a);
 int dlSetDitherMatrix(int m);
 Box *frontGetBox(PageInfo *page, u16 id);
-void guiHGradient(int x1, int y1, int x2, int y2, u32 col, int a1, int a2);
+void guiHGradient(int x1, int y1, int x2, int y2, u32 col, int, int);
 void textOutline(int x, int y, char *s, u32 col, int flags);
 u32 cheatsStory(void);
 u32 cheatsArcade(void);
@@ -1973,7 +1973,7 @@ void weapons_pageTick(PageInfo *page) {
 extern void drawBotImage(float x, int image, float y, u32 colour) __asm__("guiDrawImage");
 extern int chrlistnum, chrmovefromrow, chrmovefromcol, chrgridrow, chrgridcol;
 extern int chrlistrowtop, chrlistrow, chrgridfirstcol, chrselflags, chrlist[];
-void guiTriGradient(int x, int y, int right, int bottom, u32 colour, int a1, int a2);
+void guiTriGradient(int x, int y, int right, int bottom, u32 colour, int, int);
 void drawWarning(int x, int y, char *msg);
 #ifdef VERSION_US_1_1
 extern struct { char *name; u32 colour; } teamdata[];

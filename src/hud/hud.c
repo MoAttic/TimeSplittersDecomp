@@ -1,7 +1,7 @@
 /* TimeSplitters (USA) v2.00, hud/hud.c. */
 
 typedef unsigned char u8;
-typedef signed char s8;
+typedef signed char i8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
@@ -95,7 +95,7 @@ extern char bagIconPathFormat[];
 char *vafmt(char *fmt, ...);
 char *strncpy(char *dst, const char *src, unsigned int n);
 void hudRestart(void);
-void challengeGetDisplayScore(int *v1, int *v2);
+void challengeGetDisplayScore(int *score1, int *score2);
 int dlSetDitherMatrix(int mode);
 int textSelect(int font);
 int textWidth(const char *s);
@@ -104,7 +104,7 @@ void drawTitleBox(int num, int x, int y, int w, int h, u32 bg);
 void dlFillRectangle(int x1, int y1, int x2, int y2, u32 col);
 void dlFillRectangleFloat(int col, float x1, float y1, float x2, float y2);
 void dlSelectTextureKick(int tex);
-void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, int v2, u32 col);
+void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, u32 col);
 void drawValueBox(int num, int v2, int x, int y, int w, int h, u32 bg, u32 fg, int flags);
 
 __asm__(".include \"asm/data/hud/hud.c.0/data.s\"");
@@ -687,14 +687,14 @@ __asm__(".include \"asm/data/hud/hud.c.0/rodata.01a8_01d0.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/rodata.0178_0190.s\"");
 #endif
 int hudChallengeScoreGfx(int y) {
-    int v1, v2;
+    int score1, score2;
     int x = window.x0 + (32 >> window.xwide);
-    challengeGetDisplayScore(&v1, &v2);
-    if (!v1) {
+    challengeGetDisplayScore(&score1, &score2);
+    if (!score1) {
         return 0;
     } else {
         int prev = dlSetDitherMatrix(2);
-        drawValueBox(v1, v2, x, y, 112, 22, 0x50505080U, 0x7f7f7f80U, 0);
+        drawValueBox(score1, score2, x, y, 112, 22, 0x50505080U, 0x7f7f7f80U, 0);
         dlSetDitherMatrix(prev);
         return 1;
     }
@@ -948,7 +948,7 @@ extern RadarSpot spots[] __asm__("spots.157");
 #endif
 float atan2f(float y, float x);
 float sqrtf(float x);
-void dlTextureRectangleFloat(float x0, float y0, float x1, float y1, int u0, int v0, int u1, int v1, u32 colour);
+void dlTextureRectangleFloat(float x0, float y0, float x1, float y1, int texU0, int texV0, int texU1, int texV1, u32 colour);
 
 #define RADAR_SPOT(prop, colourValue) { \
     float dx = (prop)->pos[0] - currentplayer->pos[0]; \
@@ -1122,10 +1122,10 @@ void hudPainGfx(u32 colour)
     }
     dlSetDitherMatrix(old);
 }
-void hudMeterGfx(int x, int y, int w, int h, u32 col, float f1, float f2, int flash_arg) {
-    s8 flash = (s8)flash_arg;
-    int x1 = x + (int)((float)w * f1);
-    int x2 = x + (int)((float)w * f2);
+void hudMeterGfx(int x, int y, int w, int h, u32 col, float startFrac, float endFrac, int flash_arg) {
+    i8 flash = (i8)flash_arg;
+    int x1 = x + (int)((float)w * startFrac);
+    int x2 = x + (int)((float)w * endFrac);
     dlFillRectangleFloat(79, (float)(x - 1), (float)y - 0.5f, (float)(x + w), (float)(y + h) - 0.5f);
     dlFillRectangle(x, y, x1, y + h - 1, col);
     if (x1 < x2 && flash > 0) {
@@ -1284,7 +1284,7 @@ void hudGfx(void)
             colour[3] = 96;
             if (hp->lastPain)
                 colour[3] = 127;
-            hudMeterGfx(x, meters, width, height, HUD_RGBA(colour), value, hp->health, (s8)hp->flash);
+            hudMeterGfx(x, meters, width, height, HUD_RGBA(colour), value, hp->health, (i8)hp->flash);
             if (curgameparms[20] & 2)
                 bottom += hudRadarGfx();
             if (gunIsLeftGunVisible(HUD_GUN(408), HUD_DATA + 67))

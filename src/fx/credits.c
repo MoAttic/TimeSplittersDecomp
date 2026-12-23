@@ -31,7 +31,7 @@ void creditsBgReset(void);
 void creditsBgTick(void);
 void creditsBgGfx(void);
 void creditsTextGfx(void);
-void creditsSetQuad(TunnelData *td, int s0, int s1, int quad);
+void creditsSetQuad(TunnelData *td, int sliceA, int sliceB, int quad);
 int dlSetDitherMatrix(int mode);
 int textSelect(int font);
 int textWidth(const char *s);
@@ -710,7 +710,7 @@ __asm__(".macro quadHold op,name,next\n"
         ".macro quadTail\nquadHold lw colour\n.endm\n"
         ".macro quadFinish\nred\nblue\ncolour\n.endm\n");
 
-void creditsSetQuad(TunnelData *td, int s0, int s1, int quad)
+void creditsSetQuad(TunnelData *td, int sliceA, int sliceB, int quad)
 {
     TunnelPoint a, b;
     float start[3], end[3];
@@ -720,14 +720,14 @@ void creditsSetQuad(TunnelData *td, int s0, int s1, int quad)
 
     if (angle1 >= 6.283185307179586)
         angle1 -= 6.283185307179586;
-    getCreditTunnelSection(&a, s0);
-    getCreditTunnelSection(&b, s1);
+    getCreditTunnelSection(&a, sliceA);
+    getCreditTunnelSection(&b, sliceB);
     start[0] = a.pos[0];
     start[1] = a.pos[1];
-    start[2] = s0 * 5.0f;
+    start[2] = sliceA * 5.0f;
     end[0] = b.pos[0];
     end[1] = b.pos[1];
-    end[2] = s1 * 5.0f;
+    end[2] = sliceB * 5.0f;
     for (i = 0; i < 3; i++) {
         float r0 = a.pos[2] * layerMultiplier[i];
         float r1 = b.pos[2] * layerMultiplier[i];
@@ -790,19 +790,19 @@ void creditsSetST(TunnelData *td, int a, int b)
         unsigned int col0 = (unsigned int)(int)(creditalpha[i] * fade0) << 24;
         unsigned int col1 = (unsigned int)(int)(creditalpha[i] * fade1) << 24;
         for (j = 0; j < 12; j++) {
-            float s0 = j / 6.0f;
-            float s1 = (j + 1) / 6.0f;
-            float t0 = (a % 6) / 6.0f;
-            float t1 = (b % 6) / 6.0f;
-            if (t1 < t0) t1 += 1.0f;
-            td->st[i][j][0].s = s0 + layerrot[i];
-            td->st[i][j][0].t = t0;
-            td->st[i][j][1].s = s1 + layerrot[i];
-            td->st[i][j][1].t = t0;
-            td->st[i][j][2].s = s0 + layerrot[i];
-            td->st[i][j][2].t = t1;
-            td->st[i][j][3].s = s1 + layerrot[i];
-            td->st[i][j][3].t = t1;
+            float texS0 = j / 6.0f;
+            float texS1 = (j + 1) / 6.0f;
+            float texT0 = (a % 6) / 6.0f;
+            float texT1 = (b % 6) / 6.0f;
+            if (texT1 < texT0) texT1 += 1.0f;
+            td->st[i][j][0].s = texS0 + layerrot[i];
+            td->st[i][j][0].t = texT0;
+            td->st[i][j][1].s = texS1 + layerrot[i];
+            td->st[i][j][1].t = texT0;
+            td->st[i][j][2].s = texS0 + layerrot[i];
+            td->st[i][j][2].t = texT1;
+            td->st[i][j][3].s = texS1 + layerrot[i];
+            td->st[i][j][3].t = texT1;
             td->col[i][j][0] = (td->col[i][j][0] & 0xffffff) | col0;
             td->col[i][j][1] = (td->col[i][j][1] & 0xffffff) | col0;
             td->col[i][j][2] = (td->col[i][j][2] & 0xffffff) | col1;

@@ -893,13 +893,13 @@ void mcseqMake(void) {
 	mcseq_extras = 0;
 }
 
-void mcseqMessage(int flags, const char *s1, const char *s2) {
-	if (s1) {
-		strncpy(messageline1, s1, 255);
+void mcseqMessage(int flags, const char *line1, const char *line2) {
+	if (line1) {
+		strncpy(messageline1, line1, 255);
 	}
 	messageline1[255] = '\0';
-	if (s2) {
-		strncpy(messageline2, s2, 255);
+	if (line2) {
+		strncpy(messageline2, line2, 255);
 	}
 	messageline2[255] = '\0';
 	mcseq_msg = messageline1;

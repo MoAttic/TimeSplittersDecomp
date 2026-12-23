@@ -107,7 +107,7 @@ int __svfscanf(FILE *fp, const char *fmt0, va_list ap)
 	char buf[BUF];	      /* buffer for numeric conversions */
 	char *lptr;	      /* literal pointer */
 
-	short *sp;
+	short *shortPtr;
 	int *ip;
 	float *flp;
 	long double *ldp;
@@ -271,8 +271,8 @@ int __svfscanf(FILE *fp, const char *fmt0, va_list ap)
 			if (flags & SUPPRESS) /* ??? */
 				continue;
 			if (flags & SHORT) {
-				sp = va_arg(ap, short *);
-				*sp = nread;
+				shortPtr = va_arg(ap, short *);
+				*shortPtr = nread;
 			} else if (flags & LONG) {
 				lp = va_arg(ap, long *);
 				*lp = nread;
@@ -565,8 +565,8 @@ int __svfscanf(FILE *fp, const char *fmt0, va_list ap)
 				if (flags & POINTER)
 					*(va_arg(ap, void **)) = (void *)(unsigned int)res;
 				else if (flags & SHORT) {
-					sp = va_arg(ap, short *);
-					*sp = res;
+					shortPtr = va_arg(ap, short *);
+					*shortPtr = res;
 				} else if (flags & LONG) {
 					lp = va_arg(ap, long *);
 					*lp = res;

@@ -70,7 +70,7 @@ static const float ivln2_l RODATA = 7.0526075433e-06; /* 0x36eca570 =1/ln2 tail*
 float __ieee754_powf(float x, float y)
 {
 	float z, ax, z_h, z_l, p_h, p_l;
-	float y1, t1, t2, r, s, t, u, v, w;
+	float y1, logHi, logLo, r, s, t, u, v, w;
 	int i, j, k, yisint, n;
 	int hx, hy, ix, iy, is;
 
@@ -158,12 +158,12 @@ float __ieee754_powf(float x, float y)
 		w = (t * t) * ((float)0.5 - t * ((float)0.333333333333 - t * (float)0.25));
 		u = ivln2_h * t; /* ivln2_h has 16 sig. bits */
 		v = t * ivln2_l - w * ivln2;
-		t1 = u + v;
-		GET_FLOAT_WORD(is, t1);
-		SET_FLOAT_WORD(t1, is & 0xfffff000);
-		t2 = v - (t1 - u);
+		logHi = u + v;
+		GET_FLOAT_WORD(is, logHi);
+		SET_FLOAT_WORD(logHi, is & 0xfffff000);
+		logLo = v - (logHi - u);
 	} else {
-		float s2, s_h, s_l, t_h, t_l;
+		float sSq, s_h, s_l, t_h, t_l;
 		n = 0;
 		/* take care subnormal number */
 		if (ix < 0x00800000) {
@@ -198,14 +198,14 @@ float __ieee754_powf(float x, float y)
 		t_l = ax - (t_h - bp[k]);
 		s_l = v * ((u - s_h * t_h) - s_h * t_l);
 		/* compute log(ax) */
-		s2 = s * s;
-		r = s2 * s2 * (L1 + s2 * (L2 + s2 * (L3 + s2 * (L4 + s2 * (L5 + s2 * L6)))));
+		sSq = s * s;
+		r = sSq * sSq * (L1 + sSq * (L2 + sSq * (L3 + sSq * (L4 + sSq * (L5 + sSq * L6)))));
 		r += s_l * (s_h + s);
-		s2 = s_h * s_h;
-		t_h = (float)3.0 + s2 + r;
+		sSq = s_h * s_h;
+		t_h = (float)3.0 + sSq + r;
 		GET_FLOAT_WORD(is, t_h);
 		SET_FLOAT_WORD(t_h, is & 0xfffff000);
-		t_l = r - ((t_h - (float)3.0) - s2);
+		t_l = r - ((t_h - (float)3.0) - sSq);
 		/* u+v = s*(1+...) */
 		u = s_h * t_h;
 		v = s_l * t_h + t_l * s;
@@ -218,10 +218,10 @@ float __ieee754_powf(float x, float y)
 		z_l = cp_l * p_h + p_l * cp + dp_l[k];
 		/* log2(ax) = (s+..)*2/(3*log2) = n + dp_h + z_h + z_l */
 		t = (float)n;
-		t1 = (((z_h + z_l) + dp_h[k]) + t);
-		GET_FLOAT_WORD(is, t1);
-		SET_FLOAT_WORD(t1, is & 0xfffff000);
-		t2 = z_l - (((t1 - t) - dp_h[k]) - z_h);
+		logHi = (((z_h + z_l) + dp_h[k]) + t);
+		GET_FLOAT_WORD(is, logHi);
+		SET_FLOAT_WORD(logHi, is & 0xfffff000);
+		logLo = z_l - (((logHi - t) - dp_h[k]) - z_h);
 	}
 
 	s = one; /* s (sign of result -ve**odd) = -1 else = 1 */
@@ -231,8 +231,8 @@ float __ieee754_powf(float x, float y)
 	/* split up y into y1+y2 and compute (y1+y2)*(t1+t2) */
 	GET_FLOAT_WORD(is, y);
 	SET_FLOAT_WORD(y1, is & 0xfffff000);
-	p_l = (y - y1) * t1 + y * t2;
-	p_h = y1 * t1;
+	p_l = (y - y1) * logHi + y * logLo;
+	p_h = y1 * logHi;
 	z = p_l + p_h;
 	GET_FLOAT_WORD(j, z);
 	if (j > 0x43000000)		/* if z > 128 */
@@ -269,8 +269,8 @@ float __ieee754_powf(float x, float y)
 	z = u + v;
 	w = v - (z - u);
 	t = z * z;
-	t1 = z - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
-	r = (z * t1) / (t1 - two) - (w + z * w);
+	logHi = z - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
+	r = (z * logHi) / (logHi - two) - (w + z * w);
 	z = one - (r - z);
 	GET_FLOAT_WORD(j, z);
 	j += (n << 23);

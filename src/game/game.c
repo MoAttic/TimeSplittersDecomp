@@ -1237,7 +1237,7 @@ void gameRestart(void);
 typedef struct {
     int players;
     int local;
-    int f8;
+    int param8;
 } GPH;
 void gameReset(void) {
     if (deferedgameparms.flags & 0x2000) {
@@ -1263,7 +1263,7 @@ void gameReset(void) {
     case 105:
         curgameparms.gametype = 0;
         ((GPH *)&curgameparms)->players = 1;
-        ((GPH *)&curgameparms)->f8 = 0;
+        ((GPH *)&curgameparms)->param8 = 0;
         ((GPH *)&curgameparms)->local = 1;
         break;
     }

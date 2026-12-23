@@ -31,11 +31,11 @@ typedef struct {
     unsigned char pad10[12];
     float pos[3];
     unsigned char pad28[932 - 40];
-    int arg6;
+    int param6;
     float vec936[3];
     float vec948[3];
-    int arg9;
-    int arg4;
+    int param9;
+    int param4;
 } ParticleExp;
 
 extern struct {
@@ -51,7 +51,7 @@ float particleGetScale(void);
 int ilinkGetNumLocalPlayers(void);
 void *memAlloc(int size, int align);
 void particleRestart(void);
-void explosionDamage(int arg4, float *pos, int arg6, float *v936, float *v948, int arg9, float radius);
+void explosionDamage(int, float *pos, int, float *v936, float *v948, int, float radius);
 
 __asm__(".include \"asm/data/fx/particle.c.0/data.s\"");
 #ifdef VERSION_US_2_0
@@ -2070,7 +2070,7 @@ __asm__(".purgem spriteBase");
 #endif
 
 void particleExplosionTick(ParticleExp *p) {
-    explosionDamage(p->arg4, p->pos, p->arg6, p->vec936, p->vec948, p->arg9, p->radius);
+    explosionDamage(p->param4, p->pos, p->param6, p->vec936, p->vec948, p->param9, p->radius);
 }
 
 /* Schedule the loop initialization after the field of view division. */

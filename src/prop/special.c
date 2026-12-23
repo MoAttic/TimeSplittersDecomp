@@ -181,7 +181,7 @@ SpecialProp *propNew(int id, float x, float y, float z, float angle);
 void allocateOverridePointers(SpecialProp *p);
 void nullOverridePointers(SpecialProp *p);
 void obInstSetAnim(void *ob, int anim, float speed);
-void obInstSetOverrideStates(void *ob, int a1, int a2, int a3, int a4);
+void obInstSetOverrideStates(void *ob, int, int, int, int);
 int soundStartLoopRange(int sound, float *pos, float range);
 void calculateClockTime(void);
 int newrnd(void);
@@ -1359,11 +1359,11 @@ void electricityPropTick(SpecialProp *p) {
             for (j = 0; j < count; j++) {
                 int a = (int)((src[2] * 8.0f + time) * electricityPhaseScale + 0.5f);
                 int b = (int)((src[0] * 8.0f + time) * electricityPhaseScale + 0.5f);
-                float s1 = g_SinTable[b & 2047] * electricityAmplitude;
-                float s2 = g_SinTable[(a + 512) & 2047] * electricityAmplitude;
+                float sinA = g_SinTable[b & 2047] * electricityAmplitude;
+                float sinB = g_SinTable[(a + 512) & 2047] * electricityAmplitude;
 
                 dst[0] = src[0];
-                dst[1] = src[1] + s1 + s2;
+                dst[1] = src[1] + sinA + sinB;
                 dst[2] = src[2];
                 src += 3;
                 dst += 3;

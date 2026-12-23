@@ -461,10 +461,10 @@ end:
 #undef EM_REG
 
 
-void emLoadTextureAddr(int a0, int a1, int *outid) {
+void emLoadTextureAddr(int name, int texData, int *outid) {
     TexBuf *tb = thistexbuf;
     *outid = tb->nextid--;
-    emLoadTexture(*outid, (char *)a0, (void *)a1);
+    emLoadTexture(*outid, (char *)name, (void *)texData);
 }
 
 void emLoadTextureNum(int num, u8 *tex, int *outid) {

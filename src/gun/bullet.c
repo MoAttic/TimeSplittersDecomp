@@ -74,7 +74,7 @@ typedef struct {
 
 extern int glasshitreverse;
 void StatsAdd(int stat, int chr, float val);
-void bgProcessGlasshits(int type, void *a1, float val, float *pos);
+void bgProcessGlasshits(int type, void *, float val, float *pos);
 
 extern BulletRoomProp **roomprops;
 void *obGetLastHitInst(int *part, int *chunk, int *poly);
@@ -92,7 +92,7 @@ int bulletGetGroupType(int type);
 void addhead(int idx, int group);
 void addtail(int idx, int group);
 unsigned int newrnd(void);
-void soundDelayStartEx(int sfx, float *pos, int delay, int a3);
+void soundDelayStartEx(int sfx, float *pos, int delay, int);
 extern int *ricochetsoundarrays[];
 
 __asm__(".include \"asm/data/gun/bullet.c.0/data.s\"");
@@ -692,7 +692,7 @@ Bullet *bulletGetClosest(float *pos, float *distance) {
 #endif
     return closest;
 }
-void bulletProcessGlasshits(Bullet *b, void *a1) {
+void bulletProcessGlasshits(Bullet *b, void *param1) {
     float f = b->f80;
     switch (b->type) {
     case 5:
@@ -717,7 +717,7 @@ void bulletProcessGlasshits(Bullet *b, void *a1) {
     if (b->unk108 >= 0 && b->unk104 == 1 && b->owner != 0) {
         StatsAdd(32, b->owner->chr[0], 1.0f);
     }
-    bgProcessGlasshits(b->type, a1, f, b->v84);
+    bgProcessGlasshits(b->type, param1, f, b->v84);
 }
 void bulletMakeAttachedMinesInvisible(void *prop) {
     int i;

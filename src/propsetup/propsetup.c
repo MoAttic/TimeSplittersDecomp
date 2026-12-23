@@ -47,8 +47,7 @@ typedef struct Player {
 extern Prop *propNew(int num, float x, float y, float z, float angle);
 extern int propGetNewExtref(void);
 extern void propDelete(Prop *prop);
-extern int bgLineTest(int mode, float *origin, float *data, int flags,
-	float *hitPos, float *hitDir, int a, int b, int c, int d);
+#include "../../include/bg.h"
 
 extern int lvlevelnum;
 extern Player *currentplayer;

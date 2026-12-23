@@ -19,7 +19,7 @@ extern void preloadAddTexName(char *name, int flags);
 extern TexName *preloadGetTexName(char *name);
 extern void dlFillRectangle(int x0, int y0, int x1, int y1);
 extern void dlSelectTextureKick(int tex);
-extern void dlTextureRectangle(int x0, int y0, int x1, int y1, int u0, int v0, int u1, int v1, int col);
+extern void dlTextureRectangle(int x0, int y0, int x1, int y1, int texU0, int texV0, int texU1, int texV1, int col);
 
 char texturefile[] = "host0:textures/misc/mm_edge.qpm";
 ZoomBox zoomboxes[4] = {{{0}}};

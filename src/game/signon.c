@@ -50,7 +50,7 @@ extern void *memAlloc(int size, int flags);
 extern void *memset(void *s, int c, unsigned int n);
 extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern char *strcpy(char *dst, const char *src);
-extern int strcmp(const char *s1, const char *s2);
+extern int strcmp(const char *lhs, const char *rhs);
 extern int memcardFileSize(int size);
 extern void statsNew(int *stats);
 extern void signonDelete(int idx);
@@ -218,15 +218,15 @@ void statsDebug(void) {
 }
 
 typedef struct {
-	int f0;
-	int f1;
-	int f2;
-	int f3;
-	int f4;
-	int f5;
-	int f6;
-	int f7;
-	int f8;
+	int col0;
+	int col1;
+	int col2;
+	int col3;
+	int col4;
+	int col5;
+	int col6;
+	int col7;
+	int col8;
 } StatsRow;
 
 typedef struct {
@@ -244,15 +244,15 @@ void statsNew(int *stats) {
 		s->unk00[i] = 0;
 	}
 	for (i = 0; i < 30; i++) {
-		s->rows[i].f0 = 0;
-		s->rows[i].f8 = 0;
-		s->rows[i].f1 = 0;
-		s->rows[i].f2 = 0;
-		s->rows[i].f3 = 0;
-		s->rows[i].f4 = 0;
-		s->rows[i].f5 = 0;
-		s->rows[i].f6 = 0;
-		s->rows[i].f7 = 0;
+		s->rows[i].col0 = 0;
+		s->rows[i].col8 = 0;
+		s->rows[i].col1 = 0;
+		s->rows[i].col2 = 0;
+		s->rows[i].col3 = 0;
+		s->rows[i].col4 = 0;
+		s->rows[i].col5 = 0;
+		s->rows[i].col6 = 0;
+		s->rows[i].col7 = 0;
 	}
 	for (i = 0; i < 27; i++) {
 		s->pairs[i][0] = 0;

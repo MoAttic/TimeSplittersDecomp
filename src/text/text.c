@@ -35,7 +35,7 @@ extern int textSelect(int idx);
 extern int dlSetDitherMatrix(int mode);
 extern int dlSetZB(int mode);
 extern void dlSelectTextureKick(int tex);
-extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, int v2, int rgba);
+extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, int rgba);
 extern TextTexBuf *thistexbuf;
 void textSize(int *w, int *h, const char *s);
 void textPrint(int *px, int *py, const char *s, int col);

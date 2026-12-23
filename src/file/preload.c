@@ -10,13 +10,13 @@ typedef struct Preload {
 
 typedef struct PreloadPass2 {
 	int texnum;
-	int arg1;
-	int arg2;
+	int param1;
+	int param2;
 	struct PreloadPass2 *next;
 } PreloadPass2;
 
 extern int fileGetSector(void *name);
-extern int strcmp(const char *s1, const char *s2);
+extern int strcmp(const char *lhs, const char *rhs);
 extern void emLoadTextureNum(int num, unsigned char *tex, int *outid);
 extern void emLoadTextureName(char *name, void *tex, int *outid);
 extern void obPreloadTextures(int id);
@@ -263,14 +263,14 @@ void preloadPass2Insert(PreloadPass2 *entry)
 	}
 }
 
-void preloadPass2AddTexNum(int texnum, int arg1, int arg2)
+void preloadPass2AddTexNum(int texnum, int param1, int param2)
 {
 	int n = numpreloadpass2;
 	PreloadPass2 *p = &preloadpass2[n];
 	numpreloadpass2 = n + 1;
 	p->texnum = texnum;
-	p->arg1 = arg1;
-	p->arg2 = arg2;
+	p->param1 = param1;
+	p->param2 = param2;
 	p->next = 0;
 	preloadPass2Insert(p);
 }
@@ -279,7 +279,7 @@ void preloadPass2Exec(void)
 {
 	PreloadPass2 *p = preloadpass2head;
 	while (p) {
-		emLoadTextureNum(p->texnum, (unsigned char *)p->arg1, (int *)p->arg2);
+		emLoadTextureNum(p->texnum, (unsigned char *)p->param1, (int *)p->param2);
 		p = p->next;
 	}
 }

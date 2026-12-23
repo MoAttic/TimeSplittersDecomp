@@ -1,11 +1,11 @@
+#include "../../include/sce_sif.h"
+
 typedef struct {
 	char rpcd[36];
 	void *serve;
 } sceSifClientData;
 
 extern int sceSifBindRpc(sceSifClientData *client, int rpc_number, int mode);
-extern int sceSifCallRpc(sceSifClientData *client, int rpc_number, int mode, void *send, int ssize, void *recv,
-			 int rsize, void *endfunc, void *efunc_arg);
 
 static int sbuf[16] __attribute__((section(".bss")));
 static sceSifClientData cd __attribute__((section(".bss")));

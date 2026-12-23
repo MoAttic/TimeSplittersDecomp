@@ -1,9 +1,11 @@
+#include "../../../include/sce_sif.h"
+
 struct thread_params {
 	int status;
 	void (*entry)(void);
 	void *stack;
 	int size;
-	void *gp;
+	void *gpReg;
 	int priority;
 	int reserved[2];
 	int id;
@@ -45,7 +47,7 @@ int sceSdRemoteCallbackInit(int priority)
 	params.stack = stack;
 	params.size = 4096;
 	params.priority = priority;
-	params.gp = _gp;
+	params.gpReg = _gp;
 	params.id = CreateThread(&params);
 	if (StartThread(params.id, 0) < 0) {
 		printf(sdThreadError);
@@ -57,8 +59,6 @@ int sceSdRemoteCallbackInit(int priority)
 extern void sceSifInitRpc(int mode);
 extern int GetThreadId(void);
 extern void sceSifSetRpcQueue(void *queue, int thread);
-extern void sceSifRegisterRpc(void *server, unsigned int id, void *func, void *data,
-			      void *callback, void *buffer, void *queue);
 extern void sceSifRpcLoop(void *queue);
 extern void *_sdrCB(int function, void *data, int size);
 extern int gEECBData[];

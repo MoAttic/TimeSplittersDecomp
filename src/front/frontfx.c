@@ -16,7 +16,7 @@ typedef struct {
 } FrontTexBuf;
 extern FrontTexBuf *thistexbuf;
 extern void dlSelectTextureKick(int tex);
-extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, int v2, unsigned int col);
+extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col);
 
 extern float frontbgtime;
 extern float frontbgtranslatey1;
@@ -267,11 +267,11 @@ void frontfxGfx(int state)
 				float b = flares.colour[i][2] * 127.0f;
 				unsigned int alpha = (unsigned int)intensity;
 				unsigned int red = (unsigned int)r << 24;
-				unsigned int ra = red | alpha;
+				unsigned int redAlpha = red | alpha;
 				unsigned int blue = (unsigned int)b << 8;
 				unsigned int green = (unsigned int)g << 16;
 				unsigned int bg = blue | green;
-				unsigned int col = ra | bg;
+				unsigned int col = redAlpha | bg;
 				float x = logoposx + window.hw * flarescalarx * flares.offset[i];
 				float y = logoposy + window.hh * -flarescalary * flares.offset[i];
 				float w = flares.scale[i] * 256.0f;
@@ -611,10 +611,10 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 		for (col = 0; col < 15; col++) {
 			float x = col % cols;
 			float y = row % rows;
-			int u0 = (x / cols + scrollX) * width;
-			int v0 = (y / rows + scrollY) * height;
-			int v1 = ((y + 1.0f) / rows + scrollY) * height - 1.0f;
-			int u1 = ((x + 1.0f) / cols + scrollX) * width - 1.0f;
+			int texU0 = (x / cols + scrollX) * width;
+			int rowTop = (y / rows + scrollY) * height;
+			int rowBottom = ((y + 1.0f) / rows + scrollY) * height - 1.0f;
+			int texU1 = ((x + 1.0f) / cols + scrollX) * width - 1.0f;
 			int *v = quad;
 			WavePoint *p;
 #define WAVE_VERTEX(index, u, t) { \
@@ -625,10 +625,10 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 	*v++ = u; \
 	*v++ = t; \
 }
-			WAVE_VERTEX(col + row * 16, u0, v0)
-			WAVE_VERTEX(col + (row + 1) * 16, u0, v1)
-			WAVE_VERTEX(col + 1 + row * 16, u1, v0)
-			WAVE_VERTEX(col + 1 + (row + 1) * 16, u1, v1)
+			WAVE_VERTEX(col + row * 16, texU0, rowTop)
+			WAVE_VERTEX(col + (row + 1) * 16, texU0, rowBottom)
+			WAVE_VERTEX(col + 1 + row * 16, texU1, rowTop)
+			WAVE_VERTEX(col + 1 + (row + 1) * 16, texU1, rowBottom)
 #undef WAVE_VERTEX
 			drawWaveQuad(quad);
 		}

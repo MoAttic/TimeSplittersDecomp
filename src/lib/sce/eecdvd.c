@@ -1,3 +1,5 @@
+#include "../../../include/sce_sif.h"
+
 extern int ncmd_prechk(int command);
 extern volatile int ncmd_semid __attribute__((section(".data")));
 extern volatile int c_cb_sem __attribute__((section(".data")));
@@ -9,8 +11,6 @@ extern int scmd_semid __attribute__((section(".data")));
 extern int scmdrdata[], _mmode[], TrayReq[];
 extern char cdrc[];
 extern void sceSifWriteBackDCache(void *data, int size);
-extern int sceSifCallRpc(void *client, int function, int mode, void *send, int send_size,
-			 void *recv, int recv_size, void (*end)(void *), void *arg);
 extern int printf(const char *format, ...);
 extern int CD_debug __attribute__((section(".data")));
 
@@ -172,7 +172,7 @@ struct thread_params {
 	void (*entry)(void);
 	void *stack;
 	int size;
-	void *gp;
+	void *gpReg;
 	int priority;
 	int reserved[12];
 };
@@ -196,7 +196,7 @@ int sceCdInitEeCB(int priority, void *stack, int size)
 		my_thid = GetThreadId();
 		ReferThreadStatus(my_thid, my_th_info);
 		cb_tp.size = size;
-		cb_tp.gp = _gp;
+		cb_tp.gpReg = _gp;
 		cb_tp.entry = _Cdvd_cbLoop;
 		cb_tp.stack = stack;
 		cb_tp.priority = priority;

@@ -1,8 +1,8 @@
 struct exception {
 	int type;
 	const char *name;
-	double arg1;
-	double arg2;
+	double param1;
+	double param2;
 	double retval;
 	int err;
 };
@@ -26,7 +26,7 @@ float acosf(float x)
 		error.type = 1;
 		error.name = name;
 		error.err = 0;
-		error.arg1 = error.arg2 = x;
+		error.param1 = error.param2 = x;
 		error.retval = 0.0;
 		if (__fdlib_version == 2 || !matherr(&error))
 			*__errno() = 33;
