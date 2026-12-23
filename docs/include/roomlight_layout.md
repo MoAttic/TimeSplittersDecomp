@@ -24,10 +24,10 @@ struct LightBuffer
 
 No docblock yet.
 
-### struct LightInstance
+### struct RoomLightSet
 
 ```c
-struct LightInstance
+struct RoomLightSet
 ```
 
 No docblock yet.

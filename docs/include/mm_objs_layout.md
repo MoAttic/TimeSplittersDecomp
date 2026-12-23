@@ -16,10 +16,10 @@ struct TileDef
 
 No docblock yet.
 
-### struct ItemDef
+### struct ObjItemRec
 
 ```c
-struct ItemDef
+struct ObjItemRec
 ```
 
 No docblock yet.

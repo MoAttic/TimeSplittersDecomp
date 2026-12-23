@@ -154,7 +154,7 @@ Parameters:
 ### fireCartridges
 
 ```c
-void fireCartridges(CaseFireState *v, CaseHand *hand, CaseGun *gun, int *mode);
+void fireCartridges(CaseFireState *v, HandCaseRec *hand, GunCaseRec *gun, int *mode);
 ```
 
 Works out the barrel points of the first person view and hand models and spawns a shell casing when the mode has one.

@@ -148,7 +148,7 @@ Returns: Block number, or 100 if all are used.
 ### mmfileEntryNew
 
 ```c
-int mmfileEntryNew(MapDirEntry *entry);
+int mmfileEntryNew(FileDirSlot *entry);
 ```
 
 Appends a directory entry.

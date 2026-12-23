@@ -32,10 +32,10 @@ struct TexPage
 
 No docblock yet.
 
-### struct TexBuf
+### struct TexCache
 
 ```c
-struct TexBuf
+struct TexCache
 ```
 
 No docblock yet.

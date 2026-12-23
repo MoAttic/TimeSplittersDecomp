@@ -40,14 +40,6 @@ struct Star
 
 No docblock yet.
 
-### struct DmaTag
-
-```c
-struct DmaTag
-```
-
-No docblock yet.
-
 ### struct StarWindow
 
 ```c
@@ -72,6 +64,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [dmatag](dmatag.md)
 - Used By: [starfield](../src/fx/starfield.md)
 - Related Blobs: none

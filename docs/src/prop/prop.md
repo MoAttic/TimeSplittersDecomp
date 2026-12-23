@@ -615,7 +615,7 @@ Updates the room of every prop that is not attached.
 ### propChrCanPickupBag
 
 ```c
-int propChrCanPickupBag(BagChr *chr, BagProp *bag);
+int propChrCanPickupBag(BagChr *chr, BagHolder *bag);
 ```
 
 Tells whether a character can pick up a bag.
@@ -979,7 +979,7 @@ Parameters:
 ### propSetMtxRoll
 
 ```c
-void propSetMtxRoll(Prop *p, PropOb *ob, const float pos[3], float roll, float yaw);
+void propSetMtxRoll(Prop *p, ObInstance *ob, const float pos[3], float roll, float yaw);
 ```
 
 Sets the roll and position used for a prop matrix.

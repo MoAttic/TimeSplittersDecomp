@@ -32,10 +32,10 @@ struct CarObInst
 
 No docblock yet.
 
-### struct Prop
+### struct CarObject
 
 ```c
-struct Prop
+struct CarObject
 ```
 
 No docblock yet.

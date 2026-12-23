@@ -31,7 +31,7 @@ Clears the tile pointer table and sets the tile count to zero.
 ### mmAllocTile
 
 ```c
-Tile *mmAllocTile(int w, int h, int d);
+TileCell *mmAllocTile(int w, int h, int d);
 ```
 
 Carves a tile out of the arena and points its level rows at the cell data that follows the header. The size is rounded up to a multiple of four.
@@ -47,7 +47,7 @@ Returns: The new tile inside the arena.
 ### mmMakeTileRotations
 
 ```c
-void mmMakeTileRotations(Tile *t);
+void mmMakeTileRotations(TileCell *t);
 ```
 
 Builds the three quarter turn rotations of a tile and chains them through the rot field. Cell wall bits, door positions and door directions are rotated to match.

@@ -15,7 +15,7 @@ None.
 ### mmExitMenu
 
 ```c
-void mmExitMenu(PageInfo *page);
+void mmExitMenu(EditorPage *page);
 ```
 
 Closes the top menu page and remembers its cursor. When the last page closes it clears the menu flag and restores the map cursor.
@@ -67,7 +67,7 @@ Parameters:
 ### menulistmake
 
 ```c
-int menulistmake(IBx *boxes, MenuList *m);
+int menulistmake(IBx *boxes, EditorMenuBlock *m);
 ```
 
 Builds boxes for the visible window of a scrolling list, ten pixels apart.
@@ -97,7 +97,7 @@ Returns: Number of boxes made.
 ### menutick
 
 ```c
-static void menutick(PageInfo *page, void *m);
+static void menutick(EditorPage *page, void *m);
 ```
 
 Handles menu input. It moves the cursor, scrolls lists, changes values with left and right, and runs confirm and back actions.
@@ -110,7 +110,7 @@ Parameters:
 ### pagebackgroundGfx
 
 ```c
-static void pagebackgroundGfx(PageInfo *page);
+static void pagebackgroundGfx(EditorPage *page);
 ```
 
 Draws the framed background and the highlight bar of a menu page. Only the top page gets the highlight and the pointer.
@@ -194,7 +194,7 @@ Parameters:
 ### settings_pageTick
 
 ```c
-void settings_pageTick(PageInfo *page);
+void settings_pageTick(EditorPage *page);
 ```
 
 Ticks the settings page. A cancel button closes it.
@@ -206,7 +206,7 @@ Parameters:
 ### mmenterdesc_pageDraw
 
 ```c
-void mmenterdesc_pageDraw(PageInfo *page);
+void mmenterdesc_pageDraw(EditorPage *page);
 ```
 
 Draws the description entry page and its text editor.
@@ -218,7 +218,7 @@ Parameters:
 ### mmenterdesc_pageTick
 
 ```c
-void mmenterdesc_pageTick(PageInfo *page);
+void mmenterdesc_pageTick(EditorPage *page);
 ```
 
 Runs the description text entry. It starts the editor on the first tick, then copies the text to the map description on accept and fills in a default map name if it is empty.
@@ -230,7 +230,7 @@ Parameters:
 ### mapsettings_pageTick
 
 ```c
-void mapsettings_pageTick(PageInfo *page);
+void mapsettings_pageTick(EditorPage *page);
 ```
 
 Ticks the map settings page. Choosing item 3 restarts the description entry state.
@@ -242,7 +242,7 @@ Parameters:
 ### testmap_pageDraw
 
 ```c
-void testmap_pageDraw(PageInfo *page);
+void testmap_pageDraw(EditorPage *page);
 ```
 
 Draws the test map page with an icon showing which game modes can run, and a help note for a disabled mode.
@@ -254,7 +254,7 @@ Parameters:
 ### testmap_pageTick
 
 ```c
-void testmap_pageTick(PageInfo *page);
+void testmap_pageTick(EditorPage *page);
 ```
 
 Updates the game mode names and which modes can run. Choosing a mode saves the map and starts a game reset with it, with four players for modes 2 and 5.
@@ -266,7 +266,7 @@ Parameters:
 ### mapnameedit_pageDraw
 
 ```c
-void mapnameedit_pageDraw(PageInfo *page);
+void mapnameedit_pageDraw(EditorPage *page);
 ```
 
 Draws the map name entry page.
@@ -278,7 +278,7 @@ Parameters:
 ### mapnameedit_pageTick
 
 ```c
-void mapnameedit_pageTick(PageInfo *page);
+void mapnameedit_pageTick(EditorPage *page);
 ```
 
 Runs the map name editor and closes the page when it is accepted or cancelled.
@@ -322,7 +322,7 @@ Parameters:
 ### mapfile_pageDraw
 
 ```c
-void mapfile_pageDraw(PageInfo *page);
+void mapfile_pageDraw(EditorPage *page);
 ```
 
 Draws the load and save file list with its frame, scroll arrows and the time stamp of each file.
@@ -336,7 +336,7 @@ Note: The frame is taller in the EU build.
 ### mapfile_pageTick
 
 ```c
-void mapfile_pageTick(PageInfo *page);
+void mapfile_pageTick(EditorPage *page);
 ```
 
 Runs the file page state machine. It reads the directory from the card, then handles the list, new file, load, save and delete steps.
@@ -384,7 +384,7 @@ Returns: 1 for accept, 2 for cancel, 0 for neither.
 ### menu_pageDrawAfter
 
 ```c
-void menu_pageDrawAfter(PageInfo *page);
+void menu_pageDrawAfter(EditorPage *page);
 ```
 
 Dims a menu page that is not on top.
@@ -396,7 +396,7 @@ Parameters:
 ### mmmain_pageTick
 
 ```c
-void mmmain_pageTick(PageInfo *page);
+void mmmain_pageTick(EditorPage *page);
 ```
 
 Ticks the main menu. It enables items by map state and runs undo, centre, clear, info, load, save and quit.
@@ -425,7 +425,7 @@ Returns: Number of boxes made, or 0 when the id is not found.
 ### padact_pageDraw
 
 ```c
-void padact_pageDraw(PageInfo *page);
+void padact_pageDraw(EditorPage *page);
 ```
 
 Draws the highlight bar, the item highlight and the pointer for the pad action page, shifted by the roll offset.
@@ -437,7 +437,7 @@ Parameters:
 ### padact_pageTick
 
 ```c
-void padact_pageTick(PageInfo *page);
+void padact_pageTick(EditorPage *page);
 ```
 
 Ticks the pad action page. It can load the current pad item into the menu, remove it, or set it, and it refuses an item whose group limit would be passed.

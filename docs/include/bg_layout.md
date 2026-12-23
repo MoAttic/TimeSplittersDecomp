@@ -272,14 +272,6 @@ struct BgRoomBB
 
 No docblock yet.
 
-### struct Preload
-
-```c
-struct Preload
-```
-
-No docblock yet.
-
 ### struct BgRoomTransform
 
 ```c
@@ -392,6 +384,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [preload_layout](preload_layout.md)
 - Used By: [bg](../src/bg/bg.md)
 - Related Blobs: none

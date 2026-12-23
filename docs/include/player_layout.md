@@ -352,18 +352,18 @@ struct TestPlayer
 
 No docblock yet.
 
-### struct AnimChr
+### struct ChrMotion
 
 ```c
-struct AnimChr
+struct ChrMotion
 ```
 
 No docblock yet.
 
-### struct AnimProp
+### struct PropMotion
 
 ```c
-struct AnimProp
+struct PropMotion
 ```
 
 No docblock yet.

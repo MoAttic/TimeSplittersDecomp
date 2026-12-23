@@ -24,10 +24,10 @@ struct LoadingPlayer
 
 No docblock yet.
 
-### struct Window
+### struct LoadRect
 
 ```c
-struct Window
+struct LoadRect
 ```
 
 No docblock yet.

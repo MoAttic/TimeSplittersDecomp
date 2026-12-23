@@ -208,14 +208,6 @@ struct GlassQuads
 
 No docblock yet.
 
-### struct DmaTag
-
-```c
-struct DmaTag
-```
-
-No docblock yet.
-
 ### struct ManualGroup
 
 ```c
@@ -224,10 +216,10 @@ struct ManualGroup
 
 No docblock yet.
 
-### struct GlassTexture
+### struct GlassTexSlot
 
 ```c
-struct GlassTexture
+struct GlassTexSlot
 ```
 
 No docblock yet.
@@ -248,6 +240,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [dmatag](dmatag.md)
 - Used By: [particle](../src/fx/particle.md)
 - Related Blobs: none

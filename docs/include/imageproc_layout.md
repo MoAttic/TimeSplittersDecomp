@@ -8,18 +8,10 @@ Source: `include/imageproc_layout.h`
 
 ## Data
 
-### struct DmaTag
+### struct ImageRect
 
 ```c
-struct DmaTag
-```
-
-No docblock yet.
-
-### struct Window
-
-```c
-struct Window
+struct ImageRect
 ```
 
 No docblock yet.
@@ -32,6 +24,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [dmatag](dmatag.md)
 - Used By: [imageproc](../src/fx/imageproc.md)
 - Related Blobs: none

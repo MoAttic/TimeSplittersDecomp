@@ -8,14 +8,6 @@ Source: `include/mm_main_layout.h`
 
 ## Data
 
-### struct TileDoor
-
-```c
-struct TileDoor
-```
-
-No docblock yet.
-
 ### struct MmTileDef
 
 ```c
@@ -72,22 +64,6 @@ struct MmItemN
 
 No docblock yet.
 
-### struct TilePad
-
-```c
-struct TilePad
-```
-
-No docblock yet.
-
-### struct PadBlock
-
-```c
-struct PadBlock
-```
-
-No docblock yet.
-
 ### struct MapChunk
 
 ```c
@@ -128,6 +104,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [mm_types](mm_types.md)
 - Used By: [mm_main](../src/mapmaker/mm_main.md)
 - Related Blobs: none

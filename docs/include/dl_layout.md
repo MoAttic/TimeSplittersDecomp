@@ -1,36 +1,12 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](demo_layout.md) | [Up](../Home.md) | [Next](dp_bit_layout.md)
+[Prev](demo_layout.md) | [Up](../Home.md) | [Next](dmatag.md)
 
 # dl_layout
 
 Source: `include/dl_layout.h`
 
 ## Data
-
-### struct DmaTag
-
-```c
-struct DmaTag
-```
-
-No docblock yet.
-
-### struct TexBufEntry
-
-```c
-struct TexBufEntry
-```
-
-No docblock yet.
-
-### struct TexBuf
-
-```c
-struct TexBuf
-```
-
-No docblock yet.
 
 ### struct ClipTagVif
 
@@ -64,6 +40,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [dmatag](dmatag.md), [texbuf](texbuf.md)
 - Used By: [dl](../src/em/dl.md)
 - Related Blobs: none

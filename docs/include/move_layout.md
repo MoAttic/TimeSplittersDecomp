@@ -16,10 +16,10 @@ struct RoomDef
 
 No docblock yet.
 
-### struct BgRoom
+### struct RoomRef
 
 ```c
-struct BgRoom
+struct RoomRef
 ```
 
 No docblock yet.

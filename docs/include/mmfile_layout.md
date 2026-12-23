@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](mm_tiles_layout.md) | [Up](../Home.md) | [Next](move_layout.md)
+[Prev](mm_types.md) | [Up](../Home.md) | [Next](move_layout.md)
 
 # mmfile_layout
 
@@ -16,26 +16,26 @@ struct BuiltinMap
 
 No docblock yet.
 
-### struct MapDirEntry
+### struct FileDirSlot
 
 ```c
-struct MapDirEntry
+struct FileDirSlot
 ```
 
 No docblock yet.
 
-### struct MapDir
+### struct FileDirTable
 
 ```c
-struct MapDir
+struct FileDirTable
 ```
 
 No docblock yet.
 
-### struct MapHeader
+### struct FileMagicHeader
 
 ```c
-struct MapHeader
+struct FileMagicHeader
 ```
 
 No docblock yet.
@@ -48,10 +48,10 @@ struct MapFile
 
 No docblock yet.
 
-### struct MapChunk
+### struct FileMagicChunk
 
 ```c
-struct MapChunk
+struct FileMagicChunk
 ```
 
 No docblock yet.
@@ -72,10 +72,10 @@ struct MapFileItem
 
 No docblock yet.
 
-### struct Preload
+### struct FilePreloadReq
 
 ```c
-struct Preload
+struct FilePreloadReq
 ```
 
 No docblock yet.

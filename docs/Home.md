@@ -14,7 +14,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 ### include
 
 - [anim_layout](include/anim_layout.md): 32 types, 0 functions
-- [bg_layout](include/bg_layout.md): 47 types, 0 functions
+- [bg_layout](include/bg_layout.md): 46 types, 0 functions
 - [blastring_layout](include/blastring_layout.md): 3 types, 0 functions
 - [boss_layout](include/boss_layout.md): 3 types, 0 functions
 - [bullet_layout](include/bullet_layout.md): 7 types, 0 functions
@@ -26,9 +26,10 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [chr_layout](include/chr_layout.md): 32 types, 0 functions
 - [credits_layout](include/credits_layout.md): 10 types, 0 functions
 - [debugmenu_layout](include/debugmenu_layout.md): 2 types, 0 functions
-- [decal_layout](include/decal_layout.md): 17 types, 0 functions
+- [decal_layout](include/decal_layout.md): 16 types, 0 functions
 - [demo_layout](include/demo_layout.md): 1 type, 0 functions
-- [dl_layout](include/dl_layout.md): 6 types, 0 functions
+- [dl_layout](include/dl_layout.md): 3 types, 0 functions
+- [dmatag](include/dmatag.md): 2 types, 0 functions
 - [dp_bit_layout](include/dp_bit_layout.md): 1 type, 0 functions
 - [dtoa_layout](include/dtoa_layout.md): 2 types, 0 functions
 - [em_layout](include/em_layout.md): 5 types, 0 functions
@@ -45,7 +46,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [gun_layout](include/gun_layout.md): 68 types, 0 functions
 - [hud_layout](include/hud_layout.md): 16 types, 0 functions
 - [image_layout](include/image_layout.md): 2 types, 0 functions
-- [imageproc_layout](include/imageproc_layout.md): 2 types, 0 functions
+- [imageproc_layout](include/imageproc_layout.md): 1 type, 0 functions
 - [impure_layout](include/impure_layout.md): 2 types, 0 functions
 - [ingame_layout](include/ingame_layout.md): 22 types, 0 functions
 - [joy_layout](include/joy_layout.md): 1 type, 0 functions
@@ -58,13 +59,14 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [menu_layout](include/menu_layout.md): 4 types, 0 functions
 - [menus_layout](include/menus_layout.md): 8 types, 0 functions
 - [misc_layout](include/misc_layout.md): 1 type, 0 functions
-- [mm_dialogs_layout](include/mm_dialogs_layout.md): 26 types, 0 functions
-- [mm_draw_layout](include/mm_draw_layout.md): 10 types, 0 functions
+- [mm_dialogs_layout](include/mm_dialogs_layout.md): 25 types, 0 functions
+- [mm_draw_layout](include/mm_draw_layout.md): 6 types, 0 functions
 - [mm_files](include/mm_files.md): 3 types, 0 functions
-- [mm_main_layout](include/mm_main_layout.md): 14 types, 0 functions
+- [mm_main_layout](include/mm_main_layout.md): 11 types, 0 functions
 - [mm_menus_layout](include/mm_menus_layout.md): 25 types, 0 functions
 - [mm_objs_layout](include/mm_objs_layout.md): 4 types, 0 functions
 - [mm_tiles_layout](include/mm_tiles_layout.md): 2 types, 0 functions
+- [mm_types](include/mm_types.md): 4 types, 0 functions
 - [mmfile_layout](include/mmfile_layout.md): 9 types, 0 functions
 - [move_layout](include/move_layout.md): 6 types, 0 functions
 - [mprec](include/mprec.md): 2 types, 0 functions
@@ -72,11 +74,11 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [music_layout](include/music_layout.md): 1 type, 0 functions
 - [ob_layout](include/ob_layout.md): 56 types, 0 functions
 - [pad_layout](include/pad_layout.md): 4 types, 0 functions
-- [particle_layout](include/particle_layout.md): 29 types, 0 functions
+- [particle_layout](include/particle_layout.md): 28 types, 0 functions
 - [player_layout](include/player_layout.md): 54 types, 0 functions
 - [preload_layout](include/preload_layout.md): 1 type, 0 functions
 - [printf_layout](include/printf_layout.md): 1 type, 0 functions
-- [prop_layout](include/prop_layout.md): 89 types, 0 functions
+- [prop_layout](include/prop_layout.md): 86 types, 0 functions
 - [propsetup_layout](include/propsetup_layout.md): 4 types, 0 functions
 - [ps2regs](include/ps2regs.md): 1 type, 0 functions
 - [refill_layout](include/refill_layout.md): 1 type, 0 functions
@@ -88,8 +90,9 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [specialfx_layout](include/specialfx_layout.md): 12 types, 0 functions
 - [sprintf_layout](include/sprintf_layout.md): 1 type, 0 functions
 - [sscanf_layout](include/sscanf_layout.md): 1 type, 0 functions
-- [starfield_layout](include/starfield_layout.md): 7 types, 0 functions
+- [starfield_layout](include/starfield_layout.md): 6 types, 0 functions
 - [stats_layout](include/stats_layout.md): 3 types, 0 functions
+- [texbuf](include/texbuf.md): 2 types, 0 functions
 - [text_layout](include/text_layout.md): 2 types, 0 functions
 - [textbox_layout](include/textbox_layout.md): 2 types, 0 functions
 - [thread](include/thread.md): 1 type, 0 functions

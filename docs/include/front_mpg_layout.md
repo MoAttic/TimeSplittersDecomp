@@ -112,10 +112,10 @@ struct FrontMpgChrDef
 
 No docblock yet.
 
-### struct FrontGameVar
+### struct GameVarUnits
 
 ```c
-struct FrontGameVar
+struct GameVarUnits
 ```
 
 No docblock yet.

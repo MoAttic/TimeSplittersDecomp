@@ -48,10 +48,10 @@ struct EscortData
 
 No docblock yet.
 
-### struct Prop
+### struct EscortObject
 
 ```c
-struct Prop
+struct EscortObject
 ```
 
 No docblock yet.

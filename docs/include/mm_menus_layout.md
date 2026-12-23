@@ -16,34 +16,34 @@ struct ZoomBox
 
 No docblock yet.
 
-### struct MenuItem
+### struct EditorMenuEntry
 
 ```c
-struct MenuItem
+struct EditorMenuEntry
 ```
 
 No docblock yet.
 
-### struct PageInfo
+### struct EditorPage
 
 ```c
-struct PageInfo
+struct EditorPage
 ```
 
 No docblock yet.
 
-### struct FrontState
+### struct EditorFrontCtl
 
 ```c
-struct FrontState
+struct EditorFrontCtl
 ```
 
 No docblock yet.
 
-### struct WindowInfo
+### struct EditorWinGeom
 
 ```c
-struct WindowInfo
+struct EditorWinGeom
 ```
 
 No docblock yet.
@@ -128,10 +128,10 @@ struct IPt
 
 No docblock yet.
 
-### struct MenuList
+### struct EditorMenuBlock
 
 ```c
-struct MenuList
+struct EditorMenuBlock
 ```
 
 No docblock yet.
@@ -184,10 +184,10 @@ struct PadItem
 
 No docblock yet.
 
-### struct PadInfo
+### struct EditorPadSlot
 
 ```c
-struct PadInfo
+struct EditorPadSlot
 ```
 
 No docblock yet.

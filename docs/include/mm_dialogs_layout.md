@@ -176,14 +176,6 @@ struct Brick
 
 No docblock yet.
 
-### struct LightType
-
-```c
-struct LightType
-```
-
-No docblock yet.
-
 ### struct ZtItemDef
 
 ```c
@@ -224,6 +216,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [mm_types](mm_types.md)
 - Used By: [mm_dialogs](../src/mapmaker/mm_dialogs.md)
 - Related Blobs: none

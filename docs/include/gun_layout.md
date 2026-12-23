@@ -160,10 +160,10 @@ struct GunInfo
 
 No docblock yet.
 
-### struct GunCombo
+### struct ComboPair
 
 ```c
-struct GunCombo
+struct ComboPair
 ```
 
 No docblock yet.
@@ -208,10 +208,10 @@ struct ReloadState
 
 No docblock yet.
 
-### struct CaseHand
+### struct HandCaseRec
 
 ```c
-struct CaseHand
+struct HandCaseRec
 ```
 
 No docblock yet.
@@ -224,10 +224,10 @@ struct CaseFireState
 
 No docblock yet.
 
-### struct CaseGun
+### struct GunCaseRec
 
 ```c
-struct CaseGun
+struct GunCaseRec
 ```
 
 No docblock yet.

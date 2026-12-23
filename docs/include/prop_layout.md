@@ -80,10 +80,10 @@ struct PropObDefinition
 
 No docblock yet.
 
-### struct PropOb
+### struct ObInstance
 
 ```c
-struct PropOb
+struct ObInstance
 ```
 
 No docblock yet.
@@ -112,18 +112,18 @@ struct PropHead
 
 No docblock yet.
 
-### struct BagData
+### struct BagState
 
 ```c
-struct BagData
+struct BagState
 ```
 
 No docblock yet.
 
-### struct BagProp
+### struct BagHolder
 
 ```c
-struct BagProp
+struct BagHolder
 ```
 
 No docblock yet.
@@ -632,30 +632,6 @@ struct PickupPad
 
 No docblock yet.
 
-### struct DmaTag
-
-```c
-struct DmaTag
-```
-
-No docblock yet.
-
-### struct TexBufEntry
-
-```c
-struct TexBufEntry
-```
-
-No docblock yet.
-
-### struct TexBuf
-
-```c
-struct TexBuf
-```
-
-No docblock yet.
-
 ### struct NewPickupData
 
 ```c
@@ -704,10 +680,10 @@ struct AnimOb
 
 No docblock yet.
 
-### struct AnimPlayer
+### struct PlayerMtxHolder
 
 ```c
-struct AnimPlayer
+struct PlayerMtxHolder
 ```
 
 No docblock yet.
@@ -728,6 +704,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [dmatag](dmatag.md), [texbuf](texbuf.md)
 - Used By: [prop](../src/prop/prop.md)
 - Related Blobs: none
