@@ -1,6 +1,8 @@
 #ifndef RTC_H
 #define RTC_H
 
+extern char rtcTimeText[];
+
 int bcd2int(int n);
 int int2bcd(int n);
 unsigned int clock2u32(unsigned char *c);

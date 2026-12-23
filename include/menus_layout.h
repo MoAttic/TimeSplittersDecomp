@@ -33,4 +33,28 @@ typedef struct {
 	int yshift;
 } MenusWindow;
 
+typedef struct {
+	short x, y, w, h;
+	unsigned short id;
+	unsigned short flags;
+	void (*gfx)(void *);
+	int unk10;
+	int unk14;
+} MenusBox;
+
+typedef struct {
+	void *def;
+	unsigned short curbox;
+	short unk06;
+	MenusBox *boxes;
+	int numboxes;
+} MenusPage;
+
+typedef struct {
+	int index;
+	void *pages;
+	MenusBox *boxes;
+	int flags, repeat;
+} MenusFrontDef;
+
 #endif

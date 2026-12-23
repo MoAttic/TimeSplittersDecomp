@@ -1,5 +1,5 @@
+#include "../../include/trig.h"
 extern float sinf(float x);
-
 float g_SinTable[2048] __attribute__((section(".data")));
 
 /**

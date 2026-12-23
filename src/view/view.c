@@ -1,3 +1,4 @@
+#include "../../include/view.h"
 typedef struct { float x, y, z; } Vec3;
 extern void *memset(void *p, int c, int n);
 extern int joyBut(int pad);
@@ -7,7 +8,6 @@ extern void matrixRotX(float *m, float a);
 extern void matrixRotY(float *m, float a);
 extern void matrixVecMulAligned(float *m, float *v);
 extern void matrixLookAt(void *dst, float *eye, float *at, void *up);
-
 float view_campos[4] = { 0, 0, 0, 0 };
 float view_camdir[4] = { 0, 0, 1.0f, 0 };
 float view_angx __attribute__((section(".sdata"))) = 0;

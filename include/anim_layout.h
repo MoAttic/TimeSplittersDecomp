@@ -226,4 +226,15 @@ typedef struct {
     int bone1;
 } AhuOb;
 
+typedef struct {
+    int unk0;
+    int frameCount;
+    int unk8;
+    int prop;
+} AnimEntry;
+
+typedef struct {
+    CalModel *model;
+} CalOb;
+
 #endif

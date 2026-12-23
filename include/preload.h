@@ -1,6 +1,11 @@
 #ifndef PRELOAD_H
 #define PRELOAD_H
 
+#include "preload_layout.h"
+
+Preload *preloadGetFile(void *name);
+Preload *preloadGetOb(void *name);
+Preload *preloadGetTexName(void *name);
 void preloadReset(void);
 void preloadAddFile(void *name, void *arg);
 void preloadAddOb(void *name, void *arg);

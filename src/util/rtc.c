@@ -120,10 +120,10 @@ unsigned int rtcGetTime(void)
 
 #ifdef VERSION_US_2_0
 static char *rettime = "xx/xx/xx xx:xx:xx";
-#elif defined(VERSION_US_1_1)
-static char *rettime = (char *)0x0039e468;
 #else
-static char *rettime = (char *)0x003c2598;
+static char *rettime = rtcTimeText;
+
+
 #endif
 
 

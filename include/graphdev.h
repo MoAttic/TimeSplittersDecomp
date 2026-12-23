@@ -1,6 +1,8 @@
 #ifndef GRAPHDEV_H
 #define GRAPHDEV_H
 
+void sceGsSetDefDBuff(unsigned long long *env, int format, int width, int height, int test, int depth, int clear);
+int sceGsSetDefLoadImage(unsigned long long *env, short base, short stride, short format, short x, short y, short width, short height);
 void sceGsResetGraph(short reset, short interlace, short mode, short frame);
 void sceGsResetPath(void);
 int sceGsSwapDBuff(char *buffers, int frame);

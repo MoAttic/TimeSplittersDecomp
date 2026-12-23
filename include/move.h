@@ -1,6 +1,9 @@
 #ifndef MOVE_H
 #define MOVE_H
 
+#include "move_layout.h"
+
+float moveFindFloorHeight(Floor **floors, int mask, float *pos, Floor **pfloor);
 float calcfloorheight(float *a, float *b, float *c, float x, float z);
 float moveFindFloorRoom(int room, float *pos, int *pflags, void **pprop);
 int moveFindRoom(float *pos, float height, float rad);

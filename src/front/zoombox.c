@@ -1,14 +1,14 @@
 #include "../../include/zoombox.h" /* TimeSplitters (USA) v2.00, front/zoombox.c. */
-typedef struct {
-	int x0, y0, x1, y1;
-} Rect;
 
-typedef struct {
-	Rect rect;
-	int fill;
-	int x, y, w, h;
-	int timer;
-} ZoomBox;
+
+
+
+
+
+
+
+
+
 
 #include "../../include/zoombox_layout.h"
 
@@ -19,7 +19,7 @@ extern void dlSelectTextureKick(int tex);
 extern void dlTextureRectangle(int x0, int y0, int x1, int y1, int texU0, int texV0, int texU1, int texV1, int col);
 
 char texturefile[] = "host0:textures/misc/mm_edge.qpm";
-ZoomBox zoomboxes[4] = {{{0}}};
+ZoomboxState zoomboxes[4] = {{{0}}};
 static int texturenum;
 
 /**
@@ -78,7 +78,7 @@ void zoomboxDraw(int x0, int y0, int x1, int y1, int fill, int col)
  */
 void zoomboxInit(int idx, Rect *rect, int fill)
 {
-	ZoomBox *z = &zoomboxes[idx];
+	ZoomboxState *z = &zoomboxes[idx];
 	z->rect = *rect;
 	z->timer = 10;
 	z->fill = fill;
@@ -93,7 +93,7 @@ void zoomboxInit(int idx, Rect *rect, int fill)
  */
 void zoomboxSet(int idx, Rect *rect, int fill)
 {
-	ZoomBox *z = &zoomboxes[idx];
+	ZoomboxState *z = &zoomboxes[idx];
 	z->rect = *rect;
 	z->x = rect->x0;
 	z->y = rect->y0;
@@ -110,7 +110,7 @@ void zoomboxSet(int idx, Rect *rect, int fill)
  */
 void zoomboxTick(int idx)
 {
-	ZoomBox *z = &zoomboxes[idx];
+	ZoomboxState *z = &zoomboxes[idx];
 	int w = z->rect.x1 - z->rect.x0;
 	int h = z->rect.y1 - z->rect.y0;
 	int cx = z->rect.x0 + w / 2;
@@ -135,7 +135,7 @@ void zoomboxTick(int idx)
  */
 void zoomboxGfx(int n)
 {
-	ZoomBox *z = &zoomboxes[n];
+	ZoomboxState *z = &zoomboxes[n];
 
 	zoomboxDraw(z->x, z->y, z->x + z->w - 1, z->y + z->h - 1, z->fill, 0x7f7f7f7f);
 }

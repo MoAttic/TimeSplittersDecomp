@@ -7,6 +7,7 @@ extern float fbbMax[], fbbMin[];
 extern float fpcMax[], fpcMin[];
 extern float boundsMinT[], boundsMaxT[];
 
+void chrResetAmmo(u8 *chr);
 void chrRestart(void);
 void chrReset(void);
 void chrEnd(void);

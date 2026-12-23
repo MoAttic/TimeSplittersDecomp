@@ -1,60 +1,60 @@
 #include "../../include/front.h" /* TimeSplitters (USA) v2.00, front/front.c. */
-typedef struct {
-	int val;
-	int disp_val;
-} GVDisp;
+#include "../../include/front_layout.h"
 
-typedef struct {
-	int value;
-	int min;
-	int max;
-	int flags;
-	GVDisp *disp;
-	void (*onchange)(void *, int);
-	int unk18;
-} GameVar;
 
-typedef struct {
-	unsigned short x;
-	unsigned short y;
-	unsigned short w;
-	unsigned short h;
-	unsigned short id;
-	unsigned short flags;
-	void (*gfx)(void *);
-	int unk10;
-	int unk14;
-} Box;
 
-typedef struct {
-	void (*tick)(void *);
-	void (*init)(void *);
-	unsigned short firstbox;
-	unsigned short unk0a;
-	void (*draw)(void *);
-} PageDef;
 
-typedef struct {
-	PageDef *def;
-	unsigned short curbox;
-	short unk06;
-	Box *boxes;
-	int numboxes;
-} Page;
 
-typedef struct {
-	int index;
-	Page *pages;
-	Box *boxes;
-	int flags;
-	int repeat_timer;
-	int numpages;
-	PageDef *nextpage;
-	int nextpage_idx;
-	int mouse_x;
-	int mouse_y;
-	void (*unk28)(Box *);
-} FrontDef;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 extern int cur_language;
 extern char **languages[];
@@ -141,7 +141,7 @@ extern char gvFmtFloatName[], gvFmtFloat[], gvFmtIntName[], gvFmtInt[];
  * @param gv Game variable to describe.
  * @return Display text, or the number formatted as text when no display table applies.
  */
-char *gvGetStringValue(GameVar *gv)
+char *gvGetStringValue(FrontGameVar *gv)
 {
 	GVDisp *d;
 	if (gv->disp) {
@@ -176,7 +176,7 @@ char *gvGetStringValue(GameVar *gv)
  * @param val New value.
  * @note Out of range values clamp when flag 1 is set and wrap around otherwise.
  */
-void gvSetValue(GameVar *gv, int val) {
+void gvSetValue(FrontGameVar *gv, int val) {
 	int old = gv->value;
 	if (val > gv->max) {
 		if (gv->flags & 1) {

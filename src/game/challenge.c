@@ -1,12 +1,12 @@
 #include "../../include/challenge.h" /* TimeSplitters (USA) v2.00, game/challenge.c. */
-typedef struct {
-	unsigned short flags;
-	unsigned short pad02;
-	int type;
-	int unk08;
-	int unk0c;
-	int time;
-} ChallengeCondition;
+
+
+
+
+
+
+
+
 
 typedef struct {
 	int chr;
@@ -15,24 +15,24 @@ typedef struct {
 	int unk0c;
 } ChallengeChr;
 
-typedef struct {
-	int name;
-	int level;
-	int unk08;
-	int unk0c;
-	void *conditions;
-	int numconditions;
-	int unk18;
-	int unk1c;
-	int unk20;
-	int unk24;
-	int unk28;
-	int unk2c;
-	void *chrset;
-	int unk34;
-	int unk38;
-	int unk3c;
-} ChallengeDef;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 #include "../../include/challenge_layout.h"
 

@@ -1,9 +1,9 @@
 #include "../../include/pad.h" /* TimeSplitters (USA) v2.00, pad/pad.c. */
 
 typedef unsigned char u8;
-#include "../../include/pad_layout.h"
 typedef unsigned short u16;
 typedef unsigned int u32;
+#include "../../include/pad_layout.h"
 
 typedef struct {
     int extref;
@@ -663,12 +663,12 @@ void padLinkTileSetPads(void) {
     }
 }
 
-typedef struct {
-    int id;
-    float x, y, z;
-    int rot;
-    u16 seal;
-} PadTile;
+
+
+
+
+
+
 
 typedef struct {
     short extref;

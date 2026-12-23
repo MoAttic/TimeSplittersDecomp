@@ -1,15 +1,15 @@
 /* TimeSplitters (USA) v2.00, anim/anim.c. */
 
 
-typedef struct {
-    int unk0;
-    int frameCount;
-    int unk8;
-    int prop;
-} AnimEntry;
+
+
+
+
+
 
 #include "../../include/anim_layout.h"
 #include "../../include/anim.h"
+#include "../../include/anim_calls.h"
 
 
 typedef struct {
@@ -77,9 +77,9 @@ void animUpdate(AnimUpdateOb *ob) {
 }
 __asm__(".include \"asm/fn/calMatrices.s\"");
 
-typedef struct {
-    CalModel *model;
-} CalOb;
+
+
+
 
 typedef struct {
     int unk0;

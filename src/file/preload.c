@@ -1,12 +1,12 @@
 #include "../../include/preload.h" /* TimeSplitters (USA) v2.00, file/preload.c. */
-typedef struct Preload {
-	int type;
-	struct Preload *next;
-	int sector;
-	void *name;
-	void *arg;
-	int loaded;
-} Preload;
+
+
+
+
+
+
+
+
 
 typedef struct PreloadPass2 {
 	int texnum;

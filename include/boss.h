@@ -21,5 +21,6 @@ void cpuMain(void);
 void lockupalarm(int id, int time, int arg);
 void gsMain(void);
 int vblIntHandler(void);
+void text_data_split(void);
 
 #endif

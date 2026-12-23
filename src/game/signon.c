@@ -19,18 +19,18 @@ typedef struct {
 
 #include "../../include/signon_layout.h"
 
-typedef struct {
-	short unk00;
-	short unk02;
-	int values[23];
-} PlayerPrefs;
 
-typedef struct {
-	unsigned char name[32];
-	PlayerPrefs prefs;
-	int settings;
-	int stats[701];
-} Signon;
+
+
+
+
+
+
+
+
+
+
+
 
 typedef struct {
 	int slot;

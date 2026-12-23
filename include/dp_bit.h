@@ -1,6 +1,9 @@
 #ifndef DP_BIT_H
 #define DP_BIT_H
 
+#include "dp_bit_layout.h"
+
+parts *_fpadd_parts(parts *a, parts *b, parts *result);
 double dpadd(double x, double y);
 double dpsub(double x, double y);
 double dpmul(double x, double y);

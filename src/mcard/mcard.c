@@ -10,7 +10,7 @@ typedef struct {
 	float LightColor[3][4];
 	float Ambient[4];
 	unsigned char TitleName[68];
-	unsigned char FNameView[64];
+	unsigned char FNameNormal[64];
 	unsigned char FNameCopy[64];
 	unsigned char FNameDel[64];
 	unsigned char Reserve3[512];
@@ -146,7 +146,7 @@ void makeIconSys(int type)
 	memcpy(mkdir_iconsys.LightDir, &lightdir, sizeof(mkdir_iconsys.LightDir));
 	memcpy(mkdir_iconsys.LightColor, &lightcol, sizeof(mkdir_iconsys.LightColor));
 	memcpy(mkdir_iconsys.Ambient, &ambient, sizeof(mkdir_iconsys.Ambient));
-	strcpy((char *)mkdir_iconsys.FNameView, ico);
+	strcpy((char *)mkdir_iconsys.FNameNormal, ico);
 	strcpy((char *)mkdir_iconsys.FNameCopy, ico);
 	strcpy((char *)mkdir_iconsys.FNameDel, ico);
 }
@@ -501,7 +501,7 @@ void mcardTick(void)
 			mcardstate = 30;
 			break;
 		}
-		sprintf(mkdir_tmpbuf, mcard_ps2d + 16, mkdir_dirname, mkdir_iconsys.FNameView);
+		sprintf(mkdir_tmpbuf, mcard_ps2d + 16, mkdir_dirname, mkdir_iconsys.FNameNormal);
 		SUBMIT(sceMcOpen(port, slot, mkdir_tmpbuf, (getdir_flags & 2) ? 2 : 514), 25);
 		break;
 	case 25:

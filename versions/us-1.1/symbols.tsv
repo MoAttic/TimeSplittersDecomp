@@ -5485,6 +5485,7 @@ txammo	0x01fe3700	0	label	hud/hud.c	local
 txfilenames	0x01fe3740	0	label	hud/hud.c	local
 ti1	0x01fe3780	0	label	hud/hud.c	local
 ti2	0x01fe3790	0	label	hud/hud.c	local
+rtcTimeText	0x0039e468	18	data	hud/hud.c	global
 string.75	0x01fe37a0	0	label	util/misc.c	local
 texids	0x01fe3ba0	0	label	em/em.c	local
 palettebuffer	0x01fe6300	0	label	em/image.c	local

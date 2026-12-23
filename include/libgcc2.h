@@ -4,6 +4,7 @@
 void __do_global_dtors(void);
 void __do_global_ctors(void);
 void __main(void);
+unsigned long long __udivdi3(unsigned long long x, unsigned long long y);
 long long __divdi3(long long dividend, long long divisor);
 void exit(int status);
 unsigned long long __fixunsdfdi(double value);

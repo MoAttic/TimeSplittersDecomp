@@ -809,8 +809,8 @@ void soundSetLoopPos(int ch, float *pos) {
  * @param snd Sound number.
  */
 void soundAddPreLoad(int snd) {
-    u32 *entry = (u32 *)(sounds + snd * 36);
-    u16 *flags = (u16 *)((u8 *)entry + 22);
-    preloadAddFile(entry[1], 0);
-    *flags |= 0x80;
+    SoundEntry *entry = &((SoundEntry *)sounds)[snd];
+    preloadAddFile(entry->file, 0);
+    entry->flags |= 0x80;
+
 }

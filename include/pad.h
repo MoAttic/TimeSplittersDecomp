@@ -1,6 +1,9 @@
 #ifndef PAD_H
 #define PAD_H
 
+#include "pad_layout.h"
+
+void padAddTilePads(int *data, float *matrix, PadTile *tile);
 char *padFileInName(void);
 char *padFileOutName(void);
 void padMake(void);

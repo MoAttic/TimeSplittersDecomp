@@ -1,50 +1,50 @@
 /* TimeSplitters (USA) v2.00, front/menus.c. */
-typedef struct {
-	short x, y, w, h;
-	unsigned short id;
-	unsigned short flags;
-	void (*gfx)(void *);
-	int unk10;
-	int unk14;
-} Box;
 
-typedef struct {
-	void *def;
-	unsigned short curbox;
-	short unk06;
-	Box *boxes;
-	int numboxes;
-} Page;
 
-typedef struct {
-	int index;
-	void *pages;
-	Box *boxes;
-	int flags, repeat;
-} FrontDef;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 #include "../../include/menus_layout.h"
 #include "../../include/menus.h"
 
-extern FrontDef *front;
+extern MenusFrontDef *front;
 extern void *memset(void *s, int c, unsigned int n);
-extern Box *frontGetBox(Page *p, unsigned short id);
+extern MenusBox *frontGetBox(MenusPage *p, unsigned short id);
 extern int highlightitem[4];
 
 /**
  * Initializes a front end box.
  *
- * @param b Box to fill.
+ * @param b MenusBox to fill.
  * @param x Left edge.
  * @param y Top edge.
  * @param w Width.
  * @param h Height.
- * @param id Box id.
- * @param flags Box flags.
+ * @param id MenusBox id.
+ * @param flags MenusBox flags.
  * @param gfx Draw function of the box.
  */
-void makebox(Box *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *)) {
-	memset(b, 0, sizeof(Box));
+void makebox(MenusBox *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *)) {
+	memset(b, 0, sizeof(MenusBox));
 	b->x = x;
 	b->y = y;
 	b->w = w;
@@ -62,8 +62,8 @@ extern unsigned char fontflags;
 extern int menuitem_normalfont;
 extern int menuitem_bigfont;
 extern int textSelect(int font);
-extern int std_menulistmake(Box *b, MenuList *list);
-extern void std_menuitemmake(Box *b, short *pos, MenusMenuItem *it);
+extern int std_menulistmake(MenusBox *b, MenuList *list);
+extern void std_menuitemmake(MenusBox *b, short *pos, MenusMenuItem *it);
 #endif
 extern unsigned int menuitem_fgcol;
 extern unsigned int menuitem_bgcol;
@@ -74,9 +74,9 @@ extern void textOutline(int x, int y, const char *str, unsigned int col1, unsign
 /**
  * Draws the text of a menu item with the font and color of its state.
  *
- * @param b Box of the item.
+ * @param b MenusBox of the item.
  */
-void std_drawmenuitemtext(Box *b) {
+void std_drawmenuitemtext(MenusBox *b) {
 	MenusMenuItem *it = (MenusMenuItem *)b->unk10;
 	int old = textSelect((it->flags & 0x100) ? menuitem_bigfont : menuitem_normalfont);
 	int pos[2];
@@ -155,12 +155,12 @@ extern void guiDrawImage(int, float, float, unsigned int);
 extern int textWidth(char *s);
 
 /**
- * Box draw function of a menu item, which draws its text and variable value.
+ * MenusBox draw function of a menu item, which draws its text and variable value.
  *
- * @param arg Box of the item.
+ * @param arg MenusBox of the item.
  */
 void draw_menuitem(void *arg) {
-	Box *b = arg;
+	MenusBox *b = arg;
 	MenusMenuItem *it = (MenusMenuItem *)b->unk10;
 #ifdef VERSION_US_1_1
 	register MenuVariable *var __asm__("$21");
@@ -295,11 +295,11 @@ extern void textSize(int *w, int *h, char *s);
 /**
  * Creates the box of one menu item and advances the layout cursor.
  *
- * @param b Box to fill.
+ * @param b MenusBox to fill.
  * @param p Layout cursor, advanced past the item.
  * @param it Item to place.
  */
-void std_menuitemmake(Box *b, short *p, MenusMenuItem *it) {
+void std_menuitemmake(MenusBox *b, short *p, MenusMenuItem *it) {
 	int x;
 	int y = p[1];
 	int sz[2];
@@ -352,12 +352,12 @@ void std_menuitemmake(Box *b, short *p, MenusMenuItem *it) {
  * @param menu List to lay out.
  * @return Number of boxes used.
  */
-int std_menulistmake(Box *start, MenuList *menu)
+int std_menulistmake(MenusBox *start, MenuList *menu)
 {
-	Box *b = start;
+	MenusBox *b = start;
 	MenuList *list = menu;
 	MenusMenuItem *it = list->items;
-	register Box *boxes __asm__("$21") = b;
+	register MenusBox *boxes __asm__("$21") = b;
 	short pos[2];
 	unsigned char *first = (unsigned char *)&list->unk02[5];
 	register int startIndex __asm__("$3");
@@ -386,8 +386,8 @@ extern unsigned char fontflags;
 extern int menuitem_normalfont;
 extern int menuitem_bigfont;
 extern int textSelect(int font);
-extern int std_menulistmake(Box *b, MenuList *list);
-extern void std_menuitemmake(Box *b, short *pos, MenusMenuItem *it);
+extern int std_menulistmake(MenusBox *b, MenuList *list);
+extern void std_menuitemmake(MenusBox *b, short *pos, MenusMenuItem *it);
 #endif
 /**
  * Creates the boxes of a whole menu.
@@ -396,8 +396,8 @@ extern void std_menuitemmake(Box *b, short *pos, MenusMenuItem *it);
  * @param m MenusMenu to lay out.
  * @return Number of boxes used.
  */
-int std_menumake(Box *b, MenusMenu *m) {
-	Box *boxes = b;
+int std_menumake(MenusBox *b, MenusMenu *m) {
+	MenusBox *boxes = b;
 	int i;
 	short pos[2];
 	int old = textSelect(menuitem_normalfont);
@@ -506,10 +506,10 @@ void menuitemSelect(MenusMenu *m, unsigned short id) {
 /**
  * Records the item under the focus of a page as the highlighted one.
  *
- * @param p Page to read.
+ * @param p MenusPage to read.
  */
-void menuitemHighlight(Page *p) {
-	Box *b = frontGetBox(p, p->curbox);
+void menuitemHighlight(MenusPage *p) {
+	MenusBox *b = frontGetBox(p, p->curbox);
 	if (b) {
 		highlightitem[front->index] = b->unk10;
 	} else {
@@ -550,10 +550,10 @@ void gvSetValue(MenuVariable *var, int value);
 /**
  * Standard tick of a menu page, which moves the focus and edits the focused item.
  *
- * @param p Page being ticked.
+ * @param p MenusPage being ticked.
  * @param m MenusMenu of the page.
  */
-void std_menutick(Page *p, MenusMenu *m) {
+void std_menutick(MenusPage *p, MenusMenu *m) {
 	MenusMenuItem *it;
 	MenuList *list;
 	int i;

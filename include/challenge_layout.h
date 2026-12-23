@@ -25,4 +25,32 @@ typedef struct {
     float health;
 } ChallengeProp;
 
+typedef struct {
+	unsigned short flags;
+	unsigned short pad02;
+	int type;
+	int unk08;
+	int unk0c;
+	int time;
+} ChallengeCondition;
+
+typedef struct {
+	int name;
+	int level;
+	int unk08;
+	int unk0c;
+	void *conditions;
+	int numconditions;
+	int unk18;
+	int unk1c;
+	int unk20;
+	int unk24;
+	int unk28;
+	int unk2c;
+	void *chrset;
+	int unk34;
+	int unk38;
+	int unk3c;
+} ChallengeDef;
+
 #endif

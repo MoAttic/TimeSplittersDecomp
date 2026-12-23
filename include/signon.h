@@ -1,6 +1,13 @@
 #ifndef SIGNON_H
 #define SIGNON_H
 
+#include "signon_layout.h"
+
+void playerprefsNew(PlayerPrefs *prefs);
+int signonFileGetFree(Signon *s);
+int signonFileGetName(Signon *s, const char *name);
+int signonFileCount(Signon *s);
+void signonFileDelete(Signon *s, int idx);
 void statsCombine(int numplayers);
 int statsGet(void);
 int *statsGetPlayer(int idx);

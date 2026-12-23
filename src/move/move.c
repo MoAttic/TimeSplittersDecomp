@@ -9,16 +9,16 @@ typedef unsigned int u32;
 extern BgRoom **roomprops;
 
 int bgGetFloors(int room);
-typedef struct {
-    float x, y, z;
-} FloorVert;
 
-typedef struct {
-    unsigned int nverts;
-    u16 mask;
-    u16 flags;
-    FloorVert verts[1];
-} Floor;
+
+
+
+
+
+
+
+
+
 
 float moveFindFloorHeight(Floor **floors, int mask, float *pos, Floor **pfloor);
 float propFindFloorHeightRoom(int room, float *pos, int *pflags, void **pprop);

@@ -2,12 +2,12 @@
 #define PAD_LAYOUT_H
 
 typedef struct {
-    u8 pad0[72];
+    unsigned char pad0[72];
     int gametype;
 } PadGameParms;
 
 typedef struct {
-    u8 pad0[832];
+    unsigned char pad0[832];
     float pos[3];
     float dir[3];
 } PadPlayer;
@@ -17,5 +17,12 @@ typedef struct {
     void *data;
     int size;
 } PadPreload;
+
+typedef struct {
+    int id;
+    float x, y, z;
+    int rot;
+    unsigned short seal;
+} PadTile;
 
 #endif

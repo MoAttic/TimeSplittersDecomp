@@ -2,12 +2,12 @@
 #define MOVE_LAYOUT_H
 
 typedef struct {
-    u8 pad0[292];
-    u16 numfloors;
+    unsigned char pad0[292];
+    unsigned short numfloors;
 } RoomDef;
 
 typedef struct {
-    u8 pad0[32];
+    unsigned char pad0[32];
     RoomDef *def;
 } BgRoom;
 
@@ -21,10 +21,21 @@ typedef struct {
 } SlideChr;
 
 typedef struct {
-    u16 qwc;
-    u8 pad2, id;
-    u32 *next;
-    u32 pad[2];
+    unsigned short qwc;
+    unsigned char pad2, id;
+    unsigned int *next;
+    unsigned int pad[2];
 } MoveTag;
+
+typedef struct {
+    float x, y, z;
+} FloorVert;
+
+typedef struct {
+    unsigned int nverts;
+    unsigned short mask;
+    unsigned short flags;
+    FloorVert verts[1];
+} Floor;
 
 #endif

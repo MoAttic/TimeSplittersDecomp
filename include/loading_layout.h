@@ -11,7 +11,7 @@ typedef struct {
 typedef struct {
 	int pad0;
 	int x, y, w, h;
-} PlayerView;
+} LoadingPlayer;
 
 typedef struct {
 	int pad0[2];

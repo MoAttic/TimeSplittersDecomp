@@ -1,10 +1,10 @@
 #include "../../../include/dp_bit.h"
-typedef struct {
-	unsigned int category;
-	int sign;
-	int exponent;
-	unsigned long long fraction;
-} parts;
+
+
+
+
+
+
 
 extern double __pack_d(parts *value);
 extern void __unpack_d(const double *value, parts *out);

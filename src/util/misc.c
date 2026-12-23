@@ -35,10 +35,10 @@ int PowerOf2(int n)
 	return r;
 }
 
-typedef struct {
-	int key;
-	int pad;
-} SortItem;
+
+
+
+
 
 /**
  * Sorts items by key from highest to lowest. Writes pointers to the items and leaves the items in

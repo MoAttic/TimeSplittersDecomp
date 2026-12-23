@@ -16,7 +16,7 @@ extern int textSelect(int font);
 extern void textSize(int *w, int *h, char *str);
 extern void textPrint(int *x, int *y, char *str, int col);
 
-extern PlayerView *currentplayer;
+extern LoadingPlayer *currentplayer;
 extern int cur_language;
 extern char **languages[];
 extern unsigned char fontflags;

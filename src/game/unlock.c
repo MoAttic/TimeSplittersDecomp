@@ -1,15 +1,15 @@
 #include "../../include/unlock.h" /* TimeSplitters (USA) v2.00, game/unlock.c. */
-typedef struct {
-	int type;
-	int param0;
-	int param1;
-	int param2;
-} UnlockDef;
 
-typedef struct {
-	int numdefs;
-	UnlockDef defs[1];
-} UnlockSet;
+
+
+
+
+
+
+
+
+
+
 
 #include "../../include/unlock_layout.h"
 

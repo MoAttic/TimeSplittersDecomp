@@ -16,6 +16,11 @@ struct _reent {
 	int errno;
 };
 
+struct MprecBigint;
+struct MprecReent;
+extern struct MprecBigint *_multadd(struct MprecReent *r, struct MprecBigint *b, int m, int a);
+extern int _hi0bits(unsigned int x);
+
 extern const double __infinity __attribute__((section(".rodata")));
 
 extern struct bigint *_Balloc(struct _reent *r, int k);
