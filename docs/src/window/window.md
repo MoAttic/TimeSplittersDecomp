@@ -16,14 +16,6 @@ struct Window
 
 No docblock yet.
 
-### struct DmaTag
-
-```c
-struct DmaTag
-```
-
-No docblock yet.
-
 ## Functions
 
 ### windowMake

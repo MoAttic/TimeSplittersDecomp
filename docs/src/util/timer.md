@@ -76,6 +76,14 @@ void timeTickEnd(void);
 
 Records the time the tick ended.
 
+### gameAssertFail
+
+```c
+void gameAssertFail(void);
+```
+
+Handler for a failed assertion. Does nothing in this build.
+
 ---
 
 ## Related

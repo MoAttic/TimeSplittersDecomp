@@ -131,3 +131,10 @@ void timeTickEnd(void)
 {
 	cpuendtime = timeGet();
 }
+
+/**
+ * Handler for a failed assertion. Does nothing in this build.
+ */
+void gameAssertFail(void)
+{
+}

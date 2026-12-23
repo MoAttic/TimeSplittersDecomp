@@ -2041,9 +2041,7 @@ timeTickStart	0x002b6a50	304	func	util/timer.c	global
 timePause	0x002b6b80	56	func	util/timer.c	global
 timeGetPause	0x002b6bb8	12	func	util/timer.c	global
 timeTickEnd	0x002b6bc8	32	func	util/timer.c	global
-gameAssertFail	0x002b6be8	8	func	util/assert.c	global
-gcc2_compiled.	0x002b6be8	0	label	util/assert.c	local
-__gnu_compiled_c	0x002b6be8	0	label	util/assert.c	local
+gameAssertFail	0x002b6be8	8	func	util/timer.c	global
 newrnd2	0x002b6bf0	68	func	util/rnd.c	local
 gcc2_compiled.	0x002b6bf0	0	label	util/rnd.c	local
 __gnu_compiled_c	0x002b6bf0	0	label	util/rnd.c	local
@@ -2233,9 +2231,7 @@ ilinkSetNumLocalPlayers	0x002ce150	8	func	ilink/ilink.c	global
 ilinkGetStartLocalPlayerNum	0x002ce158	8	func	ilink/ilink.c	global
 ilinkIsILinkGame	0x002ce160	8	func	ilink/ilink.c	global
 ilinkSetFramesi	0x002ce168	8	func	ilink/ilink.c	global
-textDataSplit	0x002ce170	8	func	boss/marker.c	global
-gcc2_compiled.	0x002ce170	0	label	boss/marker.c	local
-__gnu_compiled_c	0x002ce170	0	label	boss/marker.c	local
+textDataSplit	0x002ce170	8	func	ilink/ilink.c	global
 sceGsResetGraph	0x002ce178	320	func	lib/sce/graphdev.c	global
 gcc2_compiled.	0x002ce178	0	label	lib/sce/graphdev.c	local
 __gnu_compiled_c	0x002ce178	0	label	lib/sce/graphdev.c	local

@@ -1,4 +1,3 @@
-#include "../../include/hittest_layout.h"
 /* TimeSplitters (USA) v2.00, hittest/hittest.c. */
 
 #include "../../include/hittest.h"

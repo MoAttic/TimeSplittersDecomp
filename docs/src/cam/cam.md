@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](../boss/marker.md) | [Up](../../Home.md) | [Next](../chr/chr.md)
+[Prev](../boss/boss.md) | [Up](../../Home.md) | [Next](../chr/chr.md)
 
 # cam
 

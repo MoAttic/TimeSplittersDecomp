@@ -129,13 +129,6 @@ void windowTick(void)
 {
 }
 
-typedef struct {
-	unsigned short qwc;
-	unsigned char pad, id;
-	void *next;
-	unsigned int reserved[2];
-} DmaTag;
-
 #include "../../include/blastring.h"
 #include "../../include/memdb.h"
 

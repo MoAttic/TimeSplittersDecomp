@@ -134,7 +134,6 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [bg](src/bg/bg.md): 0 types, 74 functions
 - boss
   - [boss](src/boss/boss.md): 2 types, 18 functions
-  - [marker](src/boss/marker.md): 0 types, 1 function
 - cam
   - [cam](src/cam/cam.md): 0 types, 6 functions
 - chr
@@ -188,7 +187,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - hud
   - [hud](src/hud/hud.md): 2 types, 27 functions
 - ilink
-  - [ilink](src/ilink/ilink.md): 0 types, 9 functions
+  - [ilink](src/ilink/ilink.md): 0 types, 10 functions
 - joy
   - [joy](src/joy/joy.md): 2 types, 44 functions
 - lv
@@ -235,7 +234,6 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - timer
   - [timers](src/timer/timers.md): 1 type, 6 functions
 - util
-  - [assert](src/util/assert.md): 0 types, 1 function
   - [crc](src/util/crc.md): 0 types, 2 functions
   - [matrix](src/util/matrix.md): 1 type, 29 functions
   - [misc](src/util/misc.md): 0 types, 3 functions
@@ -245,10 +243,10 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [rtc](src/util/rtc.md): 0 types, 8 functions
   - [sceecd](src/util/sceecd.md): 1 type, 5 functions
   - [screendump](src/util/screendump.md): 0 types, 4 functions
-  - [timer](src/util/timer.md): 0 types, 7 functions
+  - [timer](src/util/timer.md): 0 types, 8 functions
   - [trig](src/util/trig.md): 0 types, 1 function
 - view
   - [view](src/view/view.md): 1 type, 1 function
 - window
-  - [window](src/window/window.md): 2 types, 9 functions
+  - [window](src/window/window.md): 1 type, 9 functions
 <!-- cakeunbake:modules:end -->

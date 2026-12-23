@@ -10,5 +10,6 @@ void ilinkSetNumLocalPlayers(int n);
 int ilinkGetStartLocalPlayerNum(void);
 int ilinkIsILinkGame(void);
 void ilinkSetFramesi(int n);
+void textDataSplit(void);
 
 #endif

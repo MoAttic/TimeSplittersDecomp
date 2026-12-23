@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](../bg/bg.md) | [Up](../../Home.md) | [Next](marker.md)
+[Prev](../bg/bg.md) | [Up](../../Home.md) | [Next](../cam/cam.md)
 
 # boss
 

@@ -100,6 +100,14 @@ Parameters:
 
 - `n`: Frame count, ignored.
 
+### textDataSplit
+
+```c
+void textDataSplit(void);
+```
+
+Empty marker function that splits the text and data sections of the link.
+
 ---
 
 ## Related

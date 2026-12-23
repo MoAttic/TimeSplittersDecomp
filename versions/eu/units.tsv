@@ -78,8 +78,7 @@ util/quaternion.c	0	util/quaternion.c	.text	0x002b40e8	0x002b4bd0	code
 util/misc.c	0	util/misc.c	.text	0x002b4bd0	0x002b4d60	code
 util/matrix.c	0	util/matrix.c	.text	0x002b4d60	0x002b6348	code
 util/profile.c	0	util/profile.c	.text	0x002b6348	0x002b6998	code
-util/timer.c	0	util/timer.c	.text	0x002b6998	0x002b6be8	code
-util/assert.c	0	util/assert.c	.text	0x002b6be8	0x002b6bf0	code
+util/timer.c	0	util/timer.c	.text	0x002b6998	0x002b6bf0	code
 util/rnd.c	0	util/rnd.c	.text	0x002b6bf0	0x002b6c78	code
 util/screendump.c	0	util/screendump.c	.text	0x002b6c78	0x002b6c98	code
 util/trig.c	0	util/trig.c	.text	0x002b6c98	0x002b6d10	code
@@ -88,8 +87,7 @@ em/dl.c	0	em/dl.c	.text	0x002b7d78	0x002b93b8	code
 em/image.c	0	em/image.c	.text	0x002b93b8	0x002ba0d8	code
 enemy/enemy.c	0	enemy/enemy.c	.text	0x002ba0d8	0x002cde60	code
 timer/timers.c	0	timer/timers.c	.text	0x002cde60	0x002ce128	code
-ilink/ilink.c	0	ilink/ilink.c	.text	0x002ce128	0x002ce170	code
-boss/marker.c	0	boss/marker.c	.text	0x002ce170	0x002ce178	code
+ilink/ilink.c	0	ilink/ilink.c	.text	0x002ce128	0x002ce178	code
 lib/sce/graphdev.c	0	graphdev.c	.text	0x002ce178	0x002ce2c8	code
 lib/sce/graphdev.c	1	graphdev.c	.text	0x002ce2c8	0x002ce330	code
 lib/sce/graphdev.c	2	graphdev.c	.text	0x002ce330	0x002ce5e0	code
@@ -746,6 +744,4 @@ lib/sce/eecdvd.c	0	../eecdvd.c	.bss	0x01ff0840	0x01ff1de4	data
 lib/gcc/libgcc2.c	0	../../src/gcc/libgcc2.c	.bss	0x01ff1de4	0x01ff1de8	data
 lib/gcc/dp-bit.c	0	dp-bit.c	.bss	0x01ff1de8	0x01ff1e00	data
 lib/gcc/fp-bit.c	0	fp-bit.c	.bss	0x01ff1e00	0x01ff1e10	data
-tool1/tool1.c	0	tool1/tool1.c	-	0x00000000	0x00000000	none
 lib/sce/include/syscall.h	0	../include/syscall.h	-	0x00000000	0x00000000	none
-lib/sce/version.h	0	version.h	-	0x00000000	0x00000000	none

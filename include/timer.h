@@ -8,6 +8,7 @@ void timeTickStart(void);
 void timePause(int p);
 int timeGetPause(void);
 void timeTickEnd(void);
+void gameAssertFail(void);
 
 extern int framenum;
 extern float tickframesf;

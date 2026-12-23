@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](../text/text.md) | [Up](../../Home.md) | [Next](../util/assert.md)
+[Prev](../text/text.md) | [Up](../../Home.md) | [Next](../util/crc.md)
 
 # timers
 

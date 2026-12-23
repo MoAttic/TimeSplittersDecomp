@@ -82,3 +82,10 @@ int ilinkIsILinkGame(void)
 void ilinkSetFramesi(int n)
 {
 }
+
+/**
+ * Empty marker function that splits the text and data sections of the link.
+ */
+void textDataSplit(void)
+{
+}
