@@ -86,7 +86,7 @@ __asm__(".macro subu stack,src,size\n.purgem subu\n.macro lui p,hi\n.purgem lui\
 int sceSdRemote(int wait, ...)
 {
 	int command;
-	register sdrMainCallback end __asm__("$11") = 0;
+	register sdrMainCallback end = 0;
 	register int mode __asm__("$9") = wait;
 	register int result __asm__("$17");
 	register int *out __asm__("$6");
@@ -96,7 +96,7 @@ int sceSdRemote(int wait, ...)
 	int *base;
 	unsigned int page;
 	unsigned int saved;
-	register unsigned int client __asm__("$10");
+	register unsigned int client;
 	unsigned int frame[4];
 
 	__asm__("lui %0,%%hi(sbuff)" : "=r"(page));

@@ -340,7 +340,6 @@ int _sceSifCmdIntrHdlr(void)
 	struct handler *handler;
 	int id;
 	int byte;
-	int rounded;
 
 	restoreInterrupts(1);
 	packet = table->receive;
@@ -349,17 +348,8 @@ int _sceSifCmdIntrHdlr(void)
 	words = byte & 255;
 	if (!words)
 		return 0;
-	/* Round the signed dividend towards zero before shifting. */
-	{
-		register int size __asm__("$2") = words + 15;
-		register int limit __asm__("$3") = -1;
-
-		rounded = words + 30;
-		limit = limit < size;
-		__asm__("movn %0,%1,%2" : "+r"(rounded) : "r"(size), "r"(limit));
-	}
+	words = (words + 15) / 16;
 	src = (quadword *)packet;
-	words = rounded >> 4;
 	__asm__("" : "+r"(src), "+r"(words) : : "memory");
 	*packet = 0;
 	count = words;
@@ -376,14 +366,11 @@ int _sceSifCmdIntrHdlr(void)
 		} while (count);
 	}
 	isceSifSetDChain();
-	/* Both handler tables add the shifted index before the base. */
-	__asm__ volatile(".macro addu dst,base,index\n.purgem addu\naddu \\dst,\\index,\\base\n"
-		".macro addu d,b,i\n.purgem addu\naddu \\d,\\i,\\b\n.endm\n.endm");
 	command = ((volatile int *)copy)[2];
 	if (command < 0) {
 		id = ((volatile int *)copy)[2] & 0x7fffffff;
 		if (id < table->system_count) {
-			handler = table->system + id;
+			handler = (struct handler *)(id * sizeof(struct handler) + (unsigned int)table->system);
 			func = handler->func;
 			if (func)
 				func(copy, handler->arg);
@@ -391,7 +378,7 @@ int _sceSifCmdIntrHdlr(void)
 	} else {
 		id = ((volatile int *)copy)[2];
 		if (id < table->user_count) {
-			handler = table->user + id;
+			handler = (struct handler *)(id * sizeof(struct handler) + (unsigned int)table->user);
 			func = handler->func;
 			if (func)
 				func(copy, handler->arg);
