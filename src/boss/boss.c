@@ -37,11 +37,80 @@ void signonMake(void);
 void frontmpgMake(void);
 void mapmakerMake(void);
 
-__asm__(".include \"asm/data/boss/boss.c.0/data.s\"");
-__asm__(".include \"asm/data/boss/boss.c.0/rodata.s\"");
-__asm__(".include \"asm/data/boss/boss.c.0/sdata.s\"");
-__asm__(".include \"asm/data/boss/boss.c.0/sbss.s\"");
-__asm__(".include \"asm/data/boss/boss.c.0/bss.s\"");
+volatile BossDbInfo dbinfo[2] = {{1, 0, 0}, {1, 0, 0}};
+#ifndef VERSION_US_1_1
+char **languages[5] = {english, french, italian, german, spanish};
+#endif
+#ifdef VERSION_EU
+#define MEM_POOL_SIZE 0x1ac4400
+#elif defined(VERSION_US_1_1)
+#define MEM_POOL_SIZE 0x1ae5c00
+#else
+#define MEM_POOL_SIZE 0x1ae1c00
+#endif
+unsigned char membuffer[MEM_POOL_SIZE] __attribute__((section(".bss"))) = {0};
+unsigned int cpustack[32768] __attribute__((section(".bss"))) = {0};
+unsigned int gsstack[16384] __attribute__((section(".bss"))) = {0};
+unsigned int dmalist2[240000] __attribute__((section(".bss"))) = {0};
+BossParms bossgameparms __attribute__((section(".bss"))) = {0};
+
+unsigned int dmalists[2] = {0x00100000, (unsigned int)dmalist2};
+volatile int curcpudmabuf = 0;
+volatile int curgsdmabuf = 0;
+int ucodetris = 0;
+int bgtris = 0;
+int bgcurtris = 0;
+int ucodecycles = 0;
+int bgroomsdrawn = 0;
+int gsstart_sid = -1;
+int gsdone_sid = -1;
+int bufffree_sid = -1;
+int gsavail_sid = -1;
+int cpu_tid = -1;
+int gs_tid = -1;
+volatile int gsdone = 1;
+volatile int cpudone = 0;
+#ifdef VERSION_US_1_1
+volatile int li5 = 0;
+volatile int li6 = 0;
+int li7 = 0;
+int li8 = 0;
+unsigned int logptr = 0x05000000;
+int lognum = 0;
+#else
+int cur_language = 0;
+#endif
+int displayallfileops = 1;
+int restart = 0;
+int maxdmalistlen = 0;
+int numdmafail = 0;
+int firsttime = 1;
+#ifdef VERSION_US_1_1
+int lvfirstframe = 3;
+int bossCpuCount = 0;
+#else
+int lvfirstframe = 6;
+#endif
+int alarm_activated = 0;
+int lastfrbuf = 0;
+int framedropcount = 0;
+char *defaultargs[3] = {0, "dummy", "1"};
+unsigned char scratchbuffer[133120] __attribute__((aligned(128))) = {0};
+unsigned char db[560] = {0};
+unsigned char base_ptr[160] = {0};
+char bossILink[] = "-ilink";
+int bosscammode = 0;
+int bosscampropnum = 0;
+BossTag *gfxtag = 0;
+int lvend = 0;
+DmaChan *dmaVif1 = 0;
+DmaChan *dmaSpr = 0;
+int myargc = 0;
+char **myargv = 0;
+
+int parmfound __attribute__((section(".sbss"))) = 0;
+float gfxstarttime __attribute__((section(".sbss"))) = 0;
+float gfxendtime __attribute__((section(".sbss"))) = 0;
 
 #ifdef VERSION_US_1_1
 /**
@@ -116,13 +185,7 @@ char *bossGetNextParm(void) {
 void bossMakeAll(void) {
     bossMake();
     trigMake();
-#ifdef VERSION_EU
-    memMake(membuffer, 0x1ac4400);
-#elif defined(VERSION_US_1_1)
-    memMake(membuffer, 0x1ae5c00);
-#else
-    memMake(membuffer, 0x1ae1c00);
-#endif
+    memMake(membuffer, MEM_POOL_SIZE);
     packfileMake();
     profileMake();
     windowMake();
@@ -243,7 +306,7 @@ void bossMake(void) {
     sceSifInitRpc(0);
     sceCdInit(0);
     sceCdMmode(1);
-    while (!sceSifRebootIop(bossIopImage)) {
+    while (!sceSifRebootIop("cdrom0:\\MODULES\\IOP.IMG;1")) {
     }
     while (!sceSifSyncIop()) {
     }
@@ -252,21 +315,21 @@ void bossMake(void) {
     sceCdMmode(1);
     sceFsReset();
     sceCdDiskReady(0);
-    while (sceSifLoadModule(bossModule1, 0, 0) < 0) {
+    while (sceSifLoadModule("cdrom0:\\MODULES\\SIO2MAN.IRX;1", 0, 0) < 0) {
     }
-    while (sceSifLoadModule(bossModule2, 0, 0) < 0) {
+    while (sceSifLoadModule("cdrom0:\\MODULES\\MTAPMAN.IRX;1", 0, 0) < 0) {
     }
-    while (sceSifLoadModule(bossModule3, 0, 0) < 0) {
+    while (sceSifLoadModule("cdrom0:\\MODULES\\PADMAN.IRX;1", 0, 0) < 0) {
     }
-    while (sceSifLoadModule(bossModule4, 0, 0) < 0) {
+    while (sceSifLoadModule("cdrom0:\\MODULES\\MCMAN.IRX;1", 0, 0) < 0) {
     }
-    while (sceSifLoadModule(bossModule5, 0, 0) < 0) {
+    while (sceSifLoadModule("cdrom0:\\MODULES\\MCSERV.IRX;1", 0, 0) < 0) {
     }
-    while (sceSifLoadModule(bossModule6, 0, 0) < 0) {
+    while (sceSifLoadModule("cdrom0:\\MODULES\\LIBSD.IRX;1", 0, 0) < 0) {
     }
-    while (sceSifLoadModule(bossModule7, 0, 0) < 0) {
+    while (sceSifLoadModule("cdrom0:\\MODULES\\SDRDRV.IRX;1", 0, 0) < 0) {
     }
-    while (sceSifLoadModule(bossModule8, 0, 0) < 0) {
+    while (sceSifLoadModule("cdrom0:\\MODULES\\STREAM.IRX;1", 0, 0) < 0) {
     }
     sceGsResetPath();
     sceDmaReset(1);
@@ -678,14 +741,14 @@ void cpuMain(void) {
         timeTickStart();
         lvfirstframe = 6;
 #ifdef VERSION_US_1_1
-        scePrintf(bossCpuMainStart);
+        scePrintf("lvstart\n");
 #endif
         if (gsdone) {
             curcpudmabuf = 0;
             curgsdmabuf = 0;
             cpudone = 0;
         } else {
-            scePrintf(bossGsNotDoneStart);
+            scePrintf("gs not done at start\n");
         }
         lvend = 0;
         do {
@@ -735,7 +798,7 @@ void cpuMain(void) {
                 dbinfo[0].busy = 1;
                 dbinfo[1].busy = 1;
                 if (!gsdone) {
-                    scePrintf(bossGsNotDoneEnd);
+                    scePrintf("gs not done at end\n");
                 }
             }
         } while (!lvend);
@@ -891,7 +954,7 @@ void gsMain(void) {
             if (!alarm_activated) {
                 ReleaseAlarm(alarm);
             } else {
-                scePrintf(bossDmaFailed);
+                scePrintf("DMA did not terminate\n");
 #ifdef VERSION_US_1_1
                 for (;;) {
                 }
@@ -1142,7 +1205,7 @@ int main(int argc, char **argv) {
         ilinkConnect();
         newrndseed(0);
     }
-    if (bossCheckParm(bossPropView) && bossIsNextParm()) {
+    if (bossCheckParm("-propview") && bossIsNextParm()) {
         bosscampropnum = atoi(bossGetNextParm());
         if (!bossIsNextParm())
             exit(0);
