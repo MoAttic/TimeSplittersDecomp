@@ -10,19 +10,25 @@ __asm__(".include \"asm/data/hittest/hittest.c.0/sdata.s\"");
 float hittestSqrtf(float x) __asm__("sqrtf");
 
 /**
- * Sweeps a moving circle in 2D toward a fixed point and finds how far along the move it first
- * touches the point.
- *
+ * Sweeps a circle in 2D along a unit direction toward a fixed point and finds the distance
+ * travelled before it first touches the point.
+ * @behavior Returns FLT_MAX (hittestBig[0]) if the point is farther than r from the line of travel.
+ *   Otherwise computes the contact distance, snapping values in (-1e-5, 0) to 0. A negative
+ *   distance yields 0 if (distance, perpendicular offset) lies inside the radius, else FLT_MAX.
+ *   Writes norm when norm is non null; no other side effects.
  * @param x1 Circle start x.
  * @param y1 Circle start y.
  * @param r Circle radius.
- * @param dx Move direction x. The caller normalizes it.
- * @param dy Move direction y. The caller normalizes it.
+ * @param dx Unit move direction x. The caller MUST normalize (dx, dy).
+ * @param dy Unit move direction y.
  * @param px Point x.
  * @param py Point y.
- * @param norm Receives the unit contact normal when there is a hit.
- * @return Distance along the move to the contact, or a large value when the circle misses.
- * @note Quirk: local sqrt.s and mtc1 macros emit the R5900 encodings.
+ * @param norm Two floats that receive the unit normal from the point toward the circle centre at
+ *   contact, or (-dx, -dy) when the contact distance is negative. MAY be null.
+ * @return Distance along the direction to the contact, 0 for an accepted negative distance, or
+ *   FLT_MAX on a miss.
+ * @note norm is written with (-dx, -dy) even when a negative distance ends in a miss. Quirk: hand
+ *   written float asm keeps the R5900 encodings and register order.
  */
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm) {
     float ex = px - x1;
@@ -105,9 +111,12 @@ float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, 
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
 
 /**
- * Sweeps a moving circle in 2D against a wall segment and finds how far along the move it first
- * touches the wall.
- *
+ * Sweeps a circle in 2D against a one sided wall segment and finds the fraction of the move made
+ * before contact.
+ * @behavior Rejects zero moves and moves that do not approach the front of the wall. A start beside
+ *   an end of the wall, or a zero length wall, is tested with hittestMoveCircleToPoint against that
+ *   end point (end b for zero length). A start facing the wall face is tested against its plane.
+ *   Writes norm when non null; no other side effects.
  * @param x Circle start x.
  * @param y Circle start y.
  * @param r Circle radius.
@@ -117,10 +126,13 @@ float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, 
  * @param ay Wall start y.
  * @param bx Wall end x.
  * @param by Wall end y.
- * @param norm Receives the contact normal when there is a hit.
- * @return Fraction of the move up to the contact, or 2 when there is no hit. Back facing walls and
- *     zero moves count as no hit.
- * @note Quirk: end points are tested through hittestMoveCircleToPoint.
+ * @param norm Two floats that receive the contact normal. MAY be null. May be written even when the
+ *   result is not a hit.
+ * @return Fraction in [0, 1) up to the contact. 1 when the start is behind the wall or the contact
+ *   is at or beyond the move length. 2 for a zero move, a move that does not approach the front
+ *   face, or a start already overlapping the face.
+ * @bug For a face contact the fraction is the perpendicular gap divided by the move length, so an
+ *   oblique move reports contact earlier than it occurs.
  */
 float hittestMoveCircleToLine(float x, float y, float r, float dx, float dy, float ax, float ay,
         float bx, float by, float *norm) {
@@ -198,19 +210,23 @@ unequal:
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
 
 /**
- * Sweeps a moving circle against a fixed circle by growing the point test radius to the sum of
- * both radii.
- *
+ * Sweeps a circle against a fixed circle by testing a point with the sum of both radii.
+ * @behavior Normalizes the move, calls hittestMoveCircleToPoint with radius + otherRadius and
+ *   converts the distance back to a move fraction. Writes normal as that function does; no other
+ *   side effects.
  * @param x Circle start x.
  * @param y Circle start y.
  * @param radius Moving circle radius.
- * @param dx Move vector x.
+ * @param dx Move vector x. (dx, dy) MUST NOT be zero.
  * @param dy Move vector y.
  * @param otherX Fixed circle x.
  * @param otherY Fixed circle y.
  * @param otherRadius Fixed circle radius.
- * @param normal Receives the contact normal.
- * @return Fraction of the move up to the contact, or 1 when there is no hit.
+ * @param normal Two floats that receive the contact normal. MAY be null.
+ * @return 1 when the contact distance is 1 or more, 0 when it is 0 or less, else distance divided
+ *   by the move length.
+ * @bug Compares the contact distance with 1 instead of the move length: contacts 1 unit or more
+ *   away are missed, and for moves shorter than 1 the result can exceed 1.
  */
 float hittestMoveCircleToCircle(float x, float y, float radius, float dx,
         float dy, float otherX, float otherY, float otherRadius, float *normal) {
@@ -228,12 +244,13 @@ float hittestMoveCircleToCircle(float x, float y, float radius, float dx,
 }
 
 /**
- * Tests whether two axis aligned boxes overlap.
- *
- * @param min1 Minimum corner of the first box.
- * @param max1 Maximum corner of the first box.
- * @param min2 Minimum corner of the second box.
- * @param max2 Maximum corner of the second box.
+ * Tests whether two axis aligned boxes overlap on all three axes.
+ * @behavior Compares the corners only, with no side effects. Boxes that merely touch count as
+ *   overlapping.
+ * @param min1 Minimum corner of the first box, 3 floats.
+ * @param max1 Maximum corner of the first box, 3 floats.
+ * @param min2 Minimum corner of the second box, 3 floats.
+ * @param max2 Maximum corner of the second box, 3 floats.
  * @return 1 when the boxes overlap, 0 when they do not.
  */
 int hittestBoxBox(float *min1, float *max1, float *min2, float *max2) {
@@ -246,14 +263,17 @@ int hittestBoxBox(float *min1, float *max1, float *min2, float *max2) {
 }
 
 /**
- * Tests a ray against an axis aligned box with the slab method.
- *
- * @param origin Ray start.
- * @param direction Ray direction.
+ * Tests whether a ray hits an axis aligned box, using the slab method without divisions.
+ * @behavior Mirrors each axis so the direction is non negative, rejects a box wholly behind the
+ *   origin, then compares slab entry and exit by cross multiplication. No side effects and no hit
+ *   point. A start inside the box hits.
+ * @param origin Ray start, 3 floats.
+ * @param direction Ray direction, 3 floats. Any length.
  * @param min Minimum corner of the box.
  * @param max Maximum corner of the box.
- * @return Nonzero when the ray hits the box.
- * @note Quirk: pinned float registers keep the original instruction order.
+ * @return 1 when the ray hits the box, 0 otherwise.
+ * @note Quirk: pinned float registers keep the original instruction order. farD is left unassigned
+ *   on one path because it shares register f7 with dx.
  */
 int hittestLineBox(float *origin, float *direction, float *min, float *max) {
     register float dx __asm__("$f7");
@@ -403,17 +423,18 @@ fail:
     }
 }
 /**
- * Tests a ray against a triangle. It finds the plane hit and checks that the hit lies inside the
- * three edges.
- *
+ * Tests a ray against a two sided triangle by intersecting its plane and checking that the hit lies
+ * within the edges.
+ * @behavior Rejects parallel rays and planes behind the origin, then compares edge cross products.
+ *   Writes hitOut and normalOut only on a hit; no other side effects. A hit on an edge counts.
  * @param origin Ray start.
- * @param dir Ray direction.
+ * @param dir Ray direction. Any length.
  * @param triA First triangle vertex.
  * @param triB Second triangle vertex.
  * @param triC Third triangle vertex.
- * @param hitOut Receives the hit point.
- * @param normalOut Receives the triangle normal.
- * @return 1 on a hit, 0 otherwise. Rays parallel to the plane never hit.
+ * @param hitOut Receives the hit point. MAY be null.
+ * @param normalOut Receives (triB - triA) x (triC - triA), not normalized. MAY be null.
+ * @return 1 on a hit, 0 otherwise.
  */
 int hittestLineTri(float *origin, float *dir, float *triA, float *triB, float *triC, float *hitOut, float *normalOut) {
     float e[3];
@@ -488,17 +509,20 @@ int hittestLineTri(float *origin, float *dir, float *triA, float *triB, float *t
     return 1;
 }
 /**
- * Tests a ray against a convex polygon with a given plane normal. Only front facing hits count.
- *
+ * Tests a ray against the front face of a convex polygon with a given plane normal.
+ * @behavior Rejects rays not running against n and planes behind the origin, then requires all edge
+ *   cross products to agree with the closing edge. Writes hitOut and normalOut only on a hit; no
+ *   other side effects.
  * @param origin Ray start.
  * @param dir Ray direction.
- * @param verts Vertex array.
- * @param indices Vertex indices around the polygon.
- * @param count Number of indices.
+ * @param verts Vertex array of 3 floats each.
+ * @param indices Indices into verts, in order around the polygon.
+ * @param count Number of indices. MUST be at least 1.
  * @param n Polygon plane normal.
- * @param hitOut Receives the hit point.
- * @param normalOut Receives the normal.
+ * @param hitOut Receives the hit point. MAY be null.
+ * @param normalOut Receives a copy of n. MAY be null.
  * @return 1 on a hit, 0 otherwise.
+ * @hazard indices[count - 1] and every vertex index are used without bounds checks.
  */
 int hittestLinePoly(float *origin, float *dir, float verts[][3], unsigned char *indices,
         int count, float *n, float *hitOut, float *normalOut) {
@@ -575,13 +599,15 @@ int hittestLinePoly(float *origin, float *dir, float verts[][3], unsigned char *
     return 1;
 }
 /**
- * Tests a ray against an upright cylinder and gives the hit point and normal.
- *
- * @param hit Receives the hit point.
- * @param normal Receives the surface normal.
- * @param cx Cylinder center x.
+ * Tests a ray against an upright (y axis) cylinder of finite height and gives the hit point.
+ * @behavior Tests the ray in the xz plane, then classifies the entry and exit heights as above,
+ *   within or below the cylinder. Fails when both are above or both below. On a hit writes hit (the
+ *   entry point) and normal; no other side effects.
+ * @param hit Receives the hit point, 3 floats.
+ * @param normal Receives the negated ray direction, 3 floats.
+ * @param cx Cylinder centre x.
  * @param cy0 Cylinder base y.
- * @param cz Cylinder center z.
+ * @param cz Cylinder centre z.
  * @param r Cylinder radius.
  * @param h0 Cylinder height.
  * @param dx0 Ray direction x.
@@ -590,8 +616,14 @@ int hittestLinePoly(float *origin, float *dir, float verts[][3], unsigned char *
  * @param px0 Ray start x.
  * @param py0 Ray start y.
  * @param pz0 Ray start z.
- * @return Nonzero on a hit.
- * @note Quirk: heavy register pinning keeps the original code.
+ * @return 1 on a hit, 0 otherwise.
+ * @bug normal is the reversed ray direction, not a surface normal. A ray entering through a cap
+ *   gets the point on the side surface, which can lie above or below the cylinder.
+ * @hazard hit and normal MUST NOT be null.
+ * @invariant The distances are horizontal, so (dx0, dz0) MUST have unit length for the heights and
+ *   hit point to be right.
+ * @note Quirk: register pinning and hand written asm keep the original code; the hit blocks sit on
+ *   one line so cross jumping merges them.
  */
 int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, float r, float h0,
         float dx0, float dy0, float dz0, float px0, float py0, float pz0) {
@@ -716,16 +748,23 @@ double sqrt(double x);
 })
 #define HTLC_FABS(x) ((x) >= zero ? (x) : -(x))
 /**
- * Tests a ray against a capped cylinder between two end points.
- *
- * @param origin Ray start.
- * @param dir Ray direction.
+ * Tests a line against a cylinder between two end points and gives the hit point and normal.
+ * @behavior A direction parallel to the axis hits within the radius and reports the end cap plane
+ *   nearer to the origin. Otherwise requires the line to pass within the radius; unless both
+ *   outputs are null, rejects hits wholly beyond either end and writes the entry point. No other
+ *   side effects.
+ * @param origin Line start.
+ * @param dir Line direction.
  * @param p0 First axis end point.
- * @param p1 Second axis end point.
+ * @param p1 Second axis end point. MUST differ from p0.
  * @param radiusSquared Squared cylinder radius.
- * @param intersection Receives the hit point. May be null.
- * @param normal Receives the surface normal. May be null.
- * @return Nonzero on a hit.
+ * @param intersection Receives the hit point. MAY be null.
+ * @param normal Receives the surface normal, not normalized. MAY be null.
+ * @return 1 on a hit, 0 otherwise.
+ * @bug The side normal subtracts the projection with the wrong sign, so it leans along the axis
+ *   instead of being radial.
+ * @bug Hits behind the origin are not rejected. With both outputs null, the end points are ignored
+ *   and an infinite cylinder is tested.
  */
 int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         float radiusSquared, float intersection[3], float normal[3]) {
@@ -1060,16 +1099,18 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
     }
 }
 /**
- * Tests a ray against a sphere. It solves the quadratic and returns the first hit.
- *
- * @param origin Ray start.
- * @param direction Unit ray direction.
- * @param center Sphere center.
+ * Tests a line against a sphere and gives the first intersection along the direction.
+ * @behavior Solves the quadratic. Writes intersection and normal only on a hit; no other side
+ *   effects.
+ * @param origin Line start.
+ * @param direction Line direction. MUST be unit length.
+ * @param center Sphere centre.
  * @param radiusSquared Squared sphere radius.
- * @param intersection Receives the hit point. May be null.
- * @param normal Receives the surface normal. May be null.
- * @return Nonzero on a hit.
- * @note Quirk: the square root has two delay slots in front of it.
+ * @param intersection Receives the hit point. MAY be null.
+ * @param normal Receives hit point minus centre, not normalized. MAY be null.
+ * @return 1 on a hit, 0 otherwise.
+ * @note A sphere behind the origin still counts as a hit, and a start inside the sphere reports the
+ *   entry point behind the origin.
  */
 int hitTestLineSphere(float origin[3], float direction[3], float center[3],
         float radiusSquared, float intersection[3], float normal[3]) {
@@ -1112,15 +1153,19 @@ int hitTestLineSphere(float origin[3], float direction[3], float center[3],
     return 0;
 }
 /**
- * Tests a ray against an axis aligned box with the candidate plane method.
- *
+ * Tests a ray against an axis aligned box with the candidate plane method and reports the entry
+ * point and face.
+ * @behavior A start inside the box hits at once. Otherwise picks the farthest entry plane and
+ *   checks the other two axes. Writes coord and norm; coord may be partly written on a miss. No
+ *   other side effects.
  * @param origin Ray start.
- * @param dir Ray direction.
+ * @param dir Ray direction. Any length; the distance is unlimited.
  * @param minB Minimum corner of the box.
  * @param maxB Maximum corner of the box.
- * @param coord Receives the hit point. May be null.
- * @param norm Receives the face normal. May be null.
- * @return Nonzero on a hit. A start inside the box hits at the origin.
+ * @param coord Receives the hit point, or origin when it starts inside. MAY be null.
+ * @param norm Receives the unit face normal. MAY be null. Not written for a start inside, and may
+ *   be written on a miss.
+ * @return 1 on a hit, 0 otherwise.
  */
 int hitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *coord, float *norm) {
     int inside = 1;
@@ -1186,12 +1231,13 @@ int hitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *c
 
 /**
  * Finds the squared distance from a point to an infinite line.
- *
+ * @behavior Projects the point onto the line. Writes closest when non null; no other side effects.
  * @param pt Point.
  * @param lp Point on the line.
- * @param ld Unit direction of the line.
- * @param closest Receives the closest point on the line. May be null.
+ * @param ld Direction of the line. MUST be unit length.
+ * @param closest Receives the closest point on the line. MAY be null.
  * @return Squared distance.
+ * @hazard A non unit ld is not detected and gives a wrong closest point and distance.
  */
 float hitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *closest) {
     float diff[3];
@@ -1216,12 +1262,13 @@ float hitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *
 }
 
 /**
- * Finds the squared distance from a point to a segment, clamped to the end points.
- *
+ * Finds the squared distance from a point to a segment, clamped to its end points.
+ * @behavior Projects the point onto the segment. Writes closest when non null; no other side
+ *   effects. A zero length segment measures to start.
  * @param point Point.
  * @param start Segment start.
  * @param end Segment end.
- * @param closest Receives the closest point on the segment.
+ * @param closest Receives the closest point on the segment. MAY be null.
  * @return Squared distance.
  */
 float hitTestDistancePointToLineSegmentSquared(float point[3],
@@ -1266,16 +1313,18 @@ float hitTestDistancePointToLineSegmentSquared(float point[3],
 }
 
 /**
- * Finds the closest approach between a segment and a plane. A segment that crosses the plane has
- * distance zero.
- *
+ * Finds where a segment comes closest to a plane and the signed distance there.
+ * @behavior If both ends lie on one side, reports the end nearer the plane and its projection. If
+ *   the segment crosses, reports the crossing point in both outputs. Writes segmentHit and planeHit
+ *   when non null; no other side effects.
  * @param start Segment start.
  * @param end Segment end.
  * @param planePoint Point on the plane.
- * @param normal Plane normal.
- * @param segmentHit Receives the point on the segment.
- * @param planeHit Receives the point on the plane.
- * @return The distance between the two points.
+ * @param normal Plane normal. SHOULD be unit length so the distance and projection are true.
+ * @param segmentHit Receives the point on the segment. MAY be null.
+ * @param planeHit Receives the point on the plane. MAY be null.
+ * @return Signed distance along normal of the reported end (negative behind the plane), or 0 when
+ *   the segment crosses.
  */
 float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
         float planePoint[3], float normal[3], float segmentHit[3],
@@ -1404,14 +1453,20 @@ float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
 #endif
 /**
  * Finds the squared distance between two segments and the closest point on each.
- *
+ * @behavior Minimizes the two parameter quadratic by region, with a separate path when the
+ *   determinant is below 1e-5 (parallel). Writes segP0 and segP1 when non null; no other side
+ *   effects.
  * @param p0 First segment start.
  * @param p1 First segment end.
  * @param q0 Second segment start.
  * @param q1 Second segment end.
- * @param segP0 Receives the closest point on the first segment.
- * @param segP1 Receives the closest point on the second segment.
- * @return Squared distance.
+ * @param segP0 Receives the closest point on the first segment. MAY be null.
+ * @param segP1 Receives the closest point on the second segment. MAY be null.
+ * @return Squared distance, as an absolute value.
+ * @hazard A zero length first segment takes the parallel path and measures to q0 only, not to the
+ *   second segment.
+ * @note The double precision literals and repeated tails keep the original code. us-1.1 and eu load
+ *   1e-05 from htssEps.
  */
 float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
         float q0[3], float q1[3], float segP0[3], float segP1[3]) {
