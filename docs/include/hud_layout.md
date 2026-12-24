@@ -273,5 +273,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [include/hud](hud.md), [src/hud/hud](../src/hud/hud.md)
+- Used By: [include/hud](hud.md), [player_layout](player_layout.md), [src/hud/hud](../src/hud/hud.md)
 - Related Blobs: none

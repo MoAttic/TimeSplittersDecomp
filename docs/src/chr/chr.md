@@ -393,11 +393,11 @@ Assigns the team and colour of a character according to the level and game mode.
 
 Behavior:
 
-- Level 25 and modes 6 and 7 force team 5. Modes 1 to 5 use the configured team when teams are on, else team idx + 1 with a player colour. Other modes change nothing. Writes chr->team and chr->col.
+- Level 25 and modes 6 and 7 force team 5. Modes 1 to 5 use the configured team when teams are on, else team idx + 1 with a player colour. Other modes change nothing. Writes chr->team and chr->colour.
 
 Parameters:
 
-- `chr`: Character record. Its idx selects the configured team.
+- `chr`: Character record. Its chrnum selects the configured team.
 
 ### chrPreload
 

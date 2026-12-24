@@ -184,38 +184,17 @@ Page: [include/chr](../include/chr.md)
 
 Page: [chr_layout](../include/chr_layout.md)
 
-- [chr_layout struct ChrDef](../include/chr_layout.md#struct-chrdef): One entry of the chrs table describing a character type: name, sounds, models and scale.
-- [chr_layout struct ChrLossEntry](../include/chr_layout.md#struct-chrlossentry): Character record viewed as team number and a row of kill counts against every character.
-- [chr_layout struct ChrFlag](../include/chr_layout.md#struct-chrflag): View of a flag prop's data giving the team the flag belongs to.
-- [chr_layout struct ChrTeamProp](../include/chr_layout.md#struct-chrteamprop): View of a character prop that leads to its character record for team flag updates.
-- [chr_layout struct ChrFlagProp](../include/chr_layout.md#struct-chrflagprop): View of a flag prop that leads to its flag data.
-- [chr_layout struct ChrMine](../include/chr_layout.md#struct-chrmine): View of a placed mine record giving the character that owns it.
-- [chr_layout struct ChrGunClear](../include/chr_layout.md#struct-chrgunclear): View of a character record covering held weapons, carried bag, ammunition and placed mines.
-- [chr_layout struct FloorMotion](../include/chr_layout.md#struct-floormotion): Current and previous line segment of a moving floor, used to carry characters along it.
-- [chr_layout struct MovingFloor](../include/chr_layout.md#struct-movingfloor): View of a prop a character stands on, giving its movement since the previous update.
-- [chr_layout struct FloorChr](../include/chr_layout.md#struct-floorchr): View of a character record holding the floor it stands on.
-- [chr_layout struct BbSub](../include/chr_layout.md#struct-bbsub): Vertex data of a model part, as used by the bone fitting and hit test code.
-- [chr_layout struct BbPart](../include/chr_layout.md#struct-bbpart): 80-byte model part record with its geometry, as read by findBestBonePos and the character hit tests.
-- [chr_layout struct FpSub](../include/chr_layout.md#struct-fpsub): Vertex data of a model part, as used when computing part centres and character bounds.
-- [chr_layout struct FpPart](../include/chr_layout.md#struct-fppart): 80-byte model part record as read by findPartCenterPos and initialiseChrBoundingBoxData.
+- [chr_layout struct LevelPad](../include/chr_layout.md#struct-levelpad): Level pad: a spawn or navigation position with its facing and hall.
 - [chr_layout struct FpModel](../include/chr_layout.md#struct-fpmodel): Model header view giving the part count used to locate the part table.
-- [chr_layout struct FpOb](../include/chr_layout.md#struct-fpob): View of a model instance giving its model and current part matrices.
+- [chr_layout struct ChrInstance](../include/chr_layout.md#struct-chrinstance): A character's object instance: model, part matrices, skeleton, positions and velocity.
 - [chr_layout struct ChrHitShape](../include/chr_layout.md#struct-chrhitshape): Hit volume of one model part, a sphere or a cylinder stored in the space of one bone.
-- [chr_layout struct ChrBounds](../include/chr_layout.md#struct-chrbounds): View of a character record used to build its hit shapes and overall bounds.
-- [chr_layout struct ChrHitOb](../include/chr_layout.md#struct-chrhitob): Model instance view used by the character hit tests.
-- [chr_layout struct ChrHitProp](../include/chr_layout.md#struct-chrhitprop): View of a character prop as the target of line and swipe hit tests.
-- [chr_layout struct CnObj](../include/chr_layout.md#struct-cnobj): View of a new character's object instance giving its flag halfword.
-- [chr_layout struct CnPad](../include/chr_layout.md#struct-cnpad): Level pad record viewed as a spawn position and facing.
-- [chr_layout struct CnProp](../include/chr_layout.md#struct-cnprop): View of a prop while chrNew turns it into a character.
-- [chr_layout struct CnChr](../include/chr_layout.md#struct-cnchr): A 4624-byte character record as initialised by chrNew.
-- [chr_layout struct RespawnProp](../include/chr_layout.md#struct-respawnprop): View of a character's prop with the fields chrRespawn resets or reads.
-- [chr_layout struct ChrSelect](../include/chr_layout.md#struct-chrselect): View of a character record used to assign its team and colour.
-- [chr_layout struct SdPad](../include/chr_layout.md#struct-sdpad): Level pad record viewed for its flags when choosing a death animation.
-- [chr_layout struct SdSkel](../include/chr_layout.md#struct-sdskel): View of a skeleton record giving its slot number for death animation selection.
-- [chr_layout struct SdModel](../include/chr_layout.md#struct-sdmodel): View of a model instance that reaches its skeleton.
-- [chr_layout struct SdChr](../include/chr_layout.md#struct-sdchr): Character record fields that decide which death animation plays.
-- [chr_layout struct SdProp](../include/chr_layout.md#struct-sdprop): View of a character prop as passed to death animation selection.
-- [chr_layout struct ChrScoreEntry](../include/chr_layout.md#struct-chrscoreentry): Character record viewed as team and score.
+- [chr_layout struct ChrHand](../include/chr_layout.md#struct-chrhand): Data of one gun hand of a character.
+- [chr_layout struct CnChr](../include/chr_layout.md#struct-cnchr): The 4624-byte character record shared by players and computer characters.
+- [chr_layout struct ChrDef](../include/chr_layout.md#struct-chrdef): One entry of the chrs table describing a character type: name, sounds, models, body sizes and scale.
+- [chr_layout struct ChrFlag](../include/chr_layout.md#struct-chrflag): View of a flag prop's data giving the team the flag belongs to.
+- [chr_layout struct FloorMotion](../include/chr_layout.md#struct-floormotion): Current and previous line segment of a moving floor, used to carry characters along it.
+- [chr_layout struct ModelVerts](../include/chr_layout.md#struct-modelverts): Vertex data of one geometry set of a model part, as used by the bone fitting, bounds and hit test code.
+- [chr_layout struct ModelPart](../include/chr_layout.md#struct-modelpart): 80-byte model part record with its geometry, as read by the bounds code and the character hit tests.
 
 ## include/credits_layout.h
 
@@ -1046,60 +1025,13 @@ Page: [particle_layout](../include/particle_layout.md)
 
 Page: [player_layout](../include/player_layout.md)
 
-- [player_layout struct PlayerChallengeSetup](../include/player_layout.md#struct-playerchallengesetup): View of the active challenge definition exposing the character, start pad and start gun it forces on players.
-- [player_layout struct PlayerStartGunChr](../include/player_layout.md#struct-playerstartgunchr): View of a character record exposing the selected gun combo and the owned combo slots set at spawn.
-- [player_layout struct PlayerStartGunProp](../include/player_layout.md#struct-playerstartgunprop): Player prop seen by the start gun code, which only needs its character record.
-- [player_layout struct PlayerStartGun](../include/player_layout.md#struct-playerstartgun): Player record view through which playerSetStartGun finds the player's prop.
-- [player_layout struct PlayerSignon](../include/player_layout.md#struct-playersignon): View of one sign on profile entry in signonarray, used to read the player's chosen character.
-- [player_layout struct StartChr](../include/player_layout.md#struct-startchr): View of a character record with the pad it stands nearest and its spawn effect, as used when a player is placed.
-- [player_layout struct StartProp](../include/player_layout.md#struct-startprop): View of a player prop with the position, heading and previous position that placement resets.
-- [player_layout struct StartPlayer](../include/player_layout.md#struct-startplayer): View of a player record with everything playerSetStartPos resets when a player is put on a start pad. Hazard: On builds other than US 1.1 the words from byte 1792 hold the hit effect values here but the death camera state in ViewPlayer.
 - [player_layout struct PscControls](../include/player_layout.md#struct-psccontrols): A player's complete button mapping as one copyable block.
 - [player_layout struct PscConfig](../include/player_layout.md#struct-pscconfig): Control settings at the start of a player's profile settings block: preset number, option bits and custom mapping.
-- [player_layout struct PscPlayer](../include/player_layout.md#struct-pscplayer): Player record view holding the profile settings pointer and the live button mapping.
-- [player_layout struct PlayerPos](../include/player_layout.md#struct-playerpos): View of a player record used when allocating the players and after forcibly repositioning them.
-- [player_layout struct RestartPlayer](../include/player_layout.md#struct-restartplayer): Full layout of a player record as playerRestart initialises it for a level start.
-- [player_layout struct RestartProp](../include/player_layout.md#struct-restartprop): View of a prop as created for a player at restart: ids, flags, model instance, position and links to character and player.
-- [player_layout struct RestartDef](../include/player_layout.md#struct-restartdef): View of a character definition exposing the body sizes and speed copied to a player at restart.
-- [player_layout struct PlayerClearChr](../include/player_layout.md#struct-playerclearchr): View of a character record with the selected combo and the loaded ammunition of both hands, cleared when a player's guns are removed.
-- [player_layout struct PlayerClearProp](../include/player_layout.md#struct-playerclearprop): Player prop seen by playerClearGuns, used to reach the character record.
-- [player_layout struct PlayerClear](../include/player_layout.md#struct-playerclear): View of a player record with the gun props and gun state of both hands.
-- [player_layout struct PrChrDef](../include/player_layout.md#struct-prchrdef): Character definition view used by respawn to restore the eye drop of the character.
-- [player_layout struct PrOb](../include/player_layout.md#struct-prob): View of a model instance with the two positions and velocity that respawn resets.
-- [player_layout struct PrProp](../include/player_layout.md#struct-prprop): View of a player prop with the flags, model instance and height touched by respawn.
-- [player_layout struct PrChr](../include/player_layout.md#struct-prchr): View of a character record with the definition number and a timer that respawn resets.
-- [player_layout struct PrTarget](../include/player_layout.md#struct-prtarget): Auto aim record of one character, seen by respawn which only drops its visibility.
-- [player_layout struct PrPlayer](../include/player_layout.md#struct-prplayer): View of a player record with the values playerRespawn restores after a death.
-- [player_layout struct PrHud](../include/player_layout.md#struct-prhud): HUD entry view with the damage flash and message timer that respawn clears.
-- [player_layout struct PlayerDieChr](../include/player_layout.md#struct-playerdiechr): View of a character record with the identity, killer and death bookkeeping used when a player dies.
-- [player_layout struct PlayerDieProp](../include/player_layout.md#struct-playerdieprop): View of a prop taking part in a player death, either the victim or whatever killed it.
-- [player_layout struct PlayerDie](../include/player_layout.md#struct-playerdie): Player record view driven by playerDie and playerOnGroundDie.
-- [player_layout struct PlayerHud](../include/player_layout.md#struct-playerhud): One player's HUD entry holding the on screen message and how long it remains.
-- [player_layout struct AaModel](../include/player_layout.md#struct-aamodel): View of a model definition giving the joint that auto aim targets.
-- [player_layout struct AaObj](../include/player_layout.md#struct-aaobj): View of a model instance with its joint matrices and model, used to locate the aim point.
-- [player_layout struct AaPChr](../include/player_layout.md#struct-aapchr): Character record of an aiming player's prop, seen only for its team.
-- [player_layout struct AaProp](../include/player_layout.md#struct-aaprop): View of a prop as auto aim and the death camera need it: flags, instance, position, heading and character.
 - [player_layout struct AaTarget](../include/player_layout.md#struct-aatarget): Auto aim result for one character as seen by one player.
-- [player_layout struct AaPlayer](../include/player_layout.md#struct-aaplayer): View of a player record as the auto aim test uses it: eye position, view direction, room and result buffer.
-- [player_layout struct AaChr](../include/player_layout.md#struct-aachr): View of a character record with the fields auto aim tests and updates.
-- [player_layout struct AaHit](../include/player_layout.md#struct-aahit): Head of a line test hit, read to tell what blocked the auto aim ray.
-- [player_layout struct AaCur](../include/player_layout.md#struct-aacur): Current player view used to check whether that player is dead during auto aim.
-- [player_layout struct ViewChr](../include/player_layout.md#struct-viewchr): View of a character record used by the death camera to choose something to look at.
-- [player_layout struct ViewActor](../include/player_layout.md#struct-viewactor): Character record of the dead player, seen for the prop the death camera follows.
-- [player_layout struct ViewPlayer](../include/player_layout.md#struct-viewplayer): View of a player record as the death camera drives it: eye drop, position, view direction and scan state. Hazard: The bytes from 1792 are shared with other views, including hit effect fields reset on placement.
-- [player_layout struct TestProp](../include/player_layout.md#struct-testprop): View of a player prop's animation heading words, used by the testanims debug routine and animation calls.
-- [player_layout struct TestPlayer](../include/player_layout.md#struct-testplayer): Player record view used by the testanims debug routine to step through animations.
-- [player_layout struct ChrMotion](../include/player_layout.md#struct-chrmotion): View of a character record with the values the movement animation selector blends and reads.
-- [player_layout struct PropMotion](../include/player_layout.md#struct-propmotion): View of a player prop with the animation instance and the headings the animation selector sets.
-- [player_layout struct AnimPlayer](../include/player_layout.md#struct-animplayer): Player record view from which playerselectanim picks the movement animation.
-- [player_layout struct DbgChr](../include/player_layout.md#struct-dbgchr): Prop flags view used by the debug hit test to toggle one flag.
-- [player_layout struct DbgPlayer](../include/player_layout.md#struct-dbgplayer): View spanning the first two player records, used by the debugtesthits routine to test a shot from player 0 to player 1. Hazard: tx, ty, tz and target lie past the 1820 byte record, in the second player's entry. With one local player they are outside the allocation.
+- [player_layout struct PlayerHand](../include/player_layout.md#struct-playerhand): State of one gun hand of a player.
+- [player_layout struct PlayerRecord](../include/player_layout.md#struct-playerrecord): The 1820-byte record of one local player.
 - [player_layout struct PlayerWin](../include/player_layout.md#struct-playerwin): Start of a player record: player number and screen rectangle.
-- [player_layout struct StartRef](../include/player_layout.md#struct-startref): One story mode start position entry: creation filter and pad number.
-- [player_layout struct StartLevel](../include/player_layout.md#struct-startlevel): View of a level setup exposing its list of player start references.
-- [player_layout struct StartPad](../include/player_layout.md#struct-startpad): Level pad as a player start: position and heading.
 - [player_layout struct RestartParms](../include/player_layout.md#struct-restartparms): Byte level view of the match setup used to assign characters and teams at restart.
-- [player_layout struct RestartHud](../include/player_layout.md#struct-restarthud): View of a HUD entry used to zero the damage flash and message timer at restart.
 
 ## include/preload_layout.h
 

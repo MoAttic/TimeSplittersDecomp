@@ -439,5 +439,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [anim](../src/anim/anim.md)
+- Used By: [chr_layout](chr_layout.md), [anim](../src/anim/anim.md)
 - Related Blobs: none

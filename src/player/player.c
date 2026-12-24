@@ -39,11 +39,11 @@ void playerprintpos(void) {
 int ilinkGetNumLocalPlayers(void);
 int lvGetSkyPropNum(void);
 void propAddPreLoad(int prop);
-PlayerChallengeSetup *challengeGetSetup(void);
+ChallengeDef *challengeGetSetup(void);
 int signonGet(int idx);
 void chrPreload(int chr, int head);
 int *lvGetGunComboNums(void);
-void gunSetAmmoToMax(PlayerStartGunChr *chr, int combo);
+void gunSetAmmoToMax(CnChr *chr, int combo);
 
 /**
  * Lays out a player's screen rectangle for the number of local players.
@@ -92,11 +92,11 @@ void playerSetWindow(PlayerWin *w) {
  *     Otherwise does nothing.
  * @param p Player with its prop and character record set.
  */
-void playerSetStartGun(PlayerStartGun *p) {
-    PlayerStartGunChr *chr = p->prop->chr;
+void playerSetStartGun(PlayerRecord *p) {
+    CnChr *chr = (CnChr *)p->prop->door;
     int combo = 0;
     if (curgameparms[20] & 0x20) {
-        combo = challengeGetSetup()->startgun;
+        combo = challengeGetSetup()->unlockMask;
     } else if (curgameparms[20] & 0x200) {
         int g = lvGetGunComboNums()[0];
         combo = 1;
@@ -116,16 +116,16 @@ void playerSetStartGun(PlayerStartGun *p) {
 
 __asm__(".set startMinimum, viewprop_mode + 4");
 #endif
-StartLevel *lvGetLevelSetup(int);
+LvsetupLvSetup *lvGetLevelSetup(int);
 int lvCheckCreateFlags(int);
 int padNumFromExtref(int);
-int lvGetRandomPlayerSpawn(StartChr *);
+int lvGetRandomPlayerSpawn(CnChr *);
 int closestpad(float *,float);
 int moveFindRoom(float *,float,float);
 int bgPortalCrossed(float *, float *, int, int, int);
 void specialfxFreeSpawn(void *);
 int specialfxGetBestSpawnType(int, float *, int);
-void *specialfxNewSpawn(int,float *,int,StartChr *,int);
+void *specialfxNewSpawn(int,float *,int,CnChr *,int);
 
 /**
  * Places a player at a spawn point and rebuilds the position, view and room state that depend on
@@ -135,75 +135,75 @@ void *specialfxNewSpawn(int,float *,int,StartChr *,int);
  *     mode 7 and calls playerSetStartGun.
  * @param player Player record with a prop and character.
  * @note Players beyond numpads are lined up along x at the origin. Level 6 forces z to 4. Levels
- *     101, 102, 104 and 105 use room 0. Builds without VERSION_US_1_1 also reset the hit flash
- *     state and minimum eye gap.
+ *     101, 102, 104 and 105 use room 0. Builds without VERSION_US_1_1 also reset the death camera
+ *     scan state.
  */
 void playerSetStartPos(void *player) {
-    StartPlayer *p = player;
+    PlayerRecord *p = player;
     int pad;
     if (p->index < numpads) {
         pad = 0;
         if (curgameparms[18] == 7) {
-            StartLevel *level = lvGetLevelSetup(lvlevelnum);
+            LvsetupLvSetup *level = lvGetLevelSetup(lvlevelnum);
             int index = p->index;
             int i;
-            for (i = 0; i < level->count; i++) {
-                if (lvCheckCreateFlags(level->refs[i].flags) && --index == -1) {
-                    pad = level->refs[i].index;
+            for (i = 0; i < level->numextrefs; i++) {
+                if (lvCheckCreateFlags(level->extrefs[i].kind) && --index == -1) {
+                    pad = level->extrefs[i].padnum;
                     break;
                 }
             }
         } else if (curgameparms[20] & 32) {
-            StartChr *chr = p->prop->chr;
-            int ref = challengeGetSetup()->padextref;
+            CnChr *chr = (CnChr *)p->prop->door;
+            int ref = challengeGetSetup()->unlockFlag;
             pad = -1;
             if (ref >= 0) pad = padNumFromExtref(ref);
             if (pad == -1) pad = lvGetRandomPlayerSpawn(chr);
         } else {
-            pad = lvGetRandomPlayerSpawn(p->prop->chr);
+            pad = lvGetRandomPlayerSpawn((CnChr *)p->prop->door);
         }
-        p->pos[0] = levelpads[pad].pos[0];
-        p->pos[1] = levelpads[pad].pos[1];
-        p->pos[2] = levelpads[pad].pos[2];
-        p->angle = levelpads[pad].angle;
+        p->feet[0] = levelpads[pad].pos[0];
+        p->feet[1] = levelpads[pad].pos[1];
+        p->feet[2] = levelpads[pad].pos[2];
+        p->turn[0] = levelpads[pad].angle;
     } else {
-        p->pos[0] = p->index;
-        p->pos[1] = 0;
-        p->pos[2] = 0;
+        p->feet[0] = p->index;
+        p->feet[1] = 0;
+        p->feet[2] = 0;
     }
-    if (lvlevelnum == 6) p->pos[2] = 4;
+    if (lvlevelnum == 6) p->feet[2] = 4;
     p->roll = 0;
-    p->pitch = 0;
-    p->prop->pos[0] = p->pos[0];
-    p->prop->pos[1] = p->pos[1];
-    p->prop->pos[2] = p->pos[2];
-    p->prop->angle = p->angle;
-    p->prop->prev[0] = p->prop->pos[0];
-    p->prop->prev[1] = p->prop->pos[1];
-    p->prop->prev[2] = p->prop->pos[2];
-    p->eye[0] = p->pos[0];
-    p->eye[1] = p->pos[1] + p->height;
-    p->eye[2] = p->pos[2];
-    p->prev[0] = p->pos[0];
-    p->prev[1] = p->pos[1];
-    p->prev[2] = p->pos[2];
+    p->turn[2] = 0;
+    p->prop->pos[0] = p->feet[0];
+    p->prop->pos[1] = p->feet[1];
+    p->prop->pos[2] = p->feet[2];
+    p->prop->yaw = p->turn[0];
+    p->prop->previousPos[0] = p->prop->pos[0];
+    p->prop->previousPos[1] = p->prop->pos[1];
+    p->prop->previousPos[2] = p->prop->pos[2];
+    p->eye[0] = p->feet[0];
+    p->eye[1] = p->feet[1] + p->eyeHeight;
+    p->eye[2] = p->feet[2];
+    p->prevFeet[0] = p->feet[0];
+    p->prevFeet[1] = p->feet[1];
+    p->prevFeet[2] = p->feet[2];
     p->prevEye[0] = p->eye[0];
     p->prevEye[1] = p->eye[1];
     p->prevEye[2] = p->eye[2];
-    p->prop->chr->padnum = closestpad(p->pos, 0.0f);
+    ((CnChr *)p->prop->door)->curpad = closestpad(p->feet, 0.0f);
     if (lvlevelnum == 101 || lvlevelnum == 102 || lvlevelnum == 104 || lvlevelnum == 105) {
         p->room = 0;
     } else {
-        int room = moveFindRoom(p->pos, p->radius, p->limit);
+        int room = moveFindRoom(p->feet, p->height, p->radius);
         int from = room, last = 0, to = 0;
         float delta[3];
-        StartChr *chr = p->prop->chr;
-        delta[0] = p->eye[0] - p->pos[0];
-        delta[1] = p->eye[1] - p->pos[1];
-        delta[2] = p->eye[2] - p->pos[2];
+        CnChr *chr = (CnChr *)p->prop->door;
+        delta[0] = p->eye[0] - p->feet[0];
+        delta[1] = p->eye[1] - p->feet[1];
+        delta[2] = p->eye[2] - p->feet[2];
         if (from) {
             do {
-                to = bgPortalCrossed(p->pos, delta, from, last, 0);
+                to = bgPortalCrossed(p->feet, delta, from, last, 0);
                 last = from;
                 from = to;
             } while (to != last);
@@ -212,26 +212,26 @@ void playerSetStartPos(void *player) {
         p->camera[1] = p->eye[1];
         p->camera[2] = p->eye[2];
         p->room = to;
-        p->room2 = to;
-        p->room3 = to;
-        p->camRoomPrev = 0;
+        p->camRoom = to;
+        p->prevCamRoom = to;
+        p->camProp = 0;
         p->respawnPending = 0;
-        if (chr->fx) {
-            specialfxFreeSpawn(chr->fx);
-            chr->fx = 0;
+        if (chr->spawnfx) {
+            specialfxFreeSpawn(chr->spawnfx);
+            chr->spawnfx = 0;
         }
         if (curgameparms[18] != 7) {
-            int type = specialfxGetBestSpawnType(p->index, p->pos, room);
-            chr->fx = specialfxNewSpawn(type, p->pos, -1, chr, 0);
+            int type = specialfxGetBestSpawnType(p->index, p->feet, room);
+            chr->spawnfx = specialfxNewSpawn(type, p->feet, -1, chr, 0);
         }
     }
 #ifndef VERSION_US_1_1
-    p->hitFlash = 0;
-    p->hitTimer = 0;
-    p->hitAngle = 0;
-    p->minimum = startMinimum[0];
+    p->deathTimer = 0;
+    p->scanning = 0;
+    p->scanBest = 0;
+    p->scanDot = startMinimum[0];
 #endif
-    playerSetStartGun((PlayerStartGun *)p);
+    playerSetStartGun(p);
 }
 
 /**
@@ -250,9 +250,9 @@ void playerPreload(void) {
         if (curgameparms[20] & 0x2000) {
             chr = 0;
         } else if (curgameparms[20] & 0x20) {
-            chr = challengeGetSetup()->chrs[0];
+            chr = ((int *)challengeGetSetup()->chrset)[0];
         } else {
-            chr = signonarray[signonGet(i)].chr;
+            chr = signonarray[signonGet(i)].prefs.values[20];
         }
         chrPreload(chr, chr);
     }
@@ -269,10 +269,10 @@ void playerPreload(void) {
  * @param[in,out] p Player to set up. Writes p->controls.
  */
 void playerSetControls(PscPlayer *p) {
-    int preset = p->cfg ? p->cfg->preset : 2;
+    int preset = p->prefs ? p->prefs->preset : 2;
     switch (preset) {
     case 0:
-        p->controls = p->cfg->controls;
+        p->controls = p->prefs->controls;
         return;
     case 1:
         p->controls.values[1] = 8;
@@ -342,11 +342,11 @@ void playerSetControls(PscPlayer *p) {
 
 void playerprefsNew(PscConfig *);
 unsigned char *demoGetHeader(void);
-RestartProp *chrNew(int, int, int, int, float, float, float, float, int, int);
+Prop *chrNew(int, int, int, int, float, float, float, float, int, int);
 void obInstSetAnim(void *, int, float);
-RestartProp *propNew(int, float, float, float, float);
-void chrResetAmmo(PrChr *chr);
-void playerClearGuns(PlayerPos *);
+Prop *propNew(int, float, float, float, float);
+void chrResetAmmo(CnChr *chr);
+void playerClearGuns(PlayerRecord *);
 void playerAutoAimRestart(void);
 int bossCheckParm(const char *);
 void camSetMode(int);
@@ -369,11 +369,11 @@ int propGetNum(int);
 void playerRestart(void) {
     int i, j;
     for (i = 0; i < lvnumplayers; i++) {
-        RestartPlayer *p = &((RestartPlayer *)players)[i];
+        PlayerRecord *p = &players[i];
         int *c;
-        RestartProp *prop, *skyProp;
+        Prop *prop, *skyProp;
         int model, sky, team;
-        RestartDef *def;
+        ChrDef *def;
         currentplayer = 0;
         p->index = i;
         playerSetWindow((PlayerWin *)p);
@@ -381,31 +381,31 @@ void playerRestart(void) {
             p->height = 0;
             p->prop = 0;
             p->sky = 0;
-            p->right[3] = 0;
-            p->clips[0] = 0;
-            p->clips[1] = 0;
-            p->left[3] = 0;
-            p->clips2[0] = 0;
-            p->clips2[1] = 0;
-            p->minimum = 0;
-            p->eye = 0;
-            p->offset = 0;
-            p->rest = 0;
+            p->hands[0].gun = 0;
+            p->hands[0].attached[0] = 0;
+            p->hands[0].attached[1] = 0;
+            *(int *)&p->hands[1].gun = 0;
+            p->hands[1].attached[0] = 0;
+            p->hands[1].attached[1] = 0;
+            p->minHeight = 0;
+            p->eyeDrop = 0;
+            p->eyeHeight = 0;
+            p->restEyeHeight = 0;
             p->bob = 0;
             p->radius = 0;
             p->speed = 0;
-            p->origin[0] = 0;
-            p->origin[1] = 0;
-            p->origin[2] = 0;
-            p->pos[0] = p->height;
-            p->pos[1] = p->height;
-            p->pos[2] = p->height;
-            p->motion[0] = p->height;
-            p->motion[1] = p->height;
-            p->motion[2] = p->height;
-            p->motion[3] = p->height;
-            p->motion[4] = p->height;
-            p->motion[5] = p->height;
+            p->feet[0] = 0;
+            p->feet[1] = 0;
+            p->feet[2] = 0;
+            p->eye[0] = p->height;
+            p->eye[1] = p->height;
+            p->eye[2] = p->height;
+            p->prevFeet[0] = p->height;
+            p->prevFeet[1] = p->height;
+            p->prevFeet[2] = p->height;
+            p->prevEye[0] = p->height;
+            p->prevEye[1] = p->height;
+            p->prevEye[2] = p->height;
             p->prefs = 0;
         } else {
             if (((RestartParms *)curgameparms)->flags & 0x2000) {
@@ -420,35 +420,35 @@ void playerRestart(void) {
             }
             playerSetControls((PscPlayer *)p);
             model = (((RestartParms *)curgameparms)->flags & 32) ? ((RestartParms *)curgameparms)->chr[0] : ((int *)p->prefs)[21];
-            def = &((RestartDef *)chrs)[model];
+            def = &chrs[model];
             prop = chrNew(model, model, 0, i, 0, 0, 0, 180, -1, 1);
-            prop->id = 1;
-            prop->flags |= ((0x1000000u << lvnumplayers) - 1) & 0xf000000;
+            prop->room = 1;
+            prop->flags10 |= ((0x1000000u << lvnumplayers) - 1) & 0xf000000;
             p->prop = prop;
-            prop->player = p;
+            prop->handlerFlags = (int)p;
             obInstSetAnim(prop->ob, 4, 2);
             p->height = def->height;
-            p->minimum = def->minimum;
-            p->eye = def->eye;
+            p->minHeight = def->minimum;
+            p->eyeDrop = def->eye;
             p->bob = 0;
-            p->rest = p->offset = p->height - p->eye;
+            p->restEyeHeight = p->eyeHeight = p->height - p->eyeDrop;
             p->radius = def->radius;
             p->speed = def->speed;
-            p->tilt[0] = 0;
-            p->tilt[1] = 0;
+            p->vibration[0] = 0;
+            p->vibration[1] = 0;
             sky = lvGetSkyPropNum();
             if (sky >= 0) {
                 skyProp = propNew(sky, 0, 0, 0, 0);
-                skyProp->id = p->index + 205;
+                skyProp->room = p->index + 205;
                 p->sky = skyProp;
-                skyProp->flags |= 0x40000000;
+                skyProp->flags10 |= 0x40000000;
             } else
                 p->sky = 0;
-            c = p->prop->chr;
+            c = (int *)p->prop->door;
             for (j = 0; j < 33; j++)
                 c[122 + j] = 0;
             c[65] = 0;
-            chrResetAmmo((PrChr *)c);
+            chrResetAmmo((CnChr *)c);
             c[64] = 0;
             p->prop->scale = 1;
             ((float *)c)[3] = 0;
@@ -492,7 +492,7 @@ void playerRestart(void) {
             assigned:;
             }
             if (((RestartParms *)curgameparms)->flags & 1) {
-                RestartProp *label;
+                Prop *label;
                 int marker = -1;
                 switch (c[6]) {
                 case 1:
@@ -511,55 +511,55 @@ void playerRestart(void) {
                 label = propNew(marker, p->prop->pos[0], p->prop->pos[1] + 1.8f, p->prop->pos[2], 0);
                 switch (i) {
                 case 0:
-                    label->flags &= ~0x1000000;
+                    label->flags10 &= ~0x1000000;
                     break;
                 case 1:
-                    label->flags &= ~0x2000000;
+                    label->flags10 &= ~0x2000000;
                     break;
                 case 2:
-                    label->flags &= ~0x4000000;
+                    label->flags10 &= ~0x4000000;
                     break;
                 case 3:
-                    label->flags &= ~0x8000000;
+                    label->flags10 &= ~0x8000000;
                     break;
                 }
-                label->flags |= 0x40000000;
+                label->flags10 |= 0x40000000;
                 {
-                    RestartProp *owner = p->prop;
-                    owner->marker = label;
-                    label->id = owner->id;
+                    Prop *owner = p->prop;
+                    owner->gunData = (GunData *)label;
+                    label->room = owner->room;
                 }
             }
             /* The store types below give the retail store order. */
-            *(void **)&p->right[3] = 0;
+            *(void **)&p->hands[0].gun = 0;
             ((float *)c)[83] = 0;
-            *(void **)&p->clips[0] = 0;
-            *(void **)&p->clips[1] = 0;
-            ((RestartHud *)hudparms)[i].a = 0;
-            ((RestartHud *)hudparms)[i].b = 0;
+            *(void **)&p->hands[0].attached[0] = 0;
+            *(void **)&p->hands[0].attached[1] = 0;
+            ((PlayerHud *)hudparms)[i].painTimer = 0;
+            ((PlayerHud *)hudparms)[i].flashTimer = 0;
             ((int *)p)[5] = 0;
             c[67] = -1;
-            p->right[2] = -1;
-            p->right[0] = 0;
-            p->clips[2] = 0;
-            p->left[3] = 0;
+            p->hands[0].restartNone = -1;
+            p->hands[0].state = 0;
+            *(int *)&p->hands[0].attached[2] = 0;
+            *(int *)&p->hands[1].gun = 0;
             c[94] = -1;
             c[110] = 0;
-            p->right[1] = 0;
-            p->left[2] = -1;
-            p->left[0] = 0;
-            p->left[1] = 0;
-            p->clips2[2] = 0;
-            p->clips2[0] = 0;
-            p->clips2[1] = 0;
-            playerClearGuns((PlayerPos *)p);
-            p->flags = 0;
-            p->camPrev = 0;
+            p->hands[0].restartClear = 0;
+            p->hands[1].restartNone = -1;
+            p->hands[1].state = 0;
+            p->hands[1].restartClear = 0;
+            p->hands[1].attached[2] = 0;
+            p->hands[1].attached[0] = 0;
+            p->hands[1].attached[1] = 0;
+            playerClearGuns(p);
+            p->restartFlags = 0;
+            p->prevCamProp = 0;
             c[1130] = 0;
-            *(unsigned *)&p->view[0] = 0;
-            p->view[1] = 0;
-            p->view[2] = 0;
-            p->view[3] = 0;
+            *(unsigned *)&p->lookDelta[0] = 0;
+            p->lookDelta[1] = 0;
+            p->lookDelta[2] = 0;
+            p->lookDelta[3] = 0;
             c[1131] = 0;
             ((float *)c)[1129] = 0;
         }
@@ -585,14 +585,14 @@ void playerRestart(void) {
         p->turn[0] = 0;
         p->turn[1] = 0;
         p->turn[2] = 0;
-        p->turn[3] = 0;
+        p->roll = 0;
+        p->moveState = 0;
         p->drift[0] = 0;
         p->drift[1] = 0;
         p->drift[2] = 0;
-        p->drift[3] = 0;
         if (p->prop) {
-            p->prop->chr[170] = -1;
-            p->prop->chr[716] = 0;
+            ((int *)p->prop->door)[170] = -1;
+            ((int *)p->prop->door)[716] = 0;
         }
         p->scale[1] = 1.3f;
         p->scale[2] = 1;
@@ -613,8 +613,8 @@ void playerRestart(void) {
         p->dir[1][2] = 1;
         p->dir[2][2] = 1;
         p->dir[3][2] = 1;
-        p->tilt[2] = 0;
-        p->tilt[3] = 0;
+        p->vibration[2] = 0;
+        p->vibration[3] = 0;
         p->sway[0] = 0;
         p->sway[1] = 0;
         p->sway[2] = 0;
@@ -622,26 +622,26 @@ void playerRestart(void) {
         p->sway[4] = 0;
         p->sway[6] = 0;
         p->sway[5] = 1;
-        p->moving = 0;
+        p->respawnPending = 0;
         for (j = 107; j >= 0; j--)
-            p->targets[j][0] = 0;
-        p->previous[0] = p->pos[0];
-        p->previous[1] = p->pos[1];
-        p->previous[2] = p->pos[2];
-        p->roomB = p->roomA = p->room;
-        p->cam = 0;
-        p->phase = 0;
+            p->targets[j].visible = 0;
+        p->camera[0] = p->eye[0];
+        p->camera[1] = p->eye[1];
+        p->camera[2] = p->eye[2];
+        p->prevCamRoom = p->camRoom = p->room;
+        p->camProp = 0;
+        p->bobPhase = 0;
         if (bossCheckParm(playerThirdPerson))
             camSetMode(1);
         else if (bosscammode) {
             camSetMode(bosscammode);
-            p->cam = propGetNum(bosscampropnum);
+            p->camProp = propGetNum(bosscampropnum);
         }
         p->rotation[0] = 0;
         p->rotation[1] = 0;
         p->rotation[2] = 0;
     }
-    currentplayer = (int *)((RestartPlayer *)players);
+    currentplayer = (int *)players;
     playerAutoAimRestart();
 }
 
@@ -654,8 +654,8 @@ void playerReset(void) {
     int i;
     players = (AaPlayer *)(memAlloc((lvnumplayers * 1820 + 15) & 0xfffffff0, 1));
     for (i = 0; i < lvnumplayers; i++) {
-        PlayerPos *p = &((PlayerPos *)players)[i];
-        p->scratch = memAlloc(1296, 1);
+        PlayerRecord *p = &players[i];
+        p->targets = memAlloc(1296, 1);
     }
     playerRestart();
 }
@@ -664,63 +664,62 @@ void playerReset(void) {
  * Takes away the guns a player holds in both hands.
  * @behavior Deletes each hand's gun prop with its two sub props (only when the gun prop exists),
  *     zeroes both hand states, the selected combo and both clip arrays.
- * @param player Player whose guns are removed. Its prop and character record MUST be set.
+ * @param p Player whose guns are removed. Its prop and character record MUST be set.
  */
-void playerClearGuns(PlayerPos *player) {
-    PlayerClear *p = (PlayerClear *)player;
-    PlayerClearChr *chr = p->prop->chr;
-    if (p->leftgun != 0) {
-        if (p->leftsub1 != 0) {
-            propDelete(p->leftsub1);
-            p->leftsub1 = 0;
+void playerClearGuns(PlayerRecord *p) {
+    CnChr *chr = (CnChr *)p->prop->door;
+    if (p->hands[0].gun != 0) {
+        if (p->hands[0].attached[0] != 0) {
+            propDelete(p->hands[0].attached[0]);
+            p->hands[0].attached[0] = 0;
         }
-        if (p->leftsub2 != 0) {
-            propDelete(p->leftsub2);
-            p->leftsub2 = 0;
+        if (p->hands[0].attached[1] != 0) {
+            propDelete(p->hands[0].attached[1]);
+            p->hands[0].attached[1] = 0;
         }
-        propDelete(p->leftgun);
-        p->leftgun = 0;
+        propDelete(p->hands[0].gun);
+        p->hands[0].gun = 0;
     }
-    if (p->rightgun != 0) {
-        if (p->rightsub1 != 0) {
-            propDelete(p->rightsub1);
-            p->rightsub1 = 0;
+    if (p->hands[1].gun != 0) {
+        if (p->hands[1].attached[0] != 0) {
+            propDelete(p->hands[1].attached[0]);
+            p->hands[1].attached[0] = 0;
         }
-        if (p->rightsub2 != 0) {
-            propDelete(p->rightsub2);
-            p->rightsub2 = 0;
+        if (p->hands[1].attached[1] != 0) {
+            propDelete(p->hands[1].attached[1]);
+            p->hands[1].attached[1] = 0;
         }
-        propDelete(p->rightgun);
-        p->rightgun = 0;
+        propDelete(p->hands[1].gun);
+        p->hands[1].gun = 0;
     }
-    p->rightstate = 0;
-    p->leftstate = 0;
+    p->hands[1].state = 0;
+    p->hands[0].state = 0;
     chr->combo = 0;
-    memset(chr->leftclip, 0, sizeof(chr->leftclip));
-    memset(chr->rightclip, 0, sizeof(chr->rightclip));
+    memset(chr->hands[0].clip, 0, sizeof(chr->hands[0].clip));
+    memset(chr->hands[1].clip, 0, sizeof(chr->hands[1].clip));
 }
 
 /**
  * Sends every local player back to a start position.
- * @behavior Calls playerSetStartPos for each player, then sets its spawned and startPlaced fields
- *     to 1.
+ * @behavior Calls playerSetStartPos for each player, then sets its frameStep and
+ *     prevFrameStep fields to 1.
  */
 void playerDirtyPosReset(void) {
     int i;
     for (i = 0; i < lvnumplayers; i++) {
-        PlayerPos *p = &((PlayerPos *)players)[i];
+        PlayerRecord *p = &players[i];
         playerSetStartPos(p);
-        p->spawned = 1;
-        p->startPlaced = 1;
+        p->frameStep = 1;
+        p->prevFrameStep = 1;
     }
 }
 
 
 
-void chrRespawn(PrChr *chr);
-void chrClearGuns(PlayerDieChr *chr);
+void chrRespawn(CnChr *chr);
+void chrClearGuns(CnChr *chr);
 int bossCheckParm(const char *s);
-void setAnim(TestProp *p, int anim, float, float);
+void setAnim(Prop *p, int anim, float, float);
 
 void camSetMode(int mode);
 
@@ -733,60 +732,60 @@ void camSetMode(int mode);
  *     one extra character field is zeroed.
  */
 void playerRespawn(void) {
-    PrChr *chr;
+    CnChr *chr;
     float y;
     int i;
-    ((PrPlayer *)currentplayer)->deathState = 0;
-    chr = (PrChr *)((PrProp **)((PrPlayer *)currentplayer)->prop)[88];
-    (((PrPlayer *)currentplayer)->index + ((PrHud *)hudparms))->unk10c = 0;
-    (((PrPlayer *)currentplayer)->index + ((PrHud *)hudparms))->hitFlash = 0;
+    ((PlayerRecord *)currentplayer)->moveState = 0;
+    chr = (CnChr *)((PlayerRecord *)currentplayer)->prop->door;
+    (((PlayerRecord *)currentplayer)->index + hudparms)->painTimer = 0;
+    (((PlayerRecord *)currentplayer)->index + hudparms)->flashTimer = 0;
     chrRespawn(chr);
-    ((PrPlayer *)currentplayer)->prop->flags |= 0x121;
-    ((PrPlayer *)currentplayer)->flags &= ~3;
-    ((PrPlayer *)currentplayer)->eyeheight = chrs[chr->def].eyeheight;
+    ((PlayerRecord *)currentplayer)->prop->flags10 |= 0x121;
+    ((PlayerRecord *)currentplayer)->flags &= ~3;
+    ((PlayerRecord *)currentplayer)->eyeDrop = chrs[chr->type].eye;
     chrResetAmmo(chr);
     if (!bossCheckParm(playerThirdPerson)) {
         camSetMode(0);
     } else {
         camSetMode(1);
     }
-    chrClearGuns((PlayerDieChr *)chr);
-    playerClearGuns((PlayerPos *)currentplayer);
+    chrClearGuns(chr);
+    playerClearGuns((PlayerRecord *)currentplayer);
     playerSetStartPos(currentplayer);
-    ((PrPlayer *)currentplayer)->lookDelta[0] = 0;
-    ((PrPlayer *)currentplayer)->lookDelta[1] = 0;
-    ((PrPlayer *)currentplayer)->lookDelta[2] = 0;
-    ((PrPlayer *)currentplayer)->lookDelta[3] = 0;
+    ((PlayerRecord *)currentplayer)->lookDelta[0] = 0;
+    ((PlayerRecord *)currentplayer)->lookDelta[1] = 0;
+    ((PlayerRecord *)currentplayer)->lookDelta[2] = 0;
+    ((PlayerRecord *)currentplayer)->lookDelta[3] = 0;
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        ((PrPlayer *)currentplayer)->targets[i].visible = 0;
+        ((PlayerRecord *)currentplayer)->targets[i].visible = 0;
     }
-    ((PrPlayer *)currentplayer)->fov0 = 60.0f;
-    ((PrPlayer *)currentplayer)->fov1 = 60.0f;
-    ((PrPlayer *)currentplayer)->fov2 = 60.0f;
-    ((PrPlayer *)currentplayer)->fov3 = 60.0f;
-    y = ((PrPlayer *)currentplayer)->prop->y;
-    setAnim((TestProp *)((PrPlayer *)currentplayer)->prop, 3, 0.0f, 2.0f);
-    setAnim((TestProp *)((PrPlayer *)currentplayer)->prop, 3, 0.0f, 2.0f);
-    ((PrPlayer *)currentplayer)->prop->y = y;
-    ((PrPlayer *)currentplayer)->prop->ob->vel[0] = 0.0f;
-    ((PrPlayer *)currentplayer)->prop->ob->vel[1] = 0.0f;
-    ((PrPlayer *)currentplayer)->prop->ob->vel[2] = 0.0f;
-    ((PrPlayer *)currentplayer)->prop->ob->pos1[0] = ((PrPlayer *)currentplayer)->pos[0];
-    ((PrPlayer *)currentplayer)->prop->ob->pos1[1] = ((PrPlayer *)currentplayer)->pos[1];
-    ((PrPlayer *)currentplayer)->prop->ob->pos1[2] = ((PrPlayer *)currentplayer)->pos[2];
-    ((PrPlayer *)currentplayer)->prop->ob->pos2[0] = ((PrPlayer *)currentplayer)->pos[0];
-    ((PrPlayer *)currentplayer)->prop->ob->pos2[1] = ((PrPlayer *)currentplayer)->pos[1];
-    ((PrPlayer *)currentplayer)->prop->ob->pos2[2] = ((PrPlayer *)currentplayer)->pos[2];
-    ((PrPlayer *)currentplayer)->unk6f0[0] = 0.0f;
-    ((PrPlayer *)currentplayer)->unk6f0[1] = 0.0f;
-    ((PrPlayer *)currentplayer)->bob = 0.0f;
+    ((PlayerRecord *)currentplayer)->fov[0] = 60.0f;
+    ((PlayerRecord *)currentplayer)->fov[1] = 60.0f;
+    ((PlayerRecord *)currentplayer)->fov[2] = 60.0f;
+    ((PlayerRecord *)currentplayer)->fov[3] = 60.0f;
+    y = ((PlayerRecord *)currentplayer)->prop->pos[1];
+    setAnim(((PlayerRecord *)currentplayer)->prop, 3, 0.0f, 2.0f);
+    setAnim(((PlayerRecord *)currentplayer)->prop, 3, 0.0f, 2.0f);
+    ((PlayerRecord *)currentplayer)->prop->pos[1] = y;
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->vel[0] = 0.0f;
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->vel[1] = 0.0f;
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->vel[2] = 0.0f;
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos1[0] = ((PlayerRecord *)currentplayer)->feet[0];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos1[1] = ((PlayerRecord *)currentplayer)->feet[1];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos1[2] = ((PlayerRecord *)currentplayer)->feet[2];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos2[0] = ((PlayerRecord *)currentplayer)->feet[0];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos2[1] = ((PlayerRecord *)currentplayer)->feet[1];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos2[2] = ((PlayerRecord *)currentplayer)->feet[2];
+    ((PlayerRecord *)currentplayer)->vibration[0] = 0.0f;
+    ((PlayerRecord *)currentplayer)->vibration[1] = 0.0f;
+    ((PlayerRecord *)currentplayer)->bobPhase = 0.0f;
     if (curgameparms[18] == 7) {
-        chr->unkb54 = 0.0f;
+        chr->highlightTimer = 0.0f;
     }
-    ((PrPlayer *)currentplayer)->lastPos[0] = ((PrPlayer *)currentplayer)->pos[0];
-    ((PrPlayer *)currentplayer)->lastPos[1] = ((PrPlayer *)currentplayer)->pos[1];
-    ((PrPlayer *)currentplayer)->lastPos[2] = ((PrPlayer *)currentplayer)->pos[2];
-    ((PrPlayer *)currentplayer)->spinAngle = 0.0f;
+    ((PlayerRecord *)currentplayer)->camera[0] = ((PlayerRecord *)currentplayer)->feet[0];
+    ((PlayerRecord *)currentplayer)->camera[1] = ((PlayerRecord *)currentplayer)->feet[1];
+    ((PlayerRecord *)currentplayer)->camera[2] = ((PlayerRecord *)currentplayer)->feet[2];
+    ((PlayerRecord *)currentplayer)->spinAngle = 0.0f;
 }
 
 
@@ -802,12 +801,12 @@ void hudMessage(int player, const char *message);
  * @note Builds without VERSION_US_1_1 also pass a language string to the format.
  */
 void playerDeathMessage(PlayerDie *player) {
-    PlayerDieChr *victim = player->prop->chr;
+    CnChr *victim = (CnChr *)player->prop->door;
     PlayerDieProp *killer = victim->killer;
 
     if (killer != 0 && killer->type == 8) {
-        PlayerDieChr *attacker = killer->chr;
-        if (attacker->index != victim->index) {
+        CnChr *attacker = (CnChr *)killer->door;
+        if (attacker->chrnum != victim->chrnum) {
 #ifdef VERSION_US_1_1
             char *message = vafmt(playerDeathFormat, attacker->name);
 #else
@@ -817,12 +816,12 @@ void playerDeathMessage(PlayerDie *player) {
         } else {
             playerMessage((PlayerWin *)player, 0);
         }
-        hudMessage(player->prop->chr->index, 0);
+        hudMessage(((CnChr *)player->prop->door)->chrnum, 0);
     }
 }
 
 void specialfxFreePtr(void *p);
-void statsKillMade(PlayerDieChr *killer, PlayerDieChr *victim);
+void statsKillMade(CnChr *killer, CnChr *victim);
 void playerOnGroundDie(PlayerDie *p, int, int, int, int, int);
 
 /**
@@ -838,19 +837,19 @@ void playerOnGroundDie(PlayerDie *p, int, int, int, int, int);
  * @param param5 Front hit flag for chrSelectDeathAnim.
  */
 void playerDie(PlayerDie *p, PlayerDieProp *killer, int param1, int param2, int param3, int param4, int param5) {
-    PlayerDieChr *chr = p->prop->chr;
-    if (chr->spawnfx != 0) {
-        specialfxFreePtr(chr->spawnfx);
-        chr->spawnfx = 0;
+    CnChr *chr = (CnChr *)p->prop->door;
+    if (chr->effect != 0) {
+        specialfxFreePtr(chr->effect);
+        chr->effect = 0;
     }
-    statsKillMade((killer != 0 && killer->type == 8) ? killer->chr : 0, p->prop->chr);
-    if (p->deathState != 2) {
+    statsKillMade((killer != 0 && killer->type == 8) ? (CnChr *)killer->door : 0, (CnChr *)p->prop->door);
+    if (p->moveState != 2) {
         playerOnGroundDie(p, param1, param2, param3, param4, param5);
     }
 }
 void obInstResetOverride(void *object);
 void chrSelectDeathAnim(PlayerDieProp *prop, int, int, int, int, int);
-void chrClearGuns(PlayerDieChr *chr);
+void chrClearGuns(CnChr *chr);
 void camSetMode(int mode);
 void ingamemenuStart(int player);
 
@@ -867,14 +866,14 @@ void ingamemenuStart(int player);
  * @param param5 Front hit flag for chrSelectDeathAnim.
  */
 void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int param4, int param5) {
-    p->deathState = 4;
+    p->moveState = 4;
     p->flags &= ~0x20;
-    obInstResetOverride(p->prop->object);
+    obInstResetOverride(p->prop->ob);
     chrSelectDeathAnim(p->prop, param1, param2, param3, param4, param5);
-    p->prop->chr->deathFlags = 0x20;
+    ((CnChr *)p->prop->door)->animFlags = 0x20;
     playerDeathMessage(p);
-    chrClearGuns(p->prop->chr);
-    playerClearGuns((PlayerPos *)p);
+    chrClearGuns((CnChr *)p->prop->door);
+    playerClearGuns(p);
     camSetMode(7);
     if (curgameparms[18] == 7) {
         ingamemenuStart(p->index);
@@ -892,18 +891,18 @@ void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int par
  */
 void playerMessage(PlayerWin *player, const unsigned char *message) {
     if (message == 0) {
-        (player->index + hudparms)->messageTimer = 0;
+        (player->index + hudparms)->flashTimer = 0;
     } else {
         int length = 0;
         while (message[length] != '\0') {
             length++;
         }
-        memcpy(hudparms[player->index].message, message, length > 255 ? 256 : length + 1);
-        hudparms[player->index].message[255] = '\0';
+        memcpy(hudparms[player->index].hdr, message, length > 255 ? 256 : length + 1);
+        hudparms[player->index].hdr[255] = '\0';
 #ifdef VERSION_EU
-        hudparms[player->index].messageTimer = 150;
+        hudparms[player->index].flashTimer = 150;
 #else
-        hudparms[player->index].messageTimer = 180;
+        hudparms[player->index].flashTimer = 180;
 #endif
     }
 }
@@ -960,8 +959,8 @@ void playerAutoAimTick(void) {
     AaPlayer *p;
     AaChr *c;
     AaTarget *t;
-    AaProp *prop;
-    AaHit *r;
+    Prop *prop;
+    Prop *r;
     float m1[4][4];
     float m2[4][4];
     float pos[3];
@@ -991,49 +990,49 @@ void playerAutoAimTick(void) {
         prop = c->prop;
         t->visible = 0;
 #ifdef VERSION_US_1_1
-        if (p->prop->chr->team == c->team) {
+        if (((CnChr *)p->prop->door)->team == c->team) {
             return;
         }
         if (nexttestto >= lvnumplayers) {
-            if (c->behavior == 0 || (prop->flags & 0x80) || !(prop->flags & 0x0f000000) || (prop->flags & 0x100)) {
+            if (c->behavior == 0 || (prop->flags10 & 0x80) || !(prop->flags10 & 0x0f000000) || (prop->flags10 & 0x100)) {
                 return;
             }
         }
 #else
-        if (p->prop->chr->team == c->team) {
+        if (((CnChr *)p->prop->door)->team == c->team) {
             continue;
         }
         if (nexttestto >= lvnumplayers) {
-            if (c->behavior == 0 || c->behavior == 8192 || (prop->flags & 0x80) || !(prop->flags & 0x0f000000) || (prop->flags & 0x100)) {
+            if (c->behavior == 0 || c->behavior == 8192 || (prop->flags10 & 0x80) || !(prop->flags10 & 0x0f000000) || (prop->flags10 & 0x100)) {
                 continue;
             }
         }
 #endif
-        matrixTransRotY(m1[0], prop->x, prop->y, prop->z, prop->angle * 3.1415927f / 180.0f);
-        sceVu0MulMatrix(m2[0], m1[0], c->prop->obj->mtx[c->prop->obj->model->jointIndex]);
+        matrixTransRotY(m1[0], prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.1415927f / 180.0f);
+        sceVu0MulMatrix(m2[0], m1[0], ((ChrInstance *)c->prop->ob)->mtx[((ChrInstance *)c->prop->ob)->joints->matrix]);
         pos[0] = m2[3][0];
         pos[1] = m2[3][1] - 0.15f;
         pos[2] = m2[3][2];
-        dir[0] = pos[0] - p->pos[0];
-        dir[1] = pos[1] - p->pos[1];
-        dir[2] = pos[2] - p->pos[2];
-        playerAutoAimCalc(p->aim, dir, (float *)t);
+        dir[0] = pos[0] - p->eye[0];
+        dir[1] = pos[1] - p->eye[1];
+        dir[2] = pos[2] - p->eye[2];
+        playerAutoAimCalc(p->dir[1], dir, (float *)t);
         if (t->score > 0.5f) {
-            r = (AaHit *)bgLineTest(p->room, p->pos, dir, 0, 0, 0, 0, 120, 1, 0);
+            r = (Prop *)bgLineTest(p->room, p->eye, dir, 0, 0, 0, 0, 120, 1, 0);
             found = 1;
             if (r == 0) {
-                if (chrinfo[nexttestto].team != chrinfo[nexttestfrom].team && ((AaCur *)currentplayer)->state != 4) {
-                    chrinfo[nexttestto].target = nexttestfrom;
+                if (chrinfo[nexttestto].team != chrinfo[nexttestfrom].team && ((PlayerRecord *)currentplayer)->moveState != 4) {
+                    chrinfo[nexttestto].watchedPlayer = nexttestfrom;
                 }
                 t->visible = 1;
-            } else if (r->kind == 2) {
-                chrinfo[nexttestto].target = -1;
-                chrinfo[nexttestto].flags |= 8;
+            } else if (r->type == 2) {
+                chrinfo[nexttestto].watchedPlayer = -1;
+                chrinfo[nexttestto].stateFlags |= 8;
 
             }
         } else {
-            chrinfo[nexttestto].target = -1;
-            chrinfo[nexttestto].flags |= 8;
+            chrinfo[nexttestto].watchedPlayer = -1;
+            chrinfo[nexttestto].stateFlags |= 8;
 
         }
     }
@@ -1058,9 +1057,9 @@ void playerAutoAimTick(void) {
 }
 #define VIEW_COPY(a,b) { (a)[0] = (b)[0]; (a)[1] = (b)[1]; (a)[2] = (b)[2]; }
 #define VIEW_DELTA(a,p) { \
-    (a)[0] = (p)->x - ((ViewPlayer *)currentplayer)->pos[0]; \
-    (a)[1] = (p)->y + 1.5f - ((ViewPlayer *)currentplayer)->pos[1]; \
-    (a)[2] = (p)->z - ((ViewPlayer *)currentplayer)->pos[2]; \
+    (a)[0] = (p)->pos[0] - ((PlayerRecord *)currentplayer)->eye[0]; \
+    (a)[1] = (p)->pos[1] + 1.5f - ((PlayerRecord *)currentplayer)->eye[1]; \
+    (a)[2] = (p)->pos[2] - ((PlayerRecord *)currentplayer)->eye[2]; \
 }
 
 /**
@@ -1068,140 +1067,140 @@ void playerAutoAimTick(void) {
  * interesting.
  * @behavior Eases eye height, places the camera, and turns the view toward the focused character.
  *     After a delay, when the focus is self, dead or hidden, picks the visible living character
- *     closest to the view direction as the new focus. Writes aim and ipblur.
+ *     closest to the view direction as the new focus. Writes the view direction and ipblur.
  * @note The scan delay is 20 (EU), 30 (US 1.1) or 24 timer units and the turn step also differs.
  *     Builds without VERSION_US_1_1 spread the scan over eight frames and only turn while the
  *     focus is another character.
  */
 void playerDeathView(void) {
-    AaProp *self;
-    ViewActor *actor;
+    Prop *self;
+    CnChr *actor;
     int scan = 0, i;
 #ifndef VERSION_US_1_1
     int tracking = 0;
     float goal[3];
 #define VIEW_GOAL goal
 #else
-#define VIEW_GOAL ((ViewPlayer *)currentplayer)->goal
+#define VIEW_GOAL ((PlayerRecord *)currentplayer)->deathGoal
 #endif
     float delta[3], unit[3];
-    self = ((ViewPlayer *)currentplayer)->prop;
-    actor = (ViewActor *)self->chr;
-    ipblur[((ViewPlayer *)currentplayer)->index] = 0;
-    ((ViewPlayer *)currentplayer)->eye += (((ViewPlayer *)currentplayer)->height - ((ViewPlayer *)currentplayer)->eye) / 35.0f;
-    if (((ViewPlayer *)currentplayer)->height + ((ViewPlayer *)currentplayer)->bob - ((ViewPlayer *)currentplayer)->eye < ((ViewPlayer *)currentplayer)->minimum)
-        ((ViewPlayer *)currentplayer)->eye = ((ViewPlayer *)currentplayer)->height + ((ViewPlayer *)currentplayer)->bob - ((ViewPlayer *)currentplayer)->minimum;
-    ((ViewPlayer *)currentplayer)->pos[0] = ((ViewPlayer *)currentplayer)->origin[0];
-    ((ViewPlayer *)currentplayer)->pos[1] = ((ViewPlayer *)currentplayer)->origin[1] + ((ViewPlayer *)currentplayer)->offset + ((ViewPlayer *)currentplayer)->bob;
-    ((ViewPlayer *)currentplayer)->pos[2] = ((ViewPlayer *)currentplayer)->origin[2];
+    self = ((PlayerRecord *)currentplayer)->prop;
+    actor = (CnChr *)self->door;
+    ipblur[((PlayerRecord *)currentplayer)->index] = 0;
+    ((PlayerRecord *)currentplayer)->eyeDrop += (((PlayerRecord *)currentplayer)->height - ((PlayerRecord *)currentplayer)->eyeDrop) / 35.0f;
+    if (((PlayerRecord *)currentplayer)->height + ((PlayerRecord *)currentplayer)->bob - ((PlayerRecord *)currentplayer)->eyeDrop < ((PlayerRecord *)currentplayer)->minHeight)
+        ((PlayerRecord *)currentplayer)->eyeDrop = ((PlayerRecord *)currentplayer)->height + ((PlayerRecord *)currentplayer)->bob - ((PlayerRecord *)currentplayer)->minHeight;
+    ((PlayerRecord *)currentplayer)->eye[0] = ((PlayerRecord *)currentplayer)->feet[0];
+    ((PlayerRecord *)currentplayer)->eye[1] = ((PlayerRecord *)currentplayer)->feet[1] + ((PlayerRecord *)currentplayer)->eyeHeight + ((PlayerRecord *)currentplayer)->bob;
+    ((PlayerRecord *)currentplayer)->eye[2] = ((PlayerRecord *)currentplayer)->feet[2];
 #ifndef VERSION_US_1_1
-    if (!((ViewPlayer *)currentplayer)->scanning)
+    if (!((PlayerRecord *)currentplayer)->scanning)
 #endif
-        ((ViewPlayer *)currentplayer)->timer += updateframesi;
-    if (actor->focus) {
-        if (actor->focus == self) {
+        ((PlayerRecord *)currentplayer)->deathTimer += updateframesi;
+    if (actor->killer) {
+        if (actor->killer == self) {
 #ifdef VERSION_US_1_1
-            VIEW_COPY(VIEW_GOAL, ((ViewPlayer *)currentplayer)->dir);
+            VIEW_COPY(VIEW_GOAL, ((PlayerRecord *)currentplayer)->deathDir);
 #else
-            if (!((ViewPlayer *)currentplayer)->scanning)
+            if (!((PlayerRecord *)currentplayer)->scanning)
 #endif
-            if (((ViewPlayer *)currentplayer)->timer > VIEW_DELAY) {
-                ((ViewPlayer *)currentplayer)->timer = 0;
+            if (((PlayerRecord *)currentplayer)->deathTimer > VIEW_DELAY) {
+                ((PlayerRecord *)currentplayer)->deathTimer = 0;
                 scan = 1;
             }
         } else {
-            VIEW_DELTA(delta, actor->focus);
+            VIEW_DELTA(delta, actor->killer);
             if (!VIEW_ZERO(delta)) {
                 VIEW_COPY(VIEW_GOAL, delta);
 #ifndef VERSION_US_1_1
                 tracking = 1;
-                if (!((ViewPlayer *)currentplayer)->scanning)
+                if (!((PlayerRecord *)currentplayer)->scanning)
 #endif
-                if (((ViewPlayer *)currentplayer)->timer > VIEW_DELAY) {
-                    ((ViewPlayer *)currentplayer)->timer = 0;
-                    if (((ViewChr *)actor->focus->chr)->flags & 32) scan = 1;
-                    else if (bgLineTest(((ViewPlayer *)currentplayer)->room, ((ViewPlayer *)currentplayer)->pos, VIEW_GOAL, 0, 0, 0, 0, -3, 0, 0)) scan = 1;
+                if (((PlayerRecord *)currentplayer)->deathTimer > VIEW_DELAY) {
+                    ((PlayerRecord *)currentplayer)->deathTimer = 0;
+                    if (((CnChr *)actor->killer->door)->animFlags & 32) scan = 1;
+                    else if (bgLineTest(((PlayerRecord *)currentplayer)->room, ((PlayerRecord *)currentplayer)->eye, VIEW_GOAL, 0, 0, 0, 0, -3, 0, 0)) scan = 1;
                 }
             }
         }
     }
 #ifdef VERSION_US_1_1
     if (scan) {
-        AaProp *best = 0;
+        Prop *best = 0;
         float bestDot = viewMin[0];
-        ((ViewPlayer *)currentplayer)->timer = 0;
-        VIEW_NORM(((ViewPlayer *)currentplayer)->dir);
+        ((PlayerRecord *)currentplayer)->deathTimer = 0;
+        VIEW_NORM(((PlayerRecord *)currentplayer)->deathDir);
 #else
     if (scan) {
-        ((ViewPlayer *)currentplayer)->scanning = 1;
-        ((ViewPlayer *)currentplayer)->dot = viewMin[0];
-        ((ViewPlayer *)currentplayer)->timer = 0;
-        ((ViewPlayer *)currentplayer)->best = 0;
+        ((PlayerRecord *)currentplayer)->scanning = 1;
+        ((PlayerRecord *)currentplayer)->scanDot = viewMin[0];
+        ((PlayerRecord *)currentplayer)->deathTimer = 0;
+        ((PlayerRecord *)currentplayer)->scanBest = 0;
     }
-    if (((ViewPlayer *)currentplayer)->scanning) {
-#define best ((ViewPlayer *)currentplayer)->best
-#define bestDot ((ViewPlayer *)currentplayer)->dot
+    if (((PlayerRecord *)currentplayer)->scanning) {
+#define best ((PlayerRecord *)currentplayer)->scanBest
+#define bestDot ((PlayerRecord *)currentplayer)->scanDot
 #endif
         for (i = 0; i < numactivechars + lvnumplayers; i++) {
-            ViewChr *candidate;
-            AaProp *prop;
+            CnChr *candidate;
+            Prop *prop;
             float dot;
 #ifndef VERSION_US_1_1
-            if ((i & 7) != ((ViewPlayer *)currentplayer)->timer) continue;
+            if ((i & 7) != ((PlayerRecord *)currentplayer)->deathTimer) continue;
 #endif
-            candidate = ((ViewChr *)chrinfo) + i;
-            if ((candidate->flags & 32) || (candidate->state & 0x2010) || !candidate->state) continue;
+            candidate = chrinfo + i;
+            if ((candidate->animFlags & 32) || (candidate->behavior & 0x2010) || !candidate->behavior) continue;
             prop = candidate->prop;
-            unit[0] = delta[0] = prop->x - ((ViewPlayer *)currentplayer)->pos[0];
-            unit[1] = delta[1] = prop->y + 1.5f - ((ViewPlayer *)currentplayer)->pos[1];
-            unit[2] = delta[2] = prop->z - ((ViewPlayer *)currentplayer)->pos[2];
+            unit[0] = delta[0] = prop->pos[0] - ((PlayerRecord *)currentplayer)->eye[0];
+            unit[1] = delta[1] = prop->pos[1] + 1.5f - ((PlayerRecord *)currentplayer)->eye[1];
+            unit[2] = delta[2] = prop->pos[2] - ((PlayerRecord *)currentplayer)->eye[2];
             VIEW_NORM(unit);
-            dot = ((ViewPlayer *)currentplayer)->dir[0] * unit[0] + ((ViewPlayer *)currentplayer)->dir[1] * unit[1] + ((ViewPlayer *)currentplayer)->dir[2] * unit[2];
-            if (dot > bestDot && !bgLineTest(((ViewPlayer *)currentplayer)->room, ((ViewPlayer *)currentplayer)->pos, delta, 0, 0, 0, 0, -3, 0, 0)) {
+            dot = ((PlayerRecord *)currentplayer)->deathDir[0] * unit[0] + ((PlayerRecord *)currentplayer)->deathDir[1] * unit[1] + ((PlayerRecord *)currentplayer)->deathDir[2] * unit[2];
+            if (dot > bestDot && !bgLineTest(((PlayerRecord *)currentplayer)->room, ((PlayerRecord *)currentplayer)->eye, delta, 0, 0, 0, 0, -3, 0, 0)) {
                 bestDot = dot;
                 best = prop;
             }
         }
 #ifdef VERSION_US_1_1
-        if (best) actor->focus = best;
+        if (best) actor->killer = best;
 #else
-        if (++((ViewPlayer *)currentplayer)->timer >= 8) {
-            ((ViewPlayer *)currentplayer)->timer = 0;
-            ((ViewPlayer *)currentplayer)->scanning = 0;
-            if (best) actor->focus = best;
+        if (++((PlayerRecord *)currentplayer)->deathTimer >= 8) {
+            ((PlayerRecord *)currentplayer)->deathTimer = 0;
+            ((PlayerRecord *)currentplayer)->scanning = 0;
+            if (best) actor->killer = best;
         }
 #undef best
 #undef bestDot
 #endif
     }
 #ifdef VERSION_US_1_1
-    if (!VIEW_ZERO(((ViewPlayer *)currentplayer)->dir) && !VIEW_ZERO(VIEW_GOAL))
+    if (!VIEW_ZERO(((PlayerRecord *)currentplayer)->deathDir) && !VIEW_ZERO(VIEW_GOAL))
 #else
     if (tracking)
 #endif
     for (i = 0; i < updateframesi; i++) {
         float x, y, z, step;
 #ifdef VERSION_US_1_1
-        VIEW_NORM(((ViewPlayer *)currentplayer)->dir);
+        VIEW_NORM(((PlayerRecord *)currentplayer)->deathDir);
 #endif
         VIEW_NORM(VIEW_GOAL);
-        x = VIEW_GOAL[0] - ((ViewPlayer *)currentplayer)->dir[0];
+        x = VIEW_GOAL[0] - ((PlayerRecord *)currentplayer)->deathDir[0];
         if (!(x >= 0)) x = -x;
-        y = VIEW_GOAL[1] - ((ViewPlayer *)currentplayer)->dir[1];
+        y = VIEW_GOAL[1] - ((PlayerRecord *)currentplayer)->deathDir[1];
         if (!(y >= 0)) y = -y;
-        z = VIEW_GOAL[2] - ((ViewPlayer *)currentplayer)->dir[2];
+        z = VIEW_GOAL[2] - ((PlayerRecord *)currentplayer)->deathDir[2];
         if (!(z >= 0)) z = -z;
         if (x > y && x > z) { if (x * VIEW_STEP > 0.1f) step = 0.1f / x; else step = VIEW_STEP; }
         else if (y > x && y > z) { if (y * VIEW_STEP > 0.1f) step = 0.1f / y; else step = VIEW_STEP; }
         else { if (z * VIEW_STEP > 0.1f) step = 0.1f / z; else step = VIEW_STEP; }
-        ((ViewPlayer *)currentplayer)->dir[0] += step * (VIEW_GOAL[0] - ((ViewPlayer *)currentplayer)->dir[0]);
-        ((ViewPlayer *)currentplayer)->dir[1] += step * (VIEW_GOAL[1] - ((ViewPlayer *)currentplayer)->dir[1]);
-        ((ViewPlayer *)currentplayer)->dir[2] += step * (VIEW_GOAL[2] - ((ViewPlayer *)currentplayer)->dir[2]);
+        ((PlayerRecord *)currentplayer)->deathDir[0] += step * (VIEW_GOAL[0] - ((PlayerRecord *)currentplayer)->deathDir[0]);
+        ((PlayerRecord *)currentplayer)->deathDir[1] += step * (VIEW_GOAL[1] - ((PlayerRecord *)currentplayer)->deathDir[1]);
+        ((PlayerRecord *)currentplayer)->deathDir[2] += step * (VIEW_GOAL[2] - ((PlayerRecord *)currentplayer)->deathDir[2]);
 #ifndef VERSION_US_1_1
-        if (!VIEW_ZERO(((ViewPlayer *)currentplayer)->dir)) VIEW_NORM(((ViewPlayer *)currentplayer)->dir);
+        if (!VIEW_ZERO(((PlayerRecord *)currentplayer)->deathDir)) VIEW_NORM(((PlayerRecord *)currentplayer)->deathDir);
 #endif
     }
-    VIEW_COPY(((ViewPlayer *)currentplayer)->aim, ((ViewPlayer *)currentplayer)->dir);
+    VIEW_COPY(((PlayerRecord *)currentplayer)->dir[1], ((PlayerRecord *)currentplayer)->deathDir);
 }
 #undef VIEW_GOAL
 #undef VIEW_NORM
@@ -1233,49 +1232,50 @@ void playerHitPosGfx(void) {
 
 
 int joyNewBut(int pad);
-int curAnim(TestProp *p, int anim);
-void setAnim(TestProp *p, int anim, float, float);
+int curAnim(Prop *p, int anim);
+void setAnim(Prop *p, int anim, float, float);
 
 /**
  * Debug control for browsing animations on the current player's prop.
- * @behavior Button but1 steps playanim through 223 to 442, but2 steps the prop's animslot through
- *     0 to 9. Starts playanim if not playing and writes the player's val into the prop x and y.
+ * @behavior Control mapping word 2 steps playanim through 223 to 442, word 3 steps the prop's
+ *     timer through 0 to 9. Starts playanim if not playing and writes the player's heading into
+ *     the prop's yawMin and yawMax.
  */
 void testanims(void) {
-    TestProp *p = ((TestPlayer *)currentplayer)->prop;
-    if (joyNewBut(((TestPlayer *)currentplayer)->playernum) & ((TestPlayer *)currentplayer)->but1) {
+    Prop *p = ((PlayerRecord *)currentplayer)->prop;
+    if (joyNewBut(((PlayerRecord *)currentplayer)->index) & ((PlayerRecord *)currentplayer)->controls.values[2]) {
         playanim++;
         if (playanim >= 443) {
             playanim = 223;
         }
     }
-    if (joyNewBut(((TestPlayer *)currentplayer)->playernum) & ((TestPlayer *)currentplayer)->but2) {
-        p->animslot++;
-        if (p->animslot >= 10) {
-            p->animslot = 0;
+    if (joyNewBut(((PlayerRecord *)currentplayer)->index) & ((PlayerRecord *)currentplayer)->controls.values[3]) {
+        p->timer++;
+        if (p->timer >= 10) {
+            p->timer = 0;
         }
     }
     if (!curAnim(p, playanim)) {
         setAnim(p, playanim, 0.0f, 1.0f);
     }
-    p->x = ((TestPlayer *)currentplayer)->val;
-    p->y = ((TestPlayer *)currentplayer)->val;
+    p->yawMin = ((PlayerRecord *)currentplayer)->turn[0];
+    p->yawMax = ((PlayerRecord *)currentplayer)->turn[0];
 }
 
 double fabs(double);
 float anglediff(float, float);
 double atan(double);
-int curAnimSlot1(TestProp *, int);
-int curAnimSlot2(TestProp *, int);
+int curAnimSlot1(Prop *, int);
+int curAnimSlot2(Prop *, int);
 void curAnimSpeed(int *, float);
-void extractAnimRoot(TestProp *, float *, float *, float *, int);
-#define ANIM_PLAYER ((AnimPlayer *)((TestPlayer *)currentplayer))
+void extractAnimRoot(Prop *, float *, float *, float *, int);
+#define ANIM_PLAYER ((PlayerRecord *)currentplayer)
 #ifdef VERSION_EU
 #define ANIM_FPS 50.0f
 #else
 #define ANIM_FPS 60.0f
 #endif
-#define BLENDING(n) (curAnimSlot1(p, n) && prop->model[38])
+#define BLENDING(n) (curAnimSlot1(p, n) && ((ChrInstance *)p->ob)->blending)
 #define LEAVING(n) (BLENDING(n) && !curAnimSlot2(p, n))
 #define PLAY(n) if (!curAnim(p, n)) setAnim(p, n, 0.1f, 1.0f)
 #define IDLE() { if (ANIM_PLAYER->flags & 1) { PLAY(113); } else { PLAY(3); } }
@@ -1291,39 +1291,38 @@ void extractAnimRoot(TestProp *, float *, float *, float *, int);
  * @param turn Turn input, used only in state 7.
  */
 void playerselectanim(float forward, float side, float turn) {
-    PropMotion *prop = ANIM_PLAYER->prop;
-    TestProp *p = (TestProp *)prop;
-    ChrMotion *chr = prop->chr;
+    Prop *p = ANIM_PLAYER->prop;
+    CnChr *chr = (CnChr *)p->door;
     float speed, angle, start, end, frames, distance;
     int axis;
-    if (ANIM_PLAYER->state == 4) {
-        chr->turning = 0;
+    if (ANIM_PLAYER->moveState == 4) {
+        chr->aimPitch = 0;
         __asm__("" : : : "memory");
-        chr->yaw = prop->body = prop->heading;
+        chr->facing = p->yawMin = p->yaw;
         return;
     }
-    if (ANIM_PLAYER->state == 7) {
+    if (ANIM_PLAYER->moveState == 7) {
         speed = turn * 2.5f;
         speed = speed >= 0 ? speed : -speed;
-        angle = anglediff(ANIM_PLAYER->yaw, prop->heading);
+        angle = anglediff(ANIM_PLAYER->turn[0], p->yaw);
         if (angle < 0) {
             if (!curAnim(p, 467) || LEAVING(467)) setAnim(p, 467, 0.1f, 1);
-            curAnimSpeed(prop->model, speed);
+            curAnimSpeed((int *)p->ob, speed);
         } else if (angle > 0) {
             if (!curAnim(p, 466) || LEAVING(466)) setAnim(p, 466, 0.1f, 1);
-            curAnimSpeed(prop->model, speed);
+            curAnimSpeed((int *)p->ob, speed);
         } else {
             PLAY(468);
-            curAnimSpeed(prop->model, 1);
+            curAnimSpeed((int *)p->ob, 1);
         }
         if ((BLENDING(466) || BLENDING(467)) && !curAnimSlot2(p, 466) && !curAnimSlot2(p, 467)) {
             PLAY(468);
-            curAnimSpeed(prop->model, 1);
+            curAnimSpeed((int *)p->ob, 1);
         }
-        prop->direction = prop->body = ANIM_PLAYER->yaw;
+        p->yawMax = p->yawMin = ANIM_PLAYER->turn[0];
         return;
     }
-    if (ANIM_PLAYER->state == 2 && ANIM_PLAYER->height - chr->floor > 1) {
+    if (ANIM_PLAYER->moveState == 2 && ANIM_PLAYER->feet[1] - chr->floorHeight > 1) {
         if (!curAnim(p, 469) || LEAVING(469)) setAnim(p, 469, 0.1f, 1.5f);
         return;
     }
@@ -1335,7 +1334,7 @@ void playerselectanim(float forward, float side, float turn) {
     {
         float zero = 0;
         if (speed < 0.15f) {
-            angle = anglediff(prop->body, prop->heading);
+            angle = anglediff(p->yawMin, p->yaw);
             if (angle > 65) {
                 if ((!curAnim(p, 13) && !curAnim(p, 123)) || LEAVING(13) || LEAVING(123)) {
                     if (ANIM_PLAYER->flags & 1) setAnim(p, 123, 0.1f, 2.1f);
@@ -1349,7 +1348,7 @@ void playerselectanim(float forward, float side, float turn) {
             } else if (!curAnim(p, 12) && !curAnim(p, 13) && !curAnim(p, 122) && !curAnim(p, 123)) IDLE();
             if ((BLENDING(12) || BLENDING(122) || BLENDING(13) || BLENDING(123)) &&
                 !curAnimSlot2(p, 12) && !curAnimSlot2(p, 122) && !curAnimSlot2(p, 13) && !curAnimSlot2(p, 123)) IDLE();
-            if (curAnim(p, 113) || curAnim(p, 3)) curAnimSpeed(prop->model, 2 * chr->weight + 1);
+            if (curAnim(p, 113) || curAnim(p, 3)) curAnimSpeed((int *)p->ob, 2 * chr->weight + 1);
         } else {
             double a = forward, b;
             if (a < 0) a = 0 - a;
@@ -1357,10 +1356,10 @@ void playerselectanim(float forward, float side, float turn) {
             if (b < 0) b = 0 - b;
             if (a > b) {
                 __asm__("" : : : "memory");
-                ANIM_PLAYER->offset = atan(-side / forward) * 180 / 3.1415927f;
+                ANIM_PLAYER->moveAngle = atan(-side / forward) * 180 / 3.1415927f;
                 axis = 2;
-                prop->body = ANIM_PLAYER->yaw;
-                prop->direction = ANIM_PLAYER->yaw + ANIM_PLAYER->offset;
+                p->yawMin = ANIM_PLAYER->turn[0];
+                p->yawMax = ANIM_PLAYER->turn[0] + ANIM_PLAYER->moveAngle;
                 if (forward > zero) {
                     if (speed > 4) MOVE_ANIM(114, 4)
                     else MOVE_ANIM(120, 8);
@@ -1370,18 +1369,18 @@ void playerselectanim(float forward, float side, float turn) {
                 }
             } else {
                 if (forward != zero) {
-                    ANIM_PLAYER->offset = atan(-side / forward) * 180 / 3.1415927f;
+                    ANIM_PLAYER->moveAngle = atan(-side / forward) * 180 / 3.1415927f;
                     if (forward < zero) {
-                        if (side > zero) ANIM_PLAYER->offset -= 90;
-                        else ANIM_PLAYER->offset += 90;
+                        if (side > zero) ANIM_PLAYER->moveAngle -= 90;
+                        else ANIM_PLAYER->moveAngle += 90;
                     } else {
-                        if (side > zero) ANIM_PLAYER->offset += 90;
-                        else ANIM_PLAYER->offset -= 90;
+                        if (side > zero) ANIM_PLAYER->moveAngle += 90;
+                        else ANIM_PLAYER->moveAngle -= 90;
                     }
-                } else ANIM_PLAYER->offset = zero;
+                } else ANIM_PLAYER->moveAngle = zero;
                 axis = 0;
-                prop->body = ANIM_PLAYER->yaw;
-                prop->direction = ANIM_PLAYER->yaw + ANIM_PLAYER->offset;
+                p->yawMin = ANIM_PLAYER->turn[0];
+                p->yawMax = ANIM_PLAYER->turn[0] + ANIM_PLAYER->moveAngle;
                 if (side > 0) {
                     if (speed > 3) MOVE_ANIM(119, 6)
                     else MOVE_ANIM(117, 10);
@@ -1394,9 +1393,9 @@ void playerselectanim(float forward, float side, float turn) {
             distance = fabs(end - start);
             if (distance) {
                 __asm__("" : : : "memory");
-                curAnimSpeed(prop->model, speed * frames / (distance * ANIM_FPS) / 1.05f);
+                curAnimSpeed((int *)p->ob, speed * frames / (distance * ANIM_FPS) / 1.05f);
             }
-            else curAnimSpeed(prop->model, speed + 0.75f);
+            else curAnimSpeed((int *)p->ob, speed + 0.75f);
         }
     }
 }
@@ -1455,19 +1454,19 @@ void debugtesthits(void) {
     float aux[4];
     int r;
     int t;
-    start[0] = ((DbgPlayer *)players)->x;
-    start[1] = ((DbgPlayer *)players)->y + 1.5f;
-    start[2] = ((DbgPlayer *)players)->z;
-    ((DbgPlayer *)players)->chr->flags &= ~0x20;
-    dir[0] = ((DbgPlayer *)players)->tx - ((DbgPlayer *)players)->x;
-    dir[1] = ((DbgPlayer *)players)->ty - ((DbgPlayer *)players)->y;
-    dir[2] = ((DbgPlayer *)players)->tz - ((DbgPlayer *)players)->z;
+    start[0] = players[0].feet[0];
+    start[1] = players[0].feet[1] + 1.5f;
+    start[2] = players[0].feet[2];
+    players[0].prop->flags10 &= ~0x20;
+    dir[0] = players[1].feet[0] - players[0].feet[0];
+    dir[1] = players[1].feet[1] - players[0].feet[1];
+    dir[2] = players[1].feet[2] - players[0].feet[2];
     end[0] = start[0] + dir[0];
     end[1] = start[1] + dir[1];
     end[2] = start[2] + dir[2];
-    r = bgLineTest(((DbgPlayer *)players)->room, start, dir, 0, hit, nrm, aux, 48, 1, 0);
-    t = ((DbgPlayer *)players)->target;
-    ((DbgPlayer *)players)->chr->flags |= 0x20;
+    r = bgLineTest(players[0].room, start, dir, 0, hit, nrm, aux, 48, 1, 0);
+    t = (int)players[1].prop;
+    players[0].prop->flags10 |= 0x20;
     if (r == t) {
         drawLine(start, hit, 0x640060, 0.0f);
     } else if (r != 0) {

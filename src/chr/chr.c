@@ -4,6 +4,7 @@
 #include "../../include/boss.h"
 #include "../../include/chr.h"
 #include "../../include/chr_layout.h"
+#include "../../include/bullet_layout.h"
 #include "../../include/chr.h"
 #include "../../include/enemy.h"
 #include "../../include/lv.h"
@@ -105,13 +106,13 @@ float atan2f(float y, float x);
  * @hazard The segment path divides by the previous segment length, which MUST NOT be zero.
  */
 void chrAddFloorMoveToPos(int index, float *pos, float *yaw) {
-    FloorChr *chr = &((FloorChr *)chrinfo)[index];
-    MovingFloor *floor = chr->floor;
+    CnChr *chr = &((CnChr *)chrinfo)[index];
+    Prop *floor = chr->floor;
     if (floor) {
-        if (chr->stamp && floor->id == 310 && chr->stamp != *floor->stamp) {
+        if (chr->stamp && floor->id == 310 && chr->stamp != *(int *)floor->floorList) {
             float a[2], b[2], old[2], c[2], d[2], cur[2], offset[2];
-            float *prev = floor->motion->prev;
-            float *now = floor->motion->now;
+            float *prev = ((FloorMotion *)floor->door)->prev;
+            float *now = ((FloorMotion *)floor->door)->now;
             float length, along, side, px, pz;
             a[0] = prev[0];
             a[1] = prev[2];
@@ -141,9 +142,9 @@ void chrAddFloorMoveToPos(int index, float *pos, float *yaw) {
             pos[2] = d[1] + along * cur[1] - side * cur[0];
             *yaw += (atan2f(cur[0], cur[1]) - atan2f(old[0], old[1])) * 180.0f / 3.14159265f;
         } else {
-            pos[0] += floor->pos[0] - floor->prev[0];
-            pos[2] += floor->pos[2] - floor->prev[2];
-            *yaw += floor->yaw - floor->prevYaw;
+            pos[0] += floor->pos[0] - floor->previousPos[0];
+            pos[2] += floor->pos[2] - floor->previousPos[2];
+            *yaw += floor->yaw - floor->previousYaw;
         }
     }
 }
@@ -206,10 +207,10 @@ void sceVu0InversMatrix(void *dst, void *src);
  */
 void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float *outB) {
     BbModel *model = ob->model;
-    BbPart *parts = (BbPart *)((char *)model - model->numparts * 80);
-    BbPart *part = &parts[idx];
-    BbPart *parent;
-    BbPart *child;
+    ModelPart *parts = (ModelPart *)((char *)model - model->numparts * 80);
+    ModelPart *part = &parts[idx];
+    ModelPart *parent;
+    ModelPart *child;
     BbGeom *g;
     float min[3];
     float max[3];
@@ -223,7 +224,7 @@ void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float
     unsigned char *fl;
     int i;
     float ang;
-    BbSub *s;
+    ModelVerts *s;
     if (part->parent >= 0) {
         parent = &parts[part->parent];
     } else {
@@ -344,10 +345,10 @@ void matrixVecMul(void *m, float *v);
  */
 void findPartCenterPos(FpOb *ob, int idx, float *out) {
     FpModel *model = ob->model;
-    FpPart *parts = (FpPart *)((char *)model - model->numparts * 80);
-    FpPart *part = &parts[idx];
-    FpPart *parent;
-    FpPart *child;
+    ModelPart *parts = (ModelPart *)((char *)model - model->numparts * 80);
+    ModelPart *part = &parts[idx];
+    ModelPart *parent;
+    ModelPart *child;
     FpGeom *g;
     float min[3];
     float max[3];
@@ -355,7 +356,7 @@ void findPartCenterPos(FpOb *ob, int idx, float *out) {
     float *v;
     unsigned char *fl;
     int i;
-    FpSub *s;
+    ModelVerts *s;
     if (part->parent >= 0) {
         parent = &parts[part->parent];
     } else {
@@ -457,9 +458,9 @@ __asm__(".set boundsMinT, PrintDebug - 8\n.set boundsMaxT, PrintDebug - 4\n"
  */
 void initialiseChrBoundingBoxData(ChrBounds *chr) {
     int i;
-    FpOb *ob = chr->prop->ob;
+    FpOb *ob = (FpOb *)chr->prop->ob;
     FpModel *model = ob->model;
-    FpPart *parts = (FpPart *)((char *)model - model->numparts * 80);
+    ModelPart *parts = (ModelPart *)((char *)model - model->numparts * 80);
     float min[3] = {3.402823466e38f, 3.402823466e38f, 3.402823466e38f};
     float max[3] = {-3.402823466e38f, -3.402823466e38f, -3.402823466e38f};
     float center[3];
@@ -467,11 +468,11 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
     int j, k, n;
 
     for (i = 0; i < model->numparts; i++) {
-        FpPart *part = &parts[i];
+        ModelPart *part = &parts[i];
         ChrHitShape *shape;
         FpGeom *g;
-        FpPart *parent, *child;
-        FpSub *sub;
+        ModelPart *parent, *child;
+        ModelVerts *sub;
         int bones[3];
         float start[2][3], end[2][3], origin[3];
         float *verts;
@@ -485,7 +486,7 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
         sub = &part->sub;
         switch (part->type) {
         case 0: {
-            FpPart *next = child;
+            ModelPart *next = child;
             bones[0] = part->mtxidx;
             bones[1] = -1;
             bones[2] = -1;
@@ -501,7 +502,7 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
         case 1:
         case 2:
         case 3: {
-            FpPart *next = BOUNDS_CHILD(child);
+            ModelPart *next = BOUNDS_CHILD(child);
             bones[0] = parent->mtxidx;
             bones[1] = child->mtxidx;
             bones[2] = -1;
@@ -690,17 +691,17 @@ int hittestLineTri(float *, float *, float *, float *, float *, float *, float *
     {                                                         \
         HIT_COPY(dst, src);                                   \
         if (!part->type)                                      \
-            matrixVecMul(ob->bones[part->mtxidx], dst);       \
+            matrixVecMul(ob->mtx[part->mtxidx], dst);       \
         else                                                  \
             switch (*fl) {                                    \
             case 0:                                           \
-                matrixVecMul(ob->bones[parent->mtxidx], dst); \
+                matrixVecMul(ob->mtx[parent->mtxidx], dst); \
                 break;                                        \
             case 1:                                           \
-                matrixVecMul(ob->bones[child->mtxidx], dst);  \
+                matrixVecMul(ob->mtx[child->mtxidx], dst);  \
                 break;                                        \
             case 2:                                           \
-                matrixVecMul(ob->bones[part->mtxidx], dst);   \
+                matrixVecMul(ob->mtx[part->mtxidx], dst);   \
                 break;                                        \
             }                                                 \
         fl += 4;                                              \
@@ -738,14 +739,14 @@ int hittestLineTri(float *, float *, float *, float *, float *, float *, float *
  */
 int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end, int mode, float *pos,
                    float *normal, int flags) {
-    ChrHitOb *ob = prop->ob;
-    int *count = ob->count;
-    BbPart *parts = (BbPart *)count - *count;
+    ChrInstance *ob = (ChrInstance *)prop->ob;
+    int *count = &ob->model->numparts;
+    ModelPart *parts = (ModelPart *)count - *count;
     int found = 0, i;
     float point[3] = {0, 0, 0}, dir[3] = {0, 1, 0};
     float best = lineLimit[0];
     float m[16], inv[16], origin[4], ray[4], min[4], max[4], hit[4];
-    __typeof__(prop->chr) chr = prop->chr;
+    CnChr *chr = (CnChr *)prop->door;
 
     if (flags & 1) {
 
@@ -774,10 +775,10 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
         matrixVecMulAligned(inv, origin);
         matrixVecMulAligned(inv, ray);
         for (i = 0; i < *count; i++) {
-            BbPart *part = parts + i;
-            BbPart *parent = part->parent >= 0 ? parts + part->parent : 0;
-            BbPart *child = part->child >= 0 ? parts + part->child : 0;
-            BbSub *sub = &part->sub;
+            ModelPart *part = parts + i;
+            ModelPart *parent = part->parent >= 0 ? parts + part->parent : 0;
+            ModelPart *child = part->child >= 0 ? parts + part->child : 0;
+            ModelVerts *sub = &part->sub;
             BbGeom *geom = part->geom;
             ChrHitShape *shape = chr->parts + i;
             float norm[4], center[4], a[4], b[4];
@@ -786,13 +787,13 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
                 continue;
             if (shape->kind == 1) {
                 HIT_COPY(center, shape->a);
-                matrixVecMulAligned(ob->bones[shape->bone], center);
+                matrixVecMulAligned(ob->mtx[shape->bone], center);
                 ok = hitTestLineSphere(origin, ray, center, shape->radiusSq, hit, norm);
             } else {
                 HIT_COPY(a, shape->a);
                 HIT_COPY(b, shape->b);
-                matrixVecMulAligned(ob->bones[shape->bone], a);
-                matrixVecMulAligned(ob->bones[shape->bone], b);
+                matrixVecMulAligned(ob->mtx[shape->bone], a);
+                matrixVecMulAligned(ob->mtx[shape->bone], b);
                 ok = hitTestLineCylinder(origin, ray, a, b, shape->radiusSq, hit, norm);
             }
             if (!ok)
@@ -889,9 +890,9 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
  * @hazard Parallel edges give a zero plane normal and divide by zero.
  */
 int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *pos, float *normal) {
-    ChrHitOb *ob = prop->ob;
-    int *count = ob->count;
-    __typeof__(prop->chr) chr = prop->chr;
+    ChrInstance *ob = (ChrInstance *)prop->ob;
+    int *count = &ob->model->numparts;
+    CnChr *chr = (CnChr *)prop->door;
     float point[3] = {0, 0, 0}, dir[3] = {0, 1, 0};
     float m[16], origin[4], first[4], second[4], u[4], v[4], w[4], n[4];
     float center[4], delta[4], q[4], near[4], p0[4], d[4];
@@ -925,7 +926,7 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
             register float t asm("$f21");
             register float value asm("$f22");
             HIT_COPY(center, part->a);
-            matrixVecMulAligned(ob->bones[part->bone], center);
+            matrixVecMulAligned(ob->mtx[part->bone], center);
             HIT_SUB(delta, center, origin);
             dist = HIT_DOT(delta, delta);
             if (dist > length + part->radiusSq)
@@ -960,8 +961,8 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
             register float value asm("$f21");
             HIT_COPY(p0, part->a);
             HIT_COPY(delta, part->b);
-            matrixVecMulAligned(ob->bones[part->bone], p0);
-            matrixVecMulAligned(ob->bones[part->bone], delta);
+            matrixVecMulAligned(ob->mtx[part->bone], p0);
+            matrixVecMulAligned(ob->mtx[part->bone], delta);
             if (hitTestDistancePointToLineSegmentSquared(origin, p0, delta, center) > length + part->radiusSq)
                 continue;
             dist = hitTestDistanceLineSegmentToPlane(p0, delta, origin, n, 0, q);
@@ -1047,15 +1048,15 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     if (pad < 0) {
         prop = propNew(model, x, y, z, angle);
     } else {
-        prop = propNew(model, levelpads[pad].x, levelpads[pad].y, levelpads[pad].z, levelpads[pad].angle);
+        prop = propNew(model, levelpads[pad].pos[0], levelpads[pad].pos[1], levelpads[pad].pos[2], levelpads[pad].angle);
     }
     c = &((CnChr *)chrinfo)[chrnum];
-    prop->type = 289;
-    prop->obj->flags |= 0xc000;
+    prop->flags10 = 289;
+    ((ChrInstance *)prop->ob)->flags |= 0xc000;
     c->chrnum = chrnum;
     c->mode = 0;
-    prop->lastTime = prop->unk4c;
-    prop->chr = c;
+    prop->yawMin = prop->yaw;
+    prop->door = (DoorData *)c;
     c->prop = prop;
     c->type = type;
     c->head = head;
@@ -1100,11 +1101,11 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
 #else
     c->name = languages[cur_language][chrs[type].name];
 #endif
-    memset(c->state, 0, 216);
-    c->unkf8 = 0;
-    c->unk1b8 = 0;
-    c->unk14c = 0;
-    c->dropTarget = 0;
+    memset(c->kills, 0, 216);
+    c->score = 0;
+    c->hands[1].prop = 0;
+    c->hands[0].prop = 0;
+    c->bagprop = 0;
     chrRespawn((int *)c);
     c->scale = chrs[type].scale;
     if (bbox) {
@@ -1139,12 +1140,12 @@ struct RespawnObject {
  *     are cleared without resetting the mines' owner.
  */
 void chrRespawn(int *c) {
-    RespawnProp *p = (RespawnProp *)RESP_INT(3020);
+    Prop *p = (Prop *)RESP_INT(3020);
     int i, mode, game;
     struct RespawnObject *obj;
 
-    p->alpha = 1.0f;
-    p->flags = (p->flags | 0x40000031) & 0xcfffffff;
+    p->scale = 1.0f;
+    p->flags10 = (p->flags10 | 0x40000031) & 0xcfffffff;
     RESP_FLOAT(12) = 0;
     RESP_INT(256) = 0;
     RESP_INT(2708) = 1;
@@ -1168,7 +1169,7 @@ void chrRespawn(int *c) {
     RESP_FLOAT(2968) = 0;
     RESP_INT(2716) = 32;
     RESP_INT(2704) = 288;
-    RESP_FLOAT(2972) = p->angle;
+    RESP_FLOAT(2972) = p->yawMin;
     RESP_INT(1688) = 0;
     RESP_INT(2692) = 0;
     RESP_INT(2720) = 0;
@@ -1209,7 +1210,7 @@ void chrRespawn(int *c) {
     RESP_INT(2864) = 0;
     RESP_INT(2904) = 0;
 
-    obj = p->obj;
+    obj = (struct RespawnObject *)p->ob;
     mode = RESP_INT(8);
     for (i = 19; i >= 0; --i) c[1136 + i] = 0;
     RESP_FLOAT(2964) = 0.02f;
@@ -1535,16 +1536,16 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.01c4_01d0.s\"");
  * Assigns the team and colour of a character according to the level and game mode.
  * @behavior Level 25 and modes 6 and 7 force team 5. Modes 1 to 5 use the configured team when
  *     teams are on, else team idx + 1 with a player colour. Other modes change nothing. Writes
- *     chr->team and chr->col.
- * @param chr Character record. Its idx selects the configured team.
+ *     chr->team and chr->colour.
+ * @param chr Character record. Its chrnum selects the configured team.
  */
 void chrSelectTeam(ChrSelect *chr) {
-    int idx = chr->idx;
+    int idx = chr->chrnum;
     int team;
     if (lvlevelnum == 25) {
     t5:
         chr->team = 5;
-        chr->col = (teamdata - 1)[5].col;
+        chr->colour = (teamdata - 1)[5].col;
         return;
     }
     switch (curgameparms[18]) {
@@ -1552,16 +1553,16 @@ void chrSelectTeam(ChrSelect *chr) {
         goto t5;
     case 7:
         chr->team = 5;
-        chr->col = (teamdata - 1)[5].col;
+        chr->colour = (teamdata - 1)[5].col;
         break;
     case 1: case 2: case 3: case 4: case 5:
         if (curgameparms[20] & 1) {
             team = ((unsigned char *)curgameparms)[35 + idx];
             chr->team = team;
-            chr->col = (teamdata - 1)[team].col;
+            chr->colour = (teamdata - 1)[team].col;
         } else {
             chr->team = idx + 1;
-            chr->col = charcolours[idx % 14];
+            chr->colour = charcolours[idx % 14];
         }
         break;
     }
@@ -1612,7 +1613,7 @@ void chrPreload(int chr, int head) {
  * @param chr Character record.
  */
 void chrResetAmmo(u8 *chr) {
-    memset(chr + 620, 0, 60);
+    memset(((CnChr *)chr)->slotAmmo, 0, 60);
 }
 
 /**
@@ -1624,7 +1625,7 @@ void chrResetAmmo(u8 *chr) {
  */
 void chrClearGuns(ChrGunClear *chr) {
     int i;
-    ChrMine **mines;
+    Bullet **mines;
     if (chr->mode == 2 || chr->mode == 3) {
         return;
     }
@@ -1633,26 +1634,26 @@ void chrClearGuns(ChrGunClear *chr) {
         propDrop(chr->bagprop, chr, 0);
         chr->bagprop = 0;
     }
-    if (chr->rightprop != 0) {
-        propDrop(chr->rightprop, chr, &chr->righttype);
-        chr->rightprop = 0;
+    if (chr->hands[1].prop != 0) {
+        propDrop(chr->hands[1].prop, chr, &chr->hands[1].type);
+        chr->hands[1].prop = 0;
     }
-    if (chr->leftprop != 0) {
-        propDrop(chr->leftprop, chr, &chr->lefttype);
-        chr->leftprop = 0;
+    if (chr->hands[0].prop != 0) {
+        propDrop(chr->hands[0].prop, chr, &chr->hands[0].type);
+        chr->hands[0].prop = 0;
     }
     chr->combo = 0;
     chr->clearTimer = 0;
-    chr->righttype = -1;
-    chr->lefttype = -1;
+    chr->hands[1].type = -1;
+    chr->hands[0].type = -1;
     mines = chr->mines;
     for (i = 32; i >= 0; i--) {
-        chr->clip[i] = 0;
+        chr->combos[i] = 0;
     }
-    chr->flags &= ~6U;
+    chr->stateFlags &= ~6U;
     for (i = 0; i < 20; i++) {
         if (mines[i] != 0) {
-            mines[i]->owner = -1;
+            mines[i]->player = -1;
         }
         mines[i] = 0;
     }
@@ -1678,7 +1679,7 @@ int checkInFront(SdProp *p, float *v, float f);
  * @param front 1 when hit from the front.
  */
 void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hit, int front) {
-    SdChr *chr = prop->chr;
+    CnChr *chr = (CnChr *)prop->door;
     int anim;
     unsigned int r;
     float v[3];
@@ -1687,7 +1688,7 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
             setAnim(prop, 471, 0.0f, 1.0f);
             return;
         }
-        if (((SdPad *)levelpads)[chr->curpad].flags & 2) {
+        if (levelpads[chr->curpad].flags & 2) {
             anim = 570;
             r = newrnd() % 3;
             if (r != 0) {
@@ -1730,14 +1731,14 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
                 if (anim == 580) {
                     anim++;
                 }
-                if (prop->animBusy != 0 && (anim == 568 || anim == 579)) {
+                if (prop->handlerFlags != 0 && (anim == 568 || anim == 579)) {
                     anim = newrnd() % 3 + 576;
                 }
             } else {
                 r = newrnd() & 1;
                 anim = !r ? 566 : 567;
             }
-            if (prop->animBusy == 0 && chr->flags == 1 && chr->f2876 > chr->f2860) {
+            if (prop->handlerFlags == 0 && chr->animFlags == 1 && chr->speed > chr->walkSpeed) {
                 if (newrnd() % 5 == 0) {
                     anim = 580;
                 }
@@ -1762,7 +1763,7 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
         }
         return;
     }
-    if (prop->model->skel->mode == 1) {
+    if (((ChrInstance *)prop->ob)->skel->idx == 1) {
         anim += 21;
     }
     if (anim == 599) {
@@ -1782,8 +1783,8 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
  *     teams.
  */
 void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp) {
-    int team = prop->chr->team;
-    int homeTeam = bagprop->flag->homeTeam;
+    int team = ((CnChr *)prop->door)->team;
+    int homeTeam = ((ChrFlag *)bagprop->door)->homeTeam;
     int i;
 
     if (pickedUp == 0) {
@@ -1836,12 +1837,12 @@ int chrCountKills(ChrLossEntry *c) {
     int i;
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
         if (((ChrLossEntry *)chrinfo)[i].team != c->team) {
-            sum += c->losses[i];
+            sum += c->kills[i];
         }
     }
     if (curgameparms[20] & 0x10) {
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            sum -= ((ChrLossEntry *)chrinfo)[i].losses[*(int *)c];
+            sum -= ((ChrLossEntry *)chrinfo)[i].kills[*(int *)c];
         }
     }
     return sum;
@@ -1857,7 +1858,7 @@ int chrCountLosses(int *c) {
     int sum = 0;
     int i;
     for (i = 0; i < total; i++) {
-        sum += ((ChrLossEntry *)chrinfo)[i].losses[*c];
+        sum += ((ChrLossEntry *)chrinfo)[i].kills[*c];
     }
     return sum;
 }
@@ -1874,7 +1875,7 @@ int teamGetScore(int team) {
     int i;
 
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        ChrScoreEntry *entries = (ChrScoreEntry *)chrinfo;
+        CnChr *entries = (CnChr *)chrinfo;
 
         if (entries[i].team == team) {
             switch (curgameparms[18]) {
@@ -1919,7 +1920,7 @@ int chrGetScore(int index) {
     case 5:
     case 6:
     case 7: {
-        const ChrScoreEntry *entry = chrinfo;
+        const CnChr *entry = chrinfo;
         return (entry + index)->score;
     }
     default:

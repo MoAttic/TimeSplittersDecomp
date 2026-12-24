@@ -313,5 +313,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [lvsetup](../src/lv/lvsetup.md)
+- Used By: [player_layout](player_layout.md), [lvsetup](../src/lv/lvsetup.md)
 - Related Blobs: none

@@ -24,7 +24,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [challenge_layout](include/challenge_layout.md): 6 types, 0 functions
 - [cheats_layout](include/cheats_layout.md): 2 types, 0 functions
 - [chr](include/chr.md): 2 types, 0 functions
-- [chr_layout](include/chr_layout.md): 32 types, 0 functions
+- [chr_layout](include/chr_layout.md): 11 types, 0 functions
 - [credits_layout](include/credits_layout.md): 10 types, 0 functions
 - [debugmenu_layout](include/debugmenu_layout.md): 4 types, 0 functions
 - [decal_layout](include/decal_layout.md): 16 types, 0 functions
@@ -90,7 +90,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [pad](include/pad.md): 1 type, 0 functions
 - [pad_layout](include/pad_layout.md): 5 types, 0 functions
 - [particle_layout](include/particle_layout.md): 28 types, 0 functions
-- [player_layout](include/player_layout.md): 54 types, 0 functions
+- [player_layout](include/player_layout.md): 7 types, 0 functions
 - [preload_layout](include/preload_layout.md): 1 type, 0 functions
 - [printf_layout](include/printf_layout.md): 1 type, 0 functions
 - [prop_layout](include/prop_layout.md): 86 types, 0 functions

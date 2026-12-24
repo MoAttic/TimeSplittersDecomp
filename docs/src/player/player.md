@@ -47,7 +47,7 @@ Note: Quirk: the full height is 255 on EU and 223 on the other versions.
 ### playerSetStartGun
 
 ```c
-void playerSetStartGun(PlayerStartGun *p);
+void playerSetStartGun(PlayerRecord *p);
 ```
 
 Arms a player with the starting weapon set of the game, if it defines one.
@@ -76,7 +76,7 @@ Parameters:
 
 - `player`: Player record with a prop and character.
 
-Note: Players beyond numpads are lined up along x at the origin. Level 6 forces z to 4. Levels 101, 102, 104 and 105 use room 0. Builds without VERSION_US_1_1 also reset the hit flash state and minimum eye gap.
+Note: Players beyond numpads are lined up along x at the origin. Level 6 forces z to 4. Levels 101, 102, 104 and 105 use room 0. Builds without VERSION_US_1_1 also reset the death camera scan state.
 
 ### playerPreload
 
@@ -137,7 +137,7 @@ Behavior:
 ### playerClearGuns
 
 ```c
-void playerClearGuns(PlayerPos *player);
+void playerClearGuns(PlayerRecord *p);
 ```
 
 Takes away the guns a player holds in both hands.
@@ -148,7 +148,7 @@ Behavior:
 
 Parameters:
 
-- `player`: Player whose guns are removed. Its prop and character record MUST be set.
+- `p`: Player whose guns are removed. Its prop and character record MUST be set.
 
 ### playerDirtyPosReset
 
@@ -160,7 +160,7 @@ Sends every local player back to a start position.
 
 Behavior:
 
-- Calls playerSetStartPos for each player, then sets its spawned and startPlaced fields to 1.
+- Calls playerSetStartPos for each player, then sets its frameStep and prevFrameStep fields to 1.
 
 ### playerRespawn
 
@@ -312,7 +312,7 @@ Runs the death camera of the current player: lower the eye and keep looking at s
 
 Behavior:
 
-- Eases eye height, places the camera, and turns the view toward the focused character. After a delay, when the focus is self, dead or hidden, picks the visible living character closest to the view direction as the new focus. Writes aim and ipblur.
+- Eases eye height, places the camera, and turns the view toward the focused character. After a delay, when the focus is self, dead or hidden, picks the visible living character closest to the view direction as the new focus. Writes the view direction and ipblur.
 
 Note: The scan delay is 20 (EU), 30 (US 1.1) or 24 timer units and the turn step also differs. Builds without VERSION_US_1_1 spread the scan over eight frames and only turn while the focus is another character.
 
@@ -350,7 +350,7 @@ Debug control for browsing animations on the current player's prop.
 
 Behavior:
 
-- Button but1 steps playanim through 223 to 442, but2 steps the prop's animslot through 0 to 9. Starts playanim if not playing and writes the player's val into the prop x and y.
+- Control mapping word 2 steps playanim through 223 to 442, word 3 steps the prop's timer through 0 to 9. Starts playanim if not playing and writes the player's heading into the prop's yawMin and yawMax.
 
 ### playerselectanim
 

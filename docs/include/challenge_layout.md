@@ -93,5 +93,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [challenge](../src/game/challenge.md)
+- Used By: [player_layout](player_layout.md), [challenge](../src/game/challenge.md)
 - Related Blobs: none
