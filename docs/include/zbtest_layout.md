@@ -90,18 +90,6 @@ Invariants:
 
 - count MUST NOT exceed 10.
 
-### struct GlowTexBuffer
-
-```c
-struct GlowTexBuffer
-```
-
-The current texture buffer as the glow code reaches its texture records.
-
-Behavior:
-
-- Reached through thistexbuf, owned by the texture system; laid out like the start of TexCache.
-
 ## Functions
 
 None.

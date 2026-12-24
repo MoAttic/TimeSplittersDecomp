@@ -428,8 +428,8 @@ void textPrint(int *px, int *py, const char *str, int col)
 #endif
 		if (PRINT_BYTE == '^') {
 			int tex = texnum_text_gfx[*++s - '1'];
-			int w = ((TextTexBuf *)thistexbuf)->entries[tex].w;
-			int h = ((TextTexBuf *)thistexbuf)->entries[tex].h;
+			int w = ((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].width;
+			int h = ((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].height;
 			int top = curfont->height > 12 ? y + 2 : y;
 			if (!(fontflags & 4)) {
 				dlSelectTextureKick(tex);
@@ -636,8 +636,8 @@ void textSize(int *w, int *h, const char *str)
 				break;
 			case '^': {
 				int tex = texnum_text_gfx[(unsigned char)*++s - '1'];
-				x += ((TextTexBuf *)thistexbuf)->entries[tex].w >> shift;
-				bottom = y + extra + ((((TextTexBuf *)thistexbuf)->entries[tex].h >> 1) >> shift);
+				x += ((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].width >> shift;
+				bottom = y + extra + ((((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].height >> 1) >> shift);
 				if (bottom > height)
 					height = bottom;
 				if (x - 1 > width)

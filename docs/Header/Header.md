@@ -186,7 +186,6 @@ Page: [dtoa_layout](../include/dtoa_layout.md)
 
 Page: [em_layout](../include/em_layout.md)
 
-- [em_layout struct EmTex](../include/em_layout.md#struct-emtex): View of a texture record that exposes its format flags byte.
 - [em_layout struct TexSize](../include/em_layout.md#struct-texsize): How textures of one size are packed into GS memory pages.
 - [em_layout struct TexPage](../include/em_layout.md#struct-texpage): Allocation state of one GS memory page inside a texture cache.
 - [em_layout struct TexCache](../include/em_layout.md#struct-texcache): One texture cache: a range of GS pages with the records and draw packets of the textures loaded into it. Hazard: Slot allocation does not check that nextid stays at 0 or above.
@@ -511,7 +510,6 @@ Page: [mcseq_layout](../include/mcseq_layout.md)
 - [mcseq_layout struct MenuItem](../include/mcseq_layout.md#struct-menuitem): A menu item handled as eight words, so that the memory card screens can copy a template and set its label.
 - [mcseq_layout struct McseqWindow](../include/mcseq_layout.md#struct-mcseqwindow): View of the global window used by the memory card screens to size their clip area and boxes.
 - [mcseq_layout struct McseqFrontDef](../include/mcseq_layout.md#struct-mcseqfrontdef): View of the current front end state used to push and pop the memory card page.
-- [mcseq_layout struct McseqPageDef](../include/mcseq_layout.md#struct-mcseqpagedef): Page definition of the memory card screen, laid over the front end's PageDef.
 - [mcseq_layout struct McZoomBox](../include/mcseq_layout.md#struct-mczoombox): View of an animated zoom box as used to lay out the memory card dialog.
 
 ## include/menu_layout.h
@@ -997,9 +995,6 @@ Page: [include/text](../include/text.md)
 
 Page: [text_layout](../include/text_layout.md)
 
-- [text_layout struct TexInfo](../include/text_layout.md#struct-texinfo): View of a preload entry exposing a texture number.
-- [text_layout struct TextTexBufEntry](../include/text_layout.md#struct-texttexbufentry): One 40-byte texture buffer slot, of which the text code reads the dimensions.
-- [text_layout struct TextTexBuf](../include/text_layout.md#struct-texttexbuf): View of the current texture buffer that exposes its slot table.
 - [text_layout struct textFont](../include/text_layout.md#struct-textfont): One font of the text system: glyph table, kerning data, line metrics and texture.
 
 ## include/textbox.h
@@ -1012,8 +1007,6 @@ Page: [include/textbox](../include/textbox.md)
 
 Page: [textbox_layout](../include/textbox_layout.md)
 
-- [textbox_layout struct TextboxFrontState](../include/textbox_layout.md#struct-textboxfrontstate): View of the current front end state exposing its input flags to the on-screen keyboard.
-- [textbox_layout struct EditFont](../include/textbox_layout.md#struct-editfont): View of the current font giving its height for text layout.
 - [textbox_layout struct textboxWindow2](../include/textbox_layout.md#struct-textboxwindow2): View of the global window used to position the on-screen keyboard.
 
 ## include/thread.h
@@ -1079,7 +1072,6 @@ Page: [zbtest_layout](../include/zbtest_layout.md)
 - [zbtest_layout struct Torch](../include/zbtest_layout.md#struct-torch): One queued torch given by two world points.
 - [zbtest_layout struct ImagePacket](../include/zbtest_layout.md#struct-imagepacket): DMA packet that makes the GS send a frame or depth buffer rectangle back to memory. Hazard: The buffer is read by DMA after FlushCache, so it MUST NOT be reused before the transfer ends.
 - [zbtest_layout struct FlareData](../include/zbtest_layout.md#struct-flaredata): Static description of one lens flare type as a chain of up to ten textured sprites.
-- [zbtest_layout struct GlowTexBuffer](../include/zbtest_layout.md#struct-glowtexbuffer): The current texture buffer as the glow code reaches its texture records.
 
 ## include/zoombox_layout.h
 
@@ -1087,4 +1079,3 @@ Page: [zoombox_layout](../include/zoombox_layout.md)
 
 - [zoombox_layout struct Rect](../include/zoombox_layout.md#struct-rect): A screen rectangle given by its two corners.
 - [zoombox_layout struct ZoomboxState](../include/zoombox_layout.md#struct-zoomboxstate): One animated menu frame that grows from its centre to a target rectangle.
-- [zoombox_layout struct ZoomboxTexName](../include/zoombox_layout.md#struct-zoomboxtexname): View of a preloaded texture entry giving its texture number.

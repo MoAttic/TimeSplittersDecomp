@@ -32,18 +32,6 @@ Behavior:
 
 - Four instances in zoomboxes. zoomboxInit starts the growth, zoomboxTick advances it, zoomboxSet places it at once and zoomboxGfx draws it.
 
-### struct ZoomboxTexName
-
-```c
-struct ZoomboxTexName
-```
-
-View of a preloaded texture entry giving its texture number.
-
-Behavior:
-
-- preloadGetTexName returns the entry and zoomboxReset reads tex once.
-
 ## Functions
 
 None.
@@ -52,6 +40,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [preload_layout](preload_layout.md)
 - Used By: [mm_menus_layout](mm_menus_layout.md), [soundtool_layout](soundtool_layout.md), [zoombox](../src/front/zoombox.md)
 - Related Blobs: none

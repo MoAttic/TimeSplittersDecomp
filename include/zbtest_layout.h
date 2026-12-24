@@ -134,14 +134,9 @@ typedef struct {
 } FlareData;
 
 /**
- * The current texture buffer as the glow code reaches its texture records.
- * @behavior Reached through thistexbuf, owned by the texture system; laid out like the start of TexCache.
+ * The current texture buffer, whose texs table of EmImage records gives the size of the glow texture.
+ * @behavior Reached through thistexbuf, owned by the texture system; read only.
  */
-typedef struct {
-    /** Command packet memory of the buffer (TexCache.entries); not accessed through this type. */
-    void *entries;
-    /** Array of 40 byte texture records indexed by texture number. */
-    EmImage *texs;
-} GlowTexBuffer;
+typedef TexCache GlowTexBuffer;
 
 #endif

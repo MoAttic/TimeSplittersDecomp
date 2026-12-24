@@ -4,19 +4,6 @@
 #include "types.h"
 
 /**
- * View of a texture record that exposes its format flags byte.
- * @behavior emGetNextPos and gsBufferWidth cast the int array view of an EmImage to this type.
- */
-typedef struct {
-    /** The image fields before the flags. */
-    u8 pad0[36];
-    /**
-     * EmImage.flags; bit 0 marks a paletted texture, which changes the block footprint and the minimum buffer width.
-     */
-    u8 flags;
-} EmTex;
-
-/**
  * How textures of one size are packed into GS memory pages.
  * @behavior tsizes is a fixed table of 28 sizes that emGetNextPos searches by exact width and height; an unlisted size
  * gets address 0.
@@ -98,8 +85,13 @@ typedef struct {
     u32 *commands;
     /** flags: Bit 0 paletted, bit 1 has mip levels. levels: Number of mip levels uploaded. */
     u8 flags, levels;
-    /** Not used by the loader. */
-    u16 pad;
 } EmImage;
+
+/**
+ * A texture record reached from the int array view of an EmImage, read for its flags.
+ * @behavior emGetNextPos and gsBufferWidth cast to it; flags bit 0 marks a paletted texture, which changes the block
+ * footprint and the minimum buffer width.
+ */
+typedef EmImage EmTex;
 
 #endif

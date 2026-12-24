@@ -46,20 +46,6 @@ Behavior:
 
 Note: The names nextpage_idx and nextpage are exchanged with respect to the offsets of FrontDef.
 
-### struct McseqPageDef
-
-```c
-struct McseqPageDef
-```
-
-Page definition of the memory card screen, laid over the front end's PageDef.
-
-Behavior:
-
-- The single instance mcseq_page is pushed by mcseqLoad and mcseqSave.
-
-Note: The member draw sits where PageDef has init, so it runs before the page boxes are drawn.
-
 ### struct McZoomBox
 
 ```c
@@ -80,6 +66,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [front_layout](front_layout.md)
 - Used By: [mcseq](../src/front/mcseq.md)
 - Related Blobs: none

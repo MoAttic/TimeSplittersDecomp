@@ -1,38 +1,13 @@
 #ifndef TEXT_LAYOUT_H
 #define TEXT_LAYOUT_H
 
-/**
- * View of a preload entry exposing a texture number.
- * @behavior Not used by any code in src; the text code reads the loaded word of Preload directly.
- */
-typedef struct {
-	/** Not accessed. */
-	int hdr[5];
-	/** Not accessed; lies at the offset of the preload entry's loaded word. */
-	int texnum;
-} TexInfo;
+#include "em_layout.h"
 
 /**
- * One 40-byte texture buffer slot, of which the text code reads the dimensions.
- * @behavior Used for inline button icons selected by the ^ control code; owned by the display system.
- */
-typedef struct {
-	/** Width and height of the icon texture in texels. */
-	unsigned short w, h;
-	/** Not accessed; fixes the slot stride. */
-	unsigned int pad[9];
-} TextTexBufEntry;
-
-/**
- * View of the current texture buffer that exposes its slot table.
+ * The current texture buffer, whose texs table of EmImage records gives the size of the inline button icons.
  * @behavior Cast from thistexbuf while text is measured or printed; read only.
  */
-typedef struct {
-	/** Not accessed through this type. */
-	unsigned int pad0;
-	/** Array of texture slots indexed by texture number. */
-	TextTexBufEntry *entries;
-} TextTexBuf;
+typedef TexCache TextTexBuf;
 /**
  * One font of the text system: glyph table, kerning data, line metrics and texture.
  * @behavior The static fonts table holds five. textRestart fills in texnum from the preloaded textures, textSelect

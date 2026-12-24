@@ -1,6 +1,8 @@
 #ifndef MCSEQ_LAYOUT_H
 #define MCSEQ_LAYOUT_H
 
+#include "front_layout.h"
+
 /**
  * A menu item handled as eight words, so that the memory card screens can copy a template and set its label.
  * @behavior mcseq_pageTick copies mi_msg or mi_card into mi_msgs, edits the copy and passes it to stdMenuitemmake.
@@ -50,20 +52,11 @@ typedef struct {
 } McseqFrontDef;
 
 /**
- * Page definition of the memory card screen, laid over the front end's PageDef.
+ * Page definition of the memory card screen.
  * @behavior The single instance mcseq_page is pushed by mcseqLoad and mcseqSave.
- * @note The member draw sits where PageDef has init, so it runs before the page boxes are drawn.
+ * @note mcseq_pageDraw sits in the init member, so it runs before the page boxes are drawn.
  */
-typedef struct {
-	/** Page tick, mcseq_pageTick. */
-	void (*tick)(void *);
-	/** Draw callback, mcseq_pageDraw. */
-	void (*draw)(void *);
-	/** Word at the offset of PageDef firstbox; 0. */
-	int param;
-	/** Word at the offset of PageDef draw; 0. */
-	int unk0c;
-} McseqPageDef;
+typedef PageDef McseqPageDef;
 
 /**
  * View of an animated zoom box as used to lay out the memory card dialog.

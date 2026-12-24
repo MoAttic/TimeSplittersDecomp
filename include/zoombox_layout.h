@@ -1,6 +1,8 @@
 #ifndef ZOOMBOX_LAYOUT_H
 #define ZOOMBOX_LAYOUT_H
 
+#include "preload_layout.h"
+
 /**
  * A screen rectangle given by its two corners.
  * @behavior Passed to zoomboxInit and zoomboxSet, which copy it into the box state.
@@ -27,14 +29,9 @@ typedef struct {
 } ZoomboxState;
 
 /**
- * View of a preloaded texture entry giving its texture number.
- * @behavior preloadGetTexName returns the entry and zoomboxReset reads tex once.
+ * The preload entry of the box texture, whose loaded word is the texture number.
+ * @behavior preloadGetTexName returns the entry and zoomboxReset reads loaded once.
  */
-typedef struct {
-	/** Entry fields before the texture number. */
-	int pad0[5];
-	/** Texture number passed to dlSelectTextureKick. */
-	int tex;
-} ZoomboxTexName;
+typedef Preload ZoomboxTexName;
 
 #endif

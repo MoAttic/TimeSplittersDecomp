@@ -8,30 +8,6 @@ Source: `include/textbox_layout.h`
 
 ## Data
 
-### struct TextboxFrontState
-
-```c
-struct TextboxFrontState
-```
-
-View of the current front end state exposing its input flags to the on-screen keyboard.
-
-Behavior:
-
-- The front pointer is declared with this type for textbox.c; stringeditTick only reads it.
-
-### struct EditFont
-
-```c
-struct EditFont
-```
-
-View of the current font giving its height for text layout.
-
-Behavior:
-
-- Reached through curfont and only read.
-
 ### struct textboxWindow2
 
 ```c
@@ -52,6 +28,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [front_layout](front_layout.md), [text_layout](text_layout.md)
 - Used By: [include/textbox](textbox.md), [src/front/textbox](../src/front/textbox.md)
 - Related Blobs: none

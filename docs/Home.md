@@ -30,7 +30,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [dmatag](include/dmatag.md): 2 types, 0 functions
 - [dp_bit_layout](include/dp_bit_layout.md): 1 type, 0 functions
 - [dtoa_layout](include/dtoa_layout.md): 2 types, 0 functions
-- [em_layout](include/em_layout.md): 5 types, 0 functions
+- [em_layout](include/em_layout.md): 4 types, 0 functions
 - [enemy_layout](include/enemy_layout.md): 21 types, 0 functions
 - [fflush_layout](include/fflush_layout.md): 2 types, 0 functions
 - [findfp_layout](include/findfp_layout.md): 3 types, 0 functions
@@ -64,7 +64,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [lvsetup_layout](include/lvsetup_layout.md): 15 types, 0 functions
 - [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
 - [mcard](include/mcard.md): 2 types, 0 functions
-- [mcseq_layout](include/mcseq_layout.md): 5 types, 0 functions
+- [mcseq_layout](include/mcseq_layout.md): 4 types, 0 functions
 - [menu_layout](include/menu_layout.md): 3 types, 0 functions
 - [menus_layout](include/menus_layout.md): 10 types, 0 functions
 - [misc_layout](include/misc_layout.md): 1 type, 0 functions
@@ -109,9 +109,9 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [stats_layout](include/stats_layout.md): 1 type, 0 functions
 - [texbuf](include/texbuf.md): 2 types, 0 functions
 - [text](include/text.md): 1 type, 0 functions
-- [text_layout](include/text_layout.md): 4 types, 0 functions
+- [text_layout](include/text_layout.md): 1 type, 0 functions
 - [textbox](include/textbox.md): 1 type, 0 functions
-- [textbox_layout](include/textbox_layout.md): 3 types, 0 functions
+- [textbox_layout](include/textbox_layout.md): 1 type, 0 functions
 - [thread](include/thread.md): 1 type, 0 functions
 - [timers_layout](include/timers_layout.md): 1 type, 0 functions
 - [ungetc_layout](include/ungetc_layout.md): 2 types, 0 functions
@@ -120,8 +120,8 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [vsprintf_layout](include/vsprintf_layout.md): 1 type, 0 functions
 - [weather_layout](include/weather_layout.md): 1 type, 0 functions
 - [wsetup_layout](include/wsetup_layout.md): 2 types, 0 functions
-- [zbtest_layout](include/zbtest_layout.md): 7 types, 0 functions
-- [zoombox_layout](include/zoombox_layout.md): 3 types, 0 functions
+- [zbtest_layout](include/zbtest_layout.md): 6 types, 0 functions
+- [zoombox_layout](include/zoombox_layout.md): 2 types, 0 functions
 
 ### src
 

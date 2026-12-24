@@ -8,18 +8,6 @@ Source: `include/em_layout.h`
 
 ## Data
 
-### struct EmTex
-
-```c
-struct EmTex
-```
-
-View of a texture record that exposes its format flags byte.
-
-Behavior:
-
-- emGetNextPos and gsBufferWidth cast the int array view of an EmImage to this type.
-
 ### struct TexSize
 
 ```c
@@ -79,5 +67,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [bg_layout](bg_layout.md), [frontfx_layout](frontfx_layout.md), [hud_layout](hud_layout.md), [ob_layout](ob_layout.md), [zbtest_layout](zbtest_layout.md), [em](../src/em/em.md)
+- Used By: [bg_layout](bg_layout.md), [frontfx_layout](frontfx_layout.md), [hud_layout](hud_layout.md), [ob_layout](ob_layout.md), [text_layout](text_layout.md), [zbtest_layout](zbtest_layout.md), [em](../src/em/em.md)
 - Related Blobs: none
