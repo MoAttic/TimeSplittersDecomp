@@ -195,7 +195,17 @@ __asm__(
 	".include \"asm/data/front/front_mpg.c.0/rodata.0030_0160.s\"\n"
 );
 #else
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0000_0080.s\"");
+char playerDialogTitleFormat[16] __attribute__((section(".rodata"))) = " (%s %d)";
+char playerSignOnFormat[16] __attribute__((section(".rodata"))) = "~%s %d\n`";
+#ifdef VERSION_EU
+char signonPath[48] __attribute__((section(".rodata"))) = "/BESLES-50078-TS1-OPT/BESLES-50078-TS1-OPT";
+#else
+char signonPath[48] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-OPT/BASLUS-20090-TS1-OPT";
+#endif
+char badLoadFormat[16] __attribute__((section(".rodata"))) = "%s\n%s\n%s\n%s";
+char emptyFormat[16] __attribute__((section(".rodata"))) = "%s\n%s\n%s.";
+char duplicateFormat[16] __attribute__((section(".rodata"))) = "%s\n%s %s\n%s";
+extern char deleteUnavailable[16] __attribute__((alias("duplicateFormat")));
 #endif
 
 #ifdef VERSION_US_1_1
@@ -1146,7 +1156,9 @@ int signonLoadTick(int player) {
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.01b0_0350.s\"");
 #else
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.00d0_0120.s\"");
+char signonFullFormat[24] __attribute__((section(".rodata"))) = "%s\n%s\n%s %s.\n%s\n";
+char nameFormat[24] __attribute__((section(".rodata"))) = "%s\n~%s\n%s\n%s %s\n";
+char changedFormat[32] __attribute__((section(".rodata"))) = "%s\n%s %s\n%s\n~%s\n%s %s";
 #endif
 
 /**
@@ -1432,7 +1444,7 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0410_04b0.s\"");
 #undef skipOption
 #undef replacePrompt
 #undef savingTitle
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.01e0_01f0.s\"");
+char deleteMismatch[16] __attribute__((section(".rodata"))) = "%s\n%s %s\n%s\n%s";
 #endif
 
 /**
@@ -1558,7 +1570,8 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.04f0_0640.s\"");
 #undef loadedPrompt
 #undef retryPrompt
 #undef emptySignOnMessage
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0230_0260.s\"");
+const WeaponSetUnlock weaponSetUnlock = {{6, 11, 2, 0}};
+const WeaponColours weaponColours = {{0x00640080, 0x32640080, 0x64640080, 0x64320080, 0x64000080}};
 #endif
 /**
  * Looks up which weapon fills a slot of the chosen weapon set.
@@ -2051,7 +2064,6 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0654_0990.s\"");
 #undef botsRight
 #undef botsModeWarn
 #undef botsWarn
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0274_0280.s\"");
 #endif
 
 /**
@@ -3779,8 +3791,6 @@ __asm__(
 	"\t.p2align 3\n"
 	"\t.popsection\n"
 );
-#else
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.03c8_03d0.s\"");
 #endif
 /**
  * Brings the remembered options of a mode into the menu settings.
@@ -3970,7 +3980,12 @@ start:
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0be8_0d70.s\"");
 #else
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.03e8_0450.s\"");
+#ifdef VERSION_EU
+char mapPath[48] __attribute__((section(".rodata"))) = "/BESLES-50078-TS1-MAP/BESLES-50078-TS1-MAP";
+#else
+char mapPath[48] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-MAP/BASLUS-20090-TS1-MAP";
+#endif
+char badMapVersion[56] __attribute__((section(".rodata"))) = "DEV.MSG : Map file version outdated\n`^2 OK";
 #endif
 /**
  * Keeps the set of switched on cheats consistent.
@@ -4407,7 +4422,7 @@ __asm__(
 	".include \"asm/data/front/front_mpg.c.0/rodata.p1.s\"\n"
 );
 #else
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0494_04b0.s\"");
+const WeaponSetUnlock storyDiffUnlock = {{2, -666, 2, 0}};
 #endif
 /**
  * Saves a new tile set choice into the loaded custom map.
@@ -6055,7 +6070,10 @@ play:
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.1164_13b8.s\"");
 #else
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.04c4_0510.s\"");
+char fullFormat[16] __attribute__((section(".rodata"))) = "%s\n%s\n~%s\n%s\n%s";
+char duplicateNameFormat[16] __attribute__((section(".rodata"))) = "%s\n~%s\n%s\n%s";
+char deleteSlotFormat[24] __attribute__((section(".rodata"))) = "%s\n~%s\n%s\n%s %s\n`%s";
+char deleteLocalFormat[16] __attribute__((section(".rodata"))) = "%s\n~%s\n%s\n`%s";
 #endif
 /**
  * Draws the background and player panes of the sign on page.
@@ -7362,7 +7380,6 @@ void frontmpgStartGame(void) {
     gameDeferedReset(p);
 }
 #undef TICKS_PER_MINUTE
-__asm__(".pushsection .rodata,\"a\",@progbits\n.p2align 4\n.popsection");
 
 void calPropMatrices(FrontAnimOb *ob, float frame);
 
