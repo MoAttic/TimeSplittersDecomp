@@ -607,9 +607,8 @@ mapmaker/mm_objs.c	0	mapmaker/mm_objs.c	.sdata	0x003ae918	0x003ae92c	data
 mapmaker/mm_tiles.c	0	mapmaker/mm_tiles.c	.sdata	0x003ae92c	0x003ae930	data
 mapmaker/mm_draw.c	0	mapmaker/mm_draw.c	.sdata	0x003ae930	0x003ae948	data
 mapmaker/mm_draw.c	0	mapmaker/mm_draw.c	.sdata	0x003ae948	0x003ae9bc	data
-mapmaker/mm_menus.c	0	mapmaker/mm_menus.c	.sdata	0x003ae9bc	0x003ae9d2	data
-mapmaker/mm_dialogs.c	0	mapmaker/mm_dialogs.c	.sdata	0x003ae9d2	0x003ae9e4	data
-mapmaker/mm_dialogs.c	0	mapmaker/mm_dialogs.c	.sdata	0x003ae9e4	0x003aea1c	data
+mapmaker/mm_menus.c	0	mapmaker/mm_menus.c	.sdata	0x003ae9bc	0x003ae9d8	data
+mapmaker/mm_dialogs.c	0	mapmaker/mm_dialogs.c	.sdata	0x003ae9d8	0x003aea1c	data
 mapmaker/mmfile.c	0	mapmaker/mmfile.c	.sdata	0x003aea1c	0x003aea20	data
 bg/bg.c	0	bg/bg.c	.sdata	0x003aea20	0x003aea68	data
 bg/tiles.c	0	bg/tiles.c	.sdata	0x003aea68	0x003aea7c	data

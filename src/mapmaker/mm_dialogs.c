@@ -26,29 +26,6 @@ void mmPopCursorPos(void);
 
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
 /* The cursor and pad icon switches emit jump tables at 0 and 0x90. */
-/*
- * countFmt sits six bytes past the start of the .sdata range the split gives this unit, so these words stay in
- * assembly until the range starts at countFmt.
- */
-__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.s\"");
-#ifdef VERSION_US_2_0
-CursorType mmcursor __attribute__((section(".sdata.p1"))) = 0;
-u8 lighttype __attribute__((section(".sdata.p1"))) = 0;
-u8 lightphase __attribute__((section(".sdata.p1"))) = 0;
-float lighthue __attribute__((section(".sdata.p1"))) = 0;
-float lightsaturation __attribute__((section(".sdata.p1"))) = 0;
-float lightvolume __attribute__((section(".sdata.p1"))) = 0;
-int zoomtileflags __attribute__((section(".sdata.p1"))) = 0;
-void *zoomtileobj __attribute__((section(".sdata.p1"))) = 0;
-int zoomtilenum __attribute__((section(".sdata.p1"))) = 0;
-float zoomtiledist __attribute__((section(".sdata.p1"))) = 0;
-float zoomtileroty __attribute__((section(".sdata.p1"))) = 0;
-float zoomtiletilt __attribute__((section(".sdata.p1"))) = 0;
-int **aimpadinfo __attribute__((section(".sdata.p1"))) = 0;
-int curlightcol __attribute__((section(".sdata.p1"))) = 0;
-void *circleprop __attribute__((section(".sdata.p1"))) = 0;
-#endif
-
 int firsttile __attribute__((section(".sbss"))) = 0;
 int cursorstackpos __attribute__((section(".sbss"))) = 0;
 int zoomtilewcx __attribute__((section(".sbss"))) = 0;
@@ -870,7 +847,7 @@ int makecolourdialog(NtBox *b) {
 #endif
     makebox(b, 54, labelY, 260, 10, 0, 1, drawNeattext);
 #ifdef VERSION_US_1_1
-    b->text = colourBackText;
+    b->text = "^3 Back";
 #else
     b->text = (char *)languages[cur_language][873];
 #endif
@@ -1192,7 +1169,7 @@ int makedialog(ColourPage *page, NtBox *b) {
     b->info = &nt_center;
     b++;
     makebox(b, (unsigned short)window.xc + 80, top + 132, 0, 12, 0, 1, drawNeattext);
-    b->text = DIALOG_TEXT(891, dialogExit);
+    b->text = DIALOG_TEXT(891, "^3 Exit");
     b->info = &nt_center;
     b++;
     switch (editmode) {
@@ -1316,7 +1293,7 @@ char *vafmt(char *, ...);
 #else
 #define MAIN_Y(y) (y)
 #endif
-#define COUNT_LABEL(n) ((n) ? vafmt(countFmt, (n)) : noCount)
+#define COUNT_LABEL(n) ((n) ? vafmt("%d", (n)) : "-")
 #define SUMMARY_TEXT(x,y,s) textOutline(x, y, (char *)(s), menuitem_fgcol, menuitem_bgcol)
 
 /* Keep the EE compiler's argument order for the two offset counts. */
@@ -1363,9 +1340,9 @@ void mapmakermainPageDraw(void *page) {
         int *team;
         char **row;
 #endif
-        textOutline(66, MAIN_Y(50), (char *)ZT_MSG(879, mainStarts), fg, bg);
-        textOutline(198, MAIN_Y(50), (char *)ZT_MSG(880, mainDrops), fg, bg);
-        textOutline(320, MAIN_Y(50), (char *)ZT_MSG(881, mainItems), fg, bg);
+        textOutline(66, MAIN_Y(50), (char *)ZT_MSG(879, "Starts"), fg, bg);
+        textOutline(198, MAIN_Y(50), (char *)ZT_MSG(880, "Bases"), fg, bg);
+        textOutline(320, MAIN_Y(50), (char *)ZT_MSG(881, "Weapons"), fg, bg);
         textSelect(menuitem_normalfont);
 #ifdef VERSION_US_1_1
         {
@@ -1424,11 +1401,11 @@ void mapmakermainPageDraw(void *page) {
             y += 1 + ((fontflags & 1) ? curfont->h >> 1 : curfont->h);
         }
         n = mmItemCount(16) + mmItemCount(17);
-        SUMMARY_TEXT(66, MAIN_Y(145), ZT_MSG(882, mainHealth));
+        SUMMARY_TEXT(66, MAIN_Y(145), ZT_MSG(882, "Health"));
         s = COUNT_LABEL(n);
         SUMMARY_OFFSET_COUNT(s, MAIN_Y(145));
         n = mmItemCount(18) + mmItemCount(19);
-        SUMMARY_TEXT(66, MAIN_Y(159), ZT_MSG(883, mainArmour));
+        SUMMARY_TEXT(66, MAIN_Y(159), ZT_MSG(883, "Armor"));
         s = COUNT_LABEL(n);
         SUMMARY_OFFSET_COUNT(s, MAIN_Y(159));
         n = mmItemCount(14);
@@ -1623,13 +1600,13 @@ void zoomtilePageDraw(void *page) {
     if (front->numpages < 2) {
         button_text[0] = 0;
         if (padactcuritem == 1) {
-            button_text[1] = ZT_MSG(886, zoomtileStrClear);
+            button_text[1] = ZT_MSG(886, "Clear");
         } else {
-            button_text[1] = ZT_MSG(887, zoomtileStrPlace);
+            button_text[1] = ZT_MSG(887, "Place");
         }
-        button_text[2] = ZT_MSG(888, zoomtileStrExit);
+        button_text[2] = ZT_MSG(888, "Exit");
         if (aimpadinfo && objFindItem(zoomtileobj, *aimpadinfo[0], -1)) {
-            button_text[3] = ZT_MSG(889, zoomtileStrCopy);
+            button_text[3] = ZT_MSG(889, "Copy");
         } else {
             button_text[3] = 0;
         }
@@ -1749,3 +1726,20 @@ void mmDialogsReset(void) {
     mmSetLightFromRGB(custompalette[4]);
     cursorstackpos = 0;
 }
+
+/* Editor state in .sdata. These follow the functions so that the string literals come first. */
+CursorType mmcursor = 0;
+u8 lighttype = 0;
+u8 lightphase = 0;
+float lighthue = 0;
+float lightsaturation = 0;
+float lightvolume = 0;
+int zoomtileflags = 0;
+void *zoomtileobj = 0;
+int zoomtilenum = 0;
+float zoomtiledist = 0;
+float zoomtileroty = 0;
+float zoomtiletilt = 0;
+int **aimpadinfo = 0;
+int curlightcol = 0;
+void *circleprop = 0;
