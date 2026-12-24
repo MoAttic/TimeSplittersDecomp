@@ -10,8 +10,20 @@
 void obInstGfx(void *inst, int flag);
 void propAddPreLoad(int type);
 
-__asm__(".include \"asm/data/fx/zbtest.c.0/data.s\"");
-__asm__(".include \"asm/data/fx/zbtest.c.0/rodata.0000_00e0.s\"");
+/** Texture path of flare sprite 7. */
+const char flare7TextureName[] = "host0:textures/misc/flare7.qpm";
+/** Texture path of flare sprite 6. */
+const char flare6TextureName[] = "host0:textures/misc/flare6.qpm";
+/** Texture path of flare sprite 5. */
+const char flare5TextureName[] = "host0:textures/misc/flare5.qpm";
+/** Texture path of flare sprite 4. */
+const char flare4TextureName[] = "host0:textures/misc/flare4.qpm";
+/** Texture path of flare sprite 3. */
+const char flare3TextureName[] = "host0:textures/misc/flare3.qpm";
+/** Texture path of flare sprite 2. */
+const char flare2TextureName[] = "host0:textures/misc/flare2.qpm";
+/** Texture path of flare sprite 1. */
+const char flare1TextureName[] = "host0:textures/misc/flare1.qpm";
 
 #ifdef VERSION_EU
 #define GLOW_SCALE 0.5333333f
@@ -46,14 +58,13 @@ __asm__(".include \"asm/data/fx/zbtest.c.0/bss.s\"");
 #endif
 
 void FlushCache(int);
-void WaitSema(int);
-void sceGsSyncPath(int,int);
+int WaitSema(int);
+int sceGsSyncPath(int,int);
 #define REG32(a) (*(volatile unsigned int *)(a))
 #define REG64(a) (*(volatile GSWord *)(a))
 #define SYNC() __asm__ volatile("sync")
 
 #ifdef VERSION_US_1_1
-
 #define IMAGE_STAGE(value) li4 = (value)
 #else
 #define IMAGE_STAGE(value)
@@ -113,16 +124,8 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 	SYNC();
 	IMAGE_STAGE(4);
 	WaitSema(gsdone_sid);
-#ifdef VERSION_US_1_1
-	{
-		register int status __asm__("$4") = 5;
-		li4 = status;
-	}
-#endif
-	{
-		register volatile unsigned int *fifo __asm__("$3") = (void *)EE_VIF1_STAT;
-		*fifo = 0x800000;
-	}
+	IMAGE_STAGE(5);
+	*(volatile unsigned int *)EE_VIF1_STAT = 0x800000;
 	IMAGE_STAGE(6);
 #ifdef VERSION_US_1_1
 	REG64(0x12001040) = 1;
@@ -153,44 +156,112 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 	IMAGE_STAGE(10);
 	REG64(0x12001040) = 0;
 	SYNC();
-#ifdef VERSION_US_1_1
-	{
-		int status = 11;
-		li4 = status;
-	}
-#endif
-	{
-#ifdef VERSION_US_1_1
-		ImageQuad *src = (ImageQuad *)init_mp3;
-		ImageQuad data = *src;
-		*(volatile ImageQuad *)EE_VIF1_FIFO = data;
-#else
-		register GSWord *src __asm__("$3") = init_mp3;
-		int dst = 0x10005000;
-		__asm__ volatile("lq $2,0(%0)\n\tsq $2,0(%1)" : : "r"(src), "r"(dst) : "$2");
-#endif
-	}
+	IMAGE_STAGE(11);
+	*(volatile ImageQuad *)EE_VIF1_FIFO = *(ImageQuad *)init_mp3;
 	SYNC();
 	IMAGE_STAGE(12);
 	sceGsSyncPath(0,0);
-#ifdef VERSION_US_1_1
-	{
-		register int status __asm__("$3") = 13;
-		li4 = status;
-	}
-#endif
+	IMAGE_STAGE(13);
 }
 #undef IMAGE_STAGE
 #undef REG32
 #undef REG64
 #undef SYNC
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/fx/zbtest.c.0/rodata.01cc_0218.s\"");
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/fx/zbtest.c.0/rodata.01cc_0228.s\"");
-#else
-__asm__(".include \"asm/data/fx/zbtest.c.0/rodata.01cc_01f8.s\"");
+const char torchTextureName[] = "host0:textures/misc/torch.qpm";
 #endif
+
+/**
+ * Texture paths of the seven flare sprites, followed by a null entry.
+ * @behavior zbtestPreload and zbtestResetAfter walk the first seven.
+ */
+const char *flareTexturenames[8] = {
+	flare1TextureName, flare2TextureName, flare3TextureName, flare4TextureName,
+	flare5TextureName, flare6TextureName, flare7TextureName, 0,
+};
+
+/**
+ * The three lens flare types.
+ * @behavior flareGfx picks one by the flare type.
+ */
+FlareData flaredata[3] = {
+	{
+		8,
+		{ -1.5f, -1.2f, -0.7f, -0.4f, -0.2f, 0.4f, 0.6f, 1.0f },
+		{ 0.3f, 0.1f, 0.15f, 0.1f, 0.05f, 0.07f, 0.1f, 0.6f },
+		{ 3, 4, 3, 2, 5, 4, 5, 6 },
+		{
+			{ 0.3f, 1.0f, 0.3f },
+			{ 0.3f, 1.0f, 0.5f },
+			{ 0.5f, 0.5f, 1.0f },
+			{ 0.8f, 0.8f, 1.0f },
+			{ 1.0f, 1.0f, 1.0f },
+			{ 0.5f, 0.75f, 1.0f },
+			{ 0.5f, 0.5f, 1.0f },
+			{ 0.3f, 0.3f, 0.8f },
+		},
+	},
+	{
+		5,
+		{ -0.7f, -0.4f, 0.4f, 0.6f, 1.0f, 1.1f },
+		{ 0.3f, 0.35f, 0.05f, 0.1f, 0.6f, 0.4f },
+		{ 3, 0, 5, 4, 6, 3 },
+		{
+			{ 0.3f, 0.5f, 0.7f },
+			{ 0.5f, 0.5f, 0.8f },
+			{ 0.5f, 0.5f, 1.0f },
+			{ 0.3f, 0.7f, 1.0f },
+			{ 1.0f, 1.0f, 1.0f },
+			{ 0.5f, 0.75f, 1.0f },
+		},
+	},
+	{
+		7,
+		{ -1.5f, -1.2f, -0.7f, -0.4f, -0.2f, 0.4f, 0.6f },
+		{ 0.3f, 0.1f, 0.15f, 0.1f, 0.05f, 0.07f, 0.1f },
+		{ 3, 4, 3, 2, 5, 4, 5 },
+		{
+			{ 0.3f, 1.0f, 0.3f },
+			{ 0.3f, 1.0f, 0.5f },
+			{ 0.5f, 0.5f, 1.0f },
+			{ 0.8f, 0.8f, 1.0f },
+			{ 1.0f, 1.0f, 1.0f },
+			{ 0.5f, 0.75f, 1.0f },
+			{ 0.5f, 0.5f, 1.0f },
+		},
+	},
+};
+
+
+/**
+ * The three rotating sample buffers and one unused entry.
+ * @behavior Allocated by zbtestReset and dropped by zbtestEnd.
+ */
+ZBPoint *zbval[4] = { 0 };
+
+/**
+ * GIF tag quadword that sjeStoreImage sends through the VIF1 FIFO to drain the transfer.
+ */
+GSWord init_mp3[2] = { 0x06000000, 0 };
+
+/**
+ * Glow texture paths, indexed by lvGetGlowTexNum.
+ */
+const char *glowtextures[2] __attribute__((section(".data"))) = { "host0:textures/misc/glow_128.qpm", 0 };
+
+#ifdef VERSION_EU
+/**
+ * Constants of the wind strength calculation, in the order weatherCalcWindAtTime loads them.
+ * @behavior Holds pi, 0.025, 1024 over pi, 0.4, 0.3 and 0.35; on EU they sit at the end of this unit's read only data.
+ */
+const double weatherWindConstants[6] = { 3.141592653589793, 0.025f, 325.949310302734375, 0.4f, 0.3f, 0.35f };
+#endif
+
+/**
+ * Loaded texture numbers of the flare sprites.
+ * @behavior Filled by zbtestResetAfter and read by flareGfx.
+ */
+int flareTextureNum[8] = { 0 };
 
 /**
  * Preloads the textures used by flares and torches.
@@ -199,21 +270,12 @@ __asm__(".include \"asm/data/fx/zbtest.c.0/rodata.01cc_01f8.s\"");
 void zbtestPreload(void)
 {
 	int i;
+	for (i = 0; i < 7; i++) {
+		preloadAddTexName(flareTexturenames[i], 0);
+	}
 #ifdef VERSION_US_1_1
-	const char **texture;
-	texture = flareTexturenames;
-	i = 6;
-	/* Preserve the original allocation of the loop counter. */
-	__asm__("" : : "r"(i));
-	do {
-		preloadAddTexName(*texture++, 0);
-	} while (--i >= 0);
 	preloadAddTexName(torchTextureName, 0);
 	propAddPreLoad(283);
-#else
-	for (i = 6; i >= 0; i--) {
-		preloadAddTexName(flareTexturenames[6 - i], 0);
-	}
 #endif
 }
 
@@ -430,12 +492,15 @@ void zbtestGfx(void)
     for (i = 0; i < numglows; i++) {
         Glow *g = &glows[i];
         if (g->player == *currentplayer) {
-            register float dx __asm__("$f12") = g->size;
-            float dy = dx * GLOW_SCALE;
-            unsigned alpha = g->col & 255;
+            float size, dx, dy;
+            unsigned alpha;
+            size = g->size;
+            dx = size;
+            dy = size * GLOW_SCALE;
+            alpha = g->col & 255;
             dlTextureRectangleFloat(g->x - dx, g->y - dy, g->x + dx, g->y + dy, 0, 0, w << 4, h << 4, g->col);
             if (g->col - alpha != 0x7f7f7f00) {
-                register float half __asm__("$f13") = dy * 0.75f;
+                float half = dy * 0.75f;
                 dx = g->size * 0.75f;
                 dlTextureRectangleFloat(g->x - dx, g->y - half, g->x + dx, g->y + half, 0, 0, w << 4, h << 4,
                                         alpha | 0x7f7f7f00);
@@ -459,6 +524,7 @@ void zbtestGfx(void)
             torchGfx(torch);
     }
 }
+
 
 #ifdef VERSION_US_1_1
 /**
