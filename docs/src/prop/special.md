@@ -18,7 +18,11 @@ None.
 void specialPreload(void);
 ```
 
-Preloads the sixteen water animation textures on the levels that use animated water. Only levels 2, 21 and 24 queue the textures.
+Queues the water animation textures.
+
+Behavior:
+
+- Queues the sixteen watertexnames on levels 2, 21 and 24. Does nothing elsewhere.
 
 ### specialRestart
 
@@ -26,7 +30,11 @@ Preloads the sixteen water animation textures on the levels that use animated wa
 void specialRestart(void);
 ```
 
-Clears the temporary special data slots and the level special count for a level restart.
+Resets the special bookkeeping for a level restart.
+
+Behavior:
+
+- Frees all 50 temporary data slots and sets numspecials to 0.
 
 ### specialReset
 
@@ -34,7 +42,13 @@ Clears the temporary special data slots and the level special count for a level 
 void specialReset(void);
 ```
 
-Allocates the level special data block and zeroes it, then restarts the special bookkeeping. The block holds 25 records of 148 bytes.
+Pointer hazard: The memAlloc result is not checked for null.
+
+Allocates the level special data.
+
+Behavior:
+
+- Allocates and zeroes a 3712 byte block in levelspecials, then calls specialRestart.
 
 ### specialEnd
 
@@ -42,7 +56,11 @@ Allocates the level special data block and zeroes it, then restarts the special 
 void specialEnd(void);
 ```
 
-Drops the level special data pointer at level end unless the level is restarting.
+Drops the level special data at level end.
+
+Behavior:
+
+- Clears levelspecials unless the level is restarting. It does not free the block.
 
 ### specialPropNew
 
@@ -50,20 +68,24 @@ Drops the level special data pointer at level end unless the level is restarting
 SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float angle);
 ```
 
-Creates a special prop and gives it a 148 byte data record, then applies the per id setup for its flags, mode, sounds and damage hook. Props flagged 0x800 take one of 50 temporary slots. Others take the next of 25 level slots.
+Pointer hazard: The propNew result is not checked for null.
+
+Creates a special prop with its data record.
+
+Behavior:
+
+- Flag 0x800 props take one of 50 temporary slots, others one of 25 level slots of 148 bytes. Initializes the record, then sets flags, room, mode, sounds and damage hook by id. Id 276 falls into 277 and 294 into 295.
 
 Parameters:
 
-- `id`: Prop id that picks the special behavior.
-- `arg`: Extra argument stored in the data record.
+- `id`: Prop id that picks the behavior.
+- `arg`: Stored in record word 1.
 - `x`: World x position.
 - `y`: World y position.
 - `z`: World z position.
 - `angle`: Initial angle.
 
-Returns: The new prop, or 0 when no data slot is free.
-
-Note: Quirk: case 276 falls into 277 and case 294 falls into 295 on purpose.
+Returns: The new prop, or 0 when no data slot is free; the prop is deleted in that case.
 
 ### specialPropDelete
 
@@ -71,11 +93,15 @@ Note: Quirk: case 276 falls into 277 and case 294 falls into 295 on purpose.
 void specialPropDelete(SpecialProp *p);
 ```
 
-Releases the temporary data slot of a special prop and deletes the prop.
+Deletes a special prop.
+
+Behavior:
+
+- Frees the temporary data slot when record word 0 is not -1, then calls propDelete.
 
 Parameters:
 
-- `p`: Prop to delete. A null pointer is ignored.
+- `p`: Prop to delete; a null pointer is ignored.
 
 ### vtxlistWaterxyzPre
 
@@ -83,14 +109,18 @@ Parameters:
 void vtxlistWaterxyzPre(int index, SpecialProp *p);
 ```
 
-Prepares the water wave parameters for one water kind and fills the per vertex wave reduction table. The kind comes from the prop id minus 315. The table is memory allocated once and skipped on restart.
+Pointer hazard: The kind is not range checked and the memAlloc result is not checked for null.
+
+Prepares the wave parameters and reduction table of a water prop.
+
+Behavior:
+
+- Loads the wave globals for kind p->id - 315, then fills waterMemory[index] with one damping weight per point. The table is allocated unless the level is restarting.
 
 Parameters:
 
-- `index`: Vertex list to use, 0 for the main vertices and 1 for the alternate ones.
-- `p`: Water prop.
-
-Note: Quirk: pinned registers and inline asm keep the original instruction order.
+- `index`: 0 for the main vertex list, 1 for the alternate one.
+- `p`: Water prop, id 315 to 317.
 
 ### vtxlistWaterxyz
 
@@ -98,15 +128,21 @@ Note: Quirk: pinned registers and inline asm keep the original instruction order
 void vtxlistWaterxyz(const float source[][3], float destination[][3], int count, int mode, SpecialProp *p);
 ```
 
-Writes the animated water surface positions. Each point gets two summed sine waves along x and z, scaled by the stored reduction value.
+Pointer hazard: waterMemory[mode] MUST hold at least count entries.
+
+Writes the animated water surface positions.
+
+Behavior:
+
+- Adds two sine waves along x and z to each rest height, weighted by the reduction table. Copies x and z.
 
 Parameters:
 
 - `source`: Rest positions.
 - `destination`: Output positions.
 - `count`: Number of points.
-- `mode`: Index of the reduction table to read.
-- `p`: Water prop, unused.
+- `mode`: Index of the reduction table.
+- `p`: Ignored.
 
 ### vtxlistWaterst
 
@@ -114,15 +150,17 @@ Parameters:
 void vtxlistWaterst(const float source[][4], float destination[][4], int count);
 ```
 
-Scrolls the water texture coordinates with a small sine wobble and advances the scroll offsets.
+Scrolls the water texture coordinates.
+
+Behavior:
+
+- Writes the scrolled coordinates with a sine wobble, then advances waterOffsets and waterOffsett and wraps them once past -1.
 
 Parameters:
 
-- `source`: Rest texture coordinates.
-- `destination`: Output texture coordinates.
+- `source`: Rest coordinates.
+- `destination`: Output coordinates.
 - `count`: Number of coordinates.
-
-Note: Quirk: the scroll offsets wrap back into the range once they pass -1.
 
 ### waterPropNew
 
@@ -130,7 +168,13 @@ Note: Quirk: the scroll offsets wrap back into the range once they pass -1.
 SpecialProp *waterPropNew(int id, float x, float y, float z, float angle);
 ```
 
-Creates a water prop, picks its room from its id, loads the water animation textures and builds the wave tables.
+Pointer hazard: The propNew and preloadGetTexName results are not checked for null.
+
+Creates a water prop.
+
+Behavior:
+
+- Picks the room by id, resets the scroll, loads the sixteen animation textures and builds both reduction tables.
 
 Parameters:
 
@@ -148,7 +192,11 @@ Returns: The new prop.
 void waterPropTick(SpecialProp *p);
 ```
 
-Animates a water prop. It rewrites every part's positions and texture coordinates and cycles the surface texture every five frames across sixteen textures.
+Animates a water prop.
+
+Behavior:
+
+- Rewrites the positions and coordinates of every part and switches the surface texture every five frames through sixteen textures.
 
 Parameters:
 
@@ -160,7 +208,11 @@ Parameters:
 void streamersPropTick(SpecialProp *p);
 ```
 
-Waves the streamer vertices with three sine terms scaled by each vertex x, offset by a per prop phase.
+Waves the streamer vertices.
+
+Behavior:
+
+- Offsets each vertex of part 0 by three sine terms scaled by its x, phased by record word 1.
 
 Parameters:
 
@@ -172,13 +224,15 @@ Parameters:
 void reflectionsPropTick(SpecialProp *p);
 ```
 
-Wobbles the reflection vertices in x and z with sine terms driven by the frame counter.
+Ripples the reflection surface.
+
+Behavior:
+
+- Offsets x and z of each vertex of part 0 by sine terms of its height and the frame counter. Copies y.
 
 Parameters:
 
 - `p`: Reflection prop.
-
-Note: Quirk: register pinned asm keeps the original instruction schedule.
 
 ### scannerPropTick
 
@@ -186,7 +240,11 @@ Note: Quirk: register pinned asm keeps the original instruction schedule.
 void scannerPropTick(SpecialProp *p);
 ```
 
-Spins the scanner around x and sets mode 2.
+Turns the scanner.
+
+Behavior:
+
+- Sets mode 2 and turns x by 0.5 degrees per frame, wrapping at 360.
 
 Parameters:
 
@@ -198,7 +256,11 @@ Parameters:
 void fanPropTick(SpecialProp *p);
 ```
 
-Spins the fan around y at 5 degrees per frame.
+Spins the fan.
+
+Behavior:
+
+- Turns the y angle by 5 degrees per frame and wraps it once.
 
 Parameters:
 
@@ -210,7 +272,11 @@ Parameters:
 void fanshadowPropTick(SpecialProp *p);
 ```
 
-Spins the fan shadow around y at 5 degrees per frame, matching the fan.
+Spins the fan shadow.
+
+Behavior:
+
+- Turns the y angle by 5 degrees per frame and wraps it once.
 
 Parameters:
 
@@ -222,7 +288,11 @@ Parameters:
 void fanscifiPropTick(SpecialProp *p);
 ```
 
-Spins the sci-fi fan around x in the negative direction at 2.5 degrees per frame.
+Spins the sci-fi fan.
+
+Behavior:
+
+- Turns the x angle by -2.5 degrees per frame and wraps it once.
 
 Parameters:
 
@@ -234,11 +304,15 @@ Parameters:
 void fanChinesePropTick(SpecialProp *p);
 ```
 
-Spins the Chinese level fan around y in the negative direction at 7 degrees per frame.
+Spins the Chinese level fan.
+
+Behavior:
+
+- Turns the y angle by -7 degrees per frame and wraps it once.
 
 Parameters:
 
-- `p`: Fan prop.
+- `p`: Chinese level fan prop.
 
 ### mallfan1PropTick
 
@@ -246,11 +320,15 @@ Parameters:
 void mallfan1PropTick(SpecialProp *p);
 ```
 
-Spins the first mall fan around z in the negative direction at 4 degrees per frame.
+Spins the first mall fan.
+
+Behavior:
+
+- Turns the z angle by -4 degrees per frame and wraps it once.
 
 Parameters:
 
-- `p`: Mall fan prop.
+- `p`: First mall fan prop.
 
 ### mallfan2PropTick
 
@@ -258,11 +336,15 @@ Parameters:
 void mallfan2PropTick(SpecialProp *p);
 ```
 
-Spins the second mall fan around z in the negative direction at 10 degrees per frame.
+Spins the second mall fan.
+
+Behavior:
+
+- Turns the z angle by -10 degrees per frame and wraps it once.
 
 Parameters:
 
-- `p`: Mall fan prop.
+- `p`: Second mall fan prop.
 
 ### calculateClockTime
 
@@ -270,7 +352,11 @@ Parameters:
 void calculateClockTime(void);
 ```
 
-Reads the wall clock and stores hours, minutes and seconds along with the hand angles in radians.
+Reads the clock into the hand globals.
+
+Behavior:
+
+- Stores hours, minutes and seconds and their hand angles in radians.
 
 ### clockPropTick
 
@@ -278,7 +364,11 @@ Reads the wall clock and stores hours, minutes and seconds along with the hand a
 void clockPropTick(SpecialProp *p);
 ```
 
-Updates the clock hand matrices from the current time and plays the chime once at the top of each hour.
+Turns the clock hands.
+
+Behavior:
+
+- Refreshes the time, rotates the three hand matrices around x and plays the chime once at the top of each hour.
 
 Parameters:
 
@@ -290,7 +380,11 @@ Parameters:
 static void mallclockPropTick(SpecialProp *p);
 ```
 
-Updates the mall clock hand matrices from the current time and ticks a sound each new second.
+Turns the mall clock hands.
+
+Behavior:
+
+- Refreshes the time, rotates the three hand matrices around z and plays a tick on each new second.
 
 Parameters:
 
@@ -302,17 +396,19 @@ Parameters:
 float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, SwingVector *angle);
 ```
 
-Turns a hit direction into a swing push factor. It rotates the direction by the prop angles and measures the angle to an axis.
+Converts a hit direction into a swing push factor.
+
+Behavior:
+
+- Rotates the normalized direction by the angles and grades its angle to the axis.
 
 Parameters:
 
-- `direction`: Hit direction vector.
+- `direction`: Hit direction; MUST NOT be zero.
 - `axis`: Swing axis to compare against.
-- `angle`: Prop rotation in degrees.
+- `angle`: Rotation in degrees.
 
 Returns: A factor from -1 to 1.
-
-Note: Quirk: the sqrt.s macro emits the R5900 encoding.
 
 ### pubsignDamage
 
@@ -320,16 +416,20 @@ Note: Quirk: the sqrt.s macro emits the R5900 encoding.
 void pubsignDamage(SpecialProp *p, float damage, void *source, const float *pos, int hitPart, int hitType, const float *direction);
 ```
 
-Pushes the pub sign swing when it is hit and plays a hit sound.
+Handles a hit on the pub sign.
+
+Behavior:
+
+- Adds damage times 24 times the direction factor to the swing speed and plays sound 34.
 
 Parameters:
 
-- `p`: Sign prop.
+- `p`: Prop that was hit.
 - `damage`: Damage dealt.
-- `source`: Attacker, unused.
-- `pos`: Hit position, unused.
-- `hitPart`: Hit part, unused.
-- `hitType`: Hit type, unused.
+- `source`: Ignored.
+- `pos`: Ignored.
+- `hitPart`: Ignored.
+- `hitType`: Ignored.
 - `direction`: Hit direction.
 
 ### boatsignDamage
@@ -338,16 +438,20 @@ Parameters:
 void boatsignDamage(SpecialProp *p, float damage, void *source, const float *pos, int hitPart, int hitType, const float *direction);
 ```
 
-Pushes the boat sign swing when it is hit.
+Handles a hit on the boat sign.
+
+Behavior:
+
+- Adds damage times 18 times the direction factor to the swing speed.
 
 Parameters:
 
-- `p`: Sign prop.
+- `p`: Prop that was hit.
 - `damage`: Damage dealt.
-- `source`: Attacker, unused.
-- `pos`: Hit position, unused.
-- `hitPart`: Hit part, unused.
-- `hitType`: Hit type, unused.
+- `source`: Ignored.
+- `pos`: Ignored.
+- `hitPart`: Ignored.
+- `hitType`: Ignored.
 - `direction`: Hit direction.
 
 ### gongDamage
@@ -356,16 +460,20 @@ Parameters:
 void gongDamage(SpecialProp *p, float damage, void *source, const float *pos, int hitPart, int hitType, const float *direction);
 ```
 
-Pushes the gong swing when it is hit and plays the gong sound.
+Handles a hit on the gong.
+
+Behavior:
+
+- Adds damage times 9 times the direction factor to the swing speed and plays sound 14.
 
 Parameters:
 
-- `p`: Gong prop.
+- `p`: Prop that was hit.
 - `damage`: Damage dealt.
-- `source`: Attacker, unused.
-- `pos`: Hit position, unused.
-- `hitPart`: Hit part, unused.
-- `hitType`: Hit type, unused.
+- `source`: Ignored.
+- `pos`: Ignored.
+- `hitPart`: Ignored.
+- `hitType`: Ignored.
 - `direction`: Hit direction.
 
 ### bannerDamage
@@ -374,16 +482,20 @@ Parameters:
 void bannerDamage(SpecialProp *p, float damage, void *source, const float *pos, int hitPart, int hitType, const float *direction);
 ```
 
-Pushes the banner swing when it is hit. The push reverses when the banner faces the other way.
+Handles a hit on the banner.
+
+Behavior:
+
+- Adds damage times 18 times the direction factor to the swing speed, negated when p->ry is at least 180.
 
 Parameters:
 
-- `p`: Banner prop.
+- `p`: Prop that was hit.
 - `damage`: Damage dealt.
-- `source`: Attacker, unused.
-- `pos`: Hit position, unused.
-- `hitPart`: Hit part, unused.
-- `hitType`: Hit type, unused.
+- `source`: Ignored.
+- `pos`: Ignored.
+- `hitPart`: Ignored.
+- `hitType`: Ignored.
 - `direction`: Hit direction.
 
 ### lanternDamage
@@ -392,16 +504,20 @@ Parameters:
 void lanternDamage(SpecialProp *p, float damage, void *source, const float *pos, int hitPart, int hitType, const float *direction);
 ```
 
-Pushes the lantern swing on both axes when it is hit.
+Handles a hit on the lantern.
+
+Behavior:
+
+- Adds damage times 18 times the direction factor to the swing speed of both axes.
 
 Parameters:
 
-- `p`: Lantern prop.
+- `p`: Prop that was hit.
 - `damage`: Damage dealt.
-- `source`: Attacker, unused.
-- `pos`: Hit position, unused.
-- `hitPart`: Hit part, unused.
-- `hitType`: Hit type, unused.
+- `source`: Ignored.
+- `pos`: Ignored.
+- `hitPart`: Ignored.
+- `hitType`: Ignored.
 - `direction`: Hit direction.
 
 ### chandelierDamage
@@ -410,19 +526,21 @@ Parameters:
 void chandelierDamage(SpecialProp *p, float damage, void *source, const float *pos, int hitPart, int hitType, const float *direction);
 ```
 
-Pushes the chandelier swing on both axes when it is hit.
+Handles a hit on the chandelier.
+
+Behavior:
+
+- Adds damage times a scale times the direction factor to both axes. The scale is 24 on US 1.10 and 10 elsewhere.
 
 Parameters:
 
-- `p`: Chandelier prop.
+- `p`: Prop that was hit.
 - `damage`: Damage dealt.
-- `source`: Attacker, unused.
-- `pos`: Hit position, unused.
-- `hitPart`: Hit part, unused.
-- `hitType`: Hit type, unused.
+- `source`: Ignored.
+- `pos`: Ignored.
+- `hitPart`: Ignored.
+- `hitType`: Ignored.
 - `direction`: Hit direction.
-
-Note: Quirk: the push scale is 24 on US 1.1 and 10 on the other versions.
 
 ### pubsignPropTick
 
@@ -430,7 +548,11 @@ Note: Quirk: the push scale is 24 on US 1.1 and 10 on the other versions.
 void pubsignPropTick(SpecialProp *p);
 ```
 
-Swings the pub sign. It adds wind on versions after US 1.1, steps the swing once per frame and rotates the sign.
+Swings the pub sign.
+
+Behavior:
+
+- Adds wind except on US 1.10, steps the swing once per frame and rotates the sign.
 
 Parameters:
 
@@ -442,7 +564,11 @@ Parameters:
 void boatsignPropTick(SpecialProp *p);
 ```
 
-Swings the boat sign with its damping and rotates it around x.
+Swings the boat sign.
+
+Behavior:
+
+- Steps the swing once per frame and rotates the sign around x.
 
 Parameters:
 
@@ -454,7 +580,11 @@ Parameters:
 void gongPropTick(SpecialProp *p);
 ```
 
-Swings the gong with its damping and rotates it around x.
+Swings the gong.
+
+Behavior:
+
+- Steps the swing once per frame and rotates the gong around x.
 
 Parameters:
 
@@ -466,13 +596,15 @@ Parameters:
 void bannerPropTick(SpecialProp *p);
 ```
 
-Swings the banner under wind and rotates it. Wind pushes the other way when the banner faces back.
+Swings the banner under wind.
+
+Behavior:
+
+- Adds wind, reversed when p->ry is at least 180, steps the swing and rotates the banner. US 1.10 uses a stiffer, windier swing.
 
 Parameters:
 
 - `p`: Banner prop.
-
-Note: Quirk: stiffness is 3 on US 1.1 and 2 on other versions.
 
 ### lanternPropTick
 
@@ -480,7 +612,11 @@ Note: Quirk: stiffness is 3 on US 1.1 and 2 on other versions.
 void lanternPropTick(SpecialProp *p);
 ```
 
-Swings the lantern on two axes under wind and applies the angles to its matrix.
+Swings the lantern under wind.
+
+Behavior:
+
+- Adds wind, steps both swing axes and rebuilds the matrix.
 
 Parameters:
 
@@ -492,7 +628,11 @@ Parameters:
 void chandelierPropTick(SpecialProp *p);
 ```
 
-Swings the chandelier on two axes under wind and applies the angles to its matrix.
+Swings the chandelier under wind.
+
+Behavior:
+
+- Adds wind, steps both swing axes and rebuilds the matrix.
 
 Parameters:
 
@@ -504,17 +644,19 @@ Parameters:
 void swingProp(SpecialProp *p, int part, float stiffness, float damping, float limit);
 ```
 
-Advances one pendulum step on one axis. It clamps the velocity, adds a restoring force by angle quadrant, wraps the angle and enforces the swing limit.
+Advances one pendulum step on one axis.
+
+Behavior:
+
+- Clamps the speed to 90, applies damping and a restoring force by quadrant, wraps the angle and enforces the limit.
 
 Parameters:
 
 - `p`: Prop with swing data.
 - `part`: Axis index in the swing data.
 - `stiffness`: Restoring force scale.
-- `damping`: Velocity scale per step.
-- `limit`: Largest swing angle in degrees. Zero means no limit.
-
-Note: Quirk: a local mtc1 macro avoids the delay after a zero move.
+- `damping`: Speed scale per step.
+- `limit`: Largest swing angle in degrees; 0 means no limit.
 
 ### polePropTick
 
@@ -522,7 +664,11 @@ Note: Quirk: a local mtc1 macro avoids the delay after a zero move.
 void polePropTick(SpecialProp *p);
 ```
 
-Spins the pole around y at 1.5 degrees per frame.
+Spins the pole.
+
+Behavior:
+
+- Turns the y angle by 1.5 degrees per frame and wraps it once.
 
 Parameters:
 
@@ -534,13 +680,17 @@ Parameters:
 void electricityPropTick(SpecialProp *p);
 ```
 
-Animates the electric arcs. Active arcs get a jittered surface and scrolling texture. Arcs time out at random and new ones start so about four stay on, with a random zap sound.
+Original bug: Part 0 tests electricityOn[-1], one entry before the array.
+
+Animates the electric arcs.
+
+Behavior:
+
+- Jitters and scrolls the active arcs, ends them at random and starts new ones so that four are on, each with a zap sound.
 
 Parameters:
 
 - `p`: Electricity prop.
-
-Note: Quirk: the lifetime step is 1/50 s on EU and 1/60 s elsewhere. A local madd macro supplies the R5900 form.
 
 ### outerwheelsPropTick
 
@@ -548,7 +698,11 @@ Note: Quirk: the lifetime step is 1/50 s on EU and 1/60 s elsewhere. A local mad
 void outerwheelsPropTick(SpecialProp *p);
 ```
 
-Bobs the outer wheel up and down on a sine wave.
+Bobs the outer wheel.
+
+Behavior:
+
+- Sets y on a sine of the frame counter around the base height plus 0.16.
 
 Parameters:
 
@@ -560,7 +714,11 @@ Parameters:
 void innerwheelsPropTick(SpecialProp *p);
 ```
 
-Bobs the inner wheel on a sine wave with the phase set by its height and the direction set by the height sign.
+Bobs an inner wheel.
+
+Behavior:
+
+- Sets y on a sine phased by the base height; a negative base height reverses the direction.
 
 Parameters:
 
@@ -572,7 +730,11 @@ Parameters:
 void spaceship1PropTick(SpecialProp *p);
 ```
 
-Moves the first spaceship on slow sine paths, rolls it and scrolls its texture. The roll scale is picked at random when the roll swings through zero.
+Moves the first spaceship.
+
+Behavior:
+
+- Follows sine paths, rolls, and scrolls a texture. A new random motion scale is drawn when the roll crosses zero downwards.
 
 Parameters:
 
@@ -584,7 +746,11 @@ Parameters:
 void spaceship2PropTick(SpecialProp *p);
 ```
 
-Moves the second spaceship on three slow sine paths.
+Moves the second spaceship.
+
+Behavior:
+
+- Sets x, y and z on three sine paths around the base position.
 
 Parameters:
 
@@ -596,7 +762,11 @@ Parameters:
 void spaceship3PropTick(SpecialProp *p);
 ```
 
-Bobs the third spaceship up and down on a sine wave.
+Bobs the third spaceship.
+
+Behavior:
+
+- Sets y on a sine of the frame counter.
 
 Parameters:
 
@@ -608,7 +778,11 @@ Parameters:
 void bigshipPropTick(SpecialProp *p);
 ```
 
-Bobs the big ship up and down on a sine wave.
+Bobs the big ship.
+
+Behavior:
+
+- Sets y on a slow sine of the frame counter.
 
 Parameters:
 
@@ -620,13 +794,15 @@ Parameters:
 void greenthingPropTick(SpecialProp *p);
 ```
 
-Ripples the green thing vertices outward from its center with a radial sine wave.
+Ripples the green thing outward.
+
+Behavior:
+
+- Lowers or raises each vertex of part 0 by a radial sine wave that fades out at radius 2.6 and reverses beyond it.
 
 Parameters:
 
 - `p`: Green thing prop.
-
-Note: Quirk: heavy register pinning and a custom sqrt.s encoding keep the original code.
 
 ### waterfallPropTick
 
@@ -634,14 +810,18 @@ Note: Quirk: heavy register pinning and a custom sqrt.s encoding keep the origin
 void waterfallPropTick(SpecialProp *p, int mode);
 ```
 
-Scrolls the waterfall texture vertically. The scroll wraps at 1.
+Pointer hazard: On US 1.10 any other mode leaves the speed uninitialized.
+
+Scrolls a waterfall texture.
+
+Behavior:
+
+- Writes the coordinates with the current scroll added, then advances the scroll and wraps it at 1.
 
 Parameters:
 
 - `p`: Waterfall prop.
 - `mode`: 0 for the fast scroll, 1 for the slow scroll.
-
-Note: Quirk: the US 1.1 build keeps a goto layout for the original register use.
 
 ### hologramPropTick
 
@@ -649,7 +829,13 @@ Note: Quirk: the US 1.1 build keeps a goto layout for the original register use.
 void hologramPropTick(SpecialProp *p);
 ```
 
-Fades the hologram in when a live character is within 8 units and out otherwise, writes the alpha into the vertex colors and spins the prop.
+Original bug: Every part writes the color chunk of part 0.
+
+Fades and spins the hologram.
+
+Behavior:
+
+- Fades in while a live character is within 8 units and out otherwise, writes the alpha into the vertex colors and spins the prop.
 
 Parameters:
 
@@ -661,7 +847,13 @@ Parameters:
 void laserPropTick(SpecialProp *p);
 ```
 
-Applies the shared hologram alpha to the laser colors, sweeps its angle and pulses its scale.
+Original bug: Every part writes the color chunk of part 0.
+
+Animates the laser.
+
+Behavior:
+
+- Writes the hologram alpha into the vertex colors, sweeps x and pulses the y scale.
 
 Parameters:
 
@@ -673,13 +865,15 @@ Parameters:
 void liftPropTick(SpecialProp *p);
 ```
 
-Runs the lift. Once a player stands near, it eases between the base and target positions with a cosine curve and holds at each end.
+Runs the lift.
+
+Behavior:
+
+- A player within 1 unit starts it. It then cycles with cosine easing: 4 s to the target, 3 s held there, 4 s back and 3 s held at the base.
 
 Parameters:
 
 - `p`: Lift prop.
-
-Note: Quirk: the time step is 1/50 s on EU and 1/60 s elsewhere.
 
 ### planetspawnPropTick
 
@@ -687,7 +881,11 @@ Note: Quirk: the time step is 1/50 s on EU and 1/60 s elsewhere.
 void planetspawnPropTick(SpecialProp *p);
 ```
 
-Colors the planet vertices with a gradient from the spawn data and sets its vertical scale.
+Colors and scales the planet spawn.
+
+Behavior:
+
+- Writes a color gradient by vertex height from the spawn data and sets the y scale.
 
 Parameters:
 
@@ -699,11 +897,15 @@ Parameters:
 void planetspawn2PropTick(SpecialProp *p);
 ```
 
-Does nothing. The second planet spawn needs no per frame work.
+Handles the second planet spawn.
+
+Behavior:
+
+- Does nothing.
 
 Parameters:
 
-- `p`: Planet spawn prop, unused.
+- `p`: Ignored.
 
 ### rotatespawnPropTick
 
@@ -711,7 +913,11 @@ Parameters:
 void rotatespawnPropTick(SpecialProp *p);
 ```
 
-Scales every part from the spawn data and spins the prop on x and y.
+Animates the rotating spawn.
+
+Behavior:
+
+- Scales every part by the spawn size and turns x and y by 8 degrees per frame.
 
 Parameters:
 
@@ -723,7 +929,11 @@ Parameters:
 void blastspawnPropTick(SpecialProp *p);
 ```
 
-Spins the blast spawn on y and scales every part from the spawn data.
+Animates the blast spawn.
+
+Behavior:
+
+- Turns y by 10 degrees per frame and scales every part from the spawn data.
 
 Parameters:
 
@@ -735,7 +945,11 @@ Parameters:
 void ringspawnPropTick(SpecialProp *p);
 ```
 
-Scales every ring part with a fixed width and spawn height and spins the ring on y.
+Animates the ring spawn.
+
+Behavior:
+
+- Scales every part with width 0.9 and the spawn height and turns y by 6 degrees per frame.
 
 Parameters:
 
@@ -747,7 +961,11 @@ Parameters:
 void splitterdomePropTick(SpecialProp *p);
 ```
 
-Scales the dome parts by the spawn height and turns the dome slowly on y.
+Animates the splitter dome.
+
+Behavior:
+
+- Scales every part by the spawn height and turns y by -2 degrees per frame.
 
 Parameters:
 
@@ -759,7 +977,11 @@ Parameters:
 void tombtorchPropTick(SpecialProp *p);
 ```
 
-Scrolls the torch flame texture, wraps the scroll back into range and turns the torch.
+Animates the tomb torch.
+
+Behavior:
+
+- Scrolls the flame coordinates of part 1, wraps the scroll below 0 and turns y by 0.5 degrees per call.
 
 Parameters:
 
@@ -771,7 +993,11 @@ Parameters:
 void specialPropTick(SpecialProp *p);
 ```
 
-Dispatches the per frame update of a special prop by its id.
+Runs one frame of a special prop.
+
+Behavior:
+
+- Dispatches to the tick of its id. Ids without a tick do nothing.
 
 Parameters:
 
