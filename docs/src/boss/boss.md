@@ -14,7 +14,11 @@ Source: `src/boss/boss.c`
 struct BossSemaParam
 ```
 
-No docblock yet.
+Creation parameters of a kernel semaphore.
+
+Behavior:
+
+- Passed to CreateSema by bossMake, which sets only the initial and maximum counts.
 
 ### struct BossChcr
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct BossChcr
 ```
 
-No docblock yet.
+Bit fields of the control register of an EE DMA channel.
+
+Behavior:
+
+- Overlays the register at the start of a channel block; bossMake sets tte on the VIF1 channel.
 
 ### struct BossThread
 
@@ -30,7 +38,11 @@ No docblock yet.
 struct BossThread
 ```
 
-No docblock yet.
+Creation parameters of a kernel thread.
+
+Behavior:
+
+- Filled in by the boot code for the CPU and GS threads and passed to CreateThread.
 
 ### struct GsPacket
 
@@ -38,7 +50,11 @@ No docblock yet.
 struct GsPacket
 ```
 
-No docblock yet.
+Builder state of a GIF packet for the SDK sceGifPk functions.
+
+Behavior:
+
+- Holds four words that sceGifPkInit and the later calls maintain while the screen clear packet is built.
 
 ## Functions
 

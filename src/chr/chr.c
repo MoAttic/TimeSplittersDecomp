@@ -149,19 +149,38 @@ void chrAddFloorMoveToPos(int index, float *pos, float *yaw) {
 }
 
 
+/**
+ * One vertex run of the geometry of a character part.
+ * @behavior The bounds code reads runs in order until end is negative, taking count vertices from index start.
+ */
 typedef struct {
+    /** Not read here. */
     int pad0, stripIndex, pad8;
+    /** Index of the first vertex of the run. */
     int start;
+    /** Number of vertices in the run. */
     int count;
+    /** Negative on the entry that ends the list. */
     int end;
 } BbGeom;
 
+/**
+ * Header of a character model as the bone bounds code reads it.
+ * @behavior The part records sit directly below this header in memory, numparts of them at 80 bytes each.
+ */
 typedef struct {
+    /** Number of parts in the model. */
     int numparts;
 } BbModel;
 
+/**
+ * A posed character: its model and the matrix of each bone.
+ * @behavior Read only by findBestBonePos.
+ */
 typedef struct {
+    /** Model header of the character. */
     BbModel *model;
+    /** Bone matrices, indexed by the matrix index of a part. */
     float (*mtx)[16];
 } BbOb;
 
@@ -295,10 +314,18 @@ void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float
 }
 
 
+/**
+ * One vertex run of the geometry of a character part.
+ * @behavior The bounds code reads runs in order until end is negative, taking count vertices from index start.
+ */
 typedef struct {
+    /** Not read here. */
     int pad0, stripIndex, pad8;
+    /** Index of the first vertex of the run. */
     int start;
+    /** Number of vertices in the run. */
     int count;
+    /** Negative on the entry that ends the list. */
     int end;
 } FpGeom;
 
@@ -1093,7 +1120,14 @@ int closestpad(float *, float);
 #define RESP_INT(off) c[(off) / 4]
 #define RESP_FLOAT(off) ((float *)c)[(off) / 4]
 
-struct RespawnObject { int words[48]; };
+/**
+ * The object record of a prop, seen as words.
+ * @behavior chrRespawn zeroes chosen words of it when a character comes back.
+ */
+struct RespawnObject {
+    /** The record; only the cleared indices are used here. */
+    int words[48];
+};
 
 /**
  * Returns a character record to its freshly spawned state.
@@ -1532,8 +1566,14 @@ void chrSelectTeam(ChrSelect *chr) {
         break;
     }
 }
+/**
+ * The sound ids a character definition lists.
+ * @behavior chrPreload queues each list up to its first zero entry.
+ */
 typedef struct {
+    /** First sound list, zero terminated. */
     short a[18];
+    /** Second sound list, zero terminated. */
     short b[6];
 } CpSounds;
 

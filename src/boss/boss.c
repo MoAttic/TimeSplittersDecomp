@@ -245,12 +245,22 @@ void sjeGsSetHalfOffset(int buf, int dy) {
 void sjeGsSwapDBuff(int buf) {
     sceGsSwapDBuff(db, buf);
 }
+/**
+ * Creation parameters of a kernel semaphore.
+ * @behavior Passed to CreateSema by bossMake, which sets only the initial and maximum counts.
+ */
 typedef struct {
+    /** Count at the moment of the query. */
     int currentCount;
+    /** Highest count the semaphore can reach. */
     int maxCount;
+    /** Count the semaphore starts with. */
     int initCount;
+    /** Number of threads waiting on it. */
     int numWaitThreads;
+    /** Kernel attribute bits. */
     unsigned int attr;
+    /** Caller defined option word. */
     unsigned int option;
 } BossSemaParam;
 
@@ -283,12 +293,22 @@ int AddIntcHandler(int cause, int (*handler)(void), int next);
 int vblIntHandler(void);
 int gsIntHandler(void);
 
+/**
+ * Bit fields of the control register of an EE DMA channel.
+ * @behavior Overlays the register at the start of a channel block; bossMake sets tte on the VIF1 channel.
+ */
 typedef struct {
+    /** Transfer direction. */
     unsigned int dir : 1;
+    /** Reserved bit. */
     unsigned int pad1 : 1;
+    /** Transfer mode: normal, chain or interleave. */
     unsigned int mod : 2;
+    /** Address stack pointer depth. */
     unsigned int asp : 2;
+    /** Set to transfer the DMA tag itself along with the data. */
     unsigned int tte : 1;
+    /** Remaining control bits, not accessed here. */
     unsigned int rest : 25;
 } BossChcr;
 /**
@@ -1107,18 +1127,34 @@ void checkstring(const char *s) {
     }
 }
 #endif
+/**
+ * Creation parameters of a kernel thread.
+ * @behavior Filled in by the boot code for the CPU and GS threads and passed to CreateThread.
+ */
 typedef struct {
+    /** Thread state reported by the kernel. */
     int status;
+    /** Function the thread runs. */
     void (*entry)(void);
+    /** Lowest address of the stack. */
     unsigned int *stack;
+    /** Stack size in bytes. */
     int size;
+    /** Global pointer value of the thread. */
     void *gpReg;
+    /** Priority at creation; lower runs first. */
     int priority;
+    /** Priority while running. */
     int currentPriority;
+    /** Kernel attribute bits. */
     unsigned int attr;
+    /** Caller defined option word. */
     unsigned int option;
+    /** Kind of object the thread waits on. */
     int waitType;
+    /** Id of the object the thread waits on. */
     int waitId;
+    /** Pending wakeup requests. */
     int wakeupCount;
 } BossThread;
 
@@ -1257,7 +1293,12 @@ int main(int argc, char **argv) {
 }
 __asm__(".purgem la");
 
+/**
+ * Builder state of a GIF packet for the SDK sceGifPk functions.
+ * @behavior Holds four words that sceGifPkInit and the later calls maintain while the screen clear packet is built.
+ */
 typedef struct {
+    /** Words owned by the SDK packet builder. */
     unsigned int words[4];
 } GsPacket;
 

@@ -14,7 +14,11 @@ Source: `src/anim/anim.c`
 struct AnimKeyEntry
 ```
 
-No docblock yet.
+The head of a loaded animation as the sampling and keyframe code reads it.
+
+Behavior:
+
+- Overlays an entry of pAnimations after loadAnimation has turned its offsets into pointers. Read-only here.
 
 ### struct AnimKeyRef
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct AnimKeyRef
 ```
 
-No docblock yet.
+The head of an animation state: which animation plays and how far in it is.
+
+Behavior:
+
+- getKeyFrames reads it through the state of a prop.
 
 ### struct EadAnim
 
@@ -30,7 +38,11 @@ No docblock yet.
 struct EadAnim
 ```
 
-No docblock yet.
+The header of an animation file as loadAnimation and extractAnimData see it.
+
+Behavior:
+
+- loadAnimation fills endFrame, keys and tracks in place inside the loaded file.
 
 ### struct EarAnim
 
@@ -38,7 +50,11 @@ No docblock yet.
 struct EarAnim
 ```
 
-No docblock yet.
+The header of a loaded animation as the root motion functions see it.
+
+Behavior:
+
+- The same layout as EadAnim with the track records typed as EarTrack. Read-only.
 
 ## Functions
 
@@ -187,7 +203,7 @@ Builds the matrices of the fillet parts, blending two poses.
 
 Behavior:
 
-- For each type 2 part calls calInbetweenMatrix with t, the child's matrix from the alternate pose, the child's matrix and the part's own matrix. Recurses into the child (not for type 3) and the next sibling.
+- For each type 2 part calls calInbetweenMatrix with t, the child's matrix from the alternate pose, the child's matrix, the part's own matrix, ob and the part's matrix index. Recurses into the child (not for type 3) and the next sibling.
 
 Parameters:
 
