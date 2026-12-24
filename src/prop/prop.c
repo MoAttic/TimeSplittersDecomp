@@ -2479,7 +2479,6 @@ Prop *doorNewInVolume(int id, int volumeId, int direction) {
     p->yaw = (float)((volume->yaw * 180.0f) / pi);
     return p;
 }
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.5358_5360.s\"");
 /**
  * Use handler of a door.
  *
@@ -3250,7 +3249,32 @@ void pickupPropTick(Prop *p) {
     }
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.5718_5778.s\"");
+/**
+ * Name of each team in bag messages, indexed by team number minus 1.
+ * @behavior propDropBagOnDrop copies the table to the stack and passes one name to the scorer's message.
+ */
+const DropTeamNames bagDropTeamNames = {
+    {bagDropTeamNameRed, bagDropTeamNameBlue, bagDropTeamNameYellow, bagDropTeamNameGreen}};
+
+/**
+ * Message to the owner of a bag that another player scored with.
+ */
+const char bagDropScoredFormat[] = "%s scored with your bag";
+
+/**
+ * Message to a player whose carried bag scored for a teammate.
+ */
+const char bagDropIndirectText[] = "Indirect score!";
+
+/**
+ * Message to the team of the player who secured a bag.
+ */
+const char bagSecuredTeamText[] = "Bag secured by teammate";
+
+/**
+ * Message to the player who secured a bag.
+ */
+const char bagSecuredPlayerText[] = "Bag secured";
 #endif
 
 #ifdef VERSION_EU
@@ -3296,7 +3320,7 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
                 }
                 if (((PropCharacter *)players[i].prop->door)->team == bag->team) {
 #ifdef VERSION_US_1_1
-                    DropTeamNames names = *(const DropTeamNames *)bagDropTeamNames;
+                    DropTeamNames names = bagDropTeamNames;
 
                     playerMessage(&players[i], vafmt(bagDropScoredFormat, names.names[chr->team - 1]));
 #else
@@ -6815,11 +6839,11 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
         }
     }
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.5848_5880.s\"");
-#else
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.5778_57b0.s\"");
-#endif
+/**
+ * Model file of the pickup position marker.
+ * @behavior Passed to the preloader when the level loads and looked up again when the marker is first drawn.
+ */
+const char pickupPositionTexture[56] = "host0:textures/misc/fade_circle_64x64.qpm";
 
 /**
  * Kills a character prop.
@@ -7614,11 +7638,6 @@ void animMtxTick(void) {
 }
 #undef ANIM_VIEW_DIRECT
 #undef ANIM_VIEW_MODE
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.58f4_5900.s\"");
-#else
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.5824_5830.s\"");
-#endif
 int bgLineTest(int room, const float *origin, const float *direction, int type,
         float *distance, float *normal, int index, int flags, int, int);
 

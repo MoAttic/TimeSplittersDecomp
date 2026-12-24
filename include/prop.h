@@ -45,7 +45,13 @@ extern const char bagDropIndirectText[];
 extern const char bagDropPairFormat[];
 extern const char bagDropScoredFormat[];
 extern const char bagDropScoredText[];
-extern const char bagDropTeamNames[];
+#ifdef VERSION_US_1_1
+extern const DropTeamNames bagDropTeamNames;
+#endif
+extern const char bagDropTeamNameBlue[];
+extern const char bagDropTeamNameGreen[];
+extern const char bagDropTeamNameRed[];
+extern const char bagDropTeamNameYellow[];
 extern const char bagDropTeamText[];
 extern const char bagSecuredPlayerText[];
 extern const char bagSecuredTeamText[];
