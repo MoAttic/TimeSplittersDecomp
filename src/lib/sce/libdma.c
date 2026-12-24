@@ -40,17 +40,8 @@ struct environment sceDmaCurrentEnv __attribute__((section(".data"), aligned(8))
 
 void memclr(unsigned char *p, int count)
 {
-	register int size __asm__("$2");
-
-	if (count == 0)
-		return;
-	size = count - 1;
-	do {
-		*p = 0;
-		size--;
-		PAD_SHORT_LOOP(size);
-		p++;
-	} while (size != -1);
+	while (count--)
+		*p++ = 0;
 }
 
 struct channel *sceDmaGetChan(int index)
@@ -163,8 +154,6 @@ int sceDmaPutEnv(struct environment *env)
 	__asm__ volatile("" ::: "memory");
 	return 0;
 }
-
-__asm__(".purgem dma_offset");
 
 struct environment *sceDmaGetEnv(struct environment *env)
 {
