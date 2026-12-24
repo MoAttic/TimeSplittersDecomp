@@ -124,7 +124,7 @@ Behavior:
 
 Parameters:
 
-- `slot`: slot number. 11 and above use entry 0.
+- `slot`: enemy slot number. 11 and above use entry 0 of the level list.
 - `selected`: type to use.
 - `levelDefault`: type the level itself assigns to the slot.
 

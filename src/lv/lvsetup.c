@@ -474,23 +474,18 @@ unsigned char setup_tileset[112] = { 0 };
  *
  * @behavior Starts from the level list. In game mode 7, active character cheats replace the choice
  *     with type 20 to 24.
- * @param slot slot number. 11 and above use entry 0.
+ * @param slot enemy slot number. 11 and above use entry 0 of the level list.
  * @param[out] selected type to use.
  * @param[out] levelDefault type the level itself assigns to the slot.
  * @note With several cheats on, the one with the highest bit wins.
  */
 void lvGetChrTypeNumFromSetup(int slot, int *selected, int *levelDefault) {
-    int index = 0;
-    int inRange;
     int mode;
-    register int *parms __asm__("$5");
 
     *selected = -1;
-    parms = curgameparms;
-    mode = parms[18];
-    inRange = slot < 11;
-    if (inRange) {
-        index = slot;
+    mode = curgameparms[18];
+    if (slot >= 11) {
+        slot = 0;
     }
     if (mode == 7) {
         {
@@ -530,9 +525,9 @@ void lvGetChrTypeNumFromSetup(int slot, int *selected, int *levelDefault) {
         }
     }
     if (*selected == -1) {
-        *selected = lvGetLevelChrTypeNums(lvlevelnum)[index];
+        *selected = lvGetLevelChrTypeNums(lvlevelnum)[slot];
     }
-    *levelDefault = lvGetLevelChrTypeNums(lvlevelnum)[index];
+    *levelDefault = lvGetLevelChrTypeNums(lvlevelnum)[slot];
 }
 
 
