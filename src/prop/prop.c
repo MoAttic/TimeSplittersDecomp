@@ -882,44 +882,28 @@ void propPutPropInCollisionList(Prop *p) {
     int i;
 
     if (propDoCollisionsCanPush(p->id)) {
-        register int deleted __asm__("$2") = s_NumDeletedPropsDoCollisionsCanPush;
-        __asm__("" : "+r"(deleted));
-        if (deleted == 0) {
-            int index = s_NumPropsDoCollisionsCanPush;
-            s_NumPropsDoCollisionsCanPush = index + 1;
-            s_PropsDoCollisionsCanPush[index] = p;
+        if (s_NumDeletedPropsDoCollisionsCanPush == 0) {
+            s_PropsDoCollisionsCanPush[s_NumPropsDoCollisionsCanPush++] = p;
         } else {
-            register int holes __asm__("$8") = deleted;
-            int count = s_NumPropsDoCollisionsCanPush;
-            __asm__("" : "+r"(holes));
-            for (i = 0; i < count; i++) {
+            for (i = 0; i < s_NumPropsDoCollisionsCanPush; i++) {
                 if (s_PropsDoCollisionsCanPush[i] == 0) {
                     s_PropsDoCollisionsCanPush[i] = p;
                     break;
                 }
             }
-            __asm__("addiu %0,%1,-1" : "=r"(deleted) : "r"(holes) : "memory");
-            s_NumDeletedPropsDoCollisionsCanPush = deleted;
+            s_NumDeletedPropsDoCollisionsCanPush--;
         }
     } else if (propDoCollisionsCanNotPush(p->id)) {
-        register int deleted __asm__("$2") = s_NumDeletedPropsDoCollisionsCanNotPush;
-        __asm__("" : "+r"(deleted));
-        if (deleted == 0) {
-            int index = s_NumPropsDoCollisionsCanNotPush;
-            s_NumPropsDoCollisionsCanNotPush = index + 1;
-            s_PropsDoCollisionsCanNotPush[index] = p;
+        if (s_NumDeletedPropsDoCollisionsCanNotPush == 0) {
+            s_PropsDoCollisionsCanNotPush[s_NumPropsDoCollisionsCanNotPush++] = p;
         } else {
-            register int holes __asm__("$8") = deleted;
-            int count = s_NumPropsDoCollisionsCanNotPush;
-            __asm__("" : "+r"(holes));
-            for (i = 0; i < count; i++) {
+            for (i = 0; i < s_NumPropsDoCollisionsCanNotPush; i++) {
                 if (s_PropsDoCollisionsCanNotPush[i] == 0) {
                     s_PropsDoCollisionsCanNotPush[i] = p;
                     break;
                 }
             }
-            __asm__("addiu %0,%1,-1" : "=r"(deleted) : "r"(holes) : "memory");
-            s_NumDeletedPropsDoCollisionsCanNotPush = deleted;
+            s_NumDeletedPropsDoCollisionsCanNotPush--;
         }
     }
 }
@@ -4491,8 +4475,6 @@ void headPropTick(Prop *p);
 void chrPropTickAfter(Prop *p);
 void obInstLightUpdate(ObInstance *ob);
 
-/* Each pass loads its lighting mask into a callee-saved register. Keep the
- * inlined lighting update on the same register across the callback. */
 /**
  * Updates the object lighting of a prop.
  *
@@ -4502,32 +4484,12 @@ void obInstLightUpdate(ObInstance *ob);
 static __inline__ void propUpdateObjectLighting(Prop *p, int attached) {
     ObInstance *ob = p->ob;
     if (ob->model->lightCount != 0) {
-        register PropObDefinition *definition __asm__("$3") = ob->definition;
-        register unsigned int flags __asm__("$3");
-        register int updated __asm__("$5");
-        register unsigned int lightFlags __asm__("$2");
-        __asm__("" : "+r"(definition));
-        flags = definition->flags;
-        __asm__("" : "+r"(flags));
-        if (attached) {
-            register unsigned int lightMask __asm__("$20");
-            __asm__("" : "=r"(lightMask));
-            lightFlags = flags & lightMask;
-        } else {
-            register unsigned int lightMask __asm__("$21");
-            __asm__("" : "=r"(lightMask));
-            lightFlags = flags & lightMask;
-        }
-        __asm__("daddu %0,$0,$0" : "=r"(updated) : "r"(lightFlags));
-        if (lightFlags) {
-            register unsigned int disabled __asm__("$2");
-            __asm__("" : "+r"(flags));
-            disabled = flags & 0x100;
-            __asm__("" : "+r"(disabled));
-            if (!disabled && currentplayer->updateLights) {
-                obInstLightUpdate(ob);
-                updated = 1;
-            }
+        int updated = 0;
+        unsigned int flags = ob->definition->flags;
+
+        if ((flags & 0xf000000) && !(flags & 0x100) && currentplayer->updateLights) {
+            obInstLightUpdate(ob);
+            updated = 1;
         }
         if (!updated) {
             ((volatile ObInstance *)p->ob)->lightData[1] = 0.0f;
@@ -4538,82 +4500,41 @@ static __inline__ void propUpdateObjectLighting(Prop *p, int attached) {
 
 /**
  * Runs the post tick for every prop each frame.
- *
- * @note Quirk: pins registers.
  */
 void propTickAfter(void) {
-    register int i __asm__("$17");
-    register int count __asm__("$4") = num_props;
-    register unsigned int offset __asm__("$19");
-    __asm__("" : "+r"(count));
-    i = 0;
-    if (count > 0) {
-        register unsigned int skip __asm__("$18") = 0x80000000;
-        register int characterType __asm__("$20");
-        register unsigned int mask __asm__("$21") = 0xf000000;
-        __asm__("" : "+r"(skip));
-        __asm__("" : "+r"(mask));
-        __asm__("ori %0,%0,0x100" : "+r"(skip) : "r"(mask));
-        __asm__("addiu %0,$0,8" : "=r"(characterType) : "r"(skip));
-        __asm__("daddu %0,$0,$0" : "=r"(offset) : "r"(characterType));
-        do {
-            Prop *p = (Prop *)((unsigned char *)levelprops + offset);
-            if (p->flags10 & skip || p->attached != 0) {
-                goto nextUnattached;
-            }
+    int i;
+
+    for (i = 0; i < num_props; i++) {
+        Prop *p = &levelprops[i];
+
+        if (!(p->flags10 & 0x80000100) && p->attached == 0) {
             if (p->handlers[5].fn != 0) {
                 ((void (*)(Prop *, void *))p->handlers[5].fn)(p, p->handlers[5].data);
             }
             propUpdateObjectLighting(p, 0);
-            __asm__("" : : "r"(mask));
             propUpdate(p);
-            count = num_props;
-            if (p->type == characterType) {
+            if (p->type == 8) {
                 chrPropTickAfter(p);
-                count = num_props;
             }
-nextUnattached:
-            i++;
-            __asm__("" : "+r"(count));
-            offset += sizeof(Prop);
-        } while (i < count);
+        }
     }
-    __asm__("" : "+r"(count));
-    i = 0;
-    if (count > 0) {
-        register unsigned int skip __asm__("$18") = 0x80000000;
-        register int headType __asm__("$21");
-        register unsigned int mask __asm__("$20");
-        offset = 0;
-        __asm__("ori %0,%0,0x100" : "+r"(skip) : "r"(offset));
-        __asm__("addiu %0,$0,2048" : "=r"(headType) : "r"(skip));
-        __asm__("lui %0,0xf00" : "=r"(mask) : "r"(headType));
-        __asm__("" : "+r"(headType), "+r"(mask) : "r"(skip));
-        do {
-            Prop *p = (Prop *)((unsigned char *)levelprops + offset);
-            if (p->flags10 & skip || p->attached == 0) {
-                goto nextAttached;
-            }
+    for (i = 0; i < num_props; i++) {
+        Prop *p = &levelprops[i];
+
+        if (!(p->flags10 & 0x80000100) && p->attached != 0) {
             propAttachUpdate(p);
-            if (p->type == headType) {
+            if (p->type == 2048) {
                 headPropTick(p);
             }
             if (p->handlers[5].fn != 0) {
                 ((void (*)(Prop *, void *))p->handlers[5].fn)(p, p->handlers[5].data);
             }
             propUpdateObjectLighting(p, 1);
-            __asm__("" : : "r"(mask));
             propUpdate(p);
-            count = num_props;
             if (p->flags & 4) {
                 propUnattach(p);
-                count = num_props;
             }
-nextAttached:
-            i++;
-            __asm__("" : "+r"(count));
-            offset += sizeof(Prop);
-        } while (i < count);
+        }
     }
 }
 int joyNewBut(int joy);
@@ -6808,36 +6729,20 @@ void *getOverrideChunk(Prop *p, int partIndex, int stream, int buffer, int *coun
     ObInstance *ob = p->ob;
     PropObModel *model = ob->model;
     const PropPart *parts = (const PropPart *)model - model->numparts;
-    register unsigned int offset __asm__("$5") = partIndex * sizeof(*parts);
-    register const PropPart *part __asm__("$5");
-    register const PropGeometryRecord *record __asm__("$3");
-    register const PropGeometryRecord *positions __asm__("$2");
-    register int attributeStream __asm__("$2");
-    register int total __asm__("$3");
+    const PropPart *part = &parts[partIndex];
+    const PropGeometryRecord *record;
 
-    __asm__ ("" : "+r" (offset));
-    offset = (unsigned int)parts + offset;
     if (count == 0) {
         return 0;
     }
-    __asm__ ("" : "+r" (offset));
-    part = (const PropPart *)offset;
-    if (stream != 0) {
-        goto attributes;
-    }
-    positions = part->positions;
-    __asm__ ("" : "+r" (positions));
-    if (positions != 0) {
-        record = positions;
-        __asm__ ("" : "+r" (record));
+    if (stream == 0 && part->positions != 0) {
+        record = part->positions;
         if (record->marker >= 0) {
             while (record[1].marker >= 0) {
                 record++;
             }
         }
-        total = record->count + record->start;
-        __asm__ ("" : "+r" (total));
-        *count = total;
+        *count = record->count + record->start;
         switch (buffer) {
         case 1:
             return ((PropOverride *)ob->overridePtrs)[partIndex * 2].chunks[1];
@@ -6847,18 +6752,13 @@ void *getOverrideChunk(Prop *p, int partIndex, int stream, int buffer, int *coun
             return ((PropOverride *)ob->overridePtrs)[partIndex * 2].chunks[2];
         }
     }
-attributes:
-    attributeStream = 1;
-    __asm__ ("" : "+r" (attributeStream));
-    if (stream == attributeStream && (record = part->attributes) != 0) {
+    if (stream == 1 && (record = part->attributes) != 0) {
         if (record->marker >= 0) {
             while (record[1].marker >= 0) {
                 record++;
             }
         }
-        total = record->count + record->start;
-        __asm__ ("" : "+r" (total));
-        *count = total;
+        *count = record->count + record->start;
         switch (buffer) {
         case 1:
             return ((PropOverride *)ob->overridePtrs)[partIndex * 2 + 1].chunks[1];
