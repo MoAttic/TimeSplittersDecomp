@@ -77,9 +77,6 @@ struct gs_params *sceGsGetGParam(void)
 	return &current;
 }
 
-#ifdef VERSION_US_2_0
-__asm__(".include \"asm/data/lib/sce/graphdev.c.0/rodata.s\"");
-#endif
 #endif
 
 #ifdef OBJECT_1
@@ -501,22 +498,13 @@ int sceGsSyncPath(int mode)
 	return flags;
 }
 
-#ifndef VERSION_US_2_0
 __asm__(".include \"asm/data/lib/sce/graphdev.c.5/rodata.s\"");
-#endif
 #endif
 
 #ifdef OBJECT_6
 typedef unsigned long long gs_word;
 
-#ifdef VERSION_US_2_0
-/* US 2.0 pools the switch table and both diagnostics in the first object. */
-__asm__(".pushsection .rodata,\"ae\",@progbits\n.popsection\nimageTooLarge = gsSyncMessages + 400\n"
-	".macro lui reg,hi\n.purgem lui\nlui \\reg,%hi(gsSyncMessages + 448)\n.endm\n"
-	".macro addiu dst,src,lo\n.purgem addiu\naddiu \\dst,\\src,%lo(gsSyncMessages + 448)\n.endm");
-#else
 const char imageTooLarge[] = "sceGsSetDefLoadImage: too big size\r\n";
-#endif
 
 /**
  * The 128-bit tag that heads a GIF packet.
@@ -626,9 +614,7 @@ int sceGsSetDefLoadImage(gs_word *env, short base, short stride, short format, s
 	__asm__ volatile("sync" ::: "memory");
 	return 6;
 }
-#ifndef VERSION_US_2_0
 const char displayError[] = "sceGsDefDispEnv:Not support displaymode for %d!!\n";
-#endif
 #endif
 
 #ifdef OBJECT_7
@@ -1034,9 +1020,7 @@ int sceGsSetDefClear(gs_word *env, short test, short x, short y, short w, short 
 #endif
 
 #ifdef OBJECT_15
-#ifndef VERSION_US_2_0
 #define drawTimeout "sceGsPutDrawEnv: DMA Ch.2 does not terminate\r\n"
-#endif
 
 /**
  * Sends a draw environment packet to the GIF over DMA channel 2.

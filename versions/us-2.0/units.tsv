@@ -454,7 +454,9 @@ util/profile.c	0	util/profile.c	.rodata	0x003a9a90	0x003a9aa0	data
 em/em.c	0	em/em.c	.rodata	0x003a9aa0	0x003a9b40	data
 em/image.c	0	em/image.c	.rodata	0x003a9b40	0x003a9c00	data
 enemy/enemy.c	0	enemy/enemy.c	.rodata	0x003a9c00	0x003a9fd0	data
-lib/sce/graphdev.c	0	graphdev.c	.rodata	0x003a9fd0	0x003aa2e8	data
+lib/sce/graphdev.c	5	graphdev.c	.rodata	0x003a9fd0	0x003aa160	data
+lib/sce/graphdev.c	6	graphdev.c	.rodata	0x003aa160	0x003aa2b8	data
+lib/sce/graphdev.c	15	graphdev.c	.rodata	0x003aa2b8	0x003aa2e8	data
 lib/sce/libdma.c	0	libdma.c	.rodata	0x003aa2e8	0x003aa3a8	data
 lib/sce/tty.c	0	tty.c	.rodata	0x003aa3a8	0x003aa428	data
 lib/sce/kprintf.c	0	kprintf.c	.rodata	0x003aa428	0x003aa588	data

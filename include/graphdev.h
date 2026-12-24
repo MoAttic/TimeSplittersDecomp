@@ -62,8 +62,5 @@ extern quadword init_vif_regs[2];
 #ifdef OBJECT_13
 extern short graphdevSceGszbufaddr(short format, short width, short height) __asm__("sceGszbufaddr");
 #endif
-#if defined(OBJECT_15) && defined(VERSION_US_2_0)
-extern const char drawTimeout[];
-#endif
 
 #endif
