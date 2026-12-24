@@ -505,14 +505,8 @@ Fire spacefires[50] = { { { 0 } } };
 static int starfield_data_pad[2] __attribute__((section(".data"))) = { 0 };
 #endif
 
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-	"\t.globl starfieldtexnum\n"
-	"starfieldtexnum:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl spacefiretexnum\n"
-	"spacefiretexnum:\n"
-	"\t.word 0x00000000\n"
-	"\t.popsection\n"
-);
+/** Loaded texture number of the star sprite. */
+int starfieldtexnum __attribute__((section(".sdata"))) = 0;
+
+/** Loaded texture number of the space fire sprite. */
+int spacefiretexnum __attribute__((section(".sdata"))) = 0;
