@@ -999,9 +999,7 @@ int creditsCalcTextWave(int y)
     }
 }
 
-#ifdef VERSION_US_1_1
-__asm__(".pushsection .rodata,\"a\",@progbits\n\t.space 8\n\t.popsection");
-#elif defined(VERSION_EU)
+#ifdef VERSION_EU
 __asm__(".pushsection .rodata,\"a\",@progbits\n\t.asciz \"cyberbrain\"\n\t.space 5\n\t.popsection");
 #endif
 

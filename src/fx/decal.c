@@ -671,7 +671,6 @@ void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal)
         int fresh = 1, i; \
         targets[count] = obGetLastHitInst(&parts[count], &faces[count], &indices[count]); \
         for (i = 0; i < count; i++) { \
-            __asm__("" : : : "$13", "$14", "$15", "$24", "$25"); \
             if (targets[count] == targets[i] && parts[count] == parts[i] && faces[count] == faces[i] && indices[count] == indices[i]) goto duplicate##axis; \
         } \
         goto finish##axis; \
