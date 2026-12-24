@@ -26,7 +26,51 @@ void *bgGetWalls(int room);
 float distFromWallSq(SpecialFxVector *pos, void *wall, int, float, float);
 void specialfxTimeSplitterRadiusGfx(int idx);
 
-__asm__(".include \"asm/data/fx/specialfx.c.0/data.s\"");
+/**
+ * VIF codes that open a matrix upload in the effect DMA lists.
+ * @behavior Referenced by the list builder of the hand effect.
+ */
+static int fxVifLoadMmtx[4] = { 0, 0, 0x01000404, 0x6c048004 };
+
+/**
+ * VIF codes that start the microprogram entry which loads the matrix.
+ * @behavior Referenced by the list builder of the hand effect.
+ */
+static int fxVifEntryLoadm[4] = { 0x140007a8, 0, 0, 0x11000000 };
+
+/**
+ * Colours of the planet spawn effects, two per row of three values.
+ * @behavior specialfxNewSpawn passes one row to specialfxNew; each word holds the bits of a float colour component.
+ */
+int planetspawncolours[3][6] = {
+	{ 0x3f6e5604, 0x3f30a3d7, 0x3f753f7d, 0x3f800000, 0x3f666666, 0x3f800000 },
+	{ 0x3f800000, 0x3e99999a, 0x3dcccccd, 0x3f800000, 0x3f266666, 0x3ecccccd },
+	{ 0x3f800000, 0x3f800000, 0x3e4ccccd, 0x3f800000, 0x3f800000, 0x3ecccccd },
+};
+
+/** Seconds a prop takes to fade out, by spawn style. */
+float spawnfadeouttime[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 5.0f };
+
+#ifdef VERSION_US_1_1
+/** Seconds a prop takes to fade in, by spawn style. */
+float spawnfadeintime[8] = { 0.5f, 1.0f, 1.0f, 0.6f, 0.6f, 0.0f, 2.0f };
+
+/** Seconds a spawn keeps the caller locked, by spawn style. */
+float spawnlockedtime[8] = { 0.2f, 0.5f, 0.5f, 0.2f, 0.2f };
+#else
+/** Seconds a prop takes to fade in, by spawn style. */
+float spawnfadeintime[8] = { 0.5f, 1.5f, 1.5f, 0.6f, 0.6f, 0.0f, 2.0f };
+
+/** Seconds a spawn keeps the caller locked, by spawn style. */
+float spawnlockedtime[8] = { 0.2f, 1.5f, 1.5f, 0.2f, 0.2f };
+#endif
+
+/** The effect slots. */
+SpecialFxGroup fxgroups[56] = { { 0 } };
+
+/** The spawn transition slots. */
+SpawnFxGroup spawngroups[14] = { { 0 } };
+
 const char tsElectricTexture[32] = "host0:textures/misc/tselec.qpm";
 const char tsBlastTexture[32] = "host0:textures/misc/tsblast.qpm";
 int tselecnum __attribute__((section(".sbss"))) = 0;
@@ -626,9 +670,9 @@ void quadRenderAligned(int texture, void *matrix, float points[4][4], int width,
     unsigned int *p = memdbAlloc(144);
     sceVu0CopyMatrix(copy, matrix);
     if (texture < 0) texture = 0;
-    fxRef(vif_load_mmtx, 1);
+    fxRef(fxVifLoadMmtx, 1);
     fxRef(copy, 4);
-    fxRef(vif_entry_loadm, 1);
+    fxRef(fxVifEntryLoadm, 1);
     gfxtag->id = 48;
     *p = 0x6c018000;
     gfxtag->next = p;
@@ -1381,11 +1425,6 @@ void specialfxSphereSpawnTick(int idx) {
         specialfxFree(idx);
 }
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/fx/specialfx.c.0/rodata.00f8_0100.s\"");
-#else
-__asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0118_0120.s\"");
-#endif
 /**
  * Animates a pickup spawn effect.
  *
@@ -1701,11 +1740,10 @@ SpawnFxGroup *specialfxNewSpawn(int type, float *pos, int colour, SpawnChr *chr,
     }
     return result;
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/fx/specialfx.c.0/rodata.014c_0160.s\"");
-#else
-__asm__(".include \"asm/data/fx/specialfx.c.0/rodata.016c_0180.s\"");
-#endif
+
+/** The straight up direction. */
+const SpecialFxVector outdoorsDirection = { 0.0f, 1.0f, 0.0f };
+
 /**
  * Frees a spawn slot.
  *
@@ -1847,7 +1885,6 @@ int specialfxIsSpace(int type, SpecialFxVector *position, int room) {
         return 0;
     }
 }
-__asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0174_0180.s\"");
 #endif
 
 #ifdef VERSION_US_1_1
@@ -1925,7 +1962,6 @@ int specialfxGetBestSpawnType(int player, SpecialFxVector *pos, int room) {
     return result;
 }
 #endif
-__asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0194_0198.s\"");
 /**
  * Moves the anchor points of a running effect.
  *
