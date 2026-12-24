@@ -74,7 +74,7 @@ void sceTtyHandler(int event, int param, void *arg)
 	case 2:
 		if (amount) {
 			if ((unsigned int)(info->state[1] + amount) > sizeof(rbuf))
-				kprintf(ttyMessages);
+				kprintf("TTY: packet size larger than expect\n");
 			{
 				int offset = info->state[1];
 				char *buffer = info->read_buffer;
@@ -82,7 +82,7 @@ void sceTtyHandler(int event, int param, void *arg)
 				amount = sceDeci2ExRecv(info->handle, buffer + offset, amount);
 			}
 			if (amount < 0)
-				kprintf(ttyMessages + 40);
+				kprintf("TTY: receive error");
 			info->state[1] += amount;
 		} else {
 			packet = info->read_buffer;
@@ -103,7 +103,7 @@ void sceTtyHandler(int event, int param, void *arg)
 	case 3:
 		sent = sceDeci2ExSend(info->handle, info->write_buffer, info->state[0]);
 		if (sent < 0) {
-			kprintf(ttyMessages + 64, sent);
+			kprintf("TTY: send err %d\n", sent);
 			info->state[2] = 0;
 		} else {
 			info->write_buffer = (char *)info->write_buffer + sent;
@@ -112,13 +112,19 @@ void sceTtyHandler(int event, int param, void *arg)
 		break;
 	case 4:
 		if (info->state[0])
-			kprintf(ttyMessages + 88, info->state[0]);
+			kprintf("TTY: err ti->wlen=%08x\n", info->state[0]);
 		info->state[2] = 0;
 		break;
 	}
 }
 
 __asm__(".purgem tty_save");
+
+/* The US 2.0 program keeps the mantissa format of printfloat behind these strings. */
+#ifdef VERSION_US_2_0
+const char ttyPad[8] __attribute__((section(".rodata"), aligned(8))) = "";
+const char mantissa[8] __attribute__((section(".rodata"), aligned(8))) = "0.%d";
+#endif
 
 int sceTtyWrite(const char *data, int len)
 {
@@ -262,4 +268,3 @@ int sceTtyInit(void)
 	info->queue = QueueInit(256);
 	return 1;
 }
-__asm__(".include \"asm/data/lib/sce/tty.c.0/rodata.s\"");

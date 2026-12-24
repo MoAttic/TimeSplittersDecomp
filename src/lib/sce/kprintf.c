@@ -9,6 +9,10 @@ real_bits dpmul(real_bits a, real_bits b);
 int dpcmp(real_bits a, real_bits b);
 void kputs(const char *line);
 
+char linebuf[128] __attribute__((section(".bss"))) = {0};
+int lineCount __attribute__((section(".data"))) = 0;
+void (*_putchar)(int) __attribute__((section(".data"))) = serialPutchar;
+
 int kputchar(int c)
 {
 	int busy, result;
@@ -490,6 +494,3 @@ int scePrintf(const char *fmt, ...)
 	_putchar = saved;
 	return result;
 }
-
-__asm__(".include \"asm/data/lib/sce/kprintf.c.0/data.s\"");
-__asm__(".include \"asm/data/lib/sce/kprintf.c.0/bss.s\"");

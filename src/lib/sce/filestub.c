@@ -17,6 +17,13 @@ struct iob {
 	int position, length;
 };
 
+int _send_data[272] __attribute__((section(".bss"))) = {0};
+int _rcv_data[16] __attribute__((section(".bss"))) = {0};
+char _intr_data[144] __attribute__((section(".bss"))) = {0};
+struct iob _iob[16] __attribute__((section(".bss"))) = {{0}};
+char _cd[48] __attribute__((section(".bss"))) = {0};
+int _fs_init __attribute__((section(".data"))) = 0;
+
 
 struct iob *new_iob(void)
 {
@@ -49,7 +56,7 @@ struct iob *get_iob(int fd)
 
 int sceFsInit(void)
 {
-	register int delay __asm__("$2");
+	int delay;
 	struct iob *file;
 	register struct iob *end;
 
@@ -60,7 +67,8 @@ int sceFsInit(void)
 		if (*(int *)(_cd + 36))
 			break;
 		delay = 0x100000;
-		RPC_BIND_DELAY(delay);
+		while (delay--)
+			;
 	}
 	/* The EE clears the next flag only in the taken branch delay slot. */
 	file = _iob;
@@ -377,6 +385,3 @@ int sceIoctl(int fd, int command, int *result)
 		return 0;
 	return _rcv_data[0];
 }
-
-__asm__(".include \"asm/data/lib/sce/filestub.c.0/data.s\"");
-__asm__(".include \"asm/data/lib/sce/filestub.c.0/bss.s\"");

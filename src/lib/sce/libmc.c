@@ -41,6 +41,21 @@ struct file_info {
 
 #include "../../../include/sifrpc.h"
 
+/* The library stamp has no terminator. */
+static char __ps2_libinfo__[16] __attribute__((section(".data"))) = "PsIIlibmc   1650";
+int mcRunCmdNo __attribute__((section(".data"))) = 0;
+
+struct client mcClientID __attribute__((section(".bss"))) = {{0}};
+int *typeAddr __attribute__((section(".bss"))) = 0;
+int *freeAddr __attribute__((section(".bss"))) = 0;
+int *formAddr __attribute__((section(".bss"))) = 0;
+struct file_info buffFileInfo __attribute__((section(".bss"), aligned(64))) = {{0}};
+struct file_command sifParamOrd __attribute__((section(".bss"))) = {0};
+struct path_command sifParamFname __attribute__((section(".bss"))) = {0};
+char sifParamNext[192] __attribute__((section(".bss"), aligned(64))) = {0};
+char currentDir[4096] __attribute__((section(".bss"))) = {0};
+int retval[16] __attribute__((section(".bss"))) = {0};
+
 int sceMcInit(void)
 {
 	int result;
@@ -596,8 +611,6 @@ int sceMcGetEntSpace(int port, int slot, const char *path)
 	return sendCommand(18, &sifParamFname, sizeof(sifParamFname));
 }
 
-__asm__(".include \"asm/data/lib/sce/libmc.c.0/data.s\"");
 #ifndef VERSION_US_1_1
 __asm__(".include \"asm/data/lib/sce/libmc.c.0/rodata.s\"");
 #endif
-__asm__(".include \"asm/data/lib/sce/libmc.c.0/bss.s\"");
