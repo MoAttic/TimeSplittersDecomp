@@ -401,7 +401,7 @@ Returns: The new group.
 ### particleNewStream
 
 ```c
-PGroup *particleNewStream(int a, int in_index, float *pos, int in_flag, float height, int in_rate);
+PGroup *particleNewStream(int a, int index, float *pos, int flag, float height, int rate);
 ```
 
 Creates a stream group such as a fountain.
@@ -409,11 +409,11 @@ Creates a stream group such as a fountain.
 Parameters:
 
 - `a`: Owner of the effect.
-- `in_index`: Stream type index.
+- `index`: Stream type index.
 - `pos`: Spawn position.
-- `in_flag`: Behaviour flags.
+- `flag`: Non-zero sets the group flag bit 0x1.
 - `height`: Stream height.
-- `in_rate`: Emit rate.
+- `rate`: Emit rate.
 
 Returns: The new group.
 

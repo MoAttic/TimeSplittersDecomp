@@ -829,33 +829,29 @@ END_PARTICLE_SLOTS;
  * Creates a stream group such as a fountain.
  *
  * @param a Owner of the effect.
- * @param in_index Stream type index.
+ * @param index Stream type index.
  * @param pos Spawn position.
- * @param in_flag Behaviour flags.
+ * @param flag Non-zero sets the group flag bit 0x1.
  * @param height Stream height.
- * @param in_rate Emit rate.
+ * @param rate Emit rate.
  * @return The new group.
  */
-PGroup *particleNewStream(int a, int in_index, float *pos, int in_flag, float height, int in_rate)
+PGroup *particleNewStream(int a, int index, float *pos, int flag, float height, int rate)
 {
-    int ownerId = a;
-    int index = in_index;
-    register int rate __asm__("$21") = in_rate;
-    int flag = in_flag;
     PGroup *g = getgroup(5);
-    g->time = 0.0f;
-    g->owner = a;
-    g->groupType = index;
     g->flags = flag != 0;
+    g->groupType = index;
+    g->owner = a;
+    g->time = 0.0f;
     g->lifetime = particleinfos[index].lifetime;
-    g->rate = particleGetNum(in_rate);
+    g->rate = particleGetNum(rate);
     g->count = 0;
     g->fade = particleinfos[g->groupType].fade;
     g->origin[0] = pos[0];
     g->origin[1] = pos[1];
     g->origin[2] = pos[2];
-    g->groundHeight = height;
     g->pos[0] = 0.0f;
+    g->groundHeight = height;
     return g;
 }
 __asm__(".include \"asm/fn/glassSetQuad.s\"");
