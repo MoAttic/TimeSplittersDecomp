@@ -612,14 +612,18 @@ void memFree(void *);
 
 
 
+#ifdef VERSION_US_2_0
+/* US 2.0 places these two constants in the 32 bytes before this unit's .rodata. */
 __asm__(".pushsection .rodata\n"
-#ifndef VERSION_US_2_0
-        ".float 3.402823466e38, 3.402823466e38, 3.402823466e38, 0\n"
-        ".float -3.402823466e38, -3.402823466e38, -3.402823466e38, 0\n"
-#endif
         ".set bgMinStart, . - 32\n"
         ".set bgMaxStart, . - 16\n"
         ".popsection");
+#else
+/** Start value of a portal minimum search: every axis at the largest float. */
+const BgPoint bgMinStart = { { 3.402823466e38f, 3.402823466e38f, 3.402823466e38f } };
+/** Start value of a portal maximum search: every axis at the most negative float. */
+const BgPoint bgMaxStart = { { -3.402823466e38f, -3.402823466e38f, -3.402823466e38f } };
+#endif
 
 /**
  * Assembles a map maker level from the tile layout in `mmtempbuffer`.
@@ -934,15 +938,14 @@ void bgTileLoadLevel(void) {
     }
 }
 
-__asm__(".pushsection .rodata\n"
-        ".asciz \"host0:ob/tile%d_%d/tile%d_%d.raw\"\n"
-        ".balign 8\n"
-        ".asciz \"host0:pad/data/tile%d_%d.raw\"\n"
-        ".balign 8\n"
-        ".asciz \"host0:bg/level%d/level%d.raw\"\n"
-        ".balign 8\n"
-        ".float 0, 1, 0, 0\n"
-        ".popsection");
+/** Path of a tile set room model, given the tile set and tile numbers twice. */
+char bgTileObFormat[] __attribute__((section(".rodata"))) = "host0:ob/tile%d_%d/tile%d_%d.raw";
+/** Path of a tile set pad file, given the tile set and tile numbers. */
+char bgTilePadFormat[] __attribute__((section(".rodata"))) = "host0:pad/data/tile%d_%d.raw";
+/** Path of a level background file, given the level number twice. */
+const char bgLevelFileFormat[] = "host0:bg/level%d/level%d.raw";
+/** The straight up unit vector that `bgLineTest` starts its hit normal from. */
+const BgLineVector bgLineUp[1] = { { 0.0f, 1.0f, 0.0f } };
 
 /**
  * Precomputes the floor and wall extents of each room for fast box queries.
@@ -1082,7 +1085,6 @@ static int bgSdataPad __attribute__((section(".sdata"))) = 0;
 
 
 
-__asm__(".set bgTileObFormat, bgLevelFileFormat - 72\n.set bgTilePadFormat, bgLevelFileFormat - 32");
 int sprintf(char *dst, const char *format, ...);
 char *vafmt(char *fmt, ...);
 char *strcpy(char *dst, const char *src);
@@ -1153,9 +1155,6 @@ void bgPreload(void) {
 int sprintf(char *dst, const char *format, ...);
 void preloadPass2AddTexNum(int texnum, int, int);
 
-__asm__(".pushsection .rodata\n"
-        ".set bgLevelFileFormat, . - 48\n"
-        ".popsection");
 
 /**
  * Queues the textures of the level background for the second preload pass.
@@ -2509,9 +2508,8 @@ int bgPortalCrossed(float *from, float *dir, int room, int fromroom, int allowfa
 }
 
 
-__asm__(".set bgLineLimit, bgSdataFltMax");
 
-__asm__(".pushsection .rodata\n.set bgLineUp, . - 16\n.popsection");
+__asm__(".set bgLineLimit, bgSdataFltMax");
 int propLineTestRoom(int, const float *, const float *, int, float *, float *, int, void *);
 void bgGlassLineTestRoom(int, const float *, const float *, int *);
 float sqrtf(float x);
