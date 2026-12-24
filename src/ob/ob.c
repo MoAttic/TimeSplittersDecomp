@@ -24,10 +24,36 @@ void obCalcPartBounds(ObPart *p, void *bounds);
 
 void bglightRestart(void);
 
-__asm__(".include \"asm/data/ob/ob.c.0/data.s\"");
+/* VIF commands that unpack the light matrices and the light colours into VU memory. */
+int vif_load_lmtx1[4] __attribute__((section(".data"))) = { 0, 0, 0x01000404, 0x6c04801a };
+int vif_load_lmtx2[4] __attribute__((section(".data"))) = { 0, 0, 0x01000404, 0x6c04801e };
+int vif_load_lmtx3[4] __attribute__((section(".data"))) = { 0, 0, 0x01000404, 0x6c048022 };
+int vif_load_lcol[4] __attribute__((section(".data"))) = { 0, 0, 0x01000404, 0x6c048016 };
+/* VIF commands that start the VU programs which load the light colours and directions. */
+int vif_entry_loadlcol[4] __attribute__((section(".data"))) = { 0x1400075f, 0, 0, 0x11000000 };
+int vif_entry_loadldir1[4] __attribute__((section(".data"))) = { 0x1400076a, 0, 0, 0x11000000 };
+int vif_entry_loadldir2[4] __attribute__((section(".data"))) = { 0x14000775, 0, 0, 0x11000000 };
+int vif_entry_loadldir3[4] __attribute__((section(".data"))) = { 0x14000780, 0, 0, 0x11000000 };
+/* VIF commands that unpack up to three model matrices and start the programs that load them. */
+static int vif_load_mmtx[4] __attribute__((section(".data"))) = { 0, 0, 0x01000404, 0x6c048004 };
+int vif_load_mmtx2[4] __attribute__((section(".data"))) = { 0, 0, 0x01000404, 0x6c048008 };
+int vif_load_mmtx3[4] __attribute__((section(".data"))) = { 0, 0, 0x01000404, 0x6c04800c };
+static int vif_entry_loadm[4] __attribute__((section(".data"))) = { 0x140007a8, 0, 0, 0x11000000 };
+int vif_entry_loadm2[4] __attribute__((section(".data"))) = { 0x140007c4, 0, 0, 0x11000000 };
+int vif_entry_loadm3[4] __attribute__((section(".data"))) = { 0x140007e0, 0, 0, 0x11000000 };
+/* In use flags of texture buffers 1 to 4. */
+void *tbuffers[4] __attribute__((section(".data"))) = { 0 };
+/* Preset light angles of level 102 in degrees, three lights for each of four presets. */
+float theta[4][3] __attribute__((section(".data"))) = { { 0 } };
+float phi[4][3] __attribute__((section(".data"))) = { { 0 } };
+float lighty[4][3] __attribute__((section(".data"))) = { { 0 } };
 __asm__(".include \"asm/data/ob/ob.c.0/rodata.0000_0060.s\"");
 __asm__(".include \"asm/data/ob/ob.c.0/lit4.0000_005c.s\"");
-__asm__(".include \"asm/data/ob/ob.c.0/sdata.0000_0010.s\"");
+/* Ambient brightness of the preset lighting, and the instance pool and background light counts. */
+float frontambient __attribute__((section(".sdata"))) = 0.0f;
+int max_instances __attribute__((section(".sdata"))) = 0;
+void *obinstances __attribute__((section(".sdata"))) = 0;
+int numbglights __attribute__((section(".sdata"))) = 0;
 __asm__(".include \"asm/data/ob/ob.c.0/bss.s\"");
 
 float sqrtf(float value);
@@ -182,7 +208,24 @@ void bglightGet(ObInst *inst, float *pos, LightTest **first, LightTest **second)
     *first = a;
     *second = b;
 }
-__asm__(".include \"asm/data/ob/ob.c.0/sdata.0014_004c.s\"");
+/* The largest float, held in small data. No code in this unit names it. */
+static float s_maxFloat __attribute__((section(".sdata"))) = 3.402823466e38f;
+/* Nonzero enables clipping when DMA lists are built. */
+int doclip __attribute__((section(".sdata"))) = 1;
+/* The last line test hit and the pending hit that obConfirmLastHitInst accepts. */
+void *s_pLastHitInst __attribute__((section(".sdata"))) = 0;
+void *s_pPossibleLastHitInst __attribute__((section(".sdata"))) = 0;
+static int s_LastHitPart __attribute__((section(".sdata"))) = 0;
+static int s_PossibleLastHitPart __attribute__((section(".sdata"))) = 0;
+int s_LastHitChunk __attribute__((section(".sdata"))) = 0;
+int s_PossibleLastHitChunk __attribute__((section(".sdata"))) = 0;
+int s_LastHitPoly __attribute__((section(".sdata"))) = 0;
+int s_PossibleLastHitPoly __attribute__((section(".sdata"))) = 0;
+/* Cycle and polygon test counters of the line test. */
+int totalcycles __attribute__((section(".sdata"))) = 0;
+int cycles __attribute__((section(".sdata"))) = 0;
+int totaltests __attribute__((section(".sdata"))) = 0;
+int tests __attribute__((section(".sdata"))) = 0;
 __asm__(".include \"asm/fn/obinstCalcAmbientLight.s\"");
 
 int gunGetBulletType(ObHand *hand);
@@ -2466,8 +2509,6 @@ void relocateParts(ObInst *inst, void *model, int first)
     animPopModelview();
 }
 
-__asm__(".include \"asm/data/ob/ob.c.0/rodata.009a_00a0.s\"");
-
 /**
  * Copy the bone matrices to the matrix slots of the parts in tree order.
  *
@@ -2939,8 +2980,9 @@ int obInstLineTest(ObInst *inst, float *start, float *dir, int ray, float *hit, 
 #undef OB_LEN2
 #undef OB_OUTSIDE
 __asm__(".purgem sw\n.purgem lw\n.purgem li\n.purgem mult\n.purgem hitStride\n.purgem hitSlots");
-__asm__(".include \"asm/data/ob/ob.c.0/sdata.0050_005c.s\"");
-__asm__(".include \"asm/data/ob/ob.c.0/rodata.00ac_00b0.s\"");
+/* Used slots of the instance pool and how many of them are deleted. */
+int num_instances __attribute__((section(".sdata"))) = 0;
+int num_deleted_instances __attribute__((section(".sdata"))) = 0;
 
 /**
  * Override the draw states of an instance.
