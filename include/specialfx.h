@@ -11,7 +11,7 @@ extern SpecialfxGameParms curgameparms;
 
 extern SpecialFxGroup fxgroups[];
 extern const SpecialFxVector outdoorsDirection;
-extern int planetspawncolours[3][6];
+extern float planetspawncolours[3][6];
 extern float spawnfadeouttime[];
 extern SpawnFxGroup spawngroups[];
 extern const char tsBlastTexture[];

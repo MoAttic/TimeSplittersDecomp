@@ -40,12 +40,12 @@ static int fxVifEntryLoadm[4] = { 0x140007a8, 0, 0, 0x11000000 };
 
 /**
  * Colours of the planet spawn effects, two per row of three values.
- * @behavior specialfxNewSpawn passes one row to specialfxNew; each word holds the bits of a float colour component.
+ * @behavior specialfxNewSpawn passes one row to specialfxNew as two red, green and blue triples from 0 to 1.
  */
-int planetspawncolours[3][6] = {
-	{ 0x3f6e5604, 0x3f30a3d7, 0x3f753f7d, 0x3f800000, 0x3f666666, 0x3f800000 },
-	{ 0x3f800000, 0x3e99999a, 0x3dcccccd, 0x3f800000, 0x3f266666, 0x3ecccccd },
-	{ 0x3f800000, 0x3f800000, 0x3e4ccccd, 0x3f800000, 0x3f800000, 0x3ecccccd },
+float planetspawncolours[3][6] = {
+	{ 0.931f, 0.69f, 0.958f, 1.0f, 0.9f, 1.0f },
+	{ 1.0f, 0.3f, 0.1f, 1.0f, 0.65f, 0.4f },
+	{ 1.0f, 1.0f, 0.2f, 1.0f, 1.0f, 0.4f },
 };
 
 /** Seconds a prop takes to fade out, by spawn style. */
