@@ -815,7 +815,9 @@ Behavior:
 
 Parameters:
 
-- `p`: Prop. Bit 0x40000000 of flags10 skips the room update but still records the pose.
+- `p`: Prop.
+
+Note: Quirk: pins float registers and uses inline asm to match the original code.
 
 ### propUpdateRooms
 
@@ -1704,7 +1706,7 @@ Behavior:
 
 - Builds one DMA and VIF packet chain for every 16 markers, with depth and blend modes set and then restored.
 
-Note: Quirk: pins registers and uses inline asm to match the original code.
+Note: The stride local holds 48, both the DMA ref tag id and the bytes per marker, so GCC multiplies by it with mult as the original does. One DMA tag pointer is pinned to $2 to keep the original registers.
 
 ### pickupGetExtraHeight
 
