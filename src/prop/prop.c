@@ -171,19 +171,19 @@ void propGetOriginalFloors(int propNum, PropFloor ***floors, int **parts) {
  *
  * @param props First prop.
  * @param count Number of props.
- * @note Quirk: an asm barrier keeps the type check as in the original.
+ * @note Quirk: every branch only advances, which leaves the original's unused type compare.
  */
 void propDump(const Prop *props, int count) {
-    if (count > 0) {
-        do {
-            register int type __asm__("$2") = props->type;
-            if (type != 128) {
-                type = type < 129;
-            }
-            /* Keep the type classification from the original debug scan. */
-            __asm__ volatile ("" : "+r" (type));
+    int i;
+
+    for (i = 0; i < count; i++) {
+        if (props->type == 128) {
             props++;
-        } while (--count != 0);
+        } else if (props->type < 129) {
+            props++;
+        } else {
+            props++;
+        }
     }
 }
 
@@ -1340,7 +1340,7 @@ int getPropViewportDrawFlags(void) {
     return 0;
 }
 
-void *malloc(unsigned long size);
+void *malloc(unsigned int size);
 void free(void *pointer);
 unsigned int strlen(const char *string);
 int sprintf(char *buffer, const char *format, ...);
@@ -1354,13 +1354,11 @@ void fileSave(const char *name, void *source, int count);
 void writePropKeyFile(void) {
     char backup[1000];
     const char *filename = propKeyFilename;
-    register unsigned long capacity __asm__("$4") = 1000000UL & ~0xffffUL;
     char *buffer;
     char *cursor;
     int i;
 
-    __asm__ ("ori %0,%0,%1" : "+r" (capacity) : "i" (1000000UL & 0xffffUL));
-    buffer = malloc(capacity);
+    buffer = malloc(1000000);
     cursor = buffer;
     for (i = 0; i < 713; i++) {
         sprintf(cursor, propKeyEntryFormat, proptable[i].name, i);
@@ -7302,7 +7300,6 @@ void explosionDamage(int unused, float *pos, int hitPart, int hitType, int unuse
                 continue;
             }
             distance = sqrtf(distanceSquared);
-            __asm__ volatile ("");
             direction[0] = -delta[0];
             direction[1] = -delta[1];
             direction[2] = -delta[2];
