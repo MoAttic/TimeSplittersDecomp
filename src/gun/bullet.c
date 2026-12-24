@@ -400,7 +400,8 @@ void bulletProcessGlasshits(Bullet *, void *);
  * @param dir movement of this step, three floats.
  * @param point receives the hit point, three floats.
  * @param normal receives the hit normal, three floats.
- * @param glass receives a glass hit. It MAY be null.
+ * @param[out] glass receives the number of glass panes the trace recorded, carried in a pointer
+ *     sized slot. It MAY be null.
  * @return 0 for no hit, the `bgLineTest` result for a world hit, or the struck prop.
  * @note A glass hit on the shooter to bullet segment is processed only when nothing else blocks it.
  */
@@ -523,7 +524,8 @@ done:
  * @param dir movement of this step, three floats.
  * @param point receives the hit point, three floats.
  * @param normal receives the hit normal, three floats.
- * @param glass receives a glass hit. It MAY be null.
+ * @param[out] glass receives the number of glass panes the trace recorded, carried in a pointer
+ *     sized slot. It MAY be null.
  * @return the `bgLineTest` result, 0 for no hit.
  * @note Type 19 is traced from 0.07 below its position. Mine types 14 to 16 pass an extra mask of
  *     4.
@@ -795,8 +797,9 @@ Bullet *bulletGetClosest(float *pos, float *distance) {
  * @behavior Calls `bgProcessGlasshits` with the bullet damage, raised to 1.0 for types 5 to 7 and
  *     10 to 19. A player owner gains 1 on stat 32. When `glasshitreverse` is set, `b->glassHit` is
  *     cleared first.
- * @param b bullet that hit the glass.
- * @param param1 glass hit record from the line test.
+ * @param b bullet that hit the glass. Its type, damage and `v84` tint are forwarded.
+ * @param param1 number of glass panes recorded by the line test, passed through as a pointer sized
+ *     value.
  */
 void bulletProcessGlasshits(Bullet *b, void *param1) {
     float f = b->f80;

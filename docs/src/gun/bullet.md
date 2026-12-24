@@ -222,7 +222,7 @@ Parameters:
 - `dir`: movement of this step, three floats.
 - `point`: receives the hit point, three floats.
 - `normal`: receives the hit normal, three floats.
-- `glass`: receives a glass hit. It MAY be null.
+- `glass`: receives the number of glass panes the trace recorded, carried in a pointer sized slot. It MAY be null.
 
 Returns: 0 for no hit, the `bgLineTest` result for a world hit, or the struck prop.
 
@@ -246,7 +246,7 @@ Parameters:
 - `dir`: movement of this step, three floats.
 - `point`: receives the hit point, three floats.
 - `normal`: receives the hit normal, three floats.
-- `glass`: receives a glass hit. It MAY be null.
+- `glass`: receives the number of glass panes the trace recorded, carried in a pointer sized slot. It MAY be null.
 
 Returns: the `bgLineTest` result, 0 for no hit.
 
@@ -401,8 +401,8 @@ Behavior:
 
 Parameters:
 
-- `b`: bullet that hit the glass.
-- `param1`: glass hit record from the line test.
+- `b`: bullet that hit the glass. Its type, damage and `v84` tint are forwarded.
+- `param1`: number of glass panes recorded by the line test, passed through as a pointer sized value.
 
 ### bulletMakeAttachedMinesInvisible
 

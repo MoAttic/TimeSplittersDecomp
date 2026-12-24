@@ -18,13 +18,17 @@ None.
 void bgLoad(char *filename);
 ```
 
-Loads a prebuilt level background file. Relocates the room, portal, floor, wall, glass and volume tables from file offsets to pointers, then allocates the per level bounding box and room tracking buffers.
+Pointer hazard: The level tables point into the preloaded file, which MUST stay resident and MUST NOT be loaded twice. A file without volumes leaves `bgNumVolumes` at its old value.
+
+Loads the prebuilt background of a level and prepares its visibility data.
+
+Behavior:
+
+- Turns the file offsets of the rooms, portals, floors, walls, glass and volumes into pointers, flags floors whose first three vertices share a height (0x10), registers each room object as prop object 512 plus room, counts rooms and portals, allocates the bounding box, room data, room stack, portal data and room prop buffers and computes the bounds.
 
 Parameters:
 
-- `filename`: Name of the preloaded background file.
-
-Note: Quirk: the bounding box size is held in the lo register to keep the generated multiply.
+- `filename`: name of a background file that was preloaded.
 
 ### isroomvisible
 
@@ -32,13 +36,17 @@ Note: Quirk: the bounding box size is held in the lo register to keep the genera
 int isroomvisible(int room);
 ```
 
-Tells whether a room has a visible screen rectangle for the current player.
+Tells whether the current player can see a room after the portal walk.
+
+Behavior:
+
+- Tests the room's screen clip rectangle for being on screen and non empty.
 
 Parameters:
 
-- `room`: Room number.
+- `room`: room number, 1 to `bgNumRooms`.
 
-Returns: 1 if the clip rectangle is on screen and not empty, otherwise 0.
+Returns: 1 if visible, otherwise 0.
 
 ### isRoomVisibleByAnyPlayer
 
@@ -46,13 +54,17 @@ Returns: 1 if the clip rectangle is on screen and not empty, otherwise 0.
 int isRoomVisibleByAnyPlayer(int room);
 ```
 
-Tells whether any local player can see a room.
+Tells whether any local player can see a room, for work that must run when it is on any screen.
+
+Behavior:
+
+- Tests the clip rectangle of the room for each of `lvnumplayers` players.
 
 Parameters:
 
-- `room`: Room number.
+- `room`: room number, 1 to `bgNumRooms`.
 
-Returns: 1 if some player has a non empty on screen clip rectangle for the room, otherwise 0.
+Returns: 1 if some player sees it, otherwise 0.
 
 ### bgRoomBBIntersectionNumRooms
 
@@ -60,13 +72,17 @@ Returns: 1 if some player has a non empty on screen clip rectangle for the room,
 int bgRoomBBIntersectionNumRooms(float *bb);
 ```
 
-Counts the rooms whose bounding boxes overlap a box.
+Counts the rooms a box touches.
+
+Behavior:
+
+- Compares the box with each room's `bbmin` and `bbmax`. Touching counts.
 
 Parameters:
 
-- `bb`: Box as min x, y, z followed by max x, y, z.
+- `bb`: box as minimum x, y, z then maximum x, y, z.
 
-Returns: Number of overlapping rooms.
+Returns: number of overlapping rooms.
 
 ### bgCalcRoomArray
 
@@ -74,17 +90,21 @@ Returns: Number of overlapping rooms.
 void bgCalcRoomArray(int *rooms, float minx, float maxx, float miny, float maxy, float minz, float maxz);
 ```
 
-Fills a flag array marking each room whose bounding box overlaps a box.
+Marks which rooms a box touches, for later visibility queries.
+
+Behavior:
+
+- Writes one flag per room.
 
 Parameters:
 
-- `rooms`: Output array indexed by room number minus one, set to 1 or 0.
-- `minx`: Box minimum x.
-- `maxx`: Box maximum x.
-- `miny`: Box minimum y.
-- `maxy`: Box maximum y.
-- `minz`: Box minimum z.
-- `maxz`: Box maximum z.
+- `rooms`: `bgNumRooms` entries, indexed by room number minus one, set to 1 or 0.
+- `minx`: box minimum x.
+- `maxx`: box maximum x.
+- `miny`: box minimum y.
+- `maxy`: box maximum y.
+- `minz`: box minimum z.
+- `maxz`: box maximum z.
 
 ### bgIsAnyRoomsVisibleByPlayer
 
@@ -92,14 +112,18 @@ Parameters:
 int bgIsAnyRoomsVisibleByPlayer(int *rooms, int player);
 ```
 
-Tells whether any flagged room is visible to a player.
+Tells whether a player can see any room of a marked set.
+
+Behavior:
+
+- Tests the clip rectangles of the flagged rooms.
 
 Parameters:
 
-- `rooms`: Flag array indexed by room number minus one.
-- `player`: Player index.
+- `rooms`: flags as written by `bgCalcRoomArray`.
+- `player`: player index.
 
-Returns: 1 if a flagged room has a non empty on screen clip rectangle, otherwise 0.
+Returns: 1 if one flagged room is on screen, otherwise 0.
 
 ### bgVolumeTransform
 
@@ -107,15 +131,19 @@ Returns: 1 if a flagged room has a non empty on screen clip rectangle, otherwise
 void bgVolumeTransform(BgVolume *v, BgTransformTile *t, void *m);
 ```
 
-Moves a trigger volume of a tile into level space. Transforms the position and direction and adds the tile rotation to the volume angle.
+Moves a trigger volume from tile space into level space.
+
+Behavior:
+
+- Transforms the position, rotates the direction and adds the tile rotation to the angle.
 
 Parameters:
 
-- `v`: Volume to transform.
-- `t`: Tile placement holding the rotation index.
-- `m`: Tile transform matrix.
+- `v`: volume, updated in place.
+- `t`: tile placement that gives the rotation index.
+- `m`: tile transform matrix.
 
-Note: Quirk: the angle wraps by one subtraction of 360 degrees.
+Note: The angle is wrapped by a single subtraction of 360 degrees.
 
 ### bgFloorTransform
 
@@ -123,12 +151,16 @@ Note: Quirk: the angle wraps by one subtraction of 360 degrees.
 void bgFloorTransform(BgFloorList *f, void *m);
 ```
 
-Transforms every vertex of a floor polygon by a matrix.
+Moves a floor polygon from tile space into level space.
+
+Behavior:
+
+- Transforms every vertex in place.
 
 Parameters:
 
-- `f`: Floor polygon.
-- `m`: Transform matrix.
+- `f`: floor polygon.
+- `m`: tile transform matrix.
 
 ### bgWallTransform
 
@@ -136,13 +168,17 @@ Parameters:
 void bgWallTransform(BgWall *w, BgTransformTile *t, void *m);
 ```
 
-Transforms both end points of a wall and raises its heights by the tile height.
+Moves a wall from tile space into level space.
+
+Behavior:
+
+- Transforms both end points and adds the tile y to both heights.
 
 Parameters:
 
-- `w`: Wall to transform.
-- `t`: Tile placement supplying the y offset.
-- `m`: Transform matrix.
+- `w`: wall, updated in place.
+- `t`: tile placement that gives the height offset.
+- `m`: tile transform matrix.
 
 ### bgGlassTransform
 
@@ -150,12 +186,16 @@ Parameters:
 void bgGlassTransform(BgGlassList *g, void *m);
 ```
 
-Transforms every vertex of a glass pane list by a matrix.
+Moves the points of a tile's glass record into level space.
+
+Behavior:
+
+- Transforms every item in place.
 
 Parameters:
 
-- `g`: Glass list.
-- `m`: Transform matrix.
+- `g`: glass record with its item count.
+- `m`: tile transform matrix.
 
 ### bgRoombbTransform
 
@@ -163,15 +203,17 @@ Parameters:
 void bgRoombbTransform(float *bounds, const BgRoomTransform *tile, void *matrix);
 ```
 
-Moves a room bounding box into level space for a tile. Applies the tile rotation to the x and z extents and offsets the box by the tile position.
+Moves a room bounding box from tile space into level space.
+
+Behavior:
+
+- Rotates the x and z extents in quarter turns, keeping minimum below maximum, and offsets the box by the tile position.
 
 Parameters:
 
-- `bounds`: Box as min x, y, z followed by max x, y, z, updated in place.
-- `tile`: Tile placement with position and rotation 0 to 3.
-- `matrix`: Transform matrix, unused.
-
-Note: Quirk: y is only offset, since tiles rotate about the vertical axis.
+- `bounds`: minimum x, y, z then maximum x, y, z.
+- `tile`: placement with position and rotation 0 to 3. Other rotations leave the box unchanged.
+- `matrix`: unused.
 
 ### bgPortalTransform
 
@@ -179,14 +221,16 @@ Note: Quirk: y is only offset, since tiles rotate about the vertical axis.
 void bgPortalTransform(BgPortal *p, void *m);
 ```
 
-Transforms a portal polygon and its normal into level space.
+Moves a portal from tile space into level space.
+
+Behavior:
+
+- Transforms every vertex and rotates the normal in place.
 
 Parameters:
 
-- `p`: Portal to transform.
-- `m`: Transform matrix.
-
-Note: Quirk: the normal is rotated only and not translated.
+- `p`: portal.
+- `m`: tile transform matrix.
 
 ### bgTileLoad
 
@@ -194,15 +238,19 @@ Note: Quirk: the normal is rotated only and not translated.
 void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset);
 ```
 
-Loads one map maker tile into a tile record. Takes the tile object and pad data, copies the object when several copies of the tile are used, and transforms rooms, floors, walls, glass, portals and volumes into level space. Then loads textures, builds graphics data and registers the tile pads.
+Pointer hazard: It consumes `numeachtile`, so `bgPreload` MUST have run for this level load.
+
+Instantiates one map maker tile at its place in the level.
+
+Behavior:
+
+- Fills the tile record from the preloaded object file, copying it when more copies of the tile remain to be placed. It transforms rooms, floors, walls, glass, portals and volumes into level space, applies the tile colour, loads textures, builds graphics data and adds the tile pads.
 
 Parameters:
 
-- `input`: Tile record to fill.
-- `tile`: Placement with id, position, rotation, grid cell, seal and colour.
-- `tileset`: Tile set number plus one, unused.
-
-Note: Quirk: the tile object is copied only while more copies of that tile id remain to be loaded. The register pins and empty asm statements keep the generated code order.
+- `input`: tile record to fill.
+- `tile`: placement: tile id, position, rotation, grid cell, seal and colour.
+- `tileset`: unused.
 
 ### bgTileSetRoomNums
 
@@ -210,11 +258,17 @@ Note: Quirk: the tile object is copied only while more copies of that tile id re
 void bgTileSetRoomNums(BgTile *t);
 ```
 
-Rebases a tile's room numbers to level wide numbers. Adjusts portal rooms and volume rooms by the room base, registers each room object as a prop object and stores the room seal.
+Pointer hazard: `roomseals` is cleared for 200 entries only and the index is not checked.
+
+Renumbers a tile's room references to level wide room numbers.
+
+Behavior:
+
+- Adds `roombase` to portal and volume rooms, registers each room object as a prop object and records the tile seal for each room.
 
 Parameters:
 
-- `t`: Tile record with roombase set.
+- `t`: tile record with `roombase` set.
 
 ### bgTileSetPortalNums
 
@@ -222,11 +276,15 @@ Parameters:
 void bgTileSetPortalNums(BgTile *t);
 ```
 
-Rebases the portal indices in each room of a tile by the tile portal base.
+Renumbers a tile's portal references to level wide portal numbers.
+
+Behavior:
+
+- Adds `portalbase` to every entry of each room's portal list.
 
 Parameters:
 
-- `t`: Tile record with portalbase set.
+- `t`: tile record with `portalbase` set.
 
 ### bgTileSetTextureNums
 
@@ -234,11 +292,15 @@ Parameters:
 void bgTileSetTextureNums(BgTile *t);
 ```
 
-Rebases texture numbers of a tile by the tile texture base. Points each room object at the level texture list and offsets glass pane textures.
+Renumbers a tile's textures into the level wide texture list.
+
+Behavior:
+
+- Points each room object at `leveltextures` with `texbase` as offset and adds `texbase` to every glass texture.
 
 Parameters:
 
-- `t`: Tile record with texbase set.
+- `t`: tile record with `texbase` set.
 
 ### bgTileLoadLevel
 
@@ -246,9 +308,13 @@ Parameters:
 void bgTileLoadLevel(void);
 ```
 
-Builds a whole level from map maker tiles. Parses the tile chunks, loads each tile, then merges rooms, portals and textures into level wide tables. Joins matching border portals of adjacent tiles, drops portals left open and sets up the bounding boxes, room buffers and initial room light settings.
+Assembles a map maker level from the tile layout in `mmtempbuffer`.
 
-Note: Quirk: portals match when their normals oppose and their centre and extents coincide. Room light mode and speed come from the tile column.
+Behavior:
+
+- Loads every tile, merges their rooms, portals and textures into level tables, joins open portals of neighbouring tiles that coincide and face each other, removes portals still open from the room lists, allocates the room buffers and sets the initial light of each room.
+
+Note: Portals coincide when centre, minimum and maximum agree within a squared distance of 0.0001. The room light mode and speed come from the tile's grid column.
 
 ### bgRoomInitBB
 
@@ -256,9 +322,13 @@ Note: Quirk: portals match when their normals oppose and their centre and extent
 void bgRoomInitBB(void);
 ```
 
-Computes the floor and wall bounding box of every room from its floor vertices and wall end points.
+Pointer hazard: Every room MUST have floor and wall lists, as null lists are not checked.
 
-Note: Quirk: wall height uses the wall height fields for the upper bound and the vertex y for the lower bound.
+Precomputes the floor and wall extents of each room for fast box queries.
+
+Behavior:
+
+- Writes `roombb`. Wall extents take their top from the wall heights and their bottom from the vertex y.
 
 ### bgPortalInitBB
 
@@ -266,7 +336,11 @@ Note: Quirk: wall height uses the wall height fields for the upper bound and the
 void bgPortalInitBB(void);
 ```
 
-Computes the bounding box of every portal from its vertices and stores it in the portal data buffer.
+Precomputes the extents of each portal for box queries.
+
+Behavior:
+
+- Writes the bounding box of every portal into `portaldata`.
 
 ### bgPreload
 
@@ -274,9 +348,11 @@ Computes the bounding box of every portal from its vertices and stores it in the
 void bgPreload(void);
 ```
 
-Queues the files the background needs. For the map maker level it counts the tiles used and queues each tile object and pad file, falling back to the first tile set pad. Otherwise it queues the level background file.
+Queues the files that the level background needs.
 
-Note: Quirk: level 100 is the map maker level.
+Behavior:
+
+- On map maker level 100 it counts the tiles in `mmtempbuffer` and queues each used tile object and pad file, taking the pad of tile set 1 when the chosen set has none. On other levels it queues the level background file.
 
 ### bgPreloadTextures
 
@@ -284,7 +360,11 @@ Note: Quirk: level 100 is the map maker level.
 void bgPreloadTextures(void);
 ```
 
-Queues the textures of the loaded level background file for the second preload pass. Skips the map maker levels 100 to 105.
+Queues the textures of the level background for the second preload pass.
+
+Behavior:
+
+- Reads the texture list of the preloaded level file, sets `leveltextures` and queues each texture. Does nothing for levels 100 to 105.
 
 ### bgCreateRoomProps
 
@@ -292,7 +372,11 @@ Queues the textures of the loaded level background file for the second preload p
 void bgCreateRoomProps(void);
 ```
 
-Creates one prop per room and stores them in the room prop table.
+Gives every room the prop that draws and line tests it.
+
+Behavior:
+
+- Creates one prop per room at the origin and stores it in `roomprops` by room number. Entry 0 is cleared.
 
 ### bgTileSetCreateRoomProps
 
@@ -300,7 +384,11 @@ Creates one prop per room and stores them in the room prop table.
 void bgTileSetCreateRoomProps(void);
 ```
 
-Creates one prop per room for a tile level and sets each prop object flags from the room seal.
+Creates the room props of a map maker level, carrying over the room seals.
+
+Behavior:
+
+- As `bgCreateRoomProps`, then sets each object's flags from `roomseals`.
 
 ### bgRestart
 
@@ -308,7 +396,13 @@ Creates one prop per room for a tile level and sets each prop object flags from 
 void bgRestart(void);
 ```
 
-Restarts the background. Rebuilds the room props and resets the hit points and decal marks of every glass pane.
+Original bug: The glass loop runs over rooms 0 to `bgNumRooms - 1`, so the panes of the last room are not reset.
+
+Restores the background to its start of level state.
+
+Behavior:
+
+- Recreates the room props and resets the hit points and crack decal slots of glass panes.
 
 ### bgReset
 
@@ -316,7 +410,11 @@ Restarts the background. Rebuilds the room props and resets the hit points and d
 void bgReset(void);
 ```
 
-Resets the background at level start. Clears the room tables, loads either the tile level or the level file and then restarts.
+Loads the background of the level being started.
+
+Behavior:
+
+- Clears the background pointers and depth maxima, loads the tile level (100) or the level file and then calls `bgRestart`.
 
 ### bgEnd
 
@@ -324,7 +422,11 @@ Resets the background at level start. Clears the room tables, loads either the t
 void bgEnd(void);
 ```
 
-Ends the background. Clears the room buffers unless the level is restarting.
+Drops the background buffer pointers when the level ends.
+
+Behavior:
+
+- Nulls them unless `restart` is set. Nothing is freed here.
 
 ### bgGfx
 
@@ -332,9 +434,13 @@ Ends the background. Clears the room buffers unless the level is restarting.
 void bgGfx(void);
 ```
 
-Draws the rooms for the current player. Sorts visible rooms by portal depth and draws them from far to near with opaque then translucent passes, plus decals and glass.
+Draws the level around the current player.
 
-Note: Quirk: the blend mode constants differ in the 1.1 version. The character display buffer is built but never used.
+Behavior:
+
+- Groups rooms by portal depth and draws the visible ones from deepest to nearest, each with an opaque and a translucent pass plus decals and glass, along with a few fixed prop rooms. Restores the depth mode.
+
+Note: The depth is capped at 24. A debug string of drawn rooms is built and never used.
 
 ### bgGetRoomsTick
 
@@ -342,9 +448,13 @@ Note: Quirk: the blend mode constants differ in the 1.1 version. The character d
 void bgGetRoomsTick(void);
 ```
 
-Builds the visible room list of each player. Lists rooms by depth, then adds the neighbours of the player room that are not already listed.
+Rebuilds each player's list of rooms that matter this frame.
 
-Note: Quirk: the list holds at most 212 rooms.
+Behavior:
+
+- Lists the visible rooms from deepest to nearest, then adds the portal neighbours of the player's own room that are missing.
+
+Note: A list holds at most 212 rooms and at most 20 portals of the own room are read.
 
 ### bgRoomGetLevel
 
@@ -352,13 +462,17 @@ Note: Quirk: the list holds at most 212 rooms.
 int bgRoomGetLevel(int room);
 ```
 
-Gets the portal depth of a room for the current player.
+Gets how many portals away a room is for the current player.
+
+Behavior:
+
+- Reads the result of the last portal walk.
 
 Parameters:
 
-- `room`: Room number.
+- `room`: room number.
 
-Returns: Depth level, or negative when not reached.
+Returns: portal depth, or -1 when the walk did not reach it.
 
 ### bgRoomBBIntersection
 
@@ -366,15 +480,19 @@ Returns: Depth level, or negative when not reached.
 int bgRoomBBIntersection(float *bb, int *rooms, int max);
 ```
 
-Collects rooms whose bounding box overlaps a box.
+Collects the rooms whose geometry bounds touch a box.
+
+Behavior:
+
+- Stops once `max` rooms are stored.
 
 Parameters:
 
-- `bb`: Box as min x, y, z followed by max x, y, z.
-- `rooms`: Output room numbers.
-- `max`: Capacity of the output.
+- `bb`: box as minimum x, y, z then maximum x, y, z.
+- `rooms`: room numbers.
+- `max`: capacity of `rooms`. It MUST be positive.
 
-Returns: Number of rooms found.
+Returns: number of rooms stored.
 
 ### bgFloorBBIntersection
 
@@ -382,17 +500,21 @@ Returns: Number of rooms found.
 int bgFloorBBIntersection(float *bb, int *rooms, int max);
 ```
 
-Collects rooms whose floor bounding box overlaps a box.
+Original bug: The upper floor bound is compared with the box maximum y, so a room whose floors end inside the box height is missed.
+
+Collects the rooms whose floor bounds cover a box.
+
+Behavior:
+
+- Stops once `max` rooms are stored.
 
 Parameters:
 
-- `bb`: Box as min x, y, z followed by max x, y, z.
-- `rooms`: Output room numbers.
-- `max`: Capacity of the output.
+- `bb`: box as minimum x, y, z then maximum x, y, z.
+- `rooms`: room numbers.
+- `max`: capacity of `rooms`. It MUST be positive.
 
-Returns: Number of rooms found.
-
-Note: Quirk: the y test compares the room maximum against the box maximum y and not the minimum.
+Returns: number of rooms stored.
 
 ### bgFloorBBIntersectionXZ
 
@@ -400,17 +522,19 @@ Note: Quirk: the y test compares the room maximum against the box maximum y and 
 int bgFloorBBIntersectionXZ(float *bb, int *rooms, int max);
 ```
 
-Collects rooms whose floor bounding box overlaps a box on the x and z axes.
+Collects the rooms whose floors lie under a box, for queries from above.
+
+Behavior:
+
+- Overlap on x and z. On y a room is rejected only when its lowest floor is above the box. Stops at `max`.
 
 Parameters:
 
-- `bb`: Box as min x, y, z followed by max x, y, z.
-- `rooms`: Output room numbers.
-- `max`: Capacity of the output.
+- `bb`: box as minimum x, y, z then maximum x, y, z.
+- `rooms`: room numbers.
+- `max`: capacity of `rooms`. It MUST be positive.
 
-Returns: Number of rooms found.
-
-Note: Quirk: y is only checked against the room minimum.
+Returns: number of rooms stored.
 
 ### bgWallBBIntersection
 
@@ -418,15 +542,19 @@ Note: Quirk: y is only checked against the room minimum.
 int bgWallBBIntersection(float *bb, int *rooms, int max);
 ```
 
-Collects rooms whose wall bounding box overlaps a box.
+Collects the rooms whose wall bounds touch a box.
+
+Behavior:
+
+- Stops once `max` rooms are stored.
 
 Parameters:
 
-- `bb`: Box as min x, y, z followed by max x, y, z.
-- `rooms`: Output room numbers.
-- `max`: Capacity of the output.
+- `bb`: box as minimum x, y, z then maximum x, y, z.
+- `rooms`: room numbers.
+- `max`: capacity of `rooms`. It MUST be positive.
 
-Returns: Number of rooms found.
+Returns: number of rooms stored.
 
 ### bgPortalBBIntersection
 
@@ -434,15 +562,19 @@ Returns: Number of rooms found.
 int bgPortalBBIntersection(float *bb, int *rooms, int max);
 ```
 
-Collects the rooms on either side of portals whose bounding box overlaps a box. Each room is added once.
+Collects the rooms joined by the portals that a box touches.
+
+Behavior:
+
+- Adds both rooms of each touching portal, without repeats, up to `max`.
 
 Parameters:
 
-- `bb`: Box as min x, y, z followed by max x, y, z.
-- `rooms`: Output room numbers.
-- `max`: Capacity of the output.
+- `bb`: box as minimum x, y, z then maximum x, y, z.
+- `rooms`: room numbers.
+- `max`: capacity of `rooms`.
 
-Returns: Number of rooms stored.
+Returns: number of rooms stored.
 
 ### bgGetNeighbours
 
@@ -450,15 +582,19 @@ Returns: Number of rooms stored.
 int bgGetNeighbours(int room, int *neighbours, int max);
 ```
 
-Lists the rooms joined to a room by portals, without repeats.
+Lists the rooms directly joined to a room.
+
+Behavior:
+
+- Follows the room's portals and drops repeats.
 
 Parameters:
 
-- `room`: Room number.
-- `neighbours`: Output room numbers.
-- `max`: Largest number of portals to read.
+- `room`: room number.
+- `neighbours`: room numbers, with space for `max` entries.
+- `max`: most portals to read.
 
-Returns: Number of neighbours stored.
+Returns: number of neighbours stored.
 
 ### bgGetFloors
 
@@ -466,13 +602,17 @@ Returns: Number of neighbours stored.
 void *bgGetFloors(int room);
 ```
 
-Gets the floor polygon list of a room.
+Gives the floors of a room.
+
+Behavior:
+
+- Reads the level room table.
 
 Parameters:
 
-- `room`: Room number.
+- `room`: room number.
 
-Returns: Null terminated list of floors.
+Returns: null terminated floor pointer list.
 
 ### bgGetWalls
 
@@ -480,13 +620,17 @@ Returns: Null terminated list of floors.
 void *bgGetWalls(int room);
 ```
 
-Gets the wall list of a room.
+Gives the walls of a room.
+
+Behavior:
+
+- Reads the level room table.
 
 Parameters:
 
-- `room`: Room number.
+- `room`: room number.
 
-Returns: Null terminated list of walls.
+Returns: null terminated wall pointer list.
 
 ### bgGetGlass
 
@@ -494,13 +638,17 @@ Returns: Null terminated list of walls.
 void *bgGetGlass(int room);
 ```
 
-Gets the glass pane list of a room.
+Gives the glass panes of a room.
+
+Behavior:
+
+- Reads the level room table.
 
 Parameters:
 
-- `room`: Room number.
+- `room`: room number.
 
-Returns: Null terminated list of panes, or null.
+Returns: null terminated pane pointer list, or null when the room has none.
 
 ### bgGetVolume
 
@@ -508,13 +656,17 @@ Returns: Null terminated list of panes, or null.
 BgVolume *bgGetVolume(int id);
 ```
 
-Finds a trigger volume by id.
+Finds a level trigger volume by its id.
+
+Behavior:
+
+- Linear search of `levelvolumes`.
 
 Parameters:
 
-- `id`: Volume id.
+- `id`: volume id.
 
-Returns: The volume, or null when none matches.
+Returns: the first match, or null.
 
 ### bgPortalCalcInit
 
@@ -522,9 +674,13 @@ Returns: The volume, or null when none matches.
 void bgPortalCalcInit(void);
 ```
 
-Clears the portal clip rectangles and room depth data for the current player before a portal walk.
+Clears the current player's visibility state ahead of a portal walk.
 
-Note: Quirk: the initial bottom edge is 256 on the EU version and 224 otherwise.
+Behavior:
+
+- Empties every portal clip rectangle, sets every room to depth -1, clears the room stack and resets the deepest level.
+
+Note: The empty rectangle starts at top 256 on EU and 224 elsewhere.
 
 ### bgPortalDisable
 
@@ -532,11 +688,15 @@ Note: Quirk: the initial bottom edge is 256 on the EU version and 224 otherwise.
 void bgPortalDisable(int portal);
 ```
 
-Disables a portal so it no longer joins rooms for visibility.
+Closes a portal so visibility no longer passes through it, as for a shut door.
+
+Behavior:
+
+- Sets portal flag bit 0.
 
 Parameters:
 
-- `portal`: Portal index.
+- `portal`: portal number, 1 based. It MUST be valid.
 
 ### bgPortalEnable
 
@@ -544,11 +704,15 @@ Parameters:
 void bgPortalEnable(int portal);
 ```
 
-Enables a portal that was disabled.
+Reopens a closed portal.
+
+Behavior:
+
+- Clears portal flag bit 0.
 
 Parameters:
 
-- `portal`: Portal index.
+- `portal`: portal number, 1 based. It MUST be valid.
 
 ### bgGetPortalFromRooms
 
@@ -556,14 +720,18 @@ Parameters:
 int bgGetPortalFromRooms(int r1, int r2);
 ```
 
-Finds the portal joining two rooms.
+Finds the portal that joins two rooms.
+
+Behavior:
+
+- Searches the portals of `r1`.
 
 Parameters:
 
-- `r1`: First room.
-- `r2`: Second room.
+- `r1`: first room.
+- `r2`: second room.
 
-Returns: Portal index, or -1 when the rooms are not joined.
+Returns: portal number, or -1 when they are not joined.
 
 ### bgPortalDisableFromRooms
 
@@ -571,14 +739,18 @@ Returns: Portal index, or -1 when the rooms are not joined.
 void bgPortalDisableFromRooms(int r1, int r2);
 ```
 
-Disables the portal between two rooms.
+Pointer hazard: Unjoined rooms pass -1 on and write through an invalid portal entry.
+
+Closes the portal between two rooms.
+
+Behavior:
+
+- Looks the portal up and passes it to `bgPortalDisable`.
 
 Parameters:
 
-- `r1`: First room.
-- `r2`: Second room.
-
-Note: Quirk: a missing portal passes index -1 on.
+- `r1`: first room.
+- `r2`: second room. The rooms MUST share a portal.
 
 ### bgPortalEnableFromRooms
 
@@ -586,14 +758,18 @@ Note: Quirk: a missing portal passes index -1 on.
 void bgPortalEnableFromRooms(int r1, int r2);
 ```
 
-Enables the portal between two rooms.
+Pointer hazard: Unjoined rooms pass -1 on and write through an invalid portal entry.
+
+Reopens the portal between two rooms.
+
+Behavior:
+
+- Looks the portal up and passes it to `bgPortalEnable`.
 
 Parameters:
 
-- `r1`: First room.
-- `r2`: Second room.
-
-Note: Quirk: a missing portal passes index -1 on.
+- `r1`: first room.
+- `r2`: second room. The rooms MUST share a portal.
 
 ### bgPortalBackFaceTest
 
@@ -601,17 +777,19 @@ Note: Quirk: a missing portal passes index -1 on.
 int bgPortalBackFaceTest(int room, const float pos[3], const BgPortal *portal);
 ```
 
-Tells whether a portal faces away from a point as seen from a room.
+Tells whether a portal faces the wrong way to be looked through from a room.
+
+Behavior:
+
+- Takes the signed distance of the point from the portal plane and reads its sign according to which side `room` is.
 
 Parameters:
 
-- `room`: Room the point is in.
-- `pos`: Point to test.
-- `portal`: Portal to test.
+- `room`: room the viewer is in, one of the two the portal joins.
+- `pos`: viewer position, three floats.
+- `portal`: portal to test.
 
-Returns: 1 when the point is behind the portal plane for that room, otherwise 0.
-
-Note: Quirk: the R5900 arch and noreorder directive keep the scheduled float compare.
+Returns: 1 when back facing (distance above 0 for `r1`, below 0 otherwise), else 0.
 
 ### bgPortalCalcBackFace
 
@@ -619,13 +797,17 @@ Note: Quirk: the R5900 arch and noreorder directive keep the scheduled float com
 void bgPortalCalcBackFace(int room);
 ```
 
-Walks portals from a room and marks the ones the viewer faces as needing no clip.
+Flags the portals that the current player could possibly look through.
+
+Behavior:
+
+- Walks rooms from `room` across enabled, front facing portals and clears `needsClip` on each.
 
 Parameters:
 
-- `room`: Room to start from.
+- `room`: room to start from.
 
-Note: Quirk: the room stack buffer is used as a visited flag array here.
+Note: `roomstack` serves as the visited flags and MUST be zeroed first.
 
 ### bgPortalCalcRoomDepth
 
@@ -633,14 +815,18 @@ Note: Quirk: the room stack buffer is used as a visited flag array here.
 void bgPortalCalcRoomDepth(int room, int depth);
 ```
 
-Assigns the portal depth of each room reachable from a room by facing portals. Keeps the lowest depth and tracks the deepest level.
+Assigns portal depths so rooms can be clipped and drawn in order.
+
+Behavior:
+
+- Depth first walk over flagged, front facing portals. A room takes the depth when it exceeds the stored one and `maxlevel` follows. The start room keeps depth 0.
 
 Parameters:
 
-- `room`: Room to visit.
-- `depth`: Depth of this room.
+- `room`: room to visit.
+- `depth`: its distance in portals along the current path.
 
-Note: Quirk: a room already on the current path stops the walk to avoid loops.
+Note: The greatest depth of any path wins. `roomstack` holds the current path to stop loops.
 
 ### bgRoomCalcClip
 
@@ -648,13 +834,15 @@ Note: Quirk: a room already on the current path stops the walk to avoid loops.
 void bgRoomCalcClip(int room);
 ```
 
-Computes the screen clip rectangle of a room as the union of the rectangles of the nearer portals. Discards portals that lead to equal or deeper rooms when no nearer portal is visible.
+Sets the screen rectangle through which a room can be seen.
+
+Behavior:
+
+- The start room gets the whole window. Others get the union of the rectangles of live portals to shallower rooms. With none, its portals to equal or deeper rooms are marked dead.
 
 Parameters:
 
-- `room`: Room number.
-
-Note: Quirk: the room the viewer is in uses the whole bgWindow.
+- `room`: room number with a depth assigned.
 
 ### bgPortalCalcOutCode
 
@@ -662,13 +850,15 @@ Note: Quirk: the room the viewer is in uses the whole bgWindow.
 void bgPortalCalcOutCode(BgClipVertex *v);
 ```
 
-Computes the clip outcode of a vertex against the view frustum sides.
+Classifies a clip space vertex against the sides of the current clip window.
+
+Behavior:
+
+- Sets `code` from the four fraction globals: 1 top, 2 bottom, 4 left, 8 right, 16 behind the eye.
 
 Parameters:
 
-- `v`: Vertex whose code is set. Bits 1 and 2 are top and bottom, 4 and 8 are left and right, 16 is behind the eye.
-
-Note: Quirk: the w sign test uses double compare helpers.
+- `v`: vertex whose code is written.
 
 ### bgPortalPlaneClip
 
@@ -676,16 +866,22 @@ Note: Quirk: the w sign test uses double compare helpers.
 void bgPortalPlaneClip(const BgClipPolygon *input, BgClipPolygon *output, float axisScale, float wScale, int axis, int mask);
 ```
 
-Clips a polygon against one frustum plane and writes the result. New crossing points are taken from the scratch vertex pool.
+Pointer hazard: An empty `input` leaves `output` untouched, keeping whatever it held before.
+
+Clips a portal polygon against one plane of the view volume.
+
+Behavior:
+
+- Keeps vertices whose outcode lacks `mask` and adds interpolated crossing vertices from the pool `tpd`, then closes the output polygon.
 
 Parameters:
 
-- `input`: Source polygon.
-- `output`: Result polygon.
-- `axisScale`: Scale for the chosen axis term.
-- `wScale`: Scale for the w term.
-- `axis`: Vertex float index to use, 0 for x, 1 for y, 3 for w.
-- `mask`: Outcode bit tested for this plane.
+- `input`: polygon whose vertex after the last repeats the first.
+- `output`: clipped polygon.
+- `axisScale`: multiplier of the chosen coordinate in the plane distance.
+- `wScale`: multiplier of w in the plane distance.
+- `axis`: float index of the coordinate, 0 x, 1 y, 3 w.
+- `mask`: outcode bit of this plane.
 
 ### bgPortalCalcPos
 
@@ -693,16 +889,20 @@ Parameters:
 int bgPortalCalcPos(int room, BgPortalMatrix matrix);
 ```
 
-Projects the portals of a room to the screen and clips them. Stores the visible screen rectangle of each portal that leads to a shallower room.
+Projects the portals leading onward from a room and clips them to what that room shows.
+
+Behavior:
+
+- For each portal to an equal or deeper room, clips it against the room rectangle and stores its screen bounds, or marks it dead when nothing remains.
 
 Parameters:
 
-- `room`: Room number.
-- `matrix`: View and projection matrix.
+- `room`: room number. Does nothing when its rectangle is empty.
+- `matrix`: view and projection matrix.
 
-Returns: Number of portals that stay visible.
+Returns: number of portals that stay visible.
 
-Note: Quirk: the clip vertex pool lives in the scratchpad.
+Note: Clip vertices live in the scratchpad.
 
 ### bgPortalTick
 
@@ -710,7 +910,11 @@ Note: Quirk: the clip vertex pool lives in the scratchpad.
 void bgPortalTick(void);
 ```
 
-Runs the per frame portal visibility walk for the current player. Computes depths and clip rectangles room by room.
+Runs the portal visibility walk of the current player for this frame.
+
+Behavior:
+
+- Starting at the view room, or the fallback room when that is 0, flags facing portals, assigns depths and then computes room rectangles and portal bounds in depth order.
 
 ### bgPortalGfx
 
@@ -718,7 +922,11 @@ Runs the per frame portal visibility walk for the current player. Computes depth
 void bgPortalGfx(void);
 ```
 
-Empty. The portal debug drawing was removed.
+Portal debug drawing hook.
+
+Behavior:
+
+- Does nothing.
 
 ### bgPortalGfxRoom
 
@@ -726,7 +934,11 @@ Empty. The portal debug drawing was removed.
 void bgPortalGfxRoom(void);
 ```
 
-Empty. The portal debug drawing was removed.
+Per room portal debug drawing hook.
+
+Behavior:
+
+- Does nothing.
 
 ### bgPortalRectGfx
 
@@ -734,7 +946,11 @@ Empty. The portal debug drawing was removed.
 void bgPortalRectGfx(void);
 ```
 
-Empty. The portal rectangle debug drawing was removed.
+Portal rectangle debug drawing hook.
+
+Behavior:
+
+- Does nothing.
 
 ### bgPortalRectGfxRoom
 
@@ -742,7 +958,11 @@ Empty. The portal rectangle debug drawing was removed.
 void bgPortalRectGfxRoom(void);
 ```
 
-Empty. The portal rectangle debug drawing was removed.
+Per room portal rectangle debug drawing hook.
+
+Behavior:
+
+- Does nothing.
 
 ### bgVolumeGfx
 
@@ -750,7 +970,11 @@ Empty. The portal rectangle debug drawing was removed.
 void bgVolumeGfx(void);
 ```
 
-Empty. The volume debug drawing was removed.
+Volume debug drawing hook.
+
+Behavior:
+
+- Does nothing.
 
 ### bgFloorGfx
 
@@ -758,7 +982,11 @@ Empty. The volume debug drawing was removed.
 void bgFloorGfx(void);
 ```
 
-Empty. The floor debug drawing was removed.
+Floor debug drawing hook.
+
+Behavior:
+
+- Does nothing.
 
 ### bgFloorGfxRoom
 
@@ -766,7 +994,11 @@ Empty. The floor debug drawing was removed.
 void bgFloorGfxRoom(void);
 ```
 
-Empty. The floor debug drawing was removed.
+Per room floor debug drawing hook.
+
+Behavior:
+
+- Does nothing.
 
 ### bgWallGfx
 
@@ -774,7 +1006,11 @@ Empty. The floor debug drawing was removed.
 void bgWallGfx(void);
 ```
 
-Empty. The wall debug drawing was removed.
+Wall debug drawing hook.
+
+Behavior:
+
+- Does nothing.
 
 ### bgWallGfxRoom
 
@@ -782,7 +1018,11 @@ Empty. The wall debug drawing was removed.
 void bgWallGfxRoom(void);
 ```
 
-Empty. The wall debug drawing was removed.
+Per room wall debug drawing hook.
+
+Behavior:
+
+- Does nothing.
 
 ### bgGlassGfxRoom
 
@@ -790,13 +1030,19 @@ Empty. The wall debug drawing was removed.
 void bgGlassGfxRoom(int room);
 ```
 
-Queues the glass panes of a room for drawing. Builds vertex colours that fade out as a pane breaks and adds the vector unit packets.
+Pointer hazard: The pane list is not checked for null, and a material other than 0 or 1 leaves the program choice unset.
+
+Draws the glass of a room, fading reforming panes back in.
+
+Behavior:
+
+- Appends vector unit packets for each pane with hit points of -2 or more. Alpha rises from 0 at -2 to full at 0.
 
 Parameters:
 
-- `room`: Room number.
+- `room`: room number.
 
-Note: Quirk: panes below minus 2 hit points are skipped. The 1.1 version builds per vertex colours and the other versions use one white colour.
+Note: US 1.1 takes per vertex colours. The other builds use plain white.
 
 ### bgPortalCrossed
 
@@ -804,17 +1050,21 @@ Note: Quirk: panes below minus 2 hit points are skipped. The 1.1 version builds 
 int bgPortalCrossed(float *from, float *dir, int room, int fromroom, int allowfar);
 ```
 
-Finds which room a moving point passes into through a portal.
+Finds the room a moving point enters, to keep room numbers current.
+
+Behavior:
+
+- Returns the far room of the first front facing portal whose polygon the vector passes through.
 
 Parameters:
 
-- `from`: Start point.
-- `dir`: Movement vector.
-- `room`: Room the point starts in.
-- `fromroom`: Room just left, ignored as a target.
-- `allowfar`: Nonzero lets the crossing be beyond the end of the vector.
+- `from`: start point, three floats.
+- `dir`: movement vector, three floats.
+- `room`: room of the start point.
+- `fromroom`: room just left, never returned through a portal.
+- `allowfar`: nonzero also accepts crossings beyond the end of the vector.
 
-Returns: The room entered, or room when no portal is crossed.
+Returns: the room entered, or `room` when none is crossed.
 
 ### bgLineTest
 
@@ -822,24 +1072,28 @@ Returns: The room entered, or room when no portal is crossed.
 int bgLineTest(int start, const float origin[3], const float delta[3], int mode, float *hit, float *normal, int *last, int mask, void *ignore, int *panes);
 ```
 
-Traces a line through the rooms and finds the nearest hit on props or world. Follows portals room to room and records glass panes along the way.
+Finds the first thing a line hits, following it from room to room.
+
+Behavior:
+
+- Tests the props of each room, records crossed glass and moves through portals until something is hit or no portal is crossed. Clears `glasshitreverse` first.
 
 Parameters:
 
-- `start`: Starting room.
-- `origin`: Line start.
-- `delta`: Line vector.
-- `mode`: Zero for a segment, nonzero for a long ray.
-- `hit`: Output hit position, or null.
-- `normal`: Output unit surface normal, or null.
-- `last`: Output final room, or null.
-- `mask`: Prop filter mask.
-- `ignore`: Prop to ignore.
-- `panes`: Output count of glass panes hit, or null.
+- `start`: room of the line start. 0 searches nothing.
+- `origin`: start point.
+- `delta`: line vector.
+- `mode`: 0 for the segment, nonzero for an unbounded ray.
+- `hit`: hit point. It MAY be null and is written only on a hit.
+- `normal`: unit normal at the hit. It MAY be null and is written only on a hit.
+- `last`: room where the walk ended. It MAY be null.
+- `mask`: prop filter passed to `propLineTestRoom`.
+- `ignore`: prop to skip.
+- `panes`: number of glass records stored in `glasshits`, at most 5. It MAY be null.
 
-Returns: The object hit, or 0 for none.
+Returns: the object hit, or 0.
 
-Note: Quirk: glass hits are stored in the shared glass hit list, at most 5.
+Note: Glass does not stop the line, and panes behind the hit in a searched room are recorded too.
 
 ### bgHittestDistGlass
 
@@ -847,19 +1101,23 @@ Note: Quirk: glass hits are stored in the shared glass hit list, at most 5.
 int bgHittestDistGlass(const float origin[3], const float delta[3], float lengthSquared, const float a[3], const float b[3], const float c[3], const float d[3], float hit[3], float normal[3]);
 ```
 
-Tests a line against a four corner glass pane. Finds where the line meets the pane plane and checks the point is inside the quad.
+Tests a line against one four cornered glass pane.
+
+Behavior:
+
+- Intersects the line with the plane of the first three corners and checks that the point lies inside the quad and within range.
 
 Parameters:
 
-- `origin`: Line start.
-- `delta`: Line vector.
-- `lengthSquared`: Largest squared distance allowed from the start.
-- `a`: First corner.
-- `b`: Second corner.
-- `c`: Third corner.
-- `d`: Fourth corner.
-- `hit`: Output hit point, or null.
-- `normal`: Output unit normal, or null.
+- `origin`: line start.
+- `delta`: line vector.
+- `lengthSquared`: hits at this squared distance or farther are rejected.
+- `a`: first corner.
+- `b`: second corner.
+- `c`: third corner.
+- `d`: fourth corner.
+- `hit`: hit point. It MAY be null.
+- `normal`: unit plane normal. It MAY be null.
 
 Returns: 1 on a hit, otherwise 0.
 
@@ -869,18 +1127,22 @@ Returns: 1 on a hit, otherwise 0.
 void bgSmashGlass(BgSmashPane *pane, const float position[3], const float normal[3], const float direction[3], const float tint[3], float intensity);
 ```
 
-Breaks a glass pane. Works out the hit position on the pane, spawns shard particles, marks the pane as broken and plays one of four break sounds.
+Shatters a pane.
+
+Behavior:
+
+- Spawns glass shards from the hit position, sets hit points to -60 and plays one of sounds 201 to 204 at the first corner.
 
 Parameters:
 
-- `pane`: Pane to break.
-- `position`: Hit position.
-- `normal`: Surface normal.
-- `direction`: Direction of the hit.
-- `tint`: Shard colour.
-- `intensity`: Strength of the shard burst.
+- `pane`: pane to break.
+- `position`: hit point.
+- `normal`: surface normal.
+- `direction`: direction of the blow.
+- `tint`: shard colour.
+- `intensity`: strength of the shard burst.
 
-Note: Quirk: broken panes get hit points of minus 60, which count up to zero in bgTick.
+Note: Hit points climb back to 0 in `bgTick`, which restores the pane.
 
 ### bgGlassSwipeTestRoom
 
@@ -888,17 +1150,21 @@ Note: Quirk: broken panes get hit points of minus 60, which count up to zero in 
 void bgGlassSwipeTestRoom(int room, BgSwipeProp *prop, const float origin[3], const float middle[3], const float end[3]);
 ```
 
-Tests a swing of a melee weapon against the glass of a room. Breaks any pane the segment reaches, unless a wall blocks the way.
+Lets a melee swing break the glass it reaches.
+
+Behavior:
+
+- Smashes each intact pane crossed by the line from `origin` to `end` when no wall blocks the way. A prop of type 8 gains statistic 32.
 
 Parameters:
 
-- `room`: Room number.
-- `prop`: Prop doing the swipe.
-- `origin`: Start of the swipe.
-- `middle`: Middle point, unused.
-- `end`: End of the swipe.
+- `room`: room to test.
+- `prop`: prop swinging.
+- `origin`: start of the swipe.
+- `middle`: unused.
+- `end`: end of the swipe.
 
-Note: Quirk: the prop is hidden from the line test by clearing flag 0x20 for a moment.
+Note: Flag 0x20 of the prop is cleared for the wall test and then always set.
 
 ### bgGlassMoveTestRoom
 
@@ -906,18 +1172,22 @@ Note: Quirk: the prop is hidden from the line test by clearing flag 0x20 for a m
 void bgGlassMoveTestRoom(int chrnum, int room, const float pos[3], const float dest[3], float height, float radius);
 ```
 
-Breaks glass panes a moving character runs into. Adds a smash, a stats count and damage to the character.
+Pointer hazard: Speed divides by `updateframesf`, which MUST be nonzero.
+
+Breaks the glass a moving character runs into and hurts that character.
+
+Behavior:
+
+- Smashes each intact pane in reach, counts statistic 32, marks the first unhit body part and applies damage of speed plus 0.1.
 
 Parameters:
 
-- `chrnum`: Character number.
-- `room`: Room number.
-- `pos`: Start position.
-- `dest`: End position.
-- `height`: Height above pos to test at.
-- `radius`: Body radius.
-
-Note: Quirk: the squared reach is widened by the radius minus 0.03.
+- `chrnum`: index into `chrinfo`.
+- `room`: room to test.
+- `pos`: position before the move.
+- `dest`: position after the move.
+- `height`: test height above `pos`.
+- `radius`: body radius that widens the reach.
 
 ### bgGlassLineTestRoom
 
@@ -925,16 +1195,18 @@ Note: Quirk: the squared reach is widened by the radius minus 0.03.
 void bgGlassLineTestRoom(int room, const float origin[3], const float delta[3], int *count);
 ```
 
-Records the glass panes of a room that a line crosses. Stores the hits in the shared hit list and flags reversed hits.
+Records the intact panes of a room that a line segment crosses.
+
+Behavior:
+
+- Appends each to `glasshits`, at most 5, and sets `glasshitreverse` when a crossed pane has flag 0x100.
 
 Parameters:
 
-- `room`: Room number.
-- `origin`: Line start.
-- `delta`: Line vector.
-- `count`: In and out count of stored hits.
-
-Note: Quirk: the list holds 5 hits. Panes with flag 0x100 set the reverse hit flag.
+- `room`: room to test.
+- `origin`: line start.
+- `delta`: line vector.
+- `count`: number of records stored so far.
 
 ### bgProcessGlasshits
 
@@ -942,16 +1214,20 @@ Note: Quirk: the list holds 5 hits. Panes with flag 0x100 set the reverse hit fl
 void bgProcessGlasshits(void *prop, int numhits, float *tint, float damage);
 ```
 
-Applies damage to the glass panes recorded by the last line test. A weakened pane gets a crack decal and a pane that is hurt more is smashed.
+Applies weapon damage to the panes recorded by the last line test.
+
+Behavior:
+
+- Adds the damage to each pane's hit points. Below the crack threshold it adds a crack decal if one of 4 slots is free, otherwise it smashes the pane.
 
 Parameters:
 
-- `prop`: Prop that caused the hits.
-- `numhits`: Number of recorded hits.
-- `tint`: Shard colour.
-- `damage`: Damage to apply.
+- `prop`: value handed to `decalNewGlassDecal`. Bullet callers pass the bullet type.
+- `numhits`: number of entries of `glasshits` to process.
+- `tint`: shard colour.
+- `damage`: damage to add.
 
-Note: Quirk: the crack threshold has a small random jitter.
+Note: The crack threshold is 0.5 less a random amount up to 0.1.
 
 ### bgAmountGlassLeft
 
@@ -959,9 +1235,13 @@ Note: Quirk: the crack threshold has a small random jitter.
 int bgAmountGlassLeft(void);
 ```
 
-Counts the glass panes that are not broken.
+Counts the panes still standing in the level.
 
-Returns: Number of panes with hit points of zero or more.
+Behavior:
+
+- Scans all rooms for panes with hit points of 0 or more.
+
+Returns: number of unbroken panes.
 
 ### bgAllGlassBroken
 
@@ -969,9 +1249,13 @@ Returns: Number of panes with hit points of zero or more.
 int bgAllGlassBroken(void);
 ```
 
-Tells whether every glass pane in the level is broken.
+Tells whether the level has no glass standing.
 
-Returns: 1 when none are left, otherwise 0.
+Behavior:
+
+- Uses `bgAmountGlassLeft`.
+
+Returns: 1 when none remain, otherwise 0.
 
 ### bgTick
 
@@ -979,9 +1263,13 @@ Returns: 1 when none are left, otherwise 0.
 void bgTick(void);
 ```
 
-Updates broken glass each frame. Counts the broken pane timers up to zero and fades or removes their crack decals.
+Ages broken glass so it can reform and clears away its cracks.
 
-Note: Quirk: frame time divides by 50 on the EU version and 60 otherwise. Broken panes keep their timer in some game types.
+Behavior:
+
+- Adds the elapsed seconds to the hit points of each broken pane up to 0, fades its crack decals over the first half second and then removes them.
+
+Note: After that half second, game type 7 or flag 0x40 keeps the pane broken. EU counts 50 frames per second.
 
 ---
 
