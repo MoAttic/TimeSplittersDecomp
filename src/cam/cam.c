@@ -351,8 +351,6 @@ void camTick(void) {
 }
 
 #ifdef VERSION_US_1_1
-__asm__(".pushsection .rodata\n"
-        ".asciz \"Hero (Health - 10)\"\n"
-        ".p2align 3\n"
-        ".popsection");
+/* us-1.1 keeps this unreferenced debug text at the end of the unit's constants. */
+const char camHeroText[] __attribute__((section(".rodata"))) = "Hero (Health - 10)";
 #endif
