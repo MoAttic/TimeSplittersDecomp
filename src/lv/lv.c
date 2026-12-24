@@ -1,5 +1,7 @@
 #include "../../include/lv.h" /* TimeSplitters (USA) v2.00, lv/lv.c. */
 #include "../../include/lv_globals.h"
+#define IMAGEPROC_NO_GLOBALS
+#include "../../include/imageproc.h"
 #include "../../include/types.h"
 #include "../../include/boss.h"
 #include "../../include/debugmenu.h"
@@ -273,7 +275,6 @@ void textEnd(void);
 void packfileEnd(void);
 void memEnd(void);
 void propTickBefore(void);
-void ipTick(void);
 void starfieldTick(void);
 void weatherTick(void);
 void bgGetRoomsTick(void);
@@ -936,7 +937,6 @@ void frontGfx(void);
 void guiFlashAlpha(void);
 void gunGfx(void);
 void hudGfx(void);
-void ipGfx(void);
 void loadingGfx(void);
 void mapmakerGfx(void);
 void menuGfx(void);
