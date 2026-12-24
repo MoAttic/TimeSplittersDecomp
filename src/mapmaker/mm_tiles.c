@@ -120,4 +120,3 @@ void mmLoadTiles(void)
 		numtiles++;
 	} while (numtiles < 21);
 }
-__asm__(".pushsection .data,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");

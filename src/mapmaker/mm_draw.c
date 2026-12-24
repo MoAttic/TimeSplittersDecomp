@@ -424,8 +424,6 @@ void mmDrawTile(int x, int z, FbTile *t, int col, FbObj *o)
 }
 #ifdef VERSION_US_1_1
 __asm__(".pushsection .rodata,\"a\",@progbits\n.asciz \"Light: %s\"\n.p2align 4\n.popsection");
-#else
-__asm__(".pushsection .rodata,\"a\",@progbits\n.p2align 4\n.popsection");
 #endif
 
 void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
