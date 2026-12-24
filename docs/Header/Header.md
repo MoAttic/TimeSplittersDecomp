@@ -150,16 +150,10 @@ Page: [car_layout](../include/car_layout.md)
 
 Page: [cartridge_layout](../include/cartridge_layout.md)
 
-- [cartridge_layout struct CartridgeProp](../include/cartridge_layout.md#struct-cartridgeprop): Partial view of a world prop as the shell casing code uses it: room, draw flags, model, position, velocity and rotation. Hazard: The struct is shorter than the real prop. addCartridge also writes 1 to the word at byte 0x8c, and both spawn paths read three floats at byte 0x70 of the owner prop as its previous position. Only pointers from the prop system MUST be used as this type.
 - [cartridge_layout struct Cartridge](../include/cartridge_layout.md#struct-cartridge): One ejected shell casing in flight, with the state needed to tumble it, bounce it on a floor and expire it.
 - [cartridge_layout struct CartridgeGroup](../include/cartridge_layout.md#struct-cartridgegroup): Fixed ring buffer of ten shell casings shared by all shooters. Hazard: cartridgesRestart clears the ring without deleting props; cartridgesEnd MUST run first if the props are still live.
 - [cartridge_layout struct MatrixValue](../include/cartridge_layout.md#struct-matrixvalue): A matrix word readable as a float or as a pointer.
 - [cartridge_layout enum Motion](../include/cartridge_layout.md#enum-motion): Integer overlay used to zero a casing's velocity and spin words when it comes to rest.
-- [cartridge_layout struct CaseHand](../include/cartridge_layout.md#struct-casehand): Hand data of a shooting character as addCartridge reads it: a type code and the two barrel points.
-- [cartridge_layout struct CaseModelState](../include/cartridge_layout.md#struct-casemodelstate): First person view data of the firing gun: the view model prop and the two barrel points.
-- [cartridge_layout struct CaseGun](../include/cartridge_layout.md#struct-casegun): Per-gun casing ejection parameters.
-- [cartridge_layout struct CaseChr](../include/cartridge_layout.md#struct-casechr): View of the shooting character used to find the prop that owns the gun.
-- [cartridge_layout struct CartridgePlayer](../include/cartridge_layout.md#struct-cartridgeplayer): View of the current player record that exposes the player's world prop to the casing code.
 
 ## include/challenge_layout.h
 

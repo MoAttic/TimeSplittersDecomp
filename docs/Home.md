@@ -20,7 +20,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [bullet_layout](include/bullet_layout.md): 1 type, 0 functions
 - [cam_layout](include/cam_layout.md): 4 types, 0 functions
 - [car_layout](include/car_layout.md): 12 types, 0 functions
-- [cartridge_layout](include/cartridge_layout.md): 10 types, 0 functions
+- [cartridge_layout](include/cartridge_layout.md): 4 types, 0 functions
 - [challenge_layout](include/challenge_layout.md): 6 types, 0 functions
 - [cheats_layout](include/cheats_layout.md): 2 types, 0 functions
 - [chr](include/chr.md): 2 types, 0 functions

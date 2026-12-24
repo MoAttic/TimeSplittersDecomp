@@ -63,7 +63,7 @@ void cartridgesEnd(void)
 	}
 }
 
-CartridgeProp *propNew(int, float, float, float, float);
+Prop *propNew(int, float, float, float, float);
 void matrixVecRotAligned(float *, float *);
 unsigned int newrnd(void);
 int getPropViewportDrawFlags(void);
@@ -81,8 +81,8 @@ int getPropViewportDrawFlags(void);
  * @param remote 0 takes the muzzle points and rotation from the first person view. Nonzero takes
  *     them from the hand and the character prop.
  * @param type prop model of the casing, one of 218 to 221. Any other value spawns nothing.
- * @param hand hand data. Its `type` is always read for a local shot and its barrel points `a` and
- *     `b` are used when `remote` is nonzero.
+ * @param hand hand data. Its `type` is always read for a local shot and its barrel points `caseA` and
+ *     `caseB` are used when `remote` is nonzero.
  * @param view first person view data with barrel points and model. Read only when `remote` is 0.
  * @param gun gun data that gives the base scatter and the scale from barrel vector to velocity.
  * @param chr shooting character. Its prop gives the floor height and the motion since last frame.
@@ -97,8 +97,8 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
     float velocity[4], scatter[4], delta[4];
     CartridgeGroup *group;
     Cartridge *item;
-    register CartridgeProp *prop asm("$2");
-    CartridgeProp *source;
+    register Prop *prop asm("$2");
+    Prop *source;
     register int i asm("$18");
     int index;
     for (i = 0; cartridge_table[i] != type && i < 4; i++) {
@@ -108,7 +108,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
     if (group->num >= 10) {
         group->num--;
         {
-            CartridgeProp *old = (group->items + group->next)->prop;
+            Prop *old = (group->items + group->next)->prop;
             if (old) {
                 propDelete(old);
                 (group->items + group->next)->prop = 0;
@@ -126,24 +126,24 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
             const int *table = cartridge_table;
             __asm__("" : : "r"(offset));
             prop =
-                propNew(*(const int *)((const char *)table + offset), view->a[0], view->a[1], view->a[2], 0);
+                propNew(*(const int *)((const char *)table + offset), view->caseA[0], view->caseA[1], view->caseA[2], 0);
         }
         item->prop = prop;
-        prop->rx = prop->rz = 0;
+        prop->pitch = prop->rollOffset = 0;
         source = view->model;
-        ((int *)prop)[35] = 1;
-        prop->flags = 0;
+        prop->mode = 1;
+        prop->flags10 = 0;
         prop->room = currentplayer->prop->room;
-        matrixRotZXY(m, source->rx * 3.1415927f / 180.0f, source->ry * 3.1415927f / 180.0f,
-                     source->rz * 3.1415927f / 180.0f);
-        sceVu0MulMatrix(item->matrix, ((float **)currentplayer)[443], m);
+        matrixRotZXY(m, source->pitch * 3.1415927f / 180.0f, source->yaw * 3.1415927f / 180.0f,
+                     source->rollOffset * 3.1415927f / 180.0f);
+        sceVu0MulMatrix(item->matrix, currentplayer->viewMtx, m);
         {
             int special = 23;
             item->matrix[14] = item->matrix[13] = item->matrix[12] = 0;
             __asm__("" : : "m"(item->matrix[13]));
-            velocity[0] = (view->b[0] - view->a[0]) * gun->scale;
-            velocity[1] = (view->b[1] - view->a[1]) * gun->scale;
-            velocity[2] = (view->b[2] - view->a[2]) * gun->scale;
+            velocity[0] = (view->caseB[0] - view->caseA[0]) * gun->scale;
+            velocity[1] = (view->caseB[1] - view->caseA[1]) * gun->scale;
+            velocity[2] = (view->caseB[2] - view->caseA[2]) * gun->scale;
             {
                 float x = gun->spread[0];
                 float y = gun->spread[1];
@@ -162,46 +162,46 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
             const int *table = cartridge_table;
             __asm__("" : : "r"(offset));
             prop =
-                propNew(*(const int *)((const char *)table + offset), hand->a[0], hand->a[1], hand->a[2], 0);
+                propNew(*(const int *)((const char *)table + offset), hand->caseA[0], hand->caseA[1], hand->caseA[2], 0);
         }
         source = chr->prop;
-        prop->rx = prop->rz = 0;
-        ((int *)prop)[35] = 1;
-        prop->flags = 0;
+        prop->pitch = prop->rollOffset = 0;
+        prop->mode = 1;
+        prop->flags10 = 0;
         prop->room = currentplayer->prop->room;
         item->prop = prop;
-        matrixRotZXY(m, source->rx * 3.1415927f / 180.0f, (source->ry + 180.0f) * 3.1415927f / 180.0f,
-                     source->rz * 3.1415927f / 180.0f);
-        sceVu0MulMatrix(item->matrix, ((float **)currentplayer)[443], m);
+        matrixRotZXY(m, source->pitch * 3.1415927f / 180.0f, (source->yaw + 180.0f) * 3.1415927f / 180.0f,
+                     source->rollOffset * 3.1415927f / 180.0f);
+        sceVu0MulMatrix(item->matrix, currentplayer->viewMtx, m);
         item->matrix[14] = item->matrix[13] = item->matrix[12] = 0;
-        velocity[0] = (hand->b[0] - hand->a[0]) * gun->scale;
-        velocity[1] = (hand->b[1] - hand->a[1]) * gun->scale;
-        velocity[2] = (hand->b[2] - hand->a[2]) * gun->scale;
+        velocity[0] = (hand->caseB[0] - hand->caseA[0]) * gun->scale;
+        velocity[1] = (hand->caseB[1] - hand->caseA[1]) * gun->scale;
+        velocity[2] = (hand->caseB[2] - hand->caseA[2]) * gun->scale;
         scatter[0] = gun->spread[0];
         scatter[1] = gun->spread[1];
         scatter[2] = gun->spread[2];
         matrixVecRotAligned(item->matrix, scatter);
     }
-    item->prop->vel[0] = velocity[0] + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 2 * scatter[0];
-    item->prop->vel[1] = velocity[1] + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 2 * scatter[1];
+    item->prop->fpos[0] = velocity[0] + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 2 * scatter[0];
+    item->prop->fpos[1] = velocity[1] + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 2 * scatter[1];
     {
-        CartridgeProp *origin;
-        CartridgeProp *prop;
-        item->prop->vel[2] = velocity[2] + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 2 * scatter[2];
+        Prop *origin;
+        Prop *prop;
+        item->prop->fpos[2] = velocity[2] + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 2 * scatter[2];
         prop = item->prop;
         origin = chr->prop;
-        delta[0] = (origin->pos[0] - ((float *)origin)[28]) / updateframesf;
-        delta[1] = (origin->pos[1] - ((float *)origin)[29]) / updateframesf;
-        delta[2] = (origin->pos[2] - ((float *)origin)[30]) / updateframesf;
-        prop->vel[0] += delta[0];
-        prop->vel[1] += delta[1];
-        prop->vel[2] += delta[2];
-        prop->pos[0] += prop->vel[0] * updateframesf;
-        prop->pos[1] += prop->vel[1] * updateframesf;
-        prop->pos[2] += prop->vel[2] * updateframesf;
-        item->spin[0] = prop->vel[0] * 1000;
+        delta[0] = (origin->pos[0] - origin->previousPos[0]) / updateframesf;
+        delta[1] = (origin->pos[1] - origin->previousPos[1]) / updateframesf;
+        delta[2] = (origin->pos[2] - origin->previousPos[2]) / updateframesf;
+        prop->fpos[0] += delta[0];
+        prop->fpos[1] += delta[1];
+        prop->fpos[2] += delta[2];
+        prop->pos[0] += prop->fpos[0] * updateframesf;
+        prop->pos[1] += prop->fpos[1] * updateframesf;
+        prop->pos[2] += prop->fpos[2] * updateframesf;
+        item->spin[0] = prop->fpos[0] * 1000;
         item->spin[1] = 0;
-        item->spin[2] = prop->vel[2] * 1000;
+        item->spin[2] = prop->fpos[2] * 1000;
         item->floor = origin->pos[1];
         item->age = 0;
     }
@@ -268,11 +268,11 @@ void cartridgesTick(void) {
         int index = group->next;
         for (j = 0; j < count; j++) {
             Cartridge *c = &group->items[index];
-            CartridgeProp *p = c->prop;
-            register CartridgeProp *obj asm("$18") = p;
+            Prop *p = c->prop;
+            register Prop *obj asm("$18") = p;
             float m[16];
             if (++index >= 10) index = 0;
-            if (!p->room) p->flags &= ~1;
+            if (!p->room) p->flags10 &= ~1;
             __asm__("" : "+r"(obj));
             if (c->age >= 100) {
                 Cartridge *old = &group->items[group->next];
@@ -284,22 +284,22 @@ void cartridgesTick(void) {
                 if (++group->next >= 10) group->next = 0;
                 continue;
             }
-            if (!p->flags) {
+            if (!p->flags10) {
                 obInstSetAnim(p->ob, 1, 0.0f);
                 p = c->prop;
-                p->flags = c->flags | 0x40000000;
+                p->flags10 = c->flags | 0x40000000;
             } else {
-                p->pos[0] += p->vel[0] * updateframesf;
-                p->pos[1] += p->vel[1] * updateframesf;
-                p->pos[2] += p->vel[2] * updateframesf;
+                p->pos[0] += p->fpos[0] * updateframesf;
+                p->pos[1] += p->fpos[1] * updateframesf;
+                p->pos[2] += p->fpos[2] * updateframesf;
 #ifdef VERSION_EU
-                p->rx += c->spin[0] * updateframesf * 1.2f;
-                p->rz += c->spin[2] * updateframesf * 1.2f;
-                p->vel[1] -= updateframesf * 0.0039200001f;
+                p->pitch += c->spin[0] * updateframesf * 1.2f;
+                p->rollOffset += c->spin[2] * updateframesf * 1.2f;
+                p->fpos[1] -= updateframesf * 0.0039200001f;
 #else
-                p->rx += c->spin[0] * updateframesf;
-                p->rz += c->spin[2] * updateframesf;
-                p->vel[1] -= updateframesf * 0.00272222236f;
+                p->pitch += c->spin[0] * updateframesf;
+                p->rollOffset += c->spin[2] * updateframesf;
+                p->fpos[1] -= updateframesf * 0.00272222236f;
 #endif
                 k = 0;
                 if (updateframesi > 0) {
@@ -307,30 +307,30 @@ void cartridgesTick(void) {
                     do {
                         more = ++k < updateframesi;
                         __asm__("" : "+m"(obj->pos[1]) : "r"(more), "r"(k));
-                        obj->vel[0] *= 0.97f;
-                        obj->vel[2] *= 0.97f;
+                        obj->fpos[0] *= 0.97f;
+                        obj->fpos[2] *= 0.97f;
                     } while (more);
                 }
                 if (obj->pos[1] <= c->floor) {
                     p->pos[1] = c->floor;
-                    p->vel[1] *= -0.5f;
-                    p->vel[0] *= 0.5f;
-                    p->vel[2] *= 0.5f;
-                    if (p->vel[1] < 0.01) {
-                        ((Motion *)obj->vel)[2] = ((Motion *)obj->vel)[0] = ((Motion *)obj->vel)[1] = 0;
+                    p->fpos[1] *= -0.5f;
+                    p->fpos[0] *= 0.5f;
+                    p->fpos[2] *= 0.5f;
+                    if (p->fpos[1] < 0.01) {
+                        ((Motion *)obj->fpos)[2] = ((Motion *)obj->fpos)[0] = ((Motion *)obj->fpos)[1] = 0;
                         ((Motion *)c->spin)[2] = ((Motion *)c->spin)[1] = ((Motion *)c->spin)[0] = 0;
                     } else {
-                        c->spin[0] = obj->vel[0] * 1000.0f;
-                        c->spin[2] = obj->vel[2] * 1000.0f;
+                        c->spin[0] = obj->fpos[0] * 1000.0f;
+                        c->spin[2] = obj->fpos[2] * 1000.0f;
                     }
                 }
             }
             c->age += updateframesi;
-            matrixRotZXY(m, p->rx * 3.1415927f / 180.0f, 0.0f, p->rz * 3.1415927f / 180.0f);
-            sceVu0MulMatrix(c->prop->ob->matrix, m, c->matrix);
-            ((MatrixValue *)c->prop->ob->matrix)[12].f = 0;
-            ((MatrixValue *)c->prop->ob->matrix)[13].f = 0;
-            ((MatrixValue *)c->prop->ob->matrix)[14].f = 0;
+            matrixRotZXY(m, p->pitch * 3.1415927f / 180.0f, 0.0f, p->rollOffset * 3.1415927f / 180.0f);
+            sceVu0MulMatrix(c->prop->ob->mtx, m, c->matrix);
+            ((MatrixValue *)c->prop->ob->mtx)[12].f = 0;
+            ((MatrixValue *)c->prop->ob->mtx)[13].f = 0;
+            ((MatrixValue *)c->prop->ob->mtx)[14].f = 0;
             c->prop->room = currentplayer->prop->room;
         }
     }

@@ -73,7 +73,7 @@ Parameters:
 - `player`: player index that selects the viewport draw flags. 0 to 3 name a player. Other values are described in the notes.
 - `remote`: 0 takes the muzzle points and rotation from the first person view. Nonzero takes them from the hand and the character prop.
 - `type`: prop model of the casing, one of 218 to 221. Any other value spawns nothing.
-- `hand`: hand data. Its `type` is always read for a local shot and its barrel points `a` and `b` are used when `remote` is nonzero.
+- `hand`: hand data. Its `type` is always read for a local shot and its barrel points `caseA` and `caseB` are used when `remote` is nonzero.
 - `view`: first person view data with barrel points and model. Read only when `remote` is 0.
 - `gun`: gun data that gives the base scatter and the scale from barrel vector to velocity.
 - `chr`: shooting character. Its prop gives the floor height and the motion since last frame.

@@ -1,6 +1,9 @@
 #include "../../include/gun_layout.h"
 #include "../../include/gun.h"
 #include "../../include/bullet_layout.h"
+#include "../../include/bullet.h"
+#include "../../include/cartridge_layout.h"
+#include "../../include/cartridge.h"
 /* TimeSplitters (USA) v2.00, gun/gun.c. */
 #include "../../include/debugmenu.h"
 #include "../../include/enemy.h"
@@ -15,7 +18,6 @@ int gunShouldSwitchTo(GunHand *g, int idx);
 int gunLeftHandAble(GunHand *g);
 int gunGetGunAmmo(GunChr *chr, int ammotype);
 void enemyGunUpdate(void *gun);
-void bulletExplodeRemoteMine(Bullet *mine);
 int soundStart(int sfx, float *position);
 int soundDelayStartEx(int sfx, float *pos, int volume, int delay);
 void changeToComboWithAmmo(GunHand *g);
@@ -394,7 +396,6 @@ void matrixTransRotZXY(float *m, float x, float y, float z, float rx, float ry, 
 void sceVu0MulMatrix(float *out, float *a, void *b);
 void matrixVecRotAligned(float *, float *);
 void matrixVecMul(float *, float *);
-void addCartridge(int, int, int, GunHandState *, GunViewState *, GunInfo *, GunChr *);
 
 /**
  * Locates the ejection points of the first person gun and throws out a casing.
@@ -1236,7 +1237,6 @@ int gunGetBulletType(GunHand *g) {
     return guns[((GunViewState *)g)->hand->type].modes[0].type;
 }
 
-Bullet *bulletNew(int type);
 int particleNewTracer(int *, float *, float *, int);
 int particleNewPulse(int *, int, float *, float *, int);
 void propSetMtxRoll(Prop *, void *, float *, float);
