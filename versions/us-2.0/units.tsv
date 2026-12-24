@@ -474,8 +474,7 @@ lib/newlib/libm/math/wf_asin.c	0	../../../../../src/newlib/libm/math/wf_asin.c	.
 lib/newlib/libm/math/wf_atan2.c	0	../../../../../src/newlib/libm/math/wf_atan2.c	.rodata	0x003aa898	0x003aa8a0	data
 lib/newlib/libm/math/wf_pow.c	0	../../../../../src/newlib/libm/math/wf_pow.c	.rodata	0x003aa8a0	0x003aa8c0	data
 lib/newlib/libm/math/wf_sqrt.c	0	../../../../../src/newlib/libm/math/wf_sqrt.c	.rodata	0x003aa8c0	0x003aa8d0	data
-lib/newlib/libm/math/e_atan2.c	0	../../../../../src/newlib/libm/math/e_atan2.c	.rodata	0x003aa8d0	0x003aa900	data
-lib/newlib/libm/math/e_atan2.c	0	../../../../../src/newlib/libm/math/e_atan2.c	.rodata	0x003aa900	0x003aa980	data
+lib/newlib/libm/math/e_atan2.c	0	../../../../../src/newlib/libm/math/e_atan2.c	.rodata	0x003aa8d0	0x003aa980	data
 lib/newlib/libm/math/e_pow.c	0	../../../../../src/newlib/libm/math/e_pow.c	.rodata	0x003aa980	0x003aab50	data
 lib/newlib/libm/math/e_sqrt.c	0	../../../../../src/newlib/libm/math/e_sqrt.c	.rodata	0x003aab50	0x003aab60	data
 lib/newlib/libm/math/ef_acos.c	0	../../../../../src/newlib/libm/math/ef_acos.c	.rodata	0x003aab60	0x003aab98	data
