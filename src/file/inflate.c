@@ -48,21 +48,16 @@ int dbits __attribute__((section(".sdata"))) = 6;
 
 
 
-__asm__(
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl spadalloc\nspadalloc:\n\t.space 4\n"
-	"\t.globl inbuf\ninbuf:\n\t.space 4\n"
-	"\t.globl inptr\ninptr:\n\t.space 4\n"
-	"\t.globl insize\ninsize:\n\t.space 4\n"
-	"\t.globl slide\nslide:\n\t.space 4\n"
-	"\t.globl outcnt\noutcnt:\n\t.space 4\n"
-	"\t.globl bytes_out\nbytes_out:\n\t.space 4\n"
-	"\t.globl bufferout\nbufferout:\n\t.space 4\n"
-	"\t.globl bb\nbb:\n\t.space 4\n"
-	"\t.globl bk\nbk:\n\t.space 4\n"
-	"\t.popsection\n"
-);
+unsigned int spadalloc __attribute__((section(".sbss"))) = 0;
+unsigned char *inbuf __attribute__((section(".sbss"))) = 0;
+int inptr __attribute__((section(".sbss"))) = 0;
+unsigned int insize __attribute__((section(".sbss"))) = 0;
+unsigned char *slide __attribute__((section(".sbss"))) = 0;
+unsigned int outcnt __attribute__((section(".sbss"))) = 0;
+int bytes_out __attribute__((section(".sbss"))) = 0;
+unsigned char *bufferout __attribute__((section(".sbss"))) = 0;
+unsigned int bb __attribute__((section(".sbss"))) = 0;
+unsigned int bk __attribute__((section(".sbss"))) = 0;
 
 /**
  * Takes a block from the scratchpad bump allocator used for Huffman tables.

@@ -67,14 +67,7 @@ int replaynumplayers __attribute__((section(".sdata"))) = 0;
 int replayend __attribute__((section(".sdata"))) = 0;
 int val1 __attribute__((section(".sdata"))) = 0;
 
-__asm__(
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl replayptr\n"
-"replayptr:\n"
-	"\t.space 4\n"
-	"\t.popsection\n"
-);
+unsigned char *replayptr __attribute__((section(".sbss"))) = 0;
 
 void joyMtapTick(void);
 void cheatTick(void);

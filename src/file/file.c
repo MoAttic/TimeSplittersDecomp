@@ -36,7 +36,6 @@ static const char rodata_r1[] __attribute__((section(".rodata"))) = "Read retry 
 static const char rodata_r2[] __attribute__((section(".rodata"))) = "Read retry 2\n";
 
 void *remember __attribute__((section(".sdata"))) = 0;
-static const char sdata_host0[] __attribute__((section(".sdata"))) = "host0:";
 
 static void *copybuffer __attribute__((section(".sbss")));
 unsigned char rmode[4] __attribute__((section(".sbss"), aligned(16)));
@@ -91,12 +90,7 @@ void fileLoadCD(int sector, void *dst, int size)
 				if (r) {
 					i = 0x100000;
 					do {
-						i--;
-						__asm__ __volatile__("nop");
-						__asm__ __volatile__("nop");
-						__asm__ __volatile__("nop");
-						__asm__ __volatile__("nop");
-					} while (i != 0);
+					} while (--i != 0);
 				}
 			} while (r);
 			if (sceCdGetError() == 0) {
@@ -120,12 +114,7 @@ void fileLoadCD(int sector, void *dst, int size)
 				if (r) {
 					i = 0x100000;
 					do {
-						i--;
-						__asm__ __volatile__("nop");
-						__asm__ __volatile__("nop");
-						__asm__ __volatile__("nop");
-						__asm__ __volatile__("nop");
-					} while (i != 0);
+					} while (--i != 0);
 				}
 			} while (r);
 			if (sceCdGetError() == 0) {
@@ -510,7 +499,5 @@ void packfileEnd(void)
 	}
 }
 
-__asm__(".pushsection .rodata,\"a\",@progbits\n\t.p2align 3\n\t.quad 0\n\t.popsection");
-__asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");
-/* Preserve the absolute address load for the packfile prefix. */
-__asm__(".set packHostPrefix,sdata_host0");
+/* Defined after its use, so the compiler loads it by absolute address. */
+const char packHostPrefix[] __attribute__((section(".sdata"))) = "host0:";

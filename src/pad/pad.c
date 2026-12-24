@@ -1613,17 +1613,12 @@ int closestpadinlist(float *pos, int n, int *list) {
     }
     return besti;
 }
-__asm__(
-    "\t.pushsection .rodata,\"a\",@progbits\n"
-    "\t.align 3\n"
-    "\t.globl padInfoFmt\n"
-    "padInfoFmt:\n"
-    ".set padHeader, . + 56\n"
-    ".set padCounts, . + 112\n"
-    ".set padList, . + 152\n"
-    ".set padRecord, . + 176\n"
-    ".set linkList, . + 216\n"
-    ".set linkRecord, . + 248\n"
-    "\t.popsection\n"
-    ".include \"asm/data/pad/pad.c.0/rodata.0068_0180.s\""
-);
+/* Format strings of the pad listing, defined last to follow the constants the functions emit. */
+#define PAD_TEXT __attribute__((section(".rodata"), aligned(8)))
+char padInfoFmt[] PAD_TEXT = "pad: extref %d\npos=(%.2f,%.2f,%.2f)\nroty=%.2f\nflags=%s\n";
+char padHeader[] PAD_TEXT = ".include \"vumacros.h\"\n.include \"pad/data/padmacros.h\"\n";
+char padCounts[] PAD_TEXT = ";numpads numlinks\n;\n.int %d, %d\n\n";
+char padList[] PAD_TEXT = "\n;==========\n; Pads\n;\n\n";
+char padRecord[] PAD_TEXT = "pad%d %d, %d, %d, %f, %f, %f, %f\n";
+char linkList[] PAD_TEXT = "\n;==========\n; Links\n;\n\n";
+char linkRecord[] PAD_TEXT = "link%d %d, %d, %d, %f\n";

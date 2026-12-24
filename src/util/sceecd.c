@@ -174,4 +174,3 @@ int makeInt(int sector, int offset)
 	offset += sector << 11;
 	return loadbuf[offset] + (loadbuf[offset + 1] << 8) + (loadbuf[offset + 2] << 16) + (loadbuf[offset + 3] << 24);
 }
-__asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");

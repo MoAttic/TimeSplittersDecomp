@@ -256,4 +256,3 @@ void profileTimeBar(int x, int y, unsigned int col, float a, float b)
 	dlFillRectangle(x + (int)(a * 240.0f), y + 2, x + (int)(b * 240.0f), y + 6, col);
 }
 
-__asm__(".pushsection .rodata,\"a\",@progbits\n\t.p2align 3\n\t.popsection");
