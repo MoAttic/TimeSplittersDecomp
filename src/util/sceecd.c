@@ -15,11 +15,14 @@ void cdRead(long long sectors, long long lsn, void *buf);
 #include "../../include/eecdvd.h"
 
 /**
- * Reads sectors from the disc into a buffer, with 20 retries. Spin control is set to 1.
+ * Reads disc sectors into memory and waits for the transfer to finish.
  *
- * @param sectors Number of sectors.
- * @param lsn First sector.
- * @param buf Destination buffer.
+ * @behavior Sets CDmode to 20 retries, spindle control 1 and data pattern 0, calls sceCdRead,
+ *   then blocks in sceCdSync.
+ * @param sectors Number of sectors to read.
+ * @param lsn First logical sector.
+ * @param buf Destination. It MUST hold all the sectors.
+ * @note The result of sceCdRead is not checked.
  */
 void cdRead(long long sectors, long long lsn, void *buf)
 {
@@ -31,11 +34,12 @@ void cdRead(long long sectors, long long lsn, void *buf)
 }
 
 /**
- * Gets the location of the disc root directory. Reads it from the volume descriptor on the first
- * call and caches it.
+ * Gets where the root directory of the disc is and how long it is.
  *
- * @param lba Receives the first sector.
- * @param sectors Receives the length in sectors.
+ * @behavior On the first call reads 11 sectors from sector 16 into loadbuf. Each call takes both
+ *   values from the root record of the volume descriptor there.
+ * @param lba Receives the first sector of the root directory.
+ * @param sectors Receives its length in sectors.
  */
 void getRootDirDetails(int *lba, int *sectors)
 {
@@ -50,11 +54,18 @@ void getRootDirDetails(int *lba, int *sectors)
 
 
 /**
- * Looks up a path on the disc one component at a time.
+ * Looks up an absolute disc path one component at a time.
  *
- * @param result Receives the first sector and the size.
- * @param path Path on the disc.
- * @return Nonzero when the file is found.
+ * @behavior Walks from the root directory through at most 8 backslash separated components, using
+ *   the sectors held in loadbuf.
+ * @param result Receives the first sector in result[0] and the byte size in result[1]. It is
+ *   written only on success.
+ * @param path Path that starts with a backslash. Each component MUST be shorter than 16
+ *   characters and match the disc record name exactly.
+ * @return 1 when found, 0 when path does not start with a backslash, -1 when the last component
+ *   is missing or empty sized, -2 when an earlier one is missing, -3 when there are more than 8
+ *   components.
+ * @hazard Component length is not checked, so a longer name overruns a 16 byte stack buffer.
  */
 int sceeCdSearchFile(int result[2], const char *path)
 {
@@ -95,12 +106,16 @@ int sceeCdSearchFile(int result[2], const char *path)
 /* Directory records use the full EE return register before narrowing. */
 
 /**
- * Searches one directory for a file name.
+ * Searches one directory held in loadbuf for a name.
  *
- * @param lba First sector of the directory, updated to the entry found.
- * @param sectors Length in sectors, updated to the entry size.
- * @param name Name to look for.
- * @return Nonzero when found.
+ * @behavior Walks the records of each sector of the directory and, on a match, replaces the
+ *   directory location with the location of the entry. No disc access of its own.
+ * @param lba First sector of the directory. Receives the first sector of the entry found.
+ * @param sectors Directory length in sectors. Receives the entry size in bytes divided by 2048.
+ * @param name Record name to match exactly.
+ * @return The entry size in bytes, or 0 when not found.
+ * @hazard The directory MUST lie in the sectors loaded from 16 on, or the walk reads outside
+ *   loadbuf. Record names are copied into a 16 byte buffer without a length check.
  */
 int isFileInDir(int *lba, int *sectors, const char *name)
 {
@@ -132,12 +147,14 @@ int isFileInDir(int *lba, int *sectors, const char *name)
 }
 
 /**
- * Reads an integer from a byte offset in the loaded sector buffer. Sectors outside the 12 sector
- * window starting at 16 are read from disc first.
+ * Reads a little endian 32 bit integer from the volume sectors held in loadbuf.
  *
- * @param sector Sector number.
- * @param offset Byte offset in the sector.
- * @return The integer.
+ * @behavior Indexes loadbuf, which starts at disc sector 16. No disc access.
+ * @param sector Disc sector, 16 through 27.
+ * @param offset Byte offset from the start of that sector.
+ * @return The integer, or -1 when the sector is below 16 or above 27.
+ * @bug loadbuf holds 11 sectors but sector 27, the twelfth, passes the check and reads past its
+ *   end.
  */
 int makeInt(int sector, int offset)
 {

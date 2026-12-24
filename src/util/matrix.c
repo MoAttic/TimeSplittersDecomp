@@ -7,6 +7,7 @@
 /**
  * Builds a rotation matrix about the x axis.
  *
+ * @behavior Overwrites all of m with the rotation in row vector form.
  * @param m Receives the matrix.
  * @param ang Angle in radians.
  */
@@ -25,6 +26,7 @@ void matrixRotX(float m[4][4], float ang)
 /**
  * Builds a rotation matrix about the y axis.
  *
+ * @behavior Overwrites all of m with the rotation in row vector form.
  * @param m Receives the matrix.
  * @param ang Angle in radians.
  */
@@ -43,6 +45,7 @@ void matrixRotY(float m[4][4], float ang)
 /**
  * Builds a rotation matrix about the z axis.
  *
+ * @behavior Overwrites all of m with the rotation in row vector form.
  * @param m Receives the matrix.
  * @param ang Angle in radians.
  */
@@ -59,8 +62,9 @@ void matrixRotZ(float m[4][4], float ang)
 }
 
 /**
- * Builds a rotation matrix from three angles, applied in z, x, y order.
+ * Builds one rotation matrix from three angles applied in z, x, y order.
  *
+ * @behavior Overwrites all of m, with no translation.
  * @param m Receives the matrix.
  * @param rx Angle about x in radians.
  * @param ry Angle about y in radians.
@@ -95,12 +99,13 @@ void matrixRotZXY(float m[4][4], float rx, float ry, float rz)
 }
 
 /**
- * Builds a matrix that rotates about y and then moves by a translation.
+ * Builds a matrix that rotates about y and then translates.
  *
+ * @behavior Overwrites all of m.
  * @param m Receives the matrix.
- * @param tx Translation x.
- * @param ty Translation y.
- * @param tz Translation z.
+ * @param tx Translation along x.
+ * @param ty Translation along y.
+ * @param tz Translation along z.
  * @param ry Angle about y in radians.
  */
 void matrixTransRotY(float m[4][4], float tx, float ty, float tz, float ry)
@@ -119,12 +124,13 @@ void matrixTransRotY(float m[4][4], float tx, float ty, float tz, float ry)
 }
 
 /**
- * Builds a matrix that rotates in z, x, y order and then moves by a translation.
+ * Builds a matrix that rotates in z, x, y order and then translates.
  *
+ * @behavior Overwrites all of m.
  * @param m Receives the matrix.
- * @param tx Translation x.
- * @param ty Translation y.
- * @param tz Translation z.
+ * @param tx Translation along x.
+ * @param ty Translation along y.
+ * @param tz Translation along z.
  * @param rx Angle about x in radians.
  * @param ry Angle about y in radians.
  * @param rz Angle about z in radians.
@@ -160,10 +166,11 @@ void matrixTransRotZXY(float m[4][4], float tx, float ty, float tz, float rx, fl
 /**
  * Builds a pure translation matrix.
  *
+ * @behavior Sets m to identity with the translation in row 3.
  * @param m Receives the matrix.
- * @param x Translation x.
- * @param y Translation y.
- * @param z Translation z.
+ * @param x Translation along x.
+ * @param y Translation along y.
+ * @param z Translation along z.
  */
 void matrixTrans(float m[4][4], float x, float y, float z)
 {
@@ -174,12 +181,13 @@ void matrixTrans(float m[4][4], float x, float y, float z)
 }
 
 /**
- * Overwrites the translation row of a matrix and leaves the rest alone.
+ * Replaces the translation of a matrix.
  *
+ * @behavior Writes the first three values of row 3 and leaves the rest of m.
  * @param m Matrix to change.
- * @param x Translation x.
- * @param y Translation y.
- * @param z Translation z.
+ * @param x Translation along x.
+ * @param y Translation along y.
+ * @param z Translation along z.
  */
 void matrixSetTrans(float m[4][4], float x, float y, float z)
 {
@@ -191,8 +199,9 @@ void matrixSetTrans(float m[4][4], float x, float y, float z)
 /**
  * Builds a uniform scale matrix.
  *
+ * @behavior Overwrites all of m.
  * @param m Receives the matrix.
- * @param s Scale factor.
+ * @param s Scale factor on all three axes.
  */
 void matrixScale(float m[4][4], float s)
 {
@@ -203,8 +212,9 @@ void matrixScale(float m[4][4], float s)
 }
 
 /**
- * Scales the x column of a matrix in place.
+ * Scales the x output of a matrix.
  *
+ * @behavior Multiplies column 0 of all four rows, the translation included, in place.
  * @param m Matrix to change.
  * @param s Scale factor.
  */
@@ -217,12 +227,13 @@ void matrixDoScaleX(float m[4][4], float s)
 }
 
 /**
- * Builds a scale matrix with one factor per axis.
+ * Builds a scale matrix with a factor for each axis.
  *
+ * @behavior Overwrites all of m.
  * @param m Receives the matrix.
- * @param sx Scale x.
- * @param sy Scale y.
- * @param sz Scale z.
+ * @param sx Scale along x.
+ * @param sy Scale along y.
+ * @param sz Scale along z.
  */
 void matrixScaleSet(float m[4][4], float sx, float sy, float sz)
 {
@@ -235,19 +246,22 @@ void matrixScaleSet(float m[4][4], float sx, float sy, float sz)
 
 
 /**
- * Builds a view matrix from a position, a look direction and an up vector. The direction is
- * normalised inside.
+ * Builds a view matrix from an eye position, a look direction and an up hint.
  *
- * @param m Receives the matrix.
- * @param px Eye x.
- * @param py Eye y.
- * @param pz Eye z.
- * @param dx Direction x.
- * @param dy Direction y.
- * @param dz Direction z.
- * @param ux Up x.
- * @param uy Up y.
- * @param uz Up z.
+ * @behavior Normalizes the reversed direction, derives the right and true up axes, and writes the
+ *   whole of m with the eye moved to the origin.
+ * @param m Receives the view matrix.
+ * @param px Eye position x.
+ * @param py Eye position y.
+ * @param pz Eye position z.
+ * @param dx Look direction x.
+ * @param dy Look direction y.
+ * @param dz Look direction z.
+ * @param ux Up hint x.
+ * @param uy Up hint y.
+ * @param uz Up hint z.
+ * @hazard The direction MUST NOT be zero or parallel to the up hint, since either divides by
+ *   zero.
  */
 void matrixLook(float m[4][4], float px, float py, float pz, float dx, float dy, float dz, float ux, float uy, float uz)
 {
@@ -293,12 +307,13 @@ void matrixLook(float m[4][4], float px, float py, float pz, float dx, float dy,
 }
 
 /**
- * Builds a view matrix that looks from an eye point to a target.
+ * Builds a view matrix that looks from an eye point at a target point.
  *
- * @param m Receives the matrix.
+ * @behavior Calls matrixLook with target - eye as the direction.
+ * @param m Receives the view matrix.
  * @param eye Eye position.
- * @param target Point looked at.
- * @param up Up vector.
+ * @param target Point looked at. It MUST differ from eye.
+ * @param up Up hint, not parallel to the view direction.
  */
 void matrixLookAt(float m[4][4], float eye[3], float target[3], float up[3])
 {
@@ -309,11 +324,12 @@ void matrixLookAt(float m[4][4], float eye[3], float target[3], float up[3])
 /**
  * Builds a perspective projection matrix.
  *
+ * @behavior Overwrites all of m, mapping view space along negative z.
  * @param m Receives the matrix.
- * @param aspect Width over height.
+ * @param aspect Width divided by height.
  * @param fovy Vertical field of view in radians.
  * @param near Near plane distance.
- * @param far Far plane distance.
+ * @param far Far plane distance. It MUST differ from near.
  */
 void matrixPerspective(float m[4][4], float aspect, float fovy, float near, float far)
 {
@@ -341,13 +357,14 @@ void matrixPerspective(float m[4][4], float aspect, float fovy, float near, floa
 /**
  * Builds an orthographic projection matrix.
  *
+ * @behavior Overwrites all of m, mapping the box onto -1 to 1 on each axis.
  * @param m Receives the matrix.
  * @param l Left plane.
  * @param b Bottom plane.
- * @param r Right plane.
- * @param t Top plane.
+ * @param r Right plane. It MUST differ from l.
+ * @param t Top plane. It MUST differ from b.
  * @param n Near plane.
- * @param f Far plane.
+ * @param f Far plane. It MUST differ from n.
  */
 void matrixOrtho(float m[4][4], float l, float b, float r, float t, float n, float f)
 {
@@ -370,10 +387,11 @@ void matrixOrtho(float m[4][4], float l, float b, float r, float t, float n, flo
 }
 
 /**
- * Transforms a point by a matrix in place, translation included.
+ * Transforms a point by a matrix in place.
  *
- * @param m Transform.
- * @param v Point to change.
+ * @behavior Applies rotation, scale and translation to the three components of v.
+ * @param m Transform, row vector form.
+ * @param v Point to transform.
  */
 void matrixVecMul(float m[4][4], float v[3])
 {
@@ -391,11 +409,11 @@ void matrixVecMul(float m[4][4], float v[3])
 	}
 }
 /**
- * Transforms a 16 byte aligned point by a matrix in place using VU0 code. The fourth component is
- * kept for the multiply.
+ * Transforms a point by a matrix in place on VU0.
  *
- * @param m Transform.
- * @param v Aligned point to change.
+ * @behavior Writes x, y and z with the translation applied and leaves w as it was.
+ * @param m Transform. It MUST be 16 byte aligned.
+ * @param v Point to transform. It MUST be 16 byte aligned.
  */
 void matrixVecMulAligned(float m[4][4], float v[4])
 {
@@ -415,11 +433,12 @@ void matrixVecMulAligned(float m[4][4], float v[4])
 		: : "r"(m), "r"(v) : "memory");
 }
 /**
- * Transforms a point by a matrix into a four component result.
+ * Transforms a point into a homogeneous four component result.
  *
- * @param m Transform.
+ * @behavior Multiplies v, with an implied w of 1, by all four columns of m.
+ * @param m Transform, row vector form.
  * @param v Point to transform.
- * @param out Receives the four components.
+ * @param out Receives x, y, z and w.
  */
 void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
 {
@@ -433,11 +452,12 @@ void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
 	}
 }
 /**
- * Transforms an aligned point by a matrix into a four component result using VU0 code.
+ * Transforms a point into a homogeneous four component result on VU0.
  *
- * @param m Transform.
- * @param v Aligned point to transform.
- * @param out Receives the four components.
+ * @behavior Multiplies v, with an implied w of 1, by all four columns of m.
+ * @param m Transform. It MUST be 16 byte aligned.
+ * @param v Point to transform. It MUST be 16 byte aligned.
+ * @param out Receives x, y, z and w. It MUST be 16 byte aligned.
  */
 void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4])
 {
@@ -457,9 +477,10 @@ void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4])
 		: : "r"(m), "r"(v), "r"(out) : "memory");
 }
 /**
- * Rotates a vector by a matrix in place and ignores the translation.
+ * Rotates a vector by a matrix in place, ignoring translation.
  *
- * @param m Transform.
+ * @behavior Applies the upper 3x3 of m to v.
+ * @param m Transform, row vector form.
  * @param v Vector to change.
  */
 void matrixVecRot(float m[4][4], float v[3])
@@ -478,10 +499,11 @@ void matrixVecRot(float m[4][4], float v[3])
 }
 
 /**
- * Rotates an aligned vector by a matrix in place using VU0 code and ignores the translation.
+ * Rotates a vector by a matrix in place on VU0, ignoring translation.
  *
- * @param m Transform.
- * @param v Aligned vector to change.
+ * @behavior Applies the upper 3x3 of m to x, y and z and leaves w as it was.
+ * @param m Transform. It MUST be 16 byte aligned.
+ * @param v Vector to change. It MUST be 16 byte aligned.
  */
 void matrixVecRotAligned(float m[4][4], float v[4])
 {
@@ -500,8 +522,9 @@ void matrixVecRotAligned(float m[4][4], float v[4])
 }
 
 /**
- * Adds the translation row of a matrix to a point in place.
+ * Offsets a point by the translation of a matrix.
  *
+ * @behavior Adds row 3 of m to v in place.
  * @param m Matrix holding the translation.
  * @param v Point to change.
  */
@@ -514,9 +537,10 @@ void matrixVecTrans(float m[4][4], float v[3])
 }
 
 /**
- * Prints the 16 values of a matrix.
+ * Holds the place of a matrix debug print.
  *
- * @param m Matrix to print.
+ * @behavior Loops over the 16 elements and prints nothing.
+ * @param m Matrix that would be printed.
  */
 void matrixPrintf(float m[4][4])
 {
@@ -541,7 +565,8 @@ static const int matrix_rodata_pad[4];
 /**
  * Converts a rotation matrix to a quaternion.
  *
- * @param q Receives the quaternion.
+ * @behavior Uses the trace when it is positive, and else builds from the largest diagonal term.
+ * @param q Receives the quaternion as x, y, z, w.
  * @param m Rotation matrix.
  */
 void matrixToQuaternion(float *q, float m[4][4])
@@ -583,10 +608,11 @@ void matrixToQuaternion(float *q, float m[4][4])
 }
 
 /**
- * Converts a rotation matrix to a quaternion by choosing the largest diagonal term. Newer form of
- * matrixToQuaternion.
+ * Converts a rotation matrix to a quaternion through aligned VU0 copies.
  *
- * @param q Receives the quaternion.
+ * @behavior Computes the same result as matrixToQuaternion in a local buffer and copies it to q
+ *   with VU0.
+ * @param q Receives the quaternion as x, y, z, w. It MUST be 16 byte aligned.
  * @param m Rotation matrix.
  */
 void matrixToQuaternionNew(float *q, float m[4][4])
@@ -628,12 +654,13 @@ void matrixToQuaternionNew(float *q, float m[4][4])
 }
 
 /**
- * Blends two matrices by weight t into a new matrix.
+ * Stands in for a matrix blend and returns the second matrix.
  *
- * @param m1 Matrix at t of 0.
- * @param m2 Matrix at t of 1.
- * @param out Receives the blended matrix.
- * @param t Blend weight.
+ * @behavior Copies m2 to out and ignores m1 and t.
+ * @param m1 Start matrix, unused.
+ * @param m2 End matrix.
+ * @param out Receives a copy of m2.
+ * @param t Blend weight, unused.
  */
 void calInbetweenMatrix(float m1[4][4], float m2[4][4], float out[4][4], float t)
 {
@@ -642,10 +669,11 @@ void calInbetweenMatrix(float m1[4][4], float m2[4][4], float out[4][4], float t
 }
 
 /**
- * Rotates a matrix about an axis by an angle given in degrees.
+ * Builds a rotation of a given angle about an axis.
  *
- * @param m Matrix to change.
- * @param axis Axis of the rotation.
+ * @behavior Overwrites all of m with the axis angle rotation. The old contents are discarded.
+ * @param m Receives the matrix.
+ * @param axis Three component axis. It MUST be unit length for a pure rotation.
  * @param angle Angle in degrees.
  */
 void matrixroll(float m[4][4], float *axis, float angle)
@@ -671,12 +699,14 @@ void matrixroll(float m[4][4], float *axis, float angle)
 	m[2][2] = t * (z * z) + c;
 }
 /**
- * Interpolates two matrices element by element.
+ * Blends two matrices element by element.
  *
+ * @behavior Writes (1 - t) * m1 + t * m2 to all 16 elements, without keeping the result
+ *   orthonormal.
  * @param m1 Matrix at t of 0.
  * @param m2 Matrix at t of 1.
- * @param out Receives the result.
- * @param t Blend weight.
+ * @param out Receives the blend.
+ * @param t Blend weight, 0 through 1.
  */
 void matrixLerp(float m1[4][4], float m2[4][4], float out[4][4], float t)
 {
@@ -702,10 +732,13 @@ void matrixLerp(float m1[4][4], float m2[4][4], float out[4][4], float t)
 
 
 /**
- * Extracts the Euler angles of a rotation matrix.
+ * Extracts three angles from a rotation matrix.
  *
+ * @behavior Writes asin(-m[1][3]) to euler[0], then fills the other two from one of two cases.
  * @param m Rotation matrix.
  * @param euler Receives the three angles in radians.
+ * @bug The case that divides by the cosine of the first angle runs only when that cosine is 0,
+ *   the gimbal lock case. All other inputs take euler[1] from -m[3][2] and leave euler[2] at 0.
  */
 void matrix2Euler(float m[4][4], float euler[3])
 {

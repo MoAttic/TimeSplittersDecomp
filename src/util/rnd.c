@@ -4,9 +4,11 @@ int rndcount __attribute__((section(".sdata"))) = 0;
 
 
 /**
- * Advances the 64 bit generator and returns the next value. Uses inline assembly for the multiply.
+ * Steps the 64 bit random generator and returns the new value.
  *
- * @return The next random value.
+ * @behavior Updates newrndseedval with a shift and xor step, written in inline assembly, without
+ *   counting the call.
+ * @return The low 32 bits of the new state.
  */
 unsigned int newrnd2(void)
 {
@@ -31,9 +33,10 @@ unsigned int newrnd2(void)
 }
 
 /**
- * Gets the next random number and counts the call.
+ * Draws the next random number and counts the draw.
  *
- * @return The next random value.
+ * @behavior Adds 1 to rndcount and calls newrnd2.
+ * @return A 32 bit value.
  */
 unsigned int newrnd(void)
 {
@@ -43,8 +46,9 @@ unsigned int newrnd(void)
 }
 
 /**
- * Seeds the random generator and resets the call count.
+ * Seeds the random generator.
  *
+ * @behavior Zeroes rndcount and sets the state to seed + 1.
  * @param seed Seed value.
  */
 void newrndseed(unsigned int seed)

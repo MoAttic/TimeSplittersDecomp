@@ -3,7 +3,9 @@
 float g_SinTable[2048] __attribute__((section(".data"))) = {0};
 
 /**
- * Fills the 2048 entry sine table over one full turn.
+ * Fills the sine lookup table.
+ *
+ * @behavior Writes sin of 2048 evenly spaced angles over one full turn to g_SinTable.
  */
 void trigMake(void)
 {

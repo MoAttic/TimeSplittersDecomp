@@ -4,10 +4,13 @@
 
 
 /**
- * Builds a quaternion for a rotation about x.
+ * Builds a quaternion for a rotation about the x axis.
  *
+ * @behavior Writes w, x, y, z order, with w in q[0].
  * @param q Receives the quaternion.
  * @param ang Angle in radians.
+ * @hazard quaternionToMatrix and quaternionMul read x, y, z, w order, so this result MUST be
+ *   reordered before use with them.
  */
 void rotx2fquat(float *q, float ang)
 {
@@ -19,10 +22,13 @@ void rotx2fquat(float *q, float ang)
 }
 
 /**
- * Builds a quaternion for a rotation about y.
+ * Builds a quaternion for a rotation about the y axis.
  *
+ * @behavior Writes w, x, y, z order, with w in q[0].
  * @param q Receives the quaternion.
  * @param ang Angle in radians.
+ * @hazard quaternionToMatrix and quaternionMul read x, y, z, w order, so this result MUST be
+ *   reordered before use with them.
  */
 void roty2fquat(float *q, float ang)
 {
@@ -34,10 +40,13 @@ void roty2fquat(float *q, float ang)
 }
 
 /**
- * Builds a quaternion for a rotation about z.
+ * Builds a quaternion for a rotation about the z axis.
  *
+ * @behavior Writes w, x, y, z order, with w in q[0].
  * @param q Receives the quaternion.
  * @param ang Angle in radians.
+ * @hazard quaternionToMatrix and quaternionMul read x, y, z, w order, so this result MUST be
+ *   reordered before use with them.
  */
 void rotz2fquat(float *q, float ang)
 {
@@ -51,8 +60,11 @@ void rotz2fquat(float *q, float ang)
 /**
  * Builds a quaternion from three Euler angles.
  *
- * @param rot The three angles in radians.
+ * @behavior Composes the half angle terms and writes w, x, y, z order, with w in q[0].
+ * @param rot Angles about x, y and z in radians.
  * @param q Receives the quaternion.
+ * @hazard quaternionToMatrix and quaternionMul read x, y, z, w order, so this result MUST be
+ *   reordered before use with them.
  */
 void rot2fquat(float *rot, float *q)
 {
@@ -73,11 +85,11 @@ void rot2fquat(float *rot, float *q)
 }
 
 /**
- * Converts a quaternion to a rotation matrix. The quaternion is scaled by its own length so it
- * need not be normalised.
+ * Converts a quaternion to a rotation matrix.
  *
+ * @behavior Overwrites all of m, dividing by the squared length so q need not be normalized.
  * @param m Receives the matrix.
- * @param q Quaternion to convert.
+ * @param q Quaternion as x, y, z, w. It MUST NOT be all zero.
  */
 void quaternionToMatrix(float m[4][4], float *q)
 {
@@ -117,10 +129,13 @@ void quaternionToMatrix(float m[4][4], float *q)
 /**
  * Interpolates two quaternions along the shorter arc.
  *
- * @param q1 Quaternion at t of 0.
- * @param q2 Quaternion at t of 1.
- * @param out Receives the result.
- * @param t Blend weight.
+ * @behavior Negates a copy of q2 when that brings it closer to q1, then blends by spherical
+ *   weights, or linearly when the two are nearly equal. A t of exactly 0 or 1 copies q1 or q2.
+ * @param q1 Quaternion at t of 0. It MUST be 16 byte aligned.
+ * @param q2 Quaternion at t of 1. It MUST be 16 byte aligned.
+ * @param out Receives the result. It MUST be 16 byte aligned.
+ * @param t Blend weight, 0 through 1.
+ * @bug The weight of q1 divides by the sine inside sinf rather than dividing the result of sinf.
  */
 void quaternionSlerp(float *q1, float *q2, float *out, float t)
 {
@@ -168,13 +183,16 @@ void quaternionSlerp(float *q1, float *q2, float *out, float t)
 	}
 }
 /**
- * Interpolates two quaternions. Variant of quaternionSlerp that compiles to a different
- * instruction order.
+ * Interpolates two quaternions along the shorter arc, with scalar distance tests.
  *
- * @param q1 Quaternion at t of 0.
- * @param q2 Quaternion at t of 1.
- * @param out Receives the result.
- * @param t Blend weight.
+ * @behavior Negates a copy of q2 when that brings it closer to q1, then blends by spherical
+ *   weights, or linearly when the two are nearly equal. A t of exactly 0 copies q1.
+ * @param q1 Quaternion at t of 0. It MUST be 16 byte aligned.
+ * @param q2 Quaternion at t of 1. It MUST be 16 byte aligned.
+ * @param out Receives the result. It MUST be 16 byte aligned.
+ * @param t Blend weight, 0 through 1.
+ * @bug A t of exactly 1 copies an uninitialized local to out instead of q2.
+ * @bug The weight of q1 divides by the sine inside sinf rather than dividing the result of sinf.
  */
 void quaternionSlerp2(float *q1, float *q2, float *out, float t)
 {
@@ -221,12 +239,13 @@ void quaternionSlerp2(float *q1, float *q2, float *out, float t)
 }
 
 /**
- * Interpolates two quaternions linearly without renormalising.
+ * Blends two quaternions linearly.
  *
+ * @behavior Writes (1 - t) * q1 + t * q2 without normalizing or choosing the shorter arc.
  * @param q1 Quaternion at t of 0.
  * @param q2 Quaternion at t of 1.
  * @param out Receives the result.
- * @param t Blend weight.
+ * @param t Blend weight, 0 through 1.
  */
 void quaternionLerp(float *q1, float *q2, float *out, float t)
 {
@@ -240,7 +259,8 @@ void quaternionLerp(float *q1, float *q2, float *out, float t)
 /**
  * Multiplies two quaternions.
  *
- * @param out Receives the product.
+ * @behavior Writes the Hamilton product q1 times q2 in x, y, z, w order.
+ * @param out Receives the product. It MUST NOT be q1 or q2.
  * @param q1 Left quaternion.
  * @param q2 Right quaternion.
  */
@@ -253,10 +273,11 @@ void quaternionMul(float *out, float *q1, float *q2)
 }
 
 /**
- * Gets the conjugate of a quaternion.
+ * Gets the conjugate of a quaternion, which is the inverse of a unit one.
  *
- * @param out Receives the result.
- * @param in Quaternion to invert.
+ * @behavior Negates x, y and z and copies w.
+ * @param out Receives the conjugate.
+ * @param in Quaternion as x, y, z, w.
  */
 void quaternionInvert(float *out, float *in)
 {
@@ -267,9 +288,10 @@ void quaternionInvert(float *out, float *in)
 }
 
 /**
- * Scales a quaternion to unit length in place.
+ * Scales a quaternion to unit length.
  *
- * @param q Quaternion to change.
+ * @behavior Divides all four components by the length, in place.
+ * @param q Quaternion to change. It MUST NOT be all zero.
  */
 void quaternionNormalise(float *q)
 {

@@ -4,10 +4,11 @@
 #include "../../include/sprintf.h"
 
 /**
- * Converts a two digit BCD byte to an integer.
+ * Converts a two digit BCD byte to binary.
  *
- * @param n BCD value.
- * @return The integer.
+ * @behavior Returns ten times the high nibble plus the low nibble. No side effects.
+ * @param n BCD byte, 0x00 through 0x99.
+ * @return The value, 0 through 99.
  */
 int bcd2int(int n)
 {
@@ -15,10 +16,11 @@ int bcd2int(int n)
 }
 
 /**
- * Converts an integer below 100 to a two digit BCD byte.
+ * Converts a binary value to a two digit BCD byte.
  *
- * @param n Integer value.
- * @return The BCD value.
+ * @behavior Puts the tens digit in the high nibble and the units in the low one. No side effects.
+ * @param n Value, 0 through 99.
+ * @return The BCD byte.
  */
 int int2bcd(int n)
 {
@@ -28,10 +30,13 @@ int int2bcd(int n)
 }
 
 /**
- * Converts a BCD clock record to a count of seconds.
+ * Packs a console clock record into one count of seconds that sorts by date.
  *
- * @param c Clock record from the console.
- * @return The time in seconds.
+ * @behavior Weighs each BCD field, counting every month as 31 days and every year as 12 months.
+ *   No side effects.
+ * @param c 8 byte sceCdCLOCK record: second in c[1], minute c[2], hour c[3], day c[5], month
+ *   c[6], year c[7].
+ * @return The packed time in seconds.
  */
 unsigned int clock2u32(unsigned char *c)
 {
@@ -47,10 +52,13 @@ unsigned int clock2u32(unsigned char *c)
 }
 
 /**
- * Converts a count of seconds to a BCD clock record.
+ * Unpacks a packed time into the BCD fields of a clock record.
  *
- * @param c Receives the clock record.
- * @param t Time in seconds.
+ * @behavior Writes c[1], c[2], c[3], c[5], c[6] and c[7], and leaves c[0] and c[4] as they were.
+ * @param c Receives the 8 byte clock record.
+ * @param t Packed time as clock2u32 makes it.
+ * @bug Days and months count from 1 but unpack by plain remainder, so a day of 31 comes back as
+ *   day 0 of the next month, and a month of 12 as month 0 of the next year.
  */
 void u322clock(unsigned char *c, unsigned int t)
 {
@@ -70,11 +78,13 @@ void u322clock(unsigned char *c, unsigned int t)
 }
 
 /**
- * Reads the console clock and splits it into hours, minutes and seconds.
+ * Reads the time of day from the console clock.
  *
- * @param h Receives the hours.
- * @param m Receives the minutes.
- * @param s Receives the seconds.
+ * @behavior Calls sceCdReadClock and converts the BCD fields, with no time zone adjustment.
+ * @param h Receives the hour, 0 through 23.
+ * @param m Receives the minute, 0 through 59.
+ * @param s Receives the second, 0 through 59.
+ * @note All three are 0 when the clock cannot be read.
  */
 void getHoursMinutesSeconds(int *h, int *m, int *s)
 {
@@ -92,11 +102,12 @@ void getHoursMinutesSeconds(int *h, int *m, int *s)
 
 #ifndef VERSION_US_1_1
 /**
- * Calls the system call that reads the console OSD settings.
+ * Reads bytes of the console system settings through the kernel.
  *
+ * @behavior Issues system call 111 with the arguments still in their registers.
  * @param param Receives the setting bytes.
- * @param size The number of bytes to read.
- * @param offset The offset of the first setting byte.
+ * @param size Number of bytes to read.
+ * @param offset Offset of the first byte in the settings.
  */
 void getOsdConfigParam2(unsigned char *param, int size, int offset)
 {
@@ -105,9 +116,11 @@ void getOsdConfigParam2(unsigned char *param, int size, int offset)
 #endif
 
 /**
- * Reads the console clock.
+ * Reads the console clock as one packed count of seconds.
  *
- * @return The time in seconds.
+ * @behavior Calls sceCdReadClock and packs the record with clock2u32. Versions other than us-1.1
+ *   first convert it to local time.
+ * @return The packed time, or 0xffffffff when the clock cannot be read.
  */
 unsigned int rtcGetTime(void)
 {
@@ -132,10 +145,11 @@ static char *rettime = rtcTimeText;
 
 
 /**
- * Formats a time as text in a shared buffer.
+ * Formats a packed time as "dd/mm/yy hh:mm:ss" text.
  *
- * @param t Time in seconds.
- * @return The text buffer.
+ * @behavior Unpacks t and overwrites the shared text buffer.
+ * @param t Packed time from rtcGetTime, or 0xffffffff.
+ * @return The shared buffer, holding "Invalid" for 0xffffffff. It is valid until the next call.
  */
 char *rtcFormatTime(unsigned int t)
 {

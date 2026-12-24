@@ -16,14 +16,18 @@ Profile profdata[20] __attribute__((section(".data"))) = {{0}};
 int profilenumtiming __attribute__((section(".sdata"))) = 0;
 
 /**
- * Creates the profiler. Does nothing.
+ * Holds the place of profiler setup.
+ *
+ * @behavior Does nothing.
  */
 void profileMake(void)
 {
 }
 
 /**
- * Clears the 20 profile slots.
+ * Clears all profile slots.
+ *
+ * @behavior Marks the 20 slots inactive and drops their names.
  */
 void profileRestart(void)
 {
@@ -35,7 +39,9 @@ void profileRestart(void)
 }
 
 /**
- * Resets the profiler, the same as a restart.
+ * Resets the profiler.
+ *
+ * @behavior Calls profileRestart.
  */
 void profileReset(void)
 {
@@ -43,7 +49,9 @@ void profileReset(void)
 }
 
 /**
- * Updates every active profile slot once per tick.
+ * Zeroes the accumulated time of each active slot for a new tick.
+ *
+ * @behavior Writes 0 to the time of every active slot among the 20.
  */
 void profileTick(void)
 {
@@ -57,13 +65,15 @@ void profileTick(void)
 }
 
 /**
- * Draws a time bar with a flat color.
+ * Draws one time bar on a two frame scale with a marker.
  *
- * @param x Left edge.
- * @param y Top edge.
+ * @behavior Draws tick marks every 0.1 units and posts at 0, 1 and 2, then a bar from 0 to a, and
+ *   a marker at b when a is less than b. One unit is 240 pixels.
+ * @param x Left edge of the scale in pixels.
+ * @param y Top edge in pixels.
  * @param col Bar color.
- * @param a Time of the bar start.
- * @param b Time of the bar end.
+ * @param a Length of the bar in frames, capped at 2.
+ * @param b Marker time in frames. It is not capped.
  */
 void profileSimpleTimeBar(int x, int y, unsigned int col, float a, float b)
 {
@@ -85,37 +95,46 @@ void profileSimpleTimeBar(int x, int y, unsigned int col, float a, float b)
 }
 
 /**
- * Draws the profiler display. Does nothing.
+ * Holds the place of the profiler display.
+ *
+ * @behavior Does nothing.
  */
 void profileGfx(void)
 {
 }
 
 /**
- * Ends the profiler. Does nothing.
+ * Holds the place of profiler shutdown.
+ *
+ * @behavior Does nothing.
  */
 void profileEnd(void)
 {
 }
 
 /**
- * Starts the timing hardware. Does nothing.
+ * Holds the place of starting the timing hardware.
+ *
+ * @behavior Does nothing.
  */
 void profileStartTiming(void)
 {
 }
 
 /**
- * Stops the timing hardware. Does nothing.
+ * Holds the place of stopping the timing hardware.
+ *
+ * @behavior Does nothing.
  */
 void profileStopTiming(void)
 {
 }
 
 /**
- * Reads the current time.
+ * Reads the profiler clock.
  *
- * @return The time from timeGet.
+ * @behavior Calls timeGet.
+ * @return The current time in frames.
  */
 float profileTimeGet(void)
 {
@@ -123,10 +142,11 @@ float profileTimeGet(void)
 }
 
 /**
- * Activates a profile slot with a name and color.
+ * Sets up a profile slot with a label and color.
  *
- * @param n Slot index.
- * @param name Label of the slot.
+ * @behavior Marks the slot active and not timing, zeroes its time and stores the name and color.
+ * @param n Slot index, 0 through 19. It is not checked.
+ * @param name Label. The pointer is kept, not copied.
  * @param col Bar color.
  */
 void profileStart(int n, const char *name, unsigned int col)
@@ -139,9 +159,10 @@ void profileStart(int n, const char *name, unsigned int col)
 }
 
 /**
- * Deactivates a profile slot.
+ * Retires a profile slot.
  *
- * @param n Slot index.
+ * @behavior Marks the slot inactive.
+ * @param n Slot index, 0 through 19.
  */
 void profileFinish(int n)
 {
@@ -149,9 +170,12 @@ void profileFinish(int n)
 }
 
 /**
- * Starts timing a profile slot, and starts the timer when no slot is timing.
+ * Starts timing into a profile slot.
  *
- * @param n Slot index.
+ * @behavior Raises the count of timing slots, activates an inactive slot as "untitled", and
+ *   subtracts the current time from its total.
+ * @param n Slot index, 0 through 19. Each call MUST be matched by profileTimeEnd on the same
+ *   slot.
  */
 void profileTimeStart(int n)
 {
@@ -167,9 +191,11 @@ void profileTimeStart(int n)
 }
 
 /**
- * Stops timing a profile slot.
+ * Stops timing into a profile slot.
  *
- * @param n Slot index.
+ * @behavior Lowers the count of timing slots and adds the current time to the total, adding 128
+ *   frames when the timer wrapped and left it negative.
+ * @param n Slot index, 0 through 19, started with profileTimeStart.
  */
 void profileTimeEnd(int n)
 {
@@ -188,13 +214,15 @@ void profileTimeEnd(int n)
 }
 
 /**
- * Draws a time bar for a profile slot.
+ * Draws a bar for one timed span on a two frame scale.
  *
- * @param x Left edge.
- * @param y Top edge.
+ * @behavior Draws tick marks every 0.1 units and posts at 0, 1 and 2, then a bar from a to b. One
+ *   unit is 240 pixels.
+ * @param x Left edge of the scale in pixels.
+ * @param y Top edge in pixels.
  * @param col Bar color.
- * @param a Time of the bar start.
- * @param b Time of the bar end.
+ * @param a Start time in frames, capped at 2.
+ * @param b End time in frames, capped at 2.
  */
 void profileTimeBar(int x, int y, unsigned int col, float a, float b)
 {
