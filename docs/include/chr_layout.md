@@ -150,6 +150,6 @@ None.
 
 ## Related
 
-- Uses: [anim_layout](anim_layout.md), [gun_layout](gun_layout.md), [prop_layout](prop_layout.md)
+- Uses: [anim_layout](anim_layout.md), [prop_layout](prop_layout.md)
 - Used By: [include/chr](chr.md), [player_layout](player_layout.md), [src/chr/chr](../src/chr/chr.md)
 - Related Blobs: none
