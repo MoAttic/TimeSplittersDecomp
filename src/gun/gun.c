@@ -29,10 +29,12 @@ __asm__(".include \"asm/data/gun/gun.c.0/sdata.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/bss.s\"");
 
 /**
- * Fills the reserve ammo for both gunGuns of a combo to their limit.
+ * Tops up the reserve ammo used by both guns of a combo.
  *
- * @param chr Character whose ammo is filled.
- * @param combo Gun combo index.
+ * @behavior Sets the reserve of each gun's ammo type to `ammoinfo[].max`. Gun indexes outside 0 to
+ *     29 are skipped.
+ * @param chr character whose reserve is written.
+ * @param combo index into `guncombos`. It MUST be valid.
  */
 void gunSetAmmoToMax(GunChr *chr, int combo) {
     if (guncombos[combo].left >= 0 && guncombos[combo].left < 30) {
@@ -66,10 +68,13 @@ void soundLoad(int sound);
 }
 
 /**
- * Queues the models and shot sounds of the gunGuns the level may hand out, plus the shell casing and
- * fixed prop models. It also handles the gun of a challenge setup.
+ * Queues the models and sounds of the guns a level can hand out, so they are loaded before play.
  *
- * @note Quirk: the sound choice follows the alternate shot cheat flags.
+ * @behavior Calls `propAddPreLoad` and `soundLoad` for the guns of the 5 combos from
+ *     `lvGetGunComboNums`, plus the challenge combo (1 to 32) when `curgameparms[20]` has bit 0x20,
+ *     then queues casing, projectile and mine prop models.
+ * @note With the cheat in bit 0x20 of the cheat masks active, the alternate shot sounds are loaded
+ *     instead of the normal ones.
  */
 void gunPreload(void) {
     int *list = lvGetGunComboNums();
@@ -108,24 +113,33 @@ void gunPreload(void) {
 }
 #undef PRELOAD_GUN
 /**
- * Restart hook for the gun module. It does nothing.
+ * Level restart hook of the gun module.
+ *
+ * @behavior Does nothing.
  */
 void gunRestart(void) {
 }
 
 /**
- * Resets the gun module, the same as a restart.
+ * Module reset entry for guns.
+ *
+ * @behavior Calls `gunRestart`, which does nothing.
  */
 void gunReset(void) {
     gunRestart();
 }
 
 /**
- * Finds the next gun combo in the inventory order that the character may switch to. The search
- * wraps around.
+ * Chooses the combo that a next weapon press selects.
  *
- * @param chr Character that owns the gunGuns.
- * @return The next combo index, or the current combo when no other fits.
+ * @behavior Walks `gunsinventory` forward from the current combo, wrapping, until
+ *     `gunShouldSwitchTo` accepts an entry.
+ * @param chr character holding the guns.
+ * @return the accepted combo index, or `chr->combo` when the walk returns to its start.
+ * @note With `curgameparms[20]` bit 0x20, `curgameparms[17]` 0 and reserve ammo of type 3,
+ *     inventory slot 0 is skipped.
+ * @hazard The walk never ends when nothing is accepted and it cannot return to its start: the
+ *     current combo is not listed, or it sits in the skipped slot.
  */
 int getnextcombo(GunChr *chr) {
     int lo = 0;
@@ -161,10 +175,12 @@ int getnextcombo(GunChr *chr) {
     return (i != idx) ? gunsinventory[idx] : chr->combo;
 }
 /**
- * Finds the usable combo with the lowest rank value, which is the strongest.
+ * Picks the best ranked combo that the character could switch to now.
  *
- * @param g Gun owner data.
- * @return The combo index, or 0 when none is found.
+ * @behavior Scans all 33 combos and keeps the lowest `rank` below 100 that `gunShouldSwitchTo`
+ *     accepts.
+ * @param g gun owner.
+ * @return the combo index, or 0 when none qualifies.
  */
 int getmostpowerfulcombo(GunHand *g) {
     int best = 0;
@@ -179,11 +195,16 @@ int getmostpowerfulcombo(GunHand *g) {
     return best;
 }
 /**
- * Finds the previous gun combo in the inventory order that the character may switch to. The search
- * wraps around.
+ * Chooses the combo that a previous weapon press selects.
  *
- * @param chr Character that owns the gunGuns.
- * @return The previous combo index, or the current combo when no other fits.
+ * @behavior Walks `gunsinventory` backward from the current combo, wrapping, until
+ *     `gunShouldSwitchTo` accepts an entry.
+ * @param chr character holding the guns.
+ * @return the accepted combo index, or `chr->combo` when the walk returns to its start.
+ * @note With `curgameparms[20]` bit 0x20, `curgameparms[17]` 0 and reserve ammo of type 3,
+ *     inventory slot 0 is skipped.
+ * @hazard The walk never ends when nothing is accepted and it cannot return to its start: the
+ *     current combo is not listed, or it sits in the skipped slot.
  */
 int getprevcombo(GunChr *chr) {
     int lo = 0;
@@ -219,10 +240,11 @@ int getprevcombo(GunChr *chr) {
     return (i != idx) ? gunsinventory[idx] : chr->combo;
 }
 /**
- * Switches away from a combo that has run dry. It picks the strongest usable combo, or combo 0
- * when that is the current one.
+ * Moves the character off a combo that has run dry.
  *
- * @param g Gun owner data.
+ * @behavior Unless the combo may be kept with no ammo, sets the combo to `getmostpowerfulcombo`, or
+ *     to 0 when that is the current one.
+ * @param g gun owner whose combo is rewritten.
  */
 void changeToComboWithAmmo(GunHand *g) {
     if (!gunShouldKeepWithNoAmmo((GunChr *)g, g->type)) {
@@ -234,13 +256,13 @@ void changeToComboWithAmmo(GunHand *g) {
     }
 }
 /**
- * Moves ammo from the reserve into the clip of one hand as far as the clip size and the reserve
- * allow.
+ * Transfers rounds from the reserve into one hand's clip.
  *
- * @param chr Character with the reserve ammo.
- * @param hand Hand whose clip is filled.
- * @param view Gun view data. Not used.
- * @return The number of rounds moved, or 0 when nothing could be loaded.
+ * @behavior Moves as many rounds as the clip has room for and the reserve holds.
+ * @param chr owner of the reserve ammo.
+ * @param hand hand whose clip is filled. Its gun picks the ammo type and clip size.
+ * @param view unused.
+ * @return rounds moved. 0 when the reserve is empty or the gun has no positive clip size.
  */
 int gunReloadCore(GunChr *chr, GunFlashChr *hand, void *view) {
     int ammotype = guns[hand->type].ammotype;
@@ -269,15 +291,18 @@ void updateShotgunReload(ReloadState *view, GunFlashChr *hand);
 GcuProp *propNew(int model, float x, float y, float z, float w);
 
 /**
- * Starts a reload of a hand. It plays the reload sound and sets the view state. The shotgun style
- * gun also creates two shell props. When there is no ammo left and the reload was not manual, it
- * switches combo.
+ * Begins a reload of one hand, or switches weapon when there is nothing to reload with.
  *
- * @param chr Character that owns the gunGuns.
- * @param hand Hand to reload.
- * @param view Gun view state.
- * @param manual Nonzero when the player asked for the reload.
- * @param left Nonzero when this is the left hand.
+ * @behavior Ignored while the current shot delay runs. A gun with clip size -1 restarts its ready
+ *     state from the reserve. A clip gun loads its clip, plays the reload sound and sets the view
+ *     state. Gun 24 also creates two shell props for its reload animation. With no reserve it may
+ *     call `changeToComboWithAmmo`.
+ * @param chr character that owns the guns.
+ * @param hand hand to reload.
+ * @param view first person view state of that hand. It MUST NOT be null.
+ * @param manual nonzero when the player asked, which suppresses the automatic weapon switch.
+ * @param left nonzero for the left hand. With two guns held, the switch then waits until the other
+ *     clip is also empty.
  */
 void gunReload(GunChr *chr, GunFlashChr *hand, ReloadState *view, int manual, int left) {
     int ammo = guns[hand->type].ammotype;
@@ -330,12 +355,13 @@ void gunReload(GunChr *chr, GunFlashChr *hand, ReloadState *view, int manual, in
     }
 }
 /**
- * Plays the shot sound of a hand and its echo. Nothing plays while the game is paused. The
- * alternate shot sound is used when the matching cheat is on.
+ * Sounds a shot and its echo.
  *
- * @param hand Hand that fired.
- * @param right Nonzero to use the right gun data.
- * @param position Sound position, or null for a flat sound.
+ * @behavior Plays the shot sound and queues the echo at volume 40. Does nothing while
+ *     `updateframesi` is not positive. The cheat in bit 0x20 swaps in the alternate shot sound.
+ * @param hand hand that fired, which selects the gun.
+ * @param right 0 takes the `left` sound record of the gun, nonzero the `right` one.
+ * @param position sound position of three floats, or null for a flat sound.
  */
 void gunFireSfx(GunFlashChr *hand, int right, float *position) {
     GunHandInfo *info;
@@ -370,13 +396,15 @@ void matrixVecMul(float *, float *);
 void addCartridge(int, int, int, HandCaseRec *, CaseFireState *, GunCaseRec *, GunChr *);
 
 /**
- * Works out the barrel points of the first person view and hand models and spawns a shell casing
- * when the mode has one.
+ * Locates the ejection points of the first person gun and throws out a casing.
  *
- * @param v First person view data.
- * @param hand Hand model data. Its barrel points are updated.
- * @param gun Gun data with the vertex indexes.
- * @param mode Fire mode data. Index 1 is the casing type, or -1 for none.
+ * @behavior Computes the barrel points of the hand model and of the view model, the latter in world
+ *     space, then calls `addCartridge` when the fire mode names a casing and the gun has an
+ *     ejection vertex. Returns early when a model is missing.
+ * @param v first person view state. It MAY be null.
+ * @param hand hand data whose barrel points are written.
+ * @param gun gun record with the two ejection vertex indexes, -1 for none.
+ * @param mode fire mode record. Entry 1 is the casing prop model, -1 for none.
  */
 void fireCartridges(CaseFireState *v, HandCaseRec *hand, GunCaseRec *gun, int *mode) {
     float m[16], out[16], offset[3], pos[3], zero[3];
@@ -439,9 +467,10 @@ void fireCartridges(CaseFireState *v, HandCaseRec *hand, GunCaseRec *gun, int *m
         addCartridge(v->player, 0, mode[1], hand, v, gun, chr);
 }
 /**
- * Turns on the muzzle flash object of a hand.
+ * Shows the muzzle flash on the gun held in a hand.
  *
- * @param c Hand that fired.
+ * @behavior Sets flag bit 0 of the gun object.
+ * @param c hand that fired. Its `info` and object MUST exist.
  */
 void chrMuzzleFlash(GunFlashChr *c) {
     c->info->ob->flags |= 1;
@@ -459,12 +488,15 @@ void statsAddGun(int, int, int, float);
 void gunFire(NtgProp *prop, NtgShot *shot, int a, int b, float *vel, int c, int gun, int d);
 
 /**
- * Fires the local player's shot. It spins the muzzle model, sets recoil, shake and flash, finds
- * the muzzle position, spawns sparks and fires one to six bullets with random spread. It then
- * ejects a casing, plays the sound and sets the follow up state.
+ * Releases the shot of one first person gun, with its recoil, effects, projectiles and sound.
  *
- * @param view Gun view state of the firing hand.
- * @note Quirk: the shot function is bound to the gun fire symbol by an asm name.
+ * @behavior Spins barrel parts, flashes the muzzle, sets recoil and shake, spawns sparks and calls
+ *     `gunFire` for 1 bullet (6 for bullet type 4, 3 for type 9) with random spread along the aim.
+ *     It records shot statistics, ejects a casing, sounds the shot, marks the view as fired and
+ *     starts the follow up state of guns 14 to 18 and 25.
+ * @param view view state of the firing hand. It does nothing when the view, hand or models are
+ *     missing.
+ * @note View flag 2 cuts the spread of a single bullet to a tenth.
  */
 void playerFireShots(ReloadState *view) {
     ShotState *v = (ShotState *)view;
@@ -629,15 +661,17 @@ void playerFireShots(ReloadState *view) {
 void gunDetonateRemoteMines(GunChr *);
 
 /**
- * Handles a fire request from the local player. It checks the clip and reserve, plays the empty
- * click, starts a reload when needed, takes the ammo cost and starts the shot. The mine trigger
- * mode detonates remote mines instead.
+ * Handles one trigger pull of the local player, from ammo check to the shot.
  *
- * @param hand Hand that fires.
- * @param view Gun view state.
- * @param mode Fire mode, 0 for primary or 1 for secondary.
- * @param alt Nonzero for the alternate cost.
- * @param left Nonzero when this is the left hand.
+ * @behavior Does nothing while paused. Secondary fire of gun 15 detonates the placed mines instead.
+ *     An empty clip reloads or clicks and an empty reserve clicks or switches weapon. Otherwise it
+ *     takes the ammo cost, fills the view state and fires at once unless the gun delays its shot.
+ * @param hand hand that fires.
+ * @param view view state of that hand.
+ * @param mode 0 for primary, 1 for secondary fire.
+ * @param alt nonzero to charge the alternate cost.
+ * @param left nonzero for the left hand.
+ * @note The infinite ammo cheat (bit 8) and `curgameparms[20]` bit 128 skip the ammo cost.
  */
 void gunPlayerFire(GunFlashChr *hand, ReloadState *view, int mode, int alt, int left) {
     GunChr *chr = currentplayer->prop->chr;
@@ -728,15 +762,20 @@ enum { GUN_TABLE_HIGH_HALF = 0x360000 };
 #define SHOT_RAND (newrnd() * (1.0f / 4294967296.0f))
 
 /**
- * Fires a gun for a computer character at its target. It builds the muzzle position from the
- * model, applies accuracy by difficulty and distance and sends the shots, or deals damage directly
- * when the target is far and off screen.
+ * Fires a computer character's gun at its current target.
  *
- * @param prop Character prop that fires.
- * @param hand Hand that fires.
- * @param mode Fire mode, 0 or 1.
- * @note Quirk: several floats are pinned to registers and the gun table high half is a fixed
- *     constant to keep the original codegen.
+ * @behavior Aims by target kind and places the muzzle from the model, then calls `gunFire` with
+ *     spread and sounds the shot. A computer character target that is off screen is damaged
+ *     directly with `propDamage`, scaled by the difficulty of the shooter and its miss factor. Does
+ *     nothing without a target, a room or elapsed time.
+ * @param prop shooter. Its room MAY be rewritten when it is not drawn.
+ * @param hand hand that fires.
+ * @param mode fire mode 0 or 1. It only affects the direct damage path, as projectiles always use
+ *     mode 0.
+ * @note The muzzle flash and shot timer are updated even when the aim is too far off and no bullet
+ *     leaves. Bullet type 4 fires 3 pellets here, not the 6 of a player.
+ * @bug The distance to the target uses the X offset for all three terms.
+ * @hazard Target kinds other than 1, 8 and 256 leave the aim point unset.
  */
 void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
     float vel[3], delta[3], pos[3], bone[16], m[16], out[16], zero[3];
@@ -1037,15 +1076,18 @@ float sqrtf(float);
 void statsAdd(int, int, float);
 
 /**
- * Fires a gun for a character seen from another player's view. It builds the muzzle position from
- * the model and sends the shot.
+ * Fires the gun of a remotely operated prop.
  *
- * @param prop Character prop that fires.
- * @param hand Hand that fires.
- * @param right Nonzero for the right hand.
- * @param repeat Repeat count of the burst.
- * @param kind Fire kind.
- * @param player Player index of the shooter.
+ * @behavior Refills the clip, then once the gun delay has passed flashes the muzzle, takes the
+ *     muzzle point and direction from the model, calls `gunFire` and sounds the shot. Prop 425
+ *     alternates two barrels, aims with its owner's aim and spread when it has one and records
+ *     statistics 8 and 62.
+ * @param prop operated prop.
+ * @param hand gun hand data of the prop.
+ * @param right 0 for fire mode 0, nonzero for fire mode 1.
+ * @param repeat picks the second of the two shot delays when nonzero.
+ * @param kind shot source code passed to `gunFire`.
+ * @param player player index credited with the shot.
  */
 void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, int kind, int player) {
     float vel[3], m[16], out[16], zero[3];
@@ -1144,12 +1186,13 @@ void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, i
 float sqrtf(float);
 
 /**
- * Makes a computer character throw a grenade at a target. The throw speed is scaled by the
- * distance. Nothing is thrown when the character is not visible to anyone.
+ * Has a computer character lob a grenade from its hand toward a target.
  *
- * @param prop Character prop that throws.
- * @param vel Throw direction. It is scaled in place.
- * @param target Target prop.
+ * @behavior Only for a character that is drawn and lacks flag 0x80: scales `vel` by the distance to
+ *     the target and calls `gunFire` with gun 13.
+ * @param prop thrower.
+ * @param[in,out] vel throw direction, three floats. It is scaled in place.
+ * @param target prop being thrown at.
  */
 void npcThrowGrenade(NtgProp *prop, float *vel, NtgProp *target) {
     NtgShot shot;
@@ -1179,10 +1222,11 @@ void npcThrowGrenade(NtgProp *prop, float *vel, NtgProp *target) {
     }
 }
 /**
- * Gets the bullet type of the first fire mode of a hand's gun.
+ * Reports what a hand's gun shoots in primary fire.
  *
- * @param g Gun owner data.
- * @return The bullet type.
+ * @behavior Reads the gun table through `g->gunIds`.
+ * @param g gun owner.
+ * @return the bullet type of fire mode 0.
  */
 int gunGetBulletType(GunHand *g) {
     return guns[g->gunIds[0]].modes[0].shot.type;
@@ -1194,17 +1238,24 @@ int particleNewPulse(int *, int, float *, float *, int);
 void propSetMtxRoll(GcuProp *, void *, float *, float);
 
 /**
- * Creates the bullet for one shot and fills in its owner, direction and visuals. It also adds the
- * tracer and pulse particles and tracks mines on the shooter.
+ * Spawns one bullet for a shot and sets up its flight, visuals and ownership.
  *
- * @param prop Shooter prop.
- * @param hand Hand or shot data that names the gun.
- * @param viewAddr Address of the view data.
- * @param right Nonzero for the second fire mode.
- * @param velocity Shot velocity.
- * @param source Shot source code. Sources 3 and 4 do not update the shooter state.
- * @param player Player index.
- * @param id Shot id.
+ * @behavior Takes a slot from `bulletNew`, copies damage, force and radius from the fire mode, adds
+ *     tracer, pulse or model props by bullet type, and records remote mines on the shooter,
+ *     dropping the oldest of 20. Sources other than 3 and 4 also record the shot on the shooter.
+ * @param prop shooter.
+ * @param hand shot data naming the gun and muzzle position.
+ * @param viewAddr address of the first person view state. Read only when `source` is 1, otherwise
+ *     it MAY be 0.
+ * @param right 0 for fire mode 0, nonzero for fire mode 1.
+ * @param velocity bullet velocity, three floats.
+ * @param source 1 for the local player's view, 2 for a computer character. 3 and 4 leave the
+ *     shooter record alone.
+ * @param player player or character index credited with the bullet.
+ * @param id value stored in the bullet, 0 for the extra pellets of a shotgun blast.
+ * @note A held gun 18 shot ages by its charge time and loses its velocity past 1.7 s (1.0 s in mode
+ *     1).
+ * @bug Bullet type 10 falls through into the type 11 colour, so both look the same.
  */
 void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *velocity, int source, int player, int id) {
     FireActor *actor = (FireActor *)prop->chr;
@@ -1469,11 +1520,12 @@ __asm__(".include \"asm/data/gun/gun.c.0/rodata.0208_0260.s\"");
 #endif
 
 /**
- * Clears the reload state of a gun view. The shotgun style gunGuns also reset their shell display
- * from the clip count.
+ * Returns a view's reload animation to idle.
  *
- * @param g Gun view state.
- * @param c Hand whose clip is read.
+ * @behavior Clears the reload fields. For guns 11 and 13 it also rebuilds the visible rounds from
+ *     the clip count.
+ * @param g view state.
+ * @param c hand that names the gun and clip.
  */
 void resetPlayerGunReload(ResetGun *g, GunFlashChr *c) {
     int type = c->type;
@@ -1500,10 +1552,12 @@ void resetPlayerGunReload(ResetGun *g, GunFlashChr *c) {
 }
 
 /**
- * Clears the animation and state fields of a first person gun view.
+ * Puts a first person view into its freshly drawn state.
  *
- * @param g Gun view state.
- * @param p Hand owner data.
+ * @behavior Clears the animation, sway, recoil and kick fields, sets state 5 and ready to fire,
+ *     resets the reload and sets both idle timers to 1000.
+ * @param g view state. Its model object MUST exist.
+ * @param p hand data of that view.
  */
 void resetPlayerGun(ResetGun *g, ResetGunOwner *p) {
     ResetGunSub *sub;
@@ -1579,12 +1633,14 @@ void joySetShock(int, int, int);
         sceVu0MulMatrix(mat, mat, tmp);                                                                 \
     }
 /**
- * Animates the moving parts of the first person gun model each frame. It resets the part matrices,
- * fires the shot when its delay is up and then applies sway, recoil and part motion for the gun
- * type.
+ * Animates the moving parts of the first person gun each frame.
  *
- * @param v Gun view state.
- * @param hand Hand that holds the gun.
+ * @behavior Resets the part matrices, fires a delayed shot once due, applies sway, recoil and spin
+ *     to the model, may rumble the pad, and poses slide, barrel and lever parts by the fire mode
+ *     data. Gun 20 ejects its casing from here.
+ * @param v view state.
+ * @param hand hand holding the gun.
+ * @note Timing and damping constants differ between the three builds.
  */
 void gunUpdateParts(PartsState *v, GunFlashChr *hand)
 {
@@ -1718,11 +1774,12 @@ void gunUpdateParts(PartsState *v, GunFlashChr *hand)
 #undef GUN_DAMP
 
 /**
- * Animates the shell loading of the shotgun style gun. It rotates the barrel hinge and moves the
- * two shell props along the reload states.
+ * Animates the break barrel reload and its two shells.
  *
- * @param v Gun view state.
- * @param hand Hand that holds the gun.
+ * @behavior Poses the barrel hinge by `v->angle`. The two shell props ride the barrel, or in state
+ *     11 fly on by their velocity once per call.
+ * @param v view state with the shell props.
+ * @param hand unused.
  */
 void updateShotgunReload(ReloadState *v, GunFlashChr *hand) {
     float m[16], hinge[16], rot[16], offset[3], pivot[3];
@@ -1792,11 +1849,12 @@ int *particleNewGunSparks(int a, float *pos, float *vel);
 void particleSetViewmask(int *p, int m);
 
 /**
- * Places a sparking fuse point on the model by blending between its first two vertices. It spawns
- * sparks on two of every three frames.
+ * Draws the burning fuse of a held explosive.
  *
- * @param g Fuse gun data.
- * @param frac Position along the fuse from 0 to 1.
+ * @behavior Interpolates between the first two model vertices and spawns sparks there on two frames
+ *     of every three, visible only to the current player.
+ * @param g fuse gun data with its object.
+ * @param frac position along the fuse, 0 at the first vertex to 1 at the second.
  */
 void updateFuse(FuseGun *g, float frac) {
     float m[16];
@@ -1841,10 +1899,11 @@ __asm__(".include \"asm/data/gun/gun.c.0/lit4.011c_01b4.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/lit4.0108_01a0.s\"");
 #endif
 /**
- * Copies the field of view values of a gun to the player.
+ * Gives a player the zoom levels of a gun.
  *
- * @param chr Player data that receives the values.
- * @param id Gun index.
+ * @behavior Copies the two field of view values from the gun table.
+ * @param chr player record to write.
+ * @param id gun index.
  */
 void gunSetPlayerZoom(GunZoomPlayer *chr, int id) {
     GunInfo *g = &guns[id];
@@ -1862,13 +1921,17 @@ CpgOb *gunNew(int obj, float x, float y, float z, float w);
 void obInstSetAnim(void *inst, int anim, float t);
 
 /**
- * Creates the first person gun and its hand prop for a hand. The old prop is deleted first. A left
- * hand is only created when the combo has a matching right gun. It then loads the clip and sets
- * the field of view.
+ * Builds the first person view model and world prop for the gun now in a hand.
  *
- * @param g Gun view state.
- * @param hand Hand data.
- * @param left Nonzero for the left hand.
+ * @behavior Deletes the old hand prop, then creates the view model and hand prop, attaches it,
+ *     resets the view, refills the clip from the reserve and sets the field of view. A left hand
+ *     the character may not use only gets `state` 0.
+ * @param g view state of the hand.
+ * @param hand hand data naming the gun.
+ * @param left nonzero for the left hand. Nothing more happens unless the right hand's gun matches
+ *     the combo's right gun.
+ * @note Every clip entry is zeroed before reloading, and this function does not return the old
+ *     rounds to the reserve.
  */
 void gunCreatePlayerGun(ResetGun *g, GcuHand *hand, int left) {
     CpgInfo *info = (CpgInfo *)&guns[hand->type];
@@ -1926,10 +1989,12 @@ int joyNewBut(int player);
 void statsAdd(int stat, int player, float value);
 void gunUpdate(ResetGun *gun, int left);
 /**
- * Tests whether the left gun of the current player should show.
+ * Decides whether the current player's left gun should be drawn.
  *
- * @param hand Left hand data.
- * @return 1 when it is visible, otherwise 0.
+ * @behavior Checks that the left hand is usable, holds a gun and that the right hand matches the
+ *     combo.
+ * @param hand left hand data.
+ * @return 1 when visible, otherwise 0.
  */
 int gunIsLeftGunVisible(GunFlashChr *hand) {
     GunChr *chr = currentplayer->prop->chr;
@@ -1940,10 +2005,11 @@ int gunIsLeftGunVisible(GunFlashChr *hand) {
 }
 
 /**
- * Explodes all remote mines the character has placed. It plays a confirm sound and switches combo
- * when the mine ammo is gone.
+ * Fires the player's detonator.
  *
- * @param chr Character that owns the mines.
+ * @behavior Explodes and forgets all recorded mines and plays sound 195 if there were any. Switches
+ *     weapon when the reserve of ammo type 11 is empty.
+ * @param chr owner of the mines.
  */
 void gunDetonateRemoteMines(GunChr *chr) {
     int i;
@@ -1963,10 +2029,11 @@ void gunDetonateRemoteMines(GunChr *chr) {
     }
 }
 /**
- * Turns off the muzzle flash object of a hand.
+ * Hides a character's muzzle flash.
  *
- * @param p Character prop.
- * @param hand Nonzero for the left hand, 0 for the right.
+ * @behavior Clears flag bits 0 and 1 of the gun object, if the hand has one.
+ * @param p character prop.
+ * @param hand nonzero for the left hand, 0 for the right.
  */
 void gunChrMuzzleOff(GunProp *p, int hand) {
     GunChr *chr = p->chr;
@@ -1978,11 +2045,13 @@ void gunChrMuzzleOff(GunProp *p, int hand) {
 int gunRightHandAble(GunHand *g);
 
 /**
- * Updates the held gun of a computer character for one hand. It keeps the hand data in line with
- * the current combo.
+ * Keeps a character's held gun prop matching its combo.
  *
- * @param p Character owner data.
- * @param left Nonzero for the left hand.
+ * @behavior When the wanted gun changes, deletes the old prop and attaches a new one. An unusable
+ *     hand holds nothing. It then sets flag bit 0 of the prop when `viewguns` is set and clears it
+ *     otherwise.
+ * @param p character prop.
+ * @param left nonzero for the left hand.
  */
 void gunChrUpdate(GcuOwner *p, int left) {
     GcuChr *chr = p->chr;
@@ -2026,11 +2095,12 @@ void gunChrUpdate(GcuOwner *p, int left) {
 }
 
 /**
- * Runs the gun logic of the current player each frame. It handles the combo switch buttons,
- * advances the walk bob and updates both hands. It also creates a new first person gun when a hand
- * asks for one.
+ * Runs the current player's weapon logic for one frame.
  *
- * @note Quirk: the bob timer uses a different divisor on the EU build.
+ * @behavior Handles the weapon switch buttons, advances the walk bob, updates both views and builds
+ *     a new gun for a hand in state 4. Records the right clip count in `righthandprevammo` and
+ *     clears some character fields after 0.6 s.
+ * @note Editing links or props forces combo 0. The EU build counts 50 frames per second.
  */
 void gunTick(void) {
     GunChr *chr = currentplayer->prop->chr;
@@ -2086,7 +2156,9 @@ void gunTick(void) {
 }
 
 /**
- * Updates the gunGuns of all active computer characters.
+ * Updates the weapons of every active computer character.
+ *
+ * @behavior Calls `enemyGunUpdate` for the `numactivechars` entries after the players in `chrinfo`.
  */
 void chrgunTick(void) {
     int i;
@@ -2100,11 +2172,11 @@ int dlSetDitherMatrix(int mode);
 void propGfxRoom(int room, int pass);
 
 /**
- * Draws the first person gunGuns of the current player in three passes with different depth and blend
- * modes. It restores the previous depth and dither modes after. Nothing draws when the field of
- * view is very narrow.
+ * Draws the current player's first person guns over the scene.
  *
- * @note Quirk: the blend mode numbers differ on the 1.1 build.
+ * @behavior Draws the player's gun room in three passes with different depth and blend modes, then
+ *     restores the depth and dither modes. Draws nothing when the field of view is below 13.5.
+ * @note The blend mode numbers differ on US 1.1. The blend mode is not restored.
  */
 void gunGfx(void) {
     int depthMode;
@@ -2135,17 +2207,21 @@ void gunGfx(void) {
     dlSetDitherMatrix(dither);
 }
 /**
- * End hook for the gun module. It does nothing.
+ * Teardown hook of the gun module.
+ *
+ * @behavior Does nothing.
  */
 void gunEnd(void) {
 }
 
 /**
- * Adds reserve ammo and trims it so the reserve plus the loaded rounds stays under the limit.
+ * Gives a character ammo without exceeding the carry limit.
  *
- * @param chr Character that owns the ammo.
- * @param ammotype Ammo type.
- * @param amount Rounds to add.
+ * @behavior Adds to the reserve, then trims it so reserve plus loaded rounds is at most
+ *     `ammoinfo[].max`.
+ * @param chr owner.
+ * @param ammotype ammo type.
+ * @param amount rounds to add.
  */
 void gunAddAmmo(GunChr *chr, int ammotype, int amount) {
     int in_gun = gunGetGunAmmo(chr, ammotype);
@@ -2157,11 +2233,12 @@ void gunAddAmmo(GunChr *chr, int ammotype, int amount) {
     }
 }
 /**
- * Counts the rounds of an ammo type that are loaded in the gunGuns of the current combo.
+ * Counts the rounds of one ammo type already loaded in the held guns.
  *
- * @param chr Character that owns the gunGuns.
- * @param ammotype Ammo type.
- * @return The loaded round count.
+ * @behavior Sums the clips of the hands of `chr->pendingCombo` whose gun uses the type.
+ * @param chr owner of the guns.
+ * @param ammotype ammo type.
+ * @return loaded round count.
  */
 int gunGetGunAmmo(GunChr *chr, int ammotype) {
     int left = 0, leftType = 0, right = 0, rightType = 0;
@@ -2191,13 +2268,14 @@ int gunGetGunAmmo(GunChr *chr, int ammotype) {
 }
 
 /**
- * Tests whether a character may switch to a combo. The character must own the combo and have ammo
- * for it, unless the combo is kept with no ammo. A single hand must not duplicate the current
- * right gun.
+ * Decides whether a combo is a legal choice for a character right now.
  *
- * @param g Gun owner data.
- * @param idx Combo index.
- * @return 1 when the switch is allowed, otherwise 0.
+ * @behavior Requires ownership, and ammo counting reserve and loaded rounds for each gun unless the
+ *     combo may be kept empty. A character without a usable left hand may not pick a combo with the
+ *     current right gun.
+ * @param g gun owner.
+ * @param idx combo index. 0 is always allowed.
+ * @return 1 when allowed, otherwise 0.
  */
 int gunShouldSwitchTo(GunHand *g, int idx) {
     GunChr *chr = (GunChr *)g;
@@ -2247,12 +2325,14 @@ int gunShouldSwitchTo(GunHand *g, int idx) {
 }
 
 /**
- * Switches to a better combo after ammo is picked up when the player's auto switch preference
- * allows it and the combo was empty.
+ * Switches to a gun that new ammo has made usable again, if the player's preference allows.
  *
- * @param chr Character that picked up the ammo.
- * @param ammotype Ammo type picked up.
- * @param flag Nonzero to skip the switch.
+ * @behavior Scans owned combos using the ammo type whose clip is empty and selects each whose rank
+ *     is no worse than the combo then selected.
+ * @param chr character that took the ammo. Non players are ignored.
+ * @param ammotype ammo type taken.
+ * @param flag nonzero to suppress the switch.
+ * @note Only auto switch preferences 0 and 2 switch.
  */
 void gunPickedUpAmmo(GunChr *chr, int ammotype, int flag) {
     int *prefs;
@@ -2299,11 +2379,12 @@ void gunPickedUpAmmo(GunChr *chr, int ammotype, int flag) {
     }
 }
 /**
- * Tests whether a picked up combo should be selected right away. It follows the player's auto
- * switch preference. Computer characters take any combo of equal or better rank.
+ * Decides whether a newly collected weapon should be drawn at once.
  *
- * @param chr Character that picked up the gun.
- * @param combo Combo index picked up.
+ * @behavior Computer characters take any combo of equal or better rank. Players follow their auto
+ *     switch preference: 0 any legal combo, 1 never, 2 only a legal one of equal or better rank.
+ * @param chr character that picked up the weapon.
+ * @param combo combo index picked up.
  * @return 1 to switch, otherwise 0.
  */
 int gunShouldSwitchToOnPickup(GunChr *chr, int combo) {
@@ -2330,18 +2411,20 @@ int gunShouldSwitchToOnPickup(GunChr *chr, int combo) {
     return 0;
 }
 /**
- * Debug hook that once printed gun stats. It does nothing.
+ * Debug hook for gun statistics.
+ *
+ * @behavior Does nothing.
  */
 void gunDebugPrintStats(void) {
 }
 
 /**
- * Tests whether a combo may stay selected with no ammo. This is true for the mine combo while
- * mines are still placed.
+ * Keeps the detonator selectable while its mines are still out.
  *
- * @param chr Character that owns the gunGuns.
- * @param type Combo index.
- * @return 1 to keep it, otherwise 0.
+ * @behavior Checks the 20 mine entries for combo 19.
+ * @param chr owner.
+ * @param type combo index.
+ * @return 1 when the combo is 19 and a mine is recorded, otherwise 0.
  */
 int gunShouldKeepWithNoAmmo(GunChr *chr, int type) {
     int i;
@@ -2356,10 +2439,11 @@ int gunShouldKeepWithNoAmmo(GunChr *chr, int type) {
 }
 
 /**
- * Tests whether the character has any placed mines.
+ * Tells whether the detonator has anything to set off.
  *
- * @param chr Character that owns the mines.
- * @return 1 when a mine exists, otherwise 0.
+ * @behavior Checks the 20 mine entries.
+ * @param chr owner of the mines.
+ * @return 1 when one is recorded, otherwise 0.
  */
 int gunCanDetonateMines(GunChr *chr) {
     int i;
@@ -2372,10 +2456,11 @@ int gunCanDetonateMines(GunChr *chr) {
 }
 
 /**
- * Tests whether the left hand may be used.
+ * Tells whether the character can use its left hand.
  *
- * @param g Gun owner data.
- * @return 1 when it can be used.
+ * @behavior Reads `g->x484`.
+ * @param g gun owner.
+ * @return 1 when `x484` is 0, otherwise 0.
  */
 int gunLeftHandAble(GunHand *g) {
     return g->x484 == 0;
@@ -2386,11 +2471,11 @@ int gunLeftHandActive(GunHand *g);
 int gunRightHandActive(GunHand *g);
 
 /**
- * Tests whether the right hand may be used. A game option can disable it while the hand state is
- * set.
+ * Tells whether the character can use its right hand.
  *
- * @param g Gun owner data.
- * @return 1 when it can be used, otherwise 0.
+ * @behavior Reads `g->x484` and the game option bits.
+ * @param g gun owner.
+ * @return 0 when `x484` is set and `curgameparms[20]` has bit 0x800, otherwise 1.
  */
 int gunRightHandAble(GunHand *g) {
     if (g->x484 != 0 && (curgameparms[20] & 0x800)) {
@@ -2400,10 +2485,11 @@ int gunRightHandAble(GunHand *g) {
 }
 
 /**
- * Tests whether the left hand is usable and the combo has a left gun.
+ * Tells whether the left hand is wielding a gun.
  *
- * @param g Gun owner data.
- * @return 1 when active, otherwise 0.
+ * @behavior Combines `gunLeftHandAble` with the combo's left gun.
+ * @param g gun owner.
+ * @return 1 when usable and armed, otherwise 0.
  */
 int gunLeftHandActive(GunHand *g) {
     if (gunLeftHandAble(g) && guncombos[g->type].left != -1) {
@@ -2412,10 +2498,11 @@ int gunLeftHandActive(GunHand *g) {
     return 0;
 }
 /**
- * Tests whether the right hand is usable and the combo has a right gun.
+ * Tells whether the right hand is wielding a gun.
  *
- * @param g Gun owner data.
- * @return 1 when active, otherwise 0.
+ * @behavior Combines `gunRightHandAble` with the combo's right gun.
+ * @param g gun owner.
+ * @return 1 when usable and armed, otherwise 0.
  */
 int gunRightHandActive(GunHand *g) {
     if (gunRightHandAble(g) && guncombos[g->type].right != -1) {
@@ -2425,9 +2512,10 @@ int gunRightHandActive(GunHand *g) {
 }
 
 /**
- * Tests whether both hands have a gun in use.
+ * Tells whether the character is dual wielding.
  *
- * @param g Gun owner data.
+ * @behavior Tests both hands.
+ * @param g gun owner.
  * @return 1 when both are active, otherwise 0.
  */
 int gunBothHandsActive(GunHand *g) {
@@ -2437,9 +2525,10 @@ int gunBothHandsActive(GunHand *g) {
 }
 
 /**
- * Tests whether a player is mid punch with the empty hand combo.
+ * Detects a player in the middle of an unarmed punch.
  *
- * @param g Gun owner data. May be null.
+ * @behavior Checks for combo 0 with the punch field set and object flag 0x8000.
+ * @param g gun owner. It MAY be null. Non players never punch.
  * @return 1 while punching, otherwise 0.
  */
 int gunIsPunching(GunHand *g) {
@@ -2453,10 +2542,11 @@ int gunIsPunching(GunHand *g) {
 }
 
 /**
- * Tests whether the current gun uses auto aim. Gun types 6 and 17 do not.
+ * Tells whether auto aim applies to the weapon held.
  *
- * @param g Gun owner data. May be null.
- * @return 1 when auto aim applies, otherwise 0.
+ * @behavior Excludes combos 6 and 17.
+ * @param g gun owner. It MAY be null.
+ * @return 0 for combos 6 and 17, otherwise 1.
  */
 int gunDoesAutoAim(GunHand *g) {
     if (g != 0 && (g->type == 6 || g->type == 17)) {

@@ -19,7 +19,12 @@ static const double rodata_001 __attribute__((section(".rodata.p1"))) = 0.01;
 
 static const double rodata_pad __attribute__((section(".rodata.p1"))) = 0.0;
 /**
- * Clears the cartridge group.
+ * Empties the shell casing ring for a fresh level.
+ *
+ * @behavior Zeroes the whole of `cartridge_groups`, which resets the count, the oldest index and
+ *     all 10 slots.
+ * @note It does not delete the props of live casings. Call `cartridgesEnd` first when those props
+ *     still exist.
  */
 void cartridgesRestart(void)
 {
@@ -27,7 +32,9 @@ void cartridgesRestart(void)
 }
 
 /**
- * Resets the cartridge module, the same as a restart.
+ * Module reset entry for shell casings.
+ *
+ * @behavior Calls `cartridgesRestart` and does nothing else.
  */
 void cartridgesReset(void)
 {
@@ -35,7 +42,12 @@ void cartridgesReset(void)
 }
 
 /**
- * Deletes the prop of every live cartridge.
+ * Releases the props owned by shell casings at teardown.
+ *
+ * @behavior Calls `propDelete` on the prop of each of the 10 slots that has one and clears that
+ *     pointer.
+ * @hazard The ring count and oldest index are left unchanged, so `cartridgesRestart` MUST run
+ *     before the next `cartridgesTick`, which would otherwise read a null prop.
  */
 void cartridgesEnd(void)
 {
@@ -56,20 +68,29 @@ void matrixVecRotAligned(float *, float *);
 unsigned int newrnd(void);
 int getPropViewportDrawFlags(void);
 /**
- * Spawns an ejected shell casing for a shot. It uses the first person view data for the local
- * player and the hand data for a remote one. When the ring of 10 is full the oldest casing is
- * dropped. The velocity comes from the barrel direction, a random scatter and the motion of the
- * shooter.
+ * Ejects a spent shell casing for one shot, launched along the barrel with random scatter plus the
+ * shooter's own motion.
  *
- * @param player Player index. Selects the viewport draw flags.
- * @param remote Nonzero for a character seen by other players.
- * @param type Casing model type. Unknown types spawn nothing.
- * @param hand Hand data with the barrel points.
- * @param view First person view data.
- * @param gun Gun data with spread and scale.
- * @param chr Character data that holds the owner prop.
- * @note Quirk: register pins keep the original codegen. The type table is also read through a
- *     linked offset.
+ * @behavior Spawns a casing prop with `propNew` in the current player's room and stores it in the
+ *     10 slot ring. A full ring first deletes the oldest casing. It builds the casing matrix from
+ *     the source rotation and the current player's matrix, sets velocity, spin, floor height (the
+ *     shooter's Y) and age 0, moves the prop one step, then sets the draw flags of the slot by
+ *     `player` and `remote`.
+ * @param player player index that selects the viewport draw flags. 0 to 3 name a player. Other
+ *     values are described in the notes.
+ * @param remote 0 takes the muzzle points and rotation from the first person view. Nonzero takes
+ *     them from the hand and the character prop.
+ * @param type prop model of the casing, one of 218 to 221. Any other value spawns nothing.
+ * @param hand hand data. Its `type` is always read for a local shot and its barrel points `a` and
+ *     `b` are used when `remote` is nonzero.
+ * @param view first person view data with barrel points and model. Read only when `remote` is 0.
+ * @param gun gun data that gives the base scatter and the scale from barrel vector to velocity.
+ * @param chr shooting character. Its prop gives the floor height and the motion since last frame.
+ * @note A local shot from gun 23 subtracts 0.03 from the X scatter.
+ * @bug With `remote` 0 and `player` above 3, or `remote` nonzero and `player` equal to 4, the draw
+ *     flags of the slot keep their previous value.
+ * @hazard `currentplayer` MUST be set and `updateframesf` MUST be nonzero, because the shooter
+ *     velocity divides by it. The result of `propNew` is not checked.
  */
 void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelState *view, CaseGun *gun,
                   CaseChr *chr) {
@@ -228,11 +249,16 @@ __asm__(".macro li.d dst, value\n"
         ".set pop\n.endm");
 
 /**
- * Moves every live casing each frame. It applies gravity, bounces off the floor height, damps the
- * sideways speed, spins the model and removes casings older than 100 frames.
+ * Advances every live shell casing by one frame of falling, bouncing and spinning.
  *
- * @note Quirk: the EU build uses stronger gravity and a faster spin, and an asm macro loads the
- *     rest threshold from the type table.
+ * @behavior For each casing from the oldest: hides it when its prop has no room, and at age 100 or
+ *     more removes the oldest slot and deletes its prop. A new casing only starts its animation and
+ *     takes the slot draw flags. Otherwise it integrates velocity, spin and gravity, damps
+ *     horizontal speed by 0.97 per elapsed frame and bounces off the floor height, stopping once
+ *     the bounce is slower than 0.01. It then rebuilds the model matrix and moves the prop to the
+ *     current player's room.
+ * @note Age counts `updateframesi`. The EU build uses stronger gravity and spins casings 1.2 times
+ *     faster.
  */
 void cartridgesTick(void) {
     int i, j, k;

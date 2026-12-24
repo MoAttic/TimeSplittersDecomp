@@ -27,8 +27,11 @@ __asm__(".include \"asm/data/gun/bullet.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/bullet.c.0/sbss.s\"");
 
 /**
- * Clears all 50 bullet slots and rebuilds the two linked lists. Slots 0 to 19 form group 0 for
- * shots and slots 20 to 49 form group 1 for mines.
+ * Returns every bullet slot to the free state and rebuilds the two group lists.
+ *
+ * @behavior Clears type, prop, particle and emitter references and the owner index of all 50 slots,
+ *     then links slots 0 to 19 as list 0 (shots) and slots 20 to 49 as list 1 (mines).
+ * @note It only forgets the references. No prop or particle is released.
  */
 void bulletRestart(void) {
     int i;
@@ -55,7 +58,11 @@ void bulletRestart(void) {
     bullets[bullettail[1]].next = -1;
 }
 /**
- * Allocates the bullet array and restarts it.
+ * Module reset entry that allocates the bullet pool.
+ *
+ * @behavior Allocates 13808 bytes with `memAlloc`, stores them in `bullets` and calls
+ *     `bulletRestart`.
+ * @hazard The allocation is not checked before it is written.
  */
 void bulletReset(void) {
     bullets = memAlloc(13808, 1);
@@ -67,11 +74,16 @@ void particleUpdateRate(int *, float);
 void particleFree(int);
 
 /**
- * Releases everything a bullet slot owns and unlinks it from its group list. This drops the slot
- * from its owner's attached list and deletes its props and particles.
+ * Strips a bullet slot of everything it owns and takes it out of its group list.
  *
- * @param idx Bullet slot index.
- * @param group List group, 0 for shots or 1 for mines.
+ * @behavior Removes the slot from its owner's `attached` entries, deletes its three props, stops
+ *     its trail and glow emitters, frees its smoke and spark particles and unlinks it, updating
+ *     `bullethead` or `bullettail` when it was at an end.
+ * @param idx bullet slot index, 0 to 49.
+ * @param group list that holds the slot, 0 for shots or 1 for mines.
+ * @note The slot type is left unchanged.
+ * @hazard The caller MUST relink the slot with `addhead` or `addtail` straight after, or it drops
+ *     out of the pool.
  */
 void disconnect(int idx, int group) {
     Bullet *b = &bullets[idx];
@@ -130,10 +142,11 @@ void disconnect(int idx, int group) {
 }
 
 /**
- * Maps a bullet type to its list group.
+ * Picks the pool list that serves a bullet type, so mines do not compete with shots for slots.
  *
- * @param type Bullet type.
- * @return 1 for types 14 to 16 (mines), otherwise 0.
+ * @behavior Pure range test with no side effects.
+ * @param type bullet type.
+ * @return 1 for the mine types 14 to 16, otherwise 0.
  */
 int bulletGetGroupType(int type) {
     if (type < 17) {
@@ -144,9 +157,10 @@ int bulletGetGroupType(int type) {
     return 0;
 }
 /**
- * Tests whether a bullet type explodes.
+ * Classifies a bullet type as explosive for damage handling.
  *
- * @param type Bullet type.
+ * @behavior Pure range test with no side effects.
+ * @param type bullet type.
  * @return 1 for types 8 to 18, otherwise 0.
  */
 int bulletTypeExplosive(int type) {
@@ -159,10 +173,11 @@ int bulletTypeExplosive(int type) {
 }
 
 /**
- * Links a slot in at the head of a group list.
+ * Puts an unlinked slot at the head of a group list.
  *
- * @param idx Bullet slot index.
- * @param group List group.
+ * @behavior Updates the slot's links, the old head's `prev` and `bullethead`.
+ * @param idx bullet slot index. It MUST NOT already be in the list.
+ * @param group list index, 0 or 1. The list MUST NOT be empty.
  */
 void addhead(int idx, int group) {
     Bullet *b = &bullets[idx];
@@ -173,10 +188,11 @@ void addhead(int idx, int group) {
 }
 
 /**
- * Links a slot in at the tail of a group list.
+ * Puts an unlinked slot at the tail of a group list.
  *
- * @param idx Bullet slot index.
- * @param group List group.
+ * @behavior Updates the slot's links, the old tail's `next` and `bullettail`.
+ * @param idx bullet slot index. It MUST NOT already be in the list.
+ * @param group list index, 0 or 1. The list MUST NOT be empty.
  */
 void addtail(int idx, int group) {
     Bullet *b = &bullets[idx];
@@ -187,11 +203,13 @@ void addtail(int idx, int group) {
 }
 
 /**
- * Takes the oldest slot of the right group, frees what it held and moves it to the head of the
- * list.
+ * Hands out a bullet slot from the pool of the given type, recycling a live one when none is free.
  *
- * @param type Bullet type that picks the group.
- * @return The recycled bullet slot.
+ * @behavior Takes the tail slot of the group list, releases whatever it held with `disconnect` and
+ *     moves it to the head.
+ * @param type bullet type, used only to choose the list.
+ * @return the slot. It is never null. Its fields other than the released resources are stale and
+ *     the caller MUST fill them.
  */
 Bullet *bulletNew(int type) {
     int group = bulletGetGroupType(type);
@@ -202,10 +220,11 @@ Bullet *bulletNew(int type) {
 }
 
 /**
- * Clears a bullet, releases its resources and moves the slot to the tail of its list so it is
- * reused last.
+ * Ends a bullet and makes its slot the next one handed out.
  *
- * @param b Bullet to free.
+ * @behavior Sets the type to 0, releases the slot's resources and owner references and moves it to
+ *     the tail of its list, which `bulletNew` takes from.
+ * @param b a slot inside `bullets`. It MUST NOT be used after the call.
  */
 void bulletFree(Bullet *b) {
     int idx = b - bullets;
@@ -226,12 +245,17 @@ void matrixVecMul(float *m, float *v);
 int propMovingPropInRange(float *pos, int room, float range);
 
 /**
- * Advances the three props of a proximity mine. The mine body follows its base. The arming light
- * follows the base until it pops off and falls. A thrown bomb prop flies on until it hits
- * something and then explodes. The state value steps through the sequence.
+ * Runs one frame of a proximity mine: its arming light, its pop up and the bomb it throws.
  *
- * @param b Mine bullet.
- * @param owner Prop that owns the mine, used for blame on the explosion.
+ * @behavior Places the light and bomb props on the mine body until they detach. A detached light
+ *     falls, bouncing off the launch height when the mine faces up. A detached bomb flies and, on
+ *     hitting the world or after 0.65 s, plays a blast sound, spawns explosion, smoke and decal and
+ *     frees the bullet. `state` steps from 0 (arm after 3 s) through 1 (wait for a moving prop
+ *     within 5.0), 2 (pop the light), 3 (launch the bomb once `age` passes 0.75) and 4.
+ * @param b proximity mine bullet (type 16). Its props `ob96`, `ob140` and `ob144` MUST exist.
+ * @param owner prop credited with the explosion. It MAY be null.
+ * @note A thrown bomb that crosses glass reports it with `bgProcessGlasshits`.
+ * @hazard `b` is freed when the bomb explodes.
  */
 void updateProximityProps(Bullet *b, void *owner)
 {
@@ -340,11 +364,13 @@ void updateProximityProps(Bullet *b, void *owner)
 
 __asm__(".include \"asm/data/gun/bullet.c.0/rodata.0024_00b0.s\"");
 /**
- * Tests the bullet path against the instance of the prop of its room and stores the hit point,
- * normal and hit data on the bullet.
+ * Finds where a shot would strike the prop of its current room, ahead of tracing the world.
  *
- * @param b Bullet to test.
- * @note Quirk: the last hit instance state is saved and restored around the test.
+ * @behavior Line tests the prop instance of `b->room`. On a hit it stores the prop, point, normal
+ *     and hit instance on the bullet, confirms the hit and then restores the previous global last
+ *     hit. On a miss it clears `hitprop`.
+ * @param b bullet whose position, direction and room drive the test.
+ * @hazard `roomprops[b->room]` is dereferenced without a null check.
  */
 void bulletInitialiseStraightLineTest(Bullet *b) {
     int part, chunk, poly;
@@ -362,16 +388,21 @@ void remoteGetPivotePos(BulletOwnerProp *, float *);
 void bulletProcessGlasshits(Bullet *, void *);
 
 /**
- * Traces a straight shot. On the first call it also traces from the shooter to the bullet to catch
- * walls in between. It compares the world hit with the room prop hit and returns the nearer one.
+ * Finds the first thing a straight flying bullet strikes during one movement step, either world or
+ * room prop.
  *
- * @param b Bullet being traced.
- * @param dir Movement vector of this step.
- * @param point Receives the hit point.
- * @param normal Receives the hit normal.
- * @param glass Receives a glass hit if one is found.
- * @return The hit result or prop, or 0 for no hit.
- * @note Quirk: register pins and empty asm statements keep the original codegen.
+ * @behavior On the first call it also traces from the shooter to the bullet, so walls between them
+ *     are not skipped, and tests the room prop. It then traces the step through the world, updating
+ *     `b->room`, and retests the prop when the room changes. The prop hit wins when it lies within
+ *     the step and no nearer than the world hit is found. The owner's flag 0x20 is cleared during
+ *     the traces and restored.
+ * @param b bullet being traced.
+ * @param dir movement of this step, three floats.
+ * @param point receives the hit point, three floats.
+ * @param normal receives the hit normal, three floats.
+ * @param glass receives a glass hit. It MAY be null.
+ * @return 0 for no hit, the `bgLineTest` result for a world hit, or the struck prop.
+ * @note A glass hit on the shooter to bullet segment is processed only when nothing else blocks it.
  */
 void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal, void **glass) {
     float origin[3], delta[3], d[3];
@@ -483,16 +514,19 @@ done:
 }
 
 /**
- * Traces a bullet that does not fly straight such as a grenade or mine. It does the same first
- * call trace from the shooter as the straight test. Type 19 is lowered a little to start below the
- * center.
+ * World line test for thrown and arcing bullets, which ignore the room prop test.
  *
- * @param b Bullet being traced.
- * @param dir Movement vector of this step.
- * @param point Receives the hit point.
- * @param normal Receives the hit normal.
- * @param glass Receives a glass hit if one is found.
- * @return The hit result, or 0 for no hit.
+ * @behavior On the first call it traces from the shooter to the bullet and returns at once on a
+ *     hit. Otherwise it traces the movement step, updates `b->room` and moves the body prop to that
+ *     room. The owner's flag 0x20 is cleared during the traces and restored.
+ * @param b bullet being traced.
+ * @param dir movement of this step, three floats.
+ * @param point receives the hit point, three floats.
+ * @param normal receives the hit normal, three floats.
+ * @param glass receives a glass hit. It MAY be null.
+ * @return the `bgLineTest` result, 0 for no hit.
+ * @note Type 19 is traced from 0.07 below its position. Mine types 14 to 16 pass an extra mask of
+ *     4.
  */
 int bulletNonStraightLineTest(Bullet *b, float *dir, float *point, float *normal, void **glass) {
     float pos[3], origin[3], delta[3];
@@ -549,11 +583,13 @@ int bulletNonStraightLineTest(Bullet *b, float *dir, float *point, float *normal
 }
 
 /**
- * Blows up the mines in range that have a clear line to the blast. Remote mines of type 16 only
- * get armed to explode. Other mines explode at once.
+ * Sets off the mines caught by a blast.
  *
- * @param pos Center of the blast.
- * @param radius Blast radius.
+ * @behavior For each mine within `radius` that has a clear line to the centre: a proximity mine
+ *     (type 16) still in state 0 or 1 jumps to state 2 to start its trigger sequence. Types 14 and
+ *     15 explode at once with sound, explosion, smoke and decal, and are freed.
+ * @param pos blast centre, three floats.
+ * @param radius blast radius in world units. The test is strictly inside.
  */
 void bulletExplodeMines(float *pos, float radius) {
     int i;
@@ -588,12 +624,13 @@ void bulletExplodeMines(float *pos, float radius) {
 
 __asm__(".include \"asm/data/gun/bullet.c.0/lit4.0030_00e0.s\"");
 /**
- * Counts the mines that are stuck to a prop for each mine type.
+ * Reports how many mines of each kind are stuck to a prop.
  *
- * @param prop Prop to look at.
- * @param a Receives the count of type 16.
- * @param b Receives the count of type 14.
- * @param c Receives the count of type 15.
+ * @behavior Scans mine slots 20 to 49 and counts the live ones whose `attachprop` is `prop`.
+ * @param prop prop to match.
+ * @param[out] a number of type 16 (proximity) mines.
+ * @param[out] b number of type 14 (remote) mines.
+ * @param[out] c number of type 15 mines.
  */
 void bulletGetMinesAttachedToProp(void *prop, int *a, int *b, int *c) {
     int i;
@@ -618,9 +655,11 @@ void bulletGetMinesAttachedToProp(void *prop, int *a, int *b, int *c) {
     }
 }
 /**
- * Explodes one mine with sound, particles and a decal, and frees it.
+ * Detonates one placed mine and credits its owner.
  *
- * @param b Mine to explode.
+ * @behavior Plays one of sounds 98 to 103, spawns explosion, smoke and decal at the mine and frees
+ *     it. The blast is credited to the owning player or character prop, or to nobody.
+ * @param b live mine. It MUST NOT be used after the call.
  */
 void bulletExplodeRemoteMine(Bullet *b) {
     void *owner = 0;
@@ -633,10 +672,13 @@ void bulletExplodeRemoteMine(Bullet *b) {
     bulletFree(b);
 }
 /**
- * Plays a random ricochet sound for a surface type.
+ * Plays a ricochet fitting the surface that was struck.
  *
- * @param type Surface type that picks the sound list.
- * @param pos Sound position.
+ * @behavior Picks a random entry of the zero terminated sound list `ricochetsoundarrays[type]` and
+ *     queues it at `pos` with volume 5 for type 0 and 15 otherwise.
+ * @param type surface type index into `ricochetsoundarrays`.
+ * @param pos sound position, three floats.
+ * @hazard An empty list divides by zero.
  */
 void ricochetsfx(int type, float *pos) {
     int *sounds = ricochetsoundarrays[type];
@@ -648,7 +690,9 @@ void ricochetsfx(int type, float *pos) {
 }
 __asm__(".include \"asm/fn/bulletTick.s\"");
 /**
- * Draw hook for bullets. It draws nothing.
+ * Draw hook of the bullet module.
+ *
+ * @behavior Runs an empty loop over the 20 shot slots and draws nothing.
  */
 void bulletGfx(void) {
     int i;
@@ -657,16 +701,19 @@ void bulletGfx(void) {
 }
 
 /**
- * End hook for bullets. It does nothing.
+ * Teardown hook of the bullet module.
+ *
+ * @behavior Does nothing.
  */
 void bulletEnd(void) {
 }
 
 /**
- * Gets the tracer color for a bullet type.
+ * Gives the display colour of a bullet type.
  *
- * @param type Bullet type.
- * @param rgb Receives red, green and blue as floats. Unknown types give black.
+ * @behavior Writes three floats and has no other effect.
+ * @param type bullet type.
+ * @param[out] rgb red, green and blue in 0 to 1. Types outside 2 to 18 give black.
  */
 void bulletGetBulletColour(int type, float *rgb) {
     switch (type) {
@@ -696,12 +743,16 @@ void bulletGetBulletColour(int type, float *rgb) {
 }
 float sqrtf(float);
 /**
- * Finds the closest live bullet of the shot types to a point.
+ * Finds the shot bullet nearest to a point, for effects that react to passing fire.
  *
- * @param pos Point to measure from.
- * @param distance Receives the distance to that bullet.
- * @return The closest bullet, or 0 if none is in range.
- * @note Quirk: the start range and the write of the distance differ by version.
+ * @behavior Scans shot slots 0 to 19 for types 2 to 8, 10, 11, 17 and 18 and keeps the smallest
+ *     distance.
+ * @param pos point to measure from, three floats.
+ * @param[out] distance distance to the returned bullet.
+ * @return the closest bullet, or null when there is none in range.
+ * @note US 2.0 only considers bullets whose squared distance is below `bulletMaxDistance[0]`. The
+ *     other builds have no limit.
+ * @bug US 1.1 writes `distance` even when it returns null. The other builds leave it untouched.
  */
 Bullet *bulletGetClosest(float *pos, float *distance) {
     Bullet *closest;
@@ -739,11 +790,13 @@ Bullet *bulletGetClosest(float *pos, float *distance) {
     return closest;
 }
 /**
- * Sends a glass hit to the background code for a bullet. Strong types always use full damage. The
- * shooter gets a glass hit stat when it is a player.
+ * Forwards a bullet's glass hit to the background and records the shooter's statistic.
  *
- * @param b Bullet that hit glass.
- * @param param1 Glass hit data.
+ * @behavior Calls `bgProcessGlasshits` with the bullet damage, raised to 1.0 for types 5 to 7 and
+ *     10 to 19. A player owner gains 1 on stat 32. When `glasshitreverse` is set, `b->glassHit` is
+ *     cleared first.
+ * @param b bullet that hit the glass.
+ * @param param1 glass hit record from the line test.
  */
 void bulletProcessGlasshits(Bullet *b, void *param1) {
     float f = b->f80;
@@ -773,9 +826,12 @@ void bulletProcessGlasshits(Bullet *b, void *param1) {
     bgProcessGlasshits(b->type, param1, f, b->v84);
 }
 /**
- * Hides the mines attached to a prop and shows every other mine.
+ * Hides the mines stuck to one prop, typically the viewing player, so they do not block that view.
  *
- * @param prop Prop whose mines are hidden.
+ * @behavior Clears flag bit 0 on the props of every live mine attached to `prop`, and sets that bit
+ *     on the props of every other live mine.
+ * @param prop prop whose mines are hidden.
+ * @note Because it also shows all other mines, each viewport MUST call it before drawing.
  */
 void bulletMakeAttachedMinesInvisible(void *prop) {
     int i;
