@@ -68,7 +68,6 @@ extern int logotop1num;
 extern int logotop2num;
 
 extern const char *flareTexturenames[5];
-extern int flareTextureNum[];
 extern float g_SinTable[];
 #if !(defined(VERSION_US_2_0)) && defined(VERSION_US_1_1)
 extern void frontfxPageIn(void);

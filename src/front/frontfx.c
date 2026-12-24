@@ -61,7 +61,8 @@ void frontfxWaveyTexture(int, unsigned int, int, int, float, float, float, float
 
 __asm__(".include \"asm/data/front/frontfx.c.0/data.s\"");
 __asm__(".include \"asm/data/front/frontfx.c.0/sdata.s\"");
-__asm__(".include \"asm/data/front/frontfx.c.0/bss.s\"");
+int logolayerstexnum[4] __attribute__((section(".bss"))) = { 0 };
+static int flareTextureNum[6] __attribute__((section(".bss"))) = { 0 };
 
 
 /**
