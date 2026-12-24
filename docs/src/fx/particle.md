@@ -18,7 +18,7 @@ Per-particle array of a slot, viewed from the place where a constructor's array 
 
 Behavior:
 
-- The spark, smoke and pulse constructors write their arrays through it. Slot payloads of different group types share the same bytes, so these writes MUST be visible as possible writes to the group header.
+- The spark, smoke and pulse constructors and particleBurstTick write their arrays through it. Slot payloads of different group types share the same bytes, so these writes MUST be visible as possible writes to the group header.
 
 ### struct ParticlePayloadWord
 
@@ -470,14 +470,14 @@ Parameters:
 ### particleBurstTick
 
 ```c
-void particleBurstTick(BurstGroup *group);
+void particleBurstTick(BurstGroup *g);
 ```
 
 Ticks a burst group by moving and ageing its particles.
 
 Parameters:
 
-- `group`: Burst group.
+- `g`: Burst group.
 
 ### particleStreamTick
 

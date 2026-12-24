@@ -320,14 +320,16 @@ void bgCalcRoomArray(void *, float, float, float, float, float, float);
 
 /**
  * Per-particle array of a slot, viewed from the place where a constructor's array starts.
- * @behavior The spark, smoke and pulse constructors write their arrays through it. Slot payloads of different group types
+ * @behavior The spark, smoke and pulse constructors and particleBurstTick write their arrays through it. Slot payloads of different group types
  * share the same bytes, so these writes MUST be visible as possible writes to the group header.
  */
 typedef union {
-    /** Start velocity of each spark in units per second. */
-    float velocity[50][3];
+    /** Velocity of each spark or burst particle in units per second. */
+    float velocity[100][3];
     /** Start angle in degrees of each smoke puff (5) or pulse segment (20). */
     float angle[20];
+    /** Position of each burst particle in world units; the fourth word is not used by the tick. */
+    float pos[100][4];
 } ParticleArrays;
 
 /**
@@ -1182,38 +1184,25 @@ void particleManualTick(void *group) {
 /**
  * Ticks a burst group by moving and ageing its particles.
  *
- * @param group Burst group.
+ * @param g Burst group.
  */
-void particleBurstTick(BurstGroup *group) {
+void particleBurstTick(BurstGroup *g) {
     int i;
-    BurstGroup *g = group;
     if (g->flags & 1) {
-        for (i = 0; i < ((volatile BurstGroup *)g)->count; i++) {
+        for (i = 0; i < g->count; i++) {
             BurstInfo *info;
-            g->pos[i][0] += BURST_STEP(g->velocity[i][0]);
-            g->pos[i][1] += BURST_STEP(g->velocity[i][1]);
-            g->pos[i][2] += BURST_STEP(g->velocity[i][2]);
+            ((ParticleArrays *)g->pos)->pos[i][0] += BURST_STEP(g->velocity[i][0]);
+            ((ParticleArrays *)g->pos)->pos[i][1] += BURST_STEP(g->velocity[i][1]);
+            ((ParticleArrays *)g->pos)->pos[i][2] += BURST_STEP(g->velocity[i][2]);
             info = (BurstInfo *)particleinfos;
-            __asm__("" : "+m"(g->type) : "m"(g->pos[i][2]));
-            {
-                BurstInfo *params;
-                int offset = g->type * (int)sizeof(BurstInfo);
-                __asm__("addu %0,%1,%2" : "=r"(params) : "r"(info), "r"(offset));
-                g->velocity[i][1] += BURST_STEP(params->gravity);
-            }
+            ((ParticleArrays *)g->velocity)->velocity[i][1] += BURST_STEP(particleinfos[g->type].gravity);
             if (g->pos[i][1] < g->floor && updateframesi > 0) {
                 float *drag = &info->friction;
-                g->pos[i][1] = g->floor;
-                __asm__("" : "+m"(g->type) : "m"(g->pos[i][1]));
-                g->velocity[i][1] = -g->velocity[i][1] * info[g->type].bounce;
-                __asm__("" : "+m"(g->type) : "m"(g->velocity[i][1]));
-                g->velocity[i][0] *= drag[g->type * (int)(sizeof(BurstInfo) / sizeof(float))];
-                __asm__("" : "+m"(g->type) : "m"(g->velocity[i][0]));
-                g->velocity[i][2] *= drag[g->type * (int)(sizeof(BurstInfo) / sizeof(float))];
+                ((ParticleArrays *)g->pos)->pos[i][1] = g->floor;
+                ((ParticleArrays *)g->velocity)->velocity[i][1] = -g->velocity[i][1] * info[g->type].bounce;
+                ((ParticleArrays *)g->velocity)->velocity[i][0] *= drag[g->type * (int)(sizeof(BurstInfo) / sizeof(float))];
+                ((ParticleArrays *)g->velocity)->velocity[i][2] *= drag[g->type * (int)(sizeof(BurstInfo) / sizeof(float))];
             }
-#ifdef VERSION_EU
-            __asm__("" : : : "$9");
-#endif
         }
     }
 }
