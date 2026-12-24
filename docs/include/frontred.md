@@ -14,7 +14,13 @@ Source: `include/frontred.h`
 struct LevelEntry
 ```
 
-No docblock yet.
+One row of the temporary level selection menu: the label and the level it selects.
+
+Behavior:
+
+- The static levels array of six entries ends with a null name. frontredReset counts it, frontredGfx draws the labels and frontredTick reads the selected level.
+
+Note: Only the US 1.1 data has real level names; the other versions use a placeholder label.
 
 ### struct frontredWindow2
 
@@ -22,7 +28,11 @@ No docblock yet.
 struct frontredWindow2
 ```
 
-No docblock yet.
+View of the screen window rectangle used to place the temporary level menu.
+
+Behavior:
+
+- The type given to the window global in frontred.h. The window is maintained elsewhere; the menu only reads its top left corner.
 
 ## Functions
 

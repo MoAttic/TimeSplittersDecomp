@@ -156,27 +156,27 @@ Page: [car_layout](../include/car_layout.md)
 
 Page: [cartridge_layout](../include/cartridge_layout.md)
 
-- [cartridge_layout struct CartridgeProp](../include/cartridge_layout.md#struct-cartridgeprop): No docblock yet.
-- [cartridge_layout struct Cartridge](../include/cartridge_layout.md#struct-cartridge): No docblock yet.
-- [cartridge_layout struct CartridgeGroup](../include/cartridge_layout.md#struct-cartridgegroup): No docblock yet.
-- [cartridge_layout struct MatrixValue](../include/cartridge_layout.md#struct-matrixvalue): No docblock yet.
-- [cartridge_layout enum Motion](../include/cartridge_layout.md#enum-motion): No docblock yet.
-- [cartridge_layout struct CaseHand](../include/cartridge_layout.md#struct-casehand): No docblock yet.
-- [cartridge_layout struct CaseModelState](../include/cartridge_layout.md#struct-casemodelstate): No docblock yet.
-- [cartridge_layout struct CaseGun](../include/cartridge_layout.md#struct-casegun): No docblock yet.
-- [cartridge_layout struct CaseChr](../include/cartridge_layout.md#struct-casechr): No docblock yet.
-- [cartridge_layout struct CartridgePlayer](../include/cartridge_layout.md#struct-cartridgeplayer): No docblock yet.
+- [cartridge_layout struct CartridgeProp](../include/cartridge_layout.md#struct-cartridgeprop): Partial view of a world prop as the shell casing code uses it: room, draw flags, model, position, velocity and rotation. Hazard: The struct is shorter than the real prop. addCartridge also writes 1 to the word at byte 0x8c, and both spawn paths read three floats at byte 0x70 of the owner prop as its previous position. Only pointers from the prop system MUST be used as this type.
+- [cartridge_layout struct Cartridge](../include/cartridge_layout.md#struct-cartridge): One ejected shell casing in flight, with the state needed to tumble it, bounce it on a floor and expire it.
+- [cartridge_layout struct CartridgeGroup](../include/cartridge_layout.md#struct-cartridgegroup): Fixed ring buffer of ten shell casings shared by all shooters. Hazard: cartridgesRestart clears the ring without deleting props; cartridgesEnd MUST run first if the props are still live.
+- [cartridge_layout struct MatrixValue](../include/cartridge_layout.md#struct-matrixvalue): A matrix word readable as a float or as a pointer.
+- [cartridge_layout enum Motion](../include/cartridge_layout.md#enum-motion): Integer overlay used to zero a casing's velocity and spin words when it comes to rest.
+- [cartridge_layout struct CaseHand](../include/cartridge_layout.md#struct-casehand): Hand data of a shooting character as addCartridge reads it: a type code and the two barrel points.
+- [cartridge_layout struct CaseModelState](../include/cartridge_layout.md#struct-casemodelstate): First person view data of the firing gun: the view model prop and the two barrel points.
+- [cartridge_layout struct CaseGun](../include/cartridge_layout.md#struct-casegun): Per-gun casing ejection parameters.
+- [cartridge_layout struct CaseChr](../include/cartridge_layout.md#struct-casechr): View of the shooting character used to find the prop that owns the gun.
+- [cartridge_layout struct CartridgePlayer](../include/cartridge_layout.md#struct-cartridgeplayer): View of the current player record that exposes the player's world prop to the casing code.
 
 ## include/challenge_layout.h
 
 Page: [challenge_layout](../include/challenge_layout.md)
 
-- [challenge_layout struct GameParms](../include/challenge_layout.md#struct-gameparms): No docblock yet.
-- [challenge_layout struct ChallengeRecord](../include/challenge_layout.md#struct-challengerecord): No docblock yet.
-- [challenge_layout struct ChallengePlayerScores](../include/challenge_layout.md#struct-challengeplayerscores): No docblock yet.
-- [challenge_layout struct ChallengeProp](../include/challenge_layout.md#struct-challengeprop): No docblock yet.
-- [challenge_layout struct ChallengeCondition](../include/challenge_layout.md#struct-challengecondition): No docblock yet.
-- [challenge_layout struct ChallengeDef](../include/challenge_layout.md#struct-challengedef): No docblock yet.
+- [challenge_layout struct GameParms](../include/challenge_layout.md#struct-gameparms): Challenge code's view of the current game setup block: challenge number, game type, result flags and warning state.
+- [challenge_layout struct ChallengeRecord](../include/challenge_layout.md#struct-challengerecord): Saved result of one challenge in a player's stats: completion count and best score.
+- [challenge_layout struct ChallengePlayerScores](../include/challenge_layout.md#struct-challengeplayerscores): View of a player's stats block that reaches the table of saved challenge records.
+- [challenge_layout struct ChallengeProp](../include/challenge_layout.md#struct-challengeprop): View of a character prop as challenge failure checks use it: its character data and health.
+- [challenge_layout struct ChallengeCondition](../include/challenge_layout.md#struct-challengecondition): One rule of a challenge: a game quantity, a comparison with a constant and what the outcome means.
+- [challenge_layout struct ChallengeDef](../include/challenge_layout.md#struct-challengedef): Static description of one of the 27 challenges: its texts, level, mode, win conditions, weapons, characters and start point.
 
 ## include/cheats_layout.h
 
@@ -439,19 +439,19 @@ Page: [front_mpg_layout](../include/front_mpg_layout.md)
 
 Page: [frontfx_layout](../include/frontfx_layout.md)
 
-- [frontfx_layout struct FrontTexInfo](../include/frontfx_layout.md#struct-fronttexinfo): No docblock yet.
-- [frontfx_layout struct FrontTexture](../include/frontfx_layout.md#struct-fronttexture): No docblock yet.
-- [frontfx_layout struct FrontTexBuf](../include/frontfx_layout.md#struct-fronttexbuf): No docblock yet.
-- [frontfx_layout struct FrontFlares](../include/frontfx_layout.md#struct-frontflares): No docblock yet.
-- [frontfx_layout struct LogoLayer](../include/frontfx_layout.md#struct-logolayer): No docblock yet.
-- [frontfx_layout struct WaveTag](../include/frontfx_layout.md#struct-wavetag): No docblock yet.
+- [frontfx_layout struct FrontTexInfo](../include/frontfx_layout.md#struct-fronttexinfo): Entry of the loaded texture table, giving a texture's width and height.
+- [frontfx_layout struct FrontTexture](../include/frontfx_layout.md#struct-fronttexture): View of a preload entry that yields the texture number of a queued texture. Hazard: frontfxReset does not test the result for null, so each texture MUST have been queued by frontfxPreload.
+- [frontfx_layout struct FrontTexBuf](../include/frontfx_layout.md#struct-fronttexbuf): View of the texture buffer that exposes its table of texture sizes.
+- [frontfx_layout struct FrontFlares](../include/frontfx_layout.md#struct-frontflares): Table of the lens flare sprites drawn around the front end logo.
+- [frontfx_layout struct LogoLayer](../include/frontfx_layout.md#struct-logolayer): One keyframed animation segment of a front end logo layer, interpolating its size and colour over a time window.
+- [frontfx_layout struct WaveTag](../include/frontfx_layout.md#struct-wavetag): DMA source chain tag that links one quad of the wavy background into the display list.
 
 ## include/frontred.h
 
 Page: [include/frontred](../include/frontred.md)
 
-- [include/frontred struct LevelEntry](../include/frontred.md#struct-levelentry): No docblock yet.
-- [include/frontred struct frontredWindow2](../include/frontred.md#struct-frontredwindow2): No docblock yet.
+- [include/frontred struct LevelEntry](../include/frontred.md#struct-levelentry): One row of the temporary level selection menu: the label and the level it selects.
+- [include/frontred struct frontredWindow2](../include/frontred.md#struct-frontredwindow2): View of the screen window rectangle used to place the temporary level menu.
 
 ## include/fvwrite_layout.h
 
@@ -507,7 +507,7 @@ Page: [game_layout](../include/game_layout.md)
 
 Page: [game_libc](../include/game_libc.md)
 
-- [game_libc struct freadFILE](../include/game_libc.md#struct-freadfile): No docblock yet.
+- [game_libc struct freadFILE](../include/game_libc.md#struct-freadfile): The first two members of a stdio stream, the read pointer and unread count, as fread needs them.
 
 ## include/glue_layout.h
 
@@ -533,74 +533,74 @@ Page: [gui_layout](../include/gui_layout.md)
 
 Page: [gun_layout](../include/gun_layout.md)
 
-- [gun_layout struct GunFlashOb](../include/gun_layout.md#struct-gunflashob): No docblock yet.
-- [gun_layout struct GunFlashInfo](../include/gun_layout.md#struct-gunflashinfo): No docblock yet.
-- [gun_layout struct GunFlashChr](../include/gun_layout.md#struct-gunflashchr): No docblock yet.
-- [gun_layout struct GunSwitchPlayer](../include/gun_layout.md#struct-gunswitchplayer): No docblock yet.
-- [gun_layout struct GunSwitchProp](../include/gun_layout.md#struct-gunswitchprop): No docblock yet.
-- [gun_layout struct GunChr](../include/gun_layout.md#struct-gunchr): No docblock yet.
-- [gun_layout struct GunZoomPlayer](../include/gun_layout.md#struct-gunzoomplayer): No docblock yet.
-- [gun_layout struct GunProp](../include/gun_layout.md#struct-gunprop): No docblock yet.
-- [gun_layout struct GunHand](../include/gun_layout.md#struct-gunhand): No docblock yet.
-- [gun_layout struct GunPlayer](../include/gun_layout.md#struct-gunplayer): No docblock yet.
-- [gun_layout struct GunCurrentPlayer](../include/gun_layout.md#struct-guncurrentplayer): No docblock yet.
-- [gun_layout struct GunChrEntry](../include/gun_layout.md#struct-gunchrentry): No docblock yet.
-- [gun_layout struct GunHandInfo](../include/gun_layout.md#struct-gunhandinfo): No docblock yet.
-- [gun_layout struct GunSoundInfo](../include/gun_layout.md#struct-gunsoundinfo): No docblock yet.
-- [gun_layout struct ShotMode](../include/gun_layout.md#struct-shotmode): No docblock yet.
-- [gun_layout struct RemoteMode](../include/gun_layout.md#struct-remotemode): No docblock yet.
-- [gun_layout struct EffectMode](../include/gun_layout.md#struct-effectmode): No docblock yet.
-- [gun_layout struct GunMode](../include/gun_layout.md#struct-gunmode): No docblock yet.
-- [gun_layout struct GunInfo](../include/gun_layout.md#struct-guninfo): No docblock yet.
-- [gun_layout struct ComboPair](../include/gun_layout.md#struct-combopair): No docblock yet.
-- [gun_layout struct AmmoInfo](../include/gun_layout.md#struct-ammoinfo): No docblock yet.
-- [gun_layout struct GcuProp](../include/gun_layout.md#struct-gcuprop): No docblock yet.
-- [gun_layout struct FuseSeg](../include/gun_layout.md#struct-fuseseg): No docblock yet.
-- [gun_layout struct FuseOb](../include/gun_layout.md#struct-fuseob): No docblock yet.
-- [gun_layout struct ReloadState](../include/gun_layout.md#struct-reloadstate): No docblock yet.
-- [gun_layout struct HandCaseRec](../include/gun_layout.md#struct-handcaserec): No docblock yet.
-- [gun_layout struct CaseFireState](../include/gun_layout.md#struct-casefirestate): No docblock yet.
-- [gun_layout struct GunCaseRec](../include/gun_layout.md#struct-guncaserec): No docblock yet.
-- [gun_layout struct ShotGun](../include/gun_layout.md#struct-shotgun): No docblock yet.
-- [gun_layout struct ShotState](../include/gun_layout.md#struct-shotstate): No docblock yet.
-- [gun_layout struct ShotVector](../include/gun_layout.md#struct-shotvector): No docblock yet.
-- [gun_layout struct FireMode](../include/gun_layout.md#struct-firemode): No docblock yet.
-- [gun_layout struct ChrShooter](../include/gun_layout.md#struct-chrshooter): No docblock yet.
-- [gun_layout struct ChrShotModel](../include/gun_layout.md#struct-chrshotmodel): No docblock yet.
-- [gun_layout struct ChrShotProp](../include/gun_layout.md#struct-chrshotprop): No docblock yet.
-- [gun_layout struct RemoteSegment](../include/gun_layout.md#struct-remotesegment): No docblock yet.
-- [gun_layout struct RemoteModel](../include/gun_layout.md#struct-remotemodel): No docblock yet.
-- [gun_layout struct RemotePlayer](../include/gun_layout.md#struct-remoteplayer): No docblock yet.
-- [gun_layout struct RemoteOwner](../include/gun_layout.md#struct-remoteowner): No docblock yet.
-- [gun_layout struct RemoteState](../include/gun_layout.md#struct-remotestate): No docblock yet.
-- [gun_layout struct RemoteProp](../include/gun_layout.md#struct-remoteprop): No docblock yet.
-- [gun_layout struct NtgShot](../include/gun_layout.md#struct-ntgshot): No docblock yet.
-- [gun_layout struct NtgModel](../include/gun_layout.md#struct-ntgmodel): No docblock yet.
-- [gun_layout struct NtgOb](../include/gun_layout.md#struct-ntgob): No docblock yet.
-- [gun_layout struct NtgChr](../include/gun_layout.md#struct-ntgchr): No docblock yet.
-- [gun_layout struct NtgProp](../include/gun_layout.md#struct-ntgprop): No docblock yet.
-- [gun_layout struct FireEffect](../include/gun_layout.md#struct-fireeffect): No docblock yet.
-- [gun_layout struct FireActor](../include/gun_layout.md#struct-fireactor): No docblock yet.
-- [gun_layout struct FireState](../include/gun_layout.md#struct-firestate): No docblock yet.
-- [gun_layout struct ResetGunSub](../include/gun_layout.md#struct-resetgunsub): No docblock yet.
-- [gun_layout struct ResetGun](../include/gun_layout.md#struct-resetgun): No docblock yet.
-- [gun_layout struct ResetGunOwner](../include/gun_layout.md#struct-resetgunowner): No docblock yet.
-- [gun_layout struct PartsState](../include/gun_layout.md#struct-partsstate): No docblock yet.
-- [gun_layout struct PartsMode](../include/gun_layout.md#struct-partsmode): No docblock yet.
-- [gun_layout struct PartsInfo](../include/gun_layout.md#struct-partsinfo): No docblock yet.
-- [gun_layout struct FuseGun](../include/gun_layout.md#struct-fusegun): No docblock yet.
-- [gun_layout struct FusePlayer](../include/gun_layout.md#struct-fuseplayer): No docblock yet.
-- [gun_layout struct GcuHand](../include/gun_layout.md#struct-gcuhand): No docblock yet.
-- [gun_layout struct GcuSub](../include/gun_layout.md#struct-gcusub): No docblock yet.
-- [gun_layout struct GcuObj](../include/gun_layout.md#struct-gcuobj): No docblock yet.
-- [gun_layout struct GcuPos](../include/gun_layout.md#struct-gcupos): No docblock yet.
-- [gun_layout struct GcuChr](../include/gun_layout.md#struct-gcuchr): No docblock yet.
-- [gun_layout struct GcuOwner](../include/gun_layout.md#struct-gcuowner): No docblock yet.
-- [gun_layout struct GcuGun](../include/gun_layout.md#struct-gcugun): No docblock yet.
-- [gun_layout struct CpgOb](../include/gun_layout.md#struct-cpgob): No docblock yet.
-- [gun_layout struct CpgPlayer](../include/gun_layout.md#struct-cpgplayer): No docblock yet.
-- [gun_layout struct CpgInfo](../include/gun_layout.md#struct-cpginfo): No docblock yet.
-- [gun_layout struct TickPlayer](../include/gun_layout.md#struct-tickplayer): No docblock yet.
+- [gun_layout struct GunFlashOb](../include/gun_layout.md#struct-gunflashob): The draw flags of an object instance, used by the gun code to show and hide muzzle flashes and other parts.
+- [gun_layout struct GunFlashInfo](../include/gun_layout.md#struct-gunflashinfo): The gun model prop of a hand, reduced to its object instance pointer.
+- [gun_layout struct GunFlashChr](../include/gun_layout.md#struct-gunflashchr): One hand of an armed character: the gun it holds, its loaded rounds, its model prop, the shot timer and the muzzle position. Hazard: info is null or stale when the hand holds no model, so it MUST be checked or known valid before the muzzle flash is touched.
+- [gun_layout struct GunSwitchPlayer](../include/gun_layout.md#struct-gunswitchplayer): View of a player record that exposes the preference block used for automatic weapon switching.
+- [gun_layout struct GunSwitchProp](../include/gun_layout.md#struct-gunswitchprop): View of a character prop that leads to its player record.
+- [gun_layout struct GunChr](../include/gun_layout.md#struct-gunchr): Weapon state of a character: selected combo, both hands, owned combos, reserve ammo and placed remote mines.
+- [gun_layout struct GunZoomPlayer](../include/gun_layout.md#struct-gunzoomplayer): View of a player record that receives the two field of view values of a gun.
+- [gun_layout struct GunProp](../include/gun_layout.md#struct-gunprop): View of a character prop as the gun code needs it: its object instance and its character record.
+- [gun_layout struct GunHand](../include/gun_layout.md#struct-gunhand): A mixed view used by the hand and combo queries: the owner index, selected combo and hand lock of a character, or the hand pointer of a view record. Hazard: gunIds is meaningful only when the pointer is a view record; type and x484 only when it is a character record.
+- [gun_layout struct GunPlayer](../include/gun_layout.md#struct-gunplayer): View of one 1820 byte player record used to detect a punch in progress.
+- [gun_layout struct GunCurrentPlayer](../include/gun_layout.md#struct-guncurrentplayer): The gun code's view of the current player: index, aim state, field of view, prop and the two first person view records.
+- [gun_layout struct GunChrEntry](../include/gun_layout.md#struct-gunchrentry): Entry of the chrinfo array seen only for the character's prop pointer.
+- [gun_layout struct GunHandInfo](../include/gun_layout.md#struct-gunhandinfo): The shot sounds of one fire mode inside a gun table entry.
+- [gun_layout struct GunSoundInfo](../include/gun_layout.md#struct-gunsoundinfo): View of a gun table entry giving the models to preload and the sounds of both fire modes.
+- [gun_layout struct ShotMode](../include/gun_layout.md#struct-shotmode): Parameters of one fire mode as used when a shot is made: bullet type, speed, spread, view kick, shake and rumble.
+- [gun_layout struct RemoteMode](../include/gun_layout.md#struct-remotemode): Fire mode parameters read for shots by characters shown from another viewpoint: firing intervals, bullet speed and spread.
+- [gun_layout struct EffectMode](../include/gun_layout.md#struct-effectmode): Fire mode parameters copied into each new bullet: its type and damage figures.
+- [gun_layout struct GunMode](../include/gun_layout.md#struct-gunmode): The 136 byte record of one fire mode, readable through the shot, remote or effect parameter views.
+- [gun_layout struct GunInfo](../include/gun_layout.md#struct-guninfo): One 400 byte entry of the gun table: ammo type, clip size, zoom values, two fire modes and shot timing.
+- [gun_layout struct ComboPair](../include/gun_layout.md#struct-combopair): One selectable weapon setup: its strength rank and the guns held in each hand.
+- [gun_layout struct AmmoInfo](../include/gun_layout.md#struct-ammoinfo): Per ammo type limit on carried rounds.
+- [gun_layout struct GcuProp](../include/gun_layout.md#struct-gcuprop): View of a small prop the gun code creates and moves: hand held guns, ejected shells and bullet models.
+- [gun_layout struct FuseSeg](../include/gun_layout.md#struct-fuseseg): The 80 byte vertex record that precedes a model's segment list: a vertex count and the vertex array. Hazard: Vertex indices from the gun table are not range checked against count.
+- [gun_layout struct FuseOb](../include/gun_layout.md#struct-fuseob): View of a gun model prop as the animation code needs it: instance data, position and rotation.
+- [gun_layout struct ReloadState](../include/gun_layout.md#struct-reloadstate): First person view record of one hand, seen by the fire and reload code. Hazard: playerFireShots and gunUpdateParts read the same memory through other types, so offsets MUST stay aligned across these views.
+- [gun_layout struct HandCaseRec](../include/gun_layout.md#struct-handcaserec): View of a hand record giving its gun prop and the two barrel points of casing ejection.
+- [gun_layout struct CaseFireState](../include/gun_layout.md#struct-casefirestate): First person view record as casing ejection uses it: the gun prop, barrel points, kick offset and owner.
+- [gun_layout struct GunCaseRec](../include/gun_layout.md#struct-guncaserec): View of a gun table entry giving the model vertices that mark the ejection port and direction.
+- [gun_layout struct ShotGun](../include/gun_layout.md#struct-shotgun): View of a gun table entry giving the model indices used for muzzle effects.
+- [gun_layout struct ShotState](../include/gun_layout.md#struct-shotstate): First person view record as a shot updates it: model offsets, recoil, shake, muzzle flash and shot count.
+- [gun_layout struct ShotVector](../include/gun_layout.md#struct-shotvector): A three float vector wrapped in a struct so it can be initialised and copied as one value.
+- [gun_layout struct FireMode](../include/gun_layout.md#struct-firemode): Ammo cost and view reaction of a fire mode as read when the trigger is pulled.
+- [gun_layout struct ChrShooter](../include/gun_layout.md#struct-chrshooter): Character record of a computer controlled shooter: its index, kind, target and aiming data.
+- [gun_layout struct ChrShotModel](../include/gun_layout.md#struct-chrshotmodel): Object instance of a character prop as aiming uses it: model data, part matrices and the bone index table.
+- [gun_layout struct ChrShotProp](../include/gun_layout.md#struct-chrshotprop): World prop as computer controlled firing sees it, either the shooter or its target. Bug: When deciding whether the shooter is within 2.5 units of the target, gunChrFire uses the X difference for all three axes, so Y and Z separation are ignored.
+- [gun_layout struct RemoteSegment](../include/gun_layout.md#struct-remotesegment): Vertex record of a model used for remote shots, holding muzzle points.
+- [gun_layout struct RemoteModel](../include/gun_layout.md#struct-remotemodel): Object instance of a prop that fires a remote shot: segment data, part matrices and muzzle flash flags.
+- [gun_layout struct RemotePlayer](../include/gun_layout.md#struct-remoteplayer): View of a player controlling a turret, giving the aim basis and locked target.
+- [gun_layout struct RemoteOwner](../include/gun_layout.md#struct-remoteowner): Prop that controls a turret, reduced to its player pointer.
+- [gun_layout struct RemoteState](../include/gun_layout.md#struct-remotestate): Per turret firing state: owner, next barrel and flash pulses.
+- [gun_layout struct RemoteProp](../include/gun_layout.md#struct-remoteprop): World prop firing a shot that is simulated for other viewpoints.
+- [gun_layout struct NtgShot](../include/gun_layout.md#struct-ntgshot): The part of a hand record that bullet creation reads: gun index and launch position.
+- [gun_layout struct NtgModel](../include/gun_layout.md#struct-ntgmodel): Bone index table of a thrower's model, reduced to the hand part.
+- [gun_layout struct NtgOb](../include/gun_layout.md#struct-ntgob): Object instance of a grenade thrower: its part matrices and bone table.
+- [gun_layout struct NtgChr](../include/gun_layout.md#struct-ntgchr): First word of a thrower's character record, its character index.
+- [gun_layout struct NtgProp](../include/gun_layout.md#struct-ntgprop): Shooter or thrower prop as bullet creation reads it.
+- [gun_layout struct FireEffect](../include/gun_layout.md#struct-fireeffect): Bullet record as gunFire initialises it: visuals, motion, damage figures, model props, particles and ownership.
+- [gun_layout struct FireActor](../include/gun_layout.md#struct-fireactor): Character record of a shooter as bullet creation updates it: last shot data and placed mines.
+- [gun_layout struct FireState](../include/gun_layout.md#struct-firestate): View record of a local shot as bullet creation reads it: launch position and hold time.
+- [gun_layout struct ResetGunSub](../include/gun_layout.md#struct-resetgunsub): First person gun prop as the view reset touches it: its instance and rotation.
+- [gun_layout struct ResetGun](../include/gun_layout.md#struct-resetgun): First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
+- [gun_layout struct ResetGunOwner](../include/gun_layout.md#struct-resetgunowner): Hand record seen only for its shot timer during a view reset.
+- [gun_layout struct PartsState](../include/gun_layout.md#struct-partsstate): First person view record as the part animation integrates it: offsets, recoil, spin, shake, kick angles and rumble.
+- [gun_layout struct PartsMode](../include/gun_layout.md#struct-partsmode): Damping and kick animation constants of one fire mode.
+- [gun_layout struct PartsInfo](../include/gun_layout.md#struct-partsinfo): View of a gun table entry giving the animation constants, the animated parts and the shot timing.
+- [gun_layout struct FuseGun](../include/gun_layout.md#struct-fusegun): View record reduced to the first person gun prop, for placing fuse sparks.
+- [gun_layout struct FusePlayer](../include/gun_layout.md#struct-fuseplayer): View of the current player giving its index and view matrix.
+- [gun_layout struct GcuHand](../include/gun_layout.md#struct-gcuhand): Hand record as model setup uses it: gun index, clips and hand held prop.
+- [gun_layout struct GcuSub](../include/gun_layout.md#struct-gcusub): Attachment points of a character model for the two hands.
+- [gun_layout struct GcuObj](../include/gun_layout.md#struct-gcuobj): Object instance of a character, reduced to its attachment table.
+- [gun_layout struct GcuPos](../include/gun_layout.md#struct-gcupos): Character prop reduced to its position.
+- [gun_layout struct GcuChr](../include/gun_layout.md#struct-gcuchr): Character record as model setup uses it: selected combo, both hands and the world prop.
+- [gun_layout struct GcuOwner](../include/gun_layout.md#struct-gcuowner): Character prop that carries gun models.
+- [gun_layout struct GcuGun](../include/gun_layout.md#struct-gcugun): Gun table entry reduced to its model numbers, with the 400 byte stride.
+- [gun_layout struct CpgOb](../include/gun_layout.md#struct-cpgob): First person gun prop as it is set up after creation.
+- [gun_layout struct CpgPlayer](../include/gun_layout.md#struct-cpgplayer): Current player view used to create a first person gun and set the field of view.
+- [gun_layout struct CpgInfo](../include/gun_layout.md#struct-cpginfo): Gun table entry as gun creation reads it: both model numbers and the zoom values.
+- [gun_layout struct TickPlayer](../include/gun_layout.md#struct-tickplayer): Current player view used by gunTick for weapon switching, walk bob and the two view records.
 
 ## include/hud.h
 
@@ -692,7 +692,7 @@ Page: [ingame_layout](../include/ingame_layout.md)
 
 Page: [joy_layout](../include/joy_layout.md)
 
-- [joy_layout struct Controller](../include/joy_layout.md#struct-controller): No docblock yet.
+- [joy_layout struct Controller](../include/joy_layout.md#struct-controller): State of one pad slot: port and slot, connection state machine, buttons with their edges, stick bytes, dead zone and rumble bytes. Hazard: dma is the buffer handed to scePadPortOpen, so the array MUST stay at its aligned static address while the port is open.
 
 ## include/libc_stdlib.h
 
@@ -723,11 +723,11 @@ Page: [libscf](../include/libscf.md)
 
 Page: [loading_layout](../include/loading_layout.md)
 
-- [loading_layout struct LoadingDemoStart](../include/loading_layout.md#struct-loadingdemostart): No docblock yet.
-- [loading_layout struct LoadingPlayer](../include/loading_layout.md#struct-loadingplayer): No docblock yet.
-- [loading_layout struct LoadRect](../include/loading_layout.md#struct-loadrect): No docblock yet.
-- [loading_layout struct TexName](../include/loading_layout.md#struct-texname): No docblock yet.
-- [loading_layout struct MenuFont](../include/loading_layout.md#struct-menufont): No docblock yet.
+- [loading_layout struct LoadingDemoStart](../include/loading_layout.md#struct-loadingdemostart): A zeroed game setup block used by the loading screen to start the attract demo, with only the level filled in.
+- [loading_layout struct LoadingPlayer](../include/loading_layout.md#struct-loadingplayer): View of the current player record that gives the viewport rectangle for the loading screen.
+- [loading_layout struct LoadRect](../include/loading_layout.md#struct-loadrect): View of the screen window used to centre and anchor the loading screen text.
+- [loading_layout struct TexName](../include/loading_layout.md#struct-texname): View of a preload entry that yields the texture number of a loading screen image. Hazard: The lookup result is not tested for null, so the images MUST have been queued by loadingPreload.
+- [loading_layout struct MenuFont](../include/loading_layout.md#struct-menufont): View of the current font that exposes its line height.
 
 ## include/lv_layout.h
 
@@ -776,8 +776,8 @@ Page: [lvsetup_layout](../include/lvsetup_layout.md)
 
 Page: [makebuf_layout](../include/makebuf_layout.md)
 
-- [makebuf_layout struct MakebufReent](../include/makebuf_layout.md#struct-makebufreent): No docblock yet.
-- [makebuf_layout struct MakebufStat](../include/makebuf_layout.md#struct-makebufstat): No docblock yet.
+- [makebuf_layout struct MakebufReent](../include/makebuf_layout.md#struct-makebufreent): View of the C library reentrancy structure that reaches its exit cleanup hook.
+- [makebuf_layout struct MakebufStat](../include/makebuf_layout.md#struct-makebufstat): File status block as stream buffer setup needs it: only the file mode.
 
 ## include/mcard.h
 
@@ -994,14 +994,14 @@ Page: [music_layout](../include/music_layout.md)
 
 Page: [newlib_reent](../include/newlib_reent.md)
 
-- [newlib_reent struct __sbuf](../include/newlib_reent.md#struct-__sbuf): No docblock yet.
-- [newlib_reent struct __tm](../include/newlib_reent.md#struct-__tm): No docblock yet.
-- [newlib_reent struct _rand48](../include/newlib_reent.md#struct-_rand48): No docblock yet.
-- [newlib_reent struct _mbstate_t](../include/newlib_reent.md#struct-_mbstate_t): No docblock yet.
-- [newlib_reent struct __sFILE](../include/newlib_reent.md#struct-__sfile): No docblock yet.
-- [newlib_reent struct _atexit](../include/newlib_reent.md#struct-_atexit): No docblock yet.
-- [newlib_reent struct _glue](../include/newlib_reent.md#struct-_glue): No docblock yet.
-- [newlib_reent struct _reent](../include/newlib_reent.md#struct-_reent): No docblock yet.
+- [newlib_reent struct __sbuf](../include/newlib_reent.md#struct-__sbuf): Base and size of a stream buffer in the Newlib file structure.
+- [newlib_reent struct __tm](../include/newlib_reent.md#struct-__tm): Broken down calendar time as stored in the Newlib reentrancy structure.
+- [newlib_reent struct _rand48](../include/newlib_reent.md#struct-_rand48): State of the 48 bit random generator family in the Newlib reentrancy structure.
+- [newlib_reent struct _mbstate_t](../include/newlib_reent.md#struct-_mbstate_t): Conversion state of the multibyte character functions.
+- [newlib_reent struct __sFILE](../include/newlib_reent.md#struct-__sfile): The Newlib 1.8.2 stream structure, declared here so that the reentrancy structure has its full size.
+- [newlib_reent struct _atexit](../include/newlib_reent.md#struct-_atexit): Block of registered exit functions in the Newlib reentrancy structure.
+- [newlib_reent struct _glue](../include/newlib_reent.md#struct-_glue): Link in the list of stream arrays.
+- [newlib_reent struct _reent](../include/newlib_reent.md#struct-_reent): The per context state of the C library: error number, standard streams, locale, conversion caches, signal handlers and streams.
 
 ## include/ob_layout.h
 
@@ -1487,7 +1487,7 @@ Page: [thread](../include/thread.md)
 
 Page: [timers_layout](../include/timers_layout.md)
 
-- [timers_layout struct TimerBytes](../include/timers_layout.md#struct-timerbytes): No docblock yet.
+- [timers_layout struct TimerBytes](../include/timers_layout.md#struct-timerbytes): A 24 byte block the size of a timer record, used to copy a whole record at once.
 
 ## include/ungetc_layout.h
 
@@ -1500,18 +1500,18 @@ Page: [ungetc_layout](../include/ungetc_layout.md)
 
 Page: [unlock_layout](../include/unlock_layout.md)
 
-- [unlock_layout struct ChallengeStat](../include/unlock_layout.md#struct-challengestat): No docblock yet.
-- [unlock_layout struct SaveData](../include/unlock_layout.md#struct-savedata): No docblock yet.
-- [unlock_layout struct UnlockDef](../include/unlock_layout.md#struct-unlockdef): No docblock yet.
-- [unlock_layout struct UnlockSet](../include/unlock_layout.md#struct-unlockset): No docblock yet.
-- [unlock_layout struct UnlockStoryEntry](../include/unlock_layout.md#struct-unlockstoryentry): No docblock yet.
+- [unlock_layout struct ChallengeStat](../include/unlock_layout.md#struct-challengestat): A pair of words in the saved challenge table as the unlock rules see it, starting at a best score.
+- [unlock_layout struct SaveData](../include/unlock_layout.md#struct-savedata): View of a saved stats block giving story best times per level and the challenge scores.
+- [unlock_layout struct UnlockDef](../include/unlock_layout.md#struct-unlockdef): One unlock rule: what kind of progress is tested and with which values.
+- [unlock_layout struct UnlockSet](../include/unlock_layout.md#struct-unlockset): A counted list of unlock rules that must all be met.
+- [unlock_layout struct UnlockStoryEntry](../include/unlock_layout.md#struct-unlockstoryentry): One story mission as the unlock test reads the story table, mainly for its level number.
 
 ## include/vfprintf_layout.h
 
 Page: [vfprintf_layout](../include/vfprintf_layout.md)
 
-- [vfprintf_layout struct VfprintfFILE](../include/vfprintf_layout.md#struct-vfprintffile): No docblock yet.
-- [vfprintf_layout struct VfprintfReent](../include/vfprintf_layout.md#struct-vfprintfreent): No docblock yet.
+- [vfprintf_layout struct VfprintfFILE](../include/vfprintf_layout.md#struct-vfprintffile): The leading members of a C library stream as the formatted output code uses them. Hazard: The temporary stream sets only the members __sbprintf needs; its read pointer and the words past write are left uninitialised.
+- [vfprintf_layout struct VfprintfReent](../include/vfprintf_layout.md#struct-vfprintfreent): View of the reentrancy structure that shows whether stdio has been initialised.
 
 ## include/vsprintf_layout.h
 

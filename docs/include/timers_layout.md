@@ -14,7 +14,11 @@ Source: `include/timers_layout.h`
 struct TimerBytes
 ```
 
-No docblock yet.
+A 24 byte block the size of a timer record, used to copy a whole record at once.
+
+Behavior:
+
+- timerRelease casts the timers array to this type to move the last timer into the freed slot.
 
 ## Functions
 

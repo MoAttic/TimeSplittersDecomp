@@ -14,7 +14,11 @@ Source: `include/makebuf_layout.h`
 struct MakebufReent
 ```
 
-No docblock yet.
+View of the C library reentrancy structure that reaches its exit cleanup hook.
+
+Behavior:
+
+- Reached through a stream's data pointer in __smakebuf.
 
 ### struct MakebufStat
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct MakebufStat
 ```
 
-No docblock yet.
+File status block as stream buffer setup needs it: only the file mode.
+
+Behavior:
+
+- Stack buffer filled by _fstat_r in __smakebuf.
 
 ## Functions
 

@@ -14,7 +14,11 @@ Source: `include/game_libc.h`
 struct freadFILE
 ```
 
-No docblock yet.
+The first two members of a stdio stream, the read pointer and unread count, as fread needs them.
+
+Behavior:
+
+- A view of a C library FILE owned by the stdio layer. fread copies from the buffer and calls __srefill to replenish it.
 
 ## Functions
 
