@@ -3,42 +3,27 @@
 #include "../../include/boss.h"
 #include "../../include/text_layout.h"
 #include "../../include/dl.h"
+/**
+ * One glyph record as the drawing and measuring code reads it, after textReset.
+ * @behavior The tables start at the space character. textPrint and textSize only read it.
+ * @invariant The record is 10 bytes.
+ */
 typedef struct {
-	unsigned short x1, y1, x2, y2;
-	signed char yoff, pad;
+	/** Left and top texel of the glyph. */
+	unsigned short x1, y1;
+	/** Width and height in texels; the right and bottom texel until textReset converts them. */
+	unsigned short x2, y2;
+	/** Vertical offset of the glyph in pixels. */
+	signed char yoff;
+	/** Not accessed. */
+	signed char pad;
 } FontChar;
 #include "../../include/lv.h"
 #include "../../include/preload.h"
 
-
-
-
-
-
-
-
 void textSize(int *w, int *h, const char *s);
 void textPrint(int *px, int *py, const char *s, int col);
 int getXOffset(const char *s);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 textFont fonts[5] = {
 	{ h09font, defaultfontextra, defaultgrid, 16, -1, 16 },
@@ -49,87 +34,58 @@ textFont fonts[5] = {
 };
 
 #ifndef VERSION_US_1_1
-__asm__(
-	".pushsection .data,\"aw\",@progbits\n"
-	"\t.globl ascii8to7\n"
-	"ascii8to7:\n"
-	"\t.word 0x5f5f215f, 0x5f5f5f5f, 0x5f615f5f, 0x5f5f2d5f\n"
-	"\t.word 0x5f5f215f, 0x5f5f5f5f, 0x5f615f5f, 0x5f5f2d5f\n"
-	"\t.word 0x5f5f205f, 0x5f5f5f5f, 0x5f615f5f, 0x5f5f2d5f\n"
-	"\t.word 0x5f5f5f20, 0x5f5f5f5f, 0x5f205fb8, 0x205f5f5f\n"
-	"\t.word 0x41414141, 0x43414141, 0x45454545, 0x49494949\n"
-	"\t.word 0x4f4f4e44, 0x584f4f4f, 0x55555530, 0x20505955\n"
-	"\t.word 0x61616161, 0x63616161, 0x65656565, 0x69696969\n"
-	"\t.word 0x6f6f6e5f, 0x5f6f6f6f, 0x75757530, 0x79707975\n"
-	"\t.globl asciicaps\n"
-	"asciicaps:\n"
-	"\t.word 0x00000000, 0x00000000, 0x00000000, 0x00000000\n"
-	"\t.word 0x00000000, 0x00000000, 0x00000000, 0x00000000\n"
-	"\t.word 0x00000600, 0x00000000, 0x00000000, 0x00000000\n"
-	"\t.word 0x00000008, 0x00000000, 0x00080000, 0x07000000\n"
-	"\t.word 0x05030102, 0x00000004, 0x04030102, 0x04030102\n"
-	"\t.word 0x01020400, 0x00040503, 0x03010200, 0x09000104\n"
-	"\t.word 0x05030102, 0x00000004, 0x04030102, 0x04030102\n"
-	"\t.word 0x01020505, 0x00040503, 0x03010200, 0x04000104\n"
-	"\t.globl capsinfo\n"
-	"capsinfo:\n"
-	"\t.word 0x00030600, 0x0003060a, 0x00030512, 0x00020519\n"
-	"\t.word 0x00020820, 0x21080328, 0x3f0a0830, 0x6f060639\n"
-	"\t.word 0x530c0f41, 0x00000000\n"
-	"\t.popsection\n"
-);
+/* Base letter of each byte with the high bit set, indexed by its low seven bits. */
+unsigned char ascii8to7[128] =
+	"_!________a__-__"
+	"_!________a__-__"
+	"_ ________a__-__"
+	" _______\xb8_ ____ "
+	"AAAAAAACEEEEIIII"
+	"DNOOOOOX0UUUUYP "
+	"aaaaaaaceeeeiiii"
+	"_nooooo_0uuuuypy";
+
+/* capsinfo entry, counted from 1, of the accent over each such byte, or 0 for none. */
+unsigned char asciicaps[128] = {
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 7,
+	2, 1, 3, 5, 4, 0, 0, 0, 2, 1, 3, 4, 2, 1, 3, 4,
+	0, 4, 2, 1, 3, 5, 4, 0, 0, 2, 1, 3, 4, 1, 0, 9,
+	2, 1, 3, 5, 4, 0, 0, 0, 2, 1, 3, 4, 2, 1, 3, 4,
+	5, 5, 2, 1, 3, 5, 4, 0, 0, 2, 1, 3, 4, 1, 0, 4,
+};
+
+CapsInfo capsinfo[10] = {
+	{ 0, 6, 3 }, { 10, 6, 3 }, { 18, 5, 3 }, { 25, 5, 2 }, { 32, 8, 2 },
+	{ 40, 3, 8, '!' }, { 48, 8, 10, '?' }, { 57, 6, 6, 'o' }, { 65, 15, 12, 'S' },
+};
 #endif
 
 int texnum_text_gfx[10] = { 0 };
 
 #ifdef VERSION_EU
+/* The EU path strings belong to another object and have no symbols, so these words stay in assembly. */
 __asm__(".include \"asm/data/text/text.c.0/sdata.s\"");
-__asm__(
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl fontcaps_texnum\n"
-	"fontcaps_texnum:\n"
-	"\t.space 4\n"
-	"\t.popsection\n"
-);
-#elif defined(VERSION_US_1_1)
-int h09fontentries = 0x60;
-int h07fontentries = 0x60;
-textFont *curfont __attribute__((section(".sdata"))) = fonts;
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"done:\n"
-	"\t.byte 0x00\n"
-	"\t.globl fontflags\n"
-	"fontflags:\n"
-	"\t.byte 0x00, 0x00, 0x00\n"
-	"\t.popsection\n"
-);
 #else
 int h09fontentries = 0x60;
 int h07fontentries = 0x60;
+#ifdef VERSION_US_1_1
+textFont *curfont __attribute__((section(".sdata"))) = fonts;
+#else
 textFont *curfont __attribute__((section(".sdata"))) = 0;
 char *s_font07 = "host0:textures/misc/font07.qpm";
 char *s_newsfont = "host0:textures/misc/newsfont.qpm";
 char *s_font09 = "host0:textures/misc/font09.qpm";
 char *s_squarefont = "host0:textures/misc/squarefont.qpm";
 char *s_itckabelfont = "host0:textures/misc/itckabelfont.qpm";
-
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"done:\n"
-	"\t.byte 0x00\n"
-	"\t.globl fontflags\n"
-	"fontflags:\n"
-	"\t.byte 0x00, 0x00, 0x00\n"
-	"\t.popsection\n"
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl fontcaps_texnum\n"
-	"fontcaps_texnum:\n"
-	"\t.space 4\n"
-	"\t.popsection\n"
-);
+#endif
+unsigned char done = 0;
+unsigned char fontflags = 0;
+#endif
+#ifndef VERSION_US_1_1
+int fontcaps_texnum __attribute__((section(".sbss"))) = 0;
 #endif
 
 /**
@@ -201,8 +157,17 @@ void textRestart(void) {
  */
 void textReset(void) {
 	if (!done) {
+		/**
+		 * One glyph record as the one time conversion walks it.
+		 * @behavior textReset rewrites x2 and y2 in place and leaves the last halfword alone.
+		 */
 		typedef struct {
-			unsigned short x1, y1, x2, y2, advance;
+			/** Left and top texel of the glyph. */
+			unsigned short x1, y1;
+			/** Right and bottom texel before the conversion, width and height after it. */
+			unsigned short x2, y2;
+			/** Vertical offset and padding byte, not accessed here. */
+			unsigned short advance;
 		} FontChar;
 		FontChar *c;
 		int i;
@@ -266,12 +231,18 @@ int textSelect(int idx) {
 	return prev;
 }
 
+/**
+ * Kerning record of one character, indexed like the glyph table.
+ * @behavior getXOffset reads it; the tables are static data.
+ */
 typedef struct {
+	/** Column of the kerning grid used when the character follows another. */
 	int col;
+	/** Row of the kerning grid used when another character follows. */
 	int row;
+	/** Pixels added to the glyph width. */
 	int offset;
 } FontExtra;
-
 
 /**
  * Gets the kerning adjustment for the first character of a string against the second.
@@ -333,8 +304,6 @@ int getXOffset(const char *s)
 	return offset;
 }
 
-
-
 /**
  * Prints text with a four way outline under it.
  * @behavior Calls textPrint four times in the outline color, offset 2 pixels left and right and 1
@@ -372,8 +341,6 @@ void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outl
 	dlSetDitherMatrix(old);
 	fontflags &= ~8;
 }
-
-
 
 /**
  * Prints text at a cursor with the current font and advances the cursor.
@@ -579,16 +546,6 @@ int textHeight(const char *s) {
 	textSize(&w, &h, s);
 	return h;
 }
-
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-#ifdef VERSION_US_1_1
-	"\t.p2align 3\n"
-#else
-	"\t.p2align 4\n"
-#endif
-	"\t.popsection\n"
-);
 
 /* The EE loads the glyph stride before clearing the two vertical offsets.
    Keep the US 1.1 half-line spill between the load and the clears. */
