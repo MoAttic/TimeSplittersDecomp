@@ -68,7 +68,11 @@ extern int menuitem_bgcol;
 extern char **languages[];
 extern u8 fontflags;
 extern int *curfont;
-extern int mmcursor;
+/* mm_dialogs.c defines mmcursor as a CursorType. mm_main.h still declares it int, so units that include that header
+   keep its declaration. */
+#ifndef MM_MAIN_H
+extern CursorType mmcursor;
+#endif
 extern u8 message_page[];
 extern u8 mapname[];
 #if defined(VERSION_US_1_1)

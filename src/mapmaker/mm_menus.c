@@ -626,11 +626,8 @@ void mmStartMessage(unsigned char *msg, int colour, int (*func)(void)) {
     r[3] = r[1] + r[5];
     zoomboxInit(0, r, 10368);
     frontPageSet(front->numpages, message_page);
-    {
-        register EditorFrontCtl *f __asm__("$5") = front;
-        f->flags |= 2;
-    }
-    mmcursor = 16;
+    front->flags |= 2;
+    mmcursor = CursorDefault;
     editflags |= 0x4000;
 }
 /**
