@@ -20,9 +20,13 @@ void ipSetScreenAsTexture(int page);
 
 Points texture state at a screen buffer page so it can be sampled.
 
+Behavior:
+
+- Queues one 112 byte VIF packet from memdbAlloc that selects a 16 bit texture, 640 pixels wide, at the page and kicks it through the gfxtag cursor.
+
 Parameters:
 
-- `page`: Screen page index.
+- `page`: GS page of the buffer: 0 and 40 are the frame buffers, 80 is the depth buffer.
 
 ### ipSetCurScreenAsTexture
 
@@ -32,6 +36,10 @@ void ipSetCurScreenAsTexture(void);
 
 Uses the current screen buffer as the texture.
 
+Behavior:
+
+- Selects page 0 when lastfrbuf is odd, else page 40.
+
 ### ipSetLastScreenAsTexture
 
 ```c
@@ -39,6 +47,10 @@ void ipSetLastScreenAsTexture(void);
 ```
 
 Uses the previous frame screen buffer as the texture.
+
+Behavior:
+
+- Selects page 40 when lastfrbuf is odd, else page 0.
 
 ### ipSetZBAsTexture
 
@@ -48,13 +60,21 @@ void ipSetZBAsTexture(void);
 
 Uses the depth buffer as the texture.
 
+Behavior:
+
+- Selects page 80.
+
 ### ipDefocus
 
 ```c
 void ipDefocus(void);
 ```
 
-Applies a defocus blur by drawing the screen over itself.
+Blurs the screen window by drawing it over itself with a one pixel offset.
+
+Behavior:
+
+- Draws three blended copies of the current screen inside window: shifted right, shifted down, then shifted right again.
 
 ### ipMotionBlur
 
@@ -62,11 +82,15 @@ Applies a defocus blur by drawing the screen over itself.
 void ipMotionBlur(int alpha);
 ```
 
-Applies a motion blur by blending the previous frame over the screen.
+Applies a motion blur by blending the previous frame over the window.
+
+Behavior:
+
+- Draws the previous screen buffer over window with a grey vertex colour.
 
 Parameters:
 
-- `alpha`: Blend alpha of the old frame.
+- `alpha`: Blend alpha of the old frame; only the low 8 bits are used.
 
 ### ipViewZB
 
@@ -76,13 +100,21 @@ void ipViewZB(void);
 
 Draws the depth buffer to the screen for debugging.
 
+Behavior:
+
+- Copies the depth page in 32 pixel tiles, 20 wide and 7 high (8 on EU), swapping each pair of neighbouring tiles on both axes.
+
 ### ipInvertScreen
 
 ```c
 void ipInvertScreen(void);
 ```
 
-No docblock yet.
+Inverts the colours of the window.
+
+Behavior:
+
+- Queues a packet that sets the blend equation to the source minus the frame colour, then fills window with white.
 
 ### ipFishEye
 
@@ -90,7 +122,16 @@ No docblock yet.
 void ipFishEye(float p1, float p2);
 ```
 
-No docblock yet.
+Warps the screen window into a fish eye lens.
+
+Behavior:
+
+- Redraws every row squeezed by a sine profile, then every column shortened towards the sides, using the last row and column of the window as scratch. The squeeze is halved with three or more players.
+
+Parameters:
+
+- `p1`: Row warp phase; the squeeze scale is (1 - p1) * 650 + 1300.
+- `p2`: Column warp strength, scaling the normalised distance from the horizontal centre.
 
 ### ipIsFisheyeOn
 
@@ -98,7 +139,13 @@ No docblock yet.
 int ipIsFisheyeOn(void);
 ```
 
-No docblock yet.
+Tells whether the fish eye effect is on for the current player.
+
+Behavior:
+
+- Reads the ipfisheye slot of the current player.
+
+Returns: The flag value; nonzero means on.
 
 ### ipTick
 
@@ -106,7 +153,11 @@ No docblock yet.
 void ipTick(void);
 ```
 
-No docblock yet.
+Turns every screen effect off for all four players.
+
+Behavior:
+
+- Clears the defocus, invert, blur, fish eye and depth view flags. lv.c calls it from its tick.
 
 ### ipGfx
 
@@ -114,7 +165,11 @@ No docblock yet.
 void ipGfx(void);
 ```
 
-No docblock yet.
+Draws the screen effects enabled for the current player.
+
+Behavior:
+
+- Runs defocus, invert, motion blur, fish eye and depth view in that order for each nonzero flag. The fish eye parameters follow sine waves of gameframe.
 
 ---
 

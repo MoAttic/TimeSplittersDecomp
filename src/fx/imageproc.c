@@ -17,7 +17,9 @@ int ipviewzb[4] __attribute__((section(".data"))) = {0};
 /**
  * Points texture state at a screen buffer page so it can be sampled.
  *
- * @param page Screen page index.
+ * @behavior Queues one 112 byte VIF packet from memdbAlloc that selects a 16 bit texture, 640 pixels wide, at the page
+ * and kicks it through the gfxtag cursor.
+ * @param page GS page of the buffer: 0 and 40 are the frame buffers, 80 is the depth buffer.
  */
 void ipSetScreenAsTexture(int page)
 {
@@ -65,6 +67,8 @@ void ipSetScreenAsTexture(int page)
 
 /**
  * Uses the current screen buffer as the texture.
+ *
+ * @behavior Selects page 0 when lastfrbuf is odd, else page 40.
  */
 void ipSetCurScreenAsTexture(void)
 {
@@ -73,6 +77,8 @@ void ipSetCurScreenAsTexture(void)
 
 /**
  * Uses the previous frame screen buffer as the texture.
+ *
+ * @behavior Selects page 40 when lastfrbuf is odd, else page 0.
  */
 void ipSetLastScreenAsTexture(void)
 {
@@ -81,6 +87,8 @@ void ipSetLastScreenAsTexture(void)
 
 /**
  * Uses the depth buffer as the texture.
+ *
+ * @behavior Selects page 80.
  */
 void ipSetZBAsTexture(void)
 {
@@ -88,7 +96,10 @@ void ipSetZBAsTexture(void)
 }
 
 /**
- * Applies a defocus blur by drawing the screen over itself.
+ * Blurs the screen window by drawing it over itself with a one pixel offset.
+ *
+ * @behavior Draws three blended copies of the current screen inside window: shifted right, shifted down, then shifted
+ * right again.
  */
 void ipDefocus(void)
 {
@@ -112,9 +123,10 @@ void ipDefocus(void)
 }
 
 /**
- * Applies a motion blur by blending the previous frame over the screen.
+ * Applies a motion blur by blending the previous frame over the window.
  *
- * @param alpha Blend alpha of the old frame.
+ * @behavior Draws the previous screen buffer over window with a grey vertex colour.
+ * @param alpha Blend alpha of the old frame; only the low 8 bits are used.
  */
 void ipMotionBlur(int alpha)
 {
@@ -133,6 +145,9 @@ void ipSetZBAsTexture(void);
 
 /**
  * Draws the depth buffer to the screen for debugging.
+ *
+ * @behavior Copies the depth page in 32 pixel tiles, 20 wide and 7 high (8 on EU), swapping each pair of neighbouring
+ * tiles on both axes.
  */
 void ipViewZB(void)
 {
@@ -157,6 +172,12 @@ void ipViewZB(void)
 	}
 }
 
+/**
+ * Inverts the colours of the window.
+ *
+ * @behavior Queues a packet that sets the blend equation to the source minus the frame colour, then fills window with
+ * white.
+ */
 void ipInvertScreen(void)
 {
 	unsigned int *p = (unsigned int *)memdbAlloc(48);
@@ -179,6 +200,15 @@ void ipInvertScreen(void)
 	*p = 0;
 	dlFillRectangle(window.x1, window.y1, window.x2, window.y2, (int)0xffffff7fU);
 }
+
+/**
+ * Warps the screen window into a fish eye lens.
+ *
+ * @behavior Redraws every row squeezed by a sine profile, then every column shortened towards the sides, using the last
+ * row and column of the window as scratch. The squeeze is halved with three or more players.
+ * @param p1 Row warp phase; the squeeze scale is (1 - p1) * 650 + 1300.
+ * @param p2 Column warp strength, scaling the normalised distance from the horizontal centre.
+ */
 void ipFishEye(float p1, float p2)
 {
     float scale = (1.0f - p1) * 650.0f + 1300.0f;
@@ -209,11 +239,22 @@ void ipFishEye(float p1, float p2)
     }
 }
 
+/**
+ * Tells whether the fish eye effect is on for the current player.
+ *
+ * @behavior Reads the ipfisheye slot of the current player.
+ * @return The flag value; nonzero means on.
+ */
 int ipIsFisheyeOn(void)
 {
 	return ipfisheye[*currentplayer];
 }
 
+/**
+ * Turns every screen effect off for all four players.
+ *
+ * @behavior Clears the defocus, invert, blur, fish eye and depth view flags. lv.c calls it from its tick.
+ */
 void ipTick(void)
 {
 	int i;
@@ -226,6 +267,12 @@ void ipTick(void)
 	}
 }
 
+/**
+ * Draws the screen effects enabled for the current player.
+ *
+ * @behavior Runs defocus, invert, motion blur, fish eye and depth view in that order for each nonzero flag. The fish
+ * eye parameters follow sine waves of gameframe.
+ */
 void ipGfx(void)
 {
     if (ipdefocus[*currentplayer])
