@@ -471,9 +471,9 @@ char *mmItemGroupName(int group)
 	for (i = 0; i < 20; i++) {
 		if (itemdefs[i].group == group) {
 #ifdef VERSION_US_1_1
-			return itemdefs[i].name;
+			return (char *)itemdefs[i].id;
 #else
-			return languages[cur_language][itemdefs[i].name_id];
+			return languages[cur_language][(short)itemdefs[i].id];
 #endif
 		}
 	}

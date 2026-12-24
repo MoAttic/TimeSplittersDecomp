@@ -251,5 +251,5 @@ None.
 ## Related
 
 - Uses: [credits_layout](credits_layout.md), [game_layout](game_layout.md), [zoombox_layout](zoombox_layout.md)
-- Used By: [mm_menus](../src/mapmaker/mm_menus.md)
+- Used By: [mm_objs_layout](mm_objs_layout.md), [mm_menus](../src/mapmaker/mm_menus.md)
 - Related Blobs: none

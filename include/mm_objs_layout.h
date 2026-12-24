@@ -1,6 +1,9 @@
 #ifndef MM_OBJS_LAYOUT_H
 #define MM_OBJS_LAYOUT_H
 
+#include "mm_menus_layout.h"
+#include "mm_tiles_layout.h"
+
 /**
  * Map editor object code's view of a tile definition, exposing its build cost and next rotation.
  * @behavior The records are the TileCell entries of the tiles table, so this overlays the same memory. mmNewTile reads
@@ -8,43 +11,29 @@
  * @hazard link is null until mmMakeTileRotations has built the rotation chain; mmNewTile dereferences it unchecked.
  */
 typedef struct TileDef {
-	/** Unaccessed bytes covering the dimensions and the first three level row pointers of TileCell. */
-	int pad[6];
+	/** w: Width in cells. h: Height in cells. d: Number of levels. */
+	int w, h, d;
+	/** The first three level row arrays of TileCell. */
+	unsigned char *rows[3];
 	/**
-	 * Map cost of one placement. It occupies the fourth level row slot of TileCell (byte offset 24), which the built in
-	 * tile data fills with the cost.
+	 * Map cost of one placement. It occupies the fourth level row slot of TileCell, which the built in tile data fills
+	 * with the cost.
 	 */
 	int cost;
-	/** Unaccessed bytes covering the door count and door slots of TileCell. */
-	int pad2[21];
+	/** Number of used entries in doors. */
+	int numdoors;
+	/** Doorway slots of the tile. */
+	DoorSlot doors[16];
 	/** The next quarter turn rotation of the tile (the rot member of TileCell). */
 	struct TileDef *link;
 } TileDef;
 
 /**
  * Definition of one kind of map editor item: its display name and limit group.
- * @behavior An entry of the static itemdefs table, indexed by item type. The object code only reads it; other modules
- * view the same 16 byte records through their own structs.
- * @note The first word differs by build: a name pointer in US 1.1, a language string index otherwise.
+ * @behavior An entry of the static itemdefs table, indexed by item type. The object code only reads it.
+ * @note id differs by build: a name pointer in US 1.1, a language string index in its low half otherwise.
  */
-typedef struct {
-#ifdef VERSION_US_1_1
-	/** US 1.1 only: the group's display name string, returned by mmItemGroupName. */
-	char *name;
-#else
-	/** Other builds: index into the current language string table. */
-	short name_id;
-	/** Upper half of the first word in builds that use name_id. Not accessed. */
-	short pad;
-#endif
-	/** Item group; indexes the per group counters filled by mmItemGroupCount. */
-	int group;
-	/**
-	 * Not accessed through this type. Other views read the first word as the item's map dot colour and the second as its
-	 * prop number.
-	 */
-	int pad2[2];
-} ObjItemRec;
+typedef ItemDef ObjItemRec;
 
 /**
  * One item placed on a map editor tile, kept in a singly linked list per object.
@@ -94,12 +83,10 @@ typedef struct MMObj {
 	int z;
 	/** Quarter turn orientation, 0 to 3. */
 	int rot;
-	/**
-	 * Overlaid by the tile light settings: byte 0 is the light type and byte 1 the light phase, written by mmSetTileLight.
-	 */
-	int unk1c;
-	/** Despite the name, the packed light colour of the tile, written by mmSetTileLight (default 0x7f7f7f80). */
-	int nameId;
+	/** Tile light settings: byte 0 is the light type and byte 1 the light phase, written by mmSetTileLight. */
+	int lightSettings;
+	/** Packed light colour of the tile, written by mmSetTileLight (default 0x7f7f7f80). */
+	int lightColour;
 	/** Tile definition for rotation 0. */
 	void *tile;
 	/** Tile definition for rotation 1. */

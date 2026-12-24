@@ -22,20 +22,6 @@ Behavior:
 
 - The records are the TileCell entries of the tiles table, so this overlays the same memory. mmNewTile reads the cost and follows link three times to collect the four rotations.
 
-### struct ObjItemRec
-
-```c
-struct ObjItemRec
-```
-
-Definition of one kind of map editor item: its display name and limit group.
-
-Behavior:
-
-- An entry of the static itemdefs table, indexed by item type. The object code only reads it; other modules view the same 16 byte records through their own structs.
-
-Note: The first word differs by build: a name pointer in US 1.1, a language string index otherwise.
-
 ### struct MMItem
 
 ```c
@@ -74,6 +60,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [mm_menus_layout](mm_menus_layout.md), [mm_tiles_layout](mm_tiles_layout.md)
 - Used By: [mm_objs](../src/mapmaker/mm_objs.md)
 - Related Blobs: none

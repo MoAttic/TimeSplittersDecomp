@@ -47,5 +47,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [mm_tiles](../src/mapmaker/mm_tiles.md)
+- Used By: [mm_objs_layout](mm_objs_layout.md), [mm_tiles](../src/mapmaker/mm_tiles.md)
 - Related Blobs: none

@@ -684,7 +684,6 @@ Page: [mm_menus_layout](../include/mm_menus_layout.md)
 Page: [mm_objs_layout](../include/mm_objs_layout.md)
 
 - [mm_objs_layout struct TileDef](../include/mm_objs_layout.md#struct-tiledef): Map editor object code's view of a tile definition, exposing its build cost and next rotation. Hazard: link is null until mmMakeTileRotations has built the rotation chain; mmNewTile dereferences it unchecked.
-- [mm_objs_layout struct ObjItemRec](../include/mm_objs_layout.md#struct-objitemrec): Definition of one kind of map editor item: its display name and limit group.
 - [mm_objs_layout struct MMItem](../include/mm_objs_layout.md#struct-mmitem): One item placed on a map editor tile, kept in a singly linked list per object. Hazard: mmFreeItem puts the item on the free list even when it was not found on the given object, so an item MUST NOT be freed twice.
 - [mm_objs_layout struct MMObj](../include/mm_objs_layout.md#struct-mmobj): One object of a map editor map, in practice a placed tile with its items. Hazard: mmNewTile does not check mmAllocObject for a null result and writes through it.
 
