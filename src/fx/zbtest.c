@@ -48,14 +48,18 @@ int numglows __attribute__((section(".sbss"))) = 0;
 int numflarefx __attribute__((section(".sbss"))) = 0;
 int numtorches __attribute__((section(".sbss"))) = 0;
 
-#ifdef VERSION_US_2_0
-int numzbvals[4] __attribute__((section(".bss")));
-Glow glows[60] __attribute__((section(".bss")));
-FlareFx flares[12] __attribute__((section(".bss")));
-Torch torches[7] __attribute__((section(".bss")));
+#ifdef VERSION_US_1_1
+#define MAX_TORCHES 40
 #else
-__asm__(".include \"asm/data/fx/zbtest.c.0/bss.s\"");
+#define MAX_TORCHES 0
 #endif
+/* The storage behind the torches, in records, that zbtestCopyZB stores the depth copy packets in: 224 bytes. */
+#define COPY_PACKET_SLOTS 7
+
+int numzbvals[4] __attribute__((section(".bss"))) = { 0 };
+Glow glows[60] __attribute__((section(".bss"))) = { { 0 } };
+FlareFx flares[12] __attribute__((section(".bss"))) = { { 0 } };
+Torch torches[MAX_TORCHES + COPY_PACKET_SLOTS] __attribute__((section(".bss"))) = { { 0 } };
 
 void FlushCache(int);
 int WaitSema(int);
@@ -673,12 +677,6 @@ void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2)
 		f->z = pos[2];
 	}
 }
-
-#ifdef VERSION_US_1_1
-#define MAX_TORCHES 40
-#else
-#define MAX_TORCHES 0
-#endif
 
 /**
  * Draws a torch beam between two points.

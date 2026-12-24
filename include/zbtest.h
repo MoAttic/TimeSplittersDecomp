@@ -34,26 +34,11 @@ extern void *zbuffer;
 extern const char *flareTexturenames[8];
 extern ZBPoint *zbval[4];
 extern int flareTextureNum[8];
-#ifdef VERSION_US_2_0
-#else
 extern TorchProp *torchprop;
 extern int numzbvals[4];
 extern Glow glows[60];
 extern Torch torches[];
-#endif
-#ifdef VERSION_US_2_0
-#else
-#ifdef VERSION_US_1_1
-extern FlareFx flares[9];
-#endif
-#endif
-#ifdef VERSION_US_2_0
-#else
-#ifdef VERSION_US_1_1
-#else
-extern FlareFx flares[9];
-#endif
-#endif
+extern FlareFx flares[12];
 extern GSWord init_mp3[2];
 extern FlareData flaredata[3];
 extern int *currentplayer;
