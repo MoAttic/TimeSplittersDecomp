@@ -217,27 +217,6 @@ void specialParticlesGfx(float pos[][3], unsigned int *col, int count, int w, in
 	}
 }
 
-__asm__(
-#ifdef VERSION_US_2_0
-	".pushsection .rodata.p1,\"a\",@progbits\n"
-	"\t.align 0\n"
-	"\t.word 0x00000000\n"
-#else
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.p2align 3\n"
-#endif
-"starfield_tex1:\n"
-	"\t.asciz \"host0:textures/misc/glow_128.qpm\"\n"
-	"\t.space 7\n"
-"starfield_tex2:\n"
-	"\t.asciz \"host0:textures/misc/explo_02b.qpm\"\n"
-	"\t.space 6\n"
-	"starOrigin11:\n\t.float 0, 0, -100, 0\n"
-	"starOrigin47:\n\t.float 0, 0, 40, 0\n"
-	"starOrigin16:\n\t.float 35, 0, -150, 0, 0, 0\n"
-	"\t.popsection\n"
-);
-
 int isroomvisible(int room);
 int dlSetZB(int mode);
 void dlSelectTextureKick(int texture);
@@ -510,3 +489,18 @@ int starfieldtexnum __attribute__((section(".sdata"))) = 0;
 
 /** Loaded texture number of the space fire sprite. */
 int spacefiretexnum __attribute__((section(".sdata"))) = 0;
+
+/** Texture of the star sprite. */
+const char starfield_tex1[] = "host0:textures/misc/glow_128.qpm";
+
+/** Texture of the space fire sprite. */
+const char starfield_tex2[] = "host0:textures/misc/explo_02b.qpm";
+
+/** Centre of the star volume of room 11. */
+const StarOrigin starOrigin11 = { { 0.0f, 0.0f, -100.0f } };
+
+/** Centre of the star volume of room 47. */
+const StarOrigin starOrigin47 = { { 0.0f, 0.0f, 40.0f } };
+
+/** Centre of the star volume of room 16. */
+const StarOrigin starOrigin16 = { { 35.0f, 0.0f, -150.0f } };

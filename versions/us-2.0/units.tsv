@@ -443,8 +443,7 @@ fx/particle.c	0	fx/particle.c	.rodata	0x003a8e30	0x003a90e0	data
 fx/decal.c	0	fx/decal.c	.rodata	0x003a90e0	0x003a93d0	data
 fx/zbtest.c	0	fx/zbtest.c	.rodata	0x003a93d0	0x003a95c8	data
 fx/weather.c	0	fx/weather.c	.rodata	0x003a95c8	0x003a95f8	data
-fx/starfield.c	0	fx/starfield.c	.rodata	0x003a95f8	0x003a9604	data
-fx/starfield.c	0	fx/starfield.c	.rodata	0x003a9604	0x003a9690	data
+fx/starfield.c	0	fx/starfield.c	.rodata	0x003a95f8	0x003a9690	data
 fx/specialfx.c	0	fx/specialfx.c	.rodata	0x003a9690	0x003a9828	data
 fx/credits.c	0	fx/credits.c	.rodata	0x003a9828	0x003a98c0	data
 hud/hud.c	0	hud/hud.c	.rodata	0x003a98c0	0x003a9a48	data
