@@ -114,7 +114,7 @@ Parameters:
 ### bgBulletGetClosest
 
 ```c
-ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength);
+Bullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength);
 ```
 
 Pointer hazard: The shared muzzle flash record is overwritten by each call.

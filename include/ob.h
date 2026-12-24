@@ -2,11 +2,12 @@
 #define OB_H
 
 #include "ob_layout.h"
+#include "bullet_layout.h"
 
 void bglightRestart(void);
 void bglightReset(void);
 
-extern ObBullet MuzzleFlashBullet;
+extern Bullet MuzzleFlashBullet;
 extern ObBgLight *bglights[];
 extern int cycles;
 extern int doclip;

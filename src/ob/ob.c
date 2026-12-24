@@ -54,7 +54,12 @@ float frontambient __attribute__((section(".sdata"))) = 0.0f;
 int max_instances __attribute__((section(".sdata"))) = 0;
 void *obinstances __attribute__((section(".sdata"))) = 0;
 int numbglights __attribute__((section(".sdata"))) = 0;
-__asm__(".include \"asm/data/ob/ob.c.0/bss.s\"");
+/* The record bgBulletGetClosest refills for muzzle flashes and explosions, the background lights and the light tests. */
+Bullet MuzzleFlashBullet __attribute__((section(".bss"))) = { 0 };
+ObBgLight *bglights[300] __attribute__((section(".bss"))) = { 0 };
+LightTest test1 __attribute__((section(".bss"))) = { 0 };
+LightTest test2 __attribute__((section(".bss"))) = { 0 };
+LightTest test3 __attribute__((section(".bss"))) = { 0 };
 
 float sqrtf(float value);
 
@@ -230,7 +235,7 @@ __asm__(".include \"asm/fn/obinstCalcAmbientLight.s\"");
 
 int gunGetBulletType(ObHand *hand);
 void bulletGetBulletColour(int type, float *colour);
-ObBullet *bulletGetClosest(float *pos, float *distance);
+Bullet *bulletGetClosest(float *pos, float *distance);
 int particleGetClosestExplosion(float *pos, float *centre, float *distance, float *colour);
 
 /**
@@ -247,11 +252,11 @@ int particleGetClosestExplosion(float *pos, float *centre, float *distance, floa
  *     that search once per four frames per instance.
  * @hazard The shared muzzle flash record is overwritten by each call.
  */
-ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
+Bullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
 {
     float centre[4], colour[4], flashColour[4];
     float distance;
-    ObBullet *bullet;
+    Bullet *bullet;
     ObLightOwner *owner = (ObLightOwner *)inst->prop;
     int id = owner->id;
 #ifndef VERSION_US_1_1
@@ -279,9 +284,9 @@ ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
             int type = gunGetBulletType(hand);
             if (type) {
                 bulletGetBulletColour(type, flashColour);
-                MuzzleFlashBullet.colour[0] = flashColour[0];
-                MuzzleFlashBullet.colour[1] = flashColour[1];
-                MuzzleFlashBullet.colour[2] = flashColour[2];
+                MuzzleFlashBullet.color[0] = flashColour[0];
+                MuzzleFlashBullet.color[1] = flashColour[1];
+                MuzzleFlashBullet.color[2] = flashColour[2];
                 MuzzleFlashBullet.pos[0] = hand->pos[0];
                 MuzzleFlashBullet.pos[1] = hand->pos[1];
                 MuzzleFlashBullet.pos[2] = hand->pos[2];
@@ -341,9 +346,9 @@ ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
 #else
         *strength = light;
 #endif
-        MuzzleFlashBullet.colour[0] = colour[0];
-        MuzzleFlashBullet.colour[1] = colour[1];
-        MuzzleFlashBullet.colour[2] = colour[2];
+        MuzzleFlashBullet.color[0] = colour[0];
+        MuzzleFlashBullet.color[1] = colour[1];
+        MuzzleFlashBullet.color[2] = colour[2];
         MuzzleFlashBullet.pos[0] = centre[0];
         MuzzleFlashBullet.pos[1] = centre[1];
         MuzzleFlashBullet.pos[2] = centre[2];
@@ -495,7 +500,7 @@ void obInstLightUpdate(ObInst *obj)
 #endif
     } else {
         int id;
-        ObBullet *bullet;
+        Bullet *bullet;
         LightTest *swap;
         first = 0;
         second = 0;
@@ -544,13 +549,13 @@ void obInstLightUpdate(ObInst *obj)
             dir[2][2] = bullet->pos[2] - pos[2];
 #ifdef VERSION_US_1_1
             gain = strength <= 3.0f ? 1.0f : 1.0f / (strength - 2.0f);
-            col[2][0] = bullet->colour[0] * gain;
-            col[2][1] = bullet->colour[1] * gain;
-            col[2][2] = bullet->colour[2] * gain;
+            col[2][0] = bullet->color[0] * gain;
+            col[2][1] = bullet->color[1] * gain;
+            col[2][2] = bullet->color[2] * gain;
 #else
-            col[2][0] = bullet->colour[0] * strength;
-            col[2][1] = bullet->colour[1] * strength;
-            col[2][2] = bullet->colour[2] * strength;
+            col[2][0] = bullet->color[0] * strength;
+            col[2][1] = bullet->color[1] * strength;
+            col[2][2] = bullet->color[2] * strength;
 #endif
         } else {
             dir[2][0] = 1;
