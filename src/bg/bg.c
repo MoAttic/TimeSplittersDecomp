@@ -1816,8 +1816,6 @@ int bgPortalBackFaceTest(int room, const float pos[3], const BgPortal *portal) {
         + delta[1] * portal->normal[1]
         + delta[2] * portal->normal[2];
     if (portal->r1 == room) {
-        /* Retain the scheduled coprocessor comparison on R5900. */
-        __asm__ volatile (".set noreorder");
         return distance > 0.0f;
     } else {
         return distance < 0.0f;
