@@ -1404,12 +1404,9 @@ SpawnFxGroup *specialfxNewSpawn(int type, float *pos, int colour, SpawnChr *chr,
             spawngroups[slot].phase = 1;
         }
     } else {
-        register int sound __asm__("$4") = 214;
-        __asm__("" : "+r"(sound));
-        soundStart(sound, pos);
+        soundStart(214, pos);
         spawngroups[slot].prop = prop;
         spawngroups[slot].phase = 1;
-        __asm__("" : : : "memory");
     }
     if (spawngroups[slot].prop) {
         bounds[0][0] = spawngroups[slot].prop->pos[0] - 0.85f;

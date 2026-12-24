@@ -433,7 +433,7 @@ void zbtestGfx(void)
     dlSetDitherMatrix(1);
     dlSetZB(3);
     for (i = 0; i < numtorches; i++) {
-        Torch *torch = (Torch *)(i * 32 + (char *)torches);
+        Torch *torch = &torches[i];
         if (torch->player == *currentplayer)
             torchGfx(torch);
     }
