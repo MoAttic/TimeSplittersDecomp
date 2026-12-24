@@ -18,7 +18,11 @@ None.
 void trigMake(void);
 ```
 
-Fills the 2048 entry sine table over one full turn.
+Fills the sine lookup table.
+
+Behavior:
+
+- Writes sin of 2048 evenly spaced angles over one full turn to g_SinTable.
 
 ---
 

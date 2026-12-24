@@ -40,13 +40,17 @@ No docblock yet.
 char *gameGetTeamName(int team);
 ```
 
-Gets the name text of a team for the current game type.
+Gets the display name of a team.
+
+Behavior:
+
+- Teams 1 and 2 of game type 4 have their own names. Any other case formats the team's colour name with vafmt.
 
 Parameters:
 
-- `team`: Team number.
+- `team`: Team number, an index of teamNames.
 
-Returns: Team name text.
+Returns: Name text. A formatted name is valid until the next vafmt call.
 
 ### gameFormatBagTagTime
 
@@ -54,15 +58,17 @@ Returns: Team name text.
 char *gameFormatBagTagTime(int ticks);
 ```
 
-Formats a bag tag hold time as text.
+Formats a bag hold time as minutes, seconds and tenths.
+
+Behavior:
+
+- Uses 60 frames a second, 50 in eu, and caps the minutes at 99.
 
 Parameters:
 
 - `ticks`: Time in frames.
 
-Returns: Text in the shared format buffer.
-
-Note: The frame rate is 50 per second in eu and 60 in the other versions.
+Returns: Text in the shared format buffer, or the empty time text for 0.
 
 ### gameFormatTime
 
@@ -70,15 +76,17 @@ Note: The frame rate is 50 per second in eu and 60 in the other versions.
 char *gameFormatTime(int ticks);
 ```
 
-Formats a time in frames as minutes, seconds and fractions.
+Formats a time as hours, minutes, seconds and tenths, dropping leading zero units.
+
+Behavior:
+
+- Uses 60 frames a second, 50 in eu, caps the hours at 99 and builds the text in a static 24 byte buffer.
 
 Parameters:
 
 - `ticks`: Time in frames.
 
-Returns: Text in the shared format buffer.
-
-Note: The frame rate is 50 per second in eu and 60 in the other versions.
+Returns: The static buffer, or the zero time text for 0.
 
 ### gameModeDisplayRank
 
@@ -86,9 +94,13 @@ Note: The frame rate is 50 per second in eu and 60 in the other versions.
 int gameModeDisplayRank(void);
 ```
 
-Gets the rank value that the current game mode shows.
+Tells whether the current mode shows player rankings.
 
-Returns: Rank value.
+Behavior:
+
+- In a challenge, false for challenges 0, 1 and 17, true for 2 and 26, and else true when its character list has a second entry. Outside one, false only in story. No side effects.
+
+Returns: 1 when rankings are shown, else 0.
 
 ### unlockCombo
 
@@ -96,7 +108,11 @@ Returns: Rank value.
 int unlockCombo(void);
 ```
 
-Stub that never unlocks a combo.
+Holds the place of a level completion button combo.
+
+Behavior:
+
+- Does nothing.
 
 Returns: Always 0.
 
@@ -106,7 +122,11 @@ Returns: Always 0.
 int unlockCombo2(void);
 ```
 
-Stub that never unlocks a second combo.
+Holds the place of a second button combo.
+
+Behavior:
+
+- Does nothing.
 
 Returns: Always 0.
 
@@ -116,11 +136,15 @@ Returns: Always 0.
 int gameStatusUpdated(void);
 ```
 
-Computes the match stats and medals and records any new unlock.
+Derives the match stats and medals and writes the result into the save records.
 
-Returns: 1 when a record or unlock changed, else 0.
+Behavior:
 
-Note: Does not record when a cheat is active.
+- Calls statsCalc and statsCalcMedals. Unless a cheat is active or a demo is playing, updates story times, challenge records, play counts and lifetime stats, then combines them.
+
+Returns: 1 when the records were updated, else 0.
+
+Note: A new best story or challenge result sets bit 0x40000000 shifted by the player number in curgameparms.flags.
 
 ### gameEndLevelSound
 
@@ -128,7 +152,11 @@ Note: Does not record when a cheat is active.
 void gameEndLevelSound(void);
 ```
 
-Plays the sound that closes the level, which depends on the game type and level.
+Plays the closing sound of a level.
+
+Behavior:
+
+- In story, challenge and game types 4 and 6, levels with their own win and loss lines mute the music and queue one. Every other case plays sound 222.
 
 ### gameLevelRestart
 
@@ -138,6 +166,10 @@ void gameLevelRestart(void);
 
 Requests a restart of the current level.
 
+Behavior:
+
+- Sets restart to 1 and gamestate to 5.
+
 ### gameLevelQuit
 
 ```c
@@ -146,13 +178,21 @@ void gameLevelQuit(void);
 
 Requests leaving the current level.
 
+Behavior:
+
+- Sets restart to 0 and gamestate to 5.
+
 ### gameLevelCompleted
 
 ```c
 void gameLevelCompleted(void);
 ```
 
-Marks the level as completed, records the result and starts the end sequence.
+Ends play on the current level and records the result.
+
+Behavior:
+
+- Records the stats, sets gamestate to 4, pauses the clock, plays the closing sound and, for game types 1 through 7, opens the in game menu of each local player.
 
 ### gmStoryTick
 
@@ -160,7 +200,11 @@ Marks the level as completed, records the result and starts the end sequence.
 void gmStoryTick(void);
 ```
 
-Per frame check of story mode, which completes the level when a character dies.
+Completes a story level once any character has scored.
+
+Behavior:
+
+- When any character's score field is above 0, or unlockCombo holds, sets the completed flag and calls gameLevelCompleted.
 
 ### gmDeathmatchTick
 
@@ -168,7 +212,11 @@ Per frame check of story mode, which completes the level when a character dies.
 void gmDeathmatchTick(void);
 ```
 
-Per frame check of deathmatch, which ends the match on the kill or time limit.
+Runs the kill announcements and the team score limit of deathmatch.
+
+Behavior:
+
+- Announces the first kill once. With a team score limit, ends the match when a team reaches it and warns every player at 3 and 2 kills left.
 
 ### gmBagTagTick
 
@@ -176,7 +224,11 @@ Per frame check of deathmatch, which ends the match on the kill or time limit.
 void gmBagTagTick(void);
 ```
 
-Per frame update of bag tag, which scores the holder of the bag.
+Tracks the bag holder and adds up the holding time.
+
+Behavior:
+
+- Announces a new holder, adds updateframesi to the holder's score and shows the score to a human holder.
 
 ### gmCtfTick
 
@@ -184,7 +236,11 @@ Per frame update of bag tag, which scores the holder of the bag.
 void gmCtfTick(void);
 ```
 
-Per frame check of capture the flag, which ends the match when a team reaches the score limit.
+Ends capture the flag when a team reaches the score limit.
+
+Behavior:
+
+- Checks teams 1 through 5 for a score equal to a nonzero curgameparms.scorelimit.
 
 ### knockoutSetup
 
@@ -192,9 +248,13 @@ Per frame check of capture the flag, which ends the match when a team reaches th
 void knockoutSetup(void);
 ```
 
-Collects the bag positions of the knockout mode from the level setup.
+Collects the bag spawn pads of knockout from the level setup.
 
-Note: Keeps at most 20 positions.
+Behavior:
+
+- Reads the type 1 records allowed by the create flags into kobagpos, takes the bag prop from the first and zeroes the spawn timer.
+
+Note: Keeps at most 20 pads.
 
 ### gmKnockOutTick
 
@@ -202,7 +262,13 @@ Note: Keeps at most 20 positions.
 void gmKnockOutTick(void);
 ```
 
-Per frame update of knockout, which moves the bag and ends the match on the score limit.
+Pointer hazard: The level MUST give at least one bag pad, or the random pick divides by zero.
+
+Ends knockout on the score limit and keeps up to two bags in play.
+
+Behavior:
+
+- While fewer than two bags are active, counts down a timer of 180 frames, 150 in eu, then puts a bag on a random free pad, reusing an idle one, and plays sound 200.
 
 ### gmEscortSetup
 
@@ -210,7 +276,11 @@ Per frame update of knockout, which moves the bag and ends the match on the scor
 void gmEscortSetup(void);
 ```
 
-Finds the destination pad of the gameEscort mode in the level setup.
+Finds the destination pad of the escort mode.
+
+Behavior:
+
+- Sets escortee_destpad from the first allowed type 16 setup record, or to -1.
 
 ### gmEscorteeReachedDest
 
@@ -218,7 +288,11 @@ Finds the destination pad of the gameEscort mode in the level setup.
 int gmEscorteeReachedDest(void);
 ```
 
-Tells whether the escorted character is at its destination.
+Tells whether the escorted character has arrived.
+
+Behavior:
+
+- Compares the pad of the escort in mode 8 with escortee_destpad. No side effects.
 
 Returns: 1 when it has arrived, else 0.
 
@@ -228,7 +302,13 @@ Returns: 1 when it has arrived, else 0.
 void gmEscortTick(void);
 ```
 
-Per frame check of gameEscort mode, which ends the match when a team scores.
+Pointer hazard: escort[0] MUST exist, since its data is read without a check.
+
+Ends an escort match on a team score or on arrival.
+
+Behavior:
+
+- A score by any of teams 1 through 5 sets the failed flag, and arrival or unlockCombo sets the completed flag. Each calls gameLevelCompleted.
 
 ### getLastStandInfo
 
@@ -236,13 +316,17 @@ Per frame check of gameEscort mode, which ends the match when a team scores.
 LastStandInfo *getLastStandInfo(int id);
 ```
 
-Finds the description of a Last Stand variant by id.
+Finds the Last Stand description of a level.
+
+Behavior:
+
+- Searches the 5 entries of lsdesc. No side effects.
 
 Parameters:
 
-- `id`: Variant id.
+- `id`: Level number.
 
-Returns: Description entry, or null when none matches.
+Returns: The matching entry, or null when none matches.
 
 ### gmLastStandAllBasesDestroyed
 
@@ -250,9 +334,13 @@ Returns: Description entry, or null when none matches.
 int gmLastStandAllBasesDestroyed(void);
 ```
 
-Tells whether every enemy base has been destroyed.
+Tells whether every enemy base is destroyed.
 
-Returns: 1 when all bases are down, else 0.
+Behavior:
+
+- Counts a base as destroyed when the float at offset 532 is 1.0 or more. No side effects.
+
+Returns: 1 when there is at least one base and all are destroyed, else 0.
 
 ### gmLastStandTick
 
@@ -260,9 +348,13 @@ Returns: 1 when all bases are down, else 0.
 void gmLastStandTick(void);
 ```
 
-Per frame update of Last Stand, which tracks waves, deaths and the end of the match.
+Pointer hazard: The level MUST have an lsdesc entry, or a null pointer is read.
 
-Note: The frame rate used for timers is 50 in eu and 60 in the other versions.
+Fails Last Stand on its loss conditions and kills players who stay outside the area.
+
+Behavior:
+
+- Fails the level when all bases are destroyed, or with no bases when all players are dead. A player outside the radius gets a countdown, reset by returning, and is killed when it runs out.
 
 ### gameGetRankTeam
 
@@ -270,13 +362,17 @@ Note: The frame rate used for timers is 50 in eu and 60 in the other versions.
 int gameGetRankTeam(int id);
 ```
 
-Gets the rank of a team in the sorted team list.
+Gets the place of a team in the current team ranking.
+
+Behavior:
+
+- Searches gameranksteam. No side effects.
 
 Parameters:
 
-- `id`: Team id.
+- `id`: Team number.
 
-Returns: Zero based rank, or 0 when the team is not ranked.
+Returns: Zero based place, or 0 when the team is not ranked, which matches first place.
 
 ### gameGetRankChr
 
@@ -284,13 +380,17 @@ Returns: Zero based rank, or 0 when the team is not ranked.
 int gameGetRankChr(int id);
 ```
 
-Gets the rank of a character in the sorted character list.
+Gets the place of a character in the current character ranking.
+
+Behavior:
+
+- Searches gamerankschr. No side effects.
 
 Parameters:
 
-- `id`: Character id.
+- `id`: Character index.
 
-Returns: Zero based rank, or 0 when the character is not ranked.
+Returns: Zero based place, or 0 when the character is not ranked, which matches first place.
 
 ### gameLevelTick
 
@@ -298,7 +398,11 @@ Returns: Zero based rank, or 0 when the character is not ranked.
 void gameLevelTick(void);
 ```
 
-Per frame update of a running level that advances the frame count and ranks and runs the mode tick.
+Advances one frame of play: clock, rankings, limits and the mode rules.
+
+Behavior:
+
+- Adds updateframesi to gameframe, rebuilds both rankings, runs a challenge, warns and ends on the time limit and calls the tick of the game type.
 
 ### gameDeferedReset
 
@@ -306,13 +410,17 @@ Per frame update of a running level that advances the frame count and ranks and 
 void gameDeferedReset(GameGameParms *parms);
 ```
 
-Stores new game parameters and begins leaving the level so the next reset uses them.
+Queues the parameters of the next game and starts leaving the current level.
+
+Behavior:
+
+- Copies them to deferedgameparms, then stops the music, sets gamestate to 6 and arms a 5 frame end countdown.
 
 Parameters:
 
 - `parms`: Parameters of the next game.
 
-Note: Level 104 skips the music fade and ends at once.
+Note: Going to or from level 104 ends the level at once.
 
 ### gameRestart
 
@@ -320,7 +428,11 @@ Note: Level 104 skips the music fade and ends at once.
 void gameRestart(void);
 ```
 
-Prepares the game state at the start of a level run.
+Resets the run state at the start of a level.
+
+Behavior:
+
+- Sets gamestate to 2, zeroes the frame count, unpauses, clears the flag bits above the low 20, and rebuilds the active teams and the total of the bot values.
 
 ### gameReset
 
@@ -328,7 +440,11 @@ Prepares the game state at the start of a level run.
 void gameReset(void);
 ```
 
-Loads the game parameters for the next level from the deferred setup, or from a demo.
+Loads the game parameters for the level about to start.
+
+Behavior:
+
+- Takes them from a demo file or from the queued ones, forces one player on menu levels, sets the level and player counts and limit flags, then resets cheats and run state.
 
 ### gameResetAfter
 
@@ -336,7 +452,11 @@ Loads the game parameters for the next level from the deferred setup, or from a 
 void gameResetAfter(void);
 ```
 
-Finishes the setup after the level is loaded and starts the mode specific state.
+Finishes game setup once the level is loaded.
+
+Behavior:
+
+- Sets gamestate to 1 on levels 6 and 101 through 105, else 3, and sets up bag tag, escort, knockout or challenge state.
 
 ### gameTick
 
@@ -344,7 +464,11 @@ Finishes the setup after the level is loaded and starts the mode specific state.
 void gameTick(void);
 ```
 
-Per frame state machine of the game, which runs the level and the end of level screens.
+Runs the per frame game state machine.
+
+Behavior:
+
+- Plays the level, queues the next menu level after leaving, and while ending clears pad input and counts down to the level end once the music stops. Any of buttons 0x9f0 leaves level 105.
 
 ### gameEnd
 
@@ -352,7 +476,11 @@ Per frame state machine of the game, which runs the level and the end of level s
 void gameEnd(void);
 ```
 
-Leaves the game and ends the level.
+Shuts the level down.
+
+Behavior:
+
+- Sets gamestate to 2 and calls lvEnd.
 
 ---
 

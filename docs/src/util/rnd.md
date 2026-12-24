@@ -18,9 +18,13 @@ None.
 unsigned int newrnd2(void);
 ```
 
-Advances the 64 bit generator and returns the next value. Uses inline assembly for the multiply.
+Steps the 64 bit random generator and returns the new value.
 
-Returns: The next random value.
+Behavior:
+
+- Updates newrndseedval with a shift and xor step, written in inline assembly, without counting the call.
+
+Returns: The low 32 bits of the new state.
 
 ### newrnd
 
@@ -28,9 +32,13 @@ Returns: The next random value.
 unsigned int newrnd(void);
 ```
 
-Gets the next random number and counts the call.
+Draws the next random number and counts the draw.
 
-Returns: The next random value.
+Behavior:
+
+- Adds 1 to rndcount and calls newrnd2.
+
+Returns: A 32 bit value.
 
 ### newrndseed
 
@@ -38,7 +46,11 @@ Returns: The next random value.
 void newrndseed(unsigned int seed);
 ```
 
-Seeds the random generator and resets the call count.
+Seeds the random generator.
+
+Behavior:
+
+- Zeroes rndcount and sets the state to seed + 1.
 
 Parameters:
 

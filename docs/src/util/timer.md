@@ -18,7 +18,11 @@ None.
 void timeMake(void);
 ```
 
-Starts the hardware timer 0 and clears its count.
+Starts the hardware timer the game measures time with.
+
+Behavior:
+
+- Sets EE timer 1 to count horizontal blanks and clears its count.
 
 ### timeTickRetrace
 
@@ -26,7 +30,11 @@ Starts the hardware timer 0 and clears its count.
 void timeTickRetrace(void);
 ```
 
-Counts one vertical retrace and updates the frame number.
+Counts one vertical retrace.
+
+Behavior:
+
+- Adds 1 to framenum. Each time framenum reaches a multiple of 128 it restarts EE timer 1 from 0, so timeGet wraps with that period.
 
 ### timeGet
 
@@ -34,9 +42,13 @@ Counts one vertical retrace and updates the frame number.
 float timeGet(void);
 ```
 
-Reads the elapsed time from the hardware timer.
+Reads the time since the last timer restart, in frames.
 
-Returns: The time.
+Behavior:
+
+- Writes the timer 1 mode and reads its count of horizontal blanks.
+
+Returns: The count divided by the scan lines of one frame: 262.5, or 312.5 in eu.
 
 ### timeTickStart
 
@@ -44,7 +56,13 @@ Returns: The time.
 void timeTickStart(void);
 ```
 
-Starts the timing of a game tick and computes how many frames passed.
+Starts a game tick by working out how many frames have passed.
+
+Behavior:
+
+- Saves the last tick's start and end times, then sets tickframesi and tickframesf to the elapsed frames held to 1 through 5, adds them to tickframenum and sets updateframesi and updateframesf, which are 0 while paused. The first tick after an unpause counts as 1 frame.
+
+Note: In an iLink game updateframesi is passed to ilinkSetFramesi and then forced to 1.
 
 ### timePause
 
@@ -54,9 +72,13 @@ void timePause(int p);
 
 Pauses or resumes the game clock.
 
+Behavior:
+
+- A nonzero p sets gamepaused to 1 when it is 0. A zero p on a paused clock sets it to -1, which makes the next timeTickStart count one frame and clear it.
+
 Parameters:
 
-- `p`: Nonzero to pause.
+- `p`: Nonzero to pause, 0 to resume.
 
 ### timeGetPause
 
@@ -66,7 +88,11 @@ int timeGetPause(void);
 
 Tells whether the game clock is paused.
 
-Returns: Nonzero when paused.
+Behavior:
+
+- Reads gamepaused. No side effects.
+
+Returns: 1 when paused, including the pending resume tick, else 0.
 
 ### timeTickEnd
 
@@ -74,7 +100,11 @@ Returns: Nonzero when paused.
 void timeTickEnd(void);
 ```
 
-Records the time the tick ended.
+Records when the work of the tick ended.
+
+Behavior:
+
+- Stores timeGet() in cpuendtime.
 
 ### gameAssertFail
 
@@ -82,7 +112,11 @@ Records the time the tick ended.
 void gameAssertFail(void);
 ```
 
-Handler for a failed assertion. Does nothing in this build.
+Stands as the handler for a failed assertion.
+
+Behavior:
+
+- Does nothing.
 
 ---
 

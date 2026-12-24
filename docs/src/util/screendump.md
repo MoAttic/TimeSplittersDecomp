@@ -18,7 +18,11 @@ None.
 void screenDumpGetFrame1(void);
 ```
 
-Grabs the first frame for a screen dump. Does nothing.
+Holds the place of the first frame grab of a screen dump.
+
+Behavior:
+
+- Does nothing.
 
 ### screenDumpGetFrame2
 
@@ -26,7 +30,11 @@ Grabs the first frame for a screen dump. Does nothing.
 void screenDumpGetFrame2(void);
 ```
 
-Grabs the second frame for a screen dump. Does nothing.
+Holds the place of the second frame grab of a screen dump.
+
+Behavior:
+
+- Does nothing.
 
 ### screenDumpSave
 
@@ -34,7 +42,11 @@ Grabs the second frame for a screen dump. Does nothing.
 void screenDumpSave(void);
 ```
 
-Saves a screen dump. Does nothing.
+Holds the place of saving a screen dump.
+
+Behavior:
+
+- Does nothing.
 
 ### zbDump
 
@@ -42,7 +54,11 @@ Saves a screen dump. Does nothing.
 void zbDump(void);
 ```
 
-Dumps the depth buffer. Does nothing.
+Holds the place of a depth buffer dump.
+
+Behavior:
+
+- Does nothing.
 
 ---
 

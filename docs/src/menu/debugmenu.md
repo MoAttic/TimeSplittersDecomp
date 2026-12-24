@@ -18,7 +18,11 @@ None.
 void startmoveview(void);
 ```
 
-Debug menu action that switches the camera to free move view.
+Debug menu action that selects the free move camera.
+
+Behavior:
+
+- Calls camSetMode(3).
 
 ### getmoveview
 
@@ -26,9 +30,13 @@ Debug menu action that switches the camera to free move view.
 char *getmoveview(void);
 ```
 
-Debug menu label for the free move view item.
+Gets the debug menu value text of the free move view item.
 
-Returns: On text when the camera is in move view, else off text.
+Behavior:
+
+- Tests whether the camera mode is 3. No side effects.
+
+Returns: ontext when it is, else offtext.
 
 ### startgameview
 
@@ -36,7 +44,11 @@ Returns: On text when the camera is in move view, else off text.
 void startgameview(void);
 ```
 
-Debug menu action that switches the camera back to the normal game view.
+Debug menu action that selects the normal game camera.
+
+Behavior:
+
+- Calls camSetMode(0).
 
 ### getgameview
 
@@ -44,9 +56,13 @@ Debug menu action that switches the camera back to the normal game view.
 char *getgameview(void);
 ```
 
-Debug menu label for the game view item.
+Gets the debug menu value text of the normal game view item.
 
-Returns: On text when the camera is in game view, else off text.
+Behavior:
+
+- Tests whether the camera mode is 0. No side effects.
+
+Returns: ontext when it is, else offtext.
 
 ### startthirdpersonview
 
@@ -54,7 +70,11 @@ Returns: On text when the camera is in game view, else off text.
 void startthirdpersonview(void);
 ```
 
-Debug menu action that switches the camera to third person view.
+Debug menu action that selects the third person camera.
+
+Behavior:
+
+- Calls camSetMode(1).
 
 ### getthirdpersonview
 
@@ -62,11 +82,15 @@ Debug menu action that switches the camera to third person view.
 char *getthirdpersonview(void);
 ```
 
-Debug menu label for the third person view item.
+Original bug: The action selects camera mode 1 but this tests mode 2, so the item can read off after it is chosen.
 
-Returns: On text when the camera is in third person mode, else off text.
+Gets the debug menu value text of the third person view item.
 
-Note: The action selects camera mode 1 while this label tests mode 2, so the label can stay off after the action.
+Behavior:
+
+- Tests whether the camera mode is 2. No side effects.
+
+Returns: ontext when it is, else offtext.
 
 ### cyclepropview
 
@@ -74,7 +98,11 @@ Note: The action selects camera mode 1 while this label tests mode 2, so the lab
 void cyclepropview(void);
 ```
 
-Debug menu action that steps the camera through viewing the selected prop, then its matrix, then the normal view.
+Debug menu action that switches between viewing the target prop and its matrix.
+
+Behavior:
+
+- Copies the view target to the viewed prop, then selects camera mode 9 from mode 4 or 5, and mode 4 from any other.
 
 ### getpropview
 
@@ -82,9 +110,13 @@ Debug menu action that steps the camera through viewing the selected prop, then 
 char *getpropview(void);
 ```
 
-Debug menu label for the prop view item.
+Gets the debug menu value text of the prop view item.
 
-Returns: Text naming the current prop view mode, or off text when no prop is viewed.
+Behavior:
+
+- Copies the name of the camera mode into a static buffer.
+
+Returns: offtext with no viewed prop, else "ViewProp" for modes 4 and 5, "Matrix" for mode 9 or "???".
 
 ### toggledisplaypos
 
@@ -92,7 +124,11 @@ Returns: Text naming the current prop view mode, or off text when no prop is vie
 void toggledisplaypos(void);
 ```
 
-Debug menu action that toggles the on screen position readout.
+Debug menu action that toggles the position readout.
+
+Behavior:
+
+- Flips the displaypos flag between 0 and 1.
 
 ### getdisplaypos
 
@@ -100,9 +136,13 @@ Debug menu action that toggles the on screen position readout.
 char *getdisplaypos(void);
 ```
 
-Debug menu label for the position readout.
+Gets the debug menu value text for the position readout.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the displaypos flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### exitlevel
 
@@ -110,9 +150,13 @@ Returns: On text or off text.
 void exitlevel(void);
 ```
 
-Debug menu action that leaves the level through a deferred reset.
+Original bug: Only the level of the parameter block is set, so every other field is stale stack data.
 
-Note: Targets mode 101 in game 1 and mode 102 otherwise.
+Debug menu action that leaves the current level.
+
+Behavior:
+
+- Calls gameDeferedReset for level 101 when lvgamenum is 1, else 102.
 
 ### toggleinvincible
 
@@ -120,7 +164,11 @@ Note: Targets mode 101 in game 1 and mode 102 otherwise.
 void toggleinvincible(void);
 ```
 
-Debug menu action that toggles invincibility and plays a confirmation sound.
+Debug menu action that toggles invincibility.
+
+Behavior:
+
+- Flips invincible and plays sound 150 when it turns on, 151 when off.
 
 ### getinvincible
 
@@ -128,9 +176,13 @@ Debug menu action that toggles invincibility and plays a confirmation sound.
 char *getinvincible(void);
 ```
 
-Debug menu label for invincibility.
+Gets the debug menu value text for invincibility.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the invincible flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### toggleinvisible
 
@@ -138,7 +190,11 @@ Returns: On text or off text.
 void toggleinvisible(void);
 ```
 
-Debug menu action that toggles invisibility to enemies.
+Debug menu action that toggles invisibility.
+
+Behavior:
+
+- Flips the invisible flag between 0 and 1.
 
 ### getinvisible
 
@@ -146,9 +202,13 @@ Debug menu action that toggles invisibility to enemies.
 char *getinvisible(void);
 ```
 
-Debug menu label for invisibility.
+Gets the debug menu value text for invisibility.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the invisible flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### togglecollisions
 
@@ -156,7 +216,11 @@ Returns: On text or off text.
 void togglecollisions(void);
 ```
 
-Debug menu action that toggles collision checks.
+Debug menu action that toggles collisions.
+
+Behavior:
+
+- Flips the collisions flag between 0 and 1.
 
 ### getcollisions
 
@@ -164,9 +228,13 @@ Debug menu action that toggles collision checks.
 char *getcollisions(void);
 ```
 
-Debug menu label for collisions.
+Gets the debug menu value text for collisions.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the collisions flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### notdone
 
@@ -174,7 +242,11 @@ Returns: On text or off text.
 void notdone(void);
 ```
 
-Placeholder action of debug menu items that were never written.
+Serves as the action of debug menu items that have none.
+
+Behavior:
+
+- Does nothing.
 
 ### toggledisplayspeed
 
@@ -184,13 +256,21 @@ void toggledisplayspeed(void);
 
 Debug menu action that toggles the speed readout.
 
+Behavior:
+
+- Flips the displayspeed flag between 0 and 1.
+
 ### toggledisplayperfstats
 
 ```c
 void toggledisplayperfstats(void);
 ```
 
-Debug menu action that toggles the performance statistics readout.
+Debug menu action that toggles the performance readout.
+
+Behavior:
+
+- Flips the displayperfstats flag between 0 and 1.
 
 ### toggledisplayrooms
 
@@ -198,7 +278,11 @@ Debug menu action that toggles the performance statistics readout.
 void toggledisplayrooms(void);
 ```
 
-Debug menu action that toggles the room readout.
+Debug menu action that toggles the drawn room readout.
+
+Behavior:
+
+- Flips the displayrooms flag between 0 and 1.
 
 ### getdisplayspeed
 
@@ -206,9 +290,13 @@ Debug menu action that toggles the room readout.
 char *getdisplayspeed(void);
 ```
 
-Debug menu label for the speed readout.
+Gets the debug menu value text for the speed readout.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the displayspeed flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### getdisplayperfstats
 
@@ -216,9 +304,13 @@ Returns: On text or off text.
 char *getdisplayperfstats(void);
 ```
 
-Debug menu label for the performance statistics readout.
+Gets the debug menu value text for the performance readout.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the displayperfstats flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### getdisplayrooms
 
@@ -226,9 +318,13 @@ Returns: On text or off text.
 char *getdisplayrooms(void);
 ```
 
-Debug menu label for the room readout.
+Gets the debug menu value text for the drawn room readout.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the displayrooms flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### toggleviewportals
 
@@ -236,7 +332,11 @@ Returns: On text or off text.
 void toggleviewportals(void);
 ```
 
-Debug menu action that toggles drawing of portals.
+Debug menu action that toggles portal viewing.
+
+Behavior:
+
+- Flips the viewportals flag between 0 and 1.
 
 ### getviewportals
 
@@ -244,9 +344,13 @@ Debug menu action that toggles drawing of portals.
 char *getviewportals(void);
 ```
 
-Debug menu label for portal drawing.
+Gets the debug menu value text for portal viewing.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the viewportals flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### toggleviewportalrects
 
@@ -254,7 +358,11 @@ Returns: On text or off text.
 void toggleviewportalrects(void);
 ```
 
-Debug menu action that toggles drawing of portal rectangles.
+Debug menu action that toggles portal rectangle viewing.
+
+Behavior:
+
+- Flips the viewportalrects flag between 0 and 1.
 
 ### getviewportalrects
 
@@ -262,9 +370,13 @@ Debug menu action that toggles drawing of portal rectangles.
 char *getviewportalrects(void);
 ```
 
-Debug menu label for portal rectangle drawing.
+Gets the debug menu value text for portal rectangle viewing.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the viewportalrects flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### toggleviewfloors
 
@@ -272,7 +384,11 @@ Returns: On text or off text.
 void toggleviewfloors(void);
 ```
 
-Debug menu action that toggles drawing of floors.
+Debug menu action that toggles floor viewing.
+
+Behavior:
+
+- Flips the viewfloors flag between 0 and 1.
 
 ### getviewfloors
 
@@ -280,9 +396,13 @@ Debug menu action that toggles drawing of floors.
 char *getviewfloors(void);
 ```
 
-Debug menu label for floor drawing.
+Gets the debug menu value text for floor viewing.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the viewfloors flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### toggleviewwalls
 
@@ -290,7 +410,11 @@ Returns: On text or off text.
 void toggleviewwalls(void);
 ```
 
-Debug menu action that toggles drawing of walls.
+Debug menu action that toggles wall viewing.
+
+Behavior:
+
+- Flips the viewwalls flag between 0 and 1.
 
 ### getviewwalls
 
@@ -298,9 +422,13 @@ Debug menu action that toggles drawing of walls.
 char *getviewwalls(void);
 ```
 
-Debug menu label for wall drawing.
+Gets the debug menu value text for wall viewing.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the viewwalls flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### toggleviewvolumes
 
@@ -308,7 +436,11 @@ Returns: On text or off text.
 void toggleviewvolumes(void);
 ```
 
-Debug menu action that toggles drawing of volumes.
+Debug menu action that toggles volume viewing.
+
+Behavior:
+
+- Flips the viewvolumes flag between 0 and 1.
 
 ### getviewvolumes
 
@@ -316,9 +448,13 @@ Debug menu action that toggles drawing of volumes.
 char *getviewvolumes(void);
 ```
 
-Debug menu label for volume drawing.
+Gets the debug menu value text for volume viewing.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the viewvolumes flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### toggleviewguns
 
@@ -326,7 +462,11 @@ Returns: On text or off text.
 void toggleviewguns(void);
 ```
 
-Debug menu action that toggles drawing of the player gun.
+Debug menu action that toggles gun viewing.
+
+Behavior:
+
+- Flips the viewguns flag between 0 and 1.
 
 ### getviewguns
 
@@ -334,9 +474,13 @@ Debug menu action that toggles drawing of the player gun.
 char *getviewguns(void);
 ```
 
-Debug menu label for gun drawing.
+Gets the debug menu value text for gun viewing.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the viewguns flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### toggleviewbg
 
@@ -344,7 +488,11 @@ Returns: On text or off text.
 void toggleviewbg(void);
 ```
 
-Debug menu action that toggles drawing of the background.
+Debug menu action that toggles background viewing.
+
+Behavior:
+
+- Flips the viewbg flag between 0 and 1.
 
 ### getviewbg
 
@@ -352,9 +500,13 @@ Debug menu action that toggles drawing of the background.
 char *getviewbg(void);
 ```
 
-Debug menu label for background drawing.
+Gets the debug menu value text for background viewing.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the viewbg flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### togglepadlinkedit
 
@@ -362,7 +514,11 @@ Returns: On text or off text.
 void togglepadlinkedit(void);
 ```
 
-Debug menu action that toggles the pad and link editor and turns the prop editor off.
+Debug menu action that toggles the pad and link editor.
+
+Behavior:
+
+- Turns propedit off and flips padlinkedit.
 
 ### getpadlinkedit
 
@@ -370,9 +526,13 @@ Debug menu action that toggles the pad and link editor and turns the prop editor
 char *getpadlinkedit(void);
 ```
 
-Debug menu label for the pad and link editor.
+Gets the debug menu value text for the pad and link editor.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the padlinkedit flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### togglepropedit
 
@@ -380,7 +540,11 @@ Returns: On text or off text.
 void togglepropedit(void);
 ```
 
-Debug menu action that toggles the prop editor and turns the pad and link editor off.
+Debug menu action that toggles the prop editor.
+
+Behavior:
+
+- Turns padlinkedit off and flips propedit.
 
 ### getpropedit
 
@@ -388,9 +552,13 @@ Debug menu action that toggles the prop editor and turns the pad and link editor
 char *getpropedit(void);
 ```
 
-Debug menu label for the prop editor.
+Gets the debug menu value text for the prop editor.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the propedit flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### getturtlecpu
 
@@ -398,9 +566,13 @@ Returns: On text or off text.
 char *getturtlecpu(void);
 ```
 
-Debug menu label for the CPU profiling hook.
+Gets the debug menu value text for the Turtle CPU option.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the turtlecpu flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### getturtlegs
 
@@ -408,9 +580,13 @@ Returns: On text or off text.
 char *getturtlegs(void);
 ```
 
-Debug menu label for the GS profiling hook.
+Gets the debug menu value text for the Turtle GS option.
 
-Returns: On text or off text.
+Behavior:
+
+- Reads the turtlegs flag. No side effects.
+
+Returns: ontext when it is set, else offtext.
 
 ### toggleturtlecpu
 
@@ -418,7 +594,11 @@ Returns: On text or off text.
 void toggleturtlecpu(void);
 ```
 
-Debug menu action that toggles the CPU profiling hook.
+Debug menu action that toggles the Turtle CPU option.
+
+Behavior:
+
+- Flips the turtlecpu flag between 0 and 1.
 
 ### toggleturtlegs
 
@@ -426,7 +606,11 @@ Debug menu action that toggles the CPU profiling hook.
 void toggleturtlegs(void);
 ```
 
-Debug menu action that toggles the GS profiling hook.
+Debug menu action that toggles the Turtle GS option.
+
+Behavior:
+
+- Flips the turtlegs flag between 0 and 1.
 
 ### debugmenuSetJoyMode
 
@@ -434,11 +618,15 @@ Debug menu action that toggles the GS profiling hook.
 void debugmenuSetJoyMode(int mode);
 ```
 
-Sets who owns the controller while the debug menu is open.
+Sets who the controller serves while debugging.
+
+Behavior:
+
+- Stores debugmenujoymode.
 
 Parameters:
 
-- `mode`: Joy mode, 1 for the menu and 2 for free move control.
+- `mode`: 0 for the game, 1 for the debug menu, 2 for free move view.
 
 ### debugmenuGetJoyMode
 
@@ -446,9 +634,13 @@ Parameters:
 int debugmenuGetJoyMode(void);
 ```
 
-Gets who owns the controller while the debug menu is open.
+Gets who the controller serves while debugging.
 
-Returns: Current joy mode.
+Behavior:
+
+- Reads debugmenujoymode. No side effects.
+
+Returns: The joy mode set last.
 
 ### displayspeedGfx
 
@@ -456,7 +648,11 @@ Returns: Current joy mode.
 void displayspeedGfx(void);
 ```
 
-Empty stub of the speed readout drawing.
+Holds the place of drawing the speed readout.
+
+Behavior:
+
+- Does nothing.
 
 ### displayperfstatsGfx
 
@@ -464,7 +660,11 @@ Empty stub of the speed readout drawing.
 void displayperfstatsGfx(void);
 ```
 
-Empty stub of the performance statistics drawing.
+Holds the place of drawing the performance readout.
+
+Behavior:
+
+- Does nothing.
 
 ### displayposGfx
 
@@ -472,7 +672,11 @@ Empty stub of the performance statistics drawing.
 void displayposGfx(void);
 ```
 
-Empty stub of the position readout drawing.
+Holds the place of drawing the position readout.
+
+Behavior:
+
+- Does nothing.
 
 ### debugmenuStart
 
@@ -480,7 +684,11 @@ Empty stub of the position readout drawing.
 void debugmenuStart(void);
 ```
 
-Opens the debug menu and gives it the controller.
+Opens the debug menu.
+
+Behavior:
+
+- Sets the joy mode to 1 and calls menuStart on the root debug menu.
 
 ### debugmenuTick
 
@@ -488,7 +696,11 @@ Opens the debug menu and gives it the controller.
 void debugmenuTick(void);
 ```
 
-Runs the ticker of the pending debug message box, if any.
+Runs the ticker of the message box.
+
+Behavior:
+
+- Calls in_message_ticker when a message is shown and it has one.
 
 ### debugmenuGfx
 
@@ -496,7 +708,11 @@ Runs the ticker of the pending debug message box, if any.
 void debugmenuGfx(void);
 ```
 
-Draws the enabled debug readouts and the message box.
+Draws the debug overlays.
+
+Behavior:
+
+- Calls the draw of each enabled readout and draws the message box when one is shown.
 
 ### debugmenuEnd
 
@@ -504,7 +720,11 @@ Draws the enabled debug readouts and the message box.
 void debugmenuEnd(void);
 ```
 
-Leaves the debug menu and picks the joy mode to match the current camera view.
+Hands the controller back when the debug menu closes.
+
+Behavior:
+
+- Sets joy mode 2 in camera mode 3, else 0.
 
 ---
 

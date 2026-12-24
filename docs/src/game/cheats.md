@@ -24,7 +24,11 @@ No docblock yet.
 void cheatsUpdate(void);
 ```
 
-Recomputes which cheats are unlocked.
+Recomputes which cheats the save data has unlocked.
+
+Behavior:
+
+- Rebuilds unlockedcheats, one bit per cheat, with all set when unlock override pcarray[3] is on. On level 102 it also sets allowedcheats to 8199.
 
 ### cheatsChrSelect
 
@@ -32,9 +36,13 @@ Recomputes which cheats are unlocked.
 int cheatsChrSelect(void);
 ```
 
-Gets the constant flag word that enables the character select cheat.
+Gets the mask of cheats that may apply in front end character views.
 
-Returns: The constant 8199.
+Behavior:
+
+- Returns a constant. No side effects.
+
+Returns: 8199, the bits of cheats 0, 1, 2 and 13.
 
 ### cheatsArcade
 
@@ -42,9 +50,13 @@ Returns: The constant 8199.
 int cheatsArcade(void);
 ```
 
-Collects the unlocked cheats that apply to arcade mode.
+Collects the unlocked cheats that work in arcade play.
 
-Returns: Bit mask of arcade cheats.
+Behavior:
+
+- Filters unlockedcheats by mode bit 2. No side effects.
+
+Returns: Bit mask of those cheats.
 
 ### cheatsStory
 
@@ -52,9 +64,13 @@ Returns: Bit mask of arcade cheats.
 int cheatsStory(void);
 ```
 
-Collects the unlocked cheats that apply to story mode.
+Collects the unlocked cheats that work in story mode.
 
-Returns: Bit mask of story cheats.
+Behavior:
+
+- Filters unlockedcheats by mode bit 1. No side effects.
+
+Returns: Bit mask of those cheats.
 
 ### cheatsMake
 
@@ -62,7 +78,11 @@ Returns: Bit mask of story cheats.
 void cheatsMake(void);
 ```
 
-Clears the selected and allowed cheats at boot.
+Sets up the cheat state at boot.
+
+Behavior:
+
+- Zeroes selectedcheats and allowedcheats.
 
 ### cheatsReset
 
@@ -70,9 +90,11 @@ Clears the selected and allowed cheats at boot.
 void cheatsReset(void);
 ```
 
-Sets the allowed cheats for the level being started from the game mode.
+Sets the cheats allowed in the level being started.
 
-Note: Cheats are off for the game flags 0x2020.
+Behavior:
+
+- Allows none in a demo or challenge (flags 0x2020), else the story mask for game type 7 and the arcade mask for any other.
 
 ---
 

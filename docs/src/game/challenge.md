@@ -26,11 +26,15 @@ ChallengeDef *challengeGetSetupNum(int idx);
 
 Gets the definition of a challenge by number.
 
+Behavior:
+
+- Indexes challengedefs. No side effects.
+
 Parameters:
 
-- `idx`: Challenge number.
+- `idx`: Challenge number, 0 through 26. It is not checked.
 
-Returns: Challenge definition.
+Returns: Its definition.
 
 ### challengeGetSetup
 
@@ -38,9 +42,13 @@ Returns: Challenge definition.
 ChallengeDef *challengeGetSetup(void);
 ```
 
-Gets the definition of the challenge being played.
+Gets the definition of the challenge selected in the game parameters.
 
-Returns: Challenge definition of the current game setup.
+Behavior:
+
+- Indexes challengedefs with curgameparms.challengenum. No side effects.
+
+Returns: The definition of that challenge.
 
 ### challengeGetScore
 
@@ -50,7 +58,11 @@ int challengeGetScore(void);
 
 Gets the score of the current challenge run.
 
-Returns: Current challenge score.
+Behavior:
+
+- Reads challengescore. No side effects.
+
+Returns: The raw score.
 
 ### challengeIsBestScore
 
@@ -58,11 +70,13 @@ Returns: Current challenge score.
 int challengeIsBestScore(void);
 ```
 
-Tells whether the score of this run beats the saved record of the first player.
+Tells whether this run beats the first player's saved record for the challenge.
 
-Returns: 1 when it is a new best, else 0.
+Behavior:
 
-Note: How the scores compare depends on the challenge, since some count down and some count up.
+- Only a completed run can count. A challenge never played counts as beaten, and else the compare type of the score condition decides whether lower, equal or higher wins.
+
+Returns: 1 for a new best, else 0.
 
 ### challengeFormatScore
 
@@ -70,16 +84,20 @@ Note: How the scores compare depends on the challenge, since some count down and
 char *challengeFormatScore(int idx, int score);
 ```
 
-Formats a challenge score as text according to the score type of the challenge.
+Pointer hazard: The challenge MUST have a score condition, or a null pointer is read.
+
+Formats a raw challenge score as text for display.
+
+Behavior:
+
+- The score type of the challenge picks a time, a kill count, a health percentage from a 16.16 value, a whole number from a 16.16 value, or a plain number.
 
 Parameters:
 
-- `idx`: Challenge number.
-- `score`: Raw score value.
+- `idx`: Challenge number, 0 through 26.
+- `score`: Raw score in the units of that challenge.
 
-Returns: Text in the shared format buffer.
-
-Note: The score type decides between a time, a count and a plain number.
+Returns: Text in a shared format buffer, valid until the next formatting call.
 
 ### challengeGetScoreCondition
 
@@ -87,13 +105,17 @@ Note: The score type decides between a time, a count and a plain number.
 ChallengeCondition *challengeGetScoreCondition(int idx);
 ```
 
-Finds the condition of a challenge that defines its score.
+Finds the condition of a challenge whose value is its score.
+
+Behavior:
+
+- Returns the first condition with flag bit 8 set. No side effects.
 
 Parameters:
 
-- `idx`: Challenge number.
+- `idx`: Challenge number, 0 through 26.
 
-Returns: The condition with the score flag, or null when none is flagged.
+Returns: The condition, or null when none is flagged.
 
 ### challengeRestart
 
@@ -103,15 +125,23 @@ void challengeRestart(void);
 
 Clears the challenge score at the start of a run.
 
+Behavior:
+
+- Zeroes challengescore.
+
 ### getChallengeTimeLeft
 
 ```c
 int getChallengeTimeLeft(void);
 ```
 
-Gets the frames left before the time limit of the current challenge.
+Gets the frames left before the time condition of the current challenge.
 
-Returns: Frames remaining, or 0 when the challenge has no time limit.
+Behavior:
+
+- Uses the first condition of type 0 and subtracts gameframe from its time. No side effects.
+
+Returns: The frames left, negative once past the limit, or 0 when the challenge has no time condition.
 
 ### challengeGetDisplayScore
 
@@ -119,12 +149,16 @@ Returns: Frames remaining, or 0 when the challenge has no time limit.
 void challengeGetDisplayScore(const char **label, char **value);
 ```
 
-Chooses the label and value text shown for the current challenge score.
+Picks the progress label and value text of the current challenge.
+
+Behavior:
+
+- Always writes label. Challenges 0, 1 and 8 show stat 23 of player 0 against the stat target, 9 through 11 the glass left, 15 the barrels left and 17 the team score of character 1.
 
 Parameters:
 
-- `label`: Receives the label text, or null when none is shown.
-- `value`: Receives the formatted value text.
+- `label`: Receives the label, or null for any other challenge.
+- `value`: Receives text in a shared buffer. It is left as it was when there is nothing to show.
 
 ### challengeGetDisplayFailed
 
@@ -132,13 +166,17 @@ Parameters:
 void challengeGetDisplayFailed(const char **outLabel, char **value, const char **message);
 ```
 
-Chooses the label, value and message shown when the challenge is failed.
+Picks the text shown when the current challenge is failed.
+
+Behavior:
+
+- Clears all three outputs. In an escort game it only reports a dead escort. Else it gives a king death or rule message for challenges 12 through 14, or a score label and value.
 
 Parameters:
 
-- `outLabel`: Receives the label text.
-- `value`: Receives the value text.
-- `message`: Receives the failure message.
+- `outLabel`: Receives the value label, or null.
+- `value`: Receives the value text in a shared buffer, or null.
+- `message`: Receives the failure message, or null.
 
 ### displayChallengeDebug
 
@@ -146,7 +184,11 @@ Parameters:
 void displayChallengeDebug(void);
 ```
 
-Debug hook that refreshes the time left of the current challenge.
+Holds the remains of a challenge debug display.
+
+Behavior:
+
+- Reads the current challenge, its time left and for challenges 12 through 14 its character list, and changes nothing.
 
 ### challengeMessagesTick
 
@@ -154,9 +196,11 @@ Debug hook that refreshes the time left of the current challenge.
 void challengeMessagesTick(void);
 ```
 
-Shows the time warning and other timed messages of a challenge.
+Warns the first player once when a losing time limit is near.
 
-Note: The warning frame count is 500 in eu and 600 in the other versions.
+Behavior:
+
+- When a type 0 condition with flag bit 1 has under 600 frames left, 500 in eu, shows the hurry message, plays sound 200 and sets bit 2 of curgameparms.challengeflags.
 
 ### challengeTick
 
@@ -164,7 +208,13 @@ Note: The warning frame count is 500 in eu and 600 in the other versions.
 void challengeTick(void);
 ```
 
-Checks the conditions of the current challenge each frame and completes or fails it.
+Judges the conditions of the current challenge and ends the level on a win or a loss.
+
+Behavior:
+
+- Compares each condition value with its target, records the flagged one as the score, sets completed bit 0x10000000 or failed bit 0x20000000 and calls gameLevelCompleted, then runs challengeMessagesTick.
+
+Note: A met condition with flag bit 1 fails the run at once. Flag bit 2 marks a condition a win requires, and bit 4 one that ends the run.
 
 ---
 
