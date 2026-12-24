@@ -138,7 +138,9 @@ void emPrintStats(void) {
     }
     for (i = thistexbuf->count - 1; i >= 0; i--) {
     }
-}/**
+}
+
+/**
  * Allocates GS memory for a texture level or palette in the current buffer.
  *
  * @behavior Marks page slots used. A palette shares a palette page holding up to 8; pixel data
@@ -237,7 +239,9 @@ int emGetNextPos(int *tex, int palette, int unused) {
         }
         return 0;
     }
-}/**
+}
+
+/**
  * Gets the GS buffer width for a texture level.
  *
  * @behavior Divides a stride above 64 pixels by 64, else picks a minimum width.
