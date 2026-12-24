@@ -56,9 +56,6 @@ struct gs_params;
 #ifdef OBJECT_0
 #include "sce_gs.h"
 #endif
-#ifdef OBJECT_0
-extern struct gs_params params __asm__("gp.6");
-#endif
 #ifdef OBJECT_1
 extern quadword init_vif_regs[2];
 #endif

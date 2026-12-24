@@ -270,7 +270,6 @@ extern u8 needOpponents[];
 extern u8 needPlayers[];
 extern u8 needStarts[];
 extern u8 needTeamMates[];
-extern char noFavourite[];
 extern char noScore[];
 extern PageDef40 nplayers_page;
 extern char optionsEdit[];

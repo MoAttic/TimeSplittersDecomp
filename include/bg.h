@@ -89,7 +89,5 @@ extern GWord startucode[6][8];
 extern GWord ucode_loadrgba[6];
 extern GWord ucode_loadxyzw[6];
 extern GWord ucode_loadst[6];
-extern GWord vif_load_mmtx[4];
-extern GWord vif_entry_loadm[4];
 
 #endif

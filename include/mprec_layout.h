@@ -41,6 +41,5 @@ struct MprecReent {
 
 struct MprecReent;
 extern const double __mprec_tens[];
-extern const int p05[];
 
 #endif

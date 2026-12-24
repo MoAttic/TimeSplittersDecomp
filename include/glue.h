@@ -26,12 +26,7 @@ void print(const char *s);
 void SetVSyncFlag(volatile int *flag, volatile long long *count);
 char *EndOfHeap(void);
 
-extern int errno __attribute__((section(".bss")));
-extern int errno __attribute__((section(".bss")));
-extern int errno __attribute__((section(".bss")));
-extern int errno __attribute__((section(".bss")));
-extern int errno __attribute__((section(".bss")));
-extern int errno __attribute__((section(".bss")));
+/* sbrkr.c defines errno in .sbss. The readers load it by its full address, so the declaration names .bss. */
 extern int errno __attribute__((section(".bss")));
 extern int ttyinit __attribute__((section(".data")));
 extern char *heap_ptr __attribute__((section(".data")));

@@ -17,6 +17,5 @@ extern void (*_sce_sdr_spu2IntrHdr)(int, void *) __attribute__((section(".data")
 extern void *_sce_sdr_transIntr0Arg __attribute__((section(".data")));
 extern void *_sce_sdr_transIntr1Arg __attribute__((section(".data")));
 extern void *_sce_sdr_spu2IntrArg __attribute__((section(".data")));
-extern char stack[] __asm__("stack.3");
 
 #endif
