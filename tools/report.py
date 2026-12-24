@@ -1,4 +1,4 @@
-"""Write progress.json, docs/Artifacts/progress-<v>.svg, docs/Artifacts/map-<v>.json and the README progress block.
+"""Write progress.json, report.<v>.json, the progress svg and map json under docs/Artifacts and the README block.
 
     python3 -I tools/report.py ROOT [VERSION ...]
 
@@ -8,7 +8,11 @@ when the build gives its bytes back for that version. Nothing here is guessed.
 
 It also writes build/<v>/functions.tsv, each function as exact, fuzzy or unmatched in the columns cakeunbake
 reads, so `cakeunbake phase` measures Phase 1 and Phase 4 from this build.
+
+report.<v>.json is the objdiff report.proto report of the same walk, one unit per source object. Its matched
+figures count exact bytes and functions, and fuzzy_match_percent counts exact and fuzzy code together.
 """
+import collections
 import json
 import os
 import re
@@ -74,6 +78,91 @@ def row(label, width, exact, total, tail="", reach=None):
         label.ljust(width), bar(exact, reach, total), ep, suffix,
         format(exact, ","), format(total, ","), tail,
     )
+
+
+OBJDIFF_PERCENT = {"exact": 100.0, "fuzzy": 99.99, "unmatched": 0.0}
+
+
+def objdiff_percent(part, total):
+    """objdiff reads an empty measure as complete."""
+    return round(100.0 * part / total, 4) if total else 100.0
+
+
+def objdiff_measures(n):
+    """The counts as report.proto Measures. proto JSON writes its 64 bit integers as strings."""
+    out = {"fuzzy_match_percent": objdiff_percent(n["reach_code"], n["total_code"])}
+    for kind in ("code", "data"):
+        total = n["total_" + kind]
+        for key in ("total", "matched", "complete"):
+            out["%s_%s" % (key, kind)] = str(n["%s_%s" % (key, kind)])
+        for key in ("matched", "complete"):
+            out["%s_%s_percent" % (key, kind)] = objdiff_percent(n["%s_%s" % (key, kind)], total)
+    out["total_functions"] = n["total_functions"]
+    out["matched_functions"] = n["matched_functions"]
+    out["matched_functions_percent"] = objdiff_percent(n["matched_functions"], n["total_functions"])
+    out["total_units"] = n["total_units"]
+    out["complete_units"] = n["complete_units"]
+    return out
+
+
+def objdiff_unit(root, key, pieces, functions, done, fuzzy_data):
+    """The report.proto ReportUnit of one source object and its counts. functions holds (label, address, size,
+    state), where state is exact, fuzzy or unmatched."""
+    path = key[0]
+    code = sum(size for sec, size in pieces if sec in CODE)
+    data = sum(size for sec, size in pieces if sec in DATA)
+    fuzzy = sum(size for _label, _address, size, state in functions if state == "fuzzy")
+    matched_code = code if done else sum(size for _l, _a, size, state in functions if state == "exact")
+    n = collections.Counter(
+        total_code=code, reach_code=matched_code + fuzzy, matched_code=matched_code, total_data=data,
+        matched_data=data if done and not fuzzy_data else 0, total_functions=len(functions),
+        matched_functions=sum(1 for *_, state in functions if state == "exact"), total_units=1)
+    source = "src/" + path if os.path.exists(os.path.join(root, "src", path)) else None
+    complete = source is not None and all(n["matched_" + k] == n["total_" + k]
+                                          for k in ("code", "data", "functions"))
+    if complete:
+        n.update(complete_code=code, complete_data=data, complete_units=1)
+    metadata = {"complete": complete,
+                "progress_categories": ["sdk" if path.startswith(("lib/", "sdk/")) else "game"]}
+    if source:
+        metadata["source_path"] = source
+    items = [{"name": label, "size": str(size), "fuzzy_match_percent": OBJDIFF_PERCENT[state],
+              "metadata": {"virtual_address": str(address)}} for label, address, size, state in functions]
+    return {"name": "%s.%d" % key, "measures": objdiff_measures(n), "functions": items, "metadata": metadata}, n
+
+
+def require_unit_sums(cart, n):
+    """The sums over the units, which must be the figures progress.json holds for the version."""
+    code, data, functions = cart["code"], cart["data"], cart["functions"]
+    summed = (n["total_code"], n["reach_code"], n["matched_code"], n["total_data"], n["matched_data"],
+              n["total_functions"], n["matched_functions"])
+    held = (code["total"], code["matched"], code["exact"], data["total"], data["exact"],
+            functions["total"], functions["exact"])
+    if summed != held:
+        raise SystemExit("report (%s): the units sum to %s and progress.json holds %s" % (cart["version"], summed, held))
+
+
+def objdiff_report(root, units, functions, done_objs, fuzzy_data_objs, cart):
+    """The report.proto Report of one version. functions holds (owner, label, address, size, state)."""
+    spans = collections.OrderedDict()
+    for p, o, sec, a, b in units:
+        spans.setdefault((p, o), []).append((sec, b - a))
+    owned = collections.defaultdict(list)
+    for owner, *function in functions:
+        owned[owner].append(function)
+    total = collections.Counter()
+    categories = {"game": collections.Counter(), "sdk": collections.Counter()}
+    out = []
+    for key, pieces in spans.items():
+        unit, n = objdiff_unit(root, key, pieces, owned[key], key in done_objs, key in fuzzy_data_objs)
+        out.append(unit)
+        total.update(n)
+        categories[unit["metadata"]["progress_categories"][0]].update(n)
+    require_unit_sums(cart, total)
+    names = {"game": "Game", "sdk": "SDK"}
+    return {"version": 2, "measures": objdiff_measures(total), "units": out,
+            "categories": [{"id": i, "name": names[i], "measures": objdiff_measures(n)}
+                           for i, n in categories.items() if n["total_units"]]}
 
 
 def load_fallback(root, version):
@@ -304,9 +393,10 @@ def report_version(root, project, version):
     data_total = sum(b - a for _p, _o, s, a, b in units if s in DATA)
     data_hand = sum(b - a for p, o, s, a, b in units if (p, o) in done_objs and s in DATA)
     # Partial and fallback data remain unmatched. Only split the existing whole-unit credit.
-    fuzzy_data = sum(b - a for p, o, s, a, b in units
-                     if s in DATA and (p, o) in done_objs and not p.endswith(HAND)
-                     and DATA_INCLUDE.search(stub(p, o)))
+    fuzzy_data_objs = {(p, o) for p, o, s, _a, _b in units
+                       if s in DATA and (p, o) in done_objs and not p.endswith(HAND)
+                       and DATA_INCLUDE.search(stub(p, o))}
+    fuzzy_data = sum(b - a for p, o, s, a, b in units if s in DATA and (p, o) in fuzzy_data_objs)
     fuzzy_code = sum(s for _, _, s, label in funcs if label in fuzzy)
     hand_only = [(a, b) for p, _o, sec, a, b in units if p.endswith(HAND) and sec in CODE]
     asm_code = sum(b - a for a, b in hand_only)
@@ -339,6 +429,7 @@ def report_version(root, project, version):
     text = elf.section(".text")
     fns = []
     states = []
+    functions = []
     for n, a, s, label in funcs:
         path, line = None, None
         for p, o, sec, x, y in units:
@@ -350,8 +441,11 @@ def report_version(root, project, version):
                         break
         fns.append([label, a - text.addr + text.offset, s, 100.0 if in_hand(a) else 0.0, path, line])
         state = "fuzzy" if label in fuzzy else "exact" if in_hand(a) else "unmatched"
-        unit = next((p for p, _o, sec, x, y in units if sec in CODE and x <= a < y), "")
-        states.append((label, "0x%08x" % a, str(s), unit, state, "%.1f" % fns[-1][3], path or ""))
+        owner = next(((p, o) for p, o, sec, x, y in units if sec in CODE and x <= a < y), None)
+        if owner is None:
+            raise SystemExit("report (%s): %s lies in no code unit" % (version, label))
+        functions.append((owner, label, a, s, state))
+        states.append((label, "0x%08x" % a, str(s), owner[0], state, "%.1f" % fns[-1][3], path or ""))
     # @PersistentWrite: the build folder holds the measured functions that cakeunbake phase reads
     os.makedirs(os.path.join(root, "build", version), exist_ok=True)
     # @PersistentWrite: functions.tsv is read by cakeunbake phase after this run
@@ -405,6 +499,11 @@ def report_version(root, project, version):
     # @PersistentWrite: the progress svg is committed and read by the readme after a restart
     with open(os.path.join(root, "docs", "Artifacts", "progress-%s.svg" % version), "w") as f:
         f.write("\n".join(out) + "\n")
+
+    # @PersistentWrite: the report json is committed and read by the progress trackers
+    with open(os.path.join(root, "report.%s.json" % version), "w") as f:
+        json.dump(objdiff_report(root, units, functions, done_objs, fuzzy_data_objs, cart), f, indent=2)
+        f.write("\n")
 
     summary = ", ".join((key + " {matched} of {total} (exact {exact}, fuzzy {fuzzy})").format(**cart[key])
                         for key in ("code", "data", "functions"))

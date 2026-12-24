@@ -87,7 +87,7 @@ jobs:
           printf '%s\n' "$out" | grep -q '^ratchet: 0 touched function smells new since '
       - name: Stage objdiff reports
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: mkdir -p .reports/us-2.0 .reports/us-1.1 .reports/eu && cp docs/Artifacts/report-us-2.0.json .reports/us-2.0/report.json && cp docs/Artifacts/report-us-1.1.json .reports/us-1.1/report.json && cp docs/Artifacts/report-eu.json .reports/eu/report.json
+        run: for v in us-2.0 us-1.1 eu; do mkdir -p ".reports/$v" && cp "report.$v.json" ".reports/$v/report.json" || exit 1; done
       - name: Upload us-2.0_report artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4

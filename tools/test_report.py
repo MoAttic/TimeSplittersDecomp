@@ -243,5 +243,92 @@ __asm__(".include \"asm/fn/StatsGet.s\"");
             ))
 
 
+class ObjdiffReport(unittest.TestCase):
+    def test_units_sum_to_totals_and_progress_and_name_real_files(self):
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory(dir=repo) as scratch:
+            root = Path(scratch)
+            v = root / "versions/eu"
+            v.mkdir(parents=True)
+            (root / "src/lib").mkdir(parents=True)
+            (root / "cakeunbake.toml").write_text((repo / "cakeunbake.toml").read_text())
+            (root / "README.md").write_text("<!-- progress -->old<!-- /progress -->")
+            (v / "units.tsv").write_text(
+                UNITS_HEAD +
+                "lib/multi.c\t0\tmulti\t.text\t100\t120\tcode\n"
+                "lib/multi.c\t1\tmulti\t.text\t120\t140\tcode\n"
+                "mixed.c\t0\tmixed\t.text\t140\t160\tcode\n"
+                "hand.S\t0\thand\t.text\t160\t170\tcode\n"
+                "mixed.c\t0\tmixed\t.data\t200\t210\tdata\n"
+                "incl.c\t0\tincl\t.data\t210\t220\tdata\n"
+                "clean.c\t0\tclean\t.data\t220\t240\tdata\n"
+                "dump.c\t0\tdump\t.data\t240\t248\tdata\n"
+            )
+            (v / "symbols.tsv").write_text(
+                SYMBOLS_HEAD +
+                "a\t0x100\t32\tfunc\tlib/multi.c\tglobal\n"
+                "b\t0x120\t32\tfunc\tlib/multi.c\tglobal\n"
+                "c\t0x140\t16\tfunc\tmixed.c\tglobal\n"
+                "d\t0x150\t8\tfunc\tmixed.c\tglobal\n"
+                "e\t0x158\t8\tfunc\tmixed.c\tglobal\n"
+                "h\t0x160\t16\tfunc\thand.S\tglobal\n"
+            )
+            (root / "src/lib/multi.c").write_text(
+                '#ifdef OBJECT_0\nint a(void) { return 1; }\n'
+                '#elif defined(OBJECT_1)\n__asm__(".include \\"asm/fn/b.s\\"");\n#endif\n'
+            )
+            (root / "src/mixed.c").write_text(
+                'int c(void) { return 1; }\nvoid d(void) { __asm__(""); }\n__asm__(".include \\"asm/fn/e.s\\"");\n'
+            )
+            (root / "src/incl.c").write_text('#include "asm/data/incl.c.0/data.s"\n')
+            (root / "src/clean.c").write_text("int value = 1;\n")
+            (root / "src/hand.S").touch()
+            sections = {name: SimpleNamespace(offset=0, size=0) for name in DATA}
+            sections[".text"] = SimpleNamespace(addr=0x100, offset=0x80, size=0x80)
+            sections[".data"] = SimpleNamespace(addr=0x200, offset=0x100, size=0x48)
+            with (patch("report.dump", return_value=root / "src/clean.c"),
+                  patch("report.Elf", reader(program(sections, 0x200))),
+                  patch.object(sys, "argv", ["report", scratch, "eu"]),
+                  patch("sys.stdout", new_callable=io.StringIO)):
+                main()
+            report = json.loads((root / "report.eu.json").read_text())
+            cart, = json.loads((root / "progress.json").read_text())["carts"]
+
+            self.assertEqual(report["version"], 2)
+            units = {u["name"]: u for u in report["units"]}
+            self.assertEqual(list(units), ["lib/multi.c.0", "lib/multi.c.1", "mixed.c.0", "hand.S.0",
+                                           "incl.c.0", "clean.c.0", "dump.c.0"])
+            totals = report["measures"]
+            for key in ("total_code", "matched_code", "total_data", "matched_data", "total_functions",
+                        "matched_functions", "complete_code", "complete_data", "total_units", "complete_units"):
+                self.assertEqual(int(totals[key]), sum(int(u["measures"][key]) for u in units.values()), key)
+                for category in report["categories"]:
+                    self.assertEqual(
+                        int(category["measures"][key]),
+                        sum(int(u["measures"][key]) for u in units.values()
+                            if category["id"] in u["metadata"]["progress_categories"]), key)
+            self.assertEqual(
+                [totals[k] for k in ("total_code", "matched_code", "total_data", "matched_data")],
+                [str(cart["code"]["total"]), str(cart["code"]["exact"]),
+                 str(cart["data"]["total"]), str(cart["data"]["exact"])])
+            self.assertEqual((totals["total_functions"], totals["matched_functions"]),
+                             (cart["functions"]["total"], cart["functions"]["exact"]))
+            self.assertEqual((totals["matched_code"], totals["matched_data"], totals["matched_functions"]),
+                             ("64", "32", 3))
+            self.assertEqual((totals["complete_units"], totals["complete_code"], totals["complete_data"]),
+                             (3, "48", "32"))
+            self.assertEqual(totals["fuzzy_match_percent"], round(100 * cart["code"]["matched"] / 112, 4))
+            self.assertEqual([(f["name"], f["size"], f["fuzzy_match_percent"], f["metadata"]["virtual_address"])
+                              for f in units["mixed.c.0"]["functions"]],
+                             [("c", "16", 100.0, "320"), ("d", "8", 99.99, "336"), ("e", "8", 0.0, "344")])
+            for name, unit in units.items():
+                source = unit["metadata"].get("source_path")
+                if name == "dump.c.0":
+                    self.assertIsNone(source)
+                else:
+                    self.assertTrue((root / source).is_file(), name)
+            self.assertEqual(units["lib/multi.c.1"]["metadata"]["progress_categories"], ["sdk"])
+
+
 if __name__ == "__main__":
     unittest.main()
