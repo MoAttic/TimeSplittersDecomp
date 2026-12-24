@@ -323,5 +323,5 @@ None.
 ## Related
 
 - Uses: [mm_types](mm_types.md)
-- Used By: [mm_dialogs](../src/mapmaker/mm_dialogs.md)
+- Used By: [include/mm_menus](mm_menus.md), [mm_dialogs](../src/mapmaker/mm_dialogs.md)
 - Related Blobs: none

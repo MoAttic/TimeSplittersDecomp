@@ -67,6 +67,7 @@
   - [mm_draw_layout](include/mm_draw_layout.md)
   - [mm_files](include/mm_files.md)
   - [mm_main_layout](include/mm_main_layout.md)
+  - [mm_menus](include/mm_menus.md)
   - [mm_menus_layout](include/mm_menus_layout.md)
   - [mm_objs_layout](include/mm_objs_layout.md)
   - [mm_tiles_layout](include/mm_tiles_layout.md)

@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](mm_main_layout.md) | [Up](../Home.md) | [Next](mm_objs_layout.md)
+[Prev](mm_menus.md) | [Up](../Home.md) | [Next](mm_objs_layout.md)
 
 # mm_menus_layout
 
@@ -251,5 +251,5 @@ None.
 ## Related
 
 - Uses: [credits_layout](credits_layout.md), [game_layout](game_layout.md), [zoombox_layout](zoombox_layout.md)
-- Used By: [mm_objs_layout](mm_objs_layout.md), [mm_menus](../src/mapmaker/mm_menus.md)
+- Used By: [include/mm_menus](mm_menus.md), [mm_objs_layout](mm_objs_layout.md), [src/mapmaker/mm_menus](../src/mapmaker/mm_menus.md)
 - Related Blobs: none

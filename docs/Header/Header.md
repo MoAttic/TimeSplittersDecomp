@@ -605,6 +605,12 @@ Page: [mm_main_layout](../include/mm_main_layout.md)
 - [mm_main_layout struct MapTile](../include/mm_main_layout.md#struct-maptile): 36-byte saved record of one tile, followed by its item records.
 - [mm_main_layout struct MapItem](../include/mm_main_layout.md#struct-mapitem): Saved record of one item on a tile.
 
+## include/mm_menus.h
+
+Page: [include/mm_menus](../include/mm_menus.md)
+
+- [include/mm_menus struct MenuPageDef](../include/mm_menus.md#struct-menupagedef): The static definition of one editor menu page, passed to frontPageSet.
+
 ## include/mm_menus_layout.h
 
 Page: [mm_menus_layout](../include/mm_menus_layout.md)

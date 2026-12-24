@@ -610,6 +610,6 @@ Parameters:
 
 ## Related
 
-- Uses: [mm_files](../../include/mm_files.md), [mm_menus_layout](../../include/mm_menus_layout.md)
+- Uses: [mm_files](../../include/mm_files.md), [include/mm_menus](../../include/mm_menus.md), [mm_menus_layout](../../include/mm_menus_layout.md)
 - Used By: none
 - Related Blobs: none

@@ -1,6 +1,9 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mm_menus.c. */
 #include "../../include/boss.h"
+/* mm_files.h declares the name page as bytes; this file defines it as a page record under the same name. */
+#define mapnameedit_page mapnameedit_page_bytes
 #include "../../include/mm_files.h"
+#undef mapnameedit_page
 #include "../../include/mm_menus_layout.h"
 
 #include "../../include/mm_menus.h"
@@ -36,15 +39,31 @@ void menuitemHighlight(EditorPage *page);
 void guiDrawImage(int img, float x, float y, int col);
 EditorMenuEntry *menuitem(void *m, u16 id);
 MenuBox *isinlist(void *m, u16 id);
-void gvSetValue(GvVal *gv, int val);
+void gvSetValue(MenuValue *gv, int val);
 void mmDrawCursor(void);
 void mmExitMenu(EditorPage *page);
 
 
 
 void frontPageSet(int idx, void *pd);
+/* Other units export many of these names, so the copies of this file are static. Their definitions are with the other
+   data. */
+static MenuPageDef message_page;
+static int (*msgbox_func)(void);
+static int msgbox_colour;
+static char msgbox_msg[1024];
+static unsigned char mfstate;
+static int curmapentry;
+static int numdispfiles;
+static MapFileMenu mapfile_menu;
 
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/data.s\"");
+#ifndef VERSION_US_1_1
+/* The small data of these builds stays in assembly: slotFmt is a .set alias 4 bytes into firstmap's block, which a C
+   definition cannot place, and the program loads its address without the global pointer. */
+__asm__(".set slotFmt, firstmap + 4\n"
+        ".set emptyName, slotFmt + 8\n"
+        ".include \"asm/data/mapmaker/mm_menus.c.0/sdata.s\"");
+#endif
 #ifdef VERSION_US_1_1
 /* front_mpg.c and libpad.c export a sampleMaps and a versionError, so the copies of this file take other names. */
 #define sampleMaps mmSampleMaps
@@ -99,15 +118,6 @@ char mmDeleteText[24] __attribute__((section(".rodata"))) = "%s\n~%s\n%s\n%s ?\n
 char mmVersionText[40] __attribute__((section(".rodata"))) = "DEV.MSG : Map file version outdated\n";
 char mmCrcText[32] __attribute__((section(".rodata"))) = "%s\n~%s\n%s\n%s\n`%s";
 #endif
-__asm__(
-#ifndef VERSION_US_1_1
-    ".set slotFmt, firstmap + 4\n"
-    ".set emptyName, slotFmt + 8\n"
-#endif
-    ".include \"asm/data/mapmaker/mm_menus.c.0/sdata.s\"\n"
-    ".include \"asm/data/mapmaker/mm_menus.c.0/sbss.s\"\n"
-    ".include \"asm/data/mapmaker/mm_menus.c.0/bss.s\""
-);
 
 /**
  * Closes the top menu page and hands control back to whatever lies under it.
@@ -425,13 +435,13 @@ static void menutick(EditorPage *page, void *m) {
     if ((front->flags & 0x30) && (mi->itemflags & 4)) {
         if (!(mi->itemflags & 0x40)) {
             int step = front->joyhold;
-            if (((GvVal *)mi->data)->flags & 2) {
+            if (((MenuValue *)mi->data)->flags & 2) {
                 step *= 655;
             }
             step >>= 5;
             if (step) {
                 soundStart(141, 0);
-                gvSetValue((GvVal *)mi->data, ((GvVal *)mi->data)->step + step);
+                gvSetValue((MenuValue *)mi->data, ((MenuValue *)mi->data)->value + step);
                 return;
             }
         } else {
@@ -510,7 +520,7 @@ static void pagebackgroundGfx(EditorPage *page) {
  * @return tune number
  */
 int mmGetTuneNum(void) {
-    return disptunenums[gv_tune.step];
+    return disptunenums[gv_tune.value];
 }
 
 /**
@@ -625,7 +635,7 @@ void mmStartMessage(unsigned char *msg, int colour, int (*func)(void)) {
     r[2] = r[0] + r[4];
     r[3] = r[1] + r[5];
     zoomboxInit(0, r, 10368);
-    frontPageSet(front->numpages, message_page);
+    frontPageSet(front->numpages, &message_page);
     front->flags |= 2;
     mmcursor = CursorDefault;
     editflags |= 0x4000;
@@ -640,8 +650,8 @@ void settingsPageTick(EditorPage *page) {
         mmExitMenu(page);
         return;
     }
-    menutick(page, settings_menu);
-    page->boxCount = menumake((void *)page->boxes, settings_menu);
+    menutick(page, &settings_menu);
+    page->boxCount = menumake((void *)page->boxes, &settings_menu);
 }
 /**
  * Draws the map description entry page.
@@ -709,8 +719,8 @@ void mapsettingsPageTick(EditorPage *page) {
     if ((joyNewBut(0) & 0x40) && page->cur == 3) {
         mfstate = 0;
     }
-    menutick(page, mapsettings_menu);
-    page->boxCount = menumake((void *)page->boxes, mapsettings_menu);
+    menutick(page, &mapsettings_menu);
+    page->boxCount = menumake((void *)page->boxes, &mapsettings_menu);
 }
 
 
@@ -798,8 +808,8 @@ void testmapPageTick(EditorPage *page) {
             }
         }
     }
-    menutick(page, testmap_menu);
-    page->boxCount = menumake((void *)page->boxes, testmap_menu);
+    menutick(page, &testmap_menu);
+    page->boxCount = menumake((void *)page->boxes, &testmap_menu);
 }
 /**
  * Draws the map name entry page.
@@ -1222,7 +1232,7 @@ void mapfilePageTick(EditorPage *page) {
     case 8:
         newmap = 1;
         stringeditStart(0, entryinfo.name, 31, 1, 264, 0, 0);
-        frontPageSet(front->numpages, mapnameedit_page);
+        frontPageSet(front->numpages, &mapnameedit_page);
         front->flags = (int)front->flags & ~3;
         mfstate = 9;
         return;
@@ -1403,7 +1413,7 @@ u8 mmQuitText[112] __attribute__((section(".rodata"))) = "You have made changes 
  *     the open sound.
  */
 void mmStartMainMenu(void) {
-    frontPageSet(0, mmmain_page);
+    frontPageSet(0, &mmmain_page);
     front->flags = (int)front->flags & ~3;
     editflags |= 8;
     soundStart(140, 0);
@@ -1475,7 +1485,7 @@ void mmUndoMap(void);
  * @param page main menu page
  */
 void mmmainPageTick(EditorPage *page) {
-    EditorMenuEntry *mi = menuitem(mmmain_menu, page->cur);
+    EditorMenuEntry *mi = menuitem(&mmmain_menu, page->cur);
     if (editflags & 0x8000) {
         front->numpages = 0;
         front->flags = 0;
@@ -1529,8 +1539,8 @@ void mmmainPageTick(EditorPage *page) {
             break;
         }
     }
-    menutick(page, mmmain_menu);
-    page->boxCount = menumake((void *)page->boxes, mmmain_menu);
+    menutick(page, &mmmain_menu);
+    page->boxCount = menumake((void *)page->boxes, &mmmain_menu);
 }
 #ifdef VERSION_US_1_1
 /* Item names and messages of the pad item wheel. */
@@ -1688,13 +1698,13 @@ void padactPageTick(EditorPage *page) {
         } else {
             int type = -1;
             switch (page->cur) {
-            case 2: type = gv_padactstart.step; break;
-            case 3: type = gv_padactdrop.step + 5; break;
-            case 4: type = gv_padacthealth.step + 15; break;
+            case 2: type = gv_padactstart.value; break;
+            case 3: type = gv_padactdrop.value + 5; break;
+            case 4: type = gv_padacthealth.value + 15; break;
             case 5: type = 14; break;
             case 6: type = 15; break;
-            case 7: type = gv_padactarmour.step + 17; break;
-            case 8: type = gv_padactgun.step + 8; break;
+            case 7: type = gv_padactarmour.value + 17; break;
+            case 8: type = gv_padactgun.value + 8; break;
             }
             if (type != -1) {
                 int old = -1, counts[10], i;
@@ -1744,3 +1754,293 @@ void padactPageTick(EditorPage *page) {
     }
     page->boxCount += rollmenumake((IBx *)page->boxes + page->boxCount, &padact_menu, page->cur, 0);
 }
+
+#ifdef VERSION_US_1_1
+/* Small data, in the order of the original. */
+char mmArrow[] = "^3";
+char mmValueFormat[] = "%d";
+/* Short names of the menu tables; the longer ones are in .rodata. */
+char alienName[8] = "Alien";
+char gothicName[8] = "Gothic";
+char virtualName[8] = "Virtual";
+char mallName[8] = "Mall";
+char docksName[8] = "Docks";
+char warzoneName[8] = "Warzone";
+char tombName[8] = "Tomb";
+char villageName[8] = "Village";
+char castleName[8] = "Castle";
+char mansionName[8] = "Mansion";
+char chineseName[8] = "Chinese";
+char streetsName[8] = "Streets";
+char defaultName[8] = "Default";
+char backText[8] = "Back";
+char musicText[8] = "Music";
+char mmTestmapHelpText[8] = "^2 Help";
+char backHintText[8] = "^3 Back";
+/** Index of the first file row shown on the load and save page. */
+static int firstmap = 0;
+char mmSavingText[8] = "Saving";
+char loadingText[8] = "Loading";
+char emptyName[8] = "";
+char helpText[8] = "Help";
+/** Vertical scroll left to run on the pad item wheel, in pixels. */
+int rolloffset = 0;
+char greenName[8] = "GREEN";
+char yellowName[8] = "YELLOW";
+char blueName[8] = "BLUE";
+char redName[8] = "RED";
+char allName[8] = "All";
+char hiName[8] = "Hi";
+char lowName[8] = "Low";
+char gunText[8] = "Gun";
+char armorText[8] = "Armor";
+char healthText[8] = "Health";
+char startText[8] = "Start";
+char clearText[] = "Clear";
+/** Item of the pad item wheel that was current before this tick's input. */
+u16 padactcuritem = 2;
+#endif
+
+/* The menu tables label their entries by string table index, or by string address in US 1.1. */
+#ifdef VERSION_US_1_1
+#define TEXT(index, string) string
+#else
+#define TEXT(index, string) ((char *)index)
+#endif
+/* The EU screen is taller, so some rows sit lower. */
+#ifdef VERSION_EU
+#define EU_ROW_NUDGE 1
+#define SETTINGS_BACK_Y 12
+#define DIR_BACK_Y 160
+#define PADACT_MENU_Y 16
+#else
+#define EU_ROW_NUDGE 0
+#define SETTINGS_BACK_Y 10
+#define DIR_BACK_Y 140
+#define PADACT_MENU_Y 14
+#endif
+
+/**
+ * Grid line intensity variable laid out as a MenuValue: value 48 from 0 to 127, clamped. mm_draw.c reads its
+ * first byte.
+ */
+u8 gv_gridintensity[40] = { 48, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 1 };
+/** Names of the five tile sets. */
+MenuChoice disp_tilesets[6] = {
+    { 0, TEXT(921, virtualName) },
+    { 1, TEXT(922, industrialName) },
+    { 2, TEXT(923, gothicName) },
+    { 3, TEXT(924, alienName) },
+    { 4, TEXT(925, spaceportName) },
+    { 0, 0 },
+};
+/** Music tune number of each entry of the tune menu. */
+u8 disptunenums[24] = {
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 26,
+};
+/** Names of the tunes in disptunenums order. */
+MenuChoice disp_tunes[25] = {
+    { 0, TEXT(926, defaultName) },
+    { 1, TEXT(927, gothicName) },
+    { 2, TEXT(928, industrialName) },
+    { 3, TEXT(929, virtualName) },
+    { 4, TEXT(930, spaceportName) },
+    { 5, TEXT(931, alienName) },
+    { 6, TEXT(932, streetsName) },
+    { 7, TEXT(933, theBankName) },
+    { 8, TEXT(934, chineseName) },
+    { 9, TEXT(935, graveyardName) },
+    { 10, TEXT(936, cyberdenName) },
+    { 11, TEXT(937, mansionName) },
+    { 12, TEXT(938, planetXName) },
+    { 13, TEXT(939, castleName) },
+    { 14, TEXT(940, villageName) },
+    { 15, TEXT(941, tombName) },
+    { 16, TEXT(942, warzoneName) },
+    { 17, TEXT(943, buildingSiteName) },
+    { 18, TEXT(944, docksName) },
+    { 19, TEXT(945, spacewaysName) },
+    { 20, TEXT(946, spaceshipName) },
+    { 21, TEXT(947, compoundName) },
+    { 22, TEXT(948, chemicalPlantName) },
+    { 23, TEXT(949, mallName) },
+    { 0, 0 },
+};
+/** The tile set choice of the map settings page. */
+MenuValue gv_tileset = { 1, 0, 4, 0, disp_tilesets, 0, 0, 0, -176, 0 };
+/** The music tune choice of the map settings page, an index into disptunenums. */
+MenuValue gv_tune = { 0, 0, 23, 0, disp_tunes, 0, 0, 0, -176, 0 };
+/** Page of the modal message box. */
+static MenuPageDef message_page = { (void (*)(EditorPage *))messagePageTick, (void (*)(EditorPage *))messagePageDraw, 0, 0 };
+/** Header of the options menu. */
+MenuLayout settings_menu = { 2, 140, 70 };
+/** Rows of the options menu: grid intensity and back. */
+EditorMenuEntry m0200[2] = {
+    { TEXT(950, gridIntensityName), 0, 0, 1, 0xc, gv_gridintensity, { 0, 0x8000, 0, 0 } },
+    { TEXT(951, backText), 0, SETTINGS_BACK_Y, 0x8000, 0x21, &mmmain_page, { 1, 0, 0, 0 } },
+};
+/** Page of the options menu. */
+MenuPageDef settings_page = { settingsPageTick, pagebackgroundGfx, 1, menuPageDrawAfter };
+/** Page that edits the map description. */
+MenuPageDef mmenterdesc_page = { mmenterdescPageTick, mmenterdescPageDraw, 0, 0 };
+/** Header of the map settings menu. */
+MenuLayout mapsettings_menu = { 4, 140, 70 };
+/** Rows of the map settings menu: tile set, music, description and back. */
+EditorMenuEntry m0300[4] = {
+    { TEXT(952, tileSetName), 0, 0, 1, 4, &gv_tileset, { 0, 2, 0, 0 } },
+    { TEXT(953, musicText), 0, EU_ROW_NUDGE, 2, 0x24, &gv_tune, { 1, 3, 0, 0 } },
+    { TEXT(954, editDescText), 0, EU_ROW_NUDGE, 3, 0x21, &mmenterdesc_page, { 2, 0x8000, 0, 0 } },
+    { TEXT(955, backText), 0, EU_ROW_NUDGE, 0x8000, 0x21, &mmmain_page, { 3, 0, 0, 0 } },
+};
+/** Page of the map settings menu. */
+MenuPageDef mapsettings_page = { mapsettingsPageTick, pagebackgroundGfx, 1, menuPageDrawAfter };
+/** Bot count variable with no value names; no menu item of this file points at it. */
+MenuValue gv_numbots = { 0, 0, 8, 0, disp_none, 0, 0, 0, 0, 0 };
+/** Game mode number behind each of the four modes of the test map page. */
+u8 gamemodelist[8] __attribute__((section(".data"))) = { 3, 1, 2, 5 };
+/** Header of the test map menu. */
+MenuLayout testmap_menu = { 10, 140, 70 };
+/** Rows of the test map menu: title, the four game modes (data holds each mode bit), back and four help slots. */
+EditorMenuEntry m0400[10] = {
+    { TEXT(956, gameModesText), 0, 0, 1, 0x100, 0, { 0, 0, 0, 0 } },
+    { 0, 0, 14, 2, 0, (void *)4, { 0, 3, 0, 0 } },
+    { 0, 0, 0, 3, 0x20, (void *)1, { 2, 4, 0, 0 } },
+    { 0, 0, 0, 4, 0x20, (void *)2, { 3, 5, 0, 0 } },
+    { 0, 0, 0, 5, 0x20, (void *)16, { 4, 0x8000, 0, 0 } },
+    { TEXT(957, backText), 0, 0, 0x8000, 0x21, &mmmain_page, { 5, 0, 0, 0 } },
+    { 0, 300, 14, 7, 0, 0, { 0, 0, 0, 0 } },
+    { 0, 300, 0, 8, 0x20, 0, { 0, 0, 0, 0 } },
+    { 0, 300, 0, 9, 0x20, 0, { 0, 0, 0, 0 } },
+    { 0, 300, 0, 0xa, 0x20, 0, { 0, 0, 0, 0 } },
+};
+/** Page of the test map menu. */
+MenuPageDef testmap_page = { testmapPageTick, testmapPageDraw, 2, menuPageDrawAfter };
+/** Page that edits a map name. */
+MenuPageDef mapnameedit_page = { mapnameeditPageTick, mapnameeditPageDraw, 0x7d00, 0 };
+/** Template of the file list title row. */
+static FileItem mi_dirtop = { titletop, 0, 0, 0, 0x100, 0, { 0, 0, 0, 0 } };
+/** Template of a saved map row. */
+static FileItem mi_dirfile = { 0, 26, 0, 0, 0, 0, { 0, 0, 0, 0 } };
+/** Template of the new file row. */
+FileItem mi_dirnew = { TEXT(961, newFileText), 26, 0, 0, 0, 0, { 0, 0, 0, 0 } };
+/** Row shown when there is no map to list. */
+static FileItem mi_dirempty = { TEXT(962, noMapsText), 0, 40, 0, 0x10, 0, { 0, 0, 0, 0 } };
+/** Back row of the lists with nothing to delete. */
+static FileItem mi_dirback = { TEXT(963, backHintText), 0, DIR_BACK_Y, 0, 0, 0, { 0, 0, 0, 0 } };
+/** Back row that also offers deleting. */
+FileItem mi_dirdelback = { TEXT(964, deleteHintText), 0, DIR_BACK_Y, 0, 0, 0, { 0, 0, 0, 0 } };
+/** Header of the load and save list; mapfilePageTick fills the count and the rows after it. */
+static MenuLayout mapfile_menu = { -666, 80, 40 };
+/** Room for the rows of the load and save list, right after mapfile_menu. */
+static FileItem mfmi[14] = { { 0 } };
+/** Page of the load and save list. */
+MenuPageDef mapfile_page = { mapfilePageTick, mapfilePageDraw, 1, 0 };
+/** Header of the main menu. */
+MenuLayout mmmain_menu = { 11, 120, 50 };
+/** Rows of the main menu. */
+EditorMenuEntry m0100[11] = {
+    { TEXT(986, settingsItemText), 0, 0, 1, 1, &mapsettings_page, { 0x8000, 2, 0, 0 } },
+    { TEXT(987, previewItemText), 0, EU_ROW_NUDGE, 2, 0x21, &testmap_page, { 1, 3, 0, 0 } },
+    { TEXT(988, undoItemText), 0, EU_ROW_NUDGE, 3, 0x20, 0, { 2, 4, 0, 0 } },
+    { TEXT(989, centerItemText), 0, EU_ROW_NUDGE, 4, 0x20, 0, { 3, 5, 0, 0 } },
+    { TEXT(990, clearItemText), 0, EU_ROW_NUDGE, 5, 0x20, 0, { 4, 6, 0, 0 } },
+    { TEXT(991, optionsItemText), 0, EU_ROW_NUDGE, 6, 0x21, &settings_page, { 5, 7, 0, 0 } },
+    { TEXT(992, loadItemText), 0, EU_ROW_NUDGE, 7, 0x21, &mapfile_page, { 6, 8, 0, 0 } },
+    { TEXT(993, saveItemText), 0, EU_ROW_NUDGE, 8, 0x21, &mapfile_page, { 7, 9, 0, 0 } },
+    { TEXT(994, helpText), 0, EU_ROW_NUDGE, 9, 0x20, 0, { 8, 0xa, 0, 0 } },
+    { TEXT(995, quitItemText), 0, EU_ROW_NUDGE, 0xa, 0x20, 0, { 9, 0x8000, 0, 0 } },
+    { TEXT(996, backText), 0, EU_ROW_NUDGE, 0x8000, 0x20, 0, { 0xa, 1, 0, 0 } },
+};
+/** Page of the main menu. */
+MenuPageDef mmmain_page = { mmmainPageTick, pagebackgroundGfx, 1, menuPageDrawAfter };
+/** Player start choices of the pad item wheel. */
+StartLabel disp_padactstart[6] = {
+    { 0, TEXT(1000, allName) },
+    { 1, TEXT(1001, redName) },
+    { 2, TEXT(1002, blueName) },
+    { 3, TEXT(1003, yellowName) },
+    { 4, TEXT(1004, greenName) },
+    { 0, 0 },
+};
+/** Player start choice of the pad item wheel. */
+MenuValue gv_padactstart = { 0, 0, 4, 0, (MenuChoice *)disp_padactstart, 0, 0, 294, -110, 0 };
+/** Weapon drop choices of the pad item wheel. */
+MenuChoice disp_padactdrop[5] = {
+    { 0, TEXT(1005, redName) },
+    { 1, TEXT(1006, blueName) },
+    { 2, TEXT(1007, yellowName) },
+    { 3, TEXT(1008, greenName) },
+    { 0, 0 },
+};
+/** Weapon drop choice of the pad item wheel. */
+MenuValue gv_padactdrop = { 0, 0, 3, 0, disp_padactdrop, 0, 0, 294, -110, 0 };
+/** Health choices of the pad item wheel. */
+MenuChoice disp_padacthealth[3] = {
+    { 1, TEXT(1009, lowName) },
+    { 2, TEXT(1010, hiName) },
+    { 0, 0 },
+};
+/** Health choice of the pad item wheel. */
+MenuValue gv_padacthealth = { 1, 1, 2, 0, disp_padacthealth, 0, 0, 294, -110, 0 };
+/** Gun choice of the pad item wheel. */
+MenuValue gv_padactgun = { 1, 1, 5, 0, 0, 0, 0, 294, -110, 0 };
+/** Armour choice of the pad item wheel. */
+MenuValue gv_padactarmour = { 1, 1, 2, 0, disp_padacthealth, 0, 0, 294, -110, 0 };
+/** Header of the pad item wheel. */
+MenuLayout padact_menu = { 8, 74, PADACT_MENU_Y };
+/** Rows of the pad item wheel. */
+EditorMenuEntry m0500[8] = {
+    { TEXT(1011, clearText), 0, 0, 1, 0, 0, { 8, 2, 0, 0 } },
+    { TEXT(1012, startText), 0, 0, 2, 0x8024, &gv_padactstart, { 1, 3, 0, 0 } },
+    { TEXT(1013, bagBaseName), 0, 0, 3, 0x8024, &gv_padactdrop, { 2, 4, 0, 0 } },
+    { TEXT(1014, healthText), 0, 0, 4, 0x8024, &gv_padacthealth, { 3, 5, 0, 0 } },
+    { TEXT(1015, bagTagName), 0, 0, 5, 0x20, 0, { 4, 6, 0, 0 } },
+    { TEXT(1016, bagKnockOutName), 0, 0, 6, 0x20, 0, { 5, 7, 0, 0 } },
+    { TEXT(1017, armorText), 0, 0, 7, 0x8024, &gv_padactarmour, { 6, 8, 0, 0 } },
+    { TEXT(1018, gunText), 0, 0, 8, 0x8024, &gv_padactgun, { 7, 1, 0, 0 } },
+};
+/** Overlay page definition of the pad item wheel. */
+MenuPageDef padact_page = { padactPageTick, padactPageDraw, 1, 0 };
+
+/* Zero filled state, in the order of the original. */
+/** Check function of the open message box, or null for the default. */
+static int (*msgbox_func)(void) __attribute__((section(".sbss"))) = 0;
+/** Text colour of the open message box. */
+static int msgbox_colour __attribute__((section(".sbss"))) = 0;
+/** Answer of the last message box: 0 open, 1 accepted, 2 cancelled. */
+int msgbox_state __attribute__((section(".sbss"))) = 0;
+/** Front flags to restore when the message box closes. */
+int msgbox_saveflags __attribute__((section(".sbss"))) = 0;
+/** State of the file page and description page machines. */
+static unsigned char mfstate __attribute__((section(".sbss"))) = 0;
+/** Whether the map supports each of the four test modes. */
+u8 gamemodeenable[4] __attribute__((section(".sbss"))) = { 0 };
+/** Nonzero while the save adds a directory entry. */
+unsigned char newmap __attribute__((section(".sbss"))) = 0;
+/** Directory entry the file page is working on. */
+static int entrynum __attribute__((section(".sbss"))) = 0;
+/** Directory entry of the map last loaded or saved, negative for none. */
+static int curmapentry __attribute__((section(".sbss"))) = 0;
+/** Number of file rows shown. */
+static int numdispfiles __attribute__((section(".sbss"))) = 0;
+/** 1 when the list starts with the new file row, otherwise 0. */
+int newfileentry __attribute__((section(".sbss"))) = 0;
+/** Number of rows in the whole list. */
+int numlistentries __attribute__((section(".sbss"))) = 0;
+/** Rectangle of the menu page last framed: left, top, right, bottom. */
+int menusize[4] __attribute__((section(".bss"))) = { 0 };
+/** Text of the open message box. */
+static char msgbox_msg[1024] __attribute__((section(".bss"))) = { 0 };
+/** Map description being edited. */
+char tempmapdesc[128] __attribute__((section(".bss"))) = { 0 };
+#ifdef VERSION_US_1_1
+#define TITLE_SIZE 32
+#else
+#define TITLE_SIZE 64
+#endif
+/** Title row of the file list. */
+static char titletop[TITLE_SIZE] __attribute__((section(".bss"))) = { 0 };
+/** Map names of the shown rows, cut to fit. */
+static char dispfiles[10][34] __attribute__((section(".bss"))) = { { 0 } };
+/** Directory entry being loaded or saved. */
+static MapDirEntry entryinfo __attribute__((section(".bss"))) = { { 0 } };

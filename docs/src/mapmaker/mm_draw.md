@@ -385,6 +385,6 @@ Note: Despite the name no floating point is involved.
 
 ## Related
 
-- Uses: [mm_draw_layout](../../include/mm_draw_layout.md)
+- Uses: [mm_draw_layout](../../include/mm_draw_layout.md), [include/mm_menus](../../include/mm_menus.md)
 - Used By: none
 - Related Blobs: none
