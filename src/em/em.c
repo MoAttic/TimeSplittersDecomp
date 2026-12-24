@@ -23,7 +23,6 @@ TexCache texbuf[5] __attribute__((section(".data"))) = {{0}};
 u32 emTexPad[14] __attribute__((section(".data"))) = {0};
 u32 pTex[24] __attribute__((section(".data"))) = {0};
 #else
-__asm__(".include \"asm/data/em/em.c.0/data.s\"");
 __asm__(".include \"asm/data/em/em.c.0/data.p1.0000_04d0.s\"");
 
 TexCache texbuf[5] __attribute__((section(".data.p1"))) = {{0}};
@@ -118,7 +117,6 @@ void emReset(void) {
     }
     emRestart();
 }
-
 
 /**
  * Counts used texture pages, as the remains of a debug printout.

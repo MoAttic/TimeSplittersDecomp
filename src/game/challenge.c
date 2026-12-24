@@ -3,12 +3,6 @@
 #include "../../include/boss.h"
 #include "../../include/game.h"
 
-
-
-
-
-
-
 /**
  * One 16 byte entry of the character list of a challenge.
  *
@@ -46,10 +40,6 @@ typedef struct {
 
 
 #include "../../include/challenge_layout.h"
-
-
-
-
 
 /**
  * Gets the definition of a challenge by number.
@@ -407,7 +397,6 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
 #undef scoreLabel
 #endif
 
-
 /**
  * Holds the remains of a challenge debug display.
  *
@@ -437,7 +426,6 @@ void displayChallengeDebug(void) {
 
 void hudMessage(int player, const char *message);
 int soundStart(int sound, float *position);
-
 
 /**
  * Warns the first player once when a losing time limit is near.
@@ -473,8 +461,6 @@ void challengeMessagesTick(void) {
 /* challengeTick supplies its two jump tables after this slice. */
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/game/challenge.c.0/rodata.16fc_1710.s\"");
-#else
-__asm__(".include \"asm/data/game/challenge.c.0/rodata.013c_0140.s\"");
 #endif
 
 int gameGetRankChr(int id);

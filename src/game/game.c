@@ -66,8 +66,6 @@ GameGameParms deferedgameparms __attribute__((section(".bss")));
 
 char *vafmt(char *fmt, ...);
 
-
-
 /**
  * Gets the display name of a team.
  *
@@ -100,8 +98,6 @@ char *gameGetTeamName(int team) {
                  languages[cur_language][teamNames[team].textid]);
 #endif
 }
-
-
 
 /**
  * Formats a bag hold time as minutes, seconds and tenths.
@@ -217,12 +213,6 @@ int gameModeDisplayRank(void) {
     }
     return curgameparms.gametype != 7;
 }
-
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/game.c.0/rodata.018c_0190.s\"");
-#else
-__asm__(".include \"asm/data/game/game.c.0/rodata.007c_0080.s\"");
-#endif
 
 /**
  * Holds the place of a level completion button combo.
@@ -415,7 +405,6 @@ __asm__(".include \"asm/data/game/game.c.0/rodata.01f8_02b0.s\"");
 __asm__(".include \"asm/data/game/game.c.0/rodata.00e8_0100.s\"");
 #endif
 
-
 /**
  * Requests a restart of the current level.
  *
@@ -485,7 +474,6 @@ void gmStoryTick(void) {
 int chrCountKills(ChrInfo *chr);
 void hudMessage(int player, const char *message);
 void *memset(void *output, int value, unsigned int size);
-
 
 /**
  * Runs the kill announcements and the team score limit of deathmatch.
@@ -576,7 +564,6 @@ void hudMessage(int player, const char *message);
 void hudShowScore(int player, int value);
 void playerMessage(BagTagPlayer *player, const char *message);
 
-
 /**
  * Tracks the bag holder and adds up the holding time.
  *
@@ -631,7 +618,6 @@ void gmBagTagTick(void) {
         gameLevelCompleted();
     }
 }
-
 
 /**
  * Ends capture the flag when a team reaches the score limit.
@@ -1279,12 +1265,6 @@ void gameReset(void) {
     gameRestart();
 }
 
-/* gameReset supplies its jump table ahead of these two words. */
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/game.c.0/rodata.02e8_02f0.s\"");
-#else
-__asm__(".include \"asm/data/game/game.c.0/rodata.0138_0140.s\"");
-#endif
 void challengeRestart(void);
 
 /**
@@ -1326,13 +1306,6 @@ void gameResetAfter(void) {
         challengeRestart();
     }
 }
-
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/game.c.0/rodata.0308_0310.s\"");
-#else
-__asm__(".include \"asm/data/game/game.c.0/rodata.0158_0160.s\"");
-#endif
-
 
 void *memset(void *output, int value, unsigned int size);
 void gameLevelTick(void);
@@ -1401,12 +1374,6 @@ void gameTick(void) {
         break;
     }
 }
-
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/game.c.0/rodata.0328_0330.s\"");
-#else
-__asm__(".include \"asm/data/game/game.c.0/rodata.0178_0180.s\"");
-#endif
 
 /**
  * Shuts the level down.
