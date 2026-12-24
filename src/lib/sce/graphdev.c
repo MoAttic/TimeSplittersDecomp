@@ -516,14 +516,39 @@ __asm__(".pushsection .rodata,\"ae\",@progbits\n.popsection\nimageTooLarge = gsS
 const char imageTooLarge[] = "sceGsSetDefLoadImage: too big size\r\n";
 #endif
 
-/* The EE extends stride before x and keeps the destination in the last move. */
-__asm__(".macro sra fmt,raw,sh\n.purgem sra\nsra \\fmt,\\raw,\\sh\n.macro sra x,a,b\n"
-	".purgem sra\n.macro sra stride,c,d\n.purgem sra\nsra \\stride,\\c,\\d\n"
-	"sra \\x,\\a,\\b\n.macro sra y,e,f\n.purgem sra\n.macro daddu env,src,z\n"
-	".purgem daddu\n.macro sra base,g,h\n.purgem sra\nsra \\base,\\g,\\h\n"
-	"sra \\y,\\e,\\f\n.macro sra w,i,j\n.purgem sra\nsra \\w,\\i,\\j\n"
-	".macro sra rows,k,l\n.purgem sra\nsra \\rows,\\k,\\l\ndaddu \\env,\\src,\\z\n.endm\n"
-	".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm");
+/**
+ * The 128-bit tag that heads a GIF packet.
+ * @behavior Overlays the two 64-bit halves of the tag: the transfer control word and the register descriptor list.
+ */
+struct gif_tag {
+	unsigned long long nloop : 15, /**< number of register loops or image quadwords */
+		eop : 1, /**< set on the last tag of the packet */
+		: 16,
+		: 14,
+		pre : 1, /**< set to write prim to the PRIM register */
+		prim : 11, /**< PRIM value used when pre is set */
+		flg : 2, /**< data format: 0 PACKED, 1 REGLIST, 2 IMAGE */
+		nreg : 4; /**< number of register descriptors */
+	unsigned long long regs0 : 4, /**< first register descriptor */
+		: 60;
+};
+
+/**
+ * The GIF packet that sets up a host to local image transfer.
+ * @behavior An A+D tag, four register value and address pairs, then the IMAGE mode tag that the pixel data follows.
+ */
+struct load_image {
+	struct gif_tag setup; /**< A+D tag covering the four register writes */
+	gs_word bitbltbuf, /**< BITBLTBUF value */
+		bitbltbuf_address; /**< A+D address of BITBLTBUF */
+	gs_word trxpos, /**< TRXPOS value */
+		trxpos_address; /**< A+D address of TRXPOS */
+	gs_word trxreg, /**< TRXREG value */
+		trxreg_address; /**< A+D address of TRXREG */
+	gs_word trxdir, /**< TRXDIR value */
+		trxdir_address; /**< A+D address of TRXDIR */
+	struct gif_tag image; /**< IMAGE mode tag for the pixel data */
+};
 
 /**
  * Builds the GIF packet that precedes an image upload from main memory to GS local memory.
@@ -533,144 +558,68 @@ __asm__(".macro sra fmt,raw,sh\n.purgem sra\nsra \\fmt,\\raw,\\sh\n.macro sra x,
  * gives a loop count of 0. If the size exceeds 32767 quadwords it prints a message and leaves
  * the block unwritten. Ends with a sync barrier but does not write back the data cache or
  * start any DMA. The pixel data MUST follow as a separate transfer.
- * @param arg_env packet block of 96 bytes; MUST be 16-byte aligned
- * @param arg_base destination buffer base pointer, in units of 64 words
- * @param arg_stride destination buffer width, in units of 64 pixels
- * @param arg_format pixel storage format of the upload
- * @param arg_x left of the destination rectangle in pixels
- * @param arg_y top of the destination rectangle in pixels
- * @param arg_width rectangle width in pixels
- * @param arg_height rectangle height in pixels
+ * @param env packet block of 96 bytes; MUST be 16-byte aligned
+ * @param base destination buffer base pointer, in units of 64 words
+ * @param stride destination buffer width, in units of 64 pixels
+ * @param format pixel storage format of the upload
+ * @param x left of the destination rectangle in pixels
+ * @param y top of the destination rectangle in pixels
+ * @param width rectangle width in pixels
+ * @param height rectangle height in pixels
  * @return 6, the packet length in quadwords, or 0 if the image is too large
  */
-int sceGsSetDefLoadImage(gs_word *arg_env, short arg_base, short arg_stride, short arg_format, short arg_x, short arg_y,
-			 short arg_width, short arg_height)
+int sceGsSetDefLoadImage(gs_word *env, short base, short stride, short format, short x, short y,
+			 short width, short height)
 {
-	gs_word *env = arg_env;
-	int format = arg_format;
-	int x = arg_x;
-	int y = arg_y;
-	register int stride __asm__("$12") = arg_stride;
-	register int base __asm__("$7") = arg_base;
-	register int width __asm__("$10") = arg_width;
-	register int height __asm__("$8") = arg_height;
-	int total;
-	int pixels;
-	register int count __asm__("$6") = 0;
+	struct load_image *packet = (struct load_image *)env;
+	int count = 0;
 
 	/* Convert the pixel count to 128-bit transfer units. */
 	switch (format) {
 	case 0:
 	case 48:
-		pixels = width * height;
-		count = pixels >> 2;
+		count = (width * height) >> 2;
 		break;
 	case 1:
 	case 49:
-		total = width * height;
-		pixels = total * 3;
-		count = pixels >> 4;
+		count = (width * height * 3) >> 4;
 		break;
 	case 2:
 	case 10:
 	case 50:
 	case 58:
-		pixels = width * height;
-		count = pixels >> 3;
+		count = (width * height) >> 3;
 		break;
 	case 19:
 	case 27:
-		pixels = width * height;
-		count = pixels >> 4;
+		count = (width * height) >> 4;
 		break;
 	case 20:
 	case 36:
 	case 44:
-		pixels = width * height;
-		count = pixels >> 5;
+		count = (width * height) >> 5;
 		break;
 	}
 	if (count > 32767) {
 		printf(imageTooLarge);
 		return 0;
 	}
-	{
-		/* Set the GIF tags, transfer buffer, origin and extent. */
-		gs_word image;
-		gs_word header;
-		register gs_word desc __asm__("$11");
-		register gs_word buffer __asm__("$6");
-		register gs_word pos __asm__("$9");
-		register gs_word size __asm__("$10");
-		gs_word loops;
-		gs_word mask;
-		register quadword empty __asm__("$2") = 0;
-		register gs_word value __asm__("$2"), end;
-		register gs_word pitch __asm__("$12"), rows __asm__("$8");
-		register gs_word psm __asm__("$13");
-		__asm__ volatile("" : "+r"(empty));
-		loops = count & 32767;
-		*(quadword *)(env + 10) = empty;
-		__asm__ volatile("" : "+r"(base) : : "memory");
-		buffer = (gs_word)base << 48;
-		__asm__ volatile("" : "+r"(buffer) : : "memory");
-		*(quadword *)env = empty;
-		mask = ~(3ULL << 58);
-		image = env[10];
-		value = ~32767ULL;
-		header = env[0];
-		pitch = (gs_word)stride << 48;
-		image &= value;
-		desc = env[1];
-		header &= value;
-		image |= loops;
-		value = 4;
-		end = 0x8000;
-		__asm__ volatile("" : "+r"(value), "+r"(end));
-		header |= value;
-		image |= end;
-		value = (1ULL << 60) - 1;
-		end = ~15ULL;
-		header &= value;
-		desc &= end;
-		image &= mask;
-		buffer = (long long)buffer >> 16;
-		size = (gs_word)width << 48;
-		rows = (gs_word)height << 48;
-		buffer |= pitch;
-		rows = (long long)rows >> 16;
-		value = 1ULL << 60;
-		end = 14;
-		mask = 2ULL << 58;
-		pos = (gs_word)x << 48;
-		size = (long long)size >> 48;
-		__asm__ volatile("" : "+r"(pos), "+r"(size));
-		header |= value;
-		size |= rows;
-		desc |= end;
-		image |= mask;
-		psm = (gs_word)format << 56;
-		pos = (long long)pos >> 16;
-		__asm__ volatile("" : "+r"(psm), "+r"(pos));
-		pitch = (gs_word)y << 48;
-		buffer |= psm;
-		pos |= pitch;
-		value = 80;
-		end = 81;
-		mask = 82;
-		rows = 83;
-		env[10] = image;
-		env[0] = header;
-		env[1] = desc;
-		env[2] = buffer;
-		env[3] = value;
-		env[4] = pos;
-		env[5] = end;
-		env[6] = size;
-		env[7] = mask;
-		env[9] = rows;
-		env[8] = 0;
-	}
+	*(quadword *)&packet->image = 0;
+	*(quadword *)&packet->setup = 0;
+	packet->setup.nloop = 4;
+	packet->setup.nreg = 1;
+	packet->setup.regs0 = 14;
+	packet->image.nloop = count;
+	packet->bitbltbuf = ((gs_word)base << 32) | ((gs_word)stride << 48) | ((gs_word)format << 56);
+	packet->image.eop = 1;
+	packet->bitbltbuf_address = 80;
+	packet->trxpos = ((gs_word)x << 32) | ((gs_word)y << 48);
+	packet->trxpos_address = 81;
+	packet->trxreg = (gs_word)width | ((gs_word)height << 32);
+	packet->trxreg_address = 82;
+	packet->trxdir_address = 83;
+	packet->trxdir = 0;
+	packet->image.flg = 2;
 	__asm__ volatile("sync" ::: "memory");
 	return 6;
 }
