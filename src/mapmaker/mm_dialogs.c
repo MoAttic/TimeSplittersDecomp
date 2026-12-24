@@ -1290,20 +1290,20 @@ char *vafmt(char *, ...);
 /* Keep the EE compiler's argument order for the two offset counts. */
 #define SUMMARY_OFFSET_COUNT(s, y)                                                                           \
     {                                                                                                        \
-        register int w __asm__("$2") = textWidth(s) - 48;                                                    \
+        register int w = textWidth(s) - 48;                                                    \
         register int edge __asm__("$3") = 198;                                                               \
         __asm__("" : "+r"(w), "+r"(edge));                                                                   \
         {                                                                                                    \
-            register int fc __asm__("$7") = menuitem_fgcol;                                                  \
+            register int fc = menuitem_fgcol;                                                  \
             __asm__("" : "+r"(fc), "+r"(edge), "+r"(w));                                                     \
             {                                                                                                \
-                register char *str __asm__("$6") = s;                                                        \
+                register char *str = s;                                                        \
                 __asm__("" : "+r"(str), "+r"(w) : : "memory");                                               \
                 {                                                                                            \
-                    register int bc __asm__("$8") = menuitem_bgcol;                                          \
+                    register int bc = menuitem_bgcol;                                          \
                     __asm__("" : "+r"(bc));                                                                  \
                     {                                                                                        \
-                        register int x __asm__("$4") = edge - w;                                             \
+                        register int x = edge - w;                                             \
                         __asm__("" : "+r"(x) : "r"(bc) : "$5");                                              \
                         textOutline(x, (y), str, fc, bc);                                                    \
                     }                                                                                        \
