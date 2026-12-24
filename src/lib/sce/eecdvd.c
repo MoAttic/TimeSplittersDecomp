@@ -18,14 +18,6 @@ callback sceCdCallback(callback func)
 	return old;
 }
 
-/* The EE enters the signal path one word before the aligned label.
-   Use that word for the semaphore load instead of padding it. */
-__asm__(".macro beq a,b,target\n.purgem beq\nbeq \\a,\\b,1f\n"
-	".macro bne lhs,rhs,next\n.purgem bne\nbne \\lhs,\\rhs,1f\n"
-	".macro ld reg,slot\n.purgem ld\nld \\reg,\\slot\n"
-	"1: lw $4,%lo(ncmd_semid)($2)\n.macro lw dest,source\n.purgem lw\n"
-	".endm\n.endm\n.endm\n.endm");
-
 void cd_callback(void *arg)
 {
 	unsigned int high;
@@ -247,7 +239,6 @@ void cmd_sem_init(void)
 	arg = &params;
 	params.initial = 0;
 	cb_semid = CreateSema(arg);
-	__asm__ volatile("" ::: "memory");
 	c_cb_sem = 0;
 }
 
@@ -508,7 +499,6 @@ int sceCdSearchFile(struct cd_file *out, const char *name)
 	if (sceSifCallRpc(rpc, 0, 0, request, sizeof(_sf_data), reply, 4, 0, 0) < 0) {
 	failed:
 		__asm__("lw %0,%%lo(ncmd_semid)(%1)" : "=r"(id) : "r"(semPage) : "memory");
-		__asm__ volatile("1:");
 		SignalSema(id);
 		return 0;
 	}
@@ -539,9 +529,7 @@ finish:
 	return result;
 }
 
-__asm__(".purgem save_search\n.purgem path_add");
 #include "include/syscall.h"
-
 
 
 /* The debug branch joins the retry delay just before the aligned label.
@@ -1167,7 +1155,6 @@ int sceCdInit(int requested)
 	unsigned int ptr;
 	int flag;
 	unsigned int seq;
-	register unsigned int other __asm__("$3");
 	unsigned int format;
 
 	if (sceCdSyncS(1))
@@ -1283,10 +1270,8 @@ response_ready:
 			printf(initExit);
 		cdvd_exit();
 		flag = -1;
-		__asm__ volatile("lui %0,%%hi(ncmd_semid)" : "=r"(seq));
-		__asm__ volatile("sw %0,%%lo(ncmd_semid)(%1)" : : "r"(flag), "r"(seq) : "memory");
-		__asm__ volatile("lui %0,%%hi(scmd_semid)" : "=r"(other));
-		__asm__ volatile("sw %0,%%lo(scmd_semid)(%1)" : : "r"(flag), "r"(other) : "memory");
+		ncmd_semid = flag;
+		scmd_semid = flag;
 		__asm__ volatile("lui %0,%%hi(cb_semid)" : "=r"(seq));
 		__asm__ volatile("sw %0,%%lo(cb_semid)(%1)" : : "r"(flag), "r"(seq) : "memory");
 		return 1;
@@ -1388,7 +1373,6 @@ __asm__ volatile(".macro bne lhs,rhs,fail\n.purgem bne\nbne \\lhs,\\rhs,\\fail\n
 	if (sceSifCallRpc(target, 0, 0, input, 4, response, 4, 0, 0) < 0) {
 	failed:
 		__asm__("lw %0,%%lo(scmd_semid)(%1)" : "=r"(sem) : "r"(semPage) : "memory");
-		__asm__ volatile("1:");
 		SignalSema(sem);
 		sem = mode ^ 8;
 		__asm__("" : "+r"(sem));
@@ -1630,7 +1614,6 @@ unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, u
 	return count;
 }
 
-__asm__(".purgem nop");
 #ifdef VERSION_EU
 __asm__(".include \"asm/data/lib/sce/eecdvd.c.0/rodata.0000_0358.s\"");
 #elif defined(VERSION_US_1_1)
