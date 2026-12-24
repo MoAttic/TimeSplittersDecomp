@@ -19,6 +19,8 @@ void (*_putchar)(int) __attribute__((section(".data"))) = serialPutchar;
  *   writes the low byte of c to EE_SIO_TXFIFO. Does no newline translation.
  * @param c byte to send; only the low 8 bits reach the port
  * @return c unchanged
+ * @note The short loop padding remains: without it the branch delay slot holds
+ *   another instruction.
  */
 int kputchar(int c)
 {
@@ -54,6 +56,8 @@ __asm__(".macro ld link,slot\n.purgem ld\n"
  *   completes it.
  * @hazard Shares linebuf and lineCount with no locking. It is not reentrant.
  * @param c character to append; only the low 8 bits are stored
+ * @note Inline assembly remains: plain C did not reproduce the order of the
+ *   address halves and of the terminator stores.
  */
 void deci2Putchar(int c)
 {
@@ -207,6 +211,8 @@ __asm__(".macro daddu zero,a,b\n.purgem daddu\n"
  * @note Zero never reaches the lower limit and would loop forever. Callers
  *   MUST NOT pass zero.
  * @param value IEEE 754 double bit pattern to print
+ * @note Inline assembly remains: the program loads the constants by name and
+ *   keeps the address halves in registers that plain C did not reproduce.
  */
 void printfloat(real_bits value)
 {
@@ -340,6 +346,8 @@ __asm__(".macro b test\n.purgem b\nb \\test\n.macro daddu pad,z,nil\n.purgem dad
  * @param format NUL terminated format string
  * @param input first of the 8 byte argument slots, as built by sceArgs
  * @return always 0, not the number of characters written
+ * @note Register pins, assembler macros and the sink aliases remain to keep
+ *   the dispatch and delay slot layout of the program.
  */
 int _printf(const char *format, char *input)
 {

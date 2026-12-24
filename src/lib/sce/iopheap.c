@@ -28,6 +28,8 @@ struct load_packet _lih_data __attribute__((section(".bss"))) = {0};
  *
  * @behavior MUST retry service 0x80000003 after a delay until the server exists.
  * @return 0 when bound, -1 when the bind request fails
+ * @note A compiler barrier remains. Without it the result register is set
+ *   before the store of the flag, which changes the instruction order.
  */
 int sceSifInitIopHeap(void)
 {
@@ -97,6 +99,9 @@ __asm__(".macro sd reg,slot\n.purgem sd\nsd \\reg,\\slot\n"
  * @param address destination IOP address
  * @return the server result, -1 when the RPC fails, or 0 when unbound
  * @hazard The static request packet makes this call non reentrant.
+ * @note Inline assembly remains: plain C with this compiler orders the unbound
+ *   return, the packet address and the RPC client address differently from the
+ *   program.
  */
 int sceSifLoadIopHeap(const char *path, void *address)
 {

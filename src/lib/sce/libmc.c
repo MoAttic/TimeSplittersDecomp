@@ -296,6 +296,9 @@ __asm__(".macro nop\n.endm");
  *   and copies each piece whose size is nonzero.
  * @param arg the struct read_edges block in sifParamNext
  * @hazard The sizes are not checked against the 64 byte pieces of the block.
+ * @note The assembler nop macro remains: it drops the padding after the first
+ *   branch so that the delay slot holds the second size load, as in the
+ *   program.
  */
 void mceIntrReadFixAlign(void *arg)
 {
@@ -376,6 +379,8 @@ __asm__(".macro daddu src,arg,z\n.purgem daddu\nlui $2,%hi(mcRunCmdNo)\n"
  * @return 0 if the command was sent, a negative RPC error, the number of the
  *   pending command if one has not been collected, -100 if the library is not
  *   initialised
+ * @note Inline assembly remains: the program keeps the high halves of the
+ *   shared addresses in other registers than plain C gives.
  */
 int sceMcWrite(int fd, const char *buffer, int size)
 {
@@ -474,6 +479,9 @@ __asm__(".macro sce_client_high reg,addr\n"
  * @param cmd if not null, receives the pending command number
  * @param out if not null, receives the result, only when finished
  * @return 1 if finished, 0 if still busy, -1 if no command is pending
+ * @note Inline assembly remains: the program forms the high halves of the
+ *   shared addresses in a scratch register and copies them to saved ones,
+ *   which plain C did not reproduce.
  */
 int sceMcSync(int wait, int *cmd, int *out)
 {
@@ -559,6 +567,9 @@ __asm__(".macro daddu dst,arg,z\n.purgem daddu\n"
  * @return 0 if the command was sent, a negative RPC error, the number of the
  *   pending command if one has not been collected, -100 if the library is not
  *   initialised
+ * @note Assembler macros remain before this function: the program forms the
+ *   high halves of the shared addresses in a scratch register and copies them
+ *   to saved ones, which plain C did not reproduce.
  */
 int sceMcGetInfo(int port, int slot, int *type, int *free, int *format)
 {
@@ -635,6 +646,8 @@ int sceMcGetDir(int port, int slot, const char *path, int flags, int count, void
  * @behavior SIF RPC end callback. Copies currentDir through its uncached
  *   address, at most 1023 characters, and terminates it. A null arg is ignored.
  * @param arg destination string of at least 1024 bytes, or null
+ * @note Inline assembly remains: the program copies the high half of the
+ *   currentDir address to a saved register, which plain C did not reproduce.
  */
 void mceStorePwd(void *arg)
 {

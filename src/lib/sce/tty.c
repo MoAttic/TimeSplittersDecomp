@@ -121,6 +121,8 @@ __asm__(".macro tty_save\n.macro sd reg,slot\n.purgem sd\n"
  * @param event DECI2 event code
  * @param param byte count of the incoming data for events 1 and 2
  * @param arg the struct tty_info registered at open
+ * @note Inline assembly remains: it places a register save in a branch delay
+ *   slot and reuses the size register, which plain C did not reproduce.
  */
 void sceTtyHandler(int event, int param, void *arg)
 {
@@ -201,6 +203,9 @@ const char mantissa[8] __attribute__((section(".rodata"), aligned(8))) = "0.%d";
  * @param len number of bytes in data; MUST NOT be negative
  * @return bytes of data consumed, which may be fewer than len, or -1 if a send
  *   is already busy or the request fails
+ * @note The interrupt disable sequence needs di, sync.p and mfc0. The other
+ *   assembly fixes the address halves and the registers, which plain C did not
+ *   reproduce.
  */
 int sceTtyWrite(const char *data, int len)
 {
@@ -301,6 +306,8 @@ int sceTtyWrite(const char *data, int len)
  * @param buf destination of at least size bytes
  * @param size most bytes to read; zero or less reads nothing
  * @return number of bytes stored
+ * @note A pinned queue register and a compiler barrier remain so that the
+ *   queue is loaded again after the wait, in the order of the program.
  */
 int sceTtyRead(void *buf, int size)
 {

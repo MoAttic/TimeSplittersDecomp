@@ -39,6 +39,8 @@ int _fs_init __attribute__((section(".data"))) = 0;
  *   marks it used with 0x10000000. Interrupts are enabled on return, even if the
  *   caller had them disabled.
  * @return the claimed slot, or null when all 16 are used
+ * @note The interrupt disable loop is assembly: di, sync.p and mfc0 have no C
+ *   form, and the table address is split across the loop branch delay slot.
  */
 struct iob *new_iob(void)
 {
@@ -84,6 +86,9 @@ struct iob *get_iob(int fd)
  * @note Blocks forever if the server never registers. Open descriptors are
  *   lost.
  * @return 0 on success, -1 if the bind request fails
+ * @note Inline assembly remains for the loop that clears the flags, whose
+ *   padding and branch likely delay slot plain C did not reproduce, and for
+ *   the register of the initialised mark.
  */
 int sceFsInit(void)
 {
@@ -163,6 +168,8 @@ __asm__(".macro lui init,addr\n.purgem lui\nlui \\init,\\addr\nlui $3,%hi(_send_
  *   bit 0x20000000 skips their data cache write back
  * @return descriptor 0 to 15, -19 if no slot is free, -1 if the RPC fails, or
  *   the negative error of the IOP
+ * @note Inline assembly remains: the program keeps the high half of the
+ *   request address across calls, which plain C did not reproduce.
  */
 int sceOpen(const char *path, int flags)
 {
@@ -254,6 +261,8 @@ int sceClose(int fd)
  * @param origin seek base understood by the IOP driver
  * @return the new position, 0 when asynchronous, -1 if not initialised or the
  *   RPC fails, or -9 for a bad descriptor
+ * @note Inline assembly remains: the program isolates the asynchronous bit
+ *   with dsrl, where plain C gives srl.
  */
 int sceLseek(int fd, int offset, int origin)
 {
@@ -303,6 +312,8 @@ __asm__(".macro nop\n.endm");
  *   and copies first_size and last_size bytes to their destinations. Sizes of
  *   zero or less copy nothing.
  * @param arg the struct read_edges block that the IOP filled, _intr_data
+ * @note The assembler nop macro and the pinned destination remain: plain C
+ *   swaps two registers or places the source address differently.
  */
 void fs_read_intr(void *arg)
 {
@@ -379,6 +390,8 @@ int sceRead(int fd, void *data, int size)
  * @param size bytes to write
  * @return bytes written, 0 when asynchronous, -1 if not initialised or the RPC
  *   fails, or -9 for a bad descriptor
+ * @note Inline assembly remains: the register assignment, the conditional move
+ *   and the delay slot contents were not reproduced in plain C.
  */
 int sceWrite(int fd, void *data, int size)
 {
