@@ -107,11 +107,9 @@ void lvAllocTileSetSetup(LvTileSetSetup *s) {
                 int n = *(unsigned short *)(q + 10);
                 q += 36;
                 for (j = 0; j < n; j++) {
-                    unsigned int t = *(unsigned short *)q;
-                    __asm__("" : "+r"(t));
-                    if (t < 5) {
+                    if (*(unsigned short *)q < 5) {
                         s->numextrefs++;
-                    } else if ((unsigned short)(t - 5) < 15) {
+                    } else if ((unsigned short)(*(unsigned short *)q - 5) < 15) {
                         s->numprops++;
                     }
                     q += 4;
@@ -175,96 +173,90 @@ void lvCreateTileSetSetup(LvTileSetSetup *s) {
                 int n = *(unsigned short *)(q + 10);
                 q += 36;
                 for (j = 0; j < n; j++) {
-                    register unsigned int t __asm__("$8") = *(volatile unsigned short *)q;
                     int id, ext;
-                    unsigned int code;
-                    code = t;
-                    id = itemdefs[(short)t].prop;
+                    id = itemdefs[*(short *)q].prop;
                     for (k = 0; k < pads->count; k++)
                         if (pads->pads[k].id == *(short *)(q + 2))
                             break;
                     if (k >= pads->count)
                         exit(-1);
                     ext = start + k;
-                    {
-                        int raw = t;
-                        if ((unsigned short)t < 5) {
-                            ref->flags = 63;
-                            ref->ref = ext;
-                            switch ((short)code) {
-                            case 0:
-                                ref->type = 127;
-                                break;
-                            case 1:
-                                ref->type = 7;
-                                break;
-                            case 2:
-                                ref->type = 11;
-                                break;
-                            case 3:
-                                ref->type = 19;
-                                break;
-                            case 4:
-                                ref->type = 35;
-                                break;
-                            }
-                            ref++;
-                        } else if ((unsigned short)(code - 5) < 15) {
-                            prop->flags = 63;
-                            prop->prop = id;
-                            prop->value = 0;
-                            prop->a = 0;
-                            prop->team = 0;
-                            prop->b = 0;
-                            prop->c = 0;
-                            prop->d = 0;
-                            prop->height = 0.17f;
-                            switch ((short)(code - 5)) {
-                            case 0:
-                            case 1:
-                            case 2:
-                            case 3:
-                                prop->flags = 18;
-                                prop->type = 16;
-                                prop->team = (short)raw - 4;
-                                break;
-                            case 4:
-                            case 5:
-                            case 6:
-                            case 7:
-                            case 8:
-                                prop->type = 2;
-                                break;
-                            case 9:
-                                prop->flags = 1;
-                                prop->type = 1;
-                                prop->prop = lvGetPropNum(id);
-                                break;
-                            case 10:
-                                prop->flags = 16;
-                                prop->type = 1;
-                                prop->prop = lvGetPropNum(id);
-                                break;
-                            case 11:
-                            case 12:
-                                prop->type = 4;
-                                prop->value = valuesA[(short)raw - 16];
-                                break;
-                            case 13:
-                            case 14:
-                                prop->type = 8;
-                                prop->value = valuesB[(short)raw - 18];
-                                break;
-                            }
-                            if (prop->type == 1) {
-                                if (lvGetPropNum(itemdefs[*(short *)q].prop) == 325)
-                                    prop->height = 0.17f;
-                                else
-                                    prop->height = 0.47f;
-                            }
-                            prop->ref = ext;
-                            prop++;
+                    if (*(unsigned short *)q < 5) {
+                        ref->flags = 63;
+                        ref->ref = ext;
+                        switch (*(short *)q) {
+                        case 0:
+                            ref->type = 127;
+                            break;
+                        case 1:
+                            ref->type = 7;
+                            break;
+                        case 2:
+                            ref->type = 11;
+                            break;
+                        case 3:
+                            ref->type = 19;
+                            break;
+                        case 4:
+                            ref->type = 35;
+                            break;
                         }
+                        ref++;
+                    } else if ((unsigned short)(*(short *)q - 5) < 15) {
+                        prop->flags = 63;
+                        prop->prop = id;
+                        prop->value = 0;
+                        prop->a = 0;
+                        prop->team = 0;
+                        prop->b = 0;
+                        prop->c = 0;
+                        prop->d = 0;
+                        prop->height = 0.17f;
+                        switch ((short)(*(short *)q - 5)) {
+                        case 0:
+                        case 1:
+                        case 2:
+                        case 3:
+                            prop->flags = 18;
+                            prop->type = 16;
+                            prop->team = *(short *)q - 4;
+                            break;
+                        case 4:
+                        case 5:
+                        case 6:
+                        case 7:
+                        case 8:
+                            prop->type = 2;
+                            break;
+                        case 9:
+                            prop->flags = 1;
+                            prop->type = 1;
+                            prop->prop = lvGetPropNum(id);
+                            break;
+                        case 10:
+                            prop->flags = 16;
+                            prop->type = 1;
+                            prop->prop = lvGetPropNum(id);
+                            break;
+                        case 11:
+                        case 12:
+                            prop->type = 4;
+                            prop->value = valuesA[*(short *)q - 16];
+                            break;
+                        case 13:
+                        case 14:
+                            prop->type = 8;
+                            prop->value = valuesB[*(short *)q - 18];
+                            break;
+                        }
+                        if (prop->type == 1) {
+                            if (lvGetPropNum(itemdefs[*(short *)q].prop) == 325)
+                                prop->height = 0.17f;
+                            else
+                                prop->height = 0.47f;
+                        }
+                        prop->ref = ext;
+                        prop++;
                     }
                     q += 4;
                 }
