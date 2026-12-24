@@ -30,7 +30,7 @@ Table of the lens flare sprites drawn around the front end logo.
 
 Behavior:
 
-- The static flares global, initialised data with five entries in use. frontfxGfx draws each with an intensity from flareintensity.
+- The type of the static frontFlares table in front/frontfx.c, with five entries in use. frontfxGfx draws each with an intensity from flareintensity.
 
 ### struct LogoLayer
 

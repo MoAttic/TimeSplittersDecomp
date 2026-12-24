@@ -34,7 +34,7 @@ typedef struct {
 
 /**
  * Table of the lens flare sprites drawn around the front end logo.
- * @behavior The static flares global, initialised data with five entries in use. frontfxGfx draws each with an
+ * @behavior The type of the static frontFlares table in front/frontfx.c, with five entries in use. frontfxGfx draws each with an
  * intensity from flareintensity.
  */
 typedef struct {
