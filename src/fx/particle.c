@@ -488,23 +488,6 @@ PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir)
 
 void enemyAddToExplosionList(float *pos, ExplosionGroup *group);
 
-/* In this frame the EE saves the return address after the last saved
-   general register. Defer just that store until the next frame store. */
-__asm__(".macro saveFrame\n"
-        ".macro sd reg,slot\n"
-        ".purgem sd\n"
-        ".ifc \\reg,$31\n"
-        ".macro sd last,addr\n"
-        ".purgem sd\n"
-        "sd \\last,\\addr\n"
-        "sd \\reg,\\slot\n"
-        ".endm\n"
-        ".else\n"
-        "sd \\reg,\\slot\n"
-        "saveFrame\n"
-        ".endif\n"
-        ".endm\n.endm\nsaveFrame\n");
-
 /**
  * Creates an explosion of expanding sprites and registers it with the enemies.
  * @behavior Takes a type 12 slot with a 2.1 s lifetime. The first third of the sprites sit closer to the centre and
@@ -529,9 +512,7 @@ ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source
     register int limit __asm__("$7");
     int count;
     register int divisor __asm__("$3");
-    register int group __asm__("$4") = 12;
-    __asm__("" : : "r"(owner), "r"(group));
-    g = getgroup(group);
+    g = getgroup(12);
     g->time = 0.0f;
     g->owner = owner;
     g->flags = 4;
@@ -542,22 +523,17 @@ ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source
     g->fade = 0.0f;
     g->lifetime = 2.1f;
     g->count = particleGetNum(EXPLOSION_PARTICLES);
-    g->kind = kind;
-    g->source = source;
+    ((ParticlePayloadWord *)&g->kind)->type = kind;
+    ((ParticlePayloadWord *)&g->source)->type = source;
     g->rate = 0;
-    __asm__("" : "+r"(a) : "m"(g->kind), "m"(g->source));
-    { float v = a[0]; g->a[0] = v; }
-    { float v = a[1]; g->a[1] = v; }
-    { float v = a[2]; g->a[2] = v; }
+    g->a[0] = a[0];
+    g->a[1] = a[1];
+    g->a[2] = a[2];
     g->b[0] = b[0];
     g->b[1] = b[1];
-    {
-        float last = b[2];
-        __asm__("sw %1,%0" : "=m"(g->arg) : "r"(arg), "f"(last));
-        g->b[2] = last;
-    }
-    __asm__("" : : "m"(g->b[2]));
-    g->target = 0;
+    g->b[2] = b[2];
+    ((ParticlePayloadWord *)&g->arg)->type = arg;
+    ((ParticlePayloadWord *)&g->target)->type = 0;
     if (target && (target[4] & 0x10))
         g->target = target;
     radius = explosiondefs[kind].radius / 500.0f;
@@ -585,9 +561,8 @@ ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source
         g->scale[i] = newrnd() * 2.3283064e-10f;
         g->pos[i][0] = pos[0] + (newrnd() * 2.3283064e-10f - 0.5f) * radius;
         g->pos[i][1] = pos[1] + (newrnd() * 2.3283064e-10f - 0.5f) * radius;
-        g->pos[i][2] = pos[2] + (newrnd() * 2.3283064e-10f - 0.5f) * radius;
+        ((ParticleArrays *)g->pos)->point[i][2] = pos[2] + (newrnd() * 2.3283064e-10f - 0.5f) * radius;
         ++i;
-        __asm__("" : : : "memory");
     } while (i < g->count);
     bgCalcRoomArray(g->rooms, pos[0] + -0.5f - 3.0f, pos[0] + 0.5f + 3.0f,
                     pos[1] + -0.5f - 3.0f, pos[1] + 0.5f + 3.0f,
@@ -595,7 +570,6 @@ ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source
     enemyAddToExplosionList(pos, g);
     return g;
 }
-__asm__(".purgem saveFrame");
 
 /**
  * Creates a cloud of smoke puffs.
