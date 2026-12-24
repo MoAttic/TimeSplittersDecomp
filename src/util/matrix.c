@@ -551,6 +551,14 @@ void matrixPrintf(float m[4][4])
 	}
 }
 
+/**
+ * The table of the next axis, used to convert a rotation matrix to a quaternion.
+ *
+ * @behavior matrixToQuaternion and matrixToQuaternionNew copy it from matrix_rodata_pad, then take
+ *   j as the axis after the largest diagonal term i and k as the axis after j.
+ * @invariant `v` is indexed by an axis 0 through 2 and gives the following axis. The values MUST be
+ *   1, 2 and 0.
+ */
 typedef struct {
 	int v[3];
 } MatrixNxt;

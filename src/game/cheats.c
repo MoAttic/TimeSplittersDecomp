@@ -1,5 +1,17 @@
 #include "../../include/cheats.h"
 #include "../../include/lv.h"
+/**
+ * One row of the cheat table: the label of a cheat, the play modes it works in and how it unlocks.
+ *
+ * @behavior cheatdefs holds 15 rows. The row index is the bit number of the cheat in
+ *   unlockedcheats, allowedcheats and selectedcheats.
+ * @invariant `name` (us-1.1) is the label as a literal string, shown on the cheats menu.
+ * @invariant `text_id` (other versions) is the language table index of that label.
+ * @invariant `mode` is a bit mask: bit 0x1 lets the cheat apply in story play and bit 0x2 in arcade
+ *   play.
+ * @invariant `unlock` is the unlock condition that cheatsUpdate passes to unlockedset. It MUST NOT
+ *   be null.
+ */
 typedef struct {
 #ifdef VERSION_US_1_1
 	const char *name;

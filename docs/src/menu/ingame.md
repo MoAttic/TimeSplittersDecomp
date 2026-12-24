@@ -14,7 +14,17 @@ Source: `src/menu/ingame.c`
 struct IgmControlConfig
 ```
 
-No docblock yet.
+The saved control settings of a player, seen through the controls pointer of the player.
+
+Behavior:
+
+- controlOnChange writes a changed binding here as well while the custom layout is chosen.
+
+Invariants:
+
+- `preset` is the control layout number. 0 is the custom layout.
+- `flags` holds option bits: 0x1 inverted look, 0x2 aim mode, 0x4 crouch mode, 0x8 look ahead, 0x10 vibration, 0x20 and 0x40 vibration mode, 0x80 auto aim.
+- `bindings` is indexed by control number. Controls 10 through 17 hold a stick axis, 0 through 3, and the others a button mask.
 
 ### struct PageDef
 
@@ -22,7 +32,18 @@ No docblock yet.
 struct PageDef
 ```
 
-No docblock yet.
+The definition of a front end page as the in game menu declares it.
+
+Behavior:
+
+- challenge_page, story_page and main_page are its instances. The front end calls their functions each frame while the page is open.
+
+Invariants:
+
+- `tick` runs each frame to handle input.
+- `draw` runs each frame before the boxes of the page are drawn.
+- `param` sets the box selected when the page opens, in its low 16 bits. It is 0 or 1 here.
+- `unkc` is the slot of a second draw call made after the boxes. It MUST be 0 or a function, and is 0 here.
 
 ### struct RankEntry
 
@@ -30,7 +51,16 @@ No docblock yet.
 struct RankEntry
 ```
 
-No docblock yet.
+One row of the in game scoreboard.
+
+Behavior:
+
+- drawRankingsTable fills one per character or team and bubbleSort orders pointers to them from the highest score down.
+
+Invariants:
+
+- `score` is the sort key: a kill count on tabs 1 and 2, or the team score on tab 3.
+- `chr` is the character shown, on tab 3 the first one found on the team. It MUST NOT be null in a drawn row.
 
 ### struct ControlBox
 
@@ -38,7 +68,17 @@ No docblock yet.
 struct ControlBox
 ```
 
-No docblock yet.
+A menu draw box built on the stack for one row of the custom controls page.
+
+Behavior:
+
+- setupcontrols_pageGfx fills it with makebox, sets the item and passes it to drawMenuitem.
+
+Invariants:
+
+- `fields` is the 16 byte box header that makebox writes: position, size, id, flags and draw function.
+- `item` is the menu item drawn. It MUST NOT be null.
+- `flags` is the text slot of the box despite its name. It is set to 0 so drawMenuitem draws no label of its own.
 
 ## Functions
 

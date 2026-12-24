@@ -14,7 +14,19 @@ Source: `src/game/game.c`
 struct LsInfo
 ```
 
-No docblock yet.
+The play area of a Last Stand level.
+
+Behavior:
+
+- gmLastStandTick reads the entry that getLastStandInfo finds for the level. A player whose horizontal distance from the center exceeds radius starts a countdown and is killed when it ends.
+
+Invariants:
+
+- `id` is the level number that getLastStandInfo matches.
+- `x` is the world X of the center of the area.
+- `z` is the center on the depth axis. It is compared with the negated difference of the player position, which leaves the distance unchanged.
+- `radius` is the allowed horizontal distance from the center, in world units.
+- `time` is how long a player MAY stay outside, in seconds. It is turned into frames at 50 per second in eu and 60 elsewhere.
 
 ### struct GlRank
 
@@ -22,7 +34,16 @@ No docblock yet.
 struct GlRank
 ```
 
-No docblock yet.
+One 8 byte row of a ranking table: a score and whom it belongs to.
+
+Behavior:
+
+- gameLevelTick writes the rows of ranktableteam and ranktablechr through it, then bubbleSort orders pointers to them from the highest score down.
+
+Invariants:
+
+- `score` is the sort key: the team score or the character score.
+- `id` is the team number in ranktableteam and the character index in ranktablechr.
 
 ### struct GPH
 
@@ -30,7 +51,17 @@ No docblock yet.
 struct GPH
 ```
 
-No docblock yet.
+A view of the first three words of the current game parameters, its player counts.
+
+Behavior:
+
+- gameReset writes through it on the menu levels 6, 101, 102, 103 and 105 to force one local player.
+
+Invariants:
+
+- `players` is the number of players, which becomes lvnumplayers. It is set to 1.
+- `local` is the number of local players passed to ilinkSetNumLocalPlayers. It is set to 1.
+- `param8` is the word at byte 8, the bot count of the game parameters. It is set to 0.
 
 ## Functions
 

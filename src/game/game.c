@@ -860,6 +860,20 @@ int gmLastStandAllBasesDestroyed(void) {
     }
     return 0;
 }
+/**
+ * The play area of a Last Stand level.
+ *
+ * @behavior gmLastStandTick reads the entry that getLastStandInfo finds for the level. A player
+ *   whose horizontal distance from the center exceeds radius starts a countdown and is killed when
+ *   it ends.
+ * @invariant `id` is the level number that getLastStandInfo matches.
+ * @invariant `x` is the world X of the center of the area.
+ * @invariant `z` is the center on the depth axis. It is compared with the negated difference of the
+ *   player position, which leaves the distance unchanged.
+ * @invariant `radius` is the allowed horizontal distance from the center, in world units.
+ * @invariant `time` is how long a player MAY stay outside, in seconds. It is turned into frames at
+ *   50 per second in eu and 60 elsewhere.
+ */
 typedef struct {
     int id;
     float x;
@@ -985,6 +999,14 @@ int gameGetRankChr(int id) {
     return 0;
 }
 
+/**
+ * One 8 byte row of a ranking table: a score and whom it belongs to.
+ *
+ * @behavior gameLevelTick writes the rows of ranktableteam and ranktablechr through it, then
+ *   bubbleSort orders pointers to them from the highest score down.
+ * @invariant `score` is the sort key: the team score or the character score.
+ * @invariant `id` is the team number in ranktableteam and the character index in ranktablechr.
+ */
 typedef struct {
     int score;
     int id;
@@ -1184,6 +1206,16 @@ void ilinkSetNumLocalPlayers(int n);
 void cheatsReset(void);
 void gameRestart(void);
 
+/**
+ * A view of the first three words of the current game parameters, its player counts.
+ *
+ * @behavior gameReset writes through it on the menu levels 6, 101, 102, 103 and 105 to force one
+ *   local player.
+ * @invariant `players` is the number of players, which becomes lvnumplayers. It is set to 1.
+ * @invariant `local` is the number of local players passed to ilinkSetNumLocalPlayers. It is set to
+ *   1.
+ * @invariant `param8` is the word at byte 8, the bot count of the game parameters. It is set to 0.
+ */
 typedef struct {
     int players;
     int local;

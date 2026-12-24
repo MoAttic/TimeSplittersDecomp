@@ -1,4 +1,13 @@
 #include "../../include/sceecd.h" /* TimeSplitters (USA) v2.00, util/sceecd.c. */
+/**
+ * The read mode handed to the CD drive for a sector read.
+ *
+ * @behavior cdRead fills CDmode, the one instance, before each sceCdRead call.
+ * @invariant `trycount` is the number of attempts allowed for the read. cdRead sets 20.
+ * @invariant `spindlctrl` is the spindle speed control. cdRead sets 1.
+ * @invariant `datapattern` selects the sector data layout. cdRead sets 0.
+ * @invariant `pad` fills the fourth byte. It is never set after the initial 0.
+ */
 typedef struct {
 	unsigned char trycount;
 	unsigned char spindlctrl;

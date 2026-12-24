@@ -14,7 +14,24 @@ Source: `src/game/signon.c`
 struct GameVar
 ```
 
-No docblock yet.
+A numeric option that a menu shows and edits.
+
+Behavior:
+
+- gv_autosave is the instance of this unit: a yes or no option in the range 0 through 1. The front end and menu code clamp, format and draw it.
+
+Invariants:
+
+- `value` is the current setting. It SHOULD stay within min and max.
+- `min` is the lowest allowed value.
+- `max` is the highest allowed value.
+- `flags` bit 0x1 makes gvSetValue clamp at the range ends instead of wrapping around. Bit 0x2 marks a 16.16 fixed point value.
+- `disp` is a table of value and label pairs ended by a zero label, or null to show the number.
+- `onchange` is called by gvSetValue with the variable and its old value. It MAY be null.
+- `fmtArg` is the suffix printed after the number, or 0 for none.
+- `unk1c` is the screen X at which the menu item draws the value right aligned, or 0 to use the default column.
+- `label` is, despite its name, the X offset of the left arrow from that column, or 0 to place it from the text width.
+- `unit` is, despite its name, the X offset of the right arrow from that column, or 0 for the default of 16.
 
 ### struct StatsScoreCond
 
@@ -22,7 +39,18 @@ No docblock yet.
 struct StatsScoreCond
 ```
 
-No docblock yet.
+A view of the score condition of a challenge, used to merge the best scores of several profiles.
+
+Behavior:
+
+- statsCombine reads only type, from the record challengeGetScoreCondition returns, to keep the better of two challenge scores.
+
+Invariants:
+
+- `version` is the first word of the record. statsCombine does not read it.
+- `threshold` is the second word. statsCombine does not read it.
+- `limit` is the third word. statsCombine does not read it.
+- `type` is the comparison rule of the score: 0 and 1 keep the lower score, 3 and 4 keep the higher, and 2 keeps the one already held.
 
 ## Functions
 

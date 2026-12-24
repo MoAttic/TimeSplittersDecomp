@@ -1,6 +1,28 @@
 #include "../../include/signon.h" /* TimeSplitters (USA) v2.00, game/signon.c. */
 #include "../../include/signon_globals.h"
 #include "../../include/game_libc.h"
+/**
+ * A numeric option that a menu shows and edits.
+ *
+ * @behavior gv_autosave is the instance of this unit: a yes or no option in the range 0 through 1.
+ *   The front end and menu code clamp, format and draw it.
+ * @invariant `value` is the current setting. It SHOULD stay within min and max.
+ * @invariant `min` is the lowest allowed value.
+ * @invariant `max` is the highest allowed value.
+ * @invariant `flags` bit 0x1 makes gvSetValue clamp at the range ends instead of wrapping around.
+ *   Bit 0x2 marks a 16.16 fixed point value.
+ * @invariant `disp` is a table of value and label pairs ended by a zero label, or null to show the
+ *   number.
+ * @invariant `onchange` is called by gvSetValue with the variable and its old value. It MAY be
+ *   null.
+ * @invariant `fmtArg` is the suffix printed after the number, or 0 for none.
+ * @invariant `unk1c` is the screen X at which the menu item draws the value right aligned, or 0 to
+ *   use the default column.
+ * @invariant `label` is, despite its name, the X offset of the left arrow from that column, or 0 to
+ *   place it from the text width.
+ * @invariant `unit` is, despite its name, the X offset of the right arrow from that column, or 0
+ *   for the default of 16.
+ */
 typedef struct {
 	int value;
 	int min;
@@ -79,6 +101,17 @@ void playerprefsNew(PlayerPrefs *prefs) {
 	prefs->values[20] = 0;
 }
 
+/**
+ * A view of the score condition of a challenge, used to merge the best scores of several profiles.
+ *
+ * @behavior statsCombine reads only type, from the record challengeGetScoreCondition returns, to
+ *   keep the better of two challenge scores.
+ * @invariant `version` is the first word of the record. statsCombine does not read it.
+ * @invariant `threshold` is the second word. statsCombine does not read it.
+ * @invariant `limit` is the third word. statsCombine does not read it.
+ * @invariant `type` is the comparison rule of the score: 0 and 1 keep the lower score, 3 and 4 keep
+ *   the higher, and 2 keeps the one already held.
+ */
 typedef struct {
 	int version;
 	int threshold;

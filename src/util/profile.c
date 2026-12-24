@@ -1,4 +1,19 @@
 #include "../../include/profile.h" /* TimeSplitters (USA) v2.00, util/profile.c. */
+/**
+ * One slot of the frame time profiler.
+ *
+ * @behavior profdata holds 20 slots. profileStart sets one up, profileTimeStart and profileTimeEnd
+ *   add up the time of a span and profileTick clears the totals.
+ * @invariant `active` is nonzero while the slot is in use.
+ * @invariant `timing` is 1 between profileTimeStart and profileTimeEnd, else 0.
+ * @invariant `time` is the accumulated time in frames. While timing it holds the total minus the
+ *   start time.
+ * @invariant `unk0c` is the word at byte 12. This unit does not access it.
+ * @invariant `endTime` is the word at byte 16. This unit does not access it.
+ * @invariant `name` is the label of the slot. The pointer is kept, so the string MUST outlive the
+ *   slot.
+ * @invariant `col` is the bar color given to profileStart.
+ */
 typedef struct {
 	int active;
 	int timing;

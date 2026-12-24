@@ -11,6 +11,17 @@
 
 
 
+/**
+ * The saved control settings of a player, seen through the controls pointer of the player.
+ *
+ * @behavior controlOnChange writes a changed binding here as well while the custom layout is
+ *   chosen.
+ * @invariant `preset` is the control layout number. 0 is the custom layout.
+ * @invariant `flags` holds option bits: 0x1 inverted look, 0x2 aim mode, 0x4 crouch mode, 0x8 look
+ *   ahead, 0x10 vibration, 0x20 and 0x40 vibration mode, 0x80 auto aim.
+ * @invariant `bindings` is indexed by control number. Controls 10 through 17 hold a stick axis, 0
+ *   through 3, and the others a button mask.
+ */
 typedef struct {
     u16 preset;
     u16 flags;
@@ -18,6 +29,18 @@ typedef struct {
 } IgmControlConfig;
 
 
+/**
+ * The definition of a front end page as the in game menu declares it.
+ *
+ * @behavior challenge_page, story_page and main_page are its instances. The front end calls their
+ *   functions each frame while the page is open.
+ * @invariant `tick` runs each frame to handle input.
+ * @invariant `draw` runs each frame before the boxes of the page are drawn.
+ * @invariant `param` sets the box selected when the page opens, in its low 16 bits. It is 0 or 1
+ *   here.
+ * @invariant `unkc` is the slot of a second draw call made after the boxes. It MUST be 0 or a
+ *   function, and is 0 here.
+ */
 typedef struct {
     void (*tick)(void);
     void (*draw)(void);
@@ -412,6 +435,15 @@ void ingameMenutick(MenuPage *page, void *menu) {
 }
 
 
+/**
+ * One row of the in game scoreboard.
+ *
+ * @behavior drawRankingsTable fills one per character or team and bubbleSort orders pointers to
+ *   them from the highest score down.
+ * @invariant `score` is the sort key: a kill count on tabs 1 and 2, or the team score on tab 3.
+ * @invariant `chr` is the character shown, on tab 3 the first one found on the team. It MUST NOT be
+ *   null in a drawn row.
+ */
 typedef struct {
     int score;
     RankChr *chr;
@@ -617,6 +649,17 @@ __asm__(".include \"asm/data/menu/ingame.c.0/rodata.0210_0750.s\"");
 
 
 
+/**
+ * A menu draw box built on the stack for one row of the custom controls page.
+ *
+ * @behavior setupcontrols_pageGfx fills it with makebox, sets the item and passes it to
+ *   drawMenuitem.
+ * @invariant `fields` is the 16 byte box header that makebox writes: position, size, id, flags and
+ *   draw function.
+ * @invariant `item` is the menu item drawn. It MUST NOT be null.
+ * @invariant `flags` is the text slot of the box despite its name. It is set to 0 so drawMenuitem
+ *   draws no label of its own.
+ */
 typedef struct {
     int fields[4];
     ControlItem *item;
@@ -1227,9 +1270,25 @@ void drawStats(void) {
 #undef STAT_NONE
 #ifdef VERSION_US_1_1
 #define AWARD_FORMAT (igmFmtD + 0x100)
+/**
+ * The gun combo table as the awards tab sees it, one entry per weapon combination.
+ *
+ * @behavior drawAwards indexes it with stat 43 and reads only the name.
+ * @invariant `fields` holds the three values before the name, the rank and the left and right gun
+ *   of the combo. They are not read here.
+ * @invariant `name` is the weapon name string.
+ */
 extern struct { int fields[3]; const char *name; } guncombos[];
 #else
 #define AWARD_FORMAT (igmFmtD + 0x20)
+/**
+ * The gun combo table as the awards tab sees it, one entry per weapon combination.
+ *
+ * @behavior drawAwards indexes it with stat 43 and reads only the name.
+ * @invariant `fields` holds the three values before the name, the rank and the left and right gun
+ *   of the combo. They are not read here.
+ * @invariant `name` is the language table index of the weapon name.
+ */
 extern struct { short fields[3]; short name; } guncombos[];
 #endif
 
@@ -1871,6 +1930,18 @@ static void scores_pageTick(void) {
         tickRetryQuit();
     }
 }
+/**
+ * A view of an in game menu item with its drawing functions.
+ *
+ * @behavior main_pageGfx reads it from the item of the current tab and calls draw, then overlay,
+ *   skipping null ones.
+ * @invariant `tick` handles input and is called by mainPageTick. It MAY be null.
+ * @invariant `draw` draws the content of the item. It MAY be null.
+ * @invariant `title` is the id of the selected entry, copied to the page when the item becomes
+ *   current.
+ * @invariant `padA` is the halfword after title. It is not read through this view.
+ * @invariant `overlay` draws on top after draw. It MAY be null.
+ */
 typedef struct {
     void (*tick)(MenuPage *);
     void (*draw)(MenuPage *);

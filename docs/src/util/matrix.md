@@ -14,7 +14,15 @@ Source: `src/util/matrix.c`
 struct MatrixNxt
 ```
 
-No docblock yet.
+The table of the next axis, used to convert a rotation matrix to a quaternion.
+
+Behavior:
+
+- matrixToQuaternion and matrixToQuaternionNew copy it from matrix_rodata_pad, then take j as the axis after the largest diagonal term i and k as the axis after j.
+
+Invariants:
+
+- `v` is indexed by an axis 0 through 2 and gives the following axis. The values MUST be 1, 2 and 0.
 
 ## Functions
 

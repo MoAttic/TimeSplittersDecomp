@@ -9,6 +9,16 @@
 
 
 
+/**
+ * One 16 byte entry of the character list of a challenge.
+ *
+ * @behavior displayChallengeDebug walks chrset from its first entry until one with a negative chr,
+ *   and changes nothing.
+ * @invariant `chr` is the character number of the entry. A negative value MUST end the list.
+ * @invariant `pad` fills bytes 4 through 7. This unit does not read it.
+ * @invariant `flags` is the word at byte 8. This unit does not read it.
+ * @invariant `unk0c` is the word at byte 12. This unit does not read it.
+ */
 typedef struct {
 	int chr;
 	int pad;

@@ -14,7 +14,18 @@ Source: `src/util/sceecd.c`
 struct sceCdRMode
 ```
 
-No docblock yet.
+The read mode handed to the CD drive for a sector read.
+
+Behavior:
+
+- cdRead fills CDmode, the one instance, before each sceCdRead call.
+
+Invariants:
+
+- `trycount` is the number of attempts allowed for the read. cdRead sets 20.
+- `spindlctrl` is the spindle speed control. cdRead sets 1.
+- `datapattern` selects the sector data layout. cdRead sets 0.
+- `pad` fills the fourth byte. It is never set after the initial 0.
 
 ## Functions
 

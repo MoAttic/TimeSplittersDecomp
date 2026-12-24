@@ -14,7 +14,18 @@ Source: `src/game/challenge.c`
 struct ChallengeChr
 ```
 
-No docblock yet.
+One 16 byte entry of the character list of a challenge.
+
+Behavior:
+
+- displayChallengeDebug walks chrset from its first entry until one with a negative chr, and changes nothing.
+
+Invariants:
+
+- `chr` is the character number of the entry. A negative value MUST end the list.
+- `pad` fills bytes 4 through 7. This unit does not read it.
+- `flags` is the word at byte 8. This unit does not read it.
+- `unk0c` is the word at byte 12. This unit does not read it.
 
 ## Functions
 
