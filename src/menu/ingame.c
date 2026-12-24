@@ -113,19 +113,19 @@ void vibmode_onchange(int *val);
 #endif
 
 #ifdef VERSION_US_1_1
-extern const char igmFmtOneTime[];
-extern const char igmFmtPercentExact[];
-extern const char igmFmtPercent[];
-extern const char igmNone[];
-extern const char igmFmtAward[];
-extern const char igmUnarmed[];
-extern const char igmFailed[];
-extern const char igmNoTime[];
+static const char igmFmtOneTime[];
+static const char igmFmtPercentExact[];
+static const char igmFmtPercent[];
+static const char igmNone[];
+static const char igmFmtAward[];
+static const char igmUnarmed[];
+static const char igmFailed[];
+static const char igmNoTime[];
 #else
-extern const char igmFmtTimes[];
-extern const char igmFmtPercentExact[];
-extern const char igmFmtPercent[];
-extern const char igmFmtAward[];
+static const char igmFmtTimes[];
+static const char igmFmtPercentExact[];
+static const char igmFmtPercent[];
+static const char igmFmtAward[];
 #endif
 
 /* A menu label is a string table id, or the text itself in us-1.1, which has no language table. */
@@ -2476,37 +2476,36 @@ void ingamemenuRoot(int player) {
 /* Short format strings, defined after their users: the code addresses them absolutely, not through gp. */
 #ifdef VERSION_US_1_1
 /** Prints a count of exactly one time. */
-const char igmFmtOneTime[] = "%d time";
+static const char igmFmtOneTime[] = "%d time";
 /** Prints a percentage with two decimals. */
-const char igmFmtPercentExact[] = "%.2f$";
+static const char igmFmtPercentExact[] = "%.2f$";
 /** Prints a whole percentage. */
-const char igmFmtPercent[] = "%d$";
+static const char igmFmtPercent[] = "%d$";
 /** Value shown when there is nothing to report. */
-const char igmNone[] = "None";
+static const char igmNone[] = "None";
 /** Prints an award or weapon name. */
-const char igmFmtAward[] = "%s";
+static const char igmFmtAward[] = "%s";
 /** Shown when no weapon was used. */
-const char igmUnarmed[] = "Unarmed";
+static const char igmUnarmed[] = "Unarmed";
 /** Quit prompt. */
 const char igmQuitText[] = "^3 Quit";
 /** Challenge failed message. */
-const char igmFailed[] = "Failed";
+static const char igmFailed[] = "Failed";
 /** Best score of a challenge never completed. */
-const char igmNoTime[] = "--";
+static const char igmNoTime[] = "--";
 #else
 /** Prints a number. */
 const char igmFmtD[] = "%d";
 /** Prints a count and its unit word. */
-const char igmFmtTimes[] = "%d %s";
+static const char igmFmtTimes[] = "%d %s";
 /** Prints a percentage with two decimals. */
-const char igmFmtPercentExact[] = "%.2f$";
+static const char igmFmtPercentExact[] = "%.2f$";
 /** Prints a whole percentage. */
-const char igmFmtPercent[] = "%d$";
+static const char igmFmtPercent[] = "%d$";
 /** Prints an award or weapon name. */
-const char igmFmtAward[] = "%s";
+static const char igmFmtAward[] = "%s";
 #endif
 
-__asm__("\t.pushsection .rodata,\"a\",@progbits\n\t.p2align 4\n\t.popsection\n");
 /**
  * Restores the root page of each tab of a player's menu.
  *
