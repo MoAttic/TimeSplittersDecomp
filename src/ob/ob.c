@@ -108,7 +108,7 @@ void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second
     int id = inst - (LitInst *)obinstances;
     LightTest *a = &test1, *b = &test2, *c = &test3;
     int frame = gameframe;
-    register int refresh;
+    int refresh;
     if (updateframesi > 0)
         frame /= updateframesi;
     b->light = 0;
@@ -537,8 +537,8 @@ void obRestart(void);
 
 void obReset(void)
 {
-    register int size __asm__("$16") = 328;
-    register int mask __asm__("$17") = -16;
+    int size = 328;
+    int mask = -16;
     int n = lvlevelnum == 102 ? 20 : 300;
     int bytes = n * size;
     max_instances = n;
@@ -762,9 +762,9 @@ __asm__(".macro polyDestination\n"
         float tz = center[2];                                                                      \
         float ty = center[1];                                                                      \
         register float tx __asm__("$f0") = center[0];                                              \
-        register float cx = tx;                                                                    \
-        register float cy = ty;                                                                    \
-        register float cz = tz;                                                                    \
+        float cx = tx;                                                                    \
+        float cy = ty;                                                                    \
+        float cz = tz;                                                                    \
         __asm__("" : "+f"(tx), "+f"(ty), "+f"(tz));                                                \
         u[0] = first[0] - tx;                                                                      \
         u[1] = first[1] - ty;                                                                      \
@@ -803,10 +803,10 @@ int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBou
             register float *p __asm__("$10");
             float *ap;
             float *bp;
-            register float *q __asm__("$17"), *aq __asm__("$23"), *bq __asm__("$22");
+            register float *q __asm__("$17"), *aq, *bq;
             float u[3], v[3], cross[3];
             int skip[2], straight;
-            register int count __asm__("$10");
+            int count;
             if (!b->count)
                 continue;
             a = &src->polys[i];
@@ -838,9 +838,9 @@ int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBou
                             continue;
                         {
                             float *y = verts[b->indices[l]];
-                            register float y0 __asm__("$f0") = y[0];
-                            register float y1 __asm__("$f1") = y[1];
-                            register float y2 __asm__("$f2") = y[2];
+                            float y0 = y[0];
+                            float y1 = y[1];
+                            float y2 = y[2];
                             if (x0 == y0 && x1 == y1 && x2 == y2) {
                                 if (start[0] < 0) {
                                     start[0] = k;
@@ -865,7 +865,7 @@ int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBou
                 int next = 0;
                 register int one __asm__("$10") = 1;
                 register int prev __asm__("$6");
-                register int reverseA __asm__("$5");
+                int reverseA;
                 register int reverseB __asm__("$4");
                 __asm__("" : "+r"(next), "+r"(one));
                 if (inc < a->count)
@@ -919,7 +919,6 @@ int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBou
                 __asm__("" : : "r"(next));
                 bq = prev != start[1] ? verts[b->indices[prev]] : verts[b->indices[next]];
             }
-            __asm__("" : "+r"(q), "+r"(aq), "+r"(bq));
             POLY_CORNER(p, bp, ap, straight);
             if (!(POLY_DOT(na, cross) >= 0) && !straight)
                 continue;
@@ -1158,18 +1157,18 @@ void obCalcChunkBounds(ObGeometry *geometry, ObChunkRange *chunk, struct ObBound
     float lo[4], hi[4], sum[4];
     register int (*packet)[4] __asm__("$5") = geometry->packets + first;
     float (*vertex)[3] = geometry->xyz + chunk->firstVertex;
-    register int flags __asm__("$10");
+    int flags;
     register int count __asm__("$3");
-    register int end __asm__("$2");
+    int end;
     int i;
     float *high;
-    register float *total __asm__("$12");
+    float *total;
     register int last __asm__("$2");
 
     lo[0] = lo[1] = lo[2] = 1.0e30f;
     hi[0] = hi[1] = hi[2] = -1.0e30f;
     sum[0] = sum[1] = sum[2] = 0.0f;
-    __asm__("" : : "m"(lo[0]), "m"(hi[0]), "m"(sum[0]));
+    do {} while (0);
 
     high = hi;
     total = sum;
@@ -1180,9 +1179,9 @@ void obCalcChunkBounds(ObGeometry *geometry, ObChunkRange *chunk, struct ObBound
         packet++;
         if (count != end) do {
             register int next __asm__("$9") = count - 1;
-            register float *c __asm__("$4") = total;
-            register float *b __asm__("$3") = high;
-            register float *a __asm__("$2") = lo;
+            float *c = total;
+            float *b = high;
+            float *a = lo;
             float *v = *vertex;
             for (i = 2; i >= 0; i--) {
                 if (*v < *a) *a = *v;
@@ -1194,7 +1193,6 @@ void obCalcChunkBounds(ObGeometry *geometry, ObChunkRange *chunk, struct ObBound
                 c++;
             }
             vertex++;
-            __asm__("" : "+r"(next));
             count = next;
             end = -1;
         } while (count != end);
@@ -1345,7 +1343,7 @@ void bcopy(const void *src, void *dst, unsigned size);
 void obLoadTextures(void *ob)
 {
     ObTex *tex = ob;
-    register ObTexInfo *list __asm__("$16") = tex->texlist;
+    ObTexInfo *list = tex->texlist;
     int i;
     if (list->flags & 0x10000000) {
         int bytes;
@@ -1368,7 +1366,7 @@ void obLoadTextures(void *ob)
         emSelectTexBuffer(tex->buf);
         {
             register int first __asm__("$3");
-            register int slot __asm__("$2") = tex->buf - 1;
+            int slot = tex->buf - 1;
             ((int *)tbuffers)[slot] = 1;
             first = list[0].offset;
 
@@ -1672,19 +1670,17 @@ void partTransform(void *a, int idx, int option, void *mat)
         int alt;
         ObGeometry *geometry;
     } local;
-    register void *matrix __asm__("$23") = mat;
+    void *matrix = mat;
     local.ob = a;
     local.alt = option;
-    __asm__("" : "+m"(local));
 nextPart: {
     register ObModel *ob __asm__("$3") = local.ob;
-    register int countParts __asm__("$2") = ob->numparts;
+    int countParts = ob->numparts;
     register int size __asm__("$3") = 80;
     register int offset __asm__("$4");
     register int alt __asm__("$4");
-    register ObGeometry *second __asm__("$2");
+    ObGeometry *second;
     register ObGeometry *first __asm__("$3");
-    __asm__("" : "+m"(local.ob) : "r"(countParts));
     __asm__(".set push\n\t.set arch=r5900\n\tmult1 %0,%0,%1\n\t.set pop" : "+r"(countParts) : "r"(size));
     __asm__(".set push\n\t.set arch=r5900\n\tmult %0,%1,%2\n\t.set pop"
             : "=r"(offset)
@@ -1692,18 +1688,14 @@ nextPart: {
     {
         register ObModel *base __asm__("$3") = local.ob;
         register char *start __asm__("$2") = (char *)base - countParts;
-        register ObPart *p __asm__("$21") = (ObPart *)(start + offset);
-        register int *chunk __asm__("$18");
+        ObPart *p = (ObPart *)(start + offset);
+        int *chunk;
         int i;
-        __asm__("" : "+r"(p));
         alt = local.alt;
         chunk = alt ? ((int **)p)[3] : ((int **)p)[2];
-        __asm__("" : "+m"(local.alt));
         second = &p->geometry0;
-        __asm__("" : "+r"(second));
         alt = local.alt;
         local.geometry = second;
-        __asm__("" : "+m"(local.geometry), "+r"(alt));
         second = &p->geometry1;
         first = local.geometry;
         __asm__("movn %0,%1,%2" : "+r"(first) : "r"(second), "r"(alt));
@@ -1711,7 +1703,7 @@ nextPart: {
         if (alt) {
             for (i = 0; i < p->numlights; i++) {
                 float *v = (float *)((char *)&p->lights[i] + 8);
-                register int j __asm__("$17");
+                int j;
                 for (j = 4; j >= 0; j--, v += 3) {
                     matrixVecMul(matrix, v);
                     matrixVecMul(matrix, v + 15);
@@ -1722,21 +1714,21 @@ nextPart: {
         }
         if (chunk) {
             while (chunk[5] >= 0) {
-                register int *next __asm__("$30") = chunk + 6;
+                int *next = chunk + 6;
                 register ObGeometry *geom __asm__("$2") = local.geometry;
-                register int firstVertex __asm__("$4") = chunk[3];
+                int firstVertex = chunk[3];
                 register int(*packets)[4] __asm__("$6") = geom->packets;
                 register int stride __asm__("$2") = 12;
                 register int(*packet)[4] __asm__("$19") = packets + chunk[1];
                 register float(*xyz)[3] __asm__("$5") = local.geometry->xyz;
-                register float(*vertex)[3] __asm__("$18") = (void *)((char *)xyz + firstVertex * stride);
-                register int flags __asm__("$2") = (*packet)[0];
-                register int count __asm__("$17") = flags & 0x7fff;
-                register int end __asm__("$20") = flags & 0x8000;
-                register int finished __asm__("$22") = 0;
+                float(*vertex)[3] = (void *)((char *)xyz + firstVertex * stride);
+                int flags = (*packet)[0];
+                int count = flags & 0x7fff;
+                int end = flags & 0x8000;
+                int finished = 0;
                 do {
                     if (count) {
-                        register int j __asm__("$16") = count;
+                        int j = count;
                         do {
                             matrixVecMul(matrix, vertex);
                             vertex++;
@@ -1784,15 +1776,15 @@ void partColour(void *a, int idx, int alt, void *colour)
             info = (int *)p + 5;
         }
         if (chunk && chunk[5] >= 0) {
-            register unsigned int *colours __asm__("$25") = (unsigned int *)info[3];
+            unsigned int *colours = (unsigned int *)info[3];
             do {
                 unsigned int *base = colours + chunk[3];
                 for (i = 0; i < chunk[4]; i++) {
-                    register unsigned int v __asm__("$3") = base[i];
+                    unsigned int v = base[i];
                     unsigned int alpha = ((v & 255) * (col >> 24)) >> 8;
-                    register unsigned int b __asm__("$4") = (((v >> 8) & 255) * ((col >> 16) & 255)) >> 8;
-                    register unsigned int g __asm__("$2") = (((v >> 16) & 255) * ((col >> 8) & 255)) >> 8;
-                    register unsigned int r __asm__("$5") = ((v >> 24) * (col & 255)) >> 8;
+                    unsigned int b = (((v >> 8) & 255) * ((col >> 16) & 255)) >> 8;
+                    unsigned int g = (((v >> 16) & 255) * ((col >> 8) & 255)) >> 8;
+                    unsigned int r = ((v >> 24) * (col & 255)) >> 8;
                     r <<= 24;
                     g <<= 16;
                     __asm__("or %0,%0,%2\n\tor %1,%1,%3" : "+r"(g), "+r"(alpha) : "r"(b << 8), "r"(r));
@@ -2052,7 +2044,6 @@ void getBoneMatrixNum(ObModel *model, ObBones *bones) {
     if (model->numparts <= 0) {
         return;
     }
-    __asm__("" : : "r"(bone), "r"(i));
     mapping = bones->partToBone;
     do {
         ObPart *part = &parts[i];
