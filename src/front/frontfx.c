@@ -515,19 +515,11 @@ void frontfxBgTick(void)
 		frontbgtranslatey2 -= 1.0f;
 	}
 #ifdef VERSION_US_1_1
-	{
-		float step = 0.04f;
-		register float y __asm__("$f1") = frontbgtranslatey3;
-		register float x __asm__("$f0") = frontbgtranslatex3;
-		y += step;
-		x += step;
-		frontbgtranslatex1 = 0.2f;
-		frontbgtranslatey3 = y;
-		frontbgtranslatex3 = x;
-		if (y >= 1.0f) {
-			register float wrapped __asm__("$f0") = y - 1.0f;
-			frontbgtranslatey3 = wrapped;
-		}
+	frontbgtranslatex3 += 0.04f;
+	frontbgtranslatey3 += 0.04f;
+	frontbgtranslatex1 = 0.2f;
+	if (frontbgtranslatey3 >= 1.0f) {
+		frontbgtranslatey3 -= 1.0f;
 	}
 #else
 	frontbgtranslatex1 = 0.2f;
