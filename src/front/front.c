@@ -100,24 +100,10 @@ FrontDef frontdefs[4] = { { 0 } };
 #endif
 
 
-__asm__(
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"speed_x:\n"
-	"\t.space 4\n"
-	"speed_y:\n"
-	"\t.space 4\n"
-	"\t.popsection\n"
-	".pushsection .bss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl boxes\n"
-	"boxes:\n"
-	"\t.space 12288\n"
-	"\t.globl pages\n"
-	"pages:\n"
-	"\t.space 256\n"
-	"\t.popsection\n"
-);
+float speed_x __attribute__((section(".sbss"))) = 0;
+float speed_y __attribute__((section(".sbss"))) = 0;
+Box boxes[512] __attribute__((section(".bss"))) = { { 0 } };
+Page pages[16] __attribute__((section(".bss"))) = { { 0 } };
 
 
 
