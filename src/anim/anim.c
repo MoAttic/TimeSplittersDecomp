@@ -23,17 +23,35 @@ void *memAlloc(int size, int align);
 void animSetModelview(void *mtx, int mode);
 void sceVu0UnitMatrix(float *m);
 
-__asm__(".include \"asm/data/anim/anim.c.0/data.s\"");
+/** Loaded skeletons; animMake fills slot 0 (male) and 1 (female), slot 2 stays empty. */
+Skeleton skeletons[3] = {{0}};
+
+/** Animation table filled by loadAnimation, indexed by animation slot. */
+AnimEntry *pAnimations[715] = {0};
+
+/** Fourth header word (the right foot tag) of the animation in each table slot, saved by loadAnimation. */
+int animRightTag[715] = {0};
 
 #ifdef VERSION_EU
 __asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_001c.s\"");
 #else
 __asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_0014.s\"");
 #endif
-__asm__(".include \"asm/data/anim/anim.c.0/sdata.s\"");
-__asm__(".include \"asm/data/anim/anim.c.0/sbss.s\"");
-__asm__(".include \"asm/data/anim/anim.c.0/bss.s\"");
 
+/** Depth of the modelview stack top inside animMTX. */
+int animMTX_stackpos = 0;
+
+/** 1 after a multiply without push, whose result sits one above the stack top; else 0. */
+int animMTX_offset = 0;
+
+/** Height offset of the rf animation set, kept from the game's data; nothing in this unit reads it. */
+static float heightoffset_rf = -0.708821f;
+
+/** Matrix array bound by animSetMatrixArray and read by animLoadMatrix. */
+void *animMTXarray __attribute__((nocommon, section(".sbss")));
+
+/** Modelview matrix stack. */
+float animMTX[50][16] __attribute__((nocommon, section(".bss")));
 
 void calMatrices(AnimUpdateOb *ob);
 
