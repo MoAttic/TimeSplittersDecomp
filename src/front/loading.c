@@ -22,7 +22,10 @@ const char *items[6] = { "English", "Francais", "Deutsch", "Italiano", "Spanish"
 static char loadingtexfilenames[3][100];
 
 /**
- * Resets the loading screen state.
+ * Puts the boot loading screen back at its first frame.
+ *
+ * @behavior Clears the frame counter. On NTSC it marks language selection as done. On PAL it
+ *     restarts language detection and moves the language cursor to the first entry.
  */
 void loadingReset(void)
 {
@@ -37,7 +40,10 @@ void loadingReset(void)
 }
 
 /**
- * Queues the loading screen textures.
+ * Makes the three strips of the loading picture part of the level preload.
+ *
+ * @behavior Builds the file names `loading1b.qpm` to `loading3b.qpm` and queues each with the
+ *     preload system.
  */
 void loadingPreload(void)
 {
@@ -53,8 +59,12 @@ void loadingPreload(void)
 
 
 /**
- * Per frame update of the loading screen, which picks the language art and starts the attract
- * demo.
+ * Settles the display language and then hands the boot screen over to the front end.
+ *
+ * @behavior On the first frame it maps the console language to `cur_language` for English, French,
+ *     Italian, German and Spanish. Any other console language opens a manual menu, where up and
+ *     down move `curitem` and a face button or Start picks the entry. After the language is set,
+ *     the tenth frame calls `gameDeferedReset` for level 102.
  */
 void loadingTick(void)
 {
@@ -125,8 +135,10 @@ void loadingTick(void)
 }
 #else
 /**
- * Per frame update of the loading screen, which picks the language art and starts the attract
- * demo.
+ * Holds the boot screen briefly and then hands it over to the front end.
+ *
+ * @behavior Counts frames and on the tenth one calls `gameDeferedReset` with cleared parameters
+ *     and level 102.
  */
 void loadingTick(void)
 {
@@ -148,7 +160,15 @@ void loadingTick(void)
 #endif
 
 /**
- * Draws the loading screen.
+ * Draws what the player sees while the game boots.
+ *
+ * @behavior Sets the window to the current player view. On PAL, while the language is being
+ *     chosen, it draws only the five language names with the selected one outlined over a flashing
+ *     highlight, and calls `guiFlashAlpha`. Otherwise it draws the three loading picture strips
+ *     and the localized text 854 centered at the bottom.
+ * @hazard Text 854 is used as a `sprintf` format into a 2000 byte stack buffer with no length
+ *     check.
+ * @invariant The textures queued by `loadingPreload` MUST be loaded before the picture is drawn.
  */
 void loadingGfx(void)
 {
