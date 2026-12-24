@@ -20,6 +20,11 @@
 
 #include "../../../../../include/mprec.h"
 
+/**
+ * A double seen as its value, as two words or as 64 raw bits.
+ * @behavior The converter MUST use it to adjust the exponent and mantissa in place. d is the value, i[0] the low word,
+ * i[1] the sign, exponent and high mantissa word, bits the whole encoding.
+ */
 union double_union {
 	double d;
 	unsigned int i[2];
@@ -51,6 +56,16 @@ union double_union {
 #define Big1 0xffffffffU
 #define Bcopy(x, y) memcpy(&(x)->sign, &(y)->sign, (y)->wds * sizeof(int) + 2 * sizeof(int))
 
+/**
+ * Converts decimal text to the nearest double, after David Gay's algorithm.
+ * @behavior MUST skip leading white space, accept a sign, digits, one point and an exponent, and MUST round half way
+ * cases to even. Overflow returns infinity and underflow zero, each with errno set to ERANGE in ptr. It allocates and
+ * frees big numbers on ptr.
+ * @param ptr reentrancy state for errno and big number allocation.
+ * @param s00 text to convert.
+ * @param[out] se first character not consumed, or s00 when no number was found; MAY be null.
+ * @return the value with its sign.
+ */
 double _strtod_r(struct _reent *ptr, const char *s00, char **se)
 {
 	int bb2, bb5, bbe, bd2, bd5, bbbits, bs2, c, dsign, e1, esign, i, j, k, nd, nd0, nf, nz,
@@ -481,11 +496,25 @@ ret:
 	return sign ? -rv.d : rv.d;
 }
 
+/**
+ * Converts decimal text to a double.
+ * @behavior MUST forward to _strtod_r with the global reentrancy structure.
+ * @param s text to convert.
+ * @param[out] end first character not consumed; MAY be null.
+ * @return the value.
+ */
 double strtod(const char *s, char **end)
 {
 	return _strtod_r(_impure_ptr, s, end);
 }
 
+/**
+ * Converts decimal text to a float.
+ * @behavior MUST call strtod and narrow the result.
+ * @param s text to convert.
+ * @param[out] end first character not consumed; MAY be null.
+ * @return the value rounded to float.
+ */
 float strtodf(const char *s, char **end)
 {
 	return (float)strtod(s, end);
