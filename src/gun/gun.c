@@ -2171,13 +2171,13 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
         else
             inv = 1.0f / sqrtf(SHOT_LEN2(vel));
         {
-            float v0 = vel[0] * inv;
-            float v1 = vel[1] * inv;
-            float v2 = vel[2] * inv;
+            float dirX = vel[0] * inv;
+            float dirY = vel[1] * inv;
+            float dirZ = vel[2] * inv;
             float speed = info->speed;
-            vel[0] = (v0 + x * v2) * speed;
-            vel[1] = (v1 + y) * speed;
-            vel[2] = (v2 - x * (vel[0] * inv)) * speed;
+            vel[0] = (dirX + x * dirZ) * speed;
+            vel[1] = (dirY + y) * speed;
+            vel[2] = (dirZ - x * (vel[0] * inv)) * speed;
         }
         gunFire(prop, hand,0, 0, vel, 2, chr->index, 1);
         propershots++;
