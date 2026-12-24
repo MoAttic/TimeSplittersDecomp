@@ -96,12 +96,12 @@ void frontfxReset(void)
 {
 	int j, k;
 	for (k = 0; k < 3; k++) {
-		logolayerstexnum[k] = preloadGetTexName(logolayersname[k])->id;
+		logolayerstexnum[k] = preloadGetTexName(logolayersname[k])->loaded;
 	}
-	logotop1num = preloadGetTexName(frontLogoTexture)->id;
-	logotop2num = preloadGetTexName(frontLogoAltTexture)->id;
+	logotop1num = preloadGetTexName(frontLogoTexture)->loaded;
+	logotop2num = preloadGetTexName(frontLogoAltTexture)->loaded;
 	for (j = 0; j < 5; j++) {
-		flareTextureNum[j] = preloadGetTexName(flareTexturenames[j])->id;
+		flareTextureNum[j] = preloadGetTexName(flareTexturenames[j])->loaded;
 	}
 	frontfxtime = 0.0f;
 	fronttime = 0.0f;
@@ -111,8 +111,8 @@ void frontfxReset(void)
 	flarescalarx = -2.0f;
 	flarescalary = 0.0f;
 	for (j = 5; j >= 0; j--) flareintensity[j] = 0.0f;
-	bgtexnum = preloadGetTexName(frontGlowTexture)->id;
-	bgtexnum2 = preloadGetTexName(frontGlowAltTexture)->id;
+	bgtexnum = preloadGetTexName(frontGlowTexture)->loaded;
+	bgtexnum2 = preloadGetTexName(frontGlowAltTexture)->loaded;
 	frontbgtranslatex1 = 0.0f;
 	frontbgtranslatex2 = 0.0f;
 	frontbgtranslatey1 = 0.0f;
@@ -375,12 +375,12 @@ void frontfxRenderLayer(int layer, float sx, float sy, float a, float b, float g
 		int y2 = (int)((float)cy + sy * 56.0f);
 		dlSelectTextureKick(logotop1num);
 		dlTextureRectangle((int)((float)logoposx - sx * 256.0f), y1, logoposx, y2, 0, 0,
-			(thistexbuf->texinfos[logotop1num].w - 1) << 4,
-			(thistexbuf->texinfos[logotop1num].h - 1) << 4, col);
+			(thistexbuf->texs[logotop1num].width - 1) << 4,
+			(thistexbuf->texs[logotop1num].height - 1) << 4, col);
 		dlSelectTextureKick(logotop2num);
 		dlTextureRectangle(logoposx, y1, (int)((float)logoposx + sx * 256.0f), y2, 0, 0,
-			(thistexbuf->texinfos[logotop2num].w - 1) << 4,
-			(thistexbuf->texinfos[logotop2num].h - 1) << 4, col);
+			(thistexbuf->texs[logotop2num].width - 1) << 4,
+			(thistexbuf->texs[logotop2num].height - 1) << 4, col);
 	} else {
 		float dx = sx * 320.0f;
 		float dy = sy * 56.0f;
@@ -390,8 +390,8 @@ void frontfxRenderLayer(int layer, float sx, float sy, float a, float b, float g
 		int y2 = (int)((float)cy + dy);
 		dlSelectTextureKick(logolayerstexnum[layer]);
 		dlTextureRectangle(x1, y1, x2, y2, 0, 0,
-			(thistexbuf->texinfos[logolayerstexnum[layer]].w - 1) << 4,
-			(thistexbuf->texinfos[logolayerstexnum[layer]].h - 1) << 4, col);
+			(thistexbuf->texs[logolayerstexnum[layer]].width - 1) << 4,
+			(thistexbuf->texs[logolayerstexnum[layer]].height - 1) << 4, col);
 	}
 }
 #ifdef VERSION_US_2_0
@@ -669,7 +669,7 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 	register int rows __asm__("$17") = repeatY;
 	int offset = tex * 40;
 	FrontTexBuf *buf = thistexbuf;
-	FrontTexInfo *base = buf->texinfos;
+	FrontTexInfo *base = buf->texs;
 	FrontTexInfo *info = (FrontTexInfo *)(offset + (int)base);
 	float stepX = (640.0f + ampX * 4.0f) / 15.0f;
 #ifdef VERSION_EU
@@ -677,8 +677,8 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 #else
 	float stepY = (224.0f + ampY * 4.0f) / 7.0f;
 #endif
-	float width = info->w << 4;
-	float height = info->h << 4;
+	float width = info->width << 4;
+	float height = info->height << 4;
 
 	for (j = 0; j < 8; j++) {
 		for (i = 0; i < 16; i++) {
@@ -803,7 +803,7 @@ void frontfxGoodiesGfx(void)
 	dlSelectTextureKick(logotop1num);
 	for (i = 0; i < 256; i++) {
 		dlTextureRectangle(i + 64, 40, i + 65, 140, i << 4, 0,
-			(i + 1) << 4, thistexbuf->texinfos[logotop1num].h << 4, (alpha << 24) | frontfxalpha[i] | rgb);
+			(i + 1) << 4, thistexbuf->texs[logotop1num].height << 4, (alpha << 24) | frontfxalpha[i] | rgb);
 		alpha = zero;
 	}
 	zero = 0;
@@ -811,7 +811,7 @@ void frontfxGoodiesGfx(void)
 	dlSelectTextureKick(logotop2num);
 	for (i = 0; i < 256; i++) {
 		dlTextureRectangle(i + 320, 40, i + 321, 140, i << 4, 0,
-			(i + 1) << 4, thistexbuf->texinfos[logotop2num].h << 4, (alpha << 24) | frontfxalpha[i + 256] | rgb);
+			(i + 1) << 4, thistexbuf->texs[logotop2num].height << 4, (alpha << 24) | frontfxalpha[i + 256] | rgb);
 		alpha = zero;
 	}
 }

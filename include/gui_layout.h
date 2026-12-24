@@ -28,8 +28,8 @@ typedef struct {
  * by the texture system; this view only reads them.
  */
 typedef struct {
-	/** Unaccessed leading word that places texinfos at byte offset 4. */
-	int pad;
+	/** The buffer's packet memory pointer (TexCache.entries); not read through this type. */
+	void *entries;
 	/**
 	 * Texture information table read as 16 bit values: 20 entries (40 bytes) per texture, with width at index 0 and height
 	 * at index 1.
@@ -41,30 +41,29 @@ typedef struct {
  * GUI-side view of the current view rectangle that menus and HUD code lay themselves out in.
  * @behavior gui_globals.h declares the window global with this type; gui.c reads only the horizontal centre through it.
  * Other modules view the same object through their own window structs with the same word layout.
- * @note Several member names disagree with those other views: the word called w here is their height, and the word
- * called cy is their half height.
+ * @note The horizontal centre is named cx here; the other views of the same window call it xc.
  */
 typedef struct {
 	/** Left edge in screen pixels. Not read through this type. */
-	int x1;
+	int x0;
 	/** Right edge in screen pixels. Not read through this type. */
-	int x2;
+	int x1;
 	/** Horizontal centre in screen pixels; gui.c centres formatted text on it. */
 	int cx;
-	/** Width in other views of this object. Not read through this type. */
-	int unk0c;
-	/** Half width in other views of this object. Not read through this type. */
-	int cyPrev;
-	/** Top edge in screen pixels. Not read through this type. */
-	int y1;
-	/** Bottom edge in screen pixels. Not read through this type. */
-	int y2;
-	/** Vertical centre in other views of this object. Not read through this type. */
-	int unk1c;
-	/** Height in other views of this object. Not read through this type. */
+	/** Width in pixels. Not read through this type. */
 	int w;
-	/** Half height in other views of this object. Not read through this type. */
-	int cy;
+	/** Half the width. Not read through this type. */
+	int hw;
+	/** Top edge in screen pixels. Not read through this type. */
+	int y0;
+	/** Bottom edge in screen pixels. Not read through this type. */
+	int y1;
+	/** Vertical centre in screen pixels. Not read through this type. */
+	int yc;
+	/** Height in pixels. Not read through this type. */
+	int h;
+	/** Half the height. Not read through this type. */
+	int hh;
 } GuiWindow;
 
 #endif

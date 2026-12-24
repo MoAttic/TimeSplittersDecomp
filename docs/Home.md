@@ -18,7 +18,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [blastring_layout](include/blastring_layout.md): 3 types, 0 functions
 - [boss_layout](include/boss_layout.md): 5 types, 0 functions
 - [bullet_layout](include/bullet_layout.md): 1 type, 0 functions
-- [cam_layout](include/cam_layout.md): 4 types, 0 functions
+- [cam_layout](include/cam_layout.md): 2 types, 0 functions
 - [car_layout](include/car_layout.md): 12 types, 0 functions
 - [cartridge_layout](include/cartridge_layout.md): 4 types, 0 functions
 - [challenge_layout](include/challenge_layout.md): 8 types, 0 functions
@@ -26,7 +26,6 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [chr](include/chr.md): 2 types, 0 functions
 - [chr_layout](include/chr_layout.md): 11 types, 0 functions
 - [credits_layout](include/credits_layout.md): 10 types, 0 functions
-- [debugmenu_layout](include/debugmenu_layout.md): 4 types, 0 functions
 - [decal_layout](include/decal_layout.md): 16 types, 0 functions
 - [demo_layout](include/demo_layout.md): 1 type, 0 functions
 - [dl_layout](include/dl_layout.md): 3 types, 0 functions
@@ -40,7 +39,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [fp_bit](include/fp_bit.md): 1 type, 0 functions
 - [front_layout](include/front_layout.md): 6 types, 0 functions
 - [front_mpg_layout](include/front_mpg_layout.md): 43 types, 0 functions
-- [frontfx_layout](include/frontfx_layout.md): 6 types, 0 functions
+- [frontfx_layout](include/frontfx_layout.md): 3 types, 0 functions
 - [frontred](include/frontred.md): 2 types, 0 functions
 - [fvwrite_layout](include/fvwrite_layout.md): 1 type, 0 functions
 - [fwalk_layout](include/fwalk_layout.md): 3 types, 0 functions

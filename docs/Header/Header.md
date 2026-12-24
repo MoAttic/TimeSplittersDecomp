@@ -76,9 +76,7 @@ Page: [bullet_layout](../include/bullet_layout.md)
 Page: [cam_layout](../include/cam_layout.md)
 
 - [cam_layout struct CamVec](../include/cam_layout.md#struct-camvec): Three-component float vector for camera positions and directions.
-- [cam_layout struct CamProp](../include/cam_layout.md#struct-camprop): View of a level prop as the camera sees it: class, flag word and world position.
-- [cam_layout struct CamPlayer](../include/cam_layout.md#struct-camplayer): View of the current player record holding the camera angles, projection settings, camera position and matrix pointers.
-- [cam_layout struct CamWindow](../include/cam_layout.md#struct-camwindow): View of the global screen window that exposes only its pixel width and height.
+- [cam_layout struct CamPlayer](../include/cam_layout.md#struct-camplayer): The camera's view of a player record: identity, body and view vectors, camera position and the matrix pointers.
 
 ## include/car_layout.h
 
@@ -163,15 +161,6 @@ Page: [credits_layout](../include/credits_layout.md)
 - [credits_layout struct CreditTag](../include/credits_layout.md#struct-credittag): DMA source-chain tag written by the credits tunnel renderer to reference a block of data.
 - [credits_layout struct CreditTexture](../include/credits_layout.md#struct-credittexture): One 40-byte slot of the texture buffer, of which the credits use only the kick packet pointer.
 - [credits_layout struct CreditBuffer](../include/credits_layout.md#struct-creditbuffer): View of the current texture buffer that exposes its table of texture slots.
-
-## include/debugmenu_layout.h
-
-Page: [debugmenu_layout](../include/debugmenu_layout.md)
-
-- [debugmenu_layout struct DeferedResetArg](../include/debugmenu_layout.md#struct-deferedresetarg): GameGameParms-sized argument block for gameDeferedReset, of which the debug menu fills only the level number. Bug: exitlevel sets only mode, so every other member of the copied game parameters, including flags, is uninitialised stack data when gameReset later reads them.
-- [debugmenu_layout struct Player](../include/debugmenu_layout.md#struct-player): Debug menu view of a player record, reaching the player's own prop and the camera's viewed prop.
-- [debugmenu_layout struct DebugmenuMenuItem](../include/debugmenu_layout.md#struct-debugmenumenuitem): Static definition of one debug menu entry, laid out as the MenuMenuItem that the menu code runs.
-- [debugmenu_layout struct DebugmenuMenu](../include/debugmenu_layout.md#struct-debugmenumenu): Static header of one debug menu, laid out as the Menu that the menu code runs.
 
 ## include/decal_layout.h
 
@@ -348,12 +337,9 @@ Page: [front_mpg_layout](../include/front_mpg_layout.md)
 
 Page: [frontfx_layout](../include/frontfx_layout.md)
 
-- [frontfx_layout struct FrontTexInfo](../include/frontfx_layout.md#struct-fronttexinfo): Entry of the loaded texture table, giving a texture's width and height.
-- [frontfx_layout struct FrontTexture](../include/frontfx_layout.md#struct-fronttexture): View of a preload entry that yields the texture number of a queued texture. Hazard: frontfxReset does not test the result for null, so each texture MUST have been queued by frontfxPreload.
-- [frontfx_layout struct FrontTexBuf](../include/frontfx_layout.md#struct-fronttexbuf): View of the texture buffer that exposes its table of texture sizes.
+- [frontfx_layout struct FrontTexBuf](../include/frontfx_layout.md#struct-fronttexbuf): View of the texture buffer that exposes its table of texture records.
 - [frontfx_layout struct FrontFlares](../include/frontfx_layout.md#struct-frontflares): Table of the lens flare sprites drawn around the front end logo.
 - [frontfx_layout struct LogoLayer](../include/frontfx_layout.md#struct-logolayer): One keyframed animation segment of a front end logo layer, interpolating its size and colour over a time window.
-- [frontfx_layout struct WaveTag](../include/frontfx_layout.md#struct-wavetag): DMA source chain tag that links one quad of the wavy background into the display list.
 
 ## include/frontred.h
 

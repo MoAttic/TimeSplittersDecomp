@@ -8,39 +8,13 @@ Source: `include/frontfx_layout.h`
 
 ## Data
 
-### struct FrontTexInfo
-
-```c
-struct FrontTexInfo
-```
-
-Entry of the loaded texture table, giving a texture's width and height.
-
-Behavior:
-
-- Indexed by texture number from FrontTexBuf.texinfos. The front end effects read the size to build texture coordinates.
-
-### struct FrontTexture
-
-```c
-struct FrontTexture
-```
-
-Pointer hazard: frontfxReset does not test the result for null, so each texture MUST have been queued by frontfxPreload.
-
-View of a preload entry that yields the texture number of a queued texture.
-
-Behavior:
-
-- preloadGetTexName returns a pointer into the preload table; frontfxReset copies the number into the effect globals. The entry is owned by the preload system.
-
 ### struct FrontTexBuf
 
 ```c
 struct FrontTexBuf
 ```
 
-View of the texture buffer that exposes its table of texture sizes.
+View of the texture buffer that exposes its table of texture records.
 
 Behavior:
 
@@ -74,18 +48,6 @@ Invariants:
 
 - end is greater than start.
 
-### struct WaveTag
-
-```c
-struct WaveTag
-```
-
-DMA source chain tag that links one quad of the wavy background into the display list.
-
-Behavior:
-
-- The gfxtag global points at the next free tag. drawWaveQuad fills the tag to reference a freshly allocated 224 byte packet and advances gfxtag by one tag.
-
 ## Functions
 
 None.
@@ -94,6 +56,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [dmatag](dmatag.md), [em_layout](em_layout.md), [preload_layout](preload_layout.md)
 - Used By: [frontfx](../src/front/frontfx.md)
 - Related Blobs: none

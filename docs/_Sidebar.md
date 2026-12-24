@@ -21,7 +21,6 @@
   - [chr](include/chr.md)
   - [chr_layout](include/chr_layout.md)
   - [credits_layout](include/credits_layout.md)
-  - [debugmenu_layout](include/debugmenu_layout.md)
   - [decal_layout](include/decal_layout.md)
   - [demo_layout](include/demo_layout.md)
   - [dl_layout](include/dl_layout.md)

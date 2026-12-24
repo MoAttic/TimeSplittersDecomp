@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](chr_layout.md) | [Up](../Home.md) | [Next](debugmenu_layout.md)
+[Prev](chr_layout.md) | [Up](../Home.md) | [Next](decal_layout.md)
 
 # credits_layout
 
@@ -145,5 +145,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [loading_layout](loading_layout.md), [lv_layout](lv_layout.md), [menu_layout](menu_layout.md), [mm_menus_layout](mm_menus_layout.md), [credits](../src/fx/credits.md)
+- Used By: [cam_layout](cam_layout.md), [loading_layout](loading_layout.md), [lv_layout](lv_layout.md), [menu_layout](menu_layout.md), [mm_menus_layout](mm_menus_layout.md), [credits](../src/fx/credits.md)
 - Related Blobs: none

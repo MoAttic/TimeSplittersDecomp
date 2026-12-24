@@ -730,6 +730,6 @@ Behavior:
 
 ## Related
 
-- Uses: [debugmenu_layout](../../include/debugmenu_layout.md), [include/game](../../include/game.md)
+- Uses: [include/game](../../include/game.md), [game_layout](../../include/game_layout.md)
 - Used By: none
 - Related Blobs: none

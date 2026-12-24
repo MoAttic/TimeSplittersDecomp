@@ -5,6 +5,7 @@
 #include "../../include/cam.h"
 #include "../../include/em.h"
 #include "../../include/debugmenu_layout.h"
+#include "../../include/game_layout.h"
 #include "../../include/lv.h"
 #include "../../include/mem.h"
 #include "../../include/memdb.h"
@@ -106,12 +107,12 @@ void cyclepropview(void) {
 	int mode = camGetMode();
 	if (mode >= 4) {
 		if (mode < 6) {
-			((Player *)currentplayer)->viewprop = ((Player *)currentplayer)->viewTarget;
+			currentplayer->target = currentplayer->prop;
 			camSetMode(9);
 			return;
 		}
 	}
-	((Player *)currentplayer)->viewprop = ((Player *)currentplayer)->viewTarget;
+	currentplayer->target = currentplayer->prop;
 	camSetMode(4);
 }
 
@@ -129,7 +130,7 @@ void cyclepropview(void) {
 char *getpropview(void) {
 	static char text[32] __attribute__((aligned(16)));
 	int mode = camGetMode();
-	if (!((Player *)currentplayer)->viewprop) return offtext;
+	if (!currentplayer->target) return offtext;
 	switch (mode) {
 	case 4: case 5:
 		__builtin_memcpy(text, viewPropText, 9);
@@ -170,28 +171,28 @@ char *getdisplaypos(void) {
  * @bug Only the level of the parameter block is set, so every other field is stale stack data.
  */
 void exitlevel(void) {
-	DeferedResetArg arg;
-	arg.mode = (lvgamenum == 1) ? 101 : 102;
+	GameGameParms arg;
+	arg.levelnum = (lvgamenum == 1) ? 101 : 102;
 	gameDeferedReset(&arg);
 }
 
-DebugmenuMenu debugmenu = { "Debug Menu\n", 16, 0, 0 };
-DebugmenuMenuItem dm1a = { "Move View\n", 0x00320000, 0, 0x001e0000, 0, 5, startmoveview, 0 };
-DebugmenuMenuItem dm1b = { "Game View\n", 1, &dm1a, 0x00010003, &dm1a, 5, startgameview, 0 };
-DebugmenuMenuItem dm1c = { "3rd Person View\n", 1, &dm1b, 0x00010003, &dm1b, 5, startthirdpersonview, 0 };
-DebugmenuMenuItem dm1d = { "Prop View\n", 1, &dm1c, 0x00010003, &dm1c, 5, cyclepropview, 0 };
-DebugmenuMenuItem dm1e = { "Editors\n", 1, &dm1d, 0x00010003, &dm1d, 0x41, &debugmenu5, 0 };
-DebugmenuMenuItem dm1f = { "Display Pos\n", 1, &dm1e, 0x00010003, &dm1e, 5, toggledisplaypos, 0 };
-DebugmenuMenuItem dm1g = { "View Items\n", 1, &dm1f, 0x00010003, &dm1f, 0x41, &debugmenu4, 0 };
-DebugmenuMenuItem dm1h = { "Statistics\n", 1, &dm1g, 0x00010003, &dm1g, 0x41, &debugmenu3, 0 };
-DebugmenuMenuItem dm1i = { "Cheats\n", 1, &dm1h, 0x00010003, &dm1h, 0x41, &debugmenu2, 0 };
-DebugmenuMenuItem dm1j = { "Tests\n", 1, &dm1i, 0x00010003, &dm1i, 0x41, &debugmenu6, 0 };
-DebugmenuMenuItem dm1k = { "Exit Level\n", 1, &dm1j, 0x00010003, &dm1j, 5, exitlevel, 0 };
-DebugmenuMenuItem dm1a2 = { (char *)getmoveview, 0x00460003, &dm1a, 1, &dm1a, 2, &dm1a, 0 };
-DebugmenuMenuItem dm1b2 = { (char *)getgameview, 1, &dm1a2, 0x00020003, &dm1a2, 2, &dm1b, 0 };
-DebugmenuMenuItem dm1c2 = { (char *)getthirdpersonview, 1, &dm1b2, 0x00020003, &dm1b2, 2, &dm1c, 0 };
-DebugmenuMenuItem dm1d2 = { (char *)getpropview, 1, &dm1c2, 0x00020003, &dm1c2, 2, &dm1d, 0 };
-DebugmenuMenuItem dm1f2 = { (char *)getdisplaypos, 1, &dm1d2, 0x00100003, &dm1d2, 2, &dm1f, 0 };
+DebugmenuMenu debugmenu = { .title = "Debug Menu\n", .numitems = 16 };
+DebugmenuMenuItem dm1a = { .text = "Move View\n", .x = 50, .y = 30, .flags = 5, .func = startmoveview };
+DebugmenuMenuItem dm1b = { .text = "Game View\n", .xalign = 1, .xref = &dm1a, .yalign = 3, .y = 1, .yref = &dm1a, .flags = 5, .func = startgameview };
+DebugmenuMenuItem dm1c = { .text = "3rd Person View\n", .xalign = 1, .xref = &dm1b, .yalign = 3, .y = 1, .yref = &dm1b, .flags = 5, .func = startthirdpersonview };
+DebugmenuMenuItem dm1d = { .text = "Prop View\n", .xalign = 1, .xref = &dm1c, .yalign = 3, .y = 1, .yref = &dm1c, .flags = 5, .func = cyclepropview };
+DebugmenuMenuItem dm1e = { .text = "Editors\n", .xalign = 1, .xref = &dm1d, .yalign = 3, .y = 1, .yref = &dm1d, .flags = 0x41, .func = &debugmenu5 };
+DebugmenuMenuItem dm1f = { .text = "Display Pos\n", .xalign = 1, .xref = &dm1e, .yalign = 3, .y = 1, .yref = &dm1e, .flags = 5, .func = toggledisplaypos };
+DebugmenuMenuItem dm1g = { .text = "View Items\n", .xalign = 1, .xref = &dm1f, .yalign = 3, .y = 1, .yref = &dm1f, .flags = 0x41, .func = &debugmenu4 };
+DebugmenuMenuItem dm1h = { .text = "Statistics\n", .xalign = 1, .xref = &dm1g, .yalign = 3, .y = 1, .yref = &dm1g, .flags = 0x41, .func = &debugmenu3 };
+DebugmenuMenuItem dm1i = { .text = "Cheats\n", .xalign = 1, .xref = &dm1h, .yalign = 3, .y = 1, .yref = &dm1h, .flags = 0x41, .func = &debugmenu2 };
+DebugmenuMenuItem dm1j = { .text = "Tests\n", .xalign = 1, .xref = &dm1i, .yalign = 3, .y = 1, .yref = &dm1i, .flags = 0x41, .func = &debugmenu6 };
+DebugmenuMenuItem dm1k = { .text = "Exit Level\n", .xalign = 1, .xref = &dm1j, .yalign = 3, .y = 1, .yref = &dm1j, .flags = 5, .func = exitlevel };
+DebugmenuMenuItem dm1a2 = { .text = (char *)getmoveview, .xalign = 3, .x = 70, .xref = &dm1a, .yalign = 1, .yref = &dm1a, .flags = 2, .func = &dm1a };
+DebugmenuMenuItem dm1b2 = { .text = (char *)getgameview, .xalign = 1, .xref = &dm1a2, .yalign = 3, .y = 2, .yref = &dm1a2, .flags = 2, .func = &dm1b };
+DebugmenuMenuItem dm1c2 = { .text = (char *)getthirdpersonview, .xalign = 1, .xref = &dm1b2, .yalign = 3, .y = 2, .yref = &dm1b2, .flags = 2, .func = &dm1c };
+DebugmenuMenuItem dm1d2 = { .text = (char *)getpropview, .xalign = 1, .xref = &dm1c2, .yalign = 3, .y = 2, .yref = &dm1c2, .flags = 2, .func = &dm1d };
+DebugmenuMenuItem dm1f2 = { .text = (char *)getdisplaypos, .xalign = 1, .xref = &dm1d2, .yalign = 3, .y = 16, .yref = &dm1d2, .flags = 2, .func = &dm1f };
 
 int invincible = 0;
 int invisible = 0;
@@ -263,16 +264,16 @@ char *getcollisions(void) {
 void notdone(void) {
 }
 
-DebugmenuMenu debugmenu2 = { "Cheat Menu\n", 9, 0, 0 };
-DebugmenuMenuItem dm2a = { "Invincible\n", 0x003c0000, 0, 0x005a0000, 0, 5, toggleinvincible, 0 };
-DebugmenuMenuItem dm2b = { "Invisible\n", 1, &dm2a, 0x00020003, &dm2a, 5, toggleinvisible, 0 };
-DebugmenuMenuItem dm2c = { "Collisions\n", 1, &dm2b, 0x00020003, &dm2b, 5, togglecollisions, 0 };
-DebugmenuMenuItem dm2d = { "?\n", 1, &dm2c, 0x00020003, &dm2c, 5, notdone, 0 };
-DebugmenuMenuItem dm2e = { "?\n", 1, &dm2d, 0x00020003, &dm2d, 5, notdone, 0 };
-DebugmenuMenuItem dm2f = { "Exit\n", 1, &dm2e, 0x00020003, &dm2e, 0x81, 0, 0 };
-DebugmenuMenuItem dm2a2 = { (char *)getinvincible, 0x000a0003, &dm2a, 1, &dm2a, 2, &dm2a, 0 };
-DebugmenuMenuItem dm2b2 = { (char *)getinvisible, 1, &dm2a2, 0x00020003, &dm2a2, 2, &dm2b, 0 };
-DebugmenuMenuItem dm2c2 = { (char *)getcollisions, 1, &dm2b2, 0x00020003, &dm2b2, 2, &dm2c, 0 };
+DebugmenuMenu debugmenu2 = { .title = "Cheat Menu\n", .numitems = 9 };
+DebugmenuMenuItem dm2a = { .text = "Invincible\n", .x = 60, .y = 90, .flags = 5, .func = toggleinvincible };
+DebugmenuMenuItem dm2b = { .text = "Invisible\n", .xalign = 1, .xref = &dm2a, .yalign = 3, .y = 2, .yref = &dm2a, .flags = 5, .func = toggleinvisible };
+DebugmenuMenuItem dm2c = { .text = "Collisions\n", .xalign = 1, .xref = &dm2b, .yalign = 3, .y = 2, .yref = &dm2b, .flags = 5, .func = togglecollisions };
+DebugmenuMenuItem dm2d = { .text = "?\n", .xalign = 1, .xref = &dm2c, .yalign = 3, .y = 2, .yref = &dm2c, .flags = 5, .func = notdone };
+DebugmenuMenuItem dm2e = { .text = "?\n", .xalign = 1, .xref = &dm2d, .yalign = 3, .y = 2, .yref = &dm2d, .flags = 5, .func = notdone };
+DebugmenuMenuItem dm2f = { .text = "Exit\n", .xalign = 1, .xref = &dm2e, .yalign = 3, .y = 2, .yref = &dm2e, .flags = 0x81 };
+DebugmenuMenuItem dm2a2 = { .text = (char *)getinvincible, .xalign = 3, .x = 10, .xref = &dm2a, .yalign = 1, .yref = &dm2a, .flags = 2, .func = &dm2a };
+DebugmenuMenuItem dm2b2 = { .text = (char *)getinvisible, .xalign = 1, .xref = &dm2a2, .yalign = 3, .y = 2, .yref = &dm2a2, .flags = 2, .func = &dm2b };
+DebugmenuMenuItem dm2c2 = { .text = (char *)getcollisions, .xalign = 1, .xref = &dm2b2, .yalign = 3, .y = 2, .yref = &dm2b2, .flags = 2, .func = &dm2c };
 
 int displayspeed = 0;
 int displayperfstats = 0;
@@ -335,17 +336,17 @@ char *getdisplayrooms(void) {
 	return displayrooms ? ontext : offtext;
 }
 
-DebugmenuMenu debugmenu3 = { "Statistics Menu\n", 10, 0, 0 };
-DebugmenuMenuItem dm3a = { "Display Speed\n", 0x005a0000, 0, 0x005a0000, 0, 5, toggledisplayspeed, 0 };
-DebugmenuMenuItem dm3b = { "Display Perf Stats\n", 1, &dm3a, 0x00020003, &dm3a, 5, toggledisplayperfstats, 0 };
-DebugmenuMenuItem dm3c = { "Display Rooms Drawn\n", 1, &dm3b, 0x00020003, &dm3b, 5, toggledisplayrooms, 0 };
-DebugmenuMenuItem dm3d = { "Memory Use\n", 1, &dm3c, 0x00020003, &dm3c, 5, memPrintFree, 0 };
-DebugmenuMenuItem dm3e = { "dbuff Memory Use\n", 1, &dm3d, 0x00020003, &dm3d, 5, memdbPrintFree, 0 };
-DebugmenuMenuItem dm3f = { "Stack Use\n", 1, &dm3e, 0x00020003, &dm3e, 5, notdone, 0 };
-DebugmenuMenuItem dm3g = { "GS Memory Use\n", 1, &dm3f, 0x00020003, &dm3f, 5, emPrintStats, 0 };
-DebugmenuMenuItem dm3a2 = { (char *)getdisplayspeed, 0x005a0003, &dm3a, 1, &dm3a, 2, &dm3a, 0 };
-DebugmenuMenuItem dm3b2 = { (char *)getdisplayperfstats, 1, &dm3a2, 1, &dm3b, 2, &dm3b, 0 };
-DebugmenuMenuItem dm3c2 = { (char *)getdisplayrooms, 1, &dm3b2, 1, &dm3c, 2, &dm3c, 0 };
+DebugmenuMenu debugmenu3 = { .title = "Statistics Menu\n", .numitems = 10 };
+DebugmenuMenuItem dm3a = { .text = "Display Speed\n", .x = 90, .y = 90, .flags = 5, .func = toggledisplayspeed };
+DebugmenuMenuItem dm3b = { .text = "Display Perf Stats\n", .xalign = 1, .xref = &dm3a, .yalign = 3, .y = 2, .yref = &dm3a, .flags = 5, .func = toggledisplayperfstats };
+DebugmenuMenuItem dm3c = { .text = "Display Rooms Drawn\n", .xalign = 1, .xref = &dm3b, .yalign = 3, .y = 2, .yref = &dm3b, .flags = 5, .func = toggledisplayrooms };
+DebugmenuMenuItem dm3d = { .text = "Memory Use\n", .xalign = 1, .xref = &dm3c, .yalign = 3, .y = 2, .yref = &dm3c, .flags = 5, .func = memPrintFree };
+DebugmenuMenuItem dm3e = { .text = "dbuff Memory Use\n", .xalign = 1, .xref = &dm3d, .yalign = 3, .y = 2, .yref = &dm3d, .flags = 5, .func = memdbPrintFree };
+DebugmenuMenuItem dm3f = { .text = "Stack Use\n", .xalign = 1, .xref = &dm3e, .yalign = 3, .y = 2, .yref = &dm3e, .flags = 5, .func = notdone };
+DebugmenuMenuItem dm3g = { .text = "GS Memory Use\n", .xalign = 1, .xref = &dm3f, .yalign = 3, .y = 2, .yref = &dm3f, .flags = 5, .func = emPrintStats };
+DebugmenuMenuItem dm3a2 = { .text = (char *)getdisplayspeed, .xalign = 3, .x = 90, .xref = &dm3a, .yalign = 1, .yref = &dm3a, .flags = 2, .func = &dm3a };
+DebugmenuMenuItem dm3b2 = { .text = (char *)getdisplayperfstats, .xalign = 1, .xref = &dm3a2, .yalign = 1, .yref = &dm3b, .flags = 2, .func = &dm3b };
+DebugmenuMenuItem dm3c2 = { .text = (char *)getdisplayrooms, .xalign = 1, .xref = &dm3b2, .yalign = 1, .yref = &dm3c, .flags = 2, .func = &dm3c };
 
 /**
  * Debug menu action that toggles portal viewing.
@@ -480,21 +481,21 @@ char *getviewbg(void) {
 	return viewbg ? ontext : offtext;
 }
 
-DebugmenuMenu debugmenu4 = { "View Items Menu\n", 14, 0, 0 };
-DebugmenuMenuItem dm4a = { "View Portals\n", 0x005a0000, 0, 0x003c0000, 0, 5, toggleviewportals, 0 };
-DebugmenuMenuItem dm4b = { "View Portal Rects\n", 1, &dm4a, 0x00010003, &dm4a, 5, toggleviewportalrects, 0 };
-DebugmenuMenuItem dm4c = { "View Floors\n", 1, &dm4b, 0x00010003, &dm4b, 5, toggleviewfloors, 0 };
-DebugmenuMenuItem dm4d = { "View Walls\n", 1, &dm4c, 0x00010003, &dm4c, 5, toggleviewwalls, 0 };
-DebugmenuMenuItem dm4e = { "View Volumes\n", 1, &dm4d, 0x00010003, &dm4d, 5, toggleviewvolumes, 0 };
-DebugmenuMenuItem dm4f = { "View Guns\n", 1, &dm4e, 0x00010003, &dm4e, 5, toggleviewguns, 0 };
-DebugmenuMenuItem dm4g = { "View Background\n", 1, &dm4f, 0x00010003, &dm4f, 5, toggleviewbg, 0 };
-DebugmenuMenuItem dm4a2 = { (char *)getviewportals, 0x00460003, &dm4a, 1, &dm4a, 2, &dm4a, 0 };
-DebugmenuMenuItem dm4b2 = { (char *)getviewportalrects, 1, &dm4a2, 0x00020003, &dm4a2, 2, &dm4b, 0 };
-DebugmenuMenuItem dm4c2 = { (char *)getviewfloors, 1, &dm4b2, 0x00020003, &dm4b2, 2, &dm4c, 0 };
-DebugmenuMenuItem dm4d2 = { (char *)getviewwalls, 1, &dm4c2, 0x00020003, &dm4c2, 2, &dm4d, 0 };
-DebugmenuMenuItem dm4e2 = { (char *)getviewvolumes, 1, &dm4d2, 0x00020003, &dm4d2, 2, &dm4e, 0 };
-DebugmenuMenuItem dm4f2 = { (char *)getviewguns, 1, &dm4e2, 0x00020003, &dm4e2, 2, &dm4f, 0 };
-DebugmenuMenuItem dm4g2 = { (char *)getviewbg, 1, &dm4f2, 0x00020003, &dm4f2, 2, &dm4g, 0 };
+DebugmenuMenu debugmenu4 = { .title = "View Items Menu\n", .numitems = 14 };
+DebugmenuMenuItem dm4a = { .text = "View Portals\n", .x = 90, .y = 60, .flags = 5, .func = toggleviewportals };
+DebugmenuMenuItem dm4b = { .text = "View Portal Rects\n", .xalign = 1, .xref = &dm4a, .yalign = 3, .y = 1, .yref = &dm4a, .flags = 5, .func = toggleviewportalrects };
+DebugmenuMenuItem dm4c = { .text = "View Floors\n", .xalign = 1, .xref = &dm4b, .yalign = 3, .y = 1, .yref = &dm4b, .flags = 5, .func = toggleviewfloors };
+DebugmenuMenuItem dm4d = { .text = "View Walls\n", .xalign = 1, .xref = &dm4c, .yalign = 3, .y = 1, .yref = &dm4c, .flags = 5, .func = toggleviewwalls };
+DebugmenuMenuItem dm4e = { .text = "View Volumes\n", .xalign = 1, .xref = &dm4d, .yalign = 3, .y = 1, .yref = &dm4d, .flags = 5, .func = toggleviewvolumes };
+DebugmenuMenuItem dm4f = { .text = "View Guns\n", .xalign = 1, .xref = &dm4e, .yalign = 3, .y = 1, .yref = &dm4e, .flags = 5, .func = toggleviewguns };
+DebugmenuMenuItem dm4g = { .text = "View Background\n", .xalign = 1, .xref = &dm4f, .yalign = 3, .y = 1, .yref = &dm4f, .flags = 5, .func = toggleviewbg };
+DebugmenuMenuItem dm4a2 = { .text = (char *)getviewportals, .xalign = 3, .x = 70, .xref = &dm4a, .yalign = 1, .yref = &dm4a, .flags = 2, .func = &dm4a };
+DebugmenuMenuItem dm4b2 = { .text = (char *)getviewportalrects, .xalign = 1, .xref = &dm4a2, .yalign = 3, .y = 2, .yref = &dm4a2, .flags = 2, .func = &dm4b };
+DebugmenuMenuItem dm4c2 = { .text = (char *)getviewfloors, .xalign = 1, .xref = &dm4b2, .yalign = 3, .y = 2, .yref = &dm4b2, .flags = 2, .func = &dm4c };
+DebugmenuMenuItem dm4d2 = { .text = (char *)getviewwalls, .xalign = 1, .xref = &dm4c2, .yalign = 3, .y = 2, .yref = &dm4c2, .flags = 2, .func = &dm4d };
+DebugmenuMenuItem dm4e2 = { .text = (char *)getviewvolumes, .xalign = 1, .xref = &dm4d2, .yalign = 3, .y = 2, .yref = &dm4d2, .flags = 2, .func = &dm4e };
+DebugmenuMenuItem dm4f2 = { .text = (char *)getviewguns, .xalign = 1, .xref = &dm4e2, .yalign = 3, .y = 2, .yref = &dm4e2, .flags = 2, .func = &dm4f };
+DebugmenuMenuItem dm4g2 = { .text = (char *)getviewbg, .xalign = 1, .xref = &dm4f2, .yalign = 3, .y = 2, .yref = &dm4f2, .flags = 2, .func = &dm4g };
 
 /**
  * Debug menu action that toggles the pad and link editor.
@@ -536,11 +537,11 @@ char *getpropedit(void) {
 	return propedit ? ontext : offtext;
 }
 
-DebugmenuMenu debugmenu5 = { "Editors Menu\n", 4, 0, 0 };
-DebugmenuMenuItem dm5a = { "Pad/Link Edit\n", 0x005a0000, 0, 0x003c0000, 0, 5, togglepadlinkedit, 0 };
-DebugmenuMenuItem dm5b = { "Prop Edit\n", 1, &dm5a, 0x00010003, &dm5a, 5, togglepropedit, 0 };
-DebugmenuMenuItem dm5a2 = { (char *)getpadlinkedit, 0x00960001, &dm5a, 1, &dm5a, 2, &dm5a, 0 };
-DebugmenuMenuItem dm5b2 = { (char *)getpropedit, 0x00960001, &dm5b, 1, &dm5b, 2, &dm5b, 0 };
+DebugmenuMenu debugmenu5 = { .title = "Editors Menu\n", .numitems = 4 };
+DebugmenuMenuItem dm5a = { .text = "Pad/Link Edit\n", .x = 90, .y = 60, .flags = 5, .func = togglepadlinkedit };
+DebugmenuMenuItem dm5b = { .text = "Prop Edit\n", .xalign = 1, .xref = &dm5a, .yalign = 3, .y = 1, .yref = &dm5a, .flags = 5, .func = togglepropedit };
+DebugmenuMenuItem dm5a2 = { .text = (char *)getpadlinkedit, .xalign = 1, .x = 150, .xref = &dm5a, .yalign = 1, .yref = &dm5a, .flags = 2, .func = &dm5a };
+DebugmenuMenuItem dm5b2 = { .text = (char *)getpropedit, .xalign = 1, .x = 150, .xref = &dm5b, .yalign = 1, .yref = &dm5b, .flags = 2, .func = &dm5b };
 
 /**
  * Gets the debug menu value text for the Turtle CPU option.
@@ -580,11 +581,11 @@ void toggleturtlegs(void) {
 	turtlegs = 1 - turtlegs;
 }
 
-DebugmenuMenu debugmenu6 = { "Misc Menu\n", 4, 0, 0 };
-DebugmenuMenuItem dm6a = { "Turtle CPU\n", 0x005a0000, 0, 0x003c0000, 0, 5, toggleturtlecpu, 0 };
-DebugmenuMenuItem dm6b = { "Turtle GS\n", 1, &dm6a, 0x00010003, &dm6a, 5, toggleturtlegs, 0 };
-DebugmenuMenuItem dm6a2 = { (char *)getturtlecpu, 0x00960001, &dm6a, 1, &dm6a, 2, &dm6a, 0 };
-DebugmenuMenuItem dm6b2 = { (char *)getturtlegs, 0x00960001, &dm6b, 1, &dm6b, 2, &dm6b, 0 };
+DebugmenuMenu debugmenu6 = { .title = "Misc Menu\n", .numitems = 4 };
+DebugmenuMenuItem dm6a = { .text = "Turtle CPU\n", .x = 90, .y = 60, .flags = 5, .func = toggleturtlecpu };
+DebugmenuMenuItem dm6b = { .text = "Turtle GS\n", .xalign = 1, .xref = &dm6a, .yalign = 3, .y = 1, .yref = &dm6a, .flags = 5, .func = toggleturtlegs };
+DebugmenuMenuItem dm6a2 = { .text = (char *)getturtlecpu, .xalign = 1, .x = 150, .xref = &dm6a, .yalign = 1, .yref = &dm6a, .flags = 2, .func = &dm6a };
+DebugmenuMenuItem dm6b2 = { .text = (char *)getturtlegs, .xalign = 1, .x = 150, .xref = &dm6b, .yalign = 1, .yref = &dm6b, .flags = 2, .func = &dm6b };
 
 int debugmenujoymode = 0;
 int lastgfxstarttime = 0;

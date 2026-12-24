@@ -87,7 +87,7 @@ float sinf(float);
 int joyNewButLOCAL(int);
 int joyButLOCAL(int);
 float joyGetAxisLOCAL(int, int);
-CamProp *propGetNext(CamProp *, int);
+Prop *propGetNext(Prop *, int);
 int moveFindRoom(CamVec *, float, float);
 void matrixLookAt(float *, CamVec *, CamVec *, CamVec *);
 void sceVu0MulMatrix(float *, float *, float *);
@@ -120,7 +120,7 @@ void camTick(void) {
     CamVec up = camUp;
     CamVec target;
     CamVec dir;
-    CamProp *prop;
+    Prop *prop;
     float cx, sx, cy, sy;
 
     memset(&target, 0, sizeof(target));
@@ -132,10 +132,10 @@ void camTick(void) {
     if (debugmenuGetJoyMode() == 2) {
         viewTick();
     }
-    matrixPerspective(currentplayer->projection, window.width * ASPECT / window.height,
+    matrixPerspective(currentplayer->projection, window.w * ASPECT / window.h,
                       currentplayer->fov * PI / 180.0f, near, far);
     currentplayer->tanY = tanf(currentplayer->fov * 0.5f * PI / 180.0f);
-    currentplayer->tanX = currentplayer->tanY * ASPECT * ((float)window.width / window.height);
+    currentplayer->tanX = currentplayer->tanY * ASPECT * ((float)window.w / window.h);
     switch (camGetMode()) {
     case 4:
         viewprop_mode = 0;
@@ -146,7 +146,7 @@ void camTick(void) {
         viewprop_height = 0.0f;
         viewprop_side = 0.0f;
         if (p->target && p->target->type == 8) {
-            viewprop_height += p->height * 0.5;
+            viewprop_height += p->eyeHeight * 0.5;
         }
         /* Fall through to the orbit controls. */
     case 5:
@@ -179,9 +179,9 @@ void camTick(void) {
         dir.y = sy;
         dir.z = cy * cx;
         if (viewprop_mode < 2) {
-            target.x = prop->pos.x;
-            target.y = prop->pos.y + viewprop_height;
-            target.z = prop->pos.z;
+            target.x = prop->pos[0];
+            target.y = prop->pos[1] + viewprop_height;
+            target.z = prop->pos[2];
             target.x += viewprop_side * dir.z;
             target.z -= viewprop_side * dir.x;
             lastproppos.x = target.x;
@@ -211,7 +211,7 @@ void camTick(void) {
         viewprop_dist = 0.5f;
         viewprop_dirx += ROTATION;
         viewprop_diry = 30.0f;
-        viewprop_height = p->height * 0.5;
+        viewprop_height = p->eyeHeight * 0.5;
         while (viewprop_dirx > 360.0f) viewprop_dirx -= 360.0;
         while (viewprop_dirx < 360.0f) viewprop_dirx += 360.0;
         cx = cosf(viewprop_dirx * PI / 180.0f);
@@ -221,9 +221,9 @@ void camTick(void) {
         dir.x = cy * sx;
         dir.y = sy;
         dir.z = cy * cx;
-        target.x = prop->pos.x;
-        target.y = prop->pos.y + viewprop_height;
-        target.z = prop->pos.z;
+        target.x = prop->pos[0];
+        target.y = prop->pos[1] + viewprop_height;
+        target.z = prop->pos[2];
         p->camera.x = target.x + viewprop_dist * dir.x;
         p->camera.y = target.y + viewprop_dist * dir.y;
         p->camera.z = target.z + viewprop_dist * dir.z;
@@ -233,24 +233,24 @@ void camTick(void) {
         break;
     }
     case 6: {
-        CamProp *prop;
+        Prop *prop;
         prop = p->target;
         if (!prop) break;
-        p->camera.x = prop->pos.x - p->dir.x * 2.5f;
-        p->camera.y = prop->pos.y - p->dir.y * 2.5f;
-        p->camera.z = prop->pos.z - p->dir.z * 2.5f;
+        p->camera.x = prop->pos[0] - p->dir.x * 2.5f;
+        p->camera.y = prop->pos[1] - p->dir.y * 2.5f;
+        p->camera.z = prop->pos[2] - p->dir.z * 2.5f;
         if (p->cameraRoom) p->previousRoom = p->cameraRoom;
         if (prop->type == 8) {
-            p->camera.y += p->height * 0.7;
-            target.x = prop->pos.x;
-            target.y = prop->pos.y + p->height * 0.5;
-            target.z = ((volatile CamPlayer *)p)->target->pos.z;
+            p->camera.y += p->eyeHeight * 0.7;
+            target.x = prop->pos[0];
+            target.y = prop->pos[1] + p->eyeHeight * 0.5;
+            target.z = ((volatile CamPlayer *)p)->target->pos[2];
             p->cameraRoom = moveFindRoom(&p->camera, 1.0f, p->radius);
         matrixLookAt(p->view, &p->camera, &target, &up);
             sceVu0InversMatrix(currentplayer->inverse, currentplayer->view);
         } else {
             p->cameraRoom = moveFindRoom(&p->camera, 1.0f, p->radius);
-            matrixLookAt(p->view, &p->camera, &p->target->pos, &up);
+            matrixLookAt(p->view, &p->camera, (CamVec *)p->target->pos, &up);
         }
         break;
     }
@@ -270,8 +270,8 @@ void camTick(void) {
         p->camera.z = p->eye.z + dir.z;
         if (p->cameraRoom) p->previousRoom = p->cameraRoom;
         room = moveFindRoom(&p->camera, 1.0f, p->radius);
-        flags = p->prop->flags;
-        p->prop->flags &= ~32u;
+        flags = p->prop->flags10;
+        p->prop->flags10 &= ~32u;
         if (bgLineTest(room, &p->eye, &dir, 0, &hit, &normal, &room, 0, 1, 0)) {
             p->camera.x = hit.x;
             p->camera.y = hit.y;
@@ -279,7 +279,7 @@ void camTick(void) {
             room = moveFindRoom(&p->camera, 1.0f, p->radius);
         }
         p->cameraRoom = room;
-        p->prop->flags = flags;
+        p->prop->flags10 = flags;
         matrixLookAt(p->view, &p->camera, &p->look, &p->up);
         break;
     }

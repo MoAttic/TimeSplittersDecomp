@@ -1,44 +1,37 @@
 #ifndef FRONTFX_LAYOUT_H
 #define FRONTFX_LAYOUT_H
 
-/**
- * Entry of the loaded texture table, giving a texture's width and height.
- * @behavior Indexed by texture number from FrontTexBuf.texinfos. The front end effects read the size to build texture
- * coordinates.
- */
-typedef struct {
-	/** Texture width in texels. */
-	unsigned short w;
-	/** Texture height in texels. */
-	unsigned short h;
-	/** Rest of the 40 byte entry; not accessed by the front end effects. */
-	unsigned char pad[36];
-} FrontTexInfo;
+#include "dmatag.h"
+#include "em_layout.h"
+#include "preload_layout.h"
 
 /**
- * View of a preload entry that yields the texture number of a queued texture.
- * @behavior preloadGetTexName returns a pointer into the preload table; frontfxReset copies the number into the effect
- * globals. The entry is owned by the preload system.
+ * One 40-byte record of the loaded texture table, as the front end effects read it for the texture size.
+ * @behavior Indexed by texture number from FrontTexBuf.texs. The front end effects read width and height to build
+ * texture coordinates.
+ */
+typedef EmImage FrontTexInfo;
+
+/**
+ * A queued texture's preload entry, from which the front end effects read the texture slot.
+ * @behavior preloadGetTexName returns a pointer into the preload table; frontfxReset copies loaded, the texture slot,
+ * into the effect globals. The entry is owned by the preload system.
  * @hazard frontfxReset does not test the result for null, so each texture MUST have been queued by frontfxPreload.
  */
-typedef struct {
-	/** The first five words of the preload entry; not accessed through this view. */
-	int pad[5];
-	/** Texture number, the word the preload system calls loaded. */
-	int id;
-} FrontTexture;
+typedef Preload FrontTexture;
 
 /**
- * View of the texture buffer that exposes its table of texture sizes.
+ * View of the texture buffer that exposes its table of texture records.
  * @behavior The type of the thistexbuf global as the front end effects see it. The buffer is owned by the texture
  * system.
  */
 typedef struct {
-	/** Not accessed by the front end effects. */
-	int pad;
-	/** Table of FrontTexInfo entries indexed by texture number. */
-	FrontTexInfo *texinfos;
+	/** Command packet memory of the buffer (TexCache.entries); not accessed by the front end effects. */
+	void *entries;
+	/** Table of FrontTexInfo records indexed by texture number (TexCache.texs). */
+	FrontTexInfo *texs;
 } FrontTexBuf;
+
 /**
  * Table of the lens flare sprites drawn around the front end logo.
  * @behavior The static flares global, initialised data with five entries in use. frontfxGfx draws each with an
@@ -89,16 +82,9 @@ typedef struct {
 } LogoLayer;
 /**
  * DMA source chain tag that links one quad of the wavy background into the display list.
- * @behavior The gfxtag global points at the next free tag. drawWaveQuad fills the tag to reference a freshly allocated
- * 224 byte packet and advances gfxtag by one tag.
+ * @behavior The gfxtag global points at the next free tag. drawWaveQuad sets qwc (14), id (48, a reference tag) and
+ * next to reference a freshly allocated 224 byte packet, then advances gfxtag by one tag.
  */
-typedef struct {
-	/** Length of the referenced packet in quadwords (14). */
-	unsigned short qwc;
-	/** pad: Not written by drawWaveQuad. id: DMA tag id byte; 0x30 marks a reference tag. */
-	unsigned char pad, id;
-	/** next: Address of the referenced packet data. reserved: Not written; completes the 16 byte tag. */
-	unsigned int next, reserved[2];
-} WaveTag;
+typedef DmaTag WaveTag;
 
 #endif
