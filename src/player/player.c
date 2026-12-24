@@ -1370,7 +1370,7 @@ void playerselectanim(float forward, float side, float turn) {
     else
         chr->weight += (speed - sqrtf(113) * 0.5f) / sqrtf(113) * 0.005f * chr->weight;
     {
-        register float zero asm("$f20") = 0;
+        float zero = 0;
         if (speed < 0.15f) {
             angle = anglediff(prop->body, prop->heading);
             if (angle > 65) {
