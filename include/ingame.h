@@ -4,18 +4,53 @@
 #include "ingame_layout.h"
 #include "types.h"
 
+/**
+ * Per player state of the in game pause and results menu: the current tab, the page shown under each tab and the menu
+ * status flags.
+ * @behavior Four static instances (igmparms), zeroed by ingamemenuRestart. ingamemenuStart, ingamemenuRoot and
+ * setRootPages fill one in when a player's menu opens. The page pointers refer to static page data and are never freed.
+ * @invariant cur is a tab number from 0 to 9, and tabs whose tabMask bit is set are skipped when switching.
+ */
 typedef struct {
+    /**
+     * Bit n set disables tab n. Tabs: 0 statistics, 1 and 2 rankings by character, 3 scores, 4 story, 5 challenge, 6
+     * pause, 7 setup, 8 end game, 9 awards.
+     */
     u16 tabMask;
+    /**
+     * Despite the name, the submenu depth: inPage increments it and outPage decrements it. Tab switching and closing
+     * the menu are only allowed at 0.
+     */
     s16 pauseDelay;
+    /** Currently selected tab. */
     u16 cur;
+    /** Tab seen by the previous tick, used to refocus the page on a change; ingamemenuRoot sets 10 to force this. */
     u16 prev;
+    /**
+     * Bit 0 menu started; bit 1 menu dismissed while the game stays paused (shows the waiting message); bit 2 results
+     * menu that cannot simply be closed; bit 3 Start may leave the results menu.
+     */
     u16 flags;
+    /**
+     * Frame counter reset on tab switches and menu start. topmenuGfx reads it together with flags as one word to blink
+     * the press start title when flags bit 3 is set.
+     */
     u16 tabTimer;
+    /** Page currently shown under each tab, or null when the tab has no menu page. */
     IgmItem *items[10];
+    /** Page to switch to under each tab on the next tick, or null when no change is queued. */
     IgmItem *pending[10];
 } IgmParms;
 
+/**
+ * Snapshot of one player's button bindings, copied as a block so a custom control edit can be cancelled.
+ * @behavior Held in the static savecustomcontrols array indexed by player. setup_pageTick saves it from the profile
+ * when the custom controls page is opened; setupcontrols_pageTick copies it back to the live bindings and the profile
+ * when the triangle button cancels.
+ * @note It spans 19 words, one more than IgmPlayer declares for bindings; it matches PscControls.
+ */
 typedef struct {
+    /** The 19 control binding words in PscControls order. */
     int values[19];
 } SavedControls;
 

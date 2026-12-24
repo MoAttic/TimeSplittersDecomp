@@ -14,7 +14,11 @@ Source: `include/libscf.h`
 struct config
 ```
 
-No docblock yet.
+System configuration values that a T10K development unit uses in place of the console's OSD settings.
+
+Behavior:
+
+- The single instance gConfig is returned by the sceScf getters when the ROM name marks a T10K unit. sceScfSetT10kConfig copies a caller's structure into it; no caller of that function exists in the sources.
 
 ## Functions
 

@@ -14,7 +14,13 @@ Source: `include/mcard.h`
 struct sceMcIconSys
 ```
 
-No docblock yet.
+Contents of the icon.sys file that tells the PS2 browser how to title, light and animate a memory card save.
+
+Behavior:
+
+- The single instance mkdir_iconsys is rebuilt by makeIconSys and written to the save directory by the card state machine, which also compares an existing file's size against this structure.
+
+Note: makeIconSys copies 5 bytes into Head, so the string terminator lands in Reserv1, which is already 0.
 
 ### struct CardDirEntry
 
@@ -22,7 +28,11 @@ No docblock yet.
 struct CardDirEntry
 ```
 
-No docblock yet.
+One memory card directory entry as returned by sceMcGetDir.
+
+Behavior:
+
+- The static getdir_table of seven entries is filled when a save directory already exists; the state machine then checks which icon files are present with the right size. Only the first result count entries are valid.
 
 ## Functions
 

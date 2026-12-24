@@ -14,7 +14,13 @@ Source: `include/dmatag.h`
 struct DmaTag
 ```
 
-No docblock yet.
+Pointer hazard: Nothing checks the cursor against the end of the list. dlPushDmaTag keeps only one saved cursor, so redirections MUST NOT be nested.
+
+One 16 byte source chain DMA tag of the graphics display list, with the address held as an integer.
+
+Behavior:
+
+- Tags are written in place at the global gfxtag cursor, which is advanced by one tag per packet. The list memory is not owned by the tag. Packet data named by next is typically memdbAlloc scratch or a prebuilt static packet and MUST stay valid until the DMA has consumed it.
 
 ### struct DmaTagPtr
 
@@ -22,7 +28,11 @@ No docblock yet.
 struct DmaTagPtr
 ```
 
-No docblock yet.
+The 16 byte DMA tag with its address field typed as a pointer, for code that stores packet pointers directly.
+
+Behavior:
+
+- Same layout as DmaTag and written at the same gfxtag cursor, mainly by the particle code. The tag only borrows the packet it points to, which MUST stay valid until the DMA has consumed it.
 
 ## Functions
 

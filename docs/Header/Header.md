@@ -182,8 +182,8 @@ Page: [challenge_layout](../include/challenge_layout.md)
 
 Page: [cheats_layout](../include/cheats_layout.md)
 
-- [cheats_layout struct CheatsGameParms](../include/cheats_layout.md#struct-cheatsgameparms): No docblock yet.
-- [cheats_layout struct cheatsUnlockDef](../include/cheats_layout.md#struct-cheatsunlockdef): No docblock yet.
+- [cheats_layout struct CheatsGameParms](../include/cheats_layout.md#struct-cheatsgameparms): View of the global match setup (curgameparms) exposing the game mode and match flags that decide which cheats a level allows.
+- [cheats_layout struct cheatsUnlockDef](../include/cheats_layout.md#struct-cheatsunlockdef): Unlock requirement of one cheat, laid out as an unlock set holding exactly one save data condition.
 
 ## include/chr.h
 
@@ -292,8 +292,8 @@ Page: [dl_layout](../include/dl_layout.md)
 
 Page: [dmatag](../include/dmatag.md)
 
-- [dmatag struct DmaTag](../include/dmatag.md#struct-dmatag): No docblock yet.
-- [dmatag struct DmaTagPtr](../include/dmatag.md#struct-dmatagptr): No docblock yet.
+- [dmatag struct DmaTag](../include/dmatag.md#struct-dmatag): One 16 byte source chain DMA tag of the graphics display list, with the address held as an integer. Hazard: Nothing checks the cursor against the end of the list. dlPushDmaTag keeps only one saved cursor, so redirections MUST NOT be nested.
+- [dmatag struct DmaTagPtr](../include/dmatag.md#struct-dmatagptr): The 16 byte DMA tag with its address field typed as a pointer, for code that stores packet pointers directly.
 
 ## include/dp_bit_layout.h
 
@@ -658,35 +658,35 @@ Page: [impure_layout](../include/impure_layout.md)
 
 Page: [include/ingame](../include/ingame.md)
 
-- [include/ingame struct IgmParms](../include/ingame.md#struct-igmparms): No docblock yet.
-- [include/ingame struct SavedControls](../include/ingame.md#struct-savedcontrols): No docblock yet.
+- [include/ingame struct IgmParms](../include/ingame.md#struct-igmparms): Per player state of the in game pause and results menu: the current tab, the page shown under each tab and the menu status flags.
+- [include/ingame struct SavedControls](../include/ingame.md#struct-savedcontrols): Snapshot of one player's button bindings, copied as a block so a custom control edit can be cancelled.
 
 ## include/ingame_layout.h
 
 Page: [ingame_layout](../include/ingame_layout.md)
 
-- [ingame_layout struct MenuPage](../include/ingame_layout.md#struct-menupage): No docblock yet.
-- [ingame_layout struct IgmItem](../include/ingame_layout.md#struct-igmitem): No docblock yet.
-- [ingame_layout struct IgmPlayer](../include/ingame_layout.md#struct-igmplayer): No docblock yet.
-- [ingame_layout struct IngameGameParms](../include/ingame_layout.md#struct-ingamegameparms): No docblock yet.
-- [ingame_layout struct GameVar](../include/ingame_layout.md#struct-gamevar): No docblock yet.
-- [ingame_layout struct IgmWindow](../include/ingame_layout.md#struct-igmwindow): No docblock yet.
-- [ingame_layout struct IgmFront](../include/ingame_layout.md#struct-igmfront): No docblock yet.
-- [ingame_layout struct IgmFont](../include/ingame_layout.md#struct-igmfont): No docblock yet.
-- [ingame_layout struct ControlItem](../include/ingame_layout.md#struct-controlitem): No docblock yet.
-- [ingame_layout struct ControlList](../include/ingame_layout.md#struct-controllist): No docblock yet.
-- [ingame_layout struct RankChr](../include/ingame_layout.md#struct-rankchr): No docblock yet.
-- [ingame_layout struct RankProp](../include/ingame_layout.md#struct-rankprop): No docblock yet.
-- [ingame_layout struct SetupMenu](../include/ingame_layout.md#struct-setupmenu): No docblock yet.
-- [ingame_layout struct IgmChallenge](../include/ingame_layout.md#struct-igmchallenge): No docblock yet.
-- [ingame_layout struct IgmStats](../include/ingame_layout.md#struct-igmstats): No docblock yet.
-- [ingame_layout struct DscLevel](../include/ingame_layout.md#struct-dsclevel): No docblock yet.
-- [ingame_layout struct DscStats](../include/ingame_layout.md#struct-dscstats): No docblock yet.
-- [ingame_layout struct EscortState](../include/ingame_layout.md#struct-escortstate): No docblock yet.
-- [ingame_layout struct EscortInfo](../include/ingame_layout.md#struct-escortinfo): No docblock yet.
-- [ingame_layout struct DlsChr](../include/ingame_layout.md#struct-dlschr): No docblock yet.
-- [ingame_layout struct DlsProp](../include/ingame_layout.md#struct-dlsprop): No docblock yet.
-- [ingame_layout struct DlsPlayer](../include/ingame_layout.md#struct-dlsplayer): No docblock yet.
+- [ingame_layout struct MenuPage](../include/ingame_layout.md#struct-menupage): Partial view of a front end page as the in game menu sees it, exposing only the focused item id.
+- [ingame_layout struct IgmItem](../include/ingame_layout.md#struct-igmitem): Definition of one in game menu page as stored under a tab: its tick callback and the item focused on entry.
+- [ingame_layout struct IgmPlayer](../include/ingame_layout.md#struct-igmplayer): View of a player record as used by the in game menus: control profile, live button bindings and death state.
+- [ingame_layout struct IngameGameParms](../include/ingame_layout.md#struct-ingamegameparms): View of the global match setup (curgameparms) with the challenge number, game type and result flags the in game menu uses.
+- [ingame_layout struct GameVar](../include/ingame_layout.md#struct-gamevar): Editable option value of an in game menu, with its range, value labels, change callback and slider placement.
+- [ingame_layout struct IgmWindow](../include/ingame_layout.md#struct-igmwindow): View of the active screen window used to lay out in game menu text in pixels.
+- [ingame_layout struct IgmFront](../include/ingame_layout.md#struct-igmfront): View of a player's front end state as the in game menu uses it: navigation input bits, repeat amount and page stack depth.
+- [ingame_layout struct IgmFont](../include/ingame_layout.md#struct-igmfont): View of the current font exposing the line height used to space menu text.
+- [ingame_layout struct ControlItem](../include/ingame_layout.md#struct-controlitem): One item of an in game control menu: its label, focus id, behaviour flags, linked variable or page and the neighbours for navigation. Hazard: var is a GameVar pointer or a page pointer depending on flags; callers MUST check flags and the item kind before using it.
+- [ingame_layout struct ControlList](../include/ingame_layout.md#struct-controllist): Scrolling list block inside an in game menu: item count, visible row count, per player scroll position and the items.
+- [ingame_layout struct RankChr](../include/ingame_layout.md#struct-rankchr): View of a character record holding the name, colour, team and per opponent score counts shown in the rankings table.
+- [ingame_layout struct RankProp](../include/ingame_layout.md#struct-rankprop): View of a player's prop used only to reach its character record for the rankings table.
+- [ingame_layout struct SetupMenu](../include/ingame_layout.md#struct-setupmenu): Header of a standard menu (item count and layout origin) used for the in game setup and preferences menus.
+- [ingame_layout struct IgmChallenge](../include/ingame_layout.md#struct-igmchallenge): View of a challenge definition exposing its title and description texts for the in game challenge page.
+- [ingame_layout struct IgmStats](../include/ingame_layout.md#struct-igmstats): View of a player's saved statistics used to show the best result of the current challenge.
+- [ingame_layout struct DscLevel](../include/ingame_layout.md#struct-dsclevel): Best completion times of one story level as laid out inside the save data.
+- [ingame_layout struct DscStats](../include/ingame_layout.md#struct-dscstats): View of the save statistics exposing the story level best times.
+- [ingame_layout struct EscortState](../include/ingame_layout.md#struct-escortstate): View of the escorted character's prop exposing the value that reaches zero when the escort dies.
+- [ingame_layout struct EscortInfo](../include/ingame_layout.md#struct-escortinfo): View of the global escort pointer table, whose first entry is the escorted prop. Hazard: drawEscortCompleted dereferences state without a null check when the objective was not completed.
+- [ingame_layout struct DlsChr](../include/ingame_layout.md#struct-dlschr): View of a character record exposing the kill count shown as the last stand score.
+- [ingame_layout struct DlsProp](../include/ingame_layout.md#struct-dlsprop): View of a player's prop used by the last stand screen to reach the character record.
+- [ingame_layout struct DlsPlayer](../include/ingame_layout.md#struct-dlsplayer): View of the current player record used by the last stand screen to reach the player's prop.
 
 ## include/joy_layout.h
 
@@ -717,7 +717,7 @@ Page: [libpad](../include/libpad.md)
 
 Page: [libscf](../include/libscf.md)
 
-- [libscf struct config](../include/libscf.md#struct-config): No docblock yet.
+- [libscf struct config](../include/libscf.md#struct-config): System configuration values that a T10K development unit uses in place of the console's OSD settings.
 
 ## include/loading_layout.h
 
@@ -783,8 +783,8 @@ Page: [makebuf_layout](../include/makebuf_layout.md)
 
 Page: [include/mcard](../include/mcard.md)
 
-- [include/mcard struct sceMcIconSys](../include/mcard.md#struct-scemciconsys): No docblock yet.
-- [include/mcard struct CardDirEntry](../include/mcard.md#struct-carddirentry): No docblock yet.
+- [include/mcard struct sceMcIconSys](../include/mcard.md#struct-scemciconsys): Contents of the icon.sys file that tells the PS2 browser how to title, light and animate a memory card save.
+- [include/mcard struct CardDirEntry](../include/mcard.md#struct-carddirentry): One memory card directory entry as returned by sceMcGetDir.
 
 ## include/mcseq_layout.h
 
@@ -1117,60 +1117,60 @@ Page: [particle_layout](../include/particle_layout.md)
 
 Page: [player_layout](../include/player_layout.md)
 
-- [player_layout struct PlayerChallengeSetup](../include/player_layout.md#struct-playerchallengesetup): No docblock yet.
-- [player_layout struct PlayerStartGunChr](../include/player_layout.md#struct-playerstartgunchr): No docblock yet.
-- [player_layout struct PlayerStartGunProp](../include/player_layout.md#struct-playerstartgunprop): No docblock yet.
-- [player_layout struct PlayerStartGun](../include/player_layout.md#struct-playerstartgun): No docblock yet.
-- [player_layout struct PlayerSignon](../include/player_layout.md#struct-playersignon): No docblock yet.
-- [player_layout struct StartChr](../include/player_layout.md#struct-startchr): No docblock yet.
-- [player_layout struct StartProp](../include/player_layout.md#struct-startprop): No docblock yet.
-- [player_layout struct StartPlayer](../include/player_layout.md#struct-startplayer): No docblock yet.
-- [player_layout struct PscControls](../include/player_layout.md#struct-psccontrols): No docblock yet.
-- [player_layout struct PscConfig](../include/player_layout.md#struct-pscconfig): No docblock yet.
-- [player_layout struct PscPlayer](../include/player_layout.md#struct-pscplayer): No docblock yet.
-- [player_layout struct PlayerPos](../include/player_layout.md#struct-playerpos): No docblock yet.
-- [player_layout struct RestartPlayer](../include/player_layout.md#struct-restartplayer): No docblock yet.
-- [player_layout struct RestartProp](../include/player_layout.md#struct-restartprop): No docblock yet.
-- [player_layout struct RestartDef](../include/player_layout.md#struct-restartdef): No docblock yet.
-- [player_layout struct PlayerClearChr](../include/player_layout.md#struct-playerclearchr): No docblock yet.
-- [player_layout struct PlayerClearProp](../include/player_layout.md#struct-playerclearprop): No docblock yet.
-- [player_layout struct PlayerClear](../include/player_layout.md#struct-playerclear): No docblock yet.
-- [player_layout struct PrChrDef](../include/player_layout.md#struct-prchrdef): No docblock yet.
-- [player_layout struct PrOb](../include/player_layout.md#struct-prob): No docblock yet.
-- [player_layout struct PrProp](../include/player_layout.md#struct-prprop): No docblock yet.
-- [player_layout struct PrChr](../include/player_layout.md#struct-prchr): No docblock yet.
-- [player_layout struct PrTarget](../include/player_layout.md#struct-prtarget): No docblock yet.
-- [player_layout struct PrPlayer](../include/player_layout.md#struct-prplayer): No docblock yet.
-- [player_layout struct PrHud](../include/player_layout.md#struct-prhud): No docblock yet.
-- [player_layout struct PlayerDieChr](../include/player_layout.md#struct-playerdiechr): No docblock yet.
-- [player_layout struct PlayerDieProp](../include/player_layout.md#struct-playerdieprop): No docblock yet.
-- [player_layout struct PlayerDie](../include/player_layout.md#struct-playerdie): No docblock yet.
-- [player_layout struct PlayerHud](../include/player_layout.md#struct-playerhud): No docblock yet.
-- [player_layout struct AaModel](../include/player_layout.md#struct-aamodel): No docblock yet.
-- [player_layout struct AaObj](../include/player_layout.md#struct-aaobj): No docblock yet.
-- [player_layout struct AaPChr](../include/player_layout.md#struct-aapchr): No docblock yet.
-- [player_layout struct AaProp](../include/player_layout.md#struct-aaprop): No docblock yet.
-- [player_layout struct AaTarget](../include/player_layout.md#struct-aatarget): No docblock yet.
-- [player_layout struct AaPlayer](../include/player_layout.md#struct-aaplayer): No docblock yet.
-- [player_layout struct AaChr](../include/player_layout.md#struct-aachr): No docblock yet.
-- [player_layout struct AaHit](../include/player_layout.md#struct-aahit): No docblock yet.
-- [player_layout struct AaCur](../include/player_layout.md#struct-aacur): No docblock yet.
-- [player_layout struct ViewChr](../include/player_layout.md#struct-viewchr): No docblock yet.
-- [player_layout struct ViewActor](../include/player_layout.md#struct-viewactor): No docblock yet.
-- [player_layout struct ViewPlayer](../include/player_layout.md#struct-viewplayer): No docblock yet.
-- [player_layout struct TestProp](../include/player_layout.md#struct-testprop): No docblock yet.
-- [player_layout struct TestPlayer](../include/player_layout.md#struct-testplayer): No docblock yet.
-- [player_layout struct ChrMotion](../include/player_layout.md#struct-chrmotion): No docblock yet.
-- [player_layout struct PropMotion](../include/player_layout.md#struct-propmotion): No docblock yet.
-- [player_layout struct AnimPlayer](../include/player_layout.md#struct-animplayer): No docblock yet.
-- [player_layout struct DbgChr](../include/player_layout.md#struct-dbgchr): No docblock yet.
-- [player_layout struct DbgPlayer](../include/player_layout.md#struct-dbgplayer): No docblock yet.
-- [player_layout struct PlayerWin](../include/player_layout.md#struct-playerwin): No docblock yet.
-- [player_layout struct StartRef](../include/player_layout.md#struct-startref): No docblock yet.
-- [player_layout struct StartLevel](../include/player_layout.md#struct-startlevel): No docblock yet.
-- [player_layout struct StartPad](../include/player_layout.md#struct-startpad): No docblock yet.
-- [player_layout struct RestartParms](../include/player_layout.md#struct-restartparms): No docblock yet.
-- [player_layout struct RestartHud](../include/player_layout.md#struct-restarthud): No docblock yet.
+- [player_layout struct PlayerChallengeSetup](../include/player_layout.md#struct-playerchallengesetup): View of the active challenge definition exposing the character, start pad and start gun it forces on players.
+- [player_layout struct PlayerStartGunChr](../include/player_layout.md#struct-playerstartgunchr): View of a character record exposing the selected gun combo and the owned combo slots set at spawn.
+- [player_layout struct PlayerStartGunProp](../include/player_layout.md#struct-playerstartgunprop): Player prop seen by the start gun code, which only needs its character record.
+- [player_layout struct PlayerStartGun](../include/player_layout.md#struct-playerstartgun): Player record view through which playerSetStartGun finds the player's prop.
+- [player_layout struct PlayerSignon](../include/player_layout.md#struct-playersignon): View of one sign on profile entry in signonarray, used to read the player's chosen character.
+- [player_layout struct StartChr](../include/player_layout.md#struct-startchr): View of a character record with the pad it stands nearest and its spawn effect, as used when a player is placed.
+- [player_layout struct StartProp](../include/player_layout.md#struct-startprop): View of a player prop with the position, heading and previous position that placement resets.
+- [player_layout struct StartPlayer](../include/player_layout.md#struct-startplayer): View of a player record with everything playerSetStartPos resets when a player is put on a start pad. Hazard: On builds other than US 1.1 the words from byte 1792 hold the hit effect values here but the death camera state in ViewPlayer.
+- [player_layout struct PscControls](../include/player_layout.md#struct-psccontrols): A player's complete button mapping as one copyable block.
+- [player_layout struct PscConfig](../include/player_layout.md#struct-pscconfig): Control settings at the start of a player's profile settings block: preset number, option bits and custom mapping.
+- [player_layout struct PscPlayer](../include/player_layout.md#struct-pscplayer): Player record view holding the profile settings pointer and the live button mapping.
+- [player_layout struct PlayerPos](../include/player_layout.md#struct-playerpos): View of a player record used when allocating the players and after forcibly repositioning them.
+- [player_layout struct RestartPlayer](../include/player_layout.md#struct-restartplayer): Full layout of a player record as playerRestart initialises it for a level start.
+- [player_layout struct RestartProp](../include/player_layout.md#struct-restartprop): View of a prop as created for a player at restart: ids, flags, model instance, position and links to character and player.
+- [player_layout struct RestartDef](../include/player_layout.md#struct-restartdef): View of a character definition exposing the body sizes and speed copied to a player at restart.
+- [player_layout struct PlayerClearChr](../include/player_layout.md#struct-playerclearchr): View of a character record with the selected combo and the loaded ammunition of both hands, cleared when a player's guns are removed.
+- [player_layout struct PlayerClearProp](../include/player_layout.md#struct-playerclearprop): Player prop seen by playerClearGuns, used to reach the character record.
+- [player_layout struct PlayerClear](../include/player_layout.md#struct-playerclear): View of a player record with the gun props and gun state of both hands.
+- [player_layout struct PrChrDef](../include/player_layout.md#struct-prchrdef): Character definition view used by respawn to restore the eye drop of the character.
+- [player_layout struct PrOb](../include/player_layout.md#struct-prob): View of a model instance with the two positions and velocity that respawn resets.
+- [player_layout struct PrProp](../include/player_layout.md#struct-prprop): View of a player prop with the flags, model instance and height touched by respawn.
+- [player_layout struct PrChr](../include/player_layout.md#struct-prchr): View of a character record with the definition number and a timer that respawn resets.
+- [player_layout struct PrTarget](../include/player_layout.md#struct-prtarget): Auto aim record of one character, seen by respawn which only drops its visibility.
+- [player_layout struct PrPlayer](../include/player_layout.md#struct-prplayer): View of a player record with the values playerRespawn restores after a death.
+- [player_layout struct PrHud](../include/player_layout.md#struct-prhud): HUD entry view with the damage flash and message timer that respawn clears.
+- [player_layout struct PlayerDieChr](../include/player_layout.md#struct-playerdiechr): View of a character record with the identity, killer and death bookkeeping used when a player dies.
+- [player_layout struct PlayerDieProp](../include/player_layout.md#struct-playerdieprop): View of a prop taking part in a player death, either the victim or whatever killed it.
+- [player_layout struct PlayerDie](../include/player_layout.md#struct-playerdie): Player record view driven by playerDie and playerOnGroundDie.
+- [player_layout struct PlayerHud](../include/player_layout.md#struct-playerhud): One player's HUD entry holding the on screen message and how long it remains.
+- [player_layout struct AaModel](../include/player_layout.md#struct-aamodel): View of a model definition giving the joint that auto aim targets.
+- [player_layout struct AaObj](../include/player_layout.md#struct-aaobj): View of a model instance with its joint matrices and model, used to locate the aim point.
+- [player_layout struct AaPChr](../include/player_layout.md#struct-aapchr): Character record of an aiming player's prop, seen only for its team.
+- [player_layout struct AaProp](../include/player_layout.md#struct-aaprop): View of a prop as auto aim and the death camera need it: flags, instance, position, heading and character.
+- [player_layout struct AaTarget](../include/player_layout.md#struct-aatarget): Auto aim result for one character as seen by one player.
+- [player_layout struct AaPlayer](../include/player_layout.md#struct-aaplayer): View of a player record as the auto aim test uses it: eye position, view direction, room and result buffer.
+- [player_layout struct AaChr](../include/player_layout.md#struct-aachr): View of a character record with the fields auto aim tests and updates.
+- [player_layout struct AaHit](../include/player_layout.md#struct-aahit): Head of a line test hit, read to tell what blocked the auto aim ray.
+- [player_layout struct AaCur](../include/player_layout.md#struct-aacur): Current player view used to check whether that player is dead during auto aim.
+- [player_layout struct ViewChr](../include/player_layout.md#struct-viewchr): View of a character record used by the death camera to choose something to look at.
+- [player_layout struct ViewActor](../include/player_layout.md#struct-viewactor): Character record of the dead player, seen for the prop the death camera follows.
+- [player_layout struct ViewPlayer](../include/player_layout.md#struct-viewplayer): View of a player record as the death camera drives it: eye drop, position, view direction and scan state. Hazard: The bytes from 1792 are shared with other views, including hit effect fields reset on placement.
+- [player_layout struct TestProp](../include/player_layout.md#struct-testprop): View of a player prop's animation heading words, used by the testanims debug routine and animation calls.
+- [player_layout struct TestPlayer](../include/player_layout.md#struct-testplayer): Player record view used by the testanims debug routine to step through animations.
+- [player_layout struct ChrMotion](../include/player_layout.md#struct-chrmotion): View of a character record with the values the movement animation selector blends and reads.
+- [player_layout struct PropMotion](../include/player_layout.md#struct-propmotion): View of a player prop with the animation instance and the headings the animation selector sets.
+- [player_layout struct AnimPlayer](../include/player_layout.md#struct-animplayer): Player record view from which playerselectanim picks the movement animation.
+- [player_layout struct DbgChr](../include/player_layout.md#struct-dbgchr): Prop flags view used by the debug hit test to toggle one flag.
+- [player_layout struct DbgPlayer](../include/player_layout.md#struct-dbgplayer): View spanning the first two player records, used by the debugtesthits routine to test a shot from player 0 to player 1. Hazard: tx, ty, tz and target lie past the 1820 byte record, in the second player's entry. With one local player they are outside the allocation.
+- [player_layout struct PlayerWin](../include/player_layout.md#struct-playerwin): Start of a player record: player number and screen rectangle.
+- [player_layout struct StartRef](../include/player_layout.md#struct-startref): One story mode start position entry: creation filter and pad number.
+- [player_layout struct StartLevel](../include/player_layout.md#struct-startlevel): View of a level setup exposing its list of player start references.
+- [player_layout struct StartPad](../include/player_layout.md#struct-startpad): Level pad as a player start: position and heading.
+- [player_layout struct RestartParms](../include/player_layout.md#struct-restartparms): Byte level view of the match setup used to assign characters and teams at restart.
+- [player_layout struct RestartHud](../include/player_layout.md#struct-restarthud): View of a HUD entry used to zero the damage flash and message timer at restart.
 
 ## include/preload_layout.h
 
@@ -1279,10 +1279,10 @@ Page: [prop_layout](../include/prop_layout.md)
 
 Page: [propsetup_layout](../include/propsetup_layout.md)
 
-- [propsetup_layout struct PropsetupProp](../include/propsetup_layout.md#struct-propsetupprop): No docblock yet.
-- [propsetup_layout struct PropData](../include/propsetup_layout.md#struct-propdata): No docblock yet.
-- [propsetup_layout struct PropType](../include/propsetup_layout.md#struct-proptype): No docblock yet.
-- [propsetup_layout struct PropsetupPlayer](../include/propsetup_layout.md#struct-propsetupplayer): No docblock yet.
+- [propsetup_layout struct PropsetupProp](../include/propsetup_layout.md#struct-propsetupprop): View of a prop as the in game prop placement editor handles it: ids, flags, position, heading and data record.
+- [propsetup_layout struct PropData](../include/propsetup_layout.md#struct-propdata): View of a character record with its two attached props and the direction used for the editor's aim ray.
+- [propsetup_layout struct PropType](../include/propsetup_layout.md#struct-proptype): One entry of the prop definition table, exposing only the prop type.
+- [propsetup_layout struct PropsetupPlayer](../include/propsetup_layout.md#struct-propsetupplayer): View of the current player as the prop editor sees it: position, prop, room and the result of the last aim test.
 
 ## include/ps2regs.h
 
@@ -1294,8 +1294,8 @@ Page: [ps2regs](../include/ps2regs.md)
 
 Page: [refill_layout](../include/refill_layout.md)
 
-- [refill_layout struct RefillReent](../include/refill_layout.md#struct-refillreent): No docblock yet.
-- [refill_layout struct refillFILE](../include/refill_layout.md#struct-refillfile): No docblock yet.
+- [refill_layout struct RefillReent](../include/refill_layout.md#struct-refillreent): View of the newlib reentrancy structure exposing whether standard I/O has been initialised.
+- [refill_layout struct refillFILE](../include/refill_layout.md#struct-refillfile): The newlib stdio stream structure as __srefill uses it to refill the read buffer.
 
 ## include/roomlight_layout.h
 
@@ -1314,7 +1314,7 @@ Page: [roomlight_layout](../include/roomlight_layout.md)
 
 Page: [sdr_main](../include/sdr_main.md)
 
-- [sdr_main struct sd_transfer](../include/sdr_main.md#struct-sd_transfer): No docblock yet.
+- [sdr_main struct sd_transfer](../include/sdr_main.md#struct-sd_transfer): SIF DMA descriptor for copying sound data from the EE to IOP memory. Hazard: source is only borrowed; with wait other than 1 it MUST stay valid until the DMA finishes.
 
 ## include/signon.h
 
@@ -1340,32 +1340,32 @@ Page: [signon_layout](../include/signon_layout.md)
 
 Page: [sound_layout](../include/sound_layout.md)
 
-- [sound_layout struct SoundPreloadFile](../include/sound_layout.md#struct-soundpreloadfile): No docblock yet.
-- [sound_layout struct SoundEntry](../include/sound_layout.md#struct-soundentry): No docblock yet.
-- [sound_layout struct SoundPlayer](../include/sound_layout.md#struct-soundplayer): No docblock yet.
-- [sound_layout struct SoundSlot](../include/sound_layout.md#struct-soundslot): No docblock yet.
+- [sound_layout struct SoundPreloadFile](../include/sound_layout.md#struct-soundpreloadfile): View of a preload table entry giving the loaded data and size of a sound file.
+- [sound_layout struct SoundEntry](../include/sound_layout.md#struct-soundentry): One entry of the static sound table as playback uses it: file, envelope, pitch, volume, flags and where the sample is in sound memory.
+- [sound_layout struct SoundPlayer](../include/sound_layout.md#struct-soundplayer): View of a player record with the eye position and view matrix used to attenuate and pan sounds.
+- [sound_layout struct SoundSlot](../include/sound_layout.md#struct-soundslot): The sound table entry as the delayed sound streaming code uses it, with the sample address held as a pointer.
 
 ## include/soundtool.h
 
 Page: [include/soundtool](../include/soundtool.md)
 
-- [include/soundtool struct SoundDef](../include/soundtool.md#struct-sounddef): No docblock yet.
+- [include/soundtool struct SoundDef](../include/soundtool.md#struct-sounddef): Definition of one game sound, edited by the sound tool and saved back as source text.
 
 ## include/soundtool_layout.h
 
 Page: [soundtool_layout](../include/soundtool_layout.md)
 
-- [soundtool_layout struct SoundtoolFrontState](../include/soundtool_layout.md#struct-soundtoolfrontstate): No docblock yet.
-- [soundtool_layout struct SoundtoolMenu](../include/soundtool_layout.md#struct-soundtoolmenu): No docblock yet.
-- [soundtool_layout struct SoundtoolMenuItem](../include/soundtool_layout.md#struct-soundtoolmenuitem): No docblock yet.
-- [soundtool_layout struct SoundtoolFrontBox](../include/soundtool_layout.md#struct-soundtoolfrontbox): No docblock yet.
-- [soundtool_layout struct SoundtoolPageInfo](../include/soundtool_layout.md#struct-soundtoolpageinfo): No docblock yet.
-- [soundtool_layout struct SoundtoolPageDef](../include/soundtool_layout.md#struct-soundtoolpagedef): No docblock yet.
-- [soundtool_layout struct DispVal](../include/soundtool_layout.md#struct-dispval): No docblock yet.
-- [soundtool_layout struct SoundtoolGvVal](../include/soundtool_layout.md#struct-soundtoolgvval): No docblock yet.
-- [soundtool_layout struct SoundtoolZoomBox](../include/soundtool_layout.md#struct-soundtoolzoombox): No docblock yet.
-- [soundtool_layout struct StWindow](../include/soundtool_layout.md#struct-stwindow): No docblock yet.
-- [soundtool_layout struct SndToolState](../include/soundtool_layout.md#struct-sndtoolstate): No docblock yet.
+- [soundtool_layout struct SoundtoolFrontState](../include/soundtool_layout.md#struct-soundtoolfrontstate): The sound tool's view of the current front end state: navigation bits, repeat amount and page depth.
+- [soundtool_layout struct SoundtoolMenu](../include/soundtool_layout.md#struct-soundtoolmenu): Header of a sound tool menu: item count and layout origin, followed in memory by the items.
+- [soundtool_layout struct SoundtoolMenuItem](../include/soundtool_layout.md#struct-soundtoolmenuitem): One sound tool menu item: label, position, focus id, behaviour flags, linked data and navigation neighbours.
+- [soundtool_layout struct SoundtoolFrontBox](../include/soundtool_layout.md#struct-soundtoolfrontbox): A laid out clickable box of a sound tool page: screen rectangle, id and draw callback.
+- [soundtool_layout struct SoundtoolPageInfo](../include/soundtool_layout.md#struct-soundtoolpageinfo): One open sound tool page: its definition, focused box and the boxes built this frame.
+- [soundtool_layout struct SoundtoolPageDef](../include/soundtool_layout.md#struct-soundtoolpagedef): Static definition of a sound tool page: callbacks and the item focused when it opens.
+- [soundtool_layout struct DispVal](../include/soundtool_layout.md#struct-dispval): Value label list of a sound tool variable, laid out as two value and string index pairs.
+- [soundtool_layout struct SoundtoolGvVal](../include/soundtool_layout.md#struct-soundtoolgvval): An editable value of the sound tool menu, such as the volume.
+- [soundtool_layout struct SoundtoolZoomBox](../include/soundtool_layout.md#struct-soundtoolzoombox): The sound tool's view of an animated zoom box used by its message popup.
+- [soundtool_layout struct StWindow](../include/soundtool_layout.md#struct-stwindow): View of the active screen window used to place sound tool drawing.
+- [soundtool_layout struct SndToolState](../include/soundtool_layout.md#struct-sndtoolstate): The sound tool's current selection: sound number and its envelope values.
 
 ## include/special_layout.h
 
@@ -1536,15 +1536,15 @@ Page: [wsetup_layout](../include/wsetup_layout.md)
 
 Page: [zbtest_layout](../include/zbtest_layout.md)
 
-- [zbtest_layout struct TorchProp](../include/zbtest_layout.md#struct-torchprop): No docblock yet.
-- [zbtest_layout struct ZBPoint](../include/zbtest_layout.md#struct-zbpoint): No docblock yet.
-- [zbtest_layout struct Glow](../include/zbtest_layout.md#struct-glow): No docblock yet.
-- [zbtest_layout struct FlareFx](../include/zbtest_layout.md#struct-flarefx): No docblock yet.
-- [zbtest_layout struct Torch](../include/zbtest_layout.md#struct-torch): No docblock yet.
-- [zbtest_layout struct ImagePacket](../include/zbtest_layout.md#struct-imagepacket): No docblock yet.
-- [zbtest_layout struct FlareData](../include/zbtest_layout.md#struct-flaredata): No docblock yet.
-- [zbtest_layout struct GlowTexInfo](../include/zbtest_layout.md#struct-glowtexinfo): No docblock yet.
-- [zbtest_layout struct GlowTexBuffer](../include/zbtest_layout.md#struct-glowtexbuffer): No docblock yet.
+- [zbtest_layout struct TorchProp](../include/zbtest_layout.md#struct-torchprop): View of the shared torch prop whose instance is repositioned and drawn once per queued torch. Hazard: Nothing in the sources or listed assembly assigns torchprop, so torchGfx would dereference null; no caller of zbtestDrawTorch was found to queue a torch.
+- [zbtest_layout struct ZBPoint](../include/zbtest_layout.md#struct-zbpoint): One depth test sample of a glow: the screen depth buffer position to read, the expected depth and its weight.
+- [zbtest_layout struct Glow](../include/zbtest_layout.md#struct-glow): One queued screen space glow sprite for the current frame.
+- [zbtest_layout struct FlareFx](../include/zbtest_layout.md#struct-flarefx): One queued lens flare for the current frame.
+- [zbtest_layout struct Torch](../include/zbtest_layout.md#struct-torch): One queued torch given by two world points.
+- [zbtest_layout struct ImagePacket](../include/zbtest_layout.md#struct-imagepacket): DMA packet that makes the GS send a frame or depth buffer rectangle back to memory. Hazard: The buffer is read by DMA after FlushCache, so it MUST NOT be reused before the transfer ends.
+- [zbtest_layout struct FlareData](../include/zbtest_layout.md#struct-flaredata): Static description of one lens flare type as a chain of up to ten textured sprites.
+- [zbtest_layout struct GlowTexInfo](../include/zbtest_layout.md#struct-glowtexinfo): View of a texture table entry giving the size of the glow texture.
+- [zbtest_layout struct GlowTexBuffer](../include/zbtest_layout.md#struct-glowtexbuffer): View of the current texture buffer exposing its table of texture entries.
 
 ## include/zoombox_layout.h
 

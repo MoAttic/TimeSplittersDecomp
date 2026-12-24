@@ -14,7 +14,11 @@ Source: `include/sound_layout.h`
 struct SoundPreloadFile
 ```
 
-No docblock yet.
+View of a preload table entry giving the loaded data and size of a sound file.
+
+Behavior:
+
+- Returned by preloadGetFile (a Preload record owned by the preload module); soundResetAfter copies the two values into the sound table.
 
 ### struct SoundEntry
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct SoundEntry
 ```
 
-No docblock yet.
+One entry of the static sound table as playback uses it: file, envelope, pitch, volume, flags and where the sample is in sound memory.
+
+Behavior:
+
+- Alias of the SoundDef array sounds (1215 entries). The definition values are static data; soundReset, soundLoad and soundResetAfter maintain bufOffset, data, size and flag 0x80.
 
 ### struct SoundPlayer
 
@@ -30,7 +38,15 @@ No docblock yet.
 struct SoundPlayer
 ```
 
-No docblock yet.
+View of a player record with the eye position and view matrix used to attenuate and pan sounds.
+
+Behavior:
+
+- The global players pointer is typed this way in the sound code; records are owned by the player module.
+
+Invariants:
+
+- The size is 1820 bytes, the players stride.
 
 ### struct SoundSlot
 
@@ -38,7 +54,11 @@ No docblock yet.
 struct SoundSlot
 ```
 
-No docblock yet.
+The sound table entry as the delayed sound streaming code uses it, with the sample address held as a pointer.
+
+Behavior:
+
+- Another alias of the sounds array (soundslots). soundTick fills data and size on demand from the file system and records the sound memory address before playing.
 
 ## Functions
 

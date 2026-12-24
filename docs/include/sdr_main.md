@@ -14,7 +14,13 @@ Source: `include/sdr_main.h`
 struct sd_transfer
 ```
 
-No docblock yet.
+Pointer hazard: source is only borrowed; with wait other than 1 it MUST stay valid until the DMA finishes.
+
+SIF DMA descriptor for copying sound data from the EE to IOP memory.
+
+Behavior:
+
+- The single static transData is filled by sceSdTransToIOP and handed to sceSifSetDma for each transfer.
 
 ## Functions
 

@@ -14,7 +14,13 @@ Source: `include/soundtool.h`
 struct SoundDef
 ```
 
-No docblock yet.
+Definition of one game sound, edited by the sound tool and saved back as source text.
+
+Behavior:
+
+- The static sounds array holds 1215 of them. Playback code aliases the same memory as SoundEntry, reusing the last three words for load state.
+
+Note: In the running game loopStart, loopEnd and len hold the sound memory address, the EE data address and the byte size.
 
 ## Functions
 

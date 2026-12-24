@@ -33,13 +33,25 @@ extern const char decimalCheck[];
 extern const char scfFile[];
 extern const char monthLengths[12];
 
+/**
+ * System configuration values that a T10K development unit uses in place of the console's OSD settings.
+ * @behavior The single instance gConfig is returned by the sceScf getters when the ROM name marks a T10K unit.
+ * sceScfSetT10kConfig copies a caller's structure into it; no caller of that function exists in the sources.
+ */
 struct config {
+	/** Time zone offset from GMT in minutes, added when converting the clock to local time. */
 	short zone;
+	/** Value returned by sceScfGetAspect. */
 	unsigned char aspect;
+	/** Date notation returned by sceScfGetDateNotation. */
 	unsigned char date_format;
+	/** Language number returned by sceScfGetLanguage. */
 	unsigned char language;
+	/** Value returned by sceScfGetSpdif. */
 	unsigned char spdif;
+	/** Summer time flag; 1 adds 60 minutes to local time. */
 	unsigned char summer;
+	/** Time notation returned by sceScfGetTimeNotation. */
 	unsigned char time_format;
 };
 

@@ -3,27 +3,56 @@
 
 
 
+/**
+ * Contents of the icon.sys file that tells the PS2 browser how to title, light and animate a memory card save.
+ * @behavior The single instance mkdir_iconsys is rebuilt by makeIconSys and written to the save directory by the card
+ * state machine, which also compares an existing file's size against this structure.
+ * @note makeIconSys copies 5 bytes into Head, so the string terminator lands in Reserv1, which is already 0.
+ */
 typedef struct {
+	/** File magic, PS2D without terminator. */
 	char Head[4];
+	/** Reserved; left 0. */
 	unsigned short Reserv1;
+	/** Byte offset in TitleName where the browser breaks the title into a second line; set to 26. */
 	unsigned short OffsLF;
+	/** Reserved; left 0. */
 	unsigned int Reserv2;
+	/** Background transparency; set to 48. */
 	unsigned int TransRate;
+	/** Background colour of the four screen corners, one RGBA word quadruple each. */
 	int BgColor[4][4];
+	/** Direction vectors of the three icon lights. */
 	float LightDir[3][4];
+	/** Colour of each of the three lights. */
 	float LightColor[3][4];
+	/** Ambient light colour. */
 	float Ambient[4];
+	/** Save title as a Shift JIS string. */
 	unsigned char TitleName[68];
+	/** File name of the icon shown for the save; also used to name the icon file written beside it. */
 	unsigned char FNameNormal[64];
+	/** Icon file name shown while copying; same as FNameNormal here. */
 	unsigned char FNameCopy[64];
+	/** Icon file name shown while deleting; same as FNameNormal here. */
 	unsigned char FNameDel[64];
+	/** Reserved; left 0. */
 	unsigned char Reserve3[512];
 } sceMcIconSys;
 
+/**
+ * One memory card directory entry as returned by sceMcGetDir.
+ * @behavior The static getdir_table of seven entries is filled when a save directory already exists; the state machine
+ * then checks which icon files are present with the right size. Only the first result count entries are valid.
+ */
 typedef struct {
+	/** Creation and modification times; not read. */
 	char timestamps[16];
+	/** File size in bytes. */
 	int size;
+	/** File attribute and reserved bytes; not read. */
 	char attributes[12];
+	/** File name as a terminated string. */
 	char name[32];
 } CardDirEntry;
 void makeIconSys(int type);

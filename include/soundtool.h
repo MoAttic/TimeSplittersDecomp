@@ -5,15 +5,31 @@
 #include "types.h"
 #include "soundtool_layout.h"
 
+/**
+ * Definition of one game sound, edited by the sound tool and saved back as source text.
+ * @behavior The static sounds array holds 1215 of them. Playback code aliases the same memory as SoundEntry, reusing
+ * the last three words for load state.
+ * @note In the running game loopStart, loopEnd and len hold the sound memory address, the EE data address and the byte
+ * size.
+ */
 typedef struct {
+    /** Display name; borrowed static string. */
     char *name;
+    /** Sample file name; borrowed static string. */
     char *fname;
+    /** Attack, decay, sustain rate, sustain level (0 to 15) and release values. */
     short adsr[5];
+    /** SPU pitch value. */
     u16 pitch;
+    /** Volume as a percentage, 0 to 100. */
     u16 vol;
+    /** 0x1 gun, 0x2 character, 0x4 front end, 0x8 level specific (level in bits 8 to 15), 0x10 special. */
     u16 flags;
+    /** Sound memory address at run time (SoundEntry bufOffset). */
     int loopStart;
+    /** EE data address at run time (SoundEntry data). */
     int loopEnd;
+    /** Sample size in bytes; the tool shows a duration of len * 1000 / 22528 ms. */
     int len;
 } SoundDef;
 void calcPitches(void);
