@@ -1008,7 +1008,6 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
 #undef HIT_DOT
 #undef SWIPE_CROSS
 #undef SWIPE_WEDGE
-__asm__(".pushsection .rodata,\"a\"\n.p2align 4\n.popsection");
 
 
 
@@ -1480,11 +1479,6 @@ int chrGetChrHeadPropUse(int body, int head) {
     }
     return head;
 }
-#if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.05b4_05c0.s\"");
-#else
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.0154_0160.s\"");
-#endif
 int chrGetChrHeadPropUse(int body, int head);
 
 /**
@@ -1524,11 +1518,6 @@ int chrGetChrHeadProp(int body, int head) {
     }
     return prop;
 }
-#if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.0624_0630.s\"");
-#else
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.01c4_01d0.s\"");
-#endif
 
 
 
@@ -1895,11 +1884,6 @@ int teamGetScore(int team) {
     }
     return score;
 }
-#if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.064c_0650.s\"");
-#else
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_01f0.s\"");
-#endif
 /**
  * Reports one character's score under the current game mode's scoring rule.
  * @behavior Returns chrCountKills in mode 3 or the stored score in modes 1, 2 and 4 to 7. No side
@@ -1930,11 +1914,6 @@ int chrGetScore(int index) {
     return score;
 }
 
-#if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.066c_0670.s\"");
-#else
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.020c_0210.s\"");
-#endif
 /**
  * Looks up how large the model of a character type is drawn.
  * @behavior Reads the chrs table. No side effects.
@@ -1945,7 +1924,3 @@ float chrGetScale(int type) {
     return chrs[type].scale;
 }
 
-__asm__("	.pushsection .text,\"ax\",@progbits
-	.p2align 3
-	.popsection
-");
