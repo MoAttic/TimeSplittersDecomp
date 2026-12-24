@@ -23,19 +23,13 @@ static unsigned char palettebuffer[1024];
 void makeCsm1Palette(unsigned int *src, unsigned int *dst) {
     int i = 0;
     int j;
-    /* Swap the middle two groups of eight colors in each block. */
+    /* Swap the middle two groups of eight colors in each block; j runs across all four groups. */
     do {
         for (j = 0; j < 8; j++) *dst++ = src[i++];
         i += 8;
-        for (j = 8; j < 16; j++) *dst++ = src[i++];
+        for (; j < 16; j++) *dst++ = src[i++];
         i -= 16;
-        /* Keep the running destination index across the last two groups. */
-        j = 16;
-        __asm__("" : "+r"(j));
-        do {
-            *dst++ = src[i++];
-            j++;
-        } while (j < 24);
+        for (; j < 24; j++) *dst++ = src[i++];
         i += 8;
         for (; j < 32; j++) *dst++ = src[i++];
     } while (i < 256);
@@ -87,11 +81,8 @@ void openXpm(char *filename, Image *img, int fmt) {
 		break;
 	case 5:
 		sscanf((char *)bigbuffer, "Q8\n%hu %hu\n%d %c %d", &img->w, &img->h, &maxval, &kind, &colors);
+		img->flags = 1;
 		bytes = 1;
-		{
-			register int flag __asm__("$2") = 1;
-			img->flags = flag;
-		}
 		break;
 	case 6:
 		bytes = 4;
