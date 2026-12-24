@@ -56,7 +56,7 @@ First person view record of one hand: state machine, model prop, animation offse
 
 Behavior:
 
-- Two are embedded in each player record at bytes 408 and 600. gunUpdate (assembly) drives the state and resetPlayerGun clears it.
+- Two are embedded in each player record at bytes 408 and 600. gunUpdate drives the state and resetPlayerGun clears it.
 
 ### struct GunPlayer
 

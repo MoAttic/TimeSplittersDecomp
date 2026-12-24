@@ -82,7 +82,7 @@ typedef struct {
     /** quantity: Rounds given by a pickup. flags: Weapon flags read by the AI and pickup code. */
     int quantity, flags;
     /**
-     * Resting position of the first person model: X (negated for the left hand), Y and Z. gunUpdate (assembly) adds the
+     * Resting position of the first person model: X (negated for the left hand), Y and Z. gunUpdate adds the
      * player's sway, bob2 and recoilPitch to it each frame.
      */
     float viewPosition[3];
@@ -147,7 +147,7 @@ typedef struct GunChr GunChr;
 
 /**
  * First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
- * @behavior Two are embedded in each player record at bytes 408 and 600. gunUpdate (assembly) drives the state and
+ * @behavior Two are embedded in each player record at bytes 408 and 600. gunUpdate drives the state and
  * resetPlayerGun clears it.
  */
 typedef struct {
@@ -172,7 +172,7 @@ typedef struct {
     int mode, empty;
     /** Shift value set to offset times -200 times scale when fired and damped each frame. */
     float shift;
-    /** Zeroed on a view reset and not read by the gun code. */
+    /** Roll amplitude of the walking sway, rerolled by gunUpdate once per wave; zeroed on a view reset. */
     float recoilStep;
     /** Position offset added to the model; Z receives the fire mode kick. */
     float offset[3];
@@ -369,9 +369,11 @@ struct GunChr {
     int shotType;
     /** Shooter position at the last shot. */
     float shotPos[3];
-    /** Three words that gunTick zeroes once shotClock passes 0.6 seconds. */
-    int clearedAfterShot[3];
-    int pad6[5];
+    /** A bullet position stored by bulletTick. gunTick zeroes it once shotClock passes 0.6 seconds. */
+    float clearedAfterShot[3];
+    /** Bullet type stored by bulletTick with that position. */
+    int bulletType;
+    int pad6[4];
     /** Extra spread added to the gun's own. */
     float spread;
     /** aimPitch: Aim pitch in degrees. facing: Copy of the prop's heading in degrees. */

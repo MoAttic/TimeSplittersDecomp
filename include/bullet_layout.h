@@ -37,8 +37,10 @@ typedef struct Bullet {
     int player;
     /** Tracer or pulse particle handles: [0] for other viewports, [1] for the shooter's own; 0 for none. */
     int trail[2];
-    /** state: Mine sequence step: waiting, armed, popping, launched. timer: Zeroed at launch. */
-    int state, timer;
+    /** Mine sequence step: waiting, armed, popping, launched. */
+    int state;
+    /** Zeroed at launch. bulletTick uses it as a float angle for type 15. */
+    float timer;
     /** Unit normal of the surface the bullet stuck to; also the mine's launch direction. */
     float axis[3];
     /**
