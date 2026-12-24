@@ -27,8 +27,10 @@ float distFromWallSq(SpecialFxVector *pos, void *wall, int, float, float);
 void specialfxTimeSplitterRadiusGfx(int idx);
 
 __asm__(".include \"asm/data/fx/specialfx.c.0/data.s\"");
-__asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0000_0040.s\"");
-__asm__(".include \"asm/data/fx/specialfx.c.0/sbss.s\"");
+const char tsElectricTexture[32] = "host0:textures/misc/tselec.qpm";
+const char tsBlastTexture[32] = "host0:textures/misc/tsblast.qpm";
+int tselecnum __attribute__((section(".sbss"))) = 0;
+int tsblastnum __attribute__((section(".sbss"))) = 0;
 
 /**
  * Preloads the textures used by special effects.

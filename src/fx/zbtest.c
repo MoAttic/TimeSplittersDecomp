@@ -19,28 +19,22 @@ __asm__(".include \"asm/data/fx/zbtest.c.0/rodata.0000_00e0.s\"");
 #define GLOW_SCALE 0.46666667f
 #endif
 
-#ifdef VERSION_US_2_0
+#ifdef VERSION_US_1_1
+int li3 __attribute__((section(".sdata"))) = 0;
+volatile int li4 __attribute__((section(".sdata"))) = 0;
+#endif
 void *zbuffer __attribute__((section(".sdata"))) = 0;
 int glowtexnum __attribute__((section(".sdata"))) = -1;
 TorchProp *torchprop __attribute__((section(".sdata"))) = 0;
 int CurrentAddIndex __attribute__((section(".sdata"))) = 0;
 int gs_simagenum __attribute__((section(".sdata"))) = 0;
-#else
 
-__asm__(".include \"asm/data/fx/zbtest.c.0/sdata.s\"");
-#endif
-
-__asm__(
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 2\n"
-	"\t.globl addptr\naddptr: .space 4\n"
-	"\t.globl testptr\ntestptr: .space 4\n"
-	"\t.globl drawptr\ndrawptr: .space 4\n"
-	"\t.globl numglows\nnumglows: .space 4\n"
-	"\t.globl numflarefx\nnumflarefx: .space 4\n"
-	"\t.globl numtorches\nnumtorches: .space 4\n"
-	"\t.popsection\n"
-);
+int addptr __attribute__((section(".sbss"))) = 0;
+int testptr __attribute__((section(".sbss"))) = 0;
+int drawptr __attribute__((section(".sbss"))) = 0;
+int numglows __attribute__((section(".sbss"))) = 0;
+int numflarefx __attribute__((section(".sbss"))) = 0;
+int numtorches __attribute__((section(".sbss"))) = 0;
 
 #ifdef VERSION_US_2_0
 int numzbvals[4] __attribute__((section(".bss")));
