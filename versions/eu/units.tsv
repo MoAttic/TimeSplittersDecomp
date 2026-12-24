@@ -402,7 +402,8 @@ sound/sound.c	0	sound/sound.c	.rodata	0x003a1b10	0x003a1b30	data
 sound/music.c	0	sound/music.c	.rodata	0x003a1b30	0x003a1f28	data
 sound/sounddata.c	0	sound/sounddata.c	.rodata	0x003a1f28	0x003b2388	data
 sound/soundtool.c	0	sound/soundtool.c	.rodata	0x003b2388	0x003b26c0	data
-mcard/mcard.c	0	mcard/mcard.c	.rodata	0x003b26c0	0x003b2ba8	data
+mcard/mcard.c	0	mcard/mcard.c	.rodata	0x003b26c0	0x003b2ba0	data
+hittest/hittest.c	0	hittest/hittest.c	.rodata	0x003b2ba0	0x003b2ba8	data
 view/view.c	0	view/view.c	.rodata	0x003b2ba8	0x003b2bc0	data
 menu/menu.c	0	menu/menu.c	.rodata	0x003b2bc0	0x003b2bf8	data
 menu/debugmenu.c	0	menu/debugmenu.c	.rodata	0x003b2bf8	0x003b2e80	data

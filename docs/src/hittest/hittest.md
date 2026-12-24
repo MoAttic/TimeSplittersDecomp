@@ -400,7 +400,7 @@ Parameters:
 
 Returns: Squared distance, as an absolute value.
 
-Note: The double precision literals and repeated tails keep the original code. us-1.1 and eu load 1e-05 from htssEps.
+Note: The double precision literals and repeated tails keep the original code.
 
 ---
 

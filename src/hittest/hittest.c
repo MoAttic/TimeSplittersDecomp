@@ -1300,14 +1300,7 @@ float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
 /* Eberly style segment/segment squared distance: float values, double literals (0.0, 1.0, 2.0, 1e-05),
  * so every compare with 0.0 and every 2.0*x term goes through fptodp/dpcmp/dpadd as in the original.
  * The three `t = -b1 / a11` tails stay separate C copies (register allocation needs them) and are merged
- * by post-reload cross jumping.
- * 1e-05: us-2.0 keeps it in this unit's .rodata; us-1.1 and eu load htssEps, which mcard.c owns. */
-#if defined(VERSION_US_1_1) || defined(VERSION_EU)
-/* load like a constant pool literal: one unsplit `ld` macro through $at */
-#define HTSS_EPS ({ double e_; __asm__ volatile (".set noat\n\t.set noreorder\n\tlui\t$1,%%hi(htssEps)\n\tld\t%0,%%lo(htssEps)($1)\n\t.set reorder\n\t.set at" : "=r"(e_)); e_; })
-#else
-#define HTSS_EPS 1e-05
-#endif
+ * by post-reload cross jumping. */
 /**
  * Finds the squared distance between two segments and the closest point on each.
  * @behavior Minimizes the two parameter quadratic by region, with a separate path when the
@@ -1322,8 +1315,7 @@ float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
  * @return Squared distance, as an absolute value.
  * @hazard A zero length first segment takes the parallel path and measures to q0 only, not to the
  *   second segment.
- * @note The double precision literals and repeated tails keep the original code. us-1.1 and eu load
- *   1e-05 from htssEps.
+ * @note The double precision literals and repeated tails keep the original code.
  */
 float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
         float q0[3], float q1[3], float segP0[3], float segP1[3]) {
@@ -1348,7 +1340,7 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
     c = diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2];
     det = HITTEST_ABS(a00 * a11 - a01 * a01);
 
-    if (det >= HTSS_EPS) {
+    if (det >= 1e-05) {
         b1 = -(diff[0] * d1[0] + diff[1] * d1[1] + diff[2] * d1[2]);
         s = a01 * b1 - a11 * b0;
         t = a01 * b0 - a00 * b1;

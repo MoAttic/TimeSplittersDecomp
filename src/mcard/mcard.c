@@ -986,10 +986,6 @@ char mcard_dir_map[] __attribute__((section(".rodata"))) = "/BESLES-50078-TS1-MA
 char mcard_dir_opt[] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-OPT";
 char mcard_dir_map[] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-MAP";
 #endif
-#if defined(VERSION_US_1_1) || defined(VERSION_EU)
-/* The tolerance hittest.c loads from the end of this unit's constants. */
-const double htssEps __attribute__((section(".rodata"))) = 1e-05;
-#endif
 
 int mcardresult __attribute__((section(".sdata"))) = 1;
 int mcardstate __attribute__((section(".sdata"))) = 0;
