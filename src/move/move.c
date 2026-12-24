@@ -29,14 +29,16 @@ __asm__(".include \"asm/data/move/move.c.0/sdata.s\"");
 float s_HitNormFrac[2] __attribute__((section(".sbss")));
 
 /**
- * Finds the height of the plane through three points at a position.
+ * Finds the height of the plane through three points at a horizontal position.
  *
- * @param a First corner.
- * @param b Second corner.
- * @param c Third corner.
+ * @behavior Computes the plane normal from two edges and solves the plane for y. Changes nothing.
+ * @param a First point as x, y, z.
+ * @param b Second point as x, y, z.
+ * @param c Third point as x, y, z.
  * @param x Position x.
  * @param z Position z.
- * @return The height.
+ * @return The plane height at (x, z).
+ * @hazard The points MUST NOT form a vertical or degenerate plane, which divides by zero.
  */
 float calcfloorheight(float *a, float *b, float *c, float x, float z) {
     float ab[3];
@@ -61,12 +63,13 @@ __asm__(".set moveFloorMin, lastfloorheight - 4");
 
 
 /**
- * Tests whether a position lies inside a floor polygon.
+ * Tests whether a position lies inside a floor polygon seen from above.
  *
- * @param f Floor polygon.
- * @param pos Position to test.
- * @param z Z of the previous vertex check, usually the position z.
- * @return Nonzero when inside.
+ * @behavior Counts edge crossings in the x, z plane. Changes nothing.
+ * @param f Floor polygon with at least one vertex.
+ * @param pos Position as x, y, z. y is ignored.
+ * @param z Position z, used to classify the last vertex. Callers pass pos[2].
+ * @return 1 when inside, else 0.
  */
 static inline int moveInsideFloor(Floor *f, float *pos, float z) {
     unsigned int n = f->nverts;
@@ -89,13 +92,17 @@ static inline int moveInsideFloor(Floor *f, float *pos, float z) {
 }
 
 /**
- * Finds the highest floor below a position among a list of floors.
+ * Finds the highest floor under a position among a list of floor polygons.
  *
- * @param floors Null terminated floor list.
- * @param mask Floor layer mask.
- * @param pos Position to test.
- * @param pfloor Receives the floor found.
- * @return The floor height.
+ * @behavior Skips floors whose nonzero layer bits miss mask. A floor with flag 0x10 is flat at the
+ * height of its first vertex, others use the plane of their first three vertices. Keeps the highest
+ * height below pos[1] whose polygon contains the position.
+ * @param floors Null terminated array of floor pointers.
+ * @param mask Layer bits. With 0, only floors with no layer bits are tested.
+ * @param pos Position as x, y, z. Only floors below pos[1] count.
+ * @param[out] pfloor Receives the chosen floor, or 0 when none. May be null.
+ * @return The floor height, or the starting value when no floor is found: the word just below
+ * lastfloorheight, -FLT_MAX in the built image.
  */
 float moveFindFloorHeight(Floor **floors, int mask, float *pos, Floor **pfloor) {
     float best = moveFloorMin[0];
@@ -129,13 +136,15 @@ float moveFindFloorHeight(Floor **floors, int mask, float *pos, Floor **pfloor) 
 }
 
 /**
- * Finds the floor height of a room at a position, including floors that props carry.
+ * Finds the highest floor under a position in one room, counting floors carried by props.
  *
- * @param room Room number.
- * @param pos Position to test.
- * @param pflags Receives the floor flags.
- * @param pprop Receives the prop that carries the floor.
- * @return The floor height.
+ * @behavior Tests the room's floor list with the layer bits from its room definition, then
+ * propFindFloorHeightRoom, and keeps the higher result.
+ * @param room Room number, indexes roomprops.
+ * @param pos Position as x, y, z.
+ * @param[out] pflags Receives the chosen floor polygon pointer as an int, or 0 when none. May be null.
+ * @param[out] pprop Receives the prop whose floor won, or 0 for a room floor. May be null.
+ * @return The floor height, or a very low value when there is no floor.
  */
 float moveFindFloorRoom(int room, float *pos, int *pflags, void **pprop) {
     int flags;
@@ -166,12 +175,15 @@ float moveFindFloorRoom(int room, float *pos, int *pflags, void **pprop) {
 int bgPortalCrossed(float *pos, float *dir, int room, int prev, int flags);
 
 /**
- * Finds the room that holds a position. Tests the rooms around the bounding box in turn.
+ * Finds the room that holds a body standing at a position.
  *
- * @param pos Position to test.
- * @param height Height of the body.
- * @param rad Radius of the body.
- * @return The room number.
+ * @behavior Takes up to 20 rooms whose floor bounds overlap the body box, picks the highest floor
+ * under pos[1] + height, then walks bgPortalCrossed from that floor point toward pos until no more
+ * portals are crossed. Sets lastfloorheight to the floor height when the room is above 0.
+ * @param pos Feet position as x, y, z.
+ * @param height Height of the test point above pos.
+ * @param rad Horizontal half size of the search box.
+ * @return The room number, or 0 when no floor is found.
  */
 int moveFindRoom(float *pos, float height, float rad) {
     float testpos[3];
@@ -226,14 +238,16 @@ int moveFindRoom(float *pos, float height, float rad) {
 }
 
 /**
- * Finds the floor height under a position across the rooms it touches.
+ * Finds the floor under a body across every room its box touches.
  *
- * @param pos Position to test.
- * @param pflags Receives the floor flags.
- * @param pprop Receives the prop that carries the floor.
- * @param yoff Height offset of the test.
- * @param rad Radius of the body.
- * @return The floor height.
+ * @behavior Takes up to 20 rooms whose floor bounds overlap the box and keeps the highest
+ * moveFindFloorRoom result below pos[1] + yoff. Changes nothing else.
+ * @param pos Feet position as x, y, z.
+ * @param[out] pflags Receives the floor polygon pointer as an int, or 0. May be null.
+ * @param[out] pprop Receives the prop that carries the floor, or 0. May be null.
+ * @param yoff Height of the test point above pos.
+ * @param rad Horizontal half size of the search box.
+ * @return The floor height, or -1.0 when no floor is found.
  */
 float moveFindFloor(float *pos, int *pflags, void **pprop, float yoff, float rad) {
     float testpos[3];
@@ -272,14 +286,17 @@ float moveFindFloor(float *pos, int *pflags, void **pprop, float yoff, float rad
 float sqrtf(float x);
 
 /**
- * Gets the squared distance from a position to a wall segment.
+ * Measures the squared horizontal distance from a position to the front of a wall segment.
  *
- * @param pos Position to test.
- * @param wall Wall data.
- * @param height Height of the body.
- * @param normal Receives the wall normal.
- * @param limit Squared distance limit.
- * @return The squared distance.
+ * @behavior Projects the position on the segment from wall words 1 and 3 to words 5 and 7, clamped to
+ * its ends. Writes normal only when the result is below limit.
+ * @param pos Position as x, y, z. y is ignored.
+ * @param wall Wall record as floats.
+ * @param height Not read.
+ * @param[out] normal Receives the unit wall normal as x, z. May be null.
+ * @param limit Squared distance below which normal is written.
+ * @return The squared distance, or FLT_MAX when the position is behind the wall.
+ * @hazard A zero length wall with normal requested divides by zero.
  */
 float distFromWallSq(float *pos, float *wall, float height, float *normal, float limit) {
     float delta[2], edge[2];
@@ -316,19 +333,24 @@ float hittestMoveCircleToLine(float x, float z, float r, float dx, float dz,
                              float ax, float az, float bx, float bz, float *normal);
 
 /**
- * Tests a move against a list of walls and finds the nearest hit.
+ * Sweeps a circular body against a wall list and reports the first hit and the closest overlap.
  *
- * @param walls Null terminated wall list.
- * @param mask Wall layer mask.
- * @param bounds Bounding box of the move.
- * @param pos Start position.
- * @param radius Radius of the body.
- * @param height Height of the body.
- * @param move Move vector.
- * @param fraction Receives the hit fraction of the move.
- * @param normal Receives the wall normal.
- * @param distance Receives the squared distance.
- * @param nearest Receives the nearest point.
+ * @behavior Walls with nonzero layer bits must share one with mask. With a zero move it measures
+ * overlap with walls around the body. Otherwise it sweeps walls overlapping bounds, keeps the smallest
+ * hit fraction and tracks the closest wall within the radius. Writes only the non null outputs.
+ * @param walls Null terminated array of wall records.
+ * @param mask Layer bits.
+ * @param bounds Box of the whole move as min x, y, z then max x, y, z.
+ * @param pos Start position as x, y, z.
+ * @param radius Body radius.
+ * @param height Body height.
+ * @param move Displacement as x, z.
+ * @param[out] fraction Fraction of the move before the first hit, 1.0 when none.
+ * @param[out] normal Normal x, z of the wall hit. Valid only when fraction is below 1.
+ * @param[out] distance Distance to the closest overlapping wall, or radius when none.
+ * @param[out] nearest Normal x, z of that closest wall. Valid only when distance is below radius.
+ * @note Quirk: in a sweep, a wall whose fraction is at most 1 but not below the best so far is not
+ * checked for overlap.
  */
 void moveTestWall(float **walls, int mask, float *bounds, float *pos, float radius, float height,
                   float *move, float *fraction, float *normal,
@@ -415,17 +437,21 @@ int propMoveTestRoom(int, int, float *, float *, float, float, float *, float *,
 void bgGlassMoveTestRoom(int, int, float *, float *, float, float);
 
 /**
- * Tests a move for a character against walls and floors and slides along what it hits.
+ * Moves a character toward a target, stopping at walls and props and settling it on the floor.
  *
- * @param id Character index.
- * @param from Start position.
- * @param to Wanted end position.
- * @param height Height of the body.
- * @param radius Radius of the body.
- * @param out Receives the final position.
- * @param room Room number, updated.
- * @param update Nonzero to write the result back to the character.
- * @return Nonzero when the move was blocked.
+ * @behavior Tests walls and props between from and to. Always writes to when blocked, and out when
+ * given, slid along what was hit. Sets the height from the floor, the chr's part and hit fields and
+ * s_HitNormFrac. With update set, also writes the chr's blocked, floor, room and prop and breaks glass.
+ * @param id Index into chrinfo.
+ * @param from Start position as x, y, z.
+ * @param[in,out] to Wanted position. Receives the stopping position.
+ * @param height Body height.
+ * @param radius Body radius.
+ * @param[out] out Receives the slid position, or null to stop without sliding.
+ * @param[out] room Receives the floor value moveFindFloor gives in pflags. May be null.
+ * @param update Nonzero to commit the result to the character.
+ * @return Bits: 1 final height set by the floor, 2 blocked, 4 swept hit, 8 overlapping an obstacle.
+ * @hazard With no swept hit, s_HitNormFrac receives an uninitialised stack value.
  */
 int moveTest(int id, float *from, float *to, float height, float radius, float *out, int *room, int update) {
     float move[2], bounds[6], hit[2];
@@ -629,16 +655,22 @@ int moveTest(int id, float *from, float *to, float height, float radius, float *
 }
 
 /**
- * Retries a blocked move by sliding along the wall that was hit.
+ * Moves a character with extra sliding passes so players glide along walls and do not jitter.
  *
- * @param id Character index.
- * @param from Start position.
- * @param to Wanted end position, updated.
- * @param room Room number, updated.
- * @param mask Layer mask.
- * @param radius Radius of the body.
- * @param height Height of the body.
- * @return Nonzero when the character moved.
+ * @behavior Calls moveTest and writes the slid result to to. Characters with id at or above
+ * lvnumplayers get one recheck. Players may get further slide passes, and a move shorter than a small
+ * threshold is undone, restoring the previous floor and room when the room was nonzero. Keeps the
+ * first test's hit and part when later passes clear them.
+ * @param id Index into chrinfo. Ids below lvnumplayers are players.
+ * @param from Start position as x, y, z.
+ * @param[in,out] to Wanted position. Receives the final position.
+ * @param[out] room Receives the floor value of the last test or the restored one. May be null.
+ * @param mask Forwarded to moveTest as its update flag.
+ * @param radius Forwarded to moveTest as the body height.
+ * @param height Forwarded to moveTest as the body radius.
+ * @return The moveTest bits of the last pass, with bit 1 added when a restored floor sets the height.
+ * @note The names radius and height are the reverse of their use: enemy callers pass 1.8 as radius
+ * and the body radius as height.
  */
 int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float radius, float height) {
     float a[3], b[3], normal[2], dir[2], dest[3], delta[2], slide[2], remain[2];
@@ -737,12 +769,14 @@ float sinf(float angle);
 float cosf(float angle);
 
 /**
- * Queues a display list that draws a debug cylinder.
+ * Queues a debug drawing of an upright eight sided cylinder.
  *
+ * @behavior Allocates 784 bytes with memdbAlloc, links them into the display list through gfxtag, and
+ * writes GIF tags, 32 vertices, 32 colors and a VU program start between two dlSetClipTag calls.
  * @param x Center x.
- * @param y Base y.
+ * @param y Base height.
  * @param z Center z.
- * @param height Cylinder height.
+ * @param height Height above the base.
  * @param radius Cylinder radius.
  */
 void moveCylGfx(float x, float y, float z, float height, float radius) {

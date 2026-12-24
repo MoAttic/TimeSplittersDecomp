@@ -32,13 +32,17 @@ No docblock yet.
 void logevent(int event);
 ```
 
-Counts a logged event in lognum. The event id itself is dropped.
+Counts one trace event in place of logging its id.
+
+Behavior:
+
+- Increments lognum. The event id is discarded.
 
 Parameters:
 
-- `event`: Event id passed by the caller, unused.
+- `event`: Event id chosen by the caller. Not read.
 
-Note: Only built for us-1.1, where the GS thread calls it with small ids as a lockup trace.
+Note: Built only for us-1.1, where the CPU thread, GS thread and GS interrupt handler call it with small ids as a lockup trace.
 
 ### bossCheckParm
 
@@ -46,15 +50,17 @@ Note: Only built for us-1.1, where the GS thread calls it with small ids as a lo
 int bossCheckParm(const char *parm);
 ```
 
-Looks for a command line argument by name, case insensitively, and remembers where it was found.
+Looks up a command line switch, ignoring case, and remembers its position for reading values.
+
+Behavior:
+
+- Compares parm with myargv[1] up to myargv[myargc - 1] using strcasecmp and stops at the first match. Sets parmfound to the matching index, or to 0 when none matches.
 
 Parameters:
 
-- `parm`: Argument text to look for.
+- `parm`: Switch text to look for. MUST be a NUL terminated string.
 
-Returns: Index of the matching argument, or 0 when absent.
-
-Note: Sets parmfound to the index or 0, so bossIsNextParm and bossGetNextParm read the value that follows.
+Returns: Index of the first matching argument, or 0 when absent.
 
 ### bossIsNextParm
 
@@ -62,9 +68,13 @@ Note: Sets parmfound to the index or 0, so bossIsNextParm and bossGetNextParm re
 int bossIsNextParm(void);
 ```
 
-Tells whether the argument after the last found one is a value rather than another switch.
+Tells whether a value argument follows the last switch found.
 
-Returns: 1 when a value follows and does not start with a dash, else 0.
+Behavior:
+
+- Reads parmfound, myargc and myargv. Changes nothing.
+
+Returns: 1 when parmfound is above 0 and the argument after it exists and does not start with a dash, else 0.
 
 ### bossGetNextParm
 
@@ -72,11 +82,15 @@ Returns: 1 when a value follows and does not start with a dash, else 0.
 char *bossGetNextParm(void);
 ```
 
-Consumes and returns the value argument after the last found switch.
+Pointer hazard: The caller MUST check bossIsNextParm or the result before it dereferences the string.
 
-Returns: The value string, or 0 when none follows.
+Consumes the next value argument of the last switch found.
 
-Note: Advances parmfound, so repeated calls walk a list of values.
+Behavior:
+
+- When bossIsNextParm holds, increments parmfound and returns that argument, so repeated calls walk a list of values. Otherwise changes nothing.
+
+Returns: The argument string, or 0 when no value follows.
 
 ### bossMakeAll
 
@@ -84,9 +98,13 @@ Note: Advances parmfound, so repeated calls walk a list of values.
 void bossMakeAll(void);
 ```
 
-Boot time constructor chain that creates every engine subsystem in dependency order.
+Creates every engine subsystem once at boot, in dependency order.
 
-Note: The memory pool size differs per version, with a different buffer length for eu, us-1.1 and us-2.0.
+Behavior:
+
+- Calls bossMake, trigMake, memMake over membuffer, then the make functions of packfile, profile, window, joy, sound, music, mcard, mcseq, ilink, cheats, signon, frontmpg and mapmaker.
+
+Note: The size of the memory pool given to memMake differs between eu, us-1.1 and us-2.0.
 
 ### sjeGsSetDefDBuff
 
@@ -94,19 +112,21 @@ Note: The memory pool size differs per version, with a different buffer length f
 void sjeGsSetDefDBuff(short psm, short w, short h, short ztest, short zpsm, short clear, int fill);
 ```
 
-Sets up the default GS double buffer description and patches in the engine's fill color and tweaks.
+Builds the shared GS double buffer description and applies the engine's display tweaks to it.
+
+Behavior:
+
+- Calls sceGsSetDefDBuff on db. Then sets the low 12 bits (DX) of the display register of both display environments to 676, taking the second from the first, and writes fill to the 64 bit words at byte offsets 192 and 432 of db, the dither register slot of the two draw environments.
 
 Parameters:
 
-- `psm`: Pixel storage format of the frame buffers.
+- `psm`: GS pixel storage format of the frame buffers.
 - `w`: Frame width in pixels.
 - `h`: Frame height in pixels.
-- `ztest`: Z test mode.
-- `zpsm`: Z buffer pixel storage format.
-- `clear`: Non zero to clear the frame buffer on swap.
-- `fill`: Fill color written to both clear packets.
-
-Note: Forces a fixed value into the low 12 bits of a register word and mirrors it into the matching word of the second context.
+- `ztest`: Depth test mode passed to sceGsSetDefDBuff.
+- `zpsm`: GS pixel storage format of the depth buffer.
+- `clear`: Clear flag passed to sceGsSetDefDBuff.
+- `fill`: Value stored in both dither register slots.
 
 ### sjeGsSetHalfOffset
 
@@ -114,12 +134,16 @@ Note: Forces a fixed value into the low 12 bits of a register word and mirrors i
 void sjeGsSetHalfOffset(int buf, int dy);
 ```
 
-Sets the GS half pixel drawing offset for one of the two draw buffers.
+Sets the drawing offset of one buffer for the field about to be shown.
+
+Behavior:
+
+- Calls sceGsSetHalfOffset on the draw environment at db + 0x60 or db + 0x150 with center (2048, 2048).
 
 Parameters:
 
-- `buf`: Which buffer to use, 0 or 1.
-- `dy`: Vertical offset to add.
+- `buf`: 0 selects the first draw environment, any other value the second.
+- `dy`: Half offset flag, truncated to 16 bits. The vertical blank handler passes 0 or 1.
 
 ### sjeGsSwapDBuff
 
@@ -127,11 +151,15 @@ Parameters:
 void sjeGsSwapDBuff(int buf);
 ```
 
-Swaps the double buffers on the shared display buffer description.
+Displays one buffer of the shared double buffer description.
+
+Behavior:
+
+- Calls sceGsSwapDBuff on db, which programs the GS with that buffer's environments.
 
 Parameters:
 
-- `buf`: Index of the buffer to show.
+- `buf`: Index of the buffer to show, 0 or 1.
 
 ### bossMake
 
@@ -139,7 +167,13 @@ Parameters:
 void bossMake(void);
 ```
 
-Reboots the IOP, loads its eight modules, and creates the four frame sync semaphores and the vblank and GS interrupt handlers.
+Brings up the IOP, the graphics hardware and the thread synchronisation the game runs on.
+
+Behavior:
+
+- Initialises SIF RPC and the disc, reboots the IOP, loads eight modules, resets GS and DMA, sets dmaVif1 and dmaSpr, clears video memory, builds the double buffer, creates gsstart_sid, gsdone_sid, gsavail_sid and bufffree_sid, and installs the vertical blank and GS interrupt handlers.
+
+Note: The reboot, sync, module load and handler install calls are retried until they succeed, so a persistent failure hangs the boot. The video mode and frame height are PAL 256 in eu and 224 lines in the US builds.
 
 ### bossDmaFromSpr
 
@@ -147,15 +181,17 @@ Reboots the IOP, loads its eight modules, and creates the four frame sync semaph
 void bossDmaFromSpr(unsigned int spraddr, void *addr, unsigned int size);
 ```
 
-Sends a block of scratchpad memory to main memory over the SPR DMA channel.
+Copies a block from scratchpad to main memory over the scratchpad DMA channel without waiting.
+
+Behavior:
+
+- Writes the low 28 bits of spraddr to the word at offset 0x80 of the dmaSpr registers and starts sceDmaSendN to addr with size / 16 quadwords.
 
 Parameters:
 
 - `spraddr`: Scratchpad address to read from.
 - `addr`: Destination address in main memory.
-- `size`: Size in bytes, a multiple of 16.
-
-Note: The size is converted to quadwords before the transfer.
+- `size`: Length in bytes. SHOULD be a multiple of 16, the remainder is not copied.
 
 ### bossTurtleCpu
 
@@ -163,7 +199,11 @@ Note: The size is converted to quadwords before the transfer.
 void bossTurtleCpu(void);
 ```
 
-Empty hook left from the profiling build of the CPU thread.
+Placeholder for the CPU slowdown hook of the profiling build.
+
+Behavior:
+
+- Does nothing. bossMainLoop calls it when turtlecpu is set.
 
 ### bossTurtleGs
 
@@ -171,7 +211,11 @@ Empty hook left from the profiling build of the CPU thread.
 void bossTurtleGs(void);
 ```
 
-Empty hook left from the profiling build of the GS thread.
+Placeholder for the GS slowdown hook of the profiling build.
+
+Behavior:
+
+- Does nothing. bossMainLoop calls it when turtlegs is set.
 
 ### bossMainLoop
 
@@ -179,7 +223,15 @@ Empty hook left from the profiling build of the GS thread.
 void bossMainLoop(void);
 ```
 
-Runs one frame of CPU side work, ticking input, sound, game state and building the display list for the GS thread.
+Pointer hazard: The display list is written with no bounds check against its buffer.
+
+Runs one frame of CPU work: ticks the game and builds the display list the GS thread will send.
+
+Behavior:
+
+- Ticks profiling, debug menu, links, rumble, memory and game state, then each local player, setting or clearing that player's bit (0x1000000 << i) in its prop flags. Writes DMA tags through gfxtag from dmalists[curcpudmabuf], clears the screen, draws each local view with its matrix and border, blanks the fourth quadrant for three players, then adds the overlays and the end tag.
+
+Note: Changes currentplayer and the GS and VU setup of each view. us-1.1 also calls logevent and selects a different blend mode for the borders.
 
 ### bossScreenDump
 
@@ -187,7 +239,11 @@ Runs one frame of CPU side work, ticking input, sound, game state and building t
 void bossScreenDump(void);
 ```
 
-Empty stub of the screen dump feature.
+Placeholder for the screen dump feature.
+
+Behavior:
+
+- Does nothing.
 
 ### cpuMain
 
@@ -195,7 +251,13 @@ Empty stub of the screen dump feature.
 void cpuMain(void);
 ```
 
-Entry point of the CPU thread, an endless loop that handles restarts, level setup and then the frame loop.
+Runs the CPU thread: loads or restarts a level, then builds frames until the level ends, forever.
+
+Behavior:
+
+- Restarts or resets the subsystems according to restart, then loops bossMainLoop, fills dbinfo for the built list, flips curcpudmabuf, sets cpudone and waits on bufffree_sid for the GS side and the link. When lvend is set, ends profiling and the game and starts the next level.
+
+Note: The first 6 frames after a load stay marked busy and skip the first buffer wait, so they are not sent to the GS. us-1.1 also requests level 102 after 10 frames of level 104.
 
 ### lockupalarm
 
@@ -203,15 +265,17 @@ Entry point of the CPU thread, an endless loop that handles restarts, level setu
 void lockupalarm(int id, int time, int arg);
 ```
 
-Alarm handler that wakes the GS thread when it appears stuck.
+Alarm callback that releases the GS thread when a display list never signals completion.
+
+Behavior:
+
+- Stores arg in alarm_activated and signals gsdone_sid from interrupt context. us-1.1 also writes the trace values 1 and 2 to li5 around the signal.
 
 Parameters:
 
-- `id`: Alarm id, unused.
-- `time`: Elapsed time, unused.
-- `arg`: Value to publish in alarm_activated.
-
-Note: In us-1.1 it also stamps a trace marker around the semaphore signal.
+- `id`: Alarm id. Not read.
+- `time`: Alarm time. Not read.
+- `arg`: Value given to SetAlarm, here the display list address. MUST be nonzero to be seen as a timeout.
 
 ### gsMain
 
@@ -219,7 +283,13 @@ Note: In us-1.1 it also stamps a trace marker around the semaphore signal.
 void gsMain(void);
 ```
 
-Entry point of the GS thread, which waits for a finished display list and sends it to the GS.
+Runs the GS thread: waits for a finished display list, sends it to the GS and times the frame.
+
+Behavior:
+
+- Loops forever on gsstart_sid. For the first two sends of a list it starts an alarm, sends dmalists[curgsdmabuf] over dmaVif1 and waits on gsdone_sid, running the depth buffer copy and test before the first. It updates gsdone, the GS frame times and ucodecycles, programs EE timers 0 and 1, and signals bufffree_sid when cpudone is set.
+
+Note: After a DMA timeout us-1.1 spins forever. The other builds count it in numdmafail and reset DMA channel 1, VIF1, GIF and the GS status.
 
 ### vblIntHandler
 
@@ -227,9 +297,15 @@ Entry point of the GS thread, which waits for a finished display list and sends 
 int vblIntHandler(void);
 ```
 
-Vertical blank interrupt handler that flips the frame buffer and kicks off the next GS display list when one is ready.
+Vertical blank handler that flips the display and hands the next ready list to the GS thread.
 
-Returns: Handler status value for the interrupt dispatcher.
+Behavior:
+
+- When the GS thread is idle, flips lastfrbuf, sets the field offset, swaps buffers, and signals gsstart_sid for a list that is not busy and at least 2 frames old (modulo 128), preferring the newer frame number when both are. Otherwise sets framedropcount to 30. Always calls timeTickRetrace, then runs sync and ei.
+
+Returns: Always 1.
+
+Note: While framedropcount counts down the field offset is held at 0. Except in us-1.1, idle also requires iPollSema on gsavail_sid to succeed.
 
 ---
 
