@@ -74,9 +74,6 @@ extern int viewportals;
 extern int viewvolumes;
 extern int viewwalls;
 
-extern int debugmode;
-
-extern void (*in_message_ticker)(void);
 extern DebugmenuMenu debugmenu;
 extern DebugmenuMenuItem dm1a;
 extern DebugmenuMenuItem dm1b;
