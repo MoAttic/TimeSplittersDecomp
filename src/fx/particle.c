@@ -320,7 +320,7 @@ void bgCalcRoomArray(void *, float, float, float, float, float, float);
 
 /**
  * Per-particle array of a slot, viewed from the place where a constructor's array starts.
- * @behavior The spark, smoke and pulse constructors and the burst and trail ticks write their arrays through it. Slot payloads of different group types
+ * @behavior The spark, smoke and pulse constructors and the burst, trail and stream ticks write their arrays through it. Slot payloads of different group types
  * share the same bytes, so these writes MUST be visible as possible writes to the group header.
  */
 typedef union {
@@ -330,7 +330,7 @@ typedef union {
     float angle[20];
     /** Position of each burst particle in world units; the fourth word is not used by the tick. */
     float pos[100][4];
-    /** Position of each trail particle in world units. */
+    /** Position of each trail or stream particle in world units. */
     float point[100][3];
     /** Random side offset of each trail particle. */
     float offset[100];
@@ -1214,7 +1214,7 @@ void particleBurstTick(BurstGroup *g) {
 #define PARTICLE_FPS 60.0f
 #endif
 
-PARTICLE_SLOTS(SLOT(0, 8) SLOT(8, 0));
+PARTICLE_SLOTS(SLOT(0, 8) SLOT(4, 0) SLOT(8, 4));
 /**
  * Ticks a stream group and spawns new particles at its rate.
  *
@@ -1224,8 +1224,7 @@ void particleStreamTick(StreamGroup *g)
 {
     ParticleInfo *info = &particleinfos[g->type];
     int i = g->cursor;
-    register int j __asm__("$8");
-    register int more __asm__("$2");
+    int j;
     int prev = i - 1;
     float dt = updateframesf / PARTICLE_FPS;
     if (prev < 0)
@@ -1242,38 +1241,23 @@ void particleStreamTick(StreamGroup *g)
         g->cursor -= 100.0f;
     }
     while (i != (int)g->cursor) {
-        g->pos[i][0] = g->origin[0];
-        g->pos[i][1] = g->origin[1];
-        g->pos[i][2] = g->origin[2];
-        g->velocity[i][0] = info->velocity[0] + info->variation[0] * PARTICLE_JITTER();
-        g->velocity[i][1] = info->velocity[1] + info->variation[1] * PARTICLE_JITTER();
-        g->velocity[i][2] = info->velocity[2] + info->variation[2] * PARTICLE_JITTER();
+        ((ParticleArrays *)g->pos)->point[i][0] = g->origin[0];
+        ((ParticleArrays *)g->pos)->point[i][1] = g->origin[1];
+        ((ParticleArrays *)g->pos)->point[i][2] = g->origin[2];
+        ((ParticleArrays *)g->velocity)->velocity[i][0] = info->velocity[0] + info->variation[0] * PARTICLE_JITTER();
+        ((ParticleArrays *)g->velocity)->velocity[i][1] = info->velocity[1] + info->variation[1] * PARTICLE_JITTER();
+        ((ParticleArrays *)g->velocity)->velocity[i][2] = info->velocity[2] + info->variation[2] * PARTICLE_JITTER();
         g->start[i] = g->time;
         g->offset[i] = PARTICLE_JITTER() * info->spread;
         if (++i >= 100)
             i = 0;
     }
-    /* The EE loop uses the product register for its vector stride too.
-       Keep the count comparison in v0 across the branch delay slot. */
-    __asm__ volatile (".macro li reg,value\n"
-                      ".if \\value != 12\n.error \"Unexpected stream stride\"\n.endif\n"
-                      ".ifnc \\reg,$2\n.error \"Unexpected stride register\"\n.endif\n"
-                      "addiu $3,$0,\\value\n.endm\n"
-                      ".macro mult dst,index,stride\n"
-                      ".ifnc \\dst,$3\n.error \"Unexpected offset register\"\n.endif\n"
-                      ".ifnc \\stride,$2\n.error \"Unexpected stride operand\"\n.endif\n"
-                      ".purgem mult\nmult \\dst,\\index,\\dst\n.endm");
-    j = 0;
-    if (g->count > 0) do {
-        g->velocity[j][1] += info->gravity * dt;
-        g->pos[j][0] += g->velocity[j][0] * dt;
-        g->pos[j][1] += g->velocity[j][1] * dt;
-        g->pos[j][2] += g->velocity[j][2] * dt;
-        ++j;
-        __asm__("" : : : "memory");
-        more = j < g->count;
-    } while (more);
-    __asm__ volatile (".purgem li");
+    for (j = 0; j < g->count; j++) {
+        ((ParticleArrays *)g->velocity)->velocity[j][1] += info->gravity * dt;
+        ((ParticleArrays *)g->pos)->point[j][0] += g->velocity[j][0] * dt;
+        ((ParticleArrays *)g->pos)->point[j][1] += g->velocity[j][1] * dt;
+        ((ParticleArrays *)g->pos)->point[j][2] += g->velocity[j][2] * dt;
+    }
 }
 END_PARTICLE_SLOTS;
 #undef PARTICLE_JITTER
