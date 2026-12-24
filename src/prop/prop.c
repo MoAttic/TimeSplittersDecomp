@@ -2380,9 +2380,9 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     float pivot[3];
     register AimPlayer *player __asm__("$3");
     Prop *target;
-    register float yawMin __asm__("$f22") = yawMinArg;
+    register float yawMin = yawMinArg;
     int team = teamArg;
-    register int owner __asm__("$23") = ownerArg;
+    register int owner = ownerArg;
     int flags = flagsArg;
     float *origin = originArg;
     float *position = positionArg;
@@ -2431,12 +2431,11 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     r->recoil[2] = 0.0f;
     r->recoil[3] = 0.0f;
     if ((signed char)part->numpoints > 0) {
-        register float pi __asm__("$f22");
+        register float pi;
         float *v;
 
         float dx, dy, dz;
 
-        __asm__ volatile("");
         pi = 3.1415927f;
         v = (float *)remoteGetPivoteOffset(p);
         offset[0] = v[0];
@@ -2550,12 +2549,10 @@ setTravel:
     case 171:
         travel = 1.9f;
         movement = 3;
-        __asm__ ("" : "+f" (travel));
         goto setMovement;
     case 172:
         travel = 1.9f;
         movement = 3;
-        __asm__ ("" : "+f" (travel) : "i" (172));
         goto setMovement;
     case 174:
     case 175:
@@ -2571,7 +2568,6 @@ setTravel:
         travel = 3.0f;
         movement = 3;
 setMovement:
-        __asm__ ("" : "+r" (movement));
         data->movement = movement;
         __asm__ ("" : : "m" (data->movement));
         data->travel = travel;
@@ -5306,9 +5302,8 @@ ticked:
         }
         yaw = p->yaw;
 rotate:
-        __asm__ volatile("");
         {
-            register float angle __asm__("$f12") = 3.1415927f;
+            register float angle = 3.1415927f;
             float half = 180.0f;
 
             angle = yaw * angle;
@@ -6797,7 +6792,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                 }
             }
             if (source == 0 || source->type != 8) {
-                register unsigned short *k __asm__("$4") = (unsigned short *)(chr + 32);
+                register unsigned short *k = (unsigned short *)(chr + 32);
 
                 {
                     unsigned short *kp = k + PD_I(chr, 0);
