@@ -975,23 +975,46 @@ void hudMinesGfx(HudProp *prop, int y)
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
     }
 }
+/**
+ * One vertex of a triangle strip passed to dlDrawTriangleStrip.
+ * @behavior The radar builds a strip of these on the stack for the frame it draws.
+ */
 typedef struct {
+    /** Packed vertex colour. */
     u32 col;
+    /** Screen position and texel. */
     int x, y, u, v;
 } HudVertex;
 void dlDrawTriangleStrip(HudVertex *, int, int);
 
 
 
+/**
+ * One segment of the radar ellipse: the centre vertex followed by a rim vertex.
+ * @behavior hudRadarGfx writes these into the triangle strip it draws.
+ */
 typedef struct {
+    /** Colour of the centre vertex. */
     u32 centreColour;
+    /** Centre of the ellipse in pixels. */
     int cx, cy;
+    /** Colour of the rim vertex. */
     u32 edgeColour;
+    /** Rim position in pixels. */
     int x, y;
 } RadarPair;
 
 
-extern struct { int pad; RadarProp *prop; } bagspawn[];
+/**
+ * One pickup bag spawn record as the radar reads it.
+ * @behavior hudRadarGfx reads the prop of each of the first numPickupBags records.
+ */
+extern struct {
+    /** Not read by the radar. */
+    int pad;
+    /** Prop of the bag. */
+    RadarProp *prop;
+} bagspawn[];
 float atan2f(float y, float x);
 float sqrtf(float x);
 void dlTextureRectangleFloat(float x0, float y0, float x1, float y1, int texU0, int texV0, int texU1, int texV1, u32 colour);

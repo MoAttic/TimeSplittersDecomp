@@ -367,8 +367,16 @@ void textPrint(int *px, int *py, const char *str, int col)
 	int shift = fontflags & 1;
 	int zb, dither;
 #ifdef VERSION_EU
+	/**
+	 * Height of the PAL screen in lines.
+	 * @behavior textPrint clips text below it.
+	 */
 	enum { screenHeight = 256 };
 #else
+	/**
+	 * Height of the NTSC screen in lines.
+	 * @behavior textPrint clips text below it.
+	 */
 	enum { screenHeight = 224 };
 #endif
 #ifndef VERSION_US_1_1

@@ -23,8 +23,11 @@
  *   through 3, and the others a button mask.
  */
 typedef struct {
+    /** Control layout number, 0 for custom. */
     u16 preset;
+    /** Option bits. */
     u16 flags;
+    /** Binding of each control number. */
     int bindings[18];
 } IgmControlConfig;
 
@@ -42,9 +45,13 @@ typedef struct {
  *   function, and is 0 here.
  */
 typedef struct {
+    /** Handles input each frame. */
     void (*tick)(void);
+    /** Draws before the boxes of the page. */
     void (*draw)(void);
+    /** Box selected when the page opens, in the low 16 bits. */
     int param;
+    /** Second draw call made after the boxes, 0 here. */
     int unkc;
 } PageDef;
 
@@ -451,7 +458,9 @@ void ingameMenutick(MenuPage *page, void *menu) {
  *   null in a drawn row.
  */
 typedef struct {
+    /** Points shown in the row. */
     int score;
+    /** Character shown in the row. */
     RankChr *chr;
 } RankEntry;
 
@@ -666,8 +675,11 @@ __asm__(".include \"asm/data/menu/ingame.c.0/rodata.0210_0750.s\"");
  *   draws no label of its own.
  */
 typedef struct {
+    /** Box header written by makebox. */
     int fields[4];
+    /** Menu item to draw. */
     ControlItem *item;
+    /** Text slot of the box, set to 0. */
     int flags;
 } ControlBox;
 void guiDrawBox(int x0, int y0, int x1, int y1, u32 colour, int flag);
@@ -1947,10 +1959,15 @@ static void scores_pageTick(void) {
  * @invariant `overlay` draws on top after draw. It MAY be null.
  */
 typedef struct {
+    /** Handles input; may be null. */
     void (*tick)(MenuPage *);
+    /** Draws the content; may be null. */
     void (*draw)(MenuPage *);
+    /** Id of the selected entry. */
     u16 title;
+    /** Not read through this view. */
     u16 padA;
+    /** Draws on top after draw; may be null. */
     void (*overlay)(MenuPage *);
 } IgmDrawableItem;
 
