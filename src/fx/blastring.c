@@ -6,17 +6,20 @@ BlastRing br[5] __attribute__((section(".data"))) = {{0}};
 int numrings __attribute__((section(".sdata"))) = 0;
 
 /**
- * Resets the blast ring effect. Nothing needs clearing, so the body is empty.
+ * Resets the blast ring effect.
+ *
+ * @behavior Does nothing.
  */
 void blastringReset(void)
 {
 }
 
 /**
- * Starts a new set of blast rings. Fills the ring slots from the shared ring table.
+ * Starts a blast ring.
  *
- * @note Quirk: the angle and two constants are pinned to float registers and a barrier keeps the
- *     compiler from moving them.
+ * @behavior Initialises br[0] with radii 1 and 2 about the X axis at 90 degrees and increments numrings.
+ * @bug Always fills br[0]; further calls count slots that were never filled.
+ * @note Two register pins and two barriers hold the original instruction order.
  */
 void blastringNew(void)
 {
@@ -63,9 +66,12 @@ void dlSetClipTag(int id);
 #define END_RING_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem ringSlots")
 
 RING_SLOTS(SLOT(632, 636) SLOT(636, 640) SLOT(640, 632));
+
 /**
- * Draws every active blast ring around the first player. Builds each ring from inner and outer rim
- * points and queues the quads.
+ * Ages and draws the active blast rings around the first player.
+ *
+ * @behavior Spins and widens each ring and queues its 20 quads. All rings end once one is older than 1 second.
+ * @bug Twenty segments of 22.5 degrees cover 450 degrees, so a quarter of each ring is drawn twice.
  */
 void blastringGfx(void)
 {
@@ -173,7 +179,9 @@ END_RING_SLOTS;
 #undef END_RING_SLOTS
 
 /**
- * Ends the blast ring effect. Nothing needs freeing, so the body is empty.
+ * Ends the blast ring effect.
+ *
+ * @behavior Does nothing.
  */
 void blastringEnd(void)
 {

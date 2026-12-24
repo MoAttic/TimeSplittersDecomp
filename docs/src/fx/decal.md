@@ -20,13 +20,23 @@ void decalPreload(void);
 
 Preloads the textures used by decals.
 
+Behavior:
+
+- Queues the twelve names of s_DecalTextures for preload.
+
 ### decalRestart
 
 ```c
 void decalRestart(void);
 ```
 
-Restarts the decal system and clears all decal slots and draw lists.
+Frees every decal slot and empties the draw lists and the request queue.
+
+Behavior:
+
+- Sizes the room groups from bgNumRooms, marks all slots free and looks up the texture numbers. Outside US 1.1 the slots per group are capped at 75.
+
+Note: decalPreload MUST have queued the textures first.
 
 ### decalReset
 
@@ -34,9 +44,11 @@ Restarts the decal system and clears all decal slots and draw lists.
 void decalReset(void);
 ```
 
-Resets the decal system for a new level.
+Allocates the decal pool for a new level (US 1.1).
 
-Note: Quirk: two build variants exist and both share this name.
+Behavior:
+
+- Allocates and zeroes 500 slots with memAlloc, then calls decalRestart.
 
 ### decalEnd
 
@@ -44,7 +56,11 @@ Note: Quirk: two build variants exist and both share this name.
 void decalEnd(void);
 ```
 
-Ends the decal system.
+Drops the decal pool pointer.
+
+Behavior:
+
+- Clears s_Decals unless a level restart is pending.
 
 ### decalClipToPoly
 
@@ -52,20 +68,26 @@ Ends the decal system.
 int decalClipToPoly(Decal *d, float *normal, int u, int v, Point *vertices, u8 *indices, int count, Edge *edges);
 ```
 
-Clips a decal to a surface polygon and stores the clipped shape.
+Pointer hazard: The clip buffers hold 8 vertices and are not bounds checked.
+
+Clips a decal to a surface polygon and assigns its texture coordinates.
+
+Behavior:
+
+- Cuts the quad by each polygon edge, keeping the inner side, writes the result into d and records the edges that cut it.
 
 Parameters:
 
-- `d`: Decal being built.
+- `d`: Decal holding the unclipped quad; receives the clipped points, texture coordinates and count.
 - `normal`: Surface normal.
-- `u`: First projection axis.
-- `v`: Second projection axis.
-- `vertices`: Polygon vertices.
+- `u`: Corner index, 0 to 3, choosing the quad side that u is measured from.
+- `v`: Corner index, 0 to 3, choosing the quad side that v is measured from.
+- `vertices`: Vertex positions of the surface.
 - `indices`: Vertex indices of the polygon.
 - `count`: Number of indices.
-- `edges`: Polygon edge data.
+- `edges`: Receives up to 8 cutting edges, ended by from -1 when shorter; MAY be null.
 
-Returns: Nonzero when the decal has visible area left.
+Returns: Nonzero when at least 3 vertices remain.
 
 ### decalGetRoomFromProp
 
@@ -73,11 +95,15 @@ Returns: Nonzero when the decal has visible area left.
 int decalGetRoomFromProp(PropRoom *p);
 ```
 
-Gets the room a prop sits in for decal purposes.
+Gets the room a prop belongs to for decal purposes.
+
+Behavior:
+
+- Maps moving props (type 256) to the pseudo room s_MovingPropRoom.
 
 Parameters:
 
-- `p`: Prop room data.
+- `p`: Room view of the prop.
 
 Returns: The room index.
 
@@ -89,9 +115,13 @@ void decalAddToDrawList(Decal *d, int room);
 
 Links a decal into the draw list of a room.
 
+Behavior:
+
+- Puts d at the head of the list and recomputes the alpha of every slot in the room group, fading those next due for reuse.
+
 Parameters:
 
-- `d`: Decal to add.
+- `d`: Unlinked decal.
 - `room`: Room index.
 
 ### decalRemoveFromDrawList
@@ -102,11 +132,15 @@ int decalRemoveFromDrawList(Decal *d);
 
 Unlinks a decal from its room draw list.
 
+Behavior:
+
+- Fixes the neighbour links or the list head and sets drawRoom to 0.
+
 Parameters:
 
 - `d`: Decal to remove.
 
-Returns: Nonzero when the decal was found and removed.
+Returns: Unspecified, no value is set; callers MUST NOT use it.
 
 ### decalAddNewDecal
 
@@ -114,26 +148,32 @@ Returns: Nonzero when the decal was found and removed.
 int decalAddNewDecal(int tex, int u, int v, float scale, int colour, DecalProp *prop, int part, int room, float *pos, float *normal, Point *vertices, u8 *indices, int count, Edge *edges);
 ```
 
-Allocates a decal slot and fills it from the clipped polygon. Reuses the oldest slot when none is free.
+Pointer hazard: With non null edges and a cut polygon, prop MUST be non null.
+
+Fills the next slot of a room group with a new mark.
+
+Behavior:
+
+- Builds a square around pos, clips it to the polygon and, on success, advances the group ring. Keeps the whole square when all four corners hit the prop model.
 
 Parameters:
 
-- `tex`: Texture index.
-- `u`: First projection axis.
-- `v`: Second projection axis.
-- `scale`: Decal size scale.
-- `colour`: Packed colour.
-- `prop`: Prop the decal sticks to, or null.
-- `part`: Prop part index.
+- `tex`: Index into s_DecalTextures.
+- `u`: Corner index, 0 to 3, that orients the u coordinate.
+- `v`: Corner index, 0 to 3, that orients the v coordinate.
+- `scale`: Size factor applied to the texture base size.
+- `colour`: Packed 24 bit tint.
+- `prop`: Prop the mark sticks to, or null. A type 2 prop is not stored.
+- `part`: Prop part matrix index; stored only with a prop.
 - `room`: Room index.
 - `pos`: Impact position.
 - `normal`: Surface normal.
-- `vertices`: Surface polygon vertices.
-- `indices`: Vertex indices.
+- `vertices`: Vertex positions of the surface.
+- `indices`: Vertex indices of the polygon.
 - `count`: Number of indices.
-- `edges`: Polygon edge data.
+- `edges`: Receives the cutting edges; MAY be null.
 
-Returns: The decal index.
+Returns: The slot index, or -1 when clipping leaves no visible area.
 
 ### decalNewDecalMain
 
@@ -141,12 +181,16 @@ Returns: The decal index.
 void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal);
 ```
 
-Creates a decal of a kind at a hit point by finding the surface polygon under it.
+Queues a mark request for the prop instance hit last.
+
+Behavior:
+
+- Stores the hit in prop space in s_DecalCreateList and commits it only if a short background line test through pos succeeds. A full ring drops its oldest request.
 
 Parameters:
 
-- `kind`: Decal kind.
-- `prop`: Prop that was hit, or null for world.
+- `kind`: Bullet decal type.
+- `prop`: Prop that was hit; null and unsupported types are ignored.
 - `pos`: Impact position.
 - `normal`: Surface normal.
 
@@ -156,14 +200,18 @@ Parameters:
 void decalNewDecal(int kind, int room, DecalProp *prop, float *pos, float *normal);
 ```
 
-Creates a decal of a kind in a room.
+Requests the marks of one bullet impact.
+
+Behavior:
+
+- Types 8 to 18 probe half a unit along both directions of each axis and queue a mark for each distinct surface found. Other types queue one mark on prop.
 
 Parameters:
 
-- `kind`: Decal kind.
-- `room`: Room index.
+- `kind`: Bullet decal type.
+- `room`: Room searched by the probes.
 - `prop`: Prop that was hit, or null.
-- `pos`: Impact position.
+- `pos`: Impact position; the probing types shift it 0.01 along normal when prop is non null.
 - `normal`: Surface normal.
 
 ### decalGetBulletTexScaleCol
@@ -172,14 +220,18 @@ Parameters:
 void decalGetBulletTexScaleCol(int type, int *tex, float *scale, int *col);
 ```
 
-Looks up texture, scale and colour for a bullet hole type.
+Looks up texture, scale and colour for a bullet decal type.
+
+Behavior:
+
+- Picks a random texture within the type range. With cheat bit 16 allowed, selected and unlocked, uses paint splat textures and a colour per type.
 
 Parameters:
 
 - `type`: Bullet decal type.
 - `tex`: Receives the texture index.
-- `scale`: Receives the scale.
-- `col`: Receives the packed colour.
+- `scale`: Receives the size factor.
+- `col`: Receives the packed colour, white without the cheat.
 
 ### decalNewGlassDecal
 
@@ -187,18 +239,22 @@ Parameters:
 int decalNewGlassDecal(int type, int room, float *pos, float *normal, Point *vertices, int count);
 ```
 
-Creates a glass crack decal.
+Creates a glass crack decal at once.
+
+Behavior:
+
+- Picks one of the five glass textures and calls decalAddNewDecal without a prop or edge record. The paint cheat replaces the texture and colour.
 
 Parameters:
 
-- `type`: Glass decal type.
+- `type`: Bullet decal type, used only by the cheat.
 - `room`: Room index.
 - `pos`: Impact position.
 - `normal`: Surface normal.
 - `vertices`: Pane vertices.
-- `count`: Number of vertices.
+- `count`: Number of vertices; at most 10 are used.
 
-Returns: The decal index.
+Returns: The slot index, or -1.
 
 ### decalRemoveDecal
 
@@ -206,13 +262,17 @@ Returns: The decal index.
 void decalRemoveDecal(int idx);
 ```
 
-Removes one decal by index and frees its slot.
+Pointer hazard: There is no upper bound check.
+
+Frees one decal slot (US 1.1).
+
+Behavior:
+
+- Marks the slot free; negative indices are ignored.
 
 Parameters:
 
-- `idx`: Decal index.
-
-Note: Quirk: two build variants exist and one returns a value.
+- `idx`: Slot index.
 
 ### decalRemoveDecal
 
@@ -220,15 +280,17 @@ Note: Quirk: two build variants exist and one returns a value.
 int decalRemoveDecal(int idx);
 ```
 
-Removes one decal by index and frees its slot.
+Frees one decal slot.
+
+Behavior:
+
+- Marks the slot free and unlinks it from its draw list; out of range indices are ignored.
 
 Parameters:
 
-- `idx`: Decal index.
+- `idx`: Slot index.
 
-Returns: Result of removing the decal from the draw list.
-
-Note: Quirk: two build variants exist and one returns a value.
+Returns: Unspecified; callers MUST NOT use it.
 
 ### decalRemoveDecalsFromProp
 
@@ -236,11 +298,15 @@ Note: Quirk: two build variants exist and one returns a value.
 void decalRemoveDecalsFromProp(void *p);
 ```
 
-Removes every decal attached to a prop.
+Removes every decal and queued request of a prop.
+
+Behavior:
+
+- Frees matching slots, unlinking them outside US 1.1, and cancels queued requests that target the prop.
 
 Parameters:
 
-- `p`: Prop whose decals go.
+- `p`: Prop whose marks go.
 
 ### decalSetAlphaScale
 
@@ -250,10 +316,14 @@ void decalSetAlphaScale(int idx, float alpha);
 
 Sets how opaque a decal draws.
 
+Behavior:
+
+- Writes the opacity factor of the slot.
+
 Parameters:
 
-- `idx`: Decal index.
-- `alpha`: Alpha scale.
+- `idx`: Slot index; not bounds checked.
+- `alpha`: Opacity factor.
 
 ### decalTick
 
@@ -261,7 +331,15 @@ Parameters:
 void decalTick(void);
 ```
 
-Ticks all decals each frame. Fades timed decals and frees expired ones.
+Original bug: On US 1.1 a cancelled request is not skipped: the read index stays on it until new requests fill the ring.
+
+Pointer hazard: A null face record would repeat the work loop without advancing.
+
+Builds the marks of the oldest queued request.
+
+Behavior:
+
+- Processes at most one request per call: marks the hit polygon, then follows clipped edges onto adjacent faces of the model, on up to 10 polygons.
 
 ### decalRef
 
@@ -269,12 +347,16 @@ Ticks all decals each frame. Fades timed decals and frees expired ones.
 static __inline__ void decalRef(void *addr, int count);
 ```
 
-Keeps a block of memory referenced so the compiler does not drop or reorder it.
+Appends a DMA reference tag to the display list.
+
+Behavior:
+
+- Writes a ref tag at gfxtag and advances the cursor. The data MUST stay valid until the DMA has read it.
 
 Parameters:
 
-- `addr`: Address of the block.
-- `count`: Number of items.
+- `addr`: Packet data.
+- `count`: Length in quadwords.
 
 ### decalDraw
 
@@ -284,10 +366,14 @@ void decalDraw(Decal *d, float alpha);
 
 Draws one decal as a textured polygon.
 
+Behavior:
+
+- Projects the vertices and queues a GS packet. Skips marks that are off screen, cross the depth range or have a degenerate first edge.
+
 Parameters:
 
 - `d`: Decal to draw.
-- `alpha`: Alpha scale for the draw.
+- `alpha`: Fade factor, multiplied with the opacity of the slot.
 
 ### decalGfx
 
@@ -295,13 +381,15 @@ Parameters:
 void decalGfx(int room);
 ```
 
-Draws all decals of a room.
+Draws the decals of a room (US 1.1).
+
+Behavior:
+
+- Scans the slots of the room group and fades the eleven next due for reuse.
 
 Parameters:
 
 - `room`: Room index.
-
-Note: Quirk: two build variants exist and share this name.
 
 ### decalGfxMoving
 
@@ -309,9 +397,11 @@ Note: Quirk: two build variants exist and share this name.
 void decalGfxMoving(void);
 ```
 
-Draws decals attached to moving props.
+Draws the decals on moving props (US 1.1).
 
-Note: Quirk: two build variants exist and share this name.
+Behavior:
+
+- Scans the slots of the group of s_MovingPropRoom.
 
 ---
 

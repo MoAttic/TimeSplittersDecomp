@@ -312,7 +312,9 @@ void creditsTextTick(void);
 #endif
 
 /**
- * Preloads the tunnel textures used by the credits background.
+ * Preloads the tunnel textures of the credits background.
+ *
+ * @behavior Queues the three names of tunneltexturename.
  */
 void creditsPreload(void)
 {
@@ -324,8 +326,9 @@ void creditsPreload(void)
 }
 
 /**
- * Allocates and clears the tunnel slice data, resets the background and text, and zeroes the
- * credits clock.
+ * Sets up the credits screen.
+ *
+ * @behavior Allocates and zeroes 40 tunnel slices, resets the background and the text, and zeroes the credits clock.
  */
 void creditsReset(void)
 {
@@ -337,7 +340,9 @@ void creditsReset(void)
 }
 
 /**
- * Drops the pointer to the tunnel slice data.
+ * Ends the credits screen.
+ *
+ * @behavior Drops the pointer to the tunnel slices.
  */
 void creditsEnd(void)
 {
@@ -345,9 +350,10 @@ void creditsEnd(void)
 }
 
 /**
- * Advances the credits clock by one frame and ticks the background and the text.
+ * Advances the credits by one frame.
  *
- * @note Quirk: the EU build divides by 50 per second and the other builds by 60.
+ * @behavior Adds the frame time in seconds to creditstime (50 frames per second on EU, else 60), then ticks the
+ * background and the text.
  */
 void creditsTick(void)
 {
@@ -361,10 +367,10 @@ void creditsTick(void)
 }
 
 /**
- * Draws the credits. Sets the clip to the window, then draws the tunnel background and the
- * scrolling text.
+ * Draws the credits screen.
  *
- * @note Quirk: the 1.1 build references a renamed blur symbol while the others use a local static.
+ * @behavior Clips to the window, draws tunnel and text and applies a motion blur of strength 88. During the first 1.9
+ * seconds also fills the screen with a blended rectangle.
  */
 void creditsGfx(void)
 {
@@ -407,8 +413,10 @@ float creditstime __attribute__((section(".sdata"))) = 0.0f;
 #endif
 
 /**
- * Rebuilds the linked list of tunnel slices so every slice points at the next one and the head
- * returns to the first slice.
+ * Rebuilds the whole tunnel from its start.
+ *
+ * @behavior Links the 40 slices, numbers them so the tail is section 0 and the head section 39, builds their quads and
+ * clears currenttunnelsection.
  */
 void creditsRestartTunnel(void)
 {
@@ -430,8 +438,12 @@ void creditsRestartTunnel(void)
 	}
 	currenttunnelsection = 0;
 }
+
 /**
- * Resets the tunnel background state and builds the first tunnel slices.
+ * Resets the tunnel background.
+ *
+ * @behavior Looks up the textures, rebuilds the tunnel, fills the constant DMA packets, randomises the colours of the
+ * path points and clears the wave state.
  */
 void creditsBgReset(void)
 {
@@ -505,8 +517,10 @@ void getCreditTunnelPos(float dist, float *x, float *y);
 void creditsSetST(TunnelData *td, int a, int b);
 
 /**
- * Advances the tunnel by one frame. Recycles slices that passed the camera and generates new ones
- * ahead.
+ * Advances the tunnel background by one frame.
+ *
+ * @behavior Flies the camera along the path, wrapping at 270000 units, recycles at most one passed slice to the far
+ * end and rescrolls every slice.
  */
 void creditsBgTick(void)
 {
@@ -575,8 +589,9 @@ void creditsBgTick(void)
 }
 
 /**
- * Gets the tunnel centre line position at a distance along the tunnel.
+ * Gets the tunnel centre line position at a distance.
  *
+ * @behavior Cosine eases between the path points, which are 50 units apart and repeat after 54.
  * @param dist Distance along the tunnel.
  * @param x Receives the horizontal offset.
  * @param y Receives the vertical offset.
@@ -595,10 +610,12 @@ void getCreditTunnelPos(float dist, float *x, float *y) {
 }
 
 /**
- * Gets the tunnel section point for a distance along the tunnel.
+ * Interpolates the path point of a tunnel section.
  *
+ * @behavior Cosine eases position, radius and layer colours between two path points, ten sections apart, and halves
+ * the colours.
  * @param out Receives the section point.
- * @param dist Distance along the tunnel in whole units.
+ * @param dist Section number; repeats every 540.
  */
 void getCreditTunnelSection(TunnelPoint *out, int dist)
 {
@@ -694,12 +711,13 @@ __asm__(".macro quadHold op,name,next\n"
         ".macro quadFinish\nred\nblue\ncolour\n.endm\n");
 
 /**
- * Fills the vertices of one tunnel quad between two slices.
+ * Builds one quad of a tunnel slice for all three layers.
  *
- * @param td Tunnel slice data to write.
- * @param sliceA First slice index.
- * @param sliceB Second slice index.
- * @param quad Quad index around the ring.
+ * @behavior Writes vertex positions, the fixed q and w coordinates and vertex colours.
+ * @param td Slice to write.
+ * @param sliceA Section number of the first end.
+ * @param sliceB Section number of the second end.
+ * @param quad Quad index around the ring, 0 to 11.
  */
 void creditsSetQuad(TunnelData *td, int sliceA, int sliceB, int quad)
 {
@@ -770,11 +788,13 @@ END_QUAD_SLOTS;
 #undef END_QUAD_SLOTS
 
 /**
- * Sets the texture coordinates of a tunnel slice pair.
+ * Scrolls the texture coordinates and fades a tunnel slice.
  *
- * @param td Tunnel slice data to write.
- * @param a First slice index.
- * @param b Second slice index.
+ * @behavior Sets s and t of every vertex with the layer scroll and sets the vertex alpha from the distance to the
+ * camera.
+ * @param td Slice to write.
+ * @param a Section number of the first end.
+ * @param b Section number of the second end.
  */
 void creditsSetST(TunnelData *td, int a, int b)
 {
@@ -814,11 +834,13 @@ void matrixRotZ(void *, float);
 void matrixVecMul(void *, float *);
 void matrixLookAt(void *, void *, void *, void *);
 void sceVu0MulMatrix(void *, void *, void *);
+
 /**
- * Keeps a block of memory referenced so the compiler does not drop or reorder it.
+ * Appends a DMA reference tag to the display list.
  *
- * @param addr Address of the block.
- * @param count Number of items.
+ * @behavior Writes a ref tag at gfxtag and advances the cursor. The data MUST stay valid until the DMA has read it.
+ * @param addr Packet data.
+ * @param count Length in quadwords.
  */
 static __inline__ void creditRef(void *addr, int count)
 {
@@ -829,7 +851,9 @@ static __inline__ void creditRef(void *addr, int count)
 }
 
 /**
- * Draws the tunnel background by walking the live slices and emitting their quads.
+ * Draws the tunnel background.
+ *
+ * @behavior Builds the camera matrix and queues the three layers of every live slice by reference.
  */
 void creditsBgGfx(void)
 {
@@ -880,8 +904,11 @@ void creditsBgGfx(void)
         td = td->next;
     }
 }
+
 /**
- * Resets the credits text scroll state.
+ * Restarts the credits text and camera.
+ *
+ * @behavior Returns to the first script entry, clears the page time and roll and places the camera at z -10.
  */
 void creditsTextReset(void)
 {
@@ -892,8 +919,12 @@ void creditsTextReset(void)
 	creditscampos[2] = -10.0f;
 	creditscamrotz = 0.0f;
 }
+
 /**
- * Advances the credits text scroll by one frame.
+ * Advances the credits text by one frame.
+ *
+ * @behavior Moves to the next page after its wait and hold times plus 8 seconds, wrapping at the end, and centres the
+ * page vertically.
  */
 void creditsTextTick(void) {
     int i;
@@ -920,10 +951,12 @@ void creditsTextTick(void) {
 }
 
 /**
- * Calculates the horizontal wave offset for a text line at a screen height.
+ * Calculates the horizontal offset of a text line.
  *
+ * @behavior Lines slide in from 700 along a damped wave and leave to the left, lower lines up to 2 seconds later;
+ * returns 0 while the page holds still.
  * @param y Screen height of the line.
- * @return The offset to apply to the line.
+ * @return The x offset in pixels.
  */
 int creditsCalcTextWave(int y)
 {
@@ -1004,7 +1037,10 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n\t.asciz \"cyberbrain\"\n\t.space
 #endif
 
 /**
- * Draws the credits text lines with the wave offset and fade applied.
+ * Draws the current page of credits text.
+ *
+ * @behavior Aligns each line left, centred or right, adds the wave offset and outlines lines that have an outline
+ * colour. Draws nothing before the page wait time.
  */
 void creditsTextGfx(void)
 {

@@ -18,7 +18,11 @@ None.
 void blastringReset(void);
 ```
 
-Resets the blast ring effect. Nothing needs clearing, so the body is empty.
+Resets the blast ring effect.
+
+Behavior:
+
+- Does nothing.
 
 ### blastringNew
 
@@ -26,9 +30,15 @@ Resets the blast ring effect. Nothing needs clearing, so the body is empty.
 void blastringNew(void);
 ```
 
-Starts a new set of blast rings. Fills the ring slots from the shared ring table.
+Original bug: Always fills br[0]; further calls count slots that were never filled.
 
-Note: Quirk: the angle and two constants are pinned to float registers and a barrier keeps the compiler from moving them.
+Starts a blast ring.
+
+Behavior:
+
+- Initialises br[0] with radii 1 and 2 about the X axis at 90 degrees and increments numrings.
+
+Note: Two register pins and two barriers hold the original instruction order.
 
 ### blastringGfx
 
@@ -36,7 +46,13 @@ Note: Quirk: the angle and two constants are pinned to float registers and a bar
 void blastringGfx(void);
 ```
 
-Draws every active blast ring around the first player. Builds each ring from inner and outer rim points and queues the quads.
+Original bug: Twenty segments of 22.5 degrees cover 450 degrees, so a quarter of each ring is drawn twice.
+
+Ages and draws the active blast rings around the first player.
+
+Behavior:
+
+- Spins and widens each ring and queues its 20 quads. All rings end once one is older than 1 second.
 
 ### blastringEnd
 
@@ -44,7 +60,11 @@ Draws every active blast ring around the first player. Builds each ring from inn
 void blastringEnd(void);
 ```
 
-Ends the blast ring effect. Nothing needs freeing, so the body is empty.
+Ends the blast ring effect.
+
+Behavior:
+
+- Does nothing.
 
 ---
 

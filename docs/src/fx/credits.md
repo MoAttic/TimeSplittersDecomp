@@ -18,7 +18,11 @@ None.
 void creditsPreload(void);
 ```
 
-Preloads the tunnel textures used by the credits background.
+Preloads the tunnel textures of the credits background.
+
+Behavior:
+
+- Queues the three names of tunneltexturename.
 
 ### creditsReset
 
@@ -26,7 +30,11 @@ Preloads the tunnel textures used by the credits background.
 void creditsReset(void);
 ```
 
-Allocates and clears the tunnel slice data, resets the background and text, and zeroes the credits clock.
+Sets up the credits screen.
+
+Behavior:
+
+- Allocates and zeroes 40 tunnel slices, resets the background and the text, and zeroes the credits clock.
 
 ### creditsEnd
 
@@ -34,7 +42,11 @@ Allocates and clears the tunnel slice data, resets the background and text, and 
 void creditsEnd(void);
 ```
 
-Drops the pointer to the tunnel slice data.
+Ends the credits screen.
+
+Behavior:
+
+- Drops the pointer to the tunnel slices.
 
 ### creditsTick
 
@@ -42,9 +54,11 @@ Drops the pointer to the tunnel slice data.
 void creditsTick(void);
 ```
 
-Advances the credits clock by one frame and ticks the background and the text.
+Advances the credits by one frame.
 
-Note: Quirk: the EU build divides by 50 per second and the other builds by 60.
+Behavior:
+
+- Adds the frame time in seconds to creditstime (50 frames per second on EU, else 60), then ticks the background and the text.
 
 ### creditsGfx
 
@@ -52,9 +66,11 @@ Note: Quirk: the EU build divides by 50 per second and the other builds by 60.
 void creditsGfx(void);
 ```
 
-Draws the credits. Sets the clip to the window, then draws the tunnel background and the scrolling text.
+Draws the credits screen.
 
-Note: Quirk: the 1.1 build references a renamed blur symbol while the others use a local static.
+Behavior:
+
+- Clips to the window, draws tunnel and text and applies a motion blur of strength 88. During the first 1.9 seconds also fills the screen with a blended rectangle.
 
 ### creditsRestartTunnel
 
@@ -62,7 +78,11 @@ Note: Quirk: the 1.1 build references a renamed blur symbol while the others use
 void creditsRestartTunnel(void);
 ```
 
-Rebuilds the linked list of tunnel slices so every slice points at the next one and the head returns to the first slice.
+Rebuilds the whole tunnel from its start.
+
+Behavior:
+
+- Links the 40 slices, numbers them so the tail is section 0 and the head section 39, builds their quads and clears currenttunnelsection.
 
 ### creditsBgReset
 
@@ -70,7 +90,11 @@ Rebuilds the linked list of tunnel slices so every slice points at the next one 
 void creditsBgReset(void);
 ```
 
-Resets the tunnel background state and builds the first tunnel slices.
+Resets the tunnel background.
+
+Behavior:
+
+- Looks up the textures, rebuilds the tunnel, fills the constant DMA packets, randomises the colours of the path points and clears the wave state.
 
 ### creditsBgTick
 
@@ -78,7 +102,11 @@ Resets the tunnel background state and builds the first tunnel slices.
 void creditsBgTick(void);
 ```
 
-Advances the tunnel by one frame. Recycles slices that passed the camera and generates new ones ahead.
+Advances the tunnel background by one frame.
+
+Behavior:
+
+- Flies the camera along the path, wrapping at 270000 units, recycles at most one passed slice to the far end and rescrolls every slice.
 
 ### getCreditTunnelPos
 
@@ -86,7 +114,11 @@ Advances the tunnel by one frame. Recycles slices that passed the camera and gen
 void getCreditTunnelPos(float dist, float *x, float *y);
 ```
 
-Gets the tunnel centre line position at a distance along the tunnel.
+Gets the tunnel centre line position at a distance.
+
+Behavior:
+
+- Cosine eases between the path points, which are 50 units apart and repeat after 54.
 
 Parameters:
 
@@ -100,12 +132,16 @@ Parameters:
 void getCreditTunnelSection(TunnelPoint *out, int dist);
 ```
 
-Gets the tunnel section point for a distance along the tunnel.
+Interpolates the path point of a tunnel section.
+
+Behavior:
+
+- Cosine eases position, radius and layer colours between two path points, ten sections apart, and halves the colours.
 
 Parameters:
 
 - `out`: Receives the section point.
-- `dist`: Distance along the tunnel in whole units.
+- `dist`: Section number; repeats every 540.
 
 ### creditsSetQuad
 
@@ -113,14 +149,18 @@ Parameters:
 void creditsSetQuad(TunnelData *td, int sliceA, int sliceB, int quad);
 ```
 
-Fills the vertices of one tunnel quad between two slices.
+Builds one quad of a tunnel slice for all three layers.
+
+Behavior:
+
+- Writes vertex positions, the fixed q and w coordinates and vertex colours.
 
 Parameters:
 
-- `td`: Tunnel slice data to write.
-- `sliceA`: First slice index.
-- `sliceB`: Second slice index.
-- `quad`: Quad index around the ring.
+- `td`: Slice to write.
+- `sliceA`: Section number of the first end.
+- `sliceB`: Section number of the second end.
+- `quad`: Quad index around the ring, 0 to 11.
 
 ### creditsSetST
 
@@ -128,13 +168,17 @@ Parameters:
 void creditsSetST(TunnelData *td, int a, int b);
 ```
 
-Sets the texture coordinates of a tunnel slice pair.
+Scrolls the texture coordinates and fades a tunnel slice.
+
+Behavior:
+
+- Sets s and t of every vertex with the layer scroll and sets the vertex alpha from the distance to the camera.
 
 Parameters:
 
-- `td`: Tunnel slice data to write.
-- `a`: First slice index.
-- `b`: Second slice index.
+- `td`: Slice to write.
+- `a`: Section number of the first end.
+- `b`: Section number of the second end.
 
 ### creditRef
 
@@ -142,12 +186,16 @@ Parameters:
 static __inline__ void creditRef(void *addr, int count);
 ```
 
-Keeps a block of memory referenced so the compiler does not drop or reorder it.
+Appends a DMA reference tag to the display list.
+
+Behavior:
+
+- Writes a ref tag at gfxtag and advances the cursor. The data MUST stay valid until the DMA has read it.
 
 Parameters:
 
-- `addr`: Address of the block.
-- `count`: Number of items.
+- `addr`: Packet data.
+- `count`: Length in quadwords.
 
 ### creditsBgGfx
 
@@ -155,7 +203,11 @@ Parameters:
 void creditsBgGfx(void);
 ```
 
-Draws the tunnel background by walking the live slices and emitting their quads.
+Draws the tunnel background.
+
+Behavior:
+
+- Builds the camera matrix and queues the three layers of every live slice by reference.
 
 ### creditsTextReset
 
@@ -163,7 +215,11 @@ Draws the tunnel background by walking the live slices and emitting their quads.
 void creditsTextReset(void);
 ```
 
-Resets the credits text scroll state.
+Restarts the credits text and camera.
+
+Behavior:
+
+- Returns to the first script entry, clears the page time and roll and places the camera at z -10.
 
 ### creditsTextTick
 
@@ -171,7 +227,11 @@ Resets the credits text scroll state.
 void creditsTextTick(void);
 ```
 
-Advances the credits text scroll by one frame.
+Advances the credits text by one frame.
+
+Behavior:
+
+- Moves to the next page after its wait and hold times plus 8 seconds, wrapping at the end, and centres the page vertically.
 
 ### creditsCalcTextWave
 
@@ -179,13 +239,17 @@ Advances the credits text scroll by one frame.
 int creditsCalcTextWave(int y);
 ```
 
-Calculates the horizontal wave offset for a text line at a screen height.
+Calculates the horizontal offset of a text line.
+
+Behavior:
+
+- Lines slide in from 700 along a damped wave and leave to the left, lower lines up to 2 seconds later; returns 0 while the page holds still.
 
 Parameters:
 
 - `y`: Screen height of the line.
 
-Returns: The offset to apply to the line.
+Returns: The x offset in pixels.
 
 ### creditsTextGfx
 
@@ -193,7 +257,11 @@ Returns: The offset to apply to the line.
 void creditsTextGfx(void);
 ```
 
-Draws the credits text lines with the wave offset and fade applied.
+Draws the current page of credits text.
+
+Behavior:
+
+- Aligns each line left, centred or right, adds the wave offset and outlines lines that have an outline colour. Draws nothing before the page wait time.
 
 ---
 
