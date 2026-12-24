@@ -480,12 +480,6 @@ int isceSifSendCmd(int id, void *packet, int size, void *src, void *dst, int len
 
 typedef unsigned int quadword __attribute__((mode(TI)));
 
-/* The receive table uses the high half in v1 while v0 holds the size. */
-__asm__(".macro lui dst,hi\n.purgem lui\nlui $3,\\hi\n"
-	".macro addiu d,b,lo\n.purgem addiu\naddiu \\d,$3,\\lo\n"
-	".macro lw target,src\n.purgem lw\nlw \\target,%lo(_data_table)($3)\n"
-	".endm\n.endm\n.endm");
-
 /**
  * DMA channel 5 handler that dispatches a command received from the IOP.
  * @behavior Enables interrupts, then returns at once if the size byte of the
