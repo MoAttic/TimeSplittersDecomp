@@ -25,7 +25,7 @@ struct command_data {
 	int dma_id, dma_pending;
 };
 
-unsigned char _packet_buffer[128] __attribute__((section(".bss"))) = {0};
+static unsigned char _packet_buffer[128] __attribute__((section(".bss"))) = {0};
 unsigned char _send_buffer[64] __attribute__((section(".bss"))) = {0};
 unsigned char _csdata[20] __attribute__((section(".bss"))) = {0};
 int sif0_handleid __attribute__((section(".bss"))) = 0;

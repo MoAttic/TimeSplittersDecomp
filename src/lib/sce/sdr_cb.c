@@ -16,8 +16,20 @@ struct thread_params {
 };
 #include "../../../include/sdr_main.h"
 
+void (*_sce_sdr_gDMA0CB)(void) __attribute__((section(".data"))) = 0;
+void (*_sce_sdr_gDMA1CB)(void) __attribute__((section(".data"))) = 0;
+void (*_sce_sdr_gIRQCB)(void) __attribute__((section(".data"))) = 0;
+void (*_sce_sdr_transIntr0Hdr)(int, void *) __attribute__((section(".data"))) = 0;
+void (*_sce_sdr_transIntr1Hdr)(int, void *) __attribute__((section(".data"))) = 0;
+void (*_sce_sdr_spu2IntrHdr)(int, void *) __attribute__((section(".data"))) = 0;
+void *_sce_sdr_transIntr0Arg __attribute__((section(".data"))) = 0;
+void *_sce_sdr_transIntr1Arg __attribute__((section(".data"))) = 0;
+void *_sce_sdr_spu2IntrArg __attribute__((section(".data"))) = 0;
+
+
 int sceSdRemoteCallbackInit(int priority)
 {
+	static char stack[4096] __attribute__((section(".bss"))) = {0};
 	struct thread_params params;
 
 	_sce_sdr_gDMA0CB = 0;
@@ -44,6 +56,9 @@ int sceSdRemoteCallbackInit(int priority)
 }
 
 #include "../../../include/sifrpc.h"
+
+static char threadStack[256] __attribute__((section(".bss"))) = {0};
+int gEECBData[16] __attribute__((section(".bss"))) = {0};
 
 void _sdrCBThread(void)
 {
@@ -102,6 +117,3 @@ void *_sdrCB(int function, void *data, int size)
 #ifdef VERSION_US_2_0
 const char callbackText[40] __attribute__((aligned(8))) = "sceCdCbfunc= %d sceCdCbfunc_num= %d\n";
 #endif
-
-__asm__(".include \"asm/data/lib/sce/sdr_cb.c.0/data.s\"");
-__asm__(".include \"asm/data/lib/sce/sdr_cb.c.0/bss.s\"");

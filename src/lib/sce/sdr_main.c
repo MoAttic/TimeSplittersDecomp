@@ -7,6 +7,18 @@
 #include "../../../include/sifrpc.h"
 #include "../../../include/game_libc.h"
 
+static char __ps2_libinfo__[16] __attribute__((section(".data"))) = "PsIIlibsdr  1620";
+sdrMainCallback gEnd_func __attribute__((section(".data"))) = 0;
+char gCd[40] __attribute__((section(".data"), aligned(8))) = {0};
+
+struct sd_transfer transData __attribute__((section(".bss"))) = {0};
+static char unused[304] __attribute__((section(".bss"))) = {0};
+int sbuff[16] __attribute__((section(".bss"))) = {0};
+
+#ifdef VERSION_EU
+const char sdBindError[16] = "error \n";
+#endif
+
 int sceSdRemoteInit(void)
 {
 	register int delay __asm__("$2");
@@ -222,8 +234,3 @@ int sceSdRemote(int wait, ...)
 	__asm__("lw %0,%%lo(sbuff)(%1)" : "=r"(result) : "r"(saved) : "memory");
 	return result;
 }
-__asm__(".include \"asm/data/lib/sce/sdr_main.c.0/data.s\"");
-#ifdef VERSION_EU
-__asm__(".include \"asm/data/lib/sce/sdr_main.c.0/rodata.s\"");
-#endif
-__asm__(".include \"asm/data/lib/sce/sdr_main.c.0/bss.s\"");

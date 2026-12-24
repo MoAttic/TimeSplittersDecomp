@@ -65,6 +65,11 @@ struct data_request;
 	DISABLE_AND_SET(high, "lui %0,%%hi(%1)", "i"(&(table)))
 #define TABLE_BASE(base, high, table) \
 	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(base) : "r"(high), "i"(&(table)))
+int _sceSifInitCheck __attribute__((section(".data"))) = 0;
+char _packet_buffer[2048] __attribute__((section(".bss"))) = {0};
+char _free_buffer[2048] __attribute__((section(".bss"))) = {0};
+char _free_buffer2[2048] __attribute__((section(".bss"))) = {0};
+struct packet_pool _data_table __attribute__((section(".bss"))) = {0};
 
 void sceSifInitRpc(int mode)
 {
@@ -744,6 +749,3 @@ void sceSifRpcLoop(struct queue *queue)
 		SleepThread();
 	}
 }
-
-__asm__(".include \"asm/data/lib/sce/sifrpc.c.0/data.s\"");
-__asm__(".include \"asm/data/lib/sce/sifrpc.c.0/bss.s\"");
