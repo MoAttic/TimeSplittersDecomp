@@ -846,15 +846,14 @@ __asm__(".macro polyDestination\n"
     {                                                                                              \
         float tz = center[2];                                                                      \
         float ty = center[1];                                                                      \
-        register float tx __asm__("$f0") = center[0];                                              \
-        float cx = tx;                                                                    \
-        float cy = ty;                                                                    \
-        float cz = tz;                                                                    \
+        float tx = center[0];                                                                      \
+        float cx = tx;                                                                             \
+        float cy = ty;                                                                             \
+        float cz = tz;                                                                             \
         __asm__("" : "+f"(tx), "+f"(ty), "+f"(tz));                                                \
         u[0] = first[0] - tx;                                                                      \
         u[1] = first[1] - ty;                                                                      \
         u[2] = first[2] - tz;                                                                      \
-        __asm__("" : "+f"(cx), "+f"(cy));                                                          \
         v[0] = second[0] - cx;                                                                     \
         v[1] = second[1] - cy;                                                                     \
         v[2] = second[2] - cz;                                                                     \
@@ -1725,7 +1724,6 @@ void dlPopDmaTag(void);
         { \
             int (*program)[8] = startucode; \
             if (!bind && chunk->format == 3 && !doclip) { \
-                __asm__("" : "+r"(program)); \
                 OB_REF(program[5], 1); \
             } else { \
                 if (bind) __asm__ volatile("" : "+m"(gfxtag)); \
