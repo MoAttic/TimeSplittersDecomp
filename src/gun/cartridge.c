@@ -123,7 +123,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
         float m[16];
         {
             register int offset asm("$2") = i * 4;
-            register const int *table asm("$3") = cartridge_table;
+            const int *table = cartridge_table;
             __asm__("" : : "r"(offset));
             prop =
                 propNew(*(const int *)((const char *)table + offset), view->a[0], view->a[1], view->a[2], 0);
@@ -138,7 +138,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
                      source->rz * 3.1415927f / 180.0f);
         sceVu0MulMatrix(item->matrix, ((float **)currentplayer)[443], m);
         {
-            register int special asm("$3") = 23;
+            int special = 23;
             item->matrix[14] = item->matrix[13] = item->matrix[12] = 0;
             __asm__("" : : "m"(item->matrix[13]));
             velocity[0] = (view->b[0] - view->a[0]) * gun->scale;
@@ -146,8 +146,8 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
             velocity[2] = (view->b[2] - view->a[2]) * gun->scale;
             {
                 float x = gun->spread[0];
-                register float y asm("$f4") = gun->spread[1];
-                register float z asm("$f6") = gun->spread[2];
+                float y = gun->spread[1];
+                float z = gun->spread[2];
                 scatter[1] = y;
                 scatter[2] = z;
                 scatter[0] = x;
@@ -159,7 +159,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
         float m[16];
         {
             register int offset asm("$2") = i * 4;
-            register const int *table asm("$3") = cartridge_table;
+            const int *table = cartridge_table;
             __asm__("" : : "r"(offset));
             prop =
                 propNew(*(const int *)((const char *)table + offset), hand->a[0], hand->a[1], hand->a[2], 0);
@@ -185,7 +185,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
     item->prop->vel[0] = velocity[0] + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 2 * scatter[0];
     item->prop->vel[1] = velocity[1] + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 2 * scatter[1];
     {
-        register CartridgeProp *origin asm("$2");
+        CartridgeProp *origin;
         CartridgeProp *prop;
         item->prop->vel[2] = velocity[2] + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 2 * scatter[2];
         prop = item->prop;
@@ -273,7 +273,6 @@ void cartridgesTick(void) {
             float m[16];
             if (++index >= 10) index = 0;
             if (!p->room) p->flags &= ~1;
-            __asm__("" : "+r"(obj));
             if (c->age >= 100) {
                 Cartridge *old = &group->items[group->next];
                 group->num--;

@@ -788,7 +788,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
     FuseSeg *seg;
     int *base;
     float *point;
-    register float dx asm("$f1");
+    float dx;
     register float dz asm("$f0");
     float dist;
     int count, i;
@@ -967,16 +967,16 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
     }
     {
         register float d0 asm("$f12");
-        register float m0 asm("$f0") = hand->muzzle[0];
+        float m0 = hand->muzzle[0];
         float p0 = pos[0];
         register float d1 asm("$f1");
-        register float m1 asm("$f3") = hand->muzzle[1];
-        register float p1 asm("$f1") = pos[1];
-        register float d2 asm("$f2");
+        float m1 = hand->muzzle[1];
+        float p1 = pos[1];
+        float d2;
         float m2;
         register float xx asm("$f12");
         register float yy asm("$f1");
-        register float zz asm("$f0");
+        float zz;
         register float p2 asm("$f2") = pos[2];
         d0 = p0 - m0;
         d1 = p1 - m1;
@@ -993,9 +993,9 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
     }
     {
         register float inv asm("$f5");
-        register float first asm("$f1");
-        register float second asm("$f0");
-        register float third asm("$f2");
+        float first;
+        float second;
+        float third;
         inv = 1.0 / shotSqrt(SHOT_LEN2(delta));
         first = delta[0] * inv;
         second = delta[1] * inv;
@@ -1005,7 +1005,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
         delta[2] = third;
     }
     {
-        register float dx asm("$f0");
+        float dx;
         {
             float x1 = prop->pos[0];
             float x2 = chr->target->pos[0];
@@ -1032,9 +1032,9 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
     vel[1] = chr->aim[1];
     vel[2] = chr->aim[2];
     {
-        register GunInfo *table asm("$4");
-        register GunInfo *gun asm("$3");
-        register int idx asm("$3") = hand->type;
+        GunInfo *table;
+        GunInfo *gun;
+        int idx = hand->type;
         __asm__("addiu %0,%1,%%lo(guns)" : "=r"(table) : "r"(tableHigh));
         gun = (GunInfo *)(idx * sizeof(GunInfo) + (unsigned)table);
         info = &gun->modes[0].shot;
@@ -1051,8 +1051,8 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
         {
             register float v0 asm("$f2") = vel[0] * inv;
             register float v1 asm("$f1") = vel[1] * inv;
-            register float v2 asm("$f3") = vel[2] * inv;
-            register float speed asm("$f4") = info->speed;
+            float v2 = vel[2] * inv;
+            float speed = info->speed;
             v0 = (v0 + x * v2) * speed;
             vel[0] = v0;
             vel[1] = (v1 + y) * speed;
@@ -1355,7 +1355,7 @@ void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *veloc
         if (b->source == 1) b->trail[1] = particleNewTracer(&b->trail[1], view->pos, b->velocity, 1 << currentplayer->index);
         break;
     case 5: case 6: case 7: {
-        register int color asm("$17");
+        int color;
         if (b->type == 5) {
             color = 0;
             b->color[0] = 1;
