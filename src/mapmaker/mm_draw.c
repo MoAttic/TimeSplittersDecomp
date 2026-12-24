@@ -26,20 +26,57 @@ void mmDrawUsedObject(void);
 
 void mmFindBoundaries(void);
 
-__asm__(".include \"asm/data/mapmaker/mm_draw.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(
-    ".pushsection .rodata,\"a\",@progbits\n"
-    ".set lightFormat, . + 24\n"
-    ".popsection\n"
-    ".pushsection .sdata,\"aw\",@progbits\n"
-    ".set phaseText, . + 48\n"
-    ".popsection"
-);
+char *editmode_desc[3] __attribute__((section(".data"))) = {"Tile", "Item", "Light"};
+#else
+s16 editmode_desc[3] __attribute__((section(".data"))) = {892, 893, 894};
 #endif
-__asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.s\"");
+u8 mapname[32] __attribute__((section(".data"))) = {0};
+char mapdesc[128] __attribute__((section(".data"))) = {0};
+char *button_text[5] __attribute__((section(".data"))) = {0};
+
+char padOpen[] __attribute__((section(".sdata"))) = " (";
+char padClose[8] __attribute__((section(".sdata"))) = ")";
+#ifdef VERSION_US_1_1
+char mmMemFreeText[] __attribute__((section(".sdata"))) = "FREE";
+char phaseText[] __attribute__((section(".sdata"))) = "Phase:";
+#else
+char lightFormat[] __attribute__((section(".sdata"))) = "%s %s";
+#endif
+
 #ifdef VERSION_US_2_0
-__asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.p1.s\"");
+#define VIEW_SECTION __attribute__((section(".sdata.p1")))
+#else
+#define VIEW_SECTION __attribute__((section(".sdata")))
+#endif
+
+int w_x VIEW_SECTION = 0;
+int w_y VIEW_SECTION = 0;
+int w_w VIEW_SECTION = 0;
+int w_h VIEW_SECTION = 0;
+int m_x VIEW_SECTION = 0;
+int m_y VIEW_SECTION = 0;
+int m_x2 VIEW_SECTION = 0;
+int m_y2 VIEW_SECTION = 0;
+int m_w VIEW_SECTION = 0;
+int m_h VIEW_SECTION = 0;
+int scale_mtowx VIEW_SECTION = 0;
+int scale_mtowy VIEW_SECTION = 0;
+int scale_wtomx VIEW_SECTION = 0;
+int scale_wtomy VIEW_SECTION = 0;
+u8 panning VIEW_SECTION = 0;
+int min_x VIEW_SECTION = 0;
+int min_y VIEW_SECTION = 0;
+int max_x VIEW_SECTION = 0;
+int max_y VIEW_SECTION = 0;
+int min_w VIEW_SECTION = 0;
+int min_h VIEW_SECTION = 0;
+int max_w VIEW_SECTION = 0;
+int max_h VIEW_SECTION = 0;
+int cursor_savepos[2] VIEW_SECTION = {0};
+#ifdef VERSION_US_2_0
+char mmArrow[] VIEW_SECTION = "^3";
+char mmValueFormat[] VIEW_SECTION = "%d";
 #endif
 
 /**
@@ -423,7 +460,6 @@ void mmDrawTile(int x, int z, FbTile *t, int col, FbObj *o)
     }
 }
 #ifdef VERSION_US_1_1
-__asm__(".pushsection .rodata,\"a\",@progbits\n.asciz \"Light: %s\"\n.p2align 4\n.popsection");
 #endif
 
 void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
@@ -791,7 +827,7 @@ void mapmakerGfx(void) {
                 if (lighttypes[i].type == ((MmLightInfo *)((FbObj *)highlightobj)->payload)->type) break;
             if (i >= 2) phase = ((MmLightInfo *)((FbObj *)highlightobj)->payload)->phase;
 #ifdef VERSION_US_1_1
-            label = vafmt(lightFormat, lighttypes[i].name);
+            label = vafmt("Light: %s", lighttypes[i].name);
 #else
             label = vafmt(lightFormat, languages[cur_language][896],
                           languages[cur_language][lighttypes[i].name]);
