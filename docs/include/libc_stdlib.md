@@ -14,7 +14,11 @@ Source: `include/libc_stdlib.h`
 struct vfscanfFILE
 ```
 
-No docblock yet.
+Leading fields of a newlib FILE, the only part of the stream that the input formatter reads directly.
+
+Behavior:
+
+- __svfscanf takes the stream through this view and passes it on to __srefill, ungetc and fread. The stream is owned by the C library and the fields MUST stay at the FILE offsets.
 
 ## Functions
 

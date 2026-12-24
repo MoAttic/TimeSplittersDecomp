@@ -48,52 +48,52 @@ Page: [anim_layout](../include/anim_layout.md)
 
 Page: [bg_layout](../include/bg_layout.md)
 
-- [bg_layout struct BgLoadOb](../include/bg_layout.md#struct-bgloadob): No docblock yet.
-- [bg_layout struct BgGlassList](../include/bg_layout.md#struct-bgglasslist): No docblock yet.
-- [bg_layout struct BgTileVolume](../include/bg_layout.md#struct-bgtilevolume): No docblock yet.
-- [bg_layout struct BgVolume](../include/bg_layout.md#struct-bgvolume): No docblock yet.
-- [bg_layout struct BgRoomOb](../include/bg_layout.md#struct-bgroomob): No docblock yet.
-- [bg_layout struct BgRoomProp](../include/bg_layout.md#struct-bgroomprop): No docblock yet.
-- [bg_layout struct BgRoomGlassState](../include/bg_layout.md#struct-bgroomglassstate): No docblock yet.
-- [bg_layout struct RoomPlayer](../include/bg_layout.md#struct-roomplayer): No docblock yet.
-- [bg_layout struct BgPortalBounds](../include/bg_layout.md#struct-bgportalbounds): No docblock yet.
-- [bg_layout struct BgPortalClip](../include/bg_layout.md#struct-bgportalclip): No docblock yet.
-- [bg_layout struct BgPortalBackFaceState](../include/bg_layout.md#struct-bgportalbackfacestate): No docblock yet.
-- [bg_layout struct BgPortalPlayer](../include/bg_layout.md#struct-bgportalplayer): No docblock yet.
-- [bg_layout struct GlassTexture](../include/bg_layout.md#struct-glasstexture): No docblock yet.
-- [bg_layout struct BgSmashVertex](../include/bg_layout.md#struct-bgsmashvertex): No docblock yet.
-- [bg_layout struct BgSmashPane](../include/bg_layout.md#struct-bgsmashpane): No docblock yet.
-- [bg_layout struct BgSwipeProp](../include/bg_layout.md#struct-bgswipeprop): No docblock yet.
-- [bg_layout struct BgMoveDamage](../include/bg_layout.md#struct-bgmovedamage): No docblock yet.
-- [bg_layout struct BgMoveChr](../include/bg_layout.md#struct-bgmovechr): No docblock yet.
-- [bg_layout struct BgMoveProp](../include/bg_layout.md#struct-bgmoveprop): No docblock yet.
-- [bg_layout struct BgMoveChrInfo](../include/bg_layout.md#struct-bgmovechrinfo): No docblock yet.
-- [bg_layout struct GlassPaneD](../include/bg_layout.md#struct-glasspaned): No docblock yet.
-- [bg_layout struct BgGameParms](../include/bg_layout.md#struct-bggameparms): No docblock yet.
-- [bg_layout struct BgGlass](../include/bg_layout.md#struct-bgglass): No docblock yet.
-- [bg_layout struct BgRoom](../include/bg_layout.md#struct-bgroom): No docblock yet.
-- [bg_layout struct BgFloorList](../include/bg_layout.md#struct-bgfloorlist): No docblock yet.
-- [bg_layout struct BgWall](../include/bg_layout.md#struct-bgwall): No docblock yet.
-- [bg_layout struct BgPortal](../include/bg_layout.md#struct-bgportal): No docblock yet.
-- [bg_layout struct BgTilePortal](../include/bg_layout.md#struct-bgtileportal): No docblock yet.
-- [bg_layout struct BgTransformTile](../include/bg_layout.md#struct-bgtransformtile): No docblock yet.
-- [bg_layout struct RoomData](../include/bg_layout.md#struct-roomdata): No docblock yet.
-- [bg_layout struct BgTile](../include/bg_layout.md#struct-bgtile): No docblock yet.
-- [bg_layout struct BgRoomProps](../include/bg_layout.md#struct-bgroomprops): No docblock yet.
-- [bg_layout struct BgRoomBB](../include/bg_layout.md#struct-bgroombb): No docblock yet.
-- [bg_layout struct BgRoomTransform](../include/bg_layout.md#struct-bgroomtransform): No docblock yet.
-- [bg_layout struct BgChunk](../include/bg_layout.md#struct-bgchunk): No docblock yet.
-- [bg_layout struct BgInitialLight](../include/bg_layout.md#struct-bginitiallight): No docblock yet.
-- [bg_layout struct BgPoint](../include/bg_layout.md#struct-bgpoint): No docblock yet.
-- [bg_layout struct BgTextureRef](../include/bg_layout.md#struct-bgtextureref): No docblock yet.
-- [bg_layout struct BgClipVertex](../include/bg_layout.md#struct-bgclipvertex): No docblock yet.
-- [bg_layout struct BgClipPolygon](../include/bg_layout.md#struct-bgclippolygon): No docblock yet.
-- [bg_layout struct GlassVertex](../include/bg_layout.md#struct-glassvertex): No docblock yet.
-- [bg_layout struct GlassPanel](../include/bg_layout.md#struct-glasspanel): No docblock yet.
-- [bg_layout struct GlassTag](../include/bg_layout.md#struct-glasstag): No docblock yet.
-- [bg_layout struct GlassTextureBuffer](../include/bg_layout.md#struct-glasstexturebuffer): No docblock yet.
-- [bg_layout struct BgLineVector](../include/bg_layout.md#struct-bglinevector): No docblock yet.
-- [bg_layout struct BgGlassHit](../include/bg_layout.md#struct-bgglasshit): No docblock yet.
+- [bg_layout struct BgLoadOb](../include/bg_layout.md#struct-bgloadob): Head of a room geometry object inside a level or tile file, as the background loader patches it.
+- [bg_layout struct BgGlassList](../include/bg_layout.md#struct-bgglasslist): View of one glass pane as a counted list of 40-byte vertices, used to transform a tile's glass into level space.
+- [bg_layout struct BgTileVolume](../include/bg_layout.md#struct-bgtilevolume): Trigger volume record of a map maker tile, seen only for its id and room.
+- [bg_layout struct BgVolume](../include/bg_layout.md#struct-bgvolume): A placed trigger volume of a level, with a position, a direction and a heading. Bug: bgTileLoadLevel adds each tile's volume count to bgNumVolumes but never builds levelvolumes, which bgReset left null. On a map maker level whose tiles carry volumes, bgGetVolume reads through a null array.
+- [bg_layout struct BgRoomOb](../include/bg_layout.md#struct-bgroomob): View of a room prop's object instance that exposes its layer mask.
+- [bg_layout struct BgRoomProp](../include/bg_layout.md#struct-bgroomprop): View of the prop that stands for one room, used while creating the room props.
+- [bg_layout struct BgRoomGlassState](../include/bg_layout.md#struct-bgroomglassstate): View of a glass pane as its damage value and its four crack decals. Bug: bgRestart visits room indices 0 to bgNumRooms - 1 although rooms are numbered from 1, so the panes of the last room are not reset.
+- [bg_layout struct RoomPlayer](../include/bg_layout.md#struct-roomplayer): View of a player record that exposes the list of rooms that player can currently see.
+- [bg_layout struct BgPortalBounds](../include/bg_layout.md#struct-bgportalbounds): Axis-aligned bounding box part of one portal's 48-byte record in portaldata.
+- [bg_layout struct BgPortalClip](../include/bg_layout.md#struct-bgportalclip): Per-frame screen rectangle and visibility state part of one portal's record in portaldata.
+- [bg_layout struct BgPortalBackFaceState](../include/bg_layout.md#struct-bgportalbackfacestate): View of a portal record in portaldata used by the back face walk.
+- [bg_layout struct BgPortalPlayer](../include/bg_layout.md#struct-bgportalplayer): View of the current player record with the camera room and matrices that the portal walk needs.
+- [bg_layout struct GlassTexture](../include/bg_layout.md#struct-glasstexture): View of a loaded texture record that exposes the DMA packet which selects the texture.
+- [bg_layout struct BgSmashVertex](../include/bg_layout.md#struct-bgsmashvertex): One 40-byte corner of a glass pane, seen for its position only.
+- [bg_layout struct BgSmashPane](../include/bg_layout.md#struct-bgsmashpane): A breakable four-cornered glass pane as the collision and breaking code sees it.
+- [bg_layout struct BgSwipeProp](../include/bg_layout.md#struct-bgswipeprop): View of the prop making a melee swing, with the fields the glass swipe test uses.
+- [bg_layout struct BgMoveDamage](../include/bg_layout.md#struct-bgmovedamage): View of a character model's per-part damage data used to pick a part hit by glass.
+- [bg_layout struct BgMoveChr](../include/bg_layout.md#struct-bgmovechr): View of a character's object instance with its part count and damage data.
+- [bg_layout struct BgMoveProp](../include/bg_layout.md#struct-bgmoveprop): View of a character's prop used to reach its object instance.
+- [bg_layout struct BgMoveChrInfo](../include/bg_layout.md#struct-bgmovechrinfo): View of one 4624-byte character record that exposes the character's prop.
+- [bg_layout struct GlassPaneD](../include/bg_layout.md#struct-glasspaned): View of a glass pane as its crack decal slots.
+- [bg_layout struct BgGameParms](../include/bg_layout.md#struct-bggameparms): View of the current game settings with the two values that control whether broken glass comes back.
+- [bg_layout struct BgGlass](../include/bg_layout.md#struct-bgglass): Common head of a glass pane record: damage value and texture index.
+- [bg_layout struct BgRoom](../include/bg_layout.md#struct-bgroom): One room of a level: its geometry object, portal list, collision floors and walls, glass panes and bounds.
+- [bg_layout struct BgFloorList](../include/bg_layout.md#struct-bgfloorlist): One collision floor polygon of a room.
+- [bg_layout struct BgWall](../include/bg_layout.md#struct-bgwall): One vertical collision wall between two end points with its own top heights.
+- [bg_layout struct BgPortal](../include/bg_layout.md#struct-bgportal): A convex polygon opening that joins two rooms for visibility and movement. Hazard: bgPortalDisableFromRooms and bgPortalEnableFromRooms pass the -1 of a failed lookup on as an index, writing through levelportals[-1]. Callers MUST name rooms that share a portal.
+- [bg_layout struct BgTilePortal](../include/bg_layout.md#struct-bgtileportal): The room pair at the start of a portal, as tile room renumbering sees it.
+- [bg_layout struct BgTransformTile](../include/bg_layout.md#struct-bgtransformtile): Placement of one map maker tile: which tile, where, how rotated, which doors are sealed and how it is lit.
+- [bg_layout struct RoomData](../include/bg_layout.md#struct-roomdata): Per-player visibility of one room: portal depth and the screen rectangle it is visible through.
+- [bg_layout struct BgTile](../include/bg_layout.md#struct-bgtile): Working record of one loaded map maker tile before it is merged into the level tables.
+- [bg_layout struct BgRoomProps](../include/bg_layout.md#struct-bgroomprops): The room prop table: a slot 0 header followed by one prop pointer per room.
+- [bg_layout struct BgRoomBB](../include/bg_layout.md#struct-bgroombb): Bounding boxes of one room's floor polygons and of its walls. Bug: bgFloorBBIntersection compares bbmax y with the query maximum y instead of the query minimum, so it rejects rooms whose floors lie below the top of the box.
+- [bg_layout struct BgRoomTransform](../include/bg_layout.md#struct-bgroomtransform): View of a tile placement with just the translation and quarter-turn needed to move a room box.
+- [bg_layout struct BgChunk](../include/bg_layout.md#struct-bgchunk): Header of one tagged chunk in a saved map maker map.
+- [bg_layout struct BgInitialLight](../include/bg_layout.md#struct-bginitiallight): Starting light animation of one room on a map maker level.
+- [bg_layout struct BgPoint](../include/bg_layout.md#struct-bgpoint): A three-component point used while comparing two tile border portals.
+- [bg_layout struct BgTextureRef](../include/bg_layout.md#struct-bgtextureref): One entry of a level texture list: a texture number that becomes a cache slot, plus load options.
+- [bg_layout struct BgClipVertex](../include/bg_layout.md#struct-bgclipvertex): A portal vertex in clip space with its outcode against the current room rectangle.
+- [bg_layout struct BgClipPolygon](../include/bg_layout.md#struct-bgclippolygon): A polygon being clipped, as an ordered list of vertex pointers. Hazard: There is room for 20 pointers including the repeated one and clipping does not check it.
+- [bg_layout struct GlassVertex](../include/bg_layout.md#struct-glassvertex): One drawable corner of a glass pane: position, texture coordinates and colour.
+- [bg_layout struct GlassPanel](../include/bg_layout.md#struct-glasspanel): A glass pane as the renderer sees it: damage value, texture, material and four vertices.
+- [bg_layout struct GlassTag](../include/bg_layout.md#struct-glasstag): A source chain DMA tag written into the draw list.
+- [bg_layout struct GlassTextureBuffer](../include/bg_layout.md#struct-glasstexturebuffer): View of the current texture cache that exposes its texture records.
+- [bg_layout struct BgLineVector](../include/bg_layout.md#struct-bglinevector): A three-float vector used as the surface normal during a room line test.
+- [bg_layout struct BgGlassHit](../include/bg_layout.md#struct-bgglasshit): One glass pane crossed by the last line test.
 
 ## include/blastring_layout.h
 
@@ -107,24 +107,24 @@ Page: [blastring_layout](../include/blastring_layout.md)
 
 Page: [boss_layout](../include/boss_layout.md)
 
-- [boss_layout struct DmaChan](../include/boss_layout.md#struct-dmachan): No docblock yet.
-- [boss_layout struct BossProp](../include/boss_layout.md#struct-bossprop): No docblock yet.
-- [boss_layout struct BossPlayer](../include/boss_layout.md#struct-bossplayer): No docblock yet.
-- [boss_layout struct BossTag](../include/boss_layout.md#struct-bosstag): No docblock yet.
-- [boss_layout struct BossDbInfo](../include/boss_layout.md#struct-bossdbinfo): No docblock yet.
-- [boss_layout struct BossParms](../include/boss_layout.md#struct-bossparms): No docblock yet.
+- [boss_layout struct DmaChan](../include/boss_layout.md#struct-dmachan): View of an EE DMA channel register block that exposes the register at offset 0x80.
+- [boss_layout struct BossProp](../include/boss_layout.md#struct-bossprop): View of a player's prop with just its flag word, for per-viewport visibility.
+- [boss_layout struct BossPlayer](../include/boss_layout.md#struct-bossplayer): View of a player record with the viewport, body prop and matrix the frame loop needs.
+- [boss_layout struct BossTag](../include/boss_layout.md#struct-bosstag): A source chain DMA tag as the frame loop writes it into the display list.
+- [boss_layout struct BossDbInfo](../include/boss_layout.md#struct-bossdbinfo): Hand-over state of one of the two display list buffers between the CPU and GS threads.
+- [boss_layout struct BossParms](../include/boss_layout.md#struct-bossparms): Settings of the next game as built from the command line at boot.
 
 ## include/bullet_layout.h
 
 Page: [bullet_layout](../include/bullet_layout.md)
 
-- [bullet_layout struct BulletOb](../include/bullet_layout.md#struct-bulletob): No docblock yet.
-- [bullet_layout struct BulletPart](../include/bullet_layout.md#struct-bulletpart): No docblock yet.
-- [bullet_layout struct BulletRoomProp](../include/bullet_layout.md#struct-bulletroomprop): No docblock yet.
-- [bullet_layout struct BulletOwnerProp](../include/bullet_layout.md#struct-bulletownerprop): No docblock yet.
-- [bullet_layout struct Bullet](../include/bullet_layout.md#struct-bullet): No docblock yet.
-- [bullet_layout struct BulletPlayer](../include/bullet_layout.md#struct-bulletplayer): No docblock yet.
-- [bullet_layout struct BulletChr](../include/bullet_layout.md#struct-bulletchr): No docblock yet.
+- [bullet_layout struct BulletOb](../include/bullet_layout.md#struct-bulletob): View of a prop owned by a bullet, with the motion fields the mine code drives.
+- [bullet_layout struct BulletPart](../include/bullet_layout.md#struct-bulletpart): View of one 80-byte model part record that exposes its point list.
+- [bullet_layout struct BulletRoomProp](../include/bullet_layout.md#struct-bulletroomprop): View of a room prop with its object instance, for testing shots against room geometry.
+- [bullet_layout struct BulletOwnerProp](../include/bullet_layout.md#struct-bulletownerprop): View of the prop that fired a bullet, with what the first trace needs to find the muzzle side.
+- [bullet_layout struct Bullet](../include/bullet_layout.md#struct-bullet): One slot of the fixed pool of shots, grenades, rockets and mines.
+- [bullet_layout struct BulletPlayer](../include/bullet_layout.md#struct-bulletplayer): View of an 1820-byte player record that exposes the player's prop for blame.
+- [bullet_layout struct BulletChr](../include/bullet_layout.md#struct-bulletchr): View of a 4624-byte character record with its prop and the bullets attached to it.
 
 ## include/cam_layout.h
 
@@ -312,11 +312,11 @@ Page: [dtoa_layout](../include/dtoa_layout.md)
 
 Page: [em_layout](../include/em_layout.md)
 
-- [em_layout struct EmTex](../include/em_layout.md#struct-emtex): No docblock yet.
-- [em_layout struct TexSize](../include/em_layout.md#struct-texsize): No docblock yet.
-- [em_layout struct TexPage](../include/em_layout.md#struct-texpage): No docblock yet.
-- [em_layout struct TexCache](../include/em_layout.md#struct-texcache): No docblock yet.
-- [em_layout struct EmImage](../include/em_layout.md#struct-emimage): No docblock yet.
+- [em_layout struct EmTex](../include/em_layout.md#struct-emtex): View of a texture record that exposes its format flags byte.
+- [em_layout struct TexSize](../include/em_layout.md#struct-texsize): How textures of one size are packed into GS memory pages.
+- [em_layout struct TexPage](../include/em_layout.md#struct-texpage): Allocation state of one GS memory page inside a texture cache.
+- [em_layout struct TexCache](../include/em_layout.md#struct-texcache): One texture cache: a range of GS pages with the records and draw packets of the textures loaded into it. Hazard: Slot allocation does not check that nextid stays at 0 or above.
+- [em_layout struct EmImage](../include/em_layout.md#struct-emimage): Record of one loaded texture: its size, where it sits in GS memory and the packet that selects it.
 
 ## include/enemy_layout.h
 
@@ -698,7 +698,7 @@ Page: [joy_layout](../include/joy_layout.md)
 
 Page: [libc_stdlib](../include/libc_stdlib.md)
 
-- [libc_stdlib struct vfscanfFILE](../include/libc_stdlib.md#struct-vfscanffile): No docblock yet.
+- [libc_stdlib struct vfscanfFILE](../include/libc_stdlib.md#struct-vfscanffile): Leading fields of a newlib FILE, the only part of the stream that the input formatter reads directly.
 
 ## include/libdma_layout.h
 
@@ -747,30 +747,30 @@ Page: [lv_layout](../include/lv_layout.md)
 
 Page: [lvsetup_layout](../include/lvsetup_layout.md)
 
-- [lvsetup_layout struct LvTsParms](../include/lvsetup_layout.md#struct-lvtsparms): No docblock yet.
-- [lvsetup_layout struct LvTileSetSetup](../include/lvsetup_layout.md#struct-lvtilesetsetup): No docblock yet.
-- [lvsetup_layout struct TilePads](../include/lvsetup_layout.md#struct-tilepads): No docblock yet.
-- [lvsetup_layout struct LvGun](../include/lvsetup_layout.md#struct-lvgun): No docblock yet.
-- [lvsetup_layout struct LastStandSpawn](../include/lvsetup_layout.md#struct-laststandspawn): No docblock yet.
-- [lvsetup_layout struct LastStandLevel](../include/lvsetup_layout.md#struct-laststandlevel): No docblock yet.
-- [lvsetup_layout struct LastStandCharacter](../include/lvsetup_layout.md#struct-laststandcharacter): No docblock yet.
-- [lvsetup_layout struct SpawnPad](../include/lvsetup_layout.md#struct-spawnpad): No docblock yet.
-- [lvsetup_layout struct SpawnLevel](../include/lvsetup_layout.md#struct-spawnlevel): No docblock yet.
-- [lvsetup_layout struct LvsetupPlayer](../include/lvsetup_layout.md#struct-lvsetupplayer): No docblock yet.
-- [lvsetup_layout struct LvsetupLvSetupProp](../include/lvsetup_layout.md#struct-lvsetuplvsetupprop): No docblock yet.
-- [lvsetup_layout struct LvSetupExtref](../include/lvsetup_layout.md#struct-lvsetupextref): No docblock yet.
-- [lvsetup_layout struct LvsetupLvSetup](../include/lvsetup_layout.md#struct-lvsetuplvsetup): No docblock yet.
-- [lvsetup_layout struct LvEffect](../include/lvsetup_layout.md#struct-lveffect): No docblock yet.
-- [lvsetup_layout struct LvPreA](../include/lvsetup_layout.md#struct-lvprea): No docblock yet.
-- [lvsetup_layout struct LvPreB](../include/lvsetup_layout.md#struct-lvpreb): No docblock yet.
-- [lvsetup_layout struct LvPreC](../include/lvsetup_layout.md#struct-lvprec): No docblock yet.
-- [lvsetup_layout struct LvPreD](../include/lvsetup_layout.md#struct-lvpred): No docblock yet.
-- [lvsetup_layout struct LvPreE](../include/lvsetup_layout.md#struct-lvpree): No docblock yet.
-- [lvsetup_layout struct LvPreSetup](../include/lvsetup_layout.md#struct-lvpresetup): No docblock yet.
-- [lvsetup_layout struct LvPreParms](../include/lvsetup_layout.md#struct-lvpreparms): No docblock yet.
-- [lvsetup_layout struct LvItemDef](../include/lvsetup_layout.md#struct-lvitemdef): No docblock yet.
-- [lvsetup_layout struct LvGunCombo](../include/lvsetup_layout.md#struct-lvguncombo): No docblock yet.
-- [lvsetup_layout struct LvPad](../include/lvsetup_layout.md#struct-lvpad): No docblock yet.
+- [lvsetup_layout struct LvTsParms](../include/lvsetup_layout.md#struct-lvtsparms): View of the game settings with the active team flags, used when preloading a tile set level.
+- [lvsetup_layout struct LvTileSetSetup](../include/lvsetup_layout.md#struct-lvtilesetsetup): The level setup block as it is built at run time for a map maker level.
+- [lvsetup_layout struct TilePads](../include/lvsetup_layout.md#struct-tilepads): Header of a map maker tile's pad file, with its pad records following. Hazard: lvCreateTileSetSetup ends the program with exit(-1) when an item names a pad that the file does not have.
+- [lvsetup_layout struct LvGun](../include/lvsetup_layout.md#struct-lvgun): View of a 400-byte gun definition with the pickup props and ammunition of the gun.
+- [lvsetup_layout struct LastStandSpawn](../include/lvsetup_layout.md#struct-laststandspawn): One 24-byte character entry of a level setup, used as a Last Stand wave spawn.
+- [lvsetup_layout struct LastStandLevel](../include/lvsetup_layout.md#struct-laststandlevel): View of a level setup with its character entry list.
+- [lvsetup_layout struct LastStandCharacter](../include/lvsetup_layout.md#struct-laststandcharacter): View of a 4624-byte character record with the pad it occupies.
+- [lvsetup_layout struct SpawnPad](../include/lvsetup_layout.md#struct-spawnpad): One spawn point of a level setup: when it exists and who may use it.
+- [lvsetup_layout struct SpawnLevel](../include/lvsetup_layout.md#struct-spawnlevel): View of a level setup with its spawn point list.
+- [lvsetup_layout struct LvsetupPlayer](../include/lvsetup_layout.md#struct-lvsetupplayer): View of an 1820-byte player record with the position and view direction used to hide spawns.
+- [lvsetup_layout struct LvsetupLvSetupProp](../include/lvsetup_layout.md#struct-lvsetuplvsetupprop): A placed object of a level setup as pad resolution and prop creation see it.
+- [lvsetup_layout struct LvSetupExtref](../include/lvsetup_layout.md#struct-lvsetupextref): A 16-byte setup entry that refers to a pad, used for spawn points.
+- [lvsetup_layout struct LvsetupLvSetup](../include/lvsetup_layout.md#struct-lvsetuplvsetup): View of a level setup with the two arrays whose pad numbers need resolving.
+- [lvsetup_layout struct LvEffect](../include/lvsetup_layout.md#struct-lveffect): One special effect placed by a level setup.
+- [lvsetup_layout struct LvPreA](../include/lvsetup_layout.md#struct-lvprea): One simple object of a level setup, gated by create flags.
+- [lvsetup_layout struct LvPreB](../include/lvsetup_layout.md#struct-lvpreb): One pickup of a level setup: what it is, where it goes and how it lies.
+- [lvsetup_layout struct LvPreC](../include/lvsetup_layout.md#struct-lvprec): One door of a level setup, placed inside a background volume.
+- [lvsetup_layout struct LvPreD](../include/lvsetup_layout.md#struct-lvpred): One vehicle of a level setup with the arguments of its constructor.
+- [lvsetup_layout struct LvPreE](../include/lvsetup_layout.md#struct-lvpree): One remote controlled prop of a level setup, such as a turret, with its aiming limits.
+- [lvsetup_layout struct LvPreSetup](../include/lvsetup_layout.md#struct-lvpresetup): The 112-byte level setup table: the object arrays of a level and its effects.
+- [lvsetup_layout struct LvPreParms](../include/lvsetup_layout.md#struct-lvpreparms): View of the game settings with the active team flags, used for team base placeholders.
+- [lvsetup_layout struct LvItemDef](../include/lvsetup_layout.md#struct-lvitemdef): Definition of one placeable map maker item, as level setup sees it.
+- [lvsetup_layout struct LvGunCombo](../include/lvsetup_layout.md#struct-lvguncombo): One weapon set choice: the gun it gives and the gun paired with it.
+- [lvsetup_layout struct LvPad](../include/lvsetup_layout.md#struct-lvpad): A level pad as spawn selection sees it: its reference, flags and position.
 
 ## include/makebuf_layout.h
 
@@ -871,9 +871,9 @@ Page: [mm_draw_layout](../include/mm_draw_layout.md)
 
 Page: [mm_files](../include/mm_files.md)
 
-- [mm_files struct MapDirEntry](../include/mm_files.md#struct-mapdirentry): No docblock yet.
-- [mm_files struct MapDir](../include/mm_files.md#struct-mapdir): No docblock yet.
-- [mm_files struct FileItem](../include/mm_files.md#struct-fileitem): No docblock yet.
+- [mm_files struct MapDirEntry](../include/mm_files.md#struct-mapdirentry): One saved map in the memory card map directory: its name, save time and data block.
+- [mm_files struct MapDir](../include/mm_files.md#struct-mapdir): Directory at the start of the map save file on the memory card.
+- [mm_files struct FileItem](../include/mm_files.md#struct-fileitem): One row of the map editor's load and save page, in menu item form.
 
 ## include/mm_main_layout.h
 
@@ -895,31 +895,31 @@ Page: [mm_main_layout](../include/mm_main_layout.md)
 
 Page: [mm_menus_layout](../include/mm_menus_layout.md)
 
-- [mm_menus_layout struct ZoomBox](../include/mm_menus_layout.md#struct-zoombox): No docblock yet.
-- [mm_menus_layout struct EditorMenuEntry](../include/mm_menus_layout.md#struct-editormenuentry): No docblock yet.
-- [mm_menus_layout struct EditorPage](../include/mm_menus_layout.md#struct-editorpage): No docblock yet.
-- [mm_menus_layout struct EditorFrontCtl](../include/mm_menus_layout.md#struct-editorfrontctl): No docblock yet.
-- [mm_menus_layout struct EditorWinGeom](../include/mm_menus_layout.md#struct-editorwingeom): No docblock yet.
-- [mm_menus_layout struct MmTextBox](../include/mm_menus_layout.md#struct-mmtextbox): No docblock yet.
-- [mm_menus_layout struct TextBox](../include/mm_menus_layout.md#struct-textbox): No docblock yet.
-- [mm_menus_layout struct MenuChoice](../include/mm_menus_layout.md#struct-menuchoice): No docblock yet.
-- [mm_menus_layout struct MenuValue](../include/mm_menus_layout.md#struct-menuvalue): No docblock yet.
-- [mm_menus_layout struct FrontBox](../include/mm_menus_layout.md#struct-frontbox): No docblock yet.
-- [mm_menus_layout struct MenuBox](../include/mm_menus_layout.md#struct-menubox): No docblock yet.
-- [mm_menus_layout struct GvVal](../include/mm_menus_layout.md#struct-gvval): No docblock yet.
-- [mm_menus_layout struct IBx](../include/mm_menus_layout.md#struct-ibx): No docblock yet.
-- [mm_menus_layout struct IIt](../include/mm_menus_layout.md#struct-iit): No docblock yet.
-- [mm_menus_layout struct IPt](../include/mm_menus_layout.md#struct-ipt): No docblock yet.
-- [mm_menus_layout struct EditorMenuBlock](../include/mm_menus_layout.md#struct-editormenublock): No docblock yet.
-- [mm_menus_layout struct MenuLayout](../include/mm_menus_layout.md#struct-menulayout): No docblock yet.
-- [mm_menus_layout struct MmStr12](../include/mm_menus_layout.md#struct-mmstr12): No docblock yet.
-- [mm_menus_layout struct MapFileMenu](../include/mm_menus_layout.md#struct-mapfilemenu): No docblock yet.
-- [mm_menus_layout struct FileBox](../include/mm_menus_layout.md#struct-filebox): No docblock yet.
-- [mm_menus_layout struct PadObject](../include/mm_menus_layout.md#struct-padobject): No docblock yet.
-- [mm_menus_layout struct PadItem](../include/mm_menus_layout.md#struct-paditem): No docblock yet.
-- [mm_menus_layout struct EditorPadSlot](../include/mm_menus_layout.md#struct-editorpadslot): No docblock yet.
-- [mm_menus_layout struct ItemDef](../include/mm_menus_layout.md#struct-itemdef): No docblock yet.
-- [mm_menus_layout struct MapResetParms](../include/mm_menus_layout.md#struct-mapresetparms): No docblock yet.
+- [mm_menus_layout struct ZoomBox](../include/mm_menus_layout.md#struct-zoombox): View of one animated zoom box of the front end, giving the current frame rectangle and the frames left in its opening animation.
+- [mm_menus_layout struct EditorMenuEntry](../include/mm_menus_layout.md#struct-editormenuentry): One item of a static map editor menu: its label and position, focus id, behaviour flags, linked data and the focus targets for the four directions.
+- [mm_menus_layout struct EditorPage](../include/mm_menus_layout.md#struct-editorpage): View of one open front end page slot as the map editor menu callbacks see it: definition, focused item and the boxes built this frame.
+- [mm_menus_layout struct EditorFrontCtl](../include/mm_menus_layout.md#struct-editorfrontctl): View of the current player's front end state (FrontDef) used by the map editor menus: page stack, input flags and the overlay draw callback.
+- [mm_menus_layout struct EditorWinGeom](../include/mm_menus_layout.md#struct-editorwingeom): View of the global screen window giving the origin and centre used to place editor menu graphics.
+- [mm_menus_layout struct MmTextBox](../include/mm_menus_layout.md#struct-mmtextbox): View of the current on-screen keyboard state giving its result flags and title.
+- [mm_menus_layout struct TextBox](../include/mm_menus_layout.md#struct-textbox): View of a front end box as built for a menu item, read by the item draw functions.
+- [mm_menus_layout struct MenuChoice](../include/mm_menus_layout.md#struct-menuchoice): One named value of a menu variable: the value and the text shown for it.
+- [mm_menus_layout struct MenuValue](../include/mm_menus_layout.md#struct-menuvalue): A menu variable as the item renderer sees it: current value, range, names and fixed layout of the value text and its arrows.
+- [mm_menus_layout struct FrontBox](../include/mm_menus_layout.md#struct-frontbox): The rectangle of a front end box, as returned by frontGetBox to the editor draw functions.
+- [mm_menus_layout struct MenuBox](../include/mm_menus_layout.md#struct-menubox): View of the header of a scrolling menu list as menutick uses it to keep the focused item in view.
+- [mm_menus_layout struct GvVal](../include/mm_menus_layout.md#struct-gvval): The leading words of an adjustable menu variable: current value, range and behaviour bits.
+- [mm_menus_layout struct IBx](../include/mm_menus_layout.md#struct-ibx): A front end box as the editor writes it: rectangle, focus id, draw callback and the item and label it shows.
+- [mm_menus_layout struct IIt](../include/mm_menus_layout.md#struct-iit): A menu item definition as the box builder reads it: label, position offsets, id, flags and linked data.
+- [mm_menus_layout struct IPt](../include/mm_menus_layout.md#struct-ipt): A pen position in pixels used while stacking menu item boxes.
+- [mm_menus_layout struct EditorMenuBlock](../include/mm_menus_layout.md#struct-editormenublock): Header of a scrolling list inside a menu, followed by its item definitions.
+- [mm_menus_layout struct MenuLayout](../include/mm_menus_layout.md#struct-menulayout): Header of a static map editor menu: item count and origin, followed by the item definitions.
+- [mm_menus_layout struct MmStr12](../include/mm_menus_layout.md#struct-mmstr12): A 12 byte block used to copy the default map name by structure assignment.
+- [mm_menus_layout struct MapFileMenu](../include/mm_menus_layout.md#struct-mapfilemenu): Header of the load and save file list menu, giving its item count and screen origin.
+- [mm_menus_layout struct FileBox](../include/mm_menus_layout.md#struct-filebox): View of a front end box used to place file list highlights and time stamps.
+- [mm_menus_layout struct PadObject](../include/mm_menus_layout.md#struct-padobject): View of a placed map object that exposes only its item list and list link.
+- [mm_menus_layout struct PadItem](../include/mm_menus_layout.md#struct-paditem): View of one item placed on a tile pad: which pad it is on and its item type.
+- [mm_menus_layout struct EditorPadSlot](../include/mm_menus_layout.md#struct-editorpadslot): View of the tile pad the player is aiming at, giving access to its pad record. Hazard: aimpadinfo is null when nothing is aimed at; padactPageTick checks it on the load path but dereferences it on the set and remove paths without a check.
+- [mm_menus_layout struct ItemDef](../include/mm_menus_layout.md#struct-itemdef): Static description of one placeable pad item type: name, limit group, map colour and prop. Bug: padactPageTick starts the previous type at -1 and subtracts it from the group counts when it is non zero, so placing on an empty pad reads itemdefs[-1] and decrements counts outside its 10 entries, while replacing item type 0 is not subtracted.
+- [mm_menus_layout struct MapResetParms](../include/mm_menus_layout.md#struct-mapresetparms): Game parameter block used to leave the map editor through a deferred game reset.
 
 ## include/mm_objs_layout.h
 
@@ -950,15 +950,15 @@ Page: [mm_types](../include/mm_types.md)
 
 Page: [mmfile_layout](../include/mmfile_layout.md)
 
-- [mmfile_layout struct BuiltinMap](../include/mmfile_layout.md#struct-builtinmap): No docblock yet.
-- [mmfile_layout struct FileDirSlot](../include/mmfile_layout.md#struct-filedirslot): No docblock yet.
-- [mmfile_layout struct FileDirTable](../include/mmfile_layout.md#struct-filedirtable): No docblock yet.
-- [mmfile_layout struct FileMagicHeader](../include/mmfile_layout.md#struct-filemagicheader): No docblock yet.
-- [mmfile_layout struct MapFile](../include/mmfile_layout.md#struct-mapfile): No docblock yet.
-- [mmfile_layout struct FileMagicChunk](../include/mmfile_layout.md#struct-filemagicchunk): No docblock yet.
-- [mmfile_layout struct MapFileObject](../include/mmfile_layout.md#struct-mapfileobject): No docblock yet.
-- [mmfile_layout struct MapFileItem](../include/mmfile_layout.md#struct-mapfileitem): No docblock yet.
-- [mmfile_layout struct FilePreloadReq](../include/mmfile_layout.md#struct-filepreloadreq): No docblock yet.
+- [mmfile_layout struct BuiltinMap](../include/mmfile_layout.md#struct-builtinmap): One sample map shipped with the game: its display name and file.
+- [mmfile_layout struct FileDirSlot](../include/mmfile_layout.md#struct-filedirslot): The map directory entry under the field names mmfile.c uses; the record is MapDirEntry.
+- [mmfile_layout struct FileDirTable](../include/mmfile_layout.md#struct-filedirtable): The map directory as mmfile.c manipulates it; the same memory as MapDir. Hazard: mmfileGetFreeBlock uses each entry's block as an index into a 100 byte array without checking it.
+- [mmfile_layout struct FileMagicHeader](../include/mmfile_layout.md#struct-filemagicheader): The eight bytes that open a saved map image.
+- [mmfile_layout struct MapFile](../include/mmfile_layout.md#struct-mapfile): A whole saved map image of 8192 bytes, used to bound the walk over its chunks.
+- [mmfile_layout struct FileMagicChunk](../include/mmfile_layout.md#struct-filemagicchunk): Header of one tagged chunk in a saved map image. Hazard: size comes from the file and is added to the read pointer without a range check other than the loop condition.
+- [mmfile_layout struct MapFileObject](../include/mmfile_layout.md#struct-mapfileobject): A 36-byte saved tile record, read only for its item count.
+- [mmfile_layout struct MapFileItem](../include/mmfile_layout.md#struct-mapfileitem): A four-byte saved item record that follows its tile.
+- [mmfile_layout struct FilePreloadReq](../include/mmfile_layout.md#struct-filepreloadreq): View of a preload entry used to copy a built in map. Hazard: The copy length is not checked against the 8188 bytes of the map buffer that were cleared for it.
 
 ## include/move_layout.h
 
@@ -975,14 +975,14 @@ Page: [move_layout](../include/move_layout.md)
 
 Page: [mprec](../include/mprec.md)
 
-- [mprec struct bigint](../include/mprec.md#struct-bigint): No docblock yet.
+- [mprec struct bigint](../include/mprec.md#struct-bigint): An unsigned multiple precision integer with a separate sign, used for exact decimal and binary floating point conversion. Hazard: _Balloc may return null, and growing a number can replace its block, so callers MUST use the pointer returned by the mprec routine.
 
 ## include/mprec_layout.h
 
 Page: [mprec_layout](../include/mprec_layout.md)
 
-- [mprec_layout struct MprecBigint](../include/mprec_layout.md#struct-mprecbigint): No docblock yet.
-- [mprec_layout struct MprecReent](../include/mprec_layout.md#struct-mprecreent): No docblock yet.
+- [mprec_layout struct MprecBigint](../include/mprec_layout.md#struct-mprecbigint): The variable length big number block that mprec.c allocates, computes with and recycles. Hazard: _multadd replaces the block when it outgrows maxwds and does not check the new allocation for null; its argument MUST NOT be used after the call.
+- [mprec_layout struct MprecReent](../include/mprec_layout.md#struct-mprecreent): View of the C library reentrancy structure exposing the two caches of the big number routines. Hazard: The free list array has 16 entries and _Balloc and _Bfree do not check k against it.
 
 ## include/music_layout.h
 
@@ -1176,7 +1176,7 @@ Page: [player_layout](../include/player_layout.md)
 
 Page: [preload_layout](../include/preload_layout.md)
 
-- [preload_layout struct Preload](../include/preload_layout.md#struct-preload): No docblock yet.
+- [preload_layout struct Preload](../include/preload_layout.md#struct-preload): One queued file, object or texture load for the level preload pass. Bug: preloadAddFile sorts its entry by sector without ever setting it, and preloadReset does not clear sector, so plain files are ordered by a leftover value. Hazard: The preloadAdd functions do not check for more than 500 entries.
 
 ## include/printf_layout.h
 
@@ -1408,7 +1408,7 @@ Page: [specialfx_layout](../include/specialfx_layout.md)
 
 Page: [sprintf_layout](../include/sprintf_layout.md)
 
-- [sprintf_layout struct SprintfFILE](../include/sprintf_layout.md#struct-sprintffile): No docblock yet.
+- [sprintf_layout struct SprintfFILE](../include/sprintf_layout.md#struct-sprintffile): A temporary string output stream that lets sprintf drive vfprintf into a caller's buffer. Hazard: No length limit is applied (w and size are 0x7fffffff), so the destination MUST be large enough for the whole result.
 
 ## include/sscanf_layout.h
 
@@ -1523,7 +1523,7 @@ Page: [vsprintf_layout](../include/vsprintf_layout.md)
 
 Page: [weather_layout](../include/weather_layout.md)
 
-- [weather_layout struct Weather](../include/weather_layout.md#struct-weather): No docblock yet.
+- [weather_layout struct Weather](../include/weather_layout.md#struct-weather): State of the level weather, which supplies the wind used by particle and prop effects; its members differ between US 1.1 and the other builds. Bug: In US 1.1 weatherCalcWindStrengthInDir ignores the position and direction and returns the z component of the current wind.
 
 ## include/wsetup_layout.h
 

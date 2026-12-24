@@ -14,7 +14,15 @@ Source: `include/preload_layout.h`
 struct Preload
 ```
 
-No docblock yet.
+Original bug: preloadAddFile sorts its entry by sector without ever setting it, and preloadReset does not clear sector, so plain files are ordered by a leftover value.
+
+Pointer hazard: The preloadAdd functions do not check for more than 500 entries.
+
+One queued file, object or texture load for the level preload pass.
+
+Behavior:
+
+- preload is a static array of 500; the preloadAdd functions append entries and link them in sector order, preloadExec runs them and preloadReset empties the queue. Lookups search by type and name.
 
 ## Functions
 

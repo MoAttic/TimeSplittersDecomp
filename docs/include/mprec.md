@@ -14,7 +14,13 @@ Source: `include/mprec.h`
 struct bigint
 ```
 
-No docblock yet.
+Pointer hazard: _Balloc may return null, and growing a number can replace its block, so callers MUST use the pointer returned by the mprec routine.
+
+An unsigned multiple precision integer with a separate sign, used for exact decimal and binary floating point conversion.
+
+Behavior:
+
+- Declared for dtoa.c and strtod.c; same layout as MprecBigint, which mprec.c implements. _Balloc creates it with room for 1 << k words and _Bfree returns it to the per thread free list; the holder of the pointer owns it until then.
 
 ## Functions
 

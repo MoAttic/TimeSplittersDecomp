@@ -3,12 +3,27 @@
 
 /* The multiple precision integers David M. Gay's strtod works on, and the routines of mprec.c that build them. */
 
+/**
+ * An unsigned multiple precision integer with a separate sign, used for exact decimal and binary floating point
+ * conversion.
+ * @behavior Declared for dtoa.c and strtod.c; same layout as MprecBigint, which mprec.c implements. _Balloc creates it
+ * with room for 1 << k words and _Bfree returns it to the per thread free list; the holder of the pointer owns it until
+ * then.
+ * @hazard _Balloc may return null, and growing a number can replace its block, so callers MUST use the pointer returned
+ * by the mprec routine.
+ */
 struct bigint {
+	/** Link used by the free list and by the chain of cached powers of five. */
 	struct bigint *next;
+	/** Size class; capacity is 1 << k words. */
 	int k;
+	/** Capacity of x in words. */
 	int maxwds;
+	/** Set by __mdiff when the difference is negative; callers read it and clear it. */
 	int sign;
+	/** Number of words of x in use. */
 	int wds;
+	/** Magnitude in 32 bit words, least significant first; declared with one element but allocated with maxwds. */
 	unsigned int x[1];
 };
 
