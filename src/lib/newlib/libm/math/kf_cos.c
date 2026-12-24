@@ -1,8 +1,13 @@
 #include "../../../../../include/libm_math.h"
 
+/**
+ * Overlay that reads or writes the IEEE 754 binary32 bit pattern of a float.
+ * @behavior Both members share the same 32 bits of storage. A store to one member and a load of the other
+ *     reinterprets the bits with no numeric conversion.
+ */
 typedef union {
-	float value;
-	int word;
+	float value; /**< The number as a float. */
+	int word;    /**< The same bits: sign in bit 31, biased exponent in bits 30 to 23, fraction below. */
 } FloatShape;
 
 #define GET_FLOAT_WORD(i, d) \
@@ -27,6 +32,16 @@ static const float C4 __attribute__((section(".rodata"))) = -2.7557314297e-07f;
 static const float C5 __attribute__((section(".rodata"))) = 2.0875723372e-09f;
 static const float C6 __attribute__((section(".rodata"))) = -1.1359647598e-11f;
 
+/**
+ * Cosine kernel for an angle already reduced to about [-pi/4, pi/4].
+ * @behavior Evaluates a minimax polynomial in x*x with coefficients C1 to C6 and corrects for the tail y. When
+ *     |x| < 2^-27 it returns 1. When |x| < 0.3 it returns 1 - (x*x/2 - (z*r - x*y)). Above that it first subtracts
+ *     a term qx (|x|/4, or 0.28125 when |x| > 0.78125) from both 1 and x*x/2 to limit rounding error. It writes no
+ *     memory.
+ * @param x the reduced angle in radians. Callers MUST pass a magnitude of at most about pi/4
+ * @param y the tail of x, so the angle is x + y. Callers MUST pass 0 when there is no tail
+ * @return cos(x + y)
+ */
 float __kernel_cosf(float x, float y)
 {
 	float a, hz, z, r, qx;

@@ -1,8 +1,13 @@
 #include "../../../../../include/libm_math.h"
 
+/**
+ * Overlay that reads or writes the IEEE 754 binary32 bit pattern of a float.
+ * @behavior Both members share the same 32 bits of storage. A store to one member and a load of the other
+ *     reinterprets the bits with no numeric conversion.
+ */
 typedef union {
-	float value;
-	int word;
+	float value; /**< The number as a float. */
+	int word;    /**< The same bits: sign in bit 31, biased exponent in bits 30 to 23, fraction below. */
 } FloatShape;
 
 #define GET_FLOAT_WORD(i, d) \
@@ -26,6 +31,15 @@ static const float aT[] __attribute__((section(".rodata"))) = {
 static const float one __attribute__((section(".rodata"))) = 1.0f;
 static const float huge __attribute__((section(".rodata"))) = 1.0e30f;
 
+/**
+ * Arc tangent of a float, in radians.
+ * @behavior Reduces |x| against atan(0.5), atan(1), atan(1.5) or atan(infinity) as given by the thresholds
+ *     7/16, 11/16, 19/16 and 39/16, then evaluates the polynomial aT and adds the table value back with the sign
+ *     of x. It returns x when |x| < 2^-29, pi/2 with the sign of x when |x| >= 2^34 including infinity, and NaN
+ *     for NaN. It writes no memory.
+ * @param x any float
+ * @return the arc tangent in [-pi/2, pi/2]
+ */
 float atanf(float x)
 {
 	float w, s1, s2, z;

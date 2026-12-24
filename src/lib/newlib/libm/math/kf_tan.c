@@ -1,8 +1,13 @@
 #include "../../../../../include/libm_math.h"
 
+/**
+ * Overlay that reads or writes the IEEE 754 binary32 bit pattern of a float.
+ * @behavior Both members share the same 32 bits of storage. A store to one member and a load of the other
+ *     reinterprets the bits with no numeric conversion.
+ */
 typedef union {
-	float value;
-	int word;
+	float value; /**< The number as a float. */
+	int word;    /**< The same bits: sign in bit 31, biased exponent in bits 30 to 23, fraction below. */
 } FloatShape;
 
 #define GET_FLOAT_WORD(i, d) \
@@ -29,6 +34,17 @@ const float T[] = {
 	2.5907305826e-05f,
 };
 
+/**
+ * Tangent and negated cotangent kernel for an angle already reduced to about [-pi/4, pi/4].
+ * @behavior When |x| < 2^-28 it returns x for iy 1, -1/x for iy -1, and +infinity for a zero x with iy -1.
+ *     When |x| >= about 0.6744 it evaluates at pi/4 - |x| and maps the result back with the sign of x. Otherwise
+ *     it returns x + r from the polynomial T for iy 1, or -1/(x + r) for iy -1, computed with the low 12 bits of
+ *     the operands split off to keep precision. It writes no memory.
+ * @param x the reduced angle in radians. Callers MUST pass a magnitude of at most about pi/4
+ * @param y the tail of x, so the angle is x + y. Callers MUST pass 0 when there is no tail
+ * @param iy 1 to get the tangent, -1 to get -1/tangent. Callers MUST NOT pass another value
+ * @return tan(x + y) when iy is 1, -1/tan(x + y) when iy is -1
+ */
 float __kernel_tanf(float x, float y, int iy)
 {
 	float z, r, v, w, s;

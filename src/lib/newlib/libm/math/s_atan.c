@@ -1,10 +1,16 @@
 #include "../../../../../include/libm_math.h"
 
+/**
+ * Overlay that reads or writes the IEEE 754 binary64 bit pattern of a double as two words.
+ * @behavior Both members share the same 64 bits of storage, low word first (little endian). A store to one
+ *     member and a load of the other reinterprets the bits with no numeric conversion.
+ */
 typedef union {
-	double value;
+	double value; /**< The number as a double. */
+	/** The same bits as two 32 bit words. */
 	struct {
-		unsigned int low, high;
-	} word;
+		unsigned int low, high; /**< low: fraction bits 31 to 0. high: sign, exponent, fraction bits 51 to 32. */
+	} word; /**< Word view of the number. */
 } DoubleShape;
 
 #define GET_HIGH_WORD(i, d) \
@@ -40,6 +46,15 @@ static const double aT[] __attribute__((section(".rodata"))) = {
 static const double one __attribute__((section(".rodata"))) = 1.0;
 static const double huge[] __attribute__((section(".rodata"))) = { 1.0e300, 1.0e300 };
 
+/**
+ * Arc tangent of a double, in radians.
+ * @behavior Reduces |x| against atan(0.5), atan(1), atan(1.5) or atan(infinity) as given by the thresholds
+ *     7/16, 11/16, 19/16 and 39/16, then evaluates the polynomial aT and adds the table value back with the sign
+ *     of x. It returns x when |x| < 2^-29, pi/2 with the sign of x when |x| >= 2^66 including infinity, and NaN
+ *     for NaN. It writes no memory.
+ * @param x any double
+ * @return the arc tangent in [-pi/2, pi/2]
+ */
 double atan(double x)
 {
 	double w, s1, s2, z;

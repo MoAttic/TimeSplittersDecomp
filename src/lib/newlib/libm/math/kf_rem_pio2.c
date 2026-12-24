@@ -12,6 +12,24 @@ static const float one __attribute__((section(".rodata"))) = 1.0f;
 static const float two8 __attribute__((section(".rodata"))) = 256.0f;
 static const float twon8 __attribute__((section(".rodata"))) = 3.90625e-03f;
 
+/**
+ * Payne-Hanek reduction of a large argument modulo pi/2.
+ * @behavior Multiplies the chunks of x by the base 256 digits of 2/pi, keeps the integer part modulo 8 as n
+ *     and turns the fraction back into radians with the PIo2 pieces. It pulls in more digits and recomputes when
+ *     the fraction cancels to zero. A fraction of one half or more raises n by one and makes the remainder
+ *     negative. It reads x, digits, init_jk and PIo2, and writes only y and its own stack.
+ * @hazard init_jk has 3 entries, so prec 3 reads past it although a case for 3 exists. Callers MUST pass 0, 1
+ *     or 2. The work arrays hold 20 entries and are not bounds checked.
+ * @param x the argument as nx chunks of 8 bits each, held as integer valued floats, so the argument is the sum
+ *     of x[i] * 2^(e0 - 8i). Callers SHOULD drop trailing zero chunks
+ * @param y receives the remainder: y[0] for prec 0, y[0] plus the tail y[1] for prec 1 and 2
+ * @param e0 the binary exponent of x[0]
+ * @param nx the count of chunks in x
+ * @param prec the precision level: 0 single, 1 and 2 extended. It selects 4, 7 or 9 extra digits from init_jk
+ * @param digits the 2/pi table, one 8 bit digit per entry. It MUST reach every index the reduction needs, as
+ *     two_over_pi does
+ * @return n modulo 8, where n counts the quarter turns removed: x - (n * pi/2 + y) is a multiple of 4 pi
+ */
 int __kernel_rem_pio2f(float *x, float *y, int e0, int nx, int prec, const int *digits)
 {
 	int jz, jx, jv, jp, jk, carry, n, i, j, k, m, q0, ih;

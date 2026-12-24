@@ -1,8 +1,13 @@
 #include "../../../../../include/libm_math.h"
 
+/**
+ * Overlay that reads or writes the IEEE 754 binary32 bit pattern of a float.
+ * @behavior Both members share the same 32 bits of storage. A store to one member and a load of the other
+ *     reinterprets the bits with no numeric conversion.
+ */
 typedef union {
-	float value;
-	int word;
+	float value; /**< The number as a float. */
+	int word;    /**< The same bits: sign in bit 31, biased exponent in bits 30 to 23, fraction below. */
 } FloatShape;
 
 #define GET_FLOAT_WORD(i, d) \
@@ -21,6 +26,14 @@ typedef union {
 
 static const float huge __attribute__((section(".rodata"))) = 1.0e30f;
 
+/**
+ * Largest integral float that is not greater than x.
+ * @behavior Rounds toward negative infinity by editing the bit pattern. A value in (0, 1) gives +0, a value in
+ *     (-1, 0) gives -1, and zeros keep their sign. An integral value and an infinity come back unchanged and a NaN
+ *     stays NaN. It writes no memory.
+ * @param x any float
+ * @return x rounded down
+ */
 float floorf(float x)
 {
 	int i0, j0;
