@@ -8,7 +8,29 @@ Source: `src/fx/particle.c`
 
 ## Data
 
-None.
+### struct ParticleArrays
+
+```c
+struct ParticleArrays
+```
+
+Per-particle array of a slot, viewed from the place where a constructor's array starts.
+
+Behavior:
+
+- The spark and smoke constructors write their arrays through it. Slot payloads of different group types share the same bytes, so these writes MUST be visible as possible writes to the group header.
+
+### struct ParticlePayloadWord
+
+```c
+struct ParticlePayloadWord
+```
+
+First payload word of a slot, whose meaning depends on the group type.
+
+Behavior:
+
+- particleNewSpriteSparks stores its colour type through it.
 
 ## Functions
 

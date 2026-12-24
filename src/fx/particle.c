@@ -319,6 +319,29 @@ void *getgroup(int type);
 void bgCalcRoomArray(void *, float, float, float, float, float, float);
 
 /**
+ * Per-particle array of a slot, viewed from the place where a constructor's array starts.
+ * @behavior The spark and smoke constructors write their arrays through it. Slot payloads of different group types
+ * share the same bytes, so these writes MUST be visible as possible writes to the group header.
+ */
+typedef union {
+    /** Start velocity of each spark in units per second. */
+    float velocity[50][3];
+    /** Start angle of each smoke puff in degrees. */
+    float angle[5];
+} ParticleArrays;
+
+/**
+ * First payload word of a slot, whose meaning depends on the group type.
+ * @behavior particleNewSpriteSparks stores its colour type through it.
+ */
+typedef union {
+    /** Colour type of a sprite spark group. */
+    int type;
+    /** Spawn x of the other group types. */
+    float x;
+} ParticlePayloadWord;
+
+/**
  * Creates a spark group.
  *
  * @param owner Owner of the effect.
@@ -346,11 +369,10 @@ PGroup *particleNewSparks(int owner, float *pos, float *dir)
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
     for (i = 0; i < g->count; ) {
-        g->velocity[i][0] = (newrnd() * 2.3283064e-10f + dir[0]) * 3.0f - 1.5f;
-        g->velocity[i][1] = (newrnd() * 2.3283064e-10f + dir[1]) * 3.0f - 0.5f;
-        g->velocity[i][2] = (newrnd() * 2.3283064e-10f + dir[2]) * 3.0f - 1.5f;
+        ((ParticleArrays *)g->velocity)->velocity[i][0] = (newrnd() * 2.3283064e-10f + dir[0]) * 3.0f - 1.5f;
+        ((ParticleArrays *)g->velocity)->velocity[i][1] = (newrnd() * 2.3283064e-10f + dir[1]) * 3.0f - 0.5f;
+        ((ParticleArrays *)g->velocity)->velocity[i][2] = (newrnd() * 2.3283064e-10f + dir[2]) * 3.0f - 1.5f;
         ++i;
-        __asm__("" : : : "memory");
     }
     bgCalcRoomArray(g->rooms,
         pos[0] + ((dir[0] + 0.0f) * 3.0f - 1.5f) * 0.415f - 1.0f,
@@ -385,11 +407,10 @@ PGroup *particleNewGunSparks(int owner, float *pos, float *dir)
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
     for (i = 0; i < g->count; ) {
-        g->velocity[i][0] = dir[0] + newrnd() * 2.3283064e-10f * 1.5f - 0.75f;
-        g->velocity[i][1] = dir[1] + newrnd() * 2.3283064e-10f * 1.5f;
-        g->velocity[i][2] = dir[2] + newrnd() * 2.3283064e-10f * 1.5f - 0.75f;
+        ((ParticleArrays *)g->velocity)->velocity[i][0] = dir[0] + newrnd() * 2.3283064e-10f * 1.5f - 0.75f;
+        ((ParticleArrays *)g->velocity)->velocity[i][1] = dir[1] + newrnd() * 2.3283064e-10f * 1.5f;
+        ((ParticleArrays *)g->velocity)->velocity[i][2] = dir[2] + newrnd() * 2.3283064e-10f * 1.5f - 0.75f;
         ++i;
-        __asm__("" : : : "memory");
     }
     bgCalcRoomArray(g->rooms,
         pos[0] + (dir[0] + 0.0f - 0.75f) * 0.33f - 1.0f,
@@ -421,18 +442,16 @@ PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir)
     g->lifetime = 0.4f;
     g->groupType = -1;
     g->count = particleGetNum(30);
-    g->type = type;
+    ((ParticlePayloadWord *)&g->type)->type = type;
     g->rate = 0;
-    __asm__("" : "=r"(pos) : "0"(pos), "m"(g->type));
-    { float v = pos[0]; g->pos[0] = v; }
-    { float v = pos[1]; g->pos[1] = v; }
-    { float v = pos[2]; g->pos[2] = v; }
+    g->pos[0] = pos[0];
+    g->pos[1] = pos[1];
+    g->pos[2] = pos[2];
     for (i = 0; i < g->count; ) {
-        g->velocity[i][0] = (newrnd() * 2.3283064e-10f + dir[0]) * 3.0f - 1.5f;
-        g->velocity[i][1] = (newrnd() * 2.3283064e-10f + dir[1]) * 3.0f - 0.5f;
-        g->velocity[i][2] = (newrnd() * 2.3283064e-10f + dir[2]) * 3.0f - 1.5f;
+        ((ParticleArrays *)g->velocity)->velocity[i][0] = (newrnd() * 2.3283064e-10f + dir[0]) * 3.0f - 1.5f;
+        ((ParticleArrays *)g->velocity)->velocity[i][1] = (newrnd() * 2.3283064e-10f + dir[1]) * 3.0f - 0.5f;
+        ((ParticleArrays *)g->velocity)->velocity[i][2] = (newrnd() * 2.3283064e-10f + dir[2]) * 3.0f - 1.5f;
         ++i;
-        __asm__("" : : : "memory");
     }
     bgCalcRoomArray(g->rooms,
         pos[0] + ((dir[0] + 0.0f) * 3.0f - 1.5f) * 0.4f - 1.0f,
@@ -576,9 +595,8 @@ PGroup *particleNewSmoke(int owner, float *pos) {
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
     for (i = 0; i < g->count; ) {
-        g->angle[i] = (newrnd() * 2.3283064e-10f - 0.5f) * 180.0f;
+        ((ParticleArrays *)g->angle)->angle[i] = (newrnd() * 2.3283064e-10f - 0.5f) * 180.0f;
         ++i;
-        __asm__("" : : : "$f2", "memory");
     }
     bgCalcRoomArray(g->rooms, pos[0] - 2.0f, pos[0] + 2.0f, pos[1] - 2.0f, pos[1] + 1.5f + 2.0f, pos[2] - 2.0f, pos[2] + 2.0f);
     return (PGroup *)g;
@@ -647,17 +665,16 @@ PGroup *particleNewPulse(int owner, int in_type, float *pos, float *dir, int mas
  */
 PGroup *particleNewRay(int a, float *pos, float *vec, int d)
 {
-    register int ra __asm__("$18") = a;
     PGroup *g = getgroup(13);
     g->time = 0.0f;
     g->lifetime = 5.0f;
     g->fade = 0.0f;
-    g->owner = ra;
-    g->mask = d;
+    g->owner = a;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
     g->groupType = -1;
+    g->mask = d;
     g->vec[0] = vec[0];
     g->vec[1] = vec[1];
     g->vec[2] = vec[2];
@@ -678,17 +695,16 @@ PGroup *particleNewRay(int a, float *pos, float *vec, int d)
  */
 PGroup *particleNewTracer(int a, float *pos, float *vec, int d)
 {
-    register int ra __asm__("$18") = a;
     PGroup *g = getgroup(3);
     g->time = 0.0f;
     g->lifetime = 0.4f;
     g->fade = 0.0f;
-    g->owner = ra;
-    g->mask = d;
+    g->owner = a;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
     g->groupType = -1;
+    g->mask = d;
     g->vec[0] = vec[0];
     g->vec[1] = vec[1];
     g->vec[2] = vec[2];
@@ -710,16 +726,14 @@ __asm__(".include \"asm/data/fx/particle.c.0/lit4.0038_0050.s\"");
  */
 PGroup *particleNewTrail(int a, int index, float *pos, int in_rate)
 {
-    int ownerId = a;
-    register int rate __asm__("$18") = in_rate;
     PGroup *g = getgroup(6);
-    g->groupType = index;
     g->time = 0.0f;
-    g->owner = ownerId;
+    g->owner = a;
     g->flags = 0;
+    g->groupType = index;
     g->fade = particleinfos[index].fade;
     g->lifetime = particleinfos[index].lifetime + particleinfos[index].duration;
-    g->rate = particleGetNum(rate);
+    g->rate = particleGetNum(in_rate);
     g->count = 0;
     g->origin[0] = pos[0];
     g->origin[1] = pos[1];
@@ -846,11 +860,11 @@ PGroup *particleNewStream(int a, int in_index, float *pos, int in_flag, float he
     int flag = in_flag;
     PGroup *g = getgroup(5);
     g->time = 0.0f;
-    g->owner = ownerId;
+    g->owner = a;
     g->groupType = index;
     g->flags = flag != 0;
     g->lifetime = particleinfos[index].lifetime;
-    g->rate = particleGetNum(rate);
+    g->rate = particleGetNum(in_rate);
     g->count = 0;
     g->fade = particleinfos[g->groupType].fade;
     g->origin[0] = pos[0];
