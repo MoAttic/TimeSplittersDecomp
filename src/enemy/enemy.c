@@ -4796,7 +4796,7 @@ void enemyPatrol(Enemy *e) {
 int curAnimComplete(int model);
 int enemyTriggered(Enemy *e);
 
-/* Keep each call from becoming a tail jump. */
+/* The repeated read of e->chr after each setAnim keeps the two calls separate. */
 void enemyAmbushRight(Enemy *e) {
     EnemyChr *c = e->chr;
     enemySetMoveMode(e, 8);
@@ -4807,10 +4807,10 @@ void enemyAmbushRight(Enemy *e) {
     if (enemyTriggered(e) && !curAnim(e, 447) && !curAnim(e, 448)) {
         if (guns[AT_I(c, 376)].flags & 2) {
             setAnim(e, 448, 0.0f, 1.0f);
-            __asm__ volatile("");
+            c = e->chr;
         } else {
             setAnim(e, 447, 0.0f, 1.0f);
-            __asm__ volatile("");
+            c = e->chr;
         }
     } else if (curAnim(e, 447) || curAnim(e, 448)) {
         if (curAnimComplete(AT_I(e, 32))) {
