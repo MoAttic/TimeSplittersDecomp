@@ -623,9 +623,9 @@ int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, i
 {
 	struct call *call = (struct call *)_sceRpcGetPacket(&_data_table);
 	struct rpc_sema sema;
-	register int skip;
+	int skip;
 	register int id __asm__("$3");
-	register void *argument;
+	void *argument;
 
 	if (!call)
 		return -1;
@@ -712,9 +712,9 @@ int sceSifCheckStatRpc(struct rpc_client *client)
  */
 void sceSifSetRpcQueue(struct queue *queue, int thread)
 {
-	register struct queue *last;
-	register int high;
-	register struct packet_pool *pool;
+	struct queue *last;
+	int high;
+	struct packet_pool *pool;
 
 	DISABLE_AND_LOAD_HIGH(high, _data_table);
 	queue->thread = thread;
@@ -751,8 +751,8 @@ void sceSifSetRpcQueue(struct queue *queue, int thread)
 void sceSifRegisterRpc(struct request *server, int id, void *func, void *buffer,
 		       void *callback, void *cb_buffer, struct queue *queue)
 {
-	register struct request *last;
-	register struct request *head;
+	struct request *last;
+	struct request *head;
 
 	disableInterrupts();
 	server->next = 0;
@@ -818,8 +818,8 @@ struct request *sceSifRemoveRpc(struct request *server, struct queue *queue)
 struct queue *sceSifRemoveRpcQueue(struct queue *queue)
 {
 	struct queue *entry;
-	register int high;
-	register struct packet_pool *pool;
+	int high;
+	struct packet_pool *pool;
 
 	DISABLE_AND_LOAD_HIGH(high, _data_table);
 	TABLE_BASE(pool, high, _data_table);
