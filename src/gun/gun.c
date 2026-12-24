@@ -1928,18 +1928,8 @@ void gunPlayerFire(GunHandState *hand, GunViewState *view, int mode, int alt, in
 int curAnim(ChrShotProp *, int);
 int moveFindRoom(float *, float, float);
 double sqrt(double);
-double shotSqrt(double) __asm__("sqrt");
-double fptodp(float);
 void propDamage(ChrShotProp *, ChrShotProp *, float *, int, int, int, int, int, float);
 #define SHOT_LEN2(a) ((a)[0] * (a)[0] + (a)[1] * (a)[1] + (a)[2] * (a)[2])
-#define SHOT_SCALE(a) \
-    do { \
-        register float inv asm("$f5"); \
-        inv = 1.0 / sqrt(SHOT_LEN2(a)); \
-        (a)[0] *= inv; \
-        (a)[1] *= inv; \
-        (a)[2] *= inv; \
-    } while (0)
 /**
  * Upper half of the address of the gun table.
  *
@@ -1979,6 +1969,7 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     float dx;
     register float dz asm("$f0");
     float dist;
+    float inv;
     int count, i;
     point = zero;
     memset(point, 0, sizeof(zero));
@@ -2075,25 +2066,16 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
         if (prop->flags10 & 128) return;
         matrixTransRotY(m, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.1415927f / 180.0f);
         sceVu0MulMatrix(bone, m, ((float (*)[16])prop->ob->mtx)[((ObSkeletonInstance *)prop->ob)->bones->boneMatrix[5]]);
-        {
-            float d0;
-            float d1;
-            float d2;
-            float m0 = bone[12];
-            float m1 = bone[13];
-            float m2 = bone[14];
-            d0 = pos[0] - m0;
-            d1 = pos[1] - m1;
-            d2 = pos[2] - m2;
-            hand->muzzle[0] = m0;
-            hand->muzzle[2] = m2;
-            hand->muzzle[1] = m1;
-            delta[0] = d0;
-            delta[1] = d1;
-            delta[2] = d2;
-            fptodp(d0 * d0 + d1 * d1 + d2 * d2);
-        }
-        SHOT_SCALE(delta);
+        hand->muzzle[0] = bone[12];
+        hand->muzzle[1] = bone[13];
+        hand->muzzle[2] = bone[14];
+        delta[0] = pos[0] - hand->muzzle[0];
+        delta[1] = pos[1] - hand->muzzle[1];
+        delta[2] = pos[2] - hand->muzzle[2];
+        inv = 1.0 / sqrt(SHOT_LEN2(delta));
+        delta[0] *= inv;
+        delta[1] *= inv;
+        delta[2] *= inv;
         chr->aim[0] = delta[0] + SHOT_RAND * 0.02f - 0.01f;
         chr->aim[1] = delta[1] + SHOT_RAND * 0.02f - 0.01f;
         chr->aim[2] = delta[2] + SHOT_RAND * 0.02f - 0.01f;
@@ -2130,68 +2112,21 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
         hand->muzzle[0] = chr->origin[0];
         hand->muzzle[1] = chr->origin[1];
         hand->muzzle[2] = chr->origin[2];
-        {
-            float d0;
-            float d1;
-            float d2;
-            Prop *aim = chr->target;
-            register float tx asm("$f12") = aim->pos[0];
-            float sx = prop->pos[0];
-            d0 = tx - sx;
-            vel[0] = d0;
-            d1 = aim->pos[1] - prop->pos[1];
-            vel[1] = d1;
-            d2 = aim->pos[2] - prop->pos[2];
-            vel[2] = d2;
-            fptodp(d0 * d0 + d1 * d1 + d2 * d2);
-        }
-        {
-            register float inv asm("$f5");
-            inv = 1.0 / shotSqrt(SHOT_LEN2(vel));
-            vel[0] *= inv;
-            vel[1] *= inv;
-            vel[2] *= inv;
-        }
+        vel[0] = chr->target->pos[0] - prop->pos[0];
+        vel[1] = chr->target->pos[1] - prop->pos[1];
+        vel[2] = chr->target->pos[2] - prop->pos[2];
+        inv = 1.0 / sqrt(SHOT_LEN2(vel));
+        vel[0] *= inv;
+        vel[1] *= inv;
+        vel[2] *= inv;
     }
-    {
-        register float d0 asm("$f12");
-        float m0 = hand->muzzle[0];
-        float p0 = pos[0];
-        register float d1 asm("$f1");
-        float m1 = hand->muzzle[1];
-        float p1 = pos[1];
-        float d2;
-        float m2;
-        register float xx asm("$f12");
-        register float yy asm("$f1");
-        float zz;
-        register float p2 asm("$f2") = pos[2];
-        d0 = p0 - m0;
-        d1 = p1 - m1;
-        m2 = hand->muzzle[2];
-        d2 = p2 - m2;
-        delta[0] = d0;
-        delta[1] = d1;
-        delta[2] = d2;
-        xx = d0 * d0;
-        yy = d1 * d1;
-        zz = d2 * d2;
-        xx += yy;
-        fptodp(xx + zz);
-    }
-    {
-        register float inv asm("$f5");
-        float first;
-        float second;
-        float third;
-        inv = 1.0 / shotSqrt(SHOT_LEN2(delta));
-        first = delta[0] * inv;
-        second = delta[1] * inv;
-        third = delta[2] * inv;
-        delta[0] = first;
-        delta[1] = second;
-        delta[2] = third;
-    }
+    delta[0] = pos[0] - hand->muzzle[0];
+    delta[1] = pos[1] - hand->muzzle[1];
+    delta[2] = pos[2] - hand->muzzle[2];
+    inv = 1.0 / sqrt(SHOT_LEN2(delta));
+    delta[0] *= inv;
+    delta[1] *= inv;
+    delta[2] *= inv;
     {
         float dx;
         {
@@ -2231,7 +2166,6 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     for (i = 0; i < count; i++) {
         float x = (SHOT_RAND * 2 - 1) * (info->spread + chr->spread);
         float y = (SHOT_RAND * 2 - 1) * (info->spread + chr->spread);
-        register float inv asm("$f5");
         if (!i)
             inv = 1;
         else
@@ -2256,7 +2190,6 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
 }
 #undef SHOT_RAND
 #undef GUN_TABLE_HIGH
-#undef SHOT_SCALE
 #undef SHOT_LEN2
 
 unsigned int newrnd(void);
@@ -2300,11 +2233,9 @@ void gunRemoteFire(Prop *prop, GunHandState *hand, int right, int repeat, int ki
     info = &gun->modes[1];
     if (!right) info = &gun->modes[0];
     if (updateframesi <= 0) return;
-    {
-        register int elapsed asm("$2") = hand->shotTimer;
-        register int delay = repeat ? info->delay[1] : info->delay[0];
-        if (elapsed < delay) return;
-    }
+    if (repeat) {
+        if (hand->shotTimer < info->delay[1]) return;
+    } else if (hand->shotTimer < info->delay[0]) return;
     if (prop->id == 425) {
         part = 3;
         model->flags &= ~3;
