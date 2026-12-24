@@ -13,6 +13,13 @@ char linebuf[128] __attribute__((section(".bss"))) = {0};
 int lineCount __attribute__((section(".data"))) = 0;
 void (*_putchar)(int) __attribute__((section(".data"))) = serialPutchar;
 
+/**
+ * Sends one byte to the EE serial port.
+ * @behavior Spins with no timeout while bit 0x8000 of EE_SIO_ISR is set, then
+ *   writes the low byte of c to EE_SIO_TXFIFO. Does no newline translation.
+ * @param c byte to send; only the low 8 bits reach the port
+ * @return c unchanged
+ */
 int kputchar(int c)
 {
 	int busy, result;
@@ -38,6 +45,16 @@ __asm__(".macro ld link,slot\n.purgem ld\n"
 	"daddu \\out,\\end,\\z\nld \\first,\\one\nld \\second,\\two\n"
 	".endm\n.endm\n.endm\n.endm\n.endm");
 
+/**
+ * Buffers console output by line and hands each line to the DECI2 console.
+ * @behavior Appends c to linebuf. A newline is stored with a terminator, the
+ *   buffer goes to kputs and the count resets. If 126 characters are already
+ *   pending, they are sent with kputs and the count resets before c is handled,
+ *   so long lines are split. A partial line stays buffered until a later call
+ *   completes it.
+ * @hazard Shares linebuf and lineCount with no locking. It is not reentrant.
+ * @param c character to append; only the low 8 bits are stored
+ */
 void deci2Putchar(int c)
 {
 	register int index __asm__("$3");
@@ -77,6 +94,12 @@ void deci2Putchar(int c)
 	}
 }
 
+/**
+ * The default character sink of the formatter, writing to the EE serial port.
+ * @behavior Sends c with kputchar. A newline is sent as carriage return then
+ *   newline. Blocks while the transmit FIFO stays full.
+ * @param c character to send
+ */
 void serialPutchar(int c)
 {
 	if (c == '\n') {
@@ -87,6 +110,17 @@ void serialPutchar(int c)
 }
 
 /* The formatter passes the raw double bits and handles the sign separately. */
+/**
+ * Converts the magnitude of a raw double to an integer for the formatter.
+ * @behavior Ignores the sign bit. Returns 0 when the unbiased exponent minus
+ *   52 is below -53 (this covers zero), and 9999 when it is above 12. A fraction
+ *   of three quarters or more rounds up, any smaller fraction is dropped. The 64
+ *   bit result is truncated to int.
+ * @note When the exponent minus 52 is exactly -1 (magnitude from 2^51 up to
+ *   2^52) the shift count goes negative and the result is 0.
+ * @param bits IEEE 754 double bit pattern, not an integer value
+ * @return the rounded magnitude, 0 or 9999 out of range
+ */
 int ftoi(unsigned long long bits)
 {
 	unsigned long long mantissa = bits;
@@ -113,6 +147,20 @@ int ftoi(unsigned long long bits)
 	return mantissa;
 }
 
+/**
+ * Assembles a double bit pattern from a signed 64 bit integer.
+ * @behavior Returns 0.0 for zero. Otherwise finds the highest set bit of the
+ *   magnitude, forms the biased exponent from it, sets bit 63 for negative
+ *   input and ORs in a fraction taken from input. Inputs of 2^53 and above are
+ *   not shifted into the fraction field.
+ * @bug The assembled pattern is converted to double by value, not
+ *   reinterpreted, so a nonzero input returns a huge positive number.
+ * @bug The fraction is shifted from the signed input with an arithmetic right
+ *   shift, and from the two's complement value when negative, so many patterns
+ *   are corrupt. Callers MUST NOT use this as an integer conversion.
+ * @param input integer to encode
+ * @return the unsigned bit pattern as a numeric double, or 0.0 for zero
+ */
 double itof(long long input)
 {
 	long long power = 0;
@@ -148,6 +196,18 @@ __asm__(".macro daddu zero,a,b\n.purgem daddu\n"
 	".macro jal call\n.purgem jal\ndaddu \\dst,\\src,\\nil\njal \\call\n"
 	".endm\n.endm\n.endm\n.endm\n.endm");
 
+/**
+ * Prints a nonzero double in decimal scientific notation.
+ * @behavior Writes a minus sign through _putchar for a negative value. Scales
+ *   the magnitude by 10 into [0.1, 1), counting the decimal exponent, multiplies
+ *   it by 1000000 and prints it as "0.%d", then prints "e+%d" for a zero or
+ *   positive exponent and "e%d" for a negative one.
+ * @bug The scaled value is converted to an integer by __fixunsdfdi and then
+ *   read by ftoi as a double bit pattern, so the mantissa prints as 0.
+ * @note Zero never reaches the lower limit and would loop forever. Callers
+ *   MUST NOT pass zero.
+ * @param value IEEE 754 double bit pattern to print
+ */
 void printfloat(real_bits value)
 {
 	register int exponent __asm__("$17") = 0;
@@ -259,6 +319,24 @@ OUTPUT_REF(putLiteral);
 __asm__(".macro b test\n.purgem b\nb \\test\n.macro daddu pad,z,nil\n.purgem daddu\n"
 	".macro sll d,r,n\n.purgem sll\nsll \\d,\\r,\\n\ndaddu \\pad,\\z,\\nil\n"
 	".endm\n.endm\n.endm");
+/**
+ * The formatter behind kprintf and scePrintf.
+ * @behavior Emits literal bytes and the conversions c, d, e, f, o, s, u and x
+ *   through the _putchar sink. e and f both print through printfloat, or a
+ *   single 0 for zero. l reads 64 bits and h reads a short. A leading 0 flag
+ *   with a one or two digit width pads o, x, d and u with zeros, up to 31
+ *   characters. Every argument takes an 8 byte slot. Other bytes after % are
+ *   dropped and consume no argument, so "%%" prints nothing and a width without
+ *   the 0 flag prints the conversion letter literally.
+ * @bug An empty string given to %s prints "(null)". A null pointer is not
+ *   checked and is dereferenced.
+ * @bug The minus sign of a negative %d is written before the zero padding and
+ *   is not counted in the width.
+ * @hazard A format that ends inside a conversion is read past its terminator.
+ * @param format NUL terminated format string
+ * @param input first of the 8 byte argument slots, as built by sceArgs
+ * @return always 0, not the number of characters written
+ */
 int _printf(const char *format, char *input)
 {
 	register const char *fmt __asm__("$19") = format;
@@ -479,11 +557,28 @@ test:
 #undef NUMBER
 #undef NEXT
 
+/**
+ * Formats to the current console sink, the serial port by default.
+ * @behavior Saves the floating point argument registers into the argument area
+ *   and runs _printf on the variadic arguments. Output goes wherever _putchar
+ *   points at the time of the call.
+ * @param fmt format string with the subset described at _printf
+ * @return always 0
+ */
 int kprintf(const char *fmt, ...)
 {
 	return _printf(fmt, sceArgs(__builtin_next_arg(fmt)));
 }
 
+/**
+ * Formats to the DECI2 console of the development host.
+ * @behavior Points _putchar at deci2Putchar, runs _printf, then restores the
+ *   previous sink. Text reaches the host only on a newline or when the line
+ *   buffer fills.
+ * @hazard Swaps a global sink with no locking. It is not reentrant.
+ * @param fmt format string with the subset described at _printf
+ * @return always 0
+ */
 int scePrintf(const char *fmt, ...)
 {
 	void (*saved)(int) = _putchar;

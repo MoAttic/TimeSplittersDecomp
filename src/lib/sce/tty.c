@@ -1,10 +1,20 @@
 #include "../../../include/tty.h"
 #include "../../../include/kprintf.h"
+/**
+ * Ring buffer of bytes received from the host terminal.
+ * @behavior Holds up to size bytes in data. read and write wrap to the start
+ *   of data after size bytes. Neither side checks for full or empty.
+ */
 struct queue {
+	/** Ring capacity in bytes. */
 	int size;
+	/** Bytes stored and not yet read. */
 	int count;
+	/** Next byte to take. */
 	unsigned char *read;
+	/** Next free position to store into. */
 	unsigned char *write;
+	/** Backing storage. */
 	unsigned char data[256];
 };
 
@@ -13,6 +23,13 @@ unsigned char tinfo[48] __attribute__((section(".bss"))) = {0};
 unsigned char wbuf[320] __attribute__((section(".bss"))) = {0};
 unsigned char rbuf[320] __attribute__((section(".bss"))) = {0};
 
+/**
+ * Resets the single terminal receive queue.
+ * @behavior Empties the one static queue and points both cursors at its start.
+ *   Every call returns the same object.
+ * @param size ring capacity in bytes; MUST be from 1 to 256
+ * @return the static queue
+ */
 struct queue *QueueInit(int size)
 {
 	q.size = size;
@@ -21,6 +38,12 @@ struct queue *QueueInit(int size)
 	return &q;
 }
 
+/**
+ * Commits the byte just stored at the write cursor.
+ * @behavior Increments the count and advances write, wrapping at size. Does
+ *   not check for a full ring, so unread bytes can be overwritten.
+ * @param queue ring to update; the caller MUST have stored the byte first
+ */
 void QueuePeekWriteDone(struct queue *queue)
 {
 	queue->count++;
@@ -28,6 +51,12 @@ void QueuePeekWriteDone(struct queue *queue)
 		queue->write = queue->data;
 }
 
+/**
+ * Releases the byte just taken at the read cursor.
+ * @behavior Decrements the count and advances read, wrapping at size. Does not
+ *   check for an empty ring.
+ * @param queue ring to update; it SHOULD hold at least one byte
+ */
 void QueuePeekReadDone(struct queue *queue)
 {
 	queue->count--;
@@ -35,17 +64,37 @@ void QueuePeekReadDone(struct queue *queue)
 		queue->read = queue->data;
 }
 
+/**
+ * State of the DECI2 terminal channel, overlaid on the tinfo storage.
+ * @behavior Written by sceTtyInit, the channel users and the DECI2 event
+ *   handler.
+ */
 struct tty_info {
+	/** DECI2 socket from sceDeci2Open, negative on failure. */
 	int handle;
+	/**
+	 * [0] bytes left to send, [1] bytes received of the current packet, [2]
+	 * nonzero while a send is busy.
+	 */
 	volatile int state[3];
+	/** Uncached cursor into the outgoing packet. */
 	void *write_buffer;
+	/** Uncached buffer that receives incoming packets. */
 	void *read_buffer;
+	/** Ring of received text. */
 	struct queue *queue;
 };
 
+/**
+ * The 12 byte header of a DECI2 terminal packet; the text follows it.
+ * @behavior size counts the header and the text.
+ */
 struct tty_packet {
+	/** Total packet length in bytes, a zero word, and the DECI2 protocol 0x210. */
 	unsigned short size, reserved, protocol;
+	/** DECI2 node ids, 'E' for the EE and 'H' for the host. */
 	char from, to;
+	/** Set to 0 at init. */
 	int flags;
 };
 
@@ -59,6 +108,20 @@ __asm__(".macro tty_save\n.macro sd reg,slot\n.purgem sd\n"
 	"sd \\reg,\\slot\n.endm\n"
 	".else\nsd \\reg,\\slot\ntty_save\n.endif\n.endm\n.endm\ntty_save");
 
+/**
+ * Services DECI2 events of the terminal channel.
+ * @behavior Events 1 and 2 receive param bytes over SIF into the read buffer;
+ *   with param 0 the packet is complete and its payload past the header moves to
+ *   the queue. Event 3 sends the next part of the write buffer and clears the
+ *   busy flag on error. Event 4 clears the busy flag and reports unsent bytes.
+ *   Other events are ignored. Errors print through kprintf.
+ * @hazard An oversized packet only prints a warning and is still received,
+ *   past the end of the 320 byte read buffer. A negative receive result is still
+ *   added to the received count.
+ * @param event DECI2 event code
+ * @param param byte count of the incoming data for events 1 and 2
+ * @param arg the struct tty_info registered at open
+ */
 void sceTtyHandler(int event, int param, void *arg)
 {
 	struct tty_info *info = arg;
@@ -126,6 +189,19 @@ const char ttyPad[8] __attribute__((section(".rodata"), aligned(8))) = "";
 const char mantissa[8] __attribute__((section(".rodata"), aligned(8))) = "0.%d";
 #endif
 
+/**
+ * Sends text to the host terminal and waits until it has gone out.
+ * @behavior Copies data into the uncached write packet, adding a carriage
+ *   return before each newline, and stops once the text reaches 256 bytes.
+ *   Requests a DECI2 send to the host with interrupts disabled, then polls until
+ *   the handler clears the busy flag. Interrupts are enabled on the way out,
+ *   even if the caller had them disabled.
+ * @note sceTtyInit MUST have succeeded first.
+ * @param data bytes to send; need not be terminated
+ * @param len number of bytes in data; MUST NOT be negative
+ * @return bytes of data consumed, which may be fewer than len, or -1 if a send
+ *   is already busy or the request fails
+ */
 int sceTtyWrite(const char *data, int len)
 {
 	struct tty_info *info;
@@ -215,6 +291,17 @@ int sceTtyWrite(const char *data, int len)
 	return consumed;
 }
 
+/**
+ * Reads one line of input from the host terminal.
+ * @behavior Busy waits for each byte to arrive in the queue and stops after a
+ *   newline or carriage return, which is kept, or after size bytes. Adds no
+ *   terminator. There is no timeout.
+ * @note sceTtyInit MUST have succeeded and DECI2 events MUST keep being
+ *   delivered.
+ * @param buf destination of at least size bytes
+ * @param size most bytes to read; zero or less reads nothing
+ * @return number of bytes stored
+ */
 int sceTtyRead(void *buf, int size)
 {
 	char *buffer = buf;
@@ -241,6 +328,14 @@ end:
 }
 
 
+/**
+ * Opens the DECI2 terminal channel.
+ * @behavior Flushes the data cache, opens protocol 0x210 with sceTtyHandler,
+ *   clears the channel state, points the buffers at uncached memory, prepares
+ *   the header of the outgoing packet from the EE to the host and resets the 256
+ *   byte queue.
+ * @return 1 on success, 0 if the channel cannot be opened
+ */
 int sceTtyInit(void)
 {
 	struct tty_info *info = (struct tty_info *)tinfo;

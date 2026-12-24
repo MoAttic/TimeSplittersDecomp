@@ -6,34 +6,81 @@
 #include "../../../include/sifcmd.h"
 
 
+/**
+ * The SIF RPC client record of the memory card service.
+ * @behavior Filled by sceSifBindRpc; server stays null until the IOP side is
+ *   bound.
+ */
 struct client {
+	/** RPC client header owned by the SIF library. */
 	int header[9];
+	/** IOP server data, null until bound. */
 	void *server;
 };
 
+/**
+ * Request block of the descriptor and card level memory card commands.
+ * @behavior One static instance, sifParamOrd, is reused by every such command
+ *   and holds whatever the last one left.
+ */
 struct file_command {
+	/** Open descriptor. */
 	int fd;
+	/** Controller port. */
 	int port;
+	/** Slot on the port. */
 	int slot;
+	/**
+	 * Bytes left to transfer; for the information command, nonzero to ask for the
+	 * format state.
+	 */
 	int size;
+	/**
+	 * Seek offset; for the information command, nonzero to ask for the free space.
+	 */
 	int offset;
+	/**
+	 * Seek base; inline byte count of a write; for the information command,
+	 * nonzero to ask for the type.
+	 */
 	int origin;
+	/** EE address the IOP transfers to or from. */
 	void *buffer;
+	/** EE block that receives the trailing reply. */
 	void *next;
+	/** Bytes of a write sent inside the request. */
 	char data[16];
 };
 
+/**
+ * Request block of the path based memory card commands.
+ * @behavior One static instance, sifParamFname, is reused by every such
+ *   command.
+ */
 struct path_command {
+	/** Controller port. */
 	int port;
+	/** Slot on the port. */
 	int slot;
+	/** Open flags, listing mode or entry field mask. */
 	int flags;
+	/** Most directory entries to return. */
 	int count;
+	/** EE buffer of the entries or of the directory string. */
 	void *buffer;
+	/** NUL terminated card path. */
 	char path[1024];
 };
 
+/**
+ * A 64 byte card directory entry as exchanged with the IOP.
+ * @behavior Read by sceMcSetFileInfo and used by sceMcRename to carry the new
+ *   name.
+ */
 struct file_info {
+	/** Entry data other than the name. */
 	char attributes[32];
+	/** Entry name. */
 	char name[32];
 };
 
@@ -56,6 +103,16 @@ char sifParamNext[192] __attribute__((section(".bss"), aligned(64))) = {0};
 char currentDir[4096] __attribute__((section(".bss"))) = {0};
 int retval[16] __attribute__((section(".bss"))) = {0};
 
+/**
+ * Connects to the IOP memory card server and checks its version.
+ * @behavior Initialises SIF RPC, binds service 0x80000400 until the server
+ *   exists, then calls function 254 and waits. Requires reply word 1 to be at
+ *   least 517 and word 2 at least 518, and unbinds on any failure.
+ * @note Loops forever if the bind request fails, after printing an error, or
+ *   if the server never registers.
+ * @return reply word 0 of the server on success, the RPC error minus 100, -120
+ *   if reply word 1 is too old, or -121 if reply word 2 is too old
+ */
 int sceMcInit(void)
 {
 	int result;
@@ -94,6 +151,14 @@ int sceMcInit(void)
 	return retval[0];
 }
 
+/**
+ * Exposes the library state to code that extends the memory card client.
+ * @behavior Stores the addresses of the reply buffer and of the pending
+ *   command number. No checks, no IOP traffic.
+ * @param result receives the address of the reply buffer
+ * @param command receives the address of the pending command number
+ * @return the RPC client record
+ */
 void *_lmcGetClientPtr(int **result, int **command)
 {
 	*result = retval;
@@ -101,6 +166,15 @@ void *_lmcGetClientPtr(int **result, int **command)
 	return &mcClientID;
 }
 
+/**
+ * Starts an asynchronous memory card RPC.
+ * @behavior Calls function id without waiting, with a 4 byte reply into
+ *   retval, and records id as pending when the call is accepted.
+ * @param id RPC function number
+ * @param command request block to send
+ * @param size request size in bytes
+ * @return 0 if sent, else the negative RPC error
+ */
 static inline int sendCommand(int id, void *command, int size)
 {
 	int result = sceSifCallRpc(&mcClientID, id, 1, command, size, retval, 4, 0, 0);
@@ -110,6 +184,19 @@ static inline int sendCommand(int id, void *command, int size)
 	return result;
 }
 
+/**
+ * Opens a file on a memory card.
+ * @behavior Sends memory card RPC function 2 without waiting; the result MUST
+ *   be collected with sceMcSync. The path is cut to 1023 characters. The
+ *   collected result is the descriptor or a negative card error.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @param path NUL terminated path on the card
+ * @param flags open and create flags of the card server
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcOpen(int port, int slot, const char *path, int flags)
 {
 	if (mcRunCmdNo)
@@ -124,6 +211,17 @@ int sceMcOpen(int port, int slot, const char *path, int flags)
 	return sendCommand(2, &sifParamFname, sizeof(sifParamFname));
 }
 
+/**
+ * Creates a directory on a memory card.
+ * @behavior Sends the open command with flag 64 and records command 11 as
+ *   pending. The result MUST be collected with sceMcSync.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @param path NUL terminated directory path
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcMkdir(int port, int slot, const char *path)
 {
 	int result = sceMcOpen(port, slot, path, 64);
@@ -133,6 +231,15 @@ int sceMcMkdir(int port, int slot, const char *path)
 	return result;
 }
 
+/**
+ * Closes a memory card file.
+ * @behavior Sends memory card RPC function 3 without waiting; the result MUST
+ *   be collected with sceMcSync.
+ * @param fd descriptor from a finished sceMcOpen
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcClose(int fd)
 {
 	if (mcRunCmdNo)
@@ -143,6 +250,18 @@ int sceMcClose(int fd)
 	return sendCommand(3, &sifParamOrd, sizeof(sifParamOrd));
 }
 
+/**
+ * Moves the position of a memory card file.
+ * @behavior Sends memory card RPC function 4 without waiting; the result MUST
+ *   be collected with sceMcSync. The collected result is the new position or a
+ *   negative card error.
+ * @param fd open descriptor
+ * @param offset signed byte offset from origin
+ * @param origin seek base of the card server
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcSeek(int fd, int offset, int origin)
 {
 	if (mcRunCmdNo)
@@ -155,15 +274,29 @@ int sceMcSeek(int fd, int offset, int origin)
 	return sendCommand(4, &sifParamOrd, sizeof(sifParamOrd));
 }
 
+/**
+ * The unaligned head and tail of a card read, sent back by the IOP.
+ * @behavior mceIntrReadFixAlign copies both pieces to their destinations.
+ */
 struct read_edges {
+	/** Byte counts of the head and the tail. */
 	int first_size, last_size;
+	/** EE destinations of the head and the tail. */
 	char *first_dest, *last_dest;
+	/** Bytes of the head and the tail. */
 	char first[64], last[64];
 };
 
 /* As in fs_read_intr, the first branch also loads the second size. */
 __asm__(".macro nop\n.endm");
 
+/**
+ * Completes a card read by storing its unaligned edge bytes.
+ * @behavior SIF RPC end callback. Reads the block through its uncached address
+ *   and copies each piece whose size is nonzero.
+ * @param arg the struct read_edges block in sifParamNext
+ * @hazard The sizes are not checked against the 64 byte pieces of the block.
+ */
 void mceIntrReadFixAlign(void *arg)
 {
 	struct read_edges *edges = (struct read_edges *)((unsigned int)arg | 0x20000000);
@@ -184,6 +317,19 @@ void mceIntrReadFixAlign(void *arg)
 
 __asm__(".purgem nop");
 
+/**
+ * Reads from a memory card file.
+ * @behavior Sends memory card RPC function 5 without waiting; the result MUST
+ *   be collected with sceMcSync. Writes back the cache over buffer and the edge
+ *   block first. The IOP fills buffer over SIF and mceIntrReadFixAlign stores
+ *   the edges. buffer MUST NOT be touched until the command ends.
+ * @param fd open descriptor
+ * @param buffer destination of at least size bytes
+ * @param size bytes to read
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcRead(int fd, void *buffer, int size)
 {
 	int result;
@@ -216,6 +362,21 @@ __asm__(".macro daddu src,arg,z\n.purgem daddu\nlui $2,%hi(mcRunCmdNo)\n"
 	".macro sw fd,field\n.purgem sw\nsw \\fd,%lo(sifParamOrd)($2)\n.endm\n"
 	".endm\n.endm\n.endm\n.endm\n.endm");
 
+/**
+ * Writes to a memory card file.
+ * @behavior Sends memory card RPC function 6 without waiting; the result MUST
+ *   be collected with sceMcSync. Up to 16 bytes travel inside the request. A
+ *   longer write copies the bytes before the first 16 byte boundary into the
+ *   request and the IOP fetches the rest, after a full cache flush. buffer MUST
+ *   stay unchanged until the command ends.
+ * @hazard A negative size overruns the inline buffer of the request.
+ * @param fd open descriptor
+ * @param buffer source bytes
+ * @param size bytes to write; MUST NOT be negative
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcWrite(int fd, const char *buffer, int size)
 {
 	register int small __asm__("$3");
@@ -304,6 +465,16 @@ __asm__(".macro sce_client_high reg,addr\n"
 	"lui $4,\\addr\ndaddu \\reg,$4,$0\n"
 	".macro addiu dst,base,lo\n.purgem addiu\naddiu \\dst,$4,\\lo\n.endm\n.endm");
 
+/**
+ * Waits for or polls the pending memory card command.
+ * @behavior With wait 0 it blocks until the RPC ends; any other value polls
+ *   once. When the command has finished it is cleared and its result is stored.
+ * @note The name wait is the reverse of its meaning: 0 waits.
+ * @param wait 0 to block, nonzero to poll
+ * @param cmd if not null, receives the pending command number
+ * @param out if not null, receives the result, only when finished
+ * @return 1 if finished, 0 if still busy, -1 if no command is pending
+ */
 int sceMcSync(int wait, int *cmd, int *out)
 {
 	register int mode __asm__("$16") = wait;
@@ -339,6 +510,13 @@ int sceMcSync(int wait, int *cmd, int *out)
 
 __asm__(".purgem sce_client_high");
 
+/**
+ * Stores the card information when the information RPC ends.
+ * @behavior SIF RPC end callback. Reads the reply block through its uncached
+ *   address and copies word 0 to the type, word 1 to the free space and word 36
+ *   to the format pointer, skipping null ones.
+ * @param arg the reply block, sifParamNext
+ */
 void mceGetInfoApdx(void *arg)
 {
 	int *info = (int *)((unsigned int)arg | 0x20000000);
@@ -367,6 +545,21 @@ __asm__(".macro daddu dst,arg,z\n.purgem daddu\n"
 	".macro addiu q,b,m\n.purgem addiu\naddiu \\q,$2,\\m\n.endm\n"
 	".endm\n.endm\n.endm\n.endm\n.endm\n.endm");
 
+/**
+ * Asks for the type, free space and format state of a card.
+ * @behavior Sends memory card RPC function 1 without waiting; the result MUST
+ *   be collected with sceMcSync. The outputs are written by mceGetInfoApdx when
+ *   the RPC ends, so they MUST stay valid until then. A null pointer skips that
+ *   item.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @param type receives the card type, or null
+ * @param free receives the free space, or null
+ * @param format receives the format state, or null
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcGetInfo(int port, int slot, int *type, int *free, int *format)
 {
 	int result;
@@ -401,6 +594,23 @@ int sceMcGetInfo(int port, int slot, int *type, int *free, int *format)
 	return result;
 }
 
+/**
+ * Lists directory entries of a memory card.
+ * @behavior Sends memory card RPC function 13 without waiting; the result MUST
+ *   be collected with sceMcSync. Writes back the cache over count entries of 64
+ *   bytes; the IOP fills them. The collected result is the number of entries or
+ *   a negative card error.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @param path NUL terminated search path, cut to 1023 characters
+ * @param flags listing mode of the card server
+ * @param count most entries to return
+ * @param entries destination of count entries; MUST stay valid until the
+ *   command ends
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcGetDir(int port, int slot, const char *path, int flags, int count, void *entries)
 {
 	if (mcRunCmdNo)
@@ -420,6 +630,12 @@ int sceMcGetDir(int port, int slot, const char *path, int flags, int count, void
 
 #include "../../../include/mm_files.h"
 
+/**
+ * Returns the working directory to the caller of sceMcChdir.
+ * @behavior SIF RPC end callback. Copies currentDir through its uncached
+ *   address, at most 1023 characters, and terminates it. A null arg is ignored.
+ * @param arg destination string of at least 1024 bytes, or null
+ */
 void mceStorePwd(void *arg)
 {
 	char *dst = arg;
@@ -443,6 +659,20 @@ void mceStorePwd(void *arg)
 	}
 }
 
+/**
+ * Changes the working directory of a memory card.
+ * @behavior Sends memory card RPC function 12 without waiting; the result MUST
+ *   be collected with sceMcSync. mceStorePwd stores the resulting directory when
+ *   the RPC ends.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @param path NUL terminated directory, cut to 1023 characters
+ * @param directory 1024 byte buffer that MUST stay valid until the command
+ *   ends, or null
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcChdir(int port, int slot, const char *path, char *directory)
 {
 	int result;
@@ -464,6 +694,16 @@ int sceMcChdir(int port, int slot, const char *path, char *directory)
 	return result;
 }
 
+/**
+ * Formats a memory card, erasing its contents.
+ * @behavior Sends memory card RPC function 16 without waiting; the result MUST
+ *   be collected with sceMcSync.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcFormat(int port, int slot)
 {
 	if (mcRunCmdNo)
@@ -475,6 +715,17 @@ int sceMcFormat(int port, int slot)
 	return sendCommand(16, &sifParamOrd, sizeof(sifParamOrd));
 }
 
+/**
+ * Deletes a file or empty directory on a memory card.
+ * @behavior Sends memory card RPC function 15 without waiting; the result MUST
+ *   be collected with sceMcSync.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @param path NUL terminated path, cut to 1023 characters
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcDelete(int port, int slot, const char *path)
 {
 	if (mcRunCmdNo)
@@ -489,6 +740,15 @@ int sceMcDelete(int port, int slot, const char *path)
 	return sendCommand(15, &sifParamFname, sizeof(sifParamFname));
 }
 
+/**
+ * Flushes the buffered data of a memory card file to the card.
+ * @behavior Sends memory card RPC function 10 without waiting; the result MUST
+ *   be collected with sceMcSync.
+ * @param fd open descriptor
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcFlush(int fd)
 {
 	if (mcRunCmdNo)
@@ -511,6 +771,21 @@ __asm__(".macro andi d,s,mask\n.purgem andi\nandi \\d,\\s,\\mask\n"
 	"sw \\flags,\\slot\ndaddu \\arg,\\path,\\zero\n"
 	".endm\n.endm\n.endm");
 
+/**
+ * Changes the directory entry of a card file.
+ * @behavior Sends memory card RPC function 14 without waiting; the result MUST
+ *   be collected with sceMcSync. Copies the 64 byte entry into the shared
+ *   buffer, sends the low 3 bits of mask as the flags and flushes the whole
+ *   cache.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @param path NUL terminated path, cut to 1023 characters
+ * @param input new entry values
+ * @param mask selects the fields to apply
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcSetFileInfo(int port, int slot, const char *path, const struct file_info *input, int mask)
 {
 	const struct file_info *info = input;
@@ -520,8 +795,14 @@ int sceMcSetFileInfo(int port, int slot, const char *path, const struct file_inf
 	register struct file_info *buffer __asm__("$3");
 	register struct file_info *target __asm__("$10");
 	/* The EE copies unaligned entries in groups of three doublewords. */
+	/**
+	 * The 64 byte entry split into the pieces in which it is copied.
+	 * @behavior Lets an unaligned entry move by structure assignment.
+	 */
 	struct file_parts {
+		/** The first two groups of 24 bytes. */
 		struct { char bytes[24]; } first, second;
+		/** The final 16 bytes. */
 		struct { char bytes[16]; } last;
 	};
 	register unsigned int high __asm__("$2");
@@ -563,6 +844,19 @@ int sceMcSetFileInfo(int port, int slot, const char *path, const struct file_inf
 	return sendCommand(14, &sifParamFname, sizeof(sifParamFname));
 }
 
+/**
+ * Renames a file on a memory card.
+ * @behavior Sends memory card RPC function 14 without waiting; the result MUST
+ *   be collected with sceMcSync. Uses the set entry function with flags 16 and
+ *   flushes the whole cache. The pending command is recorded as 19.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @param path NUL terminated path, cut to 1023 characters
+ * @param name new name, cut to 31 characters
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcRename(int port, int slot, const char *path, const char *name)
 {
 	int result;
@@ -587,6 +881,16 @@ int sceMcRename(int port, int slot, const char *path, const char *name)
 	return result;
 }
 
+/**
+ * Removes the format of a memory card, erasing its contents.
+ * @behavior Sends memory card RPC function 17 without waiting; the result MUST
+ *   be collected with sceMcSync.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcUnformat(int port, int slot)
 {
 	if (mcRunCmdNo)
@@ -598,6 +902,18 @@ int sceMcUnformat(int port, int slot)
 	return sendCommand(17, &sifParamOrd, sizeof(sifParamOrd));
 }
 
+/**
+ * Asks how many more entries a card directory can take.
+ * @behavior Sends memory card RPC function 18 without waiting; the result MUST
+ *   be collected with sceMcSync. The collected result is the count or a negative
+ *   card error.
+ * @param port controller port, 0 or 1
+ * @param slot slot on the port
+ * @param path NUL terminated directory, cut to 1023 characters
+ * @return 0 if the command was sent, a negative RPC error, the number of the
+ *   pending command if one has not been collected, -100 if the library is not
+ *   initialised
+ */
 int sceMcGetEntSpace(int port, int slot, const char *path)
 {
 	if (mcRunCmdNo)
