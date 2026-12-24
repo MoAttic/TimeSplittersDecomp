@@ -1,85 +1,66 @@
 #include "../../../../../include/libm_common.h"
 
+typedef union {
+	float value;
+	unsigned int word;
+} ieee_float_shape_type;
+
+#define GET_FLOAT_WORD(i,d) \
+	do { \
+		ieee_float_shape_type gf_u; \
+		gf_u.value = (d); \
+		(i) = gf_u.word; \
+	} while (0)
+
+#define SET_FLOAT_WORD(d,i) \
+	do { \
+		ieee_float_shape_type sf_u; \
+		sf_u.word = (i); \
+		(d) = sf_u.value; \
+	} while (0)
+
+static const float two25
+	__attribute__((section(".rodata"))) = 3.355443200e+07;
+static const float twom25
+	__attribute__((section(".rodata"))) = 2.9802322388e-08;
+static const float huge
+	__attribute__((section(".rodata"))) = 1.0e+30;
+static const float tiny
+	__attribute__((section(".rodata"))) = 1.0e-30;
+
 float scalbnf(float x, int n)
 {
-	union { float value; int word; } bits;
-	register float arg __asm__("$5");
-	register int stack __asm__("$29");
-	register int word __asm__("$6");
-	register int exponent __asm__("$3");
-	int mask;
-	register int tmp __asm__("$2");
-	float scaled;
-	float factor;
-	register float special __asm__("$f2");
-	const float tiny = 1.0e-30f, huge = 1.0e30f;
+	int k, ix;
 
-	__asm__("mfc1 %0,%1" : "=r"(arg) : "f"(x), "r"(stack) : "$7");
-	bits.value = arg;
-	word = bits.word;
-	mask = 0x7f800000;
-	__asm__("" : "+r"(mask) : "r"(word));
-	tmp = word & mask;
-	exponent = tmp >> 23;
-	if (!exponent) {
-		tmp = word & 0x7fffffff;
-		if (!tmp)
-			return arg;
-		__asm__(".align 3");
-		factor = 33554432.0f;
-		scaled = arg;
-		__asm__("" : "+f"(scaled));
-		scaled *= factor;
-		arg = scaled;
-		bits.value = arg;
-		word = bits.word;
-		__asm__("" : "+r"(word), "+r"(arg));
-		bits.value = arg;
-		exponent = bits.word & mask;
-		__asm__ volatile("" : "+r"(exponent) : : "$2");
-		tmp = 0xffff0000;
-		exponent >>= 23;
-		tmp |= 0x3cb0;
-		exponent -= 25;
-		if (n < tmp)
-			return tiny * scaled;
+	GET_FLOAT_WORD(ix, x);
+	k = (ix & 0x7f800000) >> 23;
+	if (k == 0) {
+		if ((ix & 0x7fffffff) == 0)
+			return x;
+		/* Normalize a subnormal input before adjusting its exponent. */
+		x *= two25;
+		GET_FLOAT_WORD(ix, x);
+		k = ((ix & 0x7f800000) >> 23) - 25;
+		if (n < -50000)
+			return tiny * x;
 	}
-	__asm__(".align 3");
-	if (exponent == 255) {
-		special = arg;
-		__asm__("" : "+f"(special));
-		return special + special;
+	if (k == 0xff)
+		return x + x;
+	k = k + n;
+	if (k > 0xfe)
+		return huge * copysignf(huge, x);
+	if (k > 0) {
+		SET_FLOAT_WORD(x, (ix & 0x807fffff) | (k << 23));
+		return x;
 	}
-	exponent += n;
-	if (exponent > 254)
-		return huge * copysignf(huge, arg);
-	if (exponent > 0) {
-		tmp = word & 0x807fffff;
-		bits.word = tmp | (exponent << 23);
-		arg = bits.value;
-		return arg;
-	}
-	__asm__(".align 3");
-	if (exponent <= -25) {
+	if (k <= -25) {
 		if (n > 50000)
-			return huge * copysignf(huge, arg);
-		return tiny * copysignf(tiny, arg);
+			return huge * copysignf(huge, x);
+		else
+			return tiny * copysignf(tiny, x);
 	}
-	exponent += 25;
-	__asm__ volatile("" : "+r"(exponent) : : "$2");
-	tmp = 0x807fffff;
-	__asm__("" : "+r"(tmp), "+r"(exponent));
-	exponent <<= 23;
-	__asm__("" : "+r"(exponent), "+r"(tmp));
-	tmp = word & tmp;
-	bits.word = tmp | exponent;
-	arg = bits.value;
-	__asm__ volatile("" : "+r"(arg) : : "$f0");
-	factor = 2.98023223876953125e-8f;
-	scaled = arg;
-	factor = scaled * factor;
-	__asm__(".align 3" : "+f"(factor));
-	return factor;
+	/* Build a normal value, then scale it into the subnormal range. */
+	k += 25;
+	SET_FLOAT_WORD(x, (ix & 0x807fffff) | (k << 23));
+	return x * twom25;
 }
-
-__asm__(".include \"asm/data/lib/newlib/libm/common/sf_scalbn.c.0/rodata.s\"");

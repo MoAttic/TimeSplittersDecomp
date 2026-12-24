@@ -1,25 +1,30 @@
 #include "../../../../../include/libm_common.h"
+
+typedef union {
+	float value;
+	unsigned int word;
+} ieee_float_shape_type;
+
+#define GET_FLOAT_WORD(i,d) \
+	do { \
+		ieee_float_shape_type gf_u; \
+		gf_u.value = (d); \
+		(i) = gf_u.word; \
+	} while (0)
+
+#define SET_FLOAT_WORD(d,i) \
+	do { \
+		ieee_float_shape_type sf_u; \
+		sf_u.word = (i); \
+		(d) = sf_u.value; \
+	} while (0)
+
 float copysignf(float x, float y)
 {
-	union { float value; unsigned int word; } a, b;
-	register float left __asm__("$5") = x;
-	register float right __asm__("$4") = y;
-	unsigned int sign;
-	unsigned int mask;
-	register unsigned int high __asm__("$4");
-	register unsigned int result __asm__("$5");
+	unsigned int ix, iy;
 
-	__asm__ volatile("" : "+r"(right), "+r"(left));
-	a.value = left;
-	b.value = right;
-	sign = b.word;
-	__asm__ volatile("" : "+r"(sign));
-	mask = 0x7fffffff;
-	__asm__ volatile("" : "+r"(mask));
-	high = 0x80000000;
-	result = a.word & mask;
-	sign &= high;
-	result |= sign;
-	a.word = result;
-	return a.value;
+	GET_FLOAT_WORD(ix, x);
+	GET_FLOAT_WORD(iy, y);
+	SET_FLOAT_WORD(x, (ix & 0x7fffffff) | (iy & 0x80000000));
+	return x;
 }

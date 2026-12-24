@@ -1,109 +1,78 @@
 #include "../../../../../include/libm_common.h"
 
-static double factors[] __attribute__((section(".rodata"))) = {
-	1.8014398509481984e16, 5.5511151231257827e-17, 1.0e300, 1.0e-300, 1.0e-300, 1.0e300
+typedef union {
+	double value;
+	struct {
+		unsigned int lsw, msw;
+	} parts;
+} ieee_double_shape_type;
+
+#define EXTRACT_WORDS(ix0,ix1,d) \
+	do { \
+		ieee_double_shape_type ew_u; \
+		ew_u.value = (d); \
+		(ix0) = ew_u.parts.msw; \
+		(ix1) = ew_u.parts.lsw; \
+	} while (0)
+
+#define GET_HIGH_WORD(i,d) \
+	do { \
+		ieee_double_shape_type gh_u; \
+		gh_u.value = (d); \
+		(i) = gh_u.parts.msw; \
+	} while (0)
+
+#define SET_HIGH_WORD(d,v) \
+	do { \
+		ieee_double_shape_type sh_u; \
+		sh_u.value = (d); \
+		sh_u.parts.msw = (v); \
+		(d) = sh_u.value; \
+	} while (0)
+
+/* In order: two54, twom54, huge, tiny, then the tiny and huge that scalbn reads. */
+static const double factors[] __attribute__((section(".rodata"))) = {
+	1.80143985094819840000e+16, 5.55111512312578270212e-17, 1.0e+300, 1.0e-300, 1.0e-300, 1.0e+300
 };
 
 double scalbn(double x, int n)
 {
-	union { unsigned long long raw; double value; struct { int low, high; } words; } bits;
-	int high;
-	int exponent;
-	register double arg __asm__("$4") = x;
-	register double copy __asm__("$2");
-	register double sign __asm__("$5");
-	register double factor __asm__("$16");
-	register double local __asm__("$3");
-	register unsigned long long low_mask __asm__("$3");
-	register int limit __asm__("$2");
-	register int exp_mask __asm__("$17");
-	register int new_high __asm__("$2");
-	register int field_bits __asm__("$5");
-	register int low __asm__("$5");
+	int k, hx, lx;
+	double big, small;
 
-	__asm__ volatile("" ::: "$2", "$3", "$17", "memory");
-
-	copy = arg;
-	__asm__("" : "+r"(copy));
-	__asm__("dsra %0,%1,32" : "=r"(high) : "r"(copy));
-	__asm__("dsll %0,%1,32" : "=r"(low) : "r"(copy), "r"(high));
-	__asm__("dsra %0,%1,32" : "+r"(low));
-	__asm__("" : "+r"(low), "+r"(high) : : "$17");
-	exp_mask = 0x7ff00000;
-	{
-		int field = high & exp_mask;
-		exponent = field >> 20;
-	}
-	if (!exponent) {
-		int magnitude = 0x7fffffff;
-		magnitude = low | (high & magnitude);
-		if (!magnitude)
-			return arg;
+	EXTRACT_WORDS(hx, lx, x);
+	k = (hx & 0x7ff00000) >> 20;
+	if (k == 0) {
+		if ((lx | (hx & 0x7fffffff)) == 0)
+			return x;
 		/* Normalize a subnormal input before adjusting its exponent. */
-		sign = 1.8014398509481984e16;
-		__asm__(".align 2" : "+r"(sign));
-		copy = arg * sign;
-		arg = copy;
-		__asm__("dsra %0,%1,32" : "=r"(high) : "r"(copy), "r"(arg));
-		exponent = high & exp_mask;
-		exponent >>= 20;
-		limit = -50000;
-		exponent -= 54;
-		if (n < limit)
-			return arg * factors[4];
+		x *= 1.80143985094819840000e+16;
+		GET_HIGH_WORD(hx, x);
+		k = ((hx & 0x7ff00000) >> 20) - 54;
+		if (n < -50000)
+			return x * factors[4];
 	}
-	if (exponent == 2047)
-		return arg + arg;
-	exponent += n;
-	if (exponent > 2046) {
-		sign = arg;
-		factor = factors[5];
-		return copysign(factor, sign) * factor;
+	if (k == 0x7ff)
+		return x + x;
+	k = k + n;
+	if (k > 0x7fe) {
+		big = factors[5];
+		return copysign(big, x) * big;
 	}
-	if (exponent > 0) {
-		field_bits = exponent << 20;
-		__asm__("" : "+r"(field_bits));
-		new_high = 0x800fffff;
-		__asm__("" : "+r"(new_high));
-		local = arg;
-		__asm__("" : "+r"(local));
-		bits.value = local;
-		new_high = (high & new_high) | field_bits;
-		__asm__("" : "+r"(new_high));
-		bits.words.high = new_high;
-		arg = bits.value;
-		return arg;
+	if (k > 0) {
+		SET_HIGH_WORD(x, (hx & 0x800fffff) | (k << 20));
+		return x;
 	}
-	__asm__(".align 3");
-	if (exponent <= -54) {
+	if (k <= -54) {
 		if (n > 50000) {
-			sign = arg;
-			factor = factors[5];
-			return copysign(factor, sign) * factor;
+			big = factors[5];
+			return copysign(big, x) * big;
 		}
-		sign = arg;
-		factor = factors[4];
-		return copysign(factor, sign) * factor;
+		small = factors[4];
+		return copysign(small, x) * small;
 	}
 	/* Build a normal value, then scale it into the subnormal range. */
-	exponent += 54;
-	__asm__("" : "+r"(exponent) : : "$2");
-	new_high = 0x800fffff;
-	__asm__("" : "+r"(new_high) : : "$5");
-	field_bits = exponent << 20;
-	new_high = high & new_high;
-	__asm__("" : "+r"(new_high) : : "$3");
-	low_mask = 0xffffffffULL;
-	new_high |= field_bits;
-	bits.value = arg;
-	bits.raw &= low_mask;
-	arg = bits.value;
-	__asm__("" : "+r"(arg), "+r"(new_high));
-	bits.value = arg;
-	bits.raw |= (unsigned long long)new_high << 32;
-	arg = bits.value;
-	__asm__("" : "+r"(arg) : : "$5");
-	sign = 5.5511151231257827e-17;
-	__asm__(".align 2" : "+r"(sign) : "r"(arg));
-	return arg * sign;
+	k += 54;
+	SET_HIGH_WORD(x, (hx & 0x800fffff) | (k << 20));
+	return x * 5.55111512312578270212e-17;
 }

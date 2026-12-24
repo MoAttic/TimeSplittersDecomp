@@ -1,22 +1,22 @@
 #include "../../../../../include/libm_common.h"
+
+typedef union {
+	float value;
+	unsigned int word;
+} ieee_float_shape_type;
+
+#define GET_FLOAT_WORD(i,d) \
+	do { \
+		ieee_float_shape_type gf_u; \
+		gf_u.value = (d); \
+		(i) = gf_u.word; \
+	} while (0)
+
 int finitef(float x)
 {
-	union {
-		float value;
-		int word;
-	} a;
-	register unsigned int magnitude __asm__("$2");
-	unsigned int mask;
-	unsigned int bias;
+	int ix;
 
-	a.value = x;
-	magnitude = a.word;
-	__asm__ volatile("" : "+r"(magnitude));
-	mask = 0x7fffffff;
-	__asm__ volatile("" : "+r"(mask));
-	bias = 0x80800000U;
-	__asm__ volatile("" : "+r"(bias));
-	magnitude &= mask;
-	magnitude = magnitude + bias;
-	return magnitude >> 31;
+	GET_FLOAT_WORD(ix, x);
+	ix &= 0x7fffffff;
+	return (unsigned int)(ix - 0x7f800000) >> 31;
 }
