@@ -4584,10 +4584,11 @@ void arcadePageDraw(PageInfo *page) {
 int *lvGetARCADESetup(int level);
 void gameDeferedReset(void *start);
 #ifdef VERSION_US_1_1
-__asm__(".set arcadeTitle, playerDialogTitleFormat + 0xda8\n"
-        ".set loadMapTitle, playerDialogTitleFormat + 0xdb8\n"
-        ".set editMapTitle, playerDialogTitleFormat + 0xdc8\n"
-        ".set arcadeOptionsTitle, s_story - 0x28");
+#define arcadeTitle s_select_level
+#define loadMapTitle s_load_map
+#define editMapTitle s_edit_create_new_map
+/* The "ARCADE" string lies inside the US 1.1 small data include and has no label of its own. */
+__asm__(".set arcadeOptionsTitle, s_story - 0x28");
 #else
 #define arcadeTitle languages[cur_language][121]
 #define loadMapTitle languages[cur_language][408]
@@ -5687,9 +5688,9 @@ void frontmpgStoreGoodies(void);
 void menusToSettings(void);
 void gameDeferedReset(void *start);
 #ifdef VERSION_US_1_1
-__asm__(".set gameTypeTitle, playerDialogTitleFormat + 0x10a0\n"
-        ".set gameTypeHint, playerDialogTitleFormat + 0xb90\n"
-        ".set gameTypeExtra, playerDialogTitleFormat + 0x10b8");
+#define gameTypeTitle s_select_game_type
+#define gameTypeHint s_select
+#define gameTypeExtra s_view_credits
 #endif
 
 /**
