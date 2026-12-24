@@ -62,6 +62,8 @@ void sceGsSyncPath(int,int);
 /**
  * Stores an image rectangle from the frame buffer into memory.
  *
+ * @behavior Transfers the rectangle from video memory through the VIF FIFO, giving up and resetting the GS and
+ * VIF after about a million polls.
  * @param buf Destination buffer.
  * @param base Frame buffer base.
  * @param stride Row stride.
@@ -192,6 +194,7 @@ __asm__(".include \"asm/data/fx/zbtest.c.0/rodata.01cc_01f8.s\"");
 
 /**
  * Preloads the textures used by flares and torches.
+ * @behavior Preloads the seven flare textures and, on US 1.1, the torch texture and prop.
  */
 void zbtestPreload(void)
 {
@@ -216,6 +219,7 @@ void zbtestPreload(void)
 
 /**
  * Restarts the depth test system.
+ * @behavior Resets the ring indices and empties the glow, flare and torch queues.
  */
 void zbtestRestart(void)
 {
@@ -238,6 +242,7 @@ void zbtestRestart(void)
 
 /**
  * Resets the depth test system for a new level.
+ * @behavior Allocates the depth copy and test point buffers, loads the glow texture and restarts.
  */
 void zbtestReset(void)
 {
@@ -262,6 +267,7 @@ void zbtestReset(void)
 
 /**
  * Runs the depth test restart work that must follow other restarts.
+ * @behavior Does nothing.
  */
 void zbtestRestartAfter(void)
 {
@@ -269,6 +275,7 @@ void zbtestRestartAfter(void)
 
 /**
  * Runs the depth test reset work that must follow other resets.
+ * @behavior Looks up the flare texture numbers and calls zbtestRestartAfter.
  */
 void zbtestResetAfter(void)
 {
@@ -281,6 +288,7 @@ void zbtestResetAfter(void)
 
 /**
  * Ends the depth test system.
+ * @behavior Drops the buffer pointers unless the level is restarting.
  */
 void zbtestEnd(void)
 {
@@ -292,7 +300,16 @@ void zbtestEnd(void)
 	}
 }
 
-extern struct { int x0, x1, xc, w, hw, y0, y1, yc, h, hh; } window;
+/**
+ * Screen rectangle of the current viewport.
+ * @behavior flareGfx places flare sprites relative to its centre.
+ */
+extern struct {
+    /** x0: Left edge. x1: Right edge. xc: Horizontal centre. w: Width. hw: Half width. */
+    int x0, x1, xc, w, hw;
+    /** y0: Top edge. y1: Bottom edge. yc: Vertical centre. h: Height. hh: Half height. */
+    int y0, y1, yc, h, hh;
+} window;
 void sceVu0MulMatrix(float *, void *, void *);
 void matrixVec3Mul4(float *, float *, float *);
 int ilinkGetNumLocalPlayers(void);
@@ -303,6 +320,7 @@ void dlTextureRectangleFloat(float x1, float y1, float x2, float y2, int u, int 
 /**
  * Draws a lens flare.
  *
+ * @behavior Projects the flare and, when on screen, draws its sprites along the line through the screen centre.
  * @param f Flare to draw.
  */
 void flareGfx(FlareFx *f)
@@ -362,6 +380,7 @@ void flareGfx(FlareFx *f)
 /**
  * Draws a torch glow.
  *
+ * @behavior US 1.1 moves the shared torch prop to the torch and draws it; other builds do nothing.
  * @param t Torch to draw.
  * @note Quirk: two build variants exist and differ in their arguments.
  */
@@ -380,6 +399,7 @@ void torchGfx(Torch *t)
 /**
  * Draws a torch glow.
  *
+ * @behavior US 1.1 moves the shared torch prop to the torch and draws it; other builds do nothing.
  * @param t Torch to draw.
  * @note Quirk: this variant draws nothing.
  */
@@ -394,6 +414,7 @@ void dlSetDitherMatrix(int mode);
 
 /**
  * Draws the depth tested glows for the frame.
+ * @behavior Draws the queued glows, flares and torches that belong to the current player.
  */
 void zbtestGfx(void)
 {
@@ -443,6 +464,7 @@ void zbtestGfx(void)
 /**
  * Starts adding glow points for the frame.
  *
+ * @behavior Marks the test points of the next glow slot empty when the queue has room.
  * @note Quirk: two build variants exist and one returns a value.
  */
 void zbtestStartAddGlow(void)
@@ -459,6 +481,7 @@ void zbtestStartAddGlow(void)
 /**
  * Finishes adding glow points for the frame.
  *
+ * @behavior Counts the glow being added when the queue has room.
  * @note Quirk: two build variants exist and share this name.
  */
 void zbtestEndAddGlow(void)
@@ -471,6 +494,7 @@ void zbtestEndAddGlow(void)
 /**
  * Starts adding glow points for the frame.
  *
+ * @behavior Marks the test points of the next glow slot empty when the queue has room.
  * @return Result of the setup pass.
  * @note Quirk: two build variants exist and one returns a value.
  */
@@ -493,6 +517,7 @@ int zbtestStartAddGlow(void)
 /**
  * Finishes adding glow points for the frame.
  *
+ * @behavior Counts the glow being added when the queue has room.
  * @note Quirk: two build variants exist and share this name.
  */
 void zbtestEndAddGlow(void)
@@ -506,6 +531,7 @@ void zbtestEndAddGlow(void)
 /**
  * Adds one glow test point.
  *
+ * @behavior Appends a test point to the current glow, at most nine per glow.
  * @param a First tag.
  * @param b Second tag.
  * @param c Third tag.
@@ -540,6 +566,7 @@ void zbtestAddPoint(int a, int b, int c, int x, int y, int depth, int flag)
 /**
  * Draws one glow sprite.
  *
+ * @behavior Queues a glow sprite; drops it when 60 are queued.
  * @param u0 First tag.
  * @param u1 Second tag.
  * @param x Screen x.
@@ -562,6 +589,7 @@ void zbtestDrawGlow(int u0, int u1, float x, float y, int sz, unsigned int col) 
 /**
  * Draws a flare effect at a position.
  *
+ * @behavior Queues a flare; drops it when 12 are queued.
  * @param u0 First tag.
  * @param u1 Second tag.
  * @param pos World position.
@@ -589,6 +617,7 @@ void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2)
 /**
  * Draws a torch beam between two points.
  *
+ * @behavior Queues a torch; only US 1.1 has room for any.
  * @param u0 First tag.
  * @param u1 Second tag.
  * @param p1 Start point.
@@ -611,6 +640,7 @@ void zbtestDrawTorch(int u0, int u1, float *p1, float *p2)
 
 /**
  * Moves the add pointer to the next test slot.
+ * @behavior Steps addptr through the three test slots.
  */
 void zbtestAdvanceAddPtr(void)
 {
@@ -619,6 +649,7 @@ void zbtestAdvanceAddPtr(void)
 
 /**
  * Moves the test pointer to the next test slot.
+ * @behavior Steps testptr through the three test slots.
  */
 void zbtestAdvanceTestPtr(void)
 {
@@ -627,6 +658,7 @@ void zbtestAdvanceTestPtr(void)
 
 /**
  * Moves the draw pointer to the next test slot.
+ * @behavior Empties the queues of the draw slot and steps drawptr.
  */
 void zbtestAdvanceDrawPtr(void)
 {
@@ -639,6 +671,7 @@ void zbtestAdvanceDrawPtr(void)
 
 /**
  * Copies the depth buffer so glow points can be tested against it.
+ * @behavior Stores the depth buffer into the current half of the copy buffer and swaps halves.
  */
 void zbtestCopyZB(void)
 {
@@ -658,6 +691,7 @@ void zbtestCopyZB(void)
 
 /**
  * Runs the depth test over the queued glow points.
+ * @behavior Reads the copied depth under each queued point of the test slot.
  */
 void zbtestDoTest(void)
 {
@@ -674,6 +708,7 @@ void zbtestDoTest(void)
 /**
  * Gets how visible a glow is after the depth test.
  *
+ * @behavior Sums the weights of the matching points whose depth test passed.
  * @param id Glow id.
  * @param second Nonzero to read the second sample.
  * @param c Extra argument.

@@ -34,6 +34,7 @@ int tsblastnum __attribute__((section(".sbss"))) = 0;
 
 /**
  * Preloads the textures used by special effects.
+ * @behavior Preloads props 294 to 307 and the electric and blast textures.
  */
 void specialfxPreload(void) {
     propAddPreLoad(294);
@@ -55,6 +56,8 @@ void specialfxPreload(void) {
 }
 /**
  * Restarts the special effect system and clears every slot.
+ * @behavior Marks all 56 effect and 14 spawn slots free and looks up the two effect texture numbers. Callers
+ * MUST preload the textures first.
  */
 void specialfxRestart(void) {
     int i;
@@ -71,6 +74,7 @@ void specialfxRestart(void) {
 }
 /**
  * Resets the special effect system for a new level.
+ * @behavior Calls specialfxRestart.
  */
 void specialfxReset(void) {
     specialfxRestart();
@@ -79,6 +83,7 @@ void specialfxReset(void) {
 void specialfxFree(int idx);
 /**
  * Ends the special effect system.
+ * @behavior Calls specialfxFree on every effect slot.
  */
 void specialfxEnd(void) {
     int i;
@@ -160,6 +165,7 @@ SpecialFxProp *specialPropNew(int id, float x, float y, float z, float angle, in
 /**
  * Creates a special effect of a type.
  *
+ * @behavior Fills fxgroups[group] and creates the props and particle systems of the type.
  * @param type Effect type.
  * @param pos Start position.
  * @param dir Facing direction.
@@ -172,8 +178,14 @@ SpecialFxProp *specialPropNew(int id, float x, float y, float z, float angle, in
  */
 void *specialfxCreate(int type, const float *pos, const float *dir, const float *vel, int room,
                       int owner, void *arg, int group) {
+    /**
+     * A particle system handle seen as a manual system.
+     * @behavior Lets the fill loops reload the system from the slot after each store.
+     */
     union FxParticle {
+        /** Fields of the manual system. */
         FxManual manual;
+        /** Byte view of the same storage; not accessed. */
         unsigned char raw[sizeof(FxManual)];
     };
     int i;
@@ -454,6 +466,19 @@ void *specialfxCreate(int type, const float *pos, const float *dir, const float 
 #undef FX_RGB
 #undef FX_RAND
 
+/**
+ * Starts a special effect in the first free slot.
+ *
+ * @behavior Frees the slot again when specialfxCreate fails.
+ * @param type Effect kind, as SpecialFxGroup.type.
+ * @param pos Anchor position.
+ * @param dir Second point, or null to repeat pos.
+ * @param vel Third point, or null to repeat pos.
+ * @param room Stored as the rotation direction.
+ * @param owner Colour number; negative is stored as 0.
+ * @param arg Type specific argument, or null.
+ * @return The effect slot, or null when none is free or creation fails.
+ */
 void *specialfxNew(int type, const float *pos, const float *dir, const float *vel,
     int room, int owner, void *arg) {
 #ifndef VERSION_US_1_1
@@ -507,6 +532,12 @@ void *specialfxNew(int type, const float *pos, const float *dir, const float *ve
     return effect;
 #endif
 }
+/**
+ * Frees an effect given by pointer.
+ *
+ * @behavior Does nothing when p is null or not an effect slot.
+ * @param p Effect returned by specialfxNew.
+ */
 void specialfxFreePtr(void *p) {
     int i;
     if (p != 0) {
@@ -518,6 +549,12 @@ void specialfxFreePtr(void *p) {
         }
     }
 }
+/**
+ * Frees an effect slot.
+ *
+ * @behavior Deletes its props by prop type, releases its particle systems and marks the slot free.
+ * @param idx Slot in fxgroups.
+ */
 void specialfxFree(int idx) {
     int i;
     for (i = 0; i < 4; i++) {
@@ -548,6 +585,13 @@ void specialfxFree(int idx) {
 
 void *memdbAlloc(int);
 void sceVu0CopyMatrix(void *, void *);
+/**
+ * Appends a reference DMA tag to the display list.
+ *
+ * @behavior Writes the tag at gfxtag and advances it.
+ * @param addr Referenced data.
+ * @param count Size of the data in quadwords.
+ */
 static __inline__ void fxRef(void *addr, int count)
 {
     gfxtag->id = 48;
@@ -556,6 +600,23 @@ static __inline__ void fxRef(void *addr, int count)
     gfxtag++;
 }
 
+/**
+ * Queues a textured quad given by four world points.
+ *
+ * @behavior Appends the matrix, vertex, texture coordinate and colour packets, selects the texture and starts
+ * the microcode.
+ * @param texture Texture number; negative selects 0.
+ * @param matrix Matrix copied into frame memory for the quad.
+ * @param points Four corners; the fourth column is not read.
+ * @param width Not used.
+ * @param height Not used.
+ * @param c0 Colour of corner 0.
+ * @param c1 Colour of corner 1.
+ * @param col2 Colour of corner 2.
+ * @param col3 Colour of corner 3.
+ * @param u Offset added to the horizontal texture coordinate.
+ * @param v Offset added to the vertical texture coordinate.
+ */
 void quadRenderAligned(int texture, void *matrix, float points[4][4], int width, int height,
     unsigned int c0, unsigned int c1, unsigned int col2, unsigned int col3, float u, float v)
 {
@@ -623,10 +684,26 @@ void sceVu0MulMatrix(void *d, void *a, void *b);
 void matrixVec3Mul4Aligned(float *matrix, float *pos, float *clip);
 void particleRender(int w, int h, unsigned int col, float *a, float *b, float *c, float *d);
 float sqrtf(float x);
-extern struct FxWindow { int x0,x1,xc,w,hw,y0,y1,yc,h,hh; } window;
+/**
+ * Screen rectangle of the current viewport.
+ * @behavior The hand effect maps clip coordinates to the screen with it.
+ */
+extern struct FxWindow {
+    /** x0: Left edge. x1: Right edge. xc: Horizontal centre. w: Width. hw: Half width. */
+    int x0, x1, xc, w, hw;
+    /** y0: Top edge. y1: Bottom edge. yc: Vertical centre. h: Height. hh: Half height. */
+    int y0, y1, yc, h, hh;
+} window;
 
 void specialfxBlastRadius(const float *position, float time, float start, float duration, float height);
 
+/**
+ * Converts an angle to a sine table index.
+ *
+ * @behavior Scales by 2048 steps per turn and rounds; callers MUST mask the result to the table size.
+ * @param radians Angle.
+ * @return The unmasked table index.
+ */
 static inline int fxAngle(float radians)
 {
     return (int)(radians * 325.94931f + 0.5f);
@@ -669,6 +746,13 @@ __asm__(".macro mov.s fd,fs\n.purgem mov.s\n"
     ".macro div.s dst,num,den\n.purgem div.s\n"
     "1: div.s \\dst,\\num,\\den\n"
     "bc1t \\target\nmov.s \\fd,\\fs\n.endm\n.endm\n.endm\n");
+/**
+ * Draws the time splitter radius effect.
+ *
+ * @behavior Draws six fanned quads from 1.2 to 3.2 seconds of age and three ground rings, then restores blend
+ * and depth modes.
+ * @param idx Slot in fxgroups.
+ */
 void specialfxTimeSplitterRadiusGfx(int idx)
 {
     float u = fxgroups[idx].rnd;
@@ -726,6 +810,12 @@ __asm__(".macro c.eq.s fs,ft\n.purgem c.eq.s\n"
     "1: div.s \\dst,\\num,\\den\n"
     ".set push\n.set arch=r5900\nc.eq.s \\fs,\\ft\n.set pop\n"
     "bc1t \\target\nnop\n.endm\n.endm\n.endm\n");
+/**
+ * Draws the time splitter hand effect.
+ *
+ * @behavior Draws a fading quad between the two hand points and then a growing sprite at each visible hand.
+ * @param idx Slot in fxgroups.
+ */
 void specialfxTimeSplitterHandsGfx(int idx)
 {
     float u = fxgroups[idx].rnd;
@@ -798,6 +888,16 @@ void specialfxTimeSplitterHandsGfx(int idx)
     dlSetZB(zb);
 }
 
+/**
+ * Draws an expanding ground ring.
+ *
+ * @behavior Draws a flat quad that grows to 3 units and fades, only while time is inside the window.
+ * @param position Centre of the ring.
+ * @param time Current effect age.
+ * @param start Age at which the ring appears.
+ * @param duration Seconds the ring lasts. MUST be above 0.
+ * @param height Offset above position.
+ */
 void specialfxBlastRadius(const float *position, float time, float start, float duration, float height) {
     if (time >= start && time < start + duration) {
         float points[4][4];
@@ -821,6 +921,11 @@ void specialfxBlastRadius(const float *position, float time, float start, float 
             color, color, color, color, 0.0f, 0.0f);
     }
 }
+/**
+ * Draws the special effects that have their own geometry.
+ *
+ * @behavior Draws the live effects of types 10 and 11.
+ */
 void specialfxGfx(void) {
     int i;
     for (i = 0; i < 56; i++) {
@@ -856,6 +961,13 @@ __asm__(".macro la reg, symbol\n"
         "addiu \\reg, \\reg, %lo(\\symbol)\n"
         ".endm");
 #endif
+/**
+ * Advances every spawn transition.
+ *
+ * @behavior Fades each prop out, then in, then clears its override states; type 5 removes the prop and type 6
+ * frees the slot after 4 seconds.
+ * @bug The completion branch reads prop->child without testing prop for null.
+ */
 void spawnfxTick(void)
 {
     int i;
@@ -997,6 +1109,12 @@ void particleUpdateRate(void *p, float rate);
 
 void soundStartRange(int id, float *pos, float distance, int flags);
 
+/**
+ * Moves a blast shard trail.
+ *
+ * @behavior Places the trail along its arc, lowers its emission rate and frees the effect after 2 seconds.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxBlastShardTick(int idx) {
     if (fxgroups[idx].particles[0]) {
         float pos[3];
@@ -1010,6 +1128,13 @@ void specialfxBlastShardTick(int idx) {
         specialfxFree(idx);
 }
 
+/**
+ * Runs a rocket smoke effect.
+ *
+ * @behavior Waits for a random trigger, then starts one smoke stream with two sounds and varies its rate over 2
+ * seconds.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxOccasionalRocketSmokeTick(int idx) {
 #ifdef VERSION_US_1_1
     if (!fxgroups[idx].particles[0]) {
@@ -1051,6 +1176,13 @@ void matrixRotY(float *m, float a);
 void matrixScaleSet(float *m, float x, float y, float z);
 void sceVu0MulMatrix(void *d, void *a, void *b);
 
+/**
+ * Animates a planet spawn effect.
+ *
+ * @behavior Animates and then deletes the prop, spins and shrinks the particles and frees the effect after 4
+ * seconds.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxPlanetSpawnTick(int idx) {
 #ifndef VERSION_US_1_1
     float t = updateframesf * SPAWN_TICK;
@@ -1097,6 +1229,12 @@ void specialfxPlanetSpawnTick(int idx) {
         specialfxFree(idx);
 }
 
+/**
+ * Ages a planet glow effect.
+ *
+ * @behavior Deletes the prop after 1.7 seconds and frees the effect after 4 seconds.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxPlanetSpawnGlowTick(int idx) {
     SpecialFxProp *p = fxgroups[idx].props[0];
     if (p && fxgroups[idx].time > 1.7f) {
@@ -1108,6 +1246,12 @@ void specialfxPlanetSpawnGlowTick(int idx) {
     }
 }
 
+/**
+ * Animates a rotating spawn effect.
+ *
+ * @behavior Drives the prop by a sine, deletes it after 1.5 seconds and frees the effect after 2.2 seconds.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxRotateSpawnTick(int idx) {
     SpecialFxProp *p = fxgroups[idx].props[0];
     if (p) {
@@ -1125,6 +1269,12 @@ void specialfxRotateSpawnTick(int idx) {
         specialfxFree(idx);
 }
 
+/**
+ * Animates a blast spawn effect.
+ *
+ * @behavior Drives two prop values by sines and frees the effect after 1.5 seconds.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxBlastSpawnTick(int idx) {
     SpecialFxProp *p = fxgroups[idx].props[0];
     if (p) {
@@ -1151,6 +1301,13 @@ void specialfxBlastSpawnTick(int idx) {
         specialfxFree(idx);
 }
 
+/**
+ * Animates a ring spawn effect.
+ *
+ * @behavior Drives the prop, turns the two particle systems in opposite directions and frees the effect after 3
+ * seconds.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxRingSpawnTick(int idx) {
     float rot[16];
     float scale[16];
@@ -1189,6 +1346,12 @@ void specialfxRingSpawnTick(int idx) {
         specialfxFree(idx);
 }
 
+/**
+ * Animates a sphere spawn effect.
+ *
+ * @behavior Drives the four props, spins and grows the particles and frees the effect after 4 seconds.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxSphereSpawnTick(int idx) {
 #ifndef VERSION_US_1_1
     float t = updateframesf * SPAWN_TICK;
@@ -1233,6 +1396,12 @@ __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.00f8_0100.s\"");
 #else
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0118_0120.s\"");
 #endif
+/**
+ * Animates a pickup spawn effect.
+ *
+ * @behavior Spins and widens the particles and frees the effect after 3.5 seconds.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxPickupSpawnTick(int idx) {
 #ifndef VERSION_US_1_1
     float t = updateframesf * SPAWN_TICK;
@@ -1257,6 +1426,13 @@ void specialfxPickupSpawnTick(int idx) {
     }
 }
 
+/**
+ * Ticks a time splitter radius effect.
+ *
+ * @behavior Starts a particle stream at each hand point from 1.5 seconds, follows them, stops them after 2.5
+ * seconds and rerolls rnd each frame. Does not free the effect.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxTimesplitterRadiusTick(int idx) {
     if (fxgroups[idx].time >= 1.5f && fxgroups[idx].time < 2.0f && !fxgroups[idx].particles[0] && !fxgroups[idx].particles[1]) {
         fxgroups[idx].particles[0] = particleNewStream(&fxgroups[idx].particles[0], 21, fxgroups[idx].dir, 0, 0.0f, 20);
@@ -1286,6 +1462,13 @@ void specialfxTimesplitterRadiusTick(int idx) {
         fxgroups[idx].rnd = newrnd() * 2.3283064e-10f;
     }
 }
+/**
+ * Ticks a time splitter hand effect.
+ *
+ * @behavior Starts a particle stream at each hand point from 1.5 seconds, follows them, stops them after 2.5
+ * seconds and rerolls rnd each frame. Does not free the effect.
+ * @param idx Slot in fxgroups. MUST name a live effect of this kind.
+ */
 void specialfxTimesplitterHandsTick(int idx) {
     if (fxgroups[idx].time >= 1.5f && fxgroups[idx].time < 2.0f && !fxgroups[idx].particles[0] && !fxgroups[idx].particles[1]) {
         fxgroups[idx].particles[0] = particleNewStream(&fxgroups[idx].particles[0], 20, fxgroups[idx].dir, 0, 0.0f, 40);
@@ -1323,6 +1506,11 @@ void specialfxBlastSpawnTick(int idx);
 void specialfxRingSpawnTick(int idx);
 void specialfxSphereSpawnTick(int idx);
 
+/**
+ * Ages and ticks every live effect.
+ *
+ * @behavior Adds the frame time to each live slot and calls the handler of its type.
+ */
 void specialfxGroupsTick(void) {
     int i;
 #ifdef VERSION_EU
@@ -1350,6 +1538,11 @@ void specialfxGroupsTick(void) {
     }
 }
 
+/**
+ * Ticks spawn transitions and effects.
+ *
+ * @behavior Calls spawnfxTick and then specialfxGroupsTick.
+ */
 void specialfxTick(void) {
     spawnfxTick();
     specialfxGroupsTick();
@@ -1359,6 +1552,18 @@ SpecialFxProp *propNewCorpse(SpecialFxProp *p);
 int soundStart(int id, float *pos);
 int bgRoomBBIntersectionNumRooms(float bounds[2][3]);
 
+/**
+ * Starts a spawn or respawn transition.
+ *
+ * @behavior Claims a free spawn slot, picks the prop and colour, plays the sound and starts the effects of the
+ * type.
+ * @param type Spawn style, as SpawnFxGroup.type.
+ * @param pos Spawn position.
+ * @param colour Colour number, or -1 to pick one.
+ * @param chr Character being spawned, or null.
+ * @param prop Prop to fade when chr is null; may be null.
+ * @return The slot, or null when none is free or the style is detached (5 and above).
+ */
 SpawnFxGroup *specialfxNewSpawn(int type, float *pos, int colour, SpawnChr *chr, SpecialFxProp *prop)
 {
     SpawnFxGroup *result = 0;
@@ -1511,17 +1716,39 @@ __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.014c_0160.s\"");
 #else
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.016c_0180.s\"");
 #endif
+/**
+ * Frees a spawn slot.
+ *
+ * @behavior Writes -1 through the pointer unless it is null.
+ * @param p Type word of the spawn slot.
+ */
 void specialfxFreeSpawn(int *p) {
     if (p != 0) {
         *p = -1;
     }
 }
 
+/**
+ * Tests whether a position is under open sky.
+ *
+ * @behavior Line tests from the position along outdoorsDirection.
+ * @param position Position to test.
+ * @param room Room of the position.
+ * @return Nonzero when the line hits nothing.
+ */
 int specialfxIsOutdoors(SpecialFxVector *position, int room) {
     SpecialFxVector direction = outdoorsDirection;
     return !bgLineTest(room, position, &direction, 1, 0, 0, 0, 4089, 0, 0);
 }
 #ifndef VERSION_US_1_1
+/**
+ * Gets the squared distance to the nearest wall.
+ *
+ * @behavior Scans the wall list of the room, capped at 4.
+ * @param pos Position to measure.
+ * @param room Room of the position.
+ * @return The smallest squared distance, or 0 when the room has no wall list.
+ */
 float specialfxCalcDistSqFromWall(SpecialFxVector *pos, int room) {
     float best = 4.0f;
     void **walls = bgGetWalls(room);
@@ -1543,6 +1770,17 @@ float specialfxCalcDistSqFromWall(SpecialFxVector *pos, int room) {
     }
     return best;
 }
+/**
+ * Tests whether a spawn style fits at a position.
+ *
+ * @behavior Type 0 always fits; 1 needs open sky and wall clearance, 2 open sky, 3 and 4 squared wall clearance
+ * of 1 and 2.25.
+ * @param type Spawn style.
+ * @param position Spawn position.
+ * @param room Room of the position.
+ * @return Nonzero when the style fits.
+ * @note Quirk: the US 1.1 build also accepts every style in a room without a wall list.
+ */
 int specialfxIsSpace(int type, SpecialFxVector *position, int room) {
     int result = 0;
     float dist;
@@ -1574,6 +1812,17 @@ done:
     return result;
 }
 #else
+/**
+ * Tests whether a spawn style fits at a position.
+ *
+ * @behavior Type 0 always fits; 1 needs open sky and wall clearance, 2 open sky, 3 and 4 squared wall clearance
+ * of 1 and 2.25.
+ * @param type Spawn style.
+ * @param position Spawn position.
+ * @param room Room of the position.
+ * @return Nonzero when the style fits.
+ * @note Quirk: the US 1.1 build also accepts every style in a room without a wall list.
+ */
 int specialfxIsSpace(int type, SpecialFxVector *position, int room) {
     float dist = 4.0f;
     void **walls = bgGetWalls(room);
@@ -1612,6 +1861,15 @@ __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0174_0180.s\"");
 #endif
 
 #ifdef VERSION_US_1_1
+/**
+ * Picks a random spawn style that fits a position.
+ *
+ * @behavior Starts at a random style and steps down until one fits.
+ * @param player Player number; numbers from lvnumplayers up may get any of five styles instead of three.
+ * @param pos Spawn position.
+ * @param room Room of the position.
+ * @return The spawn style.
+ */
 int specialfxGetBestSpawnType(int player, SpecialFxVector *pos, int room) {
     int choice;
     int limit = player < lvnumplayers ? 3 : 5;
@@ -1630,6 +1888,15 @@ int specialfxGetBestSpawnType(int player, SpecialFxVector *pos, int room) {
     return result;
 }
 #else
+/**
+ * Picks a random spawn style that fits a position.
+ *
+ * @behavior Starts at a random style and steps down until one fits.
+ * @param player Player number; numbers from lvnumplayers up may get any of five styles instead of three.
+ * @param pos Spawn position.
+ * @param room Room of the position.
+ * @return The spawn style.
+ */
 int specialfxGetBestSpawnType(int player, SpecialFxVector *pos, int room) {
     int choice;
     int limit = player < lvnumplayers ? 3 : 5;
@@ -1669,6 +1936,15 @@ int specialfxGetBestSpawnType(int player, SpecialFxVector *pos, int room) {
 }
 #endif
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0194_0198.s\"");
+/**
+ * Moves the anchor points of a running effect.
+ *
+ * @behavior Does nothing when g is null or not an effect slot.
+ * @param g Effect returned by specialfxNew.
+ * @param pos New anchor position.
+ * @param dir New second point.
+ * @param vel New third point.
+ */
 void specialfxUpdatePos(SpecialFxGroup *g, float *pos, float *dir, float *vel) {
     int i;
     if (g == 0) {

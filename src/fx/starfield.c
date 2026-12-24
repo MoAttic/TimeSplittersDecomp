@@ -9,6 +9,7 @@ const float spacefirestart[3] = { -20.0f, -10.0f, 90.0f };
 
 /**
  * Preloads the textures used by the star field.
+ * @behavior Preloads the two textures on level 17 only.
  */
 void starfieldPreload(void) {
 	if (lvlevelnum == 17) {
@@ -20,6 +21,7 @@ void starfieldPreload(void) {
 /**
  * Places a star at random in the field.
  *
+ * @behavior Gives the star random signs for depth and drift and a random grey blue colour.
  * @param i Star index.
  */
 void setStar(int i)
@@ -36,6 +38,7 @@ void setStar(int i)
 
 /**
  * Restarts the star field and places every star.
+ * @behavior On level 17, looks up the textures and reseeds the 200 stars and 50 fire particles.
  */
 void starfieldRestart(void)
 {
@@ -122,6 +125,7 @@ void starfieldRestart(void)
 
 /**
  * Resets the star field for a new level.
+ * @behavior Calls starfieldRestart.
  */
 void starfieldReset(void) {
 	starfieldRestart();
@@ -129,6 +133,7 @@ void starfieldReset(void) {
 
 /**
  * Moves the stars each frame.
+ * @behavior Does nothing; the stars move while they are drawn.
  */
 void starfieldTick(void) {
 }
@@ -138,6 +143,7 @@ void *memdbAlloc(int);
 /**
  * Emits one star quad.
  *
+ * @behavior Appends one textured quad packet to the display list.
  * @param w Texture width.
  * @param h Texture height.
  * @param col Colour list.
@@ -218,6 +224,7 @@ void matrixVec3Mul4(float *m, float *in, float *out);
 /**
  * Draws a list of special particles as quads.
  *
+ * @behavior Projects each position, skips those outside the view volume and draws a quad sized by distance.
  * @param pos Particle positions.
  * @param col Particle colours.
  * @param count Number of particles.
@@ -418,6 +425,7 @@ __asm__(".macro starFire\n"
 
 /**
  * Draws the star field.
+ * @behavior On level 17, ages and draws the star sets of whichever of rooms 11, 47 and 16 are visible.
  */
 void starfieldGfx(void)
 {
