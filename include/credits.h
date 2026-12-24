@@ -52,9 +52,6 @@ extern int *players;
 extern int startucode[];
 #ifdef VERSION_US_1_1
 extern CreditsTextEntry creditsText[];
-extern int blur;
-#endif
-#ifdef VERSION_US_1_1
 #else
 extern LocalizedCreditsTextEntry creditsText[];
 extern const char **languages[];

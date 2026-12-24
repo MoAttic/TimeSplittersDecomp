@@ -4,6 +4,8 @@
 #include "credits_layout.h"
 
 void ipMotionBlur(int alpha);
+void ipTick(void);
+void ipGfx(void);
 
 extern void ipFishEye(float p1, float p2);
 extern int ipblur[];
