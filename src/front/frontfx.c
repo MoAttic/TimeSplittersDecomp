@@ -161,9 +161,9 @@ float fronttime __attribute__((section(".sdata"))) = 0.0f;
 float globalscalex __attribute__((section(".sdata"))) = 0.0f;
 /** Vertical scale applied to the whole logo. */
 float globalscaley __attribute__((section(".sdata"))) = 0.0f;
-/** Position of the lens flares along their axis. */
+/** Horizontal position of the lens flares along their axis. */
 float flarescalarx __attribute__((section(".sdata"))) = 0.0f;
-/** Second lens flare axis value. */
+/** Vertical position of the lens flares along their axis. */
 float flarescalary __attribute__((section(".sdata"))) = 0.0f;
 /** Screen x of the logo. */
 int logoposx __attribute__((section(".sdata"))) = 0;
