@@ -15,8 +15,16 @@
  * ====================================================
  */
 
+/**
+ * Overlays a single-precision value with its raw bit pattern, for integer tests and edits.
+ *
+ * @behavior Both members share the same 4 bytes. Writing one and reading the other
+ * reinterprets the IEEE 754 binary32 encoding and converts no value.
+ */
 typedef union {
+	/** The number as a float. */
 	float value;
+	/** The same bits as an integer: sign in bit 31, exponent in 30..23, mantissa in 22..0. */
 	int word;
 } FloatBits;
 #define GET_FLOAT_WORD(i, x)   \
@@ -36,6 +44,21 @@ typedef union {
 static const float one RODATA = 1.0;
 static const float tiny RODATA = 1.0e-30;
 
+/**
+ * Computes a square root bit by bit with integer arithmetic.
+ *
+ * @behavior Infinity or NaN returns x*x + x, so under IEEE 754 +infinity stays and
+ * -infinity gives NaN. +0 and -0 return unchanged. Any other negative x evaluates 0/0,
+ * a NaN under IEEE 754. A positive x, subnormals included, has its exponent halved and
+ * its mantissa root built one bit per step; adding and subtracting a tiny value from 1
+ * then probes the FPU rounding mode to round the last bit. Writes no global state and
+ * does not set errno.
+ *
+ * @param x the radicand; SHOULD be zero or positive
+ * @return the square root of x
+ * @note The EE FPU has no NaN or infinity, so on the console the IEEE results named here
+ * differ: a division by zero yields a signed maximum float and raises a status flag.
+ */
 float __ieee754_sqrtf(float x)
 {
 	float z;

@@ -15,8 +15,16 @@
  * ====================================================
  */
 
+/**
+ * Overlays a single-precision value with its raw bit pattern, for integer tests and edits.
+ *
+ * @behavior Both members share the same 4 bytes. Writing one and reading the other
+ * reinterprets the IEEE 754 binary32 encoding and converts no value.
+ */
 typedef union {
+	/** The number as a float. */
 	float value;
+	/** The same bits as an integer: sign in bit 31, exponent in 30..23, mantissa in 22..0. */
 	int word;
 } FloatBits;
 #define GET_FLOAT_WORD(i, x)   \
@@ -65,6 +73,27 @@ static const float ivln2 RODATA = 1.4426950216e+00;   /* 0x3fb8aa3b =1/ln2 */
 static const float ivln2_h RODATA = 1.4426879883e+00; /* 0x3fb8aa00 =16b 1/ln2*/
 static const float ivln2_l RODATA = 7.0526075433e-06; /* 0x36eca570 =1/ln2 tail*/
 
+/**
+ * Raises a base to a real exponent in single precision.
+ *
+ * @behavior Cases are tested in this order. y = +-0 returns 1, even for a NaN x. A NaN
+ * operand returns x + y. For infinite y, |x| = 1 gives y - y (NaN), else the result is
+ * +infinity or 0 by the size of |x| and the sign of y. y = 1 returns x, y = -1 returns
+ * 1/x, y = 2 returns x*x, and y = 0.5 with a sign-clear x returns sqrt(x). For x of
+ * +-0, +-infinity or +-1 returns |x| or 1/|x|, negated for negative x and odd integer y;
+ * x = -1 with non-integer y gives 0/0. Any other negative x with non-integer y gives 0/0.
+ * For |y| > 2^27 and x away from 1 returns the overflow or underflow product without a
+ * sign. Otherwise computes 2^(y*log2|x|) with split-precision polynomials, negated for
+ * negative x and odd y. Overflow above 2^128 returns +-huge*huge and underflow at or
+ * below about 2^-150 returns +-tiny*tiny; subnormal results go through scalbnf. Writes
+ * no global state and does not set errno.
+ *
+ * @param x the base, any value
+ * @param y the exponent, any value
+ * @return x raised to the power y
+ * @note The EE FPU has no NaN or infinity, so on the console the IEEE results named here
+ * differ: a division by zero yields a signed maximum float and raises a status flag.
+ */
 float __ieee754_powf(float x, float y)
 {
 	float z, ax, z_h, z_l, p_h, p_l;

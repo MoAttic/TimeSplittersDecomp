@@ -15,8 +15,16 @@
  * ====================================================
  */
 
+/**
+ * Overlays a single-precision value with its raw bit pattern, for integer tests and edits.
+ *
+ * @behavior Both members share the same 4 bytes. Writing one and reading the other
+ * reinterprets the IEEE 754 binary32 encoding and converts no value.
+ */
 typedef union {
+	/** The number as a float. */
 	float value;
+	/** The same bits as an integer: sign in bit 31, exponent in 30..23, mantissa in 22..0. */
 	int word;
 } FloatBits;
 #define GET_FLOAT_WORD(i, x)   \
@@ -42,6 +50,23 @@ static const float pi_lo RODATA = 1.5099578832e-07;
 /* Not const, so that the compiler loads it from .rodata instead of pooling -zero in .sdata. */
 static float negative_zero RODATA = -0.0f;
 
+/**
+ * Computes the angle of the point (x, y) from the positive x axis, using both signs.
+ *
+ * @behavior Cases are tested in this order. A NaN operand returns x + y. x = 1 returns
+ * atanf(y). y = +-0 returns y for positive x and +-pi (sign of y) for negative x, zero
+ * included by its sign bit. x = +-0 returns +-pi/2 (sign of y). With x infinite, an
+ * infinite y gives +-pi/4 or +-3pi/4, and a finite y gives +-0 or +-pi. An infinite y
+ * alone gives +-pi/2. Otherwise takes atanf(|y/x|), replaced by about pi/2 when the
+ * exponent gap k of y over x exceeds 60, or by 0 when x < 0 and k < -60, then places it
+ * in the quadrant. Writes no global state and does not set errno.
+ *
+ * @param y ordinate of the point, any value
+ * @param x abscissa of the point, any value
+ * @return the angle in radians, in the range -pi to pi
+ * @note The EE FPU has no NaN or infinity, so on the console the IEEE results named here
+ * differ: a division by zero yields a signed maximum float and raises a status flag.
+ */
 float __ieee754_atan2f(float y, float x)
 {
 	float z;

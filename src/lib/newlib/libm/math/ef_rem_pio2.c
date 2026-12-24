@@ -15,8 +15,16 @@
  * ====================================================
  */
 
+/**
+ * Overlays a single-precision value with its raw bit pattern, for integer tests and edits.
+ *
+ * @behavior Both members share the same 4 bytes. Writing one and reading the other
+ * reinterprets the IEEE 754 binary32 encoding and converts no value.
+ */
 typedef union {
+	/** The number as a float. */
 	float value;
+	/** The same bits as an integer: sign in bit 31, exponent in 30..23, mantissa in 22..0. */
 	int word;
 } FloatBits;
 #define GET_FLOAT_WORD(i, x)   \
@@ -32,6 +40,24 @@ typedef union {
 		(x) = b.value; \
 	} while (0)
 
+/**
+ * Reduces an angle by a multiple of pi/2 so that trigonometric kernels can evaluate it.
+ *
+ * @behavior Finds n and a remainder r = x - n*pi/2 with |r| about pi/4 or less, stored as
+ * the unevaluated sum y[0] + y[1]. |x| <= pi/4 returns 0 and copies x. |x| < 3pi/4 uses
+ * n = +-1. |x| up to about 2^7*pi/2 subtracts a split pi/2 in up to three rounds, using
+ * the npio2_hw table to skip the extra rounds. Larger values go to __kernel_rem_pio2f
+ * with the two_over_pi table, which yields n modulo 8. The returned n is negated for
+ * negative x on the reducing paths. Infinity or NaN stores x - x in both elements and
+ * returns 0. Writes only y.
+ *
+ * @hazard y is written without a check and MUST point to two writable floats.
+ * @param x the angle in radians
+ * @param[out] y receives the head y[0] and the tail y[1] of the remainder
+ * @return the multiple of pi/2 removed; callers SHOULD use only its low bits
+ * @note The EE FPU has no NaN or infinity, so on the console the IEEE results named here
+ * differ: a division by zero yields a signed maximum float and raises a status flag.
+ */
 int __ieee754_rem_pio2f(float x, float *y)
 {
 	const float zero = 0.0000000000e+00;
