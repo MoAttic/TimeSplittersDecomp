@@ -4,6 +4,7 @@
 #include "../../include/bg.h"
 #include "../../include/boss.h"
 #include "../../include/lv.h"
+#include "../../include/preload.h"
 
 /* Return type unconfirmed: decalRemoveDecal ends with a jal to this function and then returns, and this
    compiler makes that sequence only when the call's value is returned; otherwise it makes a tail call. */
@@ -16,7 +17,6 @@ void decalRestart(void);
 void *memAlloc(int size, int align);
 #include "../../include/fx.h"
 
-void preloadAddTexName(char *name, int flag);
 
 /** The twelve bullet mark textures: two plain holes, three burns, five glass cracks and two paint splats. */
 DecalTex s_DecalTextures[12] __attribute__((section(".data"))) = {
@@ -73,8 +73,6 @@ void decalPreload(void) {
     }
 }
 
-DecalTexName *preloadGetTexName(char *name);
-
 /**
  * Frees every decal slot and empties the draw lists and the request queue.
  *
@@ -116,7 +114,7 @@ void decalRestart(void) {
     }
 #endif
     for (i = 0; i < 12; i++) {
-        s_DecalTextures[i].id = preloadGetTexName(s_DecalTextures[i].name)->tex;
+        s_DecalTextures[i].id = preloadGetTexName(s_DecalTextures[i].name)->loaded;
     }
     for (i = 14; i >= 0; i--) {
         s_DecalCreateList[i].target = 0;
@@ -389,10 +387,10 @@ __asm__(".purgem decalOrigin\n.purgem decalAxis");
  * Gets the room a prop belongs to for decal purposes.
  *
  * @behavior Maps moving props (type 256) to the pseudo room s_MovingPropRoom.
- * @param p Room view of the prop.
+ * @param p The prop.
  * @return The room index.
  */
-int decalGetRoomFromProp(PropRoom *p) {
+int decalGetRoomFromProp(Prop *p) {
     return (p->type == 256) ? s_MovingPropRoom : p->room;
 }
 
@@ -452,7 +450,7 @@ int decalRemoveFromDrawList(Decal *d) {
 }
 #endif
 
-DecalCreateTarget *obGetLastHitInst(int *, int *, int *);
+ObInstance *obGetLastHitInst(int *, int *, int *);
 void matrixRotZXY(float *, float, float, float);
 void matrixRotY(float *, float);
 void sceVu0InversMatrix(float *, float *);
@@ -489,7 +487,7 @@ void matrixVecMul(float *, float *);
  * @param edges Receives the cutting edges; MAY be null.
  * @return The slot index, or -1 when clipping leaves no visible area.
  */
-int decalAddNewDecal(int tex, int u, int v, float scale, int colour, DecalProp *prop, int part, int room,
+int decalAddNewDecal(int tex, int u, int v, float scale, int colour, Prop *prop, int part, int room,
                      float *pos, float *normal, Point *vertices, u8 *indices, int count, Edge *edges) {
     int invalid = -1;
     int group = room / 8;
@@ -566,7 +564,7 @@ int decalAddNewDecal(int tex, int u, int v, float scale, int colour, DecalProp *
                 start[0] = corners[i][0] + normal[0] * 0.04f;
                 start[1] = corners[i][1] + normal[1] * 0.04f;
                 start[2] = corners[i][2] + normal[2] * 0.04f;
-                hit[i] = obInstLineTest(prop->model, start, dir, 0, 0, 0);
+                hit[i] = obInstLineTest(prop->ob, start, dir, 0, 0, 0);
                 if (!hit[i])
                     all = 0;
             }
@@ -612,13 +610,13 @@ int bgLineTest(int, const float *, const float *, int, float *, float *, int *, 
  * @param pos Impact position.
  * @param normal Surface normal.
  */
-void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal)
+void decalNewDecalMain(int kind, Prop *prop, float *pos, float *normal)
 {
     float start[3], delta[3];
     DecalCreateItem *item;
-    DecalCreateTarget *target;
+    ObInstance *target;
     DecalPart *part;
-    if (!prop || (prop->flags & 0x400))
+    if (!prop || (prop->flags10 & 0x400))
         return;
     switch (prop->type) {
     case 1:
@@ -637,7 +635,7 @@ void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal)
     item->kind = kind;
     target = obGetLastHitInst(&item->part, &item->face, &item->index);
     item->target = target;
-    part = target->parts - target->parts->id + item->part;
+    part = (DecalPart *)target->model - target->model->numparts + item->part;
     item->pos[0] = pos[0];
     item->pos[1] = pos[1];
     item->pos[2] = pos[2];
@@ -648,8 +646,8 @@ void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal)
         float matrix[16] __attribute__((aligned(16)));
         float inverse[16] __attribute__((aligned(16)));
         float scale;
-        if (prop->rotation == 2)
-            matrixRotZXY(matrix, prop->pitch * 3.14159274f / 180, prop->yaw * 3.14159274f / 180, prop->roll * 3.14159274f / 180);
+        if (prop->mode == 2)
+            matrixRotZXY(matrix, prop->pitch * 3.14159274f / 180, prop->yaw * 3.14159274f / 180, prop->rollOffset * 3.14159274f / 180);
         else
             matrixRotY(matrix, prop->yaw * 3.14159274f / 180);
         item->pos[0] -= prop->pos[0];
@@ -658,9 +656,8 @@ void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal)
         sceVu0InversMatrix(inverse, matrix);
         matrixVecMul(inverse, item->pos);
         matrixVecMul(inverse, item->normal);
-        /* The matrix index occupies the second byte of the part header. */
-        if (item->target->matrices && ((DecalPartHeader *)part)->matrix >= 0) {
-            sceVu0CopyMatrix(matrix, item->target->matrices[((DecalPartHeader *)part)->matrix]);
+        if (item->target->mtx && part->matrix >= 0) {
+            sceVu0CopyMatrix(matrix, ((float (*)[16])item->target->mtx)[part->matrix]);
             item->pos[0] -= matrix[12];
             item->pos[1] -= matrix[13];
             item->pos[2] -= matrix[14];
@@ -691,7 +688,7 @@ void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal)
     delta[0] = (x); \
     delta[1] = (y); \
     delta[2] = (z); \
-    hit = (DecalProp *)bgLineTest(room, pos, delta, 0, point, direction, 0, 56, 0, 0); \
+    hit = (Prop *)bgLineTest(room, pos, delta, 0, point, direction, 0, 56, 0, 0); \
     if (hit) { \
         int fresh = 1, i; \
         targets[count] = obGetLastHitInst(&parts[count], &faces[count], &indices[count]); \
@@ -720,12 +717,12 @@ finish##axis: \
  * @param pos Impact position; the probing types shift it 0.01 along normal when prop is non null.
  * @param normal Surface normal.
  */
-void decalNewDecal(int kind, int room, DecalProp *prop, float *pos, float *normal)
+void decalNewDecal(int kind, int room, Prop *prop, float *pos, float *normal)
 {
     float delta[3], point[3], direction[3];
-    DecalCreateTarget *targets[6];
+    ObInstance *targets[6];
     int parts[6], faces[6], indices[6];
-    register DecalProp *hit __asm__("$17");
+    register Prop *hit __asm__("$17");
     register int count __asm__("$21");
     int multi = 0;
 
@@ -744,7 +741,7 @@ void decalNewDecal(int kind, int room, DecalProp *prop, float *pos, float *norma
         delta[0] = 0.5f;
         delta[1] = 0;
         delta[2] = 0;
-        hit = (DecalProp *)bgLineTest(room, pos, delta, 0, point, direction, 0, 56, 0, 0);
+        hit = (Prop *)bgLineTest(room, pos, delta, 0, point, direction, 0, 56, 0, 0);
         if (hit) {
             targets[0] = obGetLastHitInst(parts, faces, indices);
             __asm__("" : : "m"(targets[0]));
@@ -902,7 +899,7 @@ void decalRemoveDecalsFromProp(void *p) {
     }
 #endif
     for (i = 0; i < 15; i++) {
-        if (s_DecalCreateList[i].target != 0 && s_DecalCreateList[i].target->prop == p) {
+        if (s_DecalCreateList[i].target != 0 && s_DecalCreateList[i].target->definition == p) {
             s_DecalCreateList[i].target = 0;
         }
     }
@@ -967,11 +964,12 @@ void decalTick(void) {
     float scale;
     DecalCreateItem *item;
     int type, p, f, k;
-    DecalCreateTarget *target;
-    DecalProp *prop;
-    DecalPart *header, *parts, *part;
+    ObInstance *target;
+    Prop *prop;
+    PropObModel *header;
+    DecalPart *parts, *part;
     DecalFace *face;
-    DecalRange *ranges;
+    ObVifChunk *ranges;
     Point *vertices;
     int room, read, total, u, v;
 
@@ -990,10 +988,10 @@ void decalTick(void) {
         return;
     read = 0;
     total = 0;
-    header = target->parts;
-    prop = target->prop;
-    parts = header - header->id;
-    room = decalGetRoomFromProp((PropRoom *)prop);
+    header = target->model;
+    prop = (Prop *)target->definition;
+    parts = (DecalPart *)header - header->numparts;
+    room = decalGetRoomFromProp(prop);
     u = newrnd() % 4;
     if (u == 0 || u == 2)
         v = (newrnd() % 2) * 2 + 1;
@@ -1021,18 +1019,17 @@ void decalTick(void) {
         if (!face)
             continue;
         if (face->alternate) {
-            ranges = &part->ranges[1][f];
+            ranges = &part->chunks[1][f];
             currentMesh = &part->mesh[1];
         } else {
-            ranges = &part->ranges[0][f];
+            ranges = &part->chunks[0][f];
             currentMesh = &part->mesh[0];
         }
         vertices = currentMesh->vertices + ranges->start;
 
         {
             int result = decalAddNewDecal(tex, u, v, scale, col, prop,
-                                          target->matrices && ((DecalPartHeader *)part)->matrix >= 0
-                                              ? ((DecalPartHeader *)part)->matrix : -1,
+                                          target->mtx && part->matrix >= 0 ? part->matrix : -1,
                                           room, hits[read].pos, hits[read].normal, vertices,
                                           face->polys[k].indices, face->polys[k].count, edges);
             read++;
@@ -1049,25 +1046,25 @@ void decalTick(void) {
             BOUNDS(0);
             BOUNDS(1);
             BOUNDS(2);
-            for (i = 0; i < header->id && total < 10; i++) {
+            for (i = 0; i < header->numparts && total < 10; i++) {
                 DecalPart *candidate = &parts[i];
                 DecalFace *other = candidate->faces;
-                DecalRange *range;
+                ObVifChunk *range;
                 DecalMesh *mesh;
                 if (!other)
                     continue;
                 if (other->alternate) {
-                    range = candidate->ranges[1];
+                    range = candidate->chunks[1];
                     mesh = &candidate->mesh[1];
                 } else {
-                    range = candidate->ranges[0];
+                    range = candidate->chunks[0];
                     mesh = &candidate->mesh[0];
                 }
-                if (candidate->mask && !(target->mask & candidate->mask))
+                if (candidate->mask && !(target->flags & candidate->mask))
                     continue;
                 if (!range)
                     continue;
-                for (j = 0; range->end >= 0 && total < 10; range++, other++, j++) {
+                for (j = 0; range->format >= 0 && total < 10; range++, other++, j++) {
                     Point *points;
                     if (!(bounds[0][0] <= other->max[0] && bounds[1][0] >= other->min[0] &&
                           bounds[0][1] <= other->max[1] && bounds[1][1] >= other->min[1] &&
@@ -1221,7 +1218,7 @@ void decalDraw(Decal *d, float alpha)
 #endif
     int i, skip = 1, outside = 0;
     unsigned int *p, colour;
-    DecalProp *prop;
+    Prop *prop;
 #ifdef VERSION_US_1_1
     float *part = 0;
 #endif
@@ -1233,15 +1230,15 @@ void decalDraw(Decal *d, float alpha)
 #else
     if (prop && d->part >= 0) {
 #endif
-        if (prop->rotation == 2) {
+        if (prop->mode == 2) {
             matrixTransRotZXY(world, prop->pos[0], prop->pos[1], prop->pos[2],
                               prop->pitch * 3.1415927f / 180, prop->yaw * 3.1415927f / 180,
-                              prop->roll * 3.1415927f / 180);
+                              prop->rollOffset * 3.1415927f / 180);
         } else {
             matrixTransRotY(world, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.1415927f / 180);
         }
 #ifdef VERSION_US_1_1
-        if (d->part >= 0) part = ((DecalProp *)d->prop)->model->matrices[d->part];
+        if (d->part >= 0) part = ((float (*)[16])((Prop *)d->prop)->ob->mtx)[d->part];
         else part = 0;
     }
     pos[0] = d->centre[0];
@@ -1265,7 +1262,7 @@ void decalDraw(Decal *d, float alpha)
     offset[1] = distance * d->normal[1];
     offset[2] = distance * d->normal[2];
 #else
-        sceVu0MulMatrix(part, world, ((DecalProp *)d->prop)->model->matrices[d->part]);
+        sceVu0MulMatrix(part, world, ((float (*)[16])((Prop *)d->prop)->ob->mtx)[d->part]);
         sceVu0MulMatrix(transform, currentplayer->projection, part);
         matrix = transform;
     } else {

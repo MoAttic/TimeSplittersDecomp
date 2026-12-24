@@ -8,18 +8,6 @@ Source: `include/decal_layout.h`
 
 ## Data
 
-### struct PropRoom
-
-```c
-struct PropRoom
-```
-
-Room view of a prop, used to choose which room's decal slots and draw list a mark on that prop belongs to.
-
-Behavior:
-
-- decalTick casts the hit model's owner pointer to this type and passes it to decalGetRoomFromProp. The memory belongs to the prop system; decal code only reads it. The layout lines up with the first four words of DecalProp.
-
 ### struct DecalPoly
 
 ```c
@@ -30,7 +18,7 @@ One convex polygon of a model chunk that a bullet mark can be clipped against: v
 
 Behavior:
 
-- Part of the loaded model data reached through DecalFace::polys; decal code only reads it and never frees it. decalTick passes indices and count to decalAddNewDecal, and uses normal to reject neighbour polygons that do not suit the mark. Indices are relative to the first vertex of the chunk (DecalRange::start).
+- Part of the loaded model data reached through DecalFace::polys; decal code only reads it and never frees it. decalTick passes indices and count to decalAddNewDecal, and uses normal to reject neighbour polygons that do not suit the mark. Indices are relative to the first vertex of the chunk (ObVifChunk::start).
 
 ### struct DecalFace
 
@@ -44,41 +32,17 @@ Behavior:
 
 - DecalPart::faces points to an array of these that runs parallel to the chunk list of the chosen geometry set. The data belongs to the loaded model; decal code only reads it. decalTick compares min and max with the box of a clipped edge to find chunks the mark may continue onto.
 
-### struct DecalRange
-
-```c
-struct DecalRange
-```
-
-One chunk descriptor of a model part, read by decal code for the chunk's first vertex and the end-of-list test.
-
-Behavior:
-
-- Elements of the arrays at DecalPart::ranges, part of the loaded model data. decalTick adds start to the mesh vertex pointer to get the base that polygon indices refer to, and walks an array until end is negative.
-
 ### struct DecalMesh
 
 ```c
 struct DecalMesh
 ```
 
-One of the two geometry sets of a model part, seen only for its vertex positions.
+One of the two geometry sets of a model part: the packet headers and the vertex arrays they draw.
 
 Behavior:
 
-- Embedded twice in DecalPart. The pointed-to vertices belong to the loaded model and are only read by decal code.
-
-### struct DecalPartHeader
-
-```c
-struct DecalPartHeader
-```
-
-Byte view of the first word of a model part record, used to fetch the index of the matrix that places the part.
-
-Behavior:
-
-- decal.c casts a DecalPart pointer to this type in decalNewDecalMain and decalTick. It aliases DecalPart::id and owns nothing.
+- Embedded twice in DecalPart. The arrays are loaded model data; decal code reads only the positions.
 
 ### struct DecalPart
 
@@ -86,27 +50,11 @@ Behavior:
 struct DecalPart
 ```
 
-Pointer hazard: A pointer of this type to the model header is not a part record; only its id field is meaningful.
-
-One part record of a hit model as decal code sees it: geometry sets, chunk lists, hit mask and collision faces.
+One 80 byte part record of a hit model as decal code sees it: hierarchy bytes, chunk lists, geometry sets, hit mask and collision faces.
 
 Behavior:
 
-- Records are stored in an array that ends where the model header begins (DecalCreateTarget::parts), so the first is found by stepping back by the part count. The header itself is also accessed through this type, only to read that count from id. The data belongs to the loaded model and is read only here.
-
-### struct DecalCreateTarget
-
-```c
-struct DecalCreateTarget
-```
-
-Pointer hazard: The pointer in a queued request is only safe while the instance lives; code that destroys a prop MUST call decalRemoveDecalsFromProp.
-
-The model instance that a bullet hit, as recorded by the last line test, with what is needed to mark it.
-
-Behavior:
-
-- obGetLastHitInst returns the instance; decal code holds it in the pending queue (DecalCreateItem::target) and never allocates or frees it. decalRemoveDecalsFromProp clears queued entries whose prop is going away. DecalProp::model uses the same type to reach the part matrices at draw time.
+- The records form an array that ends where the model header (PropObModel) begins, so the first is found by stepping back by the header's part count. The data belongs to the loaded model and is read only here.
 
 ### struct Decal
 
@@ -126,39 +74,31 @@ Invariants:
 
 - count is at least 3 for a stored mark. In the builds with next and prev, a slot is unlinked from its room list before it is reused.
 
-### struct DecalTexName
+### struct Decal
 
 ```c
-struct DecalTexName
+struct Decal (typedef __attribute__)
 ```
 
-Pointer hazard: The lookup result is used without a null check; the name MUST have been queued by decalPreload first.
+Pointer hazard: A slot index is not a stable handle: the ring overwrites old slots, while bg.c keeps indices for glass panes and later fades or removes whatever then occupies them.
 
-View of a texture preload entry that exposes the texture number assigned to a named decal texture.
+One slot of the bullet mark pool: a clipped textured polygon on the world or on a prop. The field set differs between US 1.1 and the other builds.
 
 Behavior:
 
-- decalRestart casts the result of preloadGetTexName to this type and copies tex into s_DecalTextures. The entry belongs to the preload list.
+- decalReset allocates the pool s_Decals with memAlloc (500 slots on US 1.1; 500, 400, 265 or 200 by player count elsewhere) and decalEnd drops the pointer. Slots are grouped by 8 rooms and each group is reused as a ring by decalAddNewDecal. A slot is free when room is -1. Outside US 1.1, used slots are also linked into one draw list per room. The slot is quadword aligned for the vector unit, which rounds it to 240 bytes outside US 1.1.
 
-### struct DecalProp
+Invariants:
 
-```c
-struct DecalProp
-```
-
-Pointer hazard: Marks keep a pointer to the prop; its owner MUST call decalRemoveDecalsFromProp before the prop is freed or reused.
-
-Prop object fields that decal code reads to accept a hit, convert it into prop space and draw marks that follow the prop.
-
-Behavior:
-
-- An overlay on the prop system's object: bgLineTest hits and Decal::prop are cast to it. Decal code never writes, allocates or frees it.
+- count is at least 3 for a stored mark. In the builds with next and prev, a slot is unlinked from its room list before it is reused.
 
 ### struct DecalCreateItem
 
 ```c
 struct DecalCreateItem
 ```
+
+Pointer hazard: The target pointer is only safe while the instance lives; code that destroys a prop MUST call decalRemoveDecalsFromProp.
 
 A queued request to create a bullet mark on a model, captured at impact time and processed on a later tick.
 
@@ -214,7 +154,7 @@ Player object fields that mark drawing needs: the camera position and the world 
 
 Behavior:
 
-- The type of currentplayer inside decal.c, an overlay on the player record owned by the player system. Read only, by decalDraw.
+- The type of currentplayer inside decal.c, an overlay on the player record owned by the player system. Read only, by decalDraw. eye is at the offset of CamPlayer::camera and projection at that of CamPlayer::combined; cam_layout.h declares its own window object, so decal.c cannot include it.
 
 ## Functions
 
@@ -224,6 +164,6 @@ None.
 
 ## Related
 
-- Uses: [dmatag](dmatag.md)
+- Uses: [dmatag](dmatag.md), [ob_layout](ob_layout.md), [prop_layout](prop_layout.md)
 - Used By: [decal](../src/fx/decal.md)
 - Related Blobs: none

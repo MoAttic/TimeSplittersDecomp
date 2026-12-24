@@ -26,7 +26,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [chr](include/chr.md): 2 types, 0 functions
 - [chr_layout](include/chr_layout.md): 11 types, 0 functions
 - [credits_layout](include/credits_layout.md): 10 types, 0 functions
-- [decal_layout](include/decal_layout.md): 16 types, 0 functions
+- [decal_layout](include/decal_layout.md): 11 types, 0 functions
 - [demo_layout](include/demo_layout.md): 1 type, 0 functions
 - [dl_layout](include/dl_layout.md): 3 types, 0 functions
 - [dmatag](include/dmatag.md): 2 types, 0 functions

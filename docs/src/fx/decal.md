@@ -92,7 +92,7 @@ Returns: Nonzero when at least 3 vertices remain.
 ### decalGetRoomFromProp
 
 ```c
-int decalGetRoomFromProp(PropRoom *p);
+int decalGetRoomFromProp(Prop *p);
 ```
 
 Gets the room a prop belongs to for decal purposes.
@@ -103,7 +103,7 @@ Behavior:
 
 Parameters:
 
-- `p`: Room view of the prop.
+- `p`: The prop.
 
 Returns: The room index.
 
@@ -145,7 +145,7 @@ Returns: Unspecified, no value is set; callers MUST NOT use it.
 ### decalAddNewDecal
 
 ```c
-int decalAddNewDecal(int tex, int u, int v, float scale, int colour, DecalProp *prop, int part, int room, float *pos, float *normal, Point *vertices, u8 *indices, int count, Edge *edges);
+int decalAddNewDecal(int tex, int u, int v, float scale, int colour, Prop *prop, int part, int room, float *pos, float *normal, Point *vertices, u8 *indices, int count, Edge *edges);
 ```
 
 Pointer hazard: With non null edges and a cut polygon, prop MUST be non null.
@@ -178,7 +178,7 @@ Returns: The slot index, or -1 when clipping leaves no visible area.
 ### decalNewDecalMain
 
 ```c
-void decalNewDecalMain(int kind, DecalProp *prop, float *pos, float *normal);
+void decalNewDecalMain(int kind, Prop *prop, float *pos, float *normal);
 ```
 
 Queues a mark request for the prop instance hit last.
@@ -197,7 +197,7 @@ Parameters:
 ### decalNewDecal
 
 ```c
-void decalNewDecal(int kind, int room, DecalProp *prop, float *pos, float *normal);
+void decalNewDecal(int kind, int room, Prop *prop, float *pos, float *normal);
 ```
 
 Requests the marks of one bullet impact.

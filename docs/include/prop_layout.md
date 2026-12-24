@@ -1085,5 +1085,5 @@ None.
 ## Related
 
 - Uses: [dmatag](dmatag.md), [texbuf](texbuf.md)
-- Used By: [anim_layout](anim_layout.md), [cam_layout](cam_layout.md), [challenge_layout](challenge_layout.md), [chr_layout](chr_layout.md), [enemy_layout](enemy_layout.md), [front_mpg_layout](front_mpg_layout.md), [gun_layout](gun_layout.md), [hud_layout](hud_layout.md), [ingame_layout](ingame_layout.md), [move_layout](move_layout.md), [ob_layout](ob_layout.md), [bg](../src/bg/bg.md), [lv](../src/lv/lv.md), [prop](../src/prop/prop.md)
+- Used By: [anim_layout](anim_layout.md), [cam_layout](cam_layout.md), [challenge_layout](challenge_layout.md), [chr_layout](chr_layout.md), [decal_layout](decal_layout.md), [enemy_layout](enemy_layout.md), [front_mpg_layout](front_mpg_layout.md), [gun_layout](gun_layout.md), [hud_layout](hud_layout.md), [ingame_layout](ingame_layout.md), [move_layout](move_layout.md), [ob_layout](ob_layout.md), [bg](../src/bg/bg.md), [lv](../src/lv/lv.md), [prop](../src/prop/prop.md)
 - Related Blobs: none
