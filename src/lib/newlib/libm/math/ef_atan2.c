@@ -1,116 +1,130 @@
 #include "../../../../../include/libm_math.h"
 
-static float tiny_data __attribute__((section(".rodata"))) = 1.0000000032e-30f;
-static float zero_data __attribute__((section(".rodata"))) = 0.0f;
-static float quarter_data __attribute__((section(".rodata"))) = 7.8539818525e-1f;
-static float half_data __attribute__((section(".rodata"))) = 1.5707963705e+0f;
-static float pi_data __attribute__((section(".rodata"))) = 3.1415925026e+0f;
-static float tail_data __attribute__((section(".rodata"))) = 1.5099578832e-7f;
-static float negative_zero __attribute__((section(".rodata"))) = -0.0f;
+/* ef_atan2.c -- float version of e_atan2.c.
+ * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+ */
 
-float __ieee754_atan2f(float input, float x)
+/*
+ * ====================================================
+ * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+ *
+ * Developed at SunPro, a Sun Microsystems, Inc. business.
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice
+ * is preserved.
+ * ====================================================
+ */
+
+typedef union {
+	float value;
+	int word;
+} FloatBits;
+#define GET_FLOAT_WORD(i, x)   \
+	do {                   \
+		FloatBits b;   \
+		b.value = (x); \
+		(i) = b.word;  \
+	} while (0)
+#define SET_FLOAT_WORD(x, i)   \
+	do {                   \
+		FloatBits b;   \
+		b.word = (i);  \
+		(x) = b.value; \
+	} while (0)
+
+#define RODATA __attribute__((section(".rodata")))
+static const float tiny RODATA = 1.0e-30;
+static const float zero RODATA = 0.0;
+static const float pi_o_4 RODATA = 7.8539818525e-01;
+static const float pi_o_2 RODATA = 1.5707963705e+00;
+static const float pi RODATA = 3.1415925026e+00;
+static const float pi_lo RODATA = 1.5099578832e-07;
+/* Not const, so that the compiler loads it from .rodata instead of pooling -zero in .sdata. */
+static float negative_zero RODATA = -0.0f;
+
+float __ieee754_atan2f(float y, float x)
 {
-	union { float value; int word; } bits;
-	const float tiny = 1.0000000032e-30f, quarter = 7.8539818525e-1f;
-	const float half = 1.5707963705e+0f, pi = 3.1415925026e+0f, tail = 1.5099578832e-7f;
-	int hx, hy;
-	int ix, iy;
-	int mask, raw;
-	int quadrant;
-	int gap;
-	register float z __asm__("$3");
+	float z;
+	int k, m, hx, hy, ix, iy;
 
-	register float arg __asm__("$8");
-	float y;
-
-	/* Keep the signed words and clear their sign bits for magnitude comparisons. */
-	__asm__("mfc1 %0,%2\n\tmov.s %1,%3" : "=r"(arg), "=f"(y) : "f"(x), "f"(input));
-	__asm__("daddu %3,%6,$0\n\tlui %0,0x7fff\n\tori %0,%0,0xffff\n\t"
-	        "and %1,%3,%0\n\tmfc1 %2,%7\n\tdaddu %4,%2,$0\n\tand %5,%4,%0"
-	        : "=r"(mask), "=r"(ix), "=r"(raw), "=r"(hx), "=r"(hy), "=r"(iy) : "r"(arg), "f"(y) : "$31");
-
-	raw = 0x7f800000;
-	if (ix > raw)
-		goto nan;
-	__asm__("" : "+r"(iy) : "r"(raw) : "$2");
-	mask = iy > raw;
-	__asm__("" : "+r"(mask));
-	if (mask)
-nan:
-		return arg + y;
+	GET_FLOAT_WORD(hx, x);
+	ix = hx & 0x7fffffff;
+	GET_FLOAT_WORD(hy, y);
+	iy = hy & 0x7fffffff;
+	if (ix > 0x7f800000 || iy > 0x7f800000) /* x or y is NaN */
+		return x + y;
 	if (hx == 0x3f800000)
-		return atanf(y);
-	/* The low bit holds the sign of y and the next bit the sign of x. */
-	quadrant = ((unsigned int)hy >> 31) | ((hx >> 30) & 2);
-	if (!iy) {
-		switch (quadrant) {
+		return atanf(y); /* x=1.0 */
+	m = ((hy >> 31) & 1) | ((hx >> 30) & 2); /* 2*sign(x)+sign(y) */
+
+	/* when y = 0 */
+	if (iy == 0) {
+		switch (m) {
 		case 0:
-		case 1: return y;
-		case 2: return pi + tiny;
-		case 3: return -pi - tiny;
+		case 1:
+			return y; /* atan(+-0,+anything)=+-0 */
+		case 2:
+			return pi + tiny; /* atan(+0,-anything) = pi */
+		case 3:
+			return -pi - tiny; /* atan(-0,-anything) =-pi */
 		}
 	}
-	if (!ix)
-		return hy < 0 ? -half - tiny : half + tiny;
+	/* when x = 0 */
+	if (ix == 0)
+		return (hy < 0) ? -pi_o_2 - tiny : pi_o_2 + tiny;
+
+	/* when x is INF */
 	if (ix == 0x7f800000) {
-		if (iy == ix) {
-			switch (quadrant) {
-			case 0: return quarter + tiny;
-			case 1: return -quarter - tiny;
-			case 2: return 3.0f * quarter + tiny;
-			case 3: return -3.0f * quarter - tiny;
+		if (iy == 0x7f800000) {
+			switch (m) {
+			case 0:
+				return pi_o_4 + tiny; /* atan(+INF,+INF) */
+			case 1:
+				return -pi_o_4 - tiny; /* atan(-INF,+INF) */
+			case 2:
+				return (float)3.0 * pi_o_4 + tiny; /*atan(+INF,-INF)*/
+			case 3:
+				return (float)-3.0 * pi_o_4 - tiny; /*atan(-INF,-INF)*/
 			}
 		} else {
-			switch (quadrant) {
-			case 0: return 0.0f;
-			case 1: return negative_zero;
-			case 2: return pi + tiny;
-			case 3: return -pi - tiny;
+			switch (m) {
+			case 0:
+				return zero; /* atan(+...,+INF) */
+			case 1:
+				return negative_zero; /* atan(-...,+INF) */
+			case 2:
+				return pi + tiny; /* atan(+...,-INF) */
+			case 3:
+				return -pi - tiny; /* atan(-...,-INF) */
 			}
 		}
 	}
+	/* when y is INF */
 	if (iy == 0x7f800000)
-		return hy < 0 ? -half - tiny : half + tiny;
+		return (hy < 0) ? -pi_o_2 - tiny : pi_o_2 + tiny;
 
-	/* Avoid division when the exponent gap already determines the angle. */
-	gap = (iy - ix) >> 23;
-	raw = gap < 61;
-	if (!raw) {
-		__asm__ volatile("" ::: "$3");
-		raw = 0x3fc90fdc;
-		__asm__("" : "=r"(z) : "0"(raw));
-	} else if (hx < 0 && gap < -60)
-		z = 0.0f;
-	else {
-		register float divisor __asm__("$f2") = arg;
-		__asm__("" : "+f"(divisor));
-		z = atanf(fabsf(y / divisor));
+	/* compute y/x */
+	k = (iy - ix) >> 23;
+	if (k > 60)
+		/* z = pi_o_2 + 0.5 * pi_lo. z lives in a general register here, and
+		 * tools/cc.py expands li.s into an FP register whatever the target is. */
+		__asm__("lui %0,0x3fc9\n\tori %0,%0,0x0fdc" : "=r"(z));
+	else if (hx < 0 && k < -60)
+		z = 0.0; /* |y|/x < -2**60 */
+	else
+		z = atanf(fabsf(y / x)); /* safe to do y/x */
+	switch (m) {
+	case 0:
+		return z; /* atan(+,+) */
+	case 1: {
+		unsigned int zh;
+		GET_FLOAT_WORD(zh, z);
+		SET_FLOAT_WORD(z, zh ^ 0x80000000);
 	}
-	switch (quadrant) {
-	case 0: return z;
-	case 1:
-		__asm__("" : "=r"(raw) : "0"(z));
-		bits.word = raw ^ 0x80000000;
-		return bits.value;
-	case 2: {
-		register float residual __asm__("$f0") = tail;
-		register float angle __asm__("$f2"), circle __asm__("$f1");
-		__asm__("" : "+f"(residual) : : "$f2");
-		angle = z;
-		__asm__("" : "+f"(angle), "+f"(residual) : : "$f1");
-		circle = pi;
-		__asm__("" : "+f"(circle), "+f"(angle), "+f"(residual));
-		return circle - (angle - residual);
-	}
-	default: {
-		register float residual __asm__("$f0") = tail;
-		register float angle __asm__("$f2"), circle __asm__("$f1");
-		__asm__("" : "+f"(residual) : : "$f2");
-		angle = z;
-		__asm__("" : "+f"(angle), "+f"(residual) : : "$f1");
-		circle = pi;
-		__asm__("" : "+f"(circle), "+f"(angle), "+f"(residual));
-		return (angle - residual) - circle;
-	}
+		return z; /* atan(-,+) */
+	case 2:
+		return pi - (z - pi_lo); /* atan(+,-) */
+	default: /* case 3 */
+		return (z - pi_lo) - pi; /* atan(-,-) */
 	}
 }
