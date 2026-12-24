@@ -98,8 +98,6 @@ int sceSdTransToIOP(void *src, void *dst, int size, int wait)
 	return id ? 0 : -1;
 }
 
-__asm__(".purgem save_link");
-
 /**
  * Sets the completion callback of non-blocking sound calls.
  * @behavior Stored in gEnd_func and picked up by later sceSdRemote calls with

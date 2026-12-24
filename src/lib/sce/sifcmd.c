@@ -553,7 +553,9 @@ int _sceSifCmdIntrHdlr(void)
 }
 
 /* SIF writes back partial groups before the eight-line loop. The EE
- * cache operation has to be bracketed by sync instructions. */
+ * cache operation has to be bracketed by sync instructions. The block ends
+ * with its own return and leaves noreorder on, so the compiler return after
+ * it, the last word of this object, takes no delay slot. */
 #define WRITE_BACK(offset) "sync\n\tcache 0x18," #offset "(%0)\n\t"
 
 /**
@@ -572,7 +574,7 @@ void sceSifWriteBackDCache(void *address, int size)
 	register unsigned int count __asm__("$11");
 	register unsigned int mask __asm__("$25");
 
-	__asm__ volatile(".set push\n\t.set noreorder\n\t"
+	__asm__ volatile(".set noreorder\n\t"
 		"lui %4,0xffff\n\tori %4,%4,0xffc0\n\t"
 		"blez %6,4f\n\taddu %2,%5,%6\n\t"
 		"and %0,%5,%4\n\taddiu %2,%2,-1\n\tand %1,%2,%4\n\t"
@@ -588,6 +590,3 @@ void sceSifWriteBackDCache(void *address, int size)
 		: "=&r"(line), "=&r"(rem), "=&r"(groups), "=&r"(count), "=&r"(mask)
 		: "r"(address), "r"(size) : "memory");
 }
-
-/* The compiler return occupies the last word of this object. */
-__asm__(".set pop");
