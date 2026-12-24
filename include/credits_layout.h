@@ -1,6 +1,9 @@
 #ifndef CREDITS_LAYOUT_H
 #define CREDITS_LAYOUT_H
 
+#include "dmatag.h"
+#include "texbuf.h"
+
 /**
  * Texture coordinate quadword of one tunnel vertex.
  * @behavior Stored in TunnelData and sent to the vector unit by reference. creditsSetQuad sets q and w; creditsSetST
@@ -16,7 +19,7 @@ typedef struct {
  * @behavior creditsReset allocates and zeroes an array of 40 slices. creditsRestartTunnel links them and builds their
  * geometry; creditsBgTick recycles the slice behind the camera to the head of the list. The draw code references xyzw,
  * st and col directly from the DMA list, so the array MUST stay valid until that list is consumed. creditsEnd only
- * drops currenttunneldata.
+ * drops currenttunneldata. The slice is quadword aligned for DMA, which rounds it to 5200 bytes.
  * @invariant The list starting at tunnelDataHead is ordered from the farthest section to the nearest.
  */
 typedef struct TunnelData {
@@ -36,14 +39,11 @@ typedef struct TunnelData {
     struct TunnelData *next;
     /** Distance index of the slice along the tunnel; one section is 5 units of depth. */
     int section;
-    /** Not accessed; pads the slice to a multiple of 16 bytes. */
-    unsigned char pad2[8];
-} TunnelData;
+} __attribute__((aligned(16))) TunnelData;
 
 /**
  * One entry of the US 1.1 credits script: a text line, a vertical gap, a page break or the end marker.
- * @behavior The creditsText table is static data declared with this type in the US 1.1 build, whose id is a string
- * pointer. The text tick and draw functions only read it. Entries up to a page break form one page.
+ * @behavior The creditsText table of the US 1.1 build is static data of this type. The text tick and draw functions only read it. Entries up to a page break form one page.
  */
 typedef struct {
     /** For type 0 the vertical gap in pixels; for text lines the font number passed to textSelect. */
@@ -54,8 +54,8 @@ typedef struct {
     int bg;
     /** 0 gap, 1 left aligned at x 64, 2 centred on x 320, 3 right aligned at x 580, 4 end of page, -1 end of script. */
     int type;
-    /** Address of the line's string. */
-    int id;
+    /** The line's string; empty for a page break or end marker and null for a gap. Not owned. */
+    const char *id;
     /** Seconds before the page starts to appear; read from the page-break entry. */
     float wait;
     /** Seconds the page holds still; read from the page-break entry. */
@@ -114,20 +114,6 @@ typedef struct {
     int xwide, ywide;
 } Window;
 
-/**
- * View of a preload queue entry that exposes the texture number assigned to a queued credits texture.
- * @behavior creditsBgReset obtains the entry with preloadGetTexName and reads texnum. The preload module owns the
- * entry. The offset matches the loaded word of Preload, which the texture loader writes.
- * @invariant The three tunnel textures MUST have been queued by creditsPreload first, since the lookup result is not
- * checked.
- */
-typedef struct {
-    /** Not accessed; covers the earlier words of the preload entry. */
-    unsigned char pad0[20];
-    /** Texture number, used as the index into the credits texture buffer. */
-    int texnum;
-} CreditsPreloadTex;
-
 #ifndef VERSION_US_1_1
 /**
  * One entry of the localised credits script, naming its line by language string index.
@@ -145,8 +131,6 @@ typedef struct {
     int type;
     /** Index into the current language string table. */
     short id;
-    /** Not read; initialised to 0 in the table. */
-    short pad12;
     /** Seconds before the page starts to appear; read from the page-break entry. */
     float wait;
     /** Seconds the page holds still; read from the page-break entry. */
@@ -154,44 +138,10 @@ typedef struct {
 } LocalizedCreditsTextEntry;
 #endif
 
-/**
- * DMA source-chain tag written by the credits tunnel renderer to reference a block of data.
- * @behavior creditRef fills the tag at gfxtag and advances the pointer. The referenced data is not copied and MUST stay
- * unchanged until the DMA list has been sent.
- */
-typedef struct {
-    /** Number of quadwords to transfer. */
-    unsigned short qwc;
-    /** Not written by the credits code. */
-    unsigned char pad, id;
-    /** Address of the referenced data. */
-    void *addr;
-    /** Not written; completes the 16-byte tag. */
-    int rest[2];
-} CreditTag;
+/** DMA source chain tag under the name credits.h uses; creditRef writes it at gfxtag. */
+typedef DmaTagPtr CreditTag;
 
-/**
- * One 40-byte slot of the texture buffer, of which the credits use only the kick packet pointer.
- * @behavior Indexed by texture number from the current frame's buffer. The buffer is owned by the display system.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad[8];
-    /** DMA data of 8 quadwords that selects the texture. */
-    void *kick;
-    /** Not accessed through this type; fixes the slot stride. */
-    int end;
-} CreditTexture;
-
-/**
- * View of the current texture buffer that exposes its table of texture slots.
- * @behavior Reached through thistexbuf while the tunnel is drawn. The credits neither allocate nor free it.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad;
-    /** Texture slot table indexed by texture number. */
-    CreditTexture *tex;
-} CreditBuffer;
+/** Current texture buffer under the name credits.h uses; the tunnel draw reads its texture records. */
+typedef TexBuf CreditBuffer;
 
 #endif

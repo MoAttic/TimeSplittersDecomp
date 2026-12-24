@@ -15,7 +15,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 
 - [anim_layout](include/anim_layout.md): 4 types, 0 functions
 - [bg_layout](include/bg_layout.md): 27 types, 0 functions
-- [blastring_layout](include/blastring_layout.md): 3 types, 0 functions
+- [blastring_layout](include/blastring_layout.md): 1 type, 0 functions
 - [boss_layout](include/boss_layout.md): 5 types, 0 functions
 - [bullet_layout](include/bullet_layout.md): 1 type, 0 functions
 - [cam_layout](include/cam_layout.md): 2 types, 0 functions
@@ -25,7 +25,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [cheats_layout](include/cheats_layout.md): 2 types, 0 functions
 - [chr](include/chr.md): 2 types, 0 functions
 - [chr_layout](include/chr_layout.md): 11 types, 0 functions
-- [credits_layout](include/credits_layout.md): 10 types, 0 functions
+- [credits_layout](include/credits_layout.md): 6 types, 0 functions
 - [decal_layout](include/decal_layout.md): 11 types, 0 functions
 - [demo_layout](include/demo_layout.md): 1 type, 0 functions
 - [dl_layout](include/dl_layout.md): 3 types, 0 functions
@@ -53,7 +53,6 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [hud](include/hud.md): 1 type, 0 functions
 - [hud_layout](include/hud_layout.md): 6 types, 0 functions
 - [image_layout](include/image_layout.md): 2 types, 0 functions
-- [imageproc_layout](include/imageproc_layout.md): 1 type, 0 functions
 - [impure_layout](include/impure_layout.md): 2 types, 0 functions
 - [ingame](include/ingame.md): 2 types, 0 functions
 - [ingame_layout](include/ingame_layout.md): 6 types, 0 functions

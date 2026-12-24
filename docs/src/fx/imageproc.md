@@ -122,6 +122,8 @@ Behavior:
 void ipFishEye(float p1, float p2);
 ```
 
+Original bug: The vertical warp is centred on window.hh, half the height, and ignores window.y0, so the effect is misplaced in a window whose top edge is not 0.
+
 Warps the screen window into a fish eye lens.
 
 Behavior:
@@ -175,6 +177,6 @@ Behavior:
 
 ## Related
 
-- Uses: [include/game](../../include/game.md), [imageproc_layout](../../include/imageproc_layout.md)
+- Uses: [include/game](../../include/game.md)
 - Used By: none
 - Related Blobs: none

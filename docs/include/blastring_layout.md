@@ -22,30 +22,6 @@ Behavior:
 
 - Entries of the static br array. blastringNew initialises one and blastringGfx ages, rotates and draws the first numrings entries; the effect ends once an age passes 1 second.
 
-### struct RingTag
-
-```c
-struct RingTag
-```
-
-DMA tag written to the display list to chain in the packet of one blast ring.
-
-Behavior:
-
-- blastringGfx fills the tag at gfxtag and advances it; the packet it points to comes from memdbAlloc for the current frame.
-
-### struct BlastRingPlayer
-
-```c
-struct BlastRingPlayer
-```
-
-View of a player record giving the position the blast ring is centred on.
-
-Behavior:
-
-- The players pointer is read through this type by blastringGfx only.
-
 ## Functions
 
 None.
@@ -54,6 +30,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [dmatag](dmatag.md), [player_layout](player_layout.md)
 - Used By: [blastring](../src/fx/blastring.md)
 - Related Blobs: none

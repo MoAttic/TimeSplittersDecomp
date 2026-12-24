@@ -1,4 +1,3 @@
-#include "../../include/imageproc_layout.h"
 #include "../../include/boss.h"
 #include "../../include/imageproc.h"
 #include "../../include/game.h"
@@ -113,12 +112,12 @@ void ipDefocus(void)
 #endif
 	do {
 		i--;
-		dlTextureRectangle(window.x1 + 1, window.y1, window.x2 + 1, window.y2,
-			window.x1 << 4, window.y1 << 4, window.x2 << 4, window.y2 << 4, col);
-		dlTextureRectangle(window.x1, window.y1 + 1, window.x2, window.y2 + 1,
-			window.x1 << 4, window.y1 << 4, window.x2 << 4, window.y2 << 4, col);
-		dlTextureRectangle(window.x1 + 1, window.y1, window.x2 + 1, window.y2,
-			window.x1 << 4, window.y1 << 4, window.x2 << 4, window.y2 << 4, col);
+		dlTextureRectangle(window.x0 + 1, window.y0, window.x1 + 1, window.y1,
+			window.x0 << 4, window.y0 << 4, window.x1 << 4, window.y1 << 4, col);
+		dlTextureRectangle(window.x0, window.y0 + 1, window.x1, window.y1 + 1,
+			window.x0 << 4, window.y0 << 4, window.x1 << 4, window.y1 << 4, col);
+		dlTextureRectangle(window.x0 + 1, window.y0, window.x1 + 1, window.y1,
+			window.x0 << 4, window.y0 << 4, window.x1 << 4, window.y1 << 4, col);
 	} while (i >= 0);
 }
 
@@ -137,8 +136,8 @@ void ipMotionBlur(int alpha)
 #else
 	dlSetBlend(1);
 #endif
-	dlTextureRectangle(window.x1, window.y1, window.x2, window.y2,
-		window.x1 << 4, window.y1 << 4, window.x2 << 4, window.y2 << 4, 0x7f7f7f00 | a);
+	dlTextureRectangle(window.x0, window.y0, window.x1, window.y1,
+		window.x0 << 4, window.y0 << 4, window.x1 << 4, window.y1 << 4, 0x7f7f7f00 | a);
 }
 
 void ipSetZBAsTexture(void);
@@ -198,7 +197,7 @@ void ipInvertScreen(void)
 	*p++ = 0x140007fcU;
 	*p++ = 0x11000000U;
 	*p = 0;
-	dlFillRectangle(window.x1, window.y1, window.x2, window.y2, (int)0xffffff7fU);
+	dlFillRectangle(window.x0, window.y0, window.x1, window.y1, (int)0xffffff7fU);
 }
 
 /**
@@ -206,6 +205,8 @@ void ipInvertScreen(void)
  *
  * @behavior Redraws every row squeezed by a sine profile, then every column shortened towards the sides, using the last
  * row and column of the window as scratch. The squeeze is halved with three or more players.
+ * @bug The vertical warp is centred on window.hh, half the height, and ignores window.y0, so the effect is misplaced in
+ * a window whose top edge is not 0.
  * @param p1 Row warp phase; the squeeze scale is (1 - p1) * 650 + 1300.
  * @param p2 Column warp strength, scaling the normalised distance from the horizontal centre.
  */
@@ -222,20 +223,20 @@ void ipFishEye(float p1, float p2)
     dlSetBlend(0);
 #endif
     dlSetDitherMatrix(0);
-    for (y = window.y1; y < window.y2 + 1; y++) {
-        int offset = sqrtf(sinf(y * 180.0f / window.w * 3.14159274f / 180.0f)) * scale;
-        dlTextureRectangle(window.x1, window.y2, window.x2 + 1, window.y2 + 1,
-            window.x1 << 4, y << 4, (window.x2 + 1) << 4, (y + 1) << 4, 0x7f7f7f7f);
-        dlTextureRectangle(window.x1, y, window.x2 + 1, y + 1,
-            offset + (window.x1 << 4), window.y2 << 4, ((window.x2 + 1) << 4) - offset, (window.y2 + 1) << 4, 0x7f7f7f7f);
+    for (y = window.y0; y < window.y1 + 1; y++) {
+        int offset = sqrtf(sinf(y * 180.0f / window.h * 3.14159274f / 180.0f)) * scale;
+        dlTextureRectangle(window.x0, window.y1, window.x1 + 1, window.y1 + 1,
+            window.x0 << 4, y << 4, (window.x1 + 1) << 4, (y + 1) << 4, 0x7f7f7f7f);
+        dlTextureRectangle(window.x0, y, window.x1 + 1, y + 1,
+            offset + (window.x0 << 4), window.y1 << 4, ((window.x1 + 1) << 4) - offset, (window.y1 + 1) << 4, 0x7f7f7f7f);
     }
-    for (x = window.x1; x < window.x2 + 1; x++) {
-        float angle = fabs((float)(window.x1 + window.cx - x)) / (float)window.cx * p2;
-        int height = window.cy * sinf(acosf(angle));
-        dlTextureRectangle(window.x2, window.y1, window.x2 + 1, window.y2 + 1,
-            x << 4, window.y1 << 4, (x + 1) << 4, (window.y2 + 1) << 4, 0x7f7f7f7f);
-        dlTextureRectangle(x, window.cy - height, x + 1, window.cy + height,
-            window.x2 << 4, window.y1 << 4, (window.x2 + 1) << 4, (window.y2 + 1) << 4, 0x7f7f7f7f);
+    for (x = window.x0; x < window.x1 + 1; x++) {
+        float angle = fabs((float)(window.x0 + window.hw - x)) / (float)window.hw * p2;
+        int height = window.hh * sinf(acosf(angle));
+        dlTextureRectangle(window.x1, window.y0, window.x1 + 1, window.y1 + 1,
+            x << 4, window.y0 << 4, (x + 1) << 4, (window.y1 + 1) << 4, 0x7f7f7f7f);
+        dlTextureRectangle(x, window.hh - height, x + 1, window.hh + height,
+            window.x1 << 4, window.y0 << 4, (window.x1 + 1) << 4, (window.y1 + 1) << 4, 0x7f7f7f7f);
     }
 }
 

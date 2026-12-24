@@ -48,7 +48,6 @@
   - [hud](include/hud.md)
   - [hud_layout](include/hud_layout.md)
   - [image_layout](include/image_layout.md)
-  - [imageproc_layout](include/imageproc_layout.md)
   - [impure_layout](include/impure_layout.md)
   - [ingame](include/ingame.md)
   - [ingame_layout](include/ingame_layout.md)

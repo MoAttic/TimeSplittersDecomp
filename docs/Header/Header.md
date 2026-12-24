@@ -52,8 +52,6 @@ Page: [bg_layout](../include/bg_layout.md)
 Page: [blastring_layout](../include/blastring_layout.md)
 
 - [blastring_layout struct BlastRing](../include/blastring_layout.md#struct-blastring): One expanding blast ring: its radii, age, rotation and the axis it is turned about. Bug: blastringNew always initialises br[0] but still increments numrings, so further calls expose unfilled slots and more than 5 calls in one ring lifetime index past br. No caller of blastringNew was found.
-- [blastring_layout struct RingTag](../include/blastring_layout.md#struct-ringtag): DMA tag written to the display list to chain in the packet of one blast ring.
-- [blastring_layout struct BlastRingPlayer](../include/blastring_layout.md#struct-blastringplayer): View of a player record giving the position the blast ring is centred on.
 
 ## include/boss_layout.h
 
@@ -156,11 +154,7 @@ Page: [credits_layout](../include/credits_layout.md)
 - [credits_layout struct CreditsTextEntry](../include/credits_layout.md#struct-creditstextentry): One entry of the US 1.1 credits script: a text line, a vertical gap, a page break or the end marker.
 - [credits_layout struct TunnelPoint](../include/credits_layout.md#struct-tunnelpoint): Control point of the credits tunnel path: centre offset, ring radius and one colour per layer.
 - [credits_layout struct Window](../include/credits_layout.md#struct-window): Screen window record used by the credits to set its clip rectangle and centre its pages.
-- [credits_layout struct CreditsPreloadTex](../include/credits_layout.md#struct-creditspreloadtex): View of a preload queue entry that exposes the texture number assigned to a queued credits texture.
 - [credits_layout struct LocalizedCreditsTextEntry](../include/credits_layout.md#struct-localizedcreditstextentry): One entry of the localised credits script, naming its line by language string index.
-- [credits_layout struct CreditTag](../include/credits_layout.md#struct-credittag): DMA source-chain tag written by the credits tunnel renderer to reference a block of data.
-- [credits_layout struct CreditTexture](../include/credits_layout.md#struct-credittexture): One 40-byte slot of the texture buffer, of which the credits use only the kick packet pointer.
-- [credits_layout struct CreditBuffer](../include/credits_layout.md#struct-creditbuffer): View of the current texture buffer that exposes its table of texture slots.
 
 ## include/decal_layout.h
 
@@ -430,12 +424,6 @@ Page: [image_layout](../include/image_layout.md)
 
 - [image_layout struct RGBHeader](../include/image_layout.md#struct-rgbheader): Header and decode work area of an SGI image being converted. Hazard: buffers has 5 slots and openRgb fills zsize + 1 of them without a check; images MUST NOT have more than 4 channels.
 - [image_layout struct Image](../include/image_layout.md#struct-image): Decoded texture image produced by the image loader.
-
-## include/imageproc_layout.h
-
-Page: [imageproc_layout](../include/imageproc_layout.md)
-
-- [imageproc_layout struct ImageRect](../include/imageproc_layout.md#struct-imagerect): The active screen window as the full screen effects read it: pixel bounds, width and half sizes. Bug: ipFishEye centres its vertical warp on cy (half the height) and ignores y1, so the effect is misplaced in a window whose top edge is not 0.
 
 ## include/impure_layout.h
 

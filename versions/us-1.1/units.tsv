@@ -606,7 +606,7 @@ fx/zbtest.c	0	fx/zbtest.c	.sdata	0x003a4218	0x003a4234	data
 fx/blastring.c	0	fx/blastring.c	.sdata	0x003a4234	0x003a4238	data
 fx/roomlight.c	0	fx/roomlight.c	.sdata	0x003a4238	0x003a4244	data
 fx/starfield.c	0	fx/starfield.c	.sdata	0x003a4244	0x003a424c	data
-fx/credits.c	0	fx/credits.c	.sdata	0x003a424c	0x003a42b0	data
+fx/credits.c	0	fx/credits.c	.sdata	0x003a4250	0x003a42b0	data
 hud/hud.c	0	hud/hud.c	.sdata	0x003a42b0	0x003a4328	data
 util/sceecd.c	0	util/sceecd.c	.sdata	0x003a4328	0x003a4338	data
 util/rtc.c	0	util/rtc.c	.sdata	0x003a4338	0x003a4348	data

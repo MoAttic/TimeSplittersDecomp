@@ -1,6 +1,9 @@
 #ifndef BLASTRING_LAYOUT_H
 #define BLASTRING_LAYOUT_H
 
+#include "dmatag.h"
+#include "player_layout.h"
+
 /**
  * One expanding blast ring: its radii, age, rotation and the axis it is turned about.
  * @behavior Entries of the static br array. blastringNew initialises one and blastringGfx ages, rotates and draws the
@@ -61,30 +64,12 @@ typedef struct {
 } BlastRing;
 
 /**
- * DMA tag written to the display list to chain in the packet of one blast ring.
- * @behavior blastringGfx fills the tag at gfxtag and advances it; the packet it points to comes from memdbAlloc for the
- * current frame.
+ * DMA source chain tag under the name blastring.h uses; blastringGfx writes it at gfxtag to chain in the 121 quadword
+ * packet of one ring.
  */
-typedef struct {
-	/** Quadword count of the packet (121). */
-	unsigned short qwc;
-	/** pad: Byte of the tag that is not written. id: Tag id byte, set to 48 (a reference tag). */
-	unsigned char pad, id;
-	/** Address of the packet. */
-	unsigned int *next;
-	/** Upper two words of the tag, not written here. */
-	unsigned int rest[2];
-} RingTag;
+typedef DmaTagPtr RingTag;
 
-/**
- * View of a player record giving the position the blast ring is centred on.
- * @behavior The players pointer is read through this type by blastringGfx only.
- */
-typedef struct {
-    /** Player fields before the position. */
-    char pad[152];
-    /** World position of the player. */
-    float pos[3];
-} BlastRingPlayer;
+/** Player record under the name blastring.h uses; blastringGfx centres the rings on its eye position. */
+typedef PlayerRecord BlastRingPlayer;
 
 #endif

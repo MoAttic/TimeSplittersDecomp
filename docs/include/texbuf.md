@@ -41,5 +41,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [dl_layout](dl_layout.md), [prop_layout](prop_layout.md)
+- Used By: [credits_layout](credits_layout.md), [dl_layout](dl_layout.md), [prop_layout](prop_layout.md)
 - Related Blobs: none

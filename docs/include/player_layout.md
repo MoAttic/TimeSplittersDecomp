@@ -109,5 +109,5 @@ None.
 ## Related
 
 - Uses: [challenge_layout](challenge_layout.md), [chr_layout](chr_layout.md), [hud_layout](hud_layout.md), [lvsetup_layout](lvsetup_layout.md), [signon_layout](signon_layout.md)
-- Used By: [cam_layout](cam_layout.md), [gun_layout](gun_layout.md), [ingame_layout](ingame_layout.md), [player](../src/player/player.md)
+- Used By: [blastring_layout](blastring_layout.md), [cam_layout](cam_layout.md), [gun_layout](gun_layout.md), [ingame_layout](ingame_layout.md), [player](../src/player/player.md)
 - Related Blobs: none

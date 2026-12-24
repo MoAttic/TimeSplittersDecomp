@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](imageproc_layout.md) | [Up](../Home.md) | [Next](ingame.md)
+[Prev](image_layout.md) | [Up](../Home.md) | [Next](ingame.md)
 
 # impure_layout
 

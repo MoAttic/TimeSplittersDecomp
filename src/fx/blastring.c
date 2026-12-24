@@ -79,9 +79,9 @@ void blastringGfx(void)
 	int i, n, k;
 	int j;
 	int quad;
-	origin[0] = players->pos[0];
-	origin[1] = players->pos[1];
-	origin[2] = players->pos[2];
+	origin[0] = players->eye[0];
+	origin[1] = players->eye[1];
+	origin[2] = players->eye[2];
 	for (i = 0; i < numrings; i++) {
 		float degrees;
 		float step;

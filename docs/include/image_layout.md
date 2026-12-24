@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](hud_layout.md) | [Up](../Home.md) | [Next](imageproc_layout.md)
+[Prev](hud_layout.md) | [Up](../Home.md) | [Next](impure_layout.md)
 
 # image_layout
 
