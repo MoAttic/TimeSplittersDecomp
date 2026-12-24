@@ -26,7 +26,9 @@ __asm__(".include \"asm/data/player/player.c.0/sbss.s\"");
 __asm__(".include \"asm/data/player/player.c.0/bss.s\"");
 
 /**
- * Debug position print hook. It does nothing in this build.
+ * Stub for a debug printout of player positions.
+ * @behavior Does nothing.
+ * @note The demo replay code calls it with a player index that this definition does not take.
  */
 void playerprintpos(void) {
 }
@@ -43,11 +45,11 @@ int *lvGetGunComboNums(void);
 void gunSetAmmoToMax(PlayerStartGunChr *chr, int combo);
 
 /**
- * Sets a player's screen rectangle from the number of local playerPlayers. One player gets the full
- * screen, two split it in half vertically, three or four split it into quarters.
- *
- * @param w Window record with the player index. Receives x1, y1, x2 and y2.
- * @note Quirk: the height is 255 on EU and 223 on the other versions.
+ * Lays out a player's screen rectangle for the number of local players.
+ * @behavior One player gets the full screen, two split top and bottom, three or four get quarters.
+ *     Writes x1, y1, x2 and y2. Other counts change nothing.
+ * @param[in,out] w Window record. Its index picks the half or quarter.
+ * @note Quirk: the full height is 255 on EU and 223 on the other versions.
  */
 void playerSetWindow(PlayerWin *w) {
 #ifdef VERSION_EU
@@ -83,10 +85,11 @@ void playerSetWindow(PlayerWin *w) {
 }
 
 /**
- * Gives a player their starting guns and ammo. The combo comes from the challenge setup, the level
- * gun combos or the default, then the ammo is filled to the maximum.
- *
- * @param p Player with the character record.
+ * Arms a player with the starting weapon set of the game, if it defines one.
+ * @behavior Takes the challenge start gun (game flag 0x20) or the first level gun combo, at least
+ *     1 (flag 0x200). For a combo of 1 to 32 marks it owned, selects it and calls gunSetAmmoToMax.
+ *     Otherwise does nothing.
+ * @param p Player with its prop and character record set.
  */
 void playerSetStartGun(PlayerStartGun *p) {
     PlayerStartGunChr *chr = p->prop->chr;
@@ -124,12 +127,15 @@ int specialfxGetBestSpawnType(int, float *, int);
 void *specialfxNewSpawn(int,float *,int,StartChr *,int);
 
 /**
- * Places a player at a start pad and resets position, view and room state. Story mode uses the
- * level setup pads. Challenge mode uses the challenge pad. Other modes pick a random spawn. It
- * then finds the room and the spawn effect, and sets the start gun.
- *
- * @param player Player to place.
- * @note Quirk: playerPlayers beyond the pad count are lined up at the origin. Level 6 forces z to 4.
+ * Places a player at a spawn point and rebuilds the position, view and room state that depend on
+ * it.
+ * @behavior Picks a pad (setup list in mode 7, challenge pad with flag 32, else random), writes
+ *     player and prop positions, finds the nearest pad and room, restarts the spawn effect outside
+ *     mode 7 and calls playerSetStartGun.
+ * @param player Player record with a prop and character.
+ * @note Players beyond numpads are lined up along x at the origin. Level 6 forces z to 4. Levels
+ *     101, 102, 104 and 105 use room 0. Builds without VERSION_US_1_1 also reset the hit flash
+ *     state and minimum eye gap.
  */
 void playerSetStartPos(void *player) {
     StartPlayer *p = player;
@@ -228,8 +234,9 @@ void playerSetStartPos(void *player) {
 }
 
 /**
- * Preloads what the playerPlayers need. It loads the sky prop, one character model per local player and
- * the four team marker props 427 to 430.
+ * Queues the assets the local players need before the level starts.
+ * @behavior Preloads the sky prop if any, a character type for each local player (0 with game flag
+ *     0x2000, the challenge choice with 0x20, else the sign-on choice) and props 427 to 430.
  */
 void playerPreload(void) {
     int sky = lvGetSkyPropNum();
@@ -255,10 +262,10 @@ void playerPreload(void) {
 }
 
 /**
- * Sets a player's button mapping from the control preset. Preset 0 copies the saved mapping.
- * Presets 1 and 2 fill fixed layouts. A missing config uses preset 2.
- *
- * @param p Player to set up.
+ * Applies a player's chosen button layout.
+ * @behavior Preset 0 copies the mapping saved in the config. Presets 1, 2 and 3 write fixed
+ *     layouts. A null config uses preset 2. Other presets change nothing.
+ * @param[in,out] p Player to set up. Writes p->controls.
  */
 void playerSetControls(PscPlayer *p) {
     int preset = p->cfg ? p->cfg->preset : 2;
@@ -348,8 +355,15 @@ int propGetNum(int);
 
 
 /**
- * Resets every local player for a level restart. It rebuilds the player state from the start
- * definitions, sets team, model, controls and window, and restarts auto aim.
+ * Rebuilds every local player from scratch for a level start or restart.
+ * @behavior Sets window, prefs, controls, character, sky prop, team, marker prop, guns, view and
+ *     movement state per player, sets the camera mode, points currentplayer at the first player
+ *     and restarts auto aim. Levels 101 to 105 create no character.
+ * @note Team by game mode: 6 and 7 give team 1, modes 2, 4 and 5 the configured team, modes 1 and
+ *     3 the configured team only when teams are on. Each player's team marker is hidden from their
+ *     own view.
+ * @hazard players and each player's 108 entry target buffer MUST already be allocated by
+ *     playerReset.
  */
 void playerRestart(void) {
     int i, j;
@@ -668,7 +682,9 @@ void playerRestart(void) {
 }
 
 /**
- * Allocates the player array and one 1296 byte buffer per player, then restarts the playerPlayers.
+ * Allocates the player array for a new level and initialises the players.
+ * @behavior Allocates lvnumplayers records of 1820 bytes into players and a 1296 byte auto aim
+ *     target buffer for each, then calls playerRestart.
  */
 void playerReset(void) {
     int i;
@@ -681,10 +697,10 @@ void playerReset(void) {
 }
 
 /**
- * Removes the guns a player holds. It deletes the left and right gun props and their sub props and
- * clears the gun states and clips.
- *
- * @param player Player to clear.
+ * Takes away the guns a player holds in both hands.
+ * @behavior Deletes each hand's gun prop with its two sub props (only when the gun prop exists),
+ *     zeroes both hand states, the selected combo and both clip arrays.
+ * @param player Player whose guns are removed. Its prop and character record MUST be set.
  */
 void playerClearGuns(PlayerPos *player) {
     PlayerClear *p = (PlayerClear *)player;
@@ -721,7 +737,9 @@ void playerClearGuns(PlayerPos *player) {
 }
 
 /**
- * Puts every player back at their start position and marks their position data dirty.
+ * Sends every local player back to a start position.
+ * @behavior Calls playerSetStartPos for each player, then sets its spawned and startPlaced fields
+ *     to 1.
  */
 void playerDirtyPosReset(void) {
     int i;
@@ -743,8 +761,12 @@ void setAnim(TestProp *p, int anim, float, float);
 void camSetMode(int mode);
 
 /**
- * Respawns the current player. It revives the character, restores the eye height and ammo, picks
- * the first or third person camera, clears the guns and moves the player to a start position.
+ * Brings the current player back to life after death.
+ * @behavior For currentplayer: resets death state, HUD flash, character state, eye height, ammo
+ *     and guns, picks first or third person camera, moves to a start position, clears look, target
+ *     visibility, velocity and bob, sets the field of view to 60 and restarts animation 3.
+ * @note The animation call is made twice, and the prop height is preserved across it. In mode 7
+ *     one extra character field is zeroed.
  */
 void playerRespawn(void) {
     PrChr *chr;
@@ -809,11 +831,11 @@ void playerMessage(PlayerWin *player, const unsigned char *message);
 void hudMessage(int player, const char *message);
 
 /**
- * Shows the kill message on the HUD when another player killed this one. A suicide clears the
- * message instead.
- *
+ * Tells a killed player who killed them.
+ * @behavior When the recorded killer is a character prop, shows a message naming it, or clears the
+ *     message for a suicide, and calls hudMessage with null. Otherwise does nothing.
  * @param player Player who died.
- * @note Quirk: later versions pass a language string to the format.
+ * @note Builds without VERSION_US_1_1 also pass a language string to the format.
  */
 void playerDeathMessage(PlayerDie *player) {
     PlayerDieChr *victim = player->prop->chr;
@@ -840,16 +862,16 @@ void statsKillMade(PlayerDieChr *killer, PlayerDieChr *victim);
 void playerOnGroundDie(PlayerDie *p, int, int, int, int, int);
 
 /**
- * Handles a player death. It frees the spawn effect, records the kill in the stats and starts the
- * on ground death unless the player is in state 2.
- *
+ * Processes a player's death: effects, statistics and the fall.
+ * @behavior Frees the spawn effect, calls statsKillMade and, unless deathState is 2,
+ *     playerOnGroundDie.
  * @param p Player who died.
- * @param killer Prop that dealt the death, or null.
- * @param param1 Death animation argument.
- * @param param2 Death animation argument.
- * @param param3 Death animation argument.
- * @param param4 Death animation argument.
- * @param param5 Death animation argument.
+ * @param killer Prop that dealt the death, or null. Only a character prop (type 8) is credited.
+ * @param param1 Weapon argument for chrSelectDeathAnim, or -1.
+ * @param param2 Hit position argument for chrSelectDeathAnim.
+ * @param param3 Hit direction argument for chrSelectDeathAnim.
+ * @param param4 Hit part argument for chrSelectDeathAnim.
+ * @param param5 Front hit flag for chrSelectDeathAnim.
  */
 void playerDie(PlayerDie *p, PlayerDieProp *killer, int param1, int param2, int param3, int param4, int param5) {
     PlayerDieChr *chr = p->prop->chr;
@@ -869,15 +891,16 @@ void camSetMode(int mode);
 void ingamemenuStart(int player);
 
 /**
- * Starts the ground death. It picks the death animation, shows the message, clears the guns,
- * switches the camera to mode 7 and opens the in game menu in story mode.
- *
+ * Puts a dead player into the collapsing state.
+ * @behavior Sets deathState to 4, clears player flag 0x20 and the animation override, starts the
+ *     death animation, shows the kill message, removes all guns, selects camera mode 7 and in game
+ *     mode 7 opens the in-game menu.
  * @param p Player who died.
- * @param param1 Death animation argument.
- * @param param2 Death animation argument.
- * @param param3 Death animation argument.
- * @param param4 Death animation argument.
- * @param param5 Death animation argument.
+ * @param param1 Weapon argument for chrSelectDeathAnim, or -1.
+ * @param param2 Hit position argument for chrSelectDeathAnim.
+ * @param param3 Hit direction argument for chrSelectDeathAnim.
+ * @param param4 Hit part argument for chrSelectDeathAnim.
+ * @param param5 Front hit flag for chrSelectDeathAnim.
  */
 void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int param4, int param5) {
     p->deathState = 4;
@@ -896,11 +919,12 @@ void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int par
 
 
 /**
- * Shows a message on a player's HUD or clears it.
- *
- * @param player Player window record that holds the index.
- * @param message Text to show, or null to clear it.
- * @note Quirk: the text is cut to 255 characters. The timer is 150 on EU and 180 elsewhere.
+ * Posts a timed message on a player's HUD, or removes the current one.
+ * @behavior Copies the text into the player's HUD buffer and sets its timer (150 on EU, 180
+ *     elsewhere). A null message only zeroes the timer.
+ * @param player Player window record. Only its index is used.
+ * @param message Null terminated text, or null to clear.
+ * @note Text longer than 255 characters is cut to 255.
  */
 void playerMessage(PlayerWin *player, const unsigned char *message) {
     if (message == 0) {
@@ -920,7 +944,9 @@ void playerMessage(PlayerWin *player, const unsigned char *message) {
     }
 }
 /**
- * Resets the auto aim test cursor.
+ * Rewinds the round-robin position of the auto aim tests.
+ * @behavior Zeroes nexttestfrom and nexttestto, and autoaimskipframes in builds without
+ *     VERSION_US_1_1.
  */
 void playerAutoAimRestart(void) {
 #ifndef VERSION_US_1_1
@@ -932,12 +958,12 @@ void playerAutoAimRestart(void) {
 float sqrtf(float x);
 
 /**
- * Measures a direction for auto aim. It outputs the length and the dot of the aim vector with the
- * unit direction.
- *
- * @param a Aim vector.
- * @param dir Direction to the target.
- * @param out Receives the distance at index 2 and the dot at index 1.
+ * Measures how far a target is and how closely the aim points at it.
+ * @behavior Writes out[1] and out[2] only.
+ * @param a Aim vector, expected to be unit length.
+ * @param dir Vector to the target.
+ * @param[out] out Index 1 receives the dot of a with the unit of dir, index 2 the length of dir.
+ * @hazard A zero dir divides by zero.
  */
 void playerAutoAimCalc(float *a, float *dir, float *out) {
     float n[3];
@@ -956,10 +982,13 @@ void sceVu0MulMatrix(float *dst, float *a, float *b);
 int bgLineTest(int room, float *start, float *dir, int type, float *o1, float *o2, float *o3, int flags, int a8, int a9);
 
 /**
- * Tests one player and character pair per call for auto aim. It builds the target chest position,
- * runs a line test and records whether the target is visible.
- *
- * @note Quirk: later versions run it once every four frames and skip dead targets.
+ * Advances the auto aim visibility scan by at most one line test.
+ * @behavior Steps through player and character pairs, skipping self, team mates and inactive
+ *     non-players. Scores the target's chest joint against the player's aim and, above 0.5, runs
+ *     bgLineTest. Updates the target's visible flag and the character's target and flags.
+ * @note Builds without VERSION_US_1_1 run once every four frames and also skip behavior 8192.
+ *     VERSION_US_1_1 returns instead of moving to the next pair. The state 4 check reads
+ *     currentplayer, not the scanning player.
  */
 void playerAutoAimTick(void) {
     int found = 0;
@@ -1071,11 +1100,14 @@ void playerAutoAimTick(void) {
 }
 
 /**
- * Runs the death camera. It eases the eye height, follows a focused character and scans for the
- * best character to look at, using the dot with the view direction and a line test.
- *
- * @note Quirk: the scan delay and step differ by version. Later versions spread the scan over
- *     eight frames.
+ * Runs the death camera of the current player: lower the eye and keep looking at someone
+ * interesting.
+ * @behavior Eases eye height, places the camera, and turns the view toward the focused character.
+ *     After a delay, when the focus is self, dead or hidden, picks the visible living character
+ *     closest to the view direction as the new focus. Writes aim and ipblur.
+ * @note The scan delay is 20 (EU), 30 (US 1.1) or 24 timer units and the turn step also differs.
+ *     Builds without VERSION_US_1_1 spread the scan over eight frames and only turn while the
+ *     focus is another character.
  */
 void playerDeathView(void) {
     AaProp *self;
@@ -1221,9 +1253,17 @@ __asm__(".include \"asm/data/player/player.c.0/lit4.002c_012c.s\"");
 __asm__(".include \"asm/data/player/player.c.0/lit4.002c_0124.s\"");
 #endif
 __asm__(".include \"asm/fn/playerTick.s\"");
+/**
+ * Stub for drawing the players' view frustums.
+ * @behavior Does nothing.
+ */
 void playerFrustrumGfx(void) {
 }
 
+/**
+ * Stub for drawing player hit positions, called from level rendering.
+ * @behavior Does nothing.
+ */
 void playerHitPosGfx(void) {
 }
 
@@ -1232,6 +1272,11 @@ int joyNewBut(int pad);
 int curAnim(TestProp *p, int anim);
 void setAnim(TestProp *p, int anim, float, float);
 
+/**
+ * Debug control for browsing animations on the current player's prop.
+ * @behavior Button but1 steps playanim through 223 to 442, but2 steps the prop's animslot through
+ *     0 to 9. Starts playanim if not playing and writes the player's val into the prop x and y.
+ */
 void testanims(void) {
     TestProp *p = ((TestPlayer *)currentplayer)->prop;
     if (joyNewBut(((TestPlayer *)currentplayer)->playernum) & ((TestPlayer *)currentplayer)->but1) {
@@ -1271,6 +1316,16 @@ void extractAnimRoot(TestProp *, float *, float *, float *, int);
 #define PLAY(n) if (!curAnim(p, n)) setAnim(p, n, 0.1f, 1.0f)
 #define IDLE() { if (ANIM_PLAYER->flags & 1) { PLAY(113); } else { PLAY(3); } }
 #define MOVE_ANIM(a,b) { if (ANIM_PLAYER->flags & 1) { PLAY(a); } else { PLAY(b); } }
+/**
+ * Chooses the current player's body animation, facing and playback speed from its movement.
+ * @behavior State 4 freezes body yaw to the heading. State 7 turns in place from the turn input.
+ *     State 2 more than 1 above the floor plays 469. Otherwise picks idle, turn, walk, run or
+ *     strafe animations (flag bit 0 selects a second set) and matches speed to root motion. Also
+ *     eases the character weight value.
+ * @param forward Forward movement input, full deflection 1. Negative is backward.
+ * @param side Sideways movement input, full deflection 1.
+ * @param turn Turn input, used only in state 7.
+ */
 void playerselectanim(float forward, float side, float turn) {
     PropMotion *prop = ANIM_PLAYER->prop;
     TestProp *p = (TestProp *)prop;
@@ -1392,9 +1447,20 @@ void playerselectanim(float forward, float side, float turn) {
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/player/player.c.0/rodata.00f8_0108.s\"");
 #endif
+/**
+ * Level shutdown hook for the player module.
+ * @behavior Does nothing.
+ */
 void playerEnd(void) {
 }
 
+/**
+ * Gives the signed turn from one heading to another the short way round.
+ * @behavior Computes b - a and wraps it once by 360 degrees. No side effects.
+ * @param a Start angle in degrees.
+ * @param b End angle in degrees.
+ * @return b - a, within -180 to 180 when a and b differ by at most 540 degrees.
+ */
 float anglediff(float a, float b) {
     float d = b - a;
     if (d < -180.0f) {
@@ -1410,6 +1476,12 @@ int bgLineTest(int room, float *start, float *dir, int type, float *o1, float *o
                int a9);
 void drawLine(float *a, float *b, unsigned int color, float w);
 
+/**
+ * Debug visualisation of a line test from the first player toward its target point.
+ * @behavior Temporarily clears flag 0x20 of the player's character, runs bgLineTest from 1.5 above
+ *     the player and draws a line when it hits something, in one colour for the recorded target
+ *     and another for anything else.
+ */
 void debugtesthits(void) {
     float start[4];
     float end[4];

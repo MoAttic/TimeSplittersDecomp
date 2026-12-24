@@ -34,14 +34,19 @@ __asm__(".include \"asm/data/chr/chr.c.0/sdata.s\"");
 
 void chrReset(void);
 /**
- * Clears the character table. Holds 4 characters in the front end level 102 and 108 otherwise.
+ * Clears every slot of the character table for a fresh or restarted level.
+ * @behavior Zeroes chrinfo for 4 records of 4624 bytes when lvlevelnum is 102, otherwise 108
+ *     records.
+ * @hazard chrinfo MUST already be allocated by chrReset with the same level number.
  */
 void chrRestart(void) {
     int n = (lvlevelnum == 102) ? 4 : 108;
     memset(chrinfo, 0, n * 4624);
 }
 /**
- * Allocates the character table and clears it.
+ * Allocates the character table for the level and clears it.
+ * @behavior Stores a memAlloc block of 4 (lvlevelnum 102) or 108 records of 4624 bytes in chrinfo,
+ *     then calls chrRestart.
  */
 void chrReset(void) {
     int n = (lvlevelnum == 102) ? 4 : 108;
@@ -49,7 +54,8 @@ void chrReset(void) {
     chrRestart();
 }
 /**
- * Drops the character table unless the level is only restarting.
+ * Forgets the character table when the level is left for good.
+ * @behavior Sets chrinfo to null unless restart is nonzero. Does not free the block itself.
  */
 void chrEnd(void) {
     if (!restart) {
@@ -58,25 +64,26 @@ void chrEnd(void) {
 }
 
 /**
- * Commits the body part that was possibly hit as the last hit part.
+ * Accepts the part found by the latest hit test as the real hit.
+ * @behavior Copies s_PossibleLastHitPart into s_LastHitPart.
  */
 void chrConfirmLastHitPart(void) {
     s_LastHitPart = s_PossibleLastHitPart;
 }
 
 /**
- * Gets the body part that was hit last.
- *
- * @return The part index.
+ * Reports which model part the accepted hit struck.
+ * @behavior Reads s_LastHitPart. No side effects.
+ * @return The part index held in s_LastHitPart.
  */
 int chrGetLastHitPart(void) {
     return s_LastHitPart;
 }
 
 /**
- * Sets the body part that was hit last.
- *
- * @param part Part index.
+ * Records the model part that was struck, bypassing the confirm step.
+ * @behavior Writes s_LastHitPart.
+ * @param part Model part index.
  */
 void chrSetLastHitPart(int part) {
     s_LastHitPart = part;
@@ -87,12 +94,15 @@ float sqrtf(float x);
 float atan2f(float y, float x);
 
 /**
- * Carries a character with the moving floor it stands on. Applies the floor move and turn since
- * the last stamp to the position and the yaw.
- *
- * @param index Character index.
- * @param pos Position, updated.
- * @param yaw Yaw, updated.
+ * Carries a character along with the moving floor it stands on.
+ * @behavior Does nothing without a floor. For a floor with id 310 whose stamp counter differs from
+ *     the character's nonzero stamp, re-projects x and z from the floor's previous motion segment
+ *     onto its current one and adds the segment turn to yaw. Otherwise adds the floor's x, z and
+ *     yaw change since last frame. Height is unchanged.
+ * @param index Character table index. Not range checked.
+ * @param[in,out] pos Position x, y, z. Only x and z change.
+ * @param[in,out] yaw Facing angle in degrees.
+ * @hazard The segment path divides by the previous segment length, which MUST NOT be zero.
  */
 void chrAddFloorMoveToPos(int index, float *pos, float *yaw) {
     FloorChr *chr = &((FloorChr *)chrinfo)[index];
@@ -161,14 +171,19 @@ void matrixRotZ(float (*m)[4], float ang);
 void sceVu0InversMatrix(void *dst, void *src);
 
 /**
- * Finds the pair of points on a bone box that is nearest to a segment.
- *
- * @param ob Model holding the part.
- * @param idx Part index.
- * @param p0 Segment start.
- * @param p1 Segment end.
- * @param outA Receives the point on the segment.
- * @param outB Receives the point on the bone.
+ * Builds an axis line for a model part: parallel to a given bone direction and passing through the
+ * middle of the part's vertex box.
+ * @behavior Transforms the part's vertices by their bone matrices into a frame whose Y axis is p1
+ *     - p0, takes the bounding box, and writes the two points of its central Y line at local y 0
+ *     and 1 back in bone-matrix space. Only outA and outB are written.
+ * @param ob Model and bone matrices.
+ * @param idx Part index. Not range checked.
+ * @param p0 Start of the reference bone segment.
+ * @param p1 End of the reference bone segment. Only the direction p1 - p0 is used.
+ * @param[out] outA Point on the axis at local y 0.
+ * @param[out] outB Point on the axis at local y 1.
+ * @hazard A part with no geometry leaves the box uninitialised, so the outputs are garbage. Vertex
+ *     selector 0 or 1 needs a parent or child part.
  */
 void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float *outB) {
     BbModel *model = ob->model;
@@ -291,11 +306,14 @@ typedef struct {
 void matrixVecMul(void *m, float *v);
 
 /**
- * Finds the center of a model part in world space.
- *
- * @param ob Model holding the part.
- * @param idx Part index.
- * @param out Receives the center.
+ * Finds the middle of the bounding box of a model part as posed by its bones.
+ * @behavior Transforms every vertex of the part by its own, parent or child bone matrix and writes
+ *     the box midpoint to out. No other side effects.
+ * @param ob Model and bone matrices.
+ * @param idx Part index. Not range checked.
+ * @param[out] out Midpoint in the space of the bone matrices.
+ * @hazard A part with no geometry leaves the box uninitialised. Vertex selector 0 or 1 needs a
+ *     parent or child part.
  */
 void findPartCenterPos(FpOb *ob, int idx, float *out) {
     FpModel *model = ob->model;
@@ -399,9 +417,16 @@ __asm__(".set boundsMinT, PrintDebug - 8\n.set boundsMaxT, PrintDebug - 4\n"
         "\\op \\reg,\\addr\nboundsSlots \\op\n.endm\n.endm\nboundsSlots sw\nboundsSlots lw");
 #undef BOUNDS_SLOT
 /**
- * Builds the bounding box and radius of a character from the parts of its model.
- *
- * @param chr Character whose bounds are filled.
+ * Derives the hit shapes of every model part and the overall bounding cube of a character.
+ * @behavior For each part writes chr->parts: a sphere (kind 1) when no second bone is found, else
+ *     a capsule (kind 2) along the tighter of up to two bone axes, stored in the space of the bone
+ *     that owns most vertices. Then sets chr->min and chr->max to a cube around all vertices, half
+ *     side the largest half extent plus 0.1.
+ * @param[in,out] chr Character record with its prop and model already set up.
+ * @note A part without geometry only gets its kind. Its bone, radius and points are left as they
+ *     were.
+ * @hazard Part types outside 0 to 3 leave the bone list uninitialised. Types 1 to 3 require both a
+ *     parent and a child part.
  */
 void initialiseChrBoundingBoxData(ChrBounds *chr) {
     int i;
@@ -666,17 +691,23 @@ int hittestLineTri(float *, float *, float *, float *, float *, float *, float *
         }                         \
     }
 /**
- * Tests a line against the hit boxes of a character. Takes the nearest hit within the line limit.
- *
+ * Tests a ray against a character and reports the hit nearest to the ray start.
+ * @behavior Rejects by the character's bounding cube, then tests each part's sphere or capsule in
+ *     character-local space. With flags bit 1 the parts that pass are tested triangle by triangle.
+ *     On a hit writes pos, normal and s_PossibleLastHitPart.
  * @param prop Character prop.
- * @param start Line start.
- * @param direction Line direction.
- * @param end Line end.
- * @param mode Test mode.
- * @param pos Receives the hit position.
- * @param normal Receives the hit normal.
- * @param flags Test flags.
- * @return Nonzero when the line hit.
+ * @param start Ray start in world space.
+ * @param direction Ray direction. The sphere test expects a unit vector.
+ * @param end Far end of the segment, used only for the early reject when mode is 0.
+ * @param mode 0 rejects when the whole segment lies outside the cube on one side. Nonzero skips
+ *     that reject.
+ * @param[out] pos Hit position in world space. May be null.
+ * @param[out] normal Hit normal. May be null.
+ * @param flags Bit 0 tests only an upright cylinder of height 1.8 and squared radius 0.09. Bit 1
+ *     requires a triangle hit.
+ * @return 1 on a hit, otherwise 0. With flags bit 0, the hitTestLineCylinder result.
+ * @note The flags bit 0 path does not update s_PossibleLastHitPart. The cube center offset is
+ *     added to the position without applying the character's yaw.
  */
 int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end, int mode, float *pos,
                    float *normal, int flags) {
@@ -812,16 +843,23 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
 #undef LINE_HIT
 
 /**
- * Tests a swipe, the area between two edges moving through the world, against the hit boxes of a
- * character.
- *
+ * Tests the triangular area swept between two edges from one origin against a character's hit
+ * shapes.
+ * @behavior Works in character-local space. Keeps the part closest to the swipe plane whose
+ *     contact point lies between the edges, writes it to s_PossibleLastHitPart, and on a hit
+ *     writes pos and normal in world space.
  * @param prop Character prop.
- * @param start Swipe origin.
- * @param a First swipe edge.
- * @param b Second swipe edge.
- * @param pos Receives the hit position.
- * @param normal Receives the hit normal.
- * @return Nonzero when the swipe hit.
+ * @param start Shared origin of the two edges, world space.
+ * @param a Far end of the first edge, world space.
+ * @param b Far end of the second edge, world space.
+ * @param[out] pos Hit position. May be null.
+ * @param[out] normal Unit vector from the part toward the hit. May be null.
+ * @return 1 on a hit, otherwise 0.
+ * @bug For spheres the projection onto the plane uses the unsigned plane distance, so a center
+ *     behind the plane is moved away from it.
+ * @bug For spheres the edge test squares an already squared distance before comparing it with
+ *     radiusSq.
+ * @hazard Parallel edges give a zero plane normal and divide by zero.
  */
 int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *pos, float *normal) {
     ChrHitOb *ob = prop->ob;
@@ -952,18 +990,21 @@ __asm__(".pushsection .rodata,\"a\"\n.p2align 4\n.popsection");
 CnProp *propNew(int model, float x, float y, float z, float angle);
 
 /**
- * Creates a character prop of a type at a position and sets up its model, heads and bounds.
- *
- * @param type Character type.
- * @param head Head to use.
- * @param alt Nonzero to use the second model.
- * @param chrnum Slot in the character table.
- * @param pad Spawn pad.
- * @param bbox Bounding box setting.
- * @param x Position x.
- * @param y Position y.
- * @param z Position z.
- * @param angle Facing angle.
+ * Spawns a character: creates its prop, fills its table slot and picks mode, team, colour and
+ * name.
+ * @behavior Writes chrnew_lastchrnum, creates a prop with propNew at the pad or the given
+ *     position, links prop and chrinfo slot, calls chrRespawn, sets the scale and optionally
+ *     builds the hit shapes.
+ * @param type Character type, index into chrs. Not range checked.
+ * @param head Head number. With the game settings it selects mode 1, 2 or 3.
+ * @param alt Nonzero uses the second model of the type.
+ * @param chrnum Slot in the character table. Not range checked.
+ * @param pad Spawn pad index, or negative to use x, y, z and angle.
+ * @param bbox Nonzero calls initialiseChrBoundingBoxData.
+ * @param x Position x, used when pad is negative.
+ * @param y Position y, used when pad is negative.
+ * @param z Position z, used when pad is negative.
+ * @param angle Facing angle, used when pad is negative.
  * @return The new prop.
  */
 CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float x, float y, float z, float angle) {
@@ -1055,10 +1096,13 @@ int closestpad(float *, float);
 struct RespawnObject { int words[48]; };
 
 /**
- * Brings a dead character back with full state and clears its transient values. Sets the flag bits
- * that a living character has.
- *
- * @param c Character record.
+ * Returns a character record to its freshly spawned state.
+ * @behavior Resets prop alpha and flag bits, per-life fields, timers, floor heights and mine
+ *     slots, finds the nearest pad, clears parts of the prop's object, sets movement values by the
+ *     character mode (0 and 1 randomised with newrnd) and picks the head prop.
+ * @param c Character record as an int array, with mode, type, head and prop set.
+ * @note Mode 2 also sets the right hand item to 26. Mode 3 sets both hand items to 0. Mine slots
+ *     are cleared without resetting the mines' owner.
  */
 void chrRespawn(int *c) {
     RespawnProp *p = (RespawnProp *)RESP_INT(3020);
@@ -1191,11 +1235,11 @@ void chrRespawn(int *c) {
 
 
 /**
- * Maps a body to its head prop number. Gives 431 and up for the first bodies.
- *
+ * Maps a body type to the number of its removable head prop.
+ * @behavior Table lookup with no side effects.
  * @param body Body type.
- * @param head Ignored, the head is chosen from the body.
- * @return The head prop number.
+ * @param head Ignored. It is overwritten before use.
+ * @return 431 to 496 for bodies 0-24, 26-38, 40-58, 60-64 and 69-72, otherwise -1.
  */
 int chrGetChrHeadPropUse(int body, int head) {
     head = -1;
@@ -1409,12 +1453,12 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.0154_0160.s\"");
 int chrGetChrHeadPropUse(int body, int head);
 
 /**
- * Gets the head prop to use for a body and a head. Uses the body head table when the head swap
- * cheat is on.
- *
- * @param body Body type.
- * @param head Head type.
- * @return The head prop number.
+ * Decides whether a character gets a separate head prop and which one.
+ * @behavior With cheat bit 0x4000 allowed, selected and unlocked, maps every body. Otherwise maps
+ *     the body only for heads 40-49, 60, 61 and 64. No side effects.
+ * @param body Body type that chooses the prop.
+ * @param head Head number that gates the lookup when the cheat is off.
+ * @return The head prop number, or -1 for none.
  */
 int chrGetChrHeadProp(int body, int head) {
     int prop;
@@ -1454,9 +1498,11 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.01c4_01d0.s\"");
 
 
 /**
- * Picks the team and color of a character for the level. Level 25 forces team 5.
- *
- * @param chr Character select record.
+ * Assigns the team and colour of a character according to the level and game mode.
+ * @behavior Level 25 and modes 6 and 7 force team 5. Modes 1 to 5 use the configured team when
+ *     teams are on, else team idx + 1 with a player colour. Other modes change nothing. Writes
+ *     chr->team and chr->col.
+ * @param chr Character record. Its idx selects the configured team.
  */
 void chrSelectTeam(ChrSelect *chr) {
     int idx = chr->idx;
@@ -1495,10 +1541,13 @@ void propAddPreLoad(int prop);
 void soundAddPreLoad(int snd);
 
 /**
- * Queues the model and sounds that a character type needs.
- *
- * @param chr Character type.
- * @param head Head type.
+ * Queues the assets a character type needs before the level starts.
+ * @behavior Calls propAddPreLoad for the model and any head prop, and soundAddPreLoad for up to 18
+ *     and 6 entries of the two zero terminated sound lists.
+ * @param chr Character type, index into chrs. Not range checked.
+ * @param head Head number passed to chrGetChrHeadProp.
+ * @hazard Each sound loop reads the entry before checking the bound, so a full list is read one
+ *     entry past its end.
  */
 void chrPreload(int chr, int head) {
     CpSounds *s = (CpSounds *)chrs[chr].sounds;
@@ -1518,8 +1567,8 @@ void chrPreload(int chr, int head) {
 }
 
 /**
- * Clears the ammo counts of a character.
- *
+ * Empties the ammunition reserve of a character.
+ * @behavior Zeroes the 60 bytes at offset 620 of the record.
  * @param chr Character record.
  */
 void chrResetAmmo(u8 *chr) {
@@ -1527,10 +1576,11 @@ void chrResetAmmo(u8 *chr) {
 }
 
 /**
- * Drops the held items and clears the guns and mines of a character. Does nothing for a character
- * of mode 2 or 3.
- *
- * @param chr Character record.
+ * Strips a character of everything it carries, dropping the visible items into the world.
+ * @behavior Skips modes 2 and 3. Otherwise drops the flag (updating team flag state) and both hand
+ *     props, zeroes the combo, hand types, clips and two flag bits, and disowns and forgets the 20
+ *     mines.
+ * @param[in,out] chr Character record.
  */
 void chrClearGuns(ChrGunClear *chr) {
     int i;
@@ -1575,14 +1625,17 @@ void setAnim(SdProp *p, int anim, float a, float b);
 int checkInFront(SdProp *p, float *v, float f);
 
 /**
- * Chooses the death animation from the weapon, the hit position and the facing.
- *
+ * Picks and starts the death animation from the weapon, hit part, surroundings and facing.
+ * @behavior Calls setAnim on the prop, using newrnd for variants. Mode 1 characters play 577 or
+ *     579 unless already doing so. Others play 471 for weapon -1, a set for pad flag 2, weapons
+ *     8-18 from the front, parts 3-6, or a fall backward or forward. Skeleton mode 1 offsets the
+ *     animation by 21.
  * @param prop Character prop.
  * @param weapon Weapon that killed, or -1.
  * @param pos Hit position.
- * @param dir Hit direction.
- * @param hit Body part that was hit.
- * @param front Nonzero when hit from the front.
+ * @param dir Hit direction. A point 100 units back along it is used for the facing test.
+ * @param hit Model part that was hit.
+ * @param front 1 when hit from the front.
  */
 void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hit, int front) {
     SdChr *chr = prop->chr;
@@ -1679,11 +1732,14 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
     }
 }
 /**
- * Updates the flag carry state of a team when a flag is picked up or dropped.
- *
- * @param prop Character prop.
- * @param bagprop Flag prop.
- * @param pickedUp Nonzero when picked up, 0 when dropped.
+ * Keeps the per-team flag state bits in step with a flag being taken or let go.
+ * @behavior Sets or clears bits in teamflag[0..4]: bit 0 or 1 for the carrier's team (enemy or own
+ *     flag), bit 2 or 3 for the other entries.
+ * @param prop Prop of the carrying character.
+ * @param bagprop Flag prop. Its flag record gives the home team.
+ * @param pickedUp 1 sets the bits, 0 clears them. Other values do nothing.
+ * @hazard A carrier team outside 0 to 4 matches no entry, so every entry gets the bit for other
+ *     teams.
  */
 void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp) {
     int team = prop->chr->team;
@@ -1729,10 +1785,11 @@ void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp) {
     }
 }
 /**
- * Counts the kills of a character from the losses of the other teams.
- *
- * @param c Loss table row of the character.
- * @return Number of kills.
+ * Scores a character's kills against other teams, optionally net of its own deaths.
+ * @behavior Sums the character's kill table over characters of other teams. With game flag 0x10
+ *     subtracts every death of the character. No side effects.
+ * @param c Character record viewed as a loss table row. Its first word is its index.
+ * @return The kill score. It can be negative with flag 0x10.
  */
 int chrCountKills(ChrLossEntry *c) {
     int sum = 0;
@@ -1750,10 +1807,10 @@ int chrCountKills(ChrLossEntry *c) {
     return sum;
 }
 /**
- * Counts how often a character was killed by all the others.
- *
- * @param c Index of the character.
- * @return Number of losses.
+ * Counts how many times a character has been killed, by anyone including itself.
+ * @behavior Sums entry *c of every active character's kill table. No side effects.
+ * @param c Pointer to the character index, the first word of its record.
+ * @return The number of deaths.
  */
 int chrCountLosses(int *c) {
     int total = lvnumplayers + numactivechars;
@@ -1766,10 +1823,11 @@ int chrCountLosses(int *c) {
 }
 
 /**
- * Totals the score of a team by the scoring rule of the game.
- *
+ * Totals the score of a team under the current game mode's scoring rule.
+ * @behavior Over all active characters on the team, adds chrCountKills in mode 3 or the stored
+ *     score in modes 1, 2 and 4 to 7. No side effects.
  * @param team Team number.
- * @return The score.
+ * @return The total, or 0 in other modes.
  */
 int teamGetScore(int team) {
     int score = 0;
@@ -1802,10 +1860,11 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.064c_0650.s\"");
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_01f0.s\"");
 #endif
 /**
- * Gets the score of a character by the scoring rule of the game.
- *
- * @param index Character index.
- * @return The score.
+ * Reports one character's score under the current game mode's scoring rule.
+ * @behavior Returns chrCountKills in mode 3 or the stored score in modes 1, 2 and 4 to 7. No side
+ *     effects.
+ * @param index Character table index. Not range checked.
+ * @return The score, or 0 in other modes.
  */
 int chrGetScore(int index) {
     int score;
@@ -1836,10 +1895,10 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.066c_0670.s\"");
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.020c_0210.s\"");
 #endif
 /**
- * Gets the model scale of a character type.
- *
- * @param type Character type.
- * @return The scale.
+ * Looks up how large the model of a character type is drawn.
+ * @behavior Reads the chrs table. No side effects.
+ * @param type Character type. Not range checked.
+ * @return The scale factor.
  */
 float chrGetScale(int type) {
     return chrs[type].scale;

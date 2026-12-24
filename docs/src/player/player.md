@@ -18,7 +18,13 @@ None.
 void playerprintpos(void);
 ```
 
-Debug position print hook. It does nothing in this build.
+Stub for a debug printout of player positions.
+
+Behavior:
+
+- Does nothing.
+
+Note: The demo replay code calls it with a player index that this definition does not take.
 
 ### playerSetWindow
 
@@ -26,13 +32,17 @@ Debug position print hook. It does nothing in this build.
 void playerSetWindow(PlayerWin *w);
 ```
 
-Sets a player's screen rectangle from the number of local playerPlayers. One player gets the full screen, two split it in half vertically, three or four split it into quarters.
+Lays out a player's screen rectangle for the number of local players.
+
+Behavior:
+
+- One player gets the full screen, two split top and bottom, three or four get quarters. Writes x1, y1, x2 and y2. Other counts change nothing.
 
 Parameters:
 
-- `w`: Window record with the player index. Receives x1, y1, x2 and y2.
+- `w`: Window record. Its index picks the half or quarter.
 
-Note: Quirk: the height is 255 on EU and 223 on the other versions.
+Note: Quirk: the full height is 255 on EU and 223 on the other versions.
 
 ### playerSetStartGun
 
@@ -40,11 +50,15 @@ Note: Quirk: the height is 255 on EU and 223 on the other versions.
 void playerSetStartGun(PlayerStartGun *p);
 ```
 
-Gives a player their starting guns and ammo. The combo comes from the challenge setup, the level gun combos or the default, then the ammo is filled to the maximum.
+Arms a player with the starting weapon set of the game, if it defines one.
+
+Behavior:
+
+- Takes the challenge start gun (game flag 0x20) or the first level gun combo, at least 1 (flag 0x200). For a combo of 1 to 32 marks it owned, selects it and calls gunSetAmmoToMax. Otherwise does nothing.
 
 Parameters:
 
-- `p`: Player with the character record.
+- `p`: Player with its prop and character record set.
 
 ### playerSetStartPos
 
@@ -52,13 +66,17 @@ Parameters:
 void playerSetStartPos(void *player);
 ```
 
-Places a player at a start pad and resets position, view and room state. Story mode uses the level setup pads. Challenge mode uses the challenge pad. Other modes pick a random spawn. It then finds the room and the spawn effect, and sets the start gun.
+Places a player at a spawn point and rebuilds the position, view and room state that depend on it.
+
+Behavior:
+
+- Picks a pad (setup list in mode 7, challenge pad with flag 32, else random), writes player and prop positions, finds the nearest pad and room, restarts the spawn effect outside mode 7 and calls playerSetStartGun.
 
 Parameters:
 
-- `player`: Player to place.
+- `player`: Player record with a prop and character.
 
-Note: Quirk: playerPlayers beyond the pad count are lined up at the origin. Level 6 forces z to 4.
+Note: Players beyond numpads are lined up along x at the origin. Level 6 forces z to 4. Levels 101, 102, 104 and 105 use room 0. Builds without VERSION_US_1_1 also reset the hit flash state and minimum eye gap.
 
 ### playerPreload
 
@@ -66,7 +84,11 @@ Note: Quirk: playerPlayers beyond the pad count are lined up at the origin. Leve
 void playerPreload(void);
 ```
 
-Preloads what the playerPlayers need. It loads the sky prop, one character model per local player and the four team marker props 427 to 430.
+Queues the assets the local players need before the level starts.
+
+Behavior:
+
+- Preloads the sky prop if any, a character type for each local player (0 with game flag 0x2000, the challenge choice with 0x20, else the sign-on choice) and props 427 to 430.
 
 ### playerSetControls
 
@@ -74,11 +96,15 @@ Preloads what the playerPlayers need. It loads the sky prop, one character model
 void playerSetControls(PscPlayer *p);
 ```
 
-Sets a player's button mapping from the control preset. Preset 0 copies the saved mapping. Presets 1 and 2 fill fixed layouts. A missing config uses preset 2.
+Applies a player's chosen button layout.
+
+Behavior:
+
+- Preset 0 copies the mapping saved in the config. Presets 1, 2 and 3 write fixed layouts. A null config uses preset 2. Other presets change nothing.
 
 Parameters:
 
-- `p`: Player to set up.
+- `p`: Player to set up. Writes p->controls.
 
 ### playerRestart
 
@@ -86,7 +112,15 @@ Parameters:
 void playerRestart(void);
 ```
 
-Resets every local player for a level restart. It rebuilds the player state from the start definitions, sets team, model, controls and window, and restarts auto aim.
+Pointer hazard: players and each player's 108 entry target buffer MUST already be allocated by playerReset.
+
+Rebuilds every local player from scratch for a level start or restart.
+
+Behavior:
+
+- Sets window, prefs, controls, character, sky prop, team, marker prop, guns, view and movement state per player, sets the camera mode, points currentplayer at the first player and restarts auto aim. Levels 101 to 105 create no character.
+
+Note: Team by game mode: 6 and 7 give team 1, modes 2, 4 and 5 the configured team, modes 1 and 3 the configured team only when teams are on. Each player's team marker is hidden from their own view.
 
 ### playerReset
 
@@ -94,7 +128,11 @@ Resets every local player for a level restart. It rebuilds the player state from
 void playerReset(void);
 ```
 
-Allocates the player array and one 1296 byte buffer per player, then restarts the playerPlayers.
+Allocates the player array for a new level and initialises the players.
+
+Behavior:
+
+- Allocates lvnumplayers records of 1820 bytes into players and a 1296 byte auto aim target buffer for each, then calls playerRestart.
 
 ### playerClearGuns
 
@@ -102,11 +140,15 @@ Allocates the player array and one 1296 byte buffer per player, then restarts th
 void playerClearGuns(PlayerPos *player);
 ```
 
-Removes the guns a player holds. It deletes the left and right gun props and their sub props and clears the gun states and clips.
+Takes away the guns a player holds in both hands.
+
+Behavior:
+
+- Deletes each hand's gun prop with its two sub props (only when the gun prop exists), zeroes both hand states, the selected combo and both clip arrays.
 
 Parameters:
 
-- `player`: Player to clear.
+- `player`: Player whose guns are removed. Its prop and character record MUST be set.
 
 ### playerDirtyPosReset
 
@@ -114,7 +156,11 @@ Parameters:
 void playerDirtyPosReset(void);
 ```
 
-Puts every player back at their start position and marks their position data dirty.
+Sends every local player back to a start position.
+
+Behavior:
+
+- Calls playerSetStartPos for each player, then sets its spawned and startPlaced fields to 1.
 
 ### playerRespawn
 
@@ -122,7 +168,13 @@ Puts every player back at their start position and marks their position data dir
 void playerRespawn(void);
 ```
 
-Respawns the current player. It revives the character, restores the eye height and ammo, picks the first or third person camera, clears the guns and moves the player to a start position.
+Brings the current player back to life after death.
+
+Behavior:
+
+- For currentplayer: resets death state, HUD flash, character state, eye height, ammo and guns, picks first or third person camera, moves to a start position, clears look, target visibility, velocity and bob, sets the field of view to 60 and restarts animation 3.
+
+Note: The animation call is made twice, and the prop height is preserved across it. In mode 7 one extra character field is zeroed.
 
 ### playerDeathMessage
 
@@ -130,13 +182,17 @@ Respawns the current player. It revives the character, restores the eye height a
 void playerDeathMessage(PlayerDie *player);
 ```
 
-Shows the kill message on the HUD when another player killed this one. A suicide clears the message instead.
+Tells a killed player who killed them.
+
+Behavior:
+
+- When the recorded killer is a character prop, shows a message naming it, or clears the message for a suicide, and calls hudMessage with null. Otherwise does nothing.
 
 Parameters:
 
 - `player`: Player who died.
 
-Note: Quirk: later versions pass a language string to the format.
+Note: Builds without VERSION_US_1_1 also pass a language string to the format.
 
 ### playerDie
 
@@ -144,17 +200,21 @@ Note: Quirk: later versions pass a language string to the format.
 void playerDie(PlayerDie *p, PlayerDieProp *killer, int param1, int param2, int param3, int param4, int param5);
 ```
 
-Handles a player death. It frees the spawn effect, records the kill in the stats and starts the on ground death unless the player is in state 2.
+Processes a player's death: effects, statistics and the fall.
+
+Behavior:
+
+- Frees the spawn effect, calls statsKillMade and, unless deathState is 2, playerOnGroundDie.
 
 Parameters:
 
 - `p`: Player who died.
-- `killer`: Prop that dealt the death, or null.
-- `param1`: Death animation argument.
-- `param2`: Death animation argument.
-- `param3`: Death animation argument.
-- `param4`: Death animation argument.
-- `param5`: Death animation argument.
+- `killer`: Prop that dealt the death, or null. Only a character prop (type 8) is credited.
+- `param1`: Weapon argument for chrSelectDeathAnim, or -1.
+- `param2`: Hit position argument for chrSelectDeathAnim.
+- `param3`: Hit direction argument for chrSelectDeathAnim.
+- `param4`: Hit part argument for chrSelectDeathAnim.
+- `param5`: Front hit flag for chrSelectDeathAnim.
 
 ### playerOnGroundDie
 
@@ -162,16 +222,20 @@ Parameters:
 void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int param4, int param5);
 ```
 
-Starts the ground death. It picks the death animation, shows the message, clears the guns, switches the camera to mode 7 and opens the in game menu in story mode.
+Puts a dead player into the collapsing state.
+
+Behavior:
+
+- Sets deathState to 4, clears player flag 0x20 and the animation override, starts the death animation, shows the kill message, removes all guns, selects camera mode 7 and in game mode 7 opens the in-game menu.
 
 Parameters:
 
 - `p`: Player who died.
-- `param1`: Death animation argument.
-- `param2`: Death animation argument.
-- `param3`: Death animation argument.
-- `param4`: Death animation argument.
-- `param5`: Death animation argument.
+- `param1`: Weapon argument for chrSelectDeathAnim, or -1.
+- `param2`: Hit position argument for chrSelectDeathAnim.
+- `param3`: Hit direction argument for chrSelectDeathAnim.
+- `param4`: Hit part argument for chrSelectDeathAnim.
+- `param5`: Front hit flag for chrSelectDeathAnim.
 
 ### playerMessage
 
@@ -179,14 +243,18 @@ Parameters:
 void playerMessage(PlayerWin *player, const unsigned char *message);
 ```
 
-Shows a message on a player's HUD or clears it.
+Posts a timed message on a player's HUD, or removes the current one.
+
+Behavior:
+
+- Copies the text into the player's HUD buffer and sets its timer (150 on EU, 180 elsewhere). A null message only zeroes the timer.
 
 Parameters:
 
-- `player`: Player window record that holds the index.
-- `message`: Text to show, or null to clear it.
+- `player`: Player window record. Only its index is used.
+- `message`: Null terminated text, or null to clear.
 
-Note: Quirk: the text is cut to 255 characters. The timer is 150 on EU and 180 elsewhere.
+Note: Text longer than 255 characters is cut to 255.
 
 ### playerAutoAimRestart
 
@@ -194,7 +262,11 @@ Note: Quirk: the text is cut to 255 characters. The timer is 150 on EU and 180 e
 void playerAutoAimRestart(void);
 ```
 
-Resets the auto aim test cursor.
+Rewinds the round-robin position of the auto aim tests.
+
+Behavior:
+
+- Zeroes nexttestfrom and nexttestto, and autoaimskipframes in builds without VERSION_US_1_1.
 
 ### playerAutoAimCalc
 
@@ -202,13 +274,19 @@ Resets the auto aim test cursor.
 void playerAutoAimCalc(float *a, float *dir, float *out);
 ```
 
-Measures a direction for auto aim. It outputs the length and the dot of the aim vector with the unit direction.
+Pointer hazard: A zero dir divides by zero.
+
+Measures how far a target is and how closely the aim points at it.
+
+Behavior:
+
+- Writes out[1] and out[2] only.
 
 Parameters:
 
-- `a`: Aim vector.
-- `dir`: Direction to the target.
-- `out`: Receives the distance at index 2 and the dot at index 1.
+- `a`: Aim vector, expected to be unit length.
+- `dir`: Vector to the target.
+- `out`: Index 1 receives the dot of a with the unit of dir, index 2 the length of dir.
 
 ### playerAutoAimTick
 
@@ -216,9 +294,13 @@ Parameters:
 void playerAutoAimTick(void);
 ```
 
-Tests one player and character pair per call for auto aim. It builds the target chest position, runs a line test and records whether the target is visible.
+Advances the auto aim visibility scan by at most one line test.
 
-Note: Quirk: later versions run it once every four frames and skip dead targets.
+Behavior:
+
+- Steps through player and character pairs, skipping self, team mates and inactive non-players. Scores the target's chest joint against the player's aim and, above 0.5, runs bgLineTest. Updates the target's visible flag and the character's target and flags.
+
+Note: Builds without VERSION_US_1_1 run once every four frames and also skip behavior 8192. VERSION_US_1_1 returns instead of moving to the next pair. The state 4 check reads currentplayer, not the scanning player.
 
 ### playerDeathView
 
@@ -226,9 +308,13 @@ Note: Quirk: later versions run it once every four frames and skip dead targets.
 void playerDeathView(void);
 ```
 
-Runs the death camera. It eases the eye height, follows a focused character and scans for the best character to look at, using the dot with the view direction and a line test.
+Runs the death camera of the current player: lower the eye and keep looking at someone interesting.
 
-Note: Quirk: the scan delay and step differ by version. Later versions spread the scan over eight frames.
+Behavior:
+
+- Eases eye height, places the camera, and turns the view toward the focused character. After a delay, when the focus is self, dead or hidden, picks the visible living character closest to the view direction as the new focus. Writes aim and ipblur.
+
+Note: The scan delay is 20 (EU), 30 (US 1.1) or 24 timer units and the turn step also differs. Builds without VERSION_US_1_1 spread the scan over eight frames and only turn while the focus is another character.
 
 ---
 
