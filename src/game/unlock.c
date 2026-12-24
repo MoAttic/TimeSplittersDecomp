@@ -261,11 +261,11 @@ int unlockedset(UnlockSet *set) {
 		int level; \
 		STORY_LOOP(first, end) { \
 			if (mode) { \
-				times = ((SaveData *)statsGet())->levels[STORY_LEVEL].coop; \
+				times = (int *)((SaveData *)statsGet())->levels[STORY_LEVEL].coop; \
 			} else { \
 				times = (int *)(sizeof(((SaveData *)0)->levels[0]) * STORY_LEVEL + \
 				                (unsigned int)statsGet()); \
-				times += sizeof(((SaveData *)0)->header) / sizeof(int); \
+				times += (int)((SaveData *)0)->levels[0].solo / sizeof(int); \
 			} \
 			if (!times[0] && !times[1] && !times[2]) \
 				break; \
@@ -298,10 +298,10 @@ int unlockedEx(UnlockDef *def, int mode) {
 		level = def->param0 >> 16;
 		i = def->param0 & 0xffff;
 		if (mode)
-			times = ((SaveData *)statsGet())->levels[level].coop;
+			times = (int *)((SaveData *)statsGet())->levels[level].coop;
 		else {
 			times = (int *)(sizeof(((SaveData *)0)->levels[0]) * (level) + (unsigned int)statsGet());
-			times += sizeof(((SaveData *)0)->header) / sizeof(int);
+			times += (int)((SaveData *)0)->levels[0].solo / sizeof(int);
 		}
 		if (def->param1 == 2) {
 			for (; i < 3; i++)

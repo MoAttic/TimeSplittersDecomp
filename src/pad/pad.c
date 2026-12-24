@@ -5,6 +5,7 @@
 #include "../../include/lv.h"
 
 #include "../../include/pad_layout.h"
+#include "../../include/player_layout.h"
 
 /**
  * A navigation point placed in a level.
@@ -352,22 +353,23 @@ float atan2f(float y, float x);
  *
  * @behavior Sets external reference -1, flags 1, hall curhall, the player's position and the yaw
  *   of the player's direction in degrees, 0 when looking straight up or down. The room is not set.
+ * @note The position is the three words from the record's sway[1] and the direction the three from sway[4].
  * @param p pad to overwrite
  */
 void generatepad(Pad *p) {
-    PadPlayer *pl = currentplayer;
+    PlayerRecord *pl = (PlayerRecord *)currentplayer;
     p->extref = -1;
     p->flags = 1;
     p->hall = curhall;
-    p->pos[0] = pl->pos[0];
-    p->pos[1] = pl->pos[1];
-    p->pos[2] = pl->pos[2];
-    if (pl->dir[1] == 1.0f) {
+    p->pos[0] = pl->sway[1];
+    p->pos[1] = pl->sway[2];
+    p->pos[2] = pl->sway[3];
+    if (pl->sway[5] == 1.0f) {
         p->heading = 0;
-    } else if (pl->dir[1] == -1.0f) {
+    } else if (pl->sway[5] == -1.0f) {
         p->heading = 0;
     } else {
-        p->heading = atan2f(pl->dir[0], pl->dir[2]) * 180.0f / 3.1415927f;
+        p->heading = atan2f(pl->sway[4], pl->sway[6]) * 180.0f / 3.1415927f;
     }
 }
 /**
@@ -891,8 +893,8 @@ void padLoad(char *name) {
     numactivehalllinks = 0;
     file = preloadGetFile(name);
     if (file) {
-        size = file->size;
-        data = file->data;
+        size = file->loaded;
+        data = file->arg;
     } else {
         data = fileLoad(name, 1, &size);
     }

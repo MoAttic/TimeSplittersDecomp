@@ -107,13 +107,6 @@ Page: [challenge_layout](../include/challenge_layout.md)
 - [challenge_layout struct ChallengeCondition](../include/challenge_layout.md#struct-challengecondition): One rule of a challenge: a game quantity, a comparison with a constant and what the outcome means.
 - [challenge_layout struct ChallengeDef](../include/challenge_layout.md#struct-challengedef): Static description of one of the 27 challenges: its texts, level, mode, win conditions, weapons, characters and start point.
 
-## include/cheats_layout.h
-
-Page: [cheats_layout](../include/cheats_layout.md)
-
-- [cheats_layout struct CheatsGameParms](../include/cheats_layout.md#struct-cheatsgameparms): View of the global match setup (curgameparms) exposing the game mode and match flags that decide which cheats a level allows.
-- [cheats_layout struct cheatsUnlockDef](../include/cheats_layout.md#struct-cheatsunlockdef): Unlock requirement of one cheat, laid out as an unlock set holding exactly one save data condition.
-
 ## include/chr.h
 
 Page: [include/chr](../include/chr.md)
@@ -160,12 +153,6 @@ Page: [decal_layout](../include/decal_layout.md)
 - [decal_layout struct DecalTex](../include/decal_layout.md#struct-decaltex): Table entry for one of the twelve bullet mark textures: file name, loaded texture number and base size.
 - [decal_layout struct Edge](../include/decal_layout.md#struct-edge): A polygon edge that cut a mark while it was clipped, recorded so the mark can be continued on the adjacent surface.
 - [decal_layout struct DecalHit](../include/decal_layout.md#struct-decalhit): One surface polygon that the mark being built has to be drawn on, with the projection point and normal to use for it.
-
-## include/demo_layout.h
-
-Page: [demo_layout](../include/demo_layout.md)
-
-- [demo_layout struct DemoStart](../include/demo_layout.md#struct-demostart): Game parameter block, 112 bytes, that demoStart builds on the stack to start a level for demo playback.
 
 ## include/dl_layout.h
 
@@ -761,9 +748,6 @@ Page: [include/pad](../include/pad.md)
 
 Page: [pad_layout](../include/pad_layout.md)
 
-- [pad_layout struct PadGameParms](../include/pad_layout.md#struct-padgameparms): View of the match parameters giving the game mode.
-- [pad_layout struct PadPlayer](../include/pad_layout.md#struct-padplayer): View of the current player's position and view direction.
-- [pad_layout struct PadPreload](../include/pad_layout.md#struct-padpreload): Preloaded file entry giving a pad file's data.
 - [pad_layout struct PadTile](../include/pad_layout.md#struct-padtile): Placement of one tile whose pads are added to the level.
 - [pad_layout struct PiWindow](../include/pad_layout.md#struct-piwindow): Pad module view of the drawing window.
 
@@ -994,9 +978,7 @@ Page: [include/stats](../include/stats.md)
 
 Page: [stats_layout](../include/stats_layout.md)
 
-- [stats_layout struct StatsGameParms](../include/stats_layout.md#struct-statsgameparms): The fields of the global game settings that statistics depend on.
 - [stats_layout struct StatsLifeStats](../include/stats_layout.md#struct-statslifestats): Career statistics of a profile for one play category, accumulated match by match and saved with the profile.
-- [stats_layout struct StatsChrInfo](../include/stats_layout.md#struct-statschrinfo): Per character record seen only for the team number.
 
 ## include/texbuf.h
 
@@ -1057,8 +1039,6 @@ Page: [ungetc_layout](../include/ungetc_layout.md)
 
 Page: [unlock_layout](../include/unlock_layout.md)
 
-- [unlock_layout struct ChallengeStat](../include/unlock_layout.md#struct-challengestat): A pair of words in the saved challenge table as the unlock rules see it, starting at a best score.
-- [unlock_layout struct SaveData](../include/unlock_layout.md#struct-savedata): View of a saved stats block giving story best times per level and the challenge scores.
 - [unlock_layout struct UnlockDef](../include/unlock_layout.md#struct-unlockdef): One unlock rule: what kind of progress is tested and with which values.
 - [unlock_layout struct UnlockSet](../include/unlock_layout.md#struct-unlockset): A counted list of unlock rules that must all be met.
 - [unlock_layout struct UnlockStoryEntry](../include/unlock_layout.md#struct-unlockstoryentry): One story mission as the unlock test reads the story table, mainly for its level number.

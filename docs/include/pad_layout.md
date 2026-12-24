@@ -8,42 +8,6 @@ Source: `include/pad_layout.h`
 
 ## Data
 
-### struct PadGameParms
-
-```c
-struct PadGameParms
-```
-
-View of the match parameters giving the game mode.
-
-Behavior:
-
-- Overlays curgameparms; read only.
-
-### struct PadPlayer
-
-```c
-struct PadPlayer
-```
-
-View of the current player's position and view direction.
-
-Behavior:
-
-- generatepad reads it to create a pad where the player stands.
-
-### struct PadPreload
-
-```c
-struct PadPreload
-```
-
-Preloaded file entry giving a pad file's data.
-
-Behavior:
-
-- Returned by preloadGetFile; the preload system owns the entry and data.
-
 ### struct PadTile
 
 ```c
@@ -76,6 +40,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [challenge_layout](challenge_layout.md), [preload_layout](preload_layout.md)
 - Used By: [include/pad](pad.md), [src/pad/pad](../src/pad/pad.md)
 - Related Blobs: none

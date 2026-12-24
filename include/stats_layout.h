@@ -1,21 +1,15 @@
 #ifndef STATS_LAYOUT_H
 #define STATS_LAYOUT_H
 
+#include "challenge_layout.h"
+#include "chr_layout.h"
+
 /**
- * The fields of the global game settings that statistics depend on.
+ * The global game settings that statistics depend on.
  * @behavior The type stats.h gives curgameparms; stats.c only reads it. Game types 6 and 7 and flag 0x20 limit the
- * counted characters to four.
+ * counted characters to four; game types 2 and 5 enable extra medals, and flag bit 0 suppresses the team medal.
  */
-typedef struct {
-    /** Settings not used here. */
-    unsigned char pad0[72];
-    /** Game type number; 2 and 5 enable extra medals, 7 is story play. */
-    int gametype;
-    /** Setting not used here. */
-    int pad4c;
-    /** Game flag bits; 0x20 marks a challenge and bit 0 suppresses the team medal. */
-    int flags;
-} StatsGameParms;
+typedef GameGameParms StatsGameParms;
 
 /**
  * Career statistics of a profile for one play category, accumulated match by match and saved with the profile.
@@ -49,18 +43,11 @@ typedef struct {
 } StatsLifeStats;
 
 /**
- * Per character record seen only for the team number.
+ * A character record as statistics see it, for the team number.
  * @behavior Elements of the global chrinfo array, owned by the character system; statsCalcMedals reads the team of one
  * winner.
  */
-typedef struct {
-    /** Character data not used here. */
-    int pad[6];
-    /** Team number, passed to gameGetRankTeam. */
-    int team;
-    /** Remaining character data; keeps the element stride. */
-    char rest[4596];
-} StatsChrInfo;
+typedef CnChr StatsChrInfo;
 
 extern StatsChrInfo *chrinfo;
 

@@ -108,6 +108,6 @@ Behavior:
 
 ## Related
 
-- Uses: [demo_layout](../../include/demo_layout.md), [include/game](../../include/game.md)
+- Uses: [challenge_layout](../../include/challenge_layout.md), [include/game](../../include/game.md)
 - Used By: none
 - Related Blobs: none

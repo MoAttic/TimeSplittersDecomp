@@ -182,7 +182,7 @@ void cheatsReset(void)
 {
 	if (curgameparms.flags & 0x2020) {
 		allowedcheats = 0;
-	} else if (curgameparms.mode == 7) {
+	} else if (curgameparms.gametype == 7) {
 		allowedcheats = cheatsStory();
 	} else {
 		allowedcheats = cheatsArcade();

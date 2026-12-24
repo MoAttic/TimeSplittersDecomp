@@ -111,6 +111,6 @@ Behavior:
 
 ## Related
 
-- Uses: [cheats_layout](../../include/cheats_layout.md)
+- Uses: none
 - Used By: none
 - Related Blobs: none

@@ -1,5 +1,5 @@
 #include "../../include/demo.h"
-#include "../../include/demo_layout.h"
+#include "../../include/challenge_layout.h"
 #include "../../include/libgcc2.h"
 #include "../../include/mem.h"
 #include "../../include/misc.h"
@@ -77,11 +77,11 @@ int *demoGetHeader(void)
  */
 void demoStart(int n)
 {
-	DemoStart start;
+	GameGameParms start;
 
 	memset(&start, 0, 112);
-	start.levelIndex = n;
-	start.flagBits = 8192;
+	start.levelnum = n;
+	start.flags = 8192;
 	gameDeferedReset(&start);
 }
 

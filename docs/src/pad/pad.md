@@ -272,6 +272,8 @@ Parameters:
 
 - `p`: pad to overwrite
 
+Note: The position is the three words from the record's sway[1] and the direction the three from sway[4].
+
 ### createpad
 
 ```c
@@ -1158,6 +1160,6 @@ Returns: the nearest pad index, or 0 when the list is empty
 
 ## Related
 
-- Uses: [include/pad](../../include/pad.md), [pad_layout](../../include/pad_layout.md)
+- Uses: [include/pad](../../include/pad.md), [pad_layout](../../include/pad_layout.md), [player_layout](../../include/player_layout.md)
 - Used By: none
 - Related Blobs: none

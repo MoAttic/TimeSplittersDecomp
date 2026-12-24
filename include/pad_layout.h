@@ -1,42 +1,27 @@
 #ifndef PAD_LAYOUT_H
 #define PAD_LAYOUT_H
 
-/**
- * View of the match parameters giving the game mode.
- * @behavior Overlays curgameparms; read only.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[72];
-    /** Game mode number. */
-    int gametype;
-} PadGameParms;
+#include "challenge_layout.h"
+#include "preload_layout.h"
 
 /**
- * View of the current player's position and view direction.
- * @behavior generatepad reads it to create a pad where the player stands.
+ * The match parameters (curgameparms), of which the pad code reads the game type.
+ * @behavior Read only.
  */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[832];
-    /** World position. */
-    float pos[3];
-    /** View direction; gives the pad heading unless it points straight up or down. */
-    float dir[3];
-} PadPlayer;
+typedef GameGameParms PadGameParms;
 
 /**
- * Preloaded file entry giving a pad file's data.
- * @behavior Returned by preloadGetFile; the preload system owns the entry and data.
+ * The current player record, from which a pad is made where the player stands.
+ * @behavior Opaque outside pad.c, which reads it as a PlayerRecord.
  */
-typedef struct {
-    /** Not accessed here. */
-    int pad[4];
-    /** File contents: word 1 pad count, word 2 link count, then the records. */
-    void *data;
-    /** File size in bytes. */
-    int size;
-} PadPreload;
+typedef struct PadPlayer PadPlayer;
+
+/**
+ * The preload entry of a pad file.
+ * @behavior Returned by preloadGetFile; the preload system owns the entry and data. arg holds the file contents (word 1
+ * pad count, word 2 link count, then the records) and loaded the size in bytes.
+ */
+typedef Preload PadPreload;
 
 /**
  * Placement of one tile whose pads are added to the level.

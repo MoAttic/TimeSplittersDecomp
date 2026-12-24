@@ -8,32 +8,6 @@ Source: `include/unlock_layout.h`
 
 ## Data
 
-### struct ChallengeStat
-
-```c
-struct ChallengeStat
-```
-
-A pair of words in the saved challenge table as the unlock rules see it, starting at a best score.
-
-Behavior:
-
-- Read from the stats block returned by statsGet. The stats storage is owned by the sign on system.
-
-Note: The pair is shifted by one word against the played and score records used elsewhere.
-
-### struct SaveData
-
-```c
-struct SaveData
-```
-
-View of a saved stats block giving story best times per level and the challenge scores.
-
-Behavior:
-
-- The pointer returned by statsGet cast to this type by the unlock tests; only read.
-
 ### struct UnlockDef
 
 ```c
@@ -78,6 +52,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [challenge_layout](challenge_layout.md)
 - Used By: [unlock](../src/game/unlock.md)
 - Related Blobs: none

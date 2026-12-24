@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](demo_layout.md) | [Up](../Home.md) | [Next](dmatag.md)
+[Prev](decal_layout.md) | [Up](../Home.md) | [Next](dmatag.md)
 
 # dl_layout
 

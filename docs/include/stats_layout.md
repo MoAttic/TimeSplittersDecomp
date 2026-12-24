@@ -8,18 +8,6 @@ Source: `include/stats_layout.h`
 
 ## Data
 
-### struct StatsGameParms
-
-```c
-struct StatsGameParms
-```
-
-The fields of the global game settings that statistics depend on.
-
-Behavior:
-
-- The type stats.h gives curgameparms; stats.c only reads it. Game types 6 and 7 and flag 0x20 limit the counted characters to four.
-
 ### struct StatsLifeStats
 
 ```c
@@ -38,18 +26,6 @@ Invariants:
 
 Note: statsLifeReset does not clear gunTimes or gunTimeLast; statsNew zeroes the whole profile block before calling it.
 
-### struct StatsChrInfo
-
-```c
-struct StatsChrInfo
-```
-
-Per character record seen only for the team number.
-
-Behavior:
-
-- Elements of the global chrinfo array, owned by the character system; statsCalcMedals reads the team of one winner.
-
 ## Functions
 
 None.
@@ -58,6 +34,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [challenge_layout](challenge_layout.md), [chr_layout](chr_layout.md)
 - Used By: [include/stats](stats.md), [src/game/stats](../src/game/stats.md)
 - Related Blobs: none
