@@ -263,7 +263,7 @@ typedef struct {
 
 /**
  * A 4 by 4 float matrix wrapped so it can be copied by assignment.
- * @behavior Used inside CorpseOb when a corpse copies its source's matrices.
+ * @behavior A corpse copies two of these from the object instance of the dead character.
  */
 typedef struct {
     /** Matrix elements. */
@@ -655,8 +655,8 @@ typedef PropGun PdGun;
  * @behavior An entry of the challenge setup table, indexed by character number and read by propDamage.
  */
 typedef struct {
-    /** Not read by prop code. */
-    int kind;
+    /** Character number of the entry; a negative value ends the list. */
+    int chr;
     /** Factor applied to damage this character receives. */
     float victim;
     /** Factor applied to damage this character deals. */
