@@ -14,7 +14,15 @@ Source: `include/front_layout.h`
 struct GVDisp
 ```
 
-No docblock yet.
+One entry of a table that gives display text for particular values of a game variable.
+
+Behavior:
+
+- Static tables such as disp_onoff are searched by gvGetStringValue and gvDispIndex.
+
+Invariants:
+
+- A table ends with an entry whose disp_val is 0.
 
 ### struct FrontGameVar
 
@@ -22,7 +30,11 @@ No docblock yet.
 struct FrontGameVar
 ```
 
-No docblock yet.
+An adjustable setting with range, display rule and change callback, shown as a menu value or slider.
+
+Behavior:
+
+- Variables are defined by the menu modules. gvSetValue applies the range rule and calls onchange; gvGetStringValue formats the value.
 
 ### struct Box
 
@@ -30,7 +42,11 @@ No docblock yet.
 struct Box
 ```
 
-No docblock yet.
+One rectangle on a front end page: a selectable and drawable menu element.
+
+Behavior:
+
+- Page tick functions rebuild the boxes each frame in the player's box pool; frontFocusTick hit-tests them and frontGfx calls gfx.
 
 ### struct PageDef
 
@@ -38,7 +54,11 @@ No docblock yet.
 struct PageDef
 ```
 
-No docblock yet.
+The static description of a front end page: its callbacks and initially focused box.
+
+Behavior:
+
+- frontPageSet queues a definition; frontTick installs it in a page slot and runs tick, and frontGfx runs the draw callbacks.
 
 ### struct Page
 
@@ -46,7 +66,13 @@ No docblock yet.
 struct Page
 ```
 
-No docblock yet.
+Pointer hazard: Boxes of all pages share the player's pool of 128 and nothing checks the total.
+
+An open page in a player's page stack.
+
+Behavior:
+
+- Each player owns four slots of the pages array. frontTick rebuilds numboxes and boxes each frame.
 
 ### struct FrontDef
 
@@ -54,7 +80,11 @@ No docblock yet.
 struct FrontDef
 ```
 
-No docblock yet.
+The complete front end state of one player: page stack, box pool, input flags and pointer.
+
+Behavior:
+
+- Four instances in frontdefs, cleared and linked to storage by frontReset. frontSet makes one current through the front pointer.
 
 ## Functions
 

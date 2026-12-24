@@ -14,7 +14,11 @@ Source: `include/misc_layout.h`
 struct SortItem
 ```
 
-No docblock yet.
+An 8-byte record ordered by its leading integer key.
+
+Behavior:
+
+- bubbleSort fills an array of pointers to the records in descending key order without moving them. The rankings table passes its entries, keyed by score.
 
 ## Functions
 

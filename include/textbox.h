@@ -5,21 +5,42 @@
 
 
 
+/**
+ * State of one on-screen keyboard: placement, key cursor, the buffer being edited and the result.
+ * @behavior Four instances in tbinfo, one per player, selected by stringeditSet. stringeditStart initialises one,
+ * stringeditTick edits it and stringeditDraw shows it. The caller owns buf.
+ * @invariant buf MUST have room for maxlen characters and a terminator.
+ */
 typedef struct {
+	/** Left edge relative to the window. */
 	int x;
+	/** Top edge relative to the window. */
 	int y;
+	/** Box width in pixels (280). */
 	int w;
+	/** Box height in pixels. */
 	int h;
+	/** Maximum text lines; below 2 is single-line, 3 or more also shortens the box. */
 	int rows;
+	/** Maximum width of a text line in pixels. */
 	int pixelWidth;
+	/** Current text length. */
 	int len;
+	/** Key layout in use (upper or lower case), 5 rows of 11 codes; codes 252 to 255 are case, space, delete and done. */
 	unsigned char *chartab;
+	/** Set to 1 when the user accepts non-empty text. */
 	int gridx;
+	/** Set to 1 when the user cancels or accepts empty text. */
 	int gridy;
+	/** Key cursor column, 0 to 10. */
 	int cx;
+	/** Key cursor row, 0 to 4. */
 	int cy;
+	/** Text being edited. */
 	unsigned char *buf;
+	/** Maximum text length. */
 	int maxlen;
+	/** Address of the heading string drawn above multi-line text; stringeditStart sets 0 and the caller fills it in. */
 	int title;
 } StringEdit;
 void stringeditDraw(int idx, void *page, int active);

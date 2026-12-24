@@ -14,7 +14,11 @@ Source: `include/mm_types.h`
 struct TileDoor
 ```
 
-No docblock yet.
+A doorway of a map maker tile: its side, cell position, level and width.
+
+Behavior:
+
+- Stored in the tile shape tables. mmMakeSeals looks for a matching doorway on the neighbouring tile with mmFindPlug.
 
 ### struct TilePad
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct TilePad
 ```
 
-No docblock yet.
+Position of one item type on a map maker tile.
+
+Behavior:
+
+- Part of the static PadBlock of a tile; read when drawing items and when writing the map.
 
 ### struct PadBlock
 
@@ -30,7 +38,13 @@ No docblock yet.
 struct PadBlock
 ```
 
-No docblock yet.
+Pointer hazard: The lookup loops read pads[i].type before testing i against count, and use pads[count] when no type matches.
+
+The item positions of one tile shape.
+
+Behavior:
+
+- Static data reached through tilepaddata, indexed by tile number.
 
 ### struct LightType
 
@@ -38,7 +52,11 @@ No docblock yet.
 struct LightType
 ```
 
-No docblock yet.
+One selectable light type of the map maker: its display name and type code.
+
+Behavior:
+
+- Static lighttypes table used by the light dialog and the light readout.
 
 ## Functions
 

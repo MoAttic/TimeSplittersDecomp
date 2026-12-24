@@ -14,7 +14,11 @@ Source: `include/zoombox_layout.h`
 struct Rect
 ```
 
-No docblock yet.
+A screen rectangle given by its two corners.
+
+Behavior:
+
+- Passed to zoomboxInit and zoomboxSet, which copy it into the box state.
 
 ### struct ZoomboxState
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct ZoomboxState
 ```
 
-No docblock yet.
+One animated menu frame that grows from its centre to a target rectangle.
+
+Behavior:
+
+- Four instances in zoomboxes. zoomboxInit starts the growth, zoomboxTick advances it, zoomboxSet places it at once and zoomboxGfx draws it.
 
 ### struct ZoomboxTexName
 
@@ -30,7 +38,11 @@ No docblock yet.
 struct ZoomboxTexName
 ```
 
-No docblock yet.
+View of a preloaded texture entry giving its texture number.
+
+Behavior:
+
+- preloadGetTexName returns the entry and zoomboxReset reads tex once.
 
 ## Functions
 

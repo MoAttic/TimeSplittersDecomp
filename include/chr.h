@@ -5,13 +5,29 @@
 
 #include "chr_layout.h"
 
+/**
+ * One entry of the teamNames table, read by the character code for the team colour.
+ * @behavior chrNew indexes the table with the team number when team play is on. The same table is typed as TeamName
+ * elsewhere; it is static game data.
+ */
 typedef struct {
+    /**
+     * First word of the entry, which is the team name (text id or string pointer) rather than a number. Not read
+     * through this type.
+     */
     int team;
+    /** Team colour copied to the character record. */
     int colour;
 } CnTeam;
 
+/**
+ * One entry of the teamdata table, pairing a team name word with its display colour.
+ * @behavior Static data indexed by team number minus 1; chrSelectTeam copies the colour into character records.
+ */
 typedef struct {
+    /** First word of the entry, used as the team name by the front end. Not read through this type. */
     int team;
+    /** Team colour. */
     unsigned int col;
 } ChrTeamCol;
 

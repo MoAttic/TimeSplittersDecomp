@@ -14,7 +14,11 @@ Source: `include/specialfx_layout.h`
 struct SpecialFxProp
 ```
 
-No docblock yet.
+View of a prop created or faded by the spawn and special effects.
+
+Behavior:
+
+- Effect code creates effect props with specialPropNew or takes the spawning character's prop, rewrites their transform and data, and deletes them according to type.
 
 ### struct SpecialFxTexture
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct SpecialFxTexture
 ```
 
-No docblock yet.
+View of a preloaded texture entry giving the texture number of an effect texture.
+
+Behavior:
+
+- specialfxRestart looks up the electric and blast textures and keeps their numbers.
 
 ### struct FxManual
 
@@ -30,7 +38,11 @@ No docblock yet.
 struct FxManual
 ```
 
-No docblock yet.
+View of a manual particle system: its particle count, transform and per-particle arrays.
+
+Behavior:
+
+- particleNewManual owns the object; specialfx fills the particles once at creation and rotates or scales the matrix each tick. specialfxFree releases it with particleFree.
 
 ### struct SpecialFxGroup
 
@@ -38,7 +50,15 @@ No docblock yet.
 struct SpecialFxGroup
 ```
 
-No docblock yet.
+One running special effect: its kind, anchor points, age, random value and the props and particle systems it owns.
+
+Behavior:
+
+- 56 slots in fxgroups. specialfxNew claims a free slot, specialfxGroupsTick ages it and runs the handler for type, and specialfxFree deletes the props and particles and marks it free.
+
+Invariants:
+
+- type is -1 exactly when the slot is free.
 
 ### struct SpawnFxGroup
 
@@ -46,7 +66,13 @@ No docblock yet.
 struct SpawnFxGroup
 ```
 
-No docblock yet.
+Pointer hazard: The completion branch of spawnfxTick reads prop->child without testing prop for null.
+
+One spawn or respawn transition: the prop being faded, its timer and colour.
+
+Behavior:
+
+- 14 slots in spawngroups. specialfxNewSpawn claims one and starts the matching effects, spawnfxTick fades the prop, and specialfxFreeSpawn marks it free.
 
 ### struct SpecialFxVector
 
@@ -54,7 +80,11 @@ No docblock yet.
 struct SpecialFxVector
 ```
 
-No docblock yet.
+A world position or direction passed to the spawn space tests.
+
+Behavior:
+
+- Used by value and by pointer for line tests and wall distances.
 
 ### struct FxTag
 
@@ -62,7 +92,11 @@ No docblock yet.
 struct FxTag
 ```
 
-No docblock yet.
+DMA tag appended to the display list by the effect quad renderer.
+
+Behavior:
+
+- fxRef and quadRenderAligned fill the tag at gfxtag and advance it.
 
 ### struct FxTexture
 
@@ -70,7 +104,11 @@ No docblock yet.
 struct FxTexture
 ```
 
-No docblock yet.
+One 40-byte texture entry of the current texture buffer, holding its selection packet.
+
+Behavior:
+
+- quadRenderAligned links the packet of the chosen texture into the display list with 8 quadwords.
 
 ### struct FxBuffer
 
@@ -78,7 +116,11 @@ No docblock yet.
 struct FxBuffer
 ```
 
-No docblock yet.
+View of the current texture buffer that reaches its texture entry table.
+
+Behavior:
+
+- thistexbuf is declared with this type in the effect code and only read.
 
 ### struct SpecialFxPlayer
 
@@ -86,7 +128,11 @@ No docblock yet.
 struct SpecialFxPlayer
 ```
 
-No docblock yet.
+View of the current player record giving the camera data used by effect drawing.
+
+Behavior:
+
+- currentplayer is declared with this type in the effect code and only read.
 
 ### struct SpawnChr
 
@@ -94,7 +140,11 @@ No docblock yet.
 struct SpawnChr
 ```
 
-No docblock yet.
+View of a character record passed to specialfxNewSpawn.
+
+Behavior:
+
+- Gives the team for the colour choice and the prop to fade.
 
 ### struct SpecialfxGameParms
 
@@ -102,7 +152,11 @@ No docblock yet.
 struct SpecialfxGameParms
 ```
 
-No docblock yet.
+View of the game parameters with the game type and option flags used by spawn effects.
+
+Behavior:
+
+- curgameparms is declared with this type in the effect code and only read.
 
 ## Functions
 

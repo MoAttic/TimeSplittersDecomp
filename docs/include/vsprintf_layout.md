@@ -14,7 +14,13 @@ Source: `include/vsprintf_layout.h`
 struct VsprintfFILE
 ```
 
-No docblock yet.
+Pointer hazard: No output bound is applied (space is 0x7fffffff), so the destination MUST be large enough.
+
+Stack stream that makes vfprintf write into a caller's string.
+
+Behavior:
+
+- vsprintf builds it, runs vfprintf and terminates the string at p. It exists only for that call.
 
 ## Functions
 

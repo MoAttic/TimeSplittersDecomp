@@ -10,39 +10,39 @@ Every header of the code and the symbols it declares.
 
 Page: [anim_layout](../include/anim_layout.md)
 
-- [anim_layout struct AnimCurUnk58](../include/anim_layout.md#struct-animcurunk58): No docblock yet.
-- [anim_layout struct CurAnim](../include/anim_layout.md#struct-curanim): No docblock yet.
-- [anim_layout struct AnimChrSub](../include/anim_layout.md#struct-animchrsub): No docblock yet.
-- [anim_layout struct AnimChr](../include/anim_layout.md#struct-animchr): No docblock yet.
-- [anim_layout struct AnimUpdateChr](../include/anim_layout.md#struct-animupdatechr): No docblock yet.
-- [anim_layout struct AnimUpdateProp](../include/anim_layout.md#struct-animupdateprop): No docblock yet.
-- [anim_layout struct AnimUpdateModel](../include/anim_layout.md#struct-animupdatemodel): No docblock yet.
-- [anim_layout struct AnimUpdateOb](../include/anim_layout.md#struct-animupdateob): No docblock yet.
-- [anim_layout struct CalModel](../include/anim_layout.md#struct-calmodel): No docblock yet.
-- [anim_layout struct PropState](../include/anim_layout.md#struct-propstate): No docblock yet.
-- [anim_layout struct PropOb](../include/anim_layout.md#struct-propob): No docblock yet.
-- [anim_layout struct EadTrack](../include/anim_layout.md#struct-eadtrack): No docblock yet.
-- [anim_layout struct CalPart](../include/anim_layout.md#struct-calpart): No docblock yet.
-- [anim_layout struct CalDoubleAlt](../include/anim_layout.md#struct-caldoublealt): No docblock yet.
-- [anim_layout struct CalDoubleOb](../include/anim_layout.md#struct-caldoubleob): No docblock yet.
-- [anim_layout struct AnimSlot](../include/anim_layout.md#struct-animslot): No docblock yet.
-- [anim_layout struct AnimObject](../include/anim_layout.md#struct-animobject): No docblock yet.
-- [anim_layout struct AnimActor](../include/anim_layout.md#struct-animactor): No docblock yet.
-- [anim_layout struct AnimProp](../include/anim_layout.md#struct-animprop): No docblock yet.
-- [anim_layout struct EadSkel](../include/anim_layout.md#struct-eadskel): No docblock yet.
-- [anim_layout struct EadModel](../include/anim_layout.md#struct-eadmodel): No docblock yet.
-- [anim_layout struct EarTrack](../include/anim_layout.md#struct-eartrack): No docblock yet.
-- [anim_layout struct EarSkel](../include/anim_layout.md#struct-earskel): No docblock yet.
-- [anim_layout struct EarModel](../include/anim_layout.md#struct-earmodel): No docblock yet.
-- [anim_layout struct EarChr](../include/anim_layout.md#struct-earchr): No docblock yet.
-- [anim_layout struct EarOb](../include/anim_layout.md#struct-earob): No docblock yet.
-- [anim_layout struct AnimHitReact](../include/anim_layout.md#struct-animhitreact): No docblock yet.
-- [anim_layout struct AhuSub](../include/anim_layout.md#struct-ahusub): No docblock yet.
-- [anim_layout struct AhuCur](../include/anim_layout.md#struct-ahucur): No docblock yet.
-- [anim_layout struct AhuOb](../include/anim_layout.md#struct-ahuob): No docblock yet.
-- [anim_layout struct AnimEntry](../include/anim_layout.md#struct-animentry): No docblock yet.
-- [anim_layout struct CalOb](../include/anim_layout.md#struct-calob): No docblock yet.
-- [anim_layout struct Skeleton](../include/anim_layout.md#struct-skeleton): No docblock yet.
+- [anim_layout struct AnimCurUnk58](../include/anim_layout.md#struct-animcurunk58): View of the loaded skeleton record that an animation object points to at offset 0x58, used to read the skeleton slot number.
+- [anim_layout struct CurAnim](../include/anim_layout.md#struct-curanim): View of a prop's animation object that exposes the playing and incoming animation ids, their completion flags and the current playback speed.
+- [anim_layout struct AnimChrSub](../include/anim_layout.md#struct-animchrsub): View of a character record that exposes the character mode, which decides whether stance variant offsets apply.
+- [anim_layout struct AnimChr](../include/anim_layout.md#struct-animchr): View of an animated character prop as read by the current-animation queries. Hazard: curAnimSlot1 and curAnimSlot2 dereference sub without the null test that curAnim and curAnimBases make.
+- [anim_layout struct AnimUpdateChr](../include/anim_layout.md#struct-animupdatechr): View of a character record used by animUpdate to test the character mode.
+- [anim_layout struct AnimUpdateProp](../include/anim_layout.md#struct-animupdateprop): View of the prop that owns a model instance, used by animUpdate to choose between posing the skeleton and resetting matrices.
+- [anim_layout struct AnimUpdateModel](../include/anim_layout.md#struct-animupdatemodel): Model header view giving the number of matrices that animUpdate resets.
+- [anim_layout struct AnimUpdateOb](../include/anim_layout.md#struct-animupdateob): View of a model instance passed to animUpdate, holding its model, matrix array, current animation id and owning prop. Hazard: mtx is not null-checked before the identity loop.
+- [anim_layout struct CalModel](../include/anim_layout.md#struct-calmodel): Model header as used by the part tree walkers, which find the part table from the part count.
+- [anim_layout struct PropState](../include/anim_layout.md#struct-propstate): Playback state of a single animation on a model instance, as sampled by calPropMatrices: animation id, time, root motion and completion.
+- [anim_layout struct PropOb](../include/anim_layout.md#struct-propob): View of a prop model instance with one animation, the input of calPropMatrices.
+- [anim_layout struct EadTrack](../include/anim_layout.md#struct-eadtrack): One bone or part track of a loaded animation file, giving its sample encoding and sample data.
+- [anim_layout struct CalPart](../include/anim_layout.md#struct-calpart): One 80-byte node of a model's part tree, giving its role, matrix and links to child and sibling.
+- [anim_layout struct CalDoubleAlt](../include/anim_layout.md#struct-caldoublealt): View of a skeleton record giving its matrix buffer as the second input of fillet blending.
+- [anim_layout struct CalDoubleOb](../include/anim_layout.md#struct-caldoubleob): View of a skeletal model instance used to build its fillet matrices.
+- [anim_layout struct AnimSlot](../include/anim_layout.md#struct-animslot): Playback state of one of the two animations of a character: id, time, sampled root motion, speed and turn progress.
+- [anim_layout struct AnimObject](../include/anim_layout.md#struct-animobject): Animation-related part of a character's model instance: skeleton, current and incoming animation slots and blend timing.
+- [anim_layout struct AnimActor](../include/anim_layout.md#struct-animactor): View of a character record with the fields setAnim needs: type, skeletal mode, scale and aim angles.
+- [anim_layout struct AnimProp](../include/anim_layout.md#struct-animprop): View of an animated character prop, the subject of setAnim. Hazard: Values of the actor mode above 2 make setAnim use animation id -1, which then indexes pAnimations out of range.
+- [anim_layout struct EadSkel](../include/anim_layout.md#struct-eadskel): View of a skeleton record giving its rest pose and slot number to the track sampler.
+- [anim_layout struct EadModel](../include/anim_layout.md#struct-eadmodel): View of a model instance giving extractAnimData its skeleton and current animation id.
+- [anim_layout struct EarTrack](../include/anim_layout.md#struct-eartrack): Track record of an animation file as read for root motion offsets; same layout as EadTrack.
+- [anim_layout struct EarSkel](../include/anim_layout.md#struct-earskel): View of a skeleton record used by the root motion functions to detect the female skeleton.
+- [anim_layout struct EarModel](../include/anim_layout.md#struct-earmodel): View of a character's animation object giving its skeleton and current animation id for root motion.
+- [anim_layout struct EarChr](../include/anim_layout.md#struct-earchr): View of a character record exposing the model scale used on root motion offsets.
+- [anim_layout struct EarOb](../include/anim_layout.md#struct-earob): View of a character prop passed to the root motion functions.
+- [anim_layout struct AnimHitReact](../include/anim_layout.md#struct-animhitreact): View of a character prop exposing the hit reaction timer.
+- [anim_layout struct AhuSub](../include/anim_layout.md#struct-ahusub): View of a model instance's bone table giving the two matrices twisted by a hit reaction.
+- [anim_layout struct AhuCur](../include/anim_layout.md#struct-ahucur): View of a character's animation object that exposes its bone table.
+- [anim_layout struct AhuOb](../include/anim_layout.md#struct-ahuob): View of a character prop holding the hit reaction timer and the rotations it produces.
+- [anim_layout struct AnimEntry](../include/anim_layout.md#struct-animentry): Header view of a loaded animation file as stored in the pAnimations table.
+- [anim_layout struct CalOb](../include/anim_layout.md#struct-calob): Minimal view of a model instance for calGlobalMatrices, which needs only the model header.
+- [anim_layout struct Skeleton](../include/anim_layout.md#struct-skeleton): One entry of the skeletons table: working buffers and the file name of a character skeleton.
 
 ## include/bg_layout.h
 
@@ -99,9 +99,9 @@ Page: [bg_layout](../include/bg_layout.md)
 
 Page: [blastring_layout](../include/blastring_layout.md)
 
-- [blastring_layout struct BlastRing](../include/blastring_layout.md#struct-blastring): No docblock yet.
-- [blastring_layout struct RingTag](../include/blastring_layout.md#struct-ringtag): No docblock yet.
-- [blastring_layout struct BlastRingPlayer](../include/blastring_layout.md#struct-blastringplayer): No docblock yet.
+- [blastring_layout struct BlastRing](../include/blastring_layout.md#struct-blastring): One expanding blast ring: its radii, age, rotation and the axis it is turned about. Bug: blastringNew always initialises br[0] but still increments numrings, so further calls expose unfilled slots and more than 5 calls in one ring lifetime index past br. No caller of blastringNew was found.
+- [blastring_layout struct RingTag](../include/blastring_layout.md#struct-ringtag): DMA tag written to the display list to chain in the packet of one blast ring.
+- [blastring_layout struct BlastRingPlayer](../include/blastring_layout.md#struct-blastringplayer): View of a player record giving the position the blast ring is centred on.
 
 ## include/boss_layout.h
 
@@ -189,45 +189,45 @@ Page: [cheats_layout](../include/cheats_layout.md)
 
 Page: [include/chr](../include/chr.md)
 
-- [include/chr struct CnTeam](../include/chr.md#struct-cnteam): No docblock yet.
-- [include/chr struct ChrTeamCol](../include/chr.md#struct-chrteamcol): No docblock yet.
+- [include/chr struct CnTeam](../include/chr.md#struct-cnteam): One entry of the teamNames table, read by the character code for the team colour.
+- [include/chr struct ChrTeamCol](../include/chr.md#struct-chrteamcol): One entry of the teamdata table, pairing a team name word with its display colour.
 
 ## include/chr_layout.h
 
 Page: [chr_layout](../include/chr_layout.md)
 
-- [chr_layout struct ChrDef](../include/chr_layout.md#struct-chrdef): No docblock yet.
-- [chr_layout struct ChrLossEntry](../include/chr_layout.md#struct-chrlossentry): No docblock yet.
-- [chr_layout struct ChrFlag](../include/chr_layout.md#struct-chrflag): No docblock yet.
-- [chr_layout struct ChrTeamProp](../include/chr_layout.md#struct-chrteamprop): No docblock yet.
-- [chr_layout struct ChrFlagProp](../include/chr_layout.md#struct-chrflagprop): No docblock yet.
-- [chr_layout struct ChrMine](../include/chr_layout.md#struct-chrmine): No docblock yet.
-- [chr_layout struct ChrGunClear](../include/chr_layout.md#struct-chrgunclear): No docblock yet.
-- [chr_layout struct FloorMotion](../include/chr_layout.md#struct-floormotion): No docblock yet.
-- [chr_layout struct MovingFloor](../include/chr_layout.md#struct-movingfloor): No docblock yet.
-- [chr_layout struct FloorChr](../include/chr_layout.md#struct-floorchr): No docblock yet.
-- [chr_layout struct BbSub](../include/chr_layout.md#struct-bbsub): No docblock yet.
-- [chr_layout struct BbPart](../include/chr_layout.md#struct-bbpart): No docblock yet.
-- [chr_layout struct FpSub](../include/chr_layout.md#struct-fpsub): No docblock yet.
-- [chr_layout struct FpPart](../include/chr_layout.md#struct-fppart): No docblock yet.
-- [chr_layout struct FpModel](../include/chr_layout.md#struct-fpmodel): No docblock yet.
-- [chr_layout struct FpOb](../include/chr_layout.md#struct-fpob): No docblock yet.
-- [chr_layout struct ChrHitShape](../include/chr_layout.md#struct-chrhitshape): No docblock yet.
-- [chr_layout struct ChrBounds](../include/chr_layout.md#struct-chrbounds): No docblock yet.
-- [chr_layout struct ChrHitOb](../include/chr_layout.md#struct-chrhitob): No docblock yet.
-- [chr_layout struct ChrHitProp](../include/chr_layout.md#struct-chrhitprop): No docblock yet.
-- [chr_layout struct CnObj](../include/chr_layout.md#struct-cnobj): No docblock yet.
-- [chr_layout struct CnPad](../include/chr_layout.md#struct-cnpad): No docblock yet.
-- [chr_layout struct CnProp](../include/chr_layout.md#struct-cnprop): No docblock yet.
-- [chr_layout struct CnChr](../include/chr_layout.md#struct-cnchr): No docblock yet.
-- [chr_layout struct RespawnProp](../include/chr_layout.md#struct-respawnprop): No docblock yet.
-- [chr_layout struct ChrSelect](../include/chr_layout.md#struct-chrselect): No docblock yet.
-- [chr_layout struct SdPad](../include/chr_layout.md#struct-sdpad): No docblock yet.
-- [chr_layout struct SdSkel](../include/chr_layout.md#struct-sdskel): No docblock yet.
-- [chr_layout struct SdModel](../include/chr_layout.md#struct-sdmodel): No docblock yet.
-- [chr_layout struct SdChr](../include/chr_layout.md#struct-sdchr): No docblock yet.
-- [chr_layout struct SdProp](../include/chr_layout.md#struct-sdprop): No docblock yet.
-- [chr_layout struct ChrScoreEntry](../include/chr_layout.md#struct-chrscoreentry): No docblock yet.
+- [chr_layout struct ChrDef](../include/chr_layout.md#struct-chrdef): One entry of the chrs table describing a character type: name, sounds, models and scale.
+- [chr_layout struct ChrLossEntry](../include/chr_layout.md#struct-chrlossentry): Character record viewed as team number and a row of kill counts against every character.
+- [chr_layout struct ChrFlag](../include/chr_layout.md#struct-chrflag): View of a flag prop's data giving the team the flag belongs to.
+- [chr_layout struct ChrTeamProp](../include/chr_layout.md#struct-chrteamprop): View of a character prop that leads to its character record for team flag updates.
+- [chr_layout struct ChrFlagProp](../include/chr_layout.md#struct-chrflagprop): View of a flag prop that leads to its flag data.
+- [chr_layout struct ChrMine](../include/chr_layout.md#struct-chrmine): View of a placed mine record giving the character that owns it.
+- [chr_layout struct ChrGunClear](../include/chr_layout.md#struct-chrgunclear): View of a character record covering held weapons, carried bag, ammunition and placed mines.
+- [chr_layout struct FloorMotion](../include/chr_layout.md#struct-floormotion): Current and previous line segment of a moving floor, used to carry characters along it.
+- [chr_layout struct MovingFloor](../include/chr_layout.md#struct-movingfloor): View of a prop a character stands on, giving its movement since the previous update.
+- [chr_layout struct FloorChr](../include/chr_layout.md#struct-floorchr): View of a character record holding the floor it stands on.
+- [chr_layout struct BbSub](../include/chr_layout.md#struct-bbsub): Vertex data of a model part, as used by the bone fitting and hit test code.
+- [chr_layout struct BbPart](../include/chr_layout.md#struct-bbpart): 80-byte model part record with its geometry, as read by findBestBonePos and the character hit tests.
+- [chr_layout struct FpSub](../include/chr_layout.md#struct-fpsub): Vertex data of a model part, as used when computing part centres and character bounds.
+- [chr_layout struct FpPart](../include/chr_layout.md#struct-fppart): 80-byte model part record as read by findPartCenterPos and initialiseChrBoundingBoxData.
+- [chr_layout struct FpModel](../include/chr_layout.md#struct-fpmodel): Model header view giving the part count used to locate the part table.
+- [chr_layout struct FpOb](../include/chr_layout.md#struct-fpob): View of a model instance giving its model and current part matrices.
+- [chr_layout struct ChrHitShape](../include/chr_layout.md#struct-chrhitshape): Hit volume of one model part, a sphere or a cylinder stored in the space of one bone.
+- [chr_layout struct ChrBounds](../include/chr_layout.md#struct-chrbounds): View of a character record used to build its hit shapes and overall bounds.
+- [chr_layout struct ChrHitOb](../include/chr_layout.md#struct-chrhitob): Model instance view used by the character hit tests.
+- [chr_layout struct ChrHitProp](../include/chr_layout.md#struct-chrhitprop): View of a character prop as the target of line and swipe hit tests.
+- [chr_layout struct CnObj](../include/chr_layout.md#struct-cnobj): View of a new character's object instance giving its flag halfword.
+- [chr_layout struct CnPad](../include/chr_layout.md#struct-cnpad): Level pad record viewed as a spawn position and facing.
+- [chr_layout struct CnProp](../include/chr_layout.md#struct-cnprop): View of a prop while chrNew turns it into a character.
+- [chr_layout struct CnChr](../include/chr_layout.md#struct-cnchr): A 4624-byte character record as initialised by chrNew.
+- [chr_layout struct RespawnProp](../include/chr_layout.md#struct-respawnprop): View of a character's prop with the fields chrRespawn resets or reads.
+- [chr_layout struct ChrSelect](../include/chr_layout.md#struct-chrselect): View of a character record used to assign its team and colour.
+- [chr_layout struct SdPad](../include/chr_layout.md#struct-sdpad): Level pad record viewed for its flags when choosing a death animation.
+- [chr_layout struct SdSkel](../include/chr_layout.md#struct-sdskel): View of a skeleton record giving its slot number for death animation selection.
+- [chr_layout struct SdModel](../include/chr_layout.md#struct-sdmodel): View of a model instance that reaches its skeleton.
+- [chr_layout struct SdChr](../include/chr_layout.md#struct-sdchr): Character record fields that decide which death animation plays.
+- [chr_layout struct SdProp](../include/chr_layout.md#struct-sdprop): View of a character prop as passed to death animation selection.
+- [chr_layout struct ChrScoreEntry](../include/chr_layout.md#struct-chrscoreentry): Character record viewed as team and score.
 
 ## include/credits_layout.h
 
@@ -284,9 +284,9 @@ Page: [demo_layout](../include/demo_layout.md)
 
 Page: [dl_layout](../include/dl_layout.md)
 
-- [dl_layout struct ClipTagVif](../include/dl_layout.md#struct-cliptagvif): No docblock yet.
-- [dl_layout struct BlendVif](../include/dl_layout.md#struct-blendvif): No docblock yet.
-- [dl_layout struct DlGsFrame](../include/dl_layout.md#struct-dlgsframe): No docblock yet.
+- [dl_layout struct ClipTagVif](../include/dl_layout.md#struct-cliptagvif): One prebuilt 48-byte clip-state packet of the display list.
+- [dl_layout struct BlendVif](../include/dl_layout.md#struct-blendvif): One prebuilt 80-byte packet that sets a GS blend mode.
+- [dl_layout struct DlGsFrame](../include/dl_layout.md#struct-dlgsframe): The 64-bit GS FRAME register value split so that the frame buffer write mask can be replaced.
 
 ## include/dmatag.h
 
@@ -380,12 +380,12 @@ Page: [fp_bit](../include/fp_bit.md)
 
 Page: [front_layout](../include/front_layout.md)
 
-- [front_layout struct GVDisp](../include/front_layout.md#struct-gvdisp): No docblock yet.
-- [front_layout struct FrontGameVar](../include/front_layout.md#struct-frontgamevar): No docblock yet.
-- [front_layout struct Box](../include/front_layout.md#struct-box): No docblock yet.
-- [front_layout struct PageDef](../include/front_layout.md#struct-pagedef): No docblock yet.
-- [front_layout struct Page](../include/front_layout.md#struct-page): No docblock yet.
-- [front_layout struct FrontDef](../include/front_layout.md#struct-frontdef): No docblock yet.
+- [front_layout struct GVDisp](../include/front_layout.md#struct-gvdisp): One entry of a table that gives display text for particular values of a game variable.
+- [front_layout struct FrontGameVar](../include/front_layout.md#struct-frontgamevar): An adjustable setting with range, display rule and change callback, shown as a menu value or slider.
+- [front_layout struct Box](../include/front_layout.md#struct-box): One rectangle on a front end page: a selectable and drawable menu element.
+- [front_layout struct PageDef](../include/front_layout.md#struct-pagedef): The static description of a front end page: its callbacks and initially focused box.
+- [front_layout struct Page](../include/front_layout.md#struct-page): An open page in a player's page stack. Hazard: Boxes of all pages share the player's pool of 128 and nothing checks the total.
+- [front_layout struct FrontDef](../include/front_layout.md#struct-frontdef): The complete front end state of one player: page stack, box pool, input flags and pointer.
 
 ## include/front_mpg_layout.h
 
@@ -790,11 +790,11 @@ Page: [include/mcard](../include/mcard.md)
 
 Page: [mcseq_layout](../include/mcseq_layout.md)
 
-- [mcseq_layout struct MenuItem](../include/mcseq_layout.md#struct-menuitem): No docblock yet.
-- [mcseq_layout struct McseqWindow](../include/mcseq_layout.md#struct-mcseqwindow): No docblock yet.
-- [mcseq_layout struct McseqFrontDef](../include/mcseq_layout.md#struct-mcseqfrontdef): No docblock yet.
-- [mcseq_layout struct McseqPageDef](../include/mcseq_layout.md#struct-mcseqpagedef): No docblock yet.
-- [mcseq_layout struct McZoomBox](../include/mcseq_layout.md#struct-mczoombox): No docblock yet.
+- [mcseq_layout struct MenuItem](../include/mcseq_layout.md#struct-menuitem): A menu item handled as eight words, so that the memory card screens can copy a template and set its label.
+- [mcseq_layout struct McseqWindow](../include/mcseq_layout.md#struct-mcseqwindow): View of the global window used by the memory card screens to size their clip area and boxes.
+- [mcseq_layout struct McseqFrontDef](../include/mcseq_layout.md#struct-mcseqfrontdef): View of the current front end state used to push and pop the memory card page.
+- [mcseq_layout struct McseqPageDef](../include/mcseq_layout.md#struct-mcseqpagedef): Page definition of the memory card screen, laid over the front end's PageDef.
+- [mcseq_layout struct McZoomBox](../include/mcseq_layout.md#struct-mczoombox): View of an animated zoom box as used to lay out the memory card dialog.
 
 ## include/menu_layout.h
 
@@ -824,7 +824,7 @@ Page: [menus_layout](../include/menus_layout.md)
 
 Page: [misc_layout](../include/misc_layout.md)
 
-- [misc_layout struct SortItem](../include/misc_layout.md#struct-sortitem): No docblock yet.
+- [misc_layout struct SortItem](../include/misc_layout.md#struct-sortitem): An 8-byte record ordered by its leading integer key.
 
 ## include/mm_dialogs_layout.h
 
@@ -941,10 +941,10 @@ Page: [mm_tiles_layout](../include/mm_tiles_layout.md)
 
 Page: [mm_types](../include/mm_types.md)
 
-- [mm_types struct TileDoor](../include/mm_types.md#struct-tiledoor): No docblock yet.
-- [mm_types struct TilePad](../include/mm_types.md#struct-tilepad): No docblock yet.
-- [mm_types struct PadBlock](../include/mm_types.md#struct-padblock): No docblock yet.
-- [mm_types struct LightType](../include/mm_types.md#struct-lighttype): No docblock yet.
+- [mm_types struct TileDoor](../include/mm_types.md#struct-tiledoor): A doorway of a map maker tile: its side, cell position, level and width.
+- [mm_types struct TilePad](../include/mm_types.md#struct-tilepad): Position of one item type on a map maker tile.
+- [mm_types struct PadBlock](../include/mm_types.md#struct-padblock): The item positions of one tile shape. Hazard: The lookup loops read pads[i].type before testing i against count, and use pads[count] when no type matches.
+- [mm_types struct LightType](../include/mm_types.md#struct-lighttype): One selectable light type of the map maker: its display name and type code.
 
 ## include/mmfile_layout.h
 
@@ -1371,38 +1371,38 @@ Page: [soundtool_layout](../include/soundtool_layout.md)
 
 Page: [special_layout](../include/special_layout.md)
 
-- [special_layout struct SpecialObModel](../include/special_layout.md#struct-specialobmodel): No docblock yet.
-- [special_layout struct SpecialOb](../include/special_layout.md#struct-specialob): No docblock yet.
-- [special_layout struct SpecialProp](../include/special_layout.md#struct-specialprop): No docblock yet.
-- [special_layout struct WaterGroup](../include/special_layout.md#struct-watergroup): No docblock yet.
-- [special_layout struct WaterPart](../include/special_layout.md#struct-waterpart): No docblock yet.
-- [special_layout struct WaterPreloadTexture](../include/special_layout.md#struct-waterpreloadtexture): No docblock yet.
-- [special_layout struct SpecialModelPart](../include/special_layout.md#struct-specialmodelpart): No docblock yet.
-- [special_layout struct SwingData](../include/special_layout.md#struct-swingdata): No docblock yet.
-- [special_layout struct Spaceship1Part](../include/special_layout.md#struct-spaceship1part): No docblock yet.
-- [special_layout struct HologramChr](../include/special_layout.md#struct-hologramchr): No docblock yet.
-- [special_layout struct LiftData](../include/special_layout.md#struct-liftdata): No docblock yet.
-- [special_layout struct PlanetSpawnData](../include/special_layout.md#struct-planetspawndata): No docblock yet.
-- [special_layout struct WaterParameters](../include/special_layout.md#struct-waterparameters): No docblock yet.
-- [special_layout struct WaterTextureInfo](../include/special_layout.md#struct-watertextureinfo): No docblock yet.
-- [special_layout struct SwingVector](../include/special_layout.md#struct-swingvector): No docblock yet.
+- [special_layout struct SpecialObModel](../include/special_layout.md#struct-specialobmodel): Model header view used by the animated scenery props: part count and texture slot.
+- [special_layout struct SpecialOb](../include/special_layout.md#struct-specialob): View of a scenery prop's object instance: model and matrix array.
+- [special_layout struct SpecialProp](../include/special_layout.md#struct-specialprop): View of a prop used as animated or interactive level scenery, dispatched on its id.
+- [special_layout struct WaterGroup](../include/special_layout.md#struct-watergroup): One vertex range record of a water part, used to size the wave weight array.
+- [special_layout struct WaterPart](../include/special_layout.md#struct-waterpart): 80-byte model part of a water surface as read by the wave weight precomputation.
+- [special_layout struct WaterPreloadTexture](../include/special_layout.md#struct-waterpreloadtexture): View of a preloaded texture entry giving its texture number for the water animation frames.
+- [special_layout struct SpecialModelPart](../include/special_layout.md#struct-specialmodelpart): 80-byte scenery model part giving the source vertex streams that are deformed each frame.
+- [special_layout struct SwingData](../include/special_layout.md#struct-swingdata): Pendulum state of a swinging prop inside its data block.
+- [special_layout struct Spaceship1Part](../include/special_layout.md#struct-spaceship1part): View of a model part giving the second vertex stream of the first spaceship.
+- [special_layout struct HologramChr](../include/special_layout.md#struct-hologramchr): Character record viewed for its state and prop, used for proximity tests by scenery.
+- [special_layout struct LiftData](../include/special_layout.md#struct-liftdata): State of the lift prop inside its data block.
+- [special_layout struct PlanetSpawnData](../include/special_layout.md#struct-planetspawndata): Colour gradient and vertical scale of the planet spawn effect inside its data block.
+- [special_layout struct WaterParameters](../include/special_layout.md#struct-waterparameters): One wave parameter for each of the three water props.
+- [special_layout struct WaterTextureInfo](../include/special_layout.md#struct-watertextureinfo): One frame of the animated water texture.
+- [special_layout struct SwingVector](../include/special_layout.md#struct-swingvector): A three float vector used for swing axes and rotation angles of impact handling.
 
 ## include/specialfx_layout.h
 
 Page: [specialfx_layout](../include/specialfx_layout.md)
 
-- [specialfx_layout struct SpecialFxProp](../include/specialfx_layout.md#struct-specialfxprop): No docblock yet.
-- [specialfx_layout struct SpecialFxTexture](../include/specialfx_layout.md#struct-specialfxtexture): No docblock yet.
-- [specialfx_layout struct FxManual](../include/specialfx_layout.md#struct-fxmanual): No docblock yet.
-- [specialfx_layout struct SpecialFxGroup](../include/specialfx_layout.md#struct-specialfxgroup): No docblock yet.
-- [specialfx_layout struct SpawnFxGroup](../include/specialfx_layout.md#struct-spawnfxgroup): No docblock yet.
-- [specialfx_layout struct SpecialFxVector](../include/specialfx_layout.md#struct-specialfxvector): No docblock yet.
-- [specialfx_layout struct FxTag](../include/specialfx_layout.md#struct-fxtag): No docblock yet.
-- [specialfx_layout struct FxTexture](../include/specialfx_layout.md#struct-fxtexture): No docblock yet.
-- [specialfx_layout struct FxBuffer](../include/specialfx_layout.md#struct-fxbuffer): No docblock yet.
-- [specialfx_layout struct SpecialFxPlayer](../include/specialfx_layout.md#struct-specialfxplayer): No docblock yet.
-- [specialfx_layout struct SpawnChr](../include/specialfx_layout.md#struct-spawnchr): No docblock yet.
-- [specialfx_layout struct SpecialfxGameParms](../include/specialfx_layout.md#struct-specialfxgameparms): No docblock yet.
+- [specialfx_layout struct SpecialFxProp](../include/specialfx_layout.md#struct-specialfxprop): View of a prop created or faded by the spawn and special effects.
+- [specialfx_layout struct SpecialFxTexture](../include/specialfx_layout.md#struct-specialfxtexture): View of a preloaded texture entry giving the texture number of an effect texture.
+- [specialfx_layout struct FxManual](../include/specialfx_layout.md#struct-fxmanual): View of a manual particle system: its particle count, transform and per-particle arrays.
+- [specialfx_layout struct SpecialFxGroup](../include/specialfx_layout.md#struct-specialfxgroup): One running special effect: its kind, anchor points, age, random value and the props and particle systems it owns.
+- [specialfx_layout struct SpawnFxGroup](../include/specialfx_layout.md#struct-spawnfxgroup): One spawn or respawn transition: the prop being faded, its timer and colour. Hazard: The completion branch of spawnfxTick reads prop->child without testing prop for null.
+- [specialfx_layout struct SpecialFxVector](../include/specialfx_layout.md#struct-specialfxvector): A world position or direction passed to the spawn space tests.
+- [specialfx_layout struct FxTag](../include/specialfx_layout.md#struct-fxtag): DMA tag appended to the display list by the effect quad renderer.
+- [specialfx_layout struct FxTexture](../include/specialfx_layout.md#struct-fxtexture): One 40-byte texture entry of the current texture buffer, holding its selection packet.
+- [specialfx_layout struct FxBuffer](../include/specialfx_layout.md#struct-fxbuffer): View of the current texture buffer that reaches its texture entry table.
+- [specialfx_layout struct SpecialFxPlayer](../include/specialfx_layout.md#struct-specialfxplayer): View of the current player record giving the camera data used by effect drawing.
+- [specialfx_layout struct SpawnChr](../include/specialfx_layout.md#struct-spawnchr): View of a character record passed to specialfxNewSpawn.
+- [specialfx_layout struct SpecialfxGameParms](../include/specialfx_layout.md#struct-specialfxgameparms): View of the game parameters with the game type and option flags used by spawn effects.
 
 ## include/sprintf_layout.h
 
@@ -1467,15 +1467,15 @@ Page: [text_layout](../include/text_layout.md)
 
 Page: [include/textbox](../include/textbox.md)
 
-- [include/textbox struct StringEdit](../include/textbox.md#struct-stringedit): No docblock yet.
+- [include/textbox struct StringEdit](../include/textbox.md#struct-stringedit): State of one on-screen keyboard: placement, key cursor, the buffer being edited and the result.
 
 ## include/textbox_layout.h
 
 Page: [textbox_layout](../include/textbox_layout.md)
 
-- [textbox_layout struct TextboxFrontState](../include/textbox_layout.md#struct-textboxfrontstate): No docblock yet.
-- [textbox_layout struct EditFont](../include/textbox_layout.md#struct-editfont): No docblock yet.
-- [textbox_layout struct textboxWindow2](../include/textbox_layout.md#struct-textboxwindow2): No docblock yet.
+- [textbox_layout struct TextboxFrontState](../include/textbox_layout.md#struct-textboxfrontstate): View of the current front end state exposing its input flags to the on-screen keyboard.
+- [textbox_layout struct EditFont](../include/textbox_layout.md#struct-editfont): View of the current font giving its height for text layout.
+- [textbox_layout struct textboxWindow2](../include/textbox_layout.md#struct-textboxwindow2): View of the global window used to position the on-screen keyboard.
 
 ## include/thread.h
 
@@ -1517,7 +1517,7 @@ Page: [vfprintf_layout](../include/vfprintf_layout.md)
 
 Page: [vsprintf_layout](../include/vsprintf_layout.md)
 
-- [vsprintf_layout struct VsprintfFILE](../include/vsprintf_layout.md#struct-vsprintffile): No docblock yet.
+- [vsprintf_layout struct VsprintfFILE](../include/vsprintf_layout.md#struct-vsprintffile): Stack stream that makes vfprintf write into a caller's string. Hazard: No output bound is applied (space is 0x7fffffff), so the destination MUST be large enough.
 
 ## include/weather_layout.h
 
@@ -1550,6 +1550,6 @@ Page: [zbtest_layout](../include/zbtest_layout.md)
 
 Page: [zoombox_layout](../include/zoombox_layout.md)
 
-- [zoombox_layout struct Rect](../include/zoombox_layout.md#struct-rect): No docblock yet.
-- [zoombox_layout struct ZoomboxState](../include/zoombox_layout.md#struct-zoomboxstate): No docblock yet.
-- [zoombox_layout struct ZoomboxTexName](../include/zoombox_layout.md#struct-zoomboxtexname): No docblock yet.
+- [zoombox_layout struct Rect](../include/zoombox_layout.md#struct-rect): A screen rectangle given by its two corners.
+- [zoombox_layout struct ZoomboxState](../include/zoombox_layout.md#struct-zoomboxstate): One animated menu frame that grows from its centre to a target rectangle.
+- [zoombox_layout struct ZoomboxTexName](../include/zoombox_layout.md#struct-zoomboxtexname): View of a preloaded texture entry giving its texture number.

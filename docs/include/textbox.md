@@ -14,7 +14,15 @@ Source: `include/textbox.h`
 struct StringEdit
 ```
 
-No docblock yet.
+State of one on-screen keyboard: placement, key cursor, the buffer being edited and the result.
+
+Behavior:
+
+- Four instances in tbinfo, one per player, selected by stringeditSet. stringeditStart initialises one, stringeditTick edits it and stringeditDraw shows it. The caller owns buf.
+
+Invariants:
+
+- buf MUST have room for maxlen characters and a terminator.
 
 ## Functions
 
