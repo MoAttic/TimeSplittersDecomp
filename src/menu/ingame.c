@@ -470,19 +470,18 @@ void topmenuGfx(MenuPage *page) {
             if (--tab < 0) tab = 9;
         } while (((int)menu->tabMask >> tab) & 1);
         if (tab != menu->cur) {
-            int third = window.w / 3;
-            register int left asm("$3") = window.xc;
-            register int x asm("$2");
-            left -= third;
+            {
 #ifdef VERSION_US_1_1
-            x = left - 16;
-            guiDrawImage(20, x, y, colour);
-            guiDrawImage(21, window.xc + window.w / 3, y, colour);
+                int x = window.xc - window.w / 3 - 16;
+                guiDrawImage(20, x, y, colour);
+                x = window.xc + window.w / 3;
 #else
-            x = left - 28;
-            guiDrawImage(20, x, y, colour);
-            guiDrawImage(21, window.xc + window.w / 3 + 12, y, colour);
+                int x = window.xc - window.w / 3 - 28;
+                guiDrawImage(20, x, y, colour);
+                x = window.xc + window.w / 3 + 12;
 #endif
+                guiDrawImage(21, x, y, colour);
+            }
         }
     }
     textSelect(font);
@@ -721,7 +720,7 @@ void drawRankingsTable(int cur) {
     width = ilinkGetNumLocalPlayers() <= 2 ? 320 : 246;
     left = window.xc - ((u32)width >> 1);
     right = left + width + 8;
-    { register int gap asm("$2"); int top = window.y0; int offset = 10 >> window.ywide; gap = window.ywide ? offset + 20 : offset + 38; y = top + gap; __asm__("" : : "r"(y)); }
+    y = window.y0 + (window.ywide ? 20 : 38) + (10 >> window.ywide);
     for (i = 0, remaining = limit; remaining && i < count; i++) {
         chr = order[i]->chr;
         if ((cur == 1 || cur == 2) && order[i]->score == 0) continue;
@@ -914,9 +913,10 @@ void setupcontrols_pageGfx(MenuPage *page) {
     width = window.w - 2 * ((window.w >= 500 ? 128 : 24) >> window.xwide);
     height = 2 * ((fontflags & 1) ? curfont->h >> 1 : curfont->h);
     for (i = 0; i < controls_list[1]; i++, item++) {
-        int fg, bg, label;
 #ifdef VERSION_US_1_1
-        register int highlight asm("$5");
+        int fg, bg, label;
+#else
+        int fg, label;
 #endif
         int colour = item->title == page->curbox ? 0x5040 : 0x2840;
         dlFillRectangle(x, y, x + width - 1, y + height - 1, colour);
@@ -929,23 +929,21 @@ void setupcontrols_pageGfx(MenuPage *page) {
 #ifdef VERSION_US_1_1
         bg = menuitem_bgcol;
         fg = item->title == page->curbox ? 0x40787880 : menuitem_fgcol;
-        highlight = 0x5080;
-        if (item->title == page->curbox) bg = highlight;
+        colour = 0x5080;
+        if (item->title == page->curbox) bg = colour;
 #else
         fg = item->title == page->curbox ? 0x40787880 : menuitem_fgcol;
-        bg = item->title == page->curbox ? 0x5080 : menuitem_bgcol;
+        colour = item->title == page->curbox ? 0x5080 : menuitem_bgcol;
 #endif
         label = item->label;
 #ifndef VERSION_US_1_1
-        /* Leave the fifth argument register free until the label is resolved. */
         if (label < 1246) {
-            textOutline(x + 4, y + 1, languages[cur_language][label], fg, bg);
+            textOutline(x + 4, y + 1, languages[cur_language][label], fg, colour);
         } else {
-            __asm__("" : : : "$8");
-#endif
-            textOutline(x + 4, y + 1, (const char *)label, fg, bg);
-#ifndef VERSION_US_1_1
+            textOutline(x + 4, y + 1, (const char *)label, fg, colour);
         }
+#else
+        textOutline(x + 4, y + 1, (const char *)label, fg, bg);
 #endif
         if (item->flags & 4) {
             int *var = (int *)item->var;
