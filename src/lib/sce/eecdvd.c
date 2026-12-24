@@ -529,7 +529,7 @@ void cmd_sem_init(void)
 void cdvd_exit(void)
 {
 	unsigned int high;
-	int thread = *(volatile int *)&cb_thid;
+	int thread = cb_thid;
 
 	__asm__("lui %0,%%hi(cb_semid)" : "=r"(high));
 	if (thread) {
@@ -628,12 +628,6 @@ __asm__(".macro beq test,z,failed\n.purgem beq\nbne \\test,\\z,1f\n"
 	".macro ld link,slot\n.purgem ld\n2: ld \\link,\\slot\n"
 	".endm\n.endm\n.endm\n.endm\n.endm\n.endm");
 
-/* Enter the aligned delay loop with the sentinel already set. */
-__asm__(".macro blez value,label\n.purgem blez\nblez \\value,3f\n"
-	".macro jal call\n.purgem jal\njal \\call\n"
-	".macro li dst,count\n.purgem li\nli \\dst,\\count\n3: li $3,-1\n"
-	".macro li sentinel,end\n.purgem li\n.endm\n.endm\n.endm\n.endm");
-
 /**
  * Registers for the power off notice of the IOP.
  *
@@ -662,7 +656,8 @@ int PowerOffCB(void)
 				if (CD_debug > 0)
 					printf(powerError);
 				delay = 0x100000;
-				RPC_BIND_DELAY(delay);
+				while (delay--)
+					;
 				continue;
 			}
 			if (*(int *)(client + 36))
@@ -712,7 +707,7 @@ __asm__(".macro save_search\n.macro sd reg,slot\n.purgem sd\n"
  */
 int sceCdSearchFile(struct cd_file *out, const char *name)
 {
-	register int delay __asm__("$2");
+	int delay;
 	int result;
 	int i;
 	char *chars;
@@ -862,7 +857,7 @@ finish:
  */
 int ncmd_prechk(int command)
 {
-	register int delay __asm__("$2");
+	int delay;
 	int poll;
 	unsigned int high;
 	unsigned int temp;
@@ -1476,7 +1471,7 @@ int sceCdSyncS(int mode)
  */
 int scmd_prechk(int command)
 {
-	register int delay __asm__("$2");
+	int delay;
 	int poll;
 	unsigned int high;
 	unsigned int temp;
@@ -1652,7 +1647,8 @@ bind_client:
 		}
 	retry:
 		delay = 0x100000;
-		RPC_BIND_DELAY(delay);
+		while (delay--)
+			;
 		goto bind_client;
 	}
 response_ready:
@@ -1703,7 +1699,7 @@ response_ready:
  */
 int sceCdDiskReady(int requested)
 {
-	register int delay __asm__("$2");
+	int delay;
 	char *client;
 	int id;
 	unsigned int modePage;
@@ -2197,7 +2193,7 @@ int sceCdStream(unsigned int start, unsigned int size, void *buf, int cmd, struc
 
 	if (!ncmd_prechk(15))
 		return 0;
-	if (*(volatile int *)&CD_debug > 0)
+	if (CD_debug > 0)
 		printf(streamStart);
 	_rs_data.sector = start;
 	_rs_data.size = size;
