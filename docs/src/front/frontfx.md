@@ -144,11 +144,11 @@ Note: The parameter names do not match their channels.
 void frontfxPageIn(void);
 ```
 
-Keeps a page open hook that has nothing to do on US 2.0.
+Serves as the page open hook of the backdrop, which only US 1.1 makes use of.
 
 Behavior:
 
-- Does nothing and has no side effects.
+- On US 1.1 it sets `frontbgtranslatex3` to -0.5. In the other versions it does nothing.
 
 ### frontfxPageOut
 
@@ -156,11 +156,11 @@ Behavior:
 void frontfxPageOut(void);
 ```
 
-Keeps a page close hook that has nothing to do on US 2.0.
+Serves as the page close hook of the backdrop, which only US 1.1 makes use of.
 
 Behavior:
 
-- Does nothing and has no side effects.
+- On US 1.1 it sets `frontbgtranslatex3` to -0.5. In the other versions it does nothing.
 
 ### frontfxBgTick
 
@@ -172,7 +172,7 @@ Moves the background on by one frame.
 
 Behavior:
 
-- Scrolls both wavy layers downward with wrapping and advances `frontbgtime` by a sixtieth of a second. It also sets the first layer's horizontal offset to 0.2 and lowers `frontbgtranslatex3` to no less than -1.
+- Scrolls both wavy layers downward with wrapping, advances `frontbgtime` by one frame time, sets the first layer's horizontal offset to 0.2 and updates the third offsets, which fall to -1 except on US 1.1, where they keep rising. On US 1.1, button bit 0x8 of pad 0 also calls `frontfxPageIn`.
 
 ### drawWaveQuad
 

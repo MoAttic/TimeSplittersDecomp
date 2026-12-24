@@ -59,12 +59,12 @@ void loadingPreload(void)
 
 
 /**
- * Settles the display language and then hands the boot screen over to the front end.
+ * Holds the boot screen until the language is settled, then hands over to the front end.
  *
- * @behavior On the first frame it maps the console language to `cur_language` for English, French,
- *     Italian, German and Spanish. Any other console language opens a manual menu, where up and
- *     down move `curitem` and a face button or Start picks the entry. After the language is set,
- *     the tenth frame calls `gameDeferedReset` for level 102.
+ * @behavior On PAL the first frame maps an English, French, Italian, German or Spanish console
+ *     language to `cur_language`. Any other opens a manual menu, moved with up and down and
+ *     confirmed by a face button or Start. NTSC skips this. After ten counted frames it calls
+ *     `gameDeferedReset` for level 102.
  */
 void loadingTick(void)
 {
@@ -135,10 +135,12 @@ void loadingTick(void)
 }
 #else
 /**
- * Holds the boot screen briefly and then hands it over to the front end.
+ * Holds the boot screen until the language is settled, then hands over to the front end.
  *
- * @behavior Counts frames and on the tenth one calls `gameDeferedReset` with cleared parameters
- *     and level 102.
+ * @behavior On PAL the first frame maps an English, French, Italian, German or Spanish console
+ *     language to `cur_language`. Any other opens a manual menu, moved with up and down and
+ *     confirmed by a face button or Start. NTSC skips this. After ten counted frames it calls
+ *     `gameDeferedReset` for level 102.
  */
 void loadingTick(void)
 {

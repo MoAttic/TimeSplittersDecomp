@@ -401,18 +401,18 @@ void frontfxRenderLayer(int layer, float sx, float sy, float a, float b, float g
 #ifdef VERSION_US_2_0
 
 /**
- * Keeps a page open hook that has nothing to do on US 2.0.
+ * Serves as the page open hook of the backdrop, which only US 1.1 makes use of.
  *
- * @behavior Does nothing and has no side effects.
+ * @behavior On US 1.1 it sets `frontbgtranslatex3` to -0.5. In the other versions it does nothing.
  */
 void frontfxPageIn(void)
 {
 }
 
 /**
- * Keeps a page close hook that has nothing to do on US 2.0.
+ * Serves as the page close hook of the backdrop, which only US 1.1 makes use of.
  *
- * @behavior Does nothing and has no side effects.
+ * @behavior On US 1.1 it sets `frontbgtranslatex3` to -0.5. In the other versions it does nothing.
  */
 void frontfxPageOut(void)
 {
@@ -421,9 +421,10 @@ void frontfxPageOut(void)
 /**
  * Moves the background on by one frame.
  *
- * @behavior Scrolls both wavy layers downward with wrapping and advances `frontbgtime` by a
- *     sixtieth of a second. It also sets the first layer's horizontal offset to 0.2 and lowers
- *     `frontbgtranslatex3` to no less than -1.
+ * @behavior Scrolls both wavy layers downward with wrapping, advances `frontbgtime` by one frame
+ *     time, sets the first layer's horizontal offset to 0.2 and updates the third offsets, which
+ *     fall to -1 except on US 1.1, where they keep rising. On US 1.1, button bit 0x8 of pad 0 also
+ *     calls `frontfxPageIn`.
  */
 void frontfxBgTick(void)
 {
@@ -445,9 +446,9 @@ void frontfxBgTick(void)
 #else
 #ifdef VERSION_US_1_1
 /**
- * Restarts a background offset when a page opens.
+ * Serves as the page open hook of the backdrop, which only US 1.1 makes use of.
  *
- * @behavior Sets `frontbgtranslatex3` to -0.5.
+ * @behavior On US 1.1 it sets `frontbgtranslatex3` to -0.5. In the other versions it does nothing.
  */
 void frontfxPageIn(void)
 {
@@ -455,9 +456,9 @@ void frontfxPageIn(void)
 }
 
 /**
- * Restarts a background offset when a page closes.
+ * Serves as the page close hook of the backdrop, which only US 1.1 makes use of.
  *
- * @behavior Sets `frontbgtranslatex3` to -0.5.
+ * @behavior On US 1.1 it sets `frontbgtranslatex3` to -0.5. In the other versions it does nothing.
  */
 void frontfxPageOut(void)
 {
@@ -465,18 +466,18 @@ void frontfxPageOut(void)
 }
 #else
 /**
- * Keeps a page open hook that has nothing to do on PAL.
+ * Serves as the page open hook of the backdrop, which only US 1.1 makes use of.
  *
- * @behavior Does nothing and has no side effects.
+ * @behavior On US 1.1 it sets `frontbgtranslatex3` to -0.5. In the other versions it does nothing.
  */
 void frontfxPageIn(void)
 {
 }
 
 /**
- * Keeps a page close hook that has nothing to do on PAL.
+ * Serves as the page close hook of the backdrop, which only US 1.1 makes use of.
  *
- * @behavior Does nothing and has no side effects.
+ * @behavior On US 1.1 it sets `frontbgtranslatex3` to -0.5. In the other versions it does nothing.
  */
 void frontfxPageOut(void)
 {
@@ -490,8 +491,9 @@ int joyNewBut(int port);
  * Moves the background on by one frame.
  *
  * @behavior Scrolls both wavy layers downward with wrapping, advances `frontbgtime` by one frame
- *     time, sets the first layer's horizontal offset to 0.2 and updates the third offsets. On US
- *     1.1, button bit 0x8 of pad 0 also calls `frontfxPageIn`.
+ *     time, sets the first layer's horizontal offset to 0.2 and updates the third offsets, which
+ *     fall to -1 except on US 1.1, where they keep rising. On US 1.1, button bit 0x8 of pad 0 also
+ *     calls `frontfxPageIn`.
  */
 void frontfxBgTick(void)
 {
