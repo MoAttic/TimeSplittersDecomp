@@ -178,22 +178,17 @@ void guiDrawImage(int img, u32 col, float x, float y);
 void splitpageDraw(PageInfo *page, PageDef40 *def);
 __asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(
-	"\t.pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 0\n"
-"s_cheats_on:\n"
-	"\t.asciz \"CHEATS ON\"\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-	".include \"asm/data/front/front_mpg.c.0/rodata.0010_0020.s\"\n"
-	"\t.pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 0\n"
-"s_cheats_menu:\n"
-	"\t.asciz \"^1 Cheats Menu\"\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-	".include \"asm/data/front/front_mpg.c.0/rodata.0030_0160.s\"\n"
-);
+char s_cheats_on[16] __attribute__((section(".rodata"))) = "CHEATS ON";
+char s_kills_losses[16] __attribute__((section(".rodata"))) = "Kills - Losses";
+char s_cheats_menu[16] __attribute__((section(".rodata"))) = "^1 Cheats Menu";
+char playerDialogTitleFormat[16] __attribute__((section(".rodata"))) = " (Player %d)";
+char playerSignOnFormat[16] __attribute__((section(".rodata"))) = "~PLAYER %d\n`";
+char signonLoadTitle[16] __attribute__((section(".rodata"))) = "Load Sign Ons";
+char signonPath[48] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-OPT/BASLUS-20090-TS1-OPT";
+char badLoadFormat[72] __attribute__((section(".rodata"))) = "TimeSplitters Sign Ons on\nMEMORY CARD (PS2) in\n%s\nmay be corrupted.";
+char badLoadPrompt[24] __attribute__((section(".rodata"))) = "^2 Retry   ^3 Cancel";
+char emptyFormat[56] __attribute__((section(".rodata"))) = "No TimeSplitters Sign Ons on\nMEMORY CARD (PS2) in\n%s.";
+char duplicateFormat[56] __attribute__((section(".rodata"))) = "TimeSplitters Sign Ons in\n%s have\nalready been loaded.";
 #else
 char playerDialogTitleFormat[16] __attribute__((section(".rodata"))) = " (%s %d)";
 char playerSignOnFormat[16] __attribute__((section(".rodata"))) = "~%s %d\n`";
@@ -1154,7 +1149,13 @@ int signonLoadTick(int player) {
     return done;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.01b0_0350.s\"");
+char updateTitle[16] __attribute__((section(".rodata"))) = "Save Sign On";
+char skipOption[16] __attribute__((section(".rodata"))) = "DON'T SAVE";
+char replacePrompt[16] __attribute__((section(".rodata"))) = "^1 YES   ^3 NO";
+char signonFullFormat[96] __attribute__((section(".rodata"))) = "Can not save Sign On.\nAll 16 Sign On slots are used\non %s.\n(Delete a Sign On and try again)\n";
+char nameFormat[64] __attribute__((section(".rodata"))) = "A Sign On named\n~%s\nalready exists on MEMORY CARD (PS2)\nin %s\n";
+char changedFormat[104] __attribute__((section(".rodata"))) = "MEMORY CARD (PS2) in\n%s has been changed.\nPlease insert MEMORY CARD (PS2) containing\n~%s\ninto %s";
+char removedFormat[104] __attribute__((section(".rodata"))) = "MEMORY CARD (PS2) in\n%s has been removed.\nPlease insert MEMORY CARD (PS2) containing\n~%s\ninto %s";
 #else
 char signonFullFormat[24] __attribute__((section(".rodata"))) = "%s\n%s\n%s %s.\n%s\n";
 char nameFormat[24] __attribute__((section(".rodata"))) = "%s\n~%s\n%s\n%s %s\n";
@@ -1438,7 +1439,10 @@ finish:
     return done;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0410_04b0.s\"");
+char deleteLoad[16] __attribute__((section(".rodata"))) = "Checking";
+char deleteMismatch[64] __attribute__((section(".rodata"))) = "MEMORY CARD (PS2)\nin %s\nhas been changed.\nDelete failed.";
+char deleteSave[16] __attribute__((section(".rodata"))) = "Deleting";
+char deleteUnavailable[64] __attribute__((section(".rodata"))) = "MEMORY CARD (PS2) in\n%s has been removed.\nDelete failed.";
 #else
 #undef updateTitle
 #undef skipOption
@@ -1562,7 +1566,23 @@ mismatch:
     return done;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.04f0_0640.s\"");
+char s_current_weapon_set[24] __attribute__((section(".rodata"))) = "Current Weapon Set";
+const WeaponSetUnlock weaponSetUnlock = {{6, 11, 2, 0}};
+const WeaponColours weaponColours = {{0x00640080, 0x32640080, 0x64640080, 0x64320080, 0x64000080}};
+char presetLabel[16] __attribute__((section(".rodata"))) = "Preset Weapons";
+char customLabel[24] __attribute__((section(".rodata"))) = "Selected Weapons";
+char listLabel[24] __attribute__((section(".rodata"))) = "Available Weapons";
+char weaponsTitle[16] __attribute__((section(".rodata"))) = "Setup Weapons";
+char weaponsEdit[16] __attribute__((section(".rodata"))) = "^2 Edit Weapons";
+char weaponsBack[32] __attribute__((section(".rodata"))) = "^2 Add Weapon  ^4 Remove Weapon";
+char s_current_bot_set[16] __attribute__((section(".rodata"))) = "Current Bot Set";
+char botsPreset[16] __attribute__((section(".rodata"))) = "Preset Bots";
+char botsCustom[16] __attribute__((section(".rodata"))) = "Selected Bots";
+char botsList[16] __attribute__((section(".rodata"))) = "Available Bots";
+char botsLeft[16] __attribute__((section(".rodata"))) = "DEFENDERS Team";
+char botsRight[16] __attribute__((section(".rodata"))) = "ATTACKERS Team";
+char botsModeWarn[24] __attribute__((section(".rodata"))) = "Not an ESCORT team";
+char botsWarn[24] __attribute__((section(".rodata"))) = "Team not set in map";
 #else
 #undef deleteLoad
 #undef deleteSave
@@ -2055,7 +2075,27 @@ void chrsetsPageDraw(PageInfo *page) {
 #undef shortName
 #undef longName
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0654_0990.s\"");
+char chrSetText126[16] __attribute__((section(".rodata"))) = "Setup Bots";
+char chrSetText420[16] __attribute__((section(".rodata"))) = "^2 Edit Bots";
+char chrSetText169[16] __attribute__((section(".rodata"))) = "^2 Select Bot";
+char chrSetText170[24] __attribute__((section(".rodata"))) = "^2 Ok   ^3 Cancel";
+char chrSetText171[40] __attribute__((section(".rodata"))) = "^2 Move   ^1 Copy to all   ^4 Clear";
+char chrSetText172[32] __attribute__((section(".rodata"))) = "^2 Change   ^1 Copy to all";
+char chrSetText173[40] __attribute__((section(".rodata"))) = "^2 Change   ^1 Copy to all   ^4 Clear";
+u8 needOpponents[96] __attribute__((section(".rodata"))) = "There are no bots in the Attackers team.\nPlace at least one bot in the BLUE team.\n`^2 OK";
+u8 needTeamMates[112] __attribute__((section(".rodata"))) = "There are no bots in the Defenders team.\nPlace at least one bot in the RED team\nto be the Escortee.\n`^2 OK";
+u8 needPlayers[88] __attribute__((section(".rodata"))) = "There are no bots activated.\nYou need at least 2 players for a team game.\n`^2 OK";
+u8 needStarts[176] __attribute__((section(".rodata"))) = "The MapMaker Map should have Team Starts\nfor at least two different teams. Turn the\n'Use team starts' option off or add Team\nStarts for other teams with the MapMaker.\n`^2 OK";
+char defendersLabel[16] __attribute__((section(".rodata"))) = "DEFENDERS";
+char attackersLabel[16] __attribute__((section(".rodata"))) = "ATTACKERS";
+char s_screen_adjust[16] __attribute__((section(".rodata"))) = "Screen Adjust";
+char s_sound_volume[16] __attribute__((section(".rodata"))) = "Sound volume";
+char s_music_volume[16] __attribute__((section(".rodata"))) = "Music volume";
+char s_audiovideo[24] __attribute__((section(".rodata"))) = "Audio / Video Options";
+char s_awaiting_other_players[24] __attribute__((section(".rodata"))) = "Awaiting other players";
+char s_2_start_game[16] __attribute__((section(".rodata"))) = "^2 Start Game";
+char s_2_ok_3_back[16] __attribute__((section(".rodata"))) = "^2 Ok   ^3 Back";
+char s_blank[8] __attribute__((section(".rodata"))) = "";
 #else
 #undef botsPreset
 #undef botsCustom
@@ -2857,7 +2897,7 @@ void tlhAdjustChrPosition(CharProp *p) {
     }
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0aa0_0ab0.s\"");
+char handicapTitle[16] __attribute__((section(".rodata"))) = "Select Handicap";
 #endif
 void obFreeTextures(int id);
 void propDelete(CharProp *p);
@@ -3782,15 +3822,19 @@ void gameoptionsMake(void) {
     }
 }
 #ifdef VERSION_US_1_1
-__asm__(
-	".include \"asm/data/front/front_mpg.c.0/rodata.0ae8_0bc0.s\"\n"
-	"\t.pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 0\n"
-"s_select:\n"
-	"\t.asciz \"^2 Select\"\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-);
+char s_weapon_set[16] __attribute__((section(".rodata"))) = "Weapon Set";
+char s_handicaps[16] __attribute__((section(".rodata"))) = "Handicaps";
+char s_display_radar[16] __attribute__((section(".rodata"))) = "Display Radar";
+char s_always_start_with_gun[24] __attribute__((section(".rodata"))) = "Always start with gun";
+char s_friendly_fire_damage[24] __attribute__((section(".rodata"))) = "Friendly fire damage";
+char s_use_team_starts[16] __attribute__((section(".rodata"))) = "Use team starts";
+char s_teamplay[16] __attribute__((section(".rodata"))) = "Teamplay";
+char s_bag_carrier_can_shoot[24] __attribute__((section(".rodata"))) = "Bag carrier can shoot";
+char s_time_limit[16] __attribute__((section(".rodata"))) = "Time limit";
+char s_score_limit[16] __attribute__((section(".rodata"))) = "Score limit";
+char s_one_shot_kill[16] __attribute__((section(".rodata"))) = "One shot kill";
+char s_score_method[16] __attribute__((section(".rodata"))) = "Score method";
+char s_select[16] __attribute__((section(".rodata"))) = "^2 Select";
 #endif
 /**
  * Brings the remembered options of a mode into the menu settings.
@@ -3978,7 +4022,20 @@ start:
 }
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0be8_0d70.s\"");
+char arcadeCheats[16] __attribute__((section(".rodata"))) = "ARCADE > Cheats";
+char storyCheats[16] __attribute__((section(".rodata"))) = "STORY > Cheats";
+char s_no_timesplitters_maps[24] __attribute__((section(".rodata"))) = "No TimeSplitters Maps.";
+char s_3_exit_4_change_memory_card[40] __attribute__((section(".rodata"))) = "^3 Exit   ^4 Change MEMORY CARD (PS2)";
+char mapLoadTitle[24] __attribute__((section(".rodata"))) = "Load MapMaker Map";
+char mapPath[48] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-MAP/BASLUS-20090-TS1-MAP";
+char sampleMaps[16] __attribute__((section(".rodata"))) = "SAMPLE MAPS";
+char badDirectory[32] __attribute__((section(".rodata"))) = "Directory is corrupt.\n`^2 OK";
+char noCard[40] __attribute__((section(".rodata"))) = "There is no MEMORY CARD (PS2)\n`^2 OK";
+char mapSlotFmt[16] __attribute__((section(".rodata"))) = "Maps on %s";
+char badMapVersion[48] __attribute__((section(".rodata"))) = "DEV.MSG : Map file version outdated\n`^2 OK";
+char badMapData[40] __attribute__((section(".rodata"))) = "Data is corrupt. Load failed.\n`^2 OK";
+char mapLoadFailed[24] __attribute__((section(".rodata"))) = "Load failed.\n`^2 OK";
+char s_blank_2[8] __attribute__((section(".rodata"))) = "";
 #else
 #ifdef VERSION_EU
 char mapPath[48] __attribute__((section(".rodata"))) = "/BESLES-50078-TS1-MAP/BESLES-50078-TS1-MAP";
@@ -4403,24 +4460,57 @@ reload:
 #undef MAP_TEXT
 
 #ifdef VERSION_US_1_1
-__asm__(
-	".include \"asm/data/front/front_mpg.c.0/rodata.0db4_0dd8.s\"\n"
-	"\t.pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 0\n"
-"s_select_level:\n"
-	"\t.asciz \"Select Level\"\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-	".include \"asm/data/front/front_mpg.c.0/rodata.0de8_0e30.s\"\n"
-	"\t.pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 0\n"
-"s_select_challenge:\n"
-	"\t.asciz \"Select Challenge\"\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-	".include \"asm/data/front/front_mpg.c.0/rodata.0e48_1150.s\"\n"
-	".include \"asm/data/front/front_mpg.c.0/rodata.p1.s\"\n"
-);
+char s_tile_set[16] __attribute__((section(".rodata"))) = "Tile Set";
+char mapMakerName[16] __attribute__((section(".rodata"))) = "MapMaker";
+char s_select_level[16] __attribute__((section(".rodata"))) = "Select Level";
+char s_load_map[16] __attribute__((section(".rodata"))) = "Load Map...";
+char s_edit_create_new_map[24] __attribute__((section(".rodata"))) = "Edit/Create New Map...";
+char s_2_start[16] __attribute__((section(".rodata"))) = "^2 Start";
+const WeaponSetUnlock storyDiffUnlock = {{2, -666, 2, 0}};
+char s_select_challenge[24] __attribute__((section(".rodata"))) = "Select Challenge";
+char s_game_type[16] __attribute__((section(".rodata"))) = "Game type";
+char favouriteLabel[24] __attribute__((section(".rodata"))) = "Favorite character:";
+char timeLabel[16] __attribute__((section(".rodata"))) = "Played for:";
+char daysFmt[16] __attribute__((section(".rodata"))) = " %d days";
+char hoursFmt[16] __attribute__((section(".rodata"))) = " %d hours";
+char minutesFmt[16] __attribute__((section(".rodata"))) = " %d mins";
+char secondsFmt[16] __attribute__((section(".rodata"))) = " %d secs";
+char gamesLabel[16] __attribute__((section(".rodata"))) = "Total games:";
+char killsLabel[16] __attribute__((section(".rodata"))) = "Total kills:";
+char lossesLabel[16] __attribute__((section(".rodata"))) = "Total losses:";
+char survivalLabel[32] __attribute__((section(".rodata"))) = "Most kills without dying:";
+char rapidKillsLabel[32] __attribute__((section(".rodata"))) = "Most kills within 3 seconds:";
+char streakLabel[24] __attribute__((section(".rodata"))) = "Longest killing spree:";
+char winsLabel[16] __attribute__((section(".rodata"))) = "Success rate:";
+char noData[16] __attribute__((section(".rodata"))) = "Not available";
+char notApplicable[16] __attribute__((section(".rodata"))) = "Not applicable";
+char splittersLabel[32] __attribute__((section(".rodata"))) = "TimeSplitters dispatched:";
+char levelLabel[16] __attribute__((section(".rodata"))) = "Favorite level:";
+char gunLabel[24] __attribute__((section(".rodata"))) = "Favorite weapon:";
+char shotsLabel[24] __attribute__((section(".rodata"))) = "Total bullets fired:";
+char accuracyLabel[16] __attribute__((section(".rodata"))) = "Accuracy:";
+char headshotsLabel[16] __attribute__((section(".rodata"))) = "Head shots:";
+char shotOffLabel[16] __attribute__((section(".rodata"))) = "Heads shot off:";
+char punchedOffLabel[24] __attribute__((section(".rodata"))) = "Heads punched off:";
+char glassLabel[24] __attribute__((section(".rodata"))) = "Glass panes broken:";
+char distanceLabel[24] __attribute__((section(".rodata"))) = "Distance travelled:";
+char milesFmt[16] __attribute__((section(".rodata"))) = "%.2f miles";
+char speedLabel[16] __attribute__((section(".rodata"))) = "Average speed:";
+char speedFmt[16] __attribute__((section(".rodata"))) = "%.1f mph";
+char awardsLabel[16] __attribute__((section(".rodata"))) = "Awards earned:";
+char statisticsTitle[16] __attribute__((section(".rodata"))) = "Statistics";
+char statsType3[16] __attribute__((section(".rodata"))) = "Challenge";
+char s_view_statistics[16] __attribute__((section(".rodata"))) = "View Statistics";
+char s_challenge[16] __attribute__((section(".rodata"))) = "CHALLENGE";
+char s_select_game_type[24] __attribute__((section(".rodata"))) = "Select Game Type";
+char s_view_credits[16] __attribute__((section(".rodata"))) = "View Credits";
+char s_new_player[16] __attribute__((section(".rodata"))) = "New Player...";
+char s_load_sign_ons[24] __attribute__((section(".rodata"))) = "Load Sign Ons...";
+char signonPlayerFormat[16] __attribute__((section(".rodata"))) = "Player %d";
+char signonPlayerHint[24] __attribute__((section(".rodata"))) = "^4 Delete Sign On";
+char s_blank_3[8] __attribute__((section(".rodata"))) = "";
+/* Five bytes of the second read only section. No code of this unit reads them. */
+char frontRodataTail[5] __attribute__((section(".rodata.p1"))) = "d BLK";
 #else
 const WeaponSetUnlock storyDiffUnlock = {{2, -666, 2, 0}};
 #endif
@@ -6068,7 +6158,19 @@ play:
 }
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.1164_13b8.s\"");
+char fullFormat[88] __attribute__((section(".rodata"))) = "Maximum of 16 unsaved Sign Ons reached.\nSign On\n~%s\ncan not be created.\n`^2^3 OK";
+char duplicateNameFormat[48] __attribute__((section(".rodata"))) = "Sign On name\n~%s\nis already used.\n`^2^3 OK";
+char deleteSlotFormat[88] __attribute__((section(".rodata"))) = "Are you sure you want to delete\n~%s\nfrom MEMORY CARD (PS2) in\n%s ?\n`^2 YES   ^3 NO";
+char deleteLocalFormat[72] __attribute__((section(".rodata"))) = "Are you sure you want to delete\n~%s\nfrom memory ?\n`^2 YES   ^3 NO";
+char statsTitle[24] __attribute__((section(".rodata"))) = "Saving Game Status";
+char statsPrompt[48] __attribute__((section(".rodata"))) = "Update saved game data ?\n`^2 YES   ^3 NO";
+char unlockMessages[32] __attribute__((section(".rodata"))) = "Challenge Mode available!";
+char s_the_brick_is_now_available[32] __attribute__((section(".rodata"))) = "The Brick is now available!";
+char s_new_cheat_available[24] __attribute__((section(".rodata"))) = "New Cheat available!";
+char s_new_arcade_level_available[32] __attribute__((section(".rodata"))) = "New Arcade level available!";
+char s_new_arcade_bot_set_available[32] __attribute__((section(".rodata"))) = "New Arcade Bot Set available!";
+char s_new_arcade_bot_available[32] __attribute__((section(".rodata"))) = "New Arcade Bot available!";
+char s_new_playable_character_avail[40] __attribute__((section(".rodata"))) = "New Playable Character available!";
 #else
 char fullFormat[16] __attribute__((section(".rodata"))) = "%s\n%s\n~%s\n%s\n%s";
 char duplicateNameFormat[16] __attribute__((section(".rodata"))) = "%s\n~%s\n%s\n%s";
@@ -6870,7 +6972,8 @@ void goodieMessageGfx(int frame, u32 color) {
 }
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.13d8_13f0.s\"");
+char customSetFormat[16] __attribute__((section(".rodata"))) = "Custom %d";
+char s_blank_4[8] __attribute__((section(".rodata"))) = "";
 #endif
 
 /**
