@@ -187,40 +187,35 @@ int mmCellBits(int x, int z) {
  * @return the object under the cursor, or null
  */
 MmObj *mmObjectUnderCursor(void) {
-    register MmObj *held __asm__("$12");
+    MmObj *held;
     int x = m_x + floatMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx);
     int y = m_y + floatMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy);
     unsigned type = 1;
     MmObj *o;
     held = usedobj;
     if (held) type = held->kind;
-    for (;;) {
-        for (o = mapobjects; o; o = o->next) {
-            MmTileDef *def = 0;
-            int x0, y0, x1, y1;
-            if (o->kind != type) continue;
-            x1 = x0 = o->x;
-            y1 = y0 = o->z;
-            if (type == 1) {
-                def = o->defs[o->dir];
-                if ((u32)(editlevel - o->level) >= (u32)def->numlevels) continue;
-                x1 += def->w << 21;
-                y1 += def->h << 21;
-            }
-            if (x >= x0 && x < x1 && y >= y0 && y < y1) {
-                if (type != 1 || def->cells[0][((y - y0) >> 21) * def->w + ((x - x0) >> 21)])
-                    break;
-            }
+again:
+    for (o = mapobjects; o; o = o->next) {
+        MmTileDef *def = 0;
+        int x0, y0, x1, y1;
+        if (o->kind != type) continue;
+        x1 = x0 = o->x;
+        y1 = y0 = o->z;
+        if (type == 1) {
+            def = o->defs[o->dir];
+            if ((u32)(editlevel - o->level) >= (u32)def->numlevels) continue;
+            x1 += def->w << 21;
+            y1 += def->h << 21;
         }
-        if (o || held) goto done;
-        __asm__("" : "+r"(type));
-        if (type < 2) {
-            type++;
-            continue;
+        if (x >= x0 && x < x1 && y >= y0 && y < y1) {
+            if (type != 1 || def->cells[0][((y - y0) >> 21) * def->w + ((x - x0) >> 21)])
+                break;
         }
-        break;
     }
-done:
+    if (!o && !held && type < 2) {
+        type++;
+        goto again;
+    }
     return o;
 }
 /**
@@ -1369,19 +1364,16 @@ int mmSaveMapFile(void *buf, int flag) {
  * @bug A tile rejected by the map limits is never returned to the pool.
  */
 int mmLoadMapFile(void *buf, int flag) {
-    register MapChunk *head __asm__("$21") = buf;
     u8 *p;
     MapChunk *chunk;
     int count = -1;
     int i, j;
     MmObj *o;
-    __asm__("" : : "r"(head));
     mmClearMap();
-    __asm__ volatile("" : "+r"(head) : "r"(buf));
-    if (head->tag != 0x1324626) return 0;
-    if (head->size != 114) return 0;
-    p = (u8 *)(head + 1);
-    __asm__ volatile("" : "+r"(p));
+    p = buf;
+    if (((MapChunk *)p)->tag != 0x1324626) return 0;
+    if (((MapChunk *)p)->size != 114) return 0;
+    p += sizeof(MapChunk);
     for (;;) {
         chunk = (MapChunk *)p;
         p += 8;
