@@ -357,7 +357,7 @@ void menuitemGfx(MenuMenuItem *it) {
  */
 void menuGfx(void) {
 	if (currentplayer->crosshair) {
-		register int scaledHeight asm("$2");
+		int scaledHeight;
 		int x = window.x;
 		int y = window.yoff;
 		register int w asm("$3") = window.xoff;
@@ -378,14 +378,14 @@ void menuGfx(void) {
 		register int left asm("$22") = 1000;
 		int top = 1000;
 		register int right asm("$23") = 0;
-		register int bottom asm("$20") = 0;
+		int bottom = 0;
 		int i;
-		register int y asm("$16");
-		register int x1 asm("$2");
+		int y;
+		int x1;
 		register int x2 asm("$3");
-		register int y1 asm("$17");
-		register int y2 asm("$19");
-		register int fillLeft asm("$18");
+		int y1;
+		int y2;
+		int fillLeft;
 		register int fillRight asm("$20");
 		register int borderLeft asm("$22");
 		register int borderRight asm("$23");

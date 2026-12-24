@@ -499,10 +499,10 @@ void drawRankingsTable(int cur) {
             int team = chrinfo[i].team;
             if (!seen[team]) {
                 int points;
-                register int offset asm("$5");
+                int offset;
                 RankChr *players;
                 register RankEntry *row asm("$4");
-                register RankChr **slot asm("$3");
+                RankChr **slot;
                 seen[team] = 1;
                 points = teamGetScore(team);
                 offset = count * sizeof(RankEntry);
@@ -518,16 +518,15 @@ void drawRankingsTable(int cur) {
     } else {
         i = 0;
         if (lvnumplayers + numactivechars > 0) for (;;) {
-            register int stride asm("$2") = sizeof(RankChr);
-            register int offset asm("$4");
-            register RankChr *player asm("$5");
-            register int mode asm("$2");
+            int stride = sizeof(RankChr);
+            int offset;
+            RankChr *player;
+            int mode;
             offset = i * stride;
             player = (RankChr *)(offset + (u8 *)chrinfo);
             mode = cur;
-            __asm__("" : "+r"(mode));
             if (mode != 1) {
-                register int side asm("$3") = cur;
+                int side = cur;
                 if (side == 2) count = me->scores[i];
                 else count = 0;
             } else {
@@ -779,7 +778,6 @@ void setupcontrols_pageGfx(MenuPage *page) {
 #ifndef VERSION_US_1_1
         /* Leave the fifth argument register free until the label is resolved. */
         if (label < 1246) {
-            __asm__("" : : : "$8");
             textOutline(x + 4, y + 1, languages[cur_language][label], fg, bg);
         } else {
             __asm__("" : : : "$8");
