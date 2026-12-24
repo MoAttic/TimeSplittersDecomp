@@ -423,8 +423,8 @@ player/player.c	0	player/player.c	.rodata	0x0039c478	0x0039c580	data
 chr/chr.c	0	chr/chr.c	.rodata	0x0039c580	0x0039cbf0	data
 gun/bullet.c	0	gun/bullet.c	.rodata	0x0039cbf0	0x0039cd40	data
 gun/gun.c	0	gun/gun.c	.rodata	0x0039cd40	0x0039d150	data
-gun/cartridge.c	0	gun/cartridge.c	.rodata	0x0039d150	0x0039d160	data
-fx/particle.c	0	fx/particle.c	.rodata	0x0039d160	0x0039d420	data
+gun/cartridge.c	0	gun/cartridge.c	.rodata	0x0039d150	0x0039d170	data
+fx/particle.c	0	fx/particle.c	.rodata	0x0039d170	0x0039d420	data
 fx/decal.c	0	fx/decal.c	.rodata	0x0039d420	0x0039d710	data
 fx/zbtest.c	0	fx/zbtest.c	.rodata	0x0039d710	0x0039d928	data
 fx/starfield.c	0	fx/starfield.c	.rodata	0x0039d928	0x0039d9c0	data

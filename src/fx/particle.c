@@ -16,11 +16,7 @@ void particleRestart(void);
 void explosionDamage(int, float *pos, int, float *v936, float *v948, int, float radius);
 
 __asm__(".include \"asm/data/fx/particle.c.0/data.s\"");
-#ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/fx/particle.c.0/rodata.0000_01e8.s\"");
-#else
-__asm__(".include \"asm/data/fx/particle.c.0/rodata.0000_01f8.s\"");
-#endif
 __asm__(".include \"asm/data/fx/particle.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/fx/particle.c.0/sdata.p1.s\"");

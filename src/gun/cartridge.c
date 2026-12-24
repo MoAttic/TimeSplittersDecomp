@@ -237,17 +237,6 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
     }
 }
 
-#ifndef VERSION_US_2_0
-/* The assembler would append a private double to .rodata. These releases keep
- * the threshold at the start of the particle unit's constants, right after the
- * model table. */
-__asm__(".macro li.d dst, value\n"
-        ".set push\n.set noat\n"
-        "lui $1,%hi(cartridge_table+16)\n"
-        "ld \\dst,%lo(cartridge_table+16)($1)\n"
-        ".set pop\n.endm");
-#endif
-
 /**
  * Advances every live shell casing by one frame of falling, bouncing and spinning.
  *
@@ -336,6 +325,3 @@ void cartridgesTick(void) {
     }
 }
 
-#ifndef VERSION_US_2_0
-__asm__(".purgem li.d");
-#endif
