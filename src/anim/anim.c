@@ -53,6 +53,15 @@ void *animMTXarray __attribute__((nocommon, section(".sbss")));
 /** Modelview matrix stack. */
 float animMTX[50][16] __attribute__((nocommon, section(".bss")));
 
+/**
+ * Poses the part matrices of an animated character or prop for one frame.
+ *
+ * @behavior Samples keyframes of the current and blend target animations, interpolates their
+ * rotations into ob's part matrices, applies extra part rotations and scales, chains the part tree,
+ * then handles the fillet parts and the hit reaction. animUpdate is its caller in this unit.
+ * @param ob Model instance with its matrix array and owning prop.
+ * @note The body is still retail assembly, included from asm/fn/calMatrices.s.
+ */
 void calMatrices(AnimUpdateOb *ob);
 
 /**
@@ -96,17 +105,41 @@ __asm__(".include \"asm/fn/calMatrices.s\"");
 
 
 
+/**
+ * The head of a loaded animation as the sampling and keyframe code reads it.
+ *
+ * @behavior Overlays an entry of pAnimations after loadAnimation has turned its offsets into
+ * pointers. Read-only here.
+ */
 typedef struct {
+    /** Length of the animation in 60ths of a second. Not read through this type. */
     int kind;
+    /** Number of keyframes. */
     int frameCount;
-    union { int count; float f; } tracks;
+    /** Number of tracks sampled per keyframe. */
+    union {
+        /** Read by calPropMatrices as its track count. */
+        int count;
+        /** Float view of the same word. Not used in the source. */
+        float f;
+    } tracks;
+    /** Property flags: 1 loops, 2 tracks root motion. */
     int prop;
+    /** End time in seconds. */
     float endFrame;
+    /** Key times in 60ths of a second, frameCount entries. */
     int *keys;
 } AnimKeyEntry;
 
+/**
+ * The head of an animation state: which animation plays and how far in it is.
+ *
+ * @behavior getKeyFrames reads it through the state of a prop.
+ */
 typedef struct {
+    /** Index into pAnimations. */
     int anim;
+    /** Current time in seconds. */
     float frame;
 } AnimKeyRef;
 
@@ -215,15 +248,29 @@ void calPropMatrices(PropOb *ob, float scale) {
 }
 
 
+/**
+ * The header of an animation file as loadAnimation and extractAnimData see it.
+ *
+ * @behavior loadAnimation fills endFrame, keys and tracks in place inside the loaded file.
+ */
 typedef struct {
+    /** Length of the animation in 60ths of a second. */
     int frames;
+    /** Number of keyframes. */
     int nkeys;
+    /** Number of tracks sampled per keyframe. Not read through this type. */
     int kind;
+    /** Right foot tag in the file; setAnimProp later overwrites this word with property flags. */
     int tag;
+    /** End time in seconds, (frames - 1) / 60. */
     float endFrame;
+    /** Address of the key times, stored as an integer. */
     int keys;
+    /** Word between keys and ntracks; not accessed. */
     int pad18;
+    /** Number of track records. */
     int ntracks;
+    /** Track records inside the file. */
     EadTrack *tracks;
 } EadAnim;
 
@@ -352,13 +399,13 @@ void calGlobalMatrices(CalOb *ob, float (*mtx)[16], int idx, int parent) {
 void sceVu0CopyMatrix(float *dst, float *src);
 
 
-void calInbetweenMatrix(float t, float *a, float *b, float *c, CalDoubleOb *ob);
+void calInbetweenMatrix(float t, float *a, float *b, float *c, CalDoubleOb *ob, int part);
 
 /**
  * Builds the matrices of the fillet parts, blending two poses.
  *
  * @behavior For each type 2 part calls calInbetweenMatrix with t, the child's matrix from the
- * alternate pose, the child's matrix and the part's own matrix. Recurses into the child (not for
+ * alternate pose, the child's matrix, the part's own matrix, ob and the part's matrix index. Recurses into the child (not for
  * type 3) and the next sibling.
  * @param ob Instance holding the model, the current matrices and the alternate pose.
  * @param idx Part to start at.
@@ -370,8 +417,7 @@ void calDoubleFillets(CalDoubleOb *ob, int idx, float t) {
     CalPart *p = &parts[idx];
     if (p->type == 2) {
         CalPart *c = &parts[p->child];
-        register int m asm("$8") = p->mtxidx;
-        calInbetweenMatrix(t, ob->alt->mtx[c->mtxidx], ob->u.mtx[c->mtxidx], ob->u.mtx[m], ob);
+        calInbetweenMatrix(t, ob->alt->mtx[c->mtxidx], ob->u.mtx[c->mtxidx], ob->u.mtx[p->mtxidx], ob, p->mtxidx);
     }
     if (p->child >= 0 && p->type != 3) {
         calDoubleFillets(ob, p->child, t);
@@ -668,15 +714,29 @@ void extractAnimData(void *object, AnimEntry *animation, int track, int frame, f
     out[2] *= scale;
 }
 
+/**
+ * The header of a loaded animation as the root motion functions see it.
+ *
+ * @behavior The same layout as EadAnim with the track records typed as EarTrack. Read-only.
+ */
 typedef struct {
+    /** Length of the animation in 60ths of a second; reported as its duration. */
     int frames;
+    /** Number of keyframes; locates the last key inside the track data. */
     int nkeys;
+    /** Number of tracks sampled per keyframe. Not read through this type. */
     int kind;
+    /** Property flags. Not read through this type. */
     int tag;
+    /** End time in seconds. Not read through this type. */
     float endFrame;
+    /** Address of the key times. Not read through this type. */
     int keys;
+    /** Word between keys and ntracks; not accessed. */
     int pad18;
+    /** Number of track records. Not read through this type. */
     int ntracks;
+    /** Track records; the root functions use only the first. */
     EarTrack *tracks;
 } EarAnim;
 
