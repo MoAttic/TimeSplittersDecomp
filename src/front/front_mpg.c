@@ -3921,9 +3921,11 @@ void cheatOnChange(int *val) {
 }
 
 /**
- * Draws the cheats page with its scroll arrows.
+ * Draws the cheats list page.
  *
- * @param page Page being drawn.
+ * @behavior Draws the shared background and, when the list is longer than its rows, pulsing scroll
+ *     arrows.
+ * @param page Cheats page.
  */
 void cheatsPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -3958,9 +3960,11 @@ void cheatsPageDraw(PageInfo *page) {
 }
 
 /**
- * Ticks the cheats page, listing the cheats that the mode allows.
+ * Lets the player switch unlocked cheats on and off.
  *
- * @param page Page being ticked.
+ * @behavior Builds one toggle for each cheat that is unlocked and allowed in arcade or story,
+ *     chosen by flag 0x40, and runs the menu.
+ * @param page Cheats page.
  */
 void cheatsPageTick(PageInfo *page) {
     int i, j, count;
@@ -4013,10 +4017,11 @@ int mcseqPollCount(void);
 char *rtcFormatTime(u32 time);
 
 /**
- * Draws the map file picker page.
+ * Draws the custom map file browser.
  *
- * @param page Page being drawn.
- * @note The list height is 180 in eu and 160 in the other versions.
+ * @behavior Draws its frame, dimmed unless on top, and with a list the focus bar, scroll arrows
+ *     and the date and time of each card file.
+ * @param page Map load page.
  */
 void arcadeMmloadPageDraw(PageInfo *page) {
 #ifdef VERSION_EU
@@ -4081,9 +4086,12 @@ char *mcseqSlotGetShortName(void);
 #endif
 
 /**
- * Ticks the map file picker, which reads the map directory and loads the chosen map.
+ * Lets the player load a custom map from a memory card or pick a built in one.
  *
- * @param page Page being ticked.
+ * @behavior Steps `mfstate`: read the card directory, list up to 10 maps, then load the chosen map
+ *     into `mmtempbuffer` and check its CRC, magic and version. Square reloads and Triangle
+ *     closes. Success sets flag 0x80, and failures show a message.
+ * @param page Map load page.
  */
 void arcadeMmloadPageTick(PageInfo *page) {
     FrontMpgMenuItem *item;
@@ -4314,10 +4322,11 @@ __asm__(
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0494_04b0.s\"");
 #endif
 /**
- * Stores a changed tile set option in the loaded map file.
+ * Saves a new tile set choice into the loaded custom map.
  *
- * @param val New option value.
- * @note Does nothing unless a map file is loaded.
+ * @behavior Writes the value into the map information in `mmtempbuffer`. Does nothing without a
+ *     loaded map.
+ * @param val Tile set value field.
  */
 void tilesetOnChange(u16 *val) {
     if (mmtempbuffer[0] == 0x1324626) {
@@ -4327,9 +4336,11 @@ void tilesetOnChange(u16 *val) {
 char *lvGetNameFromNum(int num);
 
 /**
- * Draws the arcade mode page.
+ * Draws the arcade level choice with details of a custom map.
  *
- * @param page Page being drawn.
+ * @behavior Draws the shared background, the level name with arrows and, for a loaded custom map,
+ *     its name and description. Draws only the background while the map browser is open.
+ * @param page Arcade page.
  */
 void arcadePageDraw(PageInfo *page) {
     int old, x, y, right;
@@ -4392,9 +4403,12 @@ __asm__(".set arcadeTitle, playerDialogTitleFormat + 0xda8\n"
 #endif
 
 /**
- * Ticks the arcade mode page and picks the game mode and level.
+ * Lets the player choose an arcade level and game mode, or load or edit a custom map.
  *
- * @param page Page being ticked.
+ * @behavior Cycles unlocked levels with Left and Right and lists the modes the level supports.
+ *     Cross or Start opens the mode options, the map browser or the map editor level 103. Circle
+ *     opens cheats.
+ * @param page Arcade page.
  */
 void arcadePageTick(PageInfo *page) {
     int prev, next, i;
@@ -4526,9 +4540,10 @@ void arcadePageTick(PageInfo *page) {
 }
 
 /**
- * Draws the story character select page of one player.
+ * Draws one player's pane of the story character choice.
  *
- * @param page Page being drawn.
+ * @behavior Draws the preview model and, while choosing, its name.
+ * @param page Pane page.
  */
 void storychrselPageDraw(PageInfo *page) {
     int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
@@ -4551,9 +4566,11 @@ void joyClearButs(int player, int mask);
 void frontmpgStartGame(void);
 
 /**
- * Ticks the story character select page of one player.
+ * Takes one player through the story character choice to ready.
  *
- * @param page Page being ticked.
+ * @behavior Left and Right swap the two characters of the level, Cross or Start confirms and
+ *     Triangle backs out. When all are ready, player 0 starts the game.
+ * @param page Pane page.
  */
 void storychrselPageTick(PageInfo *page) {
     MenuDef *m = 0;
@@ -4631,18 +4648,21 @@ void storychrselPageTick(PageInfo *page) {
     }
 }
 /**
- * Draws the story character select page.
+ * Draws the split screen story character page.
  *
- * @param page Page being drawn.
+ * @behavior Draws the shared background and every player pane.
+ * @param page Story character page.
  */
 void storychrPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     splitpageDraw(page, &storychrsel_page);
 }
 /**
- * Ticks the story character select page.
+ * Runs character choice for a story game.
  *
- * @param page Page being ticked.
+ * @behavior On first entry it gives each player one of the two level characters and builds panes
+ *     and previews. Each frame it allows the matching cheats and ticks the panes.
+ * @param page Story character page.
  */
 void storychrPageTick(PageInfo *page)
 {
@@ -4686,9 +4706,11 @@ FrontStats *statsGet(void);
 char *gameFormatTime(int time);
 
 /**
- * Draws the story level select page with its times.
+ * Draws the story level choice with best times.
  *
- * @param page Page being drawn.
+ * @behavior Draws the level name, arrows and the best time of each of the three difficulties, solo
+ *     for one player and co-op otherwise.
+ * @param page Story page.
  */
 void storyPageDraw(PageInfo *page) {
     int old, x, y, i, level, time;
@@ -4727,12 +4749,14 @@ void storyPageDraw(PageInfo *page) {
     textSelect(old);
 }
 /**
- * Tells whether a story difficulty is unlocked on a level.
+ * Gates higher story difficulties behind completing the earlier group of levels.
  *
- * @param lvl Level number.
- * @param diff Difficulty.
- * @return 1 when available, else 0.
- * @note Levels below 3 and the unlock cheat always pass.
+ * @behavior Levels 3 to 5 require levels 0 to 2 at that difficulty, and levels 6 to 8 require
+ *     levels 3 to 5. It has no side effects.
+ * @param lvl Story level index, 0 to 8.
+ * @param diff Difficulty to test, 1 or 2 from the menu.
+ * @return 1 when the difficulty may be played, else 0.
+ * @note The first three levels, and any level while `pcarray[0]` is set, always pass.
  */
 int storyDifficultyAvail(int lvl, int diff)
 {
@@ -4760,9 +4784,12 @@ loop:
 }
 static void storyPageTick(PageInfo *page);
 /**
- * Ticks the story level select page.
+ * Lets the player pick a story level and difficulty.
  *
- * @param page Page being ticked.
+ * @behavior Greys out locked difficulties, cycles available levels with Left and Right, opens
+ *     cheats with Circle and, on Cross or Start on a difficulty, stores it in `gameparms` and goes
+ *     to character choice.
+ * @param page Story page.
  */
 static void storyPageTick(PageInfo *page) {
     FrontMpgMenuItem *mi = menuitem(&story_menu, page->cur);
@@ -4857,9 +4884,10 @@ static void storyPageTick(PageInfo *page) {
 
 
 /**
- * Draws the challenge character page.
+ * Draws the fixed character a challenge is played as.
  *
- * @param page Page being drawn.
+ * @behavior Draws the background, the preview and, while choosing, the name without arrows.
+ * @param page Challenge character page.
  */
 void challengechrPageDraw(PageInfo *page) {
     int chr = challengeGetSetupNum(mpg.challenge)->chrs[0];
@@ -4874,9 +4902,11 @@ void challengechrPageDraw(PageInfo *page) {
     }
 }
 /**
- * Ticks the challenge character page.
+ * Confirms the start of a challenge with its preset character.
  *
- * @param page Page being ticked.
+ * @behavior Sets up the preview once. Player 0 confirms with Cross or Start twice to begin, and
+ *     Triangle steps back or leaves.
+ * @param page Challenge character page.
  */
 void challengechrPageTick(PageInfo *page) {
     MenuDef *m = 0;
@@ -4936,9 +4966,10 @@ char *challengeFormatScore(int challenge, int score);
 #endif
 
 /**
- * Draws the challenge select page with its records.
+ * Draws the challenge choice with the best result so far.
  *
- * @param page Page being drawn.
+ * @behavior Draws the challenge title, arrows and the recorded score of player 0 or a placeholder.
+ * @param page Challenge page.
  */
 void challengePageDraw(PageInfo *page) {
     int old, x, y;
@@ -4976,9 +5007,11 @@ void challengePageDraw(PageInfo *page) {
 }
 static void challengePageTick(PageInfo *page);
 /**
- * Ticks the challenge select page.
+ * Lets the player pick a challenge.
  *
- * @param page Page being ticked.
+ * @behavior Cycles the available ones of the 27 challenges with Left and Right, shows the
+ *     description and goes to the character page on Cross or Start.
+ * @param page Challenge page.
  */
 static void challengePageTick(PageInfo *page) {
     ChallengeSetup *cs;
@@ -5025,9 +5058,12 @@ void statsGetOverallLifestats(LifeStats *all, LifeStats *a, LifeStats *b, LifeSt
 void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, int type, int category, int player);
 
 /**
- * Draws the statistics page with its categories and the favorites of a player.
+ * Shows a player's lifetime statistics and favorite character.
  *
- * @param page Page being drawn.
+ * @behavior Picks the totals for the selected player and type, finds the most used character and
+ *     draws the selected category.
+ * @param page Statistics page.
+ * @note On equal use the later character wins.
  */
 void statisticsPageDraw(PageInfo *page) {
     LifeStats all;
@@ -5192,16 +5228,17 @@ selected:
 #define STAT_COUNT(id, label, field) STAT_ROW(id, label); STAT_VALUE(vafmt(countFmt, stats->field))
 
 /**
- * Draws one statistics panel with the figures of a player.
+ * Prints one category of statistic rows.
  *
- * @param left Left edge in pixels.
- * @param right Right edge in pixels.
- * @param colour Packed color of the panel.
- * @param stats Lifetime stats to show.
- * @param type Kind of panel to draw.
- * @param category Category of figures to list.
- * @param player Player whose stats are shown.
- * @note The row step is 11 pixels in eu and a different value elsewhere.
+ * @behavior Prints the general rows, such as play time, kills, favorite level and weapon, or the
+ *     shooting, distance and award rows. Rows that do not apply to the type say so.
+ * @param left X of the labels in pixels.
+ * @param right Right edge of the values in pixels.
+ * @param colour RGBA text color.
+ * @param stats Totals to show.
+ * @param type 0 overall, 1 arcade, 2 story, 3 challenge.
+ * @param category 0 for the general rows, else the shooting rows.
+ * @param player Player index for the per level counts.
  */
 void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, int type, int category, int player) {
     char buffer[256];
@@ -5354,9 +5391,11 @@ void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, i
 #endif
 
 /**
- * Ticks the statistics page and its player and category choices.
+ * Runs the statistics page selectors.
  *
- * @param page Page being ticked.
+ * @behavior Fills the player, type and category choices from the signed on players and runs the
+ *     menu.
+ * @param page Statistics page.
  */
 void statisticsPageTick(PageInfo *page) {
     int i;
@@ -5396,7 +5435,8 @@ void statisticsPageTick(PageInfo *page) {
 /**
  * Draws the game type page.
  *
- * @param page Page being drawn.
+ * @behavior Draws the shared background.
+ * @param page Game type page.
  */
 void gametypePageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -5411,9 +5451,12 @@ __asm__(".set gameTypeTitle, playerDialogTitleFormat + 0x10a0\n"
 #endif
 
 /**
- * Ticks the game type page and shows the hint of the focused item.
+ * Lets the players pick story, arcade, challenge or the extra item.
  *
- * @param page Page being ticked.
+ * @behavior Greys out modes the player count does not allow and hides locked rows. It records the
+ *     mode in `mpg.gamemode`, starts level 105 from the extra item, and on Triangle saves settings
+ *     and goes back.
+ * @param page Game type page.
  */
 void gametypePageTick(PageInfo *page) {
     char *hint = 0;
@@ -5494,7 +5537,11 @@ void gametypePageTick(PageInfo *page) {
 }
 
 /**
- * Builds the profile list menu from the profiles in the main list.
+ * Rebuilds the list of profiles the players can sign on with.
+ *
+ * @behavior Fills `somi` with new, load and every profile ordered by card slot, and `signonids` to
+ *     match. Entries that are taken, pending deletion or blocked by a card operation are greyed
+ *     out, as is new at 144 profiles.
  */
 void makesignonmenu(void) {
     int count = signonCount();
@@ -5553,9 +5600,11 @@ void stringeditDraw(int idx, PageInfo *page, int active);
 #define signonPlayerHint languages[cur_language][327]
 #endif
 /**
- * Draws the sign on page of one player with the profile list and the delete confirmation.
+ * Draws one player's sign on pane.
  *
- * @param input Page being drawn.
+ * @behavior Draws the heading or signed on name, the profile rows colored by card slot, the delete
+ *     hint and arrow, and the keyboard while a name is typed.
+ * @param input Pane page.
  */
 void signonplrPageDraw(PageInfo *input) {
     PageInfo *page = input;
@@ -5710,9 +5759,12 @@ void signonSet(int idx, int val);
 int signonNew(const char *name);
 
 /**
- * Ticks the sign on page of one player, handling profile choice, creation and delete.
+ * Takes one player from the profile list to signed on and ready.
  *
- * @param page Page being ticked.
+ * @behavior Steps `state`: list, typing a new name, ready. Cross signs on, creates or loads,
+ *     Square requests deletion and Triangle backs out, leaving the page for player 0 when all are
+ *     idle. Card work is only requested here through flags that `signonPageTick` serves.
+ * @param page Pane page.
  */
 void signonplrPageTick(PageInfo *page) {
     MenuDef *menu = 0;
@@ -5869,9 +5921,10 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.1164_13b8.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.04c4_0510.s\"");
 #endif
 /**
- * Draws the background and the secondary players of the sign on page.
+ * Draws the background and player panes of the sign on page.
  *
- * @param page Page being drawn.
+ * @behavior Skips the panes once everyone is ready.
+ * @param page Sign on page.
  */
 void signonPageDrawBefore(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -5880,10 +5933,10 @@ void signonPageDrawBefore(PageInfo *page) {
     }
 }
 /**
- * Starts the zoom of the sign on page into the split screen layout.
+ * Begins the box that grows out of a player's pane into a dialog.
  *
- * @param player Player index.
- * @note The layout constants differ for eu.
+ * @behavior Records the starting rectangle for the pane and arms 10 frames.
+ * @param player Player whose pane it grows from.
  */
 void soZoomStart(int player) {
 #ifdef VERSION_EU
@@ -5915,9 +5968,10 @@ void soZoomStart(int player) {
     sozoomstarted = 1;
 }
 /**
- * Draws the zoom frame of the sign on page.
+ * Draws the growing dialog frame.
  *
- * @note The frame edges differ for eu.
+ * @behavior Interpolates from the pane rectangle toward the dialog rectangle by the frames left
+ *     and ends the animation after the last one.
  */
 void soZoomGfx(void) {
 #ifdef VERSION_EU
@@ -5939,7 +5993,10 @@ void soZoomGfx(void) {
     if (sozoomframes == -1) sozoomframes = -2;
 }
 /**
- * Draws the zoom frame or the delete message of the sign on page.
+ * Draws the sign on dialogs over the panes.
+ *
+ * @behavior Restores the full window, then draws the zoom animation or the pending delete or
+ *     message dialog.
  */
 void signonPageDrawAfter(void) {
     setWindow(0, 1, 1);
@@ -5960,9 +6017,12 @@ void statsCombine(int players);
 FrontState *frontGet(int player);
 
 /**
- * Ticks the main sign on page, which steps through load, update and delete for each player.
+ * Serves the players' sign on requests one at a time and moves on when all are ready.
  *
- * @param page Page being ticked.
+ * @behavior Handles message, load, save and delete requests through the card sequences, rebuilds
+ *     the profile list and ticks the panes. When everyone is ready it applies settings, combines
+ *     statistics, drops locked choices and opens the game type page.
+ * @param page Sign on page.
  */
 void signonPageTick(PageInfo *page) {
     int i;
@@ -6181,9 +6241,10 @@ void signonPageTick(PageInfo *page) {
     }
 }
 /**
- * Draws the player count page.
+ * Draws the title screen.
  *
- * @param page Page being drawn.
+ * @behavior Draws the shared background with the logo.
+ * @param page Title page.
  */
 void nplayersPageGfx(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -6193,9 +6254,12 @@ void emPrintStats(void);
 void demoplaybackTick(void);
 
 /**
- * Ticks the player count page, which follows the number of connected controllers.
+ * Runs the title screen where the number of players is chosen.
  *
- * @param page Page being ticked.
+ * @behavior Greys out counts above the connected pads and waits for the logo intro. Cross or Start
+ *     then fixes `frontmpg_numplayers` and opens sign on. It also runs the attract demo timer.
+ * @param page Title page.
+ * @note Start on the current player's pad also calls `emPrintStats`.
  */
 void nplayersPageTick(PageInfo *page) {
     int ports = joyUpdatePorts();
@@ -6230,7 +6294,11 @@ void nplayersPageTick(PageInfo *page) {
     }
 }
 /**
- * Restores the menu tree position of the last game mode played.
+ * Returns the players to the menu they started their last game from.
+ *
+ * @behavior From `mpg.lastMode` it requests the story, options, challenge or game type page and
+ *     sets the menu depth. It clears the statistics pending flag.
+ * @invariant `mpg.lastMode` SHOULD be 2, 3, 4 or 6. Other values request no page.
  */
 void setlastgamemodepage(void) {
     int mode = mpg.lastMode;
@@ -6255,9 +6323,10 @@ void setlastgamemodepage(void) {
     }
 }
 /**
- * Starts the stats update page when a profile needs saving.
+ * Offers to save statistics when anyone plays with a profile kept on a card.
  *
- * @return 1 when the page was started, else 0.
+ * @behavior Finds the first such player and opens the statistics save page for them.
+ * @return 1 when the page was opened, 0 when nobody needs saving.
  */
 int setStatsUpdatePage(void) {
     int i;
@@ -6276,9 +6345,10 @@ int setStatsUpdatePage(void) {
     return 1;
 }
 /**
- * Draws the stats update page and its message.
+ * Draws the save statistics prompt.
  *
- * @param page Page being drawn.
+ * @behavior Draws the background and the pending dialog of `so_player`.
+ * @param page Save statistics page.
  */
 void statsupdatePageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -6289,9 +6359,11 @@ void statsupdatePageDraw(PageInfo *page) {
 int signonUpdateTick(int player);
 
 /**
- * Ticks the stats update page, which saves the profiles and then moves on.
+ * Asks each card profile in turn whether to save and does the saving.
  *
- * @param page Page being ticked.
+ * @behavior Cross runs `signonUpdateTick` for the player and Triangle skips. After the last one it
+ *     returns to the previous game menu.
+ * @param page Save statistics page.
  */
 void statsupdatePageTick(PageInfo *page) {
     int result;
@@ -6336,9 +6408,10 @@ next:
     setlastgamemodepage();
 }
 /**
- * Collects the miscellaneous unlock flags, such as the last weapon set and challenge mode.
+ * Encodes the miscellaneous unlocks as bits.
  *
- * @return Bit mask of the unlocked items.
+ * @behavior Reads the current unlock state. It has no side effects.
+ * @return Bit 0 for challenge mode, bit 1 for the extra weapon set.
  */
 int goodiesGetMisc(void) {
     u8 mask = 0;
@@ -6351,9 +6424,10 @@ int goodiesGetMisc(void) {
     return mask;
 }
 /**
- * Collects the unlocked levels.
+ * Encodes the unlocked levels as bits.
  *
- * @return Bit mask with one bit per level number.
+ * @behavior Tests levels 2 to 30. It has no side effects.
+ * @return Bit n set when level n is available.
  */
 int goodiesGetLevels(void) {
     int mask = 0;
@@ -6366,9 +6440,10 @@ int goodiesGetLevels(void) {
     return mask;
 }
 /**
- * Collects the available characters into a bit set.
+ * Encodes which characters are available.
  *
- * @param buf Receives the bit set of three words.
+ * @behavior Writes three words of bits indexed by position in `characterorder`.
+ * @param buf Receives 12 bytes, word aligned.
  */
 void goodiesGetAvailableChrs(u8 *buf) {
     u32 *bits = (u32 *)buf;
@@ -6383,9 +6458,10 @@ void goodiesGetAvailableChrs(u8 *buf) {
     }
 }
 /**
- * Collects the playable characters into a bit set.
+ * Encodes which characters are playable.
  *
- * @param buf Receives the bit set of three words.
+ * @behavior Writes three words of bits indexed by position in `characterorder`.
+ * @param buf Receives 12 bytes, word aligned.
  */
 void goodiesGetPlayableChrs(u8 *buf) {
     u32 *bits = (u32 *)buf;
@@ -6400,9 +6476,10 @@ void goodiesGetPlayableChrs(u8 *buf) {
     }
 }
 /**
- * Collects the unlocked bot sets.
+ * Encodes the unlocked preset bot sets as bits.
  *
- * @return Bit mask with the bot sets at bits 9 to 16.
+ * @behavior Tests the 8 presets. It has no side effects.
+ * @return Bits 9 to 16 for presets 0 to 7.
  */
 int goodiesGetBotSets(void) {
     int mask = 0;
@@ -6415,7 +6492,10 @@ int goodiesGetBotSets(void) {
     return mask;
 }
 /**
- * Saves the current set of unlocks so a later call can detect new ones.
+ * Takes a snapshot of everything unlocked, to spot new unlocks later.
+ *
+ * @behavior Saves cheats, levels, bot sets, miscellaneous and character bits into the `goodies_`
+ *     variables.
  */
 void frontmpgStoreGoodies(void) {
     goodies_cheats = unlockedcheats;
@@ -6426,9 +6506,10 @@ void frontmpgStoreGoodies(void) {
     goodiesGetPlayableChrs((u8 *)goodies_playablechrs);
 }
 /**
- * Tells whether anything was unlocked since the last store.
+ * Tells whether anything was unlocked since the last snapshot.
  *
- * @return 1 when there is a new unlock, else 0.
+ * @behavior Compares the current state with the snapshot without changing it.
+ * @return 1 when something differs, else 0.
  */
 int frontmpgNewGoodies(void) {
     unsigned int avail[3];
@@ -6471,9 +6552,11 @@ int frontmpgNewGoodies(void) {
 void *memcpy(void *dst, const void *src, unsigned int size);
 
 /**
- * Gets the announcement text for the next new unlock and records it as seen.
+ * Announces unlocks one category at a time.
  *
- * @return Text of the announcement, or null when none is new.
+ * @behavior Finds the first category that differs from the snapshot, updates that part of the
+ *     snapshot and returns its message.
+ * @return The announcement text, or null when nothing is left to report.
  */
 char *getNextGoodieString(void) {
     u32 cheats = unlockedcheats;
@@ -6519,9 +6602,11 @@ char *getNextGoodieString(void) {
 }
 #undef UNLOCK_TEXT
 /**
- * Starts or cancels the unlock announcement.
+ * Starts or clears an unlock announcement.
  *
- * @param msg Text to show, or null to cancel.
+ * @behavior With text it plays sound 145 and starts the timer at 1. With null it sets the timer to
+ *     0.
+ * @param msg Text that stays valid while shown, or null. Its newlines are edited during drawing.
  */
 void goodieMessage(char *msg) {
     if (msg == 0) {
@@ -6535,11 +6620,13 @@ void goodieMessage(char *msg) {
 
 
 /**
- * Draws the unlock announcement with a fade.
+ * Draws the announcement as it slides in, rests and slides out.
  *
- * @param frame Frame count since it began.
- * @param color Packed color.
- * @note Timing assumes 50 frames per second in eu and 60 in the other versions.
+ * @behavior Slides in from the right over the first second, rests, and leaves to the left during
+ *     the fourth second. Lines are centered, and `~` or a backquote style them as in menu
+ *     messages. Font and dither are restored.
+ * @param frame Animation time in frames. 0 draws nothing.
+ * @param color RGBA text color.
  */
 void goodieMessageGfx(int frame, u32 color) {
 #ifdef VERSION_EU
@@ -6598,9 +6685,10 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.13d8_13f0.s\"");
 #endif
 
 /**
- * Draws the unlock announcement page.
+ * Draws the unlock screen.
  *
- * @note Timing constants differ for eu.
+ * @behavior Draws the goodies backdrop, the announcement with a trail of 8 delayed copies and, for
+ *     part of the timeline, a continue prompt.
  */
 void goodiesPageGfx(void) {
     int i;
@@ -6634,9 +6722,11 @@ void goodiesPageGfx(void) {
     }
 }
 /**
- * Ticks the unlock announcement page and steps to the next one.
+ * Runs the unlock screen through every new announcement, then returns to the menus.
  *
- * @note Timing constants differ for eu.
+ * @behavior Advances the timer by 2 per frame, holds at the middle until Cross, lets Cross hurry
+ *     the slides, and fetches the next announcement. At the end it opens the statistics save page
+ *     or the previous game menu.
  */
 void goodiesPageTick(void) {
 #ifdef VERSION_EU
@@ -6676,7 +6766,10 @@ void goodiesPageTick(void) {
     setlastgamemodepage();
 }
 /**
- * Shows the unlock announcement page with the next announcement.
+ * Opens the unlock screen.
+ *
+ * @behavior Clears the player 0 dialog and busy flags, requests the page and starts the first
+ *     announcement.
  */
 void frontmpgSetGoodiesPage(void) {
     splitMessageClear(0);
@@ -6685,9 +6778,10 @@ void frontmpgSetGoodiesPage(void) {
     goodieMessage(getNextGoodieString());
 }
 /**
- * Counts idle time in the menu and starts a demo when it runs out.
+ * Starts an attract demo when nobody touches the title screen.
  *
- * @note The idle time is 4500 frames in eu and 5400 elsewhere, and any button press resets it.
+ * @behavior Counts 90 seconds, restarted while any button of pad 0 is held. On expiry it starts
+ *     the demo `curdemo`, which cycles 1 to 7.
  */
 void demoplaybackTick(void) {
     if (joyBut(0)) {
@@ -6720,7 +6814,11 @@ void demoplaybackTick(void) {
     }
 }
 /**
- * Sets the multiplayer frontMpgFront end up at boot.
+ * Sets the front end choices to their defaults once at program start.
+ *
+ * @behavior Clears `mpg`, picks the default arcade level and bot roster, empties the custom bot
+ *     sets, resets remembered focus and mode options.
+ * @note US 1.1 also builds the set name tables here.
  */
 void frontmpgMake(void) {
     int i;
@@ -6766,7 +6864,10 @@ void frontmpgMake(void) {
     gameoptionsMake();
 }
 /**
- * Queues the assets of the frontMpgFront end and its stage props.
+ * Queues everything the front end level needs.
+ *
+ * @behavior Preloads effects, gui and zoom box art, the menu weapon and stage props and the built
+ *     in maps.
  */
 void frontmpgPreload(void) {
     frontfxPreload();
@@ -6798,7 +6899,10 @@ void zoomboxReset(void);
 void mmfileReset(void);
 void *memcardFileAlloc(int size, int flags);
 /**
- * Sets up the frontMpgFront end state for a new visit, including colors and the starting page.
+ * Brings the front end up and opens the page that fits how the player got here.
+ *
+ * @behavior Resets menu art, colors, fonts and previews, allocates `signon_buf` and requests the
+ *     title, unlock, statistics, game or arcade page according to `mpg.lastMode`.
  */
 void frontmpgReset(void) {
     int i;
@@ -6883,22 +6987,27 @@ void frontmpgReset(void) {
 }
 
 /**
- * Deletes the stage props at the end of the frontMpgFront end.
+ * Releases front end resources when the level ends.
+ *
+ * @behavior Calls `resetchrprops`.
  */
 void frontmpgEnd(void) {
     resetchrprops();
 }
 
 /**
- * Sets flag bits of the multiplayer frontMpgFront end.
+ * Lets other code leave a request for the front end.
  *
- * @param flags Flag bits to set.
+ * @behavior ORs the bits into `mpg.stateFlags`.
+ * @param flags Bits to set. 0x10000 asks to offer saving statistics.
  */
 void frontmpgSetFlags(int flags) {
     mpg.stateFlags |= flags;
 }
 /**
- * Copies the saved display setting into the menu variable.
+ * Shows the stored screen position in the menu.
+ *
+ * @behavior Copies the first settings value into `gv_dispx`, which applies it to the display.
  */
 void settingsToMenus(void) {
     int *p = settingsGet();
@@ -6906,7 +7015,9 @@ void settingsToMenus(void) {
 }
 
 /**
- * Copies the menu variable into the saved display setting.
+ * Keeps the screen position chosen in the menu.
+ *
+ * @behavior Copies the value of `gv_dispx` into the settings.
  */
 void menusToSettings(void) {
     *settingsGet() = gv_dispx.step;
@@ -6919,7 +7030,12 @@ void menusToSettings(void) {
 #endif
 
 /**
- * Builds the game parameters from the frontMpgFront end choices and starts the match.
+ * Turns the menu choices into game parameters and leaves for the match.
+ *
+ * @behavior Fills `gameparms` for story, challenge or arcade: level, mode, limits, rules, teams,
+ *     players and bots. It records `mpg.lastMode`, snapshots the unlocks and calls
+ *     `gameDeferedReset`.
+ * @invariant The sign on, game type and mode choices MUST be complete.
  */
 void frontmpgStartGame(void) {
     GameParams *p = &gameparms;
@@ -7056,7 +7172,10 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.p2align 4\n.popsection");
 void calPropMatrices(FrontAnimOb *ob, float frame);
 
 /**
- * Stops the character animations of all players and returns them to a rest pose.
+ * Freezes the preview characters as the match starts.
+ *
+ * @behavior Zeroes the animation speed of each player's character and stage prop and updates the
+ *     prop matrices.
  */
 void animStopImmediately(void) {
     int count = frontmpg_numplayers;
@@ -7127,9 +7246,12 @@ float sqrtf(float);
         g[SLOT]->owner = p->owner;                                                                      \
     }
 /**
- * Advances the stage character animation and its sound for the current player.
+ * Acts out the preview performance of the current player's character.
  *
- * @param page Page being ticked.
+ * @behavior Undoes the slide offset, then on character pages plays idle or confirmed animations,
+ *     spawns and removes weapons and props, flashes muzzles and starts the acting sound.
+ * @param page Page being ticked. Other pages only get the offset removed.
+ * @invariant The player's preview character and stage MUST exist.
  */
 void animTick(PageInfo *page) {
     CharProp *p = chrprops[SLOT];
