@@ -194,18 +194,6 @@ typedef struct {
 } ObPlayer;
 
 /**
- * A light emitting bullet as instance lighting sees it: list links, colour and position.
- * @behavior bulletGetClosest returns pointers to the bullet system's records; MuzzleFlashBullet is a static one that
- * bgBulletGetClosest refills for muzzle flashes and explosions, so its contents last only until the next call.
- */
-typedef struct {
-    /** type: Bullet type. next: Next record in the bullet list. prev: Previous record. Not used by lighting. */
-    int type, next, prev;
-    /** colour: Light colour, three floats. pos: World position. */
-    float colour[3], pos[3];
-} ObBullet;
-
-/**
  * Header of a loaded model, located after its array of part records.
  * @behavior Loaded with the model file and relocated by obLoad. obPrecalcGfxData allocates the four per part pointer
  * tables. All instances of a model share it.

@@ -104,18 +104,6 @@ Behavior:
 
 - players is an array of these owned by the player system; ob.c only reads it. The size matters because players is indexed by player number.
 
-### struct ObBullet
-
-```c
-struct ObBullet
-```
-
-A light emitting bullet as instance lighting sees it: list links, colour and position.
-
-Behavior:
-
-- bulletGetClosest returns pointers to the bullet system's records; MuzzleFlashBullet is a static one that bgBulletGetClosest refills for muzzle flashes and explosions, so its contents last only until the next call.
-
 ### struct ObModel
 
 ```c
