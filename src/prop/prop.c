@@ -792,51 +792,61 @@ const char propTypeNameCharacter[24] = "Character";
 
 /**
  * One flag per head record, nonzero while the record is handed out by getfreehead.
+ * @behavior getfreehead claims the first zero entry and propReset clears the array.
  */
 int headused[15] __attribute__((section(".data"))) = {0};
 
 /**
  * Hit direction handed to propDamage when the source supplies none; all zero.
+ * @behavior propDamage falls back to it when it is given no hit direction.
  */
 float bd[4] __attribute__((section(".data"))) = {0};
 
 /**
  * Damage multiplier for each handicap setting.
+ * @behavior propDamage multiplies the damage to a player by the entry of the player handicap setting.
  */
 float handicapmods[8] = {0.16150554f, 0.4018775f, 0.8333333f, 1.0f, 1.2f, 2.4883204f, 6.1917386f, 0.0f};
 
 /**
  * Pool of temporary pickup records.
+ * @behavior Temporary pickup records are claimed from it at run time.
  */
 unsigned char tmpPickupData[2400] __attribute__((section(".data"))) = {0};
 
 /**
  * Nonzero for each temporary pickup record in use.
+ * @behavior Read and written by the temporary pickup allocator.
  */
 int tmpPickupDataUsed[20] __attribute__((section(".data"))) = {0};
 
 /**
  * Owning prop of each temporary pickup record.
+ * @behavior Written when a temporary record is claimed.
  */
 int tmpPickupDataProp[20] __attribute__((section(".data"))) = {0};
 
 /**
  * Frame number at which each temporary pickup record was last claimed.
+ * @behavior The temporary pickup allocator uses it to find the oldest record.
  */
 int tmpPickupDataFramenum[20] __attribute__((section(".data"))) = {0};
 
 /**
  * Pool of corpse records.
+ * @behavior Corpse props take their records from it.
  */
 unsigned char corpseData[480] __attribute__((section(".data"))) = {0};
 
 /**
  * Nonzero for each corpse record in use.
+ * @behavior Read and written by the corpse record allocator.
  */
 int corpseDataUsed[30] __attribute__((section(".data"))) = {0};
 
 /**
  * Model space walls and floors of every prop id, built at level load.
+ * @behavior propCalculateWallsFloorsOriginal fills an entry and the wall and floor getters read it.
  */
 PropOrigBounds PropWallsFloors[713] __attribute__((section(".data"))) = {0};
 
@@ -8528,55 +8538,66 @@ int s_NumDeletedPropsDoCollisionsCanPush __attribute__((section(".sbss"))) = 0;
 
 /**
  * Corner positions of the pickup position quads.
+ * @behavior Written when pickup positions are restarted and drawn as quads.
  */
 float pickuppos_xyz[100][4][3] __attribute__((section(".bss"))) = {0};
 
 /**
  * Texture coordinates of the pickup position quads.
+ * @behavior Written with the positions of each quad.
  */
 float pickuppos_st[100][4][3] __attribute__((section(".bss"))) = {0};
 
 /**
  * Corner colours of the pickup position quads.
+ * @behavior Written with the colours of each quad.
  */
 unsigned int pickuppos_rgba[100][4] __attribute__((section(".bss"))) = {0};
 
 /**
  * Nonzero for each head model already relocated.
+ * @behavior Keeps a head model from being transformed twice.
  */
 unsigned char headrelocated[80] __attribute__((section(".bss"))) = {0};
 
 /**
  * Registered doors by door number.
+ * @behavior Door code finds a door prop by its number.
  */
 Prop *doors[20] __attribute__((section(".bss"))) = {0};
 
 /**
  * Model space centre of every prop id.
+ * @behavior propCalculateCentrePos averages the model parts into the entry of the prop id.
  */
 float s_PropCentrePos[713][3] __attribute__((section(".bss"))) = {0};
 
 /**
  * Props with fixed collision.
+ * @behavior The collision tests walk it for props that do not move when hit.
  */
 Prop *s_PropsDoCollisionsCanNotPush[300] __attribute__((section(".bss"))) = {0};
 
 /**
  * Props that can be pushed.
+ * @behavior The collision tests walk it for props that a character can push.
  */
 Prop *s_PropsDoCollisionsCanPush[300] __attribute__((section(".bss"))) = {0};
 
 /**
  * First block of the wall and floor allocator.
+ * @behavior propAllocWallMem hands out parts of the block and chains further blocks to it.
  */
 int s_PropWallMem[1026] __attribute__((section(".bss"))) = {0};
 
 /**
  * Props of every room.
+ * @behavior Indexed by room and then by slot; drawing and line tests walk one room at a time.
  */
 Prop *p_roomprops[213][100] __attribute__((section(".bss"))) = {0};
 
 /**
  * Number of props of every room.
+ * @behavior Indexed by room number.
  */
 int p_numroomprops[214] __attribute__((section(".bss"))) = {0};
