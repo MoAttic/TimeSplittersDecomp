@@ -425,8 +425,7 @@ __asm__(".pushsection .rodata,\"ae\",@progbits\n.popsection\nimageTooLarge = gsS
 	".macro lui reg,hi\n.purgem lui\nlui \\reg,%hi(gsSyncMessages + 448)\n.endm\n"
 	".macro addiu dst,src,lo\n.purgem addiu\naddiu \\dst,\\src,%lo(gsSyncMessages + 448)\n.endm");
 #else
-__asm__(".pushsection .rodata\nimageTooLarge:\n"
-	".asciz \"sceGsSetDefLoadImage: too big size\\r\\n\"\n.popsection");
+const char imageTooLarge[] = "sceGsSetDefLoadImage: too big size\r\n";
 #endif
 
 /* The EE extends stride before x and keeps the destination in the last move. */
@@ -570,8 +569,7 @@ int sceGsSetDefLoadImage(gs_word *arg_env, short arg_base, short arg_stride, sho
 	return 6;
 }
 #ifndef VERSION_US_2_0
-__asm__(".pushsection .rodata\n.align 3\n.globl displayError\ndisplayError:\n"
-	".asciz \"sceGsDefDispEnv:Not support displaymode for %d!!\\n\"\n.align 3\n.popsection");
+const char displayError[] = "sceGsDefDispEnv:Not support displaymode for %d!!\n";
 #endif
 #endif
 
