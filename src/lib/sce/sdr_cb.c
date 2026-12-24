@@ -91,15 +91,7 @@ void _sdrCBThread(void)
 	sceSifRpcLoop(queue);
 }
 
-#ifdef VERSION_US_1_1
-/* This release places the callback table in the startup object, just
- * after the thread error string. Omit the duplicate local table. */
-__asm__(".pushsection .rodata,\"e\"\n.popsection\n"
-	".macro lui reg,hi\n.purgem lui\nlui \\reg,%hi(sdThreadError+48)\n"
-	".macro addiu d,b,lo\n.purgem addiu\naddiu \\d,\\b,%lo(sdThreadError+48)\n.endm\n.endm");
-#else
 const char sdThreadError[48] = "Can't start thread for streaming.\n";
-#endif
 
 /**
  * RPC handler that forwards a sound event to the registered EE callback.
