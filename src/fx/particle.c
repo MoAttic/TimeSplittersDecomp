@@ -320,22 +320,22 @@ void bgCalcRoomArray(void *, float, float, float, float, float, float);
 
 /**
  * Per-particle array of a slot, viewed from the place where a constructor's array starts.
- * @behavior The spark and smoke constructors write their arrays through it. Slot payloads of different group types
+ * @behavior The spark, smoke and pulse constructors write their arrays through it. Slot payloads of different group types
  * share the same bytes, so these writes MUST be visible as possible writes to the group header.
  */
 typedef union {
     /** Start velocity of each spark in units per second. */
     float velocity[50][3];
-    /** Start angle of each smoke puff in degrees. */
-    float angle[5];
+    /** Start angle in degrees of each smoke puff (5) or pulse segment (20). */
+    float angle[20];
 } ParticleArrays;
 
 /**
  * First payload word of a slot, whose meaning depends on the group type.
- * @behavior particleNewSpriteSparks stores its colour type through it.
+ * @behavior particleNewSpriteSparks and particleNewPulse store their colour type through it.
  */
 typedef union {
-    /** Colour type of a sprite spark group. */
+    /** Colour type of a sprite spark or pulse group. */
     int type;
     /** Spawn x of the other group types. */
     float x;
@@ -606,50 +606,34 @@ PGroup *particleNewSmoke(int owner, float *pos) {
  * Creates a pulse group.
  *
  * @param owner Owner of the effect.
- * @param in_type Pulse type.
+ * @param type Pulse type, the index into pulsedefs.
  * @param pos Spawn position.
  * @param dir Pulse direction.
  * @param mask View mask.
  * @return The new group.
  */
-PGroup *particleNewPulse(int owner, int in_type, float *pos, float *dir, int mask) {
-    register int type __asm__("$17") = in_type;
+PGroup *particleNewPulse(int owner, int type, float *pos, float *dir, int mask) {
     int i;
-    float *angle;
-    register Pulse *allocated __asm__("$2") = getgroup(14);
-    float life = 5.0f;
-    Pulse *g;
-    int minus;
-    float degrees;
-    int count;
-    __asm__("daddu %0,%1,$0" : "=r"(g) : "r"(allocated), "f"(life) : "$3");
+    Pulse *g = getgroup(14);
 
-    ((volatile Pulse *)g)->type = type;
-    minus = -1;
-    count = 20;
-    ((volatile Pulse *)g)->lifetime = life;
+    ((ParticlePayloadWord *)&g->type)->type = type;
+    g->lifetime = 5.0f;
+    g->flags = 0;
     g->time = 0.0f;
-    ((volatile Pulse *)g)->fade = 0.0f;
+    g->fade = 0.0f;
     g->owner = owner;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
-    __asm__("li.s %0,360.0" : "=f"(degrees) : "m"(g->pos[2]));
+    g->groupType = -1;
+    g->count = 20;
     g->dir[0] = dir[0];
     g->dir[1] = dir[1];
     g->dir[2] = dir[2];
-    g->groupType = minus;
-    g->count = count;
     g->mask = mask;
-    g->flags = 0;
     g->rate = 0;
-    angle = g->angle;
-    for (i = 0; i < g->count;) {
-        float r = newrnd() * 2.3283064e-10f;
-        ++i;
-        *angle = r * degrees;
-        __asm__("" : : "m"(*angle), "r"(i) : "memory");
-        angle++;
+    for (i = 0; i < g->count; i++) {
+        ((ParticleArrays *)g->angle)->angle[i] = newrnd() * 2.3283064e-10f * 360.0f;
     }
     return (PGroup *)g;
 }

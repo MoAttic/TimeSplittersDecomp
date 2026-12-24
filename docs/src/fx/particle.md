@@ -18,7 +18,7 @@ Per-particle array of a slot, viewed from the place where a constructor's array 
 
 Behavior:
 
-- The spark and smoke constructors write their arrays through it. Slot payloads of different group types share the same bytes, so these writes MUST be visible as possible writes to the group header.
+- The spark, smoke and pulse constructors write their arrays through it. Slot payloads of different group types share the same bytes, so these writes MUST be visible as possible writes to the group header.
 
 ### struct ParticlePayloadWord
 
@@ -30,7 +30,7 @@ First payload word of a slot, whose meaning depends on the group type.
 
 Behavior:
 
-- particleNewSpriteSparks stores its colour type through it.
+- particleNewSpriteSparks and particleNewPulse store their colour type through it.
 
 ## Functions
 
@@ -298,7 +298,7 @@ Returns: The new group.
 ### particleNewPulse
 
 ```c
-PGroup *particleNewPulse(int owner, int in_type, float *pos, float *dir, int mask);
+PGroup *particleNewPulse(int owner, int type, float *pos, float *dir, int mask);
 ```
 
 Creates a pulse group.
@@ -306,7 +306,7 @@ Creates a pulse group.
 Parameters:
 
 - `owner`: Owner of the effect.
-- `in_type`: Pulse type.
+- `type`: Pulse type, the index into pulsedefs.
 - `pos`: Spawn position.
 - `dir`: Pulse direction.
 - `mask`: View mask.
