@@ -205,15 +205,6 @@ int bgAmountGlassLeft(void);
 int propNumBallelsNotBlownUp(void);
 int teamGetScore(int team);
 
-#ifdef VERSION_US_1_1
-
-
-
-#else
-__asm__(".pushsection .sdata\n.set challengeKillsFormat, challengeSdataEnd - 32\n"
-        ".set scoreCountFormat, challengeSdataEnd - 24\n"
-        ".set scoreAccuracyFormat, challengeSdataEnd - 16\n.popsection");
-#endif
 
 /**
  * Picks the progress label and value text of the current challenge.
@@ -284,7 +275,6 @@ static const char kingDead[16] = "The King died!";
 static const char kingKills[32] = "Do not compete with the King!";
 static const char scoreLabel[16] = "Your Score:";
 #else
-__asm__(".pushsection .sdata\n.set diedFormat, challengeSdataEnd - 8\n.popsection");
 #define scoreLabel languages[cur_language][463]
 #endif
 
@@ -539,8 +529,10 @@ void challengeTick(void) {
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(
 	".include \"asm/data/game/challenge.c.0/data.s\"\n"
+#ifdef VERSION_US_1_1
 	".include \"asm/data/game/challenge.c.0/sdata.s\"\n"
 	".include \"asm/data/game/challenge.c.0/sbss.s\"\n"
+#endif
 );
 #else
 
@@ -625,20 +617,17 @@ ChallengeDef challengedefs[27] = {
 	{ 0x291, 9, 6, 2, c9c_conditions, 2, -1, 0, 0, 0, 0, 0, chrset9c, -1, 0, 0x292 },
 };
 
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-	"\t.word 0x25206425, 0x00000073, 0x00006425, 0x00000000\n"
-	"\t.word 0x252f6425, 0x00000064, 0x25207325, 0x00000073\n"
-	"\t.popsection\n"
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl challengescore\n"
-	"challengescore:\n"
-	"\t.space 4\n"
-	"\t.popsection\n"
-);
 #endif
 
-__asm__(".pushsection .rodata\nchallengeRodataEnd:\n.popsection\n"
-        ".pushsection .sdata\nchallengeSdataEnd:\n.popsection");
+#ifndef VERSION_US_1_1
+/** Format of a kill or point count with its unit. */
+char challengeKillsFormat[] __attribute__((section(".sdata"))) = "%d %s";
+/** Format of a plain count. */
+char scoreCountFormat[] __attribute__((section(".sdata"))) = "%d";
+/** Format of a count out of a target. */
+char scoreAccuracyFormat[] __attribute__((section(".sdata"))) = "%d/%d";
+/** Format of the message that names who died. */
+char diedFormat[] __attribute__((section(".sdata"))) = "%s %s";
+/** Best score of the challenge being played. */
+int challengescore __attribute__((section(".sbss"))) = 0;
+#endif
