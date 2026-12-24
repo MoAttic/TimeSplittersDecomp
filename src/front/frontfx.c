@@ -72,26 +72,15 @@ __asm__(".include \"asm/data/front/frontfx.c.0/bss.s\"");
  */
 void frontfxPreload(void)
 {
-	const char **flare;
-	{
-		int logoCount;
-		const char **logo = logolayersname;
-		__asm__("" : "+r"(logo));
-		logoCount = 2;
-		do {
-			preloadAddTexName(*logo++, 0);
-		} while (--logoCount >= 0);
-	}
-	{
-		register int flareCount __asm__("$17") = 4;
-		__asm__("" : "+r"(flareCount));
-		preloadAddTexName(frontLogoTexture, 0);
-		preloadAddTexName(frontLogoAltTexture, 0);
-		flare = flareTexturenames;
-		do {
-			preloadAddTexName(*flare++, 0);
-		} while (--flareCount >= 0);
-	}
+	int i;
+	int j;
+
+	for (i = 0; i < 3; i++)
+		preloadAddTexName(logolayersname[i], 0);
+	preloadAddTexName(frontLogoTexture, 0);
+	preloadAddTexName(frontLogoAltTexture, 0);
+	for (j = 0; j < 5; j++)
+		preloadAddTexName(flareTexturenames[j], 0);
 	preloadAddTexName(frontGlowTexture, 0);
 	preloadAddTexName(frontGlowAltTexture, 0);
 }
