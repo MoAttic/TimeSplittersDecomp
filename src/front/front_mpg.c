@@ -6023,13 +6023,13 @@ void signonplrPageTick(PageInfo *page) {
                 soundStart(142, 0);
                 break;
             } else if ((joyNewBut(front->activePlayer) & 128) && (mpg.playerFlags[front->activePlayer] & 8) && !signondelete) {
-                register u8 *ids __asm__("$3");
+                u8 *ids;
                 u8 *chosen;
-                register int id __asm__("$5");
-                register int flags __asm__("$6");
+                int id;
+                int flags;
                 u8 *deleted;
                 int player;
-                register int who __asm__("$3");
+                int who;
                 ids = signonids;
                 player = (u8)front->activePlayer;
                 flags = mpg.stateFlags;
@@ -7653,14 +7653,7 @@ void animTick(PageInfo *page) {
         if (curAnim(p, ANIM(0)) && (!curAnim(p, ANIM(1)) || ANIM_OB(p)->speed == 0) &&
             !animplayed[SLOT][id]) {
             int sound;
-            FrontMpgChrDef *table = chrs;
-            int offset = id * sizeof(FrontMpgChrDef);
-            FrontMpgChrDef *def;
-            s16 *sounds;
-            /* Keep the table base and entry address separate for EE GCC. */
-            __asm__("" : "+r"(table));
-            def = (FrontMpgChrDef *)((int)table + offset);
-            sounds = def->sounds;
+            s16 *sounds = chrs[id].sounds;
             sound = sounds[24];
             animplayed[SLOT][id] = 1;
             if (id == 29)
