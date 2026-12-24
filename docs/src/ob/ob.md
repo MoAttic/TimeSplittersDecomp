@@ -102,11 +102,11 @@ Find the two nearest background lights for an instance.
 
 Behavior:
 
-- MUST reuse the cached pair on seven of every eight frames per instance and MUST search again when a cached light is 20 units away or more. MUST ignore directional lights that face away.
+- MUST reuse the cached pair on seven of every eight frames per instance and MUST search again when a cached light is 20 units away or more. MUST ignore directional lights that face away. The two cached light indices are kept in the owner prop's partIndex and textureIndex.
 
 Parameters:
 
-- `inst`: Lit instance inside `obinstances` that stores the two cached light indices.
+- `inst`: Lit instance inside `obinstances` whose owner prop stores the two cached indices.
 - `pos`: World position of the point to light, 3 floats.
 - `first`: Receives the test of the nearest light. Its `light` is null when none is in range.
 - `second`: Receives the test of the second nearest light. Its `light` is null when none is in range.
@@ -151,7 +151,8 @@ Parameters:
 
 - `obj`: Lit instance to update. Its `directions` and `colours` buffers are written.
 
-Note: On level 102 a preset of -1 leaves the instance unchanged. The colour and position of a light that stays in its slot move 5 percent toward the new value per call.
+Note: On level 102 the preset is the owner prop's poolIndex, and -1 leaves the instance unchanged. Values 201 to 204 in the owner's room word select the four players.
+Note: The colour and position of a light that stays in its slot move 5 percent toward the new value per call.
 
 ### obRestart
 

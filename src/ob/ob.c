@@ -107,8 +107,8 @@ void bglightAdd(ObModel **ob) {
  *
  * @behavior MUST reuse the cached pair on seven of every eight frames per instance and MUST search
  *     again when a cached light is 20 units away or more. MUST ignore directional lights that face
- *     away.
- * @param inst Lit instance inside `obinstances` that stores the two cached light indices.
+ *     away. The two cached light indices are kept in the owner prop's partIndex and textureIndex.
+ * @param inst Lit instance inside `obinstances` whose owner prop stores the two cached indices.
  * @param pos World position of the point to light, 3 floats.
  * @param first Receives the test of the nearest light. Its `light` is null when none is in range.
  * @param second Receives the test of the second nearest light. Its `light` is null when none is in
@@ -413,7 +413,9 @@ __asm__(".macro jal target\n.purgem jal\n"
  *     bullet or explosion light and the ambient light. MUST rotate the directions into the space
  *     of every model matrix.
  * @param obj Lit instance to update. Its `directions` and `colours` buffers are written.
- * @note On level 102 a preset of -1 leaves the instance unchanged. The colour and position of a
+ * @note On level 102 the preset is the owner prop's poolIndex, and -1 leaves the instance unchanged. Values 201 to 204
+ *     in the owner's room word select the four players.
+ * @note The colour and position of a
  *     light that stays in its slot move 5 percent toward the new value per call.
  */
 void obInstLightUpdate(ObInst *obj)
