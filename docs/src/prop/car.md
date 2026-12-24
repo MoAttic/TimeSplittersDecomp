@@ -134,6 +134,8 @@ Parameters:
 - `piConstant`: Pi value of the calling handler.
 - `turnScale`: Turn added per unit of damage.
 
+Note: The asm statement and the $4 pin hold the original code generation: they keep the address of the forward vector in a saved register and clear turn after the three angles.
+
 ### taxiDamage
 
 ```c

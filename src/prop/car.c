@@ -508,8 +508,6 @@ void matrixRotY(float matrix[4][4], float angle);
 void sceVu0UnitMatrix(float m[4][4]);
 void sceVu0CopyMatrix(float dst[4][4], float src[4][4]);
 void sceVu0MulMatrix(float dst[4][4], float a[4][4], float b[4][4]);
-/* sceVu0MulMatrix declared with a result, so the yaw barrier can depend on the call. */
-int carMulMatrix(float dst[4][4], float a[4][4], float b[4][4]) __asm__("sceVu0MulMatrix");
 void soundSetLoopPos(int handle, float *pos);
 int findpadslinked2pad(int pad, int *out, int max);
 int closestpadinlist(float *pos, int n, int *pads);
@@ -642,11 +640,11 @@ void carPropTick(CarObject *p) {
         float *endpoint1 = a->p1;
         float *b1 = b->p1;
         float len;
-        register float ang1 __asm__("$f21");
+        float ang1;
         float ang2;
         float spin;
-        register float yaw __asm__("$f20");
-        int dep;
+        float leftYaw;
+        float rightYaw;
         static float wheelSpin1 = 0.0f;
         static float wheelSpin2 = 0.0f;
         static float wheelSpin3 = 0.0f;
@@ -682,18 +680,15 @@ void carPropTick(CarObject *p) {
         ang2 = atan2f(d[0], d[2]);
         matrixTrans(p->ob->mtx[0], 0.0f, 0.0f, 0.0f);
         matrixRotY(p->ob->mtx[1], ang1);
-        ang1 = ang1 * 180.0f / 3.1415927f;
         spin = speed * 0.022f;
 
         wheelSpin1 += spin;
-        yaw = data->rotation[1] - ang1;
+        leftYaw = data->rotation[1] - ang1 * 180.0f / 3.1415927f;
         v = (float *)parts[2].points;
         sceVu0CopyMatrix(p->ob->mtx[2], p->ob->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
-        dep = carMulMatrix(p->ob->mtx[2], p->ob->mtx[2], m);
-        __asm__("" : "+f"(yaw) : "r"(dep));
-        yaw *= 3.1415927f;
-        matrixRotY(m, yaw / 180.0f);
+        sceVu0MulMatrix(p->ob->mtx[2], p->ob->mtx[2], m);
+        matrixRotY(m, leftYaw * 3.1415927f / 180.0f);
         sceVu0MulMatrix(p->ob->mtx[2], p->ob->mtx[2], m);
         matrixRotX(m, wheelSpin1);
         sceVu0MulMatrix(p->ob->mtx[2], p->ob->mtx[2], m);
@@ -701,14 +696,12 @@ void carPropTick(CarObject *p) {
         sceVu0MulMatrix(p->ob->mtx[2], p->ob->mtx[2], m);
 
         wheelSpin2 += spin;
-        yaw = data->rotation[1] - ang1;
+        rightYaw = data->rotation[1] - ang1 * 180.0f / 3.1415927f;
         v = (float *)parts[3].points;
         sceVu0CopyMatrix(p->ob->mtx[3], p->ob->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
-        dep = carMulMatrix(p->ob->mtx[3], p->ob->mtx[3], m);
-        __asm__("" : "+f"(yaw) : "r"(dep));
-        yaw *= 3.1415927f;
-        matrixRotY(m, yaw / 180.0f);
+        sceVu0MulMatrix(p->ob->mtx[3], p->ob->mtx[3], m);
+        matrixRotY(m, rightYaw * 3.1415927f / 180.0f);
         sceVu0MulMatrix(p->ob->mtx[3], p->ob->mtx[3], m);
         matrixRotX(m, wheelSpin2);
         sceVu0MulMatrix(p->ob->mtx[3], p->ob->mtx[3], m);
@@ -777,9 +770,7 @@ __asm__(".include \"asm/data/prop/car.c.0/rodata.0050_0060.s\"");
 
 void matrixRotZXY(float matrix[4][4], float x, float y, float z);
 void matrixVecMulAligned(float matrix[4][4], VehicleVector *vector);
-unsigned long long fptodp(float value);
-float dptofp(unsigned long long value);
-unsigned long long vehicleSqrtDouble(unsigned long long value) __asm__("sqrt");
+double sqrt(double value);
 float acosf(float value);
 
 /**
@@ -791,6 +782,8 @@ float acosf(float value);
  * @param damage Amount of damage dealt.
  * @param piConstant Pi value of the calling handler.
  * @param turnScale Turn added per unit of damage.
+ * @note The asm statement and the $4 pin hold the original code generation: they keep the address
+ *   of the forward vector in a saved register and clear turn after the three angles.
  * @hazard A zero direction divides by zero.
  */
 static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
@@ -803,49 +796,32 @@ static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
     float halfTurn = 180.0f;
     float turn = 0.0f;
     float length, angle, forwardX, dotX, dotY, dotZ;
-    float x;
-    register float y __asm__("$f3");
-    register float z __asm__("$f4");
+    float x, y, z;
     float forwardY;
     float forwardZ;
     float rotX, rotY, rotZ;
     register CarObject *vehicle __asm__("$4") = p;
     CarData *data = (CarData *)p->door;
 
-    __asm__("" : "+r"(forwardVector));
     rotX = data->rotation[0] * pi / halfTurn;
     rotY = data->rotation[1] * pi / halfTurn;
     rotZ = data->rotation[2] * pi / halfTurn;
-    __asm__("" : "+f"(turn) : "f"(rotX), "f"(rotY), "f"(rotZ), "r"(vehicle));
+    __asm__("" : "+f"(turn), "+r"(forwardVector) : "f"(rotX), "f"(rotY), "f"(rotZ), "r"(vehicle));
     matrixRotZXY(matrix, rotX, rotY, rotZ);
     matrixVecMulAligned(matrix, forwardVector);
-    fptodp(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
-    length = dptofp(vehicleSqrtDouble(fptodp(
-        direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2])));
+    length = sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
     x = direction[0] / length;
-    y = direction[1];
-    __asm__("" : : "f"(x) : "memory");
-    z = direction[2];
-    __asm__("" : "+f"(y) : "f"(z));
-    y /= length;
-    __asm__("" : : "f"(y) : "memory");
+    y = direction[1] / length;
+    z = direction[2] / length;
     forwardX = forward.x;
-    __asm__("" : "+f"(z) : "f"(forwardX) : "memory");
-    z /= length;
-    forwardZ = forward.z;
     forwardY = forward.y;
-    __asm__("" : "+f"(forwardZ), "+f"(forwardY), "+f"(forwardX));
-    dotX = forwardX * x;
-    __asm__("" : "+f"(x) : "f"(dotX));
+    forwardZ = forward.z;
     unit.x = x;
-    __asm__("" : "+f"(y) : "m"(unit.x));
-    dotY = forwardY * y;
-    __asm__("" : "+f"(y) : "f"(dotY));
     unit.y = y;
-    __asm__("" : "+f"(z) : "m"(unit.y));
-    dotZ = forwardZ * z;
     unit.z = z;
-    __asm__("" : : "m"(unit));
+    dotX = forwardX * x;
+    dotY = forwardY * y;
+    dotZ = forwardZ * z;
     angle = acosf(dotX + dotY + dotZ) * halfTurn / pi;
     if (angle < turn) {
         angle += 360.0f;
