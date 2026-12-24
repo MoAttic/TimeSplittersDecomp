@@ -3793,15 +3793,11 @@ void particleGfx(void)
  */
 int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rgb)
 {
-    register float limit __asm__("$f0");
+    float limit;
     ParticleList *p;
     ExplosionGroup *first = 0, *second = 0;
     register float d1 __asm__("$f12");
-#ifdef VERSION_US_1_1
-    register float d2 __asm__("$f23");
-#else
-    register float d2 __asm__("$f21");
-#endif
+    float d2;
     register float light1 __asm__("$f20");
     register float light2 __asm__("$f22");
     float range1, range2, weight1, weight2;
