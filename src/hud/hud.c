@@ -325,18 +325,9 @@ void hudMessageDraw(int player)
             }
 #endif
         }
-#ifndef VERSION_US_1_1
-        {
-            register int len __asm__("$2");
-            __asm__ volatile (".set push\n\t.set noreorder\n\tjal strlen\n\tdaddu $4,%1,$0\n\t.set pop"
-                              : "=r"(len) : "r"(msg)
-                              : "$3", "$4", "$5", "$6", "$7", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15", "$24", "$25", "$31", "memory");
-            length = len;
-        }
-#endif
         i = 0;
 #ifndef VERSION_US_1_1
-        __asm__("" : "+r"(i));
+        length = strlen((char *)msg);
 #endif
         do {
             char *end = strchr((char *)msg + i, '\n');
@@ -1168,8 +1159,7 @@ void hudPainGfx(u32 colour)
         xy += 10;
         {
             /* Close both rings with the first pair of positions. */
-            int *end;
-            __asm__("addiu %0,%1,28" : "=r"(end) : "r"(xy));
+            int *end = xy + 7;
             p += 2;
             if (i == 18) {
                 int x0 = verts[0].x;
