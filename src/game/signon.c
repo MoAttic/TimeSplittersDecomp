@@ -650,37 +650,20 @@ int signonGet(int idx) {
 GameVar gv_autosave = { 1, 0, 1, 0, disp_yesno, 0, 0, 0, 0, 0 };
 SignonInfo signoninfo[144] = { { 0 } };
 
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 0\n"
-	"\t.word 0, 0, 0\n"
-	"\t.popsection\n"
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-	"\t.globl signonarray\n"
-	"signonarray:\n"
+Signon *signonarray __attribute__((section(".sdata"))) = 0;
 #ifdef VERSION_US_2_0
-	"\t.word 0x00000000\n"
+/*
+ * statsFloatLimits: the two FLT_MAX words that stats.c reads, and one zero word. It starts 4 bytes into the
+ * section, and the compiler aligns every C array to 8.
+ */
+__asm__(
+	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.globl statsFloatLimits\n"
 	"statsFloatLimits:\n"
 	"\t.word 0x7f7fffff, 0x7f7fffff, 0x00000000\n"
-#else
-	"\t.word 0x00000000\n"
-#endif
-	"\t.popsection\n"
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl curgamestatus\n"
-	"curgamestatus:\n"
-	"\t.space 4\n"
-	"\t.popsection\n"
-	".pushsection .bss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl playersignon\n"
-	"playersignon:\n"
-	"\t.space 16\n"
-	"\t.globl multiplayer_gamestatus\n"
-	"multiplayer_gamestatus:\n"
-	"\t.space 2808\n"
 	"\t.popsection\n"
 );
+#endif
+int curgamestatus __attribute__((section(".sbss"))) = 0;
+int playersignon[4] __attribute__((section(".bss"))) = { 0 };
+int multiplayer_gamestatus[702] __attribute__((section(".bss"))) = { 0 };
