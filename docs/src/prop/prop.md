@@ -1895,8 +1895,6 @@ Parameters:
 
 - `p`: Prop.
 
-Note: Quirk: pins registers and uses inline asm to match the original loop.
-
 ### getOverrideChunk
 
 ```c

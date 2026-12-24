@@ -6889,34 +6889,19 @@ void allocateOverridePointers(Prop *p) {
  *
  * @behavior Zeroes all six pointers of two entries per model part.
  * @param p Prop.
- * @note Quirk: pins registers and uses inline asm to match the original loop.
  */
 void nullOverridePointers(Prop *p) {
-    register volatile ObInstance *ob __asm__("$6") = p->ob;
+    int i;
 
-    if (ob->model->numparts * 2 > 0) {
-        register int i __asm__("$5") = 0;
-        int offset = 0;
-        do {
-            PropObModel *model = ob->model;
-            register PropOverride *entry __asm__("$3");
-            register int limit __asm__("$4");
-            i++;
-            entry = (PropOverride *)((unsigned int)offset + (unsigned int)ob->overridePtrs);
-            __asm__ ("" : "+r" (entry));
-            limit = model->numparts * 2;
-            entry->chunks[0] = 0;
-            __asm__ ("" : "+r" (offset) : "m" (entry->chunks[1]));
-            entry->chunks[1] = 0;
-            offset += sizeof(*entry);
-            entry->chunks[2] = 0;
-            entry->chunks[3] = 0;
-            entry->chunks[4] = 0;
-            entry->chunks[5] = 0;
-            if (i >= limit) {
-                break;
-            }
-        } while (1);
+    for (i = 0; i < p->ob->model->numparts * 2; i++) {
+        PropOverride *e = (PropOverride *)(i * sizeof(PropOverride) + (unsigned int)p->ob->overridePtrs);
+
+        e->chunks[0] = 0;
+        e->chunks[1] = 0;
+        e->chunks[2] = 0;
+        e->chunks[3] = 0;
+        e->chunks[4] = 0;
+        e->chunks[5] = 0;
     }
 }
 /**
