@@ -145,8 +145,8 @@ void hudPreload(void)
         bagicon = 0;
         if (lvlevelnum != 100) {
             LvPreSetup *setup = lvGetARCADESetup(lvlevelnum);
-            for (i = 0; i < setup->numb; i++) {
-                LvPreB *item = &setup->b[i];
+            for (i = 0; i < setup->numprops; i++) {
+                LvPreB *item = &setup->props[i];
                 if (lvCheckCreateFlags(item->flags) && item->type == 1) {
                     switch (item->prop) {
                     case 324: bagicon = 0; break;

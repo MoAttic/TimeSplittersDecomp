@@ -802,6 +802,7 @@ Page: [ob_layout](../include/ob_layout.md)
 - [ob_layout struct ObPlayer](../include/ob_layout.md#struct-obplayer): Player record as object lighting sees it: velocity, both hands and the inverse view matrix.
 - [ob_layout struct ObBullet](../include/ob_layout.md#struct-obbullet): A light emitting bullet as instance lighting sees it: list links, colour and position.
 - [ob_layout struct ObModel](../include/ob_layout.md#struct-obmodel): Header of a loaded model, located after its array of part records.
+- [ob_layout struct ObTex](../include/ob_layout.md#struct-obtex): A model header with the two words that follow it in a loaded model file, which track its textures.
 - [ob_layout struct ObMatrix](../include/ob_layout.md#struct-obmatrix): A 4x4 float matrix with translation in the last row.
 - [ob_layout struct ObBones](../include/ob_layout.md#struct-obbones): Bone to part matrix mapping of a skinned model, with two saved bone matrices.
 - [ob_layout struct Skeleton](../include/ob_layout.md#struct-skeleton): One entry of the skeletons table: working buffers and the file name of a character skeleton.

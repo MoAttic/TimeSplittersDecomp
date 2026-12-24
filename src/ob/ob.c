@@ -1419,7 +1419,7 @@ void obPreloadTextures(int id) {
     if (p != 0) {
         int *base = p->arg;
         ObTexInfo *tex = (ObTexInfo *)(base[0] + (unsigned int)base);
-        ObModel *tail = (ObModel *)(base[1] + (unsigned int)base);
+        ObTex *tail = (ObTex *)(base[1] + (unsigned int)base);
         if (!(tex->flags & 0x10000000)) {
             int i;
             for (i = 0; tex[i].offset != -1; i++) {
@@ -1489,7 +1489,7 @@ void bcopy(const void *src, void *dst, unsigned size);
 void obLoadTextures(void *ob)
 {
     ObTex *tex = ob;
-    ObTexInfo *list = tex->textures;
+    ObTexInfo *list = tex->model.textures;
     int i;
     if (list->flags & 0x10000000) {
         int bytes;
@@ -1564,10 +1564,10 @@ void *obLoad(int id) {
         }
     }
     ob = (ObTex *)(buf[1] + (int)buf);
-    ob->textures = (void *)(buf[0] + (int)buf);
-    texinfoRelocate((ObTexInfo *)ob->textures, (int)buf);
+    ob->model.textures = (void *)(buf[0] + (int)buf);
+    texinfoRelocate((ObTexInfo *)ob->model.textures, (int)buf);
     obRelocate((ObModel *)ob, (int)buf);
-    if (!(((ObTexInfo *)ob->textures)->flags & 0x10000000)) {
+    if (!(((ObTexInfo *)ob->model.textures)->flags & 0x10000000)) {
         obLoadTextures(ob);
     }
     obPrecalcGfxData((ObModel *)ob);
@@ -1871,7 +1871,7 @@ void partSetTextureOffset(ObModel *ob, int idx, int off)
  */
 void obSetTexList(ObTex *tex, void *list) {
     partSetTextureOffset2(tex, 0);
-    tex->textures = list;
+    tex->model.textures = list;
 }
 void partTransform(void *a, int b, int c, void *d);
 void partColour(void *a, int b, int c, void *d);
@@ -2304,8 +2304,8 @@ void obInstGfx(ObInst *inst, int flag)
     blend = -1;
     dither = -1;
     zb = -1;
-    if (model->buf) {
-        emSelectTexBuffer(model->buf);
+    if (((ObTex *)model)->buf) {
+        emSelectTexBuffer(((ObTex *)model)->buf);
     }
 #ifdef VERSION_US_1_1
     if (inst->blendMode != 0)
@@ -2342,7 +2342,7 @@ void obInstGfx(ObInst *inst, int flag)
     if (zb != -1) {
         dlSetZB(zb);
     }
-    if (!(*(ObModel **)inst)->buf) {
+    if (!(*(ObTex **)inst)->buf) {
         return;
     }
     emSelectTexBuffer(0);

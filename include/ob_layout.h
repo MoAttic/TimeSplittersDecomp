@@ -226,17 +226,21 @@ typedef struct {
     void *vifData[2];
     /** Per geometry set, a table with one DMA list pointer per part; null entries on level 102. */
     void *dmaData[2];
+} ObModel;
+
+/**
+ * A model header with the two words that follow it in a loaded model file, which track its textures.
+ * @behavior obLoad, obLoadTextures, obFreeTextures and the instance code use loaded and buf. ObModel stops before them
+ * because the background module declares its own flag there after the same header.
+ */
+typedef struct {
+    /** The model header. */
+    ObModel model;
     /** Nonzero once the textures are loaded. */
     int loaded;
     /** Texture buffer 1 to 4 holding embedded textures; 0 for numbered textures, -1 before one is chosen. */
     int buf;
-} ObModel;
-
-/**
- * The model header as the texture loading code takes it.
- * @behavior obLoad, obLoadTextures, obFreeTextures and obSetTexList use textures, textureOverride, loaded and buf.
- */
-typedef ObModel ObTex;
+} ObTex;
 
 /**
  * A 4x4 float matrix with translation in the last row.

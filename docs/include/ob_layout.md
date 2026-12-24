@@ -128,6 +128,18 @@ Behavior:
 
 - Loaded with the model file and relocated by obLoad. obPrecalcGfxData allocates the four per part pointer tables. All instances of a model share it.
 
+### struct ObTex
+
+```c
+struct ObTex
+```
+
+A model header with the two words that follow it in a loaded model file, which track its textures.
+
+Behavior:
+
+- obLoad, obLoadTextures, obFreeTextures and the instance code use loaded and buf. ObModel stops before them because the background module declares its own flag there after the same header.
+
 ### struct ObMatrix
 
 ```c
