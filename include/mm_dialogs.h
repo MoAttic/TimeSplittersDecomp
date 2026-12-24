@@ -1,6 +1,7 @@
 #ifndef MM_DIALOGS_H
 #define MM_DIALOGS_H
 
+#include "front_layout.h"
 #include "mm_dialogs_layout.h"
 
 void mmDialogsSetCurLightCol(int col);
@@ -39,8 +40,8 @@ extern char mainItems[];
 extern char mainOther[];
 extern char mainSpecial[];
 extern char mainStarts[];
-extern char mapmakercolour_page[];
-extern char mapmakermain_page[];
+extern PageDef mapmakercolour_page;
+extern PageDef mapmakermain_page;
 extern NtInfo nt_center;
 extern NtInfo nt_editmodeoff;
 extern NtInfo nt_editmodeon;
@@ -60,7 +61,7 @@ extern char zoomtileStrClear[];
 extern char zoomtileStrCopy[];
 extern char zoomtileStrExit[];
 extern char zoomtileStrPlace[];
-extern char zoomtile_page[];
+extern PageDef zoomtile_page;
 extern int zoomtiledest[];
 extern int zoomtileflags;
 extern int zoomtilenum;

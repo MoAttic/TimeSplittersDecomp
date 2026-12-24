@@ -24,7 +24,39 @@ void dlFillRectangle(int x1, int y1, int x2, int y2, unsigned int col);
 void mmSetLightFromRGB(int col);
 void mmPopCursorPos(void);
 
-__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
+void mapmakercolourPageTick(ColourPage *page);
+void mapmakercolourPageDraw(void);
+void mapmakermainPageTick(ColourPage *page);
+void mapmakermainPageDraw(void *page);
+void mapmakermainPageDrawAfter(void *page);
+void zoomtilePageTick(ZPage *page);
+void zoomtilePageDraw(void *page);
+
+MmPalette lightpalette __attribute__((section(".data"))) = { {
+    0x3f3f3f80, 0x7f000080, 0x7f7f0080, 0x007f0080,
+    0x7f7f7f80, 0x7f5f5f80, 0x7f7f5f80, 0x5f7f5f80,
+    0x007f7f80, 0x00007f80, 0x7f007f80, 0x5f2f1f80,
+    0x5f7f7f80, 0x5f5f7f80, 0x7f5f7f80, 0x7f4f3f80
+} };
+NtInfo nt_center __attribute__((section(".data"))) = { 1, 0x64646480, 0 };
+NtInfo nt_liston __attribute__((section(".data"))) = { 4, 0x7f7f7f80, 0x3c3c5080 };
+NtInfo nt_listoff __attribute__((section(".data"))) = { 0, 0x50505080, 0 };
+NtInfo nt_listbg __attribute__((section(".data"))) = { 0, 0x50505080, 0x1e1e2880 };
+NtInfo nt_editmodeon __attribute__((section(".data"))) = { 3, 0x7f7f7f80, 0x3c3c5080 };
+NtInfo nt_editmodeoff __attribute__((section(".data"))) = { 3, 0x30303080, 0x1e1e2880 };
+NtInfo nt_nextpage __attribute__((section(".data"))) = { 1, 0x64646480, 0x1e1e2880 };
+PageDef mapmakercolour_page __attribute__((section(".data"))) = {
+    (void (*)(void *))mapmakercolourPageTick, (void (*)(void *))mapmakercolourPageDraw, 0, 0, 0
+};
+PageDef mapmakermain_page __attribute__((section(".data"))) = {
+    (void (*)(void *))mapmakermainPageTick, mapmakermainPageDraw, 0, 0, mapmakermainPageDrawAfter
+};
+PageDef zoomtile_page __attribute__((section(".data"))) = {
+    (void (*)(void *))zoomtilePageTick, zoomtilePageDraw, 1, 0, 0
+};
+int pagemargins[4] __attribute__((section(".data"))) = { 0 };
+void *tileprops[21] __attribute__((section(".data"))) = { 0 };
+void *iconobs[12] __attribute__((section(".data"))) = { 0 };
 /* The cursor and pad icon switches emit jump tables at 0 and 0x90. */
 int firsttile __attribute__((section(".sbss"))) = 0;
 int cursorstackpos __attribute__((section(".sbss"))) = 0;
@@ -1545,7 +1577,7 @@ out:
                 goto out;
             } else if ((unsigned)(id - 64) < 16) {
                 if (curlightcol == id - 64) {
-                    frontPageSet(1, mapmakercolour_page);
+                    frontPageSet(1, &mapmakercolour_page);
                     joyClearAll(0);
                     return;
                 }
@@ -1569,7 +1601,7 @@ void mmPushCursorPos(void);
  */
 void mmStartMainDialog(void) {
     editflags |= 0x80;
-    frontPageSet(0, mapmakermain_page);
+    frontPageSet(0, &mapmakermain_page);
     front->joyflags |= 3;
     cursorstackpos = 0;
     mmPushCursorPos();
@@ -1687,7 +1719,7 @@ void mmStartZoomTileView(ZtObj *o) {
     float rot;
     zoomtileobj = (void *)o;
     zoomtilenum = o->tile - tileset1;
-    frontPageSet(0, zoomtile_page);
+    frontPageSet(0, &zoomtile_page);
     front->joyflags = (front->joyflags & ~1) | 2;
     cursorstackpos = 5;
     mmPushCursorPos();
