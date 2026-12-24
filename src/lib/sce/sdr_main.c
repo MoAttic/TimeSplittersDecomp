@@ -20,6 +20,18 @@ const char sdBindError[16] = "error \n";
 #endif
 
 /**
+ * Reads the server address of a bound sound driver RPC client.
+ * @behavior Returns the word at byte 36 of the client work area, which sceSifBindRpc leaves 0 until the server is
+ * found.
+ * @param client RPC client work area, gCd.
+ * @return the IOP server data address, or 0 if the bind has not found it.
+ */
+static inline int boundServer(const char *client)
+{
+	return *(const int *)(client + 36);
+}
+
+/**
  * Binds the EE to the IOP sound driver server.
  * @behavior Calls sceSifInitRpc, then binds gCd to server 0x80000701, retrying
  * after a delay until the server exists, and flushes the cache. A failed bind
@@ -29,21 +41,19 @@ const char sdBindError[16] = "error \n";
  */
 int sceSdRemoteInit(void)
 {
-	register int delay __asm__("$2");
-	register char *client __asm__("$18") = gCd;
-
 	sceSifInitRpc(0);
 	do {
+		int delay;
+
 		if (sceSifBindRpc(gCd, 0x80000701, 0) < 0) {
 			printf(sdBindError);
 			for (;;)
 				;
 		}
 		delay = 10000;
-		RPC_BIND_DELAY(delay);
-		/* Read the server pointer only after the IOP binding delay. */
-		__asm__ volatile("" : "+r"(client) : : "memory");
-	} while (!*(int *)(client + 36));
+		while (delay--)
+			;
+	} while (!boundServer(gCd));
 	FlushCache(0);
 	return 1;
 }
