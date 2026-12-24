@@ -34,24 +34,42 @@ void dlSelectTextureKick(int tex);
 void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, u32 col);
 void drawValueBox(int num, int v2, int x, int y, int w, int h, u32 bg, u32 fg, int flags);
 
-__asm__(".include \"asm/data/hud/hud.c.0/data.s\"");
+/* Icon file name of each bag item, indexed by bagicon. */
 #ifdef VERSION_EU
-__asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_00a0.s\"");
+/* The EU "cyberbrain" string belongs to the preceding unit, so the table and its names stay assembly. */
+__asm__(".include \"asm/data/hud/hud.c.0/data.0000_0028.s\"");
+__asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_0030.s\"");
+__asm__(".include \"asm/data/hud/hud.c.0/sdata.0000_0028.s\"");
 #else
-__asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_00b0.s\"");
+char *bagiconfiles[10] __attribute__((section(".data"))) = {
+    "icon", "artifact", "cashbag", "bones", "eyeofra", "lobster", "spaceways", "minidisc", "cyberbrain", 0
+};
 #endif
+/* Format of a bag icon texture path; the argument is a bagiconfiles entry. */
+char bagIconPathFormat[] __attribute__((section(".rodata"))) = "host0:textures/misc/bag_%s.qpm";
+/* Texture of the blood ring in the pain flash. */
+char hudBloodTexName[] __attribute__((section(".rodata"))) = "host0:textures/misc/blood.qpm";
+/* Texture of the radar blips. */
+char hudSpotTexName[] __attribute__((section(".rodata"))) = "host0:textures/misc/radarspot.qpm";
 
-#ifdef VERSION_US_1_1
+/* Angle of the pain flash texture in degrees. */
+float bludangle __attribute__((section(".sbss"))) = 0;
+/* Texture numbers of the radar blip, the blood ring and the bag icon. */
+int txspot __attribute__((section(".sbss"))) = 0;
+int txblood __attribute__((section(".sbss"))) = 0;
+int txbag __attribute__((section(".sbss"))) = 0;
+/* Index into bagiconfiles of the level's bag item, or -1. */
+int bagicon __attribute__((section(".sbss"))) = 0;
 
-__asm__(".include \"asm/data/hud/hud.c.0/sdata.0000_0038.s\"");
-#else
-__asm__(".include \"asm/data/hud/hud.c.0/sdata.0000_0030.s\"");
-#endif
-#ifdef VERSION_US_2_0
-__asm__(".include \"asm/data/hud/hud.c.0/sdata.p1.s\"");
-#endif
-__asm__(".include \"asm/data/hud/hud.c.0/sbss.s\"");
-__asm__(".include \"asm/data/hud/hud.c.0/bss.s\"");
+/* Blips of the radar, refilled every frame. */
+RadarSpot spots[128] __attribute__((section(".bss"))) = { { 0 } };
+/* Ammunition icon texture numbers by ammunition type, -1 when none. */
+int txammo[15] __attribute__((section(".bss"))) = { 0 };
+/* Ammunition icon file names by ammunition type, null when none. */
+char *txfilenames[15] __attribute__((section(".bss"))) = { 0 };
+/* Preload options of the blood texture and of the other HUD textures. */
+int ti1[4] __attribute__((section(".bss"))) = { 0 };
+int ti2[4] __attribute__((section(".bss"))) = { 0 };
 
 /**
  * Builds the texture path of a bag icon.
@@ -358,9 +376,6 @@ void hudMessageDraw(int player)
 }
 __asm__(".purgem hudHigh\n.purgem lw\n.purgem sw\n.purgem hudSlots");
 #undef HUD_LINE_HEIGHT
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/hud/hud.c.0/rodata.0178_0188.s\"");
-#endif
 /**
  * Advances the HUD timers of the current player each frame.
  * @behavior Player 0 also turns bludangle by 0.6 degrees, wrapped below 360. Holds painTimer at
@@ -463,6 +478,15 @@ void drawTitleBox(int num, int x, int y, int w, int h, u32 bg) {
 float *enemyGetBase(int);
 int enemyGetNumBases(void);
 
+
+/* Base box title: the base label and number. */
+#ifdef VERSION_US_1_1
+char hudBaseFormat[] __attribute__((section(".sdata"))) = "BASE%d";
+/* Title of the score boxes. */
+char hudScoreLabel[] __attribute__((section(".sdata"))) = "SCORE";
+#else
+char hudBaseFormat[] __attribute__((section(".sdata"))) = "%s%d";
+#endif
 
 /**
  * Draws one labelled bar per enemy base down the top left of the window.
@@ -609,6 +633,11 @@ int hudScoreWidth(void) {
 int teamGetScore(int team);
 int gameFormatBagTagTime(int score);
 
+#ifdef VERSION_US_1_1
+/* Title of the bag tag time box. */
+char hudBagTimeLabel[] __attribute__((section(".rodata"))) = "BAG TIME";
+#endif
+
 /**
  * Draws the team score box of a player for the current game mode.
  * @behavior Mode 1 draws the team's bag tag time; modes 2 to 7 draw its score, red text when
@@ -695,13 +724,13 @@ void hudChallengeTimeLeftGfx(int y)
     drawValueBox((int)languages[cur_language][812], (int)s, x, y, 112, 22, 0x50505080U, 0x7f7f7f80U, 1);
 #endif
 }
-#if defined(VERSION_US_1_1) || defined(VERSION_EU)
-__asm__(".pushsection .rodata,\"a\",@progbits\n\t.p2align 3\n\t.popsection");
+#ifdef VERSION_US_1_1
+/* Title of the escort bar. */
+char escortText[] __attribute__((section(".rodata"))) = "ESCORTEE";
 #endif
-#if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/hud/hud.c.0/rodata.01a8_01d0.s\"");
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/hud/hud.c.0/rodata.0178_0190.s\"");
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
+/* Clock template of the rtc module, stored with this unit's constants. */
+char rtcTimeText[] __attribute__((section(".rodata"))) = "xx/xx/xx xx:xx:xx";
 #endif
 /**
  * Draws the challenge score box when the challenge has a score to show.
@@ -744,9 +773,13 @@ void hudLSScoreGfx(int unused, int y, int xoff)
                  ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 1);
 #endif
 }
-__asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");
-#if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/hud/hud.c.0/sdata.0040_0078.s\"");
+#ifdef VERSION_US_1_1
+/* Ordinal ranks, the rank format and the rank box title. */
+char hudFirst[] __attribute__((section(".sdata"))) = "1st";
+char hudSecond[] __attribute__((section(".sdata"))) = "2nd";
+char hudThird[] __attribute__((section(".sdata"))) = "3rd";
+char hudRankFormat[] __attribute__((section(".sdata"))) = "%dth";
+char hudRankLabel[] __attribute__((section(".sdata"))) = "RANK";
 int gameGetRankTeam(int team);
 /**
  * Draws the team's rank in the match as a box with an ordinal label.
@@ -771,7 +804,14 @@ void hudRankGfx(int *p, int y, int xoff) {
                  ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 0);
 }
 #else
-__asm__(".include \"asm/data/hud/hud.c.0/sdata.0038_0098.s\"");
+/* Ordinal suffixes of the four ranks in each language. */
+char *nth[][4] __attribute__((section(".data"))) = {
+    { "1st", "2nd", "3rd", "th" },
+    { "1er", "2\xe8", "3\xe8", "\xe8" },
+    { "1\xba", "2\xba", "3\xba", "\xba" },
+    { "1\xba", "2\xba", "3\xba", "\xba" },
+    { "1\xba", "2\xba", "3\xba", "\xba" }
+};
 int gameGetRankTeam(int team);
 /**
  * Draws the team's rank in the match as a box with an ordinal label.
@@ -799,11 +839,18 @@ draw:
     drawValueBox((int)languages[cur_language][814], (int)s, x, y, 54, 22,
                  ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 0);
 }
-#ifdef VERSION_EU
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.p2align 3\n.popsection");
-__asm__(".include \"asm/data/hud/hud.c.0/sdata.00a0_00a8.s\"");
 #endif
+/* Frames into the blink cycle of the pause text. */
+#ifdef VERSION_US_2_0
+int flashcount __attribute__((section(".sdata.p1"), aligned(8))) = 0;
+#else
+int flashcount __attribute__((section(".sdata"), aligned(8))) = 0;
 #endif
+#ifdef VERSION_US_1_1
+/* Pause text of the English-only build. */
+char pausedText[] __attribute__((section(".sdata"))) = "DEMO";
+#endif
+
 /**
  * Draws the icon of the bag the current player carries.
  * @behavior Draws nothing without a carried bag or bag texture. Otherwise draws txbag at half
@@ -1431,3 +1478,6 @@ void hudGfx(void)
  */
 void hudEnd(void) {
 }
+
+/* HUD state of each player. */
+HudParms hudparms[4] __attribute__((section(".data"))) = { { { 0 } } };
