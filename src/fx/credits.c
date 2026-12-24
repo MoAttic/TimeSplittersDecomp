@@ -1199,11 +1199,6 @@ int creditsCalcTextWave(int y)
     }
 }
 
-#ifdef VERSION_EU
-/** A string of the EU program that no code references; it sits before the draw function's constants. */
-const char creditsUnusedString[16] = "cyberbrain";
-#endif
-
 /**
  * Draws the current page of credits text.
  *
