@@ -926,6 +926,7 @@ void hudMinesGfx(HudProp *prop, int y)
     int a = 0, b = 0, c = 0;
     int small = ilinkGetNumLocalPlayers() >= 3;
     int left, right, height, edge;
+    int bottom;
     bulletGetMinesAttachedToProp(prop, &a, &b, &c);
     edge = window.x1;
     left = small ? edge - 36 : edge - 62;
@@ -937,39 +938,33 @@ void hudMinesGfx(HudProp *prop, int y)
     }
     height = window.ywide ? 16 : 22;
     if (a > 0) {
-        register int bottom __asm__("$20") = y + height;
         int flash = (int)((g_SinTable[(int)(gameframe * 0.12f * 325.94931f + 0.5f) & 2047] + 1.0f) * 100.0 * 0.5) + 27;
         int tex = txammo[13];
         int w = ((EmImage *)thistexbuf->texs)[tex].width;
         int h = ((EmImage *)thistexbuf->texs)[tex].height;
+        bottom = y + height;
         dlSelectTextureKick(tex);
         dlTextureRectangle(left, y, right, bottom, 0, 0, w << 4, h << 4,
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
     }
-    {
-        register int next = y + 2;
-        y = next + height;
-    }
+    y += height + 2;
     if (b > 0) {
-        register int bottom __asm__("$20") = y + height;
         int flash = (int)((g_SinTable[(int)(gameframe * 0.12f * 325.94931f + 0.5f) & 2047] + 1.0f) * 100.0 * 0.5) + 27;
         int tex = txammo[11];
         int w = ((EmImage *)thistexbuf->texs)[tex].width;
         int h = ((EmImage *)thistexbuf->texs)[tex].height;
+        bottom = y + height;
         dlSelectTextureKick(tex);
         dlTextureRectangle(left, y, right, bottom, 0, 0, w << 4, h << 4,
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
     }
-    {
-        register int next = y + 2;
-        y = next + height;
-    }
+    y += height + 2;
     if (c > 0) {
-        register int bottom __asm__("$20") = y + height;
         int flash = (int)((g_SinTable[(int)(gameframe * 0.12f * 325.94931f + 0.5f) & 2047] + 1.0f) * 100.0 * 0.5) + 27;
         int tex = txammo[12];
         int w = ((EmImage *)thistexbuf->texs)[tex].width;
         int h = ((EmImage *)thistexbuf->texs)[tex].height;
+        bottom = y + height;
         dlSelectTextureKick(tex);
         dlTextureRectangle(left, y, right, bottom, 0, 0, w << 4, h << 4,
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
