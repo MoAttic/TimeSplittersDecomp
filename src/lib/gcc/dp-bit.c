@@ -12,30 +12,67 @@
 
 static parts not_number __attribute__((section(".bss"))) = {0};
 
+/**
+ * Test for the zero class.
+ * @behavior True when the category is zero (2). The sign is not examined.
+ * @param a Unpacked number; MUST NOT be NULL.
+ * @return 1 for a zero of either sign, otherwise 0.
+ */
 static inline int is_zero(const parts *a)
 {
 	return a->category == 2;
 }
 
+/**
+ * Test for either NaN class.
+ * @behavior True for signaling (category 0) and quiet (category 1) NaN.
+ * @param a Unpacked number; MUST NOT be NULL.
+ * @return 1 for a NaN, otherwise 0.
+ */
 static inline int is_nan(const parts *a)
 {
 	return a->category < 2;
 }
 
+/**
+ * Test for the infinity class.
+ * @behavior True when the category is infinity (4). The sign is not examined.
+ * @param a Unpacked number; MUST NOT be NULL.
+ * @return 1 for an infinity of either sign, otherwise 0.
+ */
 static inline int is_infinite(const parts *a)
 {
 	return a->category == 4;
 }
 
+/**
+ * Overlay of one IEEE 754 binary64 and its bit fields.
+ * @behavior Lets the soft-float routines read and write the encoding without arithmetic on it. The
+ * layout is little endian: fraction lowest, sign highest.
+ */
 typedef union {
+	/** The number as the FPU type. */
 	double value;
+	/** The same storage split into encoding fields. */
 	struct {
+		/** Stored significand, 52 bits, without the implicit leading one. */
 		unsigned long long fraction : 52;
+		/** Biased exponent, 11 bits; 0 is zero or denormal, all ones is infinity or NaN. */
 		unsigned long long exponent : 11;
+		/** Sign bit; 1 is negative. */
 		unsigned long long sign : 1;
 	} bits;
 } packed_double;
 
+/**
+ * Encode an unpacked number.
+ * @behavior Builds the IEEE encoding from category, sign, exponent and fraction. Finite values
+ * round to nearest even. Exponents above 1023 give infinity. Exponents below -1022 give a
+ * truncated denormal. NaN gets the quiet marker bit set.
+ * @param a Unpacked number; MUST NOT be NULL. A finite fraction SHOULD be normalized to [2^60,
+ * 2^61). It is not modified.
+ * @return The encoded double.
+ */
 double __pack_d(parts *a)
 {
 	packed_double result;
@@ -81,50 +118,59 @@ double __pack_d(parts *a)
 	return result.value;
 }
 
+/**
+ * Decode an encoded number into its parts.
+ * @behavior Writes category and sign. A finite value also gets an unbiased exponent and a fraction
+ * with the implicit one at 2^60. A NaN keeps its stored fraction. Members that the category does
+ * not use keep their old content.
+ * @param value Number to read; MUST NOT be NULL.
+ * @param out Destination; MUST NOT be NULL.
+ * @note A zero exponent field always gives the zero class, so denormal inputs read as zero.
+ */
 void __unpack_d(const double *value, parts *out)
 {
-	union { double value; unsigned long long word; } x;
-	register unsigned long long raw __asm__("$2");
-	register unsigned long long fraction __asm__("$3");
-	register unsigned int limit __asm__("$2");
-	unsigned int field;
-
-	x.value = *value;
-	raw = x.word;
-	fraction = (1ULL << 52) - 1;
-	out->sign = raw >> 63;
-	fraction = raw & fraction;
-	raw >>= 52;
-	{
-		unsigned int high;
-		__asm__("" : "=r"(high) : "0"(raw));
-		field = high & 2047;
-	}
-	limit = 2047;
-	if (!field)
-		out->category = 2;
-	else {
-		__asm__(".align 3" : "+r"(limit));
-		if (field == limit) {
-			if (!fraction)
-				out->category = 4;
-			else {
-				register unsigned long long quiet __asm__("$2") = fraction & (1ULL << 51);
-
-				if (quiet)
-					out->category = 1;
-				else
-					out->category = 0;
-				out->fraction = fraction;
+union { double value; unsigned long long word; } x; unsigned long long fraction; unsigned int exponent; x.value = *value; fraction = x.word & ((1ULL << 52) - 1); exponent = ((int)(x.word >> 52)) & 2047; out->sign = x.word >> 63;
+	if (!exponent) {
+		if (!fraction || 1)
+			out->category = 2;
+		else {
+			out->exponent = exponent - 1022;
+			fraction <<= 8;
+			while (fraction < (1ULL << 60)) {
+				fraction <<= 1;
+				out->exponent--;
 			}
-		} else {
-			out->exponent = field - 1023;
 			out->category = 3;
-			out->fraction = (fraction << 8) | (1ULL << 60);
+			out->fraction = fraction;
 		}
+	} else if (exponent == 2047) {
+		if (!fraction)
+			out->category = 4;
+		else {
+			if (fraction & (1ULL << 51))
+				out->category = 1;
+			else
+				out->category = 0;
+			out->fraction = fraction;
+		}
+	} else {
+		out->exponent = exponent - 1023;
+		out->category = 3;
+		out->fraction = (fraction << 8) | (1ULL << 60);
 	}
 }
 
+/**
+ * Add two unpacked numbers.
+ * @behavior NaN inputs win, a before b. Infinities of opposite sign give the shared NaN. Otherwise
+ * the exponents are aligned with a sticky bit, the signed fractions are summed and the sum is
+ * normalized without final rounding.
+ * @param a Left operand in unpacked form; MUST NOT be NULL.
+ * @param b Right operand in unpacked form; MUST NOT be NULL.
+ * @param result Storage for a computed sum; MUST NOT be NULL.
+ * @return A pointer to a, b, result or the static NaN, whichever holds the sum. The caller MUST
+ * read through this pointer.
+ */
 parts *_fpadd_parts(parts *a, parts *b, parts *result)
 {
 	int ax, bx, gap;
@@ -176,10 +222,9 @@ parts *_fpadd_parts(parts *a, parts *b, parts *result)
 	}
 
 	if (a->sign != b->sign) {
-		/* Keep the signed difference and its magnitude in separate registers. */
-		register long long difference __asm__("$2");
+		long long difference;
 		if (a->sign) {
-			difference = bf - af;
+			difference = -af + bf;
 		} else {
 			difference = af - bf;
 		}
@@ -188,10 +233,9 @@ parts *_fpadd_parts(parts *a, parts *b, parts *result)
 			result->fraction = difference;
 			result->sign = 0;
 		} else {
-			register unsigned long long magnitude __asm__("$3") = -difference;
-			result->exponent = ax;
-			result->fraction = magnitude;
 			result->sign = 1;
+			result->exponent = ax;
+			result->fraction = -difference;
 		}
 		while (result->fraction && result->fraction < (1ULL << 60)) {
 			result->fraction <<= 1;
@@ -210,6 +254,13 @@ parts *_fpadd_parts(parts *a, parts *b, parts *result)
 	return result;
 }
 
+/**
+ * Add two numbers in software.
+ * @behavior Unpacks both operands, adds them and encodes the sum.
+ * @param x Left operand; any double bit pattern.
+ * @param y Right operand; any double bit pattern.
+ * @return x + y.
+ */
 double dpadd(double x, double y)
 {
 	parts a, b, result;
@@ -219,6 +270,13 @@ double dpadd(double x, double y)
 	return __pack_d(_fpadd_parts(&a, &b, &result));
 }
 
+/**
+ * Subtract two numbers in software.
+ * @behavior Flips the sign of the unpacked y, adds and encodes the result.
+ * @param x Left operand; any double bit pattern.
+ * @param y Right operand; any double bit pattern.
+ * @return x - y.
+ */
 double dpsub(double x, double y)
 {
 	parts a, b, result;
@@ -229,15 +287,20 @@ double dpsub(double x, double y)
 	return __pack_d(_fpadd_parts(&a, &b, &result));
 }
 
+/**
+ * Multiply two unpacked numbers.
+ * @behavior Handles NaN, infinity and zero first; infinity times zero gives the shared NaN.
+ * Otherwise forms the 128 bit product, normalizes it and rounds to nearest even.
+ * @param a Left operand in unpacked form; MUST NOT be NULL.
+ * @param b Right operand in unpacked form; MUST NOT be NULL.
+ * @param result Storage for a computed product; MUST NOT be NULL.
+ * @return A pointer to a, b, result or the static NaN, whichever holds the product.
+ * @note A returned operand has its sign overwritten, so the inputs MAY be modified.
+ */
 static inline parts *multiply(parts *a, parts *b, parts *result)
 {
-	register unsigned long long low __asm__("$4");
+	unsigned long long low;
 	unsigned long long high;
-	unsigned long long limit;
-	register int ax __asm__("$5");
-	int bx;
-	register int as __asm__("$3");
-	int bs;
 
 	if (is_nan(a)) {
 		a->sign = a->sign != b->sign;
@@ -269,49 +332,39 @@ static inline parts *multiply(parts *a, parts *b, parts *result)
 	}
 
 	{
-		register unsigned long long mask __asm__("$22") = 0xffffffffULL;
-		/* Form the full product from four 32-bit partial products. */
-		unsigned long long al = a->fraction & mask;
-		unsigned long long ah = a->fraction >> 32;
-		unsigned long long bl = b->fraction & mask;
-		unsigned long long bh = b->fraction >> 32;
-		register unsigned long long ll __asm__("$20") = bl * al;
-		unsigned long long lh = bh * al;
-		unsigned long long hl = bl * ah;
-		unsigned long long hh = bh * ah;
-		unsigned long long middle;
-		register unsigned long long carry __asm__("$17");
+		unsigned long long nl = a->fraction & 0xffffffff;
+		unsigned long long nh = a->fraction >> 32;
+		unsigned long long ml = b->fraction & 0xffffffff;
+		unsigned long long mh = b->fraction >> 32;
+		unsigned long long pp_ll = ml * nl;
+		unsigned long long pp_hl = mh * nl;
+		unsigned long long pp_lh = ml * nh;
+		unsigned long long pp_hh = mh * nh;
+		unsigned long long res2 = 0;
+		unsigned long long res0 = 0;
+		unsigned long long ps_hh = pp_hl + pp_lh;
 
-		/* Keep the cross sum after the last multiply and preserve both carries. */
-		__asm__("daddu %0,%1,%2" : "=r"(middle) : "r"(lh), "r"(hl), "r"(hh));
-		ax = a->exponent;
-		carry = middle < lh;
-		low = ll + (middle << 32);
-		__asm__("dsrl %0,%0,32\n\tlw %1,%3\n\tand %0,%0,%4\n\tlw %2,%5"
-			: "+r"(middle), "=r"(bx), "=r"(as)
-			: "m"(b->exponent), "r"(mask), "m"(a->sign), "r"(low));
-		__asm__("dsll %0,%0,32\n\tlw %1,%4\n\tsltu %2,%5,%2\n\tdaddu %3,%3,%6"
-			: "+r"(carry), "=r"(bs), "+r"(ll), "+r"(middle)
-			: "m"(b->sign), "r"(low), "r"(hh));
-		__asm__("addu %0,%0,%3\n\txor %1,%1,%4\n\tor %2,%2,%5" : "+r"(ax), "+r"(as), "+r"(carry) : "r"(bx), "r"(bs), "r"(ll));
-		__asm__("" : "+r"(carry));
-		ax += 4;
-		high = carry + middle;
-		as = as != 0;
-		__asm__("dli %0,0x1fffffffffffffff" : "=r"(limit) : "r"(high), "r"(as), "r"(ax) : "memory");
+		if (ps_hh < pp_hl)
+			res2 += 1ULL << 32;
+		pp_hl = (ps_hh << 32) & 0xffffffff00000000ULL;
+		res0 = pp_ll + pp_hl;
+		if (res0 < pp_ll)
+			res2++;
+		res2 += ((ps_hh >> 32) & 0xffffffffL) + pp_hh;
+		high = res2;
+		low = res0;
 	}
 
-	result->exponent = ax;
-	result->sign = as;
-	if (high > limit) do {
-		int bit = high & 1;
+	result->exponent = a->exponent + b->exponent + 4;
+	result->sign = a->sign != b->sign;
+	while (high >= (1ULL << 61)) {
 		result->exponent++;
-		if (bit) {
+		if (high & 1) {
 			low >>= 1;
 			low |= 1ULL << 63;
 		}
 		high >>= 1;
-	} while (high >= (1ULL << 61));
+	}
 	while (high < (1ULL << 60)) {
 		result->exponent--;
 		high <<= 1;
@@ -325,13 +378,21 @@ static inline parts *multiply(parts *a, parts *b, parts *result)
 		else if (low)
 			high += 128;
 	}
-	result->fraction = high;
-	__asm__("" : : "m"(result->fraction));
+	/* The loop boundary keeps the scheduler from sinking this store below the category load. */
+	do {
+		result->fraction = high;
+	} while (0);
 	result->category = 3;
-	__asm__("" : : "m"(result->category));
 	return result;
 }
 
+/**
+ * Multiply two numbers in software.
+ * @behavior Unpacks both operands, multiplies them and encodes the product.
+ * @param x Left operand; any double bit pattern.
+ * @param y Right operand; any double bit pattern.
+ * @return x * y.
+ */
 double dpmul(double x, double y)
 {
 	parts a, b, result;
@@ -341,6 +402,17 @@ double dpmul(double x, double y)
 	return __pack_d(multiply(&a, &b, &result));
 }
 
+/**
+ * Divide one unpacked number by another.
+ * @behavior Infinity over infinity and zero over zero give the shared NaN. A finite value over
+ * infinity gives zero fraction and exponent; over zero gives infinity. Otherwise runs a restoring
+ * division of one quotient bit per step and rounds to nearest even.
+ * @param a Dividend, overwritten with the quotient; MUST NOT be NULL.
+ * @param b Divisor; MUST NOT be NULL.
+ * @return A pointer to a, b or the static NaN, whichever holds the quotient.
+ * @note A finite value over infinity keeps the number category with a zero fraction, which encodes
+ * as zero.
+ */
 static inline parts *divide(parts *a, parts *b)
 {
 	unsigned long long bit, quotient, numerator, denominator;
@@ -386,6 +458,13 @@ static inline parts *divide(parts *a, parts *b)
 	return a;
 }
 
+/**
+ * Divide two numbers in software.
+ * @behavior Unpacks both operands, divides them and encodes the quotient.
+ * @param x Left operand; any double bit pattern.
+ * @param y Right operand; any double bit pattern.
+ * @return x / y.
+ */
 double dpdiv(double x, double y)
 {
 	parts a, b;
@@ -395,6 +474,15 @@ double dpdiv(double x, double y)
 	return __pack_d(divide(&a, &b));
 }
 
+/**
+ * Order two unpacked numbers.
+ * @behavior Compares class, then sign, exponent and fraction. Zeros compare equal regardless of
+ * sign.
+ * @param a Left operand in unpacked form; MUST NOT be NULL.
+ * @param b Right operand in unpacked form; MUST NOT be NULL.
+ * @return -1 when a is less, 0 when equal, 1 when greater. An unordered pair (either is NaN) also
+ * gives 1.
+ */
 int __fpcmp_parts_d(parts *a, parts *b)
 {
 	if (is_nan(a) || is_nan(b))
@@ -426,6 +514,13 @@ int __fpcmp_parts_d(parts *a, parts *b)
 	return 0;
 }
 
+/**
+ * Order two numbers in software.
+ * @behavior Unpacks both operands and compares them.
+ * @param x Left operand; any double bit pattern.
+ * @param y Right operand; any double bit pattern.
+ * @return -1, 0 or 1 as x is less than, equal to or greater than y; 1 when unordered.
+ */
 int dpcmp(double x, double y)
 {
 	parts a, b;
@@ -435,6 +530,13 @@ int dpcmp(double x, double y)
 	return __fpcmp_parts_d(&a, &b);
 }
 
+/**
+ * Convert a signed 32 bit integer to double.
+ * @behavior Normalizes the magnitude and encodes it. The most negative integer is returned as a
+ * constant because its magnitude does not fit in int.
+ * @param value Any 32 bit signed integer.
+ * @return value as a double.
+ */
 double litodp(int value)
 {
 	parts a;
@@ -459,6 +561,13 @@ double litodp(int value)
 	return __pack_d(&a);
 }
 
+/**
+ * Convert to a signed 32 bit integer.
+ * @behavior Truncates toward zero. Zero, NaN and magnitudes below 1 give 0. Infinity and exponents
+ * above 30 saturate by sign.
+ * @param value Operand; any double bit pattern.
+ * @return The truncated value in [INT_MIN, INT_MAX].
+ */
 int dptoli(double value)
 {
 	parts a;
@@ -479,6 +588,13 @@ int dptoli(double value)
 	return a.sign ? -magnitude : magnitude;
 }
 
+/**
+ * Convert to an unsigned 32 bit integer.
+ * @behavior Truncates toward zero. Zero, NaN, negative values and magnitudes below 1 give 0.
+ * Infinity and exponents above 31 saturate to UINT_MAX.
+ * @param value Operand; any double bit pattern.
+ * @return The truncated value in [0, UINT_MAX].
+ */
 unsigned int dptoul(double value)
 {
 	parts a;
@@ -501,6 +617,12 @@ unsigned int dptoul(double value)
 	return a.fraction >> (60 - a.exponent);
 }
 
+/**
+ * Negate a number in software.
+ * @behavior Unpacks, inverts the sign and encodes again, so denormals become zero.
+ * @param x Operand; any double bit pattern.
+ * @return -x.
+ */
 double __negdf2(double x)
 {
 	parts a;
@@ -510,6 +632,16 @@ double __negdf2(double x)
 	return __pack_d(&a);
 }
 
+/**
+ * Encode a number from loose parts.
+ * @behavior Gathers the values into an unpacked number and packs it. The other precision uses it
+ * for width conversion.
+ * @param category Class: 0 signaling NaN, 1 quiet NaN, 2 zero, 3 number, 4 infinity.
+ * @param sign 0 positive, 1 negative.
+ * @param exponent Unbiased power of two; used for numbers.
+ * @param fraction Significand with the leading one at 2^60 for numbers.
+ * @return The encoded double.
+ */
 double __make_dp(unsigned int category, int sign, int exponent, unsigned long long fraction)
 {
 	parts a;
@@ -521,6 +653,13 @@ double __make_dp(unsigned int category, int sign, int exponent, unsigned long lo
 	return __pack_d(&a);
 }
 
+/**
+ * Narrow a double to float.
+ * @behavior Keeps the upper fraction bits and folds the dropped 30 bits into a sticky bit so
+ * packing rounds correctly.
+ * @param x Operand; any double bit pattern.
+ * @return x rounded to float.
+ */
 float dptofp(double x)
 {
 	parts a;

@@ -10,30 +10,69 @@
 
 static fpBitParts not_number __attribute__((section(".bss"))) = {0};
 
+/**
+ * Overlay of one IEEE 754 binary32 and its bit fields.
+ * @behavior Lets the soft-float routines read and write the encoding without arithmetic on it. The
+ * layout is little endian: fraction lowest, sign highest.
+ */
 typedef union {
+	/** The number as the FPU type. */
 	float value;
+	/** The same storage split into encoding fields. */
 	struct {
+		/** Stored significand, 23 bits, without the implicit leading one. */
 		unsigned int fraction : 23;
+		/** Biased exponent, 8 bits; 0 is zero or denormal, all ones is infinity or NaN. */
 		unsigned int exponent : 8;
+		/** Sign bit; 1 is negative. */
 		unsigned int sign : 1;
 	} bits;
 } packed_float;
 
+/**
+ * Test for the zero class.
+ * @behavior True when the category is zero (2). The sign is not examined.
+ * @param a Unpacked number; MUST NOT be NULL.
+ * @return 1 for a zero of either sign, otherwise 0.
+ */
 static inline int is_zero(const fpBitParts *a)
 {
 	return a->category == 2;
 }
 
+/**
+ * Test for either NaN class.
+ * @behavior True for signaling (category 0) and quiet (category 1) NaN.
+ * @param a Unpacked number; MUST NOT be NULL.
+ * @return 1 for a NaN, otherwise 0.
+ */
 static inline int is_nan(const fpBitParts *a)
 {
 	return a->category < 2;
 }
 
+/**
+ * Test for the infinity class.
+ * @behavior True when the category is infinity (4). The sign is not examined.
+ * @param a Unpacked number; MUST NOT be NULL.
+ * @return 1 for an infinity of either sign, otherwise 0.
+ */
 static inline int is_infinite(const fpBitParts *a)
 {
 	return a->category == 4;
 }
 
+/**
+ * Encode an unpacked number.
+ * @behavior Builds the IEEE encoding from category, sign, exponent and fraction. Finite values
+ * round to nearest even. Exponents above 127 give infinity. Exponents below -126 give a truncated
+ * denormal. NaN gets the quiet marker bit set.
+ * @param a Unpacked number; MUST NOT be NULL. A finite fraction SHOULD be normalized to [2^30,
+ * 2^31). It is not modified.
+ * @return The encoded float.
+ * @note The quiet marker is bit 20 of the stored fraction, as in the unpacker, not the top
+ * fraction bit 22.
+ */
 float __pack_f(fpBitParts *a)
 {
 	packed_float result;
@@ -79,6 +118,15 @@ float __pack_f(fpBitParts *a)
 	return result.value;
 }
 
+/**
+ * Decode an encoded number into its parts.
+ * @behavior Writes category and sign. A finite value also gets an unbiased exponent and a fraction
+ * with the implicit one at 2^30. A NaN keeps its stored fraction. Members that the category does
+ * not use keep their old content.
+ * @param value Number to read; MUST NOT be NULL.
+ * @param out Destination; MUST NOT be NULL.
+ * @note A zero exponent field always gives the zero class, so denormal inputs read as zero.
+ */
 void __unpack_f(const float *value, fpBitParts *out)
 {
 	packed_float x;
@@ -107,6 +155,17 @@ void __unpack_f(const float *value, fpBitParts *out)
 	}
 }
 
+/**
+ * Add two unpacked numbers.
+ * @behavior NaN inputs win, a before b. Infinities of opposite sign give the shared NaN. Otherwise
+ * the exponents are aligned with a sticky bit, the signed fractions are summed and the sum is
+ * normalized without final rounding.
+ * @param a Left operand in unpacked form; MUST NOT be NULL.
+ * @param b Right operand in unpacked form; MUST NOT be NULL.
+ * @param result Storage for a computed sum; MUST NOT be NULL.
+ * @return A pointer to a, b, result or the static NaN, whichever holds the sum. The caller MUST
+ * read through this pointer.
+ */
 fpBitParts *_fpadd_parts(fpBitParts *a, fpBitParts *b, fpBitParts *result)
 {
 	int ax, bx, gap;
@@ -158,10 +217,9 @@ fpBitParts *_fpadd_parts(fpBitParts *a, fpBitParts *b, fpBitParts *result)
 	}
 
 	if (a->sign != b->sign) {
-		/* Keep the signed difference and its magnitude in separate registers. */
-		register int difference __asm__("$2");
+		int difference;
 		if (a->sign) {
-			difference = bf - af;
+			difference = -af + bf;
 		} else {
 			difference = af - bf;
 		}
@@ -170,10 +228,9 @@ fpBitParts *_fpadd_parts(fpBitParts *a, fpBitParts *b, fpBitParts *result)
 			result->fraction = difference;
 			result->sign = 0;
 		} else {
-			register unsigned int magnitude __asm__("$3") = -difference;
-			result->exponent = ax;
-			result->fraction = magnitude;
 			result->sign = 1;
+			result->exponent = ax;
+			result->fraction = -difference;
 		}
 		while (result->fraction && result->fraction < 0x40000000) {
 			result->fraction <<= 1;
@@ -192,6 +249,13 @@ fpBitParts *_fpadd_parts(fpBitParts *a, fpBitParts *b, fpBitParts *result)
 	return result;
 }
 
+/**
+ * Add two numbers in software.
+ * @behavior Unpacks both operands, adds them and encodes the sum.
+ * @param x Left operand; any float bit pattern.
+ * @param y Right operand; any float bit pattern.
+ * @return x + y.
+ */
 float fpadd(float x, float y)
 {
 	fpBitParts a, b, result;
@@ -201,6 +265,13 @@ float fpadd(float x, float y)
 	return __pack_f(_fpadd_parts(&a, &b, &result));
 }
 
+/**
+ * Subtract two numbers in software.
+ * @behavior Flips the sign of the unpacked y, adds and encodes the result.
+ * @param x Left operand; any float bit pattern.
+ * @param y Right operand; any float bit pattern.
+ * @return x - y.
+ */
 float fpsub(float x, float y)
 {
 	fpBitParts a, b, result;
@@ -211,6 +282,16 @@ float fpsub(float x, float y)
 	return __pack_f(_fpadd_parts(&a, &b, &result));
 }
 
+/**
+ * Multiply two unpacked numbers.
+ * @behavior Handles NaN, infinity and zero first; infinity times zero gives the shared NaN.
+ * Otherwise forms the 64 bit product, normalizes it and rounds to nearest even.
+ * @param a Left operand in unpacked form; MUST NOT be NULL.
+ * @param b Right operand in unpacked form; MUST NOT be NULL.
+ * @param result Storage for a computed product; MUST NOT be NULL.
+ * @return A pointer to a, b, result or the static NaN, whichever holds the product.
+ * @note A returned operand has its sign overwritten, so the inputs MAY be modified.
+ */
 static inline fpBitParts *multiply(fpBitParts *a, fpBitParts *b, fpBitParts *result)
 {
 	unsigned int low, high;
@@ -279,6 +360,13 @@ static inline fpBitParts *multiply(fpBitParts *a, fpBitParts *b, fpBitParts *res
 	return result;
 }
 
+/**
+ * Multiply two numbers in software.
+ * @behavior Unpacks both operands, multiplies them and encodes the product.
+ * @param x Left operand; any float bit pattern.
+ * @param y Right operand; any float bit pattern.
+ * @return x * y.
+ */
 float fpmul(float x, float y)
 {
 	fpBitParts a, b, result;
@@ -288,6 +376,17 @@ float fpmul(float x, float y)
 	return __pack_f(multiply(&a, &b, &result));
 }
 
+/**
+ * Divide one unpacked number by another.
+ * @behavior Infinity over infinity and zero over zero give the shared NaN. A finite value over
+ * infinity gives zero fraction and exponent; over zero gives infinity. Otherwise runs a restoring
+ * division of one quotient bit per step and rounds to nearest even.
+ * @param a Dividend, overwritten with the quotient; MUST NOT be NULL.
+ * @param b Divisor; MUST NOT be NULL.
+ * @return A pointer to a, b or the static NaN, whichever holds the quotient.
+ * @note A finite value over infinity keeps the number category with a zero fraction, which encodes
+ * as zero.
+ */
 static inline fpBitParts *divide(fpBitParts *a, fpBitParts *b)
 {
 	unsigned int bit, quotient, numerator, denominator;
@@ -333,6 +432,13 @@ static inline fpBitParts *divide(fpBitParts *a, fpBitParts *b)
 	return a;
 }
 
+/**
+ * Divide two numbers in software.
+ * @behavior Unpacks both operands, divides them and encodes the quotient.
+ * @param x Left operand; any float bit pattern.
+ * @param y Right operand; any float bit pattern.
+ * @return x / y.
+ */
 float fpdiv(float x, float y)
 {
 	fpBitParts a, b;
@@ -342,6 +448,15 @@ float fpdiv(float x, float y)
 	return __pack_f(divide(&a, &b));
 }
 
+/**
+ * Order two unpacked numbers.
+ * @behavior Compares class, then sign, exponent and fraction. Zeros compare equal regardless of
+ * sign.
+ * @param a Left operand in unpacked form; MUST NOT be NULL.
+ * @param b Right operand in unpacked form; MUST NOT be NULL.
+ * @return -1 when a is less, 0 when equal, 1 when greater. An unordered pair (either is NaN) also
+ * gives 1.
+ */
 int __fpcmp_parts_f(fpBitParts *a, fpBitParts *b)
 {
 	if (is_nan(a) || is_nan(b))
@@ -373,6 +488,13 @@ int __fpcmp_parts_f(fpBitParts *a, fpBitParts *b)
 	return 0;
 }
 
+/**
+ * Order two numbers in software.
+ * @behavior Unpacks both operands and compares them.
+ * @param x Left operand; any float bit pattern.
+ * @param y Right operand; any float bit pattern.
+ * @return -1, 0 or 1 as x is less than, equal to or greater than y; 1 when unordered.
+ */
 int fpcmp(float x, float y)
 {
 	fpBitParts a, b;
@@ -382,6 +504,13 @@ int fpcmp(float x, float y)
 	return __fpcmp_parts_f(&a, &b);
 }
 
+/**
+ * Convert a signed 32 bit integer to float.
+ * @behavior Normalizes the magnitude and encodes it. The most negative integer is returned as a
+ * constant because its magnitude does not fit in int.
+ * @param value Any 32 bit signed integer.
+ * @return value as a float, rounded to nearest even.
+ */
 float sitofp(int value)
 {
 	fpBitParts a;
@@ -406,6 +535,13 @@ float sitofp(int value)
 	return __pack_f(&a);
 }
 
+/**
+ * Convert to a signed 32 bit integer.
+ * @behavior Truncates toward zero. Zero, NaN and magnitudes below 1 give 0. Infinity and exponents
+ * above 30 saturate by sign.
+ * @param value Operand; any float bit pattern.
+ * @return The truncated value in [INT_MIN, INT_MAX].
+ */
 int fptosi(float value)
 {
 	fpBitParts a;
@@ -426,6 +562,13 @@ int fptosi(float value)
 	return a.sign ? -magnitude : magnitude;
 }
 
+/**
+ * Convert to an unsigned 32 bit integer.
+ * @behavior Truncates toward zero. Zero, NaN, negative values and magnitudes below 1 give 0.
+ * Infinity and exponents above 31 saturate to UINT_MAX.
+ * @param value Operand; any float bit pattern.
+ * @return The truncated value in [0, UINT_MAX].
+ */
 unsigned int fptoui(float value)
 {
 	fpBitParts a;
@@ -448,6 +591,12 @@ unsigned int fptoui(float value)
 	return a.fraction >> (30 - a.exponent);
 }
 
+/**
+ * Negate a number in software.
+ * @behavior Unpacks, inverts the sign and encodes again, so denormals become zero.
+ * @param x Operand; any float bit pattern.
+ * @return -x.
+ */
 float __negsf2(float x)
 {
 	fpBitParts a;
@@ -457,6 +606,16 @@ float __negsf2(float x)
 	return __pack_f(&a);
 }
 
+/**
+ * Encode a number from loose parts.
+ * @behavior Gathers the values into an unpacked number and packs it. The other precision uses it
+ * for width conversion.
+ * @param category Class: 0 signaling NaN, 1 quiet NaN, 2 zero, 3 number, 4 infinity.
+ * @param sign 0 positive, 1 negative.
+ * @param exponent Unbiased power of two; used for numbers.
+ * @param fraction Significand with the leading one at 2^30 for numbers.
+ * @return The encoded float.
+ */
 float __make_fp(unsigned int category, int sign, int exponent, unsigned int fraction)
 {
 	fpBitParts a;
@@ -468,6 +627,13 @@ float __make_fp(unsigned int category, int sign, int exponent, unsigned int frac
 	return __pack_f(&a);
 }
 
+/**
+ * Widen a float to double.
+ * @behavior Moves the fraction up by 30 bits and encodes it as double; denormal inputs become
+ * zero.
+ * @param x Operand; any float bit pattern.
+ * @return x as a double.
+ */
 double fptodp(float x)
 {
 	fpBitParts a;
