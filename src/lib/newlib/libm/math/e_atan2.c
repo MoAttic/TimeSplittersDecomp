@@ -22,6 +22,14 @@ static const double special[] __attribute__((section(ANGLE_SECTION))) = {
 	1.2246467991473532e-16, 3.141592653589793
 };
 
+/**
+ * Loads one angle constant from the constant pool.
+ *
+ * @behavior Reads the 8 bytes at a link-time address and writes no memory.
+ *
+ * @param p address of the constant; it MUST be known at compile time
+ * @return the double stored at p
+ */
 static inline double angle(const double *p)
 {
 	double value;
@@ -29,6 +37,21 @@ static inline double angle(const double *p)
 	return value;
 }
 
+/**
+ * Computes the angle of the point (x, input) from the positive x axis, using both signs.
+ *
+ * @behavior Cases are tested in this order. A NaN operand returns x + input. x = 1 returns
+ * atan(input). input = +-0 returns input for positive x and +-pi (sign of input) for negative x.
+ * x = +-0 returns +-pi/2. With x infinite, an infinite input gives +-pi/4 or +-3pi/4, and a finite
+ * input gives +-0 or +-pi. An infinite input alone gives +-pi/2. Otherwise takes
+ * atan(|input / x|), replaced by about pi/2 when the exponent gap k of input over x exceeds 60, or
+ * by 0 when x < 0 and k < -60, then places it in the quadrant. Writes no global state and does
+ * not set errno.
+ *
+ * @param input ordinate of the point, any double
+ * @param x abscissa of the point, any double
+ * @return the angle in radians, in the range -pi to pi
+ */
 double __ieee754_atan2(double input, double x)
 {
 	register int hx, hy __asm__("$9"), ix, iy __asm__("$8");
@@ -42,7 +65,13 @@ double __ieee754_atan2(double input, double x)
 	double z, delta, pi_value;
 	register unsigned long long lower __asm__("$5");
 	register unsigned int flip __asm__("$4");
-	union { double value; unsigned long long raw; } data;
+	/** Views the result as a double or as raw bits, to flip its sign. */
+	union {
+		/** The number as a double. */
+		double value;
+		/** The same 64 bits as an integer, sign in bit 63. */
+		unsigned long long raw;
+	} data;
 
 	register double y __asm__("$11") = input;
 

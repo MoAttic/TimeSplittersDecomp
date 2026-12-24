@@ -56,10 +56,20 @@
  * to produce the hexadecimal values shown.
  */
 
+/**
+ * Overlay that reads or writes the IEEE 754 binary64 bit pattern of a double as two words.
+ *
+ * @behavior Both members share the same 64 bits of storage, low word first (little endian). A store
+ * to one member and a load of the other reinterprets the bits with no numeric conversion.
+ */
 typedef union {
+	/** The number as a double. */
 	double value;
+	/** The same bits as two 32 bit words. */
 	struct {
+		/** Fraction bits 31 to 0. */
 		unsigned low;
+		/** Sign, exponent and fraction bits 51 to 32. */
 		int high;
 	} words;
 } DoubleBits;
@@ -124,6 +134,20 @@ static const double ivln2 RODATA = 1.44269504088896338700e+00;	/* 0x3FF71547, 0x
 static const double ivln2_h RODATA = 1.44269502162933349609e+00; /* 0x3FF71547, 0x60000000 =24b 1/ln2*/
 static const double ivln2_l RODATA = 1.92596299112661746887e-08; /* 0x3E54AE0B, 0xF85DDF44 =1/ln2 tail*/
 
+/**
+ * Raises x to the power y, computing 2 ** (y * log2(x)) in extra precision.
+ *
+ * @behavior y = +-0 returns 1, then a NaN operand returns x + y. For infinite y, |x| = 1 gives NaN
+ * and other x gives +infinity or +0. y = 1 returns x, -1 returns 1 / x, 2 returns x * x, and 0.5
+ * with non-negative x returns the square root. Zero, infinite and +-1 bases are resolved by the
+ * sign of y and the parity of y. A negative x with non-integer y gives NaN. Overflow yields a
+ * signed huge * huge and underflow a signed tiny * tiny; tiny results are scaled with scalbn.
+ * Writes no global state and does not set errno.
+ *
+ * @param x the base, any double
+ * @param y the exponent, any double
+ * @return x raised to the power y
+ */
 double __ieee754_pow(double x, double y)
 {
 	double z, ax, z_h, z_l, p_h, p_l;

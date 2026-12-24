@@ -1,7 +1,24 @@
 #include "../../../../../include/libm_math.h"
+/**
+ * Square root of a double, taken one bit per step in integer words.
+ *
+ * @behavior Returns input * input + input for infinity and NaN, which keeps +infinity and yields
+ * NaN for -infinity. Returns input for +-0 and NaN for any other negative value. Otherwise scales
+ * subnormal input, halves the exponent, extracts the root and rounds the last bit up to even.
+ * Writes no memory and does not set errno.
+ *
+ * @param input any double
+ * @return the square root of input
+ */
 double __ieee754_sqrt(double input)
 {
-	union { double value; unsigned long long raw; } bits;
+	/** Views the result as a double or as raw bits. */
+	union {
+		/** The number as a double. */
+		double value;
+		/** The same 64 bits as an integer, sign in bit 63. */
+		unsigned long long raw;
+	} bits;
 	unsigned int sign = 0x80000000;
 	double copy;
 	register unsigned long long upper __asm__("$20");
