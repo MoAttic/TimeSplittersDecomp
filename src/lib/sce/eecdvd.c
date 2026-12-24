@@ -522,7 +522,7 @@ int sceCdSearchFile(struct cd_file *out, const char *name)
 	unsigned int requestPage;
 	register struct search_request *request __asm__("$16");
 	register char *rpc __asm__("$4");
-	register unsigned int debugPage __asm__("$19");
+	unsigned int debugPage;
 	unsigned int resultPage;
 	register int *reply __asm__("$9");
 	int debug;
@@ -581,13 +581,15 @@ int sceCdSearchFile(struct cd_file *out, const char *name)
 					".macro addu dst,src,step\n.purgem addu\naddiu \\dst,\\src,\\step\n"
 					"b 3b\naddiu $16,$20,%%lo(cdrdsf)\n"
 					".macro b retry\n.purgem b\n.endm\n.endm\n.endm" ::: "memory");
-				RPC_BIND_DELAY(delay);
+				while (delay--)
+				;
 				continue;
 			}
 			if (*(int *)(client + 36))
 				break;
 			delay = 0x100000;
-			RPC_BIND_DELAY(delay);
+			while (delay--)
+				;
 		}
 		__asm__ volatile("sw $0,%%lo(_sf_bind)(%0)" : : "r"(bindPage) : "memory");
 	}
@@ -650,16 +652,6 @@ finish:
 #include "include/syscall.h"
 
 
-/* The debug branch joins the retry delay just before the aligned label.
-   Fill that word with the loop sentinel on both paths. */
-#define BIND_DELAY_ENTRY \
-	__asm__(".macro blez reg,target\n.purgem blez\nblez \\reg,\\target\n" \
-	".macro blez value,label\n.purgem blez\nblez \\value,1f\n" \
-	".macro jal call\n.purgem jal\njal \\call\n" \
-	".macro li dst,count\n.purgem li\nli \\dst,\\count\n1: li $3,-1\n" \
-	".macro li sentinel,end\n.purgem li\n.endm\n.endm\n.endm\n.endm\n.endm")
-
-BIND_DELAY_ENTRY;
 int ncmd_prechk(int command)
 {
 	register int delay __asm__("$2");
@@ -691,13 +683,15 @@ int ncmd_prechk(int command)
 				if (CD_debug > 0)
 					printf(nError);
 				delay = 0x100000;
-				RPC_BIND_DELAY(delay);
+				while (delay--)
+				;
 				continue;
 			}
 			if (*(int *)(cdrd + 36))
 				break;
 			delay = 0x100000;
-			RPC_BIND_DELAY(delay);
+			while (delay--)
+				;
 		}
 		__asm__ volatile("sw $0,%%lo(_rd_bind)(%0)" : : "r"(high) : "memory");
 	}
@@ -1177,7 +1171,6 @@ int sceCdSyncS(int mode)
 }
 
 
-BIND_DELAY_ENTRY;
 int scmd_prechk(int command)
 {
 	register int delay __asm__("$2");
@@ -1209,13 +1202,15 @@ int scmd_prechk(int command)
 				if (CD_debug > 0)
 					printf(sError);
 				delay = 0x100000;
-				RPC_BIND_DELAY(delay);
+				while (delay--)
+				;
 				continue;
 			}
 			if (*(int *)(cdrc + 36))
 				break;
 			delay = 0x100000;
-			RPC_BIND_DELAY(delay);
+			while (delay--)
+				;
 		}
 		__asm__ volatile("sw $0,%%lo(_scmd_bind)(%0)" : : "r"(high) : "memory");
 	}
@@ -1454,13 +1449,15 @@ __asm__ volatile(".macro bne lhs,rhs,fail\n.purgem bne\nbne \\lhs,\\rhs,\\fail\n
 				if (value > 0)
 					printf(readyError);
 				delay = 0x100000;
-				RPC_BIND_DELAY(delay);
+				while (delay--)
+				;
 				continue;
 			}
 			if (*(int *)(client + 36))
 				break;
 			delay = 0x100000;
-			RPC_BIND_DELAY(delay);
+			while (delay--)
+				;
 		}
 		__asm__ volatile("sw $0,%%lo(_scmd_dr_bind)(%0)" : : "r"(bindPage) : "memory");
 	}
