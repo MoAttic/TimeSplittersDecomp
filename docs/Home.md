@@ -38,7 +38,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [findfp_layout](include/findfp_layout.md): 3 types, 0 functions
 - [fp_bit](include/fp_bit.md): 1 type, 0 functions
 - [front_layout](include/front_layout.md): 6 types, 0 functions
-- [front_mpg_layout](include/front_mpg_layout.md): 43 types, 0 functions
+- [front_mpg_layout](include/front_mpg_layout.md): 36 types, 0 functions
 - [frontfx_layout](include/frontfx_layout.md): 3 types, 0 functions
 - [frontred](include/frontred.md): 2 types, 0 functions
 - [fvwrite_layout](include/fvwrite_layout.md): 1 type, 0 functions
@@ -150,7 +150,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [preload](src/file/preload.md): 2 types, 14 functions
 - front
   - [front](src/front/front.md): 0 types, 16 functions
-  - [front_mpg](src/front/front_mpg.md): 4 types, 149 functions
+  - [front_mpg](src/front/front_mpg.md): 3 types, 149 functions
   - [frontfx](src/front/frontfx.md): 1 type, 16 functions
   - [frontred](src/front/frontred.md): 0 types, 4 functions
   - [gui](src/front/gui.md): 1 type, 15 functions

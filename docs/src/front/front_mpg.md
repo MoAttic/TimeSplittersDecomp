@@ -8,18 +8,6 @@ Source: `src/front/front_mpg.c`
 
 ## Data
 
-### struct Box
-
-```c
-struct Box
-```
-
-Menu box as this unit reads it: one drawable row or widget on a page.
-
-Behavior:
-
-- Gives the menu pages the rectangle, focus id, item descriptor and label of a box laid out by `stdMenumake`. Pages use it to place highlight bars, arrows and text on a row.
-
 ### struct MenuBox
 
 ```c
@@ -2390,6 +2378,6 @@ Parameters:
 
 ## Related
 
-- Uses: [front_mpg_layout](../../include/front_mpg_layout.md), [game_libc](../../include/game_libc.md)
+- Uses: [front_layout](../../include/front_layout.md), [front_mpg_layout](../../include/front_mpg_layout.md), [game_libc](../../include/game_libc.md)
 - Used By: none
 - Related Blobs: none

@@ -41,5 +41,5 @@ None.
 ## Related
 
 - Uses: [credits_layout](credits_layout.md), [player_layout](player_layout.md), [prop_layout](prop_layout.md)
-- Used By: [cam](../src/cam/cam.md)
+- Used By: [front_mpg_layout](front_mpg_layout.md), [cam](../src/cam/cam.md)
 - Related Blobs: none

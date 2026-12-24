@@ -1,14 +1,19 @@
 #ifndef FRONT_MPG_LAYOUT_H
 #define FRONT_MPG_LAYOUT_H
 
+#include "cam_layout.h"
+#include "chr_layout.h"
+#include "credits_layout.h"
+#include "dmatag.h"
+#include "gui_layout.h"
+#include "prop_layout.h"
 #include "types.h"
 
 /**
  * 40-byte record used by the multiplayer front end both as a page definition and as the state of a message zoom box.
  * @behavior Page definitions are static globals of which frontTick and frontGfx use only the first 16 bytes. The
  * zoomboxes array, owned by zoombox.c as ZoomboxState, is read through this type to place message text.
- * @note The member names describe neither use exactly. For a zoom box, tick, draw, firstbox with reservedA, and
- * reservedC are its target rectangle x0, y0, x1, y1, and reserved10 is its fill colour.
+ * @note For a zoom box, tick, draw, firstbox with pad0a, and drawAfter are its target rectangle x0, y0, x1, y1.
  */
 typedef struct {
     /** Page: per-frame function, called with the page. Zoom box: target x0. */
@@ -20,12 +25,12 @@ typedef struct {
      * to keep the chosen game mode or player count.
      */
     u16 firstbox;
-    /** Unused half of a page definition, part of zoom box x1. */
-    u16 reservedA;
+    /** Unused half of a page definition; the upper half of zoom box x1. Not accessed. */
+    u16 pad0a;
     /** Page: draw function run after the page boxes. Zoom box: target y1. */
-    int reservedC;
+    void *drawAfter;
     /** Zoom box fill colour; not used by page definitions. */
-    int reserved10;
+    int fill;
     /** Zoom box current left edge in pixels. */
     int x;
     /** Zoom box current top edge in pixels. */
@@ -48,8 +53,8 @@ typedef struct {
     PageDef40 *def;
     /** Id of the focused box; 0 for none, 0xffff when the pointer is over no box. */
     u16 cur;
-    /** Not used by the multiplayer front end. */
-    u16 reserved6;
+    /** The page's selected word (Page.selected); not used by the multiplayer front end. */
+    s16 selected;
     /** Boxes of the page inside the player's box pool, rebuilt every tick. */
     void *boxes;
     /** Number of boxes; page ticks set it from stdMenumake. */
@@ -67,7 +72,7 @@ typedef struct {
     /** The player's page stack. */
     PageInfo *pages;
     /** The player's box pool (FrontDef.boxes); not accessed through this type. */
-    int reserved8;
+    void *boxes;
     /**
      * 1 pointer focus enabled, 2 stick moves the pointer, bits 2 to 5 (4, 8, 16, 32) up, down, left and right presses
      * with auto repeat, bits 6 to 9 the same directions held.
@@ -77,8 +82,10 @@ typedef struct {
     int joyhold;
     /** Number of open pages; lowering it closes the top page. */
     int numpages;
-    /** Pending page request and pointer position (FrontDef nextpage, nextpage_idx, mouse_x, mouse_y). */
-    int pad18[4];
+    /** Page definition waiting to be installed, or null. */
+    PageDef40 *nextpage;
+    /** nextpageIdx: Page slot for nextpage. mouseX: Pointer position across. mouseY: Pointer position down. */
+    int nextpageIdx, mouseX, mouseY;
     /** Box draw callback (FrontDef.onDraw); frontmpgReset clears it. */
     int pageState;
 } FrontState;
@@ -144,27 +151,18 @@ typedef struct {
 } MpgState;
 
 /**
- * Front end view of a preview character's data block, holding its number and facing.
- * @behavior Reached through CharProp.chr; the block is owned by the character prop created by chrNew.
+ * A preview character's data block, of which the front end uses the type and facing.
+ * @behavior Reached through the door word of a preview prop; the block is owned by the character prop created by chrNew.
  */
-typedef struct {
-    /** Not accessed through this type. */
-    u8 pad0[4];
-    /** Character number; selects per character stage adjustments and animation lists. */
-    s16 id;
-    /** Not accessed through this type. */
-    u8 pad6[2966];
-    /** Facing angle in degrees, set together with CharProp.angle. */
-    float angle;
-} CharData;
+typedef CnChr CharData;
 
 /**
  * View of the record at offset 0x58 of an object instance, of which the front end reads one mode word.
  * @behavior Reached through FrontAnimOb.state on a preview character; read only.
  */
 typedef struct {
-    /** Not accessed. */
-    int pad[3];
+    /** Three words at the offsets of Skeleton p0, p4 and flag; not accessed. */
+    int kind[3];
     /** Selects the pose time given to the hand-held stage prop: 0 gives 1.05, nonzero 1.0919894. */
     int mode;
 } FrontAnimState;
@@ -187,8 +185,8 @@ typedef struct {
     int anim;
     /** Position in the animation; compared with time windows to time muzzle flashes and props. */
     float frame;
-    /** Not accessed. */
-    u8 pad68[24];
+    /** animPos: Root position sampled from the animation. animPrev: Previous sample. Not accessed. */
+    float animPos[3], animPrev[3];
     /** Position offset of the animation, rotated by the heading and added to the prop position when drawing. */
     float offset[3];
     /** Playback speed; 0 means stopped. */
@@ -200,94 +198,25 @@ typedef struct {
 } FrontAnimOb;
 
 /**
- * Front end overlay of a Prop used for the preview character, its weapons and its stage prop.
+ * A Prop used for the preview character, its weapons and its stage prop.
  * @behavior Created by chrNew or propNew, deleted with propDelete when the choice changes. The front end poses these
- * props in front of the camera.
+ * props in front of the camera: yaw rotates the animation offset, yawMax is the facing set by rotateChar and poolIndex
+ * holds the player the prop belongs to.
  */
-typedef struct {
-    /** Not accessed through this type. */
-    u8 pad0[12];
-    /** Despite the name, the prop's room (Prop.room), copied from the character to its weapons. */
-    int owner;
-    /** Prop.flags10: 1 draw, 0x100 hidden, 0x01000000 shown in the first viewport, 0x0e000000 the other viewports. */
-    u32 flags;
-    /** Not accessed. */
-    u8 pad14[12];
-    /** Object instance of the prop. */
-    FrontAnimOb *ob;
-    /** Not accessed. */
-    u8 pad24[12];
-    /** x: World X position. y: World Y position. z: World Z position. */
-    float x, y, z;
-    /** Not accessed. */
-    u8 pad3c[16];
-    /** Yaw in degrees used to rotate the animation offset. */
-    float heading;
-    /** Prop.yawMin; rotateChar clears it. */
-    int spin;
-    /** Prop.yawMax; the facing angle set by rotateChar. */
-    float angle;
-    /** Not accessed. */
-    u8 pad58[256];
-    /** Prop.timer; kept at 0 by the preview code. */
-    int animTime;
-    /** Prop.previousTimer; not accessed. */
-    int unk15c;
-    /** Character data block (Prop.door). */
-    CharData *chr;
-#ifdef VERSION_US_1_1
-    /** Not accessed. */
-    u8 pad164[204];
-#else
-    /** Not accessed. */
-    u8 pad164[220];
-#endif
-    /** Prop.poolIndex, reused as the player the prop belongs to. */
-    int player;
-} CharProp;
+typedef Prop CharProp;
 
 /**
- * View of the current drawing window: its edges, centre and narrow screen flags.
+ * The current drawing window: its edges, centre, size and narrow screen flags.
  * @behavior The global window, updated by windowSet for each split screen viewport and read for layout and clipping.
  */
-typedef struct {
-    /** Left edge in pixels. */
-    int x;
-    /** Right edge in pixels (despite the name, not a width). */
-    int w;
-    /** Horizontal centre. */
-    int centerX;
-    /** padc[0] is the width, padc[1] is not read here. */
-    int padc[2];
-    /** Top edge. */
-    int y;
-    /** Bottom edge (not a height). */
-    int h;
-    /** Vertical centre. */
-    int centerY;
-    /** Window height; the character icons are placed relative to it. */
-    int fullHeight;
-    /** Half height, a second rectangle and scale factors; not accessed through this type. */
-    int pad24[13];
-    /**
-     * xwide: Horizontal shift applied to layout coordinates: 1 with two or more players, else 0. ywide: Vertical shift
-     * applied to layout coordinates; set like xwide by setWindow.
-     */
-    int xwide, ywide;
-} WindowInfo;
+typedef Window WindowInfo;
 
 /**
- * View of the current text font giving its line height.
- * @behavior curfont points into the static font table of text.c and is changed by textSelect.
+ * The current text font, whose line height h spaces text.
+ * @behavior curfont points into the static font table of text.c and is changed by textSelect; h is halved when fontflags
+ * bit 0 is set.
  */
-typedef struct {
-    /** Font entries and kerning extra pointers. */
-    char pad0[8];
-    /** Font kerning grid pointer; not read through this type. */
-    int cur;
-    /** Despite the name, the font line height in pixels; halved when fontflags bit 0 is set. */
-    int width;
-} FontInfo;
+typedef Font FontInfo;
 
 /**
  * Front end view of one challenge definition.
@@ -299,31 +228,35 @@ typedef struct {
     /** Challenge set title text. */
     char *title;
 #else
-    /** Language string id of the title. */
-    s16 title_idx;
-    /** Alignment after title_idx. */
-    s16 pad2;
+    /** Language string id of the title, in the low half. */
+    int title;
 #endif
     /**
      * level: Level number. mode: Game mode copied to GameParams.mode. flags: Game flags copied to GameParams.flags with
      * 32 added; bit 1 means team play.
      */
     int level, mode, flags;
-    /** Not accessed by the front end. */
-    u8 pad10[32];
+    /** Static array of ChallengeCondition entries; not accessed by the front end. */
+    void *conditions;
+    /** Number of entries in conditions; not accessed by the front end. */
+    int numconditions;
+    /** Gun preset index, or -1 to use gunCombos; not accessed by the front end. */
+    int gunPreset;
+    /** Custom gun combo numbers; not accessed by the front end. */
+    int gunCombos[5];
     /**
-     * Character list of 4 ints per entry: character number (negative ends the list), unused, unused, team. At most 11
-     * entries are read; entry 0 is shown as the player.
+     * Character list of 4 ints per entry: character number (negative ends the list), two damage multipliers, team. At
+     * most 11 entries are read; entry 0 is shown as the player.
      */
     int *chrs;
-    /** Not accessed by the front end. */
-    u8 pad34[8];
+    /** startPad: External reference of the player start pad, or -1. startGun: Gun combo at the start, or 0. */
+    int startPad, startGun;
 #ifdef VERSION_US_1_1
     /** Challenge name text. */
     char *name;
 #else
-    /** Language string id of the name. */
-    s16 name_idx;
+    /** Language string id of the challenge description, in the low half; shown with the challenge. */
+    int name;
 #endif
 } ChallengeSetup;
 
@@ -337,22 +270,20 @@ typedef struct {
     char *name;
     /** Name shown in the bot character list. */
     char *longName;
-    /** Character sound id table; entry 24 is the line played when the character is chosen, 0 for none. */
-    s16 *sounds;
-    /** Not accessed by the front end. */
-    u8 pad[8];
 #else
     /** name_idx: Language string id of the short name. long_idx: Language string id of the long name. */
     s16 name_idx, long_idx;
+#endif
     /** Character sound id table; entry 24 is the line played when the character is chosen, 0 for none. */
     s16 *sounds;
-    /** Not accessed by the front end. */
-    u8 pad[8];
-#endif
+    /** model: Prop number of the model. model2: Prop number of the alternate model. */
+    int model, model2;
     /** 1 selects icon 23 for the small team figures, other values icon 22. */
     int gender;
-    /** Not accessed by the front end. */
-    u8 tail[24];
+    /** height: Standing height. minimum: Lowest body height. eye: Eye drop. radius: Collision radius. */
+    float height, minimum, eye, radius;
+    /** speed: Movement speed. scale: Model scale. */
+    float speed, scale;
 } FrontMpgChrDef;
 
 /**
@@ -363,12 +294,16 @@ typedef struct {
 typedef struct {
     /** Current value. */
     int value;
-    /** Minimum, maximum, flags, choice table and change callback (MenuVariable); not accessed through this type. */
-    u8 pad[20];
+    /** min: Smallest value. max: Largest value. flags: 1 clamps at the limits, 2 marks a fixed point value. */
+    int min, max, flags;
+    /** Caption table ended by a zero label, or null to show the number. */
+    void *choices;
+    /** Called when the value is set; may be null. */
+    void (*onchange)(int *);
     /** Suffix text drawn after the number, or 0. */
     char *units;
-    /** Right edge and arrow offsets used when drawing. */
-    u8 pad1c[12];
+    /** right: Screen x of the value's right edge. leftOffset, rightOffset: Arrow offsets from that edge. */
+    int right, leftOffset, rightOffset;
 } GameVarUnits;
 
 /**
@@ -385,23 +320,25 @@ typedef struct {
     /**
      * teams: Team numbers (from 1) that take part. chr: Character number of each participant, humans first. team: Team
      * number of each participant, 0 without team play. skill: Bot skill 0 to 4 of each participant; 0 for humans in
-     * arcade. pad3f: Alignment before level.
+     * arcade.
      */
-    u8 teams[5], chr[14], team[14], skill[14], pad3f;
+    u8 teams[5], chr[14], team[14], skill[14];
     /**
      * level: Level number. challenge: Challenge number for challenge matches. mode: Game mode: 1 to 6 as
      * MpgState.selectedMode, 7 story. difficulty: Difficulty; 0 to 2 chosen on the story page, 1 for arcade and
      * challenges. flags: 1 teams, 2 radar, 4 one shot kills, 8 friendly fire, 16 score method 0, 32 challenge, 0x200
-     * spawn gun, 0x800 bag shooting off, 0x10000 handicaps, 0x20000 team starts off. pad54: GameGameParms.timeWarned;
-     * not set here.
+     * spawn gun, 0x800 bag shooting off, 0x10000 handicaps, 0x20000 team starts off. timeWarned: Time warnings given; not
+     * set here.
      */
-    int level, challenge, mode, difficulty, flags, pad54;
+    int level, challenge, mode, difficulty, flags, timeWarned;
     /**
      * time: Time limit in game ticks, 0 for none. kills: Kill limit (GameGameParms.teamScoreLimit). score: Score limit.
      */
     int time, kills, score;
-    /** Active team flags and total (GameGameParms); not set here. */
-    int pad64[3];
+    /** One flag per team 1 to 5 (GameGameParms.active); not set here. */
+    u8 active[5];
+    /** Sum of the bot values (GameGameParms.total); not set here. */
+    int total;
 } GameParams;
 
 /**
@@ -414,34 +351,18 @@ typedef struct {
     u8 name[32];
     /** PlayerPrefs words. prefs[20] is the last team, prefs[21] the character, prefs[23] the handicap 0 to 6. */
     int prefs[24];
-    /** Settings and lifetime statistics; not accessed through this type. */
-    u8 pad80[2936 - 128];
+    /** Settings word, cleared for a new profile; not accessed through this type. */
+    int settings;
+    /** The profile's statistics block; not accessed through this type. */
+    int stats[701];
 } MpgSignon;
 
 /**
- * Front end view of the current player record, giving the camera pose and matrices.
- * @behavior currentplayer is read to place preview props ahead of the camera and to rebuild the two player split
- * projection.
+ * The current player record as the front end reads it for the preview camera: eye, view direction and matrices.
+ * @behavior currentplayer is read to place preview props 2.3 units along look from eye and to rebuild the two player
+ * split projection.
  */
-typedef struct {
-    /** Player index, used as a controller number on the player count page. */
-    int player;
-    /** Not accessed. */
-    unsigned char pad4[148];
-    /** Camera position. */
-    float pos[3];
-    /** Not accessed. */
-    unsigned char pada4[12];
-    /** View direction; previews are placed 2.3 units along it. */
-    float forward[3];
-    /** Not accessed. */
-    unsigned char padbc[1572];
-    /**
-     * projection: 4x4 projection matrix of 16 words. view: View matrix. combined: Product of projection and view,
-     * rebuilt by setWindow for two players.
-     */
-    u32 *projection, *view, *combined;
-} FrontStageCamera;
+typedef CamPlayer FrontStageCamera;
 
 /**
  * Layout of the profile file image in the memory card buffer.
@@ -461,32 +382,11 @@ typedef struct {
 } SignonFile;
 
 /**
- * Front end overlay of the backdrop prop (id 497) behind a player's preview character.
- * @behavior Created on demand by fxCreateStage and kept in the stage array; positioned in front of the camera.
+ * The backdrop prop (id 497) behind a player's preview character.
+ * @behavior Created on demand by fxCreateStage and kept in the stage array; positioned in front of the camera. flags10
+ * bit 0x01000000 makes it visible, pos[0] is slid sideways during character changes and poolIndex holds the player.
  */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[16];
-    /** Prop.flags10; 0x01000000 makes it visible. */
-    unsigned int flags;
-    /** Not accessed. */
-    unsigned char pad14[12];
-    /** Object instance of the prop. */
-    FrontAnimOb *ob;
-    /** Not accessed. */
-    unsigned char pad24[12];
-    /** World position; X is slid sideways during character changes. */
-    float pos[3];
-#ifdef VERSION_US_1_1
-    /** Not accessed. */
-    unsigned char pad3c[500];
-#else
-    /** Not accessed. */
-    unsigned char pad3c[516];
-#endif
-    /** Prop.poolIndex, reused as the owning player. */
-    int player;
-} FrontStage;
+typedef Prop FrontStage;
 
 /**
  * One 396-byte lifetime statistics record of a profile.
@@ -535,12 +435,18 @@ typedef struct {
      * count.
      */
     int value, min, max;
-    /** Flags, choice table, change callback and format argument. */
-    int pad[4];
+    /** Bit 0 clamps at the limits, bit 1 marks a fixed point value. */
+    int flags;
+    /** Caption table ended by a zero label. */
+    void *choices;
+    /** Called when the value is set; may be null. */
+    void (*onchange)(int *);
+    /** Extra string passed to the number format, or null. */
+    char *suffix;
     /** Right edge in pixels where the value is drawn; set to 570. */
     int width;
-    /** Offsets of the left and right arrows. */
-    int tail[2];
+    /** leftOffset: Offset of the left arrow from the right edge. rightOffset: Offset of the right arrow. */
+    int leftOffset, rightOffset;
 } StatsOption;
 
 #ifdef VERSION_US_1_1
@@ -550,8 +456,8 @@ typedef struct {
  * the gun fields.
  */
 typedef struct {
-    /** Unused word, partner combo and gun index in other views; not read by the front end. */
-    int pad[3];
+    /** rank: Strength order. left, right: Gun index of each hand. Not read by the front end. */
+    int rank, left, right;
     /** Display name text, or its language string id. */
     char *name;
 } GunCombo;
@@ -562,8 +468,8 @@ typedef struct {
  * the gun fields.
  */
 typedef struct {
-    /** Unused word, partner combo and gun index in other views; not read by the front end. */
-    s16 pad[3];
+    /** rank: Strength order. left, right: Gun index of each hand. Not read by the front end. */
+    s16 rank, left, right;
     /** Display name text, or its language string id. */
     s16 name;
 } GunCombo;
@@ -594,10 +500,8 @@ typedef struct {
     void *data;
     /** Ids focused by up, down, left and right; 0 for none. */
     u16 dir[4];
-    /** Not accessed by the front end. */
-    int reserved18;
-    /** Not accessed by the front end. */
-    int unk1c;
+    /** Extra words of the item (MenusMenuItem.extra); not accessed by the front end. */
+    int pad18[2];
 } FrontMpgMenuItem;
 
 /**
@@ -612,10 +516,8 @@ typedef struct {
     u16 x;
     /** Y origin in pixels. */
     u16 y;
-    /** Not accessed. */
-    int reserved8;
-    /** Not accessed. */
-    int unkc;
+    /** Last two header words (MenusMenu.origin); not accessed. */
+    int pad8[2];
 } MenuDef;
 
 /**
@@ -786,19 +688,10 @@ typedef struct {
 
 /**
  * 16-byte DMA tag appended to the display list to upload data.
- * @behavior setWindow fills the tag at gfxtag and advances it, to send a new projection matrix for two player split
- * screen.
+ * @behavior setWindow fills qwc, id (48, a reference tag) and next (data in the frame's memdbAlloc block) at gfxtag and
+ * advances it, to send a new projection matrix for two player split screen.
  */
-typedef struct {
-    /** Length of the referenced data in quadwords. */
-    u16 qwc;
-    /** pad: Not written. id: Tag id byte; 48 (0x30) refers to data at next. */
-    u8 pad, id;
-    /** Address of the referenced data in the frame's memdbAlloc block. */
-    void *next;
-    /** Not written here. */
-    int tail[2];
-} FrontGfxTag;
+typedef DmaTagPtr FrontGfxTag;
 
 /**
  * Background colours of the five rows of the weapon set list.
@@ -832,8 +725,8 @@ typedef struct {
     u16 count, rows;
     /** x: X position in pixels. y: Y position in pixels. */
     short x, y;
-    /** List flags and selected id. */
-    int pad;
+    /** selectable: Bit 0 makes confirm select an item. selected: Id of the selected item. */
+    u16 selectable, selected;
     /** First visible item index for each player. */
     u8 scroll[4];
 } CheatList;
@@ -847,8 +740,8 @@ typedef struct {
     /** Cheat name text, or its language string id. */
     char *name;
 #else
-    /** name: Cheat name text, or its language string id. pad: Alignment after the string id. */
-    s16 name, pad;
+    /** Cheat name's language string id, in the low half. */
+    int name;
 #endif
     /** data[0] is the mode mask (1 story, 2 arcade); data[1] is the address of the UnlockSet that unlocks it. */
     int data[2];

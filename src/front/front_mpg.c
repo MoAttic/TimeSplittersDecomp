@@ -4,6 +4,7 @@
 #include "../../include/libm_math.h"
 #include "../../include/mcseq.h"
 #include "../../include/timer.h"
+#include "../../include/front_layout.h"
 #include "../../include/front_mpg_layout.h"
 #include "../../include/front_mpg.h"
 #include "../../include/front_mpg_globals.h"
@@ -12,39 +13,6 @@
 /* One "%s %d" string serves the custom set name and the sign on player label. */
 #define signonPlayerFormat customSetFormat
 #endif
-
-
-/**
- * Menu box as this unit reads it: one drawable row or widget on a page.
- *
- * @behavior Gives the menu pages the rectangle, focus id, item descriptor and label of a box laid
- *     out by `stdMenumake`. Pages use it to place highlight bars, arrows and text on a row.
- */
-typedef struct {
-    /** Left edge in pixels, relative to the window. */
-    u16 x;
-    /** Top edge in pixels, relative to the window. */
-    u16 y;
-    /** Width in pixels, used to size the highlight bar. */
-    u16 w;
-    /** Height in pixels, used to size the highlight bar. */
-    u16 h;
-    /** Item id that `frontGetBox` looks the box up by. */
-    u16 id;
-    /** Box flags as stored by `makebox`. This unit does not read them. */
-    u16 flags;
-    /** Draw function called with the box, or null. This unit does not read it. */
-    void *gfx;
-    /**
-     * Item descriptor of the box, read as `FrontMpgMenuItem` for its `itemflags`. It MAY be null.
-     */
-    void *data;
-    /**
-     * Address of the label string. This unit only tests it for non-zero before drawing the focus
-     * bar.
-     */
-    int highlighted;
-} Box;
 
 
 /**
@@ -425,7 +393,7 @@ static void pagebackgroundGfx(PageInfo *page) {
 #else
     dlSetBlend(1);
 #endif
-    dlSetClip(window.x, window.y, window.w, window.h);
+    dlSetClip(window.x0, window.y0, window.x1, window.y1);
     if (rect[2] - rect[0] < 240) {
         rect[2] = rect[0] + 240;
     }
@@ -442,21 +410,21 @@ static void pagebackgroundGfx(PageInfo *page) {
     dlSetDitherMatrix(2);
     if (page->def != &characterselect_page && page->def != &storychr_page && page->def != &signon_page && page->def != &nplayers_page) {
         Box *b = frontGetBox(page, page->cur);
-        if (b && b->data && !(((FrontMpgMenuItem *)b->data)->itemflags & 0x8000)) {
-            int extra = (((FrontMpgMenuItem *)b->data)->itemflags & 0x100) ? 15 : 11;
-            rect[0] = window.x + b->x;
-            rect[1] = window.y + b->y + 1;
-            rect[2] = window.x + b->x + b->w;
-            rect[3] = window.y + b->y + extra - 1;
+        if (b && b->item && !(((FrontMpgMenuItem *)b->item)->itemflags & 0x8000)) {
+            int extra = (((FrontMpgMenuItem *)b->item)->itemflags & 0x100) ? 15 : 11;
+            rect[0] = window.x0 + b->x;
+            rect[1] = window.y0 + b->y + 1;
+            rect[2] = window.x0 + b->x + b->w;
+            rect[3] = window.y0 + b->y + extra - 1;
 #ifdef VERSION_US_1_1
             dlSetBlend(3);
-            guiHGradient(window.x, rect[1], rect[0] + (b->w >> 1), rect[3], 0x28285040, 0, 128);
-            guiHGradient(rect[0] + (b->w >> 1), rect[1], window.w, rect[3], 0x28285040, 128, 0);
+            guiHGradient(window.x0, rect[1], rect[0] + (b->w >> 1), rect[3], 0x28285040, 0, 128);
+            guiHGradient(rect[0] + (b->w >> 1), rect[1], window.x1, rect[3], 0x28285040, 128, 0);
             dlSetBlend(2);
 #else
             dlSetBlend(2);
-            guiHGradient(window.x, rect[1], rect[0] + (b->w >> 1), rect[3], 0x28285040, 0, 128);
-            guiHGradient(rect[0] + (b->w >> 1), rect[1], window.w, rect[3], 0x28285040, 128, 0);
+            guiHGradient(window.x0, rect[1], rect[0] + (b->w >> 1), rect[3], 0x28285040, 0, 128);
+            guiHGradient(rect[0] + (b->w >> 1), rect[1], window.x1, rect[3], 0x28285040, 128, 0);
             dlSetBlend(1);
 #endif
         }
@@ -465,9 +433,9 @@ static void pagebackgroundGfx(PageInfo *page) {
         if (mtreetitle[0]) {
             int x;
             if (fontflags & 1) {
-                x = (curfont->width >> 1) + 12;
+                x = (curfont->h >> 1) + 12;
             } else {
-                x = curfont->width + 12;
+                x = curfont->h + 12;
             }
             guiHGradient(0, 8, 192, x, 0x000a1480, 128, 0);
             textOutline(32, 10, mtreetitle, 0x40787880, 20608);
@@ -490,7 +458,7 @@ static void pagebackgroundGfx(PageInfo *page) {
 #else
                 s = languages[cur_language][407];
 #endif
-                x = window.w - 111;
+                x = window.x1 - 111;
                 textOutline(x - (textWidth(s) / 2), 26, s, col, 20608);
                 fontflags &= ~1;
             }
@@ -635,7 +603,7 @@ void setWindow(int player, int players, int draw) {
             p = memdbAlloc(80);
             gfxtag->id = 48;
             *p = 0x6c048000;
-            matrix = currentplayer->projection;
+            matrix = (u32 *)currentplayer->projection;
             gfxtag->next = p++;
             gfxtag->qwc = 5;
             gfxtag++;
@@ -681,7 +649,7 @@ void setWindow(int player, int players, int draw) {
     }
     window.ywide = window.xwide = frontmpg_numplayers >= 2;
     if (draw) {
-        if (players != 2) dlSetClip(window.x, window.y, window.w, window.h);
+        if (players != 2) dlSetClip(window.x0, window.y0, window.x1, window.y1);
         else dlSetClip(bounds[0], top, bounds[2], height - 1);
     }
 }
@@ -879,8 +847,8 @@ void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int
     textSize(&w, &h, (char *)text);
     w += 32;
     h += 16;
-    rect[0] = window.centerX - w / 2;
-    rect[1] = window.centerY - h / 2;
+    rect[0] = window.xc - w / 2;
+    rect[1] = window.yc - h / 2;
     rect[2] = rect[0] + w;
     rect[3] = rect[1] + h;
     zoomboxInit(front->activePlayer, rect, 10368);
@@ -2016,7 +1984,7 @@ void chrsetsPageDraw(PageInfo *page) {
         guiTriGradient(437, LEGEND + 1, 457 + SHIFT * 6, LEGEND + STEP - 1, teamdata[1].colour, 128, 64);
         textOutline(468, LEGEND + 3, botsRight, 0x40787880, 20608);
         fontflags &= ~1;
-        y += curfont->width;
+        y += curfont->h;
     }
     for (i = 0; i < 4; i++) {
         if (mpg.allowedteams[i]) continue;
@@ -2713,16 +2681,16 @@ void drawLittleGuys(void)
         return;
     if (!gv_teamplay.value) {
         int start = 20;
-        int bottom = window.fullHeight;
+        int bottom = window.h;
         y = bottom - 10;
-        guiVGradient(16, bottom - 9, window.padc[0] - 17, bottom - 1, 0x50505080, 0, 128);
+        guiVGradient(16, bottom - 9, window.w - 17, bottom - 1, 0x50505080, 0, 128);
         drawTeamPlayers(0, &start, y);
         drawTeamBots(0, &start, y, 0);
         return;
     }
     if (!numAllowedTeams())
         return;
-    width = (window.padc[0] - 32) / numAllowedTeams();
+    width = (window.w - 32) / numAllowedTeams();
     available = width - 8;
     
     extra = shrink = 0;
@@ -2743,7 +2711,7 @@ void drawLittleGuys(void)
     }
     largeWidth = width + extra;
     {
-        register int bottom __asm__("$4") = window.fullHeight;
+        register int bottom __asm__("$4") = window.h;
         y = bottom - 10;
     }
     left = 16;
@@ -2757,7 +2725,7 @@ void drawLittleGuys(void)
             right = left + span;
         }
         {
-            register int edge = window.padc[0];
+            register int edge = window.w;
             register int test __asm__("$3") = edge - 16;
             /* Keep the clamp in the taken branch delay slot. */
             __asm__ volatile(".set push\n\t.set noreorder\n\tslt %1,%1,%0\n\tbnezl %1,1f\n\taddiu %0,%2,-16\n1:\n\t.set pop"
@@ -2774,7 +2742,7 @@ void drawLittleGuys(void)
                         languages[cur_language][424], 0x40787880, 20608);
 #endif
             fontflags &= ~1;
-            x += (window.padc[0] - 32) / 5;
+            x += (window.w - 32) / 5;
             count = 0;
             drawTeamPlayers(i + 1, &count, -1);
             drawTeamBots(i + 1, &count, -1, 0);
@@ -2815,10 +2783,10 @@ void dlDrawLine(int x0, int y0, int x1, int y1, u32 col);
 void audiovideoPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (page->cur == 5) {
-        int left = window.x + 2;
-        int y = window.y;
-        int right = window.w - 2;
-        int bottom = window.h;
+        int left = window.x0 + 2;
+        int y = window.y0;
+        int right = window.x1 - 2;
+        int bottom = window.y1;
         u32 corner = 0x800000 | quickflash;
         u32 edge = 0x7f7f7f00 | flashalpha;
         dlFillRectangle(left, y + 2, left + 200, y + 11, corner);
@@ -2871,21 +2839,21 @@ void audiovideoPageTick(PageInfo *page)
  * @param p Preview character.
  */
 void tlhAdjustChrPosition(CharProp *p) {
-    switch (p->chr->id) {
+    switch (((CnChr *)p->door)->type) {
     case 2:
     case 27:
     case 28:
     case 62:
-        p->x += -0.95;
-        p->y += 0.0f;
-        p->z += 0.3;
+        p->pos[0] += -0.95;
+        p->pos[1] += 0.0f;
+        p->pos[2] += 0.3;
         break;
     case 40:
     case 46:
     case 60:
-        p->x += 0.0;
-        p->y += 0.0f;
-        p->z += 0.29;
+        p->pos[0] += 0.0;
+        p->pos[1] += 0.0f;
+        p->pos[2] += 0.29;
         break;
     }
 }
@@ -2894,10 +2862,12 @@ char handicapTitle[16] __attribute__((section(".rodata"))) = "Select Handicap";
 #endif
 void obFreeTextures(int id);
 void propDelete(CharProp *p);
+/* The animation words of a preview prop's object instance. */
+#define ANIM_OB(p) ((FrontAnimOb *)(p)->ob)
 /* The EE passes the preview coordinates in a separate floating point register bank. */
 CharProp *previewChrNew(int type, int head, int alt, int chrnum,
                        float x, float y, float z, float angle, int pad, int bbox) __asm__("chrNew");
-void obInstSetAnim(FrontAnimOb *ob, int anim, float frame);
+void obInstSetAnim(ObInstance *ob, int anim, float frame);
 void animStopImmediately(void);
 
 /**
@@ -2929,17 +2899,17 @@ void selectChar(int player, int chr) {
     if (chrprops[player]) {
         n = 0;
         for (i = 0; i < 4; i++) {
-            if (chrprops[i] && chrprops[i]->ob->id == chrprops[player]->ob->id) n++;
+            if (chrprops[i] && (int)chrprops[i]->ob->model == (int)chrprops[player]->ob->model) n++;
         }
-        if (n == 1) obFreeTextures(chrprops[player]->ob->id);
+        if (n == 1) obFreeTextures((int)chrprops[player]->ob->model);
         propDelete(chrprops[player]);
         chrprops[player] = 0;
     }
     p = previewChrNew(chr, chr, 1, player, 0.0f, 0.0f, 0.0f, 0.0f, -1, 1);
-    p->player = player;
-    p->flags |= 0x01000000;
-    p->flags &= ~0x0e000000;
-    p->animTime = 0;
+    p->poolIndex = player;
+    p->flags10 |= 0x01000000;
+    p->flags10 &= ~0x0e000000;
+    p->timer = 0;
     if (chr >= 41 && chr <= 43) {
         obInstSetAnim(p->ob, fe_animation_list[chr][0], 0.0f);
     } else if (chr == 29) {
@@ -2947,10 +2917,10 @@ void selectChar(int player, int chr) {
     } else {
         obInstSetAnim(p->ob, fe_animation_list[chr][0], 1.0f);
     }
-    p->animTime = 0;
-    p->x = currentplayer->pos[0] + currentplayer->forward[0] * 2.3f;
-    p->y = currentplayer->pos[1] + currentplayer->forward[1] * 2.3f - 1.0f;
-    p->z = currentplayer->pos[2] + currentplayer->forward[2] * 2.3f;
+    p->timer = 0;
+    p->pos[0] = currentplayer->eye.x + currentplayer->look.x * 2.3f;
+    p->pos[1] = currentplayer->eye.y + currentplayer->look.y * 2.3f - 1.0f;
+    p->pos[2] = currentplayer->eye.z + currentplayer->look.z * 2.3f;
     tlhAdjustChrPosition(p);
     chrprops[player] = p;
 }
@@ -2962,18 +2932,18 @@ void selectChar(int player, int chr) {
  * @param angle Heading in degrees.
  */
 void rotateChar(CharProp *p, float angle) {
-    p->angle = angle;
-    p->chr->angle = angle;
-    p->spin = 0;
+    p->yawMax = angle;
+    ((CnChr *)p->door)->facing = angle;
+    p->yawMin = 0;
 }
 
 void matrixRotY(float *matrix, float radians);
 void matrixVecRotAligned(float *matrix, float *v);
 int dlSetZB(int mode);
-void obInstGfx(FrontAnimOb *ob, int pass);
+void obInstGfx(ObInstance *ob, int pass);
 
 #define DRAW_PREVIEW(prop, enabled, pass) \
-    if (prop[front->activePlayer] && enabled[front->activePlayer] && !(prop[front->activePlayer]->flags & 0x100)) \
+    if (prop[front->activePlayer] && enabled[front->activePlayer] && !(prop[front->activePlayer]->flags10 & 0x100)) \
         obInstGfx(prop[front->activePlayer]->ob, pass)
 
 /**
@@ -2989,13 +2959,13 @@ void drawChar(CharProp *p) {
     float matrix[16] __attribute__((aligned(16)));
     float offset[4] __attribute__((aligned(16)));
     int zb;
-    offset[0] = p->ob->offset[0];
-    offset[1] = p->ob->offset[1];
-    offset[2] = p->ob->offset[2];
-    matrixRotY(matrix, p->heading * 3.1415927f / 180.0f);
+    offset[0] = ANIM_OB(p)->offset[0];
+    offset[1] = ANIM_OB(p)->offset[1];
+    offset[2] = ANIM_OB(p)->offset[2];
+    matrixRotY(matrix, p->yaw * 3.1415927f / 180.0f);
     matrixVecRotAligned(matrix, offset);
-    p->x += offset[0];
-    switch (p->chr->id) {
+    p->pos[0] += offset[0];
+    switch (((CnChr *)p->door)->type) {
     case 40:
     case 46:
     case 60:
@@ -3005,19 +2975,19 @@ void drawChar(CharProp *p) {
         rotateChar(p, 180.0f);
         break;
     }
-    p->z += offset[2];
+    p->pos[2] += offset[2];
     if (stageprop[front->activePlayer] && propdrawflag[front->activePlayer]) {
-        offset[0] = stageprop[front->activePlayer]->ob->offset[0];
-        offset[1] = stageprop[front->activePlayer]->ob->offset[1];
-        offset[2] = stageprop[front->activePlayer]->ob->offset[2];
-        matrixRotY(matrix, stageprop[front->activePlayer]->heading * 3.1415927f / 180.0f);
+        offset[0] = ANIM_OB(stageprop[front->activePlayer])->offset[0];
+        offset[1] = ANIM_OB(stageprop[front->activePlayer])->offset[1];
+        offset[2] = ANIM_OB(stageprop[front->activePlayer])->offset[2];
+        matrixRotY(matrix, stageprop[front->activePlayer]->yaw * 3.1415927f / 180.0f);
         matrixVecRotAligned(matrix, offset);
-        stageprop[front->activePlayer]->x += offset[0];
-        stageprop[front->activePlayer]->z += offset[2];
-        stageprop[front->activePlayer]->angle = 180.0f;
-        stageprop[front->activePlayer]->heading = 180.0f;
+        stageprop[front->activePlayer]->pos[0] += offset[0];
+        stageprop[front->activePlayer]->pos[2] += offset[2];
+        stageprop[front->activePlayer]->yawMax = 180.0f;
+        stageprop[front->activePlayer]->yaw = 180.0f;
     }
-    if (p->flags & 1) {
+    if (p->flags10 & 1) {
 #ifdef VERSION_US_1_1
         dlSetBlend(1);
 #else
@@ -3041,9 +3011,9 @@ void drawChar(CharProp *p) {
         DRAW_PREVIEW(stageprop, propdrawflag, 1);
         dlSetZB(zb);
     }
-    p->x += fxStageOffset[front->activePlayer];
+    p->pos[0] += fxStageOffset[front->activePlayer];
     stage[front->activePlayer]->pos[0] += fxStageOffset[front->activePlayer];
-    if (stageprop[front->activePlayer]) stageprop[front->activePlayer]->x += fxStageOffset[front->activePlayer];
+    if (stageprop[front->activePlayer]) stageprop[front->activePlayer]->pos[0] += fxStageOffset[front->activePlayer];
 }
 #undef DRAW_PREVIEW
 /**
@@ -3060,8 +3030,8 @@ void drawSelectCharArrows(int y, char *text) {
         width = textWidth(text);
     }
     arrowY = y + 3;
-    guiDrawImage(20, 0x00800080, (float)(window.centerX - width / 2 - 18), arrowY);
-    guiDrawImage(21, 0x00800080, (float)(window.centerX + width / 2), arrowY);
+    guiDrawImage(20, 0x00800080, (float)(window.xc - width / 2 - 18), arrowY);
+    guiDrawImage(21, 0x00800080, (float)(window.xc + width / 2), arrowY);
 }
 
 /**
@@ -3077,7 +3047,7 @@ void drawSelectCharArrows(int y, char *text) {
 void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
     Box *box = frontGetBox(page, id);
     if (box) {
-        int y = window.y + box->y;
+        int y = window.y0 + box->y;
         u32 color;
         int flags;
         if (selected) {
@@ -3103,7 +3073,7 @@ void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
             color = menuitem_fgcol;
             flags = menuitem_bgcol;
         }
-        textOutline(window.centerX - textWidth(name) / 2, y, name, color, flags);
+        textOutline(window.xc - textWidth(name) / 2, y, name, color, flags);
     }
 }
 
@@ -3129,11 +3099,11 @@ void chrplayerPageDraw(PageInfo *page) {
     if (front->activePlayer > 0) menuitemHighlight(page);
     fxSelectCharGfx();
     box = frontGetBox(page, page->cur);
-    if (box && box->highlighted) {
-        rect[0] = window.centerX - window.padc[0] / 4;
-        rect[1] = window.y + box->y + 1;
-        rect[2] = window.centerX + window.padc[0] / 4;
-        rect[3] = window.y + box->y + box->h - 1;
+    if (box && box->text) {
+        rect[0] = window.xc - window.w / 4;
+        rect[1] = window.y0 + box->y + 1;
+        rect[2] = window.xc + window.w / 4;
+        rect[3] = window.y0 + box->y + box->h - 1;
         dlFillRectangle(rect[0], rect[1], rect[2], rect[3], flashalpha | 0x8000);
     }
     switch (state[front->activePlayer]) {
@@ -3150,12 +3120,12 @@ void chrplayerPageDraw(PageInfo *page) {
 #else
         s = languages[cur_language][handicapstrings[prefs[23]]];
 #endif
-        x = window.centerX - textWidth(s) / 2;
-        y = window.y + frontGetBox(page, 1)->y;
+        x = window.xc - textWidth(s) / 2;
+        y = window.y0 + frontGetBox(page, 1)->y;
         textOutline(x, y, s, (framenum & 32) ? 0x7f7f7f80 : 0x40787880, 20608);
         drawSelectCharArrows(y, s);
         s = handicapTitle;
-        textOutline(window.centerX - textWidth(s) / 2, y - 12, s, menuitem_fgcol, menuitem_bgcol);
+        textOutline(window.xc - textWidth(s) / 2, y - 12, s, menuitem_fgcol, menuitem_bgcol);
         break;
     case 4:
         if (page->numboxes) {
@@ -3173,26 +3143,26 @@ void chrplayerPageDraw(PageInfo *page) {
 #endif
             old = textSelect(2);
             box = frontGetBox(page, 1);
-            ty = window.y;
+            ty = window.y0;
             y = ty + box->y;
-            x = window.centerX - (180 >> window.xwide);
+            x = window.xc - (180 >> window.xwide);
             guiHGradient(x, y - 1, x + (360 >> window.xwide),
-                         y + ((fontflags & 1) ? curfont->width >> 1 : curfont->width),
+                         y + ((fontflags & 1) ? curfont->h >> 1 : curfont->h),
                          (teamdata + playerteams[front->activePlayer])->colour, 128, 0);
             fg = page->cur == 1 ? selected : menuitem_fgcol;
             bg = page->cur == 1 ? 20608 : menuitem_bgcol;
-            textOutline(window.centerX - textWidth(s) / 2, y, s, fg, bg);
+            textOutline(window.xc - textWidth(s) / 2, y, s, fg, bg);
             textSelect(old);
             if (page->cur == 1) {
                 register int center __asm__("$3");
                 register int ax __asm__("$6");
-                center = window.centerX;
+                center = window.xc;
                 ax = center - (200 >> window.xwide) - 18;
                 {
                     register float ay __asm__("$f13") = y + 3;
                     guiDrawImage(20, 0x800080, ax, ay);
                 }
-                center = window.centerX;
+                center = window.xc;
                 ax = center + (200 >> window.xwide);
                 guiDrawImage(21, 0x800080, ax, y + 3);
             }
@@ -3213,12 +3183,12 @@ void resetchrprops(void)
         n = 0;
         if (chrprops[i]) {
             for (j = 0; j < 4; j++) {
-                if (chrprops[j] && chrprops[j]->ob->id == chrprops[i]->ob->id) {
+                if (chrprops[j] && (int)chrprops[j]->ob->model == (int)chrprops[i]->ob->model) {
                     n++;
                 }
             }
             if (n == 1) {
-                obFreeTextures(chrprops[i]->ob->id);
+                obFreeTextures((int)chrprops[i]->ob->model);
             }
             propDelete(chrprops[i]);
             chrprops[i] = 0;
@@ -3419,7 +3389,7 @@ void characterselectPageDrawAfter(void) {
 #else
     windowSet(0, 0, 639, 223);
 #endif
-    dlSetClip(window.x, window.y, window.w, window.h);
+    dlSetClip(window.x0, window.y0, window.x1, window.y1);
     windowGfx();
     drawLittleGuys();
 }
@@ -3473,11 +3443,11 @@ void fxCreateStage(int player) {
         p = stage[player];
     }
     camera = currentplayer;
-    p->player = player;
-    p->pos[0] = camera->pos[0] + camera->forward[0] * 2.3f;
-    p->flags |= 0x01000000;
-    p->pos[1] = camera->pos[1] + camera->forward[1] * 2.3f - 1.0f;
-    p->pos[2] = camera->pos[2] + camera->forward[2] * 2.3f;
+    p->poolIndex = player;
+    p->pos[0] = camera->eye.x + camera->look.x * 2.3f;
+    p->flags10 |= 0x01000000;
+    p->pos[1] = camera->eye.y + camera->look.y * 2.3f - 1.0f;
+    p->pos[2] = camera->eye.z + camera->look.z * 2.3f;
 }
 
 /**
@@ -3748,15 +3718,15 @@ void fxSelectCharGfx(void) {
         if (f > 1.0f) {
             f = 2.0f - f;
         }
-        h = (float)window.fullHeight;
+        h = (float)window.h;
         d = h * 0.5f * f;
         alpha = (int)(f * 127.0f);
         e = h - d;
         dlSetBlend(FXSEL_BLEND_ADD);
-        dlFillRectangle(window.x, window.y, window.w, window.h, alpha | 0x7f7f7f00);
+        dlFillRectangle(window.x0, window.y0, window.x1, window.y1, alpha | 0x7f7f7f00);
         dlSetBlend(FXSEL_BLEND_NORMAL);
-        dlFillRectangle(window.x, window.y, window.w, (int)((float)window.y + d), 0x7f000000);
-        dlFillRectangle(window.x, (int)((float)window.y + e), window.w, window.h, 0x7f000000);
+        dlFillRectangle(window.x0, window.y0, window.x1, (int)((float)window.y0 + d), 0x7f000000);
+        dlFillRectangle(window.x0, (int)((float)window.y0 + e), window.x1, window.y1, 0x7f000000);
         dlSetBlend(FXSEL_BLEND_ADD);
     }
 }
@@ -4136,7 +4106,7 @@ void cheatsPageTick(PageInfo *page) {
 #ifdef VERSION_US_1_1
             item->text = cheatdefs[i].name;
 #else
-            item->text = languages[cur_language][cheatdefs[i].name];
+            item->text = languages[cur_language][(s16)cheatdefs[i].name];
 #endif
             item->state = 0;
             item->flags = 0;
@@ -4198,14 +4168,14 @@ void arcadeMmloadPageDraw(PageInfo *page) {
     if (page - front->pages == front->numpages - 1) {
         box = frontGetBox(page, page->cur);
         if (box) {
-            int y = window.y + box->y;
+            int y = window.y0 + box->y;
             dlFillRectangle(rect[0] + 20, y + 1, rect[2], y + box->h - 1, flashalpha | 0x8000);
         }
         menuitemHighlight(page);
     }
-    if (firstmap > 0) guiDrawImage(6, colour, window.centerX, (s16)mapfile_menu.y + 16);
+    if (firstmap > 0) guiDrawImage(6, colour, window.xc, (s16)mapfile_menu.y + 16);
     if (mapdir1->count - (firstmap + numdispfiles) > 0)
-        guiDrawImage(5, colour, window.centerX, (s16)mapfile_menu.y + HEIGHT - 33);
+        guiDrawImage(5, colour, window.xc, (s16)mapfile_menu.y + HEIGHT - 33);
     if (numdispfiles > 0 && !(mpg.stateFlags & 16)) {
         box = frontGetBox(page, 1);
         if (box) {
@@ -4536,7 +4506,7 @@ void arcadePageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (front->numpages >= 2 && front->pages[1].def == &arcade_mmload_page) return;
     old = textSelect(2);
-    right = window.w;
+    right = window.x1;
     box = frontGetBox(page, 2);
     x = box->x;
     y = box->y;
@@ -4558,9 +4528,9 @@ void arcadePageDraw(PageInfo *page) {
         char *info = mmfileGetInfo(mmtempbuffer);
         x = box->x;
 #ifdef VERSION_EU
-        y = window.y + 38;
+        y = window.y0 + 38;
 #else
-        y = window.y + 32;
+        y = window.y0 + 32;
 #endif
         textSelect(2);
         textOutline(x, y, info + 12, 0x40787880, 20608);
@@ -4663,7 +4633,7 @@ void arcadePageTick(PageInfo *page) {
                 if (*setup & (gmtab[i][1] << 7)) item->itemflags |= 64;
                 item++;
                 modes[mpg.modeCount++] = i;
-                y += ((fontflags & 1) ? curfont->width >> 1 : curfont->width) - 1;
+                y += ((fontflags & 1) ? curfont->h >> 1 : curfont->h) - 1;
             }
         }
     }
@@ -4674,7 +4644,7 @@ void arcadePageTick(PageInfo *page) {
         item->itemflags &= ~0x4240;
         item->text = loadMapTitle;
         item++;
-        y += ((fontflags & 1) ? curfont->width >> 1 : curfont->width) - 1;
+        y += ((fontflags & 1) ? curfont->h >> 1 : curfont->h) - 1;
         item->flags = y;
         item->itemflags &= ~0x4240;
         item->text = editMapTitle;
@@ -4938,7 +4908,7 @@ void storyPageDraw(PageInfo *page) {
     y = frontGetBox(page, 1)->y;
     colour = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
     if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, 0x800080, x - 32, y + 5);
-    if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, 0x800080, window.w - 64, y + 5);
+    if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, 0x800080, window.x1 - 64, y + 5);
 #ifdef VERSION_US_1_1
     textOutline(x, y, (char *)storydata[mpg.story_lvl].id, colour, 20608);
 #else
@@ -4958,7 +4928,7 @@ void storyPageDraw(PageInfo *page) {
 #else
         text = time > 0 ? gameFormatTime(time) : languages[cur_language][257];
 #endif
-        tx = window.w - 100 - textWidth(text);
+        tx = window.x1 - 100 - textWidth(text);
         ty = frontGetBox(page, i + 2)->y;
         textOutline(tx, ty, text, 0x407f7f80, 20608);
     }
@@ -5206,18 +5176,18 @@ void challengePageDraw(PageInfo *page) {
     } else {
         score = noScore;
     }
-    x = window.w - 100 - textWidth(score);
+    x = window.x1 - 100 - textWidth(score);
     textOutline(x, y, score, 0x40787880, 20608);
     x = frontGetBox(page, 1)->x;
     y = frontGetBox(page, 1)->y;
     colour = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
     if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, 0x800080, x - 32, y + 5);
-    if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, 0x800080, window.w - 64, y + 5);
+    if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, 0x800080, window.x1 - 64, y + 5);
     setup = challengeGetSetupNum(mpg.challenge);
 #ifdef VERSION_US_1_1
     textOutline(x, y, setup->title, colour, 20608);
 #else
-    textOutline(x, y, languages[cur_language][setup->title_idx], colour, 20608);
+    textOutline(x, y, languages[cur_language][(s16)setup->title], colour, 20608);
 #endif
     textSelect(old);
 }
@@ -5242,7 +5212,7 @@ static void challengePageTick(PageInfo *page) {
 #ifdef VERSION_US_1_1
     i0700[1].text = cs->name;
 #else
-    i0700[1].text = languages[cur_language][cs->name_idx];
+    i0700[1].text = languages[cur_language][(s16)cs->name];
 #endif
     mpg.playerFlags[0] |= 0x30;
     if (front->flags & 0x10) {
@@ -5868,16 +5838,16 @@ void signonplrPageDraw(PageInfo *input) {
         if (state[front->activePlayer] == 5) {
             name = (char *)signonarray[signonGet(front->activePlayer)].name;
             if (textWidth(name) > 300) textSelect(1);
-            textOutline(window.centerX - textWidth(name) / 2,
-                        window.y + (signon_ready_waiting.y >> window.ywide) - 15, name, fg, bg);
+            textOutline(window.xc - textWidth(name) / 2,
+                        window.y0 + (signon_ready_waiting.y >> window.ywide) - 15, name, fg, bg);
         } else {
 #ifdef VERSION_US_1_1
             name = vafmt(signonPlayerFormat, front->activePlayer + 1);
 #else
             name = vafmt(signonPlayerFormat, languages[cur_language][326], front->activePlayer + 1);
 #endif
-            textOutline(window.x + (signonplr_list.x >> window.xwide),
-                        window.y + (signonplr_list.y >> window.ywide) - 15, name, fg, bg);
+            textOutline(window.x0 + (signonplr_list.x >> window.xwide),
+                        window.y0 + (signonplr_list.y >> window.ywide) - 15, name, fg, bg);
         }
     }
     /* Address each player flag relative to the start of mpg. */
@@ -5908,9 +5878,9 @@ void signonplrPageDraw(PageInfo *input) {
             dx = list->x;
             __asm__("lw %0,%3\n\tsrav %1,%1,%4\n\tlw %2,%5"
                     : "=r"(sx), "+r"(dy), "=r"(wy)
-                    : "m"(w->xwide), "r"(sy), "m"(w->y)
+                    : "m"(w->xwide), "r"(sy), "m"(w->y0)
                     : "memory");
-            wx = w->x;
+            wx = w->x0;
             x = wx + (dx >> sx);
             wy += 5;
             y = wy + (rows + dy);
@@ -5925,10 +5895,10 @@ void signonplrPageDraw(PageInfo *input) {
         textSelect(1);
         {
             CheatList *menu = ((CheatList *)items - 1);
-            left = window.x + (menu->x >> window.xwide);
-            top = window.y + (menu->y >> window.ywide);
+            left = window.x0 + (menu->x >> window.xwide);
+            top = window.y0 + (menu->y >> window.ywide);
         }
-        height = ((fontflags & 1) ? curfont->width >> 1 : curfont->width) - 1;
+        height = ((fontflags & 1) ? curfont->h >> 1 : curfont->h) - 1;
         for (i = 0; i < signonplr_list.rows; i++) {
             u32 shade;
             right = left + 174;
@@ -5966,12 +5936,12 @@ void signonplrPageDraw(PageInfo *input) {
                 register WindowInfo *win __asm__("$5") = &window;
                 register int bx __asm__("$3");
                 register int wx __asm__("$7");
-                top = win->y + b->y;
+                top = win->y0 + b->y;
                 __asm__("lhu %0,%2\n\tlbu %1,%%gp_rel(flashalpha)($28)"
                         : "=r"(bx), "=r"(high)
                         : "m"(b->x)
                         : "memory");
-                wx = window.x;
+                wx = window.x0;
                 ay = top + 2;
                 low = high;
                 fy = ay;
@@ -6217,8 +6187,8 @@ void soZoomStart(int player) {
     } else {
         int x, y;
         setWindow(player, frontmpg_numplayers, 0);
-        x = window.x;
-        y = window.y;
+        x = window.x0;
+        y = window.y0;
         sozoomfrom[0] = x + 40;
         sozoomfrom[1] = y + TOP_MARGIN;
         sozoomfrom[2] = x + 280;
@@ -6555,7 +6525,7 @@ void nplayersPageTick(PageInfo *page) {
     if (page->cur > ports) page->cur = ports;
     if (!page->cur) page->cur = 1;
     if (frontfxFinished(1)) {
-        if (joyNewBut(currentplayer->player) & 0x800) emPrintStats();
+        if (joyNewBut(currentplayer->index) & 0x800) emPrintStats();
         if ((joyNewBut(front->activePlayer) & 0x840) && (unsigned)(page->cur - 1) < (unsigned)ports) {
             frontmpg_numplayers = page->cur;
             nplayers_page.firstbox = frontmpg_numplayers;
@@ -6931,10 +6901,10 @@ void goodieMessageGfx(int frame, u32 color) {
     row = 160;
     if (frame < FPS) {
         shift = (1.0f - g_SinTable[(int)((float)frame / FPS *
-            3.141592653589793 * 0.5 * 325.94931f + 0.5f) & 2047]) * window.padc[0];
+            3.141592653589793 * 0.5 * 325.94931f + 0.5f) & 2047]) * window.w;
     } else if ((unsigned int)(frame - FPS * 3) < FPS) {
         shift = -((1.0f - g_SinTable[((int)((float)(frame - FPS * 3) / FPS *
-            3.141592653589793 * 0.5 * 325.94931f + 0.5f) + 512) & 2047]) * window.padc[0]);
+            3.141592653589793 * 0.5 * 325.94931f + 0.5f) + 512) & 2047]) * window.w);
     } else {
         shift = 0;
     }
@@ -6948,17 +6918,17 @@ void goodieMessageGfx(int frame, u32 color) {
             c = 0x40787880;
             i++;
         } else if (*s == '`') {
-            row += ((fontflags & 1) ? (curfont->width >> 1) : curfont->width) / 2;
+            row += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) / 2;
             i++;
         }
         s = text + i;
         if (*s) {
-            x = window.centerX - textWidth((char *)s) / 2 + shift;
+            x = window.xc - textWidth((char *)s) / 2 + shift;
             y = row;
             textPrint(&x, &y, (char *)s, c);
         }
         i += strlen((char *)s) + 1;
-        row += (fontflags & 1) ? (curfont->width >> 1) : curfont->width;
+        row += (fontflags & 1) ? (curfont->h >> 1) : curfont->h;
         if (nl) *nl = '\n';
     } while (i < strlen((char *)text));
     textSelect(old);
@@ -7014,7 +6984,7 @@ void goodiesPageGfx(void) {
 #else
         char *text = languages[cur_language][351];
 #endif
-        textOutline(window.centerX - textWidth(text) / 2, 180, text, menuitem_fgcol, menuitem_bgcol);
+        textOutline(window.xc - textWidth(text) / 2, 180, text, menuitem_fgcol, menuitem_bgcol);
     }
 }
 /**
@@ -7478,7 +7448,7 @@ void frontmpgStartGame(void) {
 }
 #undef TICKS_PER_MINUTE
 
-void calPropMatrices(FrontAnimOb *ob, float frame);
+void calPropMatrices(ObInstance *ob, float frame);
 
 /**
  * Freezes the preview characters as the match starts.
@@ -7490,18 +7460,18 @@ void animStopImmediately(void) {
     int count = frontmpg_numplayers;
     int player = 0;
     for (; player < count; player++) {
-        FrontAnimOb *ob = chrprops[player]->ob;
+        FrontAnimOb *ob = ANIM_OB(chrprops[player]);
         CharProp *stage = stageprop[player];
         ob->speed = 0;
         if (stage) {
-            FrontAnimOb *stageOb = stage->ob;
+            FrontAnimOb *stageOb = ANIM_OB(stage);
             int mode = ob->state->mode;
             float frame = 1.0919894f;
             stageOb->speed = 0;
             if (!mode) {
                 frame = 1.05f;
             }
-            calPropMatrices(stageOb, frame);
+            calPropMatrices((ObInstance *)stageOb, frame);
             count = frontmpg_numplayers;
         }
     }
@@ -7530,9 +7500,9 @@ void animStopImmediately(void) {
 #define FRAME9 13.0335931778f
 #endif
 int curAnim(CharProp *, int);
-int curAnimComplete(FrontAnimOb *);
+int curAnimComplete(ObInstance *);
 void setAnim(CharProp *, int, float, float);
-void propSetAttached(CharProp *, FrontAnimOb *, int, int);
+void propSetAttached(CharProp *, ObInstance *, int, int);
 int soundDelayStartEx(int, int, int, int);
 float sqrtf(float);
 #define SLOT front->activePlayer
@@ -7541,18 +7511,18 @@ float sqrtf(float);
 #define NEWPROP(n) ((CharProp *)propNew(n, 0, 0, 0, 0))
 #define POSITION()                                                                                      \
     {                                                                                                   \
-        p->x = stage[SLOT]->pos[0];                                                                     \
-        p->y = stage[SLOT]->pos[1];                                                                     \
-        p->z = stage[SLOT]->pos[2];                                                                     \
+        p->pos[0] = stage[SLOT]->pos[0];                                                                     \
+        p->pos[1] = stage[SLOT]->pos[1];                                                                     \
+        p->pos[2] = stage[SLOT]->pos[2];                                                                     \
         tlhAdjustChrPosition(p);                                                                        \
     }
 #define ATTACH(g, n)                                                                                    \
     {                                                                                                   \
-        g[SLOT]->player = SLOT;                                                                         \
+        g[SLOT]->poolIndex = SLOT;                                                                         \
         obInstSetAnim(g[SLOT]->ob, 1, 0.0f);                                                            \
-        g[SLOT]->owner = p->owner;                                                                      \
-        propSetAttached(g[SLOT], p->ob, p->ob->parts[8 - n], n);                                        \
-        g[SLOT]->owner = p->owner;                                                                      \
+        g[SLOT]->room = p->room;                                                                      \
+        propSetAttached(g[SLOT], p->ob, ANIM_OB(p)->parts[8 - n], n);                                        \
+        g[SLOT]->room = p->room;                                                                      \
     }
 /**
  * Acts out the preview performance of the current player's character.
@@ -7564,36 +7534,36 @@ float sqrtf(float);
  */
 void animTick(PageInfo *page) {
     CharProp *p = chrprops[SLOT];
-    int id = p->chr->id;
+    int id = ((CnChr *)p->door)->type;
     int a, b;
-    p->animTime = 0;
-    p->x -= fxStageOffset[SLOT];
+    p->timer = 0;
+    p->pos[0] -= fxStageOffset[SLOT];
     stage[SLOT]->pos[0] -= fxStageOffset[SLOT];
     if (stageprop[SLOT])
-        stageprop[SLOT]->x -= fxStageOffset[SLOT];
+        stageprop[SLOT]->pos[0] -= fxStageOffset[SLOT];
     if (id == 29 && gun[SLOT])
-        gun[SLOT]->x = stage[SLOT]->pos[0];
-    p->animTime = 0;
+        gun[SLOT]->pos[0] = stage[SLOT]->pos[0];
+    p->timer = 0;
     if (page->def != &characterselect_page && page->def != &chrplayer_page &&
         page->def != &storychrsel_page && page->def != &storychr_page && page->def != &challengechr_page)
         return;
     switch (state[SLOT]) {
     case 6:
         if (stageprop[SLOT]) {
-            stageprop[SLOT]->ob->speed = 0;
-            if (!chrprops[SLOT]->ob->state->mode)
+            ANIM_OB(stageprop[SLOT])->speed = 0;
+            if (!ANIM_OB(chrprops[SLOT])->state->mode)
                 calPropMatrices(stageprop[SLOT]->ob, 1.05f);
             else
                 calPropMatrices(stageprop[SLOT]->ob, 1.0919894f);
         }
         break;
     case 2: {
-        float x = p->x - stage[SLOT]->pos[0];
-        float y = p->y - stage[SLOT]->pos[1];
-        float z = p->z - stage[SLOT]->pos[2];
+        float x = p->pos[0] - stage[SLOT]->pos[0];
+        float y = p->pos[1] - stage[SLOT]->pos[1];
+        float z = p->pos[2] - stage[SLOT]->pos[2];
         float distance = sqrtf(x * x + y * y + z * z);
-        if (!curAnim(p, ANIM(0)) || (ANIM(0) == 524 && p->ob->speed > 0) ||
-            (ANIM(0) == 525 && p->ob->speed > 0) || (ANIM(0) == ANIM(2) && distance > 0.5f)) {
+        if (!curAnim(p, ANIM(0)) || (ANIM(0) == 524 && ANIM_OB(p)->speed > 0) ||
+            (ANIM(0) == 525 && ANIM_OB(p)->speed > 0) || (ANIM(0) == ANIM(2) && distance > 0.5f)) {
             if (ANIM(0) == 524 || ANIM(0) == 525)
                 setAnim(p, ANIM(0), 0, 0);
             else if (id == 29)
@@ -7602,10 +7572,10 @@ void animTick(PageInfo *page) {
                 setAnim(p, ANIM(0), 0, 1);
             {
                 int slot = SLOT;
-                p->flags |= 0x1000000;
-                p->x = stage[slot]->pos[0];
-                p->y = stage[slot]->pos[1];
-                p->z = stage[slot]->pos[2];
+                p->flags10 |= 0x1000000;
+                p->pos[0] = stage[slot]->pos[0];
+                p->pos[1] = stage[slot]->pos[1];
+                p->pos[2] = stage[slot]->pos[2];
                 tlhAdjustChrPosition(p);
             }
         }
@@ -7624,11 +7594,11 @@ void animTick(PageInfo *page) {
                 gun[SLOT] = NEWPROP(366);
             else
                 gun[SLOT] = NEWPROP(361);
-            gun[SLOT]->player = SLOT;
-            gun[SLOT]->owner = p->owner;
+            gun[SLOT]->poolIndex = SLOT;
+            gun[SLOT]->room = p->room;
             if (id != 29)
-                propSetAttached(gun[SLOT], p->ob, p->ob->parts[7], 1);
-            gun[SLOT]->owner = p->owner;
+                propSetAttached(gun[SLOT], p->ob, ANIM_OB(p)->parts[7], 1);
+            gun[SLOT]->room = p->room;
             gundrawflag[SLOT] = 0;
         }
         animplayed[SLOT][id] = 0;
@@ -7642,19 +7612,19 @@ void animTick(PageInfo *page) {
                 gundrawflag2[SLOT] = 0;
             }
         }
-        if (stageprop[SLOT] && stageprop[SLOT]->ob->anim != PROP(1)) {
+        if (stageprop[SLOT] && ANIM_OB(stageprop[SLOT])->anim != PROP(1)) {
             propDelete(stageprop[SLOT]);
             stageprop[SLOT] = 0;
             propdrawflag[SLOT] = 0;
         }
         if (!stageprop[SLOT] && ANIM(3) == 4 && PROP(1) != -1) {
-            stageprop[SLOT] = (CharProp *)propNew(PROP(0), p->x, p->y, p->z, 180);
-            stageprop[SLOT]->player = SLOT;
+            stageprop[SLOT] = (CharProp *)propNew(PROP(0), p->pos[0], p->pos[1], p->pos[2], 180);
+            stageprop[SLOT]->poolIndex = SLOT;
             obInstSetAnim(stageprop[SLOT]->ob, PROP(1), 1);
-            stageprop[SLOT]->flags |= 0x1000000;
+            stageprop[SLOT]->flags10 |= 0x1000000;
             propdrawflag[SLOT] = 0;
         } else if (stageprop[SLOT] && propdrawflag[SLOT]) {
-            if (!p->ob->state->mode)
+            if (!ANIM_OB(p)->state->mode)
                 calPropMatrices(stageprop[SLOT]->ob, 1.05f);
             else
                 calPropMatrices(stageprop[SLOT]->ob, 1.0919894f);
@@ -7665,22 +7635,22 @@ void animTick(PageInfo *page) {
     case 4:
     case 5:
         if (ANIM(4) && !stageprop[SLOT]) {
-            stageprop[SLOT] = (CharProp *)propNew(PROP(0), p->x, p->y, p->z, 180);
-            stageprop[SLOT]->player = SLOT;
+            stageprop[SLOT] = (CharProp *)propNew(PROP(0), p->pos[0], p->pos[1], p->pos[2], 180);
+            stageprop[SLOT]->poolIndex = SLOT;
             obInstSetAnim(stageprop[SLOT]->ob, PROP(2), 1);
-            stageprop[SLOT]->flags |= 0x1000000;
+            stageprop[SLOT]->flags10 |= 0x1000000;
             propdrawflag[SLOT] = 0;
         } else if (ANIM(4) && stageprop[SLOT]) {
-            if (p->ob->anim != PROP(2) && !animplayed[SLOT][id] && PROP(2) != -1) {
+            if (ANIM_OB(p)->anim != PROP(2) && !animplayed[SLOT][id] && PROP(2) != -1) {
                 obInstSetAnim(stageprop[SLOT]->ob, PROP(2), 1);
                 propdrawflag[SLOT] = 0;
             }
-            if (!p->ob->state->mode)
+            if (!ANIM_OB(p)->state->mode)
                 calPropMatrices(stageprop[SLOT]->ob, 1.05f);
             else
                 calPropMatrices(stageprop[SLOT]->ob, 1.0919894f);
         }
-        if (curAnim(p, ANIM(0)) && (!curAnim(p, ANIM(1)) || p->ob->speed == 0) &&
+        if (curAnim(p, ANIM(0)) && (!curAnim(p, ANIM(1)) || ANIM_OB(p)->speed == 0) &&
             !animplayed[SLOT][id]) {
             int sound;
             FrontMpgChrDef *table = chrs;
@@ -7699,10 +7669,10 @@ void animTick(PageInfo *page) {
                 setAnim(p, ANIM(1), 0, 1);
             POSITION();
             if (stageprop[SLOT]) {
-                stageprop[SLOT]->x = p->x;
-                stageprop[SLOT]->y = p->y;
-                stageprop[SLOT]->z = p->z;
-                stageprop[SLOT]->ob->frame = 0;
+                stageprop[SLOT]->pos[0] = p->pos[0];
+                stageprop[SLOT]->pos[1] = p->pos[1];
+                stageprop[SLOT]->pos[2] = p->pos[2];
+                ANIM_OB(stageprop[SLOT])->frame = 0;
             }
             if (sound && actingsound[SLOT] < 0)
                 actingsound[SLOT] = soundDelayStartEx(sound, 0, 0, 1);
@@ -7725,57 +7695,57 @@ void animTick(PageInfo *page) {
         b = 0;
         if (state[SLOT] >= 3 && state[SLOT] <= 5 && curAnim(p, ANIM(1))) {
             if (ANIM(1) == 695) {
-                if (p->ob->frame >= 0.7f && p->ob->frame < 1.7f)
+                if (ANIM_OB(p)->frame >= 0.7f && ANIM_OB(p)->frame < 1.7f)
                     a = (int)tickframenum % 6 == 0;
             } else if (ANIM(1) == 674) {
-                if (p->ob->frame >= FRAME0 && p->ob->frame < FRAME1)
+                if (ANIM_OB(p)->frame >= FRAME0 && ANIM_OB(p)->frame < FRAME1)
                     a = !(tickframenum % 4);
-                if (p->ob->frame >= FRAME2 && p->ob->frame < FRAME3)
+                if (ANIM_OB(p)->frame >= FRAME2 && ANIM_OB(p)->frame < FRAME3)
                     a = !(tickframenum % 4);
-                if (p->ob->frame >= FRAME4 && p->ob->frame < FRAME5)
+                if (ANIM_OB(p)->frame >= FRAME4 && ANIM_OB(p)->frame < FRAME5)
                     a = !(tickframenum % 4);
-                if (p->ob->frame >= FRAME6 && p->ob->frame < FRAME7)
+                if (ANIM_OB(p)->frame >= FRAME6 && ANIM_OB(p)->frame < FRAME7)
                     a = !(tickframenum % 4);
-                if (p->ob->frame >= FRAME8 && p->ob->frame < FRAME9)
+                if (ANIM_OB(p)->frame >= FRAME8 && ANIM_OB(p)->frame < FRAME9)
                     a = !(tickframenum % 4);
-            } else if (ANIM(1) == 667 && p->ob->frame >= 3.5f && p->ob->frame < 5.4f) {
+            } else if (ANIM(1) == 667 && ANIM_OB(p)->frame >= 3.5f && ANIM_OB(p)->frame < 5.4f) {
                 a = (int)tickframenum % 10 == 0;
                 b = (int)tickframenum % 10 == 5;
             }
         }
         if (gun[SLOT]) {
             if (a)
-                gun[SLOT]->ob->bits |= 1;
+                gun[SLOT]->ob->flags |= 1;
             else
-                gun[SLOT]->ob->bits &= ~1;
+                gun[SLOT]->ob->flags &= ~1;
         }
         if (gun2[SLOT]) {
             if (b)
-                gun2[SLOT]->ob->bits |= 1;
+                gun2[SLOT]->ob->flags |= 1;
             else
-                gun2[SLOT]->ob->bits &= ~1;
+                gun2[SLOT]->ob->flags &= ~1;
         }
         if (ANIM(3) == 2 || ANIM(3) == 3) {
             if (curAnim(p, ANIM(1))) {
-                if (p->ob->frame >= animRightTag[p->ob->anim] / 60.0f) {
-                    if (ANIM(0) == 649 && p->ob->frame >= 5.983333f) {
+                if (ANIM_OB(p)->frame >= animRightTag[ANIM_OB(p)->anim] / 60.0f) {
+                    if (ANIM(0) == 649 && ANIM_OB(p)->frame >= 5.983333f) {
                         propDelete(stageprop[SLOT]);
                         stageprop[SLOT] = 0;
                         propdrawflag[SLOT] = 0;
                     } else if (ANIM(3) == 2) {
-                        gun[SLOT]->flags |= 0x1000000;
+                        gun[SLOT]->flags10 |= 0x1000000;
                         gundrawflag[SLOT] = 1;
-                        if (gun2[SLOT] && p->ob->frame >= 2) {
-                            gun2[SLOT]->flags |= 0x1000000;
+                        if (gun2[SLOT] && ANIM_OB(p)->frame >= 2) {
+                            gun2[SLOT]->flags10 |= 0x1000000;
                             gundrawflag2[SLOT] = 1;
                         }
-                    } else if (!(stageprop[SLOT]->flags & 0x1000000)) {
-                        if (!(stageprop[SLOT]->flags & 256)) {
-                            stageprop[SLOT]->flags |= 0x1000000;
+                    } else if (!(stageprop[SLOT]->flags10 & 0x1000000)) {
+                        if (!(stageprop[SLOT]->flags10 & 256)) {
+                            stageprop[SLOT]->flags10 |= 0x1000000;
                             propdrawflag[SLOT] = 0;
                         }
                     } else {
-                        stageprop[SLOT]->flags |= 0x1000000;
+                        stageprop[SLOT]->flags10 |= 0x1000000;
                         propdrawflag[SLOT] = 1;
                     }
                 } else {
@@ -7800,13 +7770,13 @@ void animTick(PageInfo *page) {
                 obInstSetAnim(stageprop[SLOT]->ob, PROP(1), 1);
         } else
             propdrawflag[SLOT] = 0;
-        if (p->ob->anim != PROP(3) && (ANIM(3) == 3 || ANIM(3) == 4) && PROP(3) != -1) {
+        if (ANIM_OB(p)->anim != PROP(3) && (ANIM(3) == 3 || ANIM(3) == 4) && PROP(3) != -1) {
             obInstSetAnim(stageprop[SLOT]->ob, PROP(3), 1);
             propdrawflag[SLOT] = 0;
         }
     }
     if (ANIM(3) == 4 && stageprop[SLOT]) {
-        stageprop[SLOT]->flags |= 0x1000000;
+        stageprop[SLOT]->flags10 |= 0x1000000;
         propdrawflag[SLOT] = 1;
     }
 }

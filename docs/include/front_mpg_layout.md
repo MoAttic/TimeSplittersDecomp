@@ -20,7 +20,7 @@ Behavior:
 
 - Page definitions are static globals of which frontTick and frontGfx use only the first 16 bytes. The zoomboxes array, owned by zoombox.c as ZoomboxState, is read through this type to place message text.
 
-Note: The member names describe neither use exactly. For a zoom box, tick, draw, firstbox with reservedA, and reservedC are its target rectangle x0, y0, x1, y1, and reserved10 is its fill colour.
+Note: For a zoom box, tick, draw, firstbox with pad0a, and drawAfter are its target rectangle x0, y0, x1, y1.
 
 ### struct PageInfo
 
@@ -70,18 +70,6 @@ Behavior:
 
 - The single mpg object, zeroed by frontmpgMake at boot. It survives matches so that the menu returns to the last mode.
 
-### struct CharData
-
-```c
-struct CharData
-```
-
-Front end view of a preview character's data block, holding its number and facing.
-
-Behavior:
-
-- Reached through CharProp.chr; the block is owned by the character prop created by chrNew.
-
 ### struct FrontAnimState
 
 ```c
@@ -105,42 +93,6 @@ Front end view of the object instance of a preview character, weapon or stage pr
 Behavior:
 
 - Created with the prop by obInstNew. animTick reads the animation position and adjusts speed and part visibility.
-
-### struct CharProp
-
-```c
-struct CharProp
-```
-
-Front end overlay of a Prop used for the preview character, its weapons and its stage prop.
-
-Behavior:
-
-- Created by chrNew or propNew, deleted with propDelete when the choice changes. The front end poses these props in front of the camera.
-
-### struct WindowInfo
-
-```c
-struct WindowInfo
-```
-
-View of the current drawing window: its edges, centre and narrow screen flags.
-
-Behavior:
-
-- The global window, updated by windowSet for each split screen viewport and read for layout and clipping.
-
-### struct FontInfo
-
-```c
-struct FontInfo
-```
-
-View of the current text font giving its line height.
-
-Behavior:
-
-- curfont points into the static font table of text.c and is changed by textSelect.
 
 ### struct ChallengeSetup
 
@@ -202,18 +154,6 @@ Behavior:
 
 - Records of the signonarray list of 144 profiles and of the 16 slots in a memory card profile file, copied whole between them.
 
-### struct FrontStageCamera
-
-```c
-struct FrontStageCamera
-```
-
-Front end view of the current player record, giving the camera pose and matrices.
-
-Behavior:
-
-- currentplayer is read to place preview props ahead of the camera and to rebuild the two player split projection.
-
 ### struct SignonFile
 
 ```c
@@ -225,18 +165,6 @@ Layout of the profile file image in the memory card buffer.
 Behavior:
 
 - Overlays signon_buf, allocated at each front end visit. The image is validated with memcardFileCheck, edited in place, restamped with memcardFileMakeCRC and saved.
-
-### struct FrontStage
-
-```c
-struct FrontStage
-```
-
-Front end overlay of the backdrop prop (id 497) behind a player's preview character.
-
-Behavior:
-
-- Created on demand by fxCreateStage and kept in the stage array; positioned in front of the camera.
 
 ### struct LifeStats
 
@@ -430,18 +358,6 @@ Behavior:
 
 - Copied from constant templates by weaponsetAvail and storyDifficultyAvail; the latter fills in the level and difficulty.
 
-### struct FrontGfxTag
-
-```c
-struct FrontGfxTag
-```
-
-16-byte DMA tag appended to the display list to upload data.
-
-Behavior:
-
-- setWindow fills the tag at gfxtag and advances it, to send a new projection matrix for two player split screen.
-
 ### struct WeaponColours
 
 ```c
@@ -534,6 +450,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [cam_layout](cam_layout.md), [chr_layout](chr_layout.md), [credits_layout](credits_layout.md), [dmatag](dmatag.md), [gui_layout](gui_layout.md), [prop_layout](prop_layout.md)
 - Used By: [front_mpg](../src/front/front_mpg.md)
 - Related Blobs: none
