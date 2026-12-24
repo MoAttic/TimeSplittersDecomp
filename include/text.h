@@ -5,10 +5,19 @@
 
 
 
+/**
+ * Accent glyph drawn over an accented letter.
+ * @behavior The capsinfo table is static data indexed by the asciicaps value of a character minus one; the text
+ * routines only read it.
+ */
 typedef struct {
+	/** Left texel of the accent in the caps texture. */
 	unsigned char x;
+	/** Accent width in texels. */
 	unsigned char w;
+	/** Accent height in texels. */
 	unsigned char h;
+	/** Character whose glyph gives the advance when the accented code is a bare space. */
 	unsigned char ch;
 } CapsInfo;
 void textPreload(void);

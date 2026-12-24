@@ -14,7 +14,11 @@ Source: `include/wsetup_layout.h`
 struct WsetupReent
 ```
 
-No docblock yet.
+View of the newlib reentrancy record that exposes the stdio initialised flag.
+
+Behavior:
+
+- Reached from a stream or _impure_ptr; __swsetup calls __sinit when the flag is clear.
 
 ### struct wsetupFILE
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct wsetupFILE
 ```
 
-No docblock yet.
+View of the newlib stdio stream object as used to prepare a stream for writing.
+
+Behavior:
+
+- __swsetup receives a library-owned stream, releases any pushback buffer and allocates the stream buffer when there is none. The layout MUST match the library stream object.
 
 ## Functions
 

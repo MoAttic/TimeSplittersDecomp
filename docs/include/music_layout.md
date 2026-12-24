@@ -14,7 +14,11 @@ Source: `include/music_layout.h`
 struct MusicGameVar
 ```
 
-No docblock yet.
+View of a 40-byte game variable that exposes its current value.
+
+Behavior:
+
+- Used for the music enable and music volume variables, which the front end owns and edits; the music code only reads them.
 
 ## Functions
 

@@ -14,7 +14,13 @@ Source: `include/dp_bit_layout.h`
 struct parts
 ```
 
-No docblock yet.
+Unpacked double-precision number used by the software floating point routines.
+
+Behavior:
+
+- __unpack_d fills one from a double, the arithmetic helpers combine them, and __pack_d converts back. Instances are stack locals apart from the static not_number result.
+
+Note: exponent and fraction are not written when unpacking zero or infinity. A zero exponent field is unpacked as zero, so denormal inputs are flushed.
 
 ## Functions
 

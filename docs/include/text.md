@@ -14,7 +14,11 @@ Source: `include/text.h`
 struct CapsInfo
 ```
 
-No docblock yet.
+Accent glyph drawn over an accented letter.
+
+Behavior:
+
+- The capsinfo table is static data indexed by the asciicaps value of a character minus one; the text routines only read it.
 
 ## Functions
 

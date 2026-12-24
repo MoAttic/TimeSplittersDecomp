@@ -14,7 +14,13 @@ Source: `include/libdma_layout.h`
 struct channel
 ```
 
-No docblock yet.
+Original bug: sceDmaRestart clears the start bit 0x100 exactly as sceDmaPause does, so it does not restart a paused channel.
+
+Register block of one Emotion Engine DMA channel, with each register on a 16-byte boundary.
+
+Behavior:
+
+- sceDmaGetChan returns one of ten hardware register addresses; the caller does not own or free it. Transfer functions wait for bit 0x100 of control before writing the other registers.
 
 ### struct environment
 
@@ -22,7 +28,11 @@ No docblock yet.
 struct environment
 ```
 
-No docblock yet.
+Global DMA controller settings applied with sceDmaPutEnv.
+
+Behavior:
+
+- The caller fills one and passes it in; the library keeps a copy returned by sceDmaGetEnv. sceDmaReset applies an all-zero one.
 
 ## Functions
 

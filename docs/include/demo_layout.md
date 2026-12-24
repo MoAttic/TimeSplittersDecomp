@@ -14,7 +14,11 @@ Source: `include/demo_layout.h`
 struct DemoStart
 ```
 
-No docblock yet.
+Game parameter block, 112 bytes, that demoStart builds on the stack to start a level for demo playback.
+
+Behavior:
+
+- demoStart zeroes it, sets two words and passes it to gameDeferedReset, which copies it as GameGameParms. It does not outlive the call.
 
 ## Functions
 

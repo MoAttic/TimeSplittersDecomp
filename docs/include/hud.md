@@ -14,7 +14,11 @@ Source: `include/hud.h`
 struct HudTeamData
 ```
 
-No docblock yet.
+View of a team table entry that exposes its colour.
+
+Behavior:
+
+- teamdata is a static table. The HUD reads colours to tint the bag icon, radar blips and the escort title; team numbers start at 1, so lookups use teamdata minus one.
 
 ## Functions
 

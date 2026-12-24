@@ -5,8 +5,15 @@
 
 #include "hud_layout.h"
 
+/**
+ * View of a team table entry that exposes its colour.
+ * @behavior teamdata is a static table. The HUD reads colours to tint the bag icon, radar blips and the escort title;
+ * team numbers start at 1, so lookups use teamdata minus one.
+ */
 typedef struct {
+    /** Not accessed by the HUD. */
     int pad0;
+    /** Packed team colour. */
     u32 col;
 } HudTeamData;
 

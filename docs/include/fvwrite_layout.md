@@ -14,7 +14,11 @@ Source: `include/fvwrite_layout.h`
 struct FvwriteFILE
 ```
 
-No docblock yet.
+View of the newlib stdio stream object as the buffered vector write routine uses it.
+
+Behavior:
+
+- __sfvwrite receives a caller-owned stream, usually the FILE behind vfprintf, and updates its buffer position and error flag. The layout MUST match the library stream object.
 
 ## Functions
 

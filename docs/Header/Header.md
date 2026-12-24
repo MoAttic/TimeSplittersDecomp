@@ -130,10 +130,10 @@ Page: [bullet_layout](../include/bullet_layout.md)
 
 Page: [cam_layout](../include/cam_layout.md)
 
-- [cam_layout struct CamVec](../include/cam_layout.md#struct-camvec): No docblock yet.
-- [cam_layout struct CamProp](../include/cam_layout.md#struct-camprop): No docblock yet.
-- [cam_layout struct CamPlayer](../include/cam_layout.md#struct-camplayer): No docblock yet.
-- [cam_layout struct CamWindow](../include/cam_layout.md#struct-camwindow): No docblock yet.
+- [cam_layout struct CamVec](../include/cam_layout.md#struct-camvec): Three-component float vector for camera positions and directions.
+- [cam_layout struct CamProp](../include/cam_layout.md#struct-camprop): View of a level prop as the camera sees it: class, flag word and world position.
+- [cam_layout struct CamPlayer](../include/cam_layout.md#struct-camplayer): View of the current player record holding the camera angles, projection settings, camera position and matrix pointers.
+- [cam_layout struct CamWindow](../include/cam_layout.md#struct-camwindow): View of the global screen window that exposes only its pixel width and height.
 
 ## include/car_layout.h
 
@@ -233,16 +233,16 @@ Page: [chr_layout](../include/chr_layout.md)
 
 Page: [credits_layout](../include/credits_layout.md)
 
-- [credits_layout struct CreditST](../include/credits_layout.md#struct-creditst): No docblock yet.
-- [credits_layout struct TunnelData](../include/credits_layout.md#struct-tunneldata): No docblock yet.
-- [credits_layout struct CreditsTextEntry](../include/credits_layout.md#struct-creditstextentry): No docblock yet.
-- [credits_layout struct TunnelPoint](../include/credits_layout.md#struct-tunnelpoint): No docblock yet.
-- [credits_layout struct Window](../include/credits_layout.md#struct-window): No docblock yet.
-- [credits_layout struct CreditsPreloadTex](../include/credits_layout.md#struct-creditspreloadtex): No docblock yet.
-- [credits_layout struct LocalizedCreditsTextEntry](../include/credits_layout.md#struct-localizedcreditstextentry): No docblock yet.
-- [credits_layout struct CreditTag](../include/credits_layout.md#struct-credittag): No docblock yet.
-- [credits_layout struct CreditTexture](../include/credits_layout.md#struct-credittexture): No docblock yet.
-- [credits_layout struct CreditBuffer](../include/credits_layout.md#struct-creditbuffer): No docblock yet.
+- [credits_layout struct CreditST](../include/credits_layout.md#struct-creditst): Texture coordinate quadword of one tunnel vertex.
+- [credits_layout struct TunnelData](../include/credits_layout.md#struct-tunneldata): One slice of the scrolling credits tunnel: vertices, texture coordinates and colours for 3 layers of 12 quads.
+- [credits_layout struct CreditsTextEntry](../include/credits_layout.md#struct-creditstextentry): One entry of the US 1.1 credits script: a text line, a vertical gap, a page break or the end marker.
+- [credits_layout struct TunnelPoint](../include/credits_layout.md#struct-tunnelpoint): Control point of the credits tunnel path: centre offset, ring radius and one colour per layer.
+- [credits_layout struct Window](../include/credits_layout.md#struct-window): Screen window record used by the credits to set its clip rectangle and centre its pages.
+- [credits_layout struct CreditsPreloadTex](../include/credits_layout.md#struct-creditspreloadtex): View of a preload queue entry that exposes the texture number assigned to a queued credits texture.
+- [credits_layout struct LocalizedCreditsTextEntry](../include/credits_layout.md#struct-localizedcreditstextentry): One entry of the localised credits script, naming its line by language string index.
+- [credits_layout struct CreditTag](../include/credits_layout.md#struct-credittag): DMA source-chain tag written by the credits tunnel renderer to reference a block of data.
+- [credits_layout struct CreditTexture](../include/credits_layout.md#struct-credittexture): One 40-byte slot of the texture buffer, of which the credits use only the kick packet pointer.
+- [credits_layout struct CreditBuffer](../include/credits_layout.md#struct-creditbuffer): View of the current texture buffer that exposes its table of texture slots.
 
 ## include/debugmenu_layout.h
 
@@ -278,7 +278,7 @@ Page: [decal_layout](../include/decal_layout.md)
 
 Page: [demo_layout](../include/demo_layout.md)
 
-- [demo_layout struct DemoStart](../include/demo_layout.md#struct-demostart): No docblock yet.
+- [demo_layout struct DemoStart](../include/demo_layout.md#struct-demostart): Game parameter block, 112 bytes, that demoStart builds on the stack to start a level for demo playback.
 
 ## include/dl_layout.h
 
@@ -299,7 +299,7 @@ Page: [dmatag](../include/dmatag.md)
 
 Page: [dp_bit_layout](../include/dp_bit_layout.md)
 
-- [dp_bit_layout struct parts](../include/dp_bit_layout.md#struct-parts): No docblock yet.
+- [dp_bit_layout struct parts](../include/dp_bit_layout.md#struct-parts): Unpacked double-precision number used by the software floating point routines.
 
 ## include/dtoa_layout.h
 
@@ -322,38 +322,38 @@ Page: [em_layout](../include/em_layout.md)
 
 Page: [enemy_layout](../include/enemy_layout.md)
 
-- [enemy_layout struct EnemyDropData](../include/enemy_layout.md#struct-enemydropdata): No docblock yet.
-- [enemy_layout struct EnemyDropProp](../include/enemy_layout.md#struct-enemydropprop): No docblock yet.
-- [enemy_layout struct EnemyProp](../include/enemy_layout.md#struct-enemyprop): No docblock yet.
-- [enemy_layout struct EnemyGroup](../include/enemy_layout.md#struct-enemygroup): No docblock yet.
-- [enemy_layout struct EnemyChr](../include/enemy_layout.md#struct-enemychr): No docblock yet.
-- [enemy_layout struct EnemyInstance](../include/enemy_layout.md#struct-enemyinstance): No docblock yet.
-- [enemy_layout struct EnemyPlayer](../include/enemy_layout.md#struct-enemyplayer): No docblock yet.
-- [enemy_layout struct EnemyPad](../include/enemy_layout.md#struct-enemypad): No docblock yet.
-- [enemy_layout struct Enemy](../include/enemy_layout.md#struct-enemy): No docblock yet.
-- [enemy_layout struct SpawnPoint](../include/enemy_layout.md#struct-spawnpoint): No docblock yet.
-- [enemy_layout struct PatrolInfo](../include/enemy_layout.md#struct-patrolinfo): No docblock yet.
-- [enemy_layout struct PatrolPath](../include/enemy_layout.md#struct-patrolpath): No docblock yet.
-- [enemy_layout struct SpawnSetup](../include/enemy_layout.md#struct-spawnsetup): No docblock yet.
-- [enemy_layout struct EnemyBase](../include/enemy_layout.md#struct-enemybase): No docblock yet.
-- [enemy_layout struct EnemySpawn](../include/enemy_layout.md#struct-enemyspawn): No docblock yet.
-- [enemy_layout struct ResetChr](../include/enemy_layout.md#struct-resetchr): No docblock yet.
-- [enemy_layout struct EpGameParms](../include/enemy_layout.md#struct-epgameparms): No docblock yet.
-- [enemy_layout struct EnemyVec](../include/enemy_layout.md#struct-enemyvec): No docblock yet.
-- [enemy_layout struct LinePlayer](../include/enemy_layout.md#struct-lineplayer): No docblock yet.
-- [enemy_layout struct DieGun](../include/enemy_layout.md#struct-diegun): No docblock yet.
-- [enemy_layout struct NavRoute](../include/enemy_layout.md#struct-navroute): No docblock yet.
-- [enemy_layout struct NLink](../include/enemy_layout.md#struct-nlink): No docblock yet.
-- [enemy_layout struct NPad](../include/enemy_layout.md#struct-npad): No docblock yet.
-- [enemy_layout struct ReactParms](../include/enemy_layout.md#struct-reactparms): No docblock yet.
-- [enemy_layout struct AttackRange](../include/enemy_layout.md#struct-attackrange): No docblock yet.
-- [enemy_layout struct EnemyTarget](../include/enemy_layout.md#struct-enemytarget): No docblock yet.
-- [enemy_layout struct PadExtra](../include/enemy_layout.md#struct-padextra): No docblock yet.
-- [enemy_layout struct LineTag](../include/enemy_layout.md#struct-linetag): No docblock yet.
-- [enemy_layout struct StandAttack](../include/enemy_layout.md#struct-standattack): No docblock yet.
-- [enemy_layout struct StandPhase](../include/enemy_layout.md#struct-standphase): No docblock yet.
-- [enemy_layout struct StandSnipers](../include/enemy_layout.md#struct-standsnipers): No docblock yet.
-- [enemy_layout struct StandNPC](../include/enemy_layout.md#struct-standnpc): No docblock yet.
+- [enemy_layout struct EnemyDropData](../include/enemy_layout.md#struct-enemydropdata): Game record of a bag drop-off prop, exposing the team that owns it.
+- [enemy_layout struct EnemyDropProp](../include/enemy_layout.md#struct-enemydropprop): View of a drop-off or bag prop that exposes its game record.
+- [enemy_layout struct EnemyProp](../include/enemy_layout.md#struct-enemyprop): View of a prop's flag word as the enemy code updates it.
+- [enemy_layout struct EnemyGroup](../include/enemy_layout.md#struct-enemygroup): View of the spawn point that created a character, exposing its live count.
+- [enemy_layout struct EnemyChr](../include/enemy_layout.md#struct-enemychr): Per-character AI and combat record, 4624 bytes, for both players and computer characters. Hazard: target is an int that holds a prop address. Only the first 30 bytes of stateName are a string; later words of its 52 bytes are separate fields used by raw offset.
+- [enemy_layout struct EnemyInstance](../include/enemy_layout.md#struct-enemyinstance): View of a model instance that exposes its animation rig.
+- [enemy_layout struct EnemyPlayer](../include/enemy_layout.md#struct-enemyplayer): Player record as used by the AI: position, prop, camping state and visible rooms. Bug: camptimer is only ever set to 0 (playerCampingDetection and player respawn) and nothing adds time to it, so every test for a timer above 4 fails and camping is never detected.
+- [enemy_layout struct EnemyPad](../include/enemy_layout.md#struct-enemypad): Navigation pad record of the loaded level as the AI reads it.
+- [enemy_layout struct Enemy](../include/enemy_layout.md#struct-enemy): View of a prop as the AI handles it, both for character bodies and for the objects they target. Hazard: The word at chr points to a character record only for class 8 props; other classes attach their own record there.
+- [enemy_layout struct SpawnPoint](../include/enemy_layout.md#struct-spawnpoint): Script-driven spawner entry of a level setup, with its limits and run-time counters. Bug: enemyCreateNPC returns -1 when no character slot is free, but the handler tests only for non-zero, so it then writes chrinfo[-1].group and counts a character that does not exist.
+- [enemy_layout struct PatrolInfo](../include/enemy_layout.md#struct-patrolinfo): Level setup record of one scripted patrol-mode character.
+- [enemy_layout struct PatrolPath](../include/enemy_layout.md#struct-patrolpath): One patrol route: a list of pads walked in order.
+- [enemy_layout struct SpawnSetup](../include/enemy_layout.md#struct-spawnsetup): AI portion of a level setup: scripted characters, patrol paths, event handlers and spawn points.
+- [enemy_layout struct EnemyBase](../include/enemy_layout.md#struct-enemybase): A last-stand base that enemies attack: its nearest pad and its prop. Bug: enemyAddToPropList stores before checking the limit, so an eleventh base is written past the end of the array.
+- [enemy_layout struct EnemySpawn](../include/enemy_layout.md#struct-enemyspawn): A registered level pickup or drop point: its pad and its prop. Bug: The add functions store before checking the limit, so one entry beyond capacity is written past the end of the array.
+- [enemy_layout struct ResetChr](../include/enemy_layout.md#struct-resetchr): View of the last reset word of a character record.
+- [enemy_layout struct EpGameParms](../include/enemy_layout.md#struct-epgameparms): View of the game parameters exposing the bot count, character choices and game type.
+- [enemy_layout struct EnemyVec](../include/enemy_layout.md#struct-enemyvec): Three-component float vector used for directions and movement steps.
+- [enemy_layout struct LinePlayer](../include/enemy_layout.md#struct-lineplayer): View of the current player that exposes its view matrix for debug line drawing.
+- [enemy_layout struct DieGun](../include/enemy_layout.md#struct-diegun): View of one 400-byte gun definition with the fields the AI needs.
+- [enemy_layout struct NavRoute](../include/enemy_layout.md#struct-navroute): Route request and result for pad-to-pad navigation, as a pair of link stacks.
+- [enemy_layout struct NLink](../include/enemy_layout.md#struct-nlink): A 20-byte link between two navigation pads.
+- [enemy_layout struct NPad](../include/enemy_layout.md#struct-npad): View of a navigation pad that exposes its hall number.
+- [enemy_layout struct ReactParms](../include/enemy_layout.md#struct-reactparms): View of the game parameters that exposes the difficulty of each character.
+- [enemy_layout struct AttackRange](../include/enemy_layout.md#struct-attackrange): Engagement distances and burst length of one gun type.
+- [enemy_layout struct EnemyTarget](../include/enemy_layout.md#struct-enemytarget): View of a targeted prop: its class and attached record.
+- [enemy_layout struct PadExtra](../include/enemy_layout.md#struct-padextra): Per-pad list of the preferred weapon pickups for bots standing there.
+- [enemy_layout struct LineTag](../include/enemy_layout.md#struct-linetag): DMA source-chain tag written by the debug line renderer.
+- [enemy_layout struct StandAttack](../include/enemy_layout.md#struct-standattack): One batch of attackers inside a last-stand phase.
+- [enemy_layout struct StandPhase](../include/enemy_layout.md#struct-standphase): One wave of a last-stand level: its opening delay, batches, repeat count and par time.
+- [enemy_layout struct StandSnipers](../include/enemy_layout.md#struct-standsnipers): Sniper spawning settings of a last-stand level.
+- [enemy_layout struct StandNPC](../include/enemy_layout.md#struct-standnpc): Level setup entry describing one character that the last-stand handler may spawn. Hazard: The sniper path indexes the gun combo list with item without the -1 check that the wave path makes.
 
 ## include/fflush_layout.h
 
@@ -457,7 +457,7 @@ Page: [include/frontred](../include/frontred.md)
 
 Page: [fvwrite_layout](../include/fvwrite_layout.md)
 
-- [fvwrite_layout struct FvwriteFILE](../include/fvwrite_layout.md#struct-fvwritefile): No docblock yet.
+- [fvwrite_layout struct FvwriteFILE](../include/fvwrite_layout.md#struct-fvwritefile): View of the newlib stdio stream object as the buffered vector write routine uses it.
 
 ## include/fwalk_layout.h
 
@@ -606,33 +606,33 @@ Page: [gun_layout](../include/gun_layout.md)
 
 Page: [include/hud](../include/hud.md)
 
-- [include/hud struct HudTeamData](../include/hud.md#struct-hudteamdata): No docblock yet.
+- [include/hud struct HudTeamData](../include/hud.md#struct-hudteamdata): View of a team table entry that exposes its colour.
 
 ## include/hud_layout.h
 
 Page: [hud_layout](../include/hud_layout.md)
 
-- [hud_layout struct HudParms](../include/hud_layout.md#struct-hudparms): No docblock yet.
-- [hud_layout struct HudPlayer](../include/hud_layout.md#struct-hudplayer): No docblock yet.
-- [hud_layout struct HudFont](../include/hud_layout.md#struct-hudfont): No docblock yet.
-- [hud_layout struct HudTexInfo](../include/hud_layout.md#struct-hudtexinfo): No docblock yet.
-- [hud_layout struct HudProp](../include/hud_layout.md#struct-hudprop): No docblock yet.
-- [hud_layout struct HudBagData](../include/hud_layout.md#struct-hudbagdata): No docblock yet.
-- [hud_layout struct HudPlayerData](../include/hud_layout.md#struct-hudplayerdata): No docblock yet.
-- [hud_layout struct HudPlayerFull](../include/hud_layout.md#struct-hudplayerfull): No docblock yet.
-- [hud_layout struct HudTexName](../include/hud_layout.md#struct-hudtexname): No docblock yet.
-- [hud_layout struct HudGun](../include/hud_layout.md#struct-hudgun): No docblock yet.
-- [hud_layout struct HudItem](../include/hud_layout.md#struct-huditem): No docblock yet.
-- [hud_layout struct HudSetup](../include/hud_layout.md#struct-hudsetup): No docblock yet.
-- [hud_layout struct HudLSData](../include/hud_layout.md#struct-hudlsdata): No docblock yet.
-- [hud_layout struct RadarProp](../include/hud_layout.md#struct-radarprop): No docblock yet.
-- [hud_layout struct RadarChr](../include/hud_layout.md#struct-radarchr): No docblock yet.
-- [hud_layout struct HudEscort](../include/hud_layout.md#struct-hudescort): No docblock yet.
-- [hud_layout struct HudTexBuf](../include/hud_layout.md#struct-hudtexbuf): No docblock yet.
-- [hud_layout struct HudWindow](../include/hud_layout.md#struct-hudwindow): No docblock yet.
-- [hud_layout struct HudCombo](../include/hud_layout.md#struct-hudcombo): No docblock yet.
-- [hud_layout struct HudAmmo](../include/hud_layout.md#struct-hudammo): No docblock yet.
-- [hud_layout struct RadarSpot](../include/hud_layout.md#struct-radarspot): No docblock yet.
+- [hud_layout struct HudParms](../include/hud_layout.md#struct-hudparms): Per-player HUD state: pickup message, health meter memory, flash timers, score popup and banner message.
+- [hud_layout struct HudPlayer](../include/hud_layout.md#struct-hudplayer): View of the player record with the number, position, heading and death state the HUD reads.
+- [hud_layout struct HudFont](../include/hud_layout.md#struct-hudfont): View of the selected font that exposes its line height.
+- [hud_layout struct HudTexInfo](../include/hud_layout.md#struct-hudtexinfo): One 40-byte texture buffer slot, of which the HUD reads the dimensions.
+- [hud_layout struct HudProp](../include/hud_layout.md#struct-hudprop): View of a prop that exposes its attached game record.
+- [hud_layout struct HudBagData](../include/hud_layout.md#struct-hudbagdata): View of a carried bag's record that exposes its team.
+- [hud_layout struct HudPlayerData](../include/hud_layout.md#struct-hudplayerdata): View of the player's character record that exposes the carried bag.
+- [hud_layout struct HudPlayerFull](../include/hud_layout.md#struct-hudplayerfull): View of the player record that exposes the player's prop.
+- [hud_layout struct HudTexName](../include/hud_layout.md#struct-hudtexname): View of a preload entry that exposes the texture number assigned to a queued texture.
+- [hud_layout struct HudGun](../include/hud_layout.md#struct-hudgun): View of one 400-byte gun definition with its ammunition type and clip capacity.
+- [hud_layout struct HudItem](../include/hud_layout.md#struct-huditem): One prop entry of an arcade level setup, scanned to choose the bag icon.
+- [hud_layout struct HudSetup](../include/hud_layout.md#struct-hudsetup): View of an arcade level setup that exposes its prop list.
+- [hud_layout struct HudLSData](../include/hud_layout.md#struct-hudlsdata): View of the player's character record with the colour and score shown in the score boxes.
+- [hud_layout struct RadarProp](../include/hud_layout.md#struct-radarprop): View of a prop's flags and position for radar plotting.
+- [hud_layout struct RadarChr](../include/hud_layout.md#struct-radarchr): View of a 4624-byte character record with the data the radar needs.
+- [hud_layout struct HudEscort](../include/hud_layout.md#struct-hudescort): View of the escort table that exposes the first escorted prop.
+- [hud_layout struct HudTexBuf](../include/hud_layout.md#struct-hudtexbuf): View of the current texture buffer that exposes its slot table.
+- [hud_layout struct HudWindow](../include/hud_layout.md#struct-hudwindow): Screen window record the HUD uses to lay itself out for full or split screen.
+- [hud_layout struct HudCombo](../include/hud_layout.md#struct-hudcombo): One weapon combination as the HUD reads it; the words are 32-bit in US 1.1 and 16-bit in the other builds.
+- [hud_layout struct HudAmmo](../include/hud_layout.md#struct-hudammo): Ammunition type table entry giving its HUD icon.
+- [hud_layout struct RadarSpot](../include/hud_layout.md#struct-radarspot): One radar blip in polar form relative to the player.
 
 ## include/image_layout.h
 
@@ -704,8 +704,8 @@ Page: [libc_stdlib](../include/libc_stdlib.md)
 
 Page: [libdma_layout](../include/libdma_layout.md)
 
-- [libdma_layout struct channel](../include/libdma_layout.md#struct-channel): No docblock yet.
-- [libdma_layout struct environment](../include/libdma_layout.md#struct-environment): No docblock yet.
+- [libdma_layout struct channel](../include/libdma_layout.md#struct-channel): Register block of one Emotion Engine DMA channel, with each register on a 16-byte boundary. Bug: sceDmaRestart clears the start bit 0x100 exactly as sceDmaPause does, so it does not restart a paused channel.
+- [libdma_layout struct environment](../include/libdma_layout.md#struct-environment): Global DMA controller settings applied with sceDmaPutEnv.
 
 ## include/libpad.h
 
@@ -800,10 +800,10 @@ Page: [mcseq_layout](../include/mcseq_layout.md)
 
 Page: [menu_layout](../include/menu_layout.md)
 
-- [menu_layout struct MenuMenuItem](../include/menu_layout.md#struct-menumenuitem): No docblock yet.
-- [menu_layout struct Menu](../include/menu_layout.md#struct-menu): No docblock yet.
-- [menu_layout struct MenuPlayer](../include/menu_layout.md#struct-menuplayer): No docblock yet.
-- [menu_layout struct MenuWindow](../include/menu_layout.md#struct-menuwindow): No docblock yet.
+- [menu_layout struct MenuMenuItem](../include/menu_layout.md#struct-menumenuitem): One row of an in-game or debug menu: its label, screen placement and action. Hazard: xref or yref MUST be set when the alignment mode uses the end of the reference range, since the reference size is otherwise uninitialised.
+- [menu_layout struct Menu](../include/menu_layout.md#struct-menu): Header of a menu page; its items follow it directly in memory. Hazard: menuStart does not check the stack depth, so at most ten menus MAY be open at once.
+- [menu_layout struct MenuPlayer](../include/menu_layout.md#struct-menuplayer): View of the current player with the controller number and aiming crosshair.
+- [menu_layout struct MenuWindow](../include/menu_layout.md#struct-menuwindow): View of the screen window record used to place menus.
 
 ## include/menus_layout.h
 
@@ -860,12 +860,12 @@ Page: [mm_dialogs_layout](../include/mm_dialogs_layout.md)
 
 Page: [mm_draw_layout](../include/mm_draw_layout.md)
 
-- [mm_draw_layout struct MmDrawFront](../include/mm_draw_layout.md#struct-mmdrawfront): No docblock yet.
-- [mm_draw_layout struct FbTile](../include/mm_draw_layout.md#struct-fbtile): No docblock yet.
-- [mm_draw_layout struct Item](../include/mm_draw_layout.md#struct-item): No docblock yet.
-- [mm_draw_layout struct FbObj](../include/mm_draw_layout.md#struct-fbobj): No docblock yet.
-- [mm_draw_layout struct MmLightInfo](../include/mm_draw_layout.md#struct-mmlightinfo): No docblock yet.
-- [mm_draw_layout struct MmWindow](../include/mm_draw_layout.md#struct-mmwindow): No docblock yet.
+- [mm_draw_layout struct MmDrawFront](../include/mm_draw_layout.md#struct-mmdrawfront): View of the front-end state with the page count and on-screen cursor used by the map editor's 2D view.
+- [mm_draw_layout struct FbTile](../include/mm_draw_layout.md#struct-fbtile): Shape of a map editor tile: cell grids per level and the doors on its edges.
+- [mm_draw_layout struct Item](../include/mm_draw_layout.md#struct-item): One item placed on a map editor tile, in a singly linked list.
+- [mm_draw_layout struct FbObj](../include/mm_draw_layout.md#struct-fbobj): An object placed in the map editor, such as a room tile, with its position, rotation and items.
+- [mm_draw_layout struct MmLightInfo](../include/mm_draw_layout.md#struct-mmlightinfo): Light setting of a placed tile: its light type and phase.
+- [mm_draw_layout struct MmWindow](../include/mm_draw_layout.md#struct-mmwindow): View of the screen window record giving the active rectangle of the map editor.
 
 ## include/mm_files.h
 
@@ -988,7 +988,7 @@ Page: [mprec_layout](../include/mprec_layout.md)
 
 Page: [music_layout](../include/music_layout.md)
 
-- [music_layout struct MusicGameVar](../include/music_layout.md#struct-musicgamevar): No docblock yet.
+- [music_layout struct MusicGameVar](../include/music_layout.md#struct-musicgamevar): View of a 40-byte game variable that exposes its current value.
 
 ## include/newlib_reent.h
 
@@ -1084,34 +1084,34 @@ Page: [pad_layout](../include/pad_layout.md)
 
 Page: [particle_layout](../include/particle_layout.md)
 
-- [particle_layout struct ParticleList](../include/particle_layout.md#struct-particlelist): No docblock yet.
-- [particle_layout struct ParticleExp](../include/particle_layout.md#struct-particleexp): No docblock yet.
-- [particle_layout struct PRGroup](../include/particle_layout.md#struct-prgroup): No docblock yet.
-- [particle_layout struct PRTex](../include/particle_layout.md#struct-prtex): No docblock yet.
-- [particle_layout struct PRTexName](../include/particle_layout.md#struct-prtexname): No docblock yet.
-- [particle_layout struct PFree](../include/particle_layout.md#struct-pfree): No docblock yet.
-- [particle_layout struct PGet](../include/particle_layout.md#struct-pget): No docblock yet.
-- [particle_layout struct PGroup](../include/particle_layout.md#struct-pgroup): No docblock yet.
-- [particle_layout struct Spark](../include/particle_layout.md#struct-spark): No docblock yet.
-- [particle_layout struct SpriteSpark](../include/particle_layout.md#struct-spritespark): No docblock yet.
-- [particle_layout struct ExplosionGroup](../include/particle_layout.md#struct-explosiongroup): No docblock yet.
-- [particle_layout struct Smoke](../include/particle_layout.md#struct-smoke): No docblock yet.
-- [particle_layout struct Pulse](../include/particle_layout.md#struct-pulse): No docblock yet.
-- [particle_layout struct ParticleInfo](../include/particle_layout.md#struct-particleinfo): No docblock yet.
-- [particle_layout struct BurstGroup](../include/particle_layout.md#struct-burstgroup): No docblock yet.
-- [particle_layout struct GlassGroup](../include/particle_layout.md#struct-glassgroup): No docblock yet.
-- [particle_layout struct TrailGroup](../include/particle_layout.md#struct-trailgroup): No docblock yet.
-- [particle_layout struct BurstInfo](../include/particle_layout.md#struct-burstinfo): No docblock yet.
-- [particle_layout struct StreamGroup](../include/particle_layout.md#struct-streamgroup): No docblock yet.
-- [particle_layout struct TickGroup](../include/particle_layout.md#struct-tickgroup): No docblock yet.
-- [particle_layout struct ParticleTex](../include/particle_layout.md#struct-particletex): No docblock yet.
-- [particle_layout struct PTypeInfo](../include/particle_layout.md#struct-ptypeinfo): No docblock yet.
-- [particle_layout struct ExplosionDef](../include/particle_layout.md#struct-explosiondef): No docblock yet.
-- [particle_layout struct GlassData](../include/particle_layout.md#struct-glassdata): No docblock yet.
-- [particle_layout struct GlassQuads](../include/particle_layout.md#struct-glassquads): No docblock yet.
-- [particle_layout struct ManualGroup](../include/particle_layout.md#struct-manualgroup): No docblock yet.
-- [particle_layout struct GlassTexSlot](../include/particle_layout.md#struct-glasstexslot): No docblock yet.
-- [particle_layout struct ParticlePlayer](../include/particle_layout.md#struct-particleplayer): No docblock yet.
+- [particle_layout struct ParticleList](../include/particle_layout.md#struct-particlelist): List-and-control view of a particle pool slot, giving the flags, spawn origin, emit rate, view mask, start delay and next link that the handle functions and list walkers use. Hazard: A pointer stays meaningful only until the slot is freed; the slot is then reused for any group type. particleFree clears the registered owner handle, so holders without one MUST drop their pointer themselves.
+- [particle_layout struct ParticleExp](../include/particle_layout.md#struct-particleexp): Damage-tick view of an explosion group, naming the words that particleExplosionTick forwards to explosionDamage. Hazard: The names do not describe the contents. In particular the field called radius is the group age.
+- [particle_layout struct PRGroup](../include/particle_layout.md#struct-prgroup): Initialisation view of one 6048-byte particle pool slot, used to build the free list when the particle system restarts.
+- [particle_layout struct PRTex](../include/particle_layout.md#struct-prtex): Entry of the particletextures table seen as a name and a texture number, for resolving the textures at restart.
+- [particle_layout struct PRTexName](../include/particle_layout.md#struct-prtexname): View of the record returned by preloadGetTexName, exposing only the word holding the loaded texture number. Hazard: particleRestart does not check the returned pointer for null.
+- [particle_layout struct PFree](../include/particle_layout.md#struct-pfree): View of a pool slot used to release it: the type, owner handle address, child link and list links. Hazard: owner is the address of a handle variable held by another system. That variable MUST stay valid while the group lives, or the holder MUST clear owner (slot word 5, as bullet.c does) first.
+- [particle_layout struct PGet](../include/particle_layout.md#struct-pget): View of a pool slot used by getgroup to take it off the free list, chain it on a per-type used list and attach its child slots.
+- [particle_layout struct PGroup](../include/particle_layout.md#struct-pgroup): Common header of a particle group followed by a position and a direction, as used by the ray and tracer groups.
+- [particle_layout struct Spark](../include/particle_layout.md#struct-spark): A burst of up to 50 spark streaks flying ballistically from one point, used for both impact sparks and gun sparks.
+- [particle_layout struct SpriteSpark](../include/particle_layout.md#struct-spritespark): A burst of up to 30 sprite sparks flying ballistically from one point, coloured by a pulse type.
+- [particle_layout struct ExplosionGroup](../include/particle_layout.md#struct-explosiongroup): An explosion: a cluster of expanding sprites with staggered start times, plus the data needed to apply blast damage and light. Bug: particleGetClosestExplosion sums all EXPLOSION_PARTICLES entries of scale, but only count of them are initialised. In split screen count is scaled down, so the rest are stale bytes from the slot's earlier use and can change the reported light. Hazard: target is a raw pointer into the caller's data and is not tracked if that data goes away.
+- [particle_layout struct Smoke](../include/particle_layout.md#struct-smoke): A small puff of rotating, rising smoke sprites at one point.
+- [particle_layout struct Pulse](../include/particle_layout.md#struct-pulse): A moving energy pulse drawn as a line of 20 rotating sprites along its direction of travel.
+- [particle_layout struct ParticleInfo](../include/particle_layout.md#struct-particleinfo): Static parameters of one kind of burst, stream, trail or manual particle effect: texture, blend mode, timing, colour, size and motion.
+- [particle_layout struct BurstGroup](../include/particle_layout.md#struct-burstgroup): Up to 100 particles thrown from one point at once, either following straight paths or falling and bouncing on a floor.
+- [particle_layout struct GlassGroup](../include/particle_layout.md#struct-glassgroup): One pool slot of a shattering pane: the first holds the header and 80 shard matrices, its three child slots hold vertex, texture coordinate and motion data. Hazard: The code follows next three times without a null check, so a head MUST have its full child chain.
+- [particle_layout struct TrailGroup](../include/particle_layout.md#struct-trailgroup): A moving emitter that leaves up to 100 particles along its path, such as a smoke or debris trail.
+- [particle_layout struct BurstInfo](../include/particle_layout.md#struct-burstinfo): Second view of a particleinfos entry naming the words burst physics needs: gravity, floor friction and bounce.
+- [particle_layout struct StreamGroup](../include/particle_layout.md#struct-streamgroup): A continuous emitter whose particles occupy a 100-entry ring buffer, such as a fountain or jet.
+- [particle_layout struct TickGroup](../include/particle_layout.md#struct-tickgroup): Whole-slot view of a particle group used by the per-frame update and draw loops to age, cull and dispatch every type.
+- [particle_layout struct ParticleTex](../include/particle_layout.md#struct-particletex): Entry of the particletextures table: a particle texture's name, pixel size and loaded texture number.
+- [particle_layout struct PTypeInfo](../include/particle_layout.md#struct-ptypeinfo): Allocation and expiry rules for one of the 16 particle pool types.
+- [particle_layout struct ExplosionDef](../include/particle_layout.md#struct-explosiondef): Colour and size of one kind of explosion.
+- [particle_layout struct GlassData](../include/particle_layout.md#struct-glassdata): Per-shard colour and motion state of a shattering pane, stored in the third child slot of the glass group.
+- [particle_layout struct GlassQuads](../include/particle_layout.md#struct-glassquads): Four 4-float vertices for each of 80 glass shards.
+- [particle_layout struct ManualGroup](../include/particle_layout.md#struct-manualgroup): A group of up to 100 sprites whose positions, colours, spins and transform are set by the owning effect rather than simulated.
+- [particle_layout struct GlassTexSlot](../include/particle_layout.md#struct-glasstexslot): A 40-byte entry of the current texture buffer, of which the glass renderer uses the DMA packet that selects the texture.
+- [particle_layout struct ParticlePlayer](../include/particle_layout.md#struct-particleplayer): The particle code's view of the current player record: player index, field of view and camera matrices.
 
 ## include/player_layout.h
 
@@ -1452,16 +1452,16 @@ Page: [texbuf](../include/texbuf.md)
 
 Page: [include/text](../include/text.md)
 
-- [include/text struct CapsInfo](../include/text.md#struct-capsinfo): No docblock yet.
+- [include/text struct CapsInfo](../include/text.md#struct-capsinfo): Accent glyph drawn over an accented letter.
 
 ## include/text_layout.h
 
 Page: [text_layout](../include/text_layout.md)
 
-- [text_layout struct TexInfo](../include/text_layout.md#struct-texinfo): No docblock yet.
-- [text_layout struct TextTexBufEntry](../include/text_layout.md#struct-texttexbufentry): No docblock yet.
-- [text_layout struct TextTexBuf](../include/text_layout.md#struct-texttexbuf): No docblock yet.
-- [text_layout struct textFont](../include/text_layout.md#struct-textfont): No docblock yet.
+- [text_layout struct TexInfo](../include/text_layout.md#struct-texinfo): View of a preload entry exposing a texture number.
+- [text_layout struct TextTexBufEntry](../include/text_layout.md#struct-texttexbufentry): One 40-byte texture buffer slot, of which the text code reads the dimensions.
+- [text_layout struct TextTexBuf](../include/text_layout.md#struct-texttexbuf): View of the current texture buffer that exposes its slot table.
+- [text_layout struct textFont](../include/text_layout.md#struct-textfont): One font of the text system: glyph table, kerning data, line metrics and texture.
 
 ## include/textbox.h
 
@@ -1529,8 +1529,8 @@ Page: [weather_layout](../include/weather_layout.md)
 
 Page: [wsetup_layout](../include/wsetup_layout.md)
 
-- [wsetup_layout struct WsetupReent](../include/wsetup_layout.md#struct-wsetupreent): No docblock yet.
-- [wsetup_layout struct wsetupFILE](../include/wsetup_layout.md#struct-wsetupfile): No docblock yet.
+- [wsetup_layout struct WsetupReent](../include/wsetup_layout.md#struct-wsetupreent): View of the newlib reentrancy record that exposes the stdio initialised flag.
+- [wsetup_layout struct wsetupFILE](../include/wsetup_layout.md#struct-wsetupfile): View of the newlib stdio stream object as used to prepare a stream for writing.
 
 ## include/zbtest_layout.h
 

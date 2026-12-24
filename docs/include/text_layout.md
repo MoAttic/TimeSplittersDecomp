@@ -14,7 +14,11 @@ Source: `include/text_layout.h`
 struct TexInfo
 ```
 
-No docblock yet.
+View of a preload entry exposing a texture number.
+
+Behavior:
+
+- Not used by any code in src; the text code reads the loaded word of Preload directly.
 
 ### struct TextTexBufEntry
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct TextTexBufEntry
 ```
 
-No docblock yet.
+One 40-byte texture buffer slot, of which the text code reads the dimensions.
+
+Behavior:
+
+- Used for inline button icons selected by the ^ control code; owned by the display system.
 
 ### struct TextTexBuf
 
@@ -30,7 +38,11 @@ No docblock yet.
 struct TextTexBuf
 ```
 
-No docblock yet.
+View of the current texture buffer that exposes its slot table.
+
+Behavior:
+
+- Cast from thistexbuf while text is measured or printed; read only.
 
 ### struct textFont
 
@@ -38,7 +50,11 @@ No docblock yet.
 struct textFont
 ```
 
-No docblock yet.
+One font of the text system: glyph table, kerning data, line metrics and texture.
+
+Behavior:
+
+- The static fonts table holds five. textRestart fills in texnum from the preloaded textures, textSelect points curfont at one, and textReset converts glyph rectangles in place once.
 
 ## Functions
 
