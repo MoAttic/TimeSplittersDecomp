@@ -31,17 +31,19 @@ struct load_packet _lih_data __attribute__((section(".bss"))) = {0};
  */
 int sceSifInitIopHeap(void)
 {
-	register int i __asm__("$2");
-
 	for (;;) {
+		int delay;
+
 		if (sceSifBindRpc(cd, 0x80000003, 0) < 0)
 			return -1;
 		if (*(int *)(cd + 36))
 			break;
-		i = 0x100000;
-		RPC_BIND_DELAY(i);
+		delay = 0x100000;
+		while (delay--)
+			;
 	}
 	_bind = 0;
+	/* Compiler barrier: the flag is stored before the result register is set. */
 	__asm__ volatile("" ::: "memory");
 	return 0;
 }

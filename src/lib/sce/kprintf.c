@@ -278,30 +278,34 @@ void printfloat(real_bits value)
 	}
 }
 
-/* The US 2.0 mantissa format is the last string of the preceding unit. */
+/* printfloat loads these by name. The US 2.0 program keeps the mantissa
+ * format with the strings of tty.c. */
 #ifndef VERSION_US_2_0
-__asm__(".pushsection .rodata\n.asciz \"0.%d\"\n.balign 8\n.popsection");
+/** Format of the scaled mantissa digits. */
+const char mantissa[] __attribute__((section(".rodata"), aligned(8))) = "0.%d";
 #endif
-__asm__(".pushsection .rodata\n"
-	"positivePower: .asciz \"e+%d\"\n.balign 8\n"
-	"negativePower: .asciz \"e%d\"\n.balign 8\n"
-	"tenth: .double 0.1\nsmallScale: .double 1000000.0\n"
-	"lowerLimit: .double 0.1\nlargeScale: .double 1000000.0\n"
-	".space 8\n.popsection\nmantissa = positivePower - 8");
+/** Format of a zero or positive decimal exponent. */
+const char positivePower[] __attribute__((section(".rodata"), aligned(8))) = "e+%d";
+/** Format of a negative decimal exponent. */
+const char negativePower[] __attribute__((section(".rodata"), aligned(8))) = "e%d";
+/** Bit pattern of 0.1, the limit below which a value counts as small. */
+const real_bits tenth __attribute__((section(".rodata"))) = 0x3fb999999999999aULL;
+/** Bit pattern of 1000000.0, the digit scale of a small value. */
+const real_bits smallScale __attribute__((section(".rodata"))) = 0x412e848000000000ULL;
+/** Bit pattern of 0.1, the end of the upward scaling loop. */
+const real_bits lowerLimit __attribute__((section(".rodata"))) = 0x3fb999999999999aULL;
+/** Bit pattern of 1000000.0, the digit scale of a large value. */
+const real_bits largeScale __attribute__((section(".rodata"))) = 0x412e848000000000ULL;
+/** Zero doubleword between the constants and the conversion table of _printf. */
+const real_bits tableSpacing __attribute__((section(".rodata"))) = 0;
 
 
-/* Keep the callback address local to each conversion so that the
-   conversion's scratch register can be reused for the address. */
+/* These conversions call the sink through an assembler alias, so that the
+   compiler forms the address of _putchar anew for each of them. */
 #define OUTPUT_REF(name) __asm__(#name " = _putchar")
-OUTPUT_REF(putOctal);
-OUTPUT_REF(putHex);
 OUTPUT_REF(putSign);
-OUTPUT_REF(putDecimal);
-OUTPUT_REF(putUnsigned);
 OUTPUT_REF(putZero);
 OUTPUT_REF(putEmpty);
-OUTPUT_REF(putString);
-OUTPUT_REF(putChar);
 OUTPUT_REF(putLiteral);
 #undef OUTPUT_REF
 
@@ -447,7 +451,7 @@ octal:
 					number >>= 3;
 				}
 			}
-			PRINT_DIGITS(putOctal);
+			PRINT_DIGITS(_putchar);
 			goto advance;
 hex:
 			/* Reuse the comparison register for the character in the delay slot.
@@ -473,7 +477,7 @@ hex:
 					number >>= 4;
 				}
 			}
-			PRINT_DIGITS(putHex);
+			PRINT_DIGITS(_putchar);
 			goto advance;
 decimalCase:
 			decimal = NUMBER(signed);
@@ -491,7 +495,7 @@ decimalCase:
 					decimal /= 10;
 				}
 			}
-			PRINT_DIGITS(putDecimal);
+			PRINT_DIGITS(_putchar);
 			goto advance;
 unsignedCase:
 			number = NUMBER(unsigned);
@@ -505,7 +509,7 @@ unsignedCase:
 					number /= 10;
 				}
 			}
-			PRINT_DIGITS(putUnsigned);
+			PRINT_DIGITS(_putchar);
 			goto advance;
 
 floating:
@@ -530,13 +534,13 @@ string:
 				/* Test the signed byte and reload only on a taken branch. */
 				__asm__(".macro lbu d,slot\n.purgem lbu\nlb \\d,\\slot\n.endm");
 				do {
-					putString(*digits++);
+					_putchar(*digits++);
 				} while (*(volatile unsigned char *)digits);
 			}
 			goto advance;
 character:
 			decimal = NEXT(char);
-			putChar(decimal);
+			_putchar(decimal);
 			goto advance;
 		} else {
 			void (*emit)(int) = putLiteral;
