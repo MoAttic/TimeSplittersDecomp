@@ -1354,12 +1354,8 @@ float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
 /* Eberly style segment/segment squared distance: float values, double literals (0.0, 1.0, 2.0, 1e-05),
  * so every compare with 0.0 and every 2.0*x term goes through fptodp/dpcmp/dpadd as in the original.
  * The three `t = -b1 / a11` tails stay separate C copies (register allocation needs them) and are merged
- * by post-reload cross jumping. Each copy starts with the same non-volatile asm on the same #line: it is
- * identical RTL, so cross jumping merges it, and as an asm it stops reorg from stealing the div.s into
- * the branch delay slots.
- * 1e-05: us-2.0 keeps it in this unit's .rodata (the literal replaces the rodata.s include); us-1.1 and
- * eu load the last word of mcard.c .rodata, named htssEps in the symbol table. */
-#define HTSS_ABS(x) ((x) >= 0.0f ? (x) : -(x))
+ * by post-reload cross jumping.
+ * 1e-05: us-2.0 keeps it in this unit's .rodata; us-1.1 and eu load htssEps, which mcard.c owns. */
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 /* load like a constant pool literal: one unsplit `ld` macro through $at */
 #define HTSS_EPS ({ double e_; __asm__ volatile (".set noat\n\t.set noreorder\n\tlui\t$1,%%hi(htssEps)\n\tld\t%0,%%lo(htssEps)($1)\n\t.set reorder\n\t.set at" : "=r"(e_)); e_; })
@@ -1404,7 +1400,7 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
     a11 = d1[0] * d1[0] + d1[1] * d1[1] + d1[2] * d1[2];
     b0 = diff[0] * d0[0] + diff[1] * d0[1] + diff[2] * d0[2];
     c = diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2];
-    det = HTSS_ABS(a00 * a11 - a01 * a01);
+    det = HITTEST_ABS(a00 * a11 - a01 * a01);
 
     if (det >= HTSS_EPS) {
         b1 = -(diff[0] * d1[0] + diff[1] * d1[1] + diff[2] * d1[2]);
@@ -1532,7 +1528,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
                         t = 1.0f;
                         sqr = a11 + 2.0 * b1 + c;
                     } else {
-#line 5000
                         t = -b1 / a11;
                         sqr = b1 * t + c;
                     }
@@ -1557,7 +1552,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
                             t = 1.0f;
                             sqr = a11 + 2.0 * b1 + c;
                         } else {
-#line 5000
                             t = -b1 / a11;
                             sqr = b1 * t + c;
                         }
@@ -1583,7 +1577,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
                         t = 1.0f;
                         sqr = a11 + 2.0 * b1 + c;
                     } else {
-#line 5000
                         __asm__ ("" : "+f"(a11));
                         t = -b1 / a11;
                         sqr = b1 * t + c;
@@ -1647,5 +1640,5 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
         segP1[1] = q0[1] + t * d1[1];
         segP1[2] = q0[2] + t * d1[2];
     }
-    return HTSS_ABS(sqr);
+    return HITTEST_ABS(sqr);
 }
