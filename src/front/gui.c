@@ -347,12 +347,8 @@ void guiTriGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA
 }
 
 #ifdef VERSION_US_1_1
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.asciz \"CAPS OFF\"\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-);
+/* US 1.1 keeps this label in rodata although no code reads it. */
+static const char gui_caps_off[] __attribute__((section(".rodata"))) = "CAPS OFF";
 #endif
 /**
  * Lays out a multi line message centered on the window.
