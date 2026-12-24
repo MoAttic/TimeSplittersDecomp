@@ -930,7 +930,6 @@ void updatePos(Enemy *e) {
             room = e;
             reset = 0;
         }
-        __asm__("" : : "r"(room), "r"(reset));
         enemySetRoom(room, reset);
         c->stateFlags &= ~0x200u;
         __asm__("" ::: "memory");
@@ -1663,7 +1662,7 @@ void enemyCheckValidPad(int idx) {
         pos[1] = AT_F(c, 4504);
     }
     pos[2] = e->pos[2];
-    __asm__ volatile("" : : : "memory");
+    do {} while (0);
     best = closestpad(pos, 0.0f);
     next = c->padStepsLeft > 0 ? findNextPad(&c->curpad) : -1;
     if (best == c->curpad || best == next || best <= 0) return;
@@ -2134,10 +2133,10 @@ int enemyReselectTarget(Enemy *e) {
     int i;
     register int nplayers __asm__("$4");
     int base;
-    register EnemyTarget *target __asm__("$8");
+    EnemyTarget *target;
     switch (curgameparms[18]) {
     case 6: {
-        register int count __asm__("$5") = numBases;
+        int count = numBases;
         base = 0;
         if (count > 0) {
             while (AT_F(c->target, 532) >= 1.0f && base < count) {
@@ -3173,7 +3172,7 @@ void spawn(Enemy *e) {
     unsigned int flags;
     float from[4], to[4];
     int show, type, colour;
-    register EnemyPad *pad __asm__("$2");
+    EnemyPad *pad;
     if (AT_I(c, 4516)) {
         specialfxFreeSpawn((int *)AT_I(c, 4516));
         AT_I(c, 4516) = 0;
@@ -3221,14 +3220,14 @@ void spawn(Enemy *e) {
         chrRespawn(c);
         chrClearGuns(c);
         {
-            register int *parms __asm__("$3") = curgameparms;
-            __asm__("" : "+r"(parms) : : "memory");
+            int *parms = curgameparms;
+            do {} while (0);
             c->target = 0;
             {
-                register int mode __asm__("$3") = parms[18];
-                __asm__("" : "+r"(mode) : : "$2");
+                int mode = parms[18];
+                do {} while (0);
                 {
-                    register int seven __asm__("$2") = 7;
+                    int seven = 7;
                     if (mode == seven) {
                         int chosen = suggestTarget(e, players->prop, 0);
                         SpawnSetup *s = setup;
@@ -3343,17 +3342,17 @@ void spawn(Enemy *e) {
         c->animFlags = 1;
     }
     {
-        register float oldY __asm__("$f0") = AT_F(c, 2856);
-        register int num __asm__("$2") = c->curpad;
+        float oldY = AT_F(c, 2856);
+        int num = c->curpad;
         {
-            register int size __asm__("$3") = sizeof(EnemyPad);
+            int size = sizeof(EnemyPad);
             int *par = curgameparms;
             __asm__("" : : "r"(par), "r"(size), "f"(oldY));
             {
-                register int offset __asm__("$2") = num * size;
+                int offset = num * size;
 
                 {
-                    register EnemyPad *table __asm__("$3") = levelpads;
+                    EnemyPad *table = levelpads;
                     register float floor __asm__("$f1") = spawnFloor[0];
                     pad = (EnemyPad *)(offset + (int)table);
                     AT_F(c, 2872) = oldY;
@@ -3387,8 +3386,8 @@ void spawn(Enemy *e) {
         register float base __asm__("$f2");
         unsigned int r = newrnd();
         int id = c->idx;
-        register float delta __asm__("$f6") = 4 - ((unsigned char *)curgameparms)[49 + id];
-        register float rn __asm__("$f3");
+        float delta = 4 - ((unsigned char *)curgameparms)[49 + id];
+        float rn;
         register float delay __asm__("$f0");
         register float gain __asm__("$f1");
         register float level __asm__("$f2");
@@ -3402,7 +3401,6 @@ void spawn(Enemy *e) {
         delay = rn * (1.0f / 4294967296.0f);
         level = curgameparms[27];
         skill = level / 40.0f;
-        __asm__("" : "+f"(skill));
         {
             register float bias __asm__("$f4");
             gain = 0.8f;
@@ -3412,7 +3410,6 @@ void spawn(Enemy *e) {
             level = 0.2f;
             slot = id - lvnumplayers;
             delay += rn;
-            __asm__("" : "+f"(skill) : "f"(delay));
             gain *= skill;
             delay *= level;
             base = 0.45f;
@@ -3426,7 +3423,7 @@ void spawn(Enemy *e) {
         base = delay + gain;
         __asm__("" : "+f"(base), "+r"(slot) : : "memory");
         {
-            register float count __asm__("$f1") = curgameparms[2];
+            float count = curgameparms[2];
             float value;
             value = (float)slot / count * spread + base;
             /* The original compares the result but stores it on both paths. */
@@ -3435,7 +3432,7 @@ void spawn(Enemy *e) {
         }
     }
     {
-        register float delay __asm__("$f2") = AT_F(c, 2832);
+        float delay = AT_F(c, 2832);
         register float total __asm__("$f0") = delay + 0.25f;
         AT_F(c, 2964) *= total;
     }
@@ -3444,8 +3441,8 @@ void spawn(Enemy *e) {
     from[2] = e->pos[2];
     moveTest(index, e->pos, from, to, 0, 1, 1.8f, AT_F(currentplayer, 132));
     {
-        register float height __asm__("$f12") = 1.8f;
-        register float radius __asm__("$f13") = AT_F(currentplayer, 132);
+        float height = 1.8f;
+        float radius = AT_F(currentplayer, 132);
         register int n __asm__("$4") = index;
         register float *a __asm__("$5") = from;
         register float *b __asm__("$6") = to;
@@ -3645,7 +3642,7 @@ void selectTarget(Enemy *e) {
     /* The final switch keeps its pad or character test in v1 through the branch slot. */
     register int kind __asm__("$3");
     float best, score, dx, dy, dz, dist, distance;
-    register float root __asm__("$f0");
+    float root;
     TARGET = 0;
     switch (curgameparms[18]) {
     case 6:
@@ -3738,7 +3735,6 @@ void selectTarget(Enemy *e) {
             dy = e->pos[1] - candidates[i]->pos[1];
             dz = e->pos[2] - candidates[i]->pos[2];
             root = sqrtf(dx * dx + dy * dy + dz * dz);
-            __asm__("" : "+f"(root) : "r"(candidates[i]->chr));
             distance = root;
             kills = chrCountKills(candidates[i]->chr);
             if (!kills) kills = 1;
@@ -3765,7 +3761,6 @@ void selectTarget(Enemy *e) {
                     dy = e->pos[1] - candidates[i]->pos[1];
                     dz = e->pos[2] - candidates[i]->pos[2];
                     root = sqrtf(dx * dx + dy * dy + dz * dz);
-                    __asm__("" : "+f"(root));
                     dist = 1.0f / root;
                     if (dist > best) {
                         best = dist;
@@ -4315,7 +4310,6 @@ void robotAI(Enemy *e) {
         dx = e->pos[0] - AT_F(c, 2796);
         dy = e->pos[1] - AT_F(c, 2800);
         dz = e->pos[2] - AT_F(c, 2804);
-        __asm__("" : "+r"(c) : "f"(dx), "f"(dz));
         if (dx * dx + dy * dy + dz * dz < 0.45f * 0.45f) {
             c->padStepsLeft--;
             c->curpad = pad;
@@ -4518,11 +4512,11 @@ void drawLine(float *a, float *b, unsigned int input, float unused) {
         *(float *)p++ = 1.0f;
         *p++ = 0x6e04c058;
         {
-            register u32 mid __asm__("$2") = col >> 8;
+            u32 mid = col >> 8;
             register u32 copy __asm__("$5") = mid;
             u32 hi;
             register u32 lo __asm__("$4");
-            register u32 color __asm__("$4");
+            u32 color;
             register int j __asm__("$20");
 
             mid &= 255;
@@ -6344,17 +6338,16 @@ void enemyAIFutureLastStandHandler(void) {
                         if (AT_I(&players[i], 296) != 4) hudMessage(i, message);
                 }
                 if (npc) {
-                    register int pnum __asm__("$8");
+                    int pnum;
                     register int anum __asm__("$9");
                     register StandPhase *phases __asm__("$10");
                     int type, head;
                     register int item __asm__("$17") = npc->item == -1 ? -1 : combo[npc->item];
-                    __asm__("" : "+r"(item));
                     lvGetChrTypeNumFromSetup(npc->type, &type, &head);
                     idx = enemyCreateNPC(npc->padnum, type, head, item, npc->flags | 0x40000, -1, -1);
                     pnum = curphase;
                     if (numBases > 0) {
-                        register int phaseOffset __asm__("$3") = sizeof(StandPhase);
+                        int phaseOffset = sizeof(StandPhase);
                         register int attackOffset __asm__("$6");
                         anum = curattack;
                         __asm__("" : : "r"(phaseOffset), "r"(anum));
@@ -6376,7 +6369,6 @@ void enemyAIFutureLastStandHandler(void) {
                         }
                         anum = curattack;
                     }
-                    __asm__("" : : "r"(phases), "r"(pnum), "r"(anum));
                     ++alive;
                     if (++attackchrnum < phases[pnum].attacks[anum].count)
                         attackchrdelay = phases[pnum].attacks[anum].spacing;
@@ -6421,7 +6413,7 @@ void enemyAIFutureLastStandHandler(void) {
                 attackloopnum = 0;
                 {
                     register int pn __asm__("$8");
-                    register int old __asm__("$4");
+                    int old;
                     register int total __asm__("$2");
                     ++curphasehud;
                     pn = curphase;
@@ -6652,7 +6644,7 @@ int checkCoopTarget(Enemy *e) {
 #ifdef VERSION_US_1_1
     EnemyChr *c = e->chr;
 #else
-    register EnemyChr *c __asm__("$6") = e->chr;
+    EnemyChr *c = e->chr;
 #endif
     if ((curgameparms[18] == 7 || (curgameparms[18] == 6 && lvlevelnum == 8)) &&
         c->target && AT_I(c->target, 8) == 8 && !AT_I(c, 2772)
