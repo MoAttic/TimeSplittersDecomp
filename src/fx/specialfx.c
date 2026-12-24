@@ -122,7 +122,7 @@ SpecialFxProp *specialPropNew(int id, float x, float y, float z, float angle, in
         } \
     } while (0)
 #define FX_TRANSFORM(y, w, h) { \
-    register float px __asm__("$f0") = FX_GROUP.pos[0]; \
+    float px = FX_GROUP.pos[0]; \
     m[12] = px; \
     m[13] = y; \
     m[14] = FX_GROUP.pos[2]; \
@@ -557,9 +557,9 @@ static __inline__ void fxRef(void *addr, int count)
 void quadRenderAligned(int texture, void *matrix, float points[4][4], int width, int height,
     unsigned int c0, unsigned int c1, unsigned int col2, unsigned int col3, float u, float v)
 {
-    register unsigned int c2 __asm__("$30") = col2;
+    unsigned int c2 = col2;
     register unsigned int c3 __asm__("$23") = col3;
-    register void *copy __asm__("$20") = memdbAlloc(64);
+    void *copy = memdbAlloc(64);
     unsigned int *p = memdbAlloc(144);
     sceVu0CopyMatrix(copy, matrix);
     if (texture < 0) texture = 0;
@@ -1056,11 +1056,11 @@ void specialfxPlanetSpawnTick(int idx) {
     register SpecialFxProp *p __asm__("$3") = fxgroups[idx].props[0];
     if (p) {
         float phase = fxgroups[idx].time / 1.7f;
-        register float *data __asm__("$21");
-        register double pi __asm__("$16");
-        register double scale __asm__("$18");
-        register double half __asm__("$19");
-        register float radius __asm__("$f20");
+        float *data;
+        double pi;
+        double scale;
+        double half;
+        float radius;
         /* Load the sine constants after the divide, before the conversion call. */
         __asm__("li.d %0,3.141592653589793\n\tli.d %1,325.949310302734375\n\tli.d %2,0.5\n\tli.s %3,1.10000002384185791016"
                 : "=r"(pi), "=r"(scale), "=r"(half), "=f"(radius) : "f"(phase) : "memory");
@@ -1124,10 +1124,10 @@ void specialfxRotateSpawnTick(int idx) {
 }
 
 void specialfxBlastSpawnTick(int idx) {
-    register SpecialFxProp *p __asm__("$4") = fxgroups[idx].props[0];
+    SpecialFxProp *p = fxgroups[idx].props[0];
     if (p) {
         float phase = fxgroups[idx].time / 1.5f;
-        register float *data __asm__("$17");
+        float *data;
         register double pi __asm__("$20");
         register double scale __asm__("$21");
         register double half __asm__("$22");
@@ -1603,9 +1603,9 @@ done:
 #else
 int specialfxIsSpace(int type, SpecialFxVector *position, int room) {
     float dist = 4.0f;
-    register void **walls __asm__("$16") = bgGetWalls(room);
+    void **walls = bgGetWalls(room);
     void *wall;
-    register int i __asm__("$18");
+    int i;
     int result;
     if (!walls) return 1;
     __asm__("" : "+r"(walls));
