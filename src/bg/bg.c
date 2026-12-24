@@ -797,18 +797,14 @@ void bgTileLoadLevel(void) {
             for (m = 0; m < bgNumRooms; m++) {
                 int *rp = levelrooms[m + 1].portals;
                 int n = rp[0];
-                int idx = 0;
-                __asm__("" : : "r"(idx) : "$5");
-                again:
-                if (idx < n) {
+                int idx;
+                for (idx = 0; idx < n; idx++) {
                     if (rp[idx + 1] == i + 1) {
                         for (; idx < n - 1; idx++) {
                             rp[idx + 1] = rp[idx + 2];
                         }
                         rp[0] = n - 1;
-                    } else {
-                        idx++;
-                        goto again;
+                        break;
                     }
                 }
             }
