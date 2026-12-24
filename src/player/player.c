@@ -371,7 +371,7 @@ void playerRestart(void) {
     for (i = 0; i < lvnumplayers; i++) {
         RestartPlayer *p = &((RestartPlayer *)players)[i];
         int *c;
-        register RestartProp *prop asm("$2");
+        RestartProp *prop, *skyProp;
         int model, sky, team;
         RestartDef *def;
         currentplayer = 0;
@@ -408,7 +408,6 @@ void playerRestart(void) {
             p->motion[5] = p->height;
             p->prefs = 0;
         } else {
-            register int hudBase;
             if (((RestartParms *)curgameparms)->flags & 0x2000) {
                 playerprefsNew(&demoplayer_prefs);
                 demoplayer_prefs.preset = 2;
@@ -439,86 +438,58 @@ void playerRestart(void) {
             p->tilt[1] = 0;
             sky = lvGetSkyPropNum();
             if (sky >= 0) {
-                prop = propNew(sky, 0, 0, 0, 0);
-                prop->id = p->index + 205;
-                p->sky = prop;
-                prop->flags |= 0x40000000;
+                skyProp = propNew(sky, 0, 0, 0, 0);
+                skyProp->id = p->index + 205;
+                p->sky = skyProp;
+                skyProp->flags |= 0x40000000;
             } else
                 p->sky = 0;
-            {
-                RestartProp *owner = p->prop;
-                register int ammo;
-                __asm__("lui %0,%%hi(hudparms)\n\tli %1,32" : "=r"(hudBase), "=r"(ammo) : "r"(owner));
-                c = owner->chr;
-                {
-                    register int *dst = c + 154;
-                    do {
-                        *dst-- = 0;
-                    } while (--ammo >= 0);
-                }
-            }
+            c = p->prop->chr;
+            for (j = 0; j < 33; j++)
+                c[122 + j] = 0;
             c[65] = 0;
             chrResetAmmo((PrChr *)c);
+            c[64] = 0;
+            p->prop->scale = 1;
+            ((float *)c)[3] = 0;
+            ((float *)c)[7] = 0;
             {
-                register int arg asm("$4") = i;
-                c[64] = 0;
-                p->prop->scale = 1;
-                __asm__("" : : "m"(p->prop->scale));
-                c[3] = 0;
-                c[7] = 0;
-                {
-                    int slot = signonGet(arg);
-                    register int stride asm("$4") = sizeof(PlayerSignon);
-                    register int off asm("$2");
-                    register PlayerSignon *who asm("$4");
-                    register int mode asm("$5");
-                    *(volatile int *)&c[1132] = 0;
-                    __asm__(".set push\n\t.set arch=r5900\n\tmult %0,%1,%2\n\t.set pop"
-                            : "=r"(off)
-                            : "r"(slot), "r"(stride));
-                    {
-                        register RestartParms *parms asm("$3") = &(*(RestartParms *)curgameparms);
-                        __asm__("" : : "r"(parms), "r"(off));
-                        mode = parms->mode;
-                    }
-                    who = (PlayerSignon *)((char *)signonarray + off);
-                    {
-                        unsigned int index = mode - 1;
-                        __asm__("" : : "i"(&&forced), "i"(&&selected), "i"(&&optional));
-                        c[4] = (int)who;
-                        if (index < 7) goto *restartCases[index];
-                        goto assigned;
-                    }
-                /* These labels follow the original mode table. */
-                forced:
-                    c[6] = 1;
-                    c[5] = (teamdata - 1)[1][1];
-                    goto assigned;
-                selected: {
-                    int team;
-                    register int *entry asm("$2");
-                    team = ((RestartParms *)curgameparms)->teams[i];
+                int slot = signonGet(i);
+                unsigned int index;
+                PlayerSignon *who;
+                c[1132] = 0;
+                who = &signonarray[slot];
+                index = ((RestartParms *)curgameparms)->mode - 1;
+                /* Keeps the labels that the retail mode table points at. */
+                __asm__("" : : "i"(&&forced), "i"(&&selected), "i"(&&optional));
+                c[4] = (int)who;
+                if (index < 7)
+                    goto *restartCases[index];
+                goto assigned;
+            forced:
+                c[6] = 1;
+                c[5] = (teamdata - 1)[1][1];
+                goto assigned;
+            selected: {
+                int team = ((RestartParms *)curgameparms)->teams[i];
+                int *entry;
+                c[6] = team;
+                entry = (teamdata - 1)[team];
+                c[5] = entry[1];
+                goto assigned;
+            }
+            optional:
+                if (((RestartParms *)curgameparms)->flags & 1) {
+                    int team = ((RestartParms *)curgameparms)->teams[i];
+                    int *entry;
                     c[6] = team;
                     entry = (teamdata - 1)[team];
                     c[5] = entry[1];
+                } else {
+                    c[6] = i + 1;
+                    c[5] = charcolours[i];
                 }
-                    goto assigned;
-                optional:
-                    if (((RestartParms *)curgameparms)->flags & 1) {
-                        {
-                            int team;
-                            register int *entry asm("$2");
-                            team = ((RestartParms *)curgameparms)->teams[i];
-                            c[6] = team;
-                            entry = (teamdata - 1)[team];
-                            c[5] = entry[1];
-                        }
-                    } else {
-                        c[6] = i + 1;
-                        c[5] = charcolours[i];
-                    }
-                assigned:;
-                }
+            assigned:;
             }
             if (((RestartParms *)curgameparms)->flags & 1) {
                 RestartProp *label;
@@ -559,22 +530,15 @@ void playerRestart(void) {
                     label->id = owner->id;
                 }
             }
-            {
-                register RestartHud *table asm("$5");
-                register int offset asm("$2") = i * sizeof(RestartHud);
-                RestartHud *hud;
-                register int empty asm("$3") = -1;
-                __asm__("addiu %0,%1,%%lo(hudparms)" : "=r"(table) : "r"(hudBase));
-                __asm__("" : : "r"(empty));
-                p->right[3] = 0;
-                c[83] = 0;
-                p->clips[0] = 0;
-                __asm__("addu %0,%1,%2" : "=r"(hud) : "r"(offset), "r"(table), "m"(p->clips[0]));
-                p->clips[1] = 0;
-                hud->b = hud->a = 0;
-                ((int *)p)[5] = 0;
-                c[67] = empty;
-            }
+            /* The store types below give the retail store order. */
+            *(void **)&p->right[3] = 0;
+            ((float *)c)[83] = 0;
+            *(void **)&p->clips[0] = 0;
+            *(void **)&p->clips[1] = 0;
+            ((RestartHud *)hudparms)[i].a = 0;
+            ((RestartHud *)hudparms)[i].b = 0;
+            ((int *)p)[5] = 0;
+            c[67] = -1;
             p->right[2] = -1;
             p->right[0] = 0;
             p->clips[2] = 0;
@@ -582,23 +546,22 @@ void playerRestart(void) {
             c[94] = -1;
             c[110] = 0;
             p->right[1] = 0;
+            p->left[2] = -1;
             p->left[0] = 0;
             p->left[1] = 0;
             p->clips2[2] = 0;
             p->clips2[0] = 0;
             p->clips2[1] = 0;
-            p->left[2] = -1;
             playerClearGuns((PlayerPos *)p);
             p->flags = 0;
             p->camPrev = 0;
             c[1130] = 0;
-            p->view[0] = 0;
+            *(unsigned *)&p->view[0] = 0;
             p->view[1] = 0;
             p->view[2] = 0;
             p->view[3] = 0;
-            c[1129] = 0;
-            __asm__("" : : "m"(c[1129]));
             c[1131] = 0;
+            ((float *)c)[1129] = 0;
         }
         p->state392[0] = 0;
         p->state392[1] = 0;
