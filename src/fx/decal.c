@@ -18,10 +18,48 @@ void *memAlloc(int size, int align);
 
 void preloadAddTexName(char *name, int flag);
 
-__asm__(".include \"asm/data/fx/decal.c.0/data.s\"");
-__asm__(".include \"asm/data/fx/decal.c.0/rodata.0000_0228.s\"");
-__asm__(".include \"asm/data/fx/decal.c.0/sdata.s\"");
-__asm__(".include \"asm/data/fx/decal.c.0/bss.s\"");
+/** The twelve bullet mark textures: two plain holes, three burns, five glass cracks and two paint splats. */
+DecalTex s_DecalTextures[12] __attribute__((section(".data"))) = {
+    {-1, 0.12f, "host0:textures/misc/Bullethole_stone01.qpm"},
+    {-1, 0.12f, "host0:textures/misc/Bullethole_stone03.qpm"},
+    {-1, 0.5f, "host0:textures/misc/Burnmark01.qpm"},
+    {-1, 0.5f, "host0:textures/misc/Burnmark02.qpm"},
+    {-1, 0.5f, "host0:textures/misc/Burnmark03.qpm"},
+    {-1, 0.075f, "host0:textures/misc/bullethole_glass01a.qpm"},
+    {-1, 0.075f, "host0:textures/misc/bullethole_glass02a.qpm"},
+    {-1, 0.075f, "host0:textures/misc/bullethole_glass03.qpm"},
+    {-1, 0.075f, "host0:textures/misc/bullethole_glass04.qpm"},
+    {-1, 0.075f, "host0:textures/misc/bullethole_glass05.qpm"},
+    {-1, 0.3f, "host0:textures/misc/paintball_splat_white.qpm"},
+    {-1, 0.3f, "host0:textures/misc/paintball_splat_white2.qpm"},
+};
+
+/** Read and write positions of the pending request ring s_DecalCreateList. */
+int s_DecalCreateListRead __attribute__((section(".sdata"))) = 0;
+int s_DecalCreateListWrite __attribute__((section(".sdata"))) = 0;
+/** The mark pool, allocated by decalReset. */
+Decal *s_Decals __attribute__((section(".sdata"))) = 0;
+/** Pool slots owned by each group of 8 rooms. */
+int s_DecalsToGroup __attribute__((section(".sdata"))) = 0;
+/** Number of room groups in the current level. */
+int s_NumGroups __attribute__((section(".sdata"))) = 0;
+/** Pseudo room index used by marks on moving props; set to the room count. */
+int s_MovingPropRoom __attribute__((section(".sdata"))) = 0;
+#ifndef VERSION_US_1_1
+/** Pool size for the current player count. */
+int s_MaxNumDecals __attribute__((section(".sdata"))) = 500;
+#endif
+
+/** Ring of requests waiting for decalTick. */
+DecalCreateItem s_DecalCreateList[15] __attribute__((section(".bss"))) = {{0}};
+/** Next slot to reuse in each room group. */
+#ifdef VERSION_US_1_1
+int s_NextDecal[26] __attribute__((section(".bss"))) = {0};
+#else
+int s_NextDecal[27] __attribute__((section(".bss"))) = {0};
+/** Head of the draw list of each room. */
+Decal *s_pDecalDrawList[212] __attribute__((section(".bss"))) = {0};
+#endif
 
 /**
  * Preloads the textures used by decals.
@@ -56,14 +94,8 @@ void decalRestart(void) {
         s_NextDecal[i] = 0;
     }
 #ifdef VERSION_US_1_1
-    {
-        int j;
-        register int empty __asm__("$3");
-        empty = -1;
-        j = 499;
-        do {
-            s_Decals[j].room = empty;
-        } while (--j >= 0);
+    for (i = 0; i < 500; i++) {
+        s_Decals[i].room = -1;
     }
 #else
     for (i = 211; i >= 0; i--) {
@@ -774,19 +806,15 @@ int decalNewGlassDecal(int type, int room, float *pos, float *normal, Point *ver
         b = (newrnd() % 2) * 2;
     {
         u8 list[10] = {0,1,2,3,4,5,6,7,8,9};
-        int selected = selectedcheats;
-        int active = unlockedcheats & selected;
-        register int allowed __asm__("$4") = allowedcheats & 16;
         int white = 0xffffff;
         if (count > 10) count = 10;
         scale = 1.0f;
         col = white;
-        if (allowed & active)
+        if (allowedcheats & selectedcheats & unlockedcheats & 16)
             decalGetBulletTexScaleCol(type, &tex, &scale, &col);
         return decalAddNewDecal(tex, a, b, scale, col, 0, 0, room, pos, normal, vertices, list, count, 0);
     }
 }
-__asm__(".include \"asm/data/fx/decal.c.0/rodata.02e2_02f0.s\"");
 #ifdef VERSION_US_1_1
 /* With an int return type $2 stays live at the return, and the compiler no longer fills the delay slot as the
    program does. */
@@ -1384,8 +1412,3 @@ void decalGfxMoving(void) {
     dlSetZB(zb);
 }
 #endif
-
-__asm__("	.pushsection .text,\"ax\",@progbits
-	.p2align 3
-	.popsection
-");
