@@ -3,10 +3,20 @@
 #include "../../include/mm_main_globals.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_main.c. */
 #include "../../include/boss.h"
-#if defined(VERSION_US_1_1) || defined(VERSION_EU)
-__asm__(".include \"asm/data/mapmaker/mm_main.c.0/sdata.s\"");
-#else
-void *mmtempbuffer = 0;
+void *mmtempbuffer __attribute__((section(".sdata"))) = 0;
+#ifdef VERSION_US_1_1
+char mmHelp898[8] __attribute__((section(".sdata"))) = "Clear";
+char mmHelp902[8] __attribute__((section(".sdata"))) = "Phase";
+char mmHelp903[8] __attribute__((section(".sdata"))) = "Copy";
+char mmHelp906[8] __attribute__((section(".sdata"))) = "Delete";
+char mmHelp907[8] __attribute__((section(".sdata"))) = "Rotate";
+char mmHelp908[8] __attribute__((section(".sdata"))) = "Place";
+char mmHelp911[8] __attribute__((section(".sdata"))) = "Mark";
+char mmHelp912[8] __attribute__((section(".sdata"))) = "Grab";
+/* "Copy" and "Delete" are each shared by two help entries. */
+#define mmHelp913 mmHelp903
+#define mmHelp910 mmHelp906
+#endif
 int editmode = 0;
 unsigned int editflags = 0;
 int editlevel = 0;
@@ -18,6 +28,15 @@ int flyingobjcost = 0;
 MmObj *highlightobj = 0;
 MmObj *usedobj = 0;
 MmObj *mmcellobject = 0;
+int lasso_x = 0;
+int lasso_y = 0;
+int lassocount = 0;
+int savemouse_x = 0;
+int savemouse_y = 0;
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
+/* Nothing in this build reads the two names below. */
+char mmBrickName[8] __attribute__((section(".sdata"))) = "Brick";
+char mmErrorName[8] __attribute__((section(".sdata"))) = "ERROR";
 #endif
 
 int joyNewBut(int player);
@@ -28,14 +47,6 @@ void mmFreeObject(MmObj *obj);
 int mmMapCost(void);
 int mmItemListCount(void *list, int type);
 
-#if defined(VERSION_US_1_1) || defined(VERSION_EU)
-#else
-int lasso_x = 0;
-int lasso_y = 0;
-int lassocount = 0;
-int savemouse_x = 0;
-int savemouse_y = 0;
-#endif
 void mmClearObjects(void);
 void *memAlloc(int size, int align);
 void *memset(void *dst, int c, unsigned int n);
@@ -52,7 +63,27 @@ int mmObjCount(int flag);
 int mmItemCount(int flag);
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/mapmaker/mm_main.c.0/rodata.s\"");
+char mmHelp899[16] __attribute__((section(".rodata"))) = "Place Items";
+char mmHelp900[16] __attribute__((section(".rodata"))) = "Review Items";
+char mmHelp901[16] __attribute__((section(".rodata"))) = "Reset Light";
+char mmHelp904[16] __attribute__((section(".rodata"))) = "Set Light";
+char mmHelp905[16] __attribute__((section(".rodata"))) = "Select Light";
+char mmHelp909[16] __attribute__((section(".rodata"))) = "Delete Marked";
+char mmHelp914[16] __attribute__((section(".rodata"))) = "Select Tile";
+char groupWarning[88] __attribute__((section(".rodata"))) =
+    "Can not place more than %d\n~%s.\nPlace tiles without the items ?\n`^2 OK   ^3 Cancel";
+unsigned char pasteError[32] __attribute__((section(".rodata"))) = "No more free memory.\n`^2 Ok";
+char mmGmStr916[48] __attribute__((section(".rodata"))) = "Place a 'Bag (BagTag)' to enable BAGTAG.\n`^2 OK";
+char mmGmStr918[64] __attribute__((section(".rodata"))) = "Place at least 2 Bag Bases\nto enable CAPTURE THE BAG.\n`^2 OK";
+char mmGmStr917[96] __attribute__((section(".rodata"))) =
+    "Place at least 2 Bag Bases, plus one or more\n'Bag (KnockOut)' to enable KNOCKOUT.\n`^2 OK";
+char mmUndefinedName[16] __attribute__((section(".rodata"))) = "Undefined";
+/* Four group names at offsets 0, 16, 40 and 56, read by mmItemGroupName. */
+char mmItemGroupStrings[80] __attribute__((section(".rodata"))) =
+    "Start Items\0\0\0\0\0"
+    "Pickup Gun Items\0\0\0\0\0\0\0\0"
+    "Health Items\0\0\0\0"
+    "Armor Items";
 #endif
 
 /**
@@ -759,10 +790,7 @@ int floatDiv(int, int);
 void zoomtileWindow(int, int, int);
 float zoomtileSizeToDist(int);
 void zoomtileTick(void);
-#ifdef VERSION_US_1_1
-#define groupWarning (mmHelp899 + 112)
-#define pasteError ((u8 *)&mmHelp899[200])
-#else
+#ifndef VERSION_US_1_1
 static const char groupWarning[16] = "%s %d\n~%s.%s\n";
 #endif
 
@@ -1047,7 +1075,7 @@ void mapmakerTick(void) {
     if (!front->page) mmMapViewHelp();
 }
 #ifndef VERSION_US_1_1
-__asm__(".include \"asm/data/mapmaker/mm_main.c.0/rodata.0010_0028.s\"");
+char mmUndefinedName[24] __attribute__((section(".rodata"))) = "Undefined";
 #endif
 
 /**
