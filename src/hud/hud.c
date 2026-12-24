@@ -1270,11 +1270,7 @@ void hudGfx(void)
     menu = front;
     if (!menu[5] && hp->painTimer) {
         int colour[4];
-        int limit = HUD_TIMER_TICKS / 2;
-        int value = limit;
-        register int within __asm__("$4") = hp->painTimer < HUD_TIMER_TICKS / 2 + 1;
-        if (within)
-            value = hp->painTimer;
+        int value = hp->painTimer < HUD_TIMER_TICKS / 2 + 1 ? hp->painTimer : HUD_TIMER_TICKS / 2;
         colour[0] = 127;
         colour[1] = 20;
         colour[2] = 10;
