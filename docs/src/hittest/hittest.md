@@ -138,7 +138,7 @@ Parameters:
 
 Returns: 1 when the ray hits the box, 0 otherwise.
 
-Note: Quirk: pinned float registers keep the original instruction order. farD is left unassigned on one path because it shares register f7 with dx.
+Note: Each axis keeps its own block of temporaries for the slab corners, which keeps the original register use.
 
 ### hittestLineTri
 

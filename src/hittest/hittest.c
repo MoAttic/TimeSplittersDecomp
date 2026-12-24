@@ -229,81 +229,67 @@ int hittestBoxBox(float *min1, float *max1, float *min2, float *max2) {
  * @param min Minimum corner of the box.
  * @param max Maximum corner of the box.
  * @return 1 when the ray hits the box, 0 otherwise.
- * @note Quirk: pinned float registers keep the original instruction order. farD is left unassigned
- *   on one path because it shares register f7 with dx.
+ * @note Each axis keeps its own block of temporaries for the slab corners, which keeps the original
+ *   register use.
  */
 int hittestLineBox(float *origin, float *direction, float *min, float *max) {
-    register float dx __asm__("$f7");
-    register float lx __asm__("$f3");
-    register float hx __asm__("$f5");
-    float dy;
-    register float ly __asm__("$f2");
-    float hy;
-    float a;
-    float b;
-    float c;
-    float d;
-    register float nearN __asm__("$f10");
-    float nearD;
-    register float farN __asm__("$f8");
-    register float farD __asm__("$f7");
-    float dz;
-    float lz;
-    float hz;
-    float swap;
+    float dx, dy, dz;
+    float a, b, c, d;
+    float hx, hy, hz;
+    float nearN, nearD, farN, farD;
+    float lx, ly, lz;
 
     {
-        float zero = 0.0f;
-        register float o __asm__("$f0");
-        register float hi __asm__("$f1");
-        register float lo __asm__("$f2");
+        float hi;
+        float lo;
+        float o;
 
         dx = direction[0];
-        o = origin[0];
         hi = max[0];
         lo = min[0];
-        hx = hi - o;
+        o = origin[0];
         lx = lo - o;
-        if (dx < zero) {
+        hx = hi - o;
+        if (dx < 0.0f) {
             dx = -dx;
             lx = -lx;
             hx = -hx;
         }
-        if (lx < zero && hx < zero) {
-            goto fail;
+        if (lx < 0.0f && hx < 0.0f) {
+            return 0;
         }
     }
     if (hx < lx) {
-        swap = lx;
+        float tmp = lx;
+
         lx = hx;
-        hx = swap;
+        hx = tmp;
     }
     {
-        float zero;
-        float o;
         float hi;
         float lo;
+        float o;
 
-        __asm__("mtc1 $0,%0" : "=f" (zero));
         dy = direction[1];
-        o = origin[1];
         hi = max[1];
         lo = min[1];
-        hy = hi - o;
+        o = origin[1];
         ly = lo - o;
-        if (dy < zero) {
+        hy = hi - o;
+        if (dy < 0.0f) {
             dy = -dy;
             ly = -ly;
             hy = -hy;
         }
-        if (ly < zero && hy < zero) {
-            goto fail;
+        if (ly < 0.0f && hy < 0.0f) {
+            return 0;
         }
     }
     if (hy < ly) {
-        swap = ly;
+        float tmp = ly;
+
         ly = hy;
-        hy = swap;
+        hy = tmp;
     }
     a = lx * dy;
     b = ly * dx;
@@ -311,73 +297,68 @@ int hittestLineBox(float *origin, float *direction, float *min, float *max) {
     d = hy * dx;
     if (b < a) {
         if (d < a) {
-            goto fail;
+            return 0;
         }
         nearN = lx;
         nearD = dx;
     } else {
         if (c < b) {
-            goto fail;
+            return 0;
         }
         nearN = ly;
         nearD = dy;
     }
     if (c < d) {
         farN = hx;
+        farD = dx;
     } else {
         farN = hy;
         farD = dy;
     }
     {
-        float zero = 0.0f;
-        float o;
         float hi;
         float lo;
+        float o;
 
         dz = direction[2];
-        o = origin[2];
         hi = max[2];
         lo = min[2];
-        hz = hi - o;
+        o = origin[2];
         lz = lo - o;
-        if (dz < zero) {
+        hz = hi - o;
+        if (dz < 0.0f) {
             dz = -dz;
             lz = -lz;
             hz = -hz;
         }
-        if (lz < zero && hz < zero) {
-            goto fail;
+        if (lz < 0.0f && hz < 0.0f) {
+            return 0;
         }
     }
     if (hz < lz) {
-        swap = lz;
+        float tmp = lz;
+
         lz = hz;
-        hz = swap;
+        hz = tmp;
     }
     {
-        register float t __asm__("$f2") = nearN * dz;
+        float t = nearN * dz;
 
-        float u = lz * nearD;
-
-        if (t < u) {
-            register float v __asm__("$f1") = lz * farD;
-            register float w __asm__("$f0");
+        if (t < lz * nearD) {
+            float v = lz * farD;
+            float w;
 
             w = farN * dz;
-
             if (w < v) {
-fail:
                 return 0;
             }
         } else {
-            float w = hz * nearD;
-
-            if (w < t) {
+            if (hz * nearD < t) {
                 return 0;
             }
         }
-        return 1;
     }
+    return 1;
 }
 /**
  * Tests a ray against a two sided triangle by intersecting its plane and checking that the hit lies
