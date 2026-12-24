@@ -392,6 +392,12 @@ typedef struct {
 } ObInst;
 
 /**
+ * A model instance as the gun code takes it, for the bone mapping.
+ * @behavior gun.c casts a prop's object instance to it and reads bones to find the matrices that hold weapons.
+ */
+typedef ObInst ObSkeletonInstance;
+
+/**
  * A candidate light for one point with its offset and squared distance.
  * @behavior The three statics test1 to test3 are rotated by bglightGet to keep the two nearest; the returned pointers
  * are valid until the next call.

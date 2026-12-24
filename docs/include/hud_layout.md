@@ -88,6 +88,6 @@ None.
 
 ## Related
 
-- Uses: [em_layout](em_layout.md), [enemy_layout](enemy_layout.md), [gui_layout](gui_layout.md), [gun_layout](gun_layout.md), [lvsetup_layout](lvsetup_layout.md), [preload_layout](preload_layout.md), [prop_layout](prop_layout.md)
+- Uses: [em_layout](em_layout.md), [enemy_layout](enemy_layout.md), [gui_layout](gui_layout.md), [lvsetup_layout](lvsetup_layout.md), [preload_layout](preload_layout.md), [prop_layout](prop_layout.md)
 - Used By: [include/hud](hud.md), [player_layout](player_layout.md), [src/hud/hud](../src/hud/hud.md)
 - Related Blobs: none

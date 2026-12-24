@@ -6,7 +6,6 @@
 #include "em_layout.h"
 #include "enemy_layout.h"
 #include "gui_layout.h"
-#include "gun_layout.h"
 #include "lvsetup_layout.h"
 #include "preload_layout.h"
 #include "prop_layout.h"
@@ -18,7 +17,7 @@
  */
 typedef struct {
     /** Short message text, up to 255 characters, drawn while flashTimer runs; written by playerMessage. */
-    u8 message[256];
+    u8 hdr[256];
     /** Health value held from before the current hit, drawn as the highlighted part of the health meter. */
     float health;
     /**
@@ -87,10 +86,11 @@ typedef Prop HudProp;
 
 
 /**
- * One gun definition, of which the HUD reads the ammunition type and clip size.
- * @behavior guns is indexed by the gun type held in a hand; the clip count is drawn only when clipsize is positive.
+ * A gun definition as the HUD reads it: the ammunition type in slot, and clipsize.
+ * @behavior guns is indexed by the gun type held in a hand; the HUD only reads it. It shares the enemy module's view
+ * because GunInfo's header includes this one through player_layout.h.
  */
-typedef GunInfo HudGun;
+typedef DieGun HudGun;
 
 
 
@@ -171,8 +171,7 @@ typedef struct {
     u32 colour;
 } RadarSpot;
 
-/* The enemy module owns both tables: the escorted props and the pickup bag spawns the radar plots. */
+/* The enemy module owns the escorted props. */
 extern HudProp *escort[5];
-extern EnemySpawn bagspawn[];
 
 #endif

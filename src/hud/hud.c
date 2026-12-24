@@ -122,7 +122,7 @@ void hudPreload(void)
         else if (curgameparms[20] & 0x20)
             id = challengeGetSetup()[14];
         if (id > 0) {
-            int ammo = guns[guncombos[id].right].ammotype;
+            int ammo = guns[guncombos[id].right].slot;
             char *icon = ammoinfo[ammo].icon;
             if (icon) {
                 txfilenames[ammo] = icon;
@@ -866,7 +866,7 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     }
     oldFont = textSelect(font);
     {
-        int type = gun->ammotype;
+        int type = gun->slot;
         int *tex;
         __asm__("" : : "r"(type));
         tex = txammo;
@@ -885,7 +885,7 @@ void hudAmmoGfx(int *weapon, int unused, int x)
         dlTextureRectangle(tx, top, tx + w, top + (h >> 1), 0, 0, w << 4, h << 4, 0x7f7f7f7f);
     }
     {
-        int offset = gun->ammotype * 4;
+        int offset = gun->slot * 4;
         s = vafmt("%d", ((int *)((int)state + offset))[155]);
     }
     tx = x + 20;
@@ -895,7 +895,7 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     ty = y;
     textOutline(tx, ty, s, 0x7f7f7f80, 100);
     if (gun->clipsize > 0) {
-        int offset = gun->ammotype * 4;
+        int offset = gun->slot * 4;
         s = vafmt("%d", ((int *)((int)weapon + offset))[1]);
         {
             int width = textWidth(s) + 16;
@@ -1005,6 +1005,16 @@ typedef struct {
 } RadarPair;
 
 
+/**
+ * One pickup bag spawn record as the radar reads it.
+ * @behavior hudRadarGfx reads the prop of each of the first numPickupBags records.
+ */
+extern struct {
+    /** Not read by the radar. */
+    int pad;
+    /** Prop of the bag. */
+    HudProp *prop;
+} bagspawn[];
 float atan2f(float y, float x);
 float sqrtf(float x);
 void dlTextureRectangleFloat(float x0, float y0, float x1, float y1, int texU0, int texV0, int texU1, int texV1, u32 colour);

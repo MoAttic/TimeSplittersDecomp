@@ -168,11 +168,11 @@ Behavior:
 struct DieGun
 ```
 
-View of one 400-byte gun definition with the fields the AI needs.
+View of one 400-byte gun definition with the fields the AI and HUD need.
 
 Behavior:
 
-- guns is indexed by gun type. The gun module owns the table; the AI only reads it.
+- guns is indexed by gun type. The gun module owns the table; the AI and HUD only read it.
 
 ### struct NavRoute
 
