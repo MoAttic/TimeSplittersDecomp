@@ -32,16 +32,20 @@ No docblock yet.
 void replayReset(int mode, int len, unsigned char *buf, int numplayers);
 ```
 
-Switches the replay mode and, for playback, points the reader at the recorded data and reseeds the random generator.
+Sets the replay mode and rewinds a recording for playback.
+
+Behavior:
+
+- Stores the mode. Mode 1 also points the reader past the 112 byte header, records the sizes, clears the end flag and reseeds the random generator with 1.
 
 Parameters:
 
-- `mode`: Replay mode, 0 for off and 1 for playback.
-- `len`: Number of players stored in the recording.
-- `buf`: Buffer holding the recording, its first 112 bytes are a header that is skipped.
-- `numplayers`: Length of the recording in bytes.
+- `mode`: 0 off, 1 playback; other values are only stored
+- `len`: number of players in the recording
+- `buf`: recording including its header; MUST stay valid while playing
+- `numplayers`: size of the recording in bytes
 
-Note: The parameter names are crossed against the stored fields, len is the player count and numplayers is the byte length.
+Note: The names of `len` and `numplayers` are crossed against their meaning.
 
 ### replayTick
 
@@ -49,9 +53,13 @@ Note: The parameter names are crossed against the stored fields, len is the play
 void replayTick(void);
 ```
 
-Feeds recorded frame timing, buttons and sticks into the player controllers during playback and ends the replay when data runs out or the game state diverges.
+Plays one recorded frame into the controllers and ends a finished replay.
 
-Note: Ends too when a start or cancel press is held, or the stored random seed no longer matches. Ending prints player positions and calls demoEnd.
+Behavior:
+
+- In mode 1, restores tick counts, game frame, buttons and sticks per player. It ends once, printing positions and calling demoEnd, on a button in mask 0x950 of player 0, a random seed mismatch or end of data.
+
+Note: After the end each call feeds neutral input with 1 tick and 0 updates.
 
 ### joyNum
 
@@ -59,9 +67,13 @@ Note: Ends too when a start or cancel press is held, or the stored random seed n
 int joyNum(void);
 ```
 
-Counts the controllers in the connected state.
+Counts the ready controllers among the first eight.
 
-Returns: Number of connected pads.
+Behavior:
+
+- Reads their states only.
+
+Returns: the number in state 99
 
 ### joyUpdatePorts
 
@@ -69,9 +81,13 @@ Returns: Number of connected pads.
 int joyUpdatePorts(void);
 ```
 
-Rebuilds the player to controller map from the connected pads, first four only.
+Rebuilds the local player map from the ready controllers.
 
-Returns: Number of connected pads.
+Behavior:
+
+- Writes the first four ready controller indexes into playercontrollers; unfilled entries keep their old values.
+
+Returns: the number of ready controllers, up to 8
 
 ### joyFixVal
 
@@ -79,16 +95,18 @@ Returns: Number of connected pads.
 float joyFixVal(int val, float centre);
 ```
 
-Converts a raw 0 to 255 stick value into a float from -1 to 1, with a dead zone removed.
+Converts a raw stick byte to a signed fraction with a dead zone.
+
+Behavior:
+
+- Maps 128 to 0, then removes the dead zone and rescales the rest.
 
 Parameters:
 
-- `val`: Raw axis byte.
-- `centre`: Dead zone radius, 0 for none.
+- `val`: raw axis value, 0 to 255
+- `centre`: dead zone radius below 1; 0 or less for none
 
-Returns: Scaled value in the range of -1 to 1.
-
-Note: The negative half is scaled by 128 and the positive half by 127, so the range is slightly asymmetric.
+Returns: the position from -1 to 1
 
 ### controllerOpen
 
@@ -96,13 +114,17 @@ Note: The negative half is scaled by 128 and the positive half by 127, so the ra
 void controllerOpen(Controller *c);
 ```
 
-Opens the pad port of a controller and resets its rumble state and dead zone.
+Opens the pad port of a controller and resets its rumble and dead zone.
+
+Behavior:
+
+- Zeroes the six actuator bytes, sets the dead zone to 0.25 and opens the port with the structure as its DMA area.
 
 Parameters:
 
-- `c`: Controller to open.
+- `c`: controller with port and slot set; MUST stay allocated while open
 
-Note: Exits when the open fails.
+Note: Calls exit(0) when the open fails.
 
 ### controllerClose
 
@@ -110,11 +132,15 @@ Note: Exits when the open fails.
 void controllerClose(Controller *c);
 ```
 
-Closes the pad port of a controller.
+Closes the pad port of a controller on us-1.1.
+
+Behavior:
+
+- Calls scePadPortClose.
 
 Parameters:
 
-- `c`: Controller to close.
+- `c`: open controller
 
 ### controllerTick
 
@@ -122,11 +148,21 @@ Parameters:
 void controllerTick(Controller *c);
 ```
 
-Polls one controller, tracks connect and disconnect, and updates its buttons, sticks and rumble state.
+Original bug: Each ready frame adds 128 to a non-zero rumble byte, so the stored strength alternates.
+
+Pointer hazard: When no actuators are found but alignment succeeds, the state moves past 99 and the pad stays unready.
+
+Advances one controller's connection state and reads its input.
+
+Behavior:
+
+- Detects the pad, switches it to analog mode and sets up actuators; once ready it reads buttons and sticks, sends rumble and logs presses for cheats. Otherwise input is neutral.
 
 Parameters:
 
-- `c`: Controller to poll.
+- `c`: opened controller
+
+Note: Sets joy_justdisconnected when a present pad vanishes.
 
 ### joyMtapTick
 
@@ -134,9 +170,11 @@ Parameters:
 void joyMtapTick(void);
 ```
 
-Polls the multitap slot count of port 0 and port 1 on alternating frames.
+Refreshes the multitap slot counts at a slow rate.
 
-Note: Each port is queried once every 120 frames.
+Behavior:
+
+- Over a 120 call cycle queries port 0 on call 0 and port 1 on call 60.
 
 ### joyMtapGetSlots
 
@@ -144,13 +182,17 @@ Note: Each port is queried once every 120 frames.
 int joyMtapGetSlots(int port);
 ```
 
-Gets the number of multitap slots of a port.
+Gets the slot count of a port as last read.
+
+Behavior:
+
+- Reads the cached value.
 
 Parameters:
 
-- `port`: Port number.
+- `port`: 0 or 1; not range checked
 
-Returns: Slot count last read.
+Returns: the number of slots
 
 ### setCheat
 
@@ -158,13 +200,15 @@ Returns: Slot count last read.
 void setCheat(int idx);
 ```
 
-Toggles a cheat flag and plays a confirmation sound.
+Flips one cheat flag with an audible confirmation.
+
+Behavior:
+
+- Toggles pcarray[idx] and plays sound 140 when now on, 142 when off.
 
 Parameters:
 
-- `idx`: Index into the cheat flag array.
-
-Note: The sound differs between on and off.
+- `idx`: flag index, 0 to 15; not range checked
 
 ### cheat1
 
@@ -172,7 +216,11 @@ Note: The sound differs between on and off.
 void cheat1(void);
 ```
 
-Toggles the first cheat flag and plays a confirmation sound.
+Flips the cheat held in val1 with an audible confirmation.
+
+Behavior:
+
+- Toggles val1 and plays sound 140 when now on, 142 when off.
 
 ### setcheat1
 
@@ -180,7 +228,11 @@ Toggles the first cheat flag and plays a confirmation sound.
 void setcheat1(void);
 ```
 
-Toggles cheat flag 1.
+Cheat code action for flag 1.
+
+Behavior:
+
+- Calls setCheat(1), toggling the flag and playing its sound.
 
 ### setcheat2
 
@@ -188,7 +240,11 @@ Toggles cheat flag 1.
 void setcheat2(void);
 ```
 
-Toggles cheat flag 2.
+Cheat code action for flag 2.
+
+Behavior:
+
+- Calls setCheat(2), toggling the flag and playing its sound.
 
 ### setcheat3
 
@@ -196,7 +252,11 @@ Toggles cheat flag 2.
 void setcheat3(void);
 ```
 
-Toggles cheat flag 3.
+Cheat code action for flag 3.
+
+Behavior:
+
+- Calls setCheat(3), toggling the flag and playing its sound.
 
 ### setcheat4
 
@@ -204,7 +264,11 @@ Toggles cheat flag 3.
 void setcheat4(void);
 ```
 
-Toggles cheat flag 4.
+Cheat code action for flag 4.
+
+Behavior:
+
+- Calls setCheat(4), toggling the flag and playing its sound.
 
 ### setcheat5
 
@@ -212,7 +276,11 @@ Toggles cheat flag 4.
 void setcheat5(void);
 ```
 
-Toggles cheat flag 5.
+Cheat code action for flag 5.
+
+Behavior:
+
+- Calls setCheat(5), toggling the flag and playing its sound.
 
 ### cheatTick
 
@@ -220,7 +288,11 @@ Toggles cheat flag 5.
 void cheatTick(void);
 ```
 
-Matches the recent button history against each cheat code and runs the cheat on a match.
+Runs any cheat whose button code was just entered.
+
+Behavior:
+
+- Compares the newest entries of the 20 press history with each of 6 codes; a match calls its action and clears the history.
 
 ### joyTick
 
@@ -228,9 +300,13 @@ Matches the recent button history against each cheat code and runs the cheat on 
 void joyTick(void);
 ```
 
-Polls all controllers once a frame.
+Runs the per-frame controller update.
 
-Note: Cheat code scanning is built in for every version except us-1.1.
+Behavior:
+
+- Refreshes multitap counts, clears the disconnect flag and every hidden-button mask, polls the first eight controllers, scans cheats and runs replay playback.
+
+Note: us-1.1 does not scan for cheats.
 
 ### joyBut
 
@@ -238,15 +314,17 @@ Note: Cheat code scanning is built in for every version except us-1.1.
 int joyBut(int player);
 ```
 
-Gets the held buttons of a player's controller.
+Gets the buttons a player is holding.
+
+Behavior:
+
+- Reads the mapped controller.
 
 Parameters:
 
-- `player`: Player index.
+- `player`: player index 0 to 7; on levels other than 102, an index at or above the local player count uses map entry player + 4 - local
 
-Returns: Held button mask with cleared buttons removed.
-
-Note: Players beyond the local count are shifted down, except on level 102.
+Returns: held button bits without the hidden ones
 
 ### joyNewBut
 
@@ -254,15 +332,17 @@ Note: Players beyond the local count are shifted down, except on level 102.
 int joyNewBut(int player);
 ```
 
-Gets the buttons newly pressed this frame.
+Gets the buttons a player pressed this frame.
+
+Behavior:
+
+- Reads the mapped controller.
 
 Parameters:
 
-- `player`: Player index.
+- `player`: player index 0 to 7; on levels other than 102, an index at or above the local player count uses map entry player + 4 - local
 
-Returns: New press mask.
-
-Note: Players beyond the local count are shifted down, except on level 102.
+Returns: newly pressed button bits
 
 ### joyReleaseBut
 
@@ -270,15 +350,17 @@ Note: Players beyond the local count are shifted down, except on level 102.
 int joyReleaseBut(int player);
 ```
 
-Gets the buttons released this frame.
+Gets the buttons a player released this frame.
+
+Behavior:
+
+- Reads the mapped controller.
 
 Parameters:
 
-- `player`: Player index.
+- `player`: player index 0 to 7; on levels other than 102, an index at or above the local player count uses map entry player + 4 - local
 
-Returns: Release mask.
-
-Note: Players beyond the local count are shifted down, except on level 102.
+Returns: released button bits
 
 ### joyClearButs
 
@@ -286,12 +368,18 @@ Note: Players beyond the local count are shifted down, except on level 102.
 void joyClearButs(int player, int mask);
 ```
 
-Hides buttons from the player until they are released.
+Consumes buttons so later reads in this frame miss them.
+
+Behavior:
+
+- Adds the bits to the hidden mask of the held state and removes them from the new presses.
 
 Parameters:
 
-- `player`: Player index.
-- `mask`: Button mask to hide.
+- `player`: player index 0 to 7; on levels other than 102, an index at or above the local player count uses map entry player + 4 - local
+- `mask`: button bits
+
+Note: The hidden mask lasts only until the next joyTick.
 
 ### joyClearAll
 
@@ -299,11 +387,15 @@ Parameters:
 void joyClearAll(int player);
 ```
 
-Clears all buttons and recentres the sticks of a player's controller.
+Consumes all input of a player for the current frame.
+
+Behavior:
+
+- Hides every held and newly pressed button and centres the four stick values; releases are kept.
 
 Parameters:
 
-- `player`: Player index.
+- `player`: player index 0 to 7; on levels other than 102, an index at or above the local player count uses map entry player + 4 - local
 
 ### joySetCentreZone
 
@@ -313,10 +405,14 @@ void joySetCentreZone(int player, float zone);
 
 Sets the stick dead zone of a player's controller.
 
+Behavior:
+
+- Stores the radius; it stays until changed or the port is reopened.
+
 Parameters:
 
-- `player`: Player index.
-- `zone`: New dead zone radius.
+- `player`: player index 0 to 7; on levels other than 102, an index at or above the local player count uses map entry player + 4 - local
+- `zone`: radius, 0 or more and below 1
 
 ### joyGetAxis
 
@@ -324,16 +420,18 @@ Parameters:
 float joyGetAxis(int player, int axis);
 ```
 
-Reads a stick axis as a float after dead zone handling.
+Reads one stick axis of a player with the dead zone applied.
+
+Behavior:
+
+- Converts the mapped controller's raw value with joyFixVal.
 
 Parameters:
 
-- `player`: Player index.
-- `axis`: Axis number from 0 to 3.
+- `player`: player index 0 to 7; on levels other than 102, an index at or above the local player count uses map entry player + 4 - local
+- `axis`: 0 and 1: x and y of the stick in report bytes 6 and 7; 2 and 3: x and y of bytes 4 and 5; y is positive upwards
 
-Returns: Value from -1 to 1, or 0 for an unknown axis.
-
-Note: Axes 1 and 3 are inverted, and 1 and 2 map to the swapped raw fields.
+Returns: -1 to 1, or 0 for another axis number
 
 ### joySetShock
 
@@ -341,15 +439,19 @@ Note: Axes 1 and 3 are inverted, and 1 and 2 map to the swapped raw fields.
 void joySetShock(int player, int left, int right);
 ```
 
-Sets the rumble strength of a player's controller.
+Sets the rumble strengths of a player's controller.
+
+Behavior:
+
+- Stores both values, capped at 127; they are sent on following frames until changed.
 
 Parameters:
 
-- `player`: Player index.
-- `left`: Left motor strength.
-- `right`: Right motor strength.
+- `player`: player index 0 to 7; on levels other than 102, an index at or above the local player count uses map entry player + 4 - local
+- `left`: left actuator value, 0 or more
+- `right`: right actuator value, 0 or more
 
-Note: Both strengths are capped at 127.
+Note: Negative values are not clamped and wrap in the byte.
 
 ### joyGetShockLeft
 
@@ -357,13 +459,19 @@ Note: Both strengths are capped at 127.
 int joyGetShockLeft(int player);
 ```
 
-Gets the left rumble motor strength of a player.
+Gets the stored left rumble byte of a player.
+
+Behavior:
+
+- Reads the mapped controller.
 
 Parameters:
 
-- `player`: Player index.
+- `player`: player index 0 to 7; on levels other than 102, an index at or above the local player count uses map entry player + 4 - local
 
-Returns: Strength from 0 to 127.
+Returns: the stored value, which may be the set strength plus 128
+
+Note: controllerTick alters the byte each ready frame.
 
 ### joyGetShockRight
 
@@ -371,13 +479,19 @@ Returns: Strength from 0 to 127.
 int joyGetShockRight(int player);
 ```
 
-Gets the right rumble motor strength of a player.
+Gets the stored right rumble byte of a player.
+
+Behavior:
+
+- Reads the mapped controller.
 
 Parameters:
 
-- `player`: Player index.
+- `player`: player index 0 to 7; on levels other than 102, an index at or above the local player count uses map entry player + 4 - local
 
-Returns: Strength from 0 to 127.
+Returns: the stored value, which may be the set strength plus 128
+
+Note: controllerTick alters the byte each ready frame.
 
 ### joyNewButLOCAL
 
@@ -385,13 +499,17 @@ Returns: Strength from 0 to 127.
 int joyNewButLOCAL(int player);
 ```
 
-Gets new button presses for a controller slot without remapping by player count.
+Gets new presses through the player map without remote remapping.
+
+Behavior:
+
+- Reads the mapped controller.
 
 Parameters:
 
-- `player`: Player index.
+- `player`: entry of playercontrollers, 0 to 7, used without remapping
 
-Returns: New press mask.
+Returns: newly pressed button bits
 
 ### joyButLOCAL
 
@@ -399,13 +517,17 @@ Returns: New press mask.
 int joyButLOCAL(int player);
 ```
 
-Gets held buttons for a controller slot without remapping by player count.
+Gets held buttons through the player map without remote remapping.
+
+Behavior:
+
+- Reads the mapped controller.
 
 Parameters:
 
-- `player`: Player index.
+- `player`: entry of playercontrollers, 0 to 7, used without remapping
 
-Returns: Held button mask with cleared buttons removed.
+Returns: held button bits without the hidden ones
 
 ### joyGetAxisLOCAL
 
@@ -413,14 +535,18 @@ Returns: Held button mask with cleared buttons removed.
 float joyGetAxisLOCAL(int player, int axis);
 ```
 
-Reads a stick axis for a controller slot without remapping by player count.
+Reads a stick axis through the player map without remote remapping.
+
+Behavior:
+
+- Converts the raw value with joyFixVal.
 
 Parameters:
 
-- `player`: Player index.
-- `axis`: Axis number from 0 to 3.
+- `player`: entry of playercontrollers, 0 to 7, used without remapping
+- `axis`: 0 and 1: x and y of the stick in report bytes 6 and 7; 2 and 3: x and y of bytes 4 and 5; y is positive upwards
 
-Returns: Value from -1 to 1, or 0 for an unknown axis.
+Returns: -1 to 1, or 0 for another axis number
 
 ### joyMake
 
@@ -428,9 +554,11 @@ Returns: Value from -1 to 1, or 0 for an unknown axis.
 void joyMake(void);
 ```
 
-Initializes the multitap and pad libraries, opens all eight controllers and reads the multitap slot counts.
+Brings up the multitap and pad libraries at boot.
 
-Note: A port with no multitap gets one slot.
+Behavior:
+
+- Initialises both libraries, opens multitap ports 0 to 3 and eight controllers, and reads slot counts for ports 0 and 1, using 1 where no multitap is connected.
 
 ### buffAddu8
 
@@ -438,12 +566,16 @@ Note: A port with no multitap gets one slot.
 void buffAddu8(unsigned char **buf, unsigned char val);
 ```
 
-Appends a byte to a write cursor.
+Appends a byte to a packet being written.
+
+Behavior:
+
+- Copies it in native byte order with no alignment requirement and advances the cursor by 1.
 
 Parameters:
 
-- `buf`: Write cursor, advanced by one.
-- `val`: Value to store.
+- `buf`: write cursor; MUST have 1 bytes of room
+- `val`: value to append
 
 ### buffAddu16
 
@@ -451,12 +583,16 @@ Parameters:
 void buffAddu16(unsigned char **buf, unsigned short val);
 ```
 
-Appends a 16 bit value to a write cursor.
+Appends a 16 bit value to a packet being written.
+
+Behavior:
+
+- Copies it in native byte order with no alignment requirement and advances the cursor by 2.
 
 Parameters:
 
-- `buf`: Write cursor, advanced by two.
-- `val`: Value to store.
+- `buf`: write cursor; MUST have 2 bytes of room
+- `val`: value to append
 
 ### buffAddu32
 
@@ -464,12 +600,16 @@ Parameters:
 void buffAddu32(unsigned char **buf, unsigned int val);
 ```
 
-Appends a 32 bit value to a write cursor.
+Appends a 32 bit value to a packet being written.
+
+Behavior:
+
+- Copies it in native byte order with no alignment requirement and advances the cursor by 4.
 
 Parameters:
 
-- `buf`: Write cursor, advanced by four.
-- `val`: Value to store.
+- `buf`: write cursor; MUST have 4 bytes of room
+- `val`: value to append
 
 ### buffAddfloat
 
@@ -477,12 +617,16 @@ Parameters:
 void buffAddfloat(unsigned char **buf, float val);
 ```
 
-Appends a float to a write cursor.
+Appends a float to a packet being written.
+
+Behavior:
+
+- Copies it in native byte order with no alignment requirement and advances the cursor by 4.
 
 Parameters:
 
-- `buf`: Write cursor, advanced by four.
-- `val`: Value to store.
+- `buf`: write cursor; MUST have 4 bytes of room
+- `val`: value to append
 
 ### buffRemoveu8
 
@@ -490,13 +634,17 @@ Parameters:
 unsigned char buffRemoveu8(unsigned char **buf);
 ```
 
-Reads a byte from a read cursor.
+Takes the next byte from a packet being read.
+
+Behavior:
+
+- Advances the cursor by 1; no alignment is required.
 
 Parameters:
 
-- `buf`: Read cursor, advanced by one.
+- `buf`: read cursor; MUST have 1 readable bytes
 
-Returns: Value read.
+Returns: the value read
 
 ### buffRemoveu16
 
@@ -504,13 +652,17 @@ Returns: Value read.
 unsigned short buffRemoveu16(unsigned char **buf);
 ```
 
-Reads a 16 bit value from a read cursor.
+Takes the next 16 bit value from a packet being read.
+
+Behavior:
+
+- Advances the cursor by 2; no alignment is required.
 
 Parameters:
 
-- `buf`: Read cursor, advanced by two.
+- `buf`: read cursor; MUST have 2 readable bytes
 
-Returns: Value read.
+Returns: the value read
 
 ### buffRemoveu32
 
@@ -518,13 +670,17 @@ Returns: Value read.
 unsigned int buffRemoveu32(unsigned char **buf);
 ```
 
-Reads a 32 bit value from a read cursor.
+Takes the next 32 bit value from a packet being read.
+
+Behavior:
+
+- Advances the cursor by 4; no alignment is required.
 
 Parameters:
 
-- `buf`: Read cursor, advanced by four.
+- `buf`: read cursor; MUST have 4 readable bytes
 
-Returns: Value read.
+Returns: the value read
 
 ### buffRemovefloat
 
@@ -532,13 +688,17 @@ Returns: Value read.
 float buffRemovefloat(unsigned char **buf);
 ```
 
-Reads a float from a read cursor.
+Takes the next float from a packet being read.
+
+Behavior:
+
+- Advances the cursor by 4; no alignment is required.
 
 Parameters:
 
-- `buf`: Read cursor, advanced by four.
+- `buf`: read cursor; MUST have 4 readable bytes
 
-Returns: Value read.
+Returns: the value read
 
 ### putControllerInBuff
 
@@ -546,12 +706,16 @@ Returns: Value read.
 void putControllerInBuff(int player, unsigned char *buf);
 ```
 
-Packs the state of a player's controller into a network packet buffer.
+Serialises a player's controller state for the network.
+
+Behavior:
+
+- Writes held, hidden, new and released buttons, four stick bytes and the dead zone: 16 bytes.
 
 Parameters:
 
-- `player`: Player index.
-- `buf`: Destination buffer.
+- `player`: player index 0 to 7; at or above the local count it uses map entry player + 4 - local
+- `buf`: destination of at least 16 bytes
 
 ### getControllerFromBuff
 
@@ -559,12 +723,16 @@ Parameters:
 void getControllerFromBuff(int player, unsigned char *buf);
 ```
 
-Loads a player's controller state from a network packet buffer.
+Applies a received controller state to a player.
+
+Behavior:
+
+- Overwrites buttons, hidden mask, sticks and dead zone of the mapped controller from 16 bytes.
 
 Parameters:
 
-- `player`: Player index.
-- `buf`: Source buffer.
+- `player`: player index 0 to 7; at or above the local count it uses map entry player + 4 - local
+- `buf`: data written by putControllerInBuff
 
 ### getControllerNumber
 
@@ -572,15 +740,17 @@ Parameters:
 int getControllerNumber(int player);
 ```
 
-Maps a player to the index of the controller that drives it.
+Maps a player to the controller that drives them.
+
+Behavior:
+
+- Looks up the player map.
 
 Parameters:
 
-- `player`: Player index.
+- `player`: player index 0 to 7; at or above the local count it uses map entry player + 4 - local
 
-Returns: Controller slot index.
-
-Note: Players beyond the local count are shifted down.
+Returns: the controller index
 
 ---
 

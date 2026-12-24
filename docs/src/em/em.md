@@ -18,11 +18,15 @@ None.
 void emResetTexBuffer(int idx);
 ```
 
-Clears the texture records, page map and flags of a texture buffer and resets its id allocator.
+Forgets every texture held by a texture buffer.
+
+Behavior:
+
+- Zeroes the texture records, page map and slot flags and restarts slot allocation at maxtex-1, counting down. The texids cache is not touched.
 
 Parameters:
 
-- `idx`: Texture buffer index.
+- `idx`: texture buffer index, 0 to 4; not range checked
 
 ### emCreateTexBuffer
 
@@ -30,14 +34,20 @@ Parameters:
 void emCreateTexBuffer(int idx, int start, int count, int maxtex);
 ```
 
-Sets up a texture buffer that covers a range of GS pages and allocates its command and texture record memory.
+Pointer hazard: The allocations are not checked.
+
+Defines a texture buffer over a range of GS pages and allocates its records.
+
+Behavior:
+
+- Stores the range, allocates a 128 byte draw packet and a 40 byte record per texture, then resets the buffer.
 
 Parameters:
 
-- `idx`: Texture buffer index.
-- `start`: First GS page of the buffer.
-- `count`: Number of GS pages.
-- `maxtex`: Maximum number of textures.
+- `idx`: texture buffer index, 0 to 4
+- `start`: first GS page
+- `count`: number of pages
+- `maxtex`: number of texture slots
 
 ### emSelectTexBuffer
 
@@ -45,11 +55,15 @@ Parameters:
 void emSelectTexBuffer(int idx);
 ```
 
-Makes a texture buffer the current one.
+Chooses the texture buffer that loads and draws use.
+
+Behavior:
+
+- Sets thistexbuf.
 
 Parameters:
 
-- `idx`: Texture buffer index.
+- `idx`: texture buffer index, 0 to 4; not range checked
 
 ### emRestart
 
@@ -57,7 +71,11 @@ Parameters:
 void emRestart(void);
 ```
 
-Restarts the module by selecting texture buffer 0.
+Returns texture selection to the main buffer for a restart.
+
+Behavior:
+
+- Selects texture buffer 0; loaded textures are kept.
 
 ### emReset
 
@@ -65,7 +83,11 @@ Restarts the module by selecting texture buffer 0.
 void emReset(void);
 ```
 
-Clears the texture id table and creates the texture buffers. The level with number 102 uses five small buffers and every other level uses one large buffer.
+Rebuilds the texture buffers for a new level.
+
+Behavior:
+
+- Marks 5000 texture numbers as unloaded, creates five buffers on level 102 or one large buffer otherwise, and selects buffer 0.
 
 ### emPrintStats
 
@@ -73,9 +95,11 @@ Clears the texture id table and creates the texture buffers. The level with numb
 void emPrintStats(void);
 ```
 
-Counts used texture pages. The printing code is gone, so only the loops remain.
+Counts used texture pages, as the remains of a debug printout.
 
-Note: Quirk: inline asm keeps a conditional flag test that matches the original code.
+Behavior:
+
+- Loops over the current buffer's pages into a local that is discarded; no side effects.
 
 ### emGetNextPos
 
@@ -83,15 +107,21 @@ Note: Quirk: inline asm keeps a conditional flag test that matches the original 
 int emGetNextPos(int *tex, int palette, int unused);
 ```
 
-Finds GS memory for a texture or a palette in the current buffer and writes the address into the texture record.
+Pointer hazard: A texture spanning several pages does not check that the following pages are free or inside the buffer.
+
+Allocates GS memory for a texture level or palette in the current buffer.
+
+Behavior:
+
+- Marks page slots used. A palette shares a palette page holding up to 8; pixel data reuses a page of the same size class or takes an empty one.
 
 Parameters:
 
-- `tex`: Texture record as an int array. Index 4 gets the texture address and index 6 gets the palette address.
-- `palette`: Nonzero to place a palette, zero to place pixel data.
-- `unused`: Not used.
+- `tex`: texture record as words; receives the address in word 4, or the palette address in word 6
+- `palette`: non-zero to place a palette, zero to place the pixels
+- `unused`: ignored
 
-Returns: 1 when a place was found or the size is unsupported, 0 when no page is free.
+Returns: 1 when placed or when the size is unsupported (address 0), 0 when no page is free
 
 ### gsBufferWidth
 
@@ -99,13 +129,17 @@ Returns: 1 when a place was found or the size is unsupported, 0 when no page is 
 int gsBufferWidth(int *tex);
 ```
 
-Computes the GS buffer width in 64 pixel units for a texture.
+Gets the GS buffer width for a texture level.
+
+Behavior:
+
+- Divides a stride above 64 pixels by 64, else picks a minimum width.
 
 Parameters:
 
-- `tex`: Texture record as an int array. Index 1 is the width.
+- `tex`: texture record as words; word 1 is the row stride in pixels
 
-Returns: The buffer width, at least 1 or 2 for small textures with the paletted flag.
+Returns: the width in 64 pixel units; 2 for a small paletted texture, else at least 1
 
 ### sjeGsExecLoadImage
 
@@ -113,14 +147,20 @@ Returns: The buffer width, at least 1 or 2 for small textures with the paletted 
 int sjeGsExecLoadImage(void *packet, void *data);
 ```
 
-Starts two DMA transfers on channel 2. The first sends the image load packet and the second sends the pixel data. Each wait gives up after about 100000 polls.
+Uploads an image to GS memory through DMA channel 2.
+
+Behavior:
+
+- Waits for the channel, sends the 6 quadword load packet, waits again and starts the pixel transfer without waiting for it to end.
 
 Parameters:
 
-- `packet`: Image load packet.
-- `data`: Pixel data to upload.
+- `packet`: image load packet; its pixel quadword count is read from it
+- `data`: pixel data to upload
 
-Returns: 0 on success, -1 when the DMA channel times out.
+Returns: 0 once the pixel transfer has started, -1 on timeout
+
+Note: Both waits share one limit of about 100000 polls; a timeout prints a message.
 
 ### emLoadTexture
 
@@ -128,15 +168,21 @@ Returns: 0 on success, -1 when the DMA channel times out.
 void emLoadTexture(int id, char *name, void *params);
 ```
 
-Loads a texture file, uploads each mip level and the palette to GS memory and builds the texture command packet for the draw list.
+Pointer hazard: `id` and the mip count are not range checked.
+
+Loads a texture into a slot of the current buffer and prepares its draw packet.
+
+Behavior:
+
+- Decodes the image, allocates and uploads each mip level and the palette under gsavail_sid, then builds the slot's filter, texture, mipmap and clamp register packet.
 
 Parameters:
 
-- `id`: Texture slot in the current buffer.
-- `name`: File name or memory source of the texture.
-- `params`: Option words. Index 1 and 2 are clamp s and t, and index 3 holds flags such as 0x10000000 to load from memory and 0x20000000 for nearest filtering. May be null.
+- `id`: slot index in the current buffer
+- `name`: file path, or the image data when loading from memory
+- `params`: option words, or null: word 1 clamp s, word 2 clamp t, word 3 flags (0x10000000 from memory, 0x20000000 nearest filtering)
 
-Note: Quirk: register pins and stage markers keep the original codegen.
+Note: Levels that do not fit are dropped. A level whose stride is not a multiple of 8 or height not of 4 is counted but not uploaded.
 
 ### emLoadTextureAddr
 
@@ -144,13 +190,19 @@ Note: Quirk: register pins and stage markers keep the original codegen.
 void emLoadTextureAddr(int name, int texData, int *outid);
 ```
 
-Loads a texture into the next free slot and returns that slot. The name is passed as an address in an int.
+Pointer hazard: Running out of slots is not detected.
+
+Loads a texture into the next slot, taking its pointers as integers.
+
+Behavior:
+
+- Takes the next slot of the current buffer and calls emLoadTexture.
 
 Parameters:
 
-- `name`: Address of the file name.
-- `texData`: Address of the option words.
-- `outid`: Receives the texture slot.
+- `name`: address of the file path or image data
+- `texData`: address of the option words, or 0
+- `outid`: receives the slot
 
 ### emLoadTextureNum
 
@@ -158,13 +210,21 @@ Parameters:
 void emLoadTextureNum(int num, u8 *tex, int *outid);
 ```
 
-Loads a numbered texture from the textures folder unless it is already loaded.
+Pointer hazard: Running out of slots is not detected.
+
+Loads a numbered game texture once and returns its slot.
+
+Behavior:
+
+- On first use records option byte 12 as the slot flags, takes a slot, caches it in texids and loads `host0:textures/NNNN.qpm`; later calls only return the cached slot.
 
 Parameters:
 
-- `num`: Texture number.
-- `tex`: Texture option bytes. Byte 12 becomes the slot flags.
-- `outid`: Receives the texture slot. May be null.
+- `num`: texture number, below 5000; not range checked
+- `tex`: option bytes as for emLoadTexture; MUST NOT be null on a first load
+- `outid`: receives the slot; may be null
+
+Note: The cache does not record which buffer holds the slot.
 
 ### emLoadTextureName
 
@@ -172,13 +232,19 @@ Parameters:
 void emLoadTextureName(char *name, void *tex, int *outid);
 ```
 
-Loads a texture by file name into the next free slot.
+Pointer hazard: Running out of slots is not detected.
+
+Loads a texture by file path into the next slot.
+
+Behavior:
+
+- Takes the next slot of the current buffer and calls emLoadTexture; nothing is cached.
 
 Parameters:
 
-- `name`: File name of the texture.
-- `tex`: Option words.
-- `outid`: Receives the texture slot.
+- `name`: file path, or image data when the options ask for a memory load
+- `tex`: option words, or null
+- `outid`: receives the slot
 
 ---
 

@@ -18,13 +18,15 @@ None.
 static void musicOpen(int tune);
 ```
 
-Opens a music stream file on the disc by tune number.
+Opens the disc music file of a tune on the stream server.
+
+Behavior:
+
+- For a non-zero tune, writes `cdrom0:\MUSIC\<tune+1000>.MSC;1` to streamFilename, sends stream command 0x8020 with it and marks the stream open. Tune 0 does nothing.
 
 Parameters:
 
-- `tune`: Tune number, 0 for none.
-
-Note: The file is named after the tune number plus 1000 and the stream state is marked open.
+- `tune`: tune number; 0 means no music
 
 ### musicClose
 
@@ -32,7 +34,11 @@ Note: The file is named after the tune number plus 1000 and the stream state is 
 static void musicClose(void);
 ```
 
-Closes the open music stream and clears the current tune.
+Closes the music stream and forgets the current tune.
+
+Behavior:
+
+- Sends stream command 48 only when a stream is marked open, clears the open mark, and always sets tunenum to 0.
 
 ### musicGetState
 
@@ -40,9 +46,13 @@ Closes the open music stream and clears the current tune.
 static int musicGetState(void);
 ```
 
-Gets the music state flag.
+Reports the recorded playback state of the music.
 
-Returns: 1 when the stream was paused, else 0.
+Behavior:
+
+- Reads the local state without asking the stream server.
+
+Returns: 0 when stopped or never started, 1 when paused, 2 after a start or resume
 
 ### musicStart
 
@@ -50,9 +60,11 @@ Returns: 1 when the stream was paused, else 0.
 static void musicStart(void);
 ```
 
-Starts or resumes the music stream.
+Starts the music stream, resuming it if it was paused.
 
-Note: Uses a resume command when the state is paused and a start command otherwise.
+Behavior:
+
+- Sends stream command 0x8060 when the state is paused (1) and 0x8050 otherwise, then records state 2.
 
 ### musicStop
 
@@ -60,7 +72,11 @@ Note: Uses a resume command when the state is paused and a start command otherwi
 static void musicStop(void);
 ```
 
-Pauses the music stream when it is playing.
+Pauses the music stream if the server reports it as playing.
+
+Behavior:
+
+- Queries status with command 0x80e0; only on status 0x5000 it sends command 0x8070 and records state 1. The tune and the stream stay open.
 
 ### musicPrintState
 
@@ -68,7 +84,11 @@ Pauses the music stream when it is playing.
 void musicPrintState(void);
 ```
 
-Empty stub of the music state printout.
+Empty retail stub of a music state printout.
+
+Behavior:
+
+- Does nothing and has no side effects.
 
 ### musicDefinitelyStopped
 
@@ -78,7 +98,11 @@ int musicDefinitelyStopped(void);
 
 Asks the stream server whether the music has fully stopped.
 
-Returns: 1 when stopped, else 0.
+Behavior:
+
+- Sends status command 0x80e0 over RPC; changes no local state.
+
+Returns: 1 when the server status is 0, else 0
 
 ### musicStopClose
 
@@ -86,7 +110,13 @@ Returns: 1 when stopped, else 0.
 static void musicStopClose(void);
 ```
 
-Stops the music stream when playing and closes it.
+Stops playback and marks the music stream as closed.
+
+Behavior:
+
+- When status command 0x80e0 returns 0x5000, sends command 0x80f0 and records state 0. Always clears the open mark and tunenum.
+
+Note: The close command 48 that musicClose sends is not sent here.
 
 ### musicSetVol
 
@@ -94,12 +124,16 @@ Stops the music stream when playing and closes it.
 void musicSetVol(int vol, int immediate);
 ```
 
-Sets the music volume of both channels.
+Sends one music volume level to both channels.
+
+Behavior:
+
+- Packs `vol` into both halves of one word and sends it with stream command 192 when `immediate` is non-zero, else command 176.
 
 Parameters:
 
-- `vol`: Volume with the left channel in the high half and the right in the low half.
-- `immediate`: Non zero to apply at once instead of fading.
+- `vol`: volume of one channel; MUST fit 16 bits. An already packed pair of equal halves yields the same word.
+- `immediate`: selects command 192 (non-zero) or 176 (zero)
 
 ### musicSetFrontEndVolume
 
@@ -107,7 +141,11 @@ Parameters:
 void musicSetFrontEndVolume(void);
 ```
 
-Sets the music volume from the options, with the music switch able to mute it.
+Applies the music volume chosen in the options.
+
+Behavior:
+
+- Scales gv_musicvolume by 0x3fff/16, uses 0 when gv_playmusic is off, halves the result on level 102, and sends it through musicSetVol with command 176.
 
 ### musicMake
 
@@ -115,7 +153,11 @@ Sets the music volume from the options, with the music switch able to mute it.
 void musicMake(void);
 ```
 
-Connects to the stream server and sets its initial mode.
+Connects to the stream server and initialises it.
+
+Behavior:
+
+- Binds the stream RPC and, on success, sends command 0x7ff0 and then command 0x8000 with value 0x60000. A failed bind is ignored.
 
 ### musicRestart
 
@@ -123,7 +165,13 @@ Connects to the stream server and sets its initial mode.
 void musicRestart(void);
 ```
 
-Chooses the tune of the level and starts it, unless music is switched off.
+Starts the current level's tune from the beginning.
+
+Behavior:
+
+- Sets tunenum from lvGetTuneNum, or 0 when gv_playmusic is off. For a non-zero tune it opens the file, sends commands 128 (value 0) and 129 (value 1), applies the options volume and starts playback.
+
+Note: A previously open stream is not closed first.
 
 ### musicReset
 
@@ -131,7 +179,11 @@ Chooses the tune of the level and starts it, unless music is switched off.
 void musicReset(void);
 ```
 
-Resets the music, which is the same work as a restart.
+Restarts the level music as part of a reset.
+
+Behavior:
+
+- Calls musicRestart and has the same side effects.
 
 ### musicEnd
 
@@ -139,7 +191,11 @@ Resets the music, which is the same work as a restart.
 void musicEnd(void);
 ```
 
-Stops and closes the music when a tune is playing.
+Shuts the music down when a tune is selected.
+
+Behavior:
+
+- Calls musicStopClose if tunenum is non-zero, else does nothing.
 
 ### musicTick
 
@@ -147,7 +203,13 @@ Stops and closes the music when a tune is playing.
 void musicTick(void);
 ```
 
-Fades the music volume toward its target each frame.
+Ramps the music volume toward its target, one step per call.
+
+Behavior:
+
+- When a tune is selected and the current level differs from the target, moves it 256 units closer without overshooting and sends it with musicSetVol in immediate mode.
+
+Note: Both levels start at 0x3fff and nothing changes the target, so no volume is ever sent by this function.
 
 ---
 
