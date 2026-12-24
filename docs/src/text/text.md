@@ -14,7 +14,15 @@ Source: `src/text/text.c`
 struct FontChar
 ```
 
-No docblock yet.
+One glyph record as the drawing and measuring code reads it, after textReset.
+
+Behavior:
+
+- The tables start at the space character. textPrint and textSize only read it.
+
+Invariants:
+
+- The record is 10 bytes.
 
 ### struct FontExtra
 
@@ -22,7 +30,11 @@ No docblock yet.
 struct FontExtra
 ```
 
-No docblock yet.
+Kerning record of one character, indexed like the glyph table.
+
+Behavior:
+
+- getXOffset reads it; the tables are static data.
 
 ## Functions
 

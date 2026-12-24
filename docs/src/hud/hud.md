@@ -14,7 +14,11 @@ Source: `src/hud/hud.c`
 struct HudVertex
 ```
 
-No docblock yet.
+One vertex of a triangle strip passed to dlDrawTriangleStrip.
+
+Behavior:
+
+- The radar builds a strip of these on the stack for the frame it draws.
 
 ### struct RadarPair
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct RadarPair
 ```
 
-No docblock yet.
+One segment of the radar ellipse: the centre vertex followed by a rim vertex.
+
+Behavior:
+
+- hudRadarGfx writes these into the triangle strip it draws.
 
 ## Functions
 
