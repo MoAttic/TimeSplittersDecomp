@@ -1271,6 +1271,9 @@ int sceGifPkSize(GsPacket *packet);
 void FlushCache(int mode);
 int sceGsSyncPath(int mode, int timeout);
 
+/* Packs the GS RGBAQ register: 8 bit colour channels and the float bits of Q in the upper word. */
+#define GS_RGBAQ(r, g, b, a, q) ((r) | ((g) << 8) | ((b) << 16) | ((a) << 24) | ((q) << 32))
+
 /**
  * Fills the whole of GS video memory with one color.
  *
@@ -1283,7 +1286,7 @@ int sceGsSyncPath(int mode, int timeout);
  */
 void clearvram(int red, int green, int blue, int alpha) {
     unsigned long long r = red & 0xff;
-    register unsigned long long g __asm__("$18") = green & 0xff;
+    unsigned long long g = green & 0xff;
     unsigned long long b = blue & 0xff;
     unsigned long long a = alpha & 0xff;
     GsPacket packet;
@@ -1307,15 +1310,7 @@ void clearvram(int red, int green, int blue, int alpha) {
     sceGifPkAddGsData(&packet, 6);
     sceGifPkAddGsData(&packet, 0);
 
-    /* Keep the color packing after the packet setup calls in ee-gcc. */
-    __asm__ volatile ("" : "+r" (g) : "m" (packet));
-    g <<= 8;
-    b <<= 16;
-    r |= 0x3f80000000000000ULL;
-    b |= g;
-    a <<= 24;
-    r |= b;
-    sceGifPkAddGsData(&packet, r | a);
+    sceGifPkAddGsData(&packet, GS_RGBAQ(r, g, b, a, 0x3f800000ULL));
 
     sceGifPkAddGsData(&packet, 1);
     sceGifPkAddGsData(&packet, 0);
