@@ -271,7 +271,7 @@ void *_sceRpcGetFPacket2(struct packet_pool *pool, int index)
  * the service.
  */
 struct rpc_client {
-	struct packet *packet; /**< packet in flight, or null. */
+	void *packet; /**< packet in flight, or null. */
 	int id; /**< serial of that packet. */
 	int sema; /**< semaphore of a blocking call, -1 when not blocking. */
 	int mode; /**< not used by this file. */
@@ -280,7 +280,7 @@ struct rpc_client {
 	void *cb_buffer; /**< cancel buffer on the server side. */
 	void (*end)(void *); /**< completion callback, may be null. */
 	void *arg; /**< argument of end. */
-	struct request *server; /**< server data address on the peer, 0 if not found. */
+	void *server; /**< server data address on the peer, 0 if not found. */
 };
 
 /**
@@ -291,7 +291,7 @@ struct end_packet {
 	struct packet packet; /**< common packet start. */
 	struct rpc_client *client; /**< client being completed. */
 	unsigned int command; /**< request being answered: 0x80000009, 0x8000000a or 0x8000000c. */
-	struct request *server; /**< bind only: server data address. */
+	void *server; /**< bind only: server data address. */
 	void *buffer; /**< bind only: server argument buffer. */
 	void *cb_buffer; /**< bind only: server cancel buffer. */
 };
@@ -310,8 +310,6 @@ void _request_end(struct end_packet *reply, struct packet_pool *pool)
 {
 	struct rpc_client *client;
 	register struct rpc_client *target __asm__("$4");
-	struct request *server;
-	void *buffer;
 
 	switch (reply->command) {
 	case 0x8000000a:
@@ -320,13 +318,9 @@ void _request_end(struct end_packet *reply, struct packet_pool *pool)
 			target->end(target->arg);
 		break;
 	case 0x80000009:
-		server = reply->server;
 		target = reply->client;
-		target->server = server;
-		__asm__ volatile("" ::: "memory");
-		buffer = reply->buffer;
-		__asm__("" : : "r"(buffer));
-		target->buffer = buffer;
+		target->server = reply->server;
+		target->buffer = reply->buffer;
 		target->cb_buffer = reply->cb_buffer;
 		break;
 	case 0x8000000c:
@@ -412,21 +406,18 @@ int sceSifGetOtherData(struct rpc_client *client, void *src, void *dst, int size
 {
 	struct data_request *request;
 	struct rpc_sema sema;
-	register int async;
 
 	request = (struct data_request *)_sceRpcGetPacket(&_data_table);
 	if (!request)
 		return -1;
 	client->packet = &request->packet;
-	async = mode & 1;
 	client->id = request->packet.id;
-	__asm__ volatile("" ::: "memory");
 	request->src = src;
 	request->dst = dst;
 	request->size = size;
 	request->packet.client = (int)request;
 	request->client = (int)client;
-	if (!async) {
+	if (!(mode & 1)) {
 		sema.max = 1;
 		sema.initial = 0;
 		client->sema = CreateSema((struct sema_params *)&sema);
@@ -472,7 +463,7 @@ struct bind_request {
 	struct packet packet; /**< common packet start. */
 	int client; /**< requester client structure. */
 	int id; /**< server id in a request, 0x80000009 in a reply. */
-	struct request *server; /**< reply: server data address, 0 if unknown. */
+	void *server; /**< reply: server data address, 0 if unknown. */
 	void *buffer; /**< reply: server argument buffer. */
 	void *cb_buffer; /**< reply: server cancel buffer. */
 };
@@ -487,7 +478,6 @@ struct bind_request {
 void _request_bind(struct bind_request *request, struct packet_pool *pool)
 {
 	struct bind_request *reply = _sceRpcGetFPacket(pool);
-	register struct request *found;
 	struct request *server;
 	int packet = request->packet.client;
 	int client = request->client;
@@ -495,15 +485,13 @@ void _request_bind(struct bind_request *request, struct packet_pool *pool)
 	reply->client = client;
 	reply->packet.client = packet;
 	reply->id = 0x80000009;
-	found = _search_svdata(request->id, pool);
-	__asm__("" : "=r"(server) : "0"(found));
+	server = _search_svdata(request->id, pool);
 	if (!server) {
 		reply->server = 0;
 		reply->buffer = 0;
 		reply->cb_buffer = 0;
 	} else {
 		reply->server = server;
-		__asm__ volatile("" ::: "memory");
 		reply->buffer = server->buffer;
 		reply->cb_buffer = server->cb_buffer;
 	}
@@ -568,7 +556,7 @@ struct call {
 	int recv; /**< caller result buffer. */
 	int recv_size; /**< result bytes wanted. */
 	int mode; /**< nonzero: caller wants a completion command. */
-	struct request *server; /**< server data address on the serving side. */
+	void *server; /**< server data address on the serving side. */
 };
 
 /**
@@ -585,12 +573,13 @@ void _request_call(struct call *call, struct packet_pool *pool)
 	struct request *server = call->server;
 	struct queue *queue = server->queue;
 
-	if (!queue->head)
+	if (!queue->head) {
 		queue->head = server;
-	else
+		queue->tail = server;
+	} else {
 		queue->tail->next = server;
-	queue->tail = server;
-	__asm__ volatile("" ::: "memory");
+		queue->tail = server;
+	}
 	{
 		int packet = call->packet.client;
 		int client = call->client;
