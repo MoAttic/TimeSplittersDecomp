@@ -484,24 +484,9 @@ Page: [include/hud](../include/hud.md)
 Page: [hud_layout](../include/hud_layout.md)
 
 - [hud_layout struct HudParms](../include/hud_layout.md#struct-hudparms): Per-player HUD state: pickup message, health meter memory, flash timers, score popup and banner message.
-- [hud_layout struct HudPlayer](../include/hud_layout.md#struct-hudplayer): View of the player record with the number, position, heading and death state the HUD reads.
-- [hud_layout struct HudFont](../include/hud_layout.md#struct-hudfont): View of the selected font that exposes its line height.
-- [hud_layout struct HudTexInfo](../include/hud_layout.md#struct-hudtexinfo): One 40-byte texture buffer slot, of which the HUD reads the dimensions.
-- [hud_layout struct HudProp](../include/hud_layout.md#struct-hudprop): View of a prop that exposes its attached game record.
-- [hud_layout struct HudBagData](../include/hud_layout.md#struct-hudbagdata): View of a carried bag's record that exposes its team.
-- [hud_layout struct HudPlayerData](../include/hud_layout.md#struct-hudplayerdata): View of the player's character record that exposes the carried bag.
-- [hud_layout struct HudPlayerFull](../include/hud_layout.md#struct-hudplayerfull): View of the player record that exposes the player's prop.
-- [hud_layout struct HudTexName](../include/hud_layout.md#struct-hudtexname): View of a preload entry that exposes the texture number assigned to a queued texture.
-- [hud_layout struct HudGun](../include/hud_layout.md#struct-hudgun): View of one 400-byte gun definition with its ammunition type and clip capacity.
-- [hud_layout struct HudItem](../include/hud_layout.md#struct-huditem): One prop entry of an arcade level setup, scanned to choose the bag icon.
-- [hud_layout struct HudSetup](../include/hud_layout.md#struct-hudsetup): View of an arcade level setup that exposes its prop list.
-- [hud_layout struct HudLSData](../include/hud_layout.md#struct-hudlsdata): View of the player's character record with the colour and score shown in the score boxes.
-- [hud_layout struct RadarProp](../include/hud_layout.md#struct-radarprop): View of a prop's flags and position for radar plotting.
-- [hud_layout struct RadarChr](../include/hud_layout.md#struct-radarchr): View of a 4624-byte character record with the data the radar needs.
-- [hud_layout struct HudEscort](../include/hud_layout.md#struct-hudescort): View of the escort table that exposes the first escorted prop.
-- [hud_layout struct HudTexBuf](../include/hud_layout.md#struct-hudtexbuf): View of the current texture buffer that exposes its slot table.
+- [hud_layout struct HudPlayer](../include/hud_layout.md#struct-hudplayer): View of the player record with the number, position, heading, death state and prop the HUD reads.
 - [hud_layout struct HudWindow](../include/hud_layout.md#struct-hudwindow): Screen window record the HUD uses to lay itself out for full or split screen.
-- [hud_layout struct HudCombo](../include/hud_layout.md#struct-hudcombo): One weapon combination as the HUD reads it; the words are 32-bit in US 1.1 and 16-bit in the other builds.
+- [hud_layout struct HudCombo](../include/hud_layout.md#struct-hudcombo): One weapon combination; the words are 32-bit in US 1.1 and 16-bit in the other builds.
 - [hud_layout struct HudAmmo](../include/hud_layout.md#struct-hudammo): Ammunition type table entry giving its HUD icon.
 - [hud_layout struct RadarSpot](../include/hud_layout.md#struct-radarspot): One radar blip in polar form relative to the player.
 

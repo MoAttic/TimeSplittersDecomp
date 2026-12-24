@@ -82,7 +82,7 @@ int ti2[4] __attribute__((section(".bss"))) = { 0 };
 char *hudGetBagIconFileName(int index) {
     return vafmt(bagIconPathFormat, bagiconfiles[index]);
 }
-HudTexName *preloadGetTexName(char *name);
+Preload *preloadGetTexName(char *name);
 void *memset(void *s, int c, unsigned int n);
 
 
@@ -92,7 +92,7 @@ void *memset(void *s, int c, unsigned int n);
 void preloadAddTexName(char *name, int *options);
 int *lvGetGunComboNums(void);
 int *challengeGetSetup(void);
-HudSetup *lvGetARCADESetup(int level);
+LvPreSetup *lvGetARCADESetup(int level);
 int lvCheckCreateFlags(int flags);
 
 /**
@@ -122,7 +122,7 @@ void hudPreload(void)
         else if (curgameparms[20] & 0x20)
             id = challengeGetSetup()[14];
         if (id > 0) {
-            int ammo = guns[guncombos[id].right].ammo;
+            int ammo = guns[guncombos[id].right].ammotype;
             char *icon = ammoinfo[ammo].icon;
             if (icon) {
                 txfilenames[ammo] = icon;
@@ -144,11 +144,11 @@ void hudPreload(void)
     } else if (curgameparms[18] == 5 || curgameparms[18] == 1 || curgameparms[18] == 2) {
         bagicon = 0;
         if (lvlevelnum != 100) {
-            HudSetup *setup = lvGetARCADESetup(lvlevelnum);
-            for (i = 0; i < setup->count; i++) {
-                HudItem *item = &setup->items[i];
+            LvPreSetup *setup = lvGetARCADESetup(lvlevelnum);
+            for (i = 0; i < setup->numb; i++) {
+                LvPreB *item = &setup->b[i];
                 if (lvCheckCreateFlags(item->flags) && item->type == 1) {
-                    switch (item->id) {
+                    switch (item->prop) {
                     case 324: bagicon = 0; break;
                     case 325: bagicon = 5; break;
                     case 326: bagicon = 4; break;
@@ -176,16 +176,16 @@ void hudRestart(void)
 {
     int i;
     memset(hudparms, 0, sizeof(hudparms));
-    txblood = preloadGetTexName(hudBloodTexName)->tex;
-    txspot = preloadGetTexName(hudSpotTexName)->tex;
+    txblood = preloadGetTexName(hudBloodTexName)->loaded;
+    txspot = preloadGetTexName(hudSpotTexName)->loaded;
     if (bagicon >= 0) {
-        txbag = preloadGetTexName(hudGetBagIconFileName(bagicon))->tex;
+        txbag = preloadGetTexName(hudGetBagIconFileName(bagicon))->loaded;
     } else {
         txbag = -1;
     }
     for (i = 0; i < 15; i++) {
         if (txfilenames[i]) {
-            txammo[i] = preloadGetTexName(txfilenames[i])->tex;
+            txammo[i] = preloadGetTexName(txfilenames[i])->loaded;
         }
     }
     bludangle = 0.0f;
@@ -508,9 +508,9 @@ void hudBaseGfx(void) {
         int split = x + v * width / 128;
         u32 col = ((u32)(128 - v) << 24) | ((((v >> 1) + 64) & 255) << 16) | 0x80;
 #ifdef VERSION_US_1_1
-        drawTitleBox((int)vafmt(hudBaseFormat, i + 1), x, y, 50, 16, ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col);
+        drawTitleBox((int)vafmt(hudBaseFormat, i + 1), x, y, 50, 16, ((EnemyChr *)currentplayer->prop->door)->colour);
 #else
-        drawTitleBox((int)vafmt(hudBaseFormat, languages[cur_language][809], i + 1), x, y, 50, 16, ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col);
+        drawTitleBox((int)vafmt(hudBaseFormat, languages[cur_language][809], i + 1), x, y, 50, 16, ((EnemyChr *)currentplayer->prop->door)->colour);
 #endif
         if (v > 40 || (tickframenum & 16))
             dlFillRectangle(x, top, split, y + 16, col);
@@ -719,11 +719,11 @@ void hudLSScoreGfx(int unused, int y, int xoff)
 {
     int x = window.x0 + (32 >> window.xwide) + xoff;
 #ifdef VERSION_US_1_1
-    drawValueBox((int)hudScoreLabel, (int)vafmt("%d", ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->score), x, y, 125, 22,
-                 ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 1);
+    drawValueBox((int)hudScoreLabel, (int)vafmt("%d", ((EnemyChr *)currentplayer->prop->door)->score), x, y, 125, 22,
+                 ((EnemyChr *)currentplayer->prop->door)->colour, 0x7f7f7f80U, 1);
 #else
-    drawValueBox((int)languages[cur_language][813], (int)vafmt("%d", ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->score), x, y, 125, 22,
-                 ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 1);
+    drawValueBox((int)languages[cur_language][813], (int)vafmt("%d", ((EnemyChr *)currentplayer->prop->door)->score), x, y, 125, 22,
+                 ((EnemyChr *)currentplayer->prop->door)->colour, 0x7f7f7f80U, 1);
 #endif
 }
 #ifdef VERSION_US_1_1
@@ -754,7 +754,7 @@ void hudRankGfx(int *p, int y, int xoff) {
     default: s = vafmt(hudRankFormat, n); break;
     }
     drawValueBox((int)hudRankLabel, (int)s, x, y, 54, 22,
-                 ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 0);
+                 ((EnemyChr *)currentplayer->prop->door)->colour, 0x7f7f7f80U, 0);
 }
 #else
 /* Ordinal suffixes of the four ranks in each language. */
@@ -790,7 +790,7 @@ void hudRankGfx(int *p, int y, int xoff) {
     s = vafmt("%d%s", n, nth[cur_language][3]);
 draw:
     drawValueBox((int)languages[cur_language][814], (int)s, x, y, 54, 22,
-                 ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 0);
+                 ((EnemyChr *)currentplayer->prop->door)->colour, 0x7f7f7f80U, 0);
 }
 #endif
 /* Frames into the blink cycle of the pause text. */
@@ -812,10 +812,10 @@ char pausedText[] __attribute__((section(".sdata"))) = "DEMO";
  * @param y Top edge in pixels.
  */
 void hudBagIconGfx(int y) {
-    HudProp *bag = ((HudPlayerData *)((HudPlayerFull *)currentplayer)->prop->data)->bagprop;
+    HudProp *bag = (HudProp *)((EnemyChr *)currentplayer->prop->door)->dropTarget;
     if (bag && txbag >= 0) {
         int x = window.x0 + (32 >> window.xwide);
-        HudBagData *bd = (HudBagData *)bag->data;
+        PickupData *bd = (PickupData *)bag->door;
         int prevdither = dlSetDitherMatrix(2);
         u32 col = (curgameparms[20] & 1) ? (teamdata - 1)[bd->team].col : 0x7f7f7f80U;
         u32 w;
@@ -823,8 +823,8 @@ void hudBagIconGfx(int y) {
         col = (col & 0xffffff00U) | flashalpha;
         {
             int cx = x + 27;
-            w = thistexbuf->texinfos[txbag].w;
-            h = thistexbuf->texinfos[txbag].h;
+            w = ((EmImage *)thistexbuf->texs)[txbag].width;
+            h = ((EmImage *)thistexbuf->texs)[txbag].height;
             x = cx - (w >> 1);
         }
         dlSelectTextureKick(txbag);
@@ -848,7 +848,7 @@ void textPrint(int *x, int *y, const char *text, u32 colour);
 void hudAmmoGfx(int *weapon, int unused, int x)
 {
     HudGun *gun = &guns[weapon[0]];
-    int *state = ((HudPlayerFull *)currentplayer)->prop->data;
+    int *state = (int *)currentplayer->prop->door;
     int oldFont;
     int oldDither = dlSetDitherMatrix(2);
     int y = window.y1 - (int)(window.yscale * 20.0f);
@@ -866,7 +866,7 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     }
     oldFont = textSelect(font);
     {
-        int type = gun->ammo;
+        int type = gun->ammotype;
         int *tex;
         __asm__("" : : "r"(type));
         tex = txammo;
@@ -874,10 +874,10 @@ void hudAmmoGfx(int *weapon, int unused, int x)
         texture = tex[type];
     }
     if (texture >= 0) {
-        int offset = texture * sizeof(HudTexInfo);
-        HudTexInfo *info = (HudTexInfo *)(offset + (int)thistexbuf->texinfos);
-        int w = info->w;
-        int h = info->h;
+        int offset = texture * sizeof(EmImage);
+        EmImage *info = (EmImage *)(offset + (int)thistexbuf->texs);
+        int w = info->width;
+        int h = info->height;
         int left = x - 16;
         int top = window.ywide ? y - 2 : y;
         tx = left;
@@ -885,7 +885,7 @@ void hudAmmoGfx(int *weapon, int unused, int x)
         dlTextureRectangle(tx, top, tx + w, top + (h >> 1), 0, 0, w << 4, h << 4, 0x7f7f7f7f);
     }
     {
-        int offset = gun->ammo * 4;
+        int offset = gun->ammotype * 4;
         s = vafmt("%d", ((int *)((int)state + offset))[155]);
     }
     tx = x + 20;
@@ -894,8 +894,8 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     tx = x + 16;
     ty = y;
     textOutline(tx, ty, s, 0x7f7f7f80, 100);
-    if (gun->capacity > 0) {
-        int offset = gun->ammo * 4;
+    if (gun->clipsize > 0) {
+        int offset = gun->ammotype * 4;
         s = vafmt("%d", ((int *)((int)weapon + offset))[1]);
         {
             int width = textWidth(s) + 16;
@@ -940,8 +940,8 @@ void hudMinesGfx(HudProp *prop, int y)
         register int bottom __asm__("$20") = y + height;
         int flash = (int)((g_SinTable[(int)(gameframe * 0.12f * 325.94931f + 0.5f) & 2047] + 1.0f) * 100.0 * 0.5) + 27;
         int tex = txammo[13];
-        int w = thistexbuf->texinfos[tex].w;
-        int h = thistexbuf->texinfos[tex].h;
+        int w = ((EmImage *)thistexbuf->texs)[tex].width;
+        int h = ((EmImage *)thistexbuf->texs)[tex].height;
         dlSelectTextureKick(tex);
         dlTextureRectangle(left, y, right, bottom, 0, 0, w << 4, h << 4,
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
@@ -954,8 +954,8 @@ void hudMinesGfx(HudProp *prop, int y)
         register int bottom __asm__("$20") = y + height;
         int flash = (int)((g_SinTable[(int)(gameframe * 0.12f * 325.94931f + 0.5f) & 2047] + 1.0f) * 100.0 * 0.5) + 27;
         int tex = txammo[11];
-        int w = thistexbuf->texinfos[tex].w;
-        int h = thistexbuf->texinfos[tex].h;
+        int w = ((EmImage *)thistexbuf->texs)[tex].width;
+        int h = ((EmImage *)thistexbuf->texs)[tex].height;
         dlSelectTextureKick(tex);
         dlTextureRectangle(left, y, right, bottom, 0, 0, w << 4, h << 4,
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
@@ -968,8 +968,8 @@ void hudMinesGfx(HudProp *prop, int y)
         register int bottom __asm__("$20") = y + height;
         int flash = (int)((g_SinTable[(int)(gameframe * 0.12f * 325.94931f + 0.5f) & 2047] + 1.0f) * 100.0 * 0.5) + 27;
         int tex = txammo[12];
-        int w = thistexbuf->texinfos[tex].w;
-        int h = thistexbuf->texinfos[tex].h;
+        int w = ((EmImage *)thistexbuf->texs)[tex].width;
+        int h = ((EmImage *)thistexbuf->texs)[tex].height;
         dlSelectTextureKick(tex);
         dlTextureRectangle(left, y, right, bottom, 0, 0, w << 4, h << 4,
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
@@ -1005,16 +1005,6 @@ typedef struct {
 } RadarPair;
 
 
-/**
- * One pickup bag spawn record as the radar reads it.
- * @behavior hudRadarGfx reads the prop of each of the first numPickupBags records.
- */
-extern struct {
-    /** Not read by the radar. */
-    int pad;
-    /** Prop of the bag. */
-    RadarProp *prop;
-} bagspawn[];
 float atan2f(float y, float x);
 float sqrtf(float x);
 void dlTextureRectangleFloat(float x0, float y0, float x1, float y1, int texU0, int texV0, int texU1, int texV1, u32 colour);
@@ -1053,8 +1043,8 @@ int hudRadarGfx(void)
     }
     out = (int *)pairs;
     if (lvnumplayers + numactivechars > 0) do {
-        RadarProp *prop = chrinfo[count].prop;
-        if (count == currentplayer->id || !chrinfo[count].active) {
+        HudProp *prop = (HudProp *)chrinfo[count].prop;
+        if (count == currentplayer->id || !chrinfo[count].behavior) {
             spots[count].colour = 0;
         } else {
             float dx = prop->pos[0] - currentplayer->pos[0];
@@ -1070,15 +1060,15 @@ int hudRadarGfx(void)
     } while (count < lvnumplayers + numactivechars);
     if (curgameparms[18] == 1 || curgameparms[18] == 5) {
         for (i = 0; i < numPickupBags; i++) {
-            RadarProp *prop = bagspawn[i].prop;
-            if (prop->flags & 1) {
+            HudProp *prop = bagspawn[i].prop;
+            if (prop->flags10 & 1) {
                 RADAR_SPOT(prop, (tickframenum & 16) ? 0x7f7f7f80 : 0);
                 count++;
             }
         }
     }
-    if (curgameparms[18] == 4 && escort.prop) {
-        RADAR_SPOT(escort.prop, (tickframenum & 16) ? 0x7f7f7f80 : 0);
+    if (curgameparms[18] == 4 && escort[0]) {
+        RADAR_SPOT(escort[0], (tickframenum & 16) ? 0x7f7f7f80 : 0);
         count++;
     }
     rx = window.xwide ? 40.0f : 50.0f;
@@ -1240,10 +1230,9 @@ void dlSetBlend(int);
 int gameModeDisplayRank(void);
 int gunIsLeftGunVisible(int *, int *);
 
-#define HUD_PROP (((HudPlayerFull *)currentplayer)->prop)
-#define HUD_DATA ((int *)HUD_PROP->data)
+#define HUD_PROP (currentplayer->prop)
+#define HUD_DATA ((int *)HUD_PROP->door)
 #define HUD_GUN(offset) ((int *)currentplayer + (offset) / 4)
-#define HUD_HEALTH(prop) (*(float *)((char *)(prop) + 520))
 #define HUD_RGBA(c) (((u32)(c)[0] << 24) | (c)[3] | (((c)[2] << 8) | ((c)[1] << 16)))
 
 /**
@@ -1291,7 +1280,7 @@ void hudGfx(void)
     } else {
         hp->flash = -1;
         hp->lastPain = hp->painTimer;
-        hp->health = HUD_HEALTH(HUD_PROP);
+        hp->health = HUD_PROP->scale;
     }
     if (curgameparms[20] & 0x2000) {
         if (!currentplayer->id) {
@@ -1366,7 +1355,7 @@ void hudGfx(void)
                 colour[3] = 159;
             hudMeterGfx(x, meters, width, height, HUD_RGBA(colour), value, value, 127);
             meters += 1 + height;
-            value = HUD_HEALTH(HUD_PROP);
+            value = HUD_PROP->scale;
             if (value < 0.5f) {
                 colour[0] = 127;
                 colour[1] = (int)(value * 127);
@@ -1392,7 +1381,7 @@ void hudGfx(void)
             hudBaseGfx();
             break;
         case 4:
-            if (escort.prop) {
+            if (escort[0]) {
                 int x, top;
                 register int left = window.x0;
                 register int offset;
@@ -1406,7 +1395,7 @@ void hudGfx(void)
 #else
                 drawTitleBox((int)languages[cur_language][808], x, top, -1, 9, teamdata[0].col);
 #endif
-                hudAmountBarGfx(x, top + 9, 140, 8, HUD_HEALTH(escort.prop));
+                hudAmountBarGfx(x, top + 9, 140, 8, escort[0]->scale);
             }
             break;
         }
@@ -1417,7 +1406,6 @@ void hudGfx(void)
 #undef HUD_PROP
 #undef HUD_DATA
 #undef HUD_GUN
-#undef HUD_HEALTH
 #undef HUD_RGBA
 
 

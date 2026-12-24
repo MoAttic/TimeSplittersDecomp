@@ -73,11 +73,17 @@ typedef struct {
     /** 0 human, 1 zombie, 2 TimeSplitter, 3 robot; selects animation and AI paths. */
     int species;
     /** Offset 12 is a toughness bonus applied to health when deciding to seek health. */
-    unsigned char padc[12];
+    unsigned char padc[8];
+    /** Packed character colour, used for radar blips in team games and behind score boxes. */
+    u32 colour;
     /** Team number; characters of another team are enemies. */
     int team;
-    /** Raw offsets: 248 score, 260 gun to give, 268 gun type of the left hand. */
-    unsigned char pad1c[332 - 28];
+    /** Not accessed by field name. */
+    unsigned char pad1c[248 - 28];
+    /** Score shown in the last stand box; the enemy code reads it at raw offset 248. */
+    int score;
+    /** Raw offsets: 260 gun to give, 268 gun type of the left hand. */
+    unsigned char padfc[332 - 252];
     /** Prop held in the left hand, or null. */
     EnemyProp *left;
     /** Raw offsets: 336 left-hand fire timer in frames, 376 gun type of the right hand. */

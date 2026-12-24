@@ -127,5 +127,5 @@ None.
 ## Related
 
 - Uses: [ob_layout](ob_layout.md), [player_layout](player_layout.md), [prop_layout](prop_layout.md)
-- Used By: [bullet_layout](bullet_layout.md), [cartridge_layout](cartridge_layout.md), [bg](../src/bg/bg.md), [gun](../src/gun/gun.md), [lvsetup](../src/lv/lvsetup.md)
+- Used By: [bullet_layout](bullet_layout.md), [cartridge_layout](cartridge_layout.md), [hud_layout](hud_layout.md), [bg](../src/bg/bg.md), [gun](../src/gun/gun.md), [lvsetup](../src/lv/lvsetup.md)
 - Related Blobs: none

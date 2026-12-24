@@ -52,7 +52,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [gui_layout](include/gui_layout.md): 3 types, 0 functions
 - [gun_layout](include/gun_layout.md): 9 types, 0 functions
 - [hud](include/hud.md): 1 type, 0 functions
-- [hud_layout](include/hud_layout.md): 21 types, 0 functions
+- [hud_layout](include/hud_layout.md): 6 types, 0 functions
 - [image_layout](include/image_layout.md): 2 types, 0 functions
 - [imageproc_layout](include/imageproc_layout.md): 1 type, 0 functions
 - [impure_layout](include/impure_layout.md): 2 types, 0 functions

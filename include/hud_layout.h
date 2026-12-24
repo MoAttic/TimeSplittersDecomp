@@ -3,6 +3,14 @@
 
 #include "types.h"
 
+#include "em_layout.h"
+#include "enemy_layout.h"
+#include "gui_layout.h"
+#include "gun_layout.h"
+#include "lvsetup_layout.h"
+#include "preload_layout.h"
+#include "prop_layout.h"
+
 /**
  * Per-player HUD state: pickup message, health meter memory, flash timers, score popup and banner message.
  * @behavior hudparms holds one 352-byte record for each of 4 players. hudRestart zeroes all of them; hudTick and hudGfx
@@ -10,7 +18,7 @@
  */
 typedef struct {
     /** Short message text, up to 255 characters, drawn while flashTimer runs; written by playerMessage. */
-    u8 hdr[256];
+    u8 message[256];
     /** Health value held from before the current hit, drawn as the highlighted part of the health meter. */
     float health;
     /**
@@ -20,7 +28,7 @@ typedef struct {
     int flash, lastPain;
     /** Frames left of the pain screen flash and highlighted health meter. */
     int painTimer;
-    /** Frames left to show the message in hdr. */
+    /** Frames left to show the message. */
     int flashTimer;
     /** Frame counter of the sliding score popup; 0 when hidden. */
     int scoretime;
@@ -35,14 +43,14 @@ typedef struct {
 } HudParms;
 
 /**
- * View of the player record with the number, position, heading and death state the HUD reads.
+ * View of the player record with the number, position, heading, death state and prop the HUD reads.
  * @behavior Reached through currentplayer while each local player's HUD is ticked and drawn; read only.
  */
 typedef struct {
     /** Player number, index into hudparms. */
     int id;
     /** Not accessed through this type. */
-    int hdr[34];
+    int pad4[34];
     /** World position, the centre of the radar. */
     float pos[3];
     /** Not accessed through this type. */
@@ -53,202 +61,55 @@ typedef struct {
     int pad118[4];
     /** Death state; 4 hides the meters and weapon display and holds painTimer at its maximum. */
     int deathState;
+    /** Not accessed through this type. */
+    int pad12c[21];
+    /** The player's prop; its scale is the health from 0 to 1 and its door word the character record. */
+    Prop *prop;
 } HudPlayer;
 
 /**
- * View of the selected font that exposes its line height.
- * @behavior Reached through curfont, which textSelect changes; the HUD only reads it.
+ * The selected font, of which the HUD reads the line height in h.
+ * @behavior Reached through curfont, which textSelect changes; the HUD only reads it. The height is halved when bit 1
+ * of fontflags is set.
  */
-typedef struct {
-    /** Not accessed through this type. */
-    int hdr[3];
-    /** Line height in pixels; halved when bit 1 of fontflags is set. */
-    int h;
-} HudFont;
+typedef Font HudFont;
+
 
 /**
- * One 40-byte texture buffer slot, of which the HUD reads the dimensions.
- * @behavior Indexed by texture number from the current texture buffer; owned by the display system.
+ * A prop as the HUD reads it: flags, position, health and attached record.
+ * @behavior Used for the player's own prop, whose door word is its character record, the carried bag prop, and the
+ * characters, bags and escort plotted on the radar. The prop system owns them.
  */
-typedef struct {
-    /** Texture width in texels. */
-    u16 w;
-    /** Texture height in texels; the HUD draws at half this height. */
-    u16 h;
-    /** Not accessed; fixes the slot stride. */
-    int pad[9];
-} HudTexInfo;
+typedef Prop HudProp;
+
+
+
+
 
 /**
- * View of a prop that exposes its attached game record.
- * @behavior Used for the player's own prop, whose record is its character record, and for the carried bag prop. The
- * prop system owns both.
+ * One gun definition, of which the HUD reads the ammunition type and clip size.
+ * @behavior guns is indexed by the gun type held in a hand; the clip count is drawn only when clipsize is positive.
  */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad0[88];
-    /** Attached game record. */
-    void *data;
-} HudProp;
+typedef GunInfo HudGun;
+
+
+
+
 
 /**
- * View of a carried bag's record that exposes its team.
- * @behavior Reached from the bag prop's data when drawing the bag icon; read only.
+ * The character record as the radar reads it: colour, AI state and prop.
+ * @behavior chrinfo indexed by character number; hudRadarGfx reads one per player and computer character. A behavior of
+ * 0 means inactive and is not plotted.
  */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad0[4];
-    /** Owning team number, starting at 1; picks the icon tint in team games. */
-    int team;
-} HudBagData;
+typedef EnemyChr RadarChr;
+
 
 /**
- * View of the player's character record that exposes the carried bag.
- * @behavior Cast from the player prop's data when drawing the bag icon; read only.
+ * The current texture buffer, whose texs table of EmImage records the HUD indexes by texture number.
+ * @behavior Reached through thistexbuf while drawing; owned by the display system. The HUD draws each image at half its
+ * height.
  */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad0[121];
-    /** Bag prop being carried, or null. */
-    HudProp *bagprop;
-} HudPlayerData;
-
-/**
- * View of the player record that exposes the player's prop.
- * @behavior The HUD casts currentplayer to this to reach the character record and health. The player does not change
- * while the HUD is drawn.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    int hdr[96];
-    /** The player's prop; its float at offset 520 is the health from 0 to 1. */
-    HudProp *prop;
-} HudPlayerFull;
-
-/**
- * View of a preload entry that exposes the texture number assigned to a queued texture.
- * @behavior hudRestart looks entries up by name with preloadGetTexName; the preload module owns them.
- * @invariant hudPreload MUST have queued every name looked up, since the result is not checked for null.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad0[5];
-    /** Texture number; the loaded word of the preload entry. */
-    int tex;
-} HudTexName;
-
-/**
- * View of one 400-byte gun definition with its ammunition type and clip capacity.
- * @behavior guns is indexed by the gun type held in a hand; the HUD only reads it.
- */
-typedef struct {
-    /**
-     * Four unused words here, then ammo (ammunition type index), capacity (clip size; the clip count is drawn only when
-     * positive) and the unused rest.
-     */
-    int pad[4], ammo, capacity, rest[94];
-} HudGun;
-
-/**
- * One prop entry of an arcade level setup, scanned to choose the bag icon.
- * @behavior Part of the level data returned by lvGetARCADESetup; read only.
- */
-typedef struct {
-    /**
-     * flags holds the creation flags; id the prop number (324 to 337 pick an icon); type the entry kind, where 1 is
-     * inspected; the other words are not accessed.
-     */
-    int flags, id, type, pad[9];
-} HudItem;
-
-/**
- * View of an arcade level setup that exposes its prop list.
- * @behavior Returned by lvGetARCADESetup during hudPreload; the level data owns it.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad[4];
-    /** Array of prop entries. */
-    HudItem *items;
-    /** Number of entries in items. */
-    int count;
-} HudSetup;
-
-/**
- * View of the player's character record with the colour and score shown in the score boxes.
- * @behavior Cast from the player prop's data while score boxes are drawn; read only.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad0[5];
-    /** Packed player colour used as the box background. */
-    u32 col;
-    /** Not accessed through this type. */
-    int pad18[56];
-    /** Last-stand score. */
-    int score;
-} HudLSData;
-
-/**
- * View of a prop's flags and position for radar plotting.
- * @behavior Characters, bags and the escort are plotted from it; the prop system owns the props.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad[4];
-    /** Prop flags; bit 1 marks a bag that is shown. */
-    u32 flags;
-    /** Not accessed through this type. */
-    int pad14[7];
-    /** World position. */
-    float pos[3];
-} RadarProp;
-
-/**
- * View of a 4624-byte character record with the data the radar needs.
- * @behavior chrinfo indexed by character number; hudRadarGfx reads one per player and computer character.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad[5];
-    /** Blip colour used in team games. */
-    u32 colour;
-    /** Not accessed through this type. */
-    u8 pad18[2692];
-    /** The character's AI state word; 0 means inactive and is not plotted. */
-    int active;
-    /** Not accessed through this type. */
-    u8 padAA0[300];
-    /** The character's prop. */
-    RadarProp *prop;
-    /** Not accessed through this type; fixes the record stride. */
-    u8 padBD0[1600];
-} RadarChr;
-
-/**
- * View of the escort table that exposes the first escorted prop.
- * @behavior escort is owned by the enemy module; the HUD reads the first entry for the radar blip and the escort health
- * bar.
- */
-typedef struct {
-    /** Escorted prop, or null. */
-    RadarProp *prop;
-    /** Not accessed through this type. */
-    int pad[4];
-} HudEscort;
-
-extern HudEscort escort;
-
-/**
- * View of the current texture buffer that exposes its slot table.
- * @behavior Reached through thistexbuf while drawing; owned by the display system.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad0;
-    /** Array of texture slots indexed by texture number. */
-    HudTexInfo *texinfos;
-} HudTexBuf;
+typedef TexCache HudTexBuf;
 /**
  * Screen window record the HUD uses to lay itself out for full or split screen.
  * @behavior The window module owns and updates the single global; the HUD only reads it.
@@ -269,26 +130,21 @@ typedef struct {
 } HudWindow;
 #ifdef VERSION_US_1_1
 /**
- * One weapon combination as the HUD reads it; the words are 32-bit in US 1.1 and 16-bit in the other builds.
+ * One weapon combination; the words are 32-bit in US 1.1 and 16-bit in the other builds.
  * @behavior guncombos is a static table indexed by combo number; hudPreload reads it to queue ammunition icons.
  */
 typedef struct {
-    /**
-     * pad is the combo rank, left and right the gun type of each hand and unused is not read; the HUD reads only right.
-     */
-    int pad, left, right, unused;
+    /** rank: Combo rank. left: Gun type of the left hand. right: Gun type of the right hand. name: Combo name. */
+    int rank, left, right, name;
 } HudCombo;
-#endif
-#if !(defined(VERSION_US_1_1))
+#else
 /**
- * One weapon combination as the HUD reads it; the words are 32-bit in US 1.1 and 16-bit in the other builds.
+ * One weapon combination; the words are 32-bit in US 1.1 and 16-bit in the other builds.
  * @behavior guncombos is a static table indexed by combo number; hudPreload reads it to queue ammunition icons.
  */
 typedef struct {
-    /**
-     * pad is the combo rank, left and right the gun type of each hand and unused is not read; the HUD reads only right.
-     */
-    short pad, left, right, unused;
+    /** rank: Combo rank. left: Gun type of the left hand. right: Gun type of the right hand. name: Combo name. */
+    short rank, left, right, name;
 } HudCombo;
 #endif
 /**
@@ -296,8 +152,8 @@ typedef struct {
  * @behavior ammoinfo is a static table indexed by ammunition type; hudPreload queues the icons it names.
  */
 typedef struct {
-    /** Not accessed by the HUD; the gun module keeps the ammunition limit here. */
-    int pad;
+    /** Limit on carried rounds of the type; read by the gun module, not the HUD. */
+    int max;
     /** Texture file name of the icon, or null for no icon. */
     char *icon;
 } HudAmmo;
@@ -314,5 +170,9 @@ typedef struct {
     /** Blip colour; 0 hides the blip. */
     u32 colour;
 } RadarSpot;
+
+/* The enemy module owns both tables: the escorted props and the pickup bag spawns the radar plots. */
+extern HudProp *escort[5];
+extern EnemySpawn bagspawn[];
 
 #endif
