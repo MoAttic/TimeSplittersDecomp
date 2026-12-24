@@ -1024,7 +1024,7 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
     register int id __asm__("$16") = propId;
     Prop *p = 0;
     register float x = xArg;
-    register float y __asm__("$f23") = yArg;
+    float y = yArg;
     register float z __asm__("$f21") = zArg;
     PropDef *def;
     int i;
@@ -1051,7 +1051,6 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
         unsigned base = (unsigned)proptable;
 
         size *= id;
-        __asm__("" : "+r" (size));
         def = (PropDef *)(size + base);
     }
     if (!def->ob) {
@@ -1195,13 +1194,12 @@ allocated:
         propCalcRooms(p);
         if (p->type != 2) p->room = p->rooms[0];
         else p->room = p->id - 512;
-        __asm__("" : : "m" (p->room));
         if (!p->room) {
             p->room = p->rooms[0];
         }
     }
     if (p->type == 8) {
-        register ObInstance *ob __asm__("$4") = p->ob;
+        ObInstance *ob = p->ob;
         PropObModel *model = ob->model;
         int count = model->numparts;
         ObPart *parts = (ObPart *)model - count;
@@ -1215,26 +1213,20 @@ allocated:
             }
             goto other;
 marked:
-            __asm__("" : : : "$2");
             {
-                register int size __asm__("$3") = sizeof(ObPart);
-                register ObPart *part __asm__("$3");
+                int size = sizeof(ObPart);
+                ObPart *part;
 
-                __asm__("" : "+r" (size));
                 part = (ObPart *)(j * size + (unsigned int)parts);
-                __asm__("" : "+r" (part));
                 *(unsigned short *)&part->visibilityMask |= 0x8000;
             }
             continue;
 other:
-            __asm__("" : : : "$2");
             {
-                register int size __asm__("$3") = sizeof(ObPart);
-                register ObPart *part __asm__("$3");
+                int size = sizeof(ObPart);
+                ObPart *part;
 
-                __asm__("" : "+r" (size));
                 part = (ObPart *)(j * size + (unsigned int)parts);
-                __asm__("" : "+r" (part));
                 *(unsigned short *)&part->visibilityMask |= 0x4000;
             }
         }
@@ -1452,10 +1444,10 @@ int propGetNewExtref(void) {
 void propDelete(Prop *p) {
     /* Keep the original register assignment and store order under ee-gcc. */
     register int type __asm__ ("$6");
-    register int headType __asm__ ("$5");
-    register int deleted __asm__ ("$4");
+    int headType;
+    int deleted;
     register unsigned int flags __asm__ ("$3");
-    register unsigned int deleteMask __asm__ ("$2");
+    unsigned int deleteMask;
 
     if (p->ob != 0) {
         obInstDelete(p->ob);
@@ -1582,17 +1574,17 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     float matrix[4][4];
     float pivot[3];
     register AimPlayer *player __asm__("$3");
-    register Prop *target __asm__("$6");
+    Prop *target;
     register float yawMin __asm__("$f22") = yawMinArg;
-    register int team __asm__("$22") = teamArg;
+    int team = teamArg;
     register int owner __asm__("$23") = ownerArg;
-    register int flags __asm__("$21") = flagsArg;
-    register float *origin __asm__("$19") = originArg;
-    register float *position __asm__("$20") = positionArg;
-    register Prop *p __asm__("$18") = propNew(id, position[0], position[1], position[2], yaw);
-    register RTRemote *r __asm__("$17") = (RTRemote *)p->door;
+    int flags = flagsArg;
+    float *origin = originArg;
+    float *position = positionArg;
+    Prop *p = propNew(id, position[0], position[1], position[2], yaw);
+    RTRemote *r = (RTRemote *)p->door;
     PropObModel *model = p->ob->model;
-    register ObPart *part __asm__("$30") = (ObPart *)model - model->numparts;
+    ObPart *part = (ObPart *)model - model->numparts;
 
     p->rollOffset = 0.0f;
     p->mode = 2;
@@ -1710,7 +1702,7 @@ void obInstSetAnim(void *ob, int anim, float speed);
 Prop *doorNew(int id, float x, float y, float z, int index) {
     Prop *p = propNew(id, x, y, z, 0.0f);
     DoorData *data = p->door;
-    register int movement __asm__("$2");
+    int movement;
     float travel;
 
     obInstSetAnim(p->ob, 1, 0.0f);
@@ -1833,7 +1825,7 @@ void propCalcRooms(Prop *p) {
         intersect = 1;
     } else {
         int room;
-        register int one __asm__("$3");
+        int one;
         position[0] = p->pos[0] + p->boundsCenter[0];
         position[1] = p->pos[1] + p->boundsCenter[1];
         position[2] = p->pos[2] + p->boundsCenter[2];
@@ -1844,7 +1836,6 @@ void propCalcRooms(Prop *p) {
         intersect = one;
         __asm__ ("" : "+r" (one) : "r" (intersect));
         p->numRooms = one;
-        __asm__ ("" : "+r" (intersect) : "m" (p->numRooms));
         if (room != 0) {
             intersect = 0;
         }
@@ -1910,10 +1901,10 @@ void statsAdd(int stat, int character, float value);
  */
 void propUpdate(Prop *p) {
     float x = p->pos[0];
-    register float y __asm__("$f4");
+    float y;
     register float z;
-    register float pitch __asm__("$f0");
-    register float yaw __asm__("$f1");
+    float pitch;
+    float yaw;
     register float rollOffset;
     unsigned int flags;
     volatile Prop *cached = p;
@@ -1925,7 +1916,6 @@ void propUpdate(Prop *p) {
         goto updateRooms;
     }
     y = p->pos[1];
-    __asm__("" : "+f"(y));
     if (y != p->previousPos[1]) {
         goto updateRooms;
     }
@@ -1937,7 +1927,6 @@ updateRooms:
 readPosition:
         y = p->pos[1];
         z = p->pos[2];
-        __asm__("" : "+f"(y), "+f"(z));
     }
 
     if (p->type == 8) {
@@ -1945,7 +1934,7 @@ readPosition:
         float dx;
         register float dy __asm__("$f1");
         register float dz __asm__("$f2");
-        register float xSquare __asm__("$f12");
+        float xSquare;
         register float ySquare __asm__("$f3");
         register float zSquare;
         float savedX, savedY, savedZ;
@@ -1983,7 +1972,6 @@ readPosition:
             statsAdd(46, ((PropCharacter *)p->door)->number, distance);
         }
         x = p->pos[0];
-        __asm__("" : "+f"(x) : : "memory");
         y = p->pos[1];
         z = p->pos[2];
     }
@@ -3150,7 +3138,6 @@ float remoteGetStandAngle(Prop *p, const float *position) {
         float rx = r->pitch * RT_PI / 180.0f; \
         float ry = r->yaw * RT_PI / 180.0f; \
         float rz = r->roll * RT_PI / 180.0f; \
-        __asm__ volatile("" : : "f"(rx), "f"(ry), "f"(rz)); \
         matrixRotZXY((float *)m, rx, ry, rz); \
     }
 #define RT_RAND()((float)(unsigned int)newrnd() * 2.3283064e-10f)
@@ -3253,7 +3240,6 @@ void remotePropTick(Prop *p) {
         {
             float a = (r->yaw + p->yaw) * RT_PI / 180.0f;
 
-            __asm__ volatile("" : : "f"(a));
             matrixRotY(m, a);
         }
         matrixVecRotAligned(m, dir);
@@ -3562,7 +3548,7 @@ void remotePropTick(Prop *p) {
         float *q = pivot;
         int j;
         register float zero __asm__("$f23");
-        register float k17 __asm__("$f22");
+        float k17;
 
         for (j = 0; j < updateframesi; j++) {
             r->recoil[0] *= 0.75f;
@@ -4115,7 +4101,7 @@ void propDropBagOnDrop(void *chr, void *pad, Prop *p);
 void droppingPickupPropTick(Prop *p) {
     NewPickupData *data = (NewPickupData *)p->door;
     DropPadProp *padProp;
-    register int state __asm__("$4");
+    int state;
     register int mode __asm__("$3");
 
     if (p->attached != 0 || p->attachUnk2 != 0 || data == 0) {
@@ -5265,7 +5251,6 @@ int propMoveTestRoom(int chrnum, int room, float *box, float *pos, float radius,
         int type;
         register int t __asm__("$8");
 
-        __asm__("" : : "r" (hitId));
         if (p == 0) {
             continue;
         }
@@ -5633,8 +5618,8 @@ Prop *headPropNew(Prop *source, float *velocity);
 void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                 int hitType, const float *hitDir, int extra, int flags) {
     float original = damage;
-    register char *player __asm__("$20");
-    register char *chr __asm__("$21");
+    char *player;
+    char *chr;
     char *attacker;
     int part;
     int hitResult;
@@ -5897,7 +5882,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             PD_F(p, 520) = 0.0f;
         }
         if (player != 0) {
-            register PdHud *hud __asm__("$5") = hudparms;
+            PdHud *hud = hudparms;
 
 #ifdef VERSION_EU
             hud[PD_I(player, 0)].flash += (int)(damage * 500.0f);
@@ -5955,7 +5940,6 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             if (sounds[18] != 0) {
                 short *death = sounds + 18;
 
-                __asm__("" : "+r" (death));
                 __asm__("" : "+r" (n));
                 n++;
                 while (1) {
@@ -6242,18 +6226,18 @@ int dlSetDitherMatrix(int mode);
  */
 void pickupposGfx(void) {
     int first = 0;
-    register int zb __asm__("$22") = dlSetZB(2);
+    int zb = dlSetZB(2);
 #ifdef VERSION_US_1_1
-    register int blend __asm__("$21") = dlSetBlend(3);
+    int blend = dlSetBlend(3);
 #else
-    register int blend __asm__("$21") = dlSetBlend(2);
+    int blend = dlSetBlend(2);
 #endif
 
     dlSetDitherMatrix(2);
     while (first < num_pickuppos) {
         int count = num_pickuppos - first;
         u32 *packet;
-        register int i __asm__("$7");
+        int i;
         int texture;
         void *kick;
 
@@ -6267,7 +6251,7 @@ void pickupposGfx(void) {
         }
         kick = thistexbuf->entries[texture].kick;
         {
-            register DmaTag *tag __asm__("$2");
+            DmaTag *tag;
             gfxtag->id = 48;
             tag = gfxtag;
             tag->next = (u32)(kick);
@@ -6275,7 +6259,7 @@ void pickupposGfx(void) {
             gfxtag = tag + 1;
         }
         {
-            register DmaTag *tag __asm__("$2");
+            DmaTag *tag;
             gfxtag->id = 48;
             tag = gfxtag;
             *packet = 0;
@@ -6304,7 +6288,7 @@ void pickupposGfx(void) {
         {
             register int stride __asm__("$6");
             {
-                register DmaTag *tag __asm__("$2");
+                DmaTag *tag;
                 gfxtag->id = 48;
                 stride = 48;
                 tag = gfxtag;
@@ -6318,15 +6302,15 @@ void pickupposGfx(void) {
             *packet++ = 0;
             *packet++ = 0x68008018 | (count << 18);
             {
-                register DmaTag *tag __asm__("$2");
+                DmaTag *tag;
                 {
                     register int id __asm__("$6") = stride;
                     gfxtag->id = id;
                 }
                 tag = gfxtag;
                 {
-                    register u32 addr __asm__("$4");
-                    register u32 base __asm__("$7") = (u32)pickuppos_xyz;
+                    u32 addr;
+                    u32 base = (u32)pickuppos_xyz;
                     addr = first * stride;
                     addr += base;
                     tag->next = addr;
@@ -6350,18 +6334,18 @@ void pickupposGfx(void) {
             *packet++ = 0;
             *packet++ = 0;
             {
-                register u32 cmd __asm__("$5") = 0x68008098 | (count << 18);
+                u32 cmd = 0x68008098 | (count << 18);
                 *packet++ = cmd;
             }
             {
-                register DmaTag *tag __asm__("$2");
+                DmaTag *tag;
                 {
                     register int id __asm__("$6") = stride;
                     gfxtag->id = id;
                 }
                 tag = gfxtag;
                 {
-                    register u32 addr __asm__("$8");
+                    u32 addr;
                     u32 base = (u32)pickuppos_st;
                     __asm__("mult\t%0,%1,%2" : "=r"(addr) : "r"(first), "r"(stride));
                     addr += base;
@@ -6371,7 +6355,7 @@ void pickupposGfx(void) {
                 gfxtag = tag + 1;
             }
             {
-                register DmaTag *tag __asm__("$2");
+                DmaTag *tag;
                 {
                     register int id __asm__("$6") = stride;
                     gfxtag->id = id;
@@ -6385,25 +6369,25 @@ void pickupposGfx(void) {
             *packet++ = 0;
             *packet++ = 0;
             {
-                register u32 cmd __asm__("$7") = 0x6e008058 | (count << 18);
+                u32 cmd = 0x6e008058 | (count << 18);
                 *packet++ = cmd;
             }
             {
-                register DmaTag *tag __asm__("$2");
+                DmaTag *tag;
                 {
                     register int id __asm__("$6") = stride;
                     gfxtag->id = id;
                 }
                 tag = gfxtag;
                 {
-                    register u32 addr __asm__("$3") = (u32)pickuppos_rgba + first * 16;
+                    u32 addr = (u32)pickuppos_rgba + first * 16;
                     tag->next = addr;
                 }
                 tag->qwc = count;
                 gfxtag = tag + 1;
             }
             {
-                register DmaTag *tag __asm__("$2");
+                DmaTag *tag;
                 {
                     register int id __asm__("$6") = stride;
                     gfxtag->id = id;
@@ -6979,9 +6963,9 @@ void nullOverridePointers(Prop *p) {
 
     if (ob->model->numparts * 2 > 0) {
         register int i __asm__("$5") = 0;
-        register int offset __asm__("$7") = 0;
+        int offset = 0;
         do {
-            register PropObModel *model __asm__("$2") = ob->model;
+            PropObModel *model = ob->model;
             register PropOverride *entry __asm__("$3");
             register int limit __asm__("$4");
             i++;
@@ -7231,46 +7215,38 @@ int soundDelayStartEx(int snd, float *pos, int vol, int delay);
 void baseDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart,
         const float *direction, const float *normal) {
     float health = p->health;
-    register int burstHitPart __asm__("$18") = hitPart;
-    register ObInstance *ob __asm__("$5");
+    int burstHitPart = hitPart;
+    ObInstance *ob;
     register Prop *damaged __asm__("$4");
-    register unsigned short nextFlags __asm__("$2");
-    register int changed __asm__("$4");
+    unsigned short nextFlags;
+    int changed;
     unsigned short flags;
     float center[3];
 
-    __asm__ ("" : "+r" (burstHitPart));
     changed = 0;
     if (health > 1.0f) {
         p->health = 1.0f;
         p->flags10 &= ~0x20;
         health = 1.0f;
     }
-    __asm__ ("" : "+r" (changed));
     if (health > baseDamageFirstThreshold && ((flags = (ob = p->ob)->flags) & 2)) {
         damaged = p;
-        __asm__ ("" : "+r" (damaged));
         nextFlags = (flags & ~2) | 4;
     } else if (health > 0.5f && ((flags = (ob = p->ob)->flags) & 4)) {
         damaged = p;
-        __asm__ ("" : "+r" (damaged));
         nextFlags = (flags & ~4) | 8;
     } else if (health > baseDamageThirdThreshold && ((flags = (ob = p->ob)->flags) & 8)) {
         damaged = p;
-        __asm__ ("" : "+r" (damaged));
         nextFlags = (flags & ~8) | 0x10;
     } else if (health >= 1.0f && ((flags = (ob = p->ob)->flags) & 0x10)) {
         damaged = p;
-        __asm__ ("" : "+r" (damaged));
         nextFlags = (flags & ~0x10) | 0x20;
     } else {
         goto effects;
     }
-    __asm__ ("" : "+r" (ob), "+r" (nextFlags));
     ob->flags = nextFlags;
     decalRemoveDecalsFromProp(damaged);
     changed = 1;
-    __asm__ ("" : "+r" (changed));
 effects:
     if (!changed) {
         return;
@@ -7284,7 +7260,6 @@ effects:
         soundDelayStartEx(25, 0, 10, 0);
         particleNewExplosion(0, 2, center, burstHitPart, direction, normal, source, 0);
         gameMode = curgameparms[18];
-        __asm__ ("" : "+r" (gameMode));
         if (gameMode == 6) {
             particleNewBurst(0, 19, center, 1, p->pos[1]);
         }
@@ -7293,7 +7268,6 @@ effects:
         soundStart((unsigned int)newrnd() % 6 + 98, center);
         particleNewExplosion(0, 5, center, burstHitPart, direction, normal, source, 0);
         gameMode = curgameparms[18];
-        __asm__ ("" : "+r" (gameMode));
         if (gameMode == 6) {
             particleNewBurst(0, 18, center, 1, p->pos[1]);
         }
