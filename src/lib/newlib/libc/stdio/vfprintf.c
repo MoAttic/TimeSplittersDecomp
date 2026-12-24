@@ -7,6 +7,11 @@ struct VfprintfReent;
 #include "../../../../../include/findfp.h"
 #include "../../../../../include/libc_stdio.h"
 
+/**
+ * Scatter list of the pieces waiting to be written by one format call.
+ * @behavior The formatter MUST add pieces through PRINT and hand the whole list to __sfvwrite through __sprint. iov is
+ * the array of struct __siov, count the pieces in use and residual the bytes not yet written.
+ */
 struct uio {
 	void *iov;
 	int count;
@@ -37,6 +42,13 @@ struct uio {
 #define FORMAT_R _vfprintf_r
 #endif
 
+/**
+ * Writes out the pending pieces of a format call and empties the list.
+ * @behavior MUST call __sfvwrite when bytes are pending and MUST reset count and residual to zero in every case.
+ * @param fp destination stream.
+ * @param uio pending output list.
+ * @return 0 on success or when nothing was pending, else the result of __sfvwrite.
+ */
 int __sprint(VfprintfFILE *fp, struct uio *uio)
 {
 	int result;
@@ -51,6 +63,15 @@ int __sprint(VfprintfFILE *fp, struct uio *uio)
 	return result;
 }
 
+/**
+ * Formats to an unbuffered stream through a temporary 1024 byte buffer on the stack.
+ * @behavior MUST copy the data, file, cookie and write members, format into the temporary stream, flush it, and copy
+ * the error bit back to fp.
+ * @param fp unbuffered writable stream.
+ * @param format printf format string.
+ * @param args variable argument area.
+ * @return the character count, or a negative value on a format or flush failure.
+ */
 int __sbprintf(VfprintfFILE *fp, const char *format, char *args)
 {
 	int result;
@@ -73,22 +94,39 @@ int __sbprintf(VfprintfFILE *fp, const char *format, char *args)
 	return result;
 }
 
+/* Attach the C library state to a bare stream and set up stdio before its first use. */
+#define CHECK_INIT(fp) do { \
+	if ((fp)->data == 0) \
+		(fp)->data = ((struct VfprintfReent *)_impure_ptr); \
+	if (!(fp)->data->sdidinit) \
+		__sinit((fp)->data); \
+} while (0)
+
 #if defined(OBJECT_0) && !defined(VERSION_US_1_1)
+/**
+ * Formats integer and string conversions to a stream.
+ * @behavior MUST attach the C library state to fp when it has none and MUST initialise stdio before formatting.
+ * Floating point conversions are not provided.
+ * @param fp destination stream.
+ * @param format printf format string.
+ * @param args variable argument area.
+ * @return the number of characters written, or EOF on error.
+ */
 int vfiprintf(VfprintfFILE *fp, const char *format, char *args)
 #else
+/**
+ * Formats a printf string to a stream.
+ * @behavior MUST attach the C library state to fp when it has none and MUST initialise stdio before formatting.
+ * @param fp destination stream.
+ * @param format printf format string.
+ * @param args variable argument area.
+ * @return the number of characters written, or EOF on error.
+ */
 int vfprintf(VfprintfFILE *fp, const char *format, char *args)
 #endif
 {
-	char *ap = args;
-	register const char *fmt __asm__("$17") = format;
-
-	if (!fp->data) {
-		fp->data = ((struct VfprintfReent *)_impure_ptr);
-		__asm__(".p2align 3");
-	}
-	if (!fp->data->sdidinit)
-		__sinit(fp->data);
-	return FORMAT_R(fp->data, fp, fmt, ap);
+	CHECK_INIT(fp);
+	return FORMAT_R(fp->data, fp, format, args);
 }
 
 /*-
@@ -137,6 +175,11 @@ typedef char *va_list;
 typedef unsigned long u_long;
 typedef unsigned short u_short;
 typedef unsigned int u_int;
+/**
+ * One piece of pending output.
+ * @behavior MUST point at bytes that stay valid until the list is flushed. iov_base is the first byte and iov_len the
+ * byte count.
+ */
 struct __siov {
 	const void *iov_base;
 	size_t iov_len;
@@ -170,6 +213,18 @@ struct __siov {
 
 #if defined(OBJECT_0) && !defined(VERSION_US_1_1)
 #define BUF 40
+/**
+ * Runs the printf conversion loop without floating point support.
+ * @behavior MUST send unbuffered descriptor streams through __sbprintf and MUST collect output in an 8 entry list that
+ * is flushed when full and after each conversion.
+ * @hazard Conversions read args by their own type; a format that disagrees with the arguments reads wrong data, and %n
+ * writes through an argument pointer.
+ * @param data C library state.
+ * @param fp destination stream; set up for writing on first use.
+ * @param fmt0 format string.
+ * @param ap variable argument area, 8 bytes per argument.
+ * @return the number of characters written, or EOF when the stream cannot be written.
+ */
 int _vfiprintf_r(struct VfprintfReent *data, VfprintfFILE *fp, const char *fmt0, va_list ap)
 #else
 #define FLOATING_POINT
@@ -177,10 +232,27 @@ int _vfiprintf_r(struct VfprintfReent *data, VfprintfFILE *fp, const char *fmt0,
 #define MAXFRACT 39
 #define BUF (MAXEXP + MAXFRACT + 1) /* + decimal point */
 #define DEFPREC 6
+/**
+ * The leading member of the locale conventions structure, as the floating point conversions read it.
+ * @behavior _vfprintf_r MUST read only decimal_point, the text printed between the integer and fraction digits.
+ */
 struct lconv {
 	char *decimal_point;
 };
 
+/**
+ * Runs the printf conversion loop, including the floating point conversions.
+ * @behavior MUST send unbuffered descriptor streams through __sbprintf and MUST collect output in an 8 entry list that
+ * is flushed when full and after each conversion.
+ * @bug The test flags & ALT == 0 in the e format is always false; a zero value still prints the same digits.
+ * @hazard Conversions read args by their own type; a format that disagrees with the arguments reads wrong data, and %n
+ * writes through an argument pointer.
+ * @param data C library state, passed to cvt.
+ * @param fp destination stream; set up for writing on first use.
+ * @param fmt0 format string.
+ * @param ap variable argument area, 8 bytes per argument.
+ * @return the number of characters written, or EOF when the stream cannot be written.
+ */
 int _vfprintf_r(struct VfprintfReent *data, VfprintfFILE *fp, const char *fmt0, va_list ap)
 #endif
 {
@@ -206,7 +278,11 @@ int _vfprintf_r(struct VfprintfReent *data, VfprintfFILE *fp, const char *fmt0, 
 #endif
 
 	u_long _uquad;
-	enum { OCT, DEC, HEX } base; /* base for [diouxX] conversion */
+	/**
+	 * Radix of the integer conversion in progress.
+	 * @behavior Conversions MUST set it before jumping to the digit loop: OCT for o, DEC for d, i and u, HEX for x, X and p.
+	 */
+	enum { OCT, DEC, HEX } base;
 	int dprec;		     /* a copy of prec if [diouxX], 0 otherwise */
 	int realsz;		     /* field size expanded by dprec */
 	int size;		     /* size of converted field or string */
@@ -744,11 +820,30 @@ error:
 #if !defined(OBJECT_0) || defined(VERSION_US_1_1)
 #include "../../../../../include/dtoa.h"
 
+/**
+ * Converts a double to the digit string and decimal exponent of an e, f or g conversion.
+ * @behavior MUST use _dtoa_r mode 3 for f and mode 2 otherwise. MUST pad with trailing zeros to the requested digits
+ * except for g and G without the alternate form.
+ * @hazard The result points into the _dtoa_r buffer and padding is written past its digits without a length check.
+ * @param r C library state used by _dtoa_r.
+ * @param value finite number to convert.
+ * @param digits requested precision.
+ * @param flags conversion flags; bit 0 is the alternate form.
+ * @param[out] sign '-' for a set sign bit, else 0.
+ * @param[out] decimal position of the decimal point within the digits.
+ * @param format conversion letter.
+ * @param[out] length number of digits in the result.
+ * @return the first digit.
+ */
 char *cvt(struct VfprintfReent *r, double value, int digits, int flags, char *sign,
 		int *decimal, int format, int *length)
 {
 	int mode, negative;
 	char *start, *end, *limit;
+	/**
+	 * A double beside its raw bits.
+	 * @behavior cvt MUST use it to test the sign bit without a floating point compare: d is the value, bits its encoding.
+	 */
 	union { double d; long long bits; } x;
 
 	if (format == 'f')
@@ -781,11 +876,18 @@ char *cvt(struct VfprintfReent *r, double value, int digits, int flags, char *si
 	return start;
 }
 
+/**
+ * Writes the exponent suffix of an e conversion.
+ * @behavior MUST write the marker, a sign and at least two decimal digits. No terminator is written.
+ * @param start destination with room for the suffix; _vfprintf_r passes 7 bytes.
+ * @param value decimal exponent.
+ * @param marker 'e' or 'E'.
+ * @return the number of bytes written.
+ */
 int exponent(char *start, int value, int marker)
 {
 	char digits[308];
 	char *p = start, *q;
-	char *end;
 
 	*p++ = marker;
 	if (value < 0) {
@@ -800,13 +902,8 @@ int exponent(char *start, int value, int marker)
 			value /= 10;
 		} while (value > 9);
 		*--q = value + '0';
-		if (q < digits + sizeof(digits)) {
-			end = digits + sizeof(digits);
-			__asm__("" : "+r"(end));
-			do {
-				*p++ = *q++;
-			} while (q < end);
-		}
+		for (; q < digits + sizeof(digits); *p++ = *q++)
+			;
 	} else {
 		*p++ = '0';
 		*p++ = value + '0';
