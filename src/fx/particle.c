@@ -29,9 +29,9 @@ __asm__(".include \"asm/data/fx/particle.c.0/sbss.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/bss.s\"");
 
 /**
- * Gets the global particle scale.
- *
- * @return The scale.
+ * Gets the particle density scale for the current number of local players.
+ * @behavior Returns 1 for one player, 0.5 for two, 0.25 for three or four, and 1 for any other count.
+ * @return The scale factor.
  */
 float particleGetScale(void) {
     switch (ilinkGetNumLocalPlayers()) {
@@ -46,16 +46,18 @@ float particleGetScale(void) {
     return 1.0f;
 }
 /**
- * Gets how many particles to use for a base count.
- *
- * @param n Base count.
- * @return The adjusted count.
+ * Scales a particle count or rate for split screen.
+ * @behavior Multiplies by particleGetScale and truncates toward zero, so small counts MAY become 0.
+ * @param n Count for a single player.
+ * @return The scaled count.
  */
 int particleGetNum(int n) {
     return (int)(particleGetScale() * n);
 }
 /**
- * Preloads the textures used by particles.
+ * Queues the particle textures for preloading.
+ * @behavior Passes the 11 names of particletextures to preloadAddTexName. The level preload MUST finish before
+ * particleRestart looks the textures up.
  */
 void particlePreload(void) {
     int i;
@@ -67,7 +69,9 @@ void particlePreload(void) {
 PRTexName *preloadGetTexName(char *name);
 void *memset(void *s, int c, unsigned int n);
 /**
- * Restarts the particle system and clears every list and group.
+ * Frees every slot of the particle pool and looks up the particle textures.
+ * @behavior Zeroes the 100 slots, links them into freepgroups, empties the 16 used lists and stores the texture numbers.
+ * Requires the pool from particleReset. Owner handles of live groups are not cleared, so holders MUST drop them.
  */
 void particleRestart(void)
 {
@@ -109,14 +113,17 @@ void particleRestart(void)
     gunsparktexnum = prtextures[1].tex;
 }
 /**
- * Resets the particle system for a new level.
+ * Allocates the particle pool for a new level.
+ * @behavior Takes 0x93a80 bytes from memory bank 1 and then calls particleRestart. It MUST run before any group is
+ * created.
  */
 void particleReset(void) {
     pgroups = memAlloc(0x93a80, 1);
     particleRestart();
 }
 /**
- * Ends the particle system.
+ * Drops the particle pool at the end of a level.
+ * @behavior Sets pgroups to null unless a restart is in progress. The memory bank reclaims the storage.
  */
 void particleEnd(void) {
     if (!restart) {
@@ -124,9 +131,9 @@ void particleEnd(void) {
     }
 }
 /**
- * Prints one particle list for debugging.
- *
- * @param p List to print.
+ * Walks a particle list without output.
+ * @behavior Reads each next link to the end of the list. Any print statement of the debug build is gone.
+ * @param p Head of the list, or null.
  */
 void particleprintlist(ParticleList *p) {
     while (p != 0) {
@@ -136,7 +143,8 @@ void particleprintlist(ParticleList *p) {
 
 #ifndef VERSION_US_1_1
 /**
- * Prints the sizes of the particle pools for debugging.
+ * Runs an empty loop left from a debug print of the pool sizes.
+ * @behavior Has no effect. Not built for US 1.1.
  */
 void particleprintsizes(void) {
     int i;
@@ -146,9 +154,11 @@ void particleprintsizes(void) {
 #endif
 void enemyRemoveFromExplosionList(void *p);
 /**
- * Frees a particle list and returns its slot to the pool.
- *
- * @param pl List to free.
+ * Returns a slot and its child slots to the free list.
+ * @behavior Stores 0 through the owner handle, unlinks the slot from its used list, pushes it on freepgroups, marks it
+ * free and recurses into the child. A null or already free slot is ignored.
+ * @hazard The owner handle address MUST still be valid when the slot is freed.
+ * @param pl Slot to free, or null.
  */
 void particleFree(ParticleList *pl) {
     PFree *p = (PFree *)pl;
@@ -182,10 +192,10 @@ void particleFree(ParticleList *pl) {
     particleFree((ParticleList *)p->link);
 }
 /**
- * Finds the last list in use at or after an index.
- *
- * @param idx Index to start from.
- * @return The list found.
+ * Finds the oldest slot of one pool type.
+ * @behavior Follows the used list of the type to its tail. New slots are added at the head.
+ * @param idx Pool type, 0 to 15.
+ * @return The tail slot, or null when the list is empty.
  */
 ParticleList *getlastinusedlist(int idx) {
     ParticleList *p = usedpgroups[idx];
@@ -198,7 +208,8 @@ ParticleList *getlastinusedlist(int idx) {
 }
 
 /**
- * Prints particle usage for debugging.
+ * Walks every particle list without output.
+ * @behavior Calls particleprintlist on the free list and the 16 used lists. Has no visible effect.
  */
 void particledebug(void) {
     int i;
@@ -212,10 +223,12 @@ void exit(int status);
 #endif
 
 /**
- * Allocates a particle group of a type.
- *
- * @param type Group type.
- * @return The new group, or null when none is free.
+ * Takes a slot from the pool for one pool type, recycling a live one when needed.
+ * @behavior When the type is at its limit, frees its oldest slot first. When the pool is full, frees the oldest slot
+ * that is not busy, searching the types from 0 upward. Child types of the slot are allocated recursively.
+ * @note In US 1.1 a search past the 16 types calls exit; other versions have no bound.
+ * @param type Pool type, 0 to 15.
+ * @return The slot; never null.
  */
 void *getgroup(int type) {
     PGet *p;
@@ -266,10 +279,10 @@ void *getgroup(int type) {
     return p;
 }
 /**
- * Sets the view mask of a group.
- *
- * @param p Group view mask to write.
- * @param m New view mask.
+ * Sets which local players see a group.
+ * @behavior Writes word 12 of the slot, the view mask. A null handle is ignored; a mask of 0 shows the group to all.
+ * @param p Group handle, or null.
+ * @param m Bit mask of local player indices.
  */
 void particleSetViewmask(int *p, int m) {
     if (p != 0) {
@@ -278,10 +291,10 @@ void particleSetViewmask(int *p, int m) {
 }
 
 /**
- * Changes the emit rate of a group.
- *
- * @param p List to change.
- * @param rate New rate.
+ * Changes the emit rate of a stream or trail group.
+ * @behavior Truncates the rate and scales it with particleGetNum. A null handle is ignored.
+ * @param p Group handle, or null.
+ * @param rate Particles per second for a single player.
  */
 void particleUpdateRate(ParticleList *p, float rate) {
     if (p != 0) {
@@ -290,10 +303,11 @@ void particleUpdateRate(ParticleList *p, float rate) {
     }
 }
 /**
- * Moves a group to a new position.
- *
- * @param p List to move.
- * @param pos New position.
+ * Moves the origin of a group.
+ * @behavior Copies three floats into the slot origin. Particles already emitted keep their positions. A null handle is
+ * ignored.
+ * @param p Group handle, or null.
+ * @param pos New origin in world units.
  */
 void particleUpdatePos(ParticleList *p, float *pos) {
     if (p != 0) {
@@ -303,10 +317,10 @@ void particleUpdatePos(ParticleList *p, float *pos) {
     }
 }
 /**
- * Updates the ground height stored for a group.
- *
- * @param p Group position data.
- * @param h New ground height.
+ * Sets the floor height stored in a group.
+ * @behavior Writes float 10 of the slot, the ground height or floor word. A null handle is ignored.
+ * @param p Group handle, or null.
+ * @param h Height in world units.
  */
 void particleUpdateGroundHeight(float *p, float h) {
     if (p != 0) {
@@ -348,10 +362,11 @@ typedef union {
 } ParticlePayloadWord;
 
 /**
- * Creates a spark group.
- *
- * @param owner Owner of the effect.
- * @param pos Spawn position.
+ * Creates a burst of impact spark streaks.
+ * @behavior Takes a type 0 slot with a 0.4 s lifetime, gives each spark a random velocity around dir and records the
+ * rooms the burst can reach. The count is 46 before split-screen scaling, 50 in US 1.1.
+ * @param owner Handle address to clear on free, or 0.
+ * @param pos Spawn point in world units.
  * @param dir Spray direction.
  * @return The new group.
  */
@@ -391,10 +406,11 @@ PGroup *particleNewSparks(int owner, float *pos, float *dir)
 }
 
 /**
- * Creates a gun spark group.
- *
- * @param owner Owner of the effect.
- * @param pos Spawn position.
+ * Creates a burst of muzzle spark streaks.
+ * @behavior Takes a type 15 slot with a 0.3 s lifetime and 10 sparks before split-screen scaling, gives each a random
+ * velocity around dir and records the rooms the burst can reach. The start delay word is not written.
+ * @param owner Handle address to clear on free, or 0.
+ * @param pos Spawn point in world units.
  * @param dir Spray direction.
  * @return The new group.
  */
@@ -429,11 +445,12 @@ PGroup *particleNewGunSparks(int owner, float *pos, float *dir)
 }
 
 /**
- * Creates a sprite spark group.
- *
- * @param owner Owner of the effect.
- * @param type Spark type.
- * @param pos Spawn position.
+ * Creates a burst of sprite sparks in a pulse colour.
+ * @behavior Takes a type 1 slot with a 0.4 s lifetime and 30 sparks before split-screen scaling, gives each a random
+ * velocity around dir and records the rooms the burst can reach.
+ * @param owner Handle address to clear on free, or 0.
+ * @param type Index into pulsedefs that picks the colour.
+ * @param pos Spawn point in world units.
  * @param dir Spray direction.
  * @return The new group.
  */
@@ -489,16 +506,17 @@ __asm__(".macro saveFrame\n"
         ".endm\n.endm\nsaveFrame\n");
 
 /**
- * Creates an explosion group.
- *
- * @param owner Owner of the effect.
- * @param kind Explosion kind.
- * @param pos Centre of the blast.
- * @param source Source of the blast.
- * @param a First extra vector.
- * @param b Second extra vector.
- * @param arg Extra argument.
- * @param target Optional target slot.
+ * Creates an explosion of expanding sprites and registers it with the enemies.
+ * @behavior Takes a type 12 slot with a 2.1 s lifetime. The first third of the sprites sit closer to the centre and
+ * start within 0.5 s; the rest start within 1 s. The blast data is stored for particleExplosionTick.
+ * @param owner Handle address to clear on free, or 0.
+ * @param kind Index into explosiondefs for colour and size.
+ * @param pos Centre of the blast in world units.
+ * @param source Value passed to explosionDamage to choose the blast radius.
+ * @param a First vector passed on to explosionDamage.
+ * @param b Second vector passed on to explosionDamage.
+ * @param arg Source prop passed on to explosionDamage.
+ * @param target Kept only when its word at index 4 has bit 0x10; MAY be null.
  * @return The new group.
  */
 ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source,
@@ -580,10 +598,11 @@ ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source
 __asm__(".purgem saveFrame");
 
 /**
- * Creates a smoke group.
- *
- * @param owner Owner of the effect.
- * @param pos Spawn position.
+ * Creates a cloud of smoke puffs.
+ * @behavior Takes a type 2 slot with a 2 s lifetime and 5 puffs before split-screen scaling, gives each a random start
+ * angle and records the rooms the cloud can reach.
+ * @param owner Handle address to clear on free, or 0.
+ * @param pos Spawn point in world units.
  * @return The new group.
  */
 PGroup *particleNewSmoke(int owner, float *pos) {
@@ -609,13 +628,14 @@ PGroup *particleNewSmoke(int owner, float *pos) {
 }
 
 /**
- * Creates a pulse group.
- *
- * @param owner Owner of the effect.
- * @param type Pulse type, the index into pulsedefs.
- * @param pos Spawn position.
- * @param dir Pulse direction.
- * @param mask View mask.
+ * Creates a moving energy pulse drawn as 20 sprites.
+ * @behavior Takes a type 14 slot with a 5 s lifetime and gives each sprite a random angle. particleTick moves it by dir
+ * each frame.
+ * @param owner Handle address to clear on free, or 0.
+ * @param type Index into pulsedefs for colour and texture.
+ * @param pos Start point in world units.
+ * @param dir Movement per frame.
+ * @param mask Bit mask of local player indices that may see the pulse.
  * @return The new group.
  */
 PGroup *particleNewPulse(int owner, int type, float *pos, float *dir, int mask) {
@@ -645,26 +665,27 @@ PGroup *particleNewPulse(int owner, int type, float *pos, float *dir, int mask) 
 }
 
 /**
- * Creates a ray group.
- *
- * @param a Owner of the effect.
- * @param pos Start position.
- * @param vec Ray vector.
- * @param d Extra argument.
+ * Creates a beam group.
+ * @behavior Takes a type 13 slot with a 5 s lifetime and stores the start point and beam vector. The sprite count is
+ * set to 0.
+ * @param owner Handle address to clear on free, or 0.
+ * @param pos Start point in world units.
+ * @param vec Beam direction and length.
+ * @param mask Bit mask of local player indices that may see the beam.
  * @return The new group.
  */
-PGroup *particleNewRay(int a, float *pos, float *vec, int d)
+PGroup *particleNewRay(int owner, float *pos, float *vec, int mask)
 {
     PGroup *g = getgroup(13);
     g->time = 0.0f;
     g->lifetime = 5.0f;
     g->fade = 0.0f;
-    g->owner = a;
+    g->owner = owner;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
     g->groupType = -1;
-    g->mask = d;
+    g->mask = mask;
     g->vec[0] = vec[0];
     g->vec[1] = vec[1];
     g->vec[2] = vec[2];
@@ -675,26 +696,26 @@ PGroup *particleNewRay(int a, float *pos, float *vec, int d)
 }
 
 /**
- * Creates a tracer group.
- *
- * @param a Owner of the effect.
- * @param pos Start position.
- * @param vec Tracer vector.
- * @param d Extra argument.
+ * Creates a bullet tracer streak.
+ * @behavior Takes a type 3 slot with a 0.4 s lifetime. particleTick moves it by vec each frame.
+ * @param owner Handle address to clear on free, or 0.
+ * @param pos Start point in world units.
+ * @param vec Movement per frame, also the streak direction.
+ * @param mask Bit mask of local player indices that may see the tracer.
  * @return The new group.
  */
-PGroup *particleNewTracer(int a, float *pos, float *vec, int d)
+PGroup *particleNewTracer(int owner, float *pos, float *vec, int mask)
 {
     PGroup *g = getgroup(3);
     g->time = 0.0f;
     g->lifetime = 0.4f;
     g->fade = 0.0f;
-    g->owner = a;
+    g->owner = owner;
     g->pos[0] = pos[0];
     g->pos[1] = pos[1];
     g->pos[2] = pos[2];
     g->groupType = -1;
-    g->mask = d;
+    g->mask = mask;
     g->vec[0] = vec[0];
     g->vec[1] = vec[1];
     g->vec[2] = vec[2];
@@ -706,24 +727,25 @@ PGroup *particleNewTracer(int a, float *pos, float *vec, int d)
 __asm__(".include \"asm/data/fx/particle.c.0/lit4.0038_0050.s\"");
 
 /**
- * Creates a trail group that follows a moving point.
- *
- * @param a Owner of the effect.
- * @param index Trail type index.
- * @param pos Start position.
- * @param in_rate Emit rate.
+ * Creates a trail group that emits particles behind a moving point.
+ * @behavior Takes a type 6 slot with no particles. particleTrailTick emits them at the origin, which the owner moves
+ * with particleUpdatePos.
+ * @param owner Handle address to clear on free, or 0.
+ * @param index Index into particleinfos.
+ * @param pos Start origin in world units.
+ * @param rate Particles per second for a single player.
  * @return The new group.
  */
-PGroup *particleNewTrail(int a, int index, float *pos, int in_rate)
+PGroup *particleNewTrail(int owner, int index, float *pos, int rate)
 {
     PGroup *g = getgroup(6);
     g->time = 0.0f;
-    g->owner = a;
+    g->owner = owner;
     g->flags = 0;
     g->groupType = index;
     g->fade = particleinfos[index].fade;
     g->lifetime = particleinfos[index].lifetime + particleinfos[index].duration;
-    g->rate = particleGetNum(in_rate);
+    g->rate = particleGetNum(rate);
     g->count = 0;
     g->origin[0] = pos[0];
     g->origin[1] = pos[1];
@@ -731,11 +753,11 @@ PGroup *particleNewTrail(int a, int index, float *pos, int in_rate)
     return g;
 }
 /**
- * Creates a manual group whose particles the owner places each frame.
- *
- * @param owner Owner of the effect.
- * @param index Group type index.
- * @param pos Start position.
+ * Creates a group whose particles the owner places each frame.
+ * @behavior Takes a type 11 slot with the lifetime, delay and split-screen scaled count of the particle info.
+ * @param owner Handle address to clear on free, or null.
+ * @param index Index into particleinfos.
+ * @param pos Group origin in world units.
  * @return The new group.
  */
 PGroup *particleNewManual(void *owner, int index, float *pos)
@@ -771,13 +793,15 @@ PGroup *particleNewManual(void *owner, int index, float *pos)
 
 PARTICLE_SLOTS(SLOT(32, 36) SLOT(36, 32));
 /**
- * Creates a burst group.
- *
- * @param in_owner Owner of the effect.
- * @param in_type Burst type.
- * @param pos Spawn position.
- * @param in_flag Behaviour flags.
- * @param floor Floor height for bounces.
+ * Creates a burst of textured particles flying from one point.
+ * @behavior Takes a type 4 slot and gives each particle the info velocity plus a random variation. The count and
+ * lifetime come from particleinfos.
+ * @invariant The scaled count of the info entry MUST NOT exceed 100; it is not checked.
+ * @param in_owner Handle address to clear on free, or 0.
+ * @param in_type Index into particleinfos.
+ * @param pos Spawn point in world units.
+ * @param in_flag Non-zero makes particleBurstTick integrate the particles and bounce them off the floor.
+ * @param floor Floor height in world units.
  * @return The new group.
  */
 BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag, float floor)
@@ -832,22 +856,22 @@ BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag,
 }
 END_PARTICLE_SLOTS;
 /**
- * Creates a stream group such as a fountain.
- *
- * @param a Owner of the effect.
- * @param index Stream type index.
- * @param pos Spawn position.
- * @param flag Non-zero sets the group flag bit 0x1.
- * @param height Stream height.
- * @param rate Emit rate.
+ * Creates a continuous emitter such as a fountain.
+ * @behavior Takes a type 5 slot with no particles. particleStreamTick fills its ring of 100 particles over time.
+ * @param owner Handle address to clear on free, or 0.
+ * @param index Index into particleinfos.
+ * @param pos Emitter origin in world units.
+ * @param flag Non-zero sets group flag bit 0x1.
+ * @param height Floor height stored in the group.
+ * @param rate Particles per second for a single player.
  * @return The new group.
  */
-PGroup *particleNewStream(int a, int index, float *pos, int flag, float height, int rate)
+PGroup *particleNewStream(int owner, int index, float *pos, int flag, float height, int rate)
 {
     PGroup *g = getgroup(5);
     g->flags = flag != 0;
     g->groupType = index;
-    g->owner = a;
+    g->owner = owner;
     g->time = 0.0f;
     g->lifetime = particleinfos[index].lifetime;
     g->rate = particleGetNum(rate);
@@ -915,22 +939,24 @@ __asm__(".macro glassLast\n.macro sw reg,addr\n.purgem sw\n"
         "glassLast\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\nglassFirst");
 #undef GLASS_LAST
 /**
- * Creates a glass shard group.
- *
- * @param owner Owner of the effect.
- * @param flags Behaviour flags.
- * @param texture Texture index.
- * @param mode Shatter mode.
- * @param a First pane corner.
- * @param b Second pane corner.
- * @param c Third pane corner.
- * @param d Fourth pane corner.
- * @param hit Hit point.
- * @param vec Hit direction.
- * @param colour Tint colour.
- * @param normal Pane normal.
- * @param speed Shard speed.
- * @return The new group.
+ * Breaks a pane into 80 spinning glass shards.
+ * @behavior Takes a type 7 slot and its three child slots, cuts the pane into 16 wedges of 5 quads around the hit
+ * point, and fills the shard quads, texture coordinates, motion data and colours. Records the rooms the shards can
+ * reach.
+ * @param owner Handle address to clear on free, or 0.
+ * @param flags Bit 0x100 reflects the impact direction off the pane, halves the speed and draws the shards grey.
+ * @param texture Texture index of the pane in the current texture buffer.
+ * @param mode Material value; 1 selects the second microcode table.
+ * @param a First corner of the pane.
+ * @param b Second corner of the pane.
+ * @param c Third corner of the pane.
+ * @param d Fourth corner of the pane.
+ * @param hit Impact point in pane coordinates from 0 to 1.
+ * @param vec Impact direction, which MUST NOT be zero.
+ * @param colour Tint of the shards, unused with flag 0x100.
+ * @param normal Unit normal of the pane, read only with flag 0x100.
+ * @param speed Shard speed in world units per second.
+ * @return The head slot of the group.
  */
 GlassGroup *particleNewGlass(int owner, int flags, int texture, int mode,
                              float *a, float *b, float *c, float *d,
@@ -1136,8 +1162,9 @@ __asm__(".purgem glassFirst\n.purgem glassLast");
 #define PARTICLE_JITTER() (newrnd() * 2.3283064e-10f - 0.5f)
 PARTICLE_SLOTS(SLOT(4, 8) SLOT(8, 12) SLOT(12, 4));
 /**
- * Ticks a trail group and spawns or ages its particles.
- *
+ * Emits new trail particles for one frame.
+ * @behavior Frees the group when its rate is 0 and no particle is left alive. Otherwise appends one particle, or as
+ * many as the rate calls for since the last emission, until the group holds 100.
  * @param g Trail group.
  */
 void particleTrailTick(TrailGroup *g)
@@ -1168,8 +1195,8 @@ void particleTrailTick(TrailGroup *g)
 }
 END_PARTICLE_SLOTS;
 /**
- * Ticks a manual group by ageing its particles.
- *
+ * Does nothing for a manual group.
+ * @behavior The owner of a manual group moves its particles itself.
  * @param group Manual group.
  */
 void particleManualTick(void *group) {
@@ -1182,8 +1209,9 @@ void particleManualTick(void *group) {
 #endif
 
 /**
- * Ticks a burst group by moving and ageing its particles.
- *
+ * Integrates a burst group that has floor physics.
+ * @behavior With flag bit 0x1, moves each particle, applies gravity and bounces it off the floor with friction. Other
+ * bursts are not stepped; their positions are computed when drawn.
  * @param g Burst group.
  */
 void particleBurstTick(BurstGroup *g) {
@@ -1216,8 +1244,9 @@ void particleBurstTick(BurstGroup *g) {
 
 PARTICLE_SLOTS(SLOT(0, 8) SLOT(4, 0) SLOT(8, 4));
 /**
- * Ticks a stream group and spawns new particles at its rate.
- *
+ * Emits and moves the particles of a stream group.
+ * @behavior Frees the group when its rate is 0 and the newest particle has expired. Otherwise writes new particles into
+ * the ring of 100 as the rate calls for, then applies gravity and velocity to every particle in use.
  * @param g Stream group.
  */
 void particleStreamTick(StreamGroup *g)
@@ -1272,9 +1301,10 @@ PARTICLE_SLOTS(SLOT(4, 12) SLOT(8, 16) SLOT(12, 20) SLOT(16, 4) SLOT(20, 8));
 #define GLASS_DRAG 0.97f
 #endif
 /**
- * Ticks a glass group by moving shards under gravity.
- *
- * @param g Glass group.
+ * Moves, spins and fades the glass shards.
+ * @behavior For each shard whose age is not negative, rebuilds its world matrix, applies gravity and drag and sets the
+ * alpha of its colours.
+ * @param g Head slot of a glass group, with its three child slots.
  */
 void particleGlassTick(GlassGroup *g)
 {
@@ -1345,7 +1375,9 @@ int bgIsAnyRoomsVisibleByPlayer(int *rooms, int player);
 #endif
 
 /**
- * Ticks every particle group each frame and frees groups that finished.
+ * Ages every particle group and runs its per-type update.
+ * @behavior Ends start delays, frees expired groups of types that do not respawn, refreshes the room visibility flags
+ * and calls the tick of each type. It MUST run once per game frame.
  */
 void particleTick(void)
 {
@@ -1416,7 +1448,24 @@ void particleTick(void)
 }
 #undef MOVE_PARTICLE
 #undef PARTICLE_FPS
-extern struct { int x0, x1, xc, w, hw, y0, y1, yc, h, hh; } window;
+/**
+ * Screen rectangle of the current view, as the particle renderers read it.
+ * @behavior Projected x and y in -1 to 1 are mapped with the centre and half size fields.
+ */
+extern struct {
+    /** Left and right edge. */
+    int x0, x1;
+    /** Horizontal centre. */
+    int xc;
+    /** Width and half width. */
+    int w, hw;
+    /** Top and bottom edge. */
+    int y0, y1;
+    /** Vertical centre. */
+    int yc;
+    /** Height and half height. */
+    int h, hh;
+} window;
 void dlSelectTextureKick(int texture);
 int dlSetDitherMatrix(int mode);
 void matrixVec3Mul4Aligned(float *m, float *in, float *out);
@@ -1507,12 +1556,13 @@ __asm__(".macro spriteBranch\n.macro bne lhs,rhs,target\n.purgem bne\n"
         ".else\nbne \\lhs,\\rhs,\\target\nspriteBranch\n.endif\n.endm\n.endm\nspriteBranch");
 /**
  * Draws a spark group as streaks.
- *
+ * @behavior Computes both ends of each streak from the group age with gravity, clips them and queues the visible quads
+ * in batches of 23. Alpha fades over 0.4 s.
  * @param group Spark group.
- * @param colour Packed colour.
- * @param offset Streak offset.
- * @param width Streak width.
- * @param m View matrix.
+ * @param colour Packed 0xBBGGRR colour.
+ * @param offset Time in seconds from the head of a streak to its tail.
+ * @param width Streak width as a fraction of its screen length.
+ * @param m World to clip matrix.
  */
 void particleSparkGroupGfx(void *group, int colour, float offset, float width, float *m)
 {
@@ -1751,12 +1801,12 @@ __asm__("particleHeader sparkWords");
 __asm__(".macro bne lhs,rhs,target\n.purgem bne\nbnel \\lhs,\\rhs,\\target\n.endm\n");
 /**
  * Draws a gun spark group as streaks.
- *
+ * @behavior Works as particleSparkGroupGfx with weaker gravity and a 0.3 s fade, and sends one packet per streak.
  * @param group Spark group.
- * @param colour Packed colour.
- * @param offset Streak offset.
- * @param width Streak width.
- * @param m View matrix.
+ * @param colour Packed 0xBBGGRR colour.
+ * @param offset Time in seconds from the head of a streak to its tail.
+ * @param width Streak width as a fraction of its screen length.
+ * @param m World to clip matrix.
  */
 void particleGunSparkGroupGfx(void *group, int colour, float offset, float width, float *m)
 {
@@ -1946,10 +1996,10 @@ __asm__(".macro mul.s tmp,time,gravity\n.purgem mul.s\nmul.s \\tmp,\\time,\\grav
 __asm__("spriteBranch");
 /**
  * Draws a sprite spark group as textured quads.
- *
- * @param group Spark group.
- * @param colour Packed colour.
- * @param matrix View matrix.
+ * @behavior Computes each spark from the group age with gravity and queues the visible sprites in batches of 23.
+ * @param group Sprite spark group.
+ * @param colour Packed 0xBBGGRR colour.
+ * @param matrix World to clip matrix.
  */
 void particleSpriteSparkGroupGfx(void *group, int colour, float *matrix)
 {
@@ -2019,9 +2069,9 @@ __asm__(".purgem spriteBase");
 #endif
 
 /**
- * Ticks one explosion and advances its age.
- *
- * @param p Explosion to tick.
+ * Applies the blast damage of an explosion for one frame.
+ * @behavior Passes the stored blast data and the explosion age to explosionDamage.
+ * @param p Explosion slot.
  */
 void particleExplosionTick(ParticleExp *p) {
     explosionDamage(p->param4, p->pos, p->param6, p->vec936, p->vec948, p->param9, p->radius);
@@ -2040,11 +2090,11 @@ __asm__("particleStart $18");
 __asm__("particleStart $16");
 #endif
 /**
- * Draws an explosion group.
- *
+ * Draws the sprites of an explosion.
+ * @behavior Shows each sprite for 0.5 s after its start delay, growing with age and fading in the second half.
  * @param group Explosion group.
- * @param colour Packed colour.
- * @param mat View matrix.
+ * @param colour Packed 0xBBGGRR colour.
+ * @param mat World to clip matrix.
  */
 void particleExplosionGfx(void *group, int colour, float *mat)
 {
@@ -2225,11 +2275,11 @@ __asm__(".macro smokePacket\n.macro sll dst,in,bits\n.purgem sll\nsll \\dst,\\in
         "sw $4,\\secondXYB\n"
         END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 ".endm\n.endm\nsmokePacket");
 /**
- * Draws a smoke group as soft quads.
- *
+ * Draws the puffs of a smoke group.
+ * @behavior Starts the puffs 0.1 s apart. Each rises, turns and grows for 1.5 s while fading in and out.
  * @param group Smoke group.
- * @param colour Packed colour.
- * @param matrix View matrix.
+ * @param colour Packed 0xBBGGRR colour.
+ * @param matrix World to clip matrix.
  */
 void particleSmokeGfx(void *group, int colour, float *matrix)
 {
@@ -2357,11 +2407,11 @@ __asm__(".macro tracerDepth\n.macro s.s depth,slot\n.purgem s.s\n"
         "\\divide \\width,\\scale,\\z\nbc1t \\valid\ns.s \\depth,\\slot\n"
         ".endm\n.endm\n.endm\n.endm\n.endm\ntracerDepth");
 /**
- * Draws a tracer group as streaks.
- *
+ * Draws a tracer as a tapered streak.
+ * @behavior Projects the start point and a point 1.1 times vec ahead, and sends one packet when both are in view.
  * @param group Tracer group.
- * @param colour Packed colour.
- * @param m View matrix.
+ * @param colour Packed 0xBBGGRR colour.
+ * @param m World to clip matrix.
  */
 void particleTracerGfx(void *group, int colour, float *m)
 {
@@ -2468,7 +2518,16 @@ __asm__(".purgem tracerDepth");
 
 #undef TRACER_VERTEX
 __asm__(".purgem particleWords\n.purgem tracerCount");
-extern struct { int colour, texture; } pulsedefs[];
+/**
+ * Colour and texture of each pulse and sprite spark type.
+ * @behavior Indexed by the type word of a pulse or sprite spark group.
+ */
+extern struct {
+    /** Packed 0xBBGGRR colour. */
+    int colour;
+    /** Index into particletextures. */
+    int texture;
+} pulsedefs[];
 __asm__("particleHeader");
 
 /* In the pulse packet the EE issues the descriptor before scaling
@@ -2503,10 +2562,11 @@ __asm__(".macro pulseIndex\n"
         "pulseIndex\n");
 
 /**
- * Draws a pulse group.
- *
+ * Draws a pulse as a line of rotated sprites.
+ * @behavior Places the sprites along dir from the pulse position, using the colour and texture size of its pulsedefs
+ * entry.
  * @param group Pulse group.
- * @param m View matrix.
+ * @param m World to clip matrix.
  */
 void particlePulseGfx(void *group, float *m)
 {
@@ -2602,11 +2662,11 @@ __asm__(".macro rayStart divide\n"
         "daddu \\dst,\\src,\\zero\n"
         ".endm\n.endm\n.endm\n.endm\nrayStart div.s\n");
 /**
- * Draws a ray group as a beam.
- *
+ * Draws a beam as a line of randomly rotated sprites.
+ * @behavior Places count sprites along vec from the start point, one fortieth of vec apart.
  * @param group Ray group.
- * @param input Packed colour input.
- * @param matrix View matrix.
+ * @param input Packed 0xBBGGRR colour.
+ * @param matrix World to clip matrix.
  */
 void particleRayGfx(void *group, int input, float *matrix)
 {
@@ -2867,10 +2927,11 @@ __asm__(START(trailPacket, addu, $13)
         "endTag\n"
         END4 END4 END4 END4 END4);
 /**
- * Draws a trail group as a ribbon.
- *
+ * Draws the particles of a trail group as rotated sprites.
+ * @behavior Selects the info texture, staggers the particle ages by the info fadeIn time and draws the live, visible
+ * ones with size growth and fade.
  * @param group Trail group.
- * @param m View matrix.
+ * @param m World to clip matrix.
  */
 void particleTrailGfx(void *group, float *m)
 {
@@ -3001,10 +3062,10 @@ __asm__(".macro streamLoad divide\n"
         PARTICLE_FADE_LOAD);
 
 /**
- * Draws a burst group.
- *
+ * Draws the particles of a burst group.
+ * @behavior With flag bit 0x1 draws the stored positions; otherwise computes them from the group age.
  * @param g Burst group.
- * @param m View matrix.
+ * @param m World to clip matrix.
  */
 void particleBurstGfx(BurstGroup *g, float *m)
 {
@@ -3088,10 +3149,10 @@ __asm__(PARTICLE_FADE_LOAD
         "li \\reg,\\value\nstreamStride \\finish\n.endm\n.endm\n"
         "streamStride");
 /**
- * Draws a stream group.
- *
+ * Draws the particles of a stream group.
+ * @behavior Offsets each stored position by the info velocity and the particle age and draws the live, visible ones.
  * @param g Stream group.
- * @param m View matrix.
+ * @param m World to clip matrix.
  */
 void particleStreamGfx(StreamGroup *g, float *m)
 {
@@ -3291,10 +3352,10 @@ __asm__(START(manualLast, li, $3)
         END4 END4 END4 END4 END4 END END END);
 
 /**
- * Draws a manual group.
- *
+ * Draws the particles of a manual group.
+ * @behavior Projects through the group matrix, fades by the group age and queues the visible sprites in batches of 23.
  * @param group Manual group.
- * @param matrix View matrix.
+ * @param matrix World to clip matrix.
  */
 void particleManualGfx(void *group, float *matrix)
 {
@@ -3431,12 +3492,13 @@ __asm__(".purgem manualUV\n.purgem manualLife\n.purgem manualColour\n.purgem man
 #undef PARTICLE_XYZ
 #undef PARTICLE_VERTEX
 /**
- * Emits one textured particle quad.
- *
+ * Queues one textured particle quad.
+ * @behavior Builds a packet in frame memory and appends its tag to gfxtag. The caller MUST have selected the texture
+ * and MUST pass corners that are already in screen coordinates.
  * @param w Texture width.
  * @param h Texture height.
- * @param colour Packed colour.
- * @param a First corner.
+ * @param colour Packed 0xAABBGGRR colour.
+ * @param a First corner, screen x, y and depth.
  * @param b Second corner.
  * @param c Third corner.
  * @param d Fourth corner.
@@ -3500,14 +3562,23 @@ void particleRender(int w, int h, unsigned int colour, float *a, float *b, float
     *p++ = 0;
 }
 
-extern struct { int pad; GlassTexSlot *tex; } *thistexbuf;
+/**
+ * Texture buffer of the current level, as the glass renderer reads it.
+ * @behavior particleGlassGfx takes the upload block of the pane texture from it.
+ */
+extern struct {
+    /** First word of the buffer; not read here. */
+    int pad;
+    /** One slot per level texture. */
+    GlassTexSlot *tex;
+} *thistexbuf;
 void sceVu0MulMatrix(float *, float *, float *);
 
 /**
- * Keeps a block of memory referenced so the compiler does not drop or reorder it.
- *
+ * Appends a DMA tag that sends a block of memory by reference.
+ * @behavior Writes an id 48 tag to gfxtag and advances it. The block MUST stay unchanged until the frame has been sent.
  * @param addr Address of the block.
- * @param count Number of items.
+ * @param count Length of the block in quadwords.
  */
 static __inline__ void glassRef(void *addr, int count)
 {
@@ -3529,10 +3600,11 @@ PARTICLE_SLOTS(SLOT(56, 60) SLOT(60, 64) SLOT(64, 76) SLOT(68, 80)
                SLOT(120, 128) SLOT(124, 68) SLOT(128, 132) SLOT(132, 136)
                SLOT(136, 72));
 /**
- * Draws a glass shard group.
- *
- * @param group Glass group.
- * @param m View matrix.
+ * Draws the shards of a glass group.
+ * @behavior For each shard, combines its world matrix with the player projection and queues the matrix, texture and
+ * vertex data for the microcode.
+ * @param group Head slot of a glass group.
+ * @param m Not used.
  */
 void particleGlassGfx(void *group, float *m)
 {
@@ -3592,11 +3664,12 @@ END_PARTICLE_SLOTS;
 #undef END_PARTICLE_SLOTS
 #ifndef VERSION_US_1_1
 /**
- * Tests whether a group is visible to the current view.
- *
- * @param g List to test.
- * @param viewmask Current view mask.
- * @return Nonzero when visible.
+ * Tests whether a group may be drawn for the current player.
+ * @behavior Requires no start delay, a view mask that is 0 or holds the player, and, for a room culled group that has
+ * been ticked, a matching flag bit. Not built for US 1.1, which does the same test inline.
+ * @param g Group slot.
+ * @param viewmask Room visibility flag bit of the current player, 8 to 64.
+ * @return Non-zero when visible.
  */
 int particleGroupIsVisible(ParticleList *g, int viewmask) {
     if (g->fade == 0.0f) {
@@ -3630,7 +3703,9 @@ void particleRayGfx(void *, int, float *);
 #endif
 
 /**
- * Draws all particle groups for the current view.
+ * Draws every visible particle group for the current player.
+ * @behavior Draws all groups in two passes, one per blend mode, and restores the depth buffer mode. It MUST run once
+ * per player view.
  */
 void particleGfx(void)
 {
@@ -3761,13 +3836,15 @@ void particleGfx(void)
 #define EXPLOSION_COLOUR(g) ((unsigned int)explosiondefs[((TickGroup *)(g))->data.explosion.kind].colour)
 
 /**
- * Finds the explosion nearest to a point and reports its light.
- *
- * @param point Point to test.
+ * Finds the explosion that lights a point the most among the two nearest.
+ * @behavior Considers explosions within explosionMaxDistance and weights their sprite brightness by distance. The
+ * outputs are written only when one is found.
+ * @bug In US 1.1 the previous nearest explosion is not kept as second when a nearer one is found.
+ * @param point Point to light.
  * @param pos Receives the explosion centre.
- * @param dist Receives the distance.
- * @param rgb Receives the light colour.
- * @return Nonzero when an explosion was found.
+ * @param dist Receives the distance to it.
+ * @param rgb Receives the light colour, each part capped at 1.
+ * @return 1 when an explosion was found, otherwise 0.
  */
 int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rgb)
 {
