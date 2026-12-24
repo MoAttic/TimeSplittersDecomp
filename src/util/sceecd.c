@@ -9,9 +9,13 @@
  * @invariant `pad` fills the fourth byte. It is never set after the initial 0.
  */
 typedef struct {
+	/** Read attempts allowed. */
 	unsigned char trycount;
+	/** Spindle speed control. */
 	unsigned char spindlctrl;
+	/** Sector data layout. */
 	unsigned char datapattern;
+	/** Fills the fourth byte. */
 	unsigned char pad;
 } sceCdRMode;
 #include "../../include/mm_files.h"

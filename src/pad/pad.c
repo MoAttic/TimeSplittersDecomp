@@ -6,29 +6,59 @@
 
 #include "../../include/pad_layout.h"
 
+/**
+ * A navigation point placed in a level.
+ * @behavior One record of the levelpads table, as loaded from a pad file or built from map tiles.
+ */
 typedef struct {
+    /** Number other data uses to refer to the pad; -1 when it has none. */
     int extref;
+    /** Bit 0: the slot is in use. The other bits mark doorway sides and editor settings. */
     int flags;
+    /** Hall the pad belongs to. */
     short hall;
+    /** Room found at the position by padSetRoomNums. */
     short room;
+    /** World position. */
     float pos[3];
+    /** Facing direction in degrees. */
     float heading;
 } Pad;
 
+/**
+ * A connection between two pads.
+ * @behavior One record of the levellinks table, read by both route searches.
+ * @invariant from and to index levelpads.
+ */
 typedef struct {
+    /** Bit 0: the link is in use. Bit 1: it can be travelled only from `from` to `to`. */
     int flags;
+    /** Pad index at the start. */
     int from;
+    /** Pad index at the end. */
     int to;
+    /** Zero for links loaded from a pad file; a tile link stores the bits of its float cost here. */
     int padc;
+    /** Cost read by the route searches for a one link route. */
     float cost;
 } Link;
 
+/**
+ * One node of the A* route searches.
+ * @behavior Nodes sit on an open, closed or free list; hr_routes and r_routes hold the two pools.
+ */
 typedef struct {
+    /** Next node on the same list, or -1. */
     short next;
+    /** Node it was reached from, or -1. */
     short parent;
+    /** Pad this node reaches. */
     short navPad;
+    /** Link index used to reach that pad. */
     short dest;
+    /** Cost from the start. */
     float g;
+    /** Estimated total cost; the open list is sorted by it. */
     float f;
 } Route;
 
@@ -66,8 +96,15 @@ int curhall __attribute__((section(".sdata"))) = 0;
 __asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_0060.s\"");
 int numpads __attribute__((section(".sdata"))) = 0;
 int numlinks __attribute__((section(".sdata"))) = 0;
+/**
+ * The links belonging to one hall.
+ * @behavior halls[n] points at one variable length record used to expand a route node.
+ * @hazard indices is declared with one element but holds pads + external + internal entries.
+ */
 typedef struct {
+    /** pads: number of pad indexes. external: number of links leaving the hall. internal: number of links inside it. */
     int pads, external, internal;
+    /** Pad indexes, then external link indexes, then internal link indexes. */
     int indices[1];
 } Hall;
 
@@ -725,9 +762,16 @@ void padLinkTileSetPads(void) {
 
 
 
+/**
+ * A link record as stored in a map tile.
+ * @behavior padAddTilePads reads these after the tile pad records.
+ */
 typedef struct {
+    /** flags: link flag bits. from: external reference of the start pad. to: external reference of the end pad. */
     int flags, from, to;
+    /** Link cost. */
     float cost;
+    /** Not read. */
     int spare;
 } TileLink;
 

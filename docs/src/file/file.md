@@ -14,7 +14,11 @@ Source: `src/file/file.c`
 struct PackFile
 ```
 
-No docblock yet.
+One registered pack file.
+
+Behavior:
+
+- packfileLoad fills it; packfileSeek searches the directory of each.
 
 ### struct PackEntry
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct PackEntry
 ```
 
-No docblock yet.
+One file in a pack directory.
+
+Behavior:
+
+- A 60 byte directory record, matched by name.
 
 ### struct PackHdr
 
@@ -30,7 +38,11 @@ No docblock yet.
 struct PackHdr
 ```
 
-No docblock yet.
+The first 12 bytes of a pack file.
+
+Behavior:
+
+- packfileLoad checks the magic and takes the directory size from it.
 
 ## Functions
 

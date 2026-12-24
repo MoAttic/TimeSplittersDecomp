@@ -8,10 +8,18 @@
 
 
 
+/**
+ * One texture load queued for the second preload pass.
+ * @behavior preloadPass2Insert links the entries in ascending texture number order.
+ */
 typedef struct PreloadPass2 {
+	/** Texture number. */
 	int texnum;
+	/** Address of the texture option bytes passed to emLoadTextureNum. */
 	int param1;
+	/** Address of an int that receives the texture slot, or 0. */
 	int param2;
+	/** Next entry, or null. */
 	struct PreloadPass2 *next;
 } PreloadPass2;
 
@@ -53,9 +61,16 @@ void preloadReset(void)
 }
 
 
+/**
+ * The head of a preload entry with its link held as an integer.
+ * @behavior preloadInsert casts Preload entries to this while sorting them.
+ */
 typedef struct PreloadX {
+	/** Kind of load, as in Preload. */
 	int type;
+	/** Address of the next entry, or 0. */
 	int next;
+	/** Disc sector used as the sort key. */
 	int sector;
 } PreloadX;
 /**

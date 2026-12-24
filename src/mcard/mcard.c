@@ -59,9 +59,32 @@ void *memAlloc(int size);
 
 char mkdir_tmpbuf[512] = { 0 };
 
-typedef struct { int v[16]; } Mat4i;
-typedef struct { float v[12]; } Mat3x4f;
-typedef struct { float v[4]; } Vec4f;
+/**
+ * Four RGBA colours as integers.
+ * @behavior Holds the corner colours that makeIconSys copies to icon.sys.
+ */
+typedef struct {
+	/** One red, green, blue and alpha quadruple per screen corner. */
+	int v[16];
+} Mat4i;
+
+/**
+ * Three four component float vectors.
+ * @behavior Holds the light directions and light colours that makeIconSys copies to icon.sys.
+ */
+typedef struct {
+	/** One vector per icon light. */
+	float v[12];
+} Mat3x4f;
+
+/**
+ * One four component float vector.
+ * @behavior Holds the ambient colour that makeIconSys copies to icon.sys.
+ */
+typedef struct {
+	/** Red, green, blue and an unused fourth value. */
+	float v[4];
+} Vec4f;
 
 Mat4i bgcolor __attribute__((section(".data"))) = { {
 	0, 0, 0, 0,

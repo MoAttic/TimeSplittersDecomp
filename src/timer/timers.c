@@ -1,10 +1,20 @@
 #include "../../include/timers.h" /* TimeSplitters (USA) v2.00, timer/timers.c. */
+/**
+ * One scheduled callback.
+ * @behavior timerNew fills a record and timerTick advances it.
+ */
 typedef struct {
+	/** 0 fires once, 1 repeats, 2 has fired and waits for release. */
 	int type;
+	/** Frames left for a one shot timer; frames elapsed for a repeating one. */
 	int count;
+	/** gameframe at the last tick. */
 	int frame;
+	/** Period of a repeating timer in frames. */
 	float time;
+	/** Argument passed to the callback. */
 	int arg;
+	/** Callback. */
 	void (*func)(int);
 } Timer;
 #include "../../include/game.h"
@@ -20,6 +30,7 @@ void timerRelease(int idx);
 #define TIMER_FPS 60.0f
 #endif
 
+#include "../../include/timers.h" /* TimeSplitters (USA) v2.00, timer/timers.c. */
 /**
  * Removes every timer.
  * @behavior Sets numtimers to 0. No callbacks run.

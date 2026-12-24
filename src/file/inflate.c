@@ -88,11 +88,20 @@ void allocReset(void)
 	spadalloc = 0x70000000;
 }
 
+/**
+ * One entry of a Huffman decoding table.
+ * @behavior huftBuild makes the tables and inflateCodes walks them.
+ */
 struct huft {
+	/** 16 literal, 15 end of block, 99 invalid code, above 16 a sub table, else the number of extra bits. */
 	unsigned char e;
+	/** Number of bits this entry consumes. */
 	unsigned char b;
+	/** Value of the entry, chosen by e. */
 	union {
+		/** Literal byte, or the base of a length or distance. */
 		unsigned short n;
+		/** Next level table. */
 		struct huft *t;
 	} v;
 };

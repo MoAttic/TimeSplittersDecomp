@@ -15,12 +15,19 @@
  * @invariant `col` is the bar color given to profileStart.
  */
 typedef struct {
+	/** Nonzero when the slot is in use. */
 	int active;
+	/** 1 between profileTimeStart and profileTimeEnd. */
 	int timing;
+	/** Accumulated time in frames. */
 	float time;
+	/** Not accessed in this unit. */
 	int unk0c;
+	/** Not accessed in this unit. */
 	int endTime;
+	/** Label of the slot, borrowed. */
 	const char *name;
+	/** Bar colour. */
 	unsigned int col;
 } Profile;
 #include "../../include/dl.h"

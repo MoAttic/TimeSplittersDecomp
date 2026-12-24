@@ -14,7 +14,11 @@ Source: `src/timer/timers.c`
 struct Timer
 ```
 
-No docblock yet.
+One scheduled callback.
+
+Behavior:
+
+- timerNew fills a record and timerTick advances it.
 
 ## Functions
 

@@ -14,7 +14,11 @@ Source: `src/mcard/mcard.c`
 struct Mat4i
 ```
 
-No docblock yet.
+Four RGBA colours as integers.
+
+Behavior:
+
+- Holds the corner colours that makeIconSys copies to icon.sys.
 
 ### struct Mat3x4f
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct Mat3x4f
 ```
 
-No docblock yet.
+Three four component float vectors.
+
+Behavior:
+
+- Holds the light directions and light colours that makeIconSys copies to icon.sys.
 
 ### struct Vec4f
 
@@ -30,7 +38,11 @@ No docblock yet.
 struct Vec4f
 ```
 
-No docblock yet.
+One four component float vector.
+
+Behavior:
+
+- Holds the ambient colour that makeIconSys copies to icon.sys.
 
 ## Functions
 

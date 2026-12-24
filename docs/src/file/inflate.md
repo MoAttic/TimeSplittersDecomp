@@ -14,7 +14,11 @@ Source: `src/file/inflate.c`
 struct huft
 ```
 
-No docblock yet.
+One entry of a Huffman decoding table.
+
+Behavior:
+
+- huftBuild makes the tables and inflateCodes walks them.
 
 ## Functions
 

@@ -14,7 +14,11 @@ Source: `src/pad/pad.c`
 struct Pad
 ```
 
-No docblock yet.
+A navigation point placed in a level.
+
+Behavior:
+
+- One record of the levelpads table, as loaded from a pad file or built from map tiles.
 
 ### struct Link
 
@@ -22,7 +26,15 @@ No docblock yet.
 struct Link
 ```
 
-No docblock yet.
+A connection between two pads.
+
+Behavior:
+
+- One record of the levellinks table, read by both route searches.
+
+Invariants:
+
+- from and to index levelpads.
 
 ### struct Route
 
@@ -30,7 +42,11 @@ No docblock yet.
 struct Route
 ```
 
-No docblock yet.
+One node of the A* route searches.
+
+Behavior:
+
+- Nodes sit on an open, closed or free list; hr_routes and r_routes hold the two pools.
 
 ### struct Hall
 
@@ -38,7 +54,13 @@ No docblock yet.
 struct Hall
 ```
 
-No docblock yet.
+Pointer hazard: indices is declared with one element but holds pads + external + internal entries.
+
+The links belonging to one hall.
+
+Behavior:
+
+- halls[n] points at one variable length record used to expand a route node.
 
 ### struct TileLink
 
@@ -46,7 +68,11 @@ No docblock yet.
 struct TileLink
 ```
 
-No docblock yet.
+A link record as stored in a map tile.
+
+Behavior:
+
+- padAddTilePads reads these after the tile pad records.
 
 ## Functions
 

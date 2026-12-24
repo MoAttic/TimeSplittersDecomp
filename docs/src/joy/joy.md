@@ -14,7 +14,11 @@ Source: `src/joy/joy.c`
 struct CheatDef
 ```
 
-No docblock yet.
+A button code and the action it runs.
+
+Behavior:
+
+- The cheats table holds six of these; cheatTick matches them against the press history.
 
 ### struct CheatDefH
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct CheatDefH
 ```
 
-No docblock yet.
+The cheat record with its button codes as halfwords.
+
+Behavior:
+
+- cheatTick casts a CheatDef to this to read one press at a time.
 
 ## Functions
 

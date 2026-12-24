@@ -1,17 +1,35 @@
 #include "../../include/file.h"
+/**
+ * One registered pack file.
+ * @behavior packfileLoad fills it; packfileSeek searches the directory of each.
+ */
 typedef struct {
+	/** -1 for a pack held in memory; a disc only pack stores an uninitialized value. */
 	int handle;
+	/** First disc sector of the pack. */
 	int sector;
+	/** Size of the pack file in bytes. */
 	int size;
+	/** Number of directory entries. */
 	int count;
+	/** The whole pack in memory, or null for a disc only pack. */
 	unsigned char *mem;
+	/** Directory, an array of PackEntry. */
 	void *entries;
 } PackFile;
 #include "../../include/boss.h"
+/**
+ * One file in a pack directory.
+ * @behavior A 60 byte directory record, matched by name.
+ */
 typedef struct {
+	/** File name. */
 	char name[48];
+	/** Byte offset of the data from the start of the pack. */
 	int off;
+	/** Size of the file once unpacked. */
 	int size;
+	/** Stored compressed size, or 0 when the file is stored uncompressed. */
 	int inflated;
 } PackEntry;
 #include "../../include/filestub.h"
@@ -128,9 +146,16 @@ void fileLoadCD(int sector, void *dst, int size)
 	}
 }
 
+/**
+ * The first 12 bytes of a pack file.
+ * @behavior packfileLoad checks the magic and takes the directory size from it.
+ */
 typedef struct {
+	/** The text P4CK. */
 	int magic;
+	/** Not used. */
 	int unk;
+	/** Size of the directory at the end of the pack, in bytes. */
 	unsigned int size;
 } PackHdr;
 

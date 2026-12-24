@@ -2,9 +2,16 @@
 #include "../../include/joy_layout.h"
 #include "../../include/joy.h"
 #include "../../include/game_libc.h"
+/**
+ * A button code and the action it runs.
+ * @behavior The cheats table holds six of these; cheatTick matches them against the press history.
+ */
 typedef struct {
+	/** Up to 20 button masks of 16 bits each, two to a word. */
 	int buttons[10];
+	/** Number of presses in the code. */
 	int len;
+	/** Run when the code is entered. */
 	void (*func)(void);
 } CheatDef;
 #include "../../include/lv.h"
@@ -511,9 +518,16 @@ void setcheat4(void) { setCheat(4); }
  */
 void setcheat5(void) { setCheat(5); }
 
+/**
+ * The cheat record with its button codes as halfwords.
+ * @behavior cheatTick casts a CheatDef to this to read one press at a time.
+ */
 typedef struct {
+	/** Button mask of each press. */
 	unsigned short buttons[20];
+	/** Number of presses in the code. */
 	int len;
+	/** Run when the code is entered. */
 	void (*func)(void);
 } CheatDefH;
 /**

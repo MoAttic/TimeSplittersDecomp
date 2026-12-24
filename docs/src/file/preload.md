@@ -14,7 +14,11 @@ Source: `src/file/preload.c`
 struct PreloadPass2
 ```
 
-No docblock yet.
+One texture load queued for the second preload pass.
+
+Behavior:
+
+- preloadPass2Insert links the entries in ascending texture number order.
 
 ### struct PreloadX
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct PreloadX
 ```
 
-No docblock yet.
+The head of a preload entry with its link held as an integer.
+
+Behavior:
+
+- preloadInsert casts Preload entries to this while sorting them.
 
 ## Functions
 
