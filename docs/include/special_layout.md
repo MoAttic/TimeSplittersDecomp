@@ -20,18 +20,6 @@ Behavior:
 
 - specialPropNew takes a block from the level array or the temporary pool, clears it and fills it by id. The prop keeps it in its type data pointer until specialPropDelete releases a pool slot.
 
-### struct HologramChr
-
-```c
-struct HologramChr
-```
-
-Character record viewed for its state and prop, used for proximity tests by scenery.
-
-Behavior:
-
-- special.c declares chrinfo as an array of these. hologramPropTick and liftPropTick scan lvnumplayers plus numactivechars records.
-
 ### struct WaterParameters
 
 ```c

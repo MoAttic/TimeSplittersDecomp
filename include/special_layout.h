@@ -54,23 +54,8 @@ typedef struct {
     PropOverride overrides[2];
 } SpecialData;
 
-/**
- * Character record viewed for its state and prop, used for proximity tests by scenery.
- * @behavior special.c declares chrinfo as an array of these. hologramPropTick and liftPropTick scan lvnumplayers plus
- * numactivechars records.
- */
-typedef struct {
-    /** Record fields before the state. */
-    unsigned char pad0[2716];
-    /** Character state; records with 8192 or 0 are ignored. */
-    int state;
-    /** Record fields before the prop pointer. */
-    unsigned char pad2720[300];
-    /** Prop of the character, read for its position. */
-    SpecialProp *prop;
-    /** Rest of the 4624-byte record. */
-    unsigned char pad3024[1600];
-} HologramChr;
+/** A character record as the scenery proximity tests read it. */
+typedef PropCharacter HologramChr;
 
 typedef void SpecialDamageFunc(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction);

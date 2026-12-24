@@ -10,6 +10,8 @@
 #include "ob_layout.h"
 #include "preload_layout.h"
 #include "chr_layout.h"
+#include "player_layout.h"
+#include "challenge_layout.h"
 
 /**
  * One callback slot of a prop: a generic callback, a damage callback and a data argument.
@@ -79,18 +81,6 @@ typedef struct {
 } DoorData;
 
 /**
- * View of a character record used by propKill to reach its armour word.
- * @behavior propKill casts the type specific data of a character prop to this, clears the word and then applies a very
- * large damage. It owns nothing.
- */
-typedef struct {
-    /** Unaccessed bytes that place damageState at byte offset 12. */
-    unsigned char pad[12];
-    /** Despite the name, the character's armour value in that record; zeroed so armour cannot absorb the kill. */
-    int damageState;
-} DestructibleData;
-
-/**
  * One 80 byte part record of a loaded model: hierarchy links, chunk lists, lights, geometry and pivot points.
  * @behavior The numparts records sit immediately before the model header. Model data that prop code only reads, apart
  * from the visibility mask that propNew sets on character parts. ObPart and ObVifPart view the same bytes.
@@ -143,6 +133,133 @@ typedef struct {
 } PropObModel;
 
 typedef float AnimMtx[4][4];
+
+/**
+ * A 1820 byte player record with the members prop aiming, use, turret and lighting code reads.
+ * @behavior The entries of players and the currentplayer record; the player code owns them.
+ */
+typedef struct {
+    /** Controller number. */
+    int joynum;
+    /** Not accessed by prop code. */
+    unsigned char pad4[20];
+    /** Profile control settings. */
+    PscConfig *prefs;
+    /** Not accessed by prop code. */
+    unsigned char pad1c[8];
+    /** Button mask that activates usable props and enters or leaves turrets. */
+    int actionButton;
+    /** Not accessed by prop code. */
+    unsigned char pad28[100];
+    /** Player position, used for the use range test. */
+    float position[3];
+    /** Eye position, the start of the aim ray. */
+    float origin[3];
+    /** Not accessed by prop code. */
+    unsigned char padA4[112];
+    /** View angles in degrees: 0 is the heading and 2 the pitch. */
+    float turn[4];
+    /** Not accessed by prop code. */
+    unsigned char pad124[4];
+    /** Player mode: 0 normal, 6 moving into position at a turret, 7 operating it. */
+    int mode;
+    /** Not accessed by prop code. */
+    unsigned char pad12c[84];
+    /** The player's character prop. */
+    struct Prop *prop;
+    /** Not accessed by prop code. */
+    unsigned char pad184[1376];
+    /** View matrix of the player; lighting updates only when it is not null. */
+    AnimMtx *viewMatrix;
+    /** Not accessed by prop code; completes the record. */
+    unsigned char pad6e8[52];
+} PropPlayer;
+
+/** A player record as the use and message code receives it. */
+typedef PropPlayer AimPlayer;
+
+/**
+ * A 4624 byte character record with the members prop code reads and writes.
+ * @behavior The entries of chrinfo, and the type data of a character prop. The character code owns them.
+ */
+typedef struct {
+    /** Character index; below lvnumplayers means a local player. */
+    int number;
+    /** Character definition number, indexing the headrelocated flags so each head model is transformed once. */
+    short type;
+    /**
+     * Character kind: 2 and 3 never collect pickups and 2 runs the muzzle effect; weapon ownership is granted to kind 0,
+     * and to kind 1 for some weapons.
+     */
+    int kind;
+    /** Armour value from 0 to 1; propKill clears it so armour cannot absorb the kill. */
+    float health;
+    /** Character name string. */
+    char *name;
+    /** Team or player colour. */
+    int colour;
+    /** Team number. */
+    int team;
+    /** Not accessed by prop code. */
+    unsigned char pad1c[220];
+    /** Bags scored by this character. */
+    int bagScore;
+    /** Not accessed by prop code. */
+    unsigned char padfc[8];
+    /** Current weapon number; set to 0 on entering a turret. */
+    int gun;
+    /** Weapon to restore on leaving a turret, when nonzero. */
+    int pendingGun;
+    /** Not accessed by prop code. */
+    unsigned char pad10c[216];
+    /** Bag prop being carried, or null; nonzero prevents taking another. */
+    struct Prop *bag;
+    /** Per weapon number ownership flags. */
+    int hasGun[33];
+    /** Ammunition per type. */
+    int ammo[15];
+    /** Pad the character is at; landing pads are searched among its links. */
+    int curpad;
+    /** Not accessed by prop code. */
+    unsigned char pad2ac[2024];
+    /**
+     * Action flags: 0x20 excludes the character from some line tests and turrets, 32 alone stops collection and 0x1020
+     * bits block picking up a bag.
+     */
+    int flags;
+    /** Not accessed by prop code. */
+    unsigned char padA98[4];
+    /** Life state bits; 0 or any of 0x2010 means the character cannot collect or be a target. */
+    int state;
+    /** Not accessed by prop code. */
+    unsigned char padAa0[120];
+    /** Model scale, copied to a corpse. */
+    float scale;
+    /** Not accessed by prop code. */
+    unsigned char padB1c[124];
+    /** Aim pitch in degrees, copied to an operated turret. */
+    float aimPitch;
+    /** Aim heading in degrees, copied to an operated turret. */
+    float aimYaw;
+    /** Direction of the aim ray. */
+    float aim[3];
+    /** Not accessed by prop code. */
+    unsigned char padBac[32];
+    /** The character's prop. */
+    struct Prop *prop;
+    /** Prop id of the detachable head, or -1 when the character has none. */
+    int headId;
+    /** Not accessed by prop code. */
+    unsigned char padBd4[1492];
+    /** Active special effect whose first word is its type, or null. */
+    int *fx;
+    /** Not accessed by prop code. */
+    unsigned char pad11ac[8];
+    /** Turret prop being operated, or null. */
+    struct Prop *remote;
+    /** Not accessed by prop code; completes the record. */
+    unsigned char pad11b8[88];
+} PropCharacter;
 
 /**
  * A 4 by 4 float matrix wrapped so it can be copied by assignment.
@@ -235,20 +352,6 @@ typedef struct {
      */
     unsigned short flags;
 } ObInstance;
-
-/**
- * Two field view used to read a character's number, or an owning prop's room.
- * @behavior propUpdate applies it to a character record; propSetAttached reads Prop.chr, which for an object instance
- * cast to Prop is the owning prop. It owns nothing.
- */
-typedef struct {
-    /** Character index, used to credit distance statistics. */
-    int number;
-    /** Unaccessed bytes that place room at byte offset 12. */
-    unsigned char pad4[8];
-    /** Room number of the owning prop. */
-    int room;
-} PropChr;
 
 /**
  * One object in the level: door, character, pickup, vehicle, turret, projectile head, corpse or scenery.
@@ -410,59 +513,6 @@ typedef struct Prop {
 } Prop;
 
 /**
- * View of a character record with the members that matter for bag pickup and messages.
- * @behavior Overlays an entry of the character array or the record a character prop points to; it owns nothing.
- */
-typedef struct {
-    /** Character index; below lvnumplayers means a local player. */
-    int number;
-    /** Unaccessed bytes that place team at byte offset 24. */
-    unsigned char pad4[20];
-    /** Team number. */
-    int team;
-    /** Unaccessed bytes that place dropTarget at byte offset 484. */
-    unsigned char pad1c[484 - 28];
-    /** Bag prop being carried (PickupChr.bag); nonzero prevents taking another. */
-    int dropTarget;
-    /** Unaccessed bytes that place flags at byte offset 2708. */
-    unsigned char pad1e8[2708 - 488];
-    /** Character action flags; 0x1020 bits block picking up a bag. */
-    int flags;
-} BagChr;
-
-/**
- * View of a 1820 byte player record with the members prop aiming, use and lighting code reads.
- * @behavior Overlays entries of players and the currentplayer record; the player code owns them.
- */
-typedef struct {
-    /** Controller number. */
-    int joynum;
-    /** Unaccessed bytes before actionButton. */
-    unsigned char pad4[32];
-    /** Button mask that activates usable props. */
-    int actionButton;
-    /** Unaccessed bytes before position. */
-    unsigned char pad28[100];
-    /** Player position, used for the use range test. */
-    float position[3];
-    /** Start of the aim ray. */
-    float origin[3];
-    /** Unaccessed bytes before prop. */
-    unsigned char pada4[220];
-    /** The player's character prop. */
-    Prop *prop;
-    /** Unaccessed bytes before updateLights. */
-    unsigned char pad184[1376];
-    /**
-     * Word at byte offset 1764: the view matrix pointer read through PlayerMtxHolder; lighting updates only when it is
-     * nonzero.
-     */
-    int updateLights;
-    /** Unaccessed bytes that complete the record. */
-    unsigned char pad6e8[52];
-} AimPlayer;
-
-/**
  * One vertical collision wall of a prop: a segment with bottom and top heights.
  * @behavior Template walls are built once per prop id from the model bounds; each prop owns transformed copies in wall
  * memory, rewritten by propCalculateWalls.
@@ -473,34 +523,6 @@ typedef struct {
     /** Two corners as x0, bottom, z0, top, x1, bottom, z1, top. */
     float v[8];
 } PropWallData;
-
-/**
- * View of a character record with the state and effect members prop code reads.
- * @behavior Overlays the record a character prop points to; the character code owns it. fx holds the effect created by
- * chrPropTickAfter and freed there.
- */
-typedef struct {
-    /** Unaccessed leading bytes. */
-    unsigned char pad0[8];
-    /** Character kind word; the muzzle effect runs when it is 2. */
-    int state;
-    /** Unaccessed bytes before flags2708. */
-    unsigned char padc[2696];
-    /** Action flags; bit 0x20 excludes the character from some line tests. */
-    int flags2708;
-    /** Not accessed; aligns flags2716. */
-    unsigned char pad2712[4];
-    /** Life state bits; 0 or any of 0x2010 means the character is not an explosion or proximity target. */
-    int flags2716;
-    /** Unaccessed bytes before aim. */
-    unsigned char pad2720[256];
-    /** Not accessed through this type; AimDirectionRef reads the same bytes. */
-    float aim[3];
-    /** Unaccessed bytes before fx. */
-    unsigned char pad2988[1532];
-    /** Active special effect whose first word is its type, or null. */
-    int *fx;
-} ChrData;
 
 
 /**
@@ -537,51 +559,6 @@ typedef struct {
     /** Heading in radians. */
     float yaw;
 } DoorVolume;
-
-/**
- * Pickup code's view of a 4624 byte character record: inventory, team and position prop.
- * @behavior Overlays chrinfo entries; pickupPropTick gives items by writing to them.
- */
-typedef struct {
-    /** Character index. */
-    int number;
-    /** Not accessed. */
-    int pad4;
-    /** Character kind: 2 and 3 never collect; weapon ownership is granted to kind 0, and to kind 1 for some weapons. */
-    int type;
-    /** Despite the name, the armour value from 0 to 1. */
-    float health;
-    /** Not accessed. */
-    int pad10[2];
-    /** Team number. */
-    int team;
-    /** Not accessed. */
-    unsigned char pad1c[232];
-    /** Current weapon number. */
-    int gun;
-    /** Not accessed. */
-    unsigned char pad108[220];
-    /** Bag prop being carried, or null. */
-    Prop *bag;
-    /** Per weapon number ownership flags. */
-    int hasGun[33];
-    /** Ammunition per type. */
-    int ammo[30];
-    /** Not accessed. */
-    unsigned char pad2e4[1968];
-    /** Action flags word; the value 32 stops collection. */
-    int aiMode;
-    /** Not accessed. */
-    int pad2712;
-    /** Life state; 0 or bit 0x10 means the character cannot collect. */
-    int state;
-    /** Not accessed. */
-    unsigned char pad2720[300];
-    /** The character's prop. */
-    Prop *prop;
-    /** Completes the record stride. */
-    unsigned char pad3024[1600];
-} PickupChr;
 
 /**
  * View of a 400 byte weapon definition: its ammunition type and flags.
@@ -633,15 +610,6 @@ typedef struct {
 } PickupCombo;
 
 /**
- * Opaque 1820 byte player record used only as the players array stride.
- * @behavior pickupPropTick indexes players with it to send the bag stolen message.
- */
-typedef struct {
-    /** Record contents, not accessed through this type. */
-    unsigned char pad0[1820];
-} PickupPlayer;
-
-/**
  * Escort objective entry naming the prop being escorted.
  * @behavior Read by pickupPropTick so the escorted character collects nothing in that mode.
  */
@@ -649,136 +617,6 @@ typedef struct {
     /** The escorted character's prop. */
     Prop *prop;
 } PickupEscort;
-
-/**
- * Character record view used to score a delivered or returned bag.
- * @behavior Overlays chrinfo entries; propDropBagOnDrop reads the team and raises the score.
- */
-typedef struct {
-    /** Character index. */
-    int number;
-    /** Not accessed. */
-    unsigned char pad4[20];
-    /** Team number. */
-    int team;
-    /** Not accessed. */
-    unsigned char pad1c[220];
-    /** Bags scored by this character. */
-    int bagScore;
-    /** Not accessed. */
-    unsigned char padfc[2768];
-    /** The character's prop. */
-    Prop *prop;
-    /** Completes the record stride. */
-    unsigned char padbd0[1600];
-} DropChr;
-
-/**
- * View of a character record with what is needed to knock its head off.
- * @behavior Overlays the record of the character being hit; headPropNew reads it.
- */
-typedef struct {
-    /** Unaccessed leading bytes. */
-    unsigned char pad0[4];
-    /** Character definition number, indexing the headrelocated flags so each head model is transformed once. */
-    short head;
-    /** Not accessed. */
-    unsigned char pad6[3018];
-    /** Prop id of the detachable head, or -1 when the character has none. */
-    int headId;
-} HeadSourceData;
-
-/**
- * Player record view used when a player takes over a remote turret.
- * @behavior Reached through a character prop's handlerFlags word; remotePropTick reads input and sets mode.
- */
-typedef struct {
-    /** Controller number. */
-    int joy;
-    /** Not accessed. */
-    unsigned char pad4[32];
-    /** Button mask that enters or leaves the turret. */
-    int useMask;
-    /** Not accessed. */
-    unsigned char pad28[100];
-    /** Player position. */
-    float pos[3];
-    /** Not accessed. */
-    unsigned char pad98[124];
-    /** Player heading in degrees. */
-    float yaw;
-    /** Not accessed. */
-    unsigned char pad118[4];
-    /** Player pitch in degrees. */
-    float pitch;
-    /** Not accessed. */
-    unsigned char pad120[8];
-    /** Player mode: 0 normal, 6 moving into position at a turret, 7 operating it. */
-    int mode;
-} RTPlayer;
-
-/**
- * Character record view with the weapon, aim and turret members used by remote turrets.
- * @behavior Overlays chrinfo entries; remotePropTick swaps the weapon away while a player operates a turret.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[24];
-    /** Team number, compared with the turret's. */
-    int team;
-    /** Not accessed. */
-    unsigned char pad1c[232];
-    /** Current weapon number; set to 0 on entering a turret. */
-    int combo;
-    /** Weapon to restore on leaving, when nonzero. */
-    int pendingCombo;
-    /** Not accessed. */
-    unsigned char pad10c[2440];
-    /** Action flags; bit 0x20 makes the turret ignore or release the character. */
-    int flags;
-    /** Not accessed. */
-    unsigned char padab8[256];
-    /** Aim pitch in degrees, copied to the operated turret. */
-    float aimPitch;
-    /** Aim heading in degrees, copied to the operated turret. */
-    float aimYaw;
-    /** Not accessed. */
-    unsigned char padba0[44];
-    /** The character's prop. */
-    Prop *prop;
-    /** Not accessed. */
-    unsigned char padbd0[1508];
-    /** Turret prop being operated, or null. */
-    Prop *remote;
-} RTChr;
-
-/**
- * View of a player's preferences used to test whether turret recoil may rumble.
- * @behavior Reached through RTPlayerSlot; it is the preference record the player code owns.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[2];
-    /** Control option bits; rumble needs both 0x10 and 0x40. */
-    unsigned short flags;
-} RTPad;
-
-/**
- * View of a player record with its preferences and character prop.
- * @behavior Overlays 1820 byte entries of players; read by remotePropTick.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[24];
-    /** The player's preference record. */
-    RTPad *padstate;
-    /** Not accessed. */
-    unsigned char pad1c[356];
-    /** The player's character prop. */
-    Prop *prop;
-    /** Completes the record stride. */
-    unsigned char pad184[1432];
-} RTPlayerSlot;
 
 /**
  * View of the front end state that exposes the pause flag.
@@ -806,28 +644,8 @@ typedef struct {
     int team;
 } ChrTickTeam;
 
-/**
- * Character record view with the inventory and pad members used when dropping a carried item.
- * @behavior Passed to propDrop by character code, which owns it.
- */
-typedef struct {
-    /** Character index. */
-    int number;
-    /** Not accessed. */
-    unsigned char pad4[256];
-    /** Current weapon number. */
-    int gun;
-    /** Not accessed. */
-    unsigned char pad108[356];
-    /** Ammunition per type. */
-    int ammo[15];
-    /** Pad the character is at; landing pads are searched among its links. */
-    int curpad;
-    /** Not accessed. */
-    unsigned char pad2ac[2336];
-    /** Character prop, used for the facing test. */
-    void *prop;
-} PdChr;
+/** A character record as propDrop receives it. */
+typedef PropCharacter PdChr;
 
 /** A weapon definition as propDrop reads it. */
 typedef PropGun PdGun;
@@ -847,16 +665,8 @@ typedef struct {
     int unkc;
 } PdChallengeMod;
 
-/**
- * View of a challenge definition that reaches its damage modifier table.
- * @behavior Returned by challengeGetSetup; owned by the challenge data.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[48];
-    /** Modifier entries indexed by character number. */
-    PdChallengeMod *mods;
-} PdChallengeSetup;
+/** A challenge definition as propDamage reads it: chrset is the damage modifier table. */
+typedef ChallengeDef PdChallengeSetup;
 
 /** A character definition as propDamage reads it for the voice sounds. */
 typedef ChrDef PdChrDef;
@@ -1206,32 +1016,8 @@ typedef struct {
     float aimPitch;
     /** Aim heading of the character at death. */
     float aimYaw;
-    /** Copy of the float at character record offset 2840. */
-    float unkc;
+    /** Model scale of the character. */
+    float scale;
 } CorpseData;
-
-/**
- * View of a player record that yields its view matrix.
- * @behavior Overlays 1820 byte entries of players in animMtxTick.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[1764];
-    /** View matrix of the player. */
-    AnimMtx *mtx;
-    /** Completes the record stride. */
-    unsigned char pad6e8[52];
-} PlayerMtxHolder;
-
-/**
- * View of a character record that yields its aim direction.
- * @behavior propGetAimProp applies it to the current player's character data.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[2976];
-    /** Direction of the aim ray. */
-    float direction[3];
-} AimDirectionRef;
 
 #endif
