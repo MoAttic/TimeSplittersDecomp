@@ -822,9 +822,8 @@ BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag,
         g->velocity[i][0] = particleinfos[g->type].velocity[0] + (newrnd() * 2.3283064e-10f * range[0] - half[0]);
         g->velocity[i][1] = particleinfos[g->type].velocity[1] + (newrnd() * 2.3283064e-10f * range[1] - half[1]);
         g->velocity[i][2] = particleinfos[g->type].velocity[2] + (newrnd() * 2.3283064e-10f * range[2] - half[2]);
-        g->offset[i] = (newrnd() * 2.3283064e-10f - 0.5f) * particleinfos[g->type].spread;
+        ((ParticleArrays *)g->offset)->offset[i] = (newrnd() * 2.3283064e-10f - 0.5f) * particleinfos[g->type].spread;
         ++i;
-        __asm__("" : : : "memory");
     } while (i < g->count);
     return g;
 }
