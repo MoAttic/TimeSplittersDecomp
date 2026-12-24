@@ -541,9 +541,9 @@ done:
  * @param light packed light colour
  */
 void mmSetTileLight(MmTileLight *t, u8 r, u8 g, int light) {
-    t->r = r;
+    t->type = r;
     t->light = light;
-    t->g = g;
+    t->phase = g;
 }
 
 /**
@@ -809,19 +809,19 @@ void mapmakerTick(void) {
     editflags &= ~0x400;
     if (editflags & 0x4008) return;
     if (pressed & 0x900) {
-        front->page = 0;
+        front->openPages = 0;
         front->flags = 0;
         mmStartMainMenu();
         return;
     }
-    if (!front->page) {
+    if (!front->openPages) {
         if (!usedobj) {
             if (pressed & 0x2000) editmode = (editmode + 1) % 3;
             else if (pressed & 0x8000) {
                 if (--editmode < 0) editmode = 2;
             }
         }
-        if (!front->page) {
+        if (!front->openPages) {
             mmUpdateMapCost();
             if (editflags & 0x40) {
                 mmFindLassoed();
@@ -981,7 +981,7 @@ void mapmakerTick(void) {
             }
         }
     }
-    if (front->page) bounds = pagemargins;
+    if (front->openPages) bounds = pagemargins;
     else {
         bounds.edge[0] = (w_y << 16) + (32 << 16);
         bounds.edge[1] = bounds.edge[0] + (w_h << 16) - (64 << 16);
@@ -989,7 +989,7 @@ void mapmakerTick(void) {
         bounds.edge[3] = bounds.edge[2] + (w_w << 16) - (128 << 16);
     }
     editflags &= ~3;
-    if (!front->page) {
+    if (!front->openPages) {
         float x, y;
         int dx, dy;
         if (front->mouse_x >= bounds.edge[2] && front->mouse_x <= bounds.edge[3] &&
@@ -1013,7 +1013,7 @@ void mapmakerTick(void) {
             else if (dy > 0) panning = 4;
         }
     }
-    if (!front->page) {
+    if (!front->openPages) {
         if (held & 2) zoom = 0x1051e;
         else if (held & 8) zoom = 0xfae1;
     }
@@ -1051,7 +1051,7 @@ void mapmakerTick(void) {
         front->mouse_y = (w_y << 16) + floatMul(y - m_y, scale_mtowy);
     }
     mmClampView();
-    if (!front->page && highlightobj && highlightobj->kind == 1) {
+    if (!front->openPages && highlightobj && highlightobj->kind == 1) {
         float angle = 0.0f - tilerotang[highlightobj->dir];
         if (angle < 0) angle += 360;
 #ifdef VERSION_EU
@@ -1072,7 +1072,7 @@ void mapmakerTick(void) {
     button_text[2] = 0;
     button_text[1] = 0;
     mmcursor = 16;
-    if (!front->page) mmMapViewHelp();
+    if (!front->openPages) mmMapViewHelp();
 }
 #ifndef VERSION_US_1_1
 char mmUndefinedName[24] __attribute__((section(".rodata"))) = "Undefined";
@@ -1267,7 +1267,7 @@ int mmSaveMapFile(void *buf, int flag) {
     off = mmWriteChunk(base, off, 0x1324627, sizeof(MapHeader));
     h = (MapHeader *)(base + off);
     off += sizeof(MapHeader);
-    ((volatile MapHeader *)h)->unused = modes;
+    ((volatile MapHeader *)h)->modes = modes;
     {
         int ts = *(volatile u16 *)gv_tileset;
         ((volatile MapHeader *)h)->count = count;
@@ -1313,8 +1313,8 @@ int mmSaveMapFile(void *buf, int flag) {
                 off += sizeof(MapTile);
                 t->seals = mmMakeSeals(o);
                 t->light = (((u32)((MmTileLight *)o)->light << 1) & 0xfefefe00) + 255;
-                t->r = ((MmTileLight *)o)->r;
-                t->g = ((MmTileLight *)o)->g;
+                t->r = ((MmTileLight *)o)->type;
+                t->g = ((MmTileLight *)o)->phase;
                 t->x = o->x >> 21;
                 t->level = o->level;
                 t->z = o->z >> 21;
@@ -1405,8 +1405,8 @@ int mmLoadMapFile(void *buf, int flag) {
                 cursor += sizeof(MapTile);
                 o = mmNewTile(tile->type, tile->x << 21, tile->z << 21, tile->level, tile->dir);
                 ((MmTileLight *)o)->light = ((tile->light >> 1) & 0x7f7f7f00) + 128;
-                ((MmTileLight *)o)->r = tile->r;
-                ((MmTileLight *)o)->g = tile->g;
+                ((MmTileLight *)o)->type = tile->r;
+                ((MmTileLight *)o)->phase = tile->g;
                 mmPlaceObject(o);
                 if (tile->count) {
                     for (j = 0; j < tile->count; j++) {
@@ -1540,7 +1540,7 @@ void mapmakerReset(void) {
         editflags |= keep;
     }
     mmResetCursorPos();
-    front->cursor = mmDrawCursor;
+    front->onDraw = mmDrawCursor;
     front->flags |= 3;
     usedobj = 0;
     otherlevel = -1;

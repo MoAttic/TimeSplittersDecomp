@@ -1,6 +1,8 @@
 #ifndef MENU_LAYOUT_H
 #define MENU_LAYOUT_H
 
+#include "credits_layout.h"
+
 /**
  * One row of an in-game or debug menu: its label, screen placement and action.
  * @behavior The items are static data stored directly after their Menu header. menuStart lays each one out once,
@@ -16,8 +18,6 @@ typedef struct MenuMenuItem {
 	void *text;
 	/** Horizontal alignment mode 0 to 9, relative to xref; cleared to 0 after layout. */
 	unsigned char xalign;
-	/** Not accessed; alignment padding. */
-	unsigned char pad05;
 	/** Offset before layout, then the computed position inside the menu. */
 	unsigned short x;
 	/**
@@ -27,8 +27,6 @@ typedef struct MenuMenuItem {
 	struct MenuMenuItem *xref;
 	/** Vertical alignment mode 0 to 9, relative to yref; cleared to 0 after layout. */
 	unsigned char yalign;
-	/** Not accessed; alignment padding. */
-	unsigned char pad0d;
 	/** Offset before layout, then the computed position inside the menu. */
 	unsigned short y;
 	/** Item the vertical position is measured from, or null. */
@@ -38,8 +36,6 @@ typedef struct MenuMenuItem {
 	 * submenu, 0x80 close the menu.
 	 */
 	unsigned char flags;
-	/** Not accessed; alignment padding. */
-	unsigned char pad15[3];
 	/** Action function, submenu pointer or linked item, as flags select. */
 	void *func;
 	/** Not accessed by the menu code. */
@@ -57,12 +53,9 @@ typedef struct Menu {
 	char *title;
 	/** Number of items following the header. */
 	unsigned char numitems;
-	/** Not accessed; alignment padding. */
-	unsigned char pad05[3];
 	/** Focused item; chosen by focusnext when null at opening. */
 	MenuMenuItem *focus;
-	/** Not accessed by the menu code. */
-	void *unk0c;
+	void *pad;
 } Menu;
 
 /**
@@ -84,31 +77,7 @@ typedef struct {
 	float crosshair_y;
 } MenuPlayer;
 
-/**
- * View of the screen window record used to place menus.
- * @behavior The window module owns the single global; the menu code only reads it.
- * @note The member names do not follow the window module: y is its right edge, yoff its top edge, xoff its half width
- * and w2 its half height.
- */
-typedef struct {
-	/** Left edge of the window. */
-	int x;
-	/** Not accessed by the menu code; the window right edge. */
-	int y;
-	/** Not accessed; horizontal centre. */
-	int pad08;
-	/** Window width. */
-	int w;
-	/** Half width, used to centre the crosshair. */
-	int xoff;
-	/** Top edge, added to item and box positions. */
-	int yoff;
-	/** Not accessed; bottom edge and vertical centre. */
-	int pad18[2];
-	/** Window height. */
-	int h;
-	/** Half height, used to centre the crosshair. */
-	int w2;
-} MenuWindow;
+/** The global screen window record, whose active rectangle places menus. */
+typedef Window MenuWindow;
 
 #endif

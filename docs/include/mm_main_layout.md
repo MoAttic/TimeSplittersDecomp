@@ -36,29 +36,17 @@ Invariants:
 
 - A kind 1 object has a definition for every rotation in defs.
 
-### struct MmTileLight
-
-```c
-struct MmTileLight
-```
-
-Light settings part of a placed tile.
-
-Behavior:
-
-- MmObj records are cast to it to set, save and load tile lighting.
-
 ### struct MmMainFront
 
 ```c
 struct MmMainFront
 ```
 
-Map editor view of the front end input state.
+The front end state the map editor's front pointer selects, the same record as FrontDef.
 
 Behavior:
 
-- The front global of the editor points to it; mm_main.c reads and clamps the pointer position and checks for an open dialog.
+- mm_main.c reads and clamps the pointer position, sets the input flags, installs the pointer draw function and checks for an open page.
 
 ### struct MmLassoFront
 
@@ -66,11 +54,11 @@ Behavior:
 struct MmLassoFront
 ```
 
-View of the pointer position as whole pixels.
+The front end state with each 16.16 pointer coordinate split into halves, to read the position in whole pixels.
 
 Behavior:
 
-- Overlays the same record as MmMainFront; the fields are the upper halves of mouse_x and mouse_y.
+- Overlays the same record as MmMainFront. The lasso and cursor code reads cursorx and cursory.
 
 ### struct MmMargins
 
@@ -154,6 +142,6 @@ None.
 
 ## Related
 
-- Uses: [mm_types](mm_types.md)
+- Uses: [front_layout](front_layout.md), [mm_types](mm_types.md)
 - Used By: [lv](../src/lv/lv.md), [mm_main](../src/mapmaker/mm_main.md)
 - Related Blobs: none

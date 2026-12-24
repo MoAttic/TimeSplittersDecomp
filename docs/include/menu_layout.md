@@ -48,20 +48,6 @@ Behavior:
 
 - Reached through currentplayer by the menu code; read only there.
 
-### struct MenuWindow
-
-```c
-struct MenuWindow
-```
-
-View of the screen window record used to place menus.
-
-Behavior:
-
-- The window module owns the single global; the menu code only reads it.
-
-Note: The member names do not follow the window module: y is its right edge, yoff its top edge, xoff its half width and w2 its half height.
-
 ## Functions
 
 None.
@@ -70,6 +56,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [credits_layout](credits_layout.md)
 - Used By: [menu](../src/menu/menu.md)
 - Related Blobs: none

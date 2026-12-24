@@ -659,7 +659,6 @@ Page: [menu_layout](../include/menu_layout.md)
 - [menu_layout struct MenuMenuItem](../include/menu_layout.md#struct-menumenuitem): One row of an in-game or debug menu: its label, screen placement and action. Hazard: xref or yref MUST be set when the alignment mode uses the end of the reference range, since the reference size is otherwise uninitialised.
 - [menu_layout struct Menu](../include/menu_layout.md#struct-menu): Header of a menu page; its items follow it directly in memory. Hazard: menuStart does not check the stack depth, so at most ten menus MAY be open at once.
 - [menu_layout struct MenuPlayer](../include/menu_layout.md#struct-menuplayer): View of the current player with the controller number and aiming crosshair.
-- [menu_layout struct MenuWindow](../include/menu_layout.md#struct-menuwindow): View of the screen window record used to place menus.
 
 ## include/menus_layout.h
 
@@ -737,9 +736,8 @@ Page: [mm_main_layout](../include/mm_main_layout.md)
 
 - [mm_main_layout struct MmTileDef](../include/mm_main_layout.md#struct-mmtiledef): Shape of one map editor tile in one rotation: cell grids and doors.
 - [mm_main_layout struct MmObj](../include/mm_main_layout.md#struct-mmobj): One object of an edited map as mm_main.c views it, in practice a placed tile; same record as MMObj.
-- [mm_main_layout struct MmTileLight](../include/mm_main_layout.md#struct-mmtilelight): Light settings part of a placed tile.
-- [mm_main_layout struct MmMainFront](../include/mm_main_layout.md#struct-mmmainfront): Map editor view of the front end input state.
-- [mm_main_layout struct MmLassoFront](../include/mm_main_layout.md#struct-mmlassofront): View of the pointer position as whole pixels.
+- [mm_main_layout struct MmMainFront](../include/mm_main_layout.md#struct-mmmainfront): The front end state the map editor's front pointer selects, the same record as FrontDef.
+- [mm_main_layout struct MmLassoFront](../include/mm_main_layout.md#struct-mmlassofront): The front end state with each 16.16 pointer coordinate split into halves, to read the position in whole pixels.
 - [mm_main_layout struct MmMargins](../include/mm_main_layout.md#struct-mmmargins): Rectangle limiting the editor pointer.
 - [mm_main_layout struct MmItemN](../include/mm_main_layout.md#struct-mmitemn): One item placed on a tile; same record as MMItem.
 - [mm_main_layout struct MapChunk](../include/mm_main_layout.md#struct-mapchunk): Header of one chunk of a saved map. Hazard: mmSaveMapFile writes without a buffer limit, and mmBackupMap tests the 8 KB size only after writing. mmLoadMapFile follows sizes until the end tag without bounds checks.

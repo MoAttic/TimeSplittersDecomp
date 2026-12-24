@@ -327,8 +327,8 @@ void menuitemGfx(MenuMenuItem *it) {
 	int pos[2];
 	unsigned int col;
 	unsigned int text;
-	pos[0] = window.x + it->x;
-	pos[1] = window.yoff + it->y;
+	pos[0] = window.x0 + it->x;
+	pos[1] = window.y0 + it->y;
 	if (it == curmenu->focus || ((it->flags & 2) && (MenuMenuItem *)it->func == curmenu->focus)) {
 		col = 0x557f557f;
 	} else {
@@ -355,10 +355,10 @@ void menuitemGfx(MenuMenuItem *it) {
 void menuGfx(void) {
 	if (currentplayer->crosshair) {
 		int scaledHeight;
-		int x = window.x;
-		int y = window.yoff;
-		register int w asm("$3") = window.xoff;
-		int h = window.w2;
+		int x = window.x0;
+		int y = window.y0;
+		register int w asm("$3") = window.hw;
+		int h = window.hh;
 		x += w;
 		y += h;
 		w = (int)(w * 0.8f);
@@ -400,11 +400,11 @@ void menuGfx(void) {
 		titleY = top - titleHeight - 4;
 		if (titleX < left) left = titleX;
 		if (titleX + titleWidth > right) right = titleX + titleWidth;
-		titleX += window.x;
-		y2 = window.yoff;
+		titleX += window.x0;
+		y2 = window.y0;
 		y = titleY += y2;
-		x1 = window.x + left;
-		x2 = window.x + right;
+		x1 = window.x0 + left;
+		x2 = window.x0 + right;
 		y1 = y2 + top;
 		y2 += bottom;
 		top = y1 - 2;
@@ -480,8 +480,8 @@ void menuTextBoxGfx(void) {
 		return;
 	}
 	textSize(&w, &h, in_message);
-	x = window.x + (((window.w - w) - 12) >> 1);
-	y = window.yoff + (((window.h - h) - 4) >> 1);
+	x = window.x0 + (((window.w - w) - 12) >> 1);
+	y = window.y0 + (((window.h - h) - 4) >> 1);
 	guiDrawBox(x, y, x + w + 11, y + h + 3, 0x007f0070, 0x00200060);
 	x += 6;
 	y += 2;

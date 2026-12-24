@@ -4,6 +4,7 @@
 #include "mm_types.h"
 
 #include "types.h"
+#include "front_layout.h"
 
 /**
  * Shape of one map editor tile in one rotation: cell grids and doors.
@@ -48,8 +49,8 @@ typedef struct MmObj {
     int level;
     /** Quarter turns 0 to 3. */
     int dir;
-    /** type: Light type of the tile. phase: Light phase 0 to 11. pad: Not accessed. */
-    u8 type, phase, pad[2];
+    /** type: Light type of the tile. phase: Light phase 0 to 11. */
+    u8 type, phase;
     /** Packed light colour; default 0x7f7f7f80. */
     int light;
     /** Tile definition for each rotation. */
@@ -60,59 +61,60 @@ typedef struct MmObj {
     struct MmObj *next;
 } MmObj;
 
-/**
- * Light settings part of a placed tile.
- * @behavior MmObj records are cast to it to set, save and load tile lighting.
- */
-typedef struct {
-    /** Object fields before the light; not accessed here. */
-    u8 pad0[28];
-    /** Despite the name, the light type (MmObj.type). */
-    u8 r;
-    /** Despite the name, the light phase (MmObj.phase). */
-    u8 g;
-    /** Not accessed. */
-    u8 pad1e[2];
-    /** Packed light colour. */
-    int light;
-} MmTileLight;
+/** A placed tile as tile lighting sets, saves and loads its type, phase and light. */
+typedef MmObj MmTileLight;
 
 /**
- * Map editor view of the front end input state.
- * @behavior The front global of the editor points to it; mm_main.c reads and clamps the pointer position and checks for
- * an open dialog.
+ * The front end state the map editor's front pointer selects, the same record as FrontDef.
+ * @behavior mm_main.c reads and clamps the pointer position, sets the input flags, installs the pointer draw function and
+ * checks for an open page.
  */
 typedef struct {
-    /** Not accessed. */
-    u8 pad[12];
-    /** Input flags; 3 enables the pointer, cleared when the main menu opens. */
-    int flags;
-    /** Not accessed. */
-    int pad10;
-    /** Current dialog page; null while the map view has control. */
-    void *page;
-    /** Not accessed. */
-    int pad18[2];
-    /** Pointer x in 16.16 screen pixels. */
-    int mouse_x;
-    /** Pointer y in 16.16 screen pixels. */
-    int mouse_y;
+    /** Player number. */
+    int index;
+    /** The player's page slots. */
+    Page *pages;
+    /** The player's box pool. */
+    Box *boxes;
+    /** flags: Input flags; 3 enables the pointer. repeat_timer: Held direction count. */
+    int flags, repeat_timer;
+    /**
+     * The FrontDef page count, zero while the map view has control; declared as a pointer because an int here changes
+     * the instruction order of mapmakerTick.
+     */
+    void *openPages;
+    /** Page definition waiting to be installed, or null. */
+    PageDef *nextpage;
+    /** Page slot for nextpage. */
+    int nextpage_idx;
+    /** mouse_x: Pointer x in 16.16 screen pixels. mouse_y: Pointer y, same units. */
+    int mouse_x, mouse_y;
     /** Pointer draw function; mapmakerReset installs mmDrawCursor. */
-    void (*cursor)(void);
+    void (*onDraw)(void);
 } MmMainFront;
 
 /**
- * View of the pointer position as whole pixels.
- * @behavior Overlays the same record as MmMainFront; the fields are the upper halves of mouse_x and mouse_y.
+ * The front end state with each 16.16 pointer coordinate split into halves, to read the position in whole pixels.
+ * @behavior Overlays the same record as MmMainFront. The lasso and cursor code reads cursorx and cursory.
  */
 typedef struct {
-    /** Not accessed. */
-    u8 pad[34];
-    /** Pointer x in pixels. */
+    /** Player number. */
+    int index;
+    /** The player's page slots. */
+    Page *pages;
+    /** The player's box pool. */
+    Box *boxes;
+    /** flags: Input flags. repeat_timer: Held direction count. openPages: The page count. */
+    int flags, repeat_timer, openPages;
+    /** Page definition waiting to be installed, or null. */
+    PageDef *nextpage;
+    /** Page slot for nextpage. */
+    int nextpage_idx;
+    /** mouse_x_fraction: Low half of the pointer x. cursorx: Pointer x in pixels. */
+    u16 mouse_x_fraction;
     short cursorx;
-    /** Low half of mouse_y; not accessed. */
-    short pad24;
-    /** Pointer y in pixels. */
+    /** mouse_y_fraction: Low half of the pointer y. cursory: Pointer y in pixels. */
+    u16 mouse_y_fraction;
     short cursory;
 } MmLassoFront;
 
@@ -160,10 +162,9 @@ typedef struct {
  */
 typedef struct {
     /**
-     * unused: Despite the name, the mask of game modes the map supports; not read by mm_main.c. count: Number of tile
-     * records.
+     * modes: Mask of game modes the map supports; not read by mm_main.c. count: Number of tile records.
      */
-    int unused, count;
+    int modes, count;
     /** tileset: Tile set number. tune: Music track number. */
     u16 tileset, tune;
     /** name: Map name; the loader forces termination. desc: Map description; the loader forces termination. */
@@ -187,8 +188,8 @@ typedef struct {
     u16 seals, count;
     /** Light colour, stored doubled with alpha 255. */
     u32 light;
-    /** r: Light type. g: Light phase. pad: Not accessed. */
-    u8 r,g,pad[2];
+    /** r: Light type. g: Light phase. */
+    u8 r, g;
     /** x: Cell x. level: Floor level. z: Cell z. dir: Quarter turns. */
     int x, level, z, dir;
 } MapTile;
