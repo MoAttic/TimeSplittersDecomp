@@ -77,26 +77,26 @@ void calMatrices(AnimUpdateOb *ob);
  * through that null pointer unless the slot is 1.
  */
 void animUpdate(AnimUpdateOb *ob) {
-    AnimUpdateProp *p;
+    Prop *p;
     int type;
     int i;
-    if (ob->model == 0 || currentplayer[441] == 0 || ob->model->numparts == 0) {
+    if (ob->model == 0 || currentplayer[441] == 0 || ob->model->numMatrices == 0) {
         return;
     }
     p = ob->prop;
     type = p->type;
-    if ((type == 8 && p->chr->kind != 3) || (type == 16 && p->id < 80) ||
+    if ((type == 8 && ((EnemyChr *)p->door)->species != 3) || (type == 16 && p->id < 80) ||
         (type == 4096 && p->id < 80)) {
-        if (ob->mtx != 0) {
+        if (ob->u.mtx != 0) {
             calMatrices(ob);
             return;
         }
     }
-    if (ob->state == 1) {
+    if (ob->a.anim == 1) {
         return;
     }
-    for (i = 0; i < ob->model->numparts; i++) {
-        sceVu0UnitMatrix(ob->mtx[i]);
+    for (i = 0; i < ob->model->numMatrices; i++) {
+        sceVu0UnitMatrix(ob->u.mtx[i]);
     }
 }
 __asm__(".include \"asm/fn/calMatrices.s\"");
@@ -169,11 +169,11 @@ void calGlobalMatrices(CalOb *, float (*)[16], int, int);
 void calPropMatrices(PropOb *ob, float scale) {
     float q[4], q0[4], q1[4], matrix[16], a[7], b[7], last[7], first[7];
     int keyLo, k1, i;
-    PropState *s = &ob->state;
+    AnimSlot *s = &ob->a;
     AnimKeyEntry *anim = (AnimKeyEntry *)pAnimations[s->anim];
     float end = anim->endFrame, t;
     if (end > 0.0f) {
-        s->complete = 0;
+        s->done = 0;
 #ifdef VERSION_EU
         s->frame += updateframesf * s->speed / 50.0f;
 #else
@@ -182,17 +182,17 @@ void calPropMatrices(PropOb *ob, float scale) {
         if (anim->prop & 1) {
             while (s->frame > end) {
                 s->frame -= end;
-                s->complete = 1;
+                s->done = 1;
             }
         } else if (s->frame > end) {
             s->frame = end;
-            s->complete = 1;
+            s->done = 1;
         }
         while (s->frame < 0.0f) {
             s->frame += end;
-            s->complete = 1;
+            s->done = 1;
         }
-        if (s->complete && (anim->prop & 1)) {
+        if (s->done && (anim->prop & 1)) {
             extractAnimData(ob, (AnimEntry *)anim, 0, anim->frameCount - 1, last, scale);
             extractAnimData(ob, (AnimEntry *)anim, 0, 0, first, scale);
             s->prev[0] = first[0] + s->prev[0] - last[0];
@@ -201,7 +201,7 @@ void calPropMatrices(PropOb *ob, float scale) {
         }
     }
 #ifndef VERSION_US_1_1
-    if ((ob->prop->flags & 0x100) || !(ob->prop->flags & 0xf000000)) return;
+    if ((ob->prop->flags10 & 0x100) || !(ob->prop->flags10 & 0xf000000)) return;
 #endif
     getKeyFrames((int)ob, (AnimKeyRef *)s, end, &keyLo, &k1);
     if (keyLo != k1) {
@@ -223,27 +223,27 @@ void calPropMatrices(PropOb *ob, float scale) {
         q1[2] = b[5];
         q1[3] = b[6];
         quaternionSlerp(q0, q1, t, q);
-        quaternionToMatrix(ob->u.mtx, q);
+        quaternionToMatrix(ob->u.rows, q);
 #ifdef VERSION_US_1_1
-        ob->u.mtx[3][0] = a[0];
-        ob->u.mtx[3][1] = a[1];
-        ob->u.mtx[3][2] = a[2];
+        ob->u.rows[3][0] = a[0];
+        ob->u.rows[3][1] = a[1];
+        ob->u.rows[3][2] = a[2];
 #else
-        ob->u.mtx[3][0] = a[0] + (b[0] - a[0]) * t;
-        ob->u.mtx[3][1] = a[1] + (b[1] - a[1]) * t;
-        ob->u.mtx[3][2] = a[2] + (b[2] - a[2]) * t;
+        ob->u.rows[3][0] = a[0] + (b[0] - a[0]) * t;
+        ob->u.rows[3][1] = a[1] + (b[1] - a[1]) * t;
+        ob->u.rows[3][2] = a[2] + (b[2] - a[2]) * t;
 #endif
     }
-    calGlobalMatrices((CalOb *)ob, ob->u.parts, 0, -1);
+    calGlobalMatrices(ob, ob->u.mtx, 0, -1);
     if (anim->prop & 2) {
-        ob->state.delta[0] = ob->state.pos[0] - ob->state.prev[0];
-        ob->state.delta[1] = ob->state.pos[1] - ob->state.prev[1];
-        ob->state.delta[2] = ob->state.pos[2] - ob->state.prev[2];
-        ob->state.prev[0] = ob->state.pos[0];
-        ob->state.prev[1] = ob->state.pos[1];
-        ob->state.prev[2] = ob->state.pos[2];
+        ob->a.x = ob->a.pos[0] - ob->a.prev[0];
+        ob->a.y = ob->a.pos[1] - ob->a.prev[1];
+        ob->a.z = ob->a.pos[2] - ob->a.prev[2];
+        ob->a.prev[0] = ob->a.pos[0];
+        ob->a.prev[1] = ob->a.pos[1];
+        ob->a.prev[2] = ob->a.pos[2];
     } else {
-        ob->state.delta[0] = 0.0f; ob->state.delta[1] = 0.0f; ob->state.delta[2] = 0.0f;
+        ob->a.x = 0.0f; ob->a.y = 0.0f; ob->a.z = 0.0f;
     }
 }
 
@@ -382,14 +382,14 @@ void calGlobalMatrices(CalOb *ob, float (*mtx)[16], int idx, int parent) {
     CalPart *parts = (CalPart *)((unsigned char *)model - model->numparts * 80);
     CalPart *p = &parts[idx];
     int origparent = parent;
-    if (p->type == 0) {
+    if (p->kind == 0) {
         if (parent >= 0) {
             CalPart *par = &parts[parent];
-            sceVu0MulMatrix(mtx[p->mtxidx], mtx[par->mtxidx], mtx[p->mtxidx]);
+            sceVu0MulMatrix(mtx[p->matrix], mtx[par->matrix], mtx[p->matrix]);
         }
         parent = idx;
     }
-    if (p->child >= 0 && p->type != 3) {
+    if (p->child >= 0 && p->kind != 3) {
         calGlobalMatrices(ob, mtx, p->child, parent);
     }
     if (p->next >= 0) {
@@ -415,11 +415,11 @@ void calInbetweenMatrix(float t, float *a, float *b, float *c, CalDoubleOb *ob, 
 void calDoubleFillets(CalDoubleOb *ob, int idx, float t) {
     CalPart *parts = (CalPart *)((unsigned char *)ob->model - ob->model->numparts * 80);
     CalPart *p = &parts[idx];
-    if (p->type == 2) {
+    if (p->kind == 2) {
         CalPart *c = &parts[p->child];
-        calInbetweenMatrix(t, ob->alt->mtx[c->mtxidx], ob->u.mtx[c->mtxidx], ob->u.mtx[p->mtxidx], ob, p->mtxidx);
+        calInbetweenMatrix(t, ob->skeleton->matrices[c->matrix], ob->u.mtx[c->matrix], ob->u.mtx[p->matrix], ob, p->matrix);
     }
-    if (p->child >= 0 && p->type != 3) {
+    if (p->child >= 0 && p->kind != 3) {
         calDoubleFillets(ob, p->child, t);
     }
     if (p->next >= 0) {
@@ -439,13 +439,13 @@ void calDoubleFillets(CalDoubleOb *ob, int idx, float t) {
 void calDoubleFilletTrans(CalDoubleOb *ob, int idx) {
     CalPart *parts = (CalPart *)((unsigned char *)ob->model - ob->model->numparts * 80);
     CalPart *p = &parts[idx];
-    if (p->type == 2) {
+    if (p->kind == 2) {
         CalPart *c = &parts[p->child];
-        ob->u.mtx[p->mtxidx][12] = ob->u.mtx[c->mtxidx][12];
-        ob->u.mtx[p->mtxidx][13] = ob->u.mtx[c->mtxidx][13];
-        ob->u.mtx[p->mtxidx][14] = ob->u.mtx[c->mtxidx][14];
+        ob->u.mtx[p->matrix][12] = ob->u.mtx[c->matrix][12];
+        ob->u.mtx[p->matrix][13] = ob->u.mtx[c->matrix][13];
+        ob->u.mtx[p->matrix][14] = ob->u.mtx[c->matrix][14];
     }
-    if (p->child >= 0 && p->type != 3) {
+    if (p->child >= 0 && p->kind != 3) {
         calDoubleFilletTrans(ob, p->child);
     }
     if (p->next >= 0) {
@@ -514,51 +514,51 @@ int soundDelayStartEx(int, float *, int, int);
  */
 void setAnim(AnimProp *p, int n, float blend, float speed) {
     float pos[8];
-    AnimActor *actor = p->actor;
+    EnemyChr *actor = (EnemyChr *)p->door;
     float scale = actor->scale;
     int anim;
     float y, z;
-    if (!updateframesi || p->ob->a.anim == 1) return;
-    if ((pAnimations[p->ob->a.anim]->prop & 8) && !p->ob->a.done && !(pAnimations[n]->prop & 32)) return;
-    if (pAnimations[p->ob->a.anim]->prop & 16) blend = 0.0f;
+    if (!updateframesi || ((AnimObject *)p->ob)->a.anim == 1) return;
+    if ((pAnimations[((AnimObject *)p->ob)->a.anim]->prop & 8) && !((AnimObject *)p->ob)->a.done && !(pAnimations[n]->prop & 32)) return;
+    if (pAnimations[((AnimObject *)p->ob)->a.anim]->prop & 16) blend = 0.0f;
     if ((n >= 460 && n <= 464) || (n >= 444 && n <= 446))
         soundDelayStartEx(flinchsfx[actor->type], p->pos, 20, 0);
-    if (n >= 443 && n <= 474 && p->ob->model->mode == 1) n += 38;
-    switch (p->actor->mode) {
+    if (n >= 443 && n <= 474 && ((AnimObject *)p->ob)->skeleton->idx == 1) n += 38;
+    switch (((EnemyChr *)p->door)->species) {
     case 0:
-        if ((n >= 3 && n <= 13) || (n >= 113 && n <= 123)) anim = p->variant * 11 + n;
+        if ((n >= 3 && n <= 13) || (n >= 113 && n <= 123)) anim = p->timer * 11 + n;
         else anim = n;
         if (blend == 0.0f) {
-            if (n == 12 || n == 122) p->ob->a.side = 0;
-            else if (n == 13 || n == 123) p->ob->a.side = 1;
-            else p->ob->a.side = -1;
+            if (n == 12 || n == 122) ((AnimObject *)p->ob)->a.side = 0;
+            else if (n == 13 || n == 123) ((AnimObject *)p->ob)->a.side = 1;
+            else ((AnimObject *)p->ob)->a.side = -1;
         } else {
-            if (n == 12 || n == 122) p->ob->b.side = 0;
-            else if (n == 13 || n == 123) p->ob->b.side = 1;
-            else p->ob->b.side = -1;
+            if (n == 12 || n == 122) ((AnimObject *)p->ob)->b.side = 0;
+            else if (n == 13 || n == 123) ((AnimObject *)p->ob)->b.side = 1;
+            else ((AnimObject *)p->ob)->b.side = -1;
         }
         break;
     case 1:
         if (blend == 0.0f) {
-            if (n == 520 || n == 522) p->ob->a.side = 0;
-            else if (n == 521 || n == 523) p->ob->a.side = 1;
-            else p->ob->a.side = -1;
+            if (n == 520 || n == 522) ((AnimObject *)p->ob)->a.side = 0;
+            else if (n == 521 || n == 523) ((AnimObject *)p->ob)->a.side = 1;
+            else ((AnimObject *)p->ob)->a.side = -1;
         } else {
-            if (n == 520 || n == 522) p->ob->b.side = 0;
-            else if (n == 521 || n == 523) p->ob->b.side = 1;
-            else p->ob->b.side = -1;
+            if (n == 520 || n == 522) ((AnimObject *)p->ob)->b.side = 0;
+            else if (n == 521 || n == 523) ((AnimObject *)p->ob)->b.side = 1;
+            else ((AnimObject *)p->ob)->b.side = -1;
         }
         anim = n;
         break;
     case 2:
         if (blend == 0.0f) {
-            if (n == 560) p->ob->a.side = 0;
-            else if (n == 561) p->ob->a.side = 1;
-            else p->ob->a.side = -1;
+            if (n == 560) ((AnimObject *)p->ob)->a.side = 0;
+            else if (n == 561) ((AnimObject *)p->ob)->a.side = 1;
+            else ((AnimObject *)p->ob)->a.side = -1;
         } else {
-            if (n == 560) p->ob->b.side = 0;
-            else if (n == 561) p->ob->b.side = 1;
-            else p->ob->b.side = -1;
+            if (n == 560) ((AnimObject *)p->ob)->b.side = 0;
+            else if (n == 561) ((AnimObject *)p->ob)->b.side = 1;
+            else ((AnimObject *)p->ob)->b.side = -1;
         }
         anim = n;
         break;
@@ -567,55 +567,55 @@ void setAnim(AnimProp *p, int n, float blend, float speed) {
         break;
     }
     if (n >= 566 && n <= 606) {
-        p->actor->turn = 0;
-        p->actor->angle = p->angle;
+        ((EnemyChr *)p->door)->aimPitch = 0;
+        ((EnemyChr *)p->door)->facing = p->yawMin;
     }
     __asm__("" : : : "$7");
     if (blend == 0.0f) {
-        p->ob->a.anim = anim;
-        p->ob->blend = blend;
-        p->ob->a.speed = speed;
-        p->ob->weight = 0;
-        p->ob->a.frame = 0;
-        p->ob->a.time = 0;
-        p->ob->a.done = 0;
-        extractAnimData(p->ob, pAnimations[anim], 0, 0, pos, scale);
-        p->ob->b.anim = 0;
-        p->ob->a.y = pos[1] - p->ob->a.prev[1];
-        p->ob->a.pos[0] = p->ob->a.prev[0] = pos[0];
+        ((AnimObject *)p->ob)->a.anim = anim;
+        ((AnimObject *)p->ob)->blend = blend;
+        ((AnimObject *)p->ob)->a.speed = speed;
+        ((AnimObject *)p->ob)->weight = 0;
+        ((AnimObject *)p->ob)->a.frame = 0;
+        ((AnimObject *)p->ob)->a.time = 0;
+        ((AnimObject *)p->ob)->a.done = 0;
+        extractAnimData((AnimObject *)p->ob, pAnimations[anim], 0, 0, pos, scale);
+        ((AnimObject *)p->ob)->b.anim = 0;
+        ((AnimObject *)p->ob)->a.y = pos[1] - ((AnimObject *)p->ob)->a.prev[1];
+        ((AnimObject *)p->ob)->a.pos[0] = ((AnimObject *)p->ob)->a.prev[0] = pos[0];
         y = pos[1];
-        p->ob->a.pos[1] = y;
+        ((AnimObject *)p->ob)->a.pos[1] = y;
         z = pos[2];
-        p->ob->a.prev[1] = y;
-        p->ob->a.pos[2] = p->ob->a.prev[2] = z;
+        ((AnimObject *)p->ob)->a.prev[1] = y;
+        ((AnimObject *)p->ob)->a.pos[2] = ((AnimObject *)p->ob)->a.prev[2] = z;
     } else {
-        p->ob->flag = 1;
+        ((AnimObject *)p->ob)->flag = 1;
 #ifdef VERSION_US_1_1
-        if (p->ob->b.anim) p->ob->a = p->ob->b;
+        if (((AnimObject *)p->ob)->b.anim) ((AnimObject *)p->ob)->a = ((AnimObject *)p->ob)->b;
 #else
-        if (p->ob->b.anim && p->ob->b.anim != anim) p->ob->a = p->ob->b;
+        if (((AnimObject *)p->ob)->b.anim && ((AnimObject *)p->ob)->b.anim != anim) ((AnimObject *)p->ob)->a = ((AnimObject *)p->ob)->b;
 #endif
-        p->ob->b.anim = anim;
-        p->ob->blend = blend;
-        p->ob->b.speed = speed;
-        p->ob->weight = 0;
-        p->ob->b.frame = 0;
-        p->ob->b.time = 0;
-        p->ob->b.done = 0;
-        extractAnimData(p->ob, pAnimations[anim], 0, 0, pos, scale);
-        p->ob->a.y = 0;
-        p->ob->b.pos[0] = p->ob->b.prev[0] = pos[0];
-        p->ob->b.pos[1] = pos[1];
-        p->ob->b.pos[2] = p->ob->b.prev[2] = pos[2];
+        ((AnimObject *)p->ob)->b.anim = anim;
+        ((AnimObject *)p->ob)->blend = blend;
+        ((AnimObject *)p->ob)->b.speed = speed;
+        ((AnimObject *)p->ob)->weight = 0;
+        ((AnimObject *)p->ob)->b.frame = 0;
+        ((AnimObject *)p->ob)->b.time = 0;
+        ((AnimObject *)p->ob)->b.done = 0;
+        extractAnimData((AnimObject *)p->ob, pAnimations[anim], 0, 0, pos, scale);
+        ((AnimObject *)p->ob)->a.y = 0;
+        ((AnimObject *)p->ob)->b.pos[0] = ((AnimObject *)p->ob)->b.prev[0] = pos[0];
+        ((AnimObject *)p->ob)->b.pos[1] = pos[1];
+        ((AnimObject *)p->ob)->b.pos[2] = ((AnimObject *)p->ob)->b.prev[2] = pos[2];
         __asm__(".p2align 3");
     }
-    p->pos[1] -= p->ob->a.y;
-    p->ob->a.prev[0] = p->ob->a.pos[0];
-    p->ob->a.prev[1] = p->ob->a.pos[1];
-    p->ob->a.prev[2] = p->ob->a.pos[2];
-    p->ob->b.prev[0] = p->ob->b.pos[0];
-    p->ob->b.prev[1] = p->ob->b.pos[1];
-    p->ob->b.prev[2] = p->ob->b.pos[2];
+    p->pos[1] -= ((AnimObject *)p->ob)->a.y;
+    ((AnimObject *)p->ob)->a.prev[0] = ((AnimObject *)p->ob)->a.pos[0];
+    ((AnimObject *)p->ob)->a.prev[1] = ((AnimObject *)p->ob)->a.pos[1];
+    ((AnimObject *)p->ob)->a.prev[2] = ((AnimObject *)p->ob)->a.pos[2];
+    ((AnimObject *)p->ob)->b.prev[0] = ((AnimObject *)p->ob)->b.pos[0];
+    ((AnimObject *)p->ob)->b.prev[1] = ((AnimObject *)p->ob)->b.pos[1];
+    ((AnimObject *)p->ob)->b.prev[2] = ((AnimObject *)p->ob)->b.pos[2];
 }
 
 
@@ -654,7 +654,7 @@ static inline void eadCopy(float *out, float *d) {
  * @hazard Any other track type leaves out unset and still scales its first three floats.
  */
 void extractAnimData(void *object, AnimEntry *animation, int track, int frame, float *out, float scale) {
-    EadModel *ob = object;
+    AnimObject *ob = object;
     EadTrack *t = &((EadAnim *)animation)->tracks[track];
     float *d;
     int k;
@@ -692,11 +692,11 @@ void extractAnimData(void *object, AnimEntry *animation, int track, int frame, f
         break;
     }
 #ifdef VERSION_US_1_1
-    if (ob->skel != 0 && ob->skel->mode == 1) {
-        if (ob->anim >= 566 && track > 0) {
-            out[0] = ob->skel->bones[track * 7 + 0];
-            out[1] = ob->skel->bones[track * 7 + 1];
-            out[2] = ob->skel->bones[track * 7 + 2];
+    if (ob->skeleton != 0 && ob->skeleton->idx == 1) {
+        if (ob->a.anim >= 566 && track > 0) {
+            out[0] = ob->skeleton->pose[track * 7 + 0];
+            out[1] = ob->skeleton->pose[track * 7 + 1];
+            out[2] = ob->skeleton->pose[track * 7 + 2];
             out[0] *= scale;
             out[1] *= scale;
             out[2] *= scale;
@@ -705,7 +705,7 @@ void extractAnimData(void *object, AnimEntry *animation, int track, int frame, f
         scale *= 1.03999f;
     }
 #else
-    if (ob->skel != 0 && ob->skel->mode == 1 && (ob->anim < 566 || track <= 0)) {
+    if (ob->skeleton != 0 && ob->skeleton->idx == 1 && (ob->a.anim < 566 || track <= 0)) {
         scale *= 1.03999f;
     }
 #endif
@@ -717,7 +717,7 @@ void extractAnimData(void *object, AnimEntry *animation, int track, int frame, f
 /**
  * The header of a loaded animation as the root motion functions see it.
  *
- * @behavior The same layout as EadAnim with the track records typed as EarTrack. Read-only.
+ * @behavior The same layout as EadAnim with the track records typed as EadTrack. Read-only.
  */
 typedef struct {
     /** Length of the animation in 60ths of a second; reported as its duration. */
@@ -737,7 +737,7 @@ typedef struct {
     /** Number of track records. Not read through this type. */
     int ntracks;
     /** Track records; the root functions use only the first. */
-    EarTrack *tracks;
+    EadTrack *tracks;
 } EarAnim;
 
 
@@ -755,10 +755,10 @@ typedef struct {
  * 8 leaves both values unset and still scales them.
  */
 void extractAnimRoot(EarOb *ob, float *outx, float *outz, float *frames, int mode) {
-    EarModel *model = ob->model;
-    EarAnim *a = (EarAnim *)pAnimations[model->anim];
-    float scale = ob->chr->scale;
-    EarTrack *tr;
+    AnimObject *model = (AnimObject *)ob->ob;
+    EarAnim *a = (EarAnim *)pAnimations[model->a.anim];
+    float scale = ((EnemyChr *)ob->door)->scale;
+    EadTrack *tr;
     int k;
     switch (mode) {
     case 0:
@@ -794,7 +794,7 @@ void extractAnimRoot(EarOb *ob, float *outx, float *outz, float *frames, int mod
         *outz = ((float *)((char *)tr->data + a->nkeys * 28))[k - 7];
         break;
     }
-    if (ob->model->skel->mode == 1) {
+    if (((AnimObject *)ob->ob)->skeleton->idx == 1) {
         scale *= 1.03998995f;
     }
     *outx *= scale;
@@ -817,8 +817,8 @@ void extractAnimRoot(EarOb *ob, float *outx, float *outz, float *frames, int mod
  */
 void extractAnimRootData(EarOb *ob, int anim, float *outx, float *outz, float *frames, int mode) {
     EarAnim *a = (EarAnim *)pAnimations[anim];
-    float scale = ob->chr->scale;
-    EarTrack *tr;
+    float scale = ((EnemyChr *)ob->door)->scale;
+    EadTrack *tr;
     int k;
     switch (mode) {
     case 0:
@@ -854,7 +854,7 @@ void extractAnimRootData(EarOb *ob, int anim, float *outx, float *outz, float *f
         *outz = ((float *)((char *)tr->data + a->nkeys * 28))[k - 7];
         break;
     }
-    if (ob->model->skel->mode == 1) {
+    if (((AnimObject *)ob->ob)->skeleton->idx == 1) {
         scale *= 1.03998995f;
     }
     *outx *= scale;
@@ -944,17 +944,17 @@ float *animGetModelview(void) {
  * @return 1 when either slot matches, else 0.
  */
 int curAnim(AnimChr *a, int slot) {
-    if (a->sub != 0 && a->sub->locked == 0) {
+    if (a->prop.door != 0 && ((EnemyChr *)a->prop.door)->species == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
-            slot += a->slotBank * 11;
+            slot += a->prop.timer * 11;
         }
     }
     if ((unsigned int)(slot - 443) < 32) {
-        if (a->cur->info->mode == 1) {
+        if (((AnimObject *)a->prop.ob)->skeleton->idx == 1) {
             slot += 38;
         }
     }
-    if (a->cur->slot1 == slot || a->cur->flag == slot) {
+    if (((AnimObject *)a->prop.ob)->a.anim == slot || ((AnimObject *)a->prop.ob)->b.anim == slot) {
         return 1;
     }
     return 0;
@@ -976,29 +976,29 @@ int curAnimBases(AnimChr *a, int slot) {
     int s;
     int slotRel;
     int s113;
-    if (a->sub != 0 && a->sub->locked == 0 && ((unsigned int)(slotRel = slot - 3) < 11 || (unsigned int)(s113 = slot - 113) < 11)) {
+    if (a->prop.door != 0 && ((EnemyChr *)a->prop.door)->species == 0 && ((unsigned int)(slotRel = slot - 3) < 11 || (unsigned int)(s113 = slot - 113) < 11)) {
         s113 = slot - 113;
-        if (slot >= 113 && (unsigned int)(a->cur->slot1 - 113) < 330) {
-            return (a->cur->slot1 - 113) % 11 == s113;
+        if (slot >= 113 && (unsigned int)(((AnimObject *)a->prop.ob)->a.anim - 113) < 330) {
+            return (((AnimObject *)a->prop.ob)->a.anim - 113) % 11 == s113;
         }
-        if (slot < 14 && a->cur->slot1 >= 3 && a->cur->slot1 < 333) {
-            return (a->cur->slot1 - 3) % 11 == slotRel;
+        if (slot < 14 && ((AnimObject *)a->prop.ob)->a.anim >= 3 && ((AnimObject *)a->prop.ob)->a.anim < 333) {
+            return (((AnimObject *)a->prop.ob)->a.anim - 3) % 11 == slotRel;
         }
-        if (slot >= 113 && (unsigned int)(a->cur->flag - 113) < 330) {
-            return (a->cur->flag - 113) % 11 == s113;
+        if (slot >= 113 && (unsigned int)(((AnimObject *)a->prop.ob)->b.anim - 113) < 330) {
+            return (((AnimObject *)a->prop.ob)->b.anim - 113) % 11 == s113;
         }
-        if (slot < 14 && a->cur->flag >= 3 && a->cur->flag < 333) {
-            return (a->cur->flag - 3) % 11 == slotRel;
+        if (slot < 14 && ((AnimObject *)a->prop.ob)->b.anim >= 3 && ((AnimObject *)a->prop.ob)->b.anim < 333) {
+            return (((AnimObject *)a->prop.ob)->b.anim - 3) % 11 == slotRel;
         }
     } else {
         s = slot;
     }
     if ((unsigned int)(s - 443) < 32) {
-        if (a->cur->info->mode == 1) {
+        if (((AnimObject *)a->prop.ob)->skeleton->idx == 1) {
             s += 38;
         }
     }
-    if (a->cur->slot1 == s || a->cur->flag == s) {
+    if (((AnimObject *)a->prop.ob)->a.anim == s || ((AnimObject *)a->prop.ob)->b.anim == s) {
         return 1;
     }
     return 0;
@@ -1015,17 +1015,17 @@ int curAnimBases(AnimChr *a, int slot) {
  * @hazard Unlike curAnim, the actor pointer is not checked for null.
  */
 int curAnimSlot1(AnimChr *a, int slot) {
-    if (a->sub->locked == 0) {
+    if (((EnemyChr *)a->prop.door)->species == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
-            slot += a->slotBank * 11;
+            slot += a->prop.timer * 11;
         }
     }
     if ((unsigned int)(slot - 443) < 32) {
-        if (a->cur->info->mode == 1) {
+        if (((AnimObject *)a->prop.ob)->skeleton->idx == 1) {
             slot += 38;
         }
     }
-    return a->cur->slot1 == slot;
+    return ((AnimObject *)a->prop.ob)->a.anim == slot;
 }
 
 /**
@@ -1039,17 +1039,17 @@ int curAnimSlot1(AnimChr *a, int slot) {
  * @hazard Unlike curAnim, the actor pointer is not checked for null.
  */
 int curAnimSlot2(AnimChr *a, int slot) {
-    if (a->sub->locked == 0) {
+    if (((EnemyChr *)a->prop.door)->species == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
-            slot += a->slotBank * 11;
+            slot += a->prop.timer * 11;
         }
     }
     if ((unsigned int)(slot - 443) < 32) {
-        if (a->cur->info->mode == 1) {
+        if (((AnimObject *)a->prop.ob)->skeleton->idx == 1) {
             slot += 38;
         }
     }
-    return a->cur->flag == slot;
+    return ((AnimObject *)a->prop.ob)->b.anim == slot;
 }
 /**
  * Tells whether the animation now in charge has finished.
@@ -1060,10 +1060,10 @@ int curAnimSlot2(AnimChr *a, int slot) {
  * @return The stored complete flag, nonzero once the animation has reached its end or wrapped.
  */
 int curAnimComplete(CurAnim *a) {
-    if (!a->flag) {
-        return a->complete0;
+    if (!a->b.anim) {
+        return a->a.done;
     }
-    return a->complete1;
+    return a->b.done;
 }
 /**
  * Sets the playback rate of the current animation.
@@ -1074,10 +1074,10 @@ int curAnimComplete(CurAnim *a) {
  * @note A negative stored rate is first cleared, then overwritten by speed anyway.
  */
 void curAnimSpeed(CurAnim *a, float speed) {
-    if (a->speed < 0.0f) {
-        a->speed = 0.0f;
+    if (a->a.speed < 0.0f) {
+        a->a.speed = 0.0f;
     }
-    a->speed = speed;
+    a->a.speed = speed;
 }
 
 /**
@@ -1087,7 +1087,7 @@ void curAnimSpeed(CurAnim *a, float speed) {
  * @param anim Prop that was hit.
  */
 void animHitReact(AnimHitReact *anim) {
-    anim->hitReactTime = 0.3f;
+    anim->time = 0.3f;
 }
 
 
@@ -1116,11 +1116,11 @@ void animHitReactUpdate(AhuOb *a) {
         a->bone0 = -1;
         a->bone1 = -1;
     }
-    a->bone0 = a->cur->sub->boneA;
+    a->bone0 = a->cur->bones->boneMatrix[2];
     f = a->time / 0.3f;
     matrixRotZ(a->mtx0, f * 0.34906587f);
     if (a->time > 0.18f) {
-        a->bone1 = a->cur->sub->boneB;
+        a->bone1 = a->cur->bones->boneMatrix[3];
         f = (a->time - 0.18f) / 0.120000005f;
         if (f > 0.5f) {
             matrixRotZ(a->mtx1, (f * 2.0f - 1.0f) * 0.296706f);
@@ -1129,7 +1129,7 @@ void animHitReactUpdate(AhuOb *a) {
         }
     } else {
         f = a->time / 0.18f;
-        a->bone1 = a->cur->sub->boneB;
+        a->bone1 = a->cur->bones->boneMatrix[3];
         matrixRotZ(a->mtx1, f * -0.296706f * f * f);
     }
 }
@@ -1143,8 +1143,8 @@ void animHitReactUpdate(AhuOb *a) {
  */
 void loadSkeleton(int idx, int arg) {
     Skeleton *s = &skeletons[idx];
-    s->p0 = memAlloc(1152, 2);
-    s->p4 = memAlloc(512, 2);
+    s->matrices = memAlloc(1152, 2);
+    s->pose = memAlloc(512, 2);
     s->flag = 1;
     s->idx = idx;
     s->arg = arg;

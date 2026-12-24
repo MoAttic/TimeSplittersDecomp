@@ -10,39 +10,14 @@ Every header of the code and the symbols it declares.
 
 Page: [anim_layout](../include/anim_layout.md)
 
-- [anim_layout struct AnimCurUnk58](../include/anim_layout.md#struct-animcurunk58): View of the loaded skeleton record that an animation object points to at offset 0x58, used to read the skeleton slot number.
-- [anim_layout struct CurAnim](../include/anim_layout.md#struct-curanim): View of a prop's animation object that exposes the playing and incoming animation ids, their completion flags and the current playback speed.
-- [anim_layout struct AnimChrSub](../include/anim_layout.md#struct-animchrsub): View of a character record that exposes the character mode, which decides whether stance variant offsets apply.
-- [anim_layout struct AnimChr](../include/anim_layout.md#struct-animchr): View of an animated character prop as read by the current-animation queries. Hazard: curAnimSlot1 and curAnimSlot2 dereference sub without the null test that curAnim and curAnimBases make.
-- [anim_layout struct AnimUpdateChr](../include/anim_layout.md#struct-animupdatechr): View of a character record used by animUpdate to test the character mode.
-- [anim_layout struct AnimUpdateProp](../include/anim_layout.md#struct-animupdateprop): View of the prop that owns a model instance, used by animUpdate to choose between posing the skeleton and resetting matrices.
-- [anim_layout struct AnimUpdateModel](../include/anim_layout.md#struct-animupdatemodel): Model header view giving the number of matrices that animUpdate resets.
-- [anim_layout struct AnimUpdateOb](../include/anim_layout.md#struct-animupdateob): View of a model instance passed to animUpdate, holding its model, matrix array, current animation id and owning prop. Hazard: mtx is not null-checked before the identity loop.
-- [anim_layout struct CalModel](../include/anim_layout.md#struct-calmodel): Model header as used by the part tree walkers, which find the part table from the part count.
-- [anim_layout struct PropState](../include/anim_layout.md#struct-propstate): Playback state of a single animation on a model instance, as sampled by calPropMatrices: animation id, time, root motion and completion.
-- [anim_layout struct PropOb](../include/anim_layout.md#struct-propob): View of a prop model instance with one animation, the input of calPropMatrices.
-- [anim_layout struct EadTrack](../include/anim_layout.md#struct-eadtrack): One bone or part track of a loaded animation file, giving its sample encoding and sample data.
-- [anim_layout struct CalPart](../include/anim_layout.md#struct-calpart): One 80-byte node of a model's part tree, giving its role, matrix and links to child and sibling.
-- [anim_layout struct CalDoubleAlt](../include/anim_layout.md#struct-caldoublealt): View of a skeleton record giving its matrix buffer as the second input of fillet blending.
-- [anim_layout struct CalDoubleOb](../include/anim_layout.md#struct-caldoubleob): View of a skeletal model instance used to build its fillet matrices.
-- [anim_layout struct AnimSlot](../include/anim_layout.md#struct-animslot): Playback state of one of the two animations of a character: id, time, sampled root motion, speed and turn progress.
-- [anim_layout struct AnimObject](../include/anim_layout.md#struct-animobject): Animation-related part of a character's model instance: skeleton, current and incoming animation slots and blend timing.
-- [anim_layout struct AnimActor](../include/anim_layout.md#struct-animactor): View of a character record with the fields setAnim needs: type, skeletal mode, scale and aim angles.
-- [anim_layout struct AnimProp](../include/anim_layout.md#struct-animprop): View of an animated character prop, the subject of setAnim. Hazard: Values of the actor mode above 2 make setAnim use animation id -1, which then indexes pAnimations out of range.
-- [anim_layout struct EadSkel](../include/anim_layout.md#struct-eadskel): View of a skeleton record giving its rest pose and slot number to the track sampler.
-- [anim_layout struct EadModel](../include/anim_layout.md#struct-eadmodel): View of a model instance giving extractAnimData its skeleton and current animation id.
-- [anim_layout struct EarTrack](../include/anim_layout.md#struct-eartrack): Track record of an animation file as read for root motion offsets; same layout as EadTrack.
-- [anim_layout struct EarSkel](../include/anim_layout.md#struct-earskel): View of a skeleton record used by the root motion functions to detect the female skeleton.
-- [anim_layout struct EarModel](../include/anim_layout.md#struct-earmodel): View of a character's animation object giving its skeleton and current animation id for root motion.
-- [anim_layout struct EarChr](../include/anim_layout.md#struct-earchr): View of a character record exposing the model scale used on root motion offsets.
-- [anim_layout struct EarOb](../include/anim_layout.md#struct-earob): View of a character prop passed to the root motion functions.
-- [anim_layout struct AnimHitReact](../include/anim_layout.md#struct-animhitreact): View of a character prop exposing the hit reaction timer.
-- [anim_layout struct AhuSub](../include/anim_layout.md#struct-ahusub): View of a model instance's bone table giving the two matrices twisted by a hit reaction.
-- [anim_layout struct AhuCur](../include/anim_layout.md#struct-ahucur): View of a character's animation object that exposes its bone table.
-- [anim_layout struct AhuOb](../include/anim_layout.md#struct-ahuob): View of a character prop holding the hit reaction timer and the rotations it produces.
-- [anim_layout struct AnimEntry](../include/anim_layout.md#struct-animentry): Header view of a loaded animation file as stored in the pAnimations table.
-- [anim_layout struct CalOb](../include/anim_layout.md#struct-calob): Minimal view of a model instance for calGlobalMatrices, which needs only the model header.
 - [anim_layout struct Skeleton](../include/anim_layout.md#struct-skeleton): One entry of the skeletons table: working buffers and the file name of a character skeleton.
+- [anim_layout struct CalModel](../include/anim_layout.md#struct-calmodel): Model header giving the part and matrix counts that the animation code needs.
+- [anim_layout struct AnimSlot](../include/anim_layout.md#struct-animslot): Playback state of one of the two animations of a character: id, time, sampled root motion, speed and turn progress.
+- [anim_layout struct AnimObject](../include/anim_layout.md#struct-animobject): Animation-related part of a prop's model instance: matrices, skeleton, current and incoming animation slots, blend timing and owner. Hazard: mtx is not null-checked by the identity loop of animUpdate, nor skeleton by the fillet and root motion code.
+- [anim_layout struct AnimChr](../include/anim_layout.md#struct-animchr): An animated character prop as read by the current-animation queries. Hazard: curAnimSlot1 and curAnimSlot2 dereference the character record without the null test that curAnim and curAnimBases make.
+- [anim_layout struct AhuOb](../include/anim_layout.md#struct-ahuob): View of a character prop holding the hit reaction timer and the rotations it produces.
+- [anim_layout struct EadTrack](../include/anim_layout.md#struct-eadtrack): One bone or part track of a loaded animation file, giving its sample encoding and sample data.
+- [anim_layout struct AnimEntry](../include/anim_layout.md#struct-animentry): Header view of a loaded animation file as stored in the pAnimations table.
 
 ## include/bg_layout.h
 

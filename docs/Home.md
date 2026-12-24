@@ -13,7 +13,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 
 ### include
 
-- [anim_layout](include/anim_layout.md): 33 types, 0 functions
+- [anim_layout](include/anim_layout.md): 8 types, 0 functions
 - [bg_layout](include/bg_layout.md): 27 types, 0 functions
 - [blastring_layout](include/blastring_layout.md): 3 types, 0 functions
 - [boss_layout](include/boss_layout.md): 5 types, 0 functions

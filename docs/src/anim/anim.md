@@ -54,7 +54,7 @@ The header of a loaded animation as the root motion functions see it.
 
 Behavior:
 
-- The same layout as EadAnim with the track records typed as EarTrack. Read-only.
+- The same layout as EadAnim with the track records typed as EadTrack. Read-only.
 
 ## Functions
 

@@ -68,8 +68,8 @@ typedef struct {
     int idx;
     /** Character type number. */
     short type;
-    /** Not accessed through this type. */
-    short pad6;
+    /** Head number of the character. */
+    short head;
     /** 0 human, 1 zombie, 2 TimeSplitter, 3 robot; selects animation and AI paths. */
     int species;
     /** Offset 12 is a toughness bonus applied to health when deciding to seek health. */
@@ -156,9 +156,13 @@ typedef struct {
     int target;
     /**
      * Raw offsets: 2792 wanted weapon pickup, 2796 to 2804 point being walked to, 2832 slowness factor set from
-     * difficulty, 2856 and 2860 movement speeds, 2872 speed limit, 2876 current speed, 2880 turn rate.
+     * difficulty.
      */
-    unsigned char padaec[100];
+    unsigned char padaec[48];
+    /** Model scale of the character, applied to sampled animation translations. */
+    float scale;
+    /** Raw offsets: 2856 and 2860 movement speeds, 2872 speed limit, 2876 current speed, 2880 turn rate. */
+    unsigned char padb1c[48];
     /** Seconds in the current state; advanced by enemyTick (as a float) and zeroed on state changes. */
     int unkb4c;
     /** Offset 2896 is the timer between stuck checks. */
@@ -168,11 +172,10 @@ typedef struct {
      * is under 0.15 s.
      */
     int unkb5c;
-    /**
-     * Raw offsets: 2912 target visible timer, 2952 weapon raise timer, 2956 floor height before the move, 2968 aim
-     * pitch in degrees.
-     */
-    unsigned char padb60[60];
+    /** Raw offsets: 2912 target visible timer, 2952 weapon raise timer, 2956 floor height before the move. */
+    unsigned char padb60[56];
+    /** Aim pitch in degrees; setAnim clears it when a death animation starts. */
+    float aimPitch;
     /** Copy of the prop's facing angle in degrees, written after rotation and used for aiming-at tests. */
     float facing;
     /**
