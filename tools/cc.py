@@ -722,6 +722,93 @@ def lis_slots(body):
     return out
 
 
+LOOP_PAD = ["\t.set\tnoreorder", "\tnop", "\t.set\treorder"]
+
+
+def sdk_short_loops(body):
+    """The compiler pads a loop of fewer than six instructions itself and leaves the branch slot empty. The compiler
+    that built the SDK units under lib/sce did not. It filled the slot, and r5900_short_loops adds the padding of the assembler.
+    The slot takes the last instruction of the loop, or the only one, which then also stands ahead of the loop.
+    A loop that reads a volatile keeps its slot empty."""
+    out = list(body)
+    n = 0
+    while n < len(out):
+        start = n
+        while out[n:n + 3] == LOOP_PAD:
+            n += 3
+        branch = insn(out[n]) if n < len(out) else None
+        if n == start or not branch or not re.match(r"^b(?!reak)", branch[0]):
+            n = max(n, start + 1)
+            continue
+        label = branch[1][-1] + ":"
+        top = start - 1
+        while top >= 0 and out[top].strip() != label and not BRANCH.match((insn(out[top]) or ("", []))[0]):
+            top -= 1
+        words = [k for k in range(max(top, 0), start) if insn(out[k])]
+        if (top < 0 or out[top].strip() != label or not words
+                or any(s.strip().endswith(":") or "volatile" in s for s in out[top + 1:start])):
+            continue
+        last = out[words[-1]]
+        filled = ["\t.set\tnoreorder", "\t.set\tnomacro", out[n], last, "\t.set\tmacro", "\t.set\treorder"]
+        if writes_reg(insn(last)) not in extract_regs(branch[1]):
+            out[words[-1]:n + 1] = out[words[-1] + 1:start] + filled
+        elif len(words) == 1 and sum(label[:-1] in re.split(r"[\s,:]+", s) for s in out) == 2:
+            head = top - 1 if top and out[top - 1].lstrip().startswith(".p2align") else top
+            out[head:n + 1] = [last] + out[head:top + 1] + filled
+        n = top + 1
+        while out[n - 1] != "\t.set\treorder" and n < len(out):
+            n += 1
+    return out
+
+
+def is_one_word(i):
+    """A constant that needs more than one instruction is not one word."""
+    op, ops = i
+    if op in ("li.d", "li.s", "dli", "la", "dla"):
+        return False
+    if op == "li":
+        try:
+            return -32768 <= int(ops[1], 0) <= 65535
+        except (ValueError, IndexError):
+            return False
+    return True
+
+
+def kept_slots(body):
+    """The Sony assembler fills the empty slot of a jump or branch with the instruction before it, unless the
+    instruction before that one stood in a .set noreorder block. The compiler writes such a block, with .set nomacro,
+    for each slot it fills itself, so one instruction between the block and the next jump stays where it is and the
+    slot gets a nop.
+    The GNU assembler does the same after a branch, but forgets the block after a call or an aligned label."""
+    out = []
+    reorder = True
+    filled = False
+    older = newer = None
+    entered = False
+    for line in body:
+        s = line.strip()
+        m = re.match(r"^\.set\s+(no)?reorder$", s)
+        if m:
+            reorder = not m.group(1)
+            filled = False
+        elif re.match(r"^\.set\s+nomacro$", s):
+            filled = not reorder
+        elif s.startswith(("#APP", ".ent", ".include", ".macro")):
+            older = newer = None
+        elif s.endswith(":"):
+            entered = True
+        i = insn(line)
+        if i:
+            if BRANCH.match(i[0]) and i[0] != "break" and reorder and not entered and newer == "free" and older == "fixed":
+                out += ["\t.set\tnoreorder", line, "\tnop", "\t.set\treorder"]
+                older = newer = None
+                continue
+            older, newer = newer, "fixed" if filled else "free" if reorder and is_one_word(i) else None
+            entered = False
+        out.append(line)
+    return out
+
+
 def gp_rel_la(lines):
     """GNU as with -mgp64 expands `la $r, sym` on small externs and local .sdata/.sbss symbols to `daddiu`, while Sony ee-as emits `addiu`."""
     small = set()
@@ -975,8 +1062,11 @@ def main():
         body = [re.sub(r'(\.include\s+\\?")asm/', r"\1", l) for l in body]
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
+    if "/lib/sce/" in src:
+        body = sdk_short_loops(body)
     body = float_loads(body, rest[0])
     body = lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body))))
+    body = kept_slots(body)
     body = gp_rel_la(ext + body)[len(ext):]
     body = pool_loads(body, pool_labels(body, [a[2:] for a in asm if a.startswith("-I")]))
     body = r5900_hilo_div(body)

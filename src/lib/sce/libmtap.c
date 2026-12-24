@@ -14,7 +14,7 @@ void DPRINT(const char *fmt, ...)
 
 static inline void bindPort(char *client, int id)
 {
-	register int delay __asm__("$2");
+	int delay;
 
 	for (;;) {
 		if (sceSifBindRpc(client, id, 0) < 0) {
@@ -24,34 +24,26 @@ static inline void bindPort(char *client, int id)
 		if (*(int *)(client + 36))
 			break;
 		delay = 0x10000;
-		RPC_BIND_DELAY(delay);
+		while (delay--)
+			;
 	}
 }
 
 int sceMtapInit(void)
 {
-	register int delay __asm__("$2");
-	unsigned int high;
+	int delay;
 
 	sceSifInitRpc(0);
-	/* The first bind keeps only the high half across retries. */
-	__asm__ volatile("lui %0,%%hi(port_open)" : "=r"(high));
 	for (;;) {
-		char *client;
-
-		__asm__ volatile("addiu %0,%1,%%lo(port_open)" : "=r"(client) : "r"(high));
-		if (sceSifBindRpc(client, 0x80000901, 0) < 0) {
-			const char *error;
-
-			__asm__ volatile("lui %0,%%hi(mtap_bind_error)" : "=r"(error));
-			__asm__ volatile("addiu %0,%0,%%lo(mtap_bind_error)" : "+r"(error));
-			DPRINT(error);
+		if (sceSifBindRpc(port_open, 0x80000901, 0) < 0) {
+			DPRINT(mtap_bind_error);
 			exit(-1);
 		}
-		if (*(int *)(client + 36))
+		if (*(int *)(port_open + 36))
 			break;
 		delay = 0x10000;
-		RPC_BIND_DELAY(delay);
+		while (delay--)
+			;
 	}
 	bindPort(port_close, 0x80000902);
 	bindPort(get_connection, 0x80000903);

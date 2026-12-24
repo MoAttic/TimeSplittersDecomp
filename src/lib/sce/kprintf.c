@@ -136,7 +136,6 @@ double itof(long long input)
 	}
 	while (magnitude != 1) {
 		magnitude >>= 1;
-		PAD_SHORT_LOOP(magnitude);
 		power++;
 	}
 	exponent = power + 1023;
@@ -352,7 +351,6 @@ zero:
 					while (width > 0) {
 						*fill = '0';
 						width--;
-						PAD_SHORT_LOOP(width);
 						fill++;
 					}
 				}

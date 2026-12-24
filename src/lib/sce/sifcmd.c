@@ -125,9 +125,6 @@ void sceSifInitCmd(void)
 		entry->func = 0;
 		i--;
 		entry->arg = 0;
-		__asm__ volatile("" : "+r"(i) : : "memory");
-		__asm__ volatile("nop\n\tnop");
-		__asm__ volatile("");
 		entry++;
 	} while (i >= 0);
 	i = 31;
@@ -136,7 +133,6 @@ void sceSifInitCmd(void)
 	do {
 		*reg = 0;
 		i--;
-		PAD_SHORT_LOOP(i);
 		reg--;
 	} while (i >= 0);
 	__asm__ volatile("lui %0,%%hi(_change_addr)" : "=r"(change));

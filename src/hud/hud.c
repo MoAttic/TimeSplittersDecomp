@@ -632,7 +632,6 @@ void hudScoreGfx(int *input, int y, int xoff) {
         u32 bg;
         int text;
         int limit;
-        int nonnegative;
 #ifdef VERSION_US_1_1
         __asm__("lui %0,%%hi(hudScoreLabel)" : "=r"(high));
         __asm__("addiu %0,%1,%%lo(hudScoreLabel)" : "=r"(label) : "r"(high));
@@ -641,8 +640,7 @@ void hudScoreGfx(int *input, int y, int xoff) {
         bg = (data[5] & 0xffffff00) | alpha;
         red = 0x7f000080;
         limit = -1;
-        __asm__("slt %0,%1,%2" : "=r"(nonnegative) : "r"(limit), "r"(score));
-        drawValueBox(label, text, x, y, w, 22, bg, nonnegative ? fg : red, 1);
+        drawValueBox(label, text, x, y, w, 22, bg, limit < score ? fg : red, 1);
         break;
     }
     }

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops, float_loads, label_nops, lis_slots, r5900_mfc1_mult, r5900_mult, r5900_short_loops  # noqa: E402
+from cc import div_nops, float_loads, kept_slots, label_nops, lis_slots, r5900_mfc1_mult, r5900_mult, r5900_short_loops, sdk_short_loops  # noqa: E402
 
 
 class FloatLoadTests(unittest.TestCase):
@@ -60,6 +60,58 @@ class FloatLoadTests(unittest.TestCase):
             self.assertNotIn("R_MIPS_LITERAL", direct)
             self.assertRegex(direct, r"(?s)3c01bf80.*44810000.*3c017149.*3421f2ca.*44810800.*03e00008")
             self.assertRegex(assemble("lit4"), r"R_MIPS_LITERAL\s+\.lit4")
+
+
+class KeptSlotTests(unittest.TestCase):
+    FILLED = ["\t.set\tnoreorder", "\t.set\tnomacro", "\tjal\tinit", "\tlui\t$16,%hi(sema) # high",
+              "\t.set\tmacro", "\t.set\treorder"]
+    LOAD = "\tlw\t$4,%lo(sema)($16)"
+    CALL = "\tjal\tPollSema"
+
+    def test_load_after_filled_block_stays_ahead_of_the_call(self):
+        kept = [self.LOAD, "\t.set\tnoreorder", self.CALL, "\tnop", "\t.set\treorder"]
+        self.assertEqual(kept_slots(self.FILLED + [self.LOAD, self.CALL]), self.FILLED + kept)
+        labels = ["\t.p2align 2", "$L197:"]
+        self.assertEqual(kept_slots(self.FILLED + labels + [self.LOAD, self.CALL]), self.FILLED + labels + kept)
+
+    def test_assembler_still_fills_every_other_slot(self):
+        page = "\tlui\t$16,%hi(sema)"
+        padded = ["\t.set\tnoreorder", "\tjal\tinit", "\tnop", "\t.set\treorder"]
+        for body in (self.FILLED + [page, self.LOAD, self.CALL],
+                     padded + [self.LOAD, self.CALL],
+                     self.FILLED + [self.LOAD, "$L4:", self.CALL],
+                     self.FILLED + ["\tdli\t$4,0x100000000", self.CALL],
+                     self.FILLED + [" #APP", "\taddiu $4,$4,8", " #NO_APP", self.CALL]):
+            with self.subTest(body=body[-3:]):
+                self.assertEqual(kept_slots(body), body)
+
+
+class SdkLoopTests(unittest.TestCase):
+    PAD = ["\t.set\tnoreorder", "\tnop", "\t.set\treorder"]
+
+    @staticmethod
+    def filled(branch, slot):
+        return ["\t.set\tnoreorder", "\t.set\tnomacro", branch, slot, "\t.set\tmacro", "\t.set\treorder"]
+
+    def test_last_instruction_fills_the_slot(self):
+        store, count, step = "\tsb\t$0,0($4)", "\taddu\t$2,$2,-1", "\taddu\t$4,$4,1"
+        head, branch = ["\t.p2align 3", "$L18:"], "\tbne\t$2,$3,$L18"
+        self.assertEqual(sdk_short_loops(head + [store, count, step] + self.PAD * 2 + [branch]),
+                         head + [store, count] + self.filled(branch, step))
+
+    def test_only_instruction_also_stands_ahead_of_the_loop(self):
+        count, branch = "\taddu\t$2,$2,-1", "\tbne\t$2,$3,$L23"
+        head = ["\t.p2align 3", "$L23:"]
+        self.assertEqual(sdk_short_loops(["\tli\t$3,-1"] + head + [count] + self.PAD * 4 + [branch]),
+                         ["\tli\t$3,-1", count] + head + self.filled(branch, count))
+
+    def test_other_loops_keep_their_slot(self):
+        volatile = ["$L5:", "\t#.set\tvolatile", "\tlw\t$2,0($16)", "\t#.set\tnovolatile"] + self.PAD * 4 + ["\tbne\t$2,$0,$L5"]
+        self.assertEqual(sdk_short_loops(volatile), volatile)
+        unpadded = ["$L6:", "\taddu\t$2,$2,-1", "\tbne\t$2,$3,$L6"]
+        self.assertEqual(sdk_short_loops(unpadded), unpadded)
+        shared = ["\tb\t$L7", "$L7:", "\taddu\t$2,$2,-1"] + self.PAD + ["\tbne\t$2,$3,$L7"]
+        self.assertEqual(sdk_short_loops(shared), shared)
 
 
 class LabelNopsTests(unittest.TestCase):

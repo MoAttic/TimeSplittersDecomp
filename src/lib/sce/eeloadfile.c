@@ -20,7 +20,7 @@ __asm__(".macro sd saved,slot\n.purgem sd\n"
 
 int _lf_bind(void)
 {
-	register int delay __asm__("$2");
+	int delay;
 
 	if (_bind_check < 0) {
 		char *client = cd;
@@ -32,7 +32,8 @@ retry:
 			goto ready;
 		}
 		delay = 0x100000;
-		RPC_BIND_DELAY(delay);
+		while (delay--)
+			;
 		goto retry;
 	}
 ready:
@@ -56,14 +57,6 @@ struct load_request {
 
 #define req ((struct load_request *)_senddata)
 
-/* EE GCC pads both block copy loops even though they exceed the short loop limit. */
-__asm__(".macro nop\n.endm\n"
-	".macro addu dst,src,amount\n"
-	".ifc \\dst\\src,$4$4\n"
-	".macro bne lhs,rhs,target\n.purgem bne\n.set push\n.set noreorder\n"
-	"bne \\lhs,\\rhs,\\target\naddiu \\dst,\\src,\\amount\n.set pop\n.endm\n"
-	".else\naddiu \\dst,\\src,\\amount\n.endif\n.endm");
-
 int _sceSifLoadModule(const char *path, int arg_len, const char *args, int mode)
 {
 	if (_lf_bind() < 0)
@@ -86,8 +79,6 @@ int _sceSifLoadModule(const char *path, int arg_len, const char *args, int mode)
 		return -65537;
 	return _senddata[0];
 }
-
-__asm__(".purgem nop\n.purgem addu");
 
 int sceSifLoadModule(const char *path, int arg_len, const char *args)
 {

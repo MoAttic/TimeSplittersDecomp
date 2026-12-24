@@ -18,13 +18,6 @@ callback sceCdCallback(callback func)
 	return old;
 }
 
-#define SIGNAL_INTR(sem) do { \
-	int id = (sem); \
-	__asm__ volatile(".set push\n.set noreorder; .set pop" ::: "memory"); \
-	iSignalSema(id); \
-} while (0)
-
-
 /* The EE enters the signal path one word before the aligned label.
    Use that word for the semaphore load instead of padding it. */
 __asm__(".macro beq a,b,target\n.purgem beq\nbeq \\a,\\b,1f\n"
@@ -61,9 +54,9 @@ void cd_callback(void *arg)
 		return;
 	}
 signal:
-	SIGNAL_INTR(ncmd_semid);
+	iSignalSema(ncmd_semid);
 	if (cb_thid && sceCdCbfunc)
-		SIGNAL_INTR(cb_semid);
+		iSignalSema(cb_semid);
 	else
 		c_cb_sem = 0;
 	__asm__ volatile("sw $0,%%lo(sceCdCbfunc_num)(%0)" : : "r"(high) : "memory");
@@ -551,16 +544,6 @@ __asm__(".purgem save_search\n.purgem path_add");
 
 
 
-/* The EE saves the bind register in the semaphore setup call's delay slot. */
-#define SAVE_BIND_REGISTER \
-	__asm__(".macro sd first,slot\n.purgem sd\nsd \\first,\\slot\n" \
-	".macro sd late,offset\n.purgem sd\n" \
-	".macro daddu dst,a,z\n.purgem daddu\n" \
-	".macro sd early,addr\n.purgem sd\nsd \\early,\\addr\ndaddu \\dst,\\a,\\z\n" \
-	".macro jal call\n.purgem jal\n" \
-	".macro lui reg,hi\n.purgem lui\nlui \\reg,\\hi\njal \\call\nsd \\late,\\offset\n" \
-	".endm\n.endm\n.endm\n.endm\n.endm\n.endm")
-
 /* The debug branch joins the retry delay just before the aligned label.
    Fill that word with the loop sentinel on both paths. */
 #define BIND_DELAY_ENTRY \
@@ -570,7 +553,6 @@ __asm__(".purgem save_search\n.purgem path_add");
 	".macro li dst,count\n.purgem li\nli \\dst,\\count\n1: li $3,-1\n" \
 	".macro li sentinel,end\n.purgem li\n.endm\n.endm\n.endm\n.endm\n.endm")
 
-SAVE_BIND_REGISTER;
 BIND_DELAY_ENTRY;
 int ncmd_prechk(int command)
 {
@@ -581,11 +563,7 @@ int ncmd_prechk(int command)
 	int bound;
 
 	cmd_sem_init();
-	{
-		int id = ncmd_semid;
-		__asm__ volatile(".set push\n.set noreorder; .set pop" ::: "memory");
-		poll = PollSema(id);
-	}
+	poll = PollSema(ncmd_semid);
 	if (ncmd_semid != poll) {
 		if (CD_debug > 0)
 			printf(nBusy, command, ncmd_sema_keep_cmd);
@@ -621,22 +599,15 @@ int ncmd_prechk(int command)
 	return 1;
 }
 
-/* Keep the semaphore load ahead of the call delay slot. */
-#define SIGNAL_COMMAND(sem) { \
-	int id = (sem); \
-	__asm__ volatile(".set push\n.set noreorder; .set pop" ::: "memory"); \
-	SignalSema(id); \
-}
-
 int sceCdNcmdDiskReady(void)
 {
 	if (!ncmd_prechk(2))
 		return 0;
 	if (sceSifCallRpc(cdrd, 14, 0, 0, 0, ncmdrdata, 4, 0, 0) < 0) {
-		SIGNAL_COMMAND(ncmd_semid);
+		SignalSema(ncmd_semid);
 		return 0;
 	}
-	SIGNAL_COMMAND(ncmd_semid);
+	SignalSema(ncmd_semid);
 	return *(int *)((unsigned int)ncmdrdata | 0x20000000);
 }
 
@@ -987,15 +958,6 @@ int sceCdReadIOPm(unsigned int sector, unsigned int count, void *buffer, struct 
 	return 1;
 }
 
-/* Let the assembler fill each copy loop delay slot with the destination increment. */
-__asm__(".macro addu dest,src,step\n"
-	".ifc \\dest,$5\n.ifc \\step,32\n"
-	".macro bne lhs,rhs,loop\n.purgem bne\n"
-	"addiu \\dest,\\src,\\step\nbne \\lhs,\\rhs,\\loop\n.endm\n"
-	".else\naddiu \\dest,\\src,\\step\n.endif\n"
-	".else\naddiu \\dest,\\src,\\step\n.endif\n.endm");
-__asm__(".macro nop\n.endm");
-
 int sceCdGetToc(void *output)
 {
 	int result;
@@ -1021,7 +983,6 @@ int sceCdGetToc(void *output)
 	return result;
 }
 
-__asm__(".purgem nop\n.purgem addu");
 int sceCdSeek(unsigned int sector)
 {
 	if (sceCdNcmdDiskReady() == 6)
@@ -1038,7 +999,7 @@ int sceCdSeek(unsigned int sector)
 		SignalSema(ncmd_semid);
 		return 0;
 	}
-	SIGNAL_COMMAND(ncmd_semid);
+	SignalSema(ncmd_semid);
 	return 1;
 }
 
@@ -1056,7 +1017,7 @@ int sceCdStandby(void)
 		SignalSema(ncmd_semid);
 		return 0;
 	}
-	SIGNAL_COMMAND(ncmd_semid);
+	SignalSema(ncmd_semid);
 	return 1;
 }
 
@@ -1074,7 +1035,7 @@ int sceCdStop(void)
 		SignalSema(ncmd_semid);
 		return 0;
 	}
-	SIGNAL_COMMAND(ncmd_semid);
+	SignalSema(ncmd_semid);
 	return 1;
 }
 
@@ -1092,7 +1053,7 @@ int sceCdPause(void)
 		SignalSema(ncmd_semid);
 		return 0;
 	}
-	SIGNAL_COMMAND(ncmd_semid);
+	SignalSema(ncmd_semid);
 	return 1;
 }
 
@@ -1124,7 +1085,6 @@ int sceCdSyncS(int mode)
 }
 
 
-SAVE_BIND_REGISTER;
 BIND_DELAY_ENTRY;
 int scmd_prechk(int command)
 {
@@ -1135,11 +1095,7 @@ int scmd_prechk(int command)
 	int bound;
 
 	cmd_sem_init();
-	{
-		int id = scmd_semid;
-		__asm__ volatile(".set push\n.set noreorder; .set pop" ::: "memory");
-		poll = PollSema(id);
-	}
+	poll = PollSema(scmd_semid);
 	if (scmd_semid != poll) {
 		if (CD_debug > 0)
 			printf(sBusy, command, scmd_sema_keep_cmd);
@@ -1454,12 +1410,11 @@ int sceCdBreak(void)
 		return 0;
 	sceCdCbfunc_num = 8;
 	if (sceSifCallRpc(cdrc, 22, 0, 0, 0, scmdrdata, 4, 0, 0) < 0) {
-		SIGNAL_COMMAND(scmd_semid);
+		SignalSema(scmd_semid);
 		sceCdCbfunc_num = 0;
 		return 0;
 	}
 	sceCdCbfunc_num = 0;
-	__asm__ volatile("" ::: "memory");
 	SignalSema(scmd_semid);
 	return *(int *)((unsigned int)scmdrdata | 0x20000000);
 }
@@ -1469,10 +1424,10 @@ int sceCdGetDiskType(void)
 	if (!scmd_prechk(1))
 		return 0;
 	if (sceSifCallRpc(cdrc, 3, 0, 0, 0, scmdrdata, 4, 0, 0) < 0) {
-		SIGNAL_COMMAND(scmd_semid);
+		SignalSema(scmd_semid);
 		return 0;
 	}
-	SIGNAL_COMMAND(scmd_semid);
+	SignalSema(scmd_semid);
 	return *(int *)((unsigned int)scmdrdata | 0x20000000);
 }
 
@@ -1498,10 +1453,10 @@ int sceCdGetError(void)
 	if (!scmd_prechk(3))
 		return -1;
 	if (sceSifCallRpc(cdrc, 4, 0, 0, 0, scmdrdata, 4, 0, 0) < 0) {
-		SIGNAL_COMMAND(scmd_semid);
+		SignalSema(scmd_semid);
 		return -1;
 	}
-	SIGNAL_COMMAND(scmd_semid);
+	SignalSema(scmd_semid);
 	return *(int *)((unsigned int)scmdrdata | 0x20000000);
 }
 
@@ -1585,7 +1540,7 @@ int sceCdTrayReq(int mode, unsigned int *count)
 	TrayReq[0] = mode;
 	sceSifWriteBackDCache(TrayReq, 4);
 	if (sceSifCallRpc(cdrc, 5, 0, TrayReq, 4, scmdrdata, 8, 0, 0) < 0) {
-		SIGNAL_COMMAND(scmd_semid);
+		SignalSema(scmd_semid);
 		return -1;
 	}
 	if (count)

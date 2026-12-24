@@ -57,7 +57,7 @@ void _send_to_iop(int port, int slot)
 
 int scePadInit(int mode)
 {
-	register int i __asm__("$2");
+	int i;
 	register char *client;
 	register char *first;
 
@@ -68,7 +68,8 @@ int scePadInit(int mode)
 		i = 0x10000;
 		if (*(int *)(first + 36))
 			break;
-		RPC_BIND_DELAY(i);
+		while (i--)
+			;
 	}
 	client = first;
 	__asm__("" : "+r"(client), "+r"(first));
@@ -77,7 +78,8 @@ int scePadInit(int mode)
 		i = 0x10000;
 		if (*(int *)(client + 76))
 			break;
-		RPC_BIND_DELAY(i);
+		while (i--)
+			;
 	}
 	if (scePadGetModVersion() < 0x204) {
 		printf(versionError);

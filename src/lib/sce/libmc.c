@@ -47,7 +47,7 @@ int sceMcInit(void)
 
 	sceSifInitRpc(0);
 	for (;;) {
-		register int delay __asm__("$2");
+		int delay;
 
 		if (sceSifBindRpc(&mcClientID, 0x80000400, 0) < 0) {
 			printf(mcBindError);
@@ -57,17 +57,8 @@ int sceMcInit(void)
 		if (mcClientID.server)
 			break;
 		delay = 0x100000;
-		__asm__("" : "+r"(delay));
-		delay--;
-		do {
-			register int current __asm__("$2") = delay;
-			PAD_SHORT_LOOP(current);
-			__asm__("" : "+r"(delay));
-			if (!current)
-				break;
-			delay--;
-		} while (1);
-		delay--;
+		while (--delay)
+			;
 	}
 	result = sceSifCallRpc(&mcClientID, 254, 0, &sifParamOrd, sizeof(sifParamOrd),
 				retval, 12, 0, 0);
@@ -313,20 +304,10 @@ int sceMcSync(int wait, int *cmd, int *out)
 	busy = sceSifCheckStatRpc(&mcClientID);
 	if (!mode && busy) {
 		while (sceSifCheckStatRpc(&mcClientID)) {
-			register int delay __asm__("$2");
+			int delay = 100000;
 
-			delay = 100000;
-			__asm__("" : "+r"(delay));
-			delay--;
-			do {
-				register int current __asm__("$2") = delay;
-				PAD_SHORT_LOOP(current);
-				__asm__("" : "+r"(delay));
-				if (!current)
-					break;
-				delay--;
-			} while (1);
-			delay--;
+			while (--delay)
+				;
 		}
 		busy = 0;
 	}

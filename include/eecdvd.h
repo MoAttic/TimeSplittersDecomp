@@ -101,7 +101,7 @@ extern const char streamStart[], streamSend[];
 
 extern volatile int ncmd_semid __attribute__((section(".data")));
 extern volatile int c_cb_sem __attribute__((section(".data")));
-extern int scmd_semid __attribute__((section(".data")));
+extern volatile int scmd_semid __attribute__((section(".data")));
 extern int CD_debug __attribute__((section(".data")));
 extern callback sceCdCbfunc __attribute__((section(".data")));
 extern volatile int sceCdCbfunc_num __attribute__((section(".data")));
@@ -110,7 +110,7 @@ extern struct read_mode dum_mode __attribute__((section(".data")));
 extern volatile int Init_seq __attribute__((section(".data")));
 extern volatile int sceCdCbfunc_number __attribute__((section(".data")));
 extern int cb_thid __attribute__((section(".data")));
-extern int cb_semid __attribute__((section(".data")));
+extern volatile int cb_semid __attribute__((section(".data")));
 extern int my_thid __attribute__((section(".bss")));
 extern int _icmd_bind __attribute__((section(".data")));
 extern int func_num __attribute__((section(".bss")));
