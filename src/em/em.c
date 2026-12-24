@@ -12,30 +12,74 @@ void *memAlloc(int size, int align);
 void *memset(void *dst, int val, unsigned int size);
 int sprintf(char *s, const char *fmt, ...);
 
+/* tsizes starts on a 128 byte boundary, which in US 1.1 and EU leaves zero bytes ahead of it. */
 #ifdef VERSION_EU
-__asm__(".include \"asm/data/em/em.c.0/data.0000_0530.s\"");
-TexCache texbuf[5] __attribute__((section(".data"))) = {{0}};
-u32 emTexPad[14] __attribute__((section(".data"))) = {0};
-u32 pTex[24] __attribute__((section(".data"))) = {0};
+/** Zero words that bring tsizes to its 128 byte boundary. */
+u32 emDataAlign[24] __attribute__((section(".data"))) = {0};
+#define EM_DATA __attribute__((section(".data")))
 #elif defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/em/em.c.0/data.0000_04f0.s\"");
-TexCache texbuf[5] __attribute__((section(".data"))) = {{0}};
-u32 emTexPad[14] __attribute__((section(".data"))) = {0};
-u32 pTex[24] __attribute__((section(".data"))) = {0};
+/** Zero words that bring tsizes to its 128 byte boundary. */
+u32 emDataAlign[8] __attribute__((section(".data"))) = {0};
+#define EM_DATA __attribute__((section(".data")))
 #else
-__asm__(".include \"asm/data/em/em.c.0/data.p1.0000_04d0.s\"");
-
-TexCache texbuf[5] __attribute__((section(".data.p1"))) = {{0}};
-u32 emTexPad[14] __attribute__((section(".data.p1"))) = {0};
-u32 pTex[24] __attribute__((section(".data.p1"))) = {0};
+#define EM_DATA __attribute__((section(".data.p1")))
 #endif
+
+/**
+ * Every texture size that can be placed in GS memory.
+ *
+ * @behavior Each row gives a footprint, the used bits it occupies and the block offsets to try.
+ */
+TexSize tsizes[28] EM_DATA = {
+    {16, 16, 0x80000000, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+        16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31}},
+    {16, 32, 0xa0000000, {0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29}},
+    {16, 64, 0xa0a00000, {0, 1, 4, 5, 16, 17, 20, 21}},
+    {16, 128, 0xa0a00000, {0, 1, 4, 5, 16, 17, 20, 21}},
+    {32, 16, 0xc0000000, {0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30}},
+    {32, 32, 0xf0000000, {0, 4, 8, 12, 16, 20, 24, 28}},
+    {32, 64, 0xf0f00000, {0, 4, 16, 20}},
+    {32, 128, 0xf0f00000, {0, 4, 16, 20}},
+    {32, 256, 0xf0f00000, {0, 4, 16, 20}},
+    {64, 16, 0xcc000000, {0, 2, 8, 10, 16, 18, 24, 26}},
+    {64, 32, 0xff000000, {0, 8, 16, 24}},
+    {64, 64, 0xffff0000, {0, 16}},
+    {64, 128, 0xffff0000, {0, 16}},
+    {64, 256, 0xffff0000, {0, 16}},
+    {128, 16, 0xcc00cc00, {0, 2, 8, 10}},
+    {128, 32, 0xff00ff00, {0, 8}},
+    {128, 64, 0xffffffff, {0}},
+    {128, 128, 0xffffffff, {0}},
+    {128, 256, 0xffffffff, {0}},
+    {128, 512, 0xffffffff, {0}},
+    {256, 32, 0xff00ff00, {0}},
+    {256, 64, 0xffffffff, {0}},
+    {256, 128, 0xffffffff, {0}},
+    {256, 256, 0xffffffff, {0}},
+    {256, 512, 0xffffffff, {0}},
+    {512, 64, 0xffffffff, {0}},
+    {512, 128, 0xffffffff, {0}},
+    {512, 512, 0xffffffff, {0}},
+};
+
+/** The five texture buffers; emReset creates one or all five. */
+TexCache texbuf[5] EM_DATA = {{0}};
+/** Zero words between texbuf and pTex that no code reads. */
+u32 emTexPad[14] EM_DATA = {0};
+/** Load image packet that emLoadTexture fills for each upload. */
+u32 pTex[24] EM_DATA = {0};
+
+#undef EM_DATA
 
 TexCache *thistexbuf __attribute__((section(".sdata"))) = &texbuf[0];
 static int em_sdata_pad __attribute__((section(".sdata"))) = 0;
+/** A three letter tag in the small data that no code reads. */
+char emMemTag[4] __attribute__((section(".sdata"))) = "mem";
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/em/em.c.0/sdata.0008_0014.s\"");
-#else
-__asm__(".include \"asm/data/em/em.c.0/sdata.0008_000c.s\"");
+/** Upload stage of the mip levels, written only by US 1.1. */
+int li1 __attribute__((section(".sdata"))) = 0;
+/** Upload stage of the palette, written only by US 1.1. */
+int li2 __attribute__((section(".sdata"))) = 0;
 #endif
 
 short texids[5008] __attribute__((section(".bss")));
@@ -259,7 +303,12 @@ int gsBufferWidth(int *tex) {
 
 
 
-__asm__(".include \"asm/data/em/em.c.0/rodata.0000_0080.s\"");
+/** Message printed when channel 2 stays busy before the load packet is sent. */
+char emDmaTimeoutMsg1[64] __attribute__((section(".rodata"))) =
+    "sjeGsExecLoadImage: DMA Ch.2 does not terminate (before)\n";
+/** Message printed when channel 2 stays busy after the load packet is sent. */
+char emDmaTimeoutMsg2[64] __attribute__((section(".rodata"))) =
+    "sjeGsExecLoadImage: DMA Ch.2 does not terminate (during)\n";
 
 #define D2_CHCR ((volatile u32 *)EE_D2_CHCR)
 #define D2_MADR ((volatile u32 *)EE_D2_MADR)
