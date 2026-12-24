@@ -311,7 +311,7 @@ Behavior:
 
 - Draws every level, highlighting the edited one when zoomtileflags bit 8 is set, then the pad markers and aim circle in placement view. Restores the screen window after.
 
-Note: Blend mode numbers differ in the US 1.1 build, and register pins keep the argument order.
+Note: Blend mode numbers differ in the US 1.1 build.
 
 ### rotateMiniTile
 
