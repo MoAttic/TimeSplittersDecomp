@@ -277,7 +277,7 @@ Parameters:
 ### splitpageDraw
 
 ```c
-void splitpageDraw(PageInfo *page, PageDef40 *def);
+void splitpageDraw(PageInfo *page, FrontMpgPageDef *def);
 ```
 
 Draws every player's pane of a split screen page.
@@ -294,7 +294,7 @@ Parameters:
 ### splitpageTick
 
 ```c
-void splitpageTick(PageInfo *page, PageDef40 *def);
+void splitpageTick(PageInfo *page, FrontMpgPageDef *def);
 ```
 
 Runs every player's pane of a split screen page for one frame.
@@ -2378,6 +2378,6 @@ Parameters:
 
 ## Related
 
-- Uses: [front_layout](../../include/front_layout.md), [front_mpg_layout](../../include/front_mpg_layout.md), [game_libc](../../include/game_libc.md)
+- Uses: [front_layout](../../include/front_layout.md), [include/front_mpg](../../include/front_mpg.md), [front_mpg_layout](../../include/front_mpg_layout.md), [game_libc](../../include/game_libc.md)
 - Used By: none
 - Related Blobs: none

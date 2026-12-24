@@ -249,6 +249,12 @@ Page: [front_layout](../include/front_layout.md)
 - [front_layout struct Page](../include/front_layout.md#struct-page): An open page in a player's page stack. Hazard: Boxes of all pages share the player's pool of 128 and nothing checks the total.
 - [front_layout struct FrontDef](../include/front_layout.md#struct-frontdef): The complete front end state of one player: page stack, box pool, input flags and pointer.
 
+## include/front_mpg.h
+
+Page: [include/front_mpg](../include/front_mpg.md)
+
+- [include/front_mpg struct FrontMpgPageDef](../include/front_mpg.md#struct-frontmpgpagedef): Static definition of a multiplayer front end page, the 16 bytes the front end reads as a PageDef.
+
 ## include/front_mpg_layout.h
 
 Page: [front_mpg_layout](../include/front_mpg_layout.md)

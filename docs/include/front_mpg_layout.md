@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](front_layout.md) | [Up](../Home.md) | [Next](frontfx_layout.md)
+[Prev](front_mpg.md) | [Up](../Home.md) | [Next](frontfx_layout.md)
 
 # front_mpg_layout
 
@@ -451,5 +451,5 @@ None.
 ## Related
 
 - Uses: [cam_layout](cam_layout.md), [chr_layout](chr_layout.md), [credits_layout](credits_layout.md), [dmatag](dmatag.md), [gui_layout](gui_layout.md), [prop_layout](prop_layout.md)
-- Used By: [front_mpg](../src/front/front_mpg.md)
+- Used By: [include/front_mpg](front_mpg.md), [src/front/front_mpg](../src/front/front_mpg.md)
 - Related Blobs: none

@@ -1,8 +1,37 @@
 #ifndef FRONT_MPG_H
 #define FRONT_MPG_H
 
+#include "front_layout.h"
 #include "front_mpg_layout.h"
 #include "music_layout.h"
+
+/**
+ * Callback of a multiplayer front end page.
+ *
+ * @behavior Stored in a FrontMpgPageDef and called by the front end with the open page. Callbacks
+ *     that take no page are stored through a cast and ignore the argument.
+ */
+typedef void (*FrontMpgPageFunc)(PageInfo *page);
+
+/**
+ * Static definition of a multiplayer front end page, the 16 bytes the front end reads as a PageDef.
+ *
+ * @behavior frontPageSet queues a definition, frontTick runs tick each frame and frontGfx runs draw
+ *     before the page boxes and drawAfter after them.
+ */
+typedef struct {
+    /** Per frame function, or null. */
+    FrontMpgPageFunc tick;
+    /** Draw function run before the page boxes, or null. */
+    FrontMpgPageFunc draw;
+    /**
+     * Box focused on entry. pageIn writes the current focus back so that it is restored, and some
+     * pages reuse it to keep the chosen game mode or player count.
+     */
+    u16 firstbox;
+    /** Draw function run after the page boxes, or null. */
+    FrontMpgPageFunc drawAfter;
+} FrontMpgPageDef;
 
 void setStates(int s);
 void makemtreeTitle(void);
@@ -16,8 +45,8 @@ void splitMessageClear(int idx);
 void splitMessageDraw(int idx);
 int splitMessageTick(int idx);
 void setWindow(int player, int players, int draw);
-void splitpageDraw(PageInfo *page, PageDef40 *def);
-void splitpageTick(PageInfo *page, PageDef40 *def);
+void splitpageDraw(PageInfo *page, FrontMpgPageDef *def);
+void splitpageTick(PageInfo *page, FrontMpgPageDef *def);
 void splitpageInit(void *def);
 void displayOffsetXOnChange(int *val);
 void musicVolumeOnChange(void);
@@ -145,12 +174,12 @@ extern int animplayed[][80];
 extern char arcadeCheats[];
 extern char arcadeOptionsTitle[];
 extern char arcadeTitle[];
-extern PageDef40 arcade_mmload_page;
-extern PageDef40 arcade_page;
+extern FrontMpgPageDef arcade_mmload_page;
+extern FrontMpgPageDef arcade_page;
 extern int arcadelevels[];
-extern PageDef40 arcadeoptions_page;
+extern FrontMpgPageDef arcadeoptions_page;
 extern char attackersLabel[];
-extern PageDef40 audiovideo_page;
+extern FrontMpgPageDef audiovideo_page;
 extern char badLoadFormat[];
 extern char badLoadPrompt[];
 extern char botsCustom[];
@@ -160,10 +189,10 @@ extern char botsModeWarn[];
 extern char botsPreset[];
 extern char botsRight[];
 extern char botsWarn[];
-extern PageDef40 challengechr_page;
+extern FrontMpgPageDef challengechr_page;
 extern u8 characterorder[64];
-extern PageDef40 characterselect_page;
-extern PageDef40 cheats_page;
+extern FrontMpgPageDef characterselect_page;
+extern FrontMpgPageDef cheats_page;
 extern char chrSetText126[];
 extern char chrSetText168[];
 extern char chrSetText169[];
@@ -181,10 +210,10 @@ extern int chrlistrow;
 extern int chrlistrowtop;
 extern int chrmovefromcol;
 extern int chrmovefromrow;
-extern PageDef40 chrplayer_page;
+extern FrontMpgPageDef chrplayer_page;
 extern CharProp *chrprops[4];
 extern int chrselflags;
-extern PageDef40 chrsets_page;
+extern FrontMpgPageDef chrsets_page;
 extern u8 curdemo;
 extern char customLabel[];
 extern char customSetFormat[];
@@ -218,7 +247,7 @@ extern char gameTypeExtra[];
 extern char gameTypeHint[];
 extern char gameTypeTitle[];
 extern GameParams gameparms;
-extern PageDef40 gametype_page;
+extern FrontMpgPageDef gametype_page;
 extern u8 gmtab[][2];
 extern char goodieContinueText[];
 extern char *goodiemsg;
@@ -228,7 +257,7 @@ extern int goodies_botsets;
 extern int goodies_cheats;
 extern int goodies_levels;
 extern u8 goodies_misc;
-extern PageDef40 goodies_page;
+extern FrontMpgPageDef goodies_page;
 extern u32 goodies_playablechrs[3];
 extern int gundrawflag[4];
 extern int gundrawflag2[4];
@@ -261,7 +290,6 @@ extern char listLabel[];
 extern char loadMapTitle[];
 extern char loadedPrompt[];
 extern char mapMakerName[];
-extern char message_page[];
 extern MpgState mpg;
 extern MsgBox msgboxes[];
 extern int mtreepos;
@@ -271,7 +299,7 @@ extern u8 needPlayers[];
 extern u8 needStarts[];
 extern u8 needTeamMates[];
 extern char noScore[];
-extern PageDef40 nplayers_page;
+extern FrontMpgPageDef nplayers_page;
 extern char optionsEdit[];
 extern char optionsMinutes[];
 extern char optionsPoints[];
@@ -301,12 +329,12 @@ extern char signonPlayerFormat[];
 extern char signonPlayerHint[];
 extern char signonTitle[];
 extern void *signon_buf;
-extern PageDef40 signon_page;
+extern FrontMpgPageDef signon_page;
 extern u8 signondelete;
 extern u8 signonids[];
 extern int signonloadfileid;
 extern u8 signonmessage;
-extern PageDef40 signonplr_page;
+extern FrontMpgPageDef signonplr_page;
 extern u8 signontodelete;
 extern char skipOption[];
 extern int so_player;
@@ -317,7 +345,7 @@ extern int sozoomstarted;
 extern FrontStage *stage[4];
 extern u8 state[4];
 extern char statisticsTitle[];
-extern PageDef40 statistics_page;
+extern FrontMpgPageDef statistics_page;
 extern char statsCat0[];
 extern char statsPrompt[];
 extern char statsTitle[];
@@ -325,17 +353,17 @@ extern char statsType0[];
 extern char statsType1[];
 extern char statsType2[];
 extern char statsType3[];
-extern PageDef40 statsupdate_page;
+extern FrontMpgPageDef statsupdate_page;
 extern char storyCheats[];
-extern PageDef40 storychr_page;
-extern PageDef40 storychrsel_page;
+extern FrontMpgPageDef storychr_page;
+extern FrontMpgPageDef storychrsel_page;
 extern u16 tofocus[4];
 extern char unlockMessages[];
 extern char updateTitle[];
 extern char weaponsBack[];
 extern char weaponsEdit[];
 extern char weaponsTitle[];
-extern PageDef40 weapons_page;
+extern FrontMpgPageDef weapons_page;
 
 extern PageDef40 zoomboxes[];
 extern int menuitem_fgcol;
@@ -347,8 +375,8 @@ extern u8 fontflags;
 extern FontInfo *curfont;
 extern char **languages[];
 extern u32 selectedcheats;
-extern PageDef40 story_page;
-extern PageDef40 challenge_page;
+extern FrontMpgPageDef story_page;
+extern FrontMpgPageDef challenge_page;
 extern char sDialogTitle[];
 extern char sDialogMessage[];
 extern char *getPlayerSignOnMessage(int player, const char *message);
@@ -388,7 +416,6 @@ extern char noCard[];
 extern char badMapData[];
 extern char mapLoadFailed[];
 #endif
-extern GameVarUnits gv_tileset;
 extern signed char pcarray[];
 extern char milesFmt[];
 extern char speedFmt[];
@@ -457,7 +484,7 @@ extern ChrSelSlot chrsel[];
 extern GmOptions gmoptions[];
 extern StoryEntry storydata[];
 extern MpgSignonInfo signoninfo[];
-extern FrontMpgGvVal gv_dispx;
+extern GameVarUnits gv_dispx;
 extern MenuDef story_menu;
 extern FrontMpgMenuItem i0440[];
 extern MenuDef challenge_menu;
@@ -551,6 +578,12 @@ extern StatsDisplay disp_wpsets[];
 extern int menuitem_normalfont;
 extern int menuitem_bigfont;
 extern int animRightTag[];
+
+/* Caption tables of the menu options that other units define. */
+extern GVDisp disp_none[];
+extern GVDisp disp_onoff[];
+extern GVDisp disp_yesno[];
+extern StatsDisplay disp_tilesets[];
 
 #ifdef VERSION_US_1_1
 extern char *arcadechrsetnames[];

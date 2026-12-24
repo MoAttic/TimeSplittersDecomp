@@ -31,6 +31,7 @@
   - [findfp_layout](include/findfp_layout.md)
   - [fp_bit](include/fp_bit.md)
   - [front_layout](include/front_layout.md)
+  - [front_mpg](include/front_mpg.md)
   - [front_mpg_layout](include/front_mpg_layout.md)
   - [frontfx_layout](include/frontfx_layout.md)
   - [frontred](include/frontred.md)

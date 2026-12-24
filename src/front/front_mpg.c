@@ -147,8 +147,9 @@ void mcseqUnvalidateCards(void);
 void signonLoadRetry(void *p);
 void drawBotSet(int x, int y);
 void guiDrawImage(int img, u32 col, float x, float y);
-void splitpageDraw(PageInfo *page, PageDef40 *def);
-__asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
+void splitpageDraw(PageInfo *page, FrontMpgPageDef *def);
+static FrontMpgPageDef message_page __attribute__((section(".data")));
+static GameVarUnits gv_tileset __attribute__((section(".data")));
 #ifdef VERSION_US_1_1
 char s_cheats_on[16] __attribute__((section(".rodata"))) = "CHEATS ON";
 char s_kills_losses[16] __attribute__((section(".rodata"))) = "Kills - Losses";
@@ -386,7 +387,7 @@ static void pagebackgroundGfx(PageInfo *page);
 static void pagebackgroundGfx(PageInfo *page) {
     int oldtext = textSelect(4);
     int rect[4];
-    PageDef40 *def;
+    void *def;
     int mode;
 #ifdef VERSION_US_1_1
     dlSetBlend(2);
@@ -405,10 +406,10 @@ static void pagebackgroundGfx(PageInfo *page) {
     if (def == &characterselect_page || def == &storychr_page || def == &challengechr_page) {
         mode = 2;
     }
-    frontfxGfx((page->def == &goodies_page) ? 4 : mode);
+    frontfxGfx(((void *)page->def == &goodies_page) ? 4 : mode);
     if (!frontfxFinished(0)) return;
     dlSetDitherMatrix(2);
-    if (page->def != &characterselect_page && page->def != &storychr_page && page->def != &signon_page && page->def != &nplayers_page) {
+    if ((void *)page->def != &characterselect_page && (void *)page->def != &storychr_page && (void *)page->def != &signon_page && (void *)page->def != &nplayers_page) {
         Box *b = frontGetBox(page, page->cur);
         if (b && b->item && !(((FrontMpgMenuItem *)b->item)->itemflags & 0x8000)) {
             int extra = (((FrontMpgMenuItem *)b->item)->itemflags & 0x100) ? 15 : 11;
@@ -429,7 +430,7 @@ static void pagebackgroundGfx(PageInfo *page) {
 #endif
         }
     }
-    if (page->def != &characterselect_page && page->def != &storychr_page && page->def != &nplayers_page) {
+    if ((void *)page->def != &characterselect_page && (void *)page->def != &storychr_page && (void *)page->def != &nplayers_page) {
         if (mtreetitle[0]) {
             int x;
             if (fontflags & 1) {
@@ -662,7 +663,7 @@ void setWindow(int player, int players, int draw) {
  * @param page Outer page being drawn.
  * @param def Definition of the per player page.
  */
-void splitpageDraw(PageInfo *page, PageDef40 *def) {
+void splitpageDraw(PageInfo *page, FrontMpgPageDef *def) {
     int i;
     for (i = 1; i < frontmpg_numplayers; i++) {
         frontSet(i);
@@ -672,7 +673,7 @@ void splitpageDraw(PageInfo *page, PageDef40 *def) {
     frontSet(0);
     setWindow(0, frontmpg_numplayers, 1);
     if (def->draw != 0) {
-        ((void (*)(PageInfo *))def->draw)(page);
+        def->draw(page);
     }
 }
 /**
@@ -684,7 +685,7 @@ void splitpageDraw(PageInfo *page, PageDef40 *def) {
  * @param page Outer page being ticked.
  * @param def Definition of the per player page.
  */
-void splitpageTick(PageInfo *page, PageDef40 *def) {
+void splitpageTick(PageInfo *page, FrontMpgPageDef *def) {
     int i;
     mpg.stateFlags &= ~0x100;
     if (mtree[mtreepos].title != 0) {
@@ -692,7 +693,7 @@ void splitpageTick(PageInfo *page, PageDef40 *def) {
     }
     frontSet(0);
     setWindow(0, frontmpg_numplayers, 0);
-    ((void (*)(PageInfo *))def->tick)(page);
+    def->tick(page);
     for (i = 1; i < frontmpg_numplayers; i++) {
         frontSet(i);
         setWindow(i, frontmpg_numplayers, 0);
@@ -852,7 +853,7 @@ void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int
     rect[2] = rect[0] + w;
     rect[3] = rect[1] + h;
     zoomboxInit(front->activePlayer, rect, 10368);
-    frontPageSet(front->numpages, message_page);
+    frontPageSet(front->numpages, &message_page);
 }
 /**
  * Labels a dialog title with the player it concerns when several play.
@@ -4504,7 +4505,7 @@ void arcadePageDraw(PageInfo *page) {
     char *name;
 
     pagebackgroundGfx(page);
-    if (front->numpages >= 2 && front->pages[1].def == &arcade_mmload_page) return;
+    if (front->numpages >= 2 && (void *)front->pages[1].def == &arcade_mmload_page) return;
     old = textSelect(2);
     right = window.x1;
     box = frontGetBox(page, 2);
@@ -4578,7 +4579,7 @@ void arcadePageTick(PageInfo *page) {
     mtree[mtreepos - 1].title = 0;
     pageSet(arcadeTitle, &arcade_page);
     frontfxTick(0);
-    if (front->numpages >= 2 && front->pages[1].def == &arcade_mmload_page) return;
+    if (front->numpages >= 2 && (void *)front->pages[1].def == &arcade_mmload_page) return;
     mpg.playerFlags[0] &= ~48;
     next = mpg.arcadeIdx;
     do {
@@ -7291,7 +7292,7 @@ void frontmpgSetFlags(int flags) {
  */
 void settingsToMenus(void) {
     int *p = settingsGet();
-    gvSetValue(&gv_dispx, *p);
+    gvSetValue((FrontMpgGvVal *)&gv_dispx, *p);
 }
 
 /**
@@ -7300,7 +7301,7 @@ void settingsToMenus(void) {
  * @behavior Copies the value of `gv_dispx` into the settings.
  */
 void menusToSettings(void) {
-    *settingsGet() = gv_dispx.step;
+    *settingsGet() = gv_dispx.value;
 }
 
 #ifdef VERSION_EU
@@ -7544,8 +7545,8 @@ void animTick(PageInfo *page) {
     if (id == 29 && gun[SLOT])
         gun[SLOT]->pos[0] = stage[SLOT]->pos[0];
     p->timer = 0;
-    if (page->def != &characterselect_page && page->def != &chrplayer_page &&
-        page->def != &storychrsel_page && page->def != &storychr_page && page->def != &challengechr_page)
+    if ((void *)page->def != &characterselect_page && (void *)page->def != &chrplayer_page &&
+        (void *)page->def != &storychrsel_page && (void *)page->def != &storychr_page && (void *)page->def != &challengechr_page)
         return;
     switch (state[SLOT]) {
     case 6:
@@ -7964,3 +7965,916 @@ u8 signonids[144] __attribute__((section(".bss"))) = {0};
 int sozoomfrom[4] __attribute__((section(".bss"))) = {0};
 u32 goodies_availablechrs[3] __attribute__((section(".bss"))) = {0};
 u32 goodies_playablechrs[3] __attribute__((section(".bss"))) = {0};
+
+/*
+ * The menu data of this unit, in memory order. A label is a language string id, or the string itself
+ * in us-1.1, which has no language table. BY_REGION picks the screen row of the NTSC or PAL layout.
+ */
+#ifdef VERSION_US_1_1
+#define MENU_TEXT(id, text) (text)
+#define MENU_VALUE(id, text) ((int)(text))
+#else
+#define MENU_TEXT(id, text) ((void *)(id))
+#define MENU_VALUE(id, text) (id)
+#endif
+#ifdef VERSION_EU
+#define BY_REGION(ntsc, pal) (pal)
+#else
+#define BY_REGION(ntsc, pal) (ntsc)
+#endif
+
+/**
+ * Animation numbers of each character select animation set, five per row.
+ */
+int fe_animation_list[80][5] __attribute__((section(".data"))) = {
+    { 649, 627, 649, 3, 5 },
+    { 693, 691, 692, 1, 0 },
+    { 652, 631, -1, 3, 6 },
+    { 681, 674, 687, 2, 0 },
+    { 703, 701, 702, 0, 0 },
+    { 676, 669, 684, 4, 2 },
+    { 653, 633, -1, 1, 0 },
+    { 710, 713, -1, 3, 9 },
+    { 658, 666, 665, 0, 0 },
+    { 679, 672, 685, 4, 4 },
+    { 654, 634, 654, 0, 0 },
+    { 707, 714, 708, 0, 0 },
+    { 651, 629, 663, 3, 1 },
+    { 697, 695, 696, 1, 0 },
+    { 706, 704, 705, 0, 0 },
+    { 700, 698, 699, 0, 0 },
+    { 644, 638, -1, 0, 0 },
+    { 677, 670, 677, 4, 3 },
+    { 650, 625, 650, 0, 0 },
+    { 650, 625, 650, 0, 0 },
+    { 645, 622, 661, 0, 0 },
+    { 690, 688, 689, 0, 0 },
+    { 657, 637, -1, 0, 0 },
+    { 700, 698, 699, 0, 0 },
+    { 657, 637, -1, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 681, 674, 687, 2, 0 },
+    { 652, 631, -1, 3, 6 },
+    { 652, 631, -1, 3, 6 },
+    { 655, 635, 656, 1, 0 },
+    { 617, 473, 474, 1, 0 },
+    { 476, 475, 617, 0, 0 },
+    { 617, 479, 617, 0, 0 },
+    { 646, 623, 662, 0, 0 },
+    { 646, 623, 662, 0, 0 },
+    { 617, 479, 617, 0, 0 },
+    { 617, 636, 644, 0, 0 },
+    { 617, 479, 617, 0, 0 },
+    { 617, 479, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 518, 526, -1, 0, 0 },
+    { 524, 524, 518, 0, 0 },
+    { 525, 525, 518, 0, 0 },
+    { 524, 524, 518, 0, 0 },
+    { 518, 642, 644, 0, 0 },
+    { 659, 640, -1, 4, 8 },
+    { 518, 526, -1, 0, 0 },
+    { 648, 626, 648, 0, 0 },
+    { 617, 636, 644, 0, 0 },
+    { 617, 473, 474, 1, 0 },
+    { 703, 701, 702, 0, 0 },
+    { 653, 633, -1, 1, 0 },
+    { 706, 704, 705, 0, 0 },
+    { 697, 695, 696, 1, 0 },
+    { 709, 668, 683, 0, 0 },
+    { 647, 624, 647, 0, 0 },
+    { 644, 638, -1, 0, 0 },
+    { 647, 624, 647, 0, 0 },
+    { 675, 667, 682, 2, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 518, 526, -1, 0, 0 },
+    { 518, 642, 644, 0, 0 },
+    { 652, 631, -1, 3, 6 },
+    { 621, 620, -1, 0, 0 },
+    { 518, 642, 644, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 556, 554, 556, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 556, 553, 556, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 },
+    { 617, 617, 617, 0, 0 }
+};
+/**
+ * Prop number followed by the three animations played while a character holds it.
+ */
+int fe_propanim[9][4] __attribute__((section(".data"))) = {
+    { 159, -1, 630, 664 },
+    { 160, -1, 694, 711 },
+    { 161, 678, 671, 678 },
+    { 162, 680, 673, 686 },
+    { 163, -1, 628, -1 },
+    { 164, -1, 632, -1 },
+    { 166, -1, 639, -1 },
+    { 167, 660, 641, -1 },
+    { 168, -1, 712, -1 }
+};
+/**
+ * Character numbers in the order the character select grid shows them.
+ */
+u8 characterorder[64] __attribute__((section(".data"))) = {
+    12, 13, 0, 1, 4, 5, 14, 15, 2, 3, 6, 7, 10, 11, 16, 17,
+    8, 9, 19, 26, 60, 61, 49, 46, 45, 47, 48, 40, 41, 64, 42, 44,
+    43, 63, 28, 18, 50, 53, 51, 52, 62, 29, 55, 58, 56, 57, 27, 38,
+    36, 35, 54, 37, 33, 30, 31, 34, 32, 20, 24, 21, 22, 23, 69, 71
+};
+/**
+ * Right hand gun model of each player preview.
+ */
+CharProp *gun[4] __attribute__((section(".data"))) = { 0 };
+/**
+ * Left hand gun model of each player preview.
+ */
+CharProp *gun2[4] __attribute__((section(".data"))) = { 0 };
+/**
+ * Stage platform prop of each player preview.
+ */
+CharProp *stageprop[4] __attribute__((section(".data"))) = { 0 };
+/**
+ * Nonzero while the right hand gun of a player preview is drawn.
+ */
+int gundrawflag[4] __attribute__((section(".data"))) = { 0 };
+/**
+ * Nonzero while the left hand gun of a player preview is drawn.
+ */
+int gundrawflag2[4] __attribute__((section(".data"))) = { 0 };
+/**
+ * Nonzero while the stage prop of a player preview is drawn.
+ */
+int propdrawflag[4] __attribute__((section(".data"))) = { 0 };
+/**
+ * Preview stage of each player.
+ */
+FrontStage *stage[4] __attribute__((section(".data"))) = { 0 };
+/**
+ * Controller button mask that each prompt digit 1 to 4 stands for.
+ */
+int joybutton[4] __attribute__((section(".data"))) = { 0x20, 0x40, 0x10, 0x80 };
+/**
+ * Music on or off option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_playmusic __attribute__((section(".data"))) = {
+    1, 0, 1, 0, disp_onoff, (void (*)(int *))musicVolumeOnChange, 0, 480, -64, 0
+};
+/**
+ * Sound effects on or off option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_playsound __attribute__((section(".data"))) = { 1, 0, 1, 0, disp_onoff, 0, 0, 480, -64, 0 };
+/**
+ * Music volume option, read by the music code.
+ * @note The record is a GameVarUnits; the words after val, its range and change handler, are the pad
+ *     words of the MusicGameVar view the music code reads.
+ */
+MusicGameVar gv_musicvolume __attribute__((section(".data"))) = {
+    16, { 0, 16, 1, 0, (int)musicVolumeOnChange, 0, 480, -64, 0 }
+};
+/**
+ * Sound effects volume option.
+ * @note The record is a GameVarUnits held as words because the sound code reads only word 0, the
+ *     current volume.
+ */
+int gv_soundvolume[10] __attribute__((section(".data"))) = { 16, 0, 16, 1, 0, 0, 0, 480, -64, 0 };
+/**
+ * Screen adjust option, the horizontal display offset.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_dispx __attribute__((section(".data"))) = { 0, -64, 64, 1, 0, displayOffsetXOnChange, 0, 480, -64, 0 };
+/**
+ * Teamplay option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_teamplay __attribute__((section(".data"))) = { 1, 0, 1, 0, disp_yesno, 0, 0, 540, -160, 0 };
+/**
+ * Friendly fire damage option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_friendfire __attribute__((section(".data"))) = { 1, 0, 1, 0, disp_yesno, 0, 0, 540, -160, 0 };
+/**
+ * Use team starts option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_useteamstarts __attribute__((section(".data"))) = { 0, 0, 1, 0, disp_yesno, 0, 0, 540, -160, 0 };
+/**
+ * Bag carrier can shoot option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_bagshoot __attribute__((section(".data"))) = { 0, 0, 1, 0, disp_yesno, 0, 0, 540, -160, 0 };
+/**
+ * Display radar option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_dispradar __attribute__((section(".data"))) = { 1, 0, 1, 0, disp_yesno, 0, 0, 540, -160, 0 };
+/**
+ * Time limit option, in minutes.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_timelimit __attribute__((section(".data"))) = { 0, 0, 120, 1, disp_none, 0, 0, 540, -160, 0 };
+/**
+ * Kill limit option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_killlimit __attribute__((section(".data"))) = { 0, 0, 0xf4240, 1, disp_none, 0, 0, 540, -160, 0 };
+/**
+ * Captions of the score method option.
+ */
+static GVDisp disp_scorem[3] __attribute__((section(".data"))) = {
+    { 0, MENU_VALUE(132, s_kills_losses) },
+    { 1, MENU_VALUE(133, s_kills) },
+    { 0, 0 }
+};
+/**
+ * Score method option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_scoremethod __attribute__((section(".data"))) = { 0, 0, 1, 0, disp_scorem, 0, 0, 540, -160, 0 };
+/**
+ * Score limit option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_scorelimit __attribute__((section(".data"))) = { 0, 0, 0xf4240, 1, disp_none, 0, 0, 540, -160, 0 };
+/**
+ * One shot kill option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_oneshotkill __attribute__((section(".data"))) = { 0, 0, 1, 0, disp_yesno, 0, 0, 540, -160, 0 };
+/**
+ * Handicaps option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_handicaps __attribute__((section(".data"))) = { 0, 0, 1, 0, disp_yesno, 0, 0, 540, -160, 0 };
+/**
+ * Always start with gun option.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_spawngun __attribute__((section(".data"))) = { 0, 0, 1, 0, disp_yesno, 0, 0, 540, -160, 0 };
+/**
+ * Weapon set choice.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_weaponset __attribute__((section(".data"))) = { 1, 0, 9, 0, disp_wpsets, 0, 0, 540, -256, 0 };
+/**
+ * Bot set choice.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_chrset __attribute__((section(".data"))) = { 0, 0, 10, 0, disp_chrset, 0, 0, 540, -256, 0 };
+/**
+ * Page that shows a player message box.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+static FrontMpgPageDef message_page __attribute__((section(".data"))) = {
+    (FrontMpgPageFunc)messagePageTick, (FrontMpgPageFunc)messagePageDraw, 0, 0
+};
+/**
+ * Gun numbers of the custom weapon set, up to five, with -1 marking an empty slot.
+ */
+int gunzpack[6] __attribute__((section(".data"))) = { -1, -1, -1, -1, -1, 0 };
+/**
+ * Header of the menu of the weapon set page.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef weapons_menu __attribute__((section(".data"))) = { 4, 64, BY_REGION(32, 38) };
+/**
+ * Items of weapons_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem i0600[4] __attribute__((section(".data"))) = {
+    { 0, 0, 0, 1, 0x8000 },
+    { MENU_TEXT(410, s_current_weapon_set), 0, 5, 2, 4, &gv_weaponset },
+    { 0, 0xffc0, BY_REGION(162, 190), 5, 0x10 },
+    { MENU_TEXT(168, chrSetText168), 0xffc0, BY_REGION(174, 202), 0x8000, 0x11, &arcadeoptions_page, { 101, 0, 0, 0 } }
+};
+/**
+ * Weapon set page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef weapons_page __attribute__((section(".data"))) = { weaponsPageTick, weaponsPageDraw, 2, 0 };
+/**
+ * Header of the menu of the bot set page.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef chrsets_menu __attribute__((section(".data"))) = { 5, 64, BY_REGION(32, 38) };
+/**
+ * Items of chrsets_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem i0500[5] __attribute__((section(".data"))) = {
+    { MENU_TEXT(416, s_current_bot_set), 0, 0, 1, 4, &gv_chrset },
+    { 0, 10, 15, 2, 0x8000 },
+    { 0, 300, 15, 3, 0x8000 },
+    { 0, 0xffc0, BY_REGION(162, 190), 4, 0x10 },
+    { 0, 0xffc0, BY_REGION(174, 202), 0x8000, 0x11, &arcadeoptions_page, { 101, 0, 0, 0 } }
+};
+/**
+ * Bot set page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef chrsets_page __attribute__((section(".data"))) = { chrsetsPageTick, chrsetsPageDraw, 1, 0 };
+/**
+ * Header of the menu of the audio and video options page.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef audiovideo_menu __attribute__((section(".data"))) = { 6, 64, BY_REGION(32, 38) };
+/**
+ * Items of audiovideo_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem i04b00[6] __attribute__((section(".data"))) = {
+    { MENU_TEXT(174, s_music), 0, 0, 1, 4, &gv_playmusic, { 5, 2, 0, 0 } },
+    { MENU_TEXT(175, s_music_volume), 0, BY_REGION(0, 1), 2, 0x2c, &gv_musicvolume, { 1, 3, 0, 0 } },
+    { MENU_TEXT(176, s_sound), 0, BY_REGION(0, 1), 3, 0x24, &gv_playsound, { 2, 4, 0, 0 } },
+    { MENU_TEXT(177, s_sound_volume), 0, BY_REGION(0, 1), 4, 0x2c, &gv_soundvolume, { 3, 5, 0, 0 } },
+    { MENU_TEXT(179, s_screen_adjust), 0, BY_REGION(0, 1), 5, 0x24, &gv_dispx, { 4, 1, 0, 0 } },
+    { MENU_TEXT(180, chrSetText168), 0, BY_REGION(174, 202), 0x8000, 1, &gametype_page }
+};
+/**
+ * Audio and video options page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef audiovideo_page __attribute__((section(".data"))) = { audiovideoPageTick, audiovideoPageDraw, 1, 0 };
+/**
+ * Header of the menu of the ready prompt while others still choose.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef chrselect_ready_waiting __attribute__((section(".data"))) = { 2, 64, 0 };
+/**
+ * Items of chrselect_ready_waiting, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i0903[2] __attribute__((section(".data"))) = {
+    { MENU_TEXT(422, s_awaiting_other_players), 0xffc0, 0, 1, 0x10 },
+    { MENU_TEXT(181, s_back_cancel), 0xffc0, 0, 2, 0x30 }
+};
+/**
+ * Header of the menu of the ready prompt once everyone has chosen.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef chrselect_ready_go __attribute__((section(".data"))) = { 2, 64, 0 };
+/**
+ * Items of chrselect_ready_go, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i0903b[2] __attribute__((section(".data"))) = {
+    { MENU_TEXT(182, s_2_start_game), 0xffc0, 0, 1, 0x10 },
+    { MENU_TEXT(183, s_back_cancel), 0xffc0, 0, 2, 0x30 }
+};
+/**
+ * Header of the menu of the character select of the first player.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef chrselect_main_menu __attribute__((section(".data"))) = { 2, 0, 0 };
+/**
+ * Items of chrselect_main_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i0901[2] __attribute__((section(".data"))) = {
+    { 0, 0, 0, 1, 0x10 },
+    { MENU_TEXT(184, s_2_ok_3_back), 0, 10, 2, 0x30 }
+};
+/**
+ * Header of the menu of the character select of the other players.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef chrselect_main_menu_p234 __attribute__((section(".data"))) = { 2, 0, 0 };
+/**
+ * Items of chrselect_main_menu_p234, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i0901b[2] __attribute__((section(".data"))) = {
+    { 0, 0, 0, 1, 0x10 },
+    { MENU_TEXT(185, goodieContinueText), 0, 8, 2, 0x30 }
+};
+/**
+ * Header of the menu of the handicap choice in character select.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef chrselect_handicap_menu __attribute__((section(".data"))) = { 2, 0, 0 };
+/**
+ * Items of chrselect_handicap_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i0905[2] __attribute__((section(".data"))) = {
+    { 0, 0, 0, 1, 0x10 },
+    { MENU_TEXT(186, s_2_ok_3_back), 0, 10, 2, 0x30 }
+};
+/**
+ * Header of the menu of the team choice in character select.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef chrselect_team_menu __attribute__((section(".data"))) = { 2, 0, 0 };
+/**
+ * Items of chrselect_team_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i0904[2] __attribute__((section(".data"))) = {
+    { 0, 0, 0, 1, 0x10 },
+    { MENU_TEXT(187, s_2_ok_3_back), 0, 10, 2, 0x30 }
+};
+/**
+ * Per player pane of character select.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef chrplayer_page __attribute__((section(".data"))) = { chrplayerPageTick, chrplayerPageDraw, 1, 0 };
+/**
+ * Character select page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef characterselect_page __attribute__((section(".data"))) = {
+    characterselectPageTick, characterselectPageDraw, 1, (FrontMpgPageFunc)characterselectPageDrawAfter
+};
+/**
+ * Empty item used to clear unused option rows.
+ * @behavior Page ticks use it as a menu row.
+ */
+FrontMpgMenuItem null_menuitem __attribute__((section(".data"))) = { 0 };
+/**
+ * Header of the menu of the arcade options page.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef arcadeoptions_menu __attribute__((section(".data"))) = { 16, 64, BY_REGION(32, 38) };
+/**
+ * Items of arcadeoptions_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem i0410[16] __attribute__((section(".data"))) = {
+    { 0, 0, 0, 1, 0x100 },
+    { 0 },
+    { 0 },
+    { 0 },
+    { 0 },
+    { 0 },
+    { 0 },
+    { 0 },
+    { 0 },
+    { 0 },
+    { 0 },
+    { MENU_TEXT(188, s_weapon_set), 0, 666, 12, 0x104, &gv_weaponset, { 11, 13, 0, 0 } },
+    { MENU_TEXT(189, s_bot_set), 0, 666, 13, 0x104, &gv_chrset, { 12, 14, 0, 0 } },
+    { MENU_TEXT(190, s_go), 0, 666, 14, 0x100, 0, { 13, 2, 0, 0 } },
+    { MENU_TEXT(191, s_back), 0, BY_REGION(174, 202), 0x8000, 1, &arcade_page },
+    { 0, 100, BY_REGION(174, 202) }
+};
+/**
+ * Option rows copied into the arcade options menu for Bag Tag.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem bagtag_menuitems[8] __attribute__((section(".data"))) = {
+    { MENU_TEXT(192, s_time_limit), 32, BY_REGION(15, 18), 2, 4, &gv_timelimit },
+    { MENU_TEXT(193, s_bag_carrier_can_shoot), 32, BY_REGION(0, 1), 3, 0x24, &gv_bagshoot },
+    { MENU_TEXT(194, s_teamplay), 32, BY_REGION(0, 1), 4, 0x24, &gv_teamplay },
+    { MENU_TEXT(195, s_use_team_starts), 32, BY_REGION(0, 1), 5, 0x24, &gv_useteamstarts },
+    { MENU_TEXT(196, s_friendly_fire_damage), 32, BY_REGION(0, 1), 6, 0x24, &gv_friendfire },
+    { MENU_TEXT(197, s_always_start_with_gun), 32, BY_REGION(0, 1), 7, 0x24, &gv_spawngun },
+    { MENU_TEXT(198, s_display_radar), 32, BY_REGION(0, 1), 8, 0x24, &gv_dispradar },
+    { MENU_TEXT(199, s_handicaps), 32, BY_REGION(0, 1), 9, 0x24, &gv_handicaps }
+};
+/**
+ * Option rows copied into the arcade options menu for Capture The Bag.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem ctf_menuitems[6] __attribute__((section(".data"))) = {
+    { MENU_TEXT(200, s_score_limit), 32, BY_REGION(15, 18), 2, 4, &gv_scorelimit },
+    { MENU_TEXT(201, s_time_limit), 32, BY_REGION(0, 1), 3, 0x24, &gv_timelimit },
+    { MENU_TEXT(202, s_friendly_fire_damage), 32, BY_REGION(0, 1), 4, 0x24, &gv_friendfire },
+    { MENU_TEXT(203, s_always_start_with_gun), 32, BY_REGION(0, 1), 5, 0x24, &gv_spawngun },
+    { MENU_TEXT(204, s_display_radar), 32, BY_REGION(0, 1), 6, 0x24, &gv_dispradar },
+    { MENU_TEXT(205, s_handicaps), 32, BY_REGION(0, 1), 7, 0x24, &gv_handicaps }
+};
+/**
+ * Option rows copied into the arcade options menu for Deathmatch.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem deathmatch_menuitems[10] __attribute__((section(".data"))) = {
+    { MENU_TEXT(206, s_score_limit), 32, BY_REGION(15, 18), 2, 4, &gv_killlimit },
+    { MENU_TEXT(207, s_score_method), 32, BY_REGION(0, 1), 3, 0x24, &gv_scoremethod },
+    { MENU_TEXT(208, s_time_limit), 32, BY_REGION(0, 1), 4, 0x24, &gv_timelimit },
+    { MENU_TEXT(209, s_teamplay), 32, BY_REGION(0, 1), 5, 0x24, &gv_teamplay },
+    { MENU_TEXT(210, s_use_team_starts), 32, BY_REGION(0, 1), 6, 0x24, &gv_useteamstarts },
+    { MENU_TEXT(211, s_friendly_fire_damage), 32, BY_REGION(0, 1), 7, 0x24, &gv_friendfire },
+    { MENU_TEXT(212, s_always_start_with_gun), 32, BY_REGION(0, 1), 8, 0x24, &gv_spawngun },
+    { MENU_TEXT(213, s_display_radar), 32, BY_REGION(0, 1), 9, 0x24, &gv_dispradar },
+    { MENU_TEXT(214, s_one_shot_kill), 32, BY_REGION(0, 1), 10, 0x24, &gv_oneshotkill },
+    { MENU_TEXT(215, s_handicaps), 32, BY_REGION(0, 1), 11, 0x24, &gv_handicaps }
+};
+/**
+ * Option rows copied into the arcade options menu for Escort.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem escort_menuitems[4] __attribute__((section(".data"))) = {
+    { MENU_TEXT(216, s_friendly_fire_damage), 32, BY_REGION(15, 18), 2, 4, &gv_friendfire },
+    { MENU_TEXT(217, s_always_start_with_gun), 32, BY_REGION(0, 1), 3, 0x24, &gv_spawngun },
+    { MENU_TEXT(218, s_display_radar), 32, BY_REGION(0, 1), 4, 0x24, &gv_dispradar },
+    { MENU_TEXT(219, s_handicaps), 32, BY_REGION(0, 1), 5, 0x24, &gv_handicaps }
+};
+/**
+ * Option rows copied into the arcade options menu for Knockout.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem knockout_menuitems[6] __attribute__((section(".data"))) = {
+    { MENU_TEXT(220, s_score_limit), 32, BY_REGION(15, 18), 2, 4, &gv_scorelimit },
+    { MENU_TEXT(221, s_time_limit), 32, BY_REGION(0, 1), 3, 0x24, &gv_timelimit },
+    { MENU_TEXT(222, s_friendly_fire_damage), 32, BY_REGION(0, 1), 4, 0x24, &gv_friendfire },
+    { MENU_TEXT(223, s_always_start_with_gun), 32, BY_REGION(0, 1), 5, 0x24, &gv_spawngun },
+    { MENU_TEXT(224, s_display_radar), 32, BY_REGION(0, 1), 6, 0x24, &gv_dispradar },
+    { MENU_TEXT(225, s_handicaps), 32, BY_REGION(0, 1), 7, 0x24, &gv_handicaps }
+};
+/**
+ * Option rows copied into the arcade options menu for Last Stand.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem laststand_menuitems[3] __attribute__((section(".data"))) = {
+    { MENU_TEXT(226, s_friendly_fire_damage), 32, BY_REGION(15, 18), 2, 4, &gv_friendfire },
+    { MENU_TEXT(227, s_display_radar), 32, BY_REGION(0, 1), 3, 0x24, &gv_dispradar },
+    { MENU_TEXT(228, s_handicaps), 32, BY_REGION(0, 1), 4, 0x24, &gv_handicaps }
+};
+/**
+ * Arcade and multiplayer options page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef arcadeoptions_page __attribute__((section(".data"))) = {
+    arcadeoptionsPageTick, arcadeoptionsPageDraw, 14, 0
+};
+/**
+ * On or off option shared by the rows of the cheats list.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+GameVarUnits gv_cheat __attribute__((section(".data"))) = { 0, 0, 1, 0, disp_onoff, cheatOnChange, 0, 540, 0, 0 };
+/**
+ * Header of the scrolling cheats list.
+ * @behavior Its rows follow it directly; page ticks update the counts and draw code reads the
+ *     position.
+ */
+CheatList cheats_list __attribute__((section(".data"))) = { 0, 0xfd66, 96, BY_REGION(38, 44) };
+/**
+ * Rows of cheats_list, filled from the unlocked cheats.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem cheats_mi[15] __attribute__((section(".data"))) = { { 0 } };
+/**
+ * Header of the menu of the cheats page.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef cheats_menu __attribute__((section(".data"))) = { 2, 64, BY_REGION(32, 38) };
+/**
+ * Items of cheats_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i02000[2] __attribute__((section(".data"))) = {
+    { 0, 0, 0, 0, 2, &cheats_list },
+    { MENU_TEXT(232, s_back), 0, BY_REGION(174, 202), 0x8000, 1, &gametype_page }
+};
+/**
+ * Cheats page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef cheats_page __attribute__((section(".data"))) = { cheatsPageTick, cheatsPageDraw, 0x3e8, 0 };
+/**
+ * Header of the menu of the map file browser.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef mapfile_menu __attribute__((section(".data"))) = { -666, 80, 40 };
+/**
+ * Items of mapfile_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem mfmi[14] __attribute__((section(".data"))) = { { 0 } };
+/**
+ * Title row of the map file browser.
+ * @behavior Page ticks use it as a menu row.
+ */
+FrontMpgMenuItem mi_dirtop __attribute__((section(".data"))) = { titletop, 0, 0, 0, 0x100 };
+/**
+ * Row template of one saved map.
+ * @behavior Page ticks use it as a menu row.
+ */
+FrontMpgMenuItem mi_dirfile __attribute__((section(".data"))) = { 0, 26 };
+/**
+ * Row shown when a card holds no maps.
+ * @behavior Page ticks use it as a menu row.
+ */
+FrontMpgMenuItem mi_dirempty __attribute__((section(".data"))) = { MENU_TEXT(235, s_no_timesplitters_maps), 0, 40 };
+/**
+ * Back row of the map file browser.
+ * @behavior Page ticks use it as a menu row.
+ */
+FrontMpgMenuItem mi_dirback __attribute__((section(".data"))) = {
+    MENU_TEXT(489, s_3_exit_4_change_memory_card), 0, BY_REGION(140, 160)
+};
+/**
+ * Page that loads a custom map for arcade mode.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef arcade_mmload_page __attribute__((section(".data"))) = {
+    arcadeMmloadPageTick, arcadeMmloadPageDraw, 1, 0
+};
+/**
+ * Level number of each arcade level choice, ending with the custom map entry.
+ */
+int arcadelevels[20] __attribute__((section(".data"))) = {
+    26, 16, 21, 13, 14, 11, 2, 22,
+    5, 15, 9, 17, 8, 18, 24, 10,
+    27, 12, 100, 0
+};
+/**
+ * Game mode number and map requirement bit of each arcade game mode choice.
+ */
+u8 gmtab[8][2] __attribute__((section(".data"))) = {
+    { 3, 4 }, { 1, 1 }, { 2, 2 }, { 5, 16 }, { 4, 8 }, { 6, 32 }, { 0, 0 }, { 0, 0 }
+};
+/**
+ * Tile set choice of a custom arcade map.
+ * @behavior The options menu edits it through gvSetValue, which applies the range and runs the
+ *     change handler.
+ */
+static GameVarUnits gv_tileset __attribute__((section(".data"))) = {
+    0, 0, 4, 0, disp_tilesets, (void (*)(int *))tilesetOnChange, 0, 0, -176, 0
+};
+/**
+ * Header of the menu of the arcade page.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef arcade_menu1 __attribute__((section(".data"))) = { 11, 64, BY_REGION(32, 38) };
+/**
+ * Items of arcade_menu1, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem i0400[11] __attribute__((section(".data"))) = {
+    { MENU_TEXT(248, s_tile_set), 0, 66, 1, 4, &gv_tileset, { 8, 3, 0, 0 } },
+    { 0, 0, 80, 2, 0x100, 0, { 0, 3, 0, 0 } },
+    { 0, 0, 0, 3, 0, 0, { 1, 4, 0, 0 } },
+    { 0, 0, 0, 4, 0, 0, { 3, 5, 0, 0 } },
+    { 0, 0, 0, 5, 0, 0, { 4, 6, 0, 0 } },
+    { 0, 0, 0, 6, 0, 0, { 5, 7, 0, 0 } },
+    { 0, 0, 0, 7, 0, 0, { 6, 8, 0, 0 } },
+    { 0, 0, 0, 8, 0, 0, { 7, 1, 0, 0 } },
+    { MENU_TEXT(249, s_back), 0, BY_REGION(174, 202), 0x8000, 1, &gametype_page },
+    { 0, 100, BY_REGION(174, 202) },
+    { 0, 256, BY_REGION(174, 202) }
+};
+/**
+ * Arcade mode page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef arcade_page __attribute__((section(".data"))) = { arcadePageTick, arcadePageDraw, 3, 0 };
+/**
+ * Header of the menu of the story character select pane.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef storychrsel_menu __attribute__((section(".data"))) = { 2, 64, 0 };
+/**
+ * Items of storychrsel_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i0450[2] __attribute__((section(".data"))) = {
+    { 0, 0xffc0, 0, 1, 0x10 },
+    { MENU_TEXT(127, s_2_start), 0xffc0, 10, 2, 0x30 }
+};
+/**
+ * Per player pane of the story character select.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef storychrsel_page __attribute__((section(".data"))) = { storychrselPageTick, storychrselPageDraw, 1, 0 };
+/**
+ * Story character select page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef storychr_page __attribute__((section(".data"))) = { storychrPageTick, storychrPageDraw, 1, 0 };
+/**
+ * Header of the menu of the story level select page.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef story_menu __attribute__((section(".data"))) = { 7, 64, BY_REGION(32, 38) };
+/**
+ * Items of story_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem i0440[7] __attribute__((section(".data"))) = {
+    { 0, 0, 100, 1, 0x100, 0, { 0, 2, 0, 0 } },
+    { MENU_TEXT(253, s_easy), 0, BY_REGION(115, 116), 2, 0, 0, { 4, 3, 0, 0 } },
+    { MENU_TEXT(254, s_normal), 0, BY_REGION(0, 1), 3, 0x20, 0, { 2, 4, 0, 0 } },
+    { MENU_TEXT(255, s_hard), 0, BY_REGION(0, 1), 4, 0x20, 0, { 3, 2, 0, 0 } },
+    { MENU_TEXT(256, s_back), 0, BY_REGION(174, 202), 0x8000, 1, &gametype_page },
+    { 0, 100, BY_REGION(174, 202) },
+    { 0, 256, BY_REGION(174, 202) }
+};
+/**
+ * Story level select page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef story_page __attribute__((section(".data"))) = { storyPageTick, storyPageDraw, 2, 0 };
+/**
+ * Challenge character select page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef challengechr_page __attribute__((section(".data"))) = {
+    challengechrPageTick, challengechrPageDraw, 0, 0
+};
+/**
+ * Header of the menu of the challenge select page.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef challenge_menu __attribute__((section(".data"))) = { 4, 64, BY_REGION(32, 38) };
+/**
+ * Items of challenge_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem i0700[4] __attribute__((section(".data"))) = {
+    { 0, 0, 80, 1, 0x100 },
+    { 0, 0, BY_REGION(95, 98), 2 },
+    { MENU_TEXT(259, s_back), 0, BY_REGION(174, 202), 0x8000, 1, &gametype_page },
+    { MENU_TEXT(127, s_2_start), 100, BY_REGION(174, 202) }
+};
+/**
+ * Challenge select page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef challenge_page __attribute__((section(".data"))) = { challengePageTick, challengePageDraw, 1, 0 };
+/**
+ * Player shown by the statistics page.
+ * @behavior Items of the statistics menu point at it and gvSetValue applies its range.
+ */
+StatsOption gv_statsplayer __attribute__((section(".data"))) = { 0, 0, 3, 0, disp_statsplayer, 0, 0, 0, 0, 0 };
+/**
+ * Statistics type shown by the statistics page.
+ * @behavior Items of the statistics menu point at it and gvSetValue applies its range.
+ */
+StatsOption gv_statstype __attribute__((section(".data"))) = { 0, 0, 3, 0, disp_statstype, 0, 0, 0, 0, 0 };
+/**
+ * Statistics category shown by the statistics page.
+ * @behavior Items of the statistics menu point at it and gvSetValue applies its range.
+ */
+StatsOption gv_statscat __attribute__((section(".data"))) = { 0, 0, 1, 0, disp_statscat, 0, 0, 0, 0, 0 };
+/**
+ * Header of the menu of the statistics page.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef statistics_menu __attribute__((section(".data"))) = { 4, 32, BY_REGION(32, 38) };
+/**
+ * Items of statistics_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i01000[4] __attribute__((section(".data"))) = {
+    { MENU_TEXT(262, s_player), 0, 0, 1, 0x104, &gv_statsplayer, { 0, 2, 0, 0 } },
+    { MENU_TEXT(263, s_game_type), 0, BY_REGION(30, 36), 2, 0x104, &gv_statstype, { 1, 3, 0, 0 } },
+    { MENU_TEXT(264, s_page), 0, BY_REGION(45, 54), 3, 0x104, &gv_statscat, { 2, 0, 0, 0 } },
+    { MENU_TEXT(265, s_back), 32, BY_REGION(174, 202), 0x8000, 1, &gametype_page }
+};
+/**
+ * Statistics page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef statistics_page __attribute__((section(".data"))) = { statisticsPageTick, statisticsPageDraw, 1, 0 };
+/**
+ * Header of the menu of the main menu.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef gamemode_menu __attribute__((section(".data"))) = { 8, 64, BY_REGION(32, 38) };
+/**
+ * Items of gamemode_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem i0300[8] __attribute__((section(".data"))) = {
+    { MENU_TEXT(312, s_story), 0xffc0, 40, 1, 0x111, &story_page, { 6, 2, 0, 0 } },
+    { MENU_TEXT(313, arcadeOptionsTitle), 0xffc0, 60, 2, 0x111, &arcade_page, { 1, 3, 0, 0 } },
+    { MENU_TEXT(314, s_challenge), 0xffc0, 80, 3, 0x111, &challenge_page, { 2, 4, 0, 0 } },
+    { 0, 0, BY_REGION(130, 158), 4, 1, &statistics_page, { 3, 5, 0, 0 } },
+    { MENU_TEXT(315, s_view_statistics), 0, BY_REGION(141, 169), 5, 1, &statistics_page, { 4, 6, 0, 0 } },
+    { MENU_TEXT(316, s_audiovideo), 0, BY_REGION(152, 180), 6, 1, &audiovideo_page, { 5, 1, 0, 0 } },
+    { MENU_TEXT(318, s_back), 0, BY_REGION(174, 202), 0x8000 },
+    { 0, 100, BY_REGION(174, 202) }
+};
+/**
+ * Main menu page that chooses the kind of game.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef gametype_page __attribute__((section(".data"))) = { gametypePageTick, gametypePageDraw, 2, 0 };
+/**
+ * Header of the menu a player sees after signing on.
+ * @behavior Its rows follow it directly; page ticks update the counts and draw code reads the
+ *     position.
+ */
+CheatList signon_ready_waiting __attribute__((section(".data"))) = { 2, 0, 64, 140 };
+/**
+ * Items of signon_ready_waiting, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i0201[2] __attribute__((section(".data"))) = {
+    { MENU_TEXT(422, s_awaiting_other_players), 0xffc0, 0, 1, 0x10 },
+    { MENU_TEXT(323, s_back_cancel), 0xffc0, 0, 2, 0x30 }
+};
+/**
+ * Header of the scrolling sign on name list.
+ * @behavior Its rows follow it directly; page ticks update the counts and draw code reads the
+ *     position.
+ */
+CheatList signonplr_list __attribute__((section(".data"))) = { 0xfd66, 6, 64 };
+/**
+ * Rows of signonplr_list, filled from the loaded sign ons.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem somi[146] __attribute__((section(".data"))) = { { 0 } };
+/**
+ * Sign on list row template.
+ * @behavior Page ticks use it as a menu row.
+ */
+FrontMpgMenuItem mi_signon __attribute__((section(".data"))) = { 0 };
+/**
+ * Row that creates a new sign on.
+ * @behavior Page ticks use it as a menu row.
+ */
+FrontMpgMenuItem mi_signonnew __attribute__((section(".data"))) = { MENU_TEXT(324, s_new_player), 0, 0, 0x7d0, 0x20 };
+/**
+ * Row that loads sign ons from a memory card.
+ * @behavior Page ticks use it as a menu row.
+ */
+FrontMpgMenuItem mi_signonload __attribute__((section(".data"))) = {
+    MENU_TEXT(325, s_load_sign_ons), 0, 0, 0x7d1, 0x20
+};
+/**
+ * Header of the menu of the sign on pane.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef signonplr_menu __attribute__((section(".data"))) = { 1, 64, 0 };
+/**
+ * Items of signonplr_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+static FrontMpgMenuItem i0200[1] __attribute__((section(".data"))) = {
+    { 0, 0, 0, 0, 2, &signonplr_list }
+};
+/**
+ * Per player pane of the sign on screen.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef signonplr_page __attribute__((section(".data"))) = { signonplrPageTick, signonplrPageDraw, 0x7d1, 0 };
+/**
+ * Sign on screen.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef signon_page __attribute__((section(".data"))) = {
+    signonPageTick, signonPageDrawBefore, 0x7d1, (FrontMpgPageFunc)signonPageDrawAfter
+};
+/**
+ * Header of the menu of the number of players page.
+ * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
+ */
+MenuDef nplayers_menu __attribute__((section(".data"))) = { 4, 0, BY_REGION(186, 220) };
+/**
+ * Items of nplayers_menu, which they follow in memory.
+ * @behavior stdMenumake turns each row into a box.
+ */
+FrontMpgMenuItem i0100[4] __attribute__((section(".data"))) = {
+    { MENU_TEXT(344, s_1up), 75, 0, 1, 0x100, 0, { 0, 0, 0, 2 } },
+    { MENU_TEXT(345, s_2up), 225, 0, 2, 0x100, 0, { 0, 0, 1, 3 } },
+    { MENU_TEXT(346, s_3up), 365, 0, 3, 0x100, 0, { 0, 0, 2, 4 } },
+    { MENU_TEXT(347, s_4up), 515, 0, 4, 0x100, 0, { 0, 0, 3, 0 } }
+};
+/**
+ * Number of players page.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef nplayers_page __attribute__((section(".data"))) = { nplayersPageTick, nplayersPageGfx, 1, 0 };
+/**
+ * Page that saves the statistics after a game.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef statsupdate_page __attribute__((section(".data"))) = { statsupdatePageTick, statsupdatePageDraw, 1, 0 };
+/**
+ * Page that announces unlocked rewards.
+ * @behavior The front end calls its callbacks each frame while the page is open.
+ */
+FrontMpgPageDef goodies_page __attribute__((section(".data"))) = {
+    (FrontMpgPageFunc)goodiesPageTick, (FrontMpgPageFunc)goodiesPageGfx, 1, 0
+};

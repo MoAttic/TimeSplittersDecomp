@@ -36,6 +36,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [findfp_layout](include/findfp_layout.md): 3 types, 0 functions
 - [fp_bit](include/fp_bit.md): 1 type, 0 functions
 - [front_layout](include/front_layout.md): 6 types, 0 functions
+- [front_mpg](include/front_mpg.md): 1 type, 0 functions
 - [front_mpg_layout](include/front_mpg_layout.md): 36 types, 0 functions
 - [frontfx_layout](include/frontfx_layout.md): 3 types, 0 functions
 - [frontred](include/frontred.md): 2 types, 0 functions
