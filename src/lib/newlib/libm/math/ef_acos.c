@@ -1,116 +1,98 @@
 #include "../../../../../include/libm_math.h"
 
+/* ef_acos.c -- float version of e_acos.c.
+ * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+ */
+
+/*
+ * ====================================================
+ * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+ *
+ * Developed at SunPro, a Sun Microsystems, Inc. business.
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice
+ * is preserved.
+ * ====================================================
+ */
+
+typedef union {
+	float value;
+	int word;
+} FloatBits;
+#define GET_FLOAT_WORD(i, x)   \
+	do {                   \
+		FloatBits b;   \
+		b.value = (x); \
+		(i) = b.word;  \
+	} while (0)
+#define SET_FLOAT_WORD(x, i)   \
+	do {                   \
+		FloatBits b;   \
+		b.word = (i);  \
+		(x) = b.value; \
+	} while (0)
+
+#define RODATA __attribute__((section(".rodata")))
+static const float one RODATA = 1.0000000000e+00;
+static const float pi RODATA = 3.1415925026e+00;
+static const float pio2_hi RODATA = 1.5707962513e+00;
+static const float pio2_lo RODATA = 7.5497894159e-08;
+static const float pS0 RODATA = 1.6666667163e-01;
+static const float pS1 RODATA = -3.2556581497e-01;
+static const float pS2 RODATA = 2.0121252537e-01;
+static const float pS3 RODATA = -4.0055535734e-02;
+static const float pS4 RODATA = 7.9153501429e-04;
+static const float pS5 RODATA = 3.4793309169e-05;
+static const float qS1 RODATA = -2.4033949375e+00;
+static const float qS2 RODATA = 2.0209457874e+00;
+static const float qS3 RODATA = -6.8828397989e-01;
+static const float qS4 RODATA = 7.7038154006e-02;
+
 float __ieee754_acosf(float x)
 {
-	const float pi = 3.1415925026f, half = 1.5707962513f, tail = 7.5497894159e-8f;
-	register int raw __asm__("$2"), word __asm__("$4"), bound;
-	int magnitude;
-	float z, p, q;
-	float r;
-	register float product, residual __asm__("$f0");
-	register float one __asm__("$f20");
-	int high;
-	float s;
-	float root;
+	float z, p, q, r, w, s, c, df;
+	int hx, ix;
 
-	__asm__("" : "+f"(x) : : "$31");
-	__asm__("mfc1 %0,%3\n\tdaddu %1,%0,$0\n\tlui %0,0x7fff\n\tori %0,%0,0xffff\n\tlui %2,0x3f80"
-	        : "=r"(raw), "=r"(word), "=r"(bound) : "f"(x) : "$f21", "$f22");
-	magnitude = word & raw;
-	if (magnitude == bound) {
-		float result = 0.0f;
-		if (word <= 0)
-			result = pi + 2.0f * tail;
-		return result;
+	GET_FLOAT_WORD(hx, x);
+	ix = hx & 0x7fffffff;
+	if (ix == 0x3f800000) { /* |x|==1 */
+		if (hx > 0)
+			return 0.0; /* acos(1) = 0 */
+		else
+			return pi + (float)2.0 * pio2_lo; /* acos(-1)= pi */
+	} else if (ix > 0x3f800000) { /* |x| >= 1 */
+		return (x - x) / (x - x); /* acos(|x|>1) is NaN */
 	}
-	__asm__(".align 3");
-	raw = magnitude > bound;
-	if (raw)
-		return (x - x) / (x - x);
-	__asm__ volatile("");
-	if (magnitude < 0x3f000000) {
-		if (magnitude <= 0x23000000)
-			return half + tail;
+	/* A barrier, so the compiler leaves the branch slot above to the assembler. */
+	__asm__("");
+	if (ix < 0x3f000000) { /* |x| < 0.5 */
+		if (ix <= 0x23000000)
+			return pio2_hi + pio2_lo; /* if|x|<2**-57*/
 		z = x * x;
-		p = z * (1.6666667163e-1f + z * (-3.2556581497e-1f + z * (2.0121252537e-1f +
-		         z * (-4.0055535734e-2f + z * (7.9153501429e-4f + z * 3.4793309169e-5f)))));
-		q = 1.0f + z * (-2.4033949375e+0f + z * (2.0209457874e+0f +
-		         z * (-6.8828397989e-1f + z * 7.7038154006e-2f)));
+		p = z * (pS0 + z * (pS1 + z * (pS2 + z * (pS3 + z * (pS4 + z * pS5)))));
+		q = one + z * (qS1 + z * (qS2 + z * (qS3 + z * qS4)));
 		r = p / q;
-		product = x * r;
-		return half - (x - (tail - product));
-	}
-	if (word < 0) {
-		z = (1.0f + x) * 0.5f;
-		p = z * (1.6666667163e-1f + z * (-3.2556581497e-1f + z * (2.0121252537e-1f +
-		         z * (-4.0055535734e-2f + z * (7.9153501429e-4f + z * 3.4793309169e-5f)))));
-		q = 1.0f + z * (-2.4033949375e+0f + z * (2.0209457874e+0f +
-		         z * (-6.8828397989e-1f + z * 7.7038154006e-2f)));
-		root = __ieee754_sqrtf(z);
-		s = root;
+		return pio2_hi - (x - (pio2_lo - x * r));
+	} else if (hx < 0) { /* x < -0.5 */
+		z = (one + x) * (float)0.5;
+		p = z * (pS0 + z * (pS1 + z * (pS2 + z * (pS3 + z * (pS4 + z * pS5)))));
+		q = one + z * (qS1 + z * (qS2 + z * (qS3 + z * qS4)));
+		s = __ieee754_sqrtf(z);
 		r = p / q;
-		residual = r * s;
-		residual -= tail;
-		residual = s + residual;
-		return pi - 2.0f * residual;
-	}
-	one = 1.0f;
-	z = (one - x) * 0.5f;
-	{
-		register float num __asm__("$f0"), den __asm__("$f1"), correction;
-		register float sum __asm__("$f3"), p4 __asm__("$f4"), q3 __asm__("$f5");
-		register float p2 __asm__("$f6"), p0 __asm__("$f7"), p1, p3 __asm__("$f9");
-		register float ratio __asm__("$f12"), numerator __asm__("$f20"), denominator __asm__("$f22");
-
-		/* Clear the low twelve fraction bits to split the root. */
-		__asm__ volatile("mfc1 %0,%4\n\tmtc1 %0,%1\n\tlui %2,0xffff\n\tori %2,%2,0xf000\n\tand %0,%0,%2\n\tmtc1 %0,%3"
-			: "=r"(high), "=f"(root), "=r"(raw), "=f"(num) : "f"(__ieee754_sqrtf(z)));
-		correction = num * num;
-
-		/* Interleave the residual with the two Horner chains. */
-#define COEFF(dst, value, prev) __asm__ volatile("li.s %0," #value : "=f"(dst), "+f"(z) : "f"(prev))
-#define STEP(dst, expr, next) do { dst = (expr);  } while (0)
-		COEFF(num, 3.4793309169e-5, correction);
-		COEFF(p4, 7.9153501429e-4, num);
-		num = z * num;
-		COEFF(den, 7.7038154006e-2, num);
-		COEFF(p3, -4.0055535734e-2, den);
-		STEP(correction, z - correction, den);
-		den = z * den;
-		COEFF(q3, -6.8828397989e-1, den);
-		num += p4;
-		COEFF(p1, -3.2556581497e-1, num);
-		__asm__ volatile("mtc1 %1,%0" : "=f"(p2), "+r"(high));
-		den += q3;
-		COEFF(p4, 2.0209457874e+0, den);
-		num = z * num;
-		COEFF(p0, 1.6666667163e-1, num);
-		sum = root + p2;
-		COEFF(p2, 2.0121252537e-1, sum);
-		STEP(den, z * den, num);
-		STEP(num, num + p3, correction);
-		STEP(correction, correction / sum, den);
-		den += p4;
-		COEFF(sum, -2.4033949375e+0, den);
-		STEP(num, z * num, den);
-		STEP(den, z * den, num);
-		STEP(num, num + p2, den);
-		STEP(den, den + sum, num);
-		STEP(num, z * num, den);
-		STEP(den, z * den, num);
-		STEP(num, num + p1, den);
-		STEP(denominator, den + one, num);
-		num = z * num;
-		__asm__ volatile("mtc1 %1,%0" : "=f"(den), "+r"(high), "+f"(num));
-		STEP(num, num + p0, z);
-		STEP(numerator, z * num, denominator);
-		STEP(ratio, numerator / denominator, root);
-		STEP(num, ratio * root, correction);
-		num += correction;
-		return 2.0f * (den + num);
-#undef STEP
-#undef COEFF
+		w = r * s - pio2_lo;
+		return pi - (float)2.0 * (s + w);
+	} else { /* x > 0.5 */
+		int idf;
+		z = (one - x) * (float)0.5;
+		s = __ieee754_sqrtf(z);
+		df = s;
+		GET_FLOAT_WORD(idf, df);
+		SET_FLOAT_WORD(df, idf & 0xfffff000);
+		c = (z - df * df) / (s + df);
+		p = z * (pS0 + z * (pS1 + z * (pS2 + z * (pS3 + z * (pS4 + z * pS5)))));
+		q = one + z * (qS1 + z * (qS2 + z * (qS3 + z * qS4)));
+		r = p / q;
+		w = r * s + c;
+		return (float)2.0 * (df + w);
 	}
 }
-
-__asm__(".include \"asm/data/lib/newlib/libm/math/ef_acos.c.0/rodata.s\"");

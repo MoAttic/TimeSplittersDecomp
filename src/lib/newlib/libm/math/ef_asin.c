@@ -1,82 +1,102 @@
 #include "../../../../../include/libm_math.h"
 
+/* ef_asin.c -- float version of e_asin.c.
+ * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+ */
+
+/*
+ * ====================================================
+ * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+ *
+ * Developed at SunPro, a Sun Microsystems, Inc. business.
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice
+ * is preserved.
+ * ====================================================
+ */
+
+typedef union {
+	float value;
+	int word;
+} FloatBits;
+#define GET_FLOAT_WORD(i, x)   \
+	do {                   \
+		FloatBits b;   \
+		b.value = (x); \
+		(i) = b.word;  \
+	} while (0)
+#define SET_FLOAT_WORD(x, i)   \
+	do {                   \
+		FloatBits b;   \
+		b.word = (i);  \
+		(x) = b.value; \
+	} while (0)
+
+#define RODATA __attribute__((section(".rodata")))
+static const float one RODATA = 1.0000000000e+00;
+static const float huge RODATA = 1.000e+30;
+static const float pio2_hi RODATA = 1.5707962513e+00;
+static const float pio2_lo RODATA = 7.5497894159e-08;
+static const float pio4_hi RODATA = 7.8539818525e-01;
+static const float pS0 RODATA = 1.6666667163e-01;
+static const float pS1 RODATA = -3.2556581497e-01;
+static const float pS2 RODATA = 2.0121252537e-01;
+static const float pS3 RODATA = -4.0055535734e-02;
+static const float pS4 RODATA = 7.9153501429e-04;
+static const float pS5 RODATA = 3.4793309169e-05;
+static const float qS1 RODATA = -2.4033949375e+00;
+static const float qS2 RODATA = 2.0209457874e+00;
+static const float qS3 RODATA = -6.8828397989e-01;
+static const float qS4 RODATA = 7.7038154006e-02;
+
 float __ieee754_asinf(float x)
 {
-	const float half = 1.5707962513e+0f, tail = 7.5497894159e-8f;
-	int word, magnitude;
-	float t, p, q;
-	float w;
-	float s;
-	float r;
+	float t, w, p, q, c, r, s;
+	int hx, ix;
 
-	int raw, bound;
-	__asm__("mfc1 %0,%1" : "=r"(raw) : "f"(x));
-	__asm__("daddu %0,%1,$0" : "=r"(word) : "r"(raw));
-	__asm__("" : "+r"(word) : : "$2", "$31");
-	__asm__("lui %0,0x7fff\n\tori %0,%0,0xffff\n\tlui %1,0x3f80" : "=r"(raw), "=r"(bound) : "r"(word) : "$16", "$f22", "$f21");
-	magnitude = word & raw;
-	if (magnitude == bound)
-		return x * half + x * tail;
-	raw = magnitude > bound;
-	if (raw)
-		return (x - x) / (x - x);
-	__asm__ volatile("");
-	if (magnitude < 0x3f000000) {
-		if (magnitude < 0x32000000) {
-			if (1.0e30f + x > 1.0f)
-				return x;
+	GET_FLOAT_WORD(hx, x);
+	ix = hx & 0x7fffffff;
+	if (ix == 0x3f800000) {
+		/* asin(1)=+-pi/2 with inexact */
+		return x * pio2_hi + x * pio2_lo;
+	} else if (ix > 0x3f800000) { /* |x|>= 1 */
+		return (x - x) / (x - x); /* asin(|x|>1) is NaN */
+	}
+	/* A barrier, so the compiler leaves the branch slot above to the assembler. */
+	__asm__("");
+	if (ix < 0x3f000000) { /* |x|<0.5 */
+		if (ix < 0x32000000) { /* if |x| < 2**-27 */
+			if (huge + x > one)
+				return x; /* return x with inexact if x!=0*/
 		} else
 			t = x * x;
-		p = t * (1.6666667163e-1f + t * (-3.2556581497e-1f + t * (2.0121252537e-1f +
-	       t * (-4.0055535734e-2f + t * (7.9153501429e-4f + t * 3.4793309169e-5f)))));
-		q = 1.0f + t * (-2.4033949375e+0f + t * (2.0209457874e+0f +
-	       t * (-6.8828397989e-1f + t * 7.7038154006e-2f)));
+		p = t * (pS0 + t * (pS1 + t * (pS2 + t * (pS3 + t * (pS4 + t * pS5)))));
+		q = one + t * (qS1 + t * (qS2 + t * (qS3 + t * qS4)));
 		w = p / q;
 		return x + x * w;
 	}
-	w = 1.0f - fabsf(x);
-	t = w * 0.5f;
-	p = t * (1.6666667163e-1f + t * (-3.2556581497e-1f + t * (2.0121252537e-1f +
-	       t * (-4.0055535734e-2f + t * (7.9153501429e-4f + t * 3.4793309169e-5f)))));
-	q = 1.0f + t * (-2.4033949375e+0f + t * (2.0209457874e+0f +
-	       t * (-6.8828397989e-1f + t * 7.7038154006e-2f)));
+	/* 1> |x|>= 0.5 */
+	w = one - fabsf(x);
+	t = w * (float)0.5;
+	p = t * (pS0 + t * (pS1 + t * (pS2 + t * (pS3 + t * (pS4 + t * pS5)))));
+	q = one + t * (qS1 + t * (qS2 + t * (qS3 + t * qS4)));
 	s = __ieee754_sqrtf(t);
-
-	if (magnitude >= 0x3f79999a) {
-		register float angle __asm__("$f1");
+	if (ix >= 0x3F79999A) { /* if |x| > 0.975 */
 		w = p / q;
-		angle = s * w;
-		angle = s + angle;
-		t = half - (2.0f * angle - tail);
+		t = pio2_hi - ((float)2.0 * (s + s * w) - pio2_lo);
 	} else {
-		register float c, twice __asm__("$f1"), twice_high;
-		register float tail_low __asm__("$f3"), sum, base;
-
-		/* Split the root and recover the low part from its squared residual. */
-		__asm__ volatile("mfc1 %0,%3\n\tdaddu %1,%0,$0\n\tlui %0,0xffff\n\tori %0,%0,0xf000\n\tand %1,%1,%0\n\tmtc1 %1,%2"
-			: "=r"(raw), "=r"(bound), "=f"(w) : "f"(s));
-#define STEP(dst, expr, next) do { dst = (expr);  } while (0)
-		c = w * w;
-		__asm__ volatile("li.s %0,7.5497894159e-8" : "=f"(tail_low) : "f"(c));
-		__asm__ volatile("li.s %0,7.8539818525e-1" : "=f"(base), "+f"(c), "+f"(s));
-		STEP(c, t - c, w);
-		STEP(sum, s + w, p);
-		STEP(r, p / q, s);
-		STEP(twice, s + s, c);
-		STEP(c, c / sum, w);
-		STEP(twice_high, w + w, twice);
-		STEP(twice, twice * r, base);
-		STEP(q, base - twice_high, c);
-		STEP(c, c + c, tail_low);
-		STEP(tail_low, tail_low - c, twice);
-		p = twice - tail_low;
-		t = base - (p - q);
-#undef STEP
+		int iw;
+		w = s;
+		GET_FLOAT_WORD(iw, w);
+		SET_FLOAT_WORD(w, iw & 0xfffff000);
+		c = (t - w * w) / (s + w);
+		r = p / q;
+		p = (float)2.0 * s * r - (pio2_lo - (float)2.0 * c);
+		q = pio4_hi - (float)2.0 * w;
+		t = pio4_hi - (p - q);
 	}
-	__asm__(".align 3" : "+f"(t));
-	if (word > 0)
+	if (hx > 0)
 		return t;
-	return -t;
+	else
+		return -t;
 }
-
-__asm__(".include \"asm/data/lib/newlib/libm/math/ef_asin.c.0/rodata.s\"");
