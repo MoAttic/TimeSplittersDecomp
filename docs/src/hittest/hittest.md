@@ -258,6 +258,8 @@ Parameters:
 
 Returns: 1 on a hit, 0 otherwise.
 
+Note: Quirk: register pins and the final empty asm statement keep the original register use in the side hit path.
+
 ### hitTestLineSphere
 
 ```c

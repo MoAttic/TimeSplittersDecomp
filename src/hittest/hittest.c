@@ -665,6 +665,8 @@ double sqrt(double x);
  *   instead of being radial.
  * @bug Hits behind the origin are not rejected. With both outputs null, the end points are ignored
  *   and an infinite cylinder is tested.
+ * @note Quirk: register pins and the final empty asm statement keep the original register use in the
+ *   side hit path.
  */
 int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         float radiusSquared, float intersection[3], float normal[3]) {
@@ -773,18 +775,12 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         float axisZ;
 
         ln = one / ln;
-        {
-            register float x0 __asm__("$f0") = n[0];
-            float x1 = n[1];
-            register float x2 __asm__("$f2") = n[2];
-
-            r0 = rc[0];
-            r1 = rc[1];
-            r2 = rc[2];
-            n1 = x1 * ln;
-            n0 = x0 * ln;
-            n2 = x2 * ln;
-        }
+        r0 = rc[0];
+        r1 = rc[1];
+        r2 = rc[2];
+        n0 = n[0] * ln;
+        n1 = n[1] * ln;
+        n2 = n[2] * ln;
         n[1] = n1;
         n[0] = n0;
         n[2] = n2;
@@ -809,7 +805,7 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         {
             register float o0 __asm__("$f0");
             float o1;
-            register float o2 __asm__("$f3");
+            float o2;
             float c0;
             float c1;
             register float c2 __asm__("$f4");
@@ -818,7 +814,7 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
             float tb;
             float tc;
             register float te __asm__("$f5");
-            register float sq __asm__("$f12");
+            float sq;
 
             o1 = n2 * axisX;
             ta = n2 * axisY;
