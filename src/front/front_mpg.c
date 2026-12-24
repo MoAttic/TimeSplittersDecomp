@@ -56,9 +56,9 @@ typedef struct {
     /** Number of rows visible at once. */
     u16 h;
     /** Horizontal position of the list. This unit does not read it through this type. */
-    u16 id;
+    u16 x;
     /** Vertical position of the list. This unit does not read it through this type. */
-    u16 reserved6;
+    u16 y;
     /** List flags. Flag 1 lets Cross mark a row as selected. */
     u16 flags;
     /** Id of the item last selected with Cross. */
