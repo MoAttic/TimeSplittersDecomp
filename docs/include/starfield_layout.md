@@ -14,7 +14,11 @@ Source: `include/starfield_layout.h`
 struct StarTexture
 ```
 
-No docblock yet.
+Texture preload entry layout exposing a texture number at offset 20.
+
+Behavior:
+
+- Declared for the star field but not used anywhere in src/; starfieldRestart reads the texture numbers through Preload::loaded instead.
 
 ### struct Fire
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct Fire
 ```
 
-No docblock yet.
+One of the fifty space fire particles of level 17, as six floats with the last word also read as a colour.
+
+Behavior:
+
+- The static array spacefires is seeded by starfieldRestart and advanced and drawn by starfieldGfx while room 47 is visible.
 
 ### struct StarPlayer
 
@@ -30,7 +38,11 @@ No docblock yet.
 struct StarPlayer
 ```
 
-No docblock yet.
+Player record seen for the field of view and camera matrices used to draw particles.
+
+Behavior:
+
+- The type of currentplayer in starfield.c; specialParticlesGfx reads it. The player system owns the record and matrices.
 
 ### struct Star
 
@@ -38,7 +50,11 @@ No docblock yet.
 struct Star
 ```
 
-No docblock yet.
+A moving star particle of the level 17 sky, reused by each of the three star volumes with its own mapping to position.
+
+Behavior:
+
+- The static array stars holds 200; starfieldRestart seeds them and starfieldGfx advances dy by dz times the frame time, calling setStar when it wraps.
 
 ### struct StarWindow
 
@@ -46,7 +62,11 @@ No docblock yet.
 struct StarWindow
 ```
 
-No docblock yet.
+The global screen window as particle projection reads it.
+
+Behavior:
+
+- The type starfield.h gives window, which window.c defines and fills; specialParticlesGfx uses the centre and half sizes to reach screen pixels.
 
 ### struct StarOrigin
 
@@ -54,7 +74,11 @@ No docblock yet.
 struct StarOrigin
 ```
 
-No docblock yet.
+Centre point of one of the three star volumes.
+
+Behavior:
+
+- The constants starOrigin11, starOrigin47 and starOrigin16 are copied to a local in starfieldGfx when their room is visible; the C position arithmetic repeats the values as literals and does not read the local.
 
 ## Functions
 

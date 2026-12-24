@@ -14,7 +14,11 @@ Source: `include/thread.h`
 struct thread_status
 ```
 
-No docblock yet.
+Kernel thread status block, seen only for the thread priority.
+
+Behavior:
+
+- iWakeupThread puts one on its stack, has iReferThreadStatus fill it and reads priority.
 
 ## Functions
 

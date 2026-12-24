@@ -14,7 +14,11 @@ Source: `include/ungetc_layout.h`
 struct UngetcReent
 ```
 
-No docblock yet.
+Newlib reentrancy structure seen for the stdio initialised flag.
+
+Behavior:
+
+- ungetc reaches it through a stream's data pointer or _impure_ptr and calls __sinit on it when needed. Owned by the C library.
 
 ### struct ungetcFILE
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct ungetcFILE
 ```
 
-No docblock yet.
+Newlib stdio stream record as used to push characters back onto an input stream.
+
+Behavior:
+
+- Stream records belong to the stdio library. ungetc either steps the read pointer back or switches to a separate pushback buffer, first ubuf and then a heap block grown by __submore.
 
 ## Functions
 

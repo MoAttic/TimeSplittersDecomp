@@ -3,14 +3,37 @@
 
 #include "stats_layout.h"
 
+/**
+ * Statistics of one character for the current match: numbered totals, per weapon and per opponent tables, and kill
+ * streak tracking.
+ * @behavior matchstats holds 14, one per character; statsReset clears them at the start of a match, game code adds to
+ * them through statsAdd and its relatives, and statsCalc and statsCalcMedals derive ratios and awards at the end.
+ * Accessors ignore character numbers past the participants of the game type.
+ * @bug statsCalcMedals averages stat 46 by adding every value to the already computed average before dividing by the
+ * participant count, so that average is too high for the scores that use it.
+ */
 typedef struct {
+    /**
+     * Stats by number, including 0 kills, 1 deaths, 2 suicides, 5 best streak, 8 shots, 9 hits, 10 accuracy, 46
+     * distance, 65 current life seconds, 66 shortest and 67 longest life.
+     */
     float vals[69];
+    /** Per weapon rows of 0 shots, 1 kills, 2 hits, 3 seconds held and 4 pickups, indexed gun then stat. */
     float gunstats[33][5];
+    /**
+     * Per opponent rows, indexed other character then stat: 0 kills, 1 deaths, 2 hits dealt, 3 hits taken; 5 is derived
+     * from 4, which no C caller writes.
+     */
     float charstats[14][6];
+    /** Kills since the last death. */
     int streak;
+    /** Ring of the match times in seconds of recent kills. */
     float times[20];
+    /** Index of the newest entry in times. */
     int cursor;
+    /** Length of the current run of kills less than 2 seconds apart; 0 after death. */
     int chain;
+    /** Match time of the latest kill in seconds; -100 before the first. */
     float last;
 } PlayerStats;
 

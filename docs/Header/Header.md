@@ -257,22 +257,22 @@ Page: [debugmenu_layout](../include/debugmenu_layout.md)
 
 Page: [decal_layout](../include/decal_layout.md)
 
-- [decal_layout struct PropRoom](../include/decal_layout.md#struct-proproom): No docblock yet.
-- [decal_layout struct DecalPoly](../include/decal_layout.md#struct-decalpoly): No docblock yet.
-- [decal_layout struct DecalFace](../include/decal_layout.md#struct-decalface): No docblock yet.
-- [decal_layout struct DecalRange](../include/decal_layout.md#struct-decalrange): No docblock yet.
-- [decal_layout struct DecalMesh](../include/decal_layout.md#struct-decalmesh): No docblock yet.
-- [decal_layout struct DecalPartHeader](../include/decal_layout.md#struct-decalpartheader): No docblock yet.
-- [decal_layout struct DecalPart](../include/decal_layout.md#struct-decalpart): No docblock yet.
-- [decal_layout struct DecalCreateTarget](../include/decal_layout.md#struct-decalcreatetarget): No docblock yet.
-- [decal_layout struct Decal](../include/decal_layout.md#struct-decal): No docblock yet.
-- [decal_layout struct DecalTexName](../include/decal_layout.md#struct-decaltexname): No docblock yet.
-- [decal_layout struct DecalProp](../include/decal_layout.md#struct-decalprop): No docblock yet.
-- [decal_layout struct DecalCreateItem](../include/decal_layout.md#struct-decalcreateitem): No docblock yet.
-- [decal_layout struct DecalTex](../include/decal_layout.md#struct-decaltex): No docblock yet.
-- [decal_layout struct Edge](../include/decal_layout.md#struct-edge): No docblock yet.
-- [decal_layout struct DecalHit](../include/decal_layout.md#struct-decalhit): No docblock yet.
-- [decal_layout struct DecalPlayer](../include/decal_layout.md#struct-decalplayer): No docblock yet.
+- [decal_layout struct PropRoom](../include/decal_layout.md#struct-proproom): Room view of a prop, used to choose which room's decal slots and draw list a mark on that prop belongs to.
+- [decal_layout struct DecalPoly](../include/decal_layout.md#struct-decalpoly): One convex polygon of a model chunk that a bullet mark can be clipped against: vertex count, face normal and vertex index list.
+- [decal_layout struct DecalFace](../include/decal_layout.md#struct-decalface): Collision record of one model chunk: its bounding box, the choice between the part's two geometry sets, and its polygons.
+- [decal_layout struct DecalRange](../include/decal_layout.md#struct-decalrange): One chunk descriptor of a model part, read by decal code for the chunk's first vertex and the end-of-list test.
+- [decal_layout struct DecalMesh](../include/decal_layout.md#struct-decalmesh): One of the two geometry sets of a model part, seen only for its vertex positions.
+- [decal_layout struct DecalPartHeader](../include/decal_layout.md#struct-decalpartheader): Byte view of the first word of a model part record, used to fetch the index of the matrix that places the part.
+- [decal_layout struct DecalPart](../include/decal_layout.md#struct-decalpart): One part record of a hit model as decal code sees it: geometry sets, chunk lists, hit mask and collision faces. Hazard: A pointer of this type to the model header is not a part record; only its id field is meaningful.
+- [decal_layout struct DecalCreateTarget](../include/decal_layout.md#struct-decalcreatetarget): The model instance that a bullet hit, as recorded by the last line test, with what is needed to mark it. Hazard: The pointer in a queued request is only safe while the instance lives; code that destroys a prop MUST call decalRemoveDecalsFromProp.
+- [decal_layout struct Decal](../include/decal_layout.md#struct-decal): One slot of the bullet mark pool: a clipped textured polygon on the world or on a prop. The field set differs between US 1.1 and the other builds. Hazard: A slot index is not a stable handle: the ring overwrites old slots, while bg.c keeps indices for glass panes and later fades or removes whatever then occupies them.
+- [decal_layout struct DecalTexName](../include/decal_layout.md#struct-decaltexname): View of a texture preload entry that exposes the texture number assigned to a named decal texture. Hazard: The lookup result is used without a null check; the name MUST have been queued by decalPreload first.
+- [decal_layout struct DecalProp](../include/decal_layout.md#struct-decalprop): Prop object fields that decal code reads to accept a hit, convert it into prop space and draw marks that follow the prop. Hazard: Marks keep a pointer to the prop; its owner MUST call decalRemoveDecalsFromProp before the prop is freed or reused.
+- [decal_layout struct DecalCreateItem](../include/decal_layout.md#struct-decalcreateitem): A queued request to create a bullet mark on a model, captured at impact time and processed on a later tick.
+- [decal_layout struct DecalTex](../include/decal_layout.md#struct-decaltex): Table entry for one of the twelve bullet mark textures: file name, loaded texture number and base size.
+- [decal_layout struct Edge](../include/decal_layout.md#struct-edge): A polygon edge that cut a mark while it was clipped, recorded so the mark can be continued on the adjacent surface.
+- [decal_layout struct DecalHit](../include/decal_layout.md#struct-decalhit): One surface polygon that the mark being built has to be drawn on, with the projection point and normal to use for it.
+- [decal_layout struct DecalPlayer](../include/decal_layout.md#struct-decalplayer): Player object fields that mark drawing needs: the camera position and the world to clip matrix.
 
 ## include/demo_layout.h
 
@@ -463,9 +463,9 @@ Page: [fvwrite_layout](../include/fvwrite_layout.md)
 
 Page: [fwalk_layout](../include/fwalk_layout.md)
 
-- [fwalk_layout struct FwalkFILE](../include/fwalk_layout.md#struct-fwalkfile): No docblock yet.
-- [fwalk_layout struct FwalkGlue](../include/fwalk_layout.md#struct-fwalkglue): No docblock yet.
-- [fwalk_layout struct FwalkReent](../include/fwalk_layout.md#struct-fwalkreent): No docblock yet.
+- [fwalk_layout struct FwalkFILE](../include/fwalk_layout.md#struct-fwalkfile): Stdio stream record as the stream walker sees it: only the flag word, with the full record size preserved.
+- [fwalk_layout struct FwalkGlue](../include/fwalk_layout.md#struct-fwalkglue): Link in the chain of stdio stream blocks walked by _fwalk.
+- [fwalk_layout struct FwalkReent](../include/fwalk_layout.md#struct-fwalkreent): View of the newlib reentrancy structure that reaches only its stream block chain.
 
 ## include/game.h
 
@@ -645,14 +645,14 @@ Page: [image_layout](../include/image_layout.md)
 
 Page: [imageproc_layout](../include/imageproc_layout.md)
 
-- [imageproc_layout struct ImageRect](../include/imageproc_layout.md#struct-imagerect): No docblock yet.
+- [imageproc_layout struct ImageRect](../include/imageproc_layout.md#struct-imagerect): The active screen window as the full screen effects read it: pixel bounds, width and half sizes. Bug: ipFishEye centres its vertical warp on cy (half the height) and ignores y1, so the effect is misplaced in a window whose top edge is not 0.
 
 ## include/impure_layout.h
 
 Page: [impure_layout](../include/impure_layout.md)
 
-- [impure_layout struct ImpureGlue](../include/impure_layout.md#struct-impureglue): No docblock yet.
-- [impure_layout struct reent](../include/impure_layout.md#struct-reent): No docblock yet.
+- [impure_layout struct ImpureGlue](../include/impure_layout.md#struct-impureglue): Head link of the stdio stream block chain as embedded in the static C library state.
+- [impure_layout struct reent](../include/impure_layout.md#struct-reent): Layout used to define impure_data, the single static newlib reentrancy state of the program.
 
 ## include/ingame.h
 
@@ -733,15 +733,15 @@ Page: [loading_layout](../include/loading_layout.md)
 
 Page: [lv_layout](../include/lv_layout.md)
 
-- [lv_layout struct MmFileInfo](../include/lv_layout.md#struct-mmfileinfo): No docblock yet.
-- [lv_layout struct LvPlayer](../include/lv_layout.md#struct-lvplayer): No docblock yet.
-- [lv_layout struct LvAttachment](../include/lv_layout.md#struct-lvattachment): No docblock yet.
-- [lv_layout struct LvCharacter](../include/lv_layout.md#struct-lvcharacter): No docblock yet.
-- [lv_layout struct LvProp](../include/lv_layout.md#struct-lvprop): No docblock yet.
-- [lv_layout struct LvTag](../include/lv_layout.md#struct-lvtag): No docblock yet.
-- [lv_layout struct LvTexture](../include/lv_layout.md#struct-lvtexture): No docblock yet.
-- [lv_layout struct LvWindow](../include/lv_layout.md#struct-lvwindow): No docblock yet.
-- [lv_layout struct LvSoundPosition](../include/lv_layout.md#struct-lvsoundposition): No docblock yet.
+- [lv_layout struct MmFileInfo](../include/lv_layout.md#struct-mmfileinfo): Start of the header chunk of a loaded user map, read for the map's music choice. Hazard: mmfileGetInfo returns null for a buffer that is not a valid map, and lvGetTuneNum does not check for it.
+- [lv_layout struct LvPlayer](../include/lv_layout.md#struct-lvplayer): Player object as the level loop sees it: screen window, state, prop and view matrix.
+- [lv_layout struct LvAttachment](../include/lv_layout.md#struct-lvattachment): Prop attached to a character, such as a held item, seen only for its flag word.
+- [lv_layout struct LvCharacter](../include/lv_layout.md#struct-lvcharacter): Character record seen only for the three props attached to it.
+- [lv_layout struct LvProp](../include/lv_layout.md#struct-lvprop): Player prop seen only for its link to the character record.
+- [lv_layout struct LvTag](../include/lv_layout.md#struct-lvtag): DMA tag written at gfxtag to chain a packet into the frame's display list.
+- [lv_layout struct LvTexture](../include/lv_layout.md#struct-lvtexture): Texture preload entry seen for the assigned texture number (US 1.1 only). Hazard: The lookup result is not checked for null.
+- [lv_layout struct LvWindow](../include/lv_layout.md#struct-lvwindow): View of the global screen window used to lay out the US 1.1 loading screen text.
+- [lv_layout struct LvSoundPosition](../include/lv_layout.md#struct-lvsoundposition): World position of a looping ambient sound of a level.
 
 ## include/lvsetup_layout.h
 
@@ -809,16 +809,16 @@ Page: [menu_layout](../include/menu_layout.md)
 
 Page: [menus_layout](../include/menus_layout.md)
 
-- [menus_layout struct MenusMenuItem](../include/menus_layout.md#struct-menusmenuitem): No docblock yet.
-- [menus_layout struct MenuList](../include/menus_layout.md#struct-menulist): No docblock yet.
-- [menus_layout struct MenusMenu](../include/menus_layout.md#struct-menusmenu): No docblock yet.
-- [menus_layout struct MenusMenuFont](../include/menus_layout.md#struct-menusmenufont): No docblock yet.
-- [menus_layout struct MenusWindow](../include/menus_layout.md#struct-menuswindow): No docblock yet.
-- [menus_layout struct MenusBox](../include/menus_layout.md#struct-menusbox): No docblock yet.
-- [menus_layout struct MenusPage](../include/menus_layout.md#struct-menuspage): No docblock yet.
-- [menus_layout struct MenusFrontDef](../include/menus_layout.md#struct-menusfrontdef): No docblock yet.
-- [menus_layout struct menusMenuChoice](../include/menus_layout.md#struct-menusmenuchoice): No docblock yet.
-- [menus_layout struct MenuVariable](../include/menus_layout.md#struct-menuvariable): No docblock yet.
+- [menus_layout struct MenusMenuItem](../include/menus_layout.md#struct-menusmenuitem): One entry of a standard front end menu: caption, position, behaviour flags, attached data and focus neighbours. Hazard: stdMenutick does not check the item found for a dir id; every nonzero id in dir MUST name an item of the same menu.
+- [menus_layout struct MenuList](../include/menus_layout.md#struct-menulist): Scrolling sub-list of a menu: a fixed header followed by its items. Hazard: stdMenutick stores numitems minus the visible row count into an unsigned byte at the last item; a list SHOULD have at least as many items as visible rows.
+- [menus_layout struct MenusMenu](../include/menus_layout.md#struct-menusmenu): Top level table of a standard menu: item count, origin and items.
+- [menus_layout struct MenusMenuFont](../include/menus_layout.md#struct-menusmenufont): Font record seen only for its line height.
+- [menus_layout struct MenusWindow](../include/menus_layout.md#struct-menuswindow): View of the global screen window used to place and size menu items.
+- [menus_layout struct MenusBox](../include/menus_layout.md#struct-menusbox): Laid out rectangle of one front end element with its focus id and draw callback.
+- [menus_layout struct MenusPage](../include/menus_layout.md#struct-menuspage): One open page on a player's front end stack as the standard menu code sees it.
+- [menus_layout struct MenusFrontDef](../include/menus_layout.md#struct-menusfrontdef): Per player front end state as the standard menu code sees it: player index and input flags.
+- [menus_layout struct menusMenuChoice](../include/menus_layout.md#struct-menusmenuchoice): One value to caption pair of a menu variable's choice table.
+- [menus_layout struct MenuVariable](../include/menus_layout.md#struct-menuvariable): An adjustable integer setting shown by a menu item, with its range, captions, change hook and drawing offsets.
 
 ## include/misc_layout.h
 
@@ -830,31 +830,31 @@ Page: [misc_layout](../include/misc_layout.md)
 
 Page: [mm_dialogs_layout](../include/mm_dialogs_layout.md)
 
-- [mm_dialogs_layout struct DialogFrontState](../include/mm_dialogs_layout.md#struct-dialogfrontstate): No docblock yet.
-- [mm_dialogs_layout struct MmPadIcon](../include/mm_dialogs_layout.md#struct-mmpadicon): No docblock yet.
-- [mm_dialogs_layout struct ZoomProp](../include/mm_dialogs_layout.md#struct-zoomprop): No docblock yet.
-- [mm_dialogs_layout struct ZoomPlayer](../include/mm_dialogs_layout.md#struct-zoomplayer): No docblock yet.
-- [mm_dialogs_layout enum CursorType](../include/mm_dialogs_layout.md#enum-cursortype): No docblock yet.
-- [mm_dialogs_layout struct CursorPos](../include/mm_dialogs_layout.md#struct-cursorpos): No docblock yet.
-- [mm_dialogs_layout struct Tile](../include/mm_dialogs_layout.md#struct-tile): No docblock yet.
-- [mm_dialogs_layout struct MmPalette](../include/mm_dialogs_layout.md#struct-mmpalette): No docblock yet.
-- [mm_dialogs_layout struct NtInfo](../include/mm_dialogs_layout.md#struct-ntinfo): No docblock yet.
-- [mm_dialogs_layout struct NtBox](../include/mm_dialogs_layout.md#struct-ntbox): No docblock yet.
-- [mm_dialogs_layout struct NtFont](../include/mm_dialogs_layout.md#struct-ntfont): No docblock yet.
-- [mm_dialogs_layout struct NtWindow](../include/mm_dialogs_layout.md#struct-ntwindow): No docblock yet.
-- [mm_dialogs_layout struct CursorBox](../include/mm_dialogs_layout.md#struct-cursorbox): No docblock yet.
-- [mm_dialogs_layout struct PadInfo](../include/mm_dialogs_layout.md#struct-padinfo): No docblock yet.
-- [mm_dialogs_layout struct ZtPropDef](../include/mm_dialogs_layout.md#struct-ztpropdef): No docblock yet.
-- [mm_dialogs_layout struct ZtPreload](../include/mm_dialogs_layout.md#struct-ztpreload): No docblock yet.
-- [mm_dialogs_layout struct SpiItem](../include/mm_dialogs_layout.md#struct-spiitem): No docblock yet.
-- [mm_dialogs_layout struct GuiVtx](../include/mm_dialogs_layout.md#struct-guivtx): No docblock yet.
-- [mm_dialogs_layout struct ColourPage](../include/mm_dialogs_layout.md#struct-colourpage): No docblock yet.
-- [mm_dialogs_layout struct ColourBox](../include/mm_dialogs_layout.md#struct-colourbox): No docblock yet.
-- [mm_dialogs_layout struct Brick](../include/mm_dialogs_layout.md#struct-brick): No docblock yet.
-- [mm_dialogs_layout struct ZtItemDef](../include/mm_dialogs_layout.md#struct-ztitemdef): No docblock yet.
-- [mm_dialogs_layout struct StartLabel](../include/mm_dialogs_layout.md#struct-startlabel): No docblock yet.
-- [mm_dialogs_layout struct ZPI](../include/mm_dialogs_layout.md#struct-zpi): No docblock yet.
-- [mm_dialogs_layout struct ZtObj](../include/mm_dialogs_layout.md#struct-ztobj): No docblock yet.
+- [mm_dialogs_layout struct DialogFrontState](../include/mm_dialogs_layout.md#struct-dialogfrontstate): The current front end record as the map maker dialogs use it: page stack, input mode flags and pointer position.
+- [mm_dialogs_layout struct MmPadIcon](../include/mm_dialogs_layout.md#struct-mmpadicon): View of a pad marker prop that reaches its model instance so that the marker model can be swapped.
+- [mm_dialogs_layout struct ZoomProp](../include/mm_dialogs_layout.md#struct-zoomprop): Prop fields that the tile preview writes to place, spin and show the tile model, pad markers and aim circle.
+- [mm_dialogs_layout struct ZoomPlayer](../include/mm_dialogs_layout.md#struct-zoomplayer): Player record seen for its two camera matrices, used to project pad markers to the screen.
+- [mm_dialogs_layout enum CursorType](../include/mm_dialogs_layout.md#enum-cursortype): Cursor image number of the map maker pointer.
+- [mm_dialogs_layout struct CursorPos](../include/mm_dialogs_layout.md#struct-cursorpos): A saved pointer position and cursor image. Hazard: A push can leave the stack position at 10, and a pop from there writes entry 10, one past the array.
+- [mm_dialogs_layout struct Tile](../include/mm_dialogs_layout.md#struct-tile): Built in map maker tile as the dialogs see it: footprint, level count, cell data and next rotation.
+- [mm_dialogs_layout struct MmPalette](../include/mm_dialogs_layout.md#struct-mmpalette): The sixteen light colours of the map maker, copied as one block.
+- [mm_dialogs_layout struct NtInfo](../include/mm_dialogs_layout.md#struct-ntinfo): Style shared by dialog text boxes: layout flags and colours.
+- [mm_dialogs_layout struct NtBox](../include/mm_dialogs_layout.md#struct-ntbox): A front end box as the map maker dialogs fill and draw it: rectangle, draw callback, text and style.
+- [mm_dialogs_layout struct NtFont](../include/mm_dialogs_layout.md#struct-ntfont): Font record seen only for its line height.
+- [mm_dialogs_layout struct NtWindow](../include/mm_dialogs_layout.md#struct-ntwindow): The global screen window as the map maker dialogs read it: bounds, centre and size in pixels.
+- [mm_dialogs_layout struct CursorBox](../include/mm_dialogs_layout.md#struct-cursorbox): The focused front end box as the map maker cursor sees it, used to frame it.
+- [mm_dialogs_layout struct PadInfo](../include/mm_dialogs_layout.md#struct-padinfo): An item pad of the tile shown in the zoomed preview, with its marker prop and last preview position.
+- [mm_dialogs_layout struct ZtPropDef](../include/mm_dialogs_layout.md#struct-ztpropdef): View of a prop table entry that reaches the loaded model and model file of the marker props.
+- [mm_dialogs_layout struct ZtPreload](../include/mm_dialogs_layout.md#struct-ztpreload): Preload entry of a tile pad file, seen for the loaded data pointer. Hazard: The lookup result is not checked for null; the file MUST have been queued by zoomtilePreload.
+- [mm_dialogs_layout struct SpiItem](../include/mm_dialogs_layout.md#struct-spiitem): Placed map item as the preview reads it: the pad it sits on and its type.
+- [mm_dialogs_layout struct GuiVtx](../include/mm_dialogs_layout.md#struct-guivtx): Untextured vertex of a shaded triangle strip: colour and screen position.
+- [mm_dialogs_layout struct ColourPage](../include/mm_dialogs_layout.md#struct-colourpage): An open map maker dialog page as its tick function sees it: focused id and box array.
+- [mm_dialogs_layout struct ColourBox](../include/mm_dialogs_layout.md#struct-colourbox): Front end box seen for its rectangle and id by the tile and palette swatch draw callbacks.
+- [mm_dialogs_layout struct Brick](../include/mm_dialogs_layout.md#struct-brick): Stand-in map object used to draw a tile choice with the map's tile drawing code; only the level is set.
+- [mm_dialogs_layout struct ZtItemDef](../include/mm_dialogs_layout.md#struct-ztitemdef): Entry of the map item definition table, seen for the item's name. The name is a pointer on US 1.1 and a string number elsewhere.
+- [mm_dialogs_layout struct StartLabel](../include/mm_dialogs_layout.md#struct-startlabel): One value and caption pair of the start weapon choice table.
+- [mm_dialogs_layout struct ZPI](../include/mm_dialogs_layout.md#struct-zpi): The zoomed tile view's page record as its tick function sees it.
+- [mm_dialogs_layout struct ZtObj](../include/mm_dialogs_layout.md#struct-ztobj): A placed map tile object as the zoomed view needs it: rotation and tile shape.
 
 ## include/mm_draw_layout.h
 
@@ -1007,62 +1007,62 @@ Page: [newlib_reent](../include/newlib_reent.md)
 
 Page: [ob_layout](../include/ob_layout.md)
 
-- [ob_layout struct ObBgLight](../include/ob_layout.md#struct-obbglight): No docblock yet.
-- [ob_layout struct ObGeometry](../include/ob_layout.md#struct-obgeometry): No docblock yet.
-- [ob_layout struct OgProp](../include/ob_layout.md#struct-ogprop): No docblock yet.
-- [ob_layout struct ObPart](../include/ob_layout.md#struct-obpart): No docblock yet.
-- [ob_layout struct ObTexInfo](../include/ob_layout.md#struct-obtexinfo): No docblock yet.
-- [ob_layout struct ObLightOwner](../include/ob_layout.md#struct-oblightowner): No docblock yet.
-- [ob_layout struct ObInstDel](../include/ob_layout.md#struct-obinstdel): No docblock yet.
-- [ob_layout struct ObTex](../include/ob_layout.md#struct-obtex): No docblock yet.
-- [ob_layout struct ObPreloadInfo](../include/ob_layout.md#struct-obpreloadinfo): No docblock yet.
-- [ob_layout struct ObPreloadTail](../include/ob_layout.md#struct-obpreloadtail): No docblock yet.
-- [ob_layout struct ObFlashState](../include/ob_layout.md#struct-obflashstate): No docblock yet.
-- [ob_layout struct ObFlash](../include/ob_layout.md#struct-obflash): No docblock yet.
-- [ob_layout struct ObHand](../include/ob_layout.md#struct-obhand): No docblock yet.
-- [ob_layout struct ObPlayer](../include/ob_layout.md#struct-obplayer): No docblock yet.
-- [ob_layout struct ObBullet](../include/ob_layout.md#struct-obbullet): No docblock yet.
-- [ob_layout struct ObModel](../include/ob_layout.md#struct-obmodel): No docblock yet.
-- [ob_layout struct ObInst](../include/ob_layout.md#struct-obinst): No docblock yet.
-- [ob_layout struct Light](../include/ob_layout.md#struct-light): No docblock yet.
-- [ob_layout struct LightTest](../include/ob_layout.md#struct-lighttest): No docblock yet.
-- [ob_layout struct Lighting](../include/ob_layout.md#struct-lighting): No docblock yet.
-- [ob_layout struct LitInst](../include/ob_layout.md#struct-litinst): No docblock yet.
-- [ob_layout struct LightSource](../include/ob_layout.md#struct-lightsource): No docblock yet.
-- [ob_layout struct LightInstance](../include/ob_layout.md#struct-lightinstance): No docblock yet.
-- [ob_layout struct ObChunkRange](../include/ob_layout.md#struct-obchunkrange): No docblock yet.
-- [ob_layout struct ObBounds](../include/ob_layout.md#struct-obbounds): No docblock yet.
-- [ob_layout struct ObPolygon](../include/ob_layout.md#struct-obpolygon): No docblock yet.
-- [ob_layout struct ObChunkBounds](../include/ob_layout.md#struct-obchunkbounds): No docblock yet.
-- [ob_layout struct ObMerge](../include/ob_layout.md#struct-obmerge): No docblock yet.
-- [ob_layout struct RlPart](../include/ob_layout.md#struct-rlpart): No docblock yet.
-- [ob_layout struct ObDmaGeometry](../include/ob_layout.md#struct-obdmageometry): No docblock yet.
-- [ob_layout struct ObVifChunk](../include/ob_layout.md#struct-obvifchunk): No docblock yet.
-- [ob_layout struct ObVifPart](../include/ob_layout.md#struct-obvifpart): No docblock yet.
-- [ob_layout struct ObDmaTag](../include/ob_layout.md#struct-obdmatag): No docblock yet.
-- [ob_layout struct ObTexture](../include/ob_layout.md#struct-obtexture): No docblock yet.
-- [ob_layout struct ObTextureBuffer](../include/ob_layout.md#struct-obtexturebuffer): No docblock yet.
-- [ob_layout struct ObDmaEntry](../include/ob_layout.md#struct-obdmaentry): No docblock yet.
-- [ob_layout struct ObDmaPart](../include/ob_layout.md#struct-obdmapart): No docblock yet.
-- [ob_layout struct ObDoubleBuffer](../include/ob_layout.md#struct-obdoublebuffer): No docblock yet.
-- [ob_layout struct PsTexEntry](../include/ob_layout.md#struct-pstexentry): No docblock yet.
-- [ob_layout struct PsPart](../include/ob_layout.md#struct-pspart): No docblock yet.
-- [ob_layout struct ObBones](../include/ob_layout.md#struct-obbones): No docblock yet.
-- [ob_layout struct ObSkeleton](../include/ob_layout.md#struct-obskeleton): No docblock yet.
-- [ob_layout struct ObSkeletalModel](../include/ob_layout.md#struct-obskeletalmodel): No docblock yet.
-- [ob_layout struct ObSkeletonInstance](../include/ob_layout.md#struct-obskeletoninstance): No docblock yet.
-- [ob_layout struct ObInstAnim](../include/ob_layout.md#struct-obinstanim): No docblock yet.
-- [ob_layout struct OgModel](../include/ob_layout.md#struct-ogmodel): No docblock yet.
-- [ob_layout struct ObMatrix](../include/ob_layout.md#struct-obmatrix): No docblock yet.
-- [ob_layout struct ObMatrixAlignment](../include/ob_layout.md#struct-obmatrixalignment): No docblock yet.
-- [ob_layout struct Pose](../include/ob_layout.md#struct-pose): No docblock yet.
-- [ob_layout struct Rig](../include/ob_layout.md#struct-rig): No docblock yet.
-- [ob_layout struct Animation](../include/ob_layout.md#struct-animation): No docblock yet.
-- [ob_layout struct ThEntry](../include/ob_layout.md#struct-thentry): No docblock yet.
-- [ob_layout struct ThGeom](../include/ob_layout.md#struct-thgeom): No docblock yet.
-- [ob_layout struct ThPart](../include/ob_layout.md#struct-thpart): No docblock yet.
-- [ob_layout struct ObLineOwner](../include/ob_layout.md#struct-oblineowner): No docblock yet.
-- [ob_layout struct ObLineInst](../include/ob_layout.md#struct-oblineinst): No docblock yet.
+- [ob_layout struct ObBgLight](../include/ob_layout.md#struct-obbglight): A light record stored in a model part, used to light objects placed in the level.
+- [ob_layout struct ObGeometry](../include/ob_layout.md#struct-obgeometry): The packet and vertex position arrays that start one geometry set of a model part.
+- [ob_layout struct OgProp](../include/ob_layout.md#struct-ogprop): Prop flag word as instance drawing reads it.
+- [ob_layout struct ObPart](../include/ob_layout.md#struct-obpart): One part record of a loaded model: hierarchy links, chunk lists, lights and two geometry sets.
+- [ob_layout struct ObTexInfo](../include/ob_layout.md#struct-obtexinfo): One entry of a model's texture list.
+- [ob_layout struct ObLightOwner](../include/ob_layout.md#struct-oblightowner): Prop fields that bullet and explosion lighting reads and caches: id and last explosion light.
+- [ob_layout struct ObInstDel](../include/ob_layout.md#struct-obinstdel): The words of a model instance that are cleared to delete it.
+- [ob_layout struct ObTex](../include/ob_layout.md#struct-obtex): Model header fields that track loading of the model's textures.
+- [ob_layout struct ObPreloadInfo](../include/ob_layout.md#struct-obpreloadinfo): Preload entry of a model file, seen for the loaded data.
+- [ob_layout struct ObPreloadTail](../include/ob_layout.md#struct-obpreloadtail): Model header seen only for its textures loaded flag.
+- [ob_layout struct ObFlashState](../include/ob_layout.md#struct-obflashstate): Instance of a muzzle flash prop, seen for its part mask.
+- [ob_layout struct ObFlash](../include/ob_layout.md#struct-obflash): Muzzle flash prop of a hand, seen for its instance pointer.
+- [ob_layout struct ObHand](../include/ob_layout.md#struct-obhand): One hand of a player as lighting reads it: flash prop and position.
+- [ob_layout struct ObPlayer](../include/ob_layout.md#struct-obplayer): Player record as object lighting sees it: velocity, both hands and the inverse view matrix.
+- [ob_layout struct ObBullet](../include/ob_layout.md#struct-obbullet): A light emitting bullet as instance lighting sees it: colour and position.
+- [ob_layout struct ObModel](../include/ob_layout.md#struct-obmodel): Header of a loaded model, located after its array of part records.
+- [ob_layout struct ObInst](../include/ob_layout.md#struct-obinst): One placed instance of a model: owner prop and drawing overrides. Hazard: obInstNew does not check the slot count against max_instances.
+- [ob_layout struct Light](../include/ob_layout.md#struct-light): Lighting view of a light record: position, direction, colour and intensity.
+- [ob_layout struct LightTest](../include/ob_layout.md#struct-lighttest): A candidate light for one point with its offset and squared distance.
+- [ob_layout struct Lighting](../include/ob_layout.md#struct-lighting): Prop fields that cache the two nearest lights of its instance.
+- [ob_layout struct LitInst](../include/ob_layout.md#struct-litinst): Instance view used by the light search to reach the owner's light cache.
+- [ob_layout struct LightSource](../include/ob_layout.md#struct-lightsource): Prop fields that instance lighting reads: kind, id, position, yaw and light preset.
+- [ob_layout struct LightInstance](../include/ob_layout.md#struct-lightinstance): Instance view used to compute and store its per frame lighting.
+- [ob_layout struct ObChunkRange](../include/ob_layout.md#struct-obchunkrange): Chunk descriptor seen for the first packet and first vertex when bounds are computed.
+- [ob_layout struct ObBounds](../include/ob_layout.md#struct-obbounds): Axis aligned bounding box in part space.
+- [ob_layout struct ObPolygon](../include/ob_layout.md#struct-obpolygon): A convex collision polygon: vertex count, normal and vertex index list.
+- [ob_layout struct ObChunkBounds](../include/ob_layout.md#struct-obchunkbounds): Collision record of one model chunk: bounding box and merged polygons.
+- [ob_layout struct ObMerge](../include/ob_layout.md#struct-obmerge): Working state of the three pass polygon merge over the chunks of one part.
+- [ob_layout struct RlPart](../include/ob_layout.md#struct-rlpart): Model part record as twenty pointer sized words for relocation.
+- [ob_layout struct ObDmaGeometry](../include/ob_layout.md#struct-obdmageometry): The six vertex arrays of one geometry set.
+- [ob_layout struct ObVifChunk](../include/ob_layout.md#struct-obvifchunk): Descriptor of one draw chunk of a model part.
+- [ob_layout struct ObVifPart](../include/ob_layout.md#struct-obvifpart): Model part record as the graphics list builders read it.
+- [ob_layout struct ObDmaTag](../include/ob_layout.md#struct-obdmatag): Source chain DMA tag that references a block of quadwords.
+- [ob_layout struct ObTexture](../include/ob_layout.md#struct-obtexture): Texture buffer record seen for its selection packet.
+- [ob_layout struct ObTextureBuffer](../include/ob_layout.md#struct-obtexturebuffer): Current texture buffer seen for its texture records.
+- [ob_layout struct ObDmaEntry](../include/ob_layout.md#struct-obdmaentry): Chunk descriptor seen for the vertex range and terminator, used to size a part's vertex colour copy.
+- [ob_layout struct ObDmaPart](../include/ob_layout.md#struct-obdmapart): Model part record seen for its chunk lists and vertex colour arrays, for double buffering.
+- [ob_layout struct ObDoubleBuffer](../include/ob_layout.md#struct-obdoublebuffer): Instance view holding per frame DMA lists and vertex colour buffers, so that colours can change while the last frame draws.
+- [ob_layout struct PsTexEntry](../include/ob_layout.md#struct-pstexentry): Chunk descriptor seen for its texture index and terminator.
+- [ob_layout struct PsPart](../include/ob_layout.md#struct-pspart): Model part record seen for its hierarchy links and chunk lists while texture indices are shifted.
+- [ob_layout struct ObBones](../include/ob_layout.md#struct-obbones): Bone to part matrix mapping of a skinned model, with two saved bone matrices.
+- [ob_layout struct ObSkeleton](../include/ob_layout.md#struct-obskeleton): Skeleton slot seen for its animation file name.
+- [ob_layout struct ObSkeletalModel](../include/ob_layout.md#struct-obskeletalmodel): Prop table entry as instance creation reads it: model, skeleton number and cached bones.
+- [ob_layout struct ObSkeletonInstance](../include/ob_layout.md#struct-obskeletoninstance): Instance view of the skeleton and bone mapping pointers.
+- [ob_layout struct ObInstAnim](../include/ob_layout.md#struct-obinstanim): Animation state of an instance as reset when a new animation is set.
+- [ob_layout struct OgModel](../include/ob_layout.md#struct-ogmodel): Model header seen for the texture buffer its textures are in.
+- [ob_layout struct ObMatrix](../include/ob_layout.md#struct-obmatrix): A 4x4 float matrix with translation in the last row.
+- [ob_layout struct ObMatrixAlignment](../include/ob_layout.md#struct-obmatrixalignment): Instance view used to copy posed bone matrices to part matrices.
+- [ob_layout struct Pose](../include/ob_layout.md#struct-pose): Position and rotation of one bone.
+- [ob_layout struct Rig](../include/ob_layout.md#struct-rig): Skeleton slot seen for its pose buffer while a new instance is posed.
+- [ob_layout struct Animation](../include/ob_layout.md#struct-animation): Loaded animation seen for its bone count.
+- [ob_layout struct ThEntry](../include/ob_layout.md#struct-thentry): Chunk descriptor seen for its vertex range while vertices are moved into bone space.
+- [ob_layout struct ThGeom](../include/ob_layout.md#struct-thgeom): Geometry set seen for positions, matrix bind bytes and normals.
+- [ob_layout struct ThPart](../include/ob_layout.md#struct-thpart): Model part record seen for both chunk lists and geometry sets.
+- [ob_layout struct ObLineOwner](../include/ob_layout.md#struct-oblineowner): Prop fields a line test needs to bring the line into model space.
+- [ob_layout struct ObLineInst](../include/ob_layout.md#struct-oblineinst): Instance fields used to test a line against a model's collision polygons.
 
 ## include/pad.h
 
@@ -1420,33 +1420,33 @@ Page: [sscanf_layout](../include/sscanf_layout.md)
 
 Page: [starfield_layout](../include/starfield_layout.md)
 
-- [starfield_layout struct StarTexture](../include/starfield_layout.md#struct-startexture): No docblock yet.
-- [starfield_layout struct Fire](../include/starfield_layout.md#struct-fire): No docblock yet.
-- [starfield_layout struct StarPlayer](../include/starfield_layout.md#struct-starplayer): No docblock yet.
-- [starfield_layout struct Star](../include/starfield_layout.md#struct-star): No docblock yet.
-- [starfield_layout struct StarWindow](../include/starfield_layout.md#struct-starwindow): No docblock yet.
-- [starfield_layout struct StarOrigin](../include/starfield_layout.md#struct-starorigin): No docblock yet.
+- [starfield_layout struct StarTexture](../include/starfield_layout.md#struct-startexture): Texture preload entry layout exposing a texture number at offset 20.
+- [starfield_layout struct Fire](../include/starfield_layout.md#struct-fire): One of the fifty space fire particles of level 17, as six floats with the last word also read as a colour.
+- [starfield_layout struct StarPlayer](../include/starfield_layout.md#struct-starplayer): Player record seen for the field of view and camera matrices used to draw particles.
+- [starfield_layout struct Star](../include/starfield_layout.md#struct-star): A moving star particle of the level 17 sky, reused by each of the three star volumes with its own mapping to position.
+- [starfield_layout struct StarWindow](../include/starfield_layout.md#struct-starwindow): The global screen window as particle projection reads it.
+- [starfield_layout struct StarOrigin](../include/starfield_layout.md#struct-starorigin): Centre point of one of the three star volumes.
 
 ## include/stats.h
 
 Page: [include/stats](../include/stats.md)
 
-- [include/stats struct PlayerStats](../include/stats.md#struct-playerstats): No docblock yet.
+- [include/stats struct PlayerStats](../include/stats.md#struct-playerstats): Statistics of one character for the current match: numbered totals, per weapon and per opponent tables, and kill streak tracking. Bug: statsCalcMedals averages stat 46 by adding every value to the already computed average before dividing by the participant count, so that average is too high for the scores that use it.
 
 ## include/stats_layout.h
 
 Page: [stats_layout](../include/stats_layout.md)
 
-- [stats_layout struct StatsGameParms](../include/stats_layout.md#struct-statsgameparms): No docblock yet.
-- [stats_layout struct StatsLifeStats](../include/stats_layout.md#struct-statslifestats): No docblock yet.
-- [stats_layout struct StatsChrInfo](../include/stats_layout.md#struct-statschrinfo): No docblock yet.
+- [stats_layout struct StatsGameParms](../include/stats_layout.md#struct-statsgameparms): The fields of the global game settings that statistics depend on.
+- [stats_layout struct StatsLifeStats](../include/stats_layout.md#struct-statslifestats): Career statistics of a profile for one play category, accumulated match by match and saved with the profile.
+- [stats_layout struct StatsChrInfo](../include/stats_layout.md#struct-statschrinfo): Per character record seen only for the team number.
 
 ## include/texbuf.h
 
 Page: [texbuf](../include/texbuf.md)
 
-- [texbuf struct TexBufEntry](../include/texbuf.md#struct-texbufentry): No docblock yet.
-- [texbuf struct TexBuf](../include/texbuf.md#struct-texbuf): No docblock yet.
+- [texbuf struct TexBufEntry](../include/texbuf.md#struct-texbufentry): One loaded texture record of a texture buffer, seen for the DMA data that selects it.
+- [texbuf struct TexBuf](../include/texbuf.md#struct-texbuf): View of the current texture buffer that reaches its texture records.
 
 ## include/text.h
 
@@ -1481,7 +1481,7 @@ Page: [textbox_layout](../include/textbox_layout.md)
 
 Page: [thread](../include/thread.md)
 
-- [thread struct thread_status](../include/thread.md#struct-thread_status): No docblock yet.
+- [thread struct thread_status](../include/thread.md#struct-thread_status): Kernel thread status block, seen only for the thread priority.
 
 ## include/timers_layout.h
 
@@ -1493,8 +1493,8 @@ Page: [timers_layout](../include/timers_layout.md)
 
 Page: [ungetc_layout](../include/ungetc_layout.md)
 
-- [ungetc_layout struct UngetcReent](../include/ungetc_layout.md#struct-ungetcreent): No docblock yet.
-- [ungetc_layout struct ungetcFILE](../include/ungetc_layout.md#struct-ungetcfile): No docblock yet.
+- [ungetc_layout struct UngetcReent](../include/ungetc_layout.md#struct-ungetcreent): Newlib reentrancy structure seen for the stdio initialised flag.
+- [ungetc_layout struct ungetcFILE](../include/ungetc_layout.md#struct-ungetcfile): Newlib stdio stream record as used to push characters back onto an input stream.
 
 ## include/unlock_layout.h
 

@@ -14,7 +14,15 @@ Source: `include/fwalk_layout.h`
 struct FwalkFILE
 ```
 
-No docblock yet.
+Stdio stream record as the stream walker sees it: only the flag word, with the full record size preserved.
+
+Behavior:
+
+- _fwalk steps through arrays of these inside each FwalkGlue block and passes every stream in use to its callback. The records belong to the stdio library.
+
+Invariants:
+
+- The size MUST stay equal to the full newlib FILE record, because _fwalk indexes arrays by it.
 
 ### struct FwalkGlue
 
@@ -22,7 +30,11 @@ No docblock yet.
 struct FwalkGlue
 ```
 
-No docblock yet.
+Link in the chain of stdio stream blocks walked by _fwalk.
+
+Behavior:
+
+- The first link is embedded in the reentrancy structure (set up by __sinit for the three standard streams); further blocks are heap allocated by __sfmoreglue. _fwalk only reads them.
 
 ### struct FwalkReent
 
@@ -30,7 +42,11 @@ No docblock yet.
 struct FwalkReent
 ```
 
-No docblock yet.
+View of the newlib reentrancy structure that reaches only its stream block chain.
+
+Behavior:
+
+- The argument type of _fwalk, called by the stdio flush and cleanup routines. Owns nothing.
 
 ## Functions
 

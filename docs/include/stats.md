@@ -14,7 +14,13 @@ Source: `include/stats.h`
 struct PlayerStats
 ```
 
-No docblock yet.
+Original bug: statsCalcMedals averages stat 46 by adding every value to the already computed average before dividing by the participant count, so that average is too high for the scores that use it.
+
+Statistics of one character for the current match: numbered totals, per weapon and per opponent tables, and kill streak tracking.
+
+Behavior:
+
+- matchstats holds 14, one per character; statsReset clears them at the start of a match, game code adds to them through statsAdd and its relatives, and statsCalc and statsCalcMedals derive ratios and awards at the end. Accessors ignore character numbers past the participants of the game type.
 
 ## Functions
 

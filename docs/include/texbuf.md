@@ -14,7 +14,11 @@ Source: `include/texbuf.h`
 struct TexBufEntry
 ```
 
-No docblock yet.
+One loaded texture record of a texture buffer, seen for the DMA data that selects it.
+
+Behavior:
+
+- Elements of TexBuf::entries, the 40-byte image records the texture system allocates and fills. Drawing code chains kick into the display list to bind the texture.
 
 ### struct TexBuf
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct TexBuf
 ```
 
-No docblock yet.
+View of the current texture buffer that reaches its texture records.
+
+Behavior:
+
+- thistexbuf points at it in the display list and prop code; the texture system (TexCache) creates and owns the buffer and records.
 
 ## Functions
 

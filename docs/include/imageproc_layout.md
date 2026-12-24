@@ -14,7 +14,13 @@ Source: `include/imageproc_layout.h`
 struct ImageRect
 ```
 
-No docblock yet.
+Original bug: ipFishEye centres its vertical warp on cy (half the height) and ignores y1, so the effect is misplaced in a window whose top edge is not 0.
+
+The active screen window as the full screen effects read it: pixel bounds, width and half sizes.
+
+Behavior:
+
+- The type imageproc.h gives the global window, which window.c defines and fills (windowRestart, windowSet). Screen effects only read it. Several member names do not match what window.c stores in them.
 
 ## Functions
 
