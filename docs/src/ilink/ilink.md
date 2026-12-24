@@ -18,7 +18,11 @@ None.
 void ilinkMake(void);
 ```
 
-Creates the link module. Does nothing because i.Link is not used.
+Creation hook of the i.Link module.
+
+Behavior:
+
+- Does nothing.
 
 ### ilinkConnect
 
@@ -26,7 +30,11 @@ Creates the link module. Does nothing because i.Link is not used.
 void ilinkConnect(void);
 ```
 
-Connects the link. Does nothing.
+Connection hook of the link, called for the link command line option.
+
+Behavior:
+
+- Does nothing.
 
 ### ilinkTick
 
@@ -34,7 +42,11 @@ Connects the link. Does nothing.
 void ilinkTick(void);
 ```
 
-Ticks the link, which only polls the joypads here.
+Services the link once, which here only means the joypads.
+
+Behavior:
+
+- Calls joyTick.
 
 ### ilinkOKToTick
 
@@ -42,7 +54,11 @@ Ticks the link, which only polls the joypads here.
 int ilinkOKToTick(void);
 ```
 
-Tells whether the game may tick.
+Tells the main loop whether the game may advance a frame.
+
+Behavior:
+
+- Has no side effects and never makes the caller wait.
 
 Returns: Always 1.
 
@@ -52,7 +68,11 @@ Returns: Always 1.
 int ilinkGetNumLocalPlayers(void);
 ```
 
-Gets the number of local players.
+Gets the number of players on this console.
+
+Behavior:
+
+- Reads lvnumplayers.
 
 Returns: The level player count.
 
@@ -62,7 +82,11 @@ Returns: The level player count.
 void ilinkSetNumLocalPlayers(int n);
 ```
 
-Sets the number of local players. Does nothing.
+Hook for setting the number of players on this console.
+
+Behavior:
+
+- Does nothing.
 
 Parameters:
 
@@ -74,7 +98,11 @@ Parameters:
 int ilinkGetStartLocalPlayerNum(void);
 ```
 
-Gets the first local player number.
+Gets the number of the first player on this console.
+
+Behavior:
+
+- Has no side effects.
 
 Returns: Always 0.
 
@@ -86,6 +114,10 @@ int ilinkIsILinkGame(void);
 
 Tells whether this is a link game.
 
+Behavior:
+
+- Has no side effects.
+
 Returns: Always 0.
 
 ### ilinkSetFramesi
@@ -94,11 +126,15 @@ Returns: Always 0.
 void ilinkSetFramesi(int n);
 ```
 
-Sets the integer frame count. Does nothing.
+Hook that shares the frame step over the link.
+
+Behavior:
+
+- Does nothing.
 
 Parameters:
 
-- `n`: Frame count, ignored.
+- `n`: Integer frame step of this tick, ignored.
 
 ### textDataSplit
 
@@ -106,7 +142,11 @@ Parameters:
 void textDataSplit(void);
 ```
 
-Empty marker function that splits the text and data sections of the link.
+Empty marker whose address splits code pointers from data pointers.
+
+Behavior:
+
+- Does nothing when called. menu.c treats a pointer value above this address as not being a function.
 
 ---
 

@@ -65,11 +65,12 @@ __asm__(
 );
 
 /**
- * Hands out memory from the scratchpad, rounded up to 4 bytes. Quirk: exits when the scratchpad is
- * full.
+ * Takes a block from the scratchpad bump allocator used for Huffman tables.
  *
+ * @behavior Advances spadalloc by size rounded up to 4 bytes. Calls exit(1) when the new end passes
+ * 0x70004000.
  * @param size Number of bytes.
- * @return The block.
+ * @return Start of the block; freed only by allocReset.
  */
 void *allocMem(unsigned int size)
 {
@@ -83,7 +84,9 @@ void *allocMem(unsigned int size)
 }
 
 /**
- * Frees all scratchpad memory used by the inflater.
+ * Frees every scratchpad block at once.
+ *
+ * @behavior Sets spadalloc to the scratchpad base 0x70000000.
  */
 void allocReset(void)
 {
@@ -105,16 +108,22 @@ void flushOut(void);
 
 #include "../../include/fx.h"
 /**
- * Builds a Huffman decoding table from a list of code lengths.
+ * Builds multi level Huffman decoding tables from a list of code lengths.
  *
- * @param b Code lengths.
- * @param n Number of codes.
- * @param s Number of simple codes.
- * @param d Base values for the non simple codes.
- * @param e Extra bits for the non simple codes.
- * @param t Receives the table.
- * @param m Lookup bits, updated to the value used.
- * @return 0 on success, 1 for an incomplete set and 2 for a bad one.
+ * @behavior Counts the lengths, checks the code set and allocates linked tables with allocMem.
+ * Entry type e is 16 for a literal, 15 for end of block, 99 for an invalid code, above 16 for a sub
+ * table of e - 16 bits, else the extra bit count. When all lengths are 0 it stores a null table and
+ * 0 bits.
+ * @param b Code length of each symbol, 0 to 16.
+ * @param n Number of symbols, 1 to 288.
+ * @param s Symbols below this value are stored directly.
+ * @param d Base values for symbols from s upward; may be null when n equals s.
+ * @param e Extra bit counts for those symbols; may be null when n equals s.
+ * @param t Receives the root table.
+ * @param m Requested root lookup bits; receives the number used.
+ * @return 0 on success, 1 for an incomplete set, 2 for an over subscribed set, 3 if allocMem
+ * returns null.
+ * @hazard Code lengths and n are not range checked against the fixed local arrays.
  */
 int huftBuild(unsigned int *b, unsigned int n, unsigned int s, unsigned short *d, unsigned short *e, struct huft **t, int *m)
 {
@@ -262,13 +271,15 @@ int huftBuild(unsigned int *b, unsigned int n, unsigned int s, unsigned short *d
 }
 
 /**
- * Decodes the literals and copies of one compressed block.
+ * Decodes the literals and back references of one compressed block.
  *
- * @param tlp Literal and length table.
+ * @behavior Reads bits from inbuf and writes into the 32 KB window slide, calling flushOut each
+ * time it fills. Stores bb, bk and outcnt at end of block. Past the end of input it feeds 1 bits.
+ * @param tlp Literal and length table from huftBuild.
  * @param tdp Distance table.
- * @param bl Bits looked up in the literal table.
- * @param bd Bits looked up in the distance table.
- * @return 0 on success.
+ * @param bl Root lookup bits of the literal table.
+ * @param bd Root lookup bits of the distance table.
+ * @return 0 at end of block, 1 on an invalid code (bit state not saved).
  */
 int inflateCodes(void *tlp, void *tdp, int bl, int bd)
 {
@@ -356,9 +367,12 @@ int inflateCodes(void *tlp, void *tdp, int bl, int bd)
 void flushOut(void);
 
 /**
- * Copies a stored block without compression.
+ * Copies an uncompressed block into the window.
  *
- * @return 0 on success.
+ * @behavior Aligns to a byte, reads the 16 bit length and its complement, and moves that many bytes
+ * into slide, calling flushOut when full. Updates bb, bk, inptr and outcnt. Calls exit(1) when the
+ * complement does not match.
+ * @return Always 0.
  */
 int inflateStored(void)
 {
@@ -421,9 +435,11 @@ int inflateStored(void)
 }
 
 /**
- * Decodes a block that uses the fixed Huffman tables.
+ * Decodes a block coded with the fixed Huffman tables.
  *
- * @return 0 on success.
+ * @behavior Builds the fixed literal and distance tables with huftBuild and runs inflateCodes on
+ * them; an incomplete distance set is accepted.
+ * @return 0 on success, a huftBuild error code, or 1 when inflateCodes fails.
  */
 int inflateFixed(void)
 {
@@ -466,7 +482,9 @@ int inflateFixed(void)
 /**
  * Decodes a block that carries its own Huffman tables.
  *
- * @return 0 on success.
+ * @behavior Reads the table sizes and code lengths from the stream, builds the three tables with
+ * huftBuild and runs inflateCodes. Calls exit(1) when the literal or distance set is incomplete.
+ * @return 0 on success, 1 for bad counts, repeats or codes, or a huftBuild error code.
  */
 int inflateDynamic(void)
 {
@@ -578,10 +596,13 @@ int inflateDynamic(void)
 }
 
 /**
- * Decodes the next block and reads its type from the stream.
+ * Reads one block header and decodes the block.
  *
- * @param last Receives the last block flag.
- * @return 0 on success.
+ * @behavior Takes the final flag and 2 bit type from the stream, updates bb and bk, frees the
+ * tables with allocReset and dispatches to the stored, fixed or dynamic decoder. Calls exit(1) on
+ * type 3.
+ * @param last Receives 1 for the final block, else 0.
+ * @return The result of the block decoder, 0 on success.
  */
 int inflateBlock(int *last)
 {
@@ -630,7 +651,11 @@ int inflateBlock(int *last)
 }
 
 /**
- * Copies the sliding window to the output buffer and empties it.
+ * Writes the pending window bytes to the output buffer.
+ *
+ * @behavior Copies outcnt bytes of slide to bufferout + bytes_out, adds them to bytes_out and
+ * clears outcnt. Does nothing when outcnt is 0.
+ * @hazard The size of the output buffer is not checked.
  */
 void flushOut(void)
 {
@@ -644,7 +669,11 @@ void flushOut(void)
 #define HEADER_BYTE() ((unsigned int)inptr < insize ? inbuf[inptr++] : -1)
 
 /**
- * Reads and checks the gzip header. Quirk: exits when the magic bytes are wrong.
+ * Consumes and validates the gzip header.
+ *
+ * @behavior Advances inptr past the header, skipping the extra field and file name. Calls exit(1)
+ * on a wrong magic, a method other than 8, or flag bit 0x20, 0x02 or 0x10.
+ * @hazard Reads past the end give 0xff, so an unterminated file name loops forever.
  */
 void getHeader(void)
 {
@@ -693,9 +722,11 @@ void getHeader(void)
 #undef HEADER_BYTE
 
 /**
- * Decodes every block of the stream. Quirk: exits on a decoding error.
+ * Decodes every block of the deflate stream.
  *
- * @return 0 on success.
+ * @behavior Clears outcnt, bk and bb, runs inflateBlock until the final block, rewinds inptr over
+ * unused whole bytes and calls flushOut. Calls exit(1) on a decoding error.
+ * @return Always 0.
  */
 int inflateData(void)
 {
@@ -717,12 +748,14 @@ int inflateData(void)
 }
 
 /**
- * Inflates a gzip stream into a buffer using the scratch buffer as the window.
+ * Inflates a gzip image into a buffer.
  *
- * @param in Compressed bytes.
+ * @behavior Sets the inflater globals, using scratchbuffer as the window, then calls getHeader and
+ * inflateData. The gzip trailer is not read or checked.
+ * @param in Compressed gzip data.
  * @param len Number of compressed bytes.
- * @param out Destination buffer.
- * @return The inflated size.
+ * @param out Destination, which MUST be large enough for the inflated data.
+ * @return Number of bytes written to out.
  */
 int fileInflate(unsigned char *in, int len, unsigned char *out)
 {
