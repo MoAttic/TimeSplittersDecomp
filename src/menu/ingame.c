@@ -182,8 +182,14 @@ __asm__(".include \"asm/data/menu/ingame.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.p1.s\"");
 #endif
-__asm__(".include \"asm/data/menu/ingame.c.0/sbss.s\"");
-__asm__(".include \"asm/data/menu/ingame.c.0/bss.s\"");
+/* Player whose pause menu is open. */
+int pauseplayer __attribute__((section(".sbss"))) = 0;
+/* Menu state of each player. */
+IgmParms igmparms[4] __attribute__((section(".bss"))) = { { 0 } };
+/* Bindings saved when each player opens the custom controls page. */
+SavedControls savecustomcontrols[4] __attribute__((section(".bss"))) = { { { 0 } } };
+/* One menu variable per entry of the custom controls page. */
+GameVar gv_controls[18] __attribute__((section(".bss"))) = { { 0 } };
 
 
 /**
