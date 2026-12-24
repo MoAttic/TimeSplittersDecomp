@@ -24,11 +24,11 @@ void soundDelayStartEx(int sfx, float *pos, int delay, int);
 
 
 __asm__(".include \"asm/data/gun/bullet.c.0/data.s\"");
-/* Pool of bullet slots. */
+/** Pool of bullet slots. */
 Bullet *bullets __attribute__((section(".sbss"))) = 0;
-/* First slot of the shot and mine lists. */
+/** First slot of the shot and mine lists. */
 int bullethead[2] __attribute__((section(".sbss"))) = { 0 };
-/* Last slot of the shot and mine lists. */
+/** Last slot of the shot and mine lists. */
 int bullettail[2] __attribute__((section(".sbss"))) = { 0 };
 
 /**

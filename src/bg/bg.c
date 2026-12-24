@@ -19,13 +19,13 @@ void obSetTexList(void *ob, void *texs, int base);
 void matrixVecMul(void *m, float *v);
 void matrixVecRot(void *m, float *v);
 
-/* Room clip and level records of each player. */
+/** Room clip and level records of each player. */
 RoomData *roomdata[4] __attribute__((section(".data"))) = { 0 };
-/* Room of the deepest level reached by each player's portal walk, -1 when none. */
+/** Room of the deepest level reached by each player's portal walk, -1 when none. */
 int maxlevel[4] __attribute__((section(".data"))) = { -1, -1, -1, -1 };
-/* VIF tag words that unpack a matrix into VU1 memory. */
+/** VIF tag words that unpack a matrix into VU1 memory. */
 static GWord vif_load_mmtx[4] __attribute__((section(".data"))) = { 0, 0, 0x01000404, 0x6c048004 };
-/* VIF tag words that call the VU1 matrix load entry. */
+/** VIF tag words that call the VU1 matrix load entry. */
 static GWord vif_entry_loadm[4] __attribute__((section(".data"))) = { 0x140007a8, 0, 0, 0x11000000 };
 void *portaldata __attribute__((section(".sdata"))) = 0;
 BgRoomBB *roombb __attribute__((section(".sdata"))) = 0;
@@ -34,29 +34,29 @@ void *leveltextures __attribute__((section(".sdata"))) = 0;
 BgRoom *levelrooms __attribute__((section(".sdata"))) = 0;
 BgPortal **levelportals __attribute__((section(".sdata"))) = 0;
 BgVolume *levelvolumes __attribute__((section(".sdata"))) = 0;
-/* Scratch order of rooms used by the portal walk. */
+/** Scratch order of rooms used by the portal walk. */
 void *roomstack __attribute__((section(".sbss"))) = 0;
-/* Left, right, top and bottom of the clip window as fractions of the screen. */
+/** Left, right, top and bottom of the clip window as fractions of the screen. */
 float leftfrac __attribute__((section(".sbss"))) = 0;
 float rightfrac __attribute__((section(".sbss"))) = 0;
 float topfrac __attribute__((section(".sbss"))) = 0;
 float bottomfrac __attribute__((section(".sbss"))) = 0;
-/* Vertex pool of the portal being clipped. */
+/** Vertex pool of the portal being clipped. */
 BgClipVertex *tpd __attribute__((section(".sbss"))) = 0;
-/* Next free entry of the vertex pool. */
+/** Next free entry of the vertex pool. */
 int freepointindex __attribute__((section(".sbss"))) = 0;
 
-/* Name of the background file being loaded. */
+/** Name of the background file being loaded. */
 char bgfilename[64] __attribute__((section(".bss"))) = { 0 };
-/* Glass panes hit since they were last processed. */
+/** Glass panes hit since they were last processed. */
 BgGlassHit glasshits[224 / sizeof(BgGlassHit)] __attribute__((section(".bss"))) = { { { 0 } } };
-/* Seal flags of each room of a tile level. */
+/** Seal flags of each room of a tile level. */
 unsigned short roomseals[200] __attribute__((section(".bss"))) = { 0 };
-/* Remaining placements of each tile id. */
+/** Remaining placements of each tile id. */
 int numeachtile[21] __attribute__((section(".bss"))) = { 0 };
-/* Room count of each portal walk level. */
+/** Room count of each portal walk level. */
 int port_numrooms[26] __attribute__((section(".bss"))) = { 0 };
-/* Rooms of each portal walk level. */
+/** Rooms of each portal walk level. */
 unsigned char port_levelrooms[25][200] __attribute__((section(".bss"))) = { { 0 } };
 
 Preload *preloadGetFile(void *name);

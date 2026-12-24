@@ -755,8 +755,11 @@ void propDamage(ChrShotProp *, ChrShotProp *, float *, int, int, int, int, int, 
         (a)[1] *= inv; \
         (a)[2] *= inv; \
     } while (0)
-/* All three editions share the rounded upper half of %hi(gunGuns).
- * Keep the load in the branch delay slot and relocate the low half below. */
+/**
+ * Upper half of the address of the gun table.
+ *
+ * @behavior All three builds share the value. Code loads it early and adds the low half later.
+ */
 enum { GUN_TABLE_HIGH_HALF = 0x360000 };
 #define GUN_TABLE_HIGH ((GunInfo *)GUN_TABLE_HIGH_HALF)
 #define SHOT_RAND (newrnd() * (1.0f / 4294967296.0f))

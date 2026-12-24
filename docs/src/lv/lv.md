@@ -14,7 +14,15 @@ Source: `src/lv/lv.c`
 struct LvInfo
 ```
 
-No docblock yet.
+One entry of the level table `lvinfo`.
+
+Behavior:
+
+- Pairs a level number with its name and presentation settings.
+
+Invariants:
+
+- The table ends at an entry without a name.
 
 ## Functions
 

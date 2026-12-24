@@ -5,16 +5,29 @@
 #include "../../include/debugmenu.h"
 #include "../../include/joy.h"
 #include "../../include/mm_files.h"
+/**
+ * One entry of the level table `lvinfo`.
+ *
+ * @behavior Pairs a level number with its name and presentation settings.
+ * @invariant The table ends at an entry without a name.
+ */
 typedef struct {
 #ifdef VERSION_US_1_1
+    /** Level name, null in the last entry. */
     const char *name;
 #else
+    /** Index of the level name in the current language. */
     short textid;
 #endif
+    /** Level number, as stored in `lvlevelnum`. */
     int levelid;
+    /** Music track of the level. */
     int tune;
+    /** Sky prop id, -1 for none. */
     int skyprop;
+    /** Glow texture number. */
     int glowtex;
+    /** Packed background clear colour. */
     u32 bgcol;
 } LvInfo;
 

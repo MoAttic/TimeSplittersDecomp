@@ -17,15 +17,22 @@ void enemyAddToPropList(void *p);
 #include "../../include/pad.h"
 __asm__(".include \"asm/data/lv/lvsetup.c.0/data.s\"");
 /* The compiled switches supply their original jump tables between these slices. */
-/* Story mode progress flags, two words apart from the padding. */
+/** Story mode progress state, cleared at program start. */
 int story_state1 __attribute__((section(".sdata"))) = 0;
-/* Weapon combo numbers built by `lvGetGunComboNums`. */
+/** Weapon combo numbers built by `lvGetGunComboNums`. */
 int tmpguns[6] __attribute__((section(".bss"))) = { 0 };
-/* Candidate list shared by the random spawn and pad pickers. */
+/** Candidate list shared by the random spawn and pad pickers. */
 LastStandSpawn *tmparray[256] __attribute__((section(".bss"))) = { 0 };
 
+/**
+ * Header of one chunk of a map maker level file in `mmtempbuffer`.
+ *
+ * @behavior Names the data that follows and gives its length.
+ */
 typedef struct {
+    /** Chunk tag: 0x1324627 tile counts, 0x1324628 tiles, 0x1324629 end. */
     int type;
+    /** Bytes of data that follow the header. */
     int size;
 } LvChunk;
 
@@ -130,14 +137,50 @@ void lvAllocTileSetSetup(LvTileSetSetup *s) {
     }
 }
 
+/**
+ * Setup record that places a pad reference built from a tile item.
+ *
+ * @behavior Written by `lvCreateTileSetSetup` for item types 0 to 4.
+ */
 typedef struct {
-    int flags, ref, type, unused;
+    /** Set to 63. */
+    int flags;
+    /** Pad reference number, 1001 or above. */
+    int ref;
+    /** Value chosen by the item type: 127, 7, 11, 19 or 35. */
+    int type;
+    /** Not written. */
+    int unused;
 } TileRef;
+/**
+ * Setup record that places a prop or pickup built from a tile item.
+ *
+ * @behavior Written by `lvCreateTileSetSetup` for item types 5 to 19.
+ */
 typedef struct {
-    int flags, prop, type;
+    /** Creation flags: 63, or 18, 1 or 16 for some item types. */
+    int flags;
+    /** Prop number. */
+    int prop;
+    /** Kind of prop: 16, 2, 1, 4 or 8. */
+    int type;
+    /** 0.5 or 1.0 for kinds 4 and 8, otherwise 0. */
     float value;
-    int a, team, ref, b, c, d;
+    /** Set to 0. */
+    int a;
+    /** Item type minus 4 for item types 5 to 8, otherwise 0. */
+    int team;
+    /** Pad reference number. */
+    int ref;
+    /** Set to 0. */
+    int b;
+    /** Set to 0. */
+    int c;
+    /** Set to 0. */
+    int d;
+    /** 0.17, or 0.47 for kind 1 other than prop 325. */
     float height;
+    /** Not written. */
     int e;
 } TileProp;
 void exit(int);
