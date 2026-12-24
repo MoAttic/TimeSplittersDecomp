@@ -1283,20 +1283,7 @@ void specialfxTimesplitterRadiusTick(int idx) {
         }
     }
     if (updateframesi > 0) {
-        SpecialFxGroup *tsg = fxgroups;
-        char *tsb;
-        unsigned int tsr;
-        int tso;
-        tsr = newrnd();
-        {
-        int tsv = idx * 92;
-        char *tsw = (char *)fxgroups;
-        float *tsa;
-        tsw += 52;
-        tsa = (float *)(tsv + tsw);
-        *tsa = (float)tsr * 2.3283064e-10f;
-        }
-        (void)0;
+        fxgroups[idx].rnd = newrnd() * 2.3283064e-10f;
     }
 }
 void specialfxTimesplitterHandsTick(int idx) {
@@ -1325,20 +1312,7 @@ void specialfxTimesplitterHandsTick(int idx) {
         }
     }
     if (updateframesi > 0) {
-        SpecialFxGroup *tsg = fxgroups;
-        char *tsb;
-        unsigned int tsr;
-        int tso;
-        tsr = newrnd();
-        {
-        int tsv = idx * 92;
-        char *tsw = (char *)fxgroups;
-        float *tsa;
-        tsw += 52;
-        tsa = (float *)(tsv + tsw);
-        *tsa = (float)tsr * 2.3283064e-10f;
-        }
-        (void)0;
+        fxgroups[idx].rnd = newrnd() * 2.3283064e-10f;
     }
 }
 void specialfxBlastShardTick(int idx);
