@@ -43,13 +43,14 @@ __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.p1.s\"");
 #endif
 
 /**
- * Fills a rectangle given in map coordinates by converting it to mmDrawWindow coordinates.
- *
- * @param x1 Left edge in map units.
- * @param y1 Top edge in map units.
- * @param x2 Right edge in map units.
- * @param y2 Bottom edge in map units.
- * @param col Fill colour.
+ * Fills an area given in map coordinates so callers need not convert to the screen themselves.
+ * @behavior Converts both corners through the view origin, scale and window offset and queues a
+ *     float rectangle in the display list.
+ * @param x1 left edge in map units (fixed point, 0x200000 per cell)
+ * @param y1 top edge in map units
+ * @param x2 right edge in map units
+ * @param y2 bottom edge in map units
+ * @param col packed RGBA fill colour
  */
 void mmDrawRect(int x1, int y1, int x2, int y2, int col) {
     dlFillRectangleFloat(col, (float)w_x + (float)FMUL(x1 - m_x, scale_mtowx) * (1.0f / 65536.0f),
@@ -59,14 +60,15 @@ void mmDrawRect(int x1, int y1, int x2, int y2, int col) {
 }
 
 /**
- * Draws a line given in map coordinates by converting it to mmDrawWindow coordinates.
- *
- * @param x1 Start X in map units.
- * @param y1 Start Y in map units.
- * @param x2 End X in map units.
- * @param y2 End Y in map units.
- * @param col Line colour.
- * @note The mmDrawWindow X origin is pinned to register $11 to keep the original code.
+ * Draws a line between two map positions.
+ * @behavior Converts both ends to whole screen pixels through the view origin, scale and window
+ *     offset and queues the line in the display list.
+ * @param x1 start X in map units
+ * @param y1 start Y in map units
+ * @param x2 end X in map units
+ * @param y2 end Y in map units
+ * @param col packed line colour
+ * @note The window X origin is pinned to register $11 to keep the original code.
  */
 void mmDrawLine(int x1, int y1, int x2, int y2, int col) {
     register int x __asm__("$11") = w_x;
@@ -77,8 +79,11 @@ void mmDrawLine(int x1, int y1, int x2, int y2, int col) {
 }
 
 /**
- * Computes the bounding box of every placed object, counting the full size of tiles. Also sets the
- * minimum view size to 128.
+ * Measures the area the placed objects cover so the view can be framed on them.
+ * @behavior Sets min_x, max_x, min_y, max_y from every object in mapobjects, including the size of
+ *     tiles, then max_w and max_h to the spans and min_w and min_h to 128.
+ * @note With an empty map the minima stay at INT_MAX, the maxima at INT_MIN and the spans are
+ *     meaningless.
  */
 void mmFindBoundaries(void) {
     FbObj *o;
@@ -104,11 +109,12 @@ void mmFindBoundaries(void) {
     min_h = 128;
 }
 /**
- * Inline 16.16 fixed point divide that saturates to the int limits when the result would overflow.
- *
- * @param a Dividend.
- * @param b Divisor.
- * @return Quotient in 16.16 fixed point.
+ * Divides two fixed point values without letting the quotient overflow.
+ * @behavior Pure; returns the saturated limit, signed by the operands, when the magnitude of a
+ *     divided by 16384 reaches that of b.
+ * @param a dividend, 16.16 fixed point
+ * @param b divisor, 16.16 fixed point; 0 saturates
+ * @return quotient in 16.16 fixed point, or the int limit
  */
 static __inline__ int fdivInline(int a, int b) {
     int aa = (a < 0) ? -a : a;
@@ -120,8 +126,9 @@ static __inline__ int fdivInline(int a, int b) {
 }
 
 /**
- * Centres the view on the map bounds at the standard zoom and recomputes the map to mmDrawWindow scale
- * factors.
+ * Frames the view on the middle of the map at the standard zoom.
+ * @behavior Refreshes the map bounds, sets a view 0x2000000 wide with a height taken from the
+ *     window shape, centres it on the bounds and recomputes both conversion scales.
  */
 void mmCenterMap(void) {
     mmFindBoundaries();
@@ -138,8 +145,9 @@ void mmCenterMap(void) {
 }
 
 /**
- * Takes the mmDrawWindow rectangle, then sets the view to the standard zoom centred on the origin and
- * recomputes the scale factors.
+ * Gives the map view its window and a default position on the map origin.
+ * @behavior Copies the window rectangle into w_x, w_y, w_w and w_h, refreshes the map bounds, sets
+ *     a view 0x2000000 wide centred on the origin and recomputes both conversion scales.
  */
 void mmInitView(void) {
     w_x = ((MmWindow *)&window)->x0;
@@ -160,10 +168,11 @@ void mmInitView(void) {
 }
 
 /**
- * Moves the view by a map space offset.
- *
- * @param dx X offset in map units.
- * @param dy Y offset in map units.
+ * Scrolls the map view.
+ * @behavior Adds the offset to m_x and m_y and updates m_x2 and m_y2. It does not limit the
+ *     result.
+ * @param dx X offset in map units
+ * @param dy Y offset in map units
  */
 void mmPanWindow(int dx, int dy) {
     m_x += dx;
@@ -176,10 +185,11 @@ void matrixVecMulAligned(float m[4][4], float v[4]);
 void guiDrawImage(int img, int col, float x, float y);
 
 /**
- * Draws a marker for each pad item of a tile on the 2D view. Only pads on the edited level are
- * shown, and the pad position is rotated by the tile rotation.
- *
- * @param o Tile object whose items are drawn.
+ * Marks on the 2D view where the items of a tile sit, so they can be seen while editing.
+ * @behavior Draws image 14 in the item colour at each item's pad, rotated with the tile. Pads
+ *     outside the height band of the edit level are skipped.
+ * @param o tile object whose items are drawn, MUST NOT be null
+ * @hazard An item whose pad slot is not in the tile pad block reads past that block.
  * @note The code pins several values to fixed registers to match the original.
  */
 void mmDrawItems(FbObj *o) {
@@ -227,15 +237,16 @@ void mmDrawItems(FbObj *o) {
 }
 
 /**
- * Looks in a tile for a door that meets a given door. The doors must run the same way, sit on the
- * same cell and level, and have the same width. In drag mode the tile position follows the cursor.
- *
- * @param o Tile object to search.
- * @param src Door to match.
- * @param x Cell X to match.
- * @param z Cell Z to match.
- * @param level Level to match.
- * @return The matching door, or null.
+ * Finds the door of a tile that joins onto a given door, which tells whether a doorway is
+ * connected.
+ * @behavior Matches doors on the same axis (direction parity), cell, level and width. While
+ *     editflags bit 16 is set, o is treated as held and placed at the cursor. Writes nothing.
+ * @param o tile object to search, MUST NOT be null
+ * @param src door to match
+ * @param x map cell X of the door
+ * @param z map cell Z of the door
+ * @param level absolute level of the door
+ * @return the matching door in the tile of o, or null
  */
 TileDoor *mmFindPlug(FbObj *o, TileDoor *src, int x, int z, int level) {
     FbTile *tile = o->tiles[o->rot];
@@ -273,14 +284,17 @@ TileDoor *mmFindPlug(FbObj *o, TileDoor *src, int x, int z, int level) {
 int mmCellBits(int x, int z);
 
 /**
- * Draws one tile on the 2D view. It fills the cells, outlines the walls of the edited level, draws
- * unmatched doors, and in item or light mode adds the pad markers or the light box.
- *
- * @param x Map X of the tile origin.
- * @param z Map Z of the tile origin.
- * @param t Tile shape to draw, already rotated.
- * @param col Colour scheme, 0 to 6.
- * @param o Owning object.
+ * Draws one tile on the 2D view in the colours that show its editing state.
+ * @behavior Fills the occupied cells, outlines the outer walls of the edit level and marks
+ *     unconnected doors. With no menu page open it also draws item markers in item mode, or the
+ *     light swatch in light mode.
+ * @param x map X of the tile origin
+ * @param z map Z of the tile origin
+ * @param t tile shape to draw, already rotated
+ * @param col colour scheme: 0 normal, 1 highlighted, 2 placement allowed, 3 placement refused, 4
+ *     lassoed, 5 lassoed and highlighted, 6 other level
+ * @param o object the tile belongs to, supplying its level, items and light
+ * @note Door checks call mmCellBits, which updates mmcellobject and editflags.
  */
 void mmDrawTile(int x, int z, FbTile *t, int col, FbObj *o)
 {
@@ -417,8 +431,9 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.p2align 4\n.popsection");
 void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
 
 /**
- * Draws the grid lines at 0x200000 intervals and shades the area beyond the allowed map limit. The
- * line brightness fades as more cells fit in view.
+ * Draws the cell grid behind the tiles and dims the ground outside the buildable area.
+ * @behavior Draws a line every cell (0x200000) across the view, fainter as more cells are visible,
+ *     and shades everything beyond 0x2800000 from the origin on each axis.
  */
 void mmDrawGrid(void) {
     int x = m_x, y;
@@ -454,8 +469,10 @@ void mmDrawGrid(void) {
 
 
 /**
- * Draws tiles on the other level dimmed, then the edited level with highlight and flag colours.
- * The edit flag 0x800000 is set while the edited level is drawn.
+ * Draws the placed tiles so the edit level stands out above the reference level.
+ * @behavior Draws on screen tiles that reach otherlevel dimmed, then those that reach editlevel
+ *     with highlight and lasso colours. editflags bit 0x800000 is set for the second pass and
+ *     cleared after it.
  */
 void mmDrawRooms(void) {
     FbObj *o;
@@ -490,8 +507,9 @@ void mmDrawRooms(void) {
     editflags &= ~0x800000;
 }
 /**
- * Draws the held object chain under the cursor, snapped to the grid. The colour shows whether the
- * placement is allowed.
+ * Previews the held objects under the cursor before they are placed.
+ * @behavior Draws every held tile snapped to the grid, coloured by whether placement is allowed
+ *     and the map is within budget. Changes no object.
  */
 void mmDrawUsedObject(void) {
     int col = (editflags & 0x400004) == 4 ? 2 : 3;
@@ -522,11 +540,12 @@ void guiDrawImage(int img, int col, float x, float y);
 unsigned int hsv2col(float h, float s, float v);
 
 /**
- * Draws the four button prompts of the pad and their text. The bottom prompt also shows the light
- * colour and phase when light editing is on.
- *
- * @param x Centre X of the pad.
- * @param y Base Y of the pad.
+ * Shows what each of the four face buttons does in the current context.
+ * @behavior Draws the four button icons and any non null button_text prompt. While editflags bit
+ *     0x100000 is set the bottom prompt also shows the light colour swatch and, for light type 2
+ *     and up, its phase icon.
+ * @param x screen X of the pad centre
+ * @param y screen Y of the pad centre
  */
 void mmDrawPad(int x, int y) {
     int old = textSelect(1);
@@ -570,7 +589,8 @@ void mmDrawPad(int x, int y) {
     textSelect(old);
 }
 /**
- * Draws the selection rectangle between the lasso start and the cursor.
+ * Outlines the area being lasso selected.
+ * @behavior Draws a flashing rectangle from lasso_x, lasso_y to the map position under the cursor.
  */
 void mmDrawLasso(void) {
     u32 col = 0x7f7f0000 | flashalpha;
@@ -582,8 +602,10 @@ void mmDrawLasso(void) {
     mmDrawLine(lasso_x, y2, x2, y2, col);
 }
 /**
- * Draws the grid, the tiles, and then the lasso or the held object when no menu page is open. The
- * blend mode numbers differ between the US 1.1 build and the others.
+ * Renders the top down map with whatever is being dragged over it.
+ * @behavior Draws the grid and tiles, then, with no menu page open, the lasso while editflags bit
+ *     0x40 is set or else the held objects. Changes the display list blend mode.
+ * @note The blend mode numbers differ between the US 1.1 build and the others.
  */
 void mmDraw2DView(void) {
 #ifdef VERSION_US_1_1
@@ -607,7 +629,10 @@ void mmDraw2DView(void) {
 
 
 /**
- * Draws the seven level indicator boxes with the edited, other and warning levels highlighted.
+ * Shows which of the seven levels is being edited.
+ * @behavior Draws a stack of boxes for levels -3 to 3 with the edit and other levels highlighted,
+ *     the overlap warning level flashing while editflags bit 0x400 is set, and an image above and
+ *     below.
  */
 void mmDrawLevelBox(void) {
     float x = ((MmWindow *)&window)->x0 + w_x + 32;
@@ -640,16 +665,17 @@ void mmDrawLevelBox(void) {
 void zoomboxDraw(int x1, int y1, int x2, int y2, int fill, int border);
 
 /**
- * Draws a framed popup with a label and an optional value and icon at the right.
- *
- * @param label Text at the left.
- * @param x1 Left edge.
- * @param y1 Top edge.
- * @param x2 Right edge.
- * @param y2 Bottom edge.
- * @param col Fill colour.
- * @param value Right side text, may be null.
- * @param icon Image index drawn after the value.
+ * Shows a framed one line panel about the highlighted object.
+ * @behavior Draws the frame and the label; when value is given it also right aligns the value and
+ *     draws the icon after it.
+ * @param label text at the left
+ * @param x1 left edge in screen pixels
+ * @param y1 top edge
+ * @param x2 right edge
+ * @param y2 bottom edge
+ * @param col frame fill colour
+ * @param value right side text, may be null
+ * @param icon image index, used only when value is given
  * @note An empty asm statement pins the value X to keep the original code.
  */
 void mmDrawPopup(char *label, int x1, int y1, int x2, int y2, int col, char *value, int icon) {
@@ -674,11 +700,12 @@ void mmDrawPopup(char *label, int x1, int y1, int x2, int y2, int col, char *val
 }
 
 /**
- * Draws the map memory bar and its label. The bar turns to the warning colours and flashes when
- * the map is over budget.
- *
- * @param x Left edge of the bar.
- * @param y Top edge of the bar.
+ * Shows how much of the map budget is left.
+ * @behavior Draws a bar for mapcost against the 5000 limit and its label. Over budget the bar
+ *     changes colour and flashes; the label turns the warning colour when placed plus held cost
+ *     exceeds 5000.
+ * @param x left edge of the bar in screen pixels
+ * @param y top edge of the bar
  */
 void mmDrawMemFree(int x, int y) {
     int pos;
@@ -735,9 +762,11 @@ int dlSetZB(int);
 void zoomtileGfx(void);
 
 /**
- * Main map maker draw. It renders the 2D view, and when no menu is open adds the level box, the
- * light info popup, the tile zoom box, the mode text, the memory bar and the pad. Returns early
- * while a message or menu flag is set. The zoom box rows differ in the EU build.
+ * Draws the whole map editor screen for one frame.
+ * @behavior Draws the 2D view and, with no menu page open, the level box, highlight popup and
+ *     zoomed tile, mode title, budget bar and button pad. Stops after the 2D view while editflags
+ *     has 0x4000 or 0x8 set.
+ * @note The zoomed tile box sits at different rows in the EU build.
  */
 void mapmakerGfx(void) {
 #ifdef VERSION_EU
@@ -803,11 +832,12 @@ end:
 #undef PHASE_TEXT
 
 /**
- * 16.16 fixed point multiply using the MIPS multiply with the hi and lo registers.
- *
- * @param a First factor.
- * @param b Second factor.
- * @return The product shifted right by 16.
+ * Multiplies two 16.16 fixed point values through the 64 bit product.
+ * @behavior Pure apart from using the hi and lo registers.
+ * @param a first factor
+ * @param b second factor
+ * @return the product shifted right by 16, cut to 32 bits
+ * @note Despite the name no floating point is involved.
  */
 int floatMul(int a, int b) {
     register unsigned lo __asm__("$6");
@@ -817,11 +847,13 @@ int floatMul(int a, int b) {
 }
 
 /**
- * 16.16 fixed point divide that saturates to the int limits on overflow.
- *
- * @param a Dividend.
- * @param b Divisor.
- * @return Quotient in 16.16 fixed point.
+ * Divides two 16.16 fixed point values without letting the quotient overflow.
+ * @behavior Pure; saturates, signed by the operands, when the magnitude of a divided by 16384
+ *     reaches that of b.
+ * @param a dividend
+ * @param b divisor; 0 saturates
+ * @return quotient in 16.16 fixed point, or the int limit
+ * @note Despite the name no floating point is involved.
  */
 int floatDiv(int a, int b) {
     int aa = (a < 0) ? -a : a;
