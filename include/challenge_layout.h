@@ -1,69 +1,38 @@
 #ifndef CHALLENGE_LAYOUT_H
 #define CHALLENGE_LAYOUT_H
 
-/**
- * Challenge code's view of the current game setup block: challenge number, game type, result flags and warning state.
- * @behavior Declared for the curgameparms global in challenge_globals.h. The block is set up by the menus and game
- * code; challenge.c reads the selection and writes the result and warning bits.
- * @note Other modules view the same block through their own structs. The word at challengeflags is the one game.c calls
- * timeWarned and clears on restart.
- */
-typedef struct {
-	/** Not accessed through this view; keeps challengenum at byte 68. */
-	int head[17];
-	/** Index of the selected challenge (0 to 26) into challengedefs and the saved challenge records. */
-	int challengenum;
-	/**
-	 * Words at byte 72. [0] is the game type, [1] is not used here, and [2] holds game flags, where challengeTick sets
-	 * 0x10000000 for passed and 0x20000000 for failed.
-	 */
-	int fields48[3];
-	/** Bit 1 (value 2) records that the time running out message was shown. */
-	unsigned int challengeflags;
-} GameParms;
+#include "game_layout.h"
+
+/** The current game parameters, of which challenge.c reads challenge and gametype and writes flags and timeWarned. */
+typedef GameGameParms GameParms;
+
+/** A saved challenge result: wins counts the passes and score is the best one. */
+typedef ChallengeStats ChallengeRecord;
+
+/** A player's statistics block, whose challenges table holds the saved challenge records. */
+typedef StatusStats ChallengePlayerScores;
 
 /**
- * Saved result of one challenge in a player's stats: completion count and best score.
- * @behavior Part of the player stats block returned by statsGetPlayer; game.c updates it when a challenge is passed and
- * challengeIsBestScore reads it.
+ * A character prop as challenge failure checks use it: door points to its character record and scale is its health,
+ * zero or less meaning dead.
  */
-typedef struct {
-    /** Number of times the challenge was passed. Zero means score holds no best value yet. */
-    int played;
-    /**
-     * Best score, in the unit given by the score condition of the challenge (frames, kills, 16.16 fixed values or a
-     * plain count).
-     */
-    int score;
-} ChallengeRecord;
+typedef Prop ChallengeProp;
 
 /**
- * View of a player's stats block that reaches the table of saved challenge records.
- * @behavior statsGetPlayer returns a pointer to stats storage owned by the sign on system; this type is only read
- * through it.
+ * One 16 byte entry of the character list of a challenge.
+ * @behavior chrset lists them up to a negative character number. challenge.c and game.c only read chr; prop code reads
+ * the two damage factors.
  */
 typedef struct {
-    /** Not accessed through this view; the character and level statistics that precede the records. */
-    unsigned char pad00[1400];
-    /** One record per challenge, indexed by challenge number. */
-    ChallengeRecord scores[27];
-} ChallengePlayerScores;
-
-/**
- * View of a character prop as challenge failure checks use it: its character data and health.
- * @behavior Borrowed from the escort array and from the second character's entry in chrinfo. The challenge code does
- * not create or free it.
- */
-typedef struct {
-    /** Not accessed through this view. */
-    unsigned char pad0[352];
-    /** Character data of the prop; the pointer at byte 16 of it is the name shown in the died message. */
-    unsigned char *data;
-    /** Not accessed through this view; keeps health at byte 0x208. */
-    unsigned char pad164[164];
-    /** Remaining health. Zero or less means the character is dead. */
-    float health;
-} ChallengeProp;
+    /** Character number; a negative value ends the list. */
+    int chr;
+    /** Factor applied to damage this character takes. */
+    float victim;
+    /** Factor applied to damage this character deals. */
+    float attacker;
+    /** Team number of the character. */
+    int team;
+} ChallengeChr;
 
 /**
  * One rule of a challenge: a game quantity, a comparison with a constant and what the outcome means.
@@ -106,50 +75,34 @@ typedef struct {
  * point.
  * @behavior The challengedefs table holds the entries, returned by challengeGetSetup and challengeGetSetupNum. It is
  * read by the challenge, menu, level setup, player and HUD code and never freed.
- * @note Several field names do not match use. Other modules read this record through their own views: difficulty is the
- * game mode, unk0c the game flags, bronze to unk2c the weapon setup, unlockFlag the start pad, unlockMask the start
- * weapon and unk3c a description text.
  */
 typedef struct {
-	/** String id of the challenge title (a text pointer in the US 1.1 build). */
-	int name;
-	/** Level number the challenge is played on. */
-	int level;
-	/** Game mode copied into the game setup. The menu sets the actual difficulty to 1. */
-	int difficulty;
-	/**
-	 * Game flags copied into the setup with bit 0x20 (challenge) added. Bit 0 makes the menu collect the character teams.
-	 */
-	int unk0c;
-	/** Static array of ChallengeCondition entries. */
-	void *conditions;
-	/** Number of entries in conditions. */
-	int numconditions;
-	/** Gun preset index, or -1 to use the five gun combo numbers stored in the following words. */
-	int bronze;
-	/** First of the five gun combo numbers used when bronze is negative. */
-	int unk1c;
-	/** Second custom gun combo number. */
-	int silver;
-	/** Third custom gun combo number. */
-	int gold;
-	/** Fourth custom gun combo number. */
-	int par;
-	/** Fifth custom gun combo number. */
-	int unk2c;
-	/**
-	 * Static character list of four words per entry (character number, two floats used as damage multipliers, team), ended
-	 * by a negative character number.
-	 */
-	void *chrset;
-	/** External reference of the player start pad, or -1 for a random spawn. It is not an unlock flag. */
-	int unlockFlag;
-	/**
-	 * Gun combo number the player starts with, also preloaded and given a HUD icon; 0 for none. It is not an unlock mask.
-	 */
-	int unlockMask;
-	/** String id of the challenge description (a text pointer in the US 1.1 build). */
-	int unk3c;
+    /** String id of the challenge title (a text pointer in the US 1.1 build). */
+    int name;
+    /** Level number the challenge is played on. */
+    int level;
+    /** Game mode copied into the game setup. The menu sets the actual difficulty to 1. */
+    int mode;
+    /**
+     * Game flags copied into the setup with bit 0x20 (challenge) added. Bit 0 makes the menu collect the character teams.
+     */
+    int gameFlags;
+    /** Static array of ChallengeCondition entries. */
+    void *conditions;
+    /** Number of entries in conditions. */
+    int numconditions;
+    /** Gun preset index, or -1 to use the five gun combo numbers in guns. */
+    int gunPreset;
+    /** Custom gun combo numbers used when gunPreset is negative. */
+    int guns[5];
+    /** Static array of ChallengeChr entries, ended by a negative character number. */
+    void *chrset;
+    /** External reference of the player start pad, or -1 for a random spawn. */
+    int startPad;
+    /** Gun combo number the player starts with, also preloaded and given a HUD icon; 0 for none. */
+    int startGun;
+    /** String id of the challenge description (a text pointer in the US 1.1 build). */
+    int description;
 } ChallengeDef;
 
 #endif

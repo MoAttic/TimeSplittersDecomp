@@ -21,7 +21,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [cam_layout](include/cam_layout.md): 4 types, 0 functions
 - [car_layout](include/car_layout.md): 12 types, 0 functions
 - [cartridge_layout](include/cartridge_layout.md): 4 types, 0 functions
-- [challenge_layout](include/challenge_layout.md): 6 types, 0 functions
+- [challenge_layout](include/challenge_layout.md): 3 types, 0 functions
 - [cheats_layout](include/cheats_layout.md): 2 types, 0 functions
 - [chr](include/chr.md): 2 types, 0 functions
 - [chr_layout](include/chr_layout.md): 11 types, 0 functions
@@ -45,7 +45,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [fvwrite_layout](include/fvwrite_layout.md): 1 type, 0 functions
 - [fwalk_layout](include/fwalk_layout.md): 3 types, 0 functions
 - [game](include/game.md): 2 types, 0 functions
-- [game_layout](include/game_layout.md): 24 types, 0 functions
+- [game_layout](include/game_layout.md): 9 types, 0 functions
 - [game_libc](include/game_libc.md): 1 type, 0 functions
 - [glue_layout](include/glue_layout.md): 1 type, 0 functions
 - [graphdev](include/graphdev.md): 1 type, 0 functions
@@ -172,10 +172,10 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [weather](src/fx/weather.md): 0 types, 10 functions
   - [zbtest](src/fx/zbtest.md): 0 types, 23 functions
 - game
-  - [challenge](src/game/challenge.md): 1 type, 13 functions
+  - [challenge](src/game/challenge.md): 0 types, 13 functions
   - [cheats](src/game/cheats.md): 1 type, 6 functions
   - [demo](src/game/demo.md): 0 types, 6 functions
-  - [game](src/game/game.md): 3 types, 32 functions
+  - [game](src/game/game.md): 1 type, 32 functions
   - [signon](src/game/signon.md): 2 types, 26 functions
   - [stats](src/game/stats.md): 0 types, 25 functions
   - [unlock](src/game/unlock.md): 0 types, 9 functions

@@ -1,6 +1,7 @@
 /* TimeSplitters (USA) v2.00, game/game.c. */
 #include "../../include/types.h"
 #include "../../include/boss.h"
+#include "../../include/challenge_layout.h"
 #include "../../include/game_layout.h"
 #include "../../include/game.h"
 #include "../../include/game_globals.h"
@@ -58,8 +59,8 @@ int endlevelcount __attribute__((section(".sbss")));
 
 static char timestr_pad[24] __attribute__((section(".bss")));
 u8 kobagpos[80] __attribute__((section(".bss")));
-RankEntry ranktableteam[54] __attribute__((section(".bss")));
-RankEntry ranktablechr[54] __attribute__((section(".bss")));
+RankEntry ranktableteam[108] __attribute__((section(".bss")));
+RankEntry ranktablechr[108] __attribute__((section(".bss")));
 GameGameParms deferedgameparms __attribute__((section(".bss")));
 
 
@@ -182,7 +183,7 @@ char *gameFormatTime(int ticks) {
 }
 
 
-RankChallenge *challengeGetSetup(void);
+ChallengeDef *challengeGetSetup(void);
 
 /**
  * Tells whether the current mode shows player rankings.
@@ -193,7 +194,7 @@ RankChallenge *challengeGetSetup(void);
  */
 int gameModeDisplayRank(void) {
     if (curgameparms.flags & 0x20) {
-        RankChallenge *challenge = challengeGetSetup();
+        ChallengeDef *challenge = challengeGetSetup();
         switch (curgameparms.challenge) {
         case 0:
         case 1:
@@ -203,11 +204,11 @@ int gameModeDisplayRank(void) {
         case 26:
             return 1;
         default: {
-            RankChallengeChr *characters = challenge->characters;
+            ChallengeChr *characters = challenge->chrset;
             /* Keep the signed comparison in the original R5900 instruction sequence. */
             register int threshold = -1;
             
-            return threshold < characters[1].id;
+            return threshold < characters[1].chr;
         }
         }
     }
@@ -264,11 +265,11 @@ int gameStatusUpdated(void) {
                 levelStats->plays++;
                 levelStats->time += time;
                 if (curgameparms.flags & 0x10000000)
-                    statsGetPlayer(i)->completed++;
+                    statsGetPlayer(i)->story.wins++;
             }
             if ((curgameparms.flags & 0x30000000) == 0x10000000) {
                 for (i = 0; i < lvnumplayers; i++) {
-                    if (((StatusPlayer *)players)[i].state != 4) {
+                    if (players[i].moveState != 4) {
                         unsigned *record;
                         levelStats = &statsGetPlayer(i)->levels[lvlevelnum];
                         record = lvnumplayers == 1 ? levelStats->solo : levelStats->coop;
@@ -291,22 +292,22 @@ int gameStatusUpdated(void) {
             }
         }
         for (i = 0; i < lvnumplayers; i++) {
-            StatusChar *chr = ((StatusPlayer *)players)[i].prop->chr;
-            if ((unsigned)chr->id < 80)
-                statsGetPlayer(i)->chars[chr->id]++;
+            GunChr *chr = (GunChr *)players[i].prop->door;
+            if ((unsigned)chr->type < 80)
+                statsGetPlayer(i)->chars[chr->type]++;
         }
         for (i = 0; i < lvnumplayers; i++) {
             if (curgameparms.flags & 32) {
-                statsGetPlayer(i)->challenge[0]++;
-                statsAddToLife(statsGetPlayer(i)->challenge, i);
+                statsGetPlayer(i)->challenge.totals[0]++;
+                statsAddToLife(statsGetPlayer(i)->challenge.totals, i);
             } else if (curgameparms.gametype == 7) {
-                statsGetPlayer(i)->story[0]++;
-                statsAddToLife(statsGetPlayer(i)->story, i);
+                statsGetPlayer(i)->story.totals[0]++;
+                statsAddToLife(statsGetPlayer(i)->story.totals, i);
             } else {
                 LevelStats *p = &statsGetPlayer(i)->levels[lvlevelnum];
                 p->arcadePlays++;
-                statsGetPlayer(i)->arcade[0]++;
-                statsAddToLife(statsGetPlayer(i)->arcade, i);
+                statsGetPlayer(i)->arcade.totals[0]++;
+                statsAddToLife(statsGetPlayer(i)->arcade.totals, i);
             }
         }
         statsCombine(lvnumplayers);
@@ -457,7 +458,7 @@ void gameLevelCompleted(void) {
 void gmStoryTick(void) {
     int i = 0;
     while (i < lvnumplayers + numactivechars) {
-        if (chrinfo[i].alive > 0) {
+        if (chrinfo[i].score > 0) {
             curgameparms.flags |= 0x10000000;
             gameLevelCompleted();
             break;
@@ -506,7 +507,7 @@ void gmDeathmatchTick(void) {
         unsigned char seen[108];
         memset(seen, 0, sizeof(seen));
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            int team = *(int *)((unsigned char *)&chrinfo[i] + 24);
+            int team = chrinfo[i].team;
             if (!seen[team]) {
                 int score;
                 seen[team] = 1;
@@ -562,7 +563,7 @@ void gmDeathmatchTick(void) {
 
 void hudMessage(int player, const char *message);
 void hudShowScore(int player, int value);
-void playerMessage(BagTagPlayer *player, const char *message);
+void playerMessage(GunPlayer *player, const char *message);
 
 /**
  * Tracks the bag holder and adds up the holding time.
@@ -575,7 +576,7 @@ void gmBagTagTick(void) {
     int i;
 
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        if (chrinfo[i].hasBag) {
+        if (chrinfo[i].flags) {
             owner = i;
             break;
         }
@@ -598,14 +599,14 @@ void gmBagTagTick(void) {
 #endif
             for (i = 0; i < lvnumplayers; i++) {
                 if (i != bagowner) {
-                    playerMessage(&((BagTagPlayer *)players)[i], message);
+                    playerMessage(&players[i], message);
                 }
             }
         }
     }
 
     if (bagowner >= 0) {
-        chrinfo[bagowner].alive += updateframesi;
+        chrinfo[bagowner].score += updateframesi;
         if (bagowner < lvnumplayers) {
 #ifdef VERSION_EU
             hudShowScore(bagowner, 264);
@@ -651,13 +652,13 @@ void knockoutSetup(void) {
     int i;
     numkobagpos = 0;
     kobagpropnum = 0;
-    for (i = 0; i < setup->numprops && numkobagpos < 20; i++) {
-        LvSetupProp *p = &setup->props[i];
+    for (i = 0; i < setup->numb && numkobagpos < 20; i++) {
+        LvSetupProp *p = &setup->b[i];
         if (lvCheckCreateFlags(p->flags) && p->type == 1) {
             if (kobagpropnum == 0) {
-                kobagpropnum = p->propnum;
+                kobagpropnum = p->prop;
             }
-            ((int *)kobagpos)[numkobagpos++] = p->kobagPos;
+            ((int *)kobagpos)[numkobagpos++] = p->padnum;
         }
     }
     bagspawntimer = 0;
@@ -690,7 +691,7 @@ void gmKnockOutTick(void) {
     }
     active = 0;
     for (i = 0; i < numPickupBags; i++) {
-        if (bagspawn[i].prop->flags & 1)
+        if (bagspawn[i].prop->flags10 & 1)
             active++;
         else
             freeIndex = i;
@@ -710,9 +711,9 @@ void gmKnockOutTick(void) {
                 pad = ((int *)kobagpos)[index];
                 for (i = 0; i < numPickupBags; i++) {
                     BagProp *prop = bagspawn[i].prop;
-                    BagData *data = prop->data;
-                    if ((prop->flags & 1) && ((data->state == 1 && data->padnum == pad) ||
-                                              (data->state == 2 && data->dest == pad))) {
+                    BagData *data = (BagData *)prop->door;
+                    if ((prop->flags10 & 1) && ((data->state == 1 && data->curSlot == pad) ||
+                                              (data->state == 2 && data->padnum == pad))) {
                         if (++index == numkobagpos)
                             index = 0;
                         pad = -1;
@@ -737,11 +738,11 @@ void gmKnockOutTick(void) {
             } else {
                 prop = bagspawn[freeIndex].prop;
             }
-            data = prop->data;
-            prop->flags |= 1;
-            data->padnum = pad;
+            data = (BagData *)prop->door;
+            prop->flags10 |= 1;
+            data->curSlot = pad;
             prop->pos[0] = levelpads[pad].pos[0];
-            prop->pos[1] = levelpads[pad].pos[1] + data->height;
+            prop->pos[1] = levelpads[pad].pos[1] + data->yoff;
             prop->pos[2] = levelpads[pad].pos[2];
             soundStart(200, 0);
         }
@@ -760,8 +761,8 @@ void gmEscortSetup(void) {
     escortee_destpad = -1;
     if (setup != 0) {
         int i;
-        for (i = 0; i < setup->numprops; i++) {
-            LvSetupProp *p = &setup->props[i];
+        for (i = 0; i < setup->numb; i++) {
+            LvSetupProp *p = &setup->b[i];
             if (lvCheckCreateFlags(p->flags) && p->type == 16) {
                 escortee_destpad = padNumFromExtref(p->extref);
                 break;
@@ -777,7 +778,7 @@ void gmEscortSetup(void) {
  * @return 1 when it has arrived, else 0.
  */
 int gmEscorteeReachedDest(void) {
-    if (escortee_destpad >= 0 && escort[0] != 0 && escort[0]->mode == 8 && escort[0]->data->destpad == escortee_destpad) {
+    if (escortee_destpad >= 0 && escort[0] != 0 && escort[0]->type == 8 && ((EscortData *)escort[0]->door)->curPad == escortee_destpad) {
         return 1;
     }
     return 0;
@@ -790,7 +791,7 @@ int gmEscorteeReachedDest(void) {
  * @hazard escort[0] MUST exist, since its data is read without a check.
  */
 void gmEscortTick(void) {
-    EscortData *data = escort[0]->data;
+    EscortData *data = (EscortData *)escort[0]->door;
     int i;
     for (i = 0; i < 5; i++) {
         if (teamGetScore(i + 1) > 0) {
@@ -800,7 +801,7 @@ void gmEscortTick(void) {
         }
     }
     if (gmEscorteeReachedDest()) {
-        data->state = 1;
+        data->score = 1;
         curgameparms.flags |= 0x10000000;
         gameLevelCompleted();
     }
@@ -846,30 +847,6 @@ int gmLastStandAllBasesDestroyed(void) {
     }
     return 0;
 }
-/**
- * The play area of a Last Stand level.
- *
- * @behavior gmLastStandTick reads the entry that getLastStandInfo finds for the level. A player
- *   whose horizontal distance from the center exceeds radius starts a countdown and is killed when
- *   it ends.
- * @invariant `id` is the level number that getLastStandInfo matches.
- * @invariant `x` is the world X of the center of the area.
- * @invariant `z` is the center on the depth axis. It is compared with the negated difference of the
- *   player position, which leaves the distance unchanged.
- * @invariant `radius` is the allowed horizontal distance from the center, in world units.
- * @invariant `time` is how long a player MAY stay outside, in seconds. It is turned into frames at
- *   50 per second in eu and 60 elsewhere.
- */
-typedef struct {
-    int id;
-    float x;
-    float z;
-    float radius;
-    float time;
-} LsInfo;
-
-
-
 int gmLastStandAllBasesDestroyed(void);
 float sqrtf(float x);
 void propKill(LsProp *prop);
@@ -891,11 +868,11 @@ void gmLastStandTick(void) {
     const int fps = 60;
 #endif
     int dead = 0;
-    LsInfo *info = (LsInfo *)getLastStandInfo(lvlevelnum);
+    LastStandInfo *info = getLastStandInfo(lvlevelnum);
     int i;
     if (enemyGetNumBases() <= 0) {
         for (i = 0; i < lvnumplayers; i++) {
-            if (players[i].state == 4) {
+            if (players[i].moveState == 4) {
                 dead++;
             } else {
                 break;
@@ -913,11 +890,11 @@ void gmLastStandTick(void) {
     }
     for (i = 0; i < lvnumplayers; i++) {
         LsProp *p = players[i].prop;
-        LsData *d = p->data;
+        LsData *d = (LsData *)p->door;
         float dx = p->pos[0] - info->x;
         float dz = -(p->pos[2] - info->z);
         float dist = sqrtf(dx * dx + dz * dz);
-        if (players[i].state == 4) {
+        if (players[i].moveState == 4) {
             continue;
         }
         if (info->radius < dist) {
@@ -929,9 +906,9 @@ void gmLastStandTick(void) {
             if (t <= 0) {
                 propKill(p);
 #ifdef VERSION_US_1_1
-                playerMessage((BagTagPlayer *)&players[i],gmLastStandTooLate);
+                playerMessage(&players[i], gmLastStandTooLate);
 #else
-                playerMessage((BagTagPlayer *)&players[i],languages[cur_language][713]);
+                playerMessage(&players[i], languages[cur_language][713]);
 #endif
             } else if (t % fps == 0) {
 #ifdef VERSION_US_1_1
@@ -985,22 +962,6 @@ int gameGetRankChr(int id) {
     return 0;
 }
 
-/**
- * One 8 byte row of a ranking table: a score and whom it belongs to.
- *
- * @behavior gameLevelTick writes the rows of ranktableteam and ranktablechr through it, then
- *   bubbleSort orders pointers to them from the highest score down.
- * @invariant `score` is the sort key: the team score or the character score.
- * @invariant `id` is the team number in ranktableteam and the character index in ranktablechr.
- */
-typedef struct {
-    int score;
-    int id;
-} GlRank;
-
-
-
-
 void *memset(void *dst, int c, unsigned int n);
 void bubbleSort(void *table, void *ranks, int n);
 int chrGetScore(int chr);
@@ -1028,19 +989,19 @@ void gameLevelTick(void) {
     memset(seen, 0, 109);
     gameranksizeteam = 0;
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        team = *(int *)((u8 *)&chrinfo[i] + 24);
+        team = chrinfo[i].team;
         if (!seen[team]) {
             seen[team] = 1;
-            ((GlRank *)ranktableteam)[gameranksizeteam].score = teamGetScore(team);
-            ((int *)ranktableteam)[gameranksizeteam * 2 + 1] = team;
+            ranktableteam[gameranksizeteam].score = teamGetScore(team);
+            ranktableteam[gameranksizeteam].id = team;
             gameranksizeteam++;
         }
     }
     bubbleSort(ranktableteam, gameranksteam, gameranksizeteam);
     gameranksizechr = 0;
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        ((GlRank *)ranktablechr)[gameranksizechr].score = chrGetScore(i);
-        ((int *)ranktablechr)[gameranksizechr * 2 + 1] = i;
+        ranktablechr[gameranksizechr].score = chrGetScore(i);
+        ranktablechr[gameranksizechr].id = i;
         gameranksizechr++;
     }
     bubbleSort(ranktablechr, gamerankschr, gameranksizechr);
@@ -1364,7 +1325,7 @@ void gameTick(void) {
             joyClearAll(pad);
             if (lvlevelnum != 102) {
                 frontSet(pad);
-                front->numPages = 0;
+                front->numpages = 0;
                 front->flags = 0;
             }
         }

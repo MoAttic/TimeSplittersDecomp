@@ -8,24 +8,7 @@ Source: `src/game/challenge.c`
 
 ## Data
 
-### struct ChallengeChr
-
-```c
-struct ChallengeChr
-```
-
-One 16 byte entry of the character list of a challenge.
-
-Behavior:
-
-- displayChallengeDebug walks chrset from its first entry until one with a negative chr, and changes nothing.
-
-Invariants:
-
-- `chr` is the character number of the entry. A negative value MUST end the list.
-- `pad` fills bytes 4 through 7. This unit does not read it.
-- `flags` is the word at byte 8. This unit does not read it.
-- `unk0c` is the word at byte 12. This unit does not read it.
+None.
 
 ## Functions
 
@@ -57,7 +40,7 @@ Gets the definition of the challenge selected in the game parameters.
 
 Behavior:
 
-- Indexes challengedefs with curgameparms.challengenum. No side effects.
+- Indexes challengedefs with curgameparms.challenge. No side effects.
 
 Returns: The definition of that challenge.
 
@@ -211,7 +194,7 @@ Warns the first player once when a losing time limit is near.
 
 Behavior:
 
-- When a type 0 condition with flag bit 1 has under 600 frames left, 500 in eu, shows the hurry message, plays sound 200 and sets bit 2 of curgameparms.challengeflags.
+- When a type 0 condition with flag bit 1 has under 600 frames left, 500 in eu, shows the hurry message, plays sound 200 and sets bit 2 of curgameparms.timeWarned.
 
 ### challengeTick
 
@@ -231,6 +214,6 @@ Note: A met condition with flag bit 1 fails the run at once. Flag bit 2 marks a 
 
 ## Related
 
-- Uses: [challenge_layout](../../include/challenge_layout.md), [include/game](../../include/game.md)
+- Uses: [include/game](../../include/game.md)
 - Used By: none
 - Related Blobs: none

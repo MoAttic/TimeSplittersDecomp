@@ -4,44 +4,6 @@
 #include "../../include/game.h"
 
 /**
- * One 16 byte entry of the character list of a challenge.
- *
- * @behavior displayChallengeDebug walks chrset from its first entry until one with a negative chr,
- *   and changes nothing.
- * @invariant `chr` is the character number of the entry. A negative value MUST end the list.
- * @invariant `pad` fills bytes 4 through 7. This unit does not read it.
- * @invariant `flags` is the word at byte 8. This unit does not read it.
- * @invariant `unk0c` is the word at byte 12. This unit does not read it.
- */
-typedef struct {
-	int chr;
-	int pad;
-	int flags;
-	int unk0c;
-} ChallengeChr;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-#include "../../include/challenge_layout.h"
-
-/**
  * Gets the definition of a challenge by number.
  *
  * @behavior Indexes challengedefs. No side effects.
@@ -55,11 +17,11 @@ ChallengeDef *challengeGetSetupNum(int idx) {
 /**
  * Gets the definition of the challenge selected in the game parameters.
  *
- * @behavior Indexes challengedefs with curgameparms.challengenum. No side effects.
+ * @behavior Indexes challengedefs with curgameparms.challenge. No side effects.
  * @return The definition of that challenge.
  */
 ChallengeDef *challengeGetSetup(void) {
-	return &challengedefs[curgameparms.challengenum];
+	return &challengedefs[curgameparms.challenge];
 }
 
 /**
@@ -89,17 +51,17 @@ ChallengeCondition *challengeGetScoreCondition(int index);
  */
 int challengeIsBestScore(void) {
     ChallengePlayerScores *player = statsGetPlayer(0);
-    ChallengeRecord *record = &player->scores[curgameparms.challengenum];
+    ChallengeRecord *record = &player->challenges[curgameparms.challenge];
 
-    if (curgameparms.fields48[2] & 0x10000000) {
+    if (curgameparms.flags & 0x10000000) {
         int score = challengeGetScore();
         int previous;
         ChallengeCondition *condition;
-        if (!record->played) {
+        if (!record->wins) {
             return 1;
         }
         previous = record->score;
-        condition = challengeGetScoreCondition(curgameparms.challengenum);
+        condition = challengeGetScoreCondition(curgameparms.challenge);
         switch (condition->compare) {
         case 0:
         case 1:
@@ -264,11 +226,11 @@ __asm__(".pushsection .sdata\n.set challengeKillsFormat, challengeSdataEnd - 32\
  */
 void challengeGetDisplayScore(const char **label, char **value) {
     *label = 0;
-    switch (curgameparms.challengenum) {
+    switch (curgameparms.challenge) {
     case 0:
     case 1:
     case 8: {
-        ChallengeDef *challenge = challengeGetSetupNum(curgameparms.challengenum);
+        ChallengeDef *challenge = challengeGetSetupNum(curgameparms.challenge);
         int i;
 #ifdef VERSION_US_1_1
         *label = accuracyLabel;
@@ -341,18 +303,18 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
     *(void **)label = 0;
     *(void **)value = 0;
     *(void **)message = 0;
-    mode = curgameparms.fields48[0];
+    mode = curgameparms.gametype;
     if (mode == 4) {
-        if (escort[0]->health <= 0.0f) {
+        if (escort[0]->scale <= 0.0f) {
 #ifdef VERSION_US_1_1
-            *message = vafmt((char *)diedFormat, *(char **)(escort[0]->data + 16));
+            *message = vafmt((char *)diedFormat, ((GunChr *)escort[0]->door)->name);
 #else
-            *message = vafmt(diedFormat, *(char **)(escort[0]->data + 16), languages[cur_language][665]);
+            *message = vafmt(diedFormat, ((GunChr *)escort[0]->door)->name, languages[cur_language][665]);
 #endif
         }
         return;
     }
-    switch (curgameparms.challengenum) {
+    switch (curgameparms.challenge) {
     case 0:
     case 1:
     case 8:
@@ -366,13 +328,13 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
     case 12:
     case 13:
     case 14:
-        if ((*(ChallengeProp **)(chrinfo + 7644))->health <= 0.0f) {
+        if ((*(ChallengeProp **)(chrinfo + 7644))->scale <= 0.0f) {
 #ifdef VERSION_US_1_1
             *message = kingDead;
 #else
             *message = languages[cur_language][666];
 #endif
-        } else if (curgameparms.challengenum == 14 && chrCountKills(chrinfo) >= 4) {
+        } else if (curgameparms.challenge == 14 && chrCountKills(chrinfo) >= 4) {
 #ifdef VERSION_US_1_1
             *message = kingKills;
 #else
@@ -390,7 +352,7 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
     }
     if (!*message && !*label && !*value) {
         *label = scoreLabel;
-        *value = challengeFormatScore(curgameparms.challengenum, challengeGetScore());
+        *value = challengeFormatScore(curgameparms.challenge, challengeGetScore());
     }
 }
 #ifndef VERSION_US_1_1
@@ -409,7 +371,7 @@ void displayChallengeDebug(void) {
 
     getChallengeTimeLeft();
     /* Keep the original jump table for all 27 challenge slots. */
-    switch (curgameparms.challengenum) {
+    switch (curgameparms.challenge) {
     case 0: case 1: case 2: case 3: case 4: case 5:
     case 6: case 7: case 8: case 9: case 10: case 11:
     case 15: case 16: case 17: case 18: case 19: case 20:
@@ -431,7 +393,7 @@ int soundStart(int sound, float *position);
  * Warns the first player once when a losing time limit is near.
  *
  * @behavior When a type 0 condition with flag bit 1 has under 600 frames left, 500 in eu, shows
- *   the hurry message, plays sound 200 and sets bit 2 of curgameparms.challengeflags.
+ *   the hurry message, plays sound 200 and sets bit 2 of curgameparms.timeWarned.
  */
 void challengeMessagesTick(void) {
 #ifdef VERSION_EU
@@ -446,14 +408,14 @@ void challengeMessagesTick(void) {
         ChallengeCondition *condition = &((ChallengeCondition *)challenge->conditions)[i];
         if (condition->type == 0 && (condition->flags & 1) &&
             condition->time - gameframe < warningFrames &&
-            !(curgameparms.challengeflags & 2)) {
+            !(curgameparms.timeWarned & 2)) {
 #ifdef VERSION_US_1_1
             hudMessage(0, challengeHurryMessage);
 #else
             hudMessage(0, languages[cur_language][466]);
 #endif
             soundStart(200, 0);
-            curgameparms.challengeflags |= 2;
+            curgameparms.timeWarned |= 2;
         }
     }
 }
@@ -563,11 +525,11 @@ void challengeTick(void) {
 		}
 	}
 	if (ok && (!done || res)) {
-		curgameparms.fields48[2] |= 0x10000000;
+		curgameparms.flags |= 0x10000000;
 		gameLevelCompleted();
 	}
 	if (!ok && res) {
-		curgameparms.fields48[2] |= 0x20000000;
+		curgameparms.flags |= 0x20000000;
 		gameLevelCompleted();
 	}
 	challengeMessagesTick();

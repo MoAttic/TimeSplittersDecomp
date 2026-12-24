@@ -140,10 +140,7 @@ Page: [cartridge_layout](../include/cartridge_layout.md)
 
 Page: [challenge_layout](../include/challenge_layout.md)
 
-- [challenge_layout struct GameParms](../include/challenge_layout.md#struct-gameparms): Challenge code's view of the current game setup block: challenge number, game type, result flags and warning state.
-- [challenge_layout struct ChallengeRecord](../include/challenge_layout.md#struct-challengerecord): Saved result of one challenge in a player's stats: completion count and best score.
-- [challenge_layout struct ChallengePlayerScores](../include/challenge_layout.md#struct-challengeplayerscores): View of a player's stats block that reaches the table of saved challenge records.
-- [challenge_layout struct ChallengeProp](../include/challenge_layout.md#struct-challengeprop): View of a character prop as challenge failure checks use it: its character data and health.
+- [challenge_layout struct ChallengeChr](../include/challenge_layout.md#struct-challengechr): One 16 byte entry of the character list of a challenge.
 - [challenge_layout struct ChallengeCondition](../include/challenge_layout.md#struct-challengecondition): One rule of a challenge: a game quantity, a comparison with a constant and what the outcome means.
 - [challenge_layout struct ChallengeDef](../include/challenge_layout.md#struct-challengedef): Static description of one of the 27 challenges: its texts, level, mode, win conditions, weapons, characters and start point.
 
@@ -427,29 +424,14 @@ Page: [include/game](../include/game.md)
 Page: [game_layout](../include/game_layout.md)
 
 - [game_layout struct GameGameParms](../include/game_layout.md#struct-gamegameparms): The 112-byte parameters and running counters of a match. Bug: New best story times are flagged with 0x40000000 shifted by the player index, so players 2 and 3 (counted from 0) set no bit.
-- [game_layout struct RankEntry](../include/game_layout.md#struct-rankentry): Sorted ranking entry read for its team or character id. Hazard: The ranktable arrays are filled with 8-byte score and id pairs, not with this 16-byte type; code MUST NOT index them through it.
-- [game_layout struct LastStandInfo](../include/game_layout.md#struct-laststandinfo): Description of the area of one Last Stand level.
-- [game_layout struct ChrInfo](../include/game_layout.md#struct-chrinfo): Game mode view of one 4624-byte character record.
-- [game_layout struct EscortData](../include/game_layout.md#struct-escortdata): Data block of the escorted character as the escort mode reads it.
-- [game_layout struct EscortObject](../include/game_layout.md#struct-escortobject): Escort mode view of the escorted character's prop.
-- [game_layout struct LvSetupProp](../include/game_layout.md#struct-lvsetupprop): One prop record of a level setup, with the fields that mode setup reads.
-- [game_layout struct LvSetup](../include/game_layout.md#struct-lvsetup): Level setup header giving the prop record list.
-- [game_layout struct RankChallengeChr](../include/game_layout.md#struct-rankchallengechr): One 16-byte character entry of a challenge definition.
-- [game_layout struct RankChallenge](../include/game_layout.md#struct-rankchallenge): View of a challenge definition giving its character list.
+- [game_layout struct RankEntry](../include/game_layout.md#struct-rankentry): One 8 byte row of a ranking table: a score and whom it belongs to.
+- [game_layout struct LastStandInfo](../include/game_layout.md#struct-laststandinfo): The play area of one Last Stand level.
 - [game_layout struct LevelStats](../include/game_layout.md#struct-levelstats): Saved statistics of one level for a profile.
 - [game_layout struct ChallengeStats](../include/game_layout.md#struct-challengestats): Saved result of one challenge for a profile.
+- [game_layout struct GameLifeStats](../include/game_layout.md#struct-gamelifestats): Lifetime statistics of one play category as the game module counts into them.
 - [game_layout struct StatusStats](../include/game_layout.md#struct-statusstats): Statistics block of a player profile as updated at match end.
-- [game_layout struct StatusChar](../include/game_layout.md#struct-statuschar): Character data view giving the character number.
-- [game_layout struct StatusProp](../include/game_layout.md#struct-statusprop): Prop view giving the character data pointer.
-- [game_layout struct StatusPlayer](../include/game_layout.md#struct-statusplayer): Player record view used when recording results.
-- [game_layout struct BagPad](../include/game_layout.md#struct-bagpad): Level pad record view giving its reference and position.
-- [game_layout struct BagData](../include/game_layout.md#struct-bagdata): Data block of a bag prop.
-- [game_layout struct BagProp](../include/game_layout.md#struct-bagprop): Game mode view of a bag pickup prop.
-- [game_layout struct LsData](../include/game_layout.md#struct-lsdata): Character data view holding the Last Stand out of area deadline.
-- [game_layout struct LsProp](../include/game_layout.md#struct-lsprop): Prop view used to test a player against the Last Stand area.
-- [game_layout struct LsPlayer](../include/game_layout.md#struct-lsplayer): Player record view used by Last Stand.
-- [game_layout struct GameTickFront](../include/game_layout.md#struct-gametickfront): Front end state view used to close the menus when a level ends.
-- [game_layout struct BagTagPlayer](../include/game_layout.md#struct-bagtagplayer): Opaque player record used to pass a player to playerMessage.
+- [game_layout struct BagPad](../include/game_layout.md#struct-bagpad): Level pad record giving its reference and position.
+- [game_layout struct LsData](../include/game_layout.md#struct-lsdata): The start of a character record as Last Stand reads it, up to the out of area deadline.
 
 ## include/game_libc.h
 
