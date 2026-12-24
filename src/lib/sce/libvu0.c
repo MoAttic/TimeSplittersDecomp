@@ -1,7 +1,9 @@
 #include "../../../include/libvu0.h"
 #include "../../../include/ps2regs.h"
 /* VU0 macro mode uses the vector registers directly. The compiler supplies
- * the operands and the assembler places the store in the return slot. */
+ * the operands and the assembler places the store in the return slot.
+ * C has no form for the COP2 (v...), qmtc2, cfc2, lqc2, sqc2 and 128-bit
+ * multimedia instructions, so the routines that use them stay in assembly. */
 typedef int IntVector[4];
 typedef Vector Matrix[4];
 
@@ -298,6 +300,8 @@ void sceVu0TransMatrix(Matrix out, Matrix in, const Vector offset)
  * @behavior Copies 16 bytes with a single 128-bit load and store.
  * @param out destination; MUST be 16-byte aligned
  * @param in source; MUST be 16-byte aligned
+ * @note The 128-bit load and store stay in assembly because a C quadword copy uses another register
+ * than the retail code.
  */
 void sceVu0CopyVector(Vector out, const Vector in)
 {
@@ -309,6 +313,8 @@ void sceVu0CopyVector(Vector out, const Vector in)
  * @behavior Loads all 64 bytes before storing, so the buffers MAY overlap.
  * @param out destination; MUST be 16-byte aligned
  * @param in source; MUST be 16-byte aligned
+ * @note The 128-bit loads and stores stay in assembly because a C quadword copy uses other
+ * registers than the retail code.
  */
 void sceVu0CopyMatrix(Matrix out, Matrix in)
 {
@@ -391,6 +397,8 @@ void sceVu0UnitMatrix(Matrix out)
  * is nonzero for a negative angle. On return vf4.x is the sine and vf4.y the cosine of the
  * angle. The cosine is a ninth order series in t weighted by S5432; the sine is sqrt(1 -
  * cos*cos) with the sign applied. Clobbers EE register 8, VU0 vf4 to vf8 and Q.
+ * @note The body stays in assembly: it runs VU0 macro instructions and follows a private register
+ * convention that C cannot declare.
  */
 void _sceVu0ecossin(void)
 {
@@ -664,6 +672,8 @@ __asm__(".macro shadow_neg\n.macro neg.s dst,src\n.purgem neg.s\n"
  * @param ny plane normal Y over plane distance
  * @param c plane normal Z over plane distance
  * @param point nonzero for a point light, 0 for a parallel light
+ * @note The register pins and empty assembly barriers reproduce the retail floating point
+ * allocation and order. They are not hardware requirements.
  */
 void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, float c, int point)
 {

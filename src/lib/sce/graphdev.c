@@ -25,6 +25,8 @@ static char __ps2_libinfo__[16] = "PsIIlibgraph1620";
  * @param mode video standard; the display setup here supports 2 (NTSC) and 3 (PAL)
  * @param frame SHOULD be 0 (field mode) or 1 (frame mode): other even values record 1 but
  * program 0
+ * @note The register pins reproduce the retail build, which keeps a second copy of the CRT
+ * arguments. They are not hardware requirements; no plain C form tried matches.
  */
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 {
@@ -151,6 +153,8 @@ __asm__(".macro sll r3,a3,b3\n.purgem sll\nsll \\r3,\\a3,\\b3\n.macro sll r2,a2,
  * @param arg_test depth test method 1 to 3, or 0 to disable depth writes and always pass
  * @param arg_depth depth buffer storage format
  * @param arg_clear nonzero to append the clear packets
+ * @note The register pins, empty assembly barriers, assembler macros and movn statements reproduce
+ * the retail register allocation and instruction order. They are not hardware requirements.
  */
 void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_height,
 		       int arg_test, int arg_depth, int arg_clear)
@@ -384,6 +388,8 @@ int sceGsSyncV(void)
  * Reads the status of both vector units.
  * @behavior Returns VU0 control register 29 (VPU-STAT) through cfc2. Changes no state.
  * @return the raw VPU-STAT bits; bit 8 (0x100) is set while VU1 runs
+ * @note cfc2 reads a VU0 control register, which C cannot express. The register pin reproduces the
+ * retail allocation.
  */
 static inline unsigned int vuStatus(void)
 {
@@ -399,6 +405,8 @@ static inline unsigned int vuStatus(void)
  * Tests whether a VU1 microprogram is still executing.
  * @behavior Reads VPU-STAT once and keeps only the VU1 busy bit. Changes no state.
  * @return 0x100 while VU1 runs, else 0
+ * @note The register pin and empty assembly statement reproduce the retail register use in
+ * sceGsSyncPath and emit no instruction.
  */
 static inline unsigned int vuRunning(void)
 {
@@ -418,6 +426,8 @@ static inline unsigned int vuRunning(void)
  * @param mode 0 to block, nonzero to poll
  * @return mode 0: 0 when idle, -1 on timeout; otherwise a mask of busy stages: 1 DMA channel
  * 1, 2 DMA channel 2, 4 VIF1, 8 VU1, 16 GIF
+ * @note The message pointer is pinned to register 4, the first argument register, to reproduce the
+ * retail code.
  */
 int sceGsSyncPath(int mode)
 {
@@ -559,6 +569,7 @@ struct load_image {
  * @param width rectangle width in pixels
  * @param height rectangle height in pixels
  * @return 6, the packet length in quadwords, or 0 if the image is too large
+ * @note sync is an EE pipeline barrier that C cannot express.
  */
 int sceGsSetDefLoadImage(gs_word *env, short base, short stride, short format, short x, short y,
 			 short width, short height)
@@ -730,6 +741,9 @@ typedef unsigned long long gs_word;
  * @param height visible height in lines
  * @param arg_dx horizontal shift in frame buffer pixels
  * @param arg_dy vertical shift in display lines
+ * @note The register pins, empty assembly barriers and mult statements reproduce the retail
+ * register allocation and instruction order. A plain C body computes the same values but reuses the
+ * loaded parameters differently.
  */
 void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, short arg_dx, short arg_dy)
 {
@@ -933,6 +947,7 @@ typedef unsigned long long gs_word;
  * @param test depth test method 1 to 3, or 0 to always pass without writing depth
  * @param zformat depth buffer storage format; low 4 bits used
  * @return 8, the number of register writes
+ * @note sync is an EE pipeline barrier that C cannot express.
  */
 int sceGsSetDefDrawEnv(gs_word *env, short format, short width, short height, short test, short zformat)
 {
@@ -987,6 +1002,7 @@ typedef unsigned long long gs_word;
  * @param a alpha
  * @param depth Z value written by the sprite
  * @return 6, the number of register writes
+ * @note sync is an EE pipeline barrier that C cannot express.
  */
 int sceGsSetDefClear(gs_word *env, short test, short x, short y, short w, short h,
 		     unsigned char r, unsigned char g, unsigned char b, unsigned char a, unsigned int depth)
