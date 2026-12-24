@@ -7,65 +7,27 @@ float mvpm[4][2][16] = { { 0 } };
 float imvm[4][2][16] = { { 0 } };
 float flexcam[6] = { 0 };
 
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 0\n"
-#ifndef VERSION_US_2_0
-	"\t.word 0x00000000, 0x3f800000, 0x00000000, 0x00000000\n"
-#endif
-    ".set camUp, . - 16\n"
-    ".popsection\n"
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-	"\t.globl cammode\n"
-	"cammode:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl mnum\n"
-	"mnum:\n"
-	"\t.word 0x00000000\n"
-	"near:\n"
-	"\t.word 0x3e19999a\n"
-	"far:\n"
-	"\t.word 0x447a0000\n"
-	"\t.globl viewprop_mode\n"
-	"viewprop_mode:\n"
 #ifdef VERSION_US_2_0
-	"\t.word 0x00000000, 0xff7fffff, 0x00000000, 0x25207325\n"
-	"\t.word 0x00000073\n"
+/* us-2.0 links the up vector with the constants of propsetup.c, under the name propeditaxis. */
+__asm__(".set camUp, propeditaxis");
 #else
-	"\t.word 0x00000000\n"
+const CamVec camUp __attribute__((section(".rodata"))) = { 0.0f, 1.0f, 0.0f };
 #endif
-	"\t.popsection\n"
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl viewprop_dirx\n"
-	"viewprop_dirx:\n"
-	"\t.space 4\n"
-	"\t.globl viewprop_diry\n"
-	"viewprop_diry:\n"
-	"\t.space 4\n"
-	"\t.globl viewprop_dist\n"
-	"viewprop_dist:\n"
-	"\t.space 4\n"
-	"\t.globl viewprop_side\n"
-	"viewprop_side:\n"
-	"\t.space 4\n"
-	"\t.globl viewprop_height\n"
-	"viewprop_height:\n"
-#ifdef VERSION_US_1_1
-	"\t.space 8\n"
-#else
-	"\t.space 4\n"
-#endif
-	"\t.popsection\n"
-	".pushsection .bss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"lastcampos:\n"
-	"\t.space 16\n"
-	"lastproppos:\n"
-	"\t.space 16\n"
-	"\t.popsection\n"
-);
+
+int cammode __attribute__((section(".sdata"))) = 0;
+int mnum __attribute__((section(".sdata"))) = 0;
+float near __attribute__((section(".sdata"))) = 0.15f;
+float far __attribute__((section(".sdata"))) = 1000.0f;
+int viewprop_mode __attribute__((section(".sdata"))) = 0;
+
+float viewprop_dirx __attribute__((section(".sbss"))) = 0.0f;
+float viewprop_diry __attribute__((section(".sbss"))) = 0.0f;
+float viewprop_dist __attribute__((section(".sbss"))) = 0.0f;
+float viewprop_side __attribute__((section(".sbss"))) = 0.0f;
+float viewprop_height __attribute__((section(".sbss"))) = 0.0f;
+
+CamVec lastcampos __attribute__((section(".bss"), aligned(16))) = { 0.0f, 0.0f, 0.0f };
+CamVec lastproppos __attribute__((section(".bss"), aligned(16))) = { 0.0f, 0.0f, 0.0f };
 
 /**
  * Restarts the camera module.
