@@ -720,7 +720,7 @@ Parameters:
 ### particleExplosionTick
 
 ```c
-void particleExplosionTick(ParticleExp *p);
+void particleExplosionTick(ExplosionGroup *g);
 ```
 
 Applies the blast damage of an explosion for one frame.
@@ -731,7 +731,7 @@ Behavior:
 
 Parameters:
 
-- `p`: Explosion slot.
+- `g`: Explosion group.
 
 ### particleExplosionGfx
 

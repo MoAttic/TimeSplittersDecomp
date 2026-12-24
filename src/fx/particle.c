@@ -66,7 +66,7 @@ void particlePreload(void) {
     }
 }
 
-PRTexName *preloadGetTexName(char *name);
+Preload *preloadGetTexName(char *name);
 void *memset(void *s, int c, unsigned int n);
 /**
  * Frees every slot of the particle pool and looks up the particle textures.
@@ -76,15 +76,15 @@ void *memset(void *s, int c, unsigned int n);
 void particleRestart(void)
 {
     int i, j, k;
-    PRGroup *pg;
-    PRGroup *last;
+    ParticleList *pg;
+    ParticleList *last;
     memset(pgroups, 0, 0x93a80);
     pg = pgroups;
     last = &pg[99];
     for (i = 0; i < 100; i++) {
         pg[i].type = -1;
-        pg[i].unk3c = 0;
-        pg[i].active = 0;
+        pg[i].child = 0;
+        pg[i].busy = 0;
         if (i == 0) {
             pg[0].prev = 0;
         } else {
@@ -102,7 +102,7 @@ void particleRestart(void)
         usedpgroupSizes[j] = 0;
     }
     for (k = 0; k < 11; k++) {
-        prtextures[k].tex = preloadGetTexName(prtextures[k].name)->tex;
+        prtextures[k].tex = preloadGetTexName(prtextures[k].name)->loaded;
     }
     spritesparktexnum = prtextures[2].tex;
     explosiontexnum = prtextures[4].tex;
@@ -161,7 +161,7 @@ void enemyRemoveFromExplosionList(void *p);
  * @param pl Slot to free, or null.
  */
 void particleFree(ParticleList *pl) {
-    PFree *p = (PFree *)pl;
+    ParticleList *p = pl;
     if (p == 0 || p->type == -1) {
         return;
     }
@@ -179,17 +179,17 @@ void particleFree(ParticleList *pl) {
         p->prev->next = p->next;
     }
     if (p->prev == 0) {
-        usedpgroups[p->type] = (ParticleList *)p->next;
+        usedpgroups[p->type] = p->next;
     }
     usedpgroupSizes[p->type]--;
     p->prev = 0;
-    p->next = (PFree *)freepgroups;
+    p->next = freepgroups;
     if (freepgroups) {
-        ((PFree *)freepgroups)->prev = p;
+        freepgroups->prev = p;
     }
-    freepgroups = (ParticleList *)p;
+    freepgroups = p;
     p->type = -1;
-    particleFree((ParticleList *)p->link);
+    particleFree(p->child);
 }
 /**
  * Finds the oldest slot of one pool type.
@@ -231,41 +231,41 @@ void exit(int status);
  * @return The slot; never null.
  */
 void *getgroup(int type) {
-    PGet *p;
+    ParticleList *p;
     int j;
     if (particletypeinfos[type].max != -1 && usedpgroupSizes[type] >= particletypeinfos[type].max) {
         particleFree(getlastinusedlist(type));
     } else {
-        p = (PGet *)freepgroups;
+        p = freepgroups;
         if (!p) {
             j = 0;
             do {
 #ifdef VERSION_US_1_1
                 if (j >= 16) exit(0);
 #endif
-                p = (PGet *)getlastinusedlist(j);
+                p = getlastinusedlist(j);
                 while (p && p->busy) {
                     p = p->prev;
                 }
                 j++;
             } while (!p);
-            particleFree((ParticleList *)p);
+            particleFree(p);
         }
     }
-    p = (PGet *)freepgroups;
-    freepgroups = (ParticleList *)p->next;
+    p = freepgroups;
+    freepgroups = p->next;
     if (freepgroups) {
-        ((PGet *)freepgroups)->prev = 0;
+        freepgroups->prev = 0;
     }
-    p->next = (PGet *)usedpgroups[type];
+    p->next = usedpgroups[type];
     if (usedpgroups[type]) {
-        ((PGet *)usedpgroups[type])->prev = p;
+        usedpgroups[type]->prev = p;
     }
-    usedpgroups[type] = (ParticleList *)p;
+    usedpgroups[type] = p;
     usedpgroupSizes[type]++;
     p->type = type;
     p->busy = 1;
-    p->mask = 0;
+    p->viewmask = 0;
     p->prev = 0;
     {
         int c = particletypeinfos[type].child;
@@ -311,9 +311,9 @@ void particleUpdateRate(ParticleList *p, float rate) {
  */
 void particleUpdatePos(ParticleList *p, float *pos) {
     if (p != 0) {
-        p->x = pos[0];
-        p->y = pos[1];
-        p->z = pos[2];
+        p->origin[0] = pos[0];
+        p->origin[1] = pos[1];
+        p->origin[2] = pos[2];
     }
 }
 /**
@@ -972,13 +972,13 @@ GlassGroup *particleNewGlass(int owner, int flags, int texture, int mode,
     float length;
 
     g->flags = 4;
-    g1 = g->next;
+    g1 = g->child;
     xyz = (GlassQuads *)g1->matrix;
     g1->flags = GLASS_FLAGS;
-    g2 = g1->next;
+    g2 = g1->child;
     st = (GlassQuads *)g2->matrix;
     g2->flags = GLASS_FLAGS;
-    g3 = g2->next;
+    g3 = g2->child;
     data = (GlassData *)g3->matrix;
     g3->flags = GLASS_FLAGS;
     g->age = 0;
@@ -1218,18 +1218,18 @@ void particleBurstTick(BurstGroup *g) {
     int i;
     if (g->flags & 1) {
         for (i = 0; i < g->count; i++) {
-            BurstInfo *info;
+            ParticleInfo *info;
             ((ParticleArrays *)g->pos)->pos[i][0] += BURST_STEP(g->velocity[i][0]);
             ((ParticleArrays *)g->pos)->pos[i][1] += BURST_STEP(g->velocity[i][1]);
             ((ParticleArrays *)g->pos)->pos[i][2] += BURST_STEP(g->velocity[i][2]);
-            info = (BurstInfo *)particleinfos;
+            info = particleinfos;
             ((ParticleArrays *)g->velocity)->velocity[i][1] += BURST_STEP(particleinfos[g->type].gravity);
             if (g->pos[i][1] < g->floor && updateframesi > 0) {
                 float *drag = &info->friction;
                 ((ParticleArrays *)g->pos)->pos[i][1] = g->floor;
                 ((ParticleArrays *)g->velocity)->velocity[i][1] = -g->velocity[i][1] * info[g->type].bounce;
-                ((ParticleArrays *)g->velocity)->velocity[i][0] *= drag[g->type * (int)(sizeof(BurstInfo) / sizeof(float))];
-                ((ParticleArrays *)g->velocity)->velocity[i][2] *= drag[g->type * (int)(sizeof(BurstInfo) / sizeof(float))];
+                ((ParticleArrays *)g->velocity)->velocity[i][0] *= drag[g->type * (int)(sizeof(ParticleInfo) / sizeof(float))];
+                ((ParticleArrays *)g->velocity)->velocity[i][2] *= drag[g->type * (int)(sizeof(ParticleInfo) / sizeof(float))];
             }
         }
     }
@@ -1310,11 +1310,11 @@ void particleGlassTick(GlassGroup *g)
 {
     float dt = updateframesf / PARTICLE_FPS;
     float (*matrices)[16] = g->matrix;
-    register GlassGroup *next __asm__("$3") = g->next;
+    register GlassGroup *next __asm__("$3") = g->child;
     GlassData *d;
     int i, j;
     __asm__("" : "+r"(next) : "f"(dt) : "$17");
-    d = (GlassData *)next->next->next->matrix;
+    d = (GlassData *)next->child->child->matrix;
     __asm__("" : : : "$17");
     for (i = 0; i < d->count; i++) {
         float x = g->matrix[i][12] + d->velocity[i][0] * dt;
@@ -1366,7 +1366,7 @@ END_PARTICLE_SLOTS;
 #endif
 #undef GLASS_DRAG
 
-void particleExplosionTick(ParticleExp *p);
+void particleExplosionTick(ExplosionGroup *g);
 int bgIsAnyRoomsVisibleByPlayer(int *rooms, int player);
 #ifdef VERSION_EU
 #define MOVE_PARTICLE(v) ((v) * updateframesf * 1.2f)
@@ -1408,7 +1408,7 @@ void particleTick(void)
             continue;
         switch (g->type) {
         case 12:
-            particleExplosionTick((ParticleExp *)g);
+            particleExplosionTick((ExplosionGroup *)g);
             break;
         case 14:
             if (g->age > updateframesf / PARTICLE_FPS || !(g->viewmask & (g->viewmask - 1))) {
@@ -2071,10 +2071,10 @@ __asm__(".purgem spriteBase");
 /**
  * Applies the blast damage of an explosion for one frame.
  * @behavior Passes the stored blast data and the explosion age to explosionDamage.
- * @param p Explosion slot.
+ * @param g Explosion group.
  */
-void particleExplosionTick(ParticleExp *p) {
-    explosionDamage(p->param4, p->pos, p->param6, p->vec936, p->vec948, p->param9, p->radius);
+void particleExplosionTick(ExplosionGroup *g) {
+    explosionDamage((int)g->target, g->origin, g->source, g->a, g->b, g->arg, g->time);
 }
 
 /* Schedule the loop initialization after the field of view division. */
@@ -3562,16 +3562,6 @@ void particleRender(int w, int h, unsigned int colour, float *a, float *b, float
     *p++ = 0;
 }
 
-/**
- * Texture buffer of the current level, as the glass renderer reads it.
- * @behavior particleGlassGfx takes the upload block of the pane texture from it.
- */
-extern struct {
-    /** First word of the buffer; not read here. */
-    int pad;
-    /** One slot per level texture. */
-    GlassTexSlot *tex;
-} *thistexbuf;
 void sceVu0MulMatrix(float *, float *, float *);
 
 /**
@@ -3610,9 +3600,9 @@ void particleGlassGfx(void *group, float *m)
 {
     GlassGroup *g = group;
     float (*matrices)[16] = g->matrix;
-    register GlassGroup *xyz __asm__("$16") = g->next;
-    GlassGroup *st = xyz->next;
-    register GlassGroup *meta __asm__("$12") = st->next;
+    register GlassGroup *xyz __asm__("$16") = g->child;
+    GlassGroup *st = xyz->child;
+    register GlassGroup *meta __asm__("$12") = st->child;
     GlassQuads *points = (void *)xyz->matrix;
     GlassQuads *textures = (void *)st->matrix;
     register GlassData *data __asm__("$23") = (GlassData *)meta->matrix;
@@ -3628,7 +3618,7 @@ void particleGlassGfx(void *group, float *m)
         if (i < 2) {
             int tex = data->texture;
             if (tex < 0) tex = 0;
-            glassRef(thistexbuf->tex[tex].kick, 8);
+            glassRef(thistexbuf->entries[tex].kick, 8);
         }
         gfxtag->id = 48;
         gfxtag->next = p;
@@ -3672,7 +3662,7 @@ END_PARTICLE_SLOTS;
  * @return Non-zero when visible.
  */
 int particleGroupIsVisible(ParticleList *g, int viewmask) {
-    if (g->fade == 0.0f) {
+    if (g->delay == 0.0f) {
         if (g->viewmask == 0 || ((g->viewmask >> currentplayer->index) & 1)) {
             if (!(g->flags & 4) || (g->flags & viewmask) || !(g->flags & 0x80)) {
                 return 1;
@@ -3870,15 +3860,15 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
         if (group->type != 12)
             continue;
         p = (ParticleList *)group;
-        x = point[0] - p->x;
-        y = point[1] - p->y;
-        z = point[2] - p->z;
+        x = point[0] - p->origin[0];
+        y = point[1] - p->origin[1];
+        z = point[2] - p->origin[2];
         d = x * x + y * y + z * z;
 #else
     for (p = usedpgroups[12]; p; p = p->next) {
-        float x = point[0] - p->x;
-        float y = point[1] - p->y;
-        float z = point[2] - p->z;
+        float x = point[0] - p->origin[0];
+        float y = point[1] - p->origin[1];
+        float z = point[2] - p->origin[2];
         float d = x * x + y * y + z * z;
 #endif
         if (d < d1) {

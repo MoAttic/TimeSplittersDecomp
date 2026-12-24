@@ -2,191 +2,102 @@
 #define PARTICLE_LAYOUT_H
 
 #include "dmatag.h"
+#include "preload_layout.h"
+#include "texbuf.h"
 
 /**
- * List-and-control view of a particle pool slot, giving the flags, spawn origin, emit rate, view mask, start delay and
- * next link that the handle functions and list walkers use.
- * @behavior Overlays the 6048-byte slots allocated by particleReset. It heads freepgroups and the 16 per-type
- * usedpgroups lists. particleUpdateRate and particleUpdatePos write through it on handles held by other systems;
- * particleGroupIsVisible (versions other than US 1.1) and particleGetClosestExplosion read through it. The pool owns
- * the storage, not the holder of a pointer.
+ * One 6048-byte slot of the particle pool: the header every group type shares, its room list and the type payload.
+ * @behavior particleReset allocates 100 slots. The free list and the 16 per-type used lists link them; getgroup takes
+ * one, particleFree returns it, particleTick and particleGfx walk the pool as an array, and systems that hold a group
+ * handle move it or change its rate through this type.
+ * @invariant sizeof MUST stay 6048 bytes, the pool stride, and a free slot has type -1.
  * @hazard A pointer stays meaningful only until the slot is freed; the slot is then reused for any group type.
  * particleFree clears the registered owner handle, so holders without one MUST drop their pointer themselves.
  */
 typedef struct ParticleList {
-    /** Pool type and group type words; see PGroup. Not accessed through this type. */
-    unsigned char pad0[8];
     /**
-     * Group flag bits. 0x4 enables room-based view culling, 0x8 to 0x40 mark visibility to players 0 to 3, 0x80 marks
-     * that particleTick has processed the group.
+     * type is the pool type (-1 when free) and selects the handler; index is the particleinfos index for trail, burst,
+     * manual and stream groups.
      */
-    unsigned int flags;
-    /** Age, lifetime, owner and count words. Not accessed through this type. */
-    unsigned char padc[16];
+    int type, index;
     /**
-     * Group origin (x, y, z) in world units, at the same place as PGroup origin. Written by particleUpdatePos and read
-     * as the explosion centre.
+     * 0x1 burst physics or stream flag, 0x2 and 0x4 enable room visibility tests, 0x8 to 0x40 visible to players 0 to
+     * 3, 0x80 processed, 0x100 glass variant. A group with only 0x2 and no visible bit is not updated.
      */
-    float x, y, z;
-    /** Ground height or floor word. Not accessed through this type. */
-    unsigned char pad28[4];
-    /**
-     * Particles emitted per second by stream and trail groups. particleUpdateRate stores it scaled for the number of
-     * local players.
-     */
+    int flags;
+    /** age in seconds and life, the age at which expiring types are freed. */
+    float age, life;
+    /** Address of the handle that points at this group, or null. particleFree stores 0 through it and clears it. */
+    struct ParticleList **owner;
+    /** Number of live particles. */
+    int count;
+    /** Group origin in world units; particleUpdatePos writes it and it is read as the explosion centre. */
+    float origin[3];
+    /** Floor or ground height for the types that have one. */
+    float floor;
+    /** Particles emitted per second by stream and trail groups. */
     int rate;
     /** Bit mask of local player indices that may draw the group; 0 means all. */
     int viewmask;
-    /**
-     * Start delay in seconds despite the name. particleTick zeroes it once the age reaches it; a group with a non-zero
-     * value is not drawn.
-     */
-    float fade;
-    /** Busy flag, child link and previous link of the pool slot; see PGet. */
-    unsigned char pad38[12];
-    /** Next slot in the free list or in the per-type used list; null at the end. */
+    /** Seconds before the group starts; zeroed when reached. Update and draw are skipped until then. */
+    float delay;
+    /** 1 while getgroup is filling the slot and allocating its child, so recycling skips it; 0 afterwards. */
+    int busy;
+    /** Head of the child slot chain for multi-slot types such as glass, or null. Freed with this slot. */
+    struct ParticleList *child;
+    /** Previous slot in the used or free list; null at the head. */
+    struct ParticleList *prev;
+    /** Next slot in the used or free list; null at the tail. */
     struct ParticleList *next;
+    /** Room list passed to bgIsAnyRoomsVisibleByPlayer for culled groups. */
+    int rooms[(928 - 72) / 4];
+    /**
+     * The type-specific tail of a particle slot from byte 928, read according to the pool type.
+     * @behavior Shares the pool slot's lifetime. The pulse (also for sprite sparks), explosion and tracer members are
+     * read through it; other types are reached by casting the whole slot.
+     */
+    union {
+        /**
+         * Pulse payload updated by particleTick: colour type, position, velocity and sprite angles. The type word is
+         * also read for sprite spark groups (type 1).
+         * @behavior Same bytes as Pulse type, pos, dir and angle, written by particleNewPulse.
+         */
+        struct {
+            /** Index into pulsedefs for colour and texture. */
+            int type;
+            /** pos advances by vel each frame; the 20 angle entries are re-randomised in degrees when time passes. */
+            float pos[3], vel[3], angle[20];
+        } pulse;
+        /**
+         * Explosion payload read when drawing and lighting: the explosion kind (type 12).
+         * @behavior Same word as ExplosionGroup kind.
+         */
+        struct {
+            /** Index into explosiondefs for colour and size. */
+            int kind;
+        } explosion;
+        /**
+         * Tracer payload moved by particleTick each frame (type 3).
+         * @behavior Same bytes as PGroup pos and vec, written by particleNewTracer.
+         */
+        struct {
+            /**
+             * pos is the streak start and vel the per-frame movement, also giving the streak direction; vel is scaled
+             * by 1.2 in the EU version.
+             */
+            float pos[3], vel[3];
+        } tracer;
+        /** Glass payload, the largest one: see GlassGroup matrix. It gives the union the rest of the slot. */
+        float matrix[80][16];
+    } data;
 } ParticleList;
 
 /**
- * Damage-tick view of an explosion group, naming the words that particleExplosionTick forwards to explosionDamage.
- * @behavior Overlays the same pool slot as ExplosionGroup; particleTick casts type 12 slots to it each frame after
- * their start delay. It owns nothing and only reads values that particleNewExplosion stored.
- * @hazard The names do not describe the contents. In particular the field called radius is the group age.
+ * The pool slot as the per-frame update and draw loops name it.
+ * @behavior particleTick and particleGfx index the pool as an array of this type.
  */
-typedef struct {
-    /** Pool type, group type and flag words. Not accessed through this type. */
-    unsigned char pad0[12];
-    /** Age of the explosion in seconds (ExplosionGroup time), passed as the time argument of explosionDamage. */
-    float radius;
-    /** Lifetime, owner and count words. Not accessed through this type. */
-    unsigned char pad10[12];
-    /** Blast centre in world units (ExplosionGroup origin). */
-    float pos[3];
-    /** Floor, rate, view mask, delay, links, rooms and kind. Not accessed through this type. */
-    unsigned char pad28[932 - 40];
-    /** ExplosionGroup source (the bullet type at the callers in bullet.c), which selects the damage radius. */
-    int param6;
-    /** ExplosionGroup vector a; its address is passed as the int hitType argument of explosionDamage. */
-    float vec936[3];
-    /** ExplosionGroup vector b; its address is passed as an argument explosionDamage does not use. */
-    float vec948[3];
-    /** ExplosionGroup arg, passed on as the source prop of the damage. */
-    int param9;
-    /** ExplosionGroup target pointer, passed as the first argument of explosionDamage, which ignores it. */
-    int param4;
-} ParticleExp;
+typedef ParticleList TickGroup;
 
-/**
- * Initialisation view of one 6048-byte particle pool slot, used to build the free list when the particle system
- * restarts.
- * @behavior particleReset allocates 100 slots (0x93a80 bytes) with memAlloc; particleRestart zeroes them, marks each
- * free and links them into one doubly linked list that becomes freepgroups. particleEnd only drops the pool pointer,
- * and not during a restart.
- * @invariant The pool holds exactly 100 slots, and a free slot has type -1.
- */
-typedef struct PRGroup {
-    /** Pool type: index into particletypeinfos and usedpgroups, or -1 while the slot is free. */
-    int type;
-    /** Owner handle and per-group header words. Only zeroed by the memset in particleRestart. */
-    unsigned char pad4[52];
-    /** Busy flag that stops getgroup recycling a slot while it is being set up (PGet busy). Set to 0 here. */
-    int active;
-    /** Link to the child slot (PGet child, PFree link). Set to null here. */
-    int unk3c;
-    /** Previous slot in the list; null at the head. */
-    struct PRGroup *prev;
-    /** Next slot in the list; null at the tail. */
-    struct PRGroup *next;
-    /** Type-specific payload: room list and particle arrays. */
-    unsigned char pad48[6048 - 72];
-} PRGroup;
-
-/**
- * Entry of the particletextures table seen as a name and a texture number, for resolving the textures at restart.
- * @behavior The prtextures symbol aliases particletextures (see ParticleTex). particleRestart looks up each of the 11
- * names with preloadGetTexName and stores the resulting texture number, then copies some into the smoke, spark,
- * explosion, ray and tracer globals.
- */
-typedef struct {
-    /** Texture name string from the static table. */
-    char *name;
-    /** Texture width and height (ParticleTex w and h); not accessed through this type. */
-    int pad4[2];
-    /** Texture number for dlSelectTextureKick. Holds -1 in the initial data until particleRestart fills it. */
-    int tex;
-} PRTex;
-
-/**
- * View of the record returned by preloadGetTexName, exposing only the word holding the loaded texture number.
- * @behavior particleRestart reads it at once to fill particletextures and keeps no pointer to it. The preload system
- * owns the record.
- * @hazard particleRestart does not check the returned pointer for null.
- */
-typedef struct {
-    /** The first 20 bytes of the preload record; not read here. */
-    int pad0[5];
-    /** Texture number copied into the particle texture table. */
-    int tex;
-} PRTexName;
-
-/**
- * View of a pool slot used to release it: the type, owner handle address, child link and list links.
- * @behavior particleFree unlinks the slot from its usedpgroups list, clears the caller's handle through owner, pushes
- * the slot on the free list, sets type to -1 and then frees the child chain. A null or already free slot is ignored.
- * @hazard owner is the address of a handle variable held by another system. That variable MUST stay valid while the
- * group lives, or the holder MUST clear owner (slot word 5, as bullet.c does) first.
- */
-typedef struct PFree {
-    /** Pool type, or -1 when free. Type 12 (explosion) also calls enemyRemoveFromExplosionList, which is empty. */
-    int type;
-    /** Group header words that freeing does not touch. */
-    unsigned char pad4[16];
-    /**
-     * Address of the handle that points at this group, or null. particleFree stores 0 through it and clears the field.
-     */
-    struct PFree **owner;
-    /** Remaining header words and busy flag; not accessed here. */
-    unsigned char pad18[36];
-    /** Child slot freed recursively with this one, or null. */
-    struct PFree *link;
-    /** Previous slot in the current list; null at the head. */
-    struct PFree *prev;
-    /** Next slot in the current list; null at the tail. */
-    struct PFree *next;
-} PFree;
-
-/**
- * View of a pool slot used by getgroup to take it off the free list, chain it on a per-type used list and attach its
- * child slots.
- * @behavior getgroup returns a slot with type set, view mask, owner and child cleared, and child slots allocated
- * recursively as particletypeinfos directs. When the type is at its limit the last slot of that type is freed first;
- * when the free list is empty the last non-busy slot of the lowest-numbered type with one is recycled. New slots go at
- * the head of the used list, so the tail is the oldest.
- * @note In US 1.1 the recycle search calls exit(0) after trying all 16 types; other versions have no bound.
- */
-typedef struct PGet {
-    /** Pool type, set to the value passed to getgroup. */
-    int type;
-    /** Group header words that allocation does not touch. */
-    unsigned char pad4[16];
-    /** Owner handle address (PFree owner), cleared here; the group constructor may set it afterwards. */
-    int owner;
-    /** Origin, height and rate words left for the constructor. */
-    unsigned char pad18[24];
-    /** View mask (ParticleList viewmask), reset to 0 so all players see the group. */
-    int mask;
-    /** Start delay word; left as the previous user of the slot had it until a constructor writes it. */
-    unsigned char pad34[4];
-    /** 1 while getgroup is filling the slot and allocating its child, so recycling skips it; 0 afterwards. */
-    int busy;
-    /** Head of the child slot chain for multi-slot types such as glass, or null. */
-    struct PGet *child;
-    /** Previous slot in the used or free list. */
-    struct PGet *prev;
-    /** Next slot in the used or free list. */
-    struct PGet *next;
-} PGet;
 
 /**
  * Common header of a particle group followed by a position and a direction, as used by the ray and tracer groups.
@@ -197,8 +108,8 @@ typedef struct PGet {
  * origin is set by trail, manual and stream groups only, among those built through this type.
  */
 typedef struct {
-    /** Pool type index (PGet type). */
-    int pad0;
+    /** Pool type index (ParticleList type). */
+    int poolType;
     /** Index into particleinfos for trail, manual and stream groups; -1 for ray and tracer groups. */
     int groupType;
     /**
@@ -227,8 +138,14 @@ typedef struct {
     int mask;
     /** Start delay in seconds, copied from ParticleInfo fade for trail, manual and stream groups. */
     float fade;
-    /** Pool links (bytes 56 to 71) and room list (from byte 72). */
-    unsigned char pad38[928 - 0x38];
+    /** Pool busy word, child link and used or free list links; see ParticleList. */
+    int busy;
+    /** Child slot, or null. */
+    ParticleList *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list from byte 72, filled for the room culled types. */
+    int rooms[(928 - 72) / 4];
     /** Start point of a ray or tracer. particleTick moves a tracer by vec each frame. */
     float pos[3];
     /** Direction and length of a ray or tracer, in world units. */
@@ -243,8 +160,8 @@ typedef struct {
  * @invariant count never exceeds 50.
  */
 typedef struct {
-    /** pad0 is the pool type, groupType is -1 and flags is 4 (room culled). */
-    int pad0, groupType, flags;
+    /** poolType is the pool type, groupType is -1 and flags is 4 (room culled). */
+    int poolType, groupType, flags;
     /** time is the age in seconds; lifetime is the duration in seconds. */
     float time, lifetime;
     /**
@@ -258,11 +175,14 @@ typedef struct {
     int rate, mask;
     /** Start delay word. Sparks constructor zeroes it; particleNewGunSparks does not write it. */
     float fade;
-    /**
-     * pad38 is the pool links; rooms is the room list built by bgCalcRoomArray from the streak bounds and used for
-     * culling.
-     */
-    unsigned char pad38[16], rooms[928 - 72];
+    /** Pool busy word, child link and used or free list links; see ParticleList. */
+    int busy;
+    /** Child slot, or null. */
+    ParticleList *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list built by bgCalcRoomArray from the streak bounds and used for culling. */
+    int rooms[(928 - 72) / 4];
     /**
      * pos is the spawn point in world units; velocity holds the start velocity of each spark in world units per second.
      */
@@ -276,8 +196,8 @@ typedef struct {
  * @invariant count never exceeds 30.
  */
 typedef struct {
-    /** pad0 is the pool type, groupType is -1 and flags is 4 (room culled). */
-    int pad0, groupType, flags;
+    /** poolType is the pool type, groupType is -1 and flags is 4 (room culled). */
+    int poolType, groupType, flags;
     /** Age and lifetime in seconds. */
     float time, lifetime;
     /** Handle address to clear on free, and the number of sparks after split-screen scaling. */
@@ -288,8 +208,14 @@ typedef struct {
     int rate, mask;
     /** Start delay, set to 0. */
     float fade;
-    /** Pool links and the room list used for culling. */
-    unsigned char pad38[16], rooms[928 - 72];
+    /** Pool busy word, child link and used or free list links; see ParticleList. */
+    int busy;
+    /** Child slot, or null. */
+    ParticleList *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list used for culling. */
+    int rooms[(928 - 72) / 4];
     /** Index into pulsedefs that picks the sprite colour. */
     int type;
     /** pos is the spawn point in world units; velocity holds each spark's start velocity in units per second. */
@@ -306,7 +232,7 @@ typedef struct {
  * An explosion: a cluster of expanding sprites with staggered start times, plus the data needed to apply blast damage
  * and light.
  * @behavior particleNewExplosion fills a type 12 slot (at most 10 alive) with a 2.1 s lifetime. particleTick applies
- * damage through the ParticleExp view, particleExplosionGfx draws it and particleGetClosestExplosion reads it to light
+ * damage with particleExplosionTick, particleExplosionGfx draws it and particleGetClosestExplosion reads it to light
  * objects. The pool frees it on expiry.
  * @bug particleGetClosestExplosion sums all EXPLOSION_PARTICLES entries of scale, but only count of them are
  * initialised. In split screen count is scaled down, so the rest are stale bytes from the slot's earlier use and can
@@ -314,8 +240,8 @@ typedef struct {
  * @hazard target is a raw pointer into the caller's data and is not tracked if that data goes away.
  */
 typedef struct {
-    /** pad is the pool type, type is the group type (-1) and flags is 4 (room culled). */
-    int pad, type, flags;
+    /** poolType is the pool type, type is the group type (-1) and flags is 4 (room culled). */
+    int poolType, type, flags;
     /** time is the age in seconds and lifetime the duration. */
     float time, lifetime;
     /** Handle address to clear on free (callers pass 0) and the number of sprites. */
@@ -326,8 +252,14 @@ typedef struct {
     int rate, mask;
     /** Start delay, set to 0. */
     float fade;
-    /** pad38 is the pool links; rooms is the room list for culling. */
-    int pad38[4], rooms[214];
+    /** Pool busy word, child link and used or free list links; see ParticleList. */
+    int busy;
+    /** Child slot, or null. */
+    ParticleList *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list used for culling. */
+    int rooms[(928 - 72) / 4];
     /**
      * kind indexes explosiondefs for colour and size; source is passed to explosionDamage to choose the blast radius
      * (the bullet type at bullet.c callers).
@@ -357,8 +289,8 @@ typedef struct {
  * @invariant count never exceeds 20, the size of angle.
  */
 typedef struct {
-    /** pad0 is the pool type, groupType is -1 and flags is 4 (room culled). */
-    int pad0, groupType, flags;
+    /** poolType is the pool type, groupType is -1 and flags is 4 (room culled). */
+    int poolType, groupType, flags;
     /** Age and lifetime in seconds. */
     float time, lifetime;
     /** Handle address to clear on free and the number of puffs. */
@@ -369,10 +301,16 @@ typedef struct {
     int rate, mask;
     /** Start delay, set to 0. */
     float fade;
-    /** Pool links and the room list used for culling. */
-    unsigned char pad38[16], rooms[928 - 72];
+    /** Pool busy word, child link and used or free list links; see ParticleList. */
+    int busy;
+    /** Child slot, or null. */
+    ParticleList *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list used for culling. */
+    int rooms[(928 - 72) / 4];
     /**
-     * pos is the puff centre; pad is unused; angle is each puff's random spin rate in degrees per second (-90 to 90),
+     * pos is the puff centre; no code reads or writes the two words of pad; angle is each puff's random spin rate in degrees per second (-90 to 90),
      * whose magnitude also sets how fast it rises.
      */
     float pos[3], pad[2], angle[20];
@@ -385,8 +323,8 @@ typedef struct {
  * is freed.
  */
 typedef struct {
-    /** pad0 is the pool type, groupType is -1 and flags is 0 (never room culled). */
-    int pad0, groupType, flags;
+    /** poolType is the pool type, groupType is -1 and flags is 0 (never room culled). */
+    int poolType, groupType, flags;
     /** Age and lifetime in seconds. */
     float time, lifetime;
     /** Address of the handle to clear on free and the sprite count, fixed at 20. */
@@ -397,8 +335,14 @@ typedef struct {
     int rate, mask;
     /** Start delay, set to 0. */
     float fade;
-    /** Pool links and room list area, unused because the group is not culled. */
-    unsigned char pad[928 - 56];
+    /** Pool busy word, child link and used or free list links; see ParticleList. */
+    int busy;
+    /** Child slot, or null. */
+    ParticleList *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list area of the slot, not filled because pulses are not culled. */
+    int rooms[(928 - 72) / 4];
     /** Index into pulsedefs for colour and texture. */
     int type;
     /**
@@ -411,8 +355,7 @@ typedef struct {
 /**
  * Static parameters of one kind of burst, stream, trail or manual particle effect: texture, blend mode, timing, colour,
  * size and motion.
- * @behavior Entries of the particleinfos table, indexed by the group type of a slot. The data is read-only; BurstInfo
- * is a second view of the same entries.
+ * @behavior Entries of the particleinfos table, indexed by the group type of a slot. The data is read-only.
  */
 typedef struct {
     /**
@@ -427,7 +370,7 @@ typedef struct {
      * emission.
      */
     float lifetime;
-    /** Not read through this type or through BurstInfo. */
+    /** No particle code reads these two words. */
     int pad10[2];
     /**
      * fadeIn is the fade-in time in seconds, also used by trails to stagger drawn particle ages; duration is the
@@ -452,8 +395,11 @@ typedef struct {
     float velocity[3], variation[3];
     /** Per-axis displacement of a trail particle per degree of accumulated spin. */
     float trailOffset[3];
-    /** Read as BurstInfo friction and bounce. */
-    int pad5c[2];
+    /**
+     * friction multiplies the horizontal velocity of a burst particle on each floor hit; bounce multiplies the reversed
+     * vertical velocity.
+     */
+    float friction, bounce;
     /** Start delay in seconds given to new groups of this kind, despite the name. */
     float fade;
 } ParticleInfo;
@@ -466,8 +412,8 @@ typedef struct {
  * @invariant count MUST NOT exceed 100; it comes from the particleinfos entry and is not checked.
  */
 typedef struct {
-    /** pad is the pool type, type indexes particleinfos, flags bit 0 selects floor physics. */
-    int pad, type, flags;
+    /** poolType is the pool type, type indexes particleinfos, flags bit 0 selects floor physics. */
+    int poolType, type, flags;
     /** Age and lifetime in seconds. */
     float time, lifetime;
     /** Handle address to clear on free and the number of particles. */
@@ -478,8 +424,14 @@ typedef struct {
     int rate, mask;
     /** Start delay copied from the ParticleInfo entry. */
     float fade;
-    /** Pool links and room list area, unused because bursts are not room culled. */
-    unsigned char pad38[928 - 56];
+    /** Pool busy word, child link and used or free list links; see ParticleList. */
+    int busy;
+    /** Child slot, or null. */
+    ParticleList *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list area of the slot, not filled because bursts are not culled. */
+    int rooms[(928 - 72) / 4];
     /**
      * Particle positions, 16 bytes apart so a simulated position can be transformed directly; without physics they stay
      * at the spawn point.
@@ -495,7 +447,7 @@ typedef struct {
  * @behavior particleNewGlass takes a type 7 slot, which getgroup chains to three child slots (types 8 to 10). Their
  * matrix areas are reused as GlassQuads, GlassQuads and GlassData. particleGlassTick and particleGlassGfx walk the
  * chain. The head expires after 1.7 s and freeing it frees the children; at most 12 heads exist.
- * @hazard The code follows next three times without a null check, so a head MUST have its full child chain.
+ * @hazard The code follows child three times without a null check, so a head MUST have its full child chain.
  */
 typedef struct GlassGroup {
     /**
@@ -514,11 +466,13 @@ typedef struct GlassGroup {
     /** Start delay, set to 0. */
     float fade;
     /** Busy word of the pool slot; not accessed by the glass code. */
-    int pad38;
+    int busy;
     /** Next slot of the chain (the pool child link). */
-    struct GlassGroup *next;
-    /** pad40 is the pool list links; rooms is the room list, filled for the head and in US 1.1 for the children too. */
-    unsigned char pad40[8], rooms[928 - 72];
+    struct GlassGroup *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list, filled for the head and in US 1.1 for the children too. */
+    int rooms[(928 - 72) / 4];
     /**
      * On the head, the world matrix of each shard, translation in elements 12 to 14. On child slots, raw storage for
      * GlassQuads or GlassData.
@@ -535,8 +489,8 @@ typedef struct GlassGroup {
  * @note The arrays are not reused: once 100 particles exist no more are emitted.
  */
 typedef struct {
-    /** pad is the pool type, type indexes particleinfos, flags is 0. */
-    int pad, type, flags;
+    /** poolType is the pool type, type indexes particleinfos, flags is 0. */
+    int poolType, type, flags;
     /** time is the group age in seconds; lifetime is the particle lifetime plus fade-out time. */
     float time, lifetime;
     /** Address of the handle to clear on free and the number of particles emitted. */
@@ -545,8 +499,18 @@ typedef struct {
     float origin[3], floor;
     /** Particles per second after split-screen scaling; 0 stops emission. */
     int rate;
-    /** View mask, start delay, pool links and unused room area. */
-    unsigned char pad30[928 - 48];
+    /** View mask, one bit per player index; 0 means all. */
+    int mask;
+    /** Start delay in seconds. */
+    float fade;
+    /** Pool busy word, child link and used or free list links; see ParticleList. */
+    int busy;
+    /** Child slot, or null. */
+    ParticleList *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list area of the slot, not filled for this type. */
+    int rooms[(928 - 72) / 4];
     /** Emitter position at the time each particle was emitted. */
     float pos[100][3];
     /** Spin rate of each particle in degrees per second. */
@@ -558,26 +522,6 @@ typedef struct {
 } TrailGroup;
 
 /**
- * Second view of a particleinfos entry naming the words burst physics needs: gravity, floor friction and bounce.
- * @behavior particleBurstTick casts the particleinfos table to it and indexes by group type, so it MUST stay the same
- * size as ParticleInfo (104 bytes).
- */
-typedef struct {
-    /** The first 13 words (ParticleInfo texture to growthY); not read through this type. */
-    int pad[13];
-    /** Added to the vertical velocity each frame step. */
-    float gravity;
-    /** ParticleInfo velocity, variation and trailOffset; not read through this type. */
-    int pad38[9];
-    /**
-     * friction multiplies the horizontal velocity on each floor hit; bounce multiplies the reversed vertical velocity.
-     */
-    float friction, bounce;
-    /** ParticleInfo fade (start delay); not read through this type. */
-    int pad64;
-} BurstInfo;
-
-/**
  * A continuous emitter whose particles occupy a 100-entry ring buffer, such as a fountain or jet.
  * @behavior particleNewStream fills a type 5 slot; particleStreamTick emits from origin at rate and integrates velocity
  * and gravity, particleStreamGfx draws live entries. It frees itself once rate is 0 and either nothing was emitted or
@@ -586,10 +530,10 @@ typedef struct {
  */
 typedef struct {
     /**
-     * pad is the pool type, type indexes particleinfos, flags bit 0 records the constructor flag and is not read by
+     * poolType is the pool type, type indexes particleinfos, flags bit 0 records the constructor flag and is not read by
      * stream code.
      */
-    int pad, type, flags;
+    int poolType, type, flags;
     /** time is the group age; lifetime is the particle lifetime in seconds. */
     float time, lifetime;
     /** Address of the handle to clear on free and the number of ring entries in use. */
@@ -598,8 +542,18 @@ typedef struct {
     float origin[3], floor;
     /** Particles per second; changed with particleUpdateRate. */
     int rate;
-    /** View mask, start delay, pool links and unused room area. */
-    unsigned char pad30[928 - 48];
+    /** View mask, one bit per player index; 0 means all. */
+    int mask;
+    /** Start delay in seconds. */
+    float fade;
+    /** Pool busy word, child link and used or free list links; see ParticleList. */
+    int busy;
+    /** Child slot, or null. */
+    ParticleList *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list area of the slot, not filled for this type. */
+    int rooms[(928 - 72) / 4];
     /** Fractional ring write position, wrapped by subtracting 100. */
     float cursor;
     /** Position and velocity of each particle in world units and units per second. */
@@ -607,86 +561,6 @@ typedef struct {
     /** start is the group age when each particle was emitted; offset is its spin rate in degrees per second. */
     float start[100], offset[100];
 } StreamGroup;
-
-/**
- * Whole-slot view of a particle group used by the per-frame update and draw loops to age, cull and dispatch every type.
- * @behavior particleTick and particleGfx index the 100 pool slots as this type; particleTick also casts each slot to
- * the type-specific view. It skips free slots, counts the start delay, expires types flagged in particletypeinfos and
- * refreshes visibility.
- * @invariant sizeof MUST stay 6048 bytes, the pool stride.
- */
-typedef struct {
-    /**
-     * type is the pool type (-1 when free) and selects the handler; index is the particleinfos index for trail, burst,
-     * manual and stream groups.
-     */
-    int type, index;
-    /**
-     * 0x1 burst physics or stream flag, 0x2 and 0x4 enable room visibility tests, 0x8 to 0x40 visible to players 0 to
-     * 3, 0x80 processed, 0x100 glass variant. A group with only 0x2 and no visible bit is not updated.
-     */
-    int flags;
-    /** age in seconds and life, the age at which expiring types are freed. */
-    float age, life;
-    /** Owner, count, origin, height and rate words; see PGroup. */
-    unsigned char pad14[28];
-    /**
-     * Local players that may draw the group; 0 means all. A single-bit mask lets pulses and tracers be moved and drawn
-     * in their first frame.
-     */
-    unsigned int viewmask;
-    /**
-     * Seconds before the group starts; subtracted from age and zeroed when reached. Update and draw are skipped until
-     * then.
-     */
-    float delay;
-    /** Pool busy flag, child and list links. */
-    unsigned char pad38[16];
-    /** Room list passed to bgIsAnyRoomsVisibleByPlayer for culled groups. */
-    int rooms[(928 - 72) / 4];
-    /** Type-specific payload from byte 928. */
-    /**
-     * The type-specific tail of a particle slot, read according to the pool type.
-     * @behavior Shares the pool slot's lifetime. Only pulse (also for sprite sparks), explosion and tracer members are
-     * used; other types are reached by casting the whole slot.
-     */
-    union {
-        /** Valid for pulse groups (type 14); its type word is also read for sprite spark groups (type 1). */
-        /**
-         * Pulse payload updated by particleTick: colour type, position, velocity and sprite angles.
-         * @behavior Same bytes as Pulse type, pos, dir and angle, written by particleNewPulse.
-         */
-        struct {
-            /** Index into pulsedefs for colour and texture. */
-            int type;
-            /** pos advances by vel each frame; the 20 angle entries are re-randomised in degrees when time passes. */
-            float pos[3], vel[3], angle[20];
-        } pulse;
-        /** Valid for explosion groups (type 12). */
-        /**
-         * Explosion payload read when drawing and lighting: the explosion kind.
-         * @behavior Same word as ExplosionGroup kind.
-         */
-        struct {
-            /** Index into explosiondefs for colour and size. */
-            int kind;
-        } explosion;
-        /** Valid for tracer groups (type 3). */
-        /**
-         * Tracer payload moved by particleTick each frame.
-         * @behavior Same bytes as PGroup pos and vec, written by particleNewTracer.
-         */
-        struct {
-            /**
-             * pos is the streak start and vel the per-frame movement, also giving the streak direction; vel is scaled
-             * by 1.2 in the EU version.
-             */
-            float pos[3], vel[3];
-        } tracer;
-        /** Sizes the union to the rest of the 6048-byte slot; not accessed by name. */
-        unsigned char storage[6048 - 928];
-    } data;
-} TickGroup;
 
 /**
  * Entry of the particletextures table: a particle texture's name, pixel size and loaded texture number.
@@ -702,6 +576,13 @@ typedef struct {
      */
     int w, h, tex;
 } ParticleTex;
+
+/**
+ * Name particle.h gives the particletextures table when particleRestart fills the texture numbers.
+ * @behavior The prtextures symbol aliases particletextures. particleRestart looks up each name and stores tex, then
+ * copies some numbers into the smoke, spark, explosion, ray and tracer globals.
+ */
+typedef ParticleTex PRTex;
 
 /**
  * Allocation and expiry rules for one of the 16 particle pool types.
@@ -778,38 +659,34 @@ typedef struct {
  * draw.
  */
 typedef struct {
-    /** pad is the pool type, type indexes particleinfos, flags is 0. */
-    int pad, type, flags;
+    /** poolType is the pool type, type indexes particleinfos, flags is 0. */
+    int poolType, type, flags;
     /** Age and lifetime in seconds. */
     float age, lifetime;
     /** Address of the owner's handle, cleared on free, and the number of sprites. */
     int owner, count;
-    /**
-     * Origin, height, rate, view mask, start delay and pool links, the constructor writing them through PGroup; the
-     * room area is unused.
-     */
-    unsigned char rest[928 - 28];
+    /** Group origin in world units, set by the constructor through PGroup. */
+    float origin[3];
+    /** Ground height, set to 0 by the constructor. */
+    float groundHeight;
+    /** rate is 0; mask is the view mask. */
+    int rate, mask;
+    /** Start delay in seconds. */
+    float fade;
+    /** Pool busy word, child link and used or free list links; see ParticleList. */
+    int busy;
+    /** Child slot, or null. */
+    ParticleList *child;
+    /** Neighbouring slots in the used or free list. */
+    ParticleList *prev, *next;
+    /** Room list area of the slot, not filled for manual groups. */
+    int rooms[(928 - 72) / 4];
     /**
      * matrix is multiplied into the view-projection matrix for all sprites; pos is each sprite's local position, colour
      * its 0x00BBGGRR value and spin its rotation rate in degrees per second.
      */
     float matrix[16], pos[100][3], colour[100], spin[100];
 } ManualGroup;
-
-/**
- * A 40-byte entry of the current texture buffer, of which the glass renderer uses the DMA packet that selects the
- * texture.
- * @behavior Reached through thistexbuf; the texture system owns the entries and particleGlassGfx only reads them, for
- * the first two shards of a pane.
- */
-typedef struct {
-    /** Not read through this type. */
-    int pad[8];
-    /** Address of an 8-quadword DMA packet that selects the texture. */
-    void *kick;
-    /** Not read through this type. */
-    int end;
-} GlassTexSlot;
 
 /**
  * The particle code's view of the current player record: player index, field of view and camera matrices.
@@ -830,5 +707,8 @@ typedef struct {
      */
     float *view, *projection;
 } ParticlePlayer;
+
+/** The current texture buffer, owned by the texture system; particleGlassGfx only reads its records. */
+extern TexBuf *thistexbuf;
 
 #endif

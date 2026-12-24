@@ -779,13 +779,7 @@ Page: [pad_layout](../include/pad_layout.md)
 
 Page: [particle_layout](../include/particle_layout.md)
 
-- [particle_layout struct ParticleList](../include/particle_layout.md#struct-particlelist): List-and-control view of a particle pool slot, giving the flags, spawn origin, emit rate, view mask, start delay and next link that the handle functions and list walkers use. Hazard: A pointer stays meaningful only until the slot is freed; the slot is then reused for any group type. particleFree clears the registered owner handle, so holders without one MUST drop their pointer themselves.
-- [particle_layout struct ParticleExp](../include/particle_layout.md#struct-particleexp): Damage-tick view of an explosion group, naming the words that particleExplosionTick forwards to explosionDamage. Hazard: The names do not describe the contents. In particular the field called radius is the group age.
-- [particle_layout struct PRGroup](../include/particle_layout.md#struct-prgroup): Initialisation view of one 6048-byte particle pool slot, used to build the free list when the particle system restarts.
-- [particle_layout struct PRTex](../include/particle_layout.md#struct-prtex): Entry of the particletextures table seen as a name and a texture number, for resolving the textures at restart.
-- [particle_layout struct PRTexName](../include/particle_layout.md#struct-prtexname): View of the record returned by preloadGetTexName, exposing only the word holding the loaded texture number. Hazard: particleRestart does not check the returned pointer for null.
-- [particle_layout struct PFree](../include/particle_layout.md#struct-pfree): View of a pool slot used to release it: the type, owner handle address, child link and list links. Hazard: owner is the address of a handle variable held by another system. That variable MUST stay valid while the group lives, or the holder MUST clear owner (slot word 5, as bullet.c does) first.
-- [particle_layout struct PGet](../include/particle_layout.md#struct-pget): View of a pool slot used by getgroup to take it off the free list, chain it on a per-type used list and attach its child slots.
+- [particle_layout struct ParticleList](../include/particle_layout.md#struct-particlelist): One 6048-byte slot of the particle pool: the header every group type shares, its room list and the type payload. Hazard: A pointer stays meaningful only until the slot is freed; the slot is then reused for any group type. particleFree clears the registered owner handle, so holders without one MUST drop their pointer themselves.
 - [particle_layout struct PGroup](../include/particle_layout.md#struct-pgroup): Common header of a particle group followed by a position and a direction, as used by the ray and tracer groups.
 - [particle_layout struct Spark](../include/particle_layout.md#struct-spark): A burst of up to 50 spark streaks flying ballistically from one point, used for both impact sparks and gun sparks.
 - [particle_layout struct SpriteSpark](../include/particle_layout.md#struct-spritespark): A burst of up to 30 sprite sparks flying ballistically from one point, coloured by a pulse type.
@@ -794,18 +788,15 @@ Page: [particle_layout](../include/particle_layout.md)
 - [particle_layout struct Pulse](../include/particle_layout.md#struct-pulse): A moving energy pulse drawn as a line of 20 rotating sprites along its direction of travel.
 - [particle_layout struct ParticleInfo](../include/particle_layout.md#struct-particleinfo): Static parameters of one kind of burst, stream, trail or manual particle effect: texture, blend mode, timing, colour, size and motion.
 - [particle_layout struct BurstGroup](../include/particle_layout.md#struct-burstgroup): Up to 100 particles thrown from one point at once, either following straight paths or falling and bouncing on a floor.
-- [particle_layout struct GlassGroup](../include/particle_layout.md#struct-glassgroup): One pool slot of a shattering pane: the first holds the header and 80 shard matrices, its three child slots hold vertex, texture coordinate and motion data. Hazard: The code follows next three times without a null check, so a head MUST have its full child chain.
+- [particle_layout struct GlassGroup](../include/particle_layout.md#struct-glassgroup): One pool slot of a shattering pane: the first holds the header and 80 shard matrices, its three child slots hold vertex, texture coordinate and motion data. Hazard: The code follows child three times without a null check, so a head MUST have its full child chain.
 - [particle_layout struct TrailGroup](../include/particle_layout.md#struct-trailgroup): A moving emitter that leaves up to 100 particles along its path, such as a smoke or debris trail.
-- [particle_layout struct BurstInfo](../include/particle_layout.md#struct-burstinfo): Second view of a particleinfos entry naming the words burst physics needs: gravity, floor friction and bounce.
 - [particle_layout struct StreamGroup](../include/particle_layout.md#struct-streamgroup): A continuous emitter whose particles occupy a 100-entry ring buffer, such as a fountain or jet.
-- [particle_layout struct TickGroup](../include/particle_layout.md#struct-tickgroup): Whole-slot view of a particle group used by the per-frame update and draw loops to age, cull and dispatch every type.
 - [particle_layout struct ParticleTex](../include/particle_layout.md#struct-particletex): Entry of the particletextures table: a particle texture's name, pixel size and loaded texture number.
 - [particle_layout struct PTypeInfo](../include/particle_layout.md#struct-ptypeinfo): Allocation and expiry rules for one of the 16 particle pool types.
 - [particle_layout struct ExplosionDef](../include/particle_layout.md#struct-explosiondef): Colour and size of one kind of explosion.
 - [particle_layout struct GlassData](../include/particle_layout.md#struct-glassdata): Per-shard colour and motion state of a shattering pane, stored in the third child slot of the glass group.
 - [particle_layout struct GlassQuads](../include/particle_layout.md#struct-glassquads): Four 4-float vertices for each of 80 glass shards.
 - [particle_layout struct ManualGroup](../include/particle_layout.md#struct-manualgroup): A group of up to 100 sprites whose positions, colours, spins and transform are set by the owning effect rather than simulated.
-- [particle_layout struct GlassTexSlot](../include/particle_layout.md#struct-glasstexslot): A 40-byte entry of the current texture buffer, of which the glass renderer uses the DMA packet that selects the texture.
 - [particle_layout struct ParticlePlayer](../include/particle_layout.md#struct-particleplayer): The particle code's view of the current player record: player index, field of view and camera matrices.
 
 ## include/player_layout.h

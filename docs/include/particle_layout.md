@@ -16,95 +16,15 @@ struct ParticleList
 
 Pointer hazard: A pointer stays meaningful only until the slot is freed; the slot is then reused for any group type. particleFree clears the registered owner handle, so holders without one MUST drop their pointer themselves.
 
-List-and-control view of a particle pool slot, giving the flags, spawn origin, emit rate, view mask, start delay and next link that the handle functions and list walkers use.
+One 6048-byte slot of the particle pool: the header every group type shares, its room list and the type payload.
 
 Behavior:
 
-- Overlays the 6048-byte slots allocated by particleReset. It heads freepgroups and the 16 per-type usedpgroups lists. particleUpdateRate and particleUpdatePos write through it on handles held by other systems; particleGroupIsVisible (versions other than US 1.1) and particleGetClosestExplosion read through it. The pool owns the storage, not the holder of a pointer.
-
-### struct ParticleExp
-
-```c
-struct ParticleExp
-```
-
-Pointer hazard: The names do not describe the contents. In particular the field called radius is the group age.
-
-Damage-tick view of an explosion group, naming the words that particleExplosionTick forwards to explosionDamage.
-
-Behavior:
-
-- Overlays the same pool slot as ExplosionGroup; particleTick casts type 12 slots to it each frame after their start delay. It owns nothing and only reads values that particleNewExplosion stored.
-
-### struct PRGroup
-
-```c
-struct PRGroup
-```
-
-Initialisation view of one 6048-byte particle pool slot, used to build the free list when the particle system restarts.
-
-Behavior:
-
-- particleReset allocates 100 slots (0x93a80 bytes) with memAlloc; particleRestart zeroes them, marks each free and links them into one doubly linked list that becomes freepgroups. particleEnd only drops the pool pointer, and not during a restart.
+- particleReset allocates 100 slots. The free list and the 16 per-type used lists link them; getgroup takes one, particleFree returns it, particleTick and particleGfx walk the pool as an array, and systems that hold a group handle move it or change its rate through this type.
 
 Invariants:
 
-- The pool holds exactly 100 slots, and a free slot has type -1.
-
-### struct PRTex
-
-```c
-struct PRTex
-```
-
-Entry of the particletextures table seen as a name and a texture number, for resolving the textures at restart.
-
-Behavior:
-
-- The prtextures symbol aliases particletextures (see ParticleTex). particleRestart looks up each of the 11 names with preloadGetTexName and stores the resulting texture number, then copies some into the smoke, spark, explosion, ray and tracer globals.
-
-### struct PRTexName
-
-```c
-struct PRTexName
-```
-
-Pointer hazard: particleRestart does not check the returned pointer for null.
-
-View of the record returned by preloadGetTexName, exposing only the word holding the loaded texture number.
-
-Behavior:
-
-- particleRestart reads it at once to fill particletextures and keeps no pointer to it. The preload system owns the record.
-
-### struct PFree
-
-```c
-struct PFree
-```
-
-Pointer hazard: owner is the address of a handle variable held by another system. That variable MUST stay valid while the group lives, or the holder MUST clear owner (slot word 5, as bullet.c does) first.
-
-View of a pool slot used to release it: the type, owner handle address, child link and list links.
-
-Behavior:
-
-- particleFree unlinks the slot from its usedpgroups list, clears the caller's handle through owner, pushes the slot on the free list, sets type to -1 and then frees the child chain. A null or already free slot is ignored.
-
-### struct PGet
-
-```c
-struct PGet
-```
-
-View of a pool slot used by getgroup to take it off the free list, chain it on a per-type used list and attach its child slots.
-
-Behavior:
-
-- getgroup returns a slot with type set, view mask, owner and child cleared, and child slots allocated recursively as particletypeinfos directs. When the type is at its limit the last slot of that type is freed first; when the free list is empty the last non-busy slot of the lowest-numbered type with one is recycled. New slots go at the head of the used list, so the tail is the oldest.
-
-Note: In US 1.1 the recycle search calls exit(0) after trying all 16 types; other versions have no bound.
+- sizeof MUST stay 6048 bytes, the pool stride, and a free slot has type -1.
 
 ### struct PGroup
 
@@ -166,7 +86,7 @@ An explosion: a cluster of expanding sprites with staggered start times, plus th
 
 Behavior:
 
-- particleNewExplosion fills a type 12 slot (at most 10 alive) with a 2.1 s lifetime. particleTick applies damage through the ParticleExp view, particleExplosionGfx draws it and particleGetClosestExplosion reads it to light objects. The pool frees it on expiry.
+- particleNewExplosion fills a type 12 slot (at most 10 alive) with a 2.1 s lifetime. particleTick applies damage with particleExplosionTick, particleExplosionGfx draws it and particleGetClosestExplosion reads it to light objects. The pool frees it on expiry.
 
 ### struct Smoke
 
@@ -206,7 +126,7 @@ Static parameters of one kind of burst, stream, trail or manual particle effect:
 
 Behavior:
 
-- Entries of the particleinfos table, indexed by the group type of a slot. The data is read-only; BurstInfo is a second view of the same entries.
+- Entries of the particleinfos table, indexed by the group type of a slot. The data is read-only.
 
 ### struct BurstGroup
 
@@ -230,7 +150,7 @@ Invariants:
 struct GlassGroup
 ```
 
-Pointer hazard: The code follows next three times without a null check, so a head MUST have its full child chain.
+Pointer hazard: The code follows child three times without a null check, so a head MUST have its full child chain.
 
 One pool slot of a shattering pane: the first holds the header and 80 shard matrices, its three child slots hold vertex, texture coordinate and motion data.
 
@@ -256,18 +176,6 @@ Invariants:
 
 Note: The arrays are not reused: once 100 particles exist no more are emitted.
 
-### struct BurstInfo
-
-```c
-struct BurstInfo
-```
-
-Second view of a particleinfos entry naming the words burst physics needs: gravity, floor friction and bounce.
-
-Behavior:
-
-- particleBurstTick casts the particleinfos table to it and indexes by group type, so it MUST stay the same size as ParticleInfo (104 bytes).
-
 ### struct StreamGroup
 
 ```c
@@ -283,22 +191,6 @@ Behavior:
 Invariants:
 
 - count and the write position stay within 0 to 100.
-
-### struct TickGroup
-
-```c
-struct TickGroup
-```
-
-Whole-slot view of a particle group used by the per-frame update and draw loops to age, cull and dispatch every type.
-
-Behavior:
-
-- particleTick and particleGfx index the 100 pool slots as this type; particleTick also casts each slot to the type-specific view. It skips free slots, counts the start delay, expires types flagged in particletypeinfos and refreshes visibility.
-
-Invariants:
-
-- sizeof MUST stay 6048 bytes, the pool stride.
 
 ### struct ParticleTex
 
@@ -382,18 +274,6 @@ Invariants:
 
 Note: The constructor does not initialise matrix, pos, colour or spin, so the owner MUST set them before the first draw.
 
-### struct GlassTexSlot
-
-```c
-struct GlassTexSlot
-```
-
-A 40-byte entry of the current texture buffer, of which the glass renderer uses the DMA packet that selects the texture.
-
-Behavior:
-
-- Reached through thistexbuf; the texture system owns the entries and particleGlassGfx only reads them, for the first two shards of a pane.
-
 ### struct ParticlePlayer
 
 ```c
@@ -416,6 +296,6 @@ None.
 
 ## Related
 
-- Uses: [dmatag](dmatag.md)
+- Uses: [dmatag](dmatag.md), [preload_layout](preload_layout.md), [texbuf](texbuf.md)
 - Used By: [particle](../src/fx/particle.md)
 - Related Blobs: none
