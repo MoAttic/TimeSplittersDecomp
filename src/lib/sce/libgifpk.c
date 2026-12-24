@@ -6,6 +6,9 @@ struct packet {
 };
 
 #ifdef OBJECT_0
+/* The library stamps have no terminator. */
+static char __ps2_libinfo__[2][16] = { "PsIIlibpkt  1620", "PsIIlibkernl1620" };
+
 void sceGifPkInit(struct packet *packet, unsigned int *base)
 {
 	packet->start = base;
@@ -13,7 +16,6 @@ void sceGifPkInit(struct packet *packet, unsigned int *base)
 	packet->tag = 0;
 }
 
-__asm__(".include \"asm/data/lib/sce/libgifpk.c.0/data.s\"");
 #endif
 
 #ifdef OBJECT_1

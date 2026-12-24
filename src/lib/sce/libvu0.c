@@ -7,6 +7,9 @@ typedef Vector Matrix[4];
 
 __asm__(".set push\n.set arch=r5900");
 
+/* Coefficients of the odd powers of the sine series, ninth down to third. */
+Vector S5432 = { 2.60188699e-06f, -0.000198074136f, 0.0083330255f, -0.166666567f };
+
 #define LOAD_LEFT "lqc2 $vf4,0(%1)\n\t"
 #define LOAD_RIGHT "lqc2 $vf5,0(%2)\n\t"
 /* Keep the transfer to VU0 adjacent to the move from the FPU. */
@@ -636,6 +639,10 @@ void sceVpu0Reset(void)
 {
 	register const unsigned int *init;
 	register unsigned int *fifo __asm__("$5");
+	static unsigned int init_vif_regs[8] __attribute__((aligned(16))) = {
+		0x01000404, 0x20000000, 0x00000000, 0x05000000,
+		0x04000000, 0x00000000, 0x00000000, 0x00000000,
+	};
 
 	*(volatile int *)EE_VIF0_MARK = 0;
 	*(volatile int *)EE_VIF0_ERR = 0;
@@ -650,4 +657,3 @@ void sceVpu0Reset(void)
 }
 
 __asm__(".set pop\n.text\n.align 3");
-__asm__(".include \"asm/data/lib/sce/libvu0.c.0/data.s\"");

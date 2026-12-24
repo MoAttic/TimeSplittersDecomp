@@ -7,6 +7,8 @@
 struct gs_params *sceGsGetGParam(void);
 
 #ifdef OBJECT_0
+/* The library stamp has no terminator. */
+static char __ps2_libinfo__[16] = "PsIIlibgraph1620";
 
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 {
@@ -50,10 +52,12 @@ void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 
 struct gs_params *sceGsGetGParam(void)
 {
-	return &params;
+	/* NTSC, interlaced, frame mode, until the first reset. */
+	static struct gs_params current = { 1, 2, 1, 3, 0, 0 };
+
+	return &current;
 }
 
-__asm__(".include \"asm/data/lib/sce/graphdev.c.0/data.s\"");
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/lib/sce/graphdev.c.0/rodata.s\"");
 #endif
@@ -67,13 +71,18 @@ void sceGsResetPath(void)
 	register quadword *data __asm__("$5");
 	register volatile unsigned int *gif __asm__("$3");
 	register unsigned int control __asm__("$4") = 0;
+	/* Two VIF codes packets that clear the VIF1 registers. */
+	static unsigned int init_vif_regs[8] __attribute__((aligned(16))) = {
+		0x01000404, 0x20000000, 0x00000000, 0x05000000,
+		0x06000000, 0x03000000, 0x02000000, 0x04000000,
+	};
 
 	*(volatile unsigned int *)EE_VIF1_FBRST = 1;
 	*(volatile unsigned int *)EE_VIF1_ERR = 2;
 	__asm__ volatile(".set push\n\t.set arch=r5900\n\t.set noreorder\n\tsync\n\t"
 		"cfc2 %0,$vi28\n\tori %0,%0,0x200\n\tctc2 %0,$vi28\n\tsync.p\n\t.set pop"
 		: "+r"(control) : : "memory");
-	data = init_vif_regs;
+	data = (quadword *)init_vif_regs;
 	fifo = (volatile quadword *)EE_VIF1_FIFO;
 	__asm__ volatile(".set push\n\t.set arch=r5900\n\tlq $4,0(%2)\n\t"
 		"lui %0,0x1000\n\tori %0,%0,0x3000\n\tsq $4,0(%1)\n\t"
@@ -82,7 +91,6 @@ void sceGsResetPath(void)
 	*gif = 1;
 }
 
-__asm__(".include \"asm/data/lib/sce/graphdev.c.1/data.s\"");
 #endif
 
 #ifdef OBJECT_2
