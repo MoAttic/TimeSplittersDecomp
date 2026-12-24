@@ -38,6 +38,36 @@ struct dma_transfer {
 	int flags;
 };
 
+char padsif[80] __attribute__((section(".bss"))) = {0};
+struct pad_data PadData[2][8] __attribute__((section(".bss"))) = {0};
+int buffer[32] __attribute__((section(".bss"), aligned(64))) = {0};
+
+#define RODATA_STRING __attribute__((section(".rodata"), aligned(8)))
+
+const char padStrings[] RODATA_STRING = "libpad: sceSifSetDma faild\n";
+const char padStructError[] RODATA_STRING = "libpad : tPadDma Structure Invalid\n";
+const char versionError[] RODATA_STRING = "libpad: Module version mismatch\n";
+const char alignmentError[] RODATA_STRING = "libpad: buffer addr is not 64 byte align. %08x\n";
+static const char errorState[] RODATA_STRING = "ERROR";
+static const char stableState[] RODATA_STRING = "STABLE";
+static const char commandState[] RODATA_STRING = "EXECCMD";
+static const char findState[] RODATA_STRING = "FINDCTP1";
+static const char emptyState[] RODATA_STRING = "";
+static const char disconnectState[] RODATA_STRING = "DISCONNECT";
+static const char busyState[] RODATA_STRING = "BUSY";
+static const char failedState[] RODATA_STRING = "FAILED";
+static const char completeState[] RODATA_STRING = "COMPLETE";
+
+/* The library stamp has no terminator. */
+static char __ps2_libinfo__[16] __attribute__((section(".data"))) = "PsIIlibpad  1630";
+int isInit __attribute__((section(".data"))) = 0;
+const char *PadStateStr[8] __attribute__((section(".data"), aligned(8))) = {
+	disconnectState, emptyState, findState, emptyState,
+	emptyState, commandState, stableState, errorState
+};
+const char *ReqStateStr[4] __attribute__((section(".data"))) = {
+	completeState, failedState, busyState, 0
+};
 
 void _send_to_iop(int port, int slot)
 {
@@ -244,9 +274,6 @@ int scePadGetState(int port, int slot)
 	}
 }
 
-
-__asm__(".include \"asm/data/lib/sce/libpad.c.0/rodata.0000_00c8.s\"");
-const char emptyState[8] __attribute__((section(".rodata"), aligned(8))) = "";
 
 void scePadStateIntToStr(int state, char *text)
 {
@@ -536,7 +563,3 @@ int scePadGetModVersion(void)
 		return 0;
 	return buffer[3];
 }
-
-__asm__(".include \"asm/data/lib/sce/libpad.c.0/data.s\"");
-__asm__(".include \"asm/data/lib/sce/libpad.c.0/rodata.00d0_0100.s\"");
-__asm__(".include \"asm/data/lib/sce/libpad.c.0/bss.s\"");

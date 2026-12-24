@@ -5,6 +5,7 @@ unsigned int _senddata[128] __attribute__((section(".bss"))) = {0};
 static char cd[64] __attribute__((section(".bss"))) = {0};
 struct exec_data;
 
+int _bind_check __attribute__((section(".data"))) = -1;
 
 #include "include/syscall.h"
 
@@ -166,5 +167,3 @@ int sceSifSetIopAddr(unsigned int address, const void *data, int size)
 		return -65537;
 	return 0;
 }
-
-__asm__(".include \"asm/data/lib/sce/eeloadfile.c.0/data.s\"");

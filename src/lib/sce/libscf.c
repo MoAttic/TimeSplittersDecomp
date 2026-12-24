@@ -9,6 +9,25 @@ struct clock_data {
 
 #include "../../../include/assert.h"
 
+#define RODATA_STRING __attribute__((section(".rodata"), aligned(8)))
+
+const char scfStrings[] RODATA_STRING = "rom0:ROMVER";
+const char openError[] RODATA_STRING = "Can't open rom0:ROMVER\n";
+const char readError[] RODATA_STRING = "Can't read rom error\n";
+static const char timeZoneFormat[] RODATA_STRING = "Timezone=%d\n";
+static const char dateNotationFormat[] RODATA_STRING = "DateNotation=%d\n";
+static const char summerTimeFormat[] RODATA_STRING = "SummerTime=%d\n";
+static const char timeNotationFormat[] RODATA_STRING = "TimeNotation=%d\n";
+const char scfFile[] RODATA_STRING = "libscf.c";
+const char decimalCheck[] RODATA_STRING = "c <=99";
+const char bcdCheck[] RODATA_STRING = "c <= 0x99";
+const char clockCheck[] RODATA_STRING = "prtc != NULL";
+
+/* The library stamp has no terminator. */
+static char __ps2_libinfo__[16] __attribute__((section(".data"))) = "PsIIlibscf  2000";
+struct config gConfig __attribute__((section(".data"))) = { 540 };
+char gRomName[16] __attribute__((section(".data"))) = {0};
+
 char *GetRomName(void)
 {
 	int fd;
@@ -87,7 +106,7 @@ int sceScfGetTimeZone(void)
 			zone = 540;
 		else {
 			zone = (int)param >> 21;
-			printf(scfStrings + 64, zone);
+			printf(timeZoneFormat, zone);
 		}
 	}
 	return zone;
@@ -111,7 +130,7 @@ int sceScfGetDateNotation(void)
 			bits = *(unsigned char *)&extra;
 			__asm__("" : "+r"(bits));
 			value = bits >> 6;
-			printf(scfStrings + 80, value);
+			printf(dateNotationFormat, value);
 		}
 	}
 	return value;
@@ -135,7 +154,7 @@ int sceScfGetSummerTime(void)
 			bits = *(unsigned char *)&extra;
 			__asm__("" : "+r"(bits));
 			value = (bits >> 4) & 1;
-			printf(scfStrings + 104, value);
+			printf(summerTimeFormat, value);
 		}
 	}
 	return value;
@@ -159,7 +178,7 @@ int sceScfGetTimeNotation(void)
 			bits = *(unsigned char *)&extra;
 			__asm__("" : "+r"(bits));
 			value = (bits >> 5) & 1;
-			printf(scfStrings + 120, value);
+			printf(timeNotationFormat, value);
 		}
 	}
 	return value;
@@ -316,5 +335,6 @@ void sceScfGetLocalTimefromRTC(struct clock_data *clock)
 	AdjustTime(clock, minutes);
 }
 
-__asm__(".include \"asm/data/lib/sce/libscf.c.0/data.s\"");
-__asm__(".include \"asm/data/lib/sce/libscf.c.0/rodata.s\"");
+/* Defined after their users so the month copy assumes no alignment. */
+const char monthLengths[12] RODATA_STRING = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+const char minuteCheck[] RODATA_STRING = "-60*24<=diff && diff <= 60*24";

@@ -8,6 +8,22 @@
 
 #include "../../../include/libc_stdio.h"
 
+struct channel *dch[10] = {
+	(struct channel *)0x10008000, (struct channel *)0x10009000,
+	(struct channel *)0x1000a000, (struct channel *)0x1000b000,
+	(struct channel *)0x1000b400, (struct channel *)0x1000c000,
+	(struct channel *)0x1000c400, (struct channel *)0x1000c800,
+	(struct channel *)0x1000d000, (struct channel *)0x1000d400
+};
+int sceDmaDebugMode __attribute__((section(".data"))) = 0;
+/* The library stamp has no terminator. */
+static char __ps2_libinfo__[16] __attribute__((section(".data"), aligned(8))) = "PsIIlibdma  1620";
+int isclr[10] = { 1, 1, 1, 1, 1, 0, 0, 0, 1, 1 };
+unsigned char ststbl[10] __attribute__((aligned(8))) = { 0, 0, 0, 3, 0, 1, 0, 0, 2, 0 };
+unsigned char stdtbl[10] __attribute__((aligned(8))) = { 0, 1, 2, 0, 0, 0, 3, 0, 0, 0 };
+unsigned char mfdtbl[10] __attribute__((aligned(8))) = { 0, 2, 3, 0, 0, 0, 0, 0, 0, 0 };
+struct environment sceDmaCurrentEnv __attribute__((section(".data"), aligned(8))) = {0};
+
 void memclr(unsigned char *p, int count)
 {
 	register int size __asm__("$2");
@@ -321,5 +337,3 @@ int sceDmaCallback(void)
 	printf("DCallback: not installed yet. sorry\n");
 	return 0;
 }
-
-__asm__(".include \"asm/data/lib/sce/libdma.c.0/data.s\"");

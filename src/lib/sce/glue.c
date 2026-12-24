@@ -13,6 +13,18 @@ struct mem_info {
 
 #include "../../../include/tty.h"
 
+/* The first byte past the zero filled data, where the heap starts. */
+#if defined(VERSION_US_1_1)
+#define HEAP_START 0x01fedb90
+#elif defined(VERSION_EU)
+#define HEAP_START 0x01ff1e10
+#else
+#define HEAP_START 0x01ff5390
+#endif
+
+int ttyinit __attribute__((section(".data"))) = 0;
+char *heap_ptr __attribute__((section(".data"))) = (char *)HEAP_START;
+
 void VSync(void)
 {
 	unsigned int mask;
@@ -181,5 +193,3 @@ void get_mem_info(struct mem_info *info)
 	info->banks = 0;
 	info->reserved = 0;
 }
-
-__asm__(".include \"asm/data/lib/sce/glue.c.0/data.s\"");

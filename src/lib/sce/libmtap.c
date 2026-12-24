@@ -5,6 +5,16 @@
 
 const char mtap_bind_error[] __attribute__((aligned(8))) = "libmtap: bind failed\n";
 
+/* The library stamp is padded to 24 bytes. */
+static char __ps2_libinfo__[24] __attribute__((section(".data"))) = "PsIIlibmtap 1620";
+
+char port_open[40] __attribute__((section(".bss"))) = {0};
+char port_close[40] __attribute__((section(".bss"))) = {0};
+char get_connection[40] __attribute__((section(".bss"))) = {0};
+char get_slot_number[40] __attribute__((section(".bss"))) = {0};
+char change_slot[40] __attribute__((section(".bss"))) = {0};
+int sif_buffer[32] __attribute__((section(".bss"), aligned(64))) = {0};
+
 void DPRINT(const char *fmt, ...)
 {
 	sceArgs(__builtin_next_arg(fmt));
@@ -102,6 +112,3 @@ int sceMtapChangeSlot(int port, int slot)
 	}
 	return sif_buffer[2];
 }
-
-__asm__(".include \"asm/data/lib/sce/libmtap.c.0/data.s\"");
-__asm__(".include \"asm/data/lib/sce/libmtap.c.0/bss.s\"");
