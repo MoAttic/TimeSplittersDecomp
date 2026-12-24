@@ -3,63 +3,43 @@
 
 #include "types.h"
 
-/**
- * Game record of a bag drop-off prop, exposing the team that owns it.
- * @behavior Reached through EnemyDropProp. The enemy code compares team to find its own drop point and reads other
- * words of the record by raw offset (36 is its pad).
- */
-typedef struct {
-    /** Not accessed through this type. */
-    unsigned char pad0[16];
-    /** Team number that scores at this drop point. */
-    int team;
-} EnemyDropData;
+#include "dmatag.h"
+#include "prop_layout.h"
+
+
+
 
 /**
- * View of a drop-off or bag prop that exposes its game record.
- * @behavior Cast from the prop pointers in dropspawn and bagspawn and from a character's held bag. The prop system owns
- * the prop and its record.
+ * Script-driven spawner entry of a level setup, with its limits and run-time counters.
+ * @behavior Part of the level setup data. enemyRestart clears the run-time counters and the started bit, and the
+ * default spawn handler creates characters from it.
+ * @bug enemyCreateNPC returns -1 when no character slot is free, but the handler tests only for non-zero, so it then
+ * writes chrinfo[-1].group and counts a character that does not exist.
  */
 typedef struct {
-    /** Not accessed through this type; raw offset 16 (flags) is read for bag props. */
-    unsigned char pad0[352];
-    /** Game record attached to the prop. */
-    EnemyDropData *data;
-} EnemyDropProp;
-
-/**
- * View of a prop's flag word as the enemy code updates it.
- * @behavior Points at props owned by the prop system: a character's body and the items in its hands.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    unsigned char pad0[16];
     /**
-     * Prop flags. Bits 0x1000000 shifted by player number mark the prop visible to that player and are rebuilt every
-     * frame; bit 0x20 is restored after line tests and cleared on death.
+     * create holds the creation flags tested with lvCheckCreateFlags; id the setup character index; combo the gun combo
+     * index or -1; flags the start behaviour; trigger the trigger pad extern reference; paddata the spawn pad selector;
+     * limits the concurrent limit in the low half and a start mode in the high half; total the total to spawn in the
+     * low half and a pad reference in the high half.
      */
-    unsigned int flags;
-} EnemyProp;
-
-/**
- * View of the spawn point that created a character, exposing its live count.
- * @behavior The spawn handler stores the SpawnPoint in the character's group pointer. enemyDeleteNPC decrements the
- * count and clears the pointer.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    unsigned char pad0[44];
-    /** Number of characters from this spawn point still alive; the alive word of SpawnPoint. */
-    int count;
-} EnemyGroup;
+    int create, id, combo, flags, trigger, paddata, limits, total;
+    /** Seconds between spawns. */
+    float delay;
+    /**
+     * active holds bit 1 started, bit 2 wait for a player at the trigger pad, bit 4 wait for a bag carrier; count is
+     * the number spawned so far; alive the number still alive.
+     */
+    int active, count, alive;
+    /** Seconds until the next spawn. */
+    float timer;
+} SpawnPoint;
 
 /**
  * Per-character AI and combat record, 4624 bytes, for both players and computer characters.
  * @behavior chrinfo is an array of these indexed by character number, players first. Character creation and respawn
  * fill it, and enemyTick drives the state machine from behavior. The enemy code reads many words inside the padding
  * arrays by raw offset. Prop pointers in it are owned by the prop system.
- * @note enemyTick passes this record to enemyCheckSpawnfx cast as an Enemy, so the spawnfx access there lands at offset
- * 4516 of this record.
  * @hazard target is an int that holds a prop address. Only the first 30 bytes of stateName are a string; later words of
  * its 52 bytes are separate fields used by raw offset.
  */
@@ -72,8 +52,10 @@ typedef struct {
     short head;
     /** 0 human, 1 zombie, 2 TimeSplitter, 3 robot; selects animation and AI paths. */
     int species;
-    /** Offset 12 is a toughness bonus applied to health when deciding to seek health. */
-    unsigned char padc[8];
+    /** Toughness bonus added to health when deciding to seek health. */
+    float toughness;
+    /** Character name string. */
+    char *name;
     /** Packed character colour, used for radar blips in team games and behind score boxes. */
     u32 colour;
     /** Team number; characters of another team are enemies. */
@@ -85,17 +67,17 @@ typedef struct {
     /** Raw offsets: 260 gun to give, 268 gun type of the left hand. */
     unsigned char padfc[332 - 252];
     /** Prop held in the left hand, or null. */
-    EnemyProp *left;
+    Prop *left;
     /** Raw offsets: 336 left-hand fire timer in frames, 376 gun type of the right hand. */
     unsigned char gap150[440 - 336];
     /** Prop held in the right hand, or null when unarmed. */
-    EnemyProp *right;
+    Prop *right;
     /** Offset 444 is the right-hand fire timer in frames. */
     unsigned char gap1bc[484 - 444];
     /** Bag prop being carried, or 0. */
     int dropTarget;
-    /** Words from offset 488 are the loaded ammunition counts, cleared at level restart. */
-    unsigned char pad1e8[620 - 488];
+    /** Loaded ammunition state, one word per entry, cleared at level restart and when the guns are cleared. */
+    int loadedAmmo[33];
     /** Ammunition by ammo type; on death a random amount of the current gun's type is written here. */
     int slotAmmo[15];
     /**
@@ -105,16 +87,18 @@ typedef struct {
     int curpad;
     /** Destination pad of the current route, or -1. */
     int nextpad;
-    /** Room route: 250 link indices used as a stack (NavRoute route). */
-    unsigned char pad2b0[1000];
+    /** Room route: link indices used as a stack (NavRoute route). */
+    int route[250];
     /** Number of entries left on the room route stack; setting it to 0 forces the route to be recomputed. */
     int padStepsLeft;
-    /** Hall route: 250 link indices used as a stack (NavRoute hallroute). */
-    unsigned char pad69c[1000];
+    /** Hall route: link indices used as a stack (NavRoute hallroute). */
+    int hallroute[250];
     /** Number of entries left on the hall route stack. */
     int padRetries;
-    /** Offset 2696 is the ambush or trigger pad; 2700 is the dot-product limit of the view cone. */
-    unsigned char pada88[8];
+    /** Navigation pad that triggers an ambush. */
+    int ambushPad;
+    /** Dot product limit of the view cone used by the in-front test. */
+    float viewConeLimit;
     /**
      * Bits: 1 no progress made, 2 wants to fire, 4 start a new burst, 8 may play the taunt animation, 0x10 created from
      * spawn data, 0x20 reacts to nearby gunfire, 0x40 going for a bag, 0x80 going to a drop point, 0x100 spawn option,
@@ -164,36 +148,50 @@ typedef struct {
     /** Raw offsets: 2856 and 2860 movement speeds, 2872 speed limit, 2876 current speed, 2880 turn rate. */
     unsigned char padb1c[48];
     /** Seconds in the current state; advanced by enemyTick (as a float) and zeroed on state changes. */
-    int unkb4c;
+    int stateSeconds;
     /** Offset 2896 is the timer between stuck checks. */
     unsigned char padb50[12];
     /**
      * Float timer advanced by enemyTick and zeroed when a hit redirects the character; an attack step tests whether it
      * is under 0.15 s.
      */
-    int unkb5c;
+    int redirectTimer;
     /** Raw offsets: 2912 target visible timer, 2952 weapon raise timer, 2956 floor height before the move. */
     unsigned char padb60[56];
     /** Aim pitch in degrees; setAnim clears it when a death animation starts. */
     float aimPitch;
     /** Copy of the prop's facing angle in degrees, written after rotation and used for aiming-at tests. */
     float facing;
-    /**
-     * Raw offsets: 2988 to 2996 position at the last stuck check, 3000 stuck count, 3004 shots left in the burst, 3008
-     * to 3016 point shots and line tests start from.
-     */
-    unsigned char padb9c[44];
+    /** Direction of the aim ray. */
+    float aimDirection[3];
+    /** Position at the last stuck check. */
+    float stuckPos[3];
+    /** Number of stuck checks in a row that found no progress. */
+    int stuckCount;
+    /** Shots left in the current burst. */
+    int burstShots;
+    /** Point that shots and line tests start from. */
+    float shotOrigin[3];
     /** The character's own prop. */
-    EnemyProp *prop;
-    /** Offset 3028 is the index into the patrol path. */
-    unsigned char padbd0[8];
+    Prop *prop;
+    /** Head prop of the character. */
+    int headProp;
+    /** Index into the patrol path. */
+    int pathIndex;
     /** Spawn point that created the character, or null. */
-    EnemyGroup *group;
+    SpawnPoint *group;
     /**
-     * Raw offsets: 4504 floor height, 4516 spawn effect, 4520 second effect handle, 4524 suppress the next spawn
-     * effect, 4536 and 4540 hit marker and attacker index.
+     * Raw offsets: 4500 flag set on respawn, 4504 floor height, 4508 to 4512 words cleared on respawn.
      */
-    unsigned char padbdc[4544 - 3036];
+    unsigned char padbdc[4516 - 3036];
+    /** Active spawn effect, or null. */
+    int *spawnfx;
+    /** Handle of a second effect, freed with specialfxFreePtr. */
+    int spawnfxHandle;
+    /** Set to 1 at level restart so that the next respawn can skip its spawn effect, then cleared. */
+    int skipSpawnfx;
+    /** Raw offsets: 4528 death effect step, 4536 hit marker, 4540 attacker index. */
+    unsigned char pad11b0[4544 - 4528];
     /**
      * Remote mines planted by this character, null when free. gun.c owns the placement; enemyDetonateMines only
      * triggers them.
@@ -201,17 +199,6 @@ typedef struct {
     char *mines[20];
 } EnemyChr;
 
-/**
- * View of a model instance that exposes its animation rig.
- * @behavior Reached from the prop word at offset 32 in one attack step, to pick between two animations. The instance is
- * owned by the object system.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    unsigned char pad0[88];
-    /** Rig data; the word at its offset 12 selects which of animations 609 and 612 is started. */
-    void *rig;
-} EnemyInstance;
 
 /**
  * Player record as used by the AI: position, prop, camping state and visible rooms.
@@ -246,17 +233,16 @@ typedef struct {
 /**
  * Navigation pad record of the loaded level as the AI reads it.
  * @behavior levelpads is allocated and filled by the pad module; the enemy code only reads it. The record is 28 bytes.
- * @note The member named hall is at offset 10, which the pad module calls room. The hall number at offset 8 is what
- * NPad exposes.
  */
 typedef struct {
-    /**
-     * Extern reference and flags, read elsewhere by raw offset (offset 4 bit 2 changes how a character attacks from the
-     * pad), and the hall number.
-     */
-    unsigned char pad0[10];
-    /** Room number containing the pad, compared against player room lists and copied to a prop's room. */
+    /** External pad reference. */
+    int extref;
+    /** Pad flags; bit 1 changes how a character attacks from the pad. */
+    int flags;
+    /** Hall number of the pad, which the route code compares to decide whether a route must cross halls. */
     short hall;
+    /** Room number containing the pad, compared against player room lists and copied to a prop's room. */
+    short room;
     /** World position of the pad. */
     float pos[3];
     /** Facing angle of the pad in degrees. */
@@ -264,70 +250,13 @@ typedef struct {
 } EnemyPad;
 
 /**
- * View of a prop as the AI handles it, both for character bodies and for the objects they target.
- * @behavior chr holds the computer characters' props. Props are created and freed by the prop and character code. Much
- * of the padding is read by raw offset.
- * @hazard The word at chr points to a character record only for class 8 props; other classes attach their own record
+ * A prop as the AI handles it, both for character bodies and for the objects they target.
+ * @behavior chr holds the computer characters' props. Props are created and freed by the prop and character code. For a
+ * character prop, door is the character record.
+ * @hazard The door word points to a character record only for class 8 props; other classes attach their own record
  * there.
  */
-typedef struct {
-    /** Not accessed through this type. */
-    int reserved0;
-    /** Prop type number; 201 and 202 are last-stand bases. */
-    int type;
-    /** Offset 8 is the prop class (8 character; 1, 64 and 256 are other target classes); offset 12 is its room. */
-    unsigned char pad8[8];
-    /**
-     * Prop flags. Bits 0x1000000 shifted by player number mean visible to that player; bit 0x20 is cleared around the
-     * character's own line test; bit 1 marks an available pickup.
-     */
-    unsigned int flags10;
-    /** Offset 32 is the model instance. */
-    unsigned char pad14[28];
-    /** World position. */
-    float pos[3];
-    /** Offset 76 is the body yaw in degrees. */
-    unsigned char pad3c[20];
-    /** Facing yaw in degrees used by the in-front and side tests (the raw offset 80 elsewhere). */
-    float yawMin;
-    /** Raw offsets include 84 the turn-target yaw and 188 an attached object. */
-    unsigned char pad54[352 - 84];
-    /** Attached record; the character record for a character prop. */
-    EnemyChr *chr;
-    /** Raw offsets include 508 to 516 an aim offset and 520 health, 1.0 when full. */
-    unsigned char pad164[4516 - 356];
-    /**
-     * Active spawn effect or null. It is only accessed through a character record cast to Enemy, so it is offset 4516
-     * of EnemyChr.
-     */
-    int *spawnfx;
-} Enemy;
-
-/**
- * Script-driven spawner entry of a level setup, with its limits and run-time counters.
- * @behavior Part of the level setup data. enemyRestart clears the run-time counters and the started bit, and the
- * default spawn handler creates characters from it.
- * @bug enemyCreateNPC returns -1 when no character slot is free, but the handler tests only for non-zero, so it then
- * writes chrinfo[-1].group and counts a character that does not exist.
- */
-typedef struct {
-    /**
-     * create holds the creation flags tested with lvCheckCreateFlags; id the setup character index; combo the gun combo
-     * index or -1; flags the start behaviour; trigger the trigger pad extern reference; paddata the spawn pad selector;
-     * limits the concurrent limit in the low half and a start mode in the high half; total the total to spawn in the
-     * low half and a pad reference in the high half.
-     */
-    int create, id, combo, flags, trigger, paddata, limits, total;
-    /** Seconds between spawns. */
-    float delay;
-    /**
-     * active holds bit 1 started, bit 2 wait for a player at the trigger pad, bit 4 wait for a bag carrier; count is
-     * the number spawned so far; alive the number still alive.
-     */
-    int active, count, alive;
-    /** Seconds until the next spawn. */
-    float timer;
-} SpawnPoint;
+typedef Prop Enemy;
 
 /**
  * Level setup record of one scripted patrol-mode character.
@@ -406,31 +335,18 @@ typedef struct {
     void *prop;
 } EnemySpawn;
 
-/**
- * View of the last reset word of a character record.
- * @behavior enemyRestart casts each chrinfo entry to set the word, which spawn-effect code later reads and clears.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    unsigned char pad[4524];
-    /**
-     * Set to 1 at level restart; while set, the next respawn skips its spawn effect in one of the game modes' paths,
-     * then the word is cleared.
-     */
-    int enabled;
-} ResetChr;
 
 /**
  * View of the game parameters exposing the bot count, character choices and game type.
  * @behavior Cast from curgameparms during preload and setup; read only.
  */
 typedef struct {
-    /** Not accessed through this type. */
-    int pad0[2];
-    /** Number of computer characters to preload. */
-    int numchars;
-    /** Not accessed through this type. */
-    unsigned char pad0c[9];
+    /** players: Number of players. local: Number of local players. numchars: Number of computer characters. */
+    int players, local, numchars;
+    /** Number of teams. */
+    int numteams;
+    /** First entries of the teams array of GameGameParms. */
+    unsigned char teams[5];
     /**
      * Character type per slot, indexed by character number (players first). The bytes overlap the teams array of
      * GameGameParms.
@@ -470,8 +386,8 @@ typedef struct {
     int pad0[4];
     /** Ammunition type, index into a character's slotAmmo. */
     int slot;
-    /** Not accessed through this type. */
-    int pad14;
+    /** Rounds in a clip. */
+    int clipsize;
     /** Ammunition capacity; a dead character leaves a random share of 30 percent of it, plus 5. */
     int maxammo;
     /**
@@ -524,35 +440,6 @@ typedef struct {
     int b;
 } NLink;
 
-/* A pad seen with the short at 8, the hall that the route code compares. */
-/**
- * View of a navigation pad that exposes its hall number.
- * @behavior findNextPad casts levelpads to it to decide whether a route must cross halls. 28 bytes, matching the pad
- * record.
- */
-typedef struct {
-    /** Extern reference and flags; not accessed through this type. */
-    unsigned char p0[8];
-    /** Hall number of the pad. */
-    short hall;
-    /** Room, position and heading; not accessed through this type. */
-    unsigned char pa[18];
-} NPad;
-
-/**
- * View of the game parameters that exposes the difficulty of each character.
- * @behavior Cast from curgameparms and indexed by character number to choose reaction delays and burst length; read
- * only.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    unsigned char pad[49];
-    /**
-     * Difficulty 0 (slowest) to 4 per character; 0 also halves the burst length. Overlaps the values array of
-     * GameGameParms.
-     */
-    unsigned char difficulty[21];
-} ReactParms;
 
 /**
  * Engagement distances and burst length of one gun type.
@@ -565,24 +452,6 @@ typedef struct {
     int rate;
 } AttackRange;
 
-/**
- * View of a targeted prop: its class and attached record.
- * @behavior Cast from a character's target to decide which pad to walk to and when to drop the target. The prop system
- * owns it.
- */
-typedef struct {
-    /** Not accessed through this type. */
-    unsigned char pad0[8];
-    /** Prop class: 8 character, 64 pickup or bag item, 1 base or object, 256 another target class. */
-    int type;
-    /** Not accessed through this type. */
-    unsigned char padc[340];
-    /**
-     * Attached record. It is a character record only for class 8; for other classes it is read as words (9 or 25 give
-     * its pad, offset 68 its state).
-     */
-    EnemyChr *data;
-} EnemyTarget;
 
 /**
  * Per-pad list of the preferred weapon pickups for bots standing there.
@@ -600,16 +469,7 @@ typedef struct {
  * DMA source-chain tag written by the debug line renderer.
  * @behavior drawLine writes at gfxtag and advances it. The referenced packet comes from memdbAlloc.
  */
-typedef struct {
-    /** Quadword count of the packet. */
-    unsigned short qwc;
-    /** Not written. */
-    unsigned char pad, id;
-    /** Address of the packet. */
-    void *addr;
-    /** Not written; completes the 16-byte tag. */
-    int spare[2];
-} LineTag;
+typedef DmaTagPtr LineTag;
 
 /**
  * One batch of attackers inside a last-stand phase.
@@ -660,10 +520,10 @@ typedef struct {
  */
 typedef struct {
     /**
-     * padnum is the spawn pad extern reference; unused is not accessed; type the setup character index; flags the start
+     * padnum is the spawn pad extern reference; pad4 is not accessed; type the setup character index; flags the start
      * behaviour (0x40000 is added); item the gun combo index, -1 for none.
      */
-    int padnum, unused, type, flags, item;
+    int padnum, pad4, type, flags, item;
 } StandNPC;
 
 #endif

@@ -246,34 +246,23 @@ Page: [em_layout](../include/em_layout.md)
 
 Page: [enemy_layout](../include/enemy_layout.md)
 
-- [enemy_layout struct EnemyDropData](../include/enemy_layout.md#struct-enemydropdata): Game record of a bag drop-off prop, exposing the team that owns it.
-- [enemy_layout struct EnemyDropProp](../include/enemy_layout.md#struct-enemydropprop): View of a drop-off or bag prop that exposes its game record.
-- [enemy_layout struct EnemyProp](../include/enemy_layout.md#struct-enemyprop): View of a prop's flag word as the enemy code updates it.
-- [enemy_layout struct EnemyGroup](../include/enemy_layout.md#struct-enemygroup): View of the spawn point that created a character, exposing its live count.
+- [enemy_layout struct SpawnPoint](../include/enemy_layout.md#struct-spawnpoint): Script-driven spawner entry of a level setup, with its limits and run-time counters. Bug: enemyCreateNPC returns -1 when no character slot is free, but the handler tests only for non-zero, so it then writes chrinfo[-1].group and counts a character that does not exist.
 - [enemy_layout struct EnemyChr](../include/enemy_layout.md#struct-enemychr): Per-character AI and combat record, 4624 bytes, for both players and computer characters. Hazard: target is an int that holds a prop address. Only the first 30 bytes of stateName are a string; later words of its 52 bytes are separate fields used by raw offset.
-- [enemy_layout struct EnemyInstance](../include/enemy_layout.md#struct-enemyinstance): View of a model instance that exposes its animation rig.
 - [enemy_layout struct EnemyPlayer](../include/enemy_layout.md#struct-enemyplayer): Player record as used by the AI: position, prop, camping state and visible rooms. Bug: camptimer is only ever set to 0 (playerCampingDetection and player respawn) and nothing adds time to it, so every test for a timer above 4 fails and camping is never detected.
 - [enemy_layout struct EnemyPad](../include/enemy_layout.md#struct-enemypad): Navigation pad record of the loaded level as the AI reads it.
-- [enemy_layout struct Enemy](../include/enemy_layout.md#struct-enemy): View of a prop as the AI handles it, both for character bodies and for the objects they target. Hazard: The word at chr points to a character record only for class 8 props; other classes attach their own record there.
-- [enemy_layout struct SpawnPoint](../include/enemy_layout.md#struct-spawnpoint): Script-driven spawner entry of a level setup, with its limits and run-time counters. Bug: enemyCreateNPC returns -1 when no character slot is free, but the handler tests only for non-zero, so it then writes chrinfo[-1].group and counts a character that does not exist.
 - [enemy_layout struct PatrolInfo](../include/enemy_layout.md#struct-patrolinfo): Level setup record of one scripted patrol-mode character.
 - [enemy_layout struct PatrolPath](../include/enemy_layout.md#struct-patrolpath): One patrol route: a list of pads walked in order.
 - [enemy_layout struct SpawnSetup](../include/enemy_layout.md#struct-spawnsetup): AI portion of a level setup: scripted characters, patrol paths, event handlers and spawn points.
 - [enemy_layout struct EnemyBase](../include/enemy_layout.md#struct-enemybase): A last-stand base that enemies attack: its nearest pad and its prop. Bug: enemyAddToPropList stores before checking the limit, so an eleventh base is written past the end of the array.
 - [enemy_layout struct EnemySpawn](../include/enemy_layout.md#struct-enemyspawn): A registered level pickup or drop point: its pad and its prop. Bug: The add functions store before checking the limit, so one entry beyond capacity is written past the end of the array.
-- [enemy_layout struct ResetChr](../include/enemy_layout.md#struct-resetchr): View of the last reset word of a character record.
 - [enemy_layout struct EpGameParms](../include/enemy_layout.md#struct-epgameparms): View of the game parameters exposing the bot count, character choices and game type.
 - [enemy_layout struct EnemyVec](../include/enemy_layout.md#struct-enemyvec): Three-component float vector used for directions and movement steps.
 - [enemy_layout struct LinePlayer](../include/enemy_layout.md#struct-lineplayer): View of the current player that exposes its view matrix for debug line drawing.
 - [enemy_layout struct DieGun](../include/enemy_layout.md#struct-diegun): View of one 400-byte gun definition with the fields the AI needs.
 - [enemy_layout struct NavRoute](../include/enemy_layout.md#struct-navroute): Route request and result for pad-to-pad navigation, as a pair of link stacks.
 - [enemy_layout struct NLink](../include/enemy_layout.md#struct-nlink): A 20-byte link between two navigation pads.
-- [enemy_layout struct NPad](../include/enemy_layout.md#struct-npad): View of a navigation pad that exposes its hall number.
-- [enemy_layout struct ReactParms](../include/enemy_layout.md#struct-reactparms): View of the game parameters that exposes the difficulty of each character.
 - [enemy_layout struct AttackRange](../include/enemy_layout.md#struct-attackrange): Engagement distances and burst length of one gun type.
-- [enemy_layout struct EnemyTarget](../include/enemy_layout.md#struct-enemytarget): View of a targeted prop: its class and attached record.
 - [enemy_layout struct PadExtra](../include/enemy_layout.md#struct-padextra): Per-pad list of the preferred weapon pickups for bots standing there.
-- [enemy_layout struct LineTag](../include/enemy_layout.md#struct-linetag): DMA source-chain tag written by the debug line renderer.
 - [enemy_layout struct StandAttack](../include/enemy_layout.md#struct-standattack): One batch of attackers inside a last-stand phase.
 - [enemy_layout struct StandPhase](../include/enemy_layout.md#struct-standphase): One wave of a last-stand level: its opening delay, batches, repeat count and par time.
 - [enemy_layout struct StandSnipers](../include/enemy_layout.md#struct-standsnipers): Sniper spawning settings of a last-stand level.

@@ -111,7 +111,7 @@ Behavior:
 ### enemyCheckSpawnfx
 
 ```c
-void enemyCheckSpawnfx(Enemy *e);
+void enemyCheckSpawnfx(EnemyChr *c);
 ```
 
 Free a finished spawn effect.
@@ -122,7 +122,7 @@ Behavior:
 
 Parameters:
 
-- `e`: Record that holds the effect pointer. The caller passes the character record cast to this type.
+- `c`: Character record that holds the effect pointer.
 
 ### updatePos
 
@@ -1749,6 +1749,6 @@ Returns: The target prop to use.
 
 ## Related
 
-- Uses: [enemy_layout](../../include/enemy_layout.md), [include/pad](../../include/pad.md)
+- Uses: [enemy_layout](../../include/enemy_layout.md), [game_layout](../../include/game_layout.md), [include/pad](../../include/pad.md)
 - Used By: none
 - Related Blobs: none

@@ -8,53 +8,19 @@ Source: `include/enemy_layout.h`
 
 ## Data
 
-### struct EnemyDropData
+### struct SpawnPoint
 
 ```c
-struct EnemyDropData
+struct SpawnPoint
 ```
 
-Game record of a bag drop-off prop, exposing the team that owns it.
+Original bug: enemyCreateNPC returns -1 when no character slot is free, but the handler tests only for non-zero, so it then writes chrinfo[-1].group and counts a character that does not exist.
+
+Script-driven spawner entry of a level setup, with its limits and run-time counters.
 
 Behavior:
 
-- Reached through EnemyDropProp. The enemy code compares team to find its own drop point and reads other words of the record by raw offset (36 is its pad).
-
-### struct EnemyDropProp
-
-```c
-struct EnemyDropProp
-```
-
-View of a drop-off or bag prop that exposes its game record.
-
-Behavior:
-
-- Cast from the prop pointers in dropspawn and bagspawn and from a character's held bag. The prop system owns the prop and its record.
-
-### struct EnemyProp
-
-```c
-struct EnemyProp
-```
-
-View of a prop's flag word as the enemy code updates it.
-
-Behavior:
-
-- Points at props owned by the prop system: a character's body and the items in its hands.
-
-### struct EnemyGroup
-
-```c
-struct EnemyGroup
-```
-
-View of the spawn point that created a character, exposing its live count.
-
-Behavior:
-
-- The spawn handler stores the SpawnPoint in the character's group pointer. enemyDeleteNPC decrements the count and clears the pointer.
+- Part of the level setup data. enemyRestart clears the run-time counters and the started bit, and the default spawn handler creates characters from it.
 
 ### struct EnemyChr
 
@@ -69,20 +35,6 @@ Per-character AI and combat record, 4624 bytes, for both players and computer ch
 Behavior:
 
 - chrinfo is an array of these indexed by character number, players first. Character creation and respawn fill it, and enemyTick drives the state machine from behavior. The enemy code reads many words inside the padding arrays by raw offset. Prop pointers in it are owned by the prop system.
-
-Note: enemyTick passes this record to enemyCheckSpawnfx cast as an Enemy, so the spawnfx access there lands at offset 4516 of this record.
-
-### struct EnemyInstance
-
-```c
-struct EnemyInstance
-```
-
-View of a model instance that exposes its animation rig.
-
-Behavior:
-
-- Reached from the prop word at offset 32 in one attack step, to pick between two animations. The instance is owned by the object system.
 
 ### struct EnemyPlayer
 
@@ -109,36 +61,6 @@ Navigation pad record of the loaded level as the AI reads it.
 Behavior:
 
 - levelpads is allocated and filled by the pad module; the enemy code only reads it. The record is 28 bytes.
-
-Note: The member named hall is at offset 10, which the pad module calls room. The hall number at offset 8 is what NPad exposes.
-
-### struct Enemy
-
-```c
-struct Enemy
-```
-
-Pointer hazard: The word at chr points to a character record only for class 8 props; other classes attach their own record there.
-
-View of a prop as the AI handles it, both for character bodies and for the objects they target.
-
-Behavior:
-
-- chr holds the computer characters' props. Props are created and freed by the prop and character code. Much of the padding is read by raw offset.
-
-### struct SpawnPoint
-
-```c
-struct SpawnPoint
-```
-
-Original bug: enemyCreateNPC returns -1 when no character slot is free, but the handler tests only for non-zero, so it then writes chrinfo[-1].group and counts a character that does not exist.
-
-Script-driven spawner entry of a level setup, with its limits and run-time counters.
-
-Behavior:
-
-- Part of the level setup data. enemyRestart clears the run-time counters and the started bit, and the default spawn handler creates characters from it.
 
 ### struct PatrolInfo
 
@@ -203,18 +125,6 @@ A registered level pickup or drop point: its pad and its prop.
 Behavior:
 
 - The bagspawn, dropspawn, healthspawn and weaponspawn arrays are filled by the enemyAddTo*List functions while the level places props, with capacities 6, 20, 25 and 35.
-
-### struct ResetChr
-
-```c
-struct ResetChr
-```
-
-View of the last reset word of a character record.
-
-Behavior:
-
-- enemyRestart casts each chrinfo entry to set the word, which spawn-effect code later reads and clears.
 
 ### struct EpGameParms
 
@@ -288,30 +198,6 @@ Behavior:
 
 - levellinks is allocated and built by the pad module; findNextPad only reads the endpoints.
 
-### struct NPad
-
-```c
-struct NPad
-```
-
-View of a navigation pad that exposes its hall number.
-
-Behavior:
-
-- findNextPad casts levelpads to it to decide whether a route must cross halls. 28 bytes, matching the pad record.
-
-### struct ReactParms
-
-```c
-struct ReactParms
-```
-
-View of the game parameters that exposes the difficulty of each character.
-
-Behavior:
-
-- Cast from curgameparms and indexed by character number to choose reaction delays and burst length; read only.
-
 ### struct AttackRange
 
 ```c
@@ -324,18 +210,6 @@ Behavior:
 
 - firerange is a static table of 30 entries indexed by gun type and only read.
 
-### struct EnemyTarget
-
-```c
-struct EnemyTarget
-```
-
-View of a targeted prop: its class and attached record.
-
-Behavior:
-
-- Cast from a character's target to decide which pad to walk to and when to drop the target. The prop system owns it.
-
 ### struct PadExtra
 
 ```c
@@ -347,18 +221,6 @@ Per-pad list of the preferred weapon pickups for bots standing there.
 Behavior:
 
 - levelpadsextra is allocated by the pad module; enemyPreCalcEnemyRoutes fills one 28-byte record per pad and selectWeaponPad reads it.
-
-### struct LineTag
-
-```c
-struct LineTag
-```
-
-DMA source-chain tag written by the debug line renderer.
-
-Behavior:
-
-- drawLine writes at gfxtag and advances it. The referenced packet comes from memdbAlloc.
 
 ### struct StandAttack
 
@@ -418,6 +280,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [dmatag](dmatag.md), [prop_layout](prop_layout.md)
 - Used By: [anim_layout](anim_layout.md), [hud_layout](hud_layout.md), [lvsetup_layout](lvsetup_layout.md), [enemy](../src/enemy/enemy.md), [lv](../src/lv/lv.md)
 - Related Blobs: none
