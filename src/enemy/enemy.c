@@ -55,12 +55,14 @@ void *lvGetLevelSetup(int level);
 void *clearDist(void *, int, unsigned int) __asm__("memset");
 
 __asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
-/* The jump table at 0x360 (0x350 in us-1.1) is the one enemyAILaunchHandler1's switch emits; the compiler places it there. */
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0000_00b0.s\"");
+/* Names of the AI states, as the state debug print shows them. */
+char enemyLongStateNames[][16] __attribute__((section(".rodata"))) = {
+    "track target", "select target", "find bearings", "find my pad", "robot ai",  "ambush l",
+    "ambush r",     "ambush c",      "pillar a",      "ambush wl",   "ambush wr",
+};
 
 __asm__(".include \"asm/data/enemy/enemy.c.0/sdata.s\"");
-__asm__(".include \"asm/data/enemy/enemy.c.0/sbss.s\"");
-__asm__(".include \"asm/data/enemy/enemy.c.0/bss.s\"");
+
 
 /**
  * Reset all enemy bookkeeping for a level restart.
@@ -1616,7 +1618,6 @@ void setTimeSplitterAnimation(Enemy *e) {
 #undef SPLITTER_IDLE
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0108_0110.s\"");
 #endif
 
 #define NPADS (levelpads)
@@ -2095,7 +2096,9 @@ void trackTarget(Enemy *e) {
         c->stateSeconds = 0;
     }
 }
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.012c_0140.s\"");
+
+/* Unit vector along the facing direction of an unrotated character. */
+EnemyVec enemyFwdVec __attribute__((section(".rodata"), aligned(16))) = {0.0f, 0.0f, 1.0f};
 
 
 int findNextPad(int *pad);
@@ -2408,7 +2411,6 @@ int enemyReselectTarget(Enemy *e) {
     }
     return 0;
 }
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.015c_0160.s\"");
 
 /**
  * Return the pad of the current target.
@@ -3160,7 +3162,6 @@ void enemyAttackObject(Enemy *e) {
         c->stateSeconds = 0;
     }
 }
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0218_0220.s\"");
 
 /**
  * Run the attack sub states of a TimeSplitter.
@@ -3248,7 +3249,6 @@ void enemyTimeSplitterAttack(Enemy *e) {
         break;
     }
 }
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0234_0240.s\"");
 
 
 void enemyDeleteNPC(Enemy *e);
@@ -4112,7 +4112,9 @@ void selectTarget(Enemy *e) {
     }
 #undef TARGET
 }
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.025c_0270.s\"");
+
+/* Unit vector to the side of an unrotated character. */
+EnemyVec enemySideVec __attribute__((section(".rodata"), aligned(16))) = {1.0f, 0.0f, 0.0f};
 
 /**
  * Turn a proposed target into the target to use.
@@ -5708,7 +5710,8 @@ void enemyAmbushWallLeft(Enemy *e) {
     }
 }
 
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.02d4_02f0.s\"");
+/* Aim direction of a crouching ambusher. */
+EnemyVec crouchDirection __attribute__((section(".rodata"), aligned(8))) = {0.0f, 0.707f, 0.707f};
 
 
 /**
@@ -5922,7 +5925,6 @@ void enemyAmbushCrouch(Enemy *e) {
 #undef CROUCH_FRAME
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.030c_0310.s\"");
 #endif
 
 int *lvGetGunComboNums(void);
@@ -6097,9 +6099,7 @@ void enemySnipe1(Enemy *e) {
     }
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.032c_0330.s\"");
 #else
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.033c_0340.s\"");
 #endif
 
 /**
@@ -6247,9 +6247,7 @@ void enemyNoRoute(Enemy *e) {
     }
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0344_0350.s\"");
 #else
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0354_0360.s\"");
 #endif
 
 /**
@@ -6789,10 +6787,15 @@ void enemyAILaunchHandler1(Enemy *e) {
         break;
     }
 }
+/* Formats of the state debug print and of the last stand messages. */
+char stateFmt[] __attribute__((section(".rodata"), aligned(8))) = " %d %d: %s";
+char positionFmt[] __attribute__((section(".rodata"), aligned(8))) = "%.1f %.1f %.1f %.1f ";
+char pathFmt[] __attribute__((section(".rodata"), aligned(8))) = "%d %d %d p %d dest %d";
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0364_03e8.s\"");
+char phaseFmt[] __attribute__((section(".rodata"), aligned(8))) = "Phase %d";
+char bonusFmt[] __attribute__((section(".rodata"), aligned(8))) = "~Phase %d Complete !\nPhase Bonus: %d points";
 #else
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0374_03d0.s\"");
+char bonusFmt[] __attribute__((section(".rodata"), aligned(8))) = "~%s %d %s\n%s %d %s";
 #endif
 
 #ifdef VERSION_US_1_1
@@ -7460,3 +7463,29 @@ int checkCoopTarget(Enemy *e) {
     }
     return c->target;
 }
+
+/*
+ * Zero filled state of this unit, in memory order. It stands after the functions so that the code is
+ * compiled against the plain declarations of the headers.
+ */
+
+/* Attack wave and sniper state of the current level. */
+int totalmaxactive __attribute__((section(".sbss"))) = 0;
+int numExplosions __attribute__((section(".sbss"))) = 0;
+int numphases __attribute__((section(".sbss"))) = 0;
+int curattack __attribute__((section(".sbss"))) = 0;
+int attackloopnum __attribute__((section(".sbss"))) = 0;
+int attackchrnum __attribute__((section(".sbss"))) = 0;
+float phasedelay __attribute__((section(".sbss"))) = 0.0f;
+float phasetimer __attribute__((section(".sbss"))) = 0.0f;
+float attackchrdelay __attribute__((section(".sbss"))) = 0.0f;
+float sniperinterval __attribute__((section(".sbss"))) = 0.0f;
+int snipertarget __attribute__((section(".sbss"))) = 0;
+int curphase __attribute__((section(".sbss"))) = 0;
+int curphasehud __attribute__((section(".sbss"))) = 0;
+int maxchrs __attribute__((section(".sbss"))) = 0;
+int phase __attribute__((section(".sbss"))) = 0;
+int snipergrp __attribute__((section(".sbss"))) = 0;
+
+/* Trigger pads found by the last scan. */
+int triggerpads[208] __attribute__((section(".bss"))) = {0};
