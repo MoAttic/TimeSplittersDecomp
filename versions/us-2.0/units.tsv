@@ -425,8 +425,8 @@ mapmaker/mm_main.c	0	mapmaker/mm_main.c	.rodata	0x003a20a8	0x003a20d0	data
 mapmaker/mm_draw.c	0	mapmaker/mm_draw.c	.rodata	0x003a20d0	0x003a20f0	data
 mapmaker/mm_menus.c	0	mapmaker/mm_menus.c	.rodata	0x003a20f0	0x003a22d0	data
 mapmaker/mm_dialogs.c	0	mapmaker/mm_dialogs.c	.rodata	0x003a22d0	0x003a2408	data
-mapmaker/mmfile.c	0	mapmaker/mmfile.c	.rodata	0x003a2408	0x003a25c0	data
-bg/bg.c	0	bg/bg.c	.rodata	0x003a25c0	0x003a2680	data
+mapmaker/mmfile.c	0	mapmaker/mmfile.c	.rodata	0x003a2408	0x003a25a0	data
+bg/bg.c	0	bg/bg.c	.rodata	0x003a25a0	0x003a2680	data
 ob/ob.c	0	ob/ob.c	.rodata	0x003a2680	0x003a2730	data
 pad/pad.c	0	pad/pad.c	.rodata	0x003a2730	0x003a28b0	data
 prop/prop.c	0	prop/prop.c	.rodata	0x003a28b0	0x003a8110	data

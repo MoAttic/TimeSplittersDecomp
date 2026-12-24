@@ -53,14 +53,6 @@ BuiltinMap builtinmaps[11] __attribute__((section(".data"))) = {
 };
 #endif
 
-#ifdef VERSION_US_2_0
-static const unsigned int rodata_pad[10] __attribute__((section(".rodata"))) = {
-	0x00000000, 0x00000000,
-	0x7f7fffff, 0x7f7fffff, 0x7f7fffff, 0x00000000,
-	0xff7fffff, 0xff7fffff, 0xff7fffff, 0x00000000
-};
-#endif
-
 FileDirTable *mapdir1 __attribute__((section(".sdata"))) = 0;
 
 /**

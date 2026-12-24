@@ -612,18 +612,10 @@ void memFree(void *);
 
 
 
-#ifdef VERSION_US_2_0
-/* US 2.0 places these two constants in the 32 bytes before this unit's .rodata. */
-__asm__(".pushsection .rodata\n"
-        ".set bgMinStart, . - 32\n"
-        ".set bgMaxStart, . - 16\n"
-        ".popsection");
-#else
 /** Start value of a portal minimum search: every axis at the largest float. */
 const BgPoint bgMinStart = { { 3.402823466e38f, 3.402823466e38f, 3.402823466e38f } };
 /** Start value of a portal maximum search: every axis at the most negative float. */
 const BgPoint bgMaxStart = { { -3.402823466e38f, -3.402823466e38f, -3.402823466e38f } };
-#endif
 
 /**
  * Assembles a map maker level from the tile layout in `mmtempbuffer`.
