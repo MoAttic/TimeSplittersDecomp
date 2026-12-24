@@ -722,6 +722,7 @@ void testmapPageTick(EditorPage *page) {
     if (joyNewBut(0) & 0x40) {
         if ((u32)(page->cur - 2) < 4) {
             if (gamemodeenable[page->cur - 2]) {
+                /** Game setup block handed to the test run, addressed by word and by byte. */
                 union {
                     int w[28];
                     u8 b[112];
