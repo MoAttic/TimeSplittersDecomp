@@ -2557,7 +2557,7 @@ Prop *headPropNew(Prop *source, float *velocity) {
     ObInstance *ob;
     PropObModel *model;
     char *parts;
-    register HeadSourceData *sourceData __asm__("$5");
+    register HeadSourceData *sourceData;
     signed char *relocated;
 
     if (source->flags10 & 0x20000000 || ((HeadSourceData *)source->door)->headId == -1) {
@@ -2565,12 +2565,12 @@ Prop *headPropNew(Prop *source, float *velocity) {
     }
     head = propNew(((HeadSourceData *)source->door)->headId, source->pos[0], source->pos[1], source->pos[2], 0.0f);
     relocated = (signed char *)headrelocated;
-    def = &proptable[head->id];
     ob = head->ob;
     model = ob->model;
     parts = (char *)model - model->numparts * 80;
+    def = &proptable[head->id];
     sourceData = (HeadSourceData *)source->door;
-    if (relocated[sourceData->head] == 0) {
+    if (0 == relocated[sourceData->head]) {
         transformHead(ob, parts, ((HeadSourceOb *)source->ob)->skeleton->matrices);
         def->relocState[0] = 2;
         relocated[((HeadSourceData *)source->door)->head] = 1;
