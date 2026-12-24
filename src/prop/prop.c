@@ -1894,17 +1894,12 @@ void statsAdd(int stat, int character, float value);
  *
  * @behavior Recomputes rooms when position or yaw changed or none are known, adds the distance a character moved to
  *     stat 46, then copies position, angles and flags to the previous fields.
- * @param p Prop.
- * @note Quirk: pins float registers and uses inline asm to match the original code.
+ * @param p Prop. Bit 0x40000000 of flags10 skips the room update but still records the pose.
  */
 void propUpdate(Prop *p) {
     float x = p->pos[0];
     float y;
     float z;
-    float pitch;
-    float yaw;
-    float rollOffset;
-    unsigned int flags;
 
     if (p->flags10 & 0x40000000) {
         goto readPosition;

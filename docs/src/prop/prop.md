@@ -815,9 +815,7 @@ Behavior:
 
 Parameters:
 
-- `p`: Prop.
-
-Note: Quirk: pins float registers and uses inline asm to match the original code.
+- `p`: Prop. Bit 0x40000000 of flags10 skips the room update but still records the pose.
 
 ### propUpdateRooms
 
