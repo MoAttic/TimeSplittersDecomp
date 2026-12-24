@@ -2037,15 +2037,10 @@ void obInstGfx(ObInst *inst, int flag)
     emSelectTexBuffer(0);
 }
 void getBoneMatrixNum(ObModel *model, ObBones *bones) {
-    register int bone __asm__("$8") = 0;
-    int i = 0;
+    int i;
+    int bone = 0;
     ObPart *parts = (ObPart *)model - model->numparts;
-    int *mapping;
-    if (model->numparts <= 0) {
-        return;
-    }
-    mapping = bones->partToBone;
-    do {
+    for (i = 0; i < model->numparts; i++) {
         ObPart *part = &parts[i];
         switch (bone) {
         case 6:
@@ -2067,12 +2062,11 @@ void getBoneMatrixNum(ObModel *model, ObBones *bones) {
             bones->boneMatrix[3] = part->matrix;
             break;
         }
-        mapping[i] = bone;
+        bones->partToBone[i] = bone;
         if (part->kind == 0) {
             bone++;
         }
-        i++;
-    } while (i < model->numparts);
+    }
 }
 
 void sceVu0CopyMatrix(ObMatrix *destination, const ObMatrix *source);
