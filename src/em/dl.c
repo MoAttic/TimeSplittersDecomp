@@ -23,8 +23,9 @@ static int sdata_pad __attribute__((section(".sdata"))) = 0;
 u32 fixed_rgba __attribute__((section(".sbss")));
 
 /**
- * Appends the end of list packet to the display list. It adds a label style VIF packet and then
- * advances the DMA tag cursor.
+ * Queues the GS signal packet that marks the end of the frame's drawing.
+ *
+ * @behavior Builds a 48 byte packet writing 0 to the GS SIGNAL register and appends its DMA tag.
  */
 void dlFinish(void) {
     u32 *p = (u32 *)memdbAlloc(48);
@@ -48,9 +49,10 @@ void dlFinish(void) {
 }
 
 /**
- * Queues the texture kick packet for a texture slot so the next draws use that texture.
+ * Queues the register setup that makes a loaded texture current.
  *
- * @param idx Index into the current texture buffer entries. Negative values are clamped to 0.
+ * @behavior Appends the slot's draw packet and the shared texture kick packet to the display list.
+ * @param idx slot in the current texture buffer; negative values become 0, no upper check
  */
 void dlSelectTextureKick(int idx) {
     void *kick;
@@ -67,17 +69,17 @@ void dlSelectTextureKick(int idx) {
 }
 
 /**
- * Queues a GIF image upload of texture pixels to GS memory. The packet is built in scratch memory
- * and the pixel data is chained as a second DMA tag.
+ * Queues an image upload to GS memory inside the display list.
  *
- * @param base GS texture base address.
- * @param stride Buffer width in 64 pixel units.
- * @param format GS pixel storage format.
- * @param width Image width in pixels.
- * @param height Image height in pixels.
- * @param data Pixel data that is chained to the upload.
- * @note Quirk: the packet header stores are kept separate from the DMA address store to match the
- *     original codegen.
+ * @behavior Builds the transfer register packet in display memory and appends it, followed by a
+ *   DMA tag for the pixels.
+ * @param base GS destination base address
+ * @param stride destination buffer width in 64 pixel units
+ * @param format GS pixel storage format
+ * @param width image width in pixels
+ * @param height image height in pixels
+ * @param data pixel data; MUST stay valid until the list has been sent
+ * @note The transfer size is computed at 2 bytes per pixel whatever the format.
  */
 void dlLoadTexture(int base, int stride, int format, int width, int height, void *data) {
     typedef unsigned long long u64;
@@ -113,9 +115,10 @@ void dlLoadTexture(int base, int stride, int format, int width, int height, void
 }
 
 /**
- * Queues one of the prebuilt clip packets.
+ * Queues one of the two prebuilt clip packets.
  *
- * @param id Index into the clip packet table.
+ * @behavior Appends a DMA tag for the packet.
+ * @param id packet index, 0 or 1; not range checked
  */
 void dlSetClipTag(int id) {
     int tag = 48;
@@ -126,11 +129,12 @@ void dlSetClipTag(int id) {
 }
 
 /**
- * Switches the depth buffer mode by queuing a prebuilt packet when the mode changes. A mode of -1
- * is ignored.
+ * Changes the depth buffer mode of following draws.
  *
- * @param mode Depth buffer mode index.
- * @return The previous depth buffer mode.
+ * @behavior When the mode differs from the current one, records it and appends its prebuilt
+ *   packet.
+ * @param mode depth mode 0 to 3, or -1 for no change; not range checked
+ * @return the previous mode, -1 before the first change
  */
 int dlSetZB(int mode) {
     int prev = zbmode;
@@ -148,9 +152,11 @@ int dlSetZB(int mode) {
 }
 
 /**
- * Queues a marker packet that stores a label value for the GS to see.
+ * Queues a label value that the GS records when drawing reaches it.
  *
- * @param label Label value written into the packet.
+ * @behavior Builds a 48 byte packet writing `label` to the GS LABEL register with a zero mask word
+ *   and appends its DMA tag.
+ * @param label value for the ID half of the register
  */
 void dlLabel(u32 label) {
     u32 *p = (u32 *)memdbAlloc(48);
@@ -174,11 +180,12 @@ void dlLabel(u32 label) {
 }
 
 /**
- * Selects one of three prebuilt dither matrix packets when the mode changes. A mode of -1 is
- * ignored.
+ * Changes the dither matrix of following draws.
  *
- * @param mode Dither matrix index from 0 to 2.
- * @return The previous dither mode.
+ * @behavior When the mode differs, records it and appends the matching prebuilt packet.
+ * @param mode matrix 0 to 2, or -1 for no change
+ * @return the previous mode, -1 before the first change
+ * @note Another value is recorded but queues nothing.
  */
 int dlSetDitherMatrix(int mode) {
     int prev = dlDitherMode;
@@ -209,9 +216,11 @@ int dlSetDitherMatrix(int mode) {
 }
 
 /**
- * Stores the fixed color used by blend modes that need an alpha constant.
+ * Stores the constant used by later blend setup.
  *
- * @param rgba Packed color value.
+ * @behavior Sets fixed_rgba, which dlSetBlend writes into the high word of the alpha register when
+ *   it builds a packet. Nothing is queued.
+ * @param rgba value for the high word; its low byte is the GS fixed alpha
  */
 void dlSetFixedRGBA(u32 rgba) {
     fixed_rgba = rgba;
@@ -219,11 +228,13 @@ void dlSetFixedRGBA(u32 rgba) {
 
 #ifdef VERSION_US_1_1
 /**
- * Selects a blend mode when it changes and queues the GS alpha registers for it. A mode of -1 is
- * ignored. Which modes use prebuilt packets differs by version.
+ * Changes the alpha blend equation of following draws.
  *
- * @param mode Blend mode index.
- * @return The previous blend mode.
+ * @behavior When the mode differs, records it and appends a packet: us-1.1 builds one for modes 1
+ *   to 5; other versions use prebuilt ones for 0 to 2 and build 3 and 4.
+ * @param mode blend index, or -1 for no change; MUST be 1 to 5 on us-1.1 and 0 to 4 elsewhere
+ * @return the previous mode, -1 before the first change
+ * @hazard Other values produce a bad packet or tag.
  */
 int dlSetBlend(int mode) {
     int prev = dlBlendMode;
@@ -276,11 +287,13 @@ int dlSetBlend(int mode) {
 }
 #else
 /**
- * Selects a blend mode when it changes and queues the GS alpha registers for it. A mode of -1 is
- * ignored. Which modes use prebuilt packets differs by version.
+ * Changes the alpha blend equation of following draws.
  *
- * @param mode Blend mode index.
- * @return The previous blend mode.
+ * @behavior When the mode differs, records it and appends a packet: us-1.1 builds one for modes 1
+ *   to 5; other versions use prebuilt ones for 0 to 2 and build 3 and 4.
+ * @param mode blend index, or -1 for no change; MUST be 1 to 5 on us-1.1 and 0 to 4 elsewhere
+ * @return the previous mode, -1 before the first change
+ * @hazard Other values produce a bad packet or tag.
  */
 int dlSetBlend(int mode) {
     int prev = dlBlendMode;
@@ -332,13 +345,14 @@ int dlSetBlend(int mode) {
 }
 #endif
 /**
- * Queues a scissor rectangle. Coordinates are clamped to the screen, 640 wide and 224 tall, or 256
- * tall on EU.
+ * Sets the scissor rectangle of following draws.
  *
- * @param x1 Left edge.
- * @param y1 Top edge.
- * @param x2 Right edge.
- * @param y2 Bottom edge.
+ * @behavior Queues a GS scissor register write with x1 and y1 raised to 0 and x2 and y2 limited to
+ *   the screen: 640 by 224, or by 256 on eu.
+ * @param x1 left edge in pixels
+ * @param y1 top edge in pixels
+ * @param x2 right edge, inclusive
+ * @param y2 bottom edge, inclusive
  */
 void dlSetClip(int x1, int y1, int x2, int y2) {
     u32 *p = (u32 *)memdbAlloc(48);
@@ -375,13 +389,14 @@ void dlSetClip(int x1, int y1, int x2, int y2) {
 #endif
 
 /**
- * Queues a flat colored sprite that clears the frame buffer region.
+ * Queues a flat rectangle that also writes depth 0.
  *
- * @param x1 Left edge.
- * @param y1 Top edge.
- * @param x2 Right edge.
- * @param y2 Bottom edge.
- * @param rgba Packed color. The bytes are reordered for the GS.
+ * @behavior Appends a sprite covering both corners inclusively.
+ * @param x1 left edge in screen pixels
+ * @param y1 top edge
+ * @param x2 right edge, inclusive
+ * @param y2 bottom edge, inclusive
+ * @param rgba color as 0xRRGGBBAA
  */
 void dlClearFB(int x1, int y1, int x2, int y2, int rgba) {
     u32 *p = (u32 *)memdbAlloc(80);
@@ -414,10 +429,11 @@ void dlClearFB(int x1, int y1, int x2, int y2, int rgba) {
 
 
 /**
- * Queues a write of the GS frame register with a new frame buffer write mask for the buffer being
- * drawn.
+ * Changes which frame buffer bits following draws may write.
  *
- * @param fbmsk Bit mask of frame buffer bits that are protected from writes.
+ * @behavior Queues a FRAME register write copied from the current draw environment with the new
+ *   mask; the stored environment is not changed.
+ * @param fbmsk mask of bits protected from writes
  */
 void dlSetFBMSK(int fbmsk) {
     unsigned char *draw = lastfrbuf ? (db + 0x150) : (db + 0x60);
@@ -444,13 +460,14 @@ void dlSetFBMSK(int fbmsk) {
     *p = 0;
 }
 /**
- * Queues a solid color rectangle in screen pixels.
+ * Queues a solid rectangle in integer screen pixels.
  *
- * @param x1 Left edge.
- * @param y1 Top edge.
- * @param x2 Right edge.
- * @param y2 Bottom edge.
- * @param rgba Packed color. The bytes are reordered for the GS.
+ * @behavior Appends a sprite covering both corners inclusively, at the maximum depth value.
+ * @param x1 left edge
+ * @param y1 top edge
+ * @param x2 right edge, inclusive
+ * @param y2 bottom edge, inclusive
+ * @param rgba color as 0xRRGGBBAA
  */
 void dlFillRectangle(int x1, int y1, int x2, int y2, int rgba) {
     u32 *p = (u32 *)memdbAlloc(80);
@@ -481,14 +498,17 @@ void dlFillRectangle(int x1, int y1, int x2, int y2, int rgba) {
     *p = 0;
 }
 /**
- * Queues a solid color rectangle with float screen coordinates.
+ * Queues a solid rectangle with sub-pixel corners.
  *
- * @param rgba Packed color.
- * @param x1 Left edge.
- * @param y1 Top edge.
- * @param x2 Right edge.
- * @param y2 Bottom edge.
- * @note Quirk: the color is the first argument here, unlike dlFillRectangle.
+ * @behavior Appends a sprite between the corners at 1/16 pixel precision, at the maximum depth
+ *   value.
+ * @param rgba color as 0xRRGGBBAA
+ * @param x1 left edge in screen pixels
+ * @param y1 top edge
+ * @param x2 right edge
+ * @param y2 bottom edge
+ * @note The color comes first here, unlike dlFillRectangle, and no extra pixel is added to the far
+ *   edge.
  */
 void dlFillRectangleFloat(int rgba, float x1, float y1, float x2, float y2) {
     u32 *p = (u32 *)memdbAlloc(80);
@@ -527,11 +547,12 @@ void dlFillRectangleFloat(int rgba, float x1, float y1, float x2, float y2) {
     *p = 0;
 }
 /**
- * Queues a single colored point.
+ * Queues one colored pixel.
  *
- * @param x Screen x in pixels.
- * @param y Screen y in pixels.
- * @param rgba Packed color.
+ * @behavior Appends a point primitive at the maximum depth value.
+ * @param x screen x in pixels
+ * @param y screen y in pixels
+ * @param rgba color as 0xRRGGBBAA
  */
 void dlDrawPoint(int x, int y, int rgba) {
     u32 *p = (u32 *)memdbAlloc(64);
@@ -562,13 +583,14 @@ void dlDrawPoint(int x, int y, int rgba) {
     *p = 0;
 }
 /**
- * Queues a colored line between two points.
+ * Queues a single-color line.
  *
- * @param x1 Start x in pixels.
- * @param y1 Start y in pixels.
- * @param x2 End x in pixels.
- * @param y2 End y in pixels.
- * @param rgba Packed color.
+ * @behavior Appends a line primitive at the maximum depth value.
+ * @param x1 start x in screen pixels
+ * @param y1 start y
+ * @param x2 end x
+ * @param y2 end y
+ * @param rgba color as 0xRRGGBBAA
  */
 void dlDrawLine(int x1, int y1, int x2, int y2, int rgba) {
     u32 *p = (u32 *)memdbAlloc(80);
@@ -607,13 +629,14 @@ void dlDrawLine(int x1, int y1, int x2, int y2, int rgba) {
     *p = 0;
 }
 /**
- * Queues a triangle strip built from an array of vertices. Each vertex holds a color, x and y, and
- * also two texture coordinates when textured.
+ * Queues a colored or textured triangle strip.
  *
- * @param v Vertex data as 32 bit words.
- * @param count Number of vertices.
- * @param textured Nonzero when each vertex also carries texture coordinates.
- * @note Quirk: registers $3, $6 and $16 are pinned to match the original codegen.
+ * @behavior Converts the vertex array into one display list packet at the maximum depth value.
+ * @param v per vertex integers: color 0xRRGGBBAA, screen x, screen y, then u and v in 1/16 texels
+ *   when textured
+ * @param count number of vertices
+ * @param textured non-zero when vertices carry u and v
+ * @hazard The unpack count is 8 bits, so count*2+1 (count*3+1 textured) MUST NOT exceed 256.
  */
 void dlDrawTriangleStrip(int *v, int count, int textured) {
     register u32 tag __asm__("$3");
@@ -663,18 +686,19 @@ void dlDrawTriangleStrip(int *v, int count, int textured) {
 }
 
 /**
- * Queues a textured rectangle with integer coordinates. The depth buffer mode is set to 0 for the
- * draw and restored afterward.
+ * Queues a textured rectangle in integer screen pixels.
  *
- * @param x1 Left edge.
- * @param y1 Top edge.
- * @param x2 Right edge.
- * @param y2 Bottom edge.
- * @param texU1 Texture u at the first corner.
- * @param texV1 Texture v at the first corner.
- * @param texU2 Texture u at the second corner.
- * @param texV2 Texture v at the second corner.
- * @param col Packed vertex color.
+ * @behavior Sets depth mode 0, appends the rectangle between the prebuilt begin and end packets,
+ *   then restores the previous mode. Uses the current texture.
+ * @param x1 left edge
+ * @param y1 top edge
+ * @param x2 right edge
+ * @param y2 bottom edge
+ * @param texU1 u at the first corner in 1/16 texels; 8 is added
+ * @param texV1 v at the first corner in 1/16 texels; 8 is added
+ * @param texU2 u at the second corner
+ * @param texV2 v at the second corner
+ * @param col vertex color as 0xRRGGBBAA
  */
 void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, int col) {
     u32 *p = (u32 *)memdbAlloc(80);
@@ -728,18 +752,19 @@ void dlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, in
 }
 
 /**
- * Queues a textured rectangle with float screen coordinates. The depth buffer mode is set to 0 for
- * the draw and restored afterward.
+ * Queues a textured rectangle with sub-pixel corners.
  *
- * @param x1 Left edge.
- * @param y1 Top edge.
- * @param x2 Right edge.
- * @param y2 Bottom edge.
- * @param texU1 Texture u at the first corner.
- * @param texV1 Texture v at the first corner.
- * @param texU2 Texture u at the second corner.
- * @param texV2 Texture v at the second corner.
- * @param col Packed vertex color.
+ * @behavior Sets depth mode 0, appends the rectangle between the prebuilt begin and end packets,
+ *   then restores the previous mode. Uses the current texture.
+ * @param x1 left edge in screen pixels
+ * @param y1 top edge
+ * @param x2 right edge
+ * @param y2 bottom edge
+ * @param texU1 u at the first corner in 1/16 texels; 8 is added
+ * @param texV1 v at the first corner in 1/16 texels; 8 is added
+ * @param texU2 u at the second corner
+ * @param texV2 v at the second corner
+ * @param col vertex color as 0xRRGGBBAA
  */
 void dlTextureRectangleFloat(float x1, float y1, float x2, float y2,
                              int texU1, int texV1, int texU2, int texV2, int col) {
@@ -791,10 +816,11 @@ void dlTextureRectangleFloat(float x1, float y1, float x2, float y2,
 }
 
 /**
- * Redirects display list output into another DMA tag list and remembers the current cursor so it
- * can be restored.
+ * Redirects display list output into another tag list.
  *
- * @param tag New DMA tag cursor.
+ * @behavior Saves the gfxtag cursor and replaces it.
+ * @param tag new DMA tag cursor
+ * @note Only one level is saved; callers MUST call dlPopDmaTag before pushing again.
  */
 void dlPushDmaTag(DmaTag *tag) {
     pushgfxtag = gfxtag;
@@ -802,7 +828,10 @@ void dlPushDmaTag(DmaTag *tag) {
 }
 
 /**
- * Ends the redirected list with a return tag and restores the saved DMA tag cursor.
+ * Ends a redirected tag list and resumes the main list.
+ *
+ * @behavior Appends a DMA return tag to the redirected list and restores the saved cursor.
+ * @note MUST follow dlPushDmaTag.
  */
 void dlPopDmaTag(void) {
     DmaTag *t;

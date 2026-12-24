@@ -14,11 +14,11 @@ static unsigned char *downloadbuffer = 0;
 static unsigned char palettebuffer[1024];
 
 /**
- * Reorders a 256 color palette into the CSM1 layout by swapping the middle two groups of eight
- * colors in each block.
+ * Reorders a 256 color palette into the GS CSM1 layout.
  *
- * @param src Source palette.
- * @param dst Destination palette.
+ * @behavior Copies every block of 32 colors with its second and third groups of 8 swapped.
+ * @param src 256 source colors
+ * @param dst receives 256 colors; MUST NOT overlap `src`
  */
 void makeCsm1Palette(unsigned int *src, unsigned int *dst) {
     int i = 0;
@@ -42,11 +42,11 @@ void makeCsm1Palette(unsigned int *src, unsigned int *dst) {
 }
 
 /**
- * Skips the text header of an image after three newlines.
+ * Skips the three line text header of an image.
  *
- * @param p Start of the header.
- * @return Pointer to the first raw data byte, or the end of the first 32 bytes when fewer lines
- *     are found.
+ * @behavior Scans forward for the third newline, not past the first 32 bytes of the load buffer.
+ * @param p position within those bytes
+ * @return the byte after the third newline, or the 32 byte limit when fewer are found
  */
 unsigned char *findRawData(unsigned char *p) {
     int n = 0;
@@ -62,14 +62,16 @@ unsigned char *findRawData(unsigned char *p) {
 }
 
 /**
- * Parses a text header image and copies its pixels into the download buffer. Palette images get a
- * CSM1 palette and mip images are padded per level.
+ * Decodes a text header image into the download buffer.
  *
- * @param filename File name. Not used.
- * @param img Image record to fill.
- * @param fmt Format code from getImageFormat, 2 and 4 for plain, 5 for 8 bit paletted, 6 for mipped and
- *     7 for mipped paletted.
- * @note Quirk: an empty asm statement clobbers saved registers to match the original codegen.
+ * @behavior Reads size and options, builds a CSM1 palette for paletted forms and copies the
+ *   pixels, padding rows to a power of two width; mip levels are padded once each and aligned to
+ *   128.
+ * @param filename ignored
+ * @param img receives size, flags, mip count, data and palette pointers
+ * @param fmt getImageFormat code 2, 4, 5 (paletted), 6 (mipped) or 7 (mipped paletted); plain
+ *   forms use 4 bytes per pixel
+ * @note 256 palette entries are read even when the header lists fewer.
  */
 void openXpm(char *filename, Image *img, int fmt) {
 	char kind;
@@ -148,13 +150,14 @@ void openXpm(char *filename, Image *img, int fmt) {
 }
 
 /**
- * Reads one row of one channel from an SGI image. Run length rows are decoded and plain rows are
- * copied.
+ * Reads one channel row of an SGI image from the load buffer.
  *
- * @param hdr Parsed image header.
- * @param dst Receives the row bytes.
- * @param y Row number.
- * @param z Channel number.
+ * @behavior Expands a run length encoded row, or copies a stored one.
+ * @param hdr parsed header with offset tables and a work buffer
+ * @param dst receives the row
+ * @param y row number
+ * @param z channel number
+ * @hazard Encoded run lengths are not checked against the row size.
  */
 void rgbGetRow(RGBHeader *hdr, unsigned char *dst, int y, int z) {
 	if ((hdr->type & 0xff00) == 256) {
@@ -187,12 +190,14 @@ void rgbGetRow(RGBHeader *hdr, unsigned char *dst, int y, int z) {
 }
 
 /**
- * Parses an SGI image and converts it to 4 byte pixels in the download buffer. Rows are padded to
- * a power of two width.
+ * Decodes an SGI image into 4 byte pixels in the download buffer.
  *
- * @param filename File name. Not used.
- * @param img Image record to fill.
- * @note Quirk: exits when allocation fails or the result would exceed 64 KiB.
+ * @behavior Parses the header, interleaves the channels, halves alpha or supplies 127 for three
+ *   channels and pads rows with opaque white to a power of two width.
+ * @param filename ignored
+ * @param img receives size and data pointer
+ * @note Exits when an allocation fails or the output would exceed 65536 bytes.
+ * @hazard Assumes 3 or 4 channels; the channel count is not checked.
  */
 void openRgb(char *filename, Image *img) {
 	RGBHeader h;
@@ -270,10 +275,11 @@ void openRgb(char *filename, Image *img) {
 }
 
 /**
- * Identifies an image format from its first 16 bits.
+ * Identifies an image format from its first two bytes.
  *
- * @param hdr Start of the file.
- * @return 1 for SGI, 2 to 7 for the text header formats and 0 when unknown.
+ * @behavior Reads the header only.
+ * @param hdr start of the image
+ * @return 1 for SGI, 2 P6, 3 P8, 4 Q6, 5 Q8, 6 M6, 7 M8, or 0 when unknown
  */
 int getImageFormat(unsigned short *hdr) {
 	if (*hdr == 474 || *hdr == 0xda01) {
@@ -298,10 +304,13 @@ int getImageFormat(unsigned short *hdr) {
 }
 
 /**
- * Loads an image file into the scratch buffer and identifies its format.
+ * Loads an image file for decoding and identifies its format.
  *
- * @param filename File name.
- * @return Format code from getImageFormat.
+ * @behavior Loads the whole file into scratchbuffer and places the download buffer 0x10480 bytes
+ *   above it.
+ * @param filename file path
+ * @return the getImageFormat code
+ * @hazard A file larger than 0x10480 bytes runs into the download buffer.
  */
 int imageGetDetails(char *filename) {
 	bigbuffer = scratchbuffer;
@@ -311,10 +320,13 @@ int imageGetDetails(char *filename) {
 }
 
 /**
- * Loads an image file and decodes it into the download buffer. Exits on an unknown format.
+ * Loads and decodes an image file.
  *
- * @param filename File name.
- * @param img Image record to fill.
+ * @behavior Fills the image record and leaves pixels in the shared download buffer, which the next
+ *   load overwrites.
+ * @param filename file path
+ * @param img image record to fill
+ * @note Calls exit(1) on an unknown or P8 file.
  */
 void imageLoad(char *filename, Image *img) {
 	int fmt = imageGetDetails(filename);
@@ -340,10 +352,11 @@ void imageLoad(char *filename, Image *img) {
 }
 
 /**
- * Copies an image from memory into the scratch buffer and identifies its format.
+ * Stages an in-memory image for decoding and identifies its format.
  *
- * @param data Image data in memory.
- * @return Format code from getImageFormat.
+ * @behavior Copies a fixed 0x10480 bytes into scratchbuffer and sets the download buffer above it.
+ * @param data image data; 0x10480 bytes MUST be readable
+ * @return the getImageFormat code
  */
 int imageGetDetailsFromMem(void *data) {
 	bigbuffer = scratchbuffer;
@@ -353,10 +366,13 @@ int imageGetDetailsFromMem(void *data) {
 }
 
 /**
- * Decodes an image held in memory into the download buffer. Exits on an unknown format.
+ * Decodes an image that is already in memory.
  *
- * @param data Image data in memory.
- * @param img Image record to fill.
+ * @behavior Fills the image record and leaves pixels in the shared download buffer, which the next
+ *   load overwrites.
+ * @param data image data, staged as by imageGetDetailsFromMem
+ * @param img image record to fill
+ * @note Calls exit(1) on an unknown or P8 image.
  */
 void imageLoadFromMem(void *data, Image *img) {
 	int fmt = imageGetDetailsFromMem(data);
