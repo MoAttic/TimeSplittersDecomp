@@ -16,7 +16,6 @@ void *waterPropNew(int num, float x, float y, float z, float angle);
 void *propNew(int num, float x, float y, float z, float angle);
 void enemyAddToPropList(void *p);
 #include "../../include/pad.h"
-__asm__(".include \"asm/data/lv/lvsetup.c.0/data.s\"");
 /* The compiled switches supply their original jump tables between these slices. */
 /** Story mode progress state, cleared at program start. */
 int story_state1 __attribute__((section(".sdata"))) = 0;
@@ -315,12 +314,84 @@ void lvCreateTileSetSetup(LvTileSetSetup *s) {
     }
 }
 
+/** The five objects of the prison setup, the `a` array of `setup_prison`. */
+LvPreA prisonprops[5] = {
+    { 0x1FF, 194, -9.1f, 0.0f, -14.1f, 1e+01f, -1 },
+    { 0x1FF, 194, -9.1f, 0.0f, -14.9f, -5.0f, -1 },
+    { 0x1FF, 194, -9.0f, 0.75f, -14.5f, 2.0f, -1 },
+    { 0x1FF, 198, -4.6f, 0.0f, -28.0f, 0.0f, -1 },
+    { 0x1FF, 196, -8.6f, 0.0f, -9.3f, 2.0f, -1 },
+};
+
+/**
+ * The level setup table of the prison level.
+ *
+ * @behavior Holds the 28 words of an `LvPreSetup`: weapon preset 5 and the five objects of `prisonprops`. The other
+ *     arrays are empty. `lvGetSTORYSetup` and `lvGetLevelSetup` hand it out.
+ */
+int setup_prison[28] = { 0, 5, (int)prisonprops, 5 };
+
+/** Character type list of each level preset, chosen by `lvGetLevelChrTypeNums`. */
+int chrpresets[17][11] = {
+    { 71, 19, 26, 61, 60, 43, 44, 64, 42, 45, 41 },
+    { 71, 45, 48, 49, 47, 46, 42, 64, 43, 44, 41 },
+    { 71, 40, 41, 43, 44, 42, 64, 48, 49, 47, 45 },
+    { 71, 28, 62, 63, 29, 27, 18, 18, 18, 18, 18 },
+    { 71, 27, 18, 62, 50, 52, 51, 53, 63, 29, 28 },
+    { 71, 55, 58, 57, 56, 50, 52, 51, 29, 18, 63 },
+    { 69, 36, 38, 35, 37, 30, 57, 8, 9, 33, 34 },
+    { 69, 33, 34, 32, 31, 30, 38, 36, 35, 37, 8 },
+    { 69, 54, 30, 33, 34, 32, 31, 31, 37, 37, 36 },
+    { 19, 44, 43, 60, 62, 63, 29, 36, 38, 35, 0 },
+    { 12, 13, 14, 15, 19, 26, 44, 64, 60, 61, 0 },
+    { 2, 3, 16, 17, 62, 63, 28, 29, 18, 27, 0 },
+    { 8, 9, 6, 7, 33, 34, 36, 38, 35, 37, 0 },
+    { 10, 11, 40, 41, 42, 49, 45, 48, 47, 46, 0 },
+    { 0, 1, 4, 5, 50, 53, 51, 55, 58, 56, 0 },
+    { 40, 41, 64, 43, 44, 42, 60, 61, 43, 44, 0 },
+    { 69, 71, 69, 71, 69, 71, 69, 71, 69, 71, 0 },
+};
+
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.005c_00d0.s\"");
-__asm__(".include \"asm/data/lv/lvsetup.c.0/sdata.0010_0038.s\"");
+/** Menu names of the character sets of the arcade options. */
+char *arcadechrsetnames[8] = {
+    "Default", "Period Horror", "Usual Suspects", "Space Opera",
+    "Horror Shocker", "Law and Order", "The Living Dead", "TimeSplitters",
+};
 #else
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.005c_0060.s\"");
+/** Text ids of the character set names of the arcade options. */
+s16 arcadechrsetnames[8] = { 855, 856, 857, 858, 859, 860, 861, 862 };
 #endif
+
+/** Character type list of the levels without a preset of their own. */
+int default_chrset[12] = { 12, 0, 21, 1, 4, 5, 14, 15, 0, 0, 0, 0 };
+
+/** Character type list of challenge 26. */
+int challenge9c_chrset[12] = {
+    69, 70, 69, 71, 69, 72, 69, 71, 69, 69, 69, 0,
+};
+
+/** The five weapon combo numbers of each weapon set preset. */
+int gunpresets[18][5] = {
+    { 28, 12, 27, 22, 21 },
+    { 12, 13, 22, 30, 21 },
+    { 1, 22, 30, 25, 3 },
+    { 1, 25, 3, 30, 26 },
+    { 1, 26, 30, 6, 16 },
+    { 1, 5, 24, 6, 16 },
+    { 10, 24, 18, 14, 11 },
+    { 7, 8, 9, 17, 11 },
+    { 7, 8, 9, 14, 11 },
+    { 1, 3, 10, 9, 11 },
+    { 27, 13, 22, 30, 23 },
+    { 2, 25, 3, 30, 26 },
+    { 10, 8, 16, 14, 11 },
+    { 28, 12, 1, 10, 7 },
+    { 1, 25, 3, 24, 19 },
+    { 2, 10, 5, 16, 18 },
+    { 12, 22, 30, 21, 20 },
+    { 32, 32, 32, 32, 32 },
+};
 
 
 
@@ -385,8 +456,18 @@ int *lvGetLevelChrTypeNums(int level) {
 }
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0270_02b0.s\"");
+/** Menu names of the weapon sets of the arcade options, ended by null. */
+char *arcadegunsetnames[10] = {
+    "Default", "Retro", "Heat", "Plasma", "Handguns",
+    "Remote Mines", "Proximity Mines", "Timed Mines", "Bricks",
+};
+#else
+/** Text ids of the weapon set names of the arcade options. */
+s16 arcadegunsetnames[9] = { 855, 863, 864, 865, 866, 867, 868, 869, 870 };
 #endif
+
+/** The level setup table of a map maker level, filled by the tile set setup functions. */
+unsigned char setup_tileset[112] = { 0 };
 
 /**
  * Resolves the character type of one enemy slot.
@@ -646,11 +727,6 @@ void *lvGetARCADESetup(int level) {
     return setup;
 }
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0454_0460.s\"");
-#else
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.03a4_03b0.s\"");
-#endif
 
 
 
@@ -1779,5 +1855,4 @@ void lvInitStoryState(void) {
     }
 }
 #ifdef VERSION_EU
-__asm__(".pushsection .rodata\n.space 8\n.popsection");
 #endif
