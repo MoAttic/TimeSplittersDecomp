@@ -360,43 +360,6 @@ typedef struct Prop {
 } Prop;
 
 /**
- * Raw 112 byte storage slot for a flying head's state.
- * @behavior levelheads holds 15 slots tracked by headused. getfreehead hands one to a head prop and freehead returns it
- * on deletion; the contents are used through HeadData and HeadTickData.
- * @hazard getfreehead returns null when all slots are busy, and headPropNew writes through the result unchecked.
- */
-typedef struct {
-    /** Slot contents. */
-    unsigned char pad[112];
-} PropHead;
-
-/**
- * View of a bag pickup's data used to decide who may carry it.
- * @behavior Overlays the pickup record of the bag prop (see NewPickupData); it owns nothing.
- */
-typedef struct {
-    /** Unaccessed bytes that place team at byte offset 16. */
-    unsigned char pad0[16];
-    /** Team the bag belongs to. */
-    int team;
-    /** Unaccessed bytes that place state at byte offset 68. */
-    unsigned char pad14[48];
-    /** 1 at its base, 4 while carried. */
-    int state;
-} BagState;
-
-/**
- * View of a bag prop that exposes its pickup data pointer.
- * @behavior pickupPropTick casts the bag Prop to this for propChrCanPickupBag.
- */
-typedef struct {
-    /** Unaccessed bytes that place data at byte offset 352 (Prop.door). */
-    unsigned char pad0[352];
-    /** The bag's pickup record. */
-    BagState *data;
-} BagHolder;
-
-/**
  * View of a character record with the members that matter for bag pickup and messages.
  * @behavior Overlays an entry of the character array or the record a character prop points to; it owns nothing.
  */
@@ -457,8 +420,6 @@ typedef struct {
 typedef struct {
     /** Wall layer mask copied from the template; 0 for generated walls. */
     unsigned short type;
-    /** Not accessed; aligns v. */
-    unsigned char pad2[2];
     /** Two corners as x0, bottom, z0, top, x1, bottom, z1, top. */
     float v[8];
 } PropWallData;
@@ -510,20 +471,6 @@ typedef struct {
     int *fx;
 } ChrData;
 
-/**
- * 140 byte storage slot for one remote turret's state.
- * @behavior propNew takes slots from levelremotes in order and points link at the matching 108 byte record of
- * levelchrremotes; the turret state is used through RTRemote, which overlays the slot.
- * @hazard Each allocation holds 25 records and numremotes is not bounds checked.
- */
-typedef struct {
-    /** Start of the turret state. */
-    unsigned char pad[100];
-    /** The slot's RTLink record. */
-    void *link;
-    /** Rest of the turret state. */
-    unsigned char tail[36];
-} PropRemoteSlot;
 
 /**
  * View of a skeleton block that maps model parts to body part types.
@@ -559,8 +506,8 @@ typedef struct {
 typedef struct {
     /** Volume id. */
     int id;
-    /** Not accessed. */
-    unsigned char pad4[4];
+    /** Room number of the volume. */
+    int room;
     /** Door position. */
     float pos[3];
     /** Direction vector; not read by prop code. */
@@ -569,71 +516,7 @@ typedef struct {
     float pitch;
     /** Heading in radians. */
     float yaw;
-    /** Not accessed; completes the record. */
-    unsigned char pad28[4];
 } DoorVolume;
-
-/**
- * Animation angles of the lobster pickup, stored in the tail of its pickup record.
- * @behavior lobsterPropTick overlays it on the NewPickupData of prop id 325 and rewrites the angles each frame.
- */
-typedef struct {
-    /** Unaccessed bytes of the pickup record before phase. */
-    unsigned char pad0[104];
-    /** Random phase of the pickup (NewPickupData.random). */
-    float phase;
-    /** Claw angle in degrees. */
-    float claw;
-    /** Left leg angle in degrees. */
-    float leftLeg;
-    /** Right leg angle in degrees. */
-    float rightLeg;
-} LobsterData;
-
-/**
- * Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
- * @behavior Overlays NewPickupData, whose member names differ; pickupPropTick reads and updates it.
- */
-typedef struct {
-    /** 1 team bag, 2 weapon, 4 health, 8 armour, 16 bag delivery point, 32 ammunition. */
-    int type;
-    /** Not accessed through this view. */
-    int pad4;
-    /** Health or armour added. */
-    float amount;
-    /** Weapon number for weapons; round count for ammunition. */
-    int gun;
-    /** Bag team; ammunition type for ammunition pickups. */
-    int team;
-    /** Vertical offset applied at creation. */
-    float yoff;
-    /** Spawn position. */
-    float home[3];
-    /** Current pad number of the bag (NewPickupData.lastPadnum). */
-    int curSlot;
-    /** Home pad number of the bag (NewPickupData.anchorPadnum). */
-    int homeSlot;
-    /** Ammunition type given with a weapon. */
-    int ammoA;
-    /** Ammunition count given with a weapon. */
-    int ammoB;
-    /** Not accessed through this view. */
-    unsigned char pad34[12];
-    /** Pad whose occupied bit is cleared on collection, or -1. */
-    int padnum;
-    /** 1 at rest or home, 4 carried (bags). */
-    int state;
-    /** Not accessed through this view. */
-    unsigned char pad48[20];
-    /** Temporary pickup pool slot, or -1 for a level pickup. */
-    int carrierSlot;
-    /** Position marker index, or -1 when none. */
-    int hoverSlot;
-    /** Model scale. */
-    float scale;
-    /** Random phase of the bobbing motion, 0 to 1. */
-    float phase;
-} PickupData;
 
 /**
  * Pickup code's view of a 4624 byte character record: inventory, team and position prop.
@@ -681,56 +564,53 @@ typedef struct {
 } PickupChr;
 
 /**
- * View of a level pad used to release its occupied mark.
- * @behavior Overlays 28 byte entries of levelpads.
+ * View of a 400 byte weapon definition: its ammunition type and flags.
+ * @behavior Entries of the guns table, indexed by weapon number. Prop code only reads them.
  */
 typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[4];
-    /** Pad flags; 0x10000 means a pickup occupies the pad. */
-    unsigned int flags;
-    /** Not accessed; completes the record. */
-    unsigned char pad8[20];
-} PickupTickPad;
-
-/**
- * View of a 400 byte weapon definition used to test its flags on pickup.
- * @behavior Entries of the static weapon table, read by pickupPropTick.
- */
-typedef struct {
-    /** Unaccessed bytes before flags. */
-    unsigned char pad0[28];
-    /** Weapon flags; bit 2 lets character kind 1 take ownership of the weapon. */
+    /** Not accessed by prop code. */
+    unsigned char pad0[16];
+    /** Ammunition type index. */
+    int ammoType;
+    /** Not accessed by prop code. */
+    unsigned char pad14[8];
+    /**
+     * Weapon flags. Bit 2 lets character kind 1 take ownership on pickup and selects the alternative animation set; with
+     * bit 4 the crouched variant is forced.
+     */
     int flags;
-    /** Completes the record stride. */
+    /** Not accessed; completes the record stride. */
     unsigned char pad20[368];
-} PickupGun;
+} PropGun;
 
-#ifdef VERSION_US_1_1
+/** A weapon definition as the pickup code reads it. */
+typedef PropGun PickupGun;
+
 /**
- * View of a weapon combination entry that yields its display name.
- * @behavior Entries of guncombos, read when building the pickup message. The layout differs by build: a string pointer
- * in US 1.1, a language string index otherwise.
+ * A weapon combination entry: its strength rank, the gun in each hand and its display name.
+ * @behavior Entries of guncombos, read when building the pickup message. The field widths differ by build.
  */
 typedef struct {
-    /** Unaccessed leading bytes. */
-    unsigned char pad0[12];
+#ifdef VERSION_US_1_1
+    /** Strength rank. */
+    int rank;
+    /** Gun number of the left hand. */
+    int left;
+    /** Gun number of the right hand. */
+    int right;
     /** US 1.1: weapon name string. */
     const char *name;
-} PickupCombo;
 #else
-/**
- * View of a weapon combination entry that yields its display name.
- * @behavior Entries of guncombos, read when building the pickup message. The layout differs by build: a string pointer
- * in US 1.1, a language string index otherwise.
- */
-typedef struct {
-    /** Unaccessed leading bytes. */
-    unsigned char pad0[6];
+    /** Strength rank. */
+    short rank;
+    /** Gun number of the left hand. */
+    short left;
+    /** Gun number of the right hand. */
+    short right;
     /** Other builds: language string index of the weapon name. */
     short text;
-} PickupCombo;
 #endif
+} PickupCombo;
 
 /**
  * Opaque 1820 byte player record used only as the players array stride.
@@ -748,8 +628,6 @@ typedef struct {
 typedef struct {
     /** The escorted character's prop. */
     Prop *prop;
-    /** Not accessed by prop.c. */
-    int pad4[4];
 } PickupEscort;
 
 /**
@@ -774,25 +652,6 @@ typedef struct {
     /** Completes the record stride. */
     unsigned char padbd0[1600];
 } DropChr;
-
-/**
- * View of a bag pickup record with its team and home placement.
- * @behavior Overlays NewPickupData; propDropBagOnDrop uses it to judge and reset the bag.
- */
-typedef struct {
-    /** Unaccessed bytes before team. */
-    unsigned char pad0[16];
-    /** Team the bag or delivery point belongs to. */
-    int team;
-    /** Not accessed. */
-    unsigned char pad14[4];
-    /** Spawn position of the bag. */
-    float home[3];
-    /** Despite the name, the current pad number (NewPickupData.lastPadnum). */
-    int room;
-    /** Despite the name, the home pad number (NewPickupData.anchorPadnum). */
-    int homeRoom;
-} DropBag;
 
 /**
  * View of a character record with what is needed to knock its head off.
@@ -832,36 +691,6 @@ typedef struct {
     /** Skeleton block of the instance. */
     HeadSkeleton *skeleton;
 } HeadSourceOb;
-
-/**
- * Creation side view of a flying head's state.
- * @behavior headPropNew initialises it in the PropHead slot; headPropTick then reads the same bytes as HeadTickData.
- * @hazard The slot pointer can be null when all 15 slots are in use, and headPropNew does not check it.
- */
-typedef struct {
-    /** Matrix saved later by headPropTick. */
-    unsigned char pad0[64];
-    /** State number, set to 0 (HeadTickData.state). */
-    int bounces;
-    /** Seconds left, 4 at creation. */
-    float lifetime;
-    /** Spin rate about x in degrees per frame. */
-    float rotVelX;
-    /** Spin rate about y. */
-    float rotVelY;
-    /** Spin rate about z. */
-    float rotVelZ;
-    /** Accumulated x angle in degrees. */
-    float rotX;
-    /** Accumulated y angle. */
-    float rotY;
-    /** Accumulated z angle. */
-    float rotZ;
-    /** Character prop the head came from. */
-    Prop *owner;
-    /** Initial velocity from the hit direction. */
-    float velocity[3];
-} HeadData;
 
 /**
  * Player record view used when a player takes over a remote turret.
@@ -966,18 +795,8 @@ typedef struct {
     int paused;
 } RTFront;
 
-/**
- * View of a 400 byte weapon definition used to pick character animations.
- * @behavior Entries of the chrTickGuns table, indexed by weapon number.
- */
-typedef struct {
-    /** Unaccessed bytes before flags. */
-    unsigned char pad0[28];
-    /** Bit 2 selects the alternative animation set; with bit 4 the crouched variant is forced. */
-    int flags;
-    /** Completes the record stride. */
-    unsigned char pad20[368];
-} ChrTickGun;
+/** A weapon definition as the character tick reads it. */
+typedef PropGun ChrTickGun;
 
 /**
  * View of the record a character points to for its glow team.
@@ -1026,46 +845,6 @@ typedef struct {
 } ChrAfterOb;
 
 /**
- * View of a pickup record while it flies to a pad after being dropped.
- * @behavior Overlays NewPickupData after propDrop; droppingPickupPropTick counts it down and settles the pickup.
- */
-typedef struct {
-    /** Pickup type: 1 bag, 2 weapon. */
-    int mode;
-    /** Not accessed. */
-    unsigned char pad4[32];
-    /** Set to padIndex on landing. */
-    int prevPadIndex;
-    /** Not accessed. */
-    unsigned char pad28[12];
-    /** Landing position. */
-    float restPos[3];
-    /** Destination pad, or -1. */
-    int padIndex;
-    /** 2 while flying, 1 once landed. */
-    int state;
-    /** Character index of the dropper. */
-    int chrIndex;
-    /** Frames of flight left. */
-    int timer;
-    /** Rotation rate added to pitch, yaw and rollOffset each frame. */
-    float spin[3];
-} PickupDropData;
-
-/**
- * View of a level pad used to release it when a dropped bag is delivered.
- * @behavior Overlays 28 byte entries of levelpads.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[4];
-    /** Pad flags; 0x10000 means occupied. */
-    unsigned int flags;
-    /** Not accessed; completes the record. */
-    unsigned char pad8[20];
-} DropPad;
-
-/**
  * Character record view with the inventory and pad members used when dropping a carried item.
  * @behavior Passed to propDrop by character code, which owns it.
  */
@@ -1088,66 +867,8 @@ typedef struct {
     void *prop;
 } PdChr;
 
-/**
- * View of a 400 byte weapon definition that yields its ammunition type.
- * @behavior Read from the guns table when a dropped weapon becomes a pickup.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[16];
-    /** Ammunition type index. */
-    int ammoType;
-    /** Completes the record stride. */
-    unsigned char pad14[380];
-} PdGun;
-
-/**
- * View of a level pad with its occupied flag and position.
- * @behavior Overlays 28 byte entries of levelpads; propDrop chooses one and marks it.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[4];
-    /** Pad flags; 0x10000 means occupied. */
-    unsigned int flags;
-    /** Not accessed. */
-    unsigned char pad8[4];
-    /** Pad position. */
-    float pos[3];
-    /** Not accessed; completes the record. */
-    unsigned char pad18[4];
-} PdPad;
-
-/**
- * View of a pickup record as propDrop sets up its flight.
- * @behavior Overlays NewPickupData; later read as PickupDropData.
- */
-typedef struct {
-    /** Unaccessed leading words of the record. */
-    unsigned char pad0[20];
-    /** Height added above the destination pad. */
-    float yOffset;
-    /** Not accessed. */
-    unsigned char pad18[12];
-    /** Current pad; set to the destination for a forced drop. */
-    int lastPadnum;
-    /** Home pad; differing from the destination marks the item away from home. */
-    int anchorPadnum;
-    /** Not accessed. */
-    unsigned char pad2c[8];
-    /** Landing position. */
-    float target[3];
-    /** Destination pad. */
-    int padnum;
-    /** Set to 2 (in flight). */
-    int phase;
-    /** Character index of the dropper. */
-    int number;
-    /** Flight length, 20 when thrown and 10 otherwise. */
-    int frames;
-    /** Per frame displacement multiplied by 50. */
-    float step[3];
-} PdData;
+/** A weapon definition as propDrop reads it. */
+typedef PropGun PdGun;
 
 /**
  * View of an object instance used to allocate its per frame buffers.
@@ -1372,6 +1093,9 @@ typedef struct {
     float recoil[4];
 } RTRemote;
 
+/** One storage slot of levelremotes; propNew points link at the matching record of levelchrremotes. */
+typedef RTRemote PropRemoteSlot;
+
 #ifdef VERSION_US_1_1
 /**
  * US 1.1 table of the four team name strings used in bag messages.
@@ -1407,9 +1131,12 @@ typedef union {
     int i[16];
 } HeadMtx;
 
+
 /**
- * Per frame state of a flying head.
- * @behavior Lives in the PropHead slot that HeadData initialised. The head is deleted when it reaches state 4.
+ * The 112 byte state of a flying head.
+ * @behavior levelheads holds 15 slots tracked by headused. getfreehead hands one to a head prop and freehead returns it
+ * on deletion. headPropNew initialises the slot and headPropTick runs it; the head is deleted when it reaches state 4.
+ * @hazard getfreehead returns null when all slots are busy, and headPropNew writes through the result unchecked.
  * @bug On a bounce the speed is computed as sqrtf(x squared) plus y squared plus z squared, with the square root around
  * only the first term.
  */
@@ -1418,7 +1145,7 @@ typedef struct {
     float mtx[16];
     /** 0 attach to the neck, 1 capture the pose, 2 launch, 3 fly, 4 delete. */
     int state;
-    /** Seconds left; the head fades during the last second. */
+    /** Seconds left, 4 at creation; the head fades during the last second. */
     float timer;
     /** Spin rates in degrees per frame. */
     float rot[3];
@@ -1426,9 +1153,12 @@ typedef struct {
     float ang[3];
     /** Character prop the head came from. */
     Prop *owner;
-    /** Hit direction used to launch the head. */
+    /** Initial velocity from the hit direction. */
     float vel[3];
 } HeadTickData;
+
+/** One storage slot of levelheads. */
+typedef HeadTickData PropHead;
 
 /**
  * Pairing of a pad number with the delivery prop found there.
@@ -1473,72 +1203,85 @@ typedef struct {
 #else
     /** Other builds: language string index of the team name. */
     short text;
-    /** Upper half of the first word in those builds; not accessed. */
-    short pad2;
 #endif
     /** Team colour; not read by prop code. */
     int colour;
 } PdTeam;
 
 /**
- * View of a level pad that yields its position for spawning a pickup.
- * @behavior Overlays 28 byte entries of levelpads.
+ * A 28 byte level pad record.
+ * @behavior levelpads holds the pads. Prop code reads their positions and marks them while a pickup occupies them.
  */
 typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[12];
-    /** Pad position. */
-    float position[3];
-    /** Not accessed; completes the record. */
-    unsigned char pad18[4];
-} PickupPad;
+    /** Pad reference number. */
+    int extref;
+    /** Pad flags; 0x10000 means a pickup occupies the pad. */
+    unsigned int flags;
+    /** Room group number of the pad. */
+    int roomGroup;
+    /** World position. */
+    float pos[3];
+    /** Heading in degrees. */
+    int heading;
+} PropLevelPad;
+
+/** A level pad as pickup creation reads it. */
+typedef PropLevelPad PickupPad;
 
 /**
- * Full 120 byte pickup record created for every pickup prop.
+ * The 120 byte record of a pickup prop, kept in the prop's type data pointer.
  * @behavior propNewPickup fills a record from levelpickups (120 entries) or, for temporary drops, from the 20 entry
- * tmpPickupData pool, which recycles the oldest. Tick, bag and drop code view it through other structs.
+ * tmpPickupData pool, which recycles the oldest. The pickup, lobster, bag and drop code read and update it.
  */
 typedef struct {
-    /** 1 bag, 2 weapon, 4 health, 8 armour, 16 delivery point, 32 ammunition. */
+    /** 1 team bag, 2 weapon, 4 health, 8 armour, 16 bag delivery point, 32 ammunition. */
     int type;
     /** Cleared at creation. */
     int variant;
-    /** Creation height argument; read as the health or armour amount. */
-    float height;
-    /** Weapon number or ammunition count. */
+    /** Health or armour added, set from the creation height argument. */
+    float amount;
+    /** Weapon number for weapons; round count for ammunition. */
     int quantity;
-    /** Team or ammunition type, by pickup type. */
-    int flags;
-    /** Height added at creation. */
+    /** Bag team; ammunition type for ammunition pickups. */
+    int team;
+    /** Vertical offset applied at creation and above a destination pad. */
     float yOffset;
     /** Spawn position including offsets. */
     float pos[3];
-    /** Current pad number, or -1. */
+    /** Current pad number, or -1. A forced drop or a landing sets it to the destination pad. */
     int lastPadnum;
-    /** Home pad number, or -1. */
+    /** Home pad number, or -1; a current pad differing from it marks the item away from home. */
     int anchorPadnum;
-    /** Ammunition type granted with a weapon. */
-    int argA;
-    /** Ammunition count granted with a weapon. */
-    int argB;
-    /** Holds the landing target during a drop. */
-    unsigned char pad34[12];
-    /** Occupied pad to release on collection, or -1. */
-    int homeSlot;
-    /** 1 at rest, 2 in flight, 4 carried. */
-    int phase;
-    /** Holds the dropper number, flight frames and spin during a drop. */
-    unsigned char pad48[20];
-    /** Temporary pool slot, or -1. */
+    /** Ammunition type given with a weapon. */
+    int ammoType;
+    /** Ammunition count given with a weapon. */
+    int ammoCount;
+    /** Landing position of a dropped item. */
+    float target[3];
+    /** Pad whose occupied bit is cleared on collection, or the destination of a drop; -1 for none. */
+    int padnum;
+    /** 1 at rest or home, 2 in flight, 4 carried (bags). */
+    int state;
+    /** Character index of the dropper. */
+    int dropper;
+    /** Frames of drop flight left; 20 when thrown and 10 otherwise. */
+    int flightFrames;
+    /** Displacement per frame of the flight times 50, also the rotation rate added to the three angles. */
+    float spin[3];
+    /** Temporary pickup pool slot, or -1 for a level pickup. */
     int slot;
-    /** Position marker index, or -1. */
+    /** Position marker index, or -1 when none. */
     int posIndex;
     /** Model scale. */
     float scale;
-    /** Random value in 0 to 1 used to phase the bobbing. */
-    float random;
-    /** Holds the lobster leg angles (see LobsterData). */
-    unsigned char pad6c[12];
+    /** Random value in 0 to 1 that phases the bobbing motion. */
+    float bobPhase;
+    /** Lobster claw angle in degrees. */
+    float claw;
+    /** Lobster left leg angle in degrees. */
+    float leftLeg;
+    /** Lobster right leg angle in degrees. */
+    float rightLeg;
 } NewPickupData;
 
 /**
@@ -1595,23 +1338,6 @@ typedef struct {
     /** Copy of the float at character record offset 2840. */
     float unkc;
 } CorpseData;
-
-/**
- * View of a pickup record used to make a collected pickup reappear.
- * @behavior Overlays NewPickupData in propMakeVisible.
- */
-typedef struct {
-    /** Pickup type. */
-    int kind;
-    /** Not accessed. */
-    unsigned char pad4[20];
-    /** Spawn position, where the reappear effect is shown. */
-    float pos[3];
-    /** Not accessed. */
-    unsigned char pad24[56];
-    /** Temporary pool slot; the effect is shown only when -1. */
-    int unk5c;
-} PropPickupData;
 
 typedef float AnimMtx[4][4];
 

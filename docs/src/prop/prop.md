@@ -834,7 +834,7 @@ Behavior:
 ### propChrCanPickupBag
 
 ```c
-int propChrCanPickupBag(BagChr *chr, BagHolder *bag);
+int propChrCanPickupBag(BagChr *chr, Prop *bag);
 ```
 
 Tells whether a character can pick up a team bag.

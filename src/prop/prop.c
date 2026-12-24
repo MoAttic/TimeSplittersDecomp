@@ -1168,7 +1168,7 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
         case 512: {
             int num = numremotes;
             PropRemoteSlot *slot = &((PropRemoteSlot *)levelremotes)[num];
-            slot->link = (char *)levelchrremotes + num * 108;
+            slot->link = (RTLink *)((char *)levelchrremotes + num * 108);
             numremotes++;
             p->door = (DoorData *)slot;
             break;
@@ -2023,8 +2023,8 @@ void propUpdateRooms(void) {
  * @param bag Bag prop.
  * @return 1 if allowed, else 0.
  */
-int propChrCanPickupBag(BagChr *chr, BagHolder *bag) {
-    BagState *data = bag->data;
+int propChrCanPickupBag(BagChr *chr, Prop *bag) {
+    NewPickupData *data = (NewPickupData *)bag->door;
     int can = 0;
     if (!(chr->flags & 0x1020) && chr->dropTarget == 0 && data->state != 4) {
         can = 1;
@@ -2048,7 +2048,7 @@ void sceVu0CopyMatrix(void *m0, void *m1);
  * @param p Lobster prop.
  */
 void lobsterPropTick(Prop *p) {
-    LobsterData *d = (LobsterData *)p->door;
+    NewPickupData *d = (NewPickupData *)p->door;
     float frame = (float)gameframe;
     float tmp[4][4];
     PropModelPart *part;
@@ -2056,9 +2056,9 @@ void lobsterPropTick(Prop *p) {
     float *pivot;
     int i;
 
-    d->claw = (g_SinTable[(int)((d->phase + frame * 0.1f) * 325.94931f + 0.5f) & 2047] * 0.5f + 0.5f) * 45.0f;
+    d->claw = (g_SinTable[(int)((d->bobPhase + frame * 0.1f) * 325.94931f + 0.5f) & 2047] * 0.5f + 0.5f) * 45.0f;
     {
-        int idx = (int)((d->phase + frame * 0.05f) * 325.94931f + 0.5f) & 2047;
+        int idx = (int)((d->bobPhase + frame * 0.05f) * 325.94931f + 0.5f) & 2047;
 
         d->leftLeg = g_SinTable[idx] * 35.0f;
         d->rightLeg = g_SinTable[idx] * -35.0f;
@@ -2140,7 +2140,7 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p);
  * @param p Pickup prop.
  */
 void pickupPropTick(Prop *p) {
-    PickupData *data = (PickupData *)p->door;
+    NewPickupData *data = (NewPickupData *)p->door;
     int i;
 
     if (p->fading) {
@@ -2152,7 +2152,7 @@ void pickupPropTick(Prop *p) {
             obInstSetOverrideStates(p->ob, 3, -1, -1, (unsigned char)((float)p->fadeFrames * 127.0f / PICKUP_FADE));
 #endif
             if (data->type == 2) {
-                ((PickupTickPad *)levelpads)[data->padnum].flags &= ~0x10000;
+                ((PropLevelPad *)levelpads)[data->padnum].flags &= ~0x10000;
             }
         }
         if (p->fadeFrames <= 0) {
@@ -2160,7 +2160,7 @@ void pickupPropTick(Prop *p) {
             return;
         }
     }
-    if (data->carrierSlot == -1) {
+    if (data->slot == -1) {
         if (curgameparms[18] != 7 || data->type == 1) {
             if (p->id == 325) {
                 lobsterPropTick(p);
@@ -2170,10 +2170,10 @@ void pickupPropTick(Prop *p) {
                     p->yaw -= 360.0f;
                 }
             }
-            if (data->hoverSlot != -1) {
+            if (data->posIndex != -1) {
                 if (data->type == 2 && !(p->id >= 342 && p->id <= 352)) {
-                    p->pos[1] = data->home[1] + g_SinTable[(int)(((float)gameframe * 0.035f
-                            + data->phase * 6.283185307179586) * 325.94931f + 0.5f) & 2047] * 0.075f;
+                    p->pos[1] = data->pos[1] + g_SinTable[(int)(((float)gameframe * 0.035f
+                            + data->bobPhase * 6.283185307179586) * 325.94931f + 0.5f) & 2047] * 0.075f;
                 }
                 if ((p->flags10 & 1) && data->scale != 1.0f) {
                     int k;
@@ -2210,14 +2210,14 @@ void pickupPropTick(Prop *p) {
             y = cprop->pos[1];
         }
         dx = p->pos[0] - cprop->pos[0];
-        yoff = ((PickupData *)p->door)->yoff;
+        yoff = ((NewPickupData *)p->door)->yOffset;
         dz = p->pos[2] - cprop->pos[2];
-        if (data->hoverSlot == -1) {
+        if (data->posIndex == -1) {
             h = p->pos[1] + PICKUP_F(p, 512, float) - yoff;
         } else {
-            h = data->home[1] + PICKUP_F(p, 512, float) - yoff;
+            h = data->pos[1] + PICKUP_F(p, 512, float) - yoff;
         }
-        if (data->carrierSlot == -1) {
+        if (data->slot == -1) {
             h -= pickupGetExtraHeight(p->id, data->type);
         }
         r = PICKUP_F(p, 524, float) + 0.4f;
@@ -2276,10 +2276,10 @@ void pickupPropTick(Prop *p) {
         }
         if (ok) {
             if (data->padnum >= 0) {
-                ((PickupTickPad *)levelpads)[data->padnum].flags &= ~0x10000;
+                ((PropLevelPad *)levelpads)[data->padnum].flags &= ~0x10000;
                 data->padnum = -1;
             }
-            if (data->type != 1 && data->carrierSlot == -1 && p->fading == 0) {
+            if (data->type != 1 && data->slot == -1 && p->fading == 0) {
                 p->flags10 &= ~1;
                 p->flags10 &= ~2;
                 if (curgameparms[18] != 7) {
@@ -2288,7 +2288,7 @@ void pickupPropTick(Prop *p) {
             }
             switch (data->type) {
             case 1:
-                if (propChrCanPickupBag((BagChr *)chr, (BagHolder *)p)) {
+                if (propChrCanPickupBag((BagChr *)chr, p)) {
                     if (curgameparms[18] == 2 && !(p->flags10 & 0x40)) {
                         int k;
 #ifdef VERSION_US_1_1
@@ -2370,16 +2370,16 @@ void pickupPropTick(Prop *p) {
                     return;
                 }
                 soundStart(232, p->pos);
-                p->pos[0] = data->home[0];
-                data->curSlot = data->homeSlot;
-                p->pos[1] = data->home[1];
+                p->pos[0] = data->pos[0];
+                data->lastPadnum = data->anchorPadnum;
+                p->pos[1] = data->pos[1];
                 p->flags10 &= ~0x40;
                 p->flags10 |= 1;
-                p->pos[2] = data->home[2];
+                p->pos[2] = data->pos[2];
                 data->state = 1;
-                p->previousPos[0] = data->home[0];
-                p->previousPos[1] = data->home[1];
-                p->previousPos[2] = data->home[2];
+                p->previousPos[0] = data->pos[0];
+                p->previousPos[1] = data->pos[1];
+                p->previousPos[2] = data->pos[2];
                 p->pitch = 0.0f;
                 p->yaw = 0.0f;
                 p->rollOffset = 0.0f;
@@ -2387,27 +2387,27 @@ void pickupPropTick(Prop *p) {
                 propMakeVisible(p);
                 return;
             case 2:
-                if (!(data->gun >= 1 && data->gun <= 32 && lvIsValidGunCombo(data->gun))) {
+                if (!(data->quantity >= 1 && data->quantity <= 32 && lvIsValidGunCombo(data->quantity))) {
                     return;
                 }
-                if (data->gun >= 1 && data->gun <= 32 && lvIsValidGunCombo(data->gun)) {
-                    gunAddAmmo(chr, data->ammoA, data->ammoB);
-                    if ((chr->type == 1 && (pickupGuns[data->gun].flags & 2)) || chr->type == 0) {
-                        int had = chr->hasGun[data->gun];
+                if (data->quantity >= 1 && data->quantity <= 32 && lvIsValidGunCombo(data->quantity)) {
+                    gunAddAmmo(chr, data->ammoType, data->ammoCount);
+                    if ((chr->type == 1 && (pickupGuns[data->quantity].flags & 2)) || chr->type == 0) {
+                        int had = chr->hasGun[data->quantity];
 
-                        chr->hasGun[data->gun] = 1;
-                        if (gunShouldSwitchToOnPickup(chr, data->gun)) {
-                            chr->gun = data->gun;
+                        chr->hasGun[data->quantity] = 1;
+                        if (gunShouldSwitchToOnPickup(chr, data->quantity)) {
+                            chr->gun = data->quantity;
                         }
                         if (PICKUP_F(cprop, 356, int *)) {
                             if (!had) {
 #ifdef VERSION_US_1_1
                                 playerMessage(PICKUP_F(cprop, 356, AimPlayer *),
-                                        vafmt("Got the %s", guncombos[data->gun].name));
+                                        vafmt("Got the %s", guncombos[data->quantity].name));
 #else
                                 playerMessage(PICKUP_F(cprop, 356, AimPlayer *),
                                         vafmt(pickupGotFormat, languages[cur_language][1144],
-                                                languages[cur_language][guncombos[data->gun].text]));
+                                                languages[cur_language][guncombos[data->quantity].text]));
 #endif
                             }
                             switch (chr->gun) {
@@ -2434,7 +2434,7 @@ void pickupPropTick(Prop *p) {
                         statsAddGun(4, chr->number, chr->gun, 1.0f);
                     }
                 }
-                if (data->carrierSlot != -1) {
+                if (data->slot != -1) {
                     pickupPropDelete(p);
                 }
                 return;
@@ -2461,7 +2461,7 @@ void pickupPropTick(Prop *p) {
             case 32: {
                 int old = chr->ammo[data->team];
 
-                gunAddAmmo(chr, data->team, data->gun);
+                gunAddAmmo(chr, data->team, data->quantity);
                 if (PICKUP_F(cprop, 356, int *)) {
                     soundStart(183, cprop->pos);
                 }
@@ -2475,7 +2475,7 @@ void pickupPropTick(Prop *p) {
             Prop *bag = chr->bag;
 
             if (bag && chr->team == data->team) {
-                BagState *bagData = (BagState *)bag->door;
+                NewPickupData *bagData = (NewPickupData *)bag->door;
                 int k;
 
                 propDropBagOnDrop(chr, p, bag);
@@ -2529,14 +2529,14 @@ void propMakeVisible(Prop *p);
 void propDropBagOnDrop(void *character, void *pad, Prop *p) {
     DropChr *chr = character;
     Prop *chrProp = chr->prop;
-    DropBag *padBag;
-    DropBag *bag;
+    NewPickupData *padBag;
+    NewPickupData *bag;
     int secured = 0;
     int i;
 
     p->flags10 = (p->flags10 | 2) & ~0x40;
-    padBag = (DropBag *)((Prop *)pad)->door;
-    bag = (DropBag *)p->door;
+    padBag = (NewPickupData *)((Prop *)pad)->door;
+    bag = (NewPickupData *)p->door;
     if (chr->team == padBag->team) {
         if (bag->team != padBag->team) {
             statsAdd(39, chr->number, 1.0f);
@@ -2594,10 +2594,10 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
     if (curgameparms[18] == 5) {
         p->flags10 &= ~1;
     } else {
-        bag->room = bag->homeRoom;
-        p->pos[0] = bag->home[0];
-        p->pos[1] = bag->home[1];
-        p->pos[2] = bag->home[2];
+        bag->lastPadnum = bag->anchorPadnum;
+        p->pos[0] = bag->pos[0];
+        p->pos[1] = bag->pos[1];
+        p->pos[2] = bag->pos[2];
         p->previousPos[0] = p->pos[0];
         p->previousPos[1] = p->pos[1];
         p->previousPos[2] = p->pos[2];
@@ -2653,7 +2653,7 @@ int soundDelayStartEx(int snd, float *pos, int vol, int delay);
  */
 Prop *headPropNew(Prop *source, float *velocity) {
     Prop *head;
-    HeadData *data;
+    HeadTickData *data;
     PropDef *def;
     ObInstance *ob;
     PropObModel *model;
@@ -2676,27 +2676,27 @@ Prop *headPropNew(Prop *source, float *velocity) {
         def->relocState[0] = 2;
         relocated[((HeadSourceData *)source->door)->head] = 1;
     }
-    data = (HeadData *)head->door;
-    data->lifetime = 4.0f;
+    data = (HeadTickData *)head->door;
+    data->timer = 4.0f;
     source->flags10 |= 0x20000000;
     data->owner = source;
-    data->bounces = 0;
+    data->state = 0;
 #ifdef VERSION_US_1_1
-    data->velocity[0] = velocity[0];
-    data->velocity[1] = velocity[1];
-    data->velocity[2] = velocity[2];
+    data->vel[0] = velocity[0];
+    data->vel[1] = velocity[1];
+    data->vel[2] = velocity[2];
 #else
     head->flags10 = (head->flags10 & 0xfffffffe) | 0x40000000;
-    data->velocity[0] = velocity[0] / updateframesf;
-    data->velocity[1] = velocity[1] / updateframesf;
-    data->velocity[2] = velocity[2] / updateframesf;
+    data->vel[0] = velocity[0] / updateframesf;
+    data->vel[1] = velocity[1] / updateframesf;
+    data->vel[2] = velocity[2] / updateframesf;
 #endif
-    data->rotX = 0.0f;
-    data->rotY = 0.0f;
-    data->rotZ = 0.0f;
-    data->rotVelX = 0.0f;
-    data->rotVelY = 0.0f;
-    data->rotVelZ = 0.0f;
+    data->ang[0] = 0.0f;
+    data->ang[1] = 0.0f;
+    data->ang[2] = 0.0f;
+    data->rot[0] = 0.0f;
+    data->rot[1] = 0.0f;
+    data->rot[2] = 0.0f;
 #ifdef VERSION_US_1_1
     head->flags10 = (head->flags10 & 0xfffffffe) | 0x40000000;
 #endif
@@ -4114,7 +4114,7 @@ void propDropBagOnDrop(void *chr, void *pad, Prop *p);
  * @param p Pickup prop.
  */
 void droppingPickupPropTick(Prop *p) {
-    PickupDropData *data = (PickupDropData *)p->door;
+    NewPickupData *data = (NewPickupData *)p->door;
     DropPadProp *padProp;
     register int state __asm__("$4");
     register int mode __asm__("$3");
@@ -4126,9 +4126,9 @@ void droppingPickupPropTick(Prop *p) {
     if (state != 2 || p->ob->mtx == 0) {
         return;
     }
-    data->timer -= updateframesi;
-    if (data->timer <= 0) {
-        mode = data->mode;
+    data->flightFrames -= updateframesi;
+    if (data->flightFrames <= 0) {
+        mode = data->type;
         if (mode == state) {
             soundStart(196, p->pos);
             if (curgameparms[18] != 7) {
@@ -4141,22 +4141,22 @@ void droppingPickupPropTick(Prop *p) {
             }
             p->pitch = 0;
             p->rollOffset = 90.0f;
-            mode = data->mode;
+            mode = data->type;
         } else if (mode == 1) {
             p->pitch = 0;
             p->rollOffset = 0;
         }
-        p->pos[0] = data->restPos[0];
+        p->pos[0] = data->target[0];
         data->state = 1;
         {
-            register float restY __asm__("$f1") = data->restPos[1];
+            register float restY __asm__("$f1") = data->target[1];
 
             p->pos[1] = restY;
         }
-        data->prevPadIndex = data->padIndex;
+        data->lastPadnum = data->padnum;
         /* Keep the mode test's 1 in $2 below the state store so both share one load. */
         __asm__ volatile ("");
-        p->pos[2] = data->restPos[2];
+        p->pos[2] = data->target[2];
         {
             register int one __asm__("$2") = 1;
 
@@ -4168,11 +4168,11 @@ void droppingPickupPropTick(Prop *p) {
         if (padProp == 0) {
             return;
         }
-        if (data->padIndex >= 0) {
-            ((DropPad *)levelpads)[data->padIndex].flags &= 0xfffeffff;
+        if (data->padnum >= 0) {
+            ((PropLevelPad *)levelpads)[data->padnum].flags &= 0xfffeffff;
         }
-        data->padIndex = -1;
-        propDropBagOnDrop(chrinfo + data->chrIndex * 4624, padProp->padptr, p);
+        data->padnum = -1;
+        propDropBagOnDrop(chrinfo + data->dropper * 4624, padProp->padptr, p);
         return;
     }
     p->pos[0] += p->fpos[0] * updateframesf;
@@ -4208,7 +4208,7 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     PdChr *chr = chrArg;
     int numVisible;
     Prop *parent = (Prop *)p->attached->chr;
-    PdData *data;
+    NewPickupData *data;
     float delta[3];
     int linked[20];
     int visible[20];
@@ -4277,27 +4277,27 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     p->mode = 2;
     p->flags10 &= ~0x80;
     p->flags10 &= ~0x40000000;
-    data = (PdData *)p->door;
+    data = (NewPickupData *)p->door;
     numVisible = 0;
     i = 0;
     p->ob->flags = 0;
     obInstSetAnim(p->ob, 0, 0.0f);
-    data->phase = 2;
-    data->number = chr->number;
+    data->state = 2;
+    data->dropper = chr->number;
     data->padnum = -1;
     best = 10000.0f;
     count = findpadslinked2pad(chr->curpad, linked, 19);
     linked[count] = chr->curpad;
     count++;
     for (; i < count; i++) {
-        PdPad *pad = &((PdPad *)levelpads)[linked[i]];
+        PropLevelPad *pad = &((PropLevelPad *)levelpads)[linked[i]];
 
         if (pad->pos[1] - p->pos[1] <= 0.2f && checkInFront(chr->prop, pad->pos, 0.0f)) {
             visible[numVisible++] = linked[i];
         }
     }
     for (i = 0; i < numVisible; i++) {
-        PdPad *pad = &((PdPad *)levelpads)[visible[i]];
+        PropLevelPad *pad = &((PropLevelPad *)levelpads)[visible[i]];
 
         {
         float dx = pad->pos[0] - p->pos[0];
@@ -4315,7 +4315,7 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
         data->padnum = chr->curpad;
         best = 10000.0f;
         for (i = 0; i < count; i++) {
-            PdPad *pad = &((PdPad *)levelpads)[linked[i]];
+            PropLevelPad *pad = &((PropLevelPad *)levelpads)[linked[i]];
             float dx = pad->pos[0] - p->pos[0];
             float dy = pad->pos[1] - p->pos[1];
             float dz = pad->pos[2] - p->pos[2];
@@ -4336,9 +4336,9 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
         }
         data->lastPadnum = data->padnum;
     }
-    ((PdPad *)levelpads)[data->padnum].flags |= 0x10000;
+    ((PropLevelPad *)levelpads)[data->padnum].flags |= 0x10000;
     {
-        PdPad *pad = &((PdPad *)levelpads)[data->padnum];
+        PropLevelPad *pad = &((PropLevelPad *)levelpads)[data->padnum];
 
         data->target[0] = pad->pos[0];
         data->target[1] = pad->pos[1] + data->yOffset;
@@ -4348,16 +4348,16 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     delta[1] = data->target[1] - p->pos[1];
     delta[2] = data->target[2] - p->pos[2];
     if (thrown) {
-        data->frames = 20;
+        data->flightFrames = 20;
     } else {
-        data->frames = 10;
+        data->flightFrames = 10;
     }
-    p->fpos[0] = delta[0] / (float)data->frames;
-    p->fpos[2] = delta[2] / (float)data->frames;
-    p->fpos[1] = delta[1] / (float)data->frames;
-    data->step[0] = p->fpos[0] * 50.0f;
-    data->step[1] = p->fpos[1] * 50.0f;
-    data->step[2] = p->fpos[2] * 50.0f;
+    p->fpos[0] = delta[0] / (float)data->flightFrames;
+    p->fpos[2] = delta[2] / (float)data->flightFrames;
+    p->fpos[1] = delta[1] / (float)data->flightFrames;
+    data->spin[0] = p->fpos[0] * 50.0f;
+    data->spin[1] = p->fpos[1] * 50.0f;
+    data->spin[2] = p->fpos[2] * 50.0f;
 }
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/prop/prop.c.0/lit4.0104_0108.s\"");
@@ -6141,7 +6141,7 @@ Prop *propNewPickupOnPadExtref(int id, int type, int quantity, int flags, int ex
     unsigned int offset = padIndex * sizeof(PickupPad);
     PickupPad *pad = (PickupPad *)(offset + (unsigned int)levelpads);
     Prop *p = propNewPickup(id, type, height, quantity, flags,
-            pad->position[0], pad->position[1], pad->position[2], fparam1, fparam2, fparam3, fparam4, param5, param6, param7);
+            pad->pos[0], pad->pos[1], pad->pos[2], fparam1, fparam2, fparam3, fparam4, param5, param6, param7);
     int *pickup = (int *)p->door;
 
     pickup[9] = padIndex;
@@ -6566,7 +6566,7 @@ Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
     p->type = 64;
     p->mode = 2;
     data->scale = 1.0f;
-    data->random = (float)(unsigned int)newrnd() * 2.3283064e-10f;
+    data->bobPhase = (float)(unsigned int)newrnd() * 2.3283064e-10f;
     data->posIndex = -1;
     if (curgameparms[18] != 7 && type != 16) {
         pos[0] = x;
@@ -6609,7 +6609,7 @@ Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
     p->yaw = yaw;
     p->rollOffset = roll;
     data->yOffset = yOffset;
-    data->height = height;
+    data->amount = height;
     p->flags10 |= 2;
     data->pos[0] = x;
     {
@@ -6617,17 +6617,17 @@ Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
 
         data->pos[2] = z;
         data->quantity = quantity;
-        data->flags = flags;
+        data->team = flags;
         data->pos[1] = py;
     }
-    data->argA = a4;
-    data->argB = a5;
-    data->phase = 1;
+    data->ammoType = a4;
+    data->ammoCount = a5;
+    data->state = 1;
     data->type = type;
     data->variant = 0;
     data->lastPadnum = -1;
     data->anchorPadnum = -1;
-    data->homeSlot = -1;
+    data->padnum = -1;
     if (type == 16) {
         p->flags10 &= ~1;
     }
@@ -6793,10 +6793,10 @@ void propDeleteCorpse(Prop *p) {
  * @param p Pickup prop.
  */
 void propMakeVisible(Prop *p) {
-    PropPickupData *d = (PropPickupData *)p->door;
+    NewPickupData *d = (NewPickupData *)p->door;
     p->flags10 |= 3;
-    if (p->type == 64 && d->unk5c == -1) {
-        int t = d->kind;
+    if (p->type == 64 && d->slot == -1) {
+        int t = d->type;
         if (t == 1 || t == 2 || t == 4 || t == 8 || t == 32) {
             float pos[3];
             pos[0] = d->pos[0];

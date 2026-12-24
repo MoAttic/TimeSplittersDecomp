@@ -829,47 +829,32 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct ObInstance](../include/prop_layout.md#struct-obinstance): A prop's own instance of a model: matrices, lighting and per instance overrides. Hazard: mtx and lightData point into per frame memory and MUST NOT be kept across frames.
 - [prop_layout struct PropChr](../include/prop_layout.md#struct-propchr): Two field view used to read a character's number, or an owning prop's room.
 - [prop_layout struct Prop](../include/prop_layout.md#struct-prop): One object in the level: door, character, pickup, vehicle, turret, projectile head, corpse or scenery. Hazard: propNew does not check num_props against max_props. A reused slot is not cleared, so members propNew does not set keep old values.
-- [prop_layout struct PropHead](../include/prop_layout.md#struct-prophead): Raw 112 byte storage slot for a flying head's state. Hazard: getfreehead returns null when all slots are busy, and headPropNew writes through the result unchecked.
-- [prop_layout struct BagState](../include/prop_layout.md#struct-bagstate): View of a bag pickup's data used to decide who may carry it.
-- [prop_layout struct BagHolder](../include/prop_layout.md#struct-bagholder): View of a bag prop that exposes its pickup data pointer.
 - [prop_layout struct BagChr](../include/prop_layout.md#struct-bagchr): View of a character record with the members that matter for bag pickup and messages.
 - [prop_layout struct AimPlayer](../include/prop_layout.md#struct-aimplayer): View of a 1820 byte player record with the members prop aiming, use and lighting code reads.
 - [prop_layout struct PropWallData](../include/prop_layout.md#struct-propwalldata): One vertical collision wall of a prop: a segment with bottom and top heights.
 - [prop_layout struct PropObAnim](../include/prop_layout.md#struct-propobanim): View of a character's object instance with its animation members.
 - [prop_layout struct ChrData](../include/prop_layout.md#struct-chrdata): View of a character record with the state and effect members prop code reads.
-- [prop_layout struct PropRemoteSlot](../include/prop_layout.md#struct-propremoteslot): 140 byte storage slot for one remote turret's state. Hazard: Each allocation holds 25 records and numremotes is not bounds checked.
 - [prop_layout struct PropPartTypes](../include/prop_layout.md#struct-propparttypes): View of a skeleton block that maps model parts to body part types.
 - [prop_layout struct RTLink](../include/prop_layout.md#struct-rtlink): Companion record of a remote turret identifying who fires through it.
 - [prop_layout struct DoorVolume](../include/prop_layout.md#struct-doorvolume): Level volume record giving the placement of a door.
-- [prop_layout struct LobsterData](../include/prop_layout.md#struct-lobsterdata): Animation angles of the lobster pickup, stored in the tail of its pickup record.
-- [prop_layout struct PickupData](../include/prop_layout.md#struct-pickupdata): Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
 - [prop_layout struct PickupChr](../include/prop_layout.md#struct-pickupchr): Pickup code's view of a 4624 byte character record: inventory, team and position prop.
-- [prop_layout struct PickupTickPad](../include/prop_layout.md#struct-pickuptickpad): View of a level pad used to release its occupied mark.
-- [prop_layout struct PickupGun](../include/prop_layout.md#struct-pickupgun): View of a 400 byte weapon definition used to test its flags on pickup.
-- [prop_layout struct PickupCombo](../include/prop_layout.md#struct-pickupcombo): View of a weapon combination entry that yields its display name.
+- [prop_layout struct PropGun](../include/prop_layout.md#struct-propgun): View of a 400 byte weapon definition: its ammunition type and flags.
+- [prop_layout struct PickupCombo](../include/prop_layout.md#struct-pickupcombo): A weapon combination entry: its strength rank, the gun in each hand and its display name.
 - [prop_layout struct PickupPlayer](../include/prop_layout.md#struct-pickupplayer): Opaque 1820 byte player record used only as the players array stride.
 - [prop_layout struct PickupEscort](../include/prop_layout.md#struct-pickupescort): Escort objective entry naming the prop being escorted.
 - [prop_layout struct DropChr](../include/prop_layout.md#struct-dropchr): Character record view used to score a delivered or returned bag.
-- [prop_layout struct DropBag](../include/prop_layout.md#struct-dropbag): View of a bag pickup record with its team and home placement.
 - [prop_layout struct HeadSourceData](../include/prop_layout.md#struct-headsourcedata): View of a character record with what is needed to knock its head off.
 - [prop_layout struct HeadSkeleton](../include/prop_layout.md#struct-headskeleton): View of a skeleton block that yields its matrix data.
 - [prop_layout struct HeadSourceOb](../include/prop_layout.md#struct-headsourceob): View of the object instance of the character losing its head.
-- [prop_layout struct HeadData](../include/prop_layout.md#struct-headdata): Creation side view of a flying head's state. Hazard: The slot pointer can be null when all 15 slots are in use, and headPropNew does not check it.
 - [prop_layout struct RTPlayer](../include/prop_layout.md#struct-rtplayer): Player record view used when a player takes over a remote turret.
 - [prop_layout struct RTChr](../include/prop_layout.md#struct-rtchr): Character record view with the weapon, aim and turret members used by remote turrets.
 - [prop_layout struct RTPad](../include/prop_layout.md#struct-rtpad): View of a player's preferences used to test whether turret recoil may rumble.
 - [prop_layout struct RTPlayerSlot](../include/prop_layout.md#struct-rtplayerslot): View of a player record with its preferences and character prop.
 - [prop_layout struct RTFront](../include/prop_layout.md#struct-rtfront): View of the front end state that exposes the pause flag.
-- [prop_layout struct ChrTickGun](../include/prop_layout.md#struct-chrtickgun): View of a 400 byte weapon definition used to pick character animations.
 - [prop_layout struct ChrTickTeam](../include/prop_layout.md#struct-chrtickteam): View of the record a character points to for its glow team.
 - [prop_layout struct ChrAfterSkeleton](../include/prop_layout.md#struct-chrafterskeleton): Skeleton block view listing the matrices used for attachments and effects.
 - [prop_layout struct ChrAfterOb](../include/prop_layout.md#struct-chrafterob): View of a character's object instance with matrices, skeleton and animation state.
-- [prop_layout struct PickupDropData](../include/prop_layout.md#struct-pickupdropdata): View of a pickup record while it flies to a pad after being dropped.
-- [prop_layout struct DropPad](../include/prop_layout.md#struct-droppad): View of a level pad used to release it when a dropped bag is delivered.
 - [prop_layout struct PdChr](../include/prop_layout.md#struct-pdchr): Character record view with the inventory and pad members used when dropping a carried item.
-- [prop_layout struct PdGun](../include/prop_layout.md#struct-pdgun): View of a 400 byte weapon definition that yields its ammunition type.
-- [prop_layout struct PdPad](../include/prop_layout.md#struct-pdpad): View of a level pad with its occupied flag and position.
-- [prop_layout struct PdData](../include/prop_layout.md#struct-pddata): View of a pickup record as propDrop sets up its flight.
 - [prop_layout struct PropTickOb](../include/prop_layout.md#struct-proptickob): View of an object instance used to allocate its per frame buffers. Hazard: The buffers belong to the display frame and MUST NOT be freed or retained.
 - [prop_layout struct AttachProp](../include/prop_layout.md#struct-attachprop): View of a prop that exposes the saved position of a held item.
 - [prop_layout struct PdChallengeMod](../include/prop_layout.md#struct-pdchallengemod): Per character damage modifiers of a challenge.
@@ -884,16 +869,15 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct DropTeamNames](../include/prop_layout.md#struct-dropteamnames): US 1.1 table of the four team name strings used in bag messages.
 - [prop_layout struct DropTeamText](../include/prop_layout.md#struct-dropteamtext): Table of the four team name string indices used in bag messages outside US 1.1.
 - [prop_layout struct HeadMtx](../include/prop_layout.md#struct-headmtx): A 16 word matrix slot viewed as floats, integers or pointers.
-- [prop_layout struct HeadTickData](../include/prop_layout.md#struct-headtickdata): Per frame state of a flying head. Bug: On a bounce the speed is computed as sqrtf(x squared) plus y squared plus z squared, with the square root around only the first term.
+- [prop_layout struct HeadTickData](../include/prop_layout.md#struct-headtickdata): The 112 byte state of a flying head. Bug: On a bounce the speed is computed as sqrtf(x squared) plus y squared plus z squared, with the square root around only the first term. Hazard: getfreehead returns null when all slots are busy, and headPropNew writes through the result unchecked.
 - [prop_layout struct DropPadProp](../include/prop_layout.md#struct-droppadprop): Pairing of a pad number with the delivery prop found there.
 - [prop_layout struct PropWindow](../include/prop_layout.md#struct-propwindow): Screen rectangle layout declared for prop code.
 - [prop_layout struct PdTeam](../include/prop_layout.md#struct-pdteam): Team table entry giving a team's name and colour.
-- [prop_layout struct PickupPad](../include/prop_layout.md#struct-pickuppad): View of a level pad that yields its position for spawning a pickup.
-- [prop_layout struct NewPickupData](../include/prop_layout.md#struct-newpickupdata): Full 120 byte pickup record created for every pickup prop.
+- [prop_layout struct PropLevelPad](../include/prop_layout.md#struct-proplevelpad): A 28 byte level pad record.
+- [prop_layout struct NewPickupData](../include/prop_layout.md#struct-newpickupdata): The 120 byte record of a pickup prop, kept in the prop's type data pointer.
 - [prop_layout struct CorpseMtx](../include/prop_layout.md#struct-corpsemtx): A 4 by 4 float matrix wrapped so it can be copied by assignment.
 - [prop_layout struct CorpseOb](../include/prop_layout.md#struct-corpseob): View of an object instance with the pose and limb state a corpse inherits.
 - [prop_layout struct CorpseData](../include/prop_layout.md#struct-corpsedata): Type data of a corpse prop: its pool slot and the aim pose at death.
-- [prop_layout struct PropPickupData](../include/prop_layout.md#struct-proppickupdata): View of a pickup record used to make a collected pickup reappear.
 - [prop_layout struct AnimOb](../include/prop_layout.md#struct-animob): View of an object instance with its world and per viewport matrix arrays.
 - [prop_layout struct PlayerMtxHolder](../include/prop_layout.md#struct-playermtxholder): View of a player record that yields its view matrix.
 - [prop_layout struct AimDirectionRef](../include/prop_layout.md#struct-aimdirectionref): View of a character record that yields its aim direction.
