@@ -15,14 +15,191 @@ void *memAlloc(int size, int align);
 void particleRestart(void);
 void explosionDamage(int, float *pos, int, float *v936, float *v948, int, float radius);
 
-__asm__(".include \"asm/data/fx/particle.c.0/data.s\"");
-__asm__(".include \"asm/data/fx/particle.c.0/rodata.0000_01e8.s\"");
-__asm__(".include \"asm/data/fx/particle.c.0/sdata.s\"");
-#if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
-__asm__(".include \"asm/data/fx/particle.c.0/sdata.p1.s\"");
+/* dlSetBlend mode of the first particle draw pass, and the live group limits of the spark and smoke pools. */
+#ifdef VERSION_US_1_1
+#define PARTICLE_BLEND 2
+#define SPARK_LIMIT -1
+#define SMOKE_LIMIT -1
+#else
+#define PARTICLE_BLEND 1
+#define SPARK_LIMIT 15
+#define SMOKE_LIMIT 35
 #endif
-__asm__(".include \"asm/data/fx/particle.c.0/sbss.s\"");
-__asm__(".include \"asm/data/fx/particle.c.0/bss.s\"");
+
+/* VIF commands that unpack a model matrix and start the VU programs that load it and draw a pass. */
+int vif_load_mmtx[4] __attribute__((section(".data"))) = { 0, 0, 0x01000404, 0x6c048004 };
+int vif_entry_loadm[4] __attribute__((section(".data"))) = { 0x140007a8, 0, 0, 0x11000000 };
+int vif_entry_pass[4] __attribute__((section(".data"))) = { 0x140007fc, 0x11000000, 0, 0 };
+
+/* Allocation and expiry rules of the 16 pool types; the first word of each entry is the type name. */
+PTypeInfo particletypeinfos[16] __attribute__((section(".data"))) = {
+    { (int)"Sparks", -1, 1, SPARK_LIMIT },
+    { (int)"Spritesparks", -1, 1, -1 },
+    { (int)"Smoke", -1, 1, SMOKE_LIMIT },
+    { (int)"Tracer", -1, 1, -1 },
+    { (int)"Burst", -1, 1, -1 },
+    { (int)"Stream", -1, 0, -1 },
+    { (int)"Trail", -1, 0, 10 },
+    { (int)"Glass", 8, 1, 12 },
+    { (int)"Glass2", 9, 0, -1 },
+    { (int)"Glass3", 10, 0, -1 },
+    { (int)"Glass4", -1, 0, -1 },
+    { (int)"Manual", -1, 1, -1 },
+    { (int)"Explosion", -1, 1, 10 },
+    { (int)"Ray", -1, 1, -1 },
+    { (int)"Pulse", -1, 1, -1 },
+    { (int)"Gunsparks", -1, 1, -1 },
+};
+
+/* Name and pixel size of each particle texture; particleRestart fills in the texture numbers. */
+ParticleTex particletextures[11] __attribute__((section(".data"))) = {
+    { "host0:textures/misc/smoke01b.qpm", 128, 64, -1 },
+    { "host0:textures/misc/ellipse2_col_128x64c.qpm", 128, 64, -1 },
+    { "host0:textures/misc/glow_004b.qpm", 128, 64, -1 },
+    { "host0:textures/misc/explo_02b.qpm", 128, 64, -1 },
+    { "host0:textures/misc/explo_03c.qpm", 128, 64, -1 },
+    { "host0:textures/misc/glow_redc.qpm", 128, 64, -1 },
+    { "host0:textures/misc/plasma_001b.qpm", 64, 64, -1 },
+    { "host0:textures/misc/beam_soft_col1_128x64c.qpm", 128, 64, -1 },
+    { "host0:textures/misc/star.qpm", 64, 64, -1 },
+    { "host0:textures/misc/star2.qpm", 32, 32, -1 },
+    { "host0:textures/misc/glow_128.qpm", 128, 128, -1 },
+};
+
+/* Parameters of each burst, stream, trail and manual effect. */
+ParticleInfo particleinfos[22] __attribute__((section(".data"))) = {
+    { 0, PARTICLE_BLEND, 50, 5.0f, { 0, 0 }, 0.5f, 3.0f,
+      0x004f4f4f, 70.0f, 100.0f, 1.2f, 1.2f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.002f, 0.015f, 0.002f }, 0.0f, 0.0f, 0.0f },
+    { 0, PARTICLE_BLEND, 50, 5.0f, { 0, 0 }, 0.5f, 3.0f,
+      0x003f4f6f, 100.0f, 100.0f, 1.2f, 1.2f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.002f, 0.005f, 0.002f }, 0.0f, 0.0f, 0.0f },
+    { 0, PARTICLE_BLEND, 50, 5.0f, { 0, 0 }, 0.5f, 3.0f,
+      0x004f4f5f, 70.0f, 100.0f, 1.2f, 1.2f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.002f, 0.015f, 0.002f }, 0.0f, 0.0f, 0.0f },
+    { 8, PARTICLE_BLEND, 100, 0.7f, { 0, 0 }, 0.0f, 0.7f,
+      0x002f6f5f, 70.0f, 4.0f, 1.0f, 1.0f, -1.15f,
+      { 0.0f, 0.0f, 0.0f }, { 0.5f, 0.0f, 0.5f },
+      { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0.0f },
+    { 0, PARTICLE_BLEND, 50, 5.0f, { 0, 0 }, 0.5f, 3.0f,
+      0x003f3f5f, 70.0f, 100.0f, 1.2f, 1.2f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.002f, 0.015f, 0.002f }, 0.0f, 0.0f, 0.0f },
+    { 0, PARTICLE_BLEND, 50, 5.0f, { 0, 0 }, 0.5f, 3.0f,
+      0x005f3f5f, 70.0f, 100.0f, 1.2f, 1.2f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.002f, 0.015f, 0.002f }, 0.0f, 0.0f, 0.0f },
+    { 0, PARTICLE_BLEND, 50, 5.0f, { 0, 0 }, 0.5f, 3.0f,
+      0x005f3f3f, 70.0f, 100.0f, 1.2f, 1.2f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.002f, 0.015f, 0.002f }, 0.0f, 0.0f, 0.0f },
+    { 0, PARTICLE_BLEND, 50, 5.0f, { 0, 0 }, 0.5f, 3.0f,
+      0x004f4f4f, 70.0f, 100.0f, 1.2f, 1.2f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.002f, 0.015f, 0.002f }, 0.0f, 0.0f, 0.0f },
+    { 0, PARTICLE_BLEND, 50, 4.0f, { 0, 0 }, 0.5f, 3.5f,
+      0x006f6f6f, 70.0f, 200.0f, 2.0f, 2.0f, 0.4f,
+      { 0.0f, -1.0f, 0.0f }, { 3.0f, 0.0f, 3.0f },
+      { 0.002f, 0.015f, 0.002f }, 0.0f, 0.0f, 0.0f },
+    { 2, PARTICLE_BLEND + 1, 20, 2.3f, { 0, 0 }, 0.05f, 1.7f,
+      0x00ffffff, 75.0f, 60.0f, 1.0f, 1.0f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0.0f },
+    { 2, PARTICLE_BLEND + 1, 35, 3.5f, { 0, 0 }, 0.4f, 3.0f,
+      0x00ffffff, 75.0f, 40.0f, 1.2f, 1.2f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0.0f },
+    { 2, PARTICLE_BLEND + 1, 20, 1.8f, { 0, 0 }, 0.4f, 1.5f,
+      0x00ffffff, 75.0f, 40.0f, 1.1f, 1.1f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0.0f },
+    { 8, PARTICLE_BLEND + 1, 20, 1.8f, { 0, 0 }, 0.4f, 1.5f,
+      0x00ffffff, 75.0f, 40.0f, 1.1f, 1.1f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0.0f },
+    { 0, PARTICLE_BLEND, 5, 5.0f, { 0, 0 }, 0.5f, 3.0f,
+      0x004f4f4f, 70.0f, 100.0f, 2.0f, 2.0f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 1.1f, 1.2f, 1.1f },
+      { 0.002f, 0.015f, 0.002f }, 0.0f, 0.0f, 0.65f },
+    { 3, PARTICLE_BLEND + 1, 5, 1.0f, { 0, 0 }, 0.0f, 0.3f,
+      0x002f4f7f, 70.0f, 20.0f, 1.0f, 1.0f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0.0f },
+    { 0, PARTICLE_BLEND, 5, 5.0f, { 0, 0 }, 0.5f, 3.0f,
+      0x004f4f4f, 70.0f, 120.0f, 1.0f, 1.0f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.7f, 0.7f, 0.7f },
+      { 0.002f, 0.015f, 0.002f }, 0.0f, 0.0f, 0.5f },
+    { 8, PARTICLE_BLEND + 1, 35, 3.5f, { 0, 0 }, 0.4f, 3.0f,
+      0x00ffffff, 75.0f, 20.0f, 1.0f, 1.0f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
+      { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0.0f },
+    { 0, PARTICLE_BLEND, 10, 5.0f, { 0, 0 }, 0.0f, 3.0f,
+      0x004f4f4f, 70.0f, 300.0f, 1.0f, 1.0f, 0.0f,
+      { 0.0f, 0.0f, 0.0f }, { 0.7f, 0.7f, 0.7f },
+      { 0.002f, 0.015f, 0.002f }, 0.0f, 0.0f, 0.0f },
+    { 3, PARTICLE_BLEND, 25, 2.0f, { 0, 0 }, 0.0f, 1.6f,
+      0x002f7f2f, 70.0f, 10.0f, 1.0f, 1.0f, -0.02f,
+      { 0.0f, 0.3f, 0.0f }, { 0.1f, 0.3f, 0.1f },
+      { 0.0f, 0.0f, 0.0f }, 0.7f, 0.5f, 0.0f },
+    { 9, PARTICLE_BLEND + 1, 40, 1.4f, { 0, 0 }, 0.0f, 1.0f,
+      0x00251515, 70.0f, 10.0f, 1.0f, 1.0f, -0.02f,
+      { 0.0f, 0.3f, 0.0f }, { 0.1f, 0.3f, 0.1f },
+      { 0.0f, 0.0f, 0.0f }, 0.7f, 0.5f, 0.0f },
+    { 3, PARTICLE_BLEND, 40, 1.0f, { 0, 0 }, 0.0f, 0.5f,
+      0x007f6f6f, 0.0f, 10.0f, 1.0f, 1.0f, -3.5f,
+      { 0.0f, 0.0f, 0.0f }, { 1.25f, 0.1f, 1.25f },
+      { 0.0f, 0.0f, 0.0f }, 0.7f, 0.5f, 0.0f },
+    { 10, PARTICLE_BLEND, 40, 1.0f, { 0, 0 }, 0.0f, 0.5f,
+      0x002f4f7f, 0.0f, 20.0f, 1.0f, 1.0f, -3.5f,
+      { 0.0f, 0.0f, 0.0f }, { 1.25f, 0.1f, 1.25f },
+      { 0.0f, 0.0f, 0.0f }, 0.7f, 0.5f, 0.0f },
+};
+
+/**
+ * Colour and texture of each pulse and sprite spark type.
+ * @behavior Indexed by the type word of a pulse or sprite spark group.
+ */
+struct {
+    /** Packed 0xBBGGRR colour. */
+    int colour;
+    /** Index into particletextures. */
+    int texture;
+} pulsedefs[3] __attribute__((section(".data"))) = {
+    { 0x003030ff, 5 },
+    { 0x0030ff30, 6 },
+    { 0x00ff8060, 2 },
+};
+
+/* Colour and size of each explosion kind. */
+ExplosionDef explosiondefs[6] __attribute__((section(".data"))) = {
+    { 0x003858ff, 500.0f },
+    { 0x003858ff, 200.0f },
+    { 0x00ff5838, 500.0f },
+    { 0x00ff2828, 500.0f },
+    { 0x002828ff, 400.0f },
+    { 0x0028ff28, 400.0f },
+};
+
+/* The particle pool, and the distance limit of the explosion lighting search. */
+void *pgroups __attribute__((section(".sdata"))) = 0;
+float explosionMaxDistance __attribute__((section(".sdata.p1"))) = 3.40282347e+38f;
+
+/* Head of the free slot list and the texture numbers particleRestart looks up. */
+ParticleList *freepgroups __attribute__((section(".sbss"))) = 0;
+int sparktexnum __attribute__((section(".sbss"))) = 0;
+int spritesparktexnum __attribute__((section(".sbss"))) = 0;
+int explosiontexnum __attribute__((section(".sbss"))) = 0;
+int tracertexnum __attribute__((section(".sbss"))) = 0;
+int raytexnum __attribute__((section(".sbss"))) = 0;
+int smoketexnum __attribute__((section(".sbss"))) = 0;
+int gunsparktexnum __attribute__((section(".sbss"))) = 0;
+
+/* Used list head and live count of each pool type. */
+ParticleList *usedpgroups[16] __attribute__((section(".bss"))) = { 0 };
+int usedpgroupSizes[16] __attribute__((section(".bss"))) = { 0 };
 
 /**
  * Gets the particle density scale for the current number of local players.
@@ -2469,16 +2646,6 @@ __asm__(".purgem tracerDepth");
 
 #undef TRACER_VERTEX
 __asm__(".purgem particleWords\n.purgem tracerCount");
-/**
- * Colour and texture of each pulse and sprite spark type.
- * @behavior Indexed by the type word of a pulse or sprite spark group.
- */
-extern struct {
-    /** Packed 0xBBGGRR colour. */
-    int colour;
-    /** Index into particletextures. */
-    int texture;
-} pulsedefs[];
 __asm__("particleHeader");
 
 /* In the pulse packet the EE issues the descriptor before scaling
@@ -3632,6 +3799,7 @@ void particleGlassGfx(void *, float *);
 void particlePulseGfx(void *, float *);
 void particleRayGfx(void *, int, float *);
 
+/* dlSetBlend mode of the first particle draw pass, and the live group limits of the spark and smoke pools. */
 #ifdef VERSION_US_1_1
 #define PARTICLE_BLEND 2
 #define PARTICLE_ADD 3
@@ -3799,7 +3967,7 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
     float range1, range2, weight1, weight2;
     int i;
 
-    d2 = d1 = explosionMaxDistance[0];
+    d2 = d1 = explosionMaxDistance;
 #ifdef VERSION_US_1_1
     for (i = 0; i < 100; i++) {
         TickGroup *group = &((TickGroup *)pgroups)[i];
@@ -3833,7 +4001,7 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
         }
     }
 
-    limit = explosionMaxDistance[0];
+    limit = explosionMaxDistance;
     if (d1 < limit || d2 < limit) {
         light1 = 0;
         light2 = 0;
@@ -3856,7 +4024,7 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
             weight1 = range1 * 0.5f <= 2 ? 1 : 1 / (range1 * 0.5f - 1);
 #endif
         }
-        if (d2 < explosionMaxDistance[0]) {
+        if (d2 < explosionMaxDistance) {
             for (i = 0; i < EXPLOSION_PARTICLES; i++) {
                 float age = (second->time - second->scale[i]) * 2;
                 if (age > 0 && age <= 1)
@@ -3871,7 +4039,7 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
 #endif
         }
 
-        if (d2 < explosionMaxDistance[0] && light2 * weight2 > light1 * weight1) {
+        if (d2 < explosionMaxDistance && light2 * weight2 > light1 * weight1) {
             pos[0] = second->origin[0];
             pos[1] = second->origin[1];
             pos[2] = second->origin[2];

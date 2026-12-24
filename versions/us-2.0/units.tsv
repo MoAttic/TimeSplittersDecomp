@@ -623,8 +623,8 @@ cam/cam.c	0	cam/cam.c	.sdata	0x003af9d4	0x003af9e8	data
 player/player.c	0	player/player.c	.sdata	0x003af9e8	0x003afa28	data
 chr/chr.c	0	chr/chr.c	.sdata	0x003afa28	0x003afa64	data
 gun/gun.c	0	gun/gun.c	.sdata	0x003afa64	0x003afa78	data
-fx/particle.c	0	fx/particle.c	.sdata	0x003afa78	0x003afae0	data
-fx/particle.c	0	fx/particle.c	.sdata	0x003afae0	0x003afae8	data
+fx/particle.c	0	fx/particle.c	.sdata	0x003afa78	0x003afae4	data
+fx/particle.c	0	fx/particle.c	.sdata	0x003afae4	0x003afae8	data
 fx/decal.c	0	fx/decal.c	.sdata	0x003afae8	0x003afb04	data
 fx/zbtest.c	0	fx/zbtest.c	.sdata	0x003afb04	0x003afb18	data
 fx/blastring.c	0	fx/blastring.c	.sdata	0x003afb18	0x003afb1c	data

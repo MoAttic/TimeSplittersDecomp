@@ -51,7 +51,11 @@ extern unsigned int ucode_loadgif[];
 extern unsigned int ucode_loadxyzw[];
 extern unsigned int ucode_loadst[];
 extern unsigned int ucode_loadrgba[];
-extern float explosionMaxDistance[];
+/*
+ * Squared distance beyond which particleGetClosestExplosion ignores an explosion. Its own section keeps the compiler
+ * from addressing it through gp.
+ */
+extern float explosionMaxDistance __attribute__((section(".sdata.p1")));
 extern PRTex prtextures[] __asm__("particletextures");
 
 #endif

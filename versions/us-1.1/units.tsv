@@ -602,7 +602,8 @@ player/player.c	0	player/player.c	.sdata	0x003a4070	0x003a40a8	data
 chr/chr.c	0	chr/chr.c	.sdata	0x003a40a8	0x003a412c	data
 gun/bullet.c	0	gun/bullet.c	.sdata	0x003a412c	0x003a4130	data
 gun/gun.c	0	gun/gun.c	.sdata	0x003a4130	0x003a4190	data
-fx/particle.c	0	fx/particle.c	.sdata	0x003a4190	0x003a4200	data
+fx/particle.c	0	fx/particle.c	.sdata	0x003a4190	0x003a41fc	data
+fx/particle.c	0	fx/particle.c	.sdata	0x003a41fc	0x003a4200	data
 fx/decal.c	0	fx/decal.c	.sdata	0x003a4200	0x003a4218	data
 fx/zbtest.c	0	fx/zbtest.c	.sdata	0x003a4218	0x003a4234	data
 fx/blastring.c	0	fx/blastring.c	.sdata	0x003a4234	0x003a4238	data
