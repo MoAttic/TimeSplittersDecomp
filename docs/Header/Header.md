@@ -750,12 +750,10 @@ Page: [mm_main_layout](../include/mm_main_layout.md)
 
 Page: [mm_menus_layout](../include/mm_menus_layout.md)
 
-- [mm_menus_layout struct ZoomBox](../include/mm_menus_layout.md#struct-zoombox): View of one animated zoom box of the front end, giving the current frame rectangle and the frames left in its opening animation.
-- [mm_menus_layout struct EditorMenuEntry](../include/mm_menus_layout.md#struct-editormenuentry): One item of a static map editor menu: its label and position, focus id, behaviour flags, linked data and the focus targets for the four directions.
+- [mm_menus_layout struct EditorMenuEntry](../include/mm_menus_layout.md#struct-editormenuentry): One menu item of a static map editor menu: label, position offsets, focus id, behaviour flags, linked data and the focus targets for the four directions.
 - [mm_menus_layout struct EditorPage](../include/mm_menus_layout.md#struct-editorpage): View of one open front end page slot as the map editor menu callbacks see it: definition, focused item and the boxes built this frame.
 - [mm_menus_layout struct EditorFrontCtl](../include/mm_menus_layout.md#struct-editorfrontctl): View of the current player's front end state (FrontDef) used by the map editor menus: page stack, input flags and the overlay draw callback.
-- [mm_menus_layout struct EditorWinGeom](../include/mm_menus_layout.md#struct-editorwingeom): View of the global screen window giving the origin and centre used to place editor menu graphics.
-- [mm_menus_layout struct MmTextBox](../include/mm_menus_layout.md#struct-mmtextbox): View of the current on-screen keyboard state giving its result flags and title.
+- [mm_menus_layout struct MmTextBox](../include/mm_menus_layout.md#struct-mmtextbox): One on screen keyboard record, the one textbox.c declares as StringEdit.
 - [mm_menus_layout struct TextBox](../include/mm_menus_layout.md#struct-textbox): View of a front end box as built for a menu item, read by the item draw functions.
 - [mm_menus_layout struct MenuChoice](../include/mm_menus_layout.md#struct-menuchoice): One named value of a menu variable: the value and the text shown for it.
 - [mm_menus_layout struct MenuValue](../include/mm_menus_layout.md#struct-menuvalue): A menu variable as the item renderer sees it: current value, range, names and fixed layout of the value text and its arrows.
@@ -763,18 +761,14 @@ Page: [mm_menus_layout](../include/mm_menus_layout.md)
 - [mm_menus_layout struct MenuBox](../include/mm_menus_layout.md#struct-menubox): View of the header of a scrolling menu list as menutick uses it to keep the focused item in view.
 - [mm_menus_layout struct GvVal](../include/mm_menus_layout.md#struct-gvval): The leading words of an adjustable menu variable: current value, range and behaviour bits.
 - [mm_menus_layout struct IBx](../include/mm_menus_layout.md#struct-ibx): A front end box as the editor writes it: rectangle, focus id, draw callback and the item and label it shows.
-- [mm_menus_layout struct IIt](../include/mm_menus_layout.md#struct-iit): A menu item definition as the box builder reads it: label, position offsets, id, flags and linked data.
 - [mm_menus_layout struct IPt](../include/mm_menus_layout.md#struct-ipt): A pen position in pixels used while stacking menu item boxes.
 - [mm_menus_layout struct EditorMenuBlock](../include/mm_menus_layout.md#struct-editormenublock): Header of a scrolling list inside a menu, followed by its item definitions.
-- [mm_menus_layout struct MenuLayout](../include/mm_menus_layout.md#struct-menulayout): Header of a static map editor menu: item count and origin, followed by the item definitions.
+- [mm_menus_layout struct MenuLayout](../include/mm_menus_layout.md#struct-menulayout): The 16 byte header of a static map editor menu: item count and origin, followed by the item definitions.
 - [mm_menus_layout struct MmStr12](../include/mm_menus_layout.md#struct-mmstr12): A 12 byte block used to copy the default map name by structure assignment.
-- [mm_menus_layout struct MapFileMenu](../include/mm_menus_layout.md#struct-mapfilemenu): Header of the load and save file list menu, giving its item count and screen origin.
-- [mm_menus_layout struct FileBox](../include/mm_menus_layout.md#struct-filebox): View of a front end box used to place file list highlights and time stamps.
 - [mm_menus_layout struct PadObject](../include/mm_menus_layout.md#struct-padobject): View of a placed map object that exposes only its item list and list link.
 - [mm_menus_layout struct PadItem](../include/mm_menus_layout.md#struct-paditem): View of one item placed on a tile pad: which pad it is on and its item type.
 - [mm_menus_layout struct EditorPadSlot](../include/mm_menus_layout.md#struct-editorpadslot): View of the tile pad the player is aiming at, giving access to its pad record. Hazard: aimpadinfo is null when nothing is aimed at; padactPageTick checks it on the load path but dereferences it on the set and remove paths without a check.
 - [mm_menus_layout struct ItemDef](../include/mm_menus_layout.md#struct-itemdef): Static description of one placeable pad item type: name, limit group, map colour and prop. Bug: padactPageTick starts the previous type at -1 and subtracts it from the group counts when it is non zero, so placing on an empty pad reads itemdefs[-1] and decrements counts outside its 10 entries, while replacing item type 0 is not subtracted.
-- [mm_menus_layout struct MapResetParms](../include/mm_menus_layout.md#struct-mapresetparms): Game parameter block used to leave the map editor through a deferred game reset.
 
 ## include/mm_objs_layout.h
 

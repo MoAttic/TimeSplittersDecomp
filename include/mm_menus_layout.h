@@ -2,44 +2,31 @@
 #define MM_MENUS_LAYOUT_H
 
 #include "types.h"
+#include "credits_layout.h"
+#include "game_layout.h"
+#include "zoombox_layout.h"
 
 /**
- * View of one animated zoom box of the front end, giving the current frame rectangle and the frames left in its opening
- * animation.
- * @behavior Overlays the static zoomboxes array owned by zoombox.c (same records as ZoomboxState). mmStartMessage
- * starts box 0 with zoomboxInit; mm_menus.c only reads it, to place the message text and to limit the mouse to the box
- * while the message page is open.
+ * The zoom box record of zoombox.c, of which mm_menus.c reads the current rectangle and timer.
+ * @behavior mmStartMessage starts box 0 with zoomboxInit. The message text is drawn once timer is 0, and the mouse is
+ * limited to the box while the message page is open.
  */
-typedef struct {
-    /** Target rectangle and fill colour of the animation; not accessed through this view. */
-    u8 pad0[20];
-    /**
-     * x: Current left edge in screen pixels, updated by zoomboxTick. y: Current top edge in screen pixels. w: Current
-     * width in pixels. h: Current height in pixels. closing: Frames left in the opening animation (the timer of
-     * ZoomboxState); despite the name, 0 means fully open and the message text is drawn only then.
-     */
-    int x, y, w, h, closing;
-} ZoomBox;
+typedef ZoomboxState ZoomBox;
 
 /**
- * One item of a static map editor menu: its label and position, focus id, behaviour flags, linked data and the focus
- * targets for the four directions.
- * @behavior Defined in the module's static data and laid out directly after a menu or list header; never allocated or
- * freed. The same 32 byte records are read as IIt when boxes are built and as front end menu items by menuitem. Tick
- * functions change itemflags to enable or disable items.
+ * One menu item of a static map editor menu: label, position offsets, focus id, behaviour flags, linked data and the
+ * focus targets for the four directions.
+ * @behavior Defined in static data after a menu or list header; never allocated or freed. Also read as IIt when boxes
+ * are built and as front end menu items by menuitem. Tick functions change itemflags to enable or disable items.
  */
 typedef struct {
+    /** Label string, or outside US 1.1 a string table index when below 1246; null gives an empty box size. */
+    char *text;
     /**
-     * Low half of the label word (a string table index, or a string address as read through IIt); mm_menus.c does not
-     * read it through this type.
+     * ox: Horizontal offset from the menu origin. oy: Vertical offset from the menu origin, or extra gap added under
+     * the previous item when itemflags bit 0x20 is set.
      */
-    u16 text;
-    /** High half of the label word; not accessed through this type. */
-    u16 kind;
-    /** Horizontal offset of the item from the menu origin (ox of IIt); not accessed through this type. */
-    u16 flags;
-    /** Vertical offset of the item (oy of IIt); not accessed through this type. */
-    u16 pad6;
+    u16 ox, oy;
     /**
      * Focus id matched against the page's focused box; 0x8000 marks the back item, which closes the page on confirm and
      * gets an arrow.
@@ -53,17 +40,12 @@ typedef struct {
     u16 itemflags;
     /**
      * Depends on itemflags: the page definition to open (1), the list block (2), or the GvVal / MenuValue variable (4).
-     * Not owned.
+     * On the test map page it is the game mode bit tested against mmCheckGameModes. Not owned.
      */
     void *data;
     /** Id of the item to focus on up, down, left and right; 0 means no move. */
     u16 dir[4];
-    /** Not accessed through this type; keeps the record 32 bytes. */
-    u32 arg;
-    /**
-     * Not accessed through this type; keeps the record 32 bytes, which the item index arithmetic in menutick relies on.
-     */
-    u32 unk1c;
+    int pad[2];
 } EditorMenuEntry;
 
 /**
@@ -126,51 +108,41 @@ typedef struct {
     int joyhold;
     /** Number of open pages; decremented to close the top page, and 0 closes the whole menu. */
     int numpages;
-    /** Pending page, pending slot and pointer position of FrontDef; not accessed through this view. */
-    int pad18[4];
+    /** Page definition waiting to be installed, or null; owned by the front end core. */
+    void *nextpage;
+    /** Page slot for nextpage. */
+    int nextpage_idx;
+    /** mouse_x: Pointer position across, 16.16 fixed point. mouse_y: Pointer position down, 16.16 fixed point. */
+    int mouse_x, mouse_y;
     /** Overlay callback run after all pages are drawn; mmExitMenu sets it to mmDrawCursor when the last page closes. */
     void (*cursor_fn)(void);
 } EditorFrontCtl;
 
-/**
- * View of the global screen window giving the origin and centre used to place editor menu graphics.
- * @behavior Overlays the window global of the front end; mm_menus.c only reads it, adding the origin to box coordinates
- * before drawing and centring message boxes and scroll arrows. One further read at byte offset 20 is made through the
- * window_w macro, which is y_or_pad and not a width.
- */
-typedef struct {
-    /** Left edge of the window in screen pixels. */
-    int x;
-    /**
-     * pad4: Right edge of the window; not read through this name. center_x: Horizontal centre of the window. padc:
-     * Width and half width of the window; not read through this type.
-     */
-    int pad4, center_x, padc[2];
-    /** Top edge of the window in screen pixels. */
-    int y_or_pad;
-    /** pad18: Bottom edge of the window; not read through this type. center_y: Vertical centre of the window. */
-    int pad18, center_y;
-    /**
-     * pad20: Height, half height and following words of the window; not read through this type. shift: Horizontal scale
-     * shift of the window; the back arrow offset is (36 >> shift) - 6.
-     */
-    int pad20[14], shift;
-} EditorWinGeom;
+/** The global screen window, whose active rectangle and xwide place the editor menu graphics. */
+typedef Window EditorWinGeom;
 
 /**
- * View of the current on-screen keyboard state giving its result flags and title.
+ * One on screen keyboard record, the one textbox.c declares as StringEdit.
  * @behavior Reached through the textbox pointer that stringeditSet points at one of textbox.c's static records. The map
  * editor sets the title after stringeditStart and polls the two result flags each tick.
  */
 typedef struct {
-    /** Position, size and buffer fields of the keyboard; not accessed through this view. */
-    u8 pad0[32];
+    /** x: Left edge relative to the window. y: Top edge. w: Box width in pixels. h: Box height in pixels. */
+    int x, y, w, h;
+    /** rows: Maximum text lines. pixelWidth: Maximum width of a text line in pixels. len: Current text length. */
+    int rows, pixelWidth, len;
+    /** Key layout in use. */
+    u8 *chartab;
     /** Non zero once the player confirms a non empty text. */
     int accepted;
     /** Non zero once the player backs out, or confirms an empty text. */
     int cancelled;
-    /** Other keyboard state; not accessed through this view. */
-    unsigned char pad28[16];
+    /** cx: Key cursor column. cy: Key cursor row. */
+    int cx, cy;
+    /** Text being edited. */
+    u8 *buf;
+    /** Maximum text length. */
+    int maxlen;
     /** Title string shown by the keyboard; stringeditStart clears it, so a caller sets it afterwards. Not owned. */
     char *text;
 } MmTextBox;
@@ -183,11 +155,13 @@ typedef struct {
 typedef struct {
     /**
      * x: Left edge in pixels relative to the window origin. y: Top edge in pixels relative to the window origin. w: Box
-     * width in pixels; not read through this type. h: Box height in pixels; not read through this type.
+     * width in pixels; not read through this type. h: Box height in pixels, used for the highlight bar.
      */
     u16 x, y, w, h;
-    /** Box id, flags and draw callback; not accessed through this type. */
-    int pad[2];
+    /** id: Focus id of the box. flags: Box flags. */
+    u16 id, flags;
+    /** Draw callback of the box. */
+    void (*gfx)(void *);
     /** The menu item the box was made from; not owned. */
     EditorMenuEntry *item;
     /** Label string, or null to draw no label. */
@@ -223,8 +197,10 @@ typedef struct {
     int value, min, max, flags;
     /** Table of value names ended by a null label, or null. */
     MenuChoice *choices;
-    /** Change callback and format argument of the variable; not accessed through this type. */
-    int pad[2];
+    /** Called after a set with the variable and the old value; may be null. */
+    void (*onchange)(void *, int);
+    /** Optional extra argument for the number format. */
+    int fmtArg;
     /**
      * right: Screen x of the right end of the value text, or 0 to compute it from the box position (box x + window x +
      * 252 for narrow items, else + 300). leftOffset: Offset of the left arrow from the right end of the text, or 0 to
@@ -307,29 +283,8 @@ typedef struct {
     char *text;
 } IBx;
 
-/**
- * A menu item definition as the box builder reads it: label, position offsets, id, flags and linked data.
- * @behavior The same static 32 byte records as EditorMenuEntry, following a menu or list header. The test map page
- * rewrites text with the game mode names each tick.
- */
-typedef struct {
-    /** Label string, or outside US 1.1 a string table index when below 1246; null gives an empty box size. */
-    char *text;
-    /**
-     * ox: Horizontal offset from the menu origin. oy: Vertical offset from the menu origin, or extra gap added under
-     * the previous item when fl bit 0x20 is set.
-     */
-    u16 ox, oy;
-    /**
-     * id: Focus id given to the box. fl: Item flags: 2 entry is a list, 4 value item of fixed width, 0x20 relative y,
-     * 0x100 big font, 0x8000 narrow value box.
-     */
-    u16 id, fl;
-    /** List block for list entries; on the test map page the game mode bit tested against mmCheckGameModes. */
-    void *data;
-    /** Focus targets and trailing words of EditorMenuEntry; not read through this type. */
-    int pad[4];
-} IIt;
+/** The box builder's name of a menu item record. */
+typedef EditorMenuEntry IIt;
 
 /**
  * A pen position in pixels used while stacking menu item boxes.
@@ -361,7 +316,7 @@ typedef struct {
 } EditorMenuBlock;
 
 /**
- * Header of a static map editor menu: item count and origin, followed by the item definitions.
+ * The 16 byte header of a static map editor menu: item count and origin, followed by the item definitions.
  * @behavior menumake expands the items into boxes each frame, and rollmenumake walks them to enable only the focused
  * one (used for the pad action menu).
  */
@@ -370,11 +325,7 @@ typedef struct {
     int count;
     /** x: Horizontal origin of the menu. y: Vertical origin of the menu. */
     u16 x, y;
-    /**
-     * entryCount: Not read by the map editor menu code. unkc: Not read by the map editor menu code; the header is 16
-     * bytes.
-     */
-    int entryCount, unkc;
+    int pad[2];
 } MenuLayout;
 
 /**
@@ -390,33 +341,17 @@ typedef struct {
 } MmStr12;
 
 /**
- * Header of the load and save file list menu, giving its item count and screen origin.
- * @behavior The static mapfile_menu block, followed by room for FileItem entries. mapfilePageTick rebuilds the entries
- * and count when the list changes; the draw code places its frame and arrows from x and y.
+ * The header of the load and save file list menu, followed by room for FileItem entries.
+ * @behavior mapfilePageTick rebuilds the entries and count when the list changes; the draw code reads x and y as
+ * signed to place the frame, which runs from x - 20 to x + 510, and the arrows.
  */
-typedef struct {
-    /** Number of items currently in the menu (card title, new or file rows, and the back rows). */
-    int count;
-    /** x: Left origin of the list; the frame runs from x - 20 to x + 510. y: Top origin of the list. */
-    short x, y;
-    /** Remaining header words of the menu; not accessed through this type. */
-    int pad[2];
-} MapFileMenu;
+typedef MenuLayout MapFileMenu;
 
 /**
- * View of a front end box used to place file list highlights and time stamps.
- * @behavior mapfilePageDraw gets the box with id 1 and steps through consecutive boxes, one per shown file, relying on
- * the 24 byte stride of the box pool.
+ * A file list box, read to place highlights and time stamps; mapfilePageDraw steps through consecutive boxes, one per
+ * shown file.
  */
-typedef struct {
-    /**
-     * x: Left edge of the box; not read through this type. y: Top edge relative to the window origin. w: Width; not
-     * read through this type. h: Height in pixels, used for the highlight bar.
-     */
-    u16 x, y, w, h;
-    /** Id, flags, callback, item and label of the box; not accessed, but it keeps the stride at 24 bytes. */
-    int pad[4];
-} FileBox;
+typedef TextBox FileBox;
 
 /**
  * View of a placed map object that exposes only its item list and list link.
@@ -440,11 +375,11 @@ typedef struct PadObject {
  */
 typedef struct {
     /**
-     * pad: Pad slot within the tile (the slot of MMItem); not read through this type. type: Item type, an index into
+     * slot: Pad slot within the tile (the slot of MMItem); not read through this type. type: Item type, an index into
      * itemdefs: 0 to 4 player start, 5 to 8 weapon drop, 9 to 13 gun, 14 and 15 single entries, 16 and 17 health, 18
      * and 19 armour.
      */
-    u16 pad, type;
+    u16 slot, type;
 } PadItem;
 
 /**
@@ -480,17 +415,7 @@ typedef struct {
     int id, group, flags, cost;
 } ItemDef;
 
-/**
- * Game parameter block used to leave the map editor through a deferred game reset.
- * @behavior A zeroed stack local of exitmapmaker with only the level set, passed to gameDeferedReset.
- */
-typedef struct {
-    /** The first 16 parameter words, left zero. */
-    int pad0[16];
-    /** Level number to load (parameter word 16); exitmapmaker uses 102. */
-    int level;
-    /** The remaining parameter words, left zero. */
-    int pad44[11];
-} MapResetParms;
+/** The game parameters exitmapmaker zeroes, sets levelnum in and passes to gameDeferedReset. */
+typedef GameGameParms MapResetParms;
 
 #endif

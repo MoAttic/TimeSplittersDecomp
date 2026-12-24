@@ -11,7 +11,6 @@ void *memset(void *s, int c, unsigned int n);
 void gameDeferedReset(void *parms);
 void stringeditDraw(int, void *page, int);
 
-#define window_w (*(int *)((u8 *)&window + 20))
 
 
 void mmClearMap(void);
@@ -97,8 +96,8 @@ void drawmenuitemtext(TextBox *box) {
     int pos[2];
     int fg, bg;
     int prev = textSelect((item->itemflags & 0x100) ? menuitem_bigfont : menuitem_normalfont);
-    pos[0] = window.x + box->x;
-    pos[1] = window.y_or_pad + box->y;
+    pos[0] = window.x0 + box->x;
+    pos[1] = window.y0 + box->y;
     if (item->itemflags & 0x80) {
         fg = 0x80802880;
         bg = 0x20200a80;
@@ -114,7 +113,7 @@ void drawmenuitemtext(TextBox *box) {
     }
     textOutline(pos[0], pos[1], box->label, fg, bg);
     if (item->id == 0x8000) {
-        int offset = (36 >> window.shift) - 6;
+        int offset = (36 >> window.xwide) - 6;
         int col = (item->itemflags & 0x4000) ? 0x3f3f3f80 : 0x7f7f7f80;
         pos[0] = pos[0] - offset;
         textPrint(&pos[0], &pos[1], mmArrow, col);
@@ -158,7 +157,7 @@ void drawMenuItem(void *ptr) {
             {
                 register int fixed __asm__("$2") = gv->right;
                 if (!fixed) {
-                    int origin = window.x;
+                    int origin = window.x0;
                     x = box->x;
                     if (item->itemflags & 0x8000) {
                         int xx = x + 252;
@@ -171,7 +170,7 @@ void drawMenuItem(void *ptr) {
                     x = fixed;
             }
             left = x;
-            y = window.y_or_pad + box->y;
+            y = window.y0 + box->y;
             textOutline(left - textWidth(label), y, label, fg, bg);
             if (!(item->itemflags & 0x40)) {
                 int found = 0;
@@ -248,7 +247,7 @@ void menuitemmake(IBx *b, IPt *p, IIt *it) {
     sz[0] = 0;
     sz[1] = 0;
     if (it->text) {
-        int sel = (it->fl & 0x100) ? textSelect(menuitem_bigfont) : -1;
+        int sel = (it->itemflags & 0x100) ? textSelect(menuitem_bigfont) : -1;
 #ifdef VERSION_US_1_1
         textSize(&sz[0], &sz[1], it->text);
 #else
@@ -262,8 +261,8 @@ void menuitemmake(IBx *b, IPt *p, IIt *it) {
             textSelect(sel);
         }
     }
-    if (it->fl & 4) {
-        sz[0] = (it->fl & 0x8000) ? 252 : 332;
+    if (it->itemflags & 4) {
+        sz[0] = (it->itemflags & 0x8000) ? 252 : 332;
     }
     makebox(b, x, y, sz[0], sz[1], it->id, 0, drawMenuItem);
     b->item = it;
@@ -320,11 +319,11 @@ int menumake(void *boxes, void *m) {
     int i;
     IIt *it = (IIt *)(menu + 1);
     for (i = 0; i < menu->count; i++, it++) {
-        if (it->fl & 2) {
+        if (it->itemflags & 2) {
             b += menulistmake(b, it->data);
         } else {
             p.x = menu->x + it->ox;
-            if (it->fl & 0x20)
+            if (it->itemflags & 0x20)
                 p.y += (short)it->oy + ((fontflags & 1) ? curfont[3] >> 1 : curfont[3]) - 2;
             else
                 p.y = menu->y + it->oy;
@@ -442,15 +441,15 @@ static void pagebackgroundGfx(EditorPage *page) {
         if (b != 0) {
             int r[4];
             r[0] = menusize[0] + 2;
-            r[1] = window.y_or_pad + b->y + 1;
+            r[1] = window.y0 + b->y + 1;
             r[2] = menusize[2] - 2;
-            r[3] = window.y_or_pad + b->y + b->h - 1;
+            r[3] = window.y0 + b->y + b->h - 1;
             dlFillRectangle(r[0], r[1], r[2], r[3], flashalpha | 0x8000);
             if (0) { *(volatile int *)r; }
         }
         menuitemHighlight(page);
         if (b != 0 && page->cur != 0x8000) {
-            guiDrawImage(3, (float)(window.x + b->x - 30), (float)(window.y_or_pad + b->y + 2), flashalpha | 0x7f7f7f00);
+            guiDrawImage(3, (float)(window.x0 + b->x - 30), (float)(window.y0 + b->y + 2), flashalpha | 0x7f7f7f00);
         }
     }
 }
@@ -494,7 +493,7 @@ static void messagePageDraw(void);
  */
 static void messagePageDraw(void) {
     zoomboxGfx(0);
-    if (zoomboxes[0].closing == 0) {
+    if (zoomboxes[0].timer == 0) {
         guiDrawFormattedText(msgbox_msg, zoomboxes[0].x + 16, zoomboxes[0].y + 3, 1, msgbox_colour, 80);
     }
 }
@@ -572,8 +571,8 @@ void mmStartMessage(unsigned char *msg, int colour, int (*func)(void)) {
     textSize(&r[4], &r[5], (char *)msg);
     r[4] += 32;
     r[5] += 16;
-    r[0] = window.center_x - r[4] / 2;
-    r[1] = window.center_y - r[5] / 2;
+    r[0] = window.xc - r[4] / 2;
+    r[1] = window.yc - r[5] / 2;
     r[2] = r[0] + r[4];
     r[3] = r[1] + r[5];
     zoomboxInit(0, r, 10368);
@@ -625,7 +624,7 @@ void mmenterdescPageTick(EditorPage *page) {
     switch (mfstate) {
     case 0:
         strcpy(tempmapdesc, mapdesc);
-        stringeditStart(0, tempmapdesc, 127, 3, 320, window.x + 160, window_w + 40);
+        stringeditStart(0, tempmapdesc, 127, 3, 320, window.x0 + 160, window.y0 + 40);
         stringeditSet(0);
 #ifdef VERSION_US_1_1
         textbox->text = mmEnterDescText;
@@ -865,10 +864,10 @@ void mapfilePageDraw(EditorPage *page) {
     int col;
     FileBox *b;
     int i;
-    r[0] = mapfile_menu.x - 20;
-    r[2] = mapfile_menu.x + 510;
-    r[1] = mapfile_menu.y - 5;
-    r[3] = mapfile_menu.y + fileHeight;
+    r[0] = (short)mapfile_menu.x - 20;
+    r[2] = (short)mapfile_menu.x + 510;
+    r[1] = (short)mapfile_menu.y - 5;
+    r[3] = (short)mapfile_menu.y + fileHeight;
     col = page - front->pages == front->numpages - 1 ? 0x7f7f7f7f : 0x3f3f3f7f;
     zoomboxDraw(r[0], r[1], r[2], r[3], 10368, col);
     if ((u32)(mfstate - 3) < 2 && ((editflags & 0x10000) || mcseqPollCount() > 0)) {
@@ -876,15 +875,15 @@ void mapfilePageDraw(EditorPage *page) {
         if (page - front->pages == front->numpages - 1) {
             b = (FileBox *)frontGetBox(page, page->cur);
             if (b) {
-                int y = window.y_or_pad + b->y;
+                int y = window.y0 + b->y;
                 dlFillRectangle(r[0] + 20, y + 1, r[2], y + b->h - 1, flashalpha | 0x8000);
             }
             menuitemHighlight(page);
         }
         if (firstmap > 0)
-            guiDrawImage(6, window.center_x, mapfile_menu.y + 16, col);
+            guiDrawImage(6, window.xc, (short)mapfile_menu.y + 16, col);
         if (firstmap < numlistentries - numdispfiles)
-            guiDrawImage(5, window.center_x, mapfile_menu.y + (fileHeight - 33), col);
+            guiDrawImage(5, window.xc, (short)mapfile_menu.y + (fileHeight - 33), col);
         if (numdispfiles > 0 && !(editflags & 0x10000)) {
             b = (FileBox *)frontGetBox(page, 1);
             if (b) {
@@ -1361,7 +1360,7 @@ void exitmapmaker(void) {
     MapResetParms parms;
     mmBackupMap();
     memset(&parms, 0, sizeof(parms));
-    parms.level = 102;
+    parms.levelnum = 102;
     gameDeferedReset(&parms);
 }
 /**
@@ -1541,14 +1540,14 @@ void padactPageDraw(EditorPage *page) {
     if (b) {
         int r[4];
         r[0] = b->x + 2;
-        r[1] = window.y_or_pad + b->y + 1 - rolloffset;
+        r[1] = window.y0 + b->y + 1 - rolloffset;
         r[2] = r[0] + 250;
         r[3] = r[1] + b->h - 2;
         dlFillRectangle(r[0], r[1], r[2], r[3], flashalpha | 0x8000);
     }
     menuitemHighlight(page);
     if (b && page->cur != 0x8000) {
-        guiDrawImage(3, (float)(window.x + b->x - 30), (float)(window.y_or_pad + b->y + 2 - rolloffset), flashalpha | 0x7f7f7f00);
+        guiDrawImage(3, (float)(window.x0 + b->x - 30), (float)(window.y0 + b->y + 2 - rolloffset), flashalpha | 0x7f7f7f00);
     }
 }
 

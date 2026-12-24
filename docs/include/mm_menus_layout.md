@@ -8,29 +8,17 @@ Source: `include/mm_menus_layout.h`
 
 ## Data
 
-### struct ZoomBox
-
-```c
-struct ZoomBox
-```
-
-View of one animated zoom box of the front end, giving the current frame rectangle and the frames left in its opening animation.
-
-Behavior:
-
-- Overlays the static zoomboxes array owned by zoombox.c (same records as ZoomboxState). mmStartMessage starts box 0 with zoomboxInit; mm_menus.c only reads it, to place the message text and to limit the mouse to the box while the message page is open.
-
 ### struct EditorMenuEntry
 
 ```c
 struct EditorMenuEntry
 ```
 
-One item of a static map editor menu: its label and position, focus id, behaviour flags, linked data and the focus targets for the four directions.
+One menu item of a static map editor menu: label, position offsets, focus id, behaviour flags, linked data and the focus targets for the four directions.
 
 Behavior:
 
-- Defined in the module's static data and laid out directly after a menu or list header; never allocated or freed. The same 32 byte records are read as IIt when boxes are built and as front end menu items by menuitem. Tick functions change itemflags to enable or disable items.
+- Defined in static data after a menu or list header; never allocated or freed. Also read as IIt when boxes are built and as front end menu items by menuitem. Tick functions change itemflags to enable or disable items.
 
 ### struct EditorPage
 
@@ -56,25 +44,13 @@ Behavior:
 
 - Reached through the global front pointer; the front end core owns and resets it. The editor reads input pulses, closes pages by decrementing numpages and switches pointer mode through flags.
 
-### struct EditorWinGeom
-
-```c
-struct EditorWinGeom
-```
-
-View of the global screen window giving the origin and centre used to place editor menu graphics.
-
-Behavior:
-
-- Overlays the window global of the front end; mm_menus.c only reads it, adding the origin to box coordinates before drawing and centring message boxes and scroll arrows. One further read at byte offset 20 is made through the window_w macro, which is y_or_pad and not a width.
-
 ### struct MmTextBox
 
 ```c
 struct MmTextBox
 ```
 
-View of the current on-screen keyboard state giving its result flags and title.
+One on screen keyboard record, the one textbox.c declares as StringEdit.
 
 Behavior:
 
@@ -166,18 +142,6 @@ Behavior:
 
 - Filled by makebox and menuitemmake into the player's box pool while a page tick runs, and rebuilt every frame. Same 24 byte layout as Box in front_layout.h.
 
-### struct IIt
-
-```c
-struct IIt
-```
-
-A menu item definition as the box builder reads it: label, position offsets, id, flags and linked data.
-
-Behavior:
-
-- The same static 32 byte records as EditorMenuEntry, following a menu or list header. The test map page rewrites text with the game mode names each tick.
-
 ### struct IPt
 
 ```c
@@ -208,7 +172,7 @@ Behavior:
 struct MenuLayout
 ```
 
-Header of a static map editor menu: item count and origin, followed by the item definitions.
+The 16 byte header of a static map editor menu: item count and origin, followed by the item definitions.
 
 Behavior:
 
@@ -225,30 +189,6 @@ A 12 byte block used to copy the default map name by structure assignment.
 Behavior:
 
 - Used once: mmenterdescPageTick copies mmUnnamedMap over mapname when the map has no name.
-
-### struct MapFileMenu
-
-```c
-struct MapFileMenu
-```
-
-Header of the load and save file list menu, giving its item count and screen origin.
-
-Behavior:
-
-- The static mapfile_menu block, followed by room for FileItem entries. mapfilePageTick rebuilds the entries and count when the list changes; the draw code places its frame and arrows from x and y.
-
-### struct FileBox
-
-```c
-struct FileBox
-```
-
-View of a front end box used to place file list highlights and time stamps.
-
-Behavior:
-
-- mapfilePageDraw gets the box with id 1 and steps through consecutive boxes, one per shown file, relying on the 24 byte stride of the box pool.
 
 ### struct PadObject
 
@@ -302,18 +242,6 @@ Behavior:
 
 - Entries of the constant itemdefs table, indexed by item type. mm_menus.c reads only group, to enforce itemgrouplimits; other modules read the same records as ObjItemRec, ZtItemDef and LvItemDef.
 
-### struct MapResetParms
-
-```c
-struct MapResetParms
-```
-
-Game parameter block used to leave the map editor through a deferred game reset.
-
-Behavior:
-
-- A zeroed stack local of exitmapmaker with only the level set, passed to gameDeferedReset.
-
 ## Functions
 
 None.
@@ -322,6 +250,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [credits_layout](credits_layout.md), [game_layout](game_layout.md), [zoombox_layout](zoombox_layout.md)
 - Used By: [mm_menus](../src/mapmaker/mm_menus.md)
 - Related Blobs: none
