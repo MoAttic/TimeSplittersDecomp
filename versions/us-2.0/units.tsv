@@ -576,8 +576,8 @@ mcard/mcard.c	0	mcard/mcard.c	.sdata	0x003ae3d8	0x003ae424	data
 mcard/mcard.c	0	mcard/mcard.c	.sdata	0x003ae424	0x003ae440	data
 hittest/hittest.c	0	hittest/hittest.c	.sdata	0x003ae440	0x003ae444	data
 view/view.c	0	view/view.c	.sdata	0x003ae444	0x003ae450	data
-menu/menu.c	0	menu/menu.c	.sdata	0x003ae450	0x003ae474	data
-menu/debugmenu.c	0	menu/debugmenu.c	.sdata	0x003ae474	0x003ae510	data
+menu/menu.c	0	menu/menu.c	.sdata	0x003ae450	0x003ae470	data
+menu/debugmenu.c	0	menu/debugmenu.c	.sdata	0x003ae470	0x003ae510	data
 menu/ingame.c	0	menu/ingame.c	.sdata	0x003ae510	0x003ae534	data
 menu/ingame.c	0	menu/ingame.c	.sdata	0x003ae534	0x003ae538	data
 anim/anim.c	0	anim/anim.c	.sdata	0x003ae538	0x003ae548	data

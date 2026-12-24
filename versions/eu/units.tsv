@@ -579,8 +579,8 @@ sound/soundtool.c	0	sound/soundtool.c	.sdata	0x003c8580	0x003c8628	data
 mcard/mcard.c	0	mcard/mcard.c	.sdata	0x003c8628	0x003c8690	data
 hittest/hittest.c	0	hittest/hittest.c	.sdata	0x003c8690	0x003c8694	data
 view/view.c	0	view/view.c	.sdata	0x003c8694	0x003c86a0	data
-menu/menu.c	0	menu/menu.c	.sdata	0x003c86a0	0x003c86c4	data
-menu/debugmenu.c	0	menu/debugmenu.c	.sdata	0x003c86c4	0x003c8760	data
+menu/menu.c	0	menu/menu.c	.sdata	0x003c86a0	0x003c86c0	data
+menu/debugmenu.c	0	menu/debugmenu.c	.sdata	0x003c86c0	0x003c8760	data
 menu/ingame.c	0	menu/ingame.c	.sdata	0x003c8760	0x003c8788	data
 anim/anim.c	0	anim/anim.c	.sdata	0x003c8788	0x003c8798	data
 file/file.c	0	file/file.c	.sdata	0x003c8798	0x003c87a8	data

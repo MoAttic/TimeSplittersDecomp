@@ -21,14 +21,8 @@ void menuStart(DebugmenuMenu *m);
 
 
 
-char *ontext = (char *)(&in_message_ticker) + 8;
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"sdata_off:\n"
-	"\t.word 0x0a66664f, 0x00000000\n"
-	"\t.popsection\n"
-);
-char *offtext = (char *)sdata_off;
+char *ontext = "On\n";
+char *offtext = "Off\n";
 int padlinkedit = 0;
 int propedit = 0;
 int viewportals = 0;
@@ -41,14 +35,6 @@ int viewbg = 1;
 int displaypos = 0;
 int turtlecpu = 0;
 int turtlegs = 0;
-
-
-
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.word 0x00000000\n"
-	"\t.popsection\n"
-);
 
 
 /**
@@ -149,29 +135,14 @@ char *getpropview(void) {
 		__builtin_memcpy(text, viewPropText, 9);
 		break;
 	case 9:
-		__builtin_memcpy(text, matrixText, 7);
+		__builtin_memcpy(text, "Matrix", 7);
 		break;
 	default:
-		__builtin_memcpy(text, unknownText, 4);
+		__builtin_memcpy(text, "???", 4);
 		break;
 	}
 	return text;
 }
-
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"matrixText:\n"
-	"\t.asciz \"Matrix\"\n"
-	"\t.byte 0\n"
-	"unknownText:\n"
-	"\t.asciz \"???\"\n"
-	"\t.word 0x00000000\n"
-	"sdata_cheats:\n"
-	"\t.word 0x61656843, 0x000a7374\n"
-	"sdata_tests:\n"
-	"\t.word 0x74736554, 0x00000a73\n"
-	"\t.popsection\n"
-);
 
 /**
  * Debug menu action that toggles the position readout.
@@ -213,8 +184,8 @@ DebugmenuMenuItem dm1e = { "Editors\n", 1, &dm1d, 0x00010003, &dm1d, 0x41, &debu
 DebugmenuMenuItem dm1f = { "Display Pos\n", 1, &dm1e, 0x00010003, &dm1e, 5, toggledisplaypos, 0 };
 DebugmenuMenuItem dm1g = { "View Items\n", 1, &dm1f, 0x00010003, &dm1f, 0x41, &debugmenu4, 0 };
 DebugmenuMenuItem dm1h = { "Statistics\n", 1, &dm1g, 0x00010003, &dm1g, 0x41, &debugmenu3, 0 };
-DebugmenuMenuItem dm1i = { (char *)sdata_cheats, 1, &dm1h, 0x00010003, &dm1h, 0x41, &debugmenu2, 0 };
-DebugmenuMenuItem dm1j = { (char *)sdata_tests, 1, &dm1i, 0x00010003, &dm1i, 0x41, &debugmenu6, 0 };
+DebugmenuMenuItem dm1i = { "Cheats\n", 1, &dm1h, 0x00010003, &dm1h, 0x41, &debugmenu2, 0 };
+DebugmenuMenuItem dm1j = { "Tests\n", 1, &dm1i, 0x00010003, &dm1i, 0x41, &debugmenu6, 0 };
 DebugmenuMenuItem dm1k = { "Exit Level\n", 1, &dm1j, 0x00010003, &dm1j, 5, exitlevel, 0 };
 DebugmenuMenuItem dm1a2 = { (char *)getmoveview, 0x00460003, &dm1a, 1, &dm1a, 2, &dm1a, 0 };
 DebugmenuMenuItem dm1b2 = { (char *)getgameview, 1, &dm1a2, 0x00020003, &dm1a2, 2, &dm1b, 0 };
@@ -225,18 +196,6 @@ DebugmenuMenuItem dm1f2 = { (char *)getdisplaypos, 1, &dm1d2, 0x00100003, &dm1d2
 int invincible = 0;
 int invisible = 0;
 int collisions = 1;
-
-
-
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.word 0x00000000\n"
-	"sdata_q:\n"
-	"\t.word 0x00000a3f, 0x00000000\n"
-	"sdata_exit:\n"
-	"\t.word 0x74697845, 0x0000000a\n"
-	"\t.popsection\n"
-);
 
 /**
  * Debug menu action that toggles invincibility.
@@ -308,9 +267,9 @@ DebugmenuMenu debugmenu2 = { "Cheat Menu\n", 9, 0, 0 };
 DebugmenuMenuItem dm2a = { "Invincible\n", 0x003c0000, 0, 0x005a0000, 0, 5, toggleinvincible, 0 };
 DebugmenuMenuItem dm2b = { "Invisible\n", 1, &dm2a, 0x00020003, &dm2a, 5, toggleinvisible, 0 };
 DebugmenuMenuItem dm2c = { "Collisions\n", 1, &dm2b, 0x00020003, &dm2b, 5, togglecollisions, 0 };
-DebugmenuMenuItem dm2d = { (char *)sdata_q, 1, &dm2c, 0x00020003, &dm2c, 5, notdone, 0 };
-DebugmenuMenuItem dm2e = { (char *)sdata_q, 1, &dm2d, 0x00020003, &dm2d, 5, notdone, 0 };
-DebugmenuMenuItem dm2f = { (char *)sdata_exit, 1, &dm2e, 0x00020003, &dm2e, 0x81, 0, 0 };
+DebugmenuMenuItem dm2d = { "?\n", 1, &dm2c, 0x00020003, &dm2c, 5, notdone, 0 };
+DebugmenuMenuItem dm2e = { "?\n", 1, &dm2d, 0x00020003, &dm2d, 5, notdone, 0 };
+DebugmenuMenuItem dm2f = { "Exit\n", 1, &dm2e, 0x00020003, &dm2e, 0x81, 0, 0 };
 DebugmenuMenuItem dm2a2 = { (char *)getinvincible, 0x000a0003, &dm2a, 1, &dm2a, 2, &dm2a, 0 };
 DebugmenuMenuItem dm2b2 = { (char *)getinvisible, 1, &dm2a2, 0x00020003, &dm2a2, 2, &dm2b, 0 };
 DebugmenuMenuItem dm2c2 = { (char *)getcollisions, 1, &dm2b2, 0x00020003, &dm2b2, 2, &dm2c, 0 };

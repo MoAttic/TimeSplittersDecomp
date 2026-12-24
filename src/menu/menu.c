@@ -24,9 +24,6 @@ int debugmode = 0;
 char *in_message = 0;
 void (*in_message_ticker)(void) = 0;
 
-/* debugmenu.c reads this "On\n" text eight bytes past in_message_ticker. */
-static const char onText[] __attribute__((aligned(8))) = "On\n";
-
 
 /**
  * Swaps between the game menu state and the debug menu state.
