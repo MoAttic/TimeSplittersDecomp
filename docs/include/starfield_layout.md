@@ -20,18 +20,6 @@ Behavior:
 
 - The static array spacefires is seeded by starfieldRestart and advanced and drawn by starfieldGfx while room 47 is visible.
 
-### struct StarPlayer
-
-```c
-struct StarPlayer
-```
-
-Player record seen for the field of view and camera matrices used to draw particles.
-
-Behavior:
-
-- The type of currentplayer in starfield.c; specialParticlesGfx reads it. The player system owns the record and matrices.
-
 ### struct Star
 
 ```c
@@ -43,18 +31,6 @@ A moving star particle of the level 17 sky, reused by each of the three star vol
 Behavior:
 
 - The static array stars holds 200; starfieldRestart seeds them and starfieldGfx advances dy by dz times the frame time, calling setStar when it wraps.
-
-### struct StarWindow
-
-```c
-struct StarWindow
-```
-
-The global screen window as particle projection reads it.
-
-Behavior:
-
-- The type starfield.h gives window, which window.c defines and fills; specialParticlesGfx uses the centre and half sizes to reach screen pixels.
 
 ### struct StarOrigin
 
@@ -76,6 +52,6 @@ None.
 
 ## Related
 
-- Uses: [dmatag](dmatag.md)
+- Uses: [cam_layout](cam_layout.md), [dmatag](dmatag.md)
 - Used By: [starfield](../src/fx/starfield.md)
 - Related Blobs: none

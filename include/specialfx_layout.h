@@ -1,6 +1,7 @@
 #ifndef SPECIALFX_LAYOUT_H
 #define SPECIALFX_LAYOUT_H
 
+#include "cam_layout.h"
 #include "chr_layout.h"
 #include "dmatag.h"
 #include "game_layout.h"
@@ -111,21 +112,11 @@ typedef DmaTagPtr FxTag;
 typedef TexBuf FxBuffer;
 
 /**
- * View of the current player record giving the camera data used by effect drawing.
- * @behavior currentplayer is declared with this type in the effect code and only read.
+ * The current player record as effect drawing reads its field of view and camera matrices.
+ * @behavior currentplayer is declared with this type in the effect code and only read. Projected sizes scale by 60
+ * divided by fov.
  */
-typedef struct {
-    /** Player fields before the field of view. */
-    unsigned char pad[260];
-    /** Field of view in degrees; projected sizes scale by 60 divided by it. */
-    float fov;
-    /** Player fields between field of view and matrices. */
-    unsigned char rest[1496];
-    /** Projection matrix. */
-    void *projection;
-    /** View matrix. */
-    void *viewMatrix;
-} SpecialFxPlayer;
+typedef CamPlayer SpecialFxPlayer;
 
 /**
  * A character record passed to specialfxNewSpawn.

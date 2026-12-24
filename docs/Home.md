@@ -101,10 +101,10 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [soundtool](include/soundtool.md): 1 type, 0 functions
 - [soundtool_layout](include/soundtool_layout.md): 8 types, 0 functions
 - [special_layout](include/special_layout.md): 4 types, 0 functions
-- [specialfx_layout](include/specialfx_layout.md): 4 types, 0 functions
+- [specialfx_layout](include/specialfx_layout.md): 3 types, 0 functions
 - [sprintf_layout](include/sprintf_layout.md): 1 type, 0 functions
 - [sscanf_layout](include/sscanf_layout.md): 1 type, 0 functions
-- [starfield_layout](include/starfield_layout.md): 5 types, 0 functions
+- [starfield_layout](include/starfield_layout.md): 3 types, 0 functions
 - [stats](include/stats.md): 1 type, 0 functions
 - [stats_layout](include/stats_layout.md): 1 type, 0 functions
 - [texbuf](include/texbuf.md): 2 types, 0 functions

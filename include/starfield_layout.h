@@ -1,6 +1,7 @@
 #ifndef STARFIELD_LAYOUT_H
 #define STARFIELD_LAYOUT_H
 
+#include "cam_layout.h"
 #include "dmatag.h"
 
 /**
@@ -30,20 +31,11 @@ typedef union {
 } Fire;
 
 /**
- * Player record seen for the field of view and camera matrices used to draw particles.
- * @behavior The type of currentplayer in starfield.c; specialParticlesGfx reads it. The player system owns the record
- * and matrices.
+ * The current player record as particle drawing reads its field of view and camera matrices.
+ * @behavior The type of currentplayer in starfield.c; specialParticlesGfx reads it and scales particle size by 60
+ * divided by fov. The player system owns the record and matrices.
  */
-typedef struct {
-	/** Player data not used here. */
-	int pad[65];
-	/** Field of view; particle size is scaled by 60 divided by it. */
-	float fov;
-	/** Player data not used here. */
-	int rest[374];
-	/** projection: Projection matrix. view: World to camera matrix. */
-	float *projection, *view;
-} StarPlayer;
+typedef CamPlayer StarPlayer;
 
 /**
  * A moving star particle of the level 17 sky, reused by each of the three star volumes with its own mapping to
@@ -73,14 +65,7 @@ typedef struct {
  * @behavior The type starfield.h gives window, which window.c defines and fills; specialParticlesGfx uses the centre
  * and half sizes to reach screen pixels.
  */
-typedef struct {
-	/**
-	 * x0: Left edge; not read here. x1: Right edge; not read here. xc: Horizontal centre in pixels. w: Width; not read
-	 * here. hw: Half width in pixels. y0: Top edge; not read here. y1: Bottom edge; not read here. yc: Vertical centre in
-	 * pixels. h: Height; not read here. hh: Half height in pixels.
-	 */
-	int x0, x1, xc, w, hw, y0, y1, yc, h, hh;
-} StarWindow;
+typedef Window StarWindow;
 
 /**
  * Centre point of one of the three star volumes.

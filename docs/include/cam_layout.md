@@ -41,5 +41,5 @@ None.
 ## Related
 
 - Uses: [credits_layout](credits_layout.md), [player_layout](player_layout.md), [prop_layout](prop_layout.md)
-- Used By: [decal_layout](decal_layout.md), [front_mpg_layout](front_mpg_layout.md), [particle_layout](particle_layout.md), [cam](../src/cam/cam.md)
+- Used By: [decal_layout](decal_layout.md), [front_mpg_layout](front_mpg_layout.md), [particle_layout](particle_layout.md), [specialfx_layout](specialfx_layout.md), [starfield_layout](starfield_layout.md), [cam](../src/cam/cam.md)
 - Related Blobs: none

@@ -942,7 +942,6 @@ Page: [specialfx_layout](../include/specialfx_layout.md)
 - [specialfx_layout struct SpecialFxGroup](../include/specialfx_layout.md#struct-specialfxgroup): One running special effect: its kind, anchor points, age, random value and the props and particle systems it owns.
 - [specialfx_layout struct SpawnFxGroup](../include/specialfx_layout.md#struct-spawnfxgroup): One spawn or respawn transition: the prop being faded, its timer and colour. Hazard: The completion branch of spawnfxTick reads prop->child without testing prop for null.
 - [specialfx_layout struct SpecialFxVector](../include/specialfx_layout.md#struct-specialfxvector): A world position or direction passed to the spawn space tests.
-- [specialfx_layout struct SpecialFxPlayer](../include/specialfx_layout.md#struct-specialfxplayer): View of the current player record giving the camera data used by effect drawing.
 
 ## include/sprintf_layout.h
 
@@ -961,9 +960,7 @@ Page: [sscanf_layout](../include/sscanf_layout.md)
 Page: [starfield_layout](../include/starfield_layout.md)
 
 - [starfield_layout struct Fire](../include/starfield_layout.md#struct-fire): One of the fifty space fire particles of level 17, as six floats with the last word also read as a colour.
-- [starfield_layout struct StarPlayer](../include/starfield_layout.md#struct-starplayer): Player record seen for the field of view and camera matrices used to draw particles.
 - [starfield_layout struct Star](../include/starfield_layout.md#struct-star): A moving star particle of the level 17 sky, reused by each of the three star volumes with its own mapping to position.
-- [starfield_layout struct StarWindow](../include/starfield_layout.md#struct-starwindow): The global screen window as particle projection reads it.
 - [starfield_layout struct StarOrigin](../include/starfield_layout.md#struct-starorigin): Centre point of one of the three star volumes.
 
 ## include/stats.h

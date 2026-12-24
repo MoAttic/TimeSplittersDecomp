@@ -684,16 +684,6 @@ void sceVu0MulMatrix(void *d, void *a, void *b);
 void matrixVec3Mul4Aligned(float *matrix, float *pos, float *clip);
 void particleRender(int w, int h, unsigned int col, float *a, float *b, float *c, float *d);
 float sqrtf(float x);
-/**
- * Screen rectangle of the current viewport.
- * @behavior The hand effect maps clip coordinates to the screen with it.
- */
-extern struct FxWindow {
-    /** x0: Left edge. x1: Right edge. xc: Horizontal centre. w: Width. hw: Half width. */
-    int x0, x1, xc, w, hw;
-    /** y0: Top edge. y1: Bottom edge. yc: Vertical centre. h: Height. hh: Half height. */
-    int y0, y1, yc, h, hh;
-} window;
 
 void specialfxBlastRadius(const float *position, float time, float start, float duration, float height);
 
@@ -791,7 +781,7 @@ void specialfxTimeSplitterRadiusGfx(int idx)
             points[3][0] = fxgroups[idx].pos[0] + g_SinTable[d & 2047] * radius;
             points[3][1] = fxgroups[idx].pos[1] + height;
             points[3][2] = fxgroups[idx].pos[2] + g_SinTable[(d + 512) & 2047] * radius;
-            quadRenderAligned(tselecnum, currentplayer->viewMatrix, points, 128, 64,
+            quadRenderAligned(tselecnum, currentplayer->view, points, 128, 64,
                 top, bottom, top, bottom, u, 0);
         }
     }
@@ -838,14 +828,14 @@ void specialfxTimeSplitterHandsGfx(int idx)
         points[3][0] = fxgroups[idx].vel[0];
         points[3][1] = fxgroups[idx].vel[1] + 0.0f;
         points[3][2] = fxgroups[idx].vel[2];
-        quadRenderAligned(tselecnum, currentplayer->viewMatrix, points, 128, 64,
+        quadRenderAligned(tselecnum, currentplayer->view, points, 128, 64,
             col, col, col, col, u, 0);
     }
     if (fxgroups[idx].time >= 1.7f && fxgroups[idx].time < 1.7f + 0.6f) {
         float m[16], hands[2][4], clip[4], screen[4], a[4], b[4], c[4], d[4];
         float t = (fxgroups[idx].time - 1.7f) / 0.6f;
         int i;
-        sceVu0MulMatrix(m, currentplayer->projection, currentplayer->viewMatrix);
+        sceVu0MulMatrix(m, currentplayer->projection, currentplayer->view);
         hands[0][0] = fxgroups[idx].dir[0];
         hands[0][1] = fxgroups[idx].dir[1] + 0.25f;
         hands[0][2] = fxgroups[idx].dir[2];
@@ -917,7 +907,7 @@ void specialfxBlastRadius(const float *position, float time, float start, float 
         points[3][0] = position[0] + radius;
         points[3][1] = y;
         points[3][2] = position[2] - radius;
-        quadRenderAligned(tsblastnum, currentplayer->viewMatrix, points, 128, 128,
+        quadRenderAligned(tsblastnum, currentplayer->view, points, 128, 128,
             color, color, color, color, 0.0f, 0.0f);
     }
 }

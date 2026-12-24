@@ -50,18 +50,6 @@ Behavior:
 
 - Used by value and by pointer for line tests and wall distances.
 
-### struct SpecialFxPlayer
-
-```c
-struct SpecialFxPlayer
-```
-
-View of the current player record giving the camera data used by effect drawing.
-
-Behavior:
-
-- currentplayer is declared with this type in the effect code and only read.
-
 ## Functions
 
 None.
@@ -70,6 +58,6 @@ None.
 
 ## Related
 
-- Uses: [chr_layout](chr_layout.md), [dmatag](dmatag.md), [game_layout](game_layout.md), [particle_layout](particle_layout.md), [preload_layout](preload_layout.md), [prop_layout](prop_layout.md), [texbuf](texbuf.md)
+- Uses: [cam_layout](cam_layout.md), [chr_layout](chr_layout.md), [dmatag](dmatag.md), [game_layout](game_layout.md), [particle_layout](particle_layout.md), [preload_layout](preload_layout.md), [prop_layout](prop_layout.md), [texbuf](texbuf.md)
 - Used By: [specialfx](../src/fx/specialfx.md)
 - Related Blobs: none
