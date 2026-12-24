@@ -649,55 +649,38 @@ char hudBagTimeLabel[] __attribute__((section(".rodata"))) = "BAG TIME";
  *   up to 0 while sliding.
  */
 void hudScoreGfx(int *input, int y, int xoff) {
-#ifdef VERSION_US_1_1
-    int *data = input;
-    int left = window.x0;
-    int margin = 32;
-    int x = left + (margin >> window.xwide) + xoff;
-#else
-    int *data = input;
+    int label;
     int x = window.x0 + (32 >> window.xwide) + xoff;
-#endif
     int w = hudScoreWidth();
     int alpha = (((xoff + w + 4) * 100) / (w + 4)) & 255;
     u32 fg = 0x7f7f7f00 | alpha;
     switch (curgameparms[18]) {
     case 1:
-    {
 #ifdef VERSION_US_1_1
-        register int label __asm__("$20");
-        register int high __asm__("$2");
-        __asm__("lui %0,%%hi(hudBagTimeLabel)" : "=r"(high));
-        __asm__("addiu %0,%1,%%lo(hudBagTimeLabel)" : "=r"(label) : "r"(high));
+        label = (int)hudBagTimeLabel;
+        drawValueBox(label, gameFormatBagTagTime(teamGetScore(input[6])), x, y, w, 22, 0x5a5a5a00 | alpha, fg, 1);
 #else
-        register int label __asm__("$17") = (int)languages[cur_language][810];
+        label = (int)languages[cur_language][810];
+        drawValueBox(label, gameFormatBagTagTime(teamGetScore(input[6])), x, y, w, 22, 0x5a5a5a00 | alpha, fg, 1);
 #endif
-        drawValueBox(label, gameFormatBagTagTime(teamGetScore(data[6])), x, y, w, 22, 0x5a5a5a00 | alpha, fg, 1);
         break;
-    }
     case 2: case 3: case 4: case 5: case 6: case 7:
     {
-        u32 red;
-#ifdef VERSION_US_1_1
-        int score = teamGetScore(data[6]);
-        register int label __asm__("$20");
-        register int high __asm__("$2");
-#else
-        int score = teamGetScore(data[6]);
-        int label = (int)languages[cur_language][811];
-#endif
-        u32 bg;
         int text;
-        int limit;
+        u32 bg;
+        u32 negativeColour;
+        int lowestScore;
+        int score = teamGetScore(input[6]);
 #ifdef VERSION_US_1_1
-        __asm__("lui %0,%%hi(hudScoreLabel)" : "=r"(high));
-        __asm__("addiu %0,%1,%%lo(hudScoreLabel)" : "=r"(label) : "r"(high));
+        label = (int)hudScoreLabel;
+#else
+        label = (int)languages[cur_language][811];
 #endif
         text = (int)vafmt("%d", score);
-        bg = (data[5] & 0xffffff00) | alpha;
-        red = 0x7f000080;
-        limit = -1;
-        drawValueBox(label, text, x, y, w, 22, bg, limit < score ? fg : red, 1);
+        bg = (input[5] & 0xffffff00) | alpha;
+        negativeColour = 0x7f000080;
+        lowestScore = -1;
+        drawValueBox(label, text, x, y, w, 22, bg, lowestScore < score ? fg : negativeColour, 1);
         break;
     }
     }
