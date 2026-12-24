@@ -12,9 +12,11 @@ static int sbuf[16] __attribute__((section(".bss")));
 static sceSifClientData cd __attribute__((section(".bss")));
 
 /**
- * Binds to the stream RPC server on the IOP.
+ * Binds to the music stream RPC server on the IOP.
  *
- * @return 0 on success, -1 when the bind fails.
+ * @behavior Calls sceSifBindRpc for server 0x534a4521 repeatedly until the server pointer is set.
+ * @return 0 once bound, -1 when a bind call fails
+ * @hazard Loops forever while the bind succeeds but the server never appears.
  */
 int streamRpcInit(void)
 {
@@ -26,11 +28,16 @@ int streamRpcInit(void)
 }
 
 /**
- * Sends one command to the stream server and returns its answer.
+ * Sends one command to the music stream server and returns its reply.
  *
- * @param command Command code.
- * @param data Argument value, or a file name pointer for the open command.
- * @return First word of the server reply.
+ * @behavior Makes a blocking RPC. Commands 0x8020 to 0x802f send 64 bytes read from `data`; all
+ *   others send the value of `data` itself in a 16 byte packet. The reply overwrites the shared
+ *   send buffer.
+ * @param command stream command code
+ * @param data for 0x802x, a buffer of at least 64 readable bytes holding a file name; otherwise an
+ *   integer value passed as a pointer
+ * @return the first word of the server reply
+ * @note The client MUST be bound by streamRpcInit first.
  */
 int streamRpc(int command, int *data)
 {

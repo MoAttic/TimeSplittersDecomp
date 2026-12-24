@@ -111,7 +111,10 @@ struct {
 #endif
 
 /**
- * Fills the pitch table for six octaves of twelve notes with eight fine steps each.
+ * Builds the sound tool's table of playback pitches.
+ *
+ * @behavior Fills pitches with 576 values in eighth-semitone steps over six octaves; index 288 is
+ *   1877.
  */
 void calcPitches(void)
 {
@@ -130,10 +133,12 @@ void calcPitches(void)
 }
 
 /**
- * Finds the note index whose pitch range holds a pitch value.
+ * Finds the pitch table step that contains a pitch value.
  *
- * @param pitch Pitch value.
- * @return Note index, or the end of the table when none matches.
+ * @behavior Scans for the index whose value is at most `pitch` and below the next one.
+ * @param pitch pitch value
+ * @return the matching index 0 to 574, or 288 when none matches
+ * @note calcPitches MUST have filled the table.
  */
 int getNote(u16 pitch) {
     int i;
@@ -146,9 +151,11 @@ int getNote(u16 pitch) {
 }
 
 /**
- * Selects a sound in the tool and loads its envelope.
+ * Makes a sound the one being edited in the sound tool.
  *
- * @param s Sound number.
+ * @behavior Stores the number and points snd.adsr at the sound's envelope, so edits change the
+ *   live table.
+ * @param s sound number, 0 to 1214; not range checked
  */
 void setcursound(int s) {
     snd.cursound = s;
@@ -156,7 +163,12 @@ void setcursound(int s) {
 }
 
 /**
- * Writes the edited sound definitions back to the sound data source file.
+ * Exports all sound definitions as C source to the development host.
+ *
+ * @behavior Formats 1215 entries into a 1 MB heap buffer, copies an existing
+ *   host0:sound/sounddata.c to a .bak file, writes the new file and frees the buffer. Does nothing
+ *   if the allocation fails.
+ * @hazard Writes are not bounded to the buffer size.
  */
 void sounddataSave(void)
 {
@@ -214,10 +226,13 @@ __asm__(
 #endif
 
 /**
- * Tick of the menu items of the sound tool pages.
+ * Handles controller input for a sound tool menu.
  *
- * @param page Page being ticked.
- * @param m SoundtoolMenu of the page.
+ * @behavior Moves the highlight by direction, scrolls list boxes, adjusts value items with left
+ *   and right, and on cross selects a list entry, opens a submenu or goes back. Triangle also
+ *   closes the page.
+ * @param page page whose highlighted item changes; nothing happens when its `cur` is 0
+ * @param m menu shown on the page
  */
 static void menutick(SoundtoolPageInfo *page, SoundtoolMenu *m) {
     SoundtoolMenuItem *mi;
@@ -292,10 +307,12 @@ void textOutline(int x, int y, const char *s, u32 fg, u32 outline);
 void menuitemHighlight(SoundtoolPageInfo *page);
 
 /**
- * Draws the background box and title of a sound tool page.
+ * Draws the frame, title and highlight of a sound tool page.
  *
- * @param page Page being drawn.
- * @param title Title text.
+ * @behavior Draws a bordered background sized to the page and title, the menu highlight and a
+ *   flashing bar under the current box.
+ * @param page page being drawn
+ * @param title title text centred above the page
  */
 void pagedrawbg(SoundtoolPageInfo *page, char *title)
 {
@@ -377,9 +394,10 @@ SoundtoolPageDef soundselect_page __attribute__((section(".data"))) = {
 };
 
 /**
- * Draws the sound select page.
+ * Draws the sound selection page.
  *
- * @param page Page being drawn.
+ * @behavior Sets the blend mode and draws the page frame titled for sound selection.
+ * @param page page being drawn
  */
 void soundselectPageDraw(SoundtoolPageInfo *page) {
     dlSetBlend(1);
@@ -387,9 +405,10 @@ void soundselectPageDraw(SoundtoolPageInfo *page) {
 }
 #else
 /**
- * Draws the sound select page.
+ * Draws the sound selection page.
  *
- * @param page Page being drawn.
+ * @behavior Sets the blend mode and draws the page frame titled for sound selection.
+ * @param page page being drawn
  */
 void soundselectPageDraw(SoundtoolPageInfo *page) {
     dlSetBlend(2);
@@ -400,9 +419,12 @@ void soundselectPageDraw(SoundtoolPageInfo *page) {
 /* The "%d" format string has no label of its own: it is the sdata string eight bytes past first_sound. */
 #define st_s_num (st_first_sound_area + 8)
 /**
- * Tick of the sound select page that scrolls and picks a sound.
+ * Runs input and list filling for the sound selection page.
  *
- * @param page Page being ticked.
+ * @behavior Scrolls in pages of ten, previews with START, picks with cross and closes the page,
+ *   then handles the menu and rebuilds the ten visible number and name rows.
+ * @param page page being ticked
+ * @note first_sound set to 0x80000000 makes the next tick jump to the current sound.
  */
 void soundselectPageTick(SoundtoolPageInfo *page)
 {
@@ -478,7 +500,9 @@ SoundtoolPageDef message_page __attribute__((section(".data"))) = {
 #endif
 
 /**
- * Draws the message page of the sound tool.
+ * Draws the sound tool's message box.
+ *
+ * @behavior Draws zoom box 0 and, once its state is 0, prints msgbox_msg inside it.
  */
 static void messagePageDraw(void) {
     zoomboxGfx(0);
@@ -490,9 +514,10 @@ static void messagePageDraw(void) {
 }
 
 /**
- * Default message wait that ends on a button press.
+ * Checks for the button that dismisses a message box.
  *
- * @return 1 when a button was pressed, else 0.
+ * @behavior Reads newly pressed buttons of pad 0.
+ * @return 1 when cross or triangle was just pressed, else 0
  */
 static int defaultmessagetick(void) {
     return (joyNewBut(0) & 0x50) != 0;
@@ -500,7 +525,10 @@ static int defaultmessagetick(void) {
 
 
 /**
- * Ticks the message page and pops it when its wait function ends.
+ * Closes the message page once it is dismissed.
+ *
+ * @behavior Pops the page when msgbox_func returns non-zero or cross or triangle is pressed;
+ *   otherwise animates zoom box 0.
  */
 static void messagePageTick(void) {
     if ((msgbox_func && msgbox_func()) || defaultmessagetick()) {
@@ -511,11 +539,14 @@ static void messagePageTick(void) {
 }
 
 /**
- * Opens a message box page.
+ * Pushes a message box page over the sound tool.
  *
- * @param msg Message text.
- * @param col Packed text color.
- * @param fn Wait function that returns non zero to close, or null.
+ * @behavior Copies the text to msgbox_msg, stores color and wait function, sizes and starts zoom
+ *   box 0 at the window centre and pushes the message page.
+ * @param msg NUL terminated text; only the first 1023 characters are kept
+ * @param col packed text color
+ * @param fn called every tick, non-zero closes the box; null to wait for a button only
+ * @hazard The box is measured from `msg` itself, not from the truncated copy.
  */
 void startMessage(char *msg, u32 col, int (*fn)(void)) {
     unsigned char *s = (unsigned char *)msg;
@@ -576,9 +607,11 @@ SoundtoolPageDef main_page __attribute__((section(".data"))) = {
 
 
 /**
- * Draws the ADSR envelope of the current sound as a curve in a box.
+ * Draws the envelope panel with the current sustain level line.
  *
- * @param box Box to draw into.
+ * @behavior Fills and outlines the box and draws one horizontal line at the height of the sustain
+ *   level out of 15. No attack, decay or release curve is drawn.
+ * @param box screen rectangle to fill
  */
 void envelopeDraw(SoundtoolFrontBox *box)
 {
@@ -604,9 +637,12 @@ void envelopeDraw(SoundtoolFrontBox *box)
 }
 
 /**
- * Draws the ADSR values of the current sound as text in a box.
+ * Prints one envelope value of the current sound in real units.
  *
- * @param box Box to draw into.
+ * @behavior Picks the value by box id (5 to 9). Sustain level prints as a fraction of 15; rates
+ *   print as time from their lookup tables, or "Reserved" or "Infinity".
+ * @param box menu box of the value; null does nothing
+ * @note The box id MUST be 5 to 9.
  */
 void adsrvalueDraw(SoundtoolFrontBox *box)
 {
@@ -666,9 +702,11 @@ void adsrvalueDraw(SoundtoolFrontBox *box)
 #define ST_MAIN_BLEND 1
 #endif
 /**
- * Draws the main page of the sound tool, with note, pitch and sound details.
+ * Draws the sound editor page with details of the current sound.
  *
- * @param page Page being drawn.
+ * @behavior Draws the frame and, once the menu boxes exist, the envelope values, pitch offset from
+ *   the original in fine steps, semitones and octaves, volume percent and duration.
+ * @param page page being drawn
  */
 void mainPageDraw(SoundtoolPageInfo *page)
 {
@@ -748,9 +786,12 @@ __asm__(
 #endif
 
 /**
- * Tick of the main sound tool page, handling sound choice and value edits.
+ * Runs the sound editor page and applies edits to the current sound.
  *
- * @param page Page being ticked.
+ * @behavior Changes sound, previews, saves, opens the selector or closes the tool by button; left
+ *   and right edit envelope values with wrap-around or step pitch. Writes pitch and volume back
+ *   and rebuilds the page boxes.
+ * @param page page being ticked
  */
 static void mainPageTick(SoundtoolPageInfo *page) {
     int note;
@@ -890,7 +931,10 @@ __asm__(
 #endif
 
 /**
- * Opens the sound tool and shows its main page.
+ * Opens the in-game sound editor.
+ *
+ * @behavior Builds the pitch table, clears the page stack and pad flags, shows the main page and
+ *   reloads the current sound.
  */
 void soundtoolStart(void) {
     calcPitches();

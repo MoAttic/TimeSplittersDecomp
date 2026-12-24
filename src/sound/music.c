@@ -49,10 +49,11 @@ static int musicstate __attribute__((section(".sdata"))) = 0;
 static int musicopened __attribute__((section(".sdata"))) = 0;
 
 /**
- * Opens a music stream file on the disc by tune number.
+ * Opens the disc music file of a tune on the stream server.
  *
- * @param tune Tune number, 0 for none.
- * @note The file is named after the tune number plus 1000 and the stream state is marked open.
+ * @behavior For a non-zero tune, writes `cdrom0:\MUSIC\<tune+1000>.MSC;1` to streamFilename, sends
+ *   stream command 0x8020 with it and marks the stream open. Tune 0 does nothing.
+ * @param tune tune number; 0 means no music
  */
 static void musicOpen(int tune)
 {
@@ -64,7 +65,10 @@ static void musicOpen(int tune)
 }
 
 /**
- * Closes the open music stream and clears the current tune.
+ * Closes the music stream and forgets the current tune.
+ *
+ * @behavior Sends stream command 48 only when a stream is marked open, clears the open mark, and
+ *   always sets tunenum to 0.
  */
 static void musicClose(void)
 {
@@ -76,9 +80,10 @@ static void musicClose(void)
 }
 
 /**
- * Gets the music state flag.
+ * Reports the recorded playback state of the music.
  *
- * @return 1 when the stream was paused, else 0.
+ * @behavior Reads the local state without asking the stream server.
+ * @return 0 when stopped or never started, 1 when paused, 2 after a start or resume
  */
 static int musicGetState(void)
 {
@@ -86,9 +91,10 @@ static int musicGetState(void)
 }
 
 /**
- * Starts or resumes the music stream.
+ * Starts the music stream, resuming it if it was paused.
  *
- * @note Uses a resume command when the state is paused and a start command otherwise.
+ * @behavior Sends stream command 0x8060 when the state is paused (1) and 0x8050 otherwise, then
+ *   records state 2.
  */
 static void musicStart(void)
 {
@@ -101,7 +107,10 @@ static void musicStart(void)
 }
 
 /**
- * Pauses the music stream when it is playing.
+ * Pauses the music stream if the server reports it as playing.
+ *
+ * @behavior Queries status with command 0x80e0; only on status 0x5000 it sends command 0x8070 and
+ *   records state 1. The tune and the stream stay open.
  */
 static void musicStop(void)
 {
@@ -112,7 +121,9 @@ static void musicStop(void)
 }
 
 /**
- * Empty stub of the music state printout.
+ * Empty retail stub of a music state printout.
+ *
+ * @behavior Does nothing and has no side effects.
  */
 void musicPrintState(void)
 {
@@ -121,7 +132,8 @@ void musicPrintState(void)
 /**
  * Asks the stream server whether the music has fully stopped.
  *
- * @return 1 when stopped, else 0.
+ * @behavior Sends status command 0x80e0 over RPC; changes no local state.
+ * @return 1 when the server status is 0, else 0
  */
 int musicDefinitelyStopped(void)
 {
@@ -129,7 +141,11 @@ int musicDefinitelyStopped(void)
 }
 
 /**
- * Stops the music stream when playing and closes it.
+ * Stops playback and marks the music stream as closed.
+ *
+ * @behavior When status command 0x80e0 returns 0x5000, sends command 0x80f0 and records state 0.
+ *   Always clears the open mark and tunenum.
+ * @note The close command 48 that musicClose sends is not sent here.
  */
 static void musicStopClose(void)
 {
@@ -142,10 +158,13 @@ static void musicStopClose(void)
 }
 
 /**
- * Sets the music volume of both channels.
+ * Sends one music volume level to both channels.
  *
- * @param vol Volume with the left channel in the high half and the right in the low half.
- * @param immediate Non zero to apply at once instead of fading.
+ * @behavior Packs `vol` into both halves of one word and sends it with stream command 192 when
+ *   `immediate` is non-zero, else command 176.
+ * @param vol volume of one channel; MUST fit 16 bits. An already packed pair of equal halves
+ *   yields the same word.
+ * @param immediate selects command 192 (non-zero) or 176 (zero)
  */
 void musicSetVol(int vol, int immediate)
 {
@@ -153,7 +172,10 @@ void musicSetVol(int vol, int immediate)
 }
 
 /**
- * Sets the music volume from the options, with the music switch able to mute it.
+ * Applies the music volume chosen in the options.
+ *
+ * @behavior Scales gv_musicvolume by 0x3fff/16, uses 0 when gv_playmusic is off, halves the result
+ *   on level 102, and sends it through musicSetVol with command 176.
  */
 void musicSetFrontEndVolume(void)
 {
@@ -168,7 +190,10 @@ void musicSetFrontEndVolume(void)
 }
 
 /**
- * Connects to the stream server and sets its initial mode.
+ * Connects to the stream server and initialises it.
+ *
+ * @behavior Binds the stream RPC and, on success, sends command 0x7ff0 and then command 0x8000
+ *   with value 0x60000. A failed bind is ignored.
  */
 void musicMake(void)
 {
@@ -179,7 +204,12 @@ void musicMake(void)
 }
 
 /**
- * Chooses the tune of the level and starts it, unless music is switched off.
+ * Starts the current level's tune from the beginning.
+ *
+ * @behavior Sets tunenum from lvGetTuneNum, or 0 when gv_playmusic is off. For a non-zero tune it
+ *   opens the file, sends commands 128 (value 0) and 129 (value 1), applies the options volume and
+ *   starts playback.
+ * @note A previously open stream is not closed first.
  */
 void musicRestart(void)
 {
@@ -197,7 +227,9 @@ void musicRestart(void)
 }
 
 /**
- * Resets the music, which is the same work as a restart.
+ * Restarts the level music as part of a reset.
+ *
+ * @behavior Calls musicRestart and has the same side effects.
  */
 void musicReset(void)
 {
@@ -205,7 +237,9 @@ void musicReset(void)
 }
 
 /**
- * Stops and closes the music when a tune is playing.
+ * Shuts the music down when a tune is selected.
+ *
+ * @behavior Calls musicStopClose if tunenum is non-zero, else does nothing.
  */
 void musicEnd(void)
 {
@@ -215,7 +249,12 @@ void musicEnd(void)
 }
 
 /**
- * Fades the music volume toward its target each frame.
+ * Ramps the music volume toward its target, one step per call.
+ *
+ * @behavior When a tune is selected and the current level differs from the target, moves it 256
+ *   units closer without overshooting and sends it with musicSetVol in immediate mode.
+ * @note Both levels start at 0x3fff and nothing changes the target, so no volume is ever sent by
+ *   this function.
  */
 void musicTick(void)
 {
