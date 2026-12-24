@@ -91,7 +91,10 @@ typedef struct {
  * @behavior The type of mmcursor and CursorPos::type; the value is passed to guiDrawImage, and mmDrawCursor offsets the
  * image by a hotspot chosen from it. Values other than the named one (0 to 9) also occur.
  */
-typedef enum { CursorDefault = 16  /**< The dialog arrow, image 16; set on every stack entry by mmResetCursorPos. */} CursorType;
+typedef enum {
+    /** The dialog arrow, image 16; set on every stack entry by mmResetCursorPos. */
+    CursorDefault = 16
+} CursorType;
 
 /**
  * A saved pointer position and cursor image.
@@ -141,7 +144,14 @@ typedef struct {
  * @behavior Static globals such as nt_center and nt_liston; NtBox::info points at one and drawNeattext reads it. Never
  * allocated or freed.
  */
-typedef struct { int flags; /**< Bit 1 centres the text, bit 2 uses the big font, bit 4 draws it greyed out. */ int col; /**< Text colour. */ int bgcol; /**< Background fill colour; 0 for no fill. */ } NtInfo;
+typedef struct {
+    /** Bit 1 centres the text, bit 2 uses the big font, bit 4 draws it greyed out. */
+    int flags;
+    /** Text colour. */
+    int col;
+    /** Background fill colour; 0 for no fill. */
+    int bgcol;
+} NtInfo;
 
 /**
  * A front end box as the map maker dialogs fill and draw it: rectangle, draw callback, text and style.
@@ -149,21 +159,46 @@ typedef struct { int flags; /**< Bit 1 centres the text, bit 2 uses the big font
  * makecolourdialog rebuild them every tick. The same record is MenusBox, so text and info occupy its item and text
  * words.
  */
-typedef struct { unsigned short x, y, w, h; /**< x: Left edge relative to the window. y: Top edge relative to the window. w: Width in pixels. h: Height in pixels. */ int flags, unkc; /**< flags: The box id and option halfwords read as one word; not read through this type. unkc: The draw callback word; not accessed through this type. */ char *text; /**< Caption string, or null. Not owned. */ NtInfo *info; /**< Style of the box; drawNeattext dereferences it without a check. */ } NtBox;
+typedef struct {
+    /**
+     * x: Left edge relative to the window. y: Top edge relative to the window. w: Width in pixels. h: Height in pixels.
+     */
+    unsigned short x, y, w, h;
+    /**
+     * flags: The box id and option halfwords read as one word; not read through this type. unkc: The draw callback
+     * word; not accessed through this type.
+     */
+    int flags, unkc;
+    /** Caption string, or null. Not owned. */
+    char *text;
+    /** Style of the box; drawNeattext dereferences it without a check. */
+    NtInfo *info;
+} NtBox;
 
 /**
  * Font record seen only for its line height.
  * @behavior The type of curfont in mm_dialogs.c, owned by the text system; drawNeattext uses it to centre text
  * vertically.
  */
-typedef struct { int hdr[3]; /**< Leading font data not used here. */ int h; /**< Line height in pixels; halved when fontflags bit 0 is set. */ } NtFont;
+typedef struct {
+    /** Leading font data not used here. */
+    int hdr[3];
+    /** Line height in pixels; halved when fontflags bit 0 is set. */
+    int h;
+} NtFont;
 
 /**
  * The global screen window as the map maker dialogs read it: bounds, centre and size in pixels.
  * @behavior The type mm_dialogs.h gives window, which window.c defines and fills. Used to place boxes and project pad
  * markers.
  */
-typedef struct { int x0, x1, xc, w, hw, y0, y1, yc, h, hh; /**< x0: Left edge. x1: Right edge. xc: Horizontal centre. w: Width. hw: Half width. y0: Top edge. y1: Bottom edge. yc: Vertical centre. h: Height. hh: Half height. */ } NtWindow;
+typedef struct {
+    /**
+     * x0: Left edge. x1: Right edge. xc: Horizontal centre. w: Width. hw: Half width. y0: Top edge. y1: Bottom edge.
+     * yc: Vertical centre. h: Height. hh: Half height.
+     */
+    int x0, x1, xc, w, hw, y0, y1, yc, h, hh;
+} NtWindow;
 
 /**
  * The focused front end box as the map maker cursor sees it, used to frame it.
@@ -205,7 +240,18 @@ typedef struct {
  * @behavior proptable is the prop system's static table. zoomtileReset loads entries 234 to 245 when ob is null and
  * keeps the pointer.
  */
-typedef struct { int kind; /**< Prop type word; not used here. */ void *ob; /**< Loaded model, or null until first loaded; written by zoomtileReset. */ int size; /**< The word the prop system calls name; not used here. */ char *name; /**< Model file reference passed to obLoad (obnum in PropDef). */ int pad[3]; /**< Remaining words of the entry; not used here. */ } ZtPropDef;
+typedef struct {
+    /** Prop type word; not used here. */
+    int kind;
+    /** Loaded model, or null until first loaded; written by zoomtileReset. */
+    void *ob;
+    /** The word the prop system calls name; not used here. */
+    int size;
+    /** Model file reference passed to obLoad (obnum in PropDef). */
+    char *name;
+    /** Remaining words of the entry; not used here. */
+    int pad[3];
+} ZtPropDef;
 
 /**
  * Preload entry of a tile pad file, seen for the loaded data pointer.
@@ -213,19 +259,34 @@ typedef struct { int kind; /**< Prop type word; not used here. */ void *ob; /**<
  * owns both.
  * @hazard The lookup result is not checked for null; the file MUST have been queued by zoomtilePreload.
  */
-typedef struct { int hdr[4]; /**< Entry type, link, sector and name; not used here. */ void *data; /**< Loaded file contents. */ } ZtPreload;
+typedef struct {
+    /** Entry type, link, sector and name; not used here. */
+    int hdr[4];
+    /** Loaded file contents. */
+    void *data;
+} ZtPreload;
 
 /**
  * Placed map item as the preview reads it: the pad it sits on and its type.
  * @behavior objFindItem returns a pointer into the items of a map object; the map maker owns it. Read only here.
  */
-typedef struct { unsigned short slot; /**< Id of the pad the item occupies; not read through this type. */ unsigned short type; /**< Item type, 0 to 19: selects the marker model and the itemdefs name. */ } SpiItem;
+typedef struct {
+    /** Id of the pad the item occupies; not read through this type. */
+    unsigned short slot;
+    /** Item type, 0 to 19: selects the marker model and the itemdefs name. */
+    unsigned short type;
+} SpiItem;
 
 /**
  * Untextured vertex of a shaded triangle strip: colour and screen position.
  * @behavior drawColourslide builds four on the stack and passes them to dlDrawTriangleStrip.
  */
-typedef struct { unsigned int col; /**< Vertex colour. */ int x, y; /**< x: Screen x in pixels. y: Screen y in pixels. */ } GuiVtx;
+typedef struct {
+    /** Vertex colour. */
+    unsigned int col;
+    /** x: Screen x in pixels. y: Screen y in pixels. */
+    int x, y;
+} GuiVtx;
 
 /**
  * An open map maker dialog page as its tick function sees it: focused id and box array.
@@ -282,7 +343,14 @@ typedef struct {
  * @behavior itemdefs is static data; the dialog summary and the zoomed view read names from it. Other map maker units
  * view the same table with their own types.
  */
-typedef struct { char *name; /**< Item name string (US 1.1). */ int group; /**< Item group word; not read through this type. */ int pad2[2]; /**< Remaining words of the 16-byte entry; not accessed. */ } ZtItemDef;
+typedef struct {
+    /** Item name string (US 1.1). */
+    char *name;
+    /** Item group word; not read through this type. */
+    int group;
+    /** Remaining words of the 16-byte entry; not accessed. */
+    int pad2[2];
+} ZtItemDef;
 #else
 /**
  * Entry of the map item definition table, seen for the item's name. The name is a pointer on US 1.1 and a string number
@@ -290,14 +358,28 @@ typedef struct { char *name; /**< Item name string (US 1.1). */ int group; /**< 
  * @behavior itemdefs is static data; the dialog summary and the zoomed view read names from it. Other map maker units
  * view the same table with their own types.
  */
-typedef struct { short name_id; /**< Language string number of the item name (other builds). */ short pad; /**< Alignment halfword; not accessed. */ int group; /**< Item group word; not read through this type. */ int pad2[2]; /**< Remaining words of the 16-byte entry; not accessed. */ } ZtItemDef;
+typedef struct {
+    /** Language string number of the item name (other builds). */
+    short name_id;
+    /** Alignment halfword; not accessed. */
+    short pad;
+    /** Item group word; not read through this type. */
+    int group;
+    /** Remaining words of the 16-byte entry; not accessed. */
+    int pad2[2];
+} ZtItemDef;
 #endif
 
 /**
  * One value and caption pair of the start weapon choice table.
  * @behavior disp_padactstart is static data; the item mode summary reads the captions of its first five entries.
  */
-typedef struct { int value; /**< Setting value of the choice; not read through this type. */ char *text; /**< Caption pointer, or outside US 1.1 a language string number below 1246. */ } StartLabel;
+typedef struct {
+    /** Setting value of the choice; not read through this type. */
+    int value;
+    /** Caption pointer, or outside US 1.1 a language string number below 1246. */
+    char *text;
+} StartLabel;
 
 /**
  * The zoomed tile view's page record as its tick function sees it.
@@ -321,6 +403,17 @@ typedef struct ZPI {
  * @behavior mmStartZoomTileView receives the highlighted map object, keeps it in zoomtileobj and derives the preview
  * tile and starting angle. The map maker owns the object.
  */
-typedef struct { int type; /**< Object kind word; not read through this type. */ int pad4[5]; /**< Flags, cost, position and level words; not read through this type. */ int rot; /**< Quarter turn direction, an index into tilerotang. */ int pad1c[2]; /**< Type, phase and light words; not read here. */ Tile *tile; /**< Unrotated tile definition; its offset in tileset1 gives the tile number. */ } ZtObj;
+typedef struct {
+    /** Object kind word; not read through this type. */
+    int type;
+    /** Flags, cost, position and level words; not read through this type. */
+    int pad4[5];
+    /** Quarter turn direction, an index into tilerotang. */
+    int rot;
+    /** Type, phase and light words; not read here. */
+    int pad1c[2];
+    /** Unrotated tile definition; its offset in tileset1 gives the tile number. */
+    Tile *tile;
+} ZtObj;
 
 #endif

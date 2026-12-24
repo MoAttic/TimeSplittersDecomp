@@ -62,11 +62,11 @@ struct _rand48 {
 typedef struct {
 	/** Byte count of a partial character; not accessed by the C code. */
 	int __count;
+	/** Partial character value. */
 	/**
 	 * The partial multibyte character held as a wide value or as bytes.
 	 * @behavior Part of _mbstate_t; no C source here accesses either member.
 	 */
-	/** Partial character value. */
 	union {
 		/** Wide character form. */
 		unsigned int __wch;
@@ -193,18 +193,18 @@ struct _reent {
 	int _cvtlen;
 	/** Slot of the Newlib layout; not accessed by the C code. */
 	char *_cvtbuf;
+	/** State of the non reentrant helpers, or an allocator view of the same bytes. */
 	/**
 	 * Overlay of the helper function state and the unused allocator arrays.
 	 * @behavior Part of _reent; no C source here accesses either member.
 	 */
-	/** State of the non reentrant helpers, or an allocator view of the same bytes. */
 	union {
+		/** State of the library helpers that keep data between calls. */
 		/**
 		 * Buffers and states the standard defines as static, kept per context.
 		 * @behavior Part of _reent._new. The C sources here do not access these members; the initial data only seeds
 		 * _rand_next with 1.
 		 */
-		/** State of the library helpers that keep data between calls. */
 		struct {
 			/** Not accessed by the C code. */
 			unsigned int _unused_rand;
@@ -243,11 +243,11 @@ struct _reent {
 			/** State of wcsrtombs; not accessed. */
 			_mbstate_t _wcsrtombs_state;
 		} _reent;
+		/** Alternative view that fixes the size of the union. */
 		/**
 		 * Padding view of the helper state union as allocator arrays.
 		 * @behavior Present in the Newlib layout; unused by the C sources.
 		 */
-		/** Alternative view that fixes the size of the union. */
 		struct {
 			/** Thirty pointer slots; not accessed. */
 			unsigned char *_nextf[30];

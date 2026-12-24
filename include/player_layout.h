@@ -77,7 +77,15 @@ typedef struct {
  * @behavior Reached from the player's prop. playerSetStartPos updates the pad, frees any previous spawn effect and
  * creates a new one outside story mode.
  */
-typedef struct { int pad[170], padnum, pad2[958]; /**< Character words; word 170 (padnum) receives the closest pad to the new position and the rest is not accessed through this type. */ void *fx; /**< Spawn effect handle from specialfxNewSpawn, or null; freed with specialfxFreeSpawn before being replaced. */ } StartChr;
+typedef struct {
+    /**
+     * Character words; word 170 (padnum) receives the closest pad to the new position and the rest is not accessed
+     * through this type.
+     */
+    int pad[170], padnum, pad2[958];
+    /** Spawn effect handle from specialfxNewSpawn, or null; freed with specialfxFreeSpawn before being replaced. */
+    void *fx;
+} StartChr;
 
 /**
  * View of a player prop with the position, heading and previous position that placement resets.
@@ -1079,19 +1087,36 @@ typedef struct {
  * One story mode start position entry: creation filter and pad number.
  * @behavior Part of the static level setup; read while choosing a player's start pad.
  */
-typedef struct { int flags, pad[2], index; /**< Creation flags tested by lvCheckCreateFlags; the group also holds two unused words and the pad number at byte 12. */ } StartRef;
+typedef struct {
+    /**
+     * Creation flags tested by lvCheckCreateFlags; the group also holds two unused words and the pad number at byte 12.
+     */
+    int flags, pad[2], index;
+} StartRef;
 
 /**
  * View of a level setup exposing its list of player start references.
  * @behavior Returned by lvGetLevelSetup; read only.
  */
-typedef struct { int pad[8]; /**< Setup words ahead of the list. */ StartRef *refs; /**< Start references; the player takes the one matching its number among those passing the creation test. */ int count; /**< Number of entries in refs. */ } StartLevel;
+typedef struct {
+    /** Setup words ahead of the list. */
+    int pad[8];
+    /** Start references; the player takes the one matching its number among those passing the creation test. */
+    StartRef *refs;
+    /** Number of entries in refs. */
+    int count;
+} StartLevel;
 
 /**
  * Level pad as a player start: position and heading.
  * @behavior Elements of the level pad array loaded with the level; read only.
  */
-typedef struct { int pad[3]; /**< Pad words ahead of the position. */ float pos[3], angle; /**< World position; declared with angle, the heading in degrees. */ } StartPad;
+typedef struct {
+    /** Pad words ahead of the position. */
+    int pad[3];
+    /** World position; declared with angle, the heading in degrees. */
+    float pos[3], angle;
+} StartPad;
 
 typedef char sizeCheck[sizeof(RestartPlayer)==1820 ? 1 : -1];
 
@@ -1099,12 +1124,30 @@ typedef char sizeCheck[sizeof(RestartPlayer)==1820 ? 1 : -1];
  * Byte level view of the match setup used to assign characters and teams at restart.
  * @behavior Cast from curgameparms; read only.
  */
-typedef struct { unsigned char header[21], chr[14], teams[4], more[33]; /**< Leading bytes; the group also holds chr (character for challenges at byte 21) and teams (team per player at byte 35). */ int mode, field, flags; /**< Game type that selects how teams are assigned; declared with difficulty and the match flags (0x1 teams, 0x20 challenge, 0x2000 demo). */ } RestartParms;
+typedef struct {
+    /**
+     * Leading bytes; the group also holds chr (character for challenges at byte 21) and teams (team per player at byte
+     * 35).
+     */
+    unsigned char header[21], chr[14], teams[4], more[33];
+    /**
+     * Game type that selects how teams are assigned; declared with difficulty and the match flags (0x1 teams, 0x20
+     * challenge, 0x2000 demo).
+     */
+    int mode, field, flags;
+} RestartParms;
 
 /**
  * View of a HUD entry used to zero the damage flash and message timer at restart.
  * @behavior Overlays one hudparms entry per player.
  */
-typedef struct { int pad[67]; /**< HUD words ahead of the flash. */ int a,b; /**< Damage flash amount at byte 268; declared with b, the message timer. Both are zeroed. */ int tail[19]; /**< Rest of the HUD entry; keeps the stride. */ } RestartHud;
+typedef struct {
+    /** HUD words ahead of the flash. */
+    int pad[67];
+    /** Damage flash amount at byte 268; declared with b, the message timer. Both are zeroed. */
+    int a,b;
+    /** Rest of the HUD entry; keeps the stride. */
+    int tail[19];
+} RestartHud;
 
 #endif

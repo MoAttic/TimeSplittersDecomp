@@ -324,14 +324,26 @@ typedef struct {
  * Level setup record of one scripted patrol-mode character.
  * @behavior Element of SpawnSetup chars, read at level setup and when such a character respawns. Level data owns it.
  */
-typedef struct { int info[5], path; /**< info[0] start pad extern reference, [1] ambush or trigger pad extern reference, [2] creation flags with the setup character index in the low 4 bits, [3] start behaviour (bit 0x40000 enters it without sleeping), [4] gun combo index or -1. path is the patrol path index; respawn also tests its bits 1, 2, 4 and 8 as AI options. */ } PatrolInfo;
+typedef struct {
+    /**
+     * info[0] start pad extern reference, [1] ambush or trigger pad extern reference, [2] creation flags with the setup
+     * character index in the low 4 bits, [3] start behaviour (bit 0x40000 enters it without sleeping), [4] gun combo
+     * index or -1. path is the patrol path index; respawn also tests its bits 1, 2, 4 and 8 as AI options.
+     */
+    int info[5], path;
+} PatrolInfo;
 
 /**
  * One patrol route: a list of pads walked in order.
  * @behavior Element of SpawnSetup paths, part of the level data. The character's position in the list is kept in its
  * own record.
  */
-typedef struct { int *pads; /**< Pad extern references; an entry of -1 restarts the path from the first one. */ int padCount; /**< Not read by the enemy code, which relies on the sentinel entry. */ } PatrolPath;
+typedef struct {
+    /** Pad extern references; an entry of -1 restarts the path from the first one. */
+    int *pads;
+    /** Not read by the enemy code, which relies on the sentinel entry. */
+    int padCount;
+} PatrolPath;
 
 /**
  * AI portion of a level setup: scripted characters, patrol paths, event handlers and spawn points.
@@ -389,19 +401,44 @@ typedef struct {
  * View of the last reset word of a character record.
  * @behavior enemyRestart casts each chrinfo entry to set the word, which spawn-effect code later reads and clears.
  */
-typedef struct { unsigned char pad[4524]; /**< Not accessed through this type. */ int enabled; /**< Set to 1 at level restart; while set, the next respawn skips its spawn effect in one of the game modes' paths, then the word is cleared. */ } ResetChr;
+typedef struct {
+    /** Not accessed through this type. */
+    unsigned char pad[4524];
+    /**
+     * Set to 1 at level restart; while set, the next respawn skips its spawn effect in one of the game modes' paths,
+     * then the word is cleared.
+     */
+    int enabled;
+} ResetChr;
 
 /**
  * View of the game parameters exposing the bot count, character choices and game type.
  * @behavior Cast from curgameparms during preload and setup; read only.
  */
-typedef struct { int pad0[2]; /**< Not accessed through this type. */ int numchars; /**< Number of computer characters to preload. */ unsigned char pad0c[9]; /**< Not accessed through this type. */ unsigned char chrs[51]; /**< Character type per slot, indexed by character number (players first). The bytes overlap the teams array of GameGameParms. */ int gametype; /**< Not read through this type; the code reads word 18 of curgameparms instead. */ } EpGameParms;
+typedef struct {
+    /** Not accessed through this type. */
+    int pad0[2];
+    /** Number of computer characters to preload. */
+    int numchars;
+    /** Not accessed through this type. */
+    unsigned char pad0c[9];
+    /**
+     * Character type per slot, indexed by character number (players first). The bytes overlap the teams array of
+     * GameGameParms.
+     */
+    unsigned char chrs[51];
+    /** Not read through this type; the code reads word 18 of curgameparms instead. */
+    int gametype;
+} EpGameParms;
 
 /**
  * Three-component float vector used for directions and movement steps.
  * @behavior Used for animation movement deltas and as the rotated forward and side vectors of facing tests. Value type.
  */
-typedef struct { float x, y, z; /**< The x, y and z components. */ } EnemyVec;
+typedef struct {
+    /** The x, y and z components. */
+    float x, y, z;
+} EnemyVec;
 
 /**
  * View of the current player that exposes its view matrix for debug line drawing.
@@ -484,7 +521,14 @@ typedef struct {
  * @behavior findNextPad casts levelpads to it to decide whether a route must cross halls. 28 bytes, matching the pad
  * record.
  */
-typedef struct { unsigned char p0[8]; /**< Extern reference and flags; not accessed through this type. */ short hall; /**< Hall number of the pad. */ unsigned char pa[18]; /**< Room, position and heading; not accessed through this type. */ } NPad;
+typedef struct {
+    /** Extern reference and flags; not accessed through this type. */
+    unsigned char p0[8];
+    /** Hall number of the pad. */
+    short hall;
+    /** Room, position and heading; not accessed through this type. */
+    unsigned char pa[18];
+} NPad;
 
 /**
  * View of the game parameters that exposes the difficulty of each character.
@@ -593,13 +637,24 @@ typedef struct {
  * Sniper spawning settings of a last-stand level.
  * @behavior Static per-level record pointed to by snipergrp; the handler creates one sniper at random intervals.
  */
-typedef struct { int group; /**< Spawn group of the snipers; negative disables them. */ float min, max; /**< min and max bound the random interval in seconds between snipers. */ } StandSnipers;
+typedef struct {
+    /** Spawn group of the snipers; negative disables them. */
+    int group;
+    /** min and max bound the random interval in seconds between snipers. */
+    float min, max;
+} StandSnipers;
 
 /**
  * Level setup entry describing one character that the last-stand handler may spawn.
  * @behavior lvGetRandomLastStandNPC returns one from the level data for a spawn group. The handler only reads it.
  * @hazard The sniper path indexes the gun combo list with item without the -1 check that the wave path makes.
  */
-typedef struct { int padnum, unused, type, flags, item; /**< padnum is the spawn pad extern reference; unused is not accessed; type the setup character index; flags the start behaviour (0x40000 is added); item the gun combo index, -1 for none. */ } StandNPC;
+typedef struct {
+    /**
+     * padnum is the spawn pad extern reference; unused is not accessed; type the setup character index; flags the start
+     * behaviour (0x40000 is added); item the gun combo index, -1 for none.
+     */
+    int padnum, unused, type, flags, item;
+} StandNPC;
 
 #endif

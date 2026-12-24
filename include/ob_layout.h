@@ -280,35 +280,98 @@ typedef struct {
  * (LightInstance, ObSkeletonInstance, ObInstAnim, ObLineInst).
  * @hazard obInstNew does not check the slot count against max_instances.
  */
-typedef struct { unsigned char pad[244]; /**< Model pointer, matrix pointers, skeleton, animation and light state. */ ObLightOwner *owner; /**< Prop that owns the instance. Not owned by the instance. */ unsigned char padF8[48]; /**< Drawing data not named here, including the double buffer tables. */ int blendMode, ditherMatrix, zbMode, fixedRgba; /**< blendMode: Blend mode override; -1 (0 on US 1.1) for none. ditherMatrix: Dither matrix override; -1 for none. zbMode: Depth buffer mode override; -1 for none. fixedRgba: Fixed alpha value set together with a blend override. */ float f312; /**< Override colour parameter stored by obInstSetOverrideCol; reset to 0 and not read by the C code. */ int c1, c2, c3; /**< c1: First override colour component; stored and reset, not read by the C code. c2: Second override colour component; stored and reset, not read by the C code. c3: Third override colour component; stored and reset, not read by the C code. */ } ObInst;
+typedef struct {
+    /** Model pointer, matrix pointers, skeleton, animation and light state. */
+    unsigned char pad[244];
+    /** Prop that owns the instance. Not owned by the instance. */
+    ObLightOwner *owner;
+    /** Drawing data not named here, including the double buffer tables. */
+    unsigned char padF8[48];
+    /**
+     * blendMode: Blend mode override; -1 (0 on US 1.1) for none. ditherMatrix: Dither matrix override; -1 for none.
+     * zbMode: Depth buffer mode override; -1 for none. fixedRgba: Fixed alpha value set together with a blend override.
+     */
+    int blendMode, ditherMatrix, zbMode, fixedRgba;
+    /** Override colour parameter stored by obInstSetOverrideCol; reset to 0 and not read by the C code. */
+    float f312;
+    /**
+     * c1: First override colour component; stored and reset, not read by the C code. c2: Second override colour
+     * component; stored and reset, not read by the C code. c3: Third override colour component; stored and reset, not
+     * read by the C code.
+     */
+    int c1, c2, c3;
+} ObInst;
 
 /**
  * Lighting view of a light record: position, direction, colour and intensity.
  * @behavior bglights entries are cast to it by bglightGet and the lighting update. It aliases an ObBgLight in loaded
  * model data and is only read through this type. A light affects points within 20 units.
  */
-typedef struct { char pad[6]; /**< Leading record bytes; not used here. */ short directional; /**< Nonzero restricts the light to the side that dir points to. */ char pad8[60]; /**< Record data not used here. */ float pos[3]; /**< World position. */ char pad50[48]; /**< Record data not used here. */ float dir[3]; /**< Facing direction of a directional light. */ unsigned int colour; /**< Colour packed with red in the top byte, then green and blue. */ int pad90; /**< Not used here. */ unsigned char intensity; /**< Brightness, scaled by 1/256. */ } Light;
+typedef struct {
+    /** Leading record bytes; not used here. */
+    char pad[6];
+    /** Nonzero restricts the light to the side that dir points to. */
+    short directional;
+    /** Record data not used here. */
+    char pad8[60];
+    /** World position. */
+    float pos[3];
+    /** Record data not used here. */
+    char pad50[48];
+    /** Facing direction of a directional light. */
+    float dir[3];
+    /** Colour packed with red in the top byte, then green and blue. */
+    unsigned int colour;
+    /** Not used here. */
+    int pad90;
+    /** Brightness, scaled by 1/256. */
+    unsigned char intensity;
+} Light;
 
 /**
  * A candidate light for one point with its offset and squared distance.
  * @behavior The three statics test1 to test3 are rotated by bglightGet to keep the two nearest; the returned pointers
  * are valid until the next call.
  */
-typedef struct { Light *light; /**< The light, or null when the slot is unused. */ float x, y, z, dist; /**< x: Point x minus light x. y: Point y minus light y. z: Point z minus light z. dist: Squared distance; the largest float when behind a directional light. */ int pad; /**< Not accessed. */ } LightTest;
+typedef struct {
+    /** The light, or null when the slot is unused. */
+    Light *light;
+    /**
+     * x: Point x minus light x. y: Point y minus light y. z: Point z minus light z. dist: Squared distance; the largest
+     * float when behind a directional light.
+     */
+    float x, y, z, dist;
+    /** Not accessed. */
+    int pad;
+} LightTest;
 
 /**
  * Prop fields that cache the two nearest lights of its instance.
  * @behavior Reached through LitInst::lighting. bglightGet rewrites the cache about once every eight frames per
  * instance, or when a cached light is 20 units or more away.
  */
-typedef struct { char pad[544]; /**< Prop data not used here. */ short a, b; /**< a: Index into bglights of the nearest light, or -1. b: Index into bglights of the second nearest light, or -1. */ } Lighting;
+typedef struct {
+    /** Prop data not used here. */
+    char pad[544];
+    /**
+     * a: Index into bglights of the nearest light, or -1. b: Index into bglights of the second nearest light, or -1.
+     */
+    short a, b;
+} Lighting;
 
 /**
  * Instance view used by the light search to reach the owner's light cache.
  * @behavior bglightGet receives instances as this type and derives the slot number from their position in obinstances,
  * so its size must equal the instance size.
  */
-typedef struct { char pad[244]; /**< Instance data not used here. */ Lighting *lighting; /**< The owner prop, seen as its light cache. */ char end[80]; /**< Rest of the instance; keeps the stride at 328 bytes. */ } LitInst;
+typedef struct {
+    /** Instance data not used here. */
+    char pad[244];
+    /** The owner prop, seen as its light cache. */
+    Lighting *lighting;
+    /** Rest of the instance; keeps the stride at 328 bytes. */
+    char end[80];
+} LitInst;
 
 /**
  * Prop fields that instance lighting reads: kind, id, position, yaw and light preset.
@@ -379,7 +442,10 @@ typedef struct {
  * Axis aligned bounding box in part space.
  * @behavior The first member of ObChunkBounds, filled by obCalcChunkBounds and tested by obInstLineTest.
  */
-struct ObBounds { float min[3], max[3]; /**< min: Lowest x, y and z. max: Highest x, y and z. */ };
+struct ObBounds {
+    /** min: Lowest x, y and z. max: Highest x, y and z. */
+    float min[3], max[3];
+};
 
 /**
  * A convex collision polygon: vertex count, normal and vertex index list.
@@ -762,19 +828,35 @@ typedef struct {
  * @behavior extractAnimData fills one on relocateParts' stack; it is stored in the skeleton and turned into a
  * scratchpad matrix.
  */
-typedef struct { float pos[3], rotation[4]; /**< pos: Translation. rotation: Rotation quaternion. */ } Pose;
+typedef struct {
+    /** pos: Translation. rotation: Rotation quaternion. */
+    float pos[3], rotation[4];
+} Pose;
 
 /**
  * Skeleton slot seen for its pose buffer while a new instance is posed.
  * @behavior relocateParts casts the instance's skeleton to it. The animation system allocates the buffers.
  */
-typedef struct { int pad; /**< First buffer of the slot; not used here. */ Pose *poses; /**< Pose buffer, one entry per bone, filled from the rest animation. */ int count, saved; /**< count: Slot state word; not used here. saved: Slot number word; saved, set to 0 while poses are extracted, then restored. */ } Rig;
+typedef struct {
+    /** First buffer of the slot; not used here. */
+    int pad;
+    /** Pose buffer, one entry per bone, filled from the rest animation. */
+    Pose *poses;
+    /**
+     * count: Slot state word; not used here. saved: Slot number word; saved, set to 0 while poses are extracted, then
+     * restored.
+     */
+    int count, saved;
+} Rig;
 
 /**
  * Loaded animation seen for its bone count.
  * @behavior relocateParts gets it from getAnimation(2); the animation system owns it.
  */
-typedef struct { int pad[2], count; /**< pad: Leading words. count: Number of bones to extract. */ } Animation;
+typedef struct {
+    /** pad: Leading words. count: Number of bones to extract. */
+    int pad[2], count;
+} Animation;
 
 /**
  * Chunk descriptor seen for its vertex range while vertices are moved into bone space.

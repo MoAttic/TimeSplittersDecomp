@@ -53,12 +53,12 @@ typedef struct {
     int count;
     /** Number of links that follow the pads. */
     int pad;
+    /** The pad records, 28 bytes each. */
     /**
      * One 28-byte pad record of a tile pad file, seen for its reference number.
      * @behavior The position of the matching record in the array, added to the tile's first pad reference (from 1001),
      * gives the level pad reference of the item.
      */
-    /** The pad records, 28 bytes each. */
     struct {
         /** Pad reference within the tile that map items name. */
         int id;

@@ -549,14 +549,24 @@ typedef struct {
  * @behavior Entries of the static guncombos table, indexed by combo number; other modules view the same records with
  * the gun fields.
  */
-typedef struct { int pad[3]; /**< Unused word, partner combo and gun index in other views; not read by the front end. */ char *name; /**< Display name text, or its language string id. */ } GunCombo;
+typedef struct {
+    /** Unused word, partner combo and gun index in other views; not read by the front end. */
+    int pad[3];
+    /** Display name text, or its language string id. */
+    char *name;
+} GunCombo;
 #else
 /**
  * Gun combination record, of which the front end reads the name.
  * @behavior Entries of the static guncombos table, indexed by combo number; other modules view the same records with
  * the gun fields.
  */
-typedef struct { s16 pad[3]; /**< Unused word, partner combo and gun index in other views; not read by the front end. */ s16 name; /**< Display name text, or its language string id. */ } GunCombo;
+typedef struct {
+    /** Unused word, partner combo and gun index in other views; not read by the front end. */
+    s16 pad[3];
+    /** Display name text, or its language string id. */
+    s16 name;
+} GunCombo;
 #endif
 
 extern GunCombo guncombos[];
@@ -794,7 +804,10 @@ typedef struct {
  * Background colours of the five rows of the weapon set list.
  * @behavior weaponsPageDraw copies the constant weaponColours to the stack.
  */
-typedef struct { u32 row[5]; /**< Packed colour of each weapon row. */ } WeaponColours;
+typedef struct {
+    /** Packed colour of each weapon row. */
+    u32 row[5];
+} WeaponColours;
 
 /**
  * Name and map requirements of one arcade game mode.

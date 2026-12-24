@@ -644,31 +644,45 @@ typedef struct {
     unsigned char pad38[16];
     /** Room list passed to bgIsAnyRoomsVisibleByPlayer for culled groups. */
     int rooms[(928 - 72) / 4];
+    /** Type-specific payload from byte 928. */
     /**
      * The type-specific tail of a particle slot, read according to the pool type.
      * @behavior Shares the pool slot's lifetime. Only pulse (also for sprite sparks), explosion and tracer members are
      * used; other types are reached by casting the whole slot.
      */
-    /** Type-specific payload from byte 928. */
     union {
+        /** Valid for pulse groups (type 14); its type word is also read for sprite spark groups (type 1). */
         /**
          * Pulse payload updated by particleTick: colour type, position, velocity and sprite angles.
          * @behavior Same bytes as Pulse type, pos, dir and angle, written by particleNewPulse.
          */
-        /** Valid for pulse groups (type 14); its type word is also read for sprite spark groups (type 1). */
-        struct { int type; /**< Index into pulsedefs for colour and texture. */ float pos[3], vel[3], angle[20]; /**< pos advances by vel each frame; the 20 angle entries are re-randomised in degrees when time passes. */ } pulse;
+        struct {
+            /** Index into pulsedefs for colour and texture. */
+            int type;
+            /** pos advances by vel each frame; the 20 angle entries are re-randomised in degrees when time passes. */
+            float pos[3], vel[3], angle[20];
+        } pulse;
+        /** Valid for explosion groups (type 12). */
         /**
          * Explosion payload read when drawing and lighting: the explosion kind.
          * @behavior Same word as ExplosionGroup kind.
          */
-        /** Valid for explosion groups (type 12). */
-        struct { int kind; /**< Index into explosiondefs for colour and size. */ } explosion;
+        struct {
+            /** Index into explosiondefs for colour and size. */
+            int kind;
+        } explosion;
+        /** Valid for tracer groups (type 3). */
         /**
          * Tracer payload moved by particleTick each frame.
          * @behavior Same bytes as PGroup pos and vec, written by particleNewTracer.
          */
-        /** Valid for tracer groups (type 3). */
-        struct { float pos[3], vel[3]; /**< pos is the streak start and vel the per-frame movement, also giving the streak direction; vel is scaled by 1.2 in the EU version. */ } tracer;
+        struct {
+            /**
+             * pos is the streak start and vel the per-frame movement, also giving the streak direction; vel is scaled
+             * by 1.2 in the EU version.
+             */
+            float pos[3], vel[3];
+        } tracer;
         /** Sizes the union to the rest of the 6048-byte slot; not accessed by name. */
         unsigned char storage[6048 - 928];
     } data;
@@ -710,7 +724,15 @@ typedef struct {
  * Colour and size of one kind of explosion.
  * @behavior Entries of the static explosiondefs table (6 kinds), indexed by ExplosionGroup kind.
  */
-typedef struct { int colour; /**< Sprite and light colour 0x00BBGGRR. */ float radius; /**< Sprite size factor before perspective division; divided by 500 it gives the spread of sprite positions in world units. */ } ExplosionDef;
+typedef struct {
+    /** Sprite and light colour 0x00BBGGRR. */
+    int colour;
+    /**
+     * Sprite size factor before perspective division; divided by 500 it gives the spread of sprite positions in world
+     * units.
+     */
+    float radius;
+} ExplosionDef;
 
 /**
  * Per-shard colour and motion state of a shattering pane, stored in the third child slot of the glass group.
@@ -741,7 +763,10 @@ typedef struct {
  * @behavior Overlays GlassGroup matrix of the first child slot (positions) and of the second (texture coordinates).
  * glassSetQuad fills them and particleGlassGfx copies them into the DMA packet.
  */
-typedef struct { float v[80][4][4]; /**< Indexed by shard, vertex and component; only the first three components of a vertex are sent. */ } GlassQuads;
+typedef struct {
+    /** Indexed by shard, vertex and component; only the first three components of a vertex are sent. */
+    float v[80][4][4];
+} GlassQuads;
 
 /**
  * A group of up to 100 sprites whose positions, colours, spins and transform are set by the owning effect rather than
@@ -777,7 +802,14 @@ typedef struct {
  * @behavior Reached through thistexbuf; the texture system owns the entries and particleGlassGfx only reads them, for
  * the first two shards of a pane.
  */
-typedef struct { int pad[8]; /**< Not read through this type. */ void *kick; /**< Address of an 8-quadword DMA packet that selects the texture. */ int end; /**< Not read through this type. */ } GlassTexSlot;
+typedef struct {
+    /** Not read through this type. */
+    int pad[8];
+    /** Address of an 8-quadword DMA packet that selects the texture. */
+    void *kick;
+    /** Not read through this type. */
+    int end;
+} GlassTexSlot;
 
 /**
  * The particle code's view of the current player record: player index, field of view and camera matrices.

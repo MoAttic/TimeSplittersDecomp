@@ -115,7 +115,15 @@ typedef unsigned long GSWord;
  * channel.
  * @hazard The buffer is read by DMA after FlushCache, so it MUST NOT be reused before the transfer ends.
  */
-typedef struct { unsigned int tag[4]; /**< VIF codes of the first quadword, ending in a direct transfer of 6 quadwords. */ GSWord data[12]; /**< GIF tag and address and data pairs setting the source buffer, position, size, a signal and the local to host transfer direction. */ } ImagePacket;
+typedef struct {
+    /** VIF codes of the first quadword, ending in a direct transfer of 6 quadwords. */
+    unsigned int tag[4];
+    /**
+     * GIF tag and address and data pairs setting the source buffer, position, size, a signal and the local to host
+     * transfer direction.
+     */
+    GSWord data[12];
+} ImagePacket;
 
 typedef unsigned int ImageQuad __attribute__((mode(TI)));
 
@@ -142,12 +150,22 @@ typedef struct {
  * View of a texture table entry giving the size of the glow texture.
  * @behavior Entry of the current texture buffer, selected by the glow texture number; read only.
  */
-typedef struct { unsigned short w, h; /**< Texture width in texels; declared with h, the height. */ int pad[9]; /**< Rest of the entry; keeps the 40 byte stride. */ } GlowTexInfo;
+typedef struct {
+    /** Texture width in texels; declared with h, the height. */
+    unsigned short w, h;
+    /** Rest of the entry; keeps the 40 byte stride. */
+    int pad[9];
+} GlowTexInfo;
 
 /**
  * View of the current texture buffer exposing its table of texture entries.
  * @behavior Reached through thistexbuf, owned by the texture system.
  */
-typedef struct { int pad; /**< Leading word, not accessed through this type. */ GlowTexInfo *texinfos; /**< Array of 40 byte texture entries indexed by texture number. */ } GlowTexBuffer;
+typedef struct {
+    /** Leading word, not accessed through this type. */
+    int pad;
+    /** Array of 40 byte texture entries indexed by texture number. */
+    GlowTexInfo *texinfos;
+} GlowTexBuffer;
 
 #endif

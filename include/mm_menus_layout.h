@@ -291,21 +291,58 @@ typedef struct {
  * @behavior Filled by makebox and menuitemmake into the player's box pool while a page tick runs, and rebuilt every
  * frame. Same 24 byte layout as Box in front_layout.h.
  */
-typedef struct { short x, y, w, h; /**< x: Left edge in pixels relative to the window origin. y: Top edge in pixels relative to the window origin. w: Width in pixels: the label width, or 252 or 332 for value items. h: Height in pixels from the label size. */ unsigned short id, flags; /**< id: Focus id copied from the item. flags: Box flags; menuitemmake passes 0, so the box takes pointer focus. */ void (*gfx)(void *); /**< Draw callback; drawMenuItem for menu items. */ void *item; /**< The item definition the box was made from; not owned. */ char *text; /**< Label string after string table lookup; not owned. */ } IBx;
+typedef struct {
+    /**
+     * x: Left edge in pixels relative to the window origin. y: Top edge in pixels relative to the window origin. w:
+     * Width in pixels: the label width, or 252 or 332 for value items. h: Height in pixels from the label size.
+     */
+    short x, y, w, h;
+    /** id: Focus id copied from the item. flags: Box flags; menuitemmake passes 0, so the box takes pointer focus. */
+    unsigned short id, flags;
+    /** Draw callback; drawMenuItem for menu items. */
+    void (*gfx)(void *);
+    /** The item definition the box was made from; not owned. */
+    void *item;
+    /** Label string after string table lookup; not owned. */
+    char *text;
+} IBx;
 
 /**
  * A menu item definition as the box builder reads it: label, position offsets, id, flags and linked data.
  * @behavior The same static 32 byte records as EditorMenuEntry, following a menu or list header. The test map page
  * rewrites text with the game mode names each tick.
  */
-typedef struct { char *text; /**< Label string, or outside US 1.1 a string table index when below 1246; null gives an empty box size. */ u16 ox, oy; /**< ox: Horizontal offset from the menu origin. oy: Vertical offset from the menu origin, or extra gap added under the previous item when fl bit 0x20 is set. */ u16 id, fl; /**< id: Focus id given to the box. fl: Item flags: 2 entry is a list, 4 value item of fixed width, 0x20 relative y, 0x100 big font, 0x8000 narrow value box. */ void *data; /**< List block for list entries; on the test map page the game mode bit tested against mmCheckGameModes. */ int pad[4]; /**< Focus targets and trailing words of EditorMenuEntry; not read through this type. */ } IIt;
+typedef struct {
+    /** Label string, or outside US 1.1 a string table index when below 1246; null gives an empty box size. */
+    char *text;
+    /**
+     * ox: Horizontal offset from the menu origin. oy: Vertical offset from the menu origin, or extra gap added under
+     * the previous item when fl bit 0x20 is set.
+     */
+    u16 ox, oy;
+    /**
+     * id: Focus id given to the box. fl: Item flags: 2 entry is a list, 4 value item of fixed width, 0x20 relative y,
+     * 0x100 big font, 0x8000 narrow value box.
+     */
+    u16 id, fl;
+    /** List block for list entries; on the test map page the game mode bit tested against mmCheckGameModes. */
+    void *data;
+    /** Focus targets and trailing words of EditorMenuEntry; not read through this type. */
+    int pad[4];
+} IIt;
 
 /**
  * A pen position in pixels used while stacking menu item boxes.
  * @behavior A stack local of menumake, menulistmake and rollmenumake, set from the menu origin and item offsets and
  * passed to menuitemmake.
  */
-typedef struct { short x, y; /**< x: Left position relative to the window origin. y: Top position relative to the window origin; advanced 10 pixels per row in lists and rolling menus. */ } IPt;
+typedef struct {
+    /**
+     * x: Left position relative to the window origin. y: Top position relative to the window origin; advanced 10 pixels
+     * per row in lists and rolling menus.
+     */
+    short x, y;
+} IPt;
 
 /**
  * Header of a scrolling list inside a menu, followed by its item definitions.
@@ -344,21 +381,42 @@ typedef struct {
  * A 12 byte block used to copy the default map name by structure assignment.
  * @behavior Used once: mmenterdescPageTick copies mmUnnamedMap over mapname when the map has no name.
  */
-typedef struct { char c[12]; /**< Raw characters, including the terminator; all 12 bytes are copied, so source and destination MUST each hold 12 bytes. */ } MmStr12;
+typedef struct {
+    /**
+     * Raw characters, including the terminator; all 12 bytes are copied, so source and destination MUST each hold 12
+     * bytes.
+     */
+    char c[12];
+} MmStr12;
 
 /**
  * Header of the load and save file list menu, giving its item count and screen origin.
  * @behavior The static mapfile_menu block, followed by room for FileItem entries. mapfilePageTick rebuilds the entries
  * and count when the list changes; the draw code places its frame and arrows from x and y.
  */
-typedef struct { int count; /**< Number of items currently in the menu (card title, new or file rows, and the back rows). */ short x, y; /**< x: Left origin of the list; the frame runs from x - 20 to x + 510. y: Top origin of the list. */ int pad[2]; /**< Remaining header words of the menu; not accessed through this type. */ } MapFileMenu;
+typedef struct {
+    /** Number of items currently in the menu (card title, new or file rows, and the back rows). */
+    int count;
+    /** x: Left origin of the list; the frame runs from x - 20 to x + 510. y: Top origin of the list. */
+    short x, y;
+    /** Remaining header words of the menu; not accessed through this type. */
+    int pad[2];
+} MapFileMenu;
 
 /**
  * View of a front end box used to place file list highlights and time stamps.
  * @behavior mapfilePageDraw gets the box with id 1 and steps through consecutive boxes, one per shown file, relying on
  * the 24 byte stride of the box pool.
  */
-typedef struct { u16 x, y, w, h; /**< x: Left edge of the box; not read through this type. y: Top edge relative to the window origin. w: Width; not read through this type. h: Height in pixels, used for the highlight bar. */ int pad[4]; /**< Id, flags, callback, item and label of the box; not accessed, but it keeps the stride at 24 bytes. */ } FileBox;
+typedef struct {
+    /**
+     * x: Left edge of the box; not read through this type. y: Top edge relative to the window origin. w: Width; not
+     * read through this type. h: Height in pixels, used for the highlight bar.
+     */
+    u16 x, y, w, h;
+    /** Id, flags, callback, item and label of the box; not accessed, but it keeps the stride at 24 bytes. */
+    int pad[4];
+} FileBox;
 
 /**
  * View of a placed map object that exposes only its item list and list link.

@@ -20,11 +20,11 @@ typedef struct {
 typedef struct {
 	/** Not accessed through this view; character counts and the first two words of level 0. */
 	unsigned char header[328];
+	/** Best story times by level number. */
 	/**
 	 * Best story times of one level for one player and for two players.
 	 * @behavior Part of SaveData, stepping with the 36 byte level record of the stats block.
 	 */
-	/** Best story times by level number. */
 	struct {
 		/** Best single player time per difficulty, 0 when not completed. */
 		int solo[3];

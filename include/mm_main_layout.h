@@ -105,7 +105,16 @@ typedef struct {
  * View of the pointer position as whole pixels.
  * @behavior Overlays the same record as MmMainFront; the fields are the upper halves of mouse_x and mouse_y.
  */
-typedef struct { u8 pad[34]; /**< Not accessed. */ short cursorx; /**< Pointer x in pixels. */ short pad24; /**< Low half of mouse_y; not accessed. */ short cursory; /**< Pointer y in pixels. */ } MmLassoFront;
+typedef struct {
+    /** Not accessed. */
+    u8 pad[34];
+    /** Pointer x in pixels. */
+    short cursorx;
+    /** Low half of mouse_y; not accessed. */
+    short pad24;
+    /** Pointer y in pixels. */
+    short cursory;
+} MmLassoFront;
 
 typedef char *HelpText;
 
@@ -114,7 +123,10 @@ typedef char *HelpText;
  * @behavior mapmakerTick builds it on the stack, from the window or from the pagemargins global while a dialog is open,
  * and passes it to mmClampMouse.
  */
-typedef struct { int edge[4]; /**< Minimum y, maximum y, minimum x, maximum x in 16.16 pixels. */ } MmMargins;
+typedef struct {
+    /** Minimum y, maximum y, minimum x, maximum x in 16.16 pixels. */
+    int edge[4];
+} MmMargins;
 
 /**
  * One item placed on a tile; same record as MMItem.
@@ -136,25 +148,60 @@ typedef struct MmItemN {
  * @hazard mmSaveMapFile writes without a buffer limit, and mmBackupMap tests the 8 KB size only after writing.
  * mmLoadMapFile follows sizes until the end tag without bounds checks.
  */
-typedef struct { int tag, size; /**< tag: Chunk type. size: Payload bytes following the header. */ } MapChunk;
+typedef struct {
+    /** tag: Chunk type. size: Payload bytes following the header. */
+    int tag, size;
+} MapChunk;
 
 /**
  * Payload of the header chunk of a saved map.
  * @behavior Written by mmSaveMapFile and read back by mmLoadMapFile inside the map buffer; lv code reads part of it
  * through MmFileInfo.
  */
-typedef struct { int unused, count; /**< unused: Despite the name, the mask of game modes the map supports; not read by mm_main.c. count: Number of tile records. */ u16 tileset, tune; /**< tileset: Tile set number. tune: Music track number. */ char name[32], desc[128]; /**< name: Map name; the loader forces termination. desc: Map description; the loader forces termination. */ } MapHeader;
+typedef struct {
+    /**
+     * unused: Despite the name, the mask of game modes the map supports; not read by mm_main.c. count: Number of tile
+     * records.
+     */
+    int unused, count;
+    /** tileset: Tile set number. tune: Music track number. */
+    u16 tileset, tune;
+    /** name: Map name; the loader forces termination. desc: Map description; the loader forces termination. */
+    char name[32], desc[128];
+} MapHeader;
 
 /**
  * 36-byte saved record of one tile, followed by its item records.
  * @behavior Stored in the tile chunk; the loader recreates the object with mmNewTile.
  */
-typedef struct { int type, packed; /**< type: Index of the tile in tileset1. packed: Bytes x, level, z and rotation of the rotated origin corner; not read by mm_main.c. */ u16 seals, count; /**< seals: Mask of doors with no matching neighbour; not read by mm_main.c. count: Number of MapItem records that follow. */ u32 light; /**< Light colour, stored doubled with alpha 255. */ u8 r,g,pad[2]; /**< r: Light type. g: Light phase. pad: Not accessed. */ int x, level, z, dir; /**< x: Cell x. level: Floor level. z: Cell z. dir: Quarter turns. */ } MapTile;
+typedef struct {
+    /**
+     * type: Index of the tile in tileset1. packed: Bytes x, level, z and rotation of the rotated origin corner; not
+     * read by mm_main.c.
+     */
+    int type, packed;
+    /**
+     * seals: Mask of doors with no matching neighbour; not read by mm_main.c. count: Number of MapItem records that
+     * follow.
+     */
+    u16 seals, count;
+    /** Light colour, stored doubled with alpha 255. */
+    u32 light;
+    /** r: Light type. g: Light phase. pad: Not accessed. */
+    u8 r,g,pad[2];
+    /** x: Cell x. level: Floor level. z: Cell z. dir: Quarter turns. */
+    int x, level, z, dir;
+} MapTile;
 
 /**
  * Saved record of one item on a tile.
  * @behavior Follows its MapTile; the loader passes it to mmNewItem.
  */
-typedef struct { short id; /**< Item definition number (MmItemN.type). */ u16 type; /**< Item pad position on the tile (MmItemN.typeId). */ } MapItem;
+typedef struct {
+    /** Item definition number (MmItemN.type). */
+    short id;
+    /** Item pad position on the tile (MmItemN.typeId). */
+    u16 type;
+} MapItem;
 
 #endif

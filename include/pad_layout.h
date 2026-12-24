@@ -60,6 +60,12 @@ typedef struct {
  * Pad module view of the drawing window.
  * @behavior Overlays the global window; only the top left corner is read, to place debug text.
  */
-typedef struct { int x0, x1, xc, w, hw, y0; /**< x0: Left edge. x1: Right edge; not read. xc: Horizontal centre; not read. w: Width; not read. hw: Half width; not read. y0: Top edge. */ } PiWindow;
+typedef struct {
+    /**
+     * x0: Left edge. x1: Right edge; not read. xc: Horizontal centre; not read. w: Width; not read. hw: Half width; not
+     * read. y0: Top edge.
+     */
+    int x0, x1, xc, w, hw, y0;
+} PiWindow;
 
 #endif

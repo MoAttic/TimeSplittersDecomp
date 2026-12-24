@@ -337,11 +337,11 @@ typedef struct {
 typedef struct {
     /** Record fields before the prop pointer. */
     int pad[755];
+    /** Prop of the character. */
     /**
      * View of the character's prop that reaches the model instance.
      * @behavior Read once by initialiseChrBoundingBoxData.
      */
-    /** Prop of the character. */
     struct {
         /** Prop fields before the instance pointer. */
         int pad[8];
@@ -386,11 +386,11 @@ typedef struct {
     float pos[3], unused[4], yaw;
     /** Prop fields up to the record pointer, not read. */
     int rest[68];
+    /** Character record holding bounds and hit shapes. */
     /**
      * Part of a character record holding its bounds and per-part hit shapes.
      * @behavior Filled by initialiseChrBoundingBoxData and read by the hit tests.
      */
-    /** Character record holding bounds and hit shapes. */
     struct {
         /** Record fields before the bounds. */
         int pad[759];

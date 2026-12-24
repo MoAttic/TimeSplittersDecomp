@@ -72,13 +72,16 @@ typedef struct MMItem {
  * @hazard mmNewTile does not check mmAllocObject for a null result and writes through it.
  */
 typedef struct MMObj {
+	/** 1 for a tile; a freshly allocated object holds 0. */
 	/**
 	 * Kind tag of a map editor object; only the tile kind is defined.
 	 * @behavior mmNewTile stores it, and cost, counting and freeing code test it to decide whether the object carries
 	 * items.
 	 */
-	/** 1 for a tile; a freshly allocated object holds 0. */
-	enum { TileType = 1  /**< 1, a placed tile that may own items. */} type;
+	enum {
+        /** 1, a placed tile that may own items. */
+        TileType = 1
+    } type;
 	/** Bit 0 marks the object as selected by the editor's lasso. */
 	int flags;
 	/** Map cost of the object, excluding its items. */

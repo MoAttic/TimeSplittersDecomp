@@ -135,19 +135,40 @@ typedef struct {
  * DMA tag appended to the display list by the effect quad renderer.
  * @behavior fxRef and quadRenderAligned fill the tag at gfxtag and advance it.
  */
-typedef struct { unsigned short qwc; /**< Quadword count of the referenced data. */ unsigned char pad, id; /**< pad: Tag byte not written. id: Tag id, set to 48 (reference). */ void *addr; /**< Referenced data. */ int rest[2]; /**< Upper words of the tag, not written. */ } FxTag;
+typedef struct {
+    /** Quadword count of the referenced data. */
+    unsigned short qwc;
+    /** pad: Tag byte not written. id: Tag id, set to 48 (reference). */
+    unsigned char pad, id;
+    /** Referenced data. */
+    void *addr;
+    /** Upper words of the tag, not written. */
+    int rest[2];
+} FxTag;
 
 /**
  * One 40-byte texture entry of the current texture buffer, holding its selection packet.
  * @behavior quadRenderAligned links the packet of the chosen texture into the display list with 8 quadwords.
  */
-typedef struct { int pad[8]; /**< Entry data not accessed. */ void *kick; /**< Address of the texture selection packet. */ int end; /**< Last word of the entry, not accessed. */ } FxTexture;
+typedef struct {
+    /** Entry data not accessed. */
+    int pad[8];
+    /** Address of the texture selection packet. */
+    void *kick;
+    /** Last word of the entry, not accessed. */
+    int end;
+} FxTexture;
 
 /**
  * View of the current texture buffer that reaches its texture entry table.
  * @behavior thistexbuf is declared with this type in the effect code and only read.
  */
-typedef struct { int pad; /**< First word of the buffer. */ FxTexture *tex; /**< Texture entries indexed by texture number. */ } FxBuffer;
+typedef struct {
+    /** First word of the buffer. */
+    int pad;
+    /** Texture entries indexed by texture number. */
+    FxTexture *tex;
+} FxBuffer;
 
 /**
  * View of the current player record giving the camera data used by effect drawing.

@@ -500,7 +500,21 @@ typedef struct {
  */
 typedef struct {
     /** Tile type index 0 to 20 into the tile file name, pad and copy count tables. */
-    int id; float x,y,z; /**< x: World x offset, the saved grid byte times 5. y: World y offset, the saved level byte times 4. z: World z offset, the saved grid byte times 5. */ int rot; /**< Rotation 0 to 3 in steps of 90 degrees. */ unsigned short seal; /**< Door seal mask of the tile; also becomes the layer mask of its rooms. */ int colour, gridx, gridz; /**< colour: Light colour; when nonzero the room objects are tinted with it. gridx: Light effect preset number. gridz: Light effect phase step. */
+    int id;
+    /**
+     * x: World x offset, the saved grid byte times 5. y: World y offset, the saved level byte times 4. z: World z
+     * offset, the saved grid byte times 5.
+     */
+    float x,y,z;
+    /** Rotation 0 to 3 in steps of 90 degrees. */
+    int rot;
+    /** Door seal mask of the tile; also becomes the layer mask of its rooms. */
+    unsigned short seal;
+    /**
+     * colour: Light colour; when nonzero the room objects are tinted with it. gridx: Light effect preset number. gridz:
+     * Light effect phase step.
+     */
+    int colour, gridx, gridz;
 } BgTransformTile;
 
 /**

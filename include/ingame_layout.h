@@ -321,15 +321,21 @@ typedef struct {
     /** Character usage and level records ahead of the challenge records. */
     u8 pad[1400];
     /**
+     * Challenge records indexed by challenge number; declared with no elements, the storage is part of the statistics
+     * block.
+     */
+    /**
      * Saved record of one challenge: whether it has a result and the best score.
      * @behavior Lives inside the player statistics; gameplay code outside the menu updates it when a challenge is
      * completed.
      */
-    /**
-     * Challenge records indexed by challenge number; declared with no elements, the storage is part of the statistics
-     * block.
-     */
-    struct { int valid, score; /**< valid: Number of times the challenge has been completed; 0 means there is no score to show. score: Best score, formatted by challengeFormatScore. */ } results[0];
+    struct {
+        /**
+         * valid: Number of times the challenge has been completed; 0 means there is no score to show. score: Best
+         * score, formatted by challengeFormatScore.
+         */
+        int valid, score;
+    } results[0];
 } IgmStats;
 
 /**

@@ -24,12 +24,12 @@ typedef struct {
 typedef union {
 	/** [0] to [2] start position, [3] age from 0 to 1, [4] age added per frame unit, [5] the colour word. */
 	float v[6];
+	/** Alternative view that reads the sixth word as a packed colour. */
 	/**
 	 * Colour view of a space fire record.
 	 * @behavior Used to store the random colour at restart and to read it back when drawing a particle of age 0.05 or
 	 * more.
 	 */
-	/** Alternative view that reads the sixth word as a packed colour. */
 	struct {
 		/** The five float words; accessed through v. */
 		float pad[5];
@@ -96,6 +96,9 @@ typedef struct {
  * @behavior The constants starOrigin11, starOrigin47 and starOrigin16 are copied to a local in starfieldGfx when their
  * room is visible; the C position arithmetic repeats the values as literals and does not read the local.
  */
-typedef struct { float xyz[3]; /**< World x, y and z of the centre. */ } StarOrigin;
+typedef struct {
+    /** World x, y and z of the centre. */
+    float xyz[3];
+} StarOrigin;
 
 #endif

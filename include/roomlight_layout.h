@@ -16,7 +16,13 @@ typedef struct {
  * 48-byte per part record of an instance's override table.
  * @behavior Allocated for all room parts by roomlightReset; obInstLight stores the colour buffer it filled there.
  */
-typedef struct { int word[12]; /**< Word 3 and word 9 receive the vertex colour pointers of the two geometry chains; they overlay col1 of the two Override halves. */ } LightBuffer;
+typedef struct {
+    /**
+     * Word 3 and word 9 receive the vertex colour pointers of the two geometry chains; they overlay col1 of the two
+     * Override halves.
+     */
+    int word[12];
+} LightBuffer;
 
 /**
  * Object instance view used to retint a room's vertex colours.
@@ -108,7 +114,10 @@ typedef struct {
  * 80-byte model part record as room lighting reads it.
  * @behavior The records precede the model header; read only.
  */
-typedef struct { int word[20]; /**< Words 2 and 3 are the two geometry chains, words 8 and 14 their source vertex colours. */ } LightPart;
+typedef struct {
+    /** Words 2 and 3 are the two geometry chains, words 8 and 14 their source vertex colours. */
+    int word[20];
+} LightPart;
 
 /**
  * Instance view used to attach the override table at level start.

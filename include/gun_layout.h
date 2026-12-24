@@ -556,19 +556,61 @@ typedef struct {
  * View of a hand record giving its gun prop and the two barrel points of casing ejection.
  * @behavior A GunFlashChr cast to this type; fireCartridges writes the points and addCartridge reads them as CaseHand.
  */
-typedef struct { int pad[16]; /**< Not accessed through this view; keeps prop at byte 0x40. */ FuseOb *prop; /**< Hand held gun prop (GunFlashChr.info). */ int pad44[4]; /**< Not accessed through this view; shot timer and muzzle position. */ float a[3], b[3]; /**< a: World position where a remote casing appears. b: Second point giving the ejection direction. fireCartridges computes it the same way as a. */ } HandCaseRec;
+typedef struct {
+    /** Not accessed through this view; keeps prop at byte 0x40. */
+    int pad[16];
+    /** Hand held gun prop (GunFlashChr.info). */
+    FuseOb *prop;
+    /** Not accessed through this view; shot timer and muzzle position. */
+    int pad44[4];
+    /**
+     * a: World position where a remote casing appears. b: Second point giving the ejection direction. fireCartridges
+     * computes it the same way as a.
+     */
+    float a[3], b[3];
+} HandCaseRec;
 
 /**
  * First person view record as casing ejection uses it: the gun prop, barrel points, kick offset and owner.
  * @behavior The player's view record (ResetGun layout) cast to this type; passed on to addCartridge as CaseModelState.
  */
-typedef struct { int pad[3]; /**< Not accessed through this view. */ FuseOb *prop; /**< First person gun prop. */ int pad10[3]; /**< Not accessed through this view. */ float a[3], b[3], pad34[4], offset[3]; /**< a: World position of the ejection port, computed by fireCartridges. b: Second world point giving the ejection direction. pad34: Not accessed through this view. offset: Kick offset of the gun model, added to the hand prop position. */ int pad50[23]; /**< Not accessed through this view. */ HandCaseRec *hand; /**< Hand that fired. */ int padb0, player; /**< padb0: Not accessed through this view; the shot source code. player: Player index passed to addCartridge. */ } CaseFireState;
+typedef struct {
+    /** Not accessed through this view. */
+    int pad[3];
+    /** First person gun prop. */
+    FuseOb *prop;
+    /** Not accessed through this view. */
+    int pad10[3];
+    /**
+     * a: World position of the ejection port, computed by fireCartridges. b: Second world point giving the ejection
+     * direction. pad34: Not accessed through this view. offset: Kick offset of the gun model, added to the hand prop
+     * position.
+     */
+    float a[3], b[3], pad34[4], offset[3];
+    /** Not accessed through this view. */
+    int pad50[23];
+    /** Hand that fired. */
+    HandCaseRec *hand;
+    /** padb0: Not accessed through this view; the shot source code. player: Player index passed to addCartridge. */
+    int padb0, player;
+} CaseFireState;
 
 /**
  * View of a gun table entry giving the model vertices that mark the ejection port and direction.
  * @behavior A guns entry cast to this type by playerFireShots and gunUpdateParts.
  */
-typedef struct { int pad[86]; /**< Not accessed through this view; the ejection scatter and strength read by addCartridge lie at bytes 0x144 to 0x153. */ int left, right; /**< left: Vertex index of the first barrel point, or -1 for no casing. right: Vertex index of the second barrel point, or -1 to use the origin. */ } GunCaseRec;
+typedef struct {
+    /**
+     * Not accessed through this view; the ejection scatter and strength read by addCartridge lie at bytes 0x144 to
+     * 0x153.
+     */
+    int pad[86];
+    /**
+     * left: Vertex index of the first barrel point, or -1 for no casing. right: Vertex index of the second barrel
+     * point, or -1 to use the origin.
+     */
+    int left, right;
+} GunCaseRec;
 
 /**
  * View of a gun table entry giving the model indices used for muzzle effects.
@@ -634,7 +676,10 @@ typedef struct {
  * A three float vector wrapped in a struct so it can be initialised and copied as one value.
  * @behavior Local to playerFireShots, holding the shooter's movement for the muzzle sparks.
  */
-typedef struct { float xyz[3]; /**< X, Y and Z components: current prop position minus the floats at byte 0x70. */ } ShotVector;
+typedef struct {
+    /** X, Y and Z components: current prop position minus the floats at byte 0x70. */
+    float xyz[3];
+} ShotVector;
 
 /**
  * Ammo cost and view reaction of a fire mode as read when the trigger is pulled.
@@ -784,7 +829,12 @@ typedef struct {
  * Prop that controls a turret, reduced to its player pointer.
  * @behavior Borrowed through RemoteState.owner.
  */
-typedef struct { int pad[89]; /**< Not accessed through this view. */ RemotePlayer *player; /**< Controlling player record, or null when nobody is using the turret. */ } RemoteOwner;
+typedef struct {
+    /** Not accessed through this view. */
+    int pad[89];
+    /** Controlling player record, or null when nobody is using the turret. */
+    RemotePlayer *player;
+} RemoteOwner;
 
 /**
  * Per turret firing state: owner, next barrel and flash pulses.
@@ -990,7 +1040,16 @@ typedef struct {
  * View record of a local shot as bullet creation reads it: launch position and hold time.
  * @behavior The player's view record passed to gunFire by address; only meaningful when the source is 1.
  */
-typedef struct { int pad[4]; /**< Not accessed through this view. */ float pos[3]; /**< World muzzle position. */ int more[31]; /**< Not accessed through this view. */ int tick; /**< Frames since the fire request, used to age a held grenade. */ } FireState;
+typedef struct {
+    /** Not accessed through this view. */
+    int pad[4];
+    /** World muzzle position. */
+    float pos[3];
+    /** Not accessed through this view. */
+    int more[31];
+    /** Frames since the fire request, used to age a held grenade. */
+    int tick;
+} FireState;
 
 /**
  * First person gun prop as the view reset touches it: its instance and rotation.

@@ -141,19 +141,38 @@ typedef struct {
  * View of one 400-byte gun definition with its ammunition type and clip capacity.
  * @behavior guns is indexed by the gun type held in a hand; the HUD only reads it.
  */
-typedef struct { int pad[4], ammo, capacity, rest[94]; /**< Four unused words here, then ammo (ammunition type index), capacity (clip size; the clip count is drawn only when positive) and the unused rest. */ } HudGun;
+typedef struct {
+    /**
+     * Four unused words here, then ammo (ammunition type index), capacity (clip size; the clip count is drawn only when
+     * positive) and the unused rest.
+     */
+    int pad[4], ammo, capacity, rest[94];
+} HudGun;
 
 /**
  * One prop entry of an arcade level setup, scanned to choose the bag icon.
  * @behavior Part of the level data returned by lvGetARCADESetup; read only.
  */
-typedef struct { int flags, id, type, pad[9]; /**< flags holds the creation flags; id the prop number (324 to 337 pick an icon); type the entry kind, where 1 is inspected; the other words are not accessed. */ } HudItem;
+typedef struct {
+    /**
+     * flags holds the creation flags; id the prop number (324 to 337 pick an icon); type the entry kind, where 1 is
+     * inspected; the other words are not accessed.
+     */
+    int flags, id, type, pad[9];
+} HudItem;
 
 /**
  * View of an arcade level setup that exposes its prop list.
  * @behavior Returned by lvGetARCADESetup during hudPreload; the level data owns it.
  */
-typedef struct { int pad[4]; /**< Not accessed through this type. */ HudItem *items; /**< Array of prop entries. */ int count; /**< Number of entries in items. */ } HudSetup;
+typedef struct {
+    /** Not accessed through this type. */
+    int pad[4];
+    /** Array of prop entries. */
+    HudItem *items;
+    /** Number of entries in items. */
+    int count;
+} HudSetup;
 
 /**
  * View of the player's character record with the colour and score shown in the score boxes.
@@ -211,7 +230,12 @@ typedef struct {
  * @behavior escort is owned by the enemy module; the HUD reads the first entry for the radar blip and the escort health
  * bar.
  */
-typedef struct { RadarProp *prop; /**< Escorted prop, or null. */ int pad[4]; /**< Not accessed through this type. */ } HudEscort;
+typedef struct {
+    /** Escorted prop, or null. */
+    RadarProp *prop;
+    /** Not accessed through this type. */
+    int pad[4];
+} HudEscort;
 
 extern HudEscort escort;
 
@@ -248,20 +272,35 @@ typedef struct {
  * One weapon combination as the HUD reads it; the words are 32-bit in US 1.1 and 16-bit in the other builds.
  * @behavior guncombos is a static table indexed by combo number; hudPreload reads it to queue ammunition icons.
  */
-typedef struct { int pad, left, right, unused; /**< pad is the combo rank, left and right the gun type of each hand and unused is not read; the HUD reads only right. */ } HudCombo;
+typedef struct {
+    /**
+     * pad is the combo rank, left and right the gun type of each hand and unused is not read; the HUD reads only right.
+     */
+    int pad, left, right, unused;
+} HudCombo;
 #endif
 #if !(defined(VERSION_US_1_1))
 /**
  * One weapon combination as the HUD reads it; the words are 32-bit in US 1.1 and 16-bit in the other builds.
  * @behavior guncombos is a static table indexed by combo number; hudPreload reads it to queue ammunition icons.
  */
-typedef struct { short pad, left, right, unused; /**< pad is the combo rank, left and right the gun type of each hand and unused is not read; the HUD reads only right. */ } HudCombo;
+typedef struct {
+    /**
+     * pad is the combo rank, left and right the gun type of each hand and unused is not read; the HUD reads only right.
+     */
+    short pad, left, right, unused;
+} HudCombo;
 #endif
 /**
  * Ammunition type table entry giving its HUD icon.
  * @behavior ammoinfo is a static table indexed by ammunition type; hudPreload queues the icons it names.
  */
-typedef struct { int pad; /**< Not accessed by the HUD; the gun module keeps the ammunition limit here. */ char *icon; /**< Texture file name of the icon, or null for no icon. */ } HudAmmo;
+typedef struct {
+    /** Not accessed by the HUD; the gun module keeps the ammunition limit here. */
+    int pad;
+    /** Texture file name of the icon, or null for no icon. */
+    char *icon;
+} HudAmmo;
 /**
  * One radar blip in polar form relative to the player.
  * @behavior hudRadarGfx refills the spots array every frame and then draws it.

@@ -24,13 +24,21 @@ typedef struct {
     unsigned int flags;
     /** Not accessed through this view; keeps ob at byte 0x20. */
     int pad14[3];
+    /** Object instance of the prop, seen through its model and matrix pointers. */
     /**
      * The first two words of a casing prop's object instance: its model and the matrix array used to draw it.
      * @behavior Owned by the prop's object instance. cartridgesTick starts an animation on it at activation and
      * rewrites its first matrix every tick.
      */
-    /** Object instance of the prop, seen through its model and matrix pointers. */
-    struct { void *model; /**< Not read or written through this view; the whole ob pointer is passed to obInstSetAnim instead. */ float *matrix; /**< 4x4 float matrix of the instance. Overwritten with the casing's tumble rotation times its base orientation, with the translation words 12 to 14 cleared. */ } *ob;
+    struct {
+        /** Not read or written through this view; the whole ob pointer is passed to obInstSetAnim instead. */
+        void *model;
+        /**
+         * 4x4 float matrix of the instance. Overwritten with the casing's tumble rotation times its base orientation,
+         * with the translation words 12 to 14 cleared.
+         */
+        float *matrix;
+    } *ob;
     /** Not accessed through this view; keeps pos at byte 0x30. */
     int pad24[3];
     /**
@@ -96,41 +104,87 @@ typedef struct {
  * @behavior Used by cartridgesTick to zero the translation words of the casing's draw matrix, only through the float
  * member.
  */
-typedef union { float f; /**< The word as a float. Set to 0 for matrix elements 12 to 14. */ void *p; /**< The word as a pointer. Not used by any code. */ } MatrixValue;
+typedef union {
+    /** The word as a float. Set to 0 for matrix elements 12 to 14. */
+    float f;
+    /** The word as a pointer. Not used by any code. */
+    void *p;
+} MatrixValue;
 
 /**
  * Integer overlay used to zero a casing's velocity and spin words when it comes to rest.
  * @behavior cartridgesTick casts the float arrays vel and spin to this type and stores Stopped, which writes the bit
  * pattern of 0.0f.
  */
-typedef enum { Stopped = 0, /**< Value 0, stored into each velocity and spin component when the bounce speed drops below 0.01. */ Moving = 1  /**< Value 1. Not used by any code. */} Motion;
+typedef enum {
+    /** Value 0, stored into each velocity and spin component when the bounce speed drops below 0.01. */
+    Stopped = 0,
+    /** Value 1. Not used by any code. */
+    Moving = 1
+} Motion;
 
 /**
  * Hand data of a shooting character as addCartridge reads it: a type code and the two barrel points.
  * @behavior View over gun module hand data, passed by the caller (gun.c passes it as HandCaseRec). Not owned by the
  * casing code. The points are used when the shooter is remote; the type is checked on the local path.
  */
-typedef struct { int type; /**< Type code of the hand. The value 23 lowers the sideways ejection scatter by 0.03 for a local shooter. */ int pad[20]; /**< Not accessed through this view; keeps a at byte 0x54. */ float a[3], b[3]; /**< a: Barrel start point. A remote shooter's casing spawns here. b: Barrel end point. b minus a, times CaseGun.scale, gives the initial velocity. */ } CaseHand;
+typedef struct {
+    /** Type code of the hand. The value 23 lowers the sideways ejection scatter by 0.03 for a local shooter. */
+    int type;
+    /** Not accessed through this view; keeps a at byte 0x54. */
+    int pad[20];
+    /**
+     * a: Barrel start point. A remote shooter's casing spawns here. b: Barrel end point. b minus a, times
+     * CaseGun.scale, gives the initial velocity.
+     */
+    float a[3], b[3];
+} CaseHand;
 
 /**
  * First person view data of the firing gun: the view model prop and the two barrel points.
  * @behavior View over the gun module's firing state (gun.c passes CaseFireState). Used by addCartridge only for a local
  * shooter.
  */
-typedef struct { int pad[3]; /**< Not accessed through this view. */ CartridgeProp *model; /**< View model prop; its rx, ry and rz orient the casing. */ int more[3]; /**< Not accessed through this view. */ float a[3], b[3]; /**< a: Barrel start point, where a local casing spawns. b: Barrel end point. b minus a, times CaseGun.scale, gives the initial velocity. */ } CaseModelState;
+typedef struct {
+    /** Not accessed through this view. */
+    int pad[3];
+    /** View model prop; its rx, ry and rz orient the casing. */
+    CartridgeProp *model;
+    /** Not accessed through this view. */
+    int more[3];
+    /**
+     * a: Barrel start point, where a local casing spawns. b: Barrel end point. b minus a, times CaseGun.scale, gives
+     * the initial velocity.
+     */
+    float a[3], b[3];
+} CaseModelState;
 
 /**
  * Per-gun casing ejection parameters.
  * @behavior View over gun module data (gun.c passes GunCaseRec), read by addCartridge and not modified.
  */
-typedef struct { int pad[81]; /**< Not accessed through this view; keeps spread at byte 0x144. */ float spread[3], scale; /**< spread: Ejection velocity vector in the casing's local frame. It is rotated by the casing matrix, then each component is randomised by up to plus or minus its rotated value. scale: Factor applied to the barrel vector to form the forward part of the initial velocity. */ } CaseGun;
+typedef struct {
+    /** Not accessed through this view; keeps spread at byte 0x144. */
+    int pad[81];
+    /**
+     * spread: Ejection velocity vector in the casing's local frame. It is rotated by the casing matrix, then each
+     * component is randomised by up to plus or minus its rotated value. scale: Factor applied to the barrel vector to
+     * form the forward part of the initial velocity.
+     */
+    float spread[3], scale;
+} CaseGun;
 
 /**
  * View of the shooting character used to find the prop that owns the gun.
  * @behavior Passed to addCartridge as the shooter (gun.c passes a GunChr). The casing inherits this prop's frame
  * movement and takes its Y position as the floor height.
  */
-typedef struct { int pad[755]; /**< Not accessed through this view; keeps prop at byte 0xbcc. */ CartridgeProp *prop; /**< Borrowed pointer to the shooter's world prop. Its position, previous position and rotation are read. */ } CaseChr;
+typedef struct {
+    /** Not accessed through this view; keeps prop at byte 0xbcc. */
+    int pad[755];
+    /** Borrowed pointer to the shooter's world prop. Its position, previous position and rotation are read. */
+    CartridgeProp *prop;
+} CaseChr;
 
 /**
  * View of the current player record that exposes the player's world prop to the casing code.

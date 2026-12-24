@@ -198,26 +198,36 @@ typedef struct {
 typedef struct {
     /** Model header, read by calGlobalMatrices to walk the parts. */
     void *model;
+    /** Matrix array of the instance in two element types. */
     /**
      * The matrix array pointer of a prop instance, typed either as matrix rows or as flat 16-float matrices.
      * @behavior Both members are the same pointer: mtx is used to write rotation and translation of the first matrix,
      * parts is passed to calGlobalMatrices.
      */
-    /** Matrix array of the instance in two element types. */
-    union { float (*mtx)[4]; /**< Rows of the first matrix; row 3 receives the translation. */ float (*parts)[16]; /**< The same array indexed by matrix number. */ } u;
+    union {
+        /** Rows of the first matrix; row 3 receives the translation. */
+        float (*mtx)[4];
+        /** The same array indexed by matrix number. */
+        float (*parts)[16];
+    } u;
     /** Instance fields up to offset 0x60, not accessed through this type. */
     unsigned char pad8[88];
     /** Animation playback state (animation slot a). */
     PropState state;
     /** Remaining instance fields up to the prop pointer, not accessed through this type. */
     unsigned char pad9c[88];
+    /** Owning prop; only its flags word at offset 0x10 is read. */
     /**
      * Flags view of the prop that owns an animated prop instance.
      * @behavior calPropMatrices reads flags to skip matrix building outside US 1.1: bit 0x100 set, or none of the bits
      * 0xf000000 set, returns after advancing time.
      */
-    /** Owning prop; only its flags word at offset 0x10 is read. */
-    struct { int pad[4]; /**< First four words of the prop, not accessed through this type. */ unsigned int flags; /**< Prop flags word (Prop flags10). */ } *prop;
+    struct {
+        /** First four words of the prop, not accessed through this type. */
+        int pad[4];
+        /** Prop flags word (Prop flags10). */
+        unsigned int flags;
+    } *prop;
 } PropOb;
 
 /**
@@ -288,11 +298,11 @@ typedef struct {
 typedef struct {
     /** Model header, which also locates the part table. */
     CalModel *model;
+    /** Matrix array of the instance. */
     /**
      * The instance matrix array of a fillet blend, typed as matrices or as raw floats.
      * @behavior Both members alias one pointer; the tree walkers use mtx only.
      */
-    /** Matrix array of the instance. */
     union {
         /** Matrices indexed by part matrix number, 16 floats each. */
         float (*mtx)[16];

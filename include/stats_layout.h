@@ -53,7 +53,14 @@ typedef struct {
  * @behavior Elements of the global chrinfo array, owned by the character system; statsCalcMedals reads the team of one
  * winner.
  */
-typedef struct { int pad[6]; /**< Character data not used here. */ int team; /**< Team number, passed to gameGetRankTeam. */ char rest[4596]; /**< Remaining character data; keeps the element stride. */ } StatsChrInfo;
+typedef struct {
+    /** Character data not used here. */
+    int pad[6];
+    /** Team number, passed to gameGetRankTeam. */
+    int team;
+    /** Remaining character data; keeps the element stride. */
+    char rest[4596];
+} StatsChrInfo;
 
 extern StatsChrInfo *chrinfo;
 

@@ -12,14 +12,20 @@
  * @behavior The two entries of cliptagvifpackets are linked into the list by dlSetClipTag, which takes the entry index;
  * the data is referenced in place, so it MUST stay valid until the list is sent.
  */
-typedef struct { u32 w[12]; /**< The packet as 12 words (3 quadwords). */ } ClipTagVif;
+typedef struct {
+    /** The packet as 12 words (3 quadwords). */
+    u32 w[12];
+} ClipTagVif;
 
 /**
  * One prebuilt 80-byte packet that sets a GS blend mode.
  * @behavior The dlSetBlendVif table holds three. Outside US 1.1, dlSetBlend links the entry for modes 0 to 2 into the
  * display list by reference instead of building a packet.
  */
-typedef struct { u32 w[20]; /**< The packet as 20 words (5 quadwords). */ } BlendVif;
+typedef struct {
+    /** The packet as 20 words (5 quadwords). */
+    u32 w[20];
+} BlendVif;
 
 /**
  * The 64-bit GS FRAME register value split so that the frame buffer write mask can be replaced.
