@@ -45,11 +45,26 @@ extern const char padStrings[];
 extern const char alignmentError[];
 extern const char *PadStateStr[], *ReqStateStr[];
 
+/**
+ * EE side bookkeeping for one controller port and slot of the pad library.
+ * @behavior The entries live in the static table PadData, indexed by port then slot. scePadInit2 clears the header
+ * words, scePadPortOpen records the DMA areas, and _send_to_iop sends the command block to the IOP. The frame buffers
+ * are supplied by the caller of scePadPortOpen and remain owned by it.
+ * @hazard frames is written by the IOP by DMA; it MUST be 64 byte aligned, hold two frames and stay valid while the
+ * port is open.
+ */
 struct pad_data {
+	/** Status words. scePadInit2 zeroes all three; scePadPortOpen sets the first to 1. */
 	int header[3];
+	/** Caller's pair of pad_frame buffers; readers pick the one with the higher frame counter. */
 	struct pad_frame *frames;
+	/** IOP address returned by the open call; _send_to_iop copies the command block there. */
 	void *destination;
+	/** Not read or written through this type; places command at byte offset 32. */
 	char reserved[12];
+	/**
+	 * Command block. scePadPortOpen clears its first 16 bytes, and _send_to_iop increments word 0 and transfers 20 bytes.
+	 */
 	int command[16];
 };
 

@@ -14,7 +14,11 @@ Source: `include/mm_tiles_layout.h`
 struct DoorSlot
 ```
 
-No docblock yet.
+One doorway on the edge of a map editor tile, in cell coordinates.
+
+Behavior:
+
+- Stored inline in TileCell. mmMakeTileRotations derives the rotated doors from the source tile's, turning both position and direction.
 
 ### struct TileCell
 
@@ -22,7 +26,17 @@ No docblock yet.
 struct TileCell
 ```
 
-No docblock yet.
+Pointer hazard: The arena allocation is not bounds checked.
+
+Grid description of one map editor tile: its size, per level wall cells and doorways.
+
+Behavior:
+
+- The 21 built in records of tileset1 are registered in the tiles table by mmLoadTiles. Their rotations are carved from the 9744 byte tilemem arena by mmAllocTile, which places the cell bytes directly after the header; nothing frees them individually.
+
+Invariants:
+
+- rows[i] for i from 1 to d minus 1 equals rows[i-1] plus w times h.
 
 ## Functions
 

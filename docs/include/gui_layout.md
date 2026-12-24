@@ -14,7 +14,13 @@ Source: `include/gui_layout.h`
 struct Font
 ```
 
-No docblock yet.
+GUI-side view of the current text font, used only to reach the line height at byte offset 12.
+
+Behavior:
+
+- The curfont global is declared with this type by gui_globals.h, while text.c defines the object it points to as an entry of its fonts table (textFont) and switches it with textSelect. Nothing allocates or frees a record through this type.
+
+Note: The first three member names do not match the textFont record actually pointed to, which holds pointers to the glyph entries, extra data and grid there.
 
 ### struct GuiTexBuf
 
@@ -22,7 +28,11 @@ No docblock yet.
 struct GuiTexBuf
 ```
 
-No docblock yet.
+View of the current texture buffer that reaches the table of texture sizes.
+
+Behavior:
+
+- gui.c casts thistexbuf to this type to look up image width and height. The buffer and its table are owned by the texture system; this view only reads them.
 
 ### struct GuiWindow
 
@@ -30,7 +40,13 @@ No docblock yet.
 struct GuiWindow
 ```
 
-No docblock yet.
+GUI-side view of the current view rectangle that menus and HUD code lay themselves out in.
+
+Behavior:
+
+- gui_globals.h declares the window global with this type; gui.c reads only the horizontal centre through it. Other modules view the same object through their own window structs with the same word layout.
+
+Note: Several member names disagree with those other views: the word called w here is their height, and the word called cy is their half height.
 
 ## Functions
 

@@ -14,7 +14,13 @@ Source: `include/signon.h`
 struct SignonInfo
 ```
 
-No docblock yet.
+Where one player profile of the main list is stored: its memory card slot and save file id.
+
+Behavior:
+
+- The static table signoninfo parallels signonarray by index; signonDelete shifts both together. signonNew marks a new profile as unsaved, and the sign on screens update the entry when a file is loaded or saved.
+
+Note: signonDelete does not clear the last signoninfo entry after shifting.
 
 ## Functions
 

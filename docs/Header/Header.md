@@ -359,8 +359,8 @@ Page: [enemy_layout](../include/enemy_layout.md)
 
 Page: [fflush_layout](../include/fflush_layout.md)
 
-- [fflush_layout struct FILE](../include/fflush_layout.md#struct-file): No docblock yet.
-- [fflush_layout struct FflushReent](../include/fflush_layout.md#struct-fflushreent): No docblock yet.
+- [fflush_layout struct FILE](../include/fflush_layout.md#struct-file): Newlib stdio stream as fflush sees it: buffer position, mode flags, buffer extent and the write callback that drains it.
+- [fflush_layout struct FflushReent](../include/fflush_layout.md#struct-fflushreent): The part of newlib's reentrancy structure that fflush needs: whether stdio has been initialised for it.
 
 ## include/findfp_layout.h
 
@@ -374,7 +374,7 @@ Page: [findfp_layout](../include/findfp_layout.md)
 
 Page: [fp_bit](../include/fp_bit.md)
 
-- [fp_bit struct fpBitParts](../include/fp_bit.md#struct-fpbitparts): No docblock yet.
+- [fp_bit struct fpBitParts](../include/fp_bit.md#struct-fpbitparts): Unpacked single precision value used by the software floating point routines. Hazard: A returned pointer MAY alias an input operand, so it MUST NOT outlive the operands.
 
 ## include/front_layout.h
 
@@ -525,9 +525,9 @@ Page: [graphdev](../include/graphdev.md)
 
 Page: [gui_layout](../include/gui_layout.md)
 
-- [gui_layout struct Font](../include/gui_layout.md#struct-font): No docblock yet.
-- [gui_layout struct GuiTexBuf](../include/gui_layout.md#struct-guitexbuf): No docblock yet.
-- [gui_layout struct GuiWindow](../include/gui_layout.md#struct-guiwindow): No docblock yet.
+- [gui_layout struct Font](../include/gui_layout.md#struct-font): GUI-side view of the current text font, used only to reach the line height at byte offset 12.
+- [gui_layout struct GuiTexBuf](../include/gui_layout.md#struct-guitexbuf): View of the current texture buffer that reaches the table of texture sizes.
+- [gui_layout struct GuiWindow](../include/gui_layout.md#struct-guiwindow): GUI-side view of the current view rectangle that menus and HUD code lay themselves out in.
 
 ## include/gun_layout.h
 
@@ -711,7 +711,7 @@ Page: [libdma_layout](../include/libdma_layout.md)
 
 Page: [libpad](../include/libpad.md)
 
-- [libpad struct pad_data](../include/libpad.md#struct-pad_data): No docblock yet.
+- [libpad struct pad_data](../include/libpad.md#struct-pad_data): EE side bookkeeping for one controller port and slot of the pad library. Hazard: frames is written by the IOP by DMA; it MUST be 64 byte aligned, hold two frames and stay valid while the port is open.
 
 ## include/libscf.h
 
@@ -925,17 +925,17 @@ Page: [mm_menus_layout](../include/mm_menus_layout.md)
 
 Page: [mm_objs_layout](../include/mm_objs_layout.md)
 
-- [mm_objs_layout struct TileDef](../include/mm_objs_layout.md#struct-tiledef): No docblock yet.
-- [mm_objs_layout struct ObjItemRec](../include/mm_objs_layout.md#struct-objitemrec): No docblock yet.
-- [mm_objs_layout struct MMItem](../include/mm_objs_layout.md#struct-mmitem): No docblock yet.
-- [mm_objs_layout struct MMObj](../include/mm_objs_layout.md#struct-mmobj): No docblock yet.
+- [mm_objs_layout struct TileDef](../include/mm_objs_layout.md#struct-tiledef): Map editor object code's view of a tile definition, exposing its build cost and next rotation. Hazard: link is null until mmMakeTileRotations has built the rotation chain; mmNewTile dereferences it unchecked.
+- [mm_objs_layout struct ObjItemRec](../include/mm_objs_layout.md#struct-objitemrec): Definition of one kind of map editor item: its display name and limit group.
+- [mm_objs_layout struct MMItem](../include/mm_objs_layout.md#struct-mmitem): One item placed on a map editor tile, kept in a singly linked list per object. Hazard: mmFreeItem puts the item on the free list even when it was not found on the given object, so an item MUST NOT be freed twice.
+- [mm_objs_layout struct MMObj](../include/mm_objs_layout.md#struct-mmobj): One object of a map editor map, in practice a placed tile with its items. Hazard: mmNewTile does not check mmAllocObject for a null result and writes through it.
 
 ## include/mm_tiles_layout.h
 
 Page: [mm_tiles_layout](../include/mm_tiles_layout.md)
 
-- [mm_tiles_layout struct DoorSlot](../include/mm_tiles_layout.md#struct-doorslot): No docblock yet.
-- [mm_tiles_layout struct TileCell](../include/mm_tiles_layout.md#struct-tilecell): No docblock yet.
+- [mm_tiles_layout struct DoorSlot](../include/mm_tiles_layout.md#struct-doorslot): One doorway on the edge of a map editor tile, in cell coordinates.
+- [mm_tiles_layout struct TileCell](../include/mm_tiles_layout.md#struct-tilecell): Grid description of one map editor tile: its size, per level wall cells and doorways. Hazard: The arena allocation is not bounds checked.
 
 ## include/mm_types.h
 
@@ -964,12 +964,12 @@ Page: [mmfile_layout](../include/mmfile_layout.md)
 
 Page: [move_layout](../include/move_layout.md)
 
-- [move_layout struct RoomDef](../include/move_layout.md#struct-roomdef): No docblock yet.
-- [move_layout struct RoomRef](../include/move_layout.md#struct-roomref): No docblock yet.
-- [move_layout struct SlideChr](../include/move_layout.md#struct-slidechr): No docblock yet.
-- [move_layout struct MoveTag](../include/move_layout.md#struct-movetag): No docblock yet.
-- [move_layout struct FloorVert](../include/move_layout.md#struct-floorvert): No docblock yet.
-- [move_layout struct Floor](../include/move_layout.md#struct-floor): No docblock yet.
+- [move_layout struct RoomDef](../include/move_layout.md#struct-roomdef): Movement code's view of a room prop's object instance, used for the room's floor and wall layer mask.
+- [move_layout struct RoomRef](../include/move_layout.md#struct-roomref): Movement code's view of a room prop, used to reach its object instance.
+- [move_layout struct SlideChr](../include/move_layout.md#struct-slidechr): Movement code's view of a character record, holding the cached floor and collision results of its last move.
+- [move_layout struct MoveTag](../include/move_layout.md#struct-movetag): One 16 byte DMA tag written into the graphics tag list for the debug cylinder.
+- [move_layout struct FloorVert](../include/move_layout.md#struct-floorvert): One corner of a floor polygon in world space.
+- [move_layout struct Floor](../include/move_layout.md#struct-floor): A walkable floor polygon with a layer mask and a variable number of corners. Hazard: verts is declared with one element but holds nverts; sizeof(Floor) MUST NOT be used to size or step over one.
 
 ## include/mprec.h
 
@@ -1182,98 +1182,98 @@ Page: [preload_layout](../include/preload_layout.md)
 
 Page: [printf_layout](../include/printf_layout.md)
 
-- [printf_layout struct PrintfFILE](../include/printf_layout.md#struct-printffile): No docblock yet.
+- [printf_layout struct PrintfFILE](../include/printf_layout.md#struct-printffile): The printf front end's view of a stdio stream, exposing only its owning reentrancy pointer.
 
 ## include/prop_layout.h
 
 Page: [prop_layout](../include/prop_layout.md)
 
-- [prop_layout struct PropHandler](../include/prop_layout.md#struct-prophandler): No docblock yet.
-- [prop_layout struct PropDef](../include/prop_layout.md#struct-propdef): No docblock yet.
-- [prop_layout struct DoorData](../include/prop_layout.md#struct-doordata): No docblock yet.
-- [prop_layout struct DestructibleData](../include/prop_layout.md#struct-destructibledata): No docblock yet.
-- [prop_layout struct GunData](../include/prop_layout.md#struct-gundata): No docblock yet.
-- [prop_layout struct PropGeometryRecord](../include/prop_layout.md#struct-propgeometryrecord): No docblock yet.
-- [prop_layout struct PropPart](../include/prop_layout.md#struct-proppart): No docblock yet.
-- [prop_layout struct PropObModel](../include/prop_layout.md#struct-propobmodel): No docblock yet.
-- [prop_layout struct PropObDefinition](../include/prop_layout.md#struct-propobdefinition): No docblock yet.
-- [prop_layout struct ObInstance](../include/prop_layout.md#struct-obinstance): No docblock yet.
-- [prop_layout struct PropChr](../include/prop_layout.md#struct-propchr): No docblock yet.
-- [prop_layout struct Prop](../include/prop_layout.md#struct-prop): No docblock yet.
-- [prop_layout struct PropHead](../include/prop_layout.md#struct-prophead): No docblock yet.
-- [prop_layout struct BagState](../include/prop_layout.md#struct-bagstate): No docblock yet.
-- [prop_layout struct BagHolder](../include/prop_layout.md#struct-bagholder): No docblock yet.
-- [prop_layout struct BagChr](../include/prop_layout.md#struct-bagchr): No docblock yet.
-- [prop_layout struct PickupPreloadTexture](../include/prop_layout.md#struct-pickuppreloadtexture): No docblock yet.
-- [prop_layout struct AimPlayer](../include/prop_layout.md#struct-aimplayer): No docblock yet.
-- [prop_layout struct PropWallData](../include/prop_layout.md#struct-propwalldata): No docblock yet.
-- [prop_layout struct PropObAnim](../include/prop_layout.md#struct-propobanim): No docblock yet.
-- [prop_layout struct ChrData](../include/prop_layout.md#struct-chrdata): No docblock yet.
-- [prop_layout struct CentreRecord](../include/prop_layout.md#struct-centrerecord): No docblock yet.
-- [prop_layout struct CentreVerts](../include/prop_layout.md#struct-centreverts): No docblock yet.
-- [prop_layout struct CentrePart](../include/prop_layout.md#struct-centrepart): No docblock yet.
-- [prop_layout struct PropRemoteSlot](../include/prop_layout.md#struct-propremoteslot): No docblock yet.
-- [prop_layout struct PropPartTypes](../include/prop_layout.md#struct-propparttypes): No docblock yet.
-- [prop_layout struct RTLink](../include/prop_layout.md#struct-rtlink): No docblock yet.
-- [prop_layout struct DoorVolume](../include/prop_layout.md#struct-doorvolume): No docblock yet.
-- [prop_layout struct LobsterData](../include/prop_layout.md#struct-lobsterdata): No docblock yet.
-- [prop_layout struct LobsterPart](../include/prop_layout.md#struct-lobsterpart): No docblock yet.
-- [prop_layout struct PickupData](../include/prop_layout.md#struct-pickupdata): No docblock yet.
-- [prop_layout struct PickupChr](../include/prop_layout.md#struct-pickupchr): No docblock yet.
-- [prop_layout struct PickupTickPad](../include/prop_layout.md#struct-pickuptickpad): No docblock yet.
-- [prop_layout struct PickupGun](../include/prop_layout.md#struct-pickupgun): No docblock yet.
-- [prop_layout struct PickupCombo](../include/prop_layout.md#struct-pickupcombo): No docblock yet.
-- [prop_layout struct PickupPlayer](../include/prop_layout.md#struct-pickupplayer): No docblock yet.
-- [prop_layout struct PickupEscort](../include/prop_layout.md#struct-pickupescort): No docblock yet.
-- [prop_layout struct DropChr](../include/prop_layout.md#struct-dropchr): No docblock yet.
-- [prop_layout struct DropBag](../include/prop_layout.md#struct-dropbag): No docblock yet.
-- [prop_layout struct HeadSourceData](../include/prop_layout.md#struct-headsourcedata): No docblock yet.
-- [prop_layout struct HeadSkeleton](../include/prop_layout.md#struct-headskeleton): No docblock yet.
-- [prop_layout struct HeadSourceOb](../include/prop_layout.md#struct-headsourceob): No docblock yet.
-- [prop_layout struct HeadData](../include/prop_layout.md#struct-headdata): No docblock yet.
-- [prop_layout struct RTPlayer](../include/prop_layout.md#struct-rtplayer): No docblock yet.
-- [prop_layout struct RTChr](../include/prop_layout.md#struct-rtchr): No docblock yet.
-- [prop_layout struct RTPad](../include/prop_layout.md#struct-rtpad): No docblock yet.
-- [prop_layout struct RTPlayerSlot](../include/prop_layout.md#struct-rtplayerslot): No docblock yet.
-- [prop_layout struct RTFront](../include/prop_layout.md#struct-rtfront): No docblock yet.
-- [prop_layout struct ChrTickGun](../include/prop_layout.md#struct-chrtickgun): No docblock yet.
-- [prop_layout struct ChrTickTeam](../include/prop_layout.md#struct-chrtickteam): No docblock yet.
-- [prop_layout struct ChrAfterSkeleton](../include/prop_layout.md#struct-chrafterskeleton): No docblock yet.
-- [prop_layout struct ChrAfterOb](../include/prop_layout.md#struct-chrafterob): No docblock yet.
-- [prop_layout struct PickupDropData](../include/prop_layout.md#struct-pickupdropdata): No docblock yet.
-- [prop_layout struct DropPad](../include/prop_layout.md#struct-droppad): No docblock yet.
-- [prop_layout struct PdChr](../include/prop_layout.md#struct-pdchr): No docblock yet.
-- [prop_layout struct PdGun](../include/prop_layout.md#struct-pdgun): No docblock yet.
-- [prop_layout struct PdPad](../include/prop_layout.md#struct-pdpad): No docblock yet.
-- [prop_layout struct PdData](../include/prop_layout.md#struct-pddata): No docblock yet.
-- [prop_layout struct PropTickOb](../include/prop_layout.md#struct-proptickob): No docblock yet.
-- [prop_layout struct AttachPart](../include/prop_layout.md#struct-attachpart): No docblock yet.
-- [prop_layout struct AttachProp](../include/prop_layout.md#struct-attachprop): No docblock yet.
-- [prop_layout struct PdChallengeMod](../include/prop_layout.md#struct-pdchallengemod): No docblock yet.
-- [prop_layout struct PdChallengeSetup](../include/prop_layout.md#struct-pdchallengesetup): No docblock yet.
-- [prop_layout struct PdChrDef](../include/prop_layout.md#struct-pdchrdef): No docblock yet.
-- [prop_layout struct PdHud](../include/prop_layout.md#struct-pdhud): No docblock yet.
-- [prop_layout struct PropOverride](../include/prop_layout.md#struct-propoverride): No docblock yet.
-- [prop_layout struct WallMem](../include/prop_layout.md#struct-wallmem): No docblock yet.
-- [prop_layout struct PropOrigBounds](../include/prop_layout.md#struct-proporigbounds): No docblock yet.
-- [prop_layout struct PropFloor](../include/prop_layout.md#struct-propfloor): No docblock yet.
-- [prop_layout struct RTRemote](../include/prop_layout.md#struct-rtremote): No docblock yet.
-- [prop_layout struct DropTeamNames](../include/prop_layout.md#struct-dropteamnames): No docblock yet.
-- [prop_layout struct DropTeamText](../include/prop_layout.md#struct-dropteamtext): No docblock yet.
-- [prop_layout struct HeadMtx](../include/prop_layout.md#struct-headmtx): No docblock yet.
-- [prop_layout struct HeadTickData](../include/prop_layout.md#struct-headtickdata): No docblock yet.
-- [prop_layout struct DropPadProp](../include/prop_layout.md#struct-droppadprop): No docblock yet.
-- [prop_layout struct PropWindow](../include/prop_layout.md#struct-propwindow): No docblock yet.
-- [prop_layout struct PdTeam](../include/prop_layout.md#struct-pdteam): No docblock yet.
-- [prop_layout struct PickupPad](../include/prop_layout.md#struct-pickuppad): No docblock yet.
-- [prop_layout struct NewPickupData](../include/prop_layout.md#struct-newpickupdata): No docblock yet.
-- [prop_layout struct CorpseMtx](../include/prop_layout.md#struct-corpsemtx): No docblock yet.
-- [prop_layout struct CorpseOb](../include/prop_layout.md#struct-corpseob): No docblock yet.
-- [prop_layout struct CorpseData](../include/prop_layout.md#struct-corpsedata): No docblock yet.
-- [prop_layout struct PropPickupData](../include/prop_layout.md#struct-proppickupdata): No docblock yet.
-- [prop_layout struct AnimOb](../include/prop_layout.md#struct-animob): No docblock yet.
-- [prop_layout struct PlayerMtxHolder](../include/prop_layout.md#struct-playermtxholder): No docblock yet.
-- [prop_layout struct AimDirectionRef](../include/prop_layout.md#struct-aimdirectionref): No docblock yet.
+- [prop_layout struct PropHandler](../include/prop_layout.md#struct-prophandler): One callback slot of a prop: a generic callback, a damage callback and a data argument. Hazard: propSetHandler does not clear damage, so a reused prop slot keeps the previous prop's damage callback until the level restarts.
+- [prop_layout struct PropDef](../include/prop_layout.md#struct-propdef): Static description of one prop id: its kind, model and behaviour flags.
+- [prop_layout struct DoorData](../include/prop_layout.md#struct-doordata): Run time state of one door prop: how it moves and how far it is open. Hazard: leveldoors is 608 bytes (room for 15 records) and numdoors is not bounds checked.
+- [prop_layout struct DestructibleData](../include/prop_layout.md#struct-destructibledata): View of a character record used by propKill to reach its armour word.
+- [prop_layout struct GunData](../include/prop_layout.md#struct-gundata): View of the gun prop linked to an auto gun or deer gun, used to change its flags.
+- [prop_layout struct PropGeometryRecord](../include/prop_layout.md#struct-propgeometryrecord): One record of a model part's vertex run list, as used to size override buffers.
+- [prop_layout struct PropPart](../include/prop_layout.md#struct-proppart): One 80 byte part record of a prop model: its vertex lists, part flags and pivot data.
+- [prop_layout struct PropObModel](../include/prop_layout.md#struct-propobmodel): Header of a loaded prop model: how many parts, matrices and lights it has.
+- [prop_layout struct PropObDefinition](../include/prop_layout.md#struct-propobdefinition): View of the prop that owns an object instance, used to read its flags for lighting.
+- [prop_layout struct ObInstance](../include/prop_layout.md#struct-obinstance): A prop's own instance of a model: matrices, lighting and per instance overrides. Hazard: mtx and lightData point into per frame memory and MUST NOT be kept across frames.
+- [prop_layout struct PropChr](../include/prop_layout.md#struct-propchr): Two field view used to read a character's number, or an owning prop's room.
+- [prop_layout struct Prop](../include/prop_layout.md#struct-prop): One object in the level: door, character, pickup, vehicle, turret, projectile head, corpse or scenery. Hazard: propNew does not check num_props against max_props. A reused slot is not cleared, so members propNew does not set keep old values.
+- [prop_layout struct PropHead](../include/prop_layout.md#struct-prophead): Raw 112 byte storage slot for a flying head's state. Hazard: getfreehead returns null when all slots are busy, and headPropNew writes through the result unchecked.
+- [prop_layout struct BagState](../include/prop_layout.md#struct-bagstate): View of a bag pickup's data used to decide who may carry it.
+- [prop_layout struct BagHolder](../include/prop_layout.md#struct-bagholder): View of a bag prop that exposes its pickup data pointer.
+- [prop_layout struct BagChr](../include/prop_layout.md#struct-bagchr): View of a character record with the members that matter for bag pickup and messages.
+- [prop_layout struct PickupPreloadTexture](../include/prop_layout.md#struct-pickuppreloadtexture): View of a preloaded texture record that yields its texture number.
+- [prop_layout struct AimPlayer](../include/prop_layout.md#struct-aimplayer): View of a 1820 byte player record with the members prop aiming, use and lighting code reads.
+- [prop_layout struct PropWallData](../include/prop_layout.md#struct-propwalldata): One vertical collision wall of a prop: a segment with bottom and top heights.
+- [prop_layout struct PropObAnim](../include/prop_layout.md#struct-propobanim): View of a character's object instance with its animation members.
+- [prop_layout struct ChrData](../include/prop_layout.md#struct-chrdata): View of a character record with the state and effect members prop code reads.
+- [prop_layout struct CentreRecord](../include/prop_layout.md#struct-centrerecord): One vertex run of a model part as used to compute model bounds.
+- [prop_layout struct CentreVerts](../include/prop_layout.md#struct-centreverts): Vertex array header of one stream of a model part.
+- [prop_layout struct CentrePart](../include/prop_layout.md#struct-centrepart): Bounds code's view of an 80 byte model part record.
+- [prop_layout struct PropRemoteSlot](../include/prop_layout.md#struct-propremoteslot): 140 byte storage slot for one remote turret's state. Hazard: Each allocation holds 25 records and numremotes is not bounds checked.
+- [prop_layout struct PropPartTypes](../include/prop_layout.md#struct-propparttypes): View of a skeleton block that maps model parts to body part types.
+- [prop_layout struct RTLink](../include/prop_layout.md#struct-rtlink): Companion record of a remote turret identifying who fires through it.
+- [prop_layout struct DoorVolume](../include/prop_layout.md#struct-doorvolume): Level volume record giving the placement of a door.
+- [prop_layout struct LobsterData](../include/prop_layout.md#struct-lobsterdata): Animation angles of the lobster pickup, stored in the tail of its pickup record.
+- [prop_layout struct LobsterPart](../include/prop_layout.md#struct-lobsterpart): Lobster code's view of the first model part, exposing its pivot points.
+- [prop_layout struct PickupData](../include/prop_layout.md#struct-pickupdata): Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
+- [prop_layout struct PickupChr](../include/prop_layout.md#struct-pickupchr): Pickup code's view of a 4624 byte character record: inventory, team and position prop.
+- [prop_layout struct PickupTickPad](../include/prop_layout.md#struct-pickuptickpad): View of a level pad used to release its occupied mark.
+- [prop_layout struct PickupGun](../include/prop_layout.md#struct-pickupgun): View of a 400 byte weapon definition used to test its flags on pickup.
+- [prop_layout struct PickupCombo](../include/prop_layout.md#struct-pickupcombo): View of a weapon combination entry that yields its display name.
+- [prop_layout struct PickupPlayer](../include/prop_layout.md#struct-pickupplayer): Opaque 1820 byte player record used only as the players array stride.
+- [prop_layout struct PickupEscort](../include/prop_layout.md#struct-pickupescort): Escort objective entry naming the prop being escorted.
+- [prop_layout struct DropChr](../include/prop_layout.md#struct-dropchr): Character record view used to score a delivered or returned bag.
+- [prop_layout struct DropBag](../include/prop_layout.md#struct-dropbag): View of a bag pickup record with its team and home placement.
+- [prop_layout struct HeadSourceData](../include/prop_layout.md#struct-headsourcedata): View of a character record with what is needed to knock its head off.
+- [prop_layout struct HeadSkeleton](../include/prop_layout.md#struct-headskeleton): View of a skeleton block that yields its matrix data.
+- [prop_layout struct HeadSourceOb](../include/prop_layout.md#struct-headsourceob): View of the object instance of the character losing its head.
+- [prop_layout struct HeadData](../include/prop_layout.md#struct-headdata): Creation side view of a flying head's state. Hazard: The slot pointer can be null when all 15 slots are in use, and headPropNew does not check it.
+- [prop_layout struct RTPlayer](../include/prop_layout.md#struct-rtplayer): Player record view used when a player takes over a remote turret.
+- [prop_layout struct RTChr](../include/prop_layout.md#struct-rtchr): Character record view with the weapon, aim and turret members used by remote turrets.
+- [prop_layout struct RTPad](../include/prop_layout.md#struct-rtpad): View of a player's preferences used to test whether turret recoil may rumble.
+- [prop_layout struct RTPlayerSlot](../include/prop_layout.md#struct-rtplayerslot): View of a player record with its preferences and character prop.
+- [prop_layout struct RTFront](../include/prop_layout.md#struct-rtfront): View of the front end state that exposes the pause flag.
+- [prop_layout struct ChrTickGun](../include/prop_layout.md#struct-chrtickgun): View of a 400 byte weapon definition used to pick character animations.
+- [prop_layout struct ChrTickTeam](../include/prop_layout.md#struct-chrtickteam): View of the record a character points to for its glow team.
+- [prop_layout struct ChrAfterSkeleton](../include/prop_layout.md#struct-chrafterskeleton): Skeleton block view listing the matrices used for attachments and effects.
+- [prop_layout struct ChrAfterOb](../include/prop_layout.md#struct-chrafterob): View of a character's object instance with matrices, skeleton and animation state.
+- [prop_layout struct PickupDropData](../include/prop_layout.md#struct-pickupdropdata): View of a pickup record while it flies to a pad after being dropped.
+- [prop_layout struct DropPad](../include/prop_layout.md#struct-droppad): View of a level pad used to release it when a dropped bag is delivered.
+- [prop_layout struct PdChr](../include/prop_layout.md#struct-pdchr): Character record view with the inventory and pad members used when dropping a carried item.
+- [prop_layout struct PdGun](../include/prop_layout.md#struct-pdgun): View of a 400 byte weapon definition that yields its ammunition type.
+- [prop_layout struct PdPad](../include/prop_layout.md#struct-pdpad): View of a level pad with its occupied flag and position.
+- [prop_layout struct PdData](../include/prop_layout.md#struct-pddata): View of a pickup record as propDrop sets up its flight.
+- [prop_layout struct PropTickOb](../include/prop_layout.md#struct-proptickob): View of an object instance used to allocate its per frame buffers. Hazard: The buffers belong to the display frame and MUST NOT be freed or retained.
+- [prop_layout struct AttachPart](../include/prop_layout.md#struct-attachpart): View of the first model part of an attached item, exposing its pivot.
+- [prop_layout struct AttachProp](../include/prop_layout.md#struct-attachprop): View of a prop that exposes the saved position of a held item.
+- [prop_layout struct PdChallengeMod](../include/prop_layout.md#struct-pdchallengemod): Per character damage modifiers of a challenge.
+- [prop_layout struct PdChallengeSetup](../include/prop_layout.md#struct-pdchallengesetup): View of a challenge definition that reaches its damage modifier table.
+- [prop_layout struct PdChrDef](../include/prop_layout.md#struct-pdchrdef): Character definition view used for its voice sounds.
+- [prop_layout struct PdHud](../include/prop_layout.md#struct-pdhud): View of a 352 byte HUD record that receives the damage flash.
+- [prop_layout struct PropOverride](../include/prop_layout.md#struct-propoverride): Table entry of replacement vertex buffers for one stream of one model part. Hazard: levelgfxpointers holds 200 entries and numgfxpointers is not bounds checked.
+- [prop_layout struct WallMem](../include/prop_layout.md#struct-wallmem): Header of one block of the prop wall and floor bump allocator. Hazard: propAllocWallMem returns null for requests over 4096 bytes.
+- [prop_layout struct PropOrigBounds](../include/prop_layout.md#struct-proporigbounds): Model space collision template of one prop id: its walls and floors and the model matrix each follows. Bug: For type 4 (door) props only the first four wallParts entries and the first floorParts entry are written, once per part, although there are four walls and one floor per part.
+- [prop_layout struct PropFloor](../include/prop_layout.md#struct-propfloor): One walkable polygon carried by a prop, with a variable number of corners. Hazard: vertices is a zero length array; sizeof covers only the header.
+- [prop_layout struct RTRemote](../include/prop_layout.md#struct-rtremote): State of a remote turret: aiming limits, target, operator and recoil. Bug: While sweeping, the height used to place the aim point adds the pivot's x offset to the turret height where the y offset would be expected.
+- [prop_layout struct DropTeamNames](../include/prop_layout.md#struct-dropteamnames): US 1.1 table of the four team name strings used in bag messages.
+- [prop_layout struct DropTeamText](../include/prop_layout.md#struct-dropteamtext): Table of the four team name string indices used in bag messages outside US 1.1.
+- [prop_layout struct HeadMtx](../include/prop_layout.md#struct-headmtx): A 16 word matrix slot viewed as floats, integers or pointers.
+- [prop_layout struct HeadTickData](../include/prop_layout.md#struct-headtickdata): Per frame state of a flying head. Bug: On a bounce the speed is computed as sqrtf(x squared) plus y squared plus z squared, with the square root around only the first term.
+- [prop_layout struct DropPadProp](../include/prop_layout.md#struct-droppadprop): Pairing of a pad number with the delivery prop found there.
+- [prop_layout struct PropWindow](../include/prop_layout.md#struct-propwindow): Screen rectangle layout declared for prop code.
+- [prop_layout struct PdTeam](../include/prop_layout.md#struct-pdteam): Team table entry giving a team's name and colour.
+- [prop_layout struct PickupPad](../include/prop_layout.md#struct-pickuppad): View of a level pad that yields its position for spawning a pickup.
+- [prop_layout struct NewPickupData](../include/prop_layout.md#struct-newpickupdata): Full 120 byte pickup record created for every pickup prop.
+- [prop_layout struct CorpseMtx](../include/prop_layout.md#struct-corpsemtx): A 4 by 4 float matrix wrapped so it can be copied by assignment.
+- [prop_layout struct CorpseOb](../include/prop_layout.md#struct-corpseob): View of an object instance with the pose and limb state a corpse inherits.
+- [prop_layout struct CorpseData](../include/prop_layout.md#struct-corpsedata): Type data of a corpse prop: its pool slot and the aim pose at death.
+- [prop_layout struct PropPickupData](../include/prop_layout.md#struct-proppickupdata): View of a pickup record used to make a collected pickup reappear.
+- [prop_layout struct AnimOb](../include/prop_layout.md#struct-animob): View of an object instance with its world and per viewport matrix arrays.
+- [prop_layout struct PlayerMtxHolder](../include/prop_layout.md#struct-playermtxholder): View of a player record that yields its view matrix.
+- [prop_layout struct AimDirectionRef](../include/prop_layout.md#struct-aimdirectionref): View of a character record that yields its aim direction.
 
 ## include/propsetup_layout.h
 
@@ -1288,7 +1288,7 @@ Page: [propsetup_layout](../include/propsetup_layout.md)
 
 Page: [ps2regs](../include/ps2regs.md)
 
-- [ps2regs enum Ps2Address](../include/ps2regs.md#enum-ps2address): No docblock yet.
+- [ps2regs enum Ps2Address](../include/ps2regs.md#enum-ps2address): Physical addresses of the Emotion Engine hardware registers and scratchpad that the code accesses directly. Hazard: Register accesses MUST be volatile and of the width the register expects. Scratchpad contents are shared by all users and do not survive another user's writes.
 
 ## include/refill_layout.h
 
@@ -1320,21 +1320,21 @@ Page: [sdr_main](../include/sdr_main.md)
 
 Page: [include/signon](../include/signon.md)
 
-- [include/signon struct SignonInfo](../include/signon.md#struct-signoninfo): No docblock yet.
+- [include/signon struct SignonInfo](../include/signon.md#struct-signoninfo): Where one player profile of the main list is stored: its memory card slot and save file id.
 
 ## include/signon_layout.h
 
 Page: [signon_layout](../include/signon_layout.md)
 
-- [signon_layout struct SignonGameParms](../include/signon_layout.md#struct-signongameparms): No docblock yet.
-- [signon_layout struct StatsRow](../include/signon_layout.md#struct-statsrow): No docblock yet.
-- [signon_layout struct NewStats](../include/signon_layout.md#struct-newstats): No docblock yet.
-- [signon_layout struct PlayerPrefs](../include/signon_layout.md#struct-playerprefs): No docblock yet.
-- [signon_layout struct Signon](../include/signon_layout.md#struct-signon): No docblock yet.
-- [signon_layout struct signonGVDisp](../include/signon_layout.md#struct-signongvdisp): No docblock yet.
-- [signon_layout struct StatsChallenge](../include/signon_layout.md#struct-statschallenge): No docblock yet.
-- [signon_layout struct StatsLevel](../include/signon_layout.md#struct-statslevel): No docblock yet.
-- [signon_layout struct StatsData](../include/signon_layout.md#struct-statsdata): No docblock yet.
+- [signon_layout struct SignonGameParms](../include/signon_layout.md#struct-signongameparms): Sign on code's view of the global current game parameters, used to test the game flags.
+- [signon_layout struct StatsRow](../include/signon_layout.md#struct-statsrow): One 36 byte per level record of a stats block, as nine untyped words.
+- [signon_layout struct NewStats](../include/signon_layout.md#struct-newstats): Layout of a whole 2804 byte stats block as statsNew clears it.
+- [signon_layout struct PlayerPrefs](../include/signon_layout.md#struct-playerprefs): A player's saved control, character and game preferences.
+- [signon_layout struct Signon](../include/signon_layout.md#struct-signon): One player profile: name, preferences, settings word and statistics, 2936 bytes as stored in save files. Hazard: signonNew copies the name with strcpy, so a name MUST fit in 32 bytes including the terminator.
+- [signon_layout struct signonGVDisp](../include/signon_layout.md#struct-signongvdisp): One entry of a menu variable's choice list, mapping a value to its text.
+- [signon_layout struct StatsChallenge](../include/signon_layout.md#struct-statschallenge): A profile's record for one challenge: how often it was won and the best score.
+- [signon_layout struct StatsLevel](../include/signon_layout.md#struct-statslevel): A profile's record for one level: play counts, total time and best completion times.
+- [signon_layout struct StatsData](../include/signon_layout.md#struct-statsdata): The leading 1616 bytes of a stats block: character, level and challenge records.
 
 ## include/sound_layout.h
 

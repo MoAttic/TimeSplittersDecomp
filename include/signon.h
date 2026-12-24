@@ -3,8 +3,16 @@
 
 #include "signon_layout.h"
 
+/**
+ * Where one player profile of the main list is stored: its memory card slot and save file id.
+ * @behavior The static table signoninfo parallels signonarray by index; signonDelete shifts both together. signonNew
+ * marks a new profile as unsaved, and the sign on screens update the entry when a file is loaded or saved.
+ * @note signonDelete does not clear the last signoninfo entry after shifting.
+ */
 typedef struct {
+	/** Memory card slot holding the profile; -1 for a new profile not yet saved, 8 for one kept in memory only. */
 	int slot;
+	/** Id of the save file the profile belongs to, copied from the file header; 0 for a new profile. */
 	int fileid;
 } SignonInfo;
 

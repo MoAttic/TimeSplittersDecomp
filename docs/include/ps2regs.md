@@ -14,7 +14,13 @@ Source: `include/ps2regs.h`
 enum Ps2Address
 ```
 
-No docblock yet.
+Pointer hazard: Register accesses MUST be volatile and of the width the register expects. Scratchpad contents are shared by all users and do not survive another user's writes.
+
+Physical addresses of the Emotion Engine hardware registers and scratchpad that the code accesses directly.
+
+Behavior:
+
+- The constants are cast to volatile pointers at each use; the scratchpad is used as fast temporary memory by clipping and object drawing code. Nothing is allocated or owned.
 
 ## Functions
 
