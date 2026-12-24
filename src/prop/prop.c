@@ -1886,9 +1886,7 @@ void propSetRoom(Prop *p) {
         p->room = bestRoom;
     }
 }
-unsigned long long fptodp(float value);
-float dptofp(unsigned long long value);
-unsigned long long propSqrtDouble(unsigned long long value) __asm__("sqrt");
+double sqrt(double value);
 void statsAdd(int stat, int character, float value);
 
 /**
@@ -1896,18 +1894,12 @@ void statsAdd(int stat, int character, float value);
  *
  * @behavior Recomputes rooms when position or yaw changed or none are known, adds the distance a character moved to
  *     stat 46, then copies position, angles and flags to the previous fields.
- * @param p Prop.
- * @note Quirk: pins float registers and uses inline asm to match the original code.
+ * @param p Prop. Bit 0x40000000 of flags10 skips the room update but still records the pose.
  */
 void propUpdate(Prop *p) {
     float x = p->pos[0];
     float y;
-    register float z;
-    float pitch;
-    float yaw;
-    register float rollOffset;
-    unsigned int flags;
-    volatile Prop *cached = p;
+    float z;
 
     if (p->flags10 & 0x40000000) {
         goto readPosition;
@@ -1931,43 +1923,12 @@ readPosition:
 
     if (p->type == 8) {
         float delta[3];
-        float dx;
-        register float dy __asm__("$f1");
-        register float dz __asm__("$f2");
-        float xSquare;
-        register float ySquare __asm__("$f3");
-        register float zSquare;
-        float savedX, savedY, savedZ;
-        float previousX = p->previousPos[0];
-        float previousY = p->previousPos[1];
-        float previousZ = p->previousPos[2];
         float distance;
 
-        __asm__("" : "+f"(previousX), "+f"(previousY), "+f"(previousZ));
-        dx = x - previousX;
-        __asm__("" : "+f"(previousY) : "f"(dx));
-        dy = y - previousY;
-        __asm__("" : "+f"(dy), "+f"(previousZ));
-        dz = z - previousZ;
-        __asm__("" : "+f"(dx), "+f"(dy), "+f"(dz));
-        xSquare = dx * dx;
-        __asm__("" : "+f"(dx) : "f"(xSquare));
-        delta[0] = dx;
-        __asm__("" : "+f"(dy) : "m"(delta[0]));
-        ySquare = dy * dy;
-        __asm__("" : "+f"(dy) : "f"(ySquare));
-        delta[1] = dy;
-        __asm__("" : "+f"(dz) : "m"(delta[1]));
-        zSquare = dz * dz;
-        __asm__("" : "+f"(dz) : "f"(zSquare));
-        delta[2] = dz;
-        __asm__("" : "+f"(xSquare), "+f"(ySquare) : "m"(delta[2]));
-        xSquare += ySquare;
-        fptodp(xSquare + zSquare);
-        savedX = delta[0];
-        savedY = delta[1];
-        savedZ = delta[2];
-        distance = dptofp(propSqrtDouble(fptodp(savedX * savedX + savedY * savedY + savedZ * savedZ)));
+        delta[0] = x - p->previousPos[0];
+        delta[1] = y - p->previousPos[1];
+        delta[2] = z - p->previousPos[2];
+        distance = sqrt(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]);
         if (distance > 0.0f) {
             statsAdd(46, ((PropCharacter *)p->door)->number, distance);
         }
@@ -1975,18 +1936,13 @@ readPosition:
         y = p->pos[1];
         z = p->pos[2];
     }
-    pitch = p->pitch;
-    yaw = p->yaw;
-    rollOffset = p->rollOffset;
-    flags = p->flags10;
-    __asm__("" : "+f"(pitch), "+f"(yaw), "+f"(rollOffset), "+r"(flags));
-    cached->previousPos[0] = x;
-    cached->previousFlags = flags;
-    cached->previousPos[1] = y;
-    cached->previousPos[2] = z;
-    cached->previousPitch = pitch;
-    cached->previousYaw = yaw;
-    cached->previousRollOffset = rollOffset;
+    p->previousPos[0] = x;
+    p->previousPos[1] = y;
+    p->previousPos[2] = z;
+    p->previousPitch = p->pitch;
+    p->previousYaw = p->yaw;
+    p->previousRollOffset = p->rollOffset;
+    p->previousFlags = p->flags10;
 }
 /**
  * Chooses the main room of every live prop again.
