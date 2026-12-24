@@ -52,7 +52,7 @@ Strips a bullet slot of everything it owns and takes it out of its group list.
 
 Behavior:
 
-- Removes the slot from its owner's `attached` entries, deletes its three props, stops its trail and glow emitters, frees its smoke and spark particles and unlinks it, updating `bullethead` or `bullettail` when it was at an end.
+- Removes the slot from its owner's `mines` entries, deletes its three props, stops its trail and glow emitters, frees its trail particles and unlinks it, updating `bullethead` or `bullettail` when it was at an end.
 
 Parameters:
 
@@ -181,7 +181,7 @@ Behavior:
 
 Parameters:
 
-- `b`: proximity mine bullet (type 16). Its props `ob96`, `ob140` and `ob144` MUST exist.
+- `b`: proximity mine bullet (type 16). Its props `model`, `extra1` and `extra2` MUST exist.
 - `owner`: prop credited with the explosion. It MAY be null.
 
 Note: A thrown bomb that crosses glass reports it with `bgProcessGlasshits`.
@@ -198,7 +198,7 @@ Finds where a shot would strike the prop of its current room, ahead of tracing t
 
 Behavior:
 
-- Line tests the prop instance of `b->room`. On a hit it stores the prop, point, normal and hit instance on the bullet, confirms the hit and then restores the previous global last hit. On a miss it clears `hitprop`.
+- Line tests the prop instance of `b->room`. On a hit it stores the prop, point, normal and hit instance on the bullet, confirms the hit and then restores the previous global last hit. On a miss it clears `hitProp`.
 
 Parameters:
 
@@ -279,7 +279,7 @@ Reports how many mines of each kind are stuck to a prop.
 
 Behavior:
 
-- Scans mine slots 20 to 49 and counts the live ones whose `attachprop` is `prop`.
+- Scans mine slots 20 to 49 and counts the live ones whose `attachProp` is `prop`.
 
 Parameters:
 
@@ -397,11 +397,11 @@ Forwards a bullet's glass hit to the background and records the shooter's statis
 
 Behavior:
 
-- Calls `bgProcessGlasshits` with the bullet damage, raised to 1.0 for types 5 to 7 and 10 to 19. A player owner gains 1 on stat 32. When `glasshitreverse` is set, `b->glassHit` is cleared first.
+- Calls `bgProcessGlasshits` with the bullet damage, raised to 1.0 for types 5 to 7 and 10 to 19. A player owner gains 1 on stat 32. When `glasshitreverse` is set, `b->ricochetChance` is cleared first.
 
 Parameters:
 
-- `b`: bullet that hit the glass. Its type, damage and `v84` tint are forwarded.
+- `b`: bullet that hit the glass. Its type, damage and `tint` are forwarded.
 - `param1`: number of glass panes recorded by the line test, passed through as a pointer sized value.
 
 ### bulletMakeAttachedMinesInvisible

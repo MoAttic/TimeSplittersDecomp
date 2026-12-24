@@ -17,7 +17,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [bg_layout](include/bg_layout.md): 46 types, 0 functions
 - [blastring_layout](include/blastring_layout.md): 3 types, 0 functions
 - [boss_layout](include/boss_layout.md): 6 types, 0 functions
-- [bullet_layout](include/bullet_layout.md): 7 types, 0 functions
+- [bullet_layout](include/bullet_layout.md): 1 type, 0 functions
 - [cam_layout](include/cam_layout.md): 4 types, 0 functions
 - [car_layout](include/car_layout.md): 12 types, 0 functions
 - [cartridge_layout](include/cartridge_layout.md): 10 types, 0 functions
@@ -50,7 +50,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [glue_layout](include/glue_layout.md): 1 type, 0 functions
 - [graphdev](include/graphdev.md): 1 type, 0 functions
 - [gui_layout](include/gui_layout.md): 3 types, 0 functions
-- [gun_layout](include/gun_layout.md): 68 types, 0 functions
+- [gun_layout](include/gun_layout.md): 9 types, 0 functions
 - [hud](include/hud.md): 1 type, 0 functions
 - [hud_layout](include/hud_layout.md): 21 types, 0 functions
 - [image_layout](include/image_layout.md): 2 types, 0 functions

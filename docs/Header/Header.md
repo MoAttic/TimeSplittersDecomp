@@ -118,13 +118,7 @@ Page: [boss_layout](../include/boss_layout.md)
 
 Page: [bullet_layout](../include/bullet_layout.md)
 
-- [bullet_layout struct BulletOb](../include/bullet_layout.md#struct-bulletob): View of a prop owned by a bullet, with the motion fields the mine code drives.
-- [bullet_layout struct BulletPart](../include/bullet_layout.md#struct-bulletpart): View of one 80-byte model part record that exposes its point list.
-- [bullet_layout struct BulletRoomProp](../include/bullet_layout.md#struct-bulletroomprop): View of a room prop with its object instance, for testing shots against room geometry.
-- [bullet_layout struct BulletOwnerProp](../include/bullet_layout.md#struct-bulletownerprop): View of the prop that fired a bullet, with what the first trace needs to find the muzzle side.
 - [bullet_layout struct Bullet](../include/bullet_layout.md#struct-bullet): One slot of the fixed pool of shots, grenades, rockets and mines.
-- [bullet_layout struct BulletPlayer](../include/bullet_layout.md#struct-bulletplayer): View of an 1820-byte player record that exposes the player's prop for blame.
-- [bullet_layout struct BulletChr](../include/bullet_layout.md#struct-bulletchr): View of a 4624-byte character record with its prop and the bullets attached to it.
 
 ## include/cam_layout.h
 
@@ -533,74 +527,15 @@ Page: [gui_layout](../include/gui_layout.md)
 
 Page: [gun_layout](../include/gun_layout.md)
 
-- [gun_layout struct GunFlashOb](../include/gun_layout.md#struct-gunflashob): The draw flags of an object instance, used by the gun code to show and hide muzzle flashes and other parts.
-- [gun_layout struct GunFlashInfo](../include/gun_layout.md#struct-gunflashinfo): The gun model prop of a hand, reduced to its object instance pointer.
-- [gun_layout struct GunFlashChr](../include/gun_layout.md#struct-gunflashchr): One hand of an armed character: the gun it holds, its loaded rounds, its model prop, the shot timer and the muzzle position. Hazard: info is null or stale when the hand holds no model, so it MUST be checked or known valid before the muzzle flash is touched.
-- [gun_layout struct GunSwitchPlayer](../include/gun_layout.md#struct-gunswitchplayer): View of a player record that exposes the preference block used for automatic weapon switching.
-- [gun_layout struct GunSwitchProp](../include/gun_layout.md#struct-gunswitchprop): View of a character prop that leads to its player record.
-- [gun_layout struct GunChr](../include/gun_layout.md#struct-gunchr): Weapon state of a character: selected combo, both hands, owned combos, reserve ammo and placed remote mines.
-- [gun_layout struct GunZoomPlayer](../include/gun_layout.md#struct-gunzoomplayer): View of a player record that receives the two field of view values of a gun.
-- [gun_layout struct GunProp](../include/gun_layout.md#struct-gunprop): View of a character prop as the gun code needs it: its object instance and its character record.
-- [gun_layout struct GunHand](../include/gun_layout.md#struct-gunhand): A mixed view used by the hand and combo queries: the owner index, selected combo and hand lock of a character, or the hand pointer of a view record. Hazard: gunIds is meaningful only when the pointer is a view record; type and x484 only when it is a character record.
-- [gun_layout struct GunPlayer](../include/gun_layout.md#struct-gunplayer): View of one 1820 byte player record used to detect a punch in progress.
-- [gun_layout struct GunCurrentPlayer](../include/gun_layout.md#struct-guncurrentplayer): The gun code's view of the current player: index, aim state, field of view, prop and the two first person view records.
-- [gun_layout struct GunChrEntry](../include/gun_layout.md#struct-gunchrentry): Entry of the chrinfo array seen only for the character's prop pointer.
-- [gun_layout struct GunHandInfo](../include/gun_layout.md#struct-gunhandinfo): The shot sounds of one fire mode inside a gun table entry.
-- [gun_layout struct GunSoundInfo](../include/gun_layout.md#struct-gunsoundinfo): View of a gun table entry giving the models to preload and the sounds of both fire modes.
-- [gun_layout struct ShotMode](../include/gun_layout.md#struct-shotmode): Parameters of one fire mode as used when a shot is made: bullet type, speed, spread, view kick, shake and rumble.
-- [gun_layout struct RemoteMode](../include/gun_layout.md#struct-remotemode): Fire mode parameters read for shots by characters shown from another viewpoint: firing intervals, bullet speed and spread.
-- [gun_layout struct EffectMode](../include/gun_layout.md#struct-effectmode): Fire mode parameters copied into each new bullet: its type and damage figures.
-- [gun_layout struct GunMode](../include/gun_layout.md#struct-gunmode): The 136 byte record of one fire mode, readable through the shot, remote or effect parameter views.
-- [gun_layout struct GunInfo](../include/gun_layout.md#struct-guninfo): One 400 byte entry of the gun table: ammo type, clip size, zoom values, two fire modes and shot timing.
+- [gun_layout struct GunMode](../include/gun_layout.md#struct-gunmode): The parameters of one of a gun's two fire modes, 136 bytes.
+- [gun_layout struct GunInfo](../include/gun_layout.md#struct-guninfo): One 400 byte entry of the gun table: models, ammo, zoom values, two fire modes, model indices and shot timing.
+- [gun_layout struct GunHandState](../include/gun_layout.md#struct-gunhandstate): One hand of an armed character: gun, loaded rounds, model prop, shot timer, muzzle and casing points. Hazard: prop is null or stale when the hand holds no model, so it MUST be checked or known valid before the muzzle flash is touched.
+- [gun_layout struct GunViewState](../include/gun_layout.md#struct-gunviewstate): First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
+- [gun_layout struct GunPlayer](../include/gun_layout.md#struct-gunplayer): One 1820 byte player record as the gun, casing, bullet and turret code use it.
+- [gun_layout struct GunChr](../include/gun_layout.md#struct-gunchr): One 4624 byte character record, player or computer, as the gun code and bullet code use it.
 - [gun_layout struct ComboPair](../include/gun_layout.md#struct-combopair): One selectable weapon setup: its strength rank and the guns held in each hand.
 - [gun_layout struct AmmoInfo](../include/gun_layout.md#struct-ammoinfo): Per ammo type limit on carried rounds.
-- [gun_layout struct GcuProp](../include/gun_layout.md#struct-gcuprop): View of a small prop the gun code creates and moves: hand held guns, ejected shells and bullet models.
-- [gun_layout struct FuseSeg](../include/gun_layout.md#struct-fuseseg): The 80 byte vertex record that precedes a model's segment list: a vertex count and the vertex array. Hazard: Vertex indices from the gun table are not range checked against count.
-- [gun_layout struct FuseOb](../include/gun_layout.md#struct-fuseob): View of a gun model prop as the animation code needs it: instance data, position and rotation.
-- [gun_layout struct ReloadState](../include/gun_layout.md#struct-reloadstate): First person view record of one hand, seen by the fire and reload code. Hazard: playerFireShots and gunUpdateParts read the same memory through other types, so offsets MUST stay aligned across these views.
-- [gun_layout struct HandCaseRec](../include/gun_layout.md#struct-handcaserec): View of a hand record giving its gun prop and the two barrel points of casing ejection.
-- [gun_layout struct CaseFireState](../include/gun_layout.md#struct-casefirestate): First person view record as casing ejection uses it: the gun prop, barrel points, kick offset and owner.
-- [gun_layout struct GunCaseRec](../include/gun_layout.md#struct-guncaserec): View of a gun table entry giving the model vertices that mark the ejection port and direction.
-- [gun_layout struct ShotGun](../include/gun_layout.md#struct-shotgun): View of a gun table entry giving the model indices used for muzzle effects.
-- [gun_layout struct ShotState](../include/gun_layout.md#struct-shotstate): First person view record as a shot updates it: model offsets, recoil, shake, muzzle flash and shot count.
 - [gun_layout struct ShotVector](../include/gun_layout.md#struct-shotvector): A three float vector wrapped in a struct so it can be initialised and copied as one value.
-- [gun_layout struct FireMode](../include/gun_layout.md#struct-firemode): Ammo cost and view reaction of a fire mode as read when the trigger is pulled.
-- [gun_layout struct ChrShooter](../include/gun_layout.md#struct-chrshooter): Character record of a computer controlled shooter: its index, kind, target and aiming data.
-- [gun_layout struct ChrShotModel](../include/gun_layout.md#struct-chrshotmodel): Object instance of a character prop as aiming uses it: model data, part matrices and the bone index table.
-- [gun_layout struct ChrShotProp](../include/gun_layout.md#struct-chrshotprop): World prop as computer controlled firing sees it, either the shooter or its target. Bug: When deciding whether the shooter is within 2.5 units of the target, gunChrFire uses the X difference for all three axes, so Y and Z separation are ignored.
-- [gun_layout struct RemoteSegment](../include/gun_layout.md#struct-remotesegment): Vertex record of a model used for remote shots, holding muzzle points.
-- [gun_layout struct RemoteModel](../include/gun_layout.md#struct-remotemodel): Object instance of a prop that fires a remote shot: segment data, part matrices and muzzle flash flags.
-- [gun_layout struct RemotePlayer](../include/gun_layout.md#struct-remoteplayer): View of a player controlling a turret, giving the aim basis and locked target.
-- [gun_layout struct RemoteOwner](../include/gun_layout.md#struct-remoteowner): Prop that controls a turret, reduced to its player pointer.
-- [gun_layout struct RemoteState](../include/gun_layout.md#struct-remotestate): Per turret firing state: owner, next barrel and flash pulses.
-- [gun_layout struct RemoteProp](../include/gun_layout.md#struct-remoteprop): World prop firing a shot that is simulated for other viewpoints.
-- [gun_layout struct NtgShot](../include/gun_layout.md#struct-ntgshot): The part of a hand record that bullet creation reads: gun index and launch position.
-- [gun_layout struct NtgModel](../include/gun_layout.md#struct-ntgmodel): Bone index table of a thrower's model, reduced to the hand part.
-- [gun_layout struct NtgOb](../include/gun_layout.md#struct-ntgob): Object instance of a grenade thrower: its part matrices and bone table.
-- [gun_layout struct NtgChr](../include/gun_layout.md#struct-ntgchr): First word of a thrower's character record, its character index.
-- [gun_layout struct NtgProp](../include/gun_layout.md#struct-ntgprop): Shooter or thrower prop as bullet creation reads it.
-- [gun_layout struct FireEffect](../include/gun_layout.md#struct-fireeffect): Bullet record as gunFire initialises it: visuals, motion, damage figures, model props, particles and ownership.
-- [gun_layout struct FireActor](../include/gun_layout.md#struct-fireactor): Character record of a shooter as bullet creation updates it: last shot data and placed mines.
-- [gun_layout struct FireState](../include/gun_layout.md#struct-firestate): View record of a local shot as bullet creation reads it: launch position and hold time.
-- [gun_layout struct ResetGunSub](../include/gun_layout.md#struct-resetgunsub): First person gun prop as the view reset touches it: its instance and rotation.
-- [gun_layout struct ResetGun](../include/gun_layout.md#struct-resetgun): First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
-- [gun_layout struct ResetGunOwner](../include/gun_layout.md#struct-resetgunowner): Hand record seen only for its shot timer during a view reset.
-- [gun_layout struct PartsState](../include/gun_layout.md#struct-partsstate): First person view record as the part animation integrates it: offsets, recoil, spin, shake, kick angles and rumble.
-- [gun_layout struct PartsMode](../include/gun_layout.md#struct-partsmode): Damping and kick animation constants of one fire mode.
-- [gun_layout struct PartsInfo](../include/gun_layout.md#struct-partsinfo): View of a gun table entry giving the animation constants, the animated parts and the shot timing.
-- [gun_layout struct FuseGun](../include/gun_layout.md#struct-fusegun): View record reduced to the first person gun prop, for placing fuse sparks.
-- [gun_layout struct FusePlayer](../include/gun_layout.md#struct-fuseplayer): View of the current player giving its index and view matrix.
-- [gun_layout struct GcuHand](../include/gun_layout.md#struct-gcuhand): Hand record as model setup uses it: gun index, clips and hand held prop.
-- [gun_layout struct GcuSub](../include/gun_layout.md#struct-gcusub): Attachment points of a character model for the two hands.
-- [gun_layout struct GcuObj](../include/gun_layout.md#struct-gcuobj): Object instance of a character, reduced to its attachment table.
-- [gun_layout struct GcuPos](../include/gun_layout.md#struct-gcupos): Character prop reduced to its position.
-- [gun_layout struct GcuChr](../include/gun_layout.md#struct-gcuchr): Character record as model setup uses it: selected combo, both hands and the world prop.
-- [gun_layout struct GcuOwner](../include/gun_layout.md#struct-gcuowner): Character prop that carries gun models.
-- [gun_layout struct GcuGun](../include/gun_layout.md#struct-gcugun): Gun table entry reduced to its model numbers, with the 400 byte stride.
-- [gun_layout struct CpgOb](../include/gun_layout.md#struct-cpgob): First person gun prop as it is set up after creation.
-- [gun_layout struct CpgPlayer](../include/gun_layout.md#struct-cpgplayer): Current player view used to create a first person gun and set the field of view.
-- [gun_layout struct CpgInfo](../include/gun_layout.md#struct-cpginfo): Gun table entry as gun creation reads it: both model numbers and the zoom values.
-- [gun_layout struct TickPlayer](../include/gun_layout.md#struct-tickplayer): Current player view used by gunTick for weapon switching, walk bob and the two view records.
 
 ## include/hud.h
 

@@ -1085,5 +1085,5 @@ None.
 ## Related
 
 - Uses: [dmatag](dmatag.md), [texbuf](texbuf.md)
-- Used By: [prop](../src/prop/prop.md)
+- Used By: [gun_layout](gun_layout.md), [prop](../src/prop/prop.md)
 - Related Blobs: none

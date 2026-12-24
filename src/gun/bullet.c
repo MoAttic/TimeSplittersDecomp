@@ -42,16 +42,16 @@ void bulletRestart(void) {
     int i;
     for (i = 0; i < 50; i++) {
         bullets[i].type = 0;
-        bullets[i].ob96 = 0;
-        bullets[i].ob144 = 0;
-        bullets[i].ob140 = 0;
-        bullets[i].smokeId = 0;
-        bullets[i].sparkId = 0;
+        bullets[i].model = 0;
+        bullets[i].extra2 = 0;
+        bullets[i].extra1 = 0;
+        bullets[i].trail[0] = 0;
+        bullets[i].trail[1] = 0;
         bullets[i].trailEmitter = 0;
         bullets[i].glowEmitter = 0;
         bullets[i].next = i + 1;
         bullets[i].prev = i - 1;
-        bullets[i].ownerIndex = -1;
+        bullets[i].player = -1;
     }
     bullethead[0] = 0;
     bullettail[0] = 19;
@@ -74,15 +74,15 @@ void bulletReset(void) {
     bulletRestart();
 }
 
-void propDelete(BulletOb *);
+void propDelete(Prop *);
 void particleUpdateRate(int *, float);
 void particleFree(int);
 
 /**
  * Strips a bullet slot of everything it owns and takes it out of its group list.
  *
- * @behavior Removes the slot from its owner's `attached` entries, deletes its three props, stops
- *     its trail and glow emitters, frees its smoke and spark particles and unlinks it, updating
+ * @behavior Removes the slot from its owner's `mines` entries, deletes its three props, stops
+ *     its trail and glow emitters, frees its trail particles and unlinks it, updating
  *     `bullethead` or `bullettail` when it was at an end.
  * @param idx bullet slot index, 0 to 49.
  * @param group list that holds the slot, 0 for shots or 1 for mines.
@@ -95,24 +95,24 @@ void disconnect(int idx, int group) {
     int prev = b->prev;
     int next = b->next;
     int i;
-    if (b->ownerIndex >= 0) {
-        BulletChr *chr = &chrinfo[b->ownerIndex];
+    if (b->player >= 0) {
+        BulletChr *chr = &chrinfo[b->player];
         for (i = 0; i < 20; i++) {
-            if (chr->attached[i] == b)
-                chr->attached[i] = 0;
+            if (chr->mines[i] == b)
+                chr->mines[i] = 0;
         }
     }
-    if (b->ob96) {
-        propDelete(b->ob96);
-        b->ob96 = 0;
+    if (b->model) {
+        propDelete(b->model);
+        b->model = 0;
     }
-    if (b->ob144) {
-        propDelete(b->ob144);
-        b->ob144 = 0;
+    if (b->extra2) {
+        propDelete(b->extra2);
+        b->extra2 = 0;
     }
-    if (b->ob140) {
-        propDelete(b->ob140);
-        b->ob140 = 0;
+    if (b->extra1) {
+        propDelete(b->extra1);
+        b->extra1 = 0;
     }
     if (b->trailEmitter) {
         particleUpdateRate(b->trailEmitter, 0.0f);
@@ -124,13 +124,13 @@ void disconnect(int idx, int group) {
         b->glowEmitter[5] = 0;
         b->glowEmitter = 0;
     }
-    if (b->smokeId) {
-        particleFree(b->smokeId);
-        b->smokeId = 0;
+    if (b->trail[0]) {
+        particleFree(b->trail[0]);
+        b->trail[0] = 0;
     }
-    if (b->sparkId) {
-        particleFree(b->sparkId);
-        b->sparkId = 0;
+    if (b->trail[1]) {
+        particleFree(b->trail[1]);
+        b->trail[1] = 0;
     }
     if (next >= 0) {
         bullets[next].prev = prev;
@@ -257,7 +257,7 @@ int propMovingPropInRange(float *pos, int room, float range);
  *     hitting the world or after 0.65 s, plays a blast sound, spawns explosion, smoke and decal and
  *     frees the bullet. `state` steps from 0 (arm after 3 s) through 1 (wait for a moving prop
  *     within 5.0), 2 (pop the light), 3 (launch the bomb once `age` passes 0.75) and 4.
- * @param b proximity mine bullet (type 16). Its props `ob96`, `ob140` and `ob144` MUST exist.
+ * @param b proximity mine bullet (type 16). Its props `model`, `extra1` and `extra2` MUST exist.
  * @param owner prop credited with the explosion. It MAY be null.
  * @note A thrown bomb that crosses glass reports it with `bgProcessGlasshits`.
  * @hazard `b` is freed when the bomb explodes.
@@ -267,72 +267,72 @@ void updateProximityProps(Bullet *b, void *owner)
     float matrix[16] __attribute__((aligned(16)));
     float point[4], normal[4], delta[4];
     float *p;
-    BulletOb *base = b->ob96;
-    int *model = *base->instance;
-    BulletPart *part = (BulletPart *)model - model[0];
+    Prop *base = b->model;
+    int *model = (int *)base->ob->model;
+    PropPart *part = (PropPart *)model - model[0];
     matrixTransRotZXY(matrix, base->pos[0], base->pos[1], base->pos[2],
-                      base->rx * 3.1415927f / 180.0f, base->ry * 3.1415927f / 180.0f,
-                      base->rz * 3.1415927f / 180.0f);
+                      base->pitch * 3.1415927f / 180.0f, base->yaw * 3.1415927f / 180.0f,
+                      base->rollOffset * 3.1415927f / 180.0f);
     if (b->state < 2) {
-        p = part->points;
-        b->ob140->pos[0] = p[0];
-        b->ob140->pos[1] = p[1];
-        b->ob140->pos[2] = p[2];
-        matrixVecMul(matrix, b->ob140->pos);
-        b->ob140->room = b->ob96->room;
-        b->ob140->rx = b->ob96->rx;
-        b->ob140->ry = b->ob96->ry;
-        b->ob140->rz = b->ob96->rz;
+        p = (float *)part->offset;
+        b->extra1->pos[0] = p[0];
+        b->extra1->pos[1] = p[1];
+        b->extra1->pos[2] = p[2];
+        matrixVecMul(matrix, b->extra1->pos);
+        b->extra1->room = b->model->room;
+        b->extra1->pitch = b->model->pitch;
+        b->extra1->yaw = b->model->yaw;
+        b->extra1->rollOffset = b->model->rollOffset;
     } else {
-        b->ob140->rx += updateframesf * 16.0f;
-        b->ob140->rz -= updateframesf * 12.0f;
-        b->ob140->pos[0] += b->ob140->vel[0] * updateframesf;
-        b->ob140->pos[1] += b->ob140->vel[1] * updateframesf;
-        b->ob140->pos[2] += b->ob140->vel[2] * updateframesf;
-        b->ob140->vel[1] -= updateframesf * 0.006f;
-        if (b->axis[1] > 0.95f && b->ob140->pos[1] < b->floorY) {
-            b->ob140->pos[1] = b->floorY;
-            b->ob140->vel[0] *= 0.5f;
-            b->ob140->vel[1] *= -0.5f;
-            b->ob140->vel[2] *= 0.5f;
+        b->extra1->pitch += updateframesf * 16.0f;
+        b->extra1->rollOffset -= updateframesf * 12.0f;
+        b->extra1->pos[0] += b->extra1->fpos[0] * updateframesf;
+        b->extra1->pos[1] += b->extra1->fpos[1] * updateframesf;
+        b->extra1->pos[2] += b->extra1->fpos[2] * updateframesf;
+        b->extra1->fpos[1] -= updateframesf * 0.006f;
+        if (b->axis[1] > 0.95f && b->extra1->pos[1] < b->floorY) {
+            b->extra1->pos[1] = b->floorY;
+            b->extra1->fpos[0] *= 0.5f;
+            b->extra1->fpos[1] *= -0.5f;
+            b->extra1->fpos[2] *= 0.5f;
         }
-        b->ob140->flags &= ~0x40000000;
+        b->extra1->flags10 &= ~0x40000000;
     }
     if (b->state < 4) {
-        p = part->points + 3;
-        b->ob144->pos[0] = p[0];
-        b->ob144->pos[1] = p[1];
-        b->ob144->pos[2] = p[2];
-        matrixVecMul(matrix, b->ob144->pos);
-        b->ob144->room = b->ob96->room;
-        b->ob144->rx = b->ob96->rx;
-        b->ob144->ry = b->ob96->ry;
-        b->ob144->rz = b->ob96->rz;
+        p = (float *)part->offset + 3;
+        b->extra2->pos[0] = p[0];
+        b->extra2->pos[1] = p[1];
+        b->extra2->pos[2] = p[2];
+        matrixVecMul(matrix, b->extra2->pos);
+        b->extra2->room = b->model->room;
+        b->extra2->pitch = b->model->pitch;
+        b->extra2->yaw = b->model->yaw;
+        b->extra2->rollOffset = b->model->rollOffset;
     } else {
         void *glass;
         int hit;
-        delta[0] = b->ob144->vel[0] * updateframesf;
-        delta[1] = b->ob144->vel[1] * updateframesf;
-        delta[2] = b->ob144->vel[2] * updateframesf;
-        hit = bgLineTest(b->ob144->room, b->ob144->pos, delta, 0, point, normal, &b->ob144->room, 48, 0, &glass);
+        delta[0] = b->extra2->fpos[0] * updateframesf;
+        delta[1] = b->extra2->fpos[1] * updateframesf;
+        delta[2] = b->extra2->fpos[2] * updateframesf;
+        hit = bgLineTest(b->extra2->room, b->extra2->pos, delta, 0, point, normal, &b->extra2->room, 48, 0, &glass);
         if (glass) {
             float white[3] = {1.0f, 1.0f, 1.0f};
-            bgProcessGlasshits(b->type, glass, b->f80, white);
+            bgProcessGlasshits(b->type, glass, b->glassDamage, white);
         }
         if (b->age > 0.65f || hit) {
             if (b->sound >= 0)
                 soundStop(b->sound);
-            soundStart(98 + newrnd() % 6, b->ob144->pos);
-            particleNewExplosion(0, 0, b->ob144->pos, b->type, b->pos, b->dir, owner, 0);
-            particleNewSmoke(0, b->ob144->pos);
-            decalNewDecal(b->type, b->room, hit, hit ? point : b->ob144->pos, normal);
+            soundStart(98 + newrnd() % 6, b->extra2->pos);
+            particleNewExplosion(0, 0, b->extra2->pos, b->type, b->pos, b->velocity, owner, 0);
+            particleNewSmoke(0, b->extra2->pos);
+            decalNewDecal(b->type, b->room, hit, hit ? point : b->extra2->pos, normal);
             bulletFree(b);
             return;
         }
-        b->ob144->pos[0] += delta[0];
-        b->ob144->pos[1] += delta[1];
-        b->ob144->pos[2] += delta[2];
-        b->ob144->vel[1] -= updateframesf * 0.006f;
+        b->extra2->pos[0] += delta[0];
+        b->extra2->pos[1] += delta[1];
+        b->extra2->pos[2] += delta[2];
+        b->extra2->fpos[1] -= updateframesf * 0.006f;
     }
     switch (b->state) {
     case 0:
@@ -346,17 +346,17 @@ void updateProximityProps(Bullet *b, void *owner)
             b->state++;
         break;
     case 2:
-        b->floorY = b->ob96->pos[1];
-        b->ob140->vel[0] = b->axis[0] * 0.1f + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 0.1f;
-        b->ob140->vel[1] = newrnd() * (1.0f / 4294967296.0f) * 0.1f + 0.1f;
-        b->ob140->vel[2] = b->axis[2] * 0.1f + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 0.1f;
+        b->floorY = b->model->pos[1];
+        b->extra1->fpos[0] = b->axis[0] * 0.1f + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 0.1f;
+        b->extra1->fpos[1] = newrnd() * (1.0f / 4294967296.0f) * 0.1f + 0.1f;
+        b->extra1->fpos[2] = b->axis[2] * 0.1f + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 0.1f;
         b->state++;
         break;
     case 3:
         if (b->age > 0.75f) {
-            b->ob144->vel[0] = b->axis[0] * 0.08f;
-            b->ob144->vel[1] = b->axis[1] * 0.15f;
-            b->ob144->vel[2] = b->axis[2] * 0.08f;
+            b->extra2->fpos[0] = b->axis[0] * 0.08f;
+            b->extra2->fpos[1] = b->axis[1] * 0.15f;
+            b->extra2->fpos[2] = b->axis[2] * 0.08f;
             b->state++;
             b->age = 0.0f;
         }
@@ -373,23 +373,23 @@ __asm__(".include \"asm/data/gun/bullet.c.0/rodata.0024_00b0.s\"");
  *
  * @behavior Line tests the prop instance of `b->room`. On a hit it stores the prop, point, normal
  *     and hit instance on the bullet, confirms the hit and then restores the previous global last
- *     hit. On a miss it clears `hitprop`.
+ *     hit. On a miss it clears `hitProp`.
  * @param b bullet whose position, direction and room drive the test.
  * @hazard `roomprops[b->room]` is dereferenced without a null check.
  */
 void bulletInitialiseStraightLineTest(Bullet *b) {
     int part, chunk, poly;
     void *lastinst = obGetLastHitInst(&part, &chunk, &poly);
-    if (obInstLineTest(roomprops[b->room]->ob, b->pos, b->dir, 1, b->v160, b->v172)) {
-        b->hitprop = roomprops[b->room];
+    if (obInstLineTest(roomprops[b->room]->ob, b->pos, b->velocity, 1, b->hitPoint, b->hitNormal)) {
+        b->hitProp = roomprops[b->room];
         obConfirmLastHitInst();
-        b->hitres = (int)obGetLastHitInst(&b->hitInstA, &b->hitInstB, &b->hitInstC);
+        b->hitInst = (int)obGetLastHitInst(&b->hitPart, &b->hitChunk, &b->hitPoly);
         obSetLastHitInst(lastinst, part, chunk, poly);
     } else {
-        b->hitprop = 0;
+        b->hitProp = 0;
     }
 }
-void remoteGetPivotePos(BulletOwnerProp *, float *);
+void remoteGetPivotePos(Prop *, float *);
 void bulletProcessGlasshits(Bullet *, void *);
 
 /**
@@ -412,37 +412,37 @@ void bulletProcessGlasshits(Bullet *, void *);
  */
 void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal, void **glass) {
     float origin[3], delta[3], d[3];
-    int flags = b->owner->flags;
+    int flags = b->owner->flags10;
     int oldroom;
     void *hit, *inst;
     register void *result asm("$2");
     if (b->first) {
-        BulletOb *remote = 0;
+        Prop *remote = 0;
         int saved = 0;
         int room;
         register unsigned mask;
         b->first = 0;
-        if (b->ownerKind == 1) {
-            origin[0] = ((float *)b->owner->player)[38];
-            origin[1] = ((float *)b->owner->player)[39];
-            origin[2] = ((float *)b->owner->player)[40];
-            room = b->owner->player[199];
-        } else if (b->ownerKind == 2) {
-            origin[0] = ((float *)b->owner->chr)[702];
-            origin[1] = ((float *)b->owner->chr)[703];
-            origin[2] = ((float *)b->owner->chr)[704];
+        if (b->source == 1) {
+            origin[0] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[0];
+            origin[1] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[1];
+            origin[2] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[2];
+            room = ((GunPlayer *)b->owner->handlerFlags)->room;
+        } else if (b->source == 2) {
+            origin[0] = ((GunChr *)b->owner->door)->origin[0];
+            origin[1] = ((GunChr *)b->owner->door)->origin[1];
+            origin[2] = ((GunChr *)b->owner->door)->origin[2];
             room = b->owner->room;
-        } else if (b->ownerKind == 3) {
-            register int *chr asm("$3");
+        } else if (b->source == 3) {
+            register RTRemote *turret asm("$3");
             remoteGetPivotePos(b->owner, origin);
             mask = ~32U;
-            chr = b->owner->chr;
-            remote = (BulletOb *)chr[24];
-            room = chr[30];
-            saved = remote->flags;
+            turret = (RTRemote *)b->owner->door;
+            remote = turret->target;
+            room = turret->room;
+            saved = remote->flags10;
             __asm__("" : : "m"(saved), "r"(mask));
-            mask = remote->flags & mask;
-            remote->flags = mask;
+            mask = remote->flags10 & mask;
+            remote->flags10 = mask;
         } else {
             origin[0] = b->owner->pos[0];
             origin[1] = b->owner->pos[1];
@@ -452,70 +452,70 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
         delta[0] = b->pos[0] - origin[0];
         delta[1] = b->pos[1] - origin[1];
         delta[2] = b->pos[2] - origin[2];
-        b->owner->flags &= ~32;
+        b->owner->flags10 &= ~32;
         hit = (void *)bgLineTest(room, origin, delta, 0, point, normal, &b->room, 48, 0, glass);
         bulletInitialiseStraightLineTest(b);
-        if (remote) remote->flags = saved;
+        if (remote) remote->flags10 = saved;
         if (hit) goto done;
         if (glass && *glass) bulletProcessGlasshits(b, *glass);
     }
     oldroom = b->room;
     hit = (void *)bgLineTest(oldroom, b->pos, dir, 0, point, normal, &b->room, 114, 0, glass);
-    inst = b->hitprop;
+    inst = b->hitProp;
     result = inst;
     if (inst) {
-        d[0] = b->v160[0] - (b->pos[0] + dir[0]);
-        d[1] = b->v160[1] - (b->pos[1] + dir[1]);
-        d[2] = b->v160[2] - (b->pos[2] + dir[2]);
+        d[0] = b->hitPoint[0] - (b->pos[0] + dir[0]);
+        d[1] = b->hitPoint[1] - (b->pos[1] + dir[1]);
+        d[2] = b->hitPoint[2] - (b->pos[2] + dir[2]);
         if (dir[0]*d[0] + dir[1]*d[1] + dir[2]*d[2] <= 0.0f) {
             if (hit) {
-                d[0] = point[0] - b->v160[0];
-                d[1] = point[1] - b->v160[1];
-                d[2] = point[2] - b->v160[2];
+                d[0] = point[0] - b->hitPoint[0];
+                d[1] = point[1] - b->hitPoint[1];
+                d[2] = point[2] - b->hitPoint[2];
                 if (dir[0]*d[0] + dir[1]*d[1] + dir[2]*d[2] <= 0.0f) goto done;
             }
             hit = result;
-            obSetLastHitInst((void *)b->hitres, b->hitInstA, b->hitInstB, b->hitInstC);
-            b->owner->flags = flags;
-            point[0] = b->v160[0];
-            point[1] = b->v160[1];
-            point[2] = b->v160[2];
-            normal[0] = b->v172[0];
-            normal[1] = b->v172[1];
-            normal[2] = b->v172[2];
+            obSetLastHitInst((void *)b->hitInst, b->hitPart, b->hitChunk, b->hitPoly);
+            b->owner->flags10 = flags;
+            point[0] = b->hitPoint[0];
+            point[1] = b->hitPoint[1];
+            point[2] = b->hitPoint[2];
+            normal[0] = b->hitNormal[0];
+            normal[1] = b->hitNormal[1];
+            normal[2] = b->hitNormal[2];
             return hit;
         }
     }
     if (oldroom != b->room) {
         bulletInitialiseStraightLineTest(b);
-        inst = b->hitprop;
+        inst = b->hitProp;
         if (inst) {
-            d[0] = b->v160[0] - (b->pos[0] + dir[0]);
-            d[1] = b->v160[1] - (b->pos[1] + dir[1]);
-            d[2] = b->v160[2] - (b->pos[2] + dir[2]);
+            d[0] = b->hitPoint[0] - (b->pos[0] + dir[0]);
+            d[1] = b->hitPoint[1] - (b->pos[1] + dir[1]);
+            d[2] = b->hitPoint[2] - (b->pos[2] + dir[2]);
             if (dir[0]*d[0] + dir[1]*d[1] + dir[2]*d[2] <= 0.0f) {
                 if (hit) {
-                    d[0] = point[0] - b->v160[0];
-                    d[1] = point[1] - b->v160[1];
-                    d[2] = point[2] - b->v160[2];
+                    d[0] = point[0] - b->hitPoint[0];
+                    d[1] = point[1] - b->hitPoint[1];
+                    d[2] = point[2] - b->hitPoint[2];
                     if (dir[0]*d[0] + dir[1]*d[1] + dir[2]*d[2] <= 0.0f) goto done;
                 }
-                obSetLastHitInst((void *)b->hitres, b->hitInstA, b->hitInstB, b->hitInstC);
-                b->owner->flags = flags;
-                point[0] = b->v160[0];
-                point[1] = b->v160[1];
-                point[2] = b->v160[2];
-                normal[0] = b->v172[0];
-                normal[1] = b->v172[1];
-                normal[2] = b->v172[2];
-                if (b->ob96) b->ob96->room = b->room;
+                obSetLastHitInst((void *)b->hitInst, b->hitPart, b->hitChunk, b->hitPoly);
+                b->owner->flags10 = flags;
+                point[0] = b->hitPoint[0];
+                point[1] = b->hitPoint[1];
+                point[2] = b->hitPoint[2];
+                normal[0] = b->hitNormal[0];
+                normal[1] = b->hitNormal[1];
+                normal[2] = b->hitNormal[2];
+                if (b->model) b->model->room = b->room;
                 return inst;
             }
         }
     }
 done:
-    b->owner->flags = flags;
-    if (b->ob96) b->ob96->room = b->room;
+    b->owner->flags10 = flags;
+    if (b->model) b->model->room = b->room;
     return hit;
 }
 
@@ -537,7 +537,7 @@ done:
  */
 int bulletNonStraightLineTest(Bullet *b, float *dir, float *point, float *normal, void **glass) {
     float pos[3], origin[3], delta[3];
-    int flags = b->owner->flags;
+    int flags = b->owner->flags10;
     int mask, hit;
     pos[0] = b->pos[0];
     pos[1] = b->pos[1];
@@ -545,26 +545,26 @@ int bulletNonStraightLineTest(Bullet *b, float *dir, float *point, float *normal
     if (b->type == 19) pos[1] -= 0.07f;
     mask = b->type >= 14 && b->type <= 16 ? 4 : 0;
     if (b->first) {
-        BulletOb *remote = 0;
+        Prop *remote = 0;
         int saved = 0;
         int room;
         b->first = 0;
-        if (b->ownerKind == 1) {
-            origin[0] = ((float *)b->owner->player)[38];
-            origin[1] = ((float *)b->owner->player)[39];
-            origin[2] = ((float *)b->owner->player)[40];
-            room = b->owner->player[199];
-        } else if (b->ownerKind == 2) {
-            origin[0] = ((float *)b->owner->chr)[702];
-            origin[1] = ((float *)b->owner->chr)[703];
-            origin[2] = ((float *)b->owner->chr)[704];
+        if (b->source == 1) {
+            origin[0] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[0];
+            origin[1] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[1];
+            origin[2] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[2];
+            room = ((GunPlayer *)b->owner->handlerFlags)->room;
+        } else if (b->source == 2) {
+            origin[0] = ((GunChr *)b->owner->door)->origin[0];
+            origin[1] = ((GunChr *)b->owner->door)->origin[1];
+            origin[2] = ((GunChr *)b->owner->door)->origin[2];
             room = b->owner->room;
-        } else if (b->ownerKind == 3) {
+        } else if (b->source == 3) {
             remoteGetPivotePos(b->owner, origin);
-            remote = (BulletOb *)b->owner->chr[24];
-            room = b->owner->chr[30];
-            saved = remote->flags;
-            remote->flags &= ~32;
+            remote = ((RTRemote *)b->owner->door)->target;
+            room = ((RTRemote *)b->owner->door)->room;
+            saved = remote->flags10;
+            remote->flags10 &= ~32;
         } else {
             origin[0] = b->owner->pos[0];
             origin[1] = b->owner->pos[1];
@@ -574,18 +574,18 @@ int bulletNonStraightLineTest(Bullet *b, float *dir, float *point, float *normal
         delta[0] = pos[0] - origin[0];
         delta[1] = pos[1] - origin[1];
         delta[2] = pos[2] - origin[2];
-        b->owner->flags &= ~32;
+        b->owner->flags10 &= ~32;
         hit = bgLineTest(room, origin, delta, 0, point, normal, &b->room, 112, mask, glass);
-        if (remote) remote->flags = saved;
+        if (remote) remote->flags10 = saved;
         if (hit) {
-            b->owner->flags = flags;
+            b->owner->flags10 = flags;
             return hit;
         }
         if (glass && *glass) bulletProcessGlasshits(b, *glass);
     }
     hit = bgLineTest(b->room, pos, dir, 0, point, normal, &b->room, 112, mask, glass);
-    b->owner->flags = flags;
-    if (b->ob96) b->ob96->room = b->room;
+    b->owner->flags10 = flags;
+    if (b->model) b->model->room = b->room;
     return hit;
 }
 
@@ -614,12 +614,12 @@ void bulletExplodeMines(float *pos, float radius) {
                     if (b->state < 2) b->state = 2;
                 } else {
                     void *owner = 0;
-                    if (b->ownerIndex >= 0) {
-                        if (b->ownerKind == 1) owner = players[b->ownerIndex].prop;
-                        else if (b->ownerKind == 2) owner = chrinfo[b->ownerIndex].prop;
+                    if (b->player >= 0) {
+                        if (b->source == 1) owner = players[b->player].prop;
+                        else if (b->source == 2) owner = chrinfo[b->player].prop;
                     }
                     soundStart(98 + newrnd() % 6, b->pos);
-                    particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->dir, owner, 0);
+                    particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->velocity, owner, 0);
                     particleNewSmoke(0, b->pos);
                     decalNewDecal(b->type, b->room, 0, b->pos, 0);
                     bulletFree(b);
@@ -633,7 +633,7 @@ __asm__(".include \"asm/data/gun/bullet.c.0/lit4.0030_00e0.s\"");
 /**
  * Reports how many mines of each kind are stuck to a prop.
  *
- * @behavior Scans mine slots 20 to 49 and counts the live ones whose `attachprop` is `prop`.
+ * @behavior Scans mine slots 20 to 49 and counts the live ones whose `attachProp` is `prop`.
  * @param prop prop to match.
  * @param[out] a number of type 16 (proximity) mines.
  * @param[out] b number of type 14 (remote) mines.
@@ -646,7 +646,7 @@ void bulletGetMinesAttachedToProp(void *prop, int *a, int *b, int *c) {
     *c = 0;
     for (i = 20; i < 50; i++) {
         Bullet *bul = &bullets[i];
-        if (bul->type != 0 && bul->attachprop == prop) {
+        if (bul->type != 0 && bul->attachProp == prop) {
             switch (bul->type) {
             case 16:
                 (*a)++;
@@ -670,10 +670,10 @@ void bulletGetMinesAttachedToProp(void *prop, int *a, int *b, int *c) {
  */
 void bulletExplodeRemoteMine(Bullet *b) {
     void *owner = 0;
-    if (b->ownerKind == 1 && b->ownerIndex >= 0) owner = players[b->ownerIndex].prop;
-    else if (b->ownerKind == 2 && b->ownerIndex >= 0) owner = chrinfo[b->ownerIndex].prop;
+    if (b->source == 1 && b->player >= 0) owner = players[b->player].prop;
+    else if (b->source == 2 && b->player >= 0) owner = chrinfo[b->player].prop;
     soundStart(98 + newrnd() % 6, b->pos);
-    particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->dir, owner, 0);
+    particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->velocity, owner, 0);
     particleNewSmoke(0, b->pos);
     decalNewDecal(b->type, b->room, 0, b->pos, 0);
     bulletFree(b);
@@ -800,14 +800,14 @@ Bullet *bulletGetClosest(float *pos, float *distance) {
  * Forwards a bullet's glass hit to the background and records the shooter's statistic.
  *
  * @behavior Calls `bgProcessGlasshits` with the bullet damage, raised to 1.0 for types 5 to 7 and
- *     10 to 19. A player owner gains 1 on stat 32. When `glasshitreverse` is set, `b->glassHit` is
+ *     10 to 19. A player owner gains 1 on stat 32. When `glasshitreverse` is set, `b->ricochetChance` is
  *     cleared first.
- * @param b bullet that hit the glass. Its type, damage and `v84` tint are forwarded.
+ * @param b bullet that hit the glass. Its type, damage and `tint` are forwarded.
  * @param param1 number of glass panes recorded by the line test, passed through as a pointer sized
  *     value.
  */
 void bulletProcessGlasshits(Bullet *b, void *param1) {
-    float f = b->f80;
+    float f = b->glassDamage;
     switch (b->type) {
     case 5:
     case 6:
@@ -826,12 +826,12 @@ void bulletProcessGlasshits(Bullet *b, void *param1) {
         break;
     }
     if (glasshitreverse != 0) {
-        b->glassHit = 0;
+        b->ricochetChance = 0;
     }
-    if (b->ownerIndex >= 0 && b->ownerKind == 1 && b->owner != 0) {
-        statsAdd(32, b->owner->chr[0], 1.0f);
+    if (b->player >= 0 && b->source == 1 && b->owner != 0) {
+        statsAdd(32, ((GunChr *)b->owner->door)->index, 1.0f);
     }
-    bgProcessGlasshits(b->type, param1, f, b->v84);
+    bgProcessGlasshits(b->type, param1, f, b->tint);
 }
 /**
  * Hides the mines stuck to one prop, typically the viewing player, so they do not block that view.
@@ -846,25 +846,25 @@ void bulletMakeAttachedMinesInvisible(void *prop) {
     for (i = 20; i < 50; i++) {
         Bullet *b = &bullets[i];
         if (b->type != 0) {
-            if (b->attachprop == prop) {
-                if (b->ob96 != 0) {
-                    b->ob96->flags &= ~1U;
+            if (b->attachProp == prop) {
+                if (b->model != 0) {
+                    b->model->flags10 &= ~1U;
                 }
-                if (b->ob140 != 0) {
-                    b->ob140->flags &= ~1U;
+                if (b->extra1 != 0) {
+                    b->extra1->flags10 &= ~1U;
                 }
-                if (b->ob144 != 0) {
-                    b->ob144->flags &= ~1U;
+                if (b->extra2 != 0) {
+                    b->extra2->flags10 &= ~1U;
                 }
             } else {
-                if (b->ob96 != 0) {
-                    b->ob96->flags |= 1U;
+                if (b->model != 0) {
+                    b->model->flags10 |= 1U;
                 }
-                if (b->ob140 != 0) {
-                    b->ob140->flags |= 1U;
+                if (b->extra1 != 0) {
+                    b->extra1->flags10 |= 1U;
                 }
-                if (b->ob144 != 0) {
-                    b->ob144->flags |= 1U;
+                if (b->extra2 != 0) {
+                    b->extra2->flags10 |= 1U;
                 }
             }
         }

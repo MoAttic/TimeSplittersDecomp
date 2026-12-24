@@ -711,5 +711,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [player](../src/player/player.md)
+- Used By: [gun_layout](gun_layout.md), [player](../src/player/player.md)
 - Related Blobs: none

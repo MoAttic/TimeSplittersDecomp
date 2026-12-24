@@ -148,7 +148,7 @@ Parameters:
 ### gunReloadCore
 
 ```c
-int gunReloadCore(GunChr *chr, GunFlashChr *hand, void *view);
+int gunReloadCore(GunChr *chr, GunHandState *hand, void *view);
 ```
 
 Transfers rounds from the reserve into one hand's clip.
@@ -168,7 +168,7 @@ Returns: rounds moved. 0 when the reserve is empty or the gun has no positive cl
 ### gunReload
 
 ```c
-void gunReload(GunChr *chr, GunFlashChr *hand, ReloadState *view, int manual, int left);
+void gunReload(GunChr *chr, GunHandState *hand, GunViewState *view, int manual, int left);
 ```
 
 Begins a reload of one hand, or switches weapon when there is nothing to reload with.
@@ -188,7 +188,7 @@ Parameters:
 ### gunFireSfx
 
 ```c
-void gunFireSfx(GunFlashChr *hand, int right, float *position);
+void gunFireSfx(GunHandState *hand, int right, float *position);
 ```
 
 Sounds a shot and its echo.
@@ -200,13 +200,13 @@ Behavior:
 Parameters:
 
 - `hand`: hand that fired, which selects the gun.
-- `right`: 0 takes the `left` sound record of the gun, nonzero the `right` one.
+- `right`: 0 takes the sounds of fire mode 0, nonzero those of mode 1.
 - `position`: sound position of three floats, or null for a flat sound.
 
 ### fireCartridges
 
 ```c
-void fireCartridges(CaseFireState *v, HandCaseRec *hand, GunCaseRec *gun, int *mode);
+void fireCartridges(GunViewState *v, GunHandState *hand, GunInfo *gun, GunMode *mode);
 ```
 
 Locates the ejection points of the first person gun and throws out a casing.
@@ -225,7 +225,7 @@ Parameters:
 ### chrMuzzleFlash
 
 ```c
-void chrMuzzleFlash(GunFlashChr *c);
+void chrMuzzleFlash(GunHandState *c);
 ```
 
 Shows the muzzle flash on the gun held in a hand.
@@ -236,12 +236,12 @@ Behavior:
 
 Parameters:
 
-- `c`: hand that fired. Its `info` and object MUST exist.
+- `c`: hand that fired. Its `prop` and object MUST exist.
 
 ### playerFireShots
 
 ```c
-void playerFireShots(ReloadState *view);
+void playerFireShots(GunViewState *view);
 ```
 
 Releases the shot of one first person gun, with its recoil, effects, projectiles and sound.
@@ -259,7 +259,7 @@ Note: View flag 2 cuts the spread of a single bullet to a tenth.
 ### gunPlayerFire
 
 ```c
-void gunPlayerFire(GunFlashChr *hand, ReloadState *view, int mode, int alt, int left);
+void gunPlayerFire(GunHandState *hand, GunViewState *view, int mode, int alt, int left);
 ```
 
 Handles one trigger pull of the local player, from ammo check to the shot.
@@ -281,7 +281,7 @@ Note: The infinite ammo cheat (bit 8) and `curgameparms[20]` bit 128 skip the am
 ### gunChrFire
 
 ```c
-void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode);
+void gunChrFire(Prop *prop, GunHandState *hand, int mode);
 ```
 
 Original bug: The distance to the target uses the X offset for all three terms.
@@ -305,7 +305,7 @@ Note: The muzzle flash and shot timer are updated even when the aim is too far o
 ### gunRemoteFire
 
 ```c
-void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, int kind, int player);
+void gunRemoteFire(Prop *prop, GunHandState *hand, int right, int repeat, int kind, int player);
 ```
 
 Fires the gun of a remotely operated prop.
@@ -326,7 +326,7 @@ Parameters:
 ### npcThrowGrenade
 
 ```c
-void npcThrowGrenade(NtgProp *prop, float *vel, NtgProp *target);
+void npcThrowGrenade(Prop *prop, float *vel, Prop *target);
 ```
 
 Has a computer character lob a grenade from its hand toward a target.
@@ -351,7 +351,7 @@ Reports what a hand's gun shoots in primary fire.
 
 Behavior:
 
-- Reads the gun table through `g->gunIds`.
+- Reads `g` as a first person view record and looks up the gun of its hand.
 
 Parameters:
 
@@ -362,7 +362,7 @@ Returns: the bullet type of fire mode 0.
 ### gunFire
 
 ```c
-void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *velocity, int source, int player, int id);
+void gunFire(Prop *prop, GunHandState *hand, int viewAddr, int right, float *velocity, int source, int player, int id);
 ```
 
 Original bug: Bullet type 10 falls through into the type 11 colour, so both look the same.
@@ -389,7 +389,7 @@ Note: A held gun 18 shot ages by its charge time and loses its velocity past 1.7
 ### resetPlayerGunReload
 
 ```c
-void resetPlayerGunReload(ResetGun *g, GunFlashChr *c);
+void resetPlayerGunReload(GunViewState *g, GunHandState *c);
 ```
 
 Returns a view's reload animation to idle.
@@ -406,7 +406,7 @@ Parameters:
 ### resetPlayerGun
 
 ```c
-void resetPlayerGun(ResetGun *g, ResetGunOwner *p);
+void resetPlayerGun(GunViewState *g, GunHandState *p);
 ```
 
 Puts a first person view into its freshly drawn state.
@@ -423,7 +423,7 @@ Parameters:
 ### gunUpdateParts
 
 ```c
-void gunUpdateParts(PartsState *v, GunFlashChr *hand);
+void gunUpdateParts(GunViewState *v, GunHandState *hand);
 ```
 
 Animates the moving parts of the first person gun each frame.
@@ -442,14 +442,14 @@ Note: Timing and damping constants differ between the three builds.
 ### updateShotgunReload
 
 ```c
-void updateShotgunReload(ReloadState *v, GunFlashChr *hand);
+void updateShotgunReload(GunViewState *v, GunHandState *hand);
 ```
 
 Animates the break barrel reload and its two shells.
 
 Behavior:
 
-- Poses the barrel hinge by `v->angle`. The two shell props ride the barrel, or in state 11 fly on by their velocity once per call.
+- Poses the barrel hinge by `v->barrelAngle`. The two shell props ride the barrel, or in state 11 fly on by their velocity once per call.
 
 Parameters:
 
@@ -459,7 +459,7 @@ Parameters:
 ### updateFuse
 
 ```c
-void updateFuse(FuseGun *g, float frac);
+void updateFuse(GunViewState *g, float frac);
 ```
 
 Draws the burning fuse of a held explosive.
@@ -476,7 +476,7 @@ Parameters:
 ### gunSetPlayerZoom
 
 ```c
-void gunSetPlayerZoom(GunZoomPlayer *chr, int id);
+void gunSetPlayerZoom(GunPlayer *chr, int id);
 ```
 
 Gives a player the zoom levels of a gun.
@@ -493,7 +493,7 @@ Parameters:
 ### gunCreatePlayerGun
 
 ```c
-void gunCreatePlayerGun(ResetGun *g, GcuHand *hand, int left);
+void gunCreatePlayerGun(GunViewState *g, GunHandState *hand, int left);
 ```
 
 Builds the first person view model and world prop for the gun now in a hand.
@@ -513,7 +513,7 @@ Note: Every clip entry is zeroed before reloading, and this function does not re
 ### gunIsLeftGunVisible
 
 ```c
-int gunIsLeftGunVisible(GunFlashChr *hand);
+int gunIsLeftGunVisible(GunHandState *hand);
 ```
 
 Decides whether the current player's left gun should be drawn.
@@ -547,7 +547,7 @@ Parameters:
 ### gunChrMuzzleOff
 
 ```c
-void gunChrMuzzleOff(GunProp *p, int hand);
+void gunChrMuzzleOff(Prop *p, int hand);
 ```
 
 Hides a character's muzzle flash.
@@ -564,7 +564,7 @@ Parameters:
 ### gunChrUpdate
 
 ```c
-void gunChrUpdate(GcuOwner *p, int left);
+void gunChrUpdate(Prop *p, int left);
 ```
 
 Keeps a character's held gun prop matching its combo.
@@ -784,13 +784,13 @@ Tells whether the character can use its left hand.
 
 Behavior:
 
-- Reads `g->x484`.
+- Reads `g->flags`.
 
 Parameters:
 
 - `g`: gun owner.
 
-Returns: 1 when `x484` is 0, otherwise 0.
+Returns: 1 when `flags` is 0, otherwise 0.
 
 ### gunRightHandAble
 
@@ -802,13 +802,13 @@ Tells whether the character can use its right hand.
 
 Behavior:
 
-- Reads `g->x484` and the game option bits.
+- Reads `g->flags` and the game option bits.
 
 Parameters:
 
 - `g`: gun owner.
 
-Returns: 0 when `x484` is set and `curgameparms[20]` has bit 0x800, otherwise 1.
+Returns: 0 when `flags` is set and `curgameparms[20]` has bit 0x800, otherwise 1.
 
 ### gunLeftHandActive
 
@@ -874,7 +874,7 @@ Detects a player in the middle of an unarmed punch.
 
 Behavior:
 
-- Checks for combo 0 with the punch field set and object flag 0x8000.
+- Checks for combo 0 with the right view holding a model, its shot issued and object flag 0x8000.
 
 Parameters:
 
@@ -904,6 +904,6 @@ Returns: 0 for combos 6 and 17, otherwise 1.
 
 ## Related
 
-- Uses: [include/game](../../include/game.md), [gun_layout](../../include/gun_layout.md)
+- Uses: [bullet_layout](../../include/bullet_layout.md), [include/game](../../include/game.md), [gun_layout](../../include/gun_layout.md)
 - Used By: none
 - Related Blobs: none
