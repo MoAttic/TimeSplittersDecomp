@@ -91,18 +91,6 @@ typedef struct {
 } DestructibleData;
 
 /**
- * View of the gun prop linked to an auto gun or deer gun, used to change its flags.
- * @behavior initDamagedProps creates the second prop with propNew and stores it in Prop.gunData; the destroy handlers
- * then set bits through this view. The memory is an ordinary Prop.
- */
-typedef struct {
-    /** Unaccessed bytes that place flags at byte offset 16. */
-    unsigned char pad[16];
-    /** The linked prop's flags10 word; the destroy handlers set 0x21 (visible and collidable). */
-    unsigned int flags;
-} GunData;
-
-/**
  * One 80 byte part record of a loaded model: hierarchy links, chunk lists, lights, geometry and pivot points.
  * @behavior The numparts records sit immediately before the model header. Model data that prop code only reads, apart
  * from the visibility mask that propNew sets on character parts. ObPart and ObVifPart view the same bytes.
@@ -154,44 +142,93 @@ typedef struct {
     int *texture;
 } PropObModel;
 
-/**
- * View of the prop that owns an object instance, used to read its flags for lighting.
- * @behavior ObInstance.definition points at the owning Prop; the lighting update reads it through this type. It owns
- * nothing.
- */
-typedef struct {
-    /** Unaccessed bytes that place flags at byte offset 16. */
-    unsigned char pad0[16];
-    /** The owner's flags10 word; lighting is refreshed only for some bits and never when 0x100 is set. */
-    unsigned int flags;
-} PropObDefinition;
+typedef float AnimMtx[4][4];
 
 /**
- * A prop's own instance of a model: matrices, lighting and per instance overrides.
+ * A 4 by 4 float matrix wrapped so it can be copied by assignment.
+ * @behavior Used inside CorpseOb when a corpse copies its source's matrices.
+ */
+typedef struct {
+    /** Matrix elements. */
+    float m[4][4];
+} CorpseMtx;
+
+/**
+ * A skeleton block of a character model: the matrices used for attachments and effects, and the body part types.
+ * @behavior Model owned data reached from a character's object instance.
+ */
+typedef struct {
+    /** Not accessed by prop code. */
+    unsigned char pad0[20];
+    /** Matrix number whose height places the overhead marker, and which a lost head follows. */
+    int overheadMatrix;
+    /** Matrix number giving the start of the special effect. */
+    int muzzle;
+    /** Matrix number giving the end of the special effect. */
+    int flash;
+    /** Body part type per model part; values 8 to 14 select how propNew marks character parts. */
+    int *partTypes;
+    /** Matrix data used to move a detached head model into its own space. */
+    void *matrices;
+} PropSkeleton;
+
+/**
+ * The animation words of an object instance as prop code reads them.
+ * @behavior Written by the animation system; prop code only reads them.
+ */
+typedef struct {
+    /** Number of the playing animation; the muzzle effect belongs to animation 553. */
+    int number;
+    /** Frame number that times the special effect. */
+    float frame;
+    /** Blend state words, not accessed by prop code. */
+    int blend[9];
+    /** Current frame passed on when chrPropTick restarts an animation. */
+    float animFrame;
+} PropAnimState;
+
+/**
+ * A prop's own instance of a model: matrices, lighting, animation and per instance overrides.
  * @behavior Created by obInstNew from propNew and released by propDelete through obInstDelete. Matrix and light buffers
  * are reallocated from display memory every frame by propTickBefore.
- * @hazard mtx and lightData point into per frame memory and MUST NOT be kept across frames.
+ * @hazard mtx, view and light point into per frame memory and MUST NOT be kept across frames.
  */
 typedef struct {
     /** Shared model header. */
     PropObModel *model;
-    /** Array of 4 by 4 model matrices for this frame. */
-    float (*mtx)[4][4];
-    /** Per viewport matrix array pointers (see PropTickOb and AnimOb). */
-    unsigned char pad8[16];
-    /** The two lighting buffer words; zeroed when lighting is not updated. */
-    float lightData[2];
-    /**
-     * Other instance data; character code reads the skeleton, animation and frame words inside it through PropObAnim
-     * and ChrAfterOb.
-     */
-    unsigned char pad20[212];
-    /** Despite the name, the Prop that owns this instance. */
-    PropObDefinition *definition;
+    /** World pose matrices for this frame, or null. */
+    AnimMtx *mtx;
+    /** Matrix array of each of the four viewports for this frame. */
+    AnimMtx *view[4];
+    /** The two lighting buffers of this frame; zeroed when lighting is not updated. */
+    void *light[2];
+    /** Objects for the two detached limbs. */
+    void *limbOb[2];
+    /** Position triple per limb. */
+    float limbPos[2][3];
+    /** Direction triple per limb. */
+    float limbDir[2][3];
+    /** Animation block; when its word 3 is 1, chrPropTick adds 20 to the chosen animation index. */
+    int *animBlock;
+    /** Skeleton block of a character model. */
+    PropSkeleton *skeleton;
+    /** The words from offset 96, seen as the animation state or as the two matrices a corpse copies. */
+    union {
+        /** Animation state. */
+        PropAnimState anim;
+        /** Two matrices copied from a dead character to its corpse. */
+        CorpseMtx pose[2];
+    } state;
+    /** Centre point, copied to a corpse. */
+    float centre[3];
+    /** Flag word per limb. */
+    int limbFlags[2];
+    /** The Prop that owns this instance. */
+    struct Prop *definition;
     /** Array of PropOverride entries, two per part, or null. */
     void *overridePtrs;
-    /** Not accessed through this type; places flags at byte offset 292. */
-    unsigned char padf8[40];
+    /** Not accessed by prop code; places flags at byte offset 292. */
+    unsigned char padfc[40];
     /**
      * Model state bits and part visibility mask. Destructible props step through 2, 4, 8, 0x10, 0x20 as damage mounts,
      * room props hold their seal mask here and vehicles blink parts with bits 2, 4 and 8.
@@ -295,12 +332,22 @@ typedef struct Prop {
     int attachUnk1;
     /** Attachment grip bits (1 or 2 pick the offset side); 0 when free. */
     int attachUnk2;
-    /** Holds a 4 by 4 matrix starting at byte offset 208, set to identity by propNew. */
-    unsigned char padc8[44];
-    /** Word at byte offset 244; meaningful when an ObInstance is viewed as a Prop, where it is the owning prop. */
-    PropChr *chr;
-    /** Holds a second 4 by 4 matrix starting at byte offset 272, set to identity by propNew. */
-    unsigned char padf8[88];
+    /** Not accessed by prop code. */
+    unsigned char padc8[8];
+    /**
+     * First words of a 4 by 4 matrix slot that runs through matrixATail. propNew sets it to identity and it is copied to
+     * a corpse.
+     */
+    float matrixA[9];
+    /**
+     * Word 9 of that slot. The holder passed to propSetAttached is an ObInstance typed as Prop, and for it this word is
+     * ObInstance.definition, the Prop that owns it.
+     */
+    void *instanceOwner;
+    /** Last words of the first matrix slot. */
+    float matrixATail[6];
+    /** Second matrix, set to identity by propNew and copied to a corpse; not otherwise read by prop code. */
+    float matrixB[4][4];
     /**
      * parentIndex: Initialised to -1; carried over to corpses. childIndex: Initialised to -1; carried over to corpses.
      * timer: For characters the chosen animation index; otherwise 20 or 0 at creation. previousTimer: Value of timer
@@ -340,7 +387,7 @@ typedef struct Prop {
     /** For objects, accumulated damage that the damage handlers compare with thresholds. */
     float health;
     /** Second prop linked to this one (mounted gun or overhead marker), or null. */
-    GunData *gunData;
+    struct Prop *gunData;
     /** Set to all ones by propNew. */
     unsigned int colour;
     /** partIndex: Set to -1 by propNew. textureIndex: Set to -1 by propNew. */
@@ -348,12 +395,14 @@ typedef struct Prop {
 #ifndef VERSION_US_1_1
     /** Builds other than US 1.1: set to all ones by propNew. */
     unsigned int previousColour;
-    /** Builds other than US 1.1: holds the held prop offset read through AttachProp. */
-    unsigned char pad228[24];
-#else
-    /** US 1.1: holds the held prop offset read through AttachProp. */
-    unsigned char pad224[12];
+    /** Builds other than US 1.1: three words that propNewCorpse copies by offset. */
+    unsigned char pad228[12];
 #endif
+    /**
+     * Saved position of a held item: propAttachUpdate stores the held bone's translation, or the world position when the
+     * holder is hidden, and propDrop adds it to the holder's position.
+     */
+    float heldPos[3];
     /** Set to -1 by propNew. */
     int poolIndex;
     /** Not accessed; completes the record. */
@@ -426,25 +475,6 @@ typedef struct {
 } PropWallData;
 
 /**
- * View of a character's object instance with its animation members.
- * @behavior Overlays ObInstance; the animation system owns the data.
- */
-typedef struct {
-    /** Unaccessed bytes that place anims at byte offset 88. */
-    unsigned char pad0[88];
-    /** Animation block; when its word 3 is 1, chrPropTick adds 20 to the chosen animation index. */
-    int *anims;
-    /** Skeleton block read through PropPartTypes. */
-    void *partTypes;
-    /** Number of the playing animation. */
-    int animNumber;
-    /** Unaccessed bytes before animFrame. */
-    unsigned char pad64[40];
-    /** Current frame of the playing animation. */
-    float animFrame;
-} PropObAnim;
-
-/**
  * View of a character record with the state and effect members prop code reads.
  * @behavior Overlays the record a character prop points to; the character code owns it. fx holds the effect created by
  * chrPropTickAfter and freed there.
@@ -472,17 +502,6 @@ typedef struct {
     int *fx;
 } ChrData;
 
-
-/**
- * View of a skeleton block that maps model parts to body part types.
- * @behavior Reached through an instance's skeleton pointer; model owned data.
- */
-typedef struct {
-    /** Unaccessed bytes that place partTypes at byte offset 32. */
-    unsigned char pad[32];
-    /** Body part type per part; values 8 to 14 select how propNew marks character parts. */
-    int *partTypes;
-} PropPartTypes;
 
 /**
  * Companion record of a remote turret identifying who fires through it.
@@ -670,30 +689,6 @@ typedef struct {
 } HeadSourceData;
 
 /**
- * View of a skeleton block that yields its matrix data.
- * @behavior Model owned; passed to transformHead by headPropNew.
- */
-typedef struct {
-    /** Unaccessed bytes that place matrices at byte offset 36. */
-    unsigned char pad0[36];
-    /** Matrix data used to move the head model into its own space. */
-    void *matrices;
-} HeadSkeleton;
-
-/**
- * View of the object instance of the character losing its head.
- * @behavior Overlays ObInstance and reaches the skeleton.
- */
-typedef struct {
-    /** Model header. */
-    PropObModel *model;
-    /** Unaccessed bytes before skeleton. */
-    unsigned char pad4[88];
-    /** Skeleton block of the instance. */
-    HeadSkeleton *skeleton;
-} HeadSourceOb;
-
-/**
  * Player record view used when a player takes over a remote turret.
  * @behavior Reached through a character prop's handlerFlags word; remotePropTick reads input and sets mode.
  */
@@ -812,40 +807,6 @@ typedef struct {
 } ChrTickTeam;
 
 /**
- * Skeleton block view listing the matrices used for attachments and effects.
- * @behavior Model owned data reached from a character's object instance.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[20];
-    /** Matrix number whose height places the overhead marker. */
-    int matrix;
-    /** Matrix number giving the start of the special effect. */
-    int muzzle;
-    /** Matrix number giving the end of the special effect. */
-    int flash;
-} ChrAfterSkeleton;
-
-/**
- * View of a character's object instance with matrices, skeleton and animation state.
- * @behavior Overlays ObInstance during chrPropTickAfter.
- */
-typedef struct {
-    /** Model pointer, not accessed. */
-    unsigned char pad0[4];
-    /** Model matrix array for this frame. */
-    float (*matrices)[4][4];
-    /** Not accessed. */
-    unsigned char pad8[84];
-    /** Skeleton block. */
-    ChrAfterSkeleton *skeleton;
-    /** Playing animation number; the effect belongs to animation 553. */
-    int anim;
-    /** Current animation frame. */
-    float frame;
-} ChrAfterOb;
-
-/**
  * Character record view with the inventory and pad members used when dropping a carried item.
  * @behavior Passed to propDrop by character code, which owns it.
  */
@@ -870,41 +831,6 @@ typedef struct {
 
 /** A weapon definition as propDrop reads it. */
 typedef PropGun PdGun;
-
-/**
- * View of an object instance used to allocate its per frame buffers.
- * @behavior propTickBefore fills the pointers with memdbAlloc results each frame.
- * @hazard The buffers belong to the display frame and MUST NOT be freed or retained.
- */
-typedef struct {
-    /** Model header. */
-    PropObModel *model;
-    /** World matrix array followed by one array per viewport; all null when the model has no matrices. */
-    void *mtx[5];
-    /** The two lighting buffers. */
-    void *light[2];
-    /** Not accessed. */
-    unsigned char pad20[216];
-    /** Override table; its pointers are cleared each frame. */
-    void *overridePtrs;
-} PropTickOb;
-
-/**
- * View of a prop that exposes the saved position of a held item.
- * @behavior propAttachUpdate stores the held bone's translation (or the world position when the holder is hidden) here
- * each tick, and propDrop adds it to the holder's position. The offset differs by build.
- */
-typedef struct {
-#ifdef VERSION_US_1_1
-    /** Unaccessed bytes of the prop before pos (548 in US 1.1, 564 otherwise). */
-    unsigned char pad0[548];
-#else
-    /** Unaccessed bytes of the prop before pos (548 in US 1.1, 564 otherwise). */
-    unsigned char pad0[564];
-#endif
-    /** Saved position of the held item. */
-    float pos[3];
-} AttachProp;
 
 /**
  * Per character damage modifiers of a challenge.
@@ -1269,45 +1195,6 @@ typedef struct {
 } NewPickupData;
 
 /**
- * A 4 by 4 float matrix wrapped so it can be copied by assignment.
- * @behavior Used inside CorpseOb when a corpse copies its source's matrices.
- */
-typedef struct {
-    /** Matrix elements. */
-    float m[4][4];
-} CorpseMtx;
-
-/**
- * View of an object instance with the pose and limb state a corpse inherits.
- * @behavior propNewCorpse copies these members from the dead character's instance to the new one; ownership of the
- * pointed to limb objects is not transferred by any code here.
- */
-typedef struct {
-    /** Not copied through this view. */
-    unsigned char pad0[32];
-    /** Objects for the two detached limbs. */
-    void *limbOb[2];
-    /** Position triple per limb. */
-    float limbPos[2][3];
-    /** Direction triple per limb. */
-    float limbDir[2][3];
-    /** Not copied. */
-    unsigned char pad88[8];
-    /** Matrix at byte offset 96. */
-    CorpseMtx mtx96;
-    /** Matrix at byte offset 160. */
-    CorpseMtx mtx160;
-    /** Centre point. */
-    float centre[3];
-    /** Flag word per limb. */
-    int limbFlags[2];
-    /** Not copied. */
-    unsigned char pad244[48];
-    /** The instance flags word at byte offset 292. */
-    unsigned short deathFlags;
-} CorpseOb;
-
-/**
  * Type data of a corpse prop: its pool slot and the aim pose at death.
  * @behavior propNewCorpse takes one of 30 slots of corpseData and propDeleteCorpse returns it; no corpse is made when
  * all are used.
@@ -1322,21 +1209,6 @@ typedef struct {
     /** Copy of the float at character record offset 2840. */
     float unkc;
 } CorpseData;
-
-typedef float AnimMtx[4][4];
-
-/**
- * View of an object instance with its world and per viewport matrix arrays.
- * @behavior animMtxTick reads the world matrices and writes the view space ones; all arrays are per frame memory.
- */
-typedef struct {
-    /** Model header. */
-    PropObModel *model;
-    /** World pose matrices, or null. */
-    AnimMtx *mtx;
-    /** Output matrix array for each of the four viewports. */
-    AnimMtx *view[4];
-} AnimOb;
 
 /**
  * View of a player record that yields its view matrix.

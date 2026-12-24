@@ -522,13 +522,9 @@ void propCalculateFloors(Prop *p, int animated) {
     }
 }
 
-#define PROP_OB_ANIM(p) ((PropObAnim *)(p)->ob)
 
 /* Character props keep their own record where doors keep a door, and two matrices in the bytes after the id. */
 #define PROP_CHR_DATA(p) ((ChrData *)(p)->door)
-#define PROP_MATRIX_A(p) ((float *)&(p)->padc8[8])
-#define PROP_MATRIX_B(p) ((float *)&(p)->padf8[24])
-#define PROP_GUN(p) ((struct Prop *)(p)->gunData)
 #define PROP_SOURCE(p) ((unsigned char *)(p)->handlerFlags)
 
 
@@ -1117,8 +1113,8 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
     p->attached = 0;
     p->attachUnk1 = -1;
     p->attachUnk2 = 0;
-    sceVu0UnitMatrix(PROP_MATRIX_A(p));
-    sceVu0UnitMatrix(PROP_MATRIX_B(p));
+    sceVu0UnitMatrix((float *)p->matrixA);
+    sceVu0UnitMatrix((float *)p->matrixB);
     p->parentIndex = -1;
     p->childIndex = -1;
     p->previousTimer = p->timer = def->relocState[0] == 1 ? 20 : 0;
@@ -1207,7 +1203,7 @@ allocated:
         PropModelPart *parts = (PropModelPart *)model - count;
         register int j;
         for (j = 0; j < count; j++) {
-            PropPartTypes *types = ((PropObAnim *)ob)->partTypes;
+            PropSkeleton *types = ob->skeleton;
             unsigned int type = types->partTypes[j] - 8;
             __asm__("" : : "i" (&&marked), "i" (&&other));
             if (type < 7) {
@@ -1294,7 +1290,7 @@ void initDamagedProps(Prop *p) {
         p->flags10 |= 0x10;
         p->handlers[3].damage = (void (*)(void))autogunDamage;
         gun = propNew(421, p->pos[0], p->pos[1], p->pos[2], p->yaw);
-        p->gunData = (GunData *)gun;
+        p->gunData = (Prop *)gun;
         gun->flags10 &= 0xffffffde;
         break;
     }
@@ -1304,7 +1300,7 @@ void initDamagedProps(Prop *p) {
         p->flags10 |= 0x10;
         p->handlers[3].damage = (void (*)(void))deergunDamage;
         gun = propNew(424, p->pos[0], p->pos[1], p->pos[2], p->yaw);
-        p->gunData = (GunData *)gun;
+        p->gunData = (Prop *)gun;
         gun->flags10 &= 0xffffffde;
         break;
     }
@@ -2672,7 +2668,7 @@ Prop *headPropNew(Prop *source, float *velocity) {
     def = &proptable[head->id];
     sourceData = (HeadSourceData *)source->door;
     if (0 == relocated[sourceData->head]) {
-        transformHead(ob, parts, ((HeadSourceOb *)source->ob)->skeleton->matrices);
+        transformHead(ob, parts, source->ob->skeleton->matrices);
         def->relocState[0] = 2;
         relocated[((HeadSourceData *)source->door)->head] = 1;
     }
@@ -2727,7 +2723,6 @@ void matrixRotZXY(float *matrix, float x, float y, float z);
 int bgLineTest(int room, const float *origin, const float *direction, int type,
         float *distance, float *normal, int index, int flags, int, int);
 
-#define HEAD_SKEL(ob, off) (*(int *)(*(char **)((char *)(ob) + 92) + (off)))
 
 /**
  * Flies, bounces and fades a knocked off head.
@@ -2763,7 +2758,7 @@ void headPropTick(Prop *p) {
 #ifdef VERSION_US_1_1
         p->flags10 |= 1;
 #endif
-        propSetAttached(p, (Prop *)data->owner->ob, HEAD_SKEL(data->owner->ob, 20), 0);
+        propSetAttached(p, (Prop *)data->owner->ob, data->owner->ob->skeleton->overheadMatrix, 0);
         data->state = 1;
         break;
     case 1: {
@@ -3829,7 +3824,7 @@ void chrPropTick(Prop *p) {
         } else {
             PANIM = 0;
         }
-        if (PROP_OB_ANIM(p)->anims[3] == 1) {
+        if (p->ob->animBlock[3] == 1) {
             PANIM += 20;
         }
         return;
@@ -3965,16 +3960,16 @@ void chrPropTick(Prop *p) {
     }
     {
         ObInstance *ob = p->ob;
-        int *anims = PROP_OB_ANIM(p)->anims;
+        int *anims = p->ob->animBlock;
 
         if (anims != 0 && anims[3] == 1) {
             PANIM += 20;
         }
         if (PANIM != PPREV) {
-            int n = PROP_OB_ANIM(p)->animNumber;
+            int n = p->ob->state.anim.number;
 
             if (n >= 3 && n < 443) {
-                setAnim(p, (n - 3) % 11 + 3, 0.3f, PROP_OB_ANIM(p)->animFrame);
+                setAnim(p, (n - 3) % 11 + 3, 0.3f, p->ob->state.anim.animFrame);
             }
         }
     }
@@ -3997,9 +3992,9 @@ void obInstSetOverrideCol(void *ob, float alpha, int r, int g, int b);
  * @param p Character prop.
  */
 void chrPropTickAfter(Prop *p) {
-    Prop *gun = PROP_GUN(p);
+    Prop *gun = p->gunData;
     ChrData *data;
-    ChrAfterOb *ob;
+    ObInstance *ob;
 
     if (gun != 0) {
         float offset[3] = {-0.05f, 0.0f, 0.17f};
@@ -4010,12 +4005,12 @@ void chrPropTickAfter(Prop *p) {
         if ((p->flags10 & 0x0f000000) && !(*(long long *)&p->flags10 & 0x80000180)) {
             matrixRotY(matrix, p->yawMin * 3.14159265f / 180.0f);
             matrixVecMul((float *)matrix, offset);
-            gun = PROP_GUN(p);
+            gun = p->gunData;
             gun->pos[0] = p->pos[0] + offset[0];
             gun->pos[2] = p->pos[2] + offset[2];
             gun->yaw += updateframesf * 2.0f;
-            ob = (ChrAfterOb *)p->ob;
-            height = ob->matrices[ob->skeleton->matrix][3][1];
+            ob = p->ob;
+            height = ob->mtx[ob->skeleton->overheadMatrix][3][1];
             y = p->pos[1];
         } else {
             y = p->pos[1];
@@ -4028,8 +4023,8 @@ void chrPropTickAfter(Prop *p) {
     }
     data = PROP_CHR_DATA(p);
     if (data->state == 2) {
-        ob = (ChrAfterOb *)p->ob;
-        if (ob->anim == 553 && 0.0f <= ob->frame && ob->frame < 3.5f) {
+        ob = p->ob;
+        if (ob->state.anim.number == 553 && 0.0f <= ob->state.anim.frame && ob->state.anim.frame < 3.5f) {
             float first[4][4];
             float second[4][4];
             float base[4][4];
@@ -4045,9 +4040,9 @@ void chrPropTickAfter(Prop *p) {
             }
             matrixTransRotY((float *)base, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.14159265f / 180.0f);
             sceVu0MulMatrix((float *)first, (float *)base,
-                    (float *)((ChrAfterOb *)p->ob)->matrices[((ChrAfterOb *)p->ob)->skeleton->muzzle]);
+                    (float *)p->ob->mtx[p->ob->skeleton->muzzle]);
             sceVu0MulMatrix((float *)second, (float *)base,
-                    (float *)((ChrAfterOb *)p->ob)->matrices[((ChrAfterOb *)p->ob)->skeleton->flash]);
+                    (float *)p->ob->mtx[p->ob->skeleton->flash]);
             fx = data->fx;
             if (fx == 0) {
                 {
@@ -4062,8 +4057,8 @@ void chrPropTickAfter(Prop *p) {
                 return;
             }
             type = *fx;
-            if (((ChrAfterOb *)p->ob)->frame >= 1.3f) {
-                float level = g_SinTable[((int)((((ChrAfterOb *)p->ob)->frame - 1.3f) / 2.2f
+            if (p->ob->state.anim.frame >= 1.3f) {
+                float level = g_SinTable[((int)((p->ob->state.anim.frame - 1.3f) / 2.2f
                         * 3.141592653589793 * 0.5 * 325.94931f + 0.5f) + 512) & 2047];
 
                 if (type == 11) {
@@ -4207,7 +4202,7 @@ Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
 void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     PdChr *chr = chrArg;
     int numVisible;
-    Prop *parent = (Prop *)p->attached->chr;
+    Prop *parent = ((ObInstance *)p->attached)->definition;
     NewPickupData *data;
     float delta[3];
     int linked[20];
@@ -4414,28 +4409,28 @@ void propTickBefore(void) {
         if ((int)p->flags10 < 0) {
             continue;
         }
-        size = ((PropTickOb *)p->ob)->model->mtxCount;
+        size = p->ob->model->mtxCount;
         if (size == 0) {
-            PropTickOb *ob = (PropTickOb *)p->ob;
+            ObInstance *ob = p->ob;
 
-            ob->mtx[0] = 0;
-            ob->mtx[1] = 0;
-            ob->mtx[2] = 0;
-            ob->mtx[3] = 0;
-            ob->mtx[4] = 0;
+            ob->mtx = 0;
+            ob->view[0] = 0;
+            ob->view[1] = 0;
+            ob->view[2] = 0;
+            ob->view[3] = 0;
         } else {
             size <<= 6;
             size += 15;
             size &= 0xfffffff0U;
-            ((PropTickOb *)p->ob)->mtx[0] = memdbAlloc(size);
-            ((PropTickOb *)p->ob)->mtx[1] = memdbAlloc(size);
-            ((PropTickOb *)p->ob)->mtx[2] = memdbAlloc(size);
-            ((PropTickOb *)p->ob)->mtx[3] = memdbAlloc(size);
-            ((PropTickOb *)p->ob)->mtx[4] = memdbAlloc(size);
+            p->ob->mtx = (AnimMtx *)memdbAlloc(size);
+            p->ob->view[0] = (AnimMtx *)memdbAlloc(size);
+            p->ob->view[1] = (AnimMtx *)memdbAlloc(size);
+            p->ob->view[2] = (AnimMtx *)memdbAlloc(size);
+            p->ob->view[3] = (AnimMtx *)memdbAlloc(size);
             p->flags10 &= ~0x100;
         }
-        if (((PropTickOb *)p->ob)->model->lightCount != 0) {
-            int lightSize = ((PropTickOb *)p->ob)->model->mtxCount;
+        if (p->ob->model->lightCount != 0) {
+            int lightSize = p->ob->model->mtxCount;
 
             if (lightSize == 0 || !(p->flags10 & 0xf000000)) {
                 lightSize = 64;
@@ -4444,10 +4439,10 @@ void propTickBefore(void) {
                 lightSize += 15;
                 lightSize &= 0xfffffff0U;
             }
-            ((PropTickOb *)p->ob)->light[0] = memdbAlloc(lightSize);
-            ((PropTickOb *)p->ob)->light[1] = memdbAlloc(64);
+            p->ob->light[0] = memdbAlloc(lightSize);
+            p->ob->light[1] = memdbAlloc(64);
         }
-        if (((PropTickOb *)p->ob)->overridePtrs != 0) {
+        if (p->ob->overridePtrs != 0) {
             nullOverridePointers(p);
         }
     }
@@ -4575,15 +4570,15 @@ static __inline__ void propUpdateObjectLighting(Prop *p, int attached) {
     ObInstance *ob = p->ob;
     if (ob->model->lightCount != 0) {
         int updated = 0;
-        unsigned int flags = ob->definition->flags;
+        unsigned int flags = ob->definition->flags10;
 
         if ((flags & 0xf000000) && !(flags & 0x100) && currentplayer->updateLights) {
             obInstLightUpdate(ob);
             updated = 1;
         }
         if (!updated) {
-            ((volatile ObInstance *)p->ob)->lightData[1] = 0.0f;
-            ((volatile ObInstance *)p->ob)->lightData[0] = 0.0f;
+            ((volatile ObInstance *)p->ob)->light[1] = 0;
+            ((volatile ObInstance *)p->ob)->light[0] = 0;
         }
     }
 }
@@ -4714,9 +4709,9 @@ void matrixTrans(void *m, float x, float y, float z);
 void matrixRotZXY(float *matrix, float x, float y, float z);
 void matrixTransRotZXY(float *matrix, float x, float y, float z, float rx, float ry, float rz);
 
-#define ATTACH_POS(p) (((AttachProp *)(p))->pos)
+#define ATTACH_POS(p) ((p)->heldPos)
 #define ATT(p) ((ObInstance *)(p)->attached)
-#define OWNER(p) ((Prop *)ATT(p)->definition)
+#define OWNER(p) (ATT(p)->definition)
 
 /**
  * Moves an attached prop with its holder.
@@ -4797,7 +4792,7 @@ void propAttachUpdate(Prop *p) {
             }
         }
     }
-    p->room = ((Prop *)((ObInstance *)p->attached)->definition)->room;
+    p->room = ((ObInstance *)p->attached)->definition->room;
 }
 /**
  * Attaches a prop to a holder.
@@ -4815,7 +4810,7 @@ void propSetAttached(Prop *p, Prop *parent, int param2, int param3) {
     p->attachUnk1 = param2;
     p->attachUnk2 = param3;
     p->attached = parent;
-    p->room = parent->chr->room;
+    p->room = ((Prop *)parent->instanceOwner)->room;
 }
 /**
  * Puts a prop into the rolled matrix mode.
@@ -6672,8 +6667,8 @@ Prop *propNewCorpse(Prop *old) {
     unsigned char *chr = (unsigned char *)PROP_CHR_DATA(old);
     Prop *p = propNew(old->id, old->pos[0], old->pos[1], old->pos[2], old->yaw);
 #endif
-    CorpseOb *src;
-    CorpseOb *dst;
+    ObInstance *src;
+    ObInstance *dst;
     CorpseData *data;
     int index;
     int i;
@@ -6706,8 +6701,8 @@ Prop *propNewCorpse(Prop *old) {
     CF(p, 132) = CF(old, 132);
     CI(p, 136) = CI(old, 136);
     CI(p, 140) = CI(old, 140);
-    sceVu0CopyMatrix(PROP_MATRIX_A(p), PROP_MATRIX_A(old));
-    sceVu0CopyMatrix(PROP_MATRIX_B(p), PROP_MATRIX_B(old));
+    sceVu0CopyMatrix(p->matrixA, old->matrixA);
+    sceVu0CopyMatrix(p->matrixB, old->matrixB);
     CI(p, 336) = CI(old, 336);
     CI(p, 340) = CI(old, 340);
     CI(p, 344) = CI(old, 344);
@@ -6721,11 +6716,11 @@ Prop *propNewCorpse(Prop *old) {
     CF(p, 556) = CF(old, 556);
     CF(p, 560) = CF(old, 560);
 #endif
-    ((CorpseOb *)p->ob)->mtx96 = ((CorpseOb *)old->ob)->mtx96;
-    ((CorpseOb *)p->ob)->mtx160 = ((CorpseOb *)old->ob)->mtx160;
-    src = (CorpseOb *)old->ob;
-    dst = (CorpseOb *)p->ob;
-    dst->deathFlags = src->deathFlags;
+    p->ob->state.pose[0] = old->ob->state.pose[0];
+    p->ob->state.pose[1] = old->ob->state.pose[1];
+    src = old->ob;
+    dst = p->ob;
+    dst->flags = src->flags;
     dst->centre[0] = src->centre[0];
     dst->centre[1] = src->centre[1];
     dst->centre[2] = src->centre[2];
@@ -6850,7 +6845,7 @@ void animMtxTick(void) {
     AnimMtx matrix;
     AnimMtx view;
     Prop *p;
-    AnimOb *ob;
+    ObInstance *ob;
     int i;
     int j;
 
@@ -6859,7 +6854,7 @@ void animMtxTick(void) {
         if ((int)p->flags10 < 0) {
             continue;
         }
-        ob = (AnimOb *)p->ob;
+        ob = p->ob;
         if (ob->mtx == 0) {
             continue;
         }
@@ -6896,8 +6891,8 @@ void animMtxTick(void) {
             break;
         case 4:
             matrixTransRotY((float *)matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.1415927f / 180.0f);
-            matrixroll(((AnimOb *)p->ob)->mtx, p->rollAxis, p->rollAngle);
-            sceVu0MulMatrix(matrix, matrix, ((AnimOb *)p->ob)->mtx);
+            matrixroll(p->ob->mtx, p->rollAxis, p->rollAngle);
+            sceVu0MulMatrix(matrix, matrix, p->ob->mtx);
             break;
         }
         ANIM_VIEW_MODE(0)
@@ -7325,7 +7320,7 @@ void autogunDamage(Prop *p, float damage, Prop *source, const float *position, i
         float center[3];
         float zero;
         float zAngle;
-        GunData *data;
+        Prop *data;
 
         center[0] = 1.0f;
         center[1] = -0.5f;
@@ -7341,7 +7336,7 @@ void autogunDamage(Prop *p, float damage, Prop *source, const float *position, i
         particleNewBurst(0, 15, center, 0, zero);
         data = p->gunData;
         p->flags10 &= ~0x21;
-        data->flags |= 0x21;
+        data->flags10 |= 0x21;
         decalRemoveDecalsFromProp(p);
         soundStart((unsigned int)newrnd() % 5 + 98, center);
     }
@@ -7367,7 +7362,7 @@ void deergunDamage(Prop *p, float damage, Prop *source, const float *position, i
         float center[3];
         float zero;
         float zAngle;
-        GunData *data;
+        Prop *data;
 
         center[0] = deergunBlastOffset;
         center[1] = 0.0f;
@@ -7383,7 +7378,7 @@ void deergunDamage(Prop *p, float damage, Prop *source, const float *position, i
         particleNewBurst(0, 15, center, 0, zero);
         data = p->gunData;
         p->flags10 &= ~0x21;
-        data->flags |= 0x21;
+        data->flags10 |= 0x21;
         decalRemoveDecalsFromProp(p);
         soundStart((unsigned int)newrnd() % 6 + 98, center);
     }
