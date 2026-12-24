@@ -32,7 +32,10 @@ static const int on_str_word = 0x000a6e4f;
 
 
 /**
- * Swaps the active menu stack with the saved debug stack.
+ * Swaps between the game menu state and the debug menu state.
+ *
+ * @behavior Exchanges both 10 entry menu stacks, their depths and the current menu, and flips
+ *   debugmode.
  */
 void toggledebug(void) {
 	int i;
@@ -53,7 +56,10 @@ void toggledebug(void) {
 }
 
 /**
- * Moves the focus to the next focusable item, wrapping around.
+ * Moves the focus to the next focusable item of the current menu.
+ *
+ * @behavior Picks the next item with flag bit 1, wrapping to the first. Sets no focus when there
+ *   is none. curmenu MUST be set.
  */
 void focusnext(void) {
 	MenuMenuItem *first = 0;
@@ -80,7 +86,10 @@ void focusnext(void) {
 }
 
 /**
- * Moves the focus to the previous focusable item, wrapping around.
+ * Moves the focus to the previous focusable item of the current menu.
+ *
+ * @behavior Picks the previous item with flag bit 1, wrapping to the last. Sets no focus when
+ *   there is none. curmenu MUST be set.
  */
 void focusprev(void) {
 	MenuMenuItem *last = 0;
@@ -107,33 +116,35 @@ void focusprev(void) {
 }
 
 /**
- * Tells whether a pointer value points at text data rather than at a function.
+ * Tells whether a menu label value is text rather than a label function.
  *
- * @param ptr Pointer value to test.
- * @return 1 when the value lies above the text and data split marker, else 0.
- * @note Menu item labels can be either a string or a function that returns one, and this test
- *   tells them apart by address.
+ * @behavior Compares the address with textDataSplit. No side effects.
+ * @param ptr Label value of a menu item.
+ * @return 1 when it lies above the split between code and data, else 0.
  */
 int istext(unsigned int ptr) {
 	return ptr > (unsigned int)textDataSplit;
 }
 
 /**
- * Calls a label function of a menu item.
+ * Gets the label of a menu item from its label function.
  *
+ * @behavior Calls fn with the item.
  * @param fn Label function.
- * @param it Item to pass to it.
- * @return The text the function returns.
+ * @param it Item passed to it.
+ * @return Whatever the function returns.
  */
 void *gettextfromfunction(void *(*fn)(MenuMenuItem *), MenuMenuItem *it) {
 	return fn(it);
 }
 
 /**
- * Measures the size of a menu item from its text.
+ * Measures the label of a menu item.
  *
+ * @behavior Resolves a label function and, except in us-1.1, a language string number below 1246,
+ *   then calls textSize.
  * @param it Item to measure.
- * @param sz Receives the width and height in pixels.
+ * @param sz Receives the width in sz[0] and the height in sz[1], in pixels.
  */
 void menuitemCalcSize(MenuMenuItem *it, int *sz) {
 	unsigned int text = (unsigned int)it->text;
@@ -149,14 +160,16 @@ void menuitemCalcSize(MenuMenuItem *it, int *sz) {
 }
 
 /**
- * Computes one coordinate of an item from its alignment.
+ * Computes one coordinate of an item from its alignment mode.
  *
- * @param align Alignment mode.
- * @param x Anchor coordinate.
- * @param sz Item size along this axis.
+ * @behavior Modes 0 to 3 offset from nothing, r1, the middle or r2. Modes 4 to 6 also back off
+ *   half the size, and 7 to 9 the whole size, from r1, the middle or r2. No side effects.
+ * @param align Alignment mode, 0 through 9.
+ * @param x Offset from the anchor.
+ * @param sz Size of the item along this axis.
  * @param r1 Start of the reference range.
  * @param r2 End of the reference range.
- * @return Position along this axis.
+ * @return The position, or 0 for any other mode.
  */
 int menuitemCalcPos(int align, int x, int sz, int r1, int r2) {
 	int res = 0;
@@ -196,9 +209,13 @@ int menuitemCalcPos(int align, int x, int sz, int r1, int r2) {
 }
 
 /**
- * Measures an item and places it relative to its reference item.
+ * Resolves the aligned position of a menu item into coordinates.
  *
- * @param it Item to place.
+ * @behavior Places x and y relative to the reference items and then sets both alignment modes to
+ *   0.
+ * @param it Item to place. Its reference items MUST already be placed.
+ * @hazard With no reference item on an axis, modes other than 0 use stale or unset reference
+ *   values.
  */
 void menuitemInit(MenuMenuItem *it) {
 	int sz[2];
@@ -226,9 +243,12 @@ void menuEnd(void);
 void focusprev(void);
 
 /**
- * Pushes a menu on the stack, lays out its items and focuses the first one.
+ * Opens a menu on top of the menu stack.
  *
- * @param m Menu to open.
+ * @behavior Switches to the debug stack when the joy mode is 1, pushes m, places its items,
+ *   focuses the first focusable one and clears the pad.
+ * @param m Menu followed in memory by its items.
+ * @hazard The stack holds 10 menus and the depth is not checked.
  */
 void menuStart(Menu *m) {
 	int i;
@@ -250,7 +270,11 @@ void menuStart(Menu *m) {
 }
 
 /**
- * Pops the top menu, and closes the debug menu when the stack is empty.
+ * Closes the top menu.
+ *
+ * @behavior Pops the stack and clears the pad. Emptying the debug stack switches back and calls
+ *   debugmenuEnd.
+ * @hazard A menu MUST be open, since the depth is not checked.
  */
 void menuEnd(void) {
 	menu_stackpos--;
@@ -267,7 +291,10 @@ void menuEnd(void) {
 }
 
 /**
- * Reads the controller each frame and moves the focus or runs the focused item.
+ * Handles the controller for the current menu.
+ *
+ * @behavior Buttons 0x1000 and 0x4000 move the focus, 0x40 runs the focused item (an action, a
+ *   submenu or a close) and 0x800 closes the menu.
  */
 void menuTick(void) {
 	if (curmenu != 0) {
@@ -296,9 +323,11 @@ void menuTick(void) {
 }
 
 /**
- * Draws one menu item, highlighted when focused.
+ * Draws one menu item.
  *
- * @param it Item to draw.
+ * @behavior Prints its label at the window offset, highlighted when it or the item it labels has
+ *   the focus.
+ * @param it Item to draw. curmenu MUST be set.
  */
 void menuitemGfx(MenuMenuItem *it) {
 	int pos[2];
@@ -324,7 +353,10 @@ void menuitemGfx(MenuMenuItem *it) {
 }
 
 /**
- * Draws the active menu and its crosshair.
+ * Draws the crosshair and the current menu.
+ *
+ * @behavior Draws the crosshair when the player has one, then a bordered panel around the items
+ *   with the title above them and every item.
  */
 void menuGfx(void) {
 	if (currentplayer->crosshair) {
@@ -402,7 +434,9 @@ void menuGfx(void) {
 void menuEndMessage(void);
 
 /**
- * Default message ticker that ends the message on a button press.
+ * Closes the message box on a button press.
+ *
+ * @behavior When a button in 0x8f0 is newly pressed, clears the pad and calls menuEndMessage.
  */
 void menuDefMsgWaitFunc(void) {
 	if (joyNewBut(currentplayer->joynum) & 0x8f0) {
@@ -412,11 +446,12 @@ void menuDefMsgWaitFunc(void) {
 }
 
 /**
- * Shows a message box and clears the pressed buttons.
+ * Shows a message box.
  *
- * @param msg Message text.
- * @param tick Ticker run every frame while the message is shown, or null.
- * @note Ignored when a message is already shown.
+ * @behavior Stores the text and ticker and clears the pad. Does nothing while a message is
+ *   already shown.
+ * @param msg Message text. The pointer is kept, so it MUST stay valid while shown.
+ * @param tick Function debugmenuTick runs every frame, or null.
  */
 void menuStartMessage(char *msg, void (*tick)(void)) {
 	if (!in_message) {
@@ -427,7 +462,9 @@ void menuStartMessage(char *msg, void (*tick)(void)) {
 }
 
 /**
- * Closes the current message box.
+ * Closes the message box.
+ *
+ * @behavior Clears the message and its ticker.
  */
 void menuEndMessage(void) {
 	in_message = 0;
@@ -435,7 +472,10 @@ void menuEndMessage(void) {
 }
 
 /**
- * Draws the message box text on a centered panel.
+ * Draws the message box.
+ *
+ * @behavior Draws a box sized to the message in the middle of the window and prints the message
+ *   in it. Does nothing with no message.
  */
 void menuTextBoxGfx(void) {
 	int w;

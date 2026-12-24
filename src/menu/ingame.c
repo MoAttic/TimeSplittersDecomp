@@ -164,9 +164,11 @@ __asm__(".include \"asm/data/menu/ingame.c.0/bss.s\"");
 
 
 /**
- * Tick of the top level pause menu, which reads the player's input and moves between tabs.
+ * Switches tabs of the pause menu from the pad.
  *
- * @param page Menu page being ticked.
+ * @behavior Buttons 0x8000 and 0x2000 step left and right over the 10 tabs, skipping hidden ones,
+ *   and play sound 140 on a change. Also advances the tab timer.
+ * @param page Menu page being ticked, unused.
  */
 void topmenuTick(MenuPage *page) {
     IgmParms *menu = &igmparms[*currentplayer];
@@ -214,9 +216,11 @@ void menuitemHighlight(MenuPage *page);
 #endif
 
 /**
- * Draws the tab bar and title of the top level pause menu for the current player.
+ * Draws the title bar of the pause menu for the current player.
  *
- * @param page Menu page being drawn.
+ * @behavior Prints the tab title with the player number filled in, or a press start prompt, then
+ *   either a back hint inside a submenu or arrows to the other tabs.
+ * @param page Menu page whose selected item is highlighted.
  */
 void topmenuGfx(MenuPage *page) {
     IgmParms *menu = &igmparms[*currentplayer];
@@ -303,10 +307,11 @@ void topmenuGfx(MenuPage *page) {
 #undef START_MASK
 
 /**
- * Opens a submenu page for a player and plays the forward sound.
+ * Queues a submenu under a player's current tab.
  *
- * @param player Player index.
- * @param item Page to show under the current tab.
+ * @behavior Sets it pending, plays sound 140 and raises the menu depth.
+ * @param player Player index, 0 through 3.
+ * @param item Page to show.
  */
 void inPage(int player, IgmItem *item) {
     IgmParms *p = &igmparms[player];
@@ -316,10 +321,11 @@ void inPage(int player, IgmItem *item) {
 }
 
 /**
- * Returns a player to an earlier menu page and plays the back sound.
+ * Queues the page to go back to under a player's current tab.
  *
- * @param player Player index.
- * @param item Page to show under the current tab.
+ * @behavior Sets it pending, plays sound 142 and lowers the menu depth.
+ * @param player Player index, 0 through 3.
+ * @param item Page to return to.
  */
 void outPage(int player, IgmItem *item) {
     IgmParms *p = &igmparms[player];
@@ -334,10 +340,12 @@ ControlList *isinlist(void *menu, u16 id);
 void gvSetValue(GameVar *var, int value);
 
 /**
- * Tick of an in game menu page, which handles up, down and select on its list of control items.
+ * Handles the pad on a list of menu items.
  *
- * @param page Menu page being ticked.
- * @param menu Menu that owns the page.
+ * @behavior Moves the cursor past disabled items, scrolls the list, changes the value of a slider
+ *   with the pad, and on buttons 0x40 and 0x10 opens a submenu or goes back.
+ * @param page Page holding the id of the selected item. Nothing happens when it is 0.
+ * @param menu Menu that owns the items.
  */
 void ingameMenutick(MenuPage *page, void *menu) {
     ControlItem *item;
@@ -420,9 +428,12 @@ char *gameFormatBagTagTime(int);
 #define RANK_HEIGHT ((fontflags & 1) ? curfont->height >> 1 : curfont->height)
 
 /**
- * Draws the match rankings table of all characters sorted by score.
+ * Draws a scoreboard of characters or teams, best first.
  *
- * @param cur Index of the sort column or tab being shown.
+ * @behavior Tab 1 counts each character's kills of this player, tab 2 this player's kills of each,
+ *   both skipping zeros, and tab 3 ranks scores. Shows at most 8 rows, 10 in eu, fewer with
+ *   several players, keeping this player's tab 3 row in view.
+ * @param cur Tab being shown, 1 through 3.
  */
 void drawRankingsTable(int cur) {
     RankEntry entries[108];
@@ -561,9 +572,11 @@ void drawRankingsTable(int cur) {
 
 
 /**
- * Applies the effect of a changed controller option variable.
+ * Applies a changed custom control option to the player's bindings.
  *
- * @param var Option variable that changed.
+ * @behavior Turns the option value into a stick axis or a button mask and stores it, also in the
+ *   saved profile controls while the custom layout is chosen.
+ * @param var Changed variable, an entry of gv_controls.
  */
 void controlOnChange(GameVar *var) {
     int control = controlsorder[var - gv_controls];
@@ -616,10 +629,19 @@ void dlFillRectangle(int x0, int y0, int x1, int y1, u32 colour);
 
 #ifdef VERSION_US_1_1
 /**
- * Builds the items of the controls menu page.
+ * Binds the custom control menu items to the player's current bindings.
+ *
+ * @behavior Rebuilds one variable per control item with its value, range, display and change
+ *   handler.
  */
 static inline void setupControlItems(void) {
 #else
+/**
+ * Binds the custom control menu items to the player's current bindings.
+ *
+ * @behavior Rebuilds one variable per control item with its value, range, display and change
+ *   handler, then sets the visible row count from the screen mode.
+ */
 void customcontrols_makemenu(void) {
 #endif
     ControlItem *item;
@@ -662,6 +684,13 @@ void customcontrols_makemenu(void) {
 #endif
 }
 
+/**
+ * Draws the visible rows of the custom controls page.
+ *
+ * @behavior Draws each row with its label and value and highlights the selected one. Versions
+ *   other than us-1.1 rebind the items first.
+ * @param page Page holding the id of the selected item.
+ */
 void setupcontrols_pageGfx(MenuPage *page) {
     int font = textSelect(1);
     ControlBox box;
@@ -725,6 +754,13 @@ void setupcontrols_pageGfx(MenuPage *page) {
     textSelect(font);
 }
 
+/**
+ * Handles input on the custom controls page.
+ *
+ * @behavior Rebinds the items, blocks value changes unless the custom layout is chosen, restores
+ *   the saved bindings on button 0x10 in the custom layout, and ticks the menu.
+ * @param page Page being ticked.
+ */
 void setupcontrols_pageTick(MenuPage *page) {
 #ifdef VERSION_US_1_1
     setupControlItems();
@@ -742,6 +778,12 @@ void setupcontrols_pageTick(MenuPage *page) {
 #endif
     ingameMenutick(page, controls_menu);
 }
+/**
+ * Applies the aim mode option.
+ *
+ * @behavior Sets bit 0x2 of the player's control flags when the value is 0, else clears it.
+ * @param val New option value, 0 or 1.
+ */
 void aimmode_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->controls[1] &= ~2;
@@ -750,6 +792,12 @@ void aimmode_onchange(int *val) {
     }
 }
 
+/**
+ * Applies the crouch mode option.
+ *
+ * @behavior Sets bit 0x4 of the player's control flags when the value is 0, else clears it.
+ * @param val New option value, 0 or 1.
+ */
 void crouchmode_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->controls[1] &= ~4;
@@ -758,6 +806,12 @@ void crouchmode_onchange(int *val) {
     }
 }
 
+/**
+ * Applies the look ahead option.
+ *
+ * @behavior Sets bit 0x8 of the player's control flags when the value is nonzero, else clears it.
+ * @param val New option value.
+ */
 void lookahead_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->controls[1] &= ~8;
@@ -766,6 +820,12 @@ void lookahead_onchange(int *val) {
     }
 }
 
+/**
+ * Applies the inverted look option.
+ *
+ * @behavior Sets bit 0x1 of the player's control flags when the value is nonzero, else clears it.
+ * @param val New option value.
+ */
 void invlook_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->controls[1] &= ~1;
@@ -773,11 +833,22 @@ void invlook_onchange(int *val) {
         p->controls[1] |= 1;
     }
 }
+/**
+ * Applies a new control layout choice.
+ *
+ * @behavior Stores it in the player's controls and calls playerSetControls.
+ * @param val Layout number.
+ */
 void config_onchange(u16 *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->controls[0] = *val;
     playerSetControls(p);
 }
+/**
+ * Loads the control option variables from the current player.
+ *
+ * @behavior Sets the aim, crouch, look ahead, inverted look and layout variables.
+ */
 void setup_vars(void) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     int c1 = p->controls[1];
@@ -788,6 +859,11 @@ void setup_vars(void) {
     gv_invlook.value = c1 & 1;
     gv_config.value = c0;
 }
+/**
+ * Keeps the control options current while the page draws.
+ *
+ * @behavior Calls setup_vars.
+ */
 void setup_pageGfx(void) {
     setup_vars();
 }
@@ -795,6 +871,13 @@ void setup_pageGfx(void) {
 
 
 
+/**
+ * Handles input on the control setup page.
+ *
+ * @behavior Reloads the variables, opens the custom controls page on button 0x40 when the custom
+ *   layout is chosen, sizes the sliders for split screen and ticks the menu.
+ * @param page Page being ticked.
+ */
 void setup_pageTick(MenuPage *page) {
     int *fields = (int *)page;
     int step;
@@ -816,6 +899,13 @@ void setup_pageTick(MenuPage *page) {
     ingameMenutick(page, &setup_menu);
     fields[3] += stdMenumake(fields[2], &setup_menu);
 }
+/**
+ * Applies the auto aim option.
+ *
+ * @behavior Sets bit 0x80 of the player's control flags when the value is nonzero, else clears
+ *   it.
+ * @param val New option value.
+ */
 void autoaim_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->controls[1] &= ~0x80;
@@ -824,10 +914,23 @@ void autoaim_onchange(int *val) {
     }
 }
 
+/**
+ * Applies the weapon change option.
+ *
+ * @behavior Stores the value in the player's controls.
+ * @param val New option value.
+ */
 void wpchange_onchange(int *val) {
     ((int *)((IgmPlayer *)currentplayer)->controls)[22] = *val;
 }
 
+/**
+ * Applies the vibration option.
+ *
+ * @behavior Sets bit 0x10 of the player's control flags when the value is nonzero, else clears
+ *   it.
+ * @param val New option value.
+ */
 void vibration_onchange(int *val) {
     if (*val != 0) {
         ((IgmPlayer *)currentplayer)->controls[1] |= 0x10;
@@ -835,6 +938,13 @@ void vibration_onchange(int *val) {
         ((IgmPlayer *)currentplayer)->controls[1] &= ~0x10;
     }
 }
+/**
+ * Applies the vibration mode option.
+ *
+ * @behavior Encodes 0 through 3 as none, 0x40, 0x20 or 0x60 in the player's control flags. Other
+ *   values store none.
+ * @param val New option value, 0 through 3.
+ */
 void vibmode_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     u16 c = p->controls[1] & ~0x60;
@@ -857,6 +967,11 @@ void vibmode_onchange(int *val) {
         ((IgmPlayer *)currentplayer)->controls[1] = bits;
     }
 }
+/**
+ * Loads the preference variables from the current player.
+ *
+ * @behavior Sets the auto aim, weapon change, vibration and vibration mode variables.
+ */
 void prefs_vars(void) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     int c1 = p->controls[1];
@@ -878,12 +993,24 @@ void prefs_vars(void) {
         break;
     }
 }
+/**
+ * Keeps the preferences current while the page draws.
+ *
+ * @behavior Calls prefs_vars.
+ */
 void prefs_pageGfx(void) {
     prefs_vars();
 }
 
 
 
+/**
+ * Handles input on the preferences page.
+ *
+ * @behavior Reloads the variables, disables the vibration mode item while vibration is off, sizes
+ *   the sliders for split screen and ticks the menu.
+ * @param page Page being ticked.
+ */
 void prefs_pageTick(MenuPage *page) {
     int *fields = (int *)page;
     int step;
@@ -903,6 +1030,13 @@ void prefs_pageTick(MenuPage *page) {
 }
 
 
+/**
+ * Handles the end game confirmation page.
+ *
+ * @behavior On button 0x40, item 1 closes this player's menu and item 2 closes every menu, marks
+ *   the level failed and completes it. Without it, ticks the menu.
+ * @param page Page being ticked.
+ */
 void confirmendgame_pageTick(MenuPage *page) {
     int *fields = (int *)page;
 
@@ -934,6 +1068,13 @@ void confirmendgame_pageTick(MenuPage *page) {
 
 
 
+/**
+ * Handles the end game page.
+ *
+ * @behavior Titles the item for a normal or map maker game. Button 0x40 returns a map maker test
+ *   by ending the level, else opens the confirmation page.
+ * @param page Page being ticked.
+ */
 void endgame_pageTick(MenuPage *page) {
     int *fields = (int *)page;
     const char **items = endgamemenu_items;
@@ -998,6 +1139,12 @@ void statsCalc(void);
 #define STAT_NONE languages[cur_language][1115]
 #endif
 
+/**
+ * Draws the current player's match statistics.
+ *
+ * @behavior Calls statsCalc, then lists three counts that depend on game type 2 or not, the
+ *   accuracy and the share held in stat 18.
+ */
 void drawStats(void) {
     int font = textSelect(ilinkGetNumLocalPlayers() >= 2);
     int left = window.x0 + (ilinkGetNumLocalPlayers() >= 3 ? 14 : 120);
@@ -1086,6 +1233,11 @@ extern struct { int fields[3]; const char *name; } guncombos[];
 extern struct { short fields[3]; short name; } guncombos[];
 #endif
 
+/**
+ * Draws the current player's awards and most used weapon.
+ *
+ * @behavior Centers each award text and the weapon of stat 43, or a none line when that is 0.
+ */
 void drawAwards(void) {
     int gap, heading;
     int font = textSelect(ilinkGetNumLocalPlayers() >= 2);
@@ -1151,6 +1303,12 @@ void drawAwards(void) {
 
 #undef AWARD_FORMAT
 
+/**
+ * Draws the quit and restart prompts.
+ *
+ * @behavior Prints the two lines centered in the menu colors.
+ * @param y Top of the first line in pixels.
+ */
 void drawRetryQuit(int y) {
     int gap;
     int previousFont = textSelect(window.ywide ? 1 : 2);
@@ -1175,6 +1333,11 @@ void drawRetryQuit(int y) {
     textOutline(window.xc - width / 2, y, message, menuitem_fgcol, menuitem_bgcol);
     textSelect(previousFont);
 }
+/**
+ * Restarts or quits a finished level on player 1's input.
+ *
+ * @behavior While gamestate is 4, button 0x40 of pad 0 restarts and 0x10 quits.
+ */
 void tickRetryQuit(void) {
     if (gamestate == 4) {
         if (joyNewBut(0) & 0x40) {
@@ -1203,6 +1366,12 @@ int guiDrawFormattedText(const char *, int, int, int, u32, u32);
 #endif
 #define IGM_HEIGHT ((fontflags & 1) ? curfont->height >> 1 : curfont->height)
 
+/**
+ * Draws the challenge page of the pause menu.
+ *
+ * @behavior In play shows the title and description. Afterwards shows the result, the new or
+ *   current score or the failure message, the best score and the retry prompts.
+ */
 void challenge_pageGfx(void) {
     const char *label, *value, *message;
     int font = textSelect(2);
@@ -1287,16 +1456,32 @@ void challenge_pageGfx(void) {
 #undef IGM_HEIGHT
 #undef CHALLENGE_TEXT
 
+/**
+ * Handles input on the challenge page.
+ *
+ * @behavior Calls tickRetryQuit.
+ */
 static void challengePageTick(void) {
     tickRetryQuit();
 }
 
+/**
+ * Handles input on the main setup page.
+ *
+ * @behavior Ticks the setup menu and scrolls it.
+ * @param page Page being ticked.
+ */
 static void mainsetup_pageTick(MenuPage *page) {
     int *p = (int *)page;
     int *m = mainsetup_menu;
     ingameMenutick(page, m);
     p[3] += stdMenumake(p[2], m);
 }
+/**
+ * Draws the paused notice in the middle of the screen.
+ *
+ * @behavior Prints it in a font sized for the number of local players.
+ */
 void drawPause(void) {
     int font = textSelect(ilinkGetNumLocalPlayers() > 1 ? 0 : 2);
 #ifdef VERSION_US_1_1
@@ -1308,10 +1493,20 @@ void drawPause(void) {
     textOutline(window.xc - width / 2, window.yc - 10, message, 0x40787880, 0x5080);
     textSelect(font);
 }
+/**
+ * Draws the pause page.
+ *
+ * @behavior Calls drawPause.
+ */
 void pause_pageGfx(void) {
     drawPause();
 }
 
+/**
+ * Takes no input on the pause page.
+ *
+ * @behavior Does nothing.
+ */
 void pause_pageTick(void) {
 }
 
@@ -1322,6 +1517,12 @@ char *gameFormatTime(int t);
 
 DscStats *statsGet(void);
 
+/**
+ * Draws the story result of a completed level.
+ *
+ * @behavior Shows the time taken, marked as a new best for this player or followed by the saved
+ *   best for the difficulty, solo or co-op.
+ */
 void drawStoryCompleted(void) {
     int sel;
     int font;
@@ -1392,6 +1593,12 @@ void drawStoryCompleted(void) {
 #define STORY_BRIEFING(index, english) (languages[cur_language][index])
 #endif
 
+/**
+ * Gets the mission briefing of the current story level.
+ *
+ * @behavior Selects by level number. No side effects.
+ * @return The briefing text, or null for a level with none.
+ */
 const char *StoryGetBriefing(void) {
     const char *briefing = 0;
 
@@ -1432,6 +1639,13 @@ __asm__(".include \"asm/data/menu/ingame.c.0/rodata.07b8_0920.s\"");
 #endif
 char *gameFormatBagTagTime(int t);
 
+/**
+ * Draws the story page while a level is unfinished or lost.
+ *
+ * @behavior A living player in play sees the briefing and the time so far. Otherwise shows game
+ *   over, with retry prompts for player 1 after a failure and a waiting line for others.
+ * @hazard The level MUST have a briefing while in play, or null text is drawn.
+ */
 void drawStoryNotCompleted(void) {
     int sel;
     int split;
@@ -1482,6 +1696,12 @@ void drawStoryNotCompleted(void) {
     }
     textSelect(font);
 }
+/**
+ * Draws the story page.
+ *
+ * @behavior Calls drawStoryCompleted for a living player of a completed level, else
+ *   drawStoryNotCompleted.
+ */
 void story_pageGfx(void) {
     if ((curgameparms.flags & 0x10000000) && ((IgmPlayer *)currentplayer)->state != 4) {
         drawStoryCompleted();
@@ -1489,6 +1709,12 @@ void story_pageGfx(void) {
         drawStoryNotCompleted();
     }
 }
+/**
+ * Fails a story level when its players are dead and handles the retry input.
+ *
+ * @behavior Sets the failed flag and completes the level once the first two players, or the only
+ *   one, are dead. After that, player 1 restarts with button 0x40 or quits with 0x10.
+ */
 static void storyPageTick(void) {
     int p1done = (players[0].state == 4);
     int p2done = (lvnumplayers >= 2) ? (players[1].state == 4) : 1;
@@ -1507,6 +1733,12 @@ static void storyPageTick(void) {
 
 
 
+/**
+ * Draws the result of an escort level.
+ *
+ * @behavior Shows the win or loss line, a line when the escort died, and the retry prompts for
+ *   player 1.
+ */
 void drawEscortCompleted(void) {
     int sel;
     int font;
@@ -1555,10 +1787,22 @@ void drawEscortCompleted(void) {
     }
     textSelect(font);
 }
+/**
+ * Draws nothing for an unfinished escort level.
+ *
+ * @behavior Does nothing.
+ */
 void drawEscortNotCompleted(void) {
 }
 
 
+/**
+ * Draws the Last Stand page.
+ *
+ * @behavior In play shows the objective. Afterwards shows game over, the player's kills and the
+ *   retry prompts for player 1.
+ * @note Leaves its own font selected.
+ */
 void drawLastStand(void) {
     int y0;
     int y;
@@ -1595,6 +1839,12 @@ void drawLastStand(void) {
         }
     }
 }
+/**
+ * Draws the scores page for the game type.
+ *
+ * @behavior Game type 4 draws the escort page, 6 the Last Stand page and any other the rankings
+ *   of the current tab.
+ */
 void scores_pageGfx(void) {
     IgmParms *p = &igmparms[*currentplayer];
     int gt = ((int *)&curgameparms)[18];
@@ -1610,6 +1860,11 @@ void scores_pageGfx(void) {
         drawRankingsTable(p->cur);
     }
 }
+/**
+ * Handles input on the scores page.
+ *
+ * @behavior In escort and Last Stand, player 1 gets tickRetryQuit.
+ */
 static void scores_pageTick(void) {
     int gt = ((int *)&curgameparms)[18];
     if ((gt == 4 || gt == 6) && !(*currentplayer)) {
@@ -1630,6 +1885,13 @@ void drawStats(void);
 void drawAwards(void);
 void topmenuGfx(MenuPage *page);
 
+/**
+ * Draws the whole in game menu of the current player.
+ *
+ * @behavior Dims the screen when paused or finished, then draws either the waiting prompt or the
+ *   title bar, the statistics, awards or ranking tabs and the current item.
+ * @param page Menu page being drawn.
+ */
 void main_pageGfx(MenuPage *page) {
     IgmParms *parms = &igmparms[*currentplayer];
     IgmDrawableItem *item;
@@ -1691,6 +1953,13 @@ void main_pageGfx(MenuPage *page) {
         }
     }
 }
+/**
+ * Runs the in game menu of the current player each frame.
+ *
+ * @behavior Applies queued pages and tab changes, ticks the tab bar and the current page, and
+ *   closes the menu on its exit buttons.
+ * @param page Menu page being ticked.
+ */
 static void mainPageTick(MenuPage *page) {
     IgmParms *p = &igmparms[*currentplayer];
     if (gamestate < 5) {
@@ -1723,10 +1992,21 @@ static void mainPageTick(MenuPage *page) {
     }
 }
 
+/**
+ * Loads the images the in game menu needs.
+ *
+ * @behavior Calls guiPreload.
+ */
 void ingamemenuPreload(void) {
     guiPreload();
 }
 
+/**
+ * Resets the in game menu for a new level.
+ *
+ * @behavior Restarts the GUI, sets the item colors and fonts, clears all four menu states and the
+ *   pausing player.
+ */
 void ingamemenuRestart(void) {
     guiRestart();
     menuitem_fgcol = 0x64646480;
@@ -1736,12 +2016,24 @@ void ingamemenuRestart(void) {
     memset(igmparms, 0, sizeof(igmparms));
     pauseplayer = -1;
 }
+/**
+ * Resets the in game menu and flags its first setup item.
+ *
+ * @behavior Sets bits 0x240 of that item and calls ingamemenuRestart.
+ */
 void ingamemenuReset(void) {
     mainsetupmenu_items[0].padA |= 0x240;
     ingamemenuRestart();
 }
 int gameModeDisplayRank(void);
 
+/**
+ * Chooses the tabs of a player's menu and the one it opens on.
+ *
+ * @behavior Hides tabs by game type, challenge and level state, marks a finished player and
+ *   whether the menu may be closed, and picks the starting tab.
+ * @param player Player index, 0 through 3.
+ */
 void ingamemenuRoot(int player) {
     IgmParms *p = &igmparms[player];
     p->tabMask = 64;
@@ -1801,6 +2093,12 @@ void ingamemenuRoot(int player) {
     p->prev = 10;
 }
 __asm__("\t.pushsection .rodata,\"a\",@progbits\n\t.p2align 4\n\t.popsection\n");
+/**
+ * Restores the root page of each tab of a player's menu.
+ *
+ * @behavior Sets the page of every tab, drops queued pages and zeroes the depth.
+ * @param player Player index, 0 through 3.
+ */
 void setRootPages(int player) {
     IgmParms *p = &igmparms[player];
     p->items[3] = scores_page;
@@ -1816,6 +2114,13 @@ void setRootPages(int player) {
     memset(p->pending, 0, sizeof(p->pending));
     p->pauseDelay = 0;
 }
+/**
+ * Opens the in game menu for a player.
+ *
+ * @behavior Marks it open, builds its tabs and pages and pushes the main page on the player's
+ *   front end.
+ * @param player Player index, 0 through 3.
+ */
 void ingamemenuStart(int player) {
     if ((igmparms[player].flags & 3) == 3) {
         soundStart(222, 0);
@@ -1831,6 +2136,13 @@ void ingamemenuStart(int player) {
     ((IgmFront *)front)->joyflags &= ~1;
     setRootPages(player);
 }
+/**
+ * Pauses the game and opens the menu for every player.
+ *
+ * @behavior Plays sound 222, records the pausing player, puts the others in the waiting state and
+ *   stops the game clock.
+ * @param player Index of the player who paused.
+ */
 void ingamemenuPause(int player) {
     int i;
     soundStart(222, 0);
@@ -1847,12 +2159,25 @@ void ingamemenuPause(int player) {
     timePause(1);
 }
 
+/**
+ * Closes a player's in game menu.
+ *
+ * @behavior Empties the player's page stack and clears the open and waiting bits.
+ * @param player Player index, 0 through 3.
+ */
 void ingamemenuClear(int player) {
     frontGet(player)->numpages = 0;
     frontGet(player)->joyflags = 0;
     igmparms[player].flags &= ~3;
 }
 
+/**
+ * Handles a player leaving the in game menu.
+ *
+ * @behavior While paused or on a finished screen, toggles the player's waiting state, and
+ *   otherwise closes the menu. Clears the player's pad.
+ * @param player Player index, 0 through 3.
+ */
 void ingamemenuExit(int player) {
     setRootPages(player);
     if (pauseplayer >= 0 || (igmparms[player].flags & 4)) {
@@ -1866,6 +2191,11 @@ void ingamemenuExit(int player) {
     }
     joyClearAll(player);
 }
+/**
+ * Resumes play or leaves the level once every player is waiting.
+ *
+ * @behavior Ends a pause and restarts the clock, or quits a finished level when gamestate is 4.
+ */
 void ingamemenuCheckUnpause(void) {
     if (pauseplayer >= 0 || gamestate == 4) {
         int i;
@@ -1897,6 +2227,11 @@ void ingamemenuCheckUnpause(void) {
         }
     }
 }
+/**
+ * Holds the place of in game menu shutdown.
+ *
+ * @behavior Does nothing.
+ */
 void ingamemenuEnd(void) {
 }
 
