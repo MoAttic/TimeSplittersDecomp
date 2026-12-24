@@ -188,8 +188,8 @@ void enemyPreload(void) {
 }
 
 /* The EE passes coordinates in floating point registers independently of the integer arguments. */
-Enemy *chrNewAt(int type, int head, int alt, int idx, float x, float y, float z, float angle,
-                int pad, int bbox) __asm__("chrNew");
+Enemy *chrNew(int type, int head, int alt, int idx, float x, float y, float z, float angle,
+                int pad, int bbox);
 void chrSelectTeam(EnemyChr *c);
 void obInstSetAnim(int model, int anim, float speed);
 Prop *propNew(int type, float x, float y, float z, float angle);
@@ -207,9 +207,7 @@ void exit(int);
  *
  * @behavior MUST build the characters from the setup list in mode 7 and from the game parameters
  *     in other modes, then set up teams, escorts, doors, routes and phases for the mode and level.
- * @note Quirk: the character constructor takes coordinates in float registers, so it is reached
- *     through an asm name alias. The game exits with status 1 for mode 6 on a level without phase
- *     data.
+ * @note Quirk: the game exits with status 1 for mode 6 on a level without phase data.
  */
 void enemySetup(void) {
     int i, type, head;
@@ -223,7 +221,7 @@ void enemySetup(void) {
         for (i = 0; i < setup->charCount; ++i) {
             PatrolInfo *info = &setup->chars[i];
             lvGetChrTypeNumFromSetup(info->info[2] & 15, &type, &head);
-            chr[i] = chrNewAt(type, head, 0, i + lvnumplayers, -8.0f, 1.0f, -10.9f, 0.0f,
+            chr[i] = chrNew(type, head, 0, i + lvnumplayers, -8.0f, 1.0f, -10.9f, 0.0f,
                               padNumFromExtref(info->info[0]), 1);
             chrSelectTeam(CHR(chr[i]));
             if (head == 31 && (info->info[3] & 0x2000000))
@@ -234,12 +232,12 @@ void enemySetup(void) {
     } else if (numactivechars > 0 && curgameparms[18] != 6) {
         for (i = 0; i < numactivechars; ++i) {
             if (lvlevelnum == 25) {
-                chr[i] = chrNewAt(79, 79, 0, i + lvnumplayers, 0, 0, 0, 0, 10, 1);
+                chr[i] = chrNew(79, 79, 0, i + lvnumplayers, 0, 0, 0, 0, 10, 1);
                 chrSelectTeam(CHR(chr[i]));
                 obInstSetAnim(AT_I(chr[i], 32), 1, 0.0f);
             } else {
                 int t = ((EpGameParms *)curgameparms)->chrs[i + lvnumplayers];
-                chr[i] = chrNewAt(t, t, 0, i + lvnumplayers, 0, 0, 0, 0, 10, 1);
+                chr[i] = chrNew(t, t, 0, i + lvnumplayers, 0, 0, 0, 0, 10, 1);
                 chrSelectTeam(CHR(chr[i]));
                 obInstSetAnim(AT_I(chr[i], 32), 3, 1.0f);
                 if (curgameparms[20] & 1) {
@@ -6861,7 +6859,6 @@ void enemyDeleteNPC(Enemy *e) {
     }
 }
 void propDelete(int prop);
-Enemy *chrNew(int type, int head, int alt, int idx, int pad, int bbox, float x, float y, float z, float angle);
 void chrSelectTeam(EnemyChr *c);
 void obInstSetAnim(int model, int anim, float speed);
 
@@ -6895,7 +6892,7 @@ int enemyCreateNPC(int pad, int type, int head, int item, int flags, int state, 
     }
     {
         float zero = 0.0f;
-        e = chrNew(type, head, 0, idx, padNumFromExtref(pad), 1, zero, zero, zero, zero);
+        e = chrNew(type, head, 0, idx, zero, zero, zero, zero, padNumFromExtref(pad), 1);
     }
     chr[idx - lvnumplayers] = e;
     chrSelectTeam(CHR(e));

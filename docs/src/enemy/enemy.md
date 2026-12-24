@@ -62,7 +62,7 @@ Behavior:
 
 - MUST build the characters from the setup list in mode 7 and from the game parameters in other modes, then set up teams, escorts, doors, routes and phases for the mode and level.
 
-Note: Quirk: the character constructor takes coordinates in float registers, so it is reached through an asm name alias. The game exits with status 1 for mode 6 on a level without phase data.
+Note: Quirk: the game exits with status 1 for mode 6 on a level without phase data.
 
 ### aiTickBefore
 
