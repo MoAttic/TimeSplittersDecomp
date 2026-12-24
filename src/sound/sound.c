@@ -6,33 +6,69 @@
 #include "../../include/sound_layout.h"
 #include "../../include/sound.h"
 #include "../../include/matrix.h"
+/**
+ * Allocation cursor of one region of sound memory.
+ * @behavior soundbuffers holds five; soundLoad and the delayed sound loader place data at cur of the selected one.
+ * @invariant cur and rem MUST move together; soundResetBuffer restores both.
+ */
 typedef struct {
+    /** First sound memory address of the region. */
     u32 start;
+    /** Length of the region in bytes. */
     u32 size;
+    /** Address the next load is written to. */
     u32 cur;
+    /** Bytes left after the loads so far; not checked before a load. */
     u32 rem;
 } SoundBuffer;
 #include "../../include/rnd.h"
+/**
+ * One queued sound driver command.
+ * @behavior soundBatchAdd fills soundbatch with these and soundBatchExec sends the array to the IOP.
+ */
 typedef struct {
+    /** Batch function code; 1, 2 and 3 are used by this unit. */
     u16 cmd;
+    /** Register selector, including the core and voice bits. */
     u16 reg;
+    /** Value to write. */
     u32 val;
 } SoundBatchEntry;
 #include "../../include/sound.h"
+/**
+ * State of one looping sound voice.
+ * @behavior soundStartLoopRange fills one of loopsounds; soundTick recomputes the volume of each positional one.
+ */
 typedef struct {
+    /** The sound table entry that is playing. */
     void *snd;
+    /** 1 when the loop has a position and its volume is updated each frame. */
     int active;
+    /** World position, copied at the start. */
     float pos[3];
+    /** Fade distance for the volume updates. */
     float dist;
 } LoopSound;
 #include "../../include/timer.h"
+/**
+ * One sound waiting to start after a countdown.
+ * @behavior soundDelayStartEx claims one of delaysounds; soundTick advances its state until the sound plays.
+ * @invariant A slot is free only while active and delay are both 0.
+ */
 typedef struct {
+    /** State: 0 idle, 1 counting down, 2 to 5 loading the sound, 6 ready to play. */
     int active;
+    /** Sound number. */
     int snd;
+    /** Nonzero when pos holds a position. */
     u16 haspos;
+    /** Hold flag that keeps the slot reserved; it is not a time. */
     u16 delay;
+    /** World position, used when haspos is set. */
     float pos[3];
+    /** Ticks left before the start; it is not a volume. */
     int vol;
+    /** Channel soundStart returned, or -1 before the start. */
     int ch;
 } DelaySound;
 
@@ -144,12 +180,23 @@ void soundCreateBuffer(int idx, u32 start, u32 end) {
     soundResetBuffer(idx);
 }
 
+/**
+ * Effect settings of one sound core, as the remote driver reads them.
+ * @behavior soundRestart fills one and passes its address to sceSdRemote for each core.
+ * @note soundRestart sets only mode and the two depths.
+ */
 typedef struct {
+	/** Core the settings belong to. */
 	u32 core;
+	/** Effect type and clear flags. */
 	u32 mode;
+	/** Left effect return level. */
 	short depthLeft;
+	/** Right effect return level. */
 	short depthRight;
+	/** Delay time of the echo effects. */
 	u32 delay;
+	/** Feedback level of the echo effects. */
 	u32 feedback;
 } SoundEffectAttr;
 

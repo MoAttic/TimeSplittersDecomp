@@ -14,7 +14,15 @@ Source: `src/sound/sound.c`
 struct SoundBuffer
 ```
 
-No docblock yet.
+Allocation cursor of one region of sound memory.
+
+Behavior:
+
+- soundbuffers holds five; soundLoad and the delayed sound loader place data at cur of the selected one.
+
+Invariants:
+
+- cur and rem MUST move together; soundResetBuffer restores both.
 
 ### struct SoundBatchEntry
 
@@ -22,7 +30,11 @@ No docblock yet.
 struct SoundBatchEntry
 ```
 
-No docblock yet.
+One queued sound driver command.
+
+Behavior:
+
+- soundBatchAdd fills soundbatch with these and soundBatchExec sends the array to the IOP.
 
 ### struct LoopSound
 
@@ -30,7 +42,11 @@ No docblock yet.
 struct LoopSound
 ```
 
-No docblock yet.
+State of one looping sound voice.
+
+Behavior:
+
+- soundStartLoopRange fills one of loopsounds; soundTick recomputes the volume of each positional one.
 
 ### struct DelaySound
 
@@ -38,7 +54,15 @@ No docblock yet.
 struct DelaySound
 ```
 
-No docblock yet.
+One sound waiting to start after a countdown.
+
+Behavior:
+
+- soundDelayStartEx claims one of delaysounds; soundTick advances its state until the sound plays.
+
+Invariants:
+
+- A slot is free only while active and delay are both 0.
 
 ### struct SoundEffectAttr
 
@@ -46,7 +70,13 @@ No docblock yet.
 struct SoundEffectAttr
 ```
 
-No docblock yet.
+Effect settings of one sound core, as the remote driver reads them.
+
+Behavior:
+
+- soundRestart fills one and passes its address to sceSdRemote for each core.
+
+Note: soundRestart sets only mode and the two depths.
 
 ## Functions
 

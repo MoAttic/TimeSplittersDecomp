@@ -8,13 +8,24 @@
 
 
 
+/**
+ * Header of a scrolling list in a sound tool menu; its items follow it in memory.
+ * @behavior menutick scrolls it for the player in focus and records the item selected with cross.
+ */
 typedef struct {
+    /** Number of items in the list. */
     u16 w;
+    /** Number of rows visible at once. */
     u16 h;
+    /** Horizontal position of the list. */
     u16 x;
+    /** Vertical position of the list. */
     u16 y;
+    /** Bit 0 lets cross select an item. */
     u16 flags;
+    /** Id of the item last selected with cross. */
     u16 id;
+    /** Index of the first visible item, one byte per player. */
     u8 cur[4];
 } MenuBox;
 
@@ -104,8 +115,14 @@ float expdectable[128] __attribute__((section(".data"))) = {
 };
 
 
+/**
+ * The sound the editor is working on.
+ * @behavior setcursound fills it; the page tick and draw functions read it.
+ */
 struct {
+    /** Sound number, 0 to 1214. */
     int cursound;
+    /** The five envelope values inside that sound table entry, edited in place. */
     short *adsr;
 } snd __attribute__((section(".sdata"))) = {0, 0};
 #endif

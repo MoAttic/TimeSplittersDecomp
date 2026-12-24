@@ -14,7 +14,11 @@ Source: `src/sound/soundtool.c`
 struct MenuBox
 ```
 
-No docblock yet.
+Header of a scrolling list in a sound tool menu; its items follow it in memory.
+
+Behavior:
+
+- menutick scrolls it for the player in focus and records the item selected with cross.
 
 ## Functions
 

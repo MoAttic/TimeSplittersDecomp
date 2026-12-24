@@ -14,7 +14,11 @@ Source: `src/sound/streamrpc.c`
 struct sceSifClientData
 ```
 
-No docblock yet.
+Client record of the music stream RPC binding.
+
+Behavior:
+
+- streamRpcInit binds it and streamRpc calls the server through it.
 
 ## Functions
 

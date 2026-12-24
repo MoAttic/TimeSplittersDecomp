@@ -1,8 +1,14 @@
 #include "../../include/streamrpc.h"
 #include "../../include/sce_sif.h"
 
+/**
+ * Client record of the music stream RPC binding.
+ * @behavior streamRpcInit binds it and streamRpc calls the server through it.
+ */
 typedef struct {
+	/** RPC library header, not accessed by this unit. */
 	char rpcd[36];
+	/** Server record on the IOP; null until the bind reaches the server. */
 	void *serve;
 } sceSifClientData;
 
