@@ -320,7 +320,7 @@ void bgCalcRoomArray(void *, float, float, float, float, float, float);
 
 /**
  * Per-particle array of a slot, viewed from the place where a constructor's array starts.
- * @behavior The spark, smoke and pulse constructors and particleBurstTick write their arrays through it. Slot payloads of different group types
+ * @behavior The spark, smoke and pulse constructors and the burst and trail ticks write their arrays through it. Slot payloads of different group types
  * share the same bytes, so these writes MUST be visible as possible writes to the group header.
  */
 typedef union {
@@ -330,6 +330,10 @@ typedef union {
     float angle[20];
     /** Position of each burst particle in world units; the fourth word is not used by the tick. */
     float pos[100][4];
+    /** Position of each trail particle in world units. */
+    float point[100][3];
+    /** Random side offset of each trail particle. */
+    float offset[100];
 } ParticleArrays;
 
 /**
@@ -1148,21 +1152,17 @@ void particleTrailTick(TrailGroup *g)
     else if (g->count < 100)
         count = (g->time - g->last) / (1.0f / g->rate);
     for (i = 0; i < count && g->count < 100; i++) {
-        g->pos[g->count][0] = g->origin[0];
-        __asm__("" : "+m"(g->count) : : "memory");
-        g->pos[g->count][1] = g->origin[1];
-        __asm__("" : : : "$2");
-        __asm__("" : "+m"(g->count) : : "memory");
-        g->pos[g->count][2] = g->origin[2];
+        ((ParticleArrays *)g->pos)->point[g->count][0] = g->origin[0];
+        ((ParticleArrays *)g->pos)->point[g->count][1] = g->origin[1];
+        ((ParticleArrays *)g->pos)->point[g->count][2] = g->origin[2];
         g->last = g->time;
-        g->offset[g->count] = PARTICLE_JITTER() * particleinfos[g->type].spread;
-        g->velocity[g->count][0] = particleinfos[g->type].velocity[0] +
+        ((ParticleArrays *)g->offset)->offset[g->count] = PARTICLE_JITTER() * particleinfos[g->type].spread;
+        ((ParticleArrays *)g->velocity)->velocity[g->count][0] = particleinfos[g->type].velocity[0] +
             particleinfos[g->type].variation[0] * PARTICLE_JITTER();
-        g->velocity[g->count][1] = particleinfos[g->type].velocity[1] +
+        ((ParticleArrays *)g->velocity)->velocity[g->count][1] = particleinfos[g->type].velocity[1] +
             particleinfos[g->type].variation[1] * PARTICLE_JITTER() + particleinfos[g->type].gravity;
-        g->velocity[g->count][2] = particleinfos[g->type].velocity[2] +
+        ((ParticleArrays *)g->velocity)->velocity[g->count][2] = particleinfos[g->type].velocity[2] +
             particleinfos[g->type].variation[2] * PARTICLE_JITTER();
-        __asm__("" : "+m"(g->count) : : "memory");
         g->count++;
     }
 }
