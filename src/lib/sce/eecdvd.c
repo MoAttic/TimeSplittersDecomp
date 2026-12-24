@@ -286,6 +286,8 @@ callback sceCdCallback(callback func)
  *   semaphore and wake the callback thread, or clear the busy flag when no
  *   callback is set. While Init_seq is set, function 11 only clears the state.
  * @param arg word holding the finished function number
+ * @note Not hardware code. The assembly keeps a copy of an address high half in a second
+ *   register. Plain C from ee-gcc 2.9 folds that copy away, so it did not match.
  */
 void cd_callback(void *arg)
 {
@@ -329,6 +331,8 @@ signal:
  * @behavior Waits on the callback semaphore, calls the user callback with the function
  *   number, runs PowerOffCB for function 11 and clears the busy flag.
  * @bug cdvd_exit asks the thread to stop with -1, but the loop exits only on 1.
+ * @note Not hardware code. The assembly keeps address high halves in chosen registers across
+ *   the loop. The plain C loop tried did not match.
  */
 void _Cdvd_cbLoop(void)
 {
@@ -435,6 +439,8 @@ int sceCdInitEeCB(int priority, void *stack, int size)
  * @behavior RPC end function of sceCdRead. MUST copy the head and tail pieces through
  *   the uncached segment, then complete the command with cd_callback.
  * @param arg address of the read_edges block
+ * @note Not hardware code. The assembly keeps a copy of each source base and two branch delay
+ *   slots. The plain C forms tried kept neither and did not match.
  */
 void cd_read_intr(void *arg)
 {
@@ -488,6 +494,9 @@ void cd_read_intr(void *arg)
  * Creates the library semaphores.
  *
  * @behavior Does nothing when both command semaphores exist.
+ * @note Not hardware code. The assembly keeps the high half of the scmd_semid address in one
+ *   register from before the first test. Plain C forms tried loaded it again and did not
+ *   match.
  */
 void cmd_sem_init(void)
 {
@@ -525,6 +534,8 @@ void cmd_sem_init(void)
  *
  * @behavior Signals the callback thread when one exists, then deletes all three
  *   semaphores.
+ * @note Not hardware code. The assembly keeps one copy of the cb_semid address high half
+ *   across both calls. Plain C loaded it in each branch and did not match.
  */
 void cdvd_exit(void)
 {
@@ -633,6 +644,8 @@ __asm__(".macro beq test,z,failed\n.purgem beq\nbne \\test,\\z,1f\n"
  *
  * @behavior Binds the server once, then sends function 11 without waiting.
  * @return 1 when the request was sent, 0 when the bind or call fails
+ * @note Not hardware code. The assembly keeps a copy of the _icmd_bind address high half and
+ *   the second delay loop. Plain C forms tried did not match.
  */
 int PowerOffCB(void)
 {
@@ -704,6 +717,8 @@ __asm__(".macro save_search\n.macro sd reg,slot\n.purgem sd\n"
  * @param out entry to fill
  * @param name NUL terminated path
  * @return nonzero when found, 0 when not found, busy or on RPC failure
+ * @note Not hardware code. The assembly keeps copied address high halves and a filled branch
+ *   delay slot layout. The plain C tried did not match.
  */
 int sceCdSearchFile(struct cd_file *out, const char *name)
 {
@@ -854,6 +869,8 @@ finish:
  *   N command server on first use.
  * @param command number recorded for the busy message
  * @return 1 with the semaphore held, 0 when busy
+ * @note Not hardware code. The assembly keeps a copy of the _rd_bind address high half for the
+ *   final store. No plain C loop form or inline helper tried made ee-gcc emit that copy.
  */
 int ncmd_prechk(int command)
 {
@@ -953,6 +970,8 @@ __asm__(".macro daddu mode,a,z\n.purgem daddu\ndaddu \\mode,\\a,\\z\n"
  * @param blocks records of sector, sector count and address, ended by 0xffffffff
  * @param source drive settings
  * @return 1 when the request was sent, else 0
+ * @note Not hardware code. The assembly keeps copied address high halves and the order of the
+ *   record terminators. The plain C tried did not match.
  */
 int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 {
@@ -1152,6 +1171,8 @@ __asm__(".macro beq result,ready,exit\n.purgem beq\nbeq \\result,\\ready,\\exit\
  * @param destination EE buffer
  * @param mode drive settings
  * @return 1 when the request was sent, else 0
+ * @note Not hardware code. The assembly keeps copied address high halves and the order of the
+ *   request stores. The plain C tried did not match.
  */
 int sceCdRead(unsigned int sector, unsigned int count, void *destination, struct read_mode *mode)
 {
@@ -1257,6 +1278,9 @@ __asm__(".macro addiu reg,base,imm\n.purgem addiu\n"
  * @param buffer IOP destination address
  * @param mode drive settings
  * @return 1 when the request was sent, else 0
+ * @note The file scope assembler macro above this function, not hardware code, puts the first
+ *   request store before the request address is finished. Plain C stores tried kept the
+ *   other order.
  */
 int sceCdReadIOPm(unsigned int sector, unsigned int count, void *buffer, struct read_mode *mode)
 {
@@ -1468,6 +1492,8 @@ int sceCdSyncS(int mode)
  *   S command server on first use.
  * @param command number recorded for the busy message
  * @return 1 with the semaphore held, 0 when busy
+ * @note Not hardware code. The assembly keeps a copy of the _scmd_bind address high half for
+ *   the final store, as in ncmd_prechk. Plain C does not emit that copy.
  */
 int scmd_prechk(int command)
 {
@@ -1525,6 +1551,8 @@ int scmd_prechk(int command)
  *   registers for power off.
  * @param requested init mode
  * @return 1 on success, 0 when busy or on RPC failure
+ * @note Not hardware code. The assembly keeps copied address high halves and the order of the
+ *   binding resets. The plain C tried did not match.
  */
 int sceCdInit(int requested)
 {
@@ -1696,6 +1724,8 @@ response_ready:
  * @behavior Sends the mode to the server, binding it on first use.
  * @param requested mode passed to the server
  * @return the server result, or 6 when busy or on failure; -1 when a busy or failed call used mode 8
+ * @note Not hardware code. The assembly keeps copied address high halves and shared branch
+ *   delay slots. The plain C tried did not match.
  */
 int sceCdDiskReady(int requested)
 {
@@ -2090,6 +2120,8 @@ __asm__(".macro nop\n.endm");
  * @param mode 0 to poll, nonzero to block
  * @param error receives the last error code, 0 for none
  * @return the sector count read, or 0 with no stream
+ * @note Not hardware code. The assembly keeps a copy of the CD_debug address high half across
+ *   the calls. The plain C forms tried did not match.
  */
 unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, unsigned int *error)
 {
