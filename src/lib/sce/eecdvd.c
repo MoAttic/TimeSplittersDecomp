@@ -4,8 +4,155 @@
 
 #include "../../../include/sifcmd.h"
 
-struct read_mode;
 
+struct thread_params {
+	int status;
+	void (*entry)(void);
+	void *stack;
+	int size;
+	void *gpReg;
+	int priority;
+	int current_priority;
+	unsigned int attr;
+	unsigned int option;
+};
+
+struct read_edges {
+	int first_size, last_size;
+	char *first_dest, *last_dest;
+	char first[64], last[64];
+};
+
+struct sema_params {
+	int count, max, initial, threads, attr, option;
+};
+
+struct cd_file {
+	unsigned int sector, size;
+	char name[16];
+	unsigned char date[8];
+};
+
+struct search_request {
+	struct cd_file file;
+	char path[256];
+	struct cd_file *result;
+};
+
+struct read_mode {
+	unsigned char tries, speed, pattern, pad;
+};
+
+struct chain_request {
+	unsigned int words[195];
+	struct read_mode mode;
+	void *position;
+};
+
+struct read_request {
+	unsigned int sector, count;
+	void *buffer;
+	struct read_mode mode;
+	void *edges, *position;
+};
+
+struct stream_request {
+	unsigned int sector, size;
+	void *buffer;
+	int command;
+	struct read_mode mode;
+};
+
+static char __ps2_libinfo__[16] __attribute__((section(".data"))) = "PsIIlibcdvd 1650";
+int CD_debug __attribute__((section(".data"))) = 0;
+int scmd_sema_keep_cmd __attribute__((section(".data"))) = 0;
+int ncmd_sema_keep_cmd __attribute__((section(".data"))) = 0;
+int cb_thid __attribute__((section(".data"))) = 0;
+volatile int ncmd_semid __attribute__((section(".data"))) = -1;
+volatile int scmd_semid __attribute__((section(".data"))) = -1;
+volatile int cb_semid __attribute__((section(".data"))) = -1;
+volatile int c_cb_sem __attribute__((section(".data"))) = 0;
+volatile int Init_seq __attribute__((section(".data"))) = 0;
+int _icmd_bind __attribute__((section(".data"))) = -1;
+int _sf_bind __attribute__((section(".data"))) = -1;
+int _rd_bind __attribute__((section(".data"))) = -1;
+int _ncmd_bind __attribute__((section(".data"))) = -1;
+int _scmd_bind __attribute__((section(".data"))) = -1;
+int _scmd_dr_bind __attribute__((section(".data"))) = -1;
+int _scmd_bk_bind __attribute__((section(".data"))) = -1;
+int _it_bind __attribute__((section(".data"))) = -1;
+int c_cnt __attribute__((section(".data"))) = 0;
+int stm_status __attribute__((section(".data"))) = 0;
+callback sceCdCbfunc __attribute__((section(".data"))) = 0;
+volatile int sceCdCbfunc_num __attribute__((section(".data"))) = 0;
+volatile int sceCdCbfunc_number __attribute__((section(".data"))) = 0;
+struct read_mode dum_mode __attribute__((section(".data"))) = {0};
+
+int my_thid __attribute__((section(".bss"))) = 0;
+char my_th_info[48] __attribute__((section(".bss"), aligned(8))) = {0};
+struct thread_params cb_tp __attribute__((section(".bss"), aligned(8))) = {0};
+int ncmdrdata[24] __attribute__((section(".bss"), aligned(64))) = {0};
+char icmdcd[40] __attribute__((section(".bss"), aligned(32))) = {0};
+int func_num __attribute__((section(".bss"), aligned(8))) = 0;
+int icmdrdata[16] __attribute__((section(".bss"), aligned(64))) = {0};
+struct search_request _sf_data __attribute__((section(".bss"), aligned(64))) = {{0}};
+int sfrdata[16] __attribute__((section(".bss"), aligned(64))) = {0};
+char cdrd[40] __attribute__((section(".bss"), aligned(64))) = {0};
+char cdrdsf[40] __attribute__((section(".bss"), aligned(8))) = {0};
+char _rd_intr_data[192] __attribute__((section(".bss"), aligned(64))) = {0};
+struct read_request _rd_data __attribute__((section(".bss"), aligned(64))) = {0};
+struct chain_request _rdc_data __attribute__((section(".bss"), aligned(64))) = {0};
+unsigned int _Read_cur_pos[4] __attribute__((section(".bss"), aligned(64))) = {0};
+void *_gt_data[3] __attribute__((section(".bss"), aligned(16))) = {0};
+unsigned char tocbf[2064] __attribute__((section(".bss"), aligned(64))) = {0};
+int _lbn_prm[12] __attribute__((section(".bss"), aligned(16))) = {0};
+int scmdrdata[264] __attribute__((section(".bss"), aligned(64))) = {0};
+char cdrc[40] __attribute__((section(".bss"), aligned(32))) = {0};
+char cdit[40] __attribute__((section(".bss"), aligned(8))) = {0};
+char cddr[40] __attribute__((section(".bss"), aligned(8))) = {0};
+char cddr1[40] __attribute__((section(".bss"), aligned(8))) = {0};
+char cdbk[40] __attribute__((section(".bss"), aligned(8))) = {0};
+char cddr2[40] __attribute__((section(".bss"), aligned(8))) = {0};
+int _i_mode __attribute__((section(".bss"), aligned(16))) = 0;
+int _dr_mode __attribute__((section(".bss"), aligned(16))) = 0;
+int _mmode[4] __attribute__((section(".bss"), aligned(16))) = {0};
+int TrayReq[4] __attribute__((section(".bss"), aligned(16))) = {0};
+struct stream_request _rs_data __attribute__((section(".bss"), aligned(16))) = {0};
+
+#ifdef VERSION_EU
+const char callbackText[] = "sceCdCbfunc= %d sceCdCbfunc_num= %d\n";
+#endif
+#ifndef VERSION_US_1_1
+const char powerError[] = "Libcdvd bind err PowerOffCB\n";
+const char searchError[] = "Libcdvd bind err CdSearchFile\n";
+const char searchPath[] = "ee call cmd search %s\n";
+const char searchName[] = "search name %s\n";
+const char searchSize[] = "search size %d\n";
+const char searchSector[] = "search loc lbn %d\n";
+const char nBusy[] = "Ncmd fail sema cur_cmd:%d keep_cmd:%d\n";
+const char nError[] = "Libcdvd bind err N CMD\n";
+const char chainStart[] = "call CdReadChain cmd 0\n";
+const char chainData[] = "call CdReadChain cmd 1\n";
+const char chainBlock[] = "sceSifWriteBackDCache addr= 0x%08x size= %d\n";
+const char chainSend[] = "call CdReadChain cmd 2\n";
+const char iopText[] = "cdread end\n";
+const char readStart[] = "call cdread cmd\n";
+const char syncText[] = "N cmd wait\n";
+const char syncSText[] = "S cmd wait\n";
+const char sBusy[] = "Scmd fail sema cur_cmd:%d keep_cmd:%d\n";
+const char sError[] = "Libcdvd bind err S cmd\n";
+const char initError[] = "Libcdvd bind err %d CD_Init %d\n";
+const char initExit[] = "Libcdvd Exit\n";
+const char readyStart[] = "DiskReady 0\n";
+const char readyError[] = "Libcdvd bind err CdDiskReady\n";
+const char readyEnd[] = "DiskReady ended\n";
+const char statusText[] = "status called\n";
+const char readClockText[] = "Libcdvd call Clock read 1\n";
+const char clockResultText[] = "Libcdvd call Clock read 2\n";
+const char stReadStart[] = "sceCdStRead call read size= %d mode= %d\n";
+const char stReadError[] = "sceCdStRead BLK Read cur_size= %d read_size= %d req_size= %d err 0x%x\n";
+#endif
+const char stReadEnd[] = "sceCdStRead BLK Read Ended\n";
 
 callback sceCdCallback(callback func)
 {
@@ -122,17 +269,6 @@ void _Cdvd_cbLoop(void)
 	}
 }
 
-struct thread_params {
-	int status;
-	void (*entry)(void);
-	void *stack;
-	int size;
-	void *gpReg;
-	int priority;
-	int current_priority;
-	unsigned int attr;
-	unsigned int option;
-};
 int sceCdInitEeCB(int priority, void *stack, int size)
 {
 	int created = 1;
@@ -154,11 +290,6 @@ int sceCdInitEeCB(int priority, void *stack, int size)
 	return created;
 }
 
-struct read_edges {
-	int first_size, last_size;
-	char *first_dest, *last_dest;
-	char first[64], last[64];
-};
 
 void cd_read_intr(void *arg)
 {
@@ -206,9 +337,6 @@ void cd_read_intr(void *arg)
 	cd_callback(callback_id);
 }
 
-struct sema_params {
-	int count, max, initial, threads, attr, option;
-};
 
 
 void cmd_sem_init(void)
@@ -364,17 +492,7 @@ int PowerOffCB(void)
 	}
 }
 
-struct cd_file {
-	unsigned int sector, size;
-	char name[16];
-	unsigned char date[8];
-};
 
-struct search_request {
-	struct cd_file file;
-	char path[256];
-	struct cd_file *result;
-};
 
 
 /* Interleave the semaphore page setup with the saved registers.
@@ -606,15 +724,7 @@ unsigned int sceCdGetReadPos(void)
 	return 0;
 }
 
-struct read_mode {
-	unsigned char tries, speed, pattern, pad;
-};
 
-struct chain_request {
-	unsigned int words[195];
-	struct read_mode mode;
-	void *position;
-};
 
 
 /* Save the return address before copying the input pointer.
@@ -805,12 +915,6 @@ int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 	return 1;
 }
 
-struct read_request {
-	unsigned int sector, count;
-	void *buffer;
-	struct read_mode mode;
-	void *edges, *position;
-};
 
 
 /* Share the failure return and use the request page in the precheck slot.
@@ -1614,14 +1718,6 @@ unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, u
 	return count;
 }
 
-#ifdef VERSION_EU
-__asm__(".include \"asm/data/lib/sce/eecdvd.c.0/rodata.0000_0358.s\"");
-#elif defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/lib/sce/eecdvd.c.0/rodata.0000_0020.s\"");
-#else
-__asm__(".include \"asm/data/lib/sce/eecdvd.c.0/rodata.0000_0330.s\"");
-#endif
-
 int sceCdStPause(void)
 {
 	stm_status = 0;
@@ -1645,12 +1741,6 @@ int sceCdStStat(void)
 	return sceCdStream(0, 0, 0, 6, &dum_mode);
 }
 
-struct stream_request {
-	unsigned int sector, size;
-	void *buffer;
-	int command;
-	struct read_mode mode;
-};
 
 
 int sceCdStream(unsigned int start, unsigned int size, void *buf, int cmd, struct read_mode *mode)
@@ -1687,13 +1777,5 @@ int sceCdStream(unsigned int start, unsigned int size, void *buf, int cmd, struc
 	}
 	return result;
 }
-__asm__(".include \"asm/data/lib/sce/eecdvd.c.0/data.s\"");
-__asm__(".section .rodata\n.align 3\n.previous");
-#ifdef VERSION_EU
-__asm__(".include \"asm/data/lib/sce/eecdvd.c.0/rodata.03a0_03d0.s\"");
-#elif defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/lib/sce/eecdvd.c.0/rodata.0068_0098.s\"");
-#else
-__asm__(".include \"asm/data/lib/sce/eecdvd.c.0/rodata.0378_03a8.s\"");
-#endif
-__asm__(".include \"asm/data/lib/sce/eecdvd.c.0/bss.s\"");
+const char streamStart[] = "call cdreadstm call\n";
+const char streamSend[] = "call cdreadstm cmd\n";
