@@ -12,26 +12,21 @@ static char __ps2_libinfo__[16] = "PsIIlibgraph1620";
 
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 {
-	volatile unsigned long long *csr;
 	struct gs_params *p;
+	/* The CRT arguments are kept in their own registers from entry. */
 	register int crt_interlace __asm__("$22") = interlace;
 	register int crt_mode __asm__("$20") = mode;
 	register int crt_frame __asm__("$21") = frame;
-	register unsigned long long revision __asm__("$2");
-	int mask;
 	register int active __asm__("$3");
 
 	switch (reset) {
 	case 0:
 		p = sceGsGetGParam();
-		__asm__ volatile("li %0,0x12001000\n\tli $2,512\n\tsd $2,0(%0)\n\tli %1,0xff00"
-				 : "=r"(csr), "=r"(mask) : : "$2", "memory");
-		*(volatile short *)&p->interlace = interlace;
-		__asm__ volatile("ld %0,0(%1)" : "=r"(revision) : "r"(csr) : "memory");
+		*(volatile unsigned long long *)EE_GS_CSR = 0x200;
+		p->interlace = interlace;
 		p->video = mode;
-		__asm__("" : "+r"(revision) : : "memory");
-		p->output = (revision >> 16) & 0xff;
-		GsPutIMR(mask);
+		p->output = (*(volatile unsigned long long *)EE_GS_CSR >> 16) & 0xff;
+		GsPutIMR(0xff00);
 		active = frame != 0;
 		p->frame = active;
 		if (p->mode) {
@@ -43,8 +38,7 @@ void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 		SetGsCrt(crt_interlace & 1, crt_mode & 255, crt_frame & 1);
 		break;
 	case 1:
-		__asm__ volatile("lui $2,0x1200\n\tli $3,256\n\tori $2,$2,0x1000\n\tsd $3,0($2)"
-				 : : : "$2", "$3", "memory");
+		*(volatile unsigned long long *)EE_GS_CSR = 0x100;
 		break;
 	}
 }
@@ -594,22 +588,31 @@ int sceGsPutIMR(int mask)
 #endif
 
 #ifdef OBJECT_8
+#define GS_XYOFFSET(x, y) ((unsigned long long)(x) | ((unsigned long long)(y) << 32))
+
+/* The SCISSOR register, the clip rectangle of a draw environment. */
+struct scissor {
+	unsigned long long x0 : 11, : 5, x1 : 11, : 5, y0 : 11, : 5, y1 : 11, : 5;
+};
+
+/* The head of a draw environment, one register value and one register address each. */
+struct draw_env {
+	unsigned long long frame, frame_address;
+	unsigned long long zbuf, zbuf_address;
+	unsigned long long xyoffset, xyoffset_address;
+	struct scissor scissor;
+};
+
 void sceGsSetHalfOffset(void *draw, short cx, short cy, short field)
 {
-	unsigned long long *regs = draw;
-	unsigned long long scissor = regs[6];
-	int ymax = (scissor >> 48) & 0x7ff;
-	int xmax = (scissor >> 16) & 0x7ff;
-	unsigned long long y = cy - ((unsigned long long)(ymax + 1) >> 1);
-	unsigned long long x = cx - ((unsigned long long)(xmax + 1) >> 1);
-	register unsigned long long offset __asm__("$2");
+	struct draw_env *env = draw;
+	long long y = (cy - ((unsigned long long)(env->scissor.y1 + 1) >> 1)) << 4;
+	long long x = (cx - ((unsigned long long)(env->scissor.x1 + 1) >> 1)) << 4;
 
-	offset = y << 4;
-	x <<= 4;
 	if (field)
-		regs[4] = x | ((offset + 8) << 32);
+		env->xyoffset = GS_XYOFFSET(x, y + 8);
 	else
-		regs[4] = x | (y << 36);
+		env->xyoffset = GS_XYOFFSET(x, y);
 }
 #endif
 
