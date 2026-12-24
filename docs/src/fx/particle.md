@@ -939,7 +939,7 @@ Draws the shards of a glass group.
 
 Behavior:
 
-- For each shard, combines its world matrix with the player projection and queues the matrix, texture and vertex data for the microcode.
+- For each shard, combines its world matrix with the player view matrix and queues the matrix, texture and vertex data for the microcode.
 
 Parameters:
 

@@ -797,7 +797,6 @@ Page: [particle_layout](../include/particle_layout.md)
 - [particle_layout struct GlassData](../include/particle_layout.md#struct-glassdata): Per-shard colour and motion state of a shattering pane, stored in the third child slot of the glass group.
 - [particle_layout struct GlassQuads](../include/particle_layout.md#struct-glassquads): Four 4-float vertices for each of 80 glass shards.
 - [particle_layout struct ManualGroup](../include/particle_layout.md#struct-manualgroup): A group of up to 100 sprites whose positions, colours, spins and transform are set by the owning effect rather than simulated.
-- [particle_layout struct ParticlePlayer](../include/particle_layout.md#struct-particleplayer): The particle code's view of the current player record: player index, field of view and camera matrices.
 
 ## include/player_layout.h
 

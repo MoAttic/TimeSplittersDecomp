@@ -1448,24 +1448,6 @@ void particleTick(void)
 }
 #undef MOVE_PARTICLE
 #undef PARTICLE_FPS
-/**
- * Screen rectangle of the current view, as the particle renderers read it.
- * @behavior Projected x and y in -1 to 1 are mapped with the centre and half size fields.
- */
-extern struct {
-    /** Left and right edge. */
-    int x0, x1;
-    /** Horizontal centre. */
-    int xc;
-    /** Width and half width. */
-    int w, hw;
-    /** Top and bottom edge. */
-    int y0, y1;
-    /** Vertical centre. */
-    int yc;
-    /** Height and half height. */
-    int h, hh;
-} window;
 void dlSelectTextureKick(int texture);
 int dlSetDitherMatrix(int mode);
 void matrixVec3Mul4Aligned(float *m, float *in, float *out);
@@ -3591,7 +3573,7 @@ PARTICLE_SLOTS(SLOT(56, 60) SLOT(60, 64) SLOT(64, 76) SLOT(68, 80)
                SLOT(136, 72));
 /**
  * Draws the shards of a glass group.
- * @behavior For each shard, combines its world matrix with the player projection and queues the matrix, texture and
+ * @behavior For each shard, combines its world matrix with the player view matrix and queues the matrix, texture and
  * vertex data for the microcode.
  * @param group Head slot of a glass group.
  * @param m Not used.
@@ -3610,7 +3592,7 @@ void particleGlassGfx(void *group, float *m)
     for (i = 0; i < data->count; i++) {
         register float *matrix __asm__("$16") = memdbAlloc(64);
         unsigned int *p;
-        sceVu0MulMatrix(matrix, currentplayer->projection, matrices[i]);
+        sceVu0MulMatrix(matrix, currentplayer->view, matrices[i]);
         p = memdbAlloc(144);
         glassRef(vif_load_mmtx, 1);
         glassRef(matrix, 4);
@@ -3701,7 +3683,7 @@ void particleGfx(void)
 {
     float matrix[16];
     int zb, viewmask, i;
-    sceVu0MulMatrix(matrix, currentplayer->view, currentplayer->projection);
+    sceVu0MulMatrix(matrix, currentplayer->projection, currentplayer->view);
     zb = dlSetZB(2);
     switch (currentplayer->index) {
     case 0: viewmask = 8; break;

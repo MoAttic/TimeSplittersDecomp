@@ -274,20 +274,6 @@ Invariants:
 
 Note: The constructor does not initialise matrix, pos, colour or spin, so the owner MUST set them before the first draw.
 
-### struct ParticlePlayer
-
-```c
-struct ParticlePlayer
-```
-
-The particle code's view of the current player record: player index, field of view and camera matrices.
-
-Behavior:
-
-- currentplayer points at the player being rendered; the particle code only reads it.
-
-Note: The matrix names are swapped with respect to use: view (offset 1760) is used as the projection matrix and projection (offset 1764) as the world-to-view matrix, matching CamPlayer.
-
 ## Functions
 
 None.
@@ -296,6 +282,6 @@ None.
 
 ## Related
 
-- Uses: [dmatag](dmatag.md), [preload_layout](preload_layout.md), [texbuf](texbuf.md)
+- Uses: [cam_layout](cam_layout.md), [dmatag](dmatag.md), [preload_layout](preload_layout.md), [texbuf](texbuf.md)
 - Used By: [particle](../src/fx/particle.md)
 - Related Blobs: none

@@ -1,6 +1,7 @@
 #ifndef PARTICLE_LAYOUT_H
 #define PARTICLE_LAYOUT_H
 
+#include "cam_layout.h"
 #include "dmatag.h"
 #include "preload_layout.h"
 #include "texbuf.h"
@@ -689,24 +690,12 @@ typedef struct {
 } ManualGroup;
 
 /**
- * The particle code's view of the current player record: player index, field of view and camera matrices.
- * @behavior currentplayer points at the player being rendered; the particle code only reads it.
- * @note The matrix names are swapped with respect to use: view (offset 1760) is used as the projection matrix and
- * projection (offset 1764) as the world-to-view matrix, matching CamPlayer.
+ * Name particle.h gives the current player record, which the particle code reads for the player index, the field of
+ * view and the camera matrices.
+ * @behavior currentplayer points at the player being rendered; the particle code only reads it. particleGfx multiplies
+ * the projection matrix by the view matrix, and sprite sizes are scaled by 60 divided by fov.
  */
-typedef struct {
-    /** index is the local player number 0 to 3, used for view masks and visibility bits; pad is not accessed. */
-    int index, pad[64];
-    /** Vertical field of view in degrees; sprite sizes are scaled by 60 divided by it. */
-    float fov;
-    /** Player fields not accessed through this type. */
-    unsigned char pad108[1760 - 264];
-    /**
-     * view points at the projection matrix and projection at the world-to-view matrix; particleGfx multiplies them in
-     * that order.
-     */
-    float *view, *projection;
-} ParticlePlayer;
+typedef CamPlayer ParticlePlayer;
 
 /** The current texture buffer, owned by the texture system; particleGlassGfx only reads its records. */
 extern TexBuf *thistexbuf;
