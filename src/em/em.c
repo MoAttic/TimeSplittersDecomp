@@ -123,35 +123,22 @@ void emReset(void) {
 /**
  * Counts used texture pages, as the remains of a debug printout.
  *
- * @behavior Loops over the current buffer's pages into a local that is discarded; no side effects.
+ * @behavior Counts palette pages up and pixel pages down over the current buffer into a local that is
+ *   discarded; no side effects.
  */
 void emPrintStats(void) {
     int i;
-    int count = 0;
+    short count = 0;
+    /* The stats output is absent; only the page tests remain in the program. */
     for (i = 0; i < thistexbuf->count; i++) {
-        register TexCache *tb = thistexbuf;
-        register int flags __asm__("$2");
-        register char *entry __asm__("$2");
-        int used;
-        entry = (char *)tb + i * 12;
-        __asm__("" : "+r"(entry));
-        flags = *(int *)(entry + 12);
-        used = flags & 1;
-        /* The stats output is absent, but the conditional flag test remains. */
-        __asm__ volatile(".set push\n\t.set noreorder\n\t"
-                         "beqzl %1,1f\n\tandi %0,%0,2\n1:\n\t.set pop"
-                         : "+r"(flags) : "r"(used));
-        if (used) {
+        if (thistexbuf->map[i].flags & 1)
             count++;
-        } else if (flags) {
+        else if (thistexbuf->map[i].flags & 2)
             count--;
-        }
     }
     for (i = thistexbuf->count - 1; i >= 0; i--) {
     }
-}
-
-/**
+}/**
  * Allocates GS memory for a texture level or palette in the current buffer.
  *
  * @behavior Marks page slots used. A palette shares a palette page holding up to 8; pixel data
@@ -215,9 +202,7 @@ int emGetNextPos(int *tex, int palette, int unused) {
             tex[4] = 0;
             return 1;
         }
-        pages = 1;
-        if (layout->width > pageWidth)
-            pages = layout->width / pageWidth;
+        pages = layout->width > pageWidth ? layout->width / pageWidth : 1;
         if (layout->height > pageHeight)
             pages *= layout->height / pageHeight;
 
@@ -228,8 +213,6 @@ int emGetNextPos(int *tex, int palette, int unused) {
                     unsigned offset = layout->order[j];
                     u32 bits = mask >> offset;
                     if (!(thistexbuf->map[i].used & bits)) {
-                        /* Keep the page count live across the allocation loop. */
-                        __asm__ volatile("" : "+r"(pages));
                         tex[4] = (thistexbuf->start + i) * 32 + offset;
                         for (k = 0; k < pages; k++) {
                             thistexbuf->map[i + k].used |= bits;
@@ -254,9 +237,7 @@ int emGetNextPos(int *tex, int palette, int unused) {
         }
         return 0;
     }
-}
-
-/**
+}/**
  * Gets the GS buffer width for a texture level.
  *
  * @behavior Divides a stride above 64 pixels by 64, else picks a minimum width.
@@ -324,12 +305,12 @@ void imageLoad(char *, EmImage *);
 void sceDmaGetChan(int);
 void sceGsSetDefLoadImage(void *, short, short, short, short, short, short, short);
 void FlushCache(int);
-void WaitSema(int);
+int WaitSema(int);
 void sceGsSyncPath(int, int);
-void SignalSema(int);
+int SignalSema(int);
 #ifdef VERSION_US_1_1
-
-#define EM_STAGE(n, v) li##n = (v)
+/* Upload stage markers, stored in order around each call so a stall can be located. */
+#define EM_STAGE(n, v) (*(volatile int *)&li##n = (v))
 #else
 #define EM_STAGE(n, v)
 #endif
@@ -353,6 +334,7 @@ void SignalSema(int);
  *   from memory, 0x20000000 nearest filtering)
  * @note Levels that do not fit are dropped. A level whose stride is not a multiple of 8 or height
  *   not of 4 is counted but not uploaded.
+ * @note US 1.1 records the current step of each upload in li1 (mip levels) and li2 (palette).
  * @hazard `id` and the mip count are not range checked.
  */
 void emLoadTexture(int id, char *name, void *params) {
@@ -387,24 +369,12 @@ void emLoadTexture(int id, char *name, void *params) {
                                  level.height);
             FlushCache(0);
             EM_STAGE(1, 1);
-
-#ifdef VERSION_US_1_1
-            {
-                int sid = gsavail_sid;
-                __asm__("" : : "r"(sid) : "memory");
-                WaitSema(sid);
-            }
-#else
             WaitSema(gsavail_sid);
-#endif
             sjeGsExecLoadImage(pTex, level.pixels);
             EM_STAGE(1, 2);
             sceGsSyncPath(0, 0);
             SignalSema(gsavail_sid);
-            {
-                register int stage __asm__("$3") = 3;
-                EM_STAGE(1, stage);
-            }
+            EM_STAGE(1, 3);
         }
         size = level.stride * level.height;
         if (!(image->flags & 1))
@@ -421,24 +391,12 @@ end:
         sceGsSetDefLoadImage(pTex, image->palette, 1, 0, 0, 0, 16, 16);
         FlushCache(0);
         EM_STAGE(2, 1);
-
-#ifdef VERSION_US_1_1
-        {
-            int sid = gsavail_sid;
-            __asm__("" : : "r"(sid) : "memory");
-            WaitSema(sid);
-        }
-#else
         WaitSema(gsavail_sid);
-#endif
         sjeGsExecLoadImage(pTex, image->colors);
         EM_STAGE(2, 2);
         sceGsSyncPath(0, 0);
         SignalSema(gsavail_sid);
-        {
-            register int stage __asm__("$3") = 3;
-            EM_STAGE(2, stage);
-        }
+        EM_STAGE(2, 3);
     }
     p = image->commands = (u32 *)thistexbuf->entries + 32 * id;
     *p++ = 0;

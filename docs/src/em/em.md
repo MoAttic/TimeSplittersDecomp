@@ -99,7 +99,7 @@ Counts used texture pages, as the remains of a debug printout.
 
 Behavior:
 
-- Loops over the current buffer's pages into a local that is discarded; no side effects.
+- Counts palette pages up and pixel pages down over the current buffer into a local that is discarded; no side effects.
 
 ### emGetNextPos
 
@@ -183,6 +183,7 @@ Parameters:
 - `params`: option words, or null: word 1 clamp s, word 2 clamp t, word 3 flags (0x10000000 from memory, 0x20000000 nearest filtering)
 
 Note: Levels that do not fit are dropped. A level whose stride is not a multiple of 8 or height not of 4 is counted but not uploaded.
+Note: US 1.1 records the current step of each upload in li1 (mip levels) and li2 (palette).
 
 ### emLoadTextureAddr
 
