@@ -419,8 +419,8 @@ prop/prop.c	0	prop/prop.c	.rodata	0x00396470	0x0039bda0	data
 prop/car.c	0	prop/car.c	.rodata	0x0039bda0	0x0039bdf0	data
 prop/special.c	0	prop/special.c	.rodata	0x0039bdf0	0x0039c3c8	data
 propsetup/propsetup.c	0	propsetup/propsetup.c	.rodata	0x0039c3c8	0x0039c3f0	data
-cam/cam.c	0	cam/cam.c	.rodata	0x0039c3f0	0x0039c478	data
-player/player.c	0	player/player.c	.rodata	0x0039c478	0x0039c580	data
+cam/cam.c	0	cam/cam.c	.rodata	0x0039c3f0	0x0039c460	data
+player/player.c	0	player/player.c	.rodata	0x0039c460	0x0039c580	data
 chr/chr.c	0	chr/chr.c	.rodata	0x0039c580	0x0039cbf0	data
 gun/bullet.c	0	gun/bullet.c	.rodata	0x0039cbf0	0x0039cd40	data
 gun/gun.c	0	gun/gun.c	.rodata	0x0039cd40	0x0039d150	data

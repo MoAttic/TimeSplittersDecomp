@@ -791,6 +791,7 @@ Page: [player_layout](../include/player_layout.md)
 - [player_layout struct PscConfig](../include/player_layout.md#struct-pscconfig): Control settings at the start of a player's profile settings block: preset number, option bits and custom mapping.
 - [player_layout struct AaTarget](../include/player_layout.md#struct-aatarget): Auto aim result for one character as seen by one player.
 - [player_layout struct PlayerHand](../include/player_layout.md#struct-playerhand): State of one gun hand of a player.
+- [player_layout struct PlayerAim](../include/player_layout.md#struct-playeraim): What a player is aiming at, as held in the sway words of the player record.
 - [player_layout struct PlayerRecord](../include/player_layout.md#struct-playerrecord): The 1820-byte record of one local player.
 - [player_layout struct PlayerWin](../include/player_layout.md#struct-playerwin): Start of a player record: player number and screen rectangle.
 - [player_layout struct RestartParms](../include/player_layout.md#struct-restartparms): Byte level view of the match setup used to assign characters and teams at restart.

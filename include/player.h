@@ -20,9 +20,12 @@ extern int nexttestto;
 extern int playanim;
 extern const char playerDeathFormat[];
 extern const char playerThirdPerson[];
-extern void *restartCases[];
 extern const float startMinimum[];
 extern float viewMin[];
+/** Highest float, the start value of a search for the smallest value. */
+extern const float viewMax[];
+/** Record of the player being processed; other modules declare it with their own view of the record. */
+extern int *currentplayer;
 
 extern PlayerSignon *signonarray;
 extern StartPad *levelpads;

@@ -125,8 +125,8 @@ struct CnChr {
     int colour;
     /** Team number: 5 or 1 under team play, otherwise chrnum plus 1. */
     int team;
-    /** Word cleared by chrRespawn and at restart; its meaning is not identified. */
-    int pad1c;
+    /** Bit 0 is set while the invisible cheat is on; the word is cleared by chrRespawn and at restart. */
+    int hiddenFlags;
     /** Kill count of this character against each character slot; zeroed by chrNew. */
     short kills[108];
     /** Score used by every game type except type 3, which counts kills; zeroed by chrNew. */
@@ -196,8 +196,10 @@ struct CnChr {
     unsigned char padb1c[12];
     /** runSpeed: First movement speed. walkSpeed: Second movement speed, the threshold for death animation 580. */
     float runSpeed, walkSpeed;
-    /** Words between the speeds and the speed limit. */
-    unsigned char padb30[8];
+    /** Vertical speed of a player, negative while falling. */
+    float fallSpeed;
+    /** Word between the fall speed and the speed limit. */
+    unsigned char padb34[4];
     /** speedLimit: Highest speed. speed: Current speed. turnRate: Turn rate. */
     float speedLimit, speed, turnRate;
     /** Words between the turn rate and the state timer. */
@@ -220,8 +222,8 @@ struct CnChr {
     float padb94;
     /** aimPitch: Aim pitch in degrees. facing: Heading in degrees. */
     float aimPitch, facing;
-    /** Words between the heading and the stuck check position. */
-    unsigned char padba0[12];
+    /** Direction a player aims in: the view direction offset by the crosshair. */
+    float aimDir[3];
     /** Position at the last stuck check. */
     float stuckPos[3];
     /** stuckCount: Times found stuck. burstShots: Shots left in the burst. */
@@ -250,8 +252,10 @@ struct CnChr {
     void *spawnfx, *effect;
     /** Nonzero suppresses the next spawn effect. */
     int skipSpawnfx;
-    /** Two words cleared by chrRespawn; its meaning is not identified. */
-    int pad11b0[2];
+    /** Nonzero once a dead player has asked to respawn and the spawn effect has started. */
+    int spawnPending;
+    /** Turret prop the player is walking to or operating. */
+    Prop *remote;
     /** hitMarker: Hit marker. attacker: Attacker index, -1 for none. */
     int hitMarker, attacker;
     /** Up to 20 placed mines of this character; null when unused. */

@@ -71,6 +71,17 @@ typedef struct {
 } PlayerHand;
 
 /**
+ * What a player is aiming at, as held in the sway words of the player record.
+ * @behavior A view of PlayerRecord.sway written by the player tick.
+ */
+typedef struct {
+    /** Prop on the aim line or picked by auto aim, or null. */
+    Prop *lookedAt;
+    /** aimPoint: Point the aim line or auto aim reached. aimHit: Second vector filled by the aim line test. */
+    float aimPoint[3], aimHit[3];
+} PlayerAim;
+
+/**
  * The 1820-byte record of one local player.
  * @behavior players holds one per local player, allocated by playerReset with memAlloc and reinitialised in place by
  * playerRestart. prefs, prop, sky and targets are borrowed or allocated once by playerReset.
@@ -102,8 +113,11 @@ typedef struct {
      * turn[2] pitch.
      */
     float axis[8], fov[4], turn[3];
-    /** Fourth view angle word, cleared on placement and at restart. */
-    int roll;
+    /**
+     * How the player tick treats pitch: 0 undecided, 1 manual, 2 returning to level when the look ahead option is set.
+     * Cleared on placement and at restart.
+     */
+    int turnMode;
     /** Frame step stored by the last player tick. */
     int frameStep;
     /** Movement state: 0 normal, 2 airborne, 4 dead, 7 turning on the spot. */
@@ -114,8 +128,10 @@ typedef struct {
     int prevFrameStep;
     /** prevFeet: Previous feet position. prevEye: Previous eye position. */
     float prevFeet[3], prevEye[3];
-    /** Previous view angles. */
-    unsigned char pad170[16];
+    /** Heading and pitch of the previous tick. */
+    float prevTurn[2];
+    /** speed3d: Distance the feet moved over the last tick. speedFlat: The same distance ignoring height. */
+    float speed3d, speedFlat;
     /** prop: Player prop made by chrNew. sky: The player's own sky prop, or null. */
     Prop *prop, *sky;
     /** Four words cleared at restart. */
@@ -126,35 +142,52 @@ typedef struct {
     int restartFlags;
     /** Room number found by moving through portals. */
     int room;
-    /** Word after the room; not written field by field. */
-    int pad320;
-    /** Four smoothed look values. */
+    /** Nonzero while the player aims with the crosshair. */
+    int aiming;
+    /** Entries 0 and 1 are the crosshair offset asked for by the input, 2 and 3 follow them smoothly. */
     float lookDelta[4];
     /** Auto aim records for 108 characters. */
     AaTarget *targets;
-    /** Cleared on placement and at restart. */
-    int respawnPending;
-    /** Seven sway values; all zero except entry 5, which starts at 1. */
+    /** Address of the floor triangle under the player, or 0; set by movement tests, cleared at restart. */
+    int floor;
+    /**
+     * Aim result words, read through PlayerAim by the player tick. Restart zeroes them and sets entry 5 to 1, and
+     * generatepad reads a position from entries 1 to 3 and a direction from entries 4 to 6.
+     */
     float sway[7];
-    /** Words between the sway values and the spin angle. */
-    unsigned char pad358[24];
+    /** Velocity while airborne; only x and z are used. */
+    float velocity[3];
+    /** Words between the velocity and the spin angle. */
+    unsigned char pad364[12];
     /** Zeroed on respawn. */
     float spinAngle;
     /** Camera position. */
     float camera[3];
     /**
-     * camRoom: Camera room. prevCamRoom: Previous camera room. camProp: Camera target prop. prevCamProp: Previous
-     * camera target.
+     * camRoom: Camera room. prevCamRoom: Previous camera room.
      */
-    int camRoom, prevCamRoom, camProp, prevCamProp;
+    int camRoom, prevCamRoom;
+    /** Camera target prop, or null; the sky follows it while a camera mode is active. */
+    Prop *camProp;
+    /** Previous camera target. */
+    int prevCamProp;
     /** Player data not set field by field at restart. */
     unsigned char pad390[848];
-    /** Cleared at restart. */
-    float rotation[3];
-    /** Word before the vibration values. */
+    /** Word before the view matrix, zeroed at restart. */
+    float restartClear6e0;
+    /**
+     * Matrix that takes a world direction into the view, used to place the crosshair on a target; zeroed at restart.
+     */
+    AnimMtx *viewMatrix;
+    /** Word after the view matrix, zeroed at restart. */
+    float restartClear6e8;
+    /** Word before the shake values. */
     int pad6ec;
-    /** vibration[0] and vibration[1] are the controller vibration values; all four are cleared at restart. */
-    float vibration[4];
+    /**
+     * shake: Strength of the controller shake. shakeRate: Factor applied to shake every frame. smoothForward: Forward
+     * input of the last tick after rate limiting. smoothSide: The same for the sideways input.
+     */
+    float shake, shakeRate, smoothForward, smoothSide;
     /**
      * Death camera state: frames since the last scan; during a scan on builds other than US 1.1 the scan step from 0 to
      * 7.

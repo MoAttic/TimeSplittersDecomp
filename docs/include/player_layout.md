@@ -60,6 +60,18 @@ Invariants:
 
 - The attached props of a hand are only deleted when that hand's gun prop is non null.
 
+### struct PlayerAim
+
+```c
+struct PlayerAim
+```
+
+What a player is aiming at, as held in the sway words of the player record.
+
+Behavior:
+
+- A view of PlayerRecord.sway written by the player tick.
+
 ### struct PlayerRecord
 
 ```c

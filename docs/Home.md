@@ -88,7 +88,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [pad](include/pad.md): 1 type, 0 functions
 - [pad_layout](include/pad_layout.md): 2 types, 0 functions
 - [particle_layout](include/particle_layout.md): 18 types, 0 functions
-- [player_layout](include/player_layout.md): 7 types, 0 functions
+- [player_layout](include/player_layout.md): 8 types, 0 functions
 - [preload_layout](include/preload_layout.md): 1 type, 0 functions
 - [printf_layout](include/printf_layout.md): 1 type, 0 functions
 - [prop](include/prop.md): 0 types, 5 functions
@@ -217,7 +217,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - pad
   - [pad](src/pad/pad.md): 5 types, 65 functions
 - player
-  - [player](src/player/player.md): 0 types, 26 functions
+  - [player](src/player/player.md): 1 type, 27 functions
 - prop
   - [car](src/prop/car.md): 0 types, 8 functions
   - [prop](src/prop/prop.md): 0 types, 117 functions

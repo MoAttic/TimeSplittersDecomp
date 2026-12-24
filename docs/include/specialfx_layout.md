@@ -59,5 +59,5 @@ None.
 ## Related
 
 - Uses: [cam_layout](cam_layout.md), [chr_layout](chr_layout.md), [dmatag](dmatag.md), [game_layout](game_layout.md), [particle_layout](particle_layout.md), [preload_layout](preload_layout.md), [prop_layout](prop_layout.md), [texbuf](texbuf.md)
-- Used By: [specialfx](../src/fx/specialfx.md)
+- Used By: [specialfx](../src/fx/specialfx.md), [player](../src/player/player.md)
 - Related Blobs: none

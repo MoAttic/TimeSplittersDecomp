@@ -2,10 +2,12 @@
 #include "../../include/player.h"
 /* TimeSplitters (USA) v2.00, player/player.c. */
 #include "../../include/boss.h"
+#include "../../include/debugmenu.h"
 #include "../../include/enemy.h"
 #include "../../include/imageproc.h"
 #include "../../include/lv.h"
 #include "../../include/pad.h"
+#include "../../include/specialfx_layout.h"
 void *memAlloc(int size, int flags);
 void *memset(void *dst, int c, unsigned int n);
 void *memcpy(void *dst, const void *src, unsigned int n);
@@ -14,11 +16,11 @@ void playerRestart(void);
 #include "../../include/timer.h"
 __asm__(".include \"asm/data/player/player.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/player/player.c.0/rodata.0000_00d8.s\"");
+__asm__(".include \"asm/data/player/player.c.0/rodata.0000_00a0.s\"");
 /** Name of the normal handicap, the fourth entry of the handicapstrings table. */
 char handicapNormalName[] __attribute__((section(".sdata"))) = "Normal";
 #else
-__asm__(".include \"asm/data/player/player.c.0/rodata.0000_0050.s\"");
+__asm__(".include \"asm/data/player/player.c.0/rodata.0000_0010.s\"");
 /** Lowest float, the start value of a search for the largest value. */
 const float startMinimum[] __attribute__((section(".sdata"))) = { -3.402823466e38f };
 /** Format of the kill message: the localised text followed by the attacker's name. */
@@ -44,14 +46,6 @@ static float shakeangx __attribute__((section(".sdata"))) = 75.0f;
 static float shakeangy __attribute__((section(".sdata"))) = 18.0f;
 /** Third view shake angle rate, read by the player tick. */
 static float shakeangz __attribute__((section(".sdata"))) = 170.0f;
-/** Highest float, the start value of a search for the smallest value. */
-const float viewMax[] __attribute__((section(".sdata"))) = { 3.402823466e38f };
-/** Animation the debug animation control plays, stepped through 223 to 442. */
-int playanim __attribute__((section(".sdata"))) = 223;
-/** Player records of the level, one per local player. */
-AaPlayer *players __attribute__((section(".sdata"))) = 0;
-/** Record of the player being processed. */
-int *currentplayer __attribute__((section(".sdata"))) = 0;
 #ifndef VERSION_US_1_1
 /** Counts scan calls so that the auto aim visibility scan runs once every four frames. */
 int autoaimskipframes __attribute__((section(".sbss"))) = 0;
@@ -201,7 +195,7 @@ void playerSetStartPos(void *player) {
         p->feet[2] = 0;
     }
     if (lvlevelnum == 6) p->feet[2] = 4;
-    p->roll = 0;
+    p->turnMode = 0;
     p->turn[2] = 0;
     p->prop->pos[0] = p->feet[0];
     p->prop->pos[1] = p->feet[1];
@@ -244,7 +238,7 @@ void playerSetStartPos(void *player) {
         p->camRoom = to;
         p->prevCamRoom = to;
         p->camProp = 0;
-        p->respawnPending = 0;
+        p->floor = 0;
         if (chr->spawnfx) {
             specialfxFreeSpawn(chr->spawnfx);
             chr->spawnfx = 0;
@@ -379,7 +373,7 @@ void playerClearGuns(PlayerRecord *);
 void playerAutoAimRestart(void);
 int bossCheckParm(const char *);
 void camSetMode(int);
-int propGetNum(int);
+Prop *propGetNum(int);
 
 
 
@@ -463,8 +457,8 @@ void playerRestart(void) {
             p->restEyeHeight = p->eyeHeight = p->height - p->eyeDrop;
             p->radius = def->radius;
             p->speed = def->speed;
-            p->vibration[0] = 0;
-            p->vibration[1] = 0;
+            p->shake = 0;
+            p->shakeRate = 0;
             sky = lvGetSkyPropNum();
             if (sky >= 0) {
                 skyProp = propNew(sky, 0, 0, 0, 0);
@@ -484,41 +478,40 @@ void playerRestart(void) {
             ((float *)c)[7] = 0;
             {
                 int slot = signonGet(i);
-                unsigned int index;
-                PlayerSignon *who;
+                int mode;
                 c[1132] = 0;
-                who = &signonarray[slot];
-                index = ((RestartParms *)curgameparms)->mode - 1;
-                /* Keeps the labels that the retail mode table points at. */
-                __asm__("" : : "i"(&&forced), "i"(&&selected), "i"(&&optional));
-                c[4] = (int)who;
-                if (index < 7)
-                    goto *restartCases[index];
-                goto assigned;
-            forced:
-                c[6] = 1;
-                c[5] = (teamdata - 1)[1][1];
-                goto assigned;
-            selected: {
-                int team = ((RestartParms *)curgameparms)->teams[i];
-                int *entry;
-                c[6] = team;
-                entry = (teamdata - 1)[team];
-                c[5] = entry[1];
-                goto assigned;
-            }
-            optional:
-                if (((RestartParms *)curgameparms)->flags & 1) {
+                mode = ((RestartParms *)curgameparms)->mode;
+                c[4] = (int)&signonarray[slot];
+                switch (mode) {
+                case 6:
+                case 7:
+                    c[6] = 1;
+                    c[5] = (teamdata - 1)[1][1];
+                    break;
+                case 2:
+                case 4:
+                case 5: {
                     int team = ((RestartParms *)curgameparms)->teams[i];
                     int *entry;
                     c[6] = team;
                     entry = (teamdata - 1)[team];
                     c[5] = entry[1];
-                } else {
-                    c[6] = i + 1;
-                    c[5] = charcolours[i];
+                    break;
                 }
-            assigned:;
+                case 1:
+                case 3:
+                    if (((RestartParms *)curgameparms)->flags & 1) {
+                        int team = ((RestartParms *)curgameparms)->teams[i];
+                        int *entry;
+                        c[6] = team;
+                        entry = (teamdata - 1)[team];
+                        c[5] = entry[1];
+                    } else {
+                        c[6] = i + 1;
+                        c[5] = charcolours[i];
+                    }
+                    break;
+                }
             }
             if (((RestartParms *)curgameparms)->flags & 1) {
                 Prop *label;
@@ -614,7 +607,7 @@ void playerRestart(void) {
         p->turn[0] = 0;
         p->turn[1] = 0;
         p->turn[2] = 0;
-        p->roll = 0;
+        p->turnMode = 0;
         p->moveState = 0;
         p->drift[0] = 0;
         p->drift[1] = 0;
@@ -642,8 +635,8 @@ void playerRestart(void) {
         p->dir[1][2] = 1;
         p->dir[2][2] = 1;
         p->dir[3][2] = 1;
-        p->vibration[2] = 0;
-        p->vibration[3] = 0;
+        p->smoothForward = 0;
+        p->smoothSide = 0;
         p->sway[0] = 0;
         p->sway[1] = 0;
         p->sway[2] = 0;
@@ -651,7 +644,7 @@ void playerRestart(void) {
         p->sway[4] = 0;
         p->sway[6] = 0;
         p->sway[5] = 1;
-        p->respawnPending = 0;
+        p->floor = 0;
         for (j = 107; j >= 0; j--)
             p->targets[j].visible = 0;
         p->camera[0] = p->eye[0];
@@ -666,13 +659,18 @@ void playerRestart(void) {
             camSetMode(bosscammode);
             p->camProp = propGetNum(bosscampropnum);
         }
-        p->rotation[0] = 0;
-        p->rotation[1] = 0;
-        p->rotation[2] = 0;
+        p->restartClear6e0 = 0;
+        p->viewMatrix = 0;
+        p->restartClear6e8 = 0;
     }
     currentplayer = (int *)players;
     playerAutoAimRestart();
 }
+
+#ifdef VERSION_US_1_1
+/** Kill message of the build without localised text; the parameter is the attacker's name. */
+const char playerDeathFormat[] = "Killed by %s";
+#endif
 
 /**
  * Allocates the player array for a new level and initialises the players.
@@ -805,8 +803,8 @@ void playerRespawn(void) {
     ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos2[0] = ((PlayerRecord *)currentplayer)->feet[0];
     ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos2[1] = ((PlayerRecord *)currentplayer)->feet[1];
     ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos2[2] = ((PlayerRecord *)currentplayer)->feet[2];
-    ((PlayerRecord *)currentplayer)->vibration[0] = 0.0f;
-    ((PlayerRecord *)currentplayer)->vibration[1] = 0.0f;
+    ((PlayerRecord *)currentplayer)->shake = 0.0f;
+    ((PlayerRecord *)currentplayer)->shakeRate = 0.0f;
     ((PlayerRecord *)currentplayer)->bobPhase = 0.0f;
     if (curgameparms[18] == 7) {
         chr->highlightTimer = 0.0f;
@@ -1239,12 +1237,876 @@ void playerDeathView(void) {
 #undef VIEW_DELAY
 #undef VIEW_STEP
 
+float anglediff(float a, float b);
+void playerselectanim(float forward, float side, float turn);
+#define ABSF(x) ((x) >= 0 ? (x) : -(x))
+#define TICK_PLAYER ((PlayerRecord *)currentplayer)
+#define TICK_AIM ((PlayerAim *)TICK_PLAYER->sway)
+/** A floor triangle as the player tick reads it: its flags and three corners. */
+typedef struct {
+    int pad0;
+    short pad4, flags;
+    float verts[3][3];
+} TickFloor;
+
+void matrixTransRotY(float *m, float x, float y, float z, float ang);
+void statsAdd(int stat, int chr, float val);
+void statsAddChar(int stat, int chr, int chr2, float val);
+int debugmenuGetJoyMode(void);
+float joyGetAxis(int player, int axis);
+int joyBut(int player);
+int joyReleaseBut(int player);
+void joySetCentreZone(int player, float zone);
+int joyGetShockLeft(int player);
+int joyGetShockRight(int player);
+void joySetShock(int player, int left, int right);
+int gunDoesAutoAim(CnChr *chr);
+void matrixVecRotAligned(AnimMtx *m, float *v);
+float sinf(float x);
+float cosf(float x);
+float atan2f(float y, float x);
+void chrAddFloorMoveToPos(int index, float *pos, float *yaw);
+int moveTestDoSlide(int id, float *from, float *to, float height, float radius, void *room, int mask);
+int moveTest(int id, float *from, float *to, float height, float radius, float *out, void *room, int update);
+void matrixRotY(float m[4][4], float ang);
+int moveFindRoom(float *pos, float height, float rad);
+int enemyGetNumBases(void);
+void remoteGetStandPos(Prop *p, float yaw, float *position);
+float remoteGetStandAngle(Prop *p, const float *position);
+int camGetMode(void);
+void propKill(Prop *p);
+
+/* Scales a three component vector to unit length. */
+#define TICK_NORMALISE(v) { \
+    float inv = 1.0f / sqrtf((v)[0] * (v)[0] + (v)[1] * (v)[1] + (v)[2] * (v)[2]); \
+    (v)[0] *= inv; (v)[1] *= inv; (v)[2] *= inv; \
+}
 #ifdef VERSION_EU
-__asm__(".include \"asm/data/player/player.c.0/lit4.002c_012c.s\"");
+#define TICK_FPS 50.0f
 #else
-__asm__(".include \"asm/data/player/player.c.0/lit4.002c_0124.s\"");
+#define TICK_FPS 60.0f
 #endif
-__asm__(".include \"asm/fn/playerTick.s\"");
+#define CHR_OF(prop) ((CnChr *)(prop)->door)
+#define TARGET_JOINT(c) ((ChrInstance *)(c)->ob)->mtx[((ChrInstance *)(c)->ob)->joints->matrix]
+
+/**
+ * Advances the current player by one update: input, aiming, movement, view vectors and the state
+ * of the player's prop.
+ * @behavior Reads the pad unless the debug menu owns it, updates crouch, zoom, auto aim and view
+ *     angles, then moves by moveState: 0 on the ground, 1 pushed, 2 airborne, 3 settling until it
+ *     lands, 4 dead, 6 walking to a turret, 7 operating it. It then rebuilds the view basis, traces
+ *     the aim line, turns the body to the look direction and applies shake, sky and kill floors.
+ * @note Retail bug: in moveState 1 the applied step is subtracted from drift[0] three times, so
+ *     drift[1] and drift[2] never shrink.
+ * @note moveResult is only set inside the input block, so while the debug menu reads the pad the
+ *     kill floor checks at the end see 0.
+ */
+void playerTick(void) {
+    float m[4][4];
+    float joint[4][4];
+    float pos[3];
+    float point[3];
+    float delta[3];
+    float aim[3];
+    float turnMatrix[4][4];
+    float eyeDelta[3];
+    float lookDir[3];
+    CnChr *chr;
+    int moveResult = 0;
+    float step;
+    float diff;
+    int found = 0;
+    int i;
+    float forward, side, turnInput, lookInput;
+
+    chr = CHR_OF(TICK_PLAYER->prop);
+    matrixTransRotY(m[0], TICK_PLAYER->feet[0], TICK_PLAYER->feet[1], TICK_PLAYER->feet[2], TICK_PLAYER->prop->yaw * 3.1415927f / 180.0f);
+    sceVu0MulMatrix(joint[0], m[0], (float *)TARGET_JOINT(TICK_PLAYER->prop));
+    chr->shotOrigin[0] = joint[3][0];
+    chr->shotOrigin[1] = joint[3][1] - 0.2f;
+    chr->shotOrigin[2] = joint[3][2];
+    {
+        int n;
+        /* found counts the targets in view here; further down it marks a floor too steep to stand on. */
+        for (n = 0; n < lvnumplayers + numactivechars; n++) {
+            int visible = TICK_PLAYER->targets[n].visible;
+            found += visible;
+            if (n != chr->chrnum && visible)
+                statsAddChar(4, chr->chrnum, n, updateframesf * (1.0f / TICK_FPS));
+        }
+        if (found > 0)
+            CHR_OF(TICK_PLAYER->prop)->animFlags |= 0x10;
+        else if (TICK_PLAYER->restartFlags == 0)
+            CHR_OF(TICK_PLAYER->prop)->animFlags &= ~0x10;
+    }
+    if (TICK_PLAYER->restartFlags) {
+        if (TICK_PLAYER->restartFlags == 60)
+            TICK_PLAYER->prop->ob->centre[1] = 0;
+        TICK_PLAYER->restartFlags--;
+    }
+    if (!debugmenuGetJoyMode()) {
+        int oldFlags;
+        int aiming;
+        float turn, look;
+        turn = -joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[17]);
+        joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[16]);
+        {
+            float dx = TICK_PLAYER->feet[0] - TICK_PLAYER->prevFeet[0];
+            float dy = TICK_PLAYER->feet[1] - TICK_PLAYER->prevFeet[1];
+            float dz = TICK_PLAYER->feet[2] - TICK_PLAYER->prevFeet[2];
+            TICK_PLAYER->speed3d = sqrtf(dx * dx + dy * dy + dz * dz);
+            TICK_PLAYER->speedFlat = sqrtf(dx * dx + dz * dz);
+        }
+        TICK_PLAYER->prevFeet[0] = TICK_PLAYER->feet[0];
+        TICK_PLAYER->prevFeet[1] = TICK_PLAYER->feet[1];
+        TICK_PLAYER->prevFeet[2] = TICK_PLAYER->feet[2];
+        TICK_PLAYER->prevEye[0] = TICK_PLAYER->eye[0];
+        TICK_PLAYER->prevEye[1] = TICK_PLAYER->eye[1];
+        TICK_PLAYER->prevEye[2] = TICK_PLAYER->eye[2];
+        TICK_PLAYER->prevTurn[0] = TICK_PLAYER->turn[0];
+        TICK_PLAYER->prevTurn[1] = TICK_PLAYER->turn[2];
+        if (TICK_PLAYER->frameStep > 0)
+            TICK_PLAYER->prevFrameStep = TICK_PLAYER->frameStep;
+        TICK_PLAYER->frameStep = updateframesi;
+        if (TICK_PLAYER->moveState == 4 || padlinkedit == 1 || TICK_PLAYER->moveState == 6 || TICK_PLAYER->moveState == 7) {
+            TICK_PLAYER->flags &= ~1;
+        } else if (TICK_PLAYER->prefs->flags & 4) {
+            if (joyNewBut(TICK_PLAYER->index) & TICK_PLAYER->controls.values[7])
+                TICK_PLAYER->flags ^= 1;
+        } else {
+            if (joyBut(TICK_PLAYER->index) & TICK_PLAYER->controls.values[7])
+                TICK_PLAYER->flags |= 1;
+            else
+                TICK_PLAYER->flags &= ~1;
+        }
+        if (TICK_PLAYER->moveState != 4)
+            statsAdd(65, TICK_PLAYER->index, updateframesf * (1.0f / TICK_FPS));
+        oldFlags = TICK_PLAYER->flags;
+        if (TICK_PLAYER->moveState == 4) {
+            TICK_PLAYER->flags = oldFlags & ~2;
+        } else if (joyNewBut(TICK_PLAYER->index) & TICK_PLAYER->controls.values[4]) {
+            if (TICK_PLAYER->prefs->flags & 2)
+                TICK_PLAYER->flags ^= 2;
+            else
+                TICK_PLAYER->flags |= 2;
+        } else if (!(TICK_PLAYER->prefs->flags & 2)) {
+            if (joyReleaseBut(TICK_PLAYER->index) & TICK_PLAYER->controls.values[4])
+                TICK_PLAYER->flags &= ~2;
+        }
+        if (TICK_PLAYER->flags != oldFlags) {
+            if (TICK_PLAYER->flags & 2) {
+                TICK_PLAYER->fov[1] = TICK_PLAYER->fov[2];
+            } else {
+                TICK_PLAYER->fov[2] = TICK_PLAYER->fov[1];
+                TICK_PLAYER->fov[1] = 60.0f;
+            }
+        }
+        if (TICK_PLAYER->flags & 2) {
+            if (joyBut(TICK_PLAYER->index) & TICK_PLAYER->controls.values[5])
+                TICK_PLAYER->fov[1] -= updateframesf * (60.0f / TICK_FPS);
+            if (joyBut(TICK_PLAYER->index) & TICK_PLAYER->controls.values[6])
+                TICK_PLAYER->fov[1] += updateframesf * (60.0f / TICK_FPS);
+            if (TICK_PLAYER->fov[1] < TICK_PLAYER->fov[3])
+                TICK_PLAYER->fov[1] = TICK_PLAYER->fov[3];
+            if (60.0f < TICK_PLAYER->fov[1])
+                TICK_PLAYER->fov[1] = 60.0f;
+            if (TICK_PLAYER->flags & 2)
+                statsAdd(56, chr->chrnum, updateframesf * (1.0f / TICK_FPS));
+        }
+        if (TICK_PLAYER->fov[1] != TICK_PLAYER->fov[0]) {
+            float d = TICK_PLAYER->fov[1] - TICK_PLAYER->fov[0];
+            float lim = updateframesf * (120.0f / TICK_FPS);
+            if (lim < d)
+                d = lim;
+            if (d < -lim)
+                d = -lim;
+            TICK_PLAYER->fov[0] += d;
+        }
+        aiming = TICK_PLAYER->moveState != 4 && (TICK_PLAYER->flags & 2);
+        TICK_PLAYER->aiming = aiming;
+        if (aiming) {
+            CHR_OF(TICK_PLAYER->prop)->animFlags |= 0x10;
+            joySetCentreZone(TICK_PLAYER->index, 0.0f);
+            turn = -joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[17]);
+            look = joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[16]);
+            joySetCentreZone(TICK_PLAYER->index, 0.25f);
+            if (turn >= 0.0f)
+                turn = turn * turn;
+            else
+                turn = -(turn * turn);
+            if (look >= 0.0f)
+                look = look * look;
+            else
+                look = -(look * look);
+            if (TICK_PLAYER->prefs->flags & 1)
+                look = -look;
+            TICK_PLAYER->lookDelta[0] = -turn;
+            TICK_PLAYER->lookDelta[1] = -look;
+            if (turn > 0.0f) {
+                if (turn > 0.5f)
+                    turnInput = (turn - 0.5f) * 2.0f;
+                else
+                    turnInput = 0.0f;
+            } else if (turn < -0.5f) {
+                turnInput = (turn + 0.5f) * 2.0f;
+            } else {
+                turnInput = 0.0f;
+            }
+            if (look > 0.0f) {
+                if (look > 0.5f)
+                    lookInput = (look - 0.5f) * 2.0f;
+                else
+                    lookInput = 0.0f;
+            } else if (look < -0.5f) {
+                lookInput = (look + 0.5f) * 2.0f;
+            } else {
+                lookInput = 0.0f;
+            }
+        } else {
+            {
+                float turnAxis = -joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[13]);
+                lookInput = joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[12]);
+                turnInput = turnAxis;
+            }
+            if (lookInput > 0.0f) {
+                if (lookInput > 0.5f)
+                    lookInput = (lookInput - 0.5f) * 2.0f;
+                else
+                    lookInput = 0.0f;
+            } else if (lookInput < -0.5f) {
+                lookInput = (lookInput + 0.5f) * 2.0f;
+            } else {
+                lookInput = 0.0f;
+            }
+            if (TICK_PLAYER->prefs->flags & 1)
+                lookInput = -lookInput;
+#ifdef VERSION_US_1_1
+            if (TICK_PLAYER->hands[1].gun || TICK_PLAYER->hands[0].gun) {
+#else
+            if (TICK_PLAYER->hands[1].gun || TICK_PLAYER->hands[0].gun || TICK_PLAYER->moveState == 7) {
+#endif
+                float bestScore = 0.98f;
+                int best = -1;
+                if ((TICK_PLAYER->prefs->flags & 0x80) && gunDoesAutoAim(chr)) {
+                    for (i = 0; i < lvnumplayers + numactivechars; i++) {
+                        AaTarget *t = &TICK_PLAYER->targets[i];
+                        CnChr *c = &chrinfo[i];
+                        if (t->visible && 0.0f < c->prop->scale + c->padMinDist && bestScore < t->score) {
+                            matrixTransRotY(m[0], c->prop->pos[0], c->prop->pos[1], c->prop->pos[2], c->prop->yaw * 3.1415927f / 180.0f);
+                            sceVu0MulMatrix(joint[0], m[0], (float *)TARGET_JOINT(c->prop));
+                            point[0] = joint[3][0];
+                            point[1] = joint[3][1] - 0.2f;
+                            point[2] = joint[3][2];
+                            matrixTransRotY(m[0], TICK_PLAYER->feet[0], TICK_PLAYER->feet[1], TICK_PLAYER->feet[2], TICK_PLAYER->prop->yaw * 3.1415927f / 180.0f);
+                            sceVu0MulMatrix(joint[0], m[0], (float *)TARGET_JOINT(TICK_PLAYER->prop));
+                            delta[0] = point[0] - joint[3][0];
+                            delta[1] = point[1] - joint[3][1];
+                            delta[2] = point[2] - joint[3][2];
+                            playerAutoAimCalc(TICK_PLAYER->dir[1], delta, (float *)t);
+                            if (bestScore < t->score) {
+                                bestScore = t->score;
+                                best = i;
+                            }
+                        }
+                    }
+                }
+                if (best >= 0) {
+                    CnChr *c = &chrinfo[best];
+                    matrixTransRotY(m[0], c->prop->pos[0], c->prop->pos[1], c->prop->pos[2], c->prop->yaw * 3.1415927f / 180.0f);
+                    sceVu0MulMatrix(joint[0], m[0], (float *)TARGET_JOINT(c->prop));
+                    point[0] = joint[3][0];
+                    point[1] = joint[3][1] - 0.2f;
+                    point[2] = joint[3][2];
+                    matrixTransRotY(m[0], TICK_PLAYER->feet[0], TICK_PLAYER->feet[1], TICK_PLAYER->feet[2], TICK_PLAYER->prop->yaw * 3.1415927f / 180.0f);
+                    sceVu0MulMatrix(joint[0], m[0], (float *)TARGET_JOINT(TICK_PLAYER->prop));
+                    aim[0] = point[0] - joint[3][0];
+                    aim[1] = point[1] - joint[3][1];
+                    aim[2] = point[2] - joint[3][2];
+                    matrixVecRotAligned(TICK_PLAYER->viewMatrix, aim);
+                    TICK_AIM->aimPoint[0] = point[0];
+                    TICK_AIM->aimPoint[1] = point[1];
+                    TICK_AIM->aimPoint[2] = point[2];
+                    TICK_AIM->lookedAt = c->prop;
+                    TICK_PLAYER->lookDelta[0] = -(aim[0] / aim[2]) / TICK_PLAYER->axis[7] / 0.8f;
+                    TICK_PLAYER->lookDelta[1] = aim[1] / aim[2] / TICK_PLAYER->axis[6] / 0.8f;
+                } else {
+                    float a = joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[12]);
+                    TICK_PLAYER->lookDelta[0] = -turn * 0.33f;
+                    TICK_PLAYER->lookDelta[1] = (TICK_PLAYER->prefs->flags & 1) ? a * 0.33f : a * -0.33f;
+                    TICK_AIM->lookedAt = 0;
+                }
+            } else {
+                float a = joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[12]);
+                TICK_PLAYER->lookDelta[0] = -turn * 0.33f;
+                TICK_PLAYER->lookDelta[1] = (TICK_PLAYER->prefs->flags & 1) ? a * 0.33f : a * -0.33f;
+                TICK_AIM->lookedAt = 0;
+            }
+        }
+        TICK_PLAYER->lookDelta[2] += (TICK_PLAYER->lookDelta[0] - TICK_PLAYER->lookDelta[2]) * 0.2f * updateframesf;
+        TICK_PLAYER->lookDelta[3] += (TICK_PLAYER->lookDelta[1] - TICK_PLAYER->lookDelta[3]) * 0.2f * updateframesf;
+        if (TICK_PLAYER->aiming) {
+            forward = joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[14]);
+            side = joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[15]);
+        } else {
+            forward = joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[10]);
+            side = joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[11]);
+        }
+        if (TICK_PLAYER->flags & 1) {
+            statsAdd(54, chr->chrnum, updateframesf * (1.0f / TICK_FPS));
+            if (forward != 0.0f || side != 0.0f)
+                TICK_PLAYER->restEyeHeight = TICK_PLAYER->minHeight + 0.4f - TICK_PLAYER->eyeDrop;
+            else
+                TICK_PLAYER->restEyeHeight = TICK_PLAYER->minHeight - TICK_PLAYER->eyeDrop;
+        } else {
+            TICK_PLAYER->restEyeHeight = TICK_PLAYER->height - TICK_PLAYER->eyeDrop;
+        }
+        if (TICK_PLAYER->restEyeHeight != TICK_PLAYER->eyeHeight) {
+            float d = TICK_PLAYER->restEyeHeight - TICK_PLAYER->eyeHeight;
+            float lim = updateframesf * (16.0f / TICK_FPS);
+            if (lim < d)
+                d = lim;
+            if (d < -lim)
+                d = -lim;
+            TICK_PLAYER->eyeHeight += d * 0.4f;
+        }
+        {
+            CnChr *c = CHR_OF(TICK_PLAYER->prop);
+            if (c->spawnfx && ((SpawnFxGroup *)c->spawnfx)->phase == 2) {
+                specialfxFreeSpawn(c->spawnfx);
+                c->spawnfx = 0;
+            }
+        }
+        if (TICK_PLAYER->flags & 1) {
+            forward *= 0.75f;
+            side *= 0.75f;
+            turnInput *= 0.75f;
+        }
+        switch (TICK_PLAYER->turnMode) {
+        case 0:
+            if (lookInput != 0.0f && ABSF(forward) > 0.0f)
+                TICK_PLAYER->turnMode = 1;
+            else if (lookInput == 0.0f && ABSF(forward) > 0.75f)
+                TICK_PLAYER->turnMode = 2;
+            break;
+        case 1:
+            if (ABSF(forward) == 0.0f)
+                TICK_PLAYER->turnMode = 0;
+            break;
+        case 2:
+            if (lookInput != 0.0f)
+                TICK_PLAYER->turnMode = 1;
+            break;
+        }
+        if (TICK_PLAYER->moveState != 6) {
+            TICK_PLAYER->turn[0] += turnInput * (10.0f / 3.0f) * (TICK_PLAYER->fov[0] / 60.0f) * updateframesf;
+            if (TICK_PLAYER->turnMode == 2 && (TICK_PLAYER->prefs->flags & 8)) {
+                TICK_PLAYER->turn[2] -= TICK_PLAYER->turn[2] * 0.05f * updateframesf;
+                if (ABSF(TICK_PLAYER->turn[2]) < 0.5f)
+                    TICK_PLAYER->turnMode = 1;
+            } else {
+                TICK_PLAYER->turn[2] += lookInput * (100.0f / TICK_FPS) * (TICK_PLAYER->fov[0] / 60.0f) * updateframesf;
+            }
+            while (TICK_PLAYER->turn[0] < 0.0f)
+                TICK_PLAYER->turn[0] += 360.0f;
+            while (360.0f <= TICK_PLAYER->turn[0])
+                TICK_PLAYER->turn[0] -= 360.0f;
+            if (TICK_PLAYER->moveState == 7) {
+                Prop *remote = chr->remote;
+                float lo, hi;
+                hi = ((RTRemote *)remote->door)->yawMax + remote->yaw;
+                lo = ((RTRemote *)remote->door)->yawMin + remote->yaw;
+                if (TICK_PLAYER->turn[2] < -10.0f)
+                    TICK_PLAYER->turn[2] = -10.0f;
+                if (30.0f < TICK_PLAYER->turn[2])
+                    TICK_PLAYER->turn[2] = 30.0f;
+                if (lo != hi) {
+                    float low = lo;
+                    float mid;
+                    if (!(lo < hi))
+                        low = lo - 360.0f;
+                    mid = hi + (360.0f - (hi - low)) * 0.5f;
+                    if (hi < mid) {
+                        if (hi < TICK_PLAYER->turn[0] && TICK_PLAYER->turn[0] < mid)
+                            TICK_PLAYER->turn[0] = hi;
+                    } else {
+                        if (hi < TICK_PLAYER->turn[0] || TICK_PLAYER->turn[0] < mid)
+                            TICK_PLAYER->turn[0] = hi;
+                    }
+                    if (mid < lo) {
+                        if (TICK_PLAYER->turn[0] < lo && mid < TICK_PLAYER->turn[0])
+                            TICK_PLAYER->turn[0] = lo;
+                    } else {
+                        if (TICK_PLAYER->turn[0] < lo || mid < TICK_PLAYER->turn[0])
+                            TICK_PLAYER->turn[0] = lo;
+                    }
+                }
+            } else {
+                if (TICK_PLAYER->turn[2] < -50.0f)
+                    TICK_PLAYER->turn[2] = -50.0f;
+                if (50.0f < TICK_PLAYER->turn[2])
+                    TICK_PLAYER->turn[2] = 50.0f;
+            }
+        }
+        TICK_PLAYER->delta[0] += TICK_PLAYER->scale[0] * 0.5f * updateframesf;
+        if (360.0f <= TICK_PLAYER->delta[0])
+            TICK_PLAYER->delta[0] = 0.0f;
+        TICK_PLAYER->delta[1] += TICK_PLAYER->scale[1] * 0.5f * updateframesf;
+        if (360.0f < TICK_PLAYER->delta[1])
+            TICK_PLAYER->delta[1] = 0.0f;
+        if (updateframesf * 4.0f / TICK_FPS < TICK_PLAYER->speed3d) {
+            if (TICK_PLAYER->scale[2] < 1.0f)
+                TICK_PLAYER->scale[2] += updateframesf * 0.005f;
+            if (TICK_PLAYER->scale[0] < 3.0f)
+                TICK_PLAYER->scale[0] += updateframesf * 0.005f;
+        }
+        if (0.5f < TICK_PLAYER->scale[2])
+            TICK_PLAYER->scale[2] -= updateframesf * 0.001f;
+        if (1.0f < TICK_PLAYER->scale[0])
+            TICK_PLAYER->scale[0] -= updateframesf * 0.001f;
+        TICK_PLAYER->scale[1] = TICK_PLAYER->scale[0] * 1.3f;
+        if (!padlinkedit && !propedit) {
+            TICK_PLAYER->delta[2] = TICK_PLAYER->scale[2] * 0.5f * sinf(TICK_PLAYER->delta[0] * 3.1415927f / 180.0f);
+            TICK_PLAYER->delta[3] = TICK_PLAYER->scale[2] * sinf(TICK_PLAYER->delta[1] * 3.1415927f / 180.0f);
+        }
+        {
+            float cosYaw = cosf((TICK_PLAYER->turn[0] + TICK_PLAYER->delta[2]) * 3.1415927f / 180.0f);
+            float sinYaw = sinf((TICK_PLAYER->turn[0] + TICK_PLAYER->delta[2]) * 3.1415927f / 180.0f);
+            float cosPitch = cosf((TICK_PLAYER->turn[2] + TICK_PLAYER->delta[3]) * 3.1415927f / 180.0f);
+            float sinPitch = sinf((TICK_PLAYER->turn[2] + TICK_PLAYER->delta[3]) * 3.1415927f / 180.0f);
+            float flatCos, flatSin;
+            float fwdStep, sideStep;
+            TICK_PLAYER->dir[1][1] = sinPitch;
+            TICK_PLAYER->dir[1][0] = cosPitch * sinYaw;
+            TICK_PLAYER->dir[1][2] = cosPitch * cosYaw;
+            flatCos = cosf(TICK_PLAYER->turn[0] * 3.1415927f / 180.0f);
+            flatSin = sinf(TICK_PLAYER->turn[0] * 3.1415927f / 180.0f);
+            /* The results of these two calls are discarded. */
+            cosf(TICK_PLAYER->turn[2] * 3.1415927f / 180.0f);
+            sinf(TICK_PLAYER->turn[2] * 3.1415927f / 180.0f);
+            TICK_PLAYER->dir[3][0] = -flatCos;
+            TICK_PLAYER->dir[3][1] = 0.0f;
+            TICK_PLAYER->dir[3][2] = flatSin;
+            chr->aimDir[0] = TICK_PLAYER->dir[1][0] + TICK_PLAYER->lookDelta[2] * -0.8f * TICK_PLAYER->axis[7] * TICK_PLAYER->axis[3] + TICK_PLAYER->lookDelta[3] * -0.8f * TICK_PLAYER->axis[6] * TICK_PLAYER->axis[0];
+            chr->aimDir[1] = TICK_PLAYER->dir[1][1] + TICK_PLAYER->lookDelta[2] * -0.8f * TICK_PLAYER->axis[7] * TICK_PLAYER->axis[4] + TICK_PLAYER->lookDelta[3] * -0.8f * TICK_PLAYER->axis[6] * TICK_PLAYER->axis[1];
+            chr->aimDir[2] = TICK_PLAYER->dir[1][2] + TICK_PLAYER->lookDelta[2] * -0.8f * TICK_PLAYER->axis[7] * TICK_PLAYER->axis[5] + TICK_PLAYER->lookDelta[3] * -0.8f * TICK_PLAYER->axis[6] * TICK_PLAYER->axis[2];
+            if (TICK_PLAYER->smoothForward + updateframesf * (5.0f / TICK_FPS) < forward)
+                forward = TICK_PLAYER->smoothForward + updateframesf * (5.0f / TICK_FPS);
+            if (forward < TICK_PLAYER->smoothForward - updateframesf * (5.0f / TICK_FPS))
+                forward = TICK_PLAYER->smoothForward - updateframesf * (5.0f / TICK_FPS);
+            if (TICK_PLAYER->smoothSide + updateframesf * (8.0f / TICK_FPS) < side)
+                side = TICK_PLAYER->smoothSide + updateframesf * (8.0f / TICK_FPS);
+            if (side < TICK_PLAYER->smoothSide - updateframesf * (8.0f / TICK_FPS))
+                side = TICK_PLAYER->smoothSide - updateframesf * (8.0f / TICK_FPS);
+            fwdStep = forward * (8.0f / TICK_FPS) * updateframesf;
+            sideStep = side * (7.0f / TICK_FPS) * updateframesf;
+            TICK_PLAYER->smoothForward = forward;
+            TICK_PLAYER->smoothSide = side;
+            {
+                float ahead = 0.0f, back = 0.0f;
+                if (0.0f < fwdStep)
+                    ahead = fwdStep;
+                else
+                    back = -fwdStep;
+                statsAdd(47, chr->chrnum, ahead);
+                statsAdd(48, chr->chrnum, back);
+            }
+            if (sideStep < 0.0)
+                statsAdd(50, chr->chrnum, -sideStep);
+            else
+                statsAdd(50, chr->chrnum, sideStep);
+            if (TICK_PLAYER->moveState != 2)
+                chr->floorBeforeMove = chr->floorHeight;
+            if (TICK_PLAYER->moveState != 4) {
+                TICK_PLAYER->deathTimer = 0;
+#ifdef VERSION_US_1_1
+                TICK_PLAYER->deathGoal[0] = TICK_PLAYER->dir[1][0];
+                TICK_PLAYER->deathGoal[1] = TICK_PLAYER->dir[1][1];
+                TICK_PLAYER->deathGoal[2] = TICK_PLAYER->dir[1][2];
+#endif
+                TICK_PLAYER->deathDir[0] = TICK_PLAYER->dir[1][0];
+                TICK_PLAYER->deathDir[1] = TICK_PLAYER->dir[1][1];
+                TICK_PLAYER->deathDir[2] = TICK_PLAYER->dir[1][2];
+            }
+            switch (TICK_PLAYER->moveState) {
+            case 0: {
+                float slopeX, slopeZ;
+                TickFloor *floor = (TickFloor *)TICK_PLAYER->floor;
+                slopeZ = slopeX = 0.0f;
+                found = 0;
+                if (floor && (floor->flags & 2)) {
+                    float len, nz, ny, nx;
+                    int j;
+                    for (j = 0; j < 3; j++) {
+                        float *corner = &floor->verts[1][j];
+                        point[j] = corner[0] - corner[-3];
+                        delta[j] = corner[3] - corner[0];
+                    }
+                    nx = point[1] * delta[2] - delta[1] * point[2];
+                    ny = point[2] * delta[0] - delta[2] * point[0];
+                    nz = point[0] * delta[1] - delta[0] * point[1];
+                    len = sqrtf(nx * nx + ny * ny + nz * nz);
+                    if (ny < len * 0.85f) {
+                        slopeX = nx / len;
+                        slopeZ = nz / len;
+                        found = 1;
+                    }
+                }
+                if (found) {
+                    pos[0] = TICK_PLAYER->feet[0] + updateframesf * slopeX * 8.0f / TICK_FPS;
+                    pos[1] = TICK_PLAYER->feet[1] - 0.5f;
+                    pos[2] = TICK_PLAYER->feet[2] + updateframesf * slopeZ * 8.0f / TICK_FPS;
+                } else {
+                    pos[0] = TICK_PLAYER->feet[0] + flatSin * fwdStep;
+                    pos[1] = TICK_PLAYER->feet[1];
+                    pos[2] = TICK_PLAYER->feet[2] + flatCos * fwdStep;
+                    pos[0] += TICK_PLAYER->dir[3][0] * sideStep;
+                    pos[1] += TICK_PLAYER->dir[3][1] * sideStep;
+                    pos[2] += TICK_PLAYER->dir[3][2] * sideStep;
+                }
+                pos[1] -= updateframesf * 0.02f;
+                chrAddFloorMoveToPos(TICK_PLAYER->index, pos, &TICK_PLAYER->turn[0]);
+                {
+                    float fall = chr->floorHeight;
+                    moveResult = moveTestDoSlide(TICK_PLAYER->index, TICK_PLAYER->feet, pos, TICK_PLAYER->height, TICK_PLAYER->radius, &TICK_PLAYER->floor, 1);
+                    fall -= chr->floorHeight;
+                    if (ABSF(fall) <= 1.01f) {
+                        pos[1] = chr->floorHeight;
+                        moveResult |= 1;
+                        TICK_PLAYER->bobPhase += fall;
+                    }
+                }
+                if (!(moveResult & 1)) {
+                    TICK_PLAYER->moveState = 2;
+                    if (found) {
+                        TICK_PLAYER->velocity[0] = slopeX * 8.0f / TICK_FPS;
+                        TICK_PLAYER->velocity[2] = slopeZ * 8.0f / TICK_FPS;
+                        chr->fallSpeed = -TICK_PLAYER->speed3d / (float)TICK_PLAYER->prevFrameStep;
+                    } else {
+                        TICK_PLAYER->velocity[0] = (flatSin * fwdStep + TICK_PLAYER->dir[3][0] * sideStep) / updateframesf;
+                        TICK_PLAYER->velocity[2] = (flatCos * fwdStep + TICK_PLAYER->dir[3][2] * sideStep) / updateframesf;
+                        chr->fallSpeed = 0.0f;
+                    }
+                }
+                if (chr->fallSpeed < 0.0f || TICK_PLAYER->bob < 0.0f) {
+                    if (chr->fallSpeed < -0.3f)
+                        chr->fallSpeed = -0.3f;
+                    chr->fallSpeed += updateframesf * 0.03f;
+                    TICK_PLAYER->bob += chr->fallSpeed * updateframesf;
+                    if (0.0f < TICK_PLAYER->bob)
+                        TICK_PLAYER->bob = 0.0f;
+                    if (TICK_PLAYER->eyeHeight + TICK_PLAYER->bob < 0.3f)
+                        TICK_PLAYER->bob = 0.3f - TICK_PLAYER->eyeHeight;
+                } else if (0.0f < TICK_PLAYER->bob) {
+                    TICK_PLAYER->bob -= updateframesf * 0.03f;
+                    if (TICK_PLAYER->bob < 0.0f)
+                        TICK_PLAYER->bob = 0.0f;
+                }
+                TICK_PLAYER->feet[0] = pos[0];
+                TICK_PLAYER->feet[1] = pos[1];
+                TICK_PLAYER->feet[2] = pos[2];
+                TICK_PLAYER->eye[0] = TICK_PLAYER->feet[0];
+                TICK_PLAYER->eye[1] = TICK_PLAYER->feet[1] + TICK_PLAYER->eyeHeight + TICK_PLAYER->bob;
+                TICK_PLAYER->eye[2] = TICK_PLAYER->feet[2];
+                CHR_OF(TICK_PLAYER->prop)->animFlags = (CHR_OF(TICK_PLAYER->prop)->animFlags | 1) & ~0x20;
+                break;
+            }
+            case 1: {
+                float len, max, speed, scale;
+                point[0] = TICK_PLAYER->drift[0];
+                point[1] = TICK_PLAYER->drift[1];
+                point[2] = TICK_PLAYER->drift[2];
+                len = sqrtf(point[0] * point[0] + point[1] * point[1] + point[2] * point[2]);
+                max = updateframesf * (8.0f / TICK_FPS);
+                speed = len;
+                if (max < len)
+                    speed = max;
+                scale = speed / len;
+                point[0] *= scale;
+                point[1] *= scale;
+                point[2] *= scale;
+                pos[0] = TICK_PLAYER->feet[0] + point[0];
+                pos[1] = TICK_PLAYER->feet[1] + point[1];
+                pos[2] = TICK_PLAYER->feet[2] + point[2];
+                TICK_PLAYER->drift[0] -= point[0];
+                TICK_PLAYER->drift[0] -= point[0];
+                TICK_PLAYER->drift[0] -= point[0];
+                if (scale == 1.0f) {
+                    TICK_PLAYER->moveState = 2;
+                    TICK_PLAYER->velocity[0] = point[0] / updateframesf;
+                    TICK_PLAYER->velocity[2] = point[2] / updateframesf;
+                }
+                TICK_PLAYER->bob *= 0.8f;
+                moveResult = moveTestDoSlide(TICK_PLAYER->index, TICK_PLAYER->feet, pos, TICK_PLAYER->height, TICK_PLAYER->radius, &TICK_PLAYER->floor, 1);
+                TICK_PLAYER->feet[0] = pos[0];
+                TICK_PLAYER->feet[1] = pos[1];
+                TICK_PLAYER->feet[2] = pos[2];
+                TICK_PLAYER->eye[0] = TICK_PLAYER->feet[0];
+                TICK_PLAYER->eye[1] = TICK_PLAYER->feet[1] + TICK_PLAYER->eyeHeight + TICK_PLAYER->bob;
+                TICK_PLAYER->eye[2] = TICK_PLAYER->feet[2];
+                CHR_OF(TICK_PLAYER->prop)->animFlags = (CHR_OF(TICK_PLAYER->prop)->animFlags | 1) & ~0x20;
+                break;
+            }
+            case 2:
+                chr->fallSpeed -= updateframesf * 0.01f;
+                if (chr->fallSpeed < -0.6f)
+                    chr->fallSpeed = -0.6f;
+                pos[0] = TICK_PLAYER->feet[0] + TICK_PLAYER->velocity[0] * updateframesf;
+                pos[1] = TICK_PLAYER->feet[1] + chr->fallSpeed * updateframesf;
+                pos[2] = TICK_PLAYER->feet[2] + TICK_PLAYER->velocity[2] * updateframesf;
+                TICK_PLAYER->bob *= 0.8f;
+                moveResult = moveTestDoSlide(TICK_PLAYER->index, TICK_PLAYER->feet, pos, TICK_PLAYER->height, TICK_PLAYER->radius, &TICK_PLAYER->floor, 1);
+                TICK_PLAYER->feet[0] = pos[0];
+                TICK_PLAYER->feet[1] = pos[1];
+                TICK_PLAYER->feet[2] = pos[2];
+                TICK_PLAYER->eye[0] = TICK_PLAYER->feet[0];
+                TICK_PLAYER->eye[1] = TICK_PLAYER->feet[1] + TICK_PLAYER->eyeHeight + TICK_PLAYER->bob;
+                TICK_PLAYER->eye[2] = TICK_PLAYER->feet[2];
+                CHR_OF(TICK_PLAYER->prop)->animFlags = (CHR_OF(TICK_PLAYER->prop)->animFlags | 1) & ~0x20;
+                statsAdd(52, chr->chrnum, updateframesf * (1.0f / TICK_FPS));
+                if (moveResult & 1) {
+                    if (chr->floorBeforeMove != viewMax[0]) {
+                        float drop = chr->floorBeforeMove - chr->floorHeight;
+                        if (2.0f < drop && drop < 10.0f) {
+                            TICK_PLAYER->shake = (drop - 2.0f) / 12.0f;
+                            TICK_PLAYER->shakeRate = 0.85f;
+                        } else if (10.0f <= drop) {
+                            TICK_PLAYER->shake = 1.0f;
+                            TICK_PLAYER->shakeRate = 0.85f;
+                        }
+                    }
+                    if (TICK_PLAYER->prop->scale <= 0.0f) {
+                        TICK_PLAYER->moveState = 4;
+                        playerOnGroundDie((PlayerDie *)currentplayer, 0, 0, 0, -1, 0);
+                    } else {
+                        TICK_PLAYER->moveState = 0;
+                    }
+                }
+                break;
+            case 3:
+                pos[0] = TICK_PLAYER->feet[0] + flatSin * fwdStep;
+                pos[1] = TICK_PLAYER->feet[1];
+                pos[2] = TICK_PLAYER->feet[2] + flatCos * fwdStep;
+                pos[0] += TICK_PLAYER->dir[3][0] * sideStep;
+                pos[1] += TICK_PLAYER->dir[3][1] * sideStep;
+                pos[2] += TICK_PLAYER->dir[3][2] * sideStep;
+                pos[1] -= updateframesf * 0.08f;
+                TICK_PLAYER->bob *= 0.8f;
+                moveResult = moveTestDoSlide(TICK_PLAYER->index, TICK_PLAYER->feet, pos, TICK_PLAYER->height, TICK_PLAYER->radius, &TICK_PLAYER->floor, 1);
+                if (moveResult & 1)
+                    TICK_PLAYER->moveState = 0;
+                TICK_PLAYER->feet[0] = pos[0];
+                TICK_PLAYER->feet[1] = pos[1];
+                TICK_PLAYER->feet[2] = pos[2];
+                TICK_PLAYER->eye[0] = TICK_PLAYER->feet[0];
+                TICK_PLAYER->eye[1] = TICK_PLAYER->feet[1] + TICK_PLAYER->eyeHeight + TICK_PLAYER->bob;
+                TICK_PLAYER->eye[2] = TICK_PLAYER->feet[2];
+                CHR_OF(TICK_PLAYER->prop)->animFlags = (CHR_OF(TICK_PLAYER->prop)->animFlags | 1) & ~0x20;
+                break;
+            case 4: {
+                pos[0] = ((ChrInstance *)TICK_PLAYER->prop->ob)->vel[0];
+                pos[1] = ((ChrInstance *)TICK_PLAYER->prop->ob)->vel[1];
+                pos[2] = ((ChrInstance *)TICK_PLAYER->prop->ob)->vel[2];
+                matrixRotY(turnMatrix, TICK_PLAYER->prop->yaw * 3.1415927f / 180.0f);
+                matrixVecRotAligned((AnimMtx *)turnMatrix, pos);
+                pos[0] += TICK_PLAYER->prop->pos[0];
+                pos[1] += TICK_PLAYER->prop->pos[1];
+                pos[2] += TICK_PLAYER->prop->pos[2];
+                moveTestDoSlide(TICK_PLAYER->index, TICK_PLAYER->prop->pos, pos, TICK_PLAYER->height, TICK_PLAYER->radius, 0, 1);
+                TICK_PLAYER->prop->pos[0] = pos[0];
+                TICK_PLAYER->prop->pos[1] = pos[1];
+                TICK_PLAYER->prop->pos[2] = pos[2];
+                pos[1] += TICK_PLAYER->eyeHeight + TICK_PLAYER->bob;
+                TICK_PLAYER->prop->room = moveFindRoom(pos, 0.1f, 0.1f);
+                TICK_PLAYER->prop->flags10 &= ~0x20;
+                if (chr->spawnPending)
+                    playerRespawn();
+                if (joyNewBut(TICK_PLAYER->index) & TICK_PLAYER->controls.values[2]) {
+                    int mode = ((GameGameParms *)curgameparms)->gametype;
+                    if (mode != 7 && (mode != 6 || enemyGetNumBases() > 0)) {
+                        specialfxNewSpawn(5, TICK_PLAYER->prop->pos, -1, chr, 0);
+                        chr->spawnPending = 1;
+                    }
+                }
+                CHR_OF(TICK_PLAYER->prop)->animFlags = 32;
+                playerDeathView();
+                break;
+            }
+            case 6: {
+                Prop *remote = chr->remote;
+                RTRemote *turret = (RTRemote *)remote->door;
+                diff = anglediff(turret->useYaw, TICK_PLAYER->turn[0]);
+                step = updateframesf * (10.0f / 3.0f);
+                remoteGetStandPos(remote, turret->useYaw, point);
+                if (ABSF(diff) < step)
+                    TICK_PLAYER->turn[0] = turret->useYaw;
+                else
+                    TICK_PLAYER->turn[0] = diff < 0.0f ? TICK_PLAYER->turn[0] + step : TICK_PLAYER->turn[0] - step;
+                diff = anglediff(-turret->usePitch, TICK_PLAYER->turn[2]);
+                step = updateframesf * (100.0f / TICK_FPS);
+                if (ABSF(diff) < step)
+                    TICK_PLAYER->turn[2] = -turret->usePitch;
+                else
+                    TICK_PLAYER->turn[2] += diff < 0.0f ? step : -step;
+                TICK_PLAYER->feet[0] = point[0];
+                TICK_PLAYER->feet[1] = point[1];
+                TICK_PLAYER->feet[2] = point[2];
+                TICK_PLAYER->bob += updateframesf * 0.03f;
+                if (0.225f < TICK_PLAYER->bob)
+                    TICK_PLAYER->bob = 0.225f;
+                TICK_PLAYER->eye[0] = TICK_PLAYER->feet[0];
+                TICK_PLAYER->eye[1] = TICK_PLAYER->feet[1] + TICK_PLAYER->eyeHeight + TICK_PLAYER->bob;
+                TICK_PLAYER->eye[2] = TICK_PLAYER->feet[2];
+                break;
+            }
+            case 7: {
+                Prop *remote = chr->remote;
+                remoteGetStandPos(remote, TICK_PLAYER->turn[0], delta);
+                delta[1] -= 1.0f;
+                moveResult = moveTest(TICK_PLAYER->index, TICK_PLAYER->feet, delta, TICK_PLAYER->height, TICK_PLAYER->radius, 0, &TICK_PLAYER->floor, 1);
+                if (moveResult & 2)
+                    TICK_PLAYER->turn[0] = remoteGetStandAngle(remote, delta);
+                TICK_PLAYER->bob += updateframesf * 0.03f;
+                if (0.225f < TICK_PLAYER->bob)
+                    TICK_PLAYER->bob = 0.225f;
+                TICK_PLAYER->feet[0] = delta[0];
+                TICK_PLAYER->feet[1] = delta[1];
+                TICK_PLAYER->feet[2] = delta[2];
+                TICK_PLAYER->eye[0] = TICK_PLAYER->feet[0];
+                TICK_PLAYER->eye[1] = TICK_PLAYER->feet[1] + TICK_PLAYER->eyeHeight + TICK_PLAYER->bob;
+                TICK_PLAYER->eye[2] = TICK_PLAYER->feet[2];
+                break;
+            }
+            }
+        }
+        if (TICK_PLAYER->bobPhase != 0.0f) {
+            float phase = TICK_PLAYER->bobPhase;
+            int j;
+            for (j = 0; j < updateframesi; j++)
+                TICK_PLAYER->bobPhase -= TICK_PLAYER->bobPhase * (15.0f / TICK_FPS);
+            if ((0.0f < phase && TICK_PLAYER->bobPhase < 0.0f) || (phase < 0.0f && 0.0f < TICK_PLAYER->bobPhase))
+                TICK_PLAYER->bobPhase = 0.0f;
+            if (TICK_PLAYER->eye[1] + TICK_PLAYER->bobPhase < TICK_PLAYER->feet[1] + 0.3f)
+                TICK_PLAYER->bobPhase = TICK_PLAYER->feet[1] - TICK_PLAYER->eye[1] + 0.3f;
+            TICK_PLAYER->eye[1] += TICK_PLAYER->bobPhase;
+        }
+        playerselectanim(forward, side, turnInput);
+        {
+            int room, next, from;
+            eyeDelta[0] = TICK_PLAYER->eye[0] - TICK_PLAYER->prevEye[0];
+            eyeDelta[1] = TICK_PLAYER->eye[1] - TICK_PLAYER->prevEye[1];
+            eyeDelta[2] = TICK_PLAYER->eye[2] - TICK_PLAYER->prevEye[2];
+            room = TICK_PLAYER->room ? TICK_PLAYER->room : 1;
+            from = 0;
+            next = 0;
+            while (room != from) {
+                next = bgPortalCrossed(TICK_PLAYER->prevEye, eyeDelta, room, from, 0);
+                from = room;
+                room = next;
+            }
+            TICK_PLAYER->up[0] = 0.0f;
+            TICK_PLAYER->dir[0][0] = TICK_PLAYER->eye[0] + TICK_PLAYER->dir[1][0];
+            TICK_PLAYER->up[1] = 1.0f;
+            TICK_PLAYER->room = next;
+            TICK_PLAYER->up[2] = 0.0f;
+            TICK_PLAYER->dir[0][1] = TICK_PLAYER->eye[1] + TICK_PLAYER->dir[1][1];
+            TICK_PLAYER->dir[0][2] = TICK_PLAYER->eye[2] + TICK_PLAYER->dir[1][2];
+        }
+        {
+            TICK_PLAYER->axis[3] = TICK_PLAYER->up[1] * TICK_PLAYER->dir[1][2] - TICK_PLAYER->up[2] * TICK_PLAYER->dir[1][1];
+            TICK_PLAYER->axis[4] = TICK_PLAYER->up[2] * TICK_PLAYER->dir[1][0] - TICK_PLAYER->up[0] * TICK_PLAYER->dir[1][2];
+            TICK_PLAYER->axis[5] = TICK_PLAYER->up[0] * TICK_PLAYER->dir[1][1] - TICK_PLAYER->up[1] * TICK_PLAYER->dir[1][0];
+            TICK_NORMALISE((TICK_PLAYER->axis + 3));
+            TICK_PLAYER->axis[0] = TICK_PLAYER->dir[1][1] * TICK_PLAYER->axis[5] - TICK_PLAYER->dir[1][2] * TICK_PLAYER->axis[4];
+            TICK_PLAYER->axis[1] = TICK_PLAYER->dir[1][2] * TICK_PLAYER->axis[3] - TICK_PLAYER->dir[1][0] * TICK_PLAYER->axis[5];
+            TICK_PLAYER->axis[2] = TICK_PLAYER->dir[1][0] * TICK_PLAYER->axis[4] - TICK_PLAYER->dir[1][1] * TICK_PLAYER->axis[3];
+            TICK_NORMALISE(TICK_PLAYER->axis);
+        }
+        if (TICK_PLAYER->moveState != 4) {
+            TICK_PLAYER->prop->pos[0] = TICK_PLAYER->feet[0];
+            TICK_PLAYER->prop->room = TICK_PLAYER->room;
+            TICK_PLAYER->prop->pos[1] = TICK_PLAYER->feet[1];
+            TICK_PLAYER->prop->pos[2] = TICK_PLAYER->feet[2];
+            if (TICK_PLAYER->moveState != 4 && TICK_PLAYER->moveState != 7)
+                TICK_PLAYER->prop->yawMin = TICK_PLAYER->turn[0];
+        }
+        if (TICK_PLAYER->aiming) {
+            Prop *left = chr->hands[0].prop;
+            TICK_PLAYER->prop->flags10 &= ~0x20;
+            if (left)
+                left->flags10 &= ~0x20;
+            if (chr->hands[1].prop)
+                chr->hands[1].prop->flags10 &= ~0x20;
+            if (chr->remote)
+                chr->remote->flags10 &= ~0x20;
+            {
+                Prop *hit = (Prop *)bgLineTest(TICK_PLAYER->room ? TICK_PLAYER->room : 1, TICK_PLAYER->eye, chr->aimDir, 1, TICK_AIM->aimPoint, TICK_AIM->aimHit, 0, 0, 0, 0);
+                left = chr->hands[0].prop;
+                TICK_AIM->lookedAt = hit;
+            }
+            TICK_PLAYER->prop->flags10 |= 0x20;
+            if (left)
+                left->flags10 |= 0x20;
+            if (chr->hands[1].prop)
+                chr->hands[1].prop->flags10 |= 0x20;
+            if (chr->remote)
+                chr->remote->flags10 |= 0x20;
+        }
+    }
+    {
+        Prop *p = TICK_PLAYER->prop;
+        if (TICK_PLAYER->moveState != 4) {
+            float flat;
+            lookDir[0] = chr->aimDir[0];
+            lookDir[1] = chr->aimDir[1];
+            lookDir[2] = chr->aimDir[2];
+            TICK_NORMALISE(lookDir);
+            flat = sqrtf(lookDir[0] * lookDir[0] + lookDir[2] * lookDir[2]);
+            CHR_OF(p)->aimPitch = atan2f(lookDir[1], flat) * 180.0f / 3.1415927f;
+            CHR_OF(p)->facing = atan2f(lookDir[0], lookDir[2]) * 180.0f / 3.1415927f;
+            if (CHR_OF(p)->facing < 0.0f)
+                CHR_OF(p)->facing += 360.0f;
+        } else {
+            p->parentIndex = -1;
+        }
+    }
+    if (invisible)
+        CHR_OF(TICK_PLAYER->prop)->hiddenFlags |= 1;
+    else
+        CHR_OF(TICK_PLAYER->prop)->hiddenFlags &= ~1;
+    if (0.1f < TICK_PLAYER->shake && updateframesi && (TICK_PLAYER->prefs->flags & 0x30) == 0x30) {
+        joySetShock(TICK_PLAYER->index, joyGetShockLeft(TICK_PLAYER->index) + TICK_PLAYER->shake * 128.0f, joyGetShockRight(TICK_PLAYER->index));
+    }
+    {
+        int j;
+        for (j = 0; j < updateframesi; j++)
+            TICK_PLAYER->shake *= TICK_PLAYER->shakeRate;
+    }
+    if (TICK_PLAYER->sky) {
+        if (camGetMode() && TICK_PLAYER->camProp) {
+            TICK_PLAYER->sky->pos[0] = TICK_PLAYER->camProp->pos[0];
+            TICK_PLAYER->sky->pos[1] = TICK_PLAYER->camProp->pos[1];
+            TICK_PLAYER->sky->pos[2] = TICK_PLAYER->camProp->pos[2];
+        } else {
+            TICK_PLAYER->sky->pos[0] = TICK_PLAYER->eye[0];
+            TICK_PLAYER->sky->pos[1] = TICK_PLAYER->eye[1];
+            TICK_PLAYER->sky->pos[2] = TICK_PLAYER->eye[2];
+        }
+    }
+    if (TICK_PLAYER->floor && (((TickFloor *)TICK_PLAYER->floor)->flags & 4) && (moveResult & 1))
+        propKill(TICK_PLAYER->prop);
+    if ((((GameGameParms *)curgameparms)->flags & 0x20) && ((GameGameParms *)curgameparms)->challenge == 17 && (moveResult & 1) && TICK_PLAYER->feet[1] < 2.0f)
+        propKill(TICK_PLAYER->prop);
+}
+
+/** Highest float, the start value of a search for the smallest value. */
+const float viewMax[] __attribute__((section(".sdata"))) = { 3.402823466e38f };
+/** Animation the debug animation control plays, stepped through 223 to 442. */
+int playanim __attribute__((section(".sdata"))) = 223;
+/** Player records of the level, one per local player. */
+AaPlayer *players __attribute__((section(".sdata"))) = 0;
+/** Record of the player being processed. */
+int *currentplayer __attribute__((section(".sdata"))) = 0;
+
 /**
  * Stub for drawing the players' view frustums.
  * @behavior Does nothing.
@@ -1436,7 +2298,7 @@ void playerselectanim(float forward, float side, float turn) {
 #undef ANIM_FPS
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/player/player.c.0/rodata.00f8_0108.s\"");
+__asm__(".include \"asm/data/player/player.c.0/rodata.0110_0120.s\"");
 #endif
 /**
  * Level shutdown hook for the player module.

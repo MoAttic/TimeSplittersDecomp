@@ -313,7 +313,3 @@ void camTick(void) {
     sceVu0InversMatrix(currentplayer->inverse, currentplayer->view);
 }
 
-#ifdef VERSION_US_1_1
-/* us-1.1 keeps this unreferenced debug text at the end of the unit's constants. */
-const char camHeroText[] __attribute__((section(".rodata"))) = "Hero (Health - 10)";
-#endif

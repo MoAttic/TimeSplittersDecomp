@@ -8,7 +8,13 @@ Source: `src/player/player.c`
 
 ## Data
 
-None.
+### struct TickFloor
+
+```c
+struct TickFloor
+```
+
+A floor triangle as the player tick reads it: its flags and three corners.
 
 ## Functions
 
@@ -316,6 +322,21 @@ Behavior:
 
 Note: The scan delay is 20 (EU), 30 (US 1.1) or 24 timer units and the turn step also differs. Builds without VERSION_US_1_1 spread the scan over eight frames and only turn while the focus is another character.
 
+### playerTick
+
+```c
+void playerTick(void);
+```
+
+Advances the current player by one update: input, aiming, movement, view vectors and the state of the player's prop.
+
+Behavior:
+
+- Reads the pad unless the debug menu owns it, updates crouch, zoom, auto aim and view angles, then moves by moveState: 0 on the ground, 1 pushed, 2 airborne, 3 settling until it lands, 4 dead, 6 walking to a turret, 7 operating it. It then rebuilds the view basis, traces the aim line, turns the body to the look direction and applies shake, sky and kill floors.
+
+Note: Retail bug: in moveState 1 the applied step is subtracted from drift[0] three times, so drift[1] and drift[2] never shrink.
+Note: moveResult is only set inside the input block, so while the debug menu reads the pad the kill floor checks at the end see 0.
+
 ### playerFrustrumGfx
 
 ```c
@@ -417,6 +438,6 @@ Behavior:
 
 ## Related
 
-- Uses: [include/pad](../../include/pad.md), [player_layout](../../include/player_layout.md)
+- Uses: [include/pad](../../include/pad.md), [player_layout](../../include/player_layout.md), [specialfx_layout](../../include/specialfx_layout.md)
 - Used By: none
 - Related Blobs: none
