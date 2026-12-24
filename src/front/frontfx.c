@@ -59,8 +59,134 @@ extern struct {
 void frontfxWaveyTexture(int, unsigned int, int, int, float, float, float, float,
 	float, float, float, float, float, float, float, float);
 
-__asm__(".include \"asm/data/front/frontfx.c.0/data.s\"");
-__asm__(".include \"asm/data/front/frontfx.c.0/sdata.s\"");
+/** Textures of the three logo layers, indexed by the layer of a LogoLayer. */
+const char *logolayersname[3] = {
+	"host0:textures/misc/logoglow.qpm",
+	"host0:textures/misc/logoback.qpm",
+	"host0:textures/misc/logo10.qpm",
+};
+
+/** Keyframed segments of the logo layers: layer, window in seconds, sizes, then start and end colours. */
+LogoLayer logolayers[20] = {
+	{ 1, 0.0f, 1.5f, 0.0f, 0.0f, 2.0f, 1.2f,
+	  { 1.0f, 1.0f, 1.0f, 0.8f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 1, 0.3f, 1.8f, 0.0f, 0.0f, 2.0f, 1.2f,
+	  { 0.0f, 0.5f, 1.0f, 0.8f }, { 0.0f, 0.5f, 1.0f, 0.0f } },
+	{ 1, 0.6f, 2.1f, 0.0f, 0.0f, 2.0f, 1.2f,
+	  { 1.0f, 1.0f, 1.0f, 0.8f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 1, 0.9f, 2.4f, 0.0f, 0.0f, 2.0f, 1.2f,
+	  { 1.0f, 1.0f, 1.0f, 0.8f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 1, 1.2f, 2.7f, 0.0f, 0.0f, 2.0f, 1.2f,
+	  { 1.0f, 1.0f, 1.0f, 0.8f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 1, 1.5f, 3.0f, 0.0f, 0.0f, 2.0f, 1.2f,
+	  { 1.0f, 1.0f, 1.0f, 0.8f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 1, 1.8f, 3.3f, 0.0f, 0.0f, 2.0f, 1.2f,
+	  { 0.0f, 0.5f, 1.0f, 0.8f }, { 0.0f, 0.5f, 1.0f, 0.0f } },
+	{ 1, 2.1f, 3.6f, 0.0f, 0.0f, 2.0f, 1.2f,
+	  { 1.0f, 1.0f, 1.0f, 0.8f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 1, 2.4f, 3.9f, 0.0f, 0.0f, 2.0f, 1.2f,
+	  { 1.0f, 1.0f, 1.0f, 0.8f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 1, 2.7f, 4.2f, 0.0f, 0.0f, 2.0f, 1.2f,
+	  { 1.0f, 1.0f, 1.0f, 0.8f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 1, 0.0f, 3.0f, 0.0f, 0.0f, 2.0f, 1.5f,
+	  { 0.5f, 0.7f, 1.0f, 0.8f }, { 1.0f, 0.7f, 0.5f, 0.0f } },
+	{ 1, 1.5f, 4.5f, 0.0f, 0.0f, 2.0f, 1.5f,
+	  { 0.5f, 0.7f, 1.0f, 0.8f }, { 1.0f, 0.7f, 0.5f, 0.0f } },
+	{ 2, 0.5f, 3.5f, 0.0f, 0.3f, 2.0f, 0.3f,
+	  { 0.6f, 0.75f, 1.0f, 0.4f }, { 0.6f, 0.75f, 1.0f, 0.0f } },
+	{ 2, 2.0f, 5.5f, 0.0f, 0.3f, 2.0f, 0.3f,
+	  { 0.6f, 0.75f, 1.0f, 0.4f }, { 0.6f, 0.75f, 1.0f, 0.0f } },
+	{ 2, 0.25f, 3.25f, 0.55f, 0.0f, 1.0f, 2.0f,
+	  { 0.5f, 0.7f, 1.0f, 0.65f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 2, 0.75f, 3.75f, 0.65f, 0.0f, 0.65f, 2.5f,
+	  { 0.5f, 0.7f, 1.0f, 0.65f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 2, 1.25f, 4.25f, 0.55f, 0.0f, 1.0f, 2.0f,
+	  { 0.5f, 0.7f, 1.0f, 0.65f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 2, 1.75f, 4.75f, 0.65f, 0.0f, 0.65f, 2.5f,
+	  { 0.5f, 0.7f, 1.0f, 0.65f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 2, 2.25f, 5.25f, 0.55f, 0.0f, 1.0f, 2.0f,
+	  { 0.5f, 0.7f, 1.0f, 0.65f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+	{ 2, 2.75f, 5.75f, 0.65f, 0.0f, 0.65f, 2.5f,
+	  { 0.5f, 0.7f, 1.0f, 0.65f }, { 1.0f, 1.0f, 1.0f, 0.0f } },
+};
+
+/** Lens flare textures, indexed by FrontFlares.tex. */
+static const char *frontFlareTextures[5] = {
+	"host0:textures/misc/flare1.qpm",
+	"host0:textures/misc/flare4.qpm",
+	"host0:textures/misc/flare5.qpm",
+	"host0:textures/misc/flare6.qpm",
+	"host0:textures/misc/flare7.qpm",
+};
+
+/** The lens flare sprites drawn around the logo. */
+static FrontFlares frontFlares = {
+	5,
+	{ -0.7f, -0.4f, 0.0f, 0.6f, 1.0f, 1.1f },
+	{ 0.1f, 0.15f, 0.6f, 0.1f, 0.05f, 0.1f },
+	{ 1, 0, 4, 2, 3, 1 },
+	{
+		{ 0.3f, 0.5f, 0.7f },
+		{ 0.5f, 0.5f, 0.8f },
+		{ 1.0f, 1.0f, 1.0f },
+		{ 1.0f, 1.0f, 1.0f },
+		{ 0.5f, 0.5f, 1.0f },
+		{ 0.5f, 0.75f, 1.0f },
+	}
+};
+
+/** Strength of each lens flare, where 0 hides it. */
+float flareintensity[6] = { 0.0f };
+
+/** Alpha of each one pixel column of the goodies screen logo sweep. */
+unsigned char frontfxalpha[512] = { 0 };
+
+/** Texture slot of the first rippling backdrop layer. */
+int bgtexnum __attribute__((section(".sdata"))) = -1;
+/** Texture slot of the second rippling backdrop layer. */
+int bgtexnum2 __attribute__((section(".sdata"))) = -1;
+/** Third backdrop texture slot, unused by the drawing code. */
+int bgtexnum3 __attribute__((section(".sdata"))) = -1;
+/** Current front end animation state, -1 before the first one. */
+int frontstate __attribute__((section(".sdata"))) = 0;
+/** Texture slot of the left logo half. */
+int logotop1num __attribute__((section(".sdata"))) = 0;
+/** Texture slot of the right logo half. */
+int logotop2num __attribute__((section(".sdata"))) = 0;
+/** Clock of the logo layer animation in seconds. */
+float frontfxtime __attribute__((section(".sdata"))) = 0.0f;
+/** Clock of the logo intro in seconds. */
+float fronttime __attribute__((section(".sdata"))) = 0.0f;
+/** Horizontal scale applied to the whole logo. */
+float globalscalex __attribute__((section(".sdata"))) = 0.0f;
+/** Vertical scale applied to the whole logo. */
+float globalscaley __attribute__((section(".sdata"))) = 0.0f;
+/** Position of the lens flares along their axis. */
+float flarescalarx __attribute__((section(".sdata"))) = 0.0f;
+/** Second lens flare axis value. */
+float flarescalary __attribute__((section(".sdata"))) = 0.0f;
+/** Screen x of the logo. */
+int logoposx __attribute__((section(".sdata"))) = 0;
+/** Screen y of the logo. */
+int logoposy __attribute__((section(".sdata"))) = 0;
+/** Clock of the backdrop ripple in seconds. */
+float frontbgtime __attribute__((section(".sdata"))) = 0.0f;
+/** Horizontal scroll of the first backdrop layer. */
+float frontbgtranslatex1 __attribute__((section(".sdata"))) = 0.0f;
+/** Vertical scroll of the first backdrop layer. */
+float frontbgtranslatey1 __attribute__((section(".sdata"))) = 0.0f;
+/** Horizontal scroll of the second backdrop layer. */
+float frontbgtranslatex2 __attribute__((section(".sdata"))) = 0.0f;
+/** Vertical scroll of the second backdrop layer. */
+float frontbgtranslatey2 __attribute__((section(".sdata"))) = 0.0f;
+/** Third horizontal scroll value. */
+float frontbgtranslatex3 __attribute__((section(".sdata"))) = 0.0f;
+/** Third vertical scroll value. */
+float frontbgtranslatey3 __attribute__((section(".sdata"))) = 0.0f;
+/** Clock of the goodies screen sweep in seconds. */
+float frontfxgoodiestime __attribute__((section(".sdata"))) = 0.0f;
+/** Column the goodies screen sweep is centred on. */
+int frontfxlpos __attribute__((section(".sdata"))) = 0;
 int logolayerstexnum[4] __attribute__((section(".bss"))) = { 0 };
 static int flareTextureNum[6] __attribute__((section(".bss"))) = { 0 };
 
@@ -81,7 +207,7 @@ void frontfxPreload(void)
 	preloadAddTexName(frontLogoTexture, 0);
 	preloadAddTexName(frontLogoAltTexture, 0);
 	for (j = 0; j < 5; j++)
-		preloadAddTexName(flareTexturenames[j], 0);
+		preloadAddTexName(frontFlareTextures[j], 0);
 	preloadAddTexName(frontGlowTexture, 0);
 	preloadAddTexName(frontGlowAltTexture, 0);
 }
@@ -101,7 +227,7 @@ void frontfxReset(void)
 	logotop1num = preloadGetTexName(frontLogoTexture)->loaded;
 	logotop2num = preloadGetTexName(frontLogoAltTexture)->loaded;
 	for (j = 0; j < 5; j++) {
-		flareTextureNum[j] = preloadGetTexName(flareTexturenames[j])->loaded;
+		flareTextureNum[j] = preloadGetTexName(frontFlareTextures[j])->loaded;
 	}
 	frontfxtime = 0.0f;
 	fronttime = 0.0f;
@@ -145,7 +271,14 @@ int frontfxFinished(int layer)
 	}
 	return 1;
 }
-__asm__(".include \"asm/data/front/frontfx.c.0/rodata.0000_01a0.s\"");
+/** Path of the left logo half. */
+const char frontLogoTexture[] = "host0:textures/misc/logotop1.qpm";
+/** Path of the right logo half. */
+const char frontLogoAltTexture[] = "host0:textures/misc/logotop2.qpm";
+/** Path of the first backdrop glow texture. */
+const char frontGlowTexture[] = "host0:textures/misc/clouds.qpm";
+/** Path of the second backdrop glow texture. */
+const char frontGlowAltTexture[] = "host0:textures/misc/back1.qpm";
 
 void frontfxBgTick(void);
 void frontfxGoodiesTick(void);
@@ -254,11 +387,11 @@ void frontfxGfx(int state)
 			frontfxLogoGfx(state);
 			dlSetBlend(FRONT_BLEND + 1);
 			sqrtf(flarescalarx * flarescalarx + flarescalary * flarescalary);
-			for (i = 0; i < flares.count; i++) {
+			for (i = 0; i < frontFlares.count; i++) {
 				float intensity = flareintensity[i] * 127.0f;
-				float g = flares.colour[i][1] * 127.0f;
-				float r = flares.colour[i][0] * 127.0f;
-				float b = flares.colour[i][2] * 127.0f;
+				float g = frontFlares.colour[i][1] * 127.0f;
+				float r = frontFlares.colour[i][0] * 127.0f;
+				float b = frontFlares.colour[i][2] * 127.0f;
 				unsigned int alpha = (unsigned int)intensity;
 				unsigned int red = (unsigned int)r << 24;
 				unsigned int redAlpha = red | alpha;
@@ -266,11 +399,11 @@ void frontfxGfx(int state)
 				unsigned int green = (unsigned int)g << 16;
 				unsigned int bg = blue | green;
 				unsigned int col = redAlpha | bg;
-				float x = logoposx + window.hw * flarescalarx * flares.offset[i];
-				float y = logoposy + window.hh * -flarescalary * flares.offset[i];
-				float w = flares.scale[i] * 256.0f;
+				float x = logoposx + window.hw * flarescalarx * frontFlares.offset[i];
+				float y = logoposy + window.hh * -flarescalary * frontFlares.offset[i];
+				float w = frontFlares.scale[i] * 256.0f;
 				float h = w * 0.5f;
-				dlSelectTextureKick(flareTextureNum[flares.tex[i]]);
+				dlSelectTextureKick(flareTextureNum[frontFlares.tex[i]]);
 				dlTextureRectangleFloat(x - w, y - h, x + w, y + h, 0, 0, 1024, 1024, col);
 			}
 		}
