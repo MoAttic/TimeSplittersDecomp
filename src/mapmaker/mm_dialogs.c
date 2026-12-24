@@ -193,7 +193,7 @@ void mmPopCursorPos(void) {
 }
 
 void guiDrawImage(int img, float x, float y, int col);
-void dlSetBlend(int blend);
+int dlSetBlend(int blend);
 void dlDrawLine(int x1, int y1, int x2, int y2, int col);
 void drawColourwheel(NtBox *box);
 void drawColourslide(NtBox *box);
@@ -628,7 +628,7 @@ void obInstGfx(void *, int);
  * Renders the 3D preview of a tile in its own window.
  * @behavior Draws every level, highlighting the edited one when zoomtileflags bit 8 is set, then
  *     the pad markers and aim circle in placement view. Restores the screen window after.
- * @note Blend mode numbers differ in the US 1.1 build, and register pins keep the argument order.
+ * @note Blend mode numbers differ in the US 1.1 build.
  */
 void zoomtileGfx(void) {
 #ifdef VERSION_US_1_1
@@ -655,25 +655,16 @@ void zoomtileGfx(void) {
                 else dlSetFixedRGBA(48);
                 dlSetBlend(BlendHighlight);
                 {
-                    register void **props __asm__("$4") = tileprops;
-                    register int n = zoomtilenum;
-                    register void *p = props[n];
-                    obInstGfx(ZINST(p), 0);
+                    obInstGfx(ZINST(tileprops[zoomtilenum]), 0);
                 }
             } else {
                 dlSetBlend(BlendTile);
-                {
-                    register int n __asm__("$3") = zoomtilenum;
-                    obInstGfx(ZINST(tileprops[n]), 0);
-                }
+                obInstGfx(ZINST(tileprops[zoomtilenum]), 0);
             }
         } else {
             dlSetFixedRGBA(quickflash);
             dlSetBlend(BlendHighlight);
-            {
-                register int n __asm__("$3") = zoomtilenum;
-                obInstGfx(ZINST(tileprops[n]), 0);
-            }
+            obInstGfx(ZINST(tileprops[zoomtilenum]), 0);
             dlSetBlend(BlendTile);
             dlSetFBMSK(0xffff00ff);
             obInstGfx(ZINST(tileprops[zoomtilenum]), 0);
@@ -1328,31 +1319,6 @@ char *vafmt(char *, ...);
 #define COUNT_LABEL(n) ((n) ? vafmt("%d", (n)) : "-")
 #define SUMMARY_TEXT(x,y,s) textOutline(x, y, (char *)(s), menuitem_fgcol, menuitem_bgcol)
 
-/* Keep the EE compiler's argument order for the two offset counts. */
-#define SUMMARY_OFFSET_COUNT(s, y)                                                                           \
-    {                                                                                                        \
-        register int w = textWidth(s) - 48;                                                    \
-        register int edge __asm__("$3") = 198;                                                               \
-        __asm__("" : "+r"(w), "+r"(edge));                                                                   \
-        {                                                                                                    \
-            register int fc = menuitem_fgcol;                                                  \
-            __asm__("" : "+r"(fc), "+r"(edge), "+r"(w));                                                     \
-            {                                                                                                \
-                register char *str = s;                                                        \
-                __asm__("" : "+r"(str), "+r"(w) : : "memory");                                               \
-                {                                                                                            \
-                    register int bc = menuitem_bgcol;                                          \
-                    __asm__("" : "+r"(bc));                                                                  \
-                    {                                                                                        \
-                        register int x = edge - w;                                             \
-                        __asm__("" : "+r"(x) : "r"(bc) : "$5");                                              \
-                        textOutline(x, (y), str, fc, bc);                                                    \
-                    }                                                                                        \
-                }                                                                                            \
-            }                                                                                                \
-        }                                                                                                    \
-    }
-
 /**
  * Draws the dialog frame and, in item mode, a summary of the items on the map.
  * @behavior Draws the frame, dimmed when not on top, and in mode 1 the counts of starts, drops,
@@ -1367,6 +1333,7 @@ void mapmakermainPageDraw(void *page) {
         int fg = menuitem_fgcol, bg = menuitem_bgcol;
         int old = textSelect(menuitem_bigfont);
         int y, i, n;
+        int left = 198, right = 570;
         char *s;
 #ifdef VERSION_US_1_1
         int *team;
@@ -1400,27 +1367,11 @@ void mapmakermainPageDraw(void *page) {
             else
                 SUMMARY_TEXT(66, y, disp_padactstart[i].text);
 #endif
-            {
-                int w = textWidth(s);
-#ifdef VERSION_US_1_1
-                int edge = 198;
-                {
-                    int left = edge - w;
-                    SUMMARY_TEXT(left, y, s);
-                }
-#else
-                register int edge __asm__("$5") = 198;
-                SUMMARY_TEXT(edge - w, y, s);
-#endif
-            }
+            SUMMARY_TEXT(left - textWidth(s), y, s);
             n = mmItemCount(i + 9);
             s = COUNT_LABEL(n);
             SUMMARY_TEXT(336, y, ZT_ITEMNAME(itemdefs[i + 9]));
-            {
-                int w = textWidth(s);
-                register int edge __asm__("$3") = 570;
-                SUMMARY_TEXT(edge - w, y, s);
-            }
+            SUMMARY_TEXT(right - textWidth(s), y, s);
             if (i > 0) {
                 n = mmItemCount(i + 4) ? 18 : 19;
                 guiDrawImage(n, 230.0f, y + 2, n == 18 ? 0x800080 : 0x80000080);
@@ -1435,11 +1386,17 @@ void mapmakermainPageDraw(void *page) {
         n = mmItemCount(16) + mmItemCount(17);
         SUMMARY_TEXT(66, MAIN_Y(145), ZT_MSG(882, "Health"));
         s = COUNT_LABEL(n);
-        SUMMARY_OFFSET_COUNT(s, MAIN_Y(145));
+        {
+            int w = textWidth(s) - 48;
+            SUMMARY_TEXT(left - w, MAIN_Y(145), s);
+        }
         n = mmItemCount(18) + mmItemCount(19);
         SUMMARY_TEXT(66, MAIN_Y(159), ZT_MSG(883, "Armor"));
         s = COUNT_LABEL(n);
-        SUMMARY_OFFSET_COUNT(s, MAIN_Y(159));
+        {
+            int w = textWidth(s) - 48;
+            SUMMARY_TEXT(left - w, MAIN_Y(159), s);
+        }
         n = mmItemCount(14);
         SUMMARY_TEXT(320, MAIN_Y(145), ZT_MSG(884, mainSpecial));
         n = n > 0 ? 18 : 19;
@@ -1447,15 +1404,7 @@ void mapmakermainPageDraw(void *page) {
         n = mmItemCount(15);
         SUMMARY_TEXT(320, MAIN_Y(159), ZT_MSG(885, mainOther));
         s = COUNT_LABEL(n);
-        {
-            int w = textWidth(s);
-#ifdef VERSION_US_1_1
-            register int edge __asm__("$3") = 570;
-#else
-            register int edge __asm__("$5") = 570;
-#endif
-            SUMMARY_TEXT(edge - w, MAIN_Y(159), s);
-        }
+        SUMMARY_TEXT(right - textWidth(s), MAIN_Y(159), s);
         textSelect(old);
     }
 }
@@ -1531,17 +1480,10 @@ out:
     pagemargins[2] = 50 << 16;
     pagemargins[3] = 589 << 16;
     if (joyNewBut(0) & 0x2000) {
-        register int m __asm__("$3");
-        m = editmode + 1;
-        m %= 3;
-        editmode = m;
+        editmode++;
+        editmode %= 3;
     } else if (joyNewBut(0) & 0x8000) {
-        register int m;
-        m = --editmode;
-        if (m < 0) {
-            m = 2;
-            editmode = m;
-        }
+        if (--editmode < 0) editmode = 2;
     } else if (joyNewBut(0) & 0x20) cycleTilePage();
     if (!editmode) {
         int tile = *(unsigned short *)(front->pages + front->numpages * 16 - 12) - 200;
