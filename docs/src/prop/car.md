@@ -115,7 +115,7 @@ Parameters:
 ### vehicleDamage
 
 ```c
-static __inline__ void vehicleDamage(CarObject *p, const float direction[3], float damage, const float *piConstant, float turnScale);
+static __inline__ void vehicleDamage(CarObject *p, const float direction[3], float damage, float pi, float turnScale);
 ```
 
 Pointer hazard: A zero direction divides by zero.
@@ -131,7 +131,7 @@ Parameters:
 - `p`: Vehicle prop that was hit.
 - `direction`: Direction of the hit.
 - `damage`: Amount of damage dealt.
-- `piConstant`: Pi value of the calling handler.
+- `pi`: Pi value of the calling handler; each handler keeps its own constant.
 - `turnScale`: Turn added per unit of damage.
 
 Note: The asm statement and the $4 pin hold the original code generation: they keep the address of the forward vector in a saved register and clear turn after the three angles.

@@ -761,12 +761,6 @@ void carPropTick(CarObject *p) {
     pads[0] = data->curpad;
     data->curpad = closestpadinlist(p->pos, n + 1, pads);
 }
-__asm__(".include \"asm/data/prop/car.c.0/lit4.007c_0084.s\"");
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/car.c.0/rodata.0040_0050.s\"");
-#else
-__asm__(".include \"asm/data/prop/car.c.0/rodata.0050_0060.s\"");
-#endif
 
 void matrixRotZXY(float matrix[4][4], float x, float y, float z);
 void matrixVecMulAligned(float matrix[4][4], VehicleVector *vector);
@@ -780,19 +774,18 @@ float acosf(float value);
  * @param p Vehicle prop that was hit.
  * @param direction Direction of the hit.
  * @param damage Amount of damage dealt.
- * @param piConstant Pi value of the calling handler.
+ * @param pi Pi value of the calling handler; each handler keeps its own constant.
  * @param turnScale Turn added per unit of damage.
  * @note The asm statement and the $4 pin hold the original code generation: they keep the address
  *   of the forward vector in a saved register and clear turn after the three angles.
  * @hazard A zero direction divides by zero.
  */
 static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
-        float damage, const float *piConstant, float turnScale) {
+        float damage, float pi, float turnScale) {
     float matrix[4][4];
     VehicleVector unit;
-    VehicleVector forward = vehicleForward;
+    VehicleVector forward = {1.0f, 0.0f, 0.0f};
     VehicleVector *forwardVector = &forward;
-    float pi = *piConstant;
     float halfTurn = 180.0f;
     float turn = 0.0f;
     float length, angle, forwardX, dotX, dotY, dotZ;
@@ -854,7 +847,7 @@ static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
  */
 void taxiDamage(CarObject *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage) {
-    vehicleDamage(p, direction, damage, &taxiDamagePi, 13.0f);
+    vehicleDamage(p, direction, damage, 3.1415927f, 13.0f);
 }
 
 /**
@@ -870,5 +863,5 @@ void taxiDamage(CarObject *p, int source, int hit, int effect, int flags,
  */
 void copterDamage(CarObject *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage) {
-    vehicleDamage(p, direction, damage, &copterDamagePi, 20.0f);
+    vehicleDamage(p, direction, damage, 3.1415927f, 20.0f);
 }
