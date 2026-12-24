@@ -244,22 +244,19 @@ end:
 int sceTtyInit(void)
 {
 	struct tty_info *info = (struct tty_info *)tinfo;
-	register struct tty_packet *packet;
-	register void *read_buffer;
-	register unsigned int uncached;
+	struct tty_packet *packet;
 
 	FlushCache(0);
 	info->handle = sceDeci2Open(0x210, info, sceTtyHandler);
 	if (*(volatile int *)&info->handle < 0)
 		return 0;
-	uncached = 0x20000000;
 	info->state[2] = 0;
 	info->state[0] = 0;
 	info->state[1] = 0;
-	read_buffer = (void *)((unsigned int)rbuf | uncached);
-	packet = (struct tty_packet *)((unsigned int)wbuf | uncached);
+	/* The IOP reads both buffers through their uncached addresses. */
+	info->read_buffer = (void *)((unsigned int)rbuf | 0x20000000);
+	packet = (struct tty_packet *)((unsigned int)wbuf | 0x20000000);
 	info->write_buffer = packet;
-	info->read_buffer = read_buffer;
 	packet->protocol = 0x210;
 	packet->from = 'E';
 	packet->to = 'H';
