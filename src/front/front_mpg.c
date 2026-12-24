@@ -208,19 +208,6 @@ char duplicateFormat[16] __attribute__((section(".rodata"))) = "%s\n%s %s\n%s";
 #define deleteUnavailable duplicateFormat
 #endif
 
-#ifdef VERSION_US_1_1
-__asm__(
-	".include \"asm/data/front/front_mpg.c.0/sdata.0000_00cc.s\"\n"
-	"\t.pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-"s_story:\n"
-	"\t.asciz \"STORY\"\n"
-	"\t.p2align 2\n"
-	"\t.popsection\n"
-	".include \"asm/data/front/front_mpg.c.0/sdata.00d4_0174.s\"\n"
-);
-#endif
-
 /**
  * Moves all four players to the same menu step at once.
  *
@@ -1034,7 +1021,8 @@ int signonFileCount(void *data);
 void signonAddFile(void *file, int slot);
 #ifdef VERSION_US_1_1
 #define retryPrompt badLoadPrompt
-__asm__(".set emptySignOnMessage, getPlayerSignOnMessage\n.set loadedPrompt, signonLoadingText + 8");
+/* Distinct names for one function and one string keep the compiler from merging the two message calls. */
+__asm__(".set emptySignOnMessage, getPlayerSignOnMessage\n.set loadedPrompt, deletePrompt");
 #else
 #define retryPrompt languages[cur_language][404]
 #define loadedPrompt deletePrompt
@@ -4592,8 +4580,8 @@ void gameDeferedReset(void *start);
 #define arcadeTitle s_select_level
 #define loadMapTitle s_load_map
 #define editMapTitle s_edit_create_new_map
-/* The "ARCADE" string lies inside the US 1.1 small data include and has no label of its own. */
-__asm__(".set arcadeOptionsTitle, s_story - 0x28");
+/* A player with no favourite character shows the same "None" as a level or gun with no entry. */
+#define noFavourite noLevel
 #else
 #define arcadeTitle languages[cur_language][121]
 #define loadMapTitle languages[cur_language][408]
@@ -7825,8 +7813,57 @@ void animTick(PageInfo *page) {
 /*
  * Small initialized data: list cursors, the demo counter and the short menu strings, in memory order.
  */
-/* US 1.1 keeps its small data include: its strings stand 4 bytes off the 8 byte boundary. */
-#ifndef VERSION_US_1_1
+/* US 1.1 keeps most menu strings here by name. The data tables reach some of them only by address. */
+#ifdef VERSION_US_1_1
+char s_kills[8] __attribute__((section(".sdata"))) = "Kills";
+char signonLoadingText[8] __attribute__((section(".sdata"))) = "Loading";
+char deletePrompt[8] __attribute__((section(".sdata"))) = "^2 OK";
+char savingTitle[8] __attribute__((section(".sdata"))) = "Saving";
+int gunzlistrowtop __attribute__((section(".sdata"))) = 0;
+int gunzlistrow __attribute__((section(".sdata"))) = 0;
+char chrSetText168[8] __attribute__((section(".sdata"))) = "Exit";
+char s_bots[8] __attribute__((section(".sdata"))) = "Bots";
+char s_nobots[8] __attribute__((section(".sdata"))) = "No Bots";
+char s_sound[8] __attribute__((section(".sdata"))) = "Sound";
+char s_music[8] __attribute__((section(".sdata"))) = "Music";
+char s_back_cancel[8] __attribute__((section(".sdata"))) = "^3 Back";
+char goodieContinueText[8] __attribute__((section(".sdata"))) = "^2 Ok";
+char s_back[8] __attribute__((section(".sdata"))) = "Back";
+char s_go[8] __attribute__((section(".sdata"))) = "GO!";
+char s_bot_set[8] __attribute__((section(".sdata"))) = "Bot Set";
+char optionsTitle[8] __attribute__((section(".sdata"))) = "Options";
+char optionsEdit[8] __attribute__((section(".sdata"))) = "^2 Edit";
+char optionsMinutes[8] __attribute__((section(".sdata"))) = "mins";
+char optionsPoints[8] __attribute__((section(".sdata"))) = "points";
+int firstmap __attribute__((section(".sdata"))) = 0;
+char arcadeOptionsTitle[8] __attribute__((section(".sdata"))) = "ARCADE";
+char s_hard[8] __attribute__((section(".sdata"))) = "HARD";
+char s_normal[8] __attribute__((section(".sdata"))) = "NORMAL";
+char s_easy[8] __attribute__((section(".sdata"))) = "EASY";
+char noScore[8] __attribute__((section(".sdata"))) = "--";
+char s_story[8] __attribute__((section(".sdata"))) = "STORY";
+char scoreLabel[8] __attribute__((section(".sdata"))) = "Best:";
+char s_page[8] __attribute__((section(".sdata"))) = "Page";
+char s_player[8] __attribute__((section(".sdata"))) = "Player";
+char noLevel[8] __attribute__((section(".sdata"))) = "None";
+char noTime[8] __attribute__((section(".sdata"))) = "No time";
+char countFmt[8] __attribute__((section(".sdata"))) = "%d";
+char percentFmt[8] __attribute__((section(".sdata"))) = "%d$";
+char noGun[8] __attribute__((section(".sdata"))) = "Unarmed";
+char fractionFmt[8] __attribute__((section(".sdata"))) = "%.2f$";
+char statsType0[8] __attribute__((section(".sdata"))) = "Overall";
+char statsType1[8] __attribute__((section(".sdata"))) = "Story";
+char statsType2[8] __attribute__((section(".sdata"))) = "Arcade";
+char statsCat0[8] __attribute__((section(".sdata"))) = "1";
+char statsCat1[8] __attribute__((section(".sdata"))) = "2";
+char signonTitle[8] __attribute__((section(".sdata"))) = "Sign On";
+char s_4up[8] __attribute__((section(".sdata"))) = "4up";
+char s_3up[8] __attribute__((section(".sdata"))) = "3up";
+char s_2up[8] __attribute__((section(".sdata"))) = "2up";
+char s_1up[4] __attribute__((section(".sdata"))) = "1up";
+u8 curdemo __attribute__((section(".sdata"))) = 1;
+char customWeaponLabel[8] __attribute__((section(".sdata"))) = "Custom";
+#else
 int gunzlistrowtop __attribute__((section(".sdata"))) = 0;
 int gunzlistrow __attribute__((section(".sdata"))) = 0;
 int firstmap __attribute__((section(".sdata"))) = 0;

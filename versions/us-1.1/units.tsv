@@ -576,8 +576,8 @@ front/front.c	0	front/front.c	.sdata	0x003a2acc	0x003a2b18	data
 front/menus.c	0	front/menus.c	.sdata	0x003a2b18	0x003a2b3c	data
 front/gui.c	0	front/gui.c	.sdata	0x003a2b3c	0x003a2b4a	data
 front/textbox.c	0	front/textbox.c	.sdata	0x003a2b4a	0x003a2b78	data
-front/frontred.c	0	front/frontred.c	.sdata	0x003a2b78	0x003a2b94	data
-front/front_mpg.c	0	front/front_mpg.c	.sdata	0x003a2b94	0x003a2d08	data
+front/frontred.c	0	front/frontred.c	.sdata	0x003a2b78	0x003a2b98	data
+front/front_mpg.c	0	front/front_mpg.c	.sdata	0x003a2b98	0x003a2d08	data
 front/mcseq.c	0	front/mcseq.c	.sdata	0x003a2d08	0x003a2d20	data
 mapmaker/mm_main.c	0	mapmaker/mm_main.c	.sdata	0x003a2d20	0x003a2db8	data
 mapmaker/mm_objs.c	0	mapmaker/mm_objs.c	.sdata	0x003a2db8	0x003a2dcc	data
