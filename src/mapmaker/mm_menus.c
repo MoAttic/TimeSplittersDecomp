@@ -46,9 +46,58 @@ void frontPageSet(int idx, void *pd);
 
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0000_03d0.s\"");
+/* front_mpg.c and libpad.c export a sampleMaps and a versionError, so the copies of this file take other names. */
+#define sampleMaps mmSampleMaps
+#define versionError mmVersionError
+/* Tileset, tune and file page strings, addressed by the menu tables and by name. */
+char spaceportName[16] __attribute__((section(".rodata"))) = "Spaceport";
+char industrialName[16] __attribute__((section(".rodata"))) = "Industrial";
+char chemicalPlantName[16] __attribute__((section(".rodata"))) = "Chemical Plant";
+char compoundName[16] __attribute__((section(".rodata"))) = "Compound";
+char spaceshipName[16] __attribute__((section(".rodata"))) = "Spaceship";
+char spacewaysName[16] __attribute__((section(".rodata"))) = "Spaceways";
+char buildingSiteName[16] __attribute__((section(".rodata"))) = "Building Site";
+char planetXName[16] __attribute__((section(".rodata"))) = "Planet-X";
+char cyberdenName[16] __attribute__((section(".rodata"))) = "Cyberden";
+char graveyardName[16] __attribute__((section(".rodata"))) = "Graveyard";
+char theBankName[16] __attribute__((section(".rodata"))) = "The Bank";
+char gridIntensityName[16] __attribute__((section(".rodata"))) = "Grid Intensity";
+char mmEnterDescText[24] __attribute__((section(".rodata"))) = "Enter Map Description:";
+char mmUnnamedMap[16] __attribute__((section(".rodata"))) = "Unnamed map";
+char editDescText[24] __attribute__((section(".rodata"))) = "Edit Map description...";
+char tileSetName[16] __attribute__((section(".rodata"))) = "Tile Set";
+char gameModesText[16] __attribute__((section(".rodata"))) = "Game modes:";
+char newFileText[16] __attribute__((section(".rodata"))) = "[ New File ]";
+char noMapsText[24] __attribute__((section(".rodata"))) = "No TimeSplitters Maps.";
+char deleteHintText[24] __attribute__((section(".rodata"))) = "^3 Back   ^4 Delete Map";
+char mmDeletingText[16] __attribute__((section(".rodata"))) = "Deleting";
+char mmMapsPath[48] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-MAP/BASLUS-20090-TS1-MAP";
+char loadTitle[24] __attribute__((section(".rodata"))) = "Load MapMaker Map";
+char saveTitle[24] __attribute__((section(".rodata"))) = "Save MapMaker Map";
+char sampleMaps[16] __attribute__((section(".rodata"))) = "SAMPLE MAPS";
+char dirError[32] __attribute__((section(".rodata"))) = "Directory is corrupt.\n`^2 OK";
+char cardError[32] __attribute__((section(".rodata"))) = "There is no MEMORY CARD\n`^2 OK";
+char retryFmt[48] __attribute__((section(".rodata"))) = "MEMORY CARD (PS2) in\n%s\nis unformatted.\n`^2 OK";
+char slotFmt[16] __attribute__((section(".rodata"))) = "Maps on %s";
+char deleteFmt[88] __attribute__((section(".rodata"))) = "Are you sure you want to delete\n~%s\nfrom MEMORY CARD (PS2) in\n%s ?\n`^2 YES   ^3 NO";
+char versionError[40] __attribute__((section(".rodata"))) = "DEV.MSG : Map file version outdated\n";
+char overwriteFmt[88] __attribute__((section(".rodata"))) = "Do you want to overwrite the map\n~%s\non MEMORY CARD (PS2) in\n%s ?\n`^1 YES   ^3 NO";
+char savedText[24] __attribute__((section(".rodata"))) = "Save completed.\n`^2 OK";
+char crcFmt[64] __attribute__((section(".rodata"))) = "TimeSplitters Map\n~%s\nmay be corrupted.\nLoad failed.\n`^2 OK";
+char loadedText[24] __attribute__((section(".rodata"))) = "Load completed.\n`^2 OK";
+char outdatedText[40] __attribute__((section(".rodata"))) = "Map file version outdated.\n`^2 OK";
 #else
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0000_00b0.s\"");
+char mmUnnamedMap[16] __attribute__((section(".rodata"))) = "Unnamed map";
+#ifdef VERSION_EU
+char mmMapsPath[48] __attribute__((section(".rodata"))) = "/BESLES-50078-TS1-MAP/BESLES-50078-TS1-MAP";
+#else
+char mmMapsPath[48] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-MAP/BASLUS-20090-TS1-MAP";
+#endif
+/* mm_files.h reads the four formats below at offsets from mmMapsPath, so they MUST stay right after it. */
+char mmRetryText[16] __attribute__((section(".rodata"))) = "%s\n%s\n%s\n`%s";
+char mmDeleteText[24] __attribute__((section(".rodata"))) = "%s\n~%s\n%s\n%s ?\n`%s";
+char mmVersionText[40] __attribute__((section(".rodata"))) = "DEV.MSG : Map file version outdated\n";
+char mmCrcText[32] __attribute__((section(".rodata"))) = "%s\n~%s\n%s\n%s\n`%s";
 #endif
 __asm__(
 #ifndef VERSION_US_1_1
@@ -1337,9 +1386,19 @@ load:
 }
 #undef FILE_TEXT
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0444_06a0.s\"");
-#else
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0124_0130.s\"");
+/* Main menu item labels and the texts of its confirmation boxes. */
+char quitItemText[16] __attribute__((section(".rodata"))) = "Quit MapMaker";
+char saveItemText[16] __attribute__((section(".rodata"))) = "Save Map...";
+char loadItemText[16] __attribute__((section(".rodata"))) = "Load Map...";
+char optionsItemText[16] __attribute__((section(".rodata"))) = "Options...";
+char clearItemText[16] __attribute__((section(".rodata"))) = "Clear Map";
+char centerItemText[16] __attribute__((section(".rodata"))) = "Center Map";
+char undoItemText[24] __attribute__((section(".rodata"))) = "Undo last change";
+char previewItemText[16] __attribute__((section(".rodata"))) = "Preview Map...";
+char settingsItemText[16] __attribute__((section(".rodata"))) = "Map Settings...";
+u8 mmClearText[64] __attribute__((section(".rodata"))) = "Are you sure you want to clear the map ?\n`^2 YES   ^3 NO";
+u8 mmInfoText[272] __attribute__((section(".rodata"))) = "Left analog stick - Move cursor\nRight analog stick - Pan map\nR1 / R2 - Zoom Out / In\nL1 / L2 - Move to Upper / Lower Floor\n^2 - Insert Tile / Item / Light\n^2 (HOLD DOWN) - Lasso Selection\n^1 - Rotate / Mark / Unmark\n^3 - Delete / Cancel Selection\n^4 - Copy Object\n";
+u8 mmQuitText[112] __attribute__((section(".rodata"))) = "You have made changes that have not been saved.\nAre you sure you want to quit the MapMaker ?\n^2 YES   ^3 NO";
 #endif
 /**
  * Opens the editor's main menu.
@@ -1477,9 +1536,14 @@ void mmmainPageTick(EditorPage *page) {
     page->boxCount = menumake((void *)page->boxes, mmmain_menu);
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.06c0_0740.s\"");
+/* Item names and messages of the pad item wheel. */
+char bagKnockOutName[16] __attribute__((section(".rodata"))) = "Bag (KnockOut)";
+char bagTagName[16] __attribute__((section(".rodata"))) = "Bag (BagTag)";
+char bagBaseName[16] __attribute__((section(".rodata"))) = "Bag Base";
+char mmLimitFormat[40] __attribute__((section(".rodata"))) = "Can not place more than %d\n~%s.\n`^2 OK";
+u8 mmFullText[40] __attribute__((section(".rodata"))) = "No more free memory.\n`^2 Ok";
 #else
-__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0150_0170.s\"");
+char mmLimitFormat[32] __attribute__((section(".rodata"))) = "%s %d\n~%s\n`^2 OK";
 #endif
 
 
