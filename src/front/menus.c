@@ -355,20 +355,16 @@ int stdMenulistmake(MenusBox *start, MenuList *menu)
 	MenusBox *b = start;
 	MenuList *list = menu;
 	MenusMenuItem *it = list->items;
-	register MenusBox *boxes __asm__("$21") = b;
-	short pos[2];
+	MenusBox *boxes = b;
 	unsigned char *first = (unsigned char *)&list->params[5];
-	register int startIndex __asm__("$3");
+	short pos[2];
+	int startIndex;
 	int i;
-	register int shift __asm__("$4");
-	register int advance __asm__("$3");
 
-	shift = window.yshift;
-	pos[1] = (short)list->params[2] >> shift;
+	pos[1] = (short)list->params[2] >> window.yshift;
 	startIndex = first[front->index];
+	it += startIndex;
 	i = startIndex;
-	advance = startIndex << 5;
-	it = (MenusMenuItem *)((char *)it + advance);
 	for (; i < first[front->index] + list->params[0] && i < list->numitems; i++, b++, it++) {
 		pos[0] = ((short)list->params[1] + (short)it->rect[2]) >> window.xshift;
 		stdMenuitemmake(b, pos, it);
