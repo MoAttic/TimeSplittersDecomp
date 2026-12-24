@@ -1,13 +1,29 @@
 #include "../../../../../include/libm_math.h"
+
+typedef union {
+	float value;
+	int word;
+} FloatShape;
+
+#define GET_FLOAT_WORD(i, d) \
+	do { \
+		FloatShape shape; \
+		shape.value = (d); \
+		(i) = shape.word; \
+	} while (0)
+
+#define SET_FLOAT_WORD(d, i) \
+	do { \
+		FloatShape shape; \
+		shape.word = (i); \
+		(d) = shape.value; \
+	} while (0)
+
 float fabsf(float x)
 {
-	union {
-		float value;
-		unsigned int word;
-	} a;
+	unsigned int ix;
 
-	a.value = x;
-	__asm__ volatile("" : "+r"(a.word));
-	a.word = a.word & 0x7fffffff;
-	return a.value;
+	GET_FLOAT_WORD(ix, x);
+	SET_FLOAT_WORD(x, ix & 0x7fffffff);
+	return x;
 }

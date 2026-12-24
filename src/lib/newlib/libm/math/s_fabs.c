@@ -1,30 +1,32 @@
 #include "../../../../../include/libm_math.h"
+
+typedef union {
+	double value;
+	struct {
+		unsigned int low, high;
+	} word;
+} DoubleShape;
+
+#define GET_HIGH_WORD(i, d) \
+	do { \
+		DoubleShape shape; \
+		shape.value = (d); \
+		(i) = shape.word.high; \
+	} while (0)
+
+#define SET_HIGH_WORD(d, v) \
+	do { \
+		DoubleShape shape; \
+		shape.value = (d); \
+		shape.word.high = (v); \
+		(d) = shape.value; \
+	} while (0)
+
 double fabs(double x)
 {
-	union {
-		double value;
-		struct { int low, high; } word;
-		unsigned long long bits;
-	} a, result;
-	register double copy __asm__("$2") = x;
-	int high;
-	unsigned int mask;
-	unsigned long long low;
-	register unsigned long long lowMask __asm__("$4");
-	register unsigned long long combined __asm__("$4");
+	unsigned int high;
 
-	__asm__ volatile("" : "+r"(copy));
-	a.value = copy;
-	high = a.word.high;
-	a.value = x;
-	low = a.bits;
-	__asm__ volatile("" : "+r"(low));
-	mask = 0x7fffffff;
-	lowMask = 0xffffffffULL;
-	low &= lowMask;
-	high &= mask;
-	combined = low | ((unsigned long long)high << 32);
-	__asm__("" : "+r"(combined));
-	result.bits = combined;
-	return result.value;
+	GET_HIGH_WORD(high, x);
+	SET_HIGH_WORD(x, high & 0x7fffffff);
+	return x;
 }

@@ -1,29 +1,27 @@
 #include "../../../../../include/libm_math.h"
+
+typedef union {
+	double value;
+	struct {
+		unsigned int low, high;
+	} word;
+} DoubleShape;
+
+#define EXTRACT_WORDS(high_word, low_word, d) \
+	do { \
+		DoubleShape shape; \
+		shape.value = (d); \
+		(high_word) = shape.word.high; \
+		(low_word) = shape.word.low; \
+	} while (0)
+
 int isinf(double x)
 {
-	union {
-		double value;
-		struct { int lo, hi; } word;
-	} a;
-	unsigned int low;
-	unsigned int high;
-	register unsigned int mask __asm__("$3");
-	register unsigned int neg __asm__("$5");
-	unsigned int infinity;
+	int hx, lx;
 
-	a.value = x;
-	low = a.word.lo;
-	__asm__ volatile("" : "+r"(low));
-	high = a.word.hi;
-	__asm__ volatile("" : "+r"(high));
-	mask = 0x7fffffff;
-	neg = 0U - low;
-	__asm__ volatile("" : "+r"(mask), "+r"(neg));
-	low |= neg;
-	high &= mask;
-	low >>= 31;
-	infinity = 0x7ff00000;
-	high |= low;
-	high = infinity - high;
-	return 1 - ((high | (0U - high)) >> 31);
+	EXTRACT_WORDS(hx, lx, x);
+	hx &= 0x7fffffff;
+	hx |= (unsigned int)(lx | (-lx)) >> 31;
+	hx = 0x7ff00000 - hx;
+	return 1 - (int)((unsigned int)(hx | (-hx)) >> 31);
 }

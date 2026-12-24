@@ -1,98 +1,97 @@
 #include "../../../../../include/libm_math.h"
 
-static const double high[] __attribute__((section(".rodata"))) = {
-	4.63647609000806094e-1,
-	7.85398163397448279e-1,
-	9.82793723247329054e-1,
-	1.57079632679489656e+0
+typedef union {
+	double value;
+	struct {
+		unsigned int low, high;
+	} word;
+} DoubleShape;
+
+#define GET_HIGH_WORD(i, d) \
+	do { \
+		DoubleShape shape; \
+		shape.value = (d); \
+		(i) = shape.word.high; \
+	} while (0)
+
+#define GET_LOW_WORD(i, d) \
+	do { \
+		DoubleShape shape; \
+		shape.value = (d); \
+		(i) = shape.word.low; \
+	} while (0)
+
+static const double atanhi[] __attribute__((section(".rodata"))) = {
+	4.63647609000806093515e-01, 7.85398163397448278999e-01,
+	9.82793723247329054082e-01, 1.57079632679489655800e+00,
 };
-static const double low[] __attribute__((section(".rodata"))) = {
-	2.26987774529616871e-17,
-	3.06161699786838302e-17,
-	1.39033110312309985e-17,
-	6.12323399573676604e-17
+static const double atanlo[] __attribute__((section(".rodata"))) = {
+	2.26987774529616870924e-17, 3.06161699786838301793e-17,
+	1.39033110312309984516e-17, 6.12323399573676603587e-17,
 };
-static const double a[] __attribute__((section(".rodata"))) = {
-	3.33333333333329318e-1,
-	-1.99999999998764832e-1,
-	1.42857142725034664e-1,
-	-1.11111104054623558e-1,
-	9.09088713343650656e-2,
-	-7.69187620504482999e-2,
-	6.66107313738753121e-2,
-	-5.83357013379057349e-2,
-	4.97687799461593236e-2,
-	-3.65315727442169155e-2,
-	1.62858201153657824e-2
+static const double aT[] __attribute__((section(".rodata"))) = {
+	3.33333333333329318027e-01, -1.99999999998764832476e-01,
+	1.42857142725034663711e-01, -1.11111104054623557880e-01,
+	9.09088713343650656196e-02, -7.69187620504482999495e-02,
+	6.66107313738753120669e-02, -5.83357013379057348645e-02,
+	4.97687799461593236017e-02, -3.65315727442169155270e-02,
+	1.62858201153657823623e-02,
 };
-static const double one[] __attribute__((section(".rodata"))) = {
-	1.00000000000000000e+0
-};
-static double huge[] __attribute__((section(".rodata"))) = {
-	1.00000000000000005e+300, 1.00000000000000005e+300
-};
+static const double one __attribute__((section(".rodata"))) = 1.0;
+static const double huge[] __attribute__((section(".rodata"))) = { 1.0e300, 1.0e300 };
 
 double atan(double x)
 {
-	union { double value; unsigned int words[2]; } bits;
-	int word;
-	register int mask __asm__("$3");
-	register int limit __asm__("$2");
-	int magnitude, id;
-	double z, w, odd, even;
-	register double copy __asm__("$2");
-	__asm__("" : "+r"(x) : : "$31");
-	__asm__ volatile("" ::: "$2", "$3", "$16", "$17", "$18", "$19", "$21", "$22", "memory");
-	copy = x;
-	__asm__("dsra %0,%1,32" : "=r"(word) : "r"(copy) : "$3");
-	mask = 0x7fffffff;
-	__asm__("" : "+r"(mask) : : "$2");
-	limit = 0x440f0000;
-	magnitude = word & mask;
-	limit |= 0xffff;
-	if (magnitude > limit) {
-		unsigned int low_word;
-		register int infinity __asm__("$4");
-		copy = x;
-		__asm__("" : "+r"(copy));
-		bits.value = copy;
-		low_word = bits.words[0];
-		__asm__("" : "+r"(low_word) : : "$4");
-		infinity = 0x7ff00000;
-		if (magnitude > infinity || (magnitude == infinity && low_word))
+	double w, s1, s2, z;
+	int ix, hx, id;
+
+	GET_HIGH_WORD(hx, x);
+	ix = hx & 0x7fffffff;
+	if (ix >= 0x44100000) {
+		unsigned int low;
+
+		GET_LOW_WORD(low, x);
+		if (ix > 0x7ff00000 || (ix == 0x7ff00000 && low != 0))
 			return x + x;
-		if (word > 0)
-			return high[3] + low[3];
-		return -high[3] - low[3];
+		if (hx > 0)
+			return atanhi[3] + atanlo[3];
+		else
+			return -atanhi[3] - atanlo[3];
 	}
-	if (magnitude < 0x3fdc0000) {
-		if (magnitude < 0x3e200000 && x + huge[1] > 1.0)
-			return x;
+	if (ix < 0x3fdc0000) {
+		if (ix < 0x3e200000) {
+			if (x + huge[1] > one)
+				return x;
+		}
 		id = -1;
 	} else {
 		x = fabs(x);
-		if (magnitude < 0x3ff30000) {
-			if (magnitude < 0x3fe60000) {
+		if (ix < 0x3ff30000) {
+			if (ix < 0x3fe60000) {
 				id = 0;
-				x = (2.0 * x - 1.0) / (2.0 + x);
+				x = (2.0 * x - one) / (2.0 + x);
 			} else {
 				id = 1;
-				x = (x - 1.0) / (x + 1.0);
+				x = (x - one) / (x + one);
 			}
-		} else if (magnitude < 0x40038000) {
-			id = 2;
-			x = (x - 1.5) / (1.0 + 1.5 * x);
 		} else {
-			id = 3;
-			x = -1.0 / x;
+			if (ix < 0x40038000) {
+				id = 2;
+				x = (x - 1.5) / (one + 1.5 * x);
+			} else {
+				id = 3;
+				x = -1.0 / x;
+			}
 		}
 	}
 	z = x * x;
 	w = z * z;
-	odd = z * (a[0] + w * (a[2] + w * (a[4] + w * (a[6] + w * (a[8] + w * a[10])))));
-	even = w * (a[1] + w * (a[3] + w * (a[5] + w * (a[7] + w * a[9]))));
+	s1 = z * (aT[0] + w * (aT[2] + w * (aT[4] + w * (aT[6] + w * (aT[8] + w * aT[10])))));
+	s2 = w * (aT[1] + w * (aT[3] + w * (aT[5] + w * (aT[7] + w * aT[9]))));
 	if (id < 0)
-		return x - x * (odd + even);
-	z = high[id] - ((x * (odd + even) - low[id]) - x);
-	return word < 0 ? -z : z;
+		return x - x * (s1 + s2);
+	else {
+		z = atanhi[id] - ((x * (s1 + s2) - atanlo[id]) - x);
+		return (hx < 0) ? -z : z;
+	}
 }

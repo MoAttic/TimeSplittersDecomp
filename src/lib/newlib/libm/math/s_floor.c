@@ -1,92 +1,83 @@
-#include "../../../../../include/libm_math.h" /* The constant pool keeps both the declaration and the inexact test operand. */
-static const double huge_data __attribute__((section(".rodata"))) = 1.0e300;
-static double large __attribute__((section(".rodata"))) = 1.0e300;
+#include "../../../../../include/libm_math.h"
+
+typedef union {
+	double value;
+	struct {
+		unsigned int low, high;
+	} word;
+} DoubleShape;
+
+#define EXTRACT_WORDS(high_word, low_word, d) \
+	do { \
+		DoubleShape shape; \
+		shape.value = (d); \
+		(high_word) = shape.word.high; \
+		(low_word) = shape.word.low; \
+	} while (0)
+
+#define INSERT_WORDS(d, high_word, low_word) \
+	do { \
+		DoubleShape shape; \
+		shape.word.high = (high_word); \
+		shape.word.low = (low_word); \
+		(d) = shape.value; \
+	} while (0)
+
+static const double huge[] __attribute__((section(".rodata"))) = { 1.0e300, 1.0e300 };
 
 double floor(double x)
 {
-	register double arg __asm__("$5") = x;
-	register double copy __asm__("$2");
-	register int high __asm__("$16"), exponent;
-	register unsigned long long upper __asm__("$20");
-	union { double value; unsigned long long raw; } result;
-	double scratch;
-	register int shift __asm__("$4");
-	register unsigned int low __asm__("$18");
-	unsigned int mask;
-	register unsigned int rounded __asm__("$3");
-	register int biased __asm__("$3");
+	int i0, i1, j0;
+	unsigned int i, j;
+	/* The stack frame of the original holds two words that no statement uses. */
+	int unused[2];
 
-	__asm__("" : "+r"(arg) : : "$31");
-	__asm__ volatile("" : "=m"(scratch) : : "$2", "$3", "$16", "$17", "$18", "$19", "$20", "memory");
-	copy = arg;
-	__asm__("" : "+r"(copy));
-	__asm__("dsll %0,%1,32" : "=r"(low) : "r"(copy));
-	__asm__("dsra %0,%1,32" : "+r"(low));
-	__asm__("dsra %0,%1,32" : "=r"(high) : "r"(copy), "r"(low));
-	biased = (high >> 20) & 2047;
-	exponent = biased - 1023;
-	if (exponent < 20) {
-		if (exponent < 0) {
-			if (x + large > 0.0) {
-				if (high >= 0)
-					high = low = 0;
-				else {
-					register unsigned int magnitude __asm__("$2");
-					magnitude = 0x7fff0000;
-					__asm__(".align 3" : "+r"(magnitude));
-					magnitude = (high & (magnitude | 0xffff)) | low;
-					if (magnitude) {
-						high = 0xbff00000;
-						low = 0;
-					}
+	EXTRACT_WORDS(i0, i1, x);
+	j0 = ((i0 >> 20) & 0x7ff) - 0x3ff;
+	if (j0 < 20) {
+		if (j0 < 0) {
+			if (x + huge[1] > 0.0) {
+				if (i0 >= 0)
+					i0 = i1 = 0;
+				else if (((i0 & 0x7fffffff) | i1) != 0) {
+					i0 = 0xbff00000;
+					i1 = 0;
 				}
 			}
 		} else {
-			mask = 0x000fffff >> exponent;
-			if (!((high & mask) | low))
-				return arg;
-			__asm__("" : "+r"(arg) : "m"(large));
-			if (arg + large > 0.0) {
-				if (high < 0)
-					high += 0x00100000 >> exponent;
-				high &= ~mask;
-				low = 0;
+			i = 0x000fffff >> j0;
+			if (((i0 & i) | i1) == 0)
+				return x;
+			if (x + huge[1] > 0.0) {
+				if (i0 < 0)
+					i0 += 0x00100000 >> j0;
+				i0 &= ~i;
+				i1 = 0;
 			}
 		}
-	} else if (exponent > 51) {
-		if (exponent == 1024)
-			return arg + arg;
-		return arg;
+	} else if (j0 > 51) {
+		if (j0 == 0x400)
+			return x + x;
+		else
+			return x;
 	} else {
-		/* The fractional bits are confined to the low word. */
-		shift = biased - 1043;
-		mask = 0xffffffffU >> shift;
-		if (!(low & mask))
-			return arg;
-		__asm__("" : "+r"(arg) : "m"(large));
-		if (arg + large > 0.0) {
-			if (high < 0) {
-				if (exponent == 20)
-					high++;
+		i = 0xffffffffU >> (j0 - 20);
+		if ((i1 & i) == 0)
+			return x;
+		if (x + huge[1] > 0.0) {
+			if (i0 < 0) {
+				if (j0 == 20)
+					i0 += 1;
 				else {
-					rounded = low + (1U << (52 - exponent));
-					if (rounded < low)
-						high++;
-					__asm__("" : "+r"(rounded) : "r"(low));
-					low = rounded;
+					j = i1 + (1 << (52 - j0));
+					if (j < i1)
+						i0 += 1;
+					i1 = j;
 				}
 			}
-			low &= ~mask;
+			i1 &= ~i;
 		}
 	}
-	{
-		register unsigned long long lower __asm__("$2") = (unsigned long long)low << 32;
-		__asm__(".align 3" : "+r"(lower));
-		lower >>= 32;
-		__asm__("" : "+r"(lower), "+r"(high));
-		upper = (unsigned long long)high << 32;
-		result.raw = upper | lower;
-	}
-	arg = result.value;
-	return arg;
+	INSERT_WORDS(x, i0, i1);
+	return x;
 }

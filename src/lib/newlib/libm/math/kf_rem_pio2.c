@@ -1,6 +1,17 @@
 #include "../../../../../include/libm_math.h"
 #include "../../../../../include/libm_common.h"
 
+const int init_jk[] = { 4, 7, 9 };
+const float PIo2[] = {
+	1.5703125000e+00f, 4.5776367188e-04f, 2.5987625122e-05f, 7.5437128544e-08f,
+	6.0026650317e-11f, 7.3896444519e-13f, 5.3845816694e-15f, 5.6378512969e-18f,
+	8.3009228831e-20f, 3.2756352257e-22f, 6.3331015649e-25f,
+};
+static const float zero __attribute__((section(".rodata"))) = 0.0f;
+static const float one __attribute__((section(".rodata"))) = 1.0f;
+static const float two8 __attribute__((section(".rodata"))) = 256.0f;
+static const float twon8 __attribute__((section(".rodata"))) = 3.90625e-03f;
+
 int __kernel_rem_pio2f(float *x, float *y, int e0, int nx, int prec, const int *digits)
 {
 	int jz, jx, jv, jp, jk, carry, n, i, j, k, m, q0, ih;
@@ -155,5 +166,3 @@ recompute:
 	}
 	return n & 7;
 }
-
-__asm__(".include \"asm/data/lib/newlib/libm/math/kf_rem_pio2.c.0/rodata.s\"");

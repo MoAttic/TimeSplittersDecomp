@@ -1,22 +1,23 @@
 #include "../../../../../include/libm_math.h"
+
+typedef union {
+	float value;
+	int word;
+} FloatShape;
+
+#define GET_FLOAT_WORD(i, d) \
+	do { \
+		FloatShape shape; \
+		shape.value = (d); \
+		(i) = shape.word; \
+	} while (0)
+
 int isnanf(float x)
 {
-	union {
-		float value;
-		int word;
-	} a;
-	register unsigned int magnitude __asm__("$2");
-	unsigned int mask;
-	unsigned int bias;
+	int ix;
 
-	a.value = x;
-	magnitude = a.word;
-	__asm__ volatile("" : "+r"(magnitude));
-	mask = 0x7fffffff;
-	__asm__ volatile("" : "+r"(mask));
-	bias = 0x7f800000U;
-	__asm__ volatile("" : "+r"(bias));
-	magnitude &= mask;
-	magnitude = bias - magnitude;
-	return magnitude >> 31;
+	GET_FLOAT_WORD(ix, x);
+	ix &= 0x7fffffff;
+	ix = 0x7f800000 - ix;
+	return (int)((unsigned int)ix >> 31);
 }

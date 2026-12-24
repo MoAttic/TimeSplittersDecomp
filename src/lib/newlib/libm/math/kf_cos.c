@@ -1,72 +1,55 @@
 #include "../../../../../include/libm_math.h"
-float __kernel_cosf(float x, float tail)
+
+typedef union {
+	float value;
+	int word;
+} FloatShape;
+
+#define GET_FLOAT_WORD(i, d) \
+	do { \
+		FloatShape shape; \
+		shape.value = (d); \
+		(i) = shape.word; \
+	} while (0)
+
+#define SET_FLOAT_WORD(d, i) \
+	do { \
+		FloatShape shape; \
+		shape.word = (i); \
+		(d) = shape.value; \
+	} while (0)
+
+static const float one __attribute__((section(".rodata"))) = 1.0000000000e+00f;
+static const float C1 __attribute__((section(".rodata"))) = 4.1666667908e-02f;
+static const float C2 __attribute__((section(".rodata"))) = -1.3888889225e-03f;
+static const float C3 __attribute__((section(".rodata"))) = 2.4801587642e-05f;
+static const float C4 __attribute__((section(".rodata"))) = -2.7557314297e-07f;
+static const float C5 __attribute__((section(".rodata"))) = 2.0875723372e-09f;
+static const float C6 __attribute__((section(".rodata"))) = -1.1359647598e-11f;
+
+float __kernel_cosf(float x, float y)
 {
-	register int raw __asm__("$2");
-	int magnitude;
-	int mask;
-	union { float value; int word; } bits;
-	register float quarter __asm__("$2");
-	float z;
-	float half;
-	float r;
-	register float q __asm__("$f4");
-	const float c1 = 4.1666667908e-02f, c2 = -1.3888889225e-03f;
-	const float c3 = 2.4801587642e-05f, c4 = -2.7557314297e-07f;
-	const float c5 = 2.0875723372e-09f, c6 = -1.1359647598e-11f;
+	float a, hz, z, r, qx;
+	int ix;
 
-	__asm__("mfc1 %0,%1" : "=r"(raw) : "f"(x));
-	magnitude = raw;
-	__asm__("li %0,0x7fffffff" : "=r"(mask) : "r"(magnitude));
-	__asm__("lui %0,0x31ff" : "=r"(raw) : "r"(mask));
-	magnitude &= mask;
-	raw |= 0xffff;
-	if (magnitude <= raw && (int)x == 0)
-		return 1.0f;
+	GET_FLOAT_WORD(ix, x);
+	ix &= 0x7fffffff;
+	if (ix < 0x32000000) {
+		if ((int)x == 0)
+			return one;
+	}
 	z = x * x;
-	__asm__(".align 3");
-	{
-		register float p __asm__("$f0") = c6;
-		float fifth;
-		float fourth;
-		register float third __asm__("$f1");
-		register float second __asm__("$f4");
-		register float first __asm__("$f5");
-		fifth = c5;
-		__asm__ volatile("" : "+f"(p), "+f"(fifth) : : "$2", "$f3");
-		raw = 0x3e990000;
-		fourth = c4;
-		raw |= 0x9999;
-		p = z * p;
-		third = c3;
-		__asm__ volatile("" : "+f"(third) : : "$f4");
-		second = c2;
-		raw = raw < magnitude;
-		__asm__ volatile("" : "+r"(raw) : : "$f5");
-		first = c1;
-		__asm__("" : "+f"(first), "+f"(p), "+r"(raw));
-		p = p + fifth;
-		p = z * p;
-		p += fourth;
-		p = z * p;
-		p += third;
-		p = z * p;
-		p += second;
-		p = z * p;
-		p += first;
-		r = z * p;
+	r = z * (C1 + z * (C2 + z * (C3 + z * (C4 + z * (C5 + z * C6)))));
+	if (ix < 0x3e99999a)
+		return one - (0.5f * z - (z * r - x * y));
+	else {
+		if (ix > 0x3f480000) {
+			qx = 0.28125f;
+		} else {
+			SET_FLOAT_WORD(qx, ix - 0x01000000);
+		}
+		hz = 0.5f * z - qx;
+		a = one - qx;
+		return a - (hz - (z * r - x * y));
 	}
-
-	if (!raw)
-		return 1.0f - (0.5f * z - (z * r - x * tail));
-	if (magnitude > 0x3f480000) {
-		quarter = 0.28125f;
-	} else {
-		bits.word = magnitude - 0x01000000;
-		quarter = bits.value;
-	}
-	q = quarter;
-	half = 0.5f * z - q;
-	return (1.0f - q) - (half - (z * r - x * tail));
 }
-
-__asm__(".include \"asm/data/lib/newlib/libm/math/kf_cos.c.0/rodata.s\"");
