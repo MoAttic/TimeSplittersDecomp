@@ -69,27 +69,24 @@ int closestpad(float *pos, float mindist);
 int closestpadinlist(float *pos, int n, int *list);
 
 /*
- * The three pad...MaxDist values are single floats. Retail reads each by its full address, which the compiler
- * emits only for an array of unknown size, so the reads go through the pad...MaxDistLoad names of the same symbols.
+ * The three pad...MaxDist values are single floats in small data. Retail reads them by their full address, so the
+ * declarations name .data to keep the compiler from using gp; the definitions in pad.c place them in .sdata.
  */
 extern float lastroutecost;
 extern char linkList[];
 extern char linkRecord[];
 extern int numpads;
 extern char padBackupFmt[];
-extern float padClosestMaxDist;
-extern float padClosestMaxDistLoad[] __asm__("padClosestMaxDist");
+extern float padClosestMaxDist __attribute__((section(".data")));
 extern char padCounts[];
 extern char padFlagOneFmt[];
 extern char padFlagZeroFmt[];
 extern char padHeader[];
 extern char padInfoFmt[];
 extern char padList[];
-extern float padListMaxDist;
-extern float padListMaxDistLoad[] __asm__("padListMaxDist");
+extern float padListMaxDist __attribute__((section(".data")));
 extern char padRecord[];
-extern float padTwinMaxDist;
-extern float padTwinMaxDistLoad[] __asm__("padTwinMaxDist");
+extern float padTwinMaxDist __attribute__((section(".data")));
 
 extern float lastfloorheight;
 

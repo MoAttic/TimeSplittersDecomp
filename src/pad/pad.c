@@ -710,7 +710,7 @@ void linkDisable(int idx) {
  */
 int findTwinPlugPad(float *pos, int flags, int hall) {
     int best = -1;
-    float bestd = padTwinMaxDistLoad[0];
+    float bestd = padTwinMaxDist;
     int i;
     for (i = 0; i < numpads; i++) {
         if ((levelpads[i].flags & flags) && levelpads[i].hall != hall) {
@@ -1655,7 +1655,7 @@ int routeCalc(int from, int to, int *out, int max) {
  * @note A positive `mindist` is squared and raised by 0.01 before comparing.
  */
 int closestpad(float *pos, float mindist) {
-    float best = padClosestMaxDistLoad[0];
+    float best = padClosestMaxDist;
     int besti = -1;
     int i;
     float min2;
@@ -1688,7 +1688,7 @@ int closestpad(float *pos, float mindist) {
  * @return the nearest pad index, or 0 when the list is empty
  */
 int closestpadinlist(float *pos, int n, int *list) {
-    float best = padListMaxDistLoad[0];
+    float best = padListMaxDist;
     int besti = 0;
     int i;
     for (i = 0; i < n; i++) {
