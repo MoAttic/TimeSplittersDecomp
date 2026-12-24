@@ -203,5 +203,5 @@ None.
 ## Related
 
 - Uses: [enemy_layout](enemy_layout.md), [game_layout](game_layout.md)
-- Used By: [game_layout](game_layout.md), [player_layout](player_layout.md), [lvsetup](../src/lv/lvsetup.md)
+- Used By: [player_layout](player_layout.md), [src/game/game](../src/game/game.md), [lvsetup](../src/lv/lvsetup.md)
 - Related Blobs: none

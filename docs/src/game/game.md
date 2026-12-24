@@ -480,6 +480,6 @@ Behavior:
 
 ## Related
 
-- Uses: [challenge_layout](../../include/challenge_layout.md), [include/game](../../include/game.md), [game_layout](../../include/game_layout.md)
+- Uses: [challenge_layout](../../include/challenge_layout.md), [include/game](../../include/game.md), [game_layout](../../include/game_layout.md), [lvsetup_layout](../../include/lvsetup_layout.md)
 - Used By: none
 - Related Blobs: none

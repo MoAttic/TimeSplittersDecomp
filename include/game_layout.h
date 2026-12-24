@@ -4,7 +4,6 @@
 #include "types.h"
 #include "challenge_layout.h"
 #include "chr_layout.h"
-#include "lvsetup_layout.h"
 #include "front_layout.h"
 
 /**
@@ -45,12 +44,6 @@ typedef CnChr EscortData;
 
 /** The escorted character's prop, whose type is 8 and whose door member points to its EscortData. */
 typedef Prop EscortObject;
-
-/** One pickup record of a level setup; type 1 is a knockout bag position and 16 the escort destination. */
-typedef LvPreB LvSetupProp;
-
-/** The level setup table, whose b array holds the numb pickup records that mode setup scans. */
-typedef LvPreSetup LvSetup;
 
 /**
  * Level pad record giving its reference and position.

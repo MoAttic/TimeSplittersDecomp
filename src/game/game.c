@@ -8,6 +8,7 @@
 #include "../../include/enemy.h"
 #include "../../include/game.h"
 #include "../../include/lv.h"
+#include "../../include/lvsetup_layout.h"
 #include "../../include/timer.h"
 
 
@@ -15,7 +16,7 @@
 
 
 
-LvSetup *lvGetLevelSetup(int level);
+LvPreSetup *lvGetLevelSetup(int level);
 int lvCheckCreateFlags(int flags);
 int padNumFromExtref(int extref);
 
@@ -648,12 +649,12 @@ void gmCtfTick(void) {
  * @note Keeps at most 20 pads.
  */
 void knockoutSetup(void) {
-    LvSetup *setup = lvGetLevelSetup(lvlevelnum);
+    LvPreSetup *setup = lvGetLevelSetup(lvlevelnum);
     int i;
     numkobagpos = 0;
     kobagpropnum = 0;
-    for (i = 0; i < setup->numb && numkobagpos < 20; i++) {
-        LvSetupProp *p = &setup->b[i];
+    for (i = 0; i < setup->numprops && numkobagpos < 20; i++) {
+        LvPreB *p = &setup->props[i];
         if (lvCheckCreateFlags(p->flags) && p->type == 1) {
             if (kobagpropnum == 0) {
                 kobagpropnum = p->prop;
@@ -757,12 +758,12 @@ void gmKnockOutTick(void) {
  * @behavior Sets escortee_destpad from the first allowed type 16 setup record, or to -1.
  */
 void gmEscortSetup(void) {
-    LvSetup *setup = lvGetLevelSetup(lvlevelnum);
+    LvPreSetup *setup = lvGetLevelSetup(lvlevelnum);
     escortee_destpad = -1;
     if (setup != 0) {
         int i;
-        for (i = 0; i < setup->numb; i++) {
-            LvSetupProp *p = &setup->b[i];
+        for (i = 0; i < setup->numprops; i++) {
+            LvPreB *p = &setup->props[i];
             if (lvCheckCreateFlags(p->flags) && p->type == 16) {
                 escortee_destpad = padNumFromExtref(p->extref);
                 break;
