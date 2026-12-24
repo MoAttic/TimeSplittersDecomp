@@ -37,7 +37,8 @@ __asm__(".include \"asm/data/game/game.c.0/data.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/game/game.c.0/rodata.0000_0120.s\"");
 #else
-__asm__(".include \"asm/data/game/game.c.0/rodata.0000_0010.s\"");
+/** Format of a tag time in minutes, seconds and tenths. */
+char bagTagTimeFormat[] __attribute__((section(".rodata"))) = "%d:%02d.%d";
 #endif
 __asm__(".include \"asm/data/game/game.c.0/sdata.s\"");
 
@@ -48,7 +49,14 @@ __asm__(".include \"asm/data/game/game.c.0/sdata.s\"");
 
 
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
-__asm__(".include \"asm/data/game/game.c.0/sdata.p1.s\"");
+/** Frames run since the level started. */
+int gameframe __attribute__((section(".sdata.p1"))) = 0;
+/** Current step of the level flow. */
+int gamestate __attribute__((section(".sdata.p1"))) = 0;
+/** Number of rows in the team ranking. */
+int gameranksizeteam __attribute__((section(".sdata.p1"))) = 0;
+/** Number of rows in the character ranking. */
+int gameranksizechr __attribute__((section(".sdata.p1"))) = 0;
 #endif
 
 int bagowner __attribute__((section(".sbss")));
@@ -404,7 +412,8 @@ void gameEndLevelSound(void) {
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/game/game.c.0/rodata.01f8_02b0.s\"");
 #else
-__asm__(".include \"asm/data/game/game.c.0/rodata.00e8_0100.s\"");
+/** Format of the Last Stand survival time message. */
+char gmLastStandFormat[] __attribute__((section(".rodata"))) = "%s %d %s";
 #endif
 
 /**
