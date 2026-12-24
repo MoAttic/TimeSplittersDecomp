@@ -38,7 +38,8 @@ typedef struct {
      * the model's shift value after a shot.
      */
     float offset, scale;
-    int pad;
+    /** Not read by the gun code; the gun table holds values from 0 to 2 here. */
+    float pad;
     /**
      * damp: Per frame factor on shift and offset. recoil: Slide displacement applied when fired, also the slide speed of
      * the delayed casing gun; 40 percent of it is applied on a dry pull. decay: Per frame base of the recoil decay.
@@ -80,7 +81,11 @@ typedef struct {
     int clipsize;
     /** quantity: Rounds given by a pickup. flags: Weapon flags read by the AI and pickup code. */
     int quantity, flags;
-    int pad[3];
+    /**
+     * Resting position of the first person model: X (negated for the left hand), Y and Z. gunUpdate (assembly) adds the
+     * player's sway, bob2 and recoilPitch to it each frame.
+     */
+    float viewPosition[3];
     /** fov1: First zoom field of view in degrees. fov2: Second zoom field of view in degrees. */
     float fov1, fov2;
     /** Primary and secondary fire modes. */
