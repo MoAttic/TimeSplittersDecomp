@@ -840,16 +840,12 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
     int choice;
     int first;
     LastStandSpawn *spawn;
-    register LastStandSpawn **out;
     LastStandSpawn **list;
-    register int remaining __asm__("$6");
-    register unsigned int offset;
-    register int spawnCount __asm__("$8");
 
-    if (!setup || !(spawnCount = setup->count)) {
+    if (!setup || !setup->count) {
         return 0;
     }
-    for (i = 0; i < spawnCount; i++) {
+    for (i = 0; i < setup->count; i++) {
         if (setup->spawns[i].group == group) {
             count++;
         }
@@ -859,18 +855,10 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
     }
     list = tmparray;
     count = 0;
-    if (spawnCount > 0) {
-        remaining = spawnCount;
-        offset = 0;
-        out = list;
-        do {
-            LastStandSpawn *candidate = (LastStandSpawn *)(offset + (unsigned int)setup->spawns);
-            if (candidate->group == group) {
-                *out++ = candidate;
-                count++;
-            }
-            offset += sizeof(*candidate);
-        } while (--remaining != 0);
+    for (i = 0; i < setup->count; i++) {
+        if (setup->spawns[i].group == group) {
+            list[count++] = &setup->spawns[i];
+        }
     }
     choice = newrnd() % count;
     first = choice;
