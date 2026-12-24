@@ -22,70 +22,6 @@ int soundStart(int sound, float *pos);
 __asm__(".include \"asm/data/prop/special.c.0/data.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.0000_0280.s\"");
 
-/* Anchor the existing literals to .sdata so GNU as emits GP-relative loads. */
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-#if defined(VERSION_US_1_1)
-        ".set specialLiterals, . - 0x2a24\n"
-#elif defined(VERSION_EU)
-        ".set specialLiterals, . - 0x41f0\n"
-#else
-        ".set specialLiterals, . - 0x2b10\n"
-#endif
-        ".set boatSignDamping, specialLiterals + 0x60\n"
-        ".set pubSignDamping, specialLiterals + 0x58\n"
-        ".set pubSignPi, specialLiterals + 0x5c\n"
-        ".set boatSignPi, specialLiterals + 0x64\n"
-        ".set gongDamping, specialLiterals + 0x68\n"
-        ".set gongPi, specialLiterals + 0x6c\n"
-        ".set reflectionLiterals, specialLiterals + 0x38\n"
-        ".set reflectionRate, reflectionLiterals\n"
-        ".set reflectionXRate, reflectionLiterals + 4\n"
-        ".set reflectionPhaseScale, reflectionLiterals + 8\n"
-        ".set reflectionXAmplitude, reflectionLiterals + 12\n"
-        ".set reflectionZRate, reflectionLiterals + 16\n"
-        ".set reflectionZAmplitude, reflectionLiterals + 20\n"
-        ".set bannerReverseWind, specialLiterals + 0x70\n"
-        ".set bannerWind, specialLiterals + 0x74\n"
-        ".set bannerDamping, specialLiterals + 0x78\n"
-        ".set bannerPi, specialLiterals + 0x7c\n"
-        ".set clockPi, specialLiterals + 0x50\n"
-#ifdef VERSION_US_1_1
-        ".set motionLiterals, specialLiterals + 4\n"
-#else
-        ".set motionLiterals, specialLiterals\n"
-#endif
-        ".set lanternDamping, motionLiterals + 0x80\n"
-        ".set lanternPi, motionLiterals + 0x84\n"
-        ".set lanternWind, specialLiterals + 0x80\n"
-        ".set chandelierWind, motionLiterals + 0x88\n"
-        ".set chandelierStiffness, motionLiterals + 0x8c\n"
-        ".set chandelierDamping, motionLiterals + 0x90\n"
-        ".set chandelierPi, motionLiterals + 0x94\n"
-        ".set outerWheelRate, motionLiterals + 0xa8\n"
-        ".set outerWheelPhaseScale, motionLiterals + 0xac\n"
-        ".set outerWheelHeight, motionLiterals + 0xb0\n"
-        ".set outerWheelAmplitude, motionLiterals + 0xb4\n"
-        ".set innerWheelRate, motionLiterals + 0xb8\n"
-        ".set innerWheelAmplitude, motionLiterals + 0xbc\n"
-        ".set innerWheelPhaseScale, motionLiterals + 0xc0\n"
-        ".set spaceship3Rate, motionLiterals + 0xf4\n"
-        ".set spaceship3PhaseScale, motionLiterals + 0xf8\n"
-        ".set bigshipRate, motionLiterals + 0xfc\n"
-        ".set bigshipPhaseScale, motionLiterals + 0x100\n"
-        ".set bigshipAmplitude, motionLiterals + 0x104\n"
-        ".set greenWaveRate, motionLiterals + 0x108\n"
-        ".set greenWavePhaseScale, motionLiterals + 0x10c\n"
-        ".set greenWaveRadius, motionLiterals + 0x110\n"
-        ".set greenWaveAmplitude, motionLiterals + 0x114\n"
-        ".set ringSpawnWidth, motionLiterals + 0x138\n"
-#ifdef VERSION_US_1_1
-        ".set fastWaterfallScroll, motionLiterals + 0x118\n"
-        ".set slowWaterfallScroll, motionLiterals + 0x11c\n"
-#else
-        ".set fastWaterfallScroll, motionLiterals + 0x11c\n"
-        ".set slowWaterfallScroll, motionLiterals + 0x118\n"
-#endif
-        ".popsection");
 __asm__(".include \"asm/data/prop/special.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
 
@@ -139,6 +75,17 @@ int soundStartLoopRange(int sound, float *pos, float range);
 void calculateClockTime(void);
 int newrnd(void);
 SpecialDamageFunc pubsignDamage, boatsignDamage, gongDamage, bannerDamage, lanternDamage, chandelierDamage;
+
+/* US 1.10 swings banners harder and damps banners and chandeliers more than the later builds. */
+#ifdef VERSION_US_1_1
+#define BANNER_WIND_SCALE 0.2f
+#define BANNER_DAMPING 0.85f
+#define CHANDELIER_DAMPING 0.85f
+#else
+#define BANNER_WIND_SCALE 0.15f
+#define BANNER_DAMPING 0.93f
+#define CHANDELIER_DAMPING 0.93f
+#endif
 
 #ifdef VERSION_US_1_1
 #define SPECIAL_LOCKED_STATE 0
@@ -725,7 +672,6 @@ void streamersPropTick(SpecialProp *p) {
         }
     }
 }
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0038_0054.s\"");
 
 /**
  * Wobbles the reflection vertices in x and z with sine terms driven by the frame counter.
@@ -742,62 +688,21 @@ void reflectionsPropTick(SpecialProp *p) {
     allocateOverrideChunk(p, 0, 1, 1);
     override = getOverrideChunk(p, 0, 1, 1, &count);
     if (override != 0) {
-        int length = count;
         float (*destination)[3] = override;
         const float (*source)[3] = part->positions;
-        int frame;
-        unsigned int sineBase;
-        int more;
-        register int i __asm__("$7");
-        i = 0;
-        if (length > 0) {
-            frame = gameframe;
-            __asm__("lui %0,%%hi(g_SinTable)" : "=r"(sineBase) : "r"(frame));
-            do {
-                register const float *sineTable __asm__("$3");
-                register float framePhase __asm__("$f4");
-                register float rate __asm__("$f2");
-                float yPhase;
-                float yScale;
-                register float xOffset __asm__("$f1");
-                float zRate;
-                float phaseScale;
-                float rounding;
-                register float xAmplitude __asm__("$f5");
-                float x;
-                float zAmplitude;
-                int xIndex, zIndex;
+        int i;
 
-                __asm__("" : "+r"(frame));
-                framePhase = (float)frame;
-                __asm__("lwc1 %0,%1" : "=f"(rate) : "m"(reflectionRate), "f"(framePhase));
-                __asm__("lwc1 %0,%1" : "=f"(yPhase) : "m"((*source)[1]), "f"(rate));
-                __asm__("addiu %0,%1,%%lo(g_SinTable)" : "=r"(sineTable) : "r"(sineBase), "f"(framePhase), "f"(rate), "f"(yPhase));
-                __asm__("li.s %0,8.0" : "=f"(yScale), "+r"(i) : "r"(sineTable));
-                i++;
-                __asm__("" : "+f"(framePhase) : "r"(i));
-                framePhase *= rate;
-                __asm__("lwc1 %0,%2" : "=f"(xOffset), "+f"(yPhase) : "m"(reflectionXRate), "f"(framePhase));
-                yPhase *= yScale;
-                __asm__("lwc1 %0,%1" : "=f"(phaseScale) : "m"(reflectionPhaseScale), "f"(yPhase));
-                __asm__("li.s %0,0.5" : "=f"(rounding), "+r"(i) : "f"(phaseScale), "f"(yPhase));
-                more = i < length;
-                __asm__("" : "+r"(more), "+f"(xOffset));
-                xOffset = framePhase * xOffset;
-                __asm__("lwc1 %0,%1" : "=f"(xAmplitude) : "m"(reflectionXAmplitude), "f"(xOffset));
-                __asm__("lwc1 %0,%1" : "=f"(x) : "m"((*source)[0]), "f"(xAmplitude));
-                __asm__("lwc1 %0,%2" : "=f"(zRate), "+f"(yPhase) : "m"(reflectionZRate), "f"(x));
-                yPhase += xOffset;
-                __asm__("lwc1 %0,%2" : "=f"(zAmplitude), "+f"(framePhase) : "m"(reflectionZAmplitude), "f"(yPhase));
-                framePhase *= zRate;
-                xIndex = (int)(yPhase * phaseScale + rounding) & 2047;
-                (*destination)[0] = x + sineTable[xIndex] * xAmplitude;
-                (*destination)[1] = (*source)[1];
-                zIndex = (int)(((*source)[1] * yScale + framePhase) * phaseScale + rounding) & 2047;
-                (*destination)[2] = (*source)[2] + sineTable[zIndex] * zAmplitude;
-                source++;
-                destination++;
-            } while (more);
+        for (i = 0; i < count; i++) {
+            float x = (*source)[0];
+            float time = (float)gameframe * 0.1f;
+            float phase = (*source)[1] * 8.0f;
+
+            (*destination)[0] = x + g_SinTable[(int)((phase + time * 0.7f) * 325.94931f + 0.5f) & 2047] * 0.15f;
+            (*destination)[1] = (*source)[1];
+            (*destination)[2] = (*source)[2]
+                    + g_SinTable[(int)(((*source)[1] * 8.0f + time * 0.2f) * 325.94931f + 0.5f) & 2047] * 0.08f;
+            source++;
+            destination++;
         }
     }
 }
@@ -906,9 +811,9 @@ void calculateClockTime(void) {
     clockHours = hours;
     clockMinutes = minutes;
     clockSeconds = seconds;
-    clockRadHours = hoursDegrees * clockPi / 180.0f;
-    clockRadSeconds = secondsDegrees * clockPi / 180.0f;
-    clockRadMinutes = minutesDegrees * clockPi / 180.0f;
+    clockRadHours = hoursDegrees * 3.1415927f / 180.0f;
+    clockRadSeconds = secondsDegrees * 3.1415927f / 180.0f;
+    clockRadMinutes = minutesDegrees * 3.1415927f / 180.0f;
 }
 
 /**
@@ -1014,11 +919,6 @@ float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, Swi
     }
     return multiplier;
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00c8.s\"");
-#else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00c4.s\"");
-#endif
 
 /**
  * Pushes the pub sign swing when it is hit and plays a hit sound.
@@ -1195,9 +1095,9 @@ void pubsignPropTick(SpecialProp *p) {
     data[5] += weatherCalcWindStrengthInDir(&p->x, p->room, &direction.x) * 0.25f * updateframesf;
 #endif
     for (frame = 0; frame < updateframesi; frame++) {
-        swingProp(p, 0, 3.0f, pubSignDamping, 0.0f);
+        swingProp(p, 0, 3.0f, 0.9f, 0.0f);
     }
-    matrixRotX(p->ob->mtx + 16, ((float *)p->data)[2] * pubSignPi / 180.0f);
+    matrixRotX(p->ob->mtx + 16, ((float *)p->data)[2] * 3.1415927f / 180.0f);
 }
 
 /**
@@ -1211,10 +1111,10 @@ void boatsignPropTick(SpecialProp *p) {
 
     sceVu0UnitMatrix(p->ob->mtx);
     for (frame = 0; frame < updateframesi; frame++) {
-        swingProp(p, 0, 3.0f, boatSignDamping, 90.0f);
+        swingProp(p, 0, 3.0f, 0.85f, 90.0f);
     }
     data = (float *)p->data;
-    matrixRotX(p->ob->mtx + 16, data[2] * boatSignPi / 180.0f);
+    matrixRotX(p->ob->mtx + 16, data[2] * 3.1415927f / 180.0f);
 }
 
 /**
@@ -1228,10 +1128,10 @@ void gongPropTick(SpecialProp *p) {
 
     sceVu0UnitMatrix(p->ob->mtx);
     for (frame = 0; frame < updateframesi; frame++) {
-        swingProp(p, 0, 3.5f, gongDamping, 20.0f);
+        swingProp(p, 0, 3.5f, 0.8f, 20.0f);
     }
     data = (float *)p->data;
-    matrixRotX(p->ob->mtx + 16, data[2] * gongPi / 180.0f);
+    matrixRotX(p->ob->mtx + 16, data[2] * 3.1415927f / 180.0f);
 }
 
 /**
@@ -1256,15 +1156,15 @@ void bannerPropTick(SpecialProp *p) {
     int frame;
 
     if (p->ry >= 180.0f) {
-        impulse = -wind * bannerReverseWind * updateframesf;
+        impulse = -wind * BANNER_WIND_SCALE * updateframesf;
     } else {
-        impulse = wind * bannerWind * updateframesf;
+        impulse = wind * BANNER_WIND_SCALE * updateframesf;
     }
     data[5] = current + impulse;
     for (frame = 0; frame < updateframesi; frame++) {
-        swingProp(p, 0, stiffness, bannerDamping, 70.0f);
+        swingProp(p, 0, stiffness, BANNER_DAMPING, 70.0f);
     }
-    matrixRotX(p->ob->mtx, ((float *)p->data)[2] * bannerPi / 180.0f);
+    matrixRotX(p->ob->mtx, ((float *)p->data)[2] * 3.1415927f / 180.0f);
 }
 
 void weatherGetWindAtPosition(float *position, int room, float wind[3]);
@@ -1278,34 +1178,26 @@ void matrixRotZXY(float *matrix, float x, float y, float z);
 void lanternPropTick(SpecialProp *p) {
     float wind[3];
     float *data = (float *)p->data;
-    int frame = 0;
+    int frame;
     float windScale;
     const float *angles;
 
     weatherGetWindAtPosition(&p->x, p->room, wind);
 #ifdef VERSION_US_1_1
-    windScale = lanternWind;
+    windScale = 0.2f;
 #else
     windScale = 0.25f;
 #endif
     data[5] += wind[0] * windScale * updateframesf;
     data[6] += wind[1] * windScale * updateframesf;
     data[7] += wind[2] * windScale * updateframesf;
-    if (updateframesi > 0) {
-        register float stiffness __asm__("$f22") = 3.0f;
-        float damping = lanternDamping;
-        register float limit __asm__("$f20") = 80.0f;
-        int moreFrames;
-
-        do {
-            swingProp(p, 0, stiffness, damping, limit);
-            swingProp(p, 2, stiffness, damping, limit);
-            moreFrames = ++frame < updateframesi;
-        } while (moreFrames);
+    for (frame = 0; frame < updateframesi; frame++) {
+        swingProp(p, 0, 3.0f, 0.9f, 80.0f);
+        swingProp(p, 2, 3.0f, 0.9f, 80.0f);
     }
     angles = (const float *)p->data;
-    matrixRotZXY(p->ob->mtx, angles[2] * lanternPi / 180.0f, 0.0f,
-            angles[4] * lanternPi / 180.0f);
+    matrixRotZXY(p->ob->mtx, angles[2] * 3.1415927f / 180.0f, 0.0f,
+            angles[4] * 3.1415927f / 180.0f);
 }
 
 /**
@@ -1318,30 +1210,22 @@ void chandelierPropTick(SpecialProp *p) {
     float *data = (float *)p->data;
     float windScale;
     float frameDelta;
-    int frame = 0;
+    int frame;
     const float *angles;
 
     weatherGetWindAtPosition(&p->x, p->room, wind);
-    windScale = chandelierWind;
+    windScale = 0.2f;
     frameDelta = updateframesf;
     data[5] += wind[0] * windScale * frameDelta;
     data[6] += wind[1] * windScale * frameDelta;
     data[7] += wind[2] * windScale * frameDelta;
-    if (updateframesi > 0) {
-        float stiffness = chandelierStiffness;
-        float damping = chandelierDamping;
-        register float limit __asm__("$f20") = 80.0f;
-        int moreFrames;
-
-        do {
-            swingProp(p, 0, stiffness, damping, limit);
-            swingProp(p, 2, stiffness, damping, limit);
-            moreFrames = ++frame < updateframesi;
-        } while (moreFrames);
+    for (frame = 0; frame < updateframesi; frame++) {
+        swingProp(p, 0, 2.7f, CHANDELIER_DAMPING, 80.0f);
+        swingProp(p, 2, 2.7f, CHANDELIER_DAMPING, 80.0f);
     }
     angles = (const float *)p->data;
-    matrixRotZXY(p->ob->mtx, angles[2] * chandelierPi / 180.0f, 0.0f,
-            angles[4] * chandelierPi / 180.0f);
+    matrixRotZXY(p->ob->mtx, angles[2] * 3.1415927f / 180.0f, 0.0f,
+            angles[4] * 3.1415927f / 180.0f);
 }
 
 /**
@@ -1445,7 +1329,7 @@ void electricityPropTick(SpecialProp *p) {
             if (st != 0) {
             float g = (float)gameframe;
             float k = 12.0f;
-            float rt = electricityRate;
+            float rt = 0.05f;
             int upd = updateframesi;
             float time;
             float *dstST;
@@ -1462,10 +1346,10 @@ void electricityPropTick(SpecialProp *p) {
                 electricityTextureOffset[i - 1] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
             }
             for (j = 0; j < count; j++) {
-                int a = (int)((src[2] * 8.0f + time) * electricityPhaseScale + 0.5f);
-                int b = (int)((src[0] * 8.0f + time) * electricityPhaseScale + 0.5f);
-                float sinA = g_SinTable[b & 2047] * electricityAmplitude;
-                float sinB = g_SinTable[(a + 512) & 2047] * electricityAmplitude;
+                int a = (int)((src[2] * 8.0f + time) * 325.94931f + 0.5f);
+                int b = (int)((src[0] * 8.0f + time) * 325.94931f + 0.5f);
+                float sinA = g_SinTable[b & 2047] * 0.1f;
+                float sinB = g_SinTable[(a + 512) & 2047] * 0.1f;
 
                 dst[0] = src[0];
                 dst[1] = src[1] + sinA + sinB;
@@ -1493,7 +1377,7 @@ void electricityPropTick(SpecialProp *p) {
             *t += updateframesf / 60.0f;
 #endif
             numOn++;
-            if (updateframesi && (float)(unsigned int)newrnd() * 2.3283064e-10f / updateframesf * electricityLife + electricityLife <= *t) {
+            if (updateframesi && (float)(unsigned int)newrnd() * 2.3283064e-10f / updateframesf * 0.6f + 0.6f <= *t) {
                 electricityOn[j] = 0;
             }
         }
@@ -1527,10 +1411,10 @@ void electricityPropTick(SpecialProp *p) {
  * @param p Wheel prop.
  */
 void outerwheelsPropTick(SpecialProp *p) {
-    float phase = (float)gameframe * outerWheelRate * outerWheelPhaseScale;
-    float base = p->baseY + outerWheelHeight;
+    float phase = (float)gameframe * 0.1f * 325.94931f;
+    float base = p->baseY + 0.16f;
     int index = (int)(phase + 0.5f) & 2047;
-    p->y = base + g_SinTable[index] * outerWheelAmplitude;
+    p->y = base + g_SinTable[index] * 0.2f;
 }
 
 /**
@@ -1551,9 +1435,9 @@ void innerwheelsPropTick(SpecialProp *p) {
         height = -base;
         direction = -1.0f;
     }
-    phase = height * 3.5f + frame * innerWheelRate;
-    index = (int)(phase * innerWheelPhaseScale + 0.5f) & 2047;
-    p->y = base + g_SinTable[index] * innerWheelAmplitude * direction;
+    phase = height * 3.5f + frame * 0.05f;
+    index = (int)(phase * 325.94931f + 0.5f) & 2047;
+    p->y = base + g_SinTable[index] * 0.2f * direction;
 }
 int newrnd(void);
 void allocateOverrideChunk(SpecialProp *p, int part, int stream, int buffer);
@@ -1623,20 +1507,15 @@ void spaceship2PropTick(SpecialProp *p) {
     p->y = p->baseY + g_SinTable[(int)(gameframe * 0.003f * 325.94931f + 0.5f) & 2047];
     p->z = p->baseZ + g_SinTable[(int)(gameframe * 0.01f * 325.94931f + 0.5f) & 2047] * 10.0f;
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0124.s\"");
-#else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_0120.s\"");
-#endif
 /**
  * Bobs the third spaceship up and down on a sine wave.
  *
  * @param p Spaceship prop.
  */
 void spaceship3PropTick(SpecialProp *p) {
-    float phase = (float)gameframe * spaceship3Rate * spaceship3PhaseScale;
+    float phase = (float)gameframe * 0.15f * 325.94931f;
     int index = (int)(phase + 0.5f) & 2047;
-    p->y = p->baseY + g_SinTable[index] * spaceship3Rate;
+    p->y = p->baseY + g_SinTable[index] * 0.15f;
 }
 
 /**
@@ -1645,9 +1524,9 @@ void spaceship3PropTick(SpecialProp *p) {
  * @param p Ship prop.
  */
 void bigshipPropTick(SpecialProp *p) {
-    float phase = (float)gameframe * bigshipRate * bigshipPhaseScale;
+    float phase = (float)gameframe * 0.008f * 325.94931f;
     int index = (int)(phase + 0.5f) & 2047;
-    p->y = p->baseY + g_SinTable[index] * bigshipAmplitude;
+    p->y = p->baseY + g_SinTable[index] * 0.15f;
 }
 
 /**
@@ -1657,72 +1536,32 @@ void bigshipPropTick(SpecialProp *p) {
  * @note Quirk: heavy register pinning and a custom sqrt.s encoding keep the original code.
  */
 void greenthingPropTick(SpecialProp *p) {
-    register SpecialObModel *model __asm__("$3") = p->ob->model;
-    register unsigned int partBytes __asm__("$2") = model->numparts * sizeof(SpecialModelPart);
-    register const SpecialModelPart *part __asm__("$18");
-    register float (*destination)[3] __asm__("$17");
+    SpecialObModel *model = p->ob->model;
+    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
     void *override;
     int count;
-    int i;
 
-    part = (const SpecialModelPart *)((const unsigned char *)model - partBytes);
-    __asm__("" : "+r"(part));
     allocateOverrideChunk(p, 0, 1, 1);
     override = getOverrideChunk(p, 0, 1, 1, &count);
     if (override != 0) {
+        float (*destination)[3] = override;
         const float (*source)[3] = part->positions;
-        register int more __asm__("$4");
-        unsigned int sineBase;
-        destination = override;
-        __asm__("" : "+r"(source), "+r"(destination));
-        if (count <= 0) {
-            return;
-        }
-        i = 0;
-        __asm__("lui %0,%%hi(g_SinTable)" : "=r"(sineBase));
-        do {
+        int i;
+
+        for (i = 0; i < count; i++) {
             float x = (*source)[0];
             float z = (*source)[2];
             float radius = sqrtf(x * x + z * z);
-            float phase;
-            float sinusoid;
-            float timePhase;
-            float rate;
-            float displacement;
-            register float y __asm__("$f3");
-            register float scale __asm__("$f4");
-            register float rounding __asm__("$f5");
-            float amplitude;
-            const float *sineTable;
-            int index;
+            float time = (float)gameframe * 0.1f;
+            float wave;
 
-            timePhase = (float)gameframe;
-            __asm__("lwc1 %0,%1" : "=f"(rate) : "m"(greenWaveRate), "f"(timePhase));
-            __asm__("add.s %0,%1,%1" : "=f"(phase) : "f"(radius), "f"(rate));
-            __asm__("lwc1 %0,%1" : "=f"(scale) : "m"(greenWavePhaseScale), "f"(phase));
-            __asm__("li.s %0,0.5" : "=f"(rounding) : "f"(timePhase), "f"(rate), "f"(phase), "f"(scale));
-            __asm__("addiu %0,%2,%%lo(g_SinTable)" : "=r"(sineTable), "+f"(timePhase) : "r"(sineBase), "f"(rounding));
-            timePhase *= rate;
-            __asm__("" : "+f"(x) : "f"(timePhase));
             (*destination)[0] = x;
-            displacement = greenWaveRadius;
-            __asm__("" : "+f"(displacement), "+r"(i));
-            i++;
-            __asm__("lwc1 %0,%1" : "=f"(amplitude) : "m"(greenWaveAmplitude), "r"(i));
-            more = i < count;
-            __asm__("" : "+r"(more), "+f"(phase), "+f"(amplitude));
-            phase += timePhase;
-            __asm__("lwc1 %0,%2" : "=f"(y), "+f"(displacement) : "m"((*source)[1]), "f"(phase));
-            displacement -= radius;
-            __asm__("" : "+r"(source) : "f"(displacement));
-            source++;
-            __asm__("" : "+f"(scale), "+f"(rounding), "+f"(amplitude) : "r"(source));
-            index = (int)(phase * scale + rounding) & 2047;
-            sinusoid = sineTable[index];
+            wave = g_SinTable[(int)((radius + radius + time) * 325.94931f + 0.5f) & 2047];
+            (*destination)[1] = (*source)[1] - (2.6f - radius) * ((wave + 0.5f) * 0.07f);
             (*destination)[2] = z;
-            (*destination)[1] = y - displacement * ((sinusoid + rounding) * amplitude);
+            source++;
             destination++;
-        } while (more);
+        }
     }
 }
 
@@ -1740,16 +1579,7 @@ void waterfallPropTick(SpecialProp *p, int mode) {
     const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
     float (*destination)[4];
     int count;
-#ifdef VERSION_US_1_1
     float speed;
-#else
-    register float speed __asm__("$f2");
-#endif
-    float frames;
-    float current;
-    float increment;
-    register float wrap __asm__("$f2");
-    float nextScroll;
 
     allocateOverrideChunk(p, 0, 1, 2);
     destination = getOverrideChunk(p, 0, 1, 2, &count);
@@ -1768,48 +1598,23 @@ void waterfallPropTick(SpecialProp *p, int mode) {
         }
     }
 #ifdef VERSION_US_1_1
-    if (mode == 0) {
-        goto fast;
+    switch (mode) {
+    case 0:
+        speed = 0.01f;
+        break;
+    case 1:
+        speed = 0.005f;
+        break;
     }
-    frames = updateframesf;
-    if (mode == 1) {
-        goto slow;
-    }
-    /* The dispatcher supplies modes 0 and 1. Keep the original fallback register. */
-;
-    current = data[10];
-    goto scroll;
-fast:
-    speed = fastWaterfallScroll;
-    frames = updateframesf;
-    goto loadScroll;
-slow:
-    speed = slowWaterfallScroll;
-loadScroll:
 #else
-    speed = slowWaterfallScroll;
-    frames = updateframesf;
+    speed = 0.005f;
     if (mode == 0) {
-        speed = fastWaterfallScroll;
+        speed = 0.01f;
     }
 #endif
-    current = data[10];
-#ifdef VERSION_US_1_1
-scroll:
-#endif
-    __asm__ ("" : "+f" (speed) : "f" (current));
-    increment = frames * speed;
-#ifdef VERSION_US_1_1
-    /* Keep the product ahead of the wrap threshold load. */
-    __asm__ ("li.s %0,1.0" : "=f" (wrap) : "f" (increment));
-#else
-    wrap = 1.0f;
-#endif
-    nextScroll = current + increment;
-    data[10] = nextScroll;
-    if (nextScroll > wrap) {
-        nextScroll -= wrap;
-        data[10] = nextScroll;
+    data[10] += updateframesf * speed;
+    if (data[10] > 1.0f) {
+        data[10] -= 1.0f;
     }
 }
 
@@ -1915,11 +1720,6 @@ void laserPropTick(SpecialProp *p) {
             g_SinTable[(int)((t + t + 135.0f) * 3.1415927f / 180.0f * 325.94931f + 0.5f) & 2047] * 0.25f + 0.75f,
             1.0f);
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.013c_0140.s\"");
-#else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0138_013c.s\"");
-#endif
 
 float cosf(float x);
 
@@ -2074,13 +1874,10 @@ void blastspawnPropTick(SpecialProp *p) {
  * @param p Ring spawn prop.
  */
 void ringspawnPropTick(SpecialProp *p) {
-    int i = 0;
+    int i;
     float *data = (float *)p->data;
-    if (p->ob->model->numparts > 0) {
-        float width = ringSpawnWidth;
-        for (i = 0; i < p->ob->model->numparts; i++) {
-            matrixScaleSet(p->ob->mtx + i * 16, width, data[11], width);
-        }
+    for (i = 0; i < p->ob->model->numparts; i++) {
+        matrixScaleSet(p->ob->mtx + i * 16, 0.9f, data[11], 0.9f);
     }
     p->ry += updateframesf * 6.0f;
 }
