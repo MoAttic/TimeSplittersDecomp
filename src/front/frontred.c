@@ -3,11 +3,6 @@
 #include "../../include/joy.h"
 void dlSetBlend(int mode);
 
-
-
-
-
-
 #ifdef VERSION_US_1_1
 LevelEntry levels[6] = {
 	{ "Prison\n", 1 },
@@ -22,31 +17,20 @@ int curselect = 0;
 static int numlevels __attribute__((section(".sbss")));
 static const char frontred_title[] __attribute__((section(".rodata"))) = "Redemption Temporary Menu\n\n";
 #else
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-#ifdef VERSION_EU
-	"\t.globl frontred_dash\n"
-	"frontred_dash:\n"
-	"\t.word 0x00000a2d\n"
-#endif
-	"\t.globl curselect\n"
-	"curselect:\n"
-	"\t.word 0x00000000\n"
-	"frontred_title:\n"
-	"\t.word 0x000a0a2d, 0x00000000\n"
-	"\t.popsection\n"
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl numlevels\n"
-	"numlevels:\n"
-#ifdef VERSION_EU
-	"\t.space 8\n"
-#else
-	"\t.space 4\n"
-#endif
-	"\t.popsection\n"
-);
+const char frontred_dash[] = "-\n";
+
+int curselect = 0;
+static int numlevels __attribute__((section(".sbss")));
+static const char frontred_title[] = "-\n\n";
+
+LevelEntry levels[6] = {
+	{ frontred_dash, 1 },
+	{ frontred_dash, 2 },
+	{ frontred_dash, 3 },
+	{ frontred_dash, 4 },
+	{ frontred_dash, 7 },
+	{ 0, 0 }
+};
 #endif
 
 /**
@@ -117,23 +101,3 @@ void frontredGfx(void) {
 		textPrint(&x, &y, levels[i].name, (i == curselect) ? 0x7f7f7f7fU : 0x4040407fU);
 	}
 }
-
-#ifdef VERSION_US_2_0
-LevelEntry levels[6] = {
-	{ textbox_dash, 1 },
-	{ textbox_dash, 2 },
-	{ textbox_dash, 3 },
-	{ textbox_dash, 4 },
-	{ textbox_dash, 7 },
-	{ 0, 0 }
-};
-#elif defined(VERSION_EU)
-LevelEntry levels[6] = {
-	{ frontred_dash, 1 },
-	{ frontred_dash, 2 },
-	{ frontred_dash, 3 },
-	{ frontred_dash, 4 },
-	{ frontred_dash, 7 },
-	{ 0, 0 }
-};
-#endif
