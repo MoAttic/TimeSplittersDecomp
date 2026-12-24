@@ -9,6 +9,7 @@
 
 #include "ob_layout.h"
 #include "preload_layout.h"
+#include "chr_layout.h"
 
 /**
  * One callback slot of a prop: a generic callback, a damage callback and a data argument.
@@ -931,25 +932,8 @@ typedef struct {
     PdChallengeMod *mods;
 } PdChallengeSetup;
 
-/**
- * Character definition view used for its voice sounds.
- * @behavior Entries of chrs, indexed by the character's definition number.
- */
-typedef struct {
-    /** Name reference; not read by prop code. */
-    int name;
-#ifdef VERSION_US_1_1
-    /** US 1.1: second name reference; not read by prop code. */
-    int longName;
-#endif
-    /**
-     * Sound numbers: up to 18 pain sounds from index 0 and up to 6 death sounds from index 18, each list zero
-     * terminated.
-     */
-    short *sounds;
-    /** Not accessed. */
-    unsigned char pad8[36];
-} PdChrDef;
+/** A character definition as propDamage reads it for the voice sounds. */
+typedef ChrDef PdChrDef;
 
 /**
  * View of a 352 byte HUD record that receives the damage flash.

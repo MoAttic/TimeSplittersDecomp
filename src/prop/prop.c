@@ -5934,7 +5934,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                 short *sounds;
                 int n;
 
-                sounds = chrs[PD_S(chr, 4)].sounds;
+                sounds = (short *)chrs[PD_S(chr, 4)].sounds;
                 lastreactionframenum = gameframe;
                 for (n = 0; sounds[n] != 0 && n < 18; n++) {
                 }
@@ -5950,7 +5950,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             short *sounds;
             int n;
 
-            sounds = chrs[PD_S(chr, 4)].sounds;
+            sounds = (short *)chrs[PD_S(chr, 4)].sounds;
             lastreactionframenum = gameframe;
             n = 0;
             if (sounds[18] != 0) {
