@@ -34,6 +34,14 @@ Vector S5432 = { 2.60188699e-06f, -0.000198074136f, 0.0083330255f, -0.166666567f
 	"vmaddaz.xyzw $ACCxyzw,$vf6xyzw,$vf8z\n\t" \
 	"vmaddw.xyzw $vf9xyzw,$vf7xyzw,$vf8w\n\t"
 
+/**
+ * Transforms a homogeneous vector by a matrix whose rows are its basis vectors.
+ * @behavior Computes matrix[0]*x + matrix[1]*y + matrix[2]*z + matrix[3]*w. Runs on VU0 in
+ * macro mode and overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param matrix transform; MUST be 16-byte aligned
+ * @param in vector to transform; MUST be 16-byte aligned
+ */
 void sceVu0ApplyMatrix(Vector out, Matrix matrix, const Vector in)
 {
 	__asm__ volatile(LOAD_MATRIX("%1") TRANSFORM("%2") STORE("$vf9")
@@ -45,6 +53,14 @@ void sceVu0ApplyMatrix(Vector out, Matrix matrix, const Vector in)
 	"addi " count "," count ",-1\n\taddi " in "," in ",16\n\t" \
 	"bne $0," count ",1b\n\taddi " out "," out ",16\n\t"
 
+/**
+ * Concatenates two transforms so that b acts first and a second.
+ * @behavior Each row of out is row i of b transformed by a. out MAY alias a or b. Runs on VU0
+ * in macro mode and overwrites VU0 registers.
+ * @param out receives the result matrix; MUST be 16-byte aligned
+ * @param a outer transform; MUST be 16-byte aligned
+ * @param b inner transform; MUST be 16-byte aligned
+ */
 void sceVu0MulMatrix(Matrix out, Matrix a, Matrix b)
 {
 	register int rows __asm__("$7");
@@ -55,6 +71,14 @@ void sceVu0MulMatrix(Matrix out, Matrix a, Matrix b)
 		: "+r"(out), "+r"(b), "=&r"(rows) : "r"(a) : "memory");
 }
 
+/**
+ * Computes the cross product of two 3D vectors.
+ * @behavior Sets out.xyz to a x b and out.w to 0. Runs on VU0 in macro mode and overwrites VU0
+ * registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param a left operand; MUST be 16-byte aligned
+ * @param b right operand; MUST be 16-byte aligned
+ */
 void sceVu0OuterProduct(Vector out, const Vector a, const Vector b)
 {
 	__asm__ volatile(LOAD_LEFT LOAD_RIGHT
@@ -66,6 +90,13 @@ void sceVu0OuterProduct(Vector out, const Vector a, const Vector b)
 
 #define SUM_XYZ "vaddy.x $vf5x,$vf5x,$vf5y\n\tvaddz.x $vf5x,$vf5x,$vf5z\n\t"
 
+/**
+ * Computes the 3D dot product.
+ * @behavior Ignores both w components. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param a first vector; MUST be 16-byte aligned
+ * @param b second vector; MUST be 16-byte aligned
+ * @return ax*bx + ay*by + az*bz
+ */
 float sceVu0InnerProduct(const Vector a, const Vector b)
 {
 	float result;
@@ -77,6 +108,14 @@ float sceVu0InnerProduct(const Vector a, const Vector b)
 	return result;
 }
 
+/**
+ * Scales a 3D direction to unit length.
+ * @behavior Divides x, y and z by their Euclidean length and sets w to 0. A zero vector is not
+ * reported; the VU saturates the division and the result is zero. Runs on VU0 in macro mode
+ * and overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param in vector to normalize; MUST be 16-byte aligned
+ */
 void sceVu0Normalize(Vector out, const Vector in)
 {
 	__asm__ volatile(LOAD_LEFT
@@ -92,6 +131,13 @@ void sceVu0Normalize(Vector out, const Vector in)
 	"pextlw $14,$11,$10\n\tpextuw $15,$11,$10\n\t" \
 	"pcpyld $8,$14,$12\n\tpcpyud $9,$12,$14\n\tpcpyld $10,$15,$13\n\t"
 
+/**
+ * Swaps the rows and columns of a 4x4 matrix.
+ * @behavior Reads all rows before writing, so out MAY alias in. Uses EE 128-bit integer
+ * operations only.
+ * @param out receives the result matrix; MUST be 16-byte aligned
+ * @param in source matrix; MUST be 16-byte aligned
+ */
 void sceVu0TransposeMatrix(Matrix out, Matrix in)
 {
 	/* Interleave words in each row pair, then combine their doublewords. */
@@ -103,6 +149,14 @@ void sceVu0TransposeMatrix(Matrix out, Matrix in)
 		: : "r"(out), "r"(in) : "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15", "memory");
 }
 
+/**
+ * Inverts a rigid transform made of a rotation and a translation.
+ * @behavior Transposes the 3x3 rotation and sets the translation to the negated original
+ * rotated by that transpose, keeping in[3][3]. Scale or shear gives a wrong result. out MAY
+ * alias in. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the result matrix; MUST be 16-byte aligned
+ * @param in rotation rows MUST be orthonormal with w 0; MUST be 16-byte aligned
+ */
 void sceVu0InversMatrix(Matrix out, Matrix in)
 {
 	/* Transpose the orthonormal basis and apply it to the negated translation. */
@@ -120,11 +174,27 @@ void sceVu0InversMatrix(Matrix out, Matrix in)
 		: : "r"(out), "r"(in) : "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15", "memory");
 }
 
+/**
+ * Divides all four components by one scalar.
+ * @behavior Computes one reciprocal and multiplies. Division by zero is not reported and
+ * saturates. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param in dividend; MUST be 16-byte aligned
+ * @param scale divisor; SHOULD NOT be 0
+ */
 void sceVu0DivVector(Vector out, const Vector in, float scale)
 {
 	DIVIDE("xyzw", out, in, scale);
 }
 
+/**
+ * Divides x, y and z by one scalar and passes w through.
+ * @behavior Computes one reciprocal and multiplies; out.w is in.w. Division by zero saturates.
+ * Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param in dividend; MUST be 16-byte aligned
+ * @param scale divisor; SHOULD NOT be 0
+ */
 void sceVu0DivVectorXYZ(Vector out, const Vector in, float scale)
 {
 	DIVIDE("xyz", out, in, scale);
@@ -138,32 +208,80 @@ void sceVu0DivVectorXYZ(Vector out, const Vector in, float scale)
 		"vmaddx." mask " $vf9" mask ",$vf5" mask ",$vf8x\n\t" STORE("$vf9") \
 		: : "r"(out), "r"(a), "r"(b), "f"(weight) : "$8", "memory")
 
+/**
+ * Blends two vectors linearly.
+ * @behavior Sets all four components to a*weight + b*(1 - weight), so weight 1 gives a. Values
+ * outside 0 to 1 extrapolate. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param a value at weight 1; MUST be 16-byte aligned
+ * @param b value at weight 0; MUST be 16-byte aligned
+ * @param weight blend factor
+ */
 void sceVu0InterVector(Vector out, const Vector a, const Vector b, float weight)
 {
 	INTERPOLATE("xyzw", "", out, a, b, weight);
 }
 
+/**
+ * Adds two vectors component by component.
+ * @behavior Sets every component x, y, z and w of out to a + b. Runs on VU0 in macro mode and
+ * overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param a first operand; MUST be 16-byte aligned
+ * @param b second operand; MUST be 16-byte aligned
+ */
 void sceVu0AddVector(Vector out, const Vector a, const Vector b)
 {
 	BINARY("vadd", out, a, b);
 }
 
+/**
+ * Subtracts one vector from another component by component.
+ * @behavior Sets every component x, y, z and w of out to a - b. Runs on VU0 in macro mode and
+ * overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param a first operand; MUST be 16-byte aligned
+ * @param b second operand; MUST be 16-byte aligned
+ */
 void sceVu0SubVector(Vector out, const Vector a, const Vector b)
 {
 	BINARY("vsub", out, a, b);
 }
 
+/**
+ * Multiplies two vectors component by component.
+ * @behavior Sets every component x, y, z and w of out to a * b. Runs on VU0 in macro mode and
+ * overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param a first operand; MUST be 16-byte aligned
+ * @param b second operand; MUST be 16-byte aligned
+ */
 void sceVu0MulVector(Vector out, const Vector a, const Vector b)
 {
 	BINARY("vmul", out, a, b);
 }
 
+/**
+ * Multiplies all four components by one scalar.
+ * @behavior w is scaled too. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param in source vector; MUST be 16-byte aligned
+ * @param scale factor
+ */
 void sceVu0ScaleVector(Vector out, const Vector in, float scale)
 {
 	__asm__ volatile(LOAD_LEFT LOAD_SCALE "vmulx.xyzw $vf6xyzw,$vf4xyzw,$vf5x\n\t" STORE("$vf6")
 		: : "r"(out), "r"(in), "f"(scale) : "$8", "memory");
 }
 
+/**
+ * Moves a transform by adding to its translation row.
+ * @behavior Copies rows 0 to 2, adds offset.xyz to row 3 and keeps in[3][3]. offset.w is
+ * ignored. out MAY alias in. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the result matrix; MUST be 16-byte aligned
+ * @param in source matrix; MUST be 16-byte aligned
+ * @param offset translation to add; MUST be 16-byte aligned
+ */
 void sceVu0TransMatrix(Matrix out, Matrix in, const Vector offset)
 {
 	/* Add the offset to the translation row, preserving its w component. */
@@ -175,11 +293,23 @@ void sceVu0TransMatrix(Matrix out, Matrix in, const Vector offset)
 		: : "r"(out), "r"(in), "r"(offset) : "$7", "$8", "$9", "memory");
 }
 
+/**
+ * Copies one quadword.
+ * @behavior Copies 16 bytes with a single 128-bit load and store.
+ * @param out destination; MUST be 16-byte aligned
+ * @param in source; MUST be 16-byte aligned
+ */
 void sceVu0CopyVector(Vector out, const Vector in)
 {
 	__asm__ volatile("lq $6,0(%1)\n\tsq $6,0(%0)" : : "r"(out), "r"(in) : "$6", "memory");
 }
 
+/**
+ * Copies a 4x4 matrix.
+ * @behavior Loads all 64 bytes before storing, so the buffers MAY overlap.
+ * @param out destination; MUST be 16-byte aligned
+ * @param in source; MUST be 16-byte aligned
+ */
 void sceVu0CopyMatrix(Matrix out, Matrix in)
 {
 	/* Read every row before writing so the buffers can overlap. */
@@ -189,26 +319,57 @@ void sceVu0CopyMatrix(Matrix out, Matrix in)
 		: : "r"(out), "r"(in) : "$6", "$7", "$8", "$9", "memory");
 }
 
+/**
+ * Converts four floats to fixed point with 4 fraction bits, the GS coordinate format.
+ * @behavior Multiplies by 16 and truncates toward zero. Runs on VU0 in macro mode and
+ * overwrites VU0 registers.
+ * @param out receives the 12.4 integers; MUST be 16-byte aligned
+ * @param in float source; MUST be 16-byte aligned
+ */
 void sceVu0FTOI4Vector(IntVector out, const Vector in)
 {
 	CONVERT("vftoi4", out, in);
 }
 
+/**
+ * Converts four floats to integers.
+ * @behavior Truncates toward zero. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the integers; MUST be 16-byte aligned
+ * @param in float source; MUST be 16-byte aligned
+ */
 void sceVu0FTOI0Vector(IntVector out, const Vector in)
 {
 	CONVERT("vftoi0", out, in);
 }
 
+/**
+ * Converts fixed point values with 4 fraction bits to floats.
+ * @behavior Converts and divides by 16. Runs on VU0 in macro mode and overwrites VU0
+ * registers.
+ * @param out receives the floats; MUST be 16-byte aligned
+ * @param in 12.4 source; MUST be 16-byte aligned
+ */
 void sceVu0ITOF4Vector(Vector out, const IntVector in)
 {
 	CONVERT("vitof4", out, in);
 }
 
+/**
+ * Converts four integers to floats.
+ * @behavior Converts each component. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the floats; MUST be 16-byte aligned
+ * @param in integer source; MUST be 16-byte aligned
+ */
 void sceVu0ITOF0Vector(Vector out, const IntVector in)
 {
 	CONVERT("vitof0", out, in);
 }
 
+/**
+ * Sets a matrix to the identity.
+ * @behavior Writes all 16 floats. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the result matrix; MUST be 16-byte aligned
+ */
 void sceVu0UnitMatrix(Matrix out)
 {
 	/* Rotate the homogeneous unit vector into each axis. */
@@ -223,9 +384,14 @@ void sceVu0UnitMatrix(Matrix out)
 		: : "r"(out) : "memory");
 }
 
-/* VU0 receives the reduced angle in vf6 and returns sine and cosine in vf4.
- * The four coefficients weight the odd powers from nine down to three. */
 
+/**
+ * Private VU0 helper that returns the sine and cosine of an angle for the rotation routines.
+ * @behavior Not callable from C. On entry VU0 vf6.x holds t = pi/2 - |angle| and EE register 7
+ * is nonzero for a negative angle. On return vf4.x is the sine and vf4.y the cosine of the
+ * angle. The cosine is a ninth order series in t weighted by S5432; the sine is sqrt(1 -
+ * cos*cos) with the sign applied. Clobbers EE register 8, VU0 vf4 to vf8 and Q.
+ */
 void _sceVu0ecossin(void)
 {
 	register float *coefficients __asm__("$8") = S5432;
@@ -273,6 +439,16 @@ void _sceVu0ecossin(void)
 	"vaddw." component " " reg component ",$vf5" component ",$vf0w\n\t" \
 	"vaddw.w $vf9w,$vf5w,$vf0w\n\tvsub.zw $vf4zw,$vf4zw,$vf4zw\n\t"
 
+/**
+ * Applies a rotation about the Z axis on top of a matrix.
+ * @behavior Sets out to R times in, where a positive angle turns +X toward +Y. Sine and cosine
+ * come from _sceVu0ecossin (a series and a square root), so results are approximate. Runs on
+ * VU0 in macro mode and overwrites VU0 registers. Uses a private call that keeps the return
+ * address in register 6.
+ * @param out receives the result and MAY alias in; MUST be 16-byte aligned
+ * @param in matrix to rotate; MUST be 16-byte aligned
+ * @param angle radians; MUST lie within -pi to pi
+ */
 void sceVu0RotMatrixZ(Matrix out, Matrix in, float angle)
 {
 	ROTATE("vmove.xyzw $vf9xyzw,$vf0xyzw\n\tvsub.xyz $vf9xyz,$vf9xyz,$vf9xyz\n\t"
@@ -281,6 +457,16 @@ void sceVu0RotMatrixZ(Matrix out, Matrix in, float angle)
 		"vsubx.x $vf7x,$vf5x,$vf4x\n\tvaddy.y $vf7y,$vf5y,$vf4y\n\t");
 }
 
+/**
+ * Applies a rotation about the X axis on top of a matrix.
+ * @behavior Sets out to R times in, where a positive angle turns +Y toward +Z. Sine and cosine
+ * come from _sceVu0ecossin (a series and a square root), so results are approximate. Runs on
+ * VU0 in macro mode and overwrites VU0 registers. Uses a private call that keeps the return
+ * address in register 6.
+ * @param out receives the result and MAY alias in; MUST be 16-byte aligned
+ * @param in matrix to rotate; MUST be 16-byte aligned
+ * @param angle radians; MUST lie within -pi to pi
+ */
 void sceVu0RotMatrixX(Matrix out, Matrix in, float angle)
 {
 	ROTATE(FIXED_AXIS("x", "$vf6")
@@ -288,6 +474,16 @@ void sceVu0RotMatrixX(Matrix out, Matrix in, float angle)
 		"vsubx.y $vf8y,$vf5y,$vf4x\n\tvaddy.z $vf8z,$vf5z,$vf4y\n\t");
 }
 
+/**
+ * Applies a rotation about the Y axis on top of a matrix.
+ * @behavior Sets out to R times in, where a positive angle turns +Z toward +X. Sine and cosine
+ * come from _sceVu0ecossin (a series and a square root), so results are approximate. Runs on
+ * VU0 in macro mode and overwrites VU0 registers. Uses a private call that keeps the return
+ * address in register 6.
+ * @param out receives the result and MAY alias in; MUST be 16-byte aligned
+ * @param in matrix to rotate; MUST be 16-byte aligned
+ * @param angle radians; MUST lie within -pi to pi
+ */
 void sceVu0RotMatrixY(Matrix out, Matrix in, float angle)
 {
 	ROTATE(FIXED_AXIS("y", "$vf7")
@@ -295,6 +491,15 @@ void sceVu0RotMatrixY(Matrix out, Matrix in, float angle)
 		"vaddx.x $vf8x,$vf5x,$vf4x\n\tvaddy.z $vf8z,$vf5z,$vf4y\n\t");
 }
 
+/**
+ * Applies three Euler rotations to a matrix.
+ * @behavior Rotates about Z, then Y, then X, giving Rx * Ry * Rz * in. Runs on VU0 in macro
+ * mode and overwrites VU0 registers.
+ * @param out receives the result and MAY alias in; MUST be 16-byte aligned
+ * @param in matrix to rotate; MUST be 16-byte aligned
+ * @param angles x, y and z angles in radians, each within -pi to pi; w is ignored; MUST NOT
+ * overlap out
+ */
 void sceVu0RotMatrix(Matrix out, Matrix in, const Vector angles)
 {
 	sceVu0RotMatrixZ(out, in, angles[2]);
@@ -302,6 +507,15 @@ void sceVu0RotMatrix(Matrix out, Matrix in, const Vector angles)
 	sceVu0RotMatrixX(out, out, angles[0]);
 }
 
+/**
+ * Limits every component to a common range.
+ * @behavior Applies max with low and then min with high to x, y, z and w, so high wins if the
+ * bounds cross. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param in source vector; MUST be 16-byte aligned
+ * @param low lower bound
+ * @param high upper bound
+ */
 void sceVu0ClampVector(Vector out, const Vector in, float low, float high)
 {
 	__asm__ volatile(
@@ -312,6 +526,16 @@ void sceVu0ClampVector(Vector out, const Vector in, float low, float high)
 		: : "r"(out), "r"(in), "f"(low), "f"(high) : "$8", "$9", "memory");
 }
 
+/**
+ * Builds the world to camera transform from a camera pose.
+ * @behavior Forms the X axis from up x direction, the Z axis from direction and Y from Z x X,
+ * places it at position and inverts it. up MUST NOT be parallel to direction and neither may
+ * be zero.
+ * @param out receives the result matrix; MUST be 16-byte aligned
+ * @param position camera position in world space; MUST be 16-byte aligned
+ * @param direction view direction, any length; MUST be 16-byte aligned
+ * @param up reference vector, any length; MUST be 16-byte aligned
+ */
 void sceVu0CameraMatrix(Matrix out, const Vector position, const Vector direction, const Vector up)
 {
 	Matrix camera;
@@ -326,6 +550,16 @@ void sceVu0CameraMatrix(Matrix out, const Vector position, const Vector directio
 	sceVu0InversMatrix(out, camera);
 }
 
+/**
+ * Builds the matrix that turns a surface normal into the intensities of three parallel lights.
+ * @behavior Negates and normalizes each light direction and stores them as columns, with row
+ * and column 3 taken from the identity. Applying it to a normal yields one dot product per
+ * light; values may be negative and SHOULD be clamped.
+ * @param out receives the result matrix; MUST be 16-byte aligned
+ * @param a direction light 0 travels; MUST be 16-byte aligned
+ * @param b direction light 1 travels; MUST be 16-byte aligned
+ * @param c direction light 2 travels; MUST be 16-byte aligned
+ */
 void sceVu0NormalLightMatrix(Matrix out, const Vector a, const Vector b, const Vector c)
 {
 	Vector reversed;
@@ -341,6 +575,16 @@ void sceVu0NormalLightMatrix(Matrix out, const Vector a, const Vector b, const V
 	sceVu0TransposeMatrix(out, out);
 }
 
+/**
+ * Gathers three light colours and the ambient colour into one matrix.
+ * @behavior Copies the vectors to rows 0 to 3, so applying it to (i0, i1, i2, 1) gives the lit
+ * colour.
+ * @param out receives the result matrix; MUST be 16-byte aligned
+ * @param a colour of light 0; MUST be 16-byte aligned
+ * @param b colour of light 1; MUST be 16-byte aligned
+ * @param c colour of light 2; MUST be 16-byte aligned
+ * @param ambient ambient colour; MUST be 16-byte aligned
+ */
 void sceVu0LightColorMatrix(Matrix out, const Vector a, const Vector b, const Vector c, const Vector ambient)
 {
 	sceVu0CopyVector(out[0], a);
@@ -358,6 +602,22 @@ __asm__(".macro defer_offset\n.macro mov.s dst,src\n.purgem mov.s\n"
 	"jal \\target\nmov.s \\dst,\\src\n.endm\n.endm\n"
 	".else\nmov.s \\dst,\\src\ndefer_offset\n.endif\n.endm\n.endm\ndefer_offset");
 
+/**
+ * Builds the perspective projection from camera space to GS screen space.
+ * @behavior After division by w, which equals camera z, a point lands at x = screen*ax*x/z +
+ * cx, y = screen*ay*y/z + cy, and depth runs from zmax at near to zmin at far. near and far
+ * MUST differ. The result is not clamped.
+ * @param out receives the result matrix; MUST be 16-byte aligned
+ * @param screen distance from the eye to the projection plane
+ * @param ax horizontal aspect scale
+ * @param ay vertical aspect scale
+ * @param cx screen centre X
+ * @param cy screen centre Y
+ * @param zmin depth value at the far plane
+ * @param zmax depth value at the near plane
+ * @param near near plane distance
+ * @param far far plane distance
+ */
 void sceVu0ViewScreenMatrix(Matrix out, float screen, float ax, float ay, float cx,
 			    float cy, float zmin, float zmax, float near, float far)
 {
@@ -392,6 +652,19 @@ __asm__(".macro shadow_neg\n.macro neg.s dst,src\n.purgem neg.s\n"
 	".macro sub.s dst,lhs,rhs\n.purgem sub.s\n"
 	".macro s.s value,slot\n.purgem s.s\ns.s \\value,\\slot\nsub.s \\dst,\\lhs,\\rhs\n.endm\n.endm");
 
+/**
+ * Builds the matrix that flattens geometry onto the plane nx*x + ny*y + c*z = 1 as its shadow.
+ * @behavior With point 0 it projects along the direction light, and w stays 1. Otherwise light
+ * is a position and the projected point needs division by w. light.w is ignored. The
+ * directional form divides by the dot product of the normal and light, so the two MUST NOT be
+ * perpendicular.
+ * @param out receives the result matrix; MUST be 16-byte aligned
+ * @param light light direction or position
+ * @param nx plane normal X over plane distance
+ * @param ny plane normal Y over plane distance
+ * @param c plane normal Z over plane distance
+ * @param point nonzero for a point light, 0 for a parallel light
+ */
 void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, float c, int point)
 {
 	float a = nx;
@@ -547,6 +820,17 @@ __asm__(".purgem shadow_neg");
 	"beqz " mode ",2f\n\tvftoi4.xyzw $vf10xyzw,$vf9xyzw\n\t" \
 	".set reorder\n\tvftoi0.zw $vf10zw,$vf9zw\n\t2:\n\t"
 
+/**
+ * Projects an array of vertices to GS integer coordinates.
+ * @behavior Transforms by the matrix, divides x, y and z by w, then converts to integers with
+ * 4 fraction bits; w is converted without being divided. The loop tests count after the first
+ * vertex. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives count integer vectors; MUST be 16-byte aligned
+ * @param matrix full vertex to screen transform; MUST be 16-byte aligned
+ * @param in count source vertices; MUST be 16-byte aligned
+ * @param count number of vertices; MUST be at least 1
+ * @param mode 0 keeps 4 fraction bits in z and w, nonzero drops them from z and w
+ */
 void sceVu0RotTransPersN(IntVector *out, Matrix matrix, Vector *in, int count, int mode)
 {
 	__asm__ volatile(".set noreorder\n\t" LOAD_MATRIX("%3") "1:\n\t" TRANSFORM("%1")
@@ -554,6 +838,16 @@ void sceVu0RotTransPersN(IntVector *out, Matrix matrix, Vector *in, int count, i
 		: "+r"(out), "+r"(in), "+r"(count) : "r"(matrix), "r"(mode) : "memory");
 }
 
+/**
+ * Projects one vertex to GS integer coordinates.
+ * @behavior Transforms by the matrix, divides x, y and z by w, then converts to integers with
+ * 4 fraction bits; w is converted without being divided. There is no clipping. Runs on VU0 in
+ * macro mode and overwrites VU0 registers.
+ * @param out receives the integer vector; MUST be 16-byte aligned
+ * @param matrix full vertex to screen transform; MUST be 16-byte aligned
+ * @param in source vertex; MUST be 16-byte aligned
+ * @param mode 0 keeps 4 fraction bits in z and w, nonzero drops them from z and w
+ */
 void sceVu0RotTransPers(IntVector out, Matrix matrix, const Vector in, int mode)
 {
 	__asm__ volatile(".set noreorder\n\t" LOAD_MATRIX("%1") TRANSFORM("%2")
@@ -561,6 +855,12 @@ void sceVu0RotTransPers(IntVector out, Matrix matrix, const Vector in, int mode)
 		: : "r"(out), "r"(matrix), "r"(in), "r"(mode) : "memory");
 }
 
+/**
+ * Copies x, y and z only.
+ * @behavior out.w is left unchanged.
+ * @param out destination
+ * @param in source
+ */
 void sceVu0CopyVectorXYZ(Vector out, const Vector in)
 {
 	out[0] = in[0];
@@ -568,11 +868,27 @@ void sceVu0CopyVectorXYZ(Vector out, const Vector in)
 	out[2] = in[2];
 }
 
+/**
+ * Blends two positions linearly and keeps the first w.
+ * @behavior Sets x, y and z to a*weight + b*(1 - weight) and w to a.w. Runs on VU0 in macro
+ * mode and overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param a value at weight 1; MUST be 16-byte aligned
+ * @param b value at weight 0; MUST be 16-byte aligned
+ * @param weight blend factor
+ */
 void sceVu0InterVectorXYZ(Vector out, const Vector a, const Vector b, float weight)
 {
 	INTERPOLATE("xyz", "vmove.w $vf9w,$vf4w\n\t", out, a, b, weight);
 }
 
+/**
+ * Multiplies x, y and z by one scalar and passes w through.
+ * @behavior out.w is in.w. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param out receives the result and MAY alias an input; MUST be 16-byte aligned
+ * @param in source vector; MUST be 16-byte aligned
+ * @param scale factor
+ */
 void sceVu0ScaleVectorXYZ(Vector out, const Vector in, float scale)
 {
 	__asm__ volatile(LOAD_LEFT LOAD_SCALE "vmulx.xyz $vf4xyz,$vf4xyz,$vf5x\n\t" STORE("$vf4")
@@ -586,6 +902,14 @@ void sceVu0ScaleVectorXYZ(Vector out, const Vector in, float scale)
 	"vsub.xy $vf5xy," limit "xy," pt "xy\n\t"
 #define READ_STATUS "vnop\n\tvnop\n\tvnop\n\tvnop\n\tvnop\n\tcfc2 %0,$vi16\n\t.set reorder"
 
+/**
+ * Tests whether a projected point falls outside the 4096 by 4096 drawing area.
+ * @behavior Fails a point unless 0 < x < 4096, 0 < y < 4096 and w > 0, using the VU0 sticky
+ * zero and sign flags, which it clears first. z is not tested. Runs on VU0 in macro mode and
+ * overwrites VU0 registers.
+ * @param point screen space point in float pixels; MUST be 16-byte aligned
+ * @return nonzero if outside, 0 if inside
+ */
 int sceVu0ClipScreen(const Vector point)
 {
 	unsigned int status;
@@ -596,6 +920,15 @@ int sceVu0ClipScreen(const Vector point)
 	return status & 0xc0;
 }
 
+/**
+ * Tests whether any corner of a projected triangle leaves the 4096 by 4096 drawing area.
+ * @behavior Applies the test of sceVu0ClipScreen to all three points and merges the flags.
+ * Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @param a first corner; MUST be 16-byte aligned
+ * @param b second corner; MUST be 16-byte aligned
+ * @param c third corner; MUST be 16-byte aligned
+ * @return nonzero if any corner is outside, 0 if all are inside
+ */
 int sceVu0ClipScreen3(const Vector a, const Vector b, const Vector c)
 {
 	unsigned int status;
@@ -609,6 +942,21 @@ int sceVu0ClipScreen3(const Vector a, const Vector b, const Vector c)
 	return status & 0xc0;
 }
 
+/**
+ * Tests whether every vertex of a set is outside a clip volume, so the set can be skipped.
+ * @behavior Transforms each point and passes it when low.x*w < x < high.x*w, the same for y,
+ * and low.w < w < high.w; z is not tested. Stops at the first point that passes. Each point is
+ * judged alone, so a primitive that spans the volume with no vertex inside is also reported
+ * outside. Runs on VU0 in macro mode and overwrites VU0 registers.
+ * @hazard Loads the vector after the point being tested, up to points[count]; that memory MUST
+ * be readable.
+ * @param low lower bounds; MUST be 16-byte aligned
+ * @param high upper bounds; MUST be 16-byte aligned
+ * @param matrix vertex to clip space transform; MUST be 16-byte aligned
+ * @param points vertices to test; MUST be 16-byte aligned
+ * @param count number of vertices; MUST be at least 1
+ * @return 1 if every point is outside, 0 as soon as one is inside
+ */
 int sceVu0ClipAll(const Vector low, const Vector high, Matrix matrix, Vector *points, int count)
 {
 	int outside;
@@ -635,6 +983,12 @@ int sceVu0ClipAll(const Vector low, const Vector high, Matrix matrix, Vector *po
 }
 
 
+/**
+ * Resets VIF0 and VU0 to a known idle state.
+ * @behavior Clears VIF0_MARK and VIF0_ERR, resets VIF0, sets the VU0 reset bit (2) in control
+ * register vi28, then writes two quadwords of VIF codes to the VIF0 FIFO that set STCYCL 4/4
+ * and clear the STMASK data, STMOD and ITOP. Any transfer or microprogram in flight is lost.
+ */
 void sceVpu0Reset(void)
 {
 	register const unsigned int *init;

@@ -10,6 +10,22 @@ struct gs_params *sceGsGetGParam(void);
 /* The library stamp has no terminator. */
 static char __ps2_libinfo__[16] = "PsIIlibgraph1620";
 
+/**
+ * Resets or flushes the Graphics Synthesizer and, on a full reset, programs the CRT video
+ * mode.
+ * @behavior With reset 0 it writes 0x200 (RESET) to GS_CSR, records interlace, mode, frame !=
+ * 0 and the GS revision (GS_CSR bits 16 to 23, kept in gs_params.output), and masks every GS
+ * interrupt with GsPutIMR(0xff00). If gs_params.mode is nonzero it disables INTC channel 2,
+ * removes the recorded handler and clears both fields. It then calls SetGsCrt with the low bit
+ * of interlace, the low byte of mode and the low bit of frame. With reset 1 it only writes
+ * 0x100 (FLUSH) to GS_CSR. Any other value does nothing.
+ * @param reset 0 for a full reset, 1 for a flush
+ * @param interlace nonzero selects interlaced output in the recorded parameters; only bit 0
+ * reaches the CRT
+ * @param mode video standard; the display setup here supports 2 (NTSC) and 3 (PAL)
+ * @param frame SHOULD be 0 (field mode) or 1 (frame mode): other even values record 1 but
+ * program 0
+ */
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 {
 	struct gs_params *p;
@@ -44,6 +60,13 @@ void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 }
 
 
+/**
+ * Gives access to the library's single record of the current video setup.
+ * @behavior Returns a static record that starts as interlaced, NTSC, frame mode, revision 3,
+ * with no handler. sceGsResetGraph updates it; callers see those updates through the same
+ * pointer. Touches no hardware.
+ * @return the shared record, never null
+ */
 struct gs_params *sceGsGetGParam(void)
 {
 	/* NTSC, interlaced, frame mode, until the first reset. */
@@ -59,6 +82,14 @@ __asm__(".include \"asm/data/lib/sce/graphdev.c.0/rodata.s\"");
 
 #ifdef OBJECT_1
 
+/**
+ * Resets the VIF1, VU1 and GIF transfer paths to a known idle state.
+ * @behavior Resets VIF1 (VIF1_FBRST = 1), writes 2 to VIF1_ERR, sets the VU1 reset bit (0x200)
+ * in the VU0 control register vi28, then writes two quadwords of VIF codes to the VIF1 FIFO
+ * that set STCYCL 4/4, clear the STMASK data, STMOD, BASE, OFFSET and ITOP and unmask PATH3.
+ * Finally writes 1 to GIF_CTRL to reset the GIF. Transfers in flight are lost, so callers
+ * SHOULD wait for them first.
+ */
 void sceGsResetPath(void)
 {
 	register volatile quadword *fifo __asm__("$6");
@@ -106,6 +137,26 @@ __asm__(".macro sll r3,a3,b3\n.purgem sll\nsll \\r3,\\a3,\\b3\n.macro sll r2,a2,
 	".macro daddu fmt,color,zero\n.purgem daddu\n.endm\n.endm\n.endm\n.endm\n.endm\n"
 	".endm\n.endm\n.endm\n.endm\n.endm");
 
+/**
+ * Builds a double buffer: two display environments, two draw environments and their optional
+ * clear packets.
+ * @behavior Fills 70 64-bit words: two display environments (5 words each), then for each
+ * buffer a GIF tag, a draw environment (16 words) and a clear packet (12 words). Every
+ * argument after arg_env is truncated to a signed 16-bit value. Each tag is a PACKED A+D tag
+ * with EOP and 14 loops when arg_clear is nonzero, else 8. Clear packets are written only when
+ * arg_clear is nonzero and paint black with depth 0 over the screen area centred on 2048,2048.
+ * When the output is non-interlaced, or interlaced in frame mode, the first draw environment
+ * targets the second buffer and the second display environment shows it; in other modes both
+ * use page 0. Draw environment bits that sceGsSetDefDrawEnv only modifies keep their old
+ * values.
+ * @param arg_env The draw environment block; it MUST be 8-byte aligned and at least 560 bytes
+ * @param arg_format frame buffer pixel storage format
+ * @param arg_width buffer width in pixels; MUST be greater than 0
+ * @param arg_height buffer height in lines
+ * @param arg_test depth test method 1 to 3, or 0 to disable depth writes and always pass
+ * @param arg_depth depth buffer storage format
+ * @param arg_clear nonzero to append the clear packets
+ */
 void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_height,
 		       int arg_test, int arg_depth, int arg_clear)
 {
@@ -283,6 +334,15 @@ void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_h
 
 #ifdef OBJECT_3
 
+/**
+ * Shows one buffer of a double buffer and starts the GIF transfer that sets up drawing for it.
+ * @behavior Uses only bit 0 of frame. Writes that display environment to the GS privileged
+ * registers with sceGsPutDispEnv, then sends the matching draw packet on DMA channel 2 with
+ * sceGsPutDrawEnv. Does not wait for vertical sync or for the transfer to end.
+ * @param buffers a block built by sceGsSetDefDBuff; MUST be written back from the data cache
+ * @param frame frame counter; even selects buffer 0, odd buffer 1
+ * @return 0 once the transfer starts, -1 if DMA channel 2 never became free
+ */
 int sceGsSwapDBuff(char *buffers, int frame)
 {
 	int result;
@@ -300,6 +360,13 @@ int sceGsSwapDBuff(char *buffers, int frame)
 
 #ifdef OBJECT_4
 
+/**
+ * Blocks until the next vertical sync and reports which field is being displayed.
+ * @behavior Waits with VSync, or with VSync2 when gs_params.mode is nonzero. In interlaced
+ * mode the field is bit 13 of GS_CSR (or of the VSync2 result). Otherwise no field exists and
+ * the result is 1.
+ * @return the field, 0 or 1, when gs_params.interlace is 1, else 1
+ */
 int sceGsSyncV(void)
 {
 	struct gs_params *params = sceGsGetGParam();
@@ -321,6 +388,11 @@ int sceGsSyncV(void)
 #ifdef OBJECT_5
 #define REG(addr) (*(volatile unsigned int *)(addr))
 
+/**
+ * Reads the status of both vector units.
+ * @behavior Returns VU0 control register 29 (VPU-STAT) through cfc2. Changes no state.
+ * @return the raw VPU-STAT bits; bit 8 (0x100) is set while VU1 runs
+ */
 static inline unsigned int vuStatus(void)
 {
 	register unsigned int status __asm__("$6");
@@ -331,6 +403,11 @@ static inline unsigned int vuStatus(void)
 
 #include "../../../include/gs_sync.h"
 
+/**
+ * Tests whether a VU1 microprogram is still executing.
+ * @behavior Reads VPU-STAT once and keeps only the VU1 busy bit. Changes no state.
+ * @return 0x100 while VU1 runs, else 0
+ */
 static inline unsigned int vuRunning(void)
 {
 	register unsigned int busy __asm__("$2") = vuStatus() & 0x100;
@@ -339,6 +416,17 @@ static inline unsigned int vuRunning(void)
 	return busy;
 }
 
+/**
+ * Waits for, or polls, the whole drawing pipeline from the DMA channels to the GIF.
+ * @behavior With mode 0 it waits in order for DMA channel 1, DMA channel 2, VIF1 (VIF1_STAT &
+ * 0x1f000003), VU1 and the active GIF path (GIF_STAT & 0xc00). One spin counter is shared by
+ * all five waits; past 0x1000000 spins it prints the stalled stage and a dump of the DMA, VIF1
+ * and GIF registers and gives up. With a nonzero mode it reads each stage once and never waits
+ * or prints.
+ * @param mode 0 to block, nonzero to poll
+ * @return mode 0: 0 when idle, -1 on timeout; otherwise a mask of busy stages: 1 DMA channel
+ * 1, 2 DMA channel 2, 4 VIF1, 8 VU1, 16 GIF
+ */
 int sceGsSyncPath(int mode)
 {
 	unsigned int spins = 0;
@@ -437,6 +525,24 @@ __asm__(".macro sra fmt,raw,sh\n.purgem sra\nsra \\fmt,\\raw,\\sh\n.macro sra x,
 	".macro sra rows,k,l\n.purgem sra\nsra \\rows,\\k,\\l\ndaddu \\env,\\src,\\z\n.endm\n"
 	".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm");
 
+/**
+ * Builds the GIF packet that precedes an image upload from main memory to GS local memory.
+ * @behavior Writes 12 64-bit words: an A+D tag of 4 registers (BITBLTBUF, TRXPOS, TRXREG and
+ * TRXDIR as host to local) and an IMAGE mode tag with EOP whose loop count is the image size
+ * in quadwords, truncated. A format outside 0, 1, 2, 10, 19, 20, 27, 36, 44, 48, 49, 50 and 58
+ * gives a loop count of 0. If the size exceeds 32767 quadwords it prints a message and leaves
+ * the block unwritten. Ends with a sync barrier but does not write back the data cache or
+ * start any DMA. The pixel data MUST follow as a separate transfer.
+ * @param arg_env packet block of 96 bytes; MUST be 16-byte aligned
+ * @param arg_base destination buffer base pointer, in units of 64 words
+ * @param arg_stride destination buffer width, in units of 64 pixels
+ * @param arg_format pixel storage format of the upload
+ * @param arg_x left of the destination rectangle in pixels
+ * @param arg_y top of the destination rectangle in pixels
+ * @param arg_width rectangle width in pixels
+ * @param arg_height rectangle height in pixels
+ * @return 6, the packet length in quadwords, or 0 if the image is too large
+ */
 int sceGsSetDefLoadImage(gs_word *arg_env, short arg_base, short arg_stride, short arg_format, short arg_x, short arg_y,
 			 short arg_width, short arg_height)
 {
@@ -575,6 +681,13 @@ const char displayError[] = "sceGsDefDispEnv:Not support displaymode for %d!!\n"
 
 #ifdef OBJECT_7
 
+/**
+ * Replaces the GS interrupt mask and hands back the one it replaced.
+ * @behavior Reads the mask with GsGetIMR, then writes the new one with GsPutIMR. The two steps
+ * are not atomic.
+ * @param mask new GS IMR value; a set bit masks that interrupt
+ * @return the previous IMR value
+ */
 int sceGsPutIMR(int mask)
 {
 	int previous = GsGetIMR();
@@ -588,19 +701,46 @@ int sceGsPutIMR(int mask)
 #ifdef OBJECT_8
 #define GS_XYOFFSET(x, y) ((unsigned long long)(x) | ((unsigned long long)(y) << 32))
 
-/* The SCISSOR register, the clip rectangle of a draw environment. */
+/**
+ * The SCISSOR register, the clip rectangle of a draw environment.
+ * @behavior Overlays one 64-bit register value. Both corners are inclusive pixel coordinates.
+ */
 struct scissor {
-	unsigned long long x0 : 11, : 5, x1 : 11, : 5, y0 : 11, : 5, y1 : 11, : 5;
+	unsigned long long x0 : 11, /**< left edge (SCAX0) */
+		: 5,
+		x1 : 11, /**< right edge (SCAX1) */
+		: 5,
+		y0 : 11, /**< top edge (SCAY0) */
+		: 5,
+		y1 : 11, /**< bottom edge (SCAY1) */
+		: 5;
 };
 
-/* The head of a draw environment, one register value and one register address each. */
+/**
+ * The head of a draw environment, one register value and one register address each.
+ * @behavior Views the first seven words of the block sceGsSetDefDrawEnv fills.
+ */
 struct draw_env {
-	unsigned long long frame, frame_address;
-	unsigned long long zbuf, zbuf_address;
-	unsigned long long xyoffset, xyoffset_address;
-	struct scissor scissor;
+	unsigned long long frame, /**< FRAME_1 value */
+		frame_address; /**< A+D address of FRAME_1 */
+	unsigned long long zbuf, /**< ZBUF_1 value */
+		zbuf_address; /**< A+D address of ZBUF_1 */
+	unsigned long long xyoffset, /**< XYOFFSET_1 value, X low and Y high in 12.4 fixed point */
+		xyoffset_address; /**< A+D address of XYOFFSET_1 */
+	struct scissor scissor; /**< SCISSOR_1 value */
 };
 
+/**
+ * Recentres the primitive coordinate window of a draw environment, optionally shifted half a
+ * line for one field.
+ * @behavior Takes the screen size from the SCISSOR far corner (x1 + 1, y1 + 1) and writes
+ * XYOFFSET so that cx,cy maps to the middle of it, in 12.4 fixed point. A nonzero field adds 8
+ * (half a pixel) to Y. Only memory changes; the packet MUST be sent again to take effect.
+ * @param draw the draw environment, starting at its FRAME value (after the GIF tag)
+ * @param cx primitive X of the screen centre in pixels; MUST NOT be less than half the width
+ * @param cy primitive Y of the screen centre in pixels; MUST NOT be less than half the height
+ * @param field nonzero to apply the half line offset
+ */
 void sceGsSetHalfOffset(void *draw, short cx, short cy, short field)
 {
 	struct draw_env *env = draw;
@@ -616,6 +756,11 @@ void sceGsSetHalfOffset(void *draw, short cx, short cy, short field)
 
 #ifdef OBJECT_9
 
+/**
+ * Reads which GS interrupts are currently masked.
+ * @behavior Returns the result of GsGetIMR and changes nothing.
+ * @return the GS IMR value
+ */
 int sceGsGetIMR(void)
 {
 	int mask = GsGetIMR();
@@ -629,6 +774,22 @@ int sceGsGetIMR(void)
 typedef unsigned long long gs_word;
 
 
+/**
+ * Fills the five display register values that show a frame buffer centred on an NTSC or PAL
+ * screen.
+ * @behavior Writes env[0] PMODE (0x66, read circuit 2), env[1] SMODE2 from the recorded
+ * interlace and frame flags, env[2] DISPFB at base page 0, env[3] DISPLAY and env[4] 0.
+ * Horizontal magnification is (width + 2559) / width. The DISPLAY origin is 636,50 interlaced
+ * or 636,25 otherwise for NTSC, and 656,72 or 656,36 for PAL, plus the offsets. An interlaced
+ * frame mode display is twice height tall. For any other video standard it prints a message
+ * and leaves env[3] unchanged. Touches no hardware.
+ * @param env five 64-bit words to fill
+ * @param format pixel storage format; only the low 4 bits are used
+ * @param width visible width in pixels; MUST be greater than 0
+ * @param height visible height in lines
+ * @param arg_dx horizontal shift in frame buffer pixels
+ * @param arg_dy vertical shift in display lines
+ */
 void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, short arg_dx, short arg_dy)
 {
 	register int dx __asm__("$20") = arg_dx;
@@ -758,6 +919,14 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 
 #define GS_REG(address) (*(volatile unsigned long long *)(address))
 
+/**
+ * Applies a display environment to the GS privileged registers.
+ * @behavior When the recorded GS revision is 1 it writes env[0] to PMODE, env[2] to DISPFB1,
+ * env[3] to DISPLAY1 and env[4] to 0x120000c0, skipping env[1]. Otherwise it writes PMODE,
+ * SMODE2, DISPFB2, DISPLAY2 and BGCOLOR from env[0] to env[4]. The writes take effect at once,
+ * so callers SHOULD issue them during vertical blank.
+ * @param env five values laid out as sceGsSetDefDispEnv fills them
+ */
 void sceGsPutDispEnv(const unsigned long long *env)
 {
 	if (sceGsGetGParam()->output == 1) {
@@ -778,6 +947,17 @@ void sceGsPutDispEnv(const unsigned long long *env)
 
 #ifdef OBJECT_12
 
+/**
+ * Computes the first free GS page past the frame buffers, which is where the depth buffer
+ * starts.
+ * @behavior A buffer spans pages 64 pixels wide, 64 lines tall when bit 1 of format is set and
+ * 32 lines otherwise, rounding up. Interlaced field mode needs one buffer; every other mode
+ * needs two. Touches no hardware.
+ * @param format frame buffer pixel storage format
+ * @param width buffer width in pixels
+ * @param height buffer height in lines
+ * @return the page number, in units of 2048 words
+ */
 short sceGszbufaddr(short format, short width, short height)
 {
 	struct gs_params *params = sceGsGetGParam();
@@ -798,6 +978,21 @@ short sceGszbufaddr(short format, short width, short height)
 #ifdef OBJECT_13
 typedef unsigned long long gs_word;
 
+/**
+ * Fills the eight A+D register writes that set up drawing into one frame buffer.
+ * @behavior Writes 16 words as value and address pairs: FRAME_1 (base page 0), ZBUF_1 (base
+ * from sceGszbufaddr, writes masked when test is 0), XYOFFSET_1 (buffer centred on 2048,2048),
+ * SCISSOR_1 (whole buffer), PRMODECONT, COLCLAMP, DTHE (on when bit 1 of format is set) and
+ * TEST_1. PRMODECONT, COLCLAMP and DTHE change only bit 0 of the existing value. Ends with a
+ * sync barrier; sends nothing.
+ * @param env The draw environment block; it MUST be 8-byte aligned of 16 words
+ * @param format frame buffer pixel storage format; low 4 bits used
+ * @param width buffer width in pixels
+ * @param height buffer height in lines
+ * @param test depth test method 1 to 3, or 0 to always pass without writing depth
+ * @param zformat depth buffer storage format; low 4 bits used
+ * @return 8, the number of register writes
+ */
 int sceGsSetDefDrawEnv(gs_word *env, short format, short width, short height, short test, short zformat)
 {
 	env[1] = 76;
@@ -834,6 +1029,24 @@ int sceGsSetDefDrawEnv(gs_word *env, short format, short width, short height, sh
 #ifdef OBJECT_14
 typedef unsigned long long gs_word;
 
+/**
+ * Fills the six A+D register writes that clear a rectangle by drawing one flat sprite.
+ * @behavior Writes 12 words: TEST_1 set to always pass, PRIM sprite, RGBAQ with Q 1.0, two
+ * XYZ2 corners at the given depth, then TEST_1 restored to the requested method. Ends with a
+ * sync barrier; sends nothing.
+ * @param env 12 words to fill
+ * @param test depth test method 1 to 3 to restore, or 0 for always pass
+ * @param x left edge in primitive coordinates, pixels; MUST NOT be negative
+ * @param y top edge in primitive coordinates, pixels; MUST NOT be negative
+ * @param w width in pixels
+ * @param h height in pixels
+ * @param r red
+ * @param g green
+ * @param b blue
+ * @param a alpha
+ * @param depth Z value written by the sprite
+ * @return 6, the number of register writes
+ */
 int sceGsSetDefClear(gs_word *env, short test, short x, short y, short w, short h,
 		     unsigned char r, unsigned char g, unsigned char b, unsigned char a, unsigned int depth)
 {
@@ -868,6 +1081,16 @@ int sceGsSetDefClear(gs_word *env, short test, short x, short y, short w, short 
 #define drawTimeout "sceGsPutDrawEnv: DMA Ch.2 does not terminate\r\n"
 #endif
 
+/**
+ * Sends a draw environment packet to the GIF over DMA channel 2.
+ * @behavior Waits for channel 2 to go idle, then starts a normal mode transfer of NLOOP + 1
+ * quadwords, NLOOP read from the tag. A scratchpad address is flagged with the SPR bit.
+ * Returns without waiting for the new transfer. After 0x1000000 spins on a busy channel it
+ * prints a message and starts nothing.
+ * @param env the GIF tag followed by its register writes; MUST be 16-byte aligned, written
+ * back from the data cache and left unchanged until the transfer ends
+ * @return 0 once started, -1 on timeout
+ */
 int sceGsPutDrawEnv(const unsigned long long *env)
 {
 	unsigned int spins = 0;
