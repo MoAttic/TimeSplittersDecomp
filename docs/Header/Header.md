@@ -162,15 +162,12 @@ Page: [decal_layout](../include/decal_layout.md)
 
 - [decal_layout struct DecalPoly](../include/decal_layout.md#struct-decalpoly): One convex polygon of a model chunk that a bullet mark can be clipped against: vertex count, face normal and vertex index list.
 - [decal_layout struct DecalFace](../include/decal_layout.md#struct-decalface): Collision record of one model chunk: its bounding box, the choice between the part's two geometry sets, and its polygons.
-- [decal_layout struct DecalMesh](../include/decal_layout.md#struct-decalmesh): One of the two geometry sets of a model part: the packet headers and the vertex arrays they draw.
-- [decal_layout struct DecalPart](../include/decal_layout.md#struct-decalpart): One 80 byte part record of a hit model as decal code sees it: hierarchy bytes, chunk lists, geometry sets, hit mask and collision faces.
 - [decal_layout struct Decal](../include/decal_layout.md#struct-decal): One slot of the bullet mark pool: a clipped textured polygon on the world or on a prop. The field set differs between US 1.1 and the other builds. Hazard: A slot index is not a stable handle: the ring overwrites old slots, while bg.c keeps indices for glass panes and later fades or removes whatever then occupies them.
 - [decal_layout struct Decal](../include/decal_layout.md#struct-decal-1): One slot of the bullet mark pool: a clipped textured polygon on the world or on a prop. The field set differs between US 1.1 and the other builds. Hazard: A slot index is not a stable handle: the ring overwrites old slots, while bg.c keeps indices for glass panes and later fades or removes whatever then occupies them.
 - [decal_layout struct DecalCreateItem](../include/decal_layout.md#struct-decalcreateitem): A queued request to create a bullet mark on a model, captured at impact time and processed on a later tick. Hazard: The target pointer is only safe while the instance lives; code that destroys a prop MUST call decalRemoveDecalsFromProp.
 - [decal_layout struct DecalTex](../include/decal_layout.md#struct-decaltex): Table entry for one of the twelve bullet mark textures: file name, loaded texture number and base size.
 - [decal_layout struct Edge](../include/decal_layout.md#struct-edge): A polygon edge that cut a mark while it was clipped, recorded so the mark can be continued on the adjacent surface.
 - [decal_layout struct DecalHit](../include/decal_layout.md#struct-decalhit): One surface polygon that the mark being built has to be drawn on, with the projection point and normal to use for it.
-- [decal_layout struct DecalPlayer](../include/decal_layout.md#struct-decalplayer): Player object fields that mark drawing needs: the camera position and the world to clip matrix.
 
 ## include/demo_layout.h
 

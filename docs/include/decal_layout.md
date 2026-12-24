@@ -30,31 +30,7 @@ Collision record of one model chunk: its bounding box, the choice between the pa
 
 Behavior:
 
-- DecalPart::faces points to an array of these that runs parallel to the chunk list of the chosen geometry set. The data belongs to the loaded model; decal code only reads it. decalTick compares min and max with the box of a clipped edge to find chunks the mark may continue onto.
-
-### struct DecalMesh
-
-```c
-struct DecalMesh
-```
-
-One of the two geometry sets of a model part: the packet headers and the vertex arrays they draw.
-
-Behavior:
-
-- Embedded twice in DecalPart. The arrays are loaded model data; decal code reads only the positions.
-
-### struct DecalPart
-
-```c
-struct DecalPart
-```
-
-One 80 byte part record of a hit model as decal code sees it: hierarchy bytes, chunk lists, geometry sets, hit mask and collision faces.
-
-Behavior:
-
-- The records form an array that ends where the model header (PropObModel) begins, so the first is found by stepping back by the header's part count. The data belongs to the loaded model and is read only here.
+- ObPart::bounds is read as an array of these that runs parallel to the chunk list of the chosen geometry set. The data belongs to the loaded model; decal code only reads it. decalTick compares min and max with the box of a clipped edge to find chunks the mark may continue onto.
 
 ### struct Decal
 
@@ -144,18 +120,6 @@ Behavior:
 
 - decalTick keeps up to 10 on its stack as a work list: the first is the polygon that was hit and the rest are neighbours found across clipped edges. The list also prevents a polygon from being marked twice.
 
-### struct DecalPlayer
-
-```c
-struct DecalPlayer
-```
-
-Player object fields that mark drawing needs: the camera position and the world to clip matrix.
-
-Behavior:
-
-- The type of currentplayer inside decal.c, an overlay on the player record owned by the player system. Read only, by decalDraw. eye is at the offset of CamPlayer::camera and projection at that of CamPlayer::combined; cam_layout.h declares its own window object, so decal.c cannot include it.
-
 ## Functions
 
 None.
@@ -164,6 +128,6 @@ None.
 
 ## Related
 
-- Uses: [dmatag](dmatag.md), [ob_layout](ob_layout.md), [prop_layout](prop_layout.md)
+- Uses: [cam_layout](cam_layout.md), [dmatag](dmatag.md), [ob_layout](ob_layout.md), [prop_layout](prop_layout.md)
 - Used By: [decal](../src/fx/decal.md)
 - Related Blobs: none

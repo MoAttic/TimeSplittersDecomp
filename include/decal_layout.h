@@ -2,6 +2,7 @@
 #define DECAL_LAYOUT_H
 
 #include "dmatag.h"
+#include "cam_layout.h"
 #include "ob_layout.h"
 #include "prop_layout.h"
 
@@ -28,7 +29,7 @@ typedef struct {
 /**
  * Collision record of one model chunk: its bounding box, the choice between the part's two geometry sets, and its
  * polygons.
- * @behavior DecalPart::faces points to an array of these that runs parallel to the chunk list of the chosen geometry
+ * @behavior ObPart::bounds is read as an array of these that runs parallel to the chunk list of the chosen geometry
  * set. The data belongs to the loaded model; decal code only reads it. decalTick compares min and max with the box of a
  * clipped edge to find chunks the mark may continue onto.
  */
@@ -39,72 +40,13 @@ typedef struct {
      */
     Point min, max;
     /**
-     * alternate: Nonzero selects ranges[1] and mesh[1] of the owning part; zero selects index 0. count: Number of
+     * alternate: Nonzero selects chunks[1] and geometry[1] of the owning part; zero selects index 0. count: Number of
      * entries in polys.
      */
     int alternate, count;
     /** Array of count polygons. */
     DecalPoly *polys;
 } DecalFace;
-
-/**
- * One of the two geometry sets of a model part: the packet headers and the vertex arrays they draw.
- * @behavior Embedded twice in DecalPart. The arrays are loaded model data; decal code reads only the positions.
- */
-typedef struct {
-    /** Array of 16 byte GIF packet headers. */
-    int (*packets)[4];
-    /** Array of 3-float vertex positions shared by the chunks of this set, in part space. */
-    Point *vertices;
-    /** Texture coordinate array of the set. */
-    void *texCoords;
-    /** Vertex colour array of the set. */
-    void *colours;
-    /** Four matrix bind bytes per vertex, used by skinned parts. */
-    unsigned char (*bindBytes)[4];
-    /** Normals, three floats per vertex, or null. */
-    float *normals;
-} DecalMesh;
-
-/**
- * One 80 byte part record of a hit model as decal code sees it: hierarchy bytes, chunk lists, geometry sets, hit mask
- * and collision faces.
- * @behavior The records form an array that ends where the model header (PropObModel) begins, so the first is found by
- * stepping back by the header's part count. The data belongs to the loaded model and is read only here.
- */
-typedef struct {
-    /** Part kind; not read by decal code. */
-    signed char kind;
-    /** Index into ObInstance::mtx for this part; negative means the part has no matrix of its own. */
-    signed char matrix;
-    /** Index of the parent part; not read by decal code. */
-    signed char parent;
-    /** Index of the first child part; not read by decal code. */
-    signed char child;
-    /** Index of the next sibling part; not read by decal code. */
-    signed char next;
-    /** Not accessed. */
-    u8 pad5;
-    /** Number of records in lights. */
-    signed char numlights;
-    /** Number of extra points in points. */
-    u8 numpoints;
-    /**
-     * Chunk descriptor arrays for the two geometry sets, chosen by DecalFace::alternate; a negative format ends each.
-     * A null array makes decalTick skip the part as a neighbour.
-     */
-    ObVifChunk *chunks[2];
-    /** Light records of the part; not read by decal code. */
-    ObBgLight *lights;
-    /** The two geometry sets, chosen by DecalFace::alternate. */
-    DecalMesh mesh[2];
-    /** Part visibility bits. When nonzero, the part is considered only if it shares a bit with the instance flags. */
-    unsigned short mask;
-    /** Extra points transformed with the second geometry set; not read by decal code. */
-    Point *points;
-    /** Collision records, one per chunk; null when the part cannot be marked. */
-    DecalFace *faces;
-} DecalPart;
 
 #ifdef VERSION_US_1_1
 /**
@@ -265,20 +207,9 @@ typedef struct {
 } DecalHit;
 
 /**
- * Player object fields that mark drawing needs: the camera position and the world to clip matrix.
- * @behavior The type of currentplayer inside decal.c, an overlay on the player record owned by the player system. Read
- * only, by decalDraw. eye is at the offset of CamPlayer::camera and projection at that of CamPlayer::combined;
- * cam_layout.h declares its own window object, so decal.c cannot include it.
+ * Player record under the name decal.h uses; decalDraw reads its camera position and combined view and projection
+ * matrix.
  */
-typedef struct {
-    /** Player data not used here. */
-    unsigned char pad[884];
-    /** Camera position in world space; read only by the US 1.1 build to size the normal offset. */
-    float eye[3];
-    /** Player data not used here. */
-    unsigned char pad380[872];
-    /** The player's combined view and projection matrix, taking world space to clip space. */
-    float *projection;
-} DecalPlayer;
+typedef CamPlayer DecalPlayer;
 
 #endif

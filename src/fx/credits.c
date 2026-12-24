@@ -27,6 +27,7 @@ void textOutline(int x, int y, const char *s, int col, int outline);
 unsigned int newrnd(void);
 
 #ifdef VERSION_US_1_1
+/** The US 1.1 credits script: each line carries its own string, in page order. */
 CreditsTextEntry creditsText[177] __attribute__((section(".data"))) = {
 	{0x00000000, 0x00000000, 0x00000000, 4, "", 0.0f, 0.0f},
 	{0x00000004, 0x80808080, 0x00000080, 2, "Free Radical Design Staff", 0.0f, 0.0f},

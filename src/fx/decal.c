@@ -615,7 +615,7 @@ void decalNewDecalMain(int kind, Prop *prop, float *pos, float *normal)
     float start[3], delta[3];
     DecalCreateItem *item;
     ObInstance *target;
-    DecalPart *part;
+    ObPart *part;
     if (!prop || (prop->flags10 & 0x400))
         return;
     switch (prop->type) {
@@ -635,7 +635,7 @@ void decalNewDecalMain(int kind, Prop *prop, float *pos, float *normal)
     item->kind = kind;
     target = obGetLastHitInst(&item->part, &item->face, &item->index);
     item->target = target;
-    part = (DecalPart *)target->model - target->model->numparts + item->part;
+    part = (ObPart *)target->model - target->model->numparts + item->part;
     item->pos[0] = pos[0];
     item->pos[1] = pos[1];
     item->pos[2] = pos[2];
@@ -967,7 +967,7 @@ void decalTick(void) {
     ObInstance *target;
     Prop *prop;
     PropObModel *header;
-    DecalPart *parts, *part;
+    ObPart *parts, *part;
     DecalFace *face;
     ObVifChunk *ranges;
     Point *vertices;
@@ -990,7 +990,7 @@ void decalTick(void) {
     total = 0;
     header = target->model;
     prop = (Prop *)target->definition;
-    parts = (DecalPart *)header - header->numparts;
+    parts = (ObPart *)header - header->numparts;
     room = decalGetRoomFromProp(prop);
     u = newrnd() % 4;
     if (u == 0 || u == 2)
@@ -1008,24 +1008,24 @@ void decalTick(void) {
 
     /* Follow clipped edges onto adjacent faces of the model. */
     while (read < total) {
-        DecalMesh *currentMesh;
+        ObGeometry *currentMesh;
         int e, i, j, n, m;
         register int l __asm__("$6");
         p = hits[read].part;
         f = hits[read].face;
         k = hits[read].index;
         part = &parts[p];
-        face = &part->faces[f];
+        face = &((DecalFace *)part->bounds)[f];
         if (!face)
             continue;
         if (face->alternate) {
             ranges = &part->chunks[1][f];
-            currentMesh = &part->mesh[1];
+            currentMesh = &part->geometry[1];
         } else {
             ranges = &part->chunks[0][f];
-            currentMesh = &part->mesh[0];
+            currentMesh = &part->geometry[0];
         }
-        vertices = currentMesh->vertices + ranges->start;
+        vertices = currentMesh->xyz + ranges->start;
 
         {
             int result = decalAddNewDecal(tex, u, v, scale, col, prop,
@@ -1047,20 +1047,20 @@ void decalTick(void) {
             BOUNDS(1);
             BOUNDS(2);
             for (i = 0; i < header->numparts && total < 10; i++) {
-                DecalPart *candidate = &parts[i];
-                DecalFace *other = candidate->faces;
+                ObPart *candidate = &parts[i];
+                DecalFace *other = (DecalFace *)candidate->bounds;
                 ObVifChunk *range;
-                DecalMesh *mesh;
+                ObGeometry *mesh;
                 if (!other)
                     continue;
                 if (other->alternate) {
                     range = candidate->chunks[1];
-                    mesh = &candidate->mesh[1];
+                    mesh = &candidate->geometry[1];
                 } else {
                     range = candidate->chunks[0];
-                    mesh = &candidate->mesh[0];
+                    mesh = &candidate->geometry[0];
                 }
-                if (candidate->mask && !(target->flags & candidate->mask))
+                if ((unsigned short)candidate->visibilityMask && !(target->flags & (unsigned short)candidate->visibilityMask))
                     continue;
                 if (!range)
                     continue;
@@ -1070,7 +1070,7 @@ void decalTick(void) {
                           bounds[0][1] <= other->max[1] && bounds[1][1] >= other->min[1] &&
                           bounds[0][2] <= other->max[2] && bounds[1][2] >= other->min[2]))
                         continue;
-                    points = mesh->vertices + range->start;
+                    points = mesh->xyz + range->start;
                     for (n = 0; n < other->count && total < 10; n++) {
                         float dot, alignment;
                         int fresh = 1;
@@ -1160,13 +1160,6 @@ END_DECAL_SLOTS;
 
 void matrixVecMulAligned(float *, float *);
 int ilinkGetNumLocalPlayers(void);
-/**
- * The screen window as decalDraw reads it.
- *
- * @behavior Gives the pixel centre (xc, yc) and half size (hw, hh) used to map clip space to the screen.
- */
-extern struct { int x0, x1, xc, width, hw, y0, y1, yc, height, hh; } window;
-
 void matrixTransRotZXY(float *, float, float, float, float, float, float);
 void matrixTransRotY(float *, float, float, float, float);
 void sceVu0MulMatrix(float *, float *, float *);
@@ -1248,9 +1241,9 @@ void decalDraw(Decal *d, float alpha)
         matrixVecMulAligned(part, pos);
         matrixVecMulAligned(world, pos);
     }
-    dx = currentplayer->eye[0] - pos[0];
-    dy = currentplayer->eye[1] - pos[1];
-    dz = currentplayer->eye[2] - pos[2];
+    dx = currentplayer->camera.x - pos[0];
+    dy = currentplayer->camera.y - pos[1];
+    dz = currentplayer->camera.z - pos[2];
     distance = sqrtf(dx*dx + dy*dy + dz*dz);
     if (distance < 0.5f) distance = 0.5f;
     else if (distance > 40) distance = 40;
@@ -1263,10 +1256,10 @@ void decalDraw(Decal *d, float alpha)
     offset[2] = distance * d->normal[2];
 #else
         sceVu0MulMatrix(part, world, ((float (*)[16])((Prop *)d->prop)->ob->mtx)[d->part]);
-        sceVu0MulMatrix(transform, currentplayer->projection, part);
+        sceVu0MulMatrix(transform, currentplayer->combined, part);
         matrix = transform;
     } else {
-        matrix = currentplayer->projection;
+        matrix = currentplayer->combined;
     }
 #endif
     for (i = 0; i < d->count; i++) {
@@ -1278,7 +1271,7 @@ void decalDraw(Decal *d, float alpha)
             matrixVecMulAligned(part, pos);
             matrixVecMulAligned(world, pos);
         }
-        matrixVec3Mul4Aligned(currentplayer->projection, pos, clip[i]);
+        matrixVec3Mul4Aligned(currentplayer->combined, pos, clip[i]);
 #else
         matrixVec3Mul4Aligned(matrix, d->point[i], clip[i]);
         if (clip[i][2] < -clip[i][3] || clip[i][2] > clip[i][3]) {
