@@ -5236,7 +5236,7 @@ selected:
  * @param right Right edge of the values in pixels.
  * @param colour RGBA text color.
  * @param stats Totals to show.
- * @param type 0 overall, 1 arcade, 2 story, 3 challenge.
+ * @param type 0 overall, 1 story, 2 arcade, 3 challenge.
  * @param category 0 for the general rows, else the shooting rows.
  * @param player Player index for the per level counts.
  */

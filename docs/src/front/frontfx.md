@@ -24,7 +24,11 @@ No docblock yet.
 void frontfxPreload(void);
 ```
 
-Queues the logo and background textures of the front end effects.
+Makes the logo, lens flare and background art part of the front end preload.
+
+Behavior:
+
+- Queues 3 logo layers, the 2 logo halves, 5 flare textures and 2 glow textures with the preload system.
 
 ### frontfxReset
 
@@ -32,7 +36,13 @@ Queues the logo and background textures of the front end effects.
 void frontfxReset(void);
 ```
 
-Resolves the loaded effect textures and resets the effect state.
+Pointer hazard: Texture lookups are not checked, so the preload pass MUST have finished.
+
+Returns the front end backdrop and logo animation to the very start.
+
+Behavior:
+
+- Stores the texture slot of every queued effect texture, zeroes the clocks, flare strengths and background scroll, sets `frontstate` to -1 and calls `frontfxGoodiesReset`.
 
 ### frontfxFinished
 
@@ -40,13 +50,17 @@ Resolves the loaded effect textures and resets the effect state.
 int frontfxFinished(int layer);
 ```
 
-Tells whether an effect layer has finished its animation.
+Lets a menu wait for an animation before reacting.
+
+Behavior:
+
+- Reads `fronttime` for the logo intro. It has no side effects.
 
 Parameters:
 
-- `layer`: Layer number.
+- `layer`: Effect to ask about. 1 is the logo intro, any other value counts as finished.
 
-Returns: 1 when finished, else 0.
+Returns: 1 when finished, 0 while the logo intro is younger than 2.3 seconds.
 
 ### frontfxTick
 
@@ -54,11 +68,17 @@ Returns: 1 when finished, else 0.
 void frontfxTick(int state);
 ```
 
-Advances the front end effects and handles a change of their state.
+Animates the backdrop and logo to suit the menu page being shown.
+
+Behavior:
+
+- Scrolls the background, loops the logo clock every 3 seconds and, in state 4, advances the sweep over the goodies logo. State 1 centers the logo and plays its flare intro. Other states park a small logo at the top right with its flares off.
 
 Parameters:
 
-- `state`: Effect state to be in, such as the logo or menu state.
+- `state`: 1 for the title screen, 4 for the goodies screen, any other value for ordinary pages.
+
+Note: Returning to state 1 from another state skips the intro. Entering state 4 restarts its sweep.
 
 ### frontfxGfx
 
@@ -66,11 +86,15 @@ Parameters:
 void frontfxGfx(int state);
 ```
 
-Draws the front end effect layers.
+Paints the animated backdrop and logo behind a menu page.
+
+Behavior:
+
+- Clips to the window, then draws the wavy background, the logo and, additively, the lens flares. State 4 adds the goodies sweep. The blend and dither modes are restored.
 
 Parameters:
 
-- `state`: Effect state to draw.
+- `state`: 2 draws no background or logo, 5 draws only the background, 4 adds the goodies effect, and others draw background and logo.
 
 ### frontfxLogoGfx
 
@@ -78,11 +102,17 @@ Parameters:
 void frontfxLogoGfx(int state);
 ```
 
-Draws the animated logo layers.
+Composes the logo from its moving color layers and its two halves.
+
+Behavior:
+
+- Draws each of the 20 keyframed layers active at the logo clock, interpolating position, color and alpha, then the base layer and the halves. Away from state 1 the keyframed layers are dimmed. In state 1 two tinted copies pulse with `gameframe`.
 
 Parameters:
 
-- `state`: Effect state to draw.
+- `state`: Effect state, as for `frontfxTick`.
+
+Note: The blend mode is left changed.
 
 ### frontfxRenderLayer
 
@@ -90,17 +120,23 @@ Parameters:
 void frontfxRenderLayer(int layer, float sx, float sy, float a, float b, float g, float r);
 ```
 
-Draws one logo layer with a scale and color.
+Places one piece of the logo, scaled about the logo position, with a tint.
+
+Behavior:
+
+- Queues one layer texture 640 by 112 pixels at scale 1, or for -1 the left and right halves, 512 pixels wide together.
 
 Parameters:
 
-- `layer`: Layer number.
+- `layer`: Layer texture 0 to 2, or -1 for the two logo halves.
 - `sx`: Horizontal scale.
 - `sy`: Vertical scale.
-- `a`: Alpha, from 0 to 1.
-- `b`: Blue, from 0 to 1.
-- `g`: Green, from 0 to 1.
-- `r`: Red, from 0 to 1.
+- `a`: Red, 0.0 to 1.0.
+- `b`: Green, 0.0 to 1.0.
+- `g`: Blue, 0.0 to 1.0.
+- `r`: Alpha, 0.0 to 1.0.
+
+Note: The parameter names do not match their channels.
 
 ### frontfxPageIn
 
@@ -108,9 +144,11 @@ Parameters:
 void frontfxPageIn(void);
 ```
 
-Hook called when a page opens.
+Keeps a page open hook that has nothing to do on US 2.0.
 
-Note: Empty in most versions, and resets the background scroll in one.
+Behavior:
+
+- Does nothing and has no side effects.
 
 ### frontfxPageOut
 
@@ -118,9 +156,11 @@ Note: Empty in most versions, and resets the background scroll in one.
 void frontfxPageOut(void);
 ```
 
-Hook called when a page closes.
+Keeps a page close hook that has nothing to do on US 2.0.
 
-Note: Empty in most versions, and resets the background scroll in one.
+Behavior:
+
+- Does nothing and has no side effects.
 
 ### frontfxBgTick
 
@@ -128,7 +168,11 @@ Note: Empty in most versions, and resets the background scroll in one.
 void frontfxBgTick(void);
 ```
 
-Advances the scrolling of the background layers.
+Moves the background on by one frame.
+
+Behavior:
+
+- Scrolls both wavy layers downward with wrapping and advances `frontbgtime` by a sixtieth of a second. It also sets the first layer's horizontal offset to 0.2 and lowers `frontbgtranslatex3` to no less than -1.
 
 ### drawWaveQuad
 
@@ -136,11 +180,17 @@ Advances the scrolling of the background layers.
 static inline void drawWaveQuad(int *v);
 ```
 
-Emits one wavy quad of the background into the display list.
+Sends one textured cell of the warped background to the graphics hardware.
+
+Behavior:
+
+- Builds a four vertex triangle strip packet and appends it to the display list, adding the screen origin to each position.
 
 Parameters:
 
-- `v`: Vertex data of the quad.
+- `v`: Four vertices of five words each: color, x and y in sixteenths of a pixel, then u and v.
+
+Note: Outside US 1.1 the texture coordinates are shifted by half a texel.
 
 ### frontfxWaveyTexture
 
@@ -148,26 +198,30 @@ Parameters:
 void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY, float xx, float xy, float yx, float yy, float tx, float ty, float ux, float uy, float ampX, float ampY, float scrollX, float scrollY);
 ```
 
-Draws a texture warped by sine waves across a grid.
+Covers the screen with a tiled texture that ripples like water.
+
+Behavior:
+
+- Displaces a 16 by 8 grid with sums of two sine waves driven by `frontbgtime`, then draws its 15 by 7 cells. It selects the texture and restores the dither mode afterwards.
 
 Parameters:
 
-- `tex`: Texture number.
-- `colour`: Packed color.
-- `repeatX`: Horizontal repeat count.
-- `repeatY`: Vertical repeat count.
-- `xx`: Horizontal axis x component.
-- `xy`: Horizontal axis y component.
-- `yx`: Vertical axis x component.
-- `yy`: Vertical axis y component.
-- `tx`: Horizontal offset.
-- `ty`: Vertical offset.
-- `ux`: Horizontal size.
-- `uy`: Vertical size.
-- `ampX`: Wave amplitude in x.
-- `ampY`: Wave amplitude in y.
-- `scrollX`: Horizontal scroll.
-- `scrollY`: Vertical scroll.
+- `tex`: Texture slot.
+- `colour`: RGBA color of every vertex.
+- `repeatX`: Grid cells that one texture copy spans across. It MUST NOT be 0.
+- `repeatY`: Grid cells that one texture copy spans down. It MUST NOT be 0.
+- `xx`: Radians per pixel of x in the horizontal displacement.
+- `xy`: Radians per pixel of x in the vertical displacement.
+- `yx`: Radians per pixel of y in the horizontal displacement.
+- `yy`: Radians per pixel of y in the vertical displacement.
+- `tx`: Time speed of the x wave in the horizontal displacement.
+- `ty`: Time speed of the x wave in the vertical displacement.
+- `ux`: Time speed of the y wave in the horizontal displacement.
+- `uy`: Time speed of the y wave in the vertical displacement.
+- `ampX`: Horizontal amplitude of each wave in pixels.
+- `ampY`: Vertical amplitude of each wave in pixels.
+- `scrollX`: Texture offset across, in texture widths.
+- `scrollY`: Texture offset down, in texture heights.
 
 ### frontfxBgGfx
 
@@ -175,7 +229,11 @@ Parameters:
 void frontfxBgGfx(void);
 ```
 
-Draws the two wavy background layers of the front end.
+Draws the two layer rippling backdrop of the front end.
+
+Behavior:
+
+- Draws both glow textures with different tiling and wave settings at their scroll offsets, then sets the blend mode to 2 on US 1.1 and 1 elsewhere.
 
 ### frontfxGoodiesReset
 
@@ -183,7 +241,11 @@ Draws the two wavy background layers of the front end.
 void frontfxGoodiesReset(void);
 ```
 
-Clears the unlock announcement effect.
+Restarts the sweep across the logo on the goodies screen.
+
+Behavior:
+
+- Zeroes the 512 column alphas and the sweep clock and moves the sweep to column -64.
 
 ### frontfxGoodiesTick
 
@@ -191,7 +253,11 @@ Clears the unlock announcement effect.
 void frontfxGoodiesTick(void);
 ```
 
-Advances the unlock announcement effect.
+Moves the goodies sweep along the logo.
+
+Behavior:
+
+- Advances the sweep by 3 columns, wrapping from 596 to -64, and fills `frontfxalpha` with a squared falloff that peaks at 80 and reaches 35 columns to each side.
 
 ### frontfxGoodiesGfx
 
@@ -199,7 +265,11 @@ Advances the unlock announcement effect.
 void frontfxGoodiesGfx(void);
 ```
 
-Draws the unlock announcement effect.
+Draws the sweeping band over the logo on the goodies screen.
+
+Behavior:
+
+- Draws both logo halves as 512 one pixel columns, each in black with its alpha taken from `frontfxalpha`.
 
 ---
 
