@@ -23,11 +23,80 @@ void *memset(void *s, int c, unsigned int n);
 void propDelete(SpecialProp *p);
 int soundStart(int sound, float *pos);
 
-__asm__(".include \"asm/data/prop/special.c.0/data.s\"");
-__asm__(".include \"asm/data/prop/special.c.0/rodata.0000_0280.s\"");
+/**
+ * Texture files of the sixteen water animation frames.
+ * @behavior specialPreload queues each one.
+ */
+char *watertexnames[] __attribute__((section(".data"))) = {
+    "host0:textures/misc/seaframe00.qpm",
+    "host0:textures/misc/seaframe01.qpm",
+    "host0:textures/misc/seaframe02.qpm",
+    "host0:textures/misc/seaframe03.qpm",
+    "host0:textures/misc/seaframe04.qpm",
+    "host0:textures/misc/seaframe05.qpm",
+    "host0:textures/misc/seaframe06.qpm",
+    "host0:textures/misc/seaframe07.qpm",
+    "host0:textures/misc/seaframe08.qpm",
+    "host0:textures/misc/seaframe09.qpm",
+    "host0:textures/misc/seaframe10.qpm",
+    "host0:textures/misc/seaframe11.qpm",
+    "host0:textures/misc/seaframe12.qpm",
+    "host0:textures/misc/seaframe13.qpm",
+    "host0:textures/misc/seaframe14.qpm",
+    "host0:textures/misc/seaframe15.qpm"
+};
+/** Data slots of the special props, one per prop in use. */
+unsigned char tmpSpecialData[50][148] __attribute__((section(".data"))) = {{0}};
+/** Nonzero for each slot of tmpSpecialData in use. */
+int tmpSpecialDataUsed[50] __attribute__((section(".data"))) = {0};
+/** Nonzero while an electric arc is active. */
+int electricityOn[12] __attribute__((section(".data"))) = {0};
+/** Time value of each electric arc. */
+float electricityTime[12] __attribute__((section(".data"))) = {0};
+/** Texture scroll offset of each electric arc. */
+float electricityTextureOffset[12] __attribute__((section(".data"))) = {0};
+/** Loaded frames of the water animation. */
+WaterTextureInfo watertexinfo[16] __attribute__((section(".data"))) = {{0}};
 
-__asm__(".include \"asm/data/prop/special.c.0/sdata.s\"");
-__asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
+/** Block of level special data that specialReset allocates. */
+void *levelspecials __attribute__((section(".sdata"))) = 0;
+/** Number of special data records in use. */
+int numspecials __attribute__((section(".sdata"))) = 0;
+/** First scroll offset of the water texture. */
+float waterOffsets __attribute__((section(".sdata"))) = 0.0f;
+/** Second scroll offset of the water texture. */
+float waterOffsett __attribute__((section(".sdata"))) = 0.0f;
+/** Opacity of the hologram. */
+float hologramAlpha __attribute__((section(".sdata"))) = 0.0f;
+/** Damping weight tables of the main and alternate water vertex lists. */
+float *waterMemory[2] __attribute__((section(".sdata"))) = {0};
+/** Wave period along x of the current water prop. */
+float waterperiodx __attribute__((section(".sdata"))) = 0.0f;
+/** Wave period along z of the current water prop. */
+float waterperiodz __attribute__((section(".sdata"))) = 0.0f;
+/** Wave speed along x of the current water prop. */
+float waterspeedx __attribute__((section(".sdata"))) = 0.0f;
+/** Wave speed along z of the current water prop. */
+float waterspeedz __attribute__((section(".sdata"))) = 0.0f;
+/** Wave height of the current water prop. */
+float wateramplitude __attribute__((section(".sdata"))) = 0.0f;
+/** Height taken off the current water prop, scaled by each damping weight. */
+float waterreduction __attribute__((section(".sdata"))) = 0.0f;
+
+/** Hour hand angle of the clock. */
+float clockRadHours __attribute__((section(".sbss"))) = 0.0f;
+/** Minute hand angle of the clock. */
+float clockRadMinutes __attribute__((section(".sbss"))) = 0.0f;
+/** Second hand angle of the clock. */
+float clockRadSeconds __attribute__((section(".sbss"))) = 0.0f;
+/** Hour shown by the clock. */
+int clockHours __attribute__((section(".sbss"))) = 0;
+/** Minute shown by the clock. */
+int clockMinutes __attribute__((section(".sbss"))) = 0;
+/** Second shown by the clock. */
+int clockSeconds __attribute__((section(".sbss"))) = 0;
+/** Set once the clock has chimed. */
+int clockChimed __attribute__((section(".sbss"))) = 0;
 
 /**
  * Queues the water animation textures.
@@ -370,7 +439,30 @@ SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float an
     }
     return p;
 }
-__asm__(".include \"asm/data/prop/special.c.0/rodata.03b8_0478.s\"");
+/** Wave period of each water kind. */
+const WaterParameters waterPeriodTable = {{3.0f, 2.5f, 2.5f}};
+/** Wave speed of each water kind. */
+const WaterParameters waterSpeedTable = {{0.04f, 0.04f, 0.1f}};
+/** Wave height of each water kind. */
+const WaterParameters waterAmplitudeTable = {{0.9f, 0.2f, 0.05f}};
+/** Damped height of each water kind. */
+const WaterParameters waterReductionTable = {{2.0f, 0.0f, 0.0f}};
+/** Low x bound of each water kind. */
+const WaterParameters waterMinXTable = {{-315.864f, 0.0f, 0.0f}};
+/** High x bound of each water kind. */
+const WaterParameters waterMaxXTable = {{-3.864f, 0.0f, 0.0f}};
+/** Low z bound of each water kind. */
+const WaterParameters waterMinZTable = {{-206.4f, 0.0f, 0.0f}};
+/** High z bound of each water kind. */
+const WaterParameters waterMaxZTable = {{243.6f, 0.0f, 0.0f}};
+/** Swing axis along z. */
+const SwingVector swingAxisX = {0.0f, 0.0f, 1.0f};
+/** Swing axis along x. */
+const SwingVector swingAxisY = {1.0f, 0.0f, 0.0f};
+/** Rotation angles applied to a damaged banner. */
+const SwingVector bannerDamageAngle = {0.0f, 90.0f, 0.0f};
+/** Swing axis along negative x. */
+const SwingVector swingAxisZ = {-1.0f, 0.0f, 0.0f};
 /**
  * Deletes a special prop.
  * @behavior Frees the temporary data slot when record word 0 is not -1, then calls propDelete.
@@ -399,10 +491,8 @@ float sqrtf(float value);
 void vtxlistWaterxyzPre(int index, SpecialProp *p) {
     PropObModel *model = p->ob->model;
     ObPart *part = (ObPart *)model - model->numparts;
-    register ObVifChunk *src __asm__("$2");
+    ObVifChunk *src;
     ObVifChunk *group;
-    register int length __asm__("$3");
-    float (*points)[3];
     int kind = p->id - 315;
     int count = 0;
     WaterParameters periodX = waterPeriodTable;
@@ -428,31 +518,23 @@ void vtxlistWaterxyzPre(int index, SpecialProp *p) {
     waterreduction = reduction.values[kind];
     if (index == 1 && (src = part->chunks[1]) != 0) {
         group = src;
-        points = part->geometry[1].xyz;
-        if (group->format < 0 || group[1].format < 0) goto single;
-        do {
-            group++;
-        } while (group[1].format >= 0);
-        length = group->vertices;
-        goto found;
+        if (group->format >= 0) {
+            while (group[1].format >= 0) {
+                group++;
+            }
+        }
+        vertex = part->geometry[1].xyz;
+        count = group->start + group->vertices;
     } else if (index == 0 && (src = part->chunks[0]) != 0) {
         group = src;
-        points = part->geometry[0].xyz;
-        if (group->format < 0 || group[1].format < 0) goto single;
-        do {
-            group++;
-        } while (group[1].format >= 0);
-        length = group->vertices;
-        goto found;
+        if (group->format >= 0) {
+            while (group[1].format >= 0) {
+                group++;
+            }
+        }
+        vertex = part->geometry[0].xyz;
+        count = group->start + group->vertices;
     }
-    goto allocate;
-single:
-    __asm__("lw %0,%1" : "=r" (length) : "m" (group->vertices));
-found:
-    vertex = points;
-    __asm__("" : : "r" (vertex), "r" (length));
-    count = group->start + length;
-allocate:
     if (count && !restart) {
         waterMemory[index] = memAlloc((count * sizeof(float) + 15) & ~15U, 1);
     }
@@ -1328,44 +1410,34 @@ void electricityPropTick(SpecialProp *p) {
         pos = getOverrideChunk(p, i, 1, 1, &count);
         st = getOverrideChunk(p, i, 1, 2, &count);
         if (pos != 0) {
-            float *dst = (float *)pos;
             if (st != 0) {
-            float g = (float)gameframe;
-            float k = 12.0f;
-            float rt = 0.05f;
-            int upd = updateframesi;
-            float time;
-            float *dstST;
-            const float *src;
-            const float *srcST;
+                float *dst = (float *)pos;
+                float *dstST = (float *)st;
+                float time = (float)gameframe * 12.0f * 0.05f;
+                const float *src = (const float *)part->geometry[1].xyz;
+                const float *srcST = (const float *)(const float (*)[4])part->geometry[1].st;
 
-            __asm__ volatile("" : "+f"(g), "+f"(k), "+f"(rt), "+r"(upd));
-            dstST = (float *)st;
-            __asm__ volatile("");
-            time = g * k * rt;
-            src = (const float *)part->geometry[1].xyz;
-            srcST = (const float *)(const float (*)[4])part->geometry[1].st;
-            if (upd) {
-                electricityTextureOffset[i - 1] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
-            }
-            for (j = 0; j < count; j++) {
-                int a = (int)((src[2] * 8.0f + time) * 325.94931f + 0.5f);
-                int b = (int)((src[0] * 8.0f + time) * 325.94931f + 0.5f);
-                float sinA = g_SinTable[b & 2047] * 0.1f;
-                float sinB = g_SinTable[(a + 512) & 2047] * 0.1f;
+                if (updateframesi) {
+                    electricityTextureOffset[i - 1] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
+                }
+                for (j = 0; j < count; j++) {
+                    int a = (int)((src[2] * 8.0f + time) * 325.94931f + 0.5f);
+                    int b = (int)((src[0] * 8.0f + time) * 325.94931f + 0.5f);
+                    float sinA = g_SinTable[b & 2047] * 0.1f;
+                    float sinB = g_SinTable[(a + 512) & 2047] * 0.1f;
 
-                dst[0] = src[0];
-                dst[1] = src[1] + sinA + sinB;
-                dst[2] = src[2];
-                src += 3;
-                dst += 3;
-                dstST[0] = srcST[0] + electricityTextureOffset[i - 1];
-                dstST[1] = srcST[1];
-                dstST[2] = 1.0f;
-                dstST[3] = 1.0f;
-                srcST += 4;
-                dstST += 4;
-            }
+                    dst[0] = src[0];
+                    dst[1] = src[1] + sinA + sinB;
+                    dst[2] = src[2];
+                    src += 3;
+                    dst += 3;
+                    dstST[0] = srcST[0] + electricityTextureOffset[i - 1];
+                    dstST[1] = srcST[1];
+                    dstST[2] = 1.0f;
+                    dstST[3] = 1.0f;
+                    srcST += 4;
+                    dstST += 4;
+                }
             }
         }
     }
