@@ -4,6 +4,7 @@
 #include "dmatag.h"
 #include "em_layout.h"
 #include "preload_layout.h"
+#include "prop_layout.h"
 
 /**
  * Lighting view of a light record: position, direction, colour and intensity.
@@ -15,12 +16,12 @@ typedef struct {
     char pad[6];
     /** Nonzero restricts the light to the side that dir points to. */
     short directional;
-    /** Record data not used here. */
-    char pad8[60];
-    /** World position. */
+    /** Five points that partTransform moves with the model. */
+    float points[5][3];
+    /** World position; also the first of a second group of five points that partTransform moves. */
     float pos[3];
-    /** Record data not used here. */
-    char pad50[48];
+    /** The other four points of the second group. */
+    float morePoints[4][3];
     /** Facing direction of a directional light. */
     float dir[3];
     /** Colour packed with red in the top byte, then green and blue. */
@@ -77,19 +78,6 @@ typedef struct {
     /** Normals, 12 bytes per vertex, or null; used by lit chunk formats. */
     float (*normals)[3];
 } ObGeometry;
-
-/**
- * Prop flag word as instance drawing reads it.
- * @behavior obInstGfx casts ObInst::owner to this; the prop system owns the object.
- */
-typedef struct {
-    /** Prop data not used here. */
-    int pad0[4];
-    /**
-     * Bit 0x100 hides the instance; bit 0x1000000 shifted left by the player number makes it visible to that player.
-     */
-    unsigned int flags;
-} OgProp;
 
 /**
  * One part record of a loaded model: hierarchy links, chunk lists, lights and two geometry sets.
@@ -150,7 +138,7 @@ typedef struct {
 
 /**
  * Prop fields that bullet and explosion lighting reads and caches: id and last explosion light.
- * @behavior bgBulletGetClosest reaches it through ObInst::owner. The prop system owns the object; builds other than US
+ * @behavior bgBulletGetClosest reaches it through ObInst::prop. The prop system owns the object; builds other than US
  * 1.1 write the cache.
  */
 typedef struct {
@@ -168,44 +156,6 @@ typedef struct {
 } ObLightOwner;
 
 /**
- * The words of a model instance that are cleared to delete it.
- * @behavior obInstDelete writes through it and counts the freed slot in num_deleted_instances; obInstNew reuses a slot
- * whose first word is 0. The heap memory the instance used is not freed here.
- */
-typedef struct {
-    /** The instance's model pointer; 0 marks the slot free. */
-    int kind;
-    /** Not touched. */
-    unsigned char pad4[20];
-    /** The word holding the light direction output pointer; cleared. */
-    int timer;
-    /** The word holding the light colour output pointer; cleared. */
-    int unk1c;
-} ObInstDel;
-
-/**
- * Instance of a muzzle flash prop, seen for its part mask.
- * @behavior Reached through ObFlash::state; read only by bgBulletGetClosest.
- */
-typedef struct {
-    /** Instance data not used here. */
-    unsigned char pad[292];
-    /** Part mask of the instance; bit 0 set means the flash is showing. */
-    unsigned short flags;
-} ObFlashState;
-
-/**
- * Muzzle flash prop of a hand, seen for its instance pointer.
- * @behavior Reached through ObHand::flash; the prop system owns it.
- */
-typedef struct {
-    /** Prop data not used here. */
-    unsigned char pad[32];
-    /** The prop's model instance. */
-    ObFlashState *state;
-} ObFlash;
-
-/**
  * One hand of a player as lighting reads it: flash prop and position.
  * @behavior Embedded in ObPlayer::hand; bgBulletGetClosest passes it to gunGetBulletType and uses pos as the light
  * position.
@@ -214,7 +164,7 @@ typedef struct {
     /** Hand state not used here. */
     unsigned char pad[12];
     /** Muzzle flash prop, or null. */
-    ObFlash *flash;
+    Prop *flash;
     /** World position of the hand's weapon. */
     float pos[3];
     /** Hand state not used here. */
@@ -289,19 +239,143 @@ typedef struct {
 typedef ObModel ObTex;
 
 /**
- * One placed instance of a model: owner prop and drawing overrides.
- * @behavior obReset allocates the pool obinstances (300 entries of 328 bytes, 20 on level 102); obInstNew takes a slot
- * and obInstDelete frees it. The model pointer is the first word, and other views name the remaining offsets
- * (LightInstance, ObSkeletonInstance, ObInstAnim, ObLineInst).
- * @hazard obInstNew does not check the slot count against max_instances.
+ * A 4x4 float matrix with translation in the last row.
+ * @behavior Used by value for stack temporaries and as the element type of instance matrix arrays.
  */
 typedef struct {
-    /** Model pointer, matrix pointers, skeleton, animation and light state. */
-    unsigned char pad[244];
-    /** Prop that owns the instance. Not owned by the instance. */
-    ObLightOwner *owner;
-    /** Drawing data not named here, including the double buffer tables. */
-    unsigned char padF8[48];
+    /** Rows and columns; value[3][0] to [2] are the translation. */
+    float value[4][4];
+} ObMatrix;
+
+/**
+ * Bone to part matrix mapping of a skinned model, with two saved bone matrices.
+ * @behavior obBindSkeleton allocates it and its arrays the first time a model is bound and caches it in the prop table
+ * entry for later instances.
+ */
+typedef struct {
+    /** Part matrix index for each animation bone. */
+    int *matrixToPart;
+    /** Y translation of the first matrix after posing, stored as a float in an int member. */
+    int rootY;
+    /** Part matrix indices of bones 0, 1, 2, 11, 6 and 10, in that order. */
+    int boneMatrix[6];
+    /** Bone number of each part. */
+    int *partToBone;
+    /** Copies of the posed matrices of bones 11 and 2. */
+    void *matrices[2];
+    /** Not accessed. */
+    int pad2c;
+} ObBones;
+
+/**
+ * One entry of the skeletons table: working buffers and the file name of a character skeleton.
+ * @behavior loadSkeleton fills slot 0 (male) and 1 (female) from animMake, allocating both buffers with memAlloc pool
+ * 2. The object code binds instances to an entry and loads arg as animation slot 2 to pose them.
+ */
+typedef struct {
+    /** Buffer of 1152 bytes used as a matrix array, the second input of fillet blending. */
+    float (*matrices)[16];
+    /** Buffer of 512 bytes holding one pose of 7 floats per track, filled by relocateParts. */
+    float *pose;
+    /** Set to 1 when the slot is loaded. */
+    int flag;
+    /** Slot number; 1 marks the female skeleton. relocateParts zeroes it while sampling and then restores it. */
+    int idx;
+    /** Address of the skeleton file name string, stored as an integer. */
+    int arg;
+} Skeleton;
+
+/**
+ * Playback state of one of the two animations of a character: id, time, sampled root motion, speed and turn progress.
+ * @behavior ObInst holds slot a (current) and slot b (blending in). setAnim resets a slot when starting an
+ * animation, calMatrices advances it and copies b over a when the blend ends.
+ */
+typedef struct {
+    /** Index into pAnimations; 0 in slot b means no blend. setAnim ignores requests while slot a holds 1. */
+    int anim;
+    /**
+     * frame: Playback time in seconds. pos: Root position sampled from the animation. prev: Root position of the
+     * previous update. x: X component of the root movement since the previous update. y: Y component of the root
+     * movement; setAnim sets it to the height difference and subtracts it from the prop's height. z: Z component of the
+     * root movement. speed: Playback speed multiplier. pad: Not read or written by the animation code through this
+     * slot. time: Turn angle in degrees already applied to the prop heading by a turning animation; setAnim resets it
+     * to 0.
+     */
+    float frame, pos[3], prev[3], x, y, z, speed, pad, time;
+    /**
+     * done: Non-zero once the animation has reached its end or wrapped. side: Turn direction of a turn-on-the-spot
+     * animation: 0 left, 1 right, -1 none.
+     */
+    int done, side;
+} AnimSlot;
+
+/**
+ * One placed instance of a model, 328 bytes: matrices, lighting state, skeleton and animation, owner prop, double
+ * buffered draw data and drawing overrides.
+ * @behavior obReset allocates the pool obinstances (300 entries, 20 on level 102); obInstNew takes a slot and
+ * obInstDelete frees it by clearing model. The lighting update reads the matrices and owner and writes directions and
+ * colours, which obInstNew places in scratchpad memory, and keeps smoothed light positions and colours between frames.
+ * The animation code plays slots a and b. obPrecalcDbufGfxData heap allocates the dma and data tables on first use.
+ * @hazard obInstNew does not check the slot count against max_instances. The prop and matrices are not owned.
+ */
+typedef struct {
+    /** Model header, preceded by the part table; null marks the slot free. */
+    ObModel *model;
+    /**
+     * The matrix array of the instance, one 4 by 4 matrix per model matrix.
+     * @behavior All members are the same pointer: rows writes the rotation and translation of the first matrix, mtx and
+     * matrices index by matrix number.
+     */
+    union {
+        /** Matrices indexed by matrix number, 16 floats each. */
+        float (*mtx)[16];
+        /** Rows of the first matrix; row 3 receives the translation. */
+        float (*rows)[4];
+        /** Matrices as ObMatrix values. */
+        ObMatrix *matrices;
+    } u;
+    /** Per viewport matrix array pointers, placed in scratchpad memory by obInstNew. */
+    float (*viewMtx[4])[16];
+    /** Per matrix output of 16 floats holding the three light directions in part space. */
+    float (*directions)[16];
+    /** Output of 16 floats: two light colours, the bullet light colour and the ambient colour. */
+    float *colours;
+    /** Lights used by the last lighting update for the two slots, or null. */
+    Light *previous[2];
+    /** position: Smoothed position of each of the two lights. rgb: Smoothed colour of each of the two lights. */
+    float position[2][3], rgb[2][3];
+    /** Skeleton slot of the instance, or null. */
+    Skeleton *skeleton;
+    /** Shared bone mapping of the model, or null. */
+    ObBones *bones;
+    /** a: Current animation. b: Animation being blended in. */
+    AnimSlot a, b;
+    /**
+     * blend: Blend duration in seconds; 0 for an immediate switch. fraction: Blend fraction, elapsed time divided by
+     * blend, written and used by calMatrices. weight: Time elapsed in the current blend, in seconds.
+     */
+    float blend, fraction, weight;
+    /** Set to 1 when setAnim starts a blend and when calMatrices completes one. No read of it was found. */
+    int flag;
+    /** Word between flag and the owner; obInstNew clears it. */
+    int pad240;
+    /** Prop that owns the instance. */
+    Prop *prop;
+    /** Array of prop texture override entries, or null. */
+    void *overridePtrs;
+    /** Per frame and geometry set, a table of per part DMA lists. */
+    int **dma[2][2];
+    /** Per frame and geometry set, a table of per part colour buffers. */
+    int **data[2][2];
+    /** Set to 1 once the double buffer tables exist; assembled drawing code tests it to use them. */
+    int active;
+    /** Word before the part mask; obInstNew clears it. */
+    int pad288;
+    /**
+     * Part bits: a model part with a nonzero mask is line tested only if it shares a bit, and bit 0 of a muzzle flash
+     * instance means the flash is showing.
+     */
+    unsigned short mask;
     /**
      * blendMode: Blend mode override; -1 (0 on US 1.1) for none. ditherMatrix: Dither matrix override; -1 for none.
      * zbMode: Depth buffer mode override; -1 for none. fixedRgba: Fixed alpha value set together with a blend override.
@@ -333,87 +407,6 @@ typedef struct {
     /** Not accessed. */
     int pad;
 } LightTest;
-
-/**
- * Prop fields that cache the two nearest lights of its instance.
- * @behavior Reached through LitInst::lighting. bglightGet rewrites the cache about once every eight frames per
- * instance, or when a cached light is 20 units or more away.
- */
-typedef struct {
-    /** Prop data not used here. */
-    char pad[544];
-    /**
-     * a: Index into bglights of the nearest light, or -1. b: Index into bglights of the second nearest light, or -1.
-     */
-    short a, b;
-} Lighting;
-
-/**
- * Instance view used by the light search to reach the owner's light cache.
- * @behavior bglightGet receives instances as this type and derives the slot number from their position in obinstances,
- * so its size must equal the instance size.
- */
-typedef struct {
-    /** Instance data not used here. */
-    char pad[244];
-    /** The owner prop, seen as its light cache. */
-    Lighting *lighting;
-    /** Rest of the instance; keeps the stride at 328 bytes. */
-    char end[80];
-} LitInst;
-
-/**
- * Prop fields that instance lighting reads: kind, id, position, yaw and light preset.
- * @behavior Reached through LightInstance::source; the prop system owns the object and ob.c only reads it.
- */
-typedef struct {
-    /**
-     * pad: Leading prop words. kind: Prop kind code; 8, 4096 and (outside US 1.1) 2048 light from one unit higher, and
-     * 2048 adds the first matrix translation to pos. id: Prop id; 201 to 204 are players, lit from their eye position.
-     */
-    int pad[2], kind, id;
-    /** Prop data not used here. */
-    char reserved[32];
-    /** pos: World position. unused: Prop data not used here. yaw: Rotation about Y in degrees. */
-    float pos[3], unused[4], yaw;
-
-#ifdef VERSION_US_1_1
-    /** Prop data not used here; its length differs on US 1.1. */
-    char rest[480];
-#else
-    /** Prop data not used here; its length differs on US 1.1. */
-    char rest[496];
-#endif
-    /** Row of the theta and phi tables used on level 102, or -1 to leave the lighting unchanged. */
-    int preset;
-} LightSource;
-
-/**
- * Instance view used to compute and store its per frame lighting.
- * @behavior obInstLightUpdate reads the model, matrices and source and writes the direction and colour outputs, which
- * obInstNew places in scratchpad memory. It keeps smoothed light positions and colours in the instance between frames.
- */
-typedef struct {
-    /** Model header, read for numMatrices. */
-    ObModel *model;
-    /** Array of part matrices, or null. */
-    float (*matrix)[16];
-    /** Four further matrix output pointers; not used by the lighting update. */
-    int unused[4];
-    /**
-     * directions: Per matrix output of 16 floats holding the three light directions in part space. colours: Output of
-     * 16 floats: two light colours, the bullet light colour and the ambient colour.
-     */
-    float (*directions)[16], *colours;
-    /** Lights used last update for the two slots, or null. */
-    Light *previous[2];
-    /** position: Smoothed position of each of the two lights. rgb: Smoothed colour of each of the two lights. */
-    float position[2][3], rgb[2][3];
-    /** Instance data not used here. */
-    char pad[156];
-    /** Owner prop. */
-    LightSource *source;
-} LightInstance;
 
 /**
  * Axis aligned bounding box in part space.
@@ -498,63 +491,6 @@ typedef DmaTagPtr ObDmaTag;
 typedef TexCache ObTextureBuffer;
 
 /**
- * Instance view holding per frame DMA lists and vertex colour buffers, so that colours can change while the last frame
- * draws.
- * @behavior obPrecalcDbufGfxData, called from room lighting on first use, heap allocates the tables, lists and buffers;
- * index 0 or 1 in each table is the frame.
- */
-typedef struct {
-    /** Model header. */
-    ObModel *model;
-    /** Instance data not used here. */
-    int pad[62];
-    /** Per frame and geometry set, a table of per part DMA lists. */
-    int **dma[2][2];
-    /** Per frame and geometry set, a table of per part colour buffers. */
-    int **data[2][2];
-    /** Set to 1; assembled drawing code tests it to use these lists. */
-    int active;
-} ObDoubleBuffer;
-
-/**
- * Bone to part matrix mapping of a skinned model, with two saved bone matrices.
- * @behavior obBindSkeleton allocates it and its arrays the first time a model is bound and caches it in the prop table
- * entry for later instances.
- */
-typedef struct {
-    /** Part matrix index for each animation bone. */
-    int *matrixToPart;
-    /** Y translation of the first matrix after posing, stored as a float in an int member. */
-    int rootY;
-    /** Part matrix indices of bones 0, 1, 2, 11, 6 and 10, in that order. */
-    int boneMatrix[6];
-    /** Bone number of each part. */
-    int *partToBone;
-    /** Copies of the posed matrices of bones 11 and 2. */
-    void *matrices[2];
-    /** Not accessed. */
-    int pad2c;
-} ObBones;
-
-/**
- * One entry of the skeletons table: working buffers and the file name of a character skeleton.
- * @behavior loadSkeleton fills slot 0 (male) and 1 (female) from animMake, allocating both buffers with memAlloc pool
- * 2. The object code binds instances to an entry and loads arg as animation slot 2 to pose them.
- */
-typedef struct {
-    /** Buffer of 1152 bytes used as a matrix array, the second input of fillet blending. */
-    float (*matrices)[16];
-    /** Buffer of 512 bytes holding one pose of 7 floats per track, filled by relocateParts. */
-    float *pose;
-    /** Set to 1 when the slot is loaded. */
-    int flag;
-    /** Slot number; 1 marks the female skeleton. relocateParts zeroes it while sampling and then restores it. */
-    int idx;
-    /** Address of the skeleton file name string, stored as an integer. */
-    int arg;
-} Skeleton;
-
-/**
  * A skeleton slot as the object code takes it.
  * @behavior relocateParts fills the pose buffer from the rest animation named by arg, zeroing idx while it samples.
  */
@@ -565,90 +501,19 @@ typedef Skeleton ObSkeleton;
  * @behavior obInstNew receives it from the prop system; obBindSkeleton stores the bone mapping in it.
  */
 typedef struct {
-    /** Entry word before the model. */
-    unsigned char pad04[4];
+    /** Prop kind bit (PropDef type). */
+    int type;
     /** Loaded model header. */
     ObModel *model;
-    /** Name words; not used here. */
-    unsigned char pad08[8];
+    /** Name string of the prop (PropDef name). */
+    char *name;
+    /** Object file number (PropDef obnum). */
+    int obnum;
     /** Index into skeletons; only 0 and 1 are bound, -1 means none. */
     int skeleton;
     /** Cached mapping, or null until first bound. */
     ObBones *bones;
 } ObSkeletalModel;
-
-/**
- * Instance view of the skeleton and bone mapping pointers.
- * @behavior obBindSkeleton sets both; obInstNew clears them for unskinned instances. Neither pointed object is owned by
- * the instance.
- */
-typedef struct {
-    /** Instance data not used here. */
-    unsigned char pad[88];
-    /** Skeleton slot, or null. */
-    const ObSkeleton *skeleton;
-    /** Shared bone mapping of the model, or null. */
-    ObBones *bones;
-} ObSkeletonInstance;
-
-/**
- * Animation state of an instance as reset when a new animation is set.
- * @behavior obInstSetAnim writes it. The words are the two animation slots that anim.c reads as AnimSlot a and b.
- */
-typedef struct {
-    /** Instance data not used here. */
-    unsigned char pad0[96];
-    /** Animation number of the primary slot. */
-    int anim;
-    /** Current frame word of the primary slot; reset to 0. */
-    int frame;
-    /** Position and previous position of the primary slot; reset to 0. */
-    int blendA[6];
-    /** Further motion values x, y and z of the primary slot; reset to 0. */
-    int blendB[3];
-    /** Playback speed of the primary slot; anim.c treats it as a float. */
-    float speed;
-    /** Time and done words; not reset here. */
-    unsigned char pad90[12];
-    /** Side of the primary slot; reset to -1. */
-    int unk9c;
-    /** Animation number and frame of the second slot; not reset here. */
-    unsigned char pada0[8];
-    /** Position and first two previous position words of the second slot; reset to 0. */
-    int unka8[5];
-    /** Last previous position word of the second slot; reset to 0. */
-    int unkbc;
-    /** The x, y and z motion values of the second slot; reset to 0. */
-    int unkc0[3];
-    /** Speed, time and done words of the second slot; not reset here. */
-    unsigned char padcc[16];
-    /** Side of the second slot; reset to -1. */
-    int unkdc;
-} ObInstAnim;
-
-/**
- * A 4x4 float matrix with translation in the last row.
- * @behavior Used by value for stack temporaries and as the element type of instance matrix arrays.
- */
-typedef struct {
-    /** Rows and columns; value[3][0] to [2] are the translation. */
-    float value[4][4];
-} ObMatrix;
-
-/**
- * Instance view used to copy posed bone matrices to part matrices.
- * @behavior matrixAlign walks the model's parts through it and records the bone mapping.
- */
-typedef struct {
-    /** Model header. */
-    ObModel *model;
-    /** Destination array indexed by ObPart::matrix. */
-    ObMatrix *matrices;
-    /** Instance data not used here. */
-    unsigned char pad08[84];
-    /** Mapping whose matrixToPart is filled. */
-    ObBones *bones;
-} ObMatrixAlignment;
 
 /**
  * Position and rotation of one bone.
@@ -659,46 +524,5 @@ typedef struct {
     /** pos: Translation. rotation: Rotation quaternion. */
     float pos[3], rotation[4];
 } Pose;
-
-/**
- * Prop fields a line test needs to bring the line into model space.
- * @behavior Reached through ObLineInst::owner; the prop system owns it.
- */
-typedef struct {
-    /** pad: Leading prop words. type: Prop type; 2 means the model is already in world space. */
-    int pad[2], type;
-    /** Prop data not used here. */
-    char pad12[36];
-    /**
-     * pos: World position. pad60: Prop data not used here. rx: Rotation about X in degrees, used when rotation is 2.
-     * ry: Rotation about Y in degrees. pad80: Prop data not used here. rz: Rotation about Z in degrees, used when
-     * rotation is 2.
-     */
-    float pos[3], pad60[3], rx, ry, pad80[2], rz;
-    /** Prop data not used here. */
-    char pad92[48];
-    /** 2 selects a ZXY rotation; otherwise only ry applies. */
-    int rotation;
-} ObLineOwner;
-
-/**
- * Instance fields used to test a line against a model's collision polygons.
- * @behavior obInstLineTest reads it and records the instance as the possible last hit; callers must keep it alive while
- * that record is used.
- */
-typedef struct {
-    /** Model header; parts precede it. */
-    ObModel *model;
-    /** Part matrices indexed by ObPart::matrix. */
-    ObMatrix *matrices;
-    /** Instance data not used here. */
-    char pad[236];
-    /** Prop that places the instance. */
-    ObLineOwner *owner;
-    /** Instance data not used here. */
-    char pad248[44];
-    /** Enabled part bits; a part with a nonzero mask is tested only if it shares a bit. */
-    unsigned short mask;
-} ObLineInst;
 
 #endif

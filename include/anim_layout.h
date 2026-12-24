@@ -13,72 +13,14 @@
 typedef ObModel CalModel;
 
 /**
- * Playback state of one of the two animations of a character: id, time, sampled root motion, speed and turn progress.
- * @behavior AnimObject holds slot a (current) and slot b (blending in). setAnim resets a slot when starting an
- * animation, calMatrices advances it and copies b over a when the blend ends.
- */
-typedef struct {
-    /** Index into pAnimations; 0 in slot b means no blend. setAnim ignores requests while slot a holds 1. */
-    int anim;
-    /**
-     * frame: Playback time in seconds. pos: Root position sampled from the animation. prev: Root position of the
-     * previous update. x: X component of the root movement since the previous update. y: Y component of the root
-     * movement; setAnim sets it to the height difference and subtracts it from the prop's height. z: Z component of the
-     * root movement. speed: Playback speed multiplier. pad: Not read or written by the animation code through this
-     * slot. time: Turn angle in degrees already applied to the prop heading by a turning animation; setAnim resets it
-     * to 0.
-     */
-    float frame, pos[3], prev[3], x, y, z, speed, pad, time;
-    /**
-     * done: Non-zero once the animation has reached its end or wrapped. side: Turn direction of a turn-on-the-spot
-     * animation: 0 left, 1 right, -1 none.
-     */
-    int done, side;
-} AnimSlot;
-
-/**
- * Animation-related part of a prop's model instance: matrices, skeleton, current and incoming animation slots, blend
- * timing and owner.
- * @behavior setAnim starts animations here, calMatrices advances and blends them each update, extractAnimData samples
- * with the skeleton, calPropMatrices plays slot a and writes the first matrix, and the fillet functions write fillet
- * matrices. The prop's instance owns it.
+ * The model instance as the animation code takes it.
+ * @behavior setAnim starts animations in slots a and b, calMatrices advances and blends them each update and
+ * extractAnimData samples with the skeleton.
  * @invariant b.anim is non-zero only while a blend from a to b is pending.
- * @hazard mtx is not null-checked by the identity loop of animUpdate, nor skeleton by the fillet and root motion code.
+ * @hazard u.mtx is not null-checked by the identity loop of animUpdate, nor skeleton by the fillet and root motion
+ * code.
  */
-typedef struct {
-    /** Model header; a null pointer makes animUpdate return. */
-    CalModel *model;
-    /**
-     * The matrix array of the instance, one 4 by 4 matrix per model matrix.
-     * @behavior Both members are the same pointer: rows writes the rotation and translation of the first matrix, mtx
-     * indexes by matrix number.
-     */
-    union {
-        /** Matrices indexed by matrix number. */
-        float (*mtx)[16];
-        /** Rows of the first matrix; row 3 receives the translation. */
-        float (*rows)[4];
-    } u;
-    /** Per viewport matrix pointers and lighting words, not accessed through this type. */
-    unsigned char pad8[80];
-    /** Skeleton of the instance, or null. */
-    Skeleton *skeleton;
-    /** Bone table of the instance. */
-    ObBones *bones;
-    /** a: Current animation. b: Animation being blended in. */
-    AnimSlot a, b;
-    /**
-     * blend: Blend duration in seconds; 0 for an immediate switch. fraction: Blend fraction, elapsed time divided by
-     * blend, written and used by calMatrices. weight: Time elapsed in the current blend, in seconds.
-     */
-    float blend, fraction, weight;
-    /** Set to 1 when setAnim starts a blend and when calMatrices completes one. No read of it was found. */
-    int flag;
-    /** Word between flag and the owner, not accessed through this type. */
-    int pad240;
-    /** Prop that owns the instance. */
-    Prop *prop;
-} AnimObject;
+typedef ObInst AnimObject;
 
 /**
  * The model instance as the current-animation queries read it.

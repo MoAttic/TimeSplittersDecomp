@@ -8,36 +8,6 @@ Source: `include/anim_layout.h`
 
 ## Data
 
-### struct AnimSlot
-
-```c
-struct AnimSlot
-```
-
-Playback state of one of the two animations of a character: id, time, sampled root motion, speed and turn progress.
-
-Behavior:
-
-- AnimObject holds slot a (current) and slot b (blending in). setAnim resets a slot when starting an animation, calMatrices advances it and copies b over a when the blend ends.
-
-### struct AnimObject
-
-```c
-struct AnimObject
-```
-
-Pointer hazard: mtx is not null-checked by the identity loop of animUpdate, nor skeleton by the fillet and root motion code.
-
-Animation-related part of a prop's model instance: matrices, skeleton, current and incoming animation slots, blend timing and owner.
-
-Behavior:
-
-- setAnim starts animations here, calMatrices advances and blends them each update, extractAnimData samples with the skeleton, calPropMatrices plays slot a and writes the first matrix, and the fillet functions write fillet matrices. The prop's instance owns it.
-
-Invariants:
-
-- b.anim is non-zero only while a blend from a to b is pending.
-
 ### struct AnimChr
 
 ```c

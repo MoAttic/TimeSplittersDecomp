@@ -44,18 +44,6 @@ Behavior:
 
 - Embedded twice in ObPart. The arrays are loaded model data relocated by obRelocate; ob.c reads them for bounds, collision polygons, vertex transforms and DMA references, and rewrites positions, bind bytes and normals in place when vertices are moved into bone space, so that must run only once per loaded model.
 
-### struct OgProp
-
-```c
-struct OgProp
-```
-
-Prop flag word as instance drawing reads it.
-
-Behavior:
-
-- obInstGfx casts ObInst::owner to this; the prop system owns the object.
-
 ### struct ObPart
 
 ```c
@@ -90,43 +78,7 @@ Prop fields that bullet and explosion lighting reads and caches: id and last exp
 
 Behavior:
 
-- bgBulletGetClosest reaches it through ObInst::owner. The prop system owns the object; builds other than US 1.1 write the cache.
-
-### struct ObInstDel
-
-```c
-struct ObInstDel
-```
-
-The words of a model instance that are cleared to delete it.
-
-Behavior:
-
-- obInstDelete writes through it and counts the freed slot in num_deleted_instances; obInstNew reuses a slot whose first word is 0. The heap memory the instance used is not freed here.
-
-### struct ObFlashState
-
-```c
-struct ObFlashState
-```
-
-Instance of a muzzle flash prop, seen for its part mask.
-
-Behavior:
-
-- Reached through ObFlash::state; read only by bgBulletGetClosest.
-
-### struct ObFlash
-
-```c
-struct ObFlash
-```
-
-Muzzle flash prop of a hand, seen for its instance pointer.
-
-Behavior:
-
-- Reached through ObHand::flash; the prop system owns it.
+- bgBulletGetClosest reaches it through ObInst::prop. The prop system owns the object; builds other than US 1.1 write the cache.
 
 ### struct ObHand
 
@@ -176,19 +128,67 @@ Behavior:
 
 - Loaded with the model file and relocated by obLoad. obPrecalcGfxData allocates the four per part pointer tables. All instances of a model share it.
 
+### struct ObMatrix
+
+```c
+struct ObMatrix
+```
+
+A 4x4 float matrix with translation in the last row.
+
+Behavior:
+
+- Used by value for stack temporaries and as the element type of instance matrix arrays.
+
+### struct ObBones
+
+```c
+struct ObBones
+```
+
+Bone to part matrix mapping of a skinned model, with two saved bone matrices.
+
+Behavior:
+
+- obBindSkeleton allocates it and its arrays the first time a model is bound and caches it in the prop table entry for later instances.
+
+### struct Skeleton
+
+```c
+struct Skeleton
+```
+
+One entry of the skeletons table: working buffers and the file name of a character skeleton.
+
+Behavior:
+
+- loadSkeleton fills slot 0 (male) and 1 (female) from animMake, allocating both buffers with memAlloc pool 2. The object code binds instances to an entry and loads arg as animation slot 2 to pose them.
+
+### struct AnimSlot
+
+```c
+struct AnimSlot
+```
+
+Playback state of one of the two animations of a character: id, time, sampled root motion, speed and turn progress.
+
+Behavior:
+
+- ObInst holds slot a (current) and slot b (blending in). setAnim resets a slot when starting an animation, calMatrices advances it and copies b over a when the blend ends.
+
 ### struct ObInst
 
 ```c
 struct ObInst
 ```
 
-Pointer hazard: obInstNew does not check the slot count against max_instances.
+Pointer hazard: obInstNew does not check the slot count against max_instances. The prop and matrices are not owned.
 
-One placed instance of a model: owner prop and drawing overrides.
+One placed instance of a model, 328 bytes: matrices, lighting state, skeleton and animation, owner prop, double buffered draw data and drawing overrides.
 
 Behavior:
 
-- obReset allocates the pool obinstances (300 entries of 328 bytes, 20 on level 102); obInstNew takes a slot and obInstDelete frees it. The model pointer is the first word, and other views name the remaining offsets (LightInstance, ObSkeletonInstance, ObInstAnim, ObLineInst).
+- obReset allocates the pool obinstances (300 entries, 20 on level 102); obInstNew takes a slot and obInstDelete frees it by clearing model. The lighting update reads the matrices and owner and writes directions and colours, which obInstNew places in scratchpad memory, and keeps smoothed light positions and colours between frames. The animation code plays slots a and b. obPrecalcDbufGfxData heap allocates the dma and data tables on first use.
 
 ### struct LightTest
 
@@ -201,54 +201,6 @@ A candidate light for one point with its offset and squared distance.
 Behavior:
 
 - The three statics test1 to test3 are rotated by bglightGet to keep the two nearest; the returned pointers are valid until the next call.
-
-### struct Lighting
-
-```c
-struct Lighting
-```
-
-Prop fields that cache the two nearest lights of its instance.
-
-Behavior:
-
-- Reached through LitInst::lighting. bglightGet rewrites the cache about once every eight frames per instance, or when a cached light is 20 units or more away.
-
-### struct LitInst
-
-```c
-struct LitInst
-```
-
-Instance view used by the light search to reach the owner's light cache.
-
-Behavior:
-
-- bglightGet receives instances as this type and derives the slot number from their position in obinstances, so its size must equal the instance size.
-
-### struct LightSource
-
-```c
-struct LightSource
-```
-
-Prop fields that instance lighting reads: kind, id, position, yaw and light preset.
-
-Behavior:
-
-- Reached through LightInstance::source; the prop system owns the object and ob.c only reads it.
-
-### struct LightInstance
-
-```c
-struct LightInstance
-```
-
-Instance view used to compute and store its per frame lighting.
-
-Behavior:
-
-- obInstLightUpdate reads the model, matrices and source and writes the direction and colour outputs, which obInstNew places in scratchpad memory. It keeps smoothed light positions and colours in the instance between frames.
 
 ### struct ObBounds
 
@@ -310,42 +262,6 @@ Behavior:
 
 - obRelocate adds the file load address to every nonzero pointer word and clears the chunk bounds word.
 
-### struct ObDoubleBuffer
-
-```c
-struct ObDoubleBuffer
-```
-
-Instance view holding per frame DMA lists and vertex colour buffers, so that colours can change while the last frame draws.
-
-Behavior:
-
-- obPrecalcDbufGfxData, called from room lighting on first use, heap allocates the tables, lists and buffers; index 0 or 1 in each table is the frame.
-
-### struct ObBones
-
-```c
-struct ObBones
-```
-
-Bone to part matrix mapping of a skinned model, with two saved bone matrices.
-
-Behavior:
-
-- obBindSkeleton allocates it and its arrays the first time a model is bound and caches it in the prop table entry for later instances.
-
-### struct Skeleton
-
-```c
-struct Skeleton
-```
-
-One entry of the skeletons table: working buffers and the file name of a character skeleton.
-
-Behavior:
-
-- loadSkeleton fills slot 0 (male) and 1 (female) from animMake, allocating both buffers with memAlloc pool 2. The object code binds instances to an entry and loads arg as animation slot 2 to pose them.
-
 ### struct ObSkeletalModel
 
 ```c
@@ -357,54 +273,6 @@ Prop table entry as instance creation reads it: model, skeleton number and cache
 Behavior:
 
 - obInstNew receives it from the prop system; obBindSkeleton stores the bone mapping in it.
-
-### struct ObSkeletonInstance
-
-```c
-struct ObSkeletonInstance
-```
-
-Instance view of the skeleton and bone mapping pointers.
-
-Behavior:
-
-- obBindSkeleton sets both; obInstNew clears them for unskinned instances. Neither pointed object is owned by the instance.
-
-### struct ObInstAnim
-
-```c
-struct ObInstAnim
-```
-
-Animation state of an instance as reset when a new animation is set.
-
-Behavior:
-
-- obInstSetAnim writes it. The words are the two animation slots that anim.c reads as AnimSlot a and b.
-
-### struct ObMatrix
-
-```c
-struct ObMatrix
-```
-
-A 4x4 float matrix with translation in the last row.
-
-Behavior:
-
-- Used by value for stack temporaries and as the element type of instance matrix arrays.
-
-### struct ObMatrixAlignment
-
-```c
-struct ObMatrixAlignment
-```
-
-Instance view used to copy posed bone matrices to part matrices.
-
-Behavior:
-
-- matrixAlign walks the model's parts through it and records the bone mapping.
 
 ### struct Pose
 
@@ -418,30 +286,6 @@ Behavior:
 
 - extractAnimData fills one on relocateParts' stack; it is stored in the skeleton and turned into a scratchpad matrix.
 
-### struct ObLineOwner
-
-```c
-struct ObLineOwner
-```
-
-Prop fields a line test needs to bring the line into model space.
-
-Behavior:
-
-- Reached through ObLineInst::owner; the prop system owns it.
-
-### struct ObLineInst
-
-```c
-struct ObLineInst
-```
-
-Instance fields used to test a line against a model's collision polygons.
-
-Behavior:
-
-- obInstLineTest reads it and records the instance as the possible last hit; callers must keep it alive while that record is used.
-
 ## Functions
 
 None.
@@ -450,6 +294,6 @@ None.
 
 ## Related
 
-- Uses: [dmatag](dmatag.md), [em_layout](em_layout.md), [preload_layout](preload_layout.md)
+- Uses: [dmatag](dmatag.md), [em_layout](em_layout.md), [preload_layout](preload_layout.md), [prop_layout](prop_layout.md)
 - Used By: [anim_layout](anim_layout.md), [bg_layout](bg_layout.md), [gun_layout](gun_layout.md), [ob](../src/ob/ob.md)
 - Related Blobs: none

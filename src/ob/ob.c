@@ -115,9 +115,9 @@ void bglightAdd(ObModel **ob) {
  *     range.
  * @hazard The results point at shared static test records that the next call overwrites.
  */
-void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second)
+void bglightGet(ObInst *inst, float *pos, LightTest **first, LightTest **second)
 {
-    int id = inst - (LitInst *)obinstances;
+    int id = inst - (ObInst *)obinstances;
     LightTest *a = &test1, *b = &test2, *c = &test3;
     int frame = gameframe;
     int refresh;
@@ -128,7 +128,7 @@ void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second
     
     a->light = 0;
     if ((id & 7) != (frame & 7)) {
-        int x = inst->lighting->a, y = inst->lighting->b;
+        int x = inst->prop->partIndex, y = inst->prop->textureIndex;
         refresh = 0;
         if (x >= 0) {
             a->light = (Light *)bglights[x];
@@ -150,10 +150,10 @@ void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second
         }
     }
     if (refresh) {
-        Lighting *l = inst->lighting;
+        Prop *l = inst->prop;
         int i;
             b->light = a->light = 0;
-        l->b = l->a = -1;
+        l->textureIndex = l->partIndex = -1;
         for (i = 0; i < numbglights; i++) {
             LightTest *swap;
             c->light = (Light *)bglights[i];
@@ -169,12 +169,12 @@ void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second
                     swap = a; a = c; c = swap;
                     if (!b->light || c->dist < b->dist) {
                         swap = b; b = c; c = swap;
-                        l->b = l->a;
+                        l->textureIndex = l->partIndex;
                     }
-                    l->a = i;
+                    l->partIndex = i;
                 } else if (!b->light || c->dist < b->dist) {
                     swap = b; b = c; c = swap;
-                    l->b = i;
+                    l->textureIndex = i;
                 }
             }
         }
@@ -209,7 +209,7 @@ ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
     float centre[4], colour[4], flashColour[4];
     float distance;
     ObBullet *bullet;
-    ObLightOwner *owner = inst->owner;
+    ObLightOwner *owner = (ObLightOwner *)inst->prop;
     int id = owner->id;
 #ifndef VERSION_US_1_1
     int index = inst - (ObInst *)obinstances;
@@ -222,8 +222,8 @@ ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
 #endif
     if (id >= 201 && id <= 204) {
         ObPlayer *player = &players[id - 201];
-        int right = player->hand[0].flash ? player->hand[0].flash->state->flags & 1 : 0;
-        int left = player->hand[1].flash ? player->hand[1].flash->state->flags & 1 : 0;
+        int right = player->hand[0].flash ? ((ObInst *)player->hand[0].flash->ob)->mask & 1 : 0;
+        int left = player->hand[1].flash ? ((ObInst *)player->hand[1].flash->ob)->mask & 1 : 0;
         ObHand *hand;
         if (right)
             hand = &player->hand[0];
@@ -314,7 +314,7 @@ void matrixTransRotY(float *, float, float, float, float);
 void matrixVecRotAligned(float *, float *);
 void sceVu0MulMatrix(float *, float *, float *);
 void sceVu0TransposeMatrix(float *, float *);
-void obinstCalcAmbientLight(LightInstance *, float *);
+void obinstCalcAmbientLight(ObInst *, float *);
 #define THREE(op)                                                                                  \
     {                                                                                              \
         op(0);                                                                                     \
@@ -416,7 +416,7 @@ __asm__(".macro jal target\n.purgem jal\n"
  * @note On level 102 a preset of -1 leaves the instance unchanged. The colour and position of a
  *     light that stays in its slot move 5 percent toward the new value per call.
  */
-void obInstLightUpdate(LightInstance *obj)
+void obInstLightUpdate(ObInst *obj)
 {
     float a[3][4], dir[3][4], col[4][4];
     float world[16], combined[16], trans[16], temp[16];
@@ -425,12 +425,12 @@ void obInstLightUpdate(LightInstance *obj)
     float strength;
     int usePlayer = 0;
     ObPlayer *player = 0;
-    LightSource *src = obj->source;
+    Prop *src = obj->prop;
     int count, i;
     float inv;
     float *out;
     if (lvlevelnum == 102) {
-        int n = src->preset;
+        int n = src->poolIndex;
         if (n == -1)
             return;
         THREE(ANGLE);
@@ -454,12 +454,12 @@ void obInstLightUpdate(LightInstance *obj)
         LightTest *swap;
         first = 0;
         second = 0;
-        id = src->id;
+        id = src->room;
 #ifndef VERSION_US_1_1
-        if (src->kind == 2048) {
-            pos[0] = src->pos[0] + obj->matrix[0][12];
-            pos[1] = src->pos[1] + obj->matrix[0][13];
-            pos[2] = src->pos[2] + obj->matrix[0][14];
+        if (src->type == 2048) {
+            pos[0] = src->pos[0] + obj->u.mtx[0][12];
+            pos[1] = src->pos[1] + obj->u.mtx[0][13];
+            pos[2] = src->pos[2] + obj->u.mtx[0][14];
         } else
 #endif
         if ((unsigned)(id - 201) < 4) {
@@ -470,14 +470,14 @@ void obInstLightUpdate(LightInstance *obj)
             pos[2] = ((float *)player)[40];
         } else
             SET3(pos, src->pos);
-        if (src->kind == 8 || src->kind == 4096
+        if (src->type == 8 || src->type == 4096
 #ifndef VERSION_US_1_1
-            || src->kind == 2048
+            || src->type == 2048
 #endif
         )
             pos[1] += 1.0f;
-        bglightGet((LitInst *)obj, pos, &first, &second);
-        bullet = bgBulletGetClosest((ObInst *)obj, pos, &strength);
+        bglightGet(obj, pos, &first, &second);
+        bullet = bgBulletGetClosest(obj, pos, &strength);
         if (first->light && first->light == obj->previous[1]) {
             swap = first;
             first = second;
@@ -526,12 +526,12 @@ void obInstLightUpdate(LightInstance *obj)
         SET3(rgb, dir[0]);
         SET3(delta, dir[1]);
         SET3(third, dir[2]);
-        if (obj->matrix) {
+        if (obj->u.mtx) {
             if (usePlayer) {
                 sceVu0MulMatrix(temp, player->viewMatrix, world);
-                sceVu0MulMatrix(combined, temp, obj->matrix[i]);
+                sceVu0MulMatrix(combined, temp, obj->u.mtx[i]);
             } else
-                sceVu0MulMatrix(combined, world, obj->matrix[i]);
+                sceVu0MulMatrix(combined, world, obj->u.mtx[i]);
             sceVu0TransposeMatrix(trans, combined);
             matrixVecRotAligned(trans, rgb);
             matrixVecRotAligned(trans, delta);
@@ -1798,9 +1798,9 @@ void obPrecalcGfxData(ObModel *ob) {
  * @hazard The model tables are swapped for a moment and restored, so the call MUST NOT run while
  *     the model is drawn.
  */
-void obPrecalcDbufGfxData(ObDoubleBuffer *input)
+void obPrecalcDbufGfxData(ObInst *input)
 {
-    ObDoubleBuffer *inst = input;
+    ObInst *inst = input;
     ObPart *parts = (ObPart *)inst->model - inst->model->numparts;
     int i;
 #define ALLOC_TABLE() memAlloc((inst->model->numparts * 4 + 15) & 0xfffffff0U, 1)
@@ -2057,7 +2057,7 @@ void obColour(void *a, void *b) {
 }
 
 void obInstResetOverride(ObInst *o);
-void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int secondary);
+void obBindSkeleton(ObInst *inst, ObSkeletalModel *model, int secondary);
 
 /**
  * Create an object instance for a model.
@@ -2153,7 +2153,7 @@ ObInst *obInstNew(int *owner, ObSkeletalModel *model)
         words[5] = addr;
     }
     if ((unsigned)model->skeleton < 2)
-        obBindSkeleton((ObSkeletonInstance *)inst, model, !model->bones);
+        obBindSkeleton((ObInst *)inst, model, !model->bones);
     else {
         words[22] = 0;
         words[23] = 0;
@@ -2189,7 +2189,7 @@ void obInstResetOverride(ObInst *o) {
     o->c3 = 0;
 }
 
-void relocateParts(ObSkeletonInstance *inst, void *model, int first);
+void relocateParts(ObInst *inst, void *model, int first);
 
 /**
  * Attach a skeleton and its shared bone tables to an instance.
@@ -2202,9 +2202,9 @@ void relocateParts(ObSkeletonInstance *inst, void *model, int first);
  *     nonzero the first time.
  * @hazard A skeleton of -1 gives a null pointer that is then read.
  */
-void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int secondary) {
+void obBindSkeleton(ObInst *inst, ObSkeletalModel *model, int secondary) {
     ObBones *bones = model->bones;
-    const ObSkeleton *skeleton;
+    ObSkeleton *skeleton;
     if (!bones) {
         ObBones *allocated = memAlloc(sizeof(ObBones), 1);
         ObModel *geometry;
@@ -2231,11 +2231,11 @@ void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int second
  * @behavior MUST clear the instance kind and timer and count one more deleted instance.
  * @param inst Live instance. It MUST NOT be deleted twice.
  */
-void obInstDelete(ObInstDel *inst) {
-    inst->unk1c = 0;
-    inst->kind = 0;
+void obInstDelete(ObInst *inst) {
+    inst->model = 0;
     num_deleted_instances++;
-    inst->timer = 0;
+    inst->directions = 0;
+    inst->colours = 0;
 }
 
 /**
@@ -2247,30 +2247,29 @@ void obInstDelete(ObInstDel *inst) {
  * @param speed Playback speed multiplier. 1.0 is normal and 0 holds the frame.
  */
 void obInstSetAnim(ObInst *o, int anim, float speed) {
-    ObInstAnim *a = (ObInstAnim *)o;
-    a->anim = anim;
-    a->speed = speed;
-    a->frame = 0;
-    a->unk9c = -1;
-    a->unkdc = -1;
-    a->blendB[0] = 0;
-    a->blendB[1] = 0;
-    a->blendB[2] = 0;
-    a->blendA[0] = 0;
-    a->blendA[1] = 0;
-    a->blendA[2] = 0;
-    a->blendA[3] = 0;
-    a->blendA[4] = 0;
-    a->blendA[5] = 0;
-    a->unkc0[0] = 0;
-    a->unkc0[1] = 0;
-    a->unkc0[2] = 0;
-    a->unka8[0] = 0;
-    a->unka8[1] = 0;
-    a->unka8[2] = 0;
-    a->unka8[3] = 0;
-    a->unka8[4] = 0;
-    a->unkbc = 0;
+    o->a.anim = anim;
+    o->a.speed = speed;
+    o->a.frame = 0;
+    o->a.side = -1;
+    o->b.side = -1;
+    o->a.x = 0;
+    o->a.y = 0;
+    o->a.z = 0;
+    o->a.pos[0] = 0;
+    o->a.pos[1] = 0;
+    o->a.pos[2] = 0;
+    o->a.prev[0] = 0;
+    o->a.prev[1] = 0;
+    o->a.prev[2] = 0;
+    o->b.x = 0;
+    o->b.y = 0;
+    o->b.z = 0;
+    o->b.pos[0] = 0;
+    o->b.pos[1] = 0;
+    o->b.pos[2] = 0;
+    o->b.prev[0] = 0;
+    o->b.prev[1] = 0;
+    o->b.prev[2] = 0;
 }
 __asm__(".include \"asm/fn/partGfx.s\"");
 
@@ -2292,7 +2291,7 @@ void partGfx(ObInst *inst, int part, int flag);
 void obInstGfx(ObInst *inst, int flag)
 {
     ObModel *model = *(ObModel **)inst;
-    unsigned int flags = ((OgProp *)inst->owner)->flags;
+    unsigned int flags = inst->prop->flags10;
     int blend, dither, zb;
     if (!((0x1000000 << *currentplayer) & flags)) {
         return;
@@ -2389,7 +2388,7 @@ void getBoneMatrixNum(ObModel *model, ObBones *bones) {
 }
 
 void sceVu0CopyMatrix(ObMatrix *destination, const ObMatrix *source);
-void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, int *index);
+void matrixAlign(ObInst *inst, const ObMatrix *matrices, int part, int *index);
 void partRelocate(ObModel **ob, int part);
 
 void loadAnimation(char *, int);
@@ -2397,7 +2396,7 @@ AnimEntry *getAnimation(int);
 int strlen(const char *);
 int strcasecmp(const char *, const char *);
 float chrGetScale(int);
-void extractAnimData(ObSkeletonInstance *, AnimEntry *, int, int, Pose *, float);
+void extractAnimData(ObInst *, AnimEntry *, int, int, Pose *, float);
 void quaternionToMatrix(ObMatrix *, float *);
 void calGlobalMatrices(void *, ObMatrix *, int, int);
 void animSetMatrixArray(ObMatrix *);
@@ -2416,7 +2415,7 @@ void animPopModelview(void);
  * @param first Zero also converts the part vertices into bone space with partRelocate.
  * @note A file name that ends in fskel.raw scales by the last character scale divided by 1.03999.
  */
-void relocateParts(ObSkeletonInstance *inst, void *model, int first)
+void relocateParts(ObInst *inst, void *model, int first)
 {
     Pose pose;
     float q[4];
@@ -2427,7 +2426,7 @@ void relocateParts(ObSkeletonInstance *inst, void *model, int first)
     AnimEntry *anim;
     char *name = model;
     ObMatrix *scratch = (ObMatrix *)EE_SCRATCHPAD;
-    ObMatrixAlignment *obj = (ObMatrixAlignment *)inst;
+    ObInst *obj = inst;
     loadAnimation(name, 2);
     anim = getAnimation(2);
     saved = ((Skeleton *)inst->skeleton)->idx;
@@ -2452,14 +2451,14 @@ void relocateParts(ObSkeletonInstance *inst, void *model, int first)
     ((Skeleton *)inst->skeleton)->idx = saved;
     index = 0;
     matrixAlign(obj, scratch, 0, &index);
-    calGlobalMatrices(inst, obj->matrices, 0, -1);
-    animSetMatrixArray(obj->matrices);
+    calGlobalMatrices(inst, obj->u.matrices, 0, -1);
+    animSetMatrixArray(obj->u.matrices);
     calDoubleFillets(inst, 0, 0.5f);
-    sceVu0CopyMatrix(inst->bones->matrices[0], &obj->matrices[inst->bones->matrixToPart[11]]);
-    sceVu0CopyMatrix(inst->bones->matrices[1], &obj->matrices[inst->bones->matrixToPart[2]]);
+    sceVu0CopyMatrix(inst->bones->matrices[0], &obj->u.matrices[inst->bones->matrixToPart[11]]);
+    sceVu0CopyMatrix(inst->bones->matrices[1], &obj->u.matrices[inst->bones->matrixToPart[2]]);
     sceVu0UnitMatrix(&identity);
     animSetModelview(&identity, 1);
-    *(float *)&inst->bones->rootY = obj->matrices[0].value[3][1];
+    *(float *)&inst->bones->rootY = obj->u.matrices[0].value[3][1];
     if (!first)
         partRelocate((ObModel **)inst, 0);
     animPopModelview();
@@ -2477,14 +2476,14 @@ __asm__(".include \"asm/data/ob/ob.c.0/rodata.009a_00a0.s\"");
  * @param part First part index.
  * @param index Running bone index. It advances once per part of kind 0.
  */
-void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, int *index) {
+void matrixAlign(ObInst *inst, const ObMatrix *matrices, int part, int *index) {
     ObModel *model;
     ObPart *entry;
 loop:
     model = inst->model;
     entry = (ObPart *)model - model->numparts + part;
     if (entry->kind != 1 && entry->kind != 3) {
-        sceVu0CopyMatrix(&inst->matrices[entry->matrix], &matrices[*index]);
+        sceVu0CopyMatrix(&inst->u.matrices[entry->matrix], &matrices[*index]);
         if (entry->kind == 0) {
             inst->bones->matrixToPart[*index] = entry->matrix;
             (*index)++;
@@ -2806,11 +2805,11 @@ __asm__(".macro hitSlots op\n"
  * @return 1 on a hit and 0 otherwise.
  * @note The owner type 2 marks a model that is already in world space.
  */
-int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *hit, float *normal)
+int obInstLineTest(ObInst *inst, float *start, float *dir, int ray, float *hit, float *normal)
 {
     ObModel *model = inst->model;
     ObPart *parts = (ObPart *)model - model->numparts;
-    ObLineOwner *owner = inst->owner;
+    Prop *owner = inst->prop;
     float bestPoint[3] = {0}, bestNormal[3] = {0,1,0};
     float origin[3], delta[3];
     ObMatrix rotation, inverse;
@@ -2820,11 +2819,11 @@ int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *h
         distance = OB_LEN2(dir);
     limit = distance;
     if (owner->type != 2) {
-        if (owner->rotation == 2)
-            matrixRotZXY(&rotation, owner->rx * 3.14159265f / 180.0f,
-                         owner->ry * 3.14159265f / 180.0f, owner->rz * 3.14159265f / 180.0f);
+        if (owner->mode == 2)
+            matrixRotZXY(&rotation, owner->pitch * 3.14159265f / 180.0f,
+                         owner->yaw * 3.14159265f / 180.0f, owner->rollOffset * 3.14159265f / 180.0f);
         else
-            matrixRotY(&rotation, owner->ry * 3.14159265f / 180.0f);
+            matrixRotY(&rotation, owner->yaw * 3.14159265f / 180.0f);
         sceVu0InversMatrix(&inverse, &rotation);
     }
     cycles = 0;
@@ -2855,7 +2854,7 @@ int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *h
             OB_COPY(delta, dir);
             matrixVecMulAligned(&inverse, origin);
             matrixVecMulAligned(&inverse, delta);
-            sceVu0CopyMatrix(&transform, &inst->matrices[p->matrix]);
+            sceVu0CopyMatrix(&transform, &inst->u.matrices[p->matrix]);
             OB_SUB(origin, origin, transform.value[3]);
             transform.value[3][0] = 0;
             transform.value[3][1] = 0;
@@ -2897,7 +2896,7 @@ int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *h
                         s_PossibleLastHitPoly = k;
                         if (owner->type != 2) {
                             ObMatrix world;
-                            sceVu0CopyMatrix(&world, &inst->matrices[p->matrix]);
+                            sceVu0CopyMatrix(&world, &inst->u.matrices[p->matrix]);
                             matrixVecMulAligned(&world, bestPoint);
                             world.value[3][0] = 0;
                             world.value[3][1] = 0;

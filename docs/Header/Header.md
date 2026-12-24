@@ -10,8 +10,6 @@ Every header of the code and the symbols it declares.
 
 Page: [anim_layout](../include/anim_layout.md)
 
-- [anim_layout struct AnimSlot](../include/anim_layout.md#struct-animslot): Playback state of one of the two animations of a character: id, time, sampled root motion, speed and turn progress.
-- [anim_layout struct AnimObject](../include/anim_layout.md#struct-animobject): Animation-related part of a prop's model instance: matrices, skeleton, current and incoming animation slots, blend timing and owner. Hazard: mtx is not null-checked by the identity loop of animUpdate, nor skeleton by the fillet and root motion code.
 - [anim_layout struct AnimChr](../include/anim_layout.md#struct-animchr): An animated character prop as read by the current-animation queries. Hazard: curAnimSlot1 and curAnimSlot2 dereference the character record without the null test that curAnim and curAnimBases make.
 - [anim_layout struct AhuOb](../include/anim_layout.md#struct-ahuob): View of a character prop holding the hit reaction timer and the rotations it produces.
 - [anim_layout struct EadTrack](../include/anim_layout.md#struct-eadtrack): One bone or part track of a loaded animation file, giving its sample encoding and sample data.
@@ -797,39 +795,26 @@ Page: [ob_layout](../include/ob_layout.md)
 - [ob_layout struct Light](../include/ob_layout.md#struct-light): Lighting view of a light record: position, direction, colour and intensity.
 - [ob_layout struct ObVifChunk](../include/ob_layout.md#struct-obvifchunk): Descriptor of one draw chunk of a model part.
 - [ob_layout struct ObGeometry](../include/ob_layout.md#struct-obgeometry): The six vertex arrays of one geometry set of a model part.
-- [ob_layout struct OgProp](../include/ob_layout.md#struct-ogprop): Prop flag word as instance drawing reads it.
 - [ob_layout struct ObPart](../include/ob_layout.md#struct-obpart): One part record of a loaded model: hierarchy links, chunk lists, lights and two geometry sets.
 - [ob_layout struct ObTexInfo](../include/ob_layout.md#struct-obtexinfo): One entry of a model's texture list.
 - [ob_layout struct ObLightOwner](../include/ob_layout.md#struct-oblightowner): Prop fields that bullet and explosion lighting reads and caches: id and last explosion light.
-- [ob_layout struct ObInstDel](../include/ob_layout.md#struct-obinstdel): The words of a model instance that are cleared to delete it.
-- [ob_layout struct ObFlashState](../include/ob_layout.md#struct-obflashstate): Instance of a muzzle flash prop, seen for its part mask.
-- [ob_layout struct ObFlash](../include/ob_layout.md#struct-obflash): Muzzle flash prop of a hand, seen for its instance pointer.
 - [ob_layout struct ObHand](../include/ob_layout.md#struct-obhand): One hand of a player as lighting reads it: flash prop and position.
 - [ob_layout struct ObPlayer](../include/ob_layout.md#struct-obplayer): Player record as object lighting sees it: velocity, both hands and the inverse view matrix.
 - [ob_layout struct ObBullet](../include/ob_layout.md#struct-obbullet): A light emitting bullet as instance lighting sees it: list links, colour and position.
 - [ob_layout struct ObModel](../include/ob_layout.md#struct-obmodel): Header of a loaded model, located after its array of part records.
-- [ob_layout struct ObInst](../include/ob_layout.md#struct-obinst): One placed instance of a model: owner prop and drawing overrides. Hazard: obInstNew does not check the slot count against max_instances.
+- [ob_layout struct ObMatrix](../include/ob_layout.md#struct-obmatrix): A 4x4 float matrix with translation in the last row.
+- [ob_layout struct ObBones](../include/ob_layout.md#struct-obbones): Bone to part matrix mapping of a skinned model, with two saved bone matrices.
+- [ob_layout struct Skeleton](../include/ob_layout.md#struct-skeleton): One entry of the skeletons table: working buffers and the file name of a character skeleton.
+- [ob_layout struct AnimSlot](../include/ob_layout.md#struct-animslot): Playback state of one of the two animations of a character: id, time, sampled root motion, speed and turn progress.
+- [ob_layout struct ObInst](../include/ob_layout.md#struct-obinst): One placed instance of a model, 328 bytes: matrices, lighting state, skeleton and animation, owner prop, double buffered draw data and drawing overrides. Hazard: obInstNew does not check the slot count against max_instances. The prop and matrices are not owned.
 - [ob_layout struct LightTest](../include/ob_layout.md#struct-lighttest): A candidate light for one point with its offset and squared distance.
-- [ob_layout struct Lighting](../include/ob_layout.md#struct-lighting): Prop fields that cache the two nearest lights of its instance.
-- [ob_layout struct LitInst](../include/ob_layout.md#struct-litinst): Instance view used by the light search to reach the owner's light cache.
-- [ob_layout struct LightSource](../include/ob_layout.md#struct-lightsource): Prop fields that instance lighting reads: kind, id, position, yaw and light preset.
-- [ob_layout struct LightInstance](../include/ob_layout.md#struct-lightinstance): Instance view used to compute and store its per frame lighting.
 - [ob_layout struct ObBounds](../include/ob_layout.md#struct-obbounds): Axis aligned bounding box in part space.
 - [ob_layout struct ObPolygon](../include/ob_layout.md#struct-obpolygon): A convex collision polygon: vertex count, normal and vertex index list.
 - [ob_layout struct ObChunkBounds](../include/ob_layout.md#struct-obchunkbounds): Collision record of one model chunk: bounding box and merged polygons.
 - [ob_layout struct ObMerge](../include/ob_layout.md#struct-obmerge): Working state of the three pass polygon merge over the chunks of one part.
 - [ob_layout struct RlPart](../include/ob_layout.md#struct-rlpart): Model part record as twenty pointer sized words for relocation.
-- [ob_layout struct ObDoubleBuffer](../include/ob_layout.md#struct-obdoublebuffer): Instance view holding per frame DMA lists and vertex colour buffers, so that colours can change while the last frame draws.
-- [ob_layout struct ObBones](../include/ob_layout.md#struct-obbones): Bone to part matrix mapping of a skinned model, with two saved bone matrices.
-- [ob_layout struct Skeleton](../include/ob_layout.md#struct-skeleton): One entry of the skeletons table: working buffers and the file name of a character skeleton.
 - [ob_layout struct ObSkeletalModel](../include/ob_layout.md#struct-obskeletalmodel): Prop table entry as instance creation reads it: model, skeleton number and cached bones.
-- [ob_layout struct ObSkeletonInstance](../include/ob_layout.md#struct-obskeletoninstance): Instance view of the skeleton and bone mapping pointers.
-- [ob_layout struct ObInstAnim](../include/ob_layout.md#struct-obinstanim): Animation state of an instance as reset when a new animation is set.
-- [ob_layout struct ObMatrix](../include/ob_layout.md#struct-obmatrix): A 4x4 float matrix with translation in the last row.
-- [ob_layout struct ObMatrixAlignment](../include/ob_layout.md#struct-obmatrixalignment): Instance view used to copy posed bone matrices to part matrices.
 - [ob_layout struct Pose](../include/ob_layout.md#struct-pose): Position and rotation of one bone.
-- [ob_layout struct ObLineOwner](../include/ob_layout.md#struct-oblineowner): Prop fields a line test needs to bring the line into model space.
-- [ob_layout struct ObLineInst](../include/ob_layout.md#struct-oblineinst): Instance fields used to test a line against a model's collision polygons.
 
 ## include/pad.h
 

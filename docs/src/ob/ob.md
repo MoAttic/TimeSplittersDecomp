@@ -93,7 +93,7 @@ Parameters:
 ### bglightGet
 
 ```c
-void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second);
+void bglightGet(ObInst *inst, float *pos, LightTest **first, LightTest **second);
 ```
 
 Pointer hazard: The results point at shared static test records that the next call overwrites.
@@ -138,7 +138,7 @@ Note: Quirk: versions differ. US 1.1 searches explosions on every call. US 2.0 a
 ### obInstLightUpdate
 
 ```c
-void obInstLightUpdate(LightInstance *obj);
+void obInstLightUpdate(ObInst *obj);
 ```
 
 Build the light direction and colour matrices of a lit instance.
@@ -471,7 +471,7 @@ Parameters:
 ### obPrecalcDbufGfxData
 
 ```c
-void obPrecalcDbufGfxData(ObDoubleBuffer *input);
+void obPrecalcDbufGfxData(ObInst *input);
 ```
 
 Pointer hazard: The model tables are swapped for a moment and restored, so the call MUST NOT run while the model is drawn.
@@ -637,7 +637,7 @@ Parameters:
 ### obBindSkeleton
 
 ```c
-void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int secondary);
+void obBindSkeleton(ObInst *inst, ObSkeletalModel *model, int secondary);
 ```
 
 Pointer hazard: A skeleton of -1 gives a null pointer that is then read.
@@ -657,7 +657,7 @@ Parameters:
 ### obInstDelete
 
 ```c
-void obInstDelete(ObInstDel *inst);
+void obInstDelete(ObInst *inst);
 ```
 
 Release an object instance.
@@ -725,7 +725,7 @@ Parameters:
 ### relocateParts
 
 ```c
-void relocateParts(ObSkeletonInstance *inst, void *model, int first);
+void relocateParts(ObInst *inst, void *model, int first);
 ```
 
 Pose a skeleton in its rest frame and align the model matrices to it.
@@ -745,7 +745,7 @@ Note: A file name that ends in fskel.raw scales by the last character scale divi
 ### matrixAlign
 
 ```c
-void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, int *index);
+void matrixAlign(ObInst *inst, const ObMatrix *matrices, int part, int *index);
 ```
 
 Copy the bone matrices to the matrix slots of the parts in tree order.
@@ -890,7 +890,7 @@ Returns: The hit instance, or null when there is none.
 ### obInstLineTest
 
 ```c
-int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *hit, float *normal);
+int obInstLineTest(ObInst *inst, float *start, float *dir, int ray, float *hit, float *normal);
 ```
 
 Test a line against the collision polygons of an instance.
