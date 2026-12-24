@@ -2490,20 +2490,18 @@ void gunFire(Prop *prop, GunHandState *hand, int viewAddr, int right, float *vel
     b->extra2 = 0;
     b->extra1 = 0;
     b->spin[0] = 0;
-    b->sound = -1;
-    __asm__("" : : "m"(b->sound) : "memory");
     b->spin[1] = 0;
-    b->id = id;
     b->spin[2] = 0;
     b->timer = 0;
     b->bounces = 0;
     b->first = 1;
     b->owner = prop;
     b->attachProp = 0;
-    __asm__("" : : "m"(b->attachProp));
     b->attachPart = -1;
     b->beepCount = 0;
     b->viewFlag = 0;
+    b->sound = -1;
+    b->id = id;
     if (source == active) {
         if (currentplayer->viewFlags & 2) b->viewFlag = 1;
         b->pos[0] = view->pos[0];
@@ -2561,10 +2559,9 @@ void gunFire(Prop *prop, GunHandState *hand, int viewAddr, int right, float *vel
         } else {
             color = 2;
             b->color[0] = 0;
-            b->tint[2] = 1;
             b->color[1] = 0;
-            __asm__("" ::: "memory");
             b->color[2] = 1;
+            b->tint[2] = 1;
             b->tint[0] = 0;
             b->tint[1] = 0;
         }
