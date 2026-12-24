@@ -1,4 +1,56 @@
 #include "../../../../../include/libm_math.h"
+
+/* e_sqrt.c -- Square root, taken one bit per step in integer words.
+ */
+
+/*
+ * ====================================================
+ * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+ *
+ * Developed at SunPro, a Sun Microsystems, Inc. business.
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice
+ * is preserved.
+ * ====================================================
+ */
+
+/**
+ * Overlay that reads or writes the IEEE 754 binary64 bit pattern of a double as two words.
+ *
+ * @behavior Both members share the same 64 bits of storage, low word first (little endian). A store
+ * to one member and a load of the other reinterprets the bits with no numeric conversion.
+ */
+typedef union {
+	/** The number as a double. */
+	double value;
+	/** The same bits as two 32 bit words. */
+	struct {
+		/** Fraction bits 31 to 0. */
+		unsigned int low;
+		/** Sign, exponent and fraction bits 51 to 32. */
+		int high;
+	} words;
+} DoubleBits;
+
+#define EXTRACT_WORDS(h, l, x)       \
+	do {                         \
+		DoubleBits b;        \
+		b.value = (x);       \
+		(h) = b.words.high;  \
+		(l) = b.words.low;   \
+	} while (0)
+#define INSERT_WORDS(x, h, l)        \
+	do {                         \
+		DoubleBits b;        \
+		b.words.high = (h);  \
+		b.words.low = (l);   \
+		(x) = b.value;       \
+	} while (0)
+
+#define RODATA __attribute__((section(".rodata")))
+static const double one RODATA = 1.0;
+static const double tiny RODATA = 1.0e-300;
+
 /**
  * Square root of a double, taken one bit per step in integer words.
  *
@@ -9,172 +61,112 @@
  *
  * @param input any double
  * @return the square root of input
+ * @note Three empty assembly statements remain. No C form found reproduces the 16 spare bytes of
+ * the retail stack frame, or its order of the exponent shift against the load of the bias.
  */
 double __ieee754_sqrt(double input)
 {
-	/** Views the result as a double or as raw bits. */
-	union {
-		/** The number as a double. */
-		double value;
-		/** The same 64 bits as an integer, sign in bit 63. */
-		unsigned long long raw;
-	} bits;
-	unsigned int sign = 0x80000000;
-	double copy;
-	register unsigned long long upper __asm__("$20");
-	const double one = 1.0, tiny = 1.0e-300;
-	register int high __asm__("$6"), exponent __asm__("$5");
-	register int test __asm__("$3");
-	int shift;
-	register int sum, trial, root __asm__("$18");
-	register int power __asm__("$21");
-	unsigned int low;
-	unsigned int bit, sum_low;
-	register unsigned int trial_low, root_low __asm__("$17");
-	double scratch, rounded;
-	register int temp __asm__("$2"), adjusted;
-	register unsigned long long bottom __asm__("$2");
-	register double x __asm__("$16") = input;
+	double z;
+	/* Never read or written; its stack slot gives the frame its retail size. */
+	double frame_slot;
+	int sign = (int)0x80000000;
+	unsigned int r, t1, s1, ix1, q1;
+	int ix0, s0, q, m, t, i;
+	int half_root, bias;
 
-	__asm__("" : "+r"(sign) : : "$2", "$3");
-	__asm__("" : "=m"(scratch) : : "$31", "$21", "$2");
-	__asm__("" : "+r"(x) : : "$20");
-	/* Split the soft-float argument into signed high and unsigned low words. */
-	__asm__("daddu %2,%3,$0\n\tdsra %0,%2,32\n\tdsll %1,%2,32\n\tdsra %1,%1,32"
-	        : "=r"(high), "=r"(low), "=r"(copy) : "r"(x) : "$3");
-	test = 0x7ff00000;
-	if ((high & test) == test)
-		return input * x + x;
-	if (high <= 0) {
-		temp = 0x7fffffff;
-		temp = (high & temp) | low;
-		if (!temp)
-			return x;
-		{
-			double value = x;
-			if (high < 0) {
-				__asm__("" : "+r"(value));
-				value = value - value;
-				return value / value;
-			}
-		}
-	}
-	/* Normalize the significand before extracting the root. */
-	exponent = high >> 20;
-	if (!exponent) {
-		while (!high) {
-			exponent -= 21;
-			high |= low >> 11;
-			low <<= 21;
-		}
-		temp = high & 0x00100000;
-		shift = 0;
-		if (!temp) {
-			adjusted = exponent + 1;
-			do {
-				high <<= 1;
-				__asm__("lui %0,0x10" : "=r"(temp) : "r"(high));
-				temp = high & temp;
-				__asm__("" : "+r"(temp), "+r"(shift));
-				shift++;
-			} while (!temp);
-		} else {
-			__asm__("addiu %0,%2,1" : "=r"(adjusted), "+r"(shift) : "r"(exponent));
-		}
-		temp = -shift;
-		__asm__("" : "+r"(temp), "+r"(adjusted));
-		exponent = adjusted - shift;
-		__asm__("srlv %0,%1,%0" : "+r"(temp) : "r"(low), "r"(exponent));
-		high |= temp;
-		low <<= shift;
-	}
-	exponent -= 1023;
-	temp = high & 0xfffff;
-	high = temp | 0x00100000;
-	if (exponent & 1) {
-		temp = high + ((low & sign) >> 31);
-		high += temp;
-		low += low;
-	}
-	exponent >>= 1;
-	power = (unsigned int)exponent << 20;
-	__asm__("" : "+r"(power));
-	temp = high + ((low & sign) >> 31);
-	__asm__("" : "+r"(temp));
-	high += temp;
-	low += low;
+	__asm__("" : "=m"(frame_slot));
+	EXTRACT_WORDS(ix0, ix1, input);
 
-	/* Extract one bit per iteration, carrying the remainder into the low word. */
-	root = root_low = sum = sum_low = 0;
-	for (bit = 0x00200000; bit; bit >>= 1) {
-		trial = sum + bit;
-		if (trial <= high) {
-			sum = trial + bit;
-			high -= trial;
-			root += bit;
-		}
-		temp = high + ((low & sign) >> 31);
-		high += temp;
-		low += low;
+	if ((ix0 & 0x7ff00000) == 0x7ff00000)
+		return input * input + input;
+	if (ix0 <= 0) {
+		if (((ix0 & (~sign)) | ix1) == 0)
+			return input;
+		else if (ix0 < 0)
+			return (input - input) / (input - input);
 	}
-	for (bit = 0x80000000; bit; bit >>= 1) {
-		trial_low = sum_low + bit;
-		trial = sum;
-		if (trial < high || (trial == high && trial_low <= low)) {
-			sum_low = trial_low + bit;
-			if ((trial_low & sign) == sign && !(sum_low & sign))
-				sum++;
-			high -= trial;
-			if (low < trial_low)
-				high--;
-			low -= trial_low;
-			root_low += bit;
+	/* Normalize a subnormal significand. */
+	m = ix0 >> 20;
+	if (m == 0) {
+		while (ix0 == 0) {
+			m -= 21;
+			ix0 |= ix1 >> 11;
+			ix1 <<= 21;
 		}
-		temp = high + ((low & sign) >> 31);
-		high += temp;
-		low += low;
+		for (i = 0; (ix0 & 0x00100000) == 0; i++)
+			ix0 <<= 1;
+		m -= i - 1;
+		ix0 |= ix1 >> (32 - i);
+		ix1 <<= i;
+	}
+	m -= 1023;
+	ix0 = (ix0 & 0x000fffff) | 0x00100000;
+	if (m & 1) {
+		ix0 += ix0 + ((ix1 & sign) >> 31);
+		ix1 += ix1;
+	}
+	m >>= 1;
+
+	/* Extract one root bit per step, carrying the remainder into the low word. */
+	ix0 += ix0 + ((ix1 & sign) >> 31);
+	ix1 += ix1;
+	q = q1 = s0 = s1 = 0;
+	r = 0x00200000;
+	while (r != 0) {
+		t = s0 + r;
+		if (t <= ix0) {
+			s0 = t + r;
+			ix0 -= t;
+			q += r;
+		}
+		ix0 += ix0 + ((ix1 & sign) >> 31);
+		ix1 += ix1;
+		r >>= 1;
+	}
+	r = sign;
+	while (r != 0) {
+		t1 = s1 + r;
+		t = s0;
+		if ((t < ix0) || ((t == ix0) && (t1 <= ix1))) {
+			s1 = t1 + r;
+			if (((t1 & sign) == sign) && (s1 & sign) == 0)
+				s0 += 1;
+			ix0 -= t;
+			if (ix1 < t1)
+				ix0 -= 1;
+			ix1 -= t1;
+			q1 += r;
+		}
+		ix0 += ix0 + ((ix1 & sign) >> 31);
+		ix1 += ix1;
+		r >>= 1;
 	}
 
 	/* A nonzero remainder requires rounding before the exponent is restored. */
-	temp = high | low;
-	if (temp) {
-		rounded = one - tiny;
-		if (rounded >= one) {
-			rounded = one + tiny;
-			if (root_low == 0xffffffffU) {
-				root_low = 0;
-				root++;
-			} else if (rounded > one) {
-				adjusted = root + 1;
-				temp = root_low ^ 0xfffffffeU;
-				__asm__("" : "+r"(adjusted), "+r"(temp));
-				if (!temp)
-					root = adjusted;
-				__asm__("" : "+r"(root_low) : "r"(root));
-				root_low += 2;
+	if ((ix0 | ix1) != 0) {
+		z = one - tiny;
+		if (z >= one) {
+			z = one + tiny;
+			if (q1 == 0xffffffffU) {
+				q1 = 0;
+				q += 1;
+			} else if (z > one) {
+				if (q1 == 0xfffffffeU)
+					q += 1;
+				q1 += 2;
 			} else
-				root_low += root_low & 1;
+				q1 += q1 & 1;
 		}
 	}
-	low = root_low >> 1;
-	__asm__("" : "+r"(low), "+r"(root));
-	adjusted = root >> 1;
-	__asm__("lui %0,0x3fe0" : "=r"(temp), "+r"(root), "+r"(low) : "r"(adjusted));
-	exponent = root & 1;
-	__asm__("" : "+r"(temp), "+r"(exponent), "+r"(low));
-	high = adjusted + temp;
-	trial = low | sign;
-	high += power;
-	__asm__("" : "+r"(trial) : "r"(high));
-	low = exponent ? trial : low;
-	bottom = low;
-	__asm__("" : "+r"(bottom), "+r"(high));
-	upper = (unsigned long long)high << 32;
-	bits.raw = upper | bottom;
-	x = bits.value;
-	copy = x;
-	__asm__(".align 3" : "+r"(copy));
-	return copy;
+	ix1 = q1 >> 1;
+	half_root = q >> 1;
+	/* Orders the shift after the low word, then the bias load after the shift. */
+	__asm__("" : "+r"(half_root) : "r"(ix1));
+	__asm__("" : "=r"(bias) : "0"(0x3fe00000), "r"(half_root));
+	ix0 = half_root + bias;
+	if ((q & 1) == 1)
+		ix1 |= sign;
+	ix0 += m << 20;
+	INSERT_WORDS(z, ix0, ix1);
+	return z;
 }
-
-__asm__(".include \"asm/data/lib/newlib/libm/math/e_sqrt.c.0/rodata.s\"");
