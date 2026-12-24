@@ -194,7 +194,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [lvsetup](src/lv/lvsetup.md): 3 types, 27 functions
 - mapmaker
   - [mm_dialogs](src/mapmaker/mm_dialogs.md): 0 types, 39 functions
-  - [mm_draw](src/mapmaker/mm_draw.md): 0 types, 22 functions
+  - [mm_draw](src/mapmaker/mm_draw.md): 0 types, 21 functions
   - [mm_main](src/mapmaker/mm_main.md): 0 types, 31 functions
   - [mm_menus](src/mapmaker/mm_menus.md): 0 types, 37 functions
   - [mm_objs](src/mapmaker/mm_objs.md): 0 types, 19 functions

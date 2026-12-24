@@ -12,6 +12,27 @@ None.
 
 ## Functions
 
+### floatDiv
+
+```c
+inline int floatDiv(int a, int b);
+```
+
+Divides two 16.16 fixed point values without letting the quotient overflow.
+
+Behavior:
+
+- Pure; saturates, signed by the operands, when the magnitude of a divided by 16384 reaches that of b.
+
+Parameters:
+
+- `a`: dividend
+- `b`: divisor; 0 saturates
+
+Returns: quotient in 16.16 fixed point, or the int limit
+
+Note: Despite the name no floating point is involved.
+
 ### mmDrawRect
 
 ```c
@@ -67,25 +88,6 @@ Behavior:
 - Sets min_x, max_x, min_y, max_y from every object in mapobjects, including the size of tiles, then max_w and max_h to the spans and min_w and min_h to 128.
 
 Note: With an empty map the minima stay at INT_MAX, the maxima at INT_MIN and the spans are meaningless.
-
-### fdivInline
-
-```c
-static __inline__ int fdivInline(int a, int b);
-```
-
-Divides two fixed point values without letting the quotient overflow.
-
-Behavior:
-
-- Pure; returns the saturated limit, signed by the operands, when the magnitude of a divided by 16384 reaches that of b.
-
-Parameters:
-
-- `a`: dividend, 16.16 fixed point
-- `b`: divisor, 16.16 fixed point; 0 saturates
-
-Returns: quotient in 16.16 fixed point, or the int limit
 
 ### mmCenterMap
 
@@ -145,8 +147,6 @@ Behavior:
 Parameters:
 
 - `o`: tile object whose items are drawn, MUST NOT be null
-
-Note: The code pins several values to fixed registers to match the original.
 
 ### mmFindPlug
 
@@ -306,8 +306,6 @@ Parameters:
 - `value`: right side text, may be null
 - `icon`: image index, used only when value is given
 
-Note: An empty asm statement pins the value X to keep the original code.
-
 ### mmDrawMemFree
 
 ```c
@@ -357,27 +355,6 @@ Parameters:
 - `b`: second factor
 
 Returns: the product shifted right by 16, cut to 32 bits
-
-Note: Despite the name no floating point is involved.
-
-### floatDiv
-
-```c
-int floatDiv(int a, int b);
-```
-
-Divides two 16.16 fixed point values without letting the quotient overflow.
-
-Behavior:
-
-- Pure; saturates, signed by the operands, when the magnitude of a divided by 16384 reaches that of b.
-
-Parameters:
-
-- `a`: dividend
-- `b`: divisor; 0 saturates
-
-Returns: quotient in 16.16 fixed point, or the int limit
 
 Note: Despite the name no floating point is involved.
 

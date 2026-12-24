@@ -26,6 +26,24 @@ void mmDrawUsedObject(void);
 
 void mmFindBoundaries(void);
 
+/**
+ * Divides two 16.16 fixed point values without letting the quotient overflow.
+ * @behavior Pure; saturates, signed by the operands, when the magnitude of a divided by 16384
+ *     reaches that of b.
+ * @param a dividend
+ * @param b divisor; 0 saturates
+ * @return quotient in 16.16 fixed point, or the int limit
+ * @note Despite the name no floating point is involved.
+ */
+inline int floatDiv(int a, int b) {
+    int aa = (a < 0) ? -a : a;
+    int bb = (b < 0) ? -b : b;
+    if ((aa >> 14) >= bb) {
+        return ((a ^ b) < 0) ? (int)0x80000000U : 0x7fffffff;
+    }
+    return (int)(((s64)a << 16) / (s64)b);
+}
+
 #ifdef VERSION_US_1_1
 char *editmode_desc[3] __attribute__((section(".data"))) = {"Tile", "Item", "Light"};
 #else
@@ -146,23 +164,6 @@ void mmFindBoundaries(void) {
     min_h = 128;
 }
 /**
- * Divides two fixed point values without letting the quotient overflow.
- * @behavior Pure; returns the saturated limit, signed by the operands, when the magnitude of a
- *     divided by 16384 reaches that of b.
- * @param a dividend, 16.16 fixed point
- * @param b divisor, 16.16 fixed point; 0 saturates
- * @return quotient in 16.16 fixed point, or the int limit
- */
-static __inline__ int fdivInline(int a, int b) {
-    int aa = (a < 0) ? -a : a;
-    int bb = (b < 0) ? -b : b;
-    if ((aa >> 14) >= bb) {
-        return ((a ^ b) < 0) ? (int)0x80000000U : 0x7fffffff;
-    }
-    return (int)(((s64)a << 16) / (s64)b);
-}
-
-/**
  * Frames the view on the middle of the map at the standard zoom.
  * @behavior Refreshes the map bounds, sets a view 0x2000000 wide with a height taken from the
  *     window shape, centres it on the bounds and recomputes both conversion scales.
@@ -170,15 +171,15 @@ static __inline__ int fdivInline(int a, int b) {
 void mmCenterMap(void) {
     mmFindBoundaries();
     m_w = 0x2000000;
-    m_h = FMUL(m_w, fdivInline(w_h << 17, w_w << 16));
+    m_h = FMUL(m_w, floatDiv(w_h << 17, w_w << 16));
     m_x = ((min_x + max_x) / 2) - (m_w / 2);
     m_y = ((min_y + max_y) / 2) - (m_h / 2);
     m_x2 = m_x + m_w;
     m_y2 = m_y + m_h;
-    scale_mtowx = fdivInline(w_w << 16, m_w);
-    scale_mtowy = fdivInline(w_h << 16, m_h);
-    scale_wtomx = fdivInline(0x10000, scale_mtowx);
-    scale_wtomy = fdivInline(0x10000, scale_mtowy);
+    scale_mtowx = floatDiv(w_w << 16, m_w);
+    scale_mtowy = floatDiv(w_h << 16, m_h);
+    scale_wtomx = floatDiv(0x10000, scale_mtowx);
+    scale_wtomy = floatDiv(0x10000, scale_mtowy);
 }
 
 /**
@@ -193,15 +194,15 @@ void mmInitView(void) {
     w_h = ((MmWindow *)&window)->h;
     mmFindBoundaries();
     m_w = 0x2000000;
-    m_h = FMUL(m_w, fdivInline(w_h << 17, w_w << 16));
+    m_h = FMUL(m_w, floatDiv(w_h << 17, w_w << 16));
     m_x = -(m_w / 2);
     m_y = -(m_h / 2);
     m_x2 = m_x + m_w;
     m_y2 = m_y + m_h;
-    scale_mtowx = fdivInline(w_w << 16, m_w);
-    scale_mtowy = fdivInline(w_h << 16, m_h);
-    scale_wtomx = fdivInline(0x10000, scale_mtowx);
-    scale_wtomy = fdivInline(0x10000, scale_mtowy);
+    scale_mtowx = floatDiv(w_w << 16, m_w);
+    scale_mtowy = floatDiv(w_h << 16, m_h);
+    scale_wtomx = floatDiv(0x10000, scale_mtowx);
+    scale_wtomy = floatDiv(0x10000, scale_mtowy);
 }
 
 /**
@@ -227,7 +228,6 @@ void guiDrawImage(int img, int col, float x, float y);
  *     outside the height band of the edit level are skipped.
  * @param o tile object whose items are drawn, MUST NOT be null
  * @hazard An item whose pad slot is not in the tile pad block reads past that block.
- * @note The code pins several values to fixed registers to match the original.
  */
 void mmDrawItems(FbObj *o) {
     int dx = 0, dz = 0;
@@ -248,28 +248,20 @@ void mmDrawItems(FbObj *o) {
     dz <<= 21;
     for (item = o->items; item; item = item->next) {
         int i, colour;
-        register int x, y;
+        int x, y;
         for (i = 0; pads[i].type != item->type && i < n; i++);
         v[0] = pads[i].xyz[0];
         v[1] = pads[i].xyz[1];
         v[2] = pads[i].xyz[2];
         if (v[1] < low || low + 4.0f < v[1]) continue;
-        {
-            register int *defs = &((int (*)[4])itemdefs)[0][2];
-            colour = defs[item->id * 4];
-        }
+        colour = ((int (*)[4])itemdefs)[item->id][2];
         if (o->rot) {
-            register float (*mtx)[4][4] __asm__("$7") = tilerotmtx;
-            matrixVecMulAligned(mtx[o->rot], v);
+            matrixVecMulAligned(tilerotmtx[o->rot], v);
         }
         x = o->x + (int)(v[0] * 419430.0f) + dx;
         y = o->z + (int)(v[2] * 419430.0f) + dz;
-        {
-            int sx, sy;
-            sx = w_x + (FMUL(x - m_x, scale_mtowx) >> 16);
-            sy = w_y + (FMUL(y - m_y, scale_mtowy) >> 16);
-            guiDrawImage(14, colour, ((MmWindow *)&window)->x0 + sx - 2, ((MmWindow *)&window)->y0 + sy - 1);
-        }
+        guiDrawImage(14, colour, ((MmWindow *)&window)->x0 + (w_x + (FMUL(x - m_x, scale_mtowx) >> 16)) - 2,
+                     ((MmWindow *)&window)->y0 + (w_y + (FMUL(y - m_y, scale_mtowy) >> 16)) - 1);
     }
 }
 
@@ -710,7 +702,6 @@ void zoomboxDraw(int x1, int y1, int x2, int y2, int fill, int border);
  * @param col frame fill colour
  * @param value right side text, may be null
  * @param icon image index, used only when value is given
- * @note An empty asm statement pins the value X to keep the original code.
  */
 void mmDrawPopup(char *label, int x1, int y1, int x2, int y2, int col, char *value, int icon) {
     int old = textSelect(1);
@@ -721,13 +712,9 @@ void mmDrawPopup(char *label, int x1, int y1, int x2, int y2, int col, char *val
     y = y1 + (y2 - y1 - 5 - ((fontflags & 1) ? curfont[3] >> 1 : curfont[3])) / 2 + 2;
     textOutline(left, y, label, 0x7f7f7f80, 10368);
     if (value) {
-        int width;
-        int x = x2 - textWidth(value);
-        textOutline(x - 44, y, value, 0x7f7f7f80, 10368);
-        width = textWidth(value);
-        __asm__ volatile ("" : "+r"(x));
-        x -= 28;
-        left = x + width;
+        left = x2 - textWidth(value) - 44;
+        textOutline(left, y, value, 0x7f7f7f80, 10368);
+        left += textWidth(value) + 16;
         guiDrawImage(icon, 0x80808080, left, y);
     }
     textSelect(old);
@@ -842,19 +829,11 @@ void mapmakerGfx(void) {
         }
     }
     {
-        int x = 80;
-        if (!((FbObj *)usedobj)) {
-            __asm__("" : : "r"(x));
-            guiDrawImage(20, 0x800080, x, 10);
-        }
-    }
-    textOutline(112, 8, MODE_TEXT, menuitem_fgcol, 128);
-    {
-        int x = 172;
-        if (!((FbObj *)usedobj)) {
-            __asm__("" : : "r"(x));
-            guiDrawImage(21, 0x800080, x, 10);
-        }
+        int iconX = 80;
+        if (!((FbObj *)usedobj)) guiDrawImage(20, 0x800080, iconX, 10);
+        textOutline(112, 8, MODE_TEXT, menuitem_fgcol, 128);
+        iconX = 172;
+        if (!((FbObj *)usedobj)) guiDrawImage(21, 0x800080, iconX, 10);
     }
     mmDrawMemFree(272, 10);
     if (!((MmDrawFront *)front)->numpages) mmDrawPad(w_x + w_w - 128, 38);
@@ -878,22 +857,4 @@ int floatMul(int a, int b) {
     int hi;
     __asm__("mult %2,%3" : "=l"(lo), "=h"(hi) : "r"(a), "r"(b));
     return (int)((((unsigned long long)(unsigned)hi << 32) | lo) >> 16);
-}
-
-/**
- * Divides two 16.16 fixed point values without letting the quotient overflow.
- * @behavior Pure; saturates, signed by the operands, when the magnitude of a divided by 16384
- *     reaches that of b.
- * @param a dividend
- * @param b divisor; 0 saturates
- * @return quotient in 16.16 fixed point, or the int limit
- * @note Despite the name no floating point is involved.
- */
-int floatDiv(int a, int b) {
-    int aa = (a < 0) ? -a : a;
-    int bb = (b < 0) ? -b : b;
-    if ((aa >> 14) >= bb) {
-        return ((a ^ b) < 0) ? (int)0x80000000U : 0x7fffffff;
-    }
-    return (int)(((s64)a << 16) / (s64)b);
 }
