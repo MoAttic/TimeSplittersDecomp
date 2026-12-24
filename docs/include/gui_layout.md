@@ -57,5 +57,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [hud_layout](hud_layout.md)
+- Used By: [front_mpg_layout](front_mpg_layout.md), [hud_layout](hud_layout.md), [ingame_layout](ingame_layout.md)
 - Related Blobs: none

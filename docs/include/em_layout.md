@@ -79,5 +79,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [bg_layout](bg_layout.md), [hud_layout](hud_layout.md), [ob_layout](ob_layout.md), [em](../src/em/em.md)
+- Used By: [bg_layout](bg_layout.md), [frontfx_layout](frontfx_layout.md), [hud_layout](hud_layout.md), [ob_layout](ob_layout.md), [em](../src/em/em.md)
 - Related Blobs: none
