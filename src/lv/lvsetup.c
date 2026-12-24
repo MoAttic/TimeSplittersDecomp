@@ -17,8 +17,12 @@ void enemyAddToPropList(void *p);
 #include "../../include/pad.h"
 __asm__(".include \"asm/data/lv/lvsetup.c.0/data.s\"");
 /* The compiled switches supply their original jump tables between these slices. */
-__asm__(".include \"asm/data/lv/lvsetup.c.0/sdata.0000_0008.s\"");
-__asm__(".include \"asm/data/lv/lvsetup.c.0/bss.s\"");
+/* Story mode progress flags, two words apart from the padding. */
+int story_state1 __attribute__((section(".sdata"))) = 0;
+/* Weapon combo numbers built by `lvGetGunComboNums`. */
+int tmpguns[6] __attribute__((section(".bss"))) = { 0 };
+/* Candidate list shared by the random spawn and pad pickers. */
+LastStandSpawn *tmparray[256] __attribute__((section(".bss"))) = { 0 };
 
 typedef struct {
     int type;
