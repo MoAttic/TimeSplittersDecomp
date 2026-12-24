@@ -1,16 +1,40 @@
 #include "../../../../../include/libm_math.h"
 #include "../../../../../include/libc_reent.h"
 #include "../../../../../include/s_matherr.h"
+/**
+ * Math error record in the SVID style.
+ *
+ * @behavior Carries one detected math error to `matherr`. The wrapper fills it on its
+ * stack, then returns `retval` and applies `err` after the handler runs.
+ */
 struct exception {
+	/** Error class: 1 domain, 3 overflow, 4 underflow. */
 	int type;
+	/** Name of the failing function, a NUL-terminated string. */
 	const char *name;
+	/** First argument of the failing call. */
 	double param1;
+	/** Second argument, or a copy of the only argument. */
 	double param2;
+	/** Value the failing call returns. A handler MAY replace it. */
 	double retval;
+	/** When non-zero after the handler, stored to `errno`. */
 	int err;
 };
 
 
+/**
+ * Angle of the point (x, y) in radians, with error reporting for the origin.
+ *
+ * @behavior Returns `__ieee754_atan2(y, x)`.
+ * When `__fdlib_version` is -1 (IEEE) or an argument is NaN, returns the kernel
+ * result. When both arguments are zero, reports a domain error with result 0.0:
+ * `errno` is set to EDOM (33) in POSIX mode (2) or when `matherr` returns 0.
+ * A non-zero `err` in the record then overrides `errno`.
+ * @param y ordinate, any double
+ * @param x abscissa, any double
+ * @return the angle in [-pi, pi], or the error record's `retval` at the origin
+ */
 double atan2(double y, double x)
 {
 	static const char name[] __attribute__((section(".rodata"), aligned(8))) = "atan2";

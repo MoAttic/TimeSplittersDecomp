@@ -1,7 +1,18 @@
 #include "../../../../../include/libm_common.h"
 
+/**
+ * Word-level access to the bit pattern of a binary64 value.
+ *
+ * @behavior Aliases a double with two 32-bit words, low word first. `msw` holds the
+ * sign, the 11 exponent bits and the top 20 mantissa bits.
+ */
 typedef union {
+	/** The value seen as a double. */
 	double value;
+	/**
+	 * The same storage seen as two words: `lsw` is the low 32 mantissa bits,
+	 * `msw` is the sign, exponent and high 20 mantissa bits.
+	 */
 	struct {
 		unsigned int lsw, msw;
 	} parts;
@@ -42,6 +53,19 @@ static const double TWO52[2] __attribute__((section(".rodata"))) = {
 	4.50359962737049600000e+15, -4.50359962737049600000e+15
 };
 
+/**
+ * Rounds a double to an integral value, keeping its floating-point type.
+ *
+ * @behavior Folds the discarded bits into a sticky bit, then adds and subtracts 2^52 with
+ * the sign of `x`, so the addition's rounding mode applies (ties to even under
+ * round-to-nearest). Below magnitude 1 the sign of `x` is restored on the
+ * result. Zeros and integral values return unchanged; infinities and NaNs
+ * return `x + x`.
+ * @note A volatile local is never accessed. It only reserves the stack slot of
+ * the original frame.
+ * @param x any double
+ * @return `x` rounded to an integral value
+ */
 double rint(double x)
 {
 	int i0, j0, sx;

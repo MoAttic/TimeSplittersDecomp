@@ -1,7 +1,15 @@
 #include "../../../../../include/libm_common.h"
 
+/**
+ * Word-level access to the bit pattern of a binary32 value.
+ *
+ * @behavior Aliases a float with one 32-bit word: 1 sign bit, 8 exponent bits and
+ * 23 mantissa bits.
+ */
 typedef union {
+	/** The value seen as a float. */
 	float value;
+	/** The raw bits of `value`. */
 	unsigned int word;
 } ieee_float_shape_type;
 
@@ -19,6 +27,15 @@ typedef union {
 		(d) = sf_u.value; \
 	} while (0)
 
+/**
+ * Combines the magnitude of one float with the sign of another.
+ *
+ * @behavior Replaces bit 31 of `x` with bit 31 of `y` and keeps every other bit of `x`.
+ * Zeros, infinities and NaNs are handled by their bits alone. No side effects.
+ * @param x source of the magnitude, any float
+ * @param y source of the sign bit, any float
+ * @return `x` with the sign of `y`
+ */
 float copysignf(float x, float y)
 {
 	unsigned int ix, iy;

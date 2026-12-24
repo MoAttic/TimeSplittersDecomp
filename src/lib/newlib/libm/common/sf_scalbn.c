@@ -1,7 +1,15 @@
 #include "../../../../../include/libm_common.h"
 
+/**
+ * Word-level access to the bit pattern of a binary32 value.
+ *
+ * @behavior Aliases a float with one 32-bit word: 1 sign bit, 8 exponent bits and
+ * 23 mantissa bits.
+ */
 typedef union {
+	/** The value seen as a float. */
 	float value;
+	/** The raw bits of `value`. */
 	unsigned int word;
 } ieee_float_shape_type;
 
@@ -28,6 +36,19 @@ static const float huge
 static const float tiny
 	__attribute__((section(".rodata"))) = 1.0e-30;
 
+/**
+ * Multiplies a float by a power of two by editing its exponent field.
+ *
+ * @behavior Computes `x * 2^n`. Zeros return unchanged; infinities and NaNs return
+ * `x + x`. Subnormal inputs are first scaled by 2^25. Overflow returns an
+ * infinity and underflow a zero, both with the sign of `x`, produced by
+ * products of 1e30 or of 1e-30. Subnormal results are built 2^25 high and
+ * scaled down. A subnormal `x` with `n` below -50000 returns a tiny product
+ * at once.
+ * @param x any float
+ * @param n power of two to apply; |n| above 50000 is treated as out of range
+ * @return `x * 2^n`
+ */
 float scalbnf(float x, int n)
 {
 	int k, ix;

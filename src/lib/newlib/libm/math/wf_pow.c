@@ -2,12 +2,24 @@
 #include "../../../../../include/libc_reent.h"
 #include "../../../../../include/libm_common.h"
 #include "../../../../../include/s_matherr.h"
+/**
+ * Math error record in the SVID style.
+ *
+ * @behavior Carries one detected math error to `matherr`. The wrapper fills it on its
+ * stack, then returns `retval` and applies `err` after the handler runs.
+ */
 struct exception {
+	/** Error class: 1 domain, 3 overflow, 4 underflow. */
 	int type;
+	/** Name of the failing function, a NUL-terminated string. */
 	const char *name;
+	/** First argument of the failing call. */
 	double param1;
+	/** Second argument, or a copy of the only argument. */
 	double param2;
+	/** Value the failing call returns. A handler MAY replace it. */
 	double retval;
+	/** When non-zero after the handler, stored to `errno`. */
 	int err;
 };
 
@@ -15,6 +27,25 @@ struct exception {
 static const char name[] __attribute__((section(".rodata"), aligned(8))) = "powf";
 static double invalid __attribute__((section(".rodata"), aligned(8))) = 0.0 / 0.0;
 
+/**
+ * Raises `x` to the power `y` and reports the SVID error cases.
+ *
+ * @behavior Starts from `__ieee754_powf(x, y)` and returns it unchanged in IEEE mode
+ * (`__fdlib_version` -1), when `y` is NaN, and in every case not listed here.
+ * Modes are SVID 0, XOPEN 1, POSIX 2.
+ * - NaN ^ 0: POSIX returns 1.0; others report a domain error returning `x`.
+ * - 0 ^ 0: SVID reports a domain error returning 0.0; others return 1.0.
+ * - zero ^ finite negative: domain error returning 0.0 in SVID, else -infinity.
+ * - NaN result from finite arguments: domain error returning 0.0 in SVID, else NaN.
+ * - infinite result from finite arguments: overflow, FLT_MAX in SVID, else
+ *   infinity; negated when `x` < 0 and `y / 2` is not integral.
+ * - zero result from finite arguments: underflow returning 0.0.
+ * Domain errors set `errno` to EDOM (33), range errors to ERANGE (34), in POSIX
+ * mode or when `matherr` returns 0. A non-zero `err` in the record then overrides `errno`.
+ * @param x base, any float
+ * @param y exponent, any float
+ * @return the power, or the error record's `retval` for a reported case
+ */
 float powf(float x, float y)
 {
 	struct exception error;

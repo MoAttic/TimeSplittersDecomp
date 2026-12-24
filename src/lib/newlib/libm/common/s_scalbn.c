@@ -1,7 +1,18 @@
 #include "../../../../../include/libm_common.h"
 
+/**
+ * Word-level access to the bit pattern of a binary64 value.
+ *
+ * @behavior Aliases a double with two 32-bit words, low word first. `msw` holds the
+ * sign, the 11 exponent bits and the top 20 mantissa bits.
+ */
 typedef union {
+	/** The value seen as a double. */
 	double value;
+	/**
+	 * The same storage seen as two words: `lsw` is the low 32 mantissa bits,
+	 * `msw` is the sign, exponent and high 20 mantissa bits.
+	 */
 	struct {
 		unsigned int lsw, msw;
 	} parts;
@@ -35,6 +46,19 @@ static const double factors[] __attribute__((section(".rodata"))) = {
 	1.80143985094819840000e+16, 5.55111512312578270212e-17, 1.0e+300, 1.0e-300, 1.0e-300, 1.0e+300
 };
 
+/**
+ * Multiplies a double by a power of two by editing its exponent field.
+ *
+ * @behavior Computes `x * 2^n`. Zeros return unchanged; infinities and NaNs return
+ * `x + x`. Subnormal inputs are first scaled by 2^54. Overflow returns an
+ * infinity and underflow a zero, both with the sign of `x`, produced by
+ * 1e300 * 1e300 and 1e-300 * 1e-300. Subnormal results are built 2^54 high
+ * and scaled down. A subnormal `x` with `n` below -50000 returns a tiny
+ * product at once.
+ * @param x any double
+ * @param n power of two to apply; |n| above 50000 is treated as out of range
+ * @return `x * 2^n`
+ */
 double scalbn(double x, int n)
 {
 	int k, hx, lx;
