@@ -1010,19 +1010,7 @@ void *write_buffer __attribute__((section(".sdata"))) = 0;
 int write_len __attribute__((section(".sdata"))) = -1;
 int write_overwriteok __attribute__((section(".sdata"))) = 0;
 int write_fd __attribute__((section(".sdata"))) = -1;
-/* us-2.0 links the card record magic and path formats as a second small data piece that starts with
- * a zero word, which a C definition cannot place. */
-#ifdef VERSION_US_2_0
-__asm__(
-	".pushsection .sdata.p1,\"aw\",@progbits\n"
-	"\t.word 0\n"
-	"mcard_ps2d:\n"
-	"\t.asciz \"PS2D\\0\\0\\0\\0%s/*\\0\\0\\0\\0%s/%s\"\n"
-	"\t.popsection\n"
-);
-#else
 char mcard_ps2d[] __attribute__((section(".sdata"))) = "PS2D\0\0\0\0%s/*\0\0\0\0%s/%s";
-#endif
 
 int *checkcards_cards_array __attribute__((section(".sbss"))) = 0;
 int *checkcards_free_array __attribute__((section(".sbss"))) = 0;
