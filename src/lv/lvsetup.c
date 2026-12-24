@@ -1,5 +1,6 @@
 /* TimeSplitters (USA) v2.00, lv/lvsetup.c. */
 #include "../../include/enemy.h"
+#include "../../include/gun_layout.h"
 #include "../../include/lv.h"
 #include "../../include/lvsetup.h"
 int lvGetGunComboNums(int);
@@ -78,7 +79,7 @@ void lvTileSetLevelPreload(void) {
                     
                     tileValue = (short)tileValue;
                     k = tileValue - 5;
-                    if ((unsigned int)k < 4 && ((LvTsParms *)curgameparms)->teams[k] && curgameparms[18] == 2) {
+                    if ((unsigned int)k < 4 && ((LvTsParms *)curgameparms)->active[k] && curgameparms[18] == 2) {
                         propAddPreLoad(tileValue + 315);
                     }
                     q += 4;
@@ -204,8 +205,8 @@ void lvCreateTileSetSetup(LvTileSetSetup *s) {
     lvAllocTileSetSetup(s);
     start = 1001;
     p = mmtempbuffer + 8;
-    prop = s->props;
-    ref = s->extrefs;
+    prop = (TileProp *)s->props;
+    ref = (TileRef *)s->extrefs;
     while (p < mmtempbuffer + 8188) {
         LvChunk *hdr = (LvChunk *)p;
         p += 8;
@@ -223,7 +224,7 @@ void lvCreateTileSetSetup(LvTileSetSetup *s) {
                     int id, ext;
                     id = itemdefs[*(short *)q].prop;
                     for (k = 0; k < pads->count; k++)
-                        if (pads->pads[k].id == *(short *)(q + 2))
+                        if (pads->records[k].extref == *(short *)(q + 2))
                             break;
                     if (k >= pads->count)
                         exit(-1);
@@ -482,9 +483,9 @@ int lvGetGunComboNums(int param0) {
         if (allowed & active) {
             return (int)gunpresets[17];
         } else {
-            int *setup = lvGetLevelSetup(lvlevelnum);
+            LvPreSetup *setup = lvGetLevelSetup(lvlevelnum);
             if (setup) {
-                return (int)gunpresets[setup[1]];
+                return (int)gunpresets[setup->gunpreset];
             }
             for (i = 0; i < 5; i++) {
                 tmpguns[i] = frontmpgGetGunComboNum(i);
@@ -808,7 +809,7 @@ int lvGetPropNum(int propid) {
     case -1: {
         int *combo = ((int *(*)(void))lvGetGunComboNums)();
         LvGunCombo *gc = &guncombos[combo[~propid]];
-        int gun = gc->gun;
+        int gun = gc->right;
         if (gun == -1) {
             return 0x80000000;
         }
@@ -881,7 +882,7 @@ unsigned int newrnd(void);
  * @hazard Candidates are collected in `tmparray` without a capacity check.
  */
 LastStandSpawn *lvGetRandomLastStandNPC(int group) {
-    LastStandLevel *setup = lvGetLevelSetup(lvlevelnum);
+    LvPreSetup *setup = lvGetLevelSetup(lvlevelnum);
     int count = 0;
     int i;
     int choice;
@@ -889,11 +890,11 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
     LastStandSpawn *spawn;
     LastStandSpawn **list;
 
-    if (!setup || !setup->count) {
+    if (!setup || !setup->numchars) {
         return 0;
     }
-    for (i = 0; i < setup->count; i++) {
-        if (setup->spawns[i].group == group) {
+    for (i = 0; i < setup->numchars; i++) {
+        if (setup->chars[i].group == group) {
             count++;
         }
     }
@@ -902,9 +903,9 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
     }
     list = tmparray;
     count = 0;
-    for (i = 0; i < setup->count; i++) {
-        if (setup->spawns[i].group == group) {
-            list[count++] = &setup->spawns[i];
+    for (i = 0; i < setup->numchars; i++) {
+        if (setup->chars[i].group == group) {
+            list[count++] = &setup->chars[i];
         }
     }
     choice = newrnd() % count;
@@ -914,7 +915,7 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
         spawn = list[choice];
         pad = padNumFromExtref(spawn->extref);
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            if (chrinfo[i].active && chrinfo[i].curpad == pad) {
+            if (chrinfo[i].behavior && chrinfo[i].curPad == pad) {
                 choice++;
                 if (choice == count) {
                     choice = 0;
@@ -947,11 +948,11 @@ int lvCheckCreateFlagsChallenge(unsigned int flags);
  */
 int lvGetRandomPad(int chr, int input) {
     register int flags __asm__("$19") = input;
-    register SpawnLevel *setup __asm__("$17") = lvGetLevelSetup(lvlevelnum);
+    register LvPreSetup *setup __asm__("$17") = lvGetLevelSetup(lvlevelnum);
     int count, i, choice, first, pad;
     int *list;
     __asm__("" : "+r"(setup));
-    if (!setup || !setup->count)
+    if (!setup || !setup->numextrefs)
         return (int)(numpads * (newrnd() * (1.0f / 4294967296.0f)));
     if ((curgameparms[20] & 0x20001) == 1)
         flags |= 1 << (*(int *)(chr + 24) + 1);
@@ -960,37 +961,37 @@ int lvGetRandomPad(int chr, int input) {
         count = 0;
         list = (int *)tmparray;
         i = 0;
-        if (setup->count > 0) {
+        if (setup->numextrefs > 0) {
             unsigned off;
             off = 0;
             out = list;
             do {
                 int ok;
                 if ((curgameparms[20] & 0x20) && (unsigned int)curgameparms[17] < 2)
-                    ok = lvCheckCreateFlagsChallenge(((SpawnPad *)(off + (unsigned)setup->pads))->flags);
+                    ok = lvCheckCreateFlagsChallenge(((SpawnPad *)(off + (unsigned)setup->extrefs))->kind);
                 else
-                    ok = lvCheckCreateFlags(((SpawnPad *)(off + (unsigned)setup->pads))->flags);
-                if (ok && (((SpawnPad *)(off + (unsigned)setup->pads))->mask & flags) == flags) {
+                    ok = lvCheckCreateFlags(((SpawnPad *)(off + (unsigned)setup->extrefs))->kind);
+                if (ok && (((SpawnPad *)(off + (unsigned)setup->extrefs))->mask & flags) == flags) {
                     *out++ = i;
                     count++;
                 }
                 off += sizeof(SpawnPad);
-            } while (++i < setup->count);
+            } while (++i < setup->numextrefs);
         }
     }
     if (!count)
         return newrnd() % numpads;
     first = choice = newrnd() % count;
     do {
-        pad = setup->pads[list[choice]].padnum;
+        pad = setup->extrefs[list[choice]].padnum;
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            if (chr != (int)&chrinfo[i] && chrinfo[i].curpad == pad) {
+            if (chr != (int)&chrinfo[i] && chrinfo[i].curPad == pad) {
                 if (++choice == count)
                     choice = 0;
                 pad = -1;
                 if (choice == first) {
                     choice = newrnd() % count;
-                    return setup->pads[list[choice]].padnum;
+                    return setup->extrefs[list[choice]].padnum;
                 }
                 break;
             }
@@ -1115,7 +1116,7 @@ int lvGetPseudoRandomPadExtref(int flags) {
         for (i = 0; i < n; i++) {
             float d[4], e[4], dist, scale;
             int off = (i & 1) ? i : -i;
-            int index = chrinfo[0].curpad + off;
+            int index = chrinfo[0].curPad + off;
             if (index >= numpads)
                 index -= numpads;
             if (index < 0)
@@ -1123,9 +1124,9 @@ int lvGetPseudoRandomPadExtref(int flags) {
             player = 0;
             pad = &levelpads[index];
             ok = 1;
-            d[0] = pad->pos[0] - players[player].pos[0];
-            d[1] = pad->pos[1] - players[player].pos[1];
-            d[2] = pad->pos[2] - players[player].pos[2];
+            d[0] = pad->pos[0] - players[player].origin[0];
+            d[1] = pad->pos[1] - players[player].origin[1];
+            d[2] = pad->pos[2] - players[player].origin[2];
             dist = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
             if (dist > maxd2)
                 ok = 0;
@@ -1142,8 +1143,8 @@ int lvGetPseudoRandomPadExtref(int flags) {
                     e[1] *= scale;
                     e[2] *= scale;
                 }
-                if (e[0] * players[player].look[0] + e[1] * players[player].look[1] +
-                        e[2] * players[player].look[2] <
+                if (e[0] * players[player].dir[1][0] + e[1] * players[player].dir[1][1] +
+                        e[2] * players[player].dir[1][2] <
                     threshold)
                     ok = 0;
             }
@@ -1155,8 +1156,8 @@ int lvGetPseudoRandomPadExtref(int flags) {
                 e[0] *= scale;
                 e[1] *= scale;
                 e[2] *= scale;
-                if (e[0] * players[player].look[0] + e[1] * players[player].look[1] +
-                        e[2] * players[player].look[2] >
+                if (e[0] * players[player].dir[1][0] + e[1] * players[player].dir[1][1] +
+                        e[2] * players[player].dir[1][2] >
                     threshold)
                     ok = 0;
             }
@@ -1168,7 +1169,7 @@ int lvGetPseudoRandomPadExtref(int flags) {
         for (i = 0; i < n; i++) {
             float d[4], e[4], dist, scale;
             int off = (i & 1) ? i : -i;
-            int index = chrinfo[1].curpad + off;
+            int index = chrinfo[1].curPad + off;
             if (index >= numpads)
                 index -= numpads;
             if (index < 0)
@@ -1176,9 +1177,9 @@ int lvGetPseudoRandomPadExtref(int flags) {
             player = 1;
             pad = &levelpads[index];
             ok = 1;
-            d[0] = pad->pos[0] - players[player].pos[0];
-            d[1] = pad->pos[1] - players[player].pos[1];
-            d[2] = pad->pos[2] - players[player].pos[2];
+            d[0] = pad->pos[0] - players[player].origin[0];
+            d[1] = pad->pos[1] - players[player].origin[1];
+            d[2] = pad->pos[2] - players[player].origin[2];
             dist = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
             if (dist > maxd2)
                 ok = 0;
@@ -1192,8 +1193,8 @@ int lvGetPseudoRandomPadExtref(int flags) {
                 e[0] *= scale;
                 e[1] *= scale;
                 e[2] *= scale;
-                if (e[0] * players[player].look[0] + e[1] * players[player].look[1] +
-                        e[2] * players[player].look[2] <
+                if (e[0] * players[player].dir[1][0] + e[1] * players[player].dir[1][1] +
+                        e[2] * players[player].dir[1][2] <
                     threshold)
                     ok = 0;
             }
@@ -1205,8 +1206,8 @@ int lvGetPseudoRandomPadExtref(int flags) {
                 e[0] *= scale;
                 e[1] *= scale;
                 e[2] *= scale;
-                if (e[0] * players[player].look[0] + e[1] * players[player].look[1] +
-                        e[2] * players[player].look[2] >
+                if (e[0] * players[player].dir[1][0] + e[1] * players[player].dir[1][1] +
+                        e[2] * players[player].dir[1][2] >
                     threshold)
                     ok = 0;
             }
@@ -1243,8 +1244,8 @@ void lvLevelSetPadNumbers(void) {
     int i;
     if (s != 0) {
         for (i = 0; i < s->numprops; i++) {
-            LvsetupLvSetupProp *p = &s->props[i];
-            if (lvGetPropNum(p->propid) >= 0) {
+            LvPreB *p = &s->props[i];
+            if (lvGetPropNum(p->prop) >= 0) {
                 p->padnum = padNumFromExtref(p->extref);
             }
         }
@@ -1262,15 +1263,15 @@ void lvLevelSetPadNumbers(void) {
  * @param p setup entry.
  */
 void setupProp(LvsetupLvSetupProp *p) {
-    switch (getPropType(p->propid)) {
+    switch (getPropType(p->prop)) {
     case 128:
-        specialPropNew(p->propid, p->x, p->y, p->z, p->angle, p->extref);
+        specialPropNew(p->prop, p->x, p->y, p->z, p->angle, p->extref);
         break;
     case 1024:
-        waterPropNew(p->propid, p->x, p->y, p->z, p->angle);
+        waterPropNew(p->prop, p->x, p->y, p->z, p->angle);
         break;
     default:
-        enemyAddToPropList(propNew(p->propid, p->x, p->y, p->z, p->angle));
+        enemyAddToPropList(propNew(p->prop, p->x, p->y, p->z, p->angle));
         break;
     }
 }
@@ -1373,8 +1374,8 @@ void lvLevelSetupPreload(void) {
                 propAddPreLoad(p->prop);
             }
         }
-        for (i = 0; i < setup->numb; i++) {
-            LvPreB *p = &setup->b[i];
+        for (i = 0; i < setup->numprops; i++) {
+            LvPreB *p = &setup->props[i];
             if (lvCheckCreateFlags(p->flags)) {
                 int n = lvGetPropNum(p->prop);
                 if (n >= 0) {
@@ -1382,10 +1383,10 @@ void lvLevelSetupPreload(void) {
                 } else if (p->prop < -20) {
                     if (p->prop >= -25) {
                         LvGunCombo *gc = &guncombos[combo[-(p->prop + 20) - 1]];
-                        propAddPreLoad(guns[gc->gun].pickup);
+                        propAddPreLoad(guns[gc->right].pickup);
                     }
                 }
-                if ((unsigned int)(-6 - p->prop) < 4 && ((LvPreParms *)curgameparms)->teams[-6 - p->prop] &&
+                if ((unsigned int)(-6 - p->prop) < 4 && ((LvPreParms *)curgameparms)->active[-6 - p->prop] &&
                     curgameparms[18] == 2) {
                     propAddPreLoad(314 - p->prop);
                 }
@@ -1461,8 +1462,8 @@ void lvLevelSetup(void) {
             if (lvCheckCreateFlags(p->flags))
                 setupProp((LvsetupLvSetupProp *)p);
         }
-        for (i = 0; i < setup->numb; i++) {
-            LvPreB *p = &setup->b[i];
+        for (i = 0; i < setup->numprops; i++) {
+            LvPreB *p = &setup->props[i];
             obj = 0;
             if (lvCheckCreateFlags(p->flags)) {
                 int n = lvGetPropNum(p->prop);
@@ -1477,9 +1478,9 @@ void lvLevelSetup(void) {
                         id = 0;
                     if (p->type == 2) {
 
-                        ammo = guns[guncombos[id].gun].ammo;
-                        quantity = guns[guncombos[id].gun].quantity;
-                        if (guns[guncombos[id].other].ammo == ammo)
+                        ammo = guns[guncombos[id].right].ammotype;
+                        quantity = guns[guncombos[id].right].quantity;
+                        if (guns[guncombos[id].left].ammotype == ammo)
                             quantity *= 2;
                     }
                     if (curgameparms[18] != 5 || p->type != 1) {
@@ -1510,10 +1511,10 @@ void lvLevelSetup(void) {
                 } else if (p->prop < -20) {
                     if (p->prop >= -25) {
                         LvGunCombo *gc = &guncombos[combo[-(p->prop + 20) - 1]];
-                        p->options = guns[gc->gun].ammo;
+                        p->options = guns[gc->right].ammotype;
                         {
-                            int qty = guns[gc->gun].quantity;
-                            int item = guns[gc->gun].pickup;
+                            int qty = guns[gc->right].quantity;
+                            int item = guns[gc->right].pickup;
                             propNewPickupOnPadExtref(item, p->type, qty, p->height, p->options,
                                                      p->extref, 0, 0, 0, p->x, p->y, p->z, p->angle);
                         }

@@ -8,29 +8,17 @@ Source: `include/lvsetup_layout.h`
 
 ## Data
 
-### struct LvTsParms
+### struct LvPad
 
 ```c
-struct LvTsParms
+struct LvPad
 ```
 
-View of the game settings with the active team flags, used when preloading a tile set level.
+A level pad: its reference, flags, room group, position and heading.
 
 Behavior:
 
-- lvTileSetLevelPreload casts curgameparms to this type to preload a team base prop only for teams taking part.
-
-### struct LvTileSetSetup
-
-```c
-struct LvTileSetSetup
-```
-
-The level setup block as it is built at run time for a map maker level.
-
-Behavior:
-
-- The block is setup_tileset. lvAllocTileSetSetup clears all 112 bytes, counts the items of the loaded tiles and allocates the two arrays from the level heap; lvCreateTileSetSetup fills them. The same block is then read as LvPreSetup, player StartLevel and SpawnLevel.
+- levelpads holds the pads, loaded from the level or assembled from map maker tiles by padAddTilePads, which reads the same layout from a tile pad file. The functions of lvsetup.c only read them.
 
 ### struct TilePads
 
@@ -44,7 +32,7 @@ Header of a map maker tile's pad file, with its pad records following.
 
 Behavior:
 
-- tilepaddata keeps the preloaded pad file of each tile type. lvCreateTileSetSetup finds an item's pad in it, and padAddTilePads reads the same data to add the pads and links.
+- tilepaddata keeps the preloaded pad file of each tile type. lvCreateTileSetSetup finds an item's pad in it (the position of the matching record, added to the tile's first pad reference from 1001, gives the level pad reference of the item), and padAddTilePads reads the same data to add the pads and links.
 
 ### struct LvGun
 
@@ -56,7 +44,7 @@ View of a 400-byte gun definition with the pickup props and ammunition of the gu
 
 Behavior:
 
-- guns is a static table; level setup code reads it to turn a chosen weapon set slot into pickups. Nothing is written through this view.
+- guns is a static table of GunInfo records; level setup code reads it to turn a chosen weapon set slot into pickups. Nothing is written through this view.
 
 ### struct LastStandSpawn
 
@@ -70,79 +58,17 @@ Behavior:
 
 - lvGetRandomLastStandNPC collects the entries of one group and returns one whose pad no active character is on; the enemy code reads it as StandNPC and PatrolInfo. The entry lives in the static level setup.
 
-### struct LastStandLevel
-
-```c
-struct LastStandLevel
-```
-
-View of a level setup with its character entry list.
-
-Behavior:
-
-- Returned by lvGetLevelSetup; only lvGetRandomLastStandNPC uses this view. The list is the same one story setups use for characters.
-
-### struct LastStandCharacter
-
-```c
-struct LastStandCharacter
-```
-
-View of a 4624-byte character record with the pad it occupies.
-
-Behavior:
-
-- The spawn pickers scan chrinfo through this type so that they do not place a character on an occupied pad.
-
-### struct SpawnPad
-
-```c
-struct SpawnPad
-```
-
-One spawn point of a level setup: when it exists and who may use it.
-
-Behavior:
-
-- The entries live in the level setup table, or are generated for map maker levels. lvLevelSetPadNumbers fills padnum before lvGetRandomPad reads them.
-
-### struct SpawnLevel
-
-```c
-struct SpawnLevel
-```
-
-View of a level setup with its spawn point list.
-
-Behavior:
-
-- lvGetRandomPad gets it from lvGetLevelSetup; with no setup or an empty list any pad is chosen at random.
-
 ### struct LvsetupPlayer
 
 ```c
 struct LvsetupPlayer
 ```
 
-View of an 1820-byte player record with the position and view direction used to hide spawns.
+View of a 1820-byte player record with the position and view direction used to hide spawns.
 
 Behavior:
 
-- lvGetPseudoRandomPadExtref reads the first or second player through it; nothing is written.
-
-### struct LvsetupLvSetupProp
-
-```c
-struct LvsetupLvSetupProp
-```
-
-A placed object of a level setup as pad resolution and prop creation see it.
-
-Behavior:
-
-- lvLevelSetPadNumbers walks the 48-byte pickup records with it to store pad numbers, and setupProp casts the 28-byte simple object records (LvPreA) to it. Records are in the static or generated setup.
-
-Note: For a simple object record only the first 28 bytes exist, so pad1c and padnum MUST NOT be used on it.
+- lvGetPseudoRandomPadExtref reads origin and dir[1] of the first or second player; nothing is written.
 
 ### struct LvSetupExtref
 
@@ -154,19 +80,7 @@ A 16-byte setup entry that refers to a pad, used for spawn points.
 
 Behavior:
 
-- lvCreateTileSetSetup generates them for spawn items of map maker tiles and lvLevelSetPadNumbers resolves padnum. The same records are read as SpawnPad and as the player start list.
-
-### struct LvsetupLvSetup
-
-```c
-struct LvsetupLvSetup
-```
-
-View of a level setup with the two arrays whose pad numbers need resolving.
-
-Behavior:
-
-- lvLevelSetPadNumbers gets it from lvGetLevelSetup and writes padnum into the records of both arrays.
+- The entries live in the level setup table, or are generated by lvCreateTileSetSetup for spawn items of map maker tiles. lvLevelSetPadNumbers resolves padnum before lvGetRandomPad reads it. The same records are read as the player start list.
 
 ### struct LvEffect
 
@@ -190,7 +104,7 @@ One simple object of a level setup, gated by create flags.
 
 Behavior:
 
-- Listed by the a and f arrays of LvPreSetup. lvLevelSetupPreload queues its model and lvLevelSetup creates it through setupProp, which reads it as LvsetupLvSetupProp.
+- Listed by the a and f arrays of LvPreSetup. lvLevelSetupPreload queues its model and lvLevelSetup creates it through setupProp.
 
 ### struct LvPreB
 
@@ -248,25 +162,13 @@ Behavior:
 struct LvPreSetup
 ```
 
-The 112-byte level setup table: the object arrays of a level and its effects.
+The 112-byte level setup table: the object, spawn point, character and AI arrays of a level and its effects.
 
 Behavior:
 
-- lvGetLevelSetup returns a static table per level and mode, or setup_tileset for map maker levels. lvLevelSetupPreload queues the models it names and lvLevelSetup creates everything from it.
+- lvGetLevelSetup returns a static table per level and mode, or setup_tileset for map maker levels. lvLevelSetupPreload queues the models it names and lvLevelSetup creates everything from it. lvAllocTileSetSetup clears setup_tileset and allocates the pickup and spawn point arrays from the level heap. The enemy code reads the same block as SpawnSetup.
 
 Note: lvLevelSetup passes weather and intensity to weatherSet, which takes no arguments and ignores them.
-
-### struct LvPreParms
-
-```c
-struct LvPreParms
-```
-
-View of the game settings with the active team flags, used for team base placeholders.
-
-Behavior:
-
-- lvLevelSetupPreload casts curgameparms to this type to preload a base model only for teams taking part.
 
 ### struct LvItemDef
 
@@ -286,23 +188,11 @@ Behavior:
 struct LvGunCombo
 ```
 
-One weapon set choice: the gun it gives and the gun paired with it.
+One weapon set choice: the gun it gives (right) and the gun paired with it (left).
 
 Behavior:
 
-- guncombos is a static table indexed by the combo numbers of the current weapon set. The fields are ints on the US 1.1 version and halfwords elsewhere.
-
-### struct LvPad
-
-```c
-struct LvPad
-```
-
-A level pad as spawn selection sees it: its reference, flags and position.
-
-Behavior:
-
-- levelpads holds the pads, loaded from the level or assembled from map maker tiles by padAddTilePads. These functions only read them.
+- guncombos is a static table indexed by the combo numbers of the current weapon set. The fields are ints on the US 1.1 version and halfwords elsewhere; the record is a ComboPair.
 
 ## Functions
 
@@ -312,6 +202,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [enemy_layout](enemy_layout.md), [game_layout](game_layout.md)
 - Used By: [player_layout](player_layout.md), [lvsetup](../src/lv/lvsetup.md)
 - Related Blobs: none

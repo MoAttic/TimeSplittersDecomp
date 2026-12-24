@@ -14,7 +14,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 ### include
 
 - [anim_layout](include/anim_layout.md): 33 types, 0 functions
-- [bg_layout](include/bg_layout.md): 46 types, 0 functions
+- [bg_layout](include/bg_layout.md): 27 types, 0 functions
 - [blastring_layout](include/blastring_layout.md): 3 types, 0 functions
 - [boss_layout](include/boss_layout.md): 6 types, 0 functions
 - [bullet_layout](include/bullet_layout.md): 1 type, 0 functions
@@ -65,7 +65,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [libscf](include/libscf.md): 1 type, 0 functions
 - [loading_layout](include/loading_layout.md): 5 types, 0 functions
 - [lv_layout](include/lv_layout.md): 9 types, 0 functions
-- [lvsetup_layout](include/lvsetup_layout.md): 24 types, 0 functions
+- [lvsetup_layout](include/lvsetup_layout.md): 15 types, 0 functions
 - [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
 - [mcard](include/mcard.md): 2 types, 0 functions
 - [mcseq_layout](include/mcseq_layout.md): 5 types, 0 functions

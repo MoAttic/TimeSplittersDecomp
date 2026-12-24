@@ -311,5 +311,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [include/game](game.md), [src/game/game](../src/game/game.md)
+- Used By: [bg_layout](bg_layout.md), [include/game](game.md), [lvsetup_layout](lvsetup_layout.md), [src/game/game](../src/game/game.md)
 - Related Blobs: none

@@ -48,28 +48,13 @@ Page: [anim_layout](../include/anim_layout.md)
 
 Page: [bg_layout](../include/bg_layout.md)
 
-- [bg_layout struct BgLoadOb](../include/bg_layout.md#struct-bgloadob): Head of a room geometry object inside a level or tile file, as the background loader patches it.
+- [bg_layout struct BgLoadOb](../include/bg_layout.md#struct-bgloadob): Room geometry object inside a level or tile file: a model header followed by the loaded flag.
 - [bg_layout struct BgGlassList](../include/bg_layout.md#struct-bgglasslist): View of one glass pane as a counted list of 40-byte vertices, used to transform a tile's glass into level space.
-- [bg_layout struct BgTileVolume](../include/bg_layout.md#struct-bgtilevolume): Trigger volume record of a map maker tile, seen only for its id and room.
-- [bg_layout struct BgVolume](../include/bg_layout.md#struct-bgvolume): A placed trigger volume of a level, with a position, a direction and a heading. Bug: bgTileLoadLevel adds each tile's volume count to bgNumVolumes but never builds levelvolumes, which bgReset left null. On a map maker level whose tiles carry volumes, bgGetVolume reads through a null array.
-- [bg_layout struct BgRoomOb](../include/bg_layout.md#struct-bgroomob): View of a room prop's object instance that exposes its layer mask.
-- [bg_layout struct BgRoomProp](../include/bg_layout.md#struct-bgroomprop): View of the prop that stands for one room, used while creating the room props.
-- [bg_layout struct BgRoomGlassState](../include/bg_layout.md#struct-bgroomglassstate): View of a glass pane as its damage value and its four crack decals. Bug: bgRestart visits room indices 0 to bgNumRooms - 1 although rooms are numbered from 1, so the panes of the last room are not reset.
-- [bg_layout struct RoomPlayer](../include/bg_layout.md#struct-roomplayer): View of a player record that exposes the list of rooms that player can currently see.
-- [bg_layout struct BgPortalBounds](../include/bg_layout.md#struct-bgportalbounds): Axis-aligned bounding box part of one portal's 48-byte record in portaldata.
-- [bg_layout struct BgPortalClip](../include/bg_layout.md#struct-bgportalclip): Per-frame screen rectangle and visibility state part of one portal's record in portaldata.
-- [bg_layout struct BgPortalBackFaceState](../include/bg_layout.md#struct-bgportalbackfacestate): View of a portal record in portaldata used by the back face walk.
-- [bg_layout struct BgPortalPlayer](../include/bg_layout.md#struct-bgportalplayer): View of the current player record with the camera room and matrices that the portal walk needs.
-- [bg_layout struct GlassTexture](../include/bg_layout.md#struct-glasstexture): View of a loaded texture record that exposes the DMA packet which selects the texture.
-- [bg_layout struct BgSmashVertex](../include/bg_layout.md#struct-bgsmashvertex): One 40-byte corner of a glass pane, seen for its position only.
-- [bg_layout struct BgSmashPane](../include/bg_layout.md#struct-bgsmashpane): A breakable four-cornered glass pane as the collision and breaking code sees it.
-- [bg_layout struct BgSwipeProp](../include/bg_layout.md#struct-bgswipeprop): View of the prop making a melee swing, with the fields the glass swipe test uses.
-- [bg_layout struct BgMoveDamage](../include/bg_layout.md#struct-bgmovedamage): View of a character model's per-part damage data used to pick a part hit by glass.
-- [bg_layout struct BgMoveChr](../include/bg_layout.md#struct-bgmovechr): View of a character's object instance with its part count and damage data.
-- [bg_layout struct BgMoveProp](../include/bg_layout.md#struct-bgmoveprop): View of a character's prop used to reach its object instance.
-- [bg_layout struct BgMoveChrInfo](../include/bg_layout.md#struct-bgmovechrinfo): View of one 4624-byte character record that exposes the character's prop.
-- [bg_layout struct GlassPaneD](../include/bg_layout.md#struct-glasspaned): View of a glass pane as its crack decal slots.
-- [bg_layout struct BgGameParms](../include/bg_layout.md#struct-bggameparms): View of the current game settings with the two values that control whether broken glass comes back.
+- [bg_layout struct BgVolume](../include/bg_layout.md#struct-bgvolume): A placed trigger volume of a level or map maker tile, with a position, a direction and a heading. Bug: bgTileLoadLevel adds each tile's volume count to bgNumVolumes but never builds levelvolumes, which bgReset left null. On a map maker level whose tiles carry volumes, bgGetVolume reads through a null array.
+- [bg_layout struct RoomPlayer](../include/bg_layout.md#struct-roomplayer): View of a player record with the rooms that player can see and what the portal walk starts from.
+- [bg_layout struct BgPortalRecord](../include/bg_layout.md#struct-bgportalrecord): One portal's 48-byte record in portaldata: its bounding box and its per-frame screen rectangle and state.
+- [bg_layout struct GlassVertex](../include/bg_layout.md#struct-glassvertex): One drawable corner of a glass pane: position, texture coordinates and colour.
+- [bg_layout struct BgSmashPane](../include/bg_layout.md#struct-bgsmashpane): A breakable four-cornered glass pane in a room of a level or tile file. Bug: bgRestart visits room indices 0 to bgNumRooms - 1 although rooms are numbered from 1, so the panes of the last room are not reset.
 - [bg_layout struct BgGlass](../include/bg_layout.md#struct-bgglass): Common head of a glass pane record: damage value and texture index.
 - [bg_layout struct BgRoom](../include/bg_layout.md#struct-bgroom): One room of a level: its geometry object, portal list, collision floors and walls, glass panes and bounds.
 - [bg_layout struct BgFloorList](../include/bg_layout.md#struct-bgfloorlist): One collision floor polygon of a room.
@@ -81,16 +66,12 @@ Page: [bg_layout](../include/bg_layout.md)
 - [bg_layout struct BgTile](../include/bg_layout.md#struct-bgtile): Working record of one loaded map maker tile before it is merged into the level tables.
 - [bg_layout struct BgRoomProps](../include/bg_layout.md#struct-bgroomprops): The room prop table: a slot 0 header followed by one prop pointer per room.
 - [bg_layout struct BgRoomBB](../include/bg_layout.md#struct-bgroombb): Bounding boxes of one room's floor polygons and of its walls. Bug: bgFloorBBIntersection compares bbmax y with the query maximum y instead of the query minimum, so it rejects rooms whose floors lie below the top of the box.
-- [bg_layout struct BgRoomTransform](../include/bg_layout.md#struct-bgroomtransform): View of a tile placement with just the translation and quarter-turn needed to move a room box.
 - [bg_layout struct BgChunk](../include/bg_layout.md#struct-bgchunk): Header of one tagged chunk in a saved map maker map.
 - [bg_layout struct BgInitialLight](../include/bg_layout.md#struct-bginitiallight): Starting light animation of one room on a map maker level.
 - [bg_layout struct BgPoint](../include/bg_layout.md#struct-bgpoint): A three-component point used while comparing two tile border portals.
 - [bg_layout struct BgTextureRef](../include/bg_layout.md#struct-bgtextureref): One entry of a level texture list: a texture number that becomes a cache slot, plus load options.
 - [bg_layout struct BgClipVertex](../include/bg_layout.md#struct-bgclipvertex): A portal vertex in clip space with its outcode against the current room rectangle.
 - [bg_layout struct BgClipPolygon](../include/bg_layout.md#struct-bgclippolygon): A polygon being clipped, as an ordered list of vertex pointers. Hazard: There is room for 20 pointers including the repeated one and clipping does not check it.
-- [bg_layout struct GlassVertex](../include/bg_layout.md#struct-glassvertex): One drawable corner of a glass pane: position, texture coordinates and colour.
-- [bg_layout struct GlassPanel](../include/bg_layout.md#struct-glasspanel): A glass pane as the renderer sees it: damage value, texture, material and four vertices.
-- [bg_layout struct GlassTag](../include/bg_layout.md#struct-glasstag): A source chain DMA tag written into the draw list.
 - [bg_layout struct GlassTextureBuffer](../include/bg_layout.md#struct-glasstexturebuffer): View of the current texture cache that exposes its texture records.
 - [bg_layout struct BgLineVector](../include/bg_layout.md#struct-bglinevector): A three-float vector used as the surface normal during a room line test.
 - [bg_layout struct BgGlassHit](../include/bg_layout.md#struct-bgglasshit): One glass pane crossed by the last line test.
@@ -655,30 +636,21 @@ Page: [lv_layout](../include/lv_layout.md)
 
 Page: [lvsetup_layout](../include/lvsetup_layout.md)
 
-- [lvsetup_layout struct LvTsParms](../include/lvsetup_layout.md#struct-lvtsparms): View of the game settings with the active team flags, used when preloading a tile set level.
-- [lvsetup_layout struct LvTileSetSetup](../include/lvsetup_layout.md#struct-lvtilesetsetup): The level setup block as it is built at run time for a map maker level.
+- [lvsetup_layout struct LvPad](../include/lvsetup_layout.md#struct-lvpad): A level pad: its reference, flags, room group, position and heading.
 - [lvsetup_layout struct TilePads](../include/lvsetup_layout.md#struct-tilepads): Header of a map maker tile's pad file, with its pad records following. Hazard: lvCreateTileSetSetup ends the program with exit(-1) when an item names a pad that the file does not have.
 - [lvsetup_layout struct LvGun](../include/lvsetup_layout.md#struct-lvgun): View of a 400-byte gun definition with the pickup props and ammunition of the gun.
 - [lvsetup_layout struct LastStandSpawn](../include/lvsetup_layout.md#struct-laststandspawn): One 24-byte character entry of a level setup, used as a Last Stand wave spawn.
-- [lvsetup_layout struct LastStandLevel](../include/lvsetup_layout.md#struct-laststandlevel): View of a level setup with its character entry list.
-- [lvsetup_layout struct LastStandCharacter](../include/lvsetup_layout.md#struct-laststandcharacter): View of a 4624-byte character record with the pad it occupies.
-- [lvsetup_layout struct SpawnPad](../include/lvsetup_layout.md#struct-spawnpad): One spawn point of a level setup: when it exists and who may use it.
-- [lvsetup_layout struct SpawnLevel](../include/lvsetup_layout.md#struct-spawnlevel): View of a level setup with its spawn point list.
-- [lvsetup_layout struct LvsetupPlayer](../include/lvsetup_layout.md#struct-lvsetupplayer): View of an 1820-byte player record with the position and view direction used to hide spawns.
-- [lvsetup_layout struct LvsetupLvSetupProp](../include/lvsetup_layout.md#struct-lvsetuplvsetupprop): A placed object of a level setup as pad resolution and prop creation see it.
+- [lvsetup_layout struct LvsetupPlayer](../include/lvsetup_layout.md#struct-lvsetupplayer): View of a 1820-byte player record with the position and view direction used to hide spawns.
 - [lvsetup_layout struct LvSetupExtref](../include/lvsetup_layout.md#struct-lvsetupextref): A 16-byte setup entry that refers to a pad, used for spawn points.
-- [lvsetup_layout struct LvsetupLvSetup](../include/lvsetup_layout.md#struct-lvsetuplvsetup): View of a level setup with the two arrays whose pad numbers need resolving.
 - [lvsetup_layout struct LvEffect](../include/lvsetup_layout.md#struct-lveffect): One special effect placed by a level setup.
 - [lvsetup_layout struct LvPreA](../include/lvsetup_layout.md#struct-lvprea): One simple object of a level setup, gated by create flags.
 - [lvsetup_layout struct LvPreB](../include/lvsetup_layout.md#struct-lvpreb): One pickup of a level setup: what it is, where it goes and how it lies.
 - [lvsetup_layout struct LvPreC](../include/lvsetup_layout.md#struct-lvprec): One door of a level setup, placed inside a background volume.
 - [lvsetup_layout struct LvPreD](../include/lvsetup_layout.md#struct-lvpred): One vehicle of a level setup with the arguments of its constructor.
 - [lvsetup_layout struct LvPreE](../include/lvsetup_layout.md#struct-lvpree): One remote controlled prop of a level setup, such as a turret, with its aiming limits.
-- [lvsetup_layout struct LvPreSetup](../include/lvsetup_layout.md#struct-lvpresetup): The 112-byte level setup table: the object arrays of a level and its effects.
-- [lvsetup_layout struct LvPreParms](../include/lvsetup_layout.md#struct-lvpreparms): View of the game settings with the active team flags, used for team base placeholders.
+- [lvsetup_layout struct LvPreSetup](../include/lvsetup_layout.md#struct-lvpresetup): The 112-byte level setup table: the object, spawn point, character and AI arrays of a level and its effects.
 - [lvsetup_layout struct LvItemDef](../include/lvsetup_layout.md#struct-lvitemdef): Definition of one placeable map maker item, as level setup sees it.
-- [lvsetup_layout struct LvGunCombo](../include/lvsetup_layout.md#struct-lvguncombo): One weapon set choice: the gun it gives and the gun paired with it.
-- [lvsetup_layout struct LvPad](../include/lvsetup_layout.md#struct-lvpad): A level pad as spawn selection sees it: its reference, flags and position.
+- [lvsetup_layout struct LvGunCombo](../include/lvsetup_layout.md#struct-lvguncombo): One weapon set choice: the gun it gives (right) and the gun paired with it (left).
 
 ## include/makebuf_layout.h
 

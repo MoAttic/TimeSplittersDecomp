@@ -691,5 +691,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [gun_layout](gun_layout.md), [ob](../src/ob/ob.md)
+- Used By: [bg_layout](bg_layout.md), [gun_layout](gun_layout.md), [ob](../src/ob/ob.md)
 - Related Blobs: none

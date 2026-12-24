@@ -5,6 +5,8 @@
 /* TimeSplitters (USA) v2.00, bg/bg.c. */
 #include "../../include/boss.h"
 #include "../../include/lv.h"
+#include "../../include/prop_layout.h"
+#include "../../include/gun_layout.h"
 #include "../../include/timer.h"
 
 
@@ -95,7 +97,7 @@ void bgLoad(char *filename) {
             obRelocate(levelrooms[i].ob, (int)base);
             obCalcBounds(levelrooms[i].ob, 0);
         }
-        levelrooms[i].ob->textures = leveltextures;
+        levelrooms[i].ob->model.textures = leveltextures;
         propSetOb(i + 512, levelrooms[i].ob);
         if (levelrooms[i].portals)
             levelrooms[i].portals = (int *)((int)levelrooms[i].portals + (int)base);
@@ -320,7 +322,7 @@ void bgRoombbTransform(float *bounds, const BgRoomTransform *tile, void *matrix)
     original[3] = bounds[3];
     original[5] = bounds[5];
 
-    switch (tile->rotation) {
+    switch (tile->rot) {
     case 0:
         bounds[0] = original[0] + tile->x;
         bounds[1] += tile->y;
@@ -461,7 +463,7 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
         obCalcBounds(t->rooms[i].ob, 0);
         if (tile->colour)
             obColour(t->rooms[i].ob, tile->colour);
-        t->rooms[i].ob->textures = t->textures;
+        t->rooms[i].ob->model.textures = t->textures;
         if (t->rooms[i].portals)
             t->rooms[i].portals = (void *)((int)t->rooms[i].portals + (int)base);
         if (t->rooms[i].floors) {
@@ -515,7 +517,7 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
                 bgGlassTransform((BgGlassList *)glass[j], m);
             }
         }
-        bgRoombbTransform(t->rooms[i].bbmin, (BgRoomTransform *)tile, m);
+        bgRoombbTransform(t->rooms[i].bbmin, tile, m);
         t->numrooms++;
     }
     t->numportals = 0;
@@ -1195,8 +1197,8 @@ void bgCreateRoomProps(void) {
         BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
         ((BgRoomProp **)roomprops)[i + 1] = p;
         p->room = i + 1;
-        p->unk8c = 0;
-        p->flags = 0;
+        p->mode = 0;
+        p->previousMode = 0;
     }
 }
 /**
@@ -1211,8 +1213,8 @@ void bgTileSetCreateRoomProps(void) {
         BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
         ((BgRoomProp **)roomprops)[i + 1] = p;
         p->room = i + 1;
-        p->unk8c = 0;
-        p->flags = 0;
+        p->mode = 0;
+        p->previousMode = 0;
         p->ob->flags = roomseals[i];
     }
 }
@@ -1239,7 +1241,7 @@ void bgRestart(void) {
         int i;
         if (list) {
             for (i = 0; list[i]; i++) {
-                BgRoomGlassState *glass = (BgRoomGlassState *)list[i];
+                BgSmashPane *glass = (BgSmashPane *)list[i];
                 int mark = -1;
                 int j;
                 glass->hp = 0.0f;
@@ -1426,9 +1428,9 @@ void bgGetRoomsTick(void) {
                 }
             }
         }
-        if (!players[p].prop[3])
-            players[p].prop[3] = players[p].fallback;
-        n = bgGetNeighbours(players[p].prop[3], neighbours, 20);
+        if (!players[p].prop->room)
+            players[p].prop->room = players[p].room;
+        n = bgGetNeighbours(players[p].prop->room, neighbours, 20);
         for (i = 0; i < n; i++) {
             int j, found = 0;
             for (j = 0; j < players[p].count; j++) {
@@ -1576,7 +1578,7 @@ int bgWallBBIntersection(float *bb, int *rooms, int max) {
 int bgPortalBBIntersection(float *bb, int *rooms, int max) {
     int i, count = 0;
     for (i = 0; i < bgNumPortals; i++) {
-        BgPortalBounds *portalBounds = &((BgPortalBounds *)portaldata)[i + 1];
+        BgPortalRecord *portalBounds = &((BgPortalRecord *)portaldata)[i + 1];
         int j, hasFirst, hasSecond;
         BgPortal *portal;
         int first, second;
@@ -1706,7 +1708,7 @@ BgVolume *bgGetVolume(int id) {
 void bgPortalCalcInit(void) {
     int i;
     for (i = 0; i < bgNumPortals; i++) {
-        BgPortalClip *clip = &((BgPortalClip *)portaldata)[i] + 1;
+        BgPortalRecord *clip = &((BgPortalRecord *)portaldata)[i] + 1;
         clip->traversed = 0;
         clip->needsClip = 1;
         clip->left = 640;
@@ -1849,7 +1851,7 @@ void bgPortalCalcBackFace(int room) {
     do {
         int index = *entry;
         BgPortal *portal = levelportals[index];
-        BgPortalBackFaceState *state = &((BgPortalBackFaceState *)portaldata)[index];
+        BgPortalRecord *state = &((BgPortalRecord *)portaldata)[index];
         int other = portal->r1;
         if (room == other) {
             other = portal->r2;
@@ -1889,7 +1891,7 @@ void bgPortalCalcRoomDepth(int room, int depth) {
         }
         for (i = 0; i < n; i++) {
             BgPortal *portal = levelportals[portals[i + 1]];
-            BgPortalClip *clip = &((BgPortalClip *)portaldata)[portals[i + 1]];
+            BgPortalRecord *clip = &((BgPortalRecord *)portaldata)[portals[i + 1]];
             if (clip->needsClip == 0 &&
                 !bgPortalBackFaceTest(room, (const float *)(currentplayer + 221), portal)) {
                 bgPortalCalcRoomDepth(portal->r1 == room ? portal->r2 : portal->r1, depth + 1);
@@ -1919,7 +1921,7 @@ void bgRoomCalcClip(int room) {
         max[1] = max[0] = -1;
         for (i = 0; i < count; i++) {
             BgPortal *portal = levelportals[list[i + 1]];
-            BgPortalClip *clip = &((BgPortalClip *)portaldata)[list[i + 1]];
+            BgPortalRecord *clip = &((BgPortalRecord *)portaldata)[list[i + 1]];
             if (!clip->traversed) {
                 int other = portal->r1 == room ? portal->r2 : portal->r1;
                 if (roomdata[*currentplayer][other].level < roomdata[*currentplayer][room].level) {
@@ -1937,7 +1939,7 @@ void bgRoomCalcClip(int room) {
         if (max[0] < 0) {
             for (i = 0; i < count; i++) {
                 BgPortal *portal = levelportals[list[i + 1]];
-                BgPortalClip *clip = &((BgPortalClip *)portaldata)[list[i + 1]];
+                BgPortalRecord *clip = &((BgPortalRecord *)portaldata)[list[i + 1]];
                 if (!clip->traversed) {
                     int other = portal->r1 == room ? portal->r2 : portal->r1;
                     if (roomdata[*currentplayer][other].level >=
@@ -2073,7 +2075,7 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
     for (i = 0; i < count; i++) {
         int index = list[i + 1];
         BgPortal *p = levelportals[index];
-        BgPortalClip *clip = &((BgPortalClip *)portaldata)[index];
+        BgPortalRecord *clip = &((BgPortalRecord *)portaldata)[index];
         int other = p->r1 == room ? p->r2 : p->r1;
         int mask;
         register int test __asm__("$2");
@@ -2172,7 +2174,7 @@ void bgPortalCalcRoomDepth(int room, int depth);
  */
 void bgPortalTick(void) {
     BgPortalMatrix matrix;
-    BgPortalPlayer *view = (BgPortalPlayer *)currentplayer;
+    RoomPlayer *view = (RoomPlayer *)currentplayer;
     int startRoom = view->viewRoom;
     int clear;
     int depth;
@@ -2289,11 +2291,11 @@ void bgGlassGfxRoom(int room) {
     /* The two pane materials select VU programs 0 and 2. */
     int material;
     void *matrix = memdbAlloc(64);
-    GlassPanel **list;
+    BgSmashPane **list;
     sceVu0CopyMatrix(matrix, (void *)currentplayer[441]);
     list = bgGetGlass(room);
     for (; list[i]; i++) {
-        GlassPanel *pane = list[i];
+        BgSmashPane *pane = list[i];
         if (pane->hp >= -2.0f) {
             GWord *p = memdbAlloc(144);
             int tex;
@@ -2305,41 +2307,41 @@ void bgGlassGfxRoom(int room) {
                 material = 0;
 #ifdef VERSION_US_1_1
             if (pane->hp >= 0.0f) {
-                colours[0] = ((int)(pane->v[0].colour[0] * 127.0f) << 0) +
-                             ((int)(pane->v[0].colour[1] * 127.0f) << 8) +
-                             ((int)(pane->v[0].colour[2] * 127.0f) << 16) +
-                             ((int)(pane->v[0].colour[3] * 127.0f) << 24);
-                colours[1] = ((int)(pane->v[1].colour[0] * 127.0f) << 0) +
-                             ((int)(pane->v[1].colour[1] * 127.0f) << 8) +
-                             ((int)(pane->v[1].colour[2] * 127.0f) << 16) +
-                             ((int)(pane->v[1].colour[3] * 127.0f) << 24);
-                colours[2] = ((int)(pane->v[2].colour[0] * 127.0f) << 0) +
-                             ((int)(pane->v[2].colour[1] * 127.0f) << 8) +
-                             ((int)(pane->v[2].colour[2] * 127.0f) << 16) +
-                             ((int)(pane->v[2].colour[3] * 127.0f) << 24);
-                colours[3] = ((int)(pane->v[3].colour[0] * 127.0f) << 0) +
-                             ((int)(pane->v[3].colour[1] * 127.0f) << 8) +
-                             ((int)(pane->v[3].colour[2] * 127.0f) << 16) +
-                             ((int)(pane->v[3].colour[3] * 127.0f) << 24);
+                colours[0] = ((int)(pane->vertices[0].colour[0] * 127.0f) << 0) +
+                             ((int)(pane->vertices[0].colour[1] * 127.0f) << 8) +
+                             ((int)(pane->vertices[0].colour[2] * 127.0f) << 16) +
+                             ((int)(pane->vertices[0].colour[3] * 127.0f) << 24);
+                colours[1] = ((int)(pane->vertices[1].colour[0] * 127.0f) << 0) +
+                             ((int)(pane->vertices[1].colour[1] * 127.0f) << 8) +
+                             ((int)(pane->vertices[1].colour[2] * 127.0f) << 16) +
+                             ((int)(pane->vertices[1].colour[3] * 127.0f) << 24);
+                colours[2] = ((int)(pane->vertices[2].colour[0] * 127.0f) << 0) +
+                             ((int)(pane->vertices[2].colour[1] * 127.0f) << 8) +
+                             ((int)(pane->vertices[2].colour[2] * 127.0f) << 16) +
+                             ((int)(pane->vertices[2].colour[3] * 127.0f) << 24);
+                colours[3] = ((int)(pane->vertices[3].colour[0] * 127.0f) << 0) +
+                             ((int)(pane->vertices[3].colour[1] * 127.0f) << 8) +
+                             ((int)(pane->vertices[3].colour[2] * 127.0f) << 16) +
+                             ((int)(pane->vertices[3].colour[3] * 127.0f) << 24);
 
             } else {
                 float alpha = (pane->hp + 2.0f) * 0.5f * 127.0f;
-                colours[0] = ((int)(pane->v[0].colour[0] * 127.0f) << 0) +
-                             ((int)(pane->v[0].colour[1] * 127.0f) << 8) +
-                             ((int)(pane->v[0].colour[2] * 127.0f) << 16) +
-                             ((int)(pane->v[0].colour[3] * alpha) << 24);
-                colours[1] = ((int)(pane->v[1].colour[0] * 127.0f) << 0) +
-                             ((int)(pane->v[1].colour[1] * 127.0f) << 8) +
-                             ((int)(pane->v[1].colour[2] * 127.0f) << 16) +
-                             ((int)(pane->v[1].colour[3] * alpha) << 24);
-                colours[2] = ((int)(pane->v[2].colour[0] * 127.0f) << 0) +
-                             ((int)(pane->v[2].colour[1] * 127.0f) << 8) +
-                             ((int)(pane->v[2].colour[2] * 127.0f) << 16) +
-                             ((int)(pane->v[2].colour[3] * alpha) << 24);
-                colours[3] = ((int)(pane->v[3].colour[0] * 127.0f) << 0) +
-                             ((int)(pane->v[3].colour[1] * 127.0f) << 8) +
-                             ((int)(pane->v[3].colour[2] * 127.0f) << 16) +
-                             ((int)(pane->v[3].colour[3] * alpha) << 24);
+                colours[0] = ((int)(pane->vertices[0].colour[0] * 127.0f) << 0) +
+                             ((int)(pane->vertices[0].colour[1] * 127.0f) << 8) +
+                             ((int)(pane->vertices[0].colour[2] * 127.0f) << 16) +
+                             ((int)(pane->vertices[0].colour[3] * alpha) << 24);
+                colours[1] = ((int)(pane->vertices[1].colour[0] * 127.0f) << 0) +
+                             ((int)(pane->vertices[1].colour[1] * 127.0f) << 8) +
+                             ((int)(pane->vertices[1].colour[2] * 127.0f) << 16) +
+                             ((int)(pane->vertices[1].colour[3] * alpha) << 24);
+                colours[2] = ((int)(pane->vertices[2].colour[0] * 127.0f) << 0) +
+                             ((int)(pane->vertices[2].colour[1] * 127.0f) << 8) +
+                             ((int)(pane->vertices[2].colour[2] * 127.0f) << 16) +
+                             ((int)(pane->vertices[2].colour[3] * alpha) << 24);
+                colours[3] = ((int)(pane->vertices[3].colour[0] * 127.0f) << 0) +
+                             ((int)(pane->vertices[3].colour[1] * 127.0f) << 8) +
+                             ((int)(pane->vertices[3].colour[2] * 127.0f) << 16) +
+                             ((int)(pane->vertices[3].colour[3] * alpha) << 24);
             }
 #else
             if (pane->hp >= 0.0f)
@@ -2371,31 +2373,31 @@ void bgGlassGfxRoom(int room) {
             *p++ = 1042;
             *p++ = 0;
             *p++ = 0x68048000 | ucode_loadxyzw[material];
-            *(float *)p++ = pane->v[1].position[0];
-            *(float *)p++ = pane->v[1].position[1];
-            *(float *)p++ = pane->v[1].position[2];
-            *(float *)p++ = pane->v[0].position[0];
-            *(float *)p++ = pane->v[0].position[1];
-            *(float *)p++ = pane->v[0].position[2];
-            *(float *)p++ = pane->v[2].position[0];
-            *(float *)p++ = pane->v[2].position[1];
-            *(float *)p++ = pane->v[2].position[2];
-            *(float *)p++ = pane->v[3].position[0];
-            *(float *)p++ = pane->v[3].position[1];
-            *(float *)p++ = pane->v[3].position[2];
+            *(float *)p++ = pane->vertices[1].position[0];
+            *(float *)p++ = pane->vertices[1].position[1];
+            *(float *)p++ = pane->vertices[1].position[2];
+            *(float *)p++ = pane->vertices[0].position[0];
+            *(float *)p++ = pane->vertices[0].position[1];
+            *(float *)p++ = pane->vertices[0].position[2];
+            *(float *)p++ = pane->vertices[2].position[0];
+            *(float *)p++ = pane->vertices[2].position[1];
+            *(float *)p++ = pane->vertices[2].position[2];
+            *(float *)p++ = pane->vertices[3].position[0];
+            *(float *)p++ = pane->vertices[3].position[1];
+            *(float *)p++ = pane->vertices[3].position[2];
             *p++ = 0x68048000 | ucode_loadst[material];
-            *(float *)p++ = pane->v[1].st[0];
-            *(float *)p++ = pane->v[1].st[1];
-            *(float *)p++ = pane->v[1].st[2];
-            *(float *)p++ = pane->v[0].st[0];
-            *(float *)p++ = pane->v[0].st[1];
-            *(float *)p++ = pane->v[0].st[2];
-            *(float *)p++ = pane->v[2].st[0];
-            *(float *)p++ = pane->v[2].st[1];
-            *(float *)p++ = pane->v[2].st[2];
-            *(float *)p++ = pane->v[3].st[0];
-            *(float *)p++ = pane->v[3].st[1];
-            *(float *)p++ = pane->v[3].st[2];
+            *(float *)p++ = pane->vertices[1].st[0];
+            *(float *)p++ = pane->vertices[1].st[1];
+            *(float *)p++ = pane->vertices[1].st[2];
+            *(float *)p++ = pane->vertices[0].st[0];
+            *(float *)p++ = pane->vertices[0].st[1];
+            *(float *)p++ = pane->vertices[0].st[2];
+            *(float *)p++ = pane->vertices[2].st[0];
+            *(float *)p++ = pane->vertices[2].st[1];
+            *(float *)p++ = pane->vertices[2].st[2];
+            *(float *)p++ = pane->vertices[3].st[0];
+            *(float *)p++ = pane->vertices[3].st[1];
+            *(float *)p++ = pane->vertices[3].st[2];
             *p++ = 0x6e048000 | ucode_loadrgba[material];
             *p++ = colours[0];
             *p++ = colours[1];
@@ -2404,7 +2406,7 @@ void bgGlassGfxRoom(int room) {
             tex = ((int(*)[4])leveltextures)[pane->texture][0];
             if (tex < 0)
                 tex = 0;
-            packet = thistexbuf->texs[tex].packet;
+            packet = thistexbuf->texs[tex].commands;
             gfxtag->id = 48;
             gfxtag->next = packet;
             gfxtag->qwc = 8;
@@ -2704,8 +2706,8 @@ int bgHittestDistGlass(const float origin[3], const float delta[3], float length
 unsigned int newrnd(void);
 int soundStart(int sound, float *position);
 void particleNewGlass(int mode, unsigned int flags, int texture, int material,
-                      const BgSmashVertex *first, const BgSmashVertex *second,
-                      const BgSmashVertex *third, const BgSmashVertex *fourth,
+                      const GlassVertex *first, const GlassVertex *second,
+                      const GlassVertex *third, const GlassVertex *fourth,
                       const float uv[2], const float direction[3], const float tint[3],
                       const float normal[3], float intensity);
 
@@ -2725,7 +2727,7 @@ void particleNewGlass(int mode, unsigned int flags, int texture, int material,
 void bgSmashGlass(BgSmashPane *pane, const float position[3], const float normal[3],
                   const float direction[3], const float tint[3], float intensity) {
     int sound = newrnd() & 3;
-    BgSmashVertex *corner = &pane->vertices[0];
+    GlassVertex *corner = &pane->vertices[0];
     float edgeA[3];
     float edgeB[3];
     float offset[3];
@@ -2803,15 +2805,15 @@ void bgGlassSwipeTestRoom(int room, BgSwipeProp *prop, const float origin[3],
             approach[0] = hit[0] - origin[0];
             approach[1] = hit[1] - origin[1];
             approach[2] = hit[2] - origin[2];
-            prop->flags &= ~0x20;
+            prop->flags10 &= ~0x20;
             if (!(*bgLineTest)(prop->room, origin, approach, 0, 0, 0, 0, 0, 0, 0)) {
                 float tint[3] = {1.0f, 1.0f, 1.0f};
                 if (prop->type == 8) {
-                    statsAdd(32, prop->character[0], 1.0f);
+                    statsAdd(32, ((struct GunChr *)prop->door)->index, 1.0f);
                 }
                 bgSmashGlass(pane, hit, normal, delta, tint, 0.25f);
             }
-            prop->flags |= 0x20;
+            prop->flags10 |= 0x20;
         }
     }
 }
@@ -2862,12 +2864,12 @@ void bgGlassMoveTestRoom(int chrnum, int room, const float pos[3], const float d
                                pane->vertices[2].position, pane->vertices[3].position, hit, normal)) {
             float tint[3] = {1.0f, 1.0f, 1.0f};
             float speed = sqrtf(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]) / updateframesf;
-            int n = chrinfo[chrnum].prop->chr->parts[0];
+            int n = chrinfo[chrnum].prop->ob->model->numparts;
             int j;
             statsAdd(32, chrnum, 1.0f);
             bgSmashGlass(pane, hit, normal, delta, tint, speed * 10.0f);
             for (j = 0; j < n; j++) {
-                if (chrinfo[chrnum].prop->chr->damage->hit[j] == 0) {
+                if (((PropPartTypes *)((PropObAnim *)chrinfo[chrnum].prop->ob)->partTypes)->partTypes[j] == 0) {
                     chrSetLastHitPart(j);
                     break;
                 }
@@ -2963,13 +2965,13 @@ void bgProcessGlasshits(void *prop, int numhits, float *tint, float damage) {
             verts[3][1] = list[idx]->vertices[3].position[1];
             verts[3][2] = list[idx]->vertices[3].position[2];
             for (j = 0; j < 4; j++) {
-                if (((GlassPaneD *)list[idx])->decals[j] == -1) {
+                if (((BgSmashPane *)list[idx])->marks[j] == -1) {
                     slot = j;
                     break;
                 }
             }
             if (slot >= 0) {
-                ((GlassPaneD *)list[idx])->decals[slot] =
+                ((BgSmashPane *)list[idx])->marks[slot] =
                     decalNewGlassDecal(prop, glasshits[i].room, glasshits[i].position, glasshits[i].normal, verts, 4);
             }
         } else {
@@ -3036,7 +3038,7 @@ void bgTick(void) {
             continue;
         }
         for (i = 0; glass[i]; i++) {
-            BgRoomGlassState *state = (BgRoomGlassState *)glass[i];
+            BgSmashPane *state = (BgSmashPane *)glass[i];
             float hp = state->hp;
             if (hp < 0.0f) {
                 float age = hp + 60.0f;
@@ -3049,11 +3051,11 @@ void bgTick(void) {
                     }
                 }
                 for (mark = 0; mark < 4; mark++) {
-                    int decal = ((BgRoomGlassState *)glass[i])->marks[mark];
+                    int decal = ((BgSmashPane *)glass[i])->marks[mark];
                     if (decal != -1) {
                         if (age >= 0.5f) {
                             decalRemoveDecal(decal);
-                            ((BgRoomGlassState *)glass[i])->marks[mark] = -1;
+                            ((BgSmashPane *)glass[i])->marks[mark] = -1;
                         } else {
                             decalSetAlphaScale(decal, 1.0f - (age + age));
                         }

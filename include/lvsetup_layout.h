@@ -1,49 +1,39 @@
 #ifndef LVSETUP_LAYOUT_H
 #define LVSETUP_LAYOUT_H
 
+#include "enemy_layout.h"
+#include "game_layout.h"
+
 /**
- * View of the game settings with the active team flags, used when preloading a tile set level.
+ * The game settings as tile set level preloading reads them, for the active team flags.
  * @behavior lvTileSetLevelPreload casts curgameparms to this type to preload a team base prop only for teams taking
  * part.
  */
-typedef struct {
-    /** Settings not accessed through this view. */
-    unsigned char pad00[72];
-    /** Game type; the preload code reads it from curgameparms directly, not through this type. */
-    int gametype;
-    /** Settings not accessed through this view. */
-    unsigned char pad4c[24];
-    /** One flag per team 1 to 4, nonzero when the team takes part (GameGameParms.active). */
-    unsigned char teams[4];
-} LvTsParms;
+typedef GameGameParms LvTsParms;
 
 /**
- * The level setup block as it is built at run time for a map maker level.
- * @behavior The block is setup_tileset. lvAllocTileSetSetup clears all 112 bytes, counts the items of the loaded tiles
- * and allocates the two arrays from the level heap; lvCreateTileSetSetup fills them. The same block is then read as
- * LvPreSetup, player StartLevel and SpawnLevel.
+ * A level pad: its reference, flags, room group, position and heading.
+ * @behavior levelpads holds the pads, loaded from the level or assembled from map maker tiles by padAddTilePads, which
+ * reads the same layout from a tile pad file. The functions of lvsetup.c only read them.
  */
 typedef struct {
-    /** Setup words before the pickup array; cleared. */
-    unsigned char pad0[16];
-    /** Pickup records of 48 bytes each (LvPreB), or null when there are none. */
-    void *props;
-    /** Number of pickup records. */
-    int numprops;
-    /** Setup words between the two arrays; cleared. */
-    unsigned char pad18[8];
-    /** Spawn point records of 16 bytes each (SpawnPad), or null. */
-    void *extrefs;
-    /** Number of spawn point records. */
-    int numextrefs;
-    /** Rest of the setup block; cleared. */
-    unsigned char pad28[72];
-} LvTileSetSetup;
+    /** Pad reference number; within a tile pad file, the number that map items name. */
+    int extref;
+    /** Pad flag bits; bit 0x10 marks the pads eligible for distance picks on map maker levels. */
+    unsigned int flags;
+    /** Room group number of the pad. */
+    int hall;
+    /** World position. */
+    float pos[3];
+    /** Heading in degrees. */
+    float heading;
+} LvPad;
 
 /**
  * Header of a map maker tile's pad file, with its pad records following.
- * @behavior tilepaddata keeps the preloaded pad file of each tile type. lvCreateTileSetSetup finds an item's pad in it,
- * and padAddTilePads reads the same data to add the pads and links.
+ * @behavior tilepaddata keeps the preloaded pad file of each tile type. lvCreateTileSetSetup finds an item's pad in it
+ * (the position of the matching record, added to the tile's first pad reference from 1001, gives the level pad
+ * reference of the item), and padAddTilePads reads the same data to add the pads and links.
  * @hazard lvCreateTileSetSetup ends the program with exit(-1) when an item names a pad that the file does not have.
  */
 typedef struct {
@@ -52,42 +42,35 @@ typedef struct {
     /** Number of pad records. */
     int count;
     /** Number of links that follow the pads. */
-    int pad;
+    int linkCount;
     /** The pad records, 28 bytes each. */
-    /**
-     * One 28-byte pad record of a tile pad file, seen for its reference number.
-     * @behavior The position of the matching record in the array, added to the tile's first pad reference (from 1001),
-     * gives the level pad reference of the item.
-     */
-    struct {
-        /** Pad reference within the tile that map items name. */
-        int id;
-        /** Flags, room, position and heading, read by padAddTilePads through its pad type. */
-        int rest[6];
-    } pads[0];
+    LvPad records[0];
 } TilePads;
 
 /**
  * View of a 400-byte gun definition with the pickup props and ammunition of the gun.
- * @behavior guns is a static table; level setup code reads it to turn a chosen weapon set slot into pickups. Nothing is
- * written through this view.
+ * @behavior guns is a static table of GunInfo records; level setup code reads it to turn a chosen weapon set slot into
+ * pickups. Nothing is written through this view.
  */
 typedef struct {
-    /** Gun data not accessed through this view. */
-    int pad00;
-    /** Gun data not accessed through this view. */
-    int pad04;
+    /** First person model number; not read by level setup. */
+    int object;
+    /** Hand held model number; not read by level setup. */
+    int model;
     /** Prop number of the weapon. */
     int prop;
     /** Prop number of its ammunition pickup. */
     int pickup;
-    /**
-     * ammo: Ammunition type index. pad14: Not accessed through this view. quantity: Rounds given by a pickup; doubled
-     * when the other gun of the pair uses the same ammunition type.
-     */
-    int ammo, pad14, quantity;
+    /** Ammunition type index. */
+    int ammotype;
+    /** Rounds per clip; not read by level setup. */
+    int clipsize;
+    /** Rounds given by a pickup; doubled when the other gun of the pair uses the same ammunition type. */
+    int quantity;
+    /** Weapon flag bits; not read by level setup. */
+    int flags;
     /** Rest of the record; keeps the stride at 400 bytes. */
-    unsigned char pad1c[372];
+    unsigned char pad20[368];
 } LvGun;
 
 /**
@@ -98,150 +81,66 @@ typedef struct {
 typedef struct {
     /** Pad reference where the character appears. */
     int extref;
-    /** Character type, flags and weapon words, read through StandNPC. */
-    unsigned char pad04[16];
-    /** Spawn group number. */
+    /** Ambush or trigger pad reference, read through PatrolInfo. */
+    int trigger;
+    /** Creation flags with the setup character index in the low 4 bits, read through PatrolInfo. */
+    int create;
+    /** Start behaviour, read through PatrolInfo. */
+    int behavior;
+    /** Gun combo index or -1, read through PatrolInfo. */
+    int combo;
+    /** Spawn group number; the patrol path index when read through PatrolInfo. */
     int group;
 } LastStandSpawn;
 
 /**
- * View of a level setup with its character entry list.
- * @behavior Returned by lvGetLevelSetup; only lvGetRandomLastStandNPC uses this view. The list is the same one story
- * setups use for characters.
+ * One 4624-byte character record; the spawn pickers read the pad it occupies.
+ * @behavior lvGetRandomLastStandNPC scans chrinfo so that it does not place a character on the curPad of a record whose
+ * behavior is nonzero (0 is an inactive character).
  */
-typedef struct {
-    /** Setup data not accessed through this view. */
-    unsigned char pad00[40];
-    /** Array of character entries. */
-    LastStandSpawn *spawns;
-    /** Number of entries; 0 gives no spawn. */
-    int count;
-} LastStandLevel;
+typedef struct GunChr LastStandCharacter;
 
 /**
- * View of a 4624-byte character record with the pad it occupies.
- * @behavior The spawn pickers scan chrinfo through this type so that they do not place a character on an occupied pad.
- */
-typedef struct {
-    /** Character data not accessed through this view. */
-    unsigned char pad00[680];
-    /** Pad number the character is on. */
-    int curpad;
-    /** Character data not accessed through this view. */
-    unsigned char pad2ac[2032];
-    /** Nonzero while the record is in play; checked by the Last Stand picker. */
-    int active;
-    /** Rest of the record. */
-    unsigned char padaa0[1904];
-} LastStandCharacter;
-
-/**
- * One spawn point of a level setup: when it exists and who may use it.
- * @behavior The entries live in the level setup table, or are generated for map maker levels. lvLevelSetPadNumbers
- * fills padnum before lvGetRandomPad reads them.
- */
-typedef struct {
-    /** Game type and difficulty create bits (lvCheckCreateFlags; 0x200 for challenges). */
-    unsigned int flags;
-    /** Pad reference of the point; read through LvSetupExtref, not through this type. */
-    int unused;
-    /** Who may spawn: bit 1 computer characters, bit 2 players, bits 4 to 32 teams 1 to 4. */
-    int mask;
-    /** Level pad number resolved from the reference. */
-    int padnum;
-} SpawnPad;
-
-/**
- * View of a level setup with its spawn point list.
- * @behavior lvGetRandomPad gets it from lvGetLevelSetup; with no setup or an empty list any pad is chosen at random.
- */
-typedef struct {
-    /** Setup data not accessed through this view. */
-    unsigned char pad0[32];
-    /** Array of spawn points. */
-    SpawnPad *pads;
-    /** Number of spawn points. */
-    int count;
-} SpawnLevel;
-
-/**
- * View of an 1820-byte player record with the position and view direction used to hide spawns.
- * @behavior lvGetPseudoRandomPadExtref reads the first or second player through it; nothing is written.
+ * View of a 1820-byte player record with the position and view direction used to hide spawns.
+ * @behavior lvGetPseudoRandomPadExtref reads origin and dir[1] of the first or second player; nothing is written.
  */
 typedef struct {
     /** Player data not accessed through this view. */
     unsigned char pad0[140];
-    /** World position. */
-    float pos[3];
-    /** Player data not accessed through this view. */
-    unsigned char pad98[36];
-    /** View direction, dotted with the direction to a candidate pad. */
-    float look[3];
+    /** Feet position. */
+    float origin[3];
+    /** Eye position; not read through this view. */
+    float eyePos[3];
+    /** Up vector; not read through this view. */
+    float up[3];
+    /** Direction vectors; dir[1] is the view direction, dotted with the direction to a candidate pad. */
+    float dir[4][3];
     /** Rest of the record. */
-    unsigned char padc8[1620];
+    unsigned char pade0[1596];
 } LvsetupPlayer;
 
 /**
- * A placed object of a level setup as pad resolution and prop creation see it.
- * @behavior lvLevelSetPadNumbers walks the 48-byte pickup records with it to store pad numbers, and setupProp casts the
- * 28-byte simple object records (LvPreA) to it. Records are in the static or generated setup.
- * @note For a simple object record only the first 28 bytes exist, so pad1c and padnum MUST NOT be used on it.
- */
-typedef struct {
-    /** Create flags of the entry. */
-    int kind;
-    /** Prop number, or a negative placeholder resolved by lvGetPropNum. */
-    int propid;
-    /** World x of a simple object. */
-    float x;
-    /** World y of a simple object. */
-    float y;
-    /** World z of a simple object. */
-    float z;
-    /** Heading of a simple object. */
-    float angle;
-    /** Pad reference of the entry. */
-    int extref;
-    /** Pickup placement floats, read through LvPreB. */
-    unsigned char pad1c[16];
-    /** Pad number resolved from extref, set for pickup records. */
-    int padnum;
-} LvsetupLvSetupProp;
-
-/**
  * A 16-byte setup entry that refers to a pad, used for spawn points.
- * @behavior lvCreateTileSetSetup generates them for spawn items of map maker tiles and lvLevelSetPadNumbers resolves
- * padnum. The same records are read as SpawnPad and as the player start list.
+ * @behavior The entries live in the level setup table, or are generated by lvCreateTileSetSetup for spawn items of map
+ * maker tiles. lvLevelSetPadNumbers resolves padnum before lvGetRandomPad reads it. The same records are read as the
+ * player start list.
  */
 typedef struct {
-    /** Create flags; 63 for generated entries. */
+    /** Game type and difficulty create bits (lvCheckCreateFlags; 0x200 for challenges); 63 for generated entries. */
     int kind;
     /** Pad reference. */
     int extref;
-    /** Despite the name, the spawn class bits (SpawnPad.mask). */
-    int count;
+    /** Who may spawn: bit 1 computer characters, bit 2 players, bits 4 to 32 teams 1 to 4. */
+    int mask;
     /** Pad number resolved from extref. */
     int padnum;
 } LvSetupExtref;
 
 /**
- * View of a level setup with the two arrays whose pad numbers need resolving.
- * @behavior lvLevelSetPadNumbers gets it from lvGetLevelSetup and writes padnum into the records of both arrays.
+ * A spawn point as spawn choice reads it.
+ * @behavior lvGetRandomPad walks the extrefs array of the level setup through this name.
  */
-typedef struct {
-    /** Setup data not accessed through this view. */
-    unsigned char pad0[16];
-    /** Pickup records. */
-    LvsetupLvSetupProp *props;
-    /** Number of pickup records. */
-    int numprops;
-    /** Setup data not accessed through this view. */
-    unsigned char pad18[8];
-    /** Spawn point records. */
-    LvSetupExtref *extrefs;
-    /** Number of spawn point records. */
-    int numextrefs;
-} LvsetupLvSetup;
+typedef LvSetupExtref SpawnPad;
 
 /**
  * One special effect placed by a level setup.
@@ -260,16 +159,30 @@ typedef struct {
 /**
  * One simple object of a level setup, gated by create flags.
  * @behavior Listed by the a and f arrays of LvPreSetup. lvLevelSetupPreload queues its model and lvLevelSetup creates
- * it through setupProp, which reads it as LvsetupLvSetupProp.
+ * it through setupProp.
  */
 typedef struct {
     /** Create flags checked by lvCheckCreateFlags. */
     unsigned int flags;
     /** Prop number. */
     int prop;
-    /** Position, heading and pad reference, read by setupProp. */
-    unsigned char pad08[20];
+    /** World x. */
+    float x;
+    /** World y. */
+    float y;
+    /** World z. */
+    float z;
+    /** Heading. */
+    float angle;
+    /** Pad reference of the entry. */
+    int extref;
 } LvPreA;
+
+/**
+ * A simple object as prop creation receives it.
+ * @behavior setupProp takes the records of the a and f arrays of the level setup under this name.
+ */
+typedef LvPreA LvsetupLvSetupProp;
 
 /**
  * One pickup of a level setup: what it is, where it goes and how it lies.
@@ -289,17 +202,18 @@ typedef struct {
     int type;
     /** Value stored with the pickup; generated health and armour entries use 0.5 or 1. */
     float height;
+    /** Not read by any code; zero in the static and generated setups. */
+    int pad10;
     /**
-     * pad10: Not accessed. options: Pickup flags passed to the prop; the ammunition type for slot ammunition. extref:
-     * Pad reference.
+     * options: Pickup flags passed to the prop; the ammunition type for slot ammunition. extref: Pad reference.
      */
-    int pad10, options, extref;
+    int options, extref;
     /**
      * x: Pitch passed to the pickup. y: Yaw passed to the pickup. z: Roll passed to the pickup. angle: Height offset
      * above the pad.
      */
     float x, y, z, angle;
-    /** Pad number given to the enemy code's pickup lists. */
+    /** Pad number resolved from extref, given to the enemy code's pickup lists. */
     int padnum;
 } LvPreB;
 
@@ -351,28 +265,50 @@ typedef struct {
 } LvPreE;
 
 /**
- * The 112-byte level setup table: the object arrays of a level and its effects.
+ * The 112-byte level setup table: the object, spawn point, character and AI arrays of a level and its effects.
  * @behavior lvGetLevelSetup returns a static table per level and mode, or setup_tileset for map maker levels.
- * lvLevelSetupPreload queues the models it names and lvLevelSetup creates everything from it.
+ * lvLevelSetupPreload queues the models it names and lvLevelSetup creates everything from it. lvAllocTileSetSetup
+ * clears setup_tileset and allocates the pickup and spawn point arrays from the level heap. The enemy code reads the
+ * same block as SpawnSetup.
  * @note lvLevelSetup passes weather and intensity to weatherSet, which takes no arguments and ignores them.
  */
 typedef struct {
-    /** Two header words; the second selects the level's weapon set preset. */
-    unsigned char pad00[8];
+    /** No code reads it; the static tables hold game mode bits here (64 on every story setup). */
+    int modeMask;
+    /** Selects the level's weapon set preset in gunpresets. */
+    int gunpreset;
     /** Simple object array. */
     LvPreA *a;
     /** Number of entries in a. */
     int numa;
-    /** Pickup array. */
-    LvPreB *b;
-    /** Number of entries in b. */
-    int numb;
+    /** Pickup records, or null. */
+    LvPreB *props;
+    /** Number of pickup records. */
+    int numprops;
     /** Door array. */
     LvPreC *c;
     /** Number of entries in c. */
     int numc;
-    /** Spawn point list and other data read through other setup views. */
-    unsigned char pad20[40];
+    /** Spawn point records, or null; also the player start list. */
+    LvSetupExtref *extrefs;
+    /** Number of spawn point records. */
+    int numextrefs;
+    /** Character entries. */
+    LastStandSpawn *chars;
+    /** Number of entries in chars; 0 gives no Last Stand spawn. */
+    int numchars;
+    /** Patrol paths, read by the enemy code. */
+    PatrolPath *paths;
+    /** Number of patrol paths in the static tables; not read by any code. */
+    int numpaths;
+    /** AI event handlers, read by the enemy code. */
+    void (**handlers)(void);
+    /** Number of handlers. */
+    int numhandlers;
+    /** Character spawn points, read by the enemy code. */
+    SpawnPoint *points;
+    /** Number of character spawn points. */
+    int numpoints;
     /** Vehicle array. */
     LvPreD *d;
     /** Number of entries in d. */
@@ -394,15 +330,22 @@ typedef struct {
 } LvPreSetup;
 
 /**
- * View of the game settings with the active team flags, used for team base placeholders.
+ * The level setup table as it is built at run time for a map maker level.
+ * @behavior The block is setup_tileset, built by lvAllocTileSetSetup and lvCreateTileSetSetup.
+ */
+typedef LvPreSetup LvTileSetSetup;
+
+/**
+ * The level setup table as pad number resolution and player start choice read it.
+ * @behavior lvLevelSetPadNumbers gets it from lvGetLevelSetup and writes padnum into the pickup and spawn point records.
+ */
+typedef LvPreSetup LvsetupLvSetup;
+
+/**
+ * The game settings as level setup preloading reads them, for team base placeholders.
  * @behavior lvLevelSetupPreload casts curgameparms to this type to preload a base model only for teams taking part.
  */
-typedef struct {
-    /** Settings not accessed through this view. */
-    unsigned char pad00[100];
-    /** One flag per team 1 to 4, nonzero when the team takes part. */
-    unsigned char teams[4];
-} LvPreParms;
+typedef GameGameParms LvPreParms;
 
 /**
  * Definition of one placeable map maker item, as level setup sees it.
@@ -414,49 +357,32 @@ typedef struct {
     /** Item group used by the map maker to count items. */
     int group;
     /** Colour of the item on the map maker's plan, read by raw offset in mm_draw. */
-    int pad8;
+    int colour;
     /** Prop number of the item; may be a negative placeholder resolved by lvGetPropNum. */
     int prop;
 } LvItemDef;
 /**
- * One weapon set choice: the gun it gives and the gun paired with it.
+ * One weapon set choice: the gun it gives (right) and the gun paired with it (left).
  * @behavior guncombos is a static table indexed by the combo numbers of the current weapon set. The fields are ints on
- * the US 1.1 version and halfwords elsewhere.
+ * the US 1.1 version and halfwords elsewhere; the record is a ComboPair.
  */
 typedef struct {
 #ifdef VERSION_US_1_1
-    /** Not accessed through this view. */
-    int pad00;
+    /** Strength order; not read by level setup. */
+    int rank;
     /** Second gun of the pair, compared for shared ammunition. */
-    int other;
+    int left;
     /** Main gun index into guns; -1 means no weapon. */
-    int gun;
-    /** Not accessed; keeps the US 1.1 record at 16 bytes. */
-    int pad0c;
+    int right;
+    /** Display name id or text pointer; not read by level setup. */
+    int name;
 #else
     /**
-     * pad00: Not accessed through this view. other: Second gun of the pair, compared for shared ammunition. gun: Main
-     * gun index into guns; -1 means no weapon. pad06: Not accessed; keeps the record at 8 bytes.
+     * rank: Strength order; not read by level setup. left: Second gun of the pair, compared for shared ammunition.
+     * right: Main gun index into guns; -1 means no weapon. name: Display name id; not read by level setup.
      */
-    short pad00, other, gun, pad06;
+    short rank, left, right, name;
 #endif
 } LvGunCombo;
-/**
- * A level pad as spawn selection sees it: its reference, flags and position.
- * @behavior levelpads holds the pads, loaded from the level or assembled from map maker tiles by padAddTilePads. These
- * functions only read them.
- */
-typedef struct {
-    /** Pad reference number returned by the pickers. */
-    int extref;
-    /** Pad flag bits; bit 0x10 marks the pads eligible for distance picks on map maker levels. */
-    unsigned int flags;
-    /** Room group number of the pad; not read through this type. */
-    int pad8;
-    /** World position. */
-    float pos[3];
-    /** Heading in degrees; not read through this type. */
-    int pad18;
-} LvPad;
 
 #endif

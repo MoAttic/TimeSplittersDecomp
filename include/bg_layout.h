@@ -1,21 +1,23 @@
 #ifndef BG_LAYOUT_H
 #define BG_LAYOUT_H
 
+#include "dmatag.h"
+#include "em_layout.h"
+#include "game_layout.h"
+#include "ob_layout.h"
 #include "preload_layout.h"
 
 /**
- * Head of a room geometry object inside a level or tile file, as the background loader patches it.
+ * Room geometry object inside a level or tile file: a model header followed by the loaded flag.
  * @behavior The object lives in the preloaded file data (or in a heap copy of a tile). bgLoad and bgTileLoad relocate
  * it, point it at the level texture list and set the loaded flag; it is then registered as the object of room prop id
  * 512 + room.
  */
 struct BgLoadOb {
-    /** Object data this view does not access; keeps textures at offset 12. */
-    int pad0[3];
-    /** Texture list the object draws with; set to leveltextures by bgLoad and to the tile's own list by bgTileLoad. */
-    void *textures;
-    /** Object data this view does not access; keeps loaded at offset 36. */
-    int pad10[5];
+    /**
+     * Model header. bgLoad sets textures to leveltextures and bgTileLoad to the tile's own list.
+     */
+    ObModel model;
     /** Set to 1 by the loader before the object is used. */
     int loaded;
 };
@@ -23,12 +25,16 @@ struct BgLoadOb {
 /**
  * View of one glass pane as a counted list of 40-byte vertices, used to transform a tile's glass into level space.
  * @behavior bgTileLoad casts each pane of a room to this type and bgGlassTransform multiplies the first three floats of
- * every item by the tile matrix. It overlays BgSmashPane and GlassPanel: count is the word at offset 12 and items are
- * the pane vertices.
+ * every item by the tile matrix. It overlays BgSmashPane: count is the word at offset 12 and items are the pane
+ * vertices.
  */
 typedef struct {
-    /** The pane's hit points, texture and material words. */
-    unsigned char pad0[12];
+    /** Damage state of the pane (BgSmashPane.hp). */
+    float hp;
+    /** Texture index of the pane (BgSmashPane.texture). */
+    int texture;
+    /** Drawing material of the pane (BgSmashPane.material). */
+    int material;
     /** Number of vertices to transform; read as unsigned. */
     int count;
     /** The vertices, 40 bytes each; only the leading x, y, z position is changed. */
@@ -36,24 +42,11 @@ typedef struct {
 } BgGlassList;
 
 /**
- * Trigger volume record of a map maker tile, seen only for its id and room.
- * @behavior bgTileLoad points the tile at the volume array inside the tile file. The same records are transformed
- * through BgVolume, and bgTileSetRoomNums rebases their room numbers.
- * @invariant The record is 44 bytes, the same size as BgVolume.
- */
-typedef struct {
-    /** Volume id; not accessed through this type. */
-    int id;
-    /** Room number local to the tile until bgTileSetRoomNums adds the tile's roombase. */
-    int room;
-    /** Position, direction and angle data, accessed through BgVolume. */
-    unsigned char pad8[36];
-} BgTileVolume;
-
-/**
- * A placed trigger volume of a level, with a position, a direction and a heading.
+ * A placed trigger volume of a level or map maker tile, with a position, a direction and a heading.
  * @behavior For file levels bgLoad points levelvolumes at the array inside the background file and bgGetVolume searches
- * it by id. prop.c reads the same record as DoorVolume to place doors.
+ * it by id. bgTileLoad points a tile at the array inside the tile file, transforms it and bgTileSetRoomNums rebases the
+ * room numbers. prop.c reads the same record as DoorVolume to place doors.
+ * @invariant The record is 44 bytes.
  * @note bgVolumeTransform adds a rotation in degrees to ang, while doorNewInVolume converts the same value from radians
  * to degrees.
  * @bug bgTileLoadLevel adds each tile's volume count to bgNumVolumes but never builds levelvolumes, which bgReset left
@@ -62,124 +55,82 @@ typedef struct {
 typedef struct {
     /** Id that bgGetVolume matches. */
     int id;
-    /** Holds the room number that BgTileVolume exposes. */
-    unsigned char pad4[4];
+    /** Room number; on tiles local to the tile until bgTileSetRoomNums adds the tile's roombase. */
+    int room;
     /** World position; transformed by the tile matrix for tile volumes. */
     float pos[3];
     /** Direction vector; only rotated by the tile matrix. */
     float dir[3];
-    /** Read as the pitch angle through DoorVolume. */
-    unsigned char pad20[4];
+    /** Pitch angle, read by doorNewInVolume through DoorVolume. */
+    float pitch;
     /**
      * Heading (yaw) angle; bgVolumeTransform adds the tile rotation and subtracts 360 once if the result reaches 360.
      */
     float ang;
-    /** Not read or written; pads the record to 44 bytes. */
+    /** Not read or written by any code; completes the 44 byte record. */
     unsigned char pad28[4];
 } BgVolume;
 
 /**
- * View of a room prop's object instance that exposes its layer mask.
- * @behavior Reached through BgRoomProp.ob. bgTileSetCreateRoomProps writes the room's door seal mask here, and the
- * movement code reads the same halfword (as RoomDef.numfloors) to filter floors and walls by layer.
+ * The prop that stands for one room.
+ * @behavior bgCreateRoomProps and bgTileSetCreateRoomProps create one prop per room with propNew (ids from 513), set
+ * its room number, clear previousMode and mode and store it in roomprops. bgTileSetCreateRoomProps also writes the
+ * room's door seal mask into the flags of its object instance. The prop system owns it.
  */
-typedef struct {
-    /** Instance data this view does not access. */
-    unsigned char pad0[292];
-    /** Layer mask compared with the mask of each floor and wall; set from roomseals on map maker levels. */
-    unsigned short flags;
-} BgRoomOb;
+typedef struct Prop BgRoomProp;
+
+typedef float BgPortalMatrix[4][4];
 
 /**
- * View of the prop that stands for one room, used while creating the room props.
- * @behavior bgCreateRoomProps and bgTileSetCreateRoomProps create one prop per room with propNew (ids from 513),
- * initialise it through this view and store it in roomprops. The prop is a Prop owned by the prop system.
- */
-typedef struct {
-    /** Prop fields before the room number. */
-    unsigned char pad0[12];
-    /** Room number, starting at 1. */
-    int room;
-    /** Prop fields not accessed through this view. */
-    unsigned char pad10[16];
-    /** The prop's object instance. */
-    BgRoomOb *ob;
-    /** Prop fields not accessed through this view. */
-    unsigned char pad24[100];
-    /** Offset of Prop.previousMode; cleared to 0 at creation. */
-    int flags;
-    /** Offset of Prop.mode; cleared to 0 at creation. */
-    int unk8c;
-} BgRoomProp;
-
-/**
- * View of a glass pane as its damage value and its four crack decals.
- * @behavior bgRestart resets every pane it visits and bgTick advances broken panes and fades or removes their decals.
- * It overlays BgSmashPane and GlassPanel on the same 196-byte record in the level data.
- * @bug bgRestart visits room indices 0 to bgNumRooms - 1 although rooms are numbered from 1, so the panes of the last
- * room are not reset.
- */
-typedef struct {
-    /**
-     * Damage state: 0 is intact, positive is damage taken, -60 is freshly broken. Negative values count up towards 0 in
-     * bgTick at one unit per second.
-     */
-    float hp;
-    /** Pane data accessed through BgSmashPane. */
-    unsigned char pad4[172];
-    /** Decal handles of the cracks on the pane, -1 for a free slot. */
-    int marks[4];
-} BgRoomGlassState;
-
-/**
- * View of a player record that exposes the list of rooms that player can currently see.
+ * View of a player record with the rooms that player can see and what the portal walk starts from.
  * @behavior The players array is allocated by the player module with 1820 bytes per player. bgGetRoomsTick rebuilds
  * count and rooms each tick: rooms with a visible screen rectangle ordered from deepest portal level to nearest,
- * followed by missing portal neighbours of the player's own room.
+ * followed by missing portal neighbours of the player's own room. bgPortalTick casts currentplayer to this type, picks
+ * the start room and multiplies the two matrices to project the portals.
  * @invariant count never exceeds 212 when neighbours are appended.
  */
 typedef struct {
     /** Player data this view does not access. */
     unsigned char pad0[384];
-    /** The player's prop; word 3 is its room number, which is replaced by fallback when it is 0. */
-    int *prop;
+    /** The player's prop; its room number is replaced by room when it is 0. */
+    struct Prop *prop;
     /** Player data this view does not access. */
     unsigned char pad184[408];
     /** The player's own room number, used when the prop has none. */
-    int fallback;
+    int room;
     /** Player data this view does not access. */
-    unsigned char pad320[108];
+    unsigned char pad320[96];
+    /** Room the portal walk starts from; 0 selects fallbackRoom. */
+    int viewRoom;
+    /** Start room used when viewRoom is 0. */
+    int fallbackRoom;
+    /** Player data this view does not access. */
+    unsigned char pad388[4];
     /** Number of entries in rooms. */
     int count;
     /** Visible room numbers for this player. */
     int rooms[212];
+    /** First operand of the matrix product used to project portal vertices; not owned. */
+    BgPortalMatrix *viewMatrix;
+    /** Second operand of that product; not owned. */
+    BgPortalMatrix *projectionMatrix;
     /** Rest of the player record; keeps the array stride at 1820 bytes. */
-    unsigned char pad6e0[60];
+    unsigned char pad6e8[52];
 } RoomPlayer;
 
 /**
- * Axis-aligned bounding box part of one portal's 48-byte record in portaldata.
+ * One portal's 48-byte record in portaldata: its bounding box and its per-frame screen rectangle and state.
  * @behavior bgPortalInitBB fills the boxes at level load (through a BgRoomBB cast) and bgPortalBBIntersection tests
- * against them. Records are indexed by portal number starting at 1; the buffer is allocated by the level loader.
+ * against them. bgPortalCalcInit resets the state each visibility pass, bgPortalCalcPos stores the projected rectangle,
+ * bgPortalCalcBackFace clears needsClip and bgRoomCalcClip merges rectangles of nearer portals into a room rectangle.
+ * The state is overwritten for each player in turn. Records are indexed by portal number starting at 1; the buffer is
+ * allocated by the level loader.
  */
 typedef struct {
     /** Minimum x, y, z of the portal vertices. */
     float min[3];
     /** Maximum x, y, z of the portal vertices. */
     float max[3];
-    /** The screen rectangle and state words accessed through BgPortalClip. */
-    int pad[6];
-} BgPortalBounds;
-
-/**
- * Per-frame screen rectangle and visibility state part of one portal's record in portaldata.
- * @behavior bgPortalCalcInit resets every record each visibility pass, bgPortalCalcPos stores the projected rectangle
- * and bgRoomCalcClip merges rectangles of nearer portals into a room rectangle. The state is overwritten for each
- * player in turn.
- */
-typedef struct {
-    /** The portal bounding box accessed through BgPortalBounds. */
-    int pad[6];
     /** Left edge in screen pixels; reset to 640. */
     int left;
     /** Top edge in screen pixels; reset to 224, or 256 on the EU version. */
@@ -198,191 +149,79 @@ typedef struct {
      * which excludes it from room rectangles.
      */
     int traversed;
-} BgPortalClip;
+} BgPortalRecord;
 
 /**
- * View of a portal record in portaldata used by the back face walk.
- * @behavior bgPortalCalcBackFace clears needsClip for each enabled portal that faces the viewer. It overlays the
- * BgPortalClip record of the same portal.
+ * A loaded texture record, whose draw packet selects the texture.
+ * @behavior Reached through thistexbuf when bgGlassGfxRoom queues a pane; it references the 8 quadword packet in
+ * commands. The records are those of the current texture cache, filled by emLoadTexture.
  */
-typedef struct {
-    /** Bounding box and screen rectangle words of the record. */
-    int pad[10];
-    /** Cleared to 0 when the portal can be walked through; same word as BgPortalClip.needsClip. */
-    int needsClip;
-    /** Same word as BgPortalClip.traversed; not accessed through this type. */
-    int unk2c;
-} BgPortalBackFaceState;
-
-typedef float BgPortalMatrix[4][4];
+typedef EmImage GlassTexture;
 
 /**
- * View of the current player record with the camera room and matrices that the portal walk needs.
- * @behavior bgPortalTick casts currentplayer to this type, picks the start room and multiplies the two matrices to
- * project the portals. The matrices are not owned by this view.
+ * One drawable corner of a glass pane: position, texture coordinates and colour.
+ * @behavior Part of the pane record in level data; the hit test, the break code and the shard particle call use the
+ * position and bgGlassGfxRoom copies the whole vertex into the vertex packet.
  */
 typedef struct {
-    /** Player data not accessed through this view. */
-    unsigned char pad00[896];
-    /** Room the portal walk starts from; 0 selects fallbackRoom. */
-    int viewRoom;
-    /** Start room used when viewRoom is 0. */
-    int fallbackRoom;
-    /** Player data not accessed through this view. */
-    unsigned char pad388[856];
-    /** First operand of the matrix product used to project portal vertices. */
-    BgPortalMatrix *viewMatrix;
-    /** Second operand of that product. */
-    BgPortalMatrix *projectionMatrix;
-} BgPortalPlayer;
+    /**
+     * position: World position x, y, z. st: Texture coordinates, three floats sent to the vector unit. colour: RGBA
+     * factors scaled by 127; used for vertex colours only on the US 1.1 version.
+     */
+    float position[3], st[3], colour[4];
+} GlassVertex;
 
 /**
- * View of a loaded texture record that exposes the DMA packet which selects the texture.
- * @behavior Reached through thistexbuf when bgGlassGfxRoom queues a pane. The 40-byte records are EmImage entries of
- * the current texture cache, filled by emLoadTexture.
+ * A breakable four-cornered glass pane in a room of a level or tile file.
+ * @behavior Panes are listed by the null-terminated glass array of their room. bgSmashGlass breaks a pane,
+ * bgProcessGlasshits damages it and adds crack decals, bgRestart restores it, bgTick counts it back to 0 and fades its
+ * decals and bgGlassGfxRoom draws it. Panes with hp below -2 are not drawn and those from -2 to 0 fade back in.
+ * @note Only panes with hp of 0 or more take part in hit tests. A material other than 0 or 1 leaves the drawing program
+ * selector at its earlier or uninitialised value.
+ * @bug bgRestart visits room indices 0 to bgNumRooms - 1 although rooms are numbered from 1, so the panes of the last
+ * room are not reset.
  */
 typedef struct {
-    /** Image size, clamp and memory address words of EmImage. */
-    int pad[8];
-    /** Prebuilt command packet, referenced as 8 quadwords (EmImage.commands). */
-    void *packet;
-    /** EmImage flags, levels and padding bytes; not accessed through this type. */
-    int flags;
-} GlassTexture;
-
-/**
- * One 40-byte corner of a glass pane, seen for its position only.
- * @behavior Used by the hit test, the break code and the shard particle call; the vertices live in the pane record in
- * level data.
- */
-typedef struct {
-    /** World position x, y, z. */
-    float position[3];
-    /** Texture coordinates and colour, accessed through GlassVertex. */
-    unsigned char pad0c[28];
-} BgSmashVertex;
-
-/**
- * A breakable four-cornered glass pane as the collision and breaking code sees it.
- * @behavior Panes live in the level or tile file and are listed by the null-terminated glass array of their room.
- * bgSmashGlass breaks a pane, bgProcessGlasshits damages it, bgRestart restores it through BgRoomGlassState and bgTick
- * counts it back to 0.
- * @note Only panes with hp of 0 or more take part in hit tests.
- */
-typedef struct {
-    /** Damage state: 0 or more is solid, -60 is set when broken. */
+    /**
+     * Damage state: 0 is intact, positive is damage taken, -60 is freshly broken. Negative values count up towards 0 in
+     * bgTick at one unit per second.
+     */
     float hp;
     /** Index into leveltextures; rebased by the tile's texbase on map maker levels. */
     int texture;
     /** Passed to the shard particles; 0 or 1 selects the drawing program. */
     int material;
     /** Vertex count read through BgGlassList when a tile is transformed. */
-    int pad0c;
+    int count;
     /** The four corners in order around the quad. */
-    BgSmashVertex vertices[4];
-    /** The four crack decal handles, accessed through GlassPaneD and BgRoomGlassState. */
-    unsigned char padb0[16];
+    GlassVertex vertices[4];
+    /** Decal handles of the cracks on the pane, -1 for a free slot; a fifth crack is not drawn. */
+    int marks[4];
     /** Passed to the shard particles; bit 0x100 makes a line hit on the pane set glasshitreverse. */
     unsigned int flags;
 } BgSmashPane;
 
 /**
- * View of the prop making a melee swing, with the fields the glass swipe test uses.
- * @behavior bgGlassSwipeTestRoom receives a Prop through this type. It clears flag 0x20 around its line-of-sight test
- * so the prop does not block itself, then sets the flag again.
- * @note The flag is set again even if it was clear on entry.
+ * The prop making a melee swing, as the glass swipe test receives it.
+ * @behavior bgGlassSwipeTestRoom clears flags10 bit 0x20 around its line-of-sight test so the prop does not block
+ * itself, then sets the bit again. For a character prop (type 8) the type specific data is its character record.
+ * @note The bit is set again even if it was clear on entry.
  */
-typedef struct {
-    /** Prop extref and id. */
-    unsigned char pad00[8];
-    /** Prop type; 8 means a character, whose glass statistic is credited. */
-    int type;
-    /** Room the line-of-sight test starts in. */
-    int room;
-    /** Offset of Prop.flags10; bit 0x20 enables line hits on the prop. */
-    unsigned int flags;
-    /** Prop fields not accessed through this view. */
-    unsigned char pad14[332];
-    /** Character record of the prop; word 0 is the character number. Read only for type 8. */
-    int *character;
-} BgSwipeProp;
+typedef struct Prop BgSwipeProp;
 
 /**
- * View of a character model's per-part damage data used to pick a part hit by glass.
- * @behavior Reached from BgMoveChr.damage; bgGlassMoveTestRoom scans it for the first part with a zero entry.
+ * One 4624-byte character record, indexed by character number.
+ * @behavior bg.c declares chrinfo with this type and follows the record's prop when a moving character runs into glass.
+ * The records are owned by the character code.
  */
-typedef struct {
-    /** Data not accessed through this view. */
-    unsigned char pad00[32];
-    /** One word per model part; a part whose word is 0 is reported to chrSetLastHitPart. */
-    int *hit;
-} BgMoveDamage;
+typedef struct GunChr BgMoveChrInfo;
 
 /**
- * View of a character's object instance with its part count and damage data.
- * @behavior Reached from BgMoveProp.chr when a moving character breaks glass. Nothing is written through it.
- */
-typedef struct {
-    /** Points to the model data; its first word is the number of parts. */
-    int *parts;
-    /** Instance data not accessed through this view. */
-    unsigned char pad04[88];
-    /** Per-part damage data of the instance. */
-    BgMoveDamage *damage;
-} BgMoveChr;
-
-/**
- * View of a character's prop used to reach its object instance.
- * @behavior Reached from BgMoveChrInfo.prop by bgGlassMoveTestRoom, which also passes the pointer to propDamage.
- */
-typedef struct {
-    /** Prop fields before the object pointer. */
-    unsigned char pad00[32];
-    /** The prop's object instance (offset of Prop.ob). */
-    BgMoveChr *chr;
-} BgMoveProp;
-
-/**
- * View of one 4624-byte character record that exposes the character's prop.
- * @behavior bg.c declares chrinfo with this type and indexes it by character number when a moving character runs into
- * glass. The records are owned by the character code.
- */
-typedef struct {
-    /** Character data not accessed through this view. */
-    unsigned char pad0000[3020];
-    /** The character's prop. */
-    BgMoveProp *prop;
-    /** Rest of the record; keeps the array stride at 4624 bytes. */
-    unsigned char pad0bd0[1600];
-} BgMoveChrInfo;
-
-/**
- * View of a glass pane as its crack decal slots.
- * @behavior bgProcessGlasshits uses it to put a new crack decal into the first free slot. It overlays offset 176 of the
- * pane record.
- */
-typedef struct {
-    /** Pane header and vertices. */
-    unsigned char pad0[176];
-    /** Decal handles from decalNewGlassDecal, -1 for a free slot; a fifth crack is not drawn. */
-    int decals[4];
-} GlassPaneD;
-
-/**
- * View of the current game settings with the two values that control whether broken glass comes back.
+ * The current game settings; the game type and option bits control whether broken glass comes back.
  * @behavior bg.c declares curgameparms with this type and only bgTick reads it. In game type 7, or with flag 0x40 set,
  * a broken pane stops counting up half a second after it broke and so stays broken.
  */
-typedef struct {
-    /** Game settings not accessed through this view. */
-    unsigned char pad00[72];
-    /** Game type number; 7 keeps glass broken. */
-    int gametype;
-    /** Settings word not accessed through this view. */
-    int pad4c;
-    /** Game option bits; bit 0x40 keeps glass broken. */
-    unsigned int flags;
-} BgGameParms;
+typedef GameGameParms BgGameParms;
 
 /**
  * Common head of a glass pane record: damage value and texture index.
@@ -550,7 +389,7 @@ typedef struct {
     /** Tile texture references, ended by a negative number. */
     int (*textures)[4];
     /** Tile trigger volumes, or null. */
-    BgTileVolume *volumes;
+    BgVolume *volumes;
     /** Number of rooms in the tile. */
     int numrooms;
     /** Number of portals in the tile. */
@@ -608,21 +447,10 @@ typedef struct {
 } BgRoomBB;
 
 /**
- * View of a tile placement with just the translation and quarter-turn needed to move a room box.
- * @behavior bgTileLoad casts its BgTransformTile to this type for bgRoombbTransform, which only reads it.
+ * A tile placement as the room box transform reads it: the translation and the quarter turns.
+ * @behavior bgTileLoad passes its BgTransformTile to bgRoombbTransform, which only reads it.
  */
-typedef struct {
-    /** The tile type id. */
-    int pad;
-    /** World x offset added to the rotated box. */
-    float x;
-    /** World y offset added to both heights. */
-    float y;
-    /** World z offset added to the rotated box. */
-    float z;
-    /** Quarter turns 0 to 3; other values leave the box unchanged. */
-    int rotation;
-} BgRoomTransform;
+typedef BgTransformTile BgRoomTransform;
 
 /**
  * Header of one tagged chunk in a saved map maker map.
@@ -718,50 +546,11 @@ typedef struct {
 typedef unsigned int GWord;
 
 /**
- * One drawable corner of a glass pane: position, texture coordinates and colour.
- * @behavior Part of the pane record in level data; bgGlassGfxRoom copies it into the vertex packet.
- */
-typedef struct {
-    /**
-     * position: World position x, y, z. st: Texture coordinates, three floats sent to the vector unit. colour: RGBA
-     * factors scaled by 127; used for vertex colours only on the US 1.1 version.
-     */
-    float position[3], st[3], colour[4];
-} GlassVertex;
-
-/**
- * A glass pane as the renderer sees it: damage value, texture, material and four vertices.
- * @behavior bgGlassGfxRoom walks the room's pane list through this type. Panes with hp below -2 are not drawn and those
- * from -2 to 0 fade back in.
- * @note A material other than 0 or 1 leaves the program selector at its earlier or uninitialised value.
- */
-typedef struct {
-    /** Damage state; negative while broken. */
-    float hp;
-    /**
-     * texture: Index into leveltextures. material: 0 or 1, choosing between two drawing programs. pad: Vertex count
-     * used when a tile is transformed; not read here.
-     */
-    int texture, material, pad;
-    /** The four corners. */
-    GlassVertex v[4];
-} GlassPanel;
-
-/**
  * A source chain DMA tag written into the draw list.
  * @behavior gfxtag points at the next free tag; drawing code fills it and advances it. bgGlassGfxRoom only emits
  * reference tags (id 48).
  */
-typedef struct {
-    /** Number of quadwords to transfer. */
-    unsigned short qwc;
-    /** pad: Not written. id: DMA tag id byte; 48 references data at another address. */
-    unsigned char pad, id;
-    /** Address of the referenced data. */
-    void *next;
-    /** Upper half of the quadword; not written here. */
-    int reserved[2];
-} GlassTag;
+typedef DmaTagPtr GlassTag;
 
 /**
  * View of the current texture cache that exposes its texture records.

@@ -515,6 +515,6 @@ Behavior:
 
 ## Related
 
-- Uses: [lvsetup_layout](../../include/lvsetup_layout.md), [include/pad](../../include/pad.md)
+- Uses: [gun_layout](../../include/gun_layout.md), [lvsetup_layout](../../include/lvsetup_layout.md), [include/pad](../../include/pad.md)
 - Used By: none
 - Related Blobs: none

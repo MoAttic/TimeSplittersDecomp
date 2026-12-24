@@ -419,5 +419,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [enemy](../src/enemy/enemy.md)
+- Used By: [lvsetup_layout](lvsetup_layout.md), [enemy](../src/enemy/enemy.md)
 - Related Blobs: none
