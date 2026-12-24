@@ -551,29 +551,17 @@ void aiTickBefore(void) {
     }
     if (++updatedistindex >= numactivechars + lvnumplayers) updatedistindex = 0;
     for (i = 0; i < numactivechars; i++) {
-        /* Keep separate room visibility tests across the nested player loop. */
-        Prop *right;
-        Prop *left;
-        register Prop *visibleRight __asm__("$19");
-        Prop *visibleLeft;
         Enemy *actor = chr[i];
-        unsigned flags;
         c = CHR(actor);
-        flags = actor->flags10;
-        right = c->right;
-        flags &= ~0xf000000;
-        visibleRight = right;
-        actor->flags10 = flags;
-        if (right) { right->flags10 &= ~0xf000000; }
-        left = c->left; visibleLeft = left;
-        if (left) left->flags10 &= ~0xf000000;
-        __asm__("" : "+&r"(visibleLeft) : "r"(left));
+        actor->flags10 &= ~0xf000000;
+        if (c->right) c->right->flags10 &= ~0xf000000;
+        if (c->left) c->left->flags10 &= ~0xf000000;
         for (j = 0; j < lvnumplayers; j++) {
             for (k = 0; k < players[j].numrooms; k++) {
                 if (players[j].rooms[k] == AT_I(chr[i],12)) {
                     chr[i]->flags10 |= 0x1000000 << j;
-                    if (visibleRight) right->flags10 |= 0x1000000 << j;
-                    if (visibleLeft) left->flags10 |= 0x1000000 << j;
+                    if (c->right) c->right->flags10 |= 0x1000000 << j;
+                    if (c->left) c->left->flags10 |= 0x1000000 << j;
                     if (AT_I(chr[i],188)) ((Prop *)AT_I(AT_I(chr[i],188),244))->flags10 |= 0x1000000 << j;
                 }
             }
@@ -594,24 +582,20 @@ void aiTickBefore(void) {
     }
 
     if (last != -1) {
-        register int count __asm__("$9") = numtriggerpads;
-        if (count > 1) {
+        if (numtriggerpads > 1) {
             int (*pads)[2] = (int (*)[2])triggerpads;
-            int end;
-            __asm__("addiu %0,%1,-1" : "=r"(end) : "r"(count));
+            int end = numtriggerpads - 1;
             pads[last][0] = pads[end][0];
             /* Copy the character index at the same stride as the pad number. */
             pads = (int (*)[2])((char *)pads + sizeof(int));
             pads[last][0] = pads[end][0];
         }
-        numtriggerpads = count - 1;
+        numtriggerpads--;
     }
     if (curgameparms[18] == 7 && lvGetOverseerState()) {
         for (i = lvnumplayers; i < numactivechars + lvnumplayers; i++) {
             unsigned mask = 0x69c84c;
-            __asm__("" : : "r"(mask));
             c = &chrinfo[i];
-            __asm__("" : : "r"(mask), "r"(c));
             if (((c->behavior & mask) || c->behavior == 0x1000000) && c->target &&
                 !AT_I(c,2772) && !(c->prop->flags10 & 0xf000000) && AT_F(c,2904) > lvGetOverseerBackSleepTime()) {
                 c->stateFlags |= 0x800;
@@ -671,6 +655,7 @@ void enemyNoRoute(Enemy *e);
 void enemyTick(Enemy *e) {
     EnemyChr *c = CHR(e);
     float step;
+    int flags;
     if (!numactivechars) return;
     if (!c->behavior) {
         c->prop->flags10 &= ~0xf000000;
@@ -711,11 +696,13 @@ void enemyTick(Enemy *e) {
         if (!(c->behavior & 0x180000) && !curAnim(e, 449))
 #endif
         {
-            if (c->behavior == 4 && (c->animFlags & 8)) c->animFlags |= 16;
+            if (c->behavior == 4) {
+                flags = c->animFlags;
+                if (flags & 8) c->animFlags = flags | 16;
+            }
         } else {
-            register int flags __asm__("$3") = c->animFlags;
-            register int result __asm__("$2") = flags | 16;
-            c->animFlags = result;
+            flags = c->animFlags;
+            c->animFlags = flags | 16;
         }
     }
     switch ((unsigned)c->behavior) {
