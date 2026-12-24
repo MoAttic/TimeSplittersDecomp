@@ -1124,8 +1124,8 @@ int closestpad(float *, float);
  * Returns a character record to its freshly spawned state.
  * @behavior Resets prop alpha and flag bits, per-life fields, timers, floor heights and mine
  *     slots, finds the nearest pad, zeroes words 26 to 31 and 42 to 47 of the prop's object instance
- *     (the two stored positions among them), sets movement values by the
- *     character mode (0 and 1 randomised with newrnd) and picks the head prop.
+ *     (the two stored positions among them), sets movement values by the character mode (0 and 1
+ *     randomised with newrnd) and picks the head prop.
  * @param c Character record as an int array, with mode, type, head and prop set.
  * @note Mode 2 also sets the right hand item to 26. Mode 3 sets both hand items to 0. Mine slots
  *     are cleared without resetting the mines' owner.
