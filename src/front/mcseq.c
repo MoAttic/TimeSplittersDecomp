@@ -667,7 +667,6 @@ void mcseq_pageTick(void *pagev)
 				mcseq_curcard = cards[page->current - 1];
 			} else if (mcseq_extras > 0) {
 				int first = n + 1;
-				__asm__("" : "+r"(first));
 				if ((unsigned)(page->current - first) >= mcseq_extras)
 					break;
 				soundStart(140, 0);
