@@ -8,12 +8,26 @@
 
 #include "../../../include/libc_stdio.h"
 
+/* Register blocks of the ten DMA channels, in channel number order. */
+enum dma_channel_address {
+	DMA_VIF0 = 0x10008000,
+	DMA_VIF1 = 0x10009000,
+	DMA_GIF = 0x1000a000,
+	DMA_FROM_IPU = 0x1000b000,
+	DMA_TO_IPU = 0x1000b400,
+	DMA_SIF0 = 0x1000c000,
+	DMA_SIF1 = 0x1000c400,
+	DMA_SIF2 = 0x1000c800,
+	DMA_FROM_SPR = 0x1000d000,
+	DMA_TO_SPR = 0x1000d400
+};
+
 struct channel *dch[10] = {
-	(struct channel *)0x10008000, (struct channel *)0x10009000,
-	(struct channel *)0x1000a000, (struct channel *)0x1000b000,
-	(struct channel *)0x1000b400, (struct channel *)0x1000c000,
-	(struct channel *)0x1000c400, (struct channel *)0x1000c800,
-	(struct channel *)0x1000d000, (struct channel *)0x1000d400
+	(struct channel *)DMA_VIF0, (struct channel *)DMA_VIF1,
+	(struct channel *)DMA_GIF, (struct channel *)DMA_FROM_IPU,
+	(struct channel *)DMA_TO_IPU, (struct channel *)DMA_SIF0,
+	(struct channel *)DMA_SIF1, (struct channel *)DMA_SIF2,
+	(struct channel *)DMA_FROM_SPR, (struct channel *)DMA_TO_SPR
 };
 int sceDmaDebugMode __attribute__((section(".data"))) = 0;
 /* The library stamp has no terminator. */
