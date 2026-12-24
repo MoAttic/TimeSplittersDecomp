@@ -451,6 +451,24 @@ Behavior:
 
 - Once a second loops over the profiles and changes nothing.
 
+### signonGet
+
+```c
+int signonGet(int idx);
+```
+
+Gets the profile assigned to a player.
+
+Behavior:
+
+- Reads playersignon. No side effects.
+
+Parameters:
+
+- `idx`: Player slot, 0 through 3.
+
+Returns: Profile index, or -1 for none.
+
 ---
 
 ## Related

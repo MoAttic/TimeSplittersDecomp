@@ -134,7 +134,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - bg
   - [bg](src/bg/bg.md): 0 types, 74 functions
 - boss
-  - [boss](src/boss/boss.md): 2 types, 18 functions
+  - [boss](src/boss/boss.md): 4 types, 22 functions
 - cam
   - [cam](src/cam/cam.md): 0 types, 6 functions
 - chr
@@ -156,7 +156,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [frontred](src/front/frontred.md): 0 types, 4 functions
   - [gui](src/front/gui.md): 1 type, 15 functions
   - [loading](src/front/loading.md): 0 types, 4 functions
-  - [mcseq](src/front/mcseq.md): 0 types, 5 functions
+  - [mcseq](src/front/mcseq.md): 4 types, 26 functions
   - [menus](src/front/menus.md): 0 types, 14 functions
   - [textbox](src/front/textbox.md): 0 types, 4 functions
   - [zoombox](src/front/zoombox.md): 0 types, 7 functions
@@ -164,10 +164,10 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [blastring](src/fx/blastring.md): 0 types, 4 functions
   - [credits](src/fx/credits.md): 0 types, 18 functions
   - [decal](src/fx/decal.md): 0 types, 22 functions
-  - [imageproc](src/fx/imageproc.md): 0 types, 7 functions
+  - [imageproc](src/fx/imageproc.md): 0 types, 12 functions
   - [particle](src/fx/particle.md): 0 types, 54 functions
   - [roomlight](src/fx/roomlight.md): 0 types, 8 functions
-  - [specialfx](src/fx/specialfx.md): 0 types, 5 functions
+  - [specialfx](src/fx/specialfx.md): 0 types, 36 functions
   - [starfield](src/fx/starfield.md): 0 types, 8 functions
   - [weather](src/fx/weather.md): 0 types, 10 functions
   - [zbtest](src/fx/zbtest.md): 0 types, 23 functions
@@ -176,7 +176,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [cheats](src/game/cheats.md): 1 type, 6 functions
   - [demo](src/game/demo.md): 0 types, 6 functions
   - [game](src/game/game.md): 3 types, 32 functions
-  - [signon](src/game/signon.md): 2 types, 25 functions
+  - [signon](src/game/signon.md): 2 types, 26 functions
   - [stats](src/game/stats.md): 0 types, 25 functions
   - [unlock](src/game/unlock.md): 0 types, 9 functions
 - gun
@@ -192,7 +192,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - joy
   - [joy](src/joy/joy.md): 2 types, 44 functions
 - lv
-  - [lv](src/lv/lv.md): 1 type, 4 functions
+  - [lv](src/lv/lv.md): 1 type, 20 functions
   - [lvsetup](src/lv/lvsetup.md): 3 types, 27 functions
 - mapmaker
   - [mm_dialogs](src/mapmaker/mm_dialogs.md): 0 types, 39 functions
@@ -209,7 +209,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [memdb](src/mem/memdb.md): 0 types, 5 functions
 - menu
   - [debugmenu](src/menu/debugmenu.md): 0 types, 55 functions
-  - [ingame](src/menu/ingame.md): 4 types, 8 functions
+  - [ingame](src/menu/ingame.md): 5 types, 61 functions
   - [menu](src/menu/menu.md): 0 types, 17 functions
 - move
   - [move](src/move/move.md): 0 types, 11 functions
@@ -218,10 +218,10 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - pad
   - [pad](src/pad/pad.md): 5 types, 61 functions
 - player
-  - [player](src/player/player.md): 0 types, 19 functions
+  - [player](src/player/player.md): 0 types, 26 functions
 - prop
   - [car](src/prop/car.md): 0 types, 8 functions
-  - [prop](src/prop/prop.md): 0 types, 86 functions
+  - [prop](src/prop/prop.md): 0 types, 116 functions
   - [special](src/prop/special.md): 0 types, 58 functions
 - propsetup
   - [propsetup](src/propsetup/propsetup.md): 0 types, 8 functions

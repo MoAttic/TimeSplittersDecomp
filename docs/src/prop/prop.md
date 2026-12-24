@@ -1145,6 +1145,246 @@ Parameters:
 - `extra`: Extra value.
 - `flags`: Flags.
 
+### propKill
+
+```c
+void propKill(Prop *p);
+```
+
+No docblock yet.
+
+### propInPropList
+
+```c
+int propInPropList(Prop *p);
+```
+
+No docblock yet.
+
+### propNewPickupOnPadExtref
+
+```c
+Prop *propNewPickupOnPadExtref(int id, int type, int quantity, int flags, int extref, int param5, int param6, int param7, float height, float fparam1, float fparam2, float fparam3, float fparam4);
+```
+
+No docblock yet.
+
+### pickupposPreload
+
+```c
+void pickupposPreload(void);
+```
+
+No docblock yet.
+
+### pickupposRestart
+
+```c
+void pickupposRestart(void);
+```
+
+No docblock yet.
+
+### pickupposReset
+
+```c
+void pickupposReset(void);
+```
+
+No docblock yet.
+
+### pickupposAdd
+
+```c
+int pickupposAdd(float *pos);
+```
+
+No docblock yet.
+
+### pickupposGfx
+
+```c
+void pickupposGfx(void);
+```
+
+No docblock yet.
+
+### pickupGetExtraHeight
+
+```c
+static float pickupGetExtraHeight(int propNum, int pickupType);
+```
+
+No docblock yet.
+
+### propNewPickup
+
+```c
+Prop *propNewPickup(int id, int type, float height, int quantity, int flags, float xArg, float y, float zArg, float pitch, float yaw, float roll, float yOffset, int a4, int a5, int temporary);
+```
+
+No docblock yet.
+
+### pickupPropDelete
+
+```c
+void pickupPropDelete(Prop *p);
+```
+
+No docblock yet.
+
+### propNewCorpse
+
+```c
+Prop *propNewCorpse(Prop *old);
+```
+
+No docblock yet.
+
+### propDeleteCorpse
+
+```c
+void propDeleteCorpse(Prop *p);
+```
+
+No docblock yet.
+
+### propMakeVisible
+
+```c
+void propMakeVisible(Prop *p);
+```
+
+No docblock yet.
+
+### animMtxTick
+
+```c
+void animMtxTick(void);
+```
+
+No docblock yet.
+
+### propMovingPropInRange
+
+```c
+int propMovingPropInRange(const float origin[3], int room, float radius);
+```
+
+No docblock yet.
+
+### allocateOverridePointers
+
+```c
+void allocateOverridePointers(Prop *p);
+```
+
+No docblock yet.
+
+### nullOverridePointers
+
+```c
+void nullOverridePointers(Prop *p);
+```
+
+No docblock yet.
+
+### getOverrideChunk
+
+```c
+void *getOverrideChunk(Prop *p, int partIndex, int stream, int buffer, int *count);
+```
+
+No docblock yet.
+
+### allocateOverrideChunk
+
+```c
+void allocateOverrideChunk(Prop *p, int partIndex, int stream, int buffers);
+```
+
+No docblock yet.
+
+### drumDamage
+
+```c
+void drumDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart, const float *direction, const float *normal);
+```
+
+No docblock yet.
+
+### crateDamage
+
+```c
+void crateDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart, const float *direction, const float *normal);
+```
+
+No docblock yet.
+
+### metalcrateDamage
+
+```c
+void metalcrateDamage(void);
+```
+
+No docblock yet.
+
+### baseDamage
+
+```c
+void baseDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart, const float *direction, const float *normal);
+```
+
+No docblock yet.
+
+### autogunDamage
+
+```c
+void autogunDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart, const float *direction, const float *normal);
+```
+
+No docblock yet.
+
+### deergunDamage
+
+```c
+void deergunDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart, const float *direction, const float *normal);
+```
+
+No docblock yet.
+
+### controlActivate
+
+```c
+void controlActivate(Prop *p);
+```
+
+No docblock yet.
+
+### explosionDamage
+
+```c
+void explosionDamage(int unused, float *pos, int hitPart, int hitType, int unused2, Prop *source, float time);
+```
+
+No docblock yet.
+
+### propNumBallelsNotBlownUp
+
+```c
+int propNumBallelsNotBlownUp(void);
+```
+
+No docblock yet.
+
+### propAllBallelsBlownUp
+
+```c
+int propAllBallelsBlownUp(void);
+```
+
+No docblock yet.
+
 ---
 
 ## Related

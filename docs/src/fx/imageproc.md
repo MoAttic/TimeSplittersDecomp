@@ -76,6 +76,46 @@ void ipViewZB(void);
 
 Draws the depth buffer to the screen for debugging.
 
+### ipInvertScreen
+
+```c
+void ipInvertScreen(void);
+```
+
+No docblock yet.
+
+### ipFishEye
+
+```c
+void ipFishEye(float p1, float p2);
+```
+
+No docblock yet.
+
+### ipIsFisheyeOn
+
+```c
+int ipIsFisheyeOn(void);
+```
+
+No docblock yet.
+
+### ipTick
+
+```c
+void ipTick(void);
+```
+
+No docblock yet.
+
+### ipGfx
+
+```c
+void ipGfx(void);
+```
+
+No docblock yet.
+
 ---
 
 ## Related

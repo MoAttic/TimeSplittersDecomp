@@ -24,6 +24,22 @@ struct BossChcr
 
 No docblock yet.
 
+### struct BossThread
+
+```c
+struct BossThread
+```
+
+No docblock yet.
+
+### struct GsPacket
+
+```c
+struct GsPacket
+```
+
+No docblock yet.
+
 ## Functions
 
 ### logevent
@@ -306,6 +322,80 @@ Behavior:
 Returns: Always 1.
 
 Note: While framedropcount counts down the field offset is held at 0. Except in us-1.1, idle also requires iPollSema on gsavail_sid to succeed.
+
+### gsIntHandler
+
+```c
+int gsIntHandler(void);
+```
+
+GS interrupt handler that reports a display list as drawn.
+
+Behavior:
+
+- Writes 1 to the GS CSR register to acknowledge the signal event, signals gsdone_sid, then runs sync and ei. us-1.1 first calls logevent.
+
+Returns: Always 1.
+
+### checkstring
+
+```c
+void checkstring(const char *s);
+```
+
+Walks the length of a localised string. A leftover check with no result.
+
+Behavior:
+
+- When s is not null, takes strlen and counts it down in an empty loop. Writes nothing.
+
+Parameters:
+
+- `s`: NUL terminated string, or null.
+
+Note: Built for every version except us-1.1.
+
+### main
+
+```c
+int main(int argc, char **argv);
+```
+
+Original bug: The link switch passes bossGetNextParm to atoi unchecked, so a missing value passes null.
+
+Pointer hazard: The bot count is not range checked against the characters array of bossgameparms.
+
+Boots the engine, reads the command line into the game setup and starts the CPU and GS threads.
+
+Behavior:
+
+- Uses defaultargs when argc is below 2, runs bossMakeAll, seeds the random generator, fills bossgameparms from the level, player count, bot count, link and prop view arguments, fills both thread stacks with a marker, creates and starts cpu_tid and gs_tid, enables the VBlank and GS interrupts, then sleeps. Calls exit(0) on a player count outside 1 to 4 or an incomplete prop view.
+
+Parameters:
+
+- `argc`: Argument count.
+- `argv`: Argument strings: level name, player count and bot count, then optional switches.
+
+Returns: 0, only if SleepThread returns.
+
+### clearvram
+
+```c
+void clearvram(int red, int green, int blue, int alpha);
+```
+
+Fills the whole of GS video memory with one color.
+
+Behavior:
+
+- Builds a GIF packet at base_ptr that sets up a 1024 x 1024 frame at address 0 and draws a sprite over it, flushes the cache, sends it on DMA channel 2 and waits for the GS path to finish.
+
+Parameters:
+
+- `red`: Red, only the low 8 bits are used.
+- `green`: Green, only the low 8 bits are used.
+- `blue`: Blue, only the low 8 bits are used.
+- `alpha`: Alpha, only the low 8 bits are used.
 
 ---
 

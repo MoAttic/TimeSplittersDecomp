@@ -316,6 +316,103 @@ Behavior:
 
 Note: The scan delay is 20 (EU), 30 (US 1.1) or 24 timer units and the turn step also differs. Builds without VERSION_US_1_1 spread the scan over eight frames and only turn while the focus is another character.
 
+### playerFrustrumGfx
+
+```c
+void playerFrustrumGfx(void);
+```
+
+Stub for drawing the players' view frustums.
+
+Behavior:
+
+- Does nothing.
+
+### playerHitPosGfx
+
+```c
+void playerHitPosGfx(void);
+```
+
+Stub for drawing player hit positions, called from level rendering.
+
+Behavior:
+
+- Does nothing.
+
+### testanims
+
+```c
+void testanims(void);
+```
+
+Debug control for browsing animations on the current player's prop.
+
+Behavior:
+
+- Button but1 steps playanim through 223 to 442, but2 steps the prop's animslot through 0 to 9. Starts playanim if not playing and writes the player's val into the prop x and y.
+
+### playerselectanim
+
+```c
+void playerselectanim(float forward, float side, float turn);
+```
+
+Chooses the current player's body animation, facing and playback speed from its movement.
+
+Behavior:
+
+- State 4 freezes body yaw to the heading. State 7 turns in place from the turn input. State 2 more than 1 above the floor plays 469. Otherwise picks idle, turn, walk, run or strafe animations (flag bit 0 selects a second set) and matches speed to root motion. Also eases the character weight value.
+
+Parameters:
+
+- `forward`: Forward movement input, full deflection 1. Negative is backward.
+- `side`: Sideways movement input, full deflection 1.
+- `turn`: Turn input, used only in state 7.
+
+### playerEnd
+
+```c
+void playerEnd(void);
+```
+
+Level shutdown hook for the player module.
+
+Behavior:
+
+- Does nothing.
+
+### anglediff
+
+```c
+float anglediff(float a, float b);
+```
+
+Gives the signed turn from one heading to another the short way round.
+
+Behavior:
+
+- Computes b - a and wraps it once by 360 degrees. No side effects.
+
+Parameters:
+
+- `a`: Start angle in degrees.
+- `b`: End angle in degrees.
+
+Returns: b - a, within -180 to 180 when a and b differ by at most 540 degrees.
+
+### debugtesthits
+
+```c
+void debugtesthits(void);
+```
+
+Debug visualisation of a line test from the first player toward its target point.
+
+Behavior:
+
+- Temporarily clears flag 0x20 of the player's character, runs bgLineTest from 1.5 above the player and draws a line when it hits something, in one colour for the recorded target and another for anything else.
+
 ---
 
 ## Related
