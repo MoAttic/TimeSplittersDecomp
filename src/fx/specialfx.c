@@ -1857,14 +1857,16 @@ int specialfxIsSpace(int type, SpecialFxVector *position, int room) {
     void *wall;
     int i;
     int result;
-    if (!walls) return 1;
-    __asm__("" : "+r"(walls));
-    wall = walls[0];
-    i = 1;
-    while (wall) {
-        float d = distFromWallSq(position, wall, 0, 1.2f, 4.0f);
-        if (d < dist) dist = d;
-        wall = walls[i++];
+    if (walls) {
+        wall = walls[0];
+        i = 1;
+        while (wall) {
+            float d = distFromWallSq(position, wall, 0, 1.2f, 4.0f);
+            if (d < dist) dist = d;
+            wall = walls[i++];
+        }
+    } else {
+        return 1;
     }
     switch (type) {
     case 1:
@@ -1879,7 +1881,6 @@ int specialfxIsSpace(int type, SpecialFxVector *position, int room) {
     case 4:
         return dist >= 2.25f;
     case 0:
-        __asm__("");
         return 1;
     default:
         return 0;
