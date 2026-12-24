@@ -148,40 +148,28 @@ void sceSifExitRpc(void)
 struct packet *_sceRpcGetPacket(struct packet_pool *pool)
 {
 	int i;
-	register int count;
 	char *cursor;
 
 	disableInterrupts();
-	count = pool->count;
 	cursor = pool->packets;
-	i = 0;
-	if (count > 0) {
-		register int limit = count;
+	for (i = 0; i < pool->count; i++, cursor += 64) {
+		struct packet *packet = (struct packet *)cursor;
 
-		__asm__("" : "+r"(limit));
-		do {
-			struct packet *packet = (struct packet *)cursor;
+		if (!(packet->flags & 1)) {
+			int id;
 
-			if (!(packet->flags & 1)) {
-				int id;
-				register int serial;
-
-				packet->flags = (i << 16) | 5;
-				serial = pool->serial;
-				id = serial + 1;
-				pool->serial = id;
-				/* The first packet keeps ID 1 while the pool skips ID 2. */
-				if (id == 1) {
-					pool->serial = serial + 2;
-					__asm__("li %0,1" : "=r"(id));
-				}
-				packet->id = id;
-				packet->client = (int)packet;
-				restoreInterrupts(1);
-				return packet;
+			packet->flags = (i << 16) | 5;
+			if (++pool->serial == 1) {
+				pool->serial++;
+				id = 1;
+			} else {
+				id = pool->serial;
 			}
-			cursor += 64;
-		} while (++i < limit);
+			packet->id = id;
+			packet->client = (int)packet;
+			restoreInterrupts(1);
+			return packet;
+		}
 	}
 	restoreInterrupts(1);
 	return 0;
