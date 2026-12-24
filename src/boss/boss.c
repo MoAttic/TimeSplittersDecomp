@@ -583,13 +583,13 @@ void bossMainLoop(void) {
         tag = gfxtag;
         flush = 0x11000000;
         m = cp->matrix;
-        ((volatile BossTag *)tag)->next = (BossWord)p;
+        tag->next = (BossWord)p;
         next = tag + 1;
-        first = *(volatile BossWord *)m;
+        first = *m;
         __asm__("" : : "r"(next), "r"(first));
         p++;
         gfxtag = next;
-        ((volatile BossTag *)tag)->qwc = qwc;
+        tag->qwc = qwc;
         *p++ = first;
         *p++ = m[1];
         *p++ = m[2];
