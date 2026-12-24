@@ -21,10 +21,14 @@
 
 #ifdef VERSION_US_1_1
 /**
- * Builds the display name of a memory card slot.
+ * Names a memory card slot the way the player knows it, by port number and multitap letter.
  *
- * @param card Card index, with the port in the high bits and the slot in the low two bits.
- * @return Name in a shared buffer.
+ * @behavior Writes the localized slot wording, fixed English on US 1.1, then the port digit from
+ *     1. With a multitap of two or more slots on that port it adds a dash and a slot letter from
+ *     A.
+ * @param card Card index 0 to 7: port in the upper bits, slot in the low two bits. It MUST NOT be
+ *     -1.
+ * @return The shared `mcseq_slotname` buffer, which the next call overwrites.
  */
 char *mcseqSlotMakeName(int card) {
 	int slot = card & 3;
@@ -42,10 +46,14 @@ char *mcseqSlotMakeName(int card) {
 }
 #else
 /**
- * Builds the display name of a memory card slot.
+ * Names a memory card slot the way the player knows it, by port number and multitap letter.
  *
- * @param card Card index, with the port in the high bits and the slot in the low two bits.
- * @return Name in a shared buffer.
+ * @behavior Writes the localized slot wording, fixed English on US 1.1, then the port digit from
+ *     1. With a multitap of two or more slots on that port it adds a dash and a slot letter from
+ *     A.
+ * @param card Card index 0 to 7: port in the upper bits, slot in the low two bits. It MUST NOT be
+ *     -1.
+ * @return The shared `mcseq_slotname` buffer, which the next call overwrites.
  */
 char *mcseqSlotMakeName(int card) {
 	int slot = card & 3;
@@ -69,9 +77,10 @@ char *mcseqSlotMakeName(int card) {
 #endif
 
 /**
- * Gets the long name of the current memory card slot.
+ * Provides the full name of the card in use for on screen messages.
  *
- * @return Name text, or null when no card is chosen.
+ * @behavior Formats the name of `mcseq_curcard` when there is one.
+ * @return The shared name buffer, or null when no card is chosen.
  */
 char *mcseqSlotGetLongName(void) {
 	if (mcseq_curcard == -1) {
@@ -81,9 +90,11 @@ char *mcseqSlotGetLongName(void) {
 }
 
 /**
- * Gets the short name of the current memory card slot.
+ * Provides the card name for text that already supplies the slot wording itself.
  *
- * @return Name text without the prefix word.
+ * @behavior Formats the name of the current card and skips the leading localized wording.
+ * @return A pointer into the shared name buffer. On US 1.1 it is the full name.
+ * @hazard No current card is not checked. Callers MUST NOT call this while `mcseq_curcard` is -1.
  */
 char *mcseqSlotGetShortName(void) {
 #ifdef VERSION_US_1_1
@@ -123,10 +134,11 @@ __asm__(".include \"asm/data/front/mcseq.c.0/rodata.0000_0030.s\"");
 #endif
 
 /**
- * Sets the states to go to when the pending card call succeeds or fails.
+ * Parks the sequencer until the card command that was just started reports back.
  *
- * @param success State to enter on success.
- * @param failure State to enter on failure.
+ * @behavior Stores the two follow up states and sets the state to 0, which polls `mcardGetResult`.
+ * @param success State to enter when the command succeeds.
+ * @param failure State to enter for any error result.
  */
 static inline void mcseqAwait(int success, int failure)
 {
@@ -137,9 +149,17 @@ static inline void mcseqAwait(int success, int failure)
 
 
 /**
- * Steps the memory card sequencer state machine.
+ * Drives a memory card load or save one step per call, from finding a card to moving the data.
  *
- * @return Result of the current step, or the user choice while a prompt is up.
+ * @behavior Runs the `mcseq_state` machine: scan the cards, choose one, offer to format it, create
+ *     the save folder if there is room, then read or write the file. It starts the `mcard`
+ *     commands, reads `mcseq_controller` at the format prompt, and sets `mcseq_result` on failure
+ *     or success. States 23 and 24 recheck the chosen card about once a second.
+ * @return The `user` tag once finished (states 1 and 2), 0 at a message, 3 or 5 to 8 from a card
+ *     recheck, and -1 otherwise.
+ * @note Result 6 means a load found an unformatted card and 7 means there is not enough free
+ *     space. A recheck returns 5 for an unchanged card, 6 for a newly seen one, 7 for unformatted,
+ *     8 otherwise and 3 when it fails.
  */
 int mcseqTick(void)
 {
@@ -416,6 +436,12 @@ int mcseqTick(void)
 	return -1;
 }
 
+/**
+ * Sizes the memory card window to the current screen.
+ *
+ * @behavior Sets zoom box 0, without animation, to the screen inset by an eighth of its width and
+ *     a quarter of its height.
+ */
 void mcseqWindowSet(void) {
 	int rect[4];
 	int dx = ((McseqWindow *)&window)->w / 8;
@@ -439,6 +465,15 @@ typedef struct {
 
 #include "../../include/text.h"
 #include "../../include/gui.h"
+/**
+ * Paints the memory card window beneath its menu rows.
+ *
+ * @behavior Sets a full screen window and clip and draws zoom box 0. At a message it centers the
+ *     one or two message texts in the box. Otherwise it draws a flashing bar behind the focused
+ *     row and records it as highlighted.
+ * @param pagev The `Page` of the window.
+ * @note The full screen window and clip are left set.
+ */
 void mcseq_pageDraw(void *pagev)
 {
 	McPage *page = pagev;
@@ -511,6 +546,16 @@ __asm__(".include \"asm/data/front/mcseq.c.0/rodata.0100_0200.s\"");
 #define MC_TEXT(id, label) languages[cur_language][id]
 #endif
 
+/**
+ * Advances the card sequencer and rebuilds the window rows that describe its state.
+ *
+ * @behavior Calls `mcseqTick` and lays out rows for the state: a card chooser, or a title with
+ *     wait and do not remove warnings. In the chooser up and down move, Cross picks a card or
+ *     extra option and Triangle cancels with result 8. At a message it records the enabled buttons
+ *     in `mcseq_msgflags` and swallows the pad input.
+ * @param pagev The `Page` of the window. Its boxes and count are rewritten.
+ * @note Picking an extra option finishes with result 9 and no current card.
+ */
 void mcseq_pageTick(void *pagev)
 {
 #ifdef VERSION_US_1_1
@@ -653,11 +698,23 @@ void mcseq_pageTick(void *pagev)
 }
 #undef MC_TEXT
 
+/**
+ * Brings up the memory card window.
+ *
+ * @behavior Sizes zoom box 0 and marks the window open. It does not add the page itself.
+ */
 void mcseqWindowOpen(void) {
 	mcseqWindowSet();
 	*(unsigned char *)&mcseq_windowopened = 1;
 }
 
+/**
+ * Takes the memory card window off the screen when an operation is done.
+ *
+ * @behavior If the window is marked open, drops the top page of `front` and clears the mark.
+ *     Otherwise it does nothing.
+ * @invariant `front` MUST be the player that opened the window, with the card page on top.
+ */
 void mcseqWindowClose(void) {
 	if (*(unsigned char *)&mcseq_windowopened) {
 		((McseqFrontDef *)front)->numpages--;
@@ -665,14 +722,35 @@ void mcseqWindowClose(void) {
 	*(unsigned char *)&mcseq_windowopened = 0;
 }
 
+/**
+ * Reports the space the last save check asked for, for the card full message.
+ *
+ * @behavior Returns `useclusters`. It has no side effects.
+ * @return Required space in KB clusters.
+ */
 int mcseqGetRequiredSpace(void) {
 	return useclusters;
 }
 
+/**
+ * Tells why the last card operation ended.
+ *
+ * @behavior Returns `mcseq_result`. It has no side effects.
+ * @return 1 success, 2 to 5 the card layer errors, 6 unformatted card, 7 not enough space, 8
+ *     cancelled, 9 extra option chosen.
+ */
 int mcseqGetResult(void) {
 	return mcseq_result;
 }
 
+/**
+ * Lets a menu poll whether a card operation or message is finished.
+ *
+ * @behavior Reports the finished tag, the answer to a message, or during a recheck steps the
+ *     sequencer through `mcseqTick`.
+ * @return The `user` tag when finished. At a message 1 Circle, 2 Cross, 3 Triangle, 4 Square or 0.
+ *     The `mcseqTick` value while rechecking, else -1.
+ */
 int mcseqGetState(void)
 {
 	switch (mcseq_state) {
@@ -704,6 +782,22 @@ __asm__(".include \"asm/data/front/mcseq.c.0/rodata.0290_0520.s\"");
 __asm__(".include \"asm/data/front/mcseq.c.0/rodata.0150_01c0.s\"");
 #endif
 
+/**
+ * Starts reading a file from a memory card, letting the player pick the card.
+ *
+ * @behavior Stores the request, clears the extra options and controller, and restarts the
+ *     sequencer at the card scan. With a title it also opens the card window as a new page unless
+ *     one is open.
+ * @param user Tag from 1 up that `mcseqGetState` returns when the load is finished.
+ * @param title Window title, or null to leave the window and titles alone.
+ * @param activeTitle Title while transferring, or null to reuse `title`.
+ * @param filename Card path of the file. It is copied.
+ * @param buffer Destination of `length` bytes. It MUST stay valid until finished.
+ * @param length Number of bytes to read.
+ * @param seek Offset in the file in bytes.
+ * @invariant The sequencer advances only while the window page ticks or a caller calls
+ *     `mcseqTick`.
+ */
 void mcseqLoad(int user, char *title, char *activeTitle, const char *filename,
 	       void *buffer, int length, int seek)
 {
@@ -730,6 +824,19 @@ void mcseqLoad(int user, char *title, char *activeTitle, const char *filename,
 	}
 }
 
+/**
+ * Starts writing a file to a memory card, creating the save folder first when needed.
+ *
+ * @behavior Does the same setup as `mcseqLoad` but for writing. The card is modified as the
+ *     sequencer runs.
+ * @param user Tag from 1 up that `mcseqGetState` returns when the save is finished.
+ * @param title Window title, or null to leave the window and titles alone.
+ * @param activeTitle Title while transferring, or null to reuse `title`.
+ * @param filename Card path of the file. It is copied.
+ * @param buffer Data of `length` bytes. It MUST stay valid until finished.
+ * @param length Number of bytes to write.
+ * @param seek Offset in the file in bytes.
+ */
 void mcseqSave(int user, char *title, char *activeTitle, const char *filename,
 	       void *buffer, int length, int seek)
 {
@@ -756,14 +863,35 @@ void mcseqSave(int user, char *title, char *activeTitle, const char *filename,
 	}
 }
 
+/**
+ * Gives one player's pad control of the card prompts.
+ *
+ * @behavior Sets `mcseq_controller`.
+ * @param c Player index. Call this after `mcseqLoad` or `mcseqSave`, which reset it to 0.
+ */
 void mcseqController(int c) {
 	mcseq_controller = c;
 }
 
+/**
+ * Adds a choice to the card chooser that is not a card, such as skipping.
+ *
+ * @behavior Appends the label to `mcseq_extra` and counts it.
+ * @param opt Address of the label text. Call this after `mcseqLoad` or `mcseqSave`, which clear
+ *     the options.
+ * @hazard Nothing checks the count. On US 2.0 the storage holds one entry, so a second overwrites
+ *     `mcseq_controller`.
+ */
 void mcseqAddOption(int opt) {
 	mcseq_extra[mcseq_extras++] = opt;
 }
 
+/**
+ * Starts watching the chosen card so a menu notices when it is swapped or removed.
+ *
+ * @behavior Clears the poll count and, with a current card, puts the sequencer in the recheck
+ *     state with the first check due at once. Without one it marks the poll as done.
+ */
 void mcseqPollLoop(void) {
 	mcseq_pollcount = 0;
 	if (mcseq_curcard != -1) {
@@ -778,10 +906,22 @@ void mcseqPollLoop(void) {
 	}
 }
 
+/**
+ * Says whether the first card recheck has completed.
+ *
+ * @behavior Returns `mcseq_pollcount`. It has no side effects.
+ * @return 0 until a recheck finished after `mcseqPollLoop`, then 1.
+ */
 int mcseqPollCount(void) {
 	return mcseq_pollcount;
 }
 
+/**
+ * Forgets what is known about the cards so the next operation looks again.
+ *
+ * @behavior Marks all 8 cards as needing a check, clears the current card and the flags that say
+ *     its save folder was verified.
+ */
 void mcseqUnvalidateCards(void) {
 	int i;
 	for (i = 0; i < 8; i++) {
@@ -791,16 +931,35 @@ void mcseqUnvalidateCards(void) {
 	mcseq_flags &= ~6U;
 }
 
+/**
+ * Reports which card the last operation used.
+ *
+ * @behavior Returns `mcseq_curcard`. It has no side effects.
+ * @return Card index 0 to 7, or -1 for none.
+ */
 int mcseqGetCurCard(void) {
 	return mcseq_curcard;
 }
 
+/**
+ * Preselects a card so the next operation skips the chooser.
+ *
+ * @behavior Makes the card current, marks it for a fresh check and clears the verified folder
+ *     flags.
+ * @param card Card index 0 to 7. It MUST NOT be -1.
+ */
 void mcseqSetCurCard(int card) {
 	mcseq_cards[card] = 1;
 	mcseq_flags &= ~6U;
 	mcseq_curcard = card;
 }
 
+/**
+ * Counts the usable cards, to decide whether offering another choice makes sense.
+ *
+ * @behavior Counts cards last seen as PS2 memory cards, formatted or not. It has no side effects.
+ * @return Number of such cards, 0 to 8.
+ */
 int mcseqGetNumCards(void) {
 	int count = 0;
 	int i;
@@ -812,6 +971,12 @@ int mcseqGetNumCards(void) {
 	return count;
 }
 
+/**
+ * Prepares the sequencer once at program start.
+ *
+ * @behavior Forgets all cards, marks the window closed and clears the controller and extra
+ *     options.
+ */
 void mcseqMake(void) {
 	mcseqUnvalidateCards();
 	*(unsigned char *)&mcseq_windowopened = 0;
@@ -819,6 +984,16 @@ void mcseqMake(void) {
 	mcseq_extras = 0;
 }
 
+/**
+ * Turns the card window into a message box that waits for a button.
+ *
+ * @behavior Copies up to 255 characters of each line, points the message texts at the copies and
+ *     enters the message state, which `mcseqGetState` reports.
+ * @param flags Accepted buttons: 1 Circle, 2 Cross, 4 Triangle, 8 Square.
+ * @param line1 First text, or null to keep the previous one.
+ * @param line2 Second text, or null to keep the previous one.
+ * @invariant The card window SHOULD be open, or the message is not shown and no button is read.
+ */
 void mcseqMessage(int flags, const char *line1, const char *line2) {
 	if (line1) {
 		strncpy(messageline1, line1, 255);
@@ -838,6 +1013,16 @@ void mcseqMessage(int flags, const char *line1, const char *line2) {
 #define MESSAGE_LINE(index) languages[cur_language][index]
 #endif
 
+/**
+ * Supplies the standard wording for a card outcome.
+ *
+ * @behavior Picks the text and fills in the current card name and required space where the message
+ *     needs them. Text is localized except on US 1.1.
+ * @param message 0 no card, 1 no card in slot, 2 unformatted, 3 load failed, 4 loaded, 5 or 6 save
+ *     failed, 7 saved, 8 delete failed, 9 deleted, 10 corrupt sign ons, 11 no space for sign ons,
+ *     12 no space for maps. Anything else gives a general failure.
+ * @return The message. Formatted messages share the `vafmt` buffer.
+ */
 char *mcseqGetMsg(int message) {
 	switch (message) {
 #ifdef VERSION_US_1_1

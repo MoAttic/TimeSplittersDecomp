@@ -29,16 +29,18 @@
 #include "../../include/fx.h"
 
 /**
- * Initializes a front end box.
+ * Describes one clickable, drawable widget in a single call.
  *
- * @param b MenusBox to fill.
- * @param x Left edge.
- * @param y Top edge.
- * @param w Width.
- * @param h Height.
- * @param id MenusBox id.
- * @param flags MenusBox flags.
- * @param gfx Draw function of the box.
+ * @behavior Zeroes the box and then stores the geometry, id, flags and draw function. `item` and
+ *     `text` stay zero.
+ * @param b Box to fill.
+ * @param x Left edge relative to the window.
+ * @param y Top edge relative to the window.
+ * @param w Width in pixels.
+ * @param h Height in pixels.
+ * @param id Id used for focus and lookup.
+ * @param flags Box flags. Flag 1 hides the box from the pointer.
+ * @param gfx Draw function called with the box, or null.
  */
 void makebox(MenusBox *b, short x, short y, short w, short h, unsigned short id, unsigned char flags, void (*gfx)(void *)) {
 	memset(b, 0, sizeof(MenusBox));
@@ -60,9 +62,14 @@ void makebox(MenusBox *b, short x, short y, short w, short h, unsigned short id,
 
 #endif
 /**
- * Draws the text of a menu item with the font and color of its state.
+ * Draws the label of a menu row so that its state is visible at a glance.
  *
- * @param b MenusBox of the item.
+ * @behavior Prints the text outlined at the box position, colored for selected (flag 0x80),
+ *     disabled (flag 0x40), highlighted (pulsing with `flashalpha`) or normal. The back item, id
+ *     0x8000, gets a controller glyph in front. Items with flag 0x100 use the big font.
+ * @param b Box of the item. Its `text` MUST be a string.
+ * @note A normal font item leaves `menuitem_normalfont` selected. Only a big font item restores
+ *     the earlier font.
  */
 void stdDrawmenuitemtext(MenusBox *b) {
 	MenusMenuItem *it = (MenusMenuItem *)b->item;
@@ -101,12 +108,15 @@ char *gvGetStringValue(MenuVariable *);
 MenusBox *frontGetBox(MenusPage *p, unsigned short id);
 
 /**
- * Draws a slider bar for a value.
+ * Shows a numeric setting as a partly filled bar.
  *
- * @param x Left edge in pixels.
- * @param y Top edge in pixels.
- * @param value Current value.
- * @param max Largest value.
+ * @behavior Draws a dark backing, a bright bar up to the value and a darker rest, and dims the
+ *     whole bar when disabled. The bar is 40 percent of the window width and 3 percent of its
+ *     height.
+ * @param x Left edge in screen pixels.
+ * @param y Top edge in screen pixels.
+ * @param value Value above the minimum.
+ * @param max Span of the setting. It MUST NOT be 0.
  * @param enabled Non zero when the slider can be changed.
  */
 void drawSlider(int x, int y, int value, int max, int enabled)
@@ -131,9 +141,15 @@ void drawSlider(int x, int y, int value, int max, int enabled)
 
 
 /**
- * MenusBox draw function of a menu item, which draws its text and variable value.
+ * Renders one menu row: its label and, for settings, the current value or slider.
  *
- * @param arg MenusBox of the item.
+ * @behavior Skips items with flag 0x200. A value item, flag 4, draws a slider with flag 8,
+ *     otherwise the value text right aligned with left and right arrows unless disabled. The
+ *     arrows pulse when highlighted and brighten while that direction is held.
+ * @param arg The `MenusBox` of the item.
+ * @note The slider does not add the window origin, unlike the text.
+ * @note Outside US 1.1 the arrow spacing measures the current value once per choice instead of
+ *     each choice label, so the left arrow can move as the value changes.
  */
 void drawMenuitem(void *arg) {
 	MenusBox *b = arg;
@@ -223,12 +239,14 @@ void drawMenuitem(void *arg) {
 
 #define MENU_ITEXT(it) (*(char **)(it))
 /**
- * Finds the left and right extent of a run of menu items.
+ * Finds how far a group of menu rows reaches sideways, for sizing its frame.
  *
- * @param it First item.
+ * @behavior Measures each label, or 100 pixels without one, at least 300 for value items, at its
+ *     horizontal offset from `x`. It uses the current font and changes only `margins`.
+ * @param it First item of the run.
  * @param n Number of items.
- * @param x Left origin.
- * @param margins Receives the smallest and largest edge.
+ * @param x Left origin of the menu.
+ * @param margins Receives the smallest left edge and the largest right edge.
  */
 void stdMenugetmargins(MenusMenuItem *it, int n, short x, short *margins) {
 	int i;
@@ -267,11 +285,14 @@ void stdMenugetmargins(MenusMenuItem *it, int n, short x, short *margins) {
 	}
 }
 /**
- * Creates the box of one menu item and advances the layout cursor.
+ * Turns a menu item into the box that will draw it at the given place.
  *
- * @param b MenusBox to fill.
- * @param p Layout cursor, advanced past the item.
- * @param it Item to place.
+ * @behavior Measures the label, widens value items to 300 pixels, shifts the back item left by 32
+ *     and centers items with flag 0x10. It then fills the box with `drawMenuitem` as its draw
+ *     function, the item and the translated label.
+ * @param b Box to fill.
+ * @param p Position as x and y. It is not changed.
+ * @param it Item to place. It MUST outlive the box.
  */
 void stdMenuitemmake(MenusBox *b, short *p, MenusMenuItem *it) {
 	int x;
@@ -320,11 +341,14 @@ void stdMenuitemmake(MenusBox *b, short *p, MenusMenuItem *it) {
 #endif
 }
 /**
- * Creates the boxes of a menu list.
+ * Lays out the visible rows of a scrolling list.
  *
- * @param start First box to use.
+ * @behavior Makes a box for each row from the current player's first visible row, up to the row
+ *     count of the list, spaced by the current font height.
+ * @param start First box to fill.
  * @param menu List to lay out.
  * @return Number of boxes used.
+ * @invariant The boxes MUST have room for the visible rows.
  */
 int stdMenulistmake(MenusBox *start, MenuList *menu)
 {
@@ -360,11 +384,15 @@ int stdMenulistmake(MenusBox *start, MenuList *menu)
 
 #endif
 /**
- * Creates the boxes of a whole menu.
+ * Lays out every row of a menu for this frame.
  *
- * @param b First box to use.
- * @param m MenusMenu to lay out.
+ * @behavior Creates a box for each plain item and for the visible rows of each list. Items with
+ *     flag 0x20 sit below the previous one, others at their own offset from the menu origin, and
+ *     sliders take an extra line. The font is restored.
+ * @param b First box to fill.
+ * @param m Menu to lay out. Its first plain item MUST NOT use flag 0x20.
  * @return Number of boxes used.
+ * @hazard The number of boxes is not checked against the room behind `b`.
  */
 int stdMenumake(MenusBox *b, MenusMenu *m) {
 	MenusBox *boxes = b;
@@ -400,11 +428,12 @@ int stdMenumake(MenusBox *b, MenusMenu *m) {
 }
 
 /**
- * Finds a menu item by id, searching inside lists too.
+ * Resolves a focus id to its menu item, looking inside lists as well.
  *
- * @param m MenusMenu to search.
+ * @behavior Searches in menu order. A list entry itself never matches, only its rows.
+ * @param m Menu to search.
  * @param id Item id.
- * @return The item, or null when none matches.
+ * @return The first matching item, or null.
  */
 MenusMenuItem *menuitem(MenusMenu *m, unsigned short id) {
 	int i;
@@ -429,10 +458,11 @@ MenusMenuItem *menuitem(MenusMenu *m, unsigned short id) {
 }
 
 /**
- * Finds the item of a menu that is marked as selected.
+ * Finds which item currently carries the chosen mark.
  *
- * @param m MenusMenu to search.
- * @return The selected item, or null.
+ * @behavior Searches the items and list rows for flag 0x80. It has no side effects.
+ * @param m Menu to search.
+ * @return The first marked item, or null.
  */
 MenusMenuItem *menuitemGetSelect(MenusMenu *m) {
 	int i;
@@ -457,10 +487,12 @@ MenusMenuItem *menuitemGetSelect(MenusMenu *m) {
 }
 
 /**
- * Marks one item as selected and clears the mark on others.
+ * Makes one item the only chosen one of a menu.
  *
- * @param m MenusMenu to change.
- * @param id Id of the item to select.
+ * @behavior Clears flag 0x80 on every marked item and then sets it on the item with `id`, if there
+ *     is one.
+ * @param m Menu to change.
+ * @param id Id of the item to mark.
  */
 void menuitemSelect(MenusMenu *m, unsigned short id) {
 	MenusMenuItem *it;
@@ -474,9 +506,11 @@ void menuitemSelect(MenusMenu *m, unsigned short id) {
 }
 
 /**
- * Records the item under the focus of a page as the highlighted one.
+ * Remembers which row has the focus so it can be drawn pulsing.
  *
- * @param p MenusPage to read.
+ * @behavior Stores the item of the focused box in `highlightitem` for the current player, or 0
+ *     when nothing is focused.
+ * @param p Page whose `curbox` is read.
  */
 void menuitemHighlight(MenusPage *p) {
 	MenusBox *b = frontGetBox(p, p->curbox);
@@ -488,11 +522,12 @@ void menuitemHighlight(MenusPage *p) {
 }
 
 /**
- * Finds the list of a menu that holds an item.
+ * Tells whether a focused row belongs to a scrolling list, and to which one.
  *
- * @param m MenusMenu to search.
+ * @behavior Searches only the rows of list entries. It has no side effects.
+ * @param m Menu to search.
  * @param id Item id.
- * @return The list, or null when the item is not in a list.
+ * @return The containing list, or null when the id is a plain item or unknown.
  */
 MenuList *isinlist(MenusMenu *m, unsigned short id) {
 	int i;
@@ -518,10 +553,18 @@ void frontPageSet(int index, void *page);
 void gvSetValue(MenuVariable *var, int value);
 
 /**
- * Standard tick of a menu page, which moves the focus and edits the focused item.
+ * Gives a menu page its standard controls: moving focus, changing settings, choosing and going
+ * back.
  *
- * @param p MenusPage being ticked.
- * @param m MenusMenu of the page.
+ * @behavior Follows the item links on direction pulses and scrolls lists to keep the focus
+ *     visible. Left and right change a value item through `gvSetValue`. Cross on the `menujoy` pad
+ *     marks a selectable list row or opens the page of a link item, and Triangle follows the back
+ *     item 0x8000.
+ * @param p Page being ticked. Nothing happens while its `curbox` is 0.
+ * @param m Menu shown on the page.
+ * @hazard A list whose row count exceeds its item count stores a negative first row, which wraps
+ *     in its byte field.
+ * @note Cross never activates the back item itself.
  */
 void stdMenutick(MenusPage *p, MenusMenu *m) {
 	MenusMenuItem *it;
