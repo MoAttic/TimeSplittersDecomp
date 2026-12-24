@@ -6,7 +6,7 @@
 #include "../../include/mm_menus.h"
 #include "../../include/mm_menus_globals.h"
 int joyNewBut(int player);
-void mmBackupMap(void);
+int mmBackupMap(void);
 void *memset(void *s, int c, unsigned int n);
 void gameDeferedReset(void *parms);
 void stringeditDraw(int, void *page, int);
@@ -1618,10 +1618,8 @@ void padactPageTick(EditorPage *page) {
             item = objFindItem(zoomtileobj, *aimpadinfo->id, -1);
             if (item) {
                 if (!(editflags & 0x2000)) {
-                    register u32 flags __asm__("$3");
                     mmBackupMap();
-                    flags = editflags;
-                    editflags = flags | 0x2000;
+                    editflags |= 0x2000;
                 }
                 mmFreeItem(zoomtileobj, item);
                 mmSetpadicon(aimpadinfo);
@@ -1660,10 +1658,8 @@ void padactPageTick(EditorPage *page) {
                 }
                 if (type != -1) {
                     if (!(editflags & 0x2000)) {
-                        register u32 flags __asm__("$3");
                         mmBackupMap();
-                        flags = editflags;
-                        editflags = flags | 0x2000;
+                        editflags |= 0x2000;
                     }
                     if (mmMapCost() + 1 > 5000 || mmCalcFileSize() + 4 > 8188) {
                         mmStartMessage(PAD_FULL_TEXT, 0x7f7f3c7f, 0);
