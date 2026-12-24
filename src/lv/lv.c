@@ -983,7 +983,10 @@ void lvGfx(void) {
     char buf[2000];
 #endif
     u32 flags[4];
-    Prop *held[2];
+    union {
+        Prop *prop;
+        u32 flags;
+    } held[2];
     u32 *packet, *matrix;
 
     propUpdateRooms();
@@ -1066,18 +1069,17 @@ void lvGfx(void) {
         windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         windowGfx();
         dlSetClipTag(1);
-        held[0] = (Prop *)LV_PLAYER_CHR->left;
-        __asm__("" : "+m"(currentplayer->prop) : "m"(held[0]));
-        held[1] = (Prop *)LV_PLAYER_CHR->right;
-        flags[1] = held[0] ? held[0]->flags10 : 0;
-        flags[2] = held[1] ? held[1]->flags10 : 0;
+        held[0].prop = (Prop *)LV_PLAYER_CHR->left;
+        held[1].prop = (Prop *)LV_PLAYER_CHR->right;
+        flags[1] = held[0].prop ? held[0].prop->flags10 : 0;
+        flags[2] = held[1].prop ? held[1].prop->flags10 : 0;
         if (camGetMode() != 2) {
             bulletMakeAttachedMinesInvisible(currentplayer->prop);
-            if (held[0]) {
-                held[0]->flags10 &= ~1u;
+            if (held[0].prop) {
+                held[0].prop->flags10 &= ~1u;
             }
-            if (held[1]) {
-                held[1]->flags10 &= ~1u;
+            if (held[1].prop) {
+                held[1].prop->flags10 &= ~1u;
             }
             if (LV_PLAYER_CHR->dropTarget) {
                 ((Prop *)LV_PLAYER_CHR->dropTarget)->flags10 &= ~1u;
@@ -1090,11 +1092,11 @@ void lvGfx(void) {
             }
         }
         bgGfx();
-        if (held[0]) {
-            held[0]->flags10 = flags[1];
+        if (held[0].prop) {
+            held[0].prop->flags10 = flags[1];
         }
-        if (held[1]) {
-            held[1]->flags10 = flags[2];
+        if (held[1].prop) {
+            held[1].prop->flags10 = flags[2];
         }
         if (LV_PLAYER_CHR->dropTarget) {
             ((Prop *)LV_PLAYER_CHR->dropTarget)->flags10 |= 1;
@@ -1193,26 +1195,22 @@ void lvSoundsReset(void) {
 
 int soundStartLoopRange(int sound, float *pos, float range);
 
-__asm__(".pushsection .rodata\n"
-        ".balign 8\n"
-        ".float 42.5, 3.4, -22.5, 0\n"
-        ".float 16.4, 0.7, 4.1, 0\n"
-        ".float 21.5, 3.7, -39.3, 0\n"
-        ".float 4.71, 9.69, 30.64, 0\n"
-        ".float 7, 4.65, 34.16, 0\n"
-        ".float 3.97, 13.31, 1.43, 0\n"
-        ".float 12.09, 2.69, 9.41, 0\n"
-        ".float 30.28, 2.61, 27.75, 0\n"
-        ".space 8\n"
-        ".set level11Ambient1, . - 136\n"
-        ".set level11Ambient2, . - 120\n"
-        ".set level11Ambient3, . - 104\n"
-        ".set level21Ambient1, . - 88\n"
-        ".set level21Ambient2, . - 72\n"
-        ".set level21Ambient3, . - 56\n"
-        ".set level17Ambient1, . - 40\n"
-        ".set level17Ambient2, . - 24\n"
-        ".popsection");
+/** Ambient loop position 1 of level 11. */
+const LvSoundPosition level11Ambient1 = { { 42.5f, 3.4f, -22.5f } };
+/** Ambient loop position 2 of level 11. */
+const LvSoundPosition level11Ambient2 = { { 16.4f, 0.7f, 4.1f } };
+/** Ambient loop position 3 of level 11. */
+const LvSoundPosition level11Ambient3 = { { 21.5f, 3.7f, -39.3f } };
+/** Ambient loop position 1 of level 21. */
+const LvSoundPosition level21Ambient1 = { { 4.71f, 9.69f, 30.64f } };
+/** Ambient loop position 2 of level 21. */
+const LvSoundPosition level21Ambient2 = { { 7.0f, 4.65f, 34.16f } };
+/** Ambient loop position 3 of level 21. */
+const LvSoundPosition level21Ambient3 = { { 3.97f, 13.31f, 1.43f } };
+/** Ambient loop position 1 of level 17. */
+const LvSoundPosition level17Ambient1 = { { 12.09f, 2.69f, 9.41f } };
+/** Ambient loop position 2 of level 17. */
+const LvSoundPosition level17Ambient2 = { { 30.28f, 2.61f, 27.75f } };
 
 /**
  * Places the looping ambient sounds of the levels that have them.

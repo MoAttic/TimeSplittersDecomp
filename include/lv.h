@@ -7,6 +7,18 @@ int lvGetNumFromName(const char *name);
 const char *lvGetNameFromNum(int level);
 int lvGetTuneNum(void);
 int lvGetSkyPropNum(void);
+u32 lvGetBgCol(void);
+void lvRestartBefore(void);
+void lvResetBefore(void);
+void lvPreload(void);
+void lvRestartAfter(void);
+void lvResetAfter(void);
+void lvEnd(void);
+void lvTickBefore(void);
+void lvTickAfter(void);
+void lvTickPlayer(void);
+void lvGfx(void);
+int lvGetDitherForXLU(void);
 
 extern int challenge6a_barrel_pads[];
 extern int lvGetGlowTexNum(void);
