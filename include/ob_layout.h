@@ -1,21 +1,63 @@
 #ifndef OB_LAYOUT_H
 #define OB_LAYOUT_H
 
-/**
- * A light record stored in a model part, used to light objects placed in the level.
- * @behavior Part of the loaded model data: ObPart::lights points to numlights of them. bglightAdd collects pointers to
- * them in bglights (at most 300), and the lighting code reads each through the Light layout; partTransform moves
- * positions inside them in place.
- */
-typedef struct {
-    /** The 152-byte record; its members are accessed through Light and by offset in partTransform. */
-    unsigned char pad[152];
-} ObBgLight;
+#include "dmatag.h"
+#include "em_layout.h"
+#include "preload_layout.h"
 
 /**
- * The packet and vertex position arrays that start one geometry set of a model part.
+ * Lighting view of a light record: position, direction, colour and intensity.
+ * @behavior bglights entries are cast to it by bglightGet and the lighting update. It aliases an ObBgLight in loaded
+ * model data and is only read through this type. A light affects points within 20 units.
+ */
+typedef struct {
+    /** Leading record bytes; not used here. */
+    char pad[6];
+    /** Nonzero restricts the light to the side that dir points to. */
+    short directional;
+    /** Record data not used here. */
+    char pad8[60];
+    /** World position. */
+    float pos[3];
+    /** Record data not used here. */
+    char pad50[48];
+    /** Facing direction of a directional light. */
+    float dir[3];
+    /** Colour packed with red in the top byte, then green and blue. */
+    unsigned int colour;
+    /** Not used here. */
+    int pad90;
+    /** Brightness, scaled by 1/256. */
+    unsigned char intensity;
+} Light;
+
+/**
+ * A light record as a model part stores it.
+ * @behavior ObPart::lights points to numlights of them. bglightAdd collects pointers to them in bglights (at most 300);
+ * partTransform moves positions inside them in place.
+ */
+typedef Light ObBgLight;
+
+/**
+ * Descriptor of one draw chunk of a model part.
+ * @behavior Elements of the arrays at ObPart::chunks, loaded model data ended by a negative format. Used to build the
+ * VIF and DMA lists.
+ */
+typedef struct {
+    /**
+     * texture: Index into the model's texture list, or negative for none. firstPacket: Index of the first packet
+     * header. packets: Number of packet header quadwords. start: Index of the first vertex. vertices: Number of
+     * vertices. format: Microprogram and layout selector; 3 and 4 carry normals for rigid and skinned parts. Negative
+     * ends the array.
+     */
+    int texture, firstPacket, packets, start, vertices, format;
+} ObVifChunk;
+
+/**
+ * The six vertex arrays of one geometry set of a model part.
  * @behavior Embedded twice in ObPart. The arrays are loaded model data relocated by obRelocate; ob.c reads them for
- * bounds, collision polygons and vertex transforms.
+ * bounds, collision polygons, vertex transforms and DMA references, and rewrites positions, bind bytes and normals in
+ * place when vertices are moved into bone space, so that must run only once per loaded model.
  */
 typedef struct {
     /**
@@ -25,6 +67,15 @@ typedef struct {
     int (*packets)[4];
     /** Vertex positions, three floats each. */
     float (*xyz)[3];
+    /** Texture coordinates, 16 bytes per vertex. */
+    int (*st)[4];
+    /**
+     * rgba: Vertex colours, one word per vertex. indices: Matrix bind bytes of skinned parts, one word per vertex; the
+     * first byte is remapped from a matrix index to 0 (parent), 1 (child) or 2 (own).
+     */
+    int *rgba, *indices;
+    /** Normals, 12 bytes per vertex, or null; used by lit chunk formats. */
+    float (*normals)[3];
 } ObGeometry;
 
 /**
@@ -44,7 +95,7 @@ typedef struct {
  * One part record of a loaded model: hierarchy links, chunk lists, lights and two geometry sets.
  * @behavior The numparts records precede the model header, so the first is found at header minus numparts. Loaded with
  * the model file; obRelocate fixes its pointers, and obCalcPartBounds stores a heap allocated ObChunkBounds array in
- * its last word. The same 80 bytes are viewed as PsPart, ThPart, ObVifPart and ObDmaPart.
+ * its last word. obRelocate views the same 80 bytes as RlPart.
  */
 typedef struct {
     /**
@@ -67,20 +118,17 @@ typedef struct {
     /** Number of extra points transformed with the second geometry set. */
     unsigned char numpoints;
     /** Chunk descriptor arrays of the two geometry sets (6 words per chunk, negative last word ends), or null. */
-    int *chunks[2];
+    ObVifChunk *chunks[2];
     /** Array of light records. */
     ObBgLight *lights;
-    /** Packets and positions of the first geometry set. */
-    ObGeometry geometry0;
-    /** Texture coordinate, colour, index and normal pointers of the first set; reached through other views. */
-    unsigned char pad1c[16];
-    /** Packets and positions of the second geometry set. */
-    ObGeometry geometry1;
-    /**
-     * Rest of the second set's pointers, the visibility mask at offset 68, the extra points pointer and the chunk
-     * bounds pointer; reached by offset.
-     */
-    unsigned char pad34[28];
+    /** Vertex arrays of the two geometry sets. */
+    ObGeometry geometry[2];
+    /** Mask of the instance part bits that enable this part in line tests; 0 means always enabled. */
+    unsigned int visibilityMask;
+    /** Extra points transformed with the second geometry set, numpoints of them. */
+    float (*points)[3];
+    /** Heap array of collision records, one per chunk, set by obCalcPartBounds; null without chunks. */
+    struct ObChunkBounds *bounds;
 } ObPart;
 
 /**
@@ -134,49 +182,6 @@ typedef struct {
     /** The word holding the light colour output pointer; cleared. */
     int unk1c;
 } ObInstDel;
-
-/**
- * Model header fields that track loading of the model's textures.
- * @behavior obLoad, obLoadTextures and obFreeTextures use this view of the loaded model header (ObModel).
- */
-typedef struct {
-    /** Part count, matrix count and one more word; not used through this type. */
-    unsigned char pad0[12];
-    /** The model's ObTexInfo array. */
-    void *texlist;
-    /**
-     * Override texture list and graphics data pointers; the override slot at offset 16 receives the heap copy of an
-     * embedded list.
-     */
-    unsigned char pad10[20];
-    /** Nonzero once the textures are loaded. */
-    int loaded;
-    /** Texture buffer 1 to 4 holding embedded textures; 0 for numbered textures, -1 before one is chosen. */
-    int buf;
-} ObTex;
-
-/**
- * Preload entry of a model file, seen for the loaded data.
- * @behavior obPreloadTextures and obLoad get it from preloadGetOb; the preload system owns it and the data.
- */
-typedef struct {
-    /** Entry type, link, sector and name; not used here. */
-    unsigned char pad0[16];
-    /** Loaded model file; its first two words are the offsets of the texture list and the model header. */
-    int *data;
-} ObPreloadInfo;
-
-/**
- * Model header seen only for its textures loaded flag.
- * @behavior obPreloadTextures sets the flag after queuing a file's numbered textures, so that obInstNew does not load
- * them again.
- */
-typedef struct {
-    /** Model header words before the flag. */
-    unsigned char pad0[36];
-    /** Set to 1; the same word as ObTex::loaded. */
-    int preloaded;
-} ObPreloadTail;
 
 /**
  * Instance of a muzzle flash prop, seen for its part mask.
@@ -239,13 +244,13 @@ typedef struct {
 } ObPlayer;
 
 /**
- * A light emitting bullet as instance lighting sees it: colour and position.
+ * A light emitting bullet as instance lighting sees it: list links, colour and position.
  * @behavior bulletGetClosest returns pointers to the bullet system's records; MuzzleFlashBullet is a static one that
  * bgBulletGetClosest refills for muzzle flashes and explosions, so its contents last only until the next call.
  */
 typedef struct {
-    /** Leading record words; not used here. */
-    int pad[3];
+    /** type: Bullet type. next: Next record in the bullet list. prev: Previous record. Not used by lighting. */
+    int type, next, prev;
     /** colour: Light colour, three floats. pos: World position. */
     float colour[3], pos[3];
 } ObBullet;
@@ -271,7 +276,17 @@ typedef struct {
     void *vifData[2];
     /** Per geometry set, a table with one DMA list pointer per part; null entries on level 102. */
     void *dmaData[2];
+    /** Nonzero once the textures are loaded. */
+    int loaded;
+    /** Texture buffer 1 to 4 holding embedded textures; 0 for numbered textures, -1 before one is chosen. */
+    int buf;
 } ObModel;
+
+/**
+ * The model header as the texture loading code takes it.
+ * @behavior obLoad, obLoadTextures, obFreeTextures and obSetTexList use textures, textureOverride, loaded and buf.
+ */
+typedef ObModel ObTex;
 
 /**
  * One placed instance of a model: owner prop and drawing overrides.
@@ -301,32 +316,6 @@ typedef struct {
      */
     int c1, c2, c3;
 } ObInst;
-
-/**
- * Lighting view of a light record: position, direction, colour and intensity.
- * @behavior bglights entries are cast to it by bglightGet and the lighting update. It aliases an ObBgLight in loaded
- * model data and is only read through this type. A light affects points within 20 units.
- */
-typedef struct {
-    /** Leading record bytes; not used here. */
-    char pad[6];
-    /** Nonzero restricts the light to the side that dir points to. */
-    short directional;
-    /** Record data not used here. */
-    char pad8[60];
-    /** World position. */
-    float pos[3];
-    /** Record data not used here. */
-    char pad50[48];
-    /** Facing direction of a directional light. */
-    float dir[3];
-    /** Colour packed with red in the top byte, then green and blue. */
-    unsigned int colour;
-    /** Not used here. */
-    int pad90;
-    /** Brightness, scaled by 1/256. */
-    unsigned char intensity;
-} Light;
 
 /**
  * A candidate light for one point with its offset and squared distance.
@@ -427,18 +416,6 @@ typedef struct {
 } LightInstance;
 
 /**
- * Chunk descriptor seen for the first packet and first vertex when bounds are computed.
- * @behavior obCalcPartBounds casts each 6-word chunk descriptor to it; the data belongs to the loaded model.
- */
-typedef struct {
-    /**
-     * pad: Texture word; not used here. firstPacket: Index of the chunk's first packet in ObGeometry::packets. pad8:
-     * Packet count word; not used here. firstVertex: Index of the chunk's first vertex in ObGeometry::xyz.
-     */
-    int pad, firstPacket, pad8, firstVertex;
-} ObChunkRange;
-
-/**
  * Axis aligned bounding box in part space.
  * @behavior The first member of ObChunkBounds, filled by obCalcChunkBounds and tested by obInstLineTest.
  */
@@ -507,131 +484,18 @@ typedef struct {
 } RlPart;
 
 /**
- * The six vertex arrays of one geometry set.
- * @behavior Embedded in ObVifPart; partPrecalcDmaData builds DMA references into the arrays, which belong to the loaded
- * model.
- */
-typedef struct {
-    /** GIF packet headers, 16 bytes each. */
-    int (*packets)[4];
-    /** Positions, 12 bytes per vertex. */
-    float (*xyz)[3];
-    /** Texture coordinates, 16 bytes per vertex. */
-    int (*st)[4];
-    /** rgba: Vertex colours, one word per vertex. indices: Matrix bind bytes of skinned parts, one word per vertex. */
-    int *rgba, *indices;
-    /** Normals, 12 bytes per vertex; used by lit chunk formats. */
-    float (*normals)[3];
-} ObDmaGeometry;
-
-/**
- * Descriptor of one draw chunk of a model part.
- * @behavior Elements of the arrays at ObPart::chunks, loaded model data ended by a negative format. Used to build the
- * VIF and DMA lists.
- */
-typedef struct {
-    /**
-     * texture: Index into the model's texture list, or negative for none. firstPacket: Index of the first packet
-     * header. packets: Number of packet header quadwords. start: Index of the first vertex. vertices: Number of
-     * vertices. format: Microprogram and layout selector; 3 and 4 carry normals for rigid and skinned parts. Negative
-     * ends the array.
-     */
-    int texture, firstPacket, packets, start, vertices, format;
-} ObVifChunk;
-
-/**
- * Model part record as the graphics list builders read it.
- * @behavior A view of an ObPart used by partPrecalcVifData and partPrecalcDmaData.
- */
-typedef struct {
-    /** Part type: 0 rigid, 1 to 3 skinned; other values get no lists. */
-    unsigned char type;
-    /** Hierarchy links and counts. */
-    unsigned char pad[7];
-    /** Chunk descriptor arrays of the two geometry sets. */
-    ObVifChunk *chunks[2];
-    /** Light records pointer. */
-    int pad10;
-    /** Vertex arrays of the two geometry sets. */
-    ObDmaGeometry geometry[2];
-    /** Mask, points and bounds words. */
-    unsigned char pad44[12];
-} ObVifPart;
-
-/**
  * Source chain DMA tag that references a block of quadwords.
  * @behavior ob.c types gfxtag as a pointer to this while building per part lists and advances it after each tag. The
  * list memory is heap allocated by partPrecalcDmaData.
  */
-typedef struct {
-    /** Transfer length in quadwords. */
-    unsigned short count;
-    /** pad: Not written. type: Tag id byte; 0x30 references address. */
-    unsigned char pad, type;
-    /** Data to transfer. */
-    void *address;
-    /** Second half of the quadword; not written. */
-    int extra[2];
-} ObDmaTag;
+typedef DmaTagPtr ObDmaTag;
 
 /**
- * Texture buffer record seen for its selection packet.
- * @behavior Elements of ObTextureBuffer::textures, owned by the texture system; partPrecalcDmaData references commands
- * from the part's DMA list.
+ * The current texture buffer, whose texs table of EmImage records holds each texture's selection packet.
+ * @behavior The type ob.h gives thistexbuf; partPrecalcDmaData references the commands of a record from the part's DMA
+ * list. The texture system owns it.
  */
-typedef struct {
-    /** Image description words. */
-    int pad[8];
-    /** The 8 quadword packet that selects the texture. */
-    void *commands;
-    /** Keeps the record at 40 bytes. */
-    int pad24;
-} ObTexture;
-
-/**
- * Current texture buffer seen for its texture records.
- * @behavior The type ob.h gives thistexbuf; the texture system owns it.
- */
-typedef struct {
-    /** Packet memory pointer; not used here. */
-    int pad;
-    /** Records indexed by the loaded texture number of a model's texture list. */
-    ObTexture *textures;
-} ObTextureBuffer;
-
-/**
- * Chunk descriptor seen for the vertex range and terminator, used to size a part's vertex colour copy.
- * @behavior obPrecalcDbufGfxData walks to the last chunk of a list; the data belongs to the model.
- */
-typedef struct {
-    /**
-     * pad: Texture and packet words. start: First vertex of the chunk. size: Vertex count of the chunk. last: The chunk
-     * format word; negative ends the list.
-     */
-    int pad[3], start, size, last;
-} ObDmaEntry;
-
-/**
- * Model part record seen for its chunk lists and vertex colour arrays, for double buffering.
- * @behavior obPrecalcDbufGfxData temporarily points data0 and data1 at new buffers while it builds per frame DMA lists,
- * then restores them.
- */
-typedef struct {
-    /** Hierarchy links and counts. */
-    int pad[2];
-    /** Chunk lists of the two geometry sets, or null. */
-    ObDmaEntry *entries[2];
-    /** Lights pointer, packet, position and texture coordinate pointers of the first set. */
-    int pad10[4];
-    /** Vertex colour array of the first set. */
-    int *data0;
-    /** Indices, normals and the second set's packet, position and texture coordinate pointers. */
-    int pad24[5];
-    /** Vertex colour array of the second set. */
-    int *data1;
-    /** Remaining part words. */
-    int pad3c[5];
-} ObDmaPart;
+typedef TexCache ObTextureBuffer;
 
 /**
  * Instance view holding per frame DMA lists and vertex colour buffers, so that colours can change while the last frame
@@ -651,44 +515,6 @@ typedef struct {
     /** Set to 1; assembled drawing code tests it to use these lists. */
     int active;
 } ObDoubleBuffer;
-
-/**
- * Chunk descriptor seen for its texture index and terminator.
- * @behavior partSetTextureOffset adds an offset to the texture word of every chunk of a part.
- */
-typedef struct {
-    /** Texture index of the chunk; negative values are left alone. */
-    int offset;
-    /** Packet and vertex words. */
-    int pad4[4];
-    /** The chunk format word; negative ends the list. */
-    int last;
-} PsTexEntry;
-
-/**
- * Model part record seen for its hierarchy links and chunk lists while texture indices are shifted.
- * @behavior A view of an ObPart used by partSetTextureOffset, which recurses through the hierarchy.
- */
-typedef struct {
-    /** Part kind; children of kind 3 are skipped. */
-    signed char type;
-    /** Not used here. */
-    signed char matrix;
-    /** Parent index. */
-    unsigned char pad2;
-    /** First child part, or negative. */
-    signed char child;
-    /** Next sibling part, or negative. */
-    signed char next;
-    /** Counts. */
-    unsigned char pad5[3];
-    /** Chunk list of the first geometry set, or null. */
-    PsTexEntry *tex0;
-    /** Chunk list of the second geometry set, or null. */
-    PsTexEntry *tex1;
-    /** Rest of the record; keeps the stride at 80 bytes. */
-    unsigned char pad10[80 - 16];
-} PsPart;
 
 /**
  * Bone to part matrix mapping of a skinned model, with two saved bone matrices.
@@ -711,16 +537,28 @@ typedef struct {
 } ObBones;
 
 /**
- * Skeleton slot seen for its animation file name.
- * @behavior Elements of the skeletons array, owned by the animation system; relocateParts loads the named file to pose
- * a new instance.
+ * One entry of the skeletons table: working buffers and the file name of a character skeleton.
+ * @behavior loadSkeleton fills slot 0 (male) and 1 (female) from animMake, allocating both buffers with memAlloc pool
+ * 2. The object code binds instances to an entry and loads arg as animation slot 2 to pose them.
  */
 typedef struct {
-    /** Buffers and slot state, accessed through Rig. */
-    unsigned char pad[16];
-    /** File name of the skeleton's rest animation, passed to loadAnimation. */
-    void *model;
-} ObSkeleton;
+    /** Buffer of 1152 bytes used as a matrix array, the second input of fillet blending. */
+    float (*matrices)[16];
+    /** Buffer of 512 bytes holding one pose of 7 floats per track, filled by relocateParts. */
+    float *pose;
+    /** Set to 1 when the slot is loaded. */
+    int flag;
+    /** Slot number; 1 marks the female skeleton. relocateParts zeroes it while sampling and then restores it. */
+    int idx;
+    /** Address of the skeleton file name string, stored as an integer. */
+    int arg;
+} Skeleton;
+
+/**
+ * A skeleton slot as the object code takes it.
+ * @behavior relocateParts fills the pose buffer from the rest animation named by arg, zeroing idx while it samples.
+ */
+typedef Skeleton ObSkeleton;
 
 /**
  * Prop table entry as instance creation reads it: model, skeleton number and cached bones.
@@ -789,17 +627,6 @@ typedef struct {
 } ObInstAnim;
 
 /**
- * Model header seen for the texture buffer its textures are in.
- * @behavior obInstGfx selects that buffer around drawing the instance.
- */
-typedef struct {
-    /** Header words before it. */
-    int pad0[10];
-    /** Texture buffer number (ObTex::buf); 0 for the default. */
-    int texbuf;
-} OgModel;
-
-/**
  * A 4x4 float matrix with translation in the last row.
  * @behavior Used by value for stack temporaries and as the element type of instance matrix arrays.
  */
@@ -832,82 +659,6 @@ typedef struct {
     /** pos: Translation. rotation: Rotation quaternion. */
     float pos[3], rotation[4];
 } Pose;
-
-/**
- * Skeleton slot seen for its pose buffer while a new instance is posed.
- * @behavior relocateParts casts the instance's skeleton to it. The animation system allocates the buffers.
- */
-typedef struct {
-    /** First buffer of the slot; not used here. */
-    int pad;
-    /** Pose buffer, one entry per bone, filled from the rest animation. */
-    Pose *poses;
-    /**
-     * count: Slot state word; not used here. saved: Slot number word; saved, set to 0 while poses are extracted, then
-     * restored.
-     */
-    int count, saved;
-} Rig;
-
-/**
- * Loaded animation seen for its bone count.
- * @behavior relocateParts gets it from getAnimation(2); the animation system owns it.
- */
-typedef struct {
-    /** pad: Leading words. count: Number of bones to extract. */
-    int pad[2], count;
-} Animation;
-
-/**
- * Chunk descriptor seen for its vertex range while vertices are moved into bone space.
- * @behavior transformPart and transformHead walk the chunk list; the data belongs to the model.
- */
-typedef struct {
-    /** Texture and packet words. */
-    int pad0[3];
-    /** First vertex of the chunk. */
-    int start;
-    /** Number of vertices. */
-    unsigned int count;
-    /** The chunk format word; negative ends the list. */
-    int last;
-} ThEntry;
-
-/**
- * Geometry set seen for positions, matrix bind bytes and normals.
- * @behavior Embedded in ThPart; transformPart rewrites all three arrays in place, so it must run only once per loaded
- * model.
- */
-typedef struct {
-    /** Packet header pointer. */
-    int pad0;
-    /** Positions, three floats per vertex. */
-    float *verts;
-    /** Texture coordinate and colour pointers. */
-    int pad8[2];
-    /**
-     * Four bytes per vertex; in skinned parts the first is remapped from a matrix index to 0 (parent), 1 (child) or 2
-     * (own).
-     */
-    unsigned char (*indices)[4];
-    /** Normals, three floats per vertex, or null. */
-    float *norms;
-} ThGeom;
-
-/**
- * Model part record seen for both chunk lists and geometry sets.
- * @behavior A view of an ObPart used when vertices are relocated for skinning.
- */
-typedef struct {
-    /** Hierarchy links and counts. */
-    int pad0[2];
-    /** list: Chunk list of the first set, or null. alternate: Chunk list of the second set, or null. */
-    ThEntry *list, *alternate;
-    /** Lights pointer. */
-    int pad10;
-    /** geom: First geometry set. alternateGeom: Second geometry set. */
-    ThGeom geom, alternateGeom;
-} ThPart;
 
 /**
  * Prop fields a line test needs to bring the line into model space.

@@ -6,35 +6,11 @@
 #include "prop_layout.h"
 
 /**
- * One entry of the skeletons table: working buffers and the file name of a character skeleton.
- * @behavior loadSkeleton fills slot 0 (male) and 1 (female) from animMake, allocating both buffers with memAlloc pool
- * 2. The object code binds instances to an entry and loads arg as animation slot 2 to pose them.
- */
-typedef struct {
-    /** Buffer of 1152 bytes used as a matrix array, the second input of fillet blending. */
-    float (*matrices)[16];
-    /** Buffer of 512 bytes holding one pose of 7 floats per track, filled by relocateParts. */
-    float *pose;
-    /** Set to 1 when the slot is loaded. */
-    int flag;
-    /** Slot number; 1 marks the female skeleton. relocateParts zeroes it while sampling and then restores it. */
-    int idx;
-    /** Address of the skeleton file name string, stored as an integer. */
-    int arg;
-} Skeleton;
-
-/**
- * Model header giving the part and matrix counts that the animation code needs.
- * @behavior The table of numparts records of 80 bytes (ObPart) lies immediately before this header in the loaded model.
- * animUpdate and the part tree walkers only read it.
+ * The model header as the animation code takes it, for the part and matrix counts.
+ * @behavior The numparts part records lie immediately before the header. numMatrices of 0 makes animUpdate return.
  * @invariant The part table starts exactly numparts * 80 bytes below the header.
  */
-typedef struct {
-    /** Number of 80-byte part records that precede the header. */
-    int numparts;
-    /** Number of matrices of the model; 0 makes animUpdate return, otherwise it bounds the identity reset loop. */
-    int numMatrices;
-} CalModel;
+typedef ObModel CalModel;
 
 /**
  * Playback state of one of the two animations of a character: id, time, sampled root motion, speed and turn progress.

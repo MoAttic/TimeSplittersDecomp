@@ -8,17 +8,29 @@ Source: `include/ob_layout.h`
 
 ## Data
 
-### struct ObBgLight
+### struct Light
 
 ```c
-struct ObBgLight
+struct Light
 ```
 
-A light record stored in a model part, used to light objects placed in the level.
+Lighting view of a light record: position, direction, colour and intensity.
 
 Behavior:
 
-- Part of the loaded model data: ObPart::lights points to numlights of them. bglightAdd collects pointers to them in bglights (at most 300), and the lighting code reads each through the Light layout; partTransform moves positions inside them in place.
+- bglights entries are cast to it by bglightGet and the lighting update. It aliases an ObBgLight in loaded model data and is only read through this type. A light affects points within 20 units.
+
+### struct ObVifChunk
+
+```c
+struct ObVifChunk
+```
+
+Descriptor of one draw chunk of a model part.
+
+Behavior:
+
+- Elements of the arrays at ObPart::chunks, loaded model data ended by a negative format. Used to build the VIF and DMA lists.
 
 ### struct ObGeometry
 
@@ -26,11 +38,11 @@ Behavior:
 struct ObGeometry
 ```
 
-The packet and vertex position arrays that start one geometry set of a model part.
+The six vertex arrays of one geometry set of a model part.
 
 Behavior:
 
-- Embedded twice in ObPart. The arrays are loaded model data relocated by obRelocate; ob.c reads them for bounds, collision polygons and vertex transforms.
+- Embedded twice in ObPart. The arrays are loaded model data relocated by obRelocate; ob.c reads them for bounds, collision polygons, vertex transforms and DMA references, and rewrites positions, bind bytes and normals in place when vertices are moved into bone space, so that must run only once per loaded model.
 
 ### struct OgProp
 
@@ -54,7 +66,7 @@ One part record of a loaded model: hierarchy links, chunk lists, lights and two 
 
 Behavior:
 
-- The numparts records precede the model header, so the first is found at header minus numparts. Loaded with the model file; obRelocate fixes its pointers, and obCalcPartBounds stores a heap allocated ObChunkBounds array in its last word. The same 80 bytes are viewed as PsPart, ThPart, ObVifPart and ObDmaPart.
+- The numparts records precede the model header, so the first is found at header minus numparts. Loaded with the model file; obRelocate fixes its pointers, and obCalcPartBounds stores a heap allocated ObChunkBounds array in its last word. obRelocate views the same 80 bytes as RlPart.
 
 ### struct ObTexInfo
 
@@ -91,42 +103,6 @@ The words of a model instance that are cleared to delete it.
 Behavior:
 
 - obInstDelete writes through it and counts the freed slot in num_deleted_instances; obInstNew reuses a slot whose first word is 0. The heap memory the instance used is not freed here.
-
-### struct ObTex
-
-```c
-struct ObTex
-```
-
-Model header fields that track loading of the model's textures.
-
-Behavior:
-
-- obLoad, obLoadTextures and obFreeTextures use this view of the loaded model header (ObModel).
-
-### struct ObPreloadInfo
-
-```c
-struct ObPreloadInfo
-```
-
-Preload entry of a model file, seen for the loaded data.
-
-Behavior:
-
-- obPreloadTextures and obLoad get it from preloadGetOb; the preload system owns it and the data.
-
-### struct ObPreloadTail
-
-```c
-struct ObPreloadTail
-```
-
-Model header seen only for its textures loaded flag.
-
-Behavior:
-
-- obPreloadTextures sets the flag after queuing a file's numbered textures, so that obInstNew does not load them again.
 
 ### struct ObFlashState
 
@@ -182,7 +158,7 @@ Behavior:
 struct ObBullet
 ```
 
-A light emitting bullet as instance lighting sees it: colour and position.
+A light emitting bullet as instance lighting sees it: list links, colour and position.
 
 Behavior:
 
@@ -213,18 +189,6 @@ One placed instance of a model: owner prop and drawing overrides.
 Behavior:
 
 - obReset allocates the pool obinstances (300 entries of 328 bytes, 20 on level 102); obInstNew takes a slot and obInstDelete frees it. The model pointer is the first word, and other views name the remaining offsets (LightInstance, ObSkeletonInstance, ObInstAnim, ObLineInst).
-
-### struct Light
-
-```c
-struct Light
-```
-
-Lighting view of a light record: position, direction, colour and intensity.
-
-Behavior:
-
-- bglights entries are cast to it by bglightGet and the lighting update. It aliases an ObBgLight in loaded model data and is only read through this type. A light affects points within 20 units.
 
 ### struct LightTest
 
@@ -286,18 +250,6 @@ Behavior:
 
 - obInstLightUpdate reads the model, matrices and source and writes the direction and colour outputs, which obInstNew places in scratchpad memory. It keeps smoothed light positions and colours in the instance between frames.
 
-### struct ObChunkRange
-
-```c
-struct ObChunkRange
-```
-
-Chunk descriptor seen for the first packet and first vertex when bounds are computed.
-
-Behavior:
-
-- obCalcPartBounds casts each 6-word chunk descriptor to it; the data belongs to the loaded model.
-
 ### struct ObBounds
 
 ```c
@@ -358,102 +310,6 @@ Behavior:
 
 - obRelocate adds the file load address to every nonzero pointer word and clears the chunk bounds word.
 
-### struct ObDmaGeometry
-
-```c
-struct ObDmaGeometry
-```
-
-The six vertex arrays of one geometry set.
-
-Behavior:
-
-- Embedded in ObVifPart; partPrecalcDmaData builds DMA references into the arrays, which belong to the loaded model.
-
-### struct ObVifChunk
-
-```c
-struct ObVifChunk
-```
-
-Descriptor of one draw chunk of a model part.
-
-Behavior:
-
-- Elements of the arrays at ObPart::chunks, loaded model data ended by a negative format. Used to build the VIF and DMA lists.
-
-### struct ObVifPart
-
-```c
-struct ObVifPart
-```
-
-Model part record as the graphics list builders read it.
-
-Behavior:
-
-- A view of an ObPart used by partPrecalcVifData and partPrecalcDmaData.
-
-### struct ObDmaTag
-
-```c
-struct ObDmaTag
-```
-
-Source chain DMA tag that references a block of quadwords.
-
-Behavior:
-
-- ob.c types gfxtag as a pointer to this while building per part lists and advances it after each tag. The list memory is heap allocated by partPrecalcDmaData.
-
-### struct ObTexture
-
-```c
-struct ObTexture
-```
-
-Texture buffer record seen for its selection packet.
-
-Behavior:
-
-- Elements of ObTextureBuffer::textures, owned by the texture system; partPrecalcDmaData references commands from the part's DMA list.
-
-### struct ObTextureBuffer
-
-```c
-struct ObTextureBuffer
-```
-
-Current texture buffer seen for its texture records.
-
-Behavior:
-
-- The type ob.h gives thistexbuf; the texture system owns it.
-
-### struct ObDmaEntry
-
-```c
-struct ObDmaEntry
-```
-
-Chunk descriptor seen for the vertex range and terminator, used to size a part's vertex colour copy.
-
-Behavior:
-
-- obPrecalcDbufGfxData walks to the last chunk of a list; the data belongs to the model.
-
-### struct ObDmaPart
-
-```c
-struct ObDmaPart
-```
-
-Model part record seen for its chunk lists and vertex colour arrays, for double buffering.
-
-Behavior:
-
-- obPrecalcDbufGfxData temporarily points data0 and data1 at new buffers while it builds per frame DMA lists, then restores them.
-
 ### struct ObDoubleBuffer
 
 ```c
@@ -465,30 +321,6 @@ Instance view holding per frame DMA lists and vertex colour buffers, so that col
 Behavior:
 
 - obPrecalcDbufGfxData, called from room lighting on first use, heap allocates the tables, lists and buffers; index 0 or 1 in each table is the frame.
-
-### struct PsTexEntry
-
-```c
-struct PsTexEntry
-```
-
-Chunk descriptor seen for its texture index and terminator.
-
-Behavior:
-
-- partSetTextureOffset adds an offset to the texture word of every chunk of a part.
-
-### struct PsPart
-
-```c
-struct PsPart
-```
-
-Model part record seen for its hierarchy links and chunk lists while texture indices are shifted.
-
-Behavior:
-
-- A view of an ObPart used by partSetTextureOffset, which recurses through the hierarchy.
 
 ### struct ObBones
 
@@ -502,17 +334,17 @@ Behavior:
 
 - obBindSkeleton allocates it and its arrays the first time a model is bound and caches it in the prop table entry for later instances.
 
-### struct ObSkeleton
+### struct Skeleton
 
 ```c
-struct ObSkeleton
+struct Skeleton
 ```
 
-Skeleton slot seen for its animation file name.
+One entry of the skeletons table: working buffers and the file name of a character skeleton.
 
 Behavior:
 
-- Elements of the skeletons array, owned by the animation system; relocateParts loads the named file to pose a new instance.
+- loadSkeleton fills slot 0 (male) and 1 (female) from animMake, allocating both buffers with memAlloc pool 2. The object code binds instances to an entry and loads arg as animation slot 2 to pose them.
 
 ### struct ObSkeletalModel
 
@@ -550,18 +382,6 @@ Behavior:
 
 - obInstSetAnim writes it. The words are the two animation slots that anim.c reads as AnimSlot a and b.
 
-### struct OgModel
-
-```c
-struct OgModel
-```
-
-Model header seen for the texture buffer its textures are in.
-
-Behavior:
-
-- obInstGfx selects that buffer around drawing the instance.
-
 ### struct ObMatrix
 
 ```c
@@ -598,66 +418,6 @@ Behavior:
 
 - extractAnimData fills one on relocateParts' stack; it is stored in the skeleton and turned into a scratchpad matrix.
 
-### struct Rig
-
-```c
-struct Rig
-```
-
-Skeleton slot seen for its pose buffer while a new instance is posed.
-
-Behavior:
-
-- relocateParts casts the instance's skeleton to it. The animation system allocates the buffers.
-
-### struct Animation
-
-```c
-struct Animation
-```
-
-Loaded animation seen for its bone count.
-
-Behavior:
-
-- relocateParts gets it from getAnimation(2); the animation system owns it.
-
-### struct ThEntry
-
-```c
-struct ThEntry
-```
-
-Chunk descriptor seen for its vertex range while vertices are moved into bone space.
-
-Behavior:
-
-- transformPart and transformHead walk the chunk list; the data belongs to the model.
-
-### struct ThGeom
-
-```c
-struct ThGeom
-```
-
-Geometry set seen for positions, matrix bind bytes and normals.
-
-Behavior:
-
-- Embedded in ThPart; transformPart rewrites all three arrays in place, so it must run only once per loaded model.
-
-### struct ThPart
-
-```c
-struct ThPart
-```
-
-Model part record seen for both chunk lists and geometry sets.
-
-Behavior:
-
-- A view of an ObPart used when vertices are relocated for skinning.
-
 ### struct ObLineOwner
 
 ```c
@@ -690,6 +450,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [dmatag](dmatag.md), [em_layout](em_layout.md), [preload_layout](preload_layout.md)
 - Used By: [anim_layout](anim_layout.md), [bg_layout](bg_layout.md), [gun_layout](gun_layout.md), [ob](../src/ob/ob.md)
 - Related Blobs: none

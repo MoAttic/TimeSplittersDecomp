@@ -223,7 +223,7 @@ Parameters:
 ### obCalcChunkBounds
 
 ```c
-void obCalcChunkBounds(ObGeometry *geometry, ObChunkRange *chunk, struct ObBounds *bounds);
+void obCalcChunkBounds(ObGeometry *geometry, ObVifChunk *chunk, struct ObBounds *bounds);
 ```
 
 Compute the bounding box of the vertices of one chunk.
@@ -801,7 +801,7 @@ Parameters:
 ### transformHead
 
 ```c
-void transformHead(void *ob, ThPart *part, float *mtx);
+void transformHead(void *ob, ObPart *part, float *mtx);
 ```
 
 Move the first geometry set of a part into the space of a matrix.
@@ -972,6 +972,6 @@ Parameters:
 
 ## Related
 
-- Uses: [include/chr](../../include/chr.md), [include/game](../../include/game.md), [ob_layout](../../include/ob_layout.md), [ps2regs](../../include/ps2regs.md)
+- Uses: [anim_layout](../../include/anim_layout.md), [include/chr](../../include/chr.md), [include/game](../../include/game.md), [ob_layout](../../include/ob_layout.md), [ps2regs](../../include/ps2regs.md)
 - Used By: none
 - Related Blobs: none

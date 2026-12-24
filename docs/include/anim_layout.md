@@ -8,34 +8,6 @@ Source: `include/anim_layout.h`
 
 ## Data
 
-### struct Skeleton
-
-```c
-struct Skeleton
-```
-
-One entry of the skeletons table: working buffers and the file name of a character skeleton.
-
-Behavior:
-
-- loadSkeleton fills slot 0 (male) and 1 (female) from animMake, allocating both buffers with memAlloc pool 2. The object code binds instances to an entry and loads arg as animation slot 2 to pose them.
-
-### struct CalModel
-
-```c
-struct CalModel
-```
-
-Model header giving the part and matrix counts that the animation code needs.
-
-Behavior:
-
-- The table of numparts records of 80 bytes (ObPart) lies immediately before this header in the loaded model. animUpdate and the part tree walkers only read it.
-
-Invariants:
-
-- The part table starts exactly numparts * 80 bytes below the header.
-
 ### struct AnimSlot
 
 ```c
@@ -129,5 +101,5 @@ None.
 ## Related
 
 - Uses: [enemy_layout](enemy_layout.md), [ob_layout](ob_layout.md), [prop_layout](prop_layout.md)
-- Used By: [chr_layout](chr_layout.md), [anim](../src/anim/anim.md)
+- Used By: [chr_layout](chr_layout.md), [anim](../src/anim/anim.md), [ob](../src/ob/ob.md)
 - Related Blobs: none

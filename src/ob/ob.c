@@ -1,4 +1,5 @@
 #include "../../include/ps2regs.h"
+#include "../../include/anim_layout.h"
 #include "../../include/ob_layout.h"
 #include "../../include/ob.h"
 /* TimeSplitters (USA) v2.00, ob/ob.c. */
@@ -8,7 +9,7 @@
 #include "../../include/timer.h"
 
 void *memAlloc(int size, int align);
-ObPreloadInfo *preloadGetOb(int id);
+Preload *preloadGetOb(int id);
 void *fileGetMem(int id);
 void *fileLoad(int id, int, int);
 void obRelocate(ObModel *ob, int base);
@@ -1227,11 +1228,11 @@ void obMergeChunkPolys(ObMerge *merge, ObGeometry *geom, int *chunk, ObChunkBoun
  * @param bounds Receives the minimum and maximum corners.
  * @note The vertex sum is accumulated and then discarded.
  */
-void obCalcChunkBounds(ObGeometry *geometry, ObChunkRange *chunk, struct ObBounds *bounds) {
+void obCalcChunkBounds(ObGeometry *geometry, ObVifChunk *chunk, struct ObBounds *bounds) {
     register int first __asm__("$3") = chunk->firstPacket;
     float lo[4], hi[4], sum[4];
     register int (*packet)[4] __asm__("$5") = geometry->packets + first;
-    float (*vertex)[3] = geometry->xyz + chunk->firstVertex;
+    float (*vertex)[3] = geometry->xyz + chunk->start;
     int flags;
     register int count __asm__("$3");
     int end;
@@ -1307,10 +1308,10 @@ void obCalcPartBounds(ObPart *p, void *bounds)
     ObChunkBounds *entry;
     if (bounds) {
         first = ((int **)p)[3];
-        geometry = &p->geometry1;
+        geometry = &p->geometry[1];
     } else {
         first = ((int **)p)[2];
-        geometry = &p->geometry0;
+        geometry = &p->geometry[0];
     }
     n = 0;
     for (chunk = first; chunk && chunk[5] >= 0; chunk += 6)
@@ -1326,7 +1327,7 @@ void obCalcPartBounds(ObPart *p, void *bounds)
     for (i = 0; i < n; i++)
         ((ObChunkBounds **)p)[19][i].mode = bounds;
     for (chunk = first, entry = ((ObChunkBounds **)p)[19]; chunk[5] >= 0; chunk += 6, entry++)
-        obCalcChunkBounds(geometry, (ObChunkRange *)chunk, &entry->bounds);
+        obCalcChunkBounds(geometry, (ObVifChunk *)chunk, &entry->bounds);
     for (i = 0; i < n; i++)
         ((ObChunkBounds **)p)[19][i].index = -1;
     merge.pass = 0;
@@ -1412,17 +1413,17 @@ void obRelocate(ObModel *ob, int base)
  * @param id File id of the model.
  */
 void obPreloadTextures(int id) {
-    ObPreloadInfo *p = preloadGetOb(id);
+    Preload *p = preloadGetOb(id);
     if (p != 0) {
-        int *base = p->data;
+        int *base = p->arg;
         ObTexInfo *tex = (ObTexInfo *)(base[0] + (unsigned int)base);
-        ObPreloadTail *tail = (ObPreloadTail *)(base[1] + (unsigned int)base);
+        ObModel *tail = (ObModel *)(base[1] + (unsigned int)base);
         if (!(tex->flags & 0x10000000)) {
             int i;
             for (i = 0; tex[i].offset != -1; i++) {
                 preloadPass2AddTexNum(tex[i].offset, (int)&tex[i], 0);
             }
-            tail->preloaded = 1;
+            tail->loaded = 1;
         }
     }
 }
@@ -1486,7 +1487,7 @@ void bcopy(const void *src, void *dst, unsigned size);
 void obLoadTextures(void *ob)
 {
     ObTex *tex = ob;
-    ObTexInfo *list = tex->texlist;
+    ObTexInfo *list = tex->textures;
     int i;
     if (list->flags & 0x10000000) {
         int bytes;
@@ -1549,11 +1550,11 @@ void obFreeTextures(ObTex *tex) {
  * @note Textures of a list that holds addresses are loaded later, by obInstNew.
  */
 void *obLoad(int id) {
-    ObPreloadInfo *pre = preloadGetOb(id);
+    Preload *pre = preloadGetOb(id);
     int *buf;
     ObTex *ob;
     if (pre != 0) {
-        buf = pre->data;
+        buf = pre->arg;
     } else {
         buf = (int *)fileGetMem(id);
         if (buf == 0) {
@@ -1561,10 +1562,10 @@ void *obLoad(int id) {
         }
     }
     ob = (ObTex *)(buf[1] + (int)buf);
-    ob->texlist = (void *)(buf[0] + (int)buf);
-    texinfoRelocate((ObTexInfo *)ob->texlist, (int)buf);
+    ob->textures = (void *)(buf[0] + (int)buf);
+    texinfoRelocate((ObTexInfo *)ob->textures, (int)buf);
     obRelocate((ObModel *)ob, (int)buf);
-    if (!(((ObTexInfo *)ob->texlist)->flags & 0x10000000)) {
+    if (!(((ObTexInfo *)ob->textures)->flags & 0x10000000)) {
         obLoadTextures(ob);
     }
     obPrecalcGfxData((ObModel *)ob);
@@ -1589,7 +1590,7 @@ void *obLoad(int id) {
  */
 void partPrecalcVifData(ObModel *ob, int part, int buffer)
 {
-    ObVifPart *p = (ObVifPart *)ob - ob->numparts + part;
+    ObPart *p = (ObPart *)ob - ob->numparts + part;
     ObVifChunk *chunk = buffer ? p->chunks[1] : p->chunks[0];
     int n = 0;
     int *data = 0;
@@ -1599,7 +1600,7 @@ void partPrecalcVifData(ObModel *ob, int part, int buffer)
         ObVifChunk *end;
         for (end = chunk; end->format >= 0; end++)
             n++;
-        if (p->type == 0) {
+        if ((unsigned char)p->kind == 0) {
             data = memAlloc(n * 80, 1);
             for (i = 0; i < n; i++, chunk++) {
                 int *dst = data + i * 20;
@@ -1611,7 +1612,7 @@ void partPrecalcVifData(ObModel *ob, int part, int buffer)
                     VIF_UNPACK(ucode_loadnorm, 0x68008000, (chunk->vertices + 3) & ~3U);
                 }
             }
-        } else if (p->type >= 1 && p->type <= 3) {
+        } else if ((unsigned char)p->kind >= 1 && (unsigned char)p->kind <= 3) {
             data = memAlloc(n * 96, 1);
             for (i = 0; i < n; i++, chunk++) {
                 int *dst = data + i * 24;
@@ -1636,9 +1637,9 @@ void dlPopDmaTag(void);
 #define OB_REF(addr, size) { \
     void *pointer = (addr); \
     int qwc = (size); \
-    gfxtag->type = 0x30; \
-    gfxtag->address = pointer; \
-    gfxtag->count = qwc; \
+    gfxtag->id = 0x30; \
+    gfxtag->next = pointer; \
+    gfxtag->qwc = qwc; \
     gfxtag++; \
 }
 #define OB_STREAM(addr, size) { \
@@ -1674,7 +1675,7 @@ void dlPopDmaTag(void);
             int index = textures[chunk->texture].offset; \
             if (index < 0) \
                 index = 0; \
-            OB_REF(thistexbuf->textures[index].commands, 8); \
+            OB_REF(((EmImage *)thistexbuf->texs)[index].commands, 8); \
         } \
         { \
             int (*program)[8] = startucode; \
@@ -1701,9 +1702,9 @@ void dlPopDmaTag(void);
  */
 void partPrecalcDmaData(ObModel *ob, int part, int buffer)
 {
-    ObVifPart *p = (ObVifPart *)ob - ob->numparts + part;
+    ObPart *p = (ObPart *)ob - ob->numparts + part;
     ObVifChunk *chunk = buffer ? p->chunks[1] : p->chunks[0];
-    ObDmaGeometry *g = buffer ? &p->geometry[1] : &p->geometry[0];
+    ObGeometry *g = buffer ? &p->geometry[1] : &p->geometry[0];
     ObTexInfo *textures = ob->textureOverride;
     ObDmaTag *data = 0;
     int *vif;
@@ -1717,9 +1718,9 @@ void partPrecalcDmaData(ObModel *ob, int part, int buffer)
     vif = ((int **)ob->vifData[buffer])[part];
     if (chunk) {
         i = 0;
-        if ((signed char)p->type == 0) {
+        if (p->kind == 0) {
             OB_DMA_LIST(9, 3, 20, 0);
-        } else if (p->type >= 1 && p->type <= 3) {
+        } else if ((unsigned char)p->kind >= 1 && (unsigned char)p->kind <= 3) {
             OB_DMA_LIST(11, 4, 24, 1);
         }
     }
@@ -1764,20 +1765,20 @@ void obPrecalcGfxData(ObModel *ob) {
 }
 
 #define BUILD_SIDE(side, field) { \
-    if (part->entries[side]) { \
-        ObDmaEntry *entry = part->entries[side]; \
+    if (part->chunks[side]) { \
+        ObVifChunk *entry = part->chunks[side]; \
         register int *savedData __asm__("$22"); \
         int bytes; \
         int *old; \
-        if (entry->last >= 0) { \
-            while (entry[1].last >= 0) \
+        if (entry->format >= 0) { \
+            while (entry[1].format >= 0) \
                 entry++; \
         } else if (side == 0) { \
             __asm__ volatile ("" : : "r"(i * 4)); \
         } \
         old = part->field; \
         __asm__("daddu %0,%1,$0" : "=r"(savedData) : "r"(old)); \
-        bytes = ((entry->start + entry->size) * 4 + 15) & 0xfffffff0U; \
+        bytes = ((entry->start + entry->vertices) * 4 + 15) & 0xfffffff0U; \
         BUILD_DMA(0, side, field); \
         BUILD_DMA(1, side, field); \
     } else { \
@@ -1800,7 +1801,7 @@ void obPrecalcGfxData(ObModel *ob) {
 void obPrecalcDbufGfxData(ObDoubleBuffer *input)
 {
     ObDoubleBuffer *inst = input;
-    ObDmaPart *parts = (ObDmaPart *)inst->model - inst->model->numparts;
+    ObPart *parts = (ObPart *)inst->model - inst->model->numparts;
     int i;
 #define ALLOC_TABLE() memAlloc((inst->model->numparts * 4 + 15) & 0xfffffff0U, 1)
     inst->dma[0][0] = ALLOC_TABLE();
@@ -1814,9 +1815,9 @@ void obPrecalcDbufGfxData(ObDoubleBuffer *input)
 #undef ALLOC_TABLE
     inst->active = 1;
     for (i = 0; i < inst->model->numparts; i++) {
-        ObDmaPart *part = &parts[i];
-        BUILD_SIDE(0, data0);
-        BUILD_SIDE(1, data1);
+        ObPart *part = &parts[i];
+        BUILD_SIDE(0, geometry[0].rgba);
+        BUILD_SIDE(1, geometry[1].rgba);
     }
 }
 #undef BUILD_SIDE
@@ -1833,25 +1834,25 @@ void obPrecalcDbufGfxData(ObDoubleBuffer *input)
  */
 void partSetTextureOffset(ObModel *ob, int idx, int off)
 {
-    PsPart *part = (PsPart *)ob - ob->numparts + idx;
-    PsTexEntry *entry0, *entry1;
-    if (part->tex0) {
-        entry0 = part->tex0;
-        for (; entry0->last >= 0; entry0++) {
-            if (entry0->offset >= 0) {
-                entry0->offset += off;
+    ObPart *part = (ObPart *)ob - ob->numparts + idx;
+    ObVifChunk *entry0, *entry1;
+    if (part->chunks[0]) {
+        entry0 = part->chunks[0];
+        for (; entry0->format >= 0; entry0++) {
+            if (entry0->texture >= 0) {
+                entry0->texture += off;
             }
         }
     }
-    if (part->tex1) {
-        entry1 = part->tex1;
-        for (; entry1->last >= 0; entry1++) {
-            if (entry1->offset >= 0) {
-                entry1->offset += off;
+    if (part->chunks[1]) {
+        entry1 = part->chunks[1];
+        for (; entry1->format >= 0; entry1++) {
+            if (entry1->texture >= 0) {
+                entry1->texture += off;
             }
         }
     }
-    if (part->child >= 0 && part->type != 3) {
+    if (part->child >= 0 && part->kind != 3) {
         partSetTextureOffset(ob, part->child, off);
     }
     if (part->next >= 0) {
@@ -1868,7 +1869,7 @@ void partSetTextureOffset(ObModel *ob, int idx, int off)
  */
 void obSetTexList(ObTex *tex, void *list) {
     partSetTextureOffset2(tex, 0);
-    tex->texlist = list;
+    tex->textures = list;
 }
 void partTransform(void *a, int b, int c, void *d);
 void partColour(void *a, int b, int c, void *d);
@@ -1917,10 +1918,10 @@ nextPart: {
         int i;
         alt = local.alt;
         chunk = alt ? ((int **)p)[3] : ((int **)p)[2];
-        second = &p->geometry0;
+        second = &p->geometry[0];
         alt = local.alt;
         local.geometry = second;
-        second = &p->geometry1;
+        second = &p->geometry[1];
         first = local.geometry;
         __asm__("movn %0,%1,%2" : "+r"(first) : "r"(second), "r"(alt));
         local.geometry = first;
@@ -2220,7 +2221,7 @@ void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int second
     skeleton = model->skeleton == -1 ? 0 : &skeletons[model->skeleton];
     inst->skeleton = skeleton;
     inst->bones = bones;
-    relocateParts(inst, skeleton->model, secondary == 0);
+    relocateParts(inst, (void *)skeleton->arg, secondary == 0);
     getBoneMatrixNum(model->model, model->bones);
 }
 
@@ -2290,7 +2291,7 @@ void partGfx(ObInst *inst, int part, int flag);
  */
 void obInstGfx(ObInst *inst, int flag)
 {
-    OgModel *model = *(OgModel **)inst;
+    ObModel *model = *(ObModel **)inst;
     unsigned int flags = ((OgProp *)inst->owner)->flags;
     int blend, dither, zb;
     if (!((0x1000000 << *currentplayer) & flags)) {
@@ -2302,8 +2303,8 @@ void obInstGfx(ObInst *inst, int flag)
     blend = -1;
     dither = -1;
     zb = -1;
-    if (model->texbuf) {
-        emSelectTexBuffer(model->texbuf);
+    if (model->buf) {
+        emSelectTexBuffer(model->buf);
     }
 #ifdef VERSION_US_1_1
     if (inst->blendMode != 0)
@@ -2340,7 +2341,7 @@ void obInstGfx(ObInst *inst, int flag)
     if (zb != -1) {
         dlSetZB(zb);
     }
-    if (!(*(OgModel **)inst)->texbuf) {
+    if (!(*(ObModel **)inst)->buf) {
         return;
     }
     emSelectTexBuffer(0);
@@ -2392,11 +2393,11 @@ void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, in
 void partRelocate(ObModel **ob, int part);
 
 void loadAnimation(char *, int);
-Animation *getAnimation(int);
+AnimEntry *getAnimation(int);
 int strlen(const char *);
 int strcasecmp(const char *, const char *);
 float chrGetScale(int);
-void extractAnimData(ObSkeletonInstance *, Animation *, int, int, Pose *, float);
+void extractAnimData(ObSkeletonInstance *, AnimEntry *, int, int, Pose *, float);
 void quaternionToMatrix(ObMatrix *, float *);
 void calGlobalMatrices(void *, ObMatrix *, int, int);
 void animSetMatrixArray(ObMatrix *);
@@ -2423,20 +2424,20 @@ void relocateParts(ObSkeletonInstance *inst, void *model, int first)
     int index;
     int saved;
     int i;
-    Animation *anim;
+    AnimEntry *anim;
     char *name = model;
     ObMatrix *scratch = (ObMatrix *)EE_SCRATCHPAD;
     ObMatrixAlignment *obj = (ObMatrixAlignment *)inst;
     loadAnimation(name, 2);
     anim = getAnimation(2);
-    saved = ((Rig *)inst->skeleton)->saved;
-    ((Rig *)inst->skeleton)->saved = 0;
-    for (i = 0; i < anim->count; ) {
+    saved = ((Skeleton *)inst->skeleton)->idx;
+    ((Skeleton *)inst->skeleton)->idx = 0;
+    for (i = 0; i < anim->kind; ) {
         if (!strcasecmp(name + (strlen(name) - 9), "fskel.raw"))
             extractAnimData(inst, anim, i, 0, &pose, chrGetScale(chrnew_lastchrnum) / 1.03999f);
         else
             extractAnimData(inst, anim, i, 0, &pose, chrGetScale(chrnew_lastchrnum));
-        ((Rig *)inst->skeleton)->poses[i] = pose;
+        ((Pose *)inst->skeleton->pose)[i] = pose;
         q[0] = pose.rotation[0];
         q[1] = pose.rotation[1];
         q[2] = pose.rotation[2];
@@ -2448,7 +2449,7 @@ void relocateParts(ObSkeletonInstance *inst, void *model, int first)
         i++;
         __asm__("" : : : "memory");
     }
-    ((Rig *)inst->skeleton)->saved = saved;
+    ((Skeleton *)inst->skeleton)->idx = saved;
     index = 0;
     matrixAlign(obj, scratch, 0, &index);
     calGlobalMatrices(inst, obj->matrices, 0, -1);
@@ -2547,22 +2548,22 @@ void transformPart(ObModel **ob, ObPart *p, int flag)
     float child[16] __attribute__((aligned(16)));
     float tmp[16] __attribute__((aligned(16)));
     float vec[4] __attribute__((aligned(16)));
-    ThPart *part = (ThPart *)p;
-    ThEntry *e;
+    ObPart *part = p;
+    ObVifChunk *e;
     unsigned int j;
     ObPart *a, *b;
-    ThGeom *g;
+    ObGeometry *g;
 
     if (!flag) {
-        if (!part->list)
+        if (!part->chunks[0])
             return;
-        e = part->list;
-        g = &part->geom;
+        e = part->chunks[0];
+        g = &part->geometry[0];
     } else {
-        if (!part->alternate)
+        if (!part->chunks[1])
             return;
-        e = part->alternate;
-        g = &part->alternateGeom;
+        e = part->chunks[1];
+        g = &part->geometry[1];
     }
     if (p->kind >= 1 && p->kind <= 3) {
         ObPart *parts = (ObPart *)*ob - (*ob)->numparts;
@@ -2580,14 +2581,14 @@ void transformPart(ObModel **ob, ObPart *p, int flag)
             animLoadMatrix(p->matrix);
             sceVu0CopyMatrix((ObMatrix *)local, (ObMatrix *)animGetModelview());
         }
-        for (; e->last >= 0; e++) {
-            float *v = g->verts + e->start * 3;
-            unsigned char (*index)[4] = g->indices + e->start;
+        for (; e->format >= 0; e++) {
+            float *v = (float *)g->xyz + e->start * 3;
+            unsigned char (*index)[4] = (unsigned char (*)[4])g->indices + e->start;
             float *n = 0;
-            if (g->norms) {
-                n = g->norms + e->start * 3;
+            if (g->normals) {
+                n = (float *)g->normals + e->start * 3;
             }
-            for (j = 0; j < e->count; j++, index++) {
+            for (j = 0; j < e->vertices; j++, index++) {
                 float *mtx;
                 if ((*index)[0] == a->matrix) {
                     (*index)[0] = 0;
@@ -2617,13 +2618,13 @@ void transformPart(ObModel **ob, ObPart *p, int flag)
     } else {
         animLoadMatrix(p->matrix);
         sceVu0CopyMatrix((ObMatrix *)local, (ObMatrix *)animGetModelview());
-        for (; e->last >= 0; e++) {
-            float *v = g->verts + e->start * 3;
+        for (; e->format >= 0; e++) {
+            float *v = (float *)g->xyz + e->start * 3;
             float *n = 0;
-            if (g->norms) {
-                n = g->norms + e->start * 3;
+            if (g->normals) {
+                n = (float *)g->normals + e->start * 3;
             }
-            for (j = 0; j < e->count; j++) {
+            for (j = 0; j < e->vertices; j++) {
                 sceVu0TransposeMatrix(tmp, local);
                 vec[0] = v[0] - local[12];
                 vec[1] = v[1] - local[13];
@@ -2650,21 +2651,21 @@ void transformPart(ObModel **ob, ObPart *p, int flag)
  * @param part Part to convert. A part without a first list is left unchanged.
  * @param mtx 4 by 4 matrix of 16 floats.
  */
-void transformHead(void *ob, ThPart *part, float *mtx)
+void transformHead(void *ob, ObPart *part, float *mtx)
 {
     float tmp[16] __attribute__((aligned(16)));
     float vec[4] __attribute__((aligned(16)));
-    if (part->list) {
-        ThEntry *e = part->list;
-        ThGeom *g = &part->geom;
-        for (; e->last >= 0; e++) {
-            float *v = g->verts + e->start * 3;
+    if (part->chunks[0]) {
+        ObVifChunk *e = part->chunks[0];
+        ObGeometry *g = &part->geometry[0];
+        for (; e->format >= 0; e++) {
+            float *v = (float *)g->xyz + e->start * 3;
             float *n = 0;
             unsigned int j;
-            if (g->norms) {
-                n = g->norms + e->start * 3;
+            if (g->normals) {
+                n = (float *)g->normals + e->start * 3;
             }
-            for (j = 0; j < e->count; j++) {
+            for (j = 0; j < e->vertices; j++) {
                 sceVu0TransposeMatrix(tmp, mtx);
                 vec[0] = v[0] - mtx[12];
                 vec[1] = v[1] - mtx[13];
@@ -2838,10 +2839,10 @@ int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *h
             continue;
         if (box->mode) {
             chunk = ((int **)p)[3];
-            geom = &p->geometry1;
+            geom = &p->geometry[1];
         } else {
             chunk = ((int **)p)[2];
-            geom = &p->geometry0;
+            geom = &p->geometry[0];
         }
         mask = ((unsigned short *)p)[34];
         if (mask && !(mask & inst->mask))
