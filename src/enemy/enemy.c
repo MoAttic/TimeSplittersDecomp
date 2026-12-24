@@ -54,7 +54,323 @@ void *lvGetLevelSetup(int level);
 
 void *clearDist(void *, int, unsigned int) __asm__("memset");
 
-__asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
+/* Engagement distances and burst length by gun type. */
+AttackRange firerange[30] = {
+    {8.0f, 18.0f, 2},
+    {8.0f, 25.0f, 6},
+    {10.0f, 25.0f, 6},
+    {12.0f, 40.0f, 1},
+    {8.0f, 25.0f, 6},
+    {12.0f, 25.0f, 6},
+    {8.0f, 25.0f, 15},
+    {8.0f, 25.0f, 6},
+    {12.0f, 40.0f, 1},
+    {8.0f, 18.0f, 3},
+    {8.0f, 25.0f, 15},
+    {8.0f, 25.0f, 1},
+    {12.0f, 25.0f, 1},
+    {12.0f, 25.0f, 1},
+#ifdef VERSION_US_1_1
+    {10.0f, 22.0f, 1},
+    {10.0f, 22.0f, 1},
+    {10.0f, 22.0f, 1},
+#else
+    {6.0f, 12.0f, 1},
+    {6.0f, 12.0f, 1},
+    {6.0f, 12.0f, 1},
+#endif
+    {10.0f, 22.0f, 1},
+    {10.0f, 22.0f, 1},
+    {8.0f, 25.0f, 6},
+    {12.0f, 35.0f, 2},
+    {8.0f, 25.0f, 10},
+    {8.0f, 18.0f, 1},
+    {8.0f, 18.0f, 2},
+    {12.0f, 25.0f, 2},
+    {8.0f, 18.0f, 1},
+    {8.0f, 18.0f, 1},
+    {8.0f, 18.0f, 1},
+    {8.0f, 18.0f, 1},
+    {8.0f, 18.0f, 1},
+};
+/* Length in seconds of each death sound. */
+float deathSoundTime[20] = {
+    0.675f, 1.404f, 1.834f, 0.603f, 0.696f, 1.01f, 1.207f, 0.493f, 1.102f, 0.166f,
+    2.02f, 0.65f, 2.159f, 2.229f, 1.503f, 1.172f, 2.02f, 2.02f, 2.02f, 2.02f,
+};
+/* Sound numbers of the death cries. */
+int deathSound[20] = {
+    94, 89, 92, 89, 90, 91, 93, 95, 96, 90,
+    97, 91, 88, 92, 95, 94, 94, 94, 94, 94,
+};
+/* Waves of the last-stand game on the planet level. */
+StandPhase planetphase[7] = {
+    {3.0f,
+     2,
+     {
+         {2, 2, 2, 2.7f, 5.0f},
+         {2, 4, 0, 2.7f, 3.0f},
+     },
+     2,
+     -1.0f},
+    {4.0f,
+     2,
+     {
+         {3, 3, 1, 2.7f, 5.0f},
+         {3, 1, 3, 2.7f, 3.0f},
+     },
+     2,
+     0.0f},
+    {4.0f,
+     1,
+     {
+         {1, 5, 0, 0.0f, 0.0f},
+         {1, 5, 1, 0.0f, 0.0f},
+         {1, 5, 2, 0.0f, 0.0f},
+         {1, 5, 3, 0.0f, 0.0f},
+     },
+     4,
+     -1.0f},
+    {4.0f,
+     2,
+     {
+         {4, 4, 2, 2.6f, 6.0f},
+         {4, 2, 0, 2.6f, 7.0f},
+         {4, 3, 1, 2.6f, 7.0f},
+         {4, 1, 3, 2.6f, 7.0f},
+     },
+     4,
+     -1.0f},
+    {4.0f,
+     2,
+     {
+         {1, 5, 0, 0.0f, 0.0f},
+         {1, 5, 1, 0.0f, 0.0f},
+         {1, 5, 2, 0.0f, 0.0f},
+         {1, 5, 3, 0.0f, 10.0f},
+     },
+     4,
+     -1.0f},
+    {4.0f,
+     5,
+     {
+         {1, 3, 1, 0.0f, 1.0f},
+         {1, 1, 3, 0.0f, 1.0f},
+         {1, 4, 2, 0.0f, 1.0f},
+         {1, 2, 0, 0.0f, 6.0f},
+     },
+     4,
+     -1.0f},
+    {4.0f,
+     5,
+     {
+         {1, 1, 3, 0.0f, 0.0f},
+         {1, 3, 1, 0.0f, 0.0f},
+         {1, 2, 0, 0.0f, 0.0f},
+         {1, 4, 2, 0.0f, 8.0f},
+     },
+     4,
+     -1.0f},
+};
+/* Sniper settings of the last-stand game on the planet level. */
+StandSnipers planetsnipergrp = {0, 20.0f, 40.0f};
+/* Waves of the last-stand game on the industrial level. */
+StandPhase industrialphase[6] = {
+    {2.0f,
+     1,
+     {
+         {8, 0, 0, 6.0f, 0.0f},
+     },
+     1,
+     -1.0f},
+    {2.5f,
+     8,
+     {
+         {2, 0, 0, 0.0f, 6.0f},
+     },
+     1,
+     -1.0f},
+    {2.5f,
+     8,
+     {
+         {3, 0, 0, 0.0f, 6.0f},
+     },
+     1,
+     -1.0f},
+    {2.5f,
+     8,
+     {
+         {4, 0, 0, 0.0f, 6.0f},
+     },
+     1,
+     -1.0f},
+    {2.5f,
+     8,
+     {
+         {5, 0, 0, 0.0f, 6.0f},
+     },
+     1,
+     -1.0f},
+    {2.5f,
+     8,
+     {
+         {6, 0, 0, 0.0f, 6.0f},
+     },
+     1,
+     -1.0f},
+};
+/* Sniper settings of the last-stand game on the industrial level. */
+StandSnipers industrialsnipergrp = {-1, 0.0f, 0.0f};
+/* Waves of the last-stand game on the mansion level. */
+StandPhase mansionphase[5] = {
+    {3.0f,
+     1,
+     {
+         {2, 3, 0, 1.0f, 5.0f},
+         {2, 6, 0, 1.0f, 5.0f},
+         {2, 4, 0, 1.0f, 5.0f},
+         {2, 5, 0, 1.0f, 5.0f},
+         {2, 2, 0, 1.0f, 5.0f},
+         {2, 1, 0, 1.0f, 6.0f},
+     },
+     6,
+     43.0f},
+    {3.0f,
+     3,
+     {
+         {1, 1, 0, 1.0f, 0.0f},
+         {1, 2, 0, 1.0f, 0.0f},
+         {1, 3, 0, 1.0f, 0.0f},
+         {1, 4, 0, 1.0f, 0.0f},
+         {1, 5, 0, 1.0f, 0.0f},
+         {1, 6, 0, 1.0f, 8.0f},
+     },
+     6,
+     50.0f},
+    {3.0f,
+     1,
+     {
+         {3, 1, 0, 1.5f, 5.0f},
+         {3, 2, 0, 1.5f, 5.0f},
+         {3, 5, 0, 1.5f, 5.0f},
+         {3, 4, 0, 1.5f, 5.0f},
+         {3, 6, 0, 1.5f, 5.0f},
+         {3, 3, 0, 1.5f, 5.0f},
+     },
+     6,
+     66.0f},
+    {3.0f,
+     3,
+     {
+         {1, 3, 0, 1.0f, 1.0f},
+         {1, 6, 0, 1.0f, 1.0f},
+         {1, 4, 0, 1.0f, 1.0f},
+         {1, 5, 0, 1.0f, 1.0f},
+         {1, 2, 0, 1.0f, 1.0f},
+         {1, 1, 0, 1.0f, 1.0f},
+     },
+     6,
+     69.0f},
+    {3.0f,
+     5,
+     {
+         {1, 1, 0, 1.0f, 0.0f},
+         {1, 2, 0, 1.0f, 0.0f},
+         {1, 3, 0, 1.0f, 0.0f},
+         {1, 4, 0, 1.0f, 0.0f},
+         {1, 5, 0, 1.0f, 0.0f},
+         {1, 6, 0, 1.0f, 4.0f},
+     },
+     6,
+     86.0f},
+};
+/* Sniper settings of the last-stand game on the mansion level. */
+StandSnipers mansionsnipergrp = {-1, 0.0f, 0.0f};
+/* Waves of the last-stand game on the future level. */
+StandPhase futurephase[6] = {
+    {2.5f,
+     2,
+     {
+         {2, 3, 0, 1.7f, 4.0f},
+         {2, 1, 1, 1.7f, 4.0f},
+         {2, 2, 2, 1.0f, 4.0f},
+     },
+     3,
+     -1.0f},
+    {3.0f,
+     2,
+     {
+         {3, 1, 2, 1.7f, 4.5f},
+         {3, 3, 0, 1.7f, 4.5f},
+         {3, 2, 1, 1.7f, 4.5f},
+     },
+     3,
+     -1.0f},
+    {3.0f,
+     5,
+     {
+         {1, 3, 0, 0.0f, 0.0f},
+         {1, 1, 1, 0.0f, 0.0f},
+         {1, 2, 2, 0.0f, 7.0f},
+     },
+     3,
+     -1.0f},
+    {3.0f,
+     1,
+     {
+         {5, 1, 2, 1.7f, 5.0f},
+         {5, 3, 0, 1.7f, 5.0f},
+         {5, 2, 1, 1.7f, 5.0f},
+     },
+     3,
+     -1.0f},
+    {3.0f,
+     1,
+     {
+         {1, 2, 1, 0.0f, 0.5f},
+         {1, 2, 2, 0.0f, 0.5f},
+         {1, 2, 0, 0.0f, 0.7f},
+         {1, 1, 1, 0.0f, 0.5f},
+         {1, 1, 0, 0.0f, 0.5f},
+         {1, 1, 2, 0.0f, 0.7f},
+         {1, 3, 0, 0.0f, 0.5f},
+         {1, 3, 1, 0.0f, 0.5f},
+         {1, 3, 2, 0.0f, 0.7f},
+     },
+     9,
+     -1.0f},
+    {3.0f,
+     5,
+     {
+         {1, 3, 0, 0.0f, 0.0f},
+         {1, 1, 1, 0.0f, 0.0f},
+         {1, 2, 2, 0.0f, 5.0f},
+     },
+     3,
+     -1.0f},
+};
+/* Sniper settings of the last-stand game on the future level. */
+StandSnipers futuresnipergrp = {0, 15.0f, 35.0f};
+/* Distance squared within which a shot of each gun type is heard. */
+float bulletSoundRadius[20] = {
+    0.0f, 9.0f, 9.0f, 9.0f, 9.0f, 9.0f, 9.0f, 36.0f, 36.0f, 36.0f,
+    36.0f, 36.0f, 36.0f, 36.0f, 36.0f, 36.0f, 36.0f, 0.0f, 0.0f, 0.0f,
+};
+/* Per-team flag bits, the protected characters and the registered pickup and drop points. */
+int teamflag[5] = {0};
+void *escort[5] = {0};
+EnemySpawn bagspawn[6] = {{0}};
+/* Character record of every character slot. */
+Enemy *chr[108] = {0};
+EnemySpawn weaponspawn[35] = {{0}};
+EnemySpawn healthspawn[25] = {{0}};
+EnemySpawn dropspawn[20] = {{0}};
+EnemyBase bases[10] = {{0}};
+/* Recorded explosions that characters react to. */
+float aiexplosiondata[20][4] = {{0}};
+/* Scratch points of the line tests. */
+float gpos1[4] = {0};
+float gpos2[4] = {0};
 /* Names of the AI states, as the state debug print shows them. */
 char enemyLongStateNames[][16] __attribute__((section(".rodata"))) = {
     "track target", "select target", "find bearings", "find my pad", "robot ai",  "ambush l",
@@ -367,22 +683,22 @@ void enemySetup(void) {
         case 9:
             phase = (int)planetphase;
             numphases = 7;
-            snipergrp = (int)planetsnipergrp;
+            snipergrp = (int)&planetsnipergrp;
             break;
         case 5:
             phase = (int)industrialphase;
             numphases = 6;
-            snipergrp = (int)industrialsnipergrp;
+            snipergrp = (int)&industrialsnipergrp;
             break;
         case 12:
             phase = (int)futurephase;
             numphases = 6;
-            snipergrp = (int)futuresnipergrp;
+            snipergrp = (int)&futuresnipergrp;
             break;
         case 8:
             phase = (int)mansionphase;
             numphases = 5;
-            snipergrp = (int)mansionsnipergrp;
+            snipergrp = (int)&mansionsnipergrp;
             break;
         default:
             exit(1);
@@ -3707,6 +4023,8 @@ void spawn(Enemy *e) {
 
 int findNextPad(int *pad);
 void enemySetIdleAnimation(Enemy *e);
+
+Enemy *selectWeaponPad(Enemy *e);
 
 /**
  * Run the weapon search state.

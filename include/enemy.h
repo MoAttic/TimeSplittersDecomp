@@ -33,15 +33,21 @@ extern EnemyVec enemySideVec;
 extern float enemyTargetMaxDist[];
 extern AttackRange firerange[];
 extern int framecheck;
-extern char futurephase[];
-extern char futuresnipergrp[];
+/** Waves of the last-stand game on the future level. */
+extern StandPhase futurephase[6];
+/** Sniper settings of the last-stand game on the future level. */
+extern StandSnipers futuresnipergrp;
 extern float gpos1[];
 extern float gpos2[];
 extern EnemySpawn healthspawn[];
-extern char industrialphase[];
-extern char industrialsnipergrp[];
-extern char mansionphase[];
-extern char mansionsnipergrp[];
+/** Waves of the last-stand game on the industrial level. */
+extern StandPhase industrialphase[6];
+/** Sniper settings of the last-stand game on the industrial level. */
+extern StandSnipers industrialsnipergrp;
+/** Waves of the last-stand game on the mansion level. */
+extern StandPhase mansionphase[5];
+/** Sniper settings of the last-stand game on the mansion level. */
+extern StandSnipers mansionsnipergrp;
 extern int maxchrs;
 extern int numBases;
 extern int numEscorts;
@@ -57,8 +63,10 @@ extern char pathFmt[];
 extern char phaseFmt[];
 extern float phasedelay;
 extern float phasetimer;
-extern char planetphase[];
-extern char planetsnipergrp[];
+/** Waves of the last-stand game on the planet level. */
+extern StandPhase planetphase[7];
+/** Sniper settings of the last-stand game on the planet level. */
+extern StandSnipers planetsnipergrp;
 extern char positionFmt[];
 extern SpawnSetup *setup;
 extern int snipergrp;
@@ -81,9 +89,6 @@ extern Enemy *chr[];
 extern NLink *levellinks;
 extern PadExtra *levelpadsextra;
 
-#ifdef VERSION_US_1_1
-#else
-#endif
 extern const float routeMax[];
 extern int teamflag[];
 extern int phase;
@@ -91,8 +96,6 @@ extern int *pAnimations[];
 extern float spawnFloor[];
 extern float enemyMaxScore[];
 extern float enemyMinScore[];
-#if !(defined(VERSION_US_1_1))
-#endif
 extern float lasthallroutecost;
 
 #endif
