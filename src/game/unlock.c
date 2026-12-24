@@ -23,11 +23,12 @@
 
 
 /**
- * Tells whether a character can be picked as a player.
+ * Tells whether a character can be picked by a player.
  *
- * @param chr Character number.
+ * @behavior Tests its unlock definition. Unlock override pcarray[1] opens every unlockable
+ *   character. No side effects.
+ * @param chr Character number, 0 through 79.
  * @return 1 when playable, else 0.
- * @note A cheat flag makes every unlockable character playable.
  */
 int chrPlayable(int chr) {
 	if (unlock_playable_chrs[chr].type && pcarray[1]) {
@@ -37,11 +38,12 @@ int chrPlayable(int chr) {
 }
 
 /**
- * Tells whether a character is available in the character lists.
+ * Tells whether a character may appear in character lists.
  *
- * @param chr Character number.
+ * @behavior Characters 20 through 24 follow their own unlocks. Others count when an open bot set
+ *   holds them or a player may pick them. Override pcarray[2] opens every unlockable one.
+ * @param chr Character number, 0 through 79.
  * @return 1 when available, else 0.
- * @note A cheat flag makes every unlockable character available.
  */
 int chrAvail(int chr) {
 	int b;
@@ -75,10 +77,12 @@ int chrAvail(int chr) {
 }
 
 /**
- * Tells whether a level is available in story mode.
+ * Tells whether a story level may be started.
  *
+ * @behavior Levels 2, 5 and 9 need the first story group cleared, and 8, 24 and 27 the second.
+ *   All others are open, as is everything under override pcarray[0].
  * @param lvl Level number.
- * @param mode Story difficulty or mode.
+ * @param mode 0 to test the solo records, nonzero the co-op ones.
  * @return 1 when available, else 0.
  */
 int levelAvailSTORY(int lvl, int mode) {
@@ -101,8 +105,10 @@ int levelAvailSTORY(int lvl, int mode) {
 /**
  * Tells whether a level is unlocked for play.
  *
+ * @behavior Story levels follow levelAvailSTORY on the solo records, others their own unlock
+ *   definition, and 26, 100 and 103 are always open. No side effects.
  * @param lvl Level number.
- * @return 1 when available, else 0.
+ * @return 1 when available, else 0, including for unknown levels.
  */
 int levelAvail(int lvl) {
 	switch (lvl) {
@@ -147,6 +153,7 @@ int levelAvail(int lvl) {
 /**
  * Tells whether a bot set is unlocked.
  *
+ * @behavior Set 0 is always open and sets 1 through 7 follow their unlock definitions.
  * @param idx Bot set index.
  * @return 1 when unlocked, else 0.
  */
@@ -175,6 +182,7 @@ int botsetAvail(int idx) {
 /**
  * Tells whether challenge mode is unlocked.
  *
+ * @behavior Tests its unlock definition. No side effects.
  * @return 1 when unlocked, else 0.
  */
 int challengeModeAvail(void) {
@@ -184,7 +192,9 @@ int challengeModeAvail(void) {
 /**
  * Tells whether a challenge is unlocked.
  *
- * @param chal Challenge number, three per set.
+ * @behavior The first of each set of three is open for sets 0 to 2, and later needs set - 2
+ *   earlier sets finished. The second and third need a score on the one before.
+ * @param chal Challenge number, 0 through 26.
  * @return 1 when unlocked, else 0.
  */
 int challengeAvail(int chal) {
@@ -217,10 +227,11 @@ int challengeAvail(int chal) {
 }
 
 /**
- * Tells whether all the definitions of an unlock set are met.
+ * Tells whether every definition of an unlock set is met.
  *
- * @param set Set to test.
- * @return 1 when every definition is met, else 0.
+ * @behavior Tests each with unlockedEx on the solo records. No side effects.
+ * @param set Set of definitions.
+ * @return 1 when all are met or the set is empty, else 0.
  */
 int unlockedset(UnlockSet *set) {
 	int i;
@@ -263,12 +274,13 @@ int unlockedset(UnlockSet *set) {
 	}
 
 /**
- * Tells whether one unlock definition is met by the save data.
+ * Tells whether the current save records meet one unlock definition.
  *
+ * @behavior Tests a level time, a challenge score or a whole story group by the type of the
+ *   definition. Override val1 meets every definition of nonzero type. No side effects.
  * @param def Definition to test.
- * @param mode Test mode.
+ * @param mode 0 to read the solo level times, nonzero the co-op ones.
  * @return 1 when met, else 0.
- * @note A cheat flag makes every definition count as met.
  */
 int unlockedEx(UnlockDef *def, int mode) {
 	int i, level, score;

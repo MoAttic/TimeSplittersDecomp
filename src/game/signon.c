@@ -47,8 +47,9 @@ void statsLifeReset(void *life);
 
 
 /**
- * Fills a player preferences record with default values.
+ * Fills a preferences record with the default settings.
  *
+ * @behavior Writes the version, brightness 253 and the preference values.
  * @param prefs Record to fill.
  */
 void playerprefsNew(PlayerPrefs *prefs) {
@@ -88,9 +89,13 @@ StatsScoreCond *challengeGetScoreCondition(int idx);
 void cheatsUpdate(void);
 
 /**
- * Merges the stats of the local players into the current game status.
+ * Points the current game status at the stats of whoever is playing.
  *
- * @param numplayers Number of players.
+ * @behavior One player with a profile uses that profile. Two or more get the sum of their
+ *   profiles in a shared block, keeping the best times and scores. Calls cheatsUpdate.
+ * @param numplayers Number of local players, each of whom MUST have a profile when there are two
+ *   or more.
+ * @note A demo uses a freshly cleared shared block and skips cheatsUpdate.
  */
 void statsCombine(int numplayers) {
 	int i;
@@ -169,17 +174,19 @@ void statsCombine(int numplayers) {
 /**
  * Gets the current game status block.
  *
- * @return Address of the status block.
+ * @behavior Reads curgamestatus. No side effects.
+ * @return Address of the block chosen by statsCombine.
  */
 int statsGet(void) {
 	return curgamestatus;
 }
 
 /**
- * Gets the stats of a player's save profile.
+ * Gets the stats block of a player's profile.
  *
- * @param idx Player slot.
- * @return Stats block of the profile, or the shared multiplayer block when none applies.
+ * @behavior Uses the shared multiplayer block in a demo or with no profile. No side effects.
+ * @param idx Player slot, 0 through 3.
+ * @return The stats block.
  */
 int *statsGetPlayer(int idx) {
 	int s = signonGet(idx);
@@ -192,7 +199,9 @@ int *statsGetPlayer(int idx) {
 
 
 /**
- * Debug hook that walks the stats, with no output.
+ * Holds the remains of a stats debug dump.
+ *
+ * @behavior Runs empty loops and changes nothing.
  */
 void statsDebug(void) {
 	int i;
@@ -208,8 +217,9 @@ void statsDebug(void) {
 
 
 /**
- * Zeroes a stats block.
+ * Empties a stats block.
  *
+ * @behavior Zeroes all 2804 bytes and resets its three lifetime records.
  * @param stats Block to clear.
  */
 void statsNew(int *stats) {
@@ -240,28 +250,32 @@ void statsNew(int *stats) {
 }
 
 /**
- * Gets the settings of the first player's profile.
+ * Gets the settings word of player 0's profile.
  *
+ * @behavior Indexes signonarray with the profile of player 0. No side effects.
  * @return Pointer to the settings.
+ * @hazard Player 0 MUST have a profile, since an index of -1 is not checked.
  */
 int *settingsGet(void) {
 	return &signonarray[signonGet(0)].settings;
 }
 
 /**
- * Resets a settings block.
+ * Resets a settings word.
  *
- * @param s Settings block to clear.
+ * @behavior Writes 0.
+ * @param s Settings word to clear.
  */
 void settingsNew(int *s) {
 	*s = 0;
 }
 
 /**
- * Finds a free profile slot in a save file list.
+ * Finds a free entry in the profile list of a save file.
  *
- * @param s Start of the list of 16 profiles.
- * @return Index of the free slot, or -1 when full.
+ * @behavior Looks for an empty name among 16 entries.
+ * @param s First entry of the list.
+ * @return Index of the first free entry, or -1 when full.
  */
 int signonFileGetFree(Signon *s) {
 	int i;
@@ -274,9 +288,10 @@ int signonFileGetFree(Signon *s) {
 }
 
 /**
- * Finds a free profile slot in the main list of 144 profiles.
+ * Finds a free entry in the profile list held in memory.
  *
- * @return Index of the free slot, or -1 when full.
+ * @behavior Looks for an empty name among 144 entries.
+ * @return Index of the first free entry, or -1 when full.
  */
 int signonGetFree(void) {
 	Signon *s = signonarray;
@@ -290,9 +305,10 @@ int signonGetFree(void) {
 }
 
 /**
- * Builds a file id from the clock and the frame counter.
+ * Makes an id for a new save file.
  *
- * @return Id value.
+ * @behavior Puts tickframenum modulo 60 in the top 6 bits over the low 26 bits of the clock time.
+ * @return The id.
  */
 int signonMakeFileId(void) {
 	int f = (tickframenum % 60) << 26;
@@ -300,9 +316,10 @@ int signonMakeFileId(void) {
 }
 
 /**
- * Creates a new profile with default preferences.
+ * Creates a profile with default preferences and empty records.
  *
- * @param name Name of the profile.
+ * @behavior Fills a free entry and marks it as tied to no file and no card slot.
+ * @param name Profile name. It MUST fit the name field, since the copy is not bounded.
  * @return Index of the new profile, or -1 when the list is full.
  */
 int signonNew(const char *name) {
@@ -321,11 +338,12 @@ int signonNew(const char *name) {
 }
 
 /**
- * Finds a profile by name in a save file list.
+ * Finds a profile by name in the list of a save file.
  *
- * @param s Start of the list of 16 profiles.
- * @param name Name to search for.
- * @return Index of the profile, or -1 when missing.
+ * @behavior Compares all 16 entries. No side effects.
+ * @param s First entry of the list.
+ * @param name Name to find.
+ * @return Its index, or -1 when missing.
  */
 int signonFileGetName(Signon *s, const char *name) {
 	int i;
@@ -338,10 +356,11 @@ int signonFileGetName(Signon *s, const char *name) {
 }
 
 /**
- * Finds a profile by name in the main list.
+ * Finds a profile by name in memory.
  *
- * @param name Name to search for.
- * @return Index of the profile, or -1 when missing.
+ * @behavior Compares each used entry. No side effects.
+ * @param name Name to find.
+ * @return Its index, or -1 when missing.
  */
 int signonGetName(const char *name) {
 	int count = signonCount();
@@ -355,10 +374,12 @@ int signonGetName(const char *name) {
 }
 
 /**
- * Makes the profile and slot choices of the four players consistent.
+ * Drops profiles left over from another file in the same card slot.
  *
- * @param file File being checked.
- * @param slot Slot number.
+ * @behavior Deletes every profile in memory that is tied to the slot but carries a different file
+ *   id.
+ * @param file Header of the save file now in the slot, with its id in file[1].
+ * @param slot Memory card number.
  */
 void signonCheckSlot(int *file, int slot) {
 	int done;
@@ -379,10 +400,12 @@ void signonCheckSlot(int *file, int slot) {
 
 
 /**
- * Adds the profiles of a save file to the main list.
+ * Merges the profiles of a loaded save file into memory.
  *
- * @param header Save file header.
- * @param source Source slot of the file.
+ * @behavior Calls signonCheckSlot, then ties a profile with the same name and file id to the
+ *   slot, or copies it into a free entry. Profiles that find no free entry are dropped.
+ * @param header Save file image: the file id in word 1 and up to 16 profiles from word 4.
+ * @param source Memory card number the file came from.
  */
 void signonAddFile(int *header, int source) {
     register int i __asm__("$19");
@@ -436,9 +459,10 @@ void signonAddFile(int *header, int source) {
 
 
 /**
- * Counts the profiles of a save file list.
+ * Counts the profiles in the list of a save file.
  *
- * @param s Start of the list of 16 profiles.
+ * @behavior Counts entries up to the first empty name, at most 16.
+ * @param s First entry of the list.
  * @return Number of profiles.
  */
 int signonFileCount(Signon *s) {
@@ -451,10 +475,12 @@ int signonFileCount(Signon *s) {
 }
 
 /**
- * Removes a profile from a save file list and shifts the rest down.
+ * Removes a profile from the list of a save file.
  *
- * @param s Start of the list of 16 profiles.
- * @param idx Index to remove.
+ * @behavior Shifts the later entries down and empties the last.
+ * @param s First entry of the 16 entry list.
+ * @param idx Entry to remove, 0 through 15.
+ * @note The shift copies between overlapping entries with memcpy.
  */
 void signonFileDelete(Signon *s, int idx) {
 	if (idx < 15) {
@@ -464,18 +490,21 @@ void signonFileDelete(Signon *s, int idx) {
 }
 
 /**
- * Gets the size of a profile file on the memory card.
+ * Gets the memory card size of a profile file.
  *
- * @return Size in bytes.
+ * @behavior Calls memcardFileSize for 0xb790 bytes of data.
+ * @return The size memcardFileSize reports.
  */
 int signonFileSize(void) {
 	return memcardFileSize(0xb790);
 }
 
 /**
- * Removes a profile from the main list and fixes the player assignments.
+ * Removes a profile from memory and renumbers the player assignments.
  *
- * @param idx Index to remove.
+ * @behavior Unassigns players using it, moves later assignments down by one, and shifts the
+ *   profile and file info lists over the gap.
+ * @param idx Profile index, 0 through 143.
  */
 void signonDelete(int idx) {
 	int i;
@@ -495,9 +524,10 @@ void signonDelete(int idx) {
 }
 
 /**
- * Counts the profiles in the main list.
+ * Counts the profiles in memory.
  *
- * @return Number of profiles.
+ * @behavior Counts entries up to the first empty name. No side effects.
+ * @return Number of profiles, at most 144.
  */
 int signonCount(void) {
     int i;
@@ -510,9 +540,10 @@ int signonCount(void) {
 }
 
 /**
- * Counts the profiles that came from the memory card.
+ * Counts the profiles kept only in memory.
  *
- * @return Number of profiles.
+ * @behavior Counts the profiles whose card slot is 8, the mark for no card. No side effects.
+ * @return Number of such profiles.
  */
 int signonMemCount(void) {
     int count = 0;
@@ -528,7 +559,8 @@ int signonMemCount(void) {
 /**
  * Assigns a profile to a player.
  *
- * @param idx Player index.
+ * @behavior Stores it in playersignon.
+ * @param idx Player slot, 0 through 3.
  * @param val Profile index, or -1 for none.
  */
 void signonSet(int idx, int val) {
@@ -536,7 +568,10 @@ void signonSet(int idx, int val) {
 }
 
 /**
- * Allocates and clears the main profile list at boot.
+ * Sets up the profile list at boot.
+ *
+ * @behavior Allocates and clears room for 144 profiles, resets their file info, unassigns all
+ *   players and clears the current game status.
  */
 void signonMake(void) {
 	int i;
@@ -552,7 +587,9 @@ void signonMake(void) {
 }
 
 /**
- * Debug hook that lists the profiles once a second.
+ * Holds the remains of a profile list debug dump.
+ *
+ * @behavior Once a second loops over the profiles and changes nothing.
  */
 void debugsignon(void) {
 	int i;
@@ -566,6 +603,13 @@ void debugsignon(void) {
 	}
 }
 
+/**
+ * Gets the profile assigned to a player.
+ *
+ * @behavior Reads playersignon. No side effects.
+ * @param idx Player slot, 0 through 3.
+ * @return Profile index, or -1 for none.
+ */
 int signonGet(int idx) {
 	return playersignon[idx];
 }

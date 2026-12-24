@@ -26,7 +26,9 @@ __asm__(".include \"asm/data/game/stats.c.0/sdata.s\"");
 
 
 /**
- * Clears the match stats of all characters.
+ * Clears the match stats of all 14 characters.
+ *
+ * @behavior Clears each record and its kill streak state.
  */
 void statsReset(void) {
     int i;
@@ -39,9 +41,11 @@ void statsReset(void) {
     }
 }
 /**
- * Clears the stats of one character.
+ * Zeroes the counters of one match stats record.
  *
- * @param s Stats record to clear.
+ * @behavior Zeroes the plain, per gun and per character stats, then sets stat 66, the shortest
+ *   life, to the largest float. The kill streak fields are left.
+ * @param s Record to clear.
  */
 void statsResetStruct(PlayerStats *s) {
     register float (*gunbase)[5] __asm__ ("$5") = s->gunstats;
@@ -77,16 +81,19 @@ void statsResetStruct(PlayerStats *s) {
 }
 
 /**
- * Clears the match stats, which is the same work as a reset.
+ * Clears the match stats for a restart.
+ *
+ * @behavior Calls statsReset.
  */
 void statsRestart(void) {
     statsReset();
 }
 
 /**
- * Stats tick that reports the buttons the first player holds.
+ * Reads the held buttons of the first player and changes nothing.
  *
- * @return Held buttons of the first player.
+ * @behavior Calls joyBut for player 0.
+ * @return The held button mask.
  */
 int statsTick(void) {
     return joyBut(0);
@@ -103,10 +110,13 @@ void statsSet(int stat, int chr, float val);
 #endif
 
 /**
- * Records a kill in the stats of the killer and the victim.
+ * Records one death in the stats of the victim and the killer.
  *
- * @param from Character that made the kill, or null for none.
- * @param to Character that died.
+ * @behavior Counts kills, deaths and suicides, updates the kill streak, the most kills in 3
+ *   seconds and the chain of kills 2 seconds apart, and closes the life of the victim.
+ * @param from Character record of the killer, or null for none.
+ * @param to Character record of the victim. It MUST NOT be null.
+ * @note Characters are valid below 14, and in story, challenge and Last Stand only below 4.
  */
 void statsKillMade(int *from, int *to) {
     int i, index, count;
@@ -170,11 +180,13 @@ void statsKillMade(int *from, int *to) {
 }
 
 /**
- * Counts a hit on a body part for the shooter and the target.
+ * Counts a hit by the body part struck.
  *
- * @param chr_from Shooter character, or null.
- * @param chr_to Target character, or null.
- * @param part Body part number.
+ * @behavior Parts 0 to 2 add to stat 15 of the shooter, 3 to 10 to stat 16, 11 to stat 13 and 12
+ *   to 17 to stat 17. Part 11 also adds to stat 27 of the target.
+ * @param chr_from Shooter record, or null.
+ * @param chr_to Target record. It MUST NOT be null for part 11.
+ * @param part Body part number, 0 through 17. Others are ignored.
  */
 void statsBodyPartHit(int *chr_from, int *chr_to, int part) {
     switch (part) {
@@ -219,9 +231,10 @@ __asm__("\t.pushsection .rodata,\"a\",@progbits\n\t.p2align 4\n\t.popsection\n")
 /**
  * Finds the character with the highest value of a stat.
  *
- * @param stat Stat number.
+ * @behavior Compares the first count characters. Ties keep the lowest index.
+ * @param stat Stat number, 0 through 68. It is not checked.
  * @param count Number of characters to compare.
- * @return Index of the winner, or -1 when none.
+ * @return Its index, or -1 when no value is above -1.
  */
 int statsGetMax(int stat, int count) {
     int bestidx = -1;
@@ -238,9 +251,10 @@ int statsGetMax(int stat, int count) {
 /**
  * Finds the character with the lowest value of a stat.
  *
- * @param stat Stat number.
+ * @behavior Compares the first count characters. Ties keep the lowest index.
+ * @param stat Stat number, 0 through 68. It is not checked.
  * @param count Number of characters to compare.
- * @return Index of the winner, or -1 when none.
+ * @return Its index, or -1 when no value is below statsFloatLimits[1].
  */
 int statsGetMin(int stat, int count) {
     int bestidx = -1;
@@ -255,11 +269,12 @@ int statsGetMin(int stat, int count) {
     return bestidx;
 }
 /**
- * Averages a stat over the characters.
+ * Averages a stat over the first characters.
  *
- * @param stat Stat number.
- * @param count Number of characters.
- * @return Mean value.
+ * @behavior Sums the stat and divides by count. No side effects.
+ * @param stat Stat number, 0 through 68. It is not checked.
+ * @param count Number of characters. It MUST NOT be 0.
+ * @return The mean.
  */
 float statsGetAverage(int stat, int count) {
     float sum = 0.0f;
@@ -273,7 +288,10 @@ float statsGetAverage(int stat, int count) {
 float statsGetGun(int stat, int chr, int gun);
 
 /**
- * Derives the rates and ratios of the match stats from the raw counts.
+ * Derives the rates of the match stats from the raw counts.
+ *
+ * @behavior For each participant writes accuracy and hit ratios, the most used gun with its use
+ *   and share, and a per second rate of gun stat 4.
  */
 void statsCalc(void) {
     float minutes = gameframe * FRAME_SECONDS;
@@ -352,7 +370,12 @@ void statsSetChar(int, int, int, float);
 int gameGetRankTeam(int team);
 unsigned int newrnd(void);
 /**
- * Scores the characters and picks the medal winners of the match.
+ * Scores the characters and hands each human player up to three medals.
+ *
+ * @behavior Does nothing in story, challenge and Last Stand. After over 60 seconds it draws
+ *   unused medals at random from those each player qualifies for and stores their ids and texts.
+ * @note With a single character in the match the only medal possible is 43, drawn one time in
+ *   ten.
  */
 void statsCalcMedals(void) {
     float seconds = gameframe * FRAME_SECONDS;
@@ -624,10 +647,11 @@ void statsCalcMedals(void) {
 /**
  * Sets a match stat of a character.
  *
- * @param stat Stat number.
- * @param chr Character id.
+ * @behavior Writes the value, or nothing when chr is above the limit.
+ * @param stat Stat number, 0 through 68. It is not checked.
+ * @param chr Character index. A negative one is not rejected.
  * @param val New value.
- * @note Ignored when the character id is out of range.
+ * @note Characters are valid below 14, and in story, challenge and Last Stand only below 4.
  */
 void statsSet(int stat, int chr, float val) {
     if (STATS_VALID_CHR(chr)) {
@@ -638,10 +662,11 @@ void statsSet(int stat, int chr, float val) {
 /**
  * Adds to a match stat of a character.
  *
- * @param stat Stat number.
- * @param chr Character id.
+ * @behavior Adds the value, or nothing when chr is above the limit.
+ * @param stat Stat number, 0 through 68. It is not checked.
+ * @param chr Character index. A negative one is not rejected.
  * @param val Amount to add.
- * @note Ignored when the character id is out of range.
+ * @note Characters are valid below 14, and in story, challenge and Last Stand only below 4.
  */
 void statsAdd(int stat, int chr, float val) {
     if (STATS_VALID_CHR(chr)) {
@@ -652,9 +677,11 @@ void statsAdd(int stat, int chr, float val) {
 /**
  * Reads a match stat of a character.
  *
- * @param stat Stat number.
- * @param chr Character id.
- * @return Value, or 0 when the character id is out of range.
+ * @behavior No side effects.
+ * @param stat Stat number, 0 through 68. It is not checked.
+ * @param chr Character index. A negative one is not rejected.
+ * @return The value, or 0 when chr is above the limit.
+ * @note Characters are valid below 14, and in story, challenge and Last Stand only below 4.
  */
 float statsGetStat(int stat, int chr) {
     if (STATS_VALID_CHR(chr)) {
@@ -664,12 +691,14 @@ float statsGetStat(int stat, int chr) {
 }
 
 /**
- * Reads a per gun stat of a character.
+ * Reads a per gun match stat of a character.
  *
- * @param stat Stat number.
- * @param chr Character id.
+ * @behavior No side effects.
+ * @param stat Gun stat, 0 through 4.
+ * @param chr Character index. A negative one is not rejected.
  * @param gun Gun number below 33.
- * @return Value, or 0 when an index is out of range.
+ * @return The value, or 0 when chr or gun is above its limit.
+ * @note Characters are valid below 14, and in story, challenge and Last Stand only below 4.
  */
 float statsGetGun(int stat, int chr, int gun) {
     if (STATS_VALID_CHR(chr) && gun < 33) {
@@ -679,12 +708,14 @@ float statsGetGun(int stat, int chr, int gun) {
 }
 
 /**
- * Reads a stat of one character against another.
+ * Reads a match stat of one character against another.
  *
- * @param stat Stat number.
- * @param chr Character id.
- * @param other Other character id.
- * @return Value, or 0 when an id is out of range.
+ * @behavior No side effects.
+ * @param stat Pair stat, 0 through 5.
+ * @param chr Character index. A negative one is not rejected.
+ * @param other Other character index, with the same limit as chr.
+ * @return The value, or 0 when an index is above the limit.
+ * @note Characters are valid below 14, and in story, challenge and Last Stand only below 4.
  */
 float statsGetChar(int stat, int chr, int other) {
     if (STATS_VALID_CHR(chr) && STATS_VALID_CHR(other)) {
@@ -694,13 +725,14 @@ float statsGetChar(int stat, int chr, int other) {
 }
 
 /**
- * Sets a per gun stat of a character.
+ * Sets a per gun match stat of a character.
  *
- * @param stat Stat number.
- * @param chr Character id.
+ * @behavior Writes the value, or nothing when chr or gun is above its limit.
+ * @param stat Gun stat, 0 through 4.
+ * @param chr Character index. A negative one is not rejected.
  * @param gun Gun number below 33.
  * @param val New value.
- * @note Ignored when an index is out of range.
+ * @note Characters are valid below 14, and in story, challenge and Last Stand only below 4.
  */
 void statsSetGun(int stat, int chr, int gun, float val) {
     if (STATS_VALID_CHR(chr) && gun < 33) {
@@ -709,13 +741,14 @@ void statsSetGun(int stat, int chr, int gun, float val) {
 }
 
 /**
- * Adds to a per gun stat of a character.
+ * Adds to a per gun match stat of a character.
  *
- * @param stat Stat number.
- * @param chr Character id.
+ * @behavior Adds the value, or nothing when chr or gun is above its limit.
+ * @param stat Gun stat, 0 through 4.
+ * @param chr Character index. A negative one is not rejected.
  * @param gun Gun number below 33.
  * @param val Amount to add.
- * @note Ignored when an index is out of range.
+ * @note Characters are valid below 14, and in story, challenge and Last Stand only below 4.
  */
 void statsAddGun(int stat, int chr, int gun, float val) {
     if (STATS_VALID_CHR(chr) && gun < 33) {
@@ -724,13 +757,14 @@ void statsAddGun(int stat, int chr, int gun, float val) {
 }
 
 /**
- * Sets a stat of one character against another.
+ * Sets a match stat of one character against another.
  *
- * @param stat Stat number.
- * @param chr Character id.
- * @param chr2 Other character id.
+ * @behavior Writes the value, or nothing when an index is above the limit.
+ * @param stat Pair stat, 0 through 5.
+ * @param chr Character index. A negative one is not rejected.
+ * @param chr2 Other character index, with the same limit as chr.
  * @param val New value.
- * @note Ignored when an id is out of range.
+ * @note Characters are valid below 14, and in story, challenge and Last Stand only below 4.
  */
 void statsSetChar(int stat, int chr, int chr2, float val) {
     if (STATS_VALID_CHR(chr) && STATS_VALID_CHR(chr2)) {
@@ -739,13 +773,14 @@ void statsSetChar(int stat, int chr, int chr2, float val) {
 }
 
 /**
- * Adds to a stat of one character against another.
+ * Adds to a match stat of one character against another.
  *
- * @param stat Stat number.
- * @param chr Character id.
- * @param chr2 Other character id.
+ * @behavior Adds the value, or nothing when an index is above the limit.
+ * @param stat Pair stat, 0 through 5.
+ * @param chr Character index. A negative one is not rejected.
+ * @param chr2 Other character index, with the same limit as chr.
  * @param val Amount to add.
- * @note Ignored when an id is out of range.
+ * @note Characters are valid below 14, and in story, challenge and Last Stand only below 4.
  */
 void statsAddChar(int stat, int chr, int chr2, float val) {
     if (STATS_VALID_CHR(chr) && STATS_VALID_CHR(chr2)) {
@@ -754,8 +789,10 @@ void statsAddChar(int stat, int chr, int chr2, float val) {
 }
 
 /**
- * Clears a lifetime stats record.
+ * Empties a lifetime stats record.
  *
+ * @behavior Zeroes the totals, gun use counts, splitters, wins, distance and earned medals. The
+ *   gun times are left as they were.
  * @param stats Record to clear.
  */
 void statsLifeReset(StatsLifeStats *stats) {
@@ -790,10 +827,12 @@ void statsLifeReset(StatsLifeStats *stats) {
 
 
 /**
- * Adds the match stats of a player into a lifetime record.
+ * Folds the match stats of a player into a lifetime record.
  *
- * @param life Lifetime record to update.
- * @param player Player index.
+ * @behavior Adds the totals and gun use, keeps the best streaks and marks the medals won outside
+ *   story, challenge and Last Stand. totals[0] is left to the caller.
+ * @param life Record to update.
+ * @param player Player index, 0 through 3.
  */
 void statsAddToLife(StatsLifeStats *life, int player) {
     int i;
@@ -840,12 +879,14 @@ void statsAddToLife(StatsLifeStats *life, int player) {
     }
 }
 /**
- * Sums three lifetime records into one overall record.
+ * Combines three lifetime records into one.
  *
- * @param out Receives the sum.
+ * @behavior Sums the counts, times and distance and keeps the best of the three streak values.
+ * @param out Receives the combined record.
  * @param lifeA First record.
- * @param lifeB Second record.
+ * @param lifeB Second record, which alone supplies the earned medals.
  * @param lifeC Third record.
+ * @note splitters and wins are set to -1 rather than summed.
  */
 void statsGetOverallLifestats(StatsLifeStats *out, StatsLifeStats *lifeA, StatsLifeStats *lifeB, StatsLifeStats *lifeC) {
     int i;
@@ -906,11 +947,12 @@ void statsGetOverallLifestats(StatsLifeStats *out, StatsLifeStats *lifeA, StatsL
     }
 }
 /**
- * Gets one of the awards a player won.
+ * Gets the award text of a player by slot.
  *
+ * @behavior Reads the awards table. No side effects.
  * @param player Player index below 4.
  * @param slot Award slot below 3.
- * @return Award id, or 0 when out of range.
+ * @return The stored text pointer as an int, or 0 for an empty or out of range slot.
  */
 int statsGetAward(int player, int slot) {
     if (player < 4 && slot < 3) {
@@ -920,10 +962,11 @@ int statsGetAward(int player, int slot) {
 }
 
 /**
- * Counts the awards a player won.
+ * Counts the awards of a player.
  *
+ * @behavior Counts the nonzero award slots. No side effects.
  * @param player Player index below 4.
- * @return Number of awards, up to 3.
+ * @return 0 through 3, and 0 for a player of 4 or more.
  */
 int statsGetNumAwards(int player) {
     int n = 0;

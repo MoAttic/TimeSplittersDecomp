@@ -14,7 +14,8 @@ static int *demoheader __attribute__((section(".sdata"))) = 0;
 /**
  * Allocates the demo header buffer.
  *
- * @note Exits when the allocation fails.
+ * @behavior Allocates 112 bytes and keeps the pointer as the demo header.
+ * @note Exits the program when the allocation fails.
  */
 void demoMakeHeader(void)
 {
@@ -24,11 +25,11 @@ void demoMakeHeader(void)
 }
 
 /**
- * Builds the file path of a demo recording.
+ * Builds the host file path of a demo recording.
  *
- * @param n Demo number.
- * @return Path in the shared format buffer.
- * @note eu uses the pal demo file names.
+ * @behavior Formats the path with vafmt. eu uses the paldemo names.
+ * @param n Demo number, written with two digits.
+ * @return The path in the shared format buffer, valid until the next vafmt call.
  */
 char *demoFileName(int n)
 {
@@ -40,9 +41,12 @@ char *demoFileName(int n)
 }
 
 /**
- * Loads a demo recording and starts its playback.
+ * Loads a demo recording and arms replay playback.
  *
- * @param n Demo number.
+ * @behavior Loads the file, keeps its start as the demo header and calls replayReset in playback
+ *   mode with the first word of the file.
+ * @param n Demo number. Its file MUST exist.
+ * @note The loaded file replaces the pointer demoMakeHeader allocated.
  */
 void demoLoad(int n)
 {
@@ -56,7 +60,8 @@ void demoLoad(int n)
 /**
  * Gets the header of the loaded demo.
  *
- * @return Pointer to the demo header.
+ * @behavior Reads the header pointer. No side effects.
+ * @return The header, which starts with the recorded game parameters.
  */
 int *demoGetHeader(void)
 {
@@ -64,8 +69,10 @@ int *demoGetHeader(void)
 }
 
 /**
- * Starts a game session that plays a demo.
+ * Requests a game session that plays a demo.
  *
+ * @behavior Calls gameDeferedReset with the demo flag 0x2000 and the demo number in place of the
+ *   level.
  * @param n Demo number.
  */
 void demoStart(int n)
@@ -79,7 +86,9 @@ void demoStart(int n)
 }
 
 /**
- * Ends demo playback by switching the game state to leaving the level.
+ * Ends demo playback.
+ *
+ * @behavior Sets gamestate to 5, leaving the level.
  */
 void demoEnd(void)
 {
