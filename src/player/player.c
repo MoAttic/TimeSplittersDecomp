@@ -15,16 +15,49 @@ void playerRestart(void);
 __asm__(".include \"asm/data/player/player.c.0/data.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/player/player.c.0/rodata.0000_00d8.s\"");
+/** Name of the normal handicap, the fourth entry of the handicapstrings table. */
+char handicapNormalName[] __attribute__((section(".sdata"))) = "Normal";
 #else
 __asm__(".include \"asm/data/player/player.c.0/rodata.0000_0050.s\"");
-__asm__(".globl playerDeathFormat\n.set playerDeathFormat, playeranim - 8");
+/** Lowest float, the start value of a search for the largest value. */
+const float startMinimum[] __attribute__((section(".sdata"))) = { -3.402823466e38f };
+/** Format of the kill message: the localised text followed by the attacker's name. */
+const char playerDeathFormat[] __attribute__((section(".sdata"))) = "%s %s";
 #endif
-__asm__(".include \"asm/data/player/player.c.0/sdata.s\"");
+/** Animation number that the animation test control last selected. */
+int playeranim __attribute__((section(".sdata"))) = 566;
+/** Player whose view the next auto aim visibility test starts from. */
+int nexttestfrom __attribute__((section(".sdata"))) = -1;
+/** Character the next auto aim visibility test looks at. */
+int nexttestto __attribute__((section(".sdata"))) = -1;
+/* viewMin stays in assembly: player.h declares it as an array, which the compiler aligns to 8 bytes. */
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/player/player.c.0/sdata.0014_0018.s\"");
+#else
+__asm__(".include \"asm/data/player/player.c.0/sdata.001c_0020.s\"");
+#endif
+/** Time value of the view shake, read by the player tick. */
+static float shaketime __attribute__((section(".sdata"))) = 0.0f;
+/** First view shake angle rate, read by the player tick. */
+static float shakeangx __attribute__((section(".sdata"))) = 75.0f;
+/** Second view shake angle rate, read by the player tick. */
+static float shakeangy __attribute__((section(".sdata"))) = 18.0f;
+/** Third view shake angle rate, read by the player tick. */
+static float shakeangz __attribute__((section(".sdata"))) = 170.0f;
+/** Highest float, the start value of a search for the smallest value. */
+const float viewMax[] __attribute__((section(".sdata"))) = { 3.402823466e38f };
+/** Animation the debug animation control plays, stepped through 223 to 442. */
+int playanim __attribute__((section(".sdata"))) = 223;
+/** Player records of the level, one per local player. */
+AaPlayer *players __attribute__((section(".sdata"))) = 0;
+/** Record of the player being processed. */
+int *currentplayer __attribute__((section(".sdata"))) = 0;
 #ifndef VERSION_US_1_1
 /** Counts scan calls so that the auto aim visibility scan runs once every four frames. */
 int autoaimskipframes __attribute__((section(".sbss"))) = 0;
 #endif
-__asm__(".include \"asm/data/player/player.c.0/bss.s\"");
+/** Control settings used in place of a profile while a demo plays. */
+PscConfig demoplayer_prefs __attribute__((section(".bss"))) = { 0 };
 
 /**
  * Stub for a debug printout of player positions.
@@ -112,10 +145,6 @@ void playerSetStartGun(PlayerRecord *p) {
 }
 
 
-#ifndef VERSION_US_1_1
-
-__asm__(".set startMinimum, viewprop_mode + 4");
-#endif
 LvsetupLvSetup *lvGetLevelSetup(int);
 int lvCheckCreateFlags(int);
 int padNumFromExtref(int);
@@ -1297,7 +1326,6 @@ void playerselectanim(float forward, float side, float turn) {
     int axis;
     if (ANIM_PLAYER->moveState == 4) {
         chr->aimPitch = 0;
-        __asm__("" : : : "memory");
         chr->facing = p->yawMin = p->yaw;
         return;
     }
