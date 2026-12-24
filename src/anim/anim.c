@@ -44,7 +44,7 @@ int animMTX_stackpos = 0;
 /** 1 after a multiply without push, whose result sits one above the stack top; else 0. */
 int animMTX_offset = 0;
 
-/** Height offset of the rf animation set, kept from the game's data; nothing in this unit reads it. */
+/** Height offset of the rf animation set; the assembly body of calMatrices reads it for character type 24. */
 static float heightoffset_rf = -0.708821f;
 
 /** Matrix array bound by animSetMatrixArray and read by animLoadMatrix. */
@@ -56,10 +56,15 @@ float animMTX[50][16] __attribute__((nocommon, section(".bss")));
 /**
  * Poses the part matrices of an animated character or prop for one frame.
  *
- * @behavior Samples keyframes of the current and blend target animations, interpolates their
- * rotations into ob's part matrices, applies extra part rotations and scales, chains the part tree,
- * then handles the fillet parts and the hit reaction. animUpdate is its caller in this unit.
+ * @behavior Advances slot a and, while a blend is pending, slot b, promoting b to a once the
+ * blend time is up. Slerps the keyframe rotations into ob's part matrices, applies the turn-on-the-spot
+ * heading, the hit reaction and the part tree, then the fillets, aim pitch, size cheats and root
+ * movement. animUpdate is its caller in this unit.
  * @param ob Model instance with its matrix array and owning prop.
+ * @bug A non-looping blend target that runs past its end is set to the end time of slot a's
+ * animation, not its own.
+ * @bug When a looping blend target wraps, its previous root position is moved by the first key minus
+ * the first key, so it does not move; slot a uses first minus last.
  * @note The body is still retail assembly, included from asm/fn/calMatrices.s.
  */
 void calMatrices(AnimUpdateOb *ob);
@@ -570,15 +575,14 @@ void setAnim(AnimProp *p, int n, float blend, float speed) {
         ((EnemyChr *)p->door)->aimPitch = 0;
         ((EnemyChr *)p->door)->facing = p->yawMin;
     }
-    __asm__("" : : : "$7");
     if (blend == 0.0f) {
-        ((AnimObject *)p->ob)->a.anim = anim;
         ((AnimObject *)p->ob)->blend = blend;
         ((AnimObject *)p->ob)->a.speed = speed;
         ((AnimObject *)p->ob)->weight = 0;
-        ((AnimObject *)p->ob)->a.frame = 0;
-        ((AnimObject *)p->ob)->a.time = 0;
+        ((AnimObject *)p->ob)->a.anim = anim;
+        ((AnimObject *)p->ob)->a.frame = 0.0f;
         ((AnimObject *)p->ob)->a.done = 0;
+        ((AnimObject *)p->ob)->a.time = 0;
         extractAnimData((AnimObject *)p->ob, pAnimations[anim], 0, 0, pos, scale);
         ((AnimObject *)p->ob)->b.anim = 0;
         ((AnimObject *)p->ob)->a.y = pos[1] - ((AnimObject *)p->ob)->a.prev[1];
