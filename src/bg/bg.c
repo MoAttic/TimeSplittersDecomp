@@ -137,10 +137,7 @@ void bgLoad(char *filename) {
         levelportals[i] = (BgPortal *)((int)levelportals[i] + (int)base);
         bgNumPortals++;
     }
-    {
-        register int size __asm__("lo") = (bgNumRooms + 1) * sizeof(BgRoomBB);
-        roombb = memAlloc(size, 1);
-    }
+    roombb = memAlloc(((bgNumRooms + 1) * (int)sizeof(BgRoomBB) + 15) & ~15, 1);
     roomdata[0] = memAlloc(((bgNumRooms + 1) * (int)sizeof(RoomData) + 15) & ~15, 1);
     roomdata[1] = memAlloc(((bgNumRooms + 1) * (int)sizeof(RoomData) + 15) & ~15, 1);
     roomdata[2] = memAlloc(((bgNumRooms + 1) * (int)sizeof(RoomData) + 15) & ~15, 1);
@@ -468,53 +465,32 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
             t->rooms[i].portals = (void *)((int)t->rooms[i].portals + (int)base);
         if (t->rooms[i].floors) {
             BgFloorList **floors = t->rooms[i].floors = (void *)((int)t->rooms[i].floors + (int)base);
-            int off;
-            register int step __asm__("$2");
-            BgFloorList **slot;
-            register BgFloorList **probe __asm__("$3");
-            j = 0;
-            if (floors[0]) {
-                off = 0;
-                do {
-                    slot = (BgFloorList **)(off + (int)floors);
-                    (*slot) = (void *)((int)(*slot) + (int)base);
-                    bgFloorTransform((*slot), m);
-                    j++;
-                    step = j << 2;
-                    __asm__("" : "+r"(step));
-                    off = step;
-                    probe = (BgFloorList **)(off + (int)floors);
-                    __asm__("" : "+r"(probe), "+r"(off));
-                } while (*probe);
+            {
+                int j;
+                for (j = 0; floors[j]; j++) {
+                    floors[j] = (void *)((int)floors[j] + (int)base);
+                    bgFloorTransform(floors[j], m);
+                }
             }
         }
         if (t->rooms[i].walls) {
             BgWall **walls = t->rooms[i].walls = (void *)((int)t->rooms[i].walls + (int)base);
-            int off;
-            register int step __asm__("$2");
-            BgWall **slot;
-            register BgWall **probe __asm__("$3");
-            j = 0;
-            if (walls[0]) {
-                off = 0;
-                do {
-                    slot = (BgWall **)(off + (int)walls);
-                    (*slot) = (void *)((int)(*slot) + (int)base);
-                    bgWallTransform((*slot), tile, m);
-                    j++;
-                    step = j << 2;
-                    __asm__("" : "+r"(step));
-                    off = step;
-                    probe = (BgWall **)(off + (int)walls);
-                    __asm__("" : "+r"(probe), "+r"(off));
-                } while (*probe);
+            {
+                int j;
+                for (j = 0; walls[j]; j++) {
+                    walls[j] = (void *)((int)walls[j] + (int)base);
+                    bgWallTransform(walls[j], tile, m);
+                }
             }
         }
         if (t->rooms[i].glass) {
             BgGlass **glass = t->rooms[i].glass = (void *)((int)t->rooms[i].glass + (int)base);
-            for (j = 0; glass[j]; j++) {
-                glass[j] = (void *)((int)glass[j] + (int)base);
-                bgGlassTransform((BgGlassList *)glass[j], m);
+            {
+                int j;
+                for (j = 0; glass[j]; j++) {
+                    glass[j] = (void *)((int)glass[j] + (int)base);
+                    bgGlassTransform((BgGlassList *)glass[j], m);
+                }
             }
         }
         bgRoombbTransform(t->rooms[i].bbmin, tile, m);
@@ -535,8 +511,8 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
         t->rooms[i].ob->loaded = 1;
         obPrecalcGfxData(t->rooms[i].ob);
     }
-    t->seal = tile->seal;
-    __asm__("" : : : "memory");
+    /* A byte copy may alias the preload record, so the store stays ahead of the pads read. */
+    memcpy(&t->seal, &tile->seal, sizeof(t->seal));
     if (pads->arg)
         padAddTilePads(pads->arg, m, tile);
 }
@@ -837,10 +813,7 @@ void bgTileLoadLevel(void) {
             }
         }
     }
-    {
-        register int size __asm__("lo") = (bgNumRooms + 1) * sizeof(BgRoomBB);
-        roombb = memAlloc(size, 1);
-    }
+    roombb = memAlloc(((bgNumRooms + 1) * (int)sizeof(BgRoomBB) + 15) & ~15, 1);
     roomdata[0] = memAlloc(((bgNumRooms + 1) * (int)sizeof(RoomData) + 15) & ~15, 1);
     roomdata[1] = memAlloc(((bgNumRooms + 1) * (int)sizeof(RoomData) + 15) & ~15, 1);
     roomdata[2] = memAlloc(((bgNumRooms + 1) * (int)sizeof(RoomData) + 15) & ~15, 1);
