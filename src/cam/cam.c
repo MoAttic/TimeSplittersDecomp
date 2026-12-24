@@ -142,7 +142,7 @@ int bgLineTest(int, CamVec *, CamVec *, int, CamVec *, CamVec *, int *, int, int
  * position and view angles and uses the world up vector.
  */
 void camTick(void) {
-    CamPlayer *p = camCurrentplayer;
+    CamPlayer *p = currentplayer;
     CamVec up = camUp;
     CamVec target;
     CamVec dir;
@@ -150,18 +150,18 @@ void camTick(void) {
     float cx, sx, cy, sy;
 
     memset(&target, 0, sizeof(target));
-    camCurrentplayer->projection = pm[camCurrentplayer->index][mnum];
-    camCurrentplayer->view = mvm[camCurrentplayer->index][mnum];
-    camCurrentplayer->combined = mvpm[camCurrentplayer->index][mnum];
-    camCurrentplayer->inverse = imvm[camCurrentplayer->index][mnum];
+    currentplayer->projection = pm[currentplayer->index][mnum];
+    currentplayer->view = mvm[currentplayer->index][mnum];
+    currentplayer->combined = mvpm[currentplayer->index][mnum];
+    currentplayer->inverse = imvm[currentplayer->index][mnum];
     mnum = 1 - mnum;
     if (debugmenuGetJoyMode() == 2) {
         viewTick();
     }
-    matrixPerspective(camCurrentplayer->projection, window.width * ASPECT / window.height,
-                      camCurrentplayer->fov * PI / 180.0f, near, far);
-    camCurrentplayer->tanY = tanf(camCurrentplayer->fov * 0.5f * PI / 180.0f);
-    camCurrentplayer->tanX = camCurrentplayer->tanY * ASPECT * ((float)window.width / window.height);
+    matrixPerspective(currentplayer->projection, window.width * ASPECT / window.height,
+                      currentplayer->fov * PI / 180.0f, near, far);
+    currentplayer->tanY = tanf(currentplayer->fov * 0.5f * PI / 180.0f);
+    currentplayer->tanX = currentplayer->tanY * ASPECT * ((float)window.width / window.height);
     switch (camGetMode()) {
     case 4:
         viewprop_mode = 0;
@@ -273,7 +273,7 @@ void camTick(void) {
             target.z = ((volatile CamPlayer *)p)->target->pos.z;
             p->cameraRoom = moveFindRoom(&p->camera, 1.0f, p->radius);
         matrixLookAt(p->view, &p->camera, &target, &up);
-            sceVu0InversMatrix(camCurrentplayer->inverse, camCurrentplayer->view);
+            sceVu0InversMatrix(currentplayer->inverse, currentplayer->view);
         } else {
             p->cameraRoom = moveFindRoom(&p->camera, 1.0f, p->radius);
             matrixLookAt(p->view, &p->camera, &p->target->pos, &up);
@@ -320,7 +320,7 @@ void camTick(void) {
         p->camera.z = p->eye.z;
         p->previousRoom = p->cameraRoom;
         p->cameraRoom = p->room;
-        matrixLookAt(camCurrentplayer->view, &camCurrentplayer->eye, &camCurrentplayer->look, &camCurrentplayer->up);
+        matrixLookAt(currentplayer->view, &currentplayer->eye, &currentplayer->look, &currentplayer->up);
         break;
     case 0:
     default:
@@ -329,13 +329,13 @@ void camTick(void) {
         p->camera.z = p->eye.z;
         p->previousRoom = p->cameraRoom;
         p->cameraRoom = p->room;
-        matrixLookAt(camCurrentplayer->view, &camCurrentplayer->eye, &camCurrentplayer->look, &camCurrentplayer->up);
+        matrixLookAt(currentplayer->view, &currentplayer->eye, &currentplayer->look, &currentplayer->up);
         break;
     case 3:
         break;
     }
-    sceVu0MulMatrix(camCurrentplayer->combined, camCurrentplayer->projection, camCurrentplayer->view);
-    sceVu0InversMatrix(camCurrentplayer->inverse, camCurrentplayer->view);
+    sceVu0MulMatrix(currentplayer->combined, currentplayer->projection, currentplayer->view);
+    sceVu0InversMatrix(currentplayer->inverse, currentplayer->view);
 }
 
 #ifdef VERSION_US_1_1

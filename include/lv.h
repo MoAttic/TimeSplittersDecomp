@@ -44,9 +44,6 @@ extern unsigned char setup_village_1up[];
 extern unsigned char setup_village_arcade[];
 
 
-extern char **lvLanguages[] __asm__("languages");
-extern LvPlayer *lvCurrentplayer __asm__("currentplayer");
-extern LvTag *lvGfxtag __asm__("gfxtag");
 #if defined(VERSION_US_1_1)
 extern u8 fontflags;
 #endif

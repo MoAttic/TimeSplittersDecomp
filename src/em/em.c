@@ -110,7 +110,6 @@ void emReset(void) {
     emRestart();
 }
 
-__asm__("\t.p2align 3\n");
 
 /**
  * Counts used texture pages. The printing code is gone, so only the loops remain.

@@ -51,9 +51,6 @@ extern struct gs_params params __asm__("gp.6");
 #ifdef OBJECT_1
 extern quadword init_vif_regs[2];
 #endif
-#if defined(OBJECT_4) || defined(OBJECT_10) || defined(OBJECT_11) || defined(OBJECT_12)
-extern struct gs_params *graphdevSceGsGetGParam(void) __asm__("sceGsGetGParam");
-#endif
 #ifdef OBJECT_13
 extern short graphdevSceGszbufaddr(short format, short width, short height) __asm__("sceGszbufaddr");
 #endif

@@ -9,16 +9,6 @@ __asm__(".include \"asm/data/hittest/hittest.c.0/sdata.s\"");
 
 float hittestSqrtf(float x) __asm__("sqrtf");
 
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
-        ".ifc \\destination,$f1\n.word 0x460c0044\n.endif\n"
-        ".ifc \\destination,$f2\n.word 0x460c0084\n.endif\n"
-        ".ifc \\destination,$f3\n.word 0x460c00c4\n.endif\n"
-        ".endm\n"
-        ".macro mtc1 source, destination\n"
-        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
-        ".ifc \\destination,$f4\n.word 0x44802000\n.endif\n"
-        ".endm");
 /**
  * Sweeps a moving circle in 2D toward a fixed point and finds how far along the move it first
  * touches the point.
@@ -112,17 +102,8 @@ float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, 
     }
     return t;
 }
-__asm__(".purgem sqrt.s\n.purgem mtc1");
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
 
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
-        ".ifc \\destination,$f27\n.word 0x460c06c4\n.endif\n"
-        ".endm\n"
-        ".macro mtc1 source, destination\n"
-        ".ifc \\destination,$f1\n.word 0x44800800\n.endif\n"
-        ".ifc \\destination,$f2\n.word 0x44801000\n.endif\n"
-        ".endm");
 /**
  * Sweeps a moving circle in 2D against a wall segment and finds how far along the move it first
  * touches the wall.
@@ -213,17 +194,9 @@ unequal:
     }
     return t * inv;
 }
-__asm__(".purgem sqrt.s\n.purgem mtc1");
 
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
 
-/* GNU as uses the MIPS IV sqrt encoding and inserts an mtc1 delay here. */
-__asm__(".macro sqrt.s destination, source\n"
-        ".word 0x460c0004\n"
-        ".endm\n"
-        ".macro mtc1 source, destination\n"
-        ".word 0x44800800\n"
-        ".endm");
 /**
  * Sweeps a moving circle against a fixed circle by growing the point test radius to the sum of
  * both radii.
@@ -253,7 +226,6 @@ float hittestMoveCircleToCircle(float x, float y, float radius, float dx,
     }
     return distance * inverseLength;
 }
-__asm__(".purgem mtc1\n.purgem sqrt.s");
 
 /**
  * Tests whether two axis aligned boxes overlap.
@@ -602,16 +574,6 @@ int hittestLinePoly(float *origin, float *dir, float verts[][3], unsigned char *
     }
     return 1;
 }
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
-        ".ifc \\destination,$f1\n.word 0x460c0044\n.endif\n"
-        ".ifc \\destination,$f2\n.word 0x460c0084\n.endif\n"
-        ".ifc \\destination,$f3\n.word 0x460c00c4\n.endif\n"
-        ".ifc \\destination,$f4\n.word 0x460c0104\n.endif\n"
-        ".endm\n"
-        ".macro mtc1 source, destination\n"
-        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
-        ".endm");
 /**
  * Tests a ray against an upright cylinder and gives the hit point and normal.
  *
@@ -734,7 +696,6 @@ found:
     return 1;
 }
 #undef HITTEST_CYL_HIT
-__asm__(".purgem sqrt.s\n.purgem mtc1");
 double sqrt(double x);
 #define HTLC_ABS(x) ((x) >= 0 ? (x) : -(x))
 #define HTLC_ARM ({ \
@@ -754,22 +715,6 @@ double sqrt(double x);
     q_ / m2_; \
 })
 #define HTLC_FABS(x) ((x) >= zero ? (x) : -(x))
-__asm__(".macro sqrt.s destination, source\n"
-        ".word 0x460c0004\n"
-        ".endm\n"
-        ".macro mtc1 source, destination\n"
-        ".ifc \\source,$0\n"
-        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
-        ".ifc \\destination,$f2\n.word 0x44801000\n.endif\n"
-        ".ifc \\destination,$f15\n.word 0x44807800\n.endif\n"
-        ".ifc \\destination,$f17\n.word 0x44808800\n.endif\n"
-        ".endif\n"
-        ".ifc \\source,$1\n"
-        ".ifc \\destination,$f0\n.word 0x44810000\n.endif\n"
-        ".ifc \\destination,$f1\n.word 0x44810800\n.endif\n"
-        ".ifc \\destination,$f22\n.word 0x4481b000\n.endif\n"
-        ".endif\n"
-        ".endm");
 /**
  * Tests a ray against a capped cylinder between two end points.
  *
@@ -1114,11 +1059,6 @@ int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         return 1;
     }
 }
-__asm__(".purgem sqrt.s\n.purgem mtc1");
-/* The R5900 and MIPS IV use different encodings for sqrt.s. */
-__asm__(".macro sqrt.s destination, source\n"
-        ".word 0x460c0104\n"
-        ".endm");
 /**
  * Tests a ray against a sphere. It solves the quadratic and returns the first hit.
  *
@@ -1171,7 +1111,6 @@ int hitTestLineSphere(float origin[3], float direction[3], float center[3],
     }
     return 0;
 }
-__asm__(".purgem sqrt.s");
 /**
  * Tests a ray against an axis aligned box with the candidate plane method.
  *
@@ -1326,14 +1265,6 @@ float hitTestDistancePointToLineSegmentSquared(float point[3],
     return offset[0] * offset[0] + offset[1] * offset[1] + offset[2] * offset[2];
 }
 
-/* On the R5900 the float compare can follow these zero moves immediately. */
-__asm__(".macro mtc1 source, destination\n"
-        ".ifnc \\source,$0\n.error \"unexpected plane zero source\"\n.endif\n"
-        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
-        ".ifc \\destination,$f1\n.word 0x44800800\n.endif\n"
-        ".ifc \\destination,$f2\n.word 0x44801000\n.endif\n"
-        ".ifc \\destination,$f3\n.word 0x44801800\n.endif\n"
-        ".endm");
 /**
  * Finds the closest approach between a segment and a plane. A segment that crosses the plane has
  * distance zero.
@@ -1456,7 +1387,6 @@ float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
     }
     return 0.0f;
 }
-__asm__(".purgem mtc1");
 /* Eberly style segment/segment squared distance: float values, double literals (0.0, 1.0, 2.0, 1e-05),
  * so every compare with 0.0 and every 2.0*x term goes through fptodp/dpcmp/dpadd as in the original.
  * The three `t = -b1 / a11` tails stay separate C copies (register allocation needs them) and are merged
@@ -1464,85 +1394,14 @@ __asm__(".purgem mtc1");
  * identical RTL, so cross jumping merges it, and as an asm it stops reorg from stealing the div.s into
  * the branch delay slots.
  * 1e-05: us-2.0 keeps it in this unit's .rodata (the literal replaces the rodata.s include); us-1.1 and
- * eu load the last word of mcard.c .rodata, named here by absolute address. */
+ * eu load the last word of mcard.c .rodata, named htssEps in the symbol table. */
 #define HTSS_ABS(x) ((x) >= 0.0f ? (x) : -(x))
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
-#ifdef VERSION_EU
-__asm__(".set htssEps, 0x3b2ba0");
-#else
-__asm__(".set htssEps, 0x3898d0");
-#endif
 /* load like a constant pool literal: one unsplit `ld` macro through $at */
 #define HTSS_EPS ({ double e_; __asm__ volatile (".set noat\n\t.set noreorder\n\tlui\t$1,%%hi(htssEps)\n\tld\t%0,%%lo(htssEps)($1)\n\t.set reorder\n\t.set at" : "=r"(e_)); e_; })
 #else
 #define HTSS_EPS 1e-05
 #endif
-__asm__(".macro mtc1 source, destination\n"
-        ".ifc \\source\\destination,$0$f0\n.word 0x44800000\n.endif\n"
-        ".ifc \\source\\destination,$0$f1\n.word 0x44800800\n.endif\n"
-        ".ifc \\source\\destination,$0$f2\n.word 0x44801000\n.endif\n"
-        ".ifc \\source\\destination,$0$f3\n.word 0x44801800\n.endif\n"
-        ".ifc \\source\\destination,$0$f4\n.word 0x44802000\n.endif\n"
-        ".ifc \\source\\destination,$0$f5\n.word 0x44802800\n.endif\n"
-        ".ifc \\source\\destination,$0$f6\n.word 0x44803000\n.endif\n"
-        ".ifc \\source\\destination,$0$f7\n.word 0x44803800\n.endif\n"
-        ".ifc \\source\\destination,$0$f8\n.word 0x44804000\n.endif\n"
-        ".ifc \\source\\destination,$0$f9\n.word 0x44804800\n.endif\n"
-        ".ifc \\source\\destination,$0$f10\n.word 0x44805000\n.endif\n"
-        ".ifc \\source\\destination,$0$f11\n.word 0x44805800\n.endif\n"
-        ".ifc \\source\\destination,$0$f12\n.word 0x44806000\n.endif\n"
-        ".ifc \\source\\destination,$0$f13\n.word 0x44806800\n.endif\n"
-        ".ifc \\source\\destination,$0$f14\n.word 0x44807000\n.endif\n"
-        ".ifc \\source\\destination,$0$f15\n.word 0x44807800\n.endif\n"
-        ".ifc \\source\\destination,$0$f16\n.word 0x44808000\n.endif\n"
-        ".ifc \\source\\destination,$0$f17\n.word 0x44808800\n.endif\n"
-        ".ifc \\source\\destination,$0$f18\n.word 0x44809000\n.endif\n"
-        ".ifc \\source\\destination,$0$f19\n.word 0x44809800\n.endif\n"
-        ".ifc \\source\\destination,$0$f20\n.word 0x4480a000\n.endif\n"
-        ".ifc \\source\\destination,$0$f21\n.word 0x4480a800\n.endif\n"
-        ".ifc \\source\\destination,$0$f22\n.word 0x4480b000\n.endif\n"
-        ".ifc \\source\\destination,$0$f23\n.word 0x4480b800\n.endif\n"
-        ".ifc \\source\\destination,$0$f24\n.word 0x4480c000\n.endif\n"
-        ".ifc \\source\\destination,$0$f25\n.word 0x4480c800\n.endif\n"
-        ".ifc \\source\\destination,$0$f26\n.word 0x4480d000\n.endif\n"
-        ".ifc \\source\\destination,$0$f27\n.word 0x4480d800\n.endif\n"
-        ".ifc \\source\\destination,$0$f28\n.word 0x4480e000\n.endif\n"
-        ".ifc \\source\\destination,$0$f29\n.word 0x4480e800\n.endif\n"
-        ".ifc \\source\\destination,$0$f30\n.word 0x4480f000\n.endif\n"
-        ".ifc \\source\\destination,$0$f31\n.word 0x4480f800\n.endif\n"
-        ".ifc \\source\\destination,$1$f0\n.word 0x44810000\n.endif\n"
-        ".ifc \\source\\destination,$1$f1\n.word 0x44810800\n.endif\n"
-        ".ifc \\source\\destination,$1$f2\n.word 0x44811000\n.endif\n"
-        ".ifc \\source\\destination,$1$f3\n.word 0x44811800\n.endif\n"
-        ".ifc \\source\\destination,$1$f4\n.word 0x44812000\n.endif\n"
-        ".ifc \\source\\destination,$1$f5\n.word 0x44812800\n.endif\n"
-        ".ifc \\source\\destination,$1$f6\n.word 0x44813000\n.endif\n"
-        ".ifc \\source\\destination,$1$f7\n.word 0x44813800\n.endif\n"
-        ".ifc \\source\\destination,$1$f8\n.word 0x44814000\n.endif\n"
-        ".ifc \\source\\destination,$1$f9\n.word 0x44814800\n.endif\n"
-        ".ifc \\source\\destination,$1$f10\n.word 0x44815000\n.endif\n"
-        ".ifc \\source\\destination,$1$f11\n.word 0x44815800\n.endif\n"
-        ".ifc \\source\\destination,$1$f12\n.word 0x44816000\n.endif\n"
-        ".ifc \\source\\destination,$1$f13\n.word 0x44816800\n.endif\n"
-        ".ifc \\source\\destination,$1$f14\n.word 0x44817000\n.endif\n"
-        ".ifc \\source\\destination,$1$f15\n.word 0x44817800\n.endif\n"
-        ".ifc \\source\\destination,$1$f16\n.word 0x44818000\n.endif\n"
-        ".ifc \\source\\destination,$1$f17\n.word 0x44818800\n.endif\n"
-        ".ifc \\source\\destination,$1$f18\n.word 0x44819000\n.endif\n"
-        ".ifc \\source\\destination,$1$f19\n.word 0x44819800\n.endif\n"
-        ".ifc \\source\\destination,$1$f20\n.word 0x4481a000\n.endif\n"
-        ".ifc \\source\\destination,$1$f21\n.word 0x4481a800\n.endif\n"
-        ".ifc \\source\\destination,$1$f22\n.word 0x4481b000\n.endif\n"
-        ".ifc \\source\\destination,$1$f23\n.word 0x4481b800\n.endif\n"
-        ".ifc \\source\\destination,$1$f24\n.word 0x4481c000\n.endif\n"
-        ".ifc \\source\\destination,$1$f25\n.word 0x4481c800\n.endif\n"
-        ".ifc \\source\\destination,$1$f26\n.word 0x4481d000\n.endif\n"
-        ".ifc \\source\\destination,$1$f27\n.word 0x4481d800\n.endif\n"
-        ".ifc \\source\\destination,$1$f28\n.word 0x4481e000\n.endif\n"
-        ".ifc \\source\\destination,$1$f29\n.word 0x4481e800\n.endif\n"
-        ".ifc \\source\\destination,$1$f30\n.word 0x4481f000\n.endif\n"
-        ".ifc \\source\\destination,$1$f31\n.word 0x4481f800\n.endif\n"
-        ".endm");
 /**
  * Finds the squared distance between two segments and the closest point on each.
  *
@@ -1820,4 +1679,3 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
     }
     return HTSS_ABS(sqr);
 }
-__asm__(".purgem mtc1");

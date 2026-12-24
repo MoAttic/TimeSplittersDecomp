@@ -317,13 +317,4 @@ void sceScfGetLocalTimefromRTC(struct clock_data *clock)
 }
 
 __asm__(".include \"asm/data/lib/sce/libscf.c.0/data.s\"");
-__asm__(".pushsection .rodata\nscfStrings:\n.popsection");
 __asm__(".include \"asm/data/lib/sce/libscf.c.0/rodata.s\"");
-__asm__("scfFile = scfStrings + 144");
-__asm__("decimalCheck = scfStrings + 160");
-__asm__("bcdCheck = scfStrings + 168");
-__asm__("clockCheck = scfStrings + 184");
-__asm__("minuteCheck = scfStrings + 216");
-__asm__("monthLengths = scfStrings + 200");
-__asm__("openError = scfStrings + 16");
-__asm__("readError = scfStrings + 40");

@@ -28,6 +28,5 @@ typedef struct {
 } frontredWindow2;
 
 extern frontredWindow2 window;
-extern void frontredDlSetBlend(int mode) __asm__("dlSetBlend");
 
 #endif

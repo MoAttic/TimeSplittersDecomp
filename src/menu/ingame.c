@@ -593,14 +593,7 @@ void controlOnChange(GameVar *var) {
     }
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0210_04a8.s\"");
-__asm__(
-    "\t.pushsection .rodata,\"a\",@progbits\n"
-    "\t.globl igmPauseText\n"
-    "igmPauseText:\n"
-    "\t.popsection\n"
-);
-__asm__(".include \"asm/data/menu/ingame.c.0/rodata.04a8_0750.s\"");
+__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0210_0750.s\"");
 #endif
 
 
@@ -1511,7 +1504,6 @@ static void storyPageTick(void) {
     }
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 
 

@@ -1,4 +1,5 @@
 #include "../../include/challenge.h" /* TimeSplitters (USA) v2.00, game/challenge.c. */
+#include "../../include/challenge_globals.h"
 #include "../../include/boss.h"
 #include "../../include/game.h"
 
@@ -56,7 +57,7 @@ ChallengeDef *challengeGetSetupNum(int idx) {
  * @return Challenge definition of the current game setup.
  */
 ChallengeDef *challengeGetSetup(void) {
-	return &challengedefs[challengeCurgameparms.challengenum];
+	return &challengedefs[curgameparms.challengenum];
 }
 
 /**
@@ -84,9 +85,9 @@ ChallengeCondition *challengeGetScoreCondition(int index);
  */
 int challengeIsBestScore(void) {
     ChallengePlayerScores *player = statsGetPlayer(0);
-    ChallengeRecord *record = &player->scores[challengeCurgameparms.challengenum];
+    ChallengeRecord *record = &player->scores[curgameparms.challengenum];
 
-    if (challengeCurgameparms.fields48[2] & 0x10000000) {
+    if (curgameparms.fields48[2] & 0x10000000) {
         int score = challengeGetScore();
         int previous;
         ChallengeCondition *condition;
@@ -94,7 +95,7 @@ int challengeIsBestScore(void) {
             return 1;
         }
         previous = record->score;
-        condition = challengeGetScoreCondition(challengeCurgameparms.challengenum);
+        condition = challengeGetScoreCondition(curgameparms.challengenum);
         switch (condition->compare) {
         case 0:
         case 1:
@@ -248,11 +249,11 @@ __asm__(".pushsection .sdata\n.set challengeKillsFormat, challengeSdataEnd - 32\
  */
 void challengeGetDisplayScore(const char **label, char **value) {
     *label = 0;
-    switch (challengeCurgameparms.challengenum) {
+    switch (curgameparms.challengenum) {
     case 0:
     case 1:
     case 8: {
-        ChallengeDef *challenge = challengeGetSetupNum(challengeCurgameparms.challengenum);
+        ChallengeDef *challenge = challengeGetSetupNum(curgameparms.challengenum);
         int i;
 #ifdef VERSION_US_1_1
         *label = accuracyLabel;
@@ -292,7 +293,7 @@ void challengeGetDisplayScore(const char **label, char **value) {
 #else
         *label = languages[cur_language][664];
 #endif
-        *value = vafmt(scoreCountFormat, teamGetScore(*(int *)(challengeChrinfo + 4648)));
+        *value = vafmt(scoreCountFormat, teamGetScore(*(int *)(chrinfo + 4648)));
         break;
     }
 }
@@ -323,7 +324,7 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
     *(void **)label = 0;
     *(void **)value = 0;
     *(void **)message = 0;
-    mode = challengeCurgameparms.fields48[0];
+    mode = curgameparms.fields48[0];
     if (mode == 4) {
         if (escort[0]->health <= 0.0f) {
 #ifdef VERSION_US_1_1
@@ -334,7 +335,7 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
         }
         return;
     }
-    switch (challengeCurgameparms.challengenum) {
+    switch (curgameparms.challengenum) {
     case 0:
     case 1:
     case 8:
@@ -348,13 +349,13 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
     case 12:
     case 13:
     case 14:
-        if ((*(ChallengeProp **)(challengeChrinfo + 7644))->health <= 0.0f) {
+        if ((*(ChallengeProp **)(chrinfo + 7644))->health <= 0.0f) {
 #ifdef VERSION_US_1_1
             *message = kingDead;
 #else
             *message = languages[cur_language][666];
 #endif
-        } else if (challengeCurgameparms.challengenum == 14 && chrCountKills(challengeChrinfo) >= 4) {
+        } else if (curgameparms.challengenum == 14 && chrCountKills(chrinfo) >= 4) {
 #ifdef VERSION_US_1_1
             *message = kingKills;
 #else
@@ -363,16 +364,16 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
         } else {
             *label = scoreLabel;
 #ifdef VERSION_US_1_1
-            *value = vafmt(challengeKillsFormat, teamGetScore(*(int *)(challengeChrinfo + 24)));
+            *value = vafmt(challengeKillsFormat, teamGetScore(*(int *)(chrinfo + 24)));
 #else
-            *value = vafmt(challengeKillsFormat, teamGetScore(*(int *)(challengeChrinfo + 24)), languages[cur_language][668]);
+            *value = vafmt(challengeKillsFormat, teamGetScore(*(int *)(chrinfo + 24)), languages[cur_language][668]);
 #endif
         }
         break;
     }
     if (!*message && !*label && !*value) {
         *label = scoreLabel;
-        *value = challengeFormatScore(challengeCurgameparms.challengenum, challengeGetScore());
+        *value = challengeFormatScore(curgameparms.challengenum, challengeGetScore());
     }
 }
 #ifndef VERSION_US_1_1
@@ -389,7 +390,7 @@ void displayChallengeDebug(void) {
 
     getChallengeTimeLeft();
     /* Keep the original jump table for all 27 challenge slots. */
-    switch (challengeCurgameparms.challengenum) {
+    switch (curgameparms.challengenum) {
     case 0: case 1: case 2: case 3: case 4: case 5:
     case 6: case 7: case 8: case 9: case 10: case 11:
     case 15: case 16: case 17: case 18: case 19: case 20:
@@ -426,14 +427,14 @@ void challengeMessagesTick(void) {
         ChallengeCondition *condition = &((ChallengeCondition *)challenge->conditions)[i];
         if (condition->type == 0 && (condition->flags & 1) &&
             condition->time - gameframe < warningFrames &&
-            !(challengeCurgameparms.challengeflags & 2)) {
+            !(curgameparms.challengeflags & 2)) {
 #ifdef VERSION_US_1_1
             hudMessage(0, challengeHurryMessage);
 #else
             hudMessage(0, languages[cur_language][466]);
 #endif
             soundStart(200, 0);
-            challengeCurgameparms.challengeflags |= 2;
+            curgameparms.challengeflags |= 2;
         }
     }
 }
@@ -471,22 +472,22 @@ void challengeTick(void) {
 			v = gameframe;
 			break;
 		case 1:
-			v = gameGetRankChr(*(int *)(challengeChrinfo + c->operand * 4624));
+			v = gameGetRankChr(*(int *)(chrinfo + c->operand * 4624));
 			break;
 		case 2:
-			v = gameGetRankTeam(*(int *)(challengeChrinfo + c->operand * 4624 + 24));
+			v = gameGetRankTeam(*(int *)(chrinfo + c->operand * 4624 + 24));
 			break;
 		case 4:
-			v = chrCountKills(challengeChrinfo + c->operand * 4624);
+			v = chrCountKills(chrinfo + c->operand * 4624);
 			break;
 		case 5:
-			v = chrCountLosses(challengeChrinfo + c->operand * 4624);
+			v = chrCountLosses(chrinfo + c->operand * 4624);
 			break;
 		case 3:
-			v = (*(float **)(challengeChrinfo + c->operand * 4624 + 3020))[130] * 65536.0f;
+			v = (*(float **)(chrinfo + c->operand * 4624 + 3020))[130] * 65536.0f;
 			break;
 		case 6:
-			v = teamGetScore(*(int *)(challengeChrinfo + c->operand * 4624 + 24));
+			v = teamGetScore(*(int *)(chrinfo + c->operand * 4624 + 24));
 			break;
 		case 7:
 			v = statsGetStat(c->operand & 0xffff, (unsigned int)c->operand >> 16) * 65536.0f;
@@ -539,11 +540,11 @@ void challengeTick(void) {
 		}
 	}
 	if (ok && (!done || res)) {
-		challengeCurgameparms.fields48[2] |= 0x10000000;
+		curgameparms.fields48[2] |= 0x10000000;
 		gameLevelCompleted();
 	}
 	if (!ok && res) {
-		challengeCurgameparms.fields48[2] |= 0x20000000;
+		curgameparms.fields48[2] |= 0x20000000;
 		gameLevelCompleted();
 	}
 	challengeMessagesTick();

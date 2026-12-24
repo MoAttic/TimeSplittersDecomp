@@ -178,7 +178,7 @@ void soundRestart(void)
 		sceSdRemote(1, 0x8130, i, &effect);
 	}
 	for (i = 0; i < 1215; i++) {
-		u16 flags = ((SoundEntry *)sounds)[i].flags;
+		u16 flags = soundtab[i].flags;
 		if (flags & 0x10) {
 			if (flags & 8) {
 				if ((flags >> 8) == lvlevelnum) {
@@ -208,7 +208,7 @@ void soundReset(void) {
         soundCreateBuffer(3, 0x168000, 0x1a8000);
     }
     for (i = 0; i < 1215; i++) {
-        SoundEntry *s = &((SoundEntry *)sounds)[i];
+        SoundEntry *s = &soundtab[i];
         s->bufOffset = 0;
         s->flags &= ~0x80;
     }
@@ -227,7 +227,7 @@ void soundRestartAfter(void) {
 void soundResetAfter(void) {
     int i;
     for (i = 0; i < 1215; i++) {
-        SoundEntry *s = &((SoundEntry *)sounds)[i];
+        SoundEntry *s = &soundtab[i];
         if (s->flags & 0x80) {
             SoundPreloadFile *f = preloadGetFile(s->file);
             s->data = f->data;
@@ -251,14 +251,14 @@ void soundPreload(void) {
     }
     if ((lvlevelnum >= 101 && lvlevelnum <= 103) || lvlevelnum == 105) {
         for (i = 0; i < 1215; i++) {
-            SoundEntry *s = &((SoundEntry *)sounds)[i];
+            SoundEntry *s = &soundtab[i];
             if (s->flags & 4) {
                 soundLoad(i);
             }
         }
     } else {
         for (i = 0; i < 1215; i++) {
-            SoundEntry *s = &((SoundEntry *)sounds)[i];
+            SoundEntry *s = &soundtab[i];
             u32 flags = s->flags;
             if (!(flags & 0x1b)) {
                 soundLoad(i);
@@ -372,10 +372,10 @@ void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float di
     }
     *left = range;
     *right = range;
-    if (pos && lvnumplayers == 1 && soundCurrentplayer->view) {
+    if (pos && lvnumplayers == 1 && ((SoundPlayer *)currentplayer)->view) {
         float dx;
         register float pan __asm__("$f3");
-        matrixVecRotAligned(soundCurrentplayer->view, delta);
+        matrixVecRotAligned(((SoundPlayer *)currentplayer)->view, delta);
         d = sqrtf(delta[0] * delta[0] + delta[2] * delta[2]);
         dx = delta[0];
         pan = dx / d;
@@ -653,7 +653,7 @@ void getNextChannel(int *pc, int *pv) {
  */
 int soundStartRange(int snd, float *pos, int range, float dist)
 {
-	SoundEntry *entry = &((SoundEntry *)sounds)[snd];
+	SoundEntry *entry = &soundtab[snd];
 	int core;
 	int voice;
 	int left;
@@ -773,7 +773,7 @@ int soundStartLoopRange(int snd, float *pos, float dist) {
     }
     ch = n + 5;
     l->dist = dist;
-    l->snd = &((SoundEntry *)sounds)[snd];
+    l->snd = &soundtab[snd];
     soundSetChannel(0, ch);
     soundStart(snd, pos);
     soundSetChannel(-1, -1);
@@ -801,7 +801,7 @@ void soundSetLoopPos(int ch, float *pos) {
  * @param snd Sound number.
  */
 void soundAddPreLoad(int snd) {
-    SoundEntry *entry = &((SoundEntry *)sounds)[snd];
+    SoundEntry *entry = &soundtab[snd];
     preloadAddFile(entry->file, 0);
     entry->flags |= 0x80;
 

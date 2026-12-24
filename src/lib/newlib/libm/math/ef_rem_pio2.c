@@ -62,7 +62,7 @@ int __ieee754_rem_pio2f(float x, float *out)
 		return -1;
 	}
 	if (magnitude <= 0x43490f80) {
-		t = efRemPio2Absolute(x);
+		t = fabsf(x);
 		n = (int)(t * inv + 0.5f);
 		fn = (float)n;
 		r = t - fn * first;

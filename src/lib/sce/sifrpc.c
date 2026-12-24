@@ -131,7 +131,7 @@ void sceSifInitRpc(int mode)
 	sceSifSendCmd(0x80000002, init, 16, 0, 0, 0);
 	while (!sceSifGetSreg(0))
 		;
-	return sifrpcSceSifSetReg(0x80000002, 1);
+	sceSifSetReg(0x80000002, 1);
 }
 
 void sceSifExitRpc(void)
@@ -315,7 +315,7 @@ int sceSifGetOtherData(struct rpc_client *client, void *src, void *dst, int size
 	if (!async) {
 		sema.max = 1;
 		sema.initial = 0;
-		client->sema = sifrpcCreateSema(&sema);
+		client->sema = CreateSema((struct sema_params *)&sema);
 		if (client->sema < 0)
 			return -3;
 		if (!sceSifSendCmd(0x8000000c, request, 64, 0, 0, 0))
@@ -395,7 +395,7 @@ int sceSifBindRpc(struct rpc_client *client, int id, int mode)
 	if (!(mode & 1)) {
 		sema.max = 1;
 		sema.initial = 0;
-		client->sema = sifrpcCreateSema(&sema);
+		client->sema = CreateSema((struct sema_params *)&sema);
 		if (client->sema < 0)
 			return -3;
 		if (!sceSifSendCmd(0x80000009, request, 64, 0, 0, 0))
@@ -494,7 +494,7 @@ int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, i
 	} else {
 		sema.max = 1;
 		sema.initial = 0;
-		client->sema = sifrpcCreateSema(&sema);
+		client->sema = CreateSema((struct sema_params *)&sema);
 		if (client->sema < 0)
 			return -3;
 		call->mode = 1;

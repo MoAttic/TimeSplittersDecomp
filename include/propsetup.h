@@ -12,8 +12,5 @@ void propEditGfx(void);
 extern PropsetupPlayer *currentplayer;
 extern PropType proptable[];
 
-extern PropsetupProp *propsetupPropNew(int num, float x, float y, float z, float angle) __asm__("propNew");
-extern int propsetupPropGetNewExtref(void) __asm__("propGetNewExtref");
-extern void propsetupPropDelete(PropsetupProp *prop) __asm__("propDelete");
 
 #endif

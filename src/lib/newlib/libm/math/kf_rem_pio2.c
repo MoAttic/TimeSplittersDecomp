@@ -32,7 +32,7 @@ recompute:
 		z = q[j - 1] + fw;
 	}
 	z = scalbnf(z, q0);
-	z -= 8.0f * integral(z * 0.125f);
+	z -= 8.0f * floorf(z * 0.125f);
 	n = (int)z;
 	z -= (float)n;
 	ih = 0;

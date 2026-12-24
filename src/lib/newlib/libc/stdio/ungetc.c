@@ -6,6 +6,7 @@ struct UngetcReent;
 #include "../../../../../include/findfp.h"
 #include "../../../../../include/mallocr.h"
 #include "../../../../../include/game_libc.h"
+int fflush(ungetcFILE *fp);
 
 int __submore(ungetcFILE *fp)
 {
@@ -48,7 +49,7 @@ int ungetc(int c, ungetcFILE *fp)
 		if ((fp->flags & 0x10) == 0)
 			return -1;
 		if (fp->flags & 0x8) {
-			if (ungetcFflush(fp))
+			if (fflush(fp))
 				return -1;
 			fp->flags &= ~0x8;
 			fp->w = 0;

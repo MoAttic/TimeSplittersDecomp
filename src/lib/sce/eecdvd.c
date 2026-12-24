@@ -69,8 +69,6 @@ signal:
 	__asm__ volatile("sw $0,%%lo(sceCdCbfunc_num)(%0)" : : "r"(high) : "memory");
 }
 
-__asm__("callbackText = syncText - 408");
-
 void _Cdvd_cbLoop(void)
 {
 	int exitCommand;
@@ -307,7 +305,6 @@ int sceCdPosToInt(const unsigned char *pos)
 
 #include "include/syscall.h"
 #include "../../../include/sifrpc.h"
-__asm__("powerError = syncText - 368");
 
 /* Save the return address after the bind registers and load the client
    page before RPC initialization. The branch slot then saves the bind page. */
@@ -395,11 +392,6 @@ struct search_request {
 	struct cd_file *result;
 };
 
-__asm__("searchError = syncText - 336");
-__asm__("searchPath = syncText - 304");
-__asm__("searchName = syncText - 280");
-__asm__("searchSize = syncText - 264");
-__asm__("searchSector = syncText - 248");
 
 /* Interleave the semaphore page setup with the saved registers.
    The last save belongs to the semaphore initialization call. */
@@ -557,11 +549,6 @@ finish:
 __asm__(".purgem save_search\n.purgem path_add");
 #include "include/syscall.h"
 
-__asm__("nBusy = syncText - 224");
-__asm__("nError = syncText - 184");
-__asm__("sBusy = syncText + 32");
-__asm__("sError = syncText + 72");
-__asm__("iopText = syncText - 40");
 
 
 /* The EE saves the bind register in the semaphore setup call's delay slot. */
@@ -670,10 +657,6 @@ struct chain_request {
 	void *position;
 };
 
-__asm__("chainStart = syncText - 160");
-__asm__("chainData = syncText - 136");
-__asm__("chainBlock = syncText - 112");
-__asm__("chainSend = syncText - 64");
 
 /* Save the return address before copying the input pointer.
    The precheck shares the zero return at the end of the RPC failure path. */
@@ -870,7 +853,6 @@ struct read_request {
 	void *edges, *position;
 };
 
-__asm__("readStart = syncText - 24");
 
 /* Share the failure return and use the request page in the precheck slot.
    Only a successful RPC reads the debug flag. */
@@ -1115,19 +1097,6 @@ int sceCdPause(void)
 }
 
 
-#ifdef VERSION_EU
-__asm__("syncText = cdStrings + 408");
-#elif defined(VERSION_US_1_1)
-/* This version places debug strings before the local table. */
-__asm__("syncText = cdStrings - 416");
-#else
-__asm__("syncText = cdStrings + 368");
-#endif
-__asm__("syncSText = syncText + 16");
-__asm__("statusText = syncText + 216");
-__asm__("readClockText = syncText + 232");
-__asm__("clockResultText = syncText + 264");
-
 int sceCdSync(int mode)
 {
 	if (!mode) {
@@ -1206,8 +1175,6 @@ int scmd_prechk(int command)
 	return 1;
 }
 
-__asm__("initError = syncText + 96");
-__asm__("initExit = syncText + 128");
 
 int sceCdInit(int requested)
 {
@@ -1374,9 +1341,6 @@ response_ready:
 	}
 	return 1;
 }
-__asm__("readyStart = syncText + 144");
-__asm__("readyError = syncText + 160");
-__asm__("readyEnd = syncText + 192");
 
 int sceCdDiskReady(int requested)
 {
@@ -1654,9 +1618,6 @@ int sceCdStStop(void)
 	return sceCdStream(0, 0, 0, 3, &dum_mode);
 }
 
-__asm__("stReadStart = syncText + 296");
-__asm__("stReadError = syncText + 344");
-__asm__("stReadEnd = syncText + 416");
 
 /* The debug page is loaded before its saved register is available.
  * Save it after copying the sector count, then keep the page across calls. */
@@ -1715,21 +1676,6 @@ unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, u
 }
 
 __asm__(".purgem nop");
-__asm__(".pushsection .rodata\ncdStrings:\n.popsection");
-/* The linker pools the sound diagnostics immediately before the CD strings. */
-__asm__(".globl sdBindError");
-#if defined(VERSION_EU)
-__asm__("sdBindError = cdStrings - 120");
-#elif defined(VERSION_US_1_1)
-__asm__("sdBindError = cdStrings - 944");
-#else
-__asm__("sdBindError = cdStrings - 160");
-#endif
-/* The memory card diagnostics precede the sound binding error in every edition. */
-__asm__(".globl mcBindError\nmcBindError = sdBindError - 104");
-__asm__(".globl mcVersionError\nmcVersionError = sdBindError - 80");
-__asm__(".globl mcServerError\nmcServerError = sdBindError - 40");
-__asm__(".globl sdThreadError\nsdThreadError = sdBindError + 16");
 #ifdef VERSION_EU
 __asm__(".include \"asm/data/lib/sce/eecdvd.c.0/rodata.0000_0358.s\"");
 #elif defined(VERSION_US_1_1)
@@ -1768,8 +1714,6 @@ struct stream_request {
 	struct read_mode mode;
 };
 
-__asm__("streamStart = syncText + 520");
-__asm__("streamSend = syncText + 544");
 
 int sceCdStream(unsigned int start, unsigned int size, void *buf, int cmd, struct read_mode *mode)
 {

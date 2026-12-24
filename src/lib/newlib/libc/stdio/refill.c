@@ -6,10 +6,12 @@ struct RefillReent;
 #include "../../../../../include/findfp.h"
 #include "../../../../../include/mallocr.h"
 #include "../../../../../include/menu.h"
+int fflush(refillFILE *fp);
+void __smakebuf(refillFILE *fp);
 
 static int lflush(refillFILE *fp)
 {
-	return refillFflush(fp);
+	return fflush(fp);
 }
 
 int __srefill(refillFILE *fp)
@@ -25,7 +27,7 @@ int __srefill(refillFILE *fp)
 		if ((fp->flags & 0x10) == 0)
 			return -1;
 		if (fp->flags & 0x8) {
-			if (refillFflush(fp))
+			if (fflush(fp))
 				return -1;
 			fp->flags &= ~0x8;
 			fp->w = 0;
@@ -44,7 +46,7 @@ int __srefill(refillFILE *fp)
 		}
 	}
 	if (fp->base == 0)
-		refill__smakebuf(fp);
+		__smakebuf(fp);
 	if (fp->flags & (0x1 | 0x2))
 		_fwalk(fp->data, lflush);
 	fp->p = fp->base;

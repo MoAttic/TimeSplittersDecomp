@@ -1,4 +1,5 @@
 #include "../../include/signon.h" /* TimeSplitters (USA) v2.00, game/signon.c. */
+#include "../../include/signon_globals.h"
 #include "../../include/game_libc.h"
 typedef struct {
 	int value;
@@ -32,6 +33,7 @@ typedef struct {
 #include "../../include/mm_files.h"
 
 #include "../../include/fx.h"
+void statsLifeReset(void *life);
 
 
 
@@ -93,27 +95,27 @@ void cheatsUpdate(void);
 void statsCombine(int numplayers) {
 	int i;
 	if (curgameparms.parms_80 & 0x2000) {
-		statsNew((int *)&statsTotal);
-		curgamestatus = (int)&statsTotal;
+		statsNew((int *)&(*(StatsData *)multiplayer_gamestatus));
+		curgamestatus = (int)&(*(StatsData *)multiplayer_gamestatus);
 		return;
 	}
 	if (numplayers < 2) {
 		int s = signonGet(0);
 		if (s < 0) {
-			curgamestatus = (int)&statsTotal;
+			curgamestatus = (int)&(*(StatsData *)multiplayer_gamestatus);
 			return;
 		}
 		curgamestatus = (int)signonarray[s].stats;
 	} else {
-		memset(&statsTotal, 0, 2804);
+		memset(&(*(StatsData *)multiplayer_gamestatus), 0, 2804);
 		for (i = 0; i < numplayers; i++) {
 			StatsData *stats = (StatsData *)signonarray[signonGet(i)].stats;
 			int k;
 			for (k = 0; k < 80; k++) {
-				statsTotal.totals[k] += stats->totals[k];
+				((StatsData *)multiplayer_gamestatus)->totals[k] += stats->totals[k];
 			}
 			for (k = 0; k < 30; k++) {
-				StatsLevel *t = &statsTotal.levels[k];
+				StatsLevel *t = &((StatsData *)multiplayer_gamestatus)->levels[k];
 				StatsLevel *s = &stats->levels[k];
 				int m;
 				t->count += s->count;
@@ -131,7 +133,7 @@ void statsCombine(int numplayers) {
 				}
 			}
 			for (k = 0; k < 27; k++) {
-				StatsChallenge *t = &statsTotal.challenges[k];
+				StatsChallenge *t = &((StatsData *)multiplayer_gamestatus)->challenges[k];
 				StatsChallenge *s = &stats->challenges[k];
 				if (t->played == 0) {
 					t->score = s->score;
@@ -159,7 +161,7 @@ void statsCombine(int numplayers) {
 				t->played += s->played;
 			}
 		}
-		curgamestatus = (int)&statsTotal;
+		curgamestatus = (int)&(*(StatsData *)multiplayer_gamestatus);
 	}
 	cheatsUpdate();
 }
@@ -232,9 +234,9 @@ void statsNew(int *stats) {
 		s->pairs[i][0] = 0;
 		s->pairs[i][1] = 0;
 	}
-	signonStatsLifeReset(s->life[0]);
-	signonStatsLifeReset(s->life[1]);
-	signonStatsLifeReset(s->life[2]);
+	statsLifeReset(s->life[0]);
+	statsLifeReset(s->life[1]);
+	statsLifeReset(s->life[2]);
 }
 
 /**
@@ -568,7 +570,7 @@ int signonGet(int idx) {
 	return playersignon[idx];
 }
 
-GameVar gv_autosave = { 1, 0, 1, 0, signonDisp_yesno, 0, 0, 0, 0, 0 };
+GameVar gv_autosave = { 1, 0, 1, 0, disp_yesno, 0, 0, 0, 0, 0 };
 SignonInfo signoninfo[144] = { { 0 } };
 
 __asm__(
@@ -581,7 +583,10 @@ __asm__(
 	"\t.globl signonarray\n"
 	"signonarray:\n"
 #ifdef VERSION_US_2_0
-	"\t.word 0x00000000, 0x7f7fffff, 0x7f7fffff, 0x00000000\n"
+	"\t.word 0x00000000\n"
+	"\t.globl statsFloatLimits\n"
+	"statsFloatLimits:\n"
+	"\t.word 0x7f7fffff, 0x7f7fffff, 0x00000000\n"
 #else
 	"\t.word 0x00000000\n"
 #endif

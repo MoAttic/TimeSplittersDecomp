@@ -35,6 +35,5 @@ typedef struct {
 
 struct WsetupReent;
 extern struct WsetupReent *_impure_ptr __attribute__((section(".data")));
-extern void wsetup__smakebuf(wsetupFILE *fp) __asm__("__smakebuf");
 
 #endif

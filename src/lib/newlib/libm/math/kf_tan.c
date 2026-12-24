@@ -18,7 +18,7 @@ float __kernel_tanf(float x, float tail, int mode)
 	if (magnitude <= raw && (int)x == 0) {
 		raw = magnitude | (mode + 1);
 		if (!raw)
-			return 1.0f / kfTanAbsolute(x);
+			return 1.0f / fabsf(x);
 		raw = 1;
 		__asm__(".align 3" : "+r"(raw));
 		if (mode != raw)

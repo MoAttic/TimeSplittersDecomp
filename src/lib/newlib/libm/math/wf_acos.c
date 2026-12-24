@@ -19,7 +19,7 @@ float acosf(float x)
 
 	if (__fdlib_version == -1 || isnanf(x))
 		return result;
-	if (wfAcosAbsolute(x) > 1.0f) {
+	if (fabsf(x) > 1.0f) {
 		error.type = 1;
 		error.name = name;
 		error.err = 0;

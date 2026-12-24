@@ -308,7 +308,7 @@ int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *ds
 	sceSifWriteBackDCache(packet, size);
 	if (mode & 1)
 		return isceSifSetDma((struct transfer *)list, count);
-	return sifcmdSceSifSetDma((struct transfer *)list, count);
+	return sceSifSetDma((struct dma_transfer *)list, count);
 }
 
 int sceSifSendCmd(int id, void *packet, int size, void *src, void *dst, int len)

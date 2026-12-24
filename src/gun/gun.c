@@ -52,7 +52,7 @@ void soundLoad(int sound);
 #define PRELOAD_GUN(slot) { \
     int id = (slot); \
     if (id >= 0) { \
-        GunSoundInfo *info = &gunSoundInfo[id]; \
+        GunSoundInfo *info = &((GunSoundInfo *)guns)[id]; \
         propAddPreLoad(info->object); \
         propAddPreLoad(info->model); \
         if (allowedcheats & selectedcheats & unlockedcheats & 0x20) { \
@@ -343,9 +343,9 @@ void gunFireSfx(GunFlashChr *hand, int right, float *position) {
     int echo;
 
     if (right == 0) {
-        info = &gunSoundInfo[hand->type].left;
+        info = &((GunSoundInfo *)guns)[hand->type].left;
     } else {
-        info = &gunSoundInfo[hand->type].right;
+        info = &((GunSoundInfo *)guns)[hand->type].right;
     }
     shot = (allowedcheats & selectedcheats & unlockedcheats & 0x20)
         ? info->alternateShot : info->shot;
@@ -456,7 +456,7 @@ int *particleNewGunSparks(int, float *, float *);
 void particleSetViewmask(int *, int);
 void statsAdd(int, int, float);
 void statsAddGun(int, int, int, float);
-void playerShot(GcuProp *, GunFlashChr *, ShotState *, int, float *, int, int, int) __asm__("gunFire");
+void gunFire(NtgProp *prop, NtgShot *shot, int a, int b, float *vel, int c, int gun, int d);
 
 /**
  * Fires the local player's shot. It spins the muzzle model, sets recoil, shake and flash, finds
@@ -608,7 +608,7 @@ void playerFireShots(ReloadState *view) {
         }
         full = 0;
         if (type != 4 || i < 2) full = 1;
-        playerShot(v->prop, v->hand, v, v->mode, vel, v->fired, v->player, full);
+        gunFire((NtgProp *)v->prop, (NtgShot *)v->hand, (int)v,v->mode, vel, v->fired, v->player, full);
     }
     if (hand->type != 20) fireCartridges((CaseFireState *)v, (HandCaseRec *)hand, (GunCaseRec *)gun, (int *)info);
     if (!(hand->type == 18 && v->state == 17 && !v->mode && v->timer > 1.7f))
@@ -712,7 +712,6 @@ double sqrt(double);
 double shotSqrt(double) __asm__("sqrt");
 double fptodp(float);
 void propDamage(ChrShotProp *, ChrShotProp *, float *, int, int, int, int, int, float);
-void chrShot(ChrShotProp *, GunFlashChr *, int, int, float *, int, int, int) __asm__("gunFire");
 #define SHOT_LEN2(a) ((a)[0] * (a)[0] + (a)[1] * (a)[1] + (a)[2] * (a)[2])
 #define SHOT_SCALE(a) \
     do { \
@@ -871,7 +870,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
         chr->aim[0] = delta[0] + SHOT_RAND * 0.02f - 0.01f;
         chr->aim[1] = delta[1] + SHOT_RAND * 0.02f - 0.01f;
         chr->aim[2] = delta[2] + SHOT_RAND * 0.02f - 0.01f;
-        chrShot(prop, hand, 0, 0, chr->aim, 2, chr->index, 1);
+        gunFire((NtgProp *)prop, (NtgShot *)hand,0, 0, chr->aim, 2, chr->index, 1);
         gunFireSfx(hand, 0, prop->pos);
         return;
     } else {
@@ -1023,7 +1022,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
                 vel[2] = (v2 - x * prod) * speed;
             }
         }
-        chrShot(prop, hand, 0, 0, vel, 2, chr->index, 1);
+        gunFire((NtgProp *)prop, (NtgShot *)hand,0, 0, vel, 2, chr->index, 1);
         propershots++;
     }
     gunFireSfx(hand, 0, prop->pos);
@@ -1036,7 +1035,6 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
 unsigned int newrnd(void);
 float sqrtf(float);
 void statsAdd(int, int, float);
-void remoteShot(RemoteProp *, GunFlashChr *, int, int, float *, int, int, int) __asm__("gunFire");
 
 /**
  * Fires a gun for a character seen from another player's view. It builds the muzzle position from
@@ -1139,12 +1137,11 @@ void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, i
         statsAdd(8, player, 1.0f);
         statsAdd(62, player, 1.0f);
     }
-    remoteShot(prop, hand, 0, right, vel, kind, player, 1);
+    gunFire((NtgProp *)prop, (NtgShot *)hand,0, right, vel, kind, player, 1);
     gunFireSfx(hand, right, prop->pos);
 }
 
 float sqrtf(float);
-void gunFire(NtgProp *prop, NtgShot *shot, int a, int b, float *vel, int c, int gun, int d);
 
 /**
  * Makes a computer character throw a grenade at a target. The throw speed is scaled by the
@@ -1591,7 +1588,7 @@ void joySetShock(int, int, int);
  */
 void gunUpdateParts(PartsState *v, GunFlashChr *hand)
 {
-    PartsInfo *info = &partInfo[hand->type];
+    PartsInfo *info = &((PartsInfo *)guns)[hand->type];
     PartsMode *mode = &info->modes[1];
     float m[16], first[16], second[16];
     float t;

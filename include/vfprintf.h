@@ -20,7 +20,6 @@ extern int vfprintf(VfprintfFILE *fp, const char *format, char *args);
 #endif
 
 struct VfprintfReent;
-extern struct VfprintfReent *vfprintf_impure_ptr __asm__("_impure_ptr") __attribute__((section(".data")));
 #if (defined(OBJECT_0) && !defined(VERSION_US_1_1))
 extern int _vfiprintf_r(struct VfprintfReent *r, VfprintfFILE *fp, const char *format, char *args);
 #endif

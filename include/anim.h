@@ -33,8 +33,6 @@ extern int animMTX_stackpos;
 extern void *animMTXarray;
 extern int animRightTag[];
 
-extern AnimEntry *animPAnimations[] __asm__("pAnimations");
 extern Skeleton skeletons[];
-extern int *animCurrentplayer __asm__("currentplayer");
 
 #endif

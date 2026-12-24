@@ -4,6 +4,8 @@
 #include "../../../include/intr.h"
 #include "../../../include/libc_stdio.h"
 
+struct gs_params *sceGsGetGParam(void);
+
 #ifdef OBJECT_0
 
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
@@ -53,10 +55,7 @@ struct gs_params *sceGsGetGParam(void)
 
 __asm__(".include \"asm/data/lib/sce/graphdev.c.0/data.s\"");
 #ifdef VERSION_US_2_0
-__asm__(".pushsection .rodata\n.globl gsSyncMessages\ngsSyncMessages:\n.popsection");
 __asm__(".include \"asm/data/lib/sce/graphdev.c.0/rodata.s\"");
-/* US 2.0 pools the draw timeout string at the end of the first object. */
-__asm__(".pushsection .rodata\n.globl drawTimeout\ndrawTimeout = . - 48\n.popsection");
 #endif
 #endif
 
@@ -301,7 +300,7 @@ int sceGsSwapDBuff(char *buffers, int frame)
 
 int sceGsSyncV(void)
 {
-	struct gs_params *params = graphdevSceGsGetGParam();
+	struct gs_params *params = sceGsGetGParam();
 
 	if (!params->mode) {
 		VSync();
@@ -329,21 +328,6 @@ static inline unsigned int vuStatus(void)
 }
 
 #include "../../../include/gs_sync.h"
-__asm__("dmaOne = gsSyncMessages + 0");
-__asm__("dmaTwo = gsSyncMessages + 224");
-__asm__("vif = gsSyncMessages + 272");
-__asm__("vu = gsSyncMessages + 320");
-__asm__("gif = gsSyncMessages + 360");
-__asm__("oneControl = gsSyncMessages + 48");
-__asm__("oneTag = gsSyncMessages + 64");
-__asm__("oneAddr = gsSyncMessages + 80");
-__asm__("oneCount = gsSyncMessages + 96");
-__asm__("twoControl = gsSyncMessages + 112");
-__asm__("twoTag = gsSyncMessages + 128");
-__asm__("twoAddr = gsSyncMessages + 144");
-__asm__("twoCount = gsSyncMessages + 160");
-__asm__("vifStatus = gsSyncMessages + 176");
-__asm__("gifStatus = gsSyncMessages + 200");
 
 static inline unsigned int vuRunning(void)
 {
@@ -426,7 +410,6 @@ int sceGsSyncPath(int mode)
 }
 
 #ifndef VERSION_US_2_0
-__asm__(".pushsection .rodata\ngsSyncMessages:\n.popsection");
 __asm__(".include \"asm/data/lib/sce/graphdev.c.5/rodata.s\"");
 #endif
 #endif
@@ -636,15 +619,12 @@ int sceGsGetIMR(void)
 #ifdef OBJECT_10
 typedef unsigned long long gs_word;
 
-#ifdef VERSION_US_2_0
-__asm__("displayError = gsSyncMessages + 688");
-#endif
 
 void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, short arg_dx, short arg_dy)
 {
 	register int dx __asm__("$20") = arg_dx;
 	register int dy __asm__("$18") = arg_dy;
-	struct gs_params *p = graphdevSceGsGetGParam();
+	struct gs_params *p = sceGsGetGParam();
 	register int scale __asm__("$2");
 
 	register int vert __asm__("$3"), field, horiz __asm__("$5");
@@ -771,7 +751,7 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 
 void sceGsPutDispEnv(const unsigned long long *env)
 {
-	if (graphdevSceGsGetGParam()->output == 1) {
+	if (sceGsGetGParam()->output == 1) {
 		GS_REG(0x12000000) = env[0];
 		GS_REG(0x12000070) = env[2];
 		GS_REG(0x12000080) = env[3];
@@ -791,7 +771,7 @@ void sceGsPutDispEnv(const unsigned long long *env)
 
 short sceGszbufaddr(short format, short width, short height)
 {
-	struct gs_params *params = graphdevSceGsGetGParam();
+	struct gs_params *params = sceGsGetGParam();
 	int cols = (width + 63) / 64;
 	int rows;
 

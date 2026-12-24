@@ -20,7 +20,6 @@ struct sd_transfer {
 struct sd_transfer;
 extern sdrMainCallback gEnd_func __attribute__((section(".data")));
 extern struct sd_transfer transData;
-extern int sdrMainSceSifSetDma(struct sd_transfer *transfer, int count) __asm__("sceSifSetDma");
 extern void (*_sce_sdr_gDMA0CB)(void) __attribute__((section(".data")));
 extern void (*_sce_sdr_gDMA1CB)(void) __attribute__((section(".data")));
 extern void (*_sce_sdr_gIRQCB)(void) __attribute__((section(".data")));

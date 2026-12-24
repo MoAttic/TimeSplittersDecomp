@@ -37,8 +37,6 @@ int SleepThread(void);
 struct rpc_sema;
 struct dma_transfer;
 extern int _sceSifInitCheck __attribute__((section(".data")));
-extern void sifrpcSceSifSetReg(int reg, int value) __asm__("sceSifSetReg");
-extern int sifrpcCreateSema(struct rpc_sema *sema) __asm__("CreateSema");
 
 extern struct packet_pool _data_table;
 

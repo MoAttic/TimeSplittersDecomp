@@ -16,6 +16,5 @@ extern const char ttyMessages[];
 
 extern int ttySceDeci2ReqSend(int handle, int dest) __asm__("sceDeci2ReqSend");
 extern void ttySceDeci2Poll(int handle) __asm__("sceDeci2Poll");
-extern int ttySceDeci2Open(int protocol, void *info, void (*handler)(int, int, void *)) __asm__("sceDeci2Open");
 
 #endif

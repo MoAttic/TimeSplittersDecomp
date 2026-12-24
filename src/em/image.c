@@ -6,6 +6,7 @@
 #include "../../include/libgcc2.h"
 #include "../../include/misc.h"
 #include "../../include/fx.h"
+void bcopy(const void *src, void *dst, int len);
 
 
 static unsigned char *bigbuffer = 0;
@@ -305,7 +306,7 @@ int getImageFormat(unsigned short *hdr) {
 int imageGetDetails(char *filename) {
 	bigbuffer = scratchbuffer;
 	downloadbuffer = scratchbuffer + 0x10480;
-	imageFileLoadTo(filename, bigbuffer, fileSize(filename));
+	fileLoadTo(filename, bigbuffer, fileSize(filename));
 	return getImageFormat((unsigned short *)bigbuffer);
 }
 
@@ -347,7 +348,7 @@ void imageLoad(char *filename, Image *img) {
 int imageGetDetailsFromMem(void *data) {
 	bigbuffer = scratchbuffer;
 	downloadbuffer = scratchbuffer + 0x10480;
-	imageBcopy(data, bigbuffer, 0x10480);
+	bcopy(data, bigbuffer, 0x10480);
 	return getImageFormat((unsigned short *)bigbuffer);
 }
 

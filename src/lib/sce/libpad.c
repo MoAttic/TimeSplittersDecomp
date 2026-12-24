@@ -54,7 +54,6 @@ void _send_to_iop(int port, int slot)
 		printf(padStrings);
 }
 
-__asm__("versionError = padStrings + 72");
 
 int scePadInit(int mode)
 {
@@ -118,7 +117,6 @@ int scePadEnd(void)
 	return result;
 }
 
-__asm__("alignmentError = padStrings + 112");
 
 int scePadPortOpen(int port, int slot, struct pad_frame *frames)
 {
@@ -245,7 +243,6 @@ int scePadGetState(int port, int slot)
 }
 
 
-__asm__(".pushsection .rodata\npadStrings:\n.popsection");
 __asm__(".include \"asm/data/lib/sce/libpad.c.0/rodata.0000_00c8.s\"");
 const char emptyState[8] __attribute__((section(".rodata"), aligned(8))) = "";
 

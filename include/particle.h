@@ -15,6 +15,7 @@ PGroup *particleNewGunSparks(int owner, float *pos, float *dir);
 ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source, float *a, float *b, int arg, int *target);
 PGroup *particleNewSmoke(int owner, float *pos);
 PGroup *particleNewPulse(int owner, int in_type, float *pos, float *dir, int mask);
+PGroup *particleNewStream(int a, int in_index, float *pos, int in_flag, float height, int in_rate);
 PGroup *particleNewTracer(int a, float *pos, float *vec, int d);
 PGroup *particleNewTrail(int a, int index, float *pos, int in_rate);
 BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag, float floor);
@@ -42,7 +43,6 @@ extern int usedpgroupSizes[];
 extern ParticleList *usedpgroups[];
 extern int vif_entry_pass[4];
 
-extern PRTex prtextures[] __asm__("particletextures");
 extern DmaTagPtr *gfxtag;
 extern int vif_load_mmtx[4];
 extern int vif_entry_loadm[4];
@@ -52,4 +52,6 @@ extern unsigned int ucode_loadxyzw[];
 extern unsigned int ucode_loadst[];
 extern unsigned int ucode_loadrgba[];
 extern float explosionMaxDistance[];
+extern PRTex prtextures[] __asm__("particletextures");
+
 #endif

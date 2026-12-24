@@ -9,6 +9,7 @@
 
 #include "../../include/anim_layout.h"
 #include "../../include/anim.h"
+#include "../../include/anim_globals.h"
 #include "../../include/anim_calls.h"
 
 
@@ -46,7 +47,7 @@ void animUpdate(AnimUpdateOb *ob) {
     AnimUpdateProp *p;
     int type;
     int i;
-    if (ob->model == 0 || animCurrentplayer[441] == 0 || ob->model->numparts == 0) {
+    if (ob->model == 0 || currentplayer[441] == 0 || ob->model->numparts == 0) {
         return;
     }
     p = ob->prop;
@@ -104,7 +105,7 @@ void calPropMatrices(PropOb *ob, float scale) {
     float q[4], q0[4], q1[4], matrix[16], a[7], b[7], last[7], first[7];
     int keyLo, k1, i;
     PropState *s = &ob->state;
-    AnimKeyEntry *anim = (AnimKeyEntry *)animPAnimations[s->anim];
+    AnimKeyEntry *anim = (AnimKeyEntry *)pAnimations[s->anim];
     float end = anim->endFrame, t;
     if (end > 0.0f) {
         s->complete = 0;
@@ -225,7 +226,7 @@ void loadAnimation(const char *name, int index) {
     anim->tracks = (EadTrack *)alignAnim(base + 48 + anim->nkeys * 4);
     animRightTag[index] = anim->tag;
     anim->keys = alignAnim(base + sizeof(EadAnim));
-    animPAnimations[index] = (AnimEntry *)anim;
+    pAnimations[index] = (AnimEntry *)anim;
     anim->endFrame = (anim->frames - 1.0f) / 60.0f;
     count = anim->ntracks;
     data = (char *)(base + sizeof(EadAnim) + alignAnim(anim->nkeys * 4) + count * sizeof(EadTrack));
@@ -259,7 +260,7 @@ void loadAnimation(const char *name, int index) {
  * @param prop New property flag word.
  */
 void setAnimProp(int idx, int prop) {
-    animPAnimations[idx]->prop = prop;
+    pAnimations[idx]->prop = prop;
 }
 
 /**
@@ -269,7 +270,7 @@ void setAnimProp(int idx, int prop) {
  * @return The animation entry.
  */
 AnimEntry *getAnimation(int idx) {
-    return animPAnimations[idx];
+    return pAnimations[idx];
 }
 
 void sceVu0MulMatrix(float *dst, float *m1, float *m2);
@@ -364,7 +365,7 @@ void calDoubleFilletTrans(CalDoubleOb *ob, int idx) {
  * @param keyHi Receives the upper keyframe index.
  */
 void getKeyFrames(int i, AnimKeyRef *r, float endFrame, int *keyLo, int *keyHi) {
-    AnimKeyEntry *a = (AnimKeyEntry *)animPAnimations[r->anim];
+    AnimKeyEntry *a = (AnimKeyEntry *)pAnimations[r->anim];
     float frame = r->frame;
     float end = a->endFrame;
     if (frame == 0.0f || a->frameCount == 1) {
@@ -409,8 +410,8 @@ void setAnim(AnimProp *p, int n, float blend, float speed) {
     int anim;
     float y, z;
     if (!updateframesi || p->ob->a.anim == 1) return;
-    if ((animPAnimations[p->ob->a.anim]->prop & 8) && !p->ob->a.done && !(animPAnimations[n]->prop & 32)) return;
-    if (animPAnimations[p->ob->a.anim]->prop & 16) blend = 0.0f;
+    if ((pAnimations[p->ob->a.anim]->prop & 8) && !p->ob->a.done && !(pAnimations[n]->prop & 32)) return;
+    if (pAnimations[p->ob->a.anim]->prop & 16) blend = 0.0f;
     if ((n >= 460 && n <= 464) || (n >= 444 && n <= 446))
         soundDelayStartEx(flinchsfx[actor->type], p->pos, 20, 0);
     if (n >= 443 && n <= 474 && p->ob->model->mode == 1) n += 38;
@@ -469,7 +470,7 @@ void setAnim(AnimProp *p, int n, float blend, float speed) {
         p->ob->a.frame = 0;
         p->ob->a.time = 0;
         p->ob->a.done = 0;
-        extractAnimData(p->ob, animPAnimations[anim], 0, 0, pos, scale);
+        extractAnimData(p->ob, pAnimations[anim], 0, 0, pos, scale);
         p->ob->b.anim = 0;
         p->ob->a.y = pos[1] - p->ob->a.prev[1];
         p->ob->a.pos[0] = p->ob->a.prev[0] = pos[0];
@@ -492,7 +493,7 @@ void setAnim(AnimProp *p, int n, float blend, float speed) {
         p->ob->b.frame = 0;
         p->ob->b.time = 0;
         p->ob->b.done = 0;
-        extractAnimData(p->ob, animPAnimations[anim], 0, 0, pos, scale);
+        extractAnimData(p->ob, pAnimations[anim], 0, 0, pos, scale);
         p->ob->a.y = 0;
         p->ob->b.pos[0] = p->ob->b.prev[0] = pos[0];
         p->ob->b.pos[1] = pos[1];
@@ -622,7 +623,7 @@ typedef struct {
  */
 void extractAnimRoot(EarOb *ob, float *outx, float *outz, float *frames, int mode) {
     EarModel *model = ob->model;
-    EarAnim *a = (EarAnim *)animPAnimations[model->anim];
+    EarAnim *a = (EarAnim *)pAnimations[model->anim];
     float scale = ob->chr->scale;
     EarTrack *tr;
     int k;
@@ -678,7 +679,7 @@ void extractAnimRoot(EarOb *ob, float *outx, float *outz, float *frames, int mod
  * @param mode Range selection mode.
  */
 void extractAnimRootData(EarOb *ob, int anim, float *outx, float *outz, float *frames, int mode) {
-    EarAnim *a = (EarAnim *)animPAnimations[anim];
+    EarAnim *a = (EarAnim *)pAnimations[anim];
     float scale = ob->chr->scale;
     EarTrack *tr;
     int k;
@@ -2091,7 +2092,7 @@ void animTest(void *object) {
     int index;
 
     for (index = 3; index < 715; index++) {
-        AnimEntry *animation = animPAnimations[index];
+        AnimEntry *animation = pAnimations[index];
         if (index == 565 || index == 586 || index == 607 || (unsigned int)(index - 498) < 15) {
             continue;
         }

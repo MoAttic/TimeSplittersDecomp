@@ -120,7 +120,7 @@ nan:
 	else if (hx < 0 && gap < -60)
 		z = 0.0;
 	else
-		z = atan(absolute(y / x));
+		z = atan(fabs(y / x));
 	switch (quadrant) {
 	case 0: return z;
 	case 1:

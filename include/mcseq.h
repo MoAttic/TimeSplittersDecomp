@@ -16,7 +16,6 @@ extern int availentries;
 extern char cardText[];
 extern int mcseq_action;
 extern void *mcseq_buffer;
-extern int mcseq_cards[8];
 extern int mcseq_controller;
 extern int mcseq_curcard;
 extern int mcseq_extra[2];
@@ -50,7 +49,6 @@ extern int pollcounter;
 extern int useclusters;
 
 extern char **languages[];
-extern unsigned int mcseqMcseqFlags __asm__("mcseq_flags");
 extern char messageline1[256];
 extern char messageline2[256];
 #if defined(VERSION_US_1_1)
@@ -71,15 +69,10 @@ extern char cardRoot[] __asm__("mcseq_state+8");
 extern char cardRoot[] __asm__("mcseq_state+16");
 #endif
 
-extern McseqWindow mcseqWindow __asm__("window");
-extern McseqFrontDef *mcseqFront __asm__("front");
 extern MenuItem mi_msgs[12];
 extern McseqPageDef mcseq_page;
 extern char optionPath[];
 extern char formatChoice[];
-extern McZoomBox mcseqZoomboxes[] __asm__("zoomboxes");
-extern unsigned int mcseqMenuitem_fgcol __asm__("menuitem_fgcol");
-extern unsigned int mcseqMenuitem_bgcol __asm__("menuitem_bgcol");
 extern unsigned char flashalpha;
 extern MenuItem mi_msg;
 extern MenuItem mi_card;

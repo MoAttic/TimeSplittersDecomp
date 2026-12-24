@@ -13,6 +13,5 @@ typedef struct {
 	int r;
 } freadFILE;
 
-extern int fread__srefill(freadFILE *fp) __asm__("__srefill");
 
 #endif

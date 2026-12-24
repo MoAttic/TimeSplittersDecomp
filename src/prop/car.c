@@ -15,23 +15,6 @@ void taxiDamage(CarObject *p, int source, int hit, int effect, int flags,
 void copterDamage(CarObject *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage);
 
-__asm__(".pushsection .rodata,\"a\",@progbits\n"
-#ifdef VERSION_US_1_1
-        ".set vehicleForward, . + 0x40\n"
-#else
-        ".set vehicleForward, . + 0x50\n"
-#endif
-        ".popsection\n"
-        ".pushsection .sdata,\"aw\",@progbits\n"
-#if defined(VERSION_US_1_1)
-        ".set taxiDamagePi, . - 0x2a10\n"
-#elif defined(VERSION_EU)
-        ".set taxiDamagePi, . - 0x41dc\n"
-#else
-        ".set taxiDamagePi, . - 0x2afc\n"
-#endif
-        ".set copterDamagePi, taxiDamagePi + 4\n"
-        ".popsection");
 __asm__(".include \"asm/data/prop/car.c.0/lit4.0000_0028.s\"");
 __asm__(".include \"asm/data/prop/car.c.0/sdata.s\"");
 
@@ -41,13 +24,6 @@ float cosf(float x);
 
 #define PATH_NODE(data) (*(PathNode **)&(data)->node)
 
-/* GNU as puts a hazard nop between mtc1 and a dependent c.lt.s. Emit the words directly. */
-__asm__(".macro mtc1 source, destination\n"
-        ".ifnc \\source,$0\n.error \"unexpected mtc1 source\"\n.endif\n"
-        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
-        ".ifc \\destination,$f22\n.word 0x4480b000\n.endif\n"
-        ".ifc \\destination,$f26\n.word 0x4480d000\n.endif\n"
-        ".endm");
 
 /**
  * Advances a car along its absolute path nodes by a travel distance. Consumes the distance node by
@@ -169,7 +145,6 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
         }
     }
 }
-__asm__(".purgem mtc1");
 
 float sqrtf(float x);
 float sinf(float x);
@@ -178,15 +153,6 @@ float cosf(float x);
 #define REL_NODE(data) (*(PathRelNode **)&(data)->node)
 #define CAR_F(data, i) (((float *)(data))[i])
 
-__asm__(".macro mtc1 source, destination\n"
-        ".irp r,0,1\n"
-        ".ifc \\source,$\\r\n"
-        ".irp f,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n"
-        ".ifc \\destination,$f\\f\n.word 0x44800000 | (\\r << 16) | (\\f << 11)\n.endif\n"
-        ".endr\n"
-        ".endif\n"
-        ".endr\n"
-        ".endm");
 /**
  * Advances a car along its relative path nodes by a travel distance. Walks the relative node list
  * and tracks the fraction covered on the current node.
@@ -378,23 +344,12 @@ void pathPosUpdateRel(CarObject *p, float dist) {
         }
     }
 }
-__asm__(".purgem mtc1");
 __asm__(".include \"asm/data/prop/car.c.0/rodata.0014_0020.s\"");
 
 int soundStart(int sound, float *pos);
 float sinf(float x);
 float cosf(float x);
 
-/* GNU as puts a hazard nop between mfc1 and the R5900 three-operand mult. Emit the word directly. */
-__asm__(".macro mfc1 t, s
-"
-        ".ifnc \\t\\s,$2$f1
-.error \"unexpected mfc1 operands\"
-.endif
-"
-        ".word 0x44020800
-"
-        ".endm");
 /**
  * Refreshes the car path target from the current path node, including the node heading and offset.
  * Uses fixed registers and a local mfc1 encoding so the build matches.
@@ -500,7 +455,6 @@ next:
     data->target[1] = p->pos[1];
     data->target[2] = p->pos[2] + node->param14 * cosf(a);
 }
-__asm__(".purgem mfc1");
 
 /**
  * Creates a car prop at the given position and sets up its path data and starting orientation.
@@ -583,10 +537,6 @@ int closestpadinlist(float *pos, int n, int *pads);
 float sqrtf(float x);
 float atan2f(float y, float x);
 
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifc \\destination,$f1\n.word 0x460c0044\n.endif\n"
-        ".ifc \\destination,$f2\n.word 0x460c0084\n.endif\n"
-        ".endm");
 
 /* Body rotation. The empty asm keeps the matrix argument (and, in CARBODYROT3, the loop
  * increment) after the three divides, as the original schedule has it. */
@@ -865,7 +815,6 @@ void carPropTick(CarObject *p) {
     pads[0] = data->curpad;
     data->curpad = closestpadinlist(p->pos, n + 1, pads);
 }
-__asm__(".purgem sqrt.s");
 __asm__(".include \"asm/data/prop/car.c.0/lit4.007c_0084.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/prop/car.c.0/rodata.0040_0050.s\"");

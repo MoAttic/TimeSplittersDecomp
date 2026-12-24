@@ -8,12 +8,13 @@ void matrixRotZXY(float *, float, float, float);
 void sceVu0MulMatrix(float *, float *, float *);
 
 #include "../../include/fx.h"
+void propDelete(void *prop);
 
 CartridgeGroup cartridge_groups[1] __attribute__((section(".data"))) = {{0}};
 
 /* The linker places the scale immediately after the four types.
  * The search probes its first word before rejecting a missing type. */
-const int cartridge_types[4] __asm__("cartridge_table") __attribute__((section(".rodata"))) = {0xda, 0xdb, 0xdc, 0xdd};
+const int cartridge_table[4] __attribute__((section(".rodata"))) = {0xda, 0xdb, 0xdc, 0xdd};
 static const double rodata_001 __attribute__((section(".rodata.p1"))) = 0.01;
 
 static const double rodata_pad __attribute__((section(".rodata.p1"))) = 0.0;
@@ -43,7 +44,7 @@ void cartridgesEnd(void)
 		for (j = 0; j < 10; j++) {
 			Cartridge *c = &cartridge_groups[i].items[j];
 			if (c->prop) {
-				cartridgePropDelete(c->prop);
+				propDelete(c->prop);
 				c->prop = 0;
 			}
 		}
@@ -88,7 +89,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
         {
             CartridgeProp *old = (group->items + group->next)->prop;
             if (old) {
-                cartridgePropDelete(old);
+                propDelete(old);
                 (group->items + group->next)->prop = 0;
             }
         }
@@ -251,7 +252,7 @@ void cartridgesTick(void) {
                 Cartridge *old = &group->items[group->next];
                 group->num--;
                 if (old->prop) {
-                    cartridgePropDelete(old->prop);
+                    propDelete(old->prop);
                     group->items[group->next].prop = 0;
                 }
                 if (++group->next >= 10) group->next = 0;

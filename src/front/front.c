@@ -1,7 +1,9 @@
 #include "../../include/front.h" /* TimeSplitters (USA) v2.00, front/front.c. */
+#include "../../include/front_globals.h"
 #include "../../include/front_layout.h"
 #include "../../include/boss.h"
 #include "../../include/fx.h"
+#include "../../include/misc.h"
 
 
 
@@ -143,14 +145,14 @@ char *gvGetStringValue(FrontGameVar *gv)
 	if (gv->flags & 2) {
 		float f = gv->value * (1.0f / 65536.0f);
 		if (gv->fmtArg) {
-			return frontVafmt(gvFmtFloatName, f, gv->fmtArg);
+			return vafmt(gvFmtFloatName, f, gv->fmtArg);
 		}
-		return frontVafmt(gvFmtFloat, f);
+		return vafmt(gvFmtFloat, f);
 	}
 	if (gv->fmtArg) {
-		return frontVafmt(gvFmtIntName, gv->value, gv->fmtArg);
+		return vafmt(gvFmtIntName, gv->value, gv->fmtArg);
 	}
-	return frontVafmt(gvFmtInt, gv->value);
+	return vafmt(gvFmtInt, gv->value);
 }
 
 /**
@@ -253,7 +255,7 @@ void frontControlsTick(int player) {
     float x, y;
     int buttons, i;
     unsigned char axis[4];
-    if (frontFront->flags & 2) {
+    if (front->flags & 2) {
         x = y = 0.0f;
     } else {
         x = joyGetAxis(player, 0);
@@ -261,51 +263,51 @@ void frontControlsTick(int player) {
     }
     buttons = joyBut(player);
     joyNewBut(player);
-    frontFront->flags &= ~0x3c0;
+    front->flags &= ~0x3c0;
     axis[0] = y > 0.5f;
     if ((buttons & 0x1000) || axis[0]) {
-        frontFront->flags |= 0x40;
+        front->flags |= 0x40;
         btnticks[player][0]++;
-        if (!frontFront->repeat_timer) frontFront->repeat_timer = 0;
-        frontFront->repeat_timer--;
+        if (!front->repeat_timer) front->repeat_timer = 0;
+        front->repeat_timer--;
     } else {
         btnticks[player][0] = 12;
     }
     axis[1] = y < -0.5f;
     if ((buttons & 0x4000) || axis[1]) {
-        frontFront->flags |= 0x80;
+        front->flags |= 0x80;
         btnticks[player][1]++;
-        if (!frontFront->repeat_timer) frontFront->repeat_timer = 31;
-        frontFront->repeat_timer++;
+        if (!front->repeat_timer) front->repeat_timer = 31;
+        front->repeat_timer++;
     } else {
         btnticks[player][1] = 12;
     }
     axis[2] = x < -0.5f;
     if ((buttons & 0x8000) || axis[2]) {
-        frontFront->flags |= 0x100;
+        front->flags |= 0x100;
         btnticks[player][2]++;
-        if (!frontFront->repeat_timer) frontFront->repeat_timer = 0;
-        frontFront->repeat_timer--;
+        if (!front->repeat_timer) front->repeat_timer = 0;
+        front->repeat_timer--;
     } else {
         btnticks[player][2] = 12;
     }
     axis[3] = x > 0.5f;
     if ((buttons & 0x2000) || axis[3]) {
-        frontFront->flags |= 0x200;
+        front->flags |= 0x200;
         btnticks[player][3]++;
-        if (!frontFront->repeat_timer) frontFront->repeat_timer = 31;
-        frontFront->repeat_timer++;
+        if (!front->repeat_timer) front->repeat_timer = 31;
+        front->repeat_timer++;
     } else {
         btnticks[player][3] = 12;
     }
     if (!(buttons & 0xa000) && (x >= 0 ? x : -x) <= 0.25f && (y >= 0 ? y : -y) <= 0.25f)
-        frontFront->repeat_timer = 0;
+        front->repeat_timer = 0;
     for (i = 0; i < 4; i++) {
         if (btnticks[player][i] > 12) {
             btnticks[player][i] = 0;
-            frontFront->flags |= 4 << i;
+            front->flags |= 4 << i;
         } else {
-            frontFront->flags &= ~(4 << i);
+            front->flags &= ~(4 << i);
         }
     }
 }
@@ -315,7 +317,7 @@ void frontControlsTick(int player) {
  * Moves the frontFront end pointer from the stick with a speed that builds up while held.
  */
 void frontMouseTick(void) {
-    if (frontFront->flags & 2) {
+    if (front->flags & 2) {
         float x = joyGetAxis(0, 0);
         float y = joyGetAxis(0, 1);
         if (x >= 0.0f ? x >= 0.1f : -x >= 0.1f) {
@@ -328,8 +330,8 @@ void frontMouseTick(void) {
         } else {
             speed_y = 4.0f;
         }
-        frontFront->mouse_x += (int)(x * speed_x * 65536.0f);
-        frontFront->mouse_y -= (int)(y * speed_y * 32768.0f);
+        front->mouse_x += (int)(x * speed_x * 65536.0f);
+        front->mouse_y -= (int)(y * speed_y * 32768.0f);
     }
 }
 
@@ -341,8 +343,8 @@ void frontMouseTick(void) {
 void frontFocusTick(Page *p) {
     int i;
     int n = p->numboxes;
-    int mx = frontFront->mouse_x >> 16;
-    int my = frontFront->mouse_y >> 16;
+    int mx = front->mouse_x >> 16;
+    int my = front->mouse_y >> 16;
     Box *b = p->boxes;
     for (i = 0; i < n; i++, b++) {
         if (!(b->flags & 1)) {
@@ -389,7 +391,7 @@ void frontReset(void) {
  * @param idx Player index.
  */
 void frontSet(int idx) {
-	frontFront = &frontdefs[idx];
+	front = &frontdefs[idx];
 }
 
 /**
@@ -408,39 +410,39 @@ void joyClearAll(int player);
  * Per frame update of the current frontFront end, handling page changes, input and box ticks.
  */
 void frontTick(void) {
-    int player = frontFront - frontdefs;
-    int unfocused = !(frontFront->flags & 1);
+    int player = front - frontdefs;
+    int unfocused = !(front->flags & 1);
     int i, count;
     Page *p;
 
-    if (frontFront->nextpage) {
-        Page *next = (Page *)(frontFront->nextpage_idx * sizeof(Page) + (unsigned int)frontFront->pages);
-        next->def = frontFront->nextpage;
+    if (front->nextpage) {
+        Page *next = (Page *)(front->nextpage_idx * sizeof(Page) + (unsigned int)front->pages);
+        next->def = front->nextpage;
         next->boxes = 0;
         next->numboxes = 0;
-        frontFront->pages[frontFront->nextpage_idx].curbox = frontFront->nextpage->firstbox;
-        if (frontFront->nextpage_idx == frontFront->numpages) frontFront->numpages++;
-        frontFront->nextpage = 0;
+        front->pages[front->nextpage_idx].curbox = front->nextpage->firstbox;
+        if (front->nextpage_idx == front->numpages) front->numpages++;
+        front->nextpage = 0;
     }
     if (!player) frontMouseTick();
-    if (frontFront->numpages) {
+    if (front->numpages) {
         frontControlsTick(player);
         count = 0;
-        for (i = frontFront->numpages - 1; i >= 0; i--) {
-            p = frontFront->pages + i;
+        for (i = front->numpages - 1; i >= 0; i--) {
+            p = front->pages + i;
             p->numboxes = 0;
-            p->boxes = &frontFront->boxes[count];
+            p->boxes = &front->boxes[count];
             if (p->def->tick) {
                 p->def->tick(p);
                 joyClearAll(player);
-                frontFront->flags &= ~60;
+                front->flags &= ~60;
             }
-            if (!frontFront->numpages) goto done;
+            if (!front->numpages) goto done;
             count += p->numboxes;
         }
-        if (frontFront->numpages > 0 && !unfocused && (frontFront->flags & 1)
-            && frontFront->pages[frontFront->numpages - 1].numboxes) {
-            frontFocusTick(&frontFront->pages[frontFront->numpages - 1]);
+        if (front->numpages > 0 && !unfocused && (front->flags & 1)
+            && front->pages[front->numpages - 1].numboxes) {
+            frontFocusTick(&front->pages[front->numpages - 1]);
         }
     }
 done:
@@ -453,8 +455,8 @@ void frontGfx(void) {
 	int i, j, n;
 	Page *p;
 	Box *b;
-	for (i = 0; i < frontFront->numpages; i++) {
-		p = &frontFront->pages[i];
+	for (i = 0; i < front->numpages; i++) {
+		p = &front->pages[i];
 		n = p->numboxes;
 		if (p->def->init) {
 			p->def->init(p);
@@ -469,17 +471,17 @@ void frontGfx(void) {
 			p->def->draw(p);
 		}
 	}
-	if (frontFront->onDraw) {
-		if (frontFront->numpages) {
-			p = &frontFront->pages[frontFront->numpages - 1];
+	if (front->onDraw) {
+		if (front->numpages) {
+			p = &front->pages[front->numpages - 1];
 			b = 0;
-			if (p && (frontFront->flags & 1)) {
+			if (p && (front->flags & 1)) {
 				b = frontGetBox(p, p->curbox);
 			}
 		} else {
 			b = 0;
 		}
-		frontFront->onDraw(b);
+		front->onDraw(b);
 	}
 }
 
@@ -501,6 +503,6 @@ void frontEnd(void) {
  * @param page Definition of the page to show.
  */
 void frontPageSet(int idx, PageDef *page) {
-	frontFront->nextpage = page;
-	frontFront->nextpage_idx = idx;
+	front->nextpage = page;
+	front->nextpage_idx = idx;
 }

@@ -1376,15 +1376,6 @@ void writePropKeyFile(void) {
     free(buffer);
 }
 
-/* The R5900 three operand madd, which the mips4 assembler does not know. */
-__asm__(".macro madd d,s,t\n"
-        ".irp r,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n"
-        ".ifc \\d,$\\r\n.set .Lmaddd,\\r\n.endif\n"
-        ".ifc \\s,$\\r\n.set .Lmadds,\\r\n.endif\n"
-        ".ifc \\t,$\\r\n.set .Lmaddt,\\r\n.endif\n"
-        ".endr\n"
-        ".word 0x70000000 | (.Lmadds << 21) | (.Lmaddt << 16) | (.Lmaddd << 11)\n"
-        ".endm");
 
 /**
  * Saves the edited props of the current level to a file named from the level number.
@@ -1431,7 +1422,6 @@ void propEditSave(void) {
     free(buffer);
     writePropKeyFile();
 }
-__asm__(".purgem madd");
 /**
  * Finds an unused external reference id.
  *
@@ -1888,10 +1878,6 @@ float dptofp(unsigned long long value);
 unsigned long long propSqrtDouble(unsigned long long value) __asm__("sqrt");
 void statsAdd(int stat, int character, float value);
 
-/* Preserve the original zero load before the single precision comparison. */
-__asm__(".macro mtc1 source, destination\n"
-        ".ifc \\source,$0\n.word 0x44800000\n"
-        ".else\nmtc1 \\source, \\destination\n.endif\n.endm");
 /**
  * Rebuilds the position and rotation of a prop and its walls and floors.
  *
@@ -1990,7 +1976,6 @@ readPosition:
     cached->previousYaw = yaw;
     cached->previousRollOffset = rollOffset;
 }
-__asm__(".purgem mtc1");
 /**
  * Updates the room of every prop that is not attached.
  */
@@ -2103,7 +2088,7 @@ void lobsterPropTick(Prop *p);
 void matrixScaleSet(float *m, float x, float y, float z);
 static float pickupGetExtraHeight(int propNum, int pickupType);
 float sqrtf(float x);
-void pickupPlayerMessage(void *player, const char *message) __asm__("playerMessage");
+void playerMessage(AimPlayer *player, const char *message);
 void propSetAttached(Prop *p, Prop *parent, int, int);
 void updateTeamFlags(Prop *chr, Prop *bag, int add);
 void hudMessage(int player, const char *message);
@@ -2118,10 +2103,6 @@ void gunPickedUpAmmo(void *chr, int type, int old);
 void timerNew(int, void *arg, void (*fn)(Prop *), float time);
 void propDropBagOnDrop(void *character, void *pad, Prop *p);
 
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifnc \\source,$f12\n.error \"unexpected sqrt.s source\"\n.endif\n"
-        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11\n.ifc \\destination,$f\\n\n.word 0x460c0004 + (\\n << 6)\n.endif\n.endr\n"
-        ".endm");
 /**
  * Runs one frame of a pickup prop, including fade out and respawn.
  *
@@ -2140,7 +2121,7 @@ void pickupPropTick(Prop *p) {
             obInstSetOverrideStates(p->ob, 3, -1, -1, (unsigned char)((float)p->fadeFrames * 127.0f / PICKUP_FADE));
 #endif
             if (data->type == 2) {
-                pickupLevelPads[data->padnum].flags &= ~0x10000;
+                ((PickupTickPad *)levelpads)[data->padnum].flags &= ~0x10000;
             }
         }
         if (p->fadeFrames <= 0) {
@@ -2174,7 +2155,7 @@ void pickupPropTick(Prop *p) {
         }
     }
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        PickupChr *chr = &pickupChrs[i];
+        PickupChr *chr = &((PickupChr *)chrinfo)[i];
         Prop *cprop;
         float y, dx, dz, yoff, h, r;
         int ok, give;
@@ -2255,7 +2236,7 @@ void pickupPropTick(Prop *p) {
         if (i >= lvnumplayers && (curgameparms[18] == 6 || curgameparms[18] == 7)) {
             ok = 0;
             give = 0;
-        } else if (curgameparms[18] == 4 && cprop == pickupEscort.prop) {
+        } else if (curgameparms[18] == 4 && cprop == ((PickupEscort *)escort)->prop) {
             ok = 0;
             give = 0;
         }
@@ -2264,7 +2245,7 @@ void pickupPropTick(Prop *p) {
         }
         if (ok) {
             if (data->padnum >= 0) {
-                pickupLevelPads[data->padnum].flags &= ~0x10000;
+                ((PickupTickPad *)levelpads)[data->padnum].flags &= ~0x10000;
                 data->padnum = -1;
             }
             if (data->type != 1 && data->carrierSlot == -1 && p->fading == 0) {
@@ -2286,8 +2267,8 @@ void pickupPropTick(Prop *p) {
 #endif
 
                         for (k = 0; k < lvnumplayers; k++) {
-                            if (pickupChrs[k].team == data->team) {
-                                pickupPlayerMessage(&pickupPlayers[k], message);
+                            if (((PickupChr *)chrinfo)[k].team == data->team) {
+                                playerMessage((AimPlayer *)&((PickupPlayer *)players)[k], message);
                             }
                         }
                     }
@@ -2390,10 +2371,10 @@ void pickupPropTick(Prop *p) {
                         if (PICKUP_F(cprop, 356, int *)) {
                             if (!had) {
 #ifdef VERSION_US_1_1
-                                pickupPlayerMessage(PICKUP_F(cprop, 356, int *),
+                                playerMessage(PICKUP_F(cprop, 356, AimPlayer *),
                                         vafmt("Got the %s", guncombos[data->gun].name));
 #else
-                                pickupPlayerMessage(PICKUP_F(cprop, 356, int *),
+                                playerMessage(PICKUP_F(cprop, 356, AimPlayer *),
                                         vafmt(pickupGotFormat, languages[cur_language][1144],
                                                 languages[cur_language][guncombos[data->gun].text]));
 #endif
@@ -2488,7 +2469,6 @@ void pickupPropTick(Prop *p) {
         }
     }
 }
-__asm__(".purgem sqrt.s");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.5718_5778.s\"");
 #endif
@@ -2563,7 +2543,7 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
         int j;
 
         for (j = 0; j < lvnumplayers + numactivechars && !found; j++) {
-            DropChr *other = (DropChr *)(j * sizeof(DropChr) + (unsigned int)dropChrs);
+            DropChr *other = (DropChr *)(j * sizeof(DropChr) + (unsigned int)((DropChr *)chrinfo));
 
             if (other->team == padBag->team) {
                 other->bagScore++;
@@ -2712,10 +2692,6 @@ int bgLineTest(int room, const float *origin, const float *direction, int type,
 
 #define HEAD_SKEL(ob, off) (*(int *)(*(char **)((char *)(ob) + 92) + (off)))
 
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifnc \\source,$f12\n.error \"unexpected sqrt.s source\"\n.endif\n"
-        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11\n.ifc \\destination,$f\\n\n.word 0x460c0004 + (\\n << 6)\n.endif\n.endr\n"
-        ".endm");
 /**
  * Moves a head prop each frame with bounce and collision.
  *
@@ -2938,17 +2914,8 @@ void headPropTick(Prop *p) {
         break;
     }
 }
-__asm__(".purgem sqrt.s");
 void matrixTrans(void *m, float x, float y, float z);
 
-/* On the R5900 the float compare can follow these zero moves immediately. */
-__asm__(".macro mtc1 source, destination\n"
-        ".ifnc \\source,$0\n.error \"unexpected door zero source\"\n.endif\n"
-        ".ifc \\destination,$f3\n.word 0x44801800\n.endif\n"
-        ".ifc \\destination,$f12\n.word 0x44806000\n.endif\n"
-        ".ifc \\destination,$f13\n.word 0x44806800\n.endif\n"
-        ".ifc \\destination,$f20\n.word 0x4480a000\n.endif\n"
-        ".endm");
 /**
  * Runs one frame of a door, moving it between open and closed.
  *
@@ -3014,7 +2981,6 @@ void doorPropTick(Prop *p) {
         break;
     }
 }
-__asm__(".purgem mtc1");
 /**
  * Locks a door.
  *
@@ -3160,22 +3126,6 @@ void joySetShock(int player, int left, int right);
 int bgLineTest(int room, const float *origin, const float *direction, int type,
         float *distance, float *normal, int index, int flags, int, int);
 
-/* R5900 sqrt.s takes its source in the ft field. */
-__asm__(".macro sqrt.s fd, fs\n"
-        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n"
-        ".ifc \\fs,$f\\n\n.set rtick_fs, \\n\n.endif\n"
-        ".ifc \\fd,$f\\n\n.set rtick_fd, \\n\n.endif\n"
-        ".endr\n"
-        ".word 0x46000004 | (rtick_fs << 16) | (rtick_fd << 6)\n"
-        ".endm");
-/* Keep the zero load hazard-free as in the original. */
-__asm__(".macro mtc1 rs, fs\n"
-        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n"
-        ".ifc \\rs,$\\n\n.set rtick_rs, \\n\n.endif\n"
-        ".ifc \\fs,$f\\n\n.set rtick_ft, \\n\n.endif\n"
-        ".endr\n"
-        ".word 0x44800000 | (rtick_rs << 16) | (rtick_ft << 11)\n"
-        ".endm");
 /**
  * Runs one frame of a remote controlled prop.
  *
@@ -3272,7 +3222,7 @@ void remotePropTick(Prop *p) {
         r->aim[2] = p->pos[2] + offset[2] + dir[2];
         if (lvnumplayers > 0) {
             do {
-                Prop *pp = rtPlayers[i].prop;
+                Prop *pp = ((RTPlayerSlot *)players)[i].prop;
                 RTChr *chr = (RTChr *)pp->door;
                 float dz;
 
@@ -3432,13 +3382,13 @@ void remotePropTick(Prop *p) {
         }
     } else if (r->state == 4) {
         for (i = 0; i < ilinkGetNumLocalPlayers(); i++) {
-            RTChr *ci = (RTChr *)(rtChrinfo + i * 4624);
+            RTChr *ci = (RTChr *)(((char *)chrinfo) + i * 4624);
             Prop *pp = ci->prop;
             RTPlayer *pl = RT_PLAYER(pp);
             int btn;
             float dx, dy, dz;
 
-            if (!rtFront->paused) {
+            if (!((RTFront *)front)->paused) {
                 btn = joyNewBut(pl->joy);
             } else {
                 btn = 0;
@@ -3482,7 +3432,7 @@ void remotePropTick(Prop *p) {
         RTChr *chr = (RTChr *)pp->door;
         int btn;
 
-        if (!rtFront->paused) {
+        if (!((RTFront *)front)->paused) {
             btn = joyNewBut(pl->joy);
         } else {
             btn = 0;
@@ -3534,7 +3484,7 @@ void remotePropTick(Prop *p) {
         RTPlayer *pl = RT_PLAYER(pp);
         int btn;
 
-        if (!rtFront->paused) {
+        if (!((RTFront *)front)->paused) {
             btn = joyNewBut(pl->joy);
         } else {
             btn = 0;
@@ -3583,7 +3533,7 @@ void remotePropTick(Prop *p) {
             if (pl) {
                 int k = pl->joy;
 
-                if ((rtPlayers[k].padstate->flags & 0x50) == 0x50) {
+                if ((((RTPlayerSlot *)players)[k].padstate->flags & 0x50) == 0x50) {
                     int left = joyGetShockLeft(k);
 
                     joySetShock(k, left, joyGetShockRight(k) + (int)(r->recoil[3] * 128.0f));
@@ -3671,8 +3621,6 @@ void remotePropTick(Prop *p) {
         gunRemoteFire(p, r->link, 0, 0, 3, 0);
     }
 }
-__asm__(".purgem sqrt.s");
-__asm__(".purgem mtc1");
 #ifdef VERSION_EU
 #define CHRTICK_FPS 50.0f
 #else
@@ -3691,14 +3639,6 @@ int gameGetRankTeam(int team);
 void enemyTick(Prop *p);
 void setAnim(Prop *p, int anim, float speed, float frame);
 
-/* R5900 sqrt.s takes its source in the ft field. */
-__asm__(".macro sqrt.s fd, fs\n"
-        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n"
-        ".ifc \\fs,$f\\n\n.set chrtick_fs, \\n\n.endif\n"
-        ".ifc \\fd,$f\\n\n.set chrtick_fd, \\n\n.endif\n"
-        ".endr\n"
-        ".word 0x46000004 | (chrtick_fs << 16) | (chrtick_fd << 6)\n"
-        ".endm");
 /**
  * Runs one frame of a character prop.
  *
@@ -3994,7 +3934,6 @@ void chrPropTick(Prop *p) {
     }
     enemyTick(p);
 }
-__asm__(".purgem sqrt.s");
 
 void matrixVecMul(float *matrix, float *vector);
 void matrixTransRotY(float *matrix, float x, float y, float z, float angle);
@@ -4004,17 +3943,6 @@ void specialfxUpdatePos(int *fx, float *pos, float *a, float *b);
 void specialfxFreePtr(void *fx);
 void obInstSetOverrideCol(void *ob, float alpha, int r, int g, int b);
 
-/* The R5900 compare can follow these moves at once, so no delay goes between. */
-__asm__(".macro mtc1 source, destination\n"
-        ".ifc \\source,$0\n"
-        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
-        ".ifc \\destination,$f12\n.word 0x44806000\n.endif\n"
-        ".endif\n"
-        ".ifc \\source,$1\n"
-        ".ifc \\destination,$f0\n.word 0x44810000\n.endif\n"
-        ".ifc \\destination,$f1\n.word 0x44810800\n.endif\n"
-        ".endif\n"
-        ".endm");
 /**
  * Runs the character prop work that follows the main tick, such as gun placement.
  *
@@ -4106,7 +4034,6 @@ void chrPropTickAfter(Prop *p) {
         }
     }
 }
-__asm__(".purgem mtc1");
 /**
  * Updates corpse flags each frame.
  *
@@ -4189,7 +4116,7 @@ void droppingPickupPropTick(Prop *p) {
             return;
         }
         if (data->padIndex >= 0) {
-            dropPads[data->padIndex].flags &= 0xfffeffff;
+            ((DropPad *)levelpads)[data->padIndex].flags &= 0xfffeffff;
         }
         data->padIndex = -1;
         propDropBagOnDrop(chrinfo + data->chrIndex * 4624, padProp->padptr, p);
@@ -4308,14 +4235,14 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     linked[count] = chr->curpad;
     count++;
     for (; i < count; i++) {
-        PdPad *pad = &pdPads[linked[i]];
+        PdPad *pad = &((PdPad *)levelpads)[linked[i]];
 
         if (pad->pos[1] - p->pos[1] <= 0.2f && checkInFront(chr->prop, pad->pos, 0.0f)) {
             visible[numVisible++] = linked[i];
         }
     }
     for (i = 0; i < numVisible; i++) {
-        PdPad *pad = &pdPads[visible[i]];
+        PdPad *pad = &((PdPad *)levelpads)[visible[i]];
 
         {
         float dx = pad->pos[0] - p->pos[0];
@@ -4333,7 +4260,7 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
         data->padnum = chr->curpad;
         best = 10000.0f;
         for (i = 0; i < count; i++) {
-            PdPad *pad = &pdPads[linked[i]];
+            PdPad *pad = &((PdPad *)levelpads)[linked[i]];
             float dx = pad->pos[0] - p->pos[0];
             float dy = pad->pos[1] - p->pos[1];
             float dz = pad->pos[2] - p->pos[2];
@@ -4354,9 +4281,9 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
         }
         data->lastPadnum = data->padnum;
     }
-    pdPads[data->padnum].flags |= 0x10000;
+    ((PdPad *)levelpads)[data->padnum].flags |= 0x10000;
     {
-        PdPad *pad = &pdPads[data->padnum];
+        PdPad *pad = &((PdPad *)levelpads)[data->padnum];
 
         data->target[0] = pad->pos[0];
         data->target[1] = pad->pos[1] + data->yOffset;
@@ -4399,13 +4326,6 @@ void propUnattach(Prop *p) {
         }
     }
 }
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-#ifdef VERSION_US_1_1
-        ".set propTickPi, pivotPi + 0xf8\n"
-#else
-        ".set propTickPi, pivotPi + 0xfc\n"
-#endif
-        ".popsection");
 
 char *memdbAlloc(int size);
 void animUpdate(void *ob);
@@ -4955,9 +4875,6 @@ int chrLineTestChr(Prop *p, float *start, float *dir, float *end, int mode, floa
 void obConfirmLastHitInst(void);
 void chrConfirmLastHitPart(void);
 
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
-        ".endm");
 /**
  * Tests a line against the props in a room.
  *
@@ -5118,17 +5035,12 @@ Prop *propLineTestRoom(int room, float *start, float *dir, int mode, float *outP
     }
     return hit;
 }
-__asm__(".purgem sqrt.s");
 
 float sqrtf(float x);
 int moveTest(int, float *from, float *to, float height, float radius, int, int, int);
 int moveTestWall(int *walls, int, float *box, float *pos, float radius, float height, float *dir, float *frac,
                  float *normal, float *out, float *hitNormal);
 
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifc \\destination,$f0\n.word 0x460c0004\n.endif\n"
-        ".ifc \\destination,$f3\n.word 0x460c00c4\n.endif\n"
-        ".endm");
 /**
  * Tests a moving circle against prop walls.
  *
@@ -5256,20 +5168,11 @@ float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radiu
     }
     return frac;
 }
-__asm__(".purgem sqrt.s");
 float hittestMoveCircleToCircle(float x, float y, float radius, float dx, float dy, float otherX, float otherY,
                                 float otherRadius, float *normal);
 float moveTestPropWalls(int, Prop *p, float *box, float *pos, float radius, float height, float *dir,
                         float *normal, float *out);
 
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifc \\destination,$f1\n.word 0x460c0044\n.endif\n"
-        ".endm\n"
-        ".macro mtc1 source, destination\n"
-        ".ifc \\source\\destination,$0$f0\n.word 0x44800000\n.endif\n"
-        ".ifc \\source\\destination,$0$f1\n.word 0x44800800\n.endif\n"
-        ".ifc \\source\\destination,$2$f1\n.word 0x44820800\n.endif\n"
-        ".endm");
 /**
  * Tests a character move against the props in a room.
  *
@@ -5497,7 +5400,6 @@ normalDone:
     }
     return hitId;
 }
-__asm__(".purgem sqrt.s\n.purgem mtc1");
 
 float moveFindFloorHeight(int floors, int numFloors, float *position, int *flags);
 
@@ -5650,7 +5552,6 @@ int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float 
 #define PD_PLAYER(p) PD_P(p, 356)
 
 
-__asm__(".set propDamageTeams, teamdata - 8");
 
 PdChallengeSetup *challengeGetSetup(void);
 void statsAddChar(int stat, int character, int other, float value);
@@ -5670,13 +5571,6 @@ char *vafmt(const char *format, ...);
 int soundDelayStartEx(int snd, float *pos, int vol, int delay);
 Prop *headPropNew(Prop *source, float *velocity);
 
-/* The R5900 compares right after a zero move with no nop between. */
-__asm__(".macro mtc1 source, destination\n"
-        ".ifc \\source,$0\n"
-        ".irp f,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24\n"
-        ".ifc \\destination,$f\\f\n.word 0x44800000 | (\\f << 11)\n.endif\n"
-        ".endr\n"
-        ".else\nmtc1 \\source, \\destination\n.endif\n.endm");
 /**
  * Applies damage to a prop and calls its damage handler.
  *
@@ -6135,7 +6029,6 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
         }
     }
 }
-__asm__(".purgem mtc1");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.5848_5880.s\"");
 #else
@@ -6701,7 +6594,7 @@ Prop *propNewCorpse(Prop *old) {
         if (corpseDataUsed[i] == 0) {
             corpseDataUsed[i] = 1;
             index = i;
-            p->door = (DoorData *)&corpseDataSlots[i];
+            p->door = (DoorData *)&((CorpseData *)corpseData)[i];
             break;
         }
     }
@@ -7277,10 +7170,6 @@ void controlActivate(Prop *p) {
 float sqrtf(float x);
 void bulletExplodeMines(float *pos, float radius);
 
-/* The R5900 square root encoding differs from the MIPS IV one GNU as writes. */
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifc \\destination\\source,$f0$f20\n.word 0x46140004\n.else\n.error \"unexpected sqrt.s operands\"\n.endif\n"
-        ".endm");
 void explosionDamage(int unused, float *pos, int hitPart, int hitType, int unused2, Prop *source, float time) {
     int frame = (int)(time * EXPLOSION_FPS);
     int phase = frame / EXPLOSION_PERIOD;
@@ -7422,7 +7311,6 @@ void explosionDamage(int unused, float *pos, int hitPart, int hitType, int unuse
         }
     }
 }
-__asm__(".purgem sqrt.s");
 int propNumBallelsNotBlownUp(void) {
     int i;
     int count = 0;

@@ -70,7 +70,7 @@ double atan(double x)
 			return x;
 		id = -1;
 	} else {
-		x = sAtanAbsolute(x);
+		x = fabs(x);
 		if (magnitude < 0x3ff30000) {
 			if (magnitude < 0x3fe60000) {
 				id = 0;

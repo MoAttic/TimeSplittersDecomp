@@ -51,7 +51,6 @@ struct tty_packet {
 
 #include "include/syscall.h"
 
-__asm__(".pushsection .rodata\nttyMessages:\n.popsection");
 
 /* Save the packet register in the dispatch branch delay slot. */
 __asm__(".macro tty_save\n.macro sd reg,slot\n.purgem sd\n"
@@ -244,7 +243,7 @@ int sceTtyInit(void)
 	register unsigned int uncached;
 
 	FlushCache(0);
-	info->handle = ttySceDeci2Open(0x210, info, sceTtyHandler);
+	info->handle = sceDeci2Open(0x210, info, sceTtyHandler);
 	if (*(volatile int *)&info->handle < 0)
 		return 0;
 	uncached = 0x20000000;

@@ -11,6 +11,7 @@ typedef struct {
 } CheatDef;
 
 #include "../../include/cheats_layout.h"
+int unlockedset(cheatsUnlockDef *u);
 
 
 
@@ -85,7 +86,7 @@ void cheatsUpdate(void)
 	int i;
 	unlockedcheats = 0;
 	for (i = 0; i < 15; i++) {
-		if ((signed char)pcarray[3] || cheatsUnlockedset(cheatdefs[i].unlock)) {
+		if ((signed char)pcarray[3] || unlockedset(cheatdefs[i].unlock)) {
 			unlockedcheats |= 1 << i;
 		}
 	}

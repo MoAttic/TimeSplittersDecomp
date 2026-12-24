@@ -34,9 +34,7 @@ void signonSet(int idx, int val);
 void signonMake(void);
 void debugsignon(void);
 
-extern int curgamestatus;
 extern int multiplayer_gamestatus[702];
-extern int playersignon[4];
 extern int signonGet(int idx);
 
 extern SignonGameParms curgameparms;
@@ -45,8 +43,5 @@ extern Signon *signonarray;
 
 extern SignonInfo signoninfo[144];
 
-extern signonGVDisp signonDisp_yesno[] __asm__("disp_yesno");
-extern StatsData statsTotal __asm__("multiplayer_gamestatus");
-extern void signonStatsLifeReset(void *life) __asm__("statsLifeReset");
 
 #endif

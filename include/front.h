@@ -21,7 +21,6 @@ void frontEnd(void);
 extern GVDisp disp_none[2];
 extern GVDisp disp_off[2];
 extern GVDisp disp_onoff[3];
-extern FrontDef frontdefs[4];
 extern char gvFmtFloat[];
 extern char gvFmtFloatName[];
 extern char gvFmtInt[];
@@ -37,8 +36,5 @@ extern Page pages[16];
 extern float speed_x;
 extern float speed_y;
 
-extern unsigned int frontFptodp(float f) __asm__("fptodp");
-extern char *frontVafmt(const char *fmt, ...) __asm__("vafmt");
-extern FrontDef *frontFront __asm__("front");
 
 #endif

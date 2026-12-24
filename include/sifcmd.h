@@ -28,7 +28,6 @@ extern void sceSifSetDChain(void);
 extern void isceSifSetDChain(void);
 
 struct transfer;
-extern int sifcmdSceSifSetDma(struct transfer *list, int count) __asm__("sceSifSetDma");
 extern int isceSifSetDma(struct transfer *list, int count);
 
 #endif

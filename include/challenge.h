@@ -85,8 +85,6 @@ extern char **languages[];
 extern const char accuracyLabel[];
 #endif
 
-extern GameParms challengeCurgameparms __asm__("curgameparms");
-extern unsigned char *challengeChrinfo __asm__("chrinfo");
 extern ChallengeProp *escort[];
 #if !(defined(VERSION_US_1_1))
 extern char diedFormat[];

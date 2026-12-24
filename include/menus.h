@@ -34,7 +34,6 @@ extern unsigned int menuitem_bgcol;
 extern unsigned char flashalpha;
 extern char menus_joyglyph[] __asm__("menujoy+8");
 extern char menus_number[] __asm__("menujoy+16");
-extern void restoreMenuFont(int) __asm__("textSelect");
 extern char **languages[];
 #if !defined(MENUS_STD_DECLS)
 extern MenusWindow window;
@@ -42,7 +41,5 @@ extern MenusMenuFont *curfont;
 extern unsigned char fontflags;
 #endif
 
-extern MenusBox *menusFrontGetBox(MenusPage *p, unsigned short id) __asm__("frontGetBox");
-extern char *menusGvGetStringValue(MenuVariable *) __asm__("gvGetStringValue");
 
 #endif

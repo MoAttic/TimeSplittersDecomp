@@ -170,7 +170,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [specialfx](src/fx/specialfx.md): 0 types, 5 functions
   - [starfield](src/fx/starfield.md): 0 types, 8 functions
   - [weather](src/fx/weather.md): 0 types, 10 functions
-  - [zbtest](src/fx/zbtest.md): 0 types, 24 functions
+  - [zbtest](src/fx/zbtest.md): 0 types, 23 functions
 - game
   - [challenge](src/game/challenge.md): 1 type, 13 functions
   - [cheats](src/game/cheats.md): 1 type, 6 functions

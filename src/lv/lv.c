@@ -1,4 +1,5 @@
 #include "../../include/lv.h" /* TimeSplitters (USA) v2.00, lv/lv.c. */
+#include "../../include/lv_globals.h"
 #include "../../include/types.h"
 #include "../../include/boss.h"
 #include "../../include/debugmenu.h"
@@ -303,8 +304,8 @@ int lvGetNumFromName(const char *name) {
         }
     }
 #else
-    for (i = 0; lvLanguages[cur_language][lvinfo[i].textid]; i++) {
-        if (strcasecmp(name, lvLanguages[cur_language][lvinfo[i].textid]) == 0) {
+    for (i = 0; languages[cur_language][lvinfo[i].textid]; i++) {
+        if (strcasecmp(name, languages[cur_language][lvinfo[i].textid]) == 0) {
             return lvinfo[i].levelid;
         }
     }
@@ -327,9 +328,9 @@ const char *lvGetNameFromNum(int level) {
         }
     }
 #else
-    for (i = 0; lvLanguages[cur_language][lvinfo[i].textid]; i++) {
+    for (i = 0; languages[cur_language][lvinfo[i].textid]; i++) {
         if (lvinfo[i].levelid == level) {
-            return lvLanguages[cur_language][lvinfo[i].textid];
+            return languages[cur_language][lvinfo[i].textid];
         }
     }
 #endif
@@ -370,7 +371,7 @@ int lvGetTuneNum(void) {
         }
     }
 #else
-    for (i = 0; lvLanguages[cur_language][lvinfo[i].textid]; i++) {
+    for (i = 0; languages[cur_language][lvinfo[i].textid]; i++) {
         if (lvinfo[i].levelid == lvlevelnum) {
             return lvinfo[i].tune;
         }
@@ -392,7 +393,7 @@ int lvGetSkyPropNum(void) {
 #ifdef VERSION_US_1_1
     while (lvinfo[i].name) {
 #else
-    while (lvLanguages[cur_language][lvinfo[i].textid]) {
+    while (languages[cur_language][lvinfo[i].textid]) {
 #endif
         if (lvinfo[i].levelid == lvlevelnum) {
             return lvinfo[i].skyprop;
@@ -407,7 +408,7 @@ int lvGetGlowTexNum(void) {
 #ifdef VERSION_US_1_1
     while (lvinfo[i].name) {
 #else
-    while (lvLanguages[cur_language][lvinfo[i].textid]) {
+    while (languages[cur_language][lvinfo[i].textid]) {
 #endif
         if (lvinfo[i].levelid == lvlevelnum) {
             return lvinfo[i].glowtex;
@@ -422,7 +423,7 @@ u32 lvGetBgCol(void) {
 #ifdef VERSION_US_1_1
     while (lvinfo[i].name) {
 #else
-    while (lvLanguages[cur_language][lvinfo[i].textid]) {
+    while (languages[cur_language][lvinfo[i].textid]) {
 #endif
         if (lvinfo[i].levelid == lvlevelnum) {
             return lvinfo[i].bgcol;
@@ -717,7 +718,7 @@ void lvTickAfter(void) {
     switch (lvlevelnum) {
     case 101:
         windowTick();
-        windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         animMtxTick();
         propTickAfter();
         soundTick();
@@ -726,7 +727,7 @@ void lvTickAfter(void) {
         break;
     case 102:
         windowTick();
-        windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         animMtxTick();
         propTickAfter();
         soundTick();
@@ -735,14 +736,14 @@ void lvTickAfter(void) {
         break;
     case 104:
         windowTick();
-        windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
 #ifndef VERSION_US_1_1
         loadingTick();
 #endif
         break;
     case 103:
         windowTick();
-        windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         mapmakerTick();
         camTick();
         animMtxTick();
@@ -753,7 +754,7 @@ void lvTickAfter(void) {
         break;
     case 105:
         windowTick();
-        windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         creditsTick();
         animMtxTick();
         propTickAfter();
@@ -778,9 +779,9 @@ void lvTickAfter(void) {
 }
 
 void lvTickPlayer(void) {
-    frontSet(lvCurrentplayer->playernum);
+    frontSet(currentplayer->playernum);
     windowTick();
-    windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+    windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
     frontTick();
     switch (lvlevelnum) {
     case 101:
@@ -792,16 +793,16 @@ void lvTickPlayer(void) {
     case 103:
         break;
     default:
-        if (lvCurrentplayer->playernum == 0) {
+        if (currentplayer->playernum == 0) {
             menuTick();
         }
         if (debugmenuGetJoyMode() != 1) {
-            if ((joyNewBut(lvCurrentplayer->playernum) & 0x800) || joy_justdisconnected) {
-                ingamemenuPause(lvCurrentplayer->playernum);
-                joyClearButs(lvCurrentplayer->playernum, 0x800);
-            } else if (joyNewBut(lvCurrentplayer->playernum) & 0x100) {
-                ingamemenuStart(lvCurrentplayer->playernum);
-                joyClearButs(lvCurrentplayer->playernum, 0x100);
+            if ((joyNewBut(currentplayer->playernum) & 0x800) || joy_justdisconnected) {
+                ingamemenuPause(currentplayer->playernum);
+                joyClearButs(currentplayer->playernum, 0x800);
+            } else if (joyNewBut(currentplayer->playernum) & 0x100) {
+                ingamemenuStart(currentplayer->playernum);
+                joyClearButs(currentplayer->playernum, 0x100);
             }
         }
         playerTick();
@@ -873,14 +874,14 @@ void lvGfx(void) {
 
     propUpdateRooms();
     propGfxRoomPreproc();
-    frontSet(lvCurrentplayer->playernum);
-    if (!lvCurrentplayer->playernum) {
+    frontSet(currentplayer->playernum);
+    if (!currentplayer->playernum) {
         guiFlashAlpha();
     }
     switch (lvlevelnum) {
     case 101:
     case 102:
-        windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         windowGfx();
         dlSetClipTag(1);
         frontGfx();
@@ -893,23 +894,23 @@ void lvGfx(void) {
         for (i = 0; i < 3; i++) {
             loadingtexnum[i] = preloadGetTexName(loadingtexfilenames[i])->tex;
         }
-        windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         windowGfx();
         dlSetClipTag(1);
         sprintf(buf, "TimeSplitters\n");
         textSelect(2);
         fontflags &= ~1;
         textSize(&w, &h, buf);
-        x = lvWindow.centrex - w / 2;
-        y = lvWindow.centrey - 80;
+        x = window.centrex - w / 2;
+        y = window.centrey - 80;
         dlSetBlend(2);
         textOutline(x, y, buf, 0x40787880, 0x5080);
         sprintf(buf, "Loading...\n");
         textSelect(1);
         fontflags &= ~1;
         textSize(&w, &h, buf);
-        x = lvWindow.centrex - w / 2;
-        y = lvWindow.centrey - h / 2;
+        x = window.centrex - w / 2;
+        y = window.centrey - h / 2;
         dlSetBlend(2);
         textPrint(&x, &y, buf, 0x7f7f7f7f);
         dlSelectTextureKick(loadingtexnum[0]);
@@ -924,8 +925,8 @@ void lvGfx(void) {
                      "(C) Free Radical Design Limited 1999-2000. All rights reserved.\n");
         fontflags |= 1;
         textSize(&w, &h, buf);
-        x = lvWindow.centrex - w / 2;
-        y = lvWindow.bottom - h - 10;
+        x = window.centrex - w / 2;
+        y = window.bottom - h - 10;
         dlSetBlend(2);
         textPrint(&x, &y, buf, 0x7f7f7f7f);
         fontflags &= ~1;
@@ -935,43 +936,43 @@ void lvGfx(void) {
 #endif
         break;
     case 103:
-        windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         windowGfx();
         dlSetClipTag(1);
         mapmakerGfx();
         frontGfx();
         break;
     case 105:
-        windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         windowGfx();
         dlSetClipTag(1);
         creditsGfx();
         break;
     default:
-        windowSet(lvCurrentplayer->x1, lvCurrentplayer->y1, lvCurrentplayer->x2, lvCurrentplayer->y2);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         windowGfx();
         dlSetClipTag(1);
-        held[0] = lvCurrentplayer->prop->character->right;
-        __asm__("" : "+m"(lvCurrentplayer->prop) : "m"(held[0]));
-        held[1] = lvCurrentplayer->prop->character->left;
+        held[0] = currentplayer->prop->character->right;
+        __asm__("" : "+m"(currentplayer->prop) : "m"(held[0]));
+        held[1] = currentplayer->prop->character->left;
         flags[1] = held[0] ? held[0]->flags : 0;
         flags[2] = held[1] ? held[1]->flags : 0;
         if (camGetMode() != 2) {
-            bulletMakeAttachedMinesInvisible(lvCurrentplayer->prop);
+            bulletMakeAttachedMinesInvisible(currentplayer->prop);
             if (held[0]) {
                 held[0]->flags &= ~1u;
             }
             if (held[1]) {
                 held[1]->flags &= ~1u;
             }
-            if (lvCurrentplayer->prop->character->extra) {
-                lvCurrentplayer->prop->character->extra->flags &= ~1u;
+            if (currentplayer->prop->character->extra) {
+                currentplayer->prop->character->extra->flags &= ~1u;
             }
-            if (lvCurrentplayer->prop->character->left) {
-                lvCurrentplayer->prop->character->left->flags &= ~1u;
+            if (currentplayer->prop->character->left) {
+                currentplayer->prop->character->left->flags &= ~1u;
             }
-            if (lvCurrentplayer->prop->character->right) {
-                lvCurrentplayer->prop->character->right->flags &= ~1u;
+            if (currentplayer->prop->character->right) {
+                currentplayer->prop->character->right->flags &= ~1u;
             }
         }
         bgGfx();
@@ -981,18 +982,18 @@ void lvGfx(void) {
         if (held[1]) {
             held[1]->flags = flags[2];
         }
-        if (lvCurrentplayer->prop->character->extra) {
-            lvCurrentplayer->prop->character->extra->flags |= 1;
+        if (currentplayer->prop->character->extra) {
+            currentplayer->prop->character->extra->flags |= 1;
         }
-        if (lvCurrentplayer->state != 4 && camGetMode() != 2) {
+        if (currentplayer->state != 4 && camGetMode() != 2) {
             gunGfx();
         }
         packet = memdbAlloc(80);
-        lvGfxtag->id = 48;
-        lvGfxtag->next = packet;
-        lvGfxtag->qwc = 5;
-        lvGfxtag++;
-        matrix = lvCurrentplayer->matrix;
+        gfxtag->id = 48;
+        gfxtag->next = packet;
+        gfxtag->qwc = 5;
+        gfxtag++;
+        matrix = currentplayer->matrix;
         *packet++ = 0x01000404;
         *packet++ = 0x6c048004;
         *packet++ = matrix[0];

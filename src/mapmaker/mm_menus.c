@@ -4,13 +4,14 @@
 #include "../../include/mm_menus_layout.h"
 
 #include "../../include/mm_menus.h"
+#include "../../include/mm_menus_globals.h"
 int joyNewBut(int player);
 void mmBackupMap(void);
 void *memset(void *s, int c, unsigned int n);
 void gameDeferedReset(void *parms);
 void stringeditDraw(int, void *page, int);
 
-#define window_w (*(int *)((u8 *)&mmMenusWindow + 20))
+#define window_w (*(int *)((u8 *)&window + 20))
 
 
 void mmClearMap(void);
@@ -46,48 +47,9 @@ void frontPageSet(int idx, void *pd);
 
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(
-    ".pushsection .rodata,\"a\",@progbits\n"
-    ".globl mmDeletingText\n"
-    ".set mmDeletingText, . + 0x160\n"
-    ".globl mmMapsPath\n"
-    ".set mmMapsPath, . + 0x170\n"
-    ".globl mmEnterDescText\n"
-    ".set mmEnterDescText, . + 0xc0\n"
-    ".globl mmUnnamedMap\n"
-    ".set mmUnnamedMap, . + 0xd8\n"
-    ".popsection\n"
-    ".pushsection .sdata,\"aw\",@progbits\n"
-    ".globl mmSavingText\n"
-    ".set mmSavingText, . + 0xa0\n"
-    ".globl mmTestmapHelpText\n"
-    ".set mmTestmapHelpText, . + 0x88\n"
-    ".set loadTitle, mmMapsPath + 48\n"
-    ".set saveTitle, mmMapsPath + 72\n"
-    ".set sampleMaps, mmMapsPath + 96\n"
-    ".set dirError, mmMapsPath + 112\n"
-    ".set cardError, mmMapsPath + 144\n"
-    ".set retryFmt, mmMapsPath + 176\n"
-    ".set slotFmt, mmMapsPath + 224\n"
-    ".set deleteFmt, mmMapsPath + 240\n"
-    ".set versionError, mmMapsPath + 328\n"
-    ".set overwriteFmt, mmMapsPath + 368\n"
-    ".set savedText, mmMapsPath + 456\n"
-    ".set crcFmt, mmMapsPath + 480\n"
-    ".set loadedText, mmMapsPath + 544\n"
-    ".set outdatedText, mmMapsPath + 568\n"
-    ".set loadingText, mmSavingText + 8\n"
-    ".set emptyName, mmSavingText + 16\n"
-    ".popsection"
-);
-#endif
-#ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0000_03d0.s\"");
 #else
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0000_00b0.s\"");
-#endif
-#ifdef VERSION_US_2_0
-__asm__(".set mmArrow, cursor_savepos + 8");
 #endif
 __asm__(
 #ifndef VERSION_US_1_1
@@ -106,7 +68,7 @@ __asm__(
  * @param page Page being closed.
  */
 void mmExitMenu(EditorPage *page) {
-    EditorFrontCtl *f = mmMenusFront;
+    EditorFrontCtl *f = front;
     page->pageptr[4] = page->cur;
     if (--f->numpages == 0) {
         editflags &= ~8;
@@ -134,15 +96,15 @@ void drawmenuitemtext(TextBox *box) {
     int pos[2];
     int fg, bg;
     int prev = textSelect((item->itemflags & 0x100) ? menuitem_bigfont : menuitem_normalfont);
-    pos[0] = mmMenusWindow.x + box->x;
-    pos[1] = mmMenusWindow.y_or_pad + box->y;
+    pos[0] = window.x + box->x;
+    pos[1] = window.y_or_pad + box->y;
     if (item->itemflags & 0x80) {
         fg = 0x80802880;
         bg = 0x20200a80;
     } else if (item->itemflags & 0x4040) {
         fg = 0x1e1e1e80;
         bg = 128;
-    } else if (item == highlightitem[mmMenusFront->curpage_idx]) {
+    } else if (item == highlightitem[front->curpage_idx]) {
         fg = 0x80808080;
         bg = ((menuitemflash >> 1) << 16) | 0x5080;
     } else {
@@ -151,7 +113,7 @@ void drawmenuitemtext(TextBox *box) {
     }
     textOutline(pos[0], pos[1], box->label, fg, bg);
     if (item->id == 0x8000) {
-        int offset = (36 >> mmMenusWindow.shift) - 6;
+        int offset = (36 >> window.shift) - 6;
         int col = (item->itemflags & 0x4000) ? 0x3f3f3f80 : 0x7f7f7f80;
         pos[0] = pos[0] - offset;
         textPrint(&pos[0], &pos[1], mmArrow, col);
@@ -165,7 +127,6 @@ char *gvGetStringValue(MenuValue *value);
 char *vafmt(char *format, ...);
 int textWidth(char *str);
 
-__asm__(".set mmValueFormat, mmArrow + 8");
 
 /**
  * Draws a menu item. After its label it draws a slider, or a value text with left and right arrows
@@ -196,7 +157,7 @@ void drawMenuItem(void *ptr) {
             {
                 register int fixed __asm__("$2") = gv->right;
                 if (!fixed) {
-                    int origin = mmMenusWindow.x;
+                    int origin = window.x;
                     x = box->x;
                     if (item->itemflags & 0x8000) {
                         int xx = x + 252;
@@ -209,7 +170,7 @@ void drawMenuItem(void *ptr) {
                     x = fixed;
             }
             left = x;
-            y = mmMenusWindow.y_or_pad + box->y;
+            y = window.y_or_pad + box->y;
             textOutline(left - textWidth(label), y, label, fg, bg);
             if (!(item->itemflags & 0x40)) {
                 int found = 0;
@@ -242,13 +203,13 @@ void drawMenuItem(void *ptr) {
                     left += gv->leftOffset;
                     right = x + 16;
                 }
-                if (item == highlightitem[mmMenusFront->curpage_idx])
-                    fg = (mmMenusFront->flags & 0x100) ? 0x7f7f7f80 : 0x800000 | (64 + (flashalpha >> 1));
+                if (item == highlightitem[front->curpage_idx])
+                    fg = (front->flags & 0x100) ? 0x7f7f7f80 : 0x800000 | (64 + (flashalpha >> 1));
                 else
                     fg = 0x400030;
                 guiDrawImage(20, left, box->y + 3, fg);
-                if (item == highlightitem[mmMenusFront->curpage_idx])
-                    fg = (mmMenusFront->flags & 0x200) ? 0x7f7f7f80 : 0x800000 | (64 + (flashalpha >> 1));
+                if (item == highlightitem[front->curpage_idx])
+                    fg = (front->flags & 0x200) ? 0x7f7f7f80 : 0x800000 | (64 + (flashalpha >> 1));
                 else
                     fg = 0x400030;
                 {
@@ -329,8 +290,8 @@ int menulistmake(IBx *boxes, EditorMenuBlock *m) {
     IIt *it = (IIt *)(m + 1);
     p.x = m->x;
     p.y = m->y;
-    it += m->cur[mmMenusFront->curpage_idx];
-    for (i = m->cur[mmMenusFront->curpage_idx]; i < m->cur[mmMenusFront->curpage_idx] + m->visible && i < m->count; i++) {
+    it += m->cur[front->curpage_idx];
+    for (i = m->cur[front->curpage_idx]; i < m->cur[front->curpage_idx] + m->visible && i < m->count; i++) {
         menuitemmake(boxes, &p, it);
         boxes++;
         it++;
@@ -383,7 +344,7 @@ static void menutick(EditorPage *page, void *m) {
     mi = menuitem(m, page->cur);
     if (!mi) return;
     for (dir = 0; dir < 4; dir++) {
-        if (mmMenusFront->flags & (4 << dir)) {
+        if (front->flags & (4 << dir)) {
             if (mi->dir[dir]) {
                 soundStart(140, 0);
                 page->cur = mi->dir[dir];
@@ -396,20 +357,20 @@ static void menutick(EditorPage *page, void *m) {
         u8 *curs = box->cur;
         EditorMenuEntry *items = (EditorMenuEntry *)(box + 1);
         int idx = mi - items;
-        int diff = idx - curs[mmMenusFront->curpage_idx];
+        int diff = idx - curs[front->curpage_idx];
         if (diff < 2) {
             int nv = idx - 2;
-            curs[mmMenusFront->curpage_idx] = (nv >= 0) ? nv : 0;
+            curs[front->curpage_idx] = (nv >= 0) ? nv : 0;
         } else if (diff >= box->h - 2) {
-            curs[mmMenusFront->curpage_idx] = (idx - (u8)box->h) + 3;
+            curs[front->curpage_idx] = (idx - (u8)box->h) + 3;
         }
         if (idx >= box->w - 2) {
-            curs[mmMenusFront->curpage_idx] = (u8)box->w - (u8)box->h;
+            curs[front->curpage_idx] = (u8)box->w - (u8)box->h;
         }
     }
-    if ((mmMenusFront->flags & 0x30) && (mi->itemflags & 4)) {
+    if ((front->flags & 0x30) && (mi->itemflags & 4)) {
         if (!(mi->itemflags & 0x40)) {
-            int step = mmMenusFront->joyhold;
+            int step = front->joyhold;
             if (((GvVal *)mi->data)->flags & 2) {
                 step *= 655;
             }
@@ -431,7 +392,7 @@ static void menutick(EditorPage *page, void *m) {
         }
         if (mi->itemflags & 1) {
             soundStart(140, 0);
-            frontPageSet(mmMenusFront->numpages, mi->data);
+            frontPageSet(front->numpages, mi->data);
             page->pageptr[4] = page->cur;
         }
         return;
@@ -459,7 +420,7 @@ static void pagebackgroundGfx(EditorPage *page) {
         int col;
         frontGetPageSize(page, menusize);
         menusize[3] += 2;
-        if (mmMenusFront->flags & 2) {
+        if (front->flags & 2) {
             int h = menusize[3];
             pagemargins[0] = menusize[1] << 16;
             pagemargins[1] = h << 16;
@@ -468,27 +429,26 @@ static void pagebackgroundGfx(EditorPage *page) {
         }
         menusize[0] -= 36;
         menusize[2] += 10;
-        col = ((page - mmMenusFront->pages) == (mmMenusFront->numpages - 1)) ? 0x7f7f7f7f : 0x3f3f3f7f;
+        col = ((page - front->pages) == (front->numpages - 1)) ? 0x7f7f7f7f : 0x3f3f3f7f;
         zoomboxDraw(menusize[0], menusize[1], menusize[2], menusize[3], 10368, col);
     }
-    if ((page - mmMenusFront->pages) == (mmMenusFront->numpages - 1)) {
+    if ((page - front->pages) == (front->numpages - 1)) {
         if (b != 0) {
             int r[4];
             r[0] = menusize[0] + 2;
-            r[1] = mmMenusWindow.y_or_pad + b->y + 1;
+            r[1] = window.y_or_pad + b->y + 1;
             r[2] = menusize[2] - 2;
-            r[3] = mmMenusWindow.y_or_pad + b->y + b->h - 1;
+            r[3] = window.y_or_pad + b->y + b->h - 1;
             dlFillRectangle(r[0], r[1], r[2], r[3], flashalpha | 0x8000);
             if (0) { *(volatile int *)r; }
         }
         menuitemHighlight(page);
         if (b != 0 && page->cur != 0x8000) {
-            guiDrawImage(3, (float)(mmMenusWindow.x + b->x - 30), (float)(mmMenusWindow.y_or_pad + b->y + 2), flashalpha | 0x7f7f7f00);
+            guiDrawImage(3, (float)(window.x + b->x - 30), (float)(window.y_or_pad + b->y + 2), flashalpha | 0x7f7f7f00);
         }
     }
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 /**
  * Gets the music tune number selected in the settings.
@@ -567,15 +527,14 @@ static void messagePageTick(void) {
         } else {
             soundStart(142, 0);
         }
-        mmMenusFront->numpages--;
+        front->numpages--;
         editflags &= ~0x4000;
-        mmMenusFront->flags = msgbox_saveflags;
+        front->flags = msgbox_saveflags;
     } else {
         zoomboxTick(0);
     }
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 
 void zoomboxInit(int idx, int *rect, int colour);
@@ -597,18 +556,18 @@ void mmStartMessage(unsigned char *msg, int colour, int (*func)(void)) {
     msgbox_func = func;
     msgbox_colour = colour;
     msgbox_state = 0;
-    msgbox_saveflags = mmMenusFront->flags;
+    msgbox_saveflags = front->flags;
     textSize(&r[4], &r[5], (char *)msg);
     r[4] += 32;
     r[5] += 16;
-    r[0] = mmMenusWindow.center_x - r[4] / 2;
-    r[1] = mmMenusWindow.center_y - r[5] / 2;
+    r[0] = window.center_x - r[4] / 2;
+    r[1] = window.center_y - r[5] / 2;
     r[2] = r[0] + r[4];
     r[3] = r[1] + r[5];
     zoomboxInit(0, r, 10368);
-    frontPageSet(mmMenusFront->numpages, message_page);
+    frontPageSet(front->numpages, message_page);
     {
-        register EditorFrontCtl *f __asm__("$5") = mmMenusFront;
+        register EditorFrontCtl *f __asm__("$5") = front;
         f->flags |= 2;
     }
     mmcursor = 16;
@@ -653,8 +612,8 @@ void stringeditSet(int mode);
 void mmenterdescPageTick(EditorPage *page) {
     switch (mfstate) {
     case 0:
-        strcpy(tempmapdesc, mmMenusMapdesc);
-        stringeditStart(0, tempmapdesc, 127, 3, 320, mmMenusWindow.x + 160, window_w + 40);
+        strcpy(tempmapdesc, mapdesc);
+        stringeditStart(0, tempmapdesc, 127, 3, 320, window.x + 160, window_w + 40);
         stringeditSet(0);
 #ifdef VERSION_US_1_1
         textbox->text = mmEnterDescText;
@@ -667,14 +626,14 @@ void mmenterdescPageTick(EditorPage *page) {
         stringeditSet(0);
         if (!textbox->accepted) {
             if (textbox->cancelled) {
-                mmMenusFront->numpages--;
+                front->numpages--;
             }
         } else {
-            strcpy(mmMenusMapdesc, tempmapdesc);
+            strcpy(mapdesc, tempmapdesc);
             if (mapname[0] == 0) {
                 *(MmStr12 *)mapname = *(MmStr12 *)mmUnnamedMap;
             }
-            mmMenusFront->numpages--;
+            front->numpages--;
         }
         break;
     }
@@ -799,7 +758,7 @@ void mapnameeditPageDraw(EditorPage *page) {
 void mapnameeditPageTick(EditorPage *page) {
     stringeditTick(0, page);
     if (textbox->accepted || textbox->cancelled) {
-        mmMenusFront->numpages--;
+        front->numpages--;
     }
 }
 /**
@@ -893,22 +852,22 @@ void mapfilePageDraw(EditorPage *page) {
     r[2] = mapfile_menu.x + 510;
     r[1] = mapfile_menu.y - 5;
     r[3] = mapfile_menu.y + fileHeight;
-    col = page - mmMenusFront->pages == mmMenusFront->numpages - 1 ? 0x7f7f7f7f : 0x3f3f3f7f;
+    col = page - front->pages == front->numpages - 1 ? 0x7f7f7f7f : 0x3f3f3f7f;
     zoomboxDraw(r[0], r[1], r[2], r[3], 10368, col);
     if ((u32)(mfstate - 3) < 2 && ((editflags & 0x10000) || mcseqPollCount() > 0)) {
         int col = ((flashalpha >> 1) << 24) | (flashalpha << 16) | (flashalpha << 8) | 128;
-        if (page - mmMenusFront->pages == mmMenusFront->numpages - 1) {
+        if (page - front->pages == front->numpages - 1) {
             b = (FileBox *)frontGetBox(page, page->cur);
             if (b) {
-                int y = mmMenusWindow.y_or_pad + b->y;
+                int y = window.y_or_pad + b->y;
                 dlFillRectangle(r[0] + 20, y + 1, r[2], y + b->h - 1, flashalpha | 0x8000);
             }
             menuitemHighlight(page);
         }
         if (firstmap > 0)
-            guiDrawImage(6, mmMenusWindow.center_x, mapfile_menu.y + 16, col);
+            guiDrawImage(6, window.center_x, mapfile_menu.y + 16, col);
         if (firstmap < numlistentries - numdispfiles)
-            guiDrawImage(5, mmMenusWindow.center_x, mapfile_menu.y + (fileHeight - 33), col);
+            guiDrawImage(5, window.center_x, mapfile_menu.y + (fileHeight - 33), col);
         if (numdispfiles > 0 && !(editflags & 0x10000)) {
             b = (FileBox *)frontGetBox(page, 1);
             if (b) {
@@ -1092,22 +1051,22 @@ void mapfilePageTick(EditorPage *page) {
             if (!mcseqPollCount()) break;
         }
         entrynum = firstmap + page->cur - 1 - newfileentry;
-        if (page->cur == 1 && (mmMenusFront->flags & 4)) {
+        if (page->cur == 1 && (front->flags & 4)) {
             soundStart(140, 0);
             if (--firstmap < 0) {
                 firstmap = numlistentries < 10 ? 0 : numlistentries - 10;
                 page->cur = numlistentries > 10 ? 10 : numlistentries;
             }
-            mmMenusFront->flags = (int)mmMenusFront->flags & ~60;
+            front->flags = (int)front->flags & ~60;
             mfstate = 3;
             break;
-        } else if (page->cur == numdispfiles && (mmMenusFront->flags & 8)) {
+        } else if (page->cur == numdispfiles && (front->flags & 8)) {
             soundStart(140, 0);
             if (++firstmap > numlistentries - 10) {
                 firstmap = 0;
                 page->cur = 1;
             }
-            mmMenusFront->flags = (int)mmMenusFront->flags & ~60;
+            front->flags = (int)front->flags & ~60;
             mfstate = 3;
             break;
         } else if (joyNewBut(0) & 0x10) {
@@ -1199,8 +1158,8 @@ void mapfilePageTick(EditorPage *page) {
     case 8:
         newmap = 1;
         stringeditStart(0, entryinfo.name, 31, 1, 264, 0, 0);
-        frontPageSet(mmMenusFront->numpages, mapnameedit_page);
-        mmMenusFront->flags = (int)mmMenusFront->flags & ~3;
+        frontPageSet(front->numpages, mapnameedit_page);
+        front->flags = (int)front->flags & ~3;
         mfstate = 9;
         return;
     case 9:
@@ -1369,7 +1328,7 @@ __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0124_0130.s\"");
  */
 void mmStartMainMenu(void) {
     frontPageSet(0, mmmain_page);
-    mmMenusFront->flags = (int)mmMenusFront->flags & ~3;
+    front->flags = (int)front->flags & ~3;
     editflags |= 8;
     soundStart(140, 0);
 }
@@ -1417,7 +1376,7 @@ int clearmapconfirmfunc(void) {
  * @param page Page to draw.
  */
 void menuPageDrawAfter(EditorPage *page) {
-    if ((page - mmMenusFront->pages) != mmMenusFront->numpages - 1) {
+    if ((page - front->pages) != front->numpages - 1) {
         dlFillRectangle(menusize[0], menusize[1], menusize[2], menusize[3], 10304);
     }
 }
@@ -1441,8 +1400,8 @@ void mmUndoMap(void);
 void mmmainPageTick(EditorPage *page) {
     EditorMenuEntry *mi = menuitem(mmmain_menu, page->cur);
     if (editflags & 0x8000) {
-        mmMenusFront->numpages = 0;
-        mmMenusFront->flags = 0;
+        front->numpages = 0;
+        front->flags = 0;
         exitmapmaker();
         return;
     }
@@ -1560,14 +1519,14 @@ void padactPageDraw(EditorPage *page) {
     if (b) {
         int r[4];
         r[0] = b->x + 2;
-        r[1] = mmMenusWindow.y_or_pad + b->y + 1 - rolloffset;
+        r[1] = window.y_or_pad + b->y + 1 - rolloffset;
         r[2] = r[0] + 250;
         r[3] = r[1] + b->h - 2;
         dlFillRectangle(r[0], r[1], r[2], r[3], flashalpha | 0x8000);
     }
     menuitemHighlight(page);
     if (b && page->cur != 0x8000) {
-        guiDrawImage(3, (float)(mmMenusWindow.x + b->x - 30), (float)(mmMenusWindow.y_or_pad + b->y + 2 - rolloffset), flashalpha | 0x7f7f7f00);
+        guiDrawImage(3, (float)(window.x + b->x - 30), (float)(window.y_or_pad + b->y + 2 - rolloffset), flashalpha | 0x7f7f7f00);
     }
 }
 
@@ -1601,7 +1560,7 @@ void padactPageTick(EditorPage *page) {
     if (joyNewBut(0) & 0x10) return;
     if (joyNewBut(0) & 0x80) {
         if (aimpadinfo) {
-            PadItem *selected = objFindItem(mmMenusZoomtileobj, *aimpadinfo->id, -1);
+            PadItem *selected = objFindItem(zoomtileobj, *aimpadinfo->id, -1);
             if (selected) {
                 switch (selected->type) {
                 case 0: case 1: case 2: case 3: case 4:
@@ -1631,7 +1590,7 @@ void padactPageTick(EditorPage *page) {
         }
     } else if (joyNewBut(0) & 0x40) {
         if (page->cur == 1) {
-            item = objFindItem(mmMenusZoomtileobj, *aimpadinfo->id, -1);
+            item = objFindItem(zoomtileobj, *aimpadinfo->id, -1);
             if (item) {
                 if (!(editflags & 0x2000)) {
                     register u32 flags __asm__("$3");
@@ -1639,7 +1598,7 @@ void padactPageTick(EditorPage *page) {
                     flags = editflags;
                     editflags = flags | 0x2000;
                 }
-                mmFreeItem(mmMenusZoomtileobj, item);
+                mmFreeItem(zoomtileobj, item);
                 mmSetpadicon(aimpadinfo);
             }
         } else {
@@ -1656,13 +1615,13 @@ void padactPageTick(EditorPage *page) {
             if (type != -1) {
                 int old = -1, counts[10], i;
                 PadObject *obj;
-                item = objFindItem(mmMenusZoomtileobj, *aimpadinfo->id, -1);
+                item = objFindItem(zoomtileobj, *aimpadinfo->id, -1);
                 if (item) old = item->type;
                 memset(counts, 0, sizeof(counts));
-                for (obj = mmMenusMapobjects; obj; obj = obj->next)
+                for (obj = mapobjects; obj; obj = obj->next)
                     mmItemGroupCount(obj->items, counts);
-                counts[mmMenusItemdefs[type].group]++;
-                if (old) counts[mmMenusItemdefs[old].group]--;
+                counts[itemdefs[type].group]++;
+                if (old) counts[itemdefs[old].group]--;
                 for (i = 0; i < 10; ++i) {
                     if (counts[i] > itemgrouplimits[i]) {
                         type = -1;
@@ -1684,9 +1643,9 @@ void padactPageTick(EditorPage *page) {
                     if (mmMapCost() + 1 > 5000 || mmCalcFileSize() + 4 > 8188) {
                         mmStartMessage(PAD_FULL_TEXT, 0x7f7f3c7f, 0);
                     } else {
-                        item = objFindItem(mmMenusZoomtileobj, *aimpadinfo->id, -1);
-                        if (item) mmFreeItem(mmMenusZoomtileobj, item);
-                        if (mmNewItem(mmMenusZoomtileobj, *aimpadinfo->id, type))
+                        item = objFindItem(zoomtileobj, *aimpadinfo->id, -1);
+                        if (item) mmFreeItem(zoomtileobj, item);
+                        if (mmNewItem(zoomtileobj, *aimpadinfo->id, type))
                             mmSetpadicon(aimpadinfo);
                         else
                             mmStartMessage(PAD_FULL_TEXT, 0x7f7f3c7f, 0);

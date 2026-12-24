@@ -6,6 +6,7 @@
 #include "../../include/game_libc.h"
 #include "../../include/mm_files.h"
 #include "../../include/sprintf.h"
+void *memAlloc(int size);
 
 
 
@@ -16,10 +17,6 @@
 
 
 
-#if defined(VERSION_US_1_1) || defined(VERSION_EU)
-/* The icon header string has no label of its own here: it follows write_fd. */
-#define mcard_ps2d (mcard_write_fd_area + 8)
-#endif
 
 
 
@@ -871,7 +868,7 @@ int memcardFileSize(int size) {
  * @return The buffer.
  */
 void *memcardFileAlloc(int size) {
-	return mcardMemAlloc((int)((unsigned int)(size + 23) & ~15U));
+	return memAlloc((int)((unsigned int)(size + 23) & ~15U));
 }
 
 /**

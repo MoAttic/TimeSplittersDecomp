@@ -19,9 +19,5 @@ void packfileEnd(void);
 
 extern const char packHostPrefix[];
 
-extern void *fileMalloc(unsigned int size) __asm__("malloc");
-extern int fileFileInflate(void *src, int dst_off, void *dst) __asm__("fileInflate");
-extern void fileBcopy(const void *src, void *dst, int n) __asm__("bcopy");
-extern int fileSceeCdSearchFile(void *fp, const char *name) __asm__("sceeCdSearchFile");
 
 #endif

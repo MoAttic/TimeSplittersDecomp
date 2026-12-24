@@ -10,8 +10,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
 void cartridgesTick(void);
 extern CartridgePlayer *currentplayer;
 
-extern const int cartridge_table[5];
+extern const int cartridge_table[4];
 
-extern void cartridgePropDelete(void *prop) __asm__("propDelete");
 
 #endif

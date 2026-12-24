@@ -63,7 +63,7 @@ __asm__(".pushsection .rodata,\"e\"\n.popsection\n"
 	".macro lui reg,hi\n.purgem lui\nlui \\reg,%hi(sdThreadError+48)\n"
 	".macro addiu d,b,lo\n.purgem addiu\naddiu \\d,\\b,%lo(sdThreadError+48)\n.endm\n.endm");
 #else
-const char sdThreadMessage[48] = "Can't start thread for streaming.\n";
+const char sdThreadError[48] = "Can't start thread for streaming.\n";
 #endif
 
 void *_sdrCB(int function, void *data, int size)
@@ -100,7 +100,7 @@ void *_sdrCB(int function, void *data, int size)
 }
 
 #ifdef VERSION_US_2_0
-const char sdCallbackMessage[40] __attribute__((aligned(8))) = "sceCdCbfunc= %d sceCdCbfunc_num= %d\n";
+const char callbackText[40] __attribute__((aligned(8))) = "sceCdCbfunc= %d sceCdCbfunc_num= %d\n";
 #endif
 
 __asm__(".include \"asm/data/lib/sce/sdr_cb.c.0/data.s\"");

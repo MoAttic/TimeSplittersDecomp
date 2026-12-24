@@ -50,7 +50,7 @@ int sceSdTransToIOP(void *src, void *dst, int size, int wait)
 	transData.destination = dst;
 	transData.size = size;
 	transData.attr = 0;
-	id = sdrMainSceSifSetDma(&transData, 1);
+	id = sceSifSetDma((struct dma_transfer *)&transData, 1);
 	if (wait == 1)
 		while (sceSifDmaStat(id) >= 0)
 			;

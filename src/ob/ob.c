@@ -31,20 +31,6 @@ __asm__(".include \"asm/data/ob/ob.c.0/bss.s\"");
 
 float sqrtf(float value);
 
-/* GNU as encodes the sqrt source in a different field from the EE assembler. */
-__asm__(".macro sqrt.s destination, source\n"
-        ".ifnc \\source,$f12\n"
-        ".error \"unexpected sqrt.s source register\"\n"
-        ".endif\n"
-        ".ifc \\destination,$f3\n"
-        ".word 0x460c00c4\n"
-        ".else\n"
-        ".ifnc \\destination,$f0\n"
-        ".error \"unexpected sqrt.s destination register\"\n"
-        ".endif\n"
-        ".word 0x460c0004\n"
-        ".endif\n"
-        ".endm");
 /**
  * Normalizes a 3D vector by dividing by its length.
  *
@@ -72,7 +58,6 @@ void v3NormalizeFaster(float *dst, const float *src) {
     dst[1] = src[1] * inv;
     dst[2] = src[2] * inv;
 }
-__asm__(".purgem sqrt.s");
 /**
  * Restarts the background light list. It does nothing.
  */

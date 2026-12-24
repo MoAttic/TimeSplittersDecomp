@@ -1,4 +1,8 @@
 #include "../../../../../include/stdio.h"
+int _close_r(struct _reent *r, int fd);
+long _lseek_r(struct _reent *r, int fd, long off, int whence);
+long _write_r(struct _reent *r, int fd, const void *buf, unsigned long n);
+long _read_r(struct _reent *r, int fd, void *buf, unsigned long n);
 struct _reent;
 
 typedef struct {
@@ -34,7 +38,7 @@ int __sread(void *cookie, char *buf, int n)
 	FILE *fp = cookie;
 	int ret;
 
-	ret = stdio_read_r(fp->data, fp->file, buf, n);
+	ret = _read_r(fp->data, fp->file, buf, n);
 	if (ret >= 0)
 		fp->offset += ret;
 	else
@@ -47,9 +51,9 @@ int __swrite(void *cookie, const char *buf, int n)
 	FILE *fp = cookie;
 
 	if (fp->flags & 0x100)
-		stdio_lseek_r(fp->data, fp->file, 0L, 2);
+		_lseek_r(fp->data, fp->file, 0L, 2);
 	fp->flags &= ~0x1000;
-	return stdio_write_r(fp->data, fp->file, buf, n);
+	return _write_r(fp->data, fp->file, buf, n);
 }
 
 long __sseek(void *cookie, long offset, int whence)
@@ -57,7 +61,7 @@ long __sseek(void *cookie, long offset, int whence)
 	FILE *fp = cookie;
 	long ret;
 
-	ret = stdio_lseek_r(fp->data, fp->file, offset, whence);
+	ret = _lseek_r(fp->data, fp->file, offset, whence);
 	if (ret == -1L) {
 		fp->flags &= ~0x1000;
 	} else {
@@ -71,5 +75,5 @@ int __sclose(void *cookie)
 {
 	FILE *fp = cookie;
 
-	return stdio_close_r(fp->data, fp->file);
+	return _close_r(fp->data, fp->file);
 }

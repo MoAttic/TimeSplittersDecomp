@@ -989,7 +989,7 @@ finish:
 #ifdef VERSION_US_1_1
 __asm__(".purgem la");
 #endif
-void *ts_particleNewStream(void *owner, int type, float *pos, int flag, float f, int rate) __asm__("particleNewStream");
+void *particleNewStream(void *owner, int type, float *pos, int flag, float f, int rate);
 void particleUpdatePos(void *p, float *pos);
 void particleUpdateRate(void *p, float rate);
 
@@ -1020,7 +1020,7 @@ void specialfxOccasionalRocketSmokeTick(int idx) {
         if (newrnd() % (2040 / updateframesi) == (int)(fxgroups[idx].rnd * 1999.0f)) {
 #endif
 #endif
-            fxgroups[idx].particles[0] = ts_particleNewStream(&fxgroups[idx].particles[0], 8, fxgroups[idx].pos, 0, 0.0f, 0);
+            fxgroups[idx].particles[0] = particleNewStream(&fxgroups[idx].particles[0], 8, fxgroups[idx].pos, 0, 0.0f, 0);
             fxgroups[idx].rnd = newrnd() * 2.3283064e-10f;
             fxgroups[idx].time = 0.0f;
             if (updateframesi > 0) {
@@ -1257,8 +1257,8 @@ void specialfxPickupSpawnTick(int idx) {
 
 void specialfxTimesplitterRadiusTick(int idx) {
     if (fxgroups[idx].time >= 1.5f && fxgroups[idx].time < 2.0f && !fxgroups[idx].particles[0] && !fxgroups[idx].particles[1]) {
-        fxgroups[idx].particles[0] = ts_particleNewStream(&fxgroups[idx].particles[0], 21, fxgroups[idx].dir, 0, 0.0f, 20);
-        fxgroups[idx].particles[1] = ts_particleNewStream(&fxgroups[idx].particles[1], 21, fxgroups[idx].vel, 0, 0.0f, 20);
+        fxgroups[idx].particles[0] = particleNewStream(&fxgroups[idx].particles[0], 21, fxgroups[idx].dir, 0, 0.0f, 20);
+        fxgroups[idx].particles[1] = particleNewStream(&fxgroups[idx].particles[1], 21, fxgroups[idx].vel, 0, 0.0f, 20);
     }
     if (fxgroups[idx].particles[0]) {
         float pos[3];
@@ -1299,8 +1299,8 @@ void specialfxTimesplitterRadiusTick(int idx) {
 }
 void specialfxTimesplitterHandsTick(int idx) {
     if (fxgroups[idx].time >= 1.5f && fxgroups[idx].time < 2.0f && !fxgroups[idx].particles[0] && !fxgroups[idx].particles[1]) {
-        fxgroups[idx].particles[0] = ts_particleNewStream(&fxgroups[idx].particles[0], 20, fxgroups[idx].dir, 0, 0.0f, 40);
-        fxgroups[idx].particles[1] = ts_particleNewStream(&fxgroups[idx].particles[1], 20, fxgroups[idx].vel, 0, 0.0f, 40);
+        fxgroups[idx].particles[0] = particleNewStream(&fxgroups[idx].particles[0], 20, fxgroups[idx].dir, 0, 0.0f, 40);
+        fxgroups[idx].particles[1] = particleNewStream(&fxgroups[idx].particles[1], 20, fxgroups[idx].vel, 0, 0.0f, 40);
     }
     if (fxgroups[idx].particles[0]) {
         float pos[3];

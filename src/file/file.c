@@ -22,6 +22,10 @@ typedef struct {
 #include "../../include/mem.h"
 #include "../../include/mm_files.h"
 #include "../../include/sifcmd.h"
+#include "../../include/inflate.h"
+#include "../../include/sceecd.h"
+void bcopy(const void *src, void *dst, int n);
+void *malloc(unsigned int size);
 
 
 
@@ -128,7 +132,7 @@ void fileLoadCD(int sector, void *dst, int size)
 				scePrintf(rodata_r2);
 			}
 		} while (retry2);
-		fileBcopy(oneblockbuffer, dst, rem);
+		bcopy(oneblockbuffer, dst, rem);
 		sceSifWriteBackDCache(dst, rem);
 	}
 }
@@ -161,7 +165,7 @@ void packfileLoad(const char *name, int level, int flags)
 		exit(-1);
 	}
 	while (!found) {
-		if (fileSceeCdSearchFile(cdfp, name + 7) == 1) {
+		if (sceeCdSearchFile(cdfp, name + 7) == 1) {
 			sector = cdfp[0];
 			found = 1;
 			size = cdfp[1];
@@ -387,7 +391,7 @@ int fileLoadTo(const char *name, void *dst, int size)
 			if (displayallfileops != 0) {
 				pause();
 			}
-			ret = fileFileInflate(tmp, e->inflated, dst);
+			ret = fileInflate(tmp, e->inflated, dst);
 		}
 		return ret;
 	}
@@ -421,7 +425,7 @@ void fileCopy(const char *src, const char *dst)
 {
 	int size = fileSize(src);
 	if (!copybuffer) {
-		copybuffer = fileMalloc(0x400000);
+		copybuffer = malloc(0x400000);
 	}
 	if (size > 0) {
 		fileLoadTo(src, copybuffer, size);

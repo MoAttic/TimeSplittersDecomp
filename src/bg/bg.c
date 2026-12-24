@@ -1,6 +1,7 @@
 #include "../../include/ps2regs.h"
 #include "../../include/bg_layout.h"
 #include "../../include/bg.h"
+#include "../../include/bg_globals.h"
 /* TimeSplitters (USA) v2.00, bg/bg.c. */
 #include "../../include/boss.h"
 #include "../../include/lv.h"
@@ -112,7 +113,7 @@ void bgLoad(char *filename) {
     roomdata[3] = memAlloc(((bgNumRooms + 1) * (int)sizeof(RoomData) + 15) & ~15, 1);
     roomstack = memAlloc((((bgNumRooms + 1) * 4 + 15) & ~15), 1);
     portaldata = memAlloc(((bgNumPortals + 1) * 48 + 15) & ~15, 1);
-    bgRoomprops = memAlloc((((bgNumRooms + 1) * 4 + 15) & ~15), 1);
+    roomprops = memAlloc((((bgNumRooms + 1) * 4 + 15) & ~15), 1);
     bgRoomInitBB();
     bgPortalInitBB();
 }
@@ -124,8 +125,8 @@ void bgLoad(char *filename) {
  * @return 1 if the clip rectangle is on screen and not empty, otherwise 0.
  */
 int isroomvisible(int room) {
-    if (roomdata[*bgCurrentplayer][room].maxx >= 0 && roomdata[*bgCurrentplayer][room].minx < 640 &&
-        roomdata[*bgCurrentplayer][room].minx < roomdata[*bgCurrentplayer][room].maxx) {
+    if (roomdata[*currentplayer][room].maxx >= 0 && roomdata[*currentplayer][room].minx < 640 &&
+        roomdata[*currentplayer][room].minx < roomdata[*currentplayer][room].maxx) {
         return 1;
     }
     return 0;
@@ -360,7 +361,7 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
     int i, k;
     int j;
     int idx = tile->id;
-    int *padptr = bgTilepaddata;
+    int *padptr = tilepaddata;
     int off = idx << 2;
     int *counts = numeachtile;
     int value;
@@ -387,7 +388,7 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
         num = numeachtile;
         shift += (int)num;
         __asm__("" : : "r"(shift));
-        rot = bgTilerotmtx;
+        rot = tilerotmtx;
         {
             int n = *(int *)shift;
             __asm__("" : "+r"(n) : "r"(rot));
@@ -598,8 +599,8 @@ void bgTileLoadLevel(void) {
     bgNumVolumes = 0;
     memset(roomseals, 0, 400);
     numtiles = -1;
-    p = bgMmtempbuffer + 8;
-    while (p < bgMmtempbuffer + 8188) {
+    p = mmtempbuffer + 8;
+    while (p < mmtempbuffer + 8188) {
         BgChunk *hdr = (BgChunk *)p;
         p += 8;
         if (hdr->type == 0x1324629) {
@@ -810,11 +811,11 @@ void bgTileLoadLevel(void) {
     portaldata = memAlloc(((bgNumPortals + 1) * 48 + 15) & ~15, 1);
     bgRoomInitBB();
     bgPortalInitBB();
-    bgRoomprops = memAlloc((((bgNumRooms + 1) * 4 + 15) & ~15), 1);
-    bgRoomlightinitial = memAlloc((bgNumRooms * 24 + 15) & ~15, 1);
+    roomprops = memAlloc((((bgNumRooms + 1) * 4 + 15) & ~15), 1);
+    roomlightinitial = memAlloc((bgNumRooms * 24 + 15) & ~15, 1);
     for (i = 0; i < numtiles; i++) {
         for (j = tiles[i].roombase; j < tiles[i].roombase + tiles[i].numrooms; j++) {
-            BgInitialLight *light = &bgRoomlightinitial[j];
+            BgInitialLight *light = &roomlightinitial[j];
             if (!tiles[i].x) {
                 light->mode = 0;
                 light->speed = 0.5f;
@@ -1058,10 +1059,10 @@ void bgPreload(void) {
         int numtiles = 0;
         int tileset = 0;
         int i;
-        p = bgMmtempbuffer + 8;
+        p = mmtempbuffer + 8;
         memset(numeachtile, 0, 84);
-        memset(bgTilepaddata, 0, 84);
-        while (p < bgMmtempbuffer + 8188) {
+        memset(tilepaddata, 0, 84);
+        while (p < mmtempbuffer + 8188) {
             BgChunk *hdr = (BgChunk *)p;
             p += 8;
             if (hdr->type == 0x1324629) {
@@ -1143,10 +1144,10 @@ void bgPreloadTextures(void) {
  */
 void bgCreateRoomProps(void) {
     int i;
-    ((BgRoomProp **)bgRoomprops)[0] = 0;
+    ((BgRoomProp **)roomprops)[0] = 0;
     for (i = 0; i < bgNumRooms; i++) {
         BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
-        ((BgRoomProp **)bgRoomprops)[i + 1] = p;
+        ((BgRoomProp **)roomprops)[i + 1] = p;
         p->room = i + 1;
         p->unk8c = 0;
         p->flags = 0;
@@ -1157,10 +1158,10 @@ void bgCreateRoomProps(void) {
  */
 void bgTileSetCreateRoomProps(void) {
     int i;
-    ((BgRoomProp **)bgRoomprops)[0] = 0;
+    ((BgRoomProp **)roomprops)[0] = 0;
     for (i = 0; i < bgNumRooms; i++) {
         BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
-        ((BgRoomProp **)bgRoomprops)[i + 1] = p;
+        ((BgRoomProp **)roomprops)[i + 1] = p;
         p->room = i + 1;
         p->unk8c = 0;
         p->flags = 0;
@@ -1219,7 +1220,7 @@ void bgReset(void) {
     levelrooms = 0;
     levelportals = 0;
     levelvolumes = 0;
-    bgRoomlightinitial = 0;
+    roomlightinitial = 0;
     if (lvlevelnum == 100) {
         bgTileLoadLevel();
     } else {
@@ -1240,7 +1241,7 @@ void bgEnd(void) {
         roomdata[3] = 0;
         roomstack = 0;
         portaldata = 0;
-        bgRoomprops = 0;
+        roomprops = 0;
     }
 }
 
@@ -1271,14 +1272,14 @@ void bgGfx(void) {
     char display[1000];
     int r, level, i, count, depth;
     int saved = dlSetZB(0);
-    if (maxlevel[*bgCurrentplayer] > 24)
-        maxlevel[*bgCurrentplayer] = 24;
-    for (level = 0; level <= maxlevel[*bgCurrentplayer]; level++)
+    if (maxlevel[*currentplayer] > 24)
+        maxlevel[*currentplayer] = 24;
+    for (level = 0; level <= maxlevel[*currentplayer]; level++)
         port_numrooms[level] = 0;
-    if (!*bgCurrentplayer)
+    if (!*currentplayer)
         bgroomsdrawn = 0;
     for (r = 1; r < bgNumRooms + 1; r++) {
-        depth = roomdata[*bgCurrentplayer][r].level;
+        depth = roomdata[*currentplayer][r].level;
         if ((unsigned)depth < 25) {
             int index = port_numrooms[depth]++;
             port_levelrooms[depth][index] = r;
@@ -1286,9 +1287,9 @@ void bgGfx(void) {
         display[r - 1] = r % 10 == 9 ? ':' : '.';
     }
     dlSetBlend(OPAQUE);
-    dlSetClip(bgWindow[0], bgWindow[5], bgWindow[1], bgWindow[6]);
-    if (bgCurrentplayer[97])
-        propGfxRoom(*bgCurrentplayer + 205, 0);
+    dlSetClip(window[0], window[5], window[1], window[6]);
+    if (currentplayer[97])
+        propGfxRoom(*currentplayer + 205, 0);
     dlSetBlend(TRANSLUCENT);
     dlSetZB(2);
     propGfxRoom(211, 1);
@@ -1301,13 +1302,13 @@ void bgGfx(void) {
     dlSetBlend(TRANSLUCENT);
     dlSetZB(2);
     propGfxRoom(212, 1);
-    for (level = maxlevel[*bgCurrentplayer]; level >= 0; level--) {
+    for (level = maxlevel[*currentplayer]; level >= 0; level--) {
         count = port_numrooms[level];
         for (i = 0; i < count; i++) {
             r = port_levelrooms[level][i];
-            if (roomdata[*bgCurrentplayer][r].maxx >= 0 && roomdata[*bgCurrentplayer][r].minx < 640 &&
-                roomdata[*bgCurrentplayer][r].minx < roomdata[*bgCurrentplayer][r].maxx) {
-                if (!*bgCurrentplayer)
+            if (roomdata[*currentplayer][r].maxx >= 0 && roomdata[*currentplayer][r].minx < 640 &&
+                roomdata[*currentplayer][r].minx < roomdata[*currentplayer][r].maxx) {
+                if (!*currentplayer)
                     bgroomsdrawn++;
                 dlSetBlend(OPAQUE);
                 dlSetZB(3);
@@ -1390,7 +1391,7 @@ void bgGetRoomsTick(void) {
  * @return Depth level, or negative when not reached.
  */
 int bgRoomGetLevel(int room) {
-    return roomdata[*bgCurrentplayer][room].level;
+    return roomdata[*currentplayer][room].level;
 }
 /**
  * Collects rooms whose bounding box overlaps a box.
@@ -1648,11 +1649,11 @@ void bgPortalCalcInit(void) {
         clip->bottom = -1;
     }
     for (i = 0; i < bgNumRooms; i++) {
-        roomdata[*bgCurrentplayer][i + 1].level = -1;
-        roomdata[*bgCurrentplayer][i + 1].maxx = -1;
+        roomdata[*currentplayer][i + 1].level = -1;
+        roomdata[*currentplayer][i + 1].maxx = -1;
         ((int *)roomstack)[i + 1] = 0;
     }
-    maxlevel[*bgCurrentplayer] = -1;
+    maxlevel[*currentplayer] = -1;
 }
 
 /**
@@ -1718,7 +1719,6 @@ void bgPortalDisableFromRooms(int r1, int r2) {
 void bgPortalEnableFromRooms(int r1, int r2) {
     bgPortalEnable(bgGetPortalFromRooms(r1, r2));
 }
-__asm__(".set push\n.set arch=r5900");
 /**
  * Tells whether a portal faces away from a point as seen from a room.
  *
@@ -1746,7 +1746,6 @@ int bgPortalBackFaceTest(int room, const float pos[3], const BgPortal *portal) {
         return distance < 0.0f;
     }
 }
-__asm__(".set pop");
 
 /**
  * Walks portals from a room and marks the ones the viewer faces as needing no clip.
@@ -1777,7 +1776,7 @@ void bgPortalCalcBackFace(int room) {
         if (room == other) {
             other = portal->r2;
         }
-        if (!bgPortalBackFaceTest(room, (const float *)(bgCurrentplayer + 221), portal) &&
+        if (!bgPortalBackFaceTest(room, (const float *)(currentplayer + 221), portal) &&
             !(portal->flags & 1)) {
             bgPortalCalcBackFace(other);
             state->needsClip = 0;
@@ -1804,16 +1803,16 @@ void bgPortalCalcRoomDepth(int room, int depth) {
         }
     }
     ((int *)roomstack)[depth] = room;
-    if (roomdata[*bgCurrentplayer][room].level != 0 && roomdata[*bgCurrentplayer][room].level < depth) {
-        roomdata[*bgCurrentplayer][room].level = depth;
-        if (maxlevel[*bgCurrentplayer] < depth) {
-            maxlevel[*bgCurrentplayer] = depth;
+    if (roomdata[*currentplayer][room].level != 0 && roomdata[*currentplayer][room].level < depth) {
+        roomdata[*currentplayer][room].level = depth;
+        if (maxlevel[*currentplayer] < depth) {
+            maxlevel[*currentplayer] = depth;
         }
         for (i = 0; i < n; i++) {
             BgPortal *portal = levelportals[portals[i + 1]];
             BgPortalClip *clip = &((BgPortalClip *)portaldata)[portals[i + 1]];
             if (clip->needsClip == 0 &&
-                !bgPortalBackFaceTest(room, (const float *)(bgCurrentplayer + 221), portal)) {
+                !bgPortalBackFaceTest(room, (const float *)(currentplayer + 221), portal)) {
                 bgPortalCalcRoomDepth(portal->r1 == room ? portal->r2 : portal->r1, depth + 1);
             }
         }
@@ -1831,11 +1830,11 @@ void bgRoomCalcClip(int room) {
     int *list = levelrooms[room].portals;
     int count = list[0];
     int i;
-    if (!roomdata[*bgCurrentplayer][room].level) {
-        min[0] = bgWindow[0];
-        min[1] = bgWindow[5];
-        max[0] = bgWindow[1];
-        max[1] = bgWindow[6];
+    if (!roomdata[*currentplayer][room].level) {
+        min[0] = window[0];
+        min[1] = window[5];
+        max[0] = window[1];
+        max[1] = window[6];
     } else {
         min[1] = min[0] = 10000;
         max[1] = max[0] = -1;
@@ -1844,7 +1843,7 @@ void bgRoomCalcClip(int room) {
             BgPortalClip *clip = &((BgPortalClip *)portaldata)[list[i + 1]];
             if (!clip->traversed) {
                 int other = portal->r1 == room ? portal->r2 : portal->r1;
-                if (roomdata[*bgCurrentplayer][other].level < roomdata[*bgCurrentplayer][room].level) {
+                if (roomdata[*currentplayer][other].level < roomdata[*currentplayer][room].level) {
                     if (clip->left < min[0])
                         min[0] = clip->left;
                     if (clip->top < min[1])
@@ -1862,17 +1861,17 @@ void bgRoomCalcClip(int room) {
                 BgPortalClip *clip = &((BgPortalClip *)portaldata)[list[i + 1]];
                 if (!clip->traversed) {
                     int other = portal->r1 == room ? portal->r2 : portal->r1;
-                    if (roomdata[*bgCurrentplayer][other].level >=
-                        roomdata[*bgCurrentplayer][room].level)
+                    if (roomdata[*currentplayer][other].level >=
+                        roomdata[*currentplayer][room].level)
                         clip->traversed = 1;
                 }
             }
         }
     }
-    roomdata[*bgCurrentplayer][room].minx = min[0];
-    roomdata[*bgCurrentplayer][room].minY = min[1];
-    roomdata[*bgCurrentplayer][room].maxx = max[0];
-    roomdata[*bgCurrentplayer][room].maxY = max[1];
+    roomdata[*currentplayer][room].minx = min[0];
+    roomdata[*currentplayer][room].minY = min[1];
+    roomdata[*currentplayer][room].maxx = max[0];
+    roomdata[*currentplayer][room].maxY = max[1];
 }
 
 
@@ -1978,16 +1977,16 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
     int visible = 0;
     int i, j;
 
-    if (roomdata[*bgCurrentplayer][room].maxx < 0)
+    if (roomdata[*currentplayer][room].maxx < 0)
         return 0;
-    min[0] = roomdata[*bgCurrentplayer][room].minx - 1;
-    leftfrac = ((float)min[0] - bgWindow[2]) / bgWindow[4];
-    min[1] = roomdata[*bgCurrentplayer][room].minY - 1;
-    topfrac = ((float)min[1] - bgWindow[7]) / bgWindow[9];
-    max[0] = roomdata[*bgCurrentplayer][room].maxx + 1;
-    rightfrac = ((float)max[0] - bgWindow[2]) / bgWindow[4];
-    max[1] = roomdata[*bgCurrentplayer][room].maxY + 1;
-    bottomfrac = ((float)max[1] - bgWindow[7]) / bgWindow[9];
+    min[0] = roomdata[*currentplayer][room].minx - 1;
+    leftfrac = ((float)min[0] - window[2]) / window[4];
+    min[1] = roomdata[*currentplayer][room].minY - 1;
+    topfrac = ((float)min[1] - window[7]) / window[9];
+    max[0] = roomdata[*currentplayer][room].maxx + 1;
+    rightfrac = ((float)max[0] - window[2]) / window[4];
+    max[1] = roomdata[*currentplayer][room].maxY + 1;
+    bottomfrac = ((float)max[1] - window[7]) / window[9];
 
     for (i = 0; i < count; i++) {
         int index = list[i + 1];
@@ -2004,7 +2003,7 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         int n;
         register int lo __asm__("$3");
         register int hi __asm__("$4");
-        player = *bgCurrentplayer;
+        player = *currentplayer;
 
         index2 = other * sizeof(RoomData);
         table = roomdata;
@@ -2050,8 +2049,8 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         }
         for (j = 0; j < output.count; j++) {
             BgClipVertex *v = output.vertices[j];
-            screen[j][0] = bgWindow[2] + bgWindow[4] * (v->x / v->w);
-            screen[j][1] = bgWindow[7] - bgWindow[9] * (v->y / v->w);
+            screen[j][0] = window[2] + window[4] * (v->x / v->w);
+            screen[j][1] = window[7] - window[9] * (v->y / v->w);
             if (screen[j][0] < clip->left)
                 clip->left = screen[j][0];
             if (screen[j][1] < clip->top)
@@ -2089,7 +2088,7 @@ void bgPortalCalcRoomDepth(int room, int depth);
  */
 void bgPortalTick(void) {
     BgPortalMatrix matrix;
-    BgPortalPlayer *view = (BgPortalPlayer *)bgCurrentplayer;
+    BgPortalPlayer *view = (BgPortalPlayer *)currentplayer;
     int startRoom = view->viewRoom;
     int clear;
     int depth;
@@ -2105,10 +2104,10 @@ void bgPortalTick(void) {
     }
     bgPortalCalcRoomDepth(startRoom, 0);
 
-    for (depth = 0; depth <= maxlevel[*bgCurrentplayer]; depth++) {
+    for (depth = 0; depth <= maxlevel[*currentplayer]; depth++) {
         int room;
         for (room = 1; room < bgNumRooms + 1; room++) {
-            if (roomdata[*bgCurrentplayer][room].level == depth) {
+            if (roomdata[*currentplayer][room].level == depth) {
                 bgRoomCalcClip(room);
                 bgPortalCalcPos(room, matrix);
             }
@@ -2187,7 +2186,7 @@ void bgGlassGfxRoom(int room) {
     int material;
     void *matrix = memdbAlloc(64);
     GlassPanel **list;
-    sceVu0CopyMatrix(matrix, (void *)bgCurrentplayer[441]);
+    sceVu0CopyMatrix(matrix, (void *)currentplayer[441]);
     list = bgGetGlass(room);
     for (; list[i]; i++) {
         GlassPanel *pane = list[i];
@@ -2245,24 +2244,24 @@ void bgGlassGfxRoom(int room) {
                 colours[3] = colours[2] = colours[1] = colours[0] =
                     (fptoui((pane->hp + 2.0f) * 0.5f * 127.0f) << 24) | 0x7f7f7f;
 #endif
-            bgGfxtag->id = 48;
-            bgGfxtag->next = vif_load_mmtx;
-            bgGfxtag->qwc = 1;
-            bgGfxtag++;
-            bgGfxtag->id = 48;
-            bgGfxtag->next = matrix;
-            bgGfxtag->qwc = 4;
-            bgGfxtag++;
-            bgGfxtag->id = 48;
-            bgGfxtag->next = vif_entry_loadm;
-            bgGfxtag->qwc = 1;
-            bgGfxtag++;
-            bgGfxtag->id = 48;
+            gfxtag->id = 48;
+            gfxtag->next = vif_load_mmtx;
+            gfxtag->qwc = 1;
+            gfxtag++;
+            gfxtag->id = 48;
+            gfxtag->next = matrix;
+            gfxtag->qwc = 4;
+            gfxtag++;
+            gfxtag->id = 48;
+            gfxtag->next = vif_entry_loadm;
+            gfxtag->qwc = 1;
+            gfxtag++;
+            gfxtag->id = 48;
             *p = 0x6c018000;
-            bgGfxtag->next = p;
+            gfxtag->next = p;
             p++;
-            bgGfxtag->qwc = 9;
-            bgGfxtag++;
+            gfxtag->qwc = 9;
+            gfxtag++;
             *p++ = 0x8004;
             *p++ = 0x302e4000;
             *p++ = 1042;
@@ -2302,14 +2301,14 @@ void bgGlassGfxRoom(int room) {
             if (tex < 0)
                 tex = 0;
             packet = thistexbuf->texs[tex].packet;
-            bgGfxtag->id = 48;
-            bgGfxtag->next = packet;
-            bgGfxtag->qwc = 8;
-            bgGfxtag++;
-            bgGfxtag->id = 48;
-            bgGfxtag->next = startucode[material];
-            bgGfxtag->qwc = 1;
-            bgGfxtag++;
+            gfxtag->id = 48;
+            gfxtag->next = packet;
+            gfxtag->qwc = 8;
+            gfxtag++;
+            gfxtag->id = 48;
+            gfxtag->next = startucode[material];
+            gfxtag->qwc = 1;
+            gfxtag++;
         }
     }
 }

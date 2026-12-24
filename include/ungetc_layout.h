@@ -35,6 +35,5 @@ typedef struct {
 
 struct UngetcReent;
 extern struct UngetcReent *_impure_ptr __attribute__((section(".data")));
-extern int ungetcFflush(ungetcFILE *fp) __asm__("fflush");
 
 #endif

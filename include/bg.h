@@ -82,17 +82,9 @@ extern GlassTextureBuffer *thistexbuf;
 extern BgMoveChrInfo *chrinfo;
 extern BgGameParms curgameparms;
 
-extern BgRoomProps *bgRoomprops __asm__("roomprops");
-extern int *bgCurrentplayer __asm__("currentplayer");
 extern float tilerotang[];
-extern int bgTilepaddata[21] __asm__("tilepaddata");
 extern char tilefilenames[21][64];
 extern char tilepadfilenames[21][64];
-extern float bgTilerotmtx[4][16] __asm__("tilerotmtx");
-extern unsigned char *bgMmtempbuffer __asm__("mmtempbuffer");
-extern BgInitialLight *bgRoomlightinitial __asm__("roomlightinitial");
-extern int bgWindow[] __asm__("window");
-extern GlassTag *bgGfxtag __asm__("gfxtag");
 extern GWord startucode[6][8];
 extern GWord ucode_loadrgba[6];
 extern GWord ucode_loadxyzw[6];

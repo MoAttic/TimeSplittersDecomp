@@ -1,4 +1,5 @@
 #include "../../include/pad.h" /* TimeSplitters (USA) v2.00, pad/pad.c. */
+#include "../../include/pad_globals.h"
 #include "../../include/types.h"
 #include "../../include/boss.h"
 #include "../../include/lv.h"
@@ -104,8 +105,8 @@ Route r_routes[1000] __attribute__((section(".bss")));
  */
 char *padFileInName(void) {
     if (lvlevelnum == 27 && (
-            padCurgameparms.gametype == 1 || padCurgameparms.gametype == 2 || padCurgameparms.gametype == 3 ||
-            padCurgameparms.gametype == 5 || padCurgameparms.gametype == 6)) {
+            curgameparms.gametype == 1 || curgameparms.gametype == 2 || curgameparms.gametype == 3 ||
+            curgameparms.gametype == 5 || curgameparms.gametype == 6)) {
         sprintf(padfileinname, "host0:pad/data/level%d_reduced.raw", lvlevelnum);
     } else {
         sprintf(padfileinname, "host0:pad/data/level%d.raw", lvlevelnum);
@@ -278,7 +279,7 @@ float atan2f(float y, float x);
  * @param p Pad to fill.
  */
 void generatepad(Pad *p) {
-    PadPlayer *pl = padCurrentplayer;
+    PadPlayer *pl = currentplayer;
     p->extref = -1;
     p->flags = 1;
     p->hall = curhall;
@@ -534,8 +535,8 @@ void textPrint(int *x, int *y, char *s, int col);
 void padInfoGfx(Pad *p) {
     char buf[1008];
     char flags[112];
-    int x = padWindow.x0 + 360;
-    int y = padWindow.y0 + 60;
+    int x = window.x0 + 360;
+    int y = window.y0 + 60;
     padFlagsToString(p->flags, 8, flags);
     sprintf(buf, padInfoFmt, p->extref, p->pos[0], p->pos[1], p->pos[2], p->heading, flags);
     textPrint(&x, &y, buf, 0x7f7f7f7f);

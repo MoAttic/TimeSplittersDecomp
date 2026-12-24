@@ -1,4 +1,5 @@
 #include "../../include/debugmenu.h" /* TimeSplitters (USA) v2.00, menu/debugmenu.c. */
+#include "../../include/debugmenu_globals.h"
 #include "../../include/sound.h"
 #include "../../include/game.h"
 #include "../../include/cam.h"
@@ -7,6 +8,8 @@
 #include "../../include/lv.h"
 #include "../../include/mem.h"
 #include "../../include/memdb.h"
+void menuTextBoxGfx(void);
+void menuStart(DebugmenuMenu *m);
 
 
 
@@ -106,12 +109,12 @@ void cyclepropview(void) {
 	int mode = camGetMode();
 	if (mode >= 4) {
 		if (mode < 6) {
-			debugmenuCurrentplayer->viewprop = debugmenuCurrentplayer->viewTarget;
+			((Player *)currentplayer)->viewprop = ((Player *)currentplayer)->viewTarget;
 			camSetMode(9);
 			return;
 		}
 	}
-	debugmenuCurrentplayer->viewprop = debugmenuCurrentplayer->viewTarget;
+	((Player *)currentplayer)->viewprop = ((Player *)currentplayer)->viewTarget;
 	camSetMode(4);
 }
 
@@ -127,7 +130,7 @@ void cyclepropview(void) {
 char *getpropview(void) {
 	static char text[32] __attribute__((aligned(16)));
 	int mode = camGetMode();
-	if (!debugmenuCurrentplayer->viewprop) return offtext;
+	if (!((Player *)currentplayer)->viewprop) return offtext;
 	switch (mode) {
 	case 4: case 5:
 		__builtin_memcpy(text, viewPropText, 9);
@@ -599,14 +602,14 @@ void displayposGfx(void) {
  */
 void debugmenuStart(void) {
 	debugmenujoymode = 1;
-	debugmenuMenuStart(&debugmenu);
+	menuStart(&debugmenu);
 }
 
 /**
  * Runs the ticker of the pending debug message box, if any.
  */
 void debugmenuTick(void) {
-	if (debugmenuInMessage && in_message_ticker) {
+	if (in_message && in_message_ticker) {
 		in_message_ticker();
 	}
 }
@@ -618,7 +621,7 @@ void debugmenuGfx(void) {
 	if (displayspeed) displayspeedGfx();
 	if (displayperfstats) displayperfstatsGfx();
 	if (displaypos) displayposGfx();
-	if (debugmenuInMessage) debugmenuMenuTextBoxGfx();
+	if (in_message) menuTextBoxGfx();
 }
 
 /**

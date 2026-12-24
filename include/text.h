@@ -27,7 +27,6 @@ extern unsigned char ascii8to7[];
 extern unsigned char asciicaps[];
 extern char defaultfontextra[];
 extern char defaultgrid[];
-extern int fontcaps_texnum;
 extern char h07font[];
 extern int h07fontentries;
 extern char h09font[];
@@ -54,10 +53,5 @@ extern unsigned char done;
 extern unsigned char fontflags;
 
 extern CapsInfo capsinfo[];
-
-extern void textPreloadAddTexName(const char *name, void *arg) __asm__("preloadAddTexName");
-extern TexInfo *textPreloadGetTexName(const char *name) __asm__("preloadGetTexName");
-extern TextTexBuf *textThistexbuf __asm__("thistexbuf");
-extern textFont *textCurfont __asm__("curfont");
 
 #endif

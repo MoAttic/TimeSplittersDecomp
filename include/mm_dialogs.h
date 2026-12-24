@@ -76,7 +76,6 @@ extern int w_h;
 extern char tilefilenames[][64];
 extern char tilepadfilenames[][64];
 extern ZtPropDef proptable[];
-extern void *zoomtileobj_v __asm__("zoomtileobj");
 extern ZoomPlayer *currentplayer;
 extern int editlevel;
 extern StartLabel disp_padactstart[];
@@ -87,16 +86,12 @@ extern unsigned char lighttype;
 extern unsigned char lightphase;
 extern char countFmt[], noCount[];
 
-extern CursorType mmDialogsMmcursor __asm__("mmcursor");
 extern DialogFrontState *front;
 extern NtWindow window;
-extern NtFont *mmDialogsCurfont __asm__("curfont");
 extern unsigned char fontflags;
 extern int menuitem_bigfont;
 extern int menuitem_normalfont;
 extern unsigned char flashalpha;
-extern int **mmDialogsAimpadinfo __asm__("aimpadinfo");
-extern void *mmDialogsTilepaddata[] __asm__("tilepaddata");
 extern int tickframenum;
 extern float zoomtiletilt;
 extern float zoomtiledist;
@@ -119,10 +114,7 @@ extern ZtItemDef itemdefs[];
 extern int menuitem_fgcol;
 extern int menuitem_bgcol;
 extern int pagemargins[];
-extern void *mmDialogsUsedobj __asm__("usedobj");
-extern int button_text[];
 extern unsigned short padactcuritem;
-extern ZtObj *mmDialogsZoomtileobj __asm__("zoomtileobj");
 
 #ifdef VERSION_US_1_1
 extern char *editmode_desc[];

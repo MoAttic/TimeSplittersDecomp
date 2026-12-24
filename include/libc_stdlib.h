@@ -21,9 +21,6 @@ typedef struct {
 } vfscanfFILE;
 
 struct _reent;
-extern unsigned int vfscanfFread(void *, unsigned int, unsigned int, vfscanfFILE *) __asm__("fread");
-extern int vfscanfUngetc(int, vfscanfFILE *) __asm__("ungetc");
-extern int vfscanf__srefill(vfscanfFILE *) __asm__("__srefill");
 extern struct _reent *_impure_ptr __attribute__((section(".data")));
 extern struct _reent *_impure_ptr __attribute__((section(".data")));
 

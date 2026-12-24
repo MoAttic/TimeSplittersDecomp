@@ -6,6 +6,7 @@
 #include "../../include/timer.h"
 #include "../../include/front_mpg_layout.h"
 #include "../../include/front_mpg.h"
+#include "../../include/front_mpg_globals.h"
 #include "../../include/game_libc.h"
 
 
@@ -357,7 +358,6 @@ static void menutick(PageInfo *page, MenuDef *m) {
     pageOut();
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 static void pagebackgroundGfx(PageInfo *page);
 /**
@@ -430,7 +430,7 @@ static void pagebackgroundGfx(PageInfo *page) {
                 avail = 1;
             }
             if (avail) {
-                u32 col = (frontMpgTickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
+                u32 col = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
                 int x;
                 char *s;
                 fontflags |= 1;
@@ -450,7 +450,6 @@ static void pagebackgroundGfx(PageInfo *page) {
     textSelect(oldtext);
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 /**
  * Starts a message in one of the split screen message slots.
@@ -692,8 +691,8 @@ void splitpageInit(void *def) {
  * @param val Option value.
  */
 void displayOffsetXOnChange(int *val) {
-    frontMpgDb.disp[0].display.DX = (*val * 4 + 676) & 0xffc;
-    frontMpgDb.disp[1].display.DX = frontMpgDb.disp[0].display.DX;
+    ((DispDB *)db)->disp[0].display.DX = (*val * 4 + 676) & 0xffc;
+    ((DispDB *)db)->disp[1].display.DX = ((DispDB *)db)->disp[0].display.DX;
 }
 /**
  * Applies a change of the music volume option.
@@ -728,7 +727,6 @@ static int messageGetState(int idx) {
     return msgboxes[idx].state;
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 static void messagePageDraw(void);
 /**
@@ -742,7 +740,6 @@ static void messagePageDraw(void) {
     }
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 static int defaultmessagetick(int pad);
 /**
@@ -755,7 +752,6 @@ static int defaultmessagetick(int pad) {
     return (unsigned int)(joyNewBut(pad) & 0x50) > 0;
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 static void messagePageTick(void);
 /**
@@ -777,7 +773,6 @@ static void messagePageTick(void) {
     }
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 void textSize(int *w, int *h, char *s);
 void zoomboxInit(int index, int *rect, int fill);
@@ -2608,12 +2603,12 @@ void audiovideoPageTick(PageInfo *page)
     pageSet(languages[cur_language][120], &audiovideo_page);
 #endif
     frontfxTick(0);
-    if (frontMpgGvPlaymusic.value) {
+    if (gv_playmusic.value) {
         i04b00[1].itemflags &= ~0x4040;
     } else {
         i04b00[1].itemflags |= 0x4040;
     }
-    if (frontMpgGv_playsound.value) {
+    if (gv_playsound.value) {
         i04b00[3].itemflags &= ~0x4040;
     } else {
         i04b00[3].itemflags |= 0x4040;
@@ -2841,7 +2836,7 @@ void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
                                  "andi %2,%2,0x20\n\t"
                                  "movn %0,%1,%2"
                                  : "=&r"(rgb), "=&r"(selectedColor), "=&r"(phase)
-                                 : "m"(frontMpgTickframenum));
+                                 : "m"(tickframenum));
                 color = rgb;
             }
             flags = 20608;
@@ -2909,11 +2904,11 @@ void chrplayerPageDraw(PageInfo *page) {
 #ifdef VERSION_US_1_1
             register int phase __asm__("$5");
             s = (teamdata + playerteams[front->activePlayer])->name;
-            phase = frontMpgTickframenum;
+            phase = tickframenum;
             selected = (phase & 32) ? 0x7f7f7f80 : 0x40787880;
 #else
             s = languages[cur_language][teamdata[playerteams[front->activePlayer]].name];
-            selected = (frontMpgTickframenum & 32) ? 0x7f7f7f80 : 0x40787880;
+            selected = (tickframenum & 32) ? 0x7f7f7f80 : 0x40787880;
 #endif
             old = textSelect(2);
             box = frontGetBox(page, 1);
@@ -3903,7 +3898,6 @@ int crcCheck(void *data, int size, u32 crc);
 void mcseqPollLoop(void);
 char *mcseqSlotGetShortName(void);
 #ifdef VERSION_US_1_1
-__asm__(".set sampleMaps, playerDialogTitleFormat + 3168");
 #define MAP_TEXT(id, text) text
 #else
 #define MAP_TEXT(id, text) languages[cur_language][id]
@@ -4527,7 +4521,7 @@ void storyPageDraw(PageInfo *page) {
     old = textSelect(2);
     x = frontGetBox(page, 1)->x;
     y = frontGetBox(page, 1)->y;
-    colour = (frontMpgTickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
+    colour = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
     if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, 0x800080, x - 32, y + 5);
     if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, 0x800080, window.w - 64, y + 5);
 #ifdef VERSION_US_1_1
@@ -4684,7 +4678,6 @@ static void storyPageTick(PageInfo *page) {
     page->numboxes = stdMenumake(page->boxes, &story_menu);
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 /**
  * Draws the challenge character page.
@@ -4760,9 +4753,7 @@ void challengechrPageTick(PageInfo *page) {
     }
 }
 char *challengeFormatScore(int challenge, int score);
-#ifdef VERSION_US_1_1
-__asm__(".set scoreLabel, goodieContinueText + 0x78\n.set noScore, goodieContinueText + 0x68");
-#else
+#ifndef VERSION_US_1_1
 #define scoreLabel languages[cur_language][260]
 #define noScore languages[cur_language][261]
 #endif
@@ -4795,7 +4786,7 @@ void challengePageDraw(PageInfo *page) {
     textOutline(x, y, score, 0x40787880, 20608);
     x = frontGetBox(page, 1)->x;
     y = frontGetBox(page, 1)->y;
-    colour = (frontMpgTickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
+    colour = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
     if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, 0x800080, x - 32, y + 5);
     if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, 0x800080, window.w - 64, y + 5);
     setup = challengeGetSetupNum(mpg.challenge);
@@ -4850,7 +4841,6 @@ static void challengePageTick(PageInfo *page) {
     page->numboxes = stdMenumake(page->boxes, &challenge_menu);
 }
 
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 
 void textPrint(int *x, int *y, char *s, u32 colour);
@@ -7128,21 +7118,21 @@ void animTick(PageInfo *page) {
         if (state[SLOT] >= 3 && state[SLOT] <= 5 && curAnim(p, ANIM(1))) {
             if (ANIM(1) == 695) {
                 if (p->ob->frame >= 0.7f && p->ob->frame < 1.7f)
-                    a = (int)frontMpgTickframenum % 6 == 0;
+                    a = (int)tickframenum % 6 == 0;
             } else if (ANIM(1) == 674) {
                 if (p->ob->frame >= FRAME0 && p->ob->frame < FRAME1)
-                    a = !(frontMpgTickframenum % 4);
+                    a = !(tickframenum % 4);
                 if (p->ob->frame >= FRAME2 && p->ob->frame < FRAME3)
-                    a = !(frontMpgTickframenum % 4);
+                    a = !(tickframenum % 4);
                 if (p->ob->frame >= FRAME4 && p->ob->frame < FRAME5)
-                    a = !(frontMpgTickframenum % 4);
+                    a = !(tickframenum % 4);
                 if (p->ob->frame >= FRAME6 && p->ob->frame < FRAME7)
-                    a = !(frontMpgTickframenum % 4);
+                    a = !(tickframenum % 4);
                 if (p->ob->frame >= FRAME8 && p->ob->frame < FRAME9)
-                    a = !(frontMpgTickframenum % 4);
+                    a = !(tickframenum % 4);
             } else if (ANIM(1) == 667 && p->ob->frame >= 3.5f && p->ob->frame < 5.4f) {
-                a = (int)frontMpgTickframenum % 10 == 0;
-                b = (int)frontMpgTickframenum % 10 == 5;
+                a = (int)tickframenum % 10 == 0;
+                b = (int)tickframenum % 10 == 5;
             }
         }
         if (gun[SLOT]) {

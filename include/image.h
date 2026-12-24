@@ -10,7 +10,4 @@ void imageLoadFromMem(void *data, Image *img);
 
 extern unsigned char scratchbuffer[];
 
-extern void imageFileLoadTo(const char *filename, void *buf, int size) __asm__("fileLoadTo");
-extern void imageBcopy(const void *src, void *dst, int len) __asm__("bcopy");
-
 #endif

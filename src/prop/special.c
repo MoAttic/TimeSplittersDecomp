@@ -559,8 +559,6 @@ void vtxlistWaterxyz(const float source[][3], float destination[][3], int count,
     }
 }
 
-/* The compatibility pass adds a delay after mfc1 that this cast does not need. */
-__asm__(".macro nop\n.endm");
 /**
  * Scrolls the water texture coordinates with a small sine wobble and advances the scroll offsets.
  *
@@ -597,7 +595,6 @@ void vtxlistWaterst(const float source[][4], float destination[][4], int count) 
         waterOffsett = nextT + 1.0f;
     }
 }
-__asm__(".purgem nop");
 
 SpecialProp *propNew(int id, float x, float y, float z, float angle);
 void allocateOverridePointers(SpecialProp *p);
@@ -730,8 +727,6 @@ void streamersPropTick(SpecialProp *p) {
 }
 __asm__(".include \"asm/data/prop/special.c.0/lit4.0038_0054.s\"");
 
-/* The compatibility pass adds a delay after mfc1 that these casts do not need. */
-__asm__(".macro nop\n.endm");
 /**
  * Wobbles the reflection vertices in x and z with sine terms driven by the frame counter.
  *
@@ -806,7 +801,6 @@ void reflectionsPropTick(SpecialProp *p) {
         }
     }
 }
-__asm__(".purgem nop");
 /**
  * Spins the scanner around x and sets mode 2.
  *
@@ -967,8 +961,6 @@ float acosf(float value);
 void matrixRotZXY(float *matrix, float x, float y, float z);
 void matrixVecRot(float *matrix, float *vector);
 
-/* The original square root uses the R5900 operand encoding. */
-__asm__(".macro sqrt.s destination, source\n.word 0x460c0084\n.endm");
 /**
  * Turns a hit direction into a swing push factor. It rotates the direction by the prop angles and
  * measures the angle to an axis.
@@ -1022,7 +1014,6 @@ float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, Swi
     }
     return multiplier;
 }
-__asm__(".purgem sqrt.s");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00c8.s\"");
 #else
@@ -1353,13 +1344,6 @@ void chandelierPropTick(SpecialProp *p) {
             angles[4] * chandelierPi / 180.0f);
 }
 
-/* The R5900 needs no delay after a zero move to the FPU. */
-__asm__(".macro mtc1 source, destination\n"
-        ".ifnc \\source,$0\n.error \"unexpected swing zero source\"\n.endif\n"
-        ".irp f,0,1,2,3,4,5,6,7\n"
-        ".ifc \\destination,$f\\f\n.word 0x44800000 | (\\f << 11)\n.endif\n"
-        ".endr\n"
-        ".endm");
 /**
  * Advances one pendulum step on one axis. It clamps the velocity, adds a restoring force by angle
  * quadrant, wraps the angle and enforces the swing limit.
@@ -1415,7 +1399,6 @@ void swingProp(SpecialProp *p, int part, float stiffness, float damping, float l
     }
     data->velocity[part] = data->angle[part] - old;
 }
-__asm__(".purgem mtc1");
 /**
  * Spins the pole around y at 1.5 degrees per frame.
  *
@@ -1430,18 +1413,6 @@ void polePropTick(SpecialProp *p) {
 
 int newrnd(void);
 
-/* The part pointer uses the three-operand R5900 madd, which the mips4 assembler lacks. */
-__asm__(".macro electricityRegister symbol, register\n"
-        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n"
-        ".ifc \\register,$\\n\n.set \\symbol,\\n\n.endif\n"
-        ".endr\n"
-        ".endm\n"
-        ".macro madd rd, rs, rt\n"
-        "electricityRegister maddD, \\rd\n"
-        "electricityRegister maddS, \\rs\n"
-        "electricityRegister maddT, \\rt\n"
-        ".word 0x70000000 | (maddS << 21) | (maddT << 16) | (maddD << 11)\n"
-        ".endm");
 /**
  * Animates the electric arcs. Active arcs get a jittered surface and scrolling texture. Arcs time
  * out at random and new ones start so about four stay on, with a random zap sound.
@@ -1548,10 +1519,7 @@ void electricityPropTick(SpecialProp *p) {
         }
     }
 }
-__asm__(".purgem madd\n.purgem electricityRegister");
 
-/* The compatibility pass adds a delay after mfc1 that these R5900 casts do not need. */
-__asm__(".macro nop\n.endm");
 
 /**
  * Bobs the outer wheel up and down on a sine wave.
@@ -1587,7 +1555,6 @@ void innerwheelsPropTick(SpecialProp *p) {
     index = (int)(phase * innerWheelPhaseScale + 0.5f) & 2047;
     p->y = base + g_SinTable[index] * innerWheelAmplitude * direction;
 }
-__asm__(".purgem nop");
 int newrnd(void);
 void allocateOverrideChunk(SpecialProp *p, int part, int stream, int buffer);
 float (*getOverrideChunk(SpecialProp *p, int part, int stream, int buffer, int *count))[4];
@@ -1661,7 +1628,6 @@ __asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0124.s\"");
 #else
 __asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_0120.s\"");
 #endif
-__asm__(".macro nop\n.endm");
 /**
  * Bobs the third spaceship up and down on a sine wave.
  *
@@ -1683,11 +1649,7 @@ void bigshipPropTick(SpecialProp *p) {
     int index = (int)(phase + 0.5f) & 2047;
     p->y = p->baseY + g_SinTable[index] * bigshipAmplitude;
 }
-__asm__(".purgem nop");
 
-/* Preserve the R5900 square root and the cast schedule. */
-__asm__(".macro sqrt.s destination, source\n.word 0,0,0x460c01c4\n.endm\n"
-        ".macro nop\n.endm");
 /**
  * Ripples the green thing vertices outward from its center with a radial sine wave.
  *
@@ -1763,7 +1725,6 @@ void greenthingPropTick(SpecialProp *p) {
         } while (more);
     }
 }
-__asm__(".purgem nop\n.purgem sqrt.s");
 
 /* specialPropTick dispatches the two waterfall modes, 0 and 1. */
 /**
@@ -1854,7 +1815,6 @@ scroll:
 
 float sqrtf(float value);
 
-__asm__(".macro sqrt.s destination, source\n.word 0x460c0004\n.endm");
 /**
  * Fades the hologram in when a live character is within 8 units and out otherwise, writes the
  * alpha into the vertex colors and spins the prop.
@@ -1919,7 +1879,6 @@ void hologramPropTick(SpecialProp *p) {
     }
     p->ry = p->rx = (float)gameframe * 0.6f;
 }
-__asm__(".purgem sqrt.s");
 /**
  * Applies the shared hologram alpha to the laser colors, sweeps its angle and pulses its scale.
  *
@@ -1964,14 +1923,6 @@ __asm__(".include \"asm/data/prop/special.c.0/lit4.0138_013c.s\"");
 
 float cosf(float x);
 
-__asm__(".macro sqrt.s destination, source\n.word 0x460c0004\n.endm");
-/* The R5900 needs no delay after a zero move to the FPU. */
-__asm__(".macro mtc1 source, destination\n"
-        ".ifnc \\source,$0\n.error \"unexpected lift zero source\"\n.endif\n"
-        ".irp f,0,1,2,3,4,5,6,7\n"
-        ".ifc \\destination,$f\\f\n.word 0x44800000 | (\\f << 11)\n.endif\n"
-        ".endr\n"
-        ".endm");
 /**
  * Runs the lift. Once a player stands near, it eases between the base and target positions with a
  * cosine curve and holds at each end.
@@ -2038,7 +1989,6 @@ void liftPropTick(SpecialProp *p) {
         }
     }
 }
-__asm__(".purgem sqrt.s\n.purgem mtc1");
 
 /**
  * Colors the planet vertices with a gradient from the spawn data and sets its vertical scale.

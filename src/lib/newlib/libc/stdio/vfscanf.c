@@ -25,6 +25,9 @@ typedef char *va_list;
 #define MAXFRACT 39
 
 #include "../../../../../include/libc_stdlib.h"
+int __srefill(vfscanfFILE *);
+int ungetc(int, vfscanfFILE *);
+unsigned int fread(void *, unsigned int, unsigned int, vfscanfFILE *);
 #define isspace(c) ((_ctype_ + 1)[c] & 8)
 #define isupper(c) ((_ctype_ + 1)[c] & 1)
 #define BUF (MAXEXP + MAXFRACT + 3)
@@ -73,7 +76,7 @@ const char *__sccl(char *, const char *);
  * vfscanf
  */
 
-#define BufferEmpty (fp->_r <= 0 && vfscanf__srefill(fp))
+#define BufferEmpty (fp->_r <= 0 && __srefill(fp))
 
 int __svfscanf(vfscanfFILE *fp, const char *fmt0, va_list ap)
 {
@@ -300,7 +303,7 @@ int __svfscanf(vfscanfFILE *fp, const char *fmt0, va_list ap)
 				nread++;
 				if (--fp->_r > 0)
 					fp->_p++;
-				else if (vfscanf__srefill(fp))
+				else if (__srefill(fp))
 					goto input_failure;
 			}
 			/*
@@ -327,7 +330,7 @@ int __svfscanf(vfscanfFILE *fp, const char *fmt0, va_list ap)
 						sum += n;
 						width -= n;
 						fp->_p += n;
-						if (vfscanf__srefill(fp)) {
+						if (__srefill(fp)) {
 							if (sum == 0)
 								goto input_failure;
 							break;
@@ -341,7 +344,7 @@ int __svfscanf(vfscanfFILE *fp, const char *fmt0, va_list ap)
 				}
 				nread += sum;
 			} else {
-				size_t r = vfscanfFread((void *)va_arg(ap, char *), 1, width, fp);
+				size_t r = fread((void *)va_arg(ap, char *), 1, width, fp);
 
 				if (r == 0)
 					goto input_failure;
@@ -527,7 +530,7 @@ int __svfscanf(vfscanfFILE *fp, const char *fmt0, va_list ap)
 				*p++ = c;
 				if (--fp->_r > 0)
 					fp->_p++;
-				else if (vfscanf__srefill(fp))
+				else if (__srefill(fp))
 					break; /* EOF */
 			}
 			/*
@@ -537,13 +540,13 @@ int __svfscanf(vfscanfFILE *fp, const char *fmt0, va_list ap)
 	   */
 			if (flags & NDIGITS) {
 				if (p > buf)
-					(void)vfscanfUngetc(*(u_char *)--p, fp);
+					(void)ungetc(*(u_char *)--p, fp);
 				goto match_failure;
 			}
 			c = ((u_char *)p)[-1];
 			if (c == 'x' || c == 'X') {
 				--p;
-				(void)vfscanfUngetc(c, fp);
+				(void)ungetc(c, fp);
 			}
 			if ((flags & SUPPRESS) == 0) {
 				u_long res;
@@ -623,7 +626,7 @@ int __svfscanf(vfscanfFILE *fp, const char *fmt0, va_list ap)
 				*p++ = c;
 				if (--fp->_r > 0)
 					fp->_p++;
-				else if (vfscanf__srefill(fp))
+				else if (__srefill(fp))
 					break; /* EOF */
 			}
 			/*
@@ -635,16 +638,16 @@ int __svfscanf(vfscanfFILE *fp, const char *fmt0, va_list ap)
 				if (flags & EXPOK) {
 					/* no digits at all */
 					while (p > buf)
-						vfscanfUngetc(*(u_char *)--p, fp);
+						ungetc(*(u_char *)--p, fp);
 					goto match_failure;
 				}
 				/* just a bad exponent (e and maybe sign) */
 				c = *(u_char *)--p;
 				if (c != 'e' && c != 'E') {
-					(void)vfscanfUngetc(c, fp); /* sign */
+					(void)ungetc(c, fp); /* sign */
 					c = *(u_char *)--p;
 				}
-				(void)vfscanfUngetc(c, fp);
+				(void)ungetc(c, fp);
 			}
 			if ((flags & SUPPRESS) == 0) {
 				double res;

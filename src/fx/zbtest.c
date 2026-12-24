@@ -386,9 +386,10 @@ void torchGfx(Torch *t)
 /**
  * Draws a torch glow.
  *
- * @note Quirk: this variant takes no torch argument and draws nothing.
+ * @param t Torch to draw.
+ * @note Quirk: this variant draws nothing.
  */
-void torchGfx(void)
+void torchGfx(Torch *t)
 {
 }
 #endif
@@ -396,7 +397,6 @@ void torchGfx(void)
 void dlSetZB(int mode);
 void dlSetBlend(int mode);
 void dlSetDitherMatrix(int mode);
-void drawTorch(Torch *t) __asm__("torchGfx");
 
 /**
  * Draws the depth tested glows for the frame.
@@ -441,7 +441,7 @@ void zbtestGfx(void)
     for (i = 0; i < numtorches; i++) {
         Torch *torch = (Torch *)(i * 32 + (char *)torches);
         if (torch->player == *currentplayer)
-            drawTorch(torch);
+            torchGfx(torch);
     }
 }
 

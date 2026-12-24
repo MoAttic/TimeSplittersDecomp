@@ -1,5 +1,6 @@
 #include "../../include/mm_dialogs_layout.h"
 #include "../../include/mm_dialogs.h"
+#include "../../include/mm_dialogs_globals.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. */
 #include "../../include/bg.h"
 #include "../../include/boss.h"
@@ -78,7 +79,7 @@ void drawNeattext(NtBox *b) {
         if (info->flags & 1) {
             x = x + b->w / 2 - textWidth(b->text) / 2;
         }
-        y += (b->h - ((fontflags & 1) ? mmDialogsCurfont->h >> 1 : mmDialogsCurfont->h)) / 2;
+        y += (b->h - ((fontflags & 1) ? curfont->h >> 1 : curfont->h)) / 2;
         col = (info->flags & 4) ? 0x40787880 : info->col;
         c = (info->flags & 4) ? 0x5080 : 64;
         dith = dlSetDitherMatrix(2);
@@ -120,13 +121,13 @@ void mmResetCursorPos(void) {
 void mmPushCursorPos(void) {
     if (cursorstackpos < 10) {
         cursorstack[cursorstackpos].x = front->mouse_x;
-        cursorstack[cursorstackpos].type = mmDialogsMmcursor;
+        cursorstack[cursorstackpos].type = mmcursor;
         cursorstack[cursorstackpos].y = front->mouse_y;
         cursorstackpos++;
         if (cursorstackpos < 10) {
             front->mouse_x = cursorstack[cursorstackpos].x;
             front->mouse_y = cursorstack[cursorstackpos].y;
-            mmDialogsMmcursor = cursorstack[cursorstackpos].type;
+            mmcursor = cursorstack[cursorstackpos].type;
         }
     }
 }
@@ -139,11 +140,11 @@ void mmPopCursorPos(void) {
     if (cursorstackpos > 0) {
         cursorstack[cursorstackpos].x = front->mouse_x;
         cursorstack[cursorstackpos].y = front->mouse_y;
-        cursorstack[cursorstackpos].type = mmDialogsMmcursor;
+        cursorstack[cursorstackpos].type = mmcursor;
         cursorstackpos--;
         front->mouse_x = cursorstack[cursorstackpos].x;
         front->mouse_y = cursorstack[cursorstackpos].y;
-        mmDialogsMmcursor = cursorstack[cursorstackpos].type;
+        mmcursor = cursorstack[cursorstackpos].type;
     }
 }
 
@@ -184,7 +185,7 @@ void mmDrawCursor(CursorBox *box) {
         }
         x = front->mouse_x >> 16;
         y = front->mouse_y >> 16;
-        switch (mmDialogsMmcursor) {
+        switch (mmcursor) {
         case 0: case 2: x -= 8; y -= 6; break;
         case 1: y -= 3; x -= 6; col = flashalpha | 0x7f3f0000; break;
         case 3: case 4: case 5: case 6: y -= 4; x -= 8; break;
@@ -193,7 +194,7 @@ void mmDrawCursor(CursorBox *box) {
         case 9: col = flashalpha | 0x7f7f00; break;
         case 16: x -= 2; break;
         }
-        guiDrawImage(mmDialogsMmcursor, window.x0 + x, window.y0 + y, col);
+        guiDrawImage(mmcursor, window.x0 + x, window.y0 + y, col);
     }
 }
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0044_0090.s\"");
@@ -242,7 +243,7 @@ void zoomtileReset(void) {
     for (i = 0; i < 21; i++) {
         propSetOb(i + 498, obLoad(tilefilenames[i]));
         tileprops[i] = propNew(i + 498, 0.0f, 0.0f, 0.0f, 0.0f);
-        mmDialogsTilepaddata[i] = preloadGetFile(tilepadfilenames[i])->data;
+        tilepaddata[i] = preloadGetFile(tilepadfilenames[i])->data;
     }
     for (i = 0; i < 12; i++) {
         if (!proptable[i + 234].ob) {
@@ -259,7 +260,7 @@ void zoomtileReset(void) {
  * @param n Tile index.
  */
 void mmMakepadinfo(int n) {
-    int *data = mmDialogsTilepaddata[n];
+    int *data = tilepaddata[n];
     int count = data[1];
     int *p = data + 3;
     int i;
@@ -274,7 +275,7 @@ void mmMakepadinfo(int n) {
             numpadinfo++;
         }
     }
-    mmDialogsAimpadinfo = 0;
+    aimpadinfo = 0;
 }
 
 SpiItem *objFindItem(void *obj, int slot, int type);
@@ -288,7 +289,7 @@ SpiItem *objFindItem(void *obj, int slot, int type);
  */
 void mmSetpadicon(int **z) {
     int icon = 1;
-    SpiItem *it = objFindItem(zoomtileobj_v, *z[0], -1);
+    SpiItem *it = objFindItem(zoomtileobj, *z[0], -1);
     if (it) {
         switch (it->type) {
         case 0:
@@ -473,7 +474,7 @@ void zoomtileTick(void) {
                 obj->rot = zoomtileroty;
                 {
                     float ang;
-                    if ((int **)&padinfo[i] == mmDialogsAimpadinfo)
+                    if ((int **)&padinfo[i] == aimpadinfo)
                         ang = zoomtileroty + tickframenum % 360;
                     else
                         ang = zoomtileroty + 45.0f;
@@ -488,8 +489,8 @@ void zoomtileTick(void) {
                 obj->flags &= ~1u;
         }
 
-        if (mmDialogsAimpadinfo) {
-            PadInfo *aim = (PadInfo *)mmDialogsAimpadinfo;
+        if (aimpadinfo) {
+            PadInfo *aim = (PadInfo *)aimpadinfo;
             ((ZoomProp *)circleprop)->flags |= 0x1000001;
             ((ZoomProp *)circleprop)->rot = zoomtileroty;
             while (((ZoomProp *)circleprop)->rot >= 360.0f) ((ZoomProp *)circleprop)->rot -= 360.0f;
@@ -530,7 +531,7 @@ void findHighlightPad(void) {
     int mx, my, i;
     int best;
     float depth;
-    mmDialogsAimpadinfo = 0;
+    aimpadinfo = 0;
     if (!(zoomtileflags & 3)) return;
     mx = (front->mouse_x >> 16) + window.x0;
     my = (front->mouse_y >> 16) + window.y0;
@@ -554,7 +555,7 @@ void findHighlightPad(void) {
             if (dist < best && (best - dist > 125 || z > depth)) {
                 best = dist;
                 depth = z;
-                mmDialogsAimpadinfo = (int **)&padinfo[i];
+                aimpadinfo = (int **)&padinfo[i];
             }
         }
     }
@@ -593,7 +594,7 @@ void zoomtileGfx(void) {
     windowGfx();
     old = dlSetDitherMatrix(2);
     dlSetZB(0);
-    level = (zoomtileflags & 8) ? editlevel - ((int *)zoomtileobj_v)[5] : -1;
+    level = (zoomtileflags & 8) ? editlevel - ((int *)zoomtileobj)[5] : -1;
     tile = &tileset1[zoomtilenum];
     for (i = 0; i < tile->d; i++) {
         ZINST(tileprops[zoomtilenum])[146] = 1 << i;
@@ -636,7 +637,7 @@ void zoomtileGfx(void) {
             ZoomProp *p = padinfo[i].prop;
             if (p->flags & 1) obInstGfx(p->inst, 0);
         }
-        if (mmDialogsAimpadinfo) obInstGfx(ZINST(circleprop), 0);
+        if (aimpadinfo) obInstGfx(ZINST(circleprop), 0);
     }
     dlSetBlend(BlendDefault);
     windowSwitch();
@@ -1262,7 +1263,6 @@ __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0178_0198.s\"");
 #endif
 
 
-__asm__(".set teamRows, teamdata - 8");
 
 void guiHGradient(int, int, int, int, int, int, int);
 int mmItemCount(int type);
@@ -1377,7 +1377,7 @@ void mapmakermainPageDraw(void *page) {
             team += 2;
 #endif
             ++i;
-            y += 1 + ((fontflags & 1) ? mmDialogsCurfont->h >> 1 : mmDialogsCurfont->h);
+            y += 1 + ((fontflags & 1) ? curfont->h >> 1 : curfont->h);
         }
         n = mmItemCount(16) + mmItemCount(17);
         SUMMARY_TEXT(66, MAIN_Y(145), ZT_MSG(882, mainHealth));
@@ -1505,7 +1505,7 @@ out:
             zoomtileWindowDest(449, 103, 387, 7);
 #endif
         }
-        zoomtileobj_v = 0;
+        zoomtileobj = 0;
         zoomtileWindowTick();
         zoomtileTick();
     } else zoomtilenum = -1;
@@ -1518,7 +1518,7 @@ out:
             if ((unsigned)(id - 10) < 3) editmode = id - 10;
             else if ((unsigned)(id - 200) < numtiles) {
                 int n = id - 200;
-                mmDialogsUsedobj = mmNewTile(n, -(tiles[n]->w << 20), -(tiles[n]->h << 20), 0, 0);
+                usedobj = mmNewTile(n, -(tiles[n]->w << 20), -(tiles[n]->h << 20), 0, 0);
                 goto out;
             } else if ((unsigned)(id - 64) < 16) {
                 if (curlightcol == id - 64) {
@@ -1579,15 +1579,15 @@ void zoomtilePageDraw(void *page) {
             button_text[1] = ZT_MSG(887, zoomtileStrPlace);
         }
         button_text[2] = ZT_MSG(888, zoomtileStrExit);
-        if (mmDialogsAimpadinfo && objFindItem(zoomtileobj_v, *mmDialogsAimpadinfo[0], -1)) {
+        if (aimpadinfo && objFindItem(zoomtileobj, *aimpadinfo[0], -1)) {
             button_text[3] = ZT_MSG(889, zoomtileStrCopy);
         } else {
             button_text[3] = 0;
         }
         mmDrawPad(w_x + w_w - 128, 40);
     }
-    if (mmDialogsAimpadinfo) {
-        it = objFindItem(zoomtileobj_v, *mmDialogsAimpadinfo[0], -1);
+    if (aimpadinfo) {
+        it = objFindItem(zoomtileobj, *aimpadinfo[0], -1);
         if (it && it->type < 20) {
 #ifdef VERSION_EU
             mmDrawPopup((char *)ZT_ITEMNAME(itemdefs[it->type]), 40, 228, 430, 248, 10303, 0, 0);
@@ -1659,7 +1659,7 @@ void zoomtileWindowDest(int x, int y, int w, int frames);
  */
 void mmStartZoomTileView(ZtObj *o) {
     float rot;
-    mmDialogsZoomtileobj = o;
+    zoomtileobj = (void *)o;
     zoomtilenum = o->tile - tileset1;
     frontPageSet(0, zoomtile_page);
     front->joyflags = (front->joyflags & ~1) | 2;

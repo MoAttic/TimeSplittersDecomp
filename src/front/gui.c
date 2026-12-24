@@ -1,4 +1,5 @@
 #include "../../include/gui.h"
+#include "../../include/gui_globals.h"
 #include "../../include/preload.h"
 #include "../../include/dl.h"
 #include "../../include/libm_math.h"
@@ -90,11 +91,11 @@ void guiRestart(void)
 {
 	int i;
 	for (i = 4; i >= 0; i--) {
-		texnum_text_gfx[i] = *(int *)(guiPreloadGetTexName(buttontex_filenames[i]) + 20);
+		texnum_text_gfx[i] = preloadGetTexName((void *)buttontex_filenames[i])->loaded;
 	}
 	for (i = 0; i < 37; i++) {
 		if (lvlevelnum == 103 || (unsigned int)(i - 24) >= 12) {
-			cursortexnum[i] = *(int *)(guiPreloadGetTexName(cursortex_filenames[i]) + 20);
+			cursortexnum[i] = preloadGetTexName((void *)cursortex_filenames[i])->loaded;
 		}
 	}
 }
@@ -118,8 +119,8 @@ void guiReset(void)
 void guiDrawButton(int x, int y, int idx, int lit)
 {
 	int tex = texnum_text_gfx[idx];
-	int w = guiThistexbuf->texinfos[tex * 20];
-	int h = guiThistexbuf->texinfos[tex * 20 + 1];
+	int w = ((GuiTexBuf *)thistexbuf)->texinfos[tex * 20];
+	int h = ((GuiTexBuf *)thistexbuf)->texinfos[tex * 20 + 1];
 	dlSelectTextureKick(tex);
 	dlTextureRectangle(x, y, x + 24, y + 11, 0, 0, w << 4, h << 4, lit ? 0x7f7f7f7f : 0x5f5f5f3f);
 }
@@ -132,7 +133,7 @@ void guiDrawButton(int x, int y, int idx, int lit)
  */
 int guiGetImageWidth(int idx)
 {
-	return guiThistexbuf->texinfos[cursortexnum[idx] * 20];
+	return ((GuiTexBuf *)thistexbuf)->texinfos[cursortexnum[idx] * 20];
 }
 
 /**
@@ -143,7 +144,7 @@ int guiGetImageWidth(int idx)
  */
 int guiGetImageHeight(int idx)
 {
-	return guiThistexbuf->texinfos[cursortexnum[idx] * 20 + 1];
+	return ((GuiTexBuf *)thistexbuf)->texinfos[cursortexnum[idx] * 20 + 1];
 }
 
 /**
@@ -157,10 +158,10 @@ int guiGetImageHeight(int idx)
 void guiDrawImage(int idx, float x, float y, unsigned int col)
 {
 	int tex = cursortexnum[idx];
-	int w = guiThistexbuf->texinfos[tex * 20];
-	int h = guiThistexbuf->texinfos[tex * 20 + 1];
+	int w = ((GuiTexBuf *)thistexbuf)->texinfos[tex * 20];
+	int h = ((GuiTexBuf *)thistexbuf)->texinfos[tex * 20 + 1];
 	dlSelectTextureKick(tex);
-	guiDlTextureRectangleFloat(0, 0, (w - 1) << 4, (h - 1) << 4, col, x, y, x + (float)w, y + (float)h * 0.5f);
+	dlTextureRectangleFloat(x, y, x + (float)w, y + (float)h * 0.5f, 0, 0, (w - 1) << 4, (h - 1) << 4, col);
 }
 
 /**
@@ -343,15 +344,15 @@ void guiDrawFormattedText(unsigned char *text, int unused, int y, int font, unsi
 			c2 = 0x5080;
 			i++;
 		} else if (*s == '`') {
-			y += ((fontflags & 1) ? (guiCurfont->h >> 1) : guiCurfont->h) / 2;
+			y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) / 2;
 			i++;
 		}
 		s = text + i;
 		if (*s) {
-			textOutline(guiWindow.cx - textWidth((char *)s) / 2, y, (char *)s, c1, c2);
+			textOutline(window.cx - textWidth((char *)s) / 2, y, (char *)s, c1, c2);
 		}
 		i += strlen((char *)s) + 1;
-		y += (fontflags & 1) ? (guiCurfont->h >> 1) : guiCurfont->h;
+		y += (fontflags & 1) ? (curfont->h >> 1) : curfont->h;
 		if (nl) {
 			*nl = '\n';
 		}

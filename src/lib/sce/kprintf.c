@@ -1,6 +1,13 @@
 #include "../../../include/kprintf.h"
 #include "../../../include/ps2regs.h"
 #include "include/syscall.h"
+real_bits fptodp(float value);
+real_bits __fixunsdfdi(real_bits a);
+real_bits dpsub(real_bits a, real_bits b);
+real_bits dpdiv(real_bits a, real_bits b);
+real_bits dpmul(real_bits a, real_bits b);
+int dpcmp(real_bits a, real_bits b);
+void kputs(const char *line);
 
 int kputchar(int c)
 {
@@ -15,7 +22,6 @@ int kputchar(int c)
 	return result;
 }
 
-__asm__("lineCount = _putchar - 4");
 
 /* Restore the return address after forming the newline address.
  * The two saved pointers remain available until the terminator move. */
@@ -39,7 +45,7 @@ void deci2Putchar(int c)
 		__asm__ volatile("addiu %0,%1,%%lo(linebuf)" : "=r"(buffer) : "r"(high));
 		lineCount = 0;
 		buffer[127] = 0;
-		kprintfKputs(buffer);
+		kputs(buffer);
 	}
 	index = lineCount;
 	if (c == '\n') {
@@ -58,7 +64,7 @@ void deci2Putchar(int c)
 		buffer = end;
 		__asm__("" : "+r"(buffer));
 		buffer[1] = 0;
-		kprintfKputs(base);
+		kputs(base);
 	} else {
 		__asm__ volatile("addiu %0,%1,%%lo(linebuf)" : "=r"(buffer) : "r"(high));
 		__asm__("" : "+r"(buffer), "+r"(index));
@@ -162,21 +168,21 @@ void printfloat(real_bits value)
 
 	limit = ten;
 	__asm__("" : "+r"(limit));
-	if (kprintfDpcmp(value, limit) < 0) {
-		value = kprintfDpsub(ten, value);
+	if (dpcmp(value, limit) < 0) {
+		value = dpsub(ten, value);
 		_putchar('-');
 	}
 	__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(tenth)\n\tld %0,%%lo(tenth)($1)\n\t.set pop" : "=r"(limit) : : "$1");
-	if (kprintfDpcmp(value, limit) < 0) {
+	if (dpcmp(value, limit) < 0) {
 		ten = 0x4024000000000000ULL;
 		__asm__("lui %0,%%hi(mantissa)" : "=r"(formatPage));
 		__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(smallScale)\n\tld %0,%%lo(smallScale)($1)\n\t.set pop" : "=r"(scale) : : "$1");
 		__asm__("lui %0,%%hi(negativePower)" : "=r"(expPage));
 		for (;;) {
 			__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(lowerLimit)\n\tld %0,%%lo(lowerLimit)($1)\n\t.set pop" : "=r"(limit) : : "$1");
-			if (kprintfDpcmp(value, limit) >= 0)
+			if (dpcmp(value, limit) >= 0)
 				break;
-			value = kprintfDpmul(value, ten);
+			value = dpmul(value, ten);
 			exponent--;
 		}
 	} else {
@@ -185,20 +191,20 @@ void printfloat(real_bits value)
 		__asm__("" : "+r"(limit));
 		ten = 0x4024000000000000ULL;
 		__asm__("lui %0,%%hi(mantissa)" : "=r"(formatPage));
-		compare = kprintfDpcmp(value, limit);
+		compare = dpcmp(value, limit);
 		__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(largeScale)\n\tld %0,%%lo(largeScale)($1)\n\t.set pop" : "=r"(scale) : : "$1");
 		__asm__("lui %0,%%hi(negativePower)" : "=r"(expPage));
 		/* Enter through the scale comparison on the first pass. */
 		__asm__ volatile(".macro daddu arg,value,z\n.purgem daddu\nb 1f\n"
 			".macro dli reg,bits\n.purgem dli\n1: dli \\reg,\\bits\n.endm\n.endm");
 		if (compare >= 0) do {
-			value = kprintfDpdiv(value, ten);
+			value = dpdiv(value, ten);
 			exponent++;
-		} while (kprintfDpcmp(value, 0x3ff0000000000000ULL) >= 0);
+		} while (dpcmp(value, 0x3ff0000000000000ULL) >= 0);
 		__asm__("" : "+r"(value));
 	}
 	{
-		int digits = ftoi(kprintf__fixunsdfdi(kprintfDpmul(value, scale)));
+		int digits = ftoi(__fixunsdfdi(dpmul(value, scale)));
 		__asm__("addiu %0,%1,%%lo(mantissa)" : "=r"(format) : "r"(formatPage));
 		kprintf(format, digits);
 	}
@@ -437,7 +443,7 @@ floating:
 			if (!value)
 				putZero('0');
 			else
-				printfloat(kprintfFptodp(value));
+				printfloat(fptodp(value));
 			goto advance;
 string:
 			str = NEXT(char *);

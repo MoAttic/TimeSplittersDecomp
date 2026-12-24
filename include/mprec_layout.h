@@ -17,7 +17,6 @@ struct MprecReent {
 };
 
 struct MprecReent;
-extern void *mprec_calloc_r(struct MprecReent *r, unsigned int n, unsigned int size) __asm__("_calloc_r");
 extern const double __mprec_tens[];
 extern const int p05[];
 

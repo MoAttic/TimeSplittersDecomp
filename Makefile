@@ -102,6 +102,10 @@ endif
 POWER_OBJS := $(addprefix $(B)/obj/lib/newlib/libm/math/,e_pow.c.0.o ef_pow.c.0.o)
 $(POWER_OBJS): private CFLAGS := $(filter-out -G8,$(CFLAGS)) -G0 -fno-builtin
 
+# The libm functions that take an absolute value call fabs or fabsf, which the compiler would expand in place.
+ABSOLUTE_OBJS := $(addprefix $(B)/obj/lib/newlib/libm/math/,$(addsuffix .c.0.o,e_atan2 ef_asin ef_atan2 ef_rem_pio2 kf_tan s_atan sf_atan wf_acos wf_asin))
+$(ABSOLUTE_OBJS): private CFLAGS := $(CFLAGS) -fno-builtin
+
 # Guard each sibling body and assembly include with #ifdef OBJECT_N for ordinal N.
 define C_RULE
 $(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py versions/$(VERSION)/units.tsv $(FN_ASM) $(DATA_ASM)

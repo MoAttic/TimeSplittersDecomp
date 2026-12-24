@@ -56,7 +56,7 @@ float atanf(float x)
 			return x;
 		id = -1;
 	} else {
-		x = sfAtanAbsolute(x);
+		x = fabsf(x);
 		if (magnitude < 0x3f980000) {
 			id = 0;
 			if (magnitude < 0x3f300000) {

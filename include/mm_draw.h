@@ -57,18 +57,7 @@ extern int menuitem_fgcol;
 extern int tickframenum;
 extern u8 fontflags;
 extern int *curfont;
-
-extern MmWindow mmDrawWindow __asm__("window");
-extern u8 mmDrawMapdesc[128] __asm__("mapdesc");
-extern char *mmDrawButton_text[5] __asm__("button_text");
-extern int mmDrawPanning __asm__("panning");
-extern MmDrawFront *mmDrawFront __asm__("front");
-extern FbObj *mmDrawMapobjects __asm__("mapobjects");
-extern FbTile mmDrawTileset1[] __asm__("tileset1");
-extern int mmDrawItemdefs[][4] __asm__("itemdefs");
-extern FbObj *mmDrawMmcellobject __asm__("mmcellobject");
-extern FbObj *mmDrawHighlightobj __asm__("highlightobj");
-extern FbObj *mmDrawUsedobj __asm__("usedobj");
+extern char *button_text[5];
 
 extern u8 lighttype;
 extern u8 lightphase;

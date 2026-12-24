@@ -26,6 +26,6 @@ extern float far;
 extern CamVec lastcampos;
 extern CamVec lastproppos;
 
-extern CamPlayer *camCurrentplayer __asm__("currentplayer");
+extern CamPlayer *currentplayer;
 
 #endif

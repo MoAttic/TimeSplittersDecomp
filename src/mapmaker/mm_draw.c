@@ -37,17 +37,6 @@ __asm__(
     ".popsection"
 );
 #endif
-__asm__(
-    ".pushsection .sdata,\"aw\",@progbits\n"
-#ifdef VERSION_US_1_1
-    ".set padOpen, . + 24\n"
-    ".set padClose, . + 32\n"
-#else
-    ".set padOpen, .\n"
-    ".set padClose, . + 8\n"
-#endif
-    ".popsection"
-);
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.s\"");
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.p1.s\"");
@@ -95,7 +84,7 @@ void mmFindBoundaries(void) {
     FbObj *o;
     min_x = min_y = 0x7fffffff;
     max_x = max_y = 0x80000000;
-    for (o = mmDrawMapobjects; o; o = o->next) {
+    for (o = ((FbObj *)mapobjects); o; o = o->next) {
         int x = o->x;
         int x2 = x;
         int z2 = o->z;
@@ -153,10 +142,10 @@ void mmCenterMap(void) {
  * recomputes the scale factors.
  */
 void mmInitView(void) {
-    w_x = mmDrawWindow.x0;
-    w_w = mmDrawWindow.w;
-    w_y = mmDrawWindow.y0;
-    w_h = mmDrawWindow.h;
+    w_x = ((MmWindow *)&window)->x0;
+    w_w = ((MmWindow *)&window)->w;
+    w_y = ((MmWindow *)&window)->y0;
+    w_h = ((MmWindow *)&window)->h;
     mmFindBoundaries();
     m_w = 0x2000000;
     m_h = FMUL(m_w, fdivInline(w_h << 17, w_w << 16));
@@ -196,7 +185,7 @@ void guiDrawImage(int img, int col, float x, float y);
 void mmDrawItems(FbObj *o) {
     int dx = 0, dz = 0;
     FbTile *t = o->tiles[0];
-    PadBlock *block = tilepaddata[t - mmDrawTileset1];
+    PadBlock *block = tilepaddata[t - ((FbTile *)tileset1)];
     float low = (editlevel - o->level) * 4.0f - 0.5f;
     int n = block->count;
     TilePad *pads = block->pads;
@@ -219,7 +208,7 @@ void mmDrawItems(FbObj *o) {
         v[2] = pads[i].xyz[2];
         if (v[1] < low || low + 4.0f < v[1]) continue;
         {
-            register int *defs = &mmDrawItemdefs[0][2];
+            register int *defs = &((int (*)[4])itemdefs)[0][2];
             colour = defs[item->id * 4];
         }
         if (o->rot) {
@@ -232,7 +221,7 @@ void mmDrawItems(FbObj *o) {
             int sx, sy;
             sx = w_x + (FMUL(x - m_x, scale_mtowx) >> 16);
             sy = w_y + (FMUL(y - m_y, scale_mtowy) >> 16);
-            guiDrawImage(14, colour, mmDrawWindow.x0 + sx - 2, mmDrawWindow.y0 + sy - 1);
+            guiDrawImage(14, colour, ((MmWindow *)&window)->x0 + sx - 2, ((MmWindow *)&window)->y0 + sy - 1);
         }
     }
 }
@@ -256,8 +245,8 @@ TileDoor *mmFindPlug(FbObj *o, TileDoor *src, int x, int z, int level) {
     if (editflags & 16) {
         register int xscale = scale_wtomx;
         register int zscale __asm__("$7") = scale_wtomy;
-        int sx = mmDrawFront->cursorx - w_x;
-        int sz = mmDrawFront->cursory - w_y;
+        int sx = ((MmDrawFront *)front)->cursorx - w_x;
+        int sz = ((MmDrawFront *)front)->cursory - w_y;
         int dx = sx << 16;
         int dz = sz << 16;
         int ax = FMUL(dx, xscale);
@@ -386,27 +375,27 @@ void mmDrawTile(int x, int z, FbTile *t, int col, FbObj *o)
         switch (door->dir) {
         case 1:
             if (!(mmCellBits(cx, cz - step) & 4) ||
-                !mmFindPlug(mmDrawMmcellobject, door, cx >> 21, cz >> 21, o->level + door->level))
+                !mmFindPlug(((FbObj *)mmcellobject), door, cx >> 21, cz >> 21, o->level + door->level))
                 mmDrawRect(cx + step / 4, cz, cx + (door->width << 21) - step / 4, cz + step / 12, colour);
             break;
         case 2:
             if (!(mmCellBits(cx, cz) & 8) ||
-                !mmFindPlug(mmDrawMmcellobject, door, cx >> 21, cz >> 21, o->level + door->level))
+                !mmFindPlug(((FbObj *)mmcellobject), door, cx >> 21, cz >> 21, o->level + door->level))
                 mmDrawRect(cx - step / 12, cz + step / 4, cx, cz + (door->width << 21) - step / 4, colour);
             break;
         case 3:
             if (!(mmCellBits(cx, cz) & 1) ||
-                !mmFindPlug(mmDrawMmcellobject, door, cx >> 21, cz >> 21, o->level + door->level))
+                !mmFindPlug(((FbObj *)mmcellobject), door, cx >> 21, cz >> 21, o->level + door->level))
                 mmDrawRect(cx + step / 4, cz - step / 12, cx + (door->width << 21) - step / 4, cz, colour);
             break;
         case 4:
             if (!(mmCellBits(cx - step, cz) & 2) ||
-                !mmFindPlug(mmDrawMmcellobject, door, cx >> 21, cz >> 21, o->level + door->level))
+                !mmFindPlug(((FbObj *)mmcellobject), door, cx >> 21, cz >> 21, o->level + door->level))
                 mmDrawRect(cx, cz + step / 4, cx + step / 12, cz + (door->width << 21) - step / 4, colour);
             break;
         }
     }
-    if (!mmDrawFront->numpages) {
+    if (!((MmDrawFront *)front)->numpages) {
         if (editmode == 1 && o->items)
             mmDrawItems(o);
         else if (editmode == 2 && col != 6) {
@@ -470,7 +459,7 @@ void mmDrawGrid(void) {
  */
 void mmDrawRooms(void) {
     FbObj *o;
-    for (o = mmDrawMapobjects; o; o = o->next) {
+    for (o = ((FbObj *)mapobjects); o; o = o->next) {
         if (o->type == 1 && (u32)(otherlevel - o->level) < o->tiles[0]->nlevels) {
             FbTile *t = o->tiles[o->rot];
             int x2 = o->x + (t->w << 21);
@@ -481,14 +470,14 @@ void mmDrawRooms(void) {
         }
     }
     editflags |= 0x800000;
-    for (o = mmDrawMapobjects; o; o = o->next) {
+    for (o = ((FbObj *)mapobjects); o; o = o->next) {
         if (o->type == 1 && (u32)(editlevel - o->level) < o->tiles[0]->nlevels) {
             FbTile *t = o->tiles[o->rot];
             int x2 = o->x + (t->w << 21);
             int z2 = o->z + (t->h << 21);
             if (o->x < m_x + m_w && o->z < m_y + m_h && x2 >= m_x && z2 >= m_y) {
                 int col = 1;
-                if (o != mmDrawHighlightobj) {
+                if (o != ((FbObj *)highlightobj)) {
                     col = 0;
                 }
                 if (o->flags & 1) {
@@ -506,13 +495,13 @@ void mmDrawRooms(void) {
  */
 void mmDrawUsedObject(void) {
     int col = (editflags & 0x400004) == 4 ? 2 : 3;
-    if (mmDrawUsedobj) {
+    if (((FbObj *)usedobj)) {
         register int xs __asm__("$8") = scale_wtomx;
         register int wx __asm__("$6") = w_x;
         FbObj *o;
-        int cx = m_x + FMUL((mmDrawFront->cursorx - wx) << 16, xs) + 0x100000;
-        int cz = m_y + FMUL((mmDrawFront->cursory - w_y) << 16, scale_wtomy) + 0x100000;
-        for (o = mmDrawUsedobj; o; o = o->next) {
+        int cx = m_x + FMUL((((MmDrawFront *)front)->cursorx - wx) << 16, xs) + 0x100000;
+        int cz = m_y + FMUL((((MmDrawFront *)front)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
+        for (o = ((FbObj *)usedobj); o; o = o->next) {
             FbObj copy = *o;
             int type = o->type;
             copy.x = (o->x + cx) & ~0x1fffff;
@@ -541,20 +530,20 @@ unsigned int hsv2col(float h, float s, float v);
  */
 void mmDrawPad(int x, int y) {
     int old = textSelect(1);
-    guiDrawButton(x - 12, y - 20, 2, mmDrawButton_text[2] != 0);
-    if (mmDrawButton_text[2])
-        textOutline(x - (textWidth(mmDrawButton_text[2]) >> 1), y - 30, mmDrawButton_text[2], menuitem_fgcol, 128);
-    guiDrawButton(x + 12, y - 12, 0, mmDrawButton_text[0] != 0);
-    if (mmDrawButton_text[0])
-        textOutline(x + 46, y - 12, mmDrawButton_text[0], menuitem_fgcol, 128);
-    guiDrawButton(x - 36, y - 12, 3, mmDrawButton_text[3] != 0);
-    if (mmDrawButton_text[3]) {
-        int w = textWidth(mmDrawButton_text[3]) + 46;
-        textOutline(x - w, y - 12, mmDrawButton_text[3], menuitem_fgcol, 128);
+    guiDrawButton(x - 12, y - 20, 2, button_text[2] != 0);
+    if (button_text[2])
+        textOutline(x - (textWidth(button_text[2]) >> 1), y - 30, button_text[2], menuitem_fgcol, 128);
+    guiDrawButton(x + 12, y - 12, 0, button_text[0] != 0);
+    if (button_text[0])
+        textOutline(x + 46, y - 12, button_text[0], menuitem_fgcol, 128);
+    guiDrawButton(x - 36, y - 12, 3, button_text[3] != 0);
+    if (button_text[3]) {
+        int w = textWidth(button_text[3]) + 46;
+        textOutline(x - w, y - 12, button_text[3], menuitem_fgcol, 128);
     }
-    guiDrawButton(x - 12, y - 4, 1, mmDrawButton_text[1] != 0);
-    if (mmDrawButton_text[1]) {
-        int width = textWidth(mmDrawButton_text[1]);
+    guiDrawButton(x - 12, y - 4, 1, button_text[1] != 0);
+    if (button_text[1]) {
+        int width = textWidth(button_text[1]);
         char *left = padOpen, *right = padClose;
         int tx;
         if (editflags & 0x100000) {
@@ -563,9 +552,9 @@ void mmDrawPad(int x, int y) {
             width += lighttype < 2 ? 28 : 50;
         }
         tx = x - width / 2;
-        textOutline(tx, y + 6, mmDrawButton_text[1], menuitem_fgcol, 128);
+        textOutline(tx, y + 6, button_text[1], menuitem_fgcol, 128);
         if (editflags & 0x100000) {
-            tx += textWidth(mmDrawButton_text[1]);
+            tx += textWidth(button_text[1]);
             textOutline(tx, y + 6, left, menuitem_fgcol, 128);
             tx += textWidth(left) + 4;
             dlFillRectangle(tx, y + 6, tx + 24, y + 18, 128);
@@ -585,8 +574,8 @@ void mmDrawPad(int x, int y) {
  */
 void mmDrawLasso(void) {
     u32 col = 0x7f7f0000 | flashalpha;
-    int x2 = m_x + FMUL((mmDrawFront->cursorx - w_x) << 16, scale_wtomx);
-    int y2 = m_y + FMUL((mmDrawFront->cursory - w_y) << 16, scale_wtomy);
+    int x2 = m_x + FMUL((((MmDrawFront *)front)->cursorx - w_x) << 16, scale_wtomx);
+    int y2 = m_y + FMUL((((MmDrawFront *)front)->cursory - w_y) << 16, scale_wtomy);
     mmDrawLine(lasso_x, lasso_y, x2, lasso_y, col);
     mmDrawLine(lasso_x, lasso_y, lasso_x, y2, col);
     mmDrawLine(x2, lasso_y, x2, y2, col);
@@ -607,7 +596,7 @@ void mmDraw2DView(void) {
     dlSetBlend(1);
 #endif
     mmDrawRooms();
-    if (mmDrawFront->numpages == 0) {
+    if (((MmDrawFront *)front)->numpages == 0) {
         if (editflags & 0x40) {
             mmDrawLasso();
         } else {
@@ -621,8 +610,8 @@ void mmDraw2DView(void) {
  * Draws the seven level indicator boxes with the edited, other and warning levels highlighted.
  */
 void mmDrawLevelBox(void) {
-    float x = mmDrawWindow.x0 + w_x + 32;
-    int base = mmDrawWindow.y0 + w_y;
+    float x = ((MmWindow *)&window)->x0 + w_x + 32;
+    int base = ((MmWindow *)&window)->y0 + w_y;
     int y = base + 51;
     int i;
     for (i = 0; i < 7; i++) {
@@ -764,16 +753,16 @@ void mapmakerGfx(void) {
         int flags = editflags;
         if (flags & 0x4008) return;
     }
-    if (mmDrawFront->numpages) goto end;
+    if (((MmDrawFront *)front)->numpages) goto end;
     mmDrawLevelBox();
-    if (mmDrawHighlightobj) {
+    if (((FbObj *)highlightobj)) {
         phase = -1;
         label = 0;
-        if (mmDrawHighlightobj->type == 1 && editmode == 2) {
+        if (((FbObj *)highlightobj)->type == 1 && editmode == 2) {
             int i;
             for (i = 0; i < 11; i++)
-                if (lighttypes[i].type == ((MmLightInfo *)mmDrawHighlightobj->payload)->type) break;
-            if (i >= 2) phase = ((MmLightInfo *)mmDrawHighlightobj->payload)->phase;
+                if (lighttypes[i].type == ((MmLightInfo *)((FbObj *)highlightobj)->payload)->type) break;
+            if (i >= 2) phase = ((MmLightInfo *)((FbObj *)highlightobj)->payload)->phase;
 #ifdef VERSION_US_1_1
             label = vafmt(lightFormat, lighttypes[i].name);
 #else
@@ -784,14 +773,14 @@ void mapmakerGfx(void) {
         if (label)
             mmDrawPopup(label, w_x + 40, w_y + w_h - 28, w_x + w_w - 220, ZoomBottom,
                         10320, phase >= 0 ? PHASE_TEXT : 0, phase + 24);
-        if (mmDrawHighlightobj && mmDrawHighlightobj->type == 1) {
+        if (((FbObj *)highlightobj) && ((FbObj *)highlightobj)->type == 1) {
             zoomboxDraw(458, ZoomTop, 629, ZoomBottom, 7780, 0x7f7f7f7f);
             zoomtileGfx();
         }
     }
     {
         int x = 80;
-        if (!mmDrawUsedobj) {
+        if (!((FbObj *)usedobj)) {
             __asm__("" : : "r"(x));
             guiDrawImage(20, 0x800080, x, 10);
         }
@@ -799,13 +788,13 @@ void mapmakerGfx(void) {
     textOutline(112, 8, MODE_TEXT, menuitem_fgcol, 128);
     {
         int x = 172;
-        if (!mmDrawUsedobj) {
+        if (!((FbObj *)usedobj)) {
             __asm__("" : : "r"(x));
             guiDrawImage(21, 0x800080, x, 10);
         }
     }
     mmDrawMemFree(272, 10);
-    if (!mmDrawFront->numpages) mmDrawPad(w_x + w_w - 128, 38);
+    if (!((MmDrawFront *)front)->numpages) mmDrawPad(w_x + w_w - 128, 38);
 end:
     return;
 }

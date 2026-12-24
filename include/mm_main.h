@@ -70,19 +70,10 @@ extern void *itemspool;
 #if (defined(VERSION_US_1_1) || defined(VERSION_EU))
 extern unsigned int editflags;
 #endif
-#if (defined(VERSION_US_1_1) || defined(VERSION_EU))
-extern MmObj *highlightobj __asm__("highlightobj");
-#endif
-#if (defined(VERSION_US_1_1) || defined(VERSION_EU))
-extern MmObj *usedobj __asm__("usedobj");
-#endif
-#if (defined(VERSION_US_1_1) || defined(VERSION_EU))
+extern MmObj *highlightobj;
+extern MmObj *usedobj;
 extern MmObj *mmcellobject;
-#endif
-extern char mmMainMapname[] __asm__("mapname");
 extern char mapdesc[];
-extern MmMainFront *mmMainFront __asm__("front");
-extern MmObj *mmMainMapobjects __asm__("mapobjects");
 extern int w_x;
 extern int w_y;
 extern int m_x;
@@ -92,7 +83,6 @@ extern int scale_wtomy;
 extern int m_w;
 extern int m_h;
 extern u8 panning;
-extern HelpText mmMainButton_text[5] __asm__("button_text");
 extern int w_w;
 extern int w_h;
 extern int m_x2;
@@ -107,9 +97,6 @@ extern float zoomtiledist;
 extern float zoomtiletilt;
 extern int zoomtilenum;
 extern int zoomtileflags;
-extern MmTileDef mmMainTileset1[] __asm__("tileset1");
-extern MmMargins mmMainPagemargins __asm__("pagemargins");
-extern int *mmMainLanguages[] __asm__("languages");
 extern int menuitem_fgcol;
 extern int menuitem_bgcol;
 extern int menuitem_normalfont;

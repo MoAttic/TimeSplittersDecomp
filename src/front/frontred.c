@@ -1,6 +1,7 @@
 #include "../../include/frontred.h" /* TimeSplitters (USA) v2.00, front/frontred.c. */
 #include "../../include/boss.h"
 #include "../../include/joy.h"
+void dlSetBlend(int mode);
 
 
 
@@ -89,9 +90,9 @@ void frontredGfx(void) {
 	int y;
 	int i;
 #ifdef VERSION_US_1_1
-	frontredDlSetBlend(2);
+	dlSetBlend(2);
 #else
-	frontredDlSetBlend(1);
+	dlSetBlend(1);
 #endif
 	x = window.x0 + 50;
 	y = window.y0 + 50;

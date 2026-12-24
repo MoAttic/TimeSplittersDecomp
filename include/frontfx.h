@@ -74,11 +74,9 @@ extern float g_SinTable[];
 extern void frontfxPageIn(void);
 #endif
 
-extern FrontTexBuf *frontfxThistexbuf __asm__("thistexbuf");
-extern void frontfxDlSelectTextureKick(int tex) __asm__("dlSelectTextureKick");
-extern void frontfxDlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col) __asm__("dlTextureRectangle");
+extern FrontTexBuf *thistexbuf;
 extern FrontFlares flares;
 extern LogoLayer logolayers[20];
-extern WaveTag *frontfxGfxtag __asm__("gfxtag");
+extern WaveTag *gfxtag;
 
 #endif

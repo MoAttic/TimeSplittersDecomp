@@ -61,7 +61,6 @@ void debugmenuEnd(void);
 
 extern int invincible;
 extern int invisible;
-extern const char matrixText[] __attribute__((aligned(8)));
 extern int padlinkedit;
 extern int propedit;
 extern const char sdata_cheats[];
@@ -71,7 +70,6 @@ extern const char sdata_q[];
 extern const char sdata_tests[];
 extern int turtlecpu;
 extern int turtlegs;
-extern const char unknownText[] __attribute__((aligned(8)));
 extern const char viewPropText[9] __attribute__((aligned(8)));
 extern int viewbg;
 extern int viewfloors;
@@ -83,9 +81,7 @@ extern int viewwalls;
 
 extern int debugmode;
 
-extern int debugmenuInMessage __asm__("in_message");
 extern void (*in_message_ticker)(void);
-extern Player *debugmenuCurrentplayer __asm__("currentplayer");
 extern DebugmenuMenu debugmenu;
 extern DebugmenuMenuItem dm1a;
 extern DebugmenuMenuItem dm1b;
@@ -150,7 +146,5 @@ extern DebugmenuMenuItem dm6b;
 extern DebugmenuMenuItem dm6a2;
 extern DebugmenuMenuItem dm6b2;
 
-extern void debugmenuMenuStart(DebugmenuMenu *m) __asm__("menuStart");
-extern void debugmenuMenuTextBoxGfx(void) __asm__("menuTextBoxGfx");
 
 #endif

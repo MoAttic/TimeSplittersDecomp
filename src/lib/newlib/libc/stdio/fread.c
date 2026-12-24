@@ -1,5 +1,6 @@
 
 #include "../../../../../include/game_libc.h"
+int __srefill(freadFILE *fp);
 
 unsigned int fread(void *buf, unsigned int size, unsigned int count, freadFILE *fp)
 {
@@ -19,7 +20,7 @@ unsigned int fread(void *buf, unsigned int size, unsigned int count, freadFILE *
 		fp->p += r;
 		p += r;
 		resid -= r;
-		if (fread__srefill(fp))
+		if (__srefill(fp))
 			return (total - resid) / size;
 	}
 	memcpy((void *)p, (void *)fp->p, resid);

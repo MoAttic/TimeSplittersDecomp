@@ -950,7 +950,6 @@ __asm__(".pushsection .rodata,\"a\"\n.p2align 4\n.popsection");
 
 
 CnProp *propNew(int model, float x, float y, float z, float angle);
-void chrRespawnCn(CnChr *c) __asm__("chrRespawn");
 
 /**
  * Creates a character prop of a type at a position and sets up its model, heads and bounds.
@@ -1038,7 +1037,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     c->unk1b8 = 0;
     c->unk14c = 0;
     c->dropTarget = 0;
-    chrRespawnCn(c);
+    chrRespawn((int *)c);
     c->scale = chrs[type].scale;
     if (bbox) {
         initialiseChrBoundingBoxData((ChrBounds *)c);

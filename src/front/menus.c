@@ -97,6 +97,8 @@ void stdDrawmenuitemtext(MenusBox *b) {
 	}
 }
 #include "../../include/dl.h"
+char *gvGetStringValue(MenuVariable *);
+MenusBox *frontGetBox(MenusPage *p, unsigned short id);
 
 /**
  * Draws a slider bar for a value.
@@ -160,7 +162,7 @@ void drawMenuitem(void *arg) {
 	fg = (it->flags & 0x40) ? 0x1e1e1e80 : menuitem_fgcol;
 	bg = (it->flags & 0x40) ? 64 : menuitem_bgcol;
 	old = 0;
-	str = menusGvGetStringValue(var);
+	str = gvGetStringValue(var);
 	if (it->flags & 0x100) old = textSelect(menuitem_bigfont);
 	if (!var->right) {
 		right = (unsigned short)b->x;
@@ -186,7 +188,7 @@ void drawMenuitem(void *arg) {
 #ifdef VERSION_US_1_1
 					int w = textWidth((char *)var->choices[i].label);
 #else
-					int w = textWidth(menusGvGetStringValue(var));
+					int w = textWidth(gvGetStringValue(var));
 #endif
 					if (w > width) width = w;
 					found |= var->choices[i].value == var->value;
@@ -216,7 +218,7 @@ void drawMenuitem(void *arg) {
 		guiDrawImage(21, x, y, fg);
 	}
 	if (!(it->flags & 0x100)) return;
-	restoreMenuFont(old);
+	textSelect(old);
 }
 
 #define MENU_ITEXT(it) (*(char **)(it))
@@ -477,7 +479,7 @@ void menuitemSelect(MenusMenu *m, unsigned short id) {
  * @param p MenusPage to read.
  */
 void menuitemHighlight(MenusPage *p) {
-	MenusBox *b = menusFrontGetBox(p, p->curbox);
+	MenusBox *b = frontGetBox(p, p->curbox);
 	if (b) {
 		highlightitem[front->index] = b->item;
 	} else {

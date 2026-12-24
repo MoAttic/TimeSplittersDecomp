@@ -22,8 +22,6 @@ __asm__(".include \"asm/data/game/stats.c.0/rodata.0000_02b0.s\"");
 /* The original linker placed these two limits with signon data in US 2.0. */
 #ifndef VERSION_US_2_0
 __asm__(".include \"asm/data/game/stats.c.0/sdata.s\"");
-#else
-__asm__(".set statsFloatLimits, signonarray + 4");
 #endif
 
 

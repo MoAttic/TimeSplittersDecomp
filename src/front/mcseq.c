@@ -1,4 +1,5 @@
 #include "../../include/mcseq.h" /* TimeSplitters (USA) v2.00, mcseqFront/mcseq.c. */
+#include "../../include/mcseq_globals.h"
 #include "../../include/mm_files.h"
 #include "../../include/front.h"
 #include "../../include/sound.h"
@@ -147,7 +148,7 @@ int mcseqTick(void)
 	case 1:
 		return mcseq_user;
 	case 2:
-		mcseqMcseqFlags &= ~24U;
+		mcseq_flags &= ~24U;
 		return mcseq_user;
 	case 3:
 		return 0;
@@ -176,7 +177,7 @@ int mcseqTick(void)
 		for (i = joyMtapGetSlots(1) + 4; i < 8; i++)
 			mcseq_cards[i] = 0;
 		mcardCheckCards(mcseq_cards, mcseq_free, mcseq_states);
-		mcseqMcseqFlags |= 16;
+		mcseq_flags |= 16;
 		mcseqAwait(mcseq_curcard != -1 ? 9 : 5, 2);
 		break;
 	case 5:
@@ -195,7 +196,7 @@ int mcseqTick(void)
 		}
 		break;
 	case 6:
-		mcseqMcseqFlags &= ~16U;
+		mcseq_flags &= ~16U;
 		for (i = 0; i < 8; i++)
 			mcseq_pollcards[i] = mcseq_cards[i] >= 4;
 		pollcard = -1;
@@ -234,15 +235,15 @@ int mcseqTick(void)
 	case 9:
 		mcardSelectCard(mcseq_curcard >> 2, mcseq_curcard & 3);
 		if (mcseq_cards[mcseq_curcard] == 5) {
-			if (!mcseq_action && !(mcseqMcseqFlags & 32)) {
+			if (!mcseq_action && !(mcseq_flags & 32)) {
 				mcseq_state = 2;
 				mcseq_result = 6;
 			} else {
 				mcseq_state = 10;
 			}
 		} else {
-			mcseqMcseqFlags &= ~16U;
-			if (mcseqMcseqFlags & 6) {
+			mcseq_flags &= ~16U;
+			if (mcseq_flags & 6) {
 				mcseq_state = 16;
 				break;
 			}
@@ -262,7 +263,7 @@ int mcseqTick(void)
 #endif
 		if (joyNewBut(mcseq_controller) & 0x20) {
 			soundStart(140, 0);
-			mcseqMcseqFlags |= 8;
+			mcseq_flags |= 8;
 			mcardFormat();
 			mcseq_cards[mcseq_curcard] = 1;
 			mcseqAwait(11, 2);
@@ -271,8 +272,8 @@ int mcseqTick(void)
 		}
 		break;
 	case 11:
-		mcseqMcseqFlags &= ~8U;
-		mcseqMcseqFlags &= ~16U;
+		mcseq_flags &= ~8U;
+		mcseq_flags &= ~16U;
 		mcardCheckCards(mcseq_cards, mcseq_free, mcseq_states);
 		mcseqAwait(9, 2);
 		break;
@@ -327,7 +328,7 @@ int mcseqTick(void)
 		break;
 	}
 	case 15:
-		mcseqMcseqFlags |= 4;
+		mcseq_flags |= 4;
 		mcseq_state = 4;
 		mcseq_cards[mcseq_curcard] = 1;
 		break;
@@ -351,7 +352,7 @@ int mcseqTick(void)
 		}
 		break;
 	case 17:
-		mcseqMcseqFlags |= 2;
+		mcseq_flags |= 2;
 		switch (mcseq_action) {
 		case 0:
 			mcardFileRead(mcseq_filename, mcseq_buffer, mcseq_length, mcseq_seek);
@@ -417,12 +418,12 @@ int mcseqTick(void)
 
 void mcseqWindowSet(void) {
 	int rect[4];
-	int dx = mcseqWindow.w / 8;
-	int dy = mcseqWindow.h / 4;
+	int dx = ((McseqWindow *)&window)->w / 8;
+	int dy = ((McseqWindow *)&window)->h / 4;
 	rect[0] = dx;
 	rect[1] = dy;
-	rect[2] = mcseqWindow.x1 - dx;
-	rect[3] = mcseqWindow.y1 - dy;
+	rect[2] = ((McseqWindow *)&window)->x1 - dx;
+	rect[3] = ((McseqWindow *)&window)->y1 - dy;
 	zoomboxSet(0, rect, 10368);
 }
 
@@ -446,7 +447,7 @@ void mcseq_pageDraw(void *pagev)
 #else
 	windowSet(0, 0, 639, 223);
 #endif
-	dlSetClip(mcseqWindow.x0, mcseqWindow.y0, mcseqWindow.x1, mcseqWindow.y1);
+	dlSetClip(((McseqWindow *)&window)->x0, ((McseqWindow *)&window)->y0, ((McseqWindow *)&window)->x1, ((McseqWindow *)&window)->y1);
 	windowGfx();
 	zoomboxGfx(0);
 	if (mcseq_state == 3 || mcseq_state == 10) {
@@ -464,14 +465,14 @@ void mcseq_pageDraw(void *pagev)
 			int t = h1;
 			int u = h2 + 8;
 			t += u;
-			pos[1] = mcseqZoomboxes[0].y + (mcseqZoomboxes[0].h - t) / 2;
+			pos[1] = zoomboxes[0].y + (zoomboxes[0].h - t) / 2;
 		}
 		if (mcseq_msg) {
-			guiDrawFormattedText(mcseq_msg, 0, pos[1], 1, mcseqMenuitem_fgcol, mcseqMenuitem_bgcol);
+			guiDrawFormattedText(mcseq_msg, 0, pos[1], 1, menuitem_fgcol, menuitem_bgcol);
 			pos[1] += h1 + 8;
 		}
 		if (mcseq_msg2) {
-			guiDrawFormattedText(mcseq_msg2, 0, pos[1], 1, mcseqMenuitem_fgcol, mcseqMenuitem_bgcol);
+			guiDrawFormattedText(mcseq_msg2, 0, pos[1], 1, menuitem_fgcol, menuitem_bgcol);
 			pos[1] += h2 + 20;
 		}
 	} else {
@@ -479,10 +480,10 @@ void mcseq_pageDraw(void *pagev)
 			McBox *b = frontGetBox(page, page->curbox);
 			if (b) {
 				int r[4];
-				r[0] = mcseqZoomboxes[0].x + 2;
-				r[1] = mcseqWindow.y0 + b->y + 1;
-				r[2] = r[0] + mcseqZoomboxes[0].w - 4;
-				r[3] = mcseqWindow.y0 + b->y + b->h - 1;
+				r[0] = zoomboxes[0].x + 2;
+				r[1] = ((McseqWindow *)&window)->y0 + b->y + 1;
+				r[2] = r[0] + zoomboxes[0].w - 4;
+				r[3] = ((McseqWindow *)&window)->y0 + b->y + b->h - 1;
 				dlFillRectangle(r[0], r[1], r[2], r[3], flashalpha | 0x8000);
 			}
 		}
@@ -541,11 +542,11 @@ void mcseq_pageTick(void *pagev)
 			page->current = 1;
 		if (total > 3) {
 			int height = (total - 3) * 10;
-			mcseqZoomboxes[0].y -= height >> 1;
-			mcseqZoomboxes[0].h += height;
+			zoomboxes[0].y -= height >> 1;
+			zoomboxes[0].h += height;
 		}
 		pos[0] = 0;
-		pos[1] = mcseqZoomboxes[0].y + 10;
+		pos[1] = zoomboxes[0].y + 10;
 		*item = mi_msg;
 		item->labels[0] = (int)mcseq_title;
 		((unsigned short *)item)[5] |= 0x100;
@@ -570,7 +571,7 @@ void mcseq_pageTick(void *pagev)
 			stdMenuitemmake(box++, pos, item);
 			pos[1] += 10;
 		}
-		pos[1] = mcseqZoomboxes[0].y + mcseqZoomboxes[0].h - 30;
+		pos[1] = zoomboxes[0].y + zoomboxes[0].h - 30;
 		*++item = mi_msg;
 		item->labels[0] = (int)(total ? MC_TEXT(370, acceptCard) : MC_TEXT(371, cancelCard));
 		stdMenuitemmake(box++, pos, item);
@@ -616,9 +617,9 @@ void mcseq_pageTick(void *pagev)
 #ifndef VERSION_US_1_1
 		if (mcseq_msg) {
 			int w = textWidth(mcseq_msg) + 8;
-			if (w > mcseqZoomboxes[0].w && w < mcseqWindow.w) {
-				mcseqZoomboxes[0].x -= (w - mcseqZoomboxes[0].w) / 2;
-				mcseqZoomboxes[0].w = w;
+			if (w > zoomboxes[0].w && w < ((McseqWindow *)&window)->w) {
+				zoomboxes[0].x -= (w - zoomboxes[0].w) / 2;
+				zoomboxes[0].w = w;
 			}
 		}
 #endif
@@ -626,25 +627,25 @@ void mcseq_pageTick(void *pagev)
 	default:
 	busy:
 		pos[0] = 0;
-		pos[1] = mcseqZoomboxes[0].y + 10;
+		pos[1] = zoomboxes[0].y + 10;
 		*item = mi_msg;
-		if (mcseqMcseqFlags & 16)
+		if (mcseq_flags & 16)
 			item->labels[0] = (int)mcseq_title;
-		else if (mcseqMcseqFlags & 8)
+		else if (mcseq_flags & 8)
 			item->labels[0] = (int)MC_TEXT(476, cardFormatting);
 		else
 			item->labels[0] = (int)mcseq_titleact;
 		((unsigned short *)item)[5] |= 0x100;
 		stdMenuitemmake(box++, pos, item);
 		item++;
-		pos[1] = mcseqZoomboxes[0].y + 45;
+		pos[1] = zoomboxes[0].y + 45;
 		*item = mi_msg;
 		item->labels[0] = (int)MC_TEXT(373, cardWaiting);
 		stdMenuitemmake(box++, pos, item);
 		item++;
 		*item = mi_msg;
 		item->labels[0] = (int)MC_TEXT(478, cardWarning);
-		pos[1] = mcseqZoomboxes[0].y + mcseqZoomboxes[0].h - 30;
+		pos[1] = zoomboxes[0].y + zoomboxes[0].h - 30;
 		stdMenuitemmake(box++, pos, item);
 		page->current = 666;
 	}
@@ -659,7 +660,7 @@ void mcseqWindowOpen(void) {
 
 void mcseqWindowClose(void) {
 	if (*(unsigned char *)&mcseq_windowopened) {
-		mcseqFront->numpages--;
+		((McseqFrontDef *)front)->numpages--;
 	}
 	*(unsigned char *)&mcseq_windowopened = 0;
 }
@@ -713,7 +714,7 @@ void mcseqLoad(int user, char *title, char *activeTitle, const char *filename,
 	strcpy(mcseq_filename, filename);
 	mcseq_buffer = buffer;
 	mcseq_length = length;
-	mcseqMcseqFlags &= 6;
+	mcseq_flags &= 6;
 	mcseq_seek = seek;
 	mcseq_state = 4;
 	if (title) {
@@ -724,7 +725,7 @@ void mcseqLoad(int user, char *title, char *activeTitle, const char *filename,
 		mcseq_titleact = title;
 		if (!*(unsigned char *)&mcseq_windowopened) {
 			mcseqWindowOpen();
-			frontPageSet(mcseqFront->numpages, &mcseq_page);
+			frontPageSet(((McseqFrontDef *)front)->numpages, &mcseq_page);
 		}
 	}
 }
@@ -739,7 +740,7 @@ void mcseqSave(int user, char *title, char *activeTitle, const char *filename,
 	strcpy(mcseq_filename, filename);
 	mcseq_buffer = buffer;
 	mcseq_length = length;
-	mcseqMcseqFlags &= 6;
+	mcseq_flags &= 6;
 	mcseq_seek = seek;
 	mcseq_state = 4;
 	if (title) {
@@ -750,7 +751,7 @@ void mcseqSave(int user, char *title, char *activeTitle, const char *filename,
 		mcseq_titleact = title;
 		if (!*(unsigned char *)&mcseq_windowopened) {
 			mcseqWindowOpen();
-			frontPageSet(mcseqFront->numpages, &mcseq_page);
+			frontPageSet(((McseqFrontDef *)front)->numpages, &mcseq_page);
 		}
 	}
 }
@@ -787,7 +788,7 @@ void mcseqUnvalidateCards(void) {
 		mcseq_cards[i] = 1;
 	}
 	mcseq_curcard = -1;
-	mcseqMcseqFlags &= ~6U;
+	mcseq_flags &= ~6U;
 }
 
 int mcseqGetCurCard(void) {
@@ -796,7 +797,7 @@ int mcseqGetCurCard(void) {
 
 void mcseqSetCurCard(int card) {
 	mcseq_cards[card] = 1;
-	mcseqMcseqFlags &= ~6U;
+	mcseq_flags &= ~6U;
 	mcseq_curcard = card;
 }
 

@@ -83,7 +83,7 @@ int vfprintf(VfprintfFILE *fp, const char *format, char *args)
 	register const char *fmt __asm__("$17") = format;
 
 	if (!fp->data) {
-		fp->data = vfprintf_impure_ptr;
+		fp->data = ((struct VfprintfReent *)_impure_ptr);
 		__asm__(".p2align 3");
 	}
 	if (!fp->data->sdidinit)
@@ -307,7 +307,7 @@ int _vfprintf_r(struct VfprintfReent *data, VfprintfFILE *fp, const char *fmt0, 
 	 */
 	for (;;) {
 		cp = fmt;
-		while ((n = _mbtowc_r(vfprintf_impure_ptr, &wc, fmt, __mb_cur_max, &state)) > 0) {
+		while ((n = _mbtowc_r(((struct VfprintfReent *)_impure_ptr), &wc, fmt, __mb_cur_max, &state)) > 0) {
 			fmt += n;
 			if (wc == '%') {
 				fmt--;

@@ -5,6 +5,7 @@ struct WsetupReent;
 
 #include "../../../../../include/findfp.h"
 #include "../../../../../include/mallocr.h"
+void __smakebuf(wsetupFILE *fp);
 
 int __swsetup(wsetupFILE *fp)
 {
@@ -28,7 +29,7 @@ int __swsetup(wsetupFILE *fp)
 		fp->flags |= 0x8;
 	}
 	if (fp->base == 0)
-		wsetup__smakebuf(fp);
+		__smakebuf(fp);
 	if (fp->flags & 0x1) {
 		fp->w = 0;
 		fp->lbfsize = -fp->size;

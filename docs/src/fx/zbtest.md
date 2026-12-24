@@ -106,16 +106,6 @@ Parameters:
 
 Note: Quirk: two build variants exist and differ in their arguments.
 
-### torchGfx
-
-```c
-void torchGfx(void);
-```
-
-Draws a torch glow.
-
-Note: Quirk: this variant takes no torch argument and draws nothing.
-
 ### zbtestGfx
 
 ```c

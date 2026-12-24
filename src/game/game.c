@@ -3,6 +3,7 @@
 #include "../../include/boss.h"
 #include "../../include/game_layout.h"
 #include "../../include/game.h"
+#include "../../include/game_globals.h"
 #include "../../include/enemy.h"
 #include "../../include/game.h"
 #include "../../include/lv.h"
@@ -74,27 +75,27 @@ char *vafmt(char *fmt, ...);
  * @return Team name text.
  */
 char *gameGetTeamName(int team) {
-    if (gameCurgameparms.gametype == 4) {
+    if (curgameparms.gametype == 4) {
         if (team == 1) {
 #ifdef VERSION_US_1_1
             return teamNameFirst;
 #else
-            return gameLanguages[cur_language][423];
+            return languages[cur_language][423];
 #endif
         }
         if (team == 2) {
 #ifdef VERSION_US_1_1
             return teamNameSecond;
 #else
-            return gameLanguages[cur_language][424];
+            return languages[cur_language][424];
 #endif
         }
     }
 #ifdef VERSION_US_1_1
-    return vafmt(teamNameFormat, gameTeamNames[team].name);
+    return vafmt(teamNameFormat, teamNames[team].name);
 #else
-    return vafmt(teamNameFormat, gameLanguages[cur_language][706],
-                 gameLanguages[cur_language][gameTeamNames[team].textid]);
+    return vafmt(teamNameFormat, languages[cur_language][706],
+                 languages[cur_language][teamNames[team].textid]);
 #endif
 }
 
@@ -123,7 +124,7 @@ char *gameFormatBagTagTime(int ticks) {
 #ifdef VERSION_US_1_1
         return bagTagEmptyTime;
 #else
-        return gameLanguages[cur_language][440];
+        return languages[cur_language][440];
 #endif
     }
     return vafmt(bagTagTimeFormat, minutes, seconds % 60, tenths);
@@ -156,7 +157,7 @@ char *gameFormatTime(int ticks) {
 #ifdef VERSION_US_1_1
         return gameTimeZero;
 #else
-        return gameLanguages[cur_language][440];
+        return languages[cur_language][440];
 #endif
     }
     seconds = ticks / framesPerSecond;
@@ -176,7 +177,7 @@ char *gameFormatTime(int ticks) {
 #ifdef VERSION_US_1_1
     strcat(timestr_pad, vafmt(gameTimeSecondsFormat, seconds % 60, tenths));
 #else
-    strcat(timestr_pad, vafmt(gameTimeSecondsFormat, seconds % 60, tenths, gameLanguages[cur_language][707]));
+    strcat(timestr_pad, vafmt(gameTimeSecondsFormat, seconds % 60, tenths, languages[cur_language][707]));
 #endif
     return timestr_pad;
 }
@@ -190,9 +191,9 @@ RankChallenge *challengeGetSetup(void);
  * @return Rank value.
  */
 int gameModeDisplayRank(void) {
-    if (gameCurgameparms.flags & 0x20) {
+    if (curgameparms.flags & 0x20) {
         RankChallenge *challenge = challengeGetSetup();
-        switch (gameCurgameparms.challenge) {
+        switch (curgameparms.challenge) {
         case 0:
         case 1:
         case 17:
@@ -209,7 +210,7 @@ int gameModeDisplayRank(void) {
         }
         }
     }
-    return gameCurgameparms.gametype != 7;
+    return curgameparms.gametype != 7;
 }
 
 #ifdef VERSION_US_1_1
@@ -255,50 +256,50 @@ int gameStatusUpdated(void) {
     LevelStats *levelStats;
     statsCalc();
     statsCalcMedals();
-    if (!(gameAllowedcheats & gameSelectedcheats & gameUnlockedcheats) && !(gameCurgameparms.flags & 0x2000)) {
-        if (gameCurgameparms.gametype == 7 && (unsigned)lvlevelnum < 30) {
+    if (!(allowedcheats & selectedcheats & unlockedcheats) && !(curgameparms.flags & 0x2000)) {
+        if (curgameparms.gametype == 7 && (unsigned)lvlevelnum < 30) {
             unsigned time = gameframe;
             for (i = 0; i < lvnumplayers; i++) {
                 levelStats = &statsGetPlayer(i)->levels[lvlevelnum];
                 levelStats->plays++;
                 levelStats->time += time;
-                if (gameCurgameparms.flags & 0x10000000)
+                if (curgameparms.flags & 0x10000000)
                     statsGetPlayer(i)->completed++;
             }
-            if ((gameCurgameparms.flags & 0x30000000) == 0x10000000) {
+            if ((curgameparms.flags & 0x30000000) == 0x10000000) {
                 for (i = 0; i < lvnumplayers; i++) {
-                    if (statusPlayers[i].state != 4) {
+                    if (((StatusPlayer *)players)[i].state != 4) {
                         unsigned *record;
                         levelStats = &statsGetPlayer(i)->levels[lvlevelnum];
                         record = lvnumplayers == 1 ? levelStats->solo : levelStats->coop;
-                        if (!record[gameCurgameparms.difficulty] || record[gameCurgameparms.difficulty] >= time) {
-                            gameCurgameparms.flags |= 0x40000000u << i;
-                            record[gameCurgameparms.difficulty] = time;
+                        if (!record[curgameparms.difficulty] || record[curgameparms.difficulty] >= time) {
+                            curgameparms.flags |= 0x40000000u << i;
+                            record[curgameparms.difficulty] = time;
                         }
                     }
                 }
             }
         }
-        if (gameCurgameparms.flags & 32) {
-            ChallengeStats *c = &statsGetPlayer(0)->challenges[gameCurgameparms.challenge];
-            if (gameCurgameparms.flags & 0x10000000) {
+        if (curgameparms.flags & 32) {
+            ChallengeStats *c = &statsGetPlayer(0)->challenges[curgameparms.challenge];
+            if (curgameparms.flags & 0x10000000) {
                 if (challengeIsBestScore()) {
-                    gameCurgameparms.flags |= 0x40000000;
+                    curgameparms.flags |= 0x40000000;
                     c->score = challengeGetScore();
                 }
                 c->wins++;
             }
         }
         for (i = 0; i < lvnumplayers; i++) {
-            StatusChar *chr = statusPlayers[i].prop->chr;
+            StatusChar *chr = ((StatusPlayer *)players)[i].prop->chr;
             if ((unsigned)chr->id < 80)
                 statsGetPlayer(i)->chars[chr->id]++;
         }
         for (i = 0; i < lvnumplayers; i++) {
-            if (gameCurgameparms.flags & 32) {
+            if (curgameparms.flags & 32) {
                 statsGetPlayer(i)->challenge[0]++;
                 statsAddToLife(statsGetPlayer(i)->challenge, i);
-            } else if (gameCurgameparms.gametype == 7) {
+            } else if (curgameparms.gametype == 7) {
                 statsGetPlayer(i)->story[0]++;
                 statsAddToLife(statsGetPlayer(i)->story, i);
             } else {
@@ -324,65 +325,65 @@ int soundStart(int sound, float *position);
 void gameEndLevelSound(void) {
     int sound = -1;
 
-    if (gameCurgameparms.gametype == 7 || (gameCurgameparms.flags & 0x20) ||
-        gameCurgameparms.gametype == 4 || gameCurgameparms.gametype == 6) {
+    if (curgameparms.gametype == 7 || (curgameparms.flags & 0x20) ||
+        curgameparms.gametype == 4 || curgameparms.gametype == 6) {
         switch (lvlevelnum) {
         case 23:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 77 : 78;
+            sound = (curgameparms.flags & 0x10000000) ? 77 : 78;
             break;
         case 21:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 73 : 74;
+            sound = (curgameparms.flags & 0x10000000) ? 73 : 74;
             break;
         case 14:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 63 : 64;
+            sound = (curgameparms.flags & 0x10000000) ? 63 : 64;
             break;
         case 2:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 47 : 48;
+            sound = (curgameparms.flags & 0x10000000) ? 47 : 48;
             break;
         case 5:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 49 : 50;
+            sound = (curgameparms.flags & 0x10000000) ? 49 : 50;
             break;
         case 9:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 53 : 54;
+            sound = (curgameparms.flags & 0x10000000) ? 53 : 54;
             break;
         case 8:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 51 : 52;
+            sound = (curgameparms.flags & 0x10000000) ? 51 : 52;
             break;
         case 24:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 79 : 80;
+            sound = (curgameparms.flags & 0x10000000) ? 79 : 80;
             break;
         case 27:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 85 : 86;
+            sound = (curgameparms.flags & 0x10000000) ? 85 : 86;
             break;
         case 26:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 83 : 84;
+            sound = (curgameparms.flags & 0x10000000) ? 83 : 84;
             break;
         case 16:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 67 : 68;
+            sound = (curgameparms.flags & 0x10000000) ? 67 : 68;
             break;
         case 13:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 61 : 62;
+            sound = (curgameparms.flags & 0x10000000) ? 61 : 62;
             break;
         case 11:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 57 : 58;
+            sound = (curgameparms.flags & 0x10000000) ? 57 : 58;
             break;
         case 22:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 75 : 76;
+            sound = (curgameparms.flags & 0x10000000) ? 75 : 76;
             break;
         case 15:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 65 : 66;
+            sound = (curgameparms.flags & 0x10000000) ? 65 : 66;
             break;
         case 17:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 69 : 70;
+            sound = (curgameparms.flags & 0x10000000) ? 69 : 70;
             break;
         case 18:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 71 : 72;
+            sound = (curgameparms.flags & 0x10000000) ? 71 : 72;
             break;
         case 10:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 55 : 56;
+            sound = (curgameparms.flags & 0x10000000) ? 55 : 56;
             break;
         case 12:
-            sound = (gameCurgameparms.flags & 0x10000000) ? 59 : 60;
+            sound = (curgameparms.flags & 0x10000000) ? 59 : 60;
             break;
         }
     }
@@ -429,8 +430,8 @@ void gameLevelCompleted(void) {
     gamestate = 4;
     timePause(1);
     gameEndLevelSound();
-    if (gameCurgameparms.gametype < 8) {
-        if (gameCurgameparms.gametype > 0) {
+    if (curgameparms.gametype < 8) {
+        if (curgameparms.gametype > 0) {
             for (i = 0; i < lvnumplayers; i++) {
                 ingamemenuStart(i);
             }
@@ -444,15 +445,15 @@ void gameLevelCompleted(void) {
 void gmStoryTick(void) {
     int i = 0;
     while (i < lvnumplayers + numactivechars) {
-        if (gameChrinfo[i].alive > 0) {
-            gameCurgameparms.flags |= 0x10000000;
+        if (chrinfo[i].alive > 0) {
+            curgameparms.flags |= 0x10000000;
             gameLevelCompleted();
             break;
         }
         i++;
     }
     if (unlockCombo()) {
-        gameCurgameparms.flags |= 0x10000000;
+        curgameparms.flags |= 0x10000000;
         gameLevelCompleted();
     }
 }
@@ -470,28 +471,28 @@ void gmDeathmatchTick(void) {
     int best = (int)0x80000000;
     int i;
 
-    if (!(gameCurgameparms.flags & 0x08000000)) {
+    if (!(curgameparms.flags & 0x08000000)) {
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            if (chrCountKills(&gameChrinfo[i]) > 0) {
+            if (chrCountKills(&chrinfo[i]) > 0) {
                 const char *message;
 #ifdef VERSION_US_1_1
-                message = vafmt(firstKillFormat, gameChrinfo[i].name);
+                message = vafmt(firstKillFormat, chrinfo[i].name);
 #else
-                message = vafmt(firstKillFormat, gameLanguages[cur_language][443], gameChrinfo[i].name);
+                message = vafmt(firstKillFormat, languages[cur_language][443], chrinfo[i].name);
 #endif
                 for (i = 0; i < lvnumplayers; i++) {
                     hudMessage(i, message);
                 }
-                gameCurgameparms.flags |= 0x08000000;
+                curgameparms.flags |= 0x08000000;
                 break;
             }
         }
     }
-    if (gameCurgameparms.flags & 0x8000) {
+    if (curgameparms.flags & 0x8000) {
         unsigned char seen[108];
         memset(seen, 0, sizeof(seen));
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            int team = *(int *)((unsigned char *)&gameChrinfo[i] + 24);
+            int team = *(int *)((unsigned char *)&chrinfo[i] + 24);
             if (!seen[team]) {
                 int score;
                 seen[team] = 1;
@@ -499,36 +500,36 @@ void gmDeathmatchTick(void) {
                 if (best < score) {
                     best = score;
                 }
-                if (score >= gameCurgameparms.teamScoreLimit) {
+                if (score >= curgameparms.teamScoreLimit) {
                     gameLevelCompleted();
                     break;
                 }
             }
         }
     }
-    if (best != (int)0x80000000 && best < gameCurgameparms.teamScoreLimit) {
-        int remaining = gameCurgameparms.teamScoreLimit - best;
+    if (best != (int)0x80000000 && best < curgameparms.teamScoreLimit) {
+        int remaining = curgameparms.teamScoreLimit - best;
         const char *message = 0;
         if (remaining >= 4) {
-            gameCurgameparms.flags &= ~0x01000000;
+            curgameparms.flags &= ~0x01000000;
         }
         if (remaining >= 3) {
-            gameCurgameparms.flags &= ~0x02000000;
+            curgameparms.flags &= ~0x02000000;
         }
-        if (remaining == 3 && !(gameCurgameparms.flags & 0x01000000)) {
-            gameCurgameparms.flags |= 0x01000000;
+        if (remaining == 3 && !(curgameparms.flags & 0x01000000)) {
+            curgameparms.flags |= 0x01000000;
 #ifdef VERSION_US_1_1
             message = threeKillsLeft;
 #else
-            message = gameLanguages[cur_language][708];
+            message = languages[cur_language][708];
 #endif
             soundStart(199, 0);
-        } else if (remaining == 2 && !(gameCurgameparms.flags & 0x02000000)) {
-            gameCurgameparms.flags |= 0x02000000;
+        } else if (remaining == 2 && !(curgameparms.flags & 0x02000000)) {
+            curgameparms.flags |= 0x02000000;
 #ifdef VERSION_US_1_1
             message = twoKillsLeft;
 #else
-            message = gameLanguages[cur_language][709];
+            message = languages[cur_language][709];
 #endif
             soundStart(199, 0);
         }
@@ -558,7 +559,7 @@ void gmBagTagTick(void) {
     int i;
 
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        if (gameChrinfo[i].hasBag) {
+        if (chrinfo[i].hasBag) {
             owner = i;
             break;
         }
@@ -569,26 +570,26 @@ void gmBagTagTick(void) {
         if (owner >= 0) {
             char *message;
 #ifdef VERSION_US_1_1
-            message = vafmt(bagTagPickupFormat, gameChrinfo[bagowner].name);
+            message = vafmt(bagTagPickupFormat, chrinfo[bagowner].name);
             if (bagowner < lvnumplayers) {
                 hudMessage(bagowner, bagTagPickupMessage);
             }
 #else
-            message = vafmt(bagTagPickupFormat, gameChrinfo[bagowner].name, gameLanguages[cur_language][711]);
+            message = vafmt(bagTagPickupFormat, chrinfo[bagowner].name, languages[cur_language][711]);
             if (bagowner < lvnumplayers) {
-                hudMessage(bagowner, gameLanguages[cur_language][712]);
+                hudMessage(bagowner, languages[cur_language][712]);
             }
 #endif
             for (i = 0; i < lvnumplayers; i++) {
                 if (i != bagowner) {
-                    playerMessage(&gamePlayers[i], message);
+                    playerMessage(&((BagTagPlayer *)players)[i], message);
                 }
             }
         }
     }
 
     if (bagowner >= 0) {
-        gameChrinfo[bagowner].alive += updateframesi;
+        chrinfo[bagowner].alive += updateframesi;
         if (bagowner < lvnumplayers) {
 #ifdef VERSION_EU
             hudShowScore(bagowner, 264);
@@ -607,10 +608,10 @@ void gmBagTagTick(void) {
  * Per frame check of capture the flag, which ends the match when a team reaches the score limit.
  */
 void gmCtfTick(void) {
-    if (gameCurgameparms.scorelimit != 0) {
+    if (curgameparms.scorelimit != 0) {
         int i;
         for (i = 0; i < 5; i++) {
-            if (teamGetScore(i + 1) == gameCurgameparms.scorelimit) {
+            if (teamGetScore(i + 1) == curgameparms.scorelimit) {
                 gameLevelCompleted();
                 break;
             }
@@ -656,9 +657,9 @@ void enemyAddToBagList(void *prop, int pad);
  */
 void gmKnockOutTick(void) {
     int i, freeIndex = -1, active;
-    if (gameCurgameparms.scorelimit) {
+    if (curgameparms.scorelimit) {
         for (i = 0; i < 5; i++) {
-            if (teamGetScore(i + 1) == gameCurgameparms.scorelimit) {
+            if (teamGetScore(i + 1) == curgameparms.scorelimit) {
                 gameLevelCompleted();
                 break;
             }
@@ -708,7 +709,7 @@ void gmKnockOutTick(void) {
                 if (kobagpropnum == 325)
                     height = 0.17f;
                 prop = propNewPickupOnPadExtref(kobagpropnum, 1, kobagpropnum, 5,
-                                                gameLevelpads[pad].extref, 0, 0, 0, 0, 0, 0, 0, height);
+                                                levelpads[pad].extref, 0, 0, 0, 0, 0, 0, 0, height);
                 enemyAddToBagList(prop, pad);
             } else {
                 prop = bagspawn[freeIndex].prop;
@@ -716,9 +717,9 @@ void gmKnockOutTick(void) {
             data = prop->data;
             prop->flags |= 1;
             data->padnum = pad;
-            prop->pos[0] = gameLevelpads[pad].pos[0];
-            prop->pos[1] = gameLevelpads[pad].pos[1] + data->height;
-            prop->pos[2] = gameLevelpads[pad].pos[2];
+            prop->pos[0] = levelpads[pad].pos[0];
+            prop->pos[1] = levelpads[pad].pos[1] + data->height;
+            prop->pos[2] = levelpads[pad].pos[2];
             soundStart(200, 0);
         }
     }
@@ -750,7 +751,7 @@ void gmEscortSetup(void) {
  * @return 1 when it has arrived, else 0.
  */
 int gmEscorteeReachedDest(void) {
-    if (escortee_destpad >= 0 && gameEscort[0] != 0 && gameEscort[0]->mode == 8 && gameEscort[0]->data->destpad == escortee_destpad) {
+    if (escortee_destpad >= 0 && escort[0] != 0 && escort[0]->mode == 8 && escort[0]->data->destpad == escortee_destpad) {
         return 1;
     }
     return 0;
@@ -759,22 +760,22 @@ int gmEscorteeReachedDest(void) {
  * Per frame check of gameEscort mode, which ends the match when a team scores.
  */
 void gmEscortTick(void) {
-    EscortData *data = gameEscort[0]->data;
+    EscortData *data = escort[0]->data;
     int i;
     for (i = 0; i < 5; i++) {
         if (teamGetScore(i + 1) > 0) {
-            gameCurgameparms.flags |= 0x20000000;
+            curgameparms.flags |= 0x20000000;
             gameLevelCompleted();
             break;
         }
     }
     if (gmEscorteeReachedDest()) {
         data->state = 1;
-        gameCurgameparms.flags |= 0x10000000;
+        curgameparms.flags |= 0x10000000;
         gameLevelCompleted();
     }
     if (unlockCombo()) {
-        gameCurgameparms.flags |= 0x10000000;
+        curgameparms.flags |= 0x10000000;
         gameLevelCompleted();
     }
 }
@@ -825,7 +826,6 @@ typedef struct {
 int gmLastStandAllBasesDestroyed(void);
 float sqrtf(float x);
 void propKill(LsProp *prop);
-void lsPlayerMessage(LsPlayer *player, const char *message) __asm__("playerMessage");
 void hudMessage(int player, const char *message);
 char *vafmt(char *fmt, ...);
 
@@ -845,29 +845,29 @@ void gmLastStandTick(void) {
     int i;
     if (enemyGetNumBases() <= 0) {
         for (i = 0; i < lvnumplayers; i++) {
-            if (lsPlayers[i].state == 4) {
+            if (players[i].state == 4) {
                 dead++;
             } else {
                 break;
             }
         }
         if (dead == lvnumplayers) {
-            gameCurgameparms.flags |= 0x20000000;
+            curgameparms.flags |= 0x20000000;
             gameLevelCompleted();
             return;
         }
     } else if (gmLastStandAllBasesDestroyed()) {
-        gameCurgameparms.flags |= 0x20000000;
+        curgameparms.flags |= 0x20000000;
         gameLevelCompleted();
         return;
     }
     for (i = 0; i < lvnumplayers; i++) {
-        LsProp *p = lsPlayers[i].prop;
+        LsProp *p = players[i].prop;
         LsData *d = p->data;
         float dx = p->pos[0] - info->x;
         float dz = -(p->pos[2] - info->z);
         float dist = sqrtf(dx * dx + dz * dz);
-        if (lsPlayers[i].state == 4) {
+        if (players[i].state == 4) {
             continue;
         }
         if (info->radius < dist) {
@@ -879,9 +879,9 @@ void gmLastStandTick(void) {
             if (t <= 0) {
                 propKill(p);
 #ifdef VERSION_US_1_1
-                lsPlayerMessage(&lsPlayers[i], gmLastStandTooLate);
+                playerMessage((BagTagPlayer *)&players[i],gmLastStandTooLate);
 #else
-                lsPlayerMessage(&lsPlayers[i], gameLanguages[cur_language][713]);
+                playerMessage((BagTagPlayer *)&players[i],languages[cur_language][713]);
 #endif
             } else if (t % fps == 0) {
 #ifdef VERSION_US_1_1
@@ -889,7 +889,7 @@ void gmLastStandTick(void) {
 #else
                 {
                     int secs = t / fps;
-                    hudMessage(i, vafmt(gmLastStandFormat, gameLanguages[cur_language][714], secs, gameLanguages[cur_language][715]));
+                    hudMessage(i, vafmt(gmLastStandFormat, languages[cur_language][714], secs, languages[cur_language][715]));
                 }
 #endif
                 soundStart(200, 0);
@@ -966,7 +966,7 @@ void gameLevelTick(void) {
     memset(seen, 0, 109);
     gameranksizeteam = 0;
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        team = *(int *)((u8 *)&gameChrinfo[i] + 24);
+        team = *(int *)((u8 *)&chrinfo[i] + 24);
         if (!seen[team]) {
             seen[team] = 1;
             ((GlRank *)ranktableteam)[gameranksizeteam].score = teamGetScore(team);
@@ -982,32 +982,32 @@ void gameLevelTick(void) {
         gameranksizechr++;
     }
     bubbleSort(ranktablechr, gamerankschr, gameranksizechr);
-    if (gameCurgameparms.flags & 0x20) {
+    if (curgameparms.flags & 0x20) {
         challengeTick();
-        if (gameCurgameparms.flags & 0x30000000) {
+        if (curgameparms.flags & 0x30000000) {
             return;
         }
     }
-    if (gameCurgameparms.flags & 0x4000) {
-        if (gameCurgameparms.timeLimit > 0) {
+    if (curgameparms.flags & 0x4000) {
+        if (curgameparms.timeLimit > 0) {
             char *msg = 0;
 #ifdef VERSION_EU
-            int secs = gameCurgameparms.timeLimit / 50;
+            int secs = curgameparms.timeLimit / 50;
 #else
-            int secs = gameCurgameparms.timeLimit / 60;
+            int secs = curgameparms.timeLimit / 60;
 #endif
-            if (secs < 60 && !(gameCurgameparms.timeWarned & 1)) {
-                gameCurgameparms.timeWarned |= 1;
+            if (secs < 60 && !(curgameparms.timeWarned & 1)) {
+                curgameparms.timeWarned |= 1;
 #ifdef VERSION_US_1_1
                 msg = gameOneMinuteLeft;
 #else
-                msg = gameLanguages[cur_language][441];
+                msg = languages[cur_language][441];
 #endif
                 soundStart(199, 0);
             } else {
                 int k;
                 for (k = 9; k >= 0; k--) {
-                    if (secs < k + 1 && !(gameCurgameparms.timeWarned & (2 << k))) {
+                    if (secs < k + 1 && !(curgameparms.timeWarned & (2 << k))) {
 #ifdef VERSION_US_1_1
                         if (k + 1 != 10) {
                             msg = vafmt(gameLevelTickFormat, k + 1);
@@ -1016,12 +1016,12 @@ void gameLevelTick(void) {
                         }
 #else
                         if (k + 1 == 10) {
-                            msg = gameLanguages[cur_language][442];
+                            msg = languages[cur_language][442];
                         } else {
                             msg = vafmt(gameLevelTickFormat, k + 1);
                         }
 #endif
-                        gameCurgameparms.timeWarned |= 2 << k;
+                        curgameparms.timeWarned |= 2 << k;
                         soundStart(200, 0);
                         break;
                     }
@@ -1032,14 +1032,14 @@ void gameLevelTick(void) {
                     hudMessage(j, msg);
                 }
             }
-            gameCurgameparms.timeLimit -= updateframesi;
-            if (gameCurgameparms.timeLimit <= 0) {
+            curgameparms.timeLimit -= updateframesi;
+            if (curgameparms.timeLimit <= 0) {
                 gameLevelCompleted();
                 soundStart(198, 0);
             }
         }
     }
-    switch (gameCurgameparms.gametype) {
+    switch (curgameparms.gametype) {
     case 7:
         gmStoryTick();
         break;
@@ -1089,26 +1089,26 @@ void gameRestart(void) {
     gamestate = 2;
     gameframe = 0;
     timePause(0);
-    gameCurgameparms.flags &= 0xfffff;
-    gameCurgameparms.timeWarned = 0;
-    memset(gameCurgameparms.active, 0, 5);
-    for (i = 0; i < gameCurgameparms.numteams; i++) {
-        gameCurgameparms.active[gameCurgameparms.teams[i] - 1] = 1;
+    curgameparms.flags &= 0xfffff;
+    curgameparms.timeWarned = 0;
+    memset(curgameparms.active, 0, 5);
+    for (i = 0; i < curgameparms.numteams; i++) {
+        curgameparms.active[curgameparms.teams[i] - 1] = 1;
     }
-    gameCurgameparms.total = 0;
-    for (i = gameCurgameparms.players; i < gameCurgameparms.players + gameCurgameparms.bots; i++) {
-        gameCurgameparms.total += gameCurgameparms.values[i];
+    curgameparms.total = 0;
+    for (i = curgameparms.players; i < curgameparms.players + curgameparms.bots; i++) {
+        curgameparms.total += curgameparms.values[i];
     }
     {
-        register int teams __asm__("$3") = gameCurgameparms.numteams;
+        register int teams __asm__("$3") = curgameparms.numteams;
         
         if (teams) {
-            for (i = 0; i < gameCurgameparms.numteams; i++) {
+            for (i = 0; i < curgameparms.numteams; i++) {
             }
-            if (gameCurgameparms.numteams) {
-                for (i = 0; i < gameCurgameparms.players; i++) {
+            if (curgameparms.numteams) {
+                for (i = 0; i < curgameparms.players; i++) {
                 }
-                for (; i < gameCurgameparms.players + gameCurgameparms.bots; i++) {
+                for (; i < curgameparms.players + curgameparms.bots; i++) {
                 }
             }
         }
@@ -1138,48 +1138,48 @@ void gameReset(void) {
         GameGameParms *hdr;
         demoLoad(deferedgameparms.levelnum);
         hdr = demoGetHeader();
-        memset(&gameCurgameparms, 0, 112);
-        gameCurgameparms = *hdr;
-        gameCurgameparms.flags = (gameCurgameparms.flags & 0xfffffffdU) | 0x2000;
+        memset(&curgameparms, 0, 112);
+        curgameparms = *hdr;
+        curgameparms.flags = (curgameparms.flags & 0xfffffffdU) | 0x2000;
         statsCombine(0);
     } else {
-        gameCurgameparms = deferedgameparms;
+        curgameparms = deferedgameparms;
         replayReset(0, 0, 0, 0);
         if (signonGet(0) >= 0 && levelAvail(105)) {
-            gameCurgameparms.flags |= 0x1000;
+            curgameparms.flags |= 0x1000;
         }
     }
-    switch (gameCurgameparms.levelnum) {
+    switch (curgameparms.levelnum) {
     case 6:
     case 101:
     case 102:
     case 103:
     case 105:
-        gameCurgameparms.gametype = 0;
-        ((GPH *)&gameCurgameparms)->players = 1;
-        ((GPH *)&gameCurgameparms)->param8 = 0;
-        ((GPH *)&gameCurgameparms)->local = 1;
+        curgameparms.gametype = 0;
+        ((GPH *)&curgameparms)->players = 1;
+        ((GPH *)&curgameparms)->param8 = 0;
+        ((GPH *)&curgameparms)->local = 1;
         break;
     }
-    switch (gameCurgameparms.gametype) {
+    switch (curgameparms.gametype) {
     case 2:
     case 4:
     case 5:
     case 6:
-        gameCurgameparms.flags |= 1;
+        curgameparms.flags |= 1;
         break;
     case 1:
     case 3:
         break;
     }
-    lvlevelnum = gameCurgameparms.levelnum;
-    lvnumplayers = ((int *)&gameCurgameparms)[0];
-    ilinkSetNumLocalPlayers(((int *)&gameCurgameparms)[1]);
-    if (gameCurgameparms.timeLimit > 0) {
-        gameCurgameparms.flags |= 0x4000;
+    lvlevelnum = curgameparms.levelnum;
+    lvnumplayers = ((int *)&curgameparms)[0];
+    ilinkSetNumLocalPlayers(((int *)&curgameparms)[1]);
+    if (curgameparms.timeLimit > 0) {
+        curgameparms.flags |= 0x4000;
     }
-    if (gameCurgameparms.teamScoreLimit > 0) {
-        gameCurgameparms.flags |= 0x8000;
+    if (curgameparms.teamScoreLimit > 0) {
+        curgameparms.flags |= 0x8000;
     }
     cheatsReset();
     gameRestart();
@@ -1210,7 +1210,7 @@ void gameResetAfter(void) {
         gamestate = 3;
         break;
     }
-    switch (gameCurgameparms.gametype) {
+    switch (curgameparms.gametype) {
     case 1:
         bagowner = -1;
         break;
@@ -1225,7 +1225,7 @@ void gameResetAfter(void) {
     case 6:
         break;
     }
-    if (gameCurgameparms.flags & 0x20) {
+    if (curgameparms.flags & 0x20) {
         challengeRestart();
     }
 }
@@ -1265,11 +1265,11 @@ void gameTick(void) {
     case 5: {
         GameGameParms parms;
         memset(&parms, 0, sizeof(parms));
-        if (gameCurgameparms.flags & 0x2000) {
+        if (curgameparms.flags & 0x2000) {
             parms.levelnum = 102;
-        } else if (gameCurgameparms.flags & 0x40000) {
+        } else if (curgameparms.flags & 0x40000) {
             parms.levelnum = 103;
-        } else if (gameCurgameparms.flags & 0x1000) {
+        } else if (curgameparms.flags & 0x1000) {
             parms.levelnum = 102;
         } else if (levelAvail(105)) {
             parms.levelnum = 105;
@@ -1306,7 +1306,6 @@ __asm__(".include \"asm/data/game/game.c.0/rodata.0328_0330.s\"");
 #else
 __asm__(".include \"asm/data/game/game.c.0/rodata.0178_0180.s\"");
 #endif
-__asm__(".pushsection .rodata\ngameRodataEnd:\n.popsection");
 
 /**
  * Leaves the game and ends the level.

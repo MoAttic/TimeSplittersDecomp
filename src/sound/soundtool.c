@@ -498,7 +498,6 @@ static int defaultmessagetick(void) {
     return (joyNewBut(0) & 0x50) != 0;
 }
 
-__asm__("\t.p2align 3\n");
 
 /**
  * Ticks the message page and pops it when its wait function ends.

@@ -84,7 +84,7 @@ nan:
 	else {
 		register float divisor __asm__("$f2") = arg;
 		__asm__("" : "+f"(divisor));
-		z = atanf(efAtan2Absolute(y / divisor));
+		z = atanf(fabsf(y / divisor));
 	}
 	switch (quadrant) {
 	case 0: return z;

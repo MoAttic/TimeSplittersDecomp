@@ -1,5 +1,6 @@
 #include "../../../../../include/mprec_layout.h"
 #include "../../../../../include/game_libc.h"
+void *_calloc_r(struct MprecReent *r, unsigned int n, unsigned int size);
 
 
 struct MprecBigint *_Balloc(struct MprecReent *r, int k)
@@ -7,13 +8,13 @@ struct MprecBigint *_Balloc(struct MprecReent *r, int k)
 	int size;
 	struct MprecBigint *b;
 
-	if (!r->freelist && !(r->freelist = mprec_calloc_r(r, sizeof(b), 16)))
+	if (!r->freelist && !(r->freelist = _calloc_r(r, sizeof(b), 16)))
 		return 0;
 	if ((b = r->freelist[k]) != 0)
 		r->freelist[k] = b->next;
 	else {
 		size = 1 << k;
-		b = mprec_calloc_r(r, 1, sizeof(*b) + (size - 1) * sizeof(unsigned int));
+		b = _calloc_r(r, 1, sizeof(*b) + (size - 1) * sizeof(unsigned int));
 		if (!b)
 			return 0;
 		b->k = k;

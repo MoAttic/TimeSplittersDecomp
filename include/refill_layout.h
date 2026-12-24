@@ -35,7 +35,5 @@ typedef struct {
 
 struct RefillReent;
 extern struct RefillReent *_impure_ptr __attribute__((section(".data")));
-extern void refill__smakebuf(refillFILE *fp) __asm__("__smakebuf");
-extern int refillFflush(refillFILE *fp) __asm__("fflush");
 
 #endif

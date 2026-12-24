@@ -88,18 +88,11 @@ extern u16 padactcuritem;
 extern int (*msgbox_func)(void);
 extern u32 editflags;
 #ifdef VERSION_EU
-extern EditorFrontCtl *mmMenusFront __asm__("front");
 #endif
 #if !(defined(VERSION_EU)) && (defined(VERSION_US_1_1))
-extern EditorFrontCtl *mmMenusFront __asm__("front");
 #endif
 #if !(defined(VERSION_EU) || (defined(VERSION_US_1_1)))
-extern EditorFrontCtl *mmMenusFront __asm__("front");
 #endif
-extern EditorWinGeom mmMenusWindow __asm__("window");
-extern char mmMenusMapdesc[] __asm__("mapdesc");
-extern PadObject *mmMenusZoomtileobj __asm__("zoomtileobj");
-extern PadObject *mmMenusMapobjects __asm__("mapobjects");
-extern ItemDef mmMenusItemdefs[] __asm__("itemdefs");
+extern char mapdesc[];
 
 #endif

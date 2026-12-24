@@ -6,6 +6,7 @@
 struct _reent { int errno_; int stdin_; PrintfFILE *stdout_; };
 
 #include "../../../../../include/vfprintf.h"
+int _vfprintf_r(struct VfprintfReent *r, VfprintfFILE *fp, const char *format, char *args);
 
 int _printf_r(struct _reent *ptr, const char *fmt, ...)
 {
@@ -13,7 +14,7 @@ int _printf_r(struct _reent *ptr, const char *fmt, ...)
 	va_list ap;
 
 	va_start(ap, fmt);
-	ret = printf_vfprintf_r(ptr, ptr->stdout_, fmt, ap);
+	ret = _vfprintf_r((struct VfprintfReent *)ptr, (VfprintfFILE *)ptr->stdout_, fmt, ap);
 	va_end(ap);
 	return ret;
 }
