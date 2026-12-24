@@ -1195,11 +1195,11 @@ int gunsinventory[33] = {
     7, 8, 9, 10, 16, 11, 18, 19, 20, 21, 32,
 };
 
-/** Offset vector m of the held gun that `gunUpdate` reads. */
+/** Eye offset of the male third person body that `gunUpdate` shows during a melee attack. */
 static float offsetvecjoy_m[4] __attribute__((aligned(16))) = { -0.291753f, -0.000803f, 0.0f, 0.0f };
-/** Offset vector f of the held gun that `gunUpdate` reads. */
+/** The same offset for the female body. */
 static float offsetvecjoy_f[4] __attribute__((aligned(16))) = { -0.216191f, 0.076035f, 0.0f, 0.0f };
-/** Offset vector rf of the held gun that `gunUpdate` reads. */
+/** The same offset for character type 24. */
 static float offsetvecjoy_rf[4] __attribute__((aligned(16))) = { -0.149401f, 0.658415f, 0.0f, 0.0f };
 
 /** Segment counter of the shot trace. */
@@ -1928,7 +1928,7 @@ void gunPlayerFire(GunHandState *hand, GunViewState *view, int mode, int alt, in
 int curAnim(ChrShotProp *, int);
 int moveFindRoom(float *, float, float);
 double sqrt(double);
-void propDamage(ChrShotProp *, ChrShotProp *, float *, int, int, int, int, int, float);
+void propDamage(ChrShotProp *, ChrShotProp *, float *, int, float *, float *, int, int, float);
 #define SHOT_LEN2(a) ((a)[0] * (a)[0] + (a)[1] * (a)[1] + (a)[2] * (a)[2])
 /**
  * Upper half of the address of the gun table.
@@ -2615,11 +2615,6 @@ void gunFire(Prop *prop, GunHandState *hand, int viewAddr, int right, float *vel
     }
 }
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/gun/gun.c.0/rodata.03b8_0410.s\"");
-#else
-__asm__(".include \"asm/data/gun/gun.c.0/rodata.0208_0260.s\"");
-#endif
 
 /**
  * Returns a view's reload animation to idle.
@@ -2955,9 +2950,10 @@ void particleSetViewmask(int *p, int m);
  * @behavior Interpolates between the first two model vertices and spawns sparks there on two frames
  *     of every three, visible only to the current player.
  * @param g fuse gun data with its object.
+ * @param hand unused.
  * @param frac position along the fuse, 0 at the first vertex to 1 at the second.
  */
-void updateFuse(GunViewState *g, float frac) {
+void updateFuse(GunViewState *g, GunHandState *hand, float frac) {
     float m[16];
     float a[3];
     float b[3];
@@ -2992,13 +2988,6 @@ void updateFuse(GunViewState *g, float frac) {
         particleSetViewmask(particleNewGunSparks(0, p, z), 1 << currentplayer->index);
     }
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/gun/gun.c.0/lit4.0100_0198.s\"");
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/gun/gun.c.0/lit4.011c_01b4.s\"");
-#else
-__asm__(".include \"asm/data/gun/gun.c.0/lit4.0108_01a0.s\"");
-#endif
 /**
  * Gives a player the zoom levels of a gun.
  *
@@ -3011,15 +3000,704 @@ void gunSetPlayerZoom(GunPlayer *chr, int id) {
     chr->fov[2] = g->fov1;
     chr->fov[3] = g->fov2;
 }
-__asm__(".include \"asm/fn/gunUpdate.s\"");
-
-
-
+#ifdef VERSION_EU
+#define GUN_FPS 50.0f
+#else
+#define GUN_FPS 60.0f
+#endif
+int ilinkGetNumLocalPlayers(void);
 void propDelete(Prop *p);
+void obInstSetAnim(void *inst, int anim, float t);
+int joyNewBut(int player);
+int joyBut(int player);
+int joyReleaseBut(int player);
+void propRemovePropFromCollisionList(Prop *p);
+Prop *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float x, float y, float z,
+             float angle);
+void matrixRotY(float *m, float angle);
+int curAnimComplete(void *inst);
+Prop *propSwipeTest(Prop *p, float *pos, float *from, float *to, float *hitPos, float *hitNormal);
+int chrGetLastHitPart(void);
+void chrSetLastHitPart(int part);
+float anglediff(float from, float to);
+
+/* The shotgun reload runs every step at this fraction of its base length. */
+#define GUN_SHOTGUN_TIME(seconds) ((seconds) * 0.65f)
+/* Magnitude of a value; the argument is evaluated twice. */
+#define GUN_ABS(x) ((x) >= 0 ? (x) : -(x))
+/* Sends the current view rumble to the player's pad, with the small motor on one frame in four. */
+#define GUN_RUMBLE_PAD()                                                                     \
+    {                                                                                        \
+        GunPlayer *player = currentplayer;                                                   \
+        int low = joyGetShockLeft(player->index);                                            \
+        int high = joyGetShockRight(currentplayer->index);                                   \
+        joySetShock(player->index, low, (gameframe & 3) ? high : high + 128);                \
+    }
+
+/**
+ * Runs one hand of the current player's first person weapon for a frame: places the view model, then
+ * advances its state.
+ *
+ * @behavior Advances the shot timers, adds walk sway to the model, then runs `v->state`: 0 empty hand,
+ *     turret fire or melee body; 1 ready (fire, reload, switch); 2 and 6 lower and raise; 3 to 5 put
+ *     away and switch; 7 and 8 reload; 9 to 14 shotgun reload; 15 to 17 fuse grenade; 18 and 19 after
+ *     the throw. State 4 does nothing here. Ends by setting model flag 0x1 from `viewguns`.
+ * @param v view state of the hand. It belongs to the current player.
+ * @param left nonzero for the left hand.
+ * @note State 0 copies no eye offset into `offset` when the player model's gender word is neither 0
+ *     nor 1 and the character type is not 24, so the melee body is placed from stack contents.
+ * @note The melee body is created with the character type passed as both the type and the head of
+ *     `chrNew`.
+ * @note Timers advance by `updateframesf` over 60, or over 50 in the EU build. The angles added to
+ *     the model that also equal 60 do not change.
+ */
+void gunUpdate(GunViewState *v, int left) {
+    GunChr *chr = (GunChr *)currentplayer->prop->door;
+    GunHandState *hand = left ? &chr->left : &chr->right;
+    ComboPair *pair;
+    int type;
+    float m[16];
+    float offset[3];
+    float move[16];
+    float part[16];
+    float tip[3];
+    float end[3];
+    float hitPos[3];
+    float hitDir[3];
+
+    pair = &guncombos[chr->combo];
+    type = left ? pair->left : pair->right;
+    if ((left && !gunLeftHandAble(chr)) || (!left && !gunRightHandAble(chr))) {
+        type = -1;
+    }
+    v->tick += updateframesi;
+    hand->shotTimer += updateframesi;
+    if (v->model) {
+        v->model->ob->flags &= ~1;
+    }
+    if (hand->prop) {
+        hand->prop->ob->flags &= ~3;
+    }
+
+    if (v->state && v->model) {
+        float wave = g_SinTable[(int)((float)gameframe * 3.14159274f / 180 * 325.94931f + 0.5f) & 2047];
+        float previous =
+            g_SinTable[(int)((float)(gameframe - updateframesi) * 3.14159274f / 180 * 325.94931f + 0.5f) & 2047];
+        GunInfo *info = &guns[hand->type];
+        float side = 1.0f;
+        float scale;
+        float swayWeight;
+        float swayAngle;
+        float look;
+        float roll;
+        if (left) {
+            side = -1.0f;
+        }
+        if (wave >= 0.5f && previous < 0.5f) {
+            v->recoilStep = newrnd() * (1.0f / 4294967296.0f) * 5.0f;
+        }
+        roll = side * ((wave - 0.5f) * v->recoilStep);
+        v->model->pos[0] = (left ? -info->viewPosition[0] : info->viewPosition[0]) + currentplayer->sway;
+        v->model->pos[1] = info->viewPosition[1] + currentplayer->bob2;
+        v->model->pos[2] = info->viewPosition[2] + currentplayer->recoilPitch;
+        if ((hand->type >= 14 && hand->type <= 18) || hand->type == 25) {
+            swayWeight = 0.2f;
+        } else {
+            swayWeight = 1.0f;
+        }
+        scale = currentplayer->fov[0] / 60.0f;
+        swayAngle = swayWeight * 30.0f;
+        v->model->pitch = v->shift + swayAngle * currentplayer->look[3] * scale;
+        look = currentplayer->look[2];
+        v->model->yaw = 180.0f - (ilinkGetNumLocalPlayers() == 2 ? swayAngle * 2 : swayAngle) * look * scale;
+        v->model->rollOffset = roll + -2.0f;
+    }
+
+    switch (v->state) {
+    case 0:
+        if (type >= 0 && currentplayer->moveState != 6 && currentplayer->moveState != 7) {
+            hand->type = type;
+            v->timer = 0;
+            chr->pendingCombo = chr->combo;
+            v->state = 4;
+            if (v->model) {
+                propDelete(v->model);
+                v->model = 0;
+            }
+        } else if (!left) {
+            Prop *model = v->model;
+            Prop *owner = currentplayer->prop;
+            int moveState = currentplayer->moveState;
+            int anim = owner->ob->animBlock[3] == 1 ? 503 : 465;
+            int operating = 0;
+            if (moveState != 6 && moveState != 7) {
+                currentplayer->fov[3] = currentplayer->fov[2] = 60.0f;
+            } else if (moveState == 7) {
+                if (!v->model) {
+                    operating = 1;
+                } else if (!curAnim(v->model, anim)) {
+                    operating = 1;
+                }
+            }
+            if (operating) {
+                Prop *turret = ((PropCharacter *)owner->door)->remote;
+                GunHandState *gunner = (GunHandState *)((RTRemote *)turret->door)->link;
+                if (joyBut(currentplayer->index) & currentplayer->controls.values[0]) {
+                    gunRemoteFire(turret, gunner, 0, 0, 4, currentplayer->index);
+                } else if (joyBut(currentplayer->index) & currentplayer->controls.values[1]) {
+                    gunRemoteFire(turret, gunner, 1, 0, 4, currentplayer->index);
+                }
+            } else {
+                GunChr *body;
+                if (!model) {
+                    model = v->model = chrNew(chr->type, chr->type, 0, currentplayer->index + 104, -1, 0,
+                                              owner->pos[0], owner->pos[1], owner->pos[2], owner->yaw);
+                    propRemovePropFromCollisionList(model);
+                    model->type = 16;
+                    model->room = currentplayer->index + 201;
+                    model->flags10 |= 0x40000000 | (0x1000000 << currentplayer->index);
+                    model->ob->flags &= 0x3FFF;
+                    obInstSetAnim(model->ob, 3, 1.0f);
+                }
+                model->yaw = owner->yaw;
+                model->yawMin = owner->yawMin;
+                model->yawMax = owner->yawMax;
+                body = (GunChr *)model->door;
+                body->aimPitch = currentplayer->turn[2];
+                body->facing = currentplayer->turn[0];
+                if (chr->type == 24) {
+                    offset[0] = offsetvecjoy_rf[0];
+                    offset[1] = offsetvecjoy_rf[1];
+                    offset[2] = offsetvecjoy_rf[2];
+                } else if (currentplayer->prop->ob->animBlock[3] == 0) {
+                    offset[0] = offsetvecjoy_m[0];
+                    offset[1] = offsetvecjoy_m[1];
+                    offset[2] = offsetvecjoy_m[2];
+                } else if (currentplayer->prop->ob->animBlock[3] == 1) {
+                    offset[0] = offsetvecjoy_f[0];
+                    offset[1] = offsetvecjoy_f[1];
+                    offset[2] = offsetvecjoy_f[2];
+                }
+                matrixRotY(m, owner->yawMin * 3.14159274f / 180);
+                matrixVecMulAligned(m, offset);
+                {
+                    GunPlayer *player = (GunPlayer *)owner->handlerFlags;
+                    model->pos[0] = player->origin[0] + offset[0];
+                    model->pos[1] = player->origin[1] + (player->eyePos[1] - player->origin[1]) - player->height
+                                    + offset[1];
+                    model->pos[2] = player->origin[2] + offset[2];
+                }
+                if (curAnim(model, anim)) {
+                    if (curAnimComplete(model->ob)) {
+                        model->ob->flags &= 0x7FFF;
+                        obInstSetAnim(model->ob, 3, 1.0f);
+                    } else if (v->shotIssued) {
+                        Prop *hit = 0;
+                        matrixTransRotY(move, model->pos[0], model->pos[1], model->pos[2],
+                                        model->yaw * 3.14159274f / 180);
+                        sceVu0MulMatrix(part, move, (float *)model->ob->mtx + model->ob->skeleton->matrix * 16);
+                        tip[0] = part[12];
+                        tip[1] = part[13];
+                        tip[2] = part[14];
+                        sceVu0MulMatrix(part, move, (float *)model->ob->mtx + model->ob->skeleton->flash * 16);
+                        end[0] = tip[0] + (part[12] - tip[0]) * 2.5f;
+                        end[1] = tip[1] + (part[13] - tip[1]) * 2.5f;
+                        end[2] = tip[2] + (part[14] - tip[2]) * 2.5f;
+                        if (body->shotPos[0] != 0 || body->shotPos[1] != 0 || body->shotPos[2] != 0) {
+                            float frame = model->ob->state.anim.frame;
+                            float last = ((float *)pAnimations[model->ob->state.anim.number])[4];
+                            if (frame > last * 0.2f && frame < last * 0.5f) {
+                                Prop *found = propSwipeTest(owner, tip, body->shotPos, end, hitPos, 0);
+                                if (found == pLastPropPunched[currentplayer->index]) {
+                                    found = 0;
+                                }
+                                hit = found;
+                            }
+                        }
+                        if (hit && updateframesi > 0) {
+                            float inv;
+                            bulletExplodeMines(hitPos, 0.25f);
+                            hitDir[0] = end[0] - tip[0];
+                            hitDir[1] = end[1] - tip[1];
+                            hitDir[2] = end[2] - tip[2];
+                            pLastPropPunched[currentplayer->index] = hit;
+                            inv = 1.0f / sqrtf(hitDir[0] * hitDir[0] + hitDir[1] * hitDir[1] + hitDir[2] * hitDir[2]);
+                            hitDir[0] *= inv;
+                            hitDir[1] *= inv;
+                            hitDir[2] *= inv;
+                            if (hit->type == 8) {
+                                int count = hit->ob->model->numparts;
+                                int i;
+                                if (hit->ob->skeleton->partTypes[chrGetLastHitPart()]) {
+                                    if (hit->ob->skeleton->partTypes[chrGetLastHitPart()] != 11) {
+                                        for (i = 0; i < count; i++) {
+                                            if (!hit->ob->skeleton->partTypes[i]) {
+                                                chrSetLastHitPart(i);
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                                if (GUN_ABS(anglediff(owner->yawMin, hit->yawMin)) < 60.0f) {
+                                    propDamage(hit, owner, hitPos, 1, end, hitDir, 0, 0, 0.8f);
+                                } else {
+                                    propDamage(hit, owner, hitPos, 1, end, hitDir, 0, 0, 0.5f);
+                                }
+                            } else {
+                                propDamage(hit, owner, hitPos, 1, end, hitDir, 0, 0, 0.4f);
+                            }
+                        }
+                        body->shotPos[0] = end[0];
+                        body->shotPos[1] = end[1];
+                        body->shotPos[2] = end[2];
+                    }
+                } else if (!(chr->animFlags & 0x20)) {
+                    if ((joyBut(currentplayer->index) & currentplayer->controls.values[0])
+                        || (joyBut(currentplayer->index) & currentplayer->controls.values[1])) {
+                        ObInstance *ob = v->model->ob;
+                        pLastPropPunched[currentplayer->index] = 0;
+                        v->shotIssued = 1;
+                        ob->flags |= 0x8000;
+                        obInstSetAnim(ob, anim, 1.1f);
+                        if (updateframesi > 0) {
+                            if (newrnd() * (1.0f / 4294967296.0f) > 0.5f) {
+                                soundStart(171, owner->pos);
+                            } else {
+                                soundStart(172, owner->pos);
+                            }
+                        }
+                        body->shotPos[0] = 0;
+                        body->shotPos[1] = 0;
+                        body->shotPos[2] = 0;
+                    }
+                }
+            }
+        }
+        break;
+    case 1: {
+        GunInfo *info = &guns[hand->type];
+        gunUpdateParts(v, hand);
+        if (hand->type != type) {
+            v->state = 2;
+            v->timer = 0;
+            if (currentplayer->moveState != 6 && currentplayer->moveState != 7) {
+                currentplayer->fov[2] = info->fov1;
+                currentplayer->fov[3] = info->fov2;
+            }
+        } else if (currentplayer->moveState != 4 && updateframesi > 0) {
+            int ammo = guns[type].ammotype;
+            int both = 0;
+            int leftTick;
+            int rightTick;
+            int other;
+            int turn;
+            if (guncombos[chr->pendingCombo].left != -1) {
+                both = !chr->flags;
+            }
+            rightTick = currentplayer->right.tick;
+            leftTick = both ? currentplayer->left.tick : -1;
+            other = leftTick;
+            if (left) {
+                other = both ? rightTick : leftTick;
+            }
+            turn = 0;
+            if (both && currentplayer->left.state == 1 && chr->left.clip[ammo] > 0) {
+                if (rightTick < leftTick || currentplayer->right.state != 1 || !chr->right.clip[ammo]) {
+                    turn = 1;
+                }
+            }
+            if (joyNewBut(currentplayer->index) & currentplayer->controls.values[3]) {
+                gunReload((GunChr *)currentplayer->prop->door, hand, v, 1, left);
+            }
+            if (joyNewBut(currentplayer->index) & currentplayer->controls.values[0]) {
+                if (v->tick >= info->modes[0].delay[0] && !(both && other < info->modes[0].delay[0] / 2)
+                    && left == turn) {
+                    gunPlayerFire(hand, v, 0, 0, left);
+                }
+            } else if (joyBut(currentplayer->index) & currentplayer->controls.values[0]) {
+                if (v->tick >= info->modes[0].delay[1] && !(both && other < info->modes[0].delay[1] / 2)
+                    && left == turn) {
+                    gunPlayerFire(hand, v, 0, 1, left);
+                }
+            } else if (joyNewBut(currentplayer->index) & currentplayer->controls.values[1]) {
+                if (v->tick >= info->modes[1].delay[0] && !(both && other < info->modes[0].delay[0] / 2)
+                    && left == turn) {
+                    gunPlayerFire(hand, v, 1, 0, left);
+                }
+            } else if (joyBut(currentplayer->index) & currentplayer->controls.values[1]) {
+                if (v->tick >= info->modes[1].delay[1] && !(both && other < info->modes[0].delay[1] / 2)
+                    && left == turn) {
+                    gunPlayerFire(hand, v, 1, 1, left);
+                }
+            } else {
+                v->empty = 0;
+            }
+            if (!(joyBut(currentplayer->index) & currentplayer->controls.values[0])
+                && !(joyBut(currentplayer->index) & currentplayer->controls.values[1]) && hand->type != -1
+                && !hand->clip[info->ammotype]) {
+                gunReload((GunChr *)currentplayer->prop->door, hand, v, 0, left);
+            }
+        }
+        break;
+    }
+    case 2: {
+        float t = v->timer / 0.35f;
+        v->model->pos[1] -= t * 0.4f;
+        gunUpdateParts(v, hand);
+        v->model->pitch += t * 60.0f;
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= 0.35f) {
+            v->timer = 0;
+            v->state = 3;
+        }
+        break;
+    }
+    case 7: {
+        float duration = 0.35f;
+        float t;
+        if (hand->type == 8) {
+            duration = 0.32f;
+        }
+        t = v->timer / duration;
+        v->model->pos[1] -= t * 0.2f;
+        v->model->pitch += t * 60.0f;
+        gunUpdateParts(v, hand);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= duration) {
+            if (hand->type == 23) {
+                GunInfo *info = &guns[hand->type];
+                GunMode *mode = &info->modes[1];
+                int i;
+                if (!v->mode) {
+                    mode = &info->modes[0];
+                }
+                for (i = 0; i < v->count; i++) {
+                    addCartridge(v->player, 0, mode->casing, (CaseHand *)hand, (CaseModelState *)v,
+                                 (CaseGun *)info, (CaseChr *)chr);
+                }
+            }
+            resetPlayerGunReload(v, hand);
+            v->state = 8;
+            v->timer = 0;
+        }
+        break;
+    }
+    case 6: {
+        GunInfo *info = &guns[hand->type];
+        float t = (0.35f - v->timer) / 0.35f;
+        v->model->pos[1] -= t * 0.4f;
+        v->model->pitch += t * 60.0f;
+        gunUpdateParts(v, hand);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= 0.35f) {
+            v->timer = 0;
+            v->state = 1;
+            currentplayer->fov[2] = info->fov1;
+            currentplayer->fov[3] = info->fov2;
+            if (currentplayer->viewFlags & 2) {
+                currentplayer->fov[1] = currentplayer->fov[2];
+            }
+            if (hand->type == 25) {
+                soundStart(135, 0);
+            } else if (hand->type != 18) {
+                soundStart(137, 0);
+            }
+        }
+        break;
+    }
+    case 8: {
+        GunInfo *info = &guns[hand->type];
+        float duration = 0.35f;
+        float t;
+        if (hand->type == 8) {
+            duration = 0.32f;
+        }
+        t = (duration - v->timer) / duration;
+        v->model->pitch += t * 60.0f;
+        v->model->pos[1] -= t * 0.2f;
+        gunUpdateParts(v, hand);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= duration) {
+            v->timer = 0;
+            v->state = 1;
+            currentplayer->fov[2] = info->fov1;
+            currentplayer->fov[3] = info->fov2;
+        }
+        break;
+    }
+    case 9: {
+        float t = v->timer / GUN_SHOTGUN_TIME(0.15f);
+        v->barrelAngle = t * 45.0f;
+        v->model->pitch += t * -20.0f;
+        gunUpdateParts(v, hand);
+        updateShotgunReload(v, hand);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= GUN_SHOTGUN_TIME(0.15f)) {
+            resetPlayerGunReload(v, hand);
+            v->state = 10;
+            v->timer = v->timer - GUN_SHOTGUN_TIME(0.15f) + 0.0f;
+        }
+        break;
+    }
+    case 10: {
+        float t = v->timer / GUN_SHOTGUN_TIME(0.25f);
+        float u = 1.0f - t;
+        float side = 1.0f;
+        if (left) {
+            side = -1.0f;
+        }
+        v->model->pos[1] -= t * 0.0f;
+        v->model->pitch += -90.0f - u * -70.0f;
+        v->model->rollOffset += side * (t * 35.0f);
+        gunUpdateParts(v, hand);
+        updateShotgunReload(v, hand);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= GUN_SHOTGUN_TIME(0.25f)) {
+            resetPlayerGunReload(v, hand);
+            v->state = 11;
+            v->timer = v->timer - GUN_SHOTGUN_TIME(0.25f) + 0.0f;
+            v->firstShell->fpos[0] = 0;
+            v->firstShell->fpos[1] = -0.02f;
+            v->firstShell->fpos[2] = 0.02f;
+            v->secondShell->fpos[0] = 0;
+            v->secondShell->fpos[1] = -0.02f;
+            v->secondShell->fpos[2] = 0.02f;
+        }
+        break;
+    }
+    case 11: {
+        float side = 1.0f;
+        float t;
+        if (left) {
+            side = -1.0f;
+        }
+        t = v->timer / GUN_SHOTGUN_TIME(0.8f);
+        v->model->pos[1] -= t * 0.15f * t * t + 0.0f;
+        v->model->pitch += t * 140.0f * t + -90.0f;
+        v->model->rollOffset += side * ((1.0f - t) * 35.0f);
+        gunUpdateParts(v, hand);
+        updateShotgunReload(v, hand);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= GUN_SHOTGUN_TIME(0.8f)) {
+            v->state = 14;
+            v->timer = v->timer - GUN_SHOTGUN_TIME(0.8f) + 0.0f;
+            propDelete(v->firstShell);
+            v->firstShell = 0;
+            propDelete(v->secondShell);
+            v->secondShell = 0;
+        }
+        break;
+    }
+    case 14:
+        v->model->pos[1] += -0.15f;
+        v->model->pitch += 50.0f;
+        v->timer += updateframesf / GUN_FPS;
+        gunUpdateParts(v, hand);
+        if (v->timer >= GUN_SHOTGUN_TIME(0.3f)) {
+            float spawn;
+            v->timer = 0;
+            v->state = 12;
+            spawn = v->timer;
+            v->firstShell = propNew(222, spawn, spawn, spawn, spawn);
+            v->firstShell->previousMode = v->firstShell->mode = 2;
+            v->firstShell->room = currentplayer->index + 201;
+            v->firstShell->flags10 |= 0x40000000;
+            v->secondShell = propNew(222, spawn, spawn, spawn, spawn);
+            v->secondShell->previousMode = v->secondShell->mode = 2;
+            v->secondShell->room = currentplayer->index + 201;
+            v->secondShell->flags10 |= 0x40000000;
+        }
+        updateShotgunReload(v, hand);
+        break;
+    case 12: {
+        float t = v->timer / GUN_SHOTGUN_TIME(0.1f);
+        v->model->pos[1] -= (1.0f - t) * 0.15f;
+        v->model->pitch += 50.0f - t * 70.0f;
+        gunUpdateParts(v, hand);
+        updateShotgunReload(v, hand);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= GUN_SHOTGUN_TIME(0.1f)) {
+            v->timer = 0;
+            v->state = 13;
+            soundDelayStartEx(197, 0, 3, 0);
+        }
+        break;
+    }
+    case 13: {
+        float t = v->timer / GUN_SHOTGUN_TIME(0.15f);
+        float u = 1.0f - t;
+        v->barrelAngle = u * 45.0f * u * u;
+        v->model->pitch += u * -20.0f;
+        gunUpdateParts(v, hand);
+        updateShotgunReload(v, hand);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= GUN_SHOTGUN_TIME(0.15f)) {
+            v->timer = 0;
+            v->state = 1;
+            propDelete(v->firstShell);
+            v->firstShell = 0;
+            propDelete(v->secondShell);
+            v->secondShell = 0;
+        }
+        break;
+    }
+    case 3: {
+        int i;
+        for (i = 1; i < 15; i++) {
+            chr->ammo[i] += hand->clip[i];
+            if (chr->ammo[i] > ammoinfo[i].max) {
+                chr->ammo[i] = ammoinfo[i].max;
+            }
+            hand->clip[i] = 0;
+        }
+        if (v->firstShell) {
+            propDelete(v->firstShell);
+            v->firstShell = 0;
+        }
+        if (v->secondShell) {
+            propDelete(v->secondShell);
+            v->secondShell = 0;
+        }
+        propDelete(v->model);
+        v->model = 0;
+        if (hand->prop) {
+            propDelete(hand->prop);
+            hand->prop = 0;
+        }
+        hand->type = type;
+        chr->pendingCombo = chr->combo;
+        if (type < 0) {
+            v->state = 0;
+        } else {
+            v->state = 4;
+            v->timer = 0;
+        }
+        break;
+    }
+    case 5:
+        v->timer -= updateframesf / GUN_FPS;
+        if (v->timer <= 0.0f) {
+            int ammo = guns[hand->type].ammotype;
+            int total = chr->ammo[ammo] + hand->clip[ammo];
+            int able = 0;
+            int otherEmpty;
+            if (guncombos[chr->combo].left != -1) {
+                able = gunLeftHandAble(chr) != 0;
+            }
+            otherEmpty = 0;
+            if (able) {
+                otherEmpty = (left ? chr->right.clip[ammo] : chr->left.clip[ammo]) < 1;
+            }
+            if (total <= 0 && !gunShouldKeepWithNoAmmo(chr, chr->combo) && (!able || otherEmpty)) {
+                v->timer = 0;
+                v->state = 3;
+                changeToComboWithAmmo(chr);
+            } else {
+                v->timer = 0;
+                v->state = 6;
+            }
+        }
+        v->model->pos[1] += -0.4f;
+        v->model->pitch += 60.0f;
+        gunUpdateParts(v, hand);
+        break;
+    case 15: {
+        float t = v->timer / 0.2f;
+        v->model->rollOffset += t * -50.0f;
+        v->model->pos[1] -= t * 0.1f;
+        gunUpdateParts(v, hand);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= 0.2f) {
+            v->timer = 0;
+            v->state = 16;
+            soundStart(186, 0);
+        }
+        break;
+    }
+    case 16: {
+        float t = v->timer / 0.2f;
+        float u = 1.0f - t;
+        v->model->rollOffset += u * -50.0f;
+        v->model->pos[1] -= u * 0.1f;
+        gunUpdateParts(v, hand);
+        updateFuse(v, hand, 0.0f);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= 0.2f) {
+            v->timer = 0;
+            v->state = 17;
+            soundStart(178, 0);
+        }
+        if ((currentplayer->prefs->flags & 0x50) == 0x50) {
+            GUN_RUMBLE_PAD();
+        }
+        break;
+    }
+    case 17: {
+        float duration = 1.7f;
+        float t = v->timer / duration;
+        gunUpdateParts(v, hand);
+        updateFuse(v, hand, t);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= duration
+            || (!(joyBut(currentplayer->index) & currentplayer->controls.values[0])
+                && !(joyBut(currentplayer->index) & currentplayer->controls.values[1]))
+            || (joyReleaseBut(currentplayer->index) & currentplayer->controls.values[0])
+            || (joyReleaseBut(currentplayer->index) & currentplayer->controls.values[1])) {
+            playerFireShots(v);
+        }
+        if ((currentplayer->prefs->flags & 0x50) == 0x50) {
+            GUN_RUMBLE_PAD();
+        }
+        break;
+    }
+    case 18:
+        v->timer -= updateframesf / GUN_FPS;
+        if (v->timer <= 0.0f) {
+            if (chr->ammo[guns[hand->type].ammotype] <= 0) {
+                v->timer = 0;
+                v->state = 3;
+                changeToComboWithAmmo(chr);
+            } else {
+                v->timer = 0;
+                v->state = 19;
+            }
+        }
+        v->model->pos[1] += -0.4f;
+        v->model->pitch += 90.0f;
+        gunUpdateParts(v, hand);
+        break;
+    case 19: {
+        GunInfo *info = &guns[hand->type];
+        float t = (0.35f - v->timer) / 0.35f;
+        v->model->pos[1] -= t * 0.4f;
+        v->model->pitch += t * 90.0f;
+        gunUpdateParts(v, hand);
+        v->timer += updateframesf / GUN_FPS;
+        if (v->timer >= 0.35f) {
+            v->timer = 0;
+            v->state = 1;
+            currentplayer->fov[2] = info->fov1;
+            currentplayer->fov[3] = info->fov2;
+        }
+        break;
+    }
+    }
+
+    if (v->model) {
+        if (viewguns) {
+            v->model->flags10 |= 1;
+        } else {
+            v->model->flags10 &= ~1;
+        }
+    }
+}
+#undef GUN_SHOTGUN_TIME
+#undef GUN_ABS
+#undef GUN_RUMBLE_PAD
+
 void propSetAttached(Prop *p, ObInstance *obj, int part, int mode);
 
 Prop *gunNew(int obj, float x, float y, float z, float w);
-void obInstSetAnim(void *inst, int anim, float t);
 
 /**
  * Builds the first person view model and world prop for the gun now in a hand.
@@ -3087,7 +3765,6 @@ void gunCreatePlayerGun(GunViewState *g, GunHandState *hand, int left) {
 
 
 float sinf(float x);
-int joyNewBut(int player);
 void statsAdd(int stat, int player, float value);
 void gunUpdate(GunViewState *gun, int left);
 /**

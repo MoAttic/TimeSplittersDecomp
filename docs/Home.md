@@ -180,7 +180,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - gun
   - [bullet](src/gun/bullet.md): 0 types, 23 functions
   - [cartridge](src/gun/cartridge.md): 0 types, 5 functions
-  - [gun](src/gun/gun.md): 0 types, 50 functions
+  - [gun](src/gun/gun.md): 0 types, 51 functions
 - hittest
   - [hittest](src/hittest/hittest.md): 0 types, 15 functions
 - hud

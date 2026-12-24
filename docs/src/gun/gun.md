@@ -459,7 +459,7 @@ Parameters:
 ### updateFuse
 
 ```c
-void updateFuse(GunViewState *g, float frac);
+void updateFuse(GunViewState *g, GunHandState *hand, float frac);
 ```
 
 Draws the burning fuse of a held explosive.
@@ -471,6 +471,7 @@ Behavior:
 Parameters:
 
 - `g`: fuse gun data with its object.
+- `hand`: unused.
 - `frac`: position along the fuse, 0 at the first vertex to 1 at the second.
 
 ### gunSetPlayerZoom
@@ -489,6 +490,27 @@ Parameters:
 
 - `chr`: player record to write.
 - `id`: gun index.
+
+### gunUpdate
+
+```c
+void gunUpdate(GunViewState *v, int left);
+```
+
+Runs one hand of the current player's first person weapon for a frame: places the view model, then advances its state.
+
+Behavior:
+
+- Advances the shot timers, adds walk sway to the model, then runs `v->state`: 0 empty hand, turret fire or melee body; 1 ready (fire, reload, switch); 2 and 6 lower and raise; 3 to 5 put away and switch; 7 and 8 reload; 9 to 14 shotgun reload; 15 to 17 fuse grenade; 18 and 19 after the throw. State 4 does nothing here. Ends by setting model flag 0x1 from `viewguns`.
+
+Parameters:
+
+- `v`: view state of the hand. It belongs to the current player.
+- `left`: nonzero for the left hand.
+
+Note: State 0 copies no eye offset into `offset` when the player model's gender word is neither 0 nor 1 and the character type is not 24, so the melee body is placed from stack contents.
+Note: The melee body is created with the character type passed as both the type and the head of `chrNew`.
+Note: Timers advance by `updateframesf` over 60, or over 50 in the EU build. The angles added to the model that also equal 60 do not change.
 
 ### gunCreatePlayerGun
 
