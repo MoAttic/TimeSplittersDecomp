@@ -13,7 +13,7 @@ struct Bullet;
  * sounds play and each frame by the view model animation. Static table data.
  */
 typedef struct {
-    /** Bullet type. In gunPlayerFire's callers type 4 makes a player fire six pellets and type 9 three. */
+    /** Bullet type. Type 4 makes a player fire six pellets and type 9 three. */
     int type;
     /** Prop model number of the ejected casing, or -1 for none. */
     int casing;

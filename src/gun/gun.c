@@ -164,7 +164,7 @@ int getnextcombo(GunChr *chr) {
         idx = lo;
     }
     for (;;) {
-        if (gunShouldSwitchTo((GunHand *)chr, gunsinventory[idx])) {
+        if (gunShouldSwitchTo(chr, gunsinventory[idx])) {
             break;
         }
         if (i == idx) {
@@ -229,7 +229,7 @@ int getprevcombo(GunChr *chr) {
         idx = 32;
     }
     for (;;) {
-        if (gunShouldSwitchTo((GunHand *)chr, gunsinventory[idx])) {
+        if (gunShouldSwitchTo(chr, gunsinventory[idx])) {
             break;
         }
         if (i == idx) {
@@ -323,18 +323,18 @@ void gunReload(GunChr *chr, GunHandState *hand, GunViewState *view, int manual, 
                 return;
             }
             if (!manual) {
-                changeToComboWithAmmo((GunHand *)chr);
+                changeToComboWithAmmo(chr);
                 return;
             }
         }
     } else if (guns[hand->type].clipsize) {
         if (!chr->ammo[ammo]) {
             int empty = 0;
-            if (gunBothHandsActive((GunHand *)chr)) {
+            if (gunBothHandsActive(chr)) {
                 empty = (left ? chr->right.clip[ammo] : chr->left.clip[ammo]) <= 0;
             }
-            if (!manual && (!gunBothHandsActive((GunHand *)chr) || empty)) {
-                changeToComboWithAmmo((GunHand *)chr);
+            if (!manual && (!gunBothHandsActive(chr) || empty)) {
+                changeToComboWithAmmo(chr);
                 return;
             }
         } else if (gunReloadCore(chr, hand, view) && view) {
@@ -519,6 +519,7 @@ void playerFireShots(GunViewState *view) {
     prop = hand->prop;
     gun = &guns[hand->type];
     chr = (GunChr *)currentplayer->prop->door;
+    /* The 80 byte records ahead of a model header are its parts; here kind is a vertex count and offset a vertex array. */
     base = (int *)prop->ob->model;
     info = (GunMode *)((char *)gun + (!v->mode ? 52 : 188));
     seg = (PropPart *)base - *base;
@@ -709,7 +710,7 @@ void gunPlayerFire(GunHandState *hand, GunViewState *view, int mode, int alt, in
     } else if (gun->clipsize <= 0 && chr->ammo[ammo] < count) {
         if (chr->ammo[ammo] <= 0) {
             view->active = 0;
-            changeToComboWithAmmo((GunHand *)chr);
+            changeToComboWithAmmo(chr);
         } else {
             if (view->tick >= 6) {
                 soundStart(187, 0);
@@ -1953,7 +1954,7 @@ void gunCreatePlayerGun(GunViewState *g, GunHandState *hand, int left) {
             return;
         }
     }
-    if (!left || gunLeftHandAble((GunHand *)chr)) {
+    if (!left || gunLeftHandAble(chr)) {
         ob = gunNew(info->object, 0.0f, -100.0f, 0.0f, 0.0f);
         ob->mode = 2;
         ob->previousMode = 2;
@@ -2003,7 +2004,7 @@ void gunUpdate(GunViewState *gun, int left);
  */
 int gunIsLeftGunVisible(GunHandState *hand) {
     GunChr *chr = (GunChr *)currentplayer->prop->door;
-    if (gunLeftHandAble((GunHand *)chr) && hand->type != 0 && chr->right.type == guncombos[chr->combo].right) {
+    if (gunLeftHandAble(chr) && hand->type != 0 && chr->right.type == guncombos[chr->combo].right) {
         return 1;
     }
     return 0;
@@ -2030,7 +2031,7 @@ void gunDetonateRemoteMines(GunChr *chr) {
         soundStart(195, 0);
     }
     if (chr->ammo[11] <= 0) {
-        changeToComboWithAmmo((GunHand *)chr);
+        changeToComboWithAmmo(chr);
     }
 }
 /**
@@ -2069,10 +2070,10 @@ void gunChrUpdate(Prop *p, int left) {
         gun = c->right;
     }
     if (left) {
-        if (!gunLeftHandAble((GunHand *)chr)) {
+        if (!gunLeftHandAble(chr)) {
             goto bad;
         }
-    } else if (!gunRightHandAble((GunHand *)chr)) {
+    } else if (!gunRightHandAble(chr)) {
     bad:
         gun = -1;
     }
@@ -2083,6 +2084,7 @@ void gunChrUpdate(Prop *p, int left) {
         }
         h->type = gun;
         if (gun != -1) {
+            /* The cast looks redundant, but the register allocation depends on it. */
             h->prop = propNew(((GunInfo *)guns)[gun].model, p->pos[0], p->pos[1], p->pos[2], 0.0f);
             propSetAttached(h->prop, p->ob, left ? ((ObSkeletonInstance *)p->ob)->bones->boneMatrix[4] : ((ObSkeletonInstance *)p->ob)->bones->boneMatrix[5], left ? 2 : 1);
             ((AttachProp *)h->prop)->pos[0] = chr->prop->pos[0];
@@ -2403,14 +2405,14 @@ int gunShouldSwitchToOnPickup(GunChr *chr, int combo) {
         }
         switch (autoswitch) {
         case 0:
-            return gunShouldSwitchTo((GunHand *)chr, combo);
+            return gunShouldSwitchTo(chr, combo);
         case 1:
             return 0;
         case 2:
             if (guncombos[chr->combo].rank < guncombos[combo].rank) {
                 return 0;
             }
-            return gunShouldSwitchTo((GunHand *)chr, combo);
+            return gunShouldSwitchTo(chr, combo);
         }
     }
     return 0;
