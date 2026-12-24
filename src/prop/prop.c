@@ -5029,6 +5029,17 @@ int moveTestWall(int *walls, int, float *box, float *pos, float radius, float he
                  float *normal, float *out, float *hitNormal);
 
 /**
+ * Multiplies two wall terms, taking them as arguments to fix their evaluation order.
+ *
+ * @param a Left factor.
+ * @param b Right factor.
+ * @return Product.
+ */
+static __inline__ float propWallProduct(float a, float b) {
+    return a * b;
+}
+
+/**
  * Tests a moving circle against prop walls.
  *
  * @param param0 Test mode.
@@ -5042,10 +5053,6 @@ int moveTestWall(int *walls, int, float *box, float *pos, float radius, float he
  * @param out Output.
  * @return Fraction of the move allowed.
  */
-static __inline__ float propWallProduct(float a, float b) {
-    return a * b;
-}
-
 float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radius, float height, float *dir,
                         float *normal, float *out) {
     float wallNormal[2];
