@@ -7960,4 +7960,3 @@ u8 signonids[144] __attribute__((section(".bss"))) = {0};
 int sozoomfrom[4] __attribute__((section(".bss"))) = {0};
 u32 goodies_availablechrs[3] __attribute__((section(".bss"))) = {0};
 u32 goodies_playablechrs[3] __attribute__((section(".bss"))) = {0};
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.nop\n\t.popsection\n");
