@@ -23,12 +23,23 @@ extern const char displayError[];
 extern void SetGsCrt(int interlace, int mode, int frame);
 #endif
 
+/**
+ * Video mode settings of the Graphics Synthesizer as last reset, plus the state of its vertical sync handler.
+ * @behavior One static record returned by sceGsGetGParam. sceGsResetGraph with reset 0 writes it; display setup, buffer
+ * sizing and vertical sync read it.
+ */
 struct gs_params {
+	/** 1 for interlaced output. */
 	short interlace;
+	/** Video mode passed to sceGsResetGraph. */
 	short video;
+	/** 1 for frame mode, 0 for field mode. */
 	short frame;
+	/** GS revision byte taken from the status register at reset. */
 	short output;
+	/** Despite the name, nonzero when an interrupt handler is installed for vertical sync; a reset removes it. */
 	int mode;
+	/** Id of that interrupt handler. */
 	int handler;
 };
 #ifdef OBJECT_1

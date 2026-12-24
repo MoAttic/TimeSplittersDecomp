@@ -14,7 +14,11 @@ Source: `include/graphdev.h`
 struct gs_params
 ```
 
-No docblock yet.
+Video mode settings of the Graphics Synthesizer as last reset, plus the state of its vertical sync handler.
+
+Behavior:
+
+- One static record returned by sceGsGetGParam. sceGsResetGraph with reset 0 writes it; display setup, buffer sizing and vertical sync read it.
 
 ## Functions
 

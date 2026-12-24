@@ -5,68 +5,156 @@
 
 #include "types.h"
 
+/**
+ * Shape of one map editor tile in one rotation: cell grids and doors.
+ * @behavior Built-in tiles form the static tileset1 table; mmLoadTiles adds three rotated copies of each. Placed
+ * objects point to them and do not own them.
+ */
 typedef struct {
+    /** Width in cells. */
     int w;
+    /** Depth in cells. */
     int h;
+    /** Number of floor levels, up to 4. */
     int numlevels;
+    /** Row-major cell grid per level; 0 is empty, the low bits describe the edges. */
     u8 *cells[4];
+    /** Number of doors. */
     int count;
+    /** Door records. */
     TileDoor doors[16];
+    /** Definition for the next quarter turn (FbTile.rot); not read by mm_main.c. */
     void *rot;
 } MmTileDef;
 
+/**
+ * One object of an edited map as mm_main.c views it, in practice a placed tile; same record as MMObj.
+ * @behavior Allocated from the object pool and linked into mapobjects when placed, or into usedobj while carried on the
+ * cursor.
+ * @invariant A kind 1 object has a definition for every rotation in defs.
+ */
 typedef struct MmObj {
+    /** 1 for a tile. */
     int kind;
+    /** Bit 0 set when lasso selected. */
     u32 flags;
+    /** Map cost without items; the total over 5000 blocks pasting. */
     int cost;
+    /** Map x in fixed point, 2 to the 21st per cell; relative to the cursor while carried. */
     int x;
+    /** Map z, same units. */
     int z;
+    /** Floor level; relative to the edit level while carried. */
     int level;
+    /** Quarter turns 0 to 3. */
     int dir;
+    /** type: Light type of the tile. phase: Light phase 0 to 11. pad: Not accessed. */
     u8 type, phase, pad[2];
+    /** Packed light colour; default 0x7f7f7f80. */
     int light;
+    /** Tile definition for each rotation. */
     MmTileDef *defs[4];
+    /** Owned list of items on the tile. */
     void *items;
+    /** Next object of the list. */
     struct MmObj *next;
 } MmObj;
 
+/**
+ * Light settings part of a placed tile.
+ * @behavior MmObj records are cast to it to set, save and load tile lighting.
+ */
 typedef struct {
+    /** Object fields before the light; not accessed here. */
     u8 pad0[28];
+    /** Despite the name, the light type (MmObj.type). */
     u8 r;
+    /** Despite the name, the light phase (MmObj.phase). */
     u8 g;
+    /** Not accessed. */
     u8 pad1e[2];
+    /** Packed light colour. */
     int light;
 } MmTileLight;
 
+/**
+ * Map editor view of the front end input state.
+ * @behavior The front global of the editor points to it; mm_main.c reads and clamps the pointer position and checks for
+ * an open dialog.
+ */
 typedef struct {
+    /** Not accessed. */
     u8 pad[12];
+    /** Input flags; 3 enables the pointer, cleared when the main menu opens. */
     int flags;
+    /** Not accessed. */
     int pad10;
+    /** Current dialog page; null while the map view has control. */
     void *page;
+    /** Not accessed. */
     int pad18[2];
+    /** Pointer x in 16.16 screen pixels. */
     int mouse_x;
+    /** Pointer y in 16.16 screen pixels. */
     int mouse_y;
+    /** Pointer draw function; mapmakerReset installs mmDrawCursor. */
     void (*cursor)(void);
 } MmMainFront;
 
-typedef struct { u8 pad[34]; short cursorx; short pad24; short cursory; } MmLassoFront;
+/**
+ * View of the pointer position as whole pixels.
+ * @behavior Overlays the same record as MmMainFront; the fields are the upper halves of mouse_x and mouse_y.
+ */
+typedef struct { u8 pad[34]; /**< Not accessed. */ short cursorx; /**< Pointer x in pixels. */ short pad24; /**< Low half of mouse_y; not accessed. */ short cursory; /**< Pointer y in pixels. */ } MmLassoFront;
 
 typedef char *HelpText;
 
-typedef struct { int edge[4]; } MmMargins;
+/**
+ * Rectangle limiting the editor pointer.
+ * @behavior mapmakerTick builds it on the stack, from the window or from the pagemargins global while a dialog is open,
+ * and passes it to mmClampMouse.
+ */
+typedef struct { int edge[4]; /**< Minimum y, maximum y, minimum x, maximum x in 16.16 pixels. */ } MmMargins;
 
+/**
+ * One item placed on a tile; same record as MMItem.
+ * @behavior Node of the list owned by MmObj.items, taken from the item pool.
+ */
 typedef struct MmItemN {
+    /** Item pad position within the tile that the item occupies. */
     u16 typeId;
+    /** Item definition number; 14 and 15 are counted when checking game modes. */
     u16 type;
+    /** Next item on the tile. */
     struct MmItemN *next;
 } MmItemN;
 
-typedef struct { int tag, size; } MapChunk;
+/**
+ * Header of one chunk of a saved map.
+ * @behavior A map image is a start chunk (tag 0x1324626, size 114) followed by header (0x1324627), tile (0x1324628) and
+ * end (0x1324629) chunks.
+ * @hazard mmSaveMapFile writes without a buffer limit, and mmBackupMap tests the 8 KB size only after writing.
+ * mmLoadMapFile follows sizes until the end tag without bounds checks.
+ */
+typedef struct { int tag, size; /**< tag: Chunk type. size: Payload bytes following the header. */ } MapChunk;
 
-typedef struct { int unused, count; u16 tileset, tune; char name[32], desc[128]; } MapHeader;
+/**
+ * Payload of the header chunk of a saved map.
+ * @behavior Written by mmSaveMapFile and read back by mmLoadMapFile inside the map buffer; lv code reads part of it
+ * through MmFileInfo.
+ */
+typedef struct { int unused, count; /**< unused: Despite the name, the mask of game modes the map supports; not read by mm_main.c. count: Number of tile records. */ u16 tileset, tune; /**< tileset: Tile set number. tune: Music track number. */ char name[32], desc[128]; /**< name: Map name; the loader forces termination. desc: Map description; the loader forces termination. */ } MapHeader;
 
-typedef struct { int type, packed; u16 seals, count; u32 light; u8 r,g,pad[2]; int x, level, z, dir; } MapTile;
+/**
+ * 36-byte saved record of one tile, followed by its item records.
+ * @behavior Stored in the tile chunk; the loader recreates the object with mmNewTile.
+ */
+typedef struct { int type, packed; /**< type: Index of the tile in tileset1. packed: Bytes x, level, z and rotation of the rotated origin corner; not read by mm_main.c. */ u16 seals, count; /**< seals: Mask of doors with no matching neighbour; not read by mm_main.c. count: Number of MapItem records that follow. */ u32 light; /**< Light colour, stored doubled with alpha 255. */ u8 r,g,pad[2]; /**< r: Light type. g: Light phase. pad: Not accessed. */ int x, level, z, dir; /**< x: Cell x. level: Floor level. z: Cell z. dir: Quarter turns. */ } MapTile;
 
-typedef struct { short id; u16 type; } MapItem;
+/**
+ * Saved record of one item on a tile.
+ * @behavior Follows its MapTile; the loader passes it to mmNewItem.
+ */
+typedef struct { short id; /**< Item definition number (MmItemN.type). */ u16 type; /**< Item pad position on the tile (MmItemN.typeId). */ } MapItem;
 
 #endif

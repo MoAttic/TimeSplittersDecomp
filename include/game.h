@@ -5,18 +5,35 @@
 
 #include "game_layout.h"
 
+/**
+ * Name and colour of one team.
+ * @behavior Entries of a static table indexed by team number; read only. gameGetTeamName reads the name, and
+ * front_mpg.c reads the colour through a same-shaped teamdata declaration.
+ */
 typedef struct {
 #ifdef VERSION_US_1_1
+    /** Team name text. */
     char *name;
 #else
+    /** Language string id of the name. */
     short textid;
+    /** Alignment after textid. */
     short pad;
 #endif
+    /** Packed team colour. */
     int colour;
 } TeamName;
 
+/**
+ * One bag prop placed in the level and the pad recorded for it.
+ * @behavior The six-entry bagspawn array is cleared and appended to by enemy.c; the knockout tick, AI and radar read
+ * the props. The props are not owned here.
+ * @hazard enemyAddToBagList stops its count at 6 but still writes entry 6, past the end, on any further call.
+ */
 typedef struct {
+    /** Pad index given when the bag was added. */
     int pad;
+    /** The bag prop; flags bit 0 set while it is in play. */
     BagProp *prop;
 } BagSpawn;
 

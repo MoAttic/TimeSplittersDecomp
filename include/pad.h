@@ -4,8 +4,15 @@
 #include "pad_layout.h"
 #include "types.h"
 
+/**
+ * Connection point of a map tile: which tile pad it is and which doors it belongs to.
+ * @behavior Static lists reached through tileplugpads by tile number; read by padAddTilePads. A list ends with an
+ * extref of 0 or less.
+ */
 typedef struct {
+    /** External pad number inside the tile. */
     short extref;
+    /** Tile door bits; if none of them is sealed the pad gets a twin link direction flag. */
     u16 mask;
 } Plug;
 

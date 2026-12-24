@@ -14,7 +14,11 @@ Source: `include/glue_layout.h`
 struct stat
 ```
 
-No docblock yet.
+C library file status record filled by the system call stubs.
+
+Behavior:
+
+- Supplied by the caller of fstat or stat; glue.c has no file system behind it. stat always fails and leaves the record untouched.
 
 ## Functions
 

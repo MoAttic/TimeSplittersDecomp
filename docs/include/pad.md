@@ -14,7 +14,11 @@ Source: `include/pad.h`
 struct Plug
 ```
 
-No docblock yet.
+Connection point of a map tile: which tile pad it is and which doors it belongs to.
+
+Behavior:
+
+- Static lists reached through tileplugpads by tile number; read by padAddTilePads. A list ends with an extref of 0 or less.
 
 ## Functions
 

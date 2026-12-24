@@ -14,7 +14,11 @@ Source: `include/pad_layout.h`
 struct PadGameParms
 ```
 
-No docblock yet.
+View of the match parameters giving the game mode.
+
+Behavior:
+
+- Overlays curgameparms; read only.
 
 ### struct PadPlayer
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct PadPlayer
 ```
 
-No docblock yet.
+View of the current player's position and view direction.
+
+Behavior:
+
+- generatepad reads it to create a pad where the player stands.
 
 ### struct PadPreload
 
@@ -30,7 +38,11 @@ No docblock yet.
 struct PadPreload
 ```
 
-No docblock yet.
+Preloaded file entry giving a pad file's data.
+
+Behavior:
+
+- Returned by preloadGetFile; the preload system owns the entry and data.
 
 ### struct PadTile
 
@@ -38,7 +50,11 @@ No docblock yet.
 struct PadTile
 ```
 
-No docblock yet.
+Placement of one tile whose pads are added to the level.
+
+Behavior:
+
+- Passed by the tile level loader in bg.c to padAddTilePads; read only.
 
 ### struct PiWindow
 
@@ -46,7 +62,11 @@ No docblock yet.
 struct PiWindow
 ```
 
-No docblock yet.
+Pad module view of the drawing window.
+
+Behavior:
+
+- Overlays the global window; only the top left corner is read, to place debug text.
 
 ## Functions
 

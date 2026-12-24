@@ -14,7 +14,11 @@ Source: `include/sscanf_layout.h`
 struct SscanfFILE
 ```
 
-No docblock yet.
+Temporary read-only stream over a string, built by sscanf for __svfscanf.
+
+Behavior:
+
+- A stack object of sscanf, valid only during that call. The input string is borrowed and not copied or modified.
 
 ## Functions
 

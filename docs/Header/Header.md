@@ -139,18 +139,18 @@ Page: [cam_layout](../include/cam_layout.md)
 
 Page: [car_layout](../include/car_layout.md)
 
-- [car_layout struct CarData](../include/car_layout.md#struct-cardata): No docblock yet.
-- [car_layout struct CarModel](../include/car_layout.md#struct-carmodel): No docblock yet.
-- [car_layout struct CarObInst](../include/car_layout.md#struct-carobinst): No docblock yet.
-- [car_layout struct CarObject](../include/car_layout.md#struct-carobject): No docblock yet.
-- [car_layout struct PathNode](../include/car_layout.md#struct-pathnode): No docblock yet.
-- [car_layout struct PathRelNode](../include/car_layout.md#struct-pathrelnode): No docblock yet.
-- [car_layout struct CarNode](../include/car_layout.md#struct-carnode): No docblock yet.
-- [car_layout struct CarPathData](../include/car_layout.md#struct-carpathdata): No docblock yet.
-- [car_layout struct CarPair](../include/car_layout.md#struct-carpair): No docblock yet.
-- [car_layout struct CarTickData](../include/car_layout.md#struct-cartickdata): No docblock yet.
-- [car_layout struct CarPart](../include/car_layout.md#struct-carpart): No docblock yet.
-- [car_layout struct VehicleVector](../include/car_layout.md#struct-vehiclevector): No docblock yet.
+- [car_layout struct CarData](../include/car_layout.md#struct-cardata): Per-vehicle driving state of a car prop, as seen by the path followers and the hit handler. Hazard: propNew takes the next slot without a bounds check and levelcars holds 5 slots, so a level MUST NOT create more than 5 vehicles.
+- [car_layout struct CarModel](../include/car_layout.md#struct-carmodel): Header of a vehicle's loaded model, giving the sizes of its part table and matrix array.
+- [car_layout struct CarObInst](../include/car_layout.md#struct-carobinst): Car code's view of a vehicle's object instance: its model, per-part matrices and part visibility mask.
+- [car_layout struct CarObject](../include/car_layout.md#struct-carobject): Car code's overlay of a vehicle Prop.
+- [car_layout struct PathNode](../include/car_layout.md#struct-pathnode): One 44-byte node of an absolute vehicle path: a straight leg, a left or right arc, or a stop. Hazard: pathPosUpdateAbs handles only types 0 to 3 and loops forever on any other type while distance remains. An absolute path MUST NOT let it reach another type.
+- [car_layout struct PathRelNode](../include/car_layout.md#struct-pathrelnode): One 44-byte node of a relative vehicle path, giving a leg and the speed and attitude to blend towards along it.
+- [car_layout struct CarNode](../include/car_layout.md#struct-carnode): Generic view of a 44-byte path node as read by updateData, where the meaning of each parameter depends on the type.
+- [car_layout struct CarPathData](../include/car_layout.md#struct-carpathdata): Path-following view of a vehicle's levelcars slot. Bug: In the decreasing-heading arc of pathPosUpdateRel, the negative wrap tests and adjusts the body yaw (0x38) instead of the path heading f48, which was just decreased; the yaw is then recomputed.
+- [car_layout struct CarPair](../include/car_layout.md#struct-carpair): Two points trailing behind the articulated vehicle (id 310), used to pull its trailer. Hazard: The tick divides by the distance from each point to its leader without testing for zero.
+- [car_layout struct CarTickData](../include/car_layout.md#struct-cartickdata): Per-frame animation view of a vehicle's levelcars slot, used by carPropTick.
+- [car_layout struct CarPart](../include/car_layout.md#struct-carpart): One 80-byte record of the part table stored just before a vehicle model header.
+- [car_layout struct VehicleVector](../include/car_layout.md#struct-vehiclevector): Three-component float vector for the vehicle hit response.
 
 ## include/cartridge_layout.h
 
@@ -248,10 +248,10 @@ Page: [credits_layout](../include/credits_layout.md)
 
 Page: [debugmenu_layout](../include/debugmenu_layout.md)
 
-- [debugmenu_layout struct DeferedResetArg](../include/debugmenu_layout.md#struct-deferedresetarg): No docblock yet.
-- [debugmenu_layout struct Player](../include/debugmenu_layout.md#struct-player): No docblock yet.
-- [debugmenu_layout struct DebugmenuMenuItem](../include/debugmenu_layout.md#struct-debugmenumenuitem): No docblock yet.
-- [debugmenu_layout struct DebugmenuMenu](../include/debugmenu_layout.md#struct-debugmenumenu): No docblock yet.
+- [debugmenu_layout struct DeferedResetArg](../include/debugmenu_layout.md#struct-deferedresetarg): GameGameParms-sized argument block for gameDeferedReset, of which the debug menu fills only the level number. Bug: exitlevel sets only mode, so every other member of the copied game parameters, including flags, is uninitialised stack data when gameReset later reads them.
+- [debugmenu_layout struct Player](../include/debugmenu_layout.md#struct-player): Debug menu view of a player record, reaching the player's own prop and the camera's viewed prop.
+- [debugmenu_layout struct DebugmenuMenuItem](../include/debugmenu_layout.md#struct-debugmenumenuitem): Static definition of one debug menu entry, laid out as the MenuMenuItem that the menu code runs.
+- [debugmenu_layout struct DebugmenuMenu](../include/debugmenu_layout.md#struct-debugmenumenu): Static header of one debug menu, laid out as the Menu that the menu code runs.
 
 ## include/decal_layout.h
 
@@ -305,8 +305,8 @@ Page: [dp_bit_layout](../include/dp_bit_layout.md)
 
 Page: [dtoa_layout](../include/dtoa_layout.md)
 
-- [dtoa_layout struct DtoaBigint](../include/dtoa_layout.md#struct-dtoabigint): No docblock yet.
-- [dtoa_layout struct DtoaReent](../include/dtoa_layout.md#struct-dtoareent): No docblock yet.
+- [dtoa_layout struct DtoaBigint](../include/dtoa_layout.md#struct-dtoabigint): Arbitrary-precision integer of the floating-point to string conversion, with a variable-length word array. Hazard: The returned digit string overwrites this header. _dtoa_r restores k and maxwds from DtoaReent.result_k before freeing the block on its next call.
+- [dtoa_layout struct DtoaReent](../include/dtoa_layout.md#struct-dtoareent): View of the newlib reentrancy structure giving the string buffer kept between _dtoa_r calls. Hazard: For infinity, NaN and zero, _dtoa_r returns a constant string instead of the buffer; callers MUST NOT write to or free the result.
 
 ## include/em_layout.h
 
@@ -366,9 +366,9 @@ Page: [fflush_layout](../include/fflush_layout.md)
 
 Page: [findfp_layout](../include/findfp_layout.md)
 
-- [findfp_layout struct FindfpFILE](../include/findfp_layout.md#struct-findfpfile): No docblock yet.
-- [findfp_layout struct glue](../include/findfp_layout.md#struct-glue): No docblock yet.
-- [findfp_layout struct FindfpReent](../include/findfp_layout.md#struct-findfpreent): No docblock yet.
+- [findfp_layout struct FindfpFILE](../include/findfp_layout.md#struct-findfpfile): newlib stdio stream record as initialised and allocated by findfp.c.
+- [findfp_layout struct glue](../include/findfp_layout.md#struct-glue): Link in the list of stdio stream arrays of a reentrancy structure.
+- [findfp_layout struct FindfpReent](../include/findfp_layout.md#struct-findfpreent): View of the newlib reentrancy structure covering stdio initialisation and its streams.
 
 ## include/fp_bit.h
 
@@ -391,49 +391,49 @@ Page: [front_layout](../include/front_layout.md)
 
 Page: [front_mpg_layout](../include/front_mpg_layout.md)
 
-- [front_mpg_layout struct PageDef40](../include/front_mpg_layout.md#struct-pagedef40): No docblock yet.
-- [front_mpg_layout struct PageInfo](../include/front_mpg_layout.md#struct-pageinfo): No docblock yet.
-- [front_mpg_layout struct FrontState](../include/front_mpg_layout.md#struct-frontstate): No docblock yet.
-- [front_mpg_layout struct MsgBox](../include/front_mpg_layout.md#struct-msgbox): No docblock yet.
-- [front_mpg_layout struct MpgState](../include/front_mpg_layout.md#struct-mpgstate): No docblock yet.
-- [front_mpg_layout struct CharData](../include/front_mpg_layout.md#struct-chardata): No docblock yet.
-- [front_mpg_layout struct FrontAnimState](../include/front_mpg_layout.md#struct-frontanimstate): No docblock yet.
-- [front_mpg_layout struct FrontAnimOb](../include/front_mpg_layout.md#struct-frontanimob): No docblock yet.
-- [front_mpg_layout struct CharProp](../include/front_mpg_layout.md#struct-charprop): No docblock yet.
-- [front_mpg_layout struct WindowInfo](../include/front_mpg_layout.md#struct-windowinfo): No docblock yet.
-- [front_mpg_layout struct FontInfo](../include/front_mpg_layout.md#struct-fontinfo): No docblock yet.
-- [front_mpg_layout struct ChallengeSetup](../include/front_mpg_layout.md#struct-challengesetup): No docblock yet.
-- [front_mpg_layout struct FrontMpgChrDef](../include/front_mpg_layout.md#struct-frontmpgchrdef): No docblock yet.
-- [front_mpg_layout struct GameVarUnits](../include/front_mpg_layout.md#struct-gamevarunits): No docblock yet.
-- [front_mpg_layout struct GameParams](../include/front_mpg_layout.md#struct-gameparams): No docblock yet.
-- [front_mpg_layout struct MpgSignon](../include/front_mpg_layout.md#struct-mpgsignon): No docblock yet.
-- [front_mpg_layout struct FrontStageCamera](../include/front_mpg_layout.md#struct-frontstagecamera): No docblock yet.
-- [front_mpg_layout struct SignonFile](../include/front_mpg_layout.md#struct-signonfile): No docblock yet.
-- [front_mpg_layout struct FrontStage](../include/front_mpg_layout.md#struct-frontstage): No docblock yet.
-- [front_mpg_layout struct LifeStats](../include/front_mpg_layout.md#struct-lifestats): No docblock yet.
-- [front_mpg_layout struct StatsOption](../include/front_mpg_layout.md#struct-statsoption): No docblock yet.
-- [front_mpg_layout struct GunCombo](../include/front_mpg_layout.md#struct-guncombo): No docblock yet.
-- [front_mpg_layout struct FrontMpgMenuItem](../include/front_mpg_layout.md#struct-frontmpgmenuitem): No docblock yet.
-- [front_mpg_layout struct MenuDef](../include/front_mpg_layout.md#struct-menudef): No docblock yet.
-- [front_mpg_layout struct FrontMpgGvVal](../include/front_mpg_layout.md#struct-frontmpggvval): No docblock yet.
-- [front_mpg_layout struct MTreeEntry](../include/front_mpg_layout.md#struct-mtreeentry): No docblock yet.
-- [front_mpg_layout struct GsDisplay](../include/front_mpg_layout.md#struct-gsdisplay): No docblock yet.
-- [front_mpg_layout struct GsDispEnv](../include/front_mpg_layout.md#struct-gsdispenv): No docblock yet.
-- [front_mpg_layout struct DispDB](../include/front_mpg_layout.md#struct-dispdb): No docblock yet.
-- [front_mpg_layout struct SplitMsg](../include/front_mpg_layout.md#struct-splitmsg): No docblock yet.
-- [front_mpg_layout struct StoryEntry](../include/front_mpg_layout.md#struct-storyentry): No docblock yet.
-- [front_mpg_layout struct ChrSelSlot](../include/front_mpg_layout.md#struct-chrselslot): No docblock yet.
-- [front_mpg_layout struct GmOptions](../include/front_mpg_layout.md#struct-gmoptions): No docblock yet.
-- [front_mpg_layout struct MpgSignonInfo](../include/front_mpg_layout.md#struct-mpgsignoninfo): No docblock yet.
-- [front_mpg_layout struct WeaponSetUnlock](../include/front_mpg_layout.md#struct-weaponsetunlock): No docblock yet.
-- [front_mpg_layout struct FrontGfxTag](../include/front_mpg_layout.md#struct-frontgfxtag): No docblock yet.
-- [front_mpg_layout struct WeaponColours](../include/front_mpg_layout.md#struct-weaponcolours): No docblock yet.
-- [front_mpg_layout struct GameModeData](../include/front_mpg_layout.md#struct-gamemodedata): No docblock yet.
-- [front_mpg_layout struct CheatList](../include/front_mpg_layout.md#struct-cheatlist): No docblock yet.
-- [front_mpg_layout struct CheatDef](../include/front_mpg_layout.md#struct-cheatdef): No docblock yet.
-- [front_mpg_layout struct MapEntry](../include/front_mpg_layout.md#struct-mapentry): No docblock yet.
-- [front_mpg_layout struct MapDirectory](../include/front_mpg_layout.md#struct-mapdirectory): No docblock yet.
-- [front_mpg_layout struct StatsDisplay](../include/front_mpg_layout.md#struct-statsdisplay): No docblock yet.
+- [front_mpg_layout struct PageDef40](../include/front_mpg_layout.md#struct-pagedef40): 40-byte record used by the multiplayer front end both as a page definition and as the state of a message zoom box.
+- [front_mpg_layout struct PageInfo](../include/front_mpg_layout.md#struct-pageinfo): One entry of a player's open page stack, the multiplayer view of a front end Page.
+- [front_mpg_layout struct FrontState](../include/front_mpg_layout.md#struct-frontstate): Per-player front end state, the multiplayer view of FrontDef.
+- [front_mpg_layout struct MsgBox](../include/front_mpg_layout.md#struct-msgbox): Message box of one player: its text, wait function and result.
+- [front_mpg_layout struct MpgState](../include/front_mpg_layout.md#struct-mpgstate): Global state of the multiplayer front end: mode selection, progress of memory card work and match choices.
+- [front_mpg_layout struct CharData](../include/front_mpg_layout.md#struct-chardata): Front end view of a preview character's data block, holding its number and facing.
+- [front_mpg_layout struct FrontAnimState](../include/front_mpg_layout.md#struct-frontanimstate): View of the record at offset 0x58 of an object instance, of which the front end reads one mode word.
+- [front_mpg_layout struct FrontAnimOb](../include/front_mpg_layout.md#struct-frontanimob): Front end view of the object instance of a preview character, weapon or stage prop.
+- [front_mpg_layout struct CharProp](../include/front_mpg_layout.md#struct-charprop): Front end overlay of a Prop used for the preview character, its weapons and its stage prop.
+- [front_mpg_layout struct WindowInfo](../include/front_mpg_layout.md#struct-windowinfo): View of the current drawing window: its edges, centre and narrow screen flags.
+- [front_mpg_layout struct FontInfo](../include/front_mpg_layout.md#struct-fontinfo): View of the current text font giving its line height.
+- [front_mpg_layout struct ChallengeSetup](../include/front_mpg_layout.md#struct-challengesetup): Front end view of one challenge definition.
+- [front_mpg_layout struct FrontMpgChrDef](../include/front_mpg_layout.md#struct-frontmpgchrdef): Front end view of one 48-byte character definition.
+- [front_mpg_layout struct GameVarUnits](../include/front_mpg_layout.md#struct-gamevarunits): Editable menu option with an optional unit label, a view of the front end MenuVariable.
+- [front_mpg_layout struct GameParams](../include/front_mpg_layout.md#struct-gameparams): Front end view of the 112-byte match parameters handed to gameDeferedReset.
+- [front_mpg_layout struct MpgSignon](../include/front_mpg_layout.md#struct-mpgsignon): One 2936-byte player profile: name followed by preferences, settings and statistics.
+- [front_mpg_layout struct FrontStageCamera](../include/front_mpg_layout.md#struct-frontstagecamera): Front end view of the current player record, giving the camera pose and matrices.
+- [front_mpg_layout struct SignonFile](../include/front_mpg_layout.md#struct-signonfile): Layout of the profile file image in the memory card buffer.
+- [front_mpg_layout struct FrontStage](../include/front_mpg_layout.md#struct-frontstage): Front end overlay of the backdrop prop (id 497) behind a player's preview character.
+- [front_mpg_layout struct LifeStats](../include/front_mpg_layout.md#struct-lifestats): One 396-byte lifetime statistics record of a profile.
+- [front_mpg_layout struct StatsOption](../include/front_mpg_layout.md#struct-statsoption): Selector option of the statistics page, a view of a MenuVariable with a choice table.
+- [front_mpg_layout struct GunCombo](../include/front_mpg_layout.md#struct-guncombo): Gun combination record, of which the front end reads the name.
+- [front_mpg_layout struct FrontMpgMenuItem](../include/front_mpg_layout.md#struct-frontmpgmenuitem): One item of a multiplayer menu, a view of MenusMenuItem.
+- [front_mpg_layout struct MenuDef](../include/front_mpg_layout.md#struct-menudef): Header of a multiplayer menu: item count and screen origin.
+- [front_mpg_layout struct FrontMpgGvVal](../include/front_mpg_layout.md#struct-frontmpggvval): Value and range part of a menu option variable, as edited by menu items.
+- [front_mpg_layout struct MTreeEntry](../include/front_mpg_layout.md#struct-mtreeentry): One level of the menu breadcrumb stack: its title and page definition.
+- [front_mpg_layout struct GsDisplay](../include/front_mpg_layout.md#struct-gsdisplay): Bit field layout of the GS DISPLAY register.
+- [front_mpg_layout struct GsDispEnv](../include/front_mpg_layout.md#struct-gsdispenv): GS display environment: the privileged register values of one displayed frame.
+- [front_mpg_layout struct DispDB](../include/front_mpg_layout.md#struct-dispdb): View of the global display double buffer exposing its two display environments.
+- [front_mpg_layout struct SplitMsg](../include/front_mpg_layout.md#struct-splitmsg): Prompt shown to one player over the split screen sign on or stats pages.
+- [front_mpg_layout struct StoryEntry](../include/front_mpg_layout.md#struct-storyentry): One story level: its title, level number and the two playable characters.
+- [front_mpg_layout struct ChrSelSlot](../include/front_mpg_layout.md#struct-chrselslot): One of the 10 bot slots of the arcade character set.
+- [front_mpg_layout struct GmOptions](../include/front_mpg_layout.md#struct-gmoptions): Saved option values of one arcade game mode.
+- [front_mpg_layout struct MpgSignonInfo](../include/front_mpg_layout.md#struct-mpgsignoninfo): Storage location of one profile in the main list.
+- [front_mpg_layout struct WeaponSetUnlock](../include/front_mpg_layout.md#struct-weaponsetunlock): Stack copy of an unlock definition passed to unlockedEx.
+- [front_mpg_layout struct FrontGfxTag](../include/front_mpg_layout.md#struct-frontgfxtag): 16-byte DMA tag appended to the display list to upload data.
+- [front_mpg_layout struct WeaponColours](../include/front_mpg_layout.md#struct-weaponcolours): Background colours of the five rows of the weapon set list.
+- [front_mpg_layout struct GameModeData](../include/front_mpg_layout.md#struct-gamemodedata): Name and map requirements of one arcade game mode.
+- [front_mpg_layout struct CheatList](../include/front_mpg_layout.md#struct-cheatlist): Header of a scrolling menu list, a view of MenuList.
+- [front_mpg_layout struct CheatDef](../include/front_mpg_layout.md#struct-cheatdef): One of the 15 cheats: its name, the modes it applies to and its unlock condition.
+- [front_mpg_layout struct MapEntry](../include/front_mpg_layout.md#struct-mapentry): Directory entry of one saved map.
+- [front_mpg_layout struct MapDirectory](../include/front_mpg_layout.md#struct-mapdirectory): Directory at the start of the memory card map file.
+- [front_mpg_layout struct StatsDisplay](../include/front_mpg_layout.md#struct-statsdisplay): One choice of a menu selector: a value and its label.
 
 ## include/frontfx_layout.h
 
@@ -471,37 +471,37 @@ Page: [fwalk_layout](../include/fwalk_layout.md)
 
 Page: [include/game](../include/game.md)
 
-- [include/game struct TeamName](../include/game.md#struct-teamname): No docblock yet.
-- [include/game struct BagSpawn](../include/game.md#struct-bagspawn): No docblock yet.
+- [include/game struct TeamName](../include/game.md#struct-teamname): Name and colour of one team.
+- [include/game struct BagSpawn](../include/game.md#struct-bagspawn): One bag prop placed in the level and the pad recorded for it. Hazard: enemyAddToBagList stops its count at 6 but still writes entry 6, past the end, on any further call.
 
 ## include/game_layout.h
 
 Page: [game_layout](../include/game_layout.md)
 
-- [game_layout struct GameGameParms](../include/game_layout.md#struct-gamegameparms): No docblock yet.
-- [game_layout struct RankEntry](../include/game_layout.md#struct-rankentry): No docblock yet.
-- [game_layout struct LastStandInfo](../include/game_layout.md#struct-laststandinfo): No docblock yet.
-- [game_layout struct ChrInfo](../include/game_layout.md#struct-chrinfo): No docblock yet.
-- [game_layout struct EscortData](../include/game_layout.md#struct-escortdata): No docblock yet.
-- [game_layout struct EscortObject](../include/game_layout.md#struct-escortobject): No docblock yet.
-- [game_layout struct LvSetupProp](../include/game_layout.md#struct-lvsetupprop): No docblock yet.
-- [game_layout struct LvSetup](../include/game_layout.md#struct-lvsetup): No docblock yet.
-- [game_layout struct RankChallengeChr](../include/game_layout.md#struct-rankchallengechr): No docblock yet.
-- [game_layout struct RankChallenge](../include/game_layout.md#struct-rankchallenge): No docblock yet.
-- [game_layout struct LevelStats](../include/game_layout.md#struct-levelstats): No docblock yet.
-- [game_layout struct ChallengeStats](../include/game_layout.md#struct-challengestats): No docblock yet.
-- [game_layout struct StatusStats](../include/game_layout.md#struct-statusstats): No docblock yet.
-- [game_layout struct StatusChar](../include/game_layout.md#struct-statuschar): No docblock yet.
-- [game_layout struct StatusProp](../include/game_layout.md#struct-statusprop): No docblock yet.
-- [game_layout struct StatusPlayer](../include/game_layout.md#struct-statusplayer): No docblock yet.
-- [game_layout struct BagPad](../include/game_layout.md#struct-bagpad): No docblock yet.
-- [game_layout struct BagData](../include/game_layout.md#struct-bagdata): No docblock yet.
-- [game_layout struct BagProp](../include/game_layout.md#struct-bagprop): No docblock yet.
-- [game_layout struct LsData](../include/game_layout.md#struct-lsdata): No docblock yet.
-- [game_layout struct LsProp](../include/game_layout.md#struct-lsprop): No docblock yet.
-- [game_layout struct LsPlayer](../include/game_layout.md#struct-lsplayer): No docblock yet.
-- [game_layout struct GameTickFront](../include/game_layout.md#struct-gametickfront): No docblock yet.
-- [game_layout struct BagTagPlayer](../include/game_layout.md#struct-bagtagplayer): No docblock yet.
+- [game_layout struct GameGameParms](../include/game_layout.md#struct-gamegameparms): The 112-byte parameters and running counters of a match. Bug: New best story times are flagged with 0x40000000 shifted by the player index, so players 2 and 3 (counted from 0) set no bit.
+- [game_layout struct RankEntry](../include/game_layout.md#struct-rankentry): Sorted ranking entry read for its team or character id. Hazard: The ranktable arrays are filled with 8-byte score and id pairs, not with this 16-byte type; code MUST NOT index them through it.
+- [game_layout struct LastStandInfo](../include/game_layout.md#struct-laststandinfo): Description of the area of one Last Stand level.
+- [game_layout struct ChrInfo](../include/game_layout.md#struct-chrinfo): Game mode view of one 4624-byte character record.
+- [game_layout struct EscortData](../include/game_layout.md#struct-escortdata): Data block of the escorted character as the escort mode reads it.
+- [game_layout struct EscortObject](../include/game_layout.md#struct-escortobject): Escort mode view of the escorted character's prop.
+- [game_layout struct LvSetupProp](../include/game_layout.md#struct-lvsetupprop): One prop record of a level setup, with the fields that mode setup reads.
+- [game_layout struct LvSetup](../include/game_layout.md#struct-lvsetup): Level setup header giving the prop record list.
+- [game_layout struct RankChallengeChr](../include/game_layout.md#struct-rankchallengechr): One 16-byte character entry of a challenge definition.
+- [game_layout struct RankChallenge](../include/game_layout.md#struct-rankchallenge): View of a challenge definition giving its character list.
+- [game_layout struct LevelStats](../include/game_layout.md#struct-levelstats): Saved statistics of one level for a profile.
+- [game_layout struct ChallengeStats](../include/game_layout.md#struct-challengestats): Saved result of one challenge for a profile.
+- [game_layout struct StatusStats](../include/game_layout.md#struct-statusstats): Statistics block of a player profile as updated at match end.
+- [game_layout struct StatusChar](../include/game_layout.md#struct-statuschar): Character data view giving the character number.
+- [game_layout struct StatusProp](../include/game_layout.md#struct-statusprop): Prop view giving the character data pointer.
+- [game_layout struct StatusPlayer](../include/game_layout.md#struct-statusplayer): Player record view used when recording results.
+- [game_layout struct BagPad](../include/game_layout.md#struct-bagpad): Level pad record view giving its reference and position.
+- [game_layout struct BagData](../include/game_layout.md#struct-bagdata): Data block of a bag prop.
+- [game_layout struct BagProp](../include/game_layout.md#struct-bagprop): Game mode view of a bag pickup prop.
+- [game_layout struct LsData](../include/game_layout.md#struct-lsdata): Character data view holding the Last Stand out of area deadline.
+- [game_layout struct LsProp](../include/game_layout.md#struct-lsprop): Prop view used to test a player against the Last Stand area.
+- [game_layout struct LsPlayer](../include/game_layout.md#struct-lsplayer): Player record view used by Last Stand.
+- [game_layout struct GameTickFront](../include/game_layout.md#struct-gametickfront): Front end state view used to close the menus when a level ends.
+- [game_layout struct BagTagPlayer](../include/game_layout.md#struct-bagtagplayer): Opaque player record used to pass a player to playerMessage.
 
 ## include/game_libc.h
 
@@ -513,13 +513,13 @@ Page: [game_libc](../include/game_libc.md)
 
 Page: [glue_layout](../include/glue_layout.md)
 
-- [glue_layout struct stat](../include/glue_layout.md#struct-stat): No docblock yet.
+- [glue_layout struct stat](../include/glue_layout.md#struct-stat): C library file status record filled by the system call stubs.
 
 ## include/graphdev.h
 
 Page: [graphdev](../include/graphdev.md)
 
-- [graphdev struct gs_params](../include/graphdev.md#struct-gs_params): No docblock yet.
+- [graphdev struct gs_params](../include/graphdev.md#struct-gs_params): Video mode settings of the Graphics Synthesizer as last reset, plus the state of its vertical sync handler.
 
 ## include/gui_layout.h
 
@@ -638,8 +638,8 @@ Page: [hud_layout](../include/hud_layout.md)
 
 Page: [image_layout](../include/image_layout.md)
 
-- [image_layout struct RGBHeader](../include/image_layout.md#struct-rgbheader): No docblock yet.
-- [image_layout struct Image](../include/image_layout.md#struct-image): No docblock yet.
+- [image_layout struct RGBHeader](../include/image_layout.md#struct-rgbheader): Header and decode work area of an SGI image being converted. Hazard: buffers has 5 slots and openRgb fills zsize + 1 of them without a check; images MUST NOT have more than 4 channels.
+- [image_layout struct Image](../include/image_layout.md#struct-image): Decoded texture image produced by the image loader.
 
 ## include/imageproc_layout.h
 
@@ -879,17 +879,17 @@ Page: [mm_files](../include/mm_files.md)
 
 Page: [mm_main_layout](../include/mm_main_layout.md)
 
-- [mm_main_layout struct MmTileDef](../include/mm_main_layout.md#struct-mmtiledef): No docblock yet.
-- [mm_main_layout struct MmObj](../include/mm_main_layout.md#struct-mmobj): No docblock yet.
-- [mm_main_layout struct MmTileLight](../include/mm_main_layout.md#struct-mmtilelight): No docblock yet.
-- [mm_main_layout struct MmMainFront](../include/mm_main_layout.md#struct-mmmainfront): No docblock yet.
-- [mm_main_layout struct MmLassoFront](../include/mm_main_layout.md#struct-mmlassofront): No docblock yet.
-- [mm_main_layout struct MmMargins](../include/mm_main_layout.md#struct-mmmargins): No docblock yet.
-- [mm_main_layout struct MmItemN](../include/mm_main_layout.md#struct-mmitemn): No docblock yet.
-- [mm_main_layout struct MapChunk](../include/mm_main_layout.md#struct-mapchunk): No docblock yet.
-- [mm_main_layout struct MapHeader](../include/mm_main_layout.md#struct-mapheader): No docblock yet.
-- [mm_main_layout struct MapTile](../include/mm_main_layout.md#struct-maptile): No docblock yet.
-- [mm_main_layout struct MapItem](../include/mm_main_layout.md#struct-mapitem): No docblock yet.
+- [mm_main_layout struct MmTileDef](../include/mm_main_layout.md#struct-mmtiledef): Shape of one map editor tile in one rotation: cell grids and doors.
+- [mm_main_layout struct MmObj](../include/mm_main_layout.md#struct-mmobj): One object of an edited map as mm_main.c views it, in practice a placed tile; same record as MMObj.
+- [mm_main_layout struct MmTileLight](../include/mm_main_layout.md#struct-mmtilelight): Light settings part of a placed tile.
+- [mm_main_layout struct MmMainFront](../include/mm_main_layout.md#struct-mmmainfront): Map editor view of the front end input state.
+- [mm_main_layout struct MmLassoFront](../include/mm_main_layout.md#struct-mmlassofront): View of the pointer position as whole pixels.
+- [mm_main_layout struct MmMargins](../include/mm_main_layout.md#struct-mmmargins): Rectangle limiting the editor pointer.
+- [mm_main_layout struct MmItemN](../include/mm_main_layout.md#struct-mmitemn): One item placed on a tile; same record as MMItem.
+- [mm_main_layout struct MapChunk](../include/mm_main_layout.md#struct-mapchunk): Header of one chunk of a saved map. Hazard: mmSaveMapFile writes without a buffer limit, and mmBackupMap tests the 8 KB size only after writing. mmLoadMapFile follows sizes until the end tag without bounds checks.
+- [mm_main_layout struct MapHeader](../include/mm_main_layout.md#struct-mapheader): Payload of the header chunk of a saved map.
+- [mm_main_layout struct MapTile](../include/mm_main_layout.md#struct-maptile): 36-byte saved record of one tile, followed by its item records.
+- [mm_main_layout struct MapItem](../include/mm_main_layout.md#struct-mapitem): Saved record of one item on a tile.
 
 ## include/mm_menus_layout.h
 
@@ -1068,17 +1068,17 @@ Page: [ob_layout](../include/ob_layout.md)
 
 Page: [include/pad](../include/pad.md)
 
-- [include/pad struct Plug](../include/pad.md#struct-plug): No docblock yet.
+- [include/pad struct Plug](../include/pad.md#struct-plug): Connection point of a map tile: which tile pad it is and which doors it belongs to.
 
 ## include/pad_layout.h
 
 Page: [pad_layout](../include/pad_layout.md)
 
-- [pad_layout struct PadGameParms](../include/pad_layout.md#struct-padgameparms): No docblock yet.
-- [pad_layout struct PadPlayer](../include/pad_layout.md#struct-padplayer): No docblock yet.
-- [pad_layout struct PadPreload](../include/pad_layout.md#struct-padpreload): No docblock yet.
-- [pad_layout struct PadTile](../include/pad_layout.md#struct-padtile): No docblock yet.
-- [pad_layout struct PiWindow](../include/pad_layout.md#struct-piwindow): No docblock yet.
+- [pad_layout struct PadGameParms](../include/pad_layout.md#struct-padgameparms): View of the match parameters giving the game mode.
+- [pad_layout struct PadPlayer](../include/pad_layout.md#struct-padplayer): View of the current player's position and view direction.
+- [pad_layout struct PadPreload](../include/pad_layout.md#struct-padpreload): Preloaded file entry giving a pad file's data.
+- [pad_layout struct PadTile](../include/pad_layout.md#struct-padtile): Placement of one tile whose pads are added to the level.
+- [pad_layout struct PiWindow](../include/pad_layout.md#struct-piwindow): Pad module view of the drawing window.
 
 ## include/particle_layout.h
 
@@ -1301,14 +1301,14 @@ Page: [refill_layout](../include/refill_layout.md)
 
 Page: [roomlight_layout](../include/roomlight_layout.md)
 
-- [roomlight_layout struct RoomProp](../include/roomlight_layout.md#struct-roomprop): No docblock yet.
-- [roomlight_layout struct LightBuffer](../include/roomlight_layout.md#struct-lightbuffer): No docblock yet.
-- [roomlight_layout struct RoomLightSet](../include/roomlight_layout.md#struct-roomlightset): No docblock yet.
-- [roomlight_layout struct RoomLight](../include/roomlight_layout.md#struct-roomlight): No docblock yet.
-- [roomlight_layout struct RoomLightInitial](../include/roomlight_layout.md#struct-roomlightinitial): No docblock yet.
-- [roomlight_layout struct Override](../include/roomlight_layout.md#struct-override): No docblock yet.
-- [roomlight_layout struct LightPart](../include/roomlight_layout.md#struct-lightpart): No docblock yet.
-- [roomlight_layout struct RoomLightData](../include/roomlight_layout.md#struct-roomlightdata): No docblock yet.
+- [roomlight_layout struct RoomProp](../include/roomlight_layout.md#struct-roomprop): Lighting view of the prop that draws a room.
+- [roomlight_layout struct LightBuffer](../include/roomlight_layout.md#struct-lightbuffer): 48-byte per part record of an instance's override table.
+- [roomlight_layout struct RoomLightSet](../include/roomlight_layout.md#struct-roomlightset): Object instance view used to retint a room's vertex colours.
+- [roomlight_layout struct RoomLight](../include/roomlight_layout.md#struct-roomlight): Live animated light of one room.
+- [roomlight_layout struct RoomLightInitial](../include/roomlight_layout.md#struct-roomlightinitial): Starting light settings of one room of a tile level.
+- [roomlight_layout struct Override](../include/roomlight_layout.md#struct-override): One 24-byte half of a part's lighting override record.
+- [roomlight_layout struct LightPart](../include/roomlight_layout.md#struct-lightpart): 80-byte model part record as room lighting reads it.
+- [roomlight_layout struct RoomLightData](../include/roomlight_layout.md#struct-roomlightdata): Instance view used to attach the override table at level start.
 
 ## include/sdr_main.h
 
@@ -1414,7 +1414,7 @@ Page: [sprintf_layout](../include/sprintf_layout.md)
 
 Page: [sscanf_layout](../include/sscanf_layout.md)
 
-- [sscanf_layout struct SscanfFILE](../include/sscanf_layout.md#struct-sscanffile): No docblock yet.
+- [sscanf_layout struct SscanfFILE](../include/sscanf_layout.md#struct-sscanffile): Temporary read-only stream over a string, built by sscanf for __svfscanf.
 
 ## include/starfield_layout.h
 

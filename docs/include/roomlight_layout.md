@@ -14,7 +14,11 @@ Source: `include/roomlight_layout.h`
 struct RoomProp
 ```
 
-No docblock yet.
+Lighting view of the prop that draws a room.
+
+Behavior:
+
+- Entries of roomprops, indexed by room number from 1; created by bg.c, not owned by the lighting code.
 
 ### struct LightBuffer
 
@@ -22,7 +26,11 @@ No docblock yet.
 struct LightBuffer
 ```
 
-No docblock yet.
+48-byte per part record of an instance's override table.
+
+Behavior:
+
+- Allocated for all room parts by roomlightReset; obInstLight stores the colour buffer it filled there.
 
 ### struct RoomLightSet
 
@@ -30,7 +38,11 @@ No docblock yet.
 struct RoomLightSet
 ```
 
-No docblock yet.
+Object instance view used to retint a room's vertex colours.
+
+Behavior:
+
+- obInstLight casts the room's instance to it; the precalculated double buffers are built on first use by obPrecalcDbufGfxData.
 
 ### struct RoomLight
 
@@ -38,7 +50,11 @@ No docblock yet.
 struct RoomLight
 ```
 
-No docblock yet.
+Live animated light of one room.
+
+Behavior:
+
+- Array allocated by roomlightReset with bgNumRooms + 1 entries indexed by room; entry 0 is unused. roomlightTick animates it and roomlightSet changes it.
 
 ### struct RoomLightInitial
 
@@ -46,7 +62,11 @@ No docblock yet.
 struct RoomLightInitial
 ```
 
-No docblock yet.
+Starting light settings of one room of a tile level.
+
+Behavior:
+
+- Array allocated by bg.c (as BgInitialLight), one per room with room 1 first; the pointer is 0 on other levels.
 
 ### struct Override
 
@@ -54,7 +74,11 @@ No docblock yet.
 struct Override
 ```
 
-No docblock yet.
+One 24-byte half of a part's lighting override record.
+
+Behavior:
+
+- roomlightRestart zeroes two of these per room part; obInstLight later writes colour pointers through the LightBuffer view.
 
 ### struct LightPart
 
@@ -62,7 +86,11 @@ No docblock yet.
 struct LightPart
 ```
 
-No docblock yet.
+80-byte model part record as room lighting reads it.
+
+Behavior:
+
+- The records precede the model header; read only.
 
 ### struct RoomLightData
 
@@ -70,7 +98,11 @@ No docblock yet.
 struct RoomLightData
 ```
 
-No docblock yet.
+Instance view used to attach the override table at level start.
+
+Behavior:
+
+- Overlays the room instance; roomlightRestart points list into the shared overrides block, which roomlightReset allocates.
 
 ## Functions
 
