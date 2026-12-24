@@ -12,8 +12,9 @@ unsigned char *tilemem __attribute__((section(".sbss")));
 int tilemem_pos __attribute__((section(".sbss")));
 
 /**
- * Allocates the tile arena and clears it, then rewinds the arena position. Called before tiles are
- * built.
+ * Gives the tile builder an empty arena to carve tiles from.
+ * @behavior Allocates 9744 bytes from pool 1 into tilemem, zeroes them and sets tilemem_pos to 0.
+ *     MUST run before mmLoadTiles.
  */
 void mmResetTiles(void)
 {
@@ -23,7 +24,8 @@ void mmResetTiles(void)
 }
 
 /**
- * Clears the tile pointer table and sets the tile count to zero.
+ * Empties the tile table ahead of registering the tile set.
+ * @behavior Zeroes the 21 pointers of tiles and sets numtiles to 0. Leaves the arena untouched.
  */
 void mmClearTiles(void)
 {
@@ -32,13 +34,16 @@ void mmClearTiles(void)
 }
 
 /**
- * Carves a tile out of the arena and points its level rows at the cell data that follows the
- * header. The size is rounded up to a multiple of four.
- *
- * @param w Width in cells.
- * @param h Height in cells.
- * @param d Number of levels.
- * @return The new tile inside the arena.
+ * Reserves arena space for one tile and lays its level rows out after the header.
+ * @behavior Advances tilemem_pos by 116 + w * h * d bytes, rounded up to a multiple of 4, and
+ *     points rows[0] to rows[d - 1] at the cell data. It does not store w, h or d in the tile.
+ * @param w width in cells
+ * @param h height in cells
+ * @param d number of levels, 1 to 4
+ * @return the new tile inside the arena
+ * @hazard Nothing checks the arena size, so the tiles carved since mmResetTiles MUST fit in 9744
+ *     bytes.
+ * @hazard rows holds 4 entries; a larger d writes past it.
  */
 TileCell *mmAllocTile(int w, int h, int d)
 {
@@ -56,10 +61,11 @@ TileCell *mmAllocTile(int w, int h, int d)
 }
 
 /**
- * Builds the three quarter turn rotations of a tile and chains them through the rot field. Cell
- * wall bits, door positions and door directions are rotated to match.
- *
- * @param t Unrotated source tile. Its rot field becomes the first rotation.
+ * Builds the three other quarter turn orientations of a tile so placement can switch between them.
+ * @behavior Allocates three tiles from the arena, each turned 90 degrees from the one before:
+ *     cells and their four wall bits (low nibble) are rotated, and door positions and directions
+ *     follow. Chains them through rot and ends the chain with 0.
+ * @param t unrotated source tile with w, h, d, rows and doors set; its rot field is overwritten
  */
 void mmMakeTileRotations(TileCell *t)
 {
@@ -96,8 +102,9 @@ void mmMakeTileRotations(TileCell *t)
 
 
 /**
- * Registers the 21 built in tiles of the tile set, fixes up their level row pointers and builds
- * their rotations.
+ * Makes the 21 built in tiles of tileset1 ready for placement.
+ * @behavior Stores each tileset1 entry in tiles, points its upper level rows after its first
+ *     level, builds its rotations and leaves numtiles at 21. MUST run after mmResetTiles.
  */
 void mmLoadTiles(void)
 {
