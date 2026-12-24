@@ -220,12 +220,10 @@ void frontfxTick(int state)
 			flareintensity[5] = flareintensity[4] = flareintensity[3] = flareintensity[1] = flareintensity[0] = value;
 		}
 	} else {
-		register float sx __asm__("$f0") = 0.5f;
-		register float sy __asm__("$f1") = 0.2f;
-		globalscalex = sx;
-		globalscaley = sy;
-		fronttime = 100.0f;
+		globalscalex = 0.5f;
+		globalscaley = 0.2f;
 		logoposx = 500;
+		fronttime = 100.0f;
 		logoposy = 19;
 		flareintensity[0] = 0.0f;
 		flareintensity[1] = 0.0f;
