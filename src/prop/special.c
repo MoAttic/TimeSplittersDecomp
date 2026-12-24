@@ -9,9 +9,9 @@
 #include "../../include/trig.h"
 
 void preloadAddTexName(char *name, int flag);
-void matrixScaleSet(float *mtx, float sx, float sy, float sz);
-void matrixRotX(float *mtx, float radians);
-void sceVu0UnitMatrix(float *mtx);
+void matrixScaleSet(float (*mtx)[4], float sx, float sy, float sz);
+void matrixRotX(float (*mtx)[4], float radians);
+void sceVu0UnitMatrix(float (*mtx)[4]);
 void swingProp(SpecialProp *p, int part, float stiffness, float damping, float limit);
 
 void *memAlloc(int size, int align);
@@ -97,9 +97,7 @@ SpecialDamageFunc pubsignDamage, boatsignDamage, gongDamage, bannerDamage, lante
 #define SPECIAL_LOCKED_STATE -1
 #define SPECIAL_OPEN_STATE 2
 #endif
-#define SPECIAL_DAMAGE(p) (*(SpecialDamageFunc **)((unsigned char *)(p) + 400))
-#define SPECIAL_OB_FLAGS(p) (*(unsigned short *)((unsigned char *)(p)->ob + 292))
-#define SPECIAL_OB_OVERRIDES(p) (*(void **)((unsigned char *)(p)->ob + 248))
+#define SPECIAL_DAMAGE(p) ((p)->handlers[3].damage)
 
 /**
  * Creates a special prop with its data record.
@@ -121,12 +119,12 @@ SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float an
     int slot;
     int i;
 
-    if (p->flags & 0x800) {
+    if (p->flags10 & 0x800) {
         for (i = 0; i < 50; i++) {
             if (tmpSpecialDataUsed[i] == 0) {
                 slot = i;
                 tmpSpecialDataUsed[i] = 1;
-                p->data = (int *)tmpSpecialData[slot];
+                p->door = (DoorData *)tmpSpecialData[slot];
                 break;
             }
         }
@@ -139,10 +137,10 @@ SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float an
             propDelete(p);
             return 0;
         }
-        p->data = (int *)((unsigned char *)levelspecials + numspecials++ * 148);
+        p->door = (DoorData *)((unsigned char *)levelspecials + numspecials++ * 148);
         slot = -1;
     }
-    data = p->data;
+    data = (int *)p->door;
     data[0] = slot;
     data[1] = arg;
     ((float *)data)[2] = 0.0f;
@@ -169,49 +167,49 @@ SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float an
     ((float *)data)[24] = 0.0f;
     switch (p->id) {
     case 246:
-        soundStartLoopRange(12, &p->x, 25.0f);
-        p->flags |= 0x40000000;
+        soundStartLoopRange(12, p->pos, 25.0f);
+        p->flags10 |= 0x40000000;
         break;
     case 247:
     case 271:
         obInstSetAnim(p->ob, 1, 0.0f);
         calculateClockTime();
         clockChimed = 0;
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         break;
     case 250:
         obInstSetAnim(p->ob, 1, 0.0f);
-        SPECIAL_DAMAGE(p) = gongDamage;
-        p->flags |= 0x40000010;
+        SPECIAL_DAMAGE(p) = (void (*)(void))gongDamage;
+        p->flags10 |= 0x40000010;
         break;
     case 248:
         obInstSetAnim(p->ob, 1, 0.0f);
-        SPECIAL_DAMAGE(p) = pubsignDamage;
-        p->flags |= 0x40000010;
+        SPECIAL_DAMAGE(p) = (void (*)(void))pubsignDamage;
+        p->flags10 |= 0x40000010;
         break;
     case 249:
         obInstSetAnim(p->ob, 1, 0.0f);
-        SPECIAL_DAMAGE(p) = boatsignDamage;
-        p->flags |= 0x40000010;
+        SPECIAL_DAMAGE(p) = (void (*)(void))boatsignDamage;
+        p->flags10 |= 0x40000010;
         break;
     case 251:
     case 252:
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         p->mode = 1;
         break;
     case 253:
         p->mode = 2;
-        p->flags |= 0x40000200;
-        soundStartLoopRange(6, &p->x, 40.0f);
+        p->flags10 |= 0x40000200;
+        soundStartLoopRange(6, p->pos, 40.0f);
         break;
     case 289:
     case 290:
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         p->mode = 2;
-        SPECIAL_OB_FLAGS(p) = 2;
+        p->ob->flags = 2;
         break;
     case 273:
-        p->flags |= 0x40000200;
+        p->flags10 |= 0x40000200;
         p->mode = 2;
         break;
     case 272:
@@ -221,35 +219,35 @@ SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float an
     case 314:
     case 318:
         p->room = 211;
-        p->flags |= 0x40000400;
+        p->flags10 |= 0x40000400;
         obInstSetOverrideStates(p->ob, SPECIAL_LOCKED_STATE, 0, -1, 0);
         break;
     case 319:
-        p->flags |= 0x200;
+        p->flags10 |= 0x200;
         allocateOverridePointers(p);
-        p->flags |= 0x40000400;
+        p->flags10 |= 0x40000400;
         p->room = 9;
         break;
     case 255:
         allocateOverridePointers(p);
         p->mode = 2;
-        p->rz = 25.0f;
-        p->flags |= 0x40000200;
+        p->rollOffset = 25.0f;
+        p->flags10 |= 0x40000200;
         break;
     case 254:
         obInstSetAnim(p->ob, 1, 0.0f);
-        SPECIAL_DAMAGE(p) = bannerDamage;
-        p->flags |= 0x40000010;
+        SPECIAL_DAMAGE(p) = (void (*)(void))bannerDamage;
+        p->flags10 |= 0x40000010;
         break;
     case 256:
         obInstSetAnim(p->ob, 1, 0.0f);
-        SPECIAL_DAMAGE(p) = lanternDamage;
-        p->flags |= 0x40000010;
+        SPECIAL_DAMAGE(p) = (void (*)(void))lanternDamage;
+        p->flags10 |= 0x40000010;
         break;
     case 270:
         obInstSetAnim(p->ob, 1, 0.0f);
-        SPECIAL_DAMAGE(p) = chandelierDamage;
-        p->flags |= 0x40000010;
+        SPECIAL_DAMAGE(p) = (void (*)(void))chandelierDamage;
+        p->flags10 |= 0x40000010;
         break;
     case 258:
         {
@@ -261,81 +259,81 @@ SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float an
             }
         }
         allocateOverridePointers(p);
-        p->flags |= 0x600;
-        soundStartLoopRange(17, &p->x, 25.0f);
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x600;
+        soundStartLoopRange(17, p->pos, 25.0f);
+        p->flags10 |= 0x40000000;
         break;
     case 265:
         allocateOverridePointers(p);
         p->room = 16;
         p->mode = 2;
-        p->flags |= 0x40000200;
+        p->flags10 |= 0x40000200;
         ((float *)data)[8] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         break;
     case 266:
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         p->room = 16;
         p->mode = 2;
         ((float *)data)[8] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         break;
     case 267:
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         p->room = 47;
         p->mode = 2;
         ((float *)data)[8] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         break;
     case 268:
         allocateOverridePointers(p);
-        p->flags |= 0x40000600;
+        p->flags10 |= 0x40000600;
         break;
     case 276: {
         float position[3] = {5.434f, -13.597f, 21.62f};
 
-        soundStartLoopRange(21, &p->x, 100.0f);
+        soundStartLoopRange(21, p->pos, 100.0f);
     }
     case 277:
-        p->flags |= 0x600;
+        p->flags10 |= 0x600;
         allocateOverridePointers(p);
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         p->room = 28;
         break;
     case 274:
         p->mode = 2;
-        p->flags |= 0x400;
+        p->flags10 |= 0x400;
         hologramAlpha = 0.0f;
         allocateOverridePointers(p);
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         break;
     case 275:
-        p->flags |= 0x400;
+        p->flags10 |= 0x400;
         p->mode = 2;
         obInstSetAnim(p->ob, 1, 0.0f);
         allocateOverridePointers(p);
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         break;
     case 257:
-        p->flags |= 0x40000220;
+        p->flags10 |= 0x40000220;
         break;
     case 278:
-        p->flags |= 0x20;
+        p->flags10 |= 0x20;
         ((float *)data)[11] = 5.5f;
         data[18] = curgameparms[18] != 7;
         ((float *)data)[15] = -14.939f;
         ((float *)data)[16] = 26.003f;
         ((float *)data)[17] = 2.175f;
-        p->flags |= 0x40000000;
+        p->flags10 |= 0x40000000;
         break;
     case 294:
         obInstSetAnim(p->ob, 1, 0.0f);
-        SPECIAL_OB_OVERRIDES(p) = &data[25];
+        p->ob->overridePtrs = ((SpecialData *)data)->overrides;
         ((float *)data)[11] = 0.0f;
         nullOverridePointers(p);
         obInstSetOverrideStates(p->ob, SPECIAL_OPEN_STATE, 0, -1, 0);
     case 295:
-        p->flags |= 0x400;
+        p->flags10 |= 0x400;
         break;
     case 296:
     case 297:
@@ -349,20 +347,20 @@ SpecialProp *specialPropNew(int id, int arg, float x, float y, float z, float an
     case 305:
     case 306:
     case 307:
-        p->flags |= 0x400;
+        p->flags10 |= 0x400;
         obInstSetAnim(p->ob, 1, 0.0f);
         ((float *)data)[11] = 0.0f;
         obInstSetOverrideStates(p->ob, SPECIAL_OPEN_STATE, 0, -1, 0);
         p->mode = 2;
         break;
     case 308:
-        p->flags |= 0x400;
+        p->flags10 |= 0x400;
         obInstSetAnim(p->ob, 1, 0.0f);
         ((float *)data)[11] = 0.0f;
         obInstSetOverrideStates(p->ob, SPECIAL_OPEN_STATE, 0, -1, 0);
         break;
     case 283:
-        p->flags = (p->flags & ~0x21) | 0x40000400;
+        p->flags10 = (p->flags10 & ~0x21) | 0x40000400;
         allocateOverridePointers(p);
         break;
     }
@@ -378,8 +376,8 @@ void specialPropDelete(SpecialProp *p) {
     if (p == 0) {
         return;
     }
-    if (p->data != 0 && p->data[0] != -1) {
-        tmpSpecialDataUsed[p->data[0]] = 0;
+    if (p->door != 0 && ((int *)p->door)[0] != -1) {
+        tmpSpecialDataUsed[((int *)p->door)[0]] = 0;
     }
     propDelete(p);
 }
@@ -395,10 +393,10 @@ float sqrtf(float value);
  * @hazard The kind is not range checked and the memAlloc result is not checked for null.
  */
 void vtxlistWaterxyzPre(int index, SpecialProp *p) {
-    SpecialObModel *model = p->ob->model;
-    WaterPart *part = (WaterPart *)model - model->numparts;
-    register WaterGroup *src __asm__("$2");
-    WaterGroup *group;
+    PropObModel *model = p->ob->model;
+    PropModelPart *part = (PropModelPart *)model - model->numparts;
+    register ObVifChunk *src __asm__("$2");
+    ObVifChunk *group;
     register int length __asm__("$3");
     float (*points)[3];
     int kind = p->id - 315;
@@ -424,28 +422,28 @@ void vtxlistWaterxyzPre(int index, SpecialProp *p) {
     waterspeedz = speedZ.values[kind];
     wateramplitude = amplitude.values[kind];
     waterreduction = reduction.values[kind];
-    if (index == 1 && (src = part->groups[1]) != 0) {
+    if (index == 1 && (src = part->chunks[1]) != 0) {
         group = src;
-        points = part->alternate;
-        if (group->marker < 0 || group[1].marker < 0) goto single;
+        points = part->geometry[1].xyz;
+        if (group->format < 0 || group[1].format < 0) goto single;
         do {
             group++;
-        } while (group[1].marker >= 0);
-        length = group->count;
+        } while (group[1].format >= 0);
+        length = group->vertices;
         goto found;
-    } else if (index == 0 && (src = part->groups[0]) != 0) {
+    } else if (index == 0 && (src = part->chunks[0]) != 0) {
         group = src;
-        points = part->vertices;
-        if (group->marker < 0 || group[1].marker < 0) goto single;
+        points = part->geometry[0].xyz;
+        if (group->format < 0 || group[1].format < 0) goto single;
         do {
             group++;
-        } while (group[1].marker >= 0);
-        length = group->count;
+        } while (group[1].format >= 0);
+        length = group->vertices;
         goto found;
     }
     goto allocate;
 single:
-    __asm__("lw %0,%1" : "=r" (length) : "m" (group->count));
+    __asm__("lw %0,%1" : "=r" (length) : "m" (group->vertices));
 found:
     vertex = points;
     __asm__("" : : "r" (vertex), "r" (length));
@@ -548,7 +546,7 @@ void vtxlistWaterst(const float source[][4], float destination[][4], int count) 
 
 SpecialProp *propNew(int id, float x, float y, float z, float angle);
 void allocateOverridePointers(SpecialProp *p);
-WaterPreloadTexture *preloadGetTexName(const char *name);
+Preload *preloadGetTexName(const char *name);
 void vtxlistWaterxyzPre(int index, SpecialProp *p);
 
 /**
@@ -569,7 +567,7 @@ SpecialProp *waterPropNew(int id, float x, float y, float z, float angle) {
     WaterTextureInfo *info;
     int remaining;
 
-    p->flags |= 0x40000000;
+    p->flags10 |= 0x40000000;
     switch (id) {
     case 315:
         p->room = 209;
@@ -587,7 +585,7 @@ SpecialProp *waterPropNew(int id, float x, float y, float z, float angle) {
     name = watertexnames;
     info = watertexinfo;
     for (remaining = 0; remaining < 16; remaining++) {
-        info[remaining].texture = preloadGetTexName(name[remaining])->texture;
+        info[remaining].texture = preloadGetTexName(name[remaining])->loaded;
         info[remaining].flags = 0;
         info[remaining].width = 0;
         info[remaining].height = 0;
@@ -608,8 +606,8 @@ void vtxlistWaterxyz(const float source[][3], float destination[][3], int count,
  * @param p Water prop.
  */
 void waterPropTick(SpecialProp *p) {
-    SpecialObModel *model = p->ob->model;
-    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    PropObModel *model = p->ob->model;
+    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
     int *activeTexture;
     int animationFrame;
     int i;
@@ -627,11 +625,11 @@ void waterPropTick(SpecialProp *p) {
         float (*coordinates)[4];
 
         if (vertices != 0) {
-            vtxlistWaterxyz(part->positions, vertices, count, 1, p);
+            vtxlistWaterxyz((const float (*)[3])part->geometry[1].xyz, vertices, count, 1, p);
         }
         coordinates = getOverrideChunk(p, i, 1, 2, &count);
         if (coordinates != 0) {
-            vtxlistWaterst(part->vertices, coordinates, count);
+            vtxlistWaterst((const float (*)[4])part->geometry[1].st, coordinates, count);
         }
     }
     activeTexture = p->ob->model->texture;
@@ -647,9 +645,9 @@ void waterPropTick(SpecialProp *p) {
  * @param p Streamer prop.
  */
 void streamersPropTick(SpecialProp *p) {
-    int *data = p->data;
-    SpecialObModel *model = p->ob->model;
-    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    int *data = (int *)p->door;
+    PropObModel *model = p->ob->model;
+    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
     float (*chunk)[3];
     int count;
 
@@ -659,7 +657,7 @@ void streamersPropTick(SpecialProp *p) {
         float (*destination)[3] = chunk;
         float time = (float)gameframe + (float)(data[1] << 5);
         float time2 = time + time;
-        const float (*source)[3] = part->positions;
+        const float (*source)[3] = (const float (*)[3])part->geometry[1].xyz;
         int i;
 
         for (i = 0; i < count; i++) {
@@ -684,8 +682,8 @@ void streamersPropTick(SpecialProp *p) {
  * @param p Reflection prop.
  */
 void reflectionsPropTick(SpecialProp *p) {
-    SpecialObModel *model = p->ob->model;
-    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    PropObModel *model = p->ob->model;
+    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
     void *override;
     int count;
 
@@ -693,7 +691,7 @@ void reflectionsPropTick(SpecialProp *p) {
     override = getOverrideChunk(p, 0, 1, 1, &count);
     if (override != 0) {
         float (*destination)[3] = override;
-        const float (*source)[3] = part->positions;
+        const float (*source)[3] = (const float (*)[3])part->geometry[1].xyz;
         int i;
 
         for (i = 0; i < count; i++) {
@@ -717,9 +715,9 @@ void reflectionsPropTick(SpecialProp *p) {
  */
 void scannerPropTick(SpecialProp *p) {
     p->mode = 2;
-    p->rx += updateframesf * 0.5f;
-    if (p->rx >= 360.0f) {
-        p->rx -= 360.0f;
+    p->pitch += updateframesf * 0.5f;
+    if (p->pitch >= 360.0f) {
+        p->pitch -= 360.0f;
     }
 }
 
@@ -729,9 +727,9 @@ void scannerPropTick(SpecialProp *p) {
  * @param p Fan prop.
  */
 void fanPropTick(SpecialProp *p) {
-    p->ry += updateframesf * 5.0f;
-    if (p->ry >= 360.0f) {
-        p->ry -= 360.0f;
+    p->yaw += updateframesf * 5.0f;
+    if (p->yaw >= 360.0f) {
+        p->yaw -= 360.0f;
     }
 }
 
@@ -741,9 +739,9 @@ void fanPropTick(SpecialProp *p) {
  * @param p Fan shadow prop.
  */
 void fanshadowPropTick(SpecialProp *p) {
-    p->ry += updateframesf * 5.0f;
-    if (p->ry >= 360.0f) {
-        p->ry -= 360.0f;
+    p->yaw += updateframesf * 5.0f;
+    if (p->yaw >= 360.0f) {
+        p->yaw -= 360.0f;
     }
 }
 
@@ -753,9 +751,9 @@ void fanshadowPropTick(SpecialProp *p) {
  * @param p Sci-fi fan prop.
  */
 void fanscifiPropTick(SpecialProp *p) {
-    p->rx -= updateframesf * 2.5f;
-    if (p->rx < 0.0f) {
-        p->rx += 360.0f;
+    p->pitch -= updateframesf * 2.5f;
+    if (p->pitch < 0.0f) {
+        p->pitch += 360.0f;
     }
 }
 
@@ -765,9 +763,9 @@ void fanscifiPropTick(SpecialProp *p) {
  * @param p Chinese level fan prop.
  */
 void fanChinesePropTick(SpecialProp *p) {
-    p->ry -= updateframesf * 7.0f;
-    if (p->ry <= 0.0f) {
-        p->ry += 360.0f;
+    p->yaw -= updateframesf * 7.0f;
+    if (p->yaw <= 0.0f) {
+        p->yaw += 360.0f;
     }
 }
 
@@ -777,9 +775,9 @@ void fanChinesePropTick(SpecialProp *p) {
  * @param p First mall fan prop.
  */
 void mallfan1PropTick(SpecialProp *p) {
-    p->rz -= updateframesf * 4.0f;
-    if (p->rz <= 0.0f) {
-        p->rz += 360.0f;
+    p->rollOffset -= updateframesf * 4.0f;
+    if (p->rollOffset <= 0.0f) {
+        p->rollOffset += 360.0f;
     }
 }
 
@@ -789,14 +787,14 @@ void mallfan1PropTick(SpecialProp *p) {
  * @param p Second mall fan prop.
  */
 void mallfan2PropTick(SpecialProp *p) {
-    p->rz -= updateframesf * 10.0f;
-    if (p->rz <= 0.0f) {
-        p->rz += 360.0f;
+    p->rollOffset -= updateframesf * 10.0f;
+    if (p->rollOffset <= 0.0f) {
+        p->rollOffset += 360.0f;
     }
 }
 
 void getHoursMinutesSeconds(int *hours, int *minutes, int *seconds);
-void matrixRotZ(float *mtx, float radians);
+void matrixRotZ(float (*mtx)[4], float radians);
 int soundStartRange(int sound, float *pos, int range, float dist);
 
 /**
@@ -829,15 +827,15 @@ void clockPropTick(SpecialProp *p) {
     if (updateframesi != 0) {
         calculateClockTime();
     }
-    sceVu0UnitMatrix(p->ob->mtx);
-    matrixRotX(p->ob->mtx + 16, clockRadHours);
-    matrixRotX(p->ob->mtx + 32, clockRadMinutes);
-    matrixRotX(p->ob->mtx + 48, clockRadSeconds);
+    sceVu0UnitMatrix(p->ob->mtx[0]);
+    matrixRotX(p->ob->mtx[1], clockRadHours);
+    matrixRotX(p->ob->mtx[2], clockRadMinutes);
+    matrixRotX(p->ob->mtx[3], clockRadSeconds);
     if (updateframesi != 0) {
         if (clockMinutes == 0 && clockSeconds == 0) {
             if (clockChimed == 0) {
                 clockChimed = 1;
-                soundStart(28, &p->x);
+                soundStart(28, p->pos);
             }
         } else {
             clockChimed = 0;
@@ -855,20 +853,20 @@ static void mallclockPropTick(SpecialProp *p) {
     if (updateframesi != 0) {
         calculateClockTime();
     }
-    sceVu0UnitMatrix(p->ob->mtx);
-    matrixRotZ(p->ob->mtx + 16, clockRadHours);
-    matrixRotZ(p->ob->mtx + 32, clockRadMinutes);
-    matrixRotZ(p->ob->mtx + 48, clockRadSeconds);
+    sceVu0UnitMatrix(p->ob->mtx[0]);
+    matrixRotZ(p->ob->mtx[1], clockRadHours);
+    matrixRotZ(p->ob->mtx[2], clockRadMinutes);
+    matrixRotZ(p->ob->mtx[3], clockRadSeconds);
     if (updateframesi != 0 && clockChimed != clockSeconds) {
         clockChimed = clockSeconds;
-        soundStartRange(30, &p->x, 0, 8.0f);
+        soundStartRange(30, p->pos, 0, 8.0f);
     }
 }
 
 float sqrtf(float value);
 float acosf(float value);
-void matrixRotZXY(float *matrix, float x, float y, float z);
-void matrixVecRot(float *matrix, float *vector);
+void matrixRotZXY(float (*matrix)[4], float x, float y, float z);
+void matrixVecRot(float (*matrix)[4], float *vector);
 
 /**
  * Converts a hit direction into a swing push factor.
@@ -879,7 +877,7 @@ void matrixVecRot(float *matrix, float *vector);
  * @return A factor from -1 to 1.
  */
 float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, SwingVector *angle) {
-    float matrix[16];
+    float matrix[4][4];
     float localDirection[3];
     float multiplier = 0.0f;
     float length = sqrtf(direction[0] * direction[0] + direction[1] * direction[1]
@@ -941,9 +939,9 @@ void pubsignDamage(SpecialProp *p, float damage, void *source, const float *pos,
     float *data;
 
     memset(&angle, 0, sizeof(angle));
-    data = (float *)p->data;
+    data = (float *)p->door;
     data[5] += getSwingDirectionMultiplier(direction, &axis, &angle) * damage * 24.0f;
-    soundStart(34, &p->x);
+    soundStart(34, p->pos);
 }
 
 /**
@@ -964,7 +962,7 @@ void boatsignDamage(SpecialProp *p, float damage, void *source, const float *pos
     float *data;
 
     memset(&angle, 0, sizeof(angle));
-    data = (float *)p->data;
+    data = (float *)p->door;
     data[5] += getSwingDirectionMultiplier(direction, &axis, &angle) * damage * 18.0f;
 }
 
@@ -987,15 +985,15 @@ void gongDamage(SpecialProp *p, float damage, void *source, const float *pos,
     float *data;
 
     memset(&angle, 0, sizeof(angle));
-    data = (float *)p->data;
+    data = (float *)p->door;
     data[5] += getSwingDirectionMultiplier(direction, &axis, &angle) * damage * 9.0f;
-    soundStart(14, &p->x);
+    soundStart(14, p->pos);
 }
 
 /**
  * Handles a hit on the banner.
  * @behavior Adds damage times 18 times the direction factor to the swing speed, negated when
- *   p->ry is at least 180.
+ *   p->yaw is at least 180.
  * @param p Prop that was hit.
  * @param damage Damage dealt.
  * @param source Ignored.
@@ -1006,7 +1004,7 @@ void gongDamage(SpecialProp *p, float damage, void *source, const float *pos,
  */
 void bannerDamage(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction) {
-    float *data = (float *)p->data;
+    float *data = (float *)p->door;
     SwingVector axis = swingAxisY;
     SwingVector angle = bannerDamageAngle;
     float directionMultiplier = getSwingDirectionMultiplier(direction, &axis, &angle);
@@ -1014,7 +1012,7 @@ void bannerDamage(SpecialProp *p, float damage, void *source, const float *pos,
     float current = data[5];
     float impulse;
 
-    if (p->ry >= 180.0f) {
+    if (p->yaw >= 180.0f) {
         impulse = current + (-directionMultiplier * damage * 18.0f);
         data[5] = impulse;
         return;
@@ -1044,7 +1042,7 @@ void lanternDamage(SpecialProp *p, float damage, void *source, const float *pos,
 
     memset(&angle, 0, sizeof(angle));
     scale = 18.0f;
-    data = (float *)p->data;
+    data = (float *)p->door;
     data[5] += getSwingDirectionMultiplier(direction, &axisX, &angle) * damage * scale;
     data[7] += getSwingDirectionMultiplier(direction, &axisZ, &angle) * damage * scale;
 }
@@ -1075,7 +1073,7 @@ void chandelierDamage(SpecialProp *p, float damage, void *source, const float *p
 #else
     scale = 10.0f;
 #endif
-    data = (float *)p->data;
+    data = (float *)p->door;
     data[5] += getSwingDirectionMultiplier(direction, &axisX, &angle) * damage * scale;
     data[7] += getSwingDirectionMultiplier(direction, &axisZ, &angle) * damage * scale;
 }
@@ -1089,19 +1087,19 @@ float weatherCalcWindStrengthInDir(float *pos, int room, float *direction);
  */
 void pubsignPropTick(SpecialProp *p) {
 #ifndef VERSION_US_1_1
-    float *data = (float *)p->data;
+    float *data = (float *)p->door;
     SwingVector direction = swingAxisY;
 #endif
     int frame;
 
-    sceVu0UnitMatrix(p->ob->mtx);
+    sceVu0UnitMatrix(p->ob->mtx[0]);
 #ifndef VERSION_US_1_1
-    data[5] += weatherCalcWindStrengthInDir(&p->x, p->room, &direction.x) * 0.25f * updateframesf;
+    data[5] += weatherCalcWindStrengthInDir(p->pos, p->room, &direction.x) * 0.25f * updateframesf;
 #endif
     for (frame = 0; frame < updateframesi; frame++) {
         swingProp(p, 0, 3.0f, 0.9f, 0.0f);
     }
-    matrixRotX(p->ob->mtx + 16, ((float *)p->data)[2] * 3.1415927f / 180.0f);
+    matrixRotX(p->ob->mtx[1], ((float *)p->door)[2] * 3.1415927f / 180.0f);
 }
 
 /**
@@ -1113,12 +1111,12 @@ void boatsignPropTick(SpecialProp *p) {
     int frame;
     float *data;
 
-    sceVu0UnitMatrix(p->ob->mtx);
+    sceVu0UnitMatrix(p->ob->mtx[0]);
     for (frame = 0; frame < updateframesi; frame++) {
         swingProp(p, 0, 3.0f, 0.85f, 90.0f);
     }
-    data = (float *)p->data;
-    matrixRotX(p->ob->mtx + 16, data[2] * 3.1415927f / 180.0f);
+    data = (float *)p->door;
+    matrixRotX(p->ob->mtx[1], data[2] * 3.1415927f / 180.0f);
 }
 
 /**
@@ -1130,22 +1128,22 @@ void gongPropTick(SpecialProp *p) {
     int frame;
     float *data;
 
-    sceVu0UnitMatrix(p->ob->mtx);
+    sceVu0UnitMatrix(p->ob->mtx[0]);
     for (frame = 0; frame < updateframesi; frame++) {
         swingProp(p, 0, 3.5f, 0.8f, 20.0f);
     }
-    data = (float *)p->data;
-    matrixRotX(p->ob->mtx + 16, data[2] * 3.1415927f / 180.0f);
+    data = (float *)p->door;
+    matrixRotX(p->ob->mtx[1], data[2] * 3.1415927f / 180.0f);
 }
 
 /**
  * Swings the banner under wind.
- * @behavior Adds wind, reversed when p->ry is at least 180, steps the swing and rotates the
+ * @behavior Adds wind, reversed when p->yaw is at least 180, steps the swing and rotates the
  *   banner. US 1.10 uses a stiffer, windier swing.
  * @param p Banner prop.
  */
 void bannerPropTick(SpecialProp *p) {
-    float *data = (float *)p->data;
+    float *data = (float *)p->door;
 #ifdef VERSION_US_1_1
     SwingVector axis = swingAxisX;
     float stiffness = 3.0f;
@@ -1153,12 +1151,12 @@ void bannerPropTick(SpecialProp *p) {
     SwingVector axis = swingAxisY;
     float stiffness = 2.0f;
 #endif
-    float wind = weatherCalcWindStrengthInDir(&p->x, p->room, &axis.x);
+    float wind = weatherCalcWindStrengthInDir(p->pos, p->room, &axis.x);
     float current = data[5];
     float impulse;
     int frame;
 
-    if (p->ry >= 180.0f) {
+    if (p->yaw >= 180.0f) {
         impulse = -wind * BANNER_WIND_SCALE * updateframesf;
     } else {
         impulse = wind * BANNER_WIND_SCALE * updateframesf;
@@ -1167,11 +1165,11 @@ void bannerPropTick(SpecialProp *p) {
     for (frame = 0; frame < updateframesi; frame++) {
         swingProp(p, 0, stiffness, BANNER_DAMPING, 70.0f);
     }
-    matrixRotX(p->ob->mtx, ((float *)p->data)[2] * 3.1415927f / 180.0f);
+    matrixRotX(p->ob->mtx[0], ((float *)p->door)[2] * 3.1415927f / 180.0f);
 }
 
 void weatherGetWindAtPosition(float *position, int room, float wind[3]);
-void matrixRotZXY(float *matrix, float x, float y, float z);
+void matrixRotZXY(float (*matrix)[4], float x, float y, float z);
 
 /**
  * Swings the lantern under wind.
@@ -1180,12 +1178,12 @@ void matrixRotZXY(float *matrix, float x, float y, float z);
  */
 void lanternPropTick(SpecialProp *p) {
     float wind[3];
-    float *data = (float *)p->data;
+    float *data = (float *)p->door;
     int frame;
     float windScale;
     const float *angles;
 
-    weatherGetWindAtPosition(&p->x, p->room, wind);
+    weatherGetWindAtPosition(p->pos, p->room, wind);
 #ifdef VERSION_US_1_1
     windScale = 0.2f;
 #else
@@ -1198,8 +1196,8 @@ void lanternPropTick(SpecialProp *p) {
         swingProp(p, 0, 3.0f, 0.9f, 80.0f);
         swingProp(p, 2, 3.0f, 0.9f, 80.0f);
     }
-    angles = (const float *)p->data;
-    matrixRotZXY(p->ob->mtx, angles[2] * 3.1415927f / 180.0f, 0.0f,
+    angles = (const float *)p->door;
+    matrixRotZXY(p->ob->mtx[0], angles[2] * 3.1415927f / 180.0f, 0.0f,
             angles[4] * 3.1415927f / 180.0f);
 }
 
@@ -1210,13 +1208,13 @@ void lanternPropTick(SpecialProp *p) {
  */
 void chandelierPropTick(SpecialProp *p) {
     float wind[3];
-    float *data = (float *)p->data;
+    float *data = (float *)p->door;
     float windScale;
     float frameDelta;
     int frame;
     const float *angles;
 
-    weatherGetWindAtPosition(&p->x, p->room, wind);
+    weatherGetWindAtPosition(p->pos, p->room, wind);
     windScale = 0.2f;
     frameDelta = updateframesf;
     data[5] += wind[0] * windScale * frameDelta;
@@ -1226,8 +1224,8 @@ void chandelierPropTick(SpecialProp *p) {
         swingProp(p, 0, 2.7f, CHANDELIER_DAMPING, 80.0f);
         swingProp(p, 2, 2.7f, CHANDELIER_DAMPING, 80.0f);
     }
-    angles = (const float *)p->data;
-    matrixRotZXY(p->ob->mtx, angles[2] * 3.1415927f / 180.0f, 0.0f,
+    angles = (const float *)p->door;
+    matrixRotZXY(p->ob->mtx[0], angles[2] * 3.1415927f / 180.0f, 0.0f,
             angles[4] * 3.1415927f / 180.0f);
 }
 
@@ -1242,7 +1240,7 @@ void chandelierPropTick(SpecialProp *p) {
  * @param limit Largest swing angle in degrees; 0 means no limit.
  */
 void swingProp(SpecialProp *p, int part, float stiffness, float damping, float limit) {
-    SwingData *data = (SwingData *)p->data;
+    SpecialData *data = (SpecialData *)p->door;
     float old;
     float force;
     float angle;
@@ -1291,9 +1289,9 @@ void swingProp(SpecialProp *p, int part, float stiffness, float damping, float l
  * @param p Pole prop.
  */
 void polePropTick(SpecialProp *p) {
-    p->ry += updateframesf * 1.5f;
-    if (p->ry >= 360.0f) {
-        p->ry -= 360.0f;
+    p->yaw += updateframesf * 1.5f;
+    if (p->yaw >= 360.0f) {
+        p->yaw -= 360.0f;
     }
 }
 
@@ -1309,13 +1307,13 @@ int newrnd(void);
 void electricityPropTick(SpecialProp *p) {
     int count;
     int numOn = 0;
-    SpecialObModel *model = p->ob->model;
-    const SpecialModelPart *parts = (const SpecialModelPart *)model - model->numparts;
+    PropObModel *model = p->ob->model;
+    const PropModelPart *parts = (const PropModelPart *)model - model->numparts;
     int i;
     int j;
 
     for (i = 0; i < p->ob->model->numparts; i++) {
-        const SpecialModelPart *part = &parts[i];
+        const PropModelPart *part = &parts[i];
         float (*pos)[4];
         float (*st)[4];
 
@@ -1341,8 +1339,8 @@ void electricityPropTick(SpecialProp *p) {
             dstST = (float *)st;
             __asm__ volatile("");
             time = g * k * rt;
-            src = (const float *)part->positions;
-            srcST = (const float *)part->vertices;
+            src = (const float *)part->geometry[1].xyz;
+            srcST = (const float *)(const float (*)[4])part->geometry[1].st;
             if (upd) {
                 electricityTextureOffset[i - 1] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
             }
@@ -1393,13 +1391,13 @@ void electricityPropTick(SpecialProp *p) {
         electricityTime[r] = 0.0f;
         switch ((unsigned int)newrnd() % 3) {
         case 0:
-            soundStartRange(18, &p->x, 0, 25.0f);
+            soundStartRange(18, p->pos, 0, 25.0f);
             break;
         case 1:
-            soundStartRange(19, &p->x, 0, 25.0f);
+            soundStartRange(19, p->pos, 0, 25.0f);
             break;
         case 2:
-            soundStartRange(20, &p->x, 0, 25.0f);
+            soundStartRange(20, p->pos, 0, 25.0f);
             break;
         }
     }
@@ -1413,9 +1411,9 @@ void electricityPropTick(SpecialProp *p) {
  */
 void outerwheelsPropTick(SpecialProp *p) {
     float phase = (float)gameframe * 0.1f * 325.94931f;
-    float base = p->baseY + 0.16f;
+    float base = p->basePos[1] + 0.16f;
     int index = (int)(phase + 0.5f) & 2047;
-    p->y = base + g_SinTable[index] * 0.2f;
+    p->pos[1] = base + g_SinTable[index] * 0.2f;
 }
 
 /**
@@ -1425,7 +1423,7 @@ void outerwheelsPropTick(SpecialProp *p) {
  * @param p Wheel prop.
  */
 void innerwheelsPropTick(SpecialProp *p) {
-    float base = p->baseY;
+    float base = p->basePos[1];
     float height = base;
     float direction = 1.0f;
     float frame = gameframe * 2.5f;
@@ -1438,7 +1436,7 @@ void innerwheelsPropTick(SpecialProp *p) {
     }
     phase = height * 3.5f + frame * 0.05f;
     index = (int)(phase * 325.94931f + 0.5f) & 2047;
-    p->y = base + g_SinTable[index] * 0.2f * direction;
+    p->pos[1] = base + g_SinTable[index] * 0.2f * direction;
 }
 int newrnd(void);
 void allocateOverrideChunk(SpecialProp *p, int part, int stream, int buffer);
@@ -1457,35 +1455,35 @@ void spaceship1PropTick(SpecialProp *p) {
     float rz;
     float previous;
     const float *old;
-    SpecialObModel *model;
-    const Spaceship1Part *part;
+    PropObModel *model;
+    const PropModelPart *part;
     float (*chunk)[4];
     int count;
 
     ix = (int)(frame * 0.1f * 325.94931f + 0.5f) & 2047;
     iy = (int)(frame * 0.15f * 325.94931f + 0.5f) & 2047;
-    data = (float *)p->data;
+    data = (float *)p->door;
     model = p->ob->model;
-    part = (const Spaceship1Part *)model - model->numparts;
-    p->x = p->baseX + g_SinTable[ix] * 0.07f * data[8];
+    part = (const PropModelPart *)model - model->numparts;
+    p->pos[0] = p->basePos[0] + g_SinTable[ix] * 0.07f * data[8];
     old = &g_SinTable[(int)((float)(gameframe - updateframesi) * 0.04f * 325.94931f + 0.5f) & 2047];
-    p->y = p->baseY + g_SinTable[iy] * 0.09f * data[8];
+    p->pos[1] = p->basePos[1] + g_SinTable[iy] * 0.09f * data[8];
     iz = (int)(frame * 0.04f * 325.94931f + 0.5f) & 2047;
-    p->z = p->baseZ + g_SinTable[iz] * 1.5f * data[8];
+    p->pos[2] = p->basePos[2] + g_SinTable[iz] * 1.5f * data[8];
     rz = g_SinTable[iz];
-    *(volatile float *)&p->rz = rz;
+    *(volatile float *)&p->rollOffset = rz;
     previous = *old;
     if (rz <= 0.0f) {
         if (previous > 0.0f) {
             data[8] = (float)(unsigned int)newrnd() * 2.3283064e-10f;
         }
     }
-    p->rz *= data[8];
+    p->rollOffset *= data[8];
     allocateOverrideChunk(p, 0, 1, 2);
     chunk = getOverrideChunk(p, 0, 1, 2, &count);
     if (chunk != 0) {
         float (*destination)[4] = chunk;
-        const float (*source)[4] = part->vertices;
+        const float (*source)[4] = (const float (*)[4])part->geometry[1].st;
         int i;
 
         for (i = 0; i < count; i++) {
@@ -1504,9 +1502,9 @@ void spaceship1PropTick(SpecialProp *p) {
  * @param p Spaceship prop.
  */
 void spaceship2PropTick(SpecialProp *p) {
-    p->x = p->baseX + g_SinTable[(int)(gameframe * 0.005f * 325.94931f + 0.5f) & 2047] * 3.0f;
-    p->y = p->baseY + g_SinTable[(int)(gameframe * 0.003f * 325.94931f + 0.5f) & 2047];
-    p->z = p->baseZ + g_SinTable[(int)(gameframe * 0.01f * 325.94931f + 0.5f) & 2047] * 10.0f;
+    p->pos[0] = p->basePos[0] + g_SinTable[(int)(gameframe * 0.005f * 325.94931f + 0.5f) & 2047] * 3.0f;
+    p->pos[1] = p->basePos[1] + g_SinTable[(int)(gameframe * 0.003f * 325.94931f + 0.5f) & 2047];
+    p->pos[2] = p->basePos[2] + g_SinTable[(int)(gameframe * 0.01f * 325.94931f + 0.5f) & 2047] * 10.0f;
 }
 /**
  * Bobs the third spaceship.
@@ -1516,7 +1514,7 @@ void spaceship2PropTick(SpecialProp *p) {
 void spaceship3PropTick(SpecialProp *p) {
     float phase = (float)gameframe * 0.15f * 325.94931f;
     int index = (int)(phase + 0.5f) & 2047;
-    p->y = p->baseY + g_SinTable[index] * 0.15f;
+    p->pos[1] = p->basePos[1] + g_SinTable[index] * 0.15f;
 }
 
 /**
@@ -1527,7 +1525,7 @@ void spaceship3PropTick(SpecialProp *p) {
 void bigshipPropTick(SpecialProp *p) {
     float phase = (float)gameframe * 0.008f * 325.94931f;
     int index = (int)(phase + 0.5f) & 2047;
-    p->y = p->baseY + g_SinTable[index] * 0.15f;
+    p->pos[1] = p->basePos[1] + g_SinTable[index] * 0.15f;
 }
 
 /**
@@ -1537,8 +1535,8 @@ void bigshipPropTick(SpecialProp *p) {
  * @param p Green thing prop.
  */
 void greenthingPropTick(SpecialProp *p) {
-    SpecialObModel *model = p->ob->model;
-    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    PropObModel *model = p->ob->model;
+    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
     void *override;
     int count;
 
@@ -1546,7 +1544,7 @@ void greenthingPropTick(SpecialProp *p) {
     override = getOverrideChunk(p, 0, 1, 1, &count);
     if (override != 0) {
         float (*destination)[3] = override;
-        const float (*source)[3] = part->positions;
+        const float (*source)[3] = (const float (*)[3])part->geometry[1].xyz;
         int i;
 
         for (i = 0; i < count; i++) {
@@ -1576,9 +1574,9 @@ void greenthingPropTick(SpecialProp *p) {
  * @hazard On US 1.10 any other mode leaves the speed uninitialized.
  */
 void waterfallPropTick(SpecialProp *p, int mode) {
-    float *data = (float *)p->data;
-    SpecialObModel *model = p->ob->model;
-    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    float *data = (float *)p->door;
+    PropObModel *model = p->ob->model;
+    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
     float (*destination)[4];
     int count;
     float speed;
@@ -1586,7 +1584,7 @@ void waterfallPropTick(SpecialProp *p, int mode) {
     allocateOverrideChunk(p, 0, 1, 2);
     destination = getOverrideChunk(p, 0, 1, 2, &count);
     if (destination != 0) {
-        const float (*source)[4] = part->vertices;
+        const float (*source)[4] = (const float (*)[4])part->geometry[1].st;
         int remaining = count;
         if (remaining > 0) {
             do {
@@ -1633,8 +1631,8 @@ void hologramPropTick(SpecialProp *p) {
     int i;
     int near = 0;
     unsigned int alpha;
-    SpecialObModel *model;
-    const SpecialModelPart *part;
+    PropObModel *model;
+    const PropModelPart *part;
     float level;
     int k;
 
@@ -1644,8 +1642,8 @@ void hologramPropTick(SpecialProp *p) {
         if (chrinfo[i].state == 8192 || chrinfo[i].state == 0) {
             continue;
         }
-        dx = chrinfo[i].prop->x - p->x;
-        dz = chrinfo[i].prop->z - p->z;
+        dx = chrinfo[i].prop->pos[0] - p->pos[0];
+        dz = chrinfo[i].prop->pos[2] - p->pos[2];
         if (sqrtf(dx * dx + dz * dz) < 8.0f) {
             near = 1;
         }
@@ -1668,24 +1666,24 @@ void hologramPropTick(SpecialProp *p) {
     }
     alpha = (unsigned int)(level * 127.0f);
     model = p->ob->model;
-    part = (const SpecialModelPart *)model - model->numparts;
+    part = (const PropModelPart *)model - model->numparts;
     for (k = 0; k < p->ob->model->numparts; k++) {
         unsigned int *source;
         unsigned int *colors;
         int count;
         int j;
-        const SpecialModelPart *current = &part[k];
+        const PropModelPart *current = &part[k];
 
         allocateOverrideChunk(p, 0, 1, 4);
         colors = (unsigned int *)getOverrideChunk(p, 0, 1, 4, &count);
-        source = (unsigned int *)current->colors;
+        source = (unsigned int *)current->geometry[1].rgba;
         for (j = 0; j < count; j++) {
             unsigned int color = *source++;
 
             *colors++ = (color & 0xffffff) | ((color & 0xff) + (alpha << 24));
         }
     }
-    p->ry = p->rx = (float)gameframe * 0.6f;
+    p->yaw = p->pitch = (float)gameframe * 0.6f;
 }
 /**
  * Animates the laser.
@@ -1695,8 +1693,8 @@ void hologramPropTick(SpecialProp *p) {
  */
 void laserPropTick(SpecialProp *p) {
     unsigned int alpha = (unsigned int)(hologramAlpha * 127.0f);
-    SpecialObModel *model = p->ob->model;
-    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    PropObModel *model = p->ob->model;
+    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
     int k;
     float t;
 
@@ -1705,22 +1703,22 @@ void laserPropTick(SpecialProp *p) {
         unsigned int *colors;
         int count;
         int j;
-        const SpecialModelPart *current = &part[k];
+        const PropModelPart *current = &part[k];
 
         allocateOverrideChunk(p, 0, 1, 4);
         colors = (unsigned int *)getOverrideChunk(p, 0, 1, 4, &count);
-        source = (unsigned int *)current->colors;
+        source = (unsigned int *)current->geometry[1].rgba;
         for (j = 0; j < count; j++) {
             unsigned int color = *source++;
 
             *colors++ = (color & 0xffffff) | ((color & 0xff) + (alpha << 24));
         }
-        for (j = 0; j < current->count; j++) {
+        for (j = 0; j < current->numLights; j++) {
         }
     }
     t = (float)gameframe * 0.6f;
-    p->rx = g_SinTable[(int)(t * 3.1415927f / 180.0f * 325.94931f + 0.5f) & 2047] * 70.0f;
-    matrixScaleSet(p->ob->mtx, 1.0f,
+    p->pitch = g_SinTable[(int)(t * 3.1415927f / 180.0f * 325.94931f + 0.5f) & 2047] * 70.0f;
+    matrixScaleSet(p->ob->mtx[0], 1.0f,
             g_SinTable[(int)((t + t + 135.0f) * 3.1415927f / 180.0f * 325.94931f + 0.5f) & 2047] * 0.25f + 0.75f,
             1.0f);
 }
@@ -1734,7 +1732,7 @@ float cosf(float x);
  * @param p Lift prop.
  */
 void liftPropTick(SpecialProp *p) {
-    LiftData *data = (LiftData *)p->data;
+    SpecialData *data = (SpecialData *)p->door;
 #ifdef VERSION_EU
     float step = updateframesf / 50.0f;
 #else
@@ -1748,34 +1746,34 @@ void liftPropTick(SpecialProp *p) {
     moving = data->moving;
     __asm__ ("" : : "f" (step), "r" (moving));
     if (moving != 0) {
-        data->time += step;
-        delta[0] = data->target[0] - p->baseX;
-        delta[1] = data->target[1] - p->baseY;
-        delta[2] = data->target[2] - p->baseZ;
-        if (data->time > 11.0f) {
-            data->time = -3.0f;
+        data->scaleOrTime += step;
+        delta[0] = data->target[0] - p->basePos[0];
+        delta[1] = data->target[1] - p->basePos[1];
+        delta[2] = data->target[2] - p->basePos[2];
+        if (data->scaleOrTime > 11.0f) {
+            data->scaleOrTime = -3.0f;
         }
-        t = data->time;
+        t = data->scaleOrTime;
         if (t < 0.0f) {
-            p->x = p->baseX;
-            p->y = p->baseY;
-            p->z = p->baseZ;
+            p->pos[0] = p->basePos[0];
+            p->pos[1] = p->basePos[1];
+            p->pos[2] = p->basePos[2];
         } else if (t >= 4.0f && t < 7.0f) {
-            p->x = data->target[0];
-            p->y = data->target[1];
-            p->z = data->target[2];
+            p->pos[0] = data->target[0];
+            p->pos[1] = data->target[1];
+            p->pos[2] = data->target[2];
         } else if (t >= 0.0f && t < 4.0f) {
             float k = 1.0f - (cosf(t * 0.25f * 3.141592653589793) + 1.0f) * 0.5f;
 
-            p->x = p->baseX + delta[0] * k;
-            p->y = p->baseY + delta[1] * k;
-            p->z = p->baseZ + delta[2] * k;
+            p->pos[0] = p->basePos[0] + delta[0] * k;
+            p->pos[1] = p->basePos[1] + delta[1] * k;
+            p->pos[2] = p->basePos[2] + delta[2] * k;
         } else if (t >= 7.0f) {
             float k = (cosf((t - 7.0f) * 0.25f * 3.141592653589793) + 1.0f) * 0.5f;
 
-            p->x = p->baseX + delta[0] * k;
-            p->y = p->baseY + delta[1] * k;
-            p->z = p->baseZ + delta[2] * k;
+            p->pos[0] = p->basePos[0] + delta[0] * k;
+            p->pos[1] = p->basePos[1] + delta[1] * k;
+            p->pos[2] = p->basePos[2] + delta[2] * k;
         }
     } else {
         for (i = 0; i < lvnumplayers; i++) {
@@ -1784,8 +1782,8 @@ void liftPropTick(SpecialProp *p) {
             if (chrinfo[i].state == 8192 || chrinfo[i].state == 0) {
                 continue;
             }
-            dx = chrinfo[i].prop->x - p->x;
-            dz = chrinfo[i].prop->z - p->z;
+            dx = chrinfo[i].prop->pos[0] - p->pos[0];
+            dz = chrinfo[i].prop->pos[2] - p->pos[2];
             if (sqrtf(dx * dx + dz * dz) < 1.0f) {
                 data->moving = 1;
             }
@@ -1799,9 +1797,9 @@ void liftPropTick(SpecialProp *p) {
  * @param p Planet spawn prop.
  */
 void planetspawnPropTick(SpecialProp *p) {
-    SpecialObModel *model = p->ob->model;
-    PlanetSpawnData *data = (PlanetSpawnData *)p->data;
-    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    PropObModel *model = p->ob->model;
+    SpecialData *data = (SpecialData *)p->door;
+    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
     unsigned int *chunk;
     int count;
 
@@ -1809,18 +1807,18 @@ void planetspawnPropTick(SpecialProp *p) {
     chunk = (unsigned int *)getOverrideChunk(p, 0, 1, 4, &count);
     if (chunk != 0) {
         unsigned int *colors = chunk;
-        const float (*source)[3] = part->positions;
+        const float (*source)[3] = (const float (*)[3])part->geometry[1].xyz;
         int i;
-        float topA = data->topA;
-        float topB = data->topB;
+        float topA = data->topAlpha;
+        float topB = data->bottomAlpha;
 
         for (i = 0; i < count; i++) {
             float high = (*source)[1] * 0.25f;
             float low = 1.0f - high;
             unsigned char alpha = (unsigned int)((topA * high + topB * low) * 127.0f);
-            float redF = (low * data->redLow + high * data->redHigh) * 127.0f;
-            float greenF = (low * data->greenLow + high * data->greenHigh) * 127.0f;
-            float blueF = (low * data->blueLow + high * data->blueHigh) * 127.0f;
+            float redF = (low * data->lowColor[0] + high * data->highColor[0]) * 127.0f;
+            float greenF = (low * data->lowColor[1] + high * data->highColor[1]) * 127.0f;
+            float blueF = (low * data->lowColor[2] + high * data->highColor[2]) * 127.0f;
             unsigned int red = (unsigned int)redF;
             unsigned int green = (unsigned int)greenF;
             unsigned int blue = (unsigned int)blueF;
@@ -1832,7 +1830,7 @@ void planetspawnPropTick(SpecialProp *p) {
             *colors++ = upper | lower;
         }
     }
-    matrixScaleSet(p->ob->mtx, 1.0f, data->scale, 1.0f);
+    matrixScaleSet(p->ob->mtx[0], 1.0f, data->scaleOrTime, 1.0f);
 }
 
 /**
@@ -1850,12 +1848,12 @@ void planetspawn2PropTick(SpecialProp *p) {
  */
 void rotatespawnPropTick(SpecialProp *p) {
     int i;
-    float *d = (float *)p->data;
+    float *d = (float *)p->door;
     for (i = 0; i < p->ob->model->numparts; i++) {
-        matrixScaleSet(p->ob->mtx + i * 16, d[11], d[11], d[11]);
+        matrixScaleSet(p->ob->mtx[i], d[11], d[11], d[11]);
     }
-    p->rx += updateframesf * 8.0f;
-    p->ry += updateframesf * 8.0f;
+    p->pitch += updateframesf * 8.0f;
+    p->yaw += updateframesf * 8.0f;
 }
 /**
  * Animates the blast spawn.
@@ -1864,10 +1862,10 @@ void rotatespawnPropTick(SpecialProp *p) {
  */
 void blastspawnPropTick(SpecialProp *p) {
     int i;
-    float *d = (float *)p->data;
-    p->ry += updateframesf * 10.0f;
+    float *d = (float *)p->door;
+    p->yaw += updateframesf * 10.0f;
     for (i = 0; i < p->ob->model->numparts; i++) {
-        matrixScaleSet(p->ob->mtx + i * 16, d[12], d[11], d[12]);
+        matrixScaleSet(p->ob->mtx[i], d[12], d[11], d[12]);
     }
 }
 
@@ -1879,11 +1877,11 @@ void blastspawnPropTick(SpecialProp *p) {
  */
 void ringspawnPropTick(SpecialProp *p) {
     int i;
-    float *data = (float *)p->data;
+    float *data = (float *)p->door;
     for (i = 0; i < p->ob->model->numparts; i++) {
-        matrixScaleSet(p->ob->mtx + i * 16, 0.9f, data[11], 0.9f);
+        matrixScaleSet(p->ob->mtx[i], 0.9f, data[11], 0.9f);
     }
-    p->ry += updateframesf * 6.0f;
+    p->yaw += updateframesf * 6.0f;
 }
 /**
  * Animates the splitter dome.
@@ -1892,11 +1890,11 @@ void ringspawnPropTick(SpecialProp *p) {
  */
 void splitterdomePropTick(SpecialProp *p) {
     int i;
-    float *d = (float *)p->data;
+    float *d = (float *)p->door;
     for (i = 0; i < p->ob->model->numparts; i++) {
-        matrixScaleSet(p->ob->mtx + i * 16, 1.0f, d[11], 1.0f);
+        matrixScaleSet(p->ob->mtx[i], 1.0f, d[11], 1.0f);
     }
-    p->ry -= updateframesf * 2.0f;
+    p->yaw -= updateframesf * 2.0f;
 }
 /**
  * Animates the tomb torch.
@@ -1905,9 +1903,9 @@ void splitterdomePropTick(SpecialProp *p) {
  * @param p Tomb torch prop.
  */
 void tombtorchPropTick(SpecialProp *p) {
-    float *data = (float *)p->data;
-    SpecialObModel *model = p->ob->model;
-    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts + 1;
+    float *data = (float *)p->door;
+    PropObModel *model = p->ob->model;
+    const PropModelPart *part = (const PropModelPart *)model - model->numparts + 1;
     float (*destination)[4];
     int count;
     float nextScroll;
@@ -1915,7 +1913,7 @@ void tombtorchPropTick(SpecialProp *p) {
     allocateOverrideChunk(p, 1, 1, 2);
     destination = getOverrideChunk(p, 1, 1, 2, &count);
     if (destination != 0) {
-        const float (*source)[4] = part->vertices;
+        const float (*source)[4] = (const float (*)[4])part->geometry[1].st;
         int remaining = count;
         if (remaining > 0) {
             do {
@@ -1933,7 +1931,7 @@ void tombtorchPropTick(SpecialProp *p) {
     if (nextScroll < 0.0f) {
         data[10] = nextScroll + 1.0f;
     }
-    p->ry += 0.5f;
+    p->yaw += 0.5f;
 }
 void electricityPropTick(SpecialProp *p);
 void spaceship1PropTick(SpecialProp *p);

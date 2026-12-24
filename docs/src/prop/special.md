@@ -486,7 +486,7 @@ Handles a hit on the banner.
 
 Behavior:
 
-- Adds damage times 18 times the direction factor to the swing speed, negated when p->ry is at least 180.
+- Adds damage times 18 times the direction factor to the swing speed, negated when p->yaw is at least 180.
 
 Parameters:
 
@@ -600,7 +600,7 @@ Swings the banner under wind.
 
 Behavior:
 
-- Adds wind, reversed when p->ry is at least 180, steps the swing and rotates the banner. US 1.10 uses a stiffer, windier swing.
+- Adds wind, reversed when p->yaw is at least 180, steps the swing and rotates the banner. US 1.10 uses a stiffer, windier swing.
 
 Parameters:
 

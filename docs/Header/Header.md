@@ -823,8 +823,6 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct DoorData](../include/prop_layout.md#struct-doordata): Run time state of one door prop: how it moves and how far it is open. Hazard: leveldoors is 608 bytes (room for 15 records) and numdoors is not bounds checked.
 - [prop_layout struct DestructibleData](../include/prop_layout.md#struct-destructibledata): View of a character record used by propKill to reach its armour word.
 - [prop_layout struct GunData](../include/prop_layout.md#struct-gundata): View of the gun prop linked to an auto gun or deer gun, used to change its flags.
-- [prop_layout struct PropGeometryRecord](../include/prop_layout.md#struct-propgeometryrecord): One record of a model part's vertex run list, as used to size override buffers.
-- [prop_layout struct PropPart](../include/prop_layout.md#struct-proppart): One 80 byte part record of a prop model: its vertex lists, part flags and pivot data.
 - [prop_layout struct PropModelPart](../include/prop_layout.md#struct-propmodelpart): One 80 byte part record of a loaded model: hierarchy links, chunk lists, lights, geometry and pivot points.
 - [prop_layout struct PropObModel](../include/prop_layout.md#struct-propobmodel): Header of a loaded prop model: how many parts, matrices and lights it has.
 - [prop_layout struct PropObDefinition](../include/prop_layout.md#struct-propobdefinition): View of the prop that owns an object instance, used to read its flags for lighting.
@@ -835,20 +833,15 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct BagState](../include/prop_layout.md#struct-bagstate): View of a bag pickup's data used to decide who may carry it.
 - [prop_layout struct BagHolder](../include/prop_layout.md#struct-bagholder): View of a bag prop that exposes its pickup data pointer.
 - [prop_layout struct BagChr](../include/prop_layout.md#struct-bagchr): View of a character record with the members that matter for bag pickup and messages.
-- [prop_layout struct PickupPreloadTexture](../include/prop_layout.md#struct-pickuppreloadtexture): View of a preloaded texture record that yields its texture number.
 - [prop_layout struct AimPlayer](../include/prop_layout.md#struct-aimplayer): View of a 1820 byte player record with the members prop aiming, use and lighting code reads.
 - [prop_layout struct PropWallData](../include/prop_layout.md#struct-propwalldata): One vertical collision wall of a prop: a segment with bottom and top heights.
 - [prop_layout struct PropObAnim](../include/prop_layout.md#struct-propobanim): View of a character's object instance with its animation members.
 - [prop_layout struct ChrData](../include/prop_layout.md#struct-chrdata): View of a character record with the state and effect members prop code reads.
-- [prop_layout struct CentreRecord](../include/prop_layout.md#struct-centrerecord): One vertex run of a model part as used to compute model bounds.
-- [prop_layout struct CentreVerts](../include/prop_layout.md#struct-centreverts): Vertex array header of one stream of a model part.
-- [prop_layout struct CentrePart](../include/prop_layout.md#struct-centrepart): Bounds code's view of an 80 byte model part record.
 - [prop_layout struct PropRemoteSlot](../include/prop_layout.md#struct-propremoteslot): 140 byte storage slot for one remote turret's state. Hazard: Each allocation holds 25 records and numremotes is not bounds checked.
 - [prop_layout struct PropPartTypes](../include/prop_layout.md#struct-propparttypes): View of a skeleton block that maps model parts to body part types.
 - [prop_layout struct RTLink](../include/prop_layout.md#struct-rtlink): Companion record of a remote turret identifying who fires through it.
 - [prop_layout struct DoorVolume](../include/prop_layout.md#struct-doorvolume): Level volume record giving the placement of a door.
 - [prop_layout struct LobsterData](../include/prop_layout.md#struct-lobsterdata): Animation angles of the lobster pickup, stored in the tail of its pickup record.
-- [prop_layout struct LobsterPart](../include/prop_layout.md#struct-lobsterpart): Lobster code's view of the first model part, exposing its pivot points.
 - [prop_layout struct PickupData](../include/prop_layout.md#struct-pickupdata): Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
 - [prop_layout struct PickupChr](../include/prop_layout.md#struct-pickupchr): Pickup code's view of a 4624 byte character record: inventory, team and position prop.
 - [prop_layout struct PickupTickPad](../include/prop_layout.md#struct-pickuptickpad): View of a level pad used to release its occupied mark.
@@ -878,7 +871,6 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct PdPad](../include/prop_layout.md#struct-pdpad): View of a level pad with its occupied flag and position.
 - [prop_layout struct PdData](../include/prop_layout.md#struct-pddata): View of a pickup record as propDrop sets up its flight.
 - [prop_layout struct PropTickOb](../include/prop_layout.md#struct-proptickob): View of an object instance used to allocate its per frame buffers. Hazard: The buffers belong to the display frame and MUST NOT be freed or retained.
-- [prop_layout struct AttachPart](../include/prop_layout.md#struct-attachpart): View of the first model part of an attached item, exposing its pivot.
 - [prop_layout struct AttachProp](../include/prop_layout.md#struct-attachprop): View of a prop that exposes the saved position of a held item.
 - [prop_layout struct PdChallengeMod](../include/prop_layout.md#struct-pdchallengemod): Per character damage modifiers of a challenge.
 - [prop_layout struct PdChallengeSetup](../include/prop_layout.md#struct-pdchallengesetup): View of a challenge definition that reaches its damage modifier table.
@@ -996,18 +988,8 @@ Page: [soundtool_layout](../include/soundtool_layout.md)
 
 Page: [special_layout](../include/special_layout.md)
 
-- [special_layout struct SpecialObModel](../include/special_layout.md#struct-specialobmodel): Model header view used by the animated scenery props: part count and texture slot.
-- [special_layout struct SpecialOb](../include/special_layout.md#struct-specialob): View of a scenery prop's object instance: model and matrix array.
-- [special_layout struct SpecialProp](../include/special_layout.md#struct-specialprop): View of a prop used as animated or interactive level scenery, dispatched on its id.
-- [special_layout struct WaterGroup](../include/special_layout.md#struct-watergroup): One vertex range record of a water part, used to size the wave weight array.
-- [special_layout struct WaterPart](../include/special_layout.md#struct-waterpart): 80-byte model part of a water surface as read by the wave weight precomputation.
-- [special_layout struct WaterPreloadTexture](../include/special_layout.md#struct-waterpreloadtexture): View of a preloaded texture entry giving its texture number for the water animation frames.
-- [special_layout struct SpecialModelPart](../include/special_layout.md#struct-specialmodelpart): 80-byte scenery model part giving the source vertex streams that are deformed each frame.
-- [special_layout struct SwingData](../include/special_layout.md#struct-swingdata): Pendulum state of a swinging prop inside its data block.
-- [special_layout struct Spaceship1Part](../include/special_layout.md#struct-spaceship1part): View of a model part giving the second vertex stream of the first spaceship.
+- [special_layout struct SpecialData](../include/special_layout.md#struct-specialdata): The 148 byte state block of a special prop: the words every prop shares and the ones only some ids use.
 - [special_layout struct HologramChr](../include/special_layout.md#struct-hologramchr): Character record viewed for its state and prop, used for proximity tests by scenery.
-- [special_layout struct LiftData](../include/special_layout.md#struct-liftdata): State of the lift prop inside its data block.
-- [special_layout struct PlanetSpawnData](../include/special_layout.md#struct-planetspawndata): Colour gradient and vertical scale of the planet spawn effect inside its data block.
 - [special_layout struct WaterParameters](../include/special_layout.md#struct-waterparameters): One wave parameter for each of the three water props.
 - [special_layout struct WaterTextureInfo](../include/special_layout.md#struct-watertextureinfo): One frame of the animated water texture.
 - [special_layout struct SwingVector](../include/special_layout.md#struct-swingvector): A three float vector used for swing axes and rotation angles of impact handling.

@@ -8,6 +8,7 @@
 #include "types.h"
 
 #include "ob_layout.h"
+#include "preload_layout.h"
 
 /**
  * One callback slot of a prop: a generic callback, a damage callback and a data argument.
@@ -99,50 +100,6 @@ typedef struct {
     /** The linked prop's flags10 word; the destroy handlers set 0x21 (visible and collidable). */
     unsigned int flags;
 } GunData;
-
-/**
- * One record of a model part's vertex run list, as used to size override buffers.
- * @behavior Model data; lists end at the first record with a negative marker. The last valid record's count plus start
- * gives the part's vertex total.
- * @note CentreRecord views the same words with start and count in the opposite order; only their sum is used through
- * this type.
- */
-typedef struct {
-    /** Unaccessed leading bytes of the record. */
-    unsigned char pad0[12];
-    /** Word at byte offset 12, added to start to give the vertex total. */
-    int count;
-    /** Word at byte offset 16, added to count to give the vertex total. */
-    int start;
-    /** Negative on the terminating record. */
-    int marker;
-} PropGeometryRecord;
-
-/**
- * One 80 byte part record of a prop model: its vertex lists, part flags and pivot data.
- * @behavior An array of numparts records sits immediately before the model header (PropObModel). Model data; prop code
- * only alters partFlags.
- */
-typedef struct {
-    /** Leading bytes; doorPropTick reads matrix numbers from byte offsets 3 and 4 of part records. */
-    unsigned char pad0[7];
-    /** Signed pivot kind; for remote turrets 1 means yaw only and a value above 0 means the barrel can be aimed. */
-    signed char kind;
-    /** Position vertex run list, or null. */
-    const PropGeometryRecord *positions;
-    /** Second vertex run list, or null. */
-    const PropGeometryRecord *attributes;
-    /** Not accessed; places partFlags at byte offset 68. */
-    unsigned char pad10[52];
-    /** propNew sets 0x8000 or 0x4000 on character parts according to their body part type. */
-    unsigned short partFlags;
-    /** Not accessed; aligns offset. */
-    unsigned char pad46[2];
-    /** Address of the part's pivot points, consecutive float triples. */
-    int offset;
-    /** Not accessed; completes the 80 byte record. */
-    unsigned char pad4c[4];
-} PropPart;
 
 /**
  * One 80 byte part record of a loaded model: hierarchy links, chunk lists, lights, geometry and pivot points.
@@ -461,17 +418,6 @@ typedef struct {
 } BagChr;
 
 /**
- * View of a preloaded texture record that yields its texture number.
- * @behavior Returned by preloadGetTexName for the pickup position marker; owned by the preloader.
- */
-typedef struct {
-    /** Unaccessed bytes that place texnum at byte offset 20. */
-    unsigned char pad[20];
-    /** Texture number used to draw the markers. */
-    int texnum;
-} PickupPreloadTexture;
-
-/**
  * View of a 1820 byte player record with the members prop aiming, use and lighting code reads.
  * @behavior Overlays entries of players and the currentplayer record; the player code owns them.
  */
@@ -565,55 +511,6 @@ typedef struct {
 } ChrData;
 
 /**
- * One vertex run of a model part as used to compute model bounds.
- * @behavior Model data, read until a negative marker.
- */
-typedef struct {
-    /** Unaccessed leading bytes of the record. */
-    unsigned char pad0[12];
-    /** First vertex of the run in the part's vertex array. */
-    int start;
-    /** Number of vertices in the run. */
-    int count;
-    /** Negative on the terminating record. */
-    int marker;
-} CentreRecord;
-
-/**
- * Vertex array header of one stream of a model part.
- * @behavior Embedded twice in CentrePart; the vertex memory belongs to the model.
- */
-typedef struct {
-    /** Number of vertices; not read by the bounds code. */
-    int vertCount;
-    /** Array of xyz vertex positions. */
-    float (*verts)[3];
-    /** Not accessed; completes the 24 byte header. */
-    unsigned char pad8[16];
-} CentreVerts;
-
-/**
- * Bounds code's view of an 80 byte model part record.
- * @behavior The same records as PropPart, stored just before the model header; read to find the model's extent.
- */
-typedef struct {
-    /** Unaccessed leading bytes. */
-    unsigned char pad0[8];
-    /** Run list for the first vertex stream, or null. */
-    CentreRecord *positions;
-    /** Run list for the second vertex stream, or null. */
-    CentreRecord *attributes;
-    /** Not accessed. */
-    unsigned char pad10[4];
-    /** Vertex array the positions runs index. */
-    CentreVerts first;
-    /** Vertex array the attributes runs index. */
-    CentreVerts second;
-    /** Not accessed; completes the record. */
-    unsigned char pad44[12];
-} CentrePart;
-
-/**
  * 140 byte storage slot for one remote turret's state.
  * @behavior propNew takes slots from levelremotes in order and points link at the matching 108 byte record of
  * levelchrremotes; the turret state is used through RTRemote, which overlays the slot.
@@ -692,17 +589,6 @@ typedef struct {
     /** Right leg angle in degrees. */
     float rightLeg;
 } LobsterData;
-
-/**
- * Lobster code's view of the first model part, exposing its pivot points.
- * @behavior The same record as PropPart; model data.
- */
-typedef struct {
-    /** Unaccessed bytes that place pivots at byte offset 72. */
-    unsigned char pad0[72];
-    /** Pivot triples; lobsterPropTick uses those at float offsets 0, 12 and 15. */
-    float *pivots;
-} LobsterPart;
 
 /**
  * Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
@@ -1280,17 +1166,6 @@ typedef struct {
     /** Override table; its pointers are cleared each frame. */
     void *overridePtrs;
 } PropTickOb;
-
-/**
- * View of the first model part of an attached item, exposing its pivot.
- * @behavior The same record as PropPart; model data used to spin the second bone.
- */
-typedef struct {
-    /** Unaccessed bytes that place pivot at byte offset 72. */
-    unsigned char pad0[72];
-    /** Pivot point of the spinning bone. */
-    float *pivot;
-} AttachPart;
 
 /**
  * View of a prop that exposes the saved position of a held item.
