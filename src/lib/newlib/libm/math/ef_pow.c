@@ -280,6 +280,6 @@ float __ieee754_powf(float x, float y)
 }
 
 #ifdef VERSION_US_1_1
-/* This edition assigns a separate diagnostic string to this object. */
-__asm__(".include \"asm/data/lib/newlib/libm/math/ef_pow.c.0/rodata.p1.s\"");
+/* This edition assigns a separate diagnostic string to this object. It starts at an odd address. */
+static const char read_error[] __attribute__((section(".rodata.p1"), aligned(1))) = " Read cur_size= %d read_size= %d req_size= %d err 0x%x\n";
 #endif
