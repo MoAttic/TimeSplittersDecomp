@@ -12,12 +12,9 @@ void propDelete(void *prop);
 
 CartridgeGroup cartridge_groups[1] __attribute__((section(".data"))) = {{0}};
 
-/* The linker places the scale immediately after the four types.
- * The search probes its first word before rejecting a missing type. */
+/* The search probes the word after the four types before rejecting a missing type. */
 const int cartridge_table[4] __attribute__((section(".rodata"))) = {0xda, 0xdb, 0xdc, 0xdd};
-static const double rodata_001 __attribute__((section(".rodata.p1"))) = 0.01;
 
-static const double rodata_pad __attribute__((section(".rodata.p1"))) = 0.0;
 /**
  * Empties the shell casing ring for a fresh level.
  *
@@ -240,13 +237,16 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
     }
 }
 
-/* The assembler would append a private double to .rodata. The linked
- * threshold instead starts immediately after the model table. */
+#ifndef VERSION_US_2_0
+/* The assembler would append a private double to .rodata. These releases keep
+ * the threshold at the start of the particle unit's constants, right after the
+ * model table. */
 __asm__(".macro li.d dst, value\n"
         ".set push\n.set noat\n"
         "lui $1,%hi(cartridge_table+16)\n"
         "ld \\dst,%lo(cartridge_table+16)($1)\n"
         ".set pop\n.endm");
+#endif
 
 /**
  * Advances every live shell casing by one frame of falling, bouncing and spinning.
@@ -336,4 +336,6 @@ void cartridgesTick(void) {
     }
 }
 
+#ifndef VERSION_US_2_0
 __asm__(".purgem li.d");
+#endif
