@@ -4823,8 +4823,8 @@ Prop *propLineTestRoom(int room, float *start, float *dir, int mode, float *outP
             Prop *p = list[j];
             Prop *candidate;
             int inRoom;
-            register int t __asm__("$8");
-            int type;
+            int t;
+            long type;
 
             if (p == 0) {
                 continue;
@@ -6620,6 +6620,14 @@ __asm__(".include \"asm/data/prop/prop.c.0/rodata.5824_5830.s\"");
 int bgLineTest(int room, const float *origin, const float *direction, int type,
         float *distance, float *normal, int index, int flags, int, int);
 
+/**
+ * Tells whether a car, or a character that can still be hit, is near a point and in sight of it.
+ *
+ * @param origin Point to test from.
+ * @param room Room of the point.
+ * @param radius Search radius.
+ * @return Nonzero if one is in range.
+ */
 int propMovingPropInRange(const float origin[3], int room, float radius) {
     int i;
     float radiusSquared = radius * radius;
@@ -6679,6 +6687,16 @@ void nullOverridePointers(Prop *p) {
         } while (1);
     }
 }
+/**
+ * Finds the override data of one vertex stream of a part.
+ *
+ * @param p Prop.
+ * @param partIndex Part of the model.
+ * @param stream 0 for positions, 1 for attributes.
+ * @param buffer Chunk to return: 1, 2 or 4.
+ * @param count Receives the vertex count. Nothing is done when it is 0.
+ * @return The chunk, or 0.
+ */
 void *getOverrideChunk(Prop *p, int partIndex, int stream, int buffer, int *count) {
     ObInstance *ob = p->ob;
     PropObModel *model = ob->model;
@@ -6993,6 +7011,17 @@ void controlActivate(Prop *p) {
 float sqrtf(float x);
 void bulletExplodeMines(float *pos, float radius);
 
+/**
+ * Damages the props around an explosion for one frame of its lifetime.
+ *
+ * @param unused Not read.
+ * @param pos Centre of the explosion.
+ * @param hitPart Weapon or explosion kind, which sets the radius.
+ * @param hitType Hit type passed on to propDamage.
+ * @param unused2 Not read.
+ * @param source Prop that caused the explosion.
+ * @param time Seconds since the explosion started.
+ */
 void explosionDamage(int unused, float *pos, int hitPart, int hitType, int unused2, Prop *source, float time) {
     int frame = (int)(time * EXPLOSION_FPS);
     int phase = frame / EXPLOSION_PERIOD;
