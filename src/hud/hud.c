@@ -498,49 +498,19 @@ char hudBaseFormat[] __attribute__((section(".sdata"))) = "%s%d";
  */
 void hudBaseGfx(void) {
     int x = window.x0 + (32 >> window.xwide);
-    register int yy __asm__("$6") = window.y0;
-    int y = yy + (window.ywide ? 38 : 50);
+    int y = window.y0 + (window.ywide ? 38 : 50);
     int i;
-#ifdef VERSION_US_1_1
-    int width;
-    width = 50;
-#endif
+    int width = 50;
     for (i = 0; i < enemyGetNumBases(); i++) {
         float *base = enemyGetBase(i);
-#ifdef VERSION_US_1_1
         int v = 128 - (int)(base[133] * 128.0f);
         int top = y + 9;
-        int product = v * width;
-        int split = x + product / 128;
+        int split = x + v * width / 128;
         u32 col = ((u32)(128 - v) << 24) | ((((v >> 1) + 64) & 255) << 16) | 0x80;
-
+#ifdef VERSION_US_1_1
         drawTitleBox((int)vafmt(hudBaseFormat, i + 1), x, y, 50, 16, ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col);
-        
 #else
-        char *fmt = hudBaseFormat;
-        register int v __asm__("$18") = (int)(base[133] * 128.0f);
-        int top = y + 9;
-        register int split __asm__("$16");
-        int test = -1;
-        u32 col;
-        register int width __asm__("$2");
-        int product;
-        register int green __asm__("$2");
-        register char **lang __asm__("$2") = languages[cur_language];
-        char *label;
-        __asm__("lw %0,3236(%1)" : "=r"(label) : "r"(lang), "r"(v));
-        v = 128 - v;
-        __asm__("li %0,50" : "=r"(width) : "r"(v));
-        product = v * width;
-        green = v >> 1;
-        green = (green + 64) & 255;
-        __asm__("slt %0,%0,%3\n\taddiu %1,%3,127\n\tsll %2,%2,16"
-                : "+r"(test), "=r"(split), "+r"(green) : "r"(product));
-        if (test) split = product;
-        col = ((u32)(128 - v) << 24) | green | 0x80;
-        split = x + (split >> 7);
-
-        drawTitleBox((int)vafmt(fmt, label, i + 1), x, y, 50, 16, ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col);
+        drawTitleBox((int)vafmt(hudBaseFormat, languages[cur_language][809], i + 1), x, y, 50, 16, ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col);
 #endif
         if (v > 40 || (tickframenum & 16))
             dlFillRectangle(x, top, split, y + 16, col);
