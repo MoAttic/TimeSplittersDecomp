@@ -93,7 +93,12 @@ int curpad __attribute__((section(".sdata"))) = 0;
 int curpadnum __attribute__((section(".sdata"))) = -1;
 int lastpadnum __attribute__((section(".sdata"))) = -1;
 int curhall __attribute__((section(".sdata"))) = 0;
-__asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_0060.s\"");
+char padFlagOneFmt[] __attribute__((section(".sdata"))) = "1";
+char padFlagZeroFmt[] __attribute__((section(".sdata"))) = "0";
+float padTwinMaxDist __attribute__((section(".sdata"))) = 3.40282347e38f;
+char padBackupFmt[] __attribute__((section(".sdata"))) = "%s.bak";
+float padClosestMaxDist __attribute__((section(".sdata"))) = 3.40282347e38f;
+float padListMaxDist __attribute__((section(".sdata"))) = 3.40282347e38f;
 int numpads __attribute__((section(".sdata"))) = 0;
 int numlinks __attribute__((section(".sdata"))) = 0;
 /**
@@ -705,7 +710,7 @@ void linkDisable(int idx) {
  */
 int findTwinPlugPad(float *pos, int flags, int hall) {
     int best = -1;
-    float bestd = padTwinMaxDist[0];
+    float bestd = padTwinMaxDistLoad[0];
     int i;
     for (i = 0; i < numpads; i++) {
         if ((levelpads[i].flags & flags) && levelpads[i].hall != hall) {
@@ -1650,7 +1655,7 @@ int routeCalc(int from, int to, int *out, int max) {
  * @note A positive `mindist` is squared and raised by 0.01 before comparing.
  */
 int closestpad(float *pos, float mindist) {
-    float best = padClosestMaxDist[0];
+    float best = padClosestMaxDistLoad[0];
     int besti = -1;
     int i;
     float min2;
@@ -1683,7 +1688,7 @@ int closestpad(float *pos, float mindist) {
  * @return the nearest pad index, or 0 when the list is empty
  */
 int closestpadinlist(float *pos, int n, int *list) {
-    float best = padListMaxDist[0];
+    float best = padListMaxDistLoad[0];
     int besti = 0;
     int i;
     for (i = 0; i < n; i++) {

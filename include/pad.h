@@ -68,21 +68,28 @@ int routeCalc(int from, int to, int *out, int max);
 int closestpad(float *pos, float mindist);
 int closestpadinlist(float *pos, int n, int *list);
 
+/*
+ * The three pad...MaxDist values are single floats. Retail reads each by its full address, which the compiler
+ * emits only for an array of unknown size, so the reads go through the pad...MaxDistLoad names of the same symbols.
+ */
 extern float lastroutecost;
 extern char linkList[];
 extern char linkRecord[];
 extern int numpads;
 extern char padBackupFmt[];
-extern float padClosestMaxDist[];
+extern float padClosestMaxDist;
+extern float padClosestMaxDistLoad[] __asm__("padClosestMaxDist");
 extern char padCounts[];
 extern char padFlagOneFmt[];
 extern char padFlagZeroFmt[];
 extern char padHeader[];
 extern char padInfoFmt[];
 extern char padList[];
-extern float padListMaxDist[];
+extern float padListMaxDist;
+extern float padListMaxDistLoad[] __asm__("padListMaxDist");
 extern char padRecord[];
-extern float padTwinMaxDist[];
+extern float padTwinMaxDist;
+extern float padTwinMaxDistLoad[] __asm__("padTwinMaxDist");
 
 extern float lastfloorheight;
 
