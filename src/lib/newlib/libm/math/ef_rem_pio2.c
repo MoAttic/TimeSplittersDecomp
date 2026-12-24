@@ -1,142 +1,154 @@
 #include "../../../../../include/libm_math.h"
 
-int __ieee754_rem_pio2f(float x, float *out)
-{
-	const float inv = 6.3661980629e-1f;
-	const float first = 1.5707855225f, first_tail = 1.0804334124e-5f;
-	const float second = 1.0804273188e-5f, second_tail = 6.0770999344e-11f;
-	const float third = 6.0770943833e-11f, third_tail = 6.1232342629e-17f;
-	union { float value; int word; } bits;
-	float chunks[3], z, t, r, w, fn;
-	register int raw __asm__("$2");
-	register int mask __asm__("$3");
-	register float *ptr __asm__("$4") = out;
-	float *y;
-	int word;
-	int magnitude, n, exponent, count;
+/* ef_rem_pio2.c -- float version of e_rem_pio2.c.
+ * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+ */
 
-	__asm__("" : "+r"(ptr) : : "$17");
-	__asm__ volatile("" ::: "$16", "$18", "$31", "$2", "$3", "memory");
-	__asm__("mfc1 %0,%1" : "=r"(raw) : "f"(x) : "$3");
-	word = raw;
-	__asm__("" : "+r"(word) : : "$3");
-	mask = 0x7fffffff;
-	__asm__("" : "+r"(mask) : : "$2");
-	raw = 0x3f490000;
-	__asm__("" : "+r"(raw), "+r"(mask));
-	magnitude = word & mask;
-	__asm__("" : "+r"(ptr) : "r"(magnitude));
-	y = ptr;
-	raw |= 0xfd8;
-	if (magnitude <= raw) {
+/*
+ * ====================================================
+ * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+ *
+ * Developed at SunPro, a Sun Microsystems, Inc. business.
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice
+ * is preserved.
+ * ====================================================
+ */
+
+typedef union {
+	float value;
+	int word;
+} FloatBits;
+#define GET_FLOAT_WORD(i, x)   \
+	do {                   \
+		FloatBits b;   \
+		b.value = (x); \
+		(i) = b.word;  \
+	} while (0)
+#define SET_FLOAT_WORD(x, i)   \
+	do {                   \
+		FloatBits b;   \
+		b.word = (i);  \
+		(x) = b.value; \
+	} while (0)
+
+int __ieee754_rem_pio2f(float x, float *y)
+{
+	const float zero = 0.0000000000e+00;
+	const float half = 5.0000000000e-01;
+	const float two8 = 2.5600000000e+02;
+	const float invpio2 = 6.3661980629e-01;
+	const float pio2_1 = 1.5707855225e+00;
+	const float pio2_1t = 1.0804334124e-05;
+	const float pio2_2 = 1.0804273188e-05;
+	const float pio2_2t = 6.0770999344e-11;
+	const float pio2_3 = 6.0770943833e-11;
+	const float pio2_3t = 6.1232342629e-17;
+	float z, w, t, r, fn;
+	float tx[3];
+	int i, j, n, ix, hx;
+	int e0, nx;
+
+	GET_FLOAT_WORD(hx, x);
+	ix = hx & 0x7fffffff;
+	if (ix <= 0x3f490fd8) /* |x| ~<= pi/4, no need for reduction */
+	{
 		y[0] = x;
-		y[1] = 0.0f;
+		y[1] = 0;
 		return 0;
 	}
-	__asm__(".align 3");
-	if (magnitude < 0x4016cbe4) {
-		float w;
-		if (word > 0) {
-			z = x - first;
-			if ((magnitude & 0xfffffff0) != 0x3fc90fd0)
-				w = first_tail;
-			else {
-				z -= second;
-				w = second_tail;
+	if (ix < 0x4016cbe4) /* |x| < 3pi/4, special case with n=+-1 */
+	{
+		if (hx > 0) {
+			z = x - pio2_1;
+			if ((ix & 0xfffffff0) != 0x3fc90fd0) /* 24+24 bit pi OK */
+			{
+				y[0] = z - pio2_1t;
+				y[1] = (z - y[0]) - pio2_1t;
+			} else /* near pi/2, use 24+24+24 bit pi */
+			{
+				z -= pio2_2;
+				y[0] = z - pio2_2t;
+				y[1] = (z - y[0]) - pio2_2t;
 			}
-			y[0] = z - w;
-			y[1] = (z - y[0]) - w;
-			__asm__ volatile("" ::: "memory");
 			return 1;
+		} else /* negative x */
+		{
+			z = x + pio2_1;
+			if ((ix & 0xfffffff0) != 0x3fc90fd0) /* 24+24 bit pi OK */
+			{
+				y[0] = z + pio2_1t;
+				y[1] = (z - y[0]) + pio2_1t;
+			} else /* near pi/2, use 24+24+24 bit pi */
+			{
+				z += pio2_2;
+				y[0] = z + pio2_2t;
+				y[1] = (z - y[0]) + pio2_2t;
+			}
+			return -1;
 		}
-		z = x + first;
-		if ((magnitude & 0xfffffff0) != 0x3fc90fd0)
-			w = first_tail;
-		else {
-			z += second;
-			w = second_tail;
-		}
-		y[0] = z + w;
-		y[1] = (z - y[0]) + w;
-		__asm__ volatile("" ::: "memory");
-		return -1;
 	}
-	if (magnitude <= 0x43490f80) {
+	if (ix <= 0x43490f80) /* |x| ~<= 2^7*(pi/2), medium size */
+	{
 		t = fabsf(x);
-		n = (int)(t * inv + 0.5f);
+		n = (int)(t * invpio2 + half);
 		fn = (float)n;
-		r = t - fn * first;
-		w = fn * first_tail;
-		if (n < 32 && (magnitude & 0xffffff00) != npio2_hw[n - 1])
+		r = t - fn * pio2_1;
+		w = fn * pio2_1t; /* 1st round good to 40 bit */
+		if (n < 32 && (ix & 0xffffff00) != npio2_hw[n - 1]) {
+			y[0] = r - w; /* quick check no cancellation */
+		} else {
+			unsigned int high;
+			j = ix >> 23;
 			y[0] = r - w;
-		else {
-			int exponent;
-			register int diff __asm__("$3");
-			exponent = magnitude >> 23;
-			bits.value = r - w;
-			raw = bits.word;
-			*(unsigned int *)y = raw;
-			__asm__ volatile("" ::: "memory");
-			diff = (unsigned)raw >> 23;
-			diff = exponent - (diff & 255);
-			raw = diff < 9;
-			if (!raw) {
+			GET_FLOAT_WORD(high, y[0]);
+			i = j - ((high >> 23) & 0xff);
+			if (i > 8) /* 2nd iteration needed, good to 57 */
+			{
 				t = r;
-				w = fn * second;
+				w = fn * pio2_2;
 				r = t - w;
-				w = fn * second_tail - ((t - r) - w);
-				bits.value = r - w;
-				raw = bits.word;
-				*(unsigned int *)y = raw;
-				__asm__ volatile("" ::: "memory");
-				diff = (unsigned)raw >> 23;
-				diff = exponent - (diff & 255);
-				raw = diff < 26;
-				if (!raw) {
-					t = r;
-					w = fn * third;
+				w = fn * pio2_2t - ((t - r) - w);
+				y[0] = r - w;
+				GET_FLOAT_WORD(high, y[0]);
+				i = j - ((high >> 23) & 0xff);
+				if (i > 25) /* 3rd iteration need, 74 bits acc */
+				{
+					t = r; /* will cover all possible cases */
+					w = fn * pio2_3;
 					r = t - w;
-					w = fn * third_tail - ((t - r) - w);
+					w = fn * pio2_3t - ((t - r) - w);
 					y[0] = r - w;
 				}
 			}
 		}
 		y[1] = (r - y[0]) - w;
-		if (word < 0) {
+		if (hx < 0) {
 			y[0] = -y[0];
 			y[1] = -y[1];
 			return -n;
-		}
-		return n;
-	} else {
-		if (magnitude >= 0x7f800000) {
-			y[0] = y[1] = x - x;
-			return 0;
-		}
-		{
-			register int power __asm__("$3") = magnitude >> 23;
-			exponent = power - 134;
-		}
-		magnitude -= exponent << 23;
-		bits.word = magnitude;
-		z = bits.value;
-		__asm__ volatile("" : "+f"(z) : : "$4", "$f2", "$3");
-		{
-			float radix = 256.0f;
-			register int remaining __asm__("$3") = 1;
-			float *next = chunks;
-			do {
-				*next = (float)(int)z;
-				z = (z - *next++) * radix;
-			} while (--remaining >= 0);
-		}
-		chunks[2] = z;
-		count = 3;
-		while (chunks[count - 1] == 0.0f)
-			count--;
-		n = __kernel_rem_pio2f(chunks, y, exponent, count, 2, two_over_pi);
+		} else
+			return n;
 	}
-	if (word < 0) {
+	/* all other (large) arguments */
+	if (ix >= 0x7f800000) /* x is inf or NaN */
+	{
+		y[0] = y[1] = x - x;
+		return 0;
+	}
+	/* set z = scalbn(|x|,ilogb(|x|)-7) */
+	e0 = (int)((ix >> 23) - 134); /* e0 = ilogb(z)-7; */
+	SET_FLOAT_WORD(z, ix - ((int)e0 << 23));
+	for (i = 0; i < 2; i++) {
+		tx[i] = (float)((int)(z));
+		z = (z - tx[i]) * two8;
+	}
+	tx[2] = z;
+	nx = 3;
+	while (tx[nx - 1] == zero)
+		nx--; /* skip zero term */
+	n = __kernel_rem_pio2f(tx, y, e0, nx, 2, two_over_pi);
+	if (hx < 0) {
 		y[0] = -y[0];
 		y[1] = -y[1];
 		return -n;
@@ -144,4 +156,5 @@ int __ieee754_rem_pio2f(float x, float *out)
 	return n;
 }
 
+/* The constants and the two_over_pi and npio2_hw tables of this unit. */
 __asm__(".include \"asm/data/lib/newlib/libm/math/ef_rem_pio2.c.0/rodata.s\"");
