@@ -3,6 +3,14 @@
 void *_calloc_r(struct MprecReent *r, unsigned int n, unsigned int size);
 
 
+/**
+ * Takes a big number block of size class k from the free list, or allocates one.
+ * @behavior MUST create the 16 entry free list on first use and MUST return the block with sign and wds cleared.
+ * @hazard k is not checked against the 16 free list entries.
+ * @param r reentrancy state owning the free lists.
+ * @param k size class, 0 to 15; the block holds 1 << k words.
+ * @return the block, or null when an allocation fails.
+ */
 struct MprecBigint *_Balloc(struct MprecReent *r, int k)
 {
 	int size;
@@ -24,6 +32,12 @@ struct MprecBigint *_Balloc(struct MprecReent *r, int k)
 	return b;
 }
 
+/**
+ * Returns a big number block to the free list of its size class.
+ * @behavior MUST NOT release memory to the heap. A null block MUST be ignored.
+ * @param r reentrancy state owning the free lists.
+ * @param b block from _Balloc with k unchanged, or null.
+ */
 void _Bfree(struct MprecReent *r, struct MprecBigint *b)
 {
 	if (b) {
@@ -33,6 +47,16 @@ void _Bfree(struct MprecReent *r, struct MprecBigint *b)
 }
 
 
+/**
+ * Multiplies a big number by m and adds a in place.
+ * @behavior MUST move the value to the next size class and free the old block when a carry does not fit.
+ * @hazard b MUST NOT be used after the call, and the replacement allocation is not checked for null.
+ * @param r reentrancy state owning the free lists.
+ * @param b big number with at least one word.
+ * @param m multiplier, small enough that a 16 bit half times m plus carry fits 32 bits.
+ * @param a value added to the lowest word, same bound as the carry.
+ * @return the updated number, which MAY be a different block.
+ */
 struct MprecBigint *_multadd(struct MprecReent *r, struct MprecBigint *b, int m, int a)
 {
 	int i = 0, n = b->wds;
@@ -59,6 +83,17 @@ struct MprecBigint *_multadd(struct MprecReent *r, struct MprecBigint *b, int m,
 	return b;
 }
 
+/**
+ * Converts a string of decimal digits, with an optional point, to a big number.
+ * @behavior MUST start from first, the value of the leading digits already read, and MUST skip one character where the
+ * decimal point stands.
+ * @param r reentrancy state owning the free lists.
+ * @param s first significant digit.
+ * @param before number of digits ahead of the decimal point.
+ * @param digits total number of digits to convert.
+ * @param first value of the first nine digits, or of all digits when there are fewer.
+ * @return the big number.
+ */
 struct MprecBigint *_s2b(struct MprecReent *r, const char *s, int before, int digits, unsigned int first)
 {
 	int k, i, j, words = (digits + 8) / 9;
@@ -83,6 +118,12 @@ struct MprecBigint *_s2b(struct MprecReent *r, const char *s, int before, int di
 	return b;
 }
 
+/**
+ * Counts the leading zero bits of a word.
+ * @behavior MUST NOT change any state.
+ * @param x word to scan.
+ * @return 0 to 31, or 32 when x is zero.
+ */
 int _hi0bits(unsigned int x)
 {
 	int n = 0;
@@ -111,6 +152,12 @@ int _hi0bits(unsigned int x)
 	return n;
 }
 
+/**
+ * Strips the trailing zero bits of a word.
+ * @behavior MUST shift the word right until it is odd and store it back; a zero word stays zero.
+ * @param[in,out] value word to scan and shift.
+ * @return the number of bits removed, 32 when the word is zero.
+ */
 int _lo0bits(unsigned int *value)
 {
 	unsigned int x = *value;
@@ -153,6 +200,14 @@ int _lo0bits(unsigned int *value)
 	return n;
 }
 
+/**
+ * Makes a one word big number.
+ * @behavior MUST allocate a block of size class 1.
+ * @hazard The allocation is not checked for null.
+ * @param r reentrancy state owning the free lists.
+ * @param i value of the number, read as unsigned.
+ * @return the new number.
+ */
 struct MprecBigint *_i2b(struct MprecReent *r, int i)
 {
 	struct MprecBigint *b = _Balloc(r, 1);
@@ -162,16 +217,22 @@ struct MprecBigint *_i2b(struct MprecReent *r, int i)
 	return b;
 }
 
+/**
+ * Multiplies two big numbers into a new block.
+ * @behavior MUST leave both operands unchanged and MUST trim leading zero words from the product.
+ * @hazard The allocation is not checked for null.
+ * @param r reentrancy state owning the free lists.
+ * @param a first factor.
+ * @param b second factor.
+ * @return the product.
+ */
 struct MprecBigint *_multiply(struct MprecReent *r, struct MprecBigint *a, struct MprecBigint *b)
 {
 	struct MprecBigint *c;
 	int k, wa, wb, wc;
-	unsigned int *x, *xa, *xae, *xb, *xbe, *xc0;
-	unsigned int *xc;
-	/* Keep the allocation span across both partial-product loops. */
-	register int bytes __asm__("$21");
-	unsigned int *base, *end;
-	unsigned int carry, y, low, high;
+	unsigned int *x, *xa, *xae, *xb, *xbe, *xc, *xc0;
+	unsigned int y;
+	unsigned int carry, low, high;
 
 	if (a->wds < b->wds) {
 		c = a;
@@ -185,18 +246,14 @@ struct MprecBigint *_multiply(struct MprecReent *r, struct MprecBigint *a, struc
 	if (wc > a->maxwds)
 		k++;
 	c = _Balloc(r, k);
-	__asm__("" : "+r"(wc) : : "memory");
-	bytes = wc * sizeof(unsigned int);
-	__asm__("" : "+r"(bytes));
-	base = c->x;
-	end = (unsigned int *)((char *)base + bytes);
-	for (x = base; x < end; x++)
+	for (x = c->x, xa = x + wc; x < xa; x++)
 		*x = 0;
 	xa = a->x;
 	xae = xa + wa;
 	xb = b->x;
 	xbe = xb + wb;
-	for (xc0 = base; xb < xbe; xb++, xc0++) {
+	xc0 = c->x;
+	for (; xb < xbe; xb++, xc0++) {
 		if ((y = *xb & 65535) != 0) {
 			x = xa;
 			xc = xc0;
@@ -206,8 +263,8 @@ struct MprecBigint *_multiply(struct MprecReent *r, struct MprecBigint *a, struc
 				carry = low >> 16;
 				high = (*x++ >> 16) * y + (*xc >> 16) + carry;
 				carry = high >> 16;
-				((unsigned short *)xc)[0] = low;
 				((unsigned short *)xc)[1] = high;
+				((unsigned short *)xc)[0] = low;
 				xc++;
 			} while (x < xae);
 			*xc = carry;
@@ -220,8 +277,8 @@ struct MprecBigint *_multiply(struct MprecReent *r, struct MprecBigint *a, struc
 			do {
 				low = (*x & 65535) * y + (*xc >> 16) + carry;
 				carry = low >> 16;
-				((unsigned short *)xc)[0] = high;
 				((unsigned short *)xc)[1] = low;
+				((unsigned short *)xc)[0] = high;
 				xc++;
 				high = (*x++ >> 16) * y + (*xc & 65535) + carry;
 				carry = high >> 16;
@@ -229,16 +286,24 @@ struct MprecBigint *_multiply(struct MprecReent *r, struct MprecBigint *a, struc
 			*xc = high;
 		}
 	}
-	__asm__("" : "+r"(bytes));
-	xc = (unsigned int *)((char *)base + bytes);
-	while (wc > 0 && !*--xc)
-		wc--;
+	for (xc0 = c->x, xc = xc0 + wc; wc > 0 && !*--xc; --wc)
+		;
 	c->wds = wc;
 	return c;
 }
 
+/**
+ * Multiplies a big number by a power of five.
+ * @behavior MUST cache 625 raised to powers of two on the reentrancy state, and MUST consume b.
+ * @hazard b MUST NOT be used after the call. A negative exponent does not terminate.
+ * @param r reentrancy state owning the free lists and the cached powers.
+ * @param b number to scale.
+ * @param exponent power of five, zero or more.
+ * @return the scaled number, which MAY be a different block.
+ */
 struct MprecBigint *_pow5mult(struct MprecReent *r, struct MprecBigint *b, int exponent)
 {
+	static const int p05[3] = { 5, 25, 125 };
 	struct MprecBigint *power, *next, *product;
 	int low = exponent & 3;
 
@@ -267,6 +332,15 @@ struct MprecBigint *_pow5mult(struct MprecReent *r, struct MprecBigint *b, int e
 	return b;
 }
 
+/**
+ * Shifts a big number left into a new block.
+ * @behavior MUST free b after copying its words.
+ * @hazard b MUST NOT be used after the call, and the allocation is not checked for null.
+ * @param r reentrancy state owning the free lists.
+ * @param b number with at least one word.
+ * @param shift bit count, zero or more.
+ * @return the shifted number.
+ */
 struct MprecBigint *_lshift(struct MprecReent *r, struct MprecBigint *b, int shift)
 {
 	int words = shift >> 5;
@@ -302,6 +376,13 @@ struct MprecBigint *_lshift(struct MprecReent *r, struct MprecBigint *b, int shi
 	return result;
 }
 
+/**
+ * Compares the magnitudes of two big numbers.
+ * @behavior MUST compare word counts first, then words from the most significant down. Signs MUST be ignored.
+ * @param a left number, without leading zero words.
+ * @param b right number, without leading zero words.
+ * @return negative when a is smaller, zero when equal, positive when a is larger.
+ */
 int __mcmp(struct MprecBigint *a, struct MprecBigint *b)
 {
 	int n = b->wds;
@@ -327,6 +408,16 @@ int __mcmp(struct MprecBigint *a, struct MprecBigint *b)
 	return 0;
 }
 
+/**
+ * Computes the magnitude of the difference of two big numbers.
+ * @behavior MUST return a new block with sign set to 1 when a is smaller than b, else 0. Equal operands give a single
+ * zero word.
+ * @hazard The allocation is not checked for null.
+ * @param r reentrancy state owning the free lists.
+ * @param a minuend.
+ * @param b subtrahend.
+ * @return the difference.
+ */
 struct MprecBigint *__mdiff(struct MprecReent *r, struct MprecBigint *a, struct MprecBigint *b)
 {
 	struct MprecBigint *c;
@@ -382,11 +473,23 @@ struct MprecBigint *__mdiff(struct MprecReent *r, struct MprecBigint *a, struct 
 	return c;
 }
 
+/**
+ * A double seen as its value or as its two 32 bit words.
+ * @behavior mprec.c MUST use it to read and build the exponent and mantissa fields. value is the IEEE double; word.lo
+ * holds mantissa bits 0 to 31; word.hi holds the sign, the 11 exponent bits and mantissa bits 32 to 51.
+ */
 typedef union {
 	double value;
 	struct { unsigned int lo, hi; } word;
 } double_words;
 
+/**
+ * Gives the weight of the last mantissa bit of a double.
+ * @behavior MUST return a denormal when the unit is below the normal range.
+ * @note The unused volatile array keeps the 16 byte stack frame of the original code.
+ * @param value finite double; only its exponent is used.
+ * @return one unit in the last place of value.
+ */
 double _ulp(double value)
 {
 	int exponent;
@@ -412,6 +515,15 @@ double _ulp(double value)
 	return result.value;
 }
 
+/**
+ * Converts the leading bits of a big number to a double.
+ * @behavior MUST return the top 53 bits as a value from 1 up to but not including 2, truncating the rest.
+ * @hazard b needs at least one word and a nonzero top word.
+ * @note The unused volatile array keeps the stack frame of the original code.
+ * @param b number to convert.
+ * @param[out] exponent count of significant bits in the top word, 1 to 32.
+ * @return the normalised leading bits.
+ */
 double _b2d(struct MprecBigint *b, int *exponent)
 {
 	unsigned int *start = b->x, *p = start + b->wds;
@@ -447,50 +559,60 @@ double _b2d(struct MprecBigint *b, int *exponent)
 	return result.value;
 }
 
+/**
+ * Splits a double into an odd big integer and a power of two.
+ * @behavior MUST ignore the sign and MUST strip trailing zero bits from the integer.
+ * @hazard The allocation is not checked for null.
+ * @param r reentrancy state owning the free lists.
+ * @param value finite nonzero double.
+ * @param[out] exponent power of two such that the result times 2 to it equals the magnitude of value.
+ * @param[out] bits number of significant bits in the result.
+ * @return the integer mantissa.
+ */
 struct MprecBigint *_d2b(struct MprecReent *r, double value, int *exponent, int *bits)
 {
 	double_words x;
-	unsigned int low, high, *out;
-	register unsigned int mask;
-	register unsigned int top;
-	int e, shift, words;
-	struct MprecBigint *b = _Balloc(r, 1);
+	struct MprecBigint *b;
+	int e, i, k;
+	unsigned int *out, y, z;
 
 	x.value = value;
+	b = _Balloc(r, 1);
 	out = b->x;
-	mask = 0xfffff;
-	__asm__("" : "+r"(mask));
-	top = x.word.hi;
+	z = x.word.hi & 0xfffff;
 	x.word.hi &= 0x7fffffff;
-	__asm__("" : "+r"(x.value));
-	high = top & mask;
-	e = x.word.hi >> 20;
-	if (e)
-		high |= 0x100000;
-	if ((low = x.word.lo) != 0) {
-		shift = _lo0bits(&low);
-		if (shift) {
-			out[0] = low | (high << (32 - shift));
-			high >>= shift;
+	if ((e = (int)(x.word.hi >> 20)) != 0)
+		z |= 0x100000;
+	if ((y = x.word.lo) != 0) {
+		if ((k = _lo0bits(&y)) != 0) {
+			out[0] = y | z << (32 - k);
+			z >>= k;
 		} else
-			out[0] = low;
-		out[1] = high;
-		words = b->wds = high ? 2 : 1;
+			out[0] = y;
+		i = b->wds = (out[1] = z) ? 2 : 1;
 	} else {
-		shift = _lo0bits(&high) + 32;
-		out[0] = high;
-		words = b->wds = 1;
+		k = _lo0bits(&z);
+		out[0] = z;
+		i = b->wds = 1;
+		k += 32;
 	}
 	if (e) {
-		*exponent = (e - 1075) + shift;
-		*bits = 53 - shift;
+		*exponent = e - 1023 - 52 + k;
+		*bits = 53 - k;
 	} else {
-		*exponent = shift - 1074;
-		*bits = 32 * words - _hi0bits(out[words - 1]);
+		*exponent = e - 1023 - 52 + 1 + k;
+		*bits = 32 * i - _hi0bits(out[i - 1]);
 	}
 	return b;
 }
 
+/**
+ * Approximates the quotient of two big numbers as a double.
+ * @behavior MUST convert both operands with _b2d and MUST move their scale difference into one exponent field.
+ * @param a dividend, nonzero.
+ * @param b divisor, nonzero.
+ * @return the quotient.
+ */
 double _ratio(struct MprecBigint *a, struct MprecBigint *b)
 {
 	union {
@@ -509,6 +631,13 @@ double _ratio(struct MprecBigint *a, struct MprecBigint *b)
 	return x.value / y.value;
 }
 
+/**
+ * Raises ten to the power n, despite its name.
+ * @behavior MUST read the table of powers of ten below 24 and MUST multiply repeatedly from 24 up.
+ * @hazard A negative n indexes ahead of the table.
+ * @param n power of ten, zero or more.
+ * @return ten to the n.
+ */
 double _mprec_log10(int n)
 {
 	double result = 1.0;
@@ -522,4 +651,12 @@ double _mprec_log10(int n)
 	return result;
 }
 
-__asm__(".include \"asm/data/lib/newlib/libc/stdlib/mprec.c.0/rodata.s\"");
+const double __mprec_tens[] = {
+	1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9,
+	1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19,
+	1e20, 1e21, 1e22, 1e23, 1e24
+};
+
+const double __mprec_bigtens[] = { 1e16, 1e32, 1e64, 1e128, 1e256 };
+
+const double __mprec_tinytens[] = { 1e-16, 1e-32, 1e-64, 1e-128, 1e-256 };
