@@ -233,11 +233,9 @@ void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_h
 		gs_word ad, mask;
 		quadword empty = 0;
 
-		__asm__ volatile("" : "+r"(empty));
 		mask = ~32767ULL;
 		*(quadword *)(env + 10) = empty;
 		ad = 14;
-		__asm__ volatile("" : "+r"(ad) : : "memory");
 		*(quadword *)(env + 40) = empty;
 		loops2 = 8;
 		header = env[10];
@@ -275,7 +273,6 @@ void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_h
 		other |= loops;
 		__asm__ volatile("" : "+r"(other));
 		reg2 |= ad;
-		__asm__ volatile("" : "+r"(other), "+r"(reg2) : : "memory");
 		savedW = w;
 		colorArg = format;
 		__asm__ volatile("" : "+r"(colorArg) : : "memory");

@@ -765,10 +765,8 @@ void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, 
 		dot = ax + by;
 		out[2][3] = 0.0f;
 		cy = c * y;
-		__asm__ volatile("" : "+f"(y) : "f"(cy) : "memory");
 		my = -y;
 		dot += cz;
-		__asm__ volatile("" : "+f"(b) : "f"(dot) : "memory");
 		bx = b * x;
 		az = a * z;
 		scale /= dot;
