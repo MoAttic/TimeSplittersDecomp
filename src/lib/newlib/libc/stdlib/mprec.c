@@ -480,6 +480,10 @@ struct MprecBigint *__mdiff(struct MprecReent *r, struct MprecBigint *a, struct 
  */
 typedef union {
 	double value;
+	/**
+	 * The two words of the double, low word first.
+	 * @behavior lo and hi MUST be read and written only through the enclosing union.
+	 */
 	struct { unsigned int lo, hi; } word;
 } double_words;
 
@@ -615,10 +619,7 @@ struct MprecBigint *_d2b(struct MprecReent *r, double value, int *exponent, int 
  */
 double _ratio(struct MprecBigint *a, struct MprecBigint *b)
 {
-	union {
-		double value;
-		struct { unsigned int lo, hi; } word;
-	} x, y;
+	double_words x, y;
 	int ax, bx, shift;
 
 	x.value = _b2d(a, &ax);
