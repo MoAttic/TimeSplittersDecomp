@@ -80,17 +80,9 @@ Page: [cam_layout](../include/cam_layout.md)
 
 Page: [car_layout](../include/car_layout.md)
 
-- [car_layout struct CarData](../include/car_layout.md#struct-cardata): Per-vehicle driving state of a car prop, as seen by the path followers and the hit handler. Hazard: propNew takes the next slot without a bounds check and levelcars holds 5 slots, so a level MUST NOT create more than 5 vehicles.
-- [car_layout struct CarModel](../include/car_layout.md#struct-carmodel): Header of a vehicle's loaded model, giving the sizes of its part table and matrix array.
-- [car_layout struct CarObInst](../include/car_layout.md#struct-carobinst): Car code's view of a vehicle's object instance: its model, per-part matrices and part visibility mask.
-- [car_layout struct CarObject](../include/car_layout.md#struct-carobject): Car code's overlay of a vehicle Prop.
-- [car_layout struct PathNode](../include/car_layout.md#struct-pathnode): One 44-byte node of an absolute vehicle path: a straight leg, a left or right arc, or a stop. Hazard: pathPosUpdateAbs handles only types 0 to 3 and loops forever on any other type while distance remains. An absolute path MUST NOT let it reach another type.
-- [car_layout struct PathRelNode](../include/car_layout.md#struct-pathrelnode): One 44-byte node of a relative vehicle path, giving a leg and the speed and attitude to blend towards along it.
-- [car_layout struct CarNode](../include/car_layout.md#struct-carnode): Generic view of a 44-byte path node as read by updateData, where the meaning of each parameter depends on the type.
-- [car_layout struct CarPathData](../include/car_layout.md#struct-carpathdata): Path-following view of a vehicle's levelcars slot. Bug: In the decreasing-heading arc of pathPosUpdateRel, the negative wrap tests and adjusts the body yaw (0x38) instead of the path heading f48, which was just decreased; the yaw is then recomputed.
+- [car_layout struct CarNode](../include/car_layout.md#struct-carnode): One 44-byte node of a vehicle path: a leg, a wait or a control command, with parameters that depend on the type. Hazard: pathPosUpdateAbs handles only types 0 to 3 and loops forever on any other type while distance remains. An absolute path MUST NOT let it reach another type.
 - [car_layout struct CarPair](../include/car_layout.md#struct-carpair): Two points trailing behind the articulated vehicle (id 310), used to pull its trailer. Hazard: The tick divides by the distance from each point to its leader without testing for zero.
-- [car_layout struct CarTickData](../include/car_layout.md#struct-cartickdata): Per-frame animation view of a vehicle's levelcars slot, used by carPropTick.
-- [car_layout struct CarPart](../include/car_layout.md#struct-carpart): One 80-byte record of the part table stored just before a vehicle model header.
+- [car_layout struct CarData](../include/car_layout.md#struct-cardata): Per-vehicle driving state of a car prop, as seen by the path followers, the car tick and the hit handler. Bug: In the decreasing-heading arc of pathPosUpdateRel, the negative wrap tests and adjusts the body yaw instead of the path heading, which was just decreased; the yaw is then recomputed. Hazard: propNew takes the next slot without a bounds check and levelcars holds 5 slots, so a level MUST NOT create more than 5 vehicles.
 - [car_layout struct VehicleVector](../include/car_layout.md#struct-vehiclevector): Three-component float vector for the vehicle hit response.
 
 ## include/cartridge_layout.h
@@ -833,6 +825,7 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct GunData](../include/prop_layout.md#struct-gundata): View of the gun prop linked to an auto gun or deer gun, used to change its flags.
 - [prop_layout struct PropGeometryRecord](../include/prop_layout.md#struct-propgeometryrecord): One record of a model part's vertex run list, as used to size override buffers.
 - [prop_layout struct PropPart](../include/prop_layout.md#struct-proppart): One 80 byte part record of a prop model: its vertex lists, part flags and pivot data.
+- [prop_layout struct PropModelPart](../include/prop_layout.md#struct-propmodelpart): One 80 byte part record of a loaded model: hierarchy links, chunk lists, lights, geometry and pivot points.
 - [prop_layout struct PropObModel](../include/prop_layout.md#struct-propobmodel): Header of a loaded prop model: how many parts, matrices and lights it has.
 - [prop_layout struct PropObDefinition](../include/prop_layout.md#struct-propobdefinition): View of the prop that owns an object instance, used to read its flags for lighting.
 - [prop_layout struct ObInstance](../include/prop_layout.md#struct-obinstance): A prop's own instance of a model: matrices, lighting and per instance overrides. Hazard: mtx and lightData point into per frame memory and MUST NOT be kept across frames.

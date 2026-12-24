@@ -7,6 +7,8 @@
 
 #include "types.h"
 
+#include "ob_layout.h"
+
 /**
  * One callback slot of a prop: a generic callback, a damage callback and a data argument.
  * @behavior Each Prop holds ten. Slot 2 is activation, slot 3 damage and slot 5 a per frame tick. propSetHandler sets
@@ -143,6 +145,42 @@ typedef struct {
 } PropPart;
 
 /**
+ * One 80 byte part record of a loaded model: hierarchy links, chunk lists, lights, geometry and pivot points.
+ * @behavior The numparts records sit immediately before the model header. Model data that prop code only reads, apart
+ * from the visibility mask that propNew sets on character parts. ObPart and ObVifPart view the same bytes.
+ */
+typedef struct {
+    /** Part kind: 0 rigid, 1 to 3 skinned. */
+    signed char type;
+    /** Index of the part's matrix in the instance matrix array. */
+    signed char matrix;
+    /** Index of the parent part. */
+    signed char parent;
+    /** Index of the first child part, or negative for none. */
+    signed char child;
+    /** Index of the next sibling part, or negative for none. */
+    signed char next;
+    /** Not accessed. */
+    unsigned char pad5;
+    /** Number of light records; laserPropTick bounds an empty loop with it. */
+    signed char numLights;
+    /** Number of pivot points; for remote turrets 1 means yaw only and above 0 means the barrel can be aimed. */
+    signed char numPoints;
+    /** Chunk descriptor arrays of the two geometry sets, or null. */
+    ObVifChunk *chunks[2];
+    /** Array of light records. */
+    ObBgLight *lights;
+    /** Vertex arrays of the two geometry sets. */
+    ObDmaGeometry geometry[2];
+    /** A model part is drawn only if it shares a bit with the instance mask, or when this is zero. */
+    unsigned short visibilityMask;
+    /** Array of pivot points, consecutive float triples. */
+    float *points;
+    /** Collision records of the part's chunks, built when the model loads. */
+    ObChunkBounds *chunkBounds;
+} PropModelPart;
+
+/**
  * Header of a loaded prop model: how many parts, matrices and lights it has.
  * @behavior Shared model data referenced by every object instance of the model. The part records precede it in memory.
  * @note propSetMtxRoll writes 1 into mtxCount, which affects every instance sharing the model.
@@ -154,6 +192,8 @@ typedef struct {
     int mtxCount;
     /** Nonzero when instances need lighting buffers. */
     int lightCount;
+    /** Points to the texture number the model draws with; waterPropTick overwrites it to animate water. */
+    int *texture;
 } PropObModel;
 
 /**
@@ -177,8 +217,8 @@ typedef struct {
 typedef struct {
     /** Shared model header. */
     PropObModel *model;
-    /** Array of model matrices for this frame, 64 bytes each. */
-    void *mtx;
+    /** Array of 4 by 4 model matrices for this frame. */
+    float (*mtx)[4][4];
     /** Per viewport matrix array pointers (see PropTickOb and AnimOb). */
     unsigned char pad8[16];
     /** The two lighting buffer words; zeroed when lighting is not updated. */
@@ -195,8 +235,8 @@ typedef struct {
     /** Not accessed through this type; places flags at byte offset 292. */
     unsigned char padf8[40];
     /**
-     * Model state bits. Destructible props step through 2, 4, 8, 0x10, 0x20 as damage mounts; room props hold their
-     * seal mask here.
+     * Model state bits and part visibility mask. Destructible props step through 2, 4, 8, 0x10, 0x20 as damage mounts,
+     * room props hold their seal mask here and vehicles blink parts with bits 2, 4 and 8.
      */
     unsigned short flags;
 } ObInstance;

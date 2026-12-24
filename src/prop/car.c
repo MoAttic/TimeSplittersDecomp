@@ -29,11 +29,11 @@ float cosf(float x);
  * @hazard A node type above 3 loops forever while distance remains.
  */
 void pathPosUpdateAbs(CarObject *p, float dist) {
-    CarData *data = p->cardata;
+    CarData *data = (CarData *)p->door;
 
     while (dist > 0.0f) {
         float quarterTurn = 90.0f;
-        PathNode *node = (PathNode *)data->node;
+        CarNode *node = data->node;
 
         switch (node->type) {
         case 0: {
@@ -45,10 +45,10 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
             delta[2] = node->pos[2] - p->pos[2];
             length = sqrtf(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]);
             if (length < dist) {
-                PathNode *next = (PathNode *)data->node;
+                CarNode *next = data->node;
 
                 dist -= length;
-                data->node = (int)(next + 1);
+                data->node = next + 1;
                 p->pos[0] = next->pos[0];
                 p->pos[1] = next->pos[1];
                 p->pos[2] = next->pos[2];
@@ -64,7 +64,7 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
             float turn = node->angle - data->rotation[1];
             float arc;
             float s, c, cx, cz;
-            PathNode *cur;
+            CarNode *cur;
 
             if (turn < 0.0f) {
                 turn += 360.0f;
@@ -72,15 +72,15 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
             arc = node->radius * 6.2831855f * (turn / 360.0f);
             if (arc < dist) {
                 dist -= arc;
-                data->node = (int)(node + 1);
+                data->node = node + 1;
                 p->pos[0] = node->pos[0];
                 p->pos[1] = node->pos[1];
                 p->pos[2] = node->pos[2];
                 break;
             }
             s = sinf(node->angle * 3.1415927f / 180.0f);
-            c = cosf(((PathNode *)data->node)->angle * 3.1415927f / 180.0f);
-            cur = (PathNode *)data->node;
+            c = cosf(data->node->angle * 3.1415927f / 180.0f);
+            cur = data->node;
             cx = cur->pos[0] + cur->radius * c;
             cz = cur->pos[2] + cur->radius * -s;
             data->rotation[1] += dist * turn / arc;
@@ -89,7 +89,7 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
             }
             dist = 0.0f;
             p->pos[0] = cx + cur->radius * sinf((data->rotation[1] - quarterTurn) * 3.1415927f / 180.0f);
-            cur = (PathNode *)data->node;
+            cur = data->node;
             p->pos[2] = cz + cur->radius * cosf((data->rotation[1] - quarterTurn) * 3.1415927f / 180.0f);
             break;
         }
@@ -97,7 +97,7 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
             float turn = data->rotation[1] - node->angle;
             float arc;
             float s, c, cx, cz;
-            PathNode *cur;
+            CarNode *cur;
 
             if (turn < 0.0f) {
                 turn += 360.0f;
@@ -105,15 +105,15 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
             arc = node->radius * 6.2831855f * (turn / 360.0f);
             if (arc < dist) {
                 dist -= arc;
-                data->node = (int)(node + 1);
+                data->node = node + 1;
                 p->pos[0] = node->pos[0];
                 p->pos[1] = node->pos[1];
                 p->pos[2] = node->pos[2];
                 break;
             }
             s = sinf(node->angle * 3.1415927f / 180.0f);
-            c = cosf(((PathNode *)data->node)->angle * 3.1415927f / 180.0f);
-            cur = (PathNode *)data->node;
+            c = cosf(data->node->angle * 3.1415927f / 180.0f);
+            cur = data->node;
             cx = cur->pos[0] + cur->radius * -c;
             cz = cur->pos[2] + cur->radius * s;
             data->rotation[1] -= dist * turn / arc;
@@ -122,7 +122,7 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
             }
             dist = 0.0f;
             p->pos[0] = cx + cur->radius * sinf((data->rotation[1] + quarterTurn) * 3.1415927f / 180.0f);
-            cur = (PathNode *)data->node;
+            cur = data->node;
             p->pos[2] = cz + cur->radius * cosf((data->rotation[1] + quarterTurn) * 3.1415927f / 180.0f);
             break;
         }
@@ -144,12 +144,12 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
  *   lowered.
  */
 void pathPosUpdateRel(CarObject *p, float dist) {
-    CarPathData *data = (CarPathData *)p->cardata;
+    CarData *data = (CarData *)p->door;
 
     while (dist > 0.0f) {
         float frac = 0.0f;
         int advance = 0;
-        PathRelNode *node = (PathRelNode *)data->node;
+        CarNode *node = data->node;
 
         switch (node->type) {
         case 0: {
@@ -195,7 +195,7 @@ void pathPosUpdateRel(CarObject *p, float dist) {
             break;
         case 2: {
             float angle = node->angle;
-            float turn = data->f48 - angle;
+            float turn = data->heading - angle;
             float radius = node->radius;
             float arc;
             float pi;
@@ -205,25 +205,25 @@ void pathPosUpdateRel(CarObject *p, float dist) {
             }
             arc = radius * 6.2831855f * (turn / 360.0f);
             if (arc < dist) {
-                data->f48 = node->angle;
+                data->heading = node->angle;
                 dist -= arc;
                 frac = 1.0f;
                 advance = 1;
             } else {
                 frac = dist / arc;
-                data->f48 -= turn * dist / arc;
-                if (data->f38 < 0.0f) {
-                    data->f38 += 360.0f;
+                data->heading -= turn * dist / arc;
+                if (data->rotation[1] < 0.0f) {
+                    data->rotation[1] += 360.0f;
                 }
                 dist = 0.0f;
             }
             pi = 3.1415927f;
-            p->pos[0] = data->target[0] + radius * sinf((data->f48 + 90.0f) * pi / 180.0f);
-            p->pos[2] = data->target[2] + radius * cosf((data->f48 + 90.0f) * pi / 180.0f);
+            p->pos[0] = data->target[0] + radius * sinf((data->heading + 90.0f) * pi / 180.0f);
+            p->pos[2] = data->target[2] + radius * cosf((data->heading + 90.0f) * pi / 180.0f);
             break;
         }
         case 1: {
-            float turn = node->angle - data->f48;
+            float turn = node->angle - data->heading;
             float radius = node->radius;
             float arc;
             float pi;
@@ -233,86 +233,86 @@ void pathPosUpdateRel(CarObject *p, float dist) {
             }
             arc = radius * 6.2831855f * (turn / 360.0f);
             if (arc < dist) {
-                data->f48 = node->angle;
+                data->heading = node->angle;
                 dist -= arc;
                 frac = 1.0f;
                 advance = 1;
             } else {
                 frac = dist / arc;
-                data->f48 += turn * dist / arc;
-                if (data->f48 > 360.0f) {
-                    data->f48 -= 360.0f;
+                data->heading += turn * dist / arc;
+                if (data->heading > 360.0f) {
+                    data->heading -= 360.0f;
                 }
                 dist = 0.0f;
             }
             pi = 3.1415927f;
-            p->pos[0] = data->target[0] + radius * sinf((data->f48 - 90.0f) * pi / 180.0f);
-            p->pos[2] = data->target[2] + radius * cosf((data->f48 - 90.0f) * pi / 180.0f);
+            p->pos[0] = data->target[0] + radius * sinf((data->heading - 90.0f) * pi / 180.0f);
+            p->pos[2] = data->target[2] + radius * cosf((data->heading - 90.0f) * pi / 180.0f);
             break;
         }
         case 4:
-            if (data->f40 < dist) {
-                dist -= data->f40;
-                data->f40 = 0.0f;
+            if (data->waitDistance < dist) {
+                dist -= data->waitDistance;
+                data->waitDistance = 0.0f;
                 advance = 1;
             } else {
-                data->f40 -= dist;
+                data->waitDistance -= dist;
                 dist = 0.0f;
             }
             break;
         }
-        node = (PathRelNode *)data->node;
+        node = data->node;
         if (node->type != 3) {
             float a, b;
 
-            data->f44 += frac * (node->pitch - data->f44);
-            a = data->f3c;
+            data->speed += frac * (node->speed - data->speed);
+            a = data->rotation[2];
             if (a >= 180.0f) {
                 a -= 360.0f;
             }
-            b = node->yaw;
+            b = node->bodyAngles[0];
             if (b >= 180.0f) {
                 b -= 360.0f;
             }
-            data->f3c = a + frac * (b - a);
-            if (data->f3c < 0.0f) {
-                data->f3c += 360.0f;
+            data->rotation[2] = a + frac * (b - a);
+            if (data->rotation[2] < 0.0f) {
+                data->rotation[2] += 360.0f;
             }
-            a = data->f34;
+            a = data->rotation[0];
             if (a >= 180.0f) {
                 a -= 360.0f;
             }
-            b = node->roll;
+            b = node->bodyAngles[1];
             if (b >= 180.0f) {
                 b -= 360.0f;
             }
-            data->f34 = a + frac * (b - a);
-            if (data->f34 < 0.0f) {
-                data->f34 += 360.0f;
+            data->rotation[0] = a + frac * (b - a);
+            if (data->rotation[0] < 0.0f) {
+                data->rotation[0] += 360.0f;
             }
-            a = data->f4c;
+            a = data->yawOffset;
             if (a >= 180.0f) {
                 a -= 360.0f;
             }
-            b = node->turn;
+            b = node->yawOffset;
             if (b >= 180.0f) {
                 b -= 360.0f;
             }
-            data->f4c = a + frac * (b - a);
-            if (data->f4c < 0.0f) {
-                data->f4c += 360.0f;
+            data->yawOffset = a + frac * (b - a);
+            if (data->yawOffset < 0.0f) {
+                data->yawOffset += 360.0f;
             }
-            data->f38 = data->f4c + data->f48;
-            if (data->f38 >= 360.0f) {
-                data->f38 -= 360.0f;
+            data->rotation[1] = data->yawOffset + data->heading;
+            if (data->rotation[1] >= 360.0f) {
+                data->rotation[1] -= 360.0f;
             }
             if (p->id == 311) {
-                data->f50 = g_SinTable[(int)((float)data->elapsed * 0.05f * 325.94931f + 0.5f) & 2047]
-                        * (30.0f - data->f44) / 30.0f * 0.08f;
+                data->height = g_SinTable[(int)((float)data->frames * 0.05f * 325.94931f + 0.5f) & 2047]
+                        * (30.0f - data->speed) / 30.0f * 0.08f;
             }
         }
         if (advance == 1) {
-            data->node = (CarNode *)(node + 1);
+            data->node = node + 1;
             updateData(p);
         }
     }
@@ -328,13 +328,13 @@ int soundStart(int sound, float *pos);
  * @hazard Control nodes that form a cycle without a leg or wait never return.
  */
 void updateData(CarObject *p) {
-    register CarPathData *data __asm__("$17");
+    register CarData *data __asm__("$17");
     register CarNode *node __asm__("$16");
     CarNode *n;
     float angle;
     float a;
 
-    data = (CarPathData *)p->cardata;
+    data = (CarData *)p->door;
 next:
     data->last[0] = p->pos[0];
     data->last[1] = p->pos[1];
@@ -352,13 +352,13 @@ next:
 
             data->node = t;
         }
-        data = (CarPathData *)p->cardata;
+        data = (CarData *)p->door;
         goto next;
     case 5:
         data->node = data->first;
         goto next;
     case 7:
-        data->node = data->first + (int)n->param28;
+        data->node = data->first + (int)n->yawOffset;
         goto next;
     case 6:
         data->last[0] = n->pos[0];
@@ -367,24 +367,24 @@ next:
         p->pos[0] = n->pos[0];
         p->pos[1] = n->pos[1];
         p->pos[2] = n->pos[2];
-        data->f34 = n->param20;
-        data->f48 = n->param10;
-        if (data->relative == 0) {
-            data->f38 = node->param10;
+        data->rotation[0] = n->bodyAngles[0];
+        data->heading = n->angle;
+        if (data->pathMode == 0) {
+            data->rotation[1] = node->angle;
         }
-        data->f3c = n->param24;
+        data->rotation[2] = n->bodyAngles[1];
         data->node = n + 1;
-        data->elapsed = 0;
-        data->f4c = n->param28;
-        data->f44 = n->param1c;
+        data->frames = 0;
+        data->yawOffset = n->yawOffset;
+        data->speed = n->speed;
         goto next;
     case 4:
-        data->f40 = n->param1c;
+        data->waitDistance = n->speed;
         return;
     case 1: {
         float angle1;
 
-        angle1 = 360.0f - n->param18 + data->f48 + 180.0f;
+        angle1 = 360.0f - n->arcBearing + data->heading + 180.0f;
         if (angle1 >= 360.0f) {
             angle1 -= 360.0f;
         }
@@ -397,9 +397,9 @@ next:
         float angle2;
 
         {
-            float mirrored = 360.0f - n->param18;
+            float mirrored = 360.0f - n->arcBearing;
 
-            angle2 = mirrored + data->f48;
+            angle2 = mirrored + data->heading;
         }
         if (angle2 >= 360.0f) {
             angle2 -= 360.0f;
@@ -419,11 +419,11 @@ next:
     {
         float s = sinf(a);
 
-        data->target[0] = p->pos[0] + node->param14 * s;
+        data->target[0] = p->pos[0] + node->radius * s;
         node = data->node;
     }
     data->target[1] = p->pos[1];
-    data->target[2] = p->pos[2] + node->param14 * cosf(a);
+    data->target[2] = p->pos[2] + node->radius * cosf(a);
 }
 
 /**
@@ -443,51 +443,51 @@ next:
 CarObject *carPropNew(int param0, int param1, float *param2, int param3, int param4, int param5, int param6) {
     float pos[3];
     CarObject *p = (CarObject *)propNew(param0, param2[1], param2[2], param2[3], 0.0f);
-    CarData *data = p->cardata;
-    CarTickData *tick = (CarTickData *)p->cardata;
+    CarData *data = (CarData *)p->door;
+    CarData *tick = (CarData *)p->door;
 
     data->pathMode = param1;
-    data->pathSeg = (int)param2;
-    data->node = (int)param2;
+    data->first = (CarNode *)param2;
+    data->node = (CarNode *)param2;
     data->pathDir = param3;
-    data->nodeFlags = param4;
-    data->nodeIndex = param5;
+    data->trail = (CarPair *)param4;
+    data->previousTrail = (CarPair *)param5;
     data->lastTick = param6;
-    data->f50 = 0.0f;
+    data->height = 0.0f;
     data->f58 = 0.0f;
     data->f5c = 0.0f;
     data->turn = 0.0f;
     updateData(p);
-    obInstSetAnim(p->obinst, 1, 0.0f);
-    pos[0] = p->bb_min_x;
+    obInstSetAnim(p->ob, 1, 0.0f);
+    pos[0] = p->boundsCenter[0];
     pos[1] = p->pos[1];
-    pos[2] = p->bb_min_z;
+    pos[2] = p->boundsCenter[2];
     tick->curpad = closestpad(pos, 0.0f);
     tick->rotor = 0.0f;
     if (p->id == 311) {
-        p->damage_fn = (void (*)(void *, ...))taxiDamage;
-        p->flags |= 0x10;
+        p->handlers[3].damage = (void (*)(void))taxiDamage;
+        p->flags10 |= 0x10;
     }
     if (p->id == 312) {
-        p->damage_fn = (void (*)(void *, ...))copterDamage;
-        p->flags |= 0x40000010;
+        p->handlers[3].damage = (void (*)(void))copterDamage;
+        p->flags10 |= 0x40000010;
         if (lvnumplayers < 3) {
-            p->health = 212;
+            p->room = 212;
         } else {
-            p->health = 0;
+            p->room = 0;
         }
-        p->obinst->flags = 0;
+        p->ob->flags = 0;
         tick->sound = soundStartLoopRange(26, p->pos, 180.0f);
     }
     if (p->id == 313) {
-        p->flags |= 0x40000000;
-        p->health = 212;
-        p->obinst->flags = 0;
+        p->flags10 |= 0x40000000;
+        p->room = 212;
+        p->ob->flags = 0;
     }
     return p;
 }
 
-#define CARPARTS(m) ((CarPart *)(m) - (m)->n)
+#define CARPARTS(m) ((PropModelPart *)(m) - (m)->numparts)
 #define CARSIN(x) g_SinTable[(int)((x) * 325.94931f + 0.5f) & 2047]
 #ifdef VERSION_EU
 #define CARFRAME (1.0f / 50.0f)
@@ -516,8 +516,8 @@ float atan2f(float y, float x);
 #define CAR_BODY_ROTATION(mtx) \
     { \
         float pi = 3.1415927f; \
-        matrixRotZXY(mtx, data->rot[0] * pi / 180.0f, data->rot[1] * pi / 180.0f, \
-                (data->rot[2] + data->turn) * pi / 180.0f); \
+        matrixRotZXY(mtx, data->rotation[0] * pi / 180.0f, data->rotation[1] * pi / 180.0f, \
+                (data->rotation[2] + data->turn) * pi / 180.0f); \
     }
 
 /**
@@ -528,7 +528,7 @@ float atan2f(float y, float x);
  * @hazard The id 310 trailer divides by point distances without testing for zero.
  */
 void carPropTick(CarObject *p) {
-    CarTickData *data = (CarTickData *)p->cardata;
+    CarData *data = (CarData *)p->door;
     float speed = data->speed;
     float m[4][4];
     int pads[20];
@@ -542,13 +542,13 @@ void carPropTick(CarObject *p) {
     p->pos[1] -= data->height;
     speed *= updateframesf;
 #ifdef VERSION_US_1_1
-    if (data->relative == 0) {
+    if (data->pathMode == 0) {
         pathPosUpdateAbs(p, speed * 0.015f);
     } else {
         pathPosUpdateRel(p, speed * 0.015f);
     }
 #else
-    if (data->relative == 0) {
+    if (data->pathMode == 0) {
         pathPosUpdateAbs(p, speed * 0.9 * CARFRAME);
     } else {
         pathPosUpdateRel(p, speed * 0.9f * CARFRAME);
@@ -558,7 +558,7 @@ void carPropTick(CarObject *p) {
     data->turn *= 0.97f;
     switch (p->id) {
     case 311:
-        CAR_BODY_ROTATION(p->obinst->mtx[0]);
+        CAR_BODY_ROTATION(p->ob->mtx[0]);
         break;
     case 313: {
         float tmp[4][4];
@@ -577,12 +577,12 @@ void carPropTick(CarObject *p) {
         if (CARSIN(frame * 0.2f) > 0.5f) {
             c = 8;
         }
-        p->obinst->flags = a + b + c;
-        for (i = 0; i < p->obinst->model->count; i++) {
-            sceVu0UnitMatrix(p->obinst->mtx[i]);
+        p->ob->flags = a + b + c;
+        for (i = 0; i < p->ob->model->mtxCount; i++) {
+            sceVu0UnitMatrix(p->ob->mtx[i]);
             CAR_BODY_ROTATION(m);
-            sceVu0CopyMatrix(tmp, p->obinst->mtx[i]);
-            sceVu0MulMatrix(p->obinst->mtx[i], m, tmp);
+            sceVu0CopyMatrix(tmp, p->ob->mtx[i]);
+            sceVu0MulMatrix(p->ob->mtx[i], m, tmp);
         }
         break;
     }
@@ -604,36 +604,36 @@ void carPropTick(CarObject *p) {
         if (CARSIN(frame * 0.2f) > 0.5f) {
             c = 8;
         }
-        p->obinst->flags = a + b + c;
-        for (i = 0; i < p->obinst->model->count; i++) {
+        p->ob->flags = a + b + c;
+        for (i = 0; i < p->ob->model->mtxCount; i++) {
             if (i == 6) {
-                float *v6 = CARPARTS(p->obinst->model)->pos;
-                matrixTrans(p->obinst->mtx[i], v6[0], v6[1], v6[2]);
+                float *v6 = CARPARTS(p->ob->model)->points;
+                matrixTrans(p->ob->mtx[i], v6[0], v6[1], v6[2]);
                 matrixRotZXY(m, 0.0f, data->rotor * 3.1415927f / 180.0f, 0.0f);
-                sceVu0MulMatrix(p->obinst->mtx[i], p->obinst->mtx[i], m);
+                sceVu0MulMatrix(p->ob->mtx[i], p->ob->mtx[i], m);
                 matrixTrans(m, -v6[0], -v6[1], -v6[2]);
-                sceVu0MulMatrix(p->obinst->mtx[i], p->obinst->mtx[i], m);
+                sceVu0MulMatrix(p->ob->mtx[i], p->ob->mtx[i], m);
             } else if (i == 7) {
-                float *v7 = CARPARTS(p->obinst->model)->pos + 3;
-                matrixTrans(p->obinst->mtx[i], v7[0], v7[1], v7[2]);
+                float *v7 = CARPARTS(p->ob->model)->points + 3;
+                matrixTrans(p->ob->mtx[i], v7[0], v7[1], v7[2]);
                 matrixRotZXY(m, data->rotor * 3.1415927f / 180.0f, 0.0f, 0.0f);
-                sceVu0MulMatrix(p->obinst->mtx[i], p->obinst->mtx[i], m);
+                sceVu0MulMatrix(p->ob->mtx[i], p->ob->mtx[i], m);
                 matrixTrans(m, -v7[0], -v7[1], -v7[2]);
-                sceVu0MulMatrix(p->obinst->mtx[i], p->obinst->mtx[i], m);
+                sceVu0MulMatrix(p->ob->mtx[i], p->ob->mtx[i], m);
             } else {
-                sceVu0UnitMatrix(p->obinst->mtx[i]);
+                sceVu0UnitMatrix(p->ob->mtx[i]);
             }
             CAR_BODY_ROTATION(m);
-            sceVu0CopyMatrix(tmp, p->obinst->mtx[i]);
-            sceVu0MulMatrix(p->obinst->mtx[i], m, tmp);
+            sceVu0CopyMatrix(tmp, p->ob->mtx[i]);
+            sceVu0MulMatrix(p->ob->mtx[i], m, tmp);
         }
         soundSetLoopPos(data->sound, p->pos);
         break;
     }
     case 310: {
-        CarPair *a = data->a;
-        CarPair *b = data->b;
-        CarPart *parts;
+        CarPair *a = data->trail;
+        CarPair *b = data->previousTrail;
+        PropModelPart *parts;
         float *r1, *r6, *v;
         float *endpoint1 = a->p1;
         float *b1 = b->p1;
@@ -656,9 +656,9 @@ void carPropTick(CarObject *p) {
         b1[0] = endpoint1[0];
         b1[1] = endpoint1[1];
         b1[2] = endpoint1[2];
-        parts = CARPARTS(p->obinst->model);
-        r1 = parts[1].pos;
-        r6 = parts[6].pos;
+        parts = CARPARTS(p->ob->model);
+        r1 = parts[1].points;
+        r6 = parts[6].points;
         d[0] = p->pos[0] - a->p0[0];
         d[1] = p->pos[1] - a->p0[1];
         d[2] = p->pos[2] - a->p0[2];
@@ -666,7 +666,7 @@ void carPropTick(CarObject *p) {
         a->p0[0] += (len + r1[2]) / len * d[0];
         a->p0[1] += (len + r1[2]) / len * d[1];
         a->p0[2] += (len + r1[2]) / len * d[2];
-        ((float *)p->unk3c)[4] = 0.0f;
+        p->yaw = 0.0f;
         ang1 = atan2f(d[0], d[2]);
         d[0] = a->p0[0] - endpoint1[0];
         d[1] = a->p0[1] - endpoint1[1];
@@ -676,87 +676,87 @@ void carPropTick(CarObject *p) {
         endpoint1[1] += (len + (r6[2] - r1[2])) / len * d[1];
         endpoint1[2] += (len + (r6[2] - r1[2])) / len * d[2];
         ang2 = atan2f(d[0], d[2]);
-        matrixTrans(p->obinst->mtx[0], 0.0f, 0.0f, 0.0f);
-        matrixRotY(p->obinst->mtx[1], ang1);
+        matrixTrans(p->ob->mtx[0], 0.0f, 0.0f, 0.0f);
+        matrixRotY(p->ob->mtx[1], ang1);
         ang1 = ang1 * 180.0f / 3.1415927f;
         spin = speed * 0.022f;
 
         wheelSpin1 += spin;
-        yaw = data->rot[1] - ang1;
-        v = parts[2].pos;
-        sceVu0CopyMatrix(p->obinst->mtx[2], p->obinst->mtx[1]);
+        yaw = data->rotation[1] - ang1;
+        v = parts[2].points;
+        sceVu0CopyMatrix(p->ob->mtx[2], p->ob->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
-        dep = carMulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
+        dep = carMulMatrix(p->ob->mtx[2], p->ob->mtx[2], m);
         __asm__("" : "+f"(yaw) : "r"(dep));
         yaw *= 3.1415927f;
         matrixRotY(m, yaw / 180.0f);
-        sceVu0MulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
+        sceVu0MulMatrix(p->ob->mtx[2], p->ob->mtx[2], m);
         matrixRotX(m, wheelSpin1);
-        sceVu0MulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
+        sceVu0MulMatrix(p->ob->mtx[2], p->ob->mtx[2], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
+        sceVu0MulMatrix(p->ob->mtx[2], p->ob->mtx[2], m);
 
         wheelSpin2 += spin;
-        yaw = data->rot[1] - ang1;
-        v = parts[3].pos;
-        sceVu0CopyMatrix(p->obinst->mtx[3], p->obinst->mtx[1]);
+        yaw = data->rotation[1] - ang1;
+        v = parts[3].points;
+        sceVu0CopyMatrix(p->ob->mtx[3], p->ob->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
-        dep = carMulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
+        dep = carMulMatrix(p->ob->mtx[3], p->ob->mtx[3], m);
         __asm__("" : "+f"(yaw) : "r"(dep));
         yaw *= 3.1415927f;
         matrixRotY(m, yaw / 180.0f);
-        sceVu0MulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
+        sceVu0MulMatrix(p->ob->mtx[3], p->ob->mtx[3], m);
         matrixRotX(m, wheelSpin2);
-        sceVu0MulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
+        sceVu0MulMatrix(p->ob->mtx[3], p->ob->mtx[3], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
+        sceVu0MulMatrix(p->ob->mtx[3], p->ob->mtx[3], m);
 
         wheelSpin3 += spin;
-        v = parts[4].pos;
-        sceVu0CopyMatrix(p->obinst->mtx[4], p->obinst->mtx[1]);
+        v = parts[4].points;
+        sceVu0CopyMatrix(p->ob->mtx[4], p->ob->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
-        sceVu0MulMatrix(p->obinst->mtx[4], p->obinst->mtx[4], m);
+        sceVu0MulMatrix(p->ob->mtx[4], p->ob->mtx[4], m);
         matrixRotX(m, wheelSpin3);
-        sceVu0MulMatrix(p->obinst->mtx[4], p->obinst->mtx[4], m);
+        sceVu0MulMatrix(p->ob->mtx[4], p->ob->mtx[4], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(p->obinst->mtx[4], p->obinst->mtx[4], m);
+        sceVu0MulMatrix(p->ob->mtx[4], p->ob->mtx[4], m);
 
         wheelSpin4 += spin;
-        v = parts[5].pos;
-        sceVu0CopyMatrix(p->obinst->mtx[5], p->obinst->mtx[1]);
+        v = parts[5].points;
+        sceVu0CopyMatrix(p->ob->mtx[5], p->ob->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
-        sceVu0MulMatrix(p->obinst->mtx[5], p->obinst->mtx[5], m);
+        sceVu0MulMatrix(p->ob->mtx[5], p->ob->mtx[5], m);
         matrixRotX(m, wheelSpin4);
-        sceVu0MulMatrix(p->obinst->mtx[5], p->obinst->mtx[5], m);
+        sceVu0MulMatrix(p->ob->mtx[5], p->ob->mtx[5], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(p->obinst->mtx[5], p->obinst->mtx[5], m);
+        sceVu0MulMatrix(p->ob->mtx[5], p->ob->mtx[5], m);
 
-        matrixTrans(p->obinst->mtx[6], a->p0[0] - p->pos[0], a->p0[1] - p->pos[1],
+        matrixTrans(p->ob->mtx[6], a->p0[0] - p->pos[0], a->p0[1] - p->pos[1],
                 a->p0[2] - p->pos[2]);
         matrixRotY(m, ang2);
-        sceVu0MulMatrix(p->obinst->mtx[6], p->obinst->mtx[6], m);
+        sceVu0MulMatrix(p->ob->mtx[6], p->ob->mtx[6], m);
         matrixTrans(m, 0.0f, 0.0f, 2.17f);
-        sceVu0MulMatrix(p->obinst->mtx[6], p->obinst->mtx[6], m);
+        sceVu0MulMatrix(p->ob->mtx[6], p->ob->mtx[6], m);
 
         wheelSpin5 += spin;
-        v = parts[7].pos;
-        sceVu0CopyMatrix(p->obinst->mtx[7], p->obinst->mtx[6]);
+        v = parts[7].points;
+        sceVu0CopyMatrix(p->ob->mtx[7], p->ob->mtx[6]);
         matrixTrans(m, v[0], v[1], v[2]);
-        sceVu0MulMatrix(p->obinst->mtx[7], p->obinst->mtx[7], m);
+        sceVu0MulMatrix(p->ob->mtx[7], p->ob->mtx[7], m);
         matrixRotX(m, wheelSpin5);
-        sceVu0MulMatrix(p->obinst->mtx[7], p->obinst->mtx[7], m);
+        sceVu0MulMatrix(p->ob->mtx[7], p->ob->mtx[7], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(p->obinst->mtx[7], p->obinst->mtx[7], m);
+        sceVu0MulMatrix(p->ob->mtx[7], p->ob->mtx[7], m);
 
         wheelSpin6 += spin;
-        v = parts[8].pos;
-        sceVu0CopyMatrix(p->obinst->mtx[8], p->obinst->mtx[6]);
+        v = parts[8].points;
+        sceVu0CopyMatrix(p->ob->mtx[8], p->ob->mtx[6]);
         matrixTrans(m, v[0], v[1], v[2]);
-        sceVu0MulMatrix(p->obinst->mtx[8], p->obinst->mtx[8], m);
+        sceVu0MulMatrix(p->ob->mtx[8], p->ob->mtx[8], m);
         matrixRotX(m, wheelSpin6);
-        sceVu0MulMatrix(p->obinst->mtx[8], p->obinst->mtx[8], m);
+        sceVu0MulMatrix(p->ob->mtx[8], p->ob->mtx[8], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
-        sceVu0MulMatrix(p->obinst->mtx[8], p->obinst->mtx[8], m);
+        sceVu0MulMatrix(p->ob->mtx[8], p->ob->mtx[8], m);
         break;
     }
     }
@@ -806,7 +806,7 @@ static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
     float forwardZ;
     float rotX, rotY, rotZ;
     register CarObject *vehicle __asm__("$4") = p;
-    CarData *data = p->cardata;
+    CarData *data = (CarData *)p->door;
 
     __asm__("" : "+r"(forwardVector));
     rotX = data->rotation[0] * pi / halfTurn;
