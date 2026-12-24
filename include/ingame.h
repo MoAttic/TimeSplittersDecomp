@@ -185,6 +185,5 @@ extern const char *fixedgunname;
 extern short fixedgunname;
 #endif
 extern int gameframe;
-extern EscortInfo escort;
 
 #endif

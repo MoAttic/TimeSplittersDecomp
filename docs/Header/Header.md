@@ -467,28 +467,12 @@ Page: [include/ingame](../include/ingame.md)
 
 Page: [ingame_layout](../include/ingame_layout.md)
 
-- [ingame_layout struct MenuPage](../include/ingame_layout.md#struct-menupage): Partial view of a front end page as the in game menu sees it, exposing only the focused item id.
 - [ingame_layout struct IgmItem](../include/ingame_layout.md#struct-igmitem): Definition of one in game menu page as stored under a tab: its callbacks and the item focused on entry.
-- [ingame_layout struct IgmPlayer](../include/ingame_layout.md#struct-igmplayer): View of a player record as used by the in game menus: control profile, live button bindings and death state.
-- [ingame_layout struct IngameGameParms](../include/ingame_layout.md#struct-ingamegameparms): View of the global match setup (curgameparms) with the challenge number, game type and result flags the in game menu uses.
 - [ingame_layout struct GameVar](../include/ingame_layout.md#struct-gamevar): Editable option value of an in game menu, with its range, value labels, change callback and slider placement.
-- [ingame_layout struct IgmWindow](../include/ingame_layout.md#struct-igmwindow): View of the active screen window used to lay out in game menu text in pixels.
-- [ingame_layout struct IgmFront](../include/ingame_layout.md#struct-igmfront): View of a player's front end state as the in game menu uses it: navigation input bits, repeat amount and page stack depth.
-- [ingame_layout struct IgmFont](../include/ingame_layout.md#struct-igmfont): View of the current font exposing the line height used to space menu text.
 - [ingame_layout struct ControlItem](../include/ingame_layout.md#struct-controlitem): One item of an in game control menu: its label, focus id, behaviour flags, linked variable or page and the neighbours for navigation. Hazard: var is a GameVar pointer or a page pointer depending on flags; callers MUST check flags and the item kind before using it.
 - [ingame_layout struct ControlList](../include/ingame_layout.md#struct-controllist): Scrolling list block inside an in game menu: item count, visible row count, per player scroll position and the items.
-- [ingame_layout struct RankChr](../include/ingame_layout.md#struct-rankchr): View of a character record holding the name, colour, team and per opponent score counts shown in the rankings table.
-- [ingame_layout struct RankProp](../include/ingame_layout.md#struct-rankprop): View of a player's prop used only to reach its character record for the rankings table.
 - [ingame_layout struct SetupMenu](../include/ingame_layout.md#struct-setupmenu): Header of a standard menu (item count and layout origin) used for the in game setup and preferences menus.
-- [ingame_layout struct IgmChallenge](../include/ingame_layout.md#struct-igmchallenge): View of a challenge definition exposing its title and description texts for the in game challenge page.
-- [ingame_layout struct IgmStats](../include/ingame_layout.md#struct-igmstats): View of a player's saved statistics used to show the best result of the current challenge.
-- [ingame_layout struct DscLevel](../include/ingame_layout.md#struct-dsclevel): Best completion times of one story level as laid out inside the save data.
-- [ingame_layout struct DscStats](../include/ingame_layout.md#struct-dscstats): View of the save statistics exposing the story level best times.
-- [ingame_layout struct EscortState](../include/ingame_layout.md#struct-escortstate): View of the escorted character's prop exposing the value that reaches zero when the escort dies.
-- [ingame_layout struct EscortInfo](../include/ingame_layout.md#struct-escortinfo): View of the global escort pointer table, whose first entry is the escorted prop. Hazard: drawEscortCompleted dereferences state without a null check when the objective was not completed.
-- [ingame_layout struct DlsChr](../include/ingame_layout.md#struct-dlschr): View of a character record exposing the kill count shown as the last stand score.
-- [ingame_layout struct DlsProp](../include/ingame_layout.md#struct-dlsprop): View of a player's prop used by the last stand screen to reach the character record.
-- [ingame_layout struct DlsPlayer](../include/ingame_layout.md#struct-dlsplayer): View of the current player record used by the last stand screen to reach the player's prop.
+- [ingame_layout struct IgmChallenge](../include/ingame_layout.md#struct-igmchallenge): A challenge definition, from which the in game challenge page reads its title and description.
 
 ## include/joy_layout.h
 

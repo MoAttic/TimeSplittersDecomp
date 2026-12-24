@@ -95,5 +95,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [game_layout](game_layout.md), [include/ingame](ingame.md), [mm_main_layout](mm_main_layout.md), [soundtool_layout](soundtool_layout.md), [front](../src/front/front.md)
+- Used By: [game_layout](game_layout.md), [include/ingame](ingame.md), [ingame_layout](ingame_layout.md), [mm_main_layout](mm_main_layout.md), [soundtool_layout](soundtool_layout.md), [front](../src/front/front.md)
 - Related Blobs: none

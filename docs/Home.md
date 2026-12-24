@@ -56,7 +56,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [imageproc_layout](include/imageproc_layout.md): 1 type, 0 functions
 - [impure_layout](include/impure_layout.md): 2 types, 0 functions
 - [ingame](include/ingame.md): 2 types, 0 functions
-- [ingame_layout](include/ingame_layout.md): 22 types, 0 functions
+- [ingame_layout](include/ingame_layout.md): 6 types, 0 functions
 - [joy_layout](include/joy_layout.md): 1 type, 0 functions
 - [libc_stdlib](include/libc_stdlib.md): 1 type, 0 functions
 - [libdma_layout](include/libdma_layout.md): 2 types, 0 functions
@@ -208,7 +208,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [memdb](src/mem/memdb.md): 0 types, 5 functions
 - menu
   - [debugmenu](src/menu/debugmenu.md): 0 types, 55 functions
-  - [ingame](src/menu/ingame.md): 3 types, 61 functions
+  - [ingame](src/menu/ingame.md): 2 types, 61 functions
   - [menu](src/menu/menu.md): 0 types, 17 functions
 - move
   - [move](src/move/move.md): 0 types, 11 functions

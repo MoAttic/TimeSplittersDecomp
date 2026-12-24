@@ -11,25 +11,6 @@
 
 
 
-/**
- * The saved control settings of a player, seen through the controls pointer of the player.
- *
- * @behavior controlOnChange writes a changed binding here as well while the custom layout is
- *   chosen.
- * @invariant `preset` is the control layout number. 0 is the custom layout.
- * @invariant `flags` holds option bits: 0x1 inverted look, 0x2 aim mode, 0x4 crouch mode, 0x8 look
- *   ahead, 0x10 vibration, 0x20 and 0x40 vibration mode, 0x80 auto aim.
- * @invariant `bindings` is indexed by control number. Controls 10 through 17 hold a stick axis, 0
- *   through 3, and the others a button mask.
- */
-typedef struct {
-    /** Control layout number, 0 for custom. */
-    u16 preset;
-    /** Option bits. */
-    u16 flags;
-    /** Binding of each control number. */
-    int bindings[18];
-} IgmControlConfig;
 
 
 
@@ -144,11 +125,11 @@ void wpchange_onchange(int *val);
 void vibration_onchange(int *val);
 void vibmode_onchange(int *val);
 
-/* The x and y offsets of a menu row below the first one: EU spaces those rows two lines apart. */
+/* The y offset of a menu row below the first one: EU spaces those rows two lines apart. */
 #ifdef VERSION_EU
-#define MENU_ITEM_GAP 0x20000
+#define MENU_ITEM_GAP_Y 2
 #else
-#define MENU_ITEM_GAP 0
+#define MENU_ITEM_GAP_Y 0
 #endif
 
 s16 topmenus[10] __attribute__((section(".data"))) = {
@@ -187,25 +168,25 @@ u16 controls_list[8] __attribute__((section(".data"))) = {
     0x13, 3, 0xfd66, 0x44, 0, 0, 0, 0
 };
 ControlItem controlsmenu_items[19] __attribute__((section(".data"))) = {
-    { 0x41f, 0, 0xf, 0, 0, { 0x8000, 0x10, 0, 0 } },
-    { 0x420, 0, 0x10, 0, 0, { 0xf, 0x11, 0, 0 } },
-    { 0x421, 0, 0x11, 0, 0, { 0x10, 0x12, 0, 0 } },
-    { 0x422, 0, 0x12, 0, 0, { 0x11, 1, 0, 0 } },
-    { 0x423, 0, 1, 0, 0, { 0x12, 2, 0, 0 } },
-    { 0x424, 0, 2, 0, 0, { 1, 3, 0, 0 } },
-    { 0x425, 0, 3, 0, 0, { 2, 4, 0, 0 } },
-    { 0x426, 0, 4, 0, 0, { 3, 9, 0, 0 } },
-    { 0x427, 0, 9, 0, 0, { 4, 0xa, 0, 0 } },
-    { 0x428, 0, 0xa, 0, 0, { 9, 0xb, 0, 0 } },
-    { 0x429, 0, 0xb, 0, 0, { 0xa, 5, 0, 0 } },
-    { 0x42a, 0, 5, 0, 0, { 0xb, 6, 0, 0 } },
-    { 0x42b, 0, 6, 0, 0, { 5, 7, 0, 0 } },
-    { 0x42c, 0, 7, 0, 0, { 6, 8, 0, 0 } },
-    { 0x42d, 0, 8, 0, 0, { 7, 0xc, 0, 0 } },
-    { 0x42e, 0, 0xc, 0, 0, { 8, 0xd, 0, 0 } },
-    { 0x42f, 0, 0xd, 0, 0, { 0xc, 0xe, 0, 0 } },
-    { 0x430, 0, 0xe, 0, 0, { 0xd, 0x8000, 0, 0 } },
-    { 0x431, 0, 0x8000, 1, (GameVar *)setup_page, { 0xe, 0xf, 0, 0 } }
+    { 0x41f, 0, 0, 0xf, 0, 0, { 0x8000, 0x10, 0, 0 } },
+    { 0x420, 0, 0, 0x10, 0, 0, { 0xf, 0x11, 0, 0 } },
+    { 0x421, 0, 0, 0x11, 0, 0, { 0x10, 0x12, 0, 0 } },
+    { 0x422, 0, 0, 0x12, 0, 0, { 0x11, 1, 0, 0 } },
+    { 0x423, 0, 0, 1, 0, 0, { 0x12, 2, 0, 0 } },
+    { 0x424, 0, 0, 2, 0, 0, { 1, 3, 0, 0 } },
+    { 0x425, 0, 0, 3, 0, 0, { 2, 4, 0, 0 } },
+    { 0x426, 0, 0, 4, 0, 0, { 3, 9, 0, 0 } },
+    { 0x427, 0, 0, 9, 0, 0, { 4, 0xa, 0, 0 } },
+    { 0x428, 0, 0, 0xa, 0, 0, { 9, 0xb, 0, 0 } },
+    { 0x429, 0, 0, 0xb, 0, 0, { 0xa, 5, 0, 0 } },
+    { 0x42a, 0, 0, 5, 0, 0, { 0xb, 6, 0, 0 } },
+    { 0x42b, 0, 0, 6, 0, 0, { 5, 7, 0, 0 } },
+    { 0x42c, 0, 0, 7, 0, 0, { 6, 8, 0, 0 } },
+    { 0x42d, 0, 0, 8, 0, 0, { 7, 0xc, 0, 0 } },
+    { 0x42e, 0, 0, 0xc, 0, 0, { 8, 0xd, 0, 0 } },
+    { 0x42f, 0, 0, 0xd, 0, 0, { 0xc, 0xe, 0, 0 } },
+    { 0x430, 0, 0, 0xe, 0, 0, { 0xd, 0x8000, 0, 0 } },
+    { 0x431, 0, 0, 0x8000, 1, (GameVar *)setup_page, { 0xe, 0xf, 0, 0 } }
 };
 int controlsorder[18] __attribute__((section(".data"))) = {
     0xa, 0xd, 0xb, 0xc,
@@ -218,7 +199,7 @@ int controls_menu[4] __attribute__((section(".data"))) = {
     1, 0, 0, 0
 };
 ControlItem i0200[1] __attribute__((section(".data"))) = {
-    { 0, 0, 0, 2, (GameVar *)controls_list, { 0, 0, 0, 0 } }
+    { 0, 0, 0, 0, 2, (GameVar *)controls_list, { 0, 0, 0, 0 } }
 };
 IgmItem setupcontrols_page[1] __attribute__((section(".data"))) = {
     { (void (*)(MenuPage *))setupcontrols_pageTick, (void (*)(MenuPage *))setupcontrols_pageGfx, 0xf, 0 }
@@ -251,15 +232,15 @@ GameVar gv_lookahead __attribute__((section(".data"))) = {
     0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))lookahead_onchange
 };
 SetupMenu setup_menu __attribute__((section(".data"))) = {
-    6, 0xfd66, { 0x58 }
+    6, 0xfd66, 0x58
 };
 ControlItem setupmenu_items[6] __attribute__((section(".data"))) = {
-    { 0x438, 0, 1, 4, (GameVar *)&gv_config, { 5, 2, 0, 0 } },
-    { 0x439, MENU_ITEM_GAP, 2, 0x24, (GameVar *)&gv_invlook, { 1, 3, 0, 0 } },
-    { 0x43a, MENU_ITEM_GAP, 3, 0x24, (GameVar *)&gv_aimmode, { 2, 4, 0, 0 } },
-    { 0x43b, MENU_ITEM_GAP, 4, 0x24, (GameVar *)&gv_crouchmode, { 3, 5, 0, 0 } },
-    { 0x43c, MENU_ITEM_GAP, 5, 0x24, (GameVar *)&gv_lookahead, { 4, 1, 0, 0 } },
-    { 0, 0, 0x8000, 1, (GameVar *)mainsetup_page, { 0, 0, 0, 0 } }
+    { 0x438, 0, 0, 1, 4, (GameVar *)&gv_config, { 5, 2, 0, 0 } },
+    { 0x439, 0, MENU_ITEM_GAP_Y, 2, 0x24, (GameVar *)&gv_invlook, { 1, 3, 0, 0 } },
+    { 0x43a, 0, MENU_ITEM_GAP_Y, 3, 0x24, (GameVar *)&gv_aimmode, { 2, 4, 0, 0 } },
+    { 0x43b, 0, MENU_ITEM_GAP_Y, 4, 0x24, (GameVar *)&gv_crouchmode, { 3, 5, 0, 0 } },
+    { 0x43c, 0, MENU_ITEM_GAP_Y, 5, 0x24, (GameVar *)&gv_lookahead, { 4, 1, 0, 0 } },
+    { 0, 0, 0, 0x8000, 1, (GameVar *)mainsetup_page, { 0, 0, 0, 0 } }
 };
 IgmItem setup_page[1] __attribute__((section(".data"))) = {
     { (void (*)(MenuPage *))setup_pageTick, (void (*)(MenuPage *))setup_pageGfx, 1, 0 }
@@ -290,14 +271,14 @@ GameVar gv_vibmode __attribute__((section(".data"))) = {
     0, 1, 3, 0, disp_vibmode, (void (*)(GameVar *))vibmode_onchange
 };
 SetupMenu prefs_menu __attribute__((section(".data"))) = {
-    5, 0xfd66, { 0x58 }
+    5, 0xfd66, 0x58
 };
 ControlItem prefsmenu_items[5] __attribute__((section(".data"))) = {
-    { 0x444, 0, 1, 4, (GameVar *)&gv_autoaim, { 4, 2, 0, 0 } },
-    { 0x445, MENU_ITEM_GAP, 2, 0x24, (GameVar *)&gv_wpchange, { 1, 3, 0, 0 } },
-    { 0x446, MENU_ITEM_GAP, 3, 0x24, (GameVar *)&gv_vibration, { 2, 4, 0, 0 } },
-    { 0x447, MENU_ITEM_GAP, 4, 0x24, (GameVar *)&gv_vibmode, { 3, 1, 0, 0 } },
-    { 0, 0, 0x8000, 1, (GameVar *)mainsetup_page, { 0, 0, 0, 0 } }
+    { 0x444, 0, 0, 1, 4, (GameVar *)&gv_autoaim, { 4, 2, 0, 0 } },
+    { 0x445, 0, MENU_ITEM_GAP_Y, 2, 0x24, (GameVar *)&gv_wpchange, { 1, 3, 0, 0 } },
+    { 0x446, 0, MENU_ITEM_GAP_Y, 3, 0x24, (GameVar *)&gv_vibration, { 2, 4, 0, 0 } },
+    { 0x447, 0, MENU_ITEM_GAP_Y, 4, 0x24, (GameVar *)&gv_vibmode, { 3, 1, 0, 0 } },
+    { 0, 0, 0, 0x8000, 1, (GameVar *)mainsetup_page, { 0, 0, 0, 0 } }
 };
 IgmItem prefs_page[1] __attribute__((section(".data"))) = {
     { (void (*)(MenuPage *))prefs_pageTick, (void (*)(MenuPage *))prefs_pageGfx, 1, 0 }
@@ -306,9 +287,9 @@ int confirmendgame_menu[4] __attribute__((section(".data"))) = {
     3, 0x6c0000, 0, 0
 };
 ControlItem confirmendgamemenu_items[3] __attribute__((section(".data"))) = {
-    { 0x448, 0xff74, 1, 0x10, 0, { 0, 0, 0, 2 } },
-    { 0x449, 0x8c, 2, 0x10, 0, { 0, 0, 1, 0 } },
-    { 0, 0, 0x8000, 1, (GameVar *)endgame_page, { 0, 0, 0, 0 } }
+    { 0x448, 0xff74, 0, 1, 0x10, 0, { 0, 0, 0, 2 } },
+    { 0x449, 0x8c, 0, 2, 0x10, 0, { 0, 0, 1, 0 } },
+    { 0, 0, 0, 0x8000, 1, (GameVar *)endgame_page, { 0, 0, 0, 0 } }
 };
 IgmItem confirmendgame_page[1] __attribute__((section(".data"))) = {
     { (void (*)(MenuPage *))confirmendgame_pageTick, 0, 1, 0 }
@@ -317,7 +298,7 @@ int endgame_menu[4] __attribute__((section(".data"))) = {
     1, 0x6c0000, 0, 0
 };
 ControlItem endgamemenu_items[1] __attribute__((section(".data"))) = {
-    { 0, 0, 1, 0x10, 0, { 0, 0, 0, 0 } }
+    { 0, 0, 0, 1, 0x10, 0, { 0, 0, 0, 0 } }
 };
 IgmItem endgame_page[1] __attribute__((section(".data"))) = {
     { (void (*)(MenuPage *))endgame_pageTick, 0, 0, 0 }
@@ -329,9 +310,9 @@ int mainsetup_menu[4] __attribute__((section(".data"))) = {
     3, 0x440000, 0, 0
 };
 ControlItem mainsetupmenu_items[3] __attribute__((section(".data"))) = {
-    { 0x45e, 0, 1, 0x10, 0, { 3, 2, 0, 0 } },
-    { 0x45f, MENU_ITEM_GAP, 2, 0x31, (GameVar *)setup_page, { 1, 3, 0, 0 } },
-    { 0x460, MENU_ITEM_GAP, 3, 0x31, (GameVar *)prefs_page, { 2, 1, 0, 0 } }
+    { 0x45e, 0, 0, 1, 0x10, 0, { 3, 2, 0, 0 } },
+    { 0x45f, 0, MENU_ITEM_GAP_Y, 2, 0x31, (GameVar *)setup_page, { 1, 3, 0, 0 } },
+    { 0x460, 0, MENU_ITEM_GAP_Y, 3, 0x31, (GameVar *)prefs_page, { 2, 1, 0, 0 } }
 };
 IgmItem mainsetup_page[1] __attribute__((section(".data"))) = {
     { (void (*)(MenuPage *))mainsetup_pageTick, 0, 2, 0 }
@@ -388,7 +369,7 @@ void topmenuTick(MenuPage *page) {
                 tab = 9;
             }
         } while (((int)menu->tabMask >> tab) & 1);
-        ((IgmFront *)front)->joyflags &= ~0x10;
+        ((IgmFront *)front)->flags &= ~0x10;
     } else if (joyNewBut(*currentplayer) & 0x2000) {
         menu->tabTimer = 0;
         previous = menu->cur;
@@ -397,7 +378,7 @@ void topmenuTick(MenuPage *page) {
                 tab = 0;
             }
         } while (((int)menu->tabMask >> tab) & 1);
-        ((IgmFront *)front)->joyflags &= ~0x20;
+        ((IgmFront *)front)->flags &= ~0x20;
     } else {
         previous = menu->cur;
     }
@@ -455,16 +436,16 @@ void topmenuGfx(MenuPage *page) {
     }
     width = textWidth(title);
     y = window.y0 + (window.ywide ? 8 : 26);
-    textOutline(window.x0 + (window.width - width) / 2, y, title, 0x7f0080, 0x180080);
+    textOutline(window.x0 + (window.w - width) / 2, y, title, 0x7f0080, 0x180080);
     if (menu->pauseDelay > 0) {
-        y += (fontflags & 1) ? curfont->height >> 1 : curfont->height;
+        y += (fontflags & 1) ? curfont->h >> 1 : curfont->h;
         if (menu->items[menu->cur] == setupcontrols_page) {
 #ifdef VERSION_US_1_1
             title = igmCancel;
 #else
             title = languages[cur_language][1045];
 #endif
-        } else if (menu->items[menu->cur] == setup_page && !*((IgmPlayer *)currentplayer)->controls) {
+        } else if (menu->items[menu->cur] == setup_page && !((IgmPlayer *)currentplayer)->prefs->preset) {
 #ifdef VERSION_US_1_1
             title = igmBackEdit;
 #else
@@ -479,28 +460,28 @@ void topmenuGfx(MenuPage *page) {
         }
         textSelect(1);
         width = textWidth(title);
-        textOutline(window.x0 + (window.width - width) / 2, y, title, 0x50505080, 100);
+        textOutline(window.x0 + (window.w - width) / 2, y, title, 0x50505080, 100);
     } else {
         u32 colour = (tickframenum & 0x20) ? 0x7f0080 : 0x7f0040;
         int tab;
-        y += (((fontflags & 1) ? curfont->height >> 1 : curfont->height) - 8) / 2;
+        y += (((fontflags & 1) ? curfont->h >> 1 : curfont->h) - 8) / 2;
         tab = menu->cur;
         do {
             if (--tab < 0) tab = 9;
         } while (((int)menu->tabMask >> tab) & 1);
         if (tab != menu->cur) {
-            int third = window.width / 3;
+            int third = window.w / 3;
             register int left asm("$3") = window.xc;
             register int x asm("$2");
             left -= third;
 #ifdef VERSION_US_1_1
             x = left - 16;
             guiDrawImage(20, x, y, colour);
-            guiDrawImage(21, window.xc + window.width / 3, y, colour);
+            guiDrawImage(21, window.xc + window.w / 3, y, colour);
 #else
             x = left - 28;
             guiDrawImage(20, x, y, colour);
-            guiDrawImage(21, window.xc + window.width / 3 + 12, y, colour);
+            guiDrawImage(21, window.xc + window.w / 3 + 12, y, colour);
 #endif
         }
     }
@@ -555,21 +536,21 @@ void ingameMenutick(MenuPage *page, void *menu) {
     ControlItem *item;
     ControlList *list;
     int dir;
-    if (!page->title) return;
-    item = menuitem(menu, page->title);
+    if (!page->curbox) return;
+    item = menuitem(menu, page->curbox);
     if (!item) return;
     for (dir = 0; dir < 4; dir++) {
-        if ((((IgmFront *)front)->joyflags & (4 << dir)) && item->dir[dir]) {
+        if ((((IgmFront *)front)->flags & (4 << dir)) && item->dir[dir]) {
             do {
-                page->title = item->dir[dir];
-                item = menuitem(menu, page->title);
+                page->curbox = item->dir[dir];
+                item = menuitem(menu, page->curbox);
             } while ((item->flags & 0x40) && item->dir[dir]);
             soundStart(140, 0);
-            ((IgmFront *)front)->joyflags &= ~0x3c;
+            ((IgmFront *)front)->flags &= ~0x3c;
             break;
         }
     }
-    list = isinlist(menu, page->title);
+    list = isinlist(menu, page->curbox);
     if (list) {
         u8 *cursor = list->cursor;
         ControlItem *items = list->items;
@@ -584,9 +565,9 @@ void ingameMenutick(MenuPage *page, void *menu) {
             cursor[*front] = (u8)list->count - (u8)list->height;
         }
     }
-    if ((((IgmFront *)front)->joyflags & 0x30) && (item->flags & 4)) {
+    if ((((IgmFront *)front)->flags & 0x30) && (item->flags & 4)) {
         if (!(item->flags & 0x40)) {
-            int step = ((IgmFront *)front)->joyhold;
+            int step = ((IgmFront *)front)->repeat_timer;
             if (item->var->flags & 2) step *= 655;
             step >>= 5;
             if (step) {
@@ -597,7 +578,7 @@ void ingameMenutick(MenuPage *page, void *menu) {
         } else {
             soundStart(142, 0);
         }
-        ((IgmFront *)front)->joyflags &= ~0x3c;
+        ((IgmFront *)front)->flags &= ~0x3c;
         joyClearAll(*currentplayer);
     }
     if ((joyNewBut(*currentplayer) & 0x40) && (item->flags & 1)) {
@@ -630,17 +611,17 @@ typedef struct {
     int score;
     /** Character shown in the row. */
     RankChr *chr;
-} RankEntry;
+} IgmRankEntry;
 
 
 
 char *vafmt(const char *, ...);
 int teamGetScore(int team);
-void bubbleSort(RankEntry *, RankEntry **, int);
+void bubbleSort(IgmRankEntry *, IgmRankEntry **, int);
 void guiHGradient(int, int, int, int, u32, int, int);
 const char *gameGetTeamName(int);
 char *gameFormatBagTagTime(int);
-#define RANK_HEIGHT ((fontflags & 1) ? curfont->height >> 1 : curfont->height)
+#define RANK_HEIGHT ((fontflags & 1) ? curfont->h >> 1 : curfont->h)
 
 /**
  * Draws a scoreboard of characters or teams, best first.
@@ -651,11 +632,11 @@ char *gameFormatBagTagTime(int);
  * @param cur Tab being shown, 1 through 3.
  */
 void drawRankingsTable(int cur) {
-    RankEntry entries[108];
-    RankEntry *order[18];
+    IgmRankEntry entries[108];
+    IgmRankEntry *order[18];
     u8 seen[109];
     int limit, font;
-    RankChr *me = ((RankProp *)currentplayer[96])->chr;
+    RankChr *me = (RankChr *)((Prop *)currentplayer[96])->door;
     int mine, left, right;
     RankChr *chr;
     int cell, i, rank, remaining, y;
@@ -678,11 +659,11 @@ void drawRankingsTable(int cur) {
                 int points;
                 int offset;
                 RankChr *players;
-                register RankEntry *row asm("$4");
+                register IgmRankEntry *row asm("$4");
                 RankChr **slot;
                 seen[team] = 1;
                 points = teamGetScore(team);
-                offset = count * sizeof(RankEntry);
+                offset = count * sizeof(IgmRankEntry);
                 players = chrinfo;
                 __asm__("addu %0,%2,%3\n\taddiu %1,%2,4" : "=&r"(row), "=r"(slot) : "r"(entries), "r"(offset), "r"(players));
                 __asm__("" : : "r"(slot));
@@ -704,13 +685,13 @@ void drawRankingsTable(int cur) {
             mode = cur;
             if (mode != 1) {
                 int side = cur;
-                if (side == 2) count = me->scores[i];
+                if (side == 2) count = me->kills[i];
                 else count = 0;
             } else {
                 register int pos asm("$2") = *currentplayer;
                 pos *= sizeof(s16);
                 pos = (int)player + pos;
-                count = ((RankChr *)pos)->scores[0];
+                count = ((RankChr *)pos)->kills[0];
                 __asm__("" : : "r"(count));
             }
             entries[i].chr = player;
@@ -747,7 +728,7 @@ void drawRankingsTable(int cur) {
         if (i < mine && remaining == 1) continue;
         if (remaining == 1 && i > limit - 1) y += 4 >> window.ywide;
         guiHGradient(left, y, right, y + RANK_HEIGHT, chr->colour, 80, 16);
-        if (chr->id == me->id) {
+        if (chr->chrnum == me->chrnum) {
             if (cur == 1 || cur == 2 || order[i]->score < 0 || (remaining == 1 && i > limit - 1)) {
                 fg = 0x7f1e1e80;
                 bg = 80;
@@ -768,7 +749,7 @@ void drawRankingsTable(int cur) {
         if ((curgameparms.flags & 1) && cur == 3) text = gameGetTeamName(chr->team);
         else text = chr->name;
         textOutline(left + 4, y, text, fg, bg);
-        if (curgameparms.mode == 1 && cur != 2 && cur != 1) text = gameFormatBagTagTime(order[i]->score);
+        if (curgameparms.gametype == 1 && cur != 2 && cur != 1) text = gameFormatBagTagTime(order[i]->score);
         else text = vafmt(igmFmtD, order[i]->score);
         fontflags |= 2;
         cell = textWidth(text) + 4;
@@ -813,10 +794,10 @@ void controlOnChange(GameVar *var) {
         button = gc_buttons[var->value];
         break;
     }
-    ((IgmPlayer *)currentplayer)->bindings[control] = button;
+    ((IgmPlayer *)currentplayer)->controls.values[control] = button;
     if (gv_config.value == 0) {
-        IgmControlConfig *controls = (IgmControlConfig *)((IgmPlayer *)currentplayer)->controls;
-        controls->bindings[control] = button;
+        PscConfig *config = ((IgmPlayer *)currentplayer)->prefs;
+        config->controls.values[control] = button;
     }
 }
 #ifdef VERSION_US_1_1
@@ -881,7 +862,7 @@ void customcontrols_makemenu(void) {
             item->var = &gv_controls[i];
             memset(&gv_controls[i], 0, sizeof(GameVar));
             control = controlsorder[i];
-            button = ((IgmPlayer *)currentplayer)->bindings[control];
+            button = ((IgmPlayer *)currentplayer)->controls.values[control];
             switch (control) {
             case 10: case 11: case 12: case 13:
             case 14: case 15: case 16: case 17:
@@ -928,18 +909,18 @@ void setupcontrols_pageGfx(MenuPage *page) {
     customcontrols_makemenu();
 #endif
     item = &controlsmenu_items[((ControlList *)controls_list)->cursor[*front]];
-    x = window.x0 + ((window.width >= 500 ? 128 : 24) >> window.scaleShift);
+    x = window.x0 + ((window.w >= 500 ? 128 : 24) >> window.xwide);
     y = window.y0 + ((s16)controls_list[3] >> window.ywide);
-    width = window.width - 2 * ((window.width >= 500 ? 128 : 24) >> window.scaleShift);
-    height = 2 * ((fontflags & 1) ? curfont->height >> 1 : curfont->height);
+    width = window.w - 2 * ((window.w >= 500 ? 128 : 24) >> window.xwide);
+    height = 2 * ((fontflags & 1) ? curfont->h >> 1 : curfont->h);
     for (i = 0; i < controls_list[1]; i++, item++) {
         int fg, bg, label;
 #ifdef VERSION_US_1_1
         register int highlight asm("$5");
 #endif
-        int colour = item->title == page->title ? 0x5040 : 0x2840;
+        int colour = item->title == page->curbox ? 0x5040 : 0x2840;
         dlFillRectangle(x, y, x + width - 1, y + height - 1, colour);
-        if (item->title == page->title) {
+        if (item->title == page->curbox) {
             guiDrawBox(x, y, x + width - 1, y + height - 1, ((u32)flashalpha << 24) | 0x808080, 0);
             highlightitem[*front] = item;
         } else {
@@ -947,12 +928,12 @@ void setupcontrols_pageGfx(MenuPage *page) {
         }
 #ifdef VERSION_US_1_1
         bg = menuitem_bgcol;
-        fg = item->title == page->title ? 0x40787880 : menuitem_fgcol;
+        fg = item->title == page->curbox ? 0x40787880 : menuitem_fgcol;
         highlight = 0x5080;
-        if (item->title == page->title) bg = highlight;
+        if (item->title == page->curbox) bg = highlight;
 #else
-        fg = item->title == page->title ? 0x40787880 : menuitem_fgcol;
-        bg = item->title == page->title ? 0x5080 : menuitem_bgcol;
+        fg = item->title == page->curbox ? 0x40787880 : menuitem_fgcol;
+        bg = item->title == page->curbox ? 0x5080 : menuitem_bgcol;
 #endif
         label = item->label;
 #ifndef VERSION_US_1_1
@@ -972,7 +953,7 @@ void setupcontrols_pageGfx(MenuPage *page) {
             var[8] = -width + 36;
             var[9] = 12;
         }
-        makebox(&box, x - window.x0, y - window.y0 + ((fontflags & 1) ? curfont->height >> 1 : curfont->height) - 1, 0, 0, 0, 0, 0);
+        makebox(&box, x - window.x0, y - window.y0 + ((fontflags & 1) ? curfont->h >> 1 : curfont->h) - 1, 0, 0, 0, 0, 0);
         box.item = item;
         box.flags = 0;
         drawMenuitem(&box);
@@ -994,11 +975,11 @@ void setupcontrols_pageTick(MenuPage *page) {
 #else
     customcontrols_makemenu();
 #endif
-    if (((IgmPlayer *)currentplayer)->controls[0] != 0) {
-        ((IgmFront *)front)->joyflags &= ~0x30;
+    if (((IgmPlayer *)currentplayer)->prefs->preset != 0) {
+        ((IgmFront *)front)->flags &= ~0x30;
     } else if (joyNewBut(*currentplayer) & 0x10) {
-        *(SavedControls *)((IgmPlayer *)currentplayer)->bindings = savecustomcontrols[*currentplayer];
-        *(SavedControls *)(((IgmPlayer *)currentplayer)->controls + 2) = savecustomcontrols[*currentplayer];
+        *(SavedControls *)&((IgmPlayer *)currentplayer)->controls = savecustomcontrols[*currentplayer];
+        *(SavedControls *)&((IgmPlayer *)currentplayer)->prefs->controls = savecustomcontrols[*currentplayer];
     }
 #ifdef VERSION_US_1_1
     controls_list[1] = window.ywide ? 3 : 5;
@@ -1013,9 +994,9 @@ void setupcontrols_pageTick(MenuPage *page) {
  */
 void aimmode_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
-    p->controls[1] &= ~2;
+    p->prefs->flags &= ~2;
     if (*val == 0) {
-        p->controls[1] |= 2;
+        p->prefs->flags |= 2;
     }
 }
 
@@ -1027,9 +1008,9 @@ void aimmode_onchange(int *val) {
  */
 void crouchmode_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
-    p->controls[1] &= ~4;
+    p->prefs->flags &= ~4;
     if (*val == 0) {
-        p->controls[1] |= 4;
+        p->prefs->flags |= 4;
     }
 }
 
@@ -1041,9 +1022,9 @@ void crouchmode_onchange(int *val) {
  */
 void lookahead_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
-    p->controls[1] &= ~8;
+    p->prefs->flags &= ~8;
     if (*val != 0) {
-        p->controls[1] |= 8;
+        p->prefs->flags |= 8;
     }
 }
 
@@ -1055,9 +1036,9 @@ void lookahead_onchange(int *val) {
  */
 void invlook_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
-    p->controls[1] &= ~1;
+    p->prefs->flags &= ~1;
     if (*val != 0) {
-        p->controls[1] |= 1;
+        p->prefs->flags |= 1;
     }
 }
 /**
@@ -1068,7 +1049,7 @@ void invlook_onchange(int *val) {
  */
 void config_onchange(u16 *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
-    p->controls[0] = *val;
+    p->prefs->preset = *val;
     playerSetControls(p);
 }
 /**
@@ -1078,8 +1059,8 @@ void config_onchange(u16 *val) {
  */
 void setup_vars(void) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
-    int c1 = p->controls[1];
-    u16 c0 = p->controls[0];
+    int c1 = p->prefs->flags;
+    u16 c0 = p->prefs->preset;
     gv_aimmode.value = (((u16)c1 >> 1) ^ 1) & 1;
     gv_crouchmode.value = (((u16)c1 >> 2) ^ 1) & 1;
     gv_lookahead.value = ((u16)c1 >> 3) & 1;
@@ -1110,13 +1091,13 @@ void setup_pageTick(MenuPage *page) {
     int step;
 
     setup_vars();
-    if ((joyNewBut(*currentplayer) & 0x40) && page->title == 1 && gv_config.value == 0) {
+    if ((joyNewBut(*currentplayer) & 0x40) && page->curbox == 1 && gv_config.value == 0) {
         inPage(*currentplayer, setupcontrols_page);
-        savecustomcontrols[*currentplayer] = *(SavedControls *)(((IgmPlayer *)currentplayer)->controls + 2);
+        savecustomcontrols[*currentplayer] = *(SavedControls *)&((IgmPlayer *)currentplayer)->prefs->controls;
     }
-    setup_menu.scale = (window.width >= 500 ? 128 : 24) << window.scaleShift;
+    setup_menu.scale = (window.w >= 500 ? 128 : 24) << window.xwide;
     if (ilinkGetNumLocalPlayers() >= 3) {
-        step = 16 >> window.scaleShift;
+        step = 16 >> window.xwide;
         gv_config.step = step;
         gv_invlook.step = step;
         gv_aimmode.step = step;
@@ -1135,9 +1116,9 @@ void setup_pageTick(MenuPage *page) {
  */
 void autoaim_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
-    p->controls[1] &= ~0x80;
+    p->prefs->flags &= ~0x80;
     if (*val != 0) {
-        p->controls[1] |= 0x80;
+        p->prefs->flags |= 0x80;
     }
 }
 
@@ -1148,7 +1129,7 @@ void autoaim_onchange(int *val) {
  * @param val New option value.
  */
 void wpchange_onchange(int *val) {
-    ((int *)((IgmPlayer *)currentplayer)->controls)[22] = *val;
+    ((int *)((IgmPlayer *)currentplayer)->prefs)[22] = *val;
 }
 
 /**
@@ -1160,9 +1141,9 @@ void wpchange_onchange(int *val) {
  */
 void vibration_onchange(int *val) {
     if (*val != 0) {
-        ((IgmPlayer *)currentplayer)->controls[1] |= 0x10;
+        ((IgmPlayer *)currentplayer)->prefs->flags |= 0x10;
     } else {
-        ((IgmPlayer *)currentplayer)->controls[1] &= ~0x10;
+        ((IgmPlayer *)currentplayer)->prefs->flags &= ~0x10;
     }
 }
 /**
@@ -1174,8 +1155,8 @@ void vibration_onchange(int *val) {
  */
 void vibmode_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
-    u16 c = p->controls[1] & ~0x60;
-    p->controls[1] = c;
+    u16 c = p->prefs->flags & ~0x60;
+    p->prefs->flags = c;
     {
         u16 bits = c;
         switch (*val) {
@@ -1191,7 +1172,7 @@ void vibmode_onchange(int *val) {
             bits |= 0x60;
             break;
         }
-        ((IgmPlayer *)currentplayer)->controls[1] = bits;
+        ((IgmPlayer *)currentplayer)->prefs->flags = bits;
     }
 }
 /**
@@ -1201,9 +1182,9 @@ void vibmode_onchange(int *val) {
  */
 void prefs_vars(void) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
-    int c1 = p->controls[1];
+    int c1 = p->prefs->flags;
     gv_autoaim.value = (c1 >> 7) & 1;
-    gv_wpchange.value = ((int *)p->controls)[22];
+    gv_wpchange.value = ((int *)p->prefs)[22];
     gv_vibration.value = (c1 >> 4) & 1;
     switch (c1 & 0x60) {
     case 0x40:
@@ -1243,10 +1224,10 @@ void prefs_pageTick(MenuPage *page) {
     int step;
 
     prefs_vars();
-    prefs_menu.scale = (window.width >= 500 ? 128 : 24) << window.scaleShift;
-    prefsmenu_items[3].flags = (prefsmenu_items[3].flags & 0xffbf) | ((((IgmPlayer *)currentplayer)->controls[1] & 0x10) ? 0 : 0x40);
-    if (window.scaleShift != 0) {
-        step = 16 >> window.scaleShift;
+    prefs_menu.scale = (window.w >= 500 ? 128 : 24) << window.xwide;
+    prefsmenu_items[3].flags = (prefsmenu_items[3].flags & 0xffbf) | ((((IgmPlayer *)currentplayer)->prefs->flags & 0x10) ? 0 : 0x40);
+    if (window.xwide != 0) {
+        step = 16 >> window.xwide;
         gv_autoaim.step = step;
         gv_wpchange.step = step;
         gv_vibration.step = step;
@@ -1268,11 +1249,11 @@ void confirmendgame_pageTick(MenuPage *page) {
     int *fields = (int *)page;
 
     if (joyNewBut(*currentplayer) & 0x40) {
-        if (page->title == 1) {
+        if (page->curbox == 1) {
             ingamemenuExit(*front);
             return;
         }
-        if (page->title == 2) {
+        if (page->curbox == 2) {
             int player;
 
             pauseplayer = -1;
@@ -1385,7 +1366,7 @@ void drawStats(void) {
     y = window.y0 + (window.ywide ? 20 : 38);
     y += window.ywide ? 3 : gap;
     statsCalc();
-    if (curgameparms.mode == 2) {
+    if (curgameparms.gametype == 2) {
         y += gap;
         textOutline(left, y, STAT_TEXT(1099), 0x7f7f7f80, 80);
         if ((int)statsGetStat(39, *currentplayer) == 1)
@@ -1486,7 +1467,7 @@ void drawAwards(void) {
     int font = textSelect(ilinkGetNumLocalPlayers() >= 2);
     int x, y, offset, i;
     const char *text;
-    x = window.x0 + window.width / 2;
+    x = window.x0 + window.w / 2;
     heading = window.ywide ? 10 : 18;
     gap = window.ywide ? 10 : 16;
     offset = window.ywide ? heading + 3 : heading * 2;
@@ -1566,7 +1547,7 @@ void drawRetryQuit(int y) {
     width = textWidth(message);
     textOutline(window.xc - width / 2, y, message, menuitem_fgcol, menuitem_bgcol);
     gap = 2 >> window.ywide;
-    y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + gap;
+    y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + gap;
 #ifdef VERSION_US_1_1
     message = igmRestartText;
 #else
@@ -1601,13 +1582,13 @@ int guiDrawFormattedText(const char *, int, int, int, u32, u32);
 
 #ifdef VERSION_US_1_1
 
-#define CHALLENGE_TEXT(field) setup->field
+#define CHALLENGE_TEXT(field) ((const char *)setup->field)
 #define IGM_TEXT(index, english) (english)
 #else
-#define CHALLENGE_TEXT(field) languages[cur_language][setup->field]
+#define CHALLENGE_TEXT(field) languages[cur_language][(s16)setup->field]
 #define IGM_TEXT(index, english) languages[cur_language][index]
 #endif
-#define IGM_HEIGHT ((fontflags & 1) ? curfont->height >> 1 : curfont->height)
+#define IGM_HEIGHT ((fontflags & 1) ? curfont->h >> 1 : curfont->h)
 
 /**
  * Draws the challenge page of the pause menu.
@@ -1686,10 +1667,10 @@ void challenge_pageGfx(void) {
             textOutline(window.xc - textWidth(text) / 2, y, text, menuitem_fgcol, menuitem_bgcol);
             y += 1 + IGM_HEIGHT;
             textSelect(2);
-            if (!statsGetPlayer(0)->results[curgameparms.challenge].valid)
+            if (!statsGetPlayer(0)->challenges[curgameparms.challenge].played)
                 text = IGM_TEXT(440, igmFmtD + 0x120);
             else
-                text = challengeFormatScore(curgameparms.challenge, statsGetPlayer(0)->results[curgameparms.challenge].score);
+                text = challengeFormatScore(curgameparms.challenge, statsGetPlayer(0)->challenges[curgameparms.challenge].score);
             textOutline(window.xc - textWidth(text) / 2, y, text, 0x40787880, 0x5080);
         }
         drawRetryQuit(window.ywide ? window.y1 - 30 : window.y1 - 56);
@@ -1785,11 +1766,11 @@ void drawStoryCompleted(void) {
     text = IGM_TEXT(450, igmLevelCompleted);
     width = textWidth(text);
     textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
-    y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 2 : 16);
+    y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + (window.ywide ? 2 : 16);
     colour = menuitem_fgcol;
     textSelect(1);
     if (curgameparms.flags & (0x40000000 << *front)) {
-        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
+        y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + 1;
         text = IGM_TEXT(454, igmNewBestTime);
         colour = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x50505080;
     } else {
@@ -1797,23 +1778,23 @@ void drawStoryCompleted(void) {
     }
     width = textWidth(text);
     textOutline(window.xc - width / 2, y, text, colour, 0x50);
-    y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
+    y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + 1;
     textSelect(sel);
     text = gameFormatTime(frame);
     width = textWidth(text);
     textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
-    y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 2 : 10);
+    y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + (window.ywide ? 2 : 10);
     if (!(curgameparms.flags & (0x40000000 << *front))) {
         if (lvnumplayers == 1) {
-            best = statsGet()->levels[lvlevelnum].solo[((int *)&curgameparms)[19]];
+            best = statsGet()->levels[lvlevelnum].solo[curgameparms.difficulty];
         } else {
-            best = statsGet()->levels[lvlevelnum].coop[((int *)&curgameparms)[19]];
+            best = statsGet()->levels[lvlevelnum].coop[curgameparms.difficulty];
         }
         textSelect(1);
         text = IGM_TEXT(453, igmBestTime);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, menuitem_fgcol, 0x50);
-        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
+        y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + 1;
         textSelect(sel);
         text = gameFormatTime(best);
         width = textWidth(text);
@@ -1902,11 +1883,11 @@ void drawStoryNotCompleted(void) {
     font = textSelect(sel);
     y0 = window.y0 + (window.ywide ? 20 : 38);
     y = window.ywide ? y0 + 10 : y0 + 20;
-    if (gamestate == 3 && currentplayer[74] != 4) {
+    if (gamestate == 3 && ((IgmPlayer *)currentplayer)->moveState != 4) {
         text = IGM_TEXT(448, igmMissionBriefing);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
-        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 2 : 16);
+        y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + (window.ywide ? 2 : 16);
         guiDrawFormattedText(StoryGetBriefing(), 0, y, split, menuitem_fgcol, menuitem_bgcol);
         {
             register IgmWindow *w asm("$2") = &window;
@@ -1916,7 +1897,7 @@ void drawStoryNotCompleted(void) {
         text = IGM_TEXT(449, igmYourTimeSoFar);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, menuitem_fgcol, 0x50);
-        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
+        y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + 1;
         textSelect(sel);
         text = gameFormatBagTagTime(gameframe);
         fontflags |= 2;
@@ -1946,7 +1927,7 @@ void drawStoryNotCompleted(void) {
  *   drawStoryNotCompleted.
  */
 void story_pageGfx(void) {
-    if ((curgameparms.flags & 0x10000000) && ((IgmPlayer *)currentplayer)->state != 4) {
+    if ((curgameparms.flags & 0x10000000) && ((IgmPlayer *)currentplayer)->moveState != 4) {
         drawStoryCompleted();
     } else {
         drawStoryNotCompleted();
@@ -1959,8 +1940,8 @@ void story_pageGfx(void) {
  *   one, are dead. After that, player 1 restarts with button 0x40 or quits with 0x10.
  */
 static void storyPageTick(void) {
-    int p1done = (players[0].state == 4);
-    int p2done = (lvnumplayers >= 2) ? (players[1].state == 4) : 1;
+    int p1done = (players[0].moveState == 4);
+    int p2done = (lvnumplayers >= 2) ? (players[1].moveState == 4) : 1;
     if (p1done && p2done && !(curgameparms.flags & 0x20000000)) {
         curgameparms.flags |= 0x20000000;
         gameLevelCompleted();
@@ -2017,13 +1998,13 @@ void drawEscortCompleted(void) {
     }
     width = textWidth(text);
     textOutline(window.xc - width / 2, y, text, colour, outline);
-    y += (window.ywide ? 2 : 16) + (curfont->height >> (fontflags & 1));
-    if (!(curgameparms.flags & 0x10000000) && escort.state->timer <= 0.0f) {
+    y += (window.ywide ? 2 : 16) + (curfont->h >> (fontflags & 1));
+    if (!(curgameparms.flags & 0x10000000) && escort[0]->scale <= 0.0f) {
         text = IGM_TEXT(458, igmEscortDied);
         textSelect(1);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, menuitem_fgcol, menuitem_bgcol);
-        y += (fontflags & 1) ? (curfont->height >> 1) : curfont->height;
+        y += (fontflags & 1) ? (curfont->h >> 1) : curfont->h;
     }
     if (*currentplayer == 0) {
         drawRetryQuit(window.ywide ? window.y1 - 30 : window.y1 - 56);
@@ -2058,21 +2039,21 @@ void drawLastStand(void) {
         text = IGM_TEXT(459, igmLastStandObjective);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
-        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 4 : 16);
+        y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + (window.ywide ? 4 : 16);
         text = (lvlevelnum == 8) ? IGM_TEXT(1131, igmLastStandDoomed) : IGM_TEXT(1132, igmLastStandDefend);
         guiDrawFormattedText(text, 0, y, 1, menuitem_fgcol, menuitem_bgcol);
     } else {
         text = IGM_TEXT(460, igmGameOver);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x7f202080, 0x50);
-        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + (window.ywide ? 4 : 16);
+        y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + (window.ywide ? 4 : 16);
         textSelect(1);
         text = IGM_TEXT(463, igmYourScore);
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, menuitem_fgcol, menuitem_bgcol);
-        y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
+        y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + 1;
         textSelect(2);
-        text = vafmt(igmFmtD, ((DlsPlayer *)currentplayer)->prop->chr->kills);
+        text = vafmt(igmFmtD, ((CnChr *)((IgmPlayer *)currentplayer)->prop->door)->score);
         fontflags |= 2;
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
@@ -2090,7 +2071,7 @@ void drawLastStand(void) {
  */
 void scores_pageGfx(void) {
     IgmParms *p = &igmparms[*currentplayer];
-    int gt = ((int *)&curgameparms)[18];
+    int gt = curgameparms.gametype;
     if (gt == 4) {
         if (gamestate == 4) {
             drawEscortCompleted();
@@ -2109,7 +2090,7 @@ void scores_pageGfx(void) {
  * @behavior In escort and Last Stand, player 1 gets tickRetryQuit.
  */
 static void scores_pageTick(void) {
-    int gt = ((int *)&curgameparms)[18];
+    int gt = curgameparms.gametype;
     if ((gt == 4 || gt == 6) && !(*currentplayer)) {
         tickRetryQuit();
     }
@@ -2201,11 +2182,11 @@ static void mainPageTick(MenuPage *page) {
         if (p->pending[p->cur] != 0) {
             p->items[p->cur] = p->pending[p->cur];
             p->pending[p->cur] = 0;
-            page->title = p->items[p->cur]->title;
+            page->curbox = p->items[p->cur]->title;
         }
         if (p->prev != p->cur) {
             if (p->items[p->cur] != 0) {
-                page->title = p->items[p->cur]->title;
+                page->curbox = p->items[p->cur]->title;
             }
             p->prev = p->cur;
         }
@@ -2274,7 +2255,7 @@ void ingamemenuRoot(int player) {
     p->tabMask = 64;
     p->flags &= 3;
     if (gamestate != 4) p->tabMask |= 512;
-    if (curgameparms.mode == 6 || curgameparms.mode == 7 || (curgameparms.flags & 32)) {
+    if (curgameparms.gametype == 6 || curgameparms.gametype == 7 || (curgameparms.flags & 32)) {
         p->tabMask |= 2;
         p->tabMask |= 4;
         p->tabMask |= 512;
@@ -2290,15 +2271,15 @@ void ingamemenuRoot(int player) {
             break;
         }
     }
-    if (curgameparms.mode != 7) p->tabMask |= 16;
+    if (curgameparms.gametype != 7) p->tabMask |= 16;
     if (!(curgameparms.flags & 32)) p->tabMask |= 32;
     if (gamestate == 4) p->flags |= 4;
-    if (curgameparms.mode == 7 && players[player].state == 4) p->flags |= 4;
+    if (curgameparms.gametype == 7 && players[player].moveState == 4) p->flags |= 4;
     if (p->flags & 4) {
         p->tabMask |= 128;
         p->tabMask |= 256;
-        if (curgameparms.mode == 1 || (curgameparms.flags & 32)) p->tabMask |= 512;
-        switch (curgameparms.mode) {
+        if (curgameparms.gametype == 1 || (curgameparms.flags & 32)) p->tabMask |= 512;
+        switch (curgameparms.gametype) {
         case 4: break;
         case 6: break;
         case 7:
@@ -2313,13 +2294,13 @@ void ingamemenuRoot(int player) {
     if (curgameparms.flags & 0x40000) {
         p->cur = 8;
         p->tabMask |= 0x20f;
-    } else if (curgameparms.mode == 0) {
+    } else if (curgameparms.gametype == 0) {
         p->cur = 7;
     } else if (lvnumplayers >= 2 && player == pauseplayer) {
         p->cur = 6;
     } else if ((curgameparms.flags & 32) && gamestate >= 4) {
         p->cur = 5;
-    } else if (curgameparms.mode == 7 && gamestate >= 4) {
+    } else if (curgameparms.gametype == 7 && gamestate >= 4) {
         p->cur = 4;
     } else {
         p->cur = 3;
@@ -2365,10 +2346,10 @@ void ingamemenuStart(int player) {
     ingamemenuRoot(player);
     frontSet(player);
     ((IgmFront *)front)->numpages = 0;
-    ((IgmFront *)front)->joyflags = 0;
+    ((IgmFront *)front)->flags = 0;
     frontPageSet(0, &main_page);
-    ((IgmFront *)front)->closing = 0;
-    ((IgmFront *)front)->joyflags &= ~1;
+    ((IgmFront *)front)->onDraw = 0;
+    ((IgmFront *)front)->flags &= ~1;
     setRootPages(player);
 }
 /**
@@ -2402,7 +2383,7 @@ void ingamemenuPause(int player) {
  */
 void ingamemenuClear(int player) {
     frontGet(player)->numpages = 0;
-    frontGet(player)->joyflags = 0;
+    frontGet(player)->flags = 0;
     igmparms[player].flags &= ~3;
 }
 

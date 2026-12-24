@@ -8,28 +8,10 @@ Source: `src/menu/ingame.c`
 
 ## Data
 
-### struct IgmControlConfig
+### struct IgmRankEntry
 
 ```c
-struct IgmControlConfig
-```
-
-The saved control settings of a player, seen through the controls pointer of the player.
-
-Behavior:
-
-- controlOnChange writes a changed binding here as well while the custom layout is chosen.
-
-Invariants:
-
-- `preset` is the control layout number. 0 is the custom layout.
-- `flags` holds option bits: 0x1 inverted look, 0x2 aim mode, 0x4 crouch mode, 0x8 look ahead, 0x10 vibration, 0x20 and 0x40 vibration mode, 0x80 auto aim.
-- `bindings` is indexed by control number. Controls 10 through 17 hold a stick axis, 0 through 3, and the others a button mask.
-
-### struct RankEntry
-
-```c
-struct RankEntry
+struct IgmRankEntry
 ```
 
 One row of the in game scoreboard.
