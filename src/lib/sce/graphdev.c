@@ -89,12 +89,11 @@ __asm__(".include \"asm/data/lib/sce/graphdev.c.0/rodata.s\"");
  * that set STCYCL 4/4, clear the STMASK data, STMOD, BASE, OFFSET and ITOP and unmask PATH3.
  * Finally writes 1 to GIF_CTRL to reset the GIF. Transfers in flight are lost, so callers
  * SHOULD wait for them first.
+ * @note The assembly block holds sync, the vi28 access and sync.p, which C cannot express. The value passed through it is
+ * pinned to register 4 because the retail code clears that register before the block.
  */
 void sceGsResetPath(void)
 {
-	register volatile quadword *fifo __asm__("$6");
-	register quadword *data __asm__("$5");
-	register volatile unsigned int *gif __asm__("$3");
 	register unsigned int control __asm__("$4") = 0;
 	/* Two VIF codes packets that clear the VIF1 registers. */
 	static unsigned int init_vif_regs[8] __attribute__((aligned(16))) = {
@@ -107,13 +106,9 @@ void sceGsResetPath(void)
 	__asm__ volatile(".set push\n\t.set arch=r5900\n\t.set noreorder\n\tsync\n\t"
 		"cfc2 %0,$vi28\n\tori %0,%0,0x200\n\tctc2 %0,$vi28\n\tsync.p\n\t.set pop"
 		: "+r"(control) : : "memory");
-	data = (quadword *)init_vif_regs;
-	fifo = (volatile quadword *)EE_VIF1_FIFO;
-	__asm__ volatile(".set push\n\t.set arch=r5900\n\tlq $4,0(%2)\n\t"
-		"lui %0,0x1000\n\tori %0,%0,0x3000\n\tsq $4,0(%1)\n\t"
-		"lq $2,16(%2)\n\tsq $2,0(%1)\n\t.set pop"
-		: "=r"(gif) : "r"(fifo), "r"(data) : "$2", "$4", "memory");
-	*gif = 1;
+	*(volatile quadword *)EE_VIF1_FIFO = ((quadword *)init_vif_regs)[0];
+	*(volatile quadword *)EE_VIF1_FIFO = ((quadword *)init_vif_regs)[1];
+	*(volatile unsigned int *)EE_GIF_CTRL = 1;
 }
 
 #endif
