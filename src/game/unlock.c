@@ -337,7 +337,6 @@ int unlockedEx(UnlockDef *def, int mode) {
 #undef STORY_LOOP
 #undef STORY_LEVEL
 
-__asm__(".pushsection .rodata\n.balign 16\n.popsection");
 
 #ifdef VERSION_EU
 #define UNLOCK_TIME(n) ((n) * 5 / 6)

@@ -563,11 +563,3 @@ void emLoadTextureName(char *name, void *tex, int *outid) {
     emLoadTexture(id, name, tex);
     *outid = id;
 }
-__asm__(
-    "\t.pushsection .text,\"ax\",@progbits\n"
-    "\t.p2align 3\n"
-    "\t.popsection\n"
-    "\t.pushsection .rodata,\"a\",@progbits\n"
-    "\t.align 4\n"
-    "\t.popsection\n"
-);

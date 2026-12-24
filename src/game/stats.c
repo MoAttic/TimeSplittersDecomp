@@ -227,7 +227,6 @@ void statsBodyPartHit(int *chr_from, int *chr_to, int part) {
         break;
     }
 }
-__asm__("\t.pushsection .rodata,\"a\",@progbits\n\t.p2align 4\n\t.popsection\n");
 /**
  * Finds the character with the highest value of a stat.
  *

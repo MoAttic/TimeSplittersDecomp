@@ -281,5 +281,3 @@ void musicTick(void)
 	musicSetVol((curvol << 16) | curvol, 1);
 }
 
-__asm__(".pushsection .rodata,\"a\",@progbits\n\t.p2align 3\n\t.popsection");
-__asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");

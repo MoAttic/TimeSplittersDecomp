@@ -587,7 +587,6 @@ void challengeTick(void) {
 	challengeMessagesTick();
 }
 /* The padding after challengeTick's second jump table. */
-__asm__(".pushsection .rodata\n\t.word 0, 0, 0\n\t.popsection\n");
 
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(

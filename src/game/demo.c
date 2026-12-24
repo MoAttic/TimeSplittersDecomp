@@ -96,4 +96,3 @@ void demoEnd(void)
 }
 
 /* The program leaves four more bytes after demoheader in this unit. */
-__asm__(".section .sdata\n.space 4\n.previous");

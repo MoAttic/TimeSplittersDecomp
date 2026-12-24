@@ -396,15 +396,3 @@ void imageLoadFromMem(void *data, Image *img) {
 			break;
 	}
 }
-
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-);
