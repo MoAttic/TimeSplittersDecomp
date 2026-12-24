@@ -8,6 +8,10 @@
 #include "../../include/front_mpg.h"
 #include "../../include/front_mpg_globals.h"
 #include "../../include/game_libc.h"
+#ifndef VERSION_US_1_1
+/* One "%s %d" string serves the custom set name and the sign on player label. */
+#define signonPlayerFormat customSetFormat
+#endif
 
 
 /**
@@ -200,7 +204,8 @@ char signonPath[48] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-OPT
 char badLoadFormat[16] __attribute__((section(".rodata"))) = "%s\n%s\n%s\n%s";
 char emptyFormat[16] __attribute__((section(".rodata"))) = "%s\n%s\n%s.";
 char duplicateFormat[16] __attribute__((section(".rodata"))) = "%s\n%s %s\n%s";
-extern char deleteUnavailable[16] __attribute__((alias("duplicateFormat")));
+/* The same message serves a duplicate profile and an unavailable delete. */
+#define deleteUnavailable duplicateFormat
 #endif
 
 #ifdef VERSION_US_1_1
@@ -7835,7 +7840,6 @@ char speedFmt[8] __attribute__((section(".sdata"))) = "%.1f %s";
 char statsCat0[8] __attribute__((section(".sdata"))) = "1";
 char statsCat1[8] __attribute__((section(".sdata"))) = "2";
 char customSetFormat[6] __attribute__((section(".sdata"))) = "%s %d";
-extern char signonPlayerFormat[6] __attribute__((alias("customSetFormat")));
 u8 curdemo __attribute__((section(".sdata"))) = 1;
 #endif
 
