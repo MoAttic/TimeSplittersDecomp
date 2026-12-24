@@ -955,174 +955,71 @@ int memcardFileCheck(char *buf, int version, int size) {
 }
 
 
+/* The save directory names on the card, one per save type. */
+#ifdef VERSION_EU
+char mcard_dir_opt[] __attribute__((section(".rodata"))) = "/BESLES-50078-TS1-OPT";
+char mcard_dir_map[] __attribute__((section(".rodata"))) = "/BESLES-50078-TS1-MAP";
+#else
+char mcard_dir_opt[] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-OPT";
+char mcard_dir_map[] __attribute__((section(".rodata"))) = "/BASLUS-20090-TS1-MAP";
+#endif
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
-__asm__(
-	"\t.pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 3\n"
-"mcard_dir_opt:\n"
-#ifdef VERSION_EU
-	"\t.asciz \"/BESLES-50078-TS1-OPT\"\n"
-#else
-	"\t.asciz \"/BASLUS-20090-TS1-OPT\"\n"
+/* The tolerance hittest.c loads from the end of this unit's constants. */
+const double htssEps __attribute__((section(".rodata"))) = 1e-05;
 #endif
-	"\t.align 3\n"
-"mcard_dir_map:\n"
-#ifdef VERSION_EU
-	"\t.asciz \"/BESLES-50078-TS1-MAP\"\n"
-#else
-	"\t.asciz \"/BASLUS-20090-TS1-MAP\"\n"
-#endif
-	"\t.align 3\n"
-	"\t.popsection\n"
-	".include \"asm/data/mcard/mcard.c.0/rodata.04e0_04e8.s\"\n"
-	".include \"asm/data/mcard/mcard.c.0/sdata.s\"\n"
-	".include \"asm/data/mcard/mcard.c.0/sbss.s\"\n"
-	".include \"asm/data/mcard/mcard.c.0/bss.s\"\n"
-);
-#else
+
+int mcardresult __attribute__((section(".sdata"))) = 1;
+int mcardstate __attribute__((section(".sdata"))) = 0;
+int port __attribute__((section(".sdata"))) = -1;
+int slot __attribute__((section(".sdata"))) = -1;
+int checkcards_port __attribute__((section(".sdata"))) = -1;
+int checkcards_slot __attribute__((section(".sdata"))) = -1;
+int checkcards_type __attribute__((section(".sdata"))) = -1;
+int checkcards_free __attribute__((section(".sdata"))) = -1;
+int checkcards_format __attribute__((section(".sdata"))) = -1;
+int mkdir_overwriteok __attribute__((section(".sdata"))) = 0;
+int mkdir_copyprotect __attribute__((section(".sdata"))) = 0;
+int mkdir_fd __attribute__((section(".sdata"))) = -1;
+void *read_buffer __attribute__((section(".sdata"))) = 0;
+int request_read_len __attribute__((section(".sdata"))) = -1;
+int read_fd __attribute__((section(".sdata"))) = -1;
+void *write_buffer __attribute__((section(".sdata"))) = 0;
+int write_len __attribute__((section(".sdata"))) = -1;
+int write_overwriteok __attribute__((section(".sdata"))) = 0;
+int write_fd __attribute__((section(".sdata"))) = -1;
+/* us-2.0 links the card record magic and path formats as a second small data piece that starts with
+ * a zero word, which a C definition cannot place. */
+#ifdef VERSION_US_2_0
 __asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 3\n"
-"mcard_dir_opt:\n"
-	"\t.word 0x5341422f, 0x2d53554c, 0x39303032, 0x53542d30, 0x504f2d31, 0x00000054\n"
-"mcard_dir_map:\n"
-	"\t.word 0x5341422f, 0x2d53554c, 0x39303032, 0x53542d30, 0x414d2d31, 0x00000050\n"
-	"\t.popsection\n"
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-	"\t.globl mcardresult\n"
-"mcardresult:\n"
-	"\t.word 0x00000001\n"
-	"\t.globl mcardstate\n"
-"mcardstate:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl port\n"
-"port:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl slot\n"
-"slot:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl checkcards_port\n"
-"checkcards_port:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl checkcards_slot\n"
-"checkcards_slot:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl checkcards_type\n"
-"checkcards_type:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl checkcards_free\n"
-"checkcards_free:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl checkcards_format\n"
-"checkcards_format:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl mkdir_overwriteok\n"
-"mkdir_overwriteok:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl mkdir_copyprotect\n"
-"mkdir_copyprotect:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl mkdir_fd\n"
-"mkdir_fd:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl read_buffer\n"
-"read_buffer:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl request_read_len\n"
-"request_read_len:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl read_fd\n"
-"read_fd:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl write_buffer\n"
-"write_buffer:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl write_len\n"
-"write_len:\n"
-	"\t.word 0xffffffff\n"
-	"\t.globl write_overwriteok\n"
-"write_overwriteok:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl write_fd\n"
-"write_fd:\n"
-	"\t.word 0xffffffff\n"
-	"\t.popsection\n"
 	".pushsection .sdata.p1,\"aw\",@progbits\n"
-	"\t.align 0\n"
-	"\t.word 0x00000000\n"
-"mcard_ps2d:\n"
-	"\t.word 0x44325350, 0x00000000, 0x2a2f7325\n"
-	"\t.word 0x00000000, 0x252f7325, 0x00000073\n"
-	"\t.popsection\n"
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl checkcards_cards_array\n"
-"checkcards_cards_array:\n"
-	"\t.space 4\n"
-	"\t.globl checkcards_free_array\n"
-"checkcards_free_array:\n"
-	"\t.space 4\n"
-	"\t.globl checkcards_state_array\n"
-"checkcards_state_array:\n"
-	"\t.space 4\n"
-	"\t.globl getentspace_path\n"
-"getentspace_path:\n"
-	"\t.space 4\n"
-	"\t.globl getentspace_retval\n"
-"getentspace_retval:\n"
-	"\t.space 4\n"
-	"\t.globl mkdir_gamedir\n"
-"mkdir_gamedir:\n"
-	"\t.space 4\n"
-	"\t.globl iconfilename\n"
-"iconfilename:\n"
-	"\t.space 8\n"
-	"\t.globl iconfiledata\n"
-"iconfiledata:\n"
-	"\t.space 8\n"
-	"\t.globl iconfilesize\n"
-"iconfilesize:\n"
-	"\t.space 8\n"
-	"\t.globl getdir_flags\n"
-"getdir_flags:\n"
-	"\t.space 4\n"
-	"\t.globl result_read_len\n"
-"result_read_len:\n"
-	"\t.space 4\n"
-	"\t.globl read_seek\n"
-"read_seek:\n"
-	"\t.space 4\n"
-	"\t.globl write_seek\n"
-"write_seek:\n"
-	"\t.space 4\n"
-	"\t.popsection\n"
-	".pushsection .bss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl mkdir_dirname\n"
-"mkdir_dirname:\n"
-	"\t.space 128\n"
-	"\t.globl mkdir_iconsys\n"
-"mkdir_iconsys:\n"
-	"\t.space 1024\n"
-	"\t.globl mkdir_fileattr\n"
-"mkdir_fileattr:\n"
-	"\t.space 64\n"
-	"\t.globl getdir_table\n"
-"getdir_table:\n"
-	"\t.space 448\n"
-	"\t.globl read_filename\n"
-"read_filename:\n"
-	"\t.space 128\n"
-	"\t.globl write_filename\n"
-"write_filename:\n"
-	"\t.space 128\n"
-	"\t.globl delete_filename\n"
-"delete_filename:\n"
-	"\t.space 128\n"
-	"\t.globl exists_filename\n"
-"exists_filename:\n"
-	"\t.space 128\n"
+	"\t.word 0\n"
+	"mcard_ps2d:\n"
+	"\t.asciz \"PS2D\\0\\0\\0\\0%s/*\\0\\0\\0\\0%s/%s\"\n"
 	"\t.popsection\n"
 );
+#else
+char mcard_ps2d[] __attribute__((section(".sdata"))) = "PS2D\0\0\0\0%s/*\0\0\0\0%s/%s";
 #endif
+
+int *checkcards_cards_array __attribute__((section(".sbss"))) = 0;
+int *checkcards_free_array __attribute__((section(".sbss"))) = 0;
+int *checkcards_state_array __attribute__((section(".sbss"))) = 0;
+char *getentspace_path __attribute__((section(".sbss"))) = 0;
+int *getentspace_retval __attribute__((section(".sbss"))) = 0;
+int mkdir_gamedir __attribute__((section(".sbss"))) = 0;
+char *iconfilename[2] __attribute__((section(".sbss"))) = { 0 };
+void *iconfiledata[2] __attribute__((section(".sbss"))) = { 0 };
+int iconfilesize[2] __attribute__((section(".sbss"))) = { 0 };
+int getdir_flags __attribute__((section(".sbss"))) = 0;
+int result_read_len __attribute__((section(".sbss"))) = 0;
+int read_seek __attribute__((section(".sbss"))) = 0;
+int write_seek __attribute__((section(".sbss"))) = 0;
+
+char mkdir_dirname[128] __attribute__((section(".bss"))) = { 0 };
+sceMcIconSys mkdir_iconsys __attribute__((section(".bss"))) = { 0 };
+char mkdir_fileattr[64] __attribute__((section(".bss"), aligned(64))) = { 0 };
+CardDirEntry getdir_table[7] __attribute__((section(".bss"))) = { 0 };
+char read_filename[128] __attribute__((section(".bss"))) = { 0 };
+char write_filename[128] __attribute__((section(".bss"))) = { 0 };
+char delete_filename[128] __attribute__((section(".bss"))) = { 0 };
+char exists_filename[128] __attribute__((section(".bss"))) = { 0 };
