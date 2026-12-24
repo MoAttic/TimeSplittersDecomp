@@ -121,9 +121,9 @@ int sceSdRemote(int wait, ...)
 		fn = base[2];
 
 		if (!channel)
-			sdrMain_sce_sdr_gDMA0CB = (void (*)(void))fn;
+			_sce_sdr_gDMA0CB = (void (*)(void))fn;
 		else
-			sdrMain_sce_sdr_gDMA1CB = (void (*)(void))fn;
+			_sce_sdr_gDMA1CB = (void (*)(void))fn;
 	} else if (command == 0x8120) {
 		int *irq;
 		unsigned int irqPage;

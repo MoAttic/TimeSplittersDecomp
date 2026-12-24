@@ -5,8 +5,8 @@ int _lseek_r(struct _reent *ptr, int fd, int pos, int whence)
 {
 	int ret;
 
-	lseekrErrno = 0;
-	if ((ret = lseek(fd, pos, whence)) == -1 && lseekrErrno != 0)
-		ptr->_errno = lseekrErrno;
+	errno = 0;
+	if ((ret = lseek(fd, pos, whence)) == -1 && errno != 0)
+		ptr->_errno = errno;
 	return ret;
 }

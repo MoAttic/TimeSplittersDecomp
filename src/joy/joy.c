@@ -156,11 +156,11 @@ void replayTick(void)
 			if (!replayend && replayptr < (unsigned char *)replaybuf + replaybuflen) {
 				Controller *c;
 				int seed, last;
-				joyTickframesi = buffRemoveu8(&replayptr);
-				tickframesf = joyTickframesi;
+				tickframesi = buffRemoveu8(&replayptr);
+				tickframesf = tickframesi;
 				updateframesi = buffRemoveu8(&replayptr);
 				updateframesf = updateframesi;
-				joyGameframe = buffRemoveu32(&replayptr);
+				gameframe = buffRemoveu32(&replayptr);
 				last = buffRemoveu16(&replayptr);
 				c = &controllers[pad];
 				c->oldbuts = last;
@@ -178,8 +178,8 @@ void replayTick(void)
 			} else {
 				Controller *c = &controllers[pad];
 				end = 1;
-				joyTickframesi = 1;
-				tickframesf = joyTickframesi;
+				tickframesi = 1;
+				tickframesf = tickframesi;
 				updateframesf = 0.0f;
 				updateframesi = 0;
 				c->oldbuts = 0;
@@ -988,5 +988,3 @@ int getControllerNumber(int player)
 	}
 	return playercontrollers[player];
 }
-__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
-

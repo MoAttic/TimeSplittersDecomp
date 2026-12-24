@@ -13,16 +13,6 @@ void stringeditDraw(int, void *page, int);
 #define window_w (*(int *)((u8 *)&mmMenusWindow + 20))
 
 
-#ifdef VERSION_EU
-
-#define mm_mfstate mfstate__003ca240
-#elif defined(VERSION_US_1_1)
-
-#define mm_mfstate mfstate__003a4730
-#else
-
-#define mm_mfstate mfstate__003b0038
-#endif
 void mmClearMap(void);
 void mmInitView(void);
 void stringeditTick(int mode, void *page);
@@ -55,8 +45,6 @@ void mmExitMenu(EditorPage *page);
 void frontPageSet(int idx, void *pd);
 
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/data.s\"");
-/* The splitter qualifies both tileset symbols. The menu value immediately precedes gv_tune. */
-__asm__(".globl gv_tileset\n.set gv_tileset, gv_tune - 0x28");
 #ifdef VERSION_US_1_1
 __asm__(
     ".pushsection .rodata,\"a\",@progbits\n"
@@ -92,40 +80,18 @@ __asm__(
     ".set emptyName, mmSavingText + 16\n"
     ".popsection"
 );
-#else
-__asm__(
-    ".pushsection .rodata,\"a\",@progbits\n"
-    ".globl mmMapsPath\n"
-    ".set mmMapsPath, . + 0x10\n"
-    ".globl mmUnnamedMap\n"
-    ".set mmUnnamedMap, .\n"
-    ".popsection"
-);
 #endif
 #ifdef VERSION_US_1_1
-__asm__(
-    ".pushsection .rodata,\"a\",@progbits\n"
-    ".set mmClearText, . + 0x4e0\n"
-    ".set mmInfoText, . + 0x520\n"
-    ".set mmQuitText, . + 0x630\n"
-    ".popsection"
-);
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0000_03d0.s\"");
 #else
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0000_00b0.s\"");
 #endif
 #ifdef VERSION_US_2_0
 __asm__(".set mmArrow, cursor_savepos + 8");
-#else
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.set mmArrow, .\n.popsection");
 #endif
 __asm__(
 #ifndef VERSION_US_1_1
-#ifdef VERSION_EU
-    ".set slotFmt, firstmap__003c8c24 + 4\n"
-#else
-    ".set slotFmt, firstmap__003ae9bc + 4\n"
-#endif
+    ".set slotFmt, firstmap + 4\n"
     ".set emptyName, slotFmt + 8\n"
 #endif
     ".include \"asm/data/mapmaker/mm_menus.c.0/sdata.s\"\n"
@@ -143,11 +109,11 @@ void mmExitMenu(EditorPage *page) {
     EditorFrontCtl *f = mmMenusFront;
     page->pageptr[4] = page->cur;
     if (--f->numpages == 0) {
-        mmMenusEditflags &= ~8;
+        editflags &= ~8;
         f->flags |= 3;
         f->cursor_fn = mmDrawCursor;
     }
-    if (mmMenusEditflags & 8) {
+    if (editflags & 8) {
         f->flags = (int)f->flags & ~3;
     }
 }
@@ -401,13 +367,7 @@ int menumake(void *boxes, void *m) {
     }
     return b - start;
 }
-#ifdef VERSION_EU
-static void menutick(EditorPage *page, void *m) __asm__("menutick__0024c6e8");
-#elif defined(VERSION_US_1_1)
-static void menutick(EditorPage *page, void *m) __asm__("menutick__00249d80");
-#else
-static void menutick(EditorPage *page, void *m) __asm__("menutick__0024c3a8");
-#endif
+static void menutick(EditorPage *page, void *m);
 /**
  * Handles menu input. It moves the cursor, scrolls lists, changes values with left and right, and
  * runs confirm and back actions.
@@ -486,13 +446,7 @@ static void menutick(EditorPage *page, void *m) {
     mmExitMenu(page);
 }
 
-#ifdef VERSION_EU
-static void pagebackgroundGfx(EditorPage *page) __asm__("pagebackgroundGfx__0024c9b0");
-#elif defined(VERSION_US_1_1)
-static void pagebackgroundGfx(EditorPage *page) __asm__("pagebackgroundGfx__0024a048");
-#else
-static void pagebackgroundGfx(EditorPage *page) __asm__("pagebackgroundGfx__0024c670");
-#endif
+static void pagebackgroundGfx(EditorPage *page);
 /**
  * Draws the framed background and the highlight bar of a menu page. Only the top page gets the
  * highlight and the pointer.
@@ -558,65 +512,41 @@ void mmSetTuneNum(int tune) {
         }
     }
 }
-#ifdef VERSION_EU
-int messageGetState(void) __asm__("messageGetState__0024cc48");
-#elif defined(VERSION_US_1_1)
-int messageGetState(void) __asm__("messageGetState__0024a2e0");
-#else
-int messageGetState(void) __asm__("messageGetState__0024c908");
-#endif
+static int messageGetState(void);
 /**
  * Gets the result of the last message box.
  *
  * @return 0 while open, 1 for accept, 2 for cancel.
  */
-int messageGetState(void) { return msgbox_state; }
+static int messageGetState(void) { return msgbox_state; }
 
-#ifdef VERSION_EU
-void messagePageDraw(void) __asm__("message_pageDraw__0024cc50");
-#elif defined(VERSION_US_1_1)
-void messagePageDraw(void) __asm__("message_pageDraw__0024a2e8");
-#else
-void messagePageDraw(void) __asm__("message_pageDraw__0024c910");
-#endif
+static void messagePageDraw(void);
 /**
  * Draws the message box frame and its text once the box has finished opening.
  */
-void messagePageDraw(void) {
+static void messagePageDraw(void) {
     zoomboxGfx(0);
     if (zoomboxes[0].closing == 0) {
         guiDrawFormattedText(msgbox_msg, zoomboxes[0].x + 16, zoomboxes[0].y + 3, 1, msgbox_colour, 80);
     }
 }
 
-#ifdef VERSION_EU
-int defaultmessagetick(void) __asm__("defaultmessagetick__0024cca8");
-#elif defined(VERSION_US_1_1)
-int defaultmessagetick(void) __asm__("defaultmessagetick__0024a340");
-#else
-int defaultmessagetick(void) __asm__("defaultmessagetick__0024c968");
-#endif
+static int defaultmessagetick(void);
 /**
  * Default message box input. Any of the confirm or cancel buttons accepts.
  *
  * @return 1 when a button was pressed, otherwise 0.
  */
-int defaultmessagetick(void) {
+static int defaultmessagetick(void) {
     return ((unsigned int)(joyNewBut(0) & 0x50)) > 0;
 }
 
-#ifdef VERSION_EU
-void messagePageTick(void) __asm__("message_pageTick__0024ccd0");
-#elif defined(VERSION_US_1_1)
-void messagePageTick(void) __asm__("message_pageTick__0024a368");
-#else
-void messagePageTick(void) __asm__("message_pageTick__0024c990");
-#endif
+static void messagePageTick(void);
 /**
  * Keeps the mouse inside the message box and runs its check function. When it returns a result the
  * page closes, a sound plays and the saved flags are restored.
  */
-void messagePageTick(void) {
+static void messagePageTick(void) {
     int rect[4];
     int res;
     ZoomBox *zb = &zoomboxes[0];
@@ -638,7 +568,7 @@ void messagePageTick(void) {
             soundStart(142, 0);
         }
         mmMenusFront->numpages--;
-        mmMenusEditflags &= ~0x4000;
+        editflags &= ~0x4000;
         mmMenusFront->flags = msgbox_saveflags;
     } else {
         zoomboxTick(0);
@@ -682,7 +612,7 @@ void mmStartMessage(unsigned char *msg, int colour, int (*func)(void)) {
         f->flags |= 2;
     }
     mmcursor = 16;
-    mmMenusEditflags |= 0x4000;
+    editflags |= 0x4000;
 }
 /**
  * Ticks the settings page. A cancel button closes it.
@@ -704,7 +634,7 @@ void settingsPageTick(EditorPage *page) {
  */
 void mmenterdescPageDraw(EditorPage *page) {
     pagebackgroundGfx(page);
-    if (mm_mfstate == 1) {
+    if (mfstate == 1) {
         stringeditDraw(0, page, 1);
     }
 }
@@ -721,7 +651,7 @@ void stringeditSet(int mode);
  * @param page Page being ticked.
  */
 void mmenterdescPageTick(EditorPage *page) {
-    switch (mm_mfstate) {
+    switch (mfstate) {
     case 0:
         strcpy(tempmapdesc, mmMenusMapdesc);
         stringeditStart(0, tempmapdesc, 127, 3, 320, mmMenusWindow.x + 160, window_w + 40);
@@ -731,7 +661,7 @@ void mmenterdescPageTick(EditorPage *page) {
 #else
         textbox->text = languages[cur_language][467];
 #endif
-        mm_mfstate = 1;
+        mfstate = 1;
     case 1:
         stringeditTick(0, page);
         stringeditSet(0);
@@ -760,7 +690,7 @@ void mapsettingsPageTick(EditorPage *page) {
         return;
     }
     if ((joyNewBut(0) & 0x40) && page->cur == 3) {
-        mm_mfstate = 0;
+        mfstate = 0;
     }
     menutick(page, mapsettings_menu);
     page->boxCount = menumake((void *)page->boxes, mapsettings_menu);
@@ -824,7 +754,7 @@ void testmapPageTick(EditorPage *page) {
                     u8 b[112];
                 } parms;
                 memset(&parms, 0, sizeof(parms));
-                mmMenusEditflags |= 0x200;
+                editflags |= 0x200;
                 mmSaveMapFile(mmtempbuffer, 1);
                 parms.w[0] = 1;
                 parms.w[2] = 0;
@@ -931,10 +861,10 @@ void updateDir(int a) {
     }
 #endif
     mcseqSave(3, name, 0, mmMapsPath, mapdir1, mmfileDirSize(), 0);
-    mmMenusEditflags &= 0xfffdffff;
-    mm_mfstate = 14;
+    editflags &= 0xfffdffff;
+    mfstate = 14;
     if (a) {
-        mmMenusEditflags |= 0x20000;
+        editflags |= 0x20000;
     }
 }
 
@@ -965,7 +895,7 @@ void mapfilePageDraw(EditorPage *page) {
     r[3] = mapfile_menu.y + fileHeight;
     col = page - mmMenusFront->pages == mmMenusFront->numpages - 1 ? 0x7f7f7f7f : 0x3f3f3f7f;
     zoomboxDraw(r[0], r[1], r[2], r[3], 10368, col);
-    if ((u32)(mm_mfstate - 3) < 2 && ((mmMenusEditflags & 0x10000) || mcseqPollCount() > 0)) {
+    if ((u32)(mfstate - 3) < 2 && ((editflags & 0x10000) || mcseqPollCount() > 0)) {
         int col = ((flashalpha >> 1) << 24) | (flashalpha << 16) | (flashalpha << 8) | 128;
         if (page - mmMenusFront->pages == mmMenusFront->numpages - 1) {
             b = (FileBox *)frontGetBox(page, page->cur);
@@ -979,7 +909,7 @@ void mapfilePageDraw(EditorPage *page) {
             guiDrawImage(6, mmMenusWindow.center_x, mapfile_menu.y + 16, col);
         if (firstmap < numlistentries - numdispfiles)
             guiDrawImage(5, mmMenusWindow.center_x, mapfile_menu.y + (fileHeight - 33), col);
-        if (numdispfiles > 0 && !(mmMenusEditflags & 0x10000)) {
+        if (numdispfiles > 0 && !(editflags & 0x10000)) {
             b = (FileBox *)frontGetBox(page, 1);
             if (b) {
                 for (i = 0; i < numdispfiles; i++, b++) {
@@ -1014,20 +944,20 @@ void mapfilePageTick(EditorPage *page) {
     char *title;
 
     /* Opening the directory starts a card request. Later ticks handle its result. */
-    switch (mm_mfstate) {
+    switch (mfstate) {
     case 0:
         if (mapdir1->revision) {
-            mm_mfstate = 2;
+            mfstate = 2;
             return;
         }
         mcseqUnvalidateCards();
-        title = mmMenusEditflags & 0x800 ? FILE_TEXT(486, loadTitle) : FILE_TEXT(487, saveTitle);
+        title = editflags & 0x800 ? FILE_TEXT(486, loadTitle) : FILE_TEXT(487, saveTitle);
         mcseqLoad(1, title, 0, mmMapsPath, mapdir1, mmfileDirSize(), 0);
-        if (mmMenusEditflags & 0x800) mcseqAddOption((int)FILE_TEXT(488, sampleMaps));
-        if (!(mmMenusEditflags & 0x800)) mcseq_flags |= 32;
-        mm_mfstate = 1;
+        if (editflags & 0x800) mcseqAddOption((int)FILE_TEXT(488, sampleMaps));
+        if (!(editflags & 0x800)) mcseq_flags |= 32;
+        mfstate = 1;
         curmapentry = -1;
-        mmMenusEditflags &= ~0x10000;
+        editflags &= ~0x10000;
         firstmap = 0;
         return;
     case 1:
@@ -1039,15 +969,15 @@ void mapfilePageTick(EditorPage *page) {
                 mmStartMessage((u8 *)FILE_TEXT(967, dirError), 0x6464647f, 0);
                 mmfileDirReset();
                 mapdir1->revision = 1;
-                mm_mfstate = 2;
+                mfstate = 2;
                 return;
             }
-            mm_mfstate = 2;
+            mfstate = 2;
             return;
         case 9:
             mmfileDirBuiltinMaps();
-            mm_mfstate = 2;
-            mmMenusEditflags |= 0x10000;
+            mfstate = 2;
+            editflags |= 0x10000;
             return;
         case 8:
             mmExitMenu(page);
@@ -1059,7 +989,7 @@ void mapfilePageTick(EditorPage *page) {
         case 5:
             mmfileDirReset();
             mapdir1->revision = 1;
-            mm_mfstate = 2;
+            mfstate = 2;
             return;
         case 6:
 #ifdef VERSION_US_1_1
@@ -1069,18 +999,18 @@ void mapfilePageTick(EditorPage *page) {
                 languages[cur_language][970], languages[cur_language][971]),
 #endif
                 0x6464647f, confirmyesno);
-            mm_mfstate = 16;
+            mfstate = 16;
             return;
         default:
             mmfileDirReset();
             mapdir1->revision = 1;
-            mm_mfstate = 2;
+            mfstate = 2;
             return;
         }
     case 2:
         /* Save mode reserves the first row for a new file. */
-        if (!(mmMenusEditflags & 0x10000)) mcseqPollLoop();
-        newfileentry = !(mmMenusEditflags & 0x800) && mapdir1->revision != -666;
+        if (!(editflags & 0x10000)) mcseqPollLoop();
+        newfileentry = !(editflags & 0x800) && mapdir1->revision != -666;
         if (mapdir1->numentries > 0)
             page->cur = curmapentry >= 0 ? newfileentry + curmapentry - firstmap + 1 : 1;
         else if (newfileentry) page->cur = 1;
@@ -1090,15 +1020,15 @@ void mapfilePageTick(EditorPage *page) {
         y = 25;
         mapfile_menu.count = 0;
 #ifdef VERSION_US_1_1
-        if (mmMenusEditflags & 0x10000) __builtin_memcpy(titletop, sampleMaps, 12);
+        if (editflags & 0x10000) __builtin_memcpy(titletop, sampleMaps, 12);
         else if (mcseqSlotGetLongName())
             strcpy(titletop, vafmt(slotFmt, mcseqSlotGetLongName()));
 #else
-        if (mmMenusEditflags & 0x10000) strcpy(titletop, languages[cur_language][488]);
+        if (editflags & 0x10000) strcpy(titletop, languages[cur_language][488]);
         else if (mcseqSlotGetLongName())
             strcpy(titletop, vafmt(slotFmt, languages[cur_language][972], mcseqSlotGetShortName()));
 #endif
-        if ((mmMenusEditflags & 0x10000) || mcseqSlotGetLongName()) {
+        if ((editflags & 0x10000) || mcseqSlotGetLongName()) {
             *item++ = mi_dirtop;
             mapfile_menu.count++;
         }
@@ -1138,18 +1068,18 @@ void mapfilePageTick(EditorPage *page) {
             y += 10;
 #endif
         }
-        if (mapdir1->revision == -666 || ((mmMenusEditflags & 0x800) && !mapdir1->numentries)) {
+        if (mapdir1->revision == -666 || ((editflags & 0x800) && !mapdir1->numentries)) {
             *item++ = mi_dirempty;
             mapfile_menu.count++;
             *item++ = mi_dirback;
             mapfile_menu.count++;
         } else {
-            *item++ = *(mmMenusEditflags & 0x10000 ? &mi_dirback : &mi_dirdelback);
+            *item++ = *(editflags & 0x10000 ? &mi_dirback : &mi_dirdelback);
             mapfile_menu.count++;
         }
-        mm_mfstate = 4;
+        mfstate = 4;
     case 4:
-        if (!(mmMenusEditflags & 0x10000)) {
+        if (!(editflags & 0x10000)) {
             state = mcseqGetState();
             switch (state) {
             case 6:
@@ -1169,7 +1099,7 @@ void mapfilePageTick(EditorPage *page) {
                 page->cur = numlistentries > 10 ? 10 : numlistentries;
             }
             mmMenusFront->flags = (int)mmMenusFront->flags & ~60;
-            mm_mfstate = 3;
+            mfstate = 3;
             break;
         } else if (page->cur == numdispfiles && (mmMenusFront->flags & 8)) {
             soundStart(140, 0);
@@ -1178,13 +1108,13 @@ void mapfilePageTick(EditorPage *page) {
                 page->cur = 1;
             }
             mmMenusFront->flags = (int)mmMenusFront->flags & ~60;
-            mm_mfstate = 3;
+            mfstate = 3;
             break;
         } else if (joyNewBut(0) & 0x10) {
-            if (mmMenusEditflags & 0x800) goto reload;
+            if (editflags & 0x800) goto reload;
             mmExitMenu(page);
             return;
-        } else if (!(mmMenusEditflags & 0x10000) && (joyNewBut(0) & 0x80) &&
+        } else if (!(editflags & 0x10000) && (joyNewBut(0) & 0x80) &&
                    (u32)entrynum < mapdir1->numentries) {
 #ifdef VERSION_US_1_1
             mmStartMessage((u8 *)vafmt(deleteFmt, mapdir1->entries[entrynum].name, mcseqSlotGetLongName()),
@@ -1193,12 +1123,12 @@ void mapfilePageTick(EditorPage *page) {
                 languages[cur_language][974], mcseqSlotGetLongName(), languages[cur_language][975]),
 #endif
                 0x6464647f, confirmyesno);
-            mm_mfstate = 5;
+            mfstate = 5;
             return;
         } else if (joyNewBut(0) & 0x40) {
-            if (mmMenusEditflags & 0x800) {
+            if (editflags & 0x800) {
                 if ((u32)entrynum < mapdir1->numentries) {
-                    if (mmMenusEditflags & 0x10000) {
+                    if (editflags & 0x10000) {
                         if (mmfileLoadBuiltinMap(entrynum)) goto load;
                         mmExitMenu(page);
                         mmStartMessage((u8 *)versionError, 0x7f7f3c7f, 0);
@@ -1207,21 +1137,21 @@ void mapfilePageTick(EditorPage *page) {
                     offset = mmfileOffset(mapdir1->entries[entrynum].block);
                     __builtin_memcpy(&entryinfo, &mapdir1->entries[entrynum], sizeof(entryinfo));
                     mcseqLoad(1, FILE_TEXT(472, loadingText), 0, mmMapsPath, mmtempbuffer, entryinfo.size, offset);
-                    mm_mfstate = 17;
+                    mfstate = 17;
                     return;
                 }
             } else {
                 if (newfileentry && entrynum == -1) {
-                    mmMenusEditflags &= ~0x200000;
+                    editflags &= ~0x200000;
                     if (mapdir1->numentries < 100) {
                         entryinfo.name[0] = emptyName[0];
                         entryinfo.block = mmfileGetFreeBlock();
                         entryinfo.size = 0;
-                        mm_mfstate = 8;
+                        mfstate = 8;
                     } else soundStart(142, 0);
                     return;
                 }
-                mm_mfstate = 6;
+                mfstate = 6;
                 return;
             }
         }
@@ -1238,7 +1168,7 @@ void mapfilePageTick(EditorPage *page) {
             entrynum = 0;
             return;
         case 2:
-            mm_mfstate = 2;
+            mfstate = 2;
             break;
         }
         break;
@@ -1251,18 +1181,18 @@ void mapfilePageTick(EditorPage *page) {
 #endif
             0x6464647f, circleYesTriangleNo);
         __builtin_memcpy(&entryinfo, &mapdir1->entries[entrynum], sizeof(entryinfo));
-        mm_mfstate = 7;
+        mfstate = 7;
         newmap = 0;
     case 7:
         switch (messageGetState()) {
         case 0:
             break;
         case 1:
-            mm_mfstate = 10;
+            mfstate = 10;
             break;
         case 2:
-            if (mmMenusEditflags & 0x200000) mm_mfstate = 8;
-            else mm_mfstate = 2;
+            if (editflags & 0x200000) mfstate = 8;
+            else mfstate = 2;
             break;
         }
         break;
@@ -1271,7 +1201,7 @@ void mapfilePageTick(EditorPage *page) {
         stringeditStart(0, entryinfo.name, 31, 1, 264, 0, 0);
         frontPageSet(mmMenusFront->numpages, mapnameedit_page);
         mmMenusFront->flags = (int)mmMenusFront->flags & ~3;
-        mm_mfstate = 9;
+        mfstate = 9;
         return;
     case 9:
         stringeditSet(0);
@@ -1281,14 +1211,14 @@ void mapfilePageTick(EditorPage *page) {
                 for (i = 0; i < mapdir1->numentries; i++) {
                     if (!strcmp(mapdir1->entries[i].name, entryinfo.name)) {
                         entrynum = i;
-                        mmMenusEditflags |= 0x200000;
-                        mm_mfstate = 6;
+                        editflags |= 0x200000;
+                        mfstate = 6;
                         break;
                     }
                 }
-                if (i >= mapdir1->numentries) mm_mfstate = 10;
-            } else mm_mfstate = 2;
-        } else if (textbox->cancelled) mm_mfstate = 2;
+                if (i >= mapdir1->numentries) mfstate = 10;
+            } else mfstate = 2;
+        } else if (textbox->cancelled) mfstate = 2;
         break;
     case 10:
         /* Write the map and its checksum before publishing the directory entry. */
@@ -1301,7 +1231,7 @@ void mapfilePageTick(EditorPage *page) {
             entryinfo.size += 4;
             if (mapdir1->revision == 1) {
                 mcseqSave(3, FILE_TEXT(473, mmSavingText), 0, mmMapsPath, mapdir1, mmfileMaxSize(), 0);
-                mm_mfstate = 12;
+                mfstate = 12;
                 break;
             }
         } else {
@@ -1311,23 +1241,23 @@ void mapfilePageTick(EditorPage *page) {
     case 11:
         mcseqSave(2, FILE_TEXT(473, mmSavingText), 0, mmMapsPath, mmtempbuffer,
             entryinfo.size, mmfileOffset(entryinfo.block));
-        mm_mfstate = 13;
+        mfstate = 13;
         break;
     case 12:
         if (mcseqGetState() != 3) return;
         switch (mcseqGetResult()) {
         case 1:
             mapdir1->revision++;
-            mm_mfstate = 11;
+            mfstate = 11;
             return;
         case 7:
             mcseqWindowClose();
             mmStartMessage((u8 *)mcseqGetMsg(12), 0x6464647f, 0);
-            mm_mfstate = 2;
+            mfstate = 2;
             return;
         case 8:
             mcseqWindowClose();
-            mm_mfstate = 2;
+            mfstate = 2;
             return;
         default:
             goto saveError;
@@ -1343,32 +1273,32 @@ void mapfilePageTick(EditorPage *page) {
         case 7:
             mcseqWindowClose();
             mmStartMessage((u8 *)mcseqGetMsg(12), 0x6464647f, 0);
-            mm_mfstate = 2;
+            mfstate = 2;
             return;
         case 8:
             mcseqWindowClose();
-            mm_mfstate = 2;
+            mfstate = 2;
             return;
         default:
 saveError:
             mcseqWindowClose();
             mmStartMessage((u8 *)mcseqGetMsg(6), 0x6464647f, confirmyesno);
-            mm_mfstate = 15;
+            mfstate = 15;
             return;
         }
     case 14:
         if (mcseqGetState() != 3) return;
         if (mcseqGetResult() == 1) {
             mcseqWindowClose();
-            if (!(mmMenusEditflags & 0x20000)) {
-                mmMenusEditflags &= ~0x100;
+            if (!(editflags & 0x20000)) {
+                editflags &= ~0x100;
                 curmapentry = entrynum - newfileentry;
                 mmExitMenu(page);
                 mmStartMessage((u8 *)FILE_TEXT(979, savedText), 0x6464647f, 0);
                 return;
             }
             firstmap = 0;
-            mm_mfstate = 2;
+            mfstate = 2;
             return;
         }
         if (newmap) mmfileEntryDelete(entrynum);
@@ -1392,7 +1322,7 @@ saveError:
         case 2:
 reload:
             mmfileDirReset();
-            mm_mfstate = 0;
+            mfstate = 0;
             return;
         }
         return;
@@ -1423,7 +1353,7 @@ load:
         }
         mmExitMenu(page);
         mmStartMessage((u8 *)mcseqGetMsg(3), 0x6464647f, 0);
-        mm_mfstate = 2;
+        mfstate = 2;
         break;
     }
     page->boxCount = menumake((void *)page->boxes, &mapfile_menu);
@@ -1440,7 +1370,7 @@ __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0124_0130.s\"");
 void mmStartMainMenu(void) {
     frontPageSet(0, mmmain_page);
     mmMenusFront->flags = (int)mmMenusFront->flags & ~3;
-    mmMenusEditflags |= 8;
+    editflags |= 8;
     soundStart(140, 0);
 }
 /**
@@ -1460,7 +1390,7 @@ void exitmapmaker(void) {
  */
 int quitconfirmfunc(void) {
     if (joyNewBut(0) & 0x40) {
-        mmMenusEditflags |= 0x8000;
+        editflags |= 0x8000;
         return 1;
     }
     return (joyNewBut(0) & 0x10) ? 2 : 0;
@@ -1510,7 +1440,7 @@ void mmUndoMap(void);
  */
 void mmmainPageTick(EditorPage *page) {
     EditorMenuEntry *mi = menuitem(mmmain_menu, page->cur);
-    if (mmMenusEditflags & 0x8000) {
+    if (editflags & 0x8000) {
         mmMenusFront->numpages = 0;
         mmMenusFront->flags = 0;
         exitmapmaker();
@@ -1523,9 +1453,9 @@ void mmmainPageTick(EditorPage *page) {
         m0100[1].itemflags |= 0x40;
         m0100[7].itemflags |= 0x40;
     }
-    if (mmMenusEditflags & 0x100) m0100[2].itemflags &= ~0x40;
+    if (editflags & 0x100) m0100[2].itemflags &= ~0x40;
     else m0100[2].itemflags |= 0x40;
-    if ((mmMenusEditflags & 8) && (joyNewBut(0) & 0x910)) {
+    if ((editflags & 8) && (joyNewBut(0) & 0x910)) {
         mmExitMenu(page);
         return;
     }
@@ -1547,19 +1477,19 @@ void mmmainPageTick(EditorPage *page) {
             break;
         case 7:
             mmfileDirReset();
-            mm_mfstate = 0;
-            mmMenusEditflags |= 0x800;
+            mfstate = 0;
+            editflags |= 0x800;
             break;
         case 8:
             mmfileDirReset();
-            mm_mfstate = 0;
-            mmMenusEditflags &= ~0x800;
+            mfstate = 0;
+            editflags &= ~0x800;
             break;
         case 10:
-            if (nummapobjects > 0 && (mmMenusEditflags & 0x1000))
+            if (nummapobjects > 0 && (editflags & 0x1000))
                 mmStartMessage(mmQuitText, 0x647f7f7f, quitconfirmfunc);
             else
-                mmMenusEditflags |= 0x8000;
+                editflags |= 0x8000;
             break;
         }
     }
@@ -1567,10 +1497,8 @@ void mmmainPageTick(EditorPage *page) {
     page->boxCount = menumake((void *)page->boxes, mmmain_menu);
 }
 #ifdef VERSION_US_1_1
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set mmLimitFormat, . + 0x30\n.set mmFullText, . + 0x58\n.popsection");
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.06c0_0740.s\"");
 #else
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set mmLimitFormat, .\n.popsection");
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.0150_0170.s\"");
 #endif
 
@@ -1705,11 +1633,11 @@ void padactPageTick(EditorPage *page) {
         if (page->cur == 1) {
             item = objFindItem(mmMenusZoomtileobj, *aimpadinfo->id, -1);
             if (item) {
-                if (!(mmMenusEditflags & 0x2000)) {
+                if (!(editflags & 0x2000)) {
                     register u32 flags __asm__("$3");
                     mmBackupMap();
-                    flags = mmMenusEditflags;
-                    mmMenusEditflags = flags | 0x2000;
+                    flags = editflags;
+                    editflags = flags | 0x2000;
                 }
                 mmFreeItem(mmMenusZoomtileobj, item);
                 mmSetpadicon(aimpadinfo);
@@ -1747,11 +1675,11 @@ void padactPageTick(EditorPage *page) {
                     }
                 }
                 if (type != -1) {
-                    if (!(mmMenusEditflags & 0x2000)) {
+                    if (!(editflags & 0x2000)) {
                         register u32 flags __asm__("$3");
                         mmBackupMap();
-                        flags = mmMenusEditflags;
-                        mmMenusEditflags = flags | 0x2000;
+                        flags = editflags;
+                        editflags = flags | 0x2000;
                     }
                     if (mmMapCost() + 1 > 5000 || mmCalcFileSize() + 4 > 8188) {
                         mmStartMessage(PAD_FULL_TEXT, 0x7f7f3c7f, 0);

@@ -23,11 +23,9 @@ __asm__(
 	"\t.globl mnum\n"
 	"mnum:\n"
 	"\t.word 0x00000000\n"
-	"\t.globl near.105\n"
-	"near.105:\n"
+	"near:\n"
 	"\t.word 0x3e19999a\n"
-	"\t.globl far.106\n"
-	"far.106:\n"
+	"far:\n"
 	"\t.word 0x447a0000\n"
 	"\t.globl viewprop_mode\n"
 	"viewprop_mode:\n"
@@ -62,11 +60,9 @@ __asm__(
 	"\t.popsection\n"
 	".pushsection .bss,\"aw\",@nobits\n"
 	"\t.align 0\n"
-	"\t.globl lastcampos.107\n"
-	"lastcampos.107:\n"
+	"lastcampos:\n"
 	"\t.space 16\n"
-	"\t.globl lastproppos.108\n"
-	"lastproppos.108:\n"
+	"lastproppos:\n"
 	"\t.space 16\n"
 	"\t.popsection\n"
 );
@@ -163,7 +159,7 @@ void camTick(void) {
         viewTick();
     }
     matrixPerspective(camCurrentplayer->projection, window.width * ASPECT / window.height,
-                      camCurrentplayer->fov * PI / 180.0f, camNear, camFar);
+                      camCurrentplayer->fov * PI / 180.0f, near, far);
     camCurrentplayer->tanY = tanf(camCurrentplayer->fov * 0.5f * PI / 180.0f);
     camCurrentplayer->tanX = camCurrentplayer->tanY * ASPECT * ((float)window.width / window.height);
     switch (camGetMode()) {

@@ -54,7 +54,6 @@ extern PadBlock *tilepaddata[];
 extern float tilerotmtx[][4][4];
 extern u8 quickflash;
 extern int menuitem_fgcol;
-extern u8 quickflash;
 extern int tickframenum;
 extern u8 fontflags;
 extern int *curfont;
@@ -71,7 +70,7 @@ extern FbObj *mmDrawMmcellobject __asm__("mmcellobject");
 extern FbObj *mmDrawHighlightobj __asm__("highlightobj");
 extern FbObj *mmDrawUsedobj __asm__("usedobj");
 
-extern u8 mmDrawLighttype __asm__("lighttype");
-extern u8 mmDrawLightphase __asm__("lightphase");
+extern u8 lighttype;
+extern u8 lightphase;
 
 #endif

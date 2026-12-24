@@ -36,11 +36,11 @@ __asm__(".include \"asm/data/gun/gun.c.0/bss.s\"");
  */
 void gunSetAmmoToMax(GunChr *chr, int combo) {
     if (guncombos[combo].left >= 0 && guncombos[combo].left < 30) {
-        int ammotype = gunGuns[guncombos[combo].left].ammotype;
+        int ammotype = guns[guncombos[combo].left].ammotype;
         chr->ammo[ammotype] = ammoinfo[ammotype].max;
     }
     if (guncombos[combo].right >= 0 && guncombos[combo].right < 30) {
-        int ammotype = gunGuns[guncombos[combo].right].ammotype;
+        int ammotype = guns[guncombos[combo].right].ammotype;
         chr->ammo[ammotype] = ammoinfo[ammotype].max;
     }
 }
@@ -243,13 +243,13 @@ void changeToComboWithAmmo(GunHand *g) {
  * @return The number of rounds moved, or 0 when nothing could be loaded.
  */
 int gunReloadCore(GunChr *chr, GunFlashChr *hand, void *view) {
-    int ammotype = gunGuns[hand->type].ammotype;
+    int ammotype = guns[hand->type].ammotype;
     int total = chr->ammo[ammotype];
     int clipsize;
     if (total == 0) {
         return 0;
     }
-    clipsize = gunGuns[hand->type].clipsize;
+    clipsize = guns[hand->type].clipsize;
     if (clipsize <= 0) {
         return 0;
     } else {
@@ -280,9 +280,9 @@ GcuProp *propNew(int model, float x, float y, float z, float w);
  * @param left Nonzero when this is the left hand.
  */
 void gunReload(GunChr *chr, GunFlashChr *hand, ReloadState *view, int manual, int left) {
-    int ammo = gunGuns[hand->type].ammotype;
-    if (view->delay != -1 && view->delay <= gunGuns[hand->type].delay) return;
-    if (gunGuns[hand->type].clipsize == -1) {
+    int ammo = guns[hand->type].ammotype;
+    if (view->delay != -1 && view->delay <= guns[hand->type].delay) return;
+    if (guns[hand->type].clipsize == -1) {
         if (view->active) {
             if (chr->ammo[ammo]) {
                 view->state = 7;
@@ -299,7 +299,7 @@ void gunReload(GunChr *chr, GunFlashChr *hand, ReloadState *view, int manual, in
                 return;
             }
         }
-    } else if (gunGuns[hand->type].clipsize) {
+    } else if (guns[hand->type].clipsize) {
         if (!chr->ammo[ammo]) {
             int empty = 0;
             if (gunBothHandsActive((GunHand *)chr)) {
@@ -483,7 +483,7 @@ void playerFireShots(ReloadState *view) {
         !((FuseOb *)v->hand->info)->segs[0] || !v->model || !v->model->segs) return;
     hand = v->hand;
     prop = (FuseOb *)hand->info;
-    gun = (ShotGun *)&gunGuns[hand->type];
+    gun = (ShotGun *)&guns[hand->type];
     chr = currentplayer->prop->chr;
     base = prop->segs[0];
     info = (ShotMode *)((char *)gun + (!v->mode ? 52 : 188));
@@ -641,7 +641,7 @@ void gunDetonateRemoteMines(GunChr *);
  */
 void gunPlayerFire(GunFlashChr *hand, ReloadState *view, int mode, int alt, int left) {
     GunChr *chr = currentplayer->prop->chr;
-    GunInfo *gun = &gunGuns[hand->type];
+    GunInfo *gun = &guns[hand->type];
     FireMode *info = (FireMode *)((char *)gun + (!mode ? 52 : 188));
     int ammo = gun->ammotype;
     int count;
@@ -772,7 +772,7 @@ void gunChrFire(ChrShotProp *prop, GunFlashChr *hand, int mode) {
                 pos[2] = target->pos[2];
                 {
                     register int id asm("$2") = hand->type;
-                    register GunInfo *g asm("$2") = &gunGuns[id];
+                    register GunInfo *g asm("$2") = &guns[id];
                     damage = (ShotMode *)((char *)g + (!mode ? 52 : 188));
                 }
                 if (damage->type == 4)
@@ -1061,7 +1061,7 @@ void gunRemoteFire(RemoteProp *prop, GunFlashChr *hand, int right, int repeat, i
     int part;
     memset(zero, 0, sizeof(zero));
     model = prop->model;
-    gun = &gunGuns[hand->type];
+    gun = &guns[hand->type];
     {
         register RemoteSegment *s = model->segment;
         seg = s - s->index;
@@ -1188,7 +1188,7 @@ void npcThrowGrenade(NtgProp *prop, float *vel, NtgProp *target) {
  * @return The bullet type.
  */
 int gunGetBulletType(GunHand *g) {
-    return gunGuns[g->gunIds[0]].modes[0].shot.type;
+    return guns[g->gunIds[0]].modes[0].shot.type;
 }
 
 FireEffect *bulletNew(int type);
@@ -1212,7 +1212,7 @@ void propSetMtxRoll(GcuProp *, void *, float *, float);
 void gunFire(NtgProp *prop, NtgShot *hand, int viewAddr, int right, float *velocity, int source, int player, int id) {
     FireActor *actor = (FireActor *)prop->chr;
     FireState *view = (FireState *)viewAddr;
-    GunInfo *gun = &gunGuns[hand->type];
+    GunInfo *gun = &guns[hand->type];
     EffectMode *mode = &gun->modes[1].effect;
     int type;
     FireEffect *b;
@@ -1488,7 +1488,7 @@ void resetPlayerGunReload(ResetGun *g, GunFlashChr *c) {
     }
     g->shellsLoaded = 0;
     if (c->type == 11 || c->type == 13) {
-        int clip = c->clip[gunGuns[c->type].ammotype];
+        int clip = c->clip[guns[c->type].ammotype];
         int i;
         if (clip > 0) {
             g->sub->ob->flags = 2;
@@ -1570,7 +1570,7 @@ void joySetShock(int, int, int);
 #else
 #define GUN_DAMP(x) (x)
 #endif
-#define PART_SIN(x) gunG_SinTable[(int)((x) * 325.94931f + 0.5f) & 2047]
+#define PART_SIN(x) g_SinTable[(int)((x) * 325.94931f + 0.5f) & 2047]
 #define PART_MATRIX(i) ((float *)v->model->segs[1] + (i) * 16)
 #define PART_BASE(base) ((FuseSeg *)(base) - *(base))
 #define PART_TURN(mat, tmp, p, z, xangle, yangle, zangle)                                               \
@@ -1850,7 +1850,7 @@ __asm__(".include \"asm/data/gun/gun.c.0/lit4.0108_01a0.s\"");
  * @param id Gun index.
  */
 void gunSetPlayerZoom(GunZoomPlayer *chr, int id) {
-    GunInfo *g = &gunGuns[id];
+    GunInfo *g = &guns[id];
     chr->fov1 = g->fov1;
     chr->fov2 = g->fov2;
 }
@@ -1874,7 +1874,7 @@ void obInstSetAnim(void *inst, int anim, float t);
  * @param left Nonzero for the left hand.
  */
 void gunCreatePlayerGun(ResetGun *g, GcuHand *hand, int left) {
-    CpgInfo *info = (CpgInfo *)&gunGuns[hand->type];
+    CpgInfo *info = (CpgInfo *)&guns[hand->type];
     GcuChr *chr = ((CpgPlayer *)currentplayer)->prop->chr;
     CpgOb *ob;
     GcuOwner *p;
@@ -2012,7 +2012,7 @@ void gunChrUpdate(GcuOwner *p, int left) {
         }
         h->type = gun;
         if (gun != -1) {
-            h->prop = propNew(((GcuGun *)gunGuns)[gun].model, p->x, p->y, p->z, 0.0f);
+            h->prop = propNew(((GcuGun *)guns)[gun].model, p->x, p->y, p->z, 0.0f);
             propSetAttached(h->prop, p->obj, left ? p->obj->sub->left : p->obj->sub->right, left ? 2 : 1);
             h->prop->pos[0] = chr->prop->pos[0];
             h->prop->pos[1] = chr->prop->pos[1];
@@ -2066,7 +2066,7 @@ void gunTick(void) {
     righthandprevammo = 0;
     ((TickPlayer *)currentplayer)->recoilPitch = 0.0f;
     if (chr->right.type != -1) {
-        righthandprevammo = chr->right.clip[gunGuns[chr->right.type].ammotype];
+        righthandprevammo = chr->right.clip[guns[chr->right.type].ammotype];
     }
     gunUpdate(&((TickPlayer *)currentplayer)->right, 0);
     gunUpdate(&((TickPlayer *)currentplayer)->left, 1);
@@ -2174,7 +2174,7 @@ int gunGetGunAmmo(GunChr *chr, int ammotype) {
         GunFlashChr *hand = &chr->right;
         char *view = currentplayer->rightView;
         if (view && hand) {
-            int ammo = gunGuns[guncombos[chr->pendingCombo].right].ammotype;
+            int ammo = guns[guncombos[chr->pendingCombo].right].ammotype;
             right = hand->clip[ammo];
             rightType = ammo;
         }
@@ -2183,7 +2183,7 @@ int gunGetGunAmmo(GunChr *chr, int ammotype) {
         GunFlashChr *hand = &chr->left;
         char *view = currentplayer->leftView;
         if (view && hand) {
-            int ammo = gunGuns[guncombos[chr->pendingCombo].left].ammotype;
+            int ammo = guns[guncombos[chr->pendingCombo].left].ammotype;
             left = hand->clip[ammo];
             leftType = ammo;
         }
@@ -2216,7 +2216,7 @@ int gunShouldSwitchTo(GunHand *g, int idx) {
             GunFlashChr *hand = &chr->right;
             char *view = currentplayer->rightView;
             if (view && hand) {
-                int ammo = gunGuns[guncombos[chr->pendingCombo].right].ammotype;
+                int ammo = guns[guncombos[chr->pendingCombo].right].ammotype;
                 right = hand->clip[ammo];
                 rightType = ammo;
             }
@@ -2225,19 +2225,19 @@ int gunShouldSwitchTo(GunHand *g, int idx) {
             GunFlashChr *hand = &chr->left;
             char *view = currentplayer->leftView;
             if (view && hand) {
-                int ammo = gunGuns[guncombos[chr->pendingCombo].left].ammotype;
+                int ammo = guns[guncombos[chr->pendingCombo].left].ammotype;
                 left = hand->clip[ammo];
                 leftType = ammo;
             }
         }
         if (guncombos[idx].right != -1) {
-            int type = gunGuns[guncombos[idx].right].ammotype;
+            int type = guns[guncombos[idx].right].ammotype;
             rightAmmo = chr->ammo[type];
             if (type == rightType) rightAmmo += right;
             if (type == leftType) rightAmmo += left;
         }
         if (guncombos[idx].left != -1) {
-            int type = gunGuns[guncombos[idx].left].ammotype;
+            int type = guns[guncombos[idx].left].ammotype;
             leftAmmo = chr->ammo[type];
             if (type == rightType) leftAmmo += right;
             if (type == leftType) leftAmmo += left;
@@ -2280,14 +2280,14 @@ void gunPickedUpAmmo(GunChr *chr, int ammotype, int flag) {
             int has = 0;
             int n = 0;
             if (guncombos[i].left != -1) {
-                GunInfo *g = &gunGuns[guncombos[i].left];
+                GunInfo *g = &guns[guncombos[i].left];
                 if (g->ammotype == ammotype) {
                     n = chr->left.clip[ammotype];
                     has = 1;
                 }
             }
             if (guncombos[i].right != -1) {
-                GunInfo *g = &gunGuns[guncombos[i].right];
+                GunInfo *g = &guns[guncombos[i].right];
                 if (g->ammotype == ammotype) {
                     n = chr->right.clip[ammotype];
                     has = 1;
@@ -2467,5 +2467,3 @@ int gunDoesAutoAim(GunHand *g) {
     }
     return 1;
 }
-
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

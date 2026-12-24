@@ -217,7 +217,7 @@ int bgIsAnyRoomsVisibleByPlayer(int *rooms, int player) {
 void bgVolumeTransform(BgVolume *v, BgTransformTile *t, void *m) {
     matrixVecMul(m, v->pos);
     matrixVecRot(m, v->dir);
-    v->ang += bgTilerotang[t->rot];
+    v->ang += tilerotang[t->rot];
     if (v->ang >= 360.0f) {
         v->ang -= 360.0f;
     }
@@ -353,8 +353,8 @@ void padAddTilePads(void *, void *, BgTransformTile *);
 void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
     float m[16];
     register BgTile *t __asm__("$17") = input;
-    Preload *file = preloadGetOb(bgTilefilenames[tile->id]);
-    Preload *pads = preloadGetFile(bgTilepadfilenames[tile->id]);
+    Preload *file = preloadGetOb(tilefilenames[tile->id]);
+    Preload *pads = preloadGetFile(tilepadfilenames[tile->id]);
     int *base;
     register int size __asm__("$16");
     int i, k;
@@ -1088,14 +1088,14 @@ void bgPreload(void) {
         for (i = 0; i < 21; i++) {
             if (numeachtile[i]) {
                 char *name = vafmt(bgTileObFormat, tileset + 1, i + 1, tileset + 1, i + 1);
-                strcpy(bgTilefilenames[i], name);
-                preloadAddOb(bgTilefilenames[i], 0);
+                strcpy(tilefilenames[i], name);
+                preloadAddOb(tilefilenames[i], 0);
                 name = vafmt(bgTilePadFormat, tileset + 1, i + 1);
                 if (fileSize(name) <= 0) {
                     name = vafmt(bgTilePadFormat, 1, i + 1);
                 }
-                strcpy(bgTilepadfilenames[i], name);
-                preloadAddFile(bgTilepadfilenames[i], 0);
+                strcpy(tilepadfilenames[i], name);
+                preloadAddFile(tilepadfilenames[i], 0);
             }
         }
     } else {
@@ -2170,7 +2170,6 @@ void bgWallGfx(void) {
 void bgWallGfxRoom(void) {
 }
 
-__asm__(".set vif_load_mmtx, tilerotang - 32\n.set vif_entry_loadm, tilerotang - 16");
 void *memdbAlloc(int);
 unsigned int fptoui(float);
 /**
@@ -2247,7 +2246,7 @@ void bgGlassGfxRoom(int room) {
                     (fptoui((pane->hp + 2.0f) * 0.5f * 127.0f) << 24) | 0x7f7f7f;
 #endif
             bgGfxtag->id = 48;
-            bgGfxtag->next = bgVif_load_mmtx;
+            bgGfxtag->next = vif_load_mmtx;
             bgGfxtag->qwc = 1;
             bgGfxtag++;
             bgGfxtag->id = 48;
@@ -2255,7 +2254,7 @@ void bgGlassGfxRoom(int room) {
             bgGfxtag->qwc = 4;
             bgGfxtag++;
             bgGfxtag->id = 48;
-            bgGfxtag->next = bgVif_entry_loadm;
+            bgGfxtag->next = vif_entry_loadm;
             bgGfxtag->qwc = 1;
             bgGfxtag++;
             bgGfxtag->id = 48;
@@ -2268,7 +2267,7 @@ void bgGlassGfxRoom(int room) {
             *p++ = 0x302e4000;
             *p++ = 1042;
             *p++ = 0;
-            *p++ = 0x68048000 | bgUcode_loadxyzw[material];
+            *p++ = 0x68048000 | ucode_loadxyzw[material];
             *(float *)p++ = pane->v[1].position[0];
             *(float *)p++ = pane->v[1].position[1];
             *(float *)p++ = pane->v[1].position[2];
@@ -2281,7 +2280,7 @@ void bgGlassGfxRoom(int room) {
             *(float *)p++ = pane->v[3].position[0];
             *(float *)p++ = pane->v[3].position[1];
             *(float *)p++ = pane->v[3].position[2];
-            *p++ = 0x68048000 | bgUcode_loadst[material];
+            *p++ = 0x68048000 | ucode_loadst[material];
             *(float *)p++ = pane->v[1].st[0];
             *(float *)p++ = pane->v[1].st[1];
             *(float *)p++ = pane->v[1].st[2];
@@ -2294,7 +2293,7 @@ void bgGlassGfxRoom(int room) {
             *(float *)p++ = pane->v[3].st[0];
             *(float *)p++ = pane->v[3].st[1];
             *(float *)p++ = pane->v[3].st[2];
-            *p++ = 0x6e048000 | bgUcode_loadrgba[material];
+            *p++ = 0x6e048000 | ucode_loadrgba[material];
             *p++ = colours[0];
             *p++ = colours[1];
             *p++ = colours[2];
@@ -2308,7 +2307,7 @@ void bgGlassGfxRoom(int room) {
             bgGfxtag->qwc = 8;
             bgGfxtag++;
             bgGfxtag->id = 48;
-            bgGfxtag->next = bgStartucode[material];
+            bgGfxtag->next = startucode[material];
             bgGfxtag->qwc = 1;
             bgGfxtag++;
         }
@@ -2950,5 +2949,3 @@ void bgTick(void) {
         }
     }
 }
-
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

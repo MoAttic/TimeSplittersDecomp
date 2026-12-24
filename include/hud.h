@@ -67,39 +67,29 @@ extern float g_SinTable[];
 extern char **languages[];
 extern int tickframenum;
 #if (defined(VERSION_US_1_1))
-extern char hudFirst[] __asm__("flashcount.166-40");
-extern char hudSecond[] __asm__("flashcount.166-32");
-extern char hudThird[] __asm__("flashcount.166-24");
-extern char hudRankFormat[] __asm__("flashcount.166-16");
-extern char hudRankLabel[] __asm__("flashcount.166-8");
+extern char hudFirst[];
+extern char hudSecond[];
+extern char hudThird[];
+extern char hudRankFormat[];
+extern char hudRankLabel[];
 #endif
 #if !((defined(VERSION_US_1_1)))
-extern char *hudnth[][4] __asm__("nth.144");
+extern char *nth[][4];
 #endif
 extern int gameframe;
 extern RadarChr *chrinfo;
 #if defined(VERSION_US_1_1)
-extern char pausedText[] __asm__("flashcount.166+8");
-extern char escortText[] __asm__("hudBagTimeLabel+48");
+extern char pausedText[];
+extern char escortText[];
 #endif
 
-extern HudTeamData hudTeamdata[] __asm__("teamdata");
-extern HudTexBuf *hudThistexbuf __asm__("thistexbuf");
-extern HudWindow hudWindow __asm__("window");
-extern HudCombo hudGuncombos[] __asm__("guncombos");
-extern HudAmmo hudAmmoinfo[] __asm__("ammoinfo");
-#ifdef VERSION_US_1_1
-extern RadarSpot spots[] __asm__("spots.156");
-#endif
-#if !(defined(VERSION_US_1_1))
-extern RadarSpot spots[] __asm__("spots.157");
-#endif
-extern int *hudFront __asm__("front");
-#ifdef VERSION_US_1_1
-extern int flashcount __asm__("flashcount.166");
-#endif
-#if !(defined(VERSION_US_1_1))
-extern int flashcount __asm__("flashcount.167");
-#endif
+extern HudTeamData teamdata[];
+extern HudTexBuf *thistexbuf;
+extern HudWindow window;
+extern HudCombo guncombos[];
+extern HudAmmo ammoinfo[];
+extern RadarSpot spots[];
+extern int *front;
+extern int flashcount;
 
 #endif

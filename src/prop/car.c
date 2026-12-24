@@ -38,11 +38,6 @@ __asm__(".include \"asm/data/prop/car.c.0/sdata.s\"");
 float sqrtf(float x);
 float sinf(float x);
 float cosf(float x);
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set pathAbsTwoPi, taxiDamagePi - 0x7c\n"
-        ".set pathAbsPi, taxiDamagePi - 0x78\n"
-        ".set pathAbsReversePi, taxiDamagePi - 0x74\n"
-        ".popsection");
 
 #define PATH_NODE(data) (*(PathNode **)&(data)->node)
 
@@ -179,15 +174,6 @@ __asm__(".purgem mtc1");
 float sqrtf(float x);
 float sinf(float x);
 float cosf(float x);
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set pathRelReverseTwoPi, taxiDamagePi - 0x70\n"
-        ".set pathRelReversePi, taxiDamagePi - 0x6c\n"
-        ".set pathRelTwoPi, taxiDamagePi - 0x68\n"
-        ".set pathRelPi, taxiDamagePi - 0x64\n"
-        ".set pathRelWobbleRate, taxiDamagePi - 0x60\n"
-        ".set pathRelWobblePhase, taxiDamagePi - 0x5c\n"
-        ".set pathRelWobbleScale, taxiDamagePi - 0x58\n"
-        ".popsection");
 
 #define REL_NODE(data) (*(PathRelNode **)&(data)->node)
 #define CAR_F(data, i) (((float *)(data))[i])

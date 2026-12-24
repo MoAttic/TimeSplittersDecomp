@@ -36,20 +36,6 @@ __asm__(
     ".set phaseText, . + 48\n"
     ".popsection"
 );
-#else
-__asm__(
-    ".pushsection .sdata,\"aw\",@progbits\n"
-    ".set lightFormat, . + 16\n"
-    ".popsection"
-);
-#endif
-#ifdef VERSION_US_1_1
-__asm__(
-    ".pushsection .sdata,\"aw\",@progbits\n"
-    ".globl mmMemFreeText\n"
-    ".set mmMemFreeText, . + 0x28\n"
-    ".popsection"
-);
 #endif
 __asm__(
     ".pushsection .sdata,\"aw\",@progbits\n"
@@ -574,7 +560,7 @@ void mmDrawPad(int x, int y) {
         if (editflags & 0x100000) {
             width += textWidth(left);
             width += textWidth(right);
-            width += mmDrawLighttype < 2 ? 28 : 50;
+            width += lighttype < 2 ? 28 : 50;
         }
         tx = x - width / 2;
         textOutline(tx, y + 6, mmDrawButton_text[1], menuitem_fgcol, 128);
@@ -585,8 +571,8 @@ void mmDrawPad(int x, int y) {
             dlFillRectangle(tx, y + 6, tx + 24, y + 18, 128);
             dlFillRectangle(tx + 4, y + 8, tx + 20, y + 16, hsv2col(lighthue, lightsaturation, lightvolume));
             tx += 28;
-            if (mmDrawLighttype >= 2) {
-                guiDrawImage(mmDrawLightphase + 24, 0x80808080, tx, y + 6);
+            if (lighttype >= 2) {
+                guiDrawImage(lightphase + 24, 0x80808080, tx, y + 6);
                 tx += 24;
             }
             textOutline(tx, y + 6, right, menuitem_fgcol, 128);

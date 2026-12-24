@@ -34,7 +34,7 @@ int sprintf(char *str, const char *fmt, ...)
 	f.base = str;
 	f.w = 0x7fffffff;
 	f.size = 0x7fffffff;
-	f.data = sprintf_impure_ptr;
+	f.data = _impure_ptr;
 	ap = (char *)__builtin_next_arg(fmt) - 48;
 	ret = vfprintf(&f, fmt, ap);
 	*f.p = 0;

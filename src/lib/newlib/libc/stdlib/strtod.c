@@ -483,12 +483,10 @@ ret:
 
 double strtod(const char *s, char **end)
 {
-	return _strtod_r(strtod_impure_ptr, s, end);
+	return _strtod_r(_impure_ptr, s, end);
 }
 
 float strtodf(const char *s, char **end)
 {
 	return (float)strtod(s, end);
 }
-
-__asm__(".text\n.align 3");

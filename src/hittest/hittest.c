@@ -6,7 +6,6 @@ float sqrtf(float x);
 
 __asm__(".include \"asm/data/hittest/hittest.c.0/sdata.s\"");
 
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.set hittestBig, . - 4\n.popsection");
 
 float hittestSqrtf(float x) __asm__("sqrtf");
 

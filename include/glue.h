@@ -27,13 +27,13 @@ void SetVSyncFlag(volatile int *flag, volatile long long *count);
 char *EndOfHeap(void);
 
 extern int errno __attribute__((section(".bss")));
-extern int fstatrErrno __asm__("errno") __attribute__((section(".bss")));
-extern int lseekrErrno __asm__("errno") __attribute__((section(".bss")));
-extern int readrErrno __asm__("errno") __attribute__((section(".bss")));
-extern int sbrkrErrno __asm__("errno") __attribute__((section(".bss")));
-extern int signalrErrno __asm__("errno") __attribute__((section(".bss")));
-extern int writerErrno __asm__("errno") __attribute__((section(".bss")));
+extern int errno __attribute__((section(".bss")));
+extern int errno __attribute__((section(".bss")));
+extern int errno __attribute__((section(".bss")));
+extern int errno __attribute__((section(".bss")));
+extern int errno __attribute__((section(".bss")));
+extern int errno __attribute__((section(".bss")));
 extern int ttyinit __attribute__((section(".data")));
-extern char *heap_ptr __asm__("heap_ptr.27") __attribute__((section(".data")));
+extern char *heap_ptr __attribute__((section(".data")));
 
 #endif

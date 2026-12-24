@@ -13,6 +13,6 @@ typedef struct {
 	void *data;
 } VsprintfFILE;
 
-extern int *vsprintf_impure_ptr __asm__("_impure_ptr") __attribute__((section(".data")));
+extern int *_impure_ptr __attribute__((section(".data")));
 
 #endif

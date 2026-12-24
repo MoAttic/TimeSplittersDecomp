@@ -3534,9 +3534,6 @@ void particleRender(int w, int h, unsigned int colour, float *a, float *b, float
 }
 
 extern struct { int pad; GlassTexSlot *tex; } *thistexbuf;
-/* The splitter suffixes the two repeated VIF names in this packet table. */
-__asm__(".set vif_load_mmtx,vif_entry_pass-32\n"
-        ".set vif_entry_loadm,vif_entry_pass-16\n");
 void sceVu0MulMatrix(float *, float *, float *);
 
 /**

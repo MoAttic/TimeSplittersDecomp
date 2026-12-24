@@ -29,15 +29,15 @@ char *mcseqSlotMakeName(int card) {
 	int slot = card & 3;
 	int port = card >> 2;
 	int multi = joyMtapGetSlots(port) >= 2;
-	mcseq_slotbuf[17] = port + '1';
+	mcseq_slotname[17] = port + '1';
 	if (!multi) {
-		mcseq_slotbuf[18] = 0;
+		mcseq_slotname[18] = 0;
 	} else {
-		mcseq_slotbuf[18] = '-';
-		mcseq_slotbuf[19] = slot + 'A';
-		mcseq_slotbuf[20] = 0;
+		mcseq_slotname[18] = '-';
+		mcseq_slotname[19] = slot + 'A';
+		mcseq_slotname[20] = 0;
 	}
-	return mcseq_slotbuf;
+	return mcseq_slotname;
 }
 #else
 /**
@@ -53,17 +53,17 @@ char *mcseqSlotMakeName(int card) {
 	int len = strlen(languages[cur_language][1460 / 4]);
 	int j;
 	j = len + 1;
-	sprintf(mcseq_slotbuf, mcseq_slotfmt, languages[cur_language][1460 / 4]);
-	mcseq_slotbuf[j] = port + '1';
+	sprintf(mcseq_slotname, mcseq_slotfmt, languages[cur_language][1460 / 4]);
+	mcseq_slotname[j] = port + '1';
 	j = len + 2;
 	if (!multi) {
-		mcseq_slotbuf[j] = 0;
+		mcseq_slotname[j] = 0;
 	} else {
-		mcseq_slotbuf[j] = '-';
-		mcseq_slotbuf[len + 3] = slot + 'A';
-		mcseq_slotbuf[len + 4] = 0;
+		mcseq_slotname[j] = '-';
+		mcseq_slotname[len + 3] = slot + 'A';
+		mcseq_slotname[len + 4] = 0;
 	}
-	return mcseq_slotbuf;
+	return mcseq_slotname;
 }
 #endif
 
@@ -251,13 +251,13 @@ int mcseqTick(void)
 		break;
 	case 10:
 #ifdef VERSION_US_1_1
-		strcpy(formatMessage, vafmt(cardText, mcseqSlotGetLongName()));
-		mcseq_msg = formatMessage;
+		strcpy(msg, vafmt(cardText, mcseqSlotGetLongName()));
+		mcseq_msg = msg;
 		mcseq_msg2 = formatChoice;
 #else
-		strcpy(formatMessage, vafmt(cardText, languages[cur_language][366], mcseqSlotGetLongName(),
+		strcpy(msg, vafmt(cardText, languages[cur_language][366], mcseqSlotGetLongName(),
 			languages[cur_language][367], languages[cur_language][368]));
-		mcseq_msg = formatMessage;
+		mcseq_msg = msg;
 		mcseq_msg2 = languages[cur_language][369];
 #endif
 		if (joyNewBut(mcseq_controller) & 0x20) {
@@ -483,7 +483,7 @@ void mcseq_pageDraw(void *pagev)
 				r[1] = mcseqWindow.y0 + b->y + 1;
 				r[2] = r[0] + mcseqZoomboxes[0].w - 4;
 				r[3] = mcseqWindow.y0 + b->y + b->h - 1;
-				dlFillRectangle(r[0], r[1], r[2], r[3], mcseqFlashalpha | 0x8000);
+				dlFillRectangle(r[0], r[1], r[2], r[3], flashalpha | 0x8000);
 			}
 		}
 		menuitemHighlight(page);
@@ -698,10 +698,8 @@ int mcseqGetState(void)
 }
 
 #ifdef VERSION_US_1_1
-__asm__(".pushsection .rodata\n.set messageText, .\n.popsection");
 __asm__(".include \"asm/data/front/mcseq.c.0/rodata.0290_0520.s\"");
 #else
-__asm__(".pushsection .rodata\n.set messageText, .\n.popsection");
 __asm__(".include \"asm/data/front/mcseq.c.0/rodata.0150_01c0.s\"");
 #endif
 
@@ -991,17 +989,13 @@ __asm__(
 	"\t.popsection\n"
 	".pushsection .bss,\"aw\",@nobits\n"
 	"\t.align 0\n"
-	"\t.globl mcseq_slotname.90\n"
-"mcseq_slotname.90:\n"
+"mcseq_slotname:\n"
 	"\t.space 32\n"
-	"\t.globl msg.100\n"
-"msg.100:\n"
+"msg:\n"
 	"\t.space 128\n"
-	"\t.globl messageline1.161\n"
-"messageline1.161:\n"
+"messageline1:\n"
 	"\t.space 256\n"
-	"\t.globl messageline2.162\n"
-"messageline2.162:\n"
+"messageline2:\n"
 	"\t.space 256\n"
 	"\t.globl mcseq_filename\n"
 "mcseq_filename:\n"

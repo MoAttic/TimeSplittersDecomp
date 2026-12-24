@@ -31,24 +31,9 @@ extern int testptr;
 extern const char torchTextureName[];
 extern void *zbuffer;
 
-#ifdef VERSION_US_2_0
-extern const char *flareTexturenames[8] __asm__("flareTexturenames__0036a290");
+extern const char *flareTexturenames[8];
 extern ZBPoint *zbval[4];
-extern int flareTextureNum[8] __asm__("flareTextureNum__0036a5b8");
-#endif
-#ifdef VERSION_US_2_0
-#elif defined(VERSION_US_1_1)
-extern const char *flareTexturenames[8] __asm__("flareTexturenames__0035f310");
-extern ZBPoint *zbval[4];
-extern int flareTextureNum[8] __asm__("flareTextureNum__0035f638");
-#endif
-#ifdef VERSION_US_2_0
-#elif defined(VERSION_US_1_1)
-#else
-extern const char *flareTexturenames[8] __asm__("flareTexturenames__0036a620");
-extern ZBPoint *zbval[4];
-extern int flareTextureNum[8] __asm__("flareTextureNum__0036a948");
-#endif
+extern int flareTextureNum[8];
 #ifdef VERSION_US_2_0
 #else
 extern TorchProp *torchprop;
@@ -59,17 +44,17 @@ extern Torch torches[];
 #ifdef VERSION_US_2_0
 #else
 #ifdef VERSION_US_1_1
-extern FlareFx flares[9] __asm__("flares__01fe2a00");
+extern FlareFx flares[9];
 #endif
 #endif
 #ifdef VERSION_US_2_0
 #else
 #ifdef VERSION_US_1_1
 #else
-extern FlareFx flares[9] __asm__("flares__01fe71c0");
+extern FlareFx flares[9];
 #endif
 #endif
-extern GSWord initImage[2] __asm__("init_mp3.111");
+extern GSWord init_mp3[2];
 extern FlareData flaredata[3];
 extern int *currentplayer;
 extern GlowTexBuffer *thistexbuf;

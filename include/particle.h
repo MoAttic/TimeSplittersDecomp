@@ -51,5 +51,5 @@ extern unsigned int ucode_loadgif[];
 extern unsigned int ucode_loadxyzw[];
 extern unsigned int ucode_loadst[];
 extern unsigned int ucode_loadrgba[];
-extern float explosionMaxDistance[] __asm__("pgroups+4");
+extern float explosionMaxDistance[];
 #endif

@@ -208,15 +208,15 @@ void openRgb(char *filename, Image *img) {
 		h.zsize = ((h.zsize & 255) << 8) | (h.zsize >> 8);
 	}
 	for (i = 0; i <= h.zsize; i++) {
-		h.buffers[i] = imageMemAlloc(h.xsize * 256, 0);
+		h.buffers[i] = memAlloc(h.xsize * 256, 0);
 		if (!h.buffers[i])
 			exit(1);
 	}
 	if ((h.type & 0xff00) == 256) {
 		unsigned int rows = h.ysize * h.zsize;
 		x = rows * 4;
-		h.rowstart = imageMemAlloc(((unsigned)x + 15) & ~15, 0);
-		h.rowsize = imageMemAlloc(((unsigned)x + 15) & ~15, 0);
+		h.rowstart = memAlloc(((unsigned)x + 15) & ~15, 0);
+		h.rowsize = memAlloc(((unsigned)x + 15) & ~15, 0);
 		if (!h.rowstart || !h.rowsize)
 			exit(1);
 		h.dataStart = 512 + rows * 8;
@@ -261,11 +261,11 @@ void openRgb(char *filename, Image *img) {
 		}
 	}
 	if (h.rowsize)
-		imageMemFree(h.rowsize);
+		memFree(h.rowsize);
 	if (h.rowstart)
-		imageMemFree(h.rowstart);
+		memFree(h.rowstart);
 	for (i = h.zsize; i >= 0; i--)
-		imageMemFree(h.buffers[i]);
+		memFree(h.buffers[i]);
 }
 
 /**
@@ -305,7 +305,7 @@ int getImageFormat(unsigned short *hdr) {
 int imageGetDetails(char *filename) {
 	bigbuffer = scratchbuffer;
 	downloadbuffer = scratchbuffer + 0x10480;
-	imageFileLoadTo(filename, bigbuffer, imageFileSize(filename));
+	imageFileLoadTo(filename, bigbuffer, fileSize(filename));
 	return getImageFormat((unsigned short *)bigbuffer);
 }
 

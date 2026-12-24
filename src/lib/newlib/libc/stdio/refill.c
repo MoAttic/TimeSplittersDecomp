@@ -15,7 +15,7 @@ static int lflush(refillFILE *fp)
 int __srefill(refillFILE *fp)
 {
 	if (fp->data == 0)
-		fp->data = refill_impure_ptr;
+		fp->data = _impure_ptr;
 	if (!fp->data->sdidinit)
 		__sinit(fp->data);
 	fp->r = 0;

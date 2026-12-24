@@ -1257,9 +1257,9 @@ int sceCdInit(int requested)
 	/* Reset every RPC binding before asking the IOP for the init client. */
 	thread = GetThreadId();
 	__asm__ volatile("lui %0,%%hi(CD_debug)" : "=r"(debugPage));
-	__asm__ volatile("lui %0,%%hi(c_cnt.78)" : "=r"(tmp));
+	__asm__ volatile("lui %0,%%hi(c_cnt)" : "=r"(tmp));
 	__asm__ volatile("lui %0,%%hi(my_thid)" : "=r"(threadPage));
-	__asm__ volatile("lw %0,%%lo(c_cnt.78)(%1)" : "=r"(current) : "r"(tmp) : "memory");
+	__asm__ volatile("lw %0,%%lo(c_cnt)(%1)" : "=r"(current) : "r"(tmp) : "memory");
 	reset = -1;
 	__asm__ volatile("lui %0,%%hi(_it_bind)" : "=r"(bind));
 	__asm__ volatile("lui %0,%%hi(Init_seq)" : "=r"(seqPage));
@@ -1286,7 +1286,7 @@ int sceCdInit(int requested)
 	__asm__ volatile("sw %0,%%lo(_scmd_bind)(%1)" : : "r"(reset), "r"(scmd) : "memory");
 	__asm__ volatile("sw %0,%%lo(_scmd_dr_bind)(%1)" : : "r"(reset), "r"(dr) : "memory");
 	__asm__ volatile("sw %0,%%lo(_scmd_bk_bind)(%1)" : : "r"(reset), "r"(bk) : "memory");
-	__asm__ volatile("sw %0,%%lo(c_cnt.78)(%1)" : : "r"(current), "r"(tmp) : "memory");
+	__asm__ volatile("sw %0,%%lo(c_cnt)(%1)" : : "r"(current), "r"(tmp) : "memory");
 	__asm__ volatile("sw %0,%%lo(_it_bind)(%1)" : : "r"(reset), "r"(bind) : "memory");
 	__asm__ volatile(".p2align 3");
 bind_client:
@@ -1295,7 +1295,7 @@ bind_client:
 		if (result < 0) {
 			int count;
 			__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(delay) : "r"(debugPage) : "memory");
-			__asm__("lw %0,%%lo(c_cnt.78)(%1)" : "=r"(count) : "r"(countPage) : "memory");
+			__asm__("lw %0,%%lo(c_cnt)(%1)" : "=r"(count) : "r"(countPage) : "memory");
 			if (delay > 0) {
 				__asm__ volatile("addiu %0,%1,%%lo(initError)" : "=r"(format) : "r"(errorPage));
 				printf((const char *)format, result, count);

@@ -15,10 +15,8 @@ int vsprintf(char *str, const char *fmt, va_list ap)
 	f.base = str;
 	f.w = 0x7fffffff;
 	f.size = 0x7fffffff;
-	f.data = vsprintf_impure_ptr;
+	f.data = _impure_ptr;
 	ret = vfprintf(&f, fmt, ap);
 	*f.p = 0;
 	return ret;
 }
-
-/* The program pads the end of the unit to eight bytes. */

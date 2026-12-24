@@ -1,5 +1,6 @@
 #ifndef SIFCMD_H
 #define SIFCMD_H
+#include "iopreset.h"
 
 struct command;
 struct command_data;
@@ -27,7 +28,6 @@ extern void sceSifSetDChain(void);
 extern void isceSifSetDChain(void);
 
 struct transfer;
-extern int sifcmdSceSifSetReg(int reg, int value) __asm__("sceSifSetReg");
 extern int sifcmdSceSifSetDma(struct transfer *list, int count) __asm__("sceSifSetDma");
 extern int isceSifSetDma(struct transfer *list, int count);
 

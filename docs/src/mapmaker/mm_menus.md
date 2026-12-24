@@ -144,7 +144,7 @@ Parameters:
 ### messageGetState
 
 ```c
-int messageGetState(void);
+static int messageGetState(void);
 ```
 
 Gets the result of the last message box.
@@ -154,7 +154,7 @@ Returns: 0 while open, 1 for accept, 2 for cancel.
 ### messagePageDraw
 
 ```c
-void messagePageDraw(void);
+static void messagePageDraw(void);
 ```
 
 Draws the message box frame and its text once the box has finished opening.
@@ -162,7 +162,7 @@ Draws the message box frame and its text once the box has finished opening.
 ### defaultmessagetick
 
 ```c
-int defaultmessagetick(void);
+static int defaultmessagetick(void);
 ```
 
 Default message box input. Any of the confirm or cancel buttons accepts.
@@ -172,7 +172,7 @@ Returns: 1 when a button was pressed, otherwise 0.
 ### messagePageTick
 
 ```c
-void messagePageTick(void);
+static void messagePageTick(void);
 ```
 
 Keeps the mouse inside the message box and runs its check function. When it returns a result the page closes, a sound plays and the saved flags are restored.

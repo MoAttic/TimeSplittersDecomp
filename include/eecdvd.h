@@ -123,7 +123,7 @@ extern int _i_mode __attribute__((section(".bss")));
 extern int _ncmd_bind;
 extern int _scmd_bk_bind;
 extern int _it_bind __attribute__((section(".data")));
-extern int initCount __asm__("c_cnt.78") __attribute__((section(".data")));
+extern int c_cnt __attribute__((section(".data")));
 extern int _dr_mode __attribute__((section(".bss")));
 extern int _scmd_dr_bind __attribute__((section(".data")));
 

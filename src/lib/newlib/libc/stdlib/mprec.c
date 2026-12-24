@@ -242,7 +242,7 @@ struct MprecBigint *_pow5mult(struct MprecReent *r, struct MprecBigint *b, int e
 	int low = exponent & 3;
 
 	if (low)
-		b = _multadd(r, b, powers[low - 1], 0);
+		b = _multadd(r, b, p05[low - 1], 0);
 	if (!(exponent >>= 2))
 		return b;
 	if (!(power = r->powers)) {
@@ -513,7 +513,7 @@ double _mprec_log10(int n)
 	double result = 1.0;
 
 	if (n < 24)
-		return mprec__mprec_tens[n];
+		return __mprec_tens[n];
 	while (n > 0) {
 		result *= 10.0;
 		n--;

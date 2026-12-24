@@ -53,9 +53,6 @@ __asm__(".include \"asm/data/front/frontfx.c.0/data.s\"");
 __asm__(".include \"asm/data/front/frontfx.c.0/sdata.s\"");
 __asm__(".include \"asm/data/front/frontfx.c.0/bss.s\"");
 
-__asm__(".pushsection .rodata,\"a\",@progbits\n"
-	".set frontLogoTexture, . + 0x110\n.set frontLogoAltTexture, . + 0x138\n"
-	".set frontGlowTexture, . + 0x160\n.set frontGlowAltTexture, . + 0x180\n.popsection");
 
 /**
  * Queues the logo and background textures of the front end effects.
@@ -77,7 +74,7 @@ void frontfxPreload(void)
 		__asm__("" : "+r"(flareCount));
 		preloadAddTexName(frontLogoTexture, 0);
 		preloadAddTexName(frontLogoAltTexture, 0);
-		flare = frontFlareTextureNames;
+		flare = flareTexturenames;
 		do {
 			preloadAddTexName(*flare++, 0);
 		} while (--flareCount >= 0);
@@ -97,7 +94,7 @@ void frontfxReset(void)
 	logotop1num = preloadGetTexName(frontLogoTexture)->id;
 	logotop2num = preloadGetTexName(frontLogoAltTexture)->id;
 	for (j = 0; j < 5; j++) {
-		frontFlareNumbers[j] = preloadGetTexName(frontFlareTextureNames[j])->id;
+		flareTextureNum[j] = preloadGetTexName(flareTexturenames[j])->id;
 	}
 	frontfxtime = 0.0f;
 	fronttime = 0.0f;
@@ -242,11 +239,11 @@ void frontfxGfx(int state)
 			frontfxLogoGfx(state);
 			dlSetBlend(FRONT_BLEND + 1);
 			sqrtf(flarescalarx * flarescalarx + flarescalary * flarescalary);
-			for (i = 0; i < frontfxFlares.count; i++) {
+			for (i = 0; i < flares.count; i++) {
 				float intensity = flareintensity[i] * 127.0f;
-				float g = frontfxFlares.colour[i][1] * 127.0f;
-				float r = frontfxFlares.colour[i][0] * 127.0f;
-				float b = frontfxFlares.colour[i][2] * 127.0f;
+				float g = flares.colour[i][1] * 127.0f;
+				float r = flares.colour[i][0] * 127.0f;
+				float b = flares.colour[i][2] * 127.0f;
 				unsigned int alpha = (unsigned int)intensity;
 				unsigned int red = (unsigned int)r << 24;
 				unsigned int redAlpha = red | alpha;
@@ -254,11 +251,11 @@ void frontfxGfx(int state)
 				unsigned int green = (unsigned int)g << 16;
 				unsigned int bg = blue | green;
 				unsigned int col = redAlpha | bg;
-				float x = logoposx + window.hw * flarescalarx * frontfxFlares.offset[i];
-				float y = logoposy + window.hh * -flarescalary * frontfxFlares.offset[i];
-				float w = frontfxFlares.scale[i] * 256.0f;
+				float x = logoposx + window.hw * flarescalarx * flares.offset[i];
+				float y = logoposy + window.hh * -flarescalary * flares.offset[i];
+				float w = flares.scale[i] * 256.0f;
 				float h = w * 0.5f;
-				frontfxDlSelectTextureKick(frontFlareNumbers[frontfxFlares.tex[i]]);
+				frontfxDlSelectTextureKick(flareTextureNum[flares.tex[i]]);
 				dlTextureRectangleFloat(x - w, y - h, x + w, y + h, 0, 0, 1024, 1024, col);
 			}
 		}
@@ -466,7 +463,7 @@ void frontfxBgTick(void)
 {
 #ifdef VERSION_US_1_1
 	if (joyNewBut(0) & 8) {
-		frontfxPageInCall();
+		frontfxPageIn();
 	}
 	frontbgtranslatey1 += 0.0008f;
 	frontbgtime += 1.0f / 60.0f;
@@ -774,4 +771,3 @@ __asm__(
 	"\t.popsection\n"
 );
 #endif
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

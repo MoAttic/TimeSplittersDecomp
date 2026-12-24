@@ -234,12 +234,12 @@ int unlockedset(UnlockSet *set) {
 
 /* The early disc indexes the story table directly. Later discs step through the level fields. */
 #ifdef VERSION_US_1_1
-#define STORY_LEVEL unlockStorydata[level].lvl
+#define STORY_LEVEL storydata[level].lvl
 #define STORY_LOOP(first, end) for (level = first; level < end; level++)
 #else
 #define STORY_LEVEL (*(StoryLevel *)(off + (unsigned)base))
 #define STORY_LOOP(first, end) \
-	UnlockStoryEntry *base = unlockStorydata; \
+	UnlockStoryEntry *base = storydata; \
 	int off; \
 	for (off = sizeof(StoryLevel) + (first) * sizeof(UnlockStoryEntry), level = first; \
 	     level < end; level++, off += sizeof(UnlockStoryEntry))

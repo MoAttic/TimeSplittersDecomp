@@ -24,8 +24,8 @@ int printf(const char *fmt, ...)
 	va_list ap;
 
 	ap = (char *)__builtin_next_arg(fmt) - 56;
-	printf_impure_ptr->stdout_->data = printf_impure_ptr;
-	ret = vfprintf(printf_impure_ptr->stdout_, fmt, ap);
+	_impure_ptr->stdout_->data = _impure_ptr;
+	ret = vfprintf(_impure_ptr->stdout_, fmt, ap);
 	va_end(ap);
 	return ret;
 }

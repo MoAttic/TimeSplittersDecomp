@@ -37,11 +37,6 @@ void frontmpgMake(void);
 void mapmakerMake(void);
 
 __asm__(".include \"asm/data/boss/boss.c.0/data.s\"");
-__asm__(".pushsection .rodata\n"
-        ".set bossIopImage, .\n.set bossModule1, . + 32\n.set bossModule2, . + 64\n"
-        ".set bossModule3, . + 96\n.set bossModule4, . + 128\n.set bossModule5, . + 160\n"
-        ".set bossModule6, . + 192\n.set bossModule7, . + 224\n.set bossModule8, . + 256\n"
-        ".popsection");
 __asm__(".include \"asm/data/boss/boss.c.0/rodata.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/sdata.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/sbss.s\"");
@@ -579,11 +574,6 @@ void gameDeferedReset(BossParms *parms);
 
 #ifdef VERSION_US_1_1
 void logevent(int event);
-__asm__(".set bossCpuMainStart, bossIopImage + 288\n.set bossGsNotDoneStart, bossIopImage + 304\n"
-        ".set bossGsNotDoneEnd, bossIopImage + 328\n.set bossDmaFailed, bossIopImage + 352");
-#else
-__asm__(".set bossGsNotDoneStart, bossIopImage + 288\n.set bossGsNotDoneEnd, bossIopImage + 312\n"
-        ".set bossDmaFailed, bossIopImage + 336");
 #endif
 
 void scePrintf(const char *fmt, ...);
@@ -1020,7 +1010,6 @@ void EnableIntc(int);
 int sceGsGetIMR(void);
 void sceGsPutIMR(int);
 void SleepThread(void);
-__asm__(".set bossILink, bosscammode - 8\n.set bossPropView, bossDmaFailed + 24");
 
 /* EE addresses are 32 bits. GNU as otherwise expands la with daddiu. */
 __asm__(".macro la reg, symbol\n"
@@ -1189,5 +1178,3 @@ void clearvram(int red, int green, int blue, int alpha) {
     sceDmaSendN(gif, (void *)address, sceGifPkSize(&packet));
     sceGsSyncPath(0, 0);
 }
-
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

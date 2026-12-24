@@ -56,7 +56,7 @@ extern int val1;
 
 extern unsigned long long newrndseedval;
 
-extern int joyGameframe __asm__("gameframe");
-extern int joyTickframesi __asm__("tickframesi");
+extern int gameframe;
+extern int tickframesi;
 
 #endif

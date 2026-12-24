@@ -31,31 +31,28 @@ int lvGetOverseerState(void);
 float lvGetOverseerBackSleepTime(void);
 void lvInitStoryState(void);
 
-extern int challenge9cChrset[];
+extern int challenge9c_chrset[];
 extern int gunpresets[][5];
-extern int levelDefaultChrset[];
+extern int default_chrset[];
 extern int setup_prison[];
 extern int story_state1;
 extern LastStandSpawn *tmparray[];
 
-extern unsigned char *mmtempbuffer;
 extern unsigned char *mmtempbuffer;
 extern TilePads *tilepaddata[];
 extern int chrpresets[][11];
 extern int allowedcheats;
 extern int selectedcheats;
 extern int unlockedcheats;
-extern int unlockedcheats;
-extern int selectedcheats;
-extern int tmpguns[] __asm__("tmpguns.107");
+extern int tmpguns[];
 extern unsigned char setup_tileset[];
 extern LvGun guns[];
 extern LastStandCharacter *chrinfo;
 extern LvsetupPlayer *players;
 
-extern int lvsetupCurgameparms[] __asm__("curgameparms");
-extern LvItemDef lvsetupItemdefs[] __asm__("itemdefs");
-extern LvGunCombo lvsetupGuncombos[] __asm__("guncombos");
-extern LvPad *lvsetupLevelpads __asm__("levelpads");
+extern int curgameparms[];
+extern LvItemDef itemdefs[];
+extern LvGunCombo guncombos[];
+extern LvPad *levelpads;
 
 #endif

@@ -80,7 +80,7 @@ void sceTtyHandler(int event, int param, void *arg)
 				int offset = info->state[1];
 				char *buffer = info->read_buffer;
 
-				amount = ttySceDeci2ExRecv(info->handle, buffer + offset, amount);
+				amount = sceDeci2ExRecv(info->handle, buffer + offset, amount);
 			}
 			if (amount < 0)
 				kprintf(ttyMessages + 40);
@@ -102,7 +102,7 @@ void sceTtyHandler(int event, int param, void *arg)
 		}
 		break;
 	case 3:
-		sent = ttySceDeci2ExSend(info->handle, info->write_buffer, info->state[0]);
+		sent = sceDeci2ExSend(info->handle, info->write_buffer, info->state[0]);
 		if (sent < 0) {
 			kprintf(ttyMessages + 64, sent);
 			info->state[2] = 0;
@@ -243,7 +243,7 @@ int sceTtyInit(void)
 	register void *read_buffer;
 	register unsigned int uncached;
 
-	ttyFlushCache(0);
+	FlushCache(0);
 	info->handle = ttySceDeci2Open(0x210, info, sceTtyHandler);
 	if (*(volatile int *)&info->handle < 0)
 		return 0;

@@ -34,7 +34,7 @@ extern void *animMTXarray;
 extern int animRightTag[];
 
 extern AnimEntry *animPAnimations[] __asm__("pAnimations");
-extern Skeleton animSkeletons[] __asm__("skeletons");
+extern Skeleton skeletons[];
 extern int *animCurrentplayer __asm__("currentplayer");
 
 #endif

@@ -55,7 +55,7 @@ void lvTileSetLevelPreload(void) {
                     int tileValue;
                     int k;
                     if ((unsigned int)(t - 5) < 15) {
-                        int num = lvGetPropNum(lvsetupItemdefs[(short)t].prop);
+                        int num = lvGetPropNum(itemdefs[(short)t].prop);
                         if (num > 0) {
                             propAddPreLoad(num);
                         }
@@ -64,7 +64,7 @@ void lvTileSetLevelPreload(void) {
                     
                     tileValue = (short)tileValue;
                     k = tileValue - 5;
-                    if ((unsigned int)k < 4 && ((LvTsParms *)lvsetupCurgameparms)->teams[k] && lvsetupCurgameparms[18] == 2) {
+                    if ((unsigned int)k < 4 && ((LvTsParms *)curgameparms)->teams[k] && curgameparms[18] == 2) {
                         propAddPreLoad(tileValue + 315);
                     }
                     q += 4;
@@ -171,7 +171,7 @@ void lvCreateTileSetSetup(LvTileSetSetup *s) {
                     int id, ext;
                     unsigned int code;
                     code = t;
-                    id = lvsetupItemdefs[(short)t].prop;
+                    id = itemdefs[(short)t].prop;
                     for (k = 0; k < pads->count; k++)
                         if (pads->pads[k].id == *(short *)(q + 2))
                             break;
@@ -249,7 +249,7 @@ void lvCreateTileSetSetup(LvTileSetSetup *s) {
                                 break;
                             }
                             if (prop->type == 1) {
-                                if (lvGetPropNum(lvsetupItemdefs[*(short *)q].prop) == 325)
+                                if (lvGetPropNum(itemdefs[*(short *)q].prop) == 325)
                                     prop->height = 0.17f;
                                 else
                                     prop->height = 0.47f;
@@ -277,8 +277,6 @@ __asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.005c_0060.s\"");
 
 
 
-__asm__(".set levelDefaultChrset, default_chrset.99\n"
-        ".set challenge9cChrset, challenge9c_chrset.100");
 
 /**
  * Gets the list of character types allowed in a level.
@@ -288,8 +286,8 @@ __asm__(".set levelDefaultChrset, default_chrset.99\n"
  * @note A special challenge setting overrides the level list.
  */
 int *lvGetLevelChrTypeNums(int level) {
-    if ((lvsetupCurgameparms[20] & 0x20) && lvsetupCurgameparms[17] == 26) {
-        return challenge9cChrset;
+    if ((curgameparms[20] & 0x20) && curgameparms[17] == 26) {
+        return challenge9c_chrset;
     }
     switch (level) {
     case 2:
@@ -318,7 +316,7 @@ int *lvGetLevelChrTypeNums(int level) {
     case 103:
     case 104:
     case 105:
-        return levelDefaultChrset;
+        return default_chrset;
     case 12:
     case 27:
         return chrpresets[8];
@@ -335,7 +333,7 @@ int *lvGetLevelChrTypeNums(int level) {
     case 24:
         return chrpresets[5];
     }
-    return levelDefaultChrset;
+    return default_chrset;
 }
 
 #ifdef VERSION_US_1_1
@@ -356,7 +354,7 @@ void lvGetChrTypeNumFromSetup(int slot, int *selected, int *levelDefault) {
     register int *parms __asm__("$5");
 
     *selected = -1;
-    parms = lvsetupCurgameparms;
+    parms = curgameparms;
     mode = parms[18];
     inRange = slot < 11;
     if (inRange) {
@@ -417,7 +415,7 @@ int *challengeGetSetup(void);
  */
 int lvGetGunComboNums(int param0) {
     int i;
-    if (lvsetupCurgameparms[18] == 7) {
+    if (curgameparms[18] == 7) {
         int allowed = allowedcheats & 0x40;
         int active = unlockedcheats & selectedcheats;
         if (allowed & active) {
@@ -443,7 +441,7 @@ int lvGetGunComboNums(int param0) {
             return (int)tmpguns;
         }
     }
-    if (lvsetupCurgameparms[18] == 6) {
+    if (curgameparms[18] == 6) {
         switch (lvlevelnum) {
         case 9:
         case 12:
@@ -456,7 +454,7 @@ int lvGetGunComboNums(int param0) {
             return (int)gunpresets[12];
         }
     }
-    if (lvsetupCurgameparms[20] & 0x20) {
+    if (curgameparms[20] & 0x20) {
         int *challenge = challengeGetSetup();
         if (challenge[6] >= 0) {
             return (int)gunpresets[challenge[6]];
@@ -674,7 +672,7 @@ void *lvGetLevelSetup(int level) {
     case 7:
         break;
     default:
-        if (lvsetupCurgameparms[18] == 7) {
+        if (curgameparms[18] == 7) {
             ret = lvGetSTORYSetup(level);
         } else {
             ret = lvGetARCADESetup(level);
@@ -693,7 +691,7 @@ unsigned short *mmfileGetInfo(void *buf);
  * @note Level 100 reads indirect ids from the loaded map file.
  */
 int lvGetPropNum(int propid) {
-    if ((lvsetupCurgameparms[20] & 0x20) && lvsetupCurgameparms[17] == 7 && propid == 324) {
+    if ((curgameparms[20] & 0x20) && curgameparms[17] == 7 && propid == 324) {
         return 334;
     }
     if (propid >= 0) {
@@ -751,7 +749,7 @@ int lvGetPropNum(int propid) {
     case -2:
     case -1: {
         int *combo = ((int *(*)(void))lvGetGunComboNums)();
-        LvGunCombo *gc = &lvsetupGuncombos[combo[~propid]];
+        LvGunCombo *gc = &guncombos[combo[~propid]];
         int gun = gc->gun;
         if (gun == -1) {
             return 0x80000000;
@@ -764,12 +762,12 @@ int lvGetPropNum(int propid) {
     case -6: {
         int want = -5 - propid;
         int i;
-        for (i = 0; i < lvsetupCurgameparms[3]; i++) {
-            if (((unsigned char *)lvsetupCurgameparms)[16 + i] == want) {
+        for (i = 0; i < curgameparms[3]; i++) {
+            if (((unsigned char *)curgameparms)[16 + i] == want) {
                 break;
             }
         }
-        if (i < lvsetupCurgameparms[3]) {
+        if (i < curgameparms[3]) {
             return want + 337;
         }
         break;
@@ -903,7 +901,7 @@ int lvGetRandomPad(int chr, int input) {
     __asm__("" : "+r"(setup));
     if (!setup || !setup->count)
         return (int)(numpads * (newrnd() * (1.0f / 4294967296.0f)));
-    if ((lvsetupCurgameparms[20] & 0x20001) == 1)
+    if ((curgameparms[20] & 0x20001) == 1)
         flags |= 1 << (*(int *)(chr + 24) + 1);
     {
         register int *out __asm__("$20");
@@ -916,7 +914,7 @@ int lvGetRandomPad(int chr, int input) {
             out = list;
             do {
                 int ok;
-                if ((lvsetupCurgameparms[20] & 0x20) && (unsigned int)lvsetupCurgameparms[17] < 2)
+                if ((curgameparms[20] & 0x20) && (unsigned int)curgameparms[17] < 2)
                     ok = lvCheckCreateFlagsChallenge(((SpawnPad *)(off + (unsigned)setup->pads))->flags);
                 else
                     ok = lvCheckCreateFlags(((SpawnPad *)(off + (unsigned)setup->pads))->flags);
@@ -996,7 +994,7 @@ int lvGetRandomPadExtref(int flags, float *pos) {
         float d[3];
         float e[3];
         float dist;
-        pad = &lvsetupLevelpads[(int)(numpads * (newrnd() * (1.0f / 4294967296.0f)))];
+        pad = &levelpads[(int)(numpads * (newrnd() * (1.0f / 4294967296.0f)))];
         ok = 1;
         d[0] = pad->pos[0] - pos[0];
         d[1] = pad->pos[1] - pos[1];
@@ -1061,7 +1059,7 @@ int lvGetPseudoRandomPadExtref(int flags) {
             if (index < 0)
                 index += numpads;
             player = 0;
-            pad = &lvsetupLevelpads[index];
+            pad = &levelpads[index];
             ok = 1;
             d[0] = pad->pos[0] - players[player].pos[0];
             d[1] = pad->pos[1] - players[player].pos[1];
@@ -1114,7 +1112,7 @@ int lvGetPseudoRandomPadExtref(int flags) {
             if (index < 0)
                 index += numpads;
             player = 1;
-            pad = &lvsetupLevelpads[index];
+            pad = &levelpads[index];
             ok = 1;
             d[0] = pad->pos[0] - players[player].pos[0];
             d[1] = pad->pos[1] - players[player].pos[1];
@@ -1215,7 +1213,7 @@ void setupProp(LvsetupLvSetupProp *p) {
  * @return 1 when the entry applies, else 0.
  */
 int lvCheckCreateFlags(unsigned int flags) {
-    switch (lvsetupCurgameparms[18]) {
+    switch (curgameparms[18]) {
     case 1:
         if (flags & 0x1) {
             return 1;
@@ -1247,13 +1245,13 @@ int lvCheckCreateFlags(unsigned int flags) {
         }
         break;
     case 7:
-        if (lvsetupCurgameparms[19] == 0 && (flags & 0x40)) {
+        if (curgameparms[19] == 0 && (flags & 0x40)) {
             return 1;
         }
-        if (lvsetupCurgameparms[19] == 1 && (flags & 0x80)) {
+        if (curgameparms[19] == 1 && (flags & 0x80)) {
             return 1;
         }
-        if (lvsetupCurgameparms[19] == 2 && (flags & 0x100)) {
+        if (curgameparms[19] == 2 && (flags & 0x100)) {
             return 1;
         }
         break;
@@ -1310,12 +1308,12 @@ void lvLevelSetupPreload(void) {
                     propAddPreLoad(n);
                 } else if (p->prop < -20) {
                     if (p->prop >= -25) {
-                        LvGunCombo *gc = &lvsetupGuncombos[combo[-(p->prop + 20) - 1]];
+                        LvGunCombo *gc = &guncombos[combo[-(p->prop + 20) - 1]];
                         propAddPreLoad(guns[gc->gun].pickup);
                     }
                 }
-                if ((unsigned int)(-6 - p->prop) < 4 && ((LvPreParms *)lvsetupCurgameparms)->teams[-6 - p->prop] &&
-                    lvsetupCurgameparms[18] == 2) {
+                if ((unsigned int)(-6 - p->prop) < 4 && ((LvPreParms *)curgameparms)->teams[-6 - p->prop] &&
+                    curgameparms[18] == 2) {
                     propAddPreLoad(314 - p->prop);
                 }
             }
@@ -1324,7 +1322,7 @@ void lvLevelSetupPreload(void) {
             LvPreC *p = &setup->c[i];
             propAddPreLoad(p->prop);
         }
-        if (lvlevelnum != 27 || lvsetupCurgameparms[18] == 7) {
+        if (lvlevelnum != 27 || curgameparms[18] == 7) {
             for (i = 0; i < setup->numd; i++) {
                 LvPreD *p = &setup->d[i];
                 if (lvCheckCreateFlags(p->flags)) {
@@ -1337,7 +1335,7 @@ void lvLevelSetupPreload(void) {
             propAddPreLoad(p->prop);
         }
     }
-    if (!(lvsetupCurgameparms[20] & 0x20) || lvsetupCurgameparms[17] != 15) {
+    if (!(curgameparms[20] & 0x20) || curgameparms[17] != 15) {
         return;
     }
     propAddPreLoad(202);
@@ -1402,12 +1400,12 @@ void lvLevelSetup(void) {
                         id = 0;
                     if (p->type == 2) {
 
-                        ammo = guns[lvsetupGuncombos[id].gun].ammo;
-                        quantity = guns[lvsetupGuncombos[id].gun].quantity;
-                        if (guns[lvsetupGuncombos[id].other].ammo == ammo)
+                        ammo = guns[guncombos[id].gun].ammo;
+                        quantity = guns[guncombos[id].gun].quantity;
+                        if (guns[guncombos[id].other].ammo == ammo)
                             quantity *= 2;
                     }
-                    if (lvsetupCurgameparms[18] != 5 || p->type != 1) {
+                    if (curgameparms[18] != 5 || p->type != 1) {
                         obj = propNewPickupOnPadExtref(n, p->type, id, p->height, p->options, p->extref,
                                                        ammo, quantity, 0, p->x, p->y, p->z, p->angle);
                     }
@@ -1423,18 +1421,18 @@ void lvLevelSetup(void) {
                         enemyAddToDropList(obj, p->padnum);
                         break;
                     case 1:
-                        if (lvsetupCurgameparms[18] != 5)
+                        if (curgameparms[18] != 5)
                             enemyAddToBagList(obj, p->padnum);
                         break;
                     }
-                    if ((unsigned)(-6 - p->prop) < 4 && lvsetupCurgameparms[18] == 2) {
+                    if ((unsigned)(-6 - p->prop) < 4 && curgameparms[18] == 2) {
                         void *bag = propNewPickupOnPadExtref(314 - p->prop, 1, id, p->height, p->options,
                                                              p->extref, 0, 0, 0, p->x, p->y, p->z, 0.5f);
                         enemyAddToBagList(bag, padNumFromExtref(p->extref));
                     }
                 } else if (p->prop < -20) {
                     if (p->prop >= -25) {
-                        LvGunCombo *gc = &lvsetupGuncombos[combo[-(p->prop + 20) - 1]];
+                        LvGunCombo *gc = &guncombos[combo[-(p->prop + 20) - 1]];
                         p->options = guns[gc->gun].ammo;
                         {
                             int qty = guns[gc->gun].quantity;
@@ -1451,13 +1449,13 @@ void lvLevelSetup(void) {
             if (lvCheckCreateFlags(p->create))
                 doorNewInVolume(p->prop, p->volume, p->options);
         }
-        if (lvlevelnum != 27 || lvsetupCurgameparms[18] == 7) {
+        if (lvlevelnum != 27 || curgameparms[18] == 7) {
             for (i = 0; i < setup->numd; i++) {
                 LvPreD *p = &setup->d[i];
                 if (lvCheckCreateFlags(p->flags)) {
                     obj = carPropNew(p->prop, p->args[0], p->args[1], p->args[2], p->args[3], p->args[4],
                                      p->args[5]);
-                    if (lvsetupCurgameparms[18] == 4 && lvlevelnum == 11)
+                    if (curgameparms[18] == 4 && lvlevelnum == 11)
                         enemyAddToEscortList(obj);
                 }
             }
@@ -1478,9 +1476,9 @@ void lvLevelSetup(void) {
     for (i = 0; i < lvnumplayers; i++)
         playerSetStartPos(&players[i]);
     enemySetup();
-    if ((lvsetupCurgameparms[20] & 0x20) && lvsetupCurgameparms[17] == 15) {
+    if ((curgameparms[20] & 0x20) && curgameparms[17] == 15) {
         for (i = 0; challenge6a_barrel_pads[i] >= 0; i++) {
-            LvPad *p = &lvsetupLevelpads[padNumFromExtref(challenge6a_barrel_pads[i])];
+            LvPad *p = &levelpads[padNumFromExtref(challenge6a_barrel_pads[i])];
             propNew(202, p->pos[0], p->pos[1] + 0.01f, p->pos[2], 0.0f);
         }
     }
@@ -1535,7 +1533,7 @@ void lvInitStoryState(void) {
         doorClose(1);
         doorLock(1);
         linkDisable(padGetLinkNum(1029, 1428));
-        if (lvsetupCurgameparms[19] == 0) {
+        if (curgameparms[19] == 0) {
             doorClose(3);
             doorLock(3);
             linkDisable(padGetLinkNum(1112, 1116));
@@ -1543,12 +1541,12 @@ void lvInitStoryState(void) {
             doorLock(4);
             linkDisable(padGetLinkNum(1113, 1236));
         }
-        if (lvsetupCurgameparms[19] == 1) {
+        if (curgameparms[19] == 1) {
             doorClose(5);
             doorLock(5);
             linkDisable(padGetLinkNum(1214, 1218));
         }
-        if (lvsetupCurgameparms[19] == 1 || lvsetupCurgameparms[19] == 2) {
+        if (curgameparms[19] == 1 || curgameparms[19] == 2) {
             doorClose(6);
             doorLock(6);
             linkDisable(padGetLinkNum(1169, 1505));
@@ -1583,10 +1581,10 @@ void lvInitStoryState(void) {
         bgPortalDisableFromRooms(18, 21);
         break;
     case 5:
-        if (lvsetupCurgameparms[19] == 1 || lvsetupCurgameparms[19] == 2) {
+        if (curgameparms[19] == 1 || curgameparms[19] == 2) {
             linkDisable(padGetLinkNum(1244, 1245));
         }
-        if (lvsetupCurgameparms[19] == 2) {
+        if (curgameparms[19] == 2) {
             linkDisable(padGetLinkNum(1212, 1396));
         }
         /* Fall through. */
@@ -1642,7 +1640,7 @@ void lvInitStoryState(void) {
         bgPortalDisableFromRooms(13, 14);
         bgPortalDisableFromRooms(86, 98);
         bgPortalDisableFromRooms(37, 31);
-        if (lvsetupCurgameparms[19] == 1 || lvsetupCurgameparms[19] == 2) {
+        if (curgameparms[19] == 1 || curgameparms[19] == 2) {
             doorClose(14);
             doorLock(14);
         }

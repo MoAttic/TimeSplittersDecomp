@@ -9,7 +9,7 @@ struct WsetupReent;
 int __swsetup(wsetupFILE *fp)
 {
 	if (fp->data == 0)
-		fp->data = wsetup_impure_ptr;
+		fp->data = _impure_ptr;
 	if (!fp->data->sdidinit)
 		__sinit(fp->data);
 	if ((fp->flags & 0x8) == 0) {

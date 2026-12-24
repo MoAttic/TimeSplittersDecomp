@@ -61,10 +61,8 @@
 
 
 #if defined(VERSION_US_1_1)
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.set gvFmtFloatName, . + 0x2c\n.set gvFmtFloat, . + 0x34\n.set gvFmtIntName, . + 0x3c\n.set gvFmtInt, . + 0x44\n.popsection");
 __asm__(".include \"asm/data/front/front.c.0/sdata.s\"");
 #elif defined(VERSION_EU)
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.set gvFmtFloatName, . + 0x4\n.set gvFmtFloat, . + 0xc\n.set gvFmtIntName, . + 0x14\n.set gvFmtInt, . + 0x1c\n.popsection");
 __asm__(".include \"asm/data/front/front.c.0/sdata.s\"");
 #else
 __asm__(
@@ -103,11 +101,9 @@ FrontDef frontdefs[4] = { { 0 } };
 __asm__(
 	".pushsection .sbss,\"aw\",@nobits\n"
 	"\t.align 0\n"
-	"\t.globl speed_x.109\n"
-	"speed_x.109:\n"
+	"speed_x:\n"
 	"\t.space 4\n"
-	"\t.globl speed_y.110\n"
-	"speed_y.110:\n"
+	"speed_y:\n"
 	"\t.space 4\n"
 	"\t.popsection\n"
 	".pushsection .bss,\"aw\",@nobits\n"

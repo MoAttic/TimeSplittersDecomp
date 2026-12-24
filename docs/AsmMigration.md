@@ -32,7 +32,7 @@ Each step is a wave. A wave MUST end with the build of all three versions matchi
 
 1. Data includes. Emit each data section as C through a generator in `tools/` that reads the decoded blobs and the symbol map. Writes typed `const` arrays and structs, plain globals for `.sdata`, `.sbss` and `.bss`, and strings as literals. The literal pools of `.lit4` are made by the compiler and need no source at all. The round trip of every section MUST be proven byte for byte before the include is deleted.
 2. Section and alignment. Move each statement into `tools/split.py` and the generated `link.ld`, keyed by the unit map. The source then names no section.
-3. Name bindings. Define each symbol under its real name once and delete the binding. Where two names are real, the second is a linker symbol written by `split.py`.
+3. Name bindings. Define each symbol under its real name once and delete the binding. Where two names are real, the second is a linker symbol written by `split.py`. A data include gives a static its plain source name inside its own object. A text or table inside an include is a row of `symbols.tsv`, not an offset from a neighbour.
 4. Register pins and barriers. Per function, delete the pin, build, and compare the function bytes. When they differ, change the C shape. Try the type of a local, the order of declarations, the scope of a block or the form of a loop. A pin MUST NOT return in another spelling.
 5. Assembler macros. Each one marks an instruction the compiler did not choose. Reproduce it from C and delete the macro.
 6. Raw instructions. Wrap each hardware operation once in a typed helper of a single header under `include/`. Callers use the helper. The COP2 and VU0 statements stay behind that header.

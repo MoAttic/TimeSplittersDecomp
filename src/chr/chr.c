@@ -13,22 +13,6 @@
 
 
 
-#ifdef VERSION_EU
-
-
-#define chr_s_LastHitPart s_LastHitPart__003c9c94
-#define chr_s_PossibleLastHitPart s_PossibleLastHitPart__003c9c98
-#elif defined(VERSION_US_1_1)
-
-
-#define chr_s_LastHitPart s_LastHitPart__003a40f8
-#define chr_s_PossibleLastHitPart s_PossibleLastHitPart__003a40fc
-#else
-
-
-#define chr_s_LastHitPart s_LastHitPart__003afa2c
-#define chr_s_PossibleLastHitPart s_PossibleLastHitPart__003afa30
-#endif
 
 void *memset(void *dst, int c, unsigned int n);
 void *memAlloc(int size, int align);
@@ -54,14 +38,14 @@ void chrReset(void);
  */
 void chrRestart(void) {
     int n = (lvlevelnum == 102) ? 4 : 108;
-    memset(chrChrinfo, 0, n * 4624);
+    memset(chrinfo, 0, n * 4624);
 }
 /**
  * Allocates the character table and clears it.
  */
 void chrReset(void) {
     int n = (lvlevelnum == 102) ? 4 : 108;
-    chrChrinfo = memAlloc(n * 4624, 1);
+    chrinfo = memAlloc(n * 4624, 1);
     chrRestart();
 }
 /**
@@ -69,7 +53,7 @@ void chrReset(void) {
  */
 void chrEnd(void) {
     if (!restart) {
-        chrChrinfo = 0;
+        chrinfo = 0;
     }
 }
 
@@ -77,7 +61,7 @@ void chrEnd(void) {
  * Commits the body part that was possibly hit as the last hit part.
  */
 void chrConfirmLastHitPart(void) {
-    chr_s_LastHitPart = chr_s_PossibleLastHitPart;
+    s_LastHitPart = s_PossibleLastHitPart;
 }
 
 /**
@@ -86,7 +70,7 @@ void chrConfirmLastHitPart(void) {
  * @return The part index.
  */
 int chrGetLastHitPart(void) {
-    return chr_s_LastHitPart;
+    return s_LastHitPart;
 }
 
 /**
@@ -95,7 +79,7 @@ int chrGetLastHitPart(void) {
  * @param part Part index.
  */
 void chrSetLastHitPart(int part) {
-    chr_s_LastHitPart = part;
+    s_LastHitPart = part;
 }
 
 
@@ -111,7 +95,7 @@ float atan2f(float y, float x);
  * @param yaw Yaw, updated.
  */
 void chrAddFloorMoveToPos(int index, float *pos, float *yaw) {
-    FloorChr *chr = &((FloorChr *)chrChrinfo)[index];
+    FloorChr *chr = &((FloorChr *)chrinfo)[index];
     MovingFloor *floor = chr->floor;
     if (floor) {
         if (chr->stamp && floor->id == 310 && chr->stamp != *floor->stamp) {
@@ -171,16 +155,9 @@ typedef struct {
     float (*mtx)[16];
 } BbOb;
 
-#ifdef VERSION_EU
-__asm__(".set fbbMax, s_PossibleLastHitPart__003c9c98 + 4\n.set fbbMin, s_PossibleLastHitPart__003c9c98 + 8");
-#elif defined(VERSION_US_1_1)
-__asm__(".set fbbMax, s_PossibleLastHitPart__003a40fc + 4\n.set fbbMin, s_PossibleLastHitPart__003a40fc + 8");
-#else
-__asm__(".set fbbMax, s_PossibleLastHitPart__003afa30 + 4\n.set fbbMin, s_PossibleLastHitPart__003afa30 + 8");
-#endif
 void matrixVecMul(void *m, float *v);
-void matrixRotXBb(float (*m)[4], float ang) __asm__("matrixRotX");
-void matrixRotZBb(float (*m)[4], float ang) __asm__("matrixRotZ");
+void matrixRotX(float (*m)[4], float ang);
+void matrixRotZ(float (*m)[4], float ang);
 void sceVu0InversMatrix(void *dst, void *src);
 
 /**
@@ -236,10 +213,10 @@ void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float
         d[1] = p1[1] - p0[1];
         d[2] = p1[2] - p0[2];
         ang = atan2f(d[2], d[1]);
-        matrixRotXBb(mtxA, -ang);
+        matrixRotX(mtxA, -ang);
         matrixVecMul(mtxA, d);
         ang = atan2f(d[0], d[1]);
-        matrixRotZBb(mtxB, ang);
+        matrixRotZ(mtxB, ang);
         for (; g->end >= 0; g++) {
             v = s->verts + g->start * 3;
             fl = s->flags + g->start * 4;
@@ -311,13 +288,6 @@ typedef struct {
 } FpGeom;
 
 
-#ifdef VERSION_EU
-__asm__(".set fpcMax, s_PossibleLastHitPart__003c9c98 + 12\n.set fpcMin, s_PossibleLastHitPart__003c9c98 + 16");
-#elif defined(VERSION_US_1_1)
-__asm__(".set fpcMax, s_PossibleLastHitPart__003a40fc + 12\n.set fpcMin, s_PossibleLastHitPart__003a40fc + 16");
-#else
-__asm__(".set fpcMax, s_PossibleLastHitPart__003afa30 + 12\n.set fpcMin, s_PossibleLastHitPart__003afa30 + 16");
-#endif
 void matrixVecMul(void *m, float *v);
 
 /**
@@ -620,7 +590,6 @@ __asm__(".purgem sw\n.purgem lw\n.purgem boundsSlots");
 #undef BOUNDS_CHILD
 #undef BOUNDS_ABS
 
-__asm__(".set swipeLimit, chrnew_lastchrnum - 4");
 void matrixTransRotY(float *, float, float, float, float);
 void matrixVecMulAligned(float *, float *);
 void matrixRotY(float *, float);
@@ -660,7 +629,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float *, float *, float *, 
             continue;               \
     }
 
-__asm__(".set lineLimit, chrnew_lastchrnum - 8");
 
 int hittestLineBox(float *, float *, float *, float *);
 int hitTestLineCylinder(float *, float *, float *, float *, float, float *, float *);
@@ -833,7 +801,7 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
                 normal[2] = dir[2] * scale;
                 matrixVecMul(m, normal);
             }
-            chr_s_PossibleLastHitPart = found;
+            s_PossibleLastHitPart = found;
             return 1;
         }
     }
@@ -919,7 +887,7 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
                 best = t;
                 HIT_COPY(point, q);
                 HIT_SUB(dir, q, center);
-                chr_s_PossibleLastHitPart = i;
+                s_PossibleLastHitPart = i;
             }
         } else {
             float center[4], q[4], near[4], c[4], d[4];
@@ -946,7 +914,7 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
                 best = dist;
                 HIT_COPY(point, q);
                 HIT_SUB(dir, q, center);
-                chr_s_PossibleLastHitPart = i;
+                s_PossibleLastHitPart = i;
             }
         }
     }
@@ -981,7 +949,6 @@ __asm__(".pushsection .rodata,\"a\"\n.p2align 4\n.popsection");
 
 
 
-__asm__(".set teamNames, teamdata - 8");
 CnProp *propNew(int model, float x, float y, float z, float angle);
 void chrRespawnCn(CnChr *c) __asm__("chrRespawn");
 
@@ -1013,9 +980,9 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     if (pad < 0) {
         prop = propNew(model, x, y, z, angle);
     } else {
-        prop = propNew(model, chrLevelpads[pad].x, chrLevelpads[pad].y, chrLevelpads[pad].z, chrLevelpads[pad].angle);
+        prop = propNew(model, levelpads[pad].x, levelpads[pad].y, levelpads[pad].z, levelpads[pad].angle);
     }
-    c = &((CnChr *)chrChrinfo)[chrnum];
+    c = &((CnChr *)chrinfo)[chrnum];
     prop->type = 289;
     prop->obj->flags |= 0xc000;
     c->chrnum = chrnum;
@@ -1025,7 +992,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     c->prop = prop;
     c->type = type;
     c->head = head;
-    if (chrCurgameparms[18] == 7 || (chrCurgameparms[20] & 0x100) || (chrCurgameparms[18] == 6 && lvlevelnum == 8)) {
+    if (curgameparms[18] == 7 || (curgameparms[20] & 0x100) || (curgameparms[18] == 6 && lvlevelnum == 8)) {
         if ((head >= 40 && head < 45) || head == 60 || head == 61 || head == 64) {
             if (c->chrnum >= lvnumplayers) {
                 c->mode = 1;
@@ -1035,13 +1002,13 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     if (head >= 79) {
         c->mode = 3;
     }
-    if (chrCurgameparms[18] == 7 || (chrCurgameparms[20] & 0x400)) {
+    if (curgameparms[18] == 7 || (curgameparms[20] & 0x400)) {
         if (head >= 69 && head < 73) {
             c->mode = 2;
         }
     }
-    if (chrCurgameparms[20] & 1) {
-        switch (chrCurgameparms[18]) {
+    if (curgameparms[20] & 1) {
+        switch (curgameparms[18]) {
         case 6:
             c->team = 5;
             break;
@@ -1087,7 +1054,6 @@ int closestpad(float *, float);
 #define RESP_FLOAT(off) ((float *)c)[(off) / 4]
 
 struct RespawnObject { int words[48]; };
-__asm__(".set respawnMax, chrnew_lastchrnum + 4");
 
 /**
  * Brings a dead character back with full state and clears its transient values. Sets the flag bits
@@ -1106,7 +1072,7 @@ void chrRespawn(int *c) {
     RESP_INT(256) = 0;
     RESP_INT(2708) = 1;
     RESP_INT(28) = 0;
-    if (chrLevelpads) RESP_INT(680) = closestpad(p->pos, RESP_FLOAT(12));
+    if (levelpads) RESP_INT(680) = closestpad(p->pos, RESP_FLOAT(12));
     else RESP_INT(680) = 1;
     RESP_FLOAT(2832) = 0.5f;
     RESP_FLOAT(2900) = 2.5f;
@@ -1170,8 +1136,8 @@ void chrRespawn(int *c) {
     mode = RESP_INT(8);
     for (i = 19; i >= 0; --i) c[1136 + i] = 0;
     RESP_FLOAT(2964) = 0.02f;
-    __asm__("" : : "m"(RESP_FLOAT(2964)), "r"(chrCurgameparms), "r"(6));
-    game = chrCurgameparms[18];
+    __asm__("" : : "m"(RESP_FLOAT(2964)), "r"(curgameparms), "r"(6));
+    game = curgameparms[18];
     obj->words[26] = 0;
     obj->words[27] = 0;
     obj->words[28] = 0;
@@ -1502,7 +1468,7 @@ void chrSelectTeam(ChrSelect *chr) {
         chr->col = (teamdata - 1)[5].col;
         return;
     }
-    switch (chrCurgameparms[18]) {
+    switch (curgameparms[18]) {
     case 6:
         goto t5;
     case 7:
@@ -1510,8 +1476,8 @@ void chrSelectTeam(ChrSelect *chr) {
         chr->col = (teamdata - 1)[5].col;
         break;
     case 1: case 2: case 3: case 4: case 5:
-        if (chrCurgameparms[20] & 1) {
-            team = ((unsigned char *)chrCurgameparms)[35 + idx];
+        if (curgameparms[20] & 1) {
+            team = ((unsigned char *)curgameparms)[35 + idx];
             chr->team = team;
             chr->col = (teamdata - 1)[team].col;
         } else {
@@ -1606,7 +1572,7 @@ void chrClearGuns(ChrGunClear *chr) {
 
 unsigned int newrnd(void);
 int curAnim(SdProp *p, int anim);
-void setAnimSd(SdProp *p, int anim, float a, float b) __asm__("setAnim");
+void setAnim(SdProp *p, int anim, float a, float b);
 int checkInFront(SdProp *p, float *v, float f);
 
 /**
@@ -1626,10 +1592,10 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
     float v[3];
     if (chr->mode != 1) {
         if (weapon == -1) {
-            setAnimSd(prop, 471, 0.0f, 1.0f);
+            setAnim(prop, 471, 0.0f, 1.0f);
             return;
         }
-        if (((SdPad *)chrLevelpads)[chr->curpad].flags & 2) {
+        if (((SdPad *)levelpads)[chr->curpad].flags & 2) {
             anim = 570;
             r = newrnd() % 3;
             if (r != 0) {
@@ -1698,9 +1664,9 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
             return;
         }
         if (newrnd() * 2.3283064e-10f > 0.5f) {
-            setAnimSd(prop, 577, 0.0f, 1.0f);
+            setAnim(prop, 577, 0.0f, 1.0f);
         } else {
-            setAnimSd(prop, 579, 0.0f, 1.0f);
+            setAnim(prop, 579, 0.0f, 1.0f);
         }
         return;
     }
@@ -1708,9 +1674,9 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
         anim += 21;
     }
     if (anim == 599) {
-        setAnimSd(prop, 599, 0.0f, 2.0f);
+        setAnim(prop, 599, 0.0f, 2.0f);
     } else {
-        setAnimSd(prop, anim, 0.0f, 1.0f);
+        setAnim(prop, anim, 0.0f, 1.0f);
     }
 }
 /**
@@ -1773,13 +1739,13 @@ int chrCountKills(ChrLossEntry *c) {
     int sum = 0;
     int i;
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        if (((ChrLossEntry *)chrChrinfo)[i].team != c->team) {
+        if (((ChrLossEntry *)chrinfo)[i].team != c->team) {
             sum += c->losses[i];
         }
     }
-    if (chrCurgameparms[20] & 0x10) {
+    if (curgameparms[20] & 0x10) {
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            sum -= ((ChrLossEntry *)chrChrinfo)[i].losses[*(int *)c];
+            sum -= ((ChrLossEntry *)chrinfo)[i].losses[*(int *)c];
         }
     }
     return sum;
@@ -1795,7 +1761,7 @@ int chrCountLosses(int *c) {
     int sum = 0;
     int i;
     for (i = 0; i < total; i++) {
-        sum += ((ChrLossEntry *)chrChrinfo)[i].losses[*c];
+        sum += ((ChrLossEntry *)chrinfo)[i].losses[*c];
     }
     return sum;
 }
@@ -1811,10 +1777,10 @@ int teamGetScore(int team) {
     int i;
 
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        ChrScoreEntry *entries = (ChrScoreEntry *)chrChrinfo;
+        ChrScoreEntry *entries = (ChrScoreEntry *)chrinfo;
 
         if (entries[i].team == team) {
-            switch (chrCurgameparms[18]) {
+            switch (curgameparms[18]) {
             case 3:
                 score += chrCountKills(&((ChrLossEntry *)entries)[i]);
                 break;
@@ -1845,9 +1811,9 @@ __asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_01f0.s\"");
 int chrGetScore(int index) {
     int score;
 
-    switch (chrCurgameparms[18]) {
+    switch (curgameparms[18]) {
     case 3:
-        score = chrCountKills(&((ChrLossEntry *)chrChrinfo)[index]);
+        score = chrCountKills(&((ChrLossEntry *)chrinfo)[index]);
         break;
     case 1:
     case 2:
@@ -1855,7 +1821,7 @@ int chrGetScore(int index) {
     case 5:
     case 6:
     case 7: {
-        const ChrScoreEntry *entry = chrChrinfo;
+        const ChrScoreEntry *entry = chrinfo;
         return (entry + index)->score;
     }
     default:

@@ -639,5 +639,3 @@ ret1:
 		*rve = s;
 	return s0;
 }
-
-__asm__(".text\n.align 3");

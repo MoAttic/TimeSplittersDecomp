@@ -52,7 +52,7 @@ extern int *players;
 extern int startucode[];
 #ifdef VERSION_US_1_1
 extern CreditsTextEntry creditsText[];
-extern int blur __asm__("blur.123");
+extern int blur;
 #endif
 #ifdef VERSION_US_1_1
 #else

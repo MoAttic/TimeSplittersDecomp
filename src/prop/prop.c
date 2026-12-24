@@ -37,25 +37,8 @@ int newrnd(void);
 void specialfxNewSpawn(int type, float *pos, int rnd, int, Prop *p);
 
 __asm__(".include \"asm/data/prop/prop.c.0/data.s\"");
-#ifdef VERSION_US_1_1
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set pickupPositionTexture, . + 0x5848\n.popsection");
-__asm__(".pushsection .rodata,\"a\",@progbits\n"
-        ".set bagSecuredTeamText, . + 0x5750\n"
-        ".set bagSecuredPlayerText, . + 0x5768\n"
-        ".popsection");
-#else
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set pickupPositionTexture, . + 0x5778\n.popsection");
-#endif
-__asm__(".pushsection .rodata,\"a\",@progbits\n"
-        ".set propKeyFilename, . + 0x5230\n"
-        ".popsection");
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.0000_5350.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/lit4.0000_0008.s\"");
-#ifdef VERSION_US_1_1
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.set propKillDamage, . + 0xe10\n.popsection");
-#else
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.set propKillDamage, . + 0xe00\n.popsection");
-#endif
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
 #if defined(VERSION_US_1_1)
         ".set pivotPi, . - 0x1e74\n"
@@ -388,11 +371,6 @@ Prop *propGetAimProp(void) {
     return aimProp;
 }
 
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set propWallsPi, pivotPi - 12\n"
-        ".set propWallMin, propKeyEntryFormat - 0x18\n"
-        ".set propWallMax, propKeyEntryFormat - 0x14\n"
-        ".popsection");
 
 void matrixTransRotY(float *matrix, float x, float y, float z, float angle);
 void matrixVecMulAligned(float *matrix, float *vector);
@@ -465,9 +443,6 @@ void propCalculateWalls(Prop *p, int animated) {
     }
 }
 
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set propFloorsPi, pivotPi - 8\n"
-        ".popsection");
 
 void matrixVecMul(float *matrix, float *vector);
 #line 627
@@ -522,10 +497,6 @@ void propCalculateFloors(Prop *p, int animated) {
 #define PROP_GUN(p) ((struct Prop *)(p)->gunData)
 #define PROP_SOURCE(p) ((unsigned char *)(p)->handlerFlags)
 
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set propOriginalMin, propBoundsMin - 8\n"
-        ".set propOriginalMax, propBoundsMax - 8\n"
-        ".popsection");
 
 /**
  * Computes the original wall and floor data and bounds of a prop model.
@@ -997,9 +968,6 @@ int getPropViewportDrawFlags(void);
 void propCalcRooms(Prop *p);
 void initDamagedProps(Prop *p);
 
-__asm__(".pushsection .rodata,\"a\",@progbits\n"
-        ".set propPartCases, . - 0x140\n"
-        ".popsection");
 
 /**
  * Creates a prop of a type at a position, reusing a deleted slot when possible.
@@ -1407,14 +1375,6 @@ void writePropKeyFile(void) {
     }
     free(buffer);
 }
-__asm__(".pushsection .rodata,\"a\",@progbits\n"
-        ".set propEditFilenameFormat, propKeyFilename + 0x20\n"
-        ".set propEditHeaderMacros, propKeyFilename + 0x48\n"
-        ".set propEditHeaderKey, propKeyFilename + 0x88\n"
-        ".set propEditHeaderCount, propKeyFilename + 0xb0\n"
-        ".set propEditHeaderProps, propKeyFilename + 0xe0\n"
-        ".set propEditEntryFormat, propKeyFilename + 0x100\n"
-        ".popsection");
 
 /* The R5900 three operand madd, which the mips4 assembler does not know. */
 __asm__(".macro madd d,s,t\n"
@@ -1597,10 +1557,6 @@ void obInstSetAnim(void *ob, int anim, float speed);
 int moveFindRoom(float *position, float horizontalMargin, float verticalMargin);
 float sqrtf(float x);
 float asinf(float x);
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set remoteMargin, pivotPi + 4\n"
-        ".set remotePi, pivotPi + 8\n"
-        ".popsection");
 
 /**
  * Creates a remote controlled prop such as a turret with its limits and owner.
@@ -2141,12 +2097,6 @@ void lobsterPropTick(Prop *p) {
 #define PICKUP_FADE 90.0f
 #endif
 
-#ifndef VERSION_US_1_1
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set pickupGotFormat, propKeyEntryFormat + 0x10\n"
-        ".popsection");
-
-#endif
 
 void pickupPropDelete(Prop *p);
 void lobsterPropTick(Prop *p);
@@ -2223,7 +2173,7 @@ void pickupPropTick(Prop *p) {
             }
         }
     }
-    for (i = 0; i < lvnumplayers + pickupNumActiveChars; i++) {
+    for (i = 0; i < lvnumplayers + numactivechars; i++) {
         PickupChr *chr = &pickupChrs[i];
         Prop *cprop;
         float y, dx, dz, yoff, h, r;
@@ -2441,11 +2391,11 @@ void pickupPropTick(Prop *p) {
                             if (!had) {
 #ifdef VERSION_US_1_1
                                 pickupPlayerMessage(PICKUP_F(cprop, 356, int *),
-                                        vafmt("Got the %s", pickupCombos[data->gun].name));
+                                        vafmt("Got the %s", guncombos[data->gun].name));
 #else
                                 pickupPlayerMessage(PICKUP_F(cprop, 356, int *),
                                         vafmt(pickupGotFormat, languages[cur_language][1144],
-                                                languages[cur_language][pickupCombos[data->gun].text]));
+                                                languages[cur_language][guncombos[data->gun].text]));
 #endif
                             }
                             switch (chr->gun) {
@@ -2543,25 +2493,6 @@ __asm__(".purgem sqrt.s");
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.5718_5778.s\"");
 #endif
 
-#ifdef VERSION_US_1_1
-
-__asm__(".pushsection .rodata,\"a\",@progbits\n"
-        ".set bagDropTeamNames, propKeyFilename + 0x4e8\n"
-        ".set bagDropScoredFormat, propKeyFilename + 0x4f8\n"
-        ".set bagDropIndirectText, propKeyFilename + 0x510\n"
-        ".popsection\n"
-        ".pushsection .sdata,\"aw\",@progbits\n"
-        ".set bagDropScoredText, propKeyBackupFormat + 0x28\n"
-        ".popsection");
-
-#else
-
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set bagDropPairFormat, propKeyBackupFormat + 8\n"
-        ".set bagDropTeamText, propKeyBackupFormat + 16\n"
-        ".popsection");
-
-#endif
 #ifdef VERSION_EU
 #define BAG_DROP_SCORE 264
 #else
@@ -2631,7 +2562,7 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
         int found = 0;
         int j;
 
-        for (j = 0; j < lvnumplayers + dropNumActiveChars && !found; j++) {
+        for (j = 0; j < lvnumplayers + numactivechars && !found; j++) {
             DropChr *other = (DropChr *)(j * sizeof(DropChr) + (unsigned int)dropChrs);
 
             if (other->team == padBag->team) {
@@ -3849,7 +3780,7 @@ void chrPropTick(Prop *p) {
     rank = gameGetRankTeam(CHRI(24));
     if (rank == 0) {
         statsAdd(40, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
-    } else if (rank == lvnumplayers + chrTickNumActiveChars - 1) {
+    } else if (rank == lvnumplayers + numactivechars - 1) {
         statsAdd(41, CHRI(0), updateframesf * (1.0f / CHRTICK_FPS));
     }
     if (lvlevelnum == 102) {
@@ -5017,9 +4948,6 @@ Prop *propGetNum(int id) {
     }
     return n ? p : 0;
 }
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set propLineFar, noPropFloor - 8\n"
-        ".popsection");
 
 float sqrtf(float x);
 int obInstLineTest(ObInstance *ob, float *start, float *dir, int mode, float *pos, float *normal);
@@ -5191,9 +5119,6 @@ Prop *propLineTestRoom(int room, float *start, float *dir, int mode, float *outP
     return hit;
 }
 __asm__(".purgem sqrt.s");
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set propWallFar, noPropFloor - 4\n"
-        ".popsection");
 
 float sqrtf(float x);
 int moveTest(int, float *from, float *to, float height, float radius, int, int, int);
@@ -5724,12 +5649,6 @@ int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float 
 #define PD_CHR(p) PD_P(p, 352)
 #define PD_PLAYER(p) PD_P(p, 356)
 
-#ifndef VERSION_US_1_1
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set propDamageLastKillFormat, propKeyEntryFormat + 0x30\n"
-        ".popsection");
-
-#endif
 
 __asm__(".set propDamageTeams, teamdata - 8");
 
@@ -5880,7 +5799,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
 
                     hitResult = 2;
                     if (hitDir == 0) {
-                        hitDir = pdDefaultDirection;
+                        hitDir = bd;
                     }
                     mult = 5.0f;
                     if (source != 0 && PD_PLAYER(source) != 0 && player == 0) {
@@ -5934,7 +5853,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             return;
         }
         if (player != 0 && (curgameparms[20] & 0x10000) && hitResult != 2 && !bulletTypeExplosive(type)) {
-            damage *= pdHandicapMods[PD_I(PD_P(player, 24), 92)];
+            damage *= handicapmods[PD_I(PD_P(player, 24), 92)];
         }
         if (invincible && player != 0) {
             damage = 0.0f;
@@ -6027,7 +5946,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
         if (damage > 0.0f && source != 0 && source->type == 8 && (curgameparms[20] & 4)) {
             damage = PD_F(p, 520);
         }
-        if (curgameparms[18] == 4 && p == pdEscort[0]) {
+        if (curgameparms[18] == 4 && p == escort[0]) {
             damage *= 0.1f;
         }
         PD_F(p, 520) -= damage;
@@ -6038,7 +5957,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             PD_F(p, 520) = 0.0f;
         }
         if (player != 0) {
-            register PdHud *hud __asm__("$5") = pdHudParms;
+            register PdHud *hud __asm__("$5") = hudparms;
 
 #ifdef VERSION_EU
             hud[PD_I(player, 0)].flash += (int)(damage * 500.0f);
@@ -6058,8 +5977,8 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                 PD_F(player, 1776) = original * 5.0f;
                 PD_F(player, 1780) = 0.95f;
             } else {
-                PD_F(player, 1776) = pdRumble[type][0];
-                PD_F(player, 1780) = pdRumble[type][1];
+                PD_F(player, 1776) = dualshockbulletdamage[type][0];
+                PD_F(player, 1780) = dualshockbulletdamage[type][1];
             }
         }
         if (type == 1) {
@@ -6074,7 +5993,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                 short *sounds;
                 int n;
 
-                sounds = pdChrDefs[PD_S(chr, 4)].sounds;
+                sounds = chrs[PD_S(chr, 4)].sounds;
                 lastreactionframenum = gameframe;
                 for (n = 0; sounds[n] != 0 && n < 18; n++) {
                 }
@@ -6090,7 +6009,7 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             short *sounds;
             int n;
 
-            sounds = pdChrDefs[PD_S(chr, 4)].sounds;
+            sounds = chrs[PD_S(chr, 4)].sounds;
             lastreactionframenum = gameframe;
             n = 0;
             if (sounds[18] != 0) {
@@ -6155,9 +6074,9 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
 
                     if (curgameparms[20] & 1) {
 #ifdef VERSION_US_1_1
-                        message = vafmt("%s Team\nis going for the last kill!", pdTeams[PD_I(sc, 24)].name);
+                        message = vafmt("%s Team\nis going for the last kill!", propDamageTeams[PD_I(sc, 24)].name);
 #else
-                        message = vafmt("%s %s\n%s", languages[cur_language][pdTeams[PD_I(sc, 24)].text],
+                        message = vafmt("%s %s\n%s", languages[cur_language][propDamageTeams[PD_I(sc, 24)].text],
                                 languages[cur_language][1153], languages[cur_language][1154]);
 #endif
                     } else {

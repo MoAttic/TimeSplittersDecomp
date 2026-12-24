@@ -20,20 +20,6 @@ void propDelete(SpecialProp *p);
 int soundStart(int sound, float *pos);
 
 __asm__(".include \"asm/data/prop/special.c.0/data.s\"");
-__asm__(".pushsection .rodata,\"a\",@progbits\n"
-        ".set waterPeriodTable, . + 0x3b8\n"
-        ".set waterSpeedTable, . + 0x3c8\n"
-        ".set waterAmplitudeTable, . + 0x3d8\n"
-        ".set waterReductionTable, . + 0x3e8\n"
-        ".set waterMinXTable, . + 0x3f8\n"
-        ".set waterMaxXTable, . + 0x408\n"
-        ".set waterMinZTable, . + 0x418\n"
-        ".set waterMaxZTable, . + 0x428\n"
-        ".set swingAxisX, . + 0x438\n"
-        ".set swingAxisY, . + 0x448\n"
-        ".set bannerDamageAngle, . + 0x458\n"
-        ".set swingAxisZ, . + 0x468\n"
-        ".popsection");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.0000_0280.s\"");
 
 /* Anchor the existing literals to .sdata so GNU as emits GP-relative loads. */
@@ -1441,12 +1427,6 @@ void polePropTick(SpecialProp *p) {
         p->ry -= 360.0f;
     }
 }
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-        ".set electricityRate, motionLiterals + 0x98\n"
-        ".set electricityPhaseScale, motionLiterals + 0x9c\n"
-        ".set electricityAmplitude, motionLiterals + 0xa0\n"
-        ".set electricityLife, motionLiterals + 0xa4\n"
-        ".popsection");
 
 int newrnd(void);
 

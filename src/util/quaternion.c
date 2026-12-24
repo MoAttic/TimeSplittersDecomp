@@ -279,4 +279,3 @@ void quaternionNormalise(float *q)
 	q[2] *= inv;
 	q[3] *= inv;
 }
-__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");

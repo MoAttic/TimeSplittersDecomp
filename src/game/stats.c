@@ -22,11 +22,6 @@ __asm__(".include \"asm/data/game/stats.c.0/rodata.0000_02b0.s\"");
 /* The original linker placed these two limits with signon data in US 2.0. */
 #ifndef VERSION_US_2_0
 __asm__(".include \"asm/data/game/stats.c.0/sdata.s\"");
-#ifdef VERSION_US_1_1
-__asm__(".pushsection .sdata\n.set statsFloatLimits, . - 16\n.popsection\n");
-#else
-__asm__(".pushsection .sdata\n.set statsFloatLimits, . - 12\n.popsection\n");
-#endif
 #else
 __asm__(".set statsFloatLimits, signonarray + 4");
 #endif
@@ -358,11 +353,6 @@ void statsSetChar(int, int, int, float);
 #include "../../include/challenge.h"
 int gameGetRankTeam(int team);
 unsigned int newrnd(void);
-#ifdef VERSION_US_1_1
-
-__asm__(".pushsection .sdata\n.set noAward, statsFloatLimits + 8\n.popsection");
-#else
-#endif
 /**
  * Scores the characters and picks the medal winners of the match.
  */
@@ -949,5 +939,3 @@ int statsGetNumAwards(int player) {
     }
     return n;
 }
-
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

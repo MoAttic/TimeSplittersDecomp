@@ -162,7 +162,6 @@ float moveFindFloorRoom(int room, float *pos, int *pflags, void **pprop) {
     return h;
 }
 
-__asm__(".set moveFloorConsts, lastfloorheight + 4");
 
 int bgPortalCrossed(float *pos, float *dir, int room, int prev, int flags);
 
@@ -221,7 +220,7 @@ int moveFindRoom(float *pos, float height, float rad) {
         room = next;
     }
     if (room > 0) {
-        lastfloorheight_s = best;
+        lastfloorheight = best;
     }
     return room;
 }
@@ -800,8 +799,3 @@ void moveCylGfx(float x, float y, float z, float height, float radius) {
     *p = 0x14000000;
     dlSetClipTag(1);
 }
-__asm__(
-    "\t.pushsection .text,\"ax\",@progbits\n"
-    "\t.p2align 3\n"
-    "\t.popsection\n"
-);

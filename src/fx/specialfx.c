@@ -27,12 +27,6 @@ float distFromWallSq(SpecialFxVector *pos, void *wall, int, float, float);
 void specialfxTimeSplitterRadiusGfx(int idx);
 
 __asm__(".include \"asm/data/fx/specialfx.c.0/data.s\"");
-#ifdef VERSION_US_1_1
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x150\n.popsection");
-#else
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x170\n.popsection");
-#endif
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set tsElectricTexture, .\n.set tsBlastTexture, . + 0x20\n.popsection");
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.0000_0040.s\"");
 __asm__(".include \"asm/data/fx/specialfx.c.0/sbss.s\"");
 
@@ -569,9 +563,9 @@ void quadRenderAligned(int texture, void *matrix, float points[4][4], int width,
     unsigned int *p = memdbAlloc(144);
     sceVu0CopyMatrix(copy, matrix);
     if (texture < 0) texture = 0;
-    fxRef(fxLoad, 1);
+    fxRef(vif_load_mmtx, 1);
     fxRef(copy, 4);
-    fxRef(fxEntry, 1);
+    fxRef(vif_entry_loadm, 1);
     gfxtag->id = 48;
     *p = 0x6c018000;
     gfxtag->addr = p;

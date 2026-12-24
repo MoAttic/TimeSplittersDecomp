@@ -96,8 +96,7 @@ int h07fontentries = 0x60;
 textFont *curfont __attribute__((section(".sdata"))) = fonts;
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.globl done.96\n"
-	"done.96:\n"
+	"done:\n"
 	"\t.byte 0x00\n"
 	"\t.globl fontflags\n"
 	"fontflags:\n"
@@ -116,8 +115,7 @@ char *s_itckabelfont = "host0:textures/misc/itckabelfont.qpm";
 
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.globl done.96\n"
-	"done.96:\n"
+	"done:\n"
 	"\t.byte 0x00\n"
 	"\t.globl fontflags\n"
 	"fontflags:\n"
@@ -190,7 +188,7 @@ void textRestart(void) {
  * Rebuilds the glyph rectangles of the first font once.
  */
 void textReset(void) {
-	if (!text_reset_done) {
+	if (!done) {
 		typedef struct {
 			unsigned short x1, y1, x2, y2, advance;
 		} FontChar;
@@ -231,7 +229,7 @@ void textReset(void) {
 			c->x2 -= c->x1;
 			c->y2 -= c->y1;
 		}
-		text_reset_done = 1;
+		done = 1;
 	}
 	textRestart();
 }

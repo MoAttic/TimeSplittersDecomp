@@ -9,7 +9,7 @@ void sceVu0UnitMatrix(float (*out)[4]);
 void _sceVu0ecossin(void);
 void sceVpu0Reset(void);
 
-extern const unsigned int vifInit[8] __asm__("init_vif_regs.126");
+extern const unsigned int init_vif_regs[8];
 
 typedef float Vector[4];
 

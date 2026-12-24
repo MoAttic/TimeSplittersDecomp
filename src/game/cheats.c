@@ -158,14 +158,13 @@ void cheatsMake(void)
  */
 void cheatsReset(void)
 {
-	if (cheatsCurgameparms.flags & 0x2020) {
+	if (curgameparms.flags & 0x2020) {
 		allowedcheats = 0;
-	} else if (cheatsCurgameparms.mode == 7) {
+	} else if (curgameparms.mode == 7) {
 		allowedcheats = cheatsStory();
 	} else {
 		allowedcheats = cheatsArcade();
 	}
 }
 
-__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");
 __asm__(".pushsection .data,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");

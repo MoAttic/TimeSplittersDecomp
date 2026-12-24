@@ -1,5 +1,6 @@
 #ifndef FP_BIT_H
 #define FP_BIT_H
+#include "dp_bit.h"
 
 float fpadd(float x, float y);
 float fpsub(float x, float y);
@@ -23,6 +24,5 @@ typedef struct {
 extern float __pack_f(fpBitParts *value);
 extern void __unpack_f(const float *value, fpBitParts *out);
 extern int __fpcmp_parts_f(fpBitParts *left, fpBitParts *right);
-extern double fpBit__make_dp(unsigned int category, int sign, int exponent, unsigned long long fraction) __asm__("__make_dp");
 
 #endif

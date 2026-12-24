@@ -67,41 +67,17 @@ extern int logoposy;
 extern int logotop1num;
 extern int logotop2num;
 
-#if defined(VERSION_US_1_1)
-extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00347870");
-#endif
-#if !(defined(VERSION_US_1_1)) && (defined(VERSION_EU))
-extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00352e10");
-#endif
-#if !(defined(VERSION_US_1_1)) && !((defined(VERSION_EU)))
-extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00352a78");
-#endif
-#if defined(VERSION_US_1_1)
-extern int frontFlareNumbers[] __asm__("flareTextureNum__01fb58c8");
-#endif
-#if !(defined(VERSION_US_1_1)) && (defined(VERSION_EU))
-extern int frontFlareNumbers[] __asm__("flareTextureNum__01fb9c38");
-#endif
-#if !(defined(VERSION_US_1_1)) && !((defined(VERSION_EU)))
-extern int frontFlareNumbers[] __asm__("flareTextureNum__01fbd1b8");
-#endif
+extern const char *flareTexturenames[5];
+extern int flareTextureNum[];
 extern float g_SinTable[];
 #if !(defined(VERSION_US_2_0)) && defined(VERSION_US_1_1)
-extern void frontfxPageInCall(void) __asm__("frontfxPageIn");
+extern void frontfxPageIn(void);
 #endif
 
 extern FrontTexBuf *frontfxThistexbuf __asm__("thistexbuf");
 extern void frontfxDlSelectTextureKick(int tex) __asm__("dlSelectTextureKick");
 extern void frontfxDlTextureRectangle(int x1, int y1, int x2, int y2, int texU1, int texV1, int texU2, int texV2, unsigned int col) __asm__("dlTextureRectangle");
-#ifdef VERSION_US_1_1
-extern FrontFlares frontfxFlares __asm__("flares__00347888");
-#endif
-#if !(defined(VERSION_US_1_1)) && (defined(VERSION_EU))
-extern FrontFlares frontfxFlares __asm__("flares__00352e28");
-#endif
-#if !(defined(VERSION_US_1_1) || (defined(VERSION_EU)))
-extern FrontFlares frontfxFlares __asm__("flares__00352a90");
-#endif
+extern FrontFlares flares;
 extern LogoLayer logolayers[20];
 extern WaveTag *frontfxGfxtag __asm__("gfxtag");
 

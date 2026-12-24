@@ -64,18 +64,7 @@ GameGameParms deferedgameparms __attribute__((section(".bss")));
 
 
 char *vafmt(char *fmt, ...);
-__asm__(".set teamNames, teamdata - 8");
 
-#ifdef VERSION_US_1_1
-
-
-__asm__(".set teamNameFirst, gameRodataEnd - 600\n.set teamNameSecond, gameRodataEnd - 584");
-__asm__(".pushsection .sdata\n.set teamNameFormat, . - 56\n.popsection\n");
-#elif defined(VERSION_EU)
-__asm__(".pushsection .sdata\n.set teamNameFormat, . - 64\n.popsection\n");
-#else
-__asm__(".pushsection .sdata\n.set teamNameFormat, . - 48\n.popsection\n");
-#endif
 
 
 /**
@@ -110,13 +99,6 @@ char *gameGetTeamName(int team) {
 }
 
 
-#ifdef VERSION_US_1_1
-
-__asm__(".set bagTagTimeFormat, gameRodataEnd - 568");
-__asm__(".pushsection .sdata\n.set bagTagEmptyTime, . - 48\n.popsection\n");
-#else
-__asm__(".set bagTagTimeFormat, gameRodataEnd - 384");
-#endif
 
 /**
  * Formats a bag tag hold time as text.
@@ -152,13 +134,6 @@ char *gameFormatBagTagTime(int ticks) {
 
 
 char *strcat(char *dst, const char *src);
-#ifdef VERSION_US_1_1
-__asm__(".set gameTimeZero, bagTagEmptyTime\n.set gameTimeHoursFormat, bagTagEmptyTime + 8\n"
-        ".set gameTimeMinutesFormat, bagTagEmptyTime + 16\n.set gameTimeSecondsFormat, bagTagTimeFormat + 16");
-#else
-__asm__(".set gameTimeHoursFormat, teamNameFormat + 8\n.set gameTimeMinutesFormat, teamNameFormat + 16\n"
-        ".set gameTimeSecondsFormat, teamNameFormat + 24");
-#endif
 
 /**
  * Formats a time in frames as minutes, seconds and fractions.
@@ -487,16 +462,6 @@ int chrCountKills(ChrInfo *chr);
 void hudMessage(int player, const char *message);
 void *memset(void *output, int value, unsigned int size);
 
-#ifdef VERSION_US_1_1
-
-__asm__(".pushsection .rodata\n.set firstKillFormat, gameRodataEnd - 312\n"
-        ".set threeKillsLeft, gameRodataEnd - 296\n"
-        ".set twoKillsLeft, gameRodataEnd - 272\n.popsection");
-#elif defined(VERSION_EU)
-__asm__(".pushsection .sdata\n.set firstKillFormat, . - 32\n.popsection");
-#else
-__asm__(".pushsection .sdata\n.set firstKillFormat, . - 16\n.popsection");
-#endif
 
 /**
  * Per frame check of deathmatch, which ends the match on the kill or time limit.
@@ -584,15 +549,6 @@ void hudMessage(int player, const char *message);
 void hudShowScore(int player, int value);
 void playerMessage(BagTagPlayer *player, const char *message);
 
-#ifdef VERSION_US_1_1
-
-__asm__(".pushsection .rodata\n.set bagTagPickupFormat, gameRodataEnd - 248\n"
-        ".set bagTagPickupMessage, gameRodataEnd - 232\n.popsection");
-#elif defined(VERSION_EU)
-__asm__(".pushsection .sdata\n.set bagTagPickupFormat, . - 64\n.popsection");
-#else
-__asm__(".pushsection .sdata\n.set bagTagPickupFormat, . - 48\n.popsection");
-#endif
 
 /**
  * Per frame update of bag tag, which scores the holder of the bag.
@@ -866,11 +822,6 @@ typedef struct {
 
 
 
-#ifdef VERSION_US_1_1
-__asm__(".set gmLastStandTooLate, gameRodataEnd - 216\n.set gmLastStandCountdown, gameRodataEnd - 200");
-#else
-__asm__(".set gmLastStandFormat, gameRodataEnd - 152");
-#endif
 int gmLastStandAllBasesDestroyed(void);
 float sqrtf(float x);
 void propKill(LsProp *prop);
@@ -990,12 +941,6 @@ typedef struct {
 
 
 
-#ifdef VERSION_US_1_1
-__asm__(".set gameLevelTickFormat, bagTagEmptyTime + 24\n.set gameOneMinuteLeft, gameRodataEnd - 168\n"
-        ".set gameTenSecondsLeft, gameRodataEnd - 152");
-#else
-__asm__(".set gameLevelTickFormat, teamNameFormat + 40");
-#endif
 void *memset(void *dst, int c, unsigned int n);
 void bubbleSort(void *table, void *ranks, int n);
 int chrGetScore(int chr);
@@ -1345,8 +1290,8 @@ void gameTick(void) {
             joyClearAll(pad);
             if (lvlevelnum != 102) {
                 frontSet(pad);
-                gameFront->numPages = 0;
-                gameFront->flags = 0;
+                front->numPages = 0;
+                front->flags = 0;
             }
         }
         if (endlevelcount > 0 && musicDefinitelyStopped() && --endlevelcount == 0) {
@@ -1370,5 +1315,3 @@ void gameEnd(void) {
     gamestate = 2;
     lvEnd();
 }
-
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

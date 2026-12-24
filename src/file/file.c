@@ -77,11 +77,11 @@ void fileLoadCD(int sector, void *dst, int size)
 		}
 		retry = 1;
 		do {
-			while (!fileSceCdRead(sector, n, dst, rmode)) {
-				scePrintf(rodata_err, fileSceCdGetError());
+			while (!sceCdRead(sector, n, dst, (struct read_mode *)rmode)) {
+				scePrintf(rodata_err, sceCdGetError());
 			}
 			do {
-				r = fileSceCdSync(0);
+				r = sceCdSync(0);
 				if (r) {
 					i = 0x100000;
 					do {
@@ -93,7 +93,7 @@ void fileLoadCD(int sector, void *dst, int size)
 					} while (i != 0);
 				}
 			} while (r);
-			if (fileSceCdGetError() == 0) {
+			if (sceCdGetError() == 0) {
 				retry = 0;
 			} else {
 				scePrintf(rodata_r1);
@@ -106,11 +106,11 @@ void fileLoadCD(int sector, void *dst, int size)
 	if (rem) {
 		retry2 = 1;
 		do {
-			while (!fileSceCdRead(sector, 1, oneblockbuffer, rmode)) {
-				scePrintf(rodata_err, fileSceCdGetError());
+			while (!sceCdRead(sector, 1, oneblockbuffer, (struct read_mode *)rmode)) {
+				scePrintf(rodata_err, sceCdGetError());
 			}
 			do {
-				r = fileSceCdSync(0);
+				r = sceCdSync(0);
 				if (r) {
 					i = 0x100000;
 					do {
@@ -122,7 +122,7 @@ void fileLoadCD(int sector, void *dst, int size)
 					} while (i != 0);
 				}
 			} while (r);
-			if (fileSceCdGetError() == 0) {
+			if (sceCdGetError() == 0) {
 				retry2 = 0;
 			} else {
 				scePrintf(rodata_r2);
@@ -470,7 +470,6 @@ void packfileEnd(void)
 	}
 }
 
-__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");
 __asm__(".pushsection .rodata,\"a\",@progbits\n\t.p2align 3\n\t.quad 0\n\t.popsection");
 __asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");
 /* Preserve the absolute address load for the packfile prefix. */

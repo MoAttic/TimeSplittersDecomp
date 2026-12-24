@@ -19,10 +19,10 @@ extern unsigned char fontflags;
 extern unsigned char flashalpha;
 #endif
 
-extern LoadingPlayer *loadingCurrentplayer __asm__("currentplayer");
-extern LoadRect loadingWindow __asm__("window");
+extern LoadingPlayer *currentplayer;
+extern LoadRect window;
 #if defined(VERSION_EU)
-extern MenuFont *loadingCurfont __asm__("curfont");
+extern MenuFont *curfont;
 #endif
 
 #endif

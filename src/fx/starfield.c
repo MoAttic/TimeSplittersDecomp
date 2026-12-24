@@ -82,7 +82,7 @@ void starfieldRestart(void)
 
 				/* Leave the branch delay slot for the origin address. */
 				__asm__("daddu %0,%1,$0" : "=r"(out) : "r"(y) : "$5");
-				origin = fireOrigin;
+				origin = spacefirestart;
 				yy = origin[1] + value * 2.3283064e-10f * 2.0f;
 				z = start[2];
 				entry = (Fire *)((char *)base + offset);

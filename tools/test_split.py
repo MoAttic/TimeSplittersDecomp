@@ -7,11 +7,11 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import compare_nops, div_nops, gp_rel_la, hazards, lis_slots, lui_constant, r5900_hilo_div, r5900_mfc1_mult, r5900_mult, r5900_sqrt  # noqa: E402
+from cc import compare_nops, div_nops, gp_rel_la, hazards, lis_slots, lui_constant, pool_labels, pool_loads, r5900_hilo_div, r5900_mfc1_mult, r5900_mult, r5900_sqrt  # noqa: E402
 from project import dump, load, versions  # noqa: E402
 from report import active_source, dump_data_paths, dump_data_unit  # noqa: E402
 from setup import program_of  # noqa: E402
-from symbols import read_symbols  # noqa: E402
+from symbols import read_symbols, source_names  # noqa: E402
 from split import Splitter, code_words, data_asm, function_asm, vu_words  # noqa: E402
 
 
@@ -40,6 +40,53 @@ class LocalIncludes(unittest.TestCase):
             self.assertIn(dp + ":\n\tnop\n", files[dp])
             self.assertIn(fp + ":\n\tjr\t$31\n", files[fp])
             self.assertIn("jal\t" + dp + "\n\tjal\t" + fp, files["caller"])
+
+
+class SourceNames(unittest.TestCase):
+    ROWS = (("state", 0x100, "local"), ("state", 0x200, "global"), ("near.105", 0x104, "local"), ("rot.1", 0x108, "local"),
+            ("rot.2", 0x10c, "local"), ("gp.6", 0x118, "local"),
+            ("count.9", 0x110, "local"), ("count", 0x204, "global"), ("plain", 0x114, "global"))
+    UNITS = {("a.c", 0): [(".sdata", 0x100, 0x200)], ("b.c", 0): [(".sdata", 0x200, 0x300)]}
+
+    def names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            table = Path(tmp) / "symbols.tsv"
+            table.write_text("name\taddress\tsize\tkind\tunit\tbinding\n" + "".join(
+                "%s\t0x%08x\t4\tdata\tx.c\t%s\n" % row for row in self.ROWS))
+            return source_names(table, self.UNITS)
+
+    def test_a_static_reads_its_plain_name_in_its_own_object(self):
+        names = self.names()
+        self.assertEqual(names["a.c", 0]["state__00000100"], ("state", "local"))
+        self.assertEqual(names["b.c", 0]["state__00000200"], ("state", "global"))
+        self.assertEqual(names["a.c", 0]["near.105"], ("near", "local"))
+
+    def test_a_shared_plain_name_keeps_its_label(self):
+        names = self.names()["a.c", 0]
+        for label in ("rot.1", "rot.2", "count.9", "plain", "gp.6"):
+            self.assertNotIn(label, names)
+
+    def test_only_a_global_label_leaves_its_object(self):
+        split = Splitter.__new__(Splitter)
+        split.symbols, split.auto = {0x100: ["state__00000100"], 0x104: ["shared"]}, {}
+        split.names = {"state__00000100": ("state", "local")}
+        lines = []
+        split.emit_labels(lines, 0x100)
+        split.emit_labels(lines, 0x104)
+        self.assertEqual(lines, ["\t.local state", "state:", "\t.globl shared", "shared:"])
+
+
+class PoolLoads(unittest.TestCase):
+    def test_a_named_pool_load_goes_through_the_global_pointer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "pool.s").write_text(
+                '\t.pushsection .lit4,"aw",@progbits\n\t.globl rate\nrate:\n\t.word\t0x3f800000\n\t.popsection\n'
+                '\t.pushsection .sdata,"aw",@progbits\n\t.globl other\nother:\n\t.word\t0\n\t.popsection\n')
+            body = ['\t.include "pool.s"', "\tl.s\t$f0,rate", "\tl.s\t$f1,other", "\tl.s\t$f2,8($sp)"]
+            names = pool_labels(body, [tmp])
+        self.assertEqual(names, {"rate"})
+        self.assertEqual(pool_loads(body, names),
+                         [body[0], "\tlwc1\t$f0,%gp_rel(rate)($28)", body[2], body[3]])
 
 
 class CodeWords(unittest.TestCase):

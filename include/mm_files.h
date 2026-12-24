@@ -29,34 +29,6 @@ typedef struct {
 extern FileItem mi_dirnew, mi_dirdelback;
 extern unsigned char newmap, mapnameedit_page[];
 extern int mcseq_flags;
-#ifdef VERSION_EU
-#define mi_dirtop mi_dirtop__00356e80
-#define mi_dirfile mi_dirfile__00356ea0
-#define mi_dirempty mi_dirempty__00356ee0
-#define mi_dirback mi_dirback__00356f00
-#define entrynum entrynum__003ca250
-#define titletop titletop__01fc0900
-#define dispfiles dispfiles__01fc0940
-#define entryinfo entryinfo__01fc0a98
-#elif defined(VERSION_US_1_1)
-#define mi_dirtop mi_dirtop__0034b900
-#define mi_dirfile mi_dirfile__0034b920
-#define mi_dirempty mi_dirempty__0034b960
-#define mi_dirback mi_dirback__0034b980
-#define entrynum entrynum__003a4740
-#define titletop titletop__01fbc4b8
-#define dispfiles dispfiles__01fbc4d8
-#define entryinfo entryinfo__01fbc630
-#else
-#define mi_dirtop mi_dirtop__00356ae8
-#define mi_dirfile mi_dirfile__00356b08
-#define mi_dirempty mi_dirempty__00356b48
-#define mi_dirback mi_dirback__00356b68
-#define entrynum entrynum__003b0048
-#define titletop titletop__01fc3e80
-#define dispfiles dispfiles__01fc3ec0
-#define entryinfo entryinfo__01fc4018
-#endif
 extern FileItem mi_dirtop, mi_dirfile, mi_dirempty, mi_dirback;
 extern int entrynum;
 extern char titletop[], dispfiles[][34];

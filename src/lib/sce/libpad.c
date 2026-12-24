@@ -50,7 +50,7 @@ void _send_to_iop(int port, int slot)
 		(port * sizeof(PadData[0]) + slot * sizeof(*pad))))->destination;
 	transfer->size = 20;
 	transfer->flags = 0;
-	if (!libpadSceSifSetDma(transfer, 1))
+	if (!sceSifSetDma(transfer, 1))
 		printf(padStrings);
 }
 
@@ -65,7 +65,7 @@ int scePadInit(int mode)
 	isInit = 1;
 	for (;;) {
 		first = padsif;
-		libpadSceSifBindRpc(first, 0x80000100, 0);
+		sceSifBindRpc((struct rpc_client *)first, 0x80000100, 0);
 		i = 0x10000;
 		if (*(int *)(first + 36))
 			break;
@@ -74,14 +74,14 @@ int scePadInit(int mode)
 	client = first;
 	__asm__("" : "+r"(client), "+r"(first));
 	for (;;) {
-		libpadSceSifBindRpc(first + 40, 0x80000101, 0);
+		sceSifBindRpc((struct rpc_client *)(first + 40), 0x80000101, 0);
 		i = 0x10000;
 		if (*(int *)(client + 76))
 			break;
 		RPC_BIND_DELAY(i);
 	}
 	if (scePadGetModVersion() < 0x204) {
-		printf(libpadVersionError);
+		printf(versionError);
 		return 0;
 	}
 	return scePadInit2(mode);
@@ -174,7 +174,7 @@ struct pad_frame *scePadGetDmaStr(int port, int slot)
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
 
-	libpadSyncDCache(frames, frames + 2);
+	SyncDCache(frames, frames + 2);
 	index = 0;
 	if (frames[0].frame < frames[1].frame)
 		index = 1;
@@ -197,7 +197,7 @@ int scePadRead(int port, int slot, void *data)
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
 
-	libpadSceSifWriteBackDCache(frames, 256);
+	sceSifWriteBackDCache(frames, 256);
 	__asm__("" : "+r"(frames));
 	index = 0;
 	if (frames[0].frame < frames[1].frame)
@@ -221,7 +221,7 @@ int scePadGetState(int port, int slot)
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
 
-	libpadSceSifWriteBackDCache(frames, 256);
+	sceSifWriteBackDCache(frames, 256);
 	second = frames[1].frame;
 	first = frames[0].frame;
 	__asm__("" : "+r"(second), "+r"(first), "+r"(frames));
@@ -267,7 +267,7 @@ int scePadSetReqState(int port, int slot, int state)
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
 
-	libpadSceSifWriteBackDCache(frames, 256);
+	sceSifWriteBackDCache(frames, 256);
 	index = 0;
 	if (frames[0].frame < frames[1].frame)
 		index = 1;
@@ -286,7 +286,7 @@ int scePadGetReqState(int port, int slot)
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
 
-	libpadSceSifWriteBackDCache(frames, 256);
+	sceSifWriteBackDCache(frames, 256);
 	index = 0;
 	if (frames[0].frame < frames[1].frame)
 		index = 1;

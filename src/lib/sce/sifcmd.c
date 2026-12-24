@@ -187,8 +187,8 @@ void sceSifInitCmd(void)
 	__asm__ volatile("" : "+r"(status) : : "memory");
 	packet = 0x80000000U;
 	__asm__("" : "+r"(packet));
-	sifcmdSceSifSetReg(packet, status);
-	sifcmdSceSifSetReg(0x80000001, (int)initialized);
+	sceSifSetReg(packet, status);
+	sceSifSetReg(0x80000001, (int)initialized);
 	__asm__("addiu %0,%1,%%lo(_packet_buffer)" : "=r"(status) : "r"(packetPage));
 	__asm__ volatile("lui %0,%%hi(_csdata)" : "=r"(request));
 	__asm__ volatile("addiu %0,%0,%%lo(_csdata)" : "+r"(request));

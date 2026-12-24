@@ -898,7 +898,7 @@ void lvGfx(void) {
         dlSetClipTag(1);
         sprintf(buf, "TimeSplitters\n");
         textSelect(2);
-        lvFontflags &= ~1;
+        fontflags &= ~1;
         textSize(&w, &h, buf);
         x = lvWindow.centrex - w / 2;
         y = lvWindow.centrey - 80;
@@ -906,7 +906,7 @@ void lvGfx(void) {
         textOutline(x, y, buf, 0x40787880, 0x5080);
         sprintf(buf, "Loading...\n");
         textSelect(1);
-        lvFontflags &= ~1;
+        fontflags &= ~1;
         textSize(&w, &h, buf);
         x = lvWindow.centrex - w / 2;
         y = lvWindow.centrey - h / 2;
@@ -922,13 +922,13 @@ void lvGfx(void) {
                      "\"Eidos\" and the Eidos logo are trademarks of Eidos PLC.\n"
                      "\"Linux\" is the trademark of Linus Torvalds and is used with his permission.\n\n"
                      "(C) Free Radical Design Limited 1999-2000. All rights reserved.\n");
-        lvFontflags |= 1;
+        fontflags |= 1;
         textSize(&w, &h, buf);
         x = lvWindow.centrex - w / 2;
         y = lvWindow.bottom - h - 10;
         dlSetBlend(2);
         textPrint(&x, &y, buf, 0x7f7f7f7f);
-        lvFontflags &= ~1;
+        fontflags &= ~1;
     }
 #else
         loadingGfx();

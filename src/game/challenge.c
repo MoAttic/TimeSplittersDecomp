@@ -207,10 +207,8 @@ int getChallengeTimeLeft(void) {
 
 
 #if defined(VERSION_US_1_1)
-__asm__(".pushsection .rodata\n.set challengeKillsFormat, . + 4\n.set challengeHealthFormat, . + 20\n.popsection");
 __asm__(".include \"asm/data/game/challenge.c.0/rodata.1544_15a0.s\"");
 #elif defined(VERSION_EU)
-__asm__(".pushsection .rodata\n.set challengeHealthFormat, . + 4\n.popsection");
 __asm__(".include \"asm/data/game/challenge.c.0/rodata.0014_0030.s\"");
 #else
 __asm__(
@@ -236,10 +234,6 @@ int teamGetScore(int team);
 
 
 
-__asm__(".pushsection .sdata\n.set scoreCountFormat, challengeSdataEnd - 24\n"
-        ".set accuracyLabel, challengeSdataEnd - 16\n.set scoreAccuracyFormat, challengeSdataEnd - 8\n.popsection\n"
-        ".pushsection .rodata\n.set glassLeftLabel, challengeRodataEnd - 496\n"
-        ".set barrelsLeftLabel, challengeRodataEnd - 480\n.set teamScoreLabel, challengeRodataEnd - 464\n.popsection");
 #else
 __asm__(".pushsection .sdata\n.set challengeKillsFormat, challengeSdataEnd - 32\n"
         ".set scoreCountFormat, challengeSdataEnd - 24\n"
@@ -331,11 +325,11 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
     *(void **)message = 0;
     mode = challengeCurgameparms.fields48[0];
     if (mode == 4) {
-        if (challengeEscort[0]->health <= 0.0f) {
+        if (escort[0]->health <= 0.0f) {
 #ifdef VERSION_US_1_1
-            *message = vafmt((char *)diedFormat, *(char **)(challengeEscort[0]->data + 16));
+            *message = vafmt((char *)diedFormat, *(char **)(escort[0]->data + 16));
 #else
-            *message = vafmt(diedFormat, *(char **)(challengeEscort[0]->data + 16), languages[cur_language][665]);
+            *message = vafmt(diedFormat, *(char **)(escort[0]->data + 16), languages[cur_language][665]);
 #endif
         }
         return;
@@ -413,10 +407,6 @@ void displayChallengeDebug(void) {
 void hudMessage(int player, const char *message);
 int soundStart(int sound, float *position);
 
-#ifdef VERSION_US_1_1
-
-__asm__(".set challengeHurryMessage, challengeRodataEnd - 96");
-#endif
 
 /**
  * Shows the time warning and other timed messages of a challenge.
@@ -558,7 +548,6 @@ void challengeTick(void) {
 	}
 	challengeMessagesTick();
 }
-__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 /* The padding after challengeTick's second jump table. */
 __asm__(".pushsection .rodata\n\t.word 0, 0, 0\n\t.popsection\n");
 

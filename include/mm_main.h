@@ -53,22 +53,8 @@ extern int warnlevel;
 
 #if (defined(VERSION_US_1_1) || defined(VERSION_EU))
 extern void *mmtempbuffer;
-extern int editmode;
-extern int editlevel;
-extern int otherlevel;
-extern int warnlevel;
-extern int select_box;
-extern int mapcost;
-extern int flyingobjcost;
 #endif
 extern int nummapobjects;
-#if (defined(VERSION_US_1_1) || defined(VERSION_EU))
-extern int lasso_x;
-extern int lasso_y;
-extern int lassocount;
-extern int savemouse_x;
-extern int savemouse_y;
-#endif
 extern float lighthue;
 extern float lightsaturation;
 extern float lightvolume;
@@ -85,10 +71,10 @@ extern void *itemspool;
 extern unsigned int editflags;
 #endif
 #if (defined(VERSION_US_1_1) || defined(VERSION_EU))
-extern MmObj *mmMainHighlightobj __asm__("highlightobj");
+extern MmObj *highlightobj __asm__("highlightobj");
 #endif
 #if (defined(VERSION_US_1_1) || defined(VERSION_EU))
-extern MmObj *mmMainUsedobj __asm__("usedobj");
+extern MmObj *usedobj __asm__("usedobj");
 #endif
 #if (defined(VERSION_US_1_1) || defined(VERSION_EU))
 extern MmObj *mmcellobject;
@@ -113,9 +99,9 @@ extern int m_x2;
 extern int m_y2;
 extern int scale_mtowx;
 extern int scale_mtowy;
-extern u8 mmMainLighttype __asm__("lighttype");
-extern u8 mmMainLightphase __asm__("lightphase");
-extern float mmMainTilerotang[4] __asm__("tilerotang");
+extern u8 lighttype;
+extern u8 lightphase;
+extern float tilerotang[4];
 extern float zoomtileroty;
 extern float zoomtiledist;
 extern float zoomtiletilt;
@@ -124,8 +110,8 @@ extern int zoomtileflags;
 extern MmTileDef mmMainTileset1[] __asm__("tileset1");
 extern MmMargins mmMainPagemargins __asm__("pagemargins");
 extern int *mmMainLanguages[] __asm__("languages");
-extern int mmMainMenuitem_fgcol __asm__("menuitem_fgcol");
-extern int mmMainMenuitem_bgcol __asm__("menuitem_bgcol");
+extern int menuitem_fgcol;
+extern int menuitem_bgcol;
 extern int menuitem_normalfont;
 extern int menuitem_bigfont;
 

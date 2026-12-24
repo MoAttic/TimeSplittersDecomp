@@ -39,30 +39,13 @@ extern char st_s_vol[];
 
 extern int menujoy;
 extern int *currentplayer;
-#if defined(VERSION_US_1_1)
-extern const char _st_rodata_start[];
-extern int envmax[6];
-extern float lindectable[128];
-extern float lininctable[128];
-extern float expdectable[128];
-#endif
-#if !(defined(VERSION_US_1_1))
-extern char st_s_save[];
-extern char st_s_vol[];
-extern char st_s_pitch[];
-extern char st_s_rr[];
-extern char st_s_sl[];
-extern char st_s_sr[];
-extern char st_s_dr[];
-extern char st_s_ar[];
-#endif
 extern u8 flashalpha;
 extern char st_first_sound_area[] __asm__("first_sound");
 
-extern SoundDef soundtoolSounds[1215] __asm__("sounds");
-extern SoundtoolFrontState *soundtoolFront __asm__("front");
-extern SoundtoolZoomBox soundtoolZoomboxes[] __asm__("zoomboxes");
-extern StWindow soundtoolWindow __asm__("window");
+extern SoundDef sounds[1215];
+extern SoundtoolFrontState *front;
+extern SoundtoolZoomBox zoomboxes[];
+extern StWindow window;
 #if defined(VERSION_US_1_1)
 extern SndToolState snd __attribute__((section(".sdata")));
 #endif
@@ -82,10 +65,10 @@ extern SoundtoolMenu soundselect_menu;
 extern SoundtoolMenuItem soundselect_menuitems[21];
 #endif
 #if defined(VERSION_US_1_1)
-extern SoundtoolPageDef main_page __asm__("main_page__0031e450");
+extern SoundtoolPageDef main_page;
 #endif
 #if defined(VERSION_US_1_1)
-extern SoundtoolPageDef soundtoolMessage_page __asm__("message_page__0031e278");
+extern SoundtoolPageDef message_page;
 #endif
 
 #endif

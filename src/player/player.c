@@ -22,7 +22,6 @@ __asm__(
     "\t.popsection\n"
 );
 __asm__(".include \"asm/data/player/player.c.0/rodata.00a8_00d8.s\"");
-__asm__(".globl playerThirdPerson\n.set playerThirdPerson, playerDeathFormat - 0x30");
 #else
 __asm__(
     "\t.pushsection .rodata,\"a\",@progbits\n"
@@ -33,7 +32,6 @@ __asm__(
 __asm__(".include \"asm/data/player/player.c.0/rodata.0000_0050.s\"");
 __asm__(".globl playerDeathFormat\n.set playerDeathFormat, playeranim - 8");
 #endif
-__asm__(".set restartCases, playerThirdPerson + 16");
 __asm__(".include \"asm/data/player/player.c.0/sdata.s\"");
 #ifndef VERSION_US_1_1
 __asm__(".include \"asm/data/player/player.c.0/sbss.s\"");
@@ -106,9 +104,9 @@ void playerSetWindow(PlayerWin *w) {
 void playerSetStartGun(PlayerStartGun *p) {
     PlayerStartGunChr *chr = p->prop->chr;
     int combo = 0;
-    if (playerCurgameparms[20] & 0x20) {
+    if (curgameparms[20] & 0x20) {
         combo = challengeGetSetup()->startgun;
-    } else if (playerCurgameparms[20] & 0x200) {
+    } else if (curgameparms[20] & 0x200) {
         int g = lvGetGunComboNums()[0];
         combo = 1;
         if (g >= 1) {
@@ -151,7 +149,7 @@ void playerSetStartPos(void *player) {
     int pad;
     if (p->index < numpads) {
         pad = 0;
-        if (playerCurgameparms[18] == 7) {
+        if (curgameparms[18] == 7) {
             StartLevel *level = lvGetLevelSetup(lvlevelnum);
             int index = p->index;
             int i;
@@ -161,7 +159,7 @@ void playerSetStartPos(void *player) {
                     break;
                 }
             }
-        } else if (playerCurgameparms[20] & 32) {
+        } else if (curgameparms[20] & 32) {
             StartChr *chr = p->prop->chr;
             int ref = challengeGetSetup()->padextref;
             pad = -1;
@@ -228,7 +226,7 @@ void playerSetStartPos(void *player) {
             specialfxFreeSpawn(chr->fx);
             chr->fx = 0;
         }
-        if (playerCurgameparms[18] != 7) {
+        if (curgameparms[18] != 7) {
             int type = specialfxGetBestSpawnType(p->index, p->pos, room);
             chr->fx = specialfxNewSpawn(type, p->pos, -1, chr, 0);
         }
@@ -254,9 +252,9 @@ void playerPreload(void) {
     }
     for (i = 0; i < lvnumplayers; i++) {
         int chr;
-        if (playerCurgameparms[20] & 0x2000) {
+        if (curgameparms[20] & 0x2000) {
             chr = 0;
-        } else if (playerCurgameparms[20] & 0x20) {
+        } else if (curgameparms[20] & 0x20) {
             chr = challengeGetSetup()->chrs[0];
         } else {
             chr = signonarray[signonGet(i)].chr;
@@ -410,10 +408,10 @@ void playerRestart(void) {
         } else {
             register int hudBase;
             if (restartParms.flags & 0x2000) {
-                playerprefsNew(&demoPrefs);
-                demoPrefs.preset = 2;
-                demoPrefs.flags &= ~0x50;
-                p->prefs = &demoPrefs;
+                playerprefsNew(&demoplayer_prefs);
+                demoplayer_prefs.preset = 2;
+                demoplayer_prefs.flags &= ~0x50;
+                p->prefs = &demoplayer_prefs;
                 ((int *)p->prefs)[21] = *((demoGetHeader() + i) + 21);
             } else {
                 signonGet(i);
@@ -492,14 +490,14 @@ void playerRestart(void) {
                 /* These labels follow the original mode table. */
                 forced:
                     c[6] = 1;
-                    c[5] = (playerTeamdata - 1)[1][1];
+                    c[5] = (teamdata - 1)[1][1];
                     goto assigned;
                 selected: {
                     int team;
                     register int *entry asm("$2");
                     team = restartParms.teams[i];
                     c[6] = team;
-                    entry = (playerTeamdata - 1)[team];
+                    entry = (teamdata - 1)[team];
                     c[5] = entry[1];
                 }
                     goto assigned;
@@ -510,12 +508,12 @@ void playerRestart(void) {
                             register int *entry asm("$2");
                             team = restartParms.teams[i];
                             c[6] = team;
-                            entry = (playerTeamdata - 1)[team];
+                            entry = (teamdata - 1)[team];
                             c[5] = entry[1];
                         }
                     } else {
                         c[6] = i + 1;
-                        c[5] = playerCharcolours[i];
+                        c[5] = charcolours[i];
                     }
                 assigned:;
                 }
@@ -775,7 +773,7 @@ void playerRespawn(void) {
     chrRespawn(chr);
     prPlayer->prop->flags |= 0x121;
     prPlayer->flags &= ~3;
-    prPlayer->eyeheight = playerChrs[chr->def].eyeheight;
+    prPlayer->eyeheight = chrs[chr->def].eyeheight;
     chrResetAmmo(chr);
     if (!bossCheckParm(playerThirdPerson)) {
         camSetMode(0);
@@ -812,7 +810,7 @@ void playerRespawn(void) {
     prPlayer->unk6f0[0] = 0.0f;
     prPlayer->unk6f0[1] = 0.0f;
     prPlayer->bob = 0.0f;
-    if (playerCurgameparms[18] == 7) {
+    if (curgameparms[18] == 7) {
         chr->unkb54 = 0.0f;
     }
     prPlayer->lastPos[0] = prPlayer->pos[0];
@@ -907,7 +905,7 @@ void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int par
     chrClearGuns(p->prop->chr);
     playerClearGuns((PlayerPos *)p);
     camSetMode(7);
-    if (playerCurgameparms[18] == 7) {
+    if (curgameparms[18] == 7) {
         ingamemenuStart(p->index);
     }
 }
@@ -922,18 +920,18 @@ void playerOnGroundDie(PlayerDie *p, int param1, int param2, int param3, int par
  */
 void playerMessage(PlayerWin *player, const unsigned char *message) {
     if (message == 0) {
-        (player->index + playerHudparms)->messageTimer = 0;
+        (player->index + hudparms)->messageTimer = 0;
     } else {
         int length = 0;
         while (message[length] != '\0') {
             length++;
         }
-        memcpy(playerHudparms[player->index].message, message, length > 255 ? 256 : length + 1);
-        playerHudparms[player->index].message[255] = '\0';
+        memcpy(hudparms[player->index].message, message, length > 255 ? 256 : length + 1);
+        hudparms[player->index].message[255] = '\0';
 #ifdef VERSION_EU
-        playerHudparms[player->index].messageTimer = 150;
+        hudparms[player->index].messageTimer = 150;
 #else
-        playerHudparms[player->index].messageTimer = 180;
+        hudparms[player->index].messageTimer = 180;
 #endif
     }
 }
@@ -1010,8 +1008,8 @@ void playerAutoAimTick(void) {
         if (nexttestfrom == nexttestto) {
             continue;
         }
-        p = &aaPlayers[nexttestfrom];
-        c = &aaChrs[nexttestto];
+        p = &players[nexttestfrom];
+        c = &chrinfo[nexttestto];
         t = &p->targets[nexttestto];
         prop = c->prop;
         t->visible = 0;
@@ -1047,18 +1045,18 @@ void playerAutoAimTick(void) {
             r = aaLineTest(p->room, p->pos, dir, 0, 0, 0, 0, 120, 1, 0);
             found = 1;
             if (r == 0) {
-                if (aaChrs[nexttestto].team != aaChrs[nexttestfrom].team && aaCur->state != 4) {
-                    aaChrs[nexttestto].target = nexttestfrom;
+                if (chrinfo[nexttestto].team != chrinfo[nexttestfrom].team && aaCur->state != 4) {
+                    chrinfo[nexttestto].target = nexttestfrom;
                 }
                 t->visible = 1;
             } else if (r->kind == 2) {
-                aaChrs[nexttestto].target = -1;
-                aaChrs[nexttestto].flags |= 8;
+                chrinfo[nexttestto].target = -1;
+                chrinfo[nexttestto].flags |= 8;
 
             }
         } else {
-            aaChrs[nexttestto].target = -1;
-            aaChrs[nexttestto].flags |= 8;
+            chrinfo[nexttestto].target = -1;
+            chrinfo[nexttestto].flags |= 8;
 
         }
     }
@@ -1066,7 +1064,6 @@ void playerAutoAimTick(void) {
 
 
 
-__asm__(".set viewMin, nexttestto + 4");
 #ifdef VERSION_EU
 #define VIEW_DELAY 20.0f
 #define VIEW_STEP 0.07f
@@ -1457,5 +1454,3 @@ void debugtesthits(void) {
         drawLine(start, end, 0x64000060, 0.0f);
     }
 }
-
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

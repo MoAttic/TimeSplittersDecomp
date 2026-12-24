@@ -74,8 +74,8 @@ extern int updateplayer;
 extern EnemySpawn weaponspawn[];
 
 extern int story_state1;
-extern char enemyStateNames[][8] __asm__("totactivespawnedchars+72");
-extern char enemyLongStateNames[][16] __asm__("enemyFwdVec-304");
+extern char enemyStateNames[][8];
+extern char enemyLongStateNames[][16];
 
 extern Enemy *chr[];
 extern NLink *levellinks;
@@ -86,25 +86,21 @@ extern int enemyGuncombos[][4] __asm__("guncombos");
 #else
 extern short enemyGuncombos[][4] __asm__("guncombos");
 #endif
-#ifdef VERSION_US_1_1
-extern const float routeMax[] __asm__("enemyTargetMaxDist+4");
-#else
-extern const float routeMax[] __asm__("enemyTargetMaxDist+12");
-#endif
+extern const float routeMax[];
 extern void *enemyEscort[] __asm__("escort");
 extern EnemyChr *enemyChrinfo __asm__("chrinfo");
 extern EnemyPlayer *enemyPlayers __asm__("players");
 extern EnemyPad *enemyLevelpads __asm__("levelpads");
 extern int enemyCurgameparms[] __asm__("curgameparms");
 extern EnemySpawn enemyBagspawn[] __asm__("bagspawn");
-extern int enemyTeamflag[] __asm__("teamflag");
+extern int teamflag[];
 extern int phase;
 extern LinePlayer *enemyCurrentplayer __asm__("currentplayer");
 extern DieGun enemyGuns[] __asm__("guns");
 extern int *pAnimations[];
-extern float spawnFloor[] __asm__("enemyTargetMaxDist-12");
-extern float enemyMaxScore[] __asm__("enemyTargetMaxDist-8");
-extern float enemyMinScore[] __asm__("enemyTargetMaxDist-4");
+extern float spawnFloor[];
+extern float enemyMaxScore[];
+extern float enemyMinScore[];
 extern LineTag *enemyGfxtag __asm__("gfxtag");
 #if !(defined(VERSION_US_1_1))
 extern char **enemyLanguages[] __asm__("languages");

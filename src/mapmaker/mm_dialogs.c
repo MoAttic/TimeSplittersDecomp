@@ -24,14 +24,6 @@ void mmSetLightFromRGB(int col);
 void mmPopCursorPos(void);
 
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
-__asm__(
-    ".pushsection .rodata,\"a\",@progbits\n"
-    ".globl zoomtileObFmt\n"
-    ".set zoomtileObFmt, . + 0x48\n"
-    ".globl zoomtilePadFmt\n"
-    ".set zoomtilePadFmt, . + 0x68\n"
-    ".popsection"
-);
 /* The cursor and pad icon switches emit jump tables at 0 and 0x90. */
 /* The last two words, 570.0f and 0.3f, are the constants mapmakermainPageDrawAfter and mmStartMainDialog load; the compiler emits them there. */
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.s\"");
@@ -75,8 +67,8 @@ void drawNeattext(NtBox *b) {
     NtInfo *info = b->info;
     int old = textSelect((info->flags & 2) ? menuitem_bigfont : menuitem_normalfont);
     int c = info->bgcol;
-    int x = mmDialogsWindow.x0 + b->x;
-    int y = mmDialogsWindow.y0 + b->y;
+    int x = window.x0 + b->x;
+    int y = window.y0 + b->y;
     char *text = b->text;
     int col, dith;
     if (c) {
@@ -86,7 +78,7 @@ void drawNeattext(NtBox *b) {
         if (info->flags & 1) {
             x = x + b->w / 2 - textWidth(b->text) / 2;
         }
-        y += (b->h - ((mmDialogsFontflags & 1) ? mmDialogsCurfont->h >> 1 : mmDialogsCurfont->h)) / 2;
+        y += (b->h - ((fontflags & 1) ? mmDialogsCurfont->h >> 1 : mmDialogsCurfont->h)) / 2;
         col = (info->flags & 4) ? 0x40787880 : info->col;
         c = (info->flags & 4) ? 0x5080 : 64;
         dith = dlSetDitherMatrix(2);
@@ -100,10 +92,10 @@ void drawNeattext(NtBox *b) {
  * saved cursor position.
  */
 void exitDialogs(void) {
-    mmDialogsFront->joyflags = 0;
-    mmDialogsFront->numpages = 0;
+    front->joyflags = 0;
+    front->numpages = 0;
     editflags &= ~0x80;
-    mmDialogsFront->joyflags = 3;
+    front->joyflags = 3;
     mmPopCursorPos();
 }
 /**
@@ -112,12 +104,12 @@ void exitDialogs(void) {
  */
 void mmResetCursorPos(void) {
     int i;
-    mmDialogsFront->mouse_x = (w_w << 16) >> 1;
-    mmDialogsFront->mouse_y = (w_h << 16) >> 1;
+    front->mouse_x = (w_w << 16) >> 1;
+    front->mouse_y = (w_h << 16) >> 1;
     for (i = 0; i < 10; i++) {
-        cursorstack[i].x = mmDialogsFront->mouse_x;
+        cursorstack[i].x = front->mouse_x;
         cursorstack[i].type = CursorDefault;
-        cursorstack[i].y = mmDialogsFront->mouse_y;
+        cursorstack[i].y = front->mouse_y;
     }
 }
 
@@ -127,13 +119,13 @@ void mmResetCursorPos(void) {
  */
 void mmPushCursorPos(void) {
     if (cursorstackpos < 10) {
-        cursorstack[cursorstackpos].x = mmDialogsFront->mouse_x;
+        cursorstack[cursorstackpos].x = front->mouse_x;
         cursorstack[cursorstackpos].type = mmDialogsMmcursor;
-        cursorstack[cursorstackpos].y = mmDialogsFront->mouse_y;
+        cursorstack[cursorstackpos].y = front->mouse_y;
         cursorstackpos++;
         if (cursorstackpos < 10) {
-            mmDialogsFront->mouse_x = cursorstack[cursorstackpos].x;
-            mmDialogsFront->mouse_y = cursorstack[cursorstackpos].y;
+            front->mouse_x = cursorstack[cursorstackpos].x;
+            front->mouse_y = cursorstack[cursorstackpos].y;
             mmDialogsMmcursor = cursorstack[cursorstackpos].type;
         }
     }
@@ -145,12 +137,12 @@ void mmPushCursorPos(void) {
  */
 void mmPopCursorPos(void) {
     if (cursorstackpos > 0) {
-        cursorstack[cursorstackpos].x = mmDialogsFront->mouse_x;
-        cursorstack[cursorstackpos].y = mmDialogsFront->mouse_y;
+        cursorstack[cursorstackpos].x = front->mouse_x;
+        cursorstack[cursorstackpos].y = front->mouse_y;
         cursorstack[cursorstackpos].type = mmDialogsMmcursor;
         cursorstackpos--;
-        mmDialogsFront->mouse_x = cursorstack[cursorstackpos].x;
-        mmDialogsFront->mouse_y = cursorstack[cursorstackpos].y;
+        front->mouse_x = cursorstack[cursorstackpos].x;
+        front->mouse_y = cursorstack[cursorstackpos].y;
         mmDialogsMmcursor = cursorstack[cursorstackpos].type;
     }
 }
@@ -171,8 +163,8 @@ void drawColourslide(NtBox *box);
  */
 void mmDrawCursor(CursorBox *box) {
     int x, y;
-    int col = mmDialogsFlashalpha | 0x7f7f7f00;
-    if (mmDialogsFront->joyflags & 2) {
+    int col = flashalpha | 0x7f7f7f00;
+    if (front->joyflags & 2) {
 #ifdef VERSION_US_1_1
         dlSetBlend(2);
 #else
@@ -182,7 +174,7 @@ void mmDrawCursor(CursorBox *box) {
             int x1 = box->x;
             int y1 = box->y;
             int x2 = x1 + box->w;
-            int border = (mmDialogsFlashalpha << 24) | (mmDialogsFlashalpha << 16) | (mmDialogsFlashalpha << 8) | 128;
+            int border = (flashalpha << 24) | (flashalpha << 16) | (flashalpha << 8) | 128;
             int y2 = y1 + box->h;
             int bottom = y2 + 1;
             dlDrawLine(x1 - 2, y1 - 1, x2 + 2, y1 - 1, border);
@@ -190,18 +182,18 @@ void mmDrawCursor(CursorBox *box) {
             dlFillRectangle(x1 - 2, y1, x1 - 1, y2, border);
             dlFillRectangle(x2, y1, x2 + 1, y2, border);
         }
-        x = mmDialogsFront->mouse_x >> 16;
-        y = mmDialogsFront->mouse_y >> 16;
+        x = front->mouse_x >> 16;
+        y = front->mouse_y >> 16;
         switch (mmDialogsMmcursor) {
         case 0: case 2: x -= 8; y -= 6; break;
-        case 1: y -= 3; x -= 6; col = mmDialogsFlashalpha | 0x7f3f0000; break;
+        case 1: y -= 3; x -= 6; col = flashalpha | 0x7f3f0000; break;
         case 3: case 4: case 5: case 6: y -= 4; x -= 8; break;
         case 7: x -= 5; y -= 3; break;
-        case 8: x -= 6; y -= 3; col = mmDialogsFlashalpha | 0x7f7f00; break;
-        case 9: col = mmDialogsFlashalpha | 0x7f7f00; break;
+        case 8: x -= 6; y -= 3; col = flashalpha | 0x7f7f00; break;
+        case 9: col = flashalpha | 0x7f7f00; break;
         case 16: x -= 2; break;
         }
-        guiDrawImage(mmDialogsMmcursor, mmDialogsWindow.x0 + x, mmDialogsWindow.y0 + y, col);
+        guiDrawImage(mmDialogsMmcursor, window.x0 + x, window.y0 + y, col);
     }
 }
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0044_0090.s\"");
@@ -520,8 +512,8 @@ void zoomtileTick(void) {
         ((volatile float *)v)[0] = 0.0f;
         v[1] = 0.0f;
         ((volatile float *)v)[2] = 0.0f;
-        cam[1] = mmDialogsG_SinTable[angle & 2047] * zoomtiledist;
-        cam[2] = mmDialogsG_SinTable[(angle + 512) & 2047] * zoomtiledist;
+        cam[1] = g_SinTable[angle & 2047] * zoomtiledist;
+        cam[2] = g_SinTable[(angle + 512) & 2047] * zoomtiledist;
     }
 }
 
@@ -540,8 +532,8 @@ void findHighlightPad(void) {
     float depth;
     mmDialogsAimpadinfo = 0;
     if (!(zoomtileflags & 3)) return;
-    mx = (mmDialogsFront->mouse_x >> 16) + mmDialogsWindow.x0;
-    my = (mmDialogsFront->mouse_y >> 16) + mmDialogsWindow.y0;
+    mx = (front->mouse_x >> 16) + window.x0;
+    my = (front->mouse_y >> 16) + window.y0;
     best = 0x7fffffff;
     depth = 1.1920928955078125e-7f;
     for (i = 0; i < numpadinfo; i++) {
@@ -552,10 +544,10 @@ void findHighlightPad(void) {
         v[2] = padinfo[i].pos[2];
         matrixVecMulAligned(currentplayer->view, v);
         matrixVec3Mul4Aligned(currentplayer->projection, v, out);
-        x = mmDialogsWindow.xc + mmDialogsWindow.hw * (out[0] / out[3]);
-        y = mmDialogsWindow.yc - mmDialogsWindow.hh * (out[1] / out[3]);
+        x = window.xc + window.hw * (out[0] / out[3]);
+        y = window.yc - window.hh * (out[1] / out[3]);
         z = out[2] / out[3];
-        if (x > mmDialogsWindow.x0 && x < mmDialogsWindow.x1 && y > mmDialogsWindow.y0 && y < mmDialogsWindow.y1 && z < 1.0f) {
+        if (x > window.x0 && x < window.x1 && y > window.y0 && y < window.y1 && z < 1.0f) {
             x -= mx;
             y = (y - my) * 2;
             dist = x * x + y * y;
@@ -624,7 +616,7 @@ void zoomtileGfx(void) {
                 }
             }
         } else {
-            dlSetFixedRGBA(mmDialogsQuickflash);
+            dlSetFixedRGBA(quickflash);
             dlSetBlend(BlendHighlight);
             {
                 register int n __asm__("$3") = zoomtilenum;
@@ -727,8 +719,8 @@ void drawColourwheel(NtBox *b) {
 
     for (i = 0; i <= 24; i++) {
         a = (int)(hue * pi / halfTurn * scale + bias);
-        si = mmDialogsG_SinTable[a & 2047];
-        co = mmDialogsG_SinTable[(a + 512) & 2047];
+        si = g_SinTable[a & 2047];
+        co = g_SinTable[(a + 512) & 2047];
         if (i == 24) {
             /* Close the strip with the first centre and rim pair. */
             __builtin_memcpy(p, v, 24);
@@ -757,10 +749,10 @@ void drawColourwheel(NtBox *b) {
 
         dlDrawTriangleStrip(v, 50, 0);
         a = (int)(lighthue * 3.1415927f / 180.0f * 325.9493f + 0.5f);
-        markerSin = mmDialogsG_SinTable[a & 2047];
-        markerCos = mmDialogsG_SinTable[(a + 512) & 2047];
-        markerX = mmDialogsWindow.x0 + x + markerCos * lightsaturation * rx - 2.0;
-        markerY = mmDialogsWindow.y0 + y - markerSin * lightsaturation * ry - 1.0;
+        markerSin = g_SinTable[a & 2047];
+        markerCos = g_SinTable[(a + 512) & 2047];
+        markerX = window.x0 + x + markerCos * lightsaturation * rx - 2.0;
+        markerY = window.y0 + y - markerSin * lightsaturation * ry - 1.0;
         guiDrawImage(14, markerX, markerY, 0x7f7f7f80);
     }
 }
@@ -813,7 +805,6 @@ void makebox(NtBox *box, short x, short y, short w, short h, unsigned short id,
              unsigned char flags, void (*draw)(NtBox *));
 #ifdef VERSION_US_1_1
 
-__asm__(".globl colourBackText\n.set colourBackText, mmcursor - 0x68");
 #else
 #include "../../include/challenge.h"
 
@@ -879,7 +870,7 @@ void mapmakercolourPageTick(ColourPage *page) {
     if (joyNewBut(0) & 0x10) {
         editflags &= ~0xc0000;
         custompalette[curlightcol & 15] = hsv2col(lighthue, lightsaturation, lightvolume);
-        mmDialogsFront->numpages--;
+        front->numpages--;
         return;
     }
     if (joyNewBut(0) & 0x40) {
@@ -889,15 +880,15 @@ void mapmakercolourPageTick(ColourPage *page) {
     }
     if (joyBut(0) & 0x40) {
         if (editflags & 0x40000) {
-            float x = mmDialogsFront->mouse_x * (1.0f / 65536.0f) - 160.0f;
-            float y = (mmDialogsFront->mouse_y * (1.0f / 65536.0f) - (wheelY + 48.0f)) * 2.0f;
+            float x = front->mouse_x * (1.0f / 65536.0f) - 160.0f;
+            float y = (front->mouse_y * (1.0f / 65536.0f) - (wheelY + 48.0f)) * 2.0f;
             float sat = sqrtf(x * x + y * y) / 92.0f;
             if (sat > 1.0f) {
                 int angle;
                 sat = 1.0f;
                 angle = (int)((lighthue * 3.1415927f / 180.0f) * 325.9493f + 0.5f);
-                mmDialogsFront->mouse_x = (int)(mmDialogsG_SinTable[(angle + 512) & 2047] * 0.99f * 92.0f + 160.0f) << 16;
-                mmDialogsFront->mouse_y = (int)((wheelY + 48.0f) - mmDialogsG_SinTable[angle & 2047] * 0.99f * 46.0f) << 16;
+                front->mouse_x = (int)(g_SinTable[(angle + 512) & 2047] * 0.99f * 92.0f + 160.0f) << 16;
+                front->mouse_y = (int)((wheelY + 48.0f) - g_SinTable[angle & 2047] * 0.99f * 46.0f) << 16;
             }
             lighthue = (atan2f(y, -x) + 3.1415927f) * 180.0f / 3.1415927f;
             lightsaturation = sat;
@@ -908,7 +899,7 @@ void mapmakercolourPageTick(ColourPage *page) {
             bounds[2] = 266 << 16;
             bounds[3] = 296 << 16;
             mmClampMouse(bounds);
-            lightvolume = 1.0f - ((mmDialogsFront->mouse_y >> 16) - (wheelY + 1)) / 96.0f;
+            lightvolume = 1.0f - ((front->mouse_y >> 16) - (wheelY + 1)) / 96.0f;
             if (lightvolume < 0.0f) lightvolume = 0.0f;
             if (lightvolume > 1.0f) lightvolume = 1.0f;
         }
@@ -934,7 +925,7 @@ void drawSelectbrick(ColourBox *b) {
     Brick *saved;
     register int bid = b->id;
     int selected[1];
-    int flag = *(unsigned short *)(mmDialogsFront->pages + mmDialogsFront->numpages * 16 - 12) == bid;
+    int flag = *(unsigned short *)(front->pages + front->numpages * 16 - 12) == bid;
     register int id = bid - 200;
     register int x, y;
     int w, h, i;
@@ -948,8 +939,8 @@ void drawSelectbrick(ColourBox *b) {
     scale_mtowy = 16384;
     scale_wtomx = floatDiv(65536, scale_mtowx);
     scale_wtomy = floatDiv(65536, scale_mtowy);
-    saved = mmDialogsMapobjects;
-    mmDialogsMapobjects = 0;
+    saved = mapobjects;
+    mapobjects = 0;
     dlFillRectangle(b->x, b->y, b->x + b->w, b->y + b->h, 0x0a0a1480);
     {
         int off = floatMul((b->x - w_x) << 16, scale_wtomx);
@@ -1002,7 +993,7 @@ void drawSelectbrick(ColourBox *b) {
         register int sel __asm__("$2") = selected[0];
         mmDrawTile(x, y, tiles[id], sel * 2, &obj);
     }
-    mmDialogsMapobjects = saved;
+    mapobjects = saved;
     scale_mtowx = scale[0];
     scale_mtowy = scale[1];
     scale_wtomx = scale[2];
@@ -1025,7 +1016,6 @@ void drawColourbox(ColourBox *b) {
 #ifdef VERSION_US_1_1
 
 
-__asm__(".set dialogExit, mmcursor - 0x60");
 #define DIALOG_TEXT(id, text) (text)
 #define DIALOG_NAME(name) (name)
 #else
@@ -1148,15 +1138,15 @@ int makedialog(ColourPage *page, NtBox *b) {
     int tabH = 15;
     for (i = 0, x = 50; i < 3; i++, x += step) {
         makebox(b, x, tabY, tabW, tabH, i + 10, 0, drawNeattext);
-        b->text = DIALOG_NAME(mmDialogsEditmode_desc[i]);
+        b->text = DIALOG_NAME(editmode_desc[i]);
         b->info = editmode == i ? &nt_editmodeon : &nt_editmodeoff;
         b++;
     }
-    makebox(b, (unsigned short)mmDialogsWindow.xc - 80, top + 132, 0, 12, 0, 1, drawNeattext);
+    makebox(b, (unsigned short)window.xc - 80, top + 132, 0, 12, 0, 1, drawNeattext);
     b->text = page->id - 64 == curlightcol ? DIALOG_TEXT(874, "^2 Edit Color") : DIALOG_TEXT(875, "^2 Select");
     b->info = &nt_center;
     b++;
-    makebox(b, (unsigned short)mmDialogsWindow.xc + 80, top + 132, 0, 12, 0, 1, drawNeattext);
+    makebox(b, (unsigned short)window.xc + 80, top + 132, 0, 12, 0, 1, drawNeattext);
     b->text = DIALOG_TEXT(891, dialogExit);
     b->info = &nt_center;
     b++;
@@ -1263,16 +1253,6 @@ __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0178_0198.s\"");
 #ifdef VERSION_US_1_1
 
 
-__asm__(
-    ".globl zoomtileStrClear\n"
-    ".set zoomtileStrClear, mmcursor - 0x20\n"
-    ".globl zoomtileStrPlace\n"
-    ".set zoomtileStrPlace, mmcursor - 0x18\n"
-    ".globl zoomtileStrExit\n"
-    ".set zoomtileStrExit, mmcursor - 0x10\n"
-    ".globl zoomtileStrCopy\n"
-    ".set zoomtileStrCopy, mmcursor - 0x8\n"
-);
 #define ZT_MSG(n, s) ((int)(s))
 #define ZT_ITEMNAME(d) ((int)(d).name)
 #else
@@ -1292,18 +1272,8 @@ char *vafmt(char *, ...);
 #else
 #define MAIN_Y(y) (y)
 #endif
-#ifdef VERSION_US_1_1
-
-__asm__(".set mainStarts, mmcursor - 88\n.set mainDrops, mmcursor - 80\n.set mainItems, mmcursor - 72\n"
-        ".set countFmt, mmcursor - 64\n.set noCount, mmcursor - 56\n"
-        ".set mainHealth, mmcursor - 48\n.set mainArmour, mmcursor - 40");
-__asm__(".set mainSpecial, zoomtileObFmt + 0x130\n.set mainOther, zoomtileObFmt + 0x140");
-#else
-__asm__(".set countFmt, mmcursor - 12\n.set noCount, mmcursor - 4");
-
-#endif
 #define COUNT_LABEL(n) ((n) ? vafmt(countFmt, (n)) : noCount)
-#define SUMMARY_TEXT(x,y,s) textOutline(x, y, (char *)(s), mmDialogsMenuitem_fgcol, mmDialogsMenuitem_bgcol)
+#define SUMMARY_TEXT(x,y,s) textOutline(x, y, (char *)(s), menuitem_fgcol, menuitem_bgcol)
 
 /* Keep the EE compiler's argument order for the two offset counts. */
 #define SUMMARY_OFFSET_COUNT(s, y)                                                                           \
@@ -1312,13 +1282,13 @@ __asm__(".set countFmt, mmcursor - 12\n.set noCount, mmcursor - 4");
         register int edge __asm__("$3") = 198;                                                               \
         __asm__("" : "+r"(w), "+r"(edge));                                                                   \
         {                                                                                                    \
-            register int fc __asm__("$7") = mmDialogsMenuitem_fgcol;                                                  \
+            register int fc __asm__("$7") = menuitem_fgcol;                                                  \
             __asm__("" : "+r"(fc), "+r"(edge), "+r"(w));                                                     \
             {                                                                                                \
                 register char *str __asm__("$6") = s;                                                        \
                 __asm__("" : "+r"(str), "+r"(w) : : "memory");                                               \
                 {                                                                                            \
-                    register int bc __asm__("$8") = mmDialogsMenuitem_bgcol;                                          \
+                    register int bc __asm__("$8") = menuitem_bgcol;                                          \
                     __asm__("" : "+r"(bc));                                                                  \
                     {                                                                                        \
                         register int x __asm__("$4") = edge - w;                                             \
@@ -1338,10 +1308,10 @@ __asm__(".set countFmt, mmcursor - 12\n.set noCount, mmcursor - 4");
  * @note Quirk: layout offsets differ in the EU build and register pins keep the early US schedule.
  */
 void mapmakermainPageDraw(void *page) {
-    int top = (((int)page - mmDialogsFront->pages) >> 4) == mmDialogsFront->numpages - 1;
+    int top = (((int)page - front->pages) >> 4) == front->numpages - 1;
     zoomboxDraw(46, MAIN_Y(25), 593, MAIN_Y(198), 10340, top ? 0x7f7f7f7f : 0x1f1f1f7f);
     if (editmode == 1) {
-        int fg = mmDialogsMenuitem_fgcol, bg = mmDialogsMenuitem_bgcol;
+        int fg = menuitem_fgcol, bg = menuitem_bgcol;
         int old = textSelect(menuitem_bigfont);
         int y, i, n;
         char *s;
@@ -1392,7 +1362,7 @@ void mapmakermainPageDraw(void *page) {
             }
             n = mmItemCount(i + 9);
             s = COUNT_LABEL(n);
-            SUMMARY_TEXT(336, y, ZT_ITEMNAME(mmDialogsItemdefs[i + 9]));
+            SUMMARY_TEXT(336, y, ZT_ITEMNAME(itemdefs[i + 9]));
             {
                 int w = textWidth(s);
                 register int edge __asm__("$3") = 570;
@@ -1407,7 +1377,7 @@ void mapmakermainPageDraw(void *page) {
             team += 2;
 #endif
             ++i;
-            y += 1 + ((mmDialogsFontflags & 1) ? mmDialogsCurfont->h >> 1 : mmDialogsCurfont->h);
+            y += 1 + ((fontflags & 1) ? mmDialogsCurfont->h >> 1 : mmDialogsCurfont->h);
         }
         n = mmItemCount(16) + mmItemCount(17);
         SUMMARY_TEXT(66, MAIN_Y(145), ZT_MSG(882, mainHealth));
@@ -1457,7 +1427,7 @@ void mapmakermainPageDrawAfter(void *page) {
         dlSetZB(0);
         zoomtileGfx();
     }
-    if (((int)page - mmDialogsFront->pages) >> 4 != mmDialogsFront->numpages - 1) {
+    if (((int)page - front->pages) >> 4 != front->numpages - 1) {
 #ifdef VERSION_EU
         dlFillRectangle(50, 43, 589, 212, 0x2840);
 #else
@@ -1519,7 +1489,7 @@ out:
         }
     } else if (joyNewBut(0) & 0x20) cycleTilePage();
     if (!editmode) {
-        int tile = *(unsigned short *)(mmDialogsFront->pages + mmDialogsFront->numpages * 16 - 12) - 200;
+        int tile = *(unsigned short *)(front->pages + front->numpages * 16 - 12) - 200;
         if ((unsigned)tile < 21) {
             zoomtiledist = zoomtileSizeToDist(tile);
             zoomtileflags = 4;
@@ -1575,7 +1545,7 @@ void mmPushCursorPos(void);
 void mmStartMainDialog(void) {
     editflags |= 0x80;
     frontPageSet(0, mapmakermain_page);
-    mmDialogsFront->joyflags |= 3;
+    front->joyflags |= 3;
     cursorstackpos = 0;
     mmPushCursorPos();
     tilerotyinc = 0.3f;
@@ -1601,9 +1571,9 @@ void zoomtilePageDraw(void *page) {
     zoomboxDraw(zoomtilewcx - zoomtileww / 2, zoomtilewcy - zoomtilewh / 2, zoomtilewcx + zoomtileww / 2,
                 zoomtilewcy + zoomtilewh / 2, 10368, 0x7f7f7f7f);
     zoomtileGfx();
-    if (mmDialogsFront->numpages < 2) {
+    if (front->numpages < 2) {
         button_text[0] = 0;
-        if (mmDialogsPadactcuritem == 1) {
+        if (padactcuritem == 1) {
             button_text[1] = ZT_MSG(886, zoomtileStrClear);
         } else {
             button_text[1] = ZT_MSG(887, zoomtileStrPlace);
@@ -1620,9 +1590,9 @@ void zoomtilePageDraw(void *page) {
         it = objFindItem(zoomtileobj_v, *mmDialogsAimpadinfo[0], -1);
         if (it && it->type < 20) {
 #ifdef VERSION_EU
-            mmDrawPopup((char *)ZT_ITEMNAME(mmDialogsItemdefs[it->type]), 40, 228, 430, 248, 10303, 0, 0);
+            mmDrawPopup((char *)ZT_ITEMNAME(itemdefs[it->type]), 40, 228, 430, 248, 10303, 0, 0);
 #else
-            mmDrawPopup((char *)ZT_ITEMNAME(mmDialogsItemdefs[it->type]), 40, 196, 430, 216, 10303, 0, 0);
+            mmDrawPopup((char *)ZT_ITEMNAME(itemdefs[it->type]), 40, 196, 430, 216, 10303, 0, 0);
 #endif
         }
     }
@@ -1640,12 +1610,12 @@ void padactPageTick(ZPage *);
  * @param page Page record of the view.
  */
 void zoomtilePageTick(ZPage *page) {
-    int top = (page - (ZPage *)mmDialogsFront->pages) == mmDialogsFront->numpages - 1;
+    int top = (page - (ZPage *)front->pages) == front->numpages - 1;
     if (top) {
-        mmDialogsFront->joyflags |= 2;
+        front->joyflags |= 2;
     }
     if (joyNewBut(0) & 0x10) {
-        page->pageptr[4] = mmDialogsPadactcuritem;
+        page->pageptr[4] = padactcuritem;
         exitDialogs();
         return;
     }
@@ -1692,11 +1662,11 @@ void mmStartZoomTileView(ZtObj *o) {
     mmDialogsZoomtileobj = o;
     zoomtilenum = o->tile - tileset1;
     frontPageSet(0, zoomtile_page);
-    mmDialogsFront->joyflags = (mmDialogsFront->joyflags & ~1) | 2;
+    front->joyflags = (front->joyflags & ~1) | 2;
     cursorstackpos = 5;
     mmPushCursorPos();
-    mmDialogsFront->mouse_x = 0x1400000;
-    mmDialogsFront->mouse_y = ZT_MOUSE_Y;
+    front->mouse_x = 0x1400000;
+    front->mouse_y = ZT_MOUSE_Y;
     rot = 0.0f - tilerotang[o->rot];
     if (rot < 0.0f) {
         rot += 360.0f;

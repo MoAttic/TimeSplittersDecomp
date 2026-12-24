@@ -19,8 +19,6 @@
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 /* The icon header string has no label of its own here: it follows write_fd. */
 #define mcard_ps2d (mcard_write_fd_area + 8)
-#else
-
 #endif
 
 
@@ -903,11 +901,6 @@ int memcardFileCheck(char *buf, int version, int size) {
 	return crcCheck(buf + 4, size, *(unsigned int *)(size + (unsigned int)buf + 4));
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-);
 
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(

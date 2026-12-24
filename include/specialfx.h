@@ -29,19 +29,6 @@ extern SpecialFxPlayer *currentplayer;
 extern float spawnfadeintime[];
 extern float spawnlockedtime[];
 extern float updateframesf;
-#ifdef VERSION_US_1_1
-extern int fxLoad[] __asm__("vif_load_mmtx__00361220");
-extern int fxEntry[] __asm__("vif_entry_loadm__00361230");
-#endif
-#ifdef VERSION_US_1_1
-#elif defined(VERSION_EU)
-extern int fxLoad[] __asm__("vif_load_mmtx__0036c530");
-extern int fxEntry[] __asm__("vif_entry_loadm__0036c540");
-#endif
-#ifdef VERSION_US_1_1
-#elif defined(VERSION_EU)
-#else
-extern int fxLoad[] __asm__("vif_load_mmtx__0036c1a0");
-extern int fxEntry[] __asm__("vif_entry_loadm__0036c1b0");
-#endif
+extern int vif_load_mmtx[];
+extern int vif_entry_loadm[];
 #endif

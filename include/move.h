@@ -18,7 +18,7 @@ extern float moveFloorConsts[3];
 extern float moveFloorMin[];
 
 extern RoomRef **roomprops;
-extern float lastfloorheight_s __asm__("lastfloorheight");
+extern float lastfloorheight;
 extern SlideChr *chrinfo;
 extern MoveTag *gfxtag;
 

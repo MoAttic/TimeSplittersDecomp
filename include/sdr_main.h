@@ -19,16 +19,16 @@ struct sd_transfer {
 
 struct sd_transfer;
 extern sdrMainCallback gEnd_func __attribute__((section(".data")));
-extern struct sd_transfer transData __asm__("transData.6");
+extern struct sd_transfer transData;
 extern int sdrMainSceSifSetDma(struct sd_transfer *transfer, int count) __asm__("sceSifSetDma");
-extern void (*sdrMain_sce_sdr_gDMA0CB)(void) __asm__("_sce_sdr_gDMA0CB") __attribute__((section(".data")));
-extern void (*sdrMain_sce_sdr_gDMA1CB)(void) __asm__("_sce_sdr_gDMA1CB") __attribute__((section(".data")));
-extern void (*sdrMain_sce_sdr_gIRQCB)(void) __asm__("_sce_sdr_gIRQCB") __attribute__((section(".data")));
-extern void (*sdrMain_sce_sdr_transIntr0Hdr)(int, void *) __asm__("_sce_sdr_transIntr0Hdr") __attribute__((section(".data")));
-extern void (*sdrMain_sce_sdr_transIntr1Hdr)(int, void *) __asm__("_sce_sdr_transIntr1Hdr") __attribute__((section(".data")));
-extern void (*sdrMain_sce_sdr_spu2IntrHdr)(int, void *) __asm__("_sce_sdr_spu2IntrHdr") __attribute__((section(".data")));
-extern void *sdrMain_sce_sdr_transIntr0Arg __asm__("_sce_sdr_transIntr0Arg") __attribute__((section(".data")));
-extern void *sdrMain_sce_sdr_transIntr1Arg __asm__("_sce_sdr_transIntr1Arg") __attribute__((section(".data")));
-extern void *sdrMain_sce_sdr_spu2IntrArg __asm__("_sce_sdr_spu2IntrArg") __attribute__((section(".data")));
+extern void (*_sce_sdr_gDMA0CB)(void) __attribute__((section(".data")));
+extern void (*_sce_sdr_gDMA1CB)(void) __attribute__((section(".data")));
+extern void (*_sce_sdr_gIRQCB)(void) __attribute__((section(".data")));
+extern void (*_sce_sdr_transIntr0Hdr)(int, void *) __attribute__((section(".data")));
+extern void (*_sce_sdr_transIntr1Hdr)(int, void *) __attribute__((section(".data")));
+extern void (*_sce_sdr_spu2IntrHdr)(int, void *) __attribute__((section(".data")));
+extern void *_sce_sdr_transIntr0Arg __attribute__((section(".data")));
+extern void *_sce_sdr_transIntr1Arg __attribute__((section(".data")));
+extern void *_sce_sdr_spu2IntrArg __attribute__((section(".data")));
 
 #endif

@@ -40,7 +40,7 @@ int ungetc(int c, ungetcFILE *fp)
 	if (c == -1)
 		return -1;
 	if (fp->data == 0)
-		fp->data = ungetc_impure_ptr;
+		fp->data = _impure_ptr;
 	if (!fp->data->sdidinit)
 		__sinit(fp->data);
 	fp->flags &= ~0x20;

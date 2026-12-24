@@ -62,21 +62,6 @@ int curpad __attribute__((section(".sdata"))) = 0;
 int curpadnum __attribute__((section(".sdata"))) = -1;
 int lastpadnum __attribute__((section(".sdata"))) = -1;
 int curhall __attribute__((section(".sdata"))) = 0;
-__asm__(
-    ".pushsection .sdata,\"aw\",@progbits\n"
-    ".globl padFlagOneFmt\n"
-    ".set padFlagOneFmt, . + 0x4\n"
-    ".globl padFlagZeroFmt\n"
-    ".set padFlagZeroFmt, . + 0xc\n"
-    ".globl padTwinMaxDist\n"
-    ".set padTwinMaxDist, . + 0x10\n"
-    ".set padBackupFmt, . + 0x14\n"
-    ".globl padClosestMaxDist\n"
-    ".set padClosestMaxDist, . + 0x1c\n"
-    ".globl padListMaxDist\n"
-    ".set padListMaxDist, . + 0x20\n"
-    ".popsection"
-);
 __asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_0060.s\"");
 int numpads __attribute__((section(".sdata"))) = 0;
 int numlinks __attribute__((section(".sdata"))) = 0;
@@ -1495,7 +1480,6 @@ int closestpadinlist(float *pos, int n, int *list) {
     }
     return besti;
 }
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 __asm__(
     "\t.pushsection .rodata,\"a\",@progbits\n"
     "\t.align 3\n"

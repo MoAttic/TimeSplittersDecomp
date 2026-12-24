@@ -97,6 +97,6 @@ extern int gameUnlockedcheats __asm__("unlockedcheats");
 extern BagTagPlayer *gamePlayers __asm__("players");
 extern BagSpawn bagspawn[];
 extern BagPad *gameLevelpads __asm__("levelpads");
-extern GameTickFront *gameFront __asm__("front");
+extern GameTickFront *front;
 
 #endif

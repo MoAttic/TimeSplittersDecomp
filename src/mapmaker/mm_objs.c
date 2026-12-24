@@ -476,4 +476,3 @@ char *mmItemGroupName(int group)
 	}
 	return 0;
 }
-__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");

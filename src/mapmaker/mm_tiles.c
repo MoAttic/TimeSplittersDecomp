@@ -103,7 +103,7 @@ void mmLoadTiles(void)
 {
 	numtiles = 0;
 	do {
-		TileCell *t = &mmTilesTileset1[numtiles];
+		TileCell *t = &tileset1[numtiles];
 		int i;
 		tiles[numtiles] = t;
 		for (i = 1; i < t->d; i++) {

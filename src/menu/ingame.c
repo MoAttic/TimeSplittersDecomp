@@ -90,84 +90,70 @@ void challenge_pageGfx(void);
 void story_pageGfx(void);
 void main_pageGfx(MenuPage *page);
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0840.s\"");
-
 static void challengePageTick(void);
 static void storyPageTick(void);
 static void mainPageTick(MenuPage *page);
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0840.s\"");
 
-PageDef challenge_page __asm__("challenge_page__0031f7a0") __attribute__((section(".data"))) = {
+
+static PageDef challenge_page __attribute__((section(".data"))) = {
     (void (*)(void))challengePageTick, challenge_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0850_08e0.s\"");
 
-PageDef story_page __asm__("story_page__0031f840") __attribute__((section(".data"))) = {
+static PageDef story_page __attribute__((section(".data"))) = {
     (void (*)(void))storyPageTick, story_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.08f0_0900.s\"");
 
-PageDef main_page __asm__("main_page__0031f860") __attribute__((section(".data"))) = {
+static PageDef main_page __attribute__((section(".data"))) = {
     (void (*)(void))mainPageTick, (void (*)(void))main_pageGfx, 0, 0
 };
 #elif defined(VERSION_EU)
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0830.s\"");
 
-static void challengePageTick(void);
-static void storyPageTick(void);
-static void mainPageTick(MenuPage *page);
 
-PageDef challenge_page __asm__("challenge_page__0032add0") __attribute__((section(".data"))) = {
+static PageDef challenge_page __attribute__((section(".data"))) = {
     (void (*)(void))challengePageTick, challenge_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0840_08d0.s\"");
 
-PageDef story_page __asm__("story_page__0032ae70") __attribute__((section(".data"))) = {
+static PageDef story_page __attribute__((section(".data"))) = {
     (void (*)(void))storyPageTick, story_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.08e0_08f0.s\"");
 
-PageDef main_page __asm__("main_page__0032ae90") __attribute__((section(".data"))) = {
+static PageDef main_page __attribute__((section(".data"))) = {
     (void (*)(void))mainPageTick, (void (*)(void))main_pageGfx, 0, 0
 };
 #else
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0830.s\"");
 
-static void challengePageTick(void);
-static void storyPageTick(void);
-static void mainPageTick(MenuPage *page);
 
-PageDef challenge_page __asm__("challenge_page__0032aa50") __attribute__((section(".data"))) = {
+static PageDef challenge_page __attribute__((section(".data"))) = {
     (void (*)(void))challengePageTick, challenge_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0840_08d0.s\"");
 
-PageDef story_page __asm__("story_page__0032aaf0") __attribute__((section(".data"))) = {
+static PageDef story_page __attribute__((section(".data"))) = {
     (void (*)(void))storyPageTick, story_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.08e0_08f0.s\"");
 
-PageDef main_page __asm__("main_page__0032ab10") __attribute__((section(".data"))) = {
+static PageDef main_page __attribute__((section(".data"))) = {
     (void (*)(void))mainPageTick, (void (*)(void))main_pageGfx, 0, 0
 };
 #endif
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/menu/ingame.c.0/rodata.0000_01f0.s\"");
-#endif
-#ifdef VERSION_US_1_1
-__asm__(".pushsection .sdata,\"aw\"\n.set igmQuitText, . + 0x140\n.popsection");
-#endif
-#ifdef VERSION_US_1_1
-__asm__(".pushsection .sdata,\"aw\"\n.set igmFmtD, . + 0x30\n.popsection");
-#else
-__asm__(".pushsection .sdata,\"aw\"\n.set igmFmtD, .\n.popsection");
 #endif
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
@@ -220,10 +206,6 @@ void guiDrawImage(int image, float x, float y, u32 colour);
 void menuitemHighlight(MenuPage *page);
 #ifdef VERSION_US_1_1
 
-__asm__(".set igmPressStart, igmPauseText - 0x458");
-__asm__(".set igmCancel, igmPauseText - 0x448");
-__asm__(".set igmBackEdit, igmPauseText - 0x438");
-__asm__(".set igmBack, igmFmtD - 8");
 #define TAB_TITLE topmenus[cur]
 #define START_MASK 0x800008
 #else
@@ -915,7 +897,7 @@ void prefs_pageTick(MenuPage *page) {
 
     prefs_vars();
     prefs_menu.scale = (window.width >= 500 ? 128 : 24) << window.scaleShift;
-    prefsmenu_items16[53] = (prefsmenu_items16[53] & 0xffbf) | ((((IgmPlayer *)currentplayer)->controls[1] & 0x10) ? 0 : 0x40);
+    prefsmenu_items[53] = (prefsmenu_items[53] & 0xffbf) | ((((IgmPlayer *)currentplayer)->controls[1] & 0x10) ? 0 : 0x40);
     if (window.scaleShift != 0) {
         step = 16 >> window.scaleShift;
         gv_autoaim.step = step;
@@ -958,12 +940,6 @@ void confirmendgame_pageTick(MenuPage *page) {
 
 
 
-#ifdef VERSION_US_1_1
-__asm__(".set igmReturnToMapMakerText, igmPauseText - 0x1c8");
-__asm__(".set igmEndGameText, igmPauseText - 0x1a8");
-
-
-#endif
 
 void endgame_pageTick(MenuPage *page) {
     int *fields = (int *)page;
@@ -1008,27 +984,16 @@ char *vafmt(const char *fmt, ...);
 void statsCalc(void);
 #ifdef VERSION_US_1_1
 
-__asm__(".set igmStat1099, igmPauseText - 0x190");
 
-__asm__(".set igmStat1102, igmPauseText - 0x170");
 
-__asm__(".set igmStat1105, igmPauseText - 0x160");
 
-__asm__(".set igmStat1108, igmPauseText - 0x150");
 
-__asm__(".set igmStat1109, igmPauseText - 0x130");
 
-__asm__(".set igmStat1110, igmPauseText - 0x110");
 
-__asm__(".set igmStat1111, igmPauseText - 0xf0");
 
-__asm__(".set igmStat1112, igmPauseText - 0xd8");
 
-__asm__(".set igmStat1113, igmPauseText - 0xc8");
 
-__asm__(".set igmStat1114, igmPauseText - 0xb8");
 
-__asm__(".set igmStatTimes, igmPauseText - 0x180");
 #define STAT_TEXT(index) igmStat##index
 #define STAT_TIMES(stat, label, fmt) vafmt(fmt, (int)statsGetStat(stat, *currentplayer))
 #define STAT_PERCENT (igmFmtD + 0xf0)
@@ -1169,9 +1134,9 @@ void drawAwards(void) {
     if (statsGetStat(43, *currentplayer) != 0.0f) {
         if (statsGetStat(43, *currentplayer) == 33.0f) {
 #ifdef VERSION_US_1_1
-            text = ingameFixedgunname;
+            text = fixedgunname;
 #else
-            text = languages[cur_language][ingameFixedgunname];
+            text = languages[cur_language][fixedgunname];
 #endif
         } else {
 #ifdef VERSION_US_1_1
@@ -1192,11 +1157,6 @@ void drawAwards(void) {
 }
 
 #undef AWARD_FORMAT
-#ifdef VERSION_US_1_1
-__asm__(".set igmRestartText, igmPauseText - 0x88");
-
-
-#endif
 
 void drawRetryQuit(int y) {
     int gap;
@@ -1242,10 +1202,6 @@ int guiDrawFormattedText(const char *, int, int, int, u32, u32);
 
 #ifdef VERSION_US_1_1
 
-__asm__(".set igmComplete, igmPauseText - 0x78");
-__asm__(".set igmNewScore, igmPauseText - 0x68");
-__asm__(".set igmYourScore, igmPauseText - 0x58");
-__asm__(".set igmBestScore, igmPauseText - 0x48");
 #define CHALLENGE_TEXT(field) setup->field
 #define IGM_TEXT(index, english) (english)
 #else
@@ -1367,38 +1323,6 @@ void pause_pageTick(void) {
 }
 
 
-#ifdef VERSION_US_1_1
-__asm__(".set igmLevelCompleted, igmPauseText + 0x10");
-
-__asm__(".set igmNewBestTime, igmPauseText + 0x20");
-
-__asm__(".set igmYourTime, igmPauseText + 0x30");
-
-__asm__(".set igmBestTime, igmPauseText + 0x40");
-
-__asm__(".set igmMissionBriefing, igmPauseText + 0x310");
-
-__asm__(".set igmYourTimeSoFar, igmPauseText + 0x328");
-
-__asm__(".set igmStoryGameOver, igmPauseText + 0x340");
-
-__asm__(".set igmAwaitingPlayers, igmPauseText + 0x350");
-
-__asm__(".set igmEscortWin, igmPauseText + 0x368");
-
-__asm__(".set igmEscortLose, igmPauseText + 0x378");
-
-__asm__(".set igmEscortDied, igmPauseText + 0x388");
-
-__asm__(".set igmLastStandObjective, igmPauseText + 0x398");
-
-__asm__(".set igmLastStandDoomed, igmPauseText + 0x3b0");
-
-__asm__(".set igmLastStandDefend, igmPauseText + 0x418");
-
-__asm__(".set igmGameOver, igmPauseText + 0x468");
-
-#endif
 
 char *gameFormatTime(int t);
 
@@ -1418,7 +1342,7 @@ void drawStoryCompleted(void) {
     sel = ilinkGetNumLocalPlayers() > 1 ? 0 : 2;
     ilinkGetNumLocalPlayers();
     font = textSelect(sel);
-    frame = ingameGameframe;
+    frame = gameframe;
     y0 = window.y0 + (window.ywide ? 20 : 38);
     y = window.ywide ? y0 + 9 : y0 + 14;
     text = IGM_TEXT(450, igmLevelCompleted);
@@ -1461,23 +1385,14 @@ void drawStoryCompleted(void) {
     textSelect(font);
 }
 #ifdef VERSION_US_1_1
-__asm__(".set igmBriefingAnkh, igmPauseText + 0x50");
 
-__asm__(".set igmBriefingGangFiles, igmPauseText + 0x88");
 
-__asm__(".set igmBriefingCyborgPlans, igmPauseText + 0xc8");
 
-__asm__(".set igmBriefingCursedArtifact, igmPauseText + 0x108");
 
-__asm__(".set igmBriefingJewels, igmPauseText + 0x148");
 
-__asm__(".set igmBriefingCyberbrain, igmPauseText + 0x190");
 
-__asm__(".set igmBriefingRemains, igmPauseText + 0x1d8");
 
-__asm__(".set igmBriefingRansom, igmPauseText + 0x228");
 
-__asm__(".set igmBriefingDutyFree, igmPauseText + 0x270");
 
 #define STORY_BRIEFING(index, english) (english)
 #else
@@ -1553,7 +1468,7 @@ void drawStoryNotCompleted(void) {
         textOutline(window.xc - width / 2, y, text, menuitem_fgcol, 0x50);
         y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 1;
         textSelect(sel);
-        text = gameFormatBagTagTime(ingameGameframe);
+        text = gameFormatBagTagTime(gameframe);
         fontflags |= 2;
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
@@ -1636,7 +1551,7 @@ void drawEscortCompleted(void) {
     width = textWidth(text);
     textOutline(window.xc - width / 2, y, text, colour, outline);
     y += (window.ywide ? 2 : 16) + (curfont->height >> (fontflags & 1));
-    if (!(curgameparms.flags & 0x10000000) && ingameEscort.state->timer <= 0.0f) {
+    if (!(curgameparms.flags & 0x10000000) && escort.state->timer <= 0.0f) {
         text = IGM_TEXT(458, igmEscortDied);
         textSelect(1);
         width = textWidth(text);

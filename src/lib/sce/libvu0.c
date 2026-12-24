@@ -643,7 +643,7 @@ void sceVpu0Reset(void)
 	__asm__ volatile(".set noreorder\n\tcfc2 $8,$vi28\n\tori $8,$8,2\n\tctc2 $8,$vi28\n\tsync.p\n\t.set reorder"
 		: : : "$8", "memory");
 	/* Send both quadwords to the same VIF0 FIFO port. */
-	init = vifInit;
+	init = init_vif_regs;
 	fifo = (unsigned int *)EE_VIF0_FIFO;
 	__asm__ volatile("lq $2,0(%0)\n\tsq $2,0(%1)\n\tlq $3,16(%0)\n\tsq $3,0(%1)"
 		: : "r"(init), "r"(fifo) : "$2", "$3", "memory");

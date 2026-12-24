@@ -49,7 +49,7 @@ struct gs_params;
 extern struct gs_params params __asm__("gp.6");
 #endif
 #ifdef OBJECT_1
-extern quadword init_vif_regs[2] __asm__("init_vif_regs.3");
+extern quadword init_vif_regs[2];
 #endif
 #if defined(OBJECT_4) || defined(OBJECT_10) || defined(OBJECT_11) || defined(OBJECT_12)
 extern struct gs_params *graphdevSceGsGetGParam(void) __asm__("sceGsGetGParam");

@@ -47,6 +47,3 @@ void viewTick(void)
 	at[2] = view_campos[2] + view_camdir[2];
 	matrixLookAt(viewmatrix, view_campos, at, &up);
 }
-
-/* The program pads the end of the unit to eight bytes. */
-__asm__(".text\n.align 3");

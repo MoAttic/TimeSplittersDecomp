@@ -6,6 +6,7 @@ move is written as daddu, as the Sony assembler does.
 The compiler lists each extern size after its first use. The GNU assembler needs it before, to address a small
 variable from the global pointer.
 """
+import os
 import re
 import shlex
 import struct
@@ -758,6 +759,36 @@ def gp_rel_la(lines):
     return out
 
 
+def pool_labels(body, folders):
+    """The names that the data includes of a unit define in .lit4."""
+    names = set()
+    for line in body:
+        m = re.match(r'^\s*\.include\s+"([^"]+)"', line)
+        path = next((p for p in (os.path.join(d, m.group(1)) for d in folders) if os.path.isfile(p)), None) if m else None
+        if path is None:
+            continue
+        section = ""
+        with open(path) as f:
+            for text in f:
+                push = re.match(r"^\s*\.pushsection\s+([^,\s]+)", text)
+                if push:
+                    section = push.group(1)
+                elif section.startswith(".lit4") and re.match(r"^[A-Za-z_][\w.]*:", text):
+                    names.add(text.split(":")[0])
+    return names
+
+
+def pool_loads(body, names):
+    """The GNU assembler refuses a load by name from .lit4. Address it from the global pointer, as the Sony assembler does."""
+    out = []
+    for line in body:
+        i = insn(line)
+        if i and i[0] == "l.s" and len(i[1]) == 2 and i[1][1] in names:
+            line = "\tlwc1\t%s,%%gp_rel(%s)($28)" % (i[1][0], i[1][1])
+        out.append(line)
+    return out
+
+
 def r5900_hilo_div(body):
     """Under -march=mips4, GNU as inserts two hazard nops when div or divu follows mflo or mfhi within two
     instructions. On the R5900 HI/LO is interlocked, so assemble that div or divu under r5900."""
@@ -947,6 +978,7 @@ def main():
     body = float_loads(body, rest[0])
     body = lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body))))
     body = gp_rel_la(ext + body)[len(ext):]
+    body = pool_loads(body, pool_labels(body, [a[2:] for a in asm if a.startswith("-I")]))
     body = r5900_hilo_div(body)
     body = r5900_sqrt(body)
     body = r5900_mfc1_mult(body)

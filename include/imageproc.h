@@ -11,5 +11,5 @@ extern int ipblur[];
 
 extern DmaTag *gfxtag;
 extern ImageRect window;
-extern int *ipCurrentPlayer __asm__("currentplayer");
+extern int *currentplayer;
 #endif

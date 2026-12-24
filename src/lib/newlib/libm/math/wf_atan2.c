@@ -17,7 +17,7 @@ float atan2f(float y, float x)
 	struct exception error;
 	float result = __ieee754_atan2f(y, x);
 
-	if (wfAtan2__fdlib_version == -1 || isnanf(x) || isnanf(y))
+	if (__fdlib_version == -1 || isnanf(x) || isnanf(y))
 		return result;
 	if (x == 0.0f && y == 0.0f) {
 		error.param1 = y;
@@ -26,7 +26,7 @@ float atan2f(float y, float x)
 		error.name = name;
 		error.err = 0;
 		error.retval = 0.0;
-		if (wfAtan2__fdlib_version == 2 || !matherr(&error))
+		if (__fdlib_version == 2 || !matherr(&error))
 			*__errno() = 33;
 		if (error.err)
 			*__errno() = error.err;

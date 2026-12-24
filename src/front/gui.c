@@ -415,5 +415,3 @@ void guiLoadingGfx(void)
 	dlSetBlend(oldblend);
 	dlSetZB(oldzb);
 }
-
-__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");

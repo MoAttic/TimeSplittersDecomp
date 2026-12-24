@@ -14,8 +14,8 @@ int warnlevel = 0;
 int select_box = 0;
 int mapcost = 0;
 int flyingobjcost = 0;
-MmObj *mmMainHighlightobj __asm__("highlightobj") = 0;
-MmObj *mmMainUsedobj __asm__("usedobj") = 0;
+MmObj *highlightobj = 0;
+MmObj *usedobj = 0;
 MmObj *mmcellobject = 0;
 #endif
 
@@ -51,52 +51,6 @@ int mmObjCount(int flag);
 int mmItemCount(int flag);
 
 #ifdef VERSION_US_1_1
-__asm__(
-    ".pushsection .rodata,\"a\",@progbits\n"
-    ".globl mmHelp898\n"
-    ".set mmHelp898, mmtempbuffer + 0x8\n"
-    ".globl mmHelp899\n"
-    ".set mmHelp899, . + 0x0\n"
-    ".globl mmHelp900\n"
-    ".set mmHelp900, . + 0x10\n"
-    ".globl mmHelp901\n"
-    ".set mmHelp901, . + 0x20\n"
-    ".globl mmHelp902\n"
-    ".set mmHelp902, mmtempbuffer + 0x10\n"
-    ".globl mmHelp903\n"
-    ".set mmHelp903, mmtempbuffer + 0x18\n"
-    ".globl mmHelp904\n"
-    ".set mmHelp904, . + 0x30\n"
-    ".globl mmHelp905\n"
-    ".set mmHelp905, . + 0x40\n"
-    ".globl mmHelp906\n"
-    ".set mmHelp906, mmtempbuffer + 0x20\n"
-    ".globl mmHelp907\n"
-    ".set mmHelp907, mmtempbuffer + 0x28\n"
-    ".globl mmHelp908\n"
-    ".set mmHelp908, mmtempbuffer + 0x30\n"
-    ".globl mmHelp909\n"
-    ".set mmHelp909, . + 0x50\n"
-    ".globl mmHelp910\n"
-    ".set mmHelp910, mmtempbuffer + 0x20\n"
-    ".globl mmHelp911\n"
-    ".set mmHelp911, mmtempbuffer + 0x38\n"
-    ".globl mmHelp912\n"
-    ".set mmHelp912, mmtempbuffer + 0x40\n"
-    ".globl mmHelp913\n"
-    ".set mmHelp913, mmtempbuffer + 0x18\n"
-    ".globl mmHelp914\n"
-    ".set mmHelp914, . + 0x60\n"
-    ".globl mmItemGroupStrings\n"
-    ".set mmItemGroupStrings, . + 0x1c8\n"
-    ".globl mmGmStr916\n"
-    ".set mmGmStr916, . + 0xe8\n"
-    ".globl mmGmStr918\n"
-    ".set mmGmStr918, . + 0x118\n"
-    ".globl mmGmStr917\n"
-    ".set mmGmStr917, . + 0x158\n"
-    ".popsection"
-);
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/rodata.s\"");
 #endif
 
@@ -160,10 +114,10 @@ int mmCellBits(int x, int z) {
         mmcellobject = o;
         return def->cells[level][index];
     }
-    if ((editflags & 0x800000) && mmMainUsedobj) {
+    if ((editflags & 0x800000) && usedobj) {
         int cx = m_x + floatMul((((MmLassoFront *)mmMainFront)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
         int cz = m_y + floatMul((((MmLassoFront *)mmMainFront)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
-        for (o = mmMainUsedobj; o; o = o->next) {
+        for (o = usedobj; o; o = o->next) {
             if (o->kind != 1) continue;
             def = o->defs[o->dir];
             level = -o->level;
@@ -205,7 +159,7 @@ MmObj *mmObjectUnderCursor(void) {
     int y = m_y + floatMul((((MmLassoFront *)mmMainFront)->cursory - w_y) << 16, scale_wtomy);
     unsigned type = 1;
     MmObj *o;
-    held = mmMainUsedobj;
+    held = usedobj;
     if (held) type = held->kind;
     for (;;) {
         for (o = mmMainMapobjects; o; o = o->next) {
@@ -247,7 +201,7 @@ int mmCheckPlacement(void) {
     int cx = m_x + floatMul((((MmLassoFront *)mmMainFront)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
     int cz = m_y + floatMul((((MmLassoFront *)mmMainFront)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
     MmObj *o;
-    for (o = mmMainUsedobj; o; o = o->next) {
+    for (o = usedobj; o; o = o->next) {
         if (o->kind == 1) {
             int x = (cx + o->x) & ~0x1fffff;
             int z = (cz + o->z) & ~0x1fffff;
@@ -362,7 +316,7 @@ void mmClearLassoed(void) {
  * unless the held object is a tile.
  */
 void mmCenterFlyingObj(void) {
-    MmObj *head = mmMainUsedobj;
+    MmObj *head = usedobj;
     if (head != 0 && head->kind == 1) {
         int minz = 0x7fffffff;
         int minx = 0x7fffffff;
@@ -427,37 +381,37 @@ void mmDoCopy(int cut) {
     int x, z;
     if (!obj) return;
     mmBackupMap();
-    if (mmMainUsedobj) mmFreeObject(mmMainUsedobj);
-    mmMainUsedobj = 0;
+    if (usedobj) mmFreeObject(usedobj);
+    usedobj = 0;
     if (!(obj->flags & 1)) {
-        mmMainUsedobj = mmAllocObject();
-        if (!mmMainUsedobj) return;
-        *mmMainUsedobj = *obj;
-        mmMainUsedobj->next = 0;
-        mmMainUsedobj->x = obj->x - (m_x + floatMul((((MmLassoFront *)mmMainFront)->cursorx - w_x) << 16, scale_wtomx));
-        mmMainUsedobj->z = obj->z - (m_y + floatMul((((MmLassoFront *)mmMainFront)->cursory - w_y) << 16, scale_wtomy));
-        mmMainUsedobj->level = obj->level - editlevel;
-        mmMainUsedobj->flags &= ~1;
+        usedobj = mmAllocObject();
+        if (!usedobj) return;
+        *usedobj = *obj;
+        usedobj->next = 0;
+        usedobj->x = obj->x - (m_x + floatMul((((MmLassoFront *)mmMainFront)->cursorx - w_x) << 16, scale_wtomx));
+        usedobj->z = obj->z - (m_y + floatMul((((MmLassoFront *)mmMainFront)->cursory - w_y) << 16, scale_wtomy));
+        usedobj->level = obj->level - editlevel;
+        usedobj->flags &= ~1;
         if (cut) {
-            mmMainUsedobj->items = obj->items;
+            usedobj->items = obj->items;
             obj->items = 0;
             mmFreeSingleObject(obj);
         } else {
-            mmMainUsedobj->items = 0;
-            mmDuplicateItems(obj, mmMainUsedobj);
+            usedobj->items = 0;
+            mmDuplicateItems(obj, usedobj);
         }
         return;
     }
     for (obj = mmMainMapobjects; obj && !(obj->flags & 1); obj = obj->next) {}
     if (!obj) return;
-    tail = mmMainUsedobj = mmAllocObject();
+    tail = usedobj = mmAllocObject();
     *tail = *obj;
-    mmMainUsedobj->next = 0;
+    usedobj->next = 0;
     if (cut) {
         obj->items = 0;
     } else {
-        mmMainUsedobj->items = 0;
-        mmDuplicateItems(obj, mmMainUsedobj);
+        usedobj->items = 0;
+        mmDuplicateItems(obj, usedobj);
     }
     do {
         next = obj->next;
@@ -483,7 +437,7 @@ void mmDoCopy(int cut) {
     } while (obj);
     x = m_x + floatMul((((MmLassoFront *)mmMainFront)->cursorx - w_x) << 16, scale_wtomx);
     z = m_y + floatMul((((MmLassoFront *)mmMainFront)->cursory - w_y) << 16, scale_wtomy);
-    for (next = mmMainUsedobj; next; next = next->next) {
+    for (next = usedobj; next; next = next->next) {
         next->x -= x;
         next->z -= z;
         next->level -= editlevel;
@@ -501,7 +455,7 @@ int mmDoPaste(void) {
     mmBackupMap();
     x = m_x + floatMul((((MmLassoFront *)mmMainFront)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
     y = m_y + floatMul((((MmLassoFront *)mmMainFront)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
-    for (o = mmMainUsedobj; o; o = o->next) {
+    for (o = usedobj; o; o = o->next) {
         int type;
         MmObj *p = mmAllocObject();
         if (!p) goto done;
@@ -518,14 +472,14 @@ int mmDoPaste(void) {
         p->next = 0;
         if (!mmPlaceObject(p)) {
             mmFreeObject(p);
-            mmFreeObject(mmMainUsedobj);
-            mmMainUsedobj = 0;
+            mmFreeObject(usedobj);
+            usedobj = 0;
             return 0;
         }
     }
 done:
-    mmFreeObject(mmMainUsedobj);
-    mmMainUsedobj = 0;
+    mmFreeObject(usedobj);
+    usedobj = 0;
     return 1;
 }
 
@@ -588,7 +542,7 @@ void mmClearMap(void) {
     mmClearObjects();
     mmMainMapname[0] = 0;
     mapdesc[0] = 0;
-    mmMainHighlightobj = 0;
+    highlightobj = 0;
     nummapobjects = 0;
     mmMainMapobjects = 0;
 }
@@ -671,7 +625,7 @@ void mmMapViewHelp(void) {
             cursor = 15;
 #endif
         } else mmMainButton_text[1] = HELP_TEXT(905);
-    } else if (mmMainUsedobj) {
+    } else if (usedobj) {
         HelpText top = HELP_TEXT(906), right = HELP_TEXT(907);
         mmMainButton_text[0] = right;
         mmMainButton_text[2] = top;
@@ -719,8 +673,8 @@ void mmUpdateMapCost(void) {
     MmObj *obj;
     mapcost = mmMapCost();
     flyingobjcost = 0;
-    if (mmMainUsedobj != 0) {
-        obj = mmMainUsedobj;
+    if (usedobj != 0) {
+        obj = usedobj;
         do {
             flyingobjcost += obj->cost;
             if (obj->kind == 1 && obj->items != 0) {
@@ -743,7 +697,7 @@ void mmUpdateMapCost(void) {
  */
 int confirmPasteTileNoItems(void) {
     if (joyNewBut(0) & 0x40) {
-        MmObj *obj = mmMainUsedobj;
+        MmObj *obj = usedobj;
         while (obj != 0) {
             while (obj->items != 0) {
                 mmFreeItem(obj, obj->items);
@@ -756,8 +710,8 @@ int confirmPasteTileNoItems(void) {
         return 1;
     }
     if (joyNewBut(0) & 0x10) {
-        mmFreeObject(mmMainUsedobj);
-        mmMainUsedobj = 0;
+        mmFreeObject(usedobj);
+        usedobj = 0;
         return 2;
     }
     return 0;
@@ -806,7 +760,7 @@ void mapmakerTick(void) {
         return;
     }
     if (!mmMainFront->page) {
-        if (!mmMainUsedobj) {
+        if (!usedobj) {
             if (pressed & 0x2000) editmode = (editmode + 1) % 3;
             else if (pressed & 0x8000) {
                 if (--editmode < 0) editmode = 2;
@@ -816,12 +770,12 @@ void mapmakerTick(void) {
             mmUpdateMapCost();
             if (editflags & 0x40) {
                 mmFindLassoed();
-                mmMainHighlightobj = 0;
+                highlightobj = 0;
             }
             if (!(editflags & 0x40)) {
-                if (!mmMainUsedobj) mmMainHighlightobj = mmObjectUnderCursor();
-                else mmMainHighlightobj = 0;
-                if (mmMainUsedobj && mmCheckPlacement()) editflags |= 4;
+                if (!usedobj) highlightobj = mmObjectUnderCursor();
+                else highlightobj = 0;
+                if (usedobj && mmCheckPlacement()) editflags |= 4;
                 else editflags &= ~4;
             }
             if (pressed & 4) {
@@ -832,17 +786,17 @@ void mapmakerTick(void) {
                 otherlevel = editlevel < -2 ? -3 : editlevel - 1;
             }
             if (pressed & 0x10) {
-                if (mmMainUsedobj) {
-                    mmFreeObject(mmMainUsedobj);
-                    mmMainUsedobj = 0;
-                } else if (!mmMainHighlightobj && lassocount) mmClearLassoed();
+                if (usedobj) {
+                    mmFreeObject(usedobj);
+                    usedobj = 0;
+                } else if (!highlightobj && lassocount) mmClearLassoed();
                 else if (editmode != 1) {
                     if (editmode == 2) {
-                        if (mmMainHighlightobj) {
-                            if (!(mmMainHighlightobj->flags & 1)) {
-                                mmMainHighlightobj->light = 0x7f7f7f80;
-                                mmMainHighlightobj->type = 0;
-                                mmMainHighlightobj->phase = 0;
+                        if (highlightobj) {
+                            if (!(highlightobj->flags & 1)) {
+                                highlightobj->light = 0x7f7f7f80;
+                                highlightobj->type = 0;
+                                highlightobj->phase = 0;
                             } else {
                                 MmObj *o;
                                 for (o = mmMainMapobjects; o; o = o->next) {
@@ -854,22 +808,22 @@ void mapmakerTick(void) {
                                 }
                             }
                         }
-                    } else if (mmMainHighlightobj) {
-                        if (mmMainHighlightobj->flags & 1) mmDeleteAllMarked();
+                    } else if (highlightobj) {
+                        if (highlightobj->flags & 1) mmDeleteAllMarked();
                         else {
                             mmBackupMap();
-                            mmFreeSingleObject(mmMainHighlightobj);
+                            mmFreeSingleObject(highlightobj);
                         }
                     }
                 }
                 return;
             }
             if (pressed & 0x20) {
-                if (!mmMainUsedobj) {
-                    if (mmMainHighlightobj && editmode != 1) {
+                if (!usedobj) {
+                    if (highlightobj && editmode != 1) {
                         if (editmode == 2) {
-                            if (!(mmMainHighlightobj->flags & 1)) {
-                                if (++mmMainHighlightobj->phase >= 12) mmMainHighlightobj->phase = 0;
+                            if (!(highlightobj->flags & 1)) {
+                                if (++highlightobj->phase >= 12) highlightobj->phase = 0;
                             } else {
                                 MmObj *o;
                                 for (o = mmMainMapobjects; o; o = o->next) {
@@ -877,14 +831,14 @@ void mapmakerTick(void) {
                                 }
                             }
                         } else {
-                            mmMainHighlightobj->flags ^= 1;
-                            if (mmMainHighlightobj->flags & 1) lassocount++;
+                            highlightobj->flags ^= 1;
+                            if (highlightobj->flags & 1) lassocount++;
                             else lassocount--;
                         }
                     }
-                } else if (mmMainUsedobj->kind == 1) {
+                } else if (usedobj->kind == 1) {
                     MmObj *o;
-                    for (o = mmMainUsedobj; o; o = o->next) {
+                    for (o = usedobj; o; o = o->next) {
                         int x = o->x;
                         o->dir = (o->dir + 1) & 3;
                         o->x = -o->z - (o->defs[o->dir]->w << 21);
@@ -899,36 +853,36 @@ void mapmakerTick(void) {
                 else {
                     if (editmode == 2) {
                         int rgb = mmDialogsGetCurLightColRGB();
-                        mmMainHighlightobj = mmObjectUnderCursor();
-                        if (mmMainHighlightobj) {
+                        highlightobj = mmObjectUnderCursor();
+                        if (highlightobj) {
                             mmBackupMap();
-                            if (!(mmMainHighlightobj->flags & 1))
-                                mmSetTileLight((MmTileLight *)mmMainHighlightobj, mmMainLighttype, mmMainLightphase, rgb);
+                            if (!(highlightobj->flags & 1))
+                                mmSetTileLight((MmTileLight *)highlightobj, lighttype, lightphase, rgb);
                             else {
                                 for (o = mmMainMapobjects; o; o = o->next) {
-                                    if (o->flags & 1) mmSetTileLight((MmTileLight *)o, mmMainLighttype, mmMainLightphase, rgb);
+                                    if (o->flags & 1) mmSetTileLight((MmTileLight *)o, lighttype, lightphase, rgb);
                                 }
                             }
                         } else mmStartMainDialog();
                     } else {
                         mmDoCopy(1);
-                        if (!mmMainUsedobj) mmStartMainDialog();
+                        if (!usedobj) mmStartMainDialog();
                     }
                     mmClearLassoed();
                 }
                 return;
             }
             if (pressed & 0x40) {
-                if (editmode == 1 && mmMainHighlightobj && mmMainHighlightobj->kind == 1) {
-                    mmStartZoomTileView(mmMainHighlightobj);
+                if (editmode == 1 && highlightobj && highlightobj->kind == 1) {
+                    mmStartZoomTileView(highlightobj);
                     return;
                 }
-                if (mmMainUsedobj) {
+                if (usedobj) {
                     if ((editflags & 0x400004) == 4) {
                         int counts[10], i;
                         memset(counts, 0, sizeof(counts));
                         for (o = mmMainMapobjects; o; o = o->next) mmItemGroupCount(o->items, counts);
-                        for (o = mmMainUsedobj; o; o = o->next) mmItemGroupCount(o->items, counts);
+                        for (o = usedobj; o; o = o->next) mmItemGroupCount(o->items, counts);
                         for (i = 0; i < 10; i++) {
                             if (counts[i] > itemgrouplimits[i]) {
 #ifdef VERSION_US_1_1
@@ -958,14 +912,14 @@ void mapmakerTick(void) {
                 }
             } else if ((pressed & 0x80) && editmode != 1) {
                 if (editmode == 2) {
-                    if (mmMainHighlightobj && mmMainHighlightobj->kind == 1) {
-                        mmMainLighttype = mmMainHighlightobj->type;
-                        mmMainLightphase = mmMainHighlightobj->phase;
-                        mmSetLightFromRGB(mmMainHighlightobj->light);
-                        mmDialogsSetCurLightCol(mmMainHighlightobj->light);
+                    if (highlightobj && highlightobj->kind == 1) {
+                        lighttype = highlightobj->type;
+                        lightphase = highlightobj->phase;
+                        mmSetLightFromRGB(highlightobj->light);
+                        mmDialogsSetCurLightCol(highlightobj->light);
                         return;
                     }
-                } else if (!mmMainUsedobj) {
+                } else if (!usedobj) {
                     mmDoCopy(0);
                     mmClearLassoed();
                 }
@@ -1042,20 +996,20 @@ void mapmakerTick(void) {
         mmMainFront->mouse_y = (w_y << 16) + floatMul(y - m_y, scale_mtowy);
     }
     mmClampView();
-    if (!mmMainFront->page && mmMainHighlightobj && mmMainHighlightobj->kind == 1) {
-        float angle = 0.0f - mmMainTilerotang[mmMainHighlightobj->dir];
+    if (!mmMainFront->page && highlightobj && highlightobj->kind == 1) {
+        float angle = 0.0f - tilerotang[highlightobj->dir];
         if (angle < 0) angle += 360;
 #ifdef VERSION_EU
         zoomtileWindow(544, 218, 172);
 #else
         zoomtileWindow(544, 190, 172);
 #endif
-        zoomtilenum = mmMainHighlightobj->defs[0] - mmMainTileset1;
+        zoomtilenum = highlightobj->defs[0] - mmMainTileset1;
         zoomtiledist = zoomtileSizeToDist(zoomtilenum) + 0.0f;
         zoomtileroty = angle;
         zoomtiletilt = 47;
         zoomtileflags = 8;
-        zoomtileobj = mmMainHighlightobj;
+        zoomtileobj = highlightobj;
         zoomtileTick();
     }
     mmMainButton_text[0] = 0;
@@ -1244,9 +1198,9 @@ int mmSaveMapFile(void *buf, int flag) {
     MapHeader *h;
     float v[4];
     if (nummapobjects <= 0) return 0;
-    if (!flag && mmMainUsedobj) {
-        mmFreeObject(mmMainUsedobj);
-        mmMainUsedobj = 0;
+    if (!flag && usedobj) {
+        mmFreeObject(usedobj);
+        usedobj = 0;
     }
     modes = mmCheckGameModes(0);
     off = mmWriteChunk(base, 0, 0x1324626, 114);
@@ -1490,8 +1444,8 @@ void mapmakerReset(void) {
     guiReset();
     {
         int fg = 0x64646480;
-        mmMainMenuitem_fgcol = fg;
-        mmMainMenuitem_bgcol = 0x14141480;
+        menuitem_fgcol = fg;
+        menuitem_bgcol = 0x14141480;
         menuitem_normalfont = 1;
         menuitem_bigfont = 2;
     }
@@ -1517,7 +1471,7 @@ void mapmakerReset(void) {
     mmResetCursorPos();
     mmMainFront->cursor = mmDrawCursor;
     mmMainFront->flags |= 3;
-    mmMainUsedobj = 0;
+    usedobj = 0;
     otherlevel = -1;
     editmode = 0;
     editlevel = 0;

@@ -8,16 +8,9 @@
 #include "../../include/mem.h"
 #include "../../include/em.h"
 void obInstGfx(void *inst, int flag);
-#ifdef VERSION_US_1_1
-
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set torchTextureName, . + 0x1d0\n.popsection");
-#endif
 void propAddPreLoad(int type);
 
 __asm__(".include \"asm/data/fx/zbtest.c.0/data.s\"");
-#ifdef VERSION_EU
-__asm__(".pushsection .rodata,\"a\",@progbits\n.globl weatherWindConstants\n.set weatherWindConstants, . + 0x1f8\n.popsection");
-#endif
 __asm__(".include \"asm/data/fx/zbtest.c.0/rodata.0000_00e0.s\"");
 
 #ifdef VERSION_EU
@@ -172,11 +165,11 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 #endif
 	{
 #ifdef VERSION_US_1_1
-		ImageQuad *src = (ImageQuad *)initImage;
+		ImageQuad *src = (ImageQuad *)init_mp3;
 		ImageQuad data = *src;
 		*(volatile ImageQuad *)EE_VIF1_FIFO = data;
 #else
-		register GSWord *src __asm__("$3") = initImage;
+		register GSWord *src __asm__("$3") = init_mp3;
 		int dst = 0x10005000;
 		__asm__ volatile("lq $2,0(%0)\n\tsq $2,0(%1)" : : "r"(src), "r"(dst) : "$2");
 #endif

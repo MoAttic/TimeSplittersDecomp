@@ -55,7 +55,7 @@ void dlFinish(void) {
 void dlSelectTextureKick(int idx) {
     void *kick;
     if (idx < 0) idx = 0;
-    kick = dlThistexbuf->entries[idx].kick;
+    kick = thistexbuf->entries[idx].kick;
     gfxtag->id = 48;
     gfxtag->next = (u32)kick;
     gfxtag->qwc = 8;

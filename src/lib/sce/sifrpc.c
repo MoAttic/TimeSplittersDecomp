@@ -84,12 +84,12 @@ void sceSifInitRpc(int mode)
 		return;
 	_sceSifInitCheck = 1;
 	sceSifInitCmd();
-	__asm__("lui %0,%%hi(%1)" : "=r"(table) : "i"(&rpcTable));
-	DISABLE_AND_LOAD_HIGH(high, rpcPackets);
+	__asm__("lui %0,%%hi(%1)" : "=r"(table) : "i"(&_data_table));
+	DISABLE_AND_LOAD_HIGH(high, _packet_buffer);
 	__asm__("lui %0,%%hi(_free_buffer)" : "=r"(free) : "r"(high));
-	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(packets) : "r"(high), "i"(&rpcPackets), "r"(free));
+	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(packets) : "r"(high), "i"(&_packet_buffer), "r"(free));
 	__asm__("lui %0,%%hi(_free_buffer2)" : "=r"(extra) : "r"(packets));
-	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(pool) : "r"(table), "i"(&rpcTable), "r"(extra));
+	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(pool) : "r"(table), "i"(&_data_table), "r"(extra));
 	__asm__("li %0,32" : "=r"(count) : "r"(pool));
 	__asm__("lui %0,0x2000" : "=r"(mask) : "r"(count));
 	__asm__("addiu %0,%0,%%lo(_free_buffer)" : "+r"(free) : "r"(mask));
@@ -102,7 +102,7 @@ void sceSifInitRpc(int mode)
 	active = 1;
 	__asm__("" : "+r"(active), "+r"(mask));
 	mask = (unsigned int)packets | mask;
-	__asm__ volatile("sw %0,%%lo(%1)(%2)" :: "r"(active), "i"(&rpcTable), "r"(table) : "memory");
+	__asm__ volatile("sw %0,%%lo(%1)(%2)" :: "r"(active), "i"(&_data_table), "r"(table) : "memory");
 	cmd = 0x80000000;
 	__asm__ volatile("" : "+r"(cmd) : : "memory");
 	pool->extra = extra;
@@ -300,7 +300,7 @@ int sceSifGetOtherData(struct rpc_client *client, void *src, void *dst, int size
 	struct rpc_sema sema;
 	register int async;
 
-	request = (struct data_request *)_sceRpcGetPacket(&rpcTable);
+	request = (struct data_request *)_sceRpcGetPacket(&_data_table);
 	if (!request)
 		return -1;
 	client->packet = &request->packet;
@@ -384,7 +384,7 @@ int sceSifBindRpc(struct rpc_client *client, int id, int mode)
 
 	client->command = 0;
 	client->server = 0;
-	request = (struct bind_request *)_sceRpcGetPacket(&rpcTable);
+	request = (struct bind_request *)_sceRpcGetPacket(&_data_table);
 	if (!request)
 		return -1;
 	client->packet = &request->packet;
@@ -452,7 +452,7 @@ void _request_call(struct call *call, struct packet_pool *pool)
 int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, int size,
 		  void *recv, int recv_size, void (*end)(void *), void *arg)
 {
-	struct call *call = (struct call *)_sceRpcGetPacket(&rpcTable);
+	struct call *call = (struct call *)_sceRpcGetPacket(&_data_table);
 	struct rpc_sema sema;
 	register int skip;
 	register int id __asm__("$3");
@@ -532,10 +532,10 @@ void sceSifSetRpcQueue(struct queue *queue, int thread)
 	register int high;
 	register struct packet_pool *pool;
 
-	DISABLE_AND_LOAD_HIGH(high, rpcTable);
+	DISABLE_AND_LOAD_HIGH(high, _data_table);
 	queue->thread = thread;
 	__asm__ volatile("" ::: "memory");
-	TABLE_BASE(pool, high, rpcTable);
+	TABLE_BASE(pool, high, _data_table);
 	queue->active = 0;
 	last = pool->queues;
 	queue->servers = 0;
@@ -607,8 +607,8 @@ struct queue *sceSifRemoveRpcQueue(struct queue *queue)
 	register int high;
 	register struct packet_pool *pool;
 
-	DISABLE_AND_LOAD_HIGH(high, rpcTable);
-	TABLE_BASE(pool, high, rpcTable);
+	DISABLE_AND_LOAD_HIGH(high, _data_table);
+	TABLE_BASE(pool, high, _data_table);
 	entry = pool->queues;
 	if (entry == queue)
 		pool->queues = entry->next;
@@ -671,13 +671,13 @@ void sceSifExecRequest(struct request *request)
 	if (length > 0)
 		sceSifWriteBackDCache(result, length);
 	flags = server->flags;
-	__asm__ volatile("lui %0,%%hi(%1)" : "=r"(table) : "i"(&rpcTable), "r"(flags));
+	__asm__ volatile("lui %0,%%hi(%1)" : "=r"(table) : "i"(&_data_table), "r"(flags));
 	DISABLE_AND_SET(indexed, "andi %0,%1,4", "r"(flags));
 	if (indexed) {
-		TABLE_BASE(pool, table, rpcTable);
+		TABLE_BASE(pool, table, _data_table);
 		reply = _sceRpcGetFPacket2(pool, flags >> 16);
 	} else {
-		TABLE_BASE(pool, table, rpcTable);
+		TABLE_BASE(pool, table, _data_table);
 		reply = _sceRpcGetFPacket(pool);
 	}
 	restoreInterrupts(1);
@@ -711,7 +711,7 @@ void sceSifExecRequest(struct request *request)
 	dma[count].flags = 0;
 	count++;
 	do {
-		id = sifrpcSceSifSetDma((struct dma_transfer *)dma, count);
+		id = sceSifSetDma((struct dma_transfer *)dma, count);
 		if (!id) {
 			int delay;
 			int stop;

@@ -9,6 +9,6 @@ void mmLoadTiles(void);
 
 extern int numtiles;
 
-extern TileCell mmTilesTileset1[] __asm__("tileset1");
+extern TileCell tileset1[];
 
 #endif

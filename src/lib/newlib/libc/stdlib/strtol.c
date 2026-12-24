@@ -54,5 +54,5 @@ long _strtol_r(struct _reent *r, const char *text, char **end, int base)
 
 long strtol(const char *s, char **end, int base)
 {
-	return _strtol_r(strtol_impure_ptr, s, end, base);
+	return _strtol_r(_impure_ptr, s, end, base);
 }

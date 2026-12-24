@@ -1,5 +1,9 @@
 #ifndef LIBPAD_H
 #define LIBPAD_H
+#include "cache.h"
+#include "sifrpc.h"
+#include "sifcmd.h"
+#include "iopreset.h"
 
 struct pad_frame;
 
@@ -53,11 +57,7 @@ struct pad_data;
 struct pad_frame;
 struct dma_transfer;
 extern struct pad_data PadData[][8];
-extern void libpadSyncDCache(void *start, void *end) __asm__("SyncDCache");
-extern void libpadSceSifWriteBackDCache(void *start, int size) __asm__("sceSifWriteBackDCache");
 extern int isInit __attribute__((section(".data")));
-extern int libpadSceSifSetDma(struct dma_transfer *transfers, int count) __asm__("sceSifSetDma");
-extern int libpadSceSifBindRpc(void *client, int id, int mode) __asm__("sceSifBindRpc");
-extern const char libpadVersionError[] __asm__("versionError");
+extern const char versionError[];
 
 #endif

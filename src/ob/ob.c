@@ -17,19 +17,6 @@ void obLoadTextures(void *ob);
 void preloadPass2AddTexNum(int tex, int, int);
 void *memset(void *dst, int c, unsigned int n);
 
-#ifdef VERSION_EU
-
-#define ob_s_LastHitPart s_LastHitPart__003c8d08
-#define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003c8d0c
-#elif defined(VERSION_US_1_1)
-
-#define ob_s_LastHitPart s_LastHitPart__003a3118
-#define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003a311c
-#else
-
-#define ob_s_LastHitPart s_LastHitPart__003aeaa0
-#define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003aeaa4
-#endif
 
 void emResetTexBuffer(int idx);
 void obCalcPartBounds(ObPart *p, void *bounds);
@@ -1436,7 +1423,7 @@ void *obLoad(int id) {
     if (!(((ObTexInfo *)ob->texlist)->flags & 0x10000000)) {
         obLoadTextures(ob);
     }
-    obPrecalcGfxDataCall((ObModel *)ob);
+    obPrecalcGfxData((ObModel *)ob);
     return ob;
 }
 
@@ -1974,7 +1961,7 @@ void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int second
     inst->skeleton = skeleton;
     inst->bones = bones;
     relocateParts(inst, skeleton->model, secondary == 0);
-    getBoneMatrixNumCall(model->model, model->bones);
+    getBoneMatrixNum(model->model, model->bones);
 }
 void obInstDelete(ObInstDel *inst) {
     inst->unk1c = 0;
@@ -2022,7 +2009,7 @@ void obInstGfx(ObInst *inst, int flag)
     OgModel *model = *(OgModel **)inst;
     unsigned int flags = ((OgProp *)inst->owner)->flags;
     int blend, dither, zb;
-    if (!((0x1000000 << *ogCurPlayer) & flags)) {
+    if (!((0x1000000 << *currentplayer) & flags)) {
         return;
     }
     if (flags & 0x100) {
@@ -2365,7 +2352,7 @@ void transformHead(void *ob, ThPart *part, float *mtx)
 float LinePointDistanceSquared(const float *start, const float *direction, const float *point) {
     float distance[3], norm[3], nearest[3], dot, result;
 
-    normalizeDirection(norm, direction);
+    v3NormalizeFaster(norm, direction);
     dot = (point[0] - start[0]) * norm[0];
     dot += (point[1] - start[1]) * norm[1];
     dot += (point[2] - start[2]) * norm[2];
@@ -2380,13 +2367,13 @@ float LinePointDistanceSquared(const float *start, const float *direction, const
 }
 void obConfirmLastHitInst(void) {
     s_pLastHitInst = s_pPossibleLastHitInst;
-    ob_s_LastHitPart = ob_s_PossibleLastHitPart;
+    s_LastHitPart = s_PossibleLastHitPart;
     s_LastHitChunk = s_PossibleLastHitChunk;
     s_LastHitPoly = s_PossibleLastHitPoly;
 }
 void obSetLastHitInst(void *inst, int part, int chunk, int poly) {
     s_pLastHitInst = inst;
-    ob_s_LastHitPart = part;
+    s_LastHitPart = part;
     s_LastHitChunk = chunk;
     s_LastHitPoly = poly;
 }
@@ -2394,7 +2381,7 @@ void *obGetLastHitInst(int *part, int *chunk, int *poly) {
     void *inst = s_pLastHitInst;
     if (inst != 0) {
         if (part != 0) {
-            *part = ob_s_LastHitPart;
+            *part = s_LastHitPart;
         }
         if (chunk != 0) {
             *chunk = s_LastHitChunk;
@@ -2520,7 +2507,7 @@ int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *h
                         OB_COPY(bestPoint, point);
                         OB_COPY(bestNormal, surface);
                         s_pPossibleLastHitInst = inst;
-                        ob_s_PossibleLastHitPart = i;
+                        s_PossibleLastHitPart = i;
                         s_PossibleLastHitChunk = j;
                         s_PossibleLastHitPoly = k;
                         if (owner->type != 2) {

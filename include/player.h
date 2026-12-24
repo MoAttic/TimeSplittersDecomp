@@ -28,7 +28,7 @@ extern PlayerSignon *signonarray;
 extern StartPad *levelpads;
 extern RestartPlayer *restartPlayers __asm__("players");
 extern RestartPlayer *restartCurrent __asm__("currentplayer");
-extern PscConfig demoPrefs __asm__("demoplayer_prefs.129");
+extern PscConfig demoplayer_prefs;
 extern RestartDef restartDefs[] __asm__("chrs");
 extern RestartParms restartParms __asm__("curgameparms");
 extern PrPlayer *prPlayer __asm__("currentplayer");
@@ -36,18 +36,18 @@ extern PrHud prHud[] __asm__("hudparms");
 #if !defined(VERSION_US_1_1)
 extern const char **languages[];
 #endif
-extern AaPlayer *aaPlayers __asm__("players");
-extern AaChr *aaChrs __asm__("chrinfo");
+extern AaPlayer *players;
+extern AaChr *chrinfo;
 extern AaCur *aaCur __asm__("currentplayer");
 extern ViewChr *viewChrs __asm__("chrinfo");
 extern ViewPlayer *viewPlayer __asm__("currentplayer");
 
-extern int playerCurgameparms[] __asm__("curgameparms");
+extern int curgameparms[];
 extern PlayerPos *playerPlayers __asm__("players");
-extern int playerTeamdata[][2] __asm__("teamdata");
-extern int playerCharcolours[] __asm__("charcolours");
-extern PrChrDef playerChrs[] __asm__("chrs");
-extern PlayerHud playerHudparms[] __asm__("hudparms");
+extern int teamdata[][2];
+extern int charcolours[];
+extern PrChrDef chrs[];
+extern PlayerHud hudparms[];
 extern TestPlayer *playerCurrentplayer __asm__("currentplayer");
 extern DbgPlayer *dbgplayers __asm__("players");
 

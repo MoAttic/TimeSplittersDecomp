@@ -32,6 +32,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [include/text](text.md)
 - Used By: [src/front/frontred](../src/front/frontred.md)
 - Related Blobs: none

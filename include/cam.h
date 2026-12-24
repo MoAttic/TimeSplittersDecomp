@@ -21,10 +21,10 @@ extern float viewprop_height;
 extern int viewprop_mode;
 extern float viewprop_side;
 
-extern float camNear __asm__("near.105");
-extern float camFar __asm__("far.106");
-extern CamVec lastcampos __asm__("lastcampos.107");
-extern CamVec lastproppos __asm__("lastproppos.108");
+extern float near;
+extern float far;
+extern CamVec lastcampos;
+extern CamVec lastproppos;
 
 extern CamPlayer *camCurrentplayer __asm__("currentplayer");
 

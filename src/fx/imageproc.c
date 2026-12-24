@@ -211,7 +211,7 @@ void ipFishEye(float p1, float p2)
 
 int ipIsFisheyeOn(void)
 {
-	return ipfisheye[*ipCurrentPlayer];
+	return ipfisheye[*currentplayer];
 }
 
 void ipTick(void)
@@ -228,19 +228,19 @@ void ipTick(void)
 
 void ipGfx(void)
 {
-    if (ipdefocus[*ipCurrentPlayer])
+    if (ipdefocus[*currentplayer])
         ipDefocus();
-    if (ipinvert[*ipCurrentPlayer])
+    if (ipinvert[*currentplayer])
         ipInvertScreen();
-    if (ipblur[*ipCurrentPlayer])
-        ipMotionBlur((unsigned char)ipblur[*ipCurrentPlayer]);
-    if (ipfisheye[*ipCurrentPlayer]) {
+    if (ipblur[*currentplayer])
+        ipMotionBlur((unsigned char)ipblur[*currentplayer]);
+    if (ipfisheye[*currentplayer]) {
         float a, b;
         __asm__("" : : : "$16");
         a = sinf(gameframe * 3.14159265f / 180.0f);
         b = sinf(gameframe * 0.5f * 3.14159265f / 180.0f);
         ipFishEye(a, fabs(b));
     }
-    if (ipviewzb[*ipCurrentPlayer])
+    if (ipviewzb[*currentplayer])
         ipViewZB();
 }

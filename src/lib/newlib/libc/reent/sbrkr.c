@@ -6,9 +6,9 @@ char *_sbrk_r(struct _reent *ptr, int incr)
 {
 	char *ret;
 
-	sbrkrErrno = 0;
-	if ((ret = sbrk(incr)) == (char *)-1 && sbrkrErrno != 0)
-		ptr->_errno = sbrkrErrno;
+	errno = 0;
+	if ((ret = sbrk(incr)) == (char *)-1 && errno != 0)
+		ptr->_errno = errno;
 	return ret;
 }
 

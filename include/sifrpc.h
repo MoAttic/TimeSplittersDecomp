@@ -1,5 +1,6 @@
 #ifndef SIFRPC_H
 #define SIFRPC_H
+#include "iopreset.h"
 
 struct bind_request;
 struct call;
@@ -38,20 +39,9 @@ struct dma_transfer;
 extern int _sceSifInitCheck __attribute__((section(".data")));
 extern void sifrpcSceSifSetReg(int reg, int value) __asm__("sceSifSetReg");
 extern int sifrpcCreateSema(struct rpc_sema *sema) __asm__("CreateSema");
-extern int sifrpcSceSifSetDma(struct dma_transfer *transfer, int count) __asm__("sceSifSetDma");
 
-#if defined(VERSION_EU)
-#define rpcTable _data_table__01fecb80
-#define rpcPackets _packet_buffer__01feb380
-#elif defined(VERSION_US_1_1)
-#define rpcTable _data_table__01fe8900
-#define rpcPackets _packet_buffer__01fe7100
-#else
-#define rpcTable _data_table__01ff0100
-#define rpcPackets _packet_buffer__01fee900
-#endif
-extern struct packet_pool rpcTable;
+extern struct packet_pool _data_table;
 
-extern char rpcPackets[], _free_buffer[], _free_buffer2[];
+extern char _packet_buffer[], _free_buffer[], _free_buffer2[];
 
 #endif

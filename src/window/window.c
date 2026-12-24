@@ -168,4 +168,3 @@ void windowGfx(void)
 	*p++ = 0.0f;
 	*p++ = 0.0f;
 }
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

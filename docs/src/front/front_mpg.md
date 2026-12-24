@@ -285,7 +285,7 @@ Returns: Text of the entry.
 ### messageGetState
 
 ```c
-int messageGetState(int idx);
+static int messageGetState(int idx);
 ```
 
 Gets the state of a message box.
@@ -299,7 +299,7 @@ Returns: State value, non zero once the box is done.
 ### messagePageDraw
 
 ```c
-void messagePageDraw(void);
+static void messagePageDraw(void);
 ```
 
 Draws the message box page.
@@ -307,7 +307,7 @@ Draws the message box page.
 ### defaultmessagetick
 
 ```c
-int defaultmessagetick(int pad);
+static int defaultmessagetick(int pad);
 ```
 
 Default message wait that ends on a press of the confirm or cancel buttons.
@@ -321,7 +321,7 @@ Returns: 1 when a button was pressed, else 0.
 ### messagePageTick
 
 ```c
-void messagePageTick(void);
+static void messagePageTick(void);
 ```
 
 Ticks the message box and records whether it is done.

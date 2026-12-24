@@ -26,7 +26,7 @@ from cakeunbake.binary.elf import Elf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from project import dump, load, read_rows  # noqa: E402
 from report import active_source, dump_data_paths, dump_data_unit  # noqa: E402
-from symbols import read_symbols  # noqa: E402
+from symbols import read_symbols, source_names  # noqa: E402
 
 OBJDUMP = os.environ.get("OBJDUMP", "mips-linux-gnu-objdump")
 AS = os.environ.get("AS", "mips-linux-gnu-as")
@@ -161,6 +161,8 @@ class Splitter:
         self.units = read_units(os.path.join(root, "versions", version, "units.tsv"))
         self.data_paths = dump_data_paths(os.path.join(root, "versions", version, "units.tsv"))
         self.symbols, self.functions = read_symbols(os.path.join(root, "versions", version, "symbols.tsv"))
+        self.source_names = source_names(os.path.join(root, "versions", version, "symbols.tsv"), self.units)
+        self.names = {}  # label to source name of the object whose data includes are being written
         self.insn = disassemble(self.elf_path)
         self.text = self.elf.section(".text")
         self.sec_bytes = {n: self.elf.section_bytes(self.elf.section(n)) for n in SECTIONS}
@@ -231,8 +233,10 @@ class Splitter:
 
     def emit_labels(self, lines, addr):
         for n in self.labels_at(addr):
-            lines.append("\t.globl %s" % n)
-            lines.append("%s:" % n)
+            name, binding = self.names.get(n, (n, "global"))
+            # A .extern size line exports its name, so a static says that it stays in its object.
+            lines.append("\t.%s %s" % ("globl" if binding == "global" else "local", name))
+            lines.append("%s:" % name)
 
     def emit_code(self, lines, linemap, sec, a, b, bad):
         targets = set()
@@ -385,7 +389,9 @@ class Splitter:
                     stats["words as .word"] += vu
                     stats["words as .word in .vutext"] += vu
                 stats["objects"] += 1
+                self.names = self.source_names.get((path, ob), {})
                 self.write_data_includes(asm_root, path, ob, pcs)
+                self.names = {}
         self.write_build(bdir)
         return stats
 

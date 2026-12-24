@@ -88,7 +88,7 @@ typedef struct {
 
 void extractAnimData(void *, AnimEntry *, int, int, float *, float);
 /* EE passes the blend in f12 independently of the three pointers. */
-void propSlerp(float *, float *, float, float *) __asm__("quaternionSlerp");
+void quaternionSlerp(float *, float *, float, float *);
 void quaternionToMatrix(float (*)[4], float *);
 void getKeyFrames(int, AnimKeyRef *, float, int *, int *);
 void calGlobalMatrices(CalOb *, float (*)[16], int, int);
@@ -156,7 +156,7 @@ void calPropMatrices(PropOb *ob, float scale) {
         q1[1] = b[4];
         q1[2] = b[5];
         q1[3] = b[6];
-        propSlerp(q0, q1, t, q);
+        quaternionSlerp(q0, q1, t, q);
         quaternionToMatrix(ob->u.mtx, q);
 #ifdef VERSION_US_1_1
         ob->u.mtx[3][0] = a[0];
@@ -972,7 +972,7 @@ void animHitReactUpdate(AhuOb *a) {
  * @param arg Skeleton file name pointer stored for later loading.
  */
 void loadSkeleton(int idx, int arg) {
-    Skeleton *s = &animSkeletons[idx];
+    Skeleton *s = &skeletons[idx];
     s->p0 = memAlloc(1152, 2);
     s->p4 = memAlloc(512, 2);
     s->flag = 1;

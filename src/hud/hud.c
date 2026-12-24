@@ -36,24 +36,13 @@ void drawValueBox(int num, int v2, int x, int y, int w, int h, u32 bg, u32 fg, i
 
 __asm__(".include \"asm/data/hud/hud.c.0/data.s\"");
 #ifdef VERSION_EU
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x30\n.set hudBloodTexName, . + 0x50\n.set hudSpotTexName, . + 0x70\n.popsection");
-#else
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x40\n.set hudBloodTexName, . + 0x60\n.set hudSpotTexName, . + 0x80\n.popsection");
-#endif
-#if defined(VERSION_US_1_1)
-
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set hudBagTimeLabel, . + 0x178\n.popsection");
-#endif
-#ifdef VERSION_EU
 __asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_00a0.s\"");
 #else
 __asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_00b0.s\"");
 #endif
 
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.set hudBaseFormat, . + 0x28\n.popsection");
 #ifdef VERSION_US_1_1
 
-__asm__(".pushsection .sdata,\"aw\",@progbits\n.set hudScoreLabel, . + 0x30\n.popsection");
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.0000_0038.s\"");
 #else
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.0000_0030.s\"");
@@ -111,8 +100,8 @@ void hudPreload(void)
         else if (curgameparms[20] & 0x20)
             id = challengeGetSetup()[14];
         if (id > 0) {
-            int ammo = guns[hudGuncombos[id].right].ammo;
-            char *icon = hudAmmoinfo[ammo].icon;
+            int ammo = guns[guncombos[id].right].ammo;
+            char *icon = ammoinfo[ammo].icon;
             if (icon) {
                 txfilenames[ammo] = icon;
                 preloadAddTexName(icon, ti2);
@@ -292,10 +281,10 @@ void hudMessageDraw(int player)
                 lines++;
             line = scan;
         }
-        y = hudWindow.y1 - hudWindow.h / 4 - HUD_LINE_HEIGHT * lines;
+        y = window.y1 - window.h / 4 - HUD_LINE_HEIGHT * lines;
         if (hp->msgtimer < slide) {
             float t = (float)hp->msgtimer / slide;
-            xoff = (1.0f - g_SinTable[(int)(t * 3.141592653589793 * 0.5 * 325.94931f + 0.5) & 2047]) * hudWindow.w;
+            xoff = (1.0f - g_SinTable[(int)(t * 3.141592653589793 * 0.5 * 325.94931f + 0.5) & 2047]) * window.w;
 #ifndef VERSION_US_1_1
             __asm__(".set push\n\t.set noreorder\n\t.set pop" : "+r"(xoff));
 #endif
@@ -303,7 +292,7 @@ void hudMessageDraw(int player)
             xoff = 0;
             if (hp->msgtimer >= 5 * slide && hp->msgtimer < 6 * slide) {
                 float t = (float)(hp->msgtimer - 5 * slide) / slide;
-                xoff = -((1.0f - g_SinTable[((int)(t * 3.141592653589793 * 0.5 * 325.94931f + 0.5) + 512) & 2047]) * hudWindow.w);
+                xoff = -((1.0f - g_SinTable[((int)(t * 3.141592653589793 * 0.5 * 325.94931f + 0.5) + 512) & 2047]) * window.w);
             }
 #ifdef VERSION_US_1_1
             else {
@@ -343,7 +332,7 @@ void hudMessageDraw(int player)
                 i++;
             }
             if (msg[i])
-                textOutline(hudWindow.xc - textWidth((char *)msg + i) / 2 + xoff, y, (char *)msg + i, fg, outline);
+                textOutline(window.xc - textWidth((char *)msg + i) / 2 + xoff, y, (char *)msg + i, fg, outline);
             i += strlen((char *)msg + i) + 1;
             y += HUD_LINE_HEIGHT;
             if (end)
@@ -462,9 +451,9 @@ int enemyGetNumBases(void);
  * and the item bar.
  */
 void hudBaseGfx(void) {
-    int x = hudWindow.x0 + (32 >> hudWindow.xwide);
-    register int yy __asm__("$6") = hudWindow.y0;
-    int y = yy + (hudWindow.ywide ? 38 : 50);
+    int x = window.x0 + (32 >> window.xwide);
+    register int yy __asm__("$6") = window.y0;
+    int y = yy + (window.ywide ? 38 : 50);
     int i;
 #ifdef VERSION_US_1_1
     int width;
@@ -605,18 +594,16 @@ int gameFormatBagTagTime(int score);
 void hudScoreGfx(int *input, int y, int xoff) {
 #ifdef VERSION_US_1_1
     int *data = input;
-    int left = hudWindow.x0;
+    int left = window.x0;
     int margin = 32;
-    int x = left + (margin >> hudWindow.xwide) + xoff;
+    int x = left + (margin >> window.xwide) + xoff;
 #else
     int *data = input;
-    int x = hudWindow.x0 + (32 >> hudWindow.xwide) + xoff;
+    int x = window.x0 + (32 >> window.xwide) + xoff;
 #endif
     int w = hudScoreWidth();
     int alpha = (((xoff + w + 4) * 100) / (w + 4)) & 255;
     u32 fg = 0x7f7f7f00 | alpha;
-#ifdef VERSION_US_1_1
-#endif
     switch (curgameparms[18]) {
     case 1:
     {
@@ -669,7 +656,7 @@ int getChallengeTimeLeft(void);
  */
 void hudChallengeTimeLeftGfx(int y)
 {
-    int x = hudWindow.x0 + (32 >> hudWindow.xwide);
+    int x = window.x0 + (32 >> window.xwide);
 #ifdef VERSION_EU
     int t = (getChallengeTimeLeft() + 49) / 50;
 #else
@@ -698,7 +685,7 @@ __asm__(".include \"asm/data/hud/hud.c.0/rodata.0178_0190.s\"");
  */
 int hudChallengeScoreGfx(int y) {
     int score1, score2;
-    int x = hudWindow.x0 + (32 >> hudWindow.xwide);
+    int x = window.x0 + (32 >> window.xwide);
     challengeGetDisplayScore(&score1, &score2);
     if (!score1) {
         return 0;
@@ -718,7 +705,7 @@ int hudChallengeScoreGfx(int y) {
  */
 void hudLSScoreGfx(int unused, int y, int xoff)
 {
-    int x = hudWindow.x0 + (32 >> hudWindow.xwide) + xoff;
+    int x = window.x0 + (32 >> window.xwide) + xoff;
 #ifdef VERSION_US_1_1
     drawValueBox((int)hudScoreLabel, (int)vafmt("%d", ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->score), x, y, 125, 22,
                  ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 1);
@@ -740,7 +727,7 @@ int gameGetRankTeam(int team);
  * @note The wording comes from a language table in the non english versions.
  */
 void hudRankGfx(int *p, int y, int xoff) {
-    int x = hudWindow.x0 + (32 >> hudWindow.xwide) + xoff;
+    int x = window.x0 + (32 >> window.xwide) + xoff;
     int n = gameGetRankTeam(p[6]) + 1;
     char *s;
     switch (n) {
@@ -764,17 +751,17 @@ int gameGetRankTeam(int team);
  * @note The wording comes from a language table in the non english versions.
  */
 void hudRankGfx(int *p, int y, int xoff) {
-    int x = hudWindow.x0 + (32 >> hudWindow.xwide) + xoff;
+    int x = window.x0 + (32 >> window.xwide) + xoff;
     int rank = gameGetRankTeam(p[6]);
     int n = rank + 1;
     char *s;
     if (n < 4) {
         if (n > 0) {
-            s = hudnth[cur_language][rank];
+            s = nth[cur_language][rank];
             goto draw;
         }
     }
-    s = vafmt("%d%s", n, hudnth[cur_language][3]);
+    s = vafmt("%d%s", n, nth[cur_language][3]);
 draw:
     drawValueBox((int)languages[cur_language][814], (int)s, x, y, 54, 22,
                  ((HudLSData *)((HudPlayerFull *)currentplayer)->prop->data)->col, 0x7f7f7f80U, 0);
@@ -792,17 +779,17 @@ __asm__(".include \"asm/data/hud/hud.c.0/sdata.00a0_00a8.s\"");
 void hudBagIconGfx(int y) {
     HudProp *bag = ((HudPlayerData *)((HudPlayerFull *)currentplayer)->prop->data)->bagprop;
     if (bag && txbag >= 0) {
-        int x = hudWindow.x0 + (32 >> hudWindow.xwide);
+        int x = window.x0 + (32 >> window.xwide);
         HudBagData *bd = (HudBagData *)bag->data;
         int prevdither = dlSetDitherMatrix(2);
-        u32 col = (curgameparms[20] & 1) ? (hudTeamdata - 1)[bd->team].col : 0x7f7f7f80U;
+        u32 col = (curgameparms[20] & 1) ? (teamdata - 1)[bd->team].col : 0x7f7f7f80U;
         u32 w;
         int h;
         col = (col & 0xffffff00U) | flashalpha;
         {
             int cx = x + 27;
-            w = hudThistexbuf->texinfos[txbag].w;
-            h = hudThistexbuf->texinfos[txbag].h;
+            w = thistexbuf->texinfos[txbag].w;
+            h = thistexbuf->texinfos[txbag].h;
             x = cx - (w >> 1);
         }
         dlSelectTextureKick(txbag);
@@ -825,13 +812,13 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     int *state = ((HudPlayerFull *)currentplayer)->prop->data;
     int oldFont;
     int oldDither = dlSetDitherMatrix(2);
-    int y = hudWindow.y1 - (int)(hudWindow.yscale * 20.0f);
+    int y = window.y1 - (int)(window.yscale * 20.0f);
     int tx, ty;
     char *s;
     int texture;
     int font;
 
-    if (!hudWindow.ywide) {
+    if (!window.ywide) {
         font = 0;
     } else {
         __asm__("" : "+r"(y));
@@ -849,11 +836,11 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     }
     if (texture >= 0) {
         int offset = texture * sizeof(HudTexInfo);
-        HudTexInfo *info = (HudTexInfo *)(offset + (int)hudThistexbuf->texinfos);
+        HudTexInfo *info = (HudTexInfo *)(offset + (int)thistexbuf->texinfos);
         int w = info->w;
         int h = info->h;
         int left = x - 16;
-        int top = hudWindow.ywide ? y - 2 : y;
+        int top = window.ywide ? y - 2 : y;
         tx = left;
         dlSelectTextureKick(texture);
         dlTextureRectangle(tx, top, tx + w, top + (h >> 1), 0, 0, w << 4, h << 4, 0x7f7f7f7f);
@@ -899,21 +886,21 @@ void hudMinesGfx(HudProp *prop, int y)
     int small = ilinkGetNumLocalPlayers() >= 3;
     int left, right, height, edge;
     bulletGetMinesAttachedToProp(prop, &a, &b, &c);
-    edge = hudWindow.x1;
+    edge = window.x1;
     left = small ? edge - 36 : edge - 62;
     if (ilinkGetNumLocalPlayers() == 2)
-        left = hudWindow.x1 - 50;
+        left = window.x1 - 50;
     {
-        int second = hudWindow.x1;
+        int second = window.x1;
         right = small ? second - 6 : second - 14;
     }
-    height = hudWindow.ywide ? 16 : 22;
+    height = window.ywide ? 16 : 22;
     if (a > 0) {
         register int bottom __asm__("$20") = y + height;
         int flash = (int)((g_SinTable[(int)(gameframe * 0.12f * 325.94931f + 0.5f) & 2047] + 1.0f) * 100.0 * 0.5) + 27;
         int tex = txammo[13];
-        int w = hudThistexbuf->texinfos[tex].w;
-        int h = hudThistexbuf->texinfos[tex].h;
+        int w = thistexbuf->texinfos[tex].w;
+        int h = thistexbuf->texinfos[tex].h;
         dlSelectTextureKick(tex);
         dlTextureRectangle(left, y, right, bottom, 0, 0, w << 4, h << 4,
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
@@ -926,8 +913,8 @@ void hudMinesGfx(HudProp *prop, int y)
         register int bottom __asm__("$20") = y + height;
         int flash = (int)((g_SinTable[(int)(gameframe * 0.12f * 325.94931f + 0.5f) & 2047] + 1.0f) * 100.0 * 0.5) + 27;
         int tex = txammo[11];
-        int w = hudThistexbuf->texinfos[tex].w;
-        int h = hudThistexbuf->texinfos[tex].h;
+        int w = thistexbuf->texinfos[tex].w;
+        int h = thistexbuf->texinfos[tex].h;
         dlSelectTextureKick(tex);
         dlTextureRectangle(left, y, right, bottom, 0, 0, w << 4, h << 4,
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
@@ -940,8 +927,8 @@ void hudMinesGfx(HudProp *prop, int y)
         register int bottom __asm__("$20") = y + height;
         int flash = (int)((g_SinTable[(int)(gameframe * 0.12f * 325.94931f + 0.5f) & 2047] + 1.0f) * 100.0 * 0.5) + 27;
         int tex = txammo[12];
-        int w = hudThistexbuf->texinfos[tex].w;
-        int h = hudThistexbuf->texinfos[tex].h;
+        int w = thistexbuf->texinfos[tex].w;
+        int h = thistexbuf->texinfos[tex].h;
         dlSelectTextureKick(tex);
         dlTextureRectangle(left, y, right, bottom, 0, 0, w << 4, h << 4,
             0x7f000000 | (flash << 8) | (flash << 16) | 127);
@@ -1009,7 +996,7 @@ int hudRadarGfx(void)
             if (curgameparms[20] & 1)
                 spots[count].colour = chrinfo[count].colour;
             else
-                spots[count].colour = hudTeamdata[0].col;
+                spots[count].colour = teamdata[0].col;
         }
         count++;
     } while (count < lvnumplayers + numactivechars);
@@ -1026,10 +1013,10 @@ int hudRadarGfx(void)
         RADAR_SPOT(escort.prop, (tickframenum & 16) ? 0x7f7f7f80 : 0);
         count++;
     }
-    rx = hudWindow.xwide ? 40.0f : 50.0f;
+    rx = window.xwide ? 40.0f : 50.0f;
     ry = rx * 0.5f;
-    cx = (hudWindow.x1 - 8) - rx;
-    cy = (hudWindow.y0 + 4) + ry;
+    cx = (window.x1 - 8) - rx;
+    cy = (window.y0 + 4) + ry;
     for (i = 0, heading = 0.0f; i < 17; i++, heading += 22.5f) {
         int phase = (int)(heading * 3.14159274f / 180.0f * 325.94931f + 0.5f);
         float sine = g_SinTable[phase & 2047];
@@ -1077,7 +1064,7 @@ void hudPainGfx(u32 colour)
     HudVertex verts[38];
 
     u32 col = colour;
-    register HudWindow *win __asm__("$6") = &hudWindow;
+    register HudWindow *win __asm__("$6") = &window;
     float cy = win->yc;
     float width = win->w;
     float cx = win->xc;
@@ -1206,7 +1193,7 @@ void hudGfx(void)
 #else
     dlSetBlend(1);
 #endif
-    menu = hudFront;
+    menu = front;
     if (!menu[5] && hp->painTimer) {
         int colour[4];
         int limit = HUD_TIMER_TICKS / 2;
@@ -1239,7 +1226,7 @@ void hudGfx(void)
     if (curgameparms[20] & 0x2000) {
         if (!currentplayer->id) {
             int previous = textSelect(2);
-            int x = 32 >> hudWindow.xwide;
+            int x = 32 >> window.xwide;
             flashcount = (flashcount + updateframesi) % (HUD_TIMER_TICKS / 10);
             if (flashcount < HUD_TIMER_TICKS / 20) {
 #ifdef VERSION_US_1_1
@@ -1250,11 +1237,11 @@ void hudGfx(void)
             }
             textSelect(previous);
         }
-    } else if (!hudFront[5]) {
-        int y = hudWindow.y0 + (hudWindow.ywide ? 14 : 26);
+    } else if (!front[5]) {
+        int y = window.y0 + (window.ywide ? 14 : 26);
         if ((curgameparms[20] & 0x20) && getChallengeTimeLeft()) {
             hudChallengeTimeLeftGfx(y);
-            y += 22 + (2 >> hudWindow.ywide);
+            y += 22 + (2 >> window.ywide);
         }
         if (gameModeDisplayRank()) {
             int time = hp->scoretime;
@@ -1274,10 +1261,10 @@ void hudGfx(void)
                 hudLSScoreGfx((int)HUD_DATA, y, offset);
             else
                 hudRankGfx(HUD_DATA, y, offset);
-            y += 22 + (2 >> hudWindow.ywide);
+            y += 22 + (2 >> window.ywide);
         }
         if ((curgameparms[20] & 0x20) && hudChallengeScoreGfx(y))
-            y += 22 + (2 >> hudWindow.ywide);
+            y += 22 + (2 >> window.ywide);
         hudBagIconGfx(y);
         if (hp->flashTimer) {
             int dither = dlSetDitherMatrix(2);
@@ -1286,17 +1273,17 @@ void hudGfx(void)
             u32 outline = 0x5000 | alpha;
             int previous = textSelect(ilinkGetNumLocalPlayers() >= 3 ? 1 : 2);
             int width = textWidth((char *)hp);
-            textOutline(hudWindow.xc - width / 2, hudWindow.y1 - hudWindow.h / 4, (char *)hp,
+            textOutline(window.xc - width / 2, window.y1 - window.h / 4, (char *)hp,
                         fg, outline);
             textSelect(previous);
             dlSetDitherMatrix(dither);
         }
         hudMessageDraw(currentplayer->id);
         if (currentplayer->deathState != 4) {
-            int height = 8 >> hudWindow.ywide;
-            int width = 160 >> hudWindow.xwide;
-            int x = hudWindow.x0 + (32 >> hudWindow.xwide);
-            int top = hudWindow.y0;
+            int height = 8 >> window.ywide;
+            int width = 160 >> window.xwide;
+            int x = window.x0 + (32 >> window.xwide);
+            int top = window.y0;
             int meters = top + height;
             int bottom = top;
             float value = ((float *)HUD_DATA)[3];
@@ -1325,9 +1312,9 @@ void hudGfx(void)
             if (curgameparms[20] & 2)
                 bottom += hudRadarGfx();
             if (gunIsLeftGunVisible(HUD_GUN(408), HUD_DATA + 67))
-                hudAmmoGfx(HUD_DATA + 67, (int)HUD_GUN(408), hudWindow.x0 + (hudWindow.xwide ? 60 : 80));
+                hudAmmoGfx(HUD_DATA + 67, (int)HUD_GUN(408), window.x0 + (window.xwide ? 60 : 80));
             if (*HUD_GUN(600))
-                hudAmmoGfx(HUD_DATA + 94, (int)HUD_GUN(600), hudWindow.x1 - (hudWindow.xwide ? 60 : 80));
+                hudAmmoGfx(HUD_DATA + 94, (int)HUD_GUN(600), window.x1 - (window.xwide ? 60 : 80));
             hudMinesGfx(HUD_PROP, bottom + 3);
         }
         switch (curgameparms[18]) {
@@ -1337,17 +1324,17 @@ void hudGfx(void)
         case 4:
             if (escort.prop) {
                 int x, top;
-                register int left = hudWindow.x0;
+                register int left = window.x0;
                 register int offset;
                 if (lvnumplayers < 3 ? (offset = left + 1) : left)
-                    x = hudWindow.xc - 70;
+                    x = window.xc - 70;
                 else
-                    x = (32 >> hudWindow.xwide) + 62;
-                top = hudWindow.y0 + (hudWindow.ywide ? 14 : 26);
+                    x = (32 >> window.xwide) + 62;
+                top = window.y0 + (window.ywide ? 14 : 26);
 #ifdef VERSION_US_1_1
-                drawTitleBox((int)escortText, x, top, -1, 9, hudTeamdata[0].col);
+                drawTitleBox((int)escortText, x, top, -1, 9, teamdata[0].col);
 #else
-                drawTitleBox((int)languages[cur_language][808], x, top, -1, 9, hudTeamdata[0].col);
+                drawTitleBox((int)languages[cur_language][808], x, top, -1, 9, teamdata[0].col);
 #endif
                 hudAmountBarGfx(x, top + 9, 140, 8, HUD_HEALTH(escort.prop));
             }

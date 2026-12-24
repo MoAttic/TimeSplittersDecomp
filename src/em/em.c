@@ -264,7 +264,6 @@ int gsBufferWidth(int *tex) {
 
 
 
-__asm__(".pushsection .rodata\n.set emDmaTimeoutMsg1, .\n.set emDmaTimeoutMsg2, . + 64\n.popsection");
 __asm__(".include \"asm/data/em/em.c.0/rodata.0000_0080.s\"");
 
 #define D2_CHCR ((volatile u32 *)EE_D2_CHCR)

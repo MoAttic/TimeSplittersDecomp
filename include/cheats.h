@@ -13,6 +13,6 @@ void cheatsReset(void);
 extern signed char pcarray[];
 
 extern int cheatsUnlockedset(cheatsUnlockDef *u) __asm__("unlockedset");
-extern CheatsGameParms cheatsCurgameparms __asm__("curgameparms");
+extern CheatsGameParms curgameparms;
 
 #endif

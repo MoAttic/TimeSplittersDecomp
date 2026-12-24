@@ -34,25 +34,23 @@ extern int specialcharcol[4];
 extern int specialcharw[4];
 extern char textbox_help[];
 
-extern unsigned char chartab1[56];
-extern unsigned char chartab2[56];
 #if !(defined(VERSION_US_1_1))
 extern char **languages[];
 #endif
 
 extern StringEdit tbinfo[4];
 
-extern textboxWindow2 textboxWindow __asm__("window");
-extern StringEdit *textboxTextbox __asm__("textbox");
-extern unsigned char textboxFlashalpha __asm__("flashalpha");
-extern unsigned int textboxMenuitem_fgcol __asm__("menuitem_fgcol");
-extern unsigned int textboxMenuitem_bgcol __asm__("menuitem_bgcol");
+extern textboxWindow2 window;
+extern StringEdit *textbox;
+extern unsigned char flashalpha;
+extern unsigned int menuitem_fgcol;
+extern unsigned int menuitem_bgcol;
 #ifdef VERSION_US_1_1
-extern char editDelete[] __asm__("textbox-28");
-extern char editSpace[] __asm__("textbox-20");
-extern char editCapsOn[] __asm__("textbox-12");
+extern char editDelete[];
+extern char editSpace[];
+extern char editCapsOn[];
 extern char editCapsOff[] __asm__("textbox_help-16");
-extern char editOK[] __asm__("textbox-4");
+extern char editOK[];
 #endif
 
 #endif

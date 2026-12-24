@@ -473,5 +473,5 @@ double fptodp(float x)
 	fpBitParts a;
 
 	__unpack_f(&x, &a);
-	return fpBit__make_dp(a.category, a.sign, a.exponent, (unsigned long long)a.fraction << 30);
+	return __make_dp(a.category, a.sign, a.exponent, (unsigned long long)a.fraction << 30);
 }

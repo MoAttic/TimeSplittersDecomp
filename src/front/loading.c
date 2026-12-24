@@ -161,14 +161,14 @@ void loadingGfx(void)
 	int x, y;
 	int j;
 
-	windowSet(loadingCurrentplayer->x, loadingCurrentplayer->y, loadingCurrentplayer->w, loadingCurrentplayer->h);
+	windowSet(currentplayer->x, currentplayer->y, currentplayer->w, currentplayer->h);
 	windowGfx();
 #ifdef VERSION_EU
 	if (state == 1) {
 		int i;
 		int old = textSelect(2);
-		int step = ((fontflags & 1) ? (loadingCurfont->h >> 1) : loadingCurfont->h) + 2;
-		int row = loadingWindow.centrey;
+		int step = ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + 2;
+		int row = window.centrey;
 		unsigned int fg, bg;
 		row -= step * 5 / 2;
 		dlSetBlend(1);
@@ -176,13 +176,13 @@ void loadingGfx(void)
 		fg = ((unsigned)flashalpha << 24) | 0x787880;
 		bg = ((flashalpha + 40) << 7) | 0x80;
 		for (i = 0; i < 5; i++) {
-			px = loadingWindow.centrex - textWidth(items[i]) / 2;
+			px = window.centrex - textWidth(items[i]) / 2;
 			py = row;
 			if (i == curitem) {
-				guiTriGradient(loadingWindow.centrex, py + 8, loadingWindow.centrex - 128, py, (flashalpha << 15) | 0x8080, 128, 0);
-				guiTriGradient(loadingWindow.centrex, py + 8, loadingWindow.centrex - 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
-				guiTriGradient(loadingWindow.centrex, py + 8, loadingWindow.centrex + 128, py, (flashalpha << 15) | 0x8080, 128, 0);
-				guiTriGradient(loadingWindow.centrex, py + 8, loadingWindow.centrex + 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(window.centrex, py + 8, window.centrex - 128, py, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(window.centrex, py + 8, window.centrex - 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(window.centrex, py + 8, window.centrex + 128, py, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(window.centrex, py + 8, window.centrex + 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
 				textOutline(px, py, items[i], fg, bg);
 			} else {
 				textPrint(&px, &py, (char *)items[i], 0x50505080);
@@ -208,12 +208,12 @@ void loadingGfx(void)
 	fontflags |= 1;
 	textSize(&w, &h, buf);
 #ifdef VERSION_EU
-	x = loadingWindow.centrex - w / 2;
+	x = window.centrex - w / 2;
 #else
 	x = w / 2;
-	x = loadingWindow.centrex - x;
+	x = window.centrex - x;
 #endif
-	y = loadingWindow.bottom - h - 10;
+	y = window.bottom - h - 10;
 	dlSetBlend(1);
 	textPrint(&x, &y, buf, 0x7f7f7f7f);
 	fontflags &= ~1;

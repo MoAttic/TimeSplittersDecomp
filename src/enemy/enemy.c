@@ -51,23 +51,9 @@ void *lvGetLevelSetup(int level);
 void *clearDist(void *, int, unsigned int) __asm__("memset");
 
 __asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
-__asm__(
-    ".pushsection .rodata,\"a\",@progbits\n"
-    ".globl enemyFwdVec\n"
-    ".set enemyFwdVec, . + 0x130\n"
-    ".globl enemySideVec\n"
-    ".set enemySideVec, . + 0x260\n"
-    ".popsection"
-);
 /* The jump table at 0x360 (0x350 in us-1.1) is the one enemyAILaunchHandler1's switch emits; the compiler places it there. */
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0000_00b0.s\"");
 
-__asm__(
-    ".pushsection .sdata,\"aw\",@progbits\n"
-    ".globl enemyTargetMaxDist\n"
-    ".set enemyTargetMaxDist, . + 0xc4\n"
-    ".popsection"
-);
 __asm__(".include \"asm/data/enemy/enemy.c.0/sdata.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/sbss.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/bss.s\"");
@@ -114,7 +100,7 @@ void enemyRestart(void) {
     numExplosions = 0;
     totactivespawnedchars = 0;
     totalmaxactive = 0;
-    for (i = 4; i >= 0; i--) enemyTeamflag[i] = 0;
+    for (i = 4; i >= 0; i--) teamflag[i] = 0;
     for (i = 0; i < numactivechars + lvnumplayers; i++) {
         AT_I(&enemyChrinfo[i], 440) = 0;
         AT_I(&enemyChrinfo[i], 332) = 0;
@@ -219,8 +205,8 @@ void enemySetup(void) {
     int i, type, head;
     setup = lvGetLevelSetup(lvlevelnum);
     if (enemyCurgameparms[18] == 4) {
-        enemyTeamflag[1] |= 16;
-        enemyTeamflag[2] |= 32;
+        teamflag[1] |= 16;
+        teamflag[2] |= 32;
     }
     if (enemyCurgameparms[18] == 7) {
         numactivechars = setup->charCount;
@@ -1890,7 +1876,7 @@ void trackTarget(Enemy *e) {
     if (AT_I(c, 2772)) {
         switch (enemyCurgameparms[18]) {
         case 4:
-            if (enemyTeamflag[c->team] & 0x20) {
+            if (teamflag[c->team] & 0x20) {
                 c->prevBehavior = c->behavior;
                 c->behavior = 2;
             } else if ((void *)c->target == enemyEscort[0]) {
@@ -3682,7 +3668,7 @@ void selectTarget(Enemy *e) {
             break;
         }
         score = enemyMaxScore[0];
-        if (!TARGET && !(enemyTeamflag[c->team] & 1)) {
+        if (!TARGET && !(teamflag[c->team] & 1)) {
             for (i = 0; i < numPickupBags; i++) {
                 Enemy *bag = enemyBagspawn[i].prop;
                 if (AT_I(bag->chr, 68) == 1 && AT_I(bag->chr, 16) != c->team && (bag->flags10 & 1)) {
@@ -3701,7 +3687,7 @@ void selectTarget(Enemy *e) {
             if (newrnd() * (1.0f / 4294967296.0f) > 0.5f) TARGET = 0;
         }
         score = enemyMaxScore[0];
-        if (!TARGET && (enemyTeamflag[c->team] & 4)) {
+        if (!TARGET && (teamflag[c->team] & 4)) {
             for (i = 0; i < numactivechars + lvnumplayers; i++) {
                 EnemyDropProp *bag = (EnemyDropProp *)enemyChrinfo[i].dropTarget;
                 if (bag && bag->data->team == c->team) {
@@ -3764,12 +3750,12 @@ void selectTarget(Enemy *e) {
         if (!TARGET) goto idle;
         break;
     case 4:
-        if (enemyTeamflag[c->team] & 16) {
+        if (teamflag[c->team] & 16) {
             if (old != enemyEscort[0]) TARGET = enemyEscort[0];
             else {
                 count = 0;
                 for (i = 0; i < numactivechars + lvnumplayers; i++) {
-                    if ((enemyTeamflag[enemyChrinfo[i].team] & 32) && !(enemyChrinfo[i].animFlags & 32))
+                    if ((teamflag[enemyChrinfo[i].team] & 32) && !(enemyChrinfo[i].animFlags & 32))
                         candidates[count++] = (Enemy *)enemyChrinfo[i].prop;
                 }
                 best = enemyMinScore[0];
@@ -5235,7 +5221,6 @@ int enemyTriggered(Enemy *e) {
 int enemyFiredAt(Enemy *e);
 void npcThrowGrenade(Enemy *, EnemyVec *, Enemy *);
 
-__asm__(".set crouchDirection, enemyFwdVec + 424");
 #define CROUCH_RND() (newrnd() * (1.0f / 4294967296.0f))
 #define CROUCH_FRAME AT_F(AT_I(e, 32), 100)
 void enemyAmbushCrouch(Enemy *e) {
@@ -6139,13 +6124,6 @@ void enemyAILaunchHandler1(Enemy *e) {
         break;
     }
 }
-__asm__(
-    ".pushsection .rodata,\"a\",@progbits\n"
-    ".set stateFmt, . + 4\n"
-    ".set positionFmt, . + 0x14\n"
-    ".set pathFmt, . + 0x2c\n"
-    ".popsection"
-);
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0364_03e8.s\"");
 #else
@@ -6326,12 +6304,6 @@ StandNPC *lvGetRandomLastStandNPC(int group);
 char *vafmt(char *, ...);
 void hudMessage(int, char *);
 
-#ifdef VERSION_US_1_1
-__asm__(".set phaseFmt, stateFmt + 0x40\n.set bonusFmt, stateFmt + 0x50");
-#else
-
-__asm__(".set phaseFmt, numactivechars - 12\n.set bonusFmt, stateFmt + 0x40");
-#endif
 #define PHASES ((StandPhase *)phase)
 #define ATTACK (PHASES[curphase].attacks[curattack])
 #define SNIPERS ((StandSnipers *)snipergrp)
@@ -6705,5 +6677,3 @@ int checkCoopTarget(Enemy *e) {
     }
     return c->target;
 }
-
-__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

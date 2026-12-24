@@ -93,11 +93,11 @@ void frontredGfx(void) {
 #else
 	frontredDlSetBlend(1);
 #endif
-	x = frontredWindow.x0 + 50;
-	y = frontredWindow.y0 + 50;
-	frontredTextPrint(&x, &y, frontred_title, 0x407f7f7fU);
+	x = window.x0 + 50;
+	y = window.y0 + 50;
+	textPrint(&x, &y, frontred_title, 0x407f7f7fU);
 	for (i = 0; i < numlevels; i++) {
-		frontredTextPrint(&x, &y, levels[i].name, (i == curselect) ? 0x7f7f7f7fU : 0x4040407fU);
+		textPrint(&x, &y, levels[i].name, (i == curselect) ? 0x7f7f7f7fU : 0x4040407fU);
 	}
 }
 
