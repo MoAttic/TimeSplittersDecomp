@@ -1933,7 +1933,7 @@ __asm__(".macro mul.s tmp,time,gravity\n.purgem mul.s\nmul.s \\tmp,\\time,\\grav
     *p = colour | (alpha << 24); \
     gfxtag->next = p; \
     p++; \
-    { register int amount __asm__("$5") = 9; gfxtag->qwc = amount; } \
+    { int amount = 9; gfxtag->qwc = amount; } \
     gfxtag++; \
     *p++ = 0x3f800000; \
     *p++ = 1; \
