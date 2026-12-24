@@ -2209,7 +2209,6 @@ void statsAdd(int, int, float);
 void gunRemoteFire(Prop *prop, GunHandState *hand, int right, int repeat, int kind, int player) {
     float vel[3], m[16], out[16], zero[3];
     ObInstance *model;
-    register ObInstance *other asm("$11");
     PropPart *seg;
     GunMode *info;
     RTRemote *state;
@@ -2223,7 +2222,6 @@ void gunRemoteFire(Prop *prop, GunHandState *hand, int right, int repeat, int ki
         register PropObModel *s = model->model;
         seg = (PropPart *)s - s->numparts;
     }
-    other = model;
     state = (RTRemote *)prop->door;
     hand->clip[gun->ammotype] = gun->clipsize ? gun->clipsize : 1;
     info = &gun->modes[1];
@@ -2236,13 +2234,8 @@ void gunRemoteFire(Prop *prop, GunHandState *hand, int right, int repeat, int ki
         part = 3;
         model->flags &= ~3;
         {
-            register unsigned int flags asm("$7") = model->flags;
-            register int value asm("$2");
-            if (!state->zoomFlag)
-                value = flags | 2;
-            else
-                value = flags | 1;
-            other->flags = value;
+            int flags = model->flags;
+            prop->ob->flags = !state->zoomFlag ? flags | 2 : flags | 1;
         }
         if (!state->zoomFlag)
             state->recoil[0] = 0.8f;
