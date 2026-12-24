@@ -182,15 +182,20 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/sbss.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/bss.s\"");
 
 /**
- * Sets the multiplayer setup state of all four players.
+ * Moves all four players to the same menu step at once.
  *
- * @param s State value.
+ * @behavior Sets every entry of `state`.
+ * @param s Step: 1 initialise, 2 choose, 3 handicap or new name, 4 team or typing, 5 ready, 6
+ *     started. Only the low byte is kept.
  */
 void setStates(int s) {
     memset(state, (unsigned char)s, 4);
 }
 /**
- * Rebuilds the menu path title from the titles on the menu tree stack.
+ * Refreshes the heading shown at the top of the current menu.
+ *
+ * @behavior Rebuilds `mtreetitle` from the title of the current depth only. A null title leaves it
+ *     empty.
  */
 void makemtreeTitle(void) {
     char *t = mtreetitle;
@@ -205,13 +210,18 @@ void makemtreeTitle(void) {
     } while (i <= mtreepos);
 }
 /**
- * Resets the menu tree stack to its root.
+ * Forgets the menu history so that a new branch starts at the top.
+ *
+ * @behavior Sets the depth `mtreepos` to 0. No page is changed.
  */
 void pageRoot(void) {
     mtreepos = 0;
 }
 /**
- * Leaves a page, stops the acting sounds and pops the menu tree.
+ * Takes the player back one menu level.
+ *
+ * @behavior Stops the acting sounds, lowers the depth, requests the page recorded there and plays
+ *     sound 142. At the root no page is requested and the depth becomes -1.
  */
 void pageOut(void) {
     int i;
@@ -227,9 +237,12 @@ void pageOut(void) {
     soundStart(142, 0);
 }
 /**
- * Enters a page, pushes it on the menu tree and plays the select sound.
+ * Records that the player went one menu level deeper, so Back returns to the same row.
  *
- * @param page Page being entered.
+ * @behavior Raises the depth, clears the title there, stores the focused id as the first focus of
+ *     the page being left and plays sound 143. It does not change the page.
+ * @param page Page being left.
+ * @invariant The caller requests the new page itself with `frontPageSet`.
  */
 void pageIn(PageInfo *page) {
     mtreepos++;
@@ -238,19 +251,21 @@ void pageIn(PageInfo *page) {
     soundStart(143, 0);
 }
 /**
- * Sets the title of the current menu tree level.
+ * Gives the current menu level its heading.
  *
- * @param title Title text.
+ * @behavior Stores the title at the current depth and rebuilds `mtreetitle`.
+ * @param title Title string, or null for none. It MUST stay valid while the level is on the stack.
  */
 void pageSetTitle(void *title) {
     mtree[mtreepos].title = title;
     makemtreeTitle();
 }
 /**
- * Sets the definition and title of the current menu tree level.
+ * Registers the running page as the current menu level, so that Back can return to it.
  *
- * @param title Title text.
- * @param def Definition of the page.
+ * @behavior Stores the page definition and title at the current depth.
+ * @param title Title string, or null for none. It MUST stay valid while the level is on the stack.
+ * @param def Page definition of the running page.
  */
 void pageSet(void *title, void *def) {
     mtree[mtreepos].def = def;
@@ -258,10 +273,15 @@ void pageSet(void *title, void *def) {
 }
 static void menutick(PageInfo *page, MenuDef *m);
 /**
- * Tick of a menu page that moves between items and edits their values.
+ * Gives the front end menus their controls: focus movement, value changes, choosing and going
+ * back.
  *
- * @param page Page being ticked.
- * @param m Menu definition of the page.
+ * @behavior Follows item links on direction pulses, skipping items with flag 0x4000, scrolls
+ *     lists, and changes values with Left and Right. Cross marks a selectable list row, or enters
+ *     a link item through `pageIn`, where id 0x8000 goes back. Triangle calls `pageOut`. Sounds
+ *     give feedback.
+ * @param page Page being ticked. Nothing happens while nothing is focused.
+ * @param m Menu shown on the page.
  */
 static void menutick(PageInfo *page, MenuDef *m) {
     FrontMpgMenuItem *mi;
@@ -361,8 +381,11 @@ static void menutick(PageInfo *page, MenuDef *m) {
 
 static void pagebackgroundGfx(PageInfo *page);
 /**
- * Draws the background, border and title of a page.
+ * Draws everything a menu page shares behind its own content.
  *
+ * @behavior Draws the effects backdrop for the page kind, a highlight bar behind the focused row,
+ *     the heading and, three levels deep with an active cheat, a blinking cheats warning. It
+ *     records the focused item for highlighting and restores the font.
  * @param page Page being drawn.
  */
 static void pagebackgroundGfx(PageInfo *page) {
@@ -452,12 +475,12 @@ static void pagebackgroundGfx(PageInfo *page) {
 
 
 /**
- * Starts a message in one of the split screen message slots.
+ * Puts a dialog into one player's message slot.
  *
- * @param idx Slot index.
- * @param val Message type or timing value.
- * @param str Text of the message.
- * @note Text is cut to 255 characters.
+ * @behavior Copies the text and stores the kind. Nothing is drawn until `splitMessageDraw`.
+ * @param idx Player slot, 0 to 3.
+ * @param val Kind of the dialog. 0 means no dialog.
+ * @param str Text with `^1` to `^4` button prompts. At most 255 characters are kept.
  */
 void splitMessageStart(int idx, int val, const char *str) {
     SplitMsg *m = &splitmsgs[idx];
@@ -466,17 +489,20 @@ void splitMessageStart(int idx, int val, const char *str) {
     (((char *)m) + 4)[255] = 0;
 }
 /**
- * Clears a split screen message slot.
+ * Dismisses the dialog of a player.
  *
- * @param idx Slot index.
+ * @behavior Sets the kind of the slot to 0.
+ * @param idx Player slot, 0 to 3.
  */
 void splitMessageClear(int idx) {
     splitmsgs[idx].kind = 0;
 }
 /**
- * Draws the message of a split screen slot.
+ * Shows a player's dialog in a framed box across the middle of the screen.
  *
- * @param idx Slot index.
+ * @behavior Draws nothing for an empty slot. Otherwise draws the zoom box frame and the text
+ *     centered in it.
+ * @param idx Player slot, 0 to 3.
  */
 void splitMessageDraw(int idx) {
     SplitMsg *m = &splitmsgs[idx];
@@ -503,10 +529,12 @@ void splitMessageDraw(int idx) {
     }
 }
 /**
- * Advances the message of a split screen slot and handles its control markers.
+ * Reads the answer to a dialog from the buttons its text offers.
  *
- * @param idx Slot index.
- * @return 1 when the message finished, else 0.
+ * @behavior Scans the text for `^1` to `^4` and checks the matching new press: Circle, Cross,
+ *     Triangle, Square. It does not clear the dialog.
+ * @param idx Player slot, 0 to 3, also the pad read.
+ * @return The prompt number pressed, 1 to 4, or 0 when none or there is no dialog.
  */
 int splitMessageTick(int idx) {
     SplitMsg *m = &splitmsgs[idx];
@@ -529,12 +557,15 @@ void *memdbAlloc(int size);
 void matrixPerspective(void *m, float aspect, float fovy, float near, float far);
 void sceVu0MulMatrix(void *dst, void *a, void *b);
 /**
- * Sets the screen window for one player of a split screen layout.
+ * Sets the screen area that belongs to one player in split screen menus.
  *
- * @param player Player index.
- * @param players Total number of players.
- * @param draw Non zero to also set the drawing offset.
- * @note The screen height is 256 in eu and 224 in the other versions.
+ * @behavior Sets the window to the full screen, a half or a quadrant and marks `window` narrow for
+ *     two or more players. With a title shown the top strip is left out. For two players with
+ *     drawing on, it also draws the window and loads a matching projection matrix into the display
+ *     list.
+ * @param player Player index, 0 to 3.
+ * @param players Number of players, 1 to 4.
+ * @param draw Non zero to draw the window and set the clip, zero to only set the bounds.
  */
 void setWindow(int player, int players, int draw) {
 #ifdef VERSION_EU
@@ -629,10 +660,12 @@ void setWindow(int player, int players, int draw) {
 }
 
 /**
- * Draws the pages of the secondary players in their own windows.
+ * Draws every player's pane of a split screen page.
  *
- * @param page Page being drawn.
- * @param def Page definition.
+ * @behavior Draws the menus of players 1 upward in their panes, then selects player 0 with its
+ *     window and calls the `draw` hook of `def`.
+ * @param page Outer page being drawn.
+ * @param def Definition of the per player page.
  */
 void splitpageDraw(PageInfo *page, PageDef40 *def) {
     int i;
@@ -648,10 +681,13 @@ void splitpageDraw(PageInfo *page, PageDef40 *def) {
     }
 }
 /**
- * Ticks the pages of the secondary players and keeps the title bar flag in sync.
+ * Runs every player's pane of a split screen page for one frame.
  *
- * @param page Page being ticked.
- * @param def Page definition.
+ * @behavior Calls the tick of `def` for player 0 in its pane, then `frontTick` for the other
+ *     players, and leaves player 0 selected. It flags in `mpg.stateFlags` whether a title takes up
+ *     the top strip.
+ * @param page Outer page being ticked.
+ * @param def Definition of the per player page.
  */
 void splitpageTick(PageInfo *page, PageDef40 *def) {
     int i;
@@ -670,9 +706,11 @@ void splitpageTick(PageInfo *page, PageDef40 *def) {
     frontSet(0);
 }
 /**
- * Prepares the secondary players for a split page.
+ * Opens the per player page for every additional player.
  *
- * @param def Page definition.
+ * @behavior For players 1 upward it clears their dialog and pending focus, requests the page and
+ *     turns off the pointer flags. Player 0 is left selected.
+ * @param def Page definition to open.
  */
 void splitpageInit(void *def) {
     int i;
@@ -686,25 +724,29 @@ void splitpageInit(void *def) {
     frontSet(0);
 }
 /**
- * Applies the horizontal display offset option to both display buffers.
+ * Applies the horizontal screen position setting as soon as it changes.
  *
- * @param val Option value.
+ * @behavior Writes the new DX value into the display registers of both frame buffers.
+ * @param val Setting value. Each step moves the picture by 4 units from 676.
  */
 void displayOffsetXOnChange(int *val) {
     ((DispDB *)db)->disp[0].display.DX = (*val * 4 + 676) & 0xffc;
     ((DispDB *)db)->disp[1].display.DX = ((DispDB *)db)->disp[0].display.DX;
 }
 /**
- * Applies a change of the music volume option.
+ * Applies the music volume setting as soon as it changes.
+ *
+ * @behavior Calls `musicSetFrontEndVolume`.
  */
 void musicVolumeOnChange(void) {
     musicSetFrontEndVolume();
 }
 /**
- * Gets the text of the cheats menu item.
+ * Decides whether a menu shows the cheats prompt.
  *
- * @param idx Selector, 0 for none.
- * @return Text of the entry.
+ * @behavior Picks the localized prompt text, fixed on US 1.1. It has no side effects.
+ * @param idx Non zero when any cheat is available.
+ * @return The prompt text, or null when `idx` is 0.
  */
 char *cheatOption(int idx) {
     if (idx != 0) {
@@ -718,10 +760,11 @@ char *cheatOption(int idx) {
 }
 static int messageGetState(int idx);
 /**
- * Gets the state of a message box.
+ * Reads whether a player's message box has been answered.
  *
- * @param idx Message box index.
- * @return State value, non zero once the box is done.
+ * @behavior Returns the stored result. It has no side effects.
+ * @param idx Player index, 0 to 3.
+ * @return 0 while the message is up, else the answer.
  */
 static int messageGetState(int idx) {
     return msgboxes[idx].state;
@@ -730,7 +773,9 @@ static int messageGetState(int idx) {
 
 static void messagePageDraw(void);
 /**
- * Draws the message box page.
+ * Draws the message box of the current player.
+ *
+ * @behavior Draws the zoom box and, once it has finished opening, the message text.
  */
 static void messagePageDraw(void) {
     MsgBox *mb = &msgboxes[front->activePlayer];
@@ -743,10 +788,11 @@ static void messagePageDraw(void) {
 
 static int defaultmessagetick(int pad);
 /**
- * Default message wait that ends on a press of the confirm or cancel buttons.
+ * Provides the plain OK or Back dismissal for a message without its own handler.
  *
- * @param pad Controller whose buttons are tested.
- * @return 1 when a button was pressed, else 0.
+ * @behavior Reads the new presses of the pad. It has no side effects.
+ * @param pad Player whose pad is read.
+ * @return 1 on Cross or Triangle, else 0.
  */
 static int defaultmessagetick(int pad) {
     return (unsigned int)(joyNewBut(pad) & 0x50) > 0;
@@ -755,7 +801,10 @@ static int defaultmessagetick(int pad) {
 
 static void messagePageTick(void);
 /**
- * Ticks the message box and records whether it is done.
+ * Keeps a message box open until its handler reports an answer.
+ *
+ * @behavior Stores the handler result. When non zero it plays sound 140, drops the top page and
+ *     clears that pad. Otherwise it keeps the box animating.
  */
 static void messagePageTick(void) {
     MsgBox *mb = &msgboxes[front->activePlayer];
@@ -778,12 +827,14 @@ void textSize(int *w, int *h, char *s);
 void zoomboxInit(int index, int *rect, int fill);
 
 /**
- * Opens a message box page.
+ * Pops a message box over the current menu.
  *
- * @param arg Argument passed to the wait function.
- * @param text Text of the message.
- * @param colour Packed text color.
- * @param func Wait function that returns non zero to close, or null for the default.
+ * @behavior Copies the text into the current player's box, sizes a centered zoom box to it and
+ *     pushes the message page on top of the open pages.
+ * @param arg Player whose pad answers, passed to `func`.
+ * @param text Message text. At most 1023 bytes are copied.
+ * @param colour RGBA text color.
+ * @param func Handler that returns non zero to close, or null for Cross or Triangle.
  */
 void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int)) {
     int rect[4];
@@ -809,11 +860,14 @@ void frontStartMessage(int arg, unsigned char *text, int colour, int (*func)(int
     frontPageSet(front->numpages, message_page);
 }
 /**
- * Builds a dialog title with the player number appended in multiplayer.
+ * Labels a dialog title with the player it concerns when several play.
  *
- * @param player Player index.
+ * @behavior Copies the title into `sDialogTitle` and appends the player number with two or more
+ *     players.
+ * @param player Player index from 0.
  * @param title Base title.
- * @return Title text in a shared buffer.
+ * @return The shared `sDialogTitle` buffer.
+ * @hazard The copy is not length checked.
  */
 char *getPlayerDialogTitle(int player, const char *title) {
     strcpy(sDialogTitle, title);
@@ -827,11 +881,15 @@ char *getPlayerDialogTitle(int player, const char *title) {
     return sDialogTitle;
 }
 /**
- * Builds a sign on message with the player number added in multiplayer.
+ * Prefixes a sign on message with the player it concerns when several play.
  *
- * @param player Player index.
- * @param message Base message.
- * @return Message text in a shared buffer.
+ * @behavior Builds the text in `sDialogMessage`, adding the player prefix with two or more
+ *     players.
+ * @param player Player index from 0.
+ * @param message Message body, which MAY be `sDialogMessage` itself. It MUST be shorter than 256
+ *     bytes.
+ * @return The shared `sDialogMessage` buffer.
+ * @hazard Neither buffer is length checked.
  */
 char *getPlayerSignOnMessage(int player, const char *message) {
     char local[256];
@@ -853,9 +911,11 @@ void mcseqLoad(int user, char *title, char *activeTitle, const char *filename, v
 void mcseqController(int c);
 int signonFileSize(void);
 /**
- * Starts or restarts reading the profile of a player from the memory card.
+ * Begins reading the sign on file from a memory card, keeping the current card if one is chosen.
  *
- * @param p Player index.
+ * @behavior Starts `mcseqLoad` into `signon_buf` with tag 10, hands the player's pad to the card
+ *     prompts, clears the loaded file id and marks a card operation as running.
+ * @param p Player index passed as a pointer value.
  */
 void signonLoadRetry(void *p)
 {
@@ -880,17 +940,20 @@ void signonLoadRetry(void *p)
     mpg.stateFlags &= ~8;
 }
 /**
- * Starts loading a profile after rechecking the memory cards.
+ * Loads a sign on after letting the player choose the card afresh.
  *
- * @param p Player index.
+ * @behavior Forgets the known cards and calls `signonLoadRetry`.
+ * @param p Player index passed as a pointer value.
  */
 void signonLoadStart(void *p) {
     mcseqUnvalidateCards();
     signonLoadRetry(p);
 }
 /**
- * Shows the message for a corrupt save file.
+ * Warns that the sign on file on the card is damaged.
  *
+ * @behavior Shows a card message that accepts Cross or Triangle and sets retry flag 8 in
+ *     `mpg.stateFlags`.
  * @param player Player index.
  */
 void corruptLoadMessage(int player) {
@@ -938,10 +1001,14 @@ __asm__(".set emptySignOnMessage, getPlayerSignOnMessage\n.set loadedPrompt, sig
 #define emptySignOnMessage getPlayerSignOnMessage
 #endif
 /**
- * Steps the memory card load of a profile and reports when it finishes.
+ * Carries a sign on load to its end, showing what went wrong and offering retries.
  *
+ * @behavior Polls the card sequencer. A valid file, by version and CRC, is added to the sign on
+ *     list and `signonloadfileid` is set. Errors, empty or duplicate files raise card messages,
+ *     and the answers retry or give up. When finished it closes the card window and clears the
+ *     busy flag.
  * @param player Player index.
- * @return 1 when the load is done, else 0.
+ * @return 0 while running, 1 when finished, 2 when the player gave up with fewer than two cards.
  */
 int signonLoadTick(int player) {
     int done = 0;
@@ -1053,9 +1120,10 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.00d0_0120.s\"");
 #endif
 
 /**
- * Prepares the state machine that saves the profile of a player.
+ * Restarts the profile save sequence of a player from its first step.
  *
- * @param player Player index.
+ * @behavior Resets `soupstate` and the retry flags and marks a card operation as running.
+ * @param player Player index, not read.
  */
 void signonUpdateStart(int player) {
     soupstate = 0;
@@ -1078,10 +1146,15 @@ int signonFileGetFree(MpgSignon *data);
 #endif
 
 /**
- * Steps the memory card save of a profile and reports when it finishes.
+ * Writes a player's profile and statistics back to its memory card, or to a newly chosen one.
  *
+ * @behavior Loads the sign on file, creates it if missing, checks that the profile still fits or
+ *     is still there, updates the entry, recomputes the CRC and saves. Problems raise card
+ *     messages that offer retry or cancel. It updates `signoninfo` and closes the card window when
+ *     done.
  * @param player Player index.
- * @return 1 when the save is done, else 0.
+ * @return 0 while running, 1 when finished, 2 when abandoned.
+ * @note Card slot 8 in `signoninfo` marks a profile that is not saved, and it finishes at once.
  */
 int signonUpdateTick(int player) {
     int done = 0;
@@ -1333,9 +1406,10 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.01e0_01f0.s\"");
 #endif
 
 /**
- * Prepares the state machine that deletes a profile from the memory card.
+ * Arms the sequence that removes a profile from a card.
  *
- * @param player Player index.
+ * @behavior Resets `soupstate`, clears retry flag 8 and marks a card operation as running.
+ * @param player Player index, not read.
  */
 void signonDeleteStart(int player) {
     soupstate = 0;
@@ -1343,10 +1417,13 @@ void signonDeleteStart(int player) {
     mpg.stateFlags &= ~8;
 }
 /**
- * Steps the memory card delete of a profile and reports when it finishes.
+ * Removes the profile `signontodelete` from its memory card.
  *
- * @param player Player index.
- * @return 1 when the delete is done, else 0.
+ * @behavior Loads the sign on file, confirms the id and name match, deletes the entry and saves
+ *     with a new CRC. Only after a good save does it call `signonDelete`. Messages report
+ *     mismatches and failures.
+ * @param player Player whose pad answers.
+ * @return 0 while running, 1 when finished, 2 when abandoned.
  */
 int signonDeleteTick(int player) {
     int done = 0;
@@ -1454,10 +1531,12 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.04f0_0640.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0230_0260.s\"");
 #endif
 /**
- * Gets the gun combo of the selected weapon set at an index.
+ * Looks up which weapon fills a slot of the chosen weapon set.
  *
- * @param idx Index in the set.
- * @return Combo number, or 0 for an empty entry.
+ * @behavior Reads the custom pack when the set is 0 and the preset otherwise. It has no side
+ *     effects.
+ * @param idx Slot in the set, 0 to 4.
+ * @return Weapon combo number, or 0 for an empty slot.
  */
 int frontmpgGetGunComboNum(int idx) {
     int *table = (gv_weaponset.value != 0) ? gunpresets[gv_weaponset.value + 8] : gunzpack;
@@ -1465,11 +1544,11 @@ int frontmpgGetGunComboNum(int idx) {
     return (val == -1) ? 0 : val;
 }
 /**
- * Tells whether a weapon set is unlocked.
+ * Tells whether a preset weapon set may be picked yet.
  *
- * @param set Weapon set index.
- * @return 1 when available, else 0.
- * @note Only the last set depends on an unlock.
+ * @behavior Only set index 8 depends on an unlock. It has no side effects.
+ * @param set Preset index from 0, one less than the menu value.
+ * @return Non zero when available.
  */
 int weaponsetAvail(int set) {
     WeaponSetUnlock unlock = weaponSetUnlock;
@@ -1479,7 +1558,10 @@ int weaponsetAvail(int set) {
     return 1;
 }
 /**
- * Selects the previous available weapon set, wrapping around.
+ * Steps the weapon set setting backward.
+ *
+ * @behavior Plays sound 141 and moves `gv_weaponset` to the previous available value, wrapping
+ *     from 0, the custom set, to 9.
  */
 void weaponSetDec(void) {
     soundStart(141, 0);
@@ -1492,7 +1574,10 @@ void weaponSetDec(void) {
 }
 
 /**
- * Selects the next available weapon set, wrapping around.
+ * Steps the weapon set setting forward.
+ *
+ * @behavior Plays sound 141 and moves `gv_weaponset` to the next available value, wrapping from 9
+ *     to 0, the custom set.
  */
 void weaponSetInc(void) {
     soundStart(141, 0);
@@ -1515,10 +1600,11 @@ void textPrint(int *x, int *y, char *s, u32 colour);
 #define listLabel languages[cur_language][411]
 #endif
 /**
- * Draws the weapon list page.
+ * Draws the weapon set screen: the five slots of the set and the list to choose from.
  *
- * @param page Page being drawn.
- * @note Row layout constants differ for eu.
+ * @behavior Draws the shared background, the slots of the current set and the scrolling weapon
+ *     list, with cursor and scroll arrows when editing the custom set.
+ * @param page Page being drawn. Focus 1 is the list.
  */
 void weaponsPageDraw(PageInfo *page) {
 #ifdef VERSION_EU
@@ -1586,8 +1672,9 @@ void weaponsPageDraw(PageInfo *page) {
     textSelect(old);
 }
 /**
- * Stub test for a weapon set with no guns.
+ * Stands where a check for an empty custom weapon set would go.
  *
+ * @behavior Does nothing.
  * @return Always 0.
  */
 int checkNoGuns(void) {
@@ -1600,9 +1687,12 @@ int checkNoGuns(void) {
 #define weaponsBack languages[cur_language][415]
 #endif
 /**
- * Ticks the weapon list page, handling toggles of each weapon.
+ * Lets the player pick a weapon set or build the custom one.
  *
- * @param page Page being ticked.
+ * @behavior Rebuilds the weapon list. Left and Right change the set. In the list, Cross adds the
+ *     weapon to the first free of five slots, Square removes the last one and Triangle leaves. It
+ *     lays out the page menu.
+ * @param page Weapon set page.
  */
 void weaponsPageTick(PageInfo *page) {
     int i;
@@ -1705,10 +1795,12 @@ extern struct { s16 name; u32 colour; } teamdata[];
 #define longName(c) languages[cur_language][chrs[c].long_idx]
 #endif
 /**
- * Draws the character set page with its team columns.
+ * Draws the bot setup screen with its character list and ten bot rows.
  *
- * @param page Page being drawn.
- * @note Row layout constants differ for eu.
+ * @behavior Draws the set name, each bot with team, skill and active columns, the selectable
+ *     characters, the cursors, legends and a warning when bots sit on a team the map does not
+ *     allow.
+ * @param page Page being drawn. Focus 2 is the list and 3 the bot grid.
  */
 void chrsetsPageDraw(PageInfo *page) {
 #ifdef VERSION_EU
@@ -1887,9 +1979,10 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0274_0280.s\"");
 #endif
 
 /**
- * Fills the bot character list from a preset bot set.
+ * Fills the bot roster from the chosen preset or custom set.
  *
- * @param set Bot set index.
+ * @behavior Copies ten character ids into `chrsel`. Team, skill and active are kept.
+ * @param set Set index: 0 to 7 presets, 8 to 10 custom.
  */
 void botsetInit(int set) {
     int i;
@@ -1905,7 +1998,10 @@ void botsetInit(int set) {
     }
 }
 /**
- * Selects the previous available character set, wrapping around.
+ * Steps the bot set setting backward.
+ *
+ * @behavior Plays sound 141 and moves `gv_chrset` to the previous value, wrapping from 0 to 10 and
+ *     skipping locked presets.
  */
 void chrsetDec(void) {
     soundStart(141, 0);
@@ -1917,7 +2013,10 @@ void chrsetDec(void) {
     } while (gv_chrset.value < 8 && !botsetAvail(gv_chrset.value));
 }
 /**
- * Selects the next available character set, wrapping around.
+ * Steps the bot set setting forward.
+ *
+ * @behavior Plays sound 141 and moves `gv_chrset` to the next value, wrapping from 10 to 0 and
+ *     skipping locked presets.
  */
 void chrsetInc(void) {
     soundStart(141, 0);
@@ -1936,9 +2035,13 @@ void *memcpy(void *dst, const void *src, unsigned int size);
 #define CHRSET_TEXT(i) languages[cur_language][i]
 #endif
 /**
- * Ticks the character set page, handling the choice of players and bots.
+ * Lets the player choose a bot set and edit its members, teams and skills.
  *
- * @param page Page being ticked.
+ * @behavior Rebuilds the character list and roster. Cross places, moves or cycles the focused
+ *     cell, Square removes a bot, Circle copies the column value to all rows and Triangle backs
+ *     out. Character changes are kept only for custom sets, which it writes back to
+ *     `custombotsets`.
+ * @param page Bot setup page.
  */
 void chrsetsPageTick(PageInfo *page) {
     int set = gv_chrset.value;
@@ -2162,7 +2265,10 @@ assign:
 
 #undef CHRSET_TEXT
 /**
- * Drops chosen characters and weapons that are not available.
+ * Drops any stored choice that the signed on players have not unlocked.
+ *
+ * @behavior Resets the list cursors, removes a locked weapon and weapon set, falls back from a
+ *     locked bot set and blanks locked characters in the custom sets.
  */
 void checkUnavailableThings(void) {
     int i, j;
@@ -2195,9 +2301,10 @@ void checkUnavailableThings(void) {
     }
 }
 /**
- * Counts the teams the current mode allows.
+ * Counts the teams that the chosen map and mode permit.
  *
- * @return Number of allowed teams.
+ * @behavior Reads `mpg.allowedteams`. It has no side effects.
+ * @return 0 to 4.
  */
 int numAllowedTeams(void) {
     int i;
@@ -2212,7 +2319,10 @@ int numAllowedTeams(void) {
 int mmfileGetItemCount(int *map, int item);
 
 /**
- * Computes which teams the current mode and map allow.
+ * Works out which of the four teams the chosen mode and custom map can support.
+ *
+ * @behavior Allows all teams, then on a custom map removes teams lacking the start points or bases
+ *     the mode requires. Mode 4 allows only the first two. It writes `mpg.allowedteams`.
  */
 void checkAllowedTeams(void) {
     int i;
@@ -2236,9 +2346,10 @@ void checkAllowedTeams(void) {
     }
 }
 /**
- * Counts the active bots in a team or in all allowed teams.
+ * Counts the active bots that will take part.
  *
- * @param team Team number, or 0 for every team.
+ * @behavior Counts filled, active rows of `chrsel` on allowed teams. It has no side effects.
+ * @param team 0 for all, else team 1 to 4.
  * @return Number of bots.
  */
 int countBots(int team) {
@@ -2256,10 +2367,12 @@ int countBots(int team) {
     return count;
 }
 /**
- * Tells whether a team can be chosen in the current mode.
+ * Keeps players from all landing on one side with nobody to fight.
  *
- * @param team Team number.
- * @return 1 when selectable, else 0.
+ * @behavior Allows a team when another team has a bot or player, or some player has not chosen
+ *     yet. Modes 4 and 6 allow only team 1. It has no side effects.
+ * @param team Team 1 to 4.
+ * @return Non zero when a player may join it.
  */
 int selectableTeam(int team) {
     int i;
@@ -2301,9 +2414,10 @@ int selectableTeam(int team) {
     return 1;
 }
 /**
- * Tells whether exactly one team can be chosen.
+ * Detects that the team choice is forced, so the menu can skip it.
  *
- * @return The number of the team when there is one, else 0.
+ * @behavior Tests all four teams with `selectableTeam`. It has no side effects.
+ * @return The single selectable team 1 to 4, or 0 when there are several or none.
  */
 int onlyoneselectableteam(void) {
     int last = 0;
@@ -2326,8 +2440,10 @@ int onlyoneselectableteam(void) {
 #endif
 
 /**
- * Checks that the match setup can start, and shows a message when it cannot.
+ * Blocks the start of a match whose teams cannot work.
  *
+ * @behavior Checks that opponents and team mates exist for the mode and that a custom map has
+ *     starts for two teams. On failure it opens a message box.
  * @return 1 when the match may start, else 0.
  */
 int checkOkToGo(void) {
@@ -2368,11 +2484,12 @@ int checkOkToGo(void) {
     return 1;
 }
 /**
- * Draws the icons of the human players of a team.
+ * Draws or counts the icons of the human players on a team.
  *
- * @param team Team number.
- * @param x Horizontal cursor, advanced for each icon.
- * @param y Top edge, or negative to only advance the cursor.
+ * @behavior Considers players who have reached team choice, all of them without team play.
+ * @param team Team 1 to 4, ignored without team play.
+ * @param x Cursor, advanced 16 pixels per icon drawn, or by 1 per player when counting.
+ * @param y Top edge in pixels, or negative to only count.
  */
 void drawTeamPlayers(int team, int *x, int y) {
     int i;
@@ -2391,12 +2508,13 @@ void drawTeamPlayers(int team, int *x, int y) {
 }
 
 /**
- * Draws the icons of the bots of a team.
+ * Draws or counts the icons of the bots on a team.
  *
- * @param team Team number.
- * @param x Horizontal cursor, advanced for each icon.
- * @param y Top edge, or negative to only advance the cursor.
- * @param flag Drawing flag passed to the icon draw.
+ * @behavior Considers active bots, all of them without team play.
+ * @param team Team 1 to 4, ignored without team play.
+ * @param x Cursor, advanced 16 pixels per icon drawn, or by 1 per bot when counting.
+ * @param y Top edge in pixels, or negative to only count.
+ * @param flag Non zero to tint icons in the team color under team play.
  */
 void drawTeamBots(int team, int *x, int y, int flag) {
     int i;
@@ -2422,8 +2540,9 @@ void drawTeamBots(int team, int *x, int y, int flag) {
 }
 
 /**
- * Draws the bot set label and its icons.
+ * Summarizes on the options page which bots will join.
  *
+ * @behavior Prints whether there are bots and then one icon per bot. Draws nothing in mode 6.
  * @param x Left edge in pixels.
  * @param y Top edge in pixels.
  */
@@ -2455,7 +2574,10 @@ void drawBotSet(int x, int y)
 void guiVGradient(int, int, int, int, u32, int, int);
 
 /**
- * Draws the rows of small character icons for each team.
+ * Shows along the bottom of character select who is on which side.
+ *
+ * @behavior Draws player and bot icons on one bar, or one bar per allowed team, widening an
+ *     overfull one. Draws nothing in mode 6.
  */
 void drawLittleGuys(void)
 {
@@ -2545,8 +2667,9 @@ void drawLittleGuys(void)
 }
 
 /**
- * Draws a flashing warning with an icon.
+ * Draws a flashing warning line with its symbol.
  *
+ * @behavior Draws image 36 and the text pulsing with `flashalpha`, then restores the font.
  * @param x Left edge in pixels.
  * @param y Top edge in pixels.
  * @param msg Warning text.
@@ -2562,9 +2685,11 @@ void dlFillRectangle(int x0, int y0, int x1, int y1, u32 col);
 void dlDrawLine(int x0, int y0, int x1, int y1, u32 col);
 
 /**
- * Draws the audio and video options page and the screen position guide.
+ * Shows screen edge markers while the player adjusts the picture position.
  *
- * @param page Page being drawn.
+ * @behavior Draws the shared background and, with the position row focused, flashing corner
+ *     brackets and a border.
+ * @param page Audio and video page.
  */
 void audiovideoPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -2590,9 +2715,10 @@ void audiovideoPageDraw(PageInfo *page) {
     }
 }
 /**
- * Ticks the audio and video options page.
+ * Runs the audio and video settings page.
  *
- * @param page Page being ticked.
+ * @behavior Sets the heading, hides the volume rows of disabled music or sound and runs the menu.
+ * @param page Audio and video page.
  */
 void audiovideoPageTick(PageInfo *page)
 {
@@ -2617,9 +2743,11 @@ void audiovideoPageTick(PageInfo *page)
     page->numboxes = stdMenumake(page->boxes, &audiovideo_menu);
 }
 /**
- * Nudges the stage position of characters whose model is off center.
+ * Nudges certain preview characters so that they stand well in the picture.
  *
- * @param p Stage prop of the character.
+ * @behavior Offsets x and z for character ids 2, 27, 28, 62, 40, 46 and 60 and leaves others
+ *     alone.
+ * @param p Preview character.
  */
 void tlhAdjustChrPosition(CharProp *p) {
     switch (p->chr->id) {
@@ -2652,10 +2780,12 @@ void obInstSetAnim(FrontAnimOb *ob, int anim, float frame);
 void animStopImmediately(void);
 
 /**
- * Puts a character on the stage of a player.
+ * Swaps the 3D preview model of a player for another character.
  *
- * @param player Player index.
- * @param chr Character number.
+ * @behavior Deletes the old character, weapons and stage prop, freeing textures no other preview
+ *     uses, then creates the new one with its idle animation in front of the camera.
+ * @param player Player index, 0 to 3.
+ * @param chr Character id.
  */
 void selectChar(int player, int chr) {
     int i, n;
@@ -2704,10 +2834,11 @@ void selectChar(int player, int chr) {
     chrprops[player] = p;
 }
 /**
- * Turns a stage character to an angle.
+ * Turns a preview character to a fixed facing.
  *
- * @param p Stage prop of the character.
- * @param angle New angle in degrees.
+ * @behavior Sets the angle of the prop and its character data and stops any spin.
+ * @param p Preview character.
+ * @param angle Heading in degrees.
  */
 void rotateChar(CharProp *p, float angle) {
     p->angle = angle;
@@ -2725,9 +2856,13 @@ void obInstGfx(FrontAnimOb *ob, int pass);
         obInstGfx(prop[front->activePlayer]->ob, pass)
 
 /**
- * Draws the stage character with its transform.
+ * Renders a player's preview character with its weapons, prop and stage.
  *
- * @param p Stage prop of the character.
+ * @behavior Applies the model offset and facing, draws the opaque and then the translucent parts
+ *     when visible, and adds the slide offset of the current player.
+ * @param p Preview character of the current player.
+ * @note It changes the positions of the preview objects, which `animTick` undoes on the next
+ *     frame.
  */
 void drawChar(CharProp *p) {
     float matrix[16] __attribute__((aligned(16)));
@@ -2791,10 +2926,11 @@ void drawChar(CharProp *p) {
 }
 #undef DRAW_PREVIEW
 /**
- * Draws the left and right arrows around the character name.
+ * Draws the left and right arrows around a choice.
  *
- * @param y Top edge in pixels.
- * @param text Name text that sets the arrow spacing, or null.
+ * @behavior Places the arrows around the screen center, wide enough for the text.
+ * @param y Top of the row in pixels.
+ * @param text Label between the arrows, or null for the default width.
  */
 void drawSelectCharArrows(int y, char *text) {
     int width = 400 >> window.xwide;
@@ -2808,12 +2944,14 @@ void drawSelectCharArrows(int y, char *text) {
 }
 
 /**
- * Draws the name of a character in the box of a page.
+ * Prints a character name on a menu row.
  *
- * @param page Page holding the box.
- * @param id Box id.
- * @param name Name text.
- * @param selected Non zero when the character is selected.
+ * @behavior Centers the name at the box with `id`, flashing with arrows when selected. Draws
+ *     nothing without such a box.
+ * @param page Page that holds the box.
+ * @param id Box id of the row.
+ * @param name Name to print.
+ * @param selected Non zero when the player can change it.
  */
 void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
     Box *box = frontGetBox(page, id);
@@ -2853,9 +2991,11 @@ void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
 #define handicapTitle languages[cur_language][421]
 #endif
 /**
- * Draws the character select page of one player.
+ * Draws one player's pane of character select.
  *
- * @param page Page being drawn.
+ * @behavior Draws the preview model, the focus bar and the name, handicap or team row that matches
+ *     the player's step.
+ * @param page Pane page.
  */
 void chrplayerPageDraw(PageInfo *page) {
     int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
@@ -2941,7 +3081,9 @@ void chrplayerPageDraw(PageInfo *page) {
 }
 void obResetTextures(void);
 /**
- * Deletes the stage props of all players.
+ * Removes all preview characters when the front end is left.
+ *
+ * @behavior Frees their textures and props and resets the object textures.
  */
 void resetchrprops(void)
 {
@@ -2973,9 +3115,12 @@ void joyClearButs(int player, int mask);
 void frontmpgStartGame(void);
 
 /**
- * Ticks the character select page of one player, handling choice, team and confirm.
+ * Takes one player through character, handicap and team choice to ready.
  *
- * @param page Page being ticked.
+ * @behavior Steps `state` for the current player, saving character, handicap and team into the
+ *     profile. Triangle steps back, and for player 0 at the first step leaves the page. When all
+ *     are ready, player 0 starts the match with Cross or Start.
+ * @param page Pane page.
  */
 void chrplayerPageTick(PageInfo *page) {
     MenuDef *m = 0;
@@ -3133,18 +3278,19 @@ waiting:
 }
 
 /**
- * Draws the arcade character select page.
+ * Draws the split screen character select page.
  *
- * @param page Page being drawn.
+ * @behavior Draws the shared background and every player pane.
+ * @param page Character select page.
  */
 void characterselectPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     splitpageDraw(page, &chrplayer_page);
 }
 /**
- * Restores the full screen window after the split pages are drawn.
+ * Draws the team line up over the finished panes.
  *
- * @note The window height is 256 in eu and 224 in the other versions.
+ * @behavior Restores the full screen window and clip and calls `drawLittleGuys`.
  */
 void characterselectPageDrawAfter(void) {
 #ifdef VERSION_EU
@@ -3161,9 +3307,11 @@ void fxSelectCharReset(void);
 void fxSelectCharInit(int player, int chr);
 void fxCreateStage(int player);
 /**
- * Ticks the arcade character select page.
+ * Runs character select for all players of an arcade or challenge style match.
  *
- * @param page Page being ticked.
+ * @behavior On first entry it builds the panes and preview models, replacing unplayable profile
+ *     characters. Each frame it allows the matching cheats and ticks the panes.
+ * @param page Character select page.
  */
 void characterselectPageTick(PageInfo *page)
 {
@@ -3191,9 +3339,10 @@ void characterselectPageTick(PageInfo *page)
 FrontStage *propNew(int type, float x, float y, float z, float angle);
 
 /**
- * Creates the stage prop and camera of a player.
+ * Places the pedestal that a player's preview character stands on.
  *
- * @param player Player index.
+ * @behavior Creates prop 497 once per player and positions it in front of the camera.
+ * @param player Player index, 0 to 3.
  */
 void fxCreateStage(int player) {
     FrontStage *p = stage[player];
@@ -3211,7 +3360,9 @@ void fxCreateStage(int player) {
 }
 
 /**
- * Resets the stage animation state of all players.
+ * Returns the preview presentation of all players to rest.
+ *
+ * @behavior Resets slides, chosen characters, camera flashes, lights and acting sound handles.
  */
 void fxSelectCharReset(void) {
     int i;
@@ -3243,9 +3394,11 @@ void fxSelectCharReset(void) {
     frontambient = 0;
 }
 /**
- * Selects the previous character on the stage.
+ * Chooses the previous character for the current player.
  *
- * @param story Non zero in story mode, where the choice swaps between two characters.
+ * @behavior Writes the profile character: the other story character, or the previous playable one
+ *     in `characterorder` with wrapping.
+ * @param story Non zero to toggle between the two characters of the story level.
  */
 void fxSelectCharLeft(int story) {
     int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
@@ -3269,9 +3422,11 @@ void fxSelectCharLeft(int story) {
 }
 
 /**
- * Selects the next character on the stage.
+ * Chooses the next character for the current player.
  *
- * @param story Non zero in story mode, where the choice swaps between two characters.
+ * @behavior Writes the profile character: the other story character, or the next playable one in
+ *     `characterorder` with wrapping.
+ * @param story Non zero to toggle between the two characters of the story level.
  */
 void fxSelectCharRight(int story) {
     int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
@@ -3294,9 +3449,10 @@ void fxSelectCharRight(int story) {
     }
 }
 /**
- * Stops the acting sound of a player.
+ * Silences the voice of a preview character's performance.
  *
- * @param idx Player index.
+ * @behavior Stops the delayed sound of the player, if any, and clears the handle.
+ * @param idx Player index, 0 to 3.
  */
 void actingsoundStop(int idx) {
     if (actingsound[idx] >= 0) {
@@ -3306,10 +3462,13 @@ void actingsoundStop(int idx) {
 }
 
 /**
- * Starts the stage transition to a new character.
+ * Asks the preview to change to another character.
  *
- * @param player Player index.
- * @param chr Character number.
+ * @behavior Creates the first model at once. Later ones slide in from the side given by the Left
+ *     flag of `front`. It stops the acting sound.
+ * @param player Player index, 0 to 3.
+ * @param chr Character id wanted.
+ * @invariant `front` SHOULD be the front end of `player`.
  */
 void fxSelectCharInit(int player, int chr) {
     if (fxCurChr[player] != -1) {
@@ -3352,9 +3511,12 @@ __asm__(".macro la reg, symbol\n"
         "addiu \\reg, \\reg, %lo(\\symbol)\n"
         ".endm");
 /**
- * Advances the stage transition and animation of a player's character.
+ * Animates the sliding change of preview characters and the camera flash.
  *
- * @param story Non zero in story mode.
+ * @behavior Moves the current player's slide, swaps the model off screen and, while a direction
+ *     stays held, keeps stepping faster through characters. It also advances the flash and tilts
+ *     the preview light.
+ * @param story Non zero for the two character story choice.
  */
 void fxSelectCharTick(int story) {
     int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
@@ -3449,7 +3611,10 @@ void dlFillRectangle(int x0, int y0, int x1, int y1, u32 col);
 #define FXSEL_BLEND_NORMAL 0
 #endif
 /**
- * Draws the stage character and the camera flash.
+ * Draws the current player's preview with its camera flash.
+ *
+ * @behavior Calls `drawChar` and, while flashing outside level teardown, adds a white burst and
+ *     closing black shutter bars.
  */
 void fxSelectCharGfx(void) {
     int n;
@@ -3475,9 +3640,10 @@ void fxSelectCharGfx(void) {
     }
 }
 /**
- * Starts the camera flash of a player and plays its sound.
+ * Fires the camera flash that marks a character being confirmed or released.
  *
- * @param idx Player index.
+ * @behavior Arms the flash of the player and plays sound 146.
+ * @param idx Player index, 0 to 3.
  */
 void fxSelectCharFlashInit(int idx) {
     fxCameraFlash[idx] = 1;
@@ -3486,7 +3652,10 @@ void fxSelectCharFlashInit(int idx) {
 }
 
 /**
- * Sets the default game options and mode option tables.
+ * Sets the default match options of every game mode.
+ *
+ * @behavior Fills the 8 entries of `gmoptions` and resets the handicap, spawn gun and bag shooting
+ *     settings.
  */
 void gameoptionsMake(void) {
     int i;
@@ -3538,9 +3707,10 @@ __asm__(
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.03c8_03d0.s\"");
 #endif
 /**
- * Loads the saved options of a game mode into the option variables.
+ * Brings the remembered options of a mode into the menu settings.
  *
- * @param idx Game mode index.
+ * @behavior Applies the 8 stored values through `gvSetValue`, which runs their change handlers.
+ * @param idx Game mode number, 0 to 7.
  */
 void getGameModeOptions(int idx) {
     GmOptions *o = &gmoptions[idx];
@@ -3554,9 +3724,10 @@ void getGameModeOptions(int idx) {
     gvSetValue((FrontMpgGvVal *)&gv_oneshotkill, o->opts[7]);
 }
 /**
- * Saves the option variables into the options of a game mode.
+ * Remembers the current option settings for a mode.
  *
- * @param idx Game mode index.
+ * @behavior Copies the 8 menu values into `gmoptions`.
+ * @param idx Game mode number, 0 to 7.
  */
 void storeGameModeOptions(int idx) {
     GmOptions *o = &gmoptions[idx];
@@ -3570,9 +3741,10 @@ void storeGameModeOptions(int idx) {
     o->opts[7] = gv_oneshotkill.value;
 }
 /**
- * Draws the arcade options page.
+ * Draws the match options page.
  *
- * @param page Page being drawn.
+ * @behavior Draws the shared background and the bot summary.
+ * @param page Options page.
  */
 void arcadeoptionsPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -3591,9 +3763,12 @@ void arcadeoptionsPageDraw(PageInfo *page) {
 #endif
 
 /**
- * Ticks the arcade options page and shows the hint of the focused item.
+ * Lets the player tune the chosen mode, its weapons and bots, and start.
  *
- * @param page Page being ticked.
+ * @behavior Builds the option rows of the mode, stores them, and cycles weapon and bot sets with
+ *     Left and Right. Cross opens those pages or, like Start, goes to character select when
+ *     `checkOkToGo` passes.
+ * @param page Options page.
  */
 void arcadeoptionsPageTick(PageInfo *page) {
     FrontMpgMenuItem *items, *slots;
@@ -3722,9 +3897,11 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.0be8_0d70.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.03e8_0450.s\"");
 #endif
 /**
- * Applies a change of a cheat option, turning off the cheats that conflict with it.
+ * Keeps the set of switched on cheats consistent.
  *
- * @param val Changed option value.
+ * @behavior Sets or clears the cheat bit in `selectedcheats`. Bits 0 and 1, 6 and 7, and 8 to 12
+ *     form groups where choosing one clears the others.
+ * @param val Value field of the changed entry in `gv_cheats`.
  */
 void cheatOnChange(int *val) {
     int idx = (GameVarUnits *)val - gv_cheats;
