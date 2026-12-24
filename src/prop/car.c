@@ -15,28 +15,25 @@ void taxiDamage(CarObject *p, int source, int hit, int effect, int flags,
 void copterDamage(CarObject *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage);
 
-__asm__(".include \"asm/data/prop/car.c.0/lit4.0000_0028.s\"");
-__asm__(".include \"asm/data/prop/car.c.0/sdata.s\"");
 
 float sqrtf(float x);
 float sinf(float x);
 float cosf(float x);
 
-#define PATH_NODE(data) (*(PathNode **)&(data)->node)
-
-
 /**
- * Advances a car along its absolute path nodes by a travel distance. Consumes the distance node by
- * node until it is used up.
- *
- * @param p Car prop whose path data is updated.
- * @param dist Distance to travel along the path.
+ * Advances a vehicle along its absolute path.
+ * @behavior Consumes dist node by node, moving p->pos, the yaw and the current node. A stop
+ *   node discards the remaining distance.
+ * @param p Vehicle prop to move.
+ * @param dist Distance in world units; nothing happens when it is not positive.
+ * @hazard A node type above 3 loops forever while distance remains.
  */
 void pathPosUpdateAbs(CarObject *p, float dist) {
     CarData *data = p->cardata;
 
     while (dist > 0.0f) {
-        PathNode *node = PATH_NODE(data);
+        float quarterTurn = 90.0f;
+        PathNode *node = (PathNode *)data->node;
 
         switch (node->type) {
         case 0: {
@@ -48,10 +45,10 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
             delta[2] = node->pos[2] - p->pos[2];
             length = sqrtf(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]);
             if (length < dist) {
-                PathNode *next = PATH_NODE(data);
+                PathNode *next = (PathNode *)data->node;
 
                 dist -= length;
-                PATH_NODE(data) = next + 1;
+                data->node = (int)(next + 1);
                 p->pos[0] = next->pos[0];
                 p->pos[1] = next->pos[1];
                 p->pos[2] = next->pos[2];
@@ -68,39 +65,32 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
             float arc;
             float s, c, cx, cz;
             PathNode *cur;
-            float pi, k180;
 
             if (turn < 0.0f) {
                 turn += 360.0f;
             }
-            arc = node->radius * pathAbsTwoPi * (turn / 360.0f);
+            arc = node->radius * 6.2831855f * (turn / 360.0f);
             if (arc < dist) {
                 dist -= arc;
-                PATH_NODE(data) = node + 1;
+                data->node = (int)(node + 1);
                 p->pos[0] = node->pos[0];
                 p->pos[1] = node->pos[1];
                 p->pos[2] = node->pos[2];
                 break;
             }
-            __asm__ volatile ("lwc1 %0,%%gp_rel(pathAbsPi)($28)\n1:" : "=f"(pi));
-            k180 = 180.0f; __asm__ ("" : "+f"(pi) : "f"(k180));
-            s = sinf(node->angle * pi / k180);
-            c = cosf(PATH_NODE(data)->angle * pi / k180);
-            cur = PATH_NODE(data);
+            s = sinf(node->angle * 3.1415927f / 180.0f);
+            c = cosf(((PathNode *)data->node)->angle * 3.1415927f / 180.0f);
+            cur = (PathNode *)data->node;
             cx = cur->pos[0] + cur->radius * c;
             cz = cur->pos[2] + cur->radius * -s;
             data->rotation[1] += dist * turn / arc;
             if (data->rotation[1] >= 360.0f) {
                 data->rotation[1] -= 360.0f;
             }
-            {
-                float r = data->rotation[1];
-                dist = 0.0f;
-                __asm__ volatile ("1:" : "+f"(dist) : "f"(r));
-                p->pos[0] = cx + cur->radius * sinf((r - 90.0f) * pi / k180);
-            }
-            cur = PATH_NODE(data);
-            p->pos[2] = cz + cur->radius * cosf((data->rotation[1] - 90.0f) * pi / k180);
+            dist = 0.0f;
+            p->pos[0] = cx + cur->radius * sinf((data->rotation[1] - quarterTurn) * 3.1415927f / 180.0f);
+            cur = (PathNode *)data->node;
+            p->pos[2] = cz + cur->radius * cosf((data->rotation[1] - quarterTurn) * 3.1415927f / 180.0f);
             break;
         }
         case 2: {
@@ -108,25 +98,22 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
             float arc;
             float s, c, cx, cz;
             PathNode *cur;
-            float pi, k180;
 
             if (turn < 0.0f) {
                 turn += 360.0f;
             }
-            arc = node->radius * pathAbsTwoPi * (turn / 360.0f);
+            arc = node->radius * 6.2831855f * (turn / 360.0f);
             if (arc < dist) {
                 dist -= arc;
-                PATH_NODE(data) = node + 1;
+                data->node = (int)(node + 1);
                 p->pos[0] = node->pos[0];
                 p->pos[1] = node->pos[1];
                 p->pos[2] = node->pos[2];
                 break;
             }
-            __asm__ volatile ("lwc1 %0,%%gp_rel(pathAbsReversePi)($28)\n1:" : "=f"(pi));
-            k180 = 180.0f; __asm__ ("" : "+f"(pi) : "f"(k180));
-            s = sinf(node->angle * pi / k180);
-            c = cosf(PATH_NODE(data)->angle * pi / k180);
-            cur = PATH_NODE(data);
+            s = sinf(node->angle * 3.1415927f / 180.0f);
+            c = cosf(((PathNode *)data->node)->angle * 3.1415927f / 180.0f);
+            cur = (PathNode *)data->node;
             cx = cur->pos[0] + cur->radius * -c;
             cz = cur->pos[2] + cur->radius * s;
             data->rotation[1] -= dist * turn / arc;
@@ -134,9 +121,9 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
                 data->rotation[1] += 360.0f;
             }
             dist = 0.0f;
-            p->pos[0] = cx + cur->radius * sinf((data->rotation[1] + 90.0f) * pi / k180);
-            cur = PATH_NODE(data);
-            p->pos[2] = cz + cur->radius * cosf((data->rotation[1] + 90.0f) * pi / k180);
+            p->pos[0] = cx + cur->radius * sinf((data->rotation[1] + quarterTurn) * 3.1415927f / 180.0f);
+            cur = (PathNode *)data->node;
+            p->pos[2] = cz + cur->radius * cosf((data->rotation[1] + quarterTurn) * 3.1415927f / 180.0f);
             break;
         }
         case 3:
@@ -146,27 +133,23 @@ void pathPosUpdateAbs(CarObject *p, float dist) {
     }
 }
 
-float sqrtf(float x);
-float sinf(float x);
-float cosf(float x);
-
-#define REL_NODE(data) (*(PathRelNode **)&(data)->node)
-#define CAR_F(data, i) (((float *)(data))[i])
 
 /**
- * Advances a car along its relative path nodes by a travel distance. Walks the relative node list
- * and tracks the fraction covered on the current node.
- *
- * @param p Car prop whose path data is updated.
- * @param dist Distance to travel along the path.
+ * Advances a vehicle along its relative path.
+ * @behavior Consumes dist on the current node and blends speed and body angles towards that
+ *   node's targets by the fraction covered. A finished node is passed to updateData.
+ * @param p Vehicle prop to move.
+ * @param dist Distance in world units; nothing happens when it is not positive.
+ * @bug The decreasing-heading arc wraps the body yaw instead of the path heading it just
+ *   lowered.
  */
 void pathPosUpdateRel(CarObject *p, float dist) {
-    CarData *data = p->cardata;
+    CarPathData *data = (CarPathData *)p->cardata;
 
     while (dist > 0.0f) {
         float frac = 0.0f;
         int advance = 0;
-        PathRelNode *node = REL_NODE(data);
+        PathRelNode *node = (PathRelNode *)data->node;
 
         switch (node->type) {
         case 0: {
@@ -176,12 +159,12 @@ void pathPosUpdateRel(CarObject *p, float dist) {
             float step[3];
             float length;
 
-            target[0] = CAR_F(data, 10) + node->pos[0];
-            target[1] = CAR_F(data, 11) + node->pos[1];
-            target[2] = CAR_F(data, 12) + node->pos[2];
-            rel[0] = p->pos[0] - CAR_F(data, 10);
-            rel[1] = p->pos[1] - CAR_F(data, 11);
-            rel[2] = p->pos[2] - CAR_F(data, 12);
+            target[0] = data->last[0] + node->pos[0];
+            target[1] = data->last[1] + node->pos[1];
+            target[2] = data->last[2] + node->pos[2];
+            rel[0] = p->pos[0] - data->last[0];
+            rel[1] = p->pos[1] - data->last[1];
+            rel[2] = p->pos[2] - data->last[2];
             delta[0] = node->pos[0] - rel[0];
             delta[1] = node->pos[1] - rel[1];
             delta[2] = node->pos[2] - rel[2];
@@ -212,88 +195,78 @@ void pathPosUpdateRel(CarObject *p, float dist) {
             break;
         case 2: {
             float angle = node->angle;
-            float turn = CAR_F(data, 18) - angle;
+            float turn = data->f48 - angle;
             float radius = node->radius;
             float arc;
-            register float pi __asm__("$f22");
-            float k180;
-            float k90;
-            float r;
+            float pi;
 
             if (turn < 0.0f) {
                 turn += 360.0f;
             }
-            arc = radius * pathRelReverseTwoPi * (turn / 360.0f);
+            arc = radius * 6.2831855f * (turn / 360.0f);
             if (arc < dist) {
-                CAR_F(data, 18) = node->angle;
+                data->f48 = node->angle;
                 dist -= arc;
                 frac = 1.0f;
                 advance = 1;
             } else {
                 frac = dist / arc;
-                CAR_F(data, 18) -= turn * dist / arc;
-                if (CAR_F(data, 14) < 0.0f) {
-                    CAR_F(data, 14) += 360.0f;
+                data->f48 -= turn * dist / arc;
+                if (data->f38 < 0.0f) {
+                    data->f38 += 360.0f;
                 }
                 dist = 0.0f;
             }
-            r = CAR_F(data, 18); k90 = 90.0f;
-            __asm__ volatile ("lwc1 %0,%%gp_rel(pathRelReversePi)($28)\n1:" : "=f"(pi) : "f"(r), "f"(k90));
-            k180 = 180.0f; __asm__ ("" : "+f"(pi) : "f"(k180));
-            p->pos[0] = CAR_F(data, 7) + radius * sinf((r + k90) * pi / k180);
-            p->pos[2] = CAR_F(data, 9) + radius * cosf((CAR_F(data, 18) + k90) * pi / k180);
+            pi = 3.1415927f;
+            p->pos[0] = data->target[0] + radius * sinf((data->f48 + 90.0f) * pi / 180.0f);
+            p->pos[2] = data->target[2] + radius * cosf((data->f48 + 90.0f) * pi / 180.0f);
             break;
         }
         case 1: {
-            float turn = node->angle - CAR_F(data, 18);
+            float turn = node->angle - data->f48;
             float radius = node->radius;
             float arc;
-            register float pi __asm__("$f22");
-            float k180;
-            float k90;
-            float r;
+            float pi;
 
             if (turn < 0.0f) {
                 turn += 360.0f;
             }
-            arc = radius * pathRelTwoPi * (turn / 360.0f);
+            arc = radius * 6.2831855f * (turn / 360.0f);
             if (arc < dist) {
-                CAR_F(data, 18) = node->angle;
+                data->f48 = node->angle;
                 dist -= arc;
                 frac = 1.0f;
                 advance = 1;
             } else {
                 frac = dist / arc;
-                CAR_F(data, 18) += turn * dist / arc;
-                if (CAR_F(data, 18) > 360.0f) {
-                    CAR_F(data, 18) -= 360.0f;
+                data->f48 += turn * dist / arc;
+                if (data->f48 > 360.0f) {
+                    data->f48 -= 360.0f;
                 }
                 dist = 0.0f;
             }
-            r = CAR_F(data, 18); k90 = 90.0f;
-            __asm__ volatile ("lwc1 %0,%%gp_rel(pathRelPi)($28)\n1:" : "=f"(pi) : "f"(r), "f"(k90));
-            k180 = 180.0f; __asm__ ("" : "+f"(pi) : "f"(k180));
-            p->pos[0] = CAR_F(data, 7) + radius * sinf((r - k90) * pi / k180);
-            p->pos[2] = CAR_F(data, 9) + radius * cosf((CAR_F(data, 18) - k90) * pi / k180);
+            pi = 3.1415927f;
+            p->pos[0] = data->target[0] + radius * sinf((data->f48 - 90.0f) * pi / 180.0f);
+            p->pos[2] = data->target[2] + radius * cosf((data->f48 - 90.0f) * pi / 180.0f);
             break;
         }
         case 4:
-            if (CAR_F(data, 16) < dist) {
-                dist -= CAR_F(data, 16);
-                CAR_F(data, 16) = 0.0f;
+            if (data->f40 < dist) {
+                dist -= data->f40;
+                data->f40 = 0.0f;
                 advance = 1;
             } else {
-                CAR_F(data, 16) -= dist;
+                data->f40 -= dist;
                 dist = 0.0f;
             }
             break;
         }
-        node = REL_NODE(data);
+        node = (PathRelNode *)data->node;
         if (node->type != 3) {
             float a, b;
 
-            CAR_F(data, 17) += frac * (node->pitch - CAR_F(data, 17));
-            a = CAR_F(data, 15);
+            data->f44 += frac * (node->pitch - data->f44);
+            a = data->f3c;
             if (a >= 180.0f) {
                 a -= 360.0f;
             }
@@ -301,11 +274,11 @@ void pathPosUpdateRel(CarObject *p, float dist) {
             if (b >= 180.0f) {
                 b -= 360.0f;
             }
-            CAR_F(data, 15) = a + frac * (b - a);
-            if (CAR_F(data, 15) < 0.0f) {
-                CAR_F(data, 15) += 360.0f;
+            data->f3c = a + frac * (b - a);
+            if (data->f3c < 0.0f) {
+                data->f3c += 360.0f;
             }
-            a = CAR_F(data, 13);
+            a = data->f34;
             if (a >= 180.0f) {
                 a -= 360.0f;
             }
@@ -313,11 +286,11 @@ void pathPosUpdateRel(CarObject *p, float dist) {
             if (b >= 180.0f) {
                 b -= 360.0f;
             }
-            CAR_F(data, 13) = a + frac * (b - a);
-            if (CAR_F(data, 13) < 0.0f) {
-                CAR_F(data, 13) += 360.0f;
+            data->f34 = a + frac * (b - a);
+            if (data->f34 < 0.0f) {
+                data->f34 += 360.0f;
             }
-            a = CAR_F(data, 19);
+            a = data->f4c;
             if (a >= 180.0f) {
                 a -= 360.0f;
             }
@@ -325,36 +298,34 @@ void pathPosUpdateRel(CarObject *p, float dist) {
             if (b >= 180.0f) {
                 b -= 360.0f;
             }
-            CAR_F(data, 19) = a + frac * (b - a);
-            if (CAR_F(data, 19) < 0.0f) {
-                CAR_F(data, 19) += 360.0f;
+            data->f4c = a + frac * (b - a);
+            if (data->f4c < 0.0f) {
+                data->f4c += 360.0f;
             }
-            CAR_F(data, 14) = CAR_F(data, 19) + CAR_F(data, 18);
-            if (CAR_F(data, 14) >= 360.0f) {
-                CAR_F(data, 14) -= 360.0f;
+            data->f38 = data->f4c + data->f48;
+            if (data->f38 >= 360.0f) {
+                data->f38 -= 360.0f;
             }
             if (p->id == 311) {
-                CAR_F(data, 20) = g_SinTable[(int)((float)((int *)data)[21] * pathRelWobbleRate * pathRelWobblePhase + 0.5f) & 2047]
-                        * (30.0f - CAR_F(data, 17)) / 30.0f * pathRelWobbleScale;
+                data->f50 = g_SinTable[(int)((float)data->elapsed * 0.05f * 325.94931f + 0.5f) & 2047]
+                        * (30.0f - data->f44) / 30.0f * 0.08f;
             }
         }
         if (advance == 1) {
-            REL_NODE(data) = node + 1;
+            data->node = (CarNode *)(node + 1);
             updateData(p);
         }
     }
 }
-__asm__(".include \"asm/data/prop/car.c.0/rodata.0014_0020.s\"");
 
 int soundStart(int sound, float *pos);
-float sinf(float x);
-float cosf(float x);
 
 /**
- * Refreshes the car path target from the current path node, including the node heading and offset.
- * Uses fixed registers and a local mfc1 encoding so the build matches.
- *
- * @param p Car prop whose path data is refreshed.
+ * Enters the current path node of a vehicle.
+ * @behavior Saves the position as the leg origin, runs control nodes (restart, jump, set pose,
+ *   event) until a leg or wait is reached, and stores the arc centre for an arc node.
+ * @param p Vehicle prop whose path data is updated.
+ * @hazard Control nodes that form a cycle without a leg or wait never return.
  */
 void updateData(CarObject *p) {
     register CarPathData *data __asm__("$17");
@@ -420,7 +391,6 @@ next:
         a = 3.1415927f;
         a = angle1 * a;
         a /= 180.0f;
-        __asm__ volatile ("1:" : "+f" (a));
         break;
     }
     case 2: {
@@ -457,39 +427,43 @@ next:
 }
 
 /**
- * Creates a car prop at the given position and sets up its path data and starting orientation.
- *
- * @param param0 CarObject type id.
- * @param param1 Path or car selector.
- * @param param2 Position array, read from index 1 for x.
- * @param param3 Extra setup value.
- * @param param4 Extra setup value.
- * @param param5 Extra setup value.
- * @param param6 Extra setup value.
- * @return The new car prop.
+ * Creates a vehicle prop and starts it on its path.
+ * @behavior Creates the prop at the first node, fills its levelcars slot, picks the nearest pad
+ *   and installs the taxi or helicopter damage handler.
+ * @param param0 Prop number passed to propNew.
+ * @param param1 Path mode: 0 for absolute nodes, else relative.
+ * @param param2 Path node array; words 1 to 3 of the first node are the start position.
+ * @param param3 Stored in CarData.pathDir.
+ * @param param4 Address of the first trail pair of vehicle id 310.
+ * @param param5 Address of the second trail pair of vehicle id 310.
+ * @param param6 Stored in CarData.lastTick.
+ * @return The new vehicle prop.
+ * @hazard The propNew result is not checked for null.
  */
 CarObject *carPropNew(int param0, int param1, float *param2, int param3, int param4, int param5, int param6) {
     float pos[3];
     CarObject *p = (CarObject *)propNew(param0, param2[1], param2[2], param2[3], 0.0f);
-    u32 *data = (u32 *)p->cardata;
-    ((volatile u32 *)data)[0] = param1;
-    ((volatile u32 *)data)[3] = (u32)param2;
-    data[2] = param3;
-    data[4] = param4;
-    data[5] = param5;
-    data[6] = param6;
-    ((volatile u32 *)data)[1] = (u32)param2;
-    ((float *)data)[20] = 0.0f;
-    ((float *)data)[22] = 0.0f;
-    ((float *)data)[23] = 0.0f;
-    ((float *)data)[24] = 0.0f;
+    CarData *data = p->cardata;
+    CarTickData *tick = (CarTickData *)p->cardata;
+
+    data->pathMode = param1;
+    data->pathSeg = (int)param2;
+    data->node = (int)param2;
+    data->pathDir = param3;
+    data->nodeFlags = param4;
+    data->nodeIndex = param5;
+    data->lastTick = param6;
+    data->f50 = 0.0f;
+    data->f58 = 0.0f;
+    data->f5c = 0.0f;
+    data->turn = 0.0f;
     updateData(p);
     obInstSetAnim(p->obinst, 1, 0.0f);
     pos[0] = p->bb_min_x;
     pos[1] = p->pos[1];
     pos[2] = p->bb_min_z;
-    data[25] = closestpad(pos, 0.0f);
-    ((float *)data)[26] = 0.0f;
+    tick->curpad = closestpad(pos, 0.0f);
+    tick->rotor = 0.0f;
     if (p->id == 311) {
         p->damage_fn = (void (*)(void *, ...))taxiDamage;
         p->flags |= 0x10;
@@ -503,7 +477,7 @@ CarObject *carPropNew(int param0, int param1, float *param2, int param3, int par
             p->health = 0;
         }
         p->obinst->flags = 0;
-        data[27] = soundStartLoopRange(26, p->pos, 180.0f);
+        tick->sound = soundStartLoopRange(26, p->pos, 180.0f);
     }
     if (p->id == 313) {
         p->flags |= 0x40000000;
@@ -530,49 +504,28 @@ void matrixRotY(float matrix[4][4], float angle);
 void sceVu0UnitMatrix(float m[4][4]);
 void sceVu0CopyMatrix(float dst[4][4], float src[4][4]);
 void sceVu0MulMatrix(float dst[4][4], float a[4][4], float b[4][4]);
+/* sceVu0MulMatrix declared with a result, so the yaw barrier can depend on the call. */
 int carMulMatrix(float dst[4][4], float a[4][4], float b[4][4]) __asm__("sceVu0MulMatrix");
 void soundSetLoopPos(int handle, float *pos);
 int findpadslinked2pad(int pad, int *out, int max);
 int closestpadinlist(float *pos, int n, int *pads);
-float sqrtf(float x);
 float atan2f(float y, float x);
 
 
-/* Body rotation. The empty asm keeps the matrix argument (and, in CARBODYROT3, the loop
- * increment) after the three divides, as the original schedule has it. */
-#define CARBODYROT(T, base, mtx, R) { \
+/* Body matrix from the three body angles, with the hit turn added to the last one. */
+#define CAR_BODY_ROTATION(mtx) \
+    { \
         float pi = 3.1415927f; \
-        float rx, ry, rz; \
-        register T bb R; \
-        rx = data->rot[0] * pi; \
-        ry = data->rot[1] * pi; \
-        rz = (data->rot[2] + data->turn) * pi; \
-        rx /= 180.0f; \
-        ry /= 180.0f; \
-        rz /= 180.0f; \
-        bb = base; \
-        __asm__("" : "+r"(bb) : "f"(rx), "f"(ry), "f"(rz)); \
-        matrixRotZXY(mtx, rx, ry, rz); \
+        matrixRotZXY(mtx, data->rot[0] * pi / 180.0f, data->rot[1] * pi / 180.0f, \
+                (data->rot[2] + data->turn) * pi / 180.0f); \
     }
-#define CARBODYROT3(mtx) { \
-        float pi = 3.1415927f; \
-        float rx, ry, rz; \
-        CarMtxPtr bb; \
-        rx = data->rot[0] * pi; \
-        ry = data->rot[1] * pi; \
-        rz = (data->rot[2] + data->turn) * pi; \
-        rx /= 180.0f; \
-        ry /= 180.0f; \
-        rz /= 180.0f; \
-        bb = mtx; \
-        __asm__("" : "+r"(bb) : "f"(rx), "f"(ry), "f"(rz), "r"(i)); \
-        matrixRotZXY(bb, rx, ry, rz); \
-    }
+
 /**
- * Runs one frame of car behaviour. Follows the path, applies speed and turning, and rebuilds the
- * car matrices from the rotation angles.
- *
- * @param p Car prop to update.
+ * Runs one frame of a vehicle.
+ * @behavior Advances the path, decays the hit turn, poses the model matrices by vehicle id and
+ *   updates the nearest pad.
+ * @param p Vehicle prop to update.
+ * @hazard The id 310 trailer divides by point distances without testing for zero.
  */
 void carPropTick(CarObject *p) {
     CarTickData *data = (CarTickData *)p->cardata;
@@ -605,13 +558,12 @@ void carPropTick(CarObject *p) {
     data->turn *= 0.97f;
     switch (p->id) {
     case 311:
-        CARBODYROT(CarObInst *, (CarObInst *)p->obinst, bb->mtx[0], );
+        CAR_BODY_ROTATION(p->obinst->mtx[0]);
         break;
     case 313: {
         float tmp[4][4];
         float frame = gameframe;
         int a, b, c, i;
-        CarObInst *ob;
 
         a = 0;
         if (CARSIN(frame * 0.05f) > 0.5f) {
@@ -625,11 +577,10 @@ void carPropTick(CarObject *p) {
         if (CARSIN(frame * 0.2f) > 0.5f) {
             c = 8;
         }
-        ob = (CarObInst *)p->obinst;
-        ob->flags = a + b + c;
+        p->obinst->flags = a + b + c;
         for (i = 0; i < p->obinst->model->count; i++) {
             sceVu0UnitMatrix(p->obinst->mtx[i]);
-            CARBODYROT(CarMtxPtr, m, bb, __asm__("$29"));
+            CAR_BODY_ROTATION(m);
             sceVu0CopyMatrix(tmp, p->obinst->mtx[i]);
             sceVu0MulMatrix(p->obinst->mtx[i], m, tmp);
         }
@@ -639,7 +590,6 @@ void carPropTick(CarObject *p) {
         float tmp[4][4];
         float frame = gameframe;
         int a, b, c, i;
-        CarObInst *ob;
 
         data->rotor += updateframesf * 31.0f;
         a = 0;
@@ -654,8 +604,7 @@ void carPropTick(CarObject *p) {
         if (CARSIN(frame * 0.2f) > 0.5f) {
             c = 8;
         }
-        ob = (CarObInst *)p->obinst;
-        ob->flags = a + b + c;
+        p->obinst->flags = a + b + c;
         for (i = 0; i < p->obinst->model->count; i++) {
             if (i == 6) {
                 float *v6 = CARPARTS(p->obinst->model)->pos;
@@ -674,7 +623,7 @@ void carPropTick(CarObject *p) {
             } else {
                 sceVu0UnitMatrix(p->obinst->mtx[i]);
             }
-            CARBODYROT3(m);
+            CAR_BODY_ROTATION(m);
             sceVu0CopyMatrix(tmp, p->obinst->mtx[i]);
             sceVu0MulMatrix(p->obinst->mtx[i], m, tmp);
         }
@@ -689,14 +638,17 @@ void carPropTick(CarObject *p) {
         float *endpoint1 = a->p1;
         float *b1 = b->p1;
         float len;
-        int dep;
         register float ang1 __asm__("$f21");
         float ang2;
         float spin;
         register float yaw __asm__("$f20");
-        float pi;
-        float zero;
-        float half;
+        int dep;
+        static float wheelSpin1 = 0.0f;
+        static float wheelSpin2 = 0.0f;
+        static float wheelSpin3 = 0.0f;
+        static float wheelSpin4 = 0.0f;
+        static float wheelSpin5 = 0.0f;
+        static float wheelSpin6 = 0.0f;
 
         b->p0[0] = a->p0[0];
         b->p0[1] = a->p0[1];
@@ -724,60 +676,57 @@ void carPropTick(CarObject *p) {
         endpoint1[1] += (len + (r6[2] - r1[2])) / len * d[1];
         endpoint1[2] += (len + (r6[2] - r1[2])) / len * d[2];
         ang2 = atan2f(d[0], d[2]);
-        zero = 0.0f;
-        half = 180.0f;
-        pi = 3.1415927f;
-        matrixTrans(p->obinst->mtx[0], zero, zero, zero);
+        matrixTrans(p->obinst->mtx[0], 0.0f, 0.0f, 0.0f);
         matrixRotY(p->obinst->mtx[1], ang1);
-        ang1 = ang1 * half / pi;
+        ang1 = ang1 * 180.0f / 3.1415927f;
         spin = speed * 0.022f;
 
-        carRot1 += spin;
+        wheelSpin1 += spin;
         yaw = data->rot[1] - ang1;
         v = parts[2].pos;
         sceVu0CopyMatrix(p->obinst->mtx[2], p->obinst->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
         dep = carMulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
         __asm__("" : "+f"(yaw) : "r"(dep));
-        yaw *= pi;
-        matrixRotY(m, yaw / half);
+        yaw *= 3.1415927f;
+        matrixRotY(m, yaw / 180.0f);
         sceVu0MulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
-        matrixRotX(m, carRot1);
+        matrixRotX(m, wheelSpin1);
         sceVu0MulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
         sceVu0MulMatrix(p->obinst->mtx[2], p->obinst->mtx[2], m);
 
-        carRot2 += spin;
+        wheelSpin2 += spin;
         yaw = data->rot[1] - ang1;
         v = parts[3].pos;
         sceVu0CopyMatrix(p->obinst->mtx[3], p->obinst->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
         dep = carMulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
         __asm__("" : "+f"(yaw) : "r"(dep));
-        yaw *= pi;
-        matrixRotY(m, yaw / half);
+        yaw *= 3.1415927f;
+        matrixRotY(m, yaw / 180.0f);
         sceVu0MulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
-        matrixRotX(m, carRot2);
+        matrixRotX(m, wheelSpin2);
         sceVu0MulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
         sceVu0MulMatrix(p->obinst->mtx[3], p->obinst->mtx[3], m);
 
-        carRot3 += spin;
+        wheelSpin3 += spin;
         v = parts[4].pos;
         sceVu0CopyMatrix(p->obinst->mtx[4], p->obinst->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
         sceVu0MulMatrix(p->obinst->mtx[4], p->obinst->mtx[4], m);
-        matrixRotX(m, carRot3);
+        matrixRotX(m, wheelSpin3);
         sceVu0MulMatrix(p->obinst->mtx[4], p->obinst->mtx[4], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
         sceVu0MulMatrix(p->obinst->mtx[4], p->obinst->mtx[4], m);
 
-        carRot4 += spin;
+        wheelSpin4 += spin;
         v = parts[5].pos;
         sceVu0CopyMatrix(p->obinst->mtx[5], p->obinst->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
         sceVu0MulMatrix(p->obinst->mtx[5], p->obinst->mtx[5], m);
-        matrixRotX(m, carRot4);
+        matrixRotX(m, wheelSpin4);
         sceVu0MulMatrix(p->obinst->mtx[5], p->obinst->mtx[5], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
         sceVu0MulMatrix(p->obinst->mtx[5], p->obinst->mtx[5], m);
@@ -786,25 +735,25 @@ void carPropTick(CarObject *p) {
                 a->p0[2] - p->pos[2]);
         matrixRotY(m, ang2);
         sceVu0MulMatrix(p->obinst->mtx[6], p->obinst->mtx[6], m);
-        matrixTrans(m, zero, zero, 2.17f);
+        matrixTrans(m, 0.0f, 0.0f, 2.17f);
         sceVu0MulMatrix(p->obinst->mtx[6], p->obinst->mtx[6], m);
 
-        carRot5 += spin;
+        wheelSpin5 += spin;
         v = parts[7].pos;
         sceVu0CopyMatrix(p->obinst->mtx[7], p->obinst->mtx[6]);
         matrixTrans(m, v[0], v[1], v[2]);
         sceVu0MulMatrix(p->obinst->mtx[7], p->obinst->mtx[7], m);
-        matrixRotX(m, carRot5);
+        matrixRotX(m, wheelSpin5);
         sceVu0MulMatrix(p->obinst->mtx[7], p->obinst->mtx[7], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
         sceVu0MulMatrix(p->obinst->mtx[7], p->obinst->mtx[7], m);
 
-        carRot6 += spin;
+        wheelSpin6 += spin;
         v = parts[8].pos;
         sceVu0CopyMatrix(p->obinst->mtx[8], p->obinst->mtx[6]);
         matrixTrans(m, v[0], v[1], v[2]);
         sceVu0MulMatrix(p->obinst->mtx[8], p->obinst->mtx[8], m);
-        matrixRotX(m, carRot6);
+        matrixRotX(m, wheelSpin6);
         sceVu0MulMatrix(p->obinst->mtx[8], p->obinst->mtx[8], m);
         matrixTrans(m, -v[0], -v[1], -v[2]);
         sceVu0MulMatrix(p->obinst->mtx[8], p->obinst->mtx[8], m);
@@ -830,14 +779,15 @@ unsigned long long vehicleSqrtDouble(unsigned long long value) __asm__("sqrt");
 float acosf(float value);
 
 /**
- * Applies a hit to a vehicle. Turns the vehicle away from the hit direction in proportion to
- * damage.
- *
+ * Turns a vehicle away from a hit.
+ * @behavior Compares the hit direction with the body forward vector and adds damage times a
+ *   factor between -1 and 1 times turnScale to the hit turn.
  * @param p Vehicle prop that was hit.
  * @param direction Direction of the hit.
  * @param damage Amount of damage dealt.
- * @param piConstant Pointer to the pi constant for the vehicle type.
- * @param turnScale Scale applied to the resulting turn.
+ * @param piConstant Pi value of the calling handler.
+ * @param turnScale Turn added per unit of damage.
+ * @hazard A zero direction divides by zero.
  */
 static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
         float damage, const float *piConstant, float turnScale) {
@@ -912,13 +862,13 @@ static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
 }
 
 /**
- * Damage handler for taxis. Forwards the hit to vehicleDamage with the taxi turn scale.
- *
+ * Handles damage to a taxi.
+ * @behavior Calls vehicleDamage with a turn scale of 13.
  * @param p Taxi prop that was hit.
- * @param source Source of the hit.
- * @param hit Hit type.
- * @param effect Effect id.
- * @param flags Hit flags.
+ * @param source Ignored.
+ * @param hit Ignored.
+ * @param effect Ignored.
+ * @param flags Ignored.
  * @param direction Direction of the hit.
  * @param damage Amount of damage dealt.
  */
@@ -928,13 +878,13 @@ void taxiDamage(CarObject *p, int source, int hit, int effect, int flags,
 }
 
 /**
- * Damage handler for helicopters. Forwards the hit to vehicleDamage with the copter turn scale.
- *
+ * Handles damage to a helicopter.
+ * @behavior Calls vehicleDamage with a turn scale of 20.
  * @param p Helicopter prop that was hit.
- * @param source Source of the hit.
- * @param hit Hit type.
- * @param effect Effect id.
- * @param flags Hit flags.
+ * @param source Ignored.
+ * @param hit Ignored.
+ * @param effect Ignored.
+ * @param flags Ignored.
  * @param direction Direction of the hit.
  * @param damage Amount of damage dealt.
  */

@@ -18,12 +18,18 @@ None.
 void pathPosUpdateAbs(CarObject *p, float dist);
 ```
 
-Advances a car along its absolute path nodes by a travel distance. Consumes the distance node by node until it is used up.
+Pointer hazard: A node type above 3 loops forever while distance remains.
+
+Advances a vehicle along its absolute path.
+
+Behavior:
+
+- Consumes dist node by node, moving p->pos, the yaw and the current node. A stop node discards the remaining distance.
 
 Parameters:
 
-- `p`: Car prop whose path data is updated.
-- `dist`: Distance to travel along the path.
+- `p`: Vehicle prop to move.
+- `dist`: Distance in world units; nothing happens when it is not positive.
 
 ### pathPosUpdateRel
 
@@ -31,12 +37,18 @@ Parameters:
 void pathPosUpdateRel(CarObject *p, float dist);
 ```
 
-Advances a car along its relative path nodes by a travel distance. Walks the relative node list and tracks the fraction covered on the current node.
+Original bug: The decreasing-heading arc wraps the body yaw instead of the path heading it just lowered.
+
+Advances a vehicle along its relative path.
+
+Behavior:
+
+- Consumes dist on the current node and blends speed and body angles towards that node's targets by the fraction covered. A finished node is passed to updateData.
 
 Parameters:
 
-- `p`: Car prop whose path data is updated.
-- `dist`: Distance to travel along the path.
+- `p`: Vehicle prop to move.
+- `dist`: Distance in world units; nothing happens when it is not positive.
 
 ### updateData
 
@@ -44,11 +56,17 @@ Parameters:
 void updateData(CarObject *p);
 ```
 
-Refreshes the car path target from the current path node, including the node heading and offset. Uses fixed registers and a local mfc1 encoding so the build matches.
+Pointer hazard: Control nodes that form a cycle without a leg or wait never return.
+
+Enters the current path node of a vehicle.
+
+Behavior:
+
+- Saves the position as the leg origin, runs control nodes (restart, jump, set pose, event) until a leg or wait is reached, and stores the arc centre for an arc node.
 
 Parameters:
 
-- `p`: Car prop whose path data is refreshed.
+- `p`: Vehicle prop whose path data is updated.
 
 ### carPropNew
 
@@ -56,19 +74,25 @@ Parameters:
 CarObject *carPropNew(int param0, int param1, float *param2, int param3, int param4, int param5, int param6);
 ```
 
-Creates a car prop at the given position and sets up its path data and starting orientation.
+Pointer hazard: The propNew result is not checked for null.
+
+Creates a vehicle prop and starts it on its path.
+
+Behavior:
+
+- Creates the prop at the first node, fills its levelcars slot, picks the nearest pad and installs the taxi or helicopter damage handler.
 
 Parameters:
 
-- `param0`: CarObject type id.
-- `param1`: Path or car selector.
-- `param2`: Position array, read from index 1 for x.
-- `param3`: Extra setup value.
-- `param4`: Extra setup value.
-- `param5`: Extra setup value.
-- `param6`: Extra setup value.
+- `param0`: Prop number passed to propNew.
+- `param1`: Path mode: 0 for absolute nodes, else relative.
+- `param2`: Path node array; words 1 to 3 of the first node are the start position.
+- `param3`: Stored in CarData.pathDir.
+- `param4`: Address of the first trail pair of vehicle id 310.
+- `param5`: Address of the second trail pair of vehicle id 310.
+- `param6`: Stored in CarData.lastTick.
 
-Returns: The new car prop.
+Returns: The new vehicle prop.
 
 ### carPropTick
 
@@ -76,11 +100,17 @@ Returns: The new car prop.
 void carPropTick(CarObject *p);
 ```
 
-Runs one frame of car behaviour. Follows the path, applies speed and turning, and rebuilds the car matrices from the rotation angles.
+Pointer hazard: The id 310 trailer divides by point distances without testing for zero.
+
+Runs one frame of a vehicle.
+
+Behavior:
+
+- Advances the path, decays the hit turn, poses the model matrices by vehicle id and updates the nearest pad.
 
 Parameters:
 
-- `p`: Car prop to update.
+- `p`: Vehicle prop to update.
 
 ### vehicleDamage
 
@@ -88,15 +118,21 @@ Parameters:
 static __inline__ void vehicleDamage(CarObject *p, const float direction[3], float damage, const float *piConstant, float turnScale);
 ```
 
-Applies a hit to a vehicle. Turns the vehicle away from the hit direction in proportion to damage.
+Pointer hazard: A zero direction divides by zero.
+
+Turns a vehicle away from a hit.
+
+Behavior:
+
+- Compares the hit direction with the body forward vector and adds damage times a factor between -1 and 1 times turnScale to the hit turn.
 
 Parameters:
 
 - `p`: Vehicle prop that was hit.
 - `direction`: Direction of the hit.
 - `damage`: Amount of damage dealt.
-- `piConstant`: Pointer to the pi constant for the vehicle type.
-- `turnScale`: Scale applied to the resulting turn.
+- `piConstant`: Pi value of the calling handler.
+- `turnScale`: Turn added per unit of damage.
 
 ### taxiDamage
 
@@ -104,15 +140,19 @@ Parameters:
 void taxiDamage(CarObject *p, int source, int hit, int effect, int flags, const float direction[3], float damage);
 ```
 
-Damage handler for taxis. Forwards the hit to vehicleDamage with the taxi turn scale.
+Handles damage to a taxi.
+
+Behavior:
+
+- Calls vehicleDamage with a turn scale of 13.
 
 Parameters:
 
 - `p`: Taxi prop that was hit.
-- `source`: Source of the hit.
-- `hit`: Hit type.
-- `effect`: Effect id.
-- `flags`: Hit flags.
+- `source`: Ignored.
+- `hit`: Ignored.
+- `effect`: Ignored.
+- `flags`: Ignored.
 - `direction`: Direction of the hit.
 - `damage`: Amount of damage dealt.
 
@@ -122,15 +162,19 @@ Parameters:
 void copterDamage(CarObject *p, int source, int hit, int effect, int flags, const float direction[3], float damage);
 ```
 
-Damage handler for helicopters. Forwards the hit to vehicleDamage with the copter turn scale.
+Handles damage to a helicopter.
+
+Behavior:
+
+- Calls vehicleDamage with a turn scale of 20.
 
 Parameters:
 
 - `p`: Helicopter prop that was hit.
-- `source`: Source of the hit.
-- `hit`: Hit type.
-- `effect`: Effect id.
-- `flags`: Hit flags.
+- `source`: Ignored.
+- `hit`: Ignored.
+- `effect`: Ignored.
+- `flags`: Ignored.
 - `direction`: Direction of the hit.
 - `damage`: Amount of damage dealt.
 
