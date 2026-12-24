@@ -24,13 +24,17 @@ No docblock yet.
 int lvGetNumFromName(const char *name);
 ```
 
-Finds a level id by its name, ignoring case.
+Turns a level name from the command line or menus into its level id.
+
+Behavior:
+
+- Compares the name, ignoring case, with the level table names, localised outside US 1.1.
 
 Parameters:
 
-- `name`: Level name.
+- `name`: level name or decimal number.
 
-Returns: Level id, or the name parsed as a number when no level has that name.
+Returns: the level id, or `atoi(name)` when no name matches.
 
 ### lvGetNameFromNum
 
@@ -38,13 +42,17 @@ Returns: Level id, or the name parsed as a number when no level has that name.
 const char *lvGetNameFromNum(int level);
 ```
 
-Finds the name of a level by its id.
+Gives the display name of a level.
+
+Behavior:
+
+- Searches the level table. Outside US 1.1 the name is taken in the current language.
 
 Parameters:
 
-- `level`: Level id.
+- `level`: level id.
 
-Returns: Level name, or null when unknown.
+Returns: the name, or null when the id is not listed.
 
 ### lvGetTuneNum
 
@@ -54,9 +62,13 @@ int lvGetTuneNum(void);
 
 Chooses the music track of the current level.
 
-Returns: Track number, or 0 for none.
+Behavior:
 
-Note: The -snd switch silences the music, and level 100 reads its track from the loaded map file.
+- Reads the level table, or the loaded map file on level 100.
+
+Returns: track number, or 0 for no music.
+
+Note: The `-snd` switch returns 0. A map file's explicit track wins over its tune setting 0 to 4.
 
 ### lvGetSkyPropNum
 
@@ -64,9 +76,13 @@ Note: The -snd switch silences the music, and level 100 reads its track from the
 int lvGetSkyPropNum(void);
 ```
 
-Gets the sky prop of the current level from the level table.
+Gives the sky prop of the current level.
 
-Returns: Sky prop id, or a fallback value when the level is not listed.
+Behavior:
+
+- Reads the level table.
+
+Returns: sky prop id, or -1 when the level has none or is not listed.
 
 ---
 

@@ -290,10 +290,11 @@ void bgPortalTick(void);
 void propTickPlayer(void);
 
 /**
- * Finds a level id by its name, ignoring case.
+ * Turns a level name from the command line or menus into its level id.
  *
- * @param name Level name.
- * @return Level id, or the name parsed as a number when no level has that name.
+ * @behavior Compares the name, ignoring case, with the level table names, localised outside US 1.1.
+ * @param name level name or decimal number.
+ * @return the level id, or `atoi(name)` when no name matches.
  */
 int lvGetNumFromName(const char *name) {
     int i;
@@ -314,10 +315,11 @@ int lvGetNumFromName(const char *name) {
 }
 
 /**
- * Finds the name of a level by its id.
+ * Gives the display name of a level.
  *
- * @param level Level id.
- * @return Level name, or null when unknown.
+ * @behavior Searches the level table. Outside US 1.1 the name is taken in the current language.
+ * @param level level id.
+ * @return the name, or null when the id is not listed.
  */
 const char *lvGetNameFromNum(int level) {
     int i;
@@ -341,9 +343,9 @@ const char *lvGetNameFromNum(int level) {
 /**
  * Chooses the music track of the current level.
  *
- * @return Track number, or 0 for none.
- * @note The -snd switch silences the music, and level 100 reads its track from the loaded map
- *   file.
+ * @behavior Reads the level table, or the loaded map file on level 100.
+ * @return track number, or 0 for no music.
+ * @note The `-snd` switch returns 0. A map file's explicit track wins over its tune setting 0 to 4.
  */
 int lvGetTuneNum(void) {
     int i;
@@ -384,9 +386,10 @@ int lvlevelnum __attribute__((section(".sdata"))) = 0;
 int lvnumplayers __attribute__((section(".sdata"))) = 0;
 
 /**
- * Gets the sky prop of the current level from the level table.
+ * Gives the sky prop of the current level.
  *
- * @return Sky prop id, or a fallback value when the level is not listed.
+ * @behavior Reads the level table.
+ * @return sky prop id, or -1 when the level has none or is not listed.
  */
 int lvGetSkyPropNum(void) {
     int i = 0;
@@ -403,6 +406,12 @@ int lvGetSkyPropNum(void) {
     return -1;
 }
 
+/**
+ * Gives the glow texture of the current level.
+ *
+ * @behavior Reads the level table.
+ * @return the table's `glowtex` value, or -1 when the level is not listed.
+ */
 int lvGetGlowTexNum(void) {
     int i = 0;
 #ifdef VERSION_US_1_1
@@ -418,6 +427,12 @@ int lvGetGlowTexNum(void) {
     return -1;
 }
 
+/**
+ * Gives the background clear colour of the current level.
+ *
+ * @behavior Reads the level table.
+ * @return packed colour of the level, or 0xff000080 when it is not listed.
+ */
 u32 lvGetBgCol(void) {
     int i = 0;
 #ifdef VERSION_US_1_1
@@ -433,6 +448,12 @@ u32 lvGetBgCol(void) {
     return 0xff000080;
 }
 
+/**
+ * First half of a level restart: rewinds the engine systems that everything else builds on.
+ *
+ * @behavior Restarts packfile, animation, memory pool 0, textures, z test, timer, object, prop,
+ *     character, camera, window, front end, enemy, sound and background light modules.
+ */
 void lvRestartBefore(void) {
     packfileRestart();
     animRestart();
@@ -451,6 +472,12 @@ void lvRestartBefore(void) {
     bglightRestart();
 }
 
+/**
+ * First half of loading a level: resets the engine systems before assets are preloaded.
+ *
+ * @behavior Sets `lvgamenum` to 1 on level 101 and 2 elsewhere, then resets the core modules. The
+ *     memory card module is reset only on levels 102 and 103.
+ */
 void lvResetBefore(void) {
     if (lvlevelnum == 101) {
         lvgamenum = 1;
@@ -485,6 +512,13 @@ int sprintf(char *s, const char *fmt, ...);
 void preloadAddTexName(const char *name, int flag);
 #endif
 
+/**
+ * Queues every asset the level needs before it is set up.
+ *
+ * @behavior Preloads text, then the assets of the menu, map maker, loading, credits or game modules
+ *     by level number, then the level setup assets.
+ * @note US 1.1 queues its three loading screen textures itself on level 104.
+ */
 void lvPreload(void) {
     textPreload();
     switch (lvlevelnum) {
@@ -533,6 +567,12 @@ void lvPreload(void) {
     lvLevelSetupPreload();
 }
 
+/**
+ * Second half of a level restart: rewinds the gameplay modules.
+ *
+ * @behavior Restarts statistics, text, effects, background, lighting, pads, HUD, weapons, players,
+ *     music, decals and level sounds, and memory pool 2.
+ */
 void lvRestartAfter(void) {
     statsRestart();
     textRestart();
@@ -560,6 +600,12 @@ void lvRestartAfter(void) {
     lvSoundsRestart();
 }
 
+/**
+ * Second half of loading a level: brings up the modules that the level type uses.
+ *
+ * @behavior Resets text and sound, picks the memory pool and resets either the modules of a front
+ *     end level (101 to 105) or the full set of gameplay modules.
+ */
 void lvResetAfter(void) {
     textReset();
     soundResetAfter();
@@ -622,6 +668,12 @@ void lvResetAfter(void) {
     }
 }
 
+/**
+ * Tears the level down.
+ *
+ * @behavior Ends music, players and the modules of the level type, then the shared engine modules
+ *     and memory. The memory card is ended on levels 102 and 103.
+ */
 void lvEnd(void) {
     switch (lvlevelnum) {
     case 101:
@@ -681,6 +733,12 @@ void lvEnd(void) {
     memEnd();
 }
 
+/**
+ * Runs the frame work that comes before the player updates.
+ *
+ * @behavior On gameplay levels ticks pickups, weather, room lists, AI, props, bullets, decals,
+ *     casings, effects and auto aim. Front end levels tick props only, level 104 nothing.
+ */
 void lvTickBefore(void) {
     switch (lvlevelnum) {
     case 101:
@@ -714,6 +772,14 @@ void lvTickBefore(void) {
     }
 }
 
+/**
+ * Runs the frame work that comes after the player updates.
+ *
+ * @behavior Ticks by level type: front end levels tick the window and, except level 104, animation,
+ *     props, sound and music. Gameplay levels tick the background, lighting, characters, AI, sound,
+ *     timer and statistics.
+ * @hazard Front end levels read `currentplayer`, which MUST be set.
+ */
 void lvTickAfter(void) {
     switch (lvlevelnum) {
     case 101:
@@ -778,6 +844,14 @@ void lvTickAfter(void) {
     }
 }
 
+/**
+ * Updates one local player for this frame.
+ *
+ * @behavior Sets up the player's window and front end, then ticks the camera on front end levels,
+ *     or on gameplay levels the menus, player, HUD, camera, weapons, portal visibility and props.
+ * @note Button 0x800 or a disconnected pad pauses, and button 0x100 calls `ingamemenuStart`.
+ *     `currentplayer` MUST be set.
+ */
 void lvTickPlayer(void) {
     frontSet(currentplayer->playernum);
     windowTick();
@@ -864,6 +938,15 @@ void dlSelectTextureKick(int);
 void dlTextureRectangle(int, int, int, int, int, int, int, int, int);
 #endif
 
+/**
+ * Draws the frame of the current player.
+ *
+ * @behavior Updates prop rooms, then draws the screen of a front end level, or on gameplay levels
+ *     the background, first person guns, effects, debug views that are switched on, HUD and menus.
+ *     It hides the player's own props while the background draws.
+ * @note `currentplayer` MUST be set. US 1.1 draws the level 104 loading screen here and a DMA
+ *     failure banner.
+ */
 void lvGfx(void) {
 #ifdef VERSION_US_1_1
     char buf[2000];
@@ -1066,6 +1149,11 @@ void lvGfx(void) {
 }
 
 
+/**
+ * Starts the ambient loops of a newly loaded level.
+ *
+ * @behavior Calls `lvSoundsRestart`.
+ */
 void lvSoundsReset(void) {
     lvSoundsRestart();
 }
@@ -1095,6 +1183,11 @@ __asm__(".pushsection .rodata\n"
         ".set level17Ambient2, . - 24\n"
         ".popsection");
 
+/**
+ * Places the looping ambient sounds of the levels that have them.
+ *
+ * @behavior Starts positioned loops on levels 11, 17 and 21. Other levels get none.
+ */
 void lvSoundsRestart(void) {
     LvSoundPosition first, second, level11Third, level21Third;
 
@@ -1124,9 +1217,20 @@ void lvSoundsRestart(void) {
     }
 }
 
+/**
+ * Per frame hook for level sounds.
+ *
+ * @behavior Does nothing.
+ */
 void lvSoundsTick(void) {
 }
 
+/**
+ * Picks the dither mode for translucent geometry.
+ *
+ * @behavior Depends only on the level number.
+ * @return 1 on level 23, otherwise 2.
+ */
 int lvGetDitherForXLU(void) {
     return (lvlevelnum == 0x17) ? 1 : 2;
 }
