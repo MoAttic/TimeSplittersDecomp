@@ -2152,8 +2152,7 @@ unsigned int newrnd(void);
  */
 void enemyGunUpdate(Enemy *e) {
     EnemyChr *c = CHR(e);
-    register Enemy *target __asm__("$7");
-    register Enemy *saved __asm__("$8");
+    Enemy *target;
     int frames;
     double angle;
     if (!c->behavior || c->species == 2) return;
@@ -2163,7 +2162,6 @@ void enemyGunUpdate(Enemy *e) {
     gunChrUpdate(e, 1);
     if (gunCanDetonateMines(c)) enemyDetonateMines(e);
     target = (Enemy *)c->target;
-    saved = target;
     if (target && AT_I(target, 8) == 64) {
         c->stateFlags &= ~6u;
         return;
@@ -2184,8 +2182,8 @@ void enemyGunUpdate(Enemy *e) {
         AT_I(c, 3004) = 0;
         return;
     }
-    if (curgameparms[18] != 7 && (c->stateFlags & 2) && AT_I(c, 440) && saved
-        && !(e->flags10 & 0xf000000) && !(target->flags10 & 0xf000000)) {
+    if (curgameparms[18] != 7 && (c->stateFlags & 2) && AT_I(c, 440) && c->target
+        && !(e->flags10 & 0xf000000) && !(((Enemy *)c->target)->flags10 & 0xf000000)) {
         if (AT_I(c, 444) >= guns[AT_I(c, 376)].interval) {
             if (newrnd() * (1.0f / 4294967296.0f) > 0.1f) gunChrFire(e, &AT_I(c, 376), 0, 0);
             else gunChrFire(e, &AT_I(c, 376), 1, 0);
