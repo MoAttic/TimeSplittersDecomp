@@ -8,8 +8,9 @@ float imvm[4][2][16] = { { 0 } };
 float flexcam[6] = { 0 };
 
 #ifdef VERSION_US_2_0
-/* us-2.0 links the up vector with the constants of propsetup.c, under the name propeditaxis. */
-__asm__(".set camUp, propeditaxis");
+#include "../../include/propsetup.h"
+/* us-2.0 has no up vector of its own here; it reads the constants of propsetup.c. */
+#define camUp (*(const CamVec *)propeditaxis)
 #else
 const CamVec camUp __attribute__((section(".rodata"))) = { 0.0f, 1.0f, 0.0f };
 #endif
