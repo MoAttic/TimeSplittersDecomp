@@ -33,7 +33,8 @@ void mmFindBoundaries(void);
  * @param a dividend
  * @param b divisor; 0 saturates
  * @return quotient in 16.16 fixed point, or the int limit
- * @note Despite the name no floating point is involved.
+ * @note Despite the name no floating point is involved. It is inline so that mmCenterMap and
+ *     mmInitView expand it; the compiler still emits the callable copy at the end of the unit.
  */
 inline int floatDiv(int a, int b) {
     int aa = (a < 0) ? -a : a;
@@ -459,7 +460,9 @@ void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
 /**
  * Draws the cell grid behind the tiles and dims the ground outside the buildable area.
  * @behavior Draws a line every cell (0x200000) across the view, fainter as more cells are visible,
- *     and shades everything beyond 0x2800000 from the origin on each axis.
+ *     and shades everything beyond 0x2800000 from the origin on each axis. The line alpha is the low
+ *     byte of gv_gridintensity.value.
+ * @note The window X origin of the vertical lines is pinned to register $6 to keep the original code.
  */
 void mmDrawGrid(void) {
     int x = m_x, y;
@@ -474,7 +477,7 @@ void mmDrawGrid(void) {
     nx = (right - x) >> 21;
     ny = (bottom - y) >> 21;
     intensity = (((~(((nx * w_h + ny * w_w - ny * nx) << 8) / (w_w * w_h))) & 255U) >> 1) << 16;
-    col = intensity | gv_gridintensity[0];
+    col = intensity | (u8)gv_gridintensity.value;
     for (i = x; i < right; i += 0x200000) {
         register int wx __asm__("$6") = w_x;
         int sx = wx + (FMUL(i - m_x, scale_mtowx) >> 16);

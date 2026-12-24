@@ -1820,11 +1820,8 @@ u16 padactcuritem = 2;
 #define PADACT_MENU_Y 14
 #endif
 
-/**
- * Grid line intensity variable laid out as a MenuValue: value 48 from 0 to 127, clamped. mm_draw.c reads its
- * first byte.
- */
-u8 gv_gridintensity[40] = { 48, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 1 };
+/** Grid line intensity of the options menu, 0 to 127 and clamped. mmDrawGrid uses the low byte as the line alpha. */
+MenuValue gv_gridintensity = { 48, 0, 127, 1 };
 /** Names of the five tile sets. */
 MenuChoice disp_tilesets[6] = {
     { 0, TEXT(921, virtualName) },
@@ -1876,7 +1873,7 @@ static MenuPageDef message_page = { (void (*)(EditorPage *))messagePageTick, (vo
 MenuLayout settings_menu = { 2, 140, 70 };
 /** Rows of the options menu: grid intensity and back. */
 EditorMenuEntry m0200[2] = {
-    { TEXT(950, gridIntensityName), 0, 0, 1, 0xc, gv_gridintensity, { 0, 0x8000, 0, 0 } },
+    { TEXT(950, gridIntensityName), 0, 0, 1, 0xc, &gv_gridintensity, { 0, 0x8000, 0, 0 } },
     { TEXT(951, backText), 0, SETTINGS_BACK_Y, 0x8000, 0x21, &mmmain_page, { 1, 0, 0, 0 } },
 };
 /** Page of the options menu. */

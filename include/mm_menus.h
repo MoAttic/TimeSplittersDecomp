@@ -34,7 +34,7 @@ extern StartLabel disp_padactstart[];
 extern u8 disptunenums[];
 extern u8 gamemodeenable[4];
 extern u8 gamemodelist[];
-extern u8 gv_gridintensity[];
+extern MenuValue gv_gridintensity;
 extern MenuValue gv_padactarmour;
 extern MenuValue gv_padactdrop;
 extern MenuValue gv_padactgun;
@@ -85,11 +85,7 @@ extern char **languages[];
 extern u8 fontflags;
 extern int *curfont;
 extern u8 mapname[];
-/* mm_dialogs.c defines mmcursor as a CursorType. mm_main.h still declares it int, so units that include that header
-   keep its declaration. */
-#ifndef MM_MAIN_H
 extern CursorType mmcursor;
-#endif
 /* front.c defines disp_none. front.h declares other types for the front end calls mm_menus.c makes. */
 extern MenuChoice disp_none[];
 #if defined(VERSION_US_1_1)

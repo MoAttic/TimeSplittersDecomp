@@ -31,7 +31,7 @@ Parameters:
 
 Returns: quotient in 16.16 fixed point, or the int limit
 
-Note: Despite the name no floating point is involved.
+Note: Despite the name no floating point is involved. It is inline so that mmCenterMap and mmInitView expand it; the compiler still emits the callable copy at the end of the unit.
 
 ### mmDrawRect
 
@@ -202,7 +202,9 @@ Draws the cell grid behind the tiles and dims the ground outside the buildable a
 
 Behavior:
 
-- Draws a line every cell (0x200000) across the view, fainter as more cells are visible, and shades everything beyond 0x2800000 from the origin on each axis.
+- Draws a line every cell (0x200000) across the view, fainter as more cells are visible, and shades everything beyond 0x2800000 from the origin on each axis. The line alpha is the low byte of gv_gridintensity.value.
+
+Note: The window X origin of the vertical lines is pinned to register $6 to keep the original code.
 
 ### mmDrawRooms
 
