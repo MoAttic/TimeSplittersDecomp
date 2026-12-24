@@ -2,20 +2,13 @@
 #define SOUND_LAYOUT_H
 
 #include "types.h"
+#include "preload_layout.h"
 
 /**
- * View of a preload table entry giving the loaded data and size of a sound file.
- * @behavior Returned by preloadGetFile (a Preload record owned by the preload module); soundResetAfter copies the two
- * values into the sound table.
+ * The preload record of a sound file, returned by preloadGetFile; soundResetAfter copies arg, the loaded file data, and
+ * loaded, its size, into the sound table.
  */
-typedef struct {
-    /** Entry type, link, sector and name; not accessed through this type. */
-    int pad0[4];
-    /** Address of the loaded file data (Preload arg). */
-    u32 data;
-    /** Loaded size in bytes (Preload loaded). */
-    u32 size;
-} SoundPreloadFile;
+typedef Preload SoundPreloadFile;
 
 /**
  * One entry of the static sound table as playback uses it: file, envelope, pitch, volume, flags and where the sample is
@@ -24,8 +17,8 @@ typedef struct {
  * soundLoad and soundResetAfter maintain bufOffset, data, size and flag 0x80.
  */
 typedef struct {
-    /** Sound name string pointer (SoundDef name); not accessed through this type. */
-    int pad0;
+    /** Sound name string; not accessed through this type. */
+    char *name;
     /** File name pointer of the sample, passed to the file and preload functions. */
     u32 file;
     /**
@@ -70,8 +63,8 @@ typedef struct {
  * system and records the sound memory address before playing.
  */
 typedef struct {
-	/** Sound name string pointer; not accessed through this type. */
-	int pad0;
+	/** Sound name string; not accessed through this type. */
+	char *name;
 	/** File name pointer of the sample. */
 	u32 file;
 	/** ADSR attack, declared with decay, sustain rate and level, release, pitch and volume percentage. */

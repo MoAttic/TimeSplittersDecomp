@@ -8,18 +8,6 @@ Source: `include/sound_layout.h`
 
 ## Data
 
-### struct SoundPreloadFile
-
-```c
-struct SoundPreloadFile
-```
-
-View of a preload table entry giving the loaded data and size of a sound file.
-
-Behavior:
-
-- Returned by preloadGetFile (a Preload record owned by the preload module); soundResetAfter copies the two values into the sound table.
-
 ### struct SoundEntry
 
 ```c
@@ -68,6 +56,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [preload_layout](preload_layout.md)
 - Used By: [sound](../src/sound/sound.md)
 - Related Blobs: none

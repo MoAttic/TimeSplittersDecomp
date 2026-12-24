@@ -296,8 +296,8 @@ void soundResetAfter(void) {
         SoundEntry *s = &soundtab[i];
         if (s->flags & 0x80) {
             SoundPreloadFile *f = preloadGetFile(s->file);
-            s->data = f->data;
-            s->size = f->size;
+            s->data = (u32)f->arg;
+            s->size = f->loaded;
         } else {
             s->data = 0;
             s->size = 0;

@@ -259,7 +259,7 @@ static void menutick(SoundtoolPageInfo *page, SoundtoolMenu *m) {
     mi = menuitem(m, page->cur);
     if (!mi) return;
     for (dir = 0; dir < 4; dir++) {
-        if (front->joyflags & (4 << dir)) {
+        if (front->flags & (4 << dir)) {
             u16 *nxt = &mi->up;
             if (nxt[dir]) {
                 page->cur = nxt[dir];
@@ -283,10 +283,10 @@ static void menutick(SoundtoolPageInfo *page, SoundtoolMenu *m) {
             curs[*currentplayer] = (u8)box->w - (u8)box->h;
         }
     }
-    if (front->joyflags & 0x30) {
+    if (front->flags & 0x30) {
         if (((*(u32 *)&mi->id) & 0x440000) == 0x40000) {
             SoundtoolGvVal *gv = (SoundtoolGvVal *)mi->data;
-            int step = front->joyhold;
+            int step = front->repeat_timer;
             if (gv->step & 2) {
                 step *= 655;
             }
@@ -470,21 +470,21 @@ void soundselectPageTick(SoundtoolPageInfo *page)
 		} else if (first_sound + page->cur - 1 >= 1215) {
 			page->cur = 6;
 		}
-	} else if (front->joyflags & 8) {
+	} else if (front->flags & 8) {
 		if (first_sound + 10 < 1215) {
 			if (page->cur == 10) {
-				front->joyflags &= ~8;
+				front->flags &= ~8;
 				page->cur = 1;
 				goto down;
 			}
 		} else if (first_sound + page->cur >= 1215) {
 			first_sound = 0;
-			front->joyflags &= ~8;
+			front->flags &= ~8;
 			page->cur = 1;
 		}
-	} else if (front->joyflags & 4) {
+	} else if (front->flags & 4) {
 		if (page->cur == 1) {
-			front->joyflags &= ~4;
+			front->flags &= ~4;
 			page->cur = 10;
 			goto up;
 		}
@@ -523,7 +523,7 @@ SoundtoolPageDef message_page __attribute__((section(".data"))) = {
  */
 static void messagePageDraw(void) {
     zoomboxGfx(0);
-    if (zoomboxes[0].state == 0) {
+    if (zoomboxes[0].timer == 0) {
         int x = zoomboxes[0].x + 8;
         int y = zoomboxes[0].y + 3;
         textPrint(&x, &y, msgbox_msg, msgbox_colour);
@@ -814,11 +814,11 @@ static void mainPageTick(SoundtoolPageInfo *page) {
     int note;
     u16 pitch;
     SoundtoolFrontBox *b;
-    if (((front->joyflags & 0x10) && page->cur == 2) || (joyNewBut(0) & 4)) {
+    if (((front->flags & 0x10) && page->cur == 2) || (joyNewBut(0) & 4)) {
         snd.cursound--;
         if (snd.cursound < 0) snd.cursound = 1214;
         setcursound(snd.cursound);
-    } else if (((front->joyflags & 0x20) && page->cur == 2) || (joyNewBut(0) & 8)) {
+    } else if (((front->flags & 0x20) && page->cur == 2) || (joyNewBut(0) & 8)) {
         snd.cursound++;
         if (snd.cursound >= 1215) snd.cursound = 0;
         setcursound(snd.cursound);
@@ -828,7 +828,7 @@ static void mainPageTick(SoundtoolPageInfo *page) {
     gvSetValue(&gv_volume, sounds[snd.cursound].vol);
     if (joyNewBut(0) & 0x100) {
         front->numpages = 0;
-        front->joyflags = 0;
+        front->flags = 0;
         return;
     }
     if (joyNewBut(0) & 0x800) {
@@ -844,7 +844,7 @@ static void mainPageTick(SoundtoolPageInfo *page) {
         } else if (page->cur == 2) {
             first_sound = 0x80000000;
         }
-    } else if (front->joyflags & 0x10) {
+    } else if (front->flags & 0x10) {
         int idx = page->cur - 5;
         if ((u32)idx < 5) {
             snd.adsr[idx]--;
@@ -852,7 +852,7 @@ static void mainPageTick(SoundtoolPageInfo *page) {
         } else if (page->cur == 10) {
             note--;
         }
-    } else if (front->joyflags & 0x20) {
+    } else if (front->flags & 0x20) {
         int idx = page->cur - 5;
         if ((u32)idx < 5) {
             snd.adsr[idx]++;
@@ -956,9 +956,9 @@ __asm__(
 void soundtoolStart(void) {
     calcPitches();
     front->numpages = 0;
-    front->joyflags = 0;
+    front->flags = 0;
     frontPageSet(0, &main_page);
-    front->closing = 0;
-    front->joyflags = 0;
+    front->onDraw = 0;
+    front->flags = 0;
     setcursound(snd.cursound);
 }

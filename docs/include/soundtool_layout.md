@@ -8,18 +8,6 @@ Source: `include/soundtool_layout.h`
 
 ## Data
 
-### struct SoundtoolFrontState
-
-```c
-struct SoundtoolFrontState
-```
-
-The sound tool's view of the current front end state: navigation bits, repeat amount and page depth.
-
-Behavior:
-
-- Overlays the FrontDef that the front pointer selects; owned by the front end. soundtoolStart and the page ticks reset and change it.
-
 ### struct SoundtoolMenu
 
 ```c
@@ -47,18 +35,6 @@ Behavior:
 Invariants:
 
 - id 0x8000 marks a back item.
-
-### struct SoundtoolFrontBox
-
-```c
-struct SoundtoolFrontBox
-```
-
-A laid out clickable box of a sound tool page: screen rectangle, id and draw callback.
-
-Behavior:
-
-- Rebuilt each frame by stdMenumake and makebox inside the front end box storage; only valid until the page's next tick.
 
 ### struct SoundtoolPageInfo
 
@@ -112,20 +88,6 @@ Behavior:
 
 - Static instance gv_volume. mainPageTick loads it from the current sound, the menu code adjusts it and the result is written back to the sound.
 
-### struct SoundtoolZoomBox
-
-```c
-struct SoundtoolZoomBox
-```
-
-The sound tool's view of an animated zoom box used by its message popup.
-
-Behavior:
-
-- Overlays the zoomboxes array of the front end (ZoomboxState); startMessage sets entry 0 through zoomboxInit and messagePageDraw reads it.
-
-Note: The first five names do not match the underlying fields.
-
 ### struct StWindow
 
 ```c
@@ -158,6 +120,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [front_layout](front_layout.md), [zoombox_layout](zoombox_layout.md)
 - Used By: [include/soundtool](soundtool.md), [src/sound/soundtool](../src/sound/soundtool.md)
 - Related Blobs: none

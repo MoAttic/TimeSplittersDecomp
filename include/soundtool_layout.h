@@ -1,29 +1,15 @@
 #ifndef SOUNDTOOL_LAYOUT_H
 #define SOUNDTOOL_LAYOUT_H
 
+#include "types.h"
+#include "front_layout.h"
+#include "zoombox_layout.h"
+
 /**
- * The sound tool's view of the current front end state: navigation bits, repeat amount and page depth.
- * @behavior Overlays the FrontDef that the front pointer selects; owned by the front end. soundtoolStart and the page
- * ticks reset and change it.
+ * The front end state the front pointer selects; the sound tool reads flags and repeat_timer, changes numpages and
+ * clears onDraw.
  */
-typedef struct {
-    /** Holds the front end player index, despite the name. */
-    int curPage;
-    /** Holds the page array pointer, despite the name; not accessed through this type. */
-    int curItem;
-    /** Holds the box array pointer, despite the name; not accessed through this type. */
-    int curRow;
-    /** Input bits: 0x4 up, 0x8 down, 0x10 left, 0x20 right. */
-    int joyflags;
-    /** Repeat amount of a held direction. */
-    int joyhold;
-    /** Page stack depth; decremented to close the top page, 0 closes the tool. */
-    int numpages;
-    /** Pending page and pointer position fields of the front end. */
-    int pad18[4];
-    /** Cleared by soundtoolStart; this offset is the FrontDef onDraw callback. */
-    int closing;
-} SoundtoolFrontState;
+typedef FrontDef SoundtoolFrontState;
 
 /**
  * Header of a sound tool menu: item count and layout origin, followed in memory by the items.
@@ -37,10 +23,7 @@ typedef struct {
     u16 x;
     /** Y origin of the layout; also places the envelope box. */
     u16 y;
-    /** Header word not accessed by the sound tool. */
-    int selected;
-    /** Header word not accessed by the sound tool. */
-    int unk0c;
+    int pad[2];
 } SoundtoolMenu;
 
 /**
@@ -70,37 +53,14 @@ typedef struct {
     u16 left;
     /** Id focused when moving right. */
     u16 right;
-    /** Extra menu item word, not accessed by the sound tool. */
-    int arg;
-    /** Second extra word, not accessed by the sound tool. */
-    int unk1c;
+    int pad[2];
 } SoundtoolMenuItem;
 
 /**
- * A laid out clickable box of a sound tool page: screen rectangle, id and draw callback.
- * @behavior Rebuilt each frame by stdMenumake and makebox inside the front end box storage; only valid until the page's
- * next tick.
+ * A laid out box of a sound tool page, rebuilt each frame by stdMenumake and makebox inside the front end box storage;
+ * only valid until the page's next tick.
  */
-typedef struct {
-    /** Left edge in pixels. */
-    u16 x;
-    /** Top edge in pixels. */
-    u16 y;
-    /** Width in pixels. */
-    u16 w;
-    /** Height in pixels. */
-    u16 h;
-    /** Menu item id of the box. */
-    u16 id;
-    /** Box flags passed to makebox; not read by the sound tool. */
-    u16 flags;
-    /** Draw callback of the box (front end gfx). */
-    int unk0c;
-    /** Source menu item of the box; not read by the sound tool. */
-    int item;
-    /** Label of the box; not read by the sound tool. */
-    int text;
-} SoundtoolFrontBox;
+typedef Box SoundtoolFrontBox;
 
 /**
  * One open sound tool page: its definition, focused box and the boxes built this frame.
@@ -133,8 +93,8 @@ typedef struct {
     void (*draw)(SoundtoolPageInfo *);
     /** Id of the box focused when the page opens. */
     int flags;
-    /** Draw callback run after the boxes; 0 in the sound tool pages. */
-    int unk0c;
+    /** Draw callback run after the boxes; null in the sound tool pages. */
+    void (*drawAfter)(SoundtoolPageInfo *);
 } SoundtoolPageDef;
 
 /**
@@ -175,7 +135,7 @@ typedef struct {
     /** Suffix string slot; 0 here. */
     int label;
     /** Right edge slot of the value text; 0 selects the default. */
-    int unk1c;
+    int rightEdge;
     /** Left arrow offset slot; 0 selects the default. */
     int fmt;
     /** Right arrow offset slot; 0 selects the default. */
@@ -183,33 +143,10 @@ typedef struct {
 } SoundtoolGvVal;
 
 /**
- * The sound tool's view of an animated zoom box used by its message popup.
- * @behavior Overlays the zoomboxes array of the front end (ZoomboxState); startMessage sets entry 0 through zoomboxInit
- * and messagePageDraw reads it.
- * @note The first five names do not match the underlying fields.
+ * The zoom box record of the front end, used by the sound tool's message popup; startMessage sets entry 0 through
+ * zoomboxInit and messagePageDraw draws the text once timer is 0.
  */
-typedef struct {
-    /** Target rectangle left edge. */
-    int kind;
-    /** Target rectangle top edge. */
-    int flags;
-    /** Target rectangle right edge. */
-    int id;
-    /** Target rectangle bottom edge. */
-    int unk0c;
-    /** Packed fill colour. */
-    int cursor;
-    /** Current left edge. */
-    int x;
-    /** Current top edge. */
-    int y;
-    /** Current width. */
-    int w;
-    /** Current height. */
-    int h;
-    /** Animation frames left; 0 once the box is fully open and the text may be drawn. */
-    int state;
-} SoundtoolZoomBox;
+typedef ZoomboxState SoundtoolZoomBox;
 
 /**
  * View of the active screen window used to place sound tool drawing.
