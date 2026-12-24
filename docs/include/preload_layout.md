@@ -33,5 +33,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [bg_layout](bg_layout.md), [lv](../src/lv/lv.md)
+- Used By: [bg_layout](bg_layout.md), [sound_layout](sound_layout.md), [lv](../src/lv/lv.md)
 - Related Blobs: none

@@ -292,7 +292,7 @@ int gameStatusUpdated(void) {
             }
         }
         for (i = 0; i < lvnumplayers; i++) {
-            GunChr *chr = (GunChr *)players[i].prop->door;
+            ChrInfo *chr = (ChrInfo *)players[i].prop->door;
             if ((unsigned)chr->type < 80)
                 statsGetPlayer(i)->chars[chr->type]++;
         }
@@ -563,7 +563,7 @@ void gmDeathmatchTick(void) {
 
 void hudMessage(int player, const char *message);
 void hudShowScore(int player, int value);
-void playerMessage(GunPlayer *player, const char *message);
+void playerMessage(LsPlayer *player, const char *message);
 
 /**
  * Tracks the bag holder and adds up the holding time.
@@ -576,7 +576,7 @@ void gmBagTagTick(void) {
     int i;
 
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        if (chrinfo[i].flags) {
+        if (chrinfo[i].bagprop) {
             owner = i;
             break;
         }
@@ -778,7 +778,7 @@ void gmEscortSetup(void) {
  * @return 1 when it has arrived, else 0.
  */
 int gmEscorteeReachedDest(void) {
-    if (escortee_destpad >= 0 && escort[0] != 0 && escort[0]->type == 8 && ((EscortData *)escort[0]->door)->curPad == escortee_destpad) {
+    if (escortee_destpad >= 0 && escort[0] != 0 && escort[0]->type == 8 && ((EscortData *)escort[0]->door)->curpad == escortee_destpad) {
         return 1;
     }
     return 0;

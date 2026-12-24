@@ -307,9 +307,9 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
     if (mode == 4) {
         if (escort[0]->scale <= 0.0f) {
 #ifdef VERSION_US_1_1
-            *message = vafmt((char *)diedFormat, ((GunChr *)escort[0]->door)->name);
+            *message = vafmt((char *)diedFormat, ((CnChr *)escort[0]->door)->name);
 #else
-            *message = vafmt(diedFormat, ((GunChr *)escort[0]->door)->name, languages[cur_language][665]);
+            *message = vafmt(diedFormat, ((CnChr *)escort[0]->door)->name, languages[cur_language][665]);
 #endif
         }
         return;

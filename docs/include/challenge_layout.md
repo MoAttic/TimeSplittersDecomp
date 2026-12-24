@@ -8,6 +8,70 @@ Source: `include/challenge_layout.h`
 
 ## Data
 
+### struct GameGameParms
+
+```c
+struct GameGameParms
+```
+
+Original bug: New best story times are flagged with 0x40000000 shifted by the player index, so players 2 and 3 (counted from 0) set no bit.
+
+The 112-byte parameters and running counters of a match.
+
+Behavior:
+
+- Front ends build one and pass it to gameDeferedReset, which copies it to deferedgameparms; gameReset copies that, or a demo header, to curgameparms.
+
+Note: gameRestart clears flag bits 20 and above at each run; they record events of the run.
+
+### struct LevelStats
+
+```c
+struct LevelStats
+```
+
+Saved statistics of one level for a profile.
+
+Behavior:
+
+- Part of StatusStats; updated by gameStatusUpdated when a match ends without cheats.
+
+### struct ChallengeStats
+
+```c
+struct ChallengeStats
+```
+
+Saved result of one challenge for a profile.
+
+Behavior:
+
+- Part of StatusStats; updated for player 0 after a successful challenge.
+
+### struct GameLifeStats
+
+```c
+struct GameLifeStats
+```
+
+Lifetime statistics of one play category as the game module counts into them.
+
+Behavior:
+
+- The 396 byte record that stats.c declares as StatsLifeStats. gameStatusUpdated counts the match and the completed story levels, then passes it to statsAddToLife.
+
+### struct StatusStats
+
+```c
+struct StatusStats
+```
+
+Statistics block of a player profile as updated at match end.
+
+Behavior:
+
+- Returned by statsGetPlayer for each local player; stored in the profile and saved with it.
+
 ### struct ChallengeChr
 
 ```c
@@ -52,6 +116,6 @@ None.
 
 ## Related
 
-- Uses: [game_layout](game_layout.md)
-- Used By: [player_layout](player_layout.md), [src/game/game](../src/game/game.md)
+- Uses: [prop_layout](prop_layout.md)
+- Used By: [game_layout](game_layout.md), [player_layout](player_layout.md), [src/game/game](../src/game/game.md)
 - Related Blobs: none

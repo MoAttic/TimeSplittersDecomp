@@ -140,6 +140,11 @@ Page: [cartridge_layout](../include/cartridge_layout.md)
 
 Page: [challenge_layout](../include/challenge_layout.md)
 
+- [challenge_layout struct GameGameParms](../include/challenge_layout.md#struct-gamegameparms): The 112-byte parameters and running counters of a match. Bug: New best story times are flagged with 0x40000000 shifted by the player index, so players 2 and 3 (counted from 0) set no bit.
+- [challenge_layout struct LevelStats](../include/challenge_layout.md#struct-levelstats): Saved statistics of one level for a profile.
+- [challenge_layout struct ChallengeStats](../include/challenge_layout.md#struct-challengestats): Saved result of one challenge for a profile.
+- [challenge_layout struct GameLifeStats](../include/challenge_layout.md#struct-gamelifestats): Lifetime statistics of one play category as the game module counts into them.
+- [challenge_layout struct StatusStats](../include/challenge_layout.md#struct-statusstats): Statistics block of a player profile as updated at match end.
 - [challenge_layout struct ChallengeChr](../include/challenge_layout.md#struct-challengechr): One 16 byte entry of the character list of a challenge.
 - [challenge_layout struct ChallengeCondition](../include/challenge_layout.md#struct-challengecondition): One rule of a challenge: a game quantity, a comparison with a constant and what the outcome means.
 - [challenge_layout struct ChallengeDef](../include/challenge_layout.md#struct-challengedef): Static description of one of the 27 challenges: its texts, level, mode, win conditions, weapons, characters and start point.
@@ -423,15 +428,11 @@ Page: [include/game](../include/game.md)
 
 Page: [game_layout](../include/game_layout.md)
 
-- [game_layout struct GameGameParms](../include/game_layout.md#struct-gamegameparms): The 112-byte parameters and running counters of a match. Bug: New best story times are flagged with 0x40000000 shifted by the player index, so players 2 and 3 (counted from 0) set no bit.
 - [game_layout struct RankEntry](../include/game_layout.md#struct-rankentry): One 8 byte row of a ranking table: a score and whom it belongs to.
 - [game_layout struct LastStandInfo](../include/game_layout.md#struct-laststandinfo): The play area of one Last Stand level.
-- [game_layout struct LevelStats](../include/game_layout.md#struct-levelstats): Saved statistics of one level for a profile.
-- [game_layout struct ChallengeStats](../include/game_layout.md#struct-challengestats): Saved result of one challenge for a profile.
-- [game_layout struct GameLifeStats](../include/game_layout.md#struct-gamelifestats): Lifetime statistics of one play category as the game module counts into them.
-- [game_layout struct StatusStats](../include/game_layout.md#struct-statusstats): Statistics block of a player profile as updated at match end.
 - [game_layout struct BagPad](../include/game_layout.md#struct-bagpad): Level pad record giving its reference and position.
 - [game_layout struct LsData](../include/game_layout.md#struct-lsdata): The start of a character record as Last Stand reads it, up to the out of area deadline.
+- [game_layout struct LsPlayer](../include/game_layout.md#struct-lsplayer): A 1820 byte player record as the game modes read it: the movement state and the player's prop.
 
 ## include/game_libc.h
 
@@ -1142,7 +1143,6 @@ Page: [signon_layout](../include/signon_layout.md)
 
 Page: [sound_layout](../include/sound_layout.md)
 
-- [sound_layout struct SoundPreloadFile](../include/sound_layout.md#struct-soundpreloadfile): View of a preload table entry giving the loaded data and size of a sound file.
 - [sound_layout struct SoundEntry](../include/sound_layout.md#struct-soundentry): One entry of the static sound table as playback uses it: file, envelope, pitch, volume, flags and where the sample is in sound memory.
 - [sound_layout struct SoundPlayer](../include/sound_layout.md#struct-soundplayer): View of a player record with the eye position and view matrix used to attenuate and pan sounds.
 - [sound_layout struct SoundSlot](../include/sound_layout.md#struct-soundslot): The sound table entry as the delayed sound streaming code uses it, with the sample address held as a pointer.
@@ -1157,15 +1157,12 @@ Page: [include/soundtool](../include/soundtool.md)
 
 Page: [soundtool_layout](../include/soundtool_layout.md)
 
-- [soundtool_layout struct SoundtoolFrontState](../include/soundtool_layout.md#struct-soundtoolfrontstate): The sound tool's view of the current front end state: navigation bits, repeat amount and page depth.
 - [soundtool_layout struct SoundtoolMenu](../include/soundtool_layout.md#struct-soundtoolmenu): Header of a sound tool menu: item count and layout origin, followed in memory by the items.
 - [soundtool_layout struct SoundtoolMenuItem](../include/soundtool_layout.md#struct-soundtoolmenuitem): One sound tool menu item: label, position, focus id, behaviour flags, linked data and navigation neighbours.
-- [soundtool_layout struct SoundtoolFrontBox](../include/soundtool_layout.md#struct-soundtoolfrontbox): A laid out clickable box of a sound tool page: screen rectangle, id and draw callback.
 - [soundtool_layout struct SoundtoolPageInfo](../include/soundtool_layout.md#struct-soundtoolpageinfo): One open sound tool page: its definition, focused box and the boxes built this frame.
 - [soundtool_layout struct SoundtoolPageDef](../include/soundtool_layout.md#struct-soundtoolpagedef): Static definition of a sound tool page: callbacks and the item focused when it opens.
 - [soundtool_layout struct DispVal](../include/soundtool_layout.md#struct-dispval): Value label list of a sound tool variable, laid out as two value and string index pairs.
 - [soundtool_layout struct SoundtoolGvVal](../include/soundtool_layout.md#struct-soundtoolgvval): An editable value of the sound tool menu, such as the volume.
-- [soundtool_layout struct SoundtoolZoomBox](../include/soundtool_layout.md#struct-soundtoolzoombox): The sound tool's view of an animated zoom box used by its message popup.
 - [soundtool_layout struct StWindow](../include/soundtool_layout.md#struct-stwindow): View of the active screen window used to place sound tool drawing.
 - [soundtool_layout struct SndToolState](../include/soundtool_layout.md#struct-sndtoolstate): The sound tool's current selection: sound number and its envelope values.
 
