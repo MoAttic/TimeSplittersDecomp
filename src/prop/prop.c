@@ -2830,24 +2830,14 @@ void headPropTick(Prop *p) {
             p->fpos[1] = bounce[1] * len * 0.6f;
             p->fpos[2] = bounce[2] * len * 0.6f;
 #else
-            {
-                register float vx __asm__("$f1");
-                register float vy __asm__("$f2");
-                register float vz __asm__("$f3");
-
-                if (updateframesf != 0.0f) {
-                    vx = bounce[0] * len * 0.6f / updateframesf;
-                    vy = bounce[1] * len * 0.6f / updateframesf;
-                    vz = bounce[2] * len * 0.6f / updateframesf;
-                    __asm__ volatile("");
-                } else {
-                    vx = bounce[0] * len * 0.6f;
-                    vy = bounce[1] * len * 0.6f;
-                    vz = bounce[2] * len * 0.6f;
-                }
-                p->fpos[0] = vx;
-                p->fpos[1] = vy;
-                p->fpos[2] = vz;
+            if (updateframesf != 0.0f) {
+                p->fpos[0] = bounce[0] * len * 0.6f / updateframesf;
+                p->fpos[1] = bounce[1] * len * 0.6f / updateframesf;
+                p->fpos[2] = bounce[2] * len * 0.6f / updateframesf;
+            } else {
+                p->fpos[0] = bounce[0] * len * 0.6f;
+                p->fpos[1] = bounce[1] * len * 0.6f;
+                p->fpos[2] = bounce[2] * len * 0.6f;
             }
 #endif
         } else {
@@ -2882,9 +2872,9 @@ void headPropTick(Prop *p) {
             }
         }
         {
-            register float sx __asm__("$f20");
-            register float sy __asm__("$f21");
-            register float sz __asm__("$f22");
+            register float sx;
+            register float sy;
+            register float sz;
 
             sx = ((HeadMtx *)p->ob->mtx)->f[12];
             sy = ((HeadMtx *)p->ob->mtx)->f[13];
@@ -2897,7 +2887,6 @@ void headPropTick(Prop *p) {
                 float ry = data->ang[1] * 3.1415927f / 180.0f;
                 float rz = data->ang[2] * 3.1415927f / 180.0f;
 
-                __asm__ volatile("" : : "f" (rx), "f" (ry), "f" (rz));
                 matrixRotZXY((float *)m, rx, ry, rz);
             }
             sceVu0MulMatrix(p->ob->mtx, p->ob->mtx, m);
@@ -5053,6 +5042,10 @@ int moveTestWall(int *walls, int, float *box, float *pos, float radius, float he
  * @param out Output.
  * @return Fraction of the move allowed.
  */
+static __inline__ float propWallProduct(float a, float b) {
+    return a * b;
+}
+
 float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radius, float height, float *dir,
                         float *normal, float *out) {
     float wallNormal[2];
@@ -5082,10 +5075,10 @@ float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radiu
                 continue;
             }
             {
-                register float dz __asm__("$f4") = w->v[6] - pos[2];
+                register float dz = w->v[6] - pos[2];
                 float dx;
 
-                dz = (w->v[0] - w->v[4]) * dz;
+                dz = propWallProduct(w->v[0] - w->v[4], dz);
                 dx = w->v[4] - pos[0];
                 if ((dx * (w->v[2] - w->v[6]) <= dz) != b) {
                     continue;
@@ -5130,7 +5123,7 @@ float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radiu
             float len;
             register float x = pos[0];
             register float y = pos[1];
-            register float n0 __asm__("$f5") = wallNormal[0];
+            register float n0 = wallNormal[0];
 
             v[0] = x + push * n0;
             v[2] = pos[2] + push * n1;
@@ -6746,55 +6739,26 @@ int bgLineTest(int room, const float *origin, const float *direction, int type,
         float *distance, float *normal, int index, int flags, int, int);
 
 int propMovingPropInRange(const float origin[3], int room, float radius) {
-    register int i __asm__("$17") = bgNumRooms;
-    register const float *position __asm__("$16") = origin;
+    int i;
     float radiusSquared = radius * radius;
 
-    if (i < num_props) {
-        register int stride __asm__("$2") = sizeof(*levelprops);
-        register float heightOffset __asm__("$f21") = 1.0f;
-        register int offset __asm__("$18");
-        register unsigned int removedMask __asm__("$22");
-        register int doorType __asm__("$21");
-        register int objectType __asm__("$20");
+    for (i = bgNumRooms; i < num_props; i++) {
+        Prop *p = &levelprops[i];
+        float delta[3];
 
-        __asm__ ("" : "+r" (stride));
-        offset = i * stride;
-        /* Keep the initial loop offset ahead of the constant loads under ee-gcc. */
-        __asm__ ("lui %0,%3\n\tli %1,%4\n\tli %2,%5"
-                : "=r" (removedMask), "=r" (doorType), "=r" (objectType)
-                : "i" (0x80000000u >> 16), "i" (8), "i" (256), "r" (offset));
-        __asm__ ("" : "+f" (heightOffset), "+r" (removedMask), "+r" (doorType),
-                "+r" (objectType), "+r" (offset));
-        do {
-            Prop *p = (Prop *)((unsigned char *)levelprops + offset);
-            float delta[3];
-            if (p->flags10 & removedMask) {
-                goto next;
+        if (p->flags10 & 0x80000000) {
+            continue;
+        }
+        if ((p->type == 8 && (PROP_CHR_DATA(p)->flags2716 & 0x2010) == 0 && PROP_CHR_DATA(p)->flags2716 != 0)
+                || p->type == 256) {
+            delta[0] = p->pos[0] - origin[0];
+            delta[1] = p->pos[1] + 1.0f - origin[1];
+            delta[2] = p->pos[2] - origin[2];
+            if (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2] < radiusSquared
+                    && bgLineTest(room, origin, delta, 0, 0, 0, 0, -3, 0, 0) == 0) {
+                return 1;
             }
-            if (p->type == doorType) {
-                int flags = PROP_CHR_DATA(p)->flags2716;
-                if ((flags & 0x2010) == 0 && flags != 0) {
-                    goto testRange;
-                }
-            }
-            if (p->type == objectType) {
-testRange:
-                {
-                    float y = position[1];
-                    float z = position[2];
-                    delta[0] = p->pos[0] - position[0];
-                    delta[1] = p->pos[1] + heightOffset - y;
-                    delta[2] = p->pos[2] - z;
-                    if (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2] < radiusSquared
-                            && bgLineTest(room, position, delta, 0, 0, 0, 0, -3, 0, 0) == 0) {
-                        return 1;
-                    }
-                }
-            }
-next:
-            offset += sizeof(*levelprops);
-        } while (++i < num_props);
+        }
     }
     return 0;
 }
