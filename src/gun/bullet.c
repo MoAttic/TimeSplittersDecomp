@@ -23,7 +23,225 @@ unsigned int newrnd(void);
 void soundDelayStartEx(int sfx, float *pos, int delay, int);
 
 
-__asm__(".include \"asm/data/gun/bullet.c.0/data.s\"");
+/**
+ * Controller rumble of a hit, one pair per bullet type.
+ *
+ * @behavior explosionDamage in prop.c copies the pair of the bullet type that hit a player into that player's rumble
+ *     fields. Explosive types and type -1 do not read the table.
+ */
+float dualshockbulletdamage[20][2] = {
+    { 0.0f, 0.0f },
+    { 0.9f, 0.7f },
+    { 0.9f, 0.7f },
+    { 0.9f, 0.8f },
+    { 1.0f, 0.8f },
+    { 1.0f, 0.8f },
+    { 1.0f, 0.8f },
+    { 1.0f, 0.8f },
+    { 0.0f, 0.0f },
+    { 0.0f, 0.0f },
+    { 0.0f, 0.0f },
+    { 0.0f, 0.0f },
+    { 0.0f, 0.0f },
+    { 0.0f, 0.0f },
+    { 0.0f, 0.0f },
+    { 0.0f, 0.0f },
+    { 0.0f, 0.0f },
+    { 0.0f, 0.0f },
+    { 1.0f, 0.8f },
+    { 0.0f, 0.0f },
+};
+
+/** Ricochet sounds of surface type 0, ended by 0. */
+int ricochetsounds_0[] = {
+    121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 0,
+};
+
+/** Ricochet sounds for wood, first variant, ended by 0. */
+int ricochetsounds_wood1[] = {
+    385, 0,
+};
+
+/** Ricochet sounds for wood, second variant, ended by 0. */
+int ricochetsounds_wood2[] = {
+    386, 0,
+};
+
+/** Ricochet sounds for stone, ended by 0. */
+int ricochetsounds_stone[] = {
+    387, 411, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 0,
+};
+
+/** Ricochet sounds for tile, ended by 0. */
+int ricochetsounds_tile[] = {
+    388, 0,
+};
+
+/** Ricochet sounds for paper, first variant, ended by 0. */
+int ricochetsounds_paper1[] = {
+    389, 0,
+};
+
+/** Ricochet sounds for paper, second variant, ended by 0. */
+int ricochetsounds_paper2[] = {
+    390, 0,
+};
+
+/** Ricochet sounds for glass, first variant, ended by 0. */
+int ricochetsounds_glass1[] = {
+    391, 0,
+};
+
+/** Ricochet sounds for glass, second variant, ended by 0. */
+int ricochetsounds_glass2[] = {
+    392, 0,
+};
+
+/** Ricochet sounds for water, first variant, ended by 0. */
+int ricochetsounds_water1[] = {
+    393, 0,
+};
+
+/** Ricochet sounds for water, second variant, ended by 0. */
+int ricochetsounds_water2[] = {
+    394, 0,
+};
+
+/** Ricochet sounds for a dirt floor, ended by 0. */
+int ricochetsounds_dirtfloor[] = {
+    395, 0,
+};
+
+/** Ricochet sounds for metal, variant 1, ended by 0. */
+int ricochetsounds_metal1[] = {
+    396, 407, 408, 0,
+};
+
+/** Ricochet sounds for metal, variant 2, ended by 0. */
+int ricochetsounds_metal2[] = {
+    397, 0,
+};
+
+/** Ricochet sounds for metal, variant 3, ended by 0. */
+int ricochetsounds_metal3[] = {
+    398, 410, 0,
+};
+
+/** Ricochet sounds for metal, variant 4, ended by 0. */
+int ricochetsounds_metal4[] = {
+    399, 0,
+};
+
+/** Ricochet sounds for metal, variant 5, ended by 0. */
+int ricochetsounds_metal5[] = {
+    400, 0,
+};
+
+/** Ricochet sounds for metal, variant 6, ended by 0. */
+int ricochetsounds_metal6[] = {
+    401, 0,
+};
+
+/** Ricochet sounds for metal, variant 7, ended by 0. */
+int ricochetsounds_metal7[] = {
+    402, 0,
+};
+
+/** Ricochet sounds for a chain fence, ended by 0. */
+int ricochetsounds_chainfence[] = {
+    403, 0,
+};
+
+/** Ricochet sounds for a body, ended by 0. */
+int ricochetsounds_body[] = {
+    404, 0,
+};
+
+/** Ricochet sounds for a duck, ended by 0. */
+int ricochetsounds_duck[] = {
+    405, 0,
+};
+
+/** Ricochet sounds for a robot, variant 1, ended by 0. */
+int ricochetsounds_robot1[] = {
+    406, 0,
+};
+
+/** Ricochet sounds for a robot, variant 2, ended by 0. */
+int ricochetsounds_robot2[] = {
+    407, 0,
+};
+
+/** Ricochet sounds for a robot, variant 3, ended by 0. */
+int ricochetsounds_robot3[] = {
+    408, 0,
+};
+
+/** Ricochet sounds for other surfaces, variant 1, ended by 0. */
+int ricochetsounds_misc1[] = {
+    409, 0,
+};
+
+/** Ricochet sounds for other surfaces, variant 2, ended by 0. */
+int ricochetsounds_misc2[] = {
+    410, 0,
+};
+
+/** Ricochet sounds for other surfaces, variant 3, ended by 0. */
+int ricochetsounds_misc3[] = {
+    411, 387, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 0,
+};
+
+/** Ricochet sounds for other surfaces, variant 4, ended by 0. */
+int ricochetsounds_misc4[] = {
+    412, 0,
+};
+
+/** Ricochet sounds for other surfaces, variant 5, ended by 0. */
+int ricochetsounds_misc5[] = {
+    413, 0,
+};
+
+/** Ricochet sounds for other surfaces, variant 6, ended by 0. */
+int ricochetsounds_misc6[] = {
+    414, 0,
+};
+
+/** Ricochet sounds for other surfaces, variant 7, ended by 0. */
+int ricochetsounds_misc7[] = {
+    415, 0,
+};
+
+/** Ricochet sounds for other surfaces, variant 8, ended by 0. */
+int ricochetsounds_misc8[] = {
+    416, 0,
+};
+
+/** Ricochet sounds for other surfaces, variant 9, ended by 0. */
+int ricochetsounds_misc9[] = {
+    417, 0,
+};
+
+/** Ricochet sounds for other surfaces, variant 10, ended by 0. */
+int ricochetsounds_misc10[] = {
+    418, 0,
+};
+
+/** Ricochet sound list of each surface type, indexed by the `type` of `ricochetsfx`. */
+int *ricochetsoundarrays[] = {
+    ricochetsounds_0, ricochetsounds_wood1, ricochetsounds_wood2,
+    ricochetsounds_stone, ricochetsounds_tile, ricochetsounds_paper1,
+    ricochetsounds_paper2, ricochetsounds_glass1, ricochetsounds_glass2,
+    ricochetsounds_water1, ricochetsounds_water2, ricochetsounds_dirtfloor,
+    ricochetsounds_metal1, ricochetsounds_metal2, ricochetsounds_metal3,
+    ricochetsounds_metal4, ricochetsounds_metal5, ricochetsounds_metal6,
+    ricochetsounds_metal7, ricochetsounds_chainfence, ricochetsounds_body,
+    ricochetsounds_duck, ricochetsounds_robot1, ricochetsounds_robot2,
+    ricochetsounds_robot3, ricochetsounds_misc1, ricochetsounds_misc2,
+    ricochetsounds_misc3, ricochetsounds_misc4, ricochetsounds_misc5,
+    ricochetsounds_misc6, ricochetsounds_misc7, ricochetsounds_misc8,
+    ricochetsounds_misc9, ricochetsounds_misc10,
+};
 /** Pool of bullet slots. */
 Bullet *bullets __attribute__((section(".sbss"))) = 0;
 /** First slot of the shot and mine lists. */
@@ -871,7 +1089,3 @@ void bulletMakeAttachedMinesInvisible(void *prop) {
     }
 }
 
-__asm__("	.pushsection .text,\"ax\",@progbits
-	.p2align 3
-	.popsection
-");
