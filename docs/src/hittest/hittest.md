@@ -194,7 +194,7 @@ Returns: 1 on a hit, 0 otherwise.
 ### hittestLineCyl
 
 ```c
-int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, float r, float h0, float dx0, float dy0, float dz0, float px0, float py0, float pz0);
+int hittestLineCyl(float *hit, float *normal, float cx, float cy, float cz, float r, float h, float dx, float dy, float dz, float px, float py, float pz);
 ```
 
 Original bug: normal is the reversed ray direction, not a surface normal. A ray entering through a cap gets the point on the side surface, which can lie above or below the cylinder.
@@ -209,27 +209,27 @@ Behavior:
 
 Invariants:
 
-- The distances are horizontal, so (dx0, dz0) MUST have unit length for the heights and hit point to be right.
+- The distances are horizontal, so (dx, dz) MUST have unit length for the heights and hit point to be right.
 
 Parameters:
 
 - `hit`: Receives the hit point, 3 floats.
 - `normal`: Receives the negated ray direction, 3 floats.
 - `cx`: Cylinder centre x.
-- `cy0`: Cylinder base y.
+- `cy`: Cylinder base y.
 - `cz`: Cylinder centre z.
 - `r`: Cylinder radius.
-- `h0`: Cylinder height.
-- `dx0`: Ray direction x.
-- `dy0`: Ray direction y.
-- `dz0`: Ray direction z.
-- `px0`: Ray start x.
-- `py0`: Ray start y.
-- `pz0`: Ray start z.
+- `h`: Cylinder height.
+- `dx`: Ray direction x.
+- `dy`: Ray direction y.
+- `dz`: Ray direction z.
+- `px`: Ray start x.
+- `py`: Ray start y.
+- `pz`: Ray start z.
 
 Returns: 1 on a hit, 0 otherwise.
 
-Note: Quirk: register pinning and hand written asm keep the original code; the hit blocks sit on one line so cross jumping merges them.
+Note: Quirk: one register pin on the z term of the projection keeps the original registers for the two products. len keeps the direction length while inv holds its reciprocal, and ez is reused for the distance to the closest approach. The four identical hit blocks are merged by cross jumping.
 
 ### hitTestLineCylinder
 

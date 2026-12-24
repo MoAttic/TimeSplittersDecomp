@@ -556,69 +556,49 @@ int hittestLinePoly(float *origin, float *dir, float verts[][3], unsigned char *
  * @param hit Receives the hit point, 3 floats.
  * @param normal Receives the negated ray direction, 3 floats.
  * @param cx Cylinder centre x.
- * @param cy0 Cylinder base y.
+ * @param cy Cylinder base y.
  * @param cz Cylinder centre z.
  * @param r Cylinder radius.
- * @param h0 Cylinder height.
- * @param dx0 Ray direction x.
- * @param dy0 Ray direction y.
- * @param dz0 Ray direction z.
- * @param px0 Ray start x.
- * @param py0 Ray start y.
- * @param pz0 Ray start z.
+ * @param h Cylinder height.
+ * @param dx Ray direction x.
+ * @param dy Ray direction y.
+ * @param dz Ray direction z.
+ * @param px Ray start x.
+ * @param py Ray start y.
+ * @param pz Ray start z.
  * @return 1 on a hit, 0 otherwise.
  * @bug normal is the reversed ray direction, not a surface normal. A ray entering through a cap
  *   gets the point on the side surface, which can lie above or below the cylinder.
  * @hazard hit and normal MUST NOT be null.
- * @invariant The distances are horizontal, so (dx0, dz0) MUST have unit length for the heights and
+ * @invariant The distances are horizontal, so (dx, dz) MUST have unit length for the heights and
  *   hit point to be right.
- * @note Quirk: register pinning and hand written asm keep the original code; the hit blocks sit on
- *   one line so cross jumping merges them.
+ * @note Quirk: one register pin on the z term of the projection keeps the original registers for
+ *   the two products. len keeps the direction length while inv holds its reciprocal, and ez is
+ *   reused for the distance to the closest approach. The four identical hit blocks are merged by
+ *   cross jumping.
  */
-int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, float r, float h0,
-        float dx0, float dy0, float dz0, float px0, float py0, float pz0) {
-    float dx = dx0;
-    float dz = dz0;
-    float px = px0;
-    float pz = pz0;
-    float py = py0;
-    float h = h0;
-    float cy = cy0;
-    float dy = dy0;
+int hittestLineCyl(float *hit, float *normal, float cx, float cy, float cz, float r, float h,
+        float dx, float dy, float dz, float px, float py, float pz) {
     float ex = px - cx;
     float ez = pz - cz;
     float len = sqrtf(dx * dx + dz * dz);
-    register float inv __asm__("$f3");
-    register float one __asm__("$f0") = 1.0f;
-    float ca = ez * dx;
-    float cb = ex * dz;
-    float cross;
-    float s;
-    register float y __asm__("$f0");
-    float top;
-    register float d __asm__("$f22");
-    float tEnter;
-    register float tExit __asm__("$f3");
-    float m;
+    float inv = 1.0f / len;
+    float cross = (ez * dx - ex * dz) * inv;
+    float s, top, y, tEnter, tExit;
     int c1, c2;
-
-    inv = one / len;
-    cross = (ca - cb) * inv;
 
     if (r < cross || r < -cross) {
         return 0;
     }
     {
-        register float lo __asm__("$f1") = r - cross;
-        float hi = r + cross;
         register float da __asm__("$f2") = ez * dz;
-        register float db __asm__("$f0") = ex * dx;
 
-        d = (db + da) * -inv;
-        s = sqrtf(hi * lo);
+        /* ez is done as an offset; it now holds the distance to the closest approach */
+        ez = (ex * dx + da) * -inv;
     }
-    tEnter = d - s;
-    tExit = d + s;
+    s = sqrtf((r + cross) * (r - cross));
+    tEnter = ez - s;
+    tExit = ez + s;
     if (tEnter < 0.0f) {
         if (r * r < tEnter * tEnter + cross * cross) {
             return 0;
@@ -630,8 +610,7 @@ int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, flo
         }
     }
     top = cy + h;
-    m = tEnter * dy;
-    y = py + m;
+    y = py + tEnter * dy;
     if (top < y) {
         c1 = 1;
     } else if (y < cy) {
@@ -639,11 +618,7 @@ int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, flo
     } else {
         c1 = 2;
     }
-    {
-        float m = tExit * dy;
-
-        y = py + m;
-    }
+    y = py + tExit * dy;
     if (top < y) {
         c2 = 1;
     } else if (y < cy) {
@@ -652,28 +627,22 @@ int hittestLineCyl(float *hit, float *normal, float cx, float cy0, float cz, flo
         c2 = 2;
     }
 #define HITTEST_CYL_HIT() { \
-    float hz = tEnter * dz; \
-    float hy; \
-    float hx; \
-    register float nx __asm__("$f4"); \
-    float ny; \
-    float nz; \
-    __asm__("mul.s %0,%1,%2" : "=f" (hx) : "f" (tEnter), "f" (dx), "f" (hz)); \
-    __asm__("add.s %0,%1,%2" : "=f" (hy) : "f" (py), "f" (m), "f" (hx)); \
-    __asm__("add.s %0,%1,%0" : "+f" (hz) : "f" (pz), "f" (hy)); \
-    __asm__("add.s %0,%1,%0" : "+f" (hx) : "f" (px), "f" (hz)); \
-    __asm__("swc1 %1,%0" : "=m" (hit[1]) : "f" (hy), "f" (hx)); \
-    __asm__("neg.s %0,%1" : "=f" (nx) : "f" (dx), "m" (hit[1])); \
-    __asm__("neg.s %0,%1" : "=f" (ny) : "f" (dy), "f" (nx)); \
-    __asm__("swc1 %1,%0" : "=m" (hit[2]) : "f" (hz), "f" (ny)); \
-    __asm__("neg.s %0,%1" : "=f" (nz) : "f" (dz), "m" (hit[2])); \
-    __asm__("swc1 %1,%0" : "=m" (hit[0]) : "f" (hx), "f" (nz)); \
-    __asm__("swc1 %1,%0" : "=m" (normal[0]) : "f" (nx), "m" (hit[0])); \
-    __asm__("swc1 %1,%0" : "=m" (normal[1]) : "f" (ny), "m" (normal[0])); \
-    __asm__("swc1 %1,%0" : "=m" (normal[2]) : "f" (nz), "m" (normal[1])); \
+    hit[1] = py + tEnter * dy; \
+    hit[0] = px + tEnter * dx; \
+    hit[2] = pz + tEnter * dz; \
+    normal[0] = -dx; \
+    normal[1] = -dy; \
+    normal[2] = -dz; \
     goto found; }
-    /* All copies of the hit block sit on one line so cross jumping merges them. */
-    if (c1 == c2) { if (c1 == 2) HITTEST_CYL_HIT(); return 0; } switch (c1) { case 1: HITTEST_CYL_HIT(); case 2: HITTEST_CYL_HIT(); case 3: HITTEST_CYL_HIT(); }
+    if (c1 == c2) {
+        if (c1 == 2) HITTEST_CYL_HIT();
+        return 0;
+    }
+    switch (c1) {
+    case 1: HITTEST_CYL_HIT();
+    case 2: HITTEST_CYL_HIT();
+    case 3: HITTEST_CYL_HIT();
+    }
 found:
     return 1;
 }
