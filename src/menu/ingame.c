@@ -82,26 +82,6 @@ void main_pageGfx(MenuPage *page);
 static void challengePageTick(void);
 static void storyPageTick(void);
 static void mainPageTick(MenuPage *page);
-#ifdef VERSION_US_1_1
-/* us-1.1 labels its menu rows with string addresses that still sit in the assembly data. */
-__asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0840.s\"");
-
-static IgmItem challenge_page __attribute__((section(".data"))) = {
-    (void (*)(MenuPage *))challengePageTick, (void (*)(MenuPage *))challenge_pageGfx, 1, 0
-};
-
-__asm__(".include \"asm/data/menu/ingame.c.0/data.0850_08e0.s\"");
-
-static IgmItem story_page __attribute__((section(".data"))) = {
-    (void (*)(MenuPage *))storyPageTick, (void (*)(MenuPage *))story_pageGfx, 1, 0
-};
-
-__asm__(".include \"asm/data/menu/ingame.c.0/data.08f0_0900.s\"");
-
-static IgmItem main_page __attribute__((section(".data"))) = {
-    mainPageTick, main_pageGfx, 0, 0
-};
-#else
 void setupcontrols_pageTick(MenuPage *page);
 void setupcontrols_pageGfx(MenuPage *page);
 void setup_pageTick(MenuPage *page);
@@ -132,62 +112,121 @@ void vibmode_onchange(int *val);
 #define MENU_ITEM_GAP_Y 0
 #endif
 
+#ifdef VERSION_US_1_1
+extern const char igmFmtOneTime[];
+extern const char igmFmtPercentExact[];
+extern const char igmFmtPercent[];
+extern const char igmNone[];
+extern const char igmFmtAward[];
+extern const char igmUnarmed[];
+extern const char igmFailed[];
+extern const char igmNoTime[];
+#else
+extern const char igmFmtTimes[];
+extern const char igmFmtPercentExact[];
+extern const char igmFmtPercent[];
+extern const char igmFmtAward[];
+#endif
+
+/* A menu label is a string table id, or the text itself in us-1.1, which has no language table. */
+#ifdef VERSION_US_1_1
+#define MENU_TEXT(id, text) ((int)(text))
+#else
+#define MENU_TEXT(id, text) (id)
+#endif
+
+#ifdef VERSION_US_1_1
+/** Titles of the ten pause menu tabs. */
+char *topmenus[10] __attribute__((section(".data"))) = {
+    "STATISTICS", "P# LOSSES", "P# KILLS", "SCORES", "STORY",
+    "CHALLENGE", "PAUSE", "SETUP", "END GAME", "AWARDS"
+};
+#else
+/** String ids of the titles of the ten pause menu tabs. */
 s16 topmenus[10] __attribute__((section(".data"))) = {
     1034, 1035, 1036, 1037, 1038,
     1039, 1040, 1041, 1042, 1043
 };
+#endif
+
+#ifdef VERSION_US_1_1
+/** Title prompt of a finished results menu. */
+const char igmPressStart[] = "PRESS START";
+/** Submenu hint of the custom controls page. */
+const char igmCancel[] = "^3 Cancel";
+/** Submenu hint of the control setup page with the custom layout. */
+const char igmBackEdit[] = "^3 Back  ^2 Edit";
+/** Submenu hint of the other pages. */
+const char igmBack[] = "^3 Back";
+/** Prints a number. */
+const char igmFmtD[] = "%d";
+#endif
+
 GVDisp disp_analogstick[3] __attribute__((section(".data"))) = {
-    { 0, 0x419 },
-    { 1, 0x41a },
+    { 0, MENU_TEXT(0x419, "Left Analog Stick") },
+    { 1, MENU_TEXT(0x41a, "Right Analog Stick") },
     { 0, 0 }
 };
+/**
+ * Value names of the bindable buttons.
+ *
+ * @invariant Entry values index gc_buttons.
+ */
 GVDisp disp_buttons[15] __attribute__((section(".data"))) = {
-    { 0, 0x41b },
-    { 1, 0x41c },
-    { 2, 0x41d },
-    { 3, 0x41e },
-    { 4, 0x4d4 },
-    { 5, 0x4d5 },
-    { 6, 0x4d6 },
-    { 7, 0x4d7 },
-    { 8, 0x4d8 },
-    { 9, 0x4d9 },
-    { 0xa, 0x4da },
-    { 0xb, 0x4db },
-    { 0xc, 0x4dc },
-    { 0xd, 0x4dd },
+    { 0, MENU_TEXT(0x41b, "Up directional button") },
+    { 1, MENU_TEXT(0x41c, "Down directional button") },
+    { 2, MENU_TEXT(0x41d, "Left directional button") },
+    { 3, MENU_TEXT(0x41e, "Right directional button") },
+    { 4, MENU_TEXT(0x4d4, "^3") },
+    { 5, MENU_TEXT(0x4d5, "^2") },
+    { 6, MENU_TEXT(0x4d6, "^4") },
+    { 7, MENU_TEXT(0x4d7, "^1") },
+    { 8, MENU_TEXT(0x4d8, "L1") },
+    { 9, MENU_TEXT(0x4d9, "L2") },
+    { 0xa, MENU_TEXT(0x4da, "R1") },
+    { 0xb, MENU_TEXT(0x4db, "R2") },
+    { 0xc, MENU_TEXT(0x4dc, "L3") },
+    { 0xd, MENU_TEXT(0x4dd, "R3") },
     { 0, 0 }
 };
+/** Pad button mask of each disp_buttons value, ending with -1. */
 int gc_buttons[15] __attribute__((section(".data"))) = {
     0x1000, 0x4000, 0x8000, 0x2000,
     0x10, 0x40, 0x80, 0x20,
     4, 1, 8, 2,
     0x200, 0x400, -1
 };
+/** Raw ControlList header of the custom controls page: counts, origin and scroll state. */
 u16 controls_list[8] __attribute__((section(".data"))) = {
     0x13, 3, 0xfd66, 0x44, 0, 0, 0, 0
 };
+/**
+ * Rows of the custom controls page, ending with the accept item.
+ *
+ * @invariant controlOnChange relies on controlsorder matching this row order.
+ */
 ControlItem controlsmenu_items[19] __attribute__((section(".data"))) = {
-    { 0x41f, 0, 0, 0xf, 0, 0, { 0x8000, 0x10, 0, 0 } },
-    { 0x420, 0, 0, 0x10, 0, 0, { 0xf, 0x11, 0, 0 } },
-    { 0x421, 0, 0, 0x11, 0, 0, { 0x10, 0x12, 0, 0 } },
-    { 0x422, 0, 0, 0x12, 0, 0, { 0x11, 1, 0, 0 } },
-    { 0x423, 0, 0, 1, 0, 0, { 0x12, 2, 0, 0 } },
-    { 0x424, 0, 0, 2, 0, 0, { 1, 3, 0, 0 } },
-    { 0x425, 0, 0, 3, 0, 0, { 2, 4, 0, 0 } },
-    { 0x426, 0, 0, 4, 0, 0, { 3, 9, 0, 0 } },
-    { 0x427, 0, 0, 9, 0, 0, { 4, 0xa, 0, 0 } },
-    { 0x428, 0, 0, 0xa, 0, 0, { 9, 0xb, 0, 0 } },
-    { 0x429, 0, 0, 0xb, 0, 0, { 0xa, 5, 0, 0 } },
-    { 0x42a, 0, 0, 5, 0, 0, { 0xb, 6, 0, 0 } },
-    { 0x42b, 0, 0, 6, 0, 0, { 5, 7, 0, 0 } },
-    { 0x42c, 0, 0, 7, 0, 0, { 6, 8, 0, 0 } },
-    { 0x42d, 0, 0, 8, 0, 0, { 7, 0xc, 0, 0 } },
-    { 0x42e, 0, 0, 0xc, 0, 0, { 8, 0xd, 0, 0 } },
-    { 0x42f, 0, 0, 0xd, 0, 0, { 0xc, 0xe, 0, 0 } },
-    { 0x430, 0, 0, 0xe, 0, 0, { 0xd, 0x8000, 0, 0 } },
-    { 0x431, 0, 0, 0x8000, 1, (GameVar *)setup_page, { 0xe, 0xf, 0, 0 } }
+    { MENU_TEXT(0x41f, "Run"), 0, 0, 0xf, 0, 0, { 0x8000, 0x10, 0, 0 } },
+    { MENU_TEXT(0x420, "Turn"), 0, 0, 0x10, 0, 0, { 0xf, 0x11, 0, 0 } },
+    { MENU_TEXT(0x421, "Side step"), 0, 0, 0x11, 0, 0, { 0x10, 0x12, 0, 0 } },
+    { MENU_TEXT(0x422, "Look"), 0, 0, 0x12, 0, 0, { 0x11, 1, 0, 0 } },
+    { MENU_TEXT(0x423, "Run (Aiming)"), 0, 0, 1, 0, 0, { 0x12, 2, 0, 0 } },
+    { MENU_TEXT(0x424, "Turn (Aiming)"), 0, 0, 2, 0, 0, { 1, 3, 0, 0 } },
+    { MENU_TEXT(0x425, "Side step (Aiming)"), 0, 0, 3, 0, 0, { 2, 4, 0, 0 } },
+    { MENU_TEXT(0x426, "Look (Aiming)"), 0, 0, 4, 0, 0, { 3, 9, 0, 0 } },
+    { MENU_TEXT(0x427, "Aim"), 0, 0, 9, 0, 0, { 4, 0xa, 0, 0 } },
+    { MENU_TEXT(0x428, "Zoom In"), 0, 0, 0xa, 0, 0, { 9, 0xb, 0, 0 } },
+    { MENU_TEXT(0x429, "Zoom Out"), 0, 0, 0xb, 0, 0, { 0xa, 5, 0, 0 } },
+    { MENU_TEXT(0x42a, "Fire"), 0, 0, 5, 0, 0, { 0xb, 6, 0, 0 } },
+    { MENU_TEXT(0x42b, "Alternate Fire"), 0, 0, 6, 0, 0, { 5, 7, 0, 0 } },
+    { MENU_TEXT(0x42c, "Manual Reload"), 0, 0, 7, 0, 0, { 6, 8, 0, 0 } },
+    { MENU_TEXT(0x42d, "Crouch"), 0, 0, 8, 0, 0, { 7, 0xc, 0, 0 } },
+    { MENU_TEXT(0x42e, "Activate"), 0, 0, 0xc, 0, 0, { 8, 0xd, 0, 0 } },
+    { MENU_TEXT(0x42f, "Prev. Weapon"), 0, 0, 0xd, 0, 0, { 0xc, 0xe, 0, 0 } },
+    { MENU_TEXT(0x430, "Next Weapon"), 0, 0, 0xe, 0, 0, { 0xd, 0x8000, 0, 0 } },
+    { MENU_TEXT(0x431, "Accept Changes"), 0, 0, 0x8000, 1, (GameVar *)setup_page, { 0xe, 0xf, 0, 0 } }
 };
+/** Binding index in PscControls of each custom control variable. */
 int controlsorder[18] __attribute__((section(".data"))) = {
     0xa, 0xd, 0xb, 0xc,
     0xe, 0x11, 0xf, 0x10,
@@ -195,149 +234,19 @@ int controlsorder[18] __attribute__((section(".data"))) = {
     1, 3, 7, 2,
     9, 8
 };
+/** Menu header of the custom controls page, passed to the menu builder. */
 int controls_menu[4] __attribute__((section(".data"))) = {
     1, 0, 0, 0
 };
+/** List block of the custom controls menu, pointing at controls_list. */
 ControlItem i0200[1] __attribute__((section(".data"))) = {
     { 0, 0, 0, 0, 2, (GameVar *)controls_list, { 0, 0, 0, 0 } }
 };
+/** Custom controls page. */
 IgmItem setupcontrols_page[1] __attribute__((section(".data"))) = {
     { (void (*)(MenuPage *))setupcontrols_pageTick, (void (*)(MenuPage *))setupcontrols_pageGfx, 0xf, 0 }
 };
-GVDisp disp_buttonmode[3] __attribute__((section(".data"))) = {
-    { 0, 0x432 },
-    { 1, 0x433 },
-    { 0, 0 }
-};
-GVDisp disp_config[5] __attribute__((section(".data"))) = {
-    { 0, 0x434 },
-    { 1, 0x435 },
-    { 2, 0x436 },
-    { 3, 0x437 },
-    { 0, 0 }
-};
-GameVar gv_config __attribute__((section(".data"))) = {
-    0, 0, 3, 0, disp_config, (void (*)(GameVar *))config_onchange
-};
-GameVar gv_invlook __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))invlook_onchange
-};
-GameVar gv_aimmode __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_buttonmode, (void (*)(GameVar *))aimmode_onchange
-};
-GameVar gv_crouchmode __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_buttonmode, (void (*)(GameVar *))crouchmode_onchange
-};
-GameVar gv_lookahead __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))lookahead_onchange
-};
-SetupMenu setup_menu __attribute__((section(".data"))) = {
-    6, 0xfd66, 0x58
-};
-ControlItem setupmenu_items[6] __attribute__((section(".data"))) = {
-    { 0x438, 0, 0, 1, 4, (GameVar *)&gv_config, { 5, 2, 0, 0 } },
-    { 0x439, 0, MENU_ITEM_GAP_Y, 2, 0x24, (GameVar *)&gv_invlook, { 1, 3, 0, 0 } },
-    { 0x43a, 0, MENU_ITEM_GAP_Y, 3, 0x24, (GameVar *)&gv_aimmode, { 2, 4, 0, 0 } },
-    { 0x43b, 0, MENU_ITEM_GAP_Y, 4, 0x24, (GameVar *)&gv_crouchmode, { 3, 5, 0, 0 } },
-    { 0x43c, 0, MENU_ITEM_GAP_Y, 5, 0x24, (GameVar *)&gv_lookahead, { 4, 1, 0, 0 } },
-    { 0, 0, 0, 0x8000, 1, (GameVar *)mainsetup_page, { 0, 0, 0, 0 } }
-};
-IgmItem setup_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))setup_pageTick, (void (*)(MenuPage *))setup_pageGfx, 1, 0 }
-};
-GameVar gv_autoaim __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_onoff, (void (*)(GameVar *))autoaim_onchange
-};
-GVDisp disp_wpchange[4] __attribute__((section(".data"))) = {
-    { 0, 0x43d },
-    { 1, 0x43e },
-    { 2, 0x43f },
-    { 0, 0 }
-};
-GameVar gv_wpchange __attribute__((section(".data"))) = {
-    0, 0, 2, 0, disp_wpchange, (void (*)(GameVar *))wpchange_onchange
-};
-GameVar gv_vibration __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_onoff, (void (*)(GameVar *))vibration_onchange
-};
-GVDisp disp_vibmode[5] __attribute__((section(".data"))) = {
-    { 0, 0x440 },
-    { 1, 0x441 },
-    { 2, 0x442 },
-    { 3, 0x443 },
-    { 0, 0 }
-};
-GameVar gv_vibmode __attribute__((section(".data"))) = {
-    0, 1, 3, 0, disp_vibmode, (void (*)(GameVar *))vibmode_onchange
-};
-SetupMenu prefs_menu __attribute__((section(".data"))) = {
-    5, 0xfd66, 0x58
-};
-ControlItem prefsmenu_items[5] __attribute__((section(".data"))) = {
-    { 0x444, 0, 0, 1, 4, (GameVar *)&gv_autoaim, { 4, 2, 0, 0 } },
-    { 0x445, 0, MENU_ITEM_GAP_Y, 2, 0x24, (GameVar *)&gv_wpchange, { 1, 3, 0, 0 } },
-    { 0x446, 0, MENU_ITEM_GAP_Y, 3, 0x24, (GameVar *)&gv_vibration, { 2, 4, 0, 0 } },
-    { 0x447, 0, MENU_ITEM_GAP_Y, 4, 0x24, (GameVar *)&gv_vibmode, { 3, 1, 0, 0 } },
-    { 0, 0, 0, 0x8000, 1, (GameVar *)mainsetup_page, { 0, 0, 0, 0 } }
-};
-IgmItem prefs_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))prefs_pageTick, (void (*)(MenuPage *))prefs_pageGfx, 1, 0 }
-};
-int confirmendgame_menu[4] __attribute__((section(".data"))) = {
-    3, 0x6c0000, 0, 0
-};
-ControlItem confirmendgamemenu_items[3] __attribute__((section(".data"))) = {
-    { 0x448, 0xff74, 0, 1, 0x10, 0, { 0, 0, 0, 2 } },
-    { 0x449, 0x8c, 0, 2, 0x10, 0, { 0, 0, 1, 0 } },
-    { 0, 0, 0, 0x8000, 1, (GameVar *)endgame_page, { 0, 0, 0, 0 } }
-};
-IgmItem confirmendgame_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))confirmendgame_pageTick, 0, 1, 0 }
-};
-int endgame_menu[4] __attribute__((section(".data"))) = {
-    1, 0x6c0000, 0, 0
-};
-ControlItem endgamemenu_items[1] __attribute__((section(".data"))) = {
-    { 0, 0, 0, 1, 0x10, 0, { 0, 0, 0, 0 } }
-};
-IgmItem endgame_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))endgame_pageTick, 0, 0, 0 }
-};
-static IgmItem challenge_page __attribute__((section(".data"))) = {
-    (void (*)(MenuPage *))challengePageTick, (void (*)(MenuPage *))challenge_pageGfx, 1, 0
-};
-int mainsetup_menu[4] __attribute__((section(".data"))) = {
-    3, 0x440000, 0, 0
-};
-ControlItem mainsetupmenu_items[3] __attribute__((section(".data"))) = {
-    { 0x45e, 0, 0, 1, 0x10, 0, { 3, 2, 0, 0 } },
-    { 0x45f, 0, MENU_ITEM_GAP_Y, 2, 0x31, (GameVar *)setup_page, { 1, 3, 0, 0 } },
-    { 0x460, 0, MENU_ITEM_GAP_Y, 3, 0x31, (GameVar *)prefs_page, { 2, 1, 0, 0 } }
-};
-IgmItem mainsetup_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))mainsetup_pageTick, 0, 2, 0 }
-};
-IgmItem pause_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))pause_pageTick, (void (*)(MenuPage *))pause_pageGfx, 1, 0 }
-};
-static IgmItem story_page __attribute__((section(".data"))) = {
-    (void (*)(MenuPage *))storyPageTick, (void (*)(MenuPage *))story_pageGfx, 1, 0
-};
-IgmItem scores_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))scores_pageTick, (void (*)(MenuPage *))scores_pageGfx, 1, 0 }
-};
-static IgmItem main_page __attribute__((section(".data"))) = {
-    mainPageTick, main_pageGfx, 0, 0
-};
-#endif
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0000_01f0.s\"");
-#endif
-__asm__(".include \"asm/data/menu/ingame.c.0/sdata.s\"");
-#if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
-__asm__(".include \"asm/data/menu/ingame.c.0/sdata.p1.s\"");
-#endif
 /* Player whose pause menu is open. */
 int pauseplayer __attribute__((section(".sbss"))) = 0;
 /* Menu state of each player. */
@@ -799,8 +708,243 @@ void controlOnChange(GameVar *var) {
         config->controls.values[control] = button;
     }
 }
+/** Value names of the aim and crouch button modes. */
+GVDisp disp_buttonmode[3] __attribute__((section(".data"))) = {
+    { 0, MENU_TEXT(0x432, "Toggle") },
+    { 1, MENU_TEXT(0x433, "Hold") },
+    { 0, 0 }
+};
+/** Value names of the control layouts. */
+GVDisp disp_config[5] __attribute__((section(".data"))) = {
+    { 0, MENU_TEXT(0x434, "Custom") },
+    { 1, MENU_TEXT(0x435, "Preset A") },
+    { 2, MENU_TEXT(0x436, "Preset B") },
+    { 3, MENU_TEXT(0x437, "Preset C") },
+    { 0, 0 }
+};
+/** Control layout option, 0 being the custom layout. */
+GameVar gv_config __attribute__((section(".data"))) = {
+    0, 0, 3, 0, disp_config, (void (*)(GameVar *))config_onchange
+};
+/** Inverse look option. */
+GameVar gv_invlook __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))invlook_onchange
+};
+/** Aim button mode option. */
+GameVar gv_aimmode __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_buttonmode, (void (*)(GameVar *))aimmode_onchange
+};
+/** Crouch button mode option. */
+GameVar gv_crouchmode __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_buttonmode, (void (*)(GameVar *))crouchmode_onchange
+};
+/** Auto lookahead option. */
+GameVar gv_lookahead __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))lookahead_onchange
+};
+/* us-1.1 starts this menu higher. */
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0210_0750.s\"");
+#define SETUP_MENU_Y 0x44
+#else
+#define SETUP_MENU_Y 0x58
+#endif
+
+/** Header of the control setup menu. */
+SetupMenu setup_menu __attribute__((section(".data"))) = {
+    6, 0xfd66, SETUP_MENU_Y
+};
+/** Rows of the control setup menu and its back item. */
+ControlItem setupmenu_items[6] __attribute__((section(".data"))) = {
+    { MENU_TEXT(0x438, "Configuration"), 0, 0, 1, 4, (GameVar *)&gv_config, { 5, 2, 0, 0 } },
+    { MENU_TEXT(0x439, "Inverse Look"), 0, MENU_ITEM_GAP_Y, 2, 0x24, (GameVar *)&gv_invlook, { 1, 3, 0, 0 } },
+    { MENU_TEXT(0x43a, "Aim Mode"), 0, MENU_ITEM_GAP_Y, 3, 0x24, (GameVar *)&gv_aimmode, { 2, 4, 0, 0 } },
+    { MENU_TEXT(0x43b, "Crouch Mode"), 0, MENU_ITEM_GAP_Y, 4, 0x24, (GameVar *)&gv_crouchmode, { 3, 5, 0, 0 } },
+    { MENU_TEXT(0x43c, "Auto Lookahead"), 0, MENU_ITEM_GAP_Y, 5, 0x24, (GameVar *)&gv_lookahead, { 4, 1, 0, 0 } },
+    { 0, 0, 0, 0x8000, 1, (GameVar *)mainsetup_page, { 0, 0, 0, 0 } }
+};
+/** Control setup page. */
+IgmItem setup_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))setup_pageTick, (void (*)(MenuPage *))setup_pageGfx, 1, 0 }
+};
+/** Auto aim option. */
+GameVar gv_autoaim __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_onoff, (void (*)(GameVar *))autoaim_onchange
+};
+/** Value names of the weapon change option. */
+GVDisp disp_wpchange[4] __attribute__((section(".data"))) = {
+    { 0, MENU_TEXT(0x43d, "Always") },
+    { 1, MENU_TEXT(0x43e, "Never") },
+    { 2, MENU_TEXT(0x43f, "Best") },
+    { 0, 0 }
+};
+/** Weapon change option. */
+GameVar gv_wpchange __attribute__((section(".data"))) = {
+    0, 0, 2, 0, disp_wpchange, (void (*)(GameVar *))wpchange_onchange
+};
+/** Vibration option. */
+GameVar gv_vibration __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_onoff, (void (*)(GameVar *))vibration_onchange
+};
+/** Value names of the vibration mode option. */
+GVDisp disp_vibmode[5] __attribute__((section(".data"))) = {
+    { 0, MENU_TEXT(0x440, "Off") },
+    { 1, MENU_TEXT(0x441, "Fire") },
+    { 2, MENU_TEXT(0x442, "Hit") },
+    { 3, MENU_TEXT(0x443, "Fire&Hit") },
+    { 0, 0 }
+};
+/** Vibration mode option. */
+GameVar gv_vibmode __attribute__((section(".data"))) = {
+    0, 1, 3, 0, disp_vibmode, (void (*)(GameVar *))vibmode_onchange
+};
+/** Header of the preferences menu. */
+SetupMenu prefs_menu __attribute__((section(".data"))) = {
+    5, 0xfd66, 0x58
+};
+/** Rows of the preferences menu and its back item. */
+ControlItem prefsmenu_items[5] __attribute__((section(".data"))) = {
+    { MENU_TEXT(0x444, "Auto Aim"), 0, 0, 1, 4, (GameVar *)&gv_autoaim, { 4, 2, 0, 0 } },
+    { MENU_TEXT(0x445, "Weapon Change"), 0, MENU_ITEM_GAP_Y, 2, 0x24, (GameVar *)&gv_wpchange, { 1, 3, 0, 0 } },
+    { MENU_TEXT(0x446, "Vibration"), 0, MENU_ITEM_GAP_Y, 3, 0x24, (GameVar *)&gv_vibration, { 2, 4, 0, 0 } },
+    { MENU_TEXT(0x447, "Vibration mode"), 0, MENU_ITEM_GAP_Y, 4, 0x24, (GameVar *)&gv_vibmode, { 3, 1, 0, 0 } },
+    { 0, 0, 0, 0x8000, 1, (GameVar *)mainsetup_page, { 0, 0, 0, 0 } }
+};
+/** Preferences page. */
+IgmItem prefs_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))prefs_pageTick, (void (*)(MenuPage *))prefs_pageGfx, 1, 0 }
+};
+/** Menu header of the end game confirmation. */
+int confirmendgame_menu[4] __attribute__((section(".data"))) = {
+    3, 0x6c0000, 0, 0
+};
+/** Cancel and confirm rows of the end game confirmation and its link to the end game page. */
+ControlItem confirmendgamemenu_items[3] __attribute__((section(".data"))) = {
+    { MENU_TEXT(0x448, "Cancel"), 0xff74, 0, 1, 0x10, 0, { 0, 0, 0, 2 } },
+    { MENU_TEXT(0x449, "Confirm"), 0x8c, 0, 2, 0x10, 0, { 0, 0, 1, 0 } },
+    { 0, 0, 0, 0x8000, 1, (GameVar *)endgame_page, { 0, 0, 0, 0 } }
+};
+/** End game confirmation page. */
+IgmItem confirmendgame_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))confirmendgame_pageTick, 0, 1, 0 }
+};
+/** Menu header of the end game page. */
+int endgame_menu[4] __attribute__((section(".data"))) = {
+    1, 0x6c0000, 0, 0
+};
+/** The single unlabelled item of the end game page. */
+ControlItem endgamemenu_items[1] __attribute__((section(".data"))) = {
+    { 0, 0, 0, 1, 0x10, 0, { 0, 0, 0, 0 } }
+};
+/** Page that ends the game. */
+IgmItem endgame_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))endgame_pageTick, 0, 0, 0 }
+};
+
+#ifdef VERSION_US_1_1
+/** End game prompt when playing from the map maker. */
+const char igmReturnToMapMakerText[] = "Press ^2 to return to MapMaker";
+/** End game prompt. */
+const char igmEndGameText[] = "Press ^2 to end game";
+/** Label of the bag score statistic. */
+const char igmStat1099[] = "Bag scored:";
+/** Prints a count of several times. */
+const char igmStatTimes[] = "%d times";
+/** Label of the bag grab statistic. */
+const char igmStat1102[] = "Bag grabbed:";
+/** Label of the bag secure statistic. */
+const char igmStat1105[] = "Bag secured:";
+/** Label of the longest life statistic. */
+const char igmStat1108[] = "Most kills without dying:";
+/** Short label of the burst kill statistic. */
+const char igmStat1109[] = "Most kills within 3 secs:";
+/** Label of the burst kill statistic. */
+const char igmStat1110[] = "Most kills within 3 seconds:";
+/** Label of the killing spree statistic. */
+const char igmStat1111[] = "Longest killing spree:";
+/** Label of the accuracy statistic. */
+const char igmStat1112[] = "Accuracy:";
+/** Value shown when no shot was fired. */
+const char igmStat1113[] = "Not available";
+/** Label of the head shot statistic. */
+const char igmStat1114[] = "Head shots:";
+/** Heading of the awards list. */
+const char igmAwardsEarned[] = "Awards Earned";
+/** Heading of the most used weapon. */
+const char igmFavoriteWeapon[] = "Favorite weapon";
+/** Restart prompt. */
+const char igmRestartText[] = "^2 Restart";
+/** Challenge completed message. */
+const char igmComplete[] = "Completed";
+/** Message for a beaten challenge score. */
+const char igmNewScore[] = "New Best Score!";
+/** Label of the score just reached. */
+const char igmYourScore[] = "Your Score:";
+/** Label of the saved best score. */
+const char igmBestScore[] = "Best Score:";
+#endif
+/** Challenge results page. */
+static IgmItem challenge_page __attribute__((section(".data"))) = {
+    (void (*)(MenuPage *))challengePageTick, (void (*)(MenuPage *))challenge_pageGfx, 1, 0
+};
+/** Menu header of the setup tab. */
+int mainsetup_menu[4] __attribute__((section(".data"))) = {
+    3, 0x440000, 0, 0
+};
+/** Rows of the setup tab, linking the setup and preferences pages. */
+ControlItem mainsetupmenu_items[3] __attribute__((section(".data"))) = {
+    { MENU_TEXT(0x45e, "Debug Menu..."), 0, 0, 1, 0x10, 0, { 3, 2, 0, 0 } },
+    { MENU_TEXT(0x45f, "Setup Controls..."), 0, MENU_ITEM_GAP_Y, 2, 0x31, (GameVar *)setup_page, { 1, 3, 0, 0 } },
+    { MENU_TEXT(0x460, "Preferences..."), 0, MENU_ITEM_GAP_Y, 3, 0x31, (GameVar *)prefs_page, { 2, 1, 0, 0 } }
+};
+/** Setup tab page. */
+IgmItem mainsetup_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))mainsetup_pageTick, 0, 2, 0 }
+};
+/** Pause tab page. */
+IgmItem pause_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))pause_pageTick, (void (*)(MenuPage *))pause_pageGfx, 1, 0 }
+};
+/** Story tab page. */
+static IgmItem story_page __attribute__((section(".data"))) = {
+    (void (*)(MenuPage *))storyPageTick, (void (*)(MenuPage *))story_pageGfx, 1, 0
+};
+/** Scores tab page. */
+IgmItem scores_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))scores_pageTick, (void (*)(MenuPage *))scores_pageGfx, 1, 0 }
+};
+/** Front end page that hosts the in game menu. */
+static IgmItem main_page __attribute__((section(".data"))) = {
+    mainPageTick, main_pageGfx, 0, 0
+};
+#ifdef VERSION_US_1_1
+/** Pause tab message. */
+const char igmPauseText[] = "Game Paused";
+/** Story level completed heading. */
+const char igmLevelCompleted[] = "Level Completed";
+/** Message for a beaten level time. */
+const char igmNewBestTime[] = "New Best Time!";
+/** Label of the time just reached. */
+const char igmYourTime[] = "Your Time:";
+/** Label of the saved best time. */
+const char igmBestTime[] = "Best Time:";
+/** Story briefing of the ankh level. */
+const char igmBriefingAnkh[] = "Find the Cultist's ankh\nand return it to the shrine.";
+/** Story briefing of the gang files level. */
+const char igmBriefingGangFiles[] = "Seize the gang's files as evidence\nand get back to the alley.";
+/** Story briefing of the cyborg plans level. */
+const char igmBriefingCyborgPlans[] = "Get the cyborg's plans and\nreturn to the ventilation ducts.";
+/** Story briefing of the cursed artifact level. */
+const char igmBriefingCursedArtifact[] = "Find the cursed artifact and\nbring it back for deeper research.";
+/** Story briefing of the jewels level. */
+const char igmBriefingJewels[] = "Reclaim the case of stolen jewels\nand get back out of the plant.";
+/** Story briefing of the cyberbrain level. */
+const char igmBriefingCyberbrain[] = "Recover the hostage cyberbrain and\nproceed to the beam up coodinates.";
+/** Story briefing of the remains level. */
+const char igmBriefingRemains[] = "Return the murderer's remains to the\ngallows to end the mansion's curse.";
+/** Story briefing of the ransom level. */
+const char igmBriefingRansom[] = "Make the ransom pickup and proceed\nto the waterside rendezvous point.";
+/** Story briefing of the duty free level. */
+const char igmBriefingDutyFree[] = "Grab your duty free goods\nand board the Yareel Express!";
 #endif
 
 
@@ -1336,14 +1480,15 @@ void statsCalc(void);
 
 #define STAT_TEXT(index) igmStat##index
 #define STAT_TIMES(stat, label, fmt) vafmt(fmt, (int)statsGetStat(stat, *currentplayer))
-#define STAT_PERCENT (igmFmtD + 0xf0)
-#define STAT_NONE (igmFmtD + 0xf8)
+#define STAT_PERCENT igmFmtPercent
+#define STAT_NONE igmNone
 #else
 #define STAT_TEXT(index) languages[cur_language][index]
-#define STAT_TIMES(stat, label, fmt) vafmt(igmFmtD + 8, (int)statsGetStat(stat, *currentplayer), languages[cur_language][label])
-#define STAT_PERCENT (igmFmtD + 24)
+#define STAT_TIMES(stat, label, fmt) vafmt(igmFmtTimes, (int)statsGetStat(stat, *currentplayer), languages[cur_language][label])
+#define STAT_PERCENT igmFmtPercent
 #define STAT_NONE languages[cur_language][1115]
 #endif
+#define STAT_PERCENT_EXACT igmFmtPercentExact
 
 /**
  * Draws the current player's match statistics.
@@ -1368,21 +1513,21 @@ void drawStats(void) {
         y += gap;
         textOutline(left, y, STAT_TEXT(1099), 0x7f7f7f80, 80);
         if ((int)statsGetStat(39, *currentplayer) == 1)
-            text = STAT_TIMES(39, 1100, igmFmtD + 0xe0);
+            text = STAT_TIMES(39, 1100, igmFmtOneTime);
         else
             text = STAT_TIMES(39, 1101, igmStatTimes);
         textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
         y += gap;
         textOutline(left, y, STAT_TEXT(1102), 0x7f7f7f80, 80);
         if ((int)statsGetStat(37, *currentplayer) == 1)
-            text = STAT_TIMES(37, 1103, igmFmtD + 0xe0);
+            text = STAT_TIMES(37, 1103, igmFmtOneTime);
         else
             text = STAT_TIMES(37, 1104, igmStatTimes);
         textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
         y += gap;
         textOutline(left, y, STAT_TEXT(1105), 0x7f7f7f80, 80);
         if ((int)statsGetStat(38, *currentplayer) == 1)
-            text = STAT_TIMES(38, 1106, igmFmtD + 0xe0);
+            text = STAT_TIMES(38, 1106, igmFmtOneTime);
         else
             text = STAT_TIMES(38, 1107, igmStatTimes);
         textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
@@ -1410,7 +1555,7 @@ void drawStats(void) {
 #endif
     if (statsGetStat(8, *currentplayer) >= 1.0f) {
         if (value == 0)
-            text = vafmt(STAT_PERCENT - 8, percent);
+            text = vafmt(STAT_PERCENT_EXACT, percent);
         else
             text = vafmt(STAT_PERCENT, value);
     } else {
@@ -1431,8 +1576,9 @@ void drawStats(void) {
 #undef STAT_TIMES
 #undef STAT_PERCENT
 #undef STAT_NONE
+#undef STAT_PERCENT_EXACT
 #ifdef VERSION_US_1_1
-#define AWARD_FORMAT (igmFmtD + 0x100)
+#define AWARD_FORMAT igmFmtAward
 /**
  * The gun combo table as the awards tab sees it, one entry per weapon combination.
  *
@@ -1443,7 +1589,7 @@ void drawStats(void) {
  */
 extern struct { int fields[3]; const char *name; } guncombos[];
 #else
-#define AWARD_FORMAT (igmFmtD + 0x20)
+#define AWARD_FORMAT igmFmtAward
 /**
  * The gun combo table as the awards tab sees it, one entry per weapon combination.
  *
@@ -1477,7 +1623,7 @@ void drawAwards(void) {
     }
     y += offset;
 #ifdef VERSION_US_1_1
-    text = igmPauseText - 0xa8;
+    text = igmAwardsEarned;
 #else
     text = languages[cur_language][1133];
 #endif
@@ -1492,7 +1638,7 @@ void drawAwards(void) {
     }
     y += heading;
 #ifdef VERSION_US_1_1
-    text = igmPauseText - 0x98;
+    text = igmFavoriteWeapon;
 #else
     text = languages[cur_language][1116];
 #endif
@@ -1514,7 +1660,7 @@ void drawAwards(void) {
         }
     } else {
 #ifdef VERSION_US_1_1
-        text = igmFmtD + 0x108;
+        text = igmUnarmed;
 #else
         text = languages[cur_language][1117];
 #endif
@@ -1620,7 +1766,7 @@ void challenge_pageGfx(void) {
         textOutline(window.xc - textWidth(CHALLENGE_TEXT(title)) / 2, heading,
                     CHALLENGE_TEXT(title), 0x40787880, 0x5080);
         colour = (curgameparms.flags & 0x10000000) ? 0x40787880 : 0x7f202080;
-        text = (curgameparms.flags & 0x10000000) ? IGM_TEXT(461, igmComplete) : IGM_TEXT(462, igmFmtD + 0x118);
+        text = (curgameparms.flags & 0x10000000) ? IGM_TEXT(461, igmComplete) : IGM_TEXT(462, igmFailed);
         textOutline(window.xc - textWidth(text) / 2, heading + IGM_HEIGHT, text, colour, 64);
         if (curgameparms.flags & 0x40000000) {
             textSelect(1);
@@ -1666,7 +1812,7 @@ void challenge_pageGfx(void) {
             y += 1 + IGM_HEIGHT;
             textSelect(2);
             if (!statsGetPlayer(0)->challenges[curgameparms.challenge].played)
-                text = IGM_TEXT(440, igmFmtD + 0x120);
+                text = IGM_TEXT(440, igmNoTime);
             else
                 text = challengeFormatScore(curgameparms.challenge, statsGetPlayer(0)->challenges[curgameparms.challenge].score);
             textOutline(window.xc - textWidth(text) / 2, y, text, 0x40787880, 0x5080);
@@ -1857,7 +2003,28 @@ const char *StoryGetBriefing(void) {
 }
 #undef STORY_BRIEFING
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/menu/ingame.c.0/rodata.07b8_0920.s\"");
+/** Heading of the story briefing. */
+const char igmMissionBriefing[] = "Mission briefing";
+/** Label of the running level time. */
+const char igmYourTimeSoFar[] = "Your time so far:";
+/** Story failed message. */
+const char igmStoryGameOver[] = "Game Over";
+/** Waiting message of a player who is done. */
+const char igmAwaitingPlayers[] = "Awaiting other players";
+/** Escort result when the defenders win. */
+const char igmEscortWin[] = "DEFENDERS Win!";
+/** Escort result when the defenders lose. */
+const char igmEscortLose[] = "DEFENDERS Lose!";
+/** Escort failure message. */
+const char igmEscortDied[] = "Escortee died";
+/** Last stand heading. */
+const char igmLastStandObjective[] = "LastStand Objective";
+/** Last stand text of the zombie level. */
+const char igmLastStandDoomed[] = "You are doomed. Fight the zombie onslaught\nfor as long as you can. Your bravery will\nset the score.";
+/** Last stand text of the base defence. */
+const char igmLastStandDefend[] = "Defend bases for as long as possible.\nGame ends when all bases are destroyed.";
+/** Last stand over message. */
+const char igmGameOver[] = "GAME OVER";
 #endif
 char *gameFormatBagTagTime(int t);
 
@@ -2127,7 +2294,7 @@ void main_pageGfx(MenuPage *page) {
     }
     if (parms->flags & 2) {
 #ifdef VERSION_US_1_1
-        const char *message = igmPauseText + 0x350;
+        const char *message = igmAwaitingPlayers;
 #else
         const char *message = languages[cur_language][422];
 #endif
@@ -2306,6 +2473,39 @@ void ingamemenuRoot(int player) {
     }
     p->prev = 10;
 }
+/* Short format strings, defined after their users: the code addresses them absolutely, not through gp. */
+#ifdef VERSION_US_1_1
+/** Prints a count of exactly one time. */
+const char igmFmtOneTime[] = "%d time";
+/** Prints a percentage with two decimals. */
+const char igmFmtPercentExact[] = "%.2f$";
+/** Prints a whole percentage. */
+const char igmFmtPercent[] = "%d$";
+/** Value shown when there is nothing to report. */
+const char igmNone[] = "None";
+/** Prints an award or weapon name. */
+const char igmFmtAward[] = "%s";
+/** Shown when no weapon was used. */
+const char igmUnarmed[] = "Unarmed";
+/** Quit prompt. */
+const char igmQuitText[] = "^3 Quit";
+/** Challenge failed message. */
+const char igmFailed[] = "Failed";
+/** Best score of a challenge never completed. */
+const char igmNoTime[] = "--";
+#else
+/** Prints a number. */
+const char igmFmtD[] = "%d";
+/** Prints a count and its unit word. */
+const char igmFmtTimes[] = "%d %s";
+/** Prints a percentage with two decimals. */
+const char igmFmtPercentExact[] = "%.2f$";
+/** Prints a whole percentage. */
+const char igmFmtPercent[] = "%d$";
+/** Prints an award or weapon name. */
+const char igmFmtAward[] = "%s";
+#endif
+
 __asm__("\t.pushsection .rodata,\"a\",@progbits\n\t.p2align 4\n\t.popsection\n");
 /**
  * Restores the root page of each tab of a player's menu.
