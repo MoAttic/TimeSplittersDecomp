@@ -1662,7 +1662,7 @@ void enemyCheckValidPad(int idx) {
         pos[1] = AT_F(c, 4504);
     }
     pos[2] = e->pos[2];
-    do {} while (0);
+    do {} while (0); /* Needed to match. */
     best = closestpad(pos, 0.0f);
     next = c->padStepsLeft > 0 ? findNextPad(&c->curpad) : -1;
     if (best == c->curpad || best == next || best <= 0) return;
@@ -3221,11 +3221,11 @@ void spawn(Enemy *e) {
         chrClearGuns(c);
         {
             int *parms = curgameparms;
-            do {} while (0);
+            do {} while (0); /* Needed to match. */
             c->target = 0;
             {
                 int mode = parms[18];
-                do {} while (0);
+                do {} while (0); /* Needed to match. */
                 {
                     int seven = 7;
                     if (mode == seven) {

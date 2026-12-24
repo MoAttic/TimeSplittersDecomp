@@ -1168,7 +1168,7 @@ void obCalcChunkBounds(ObGeometry *geometry, ObChunkRange *chunk, struct ObBound
     lo[0] = lo[1] = lo[2] = 1.0e30f;
     hi[0] = hi[1] = hi[2] = -1.0e30f;
     sum[0] = sum[1] = sum[2] = 0.0f;
-    do {} while (0);
+    do {} while (0); /* Needed to match. */
 
     high = hi;
     total = sum;
