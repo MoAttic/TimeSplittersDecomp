@@ -4830,6 +4830,7 @@ void enemyAmbushRight(Enemy *e) {
     }
 }
 
+/* The repeated read of e->chr after each setAnim keeps the calls separate. */
 void enemyAmbushLeft(Enemy *e) {
     EnemyChr *c = e->chr;
     enemySetMoveMode(e, 8);
@@ -4847,19 +4848,19 @@ void enemyAmbushLeft(Enemy *e) {
 #endif
             if (guns[AT_I(c, 376)].flags & 2) {
                 setAnim(e, 609, 0.0f, 1.0f);
-                __asm__ volatile("");
+                c = e->chr;
             } else {
                 setAnim(e, 608, 0.0f, 1.0f);
-                __asm__ volatile("");
+                c = e->chr;
             }
 #ifndef VERSION_US_1_1
         } else {
             if (guns[AT_I(c, 376)].flags & 2) {
                 setAnim(e, 612, 0.0f, 1.0f);
-                __asm__ volatile("");
+                c = e->chr;
             } else {
                 setAnim(e, 611, 0.0f, 1.0f);
-                __asm__ volatile("");
+                c = e->chr;
             }
         }
 #endif
