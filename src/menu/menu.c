@@ -24,11 +24,8 @@ int debugmode = 0;
 char *in_message = 0;
 void (*in_message_ticker)(void) = 0;
 
-/* Split boundary helper for debugmenu/ontext until sections.tsv split is adjusted */
-static const int on_str_pad = 0;
-static const int on_str_word = 0x000a6e4f;
-
-/* Language index GP variable */
+/* debugmenu.c reads this "On\n" text eight bytes past in_message_ticker. */
+static const char onText[] __attribute__((aligned(8))) = "On\n";
 
 
 /**
@@ -494,13 +491,4 @@ void menuTextBoxGfx(void) {
 	textPrint(&x, &y, in_message, 0x007f0070);
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-	".pushsection .rodata,\"a\",@progbits\n"
-	".globl viewPropText\nviewPropText:\n"
-	"\t.asciz \"ViewProp\"\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-);
+const char viewPropText[9] __attribute__((aligned(8))) = "ViewProp";
