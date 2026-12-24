@@ -60,10 +60,11 @@ __asm__(".include \"asm/data/enemy/enemy.c.0/sbss.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/bss.s\"");
 
 /**
- * Resets all enemy bookkeeping for a level restart. It clears the trigger pads, pickup spawn
- * tables, bases, escorts, explosion data and team flags, resets each character's AI fields and the
- * spawn points of the level setup, and sets the phase and attack timers to their idle values.
+ * Reset all enemy bookkeeping for a level restart.
  *
+ * @behavior MUST clear the trigger pads, pickup tables, bases, escorts, explosion data and team
+ *     flags, reset each character AI field and spawn point, and set the phase and attack timers to
+ *     idle.
  * @note Quirk: the active character count is 0 on levels 6 and 101 to 104 and comes from the game
  *     parameters otherwise.
  */
@@ -143,7 +144,9 @@ void enemyRestart(void) {
 }
 
 /**
- * Resets the enemy module, the same as a restart.
+ * Reset the enemy module.
+ *
+ * @behavior MUST do the same work as enemyRestart.
  */
 void enemyReset(void) {
     enemyRestart();
@@ -154,9 +157,10 @@ void lvGetChrTypeNumFromSetup(int i, int *a, int *b);
 void chrPreload(int a, int b);
 
 /**
- * Preloads the character models the level will spawn. Story mode loads the eleven setup
- * characters. Other modes load each character listed in the game parameters, and level 25 always
- * loads model 79.
+ * Preload the character models that the level will spawn.
+ *
+ * @behavior MUST load the eleven setup characters in modes 6 and 7. Otherwise MUST load each
+ *     character of the game parameters, and level 25 MUST load model 79.
  */
 void enemyPreload(void) {
     int a, b;
@@ -194,13 +198,13 @@ void exit(int);
 
 
 /**
- * Spawns the level characters and runs the per level setup. Story mode builds the characters from
- * the level setup list. Other modes spawn them from the game parameters, pick their teams, set
- * their idle animations and add team marker props when requested.
+ * Spawn the level characters and run the per level setup.
  *
- * @note It also sets up escorts, doors and phases for the mode.
+ * @behavior MUST build the characters from the setup list in mode 7 and from the game parameters
+ *     in other modes, then set up teams, escorts, doors, routes and phases for the mode and level.
  * @note Quirk: the character constructor takes coordinates in float registers, so it is reached
- *     through an asm name alias.
+ *     through an asm name alias. The game exits with status 1 for mode 6 on a level without phase
+ *     data.
  */
 void enemySetup(void) {
     int i, type, head;
@@ -392,11 +396,12 @@ int bgLineTest(int start, const float origin[3], const float delta[3], int mode,
                float *normal, int *last, int mask, void *ignore, int *panes);
 
 /**
- * Runs the AI work done before the characters tick. It runs the current level event handler,
- * updates pad positions and camping detection, then checks one sleeping character per four frames
- * and one active character per frame for a line of sight to its target.
+ * Run the AI work done before the characters tick.
  *
- * @note Quirk: the line test mask is 112 for sleep and player checks and 48 for ordinary targets.
+ * @behavior MUST run one level event handler, update pad positions and camping detection, test
+ *     line of sight for one character, refresh room visibility and put unseen hunters to sleep.
+ * @note Quirk: the line test mask is 112 for sleep and player checks and 48 for other targets. A
+ *     sleeping character is checked once per four frames.
  */
 void aiTickBefore(void) {
     int i, j, k, found, stop;
@@ -650,12 +655,13 @@ void enemyNoRoute(Enemy *e);
 #define ENEMY_FPS 60.0f
 #endif
 /**
- * Runs one frame of a character. It advances the character timers by the frame time, applies the
- * animation flag rules and then calls the handler for the current state.
+ * Run one frame of a character.
  *
+ * @behavior MUST advance the character timers by the frame time, apply the animation flag rules
+ *     and call the handler of the current state.
  * @param e Character to update.
- * @note Quirk: the frame rate is 50 on EU and 60 elsewhere. A dead state name is written when the
- *     state is 0.
+ * @note Quirk: the frame rate is 50 on EU and 60 elsewhere. State 0 writes the dead state name and
+ *     clears the visibility flags.
  */
 void enemyTick(Enemy *e) {
     EnemyChr *c = e->chr;
@@ -695,10 +701,11 @@ void enemyTick(Enemy *e) {
             AT_F(c, 2952) = 0;
         }
 #ifdef VERSION_US_1_1
-        if (c->behavior != 0x100000 && !curAnim(e, 449) && !curAnim(e, 477) && !curAnim(e, 478) && !(c->animFlags & 4)) {
+        if (c->behavior != 0x100000 && !curAnim(e, 449) && !curAnim(e, 477) && !curAnim(e, 478) && !(c->animFlags & 4))
 #else
-        if (!(c->behavior & 0x180000) && !curAnim(e, 449)) {
+        if (!(c->behavior & 0x180000) && !curAnim(e, 449))
 #endif
+        {
             if (c->behavior == 4 && (c->animFlags & 8)) c->animFlags |= 16;
         } else {
             register int flags __asm__("$3") = c->animFlags;
@@ -851,9 +858,21 @@ void enemyTick(Enemy *e) {
     }
 }
 
+/**
+ * End the enemy module.
+ *
+ * @behavior MUST do nothing.
+ */
 void enemyEnd(void) {
 }
 
+/**
+ * Free a finished spawn effect.
+ *
+ * @behavior MUST free the effect and clear the pointer when its state word is 2.
+ * @param e Record that holds the effect pointer. The caller passes the character record cast to
+ *     this type.
+ */
 void enemyCheckSpawnfx(Enemy *e) {
     int *fx = e->spawnfx;
     if (fx != 0) {
@@ -882,6 +901,14 @@ float sqrtf(float);
 void matrixRotY(float *, float);
 void matrixVecRotAligned(float *, EnemyVec *);
 
+/**
+ * Move a character by its animation and speed for one frame.
+ *
+ * @behavior MUST apply fall or root motion, collide and slide, keep the floor height, update the
+ *     room, turn the character and adjust its speed.
+ * @param e Character to move.
+ * @note A character that lands while dead enters the dying state.
+ */
 void updatePos(Enemy *e) {
     float m[16];
     EnemyVec v;
@@ -1040,6 +1067,14 @@ double atan2(double, double);
 float atan2f(float, float);
 float anglediff(float, float);
 
+/**
+ * Turn a character toward its move goal and aim at its target.
+ *
+ * @behavior MUST step the heading, body facing and aim pitch toward their goals at the turn rate
+ *     and MUST NOT turn during falls and death animations.
+ * @param e Character to turn.
+ * @hazard State 4 with the stand flag reads before the drop table when the team has no drop.
+ */
 void rotateChr(Enemy *e) {
     float vec[3];
     EnemyChr *c = e->chr;
@@ -1221,6 +1256,13 @@ void setTimeSplitterAnimation(Enemy *);
 #define TURNING(id) (curAnimSlot1(e, id) && AT_I(AT_I(e, 32), 152))
 #define LEAVING_TURN(id) (TURNING(id) && !curAnimSlot2(e, id))
 
+/**
+ * Pick the animation and playback speed of a character.
+ *
+ * @behavior MUST choose by species and animation flags and MUST match the playback speed to the
+ *     ground speed.
+ * @param e Character to animate.
+ */
 void setAnimation(Enemy *e) {
     EnemyChr *c = e->chr;
     float start, end, frames, distance, blend, angle, scale;
@@ -1364,6 +1406,12 @@ void setAnimation(Enemy *e) {
 #undef START_ANIM
 #undef ENEMY_RANDOM
 
+/**
+ * Pick the animation of a zombie character.
+ *
+ * @behavior MUST handle the fall, get up, turn, idle and walk animations of species 1.
+ * @param e Zombie character.
+ */
 void setZombieAnimation(Enemy *e) {
     EnemyChr *c = e->chr;
     float start, end, frames, distance;
@@ -1486,6 +1534,13 @@ void setZombieAnimation(Enemy *e) {
         } \
     }
 
+/**
+ * Pick the animation of a TimeSplitter character.
+ *
+ * @behavior MUST handle the turn, idle, walk, crouch and attack animations of species 2 and MUST
+ *     fire during the attack animation window.
+ * @param e TimeSplitter character.
+ */
 void setTimeSplitterAnimation(Enemy *e) {
     EnemyChr *c = e->chr;
     float start, end, frames, distance;
@@ -1565,6 +1620,18 @@ __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0108_0110.s\"");
 #define NPADS ((NPad *)levelpads)
 int routeCalc(int from, int to, int *out, int max);
 int hallrouteCalc(int from, int to, int *out, int max);
+
+/**
+ * Return the next pad on the route from the current pad to the destination.
+ *
+ * @behavior MUST build the hall route and the pad route when they are empty and reuse them
+ *     otherwise.
+ * @param pad Route record that starts with the current pad and the destination pad, followed by
+ *     the route buffers.
+ * @return The next pad, -1 at the destination or without one, -2 without a start pad or route.
+ * @hazard The record MUST be a full route record. An empty route inside one hall MAY read before
+ *     the hall route.
+ */
 int findNextPad(int *pad) {
     NavRoute *r = (NavRoute *)pad;
     NLink *l;
@@ -1620,6 +1687,13 @@ int findNextPad(int *pad) {
 
 
 void enemyCheckValidPad(int idx);
+
+/**
+ * Keep the current pad of each player up to date.
+ *
+ * @behavior MUST move each player to the closest of its pad and the linked pads, and MUST validate
+ *     one player every seven frames.
+ */
 void updatePlayerPadPos(void) {
     int i;
     int pads[20];
@@ -1647,6 +1721,13 @@ float sqrtf(float x);
 int bgLineTest(int start, const float origin[3], const float delta[3], int mode, float *hit,
                float *normal, int *last, int mask, void *ignore, int *panes);
 
+/**
+ * Repair the current pad of a character that drifted away from it.
+ *
+ * @behavior MUST switch to the closest pad only when the distances differ by more than 2 units and
+ *     the line to it is clear.
+ * @param idx Character index. Indices below the player count are players.
+ */
 void enemyCheckValidPad(int idx) {
     EnemyChr *c = &chrinfo[idx];
     Enemy *e = (Enemy *)c->prop;
@@ -1696,6 +1777,13 @@ void enemyCheckValidPad(int idx) {
         }
     }
 }
+
+/**
+ * Move the current pad of a character to the closest linked pad.
+ *
+ * @behavior MUST clear the route counters when the pad changes.
+ * @param e Character to update.
+ */
 void updateNPCPadPos(Enemy *e) {
     EnemyChr *c = e->chr;
     int pads[20];
@@ -1710,6 +1798,13 @@ void updateNPCPadPos(Enemy *e) {
     }
 }
 
+/**
+ * Detect a character that stopped making progress.
+ *
+ * @behavior MUST compare the position every 0.75 seconds, set the stuck flag below 0.05 units of
+ *     movement while not standing and count repeated stalls in state 512.
+ * @param e Character to check.
+ */
 void checkProgress(Enemy *e) {
     EnemyChr *c = e->chr;
     float dx, dy, dz;
@@ -1743,6 +1838,14 @@ int gunCanDetonateMines(EnemyChr *c);
 void enemyDetonateMines(Enemy *e);
 int curAnim(Enemy *e, int anim);
 unsigned int newrnd(void);
+
+/**
+ * Update the guns of a character and fire bursts.
+ *
+ * @behavior MUST update both gun hands, detonate mines when allowed and fire while the character
+ *     has a burst and aims within range.
+ * @param e Character to update.
+ */
 void enemyGunUpdate(Enemy *e) {
     EnemyChr *c = e->chr;
     register Enemy *target __asm__("$7");
@@ -1832,6 +1935,15 @@ void enemyGunUpdate(Enemy *e) {
 #define MINE_ARM_TIME 2.65f
 #endif
 void bulletExplodeRemoteMine(void *m);
+
+/**
+ * Detonate the remote mines of a character.
+ *
+ * @behavior MUST explode each armed and resting mine that is more than 7 units away or older than
+ *     6 seconds.
+ * @param e Owner of the mines.
+ * @note The arm time is 2 seconds on US 1.1 and 2.65 seconds elsewhere.
+ */
 void enemyDetonateMines(Enemy *e) {
     char **mines = e->chr->mines;
     int i;
@@ -1853,6 +1965,14 @@ int enemyReselectTarget(Enemy *e);
 int findNextPad(int *pad);
 int selectDrop(Enemy *e);
 int lvGetRandomPadExtref(unsigned int flags, float *pos);
+
+/**
+ * Run the hunt state that walks to the target.
+ *
+ * @behavior MUST route to the target pad and switch to attack, target selection, no route or find
+ *     bearings as the outcome requires.
+ * @param e Character in state 8. It MUST have a target.
+ */
 void trackTarget(Enemy *e) {
     EnemyChr *c = e->chr;
     int pad = enemyGetTargetPad(e);
@@ -1979,6 +2099,14 @@ __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.012c_0140.s\"");
 int findNextPad(int *pad);
 int enemyChooseDefendPad(Enemy *e);
 int enemyCycleThroughTargets(Enemy *e);
+
+/**
+ * Run the defend state.
+ *
+ * @behavior MUST choose a defend pad, walk to it, then stand and watch and attack a visible
+ *     target.
+ * @param e Character in state 4.
+ */
 void enemyDefend(Enemy *e) {
     EnemyChr *c = e->chr;
     int pad = c->nextpad;
@@ -2043,6 +2171,14 @@ void enemyDefend(Enemy *e) {
         c->unkb4c = 0;
     }
 }
+
+/**
+ * Find the next living enemy after the current target.
+ *
+ * @behavior MUST search the character list once, wrapping at the end.
+ * @param e Character that looks for a target.
+ * @return The prop of the next character on another team, or 0 when there is none.
+ */
 int enemyCycleThroughTargets(Enemy *e) {
     EnemyChr *c = e->chr;
     int total = numactivechars + lvnumplayers;
@@ -2076,6 +2212,15 @@ void matrixRotY(float *m, float a);
 void matrixVecRotAligned(float *m, EnemyVec *v);
 float checkInFrontOfDir(float *a, float *b, float dot);
 int enemyOnPad(Enemy *e, int pad);
+
+/**
+ * Choose a free pad next to the team drop base to defend from.
+ *
+ * @behavior MUST pick the unoccupied linked pad that lies closest to the facing of the base pad.
+ * @param e Defending character.
+ * @return The pad number, or -1 when none fits.
+ * @hazard A team without a drop reads before the drop table.
+ */
 int enemyChooseDefendPad(Enemy *e) {
     EnemyChr *c = e->chr;
     int pads[20];
@@ -2116,6 +2261,16 @@ int enemyChooseDefendPad(Enemy *e) {
     }
     return best;
 }
+
+/**
+ * Find another character that already heads for a pad.
+ *
+ * @behavior MUST compare the destination pad of each active character except the caller.
+ * @param e Character that asks.
+ * @param pad Pad number.
+ * @return The index of the other character, or 0 when none is found.
+ * @note Quirk: index 0 cannot be told apart from no match.
+ */
 int enemyOnPad(Enemy *e, int pad) {
     int i;
     EnemyChr *c = e->chr;
@@ -2128,6 +2283,15 @@ int enemyOnPad(Enemy *e, int pad) {
 }
 
 int suggestTarget(Enemy *e, int target, int mode);
+
+/**
+ * Decide whether a character must change its target.
+ *
+ * @behavior MUST apply the rules of the game mode and update the target or state when they ask for
+ *     it.
+ * @param e Character to check.
+ * @return 1 when the target or state changed and the caller MUST stop, 0 otherwise.
+ */
 int enemyReselectTarget(Enemy *e) {
     EnemyChr *c = e->chr;
     int i;
@@ -2244,6 +2408,14 @@ int enemyReselectTarget(Enemy *e) {
 }
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.015c_0160.s\"");
 
+/**
+ * Return the pad of the current target.
+ *
+ * @behavior MUST read the pad by target type and game mode.
+ * @param e Character with a target.
+ * @return The pad number, or -1 for a target without one.
+ * @hazard The target pointer is not checked for null.
+ */
 int enemyGetTargetPad(Enemy *e) {
     EnemyChr *c = e->chr;
     int pad = -1;
@@ -2274,6 +2446,14 @@ int enemyGetTargetPad(Enemy *e) {
     }
     return pad;
 }
+
+/**
+ * Head for the drop point of the own team.
+ *
+ * @behavior MUST set the carrying flag 0x80 and clear flag 0x40 when a drop is found.
+ * @param e Character that carries the objective.
+ * @return The pad of the team drop, or -1 when there is none.
+ */
 int selectDrop(Enemy *e) {
     EnemyChr *chr = e->chr;
     int i;
@@ -2289,6 +2469,13 @@ int selectDrop(Enemy *e) {
 
 
 int findNextPad(int *pad);
+
+/**
+ * Run the follow state.
+ *
+ * @behavior MUST walk to the target pad, stand on arrival and enter find bearings when stuck.
+ * @param e Character in state 0x800.
+ */
 void followTarget(Enemy *e) {
     EnemyChr *c = e->chr;
     int pad = enemyGetTargetPad(e);
@@ -2334,6 +2521,14 @@ void followTarget(Enemy *e) {
 }
 
 unsigned int newrnd(void);
+
+/**
+ * Draw a random reaction delay for a character.
+ *
+ * @behavior MUST pick a range by difficulty, using the story difficulty in mode 7.
+ * @param e Character that reacts.
+ * @return The delay in seconds, or 0 for an unknown difficulty.
+ */
 float enemyReactTime(Enemy *e) {
     if (curgameparms[18] == 7) {
         if (curgameparms[19] == 0) return (newrnd() * (1.0f / 4294967296.0f)) * 0.5f + 0.5f;
@@ -2369,6 +2564,13 @@ void propDamage(Enemy *, Enemy *, float *, int, float *, float *, int, int, floa
 #define ATTACK_MODE AT_I(AT_I(AT_I(e, 32), 88), 12)
 #define STEP_TEST moveTest(c - chrinfo, e->pos, &AT_F(c, 2820), 0, 0, 0, 1.8f, AT_F(currentplayer, 132))
 
+/**
+ * Run the attack state against the target.
+ *
+ * @behavior MUST aim, move and fire through the attack sub states, and MUST hand other targets to
+ *     enemyAttackObject.
+ * @param e Character in state 2. It MUST have a target.
+ */
 void attack(Enemy *e) {
     EnemyChr *c = e->chr;
     EnemyVec v;
@@ -2829,6 +3031,12 @@ int curAnim(Enemy *e, int anim);
 int curAnimComplete(int model);
 void setAnim(Enemy *e, int anim, float start, float speed);
 
+/**
+ * Attack a target that is not a character.
+ *
+ * @behavior MUST approach, aim and fire through the attack sub states.
+ * @param e Character with an object target.
+ */
 void enemyAttackObject(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *target = (Enemy *)c->target;
@@ -2952,6 +3160,12 @@ void enemyAttackObject(Enemy *e) {
 }
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0218_0220.s\"");
 
+/**
+ * Run the attack sub states of a TimeSplitter.
+ *
+ * @behavior MUST move, crouch or close in and play the attack animations.
+ * @param e TimeSplitter character with a target.
+ */
 void enemyTimeSplitterAttack(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *target = (Enemy *)c->target;
@@ -3038,6 +3252,15 @@ __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0234_0240.s\"");
 void enemyDeleteNPC(Enemy *e);
 void *specialfxNewSpawn(int type, float *pos, int colour, EnemyChr *c, Enemy *prop);
 #ifdef VERSION_US_1_1
+
+/**
+ * Test whether any player can see the room of a character.
+ *
+ * @behavior MUST compare the character room with every room list of every player. Only US 1.1
+ *     builds this function.
+ * @param e Character to test.
+ * @return 1 when visible and 0 otherwise.
+ */
 static inline int deathVisible(Enemy *e) {
     int i, j, visible = 0;
     for (i = 0; i < lvnumplayers && !visible; i++) {
@@ -3051,6 +3274,14 @@ static inline int deathVisible(Enemy *e) {
 int isRoomVisibleByAnyPlayer(int room);
 #define deathVisible(e) isRoomVisibleByAnyPlayer(AT_I(e, 12))
 #endif
+
+/**
+ * Run the dying state.
+ *
+ * @behavior MUST play death sounds and, once the body is out of sight or its effect ran, respawn
+ *     or delete the character by game mode.
+ * @param e Character in state 16.
+ */
 void dying(Enemy *e) {
     EnemyChr *c = e->chr;
     int anim;
@@ -3165,6 +3396,14 @@ float moveFindFloor(float *, int *, void **, float, float);
 int specialfxIsSpace(int, float *, int);
 int specialfxGetBestSpawnType(int, float *, int);
 
+/**
+ * Place a character in the level and reset it for a new life.
+ *
+ * @behavior MUST free old effects, reset the record, choose the start state, target and pad, set
+ *     the skill values and start the spawn effect. In mode 7 MAY delete a character that its setup
+ *     rejects.
+ * @param e Character to spawn.
+ */
 void spawn(Enemy *e) {
     EnemyChr *c = e->chr;
     int index = c - chrinfo;
@@ -3481,6 +3720,13 @@ void spawn(Enemy *e) {
 
 int findNextPad(int *pad);
 void enemySetIdleAnimation(Enemy *e);
+
+/**
+ * Run the weapon search state.
+ *
+ * @behavior MUST walk to a weapon pickup or to an object target and then select the next state.
+ * @param e Character in state 64.
+ */
 void findweapon(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *t = (Enemy *)c->target;
@@ -3558,6 +3804,15 @@ void findweapon(Enemy *e) {
 
 unsigned int newrnd(void);
 int campingPad(int pad);
+
+/**
+ * Choose a weapon pickup from the list of the current pad.
+ *
+ * @behavior MUST prefer a random one of the available pickups on unwatched pads and then any
+ *     remaining pickup.
+ * @param e Character that looks for a weapon.
+ * @return The pickup prop, or null when there is none.
+ */
 Enemy *selectWeaponPad(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *list[8];
@@ -3599,6 +3854,14 @@ Enemy *selectWeaponPad(Enemy *e) {
     return 0;
 }
 
+/**
+ * Choose a health pickup when the character is hurt.
+ *
+ * @behavior MUST score each available pickup by inverse distance and MUST set it as target.
+ * @param e Character to check.
+ * @return The pad of the chosen pickup, or -1 when healthy or not worth the walk.
+ * @note Quirk: the target can change even when the return is -1.
+ */
 int enemyCheckHealth(Enemy *e) {
     EnemyChr *c = e->chr;
     float health = AT_F(e, 520) * (AT_F(c, 12) + 1.0f);
@@ -3633,6 +3896,14 @@ int enemyCheckHealth(Enemy *e) {
 
 int chrCountKills(EnemyChr *);
 
+/**
+ * Run the target selection state.
+ *
+ * @behavior MUST pick a new target by game mode and enter the hunt, weapon search or defend state,
+ *     or stand when there is none.
+ * @param e Character in state 128.
+ * @hazard The candidate list holds 108 entries.
+ */
 void selectTarget(Enemy *e) {
     Enemy *candidates[108];
     EnemyChr *c = e->chr;
@@ -3841,6 +4112,18 @@ void selectTarget(Enemy *e) {
 }
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.025c_0270.s\"");
 
+/**
+ * Turn a proposed target into the target to use.
+ *
+ * @behavior In mode 7 with two or more players MUST replace the first player by a carrier or the
+ *     nearest living player, unless `mode` is 1, 3 or 4.
+ * @param e Character that looks for a target.
+ * @param target Proposed target prop.
+ * @param mode Reason code from 0 to 4.
+ * @return The target prop.
+ * @hazard When every player is farther than the maximum distance the lookup reads before the
+ *     character table.
+ */
 int suggestTarget(Enemy *e, int target, int mode) {
     if (curgameparms[18] == 7) {
         if ((unsigned int)(mode - 3) < 2 || mode == 1) {
@@ -3887,6 +4170,14 @@ int suggestTarget(Enemy *e, int target, int mode) {
     return target;
 }
 void enemySetRoom(Enemy *e, int reset);
+
+/**
+ * Recover a character that lost its route.
+ *
+ * @behavior MUST move an unseen character to its closest pad, or choose a reachable pad, and then
+ *     enter find my pad.
+ * @param e Character in state 0x100.
+ */
 void findbearings(Enemy *e) {
     EnemyChr *c = e->chr;
     int blocked = 0;
@@ -3977,6 +4268,13 @@ void findbearings(Enemy *e) {
     c->behavior = 512;
 }
 
+/**
+ * Walk back to the current pad and resume.
+ *
+ * @behavior MUST enter the queued or a fitting state on arrival, attack a visible enemy and enter
+ *     find bearings when stuck.
+ * @param e Character in state 512.
+ */
 void findmypad(Enemy *e) {
     EnemyChr *c = e->chr;
     float dx, dy, dz;
@@ -4030,6 +4328,16 @@ void findmypad(Enemy *e) {
 
 
 int checkInFront(Enemy *e, float *pos, float angle);
+
+/**
+ * Test whether a character notices its target.
+ *
+ * @behavior MUST check sight, then nearby gunfire, then distance. MUST return 0 while players are
+ *     invisible.
+ * @param e Character with a target.
+ * @return 0 unaware, 1 seen, 2 heard, 3 within 2 units.
+ * @hazard The target pointer is not checked for null.
+ */
 int awareOfTarget(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *t;
@@ -4062,6 +4370,15 @@ int awareOfTarget(Enemy *e) {
     return 0;
 }
 
+/**
+ * Test whether a point lies within a view cone of a character.
+ *
+ * @behavior MUST compare the direction to the point with the character facing.
+ * @param e Viewer.
+ * @param pos Point of 3 floats. SHOULD differ from the viewer position.
+ * @param dot Cosine of the cone half angle, from -1 to 1.
+ * @return 1 when inside the cone and 0 otherwise.
+ */
 int checkInFront(Enemy *e, float *pos, float dot) {
     float d[3];
     EnemyVec fwd = enemyFwdVec;
@@ -4085,6 +4402,16 @@ int checkInFront(Enemy *e, float *pos, float dot) {
 float sqrtf(float x);
 void matrixRotY(float *m, float a);
 void matrixVecRotAligned(float *m, EnemyVec *v);
+
+/**
+ * Test whether a point lies within a view cone of a pad.
+ *
+ * @behavior MUST compare the direction from the pad with the pad heading.
+ * @param pad Pad number.
+ * @param pos Point of 3 floats. SHOULD differ from the pad position.
+ * @param dot Cosine of the cone half angle, from -1 to 1.
+ * @return 1 when inside the cone and 0 otherwise.
+ */
 int checkInFrontOfPad(int pad, float *pos, float dot) {
     float d[3];
     EnemyVec fwd = enemyFwdVec;
@@ -4104,6 +4431,16 @@ int checkInFrontOfPad(int pad, float *pos, float dot) {
     }
     return 0;
 }
+
+/**
+ * Compare two directions against a cosine limit.
+ *
+ * @behavior MUST return the dot product only when it exceeds the limit.
+ * @param a Unit vector of 3 floats.
+ * @param b Unit vector of 3 floats.
+ * @param dot Cosine limit.
+ * @return The dot product, or -1.0 when it does not exceed the limit.
+ */
 float checkInFrontOfDir(float *a, float *b, float dot) {
     float d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     if (d > dot) {
@@ -4115,6 +4452,16 @@ float checkInFrontOfDir(float *a, float *b, float dot) {
 float sqrtf(float x);
 void matrixRotY(float *m, float a);
 void matrixVecRotAligned(float *m, EnemyVec *v);
+
+/**
+ * Test whether a position lies within the facing cone of another character.
+ *
+ * @behavior MUST compare the direction from `b` to `a` with the facing of `b`.
+ * @param a Character to look for.
+ * @param b Character whose facing is used.
+ * @param dot Cosine of the cone half angle.
+ * @return 1 when inside the cone and 0 otherwise.
+ */
 int checkAimingFront(Enemy *a, Enemy *b, float dot) {
     float d[3];
     EnemyVec fwd = enemyFwdVec;
@@ -4136,6 +4483,15 @@ int checkAimingFront(Enemy *a, Enemy *b, float dot) {
 }
 
 
+/**
+ * Test on which side of a character a point lies.
+ *
+ * @behavior MUST compare the offset to the point with the side axis of the character.
+ * @param e Reference character.
+ * @param pos Point of 3 floats.
+ * @param dot Limit for the unnormalized projection.
+ * @return 1 when the projection exceeds the limit and 0 otherwise.
+ */
 int checkSide(Enemy *e, float *pos, float dot) {
     float d[3];
     EnemyVec side = enemySideVec;
@@ -4158,6 +4514,20 @@ void chrSelectDeathAnim(Enemy *e, int, int, int, int, int);
 unsigned int newrnd(void);
 int gunCanDetonateMines(EnemyChr *c);
 void gunDetonateRemoteMines(EnemyChr *c);
+
+/**
+ * Kill a character.
+ *
+ * @behavior MUST record the kill and score, start the death animation, enter the dying state, drop
+ *     ammunition, detonate remote mines and clear the guns.
+ * @param e Victim.
+ * @param killer Killing prop, or null.
+ * @param param2 Death animation argument passed to chrSelectDeathAnim.
+ * @param param3 Death animation argument passed to chrSelectDeathAnim.
+ * @param param4 Death animation argument passed to chrSelectDeathAnim.
+ * @param param5 Death animation argument passed to chrSelectDeathAnim.
+ * @param param6 Death animation argument passed to chrSelectDeathAnim.
+ */
 void enemyDie(Enemy *e, Enemy *killer, int param2, int param3, int param4, int param5, int param6) {
     EnemyChr *c = e->chr;
     EnemyChr *kc;
@@ -4206,6 +4576,15 @@ void enemyDie(Enemy *e, Enemy *killer, int param2, int param3, int param4, int p
 
 void enemyInformOthers(Enemy *e);
 int suggestTarget(Enemy *e, int, int);
+
+/**
+ * React to a hit from another character.
+ *
+ * @behavior For a human character that is not the escort MUST turn an idle or hunting one against
+ *     an attacker of another team and MUST inform the others.
+ * @param e Character that was hit.
+ * @param o Attacker.
+ */
 void enemyInformHit(Enemy *e, Enemy *o) {
     EnemyChr *c = e->chr;
     if (c->species == 0) {
@@ -4274,6 +4653,14 @@ __asm__(".macro robotSlideCall\n"
         ".ifc \\value,$f4\ns.s $f6,\\target\n"
         ".else\ns.s \\value,\\target\nrobotStoreX\n.endif\n.endm\n.endm\nrobotSlideCall\n");
 #undef ROBOT_PIN
+
+/**
+ * Run a hovering robot.
+ *
+ * @behavior MUST follow or circle the player by sub state, bob in height, turn, move with
+ *     collision and update its room and pad.
+ * @param e Robot character in state 0x400.
+ */
 void robotAI(Enemy *e) {
     float dir[3];
     EnemyVec pos;
@@ -4441,6 +4828,15 @@ void matrixTrans(float *, float, float, float);
 void sceVu0MulMatrix(float *, float *, float *);
 void sceVu0CopyMatrix(float *, float *);
 
+/**
+ * Draw a debug line into the display list.
+ *
+ * @behavior MUST draw a thin quad from `a` to `b` when the current player has a view matrix.
+ * @param a Start point of 3 floats.
+ * @param b End point of 3 floats.
+ * @param input Packed colour. Its bytes are reversed for the display list.
+ * @param unused Ignored.
+ */
 void drawLine(float *a, float *b, unsigned int input, float unused) {
     register u32 col __asm__("$20") = input;
     float t[16], r[16], m[16], out[16];
@@ -4535,6 +4931,15 @@ void drawLine(float *a, float *b, unsigned int input, float unused) {
         dlSetZB(zb);
     }
 }
+
+/**
+ * Record a weapon pickup.
+ *
+ * @behavior MUST store the prop and pad and advance the count up to 35.
+ * @param prop Pickup prop.
+ * @param pad Pad number.
+ * @hazard The table holds 35 entries. A call past a full table writes out of bounds.
+ */
 void enemyAddToWeaponList(void *prop, int pad) {
     weaponspawn[numPickupWeapons].navPad = pad;
     weaponspawn[numPickupWeapons].prop = prop;
@@ -4543,6 +4948,14 @@ void enemyAddToWeaponList(void *prop, int pad) {
     }
 }
 
+/**
+ * Record a bag pickup.
+ *
+ * @behavior MUST store the prop and pad and advance the count up to 6.
+ * @param prop Pickup prop.
+ * @param pad Pad number.
+ * @hazard The table holds 6 entries. A call past a full table writes out of bounds.
+ */
 void enemyAddToBagList(void *prop, int pad) {
     bagspawn[numPickupBags].navPad = pad;
     bagspawn[numPickupBags].prop = prop;
@@ -4551,6 +4964,14 @@ void enemyAddToBagList(void *prop, int pad) {
     }
 }
 
+/**
+ * Record a health pickup.
+ *
+ * @behavior MUST store the prop and pad and advance the count up to 25.
+ * @param prop Pickup prop.
+ * @param pad Pad number.
+ * @hazard The table holds 25 entries. A call past a full table writes out of bounds.
+ */
 void enemyAddToHealthList(void *prop, int pad) {
     healthspawn[numPickupHealth].navPad = pad;
     healthspawn[numPickupHealth].prop = prop;
@@ -4559,6 +4980,14 @@ void enemyAddToHealthList(void *prop, int pad) {
     }
 }
 
+/**
+ * Record a drop point.
+ *
+ * @behavior MUST store the prop and pad and advance the count up to 20.
+ * @param prop Drop prop.
+ * @param pad Pad number.
+ * @hazard The table holds 20 entries. A call past a full table writes out of bounds.
+ */
 void enemyAddToDropList(void *prop, int pad) {
     dropspawn[numPickupDrops].navPad = pad;
     dropspawn[numPickupDrops].prop = prop;
@@ -4568,6 +4997,17 @@ void enemyAddToDropList(void *prop, int pad) {
 }
 /* The count is read once before the type test and again after closestpad; read only inside the test, it takes
    another register. */
+
+/**
+ * Record a base prop.
+ *
+ * @behavior MUST store a prop of type 201 or 202 with its closest pad and advance the count up to
+ *     10.
+ * @param p Prop to inspect.
+ * @note The count is read once before the type test and again after closestpad. Matching needs
+ *     both reads.
+ * @hazard The table holds 10 entries. A call past a full table writes out of bounds.
+ */
 void enemyAddToPropList(Enemy *p) {
     int n = numBases;
     if (p->type == 201 || p->type == 202) {
@@ -4578,13 +5018,35 @@ void enemyAddToPropList(Enemy *p) {
         }
     }
 }
+
+/**
+ * Return the number of bases.
+ *
+ * @behavior MUST return `numBases`.
+ * @return The base count.
+ */
 int enemyGetNumBases(void) {
     return numBases;
 }
 
+/**
+ * Return the prop of a base.
+ *
+ * @behavior MUST read the base table without a range check.
+ * @param idx Base index from 0 to numBases - 1.
+ * @return The base prop.
+ */
 int enemyGetBase(int idx) {
     return bases[idx].prop;
 }
+
+/**
+ * Record an escort prop.
+ *
+ * @behavior MUST store the prop and advance the count up to 5.
+ * @param p Escort prop.
+ * @hazard The table holds 5 entries. A call past a full table writes out of bounds.
+ */
 void enemyAddToEscortList(void *p) {
     escort[numEscorts] = p;
     if (numEscorts < 5) {
@@ -4597,6 +5059,14 @@ int moveFindRoom(float *, float, float);
 float moveFindFloor(float *, int *, void **, float, float);
 void matrixTransRotY(float *, float, float, float, float);
 
+/**
+ * Update the room and eye position of a character.
+ *
+ * @behavior MUST take the room of the current pad for unseen characters and follow portal
+ *     crossings otherwise, with a floor based fallback.
+ * @param e Character to update.
+ * @param reset Nonzero restarts the room tracking from the current position.
+ */
 void enemySetRoom(Enemy *e, int reset) {
     EnemyChr *c = e->chr;
     float from[4], dir[4], m[16], out[16];
@@ -4690,6 +5160,14 @@ void enemySetRoom(Enemy *e, int reset) {
     }
 }
 
+/**
+ * Change the movement flags of a character.
+ *
+ * @behavior MUST set and clear animation flags for the mode and ignore other values.
+ * @param e Character to change.
+ * @param mode 1 move, 4 crouch, 8 stand, 32 die, 128 back off, 512 one shot animation, 1024
+ *     patrol, 2048 flag 0x800.
+ */
 void enemySetMoveMode(Enemy *e, int mode) {
     EnemyChr *c = e->chr;
     switch (mode) {
@@ -4723,6 +5201,13 @@ void enemySetMoveMode(Enemy *e, int mode) {
 int curAnim(Enemy *e, int anim);
 void setAnim(Enemy *e, int anim, float start, float speed);
 
+/**
+ * Run the patrol state.
+ *
+ * @behavior MUST walk the pad list of the patrol path in a loop. Outside mode 4 MUST attack a
+ *     noticed target.
+ * @param e Character in state 0x10000.
+ */
 void enemyPatrol(Enemy *e) {
     EnemyChr *c = e->chr;
     int *path;
@@ -4797,6 +5282,14 @@ int curAnimComplete(int model);
 int enemyTriggered(Enemy *e);
 
 /* The repeated read of e->chr after each setAnim keeps the two calls separate. */
+
+/**
+ * Run the right side ambush state.
+ *
+ * @behavior MUST wait until triggered, play the ambush animation and then attack. MUST also attack
+ *     when it notices its target.
+ * @param e Character in state 0x4000.
+ */
 void enemyAmbushRight(Enemy *e) {
     EnemyChr *c = e->chr;
     enemySetMoveMode(e, 8);
@@ -4831,6 +5324,14 @@ void enemyAmbushRight(Enemy *e) {
 }
 
 /* The repeated read of e->chr after each setAnim keeps the calls separate. */
+
+/**
+ * Run the left side ambush state.
+ *
+ * @behavior MUST wait until triggered, play the ambush animation and then attack. MUST also attack
+ *     when it notices its target.
+ * @param e Character in state 0x8000.
+ */
 void enemyAmbushLeft(Enemy *e) {
     EnemyChr *c = e->chr;
     enemySetMoveMode(e, 8);
@@ -4890,6 +5391,13 @@ void enemyAmbushLeft(Enemy *e) {
 float atan2f(float, float);
 void rotateChr(Enemy *);
 
+/**
+ * Run the ambush from behind a wall on the right.
+ *
+ * @behavior MUST hide, step out to fire and step back through the sub states, and MUST attack
+ *     openly when the target gets behind the wall.
+ * @param e Character in state 0x200000 with a target.
+ */
 void enemyAmbushWallRight(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *target;
@@ -5041,6 +5549,13 @@ void enemyAmbushWallRight(Enemy *e) {
     }
 }
 
+/**
+ * Run the ambush from behind a wall on the left.
+ *
+ * @behavior MUST hide, step out to fire and step back through the sub states, and MUST attack
+ *     openly when the target gets behind the wall.
+ * @param e Character in state 0x400000 with a target.
+ */
 void enemyAmbushWallLeft(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *target;
@@ -5194,6 +5709,14 @@ void enemyAmbushWallLeft(Enemy *e) {
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.02d4_02f0.s\"");
 
 
+/**
+ * Test whether a player set off the ambush of a character.
+ *
+ * @behavior MUST fire when a player stands on the trigger pad, and then target that player. Except
+ *     on US 1.1 MUST also fire for a player within 4 units.
+ * @param e Ambushing character.
+ * @return 1 when triggered and 0 otherwise.
+ */
 int enemyTriggered(Enemy *e) {
     EnemyChr *chr = e->chr;
     int i;
@@ -5219,6 +5742,15 @@ void npcThrowGrenade(Enemy *, EnemyVec *, Enemy *);
 
 #define CROUCH_RND() (newrnd() * (1.0f / 4294967296.0f))
 #define CROUCH_FRAME AT_F(AT_I(e, 32), 100)
+
+/**
+ * Run the crouching ambush state.
+ *
+ * @behavior MUST cycle through duck, peek, fire, lean and grenade sub states and MUST leave the
+ *     ambush when the target is close or outside the view cone.
+ * @param e Character in state 0x80000 with a target.
+ * @note Versions differ in the distance test and in the timing and odds of the sub states.
+ */
 void enemyAmbushCrouch(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *target;
@@ -5303,7 +5835,12 @@ void enemyAmbushCrouch(Enemy *e) {
         break;
     case 5:
 #ifdef VERSION_US_1_1
-        if (!(c->stateFlags & 2)) {
+        if (!(c->stateFlags & 2))
+#else
+        if (!(c->stateFlags & 2) && AT_F(c, 2892) > AT_F(c, 2732))
+#endif
+        {
+#ifdef VERSION_US_1_1
             float r = CROUCH_RND();
             if (r < 0.4f) {
                 enemySetMoveMode(e, 4);
@@ -5317,7 +5854,6 @@ void enemyAmbushCrouch(Enemy *e) {
                 AT_F(c, 2892) = 0;
             }
 #else
-        if (!(c->stateFlags & 2) && AT_F(c, 2892) > AT_F(c, 2732)) {
             float r = CROUCH_RND();
             if (r < 0.3) {
                 AT_I(c, 2728) = 2;
@@ -5389,6 +5925,12 @@ __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.030c_0310.s\"");
 
 int *lvGetGunComboNums(void);
 
+/**
+ * Run the alien that hides on a pillar.
+ *
+ * @behavior MUST wait until a player is within 10 units, play the drop animation and then hunt.
+ * @param e Character in state 0x2000000.
+ */
 void enemyPillarAlien(Enemy *e) {
     EnemyChr *c = e->chr;
     float dist[2];
@@ -5440,6 +5982,13 @@ void enemyPillarAlien(Enemy *e) {
 int enemyFiredAt(Enemy *e);
 int checkCoopTarget(Enemy *e);
 
+/**
+ * Run the sniper state.
+ *
+ * @behavior MUST alternate hiding, peeking and firing, and in mode 6 MUST switch to a base that is
+ *     still standing.
+ * @param e Character in state 0x100000.
+ */
 void enemySnipe1(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *target;
@@ -5498,10 +6047,11 @@ void enemySnipe1(Enemy *e) {
     case 4:
         if (!(c->stateFlags & 2)) {
 #ifdef VERSION_US_1_1
-            if (newrnd() * (1.0f / 4294967296.0f) < 0.9f) {
+            if (newrnd() * (1.0f / 4294967296.0f) < 0.9f)
 #else
-            if (newrnd() * (1.0f / 4294967296.0f) < 0.009f) {
+            if (newrnd() * (1.0f / 4294967296.0f) < 0.009f)
 #endif
+            {
                 enemySetMoveMode(e, 8);
                 c->stateId = 2;
                 AT_F(c, 2732) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
@@ -5550,6 +6100,12 @@ __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.032c_0330.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.033c_0340.s\"");
 #endif
 
+/**
+ * Run the window shooter state.
+ *
+ * @behavior MUST alternate ducking, peeking and firing, and MUST duck when fired at.
+ * @param e Character in state 0x1000000.
+ */
 void enemyWindow(Enemy *e) {
     EnemyChr *c = e->chr;
     int fired = 0;
@@ -5608,6 +6164,13 @@ void enemyWindow(Enemy *e) {
     }
 }
 
+/**
+ * Run the state of a character that has no route to its target.
+ *
+ * @behavior MUST stand and fire at a visible target, and MUST look for another reachable target or
+ *     objective.
+ * @param e Character in state 0x4000000.
+ */
 void enemyNoRoute(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *target = (Enemy *)c->target;
@@ -5686,6 +6249,13 @@ __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0344_0350.s\"");
 #else
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0354_0360.s\"");
 #endif
+
+/**
+ * Run the sleep state.
+ *
+ * @behavior MUST stand or crouch and wake when a player can see it.
+ * @param e Character in state 0x2000.
+ */
 void enemySleep(Enemy *e) {
     if (e->chr->queuedBehavior == 0x80000) {
         enemySetMoveMode(e, 8);
@@ -5698,6 +6268,13 @@ void enemySleep(Enemy *e) {
     }
 }
 int suggestTarget(Enemy *e, int, int);
+
+/**
+ * Wake a sleeping character.
+ *
+ * @behavior MUST pick a target and enter the queued ambush state or the awake state.
+ * @param e Sleeping character.
+ */
 void enemyFromSleepToAwake(Enemy *e) {
     EnemyChr *chr = e->chr;
     if ((curgameparms[20] & 0x20) && curgameparms[17] == 24) {
@@ -5726,6 +6303,14 @@ void enemyFromSleepToAwake(Enemy *e) {
 int awareOfTarget(Enemy *e);
 void enemyInformOthers(Enemy *e);
 void enemySetIdleAnimation(Enemy *e);
+
+/**
+ * Run the awake state.
+ *
+ * @behavior MUST watch the target and enter the queued state and inform the others once the target
+ *     is noticed.
+ * @param e Character in state 0x20000.
+ */
 void enemyAwake(Enemy *e) {
     EnemyChr *c = e->chr;
     Enemy *t;
@@ -5789,6 +6374,13 @@ done:
         enemySetIdleAnimation(e);
     }
 }
+
+/**
+ * Play the wake up sound of a character.
+ *
+ * @behavior MUST choose the sound by character type and stay silent while no frames pass.
+ * @param e Character that wakes.
+ */
 void enemyPlayActivationSound(Enemy *e) {
     EnemyChr *chr = e->chr;
     if (updateframesi > 0) {
@@ -5813,6 +6405,13 @@ void enemyPlayActivationSound(Enemy *e) {
 
 unsigned int newrnd(void);
 #define IDLE_RND() (newrnd() * (1.0f / 4294967296.0f))
+
+/**
+ * Play a random idle animation.
+ *
+ * @behavior MUST do nothing for a crouching character and MUST use animation 3 in mode 7.
+ * @param e Character to animate.
+ */
 void enemySetIdleAnimation(Enemy *e) {
     if (e->chr->animFlags & 4) {
         return;
@@ -5835,6 +6434,13 @@ void enemySetIdleAnimation(Enemy *e) {
     }
 }
 
+/**
+ * Alert nearby sleeping characters.
+ *
+ * @behavior In mode 7 MUST wake each listening character that is within its hearing range or in
+ *     the same room line, and give it the caller target.
+ * @param e Character that raises the alarm.
+ */
 void enemyInformOthers(Enemy *e) {
     EnemyChr *mychr = e->chr;
     int i;
@@ -5890,6 +6496,14 @@ void enemyInformOthers(Enemy *e) {
         }
     }
 }
+
+/**
+ * Test whether a player stands on a pad.
+ *
+ * @behavior MUST compare the pad of every player with the pad of the reference.
+ * @param extref External pad reference.
+ * @return 1 when a player is there and 0 otherwise.
+ */
 int enemyStoryPlayerAtPad(int extref) {
     int i;
     for (i = 0; i < lvnumplayers; i++) {
@@ -5904,6 +6518,14 @@ int lvCheckCreateFlags(int flags);
 int lvGetPadExtrefFromData(int data);
 int enemyCreateNPC(int pad, int type, int head, int item, int flags, int state, int mode);
 
+/**
+ * Run the spawn points of the level setup.
+ *
+ * @behavior MUST activate spawn points whose conditions hold and create characters at their rate
+ *     and limits.
+ * @hazard enemyCreateNPC returns -1 on failure, which passes the success test and writes before
+ *     the character table.
+ */
 void enemyAIDefaultSpawnHandler1(void) {
     int i, j;
     int *combo = lvGetGunComboNums();
@@ -5949,6 +6571,12 @@ void enemyAIDefaultSpawnHandler1(void) {
         }
     }
 }
+
+/**
+ * Run the tomb level event.
+ *
+ * @behavior Once a player carries the objective MUST open the doors and links on difficulty 2.
+ */
 void enemyAITombHandler1(void) {
     if (story_state1 == 0) {
         int i;
@@ -5970,6 +6598,12 @@ void enemyAITombHandler1(void) {
     }
 }
 
+/**
+ * Run the Chinese level event.
+ *
+ * @behavior Once a player carries the objective MUST open the portal and door of difficulty 0 or
+ *     1.
+ */
 void enemyAIChineseHandler1(void) {
     if (story_state1 == 0) {
         int i;
@@ -5992,6 +6626,13 @@ void enemyAIChineseHandler1(void) {
         }
     }
 }
+
+/**
+ * Run the mansion level event.
+ *
+ * @behavior On difficulty 1 or 2 MUST open door 14 once two spawned characters have appeared and
+ *     fewer than two remain.
+ */
 void enemyAIMansionHandler1(void) {
     if ((unsigned int)(curgameparms[19] - 1) < 2) {
         if (story_state1 != 1) {
@@ -6011,6 +6652,12 @@ void enemyAIMansionHandler1(void) {
         }
     }
 }
+
+/**
+ * Run the docks level event.
+ *
+ * @behavior MUST do nothing.
+ */
 void enemyAIDocksHandler1(void) {
 }
 
@@ -6018,6 +6665,13 @@ int propControlPanelActivated(void);
 void doorClose(int door);
 void doorLock(int door);
 void linkDisable(int link);
+
+/**
+ * Run the scifi level events.
+ *
+ * @behavior MUST change doors and links when the control panel is used and again when a player
+ *     carries the objective.
+ */
 void enemyAIScifiHandler1(void) {
     if (story_state1 != 1) {
         if (story_state1 < 2) {
@@ -6052,6 +6706,12 @@ void enemyAIScifiHandler1(void) {
         }
     }
 }
+
+/**
+ * Run the village level event.
+ *
+ * @behavior Once a player carries the objective MUST open door 1 and its portal and link.
+ */
 void enemyAIVillageHandler1(void) {
     if (story_state1 == 0) {
         int i;
@@ -6070,6 +6730,13 @@ void enemyAIVillageHandler1(void) {
     }
 }
 
+/**
+ * Run the launch level events.
+ *
+ * @behavior MUST open the next pair of doors and its link as a player reaches each of four pads in
+ *     order.
+ * @param e Unused.
+ */
 void enemyAILaunchHandler1(Enemy *e) {
     switch (story_state1) {
     case 0:
@@ -6132,6 +6799,15 @@ __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0374_03d0.s\"");
 #define FIREDAT_DOT 0.996f
 #endif
 int checkAimingFront(Enemy *e, Enemy *t, float f);
+
+/**
+ * Test whether the target is shooting at a character.
+ *
+ * @behavior MUST report a target that fired within 10 ticks while aiming at the character. Except
+ *     on US 1.1 it MUST also be more than 5 units away.
+ * @param e Character to test.
+ * @return 1 when fired at and 0 otherwise.
+ */
 int enemyFiredAt(Enemy *e) {
     Enemy *t = (Enemy *)e->chr->target;
     int r = 0;
@@ -6168,6 +6844,14 @@ int enemyFiredAt(Enemy *e) {
 out:
     return r;
 }
+
+/**
+ * Remove a computer character.
+ *
+ * @behavior MUST disable the character and its prop, clear its guns and release its spawn point
+ *     count.
+ * @param e Character to remove.
+ */
 void enemyDeleteNPC(Enemy *e) {
     EnemyChr *chr = e->chr;
     EnemyProp *prop;
@@ -6189,6 +6873,20 @@ Enemy *chrNew(int type, int head, int alt, int idx, int pad, int bbox, float x, 
 void chrSelectTeam(EnemyChr *c);
 void obInstSetAnim(int model, int anim, float speed);
 
+/**
+ * Create a computer character at run time.
+ *
+ * @behavior MUST reuse the last dead slot or add one up to 100 characters and set its gun, start
+ *     state and animation.
+ * @param pad External pad reference.
+ * @param type Character type.
+ * @param head Head model.
+ * @param item Gun id, or -1 for none.
+ * @param flags Queued start state.
+ * @param state Sub state, used for ambush style states.
+ * @param mode State flags, or -1 to keep them. Used for ambush style states.
+ * @return The character index, or -1 when no slot is free.
+ */
 int enemyCreateNPC(int pad, int type, int head, int item, int flags, int state, int mode) {
     int i;
     int idx = -1;
@@ -6232,6 +6930,12 @@ void textPrint(int *, int *, char *, int);
 
 unsigned long long fptodp(float);
 
+/**
+ * Print the AI state of every active character.
+ *
+ * @behavior MUST print one row per character that is not dead or asleep. US 1.1 also draws a sight
+ *     line for character 10.
+ */
 void debugPrintStateInfo(void) {
     char text[112];
 #ifdef VERSION_US_1_1
@@ -6303,6 +7007,13 @@ void hudMessage(int, char *);
 #define PHASES ((StandPhase *)phase)
 #define ATTACK (PHASES[curphase].attacks[curattack])
 #define SNIPERS ((StandSnipers *)snipergrp)
+
+/**
+ * Run the waves of the last stand mode.
+ *
+ * @behavior In mode 6 MUST spawn attack waves and snipers on their timers, award the bonus after
+ *     each phase and advance the phase.
+ */
 void enemyAIFutureLastStandHandler(void) {
     int bonus = 0, alive, i;
     int *combo;
@@ -6471,10 +7182,20 @@ void enemyAIFutureLastStandHandler(void) {
 #undef ATTACK
 #undef SNIPERS
 
+/**
+ * Run the AI work done after the characters tick.
+ *
+ * @behavior MUST do nothing.
+ */
 void aiEndTick(void) {
 }
 
 
+/**
+ * Rank the weapon pickups that each pad leads to.
+ *
+ * @behavior MUST store per pad up to five pickups ordered by weapon value and route cost.
+ */
 void enemyPreCalcEnemyRoutes(void) {
     int i, j, k, m, g, bestIndex;
     register int n __asm__("$5");
@@ -6561,12 +7282,28 @@ void enemyPreCalcEnemyRoutes(void) {
         }
     }
 }
+
+/**
+ * Check all enemy routes.
+ *
+ * @behavior MUST do nothing.
+ */
 void enemyCheckAllRoutes(void) {
 }
 
+/**
+ * Record an explosion.
+ *
+ * @behavior MUST do nothing.
+ */
 void enemyAddToExplosionList(void) {
 }
 
+/**
+ * Forget an explosion.
+ *
+ * @behavior MUST do nothing.
+ */
 void enemyRemoveFromExplosionList(void) {
 }
 
@@ -6574,6 +7311,15 @@ void enemyRemoveFromExplosionList(void) {
 
 
 /* The original writes these positions and compares squared distance against -1. */
+
+/**
+ * Test for an explosion near a character.
+ *
+ * @behavior MUST write the character position into every explosion entry and MUST return -1.
+ * @param e Character to test.
+ * @return Always -1.
+ * @bug The distance starts at -1 and no squared distance is lower, so no explosion is ever found.
+ */
 int enemyExplosionNearby(Enemy *e) {
     float distance = -1.0f;
     int i, best = -1;
@@ -6591,6 +7337,14 @@ int enemyExplosionNearby(Enemy *e) {
         return checkInFront(e, aiexplosiondata[best], 0.0f) != 0;
     return -1;
 }
+
+/**
+ * Update the camping record of each player.
+ *
+ * @behavior MUST clear the camping timer and move the camp point when the player is more than 6
+ *     units away from it.
+ * @note The timer is cleared on every call, not only when the player moves.
+ */
 void playerCampingDetection(void) {
     int i;
     for (i = 0; i < lvnumplayers; i++) {
@@ -6608,6 +7362,14 @@ void playerCampingDetection(void) {
         }
     }
 }
+
+/**
+ * Test whether a pad is in view of a camping player.
+ *
+ * @behavior MUST check the rooms of each player whose camping timer exceeds 4.
+ * @param pad Pad number.
+ * @return 1 when watched and 0 otherwise.
+ */
 int campingPad(int pad) {
     int i, j;
     for (i = 0; i < lvnumplayers; i++) {
@@ -6621,6 +7383,14 @@ int campingPad(int pad) {
     }
     return 0;
 }
+
+/**
+ * Test whether a room is drawn for any player.
+ *
+ * @behavior MUST search the room list of every player.
+ * @param room Room number.
+ * @return 1 when listed and 0 otherwise.
+ */
 int enemyRoomDrawn(int room) {
     int i, j;
     for (i = 0; i < lvnumplayers; i++) {
@@ -6632,6 +7402,14 @@ int enemyRoomDrawn(int room) {
     }
     return 0;
 }
+
+/**
+ * Find the drop point on a pad.
+ *
+ * @behavior MUST search the drop table.
+ * @param pad Pad number.
+ * @return The table entry, or null when there is none.
+ */
 EnemySpawn *enemyGetPadProp(int pad) {
     int i;
     for (i = 0; i < numPickupDrops; i++) {
@@ -6641,6 +7419,15 @@ EnemySpawn *enemyGetPadProp(int pad) {
     }
     return 0;
 }
+
+/**
+ * Switch a story target to the other player when it is out of sight.
+ *
+ * @behavior In mode 7, or mode 6 on level 8, MUST return the other living player for an unseen
+ *     character target and keep the target otherwise.
+ * @param e Character with a target.
+ * @return The target prop to use.
+ */
 int checkCoopTarget(Enemy *e) {
 #ifdef VERSION_US_1_1
     EnemyChr *c = e->chr;

@@ -32,10 +32,11 @@ __asm__(".include \"asm/data/ob/ob.c.0/bss.s\"");
 float sqrtf(float value);
 
 /**
- * Normalizes a 3D vector by dividing by its length.
+ * Normalize a 3D vector by dividing by its length.
  *
- * @param dst Output vector.
- * @param src Input vector.
+ * @behavior MUST write `src` divided by its length into `dst`.
+ * @param dst Output vector of 3 floats. MAY alias `src`.
+ * @param src Input vector of 3 floats. SHOULD have a nonzero length.
  * @note Quirk: a zero vector gives NaN values because there is no length check. The sqrt.s macro
  *     emits the R5900 encoding.
  */
@@ -47,10 +48,11 @@ void v3Normalize(float *dst, const float *src) {
 }
 
 /**
- * Normalizes a 3D vector using one reciprocal and three multiplies.
+ * Normalize a 3D vector using one reciprocal and three multiplies.
  *
- * @param dst Output vector.
- * @param src Input vector.
+ * @behavior MUST write `src` scaled by the reciprocal of its length into `dst`.
+ * @param dst Output vector of 3 floats. MAY alias `src`.
+ * @param src Input vector of 3 floats. SHOULD have a nonzero length.
  */
 void v3NormalizeFaster(float *dst, const float *src) {
     float inv = 1.0f / sqrtf(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]);
@@ -59,23 +61,29 @@ void v3NormalizeFaster(float *dst, const float *src) {
     dst[2] = src[2] * inv;
 }
 /**
- * Restarts the background light list. It does nothing.
+ * Restart the background light list.
+ *
+ * @behavior MUST do nothing.
  */
 void bglightRestart(void) {
 }
 
 /**
- * Clears the background light list and restarts it.
+ * Clear the background light list and restart it.
+ *
+ * @behavior MUST set `numbglights` to 0 and then call bglightRestart.
  */
 void bglightReset(void) {
     numbglights = 0;
     bglightRestart();
 }
 /**
- * Adds every light of every part of a model to the background light list. The list holds at most
- * 300 lights and further lights are dropped.
+ * Add every light of every part of a model to the background light list.
  *
- * @param ob Pointer to the model pointer.
+ * @behavior MUST append a pointer to each part light to `bglights` and MUST drop lights past 300.
+ * @param ob Pointer to the model pointer. MUST NOT be null. The parts MUST precede the model in
+ *     memory.
+ * @hazard The list keeps pointers into the model, so the model MUST outlive the list.
  */
 void bglightAdd(ObModel **ob) {
     ObModel *m = *ob;
@@ -94,14 +102,17 @@ void bglightAdd(ObModel **ob) {
 }
 
 /**
- * Finds the two nearest background lights for an instance. It reuses the cached pair for seven of
- * every eight frames per instance and refreshes when a cached light is 20 units away or more.
- * Directional lights facing away are ignored.
+ * Find the two nearest background lights for an instance.
  *
- * @param inst Lit instance that stores the cached light indices.
- * @param pos World position of the point to light.
- * @param first Receives the nearest light test.
- * @param second Receives the second nearest light test.
+ * @behavior MUST reuse the cached pair on seven of every eight frames per instance and MUST search
+ *     again when a cached light is 20 units away or more. MUST ignore directional lights that face
+ *     away.
+ * @param inst Lit instance inside `obinstances` that stores the two cached light indices.
+ * @param pos World position of the point to light, 3 floats.
+ * @param first Receives the test of the nearest light. Its `light` is null when none is in range.
+ * @param second Receives the test of the second nearest light. Its `light` is null when none is in
+ *     range.
+ * @hazard The results point at shared static test records that the next call overwrites.
  */
 void bglightGet(LitInst *inst, float *pos, LightTest **first, LightTest **second)
 {
@@ -179,16 +190,18 @@ ObBullet *bulletGetClosest(float *pos, float *distance);
 int particleGetClosestExplosion(float *pos, float *centre, float *distance, float *colour);
 
 /**
- * Finds the bullet or explosion that lights an instance most strongly. Player instances 201 to 204
- * first use their gun muzzle flash. Otherwise it takes the closest bullet or explosion and writes
- * the strength.
+ * Find the bullet or explosion that lights an instance most strongly.
  *
- * @param inst Lit instance.
- * @param pos World position of the point to light.
- * @param strength Receives the light strength.
- * @return The closest bullet, or null when only an explosion lights the point.
- * @note Quirk: US 1.1 and later versions differ. Later versions refresh the explosion search once
- *     per four frames per instance.
+ * @behavior MUST prefer the gun muzzle flash for player instances 201 to 204. Otherwise MUST pick
+ *     the closest bullet or explosion and write its strength.
+ * @param inst Lit instance with an owner record.
+ * @param pos World position of the point to light, 3 floats.
+ * @param strength Receives the light strength. It MAY stay unwritten when the return is null.
+ * @return The lighting bullet, or the shared muzzle flash record for a flash or explosion, or null
+ *     when nothing lights the point.
+ * @note Quirk: versions differ. US 1.1 searches explosions on every call. US 2.0 and EU refresh
+ *     that search once per four frames per instance.
+ * @hazard The shared muzzle flash record is overwritten by each call.
  */
 ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
 {
@@ -238,8 +251,7 @@ ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
     }
 #ifdef VERSION_US_1_1
     bullet = bulletGetClosest(pos, strength);
-    if (particleGetClosestExplosion(pos, centre, &distance, colour) && distance < *strength) {
-        *strength = distance;
+    if (particleGetClosestExplosion(pos, centre, &distance, colour) && distance < *strength)
 #else
     bullet = bulletGetClosest(pos, &distance);
     if (bullet)
@@ -277,7 +289,12 @@ ObBullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
     }
     /* Keep the full colour sentinel load after the division branch. */
     __asm__ volatile ("1:");
-    if (owner->explosion != 0xffffffff && (!bullet || *strength < light)) {
+    if (owner->explosion != 0xffffffff && (!bullet || *strength < light))
+#endif
+    {
+#ifdef VERSION_US_1_1
+        *strength = distance;
+#else
         *strength = light;
 #endif
         MuzzleFlashBullet.colour[0] = colour[0];
@@ -387,6 +404,17 @@ __asm__(".macro jal target\n.purgem jal\n"
         ".macro lui dst,imm\n.purgem lui\n"
         ".ifnc \\dst,$20\n.error \"unexpected phi register\"\n.endif\n"
         ".endm\n.endm\n.endm");
+
+/**
+ * Build the light direction and colour matrices of a lit instance.
+ *
+ * @behavior MUST take preset lights on level 102. Elsewhere MUST blend two background lights, one
+ *     bullet or explosion light and the ambient light. MUST rotate the directions into the space
+ *     of every model matrix.
+ * @param obj Lit instance to update. Its `directions` and `colours` buffers are written.
+ * @note On level 102 a preset of -1 leaves the instance unchanged. The colour and position of a
+ *     light that stays in its slot move 5 percent toward the new value per call.
+ */
 void obInstLightUpdate(LightInstance *obj)
 {
     float a[3][4], dir[3][4], col[4][4];
@@ -529,12 +557,23 @@ void obInstLightUpdate(LightInstance *obj)
 #undef DIR_ROW
 #undef COL_ROW
 
+/**
+ * Drop every object instance.
+ *
+ * @behavior MUST set the instance count and the deleted instance count to 0.
+ */
 void obRestart(void) {
     num_instances = 0;
     num_deleted_instances = 0;
 }
 void obRestart(void);
 
+/**
+ * Allocate and clear the instance pool for a level.
+ *
+ * @behavior MUST allocate 20 instances on level 102 and 300 elsewhere, clear them and restart the
+ *     pool.
+ */
 void obReset(void)
 {
     int size = 328;
@@ -782,6 +821,19 @@ __asm__(".macro polyDestination\n"
         POLY_NORMALIZE(cross);                                                                     \
     }
 
+/**
+ * Merge pairs of coplanar polygons that share an edge into a new polygon list.
+ *
+ * @behavior MUST join a pair only when the result stays convex, MUST drop straight corners and
+ *     MUST copy polygons that find no partner. MUST set the count of each merged source polygon to
+ *     0.
+ * @param in Merge work state. Its polygon and index counts are reset and then count the output.
+ * @param dst Receives the output list. Its polygon and index buffers MUST be large enough.
+ * @param src Input list. Merged entries are consumed.
+ * @param other List searched for partners. The caller passes `src`.
+ * @param points Vertex array that the polygon indices refer to.
+ * @return Nonzero when at least one pair was merged, so another pass MAY merge more.
+ */
 int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBounds *other,
                  float (*points)[3])
 {
@@ -1043,6 +1095,19 @@ __asm__(CH_STEP(xor,srcTest:vararg) "xor \\srcTest\n"
 #undef CH_SAVE
 #undef CH_STEP
 
+/**
+ * Turn the triangle strips of one chunk into merged collision polygons.
+ *
+ * @behavior MUST split the strips into triangles and, when the pass needs them, merge until no
+ *     pair remains. Pass 0 MUST only measure the work size, pass 1 MUST add the output size and
+ *     pass 2 MUST write the output.
+ * @param merge Merge state shared across the chunks. `pass` MUST be 0, 1 or 2.
+ * @param geom Geometry that owns the strip packets and vertices.
+ * @param chunk Chunk record. Word 1 is the first packet and word 3 the first vertex.
+ * @param bounds Receives the polygon list in pass 2.
+ * @hazard Passes 1 and 2 write into buffers sized by the earlier passes, so the passes MUST run in
+ *     order over the same chunks.
+ */
 void obMergeChunkPolys(ObMerge *merge, ObGeometry *geom, int *chunk, ObChunkBounds *bounds)
 {
     ObChunkBounds a, b;
@@ -1152,6 +1217,16 @@ void obMergeChunkPolys(ObMerge *merge, ObGeometry *geom, int *chunk, ObChunkBoun
     }
 }
 
+/**
+ * Compute the bounding box of the vertices of one chunk.
+ *
+ * @behavior MUST walk the strip packets until the end bit and write the minimum and maximum of
+ *     each axis.
+ * @param geometry Geometry that owns the packets and vertices.
+ * @param chunk Chunk record with the first packet and first vertex.
+ * @param bounds Receives the minimum and maximum corners.
+ * @note The vertex sum is accumulated and then discarded.
+ */
 void obCalcChunkBounds(ObGeometry *geometry, ObChunkRange *chunk, struct ObBounds *bounds) {
     register int first __asm__("$3") = chunk->firstPacket;
     float lo[4], hi[4], sum[4];
@@ -1212,6 +1287,17 @@ __asm__(".include \"asm/data/ob/ob.c.0/lit4.0090_00c0.s\"");
 void memFree(void *ptr);
 void exit(int code);
 
+/**
+ * Build the collision boxes and merged polygons of one model part.
+ *
+ * @behavior MUST allocate one entry per chunk, store the array in the part and fill its boxes and
+ *     polygons. MUST store null when the part has no chunk.
+ * @param p Model part to process.
+ * @param bounds Selects the geometry. Null uses the first chunk list, any other value the second.
+ *     It is stored in every entry as its mode.
+ * @note The game exits with status 1 when the entry array cannot be allocated.
+ * @hazard The part keeps the allocated arrays. The later allocations are not checked.
+ */
 void obCalcPartBounds(ObPart *p, void *bounds)
 {
     ObMerge merge;
@@ -1260,6 +1346,14 @@ void obCalcPartBounds(ObPart *p, void *bounds)
         obMergeChunkPolys(&merge, geometry, chunk, entry);
     memFree(merge.first);
 }
+
+/**
+ * Build the collision data of every part of a model.
+ *
+ * @behavior MUST call obCalcPartBounds once per part.
+ * @param ob Model whose parts precede it in memory.
+ * @param bounds Geometry selector passed to obCalcPartBounds.
+ */
 void obCalcBounds(ObModel *ob, void *bounds) {
     int n = ob->numparts;
     ObPart *p = (ObPart *)ob - n;
@@ -1273,6 +1367,16 @@ void obCalcBounds(ObModel *ob, void *bounds) {
 }
 
 #define RL(f) if (f) f += base
+
+/**
+ * Turn the file offsets of every model part into pointers.
+ *
+ * @behavior MUST add `base` to each nonzero pointer word of each part and MUST clear the collision
+ *     box pointer.
+ * @param ob Loaded model whose parts precede it in memory.
+ * @param base Load address of the file.
+ * @hazard MUST run exactly once on a loaded file. A second run corrupts every pointer.
+ */
 void obRelocate(ObModel *ob, int base)
 {
     int i;
@@ -1298,6 +1402,15 @@ void obRelocate(ObModel *ob, int base)
     }
 }
 #undef RL
+
+/**
+ * Queue the numbered textures of a preloaded model.
+ *
+ * @behavior MUST register each texture of the list with the second preload pass and mark the
+ *     record preloaded. MUST do nothing without a preload record or for a list that holds
+ *     addresses.
+ * @param id File id of the model.
+ */
 void obPreloadTextures(int id) {
     ObPreloadInfo *p = preloadGetOb(id);
     if (p != 0) {
@@ -1313,9 +1426,25 @@ void obPreloadTextures(int id) {
         }
     }
 }
+
+/**
+ * Set the clipping flag used when DMA lists are built.
+ *
+ * @behavior MUST store `clip` in `doclip`.
+ * @param clip Nonzero enables clipping.
+ */
 void obLoadSetClip(int clip) {
     doclip = clip;
 }
+
+/**
+ * Turn the texture offsets of a list into addresses.
+ *
+ * @behavior MUST add `base` to every entry that has flag 0x10000000, up to the entry whose offset
+ *     is -1.
+ * @param info Texture list that ends with an offset of -1.
+ * @param base Load address of the file.
+ */
 void texinfoRelocate(ObTexInfo *info, int base) {
     int i = 0;
     while (info[i].offset != -1) {
@@ -1325,6 +1454,12 @@ void texinfoRelocate(ObTexInfo *info, int base) {
         i++;
     }
 }
+
+/**
+ * Release the four texture buffers.
+ *
+ * @behavior MUST mark all four buffers free and reset texture buffers 1 to 4.
+ */
 void obResetTextures(void) {
     tbuffers[0] = 0;
     tbuffers[1] = 0;
@@ -1340,6 +1475,14 @@ void emLoadTextureAddr(int offset, ObTexInfo *entry, ObTexInfo *target);
 void emLoadTextureNum(int offset, ObTexInfo *entry, ObTexInfo *target);
 void bcopy(const void *src, void *dst, unsigned size);
 
+/**
+ * Load the textures of a model.
+ *
+ * @behavior MUST copy an address list, take a free texture buffer and load each entry by address.
+ *     Otherwise MUST load each entry by number into buffer 0. MUST mark the model loaded.
+ * @param ob Model texture header.
+ * @hazard With no free buffer the buffer number stays -1 and the code writes before `tbuffers`.
+ */
 void obLoadTextures(void *ob)
 {
     ObTex *tex = ob;
@@ -1382,11 +1525,29 @@ void obLoadTextures(void *ob)
     }
     tex->loaded = 1;
 }
+
+/**
+ * Release the texture buffer of a model.
+ *
+ * @behavior MUST mark the model unloaded and free its buffer.
+ * @param tex Model texture header. It MUST own buffer 1 to 4.
+ * @hazard A model that uses buffer 0 indexes one before `tbuffers`.
+ */
 void obFreeTextures(ObTex *tex) {
     tex->loaded = 0;
     emResetTexBuffer(tex->buf);
     tbuffers[tex->buf - 1] = 0;
 }
+
+/**
+ * Load a model file and prepare it for drawing.
+ *
+ * @behavior MUST take the preloaded data, the file in memory or a fresh load, relocate it, load
+ *     numbered textures and build the graphics data.
+ * @param id File id of the model.
+ * @return The relocated model inside the file buffer.
+ * @note Textures of a list that holds addresses are loaded later, by obInstNew.
+ */
 void *obLoad(int id) {
     ObPreloadInfo *pre = preloadGetOb(id);
     int *buf;
@@ -1416,6 +1577,16 @@ void *obLoad(int id) {
     *dst++ = 0x01000404; \
     *dst++ = (op) | ((count) << 16) | table[chunk->format]
 
+/**
+ * Build the VIF unpack commands of one part and buffer.
+ *
+ * @behavior MUST write one command block per chunk, 80 bytes for part type 0 and 96 bytes for
+ *     types 1 to 3, and store the block pointer in the model.
+ * @param ob Model that owns the part.
+ * @param part Part index from 0 to numparts - 1.
+ * @param buffer Chunk set, 0 or 1.
+ * @hazard The pointer is null for a part without chunks or of another type.
+ */
 void partPrecalcVifData(ObModel *ob, int part, int buffer)
 {
     ObVifPart *p = (ObVifPart *)ob - ob->numparts + part;
@@ -1519,6 +1690,15 @@ void dlPopDmaTag(void);
     dlPopDmaTag(); \
 }
 
+/**
+ * Build the DMA list that draws one part and buffer.
+ *
+ * @behavior MUST chain the VIF commands, vertex streams, texture commands and microprogram of each
+ *     chunk and store the list in the model. MUST store null on level 102.
+ * @param ob Model that owns the part. partPrecalcVifData MUST have run for it.
+ * @param part Part index from 0 to numparts - 1.
+ * @param buffer Chunk set, 0 or 1.
+ */
 void partPrecalcDmaData(ObModel *ob, int part, int buffer)
 {
     ObVifPart *p = (ObVifPart *)ob - ob->numparts + part;
@@ -1552,6 +1732,12 @@ void partPrecalcDmaData(ObModel *ob, int part, int buffer)
 void partPrecalcVifData(ObModel *ob, int part, int buffer);
 void partPrecalcDmaData(ObModel *ob, int part, int buffer);
 
+/**
+ * Build the graphics data of every part of a model.
+ *
+ * @behavior MUST allocate the VIF and DMA tables and fill both buffers of every part.
+ * @param ob Relocated model.
+ */
 void obPrecalcGfxData(ObModel *ob) {
     int part = 0;
     ob->vifData[0] = memAlloc((ob->numparts * 4 + 15) & 0xfffffff0u, 1);
@@ -1602,6 +1788,15 @@ void obPrecalcGfxData(ObModel *ob) {
     } \
 }
 
+/**
+ * Give an instance its own double buffered vertex data and DMA lists.
+ *
+ * @behavior MUST allocate two copies of the data of each part that has entries, build a DMA list
+ *     for each copy and mark the instance active.
+ * @param input Instance with a model whose graphics data is built.
+ * @hazard The model tables are swapped for a moment and restored, so the call MUST NOT run while
+ *     the model is drawn.
+ */
 void obPrecalcDbufGfxData(ObDoubleBuffer *input)
 {
     ObDoubleBuffer *inst = input;
@@ -1627,6 +1822,15 @@ void obPrecalcDbufGfxData(ObDoubleBuffer *input)
 #undef BUILD_SIDE
 #undef BUILD_DMA
 
+/**
+ * Shift the texture indices of a part, its children and its siblings.
+ *
+ * @behavior MUST add `off` to every nonnegative texture index of both entry lists. MUST NOT
+ *     descend below a part of type 3.
+ * @param ob Model that owns the parts.
+ * @param idx First part index.
+ * @param off Amount to add.
+ */
 void partSetTextureOffset(ObModel *ob, int idx, int off)
 {
     PsPart *part = (PsPart *)ob - ob->numparts + idx;
@@ -1654,6 +1858,14 @@ void partSetTextureOffset(ObModel *ob, int idx, int off)
         partSetTextureOffset(ob, part->next, off);
     }
 }
+
+/**
+ * Replace the texture list of a model.
+ *
+ * @behavior MUST call partSetTextureOffset2 with 0 and then store the list.
+ * @param tex Model texture header.
+ * @param list New texture list. It MUST outlive the model.
+ */
 void obSetTexList(ObTex *tex, void *list) {
     partSetTextureOffset2(tex, 0);
     tex->texlist = list;
@@ -1663,12 +1875,24 @@ void partColour(void *a, int b, int c, void *d);
 
 void matrixVecMul(void *matrix, void *vector);
 
+/**
+ * Apply a matrix to the vertex data of a part, its children and its siblings.
+ *
+ * @behavior MUST transform every vertex of the chosen chunk list in place. For the second set MUST
+ *     also transform the light vectors and part points.
+ * @param a Model that owns the parts.
+ * @param idx First part index.
+ * @param option Geometry set, 0 or 1.
+ * @param mat Transform matrix.
+ * @hazard The change is permanent, so a second call applies the matrix again.
+ */
 void partTransform(void *a, int idx, int option, void *mat)
 {
+    /** Arguments that stay in memory across the sibling loop. */
     struct {
-        ObModel *ob;
-        int alt;
-        ObGeometry *geometry;
+        ObModel *ob;          /**< Model that owns the parts. */
+        int alt;              /**< Geometry set, 0 or 1. */
+        ObGeometry *geometry; /**< Geometry of the current part. */
     } local;
     void *matrix = mat;
     local.ob = a;
@@ -1753,10 +1977,30 @@ nextPart: {
     if (idx >= 0)
         goto nextPart;
 }
+
+/**
+ * Apply a matrix to both geometry sets of a model.
+ *
+ * @behavior MUST call partTransform from part 0 for set 0 and set 1.
+ * @param a Model to transform.
+ * @param b Transform matrix.
+ */
 void obTransform(void *a, void *b) {
     partTransform(a, 0, 0, b);
     partTransform(a, 0, 1, b);
 }
+
+/**
+ * Multiply the vertex colours of a part, its children and its siblings by a colour.
+ *
+ * @behavior MUST scale each byte of each vertex colour by the byte of the packed colour in the
+ *     opposite position, divided by 256.
+ * @param a Model that owns the parts.
+ * @param idx First part index.
+ * @param alt Geometry set, 0 or 1.
+ * @param colour Packed 32 bit colour passed as a pointer value.
+ * @hazard The change is permanent, so repeated calls darken the model.
+ */
 void partColour(void *a, int idx, int alt, void *colour)
 {
     ObModel *ob = a;
@@ -1798,6 +2042,14 @@ void partColour(void *a, int idx, int alt, void *colour)
         idx = p->next;
     } while (idx >= 0);
 }
+
+/**
+ * Multiply both vertex colour sets of a model by a colour.
+ *
+ * @behavior MUST call partColour from part 0 for set 0 and set 1.
+ * @param a Model to colour.
+ * @param b Packed 32 bit colour passed as a pointer value.
+ */
 void obColour(void *a, void *b) {
     partColour(a, 0, 0, b);
     partColour(a, 0, 1, b);
@@ -1806,6 +2058,18 @@ void obColour(void *a, void *b) {
 void obInstResetOverride(ObInst *o);
 void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int secondary);
 
+/**
+ * Create an object instance for a model.
+ *
+ * @behavior MUST load the textures when needed, reuse a deleted slot or take a new one, and reset
+ *     its state. MUST bind the skeleton for skeleton 0 or 1 and add the model lights when the
+ *     owner type is 2.
+ * @param owner Owner record of the instance.
+ * @param model Skeletal model record to instance.
+ * @return The new instance.
+ * @hazard The pool size is not checked. Animated instances share one scratchpad address for their
+ *     matrices.
+ */
 ObInst *obInstNew(int *owner, ObSkeletalModel *model)
 {
     ObInst *inst = 0;
@@ -1901,6 +2165,14 @@ ObInst *obInstNew(int *owner, ObSkeletalModel *model)
     words[9] = 0;
     return inst;
 }
+
+/**
+ * Restore the default draw overrides of an instance.
+ *
+ * @behavior MUST select the default blend, dither and depth modes and clear the override colour.
+ *     The default blend mode is 0 on US 1.1 and -1 elsewhere.
+ * @param o Instance to reset.
+ */
 void obInstResetOverride(ObInst *o) {
 #ifdef VERSION_US_1_1
     o->blendMode = 0;
@@ -1918,6 +2190,17 @@ void obInstResetOverride(ObInst *o) {
 
 void relocateParts(ObSkeletonInstance *inst, void *model, int first);
 
+/**
+ * Attach a skeleton and its shared bone tables to an instance.
+ *
+ * @behavior MUST allocate the bone tables of the model once, pose the skeleton and record the bone
+ *     matrix numbers.
+ * @param inst Instance to bind.
+ * @param model Skeletal model record. `skeleton` SHOULD be 0 or 1.
+ * @param secondary Nonzero also converts the part vertices into bone space. The caller passes
+ *     nonzero the first time.
+ * @hazard A skeleton of -1 gives a null pointer that is then read.
+ */
 void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int secondary) {
     ObBones *bones = model->bones;
     const ObSkeleton *skeleton;
@@ -1940,6 +2223,13 @@ void obBindSkeleton(ObSkeletonInstance *inst, ObSkeletalModel *model, int second
     relocateParts(inst, skeleton->model, secondary == 0);
     getBoneMatrixNum(model->model, model->bones);
 }
+
+/**
+ * Release an object instance.
+ *
+ * @behavior MUST clear the instance kind and timer and count one more deleted instance.
+ * @param inst Live instance. It MUST NOT be deleted twice.
+ */
 void obInstDelete(ObInstDel *inst) {
     inst->unk1c = 0;
     inst->kind = 0;
@@ -1947,6 +2237,14 @@ void obInstDelete(ObInstDel *inst) {
     inst->timer = 0;
 }
 
+/**
+ * Start an animation on an instance.
+ *
+ * @behavior MUST set the animation and speed, rewind to frame 0 and clear the blend state.
+ * @param o Instance to animate.
+ * @param anim Animation id.
+ * @param speed Playback speed multiplier. 1.0 is normal and 0 holds the frame.
+ */
 void obInstSetAnim(ObInst *o, int anim, float speed) {
     ObInstAnim *a = (ObInstAnim *)o;
     a->anim = anim;
@@ -1981,6 +2279,15 @@ int dlSetBlend(int mode);
 int dlSetDitherMatrix(int mode);
 int dlSetZB(int mode);
 void partGfx(ObInst *inst, int part, int flag);
+
+/**
+ * Draw an instance for the current player.
+ *
+ * @behavior MUST skip an instance hidden from that player or flagged 0x100. MUST apply the draw
+ *     overrides, draw the parts and restore the previous modes.
+ * @param inst Instance to draw.
+ * @param flag Geometry pass. A blend override with a nonzero flag draws pass 0 and then pass 1.
+ */
 void obInstGfx(ObInst *inst, int flag)
 {
     OgModel *model = *(OgModel **)inst;
@@ -1999,10 +2306,11 @@ void obInstGfx(ObInst *inst, int flag)
         emSelectTexBuffer(model->texbuf);
     }
 #ifdef VERSION_US_1_1
-    if (inst->blendMode != 0) {
+    if (inst->blendMode != 0)
 #else
-    if (inst->blendMode != -1) {
+    if (inst->blendMode != -1)
 #endif
+    {
         dlSetFixedRGBA(inst->fixedRgba);
         blend = dlSetBlend(inst->blendMode);
     }
@@ -2013,10 +2321,11 @@ void obInstGfx(ObInst *inst, int flag)
         zb = dlSetZB(inst->zbMode);
     }
 #ifdef VERSION_US_1_1
-    if (inst->blendMode != 0 && inst->blendMode != 1 && flag) {
+    if (inst->blendMode != 0 && inst->blendMode != 1 && flag)
 #else
-    if (inst->blendMode != -1 && inst->blendMode != 0 && flag) {
+    if (inst->blendMode != -1 && inst->blendMode != 0 && flag)
 #endif
+    {
         partGfx(inst, 0, 0);
         partGfx(inst, 0, 1);
     } else {
@@ -2036,6 +2345,15 @@ void obInstGfx(ObInst *inst, int flag)
     }
     emSelectTexBuffer(0);
 }
+
+/**
+ * Record the matrix numbers of the named bones of a model.
+ *
+ * @behavior MUST count bones by parts of kind 0, fill the part to bone table and store the
+ *     matrices of bones 0, 1, 2, 6, 10 and 11.
+ * @param model Model whose parts are walked.
+ * @param bones Bone tables to fill. `partToBone` MUST hold numparts entries.
+ */
 void getBoneMatrixNum(ObModel *model, ObBones *bones) {
     int i;
     int bone = 0;
@@ -2087,6 +2405,16 @@ void sceVu0UnitMatrix(ObMatrix *);
 void animSetModelview(ObMatrix *, int);
 void animPopModelview(void);
 
+/**
+ * Pose a skeleton in its rest frame and align the model matrices to it.
+ *
+ * @behavior MUST load the animation, build the bone matrices in the scratchpad, align the model to
+ *     them and store the hand bone matrices and root height.
+ * @param inst Instance with a skeleton and bone tables.
+ * @param model Path of the skeleton animation file.
+ * @param first Zero also converts the part vertices into bone space with partRelocate.
+ * @note A file name that ends in fskel.raw scales by the last character scale divided by 1.03999.
+ */
 void relocateParts(ObSkeletonInstance *inst, void *model, int first)
 {
     Pose pose;
@@ -2138,6 +2466,16 @@ void relocateParts(ObSkeletonInstance *inst, void *model, int first)
 
 __asm__(".include \"asm/data/ob/ob.c.0/rodata.009a_00a0.s\"");
 
+/**
+ * Copy the bone matrices to the matrix slots of the parts in tree order.
+ *
+ * @behavior MUST skip parts of kind 1 and 3, map each bone to its matrix for parts of kind 0, and
+ *     visit children and siblings.
+ * @param inst Instance whose matrices are written.
+ * @param matrices One matrix per bone in bone order.
+ * @param part First part index.
+ * @param index Running bone index. It advances once per part of kind 0.
+ */
 void matrixAlign(ObMatrixAlignment *inst, const ObMatrix *matrices, int part, int *index) {
     ObModel *model;
     ObPart *entry;
@@ -2161,6 +2499,14 @@ loop:
 }
 void transformPart(ObModel **ob, ObPart *p, int flag);
 
+/**
+ * Convert a part tree into bone space.
+ *
+ * @behavior MUST call transformPart for both geometry sets of the part, its children and its
+ *     siblings. MUST NOT descend below a part of kind 3.
+ * @param ob Pointer to the model pointer.
+ * @param part First part index.
+ */
 void partRelocate(ObModel **ob, int part) {
     ObModel *m;
     ObPart *p;
@@ -2184,6 +2530,16 @@ void matrixVecRot(float *m, float *v);
 void animLoadMatrix(int matrix);
 float *animGetModelview(void);
 
+/**
+ * Move the vertices of one part into the space of its bone matrices.
+ *
+ * @behavior MUST rewrite positions and normals in place. For joint parts of kinds 1 to 3 MUST also
+ *     remap each vertex matrix number to 0 for the parent, 1 for the child or 2 for the part.
+ * @param ob Pointer to the model pointer.
+ * @param p Part to convert.
+ * @param flag Geometry set, 0 or 1.
+ * @hazard The data is converted in place, so a part MUST NOT be converted twice.
+ */
 void transformPart(ObModel **ob, ObPart *p, int flag)
 {
     float local[16] __attribute__((aligned(16)));
@@ -2286,6 +2642,14 @@ void transformPart(ObModel **ob, ObPart *p, int flag)
     }
 }
 
+/**
+ * Move the first geometry set of a part into the space of a matrix.
+ *
+ * @behavior MUST rewrite positions and normals in place for every entry of the first list.
+ * @param ob Unused.
+ * @param part Part to convert. A part without a first list is left unchanged.
+ * @param mtx 4 by 4 matrix of 16 floats.
+ */
 void transformHead(void *ob, ThPart *part, float *mtx)
 {
     float tmp[16] __attribute__((aligned(16)));
@@ -2319,6 +2683,15 @@ void transformHead(void *ob, ThPart *part, float *mtx)
     }
 }
 
+/**
+ * Compute the squared distance from a point to an infinite line.
+ *
+ * @behavior MUST project the point on the line and return the squared distance to the projection.
+ * @param start A point on the line, 3 floats.
+ * @param direction Line direction of 3 floats. SHOULD have a nonzero length.
+ * @param point Point to measure, 3 floats.
+ * @return The squared distance.
+ */
 float LinePointDistanceSquared(const float *start, const float *direction, const float *point) {
     float distance[3], norm[3], nearest[3], dot, result;
 
@@ -2335,18 +2708,44 @@ float LinePointDistanceSquared(const float *start, const float *direction, const
     result = distance[0] * distance[0] + distance[1] * distance[1] + distance[2] * distance[2];
     return result;
 }
+
+/**
+ * Accept the pending line test hit as the last hit.
+ *
+ * @behavior MUST copy the possible instance, part, chunk and polygon to the last hit record.
+ */
 void obConfirmLastHitInst(void) {
     s_pLastHitInst = s_pPossibleLastHitInst;
     s_LastHitPart = s_PossibleLastHitPart;
     s_LastHitChunk = s_PossibleLastHitChunk;
     s_LastHitPoly = s_PossibleLastHitPoly;
 }
+
+/**
+ * Set the last hit record.
+ *
+ * @behavior MUST store the four values.
+ * @param inst Hit instance, or null to clear the record.
+ * @param part Part index.
+ * @param chunk Chunk index.
+ * @param poly Polygon index.
+ */
 void obSetLastHitInst(void *inst, int part, int chunk, int poly) {
     s_pLastHitInst = inst;
     s_LastHitPart = part;
     s_LastHitChunk = chunk;
     s_LastHitPoly = poly;
 }
+
+/**
+ * Read the last hit record.
+ *
+ * @behavior MUST write the requested indices only when an instance is recorded.
+ * @param part Receives the part index. MAY be null.
+ * @param chunk Receives the chunk index. MAY be null.
+ * @param poly Receives the polygon index. MAY be null.
+ * @return The hit instance, or null when there is none.
+ */
 void *obGetLastHitInst(int *part, int *chunk, int *poly) {
     void *inst = s_pLastHitInst;
     if (inst != 0) {
@@ -2391,6 +2790,21 @@ __asm__(".macro hitSlots op\n"
         ".ifc \\idx,$20\nmult $3,\\idx,$3\n.else\nmult \\dst,\\idx,\\stride\n.endif\n"
         "hitStride\n.endm\n.endm\nhitStride");
 #undef HIT_SLOT
+
+/**
+ * Test a line against the collision polygons of an instance.
+ *
+ * @behavior MUST find the hit nearest to the start, report it in world space and record it as the
+ *     possible last hit.
+ * @param inst Instance with built collision data.
+ * @param start Line start, 3 floats.
+ * @param dir Vector from the start to the end, 3 floats.
+ * @param ray Zero limits the hit to the length of `dir`. Nonzero accepts any distance.
+ * @param hit Receives the hit point. MAY be null.
+ * @param normal Receives the unit normal. MAY be null.
+ * @return 1 on a hit and 0 otherwise.
+ * @note The owner type 2 marks a model that is already in world space.
+ */
 int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *hit, float *normal)
 {
     ObModel *model = inst->model;
@@ -2525,6 +2939,17 @@ int obInstLineTest(ObLineInst *inst, float *start, float *dir, int ray, float *h
 __asm__(".purgem sw\n.purgem lw\n.purgem li\n.purgem mult\n.purgem hitStride\n.purgem hitSlots");
 __asm__(".include \"asm/data/ob/ob.c.0/sdata.0050_005c.s\"");
 __asm__(".include \"asm/data/ob/ob.c.0/rodata.00ac_00b0.s\"");
+
+/**
+ * Override the draw states of an instance.
+ *
+ * @behavior MUST store the blend mode, dither matrix, depth mode and fixed alpha.
+ * @param o Instance to change.
+ * @param a Blend mode. The default mode of the build disables the override.
+ * @param b Dither matrix, or -1 for no override.
+ * @param c Depth mode, or -1 for no override.
+ * @param d Fixed alpha from 0 to 255.
+ */
 void obInstSetOverrideStates(ObInst *o, int a, int b, int c, unsigned char d) {
     o->blendMode = a;
     o->ditherMatrix = b;
@@ -2532,6 +2957,16 @@ void obInstSetOverrideStates(ObInst *o, int a, int b, int c, unsigned char d) {
     o->fixedRgba = d;
 }
 
+/**
+ * Store the override colour of an instance.
+ *
+ * @behavior MUST store the factor and the three colour components.
+ * @param o Instance to change.
+ * @param f Override strength.
+ * @param a First colour component.
+ * @param b Second colour component.
+ * @param c Third colour component.
+ */
 void obInstSetOverrideCol(ObInst *o, float f, int a, int b, int c) {
     o->f312 = f;
     o->c1 = a;
@@ -2539,6 +2974,12 @@ void obInstSetOverrideCol(ObInst *o, float f, int a, int b, int c) {
     o->c3 = c;
 }
 
+/**
+ * Count down the value behind a double pointer.
+ *
+ * @behavior MUST have no visible effect.
+ * @param p Pointer to a pointer to a count. Both pointers MUST NOT be null.
+ */
 void testspecialfillets(int **p) {
     int n = **p;
     if (n > 0) {

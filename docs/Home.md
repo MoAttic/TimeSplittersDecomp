@@ -144,7 +144,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [em](src/em/em.md): 0 types, 13 functions
   - [image](src/em/image.md): 0 types, 10 functions
 - enemy
-  - [enemy](src/enemy/enemy.md): 0 types, 6 functions
+  - [enemy](src/enemy/enemy.md): 0 types, 105 functions
 - file
   - [file](src/file/file.md): 3 types, 15 functions
   - [inflate](src/file/inflate.md): 1 type, 12 functions
@@ -214,7 +214,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - move
   - [move](src/move/move.md): 0 types, 11 functions
 - ob
-  - [ob](src/ob/ob.md): 0 types, 7 functions
+  - [ob](src/ob/ob.md): 0 types, 53 functions
 - pad
   - [pad](src/pad/pad.md): 5 types, 61 functions
 - player
