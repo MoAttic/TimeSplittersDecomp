@@ -759,17 +759,23 @@ int sceMcFlush(int fd)
 	return sendCommand(10, &sifParamOrd, sizeof(sifParamOrd));
 }
 
-/* Finish the request address before the port store. The flags store
- * also precedes the move of the path into the strncpy argument. */
-__asm__(".macro andi d,s,mask\n.purgem andi\nandi \\d,\\s,\\mask\n"
-	".macro sw port,field\n.purgem sw\n"
-	".macro addiu dst,base,offset\n.purgem addiu\n"
-	"addiu \\dst,\\base,\\offset\nsw \\port,\\field\n"
-	".endm\n.endm\n"
-	".macro daddu arg,path,zero\n.purgem daddu\n"
-	".macro sw flags,slot\n.purgem sw\n"
-	"sw \\flags,\\slot\ndaddu \\arg,\\path,\\zero\n"
-	".endm\n.endm\n.endm");
+/**
+ * The 64 byte entry split into the pieces in which it is copied.
+ * @behavior Lets an unaligned entry move by structure assignment, in two groups
+ *   of 24 bytes and one of 16.
+ */
+struct file_parts {
+	/** The first two groups of 24 bytes. */
+	struct {
+		/** Entry bytes of one group. */
+		char bytes[24];
+	} first, second;
+	/** The final 16 bytes. */
+	struct {
+		/** Entry bytes of the group. */
+		char bytes[16];
+	} last;
+};
 
 /**
  * Changes the directory entry of a card file.
@@ -788,57 +794,17 @@ __asm__(".macro andi d,s,mask\n.purgem andi\nandi \\d,\\s,\\mask\n"
  */
 int sceMcSetFileInfo(int port, int slot, const char *path, const struct file_info *input, int mask)
 {
-	const struct file_info *info = input;
-	register int flags __asm__("$8") = mask;
-	const char *name;
-	char *dest;
-	register struct file_info *buffer __asm__("$3");
-	register struct file_info *target __asm__("$10");
-	/* The EE copies unaligned entries in groups of three doublewords. */
-	/**
-	 * The 64 byte entry split into the pieces in which it is copied.
-	 * @behavior Lets an unaligned entry move by structure assignment.
-	 */
-	struct file_parts {
-		/** The first two groups of 24 bytes. */
-		struct { char bytes[24]; } first, second;
-		/** The final 16 bytes. */
-		struct { char bytes[16]; } last;
-	};
-	register unsigned int high __asm__("$2");
-
 	if (mcRunCmdNo)
 		return mcRunCmdNo;
 	if (!mcClientID.server)
 		return -100;
 	sifParamFname.port = port;
 	sifParamFname.slot = slot;
-	flags &= 7;
-	__asm__("" : "+r"(flags), "+r"(info) : : "memory");
-	__asm__("lui %0,%%hi(buffFileInfo)" : "=r"(high));
-	sifParamFname.flags = flags;
-	name = path;
-	__asm__ volatile("" : "+r"(name) : : "memory");
-	__asm__("addiu %0,%1,%%lo(buffFileInfo)" : "=r"(buffer) : "r"(high), "r"(name));
-	dest = sifParamFname.path;
-	__asm__("addiu %0,%1,%%lo(buffFileInfo)" : "=r"(target) : "r"(high), "r"(dest), "r"(buffer));
-	{
-		struct file_parts *to = (struct file_parts *)target;
-		const struct file_parts *from = (const struct file_parts *)info;
-
-		to->first = from->first;
-		to->second = from->second;
-		to->last = from->last;
-	}
-	{
-		int length;
-
-		__asm__ volatile("" : "+r"(high) : : "$6", "memory");
-		length = 1023;
-		__asm__ volatile("" : "+r"(length) : : "memory");
-		sifParamFname.buffer = buffer;
-		strncpy(dest, name, length);
-	}
+	mask &= 7;
+	sifParamFname.flags = mask;
+	*(struct file_parts *)&buffFileInfo = *(const struct file_parts *)input;
+	sifParamFname.buffer = &buffFileInfo;
+	strncpy(sifParamFname.path, path, 1023);
 	sifParamFname.path[1023] = 0;
 	FlushCache(0);
 	return sendCommand(14, &sifParamFname, sizeof(sifParamFname));
