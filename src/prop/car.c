@@ -1,4 +1,8 @@
 #include "../../include/car_layout.h"
+#include "../../include/ob_layout.h"
+#include "../../include/chr_layout.h"
+#include "../../include/player_layout.h"
+#include "../../include/challenge_layout.h"
 #include "../../include/car.h"
 /* TimeSplitters (USA) v2.00, prop/car.c. */
 #include "../../include/game.h"
@@ -487,7 +491,7 @@ CarObject *carPropNew(int param0, int param1, float *param2, int param3, int par
     return p;
 }
 
-#define CARPARTS(m) ((PropModelPart *)(m) - (m)->numparts)
+#define CARPARTS(m) ((ObPart *)(m) - (m)->numparts)
 #define CARSIN(x) g_SinTable[(int)((x) * 325.94931f + 0.5f) & 2047]
 #ifdef VERSION_EU
 #define CARFRAME (1.0f / 50.0f)
@@ -607,14 +611,14 @@ void carPropTick(CarObject *p) {
         p->ob->flags = a + b + c;
         for (i = 0; i < p->ob->model->mtxCount; i++) {
             if (i == 6) {
-                float *v6 = CARPARTS(p->ob->model)->points;
+                float *v6 = (float *)CARPARTS(p->ob->model)->points;
                 matrixTrans(p->ob->mtx[i], v6[0], v6[1], v6[2]);
                 matrixRotZXY(m, 0.0f, data->rotor * 3.1415927f / 180.0f, 0.0f);
                 sceVu0MulMatrix(p->ob->mtx[i], p->ob->mtx[i], m);
                 matrixTrans(m, -v6[0], -v6[1], -v6[2]);
                 sceVu0MulMatrix(p->ob->mtx[i], p->ob->mtx[i], m);
             } else if (i == 7) {
-                float *v7 = CARPARTS(p->ob->model)->points + 3;
+                float *v7 = (float *)CARPARTS(p->ob->model)->points + 3;
                 matrixTrans(p->ob->mtx[i], v7[0], v7[1], v7[2]);
                 matrixRotZXY(m, data->rotor * 3.1415927f / 180.0f, 0.0f, 0.0f);
                 sceVu0MulMatrix(p->ob->mtx[i], p->ob->mtx[i], m);
@@ -633,7 +637,7 @@ void carPropTick(CarObject *p) {
     case 310: {
         CarPair *a = data->trail;
         CarPair *b = data->previousTrail;
-        PropModelPart *parts;
+        ObPart *parts;
         float *r1, *r6, *v;
         float *endpoint1 = a->p1;
         float *b1 = b->p1;
@@ -657,8 +661,8 @@ void carPropTick(CarObject *p) {
         b1[1] = endpoint1[1];
         b1[2] = endpoint1[2];
         parts = CARPARTS(p->ob->model);
-        r1 = parts[1].points;
-        r6 = parts[6].points;
+        r1 = (float *)parts[1].points;
+        r6 = (float *)parts[6].points;
         d[0] = p->pos[0] - a->p0[0];
         d[1] = p->pos[1] - a->p0[1];
         d[2] = p->pos[2] - a->p0[2];
@@ -683,7 +687,7 @@ void carPropTick(CarObject *p) {
 
         wheelSpin1 += spin;
         yaw = data->rotation[1] - ang1;
-        v = parts[2].points;
+        v = (float *)parts[2].points;
         sceVu0CopyMatrix(p->ob->mtx[2], p->ob->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
         dep = carMulMatrix(p->ob->mtx[2], p->ob->mtx[2], m);
@@ -698,7 +702,7 @@ void carPropTick(CarObject *p) {
 
         wheelSpin2 += spin;
         yaw = data->rotation[1] - ang1;
-        v = parts[3].points;
+        v = (float *)parts[3].points;
         sceVu0CopyMatrix(p->ob->mtx[3], p->ob->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
         dep = carMulMatrix(p->ob->mtx[3], p->ob->mtx[3], m);
@@ -712,7 +716,7 @@ void carPropTick(CarObject *p) {
         sceVu0MulMatrix(p->ob->mtx[3], p->ob->mtx[3], m);
 
         wheelSpin3 += spin;
-        v = parts[4].points;
+        v = (float *)parts[4].points;
         sceVu0CopyMatrix(p->ob->mtx[4], p->ob->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
         sceVu0MulMatrix(p->ob->mtx[4], p->ob->mtx[4], m);
@@ -722,7 +726,7 @@ void carPropTick(CarObject *p) {
         sceVu0MulMatrix(p->ob->mtx[4], p->ob->mtx[4], m);
 
         wheelSpin4 += spin;
-        v = parts[5].points;
+        v = (float *)parts[5].points;
         sceVu0CopyMatrix(p->ob->mtx[5], p->ob->mtx[1]);
         matrixTrans(m, v[0], v[1], v[2]);
         sceVu0MulMatrix(p->ob->mtx[5], p->ob->mtx[5], m);
@@ -739,7 +743,7 @@ void carPropTick(CarObject *p) {
         sceVu0MulMatrix(p->ob->mtx[6], p->ob->mtx[6], m);
 
         wheelSpin5 += spin;
-        v = parts[7].points;
+        v = (float *)parts[7].points;
         sceVu0CopyMatrix(p->ob->mtx[7], p->ob->mtx[6]);
         matrixTrans(m, v[0], v[1], v[2]);
         sceVu0MulMatrix(p->ob->mtx[7], p->ob->mtx[7], m);
@@ -749,7 +753,7 @@ void carPropTick(CarObject *p) {
         sceVu0MulMatrix(p->ob->mtx[7], p->ob->mtx[7], m);
 
         wheelSpin6 += spin;
-        v = parts[8].points;
+        v = (float *)parts[8].points;
         sceVu0CopyMatrix(p->ob->mtx[8], p->ob->mtx[6]);
         matrixTrans(m, v[0], v[1], v[2]);
         sceVu0MulMatrix(p->ob->mtx[8], p->ob->mtx[8], m);

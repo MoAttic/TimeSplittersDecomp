@@ -1,6 +1,10 @@
 /* TimeSplitters (USA) v2.00, prop/prop.c. */
 #include "../../include/boss.h"
 #include "../../include/prop_layout.h"
+#include "../../include/ob_layout.h"
+#include "../../include/chr_layout.h"
+#include "../../include/player_layout.h"
+#include "../../include/challenge_layout.h"
 #include "../../include/prop.h"
 #include "../../include/debugmenu.h"
 #include "../../include/game.h"
@@ -543,7 +547,7 @@ void propCalculateWallsFloorsOriginal(int type, int id) {
     int count;
     PropObModel *model = proptable[id].ob;
     int numParts = model->numparts;
-    PropModelPart *parts = (PropModelPart *)model - numParts;
+    ObPart *parts = (ObPart *)model - numParts;
     PropOrigBounds *bounds = (PropOrigBounds *)(id * sizeof(PropOrigBounds) + (unsigned int)PropWallsFloors);
     int i, numWalls;
     char *data;
@@ -660,9 +664,9 @@ usePart:
                 break;
             }
             if (include) {
-                PropModelPart *part = &parts[partIndex];
+                ObPart *part = &parts[partIndex];
                 ObVifChunk *r = part->chunks[0];
-                ObDmaGeometry *block = &part->geometry[0];
+                ObGeometry *block = &part->geometry[0];
                 int j, k;
 
                 if (r != 0) {
@@ -752,15 +756,15 @@ void propCalculateCentrePos(Prop *p) {
     float max[3];
     PropObModel *model = p->ob->model;
     int n = model->numparts;
-    PropModelPart *parts = (PropModelPart *)((char *)model - n * 80);
+    ObPart *parts = (ObPart *)((char *)model - n * 80);
     int i;
 
     min[0] = min[1] = min[2] = propBoundsMin[0];
     max[0] = max[1] = max[2] = propBoundsMax[0];
     for (i = 0; i < n; i++) {
-        PropModelPart *part = &parts[i];
+        ObPart *part = &parts[i];
         ObVifChunk *r = part->chunks[0];
-        ObDmaGeometry *block = &part->geometry[0];
+        ObGeometry *block = &part->geometry[0];
         int j, k;
 
         if (r != 0) {
@@ -1200,7 +1204,7 @@ allocated:
         register ObInstance *ob __asm__("$4") = p->ob;
         PropObModel *model = ob->model;
         int count = model->numparts;
-        PropModelPart *parts = (PropModelPart *)model - count;
+        ObPart *parts = (ObPart *)model - count;
         register int j;
         for (j = 0; j < count; j++) {
             PropSkeleton *types = ob->skeleton;
@@ -1213,25 +1217,25 @@ allocated:
 marked:
             __asm__("" : : : "$2");
             {
-                register int size __asm__("$3") = sizeof(PropModelPart);
-                register PropModelPart *part __asm__("$3");
+                register int size __asm__("$3") = sizeof(ObPart);
+                register ObPart *part __asm__("$3");
 
                 __asm__("" : "+r" (size));
-                part = (PropModelPart *)(j * size + (unsigned int)parts);
+                part = (ObPart *)(j * size + (unsigned int)parts);
                 __asm__("" : "+r" (part));
-                part->visibilityMask |= 0x8000;
+                *(unsigned short *)&part->visibilityMask |= 0x8000;
             }
             continue;
 other:
             __asm__("" : : : "$2");
             {
-                register int size __asm__("$3") = sizeof(PropModelPart);
-                register PropModelPart *part __asm__("$3");
+                register int size __asm__("$3") = sizeof(ObPart);
+                register ObPart *part __asm__("$3");
 
                 __asm__("" : "+r" (size));
-                part = (PropModelPart *)(j * size + (unsigned int)parts);
+                part = (ObPart *)(j * size + (unsigned int)parts);
                 __asm__("" : "+r" (part));
-                part->visibilityMask |= 0x4000;
+                *(unsigned short *)&part->visibilityMask |= 0x4000;
             }
         }
     }
@@ -1512,14 +1516,14 @@ void propRemovePropFromCollisionList(Prop *p) {
  */
 int remoteGetPivoteOffset(Prop *p) {
     PropObModel *m = p->ob->model;
-    PropModelPart *part = (PropModelPart *)m - m->numparts;
+    ObPart *part = (ObPart *)m - m->numparts;
     if (p->id == 425) {
-        return (int)part->points;
+        return (int)(float *)part->points;
     }
-    if (part->numPoints == 1) {
-        return (int)part->points;
+    if ((signed char)part->numpoints == 1) {
+        return (int)(float *)part->points;
     }
-    return (int)(part->points + 3);
+    return (int)((float *)part->points + 3);
 }
 
 void matrixRotY(float matrix[4][4], float angle);
@@ -1588,7 +1592,7 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     register Prop *p __asm__("$18") = propNew(id, position[0], position[1], position[2], yaw);
     register RTRemote *r __asm__("$17") = (RTRemote *)p->door;
     PropObModel *model = p->ob->model;
-    register PropModelPart *part __asm__("$30") = (PropModelPart *)model - model->numparts;
+    register ObPart *part __asm__("$30") = (ObPart *)model - model->numparts;
 
     p->rollOffset = 0.0f;
     p->mode = 2;
@@ -1629,7 +1633,7 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     r->recoil[1] = 0.0f;
     r->recoil[2] = 0.0f;
     r->recoil[3] = 0.0f;
-    if (part->numPoints > 0) {
+    if ((signed char)part->numpoints > 0) {
         register float pi __asm__("$f22");
         float *v;
 
@@ -2047,7 +2051,7 @@ void lobsterPropTick(Prop *p) {
     NewPickupData *d = (NewPickupData *)p->door;
     float frame = (float)gameframe;
     float tmp[4][4];
-    PropModelPart *part;
+    ObPart *part;
     float *m;
     float *pivot;
     int i;
@@ -2066,16 +2070,16 @@ void lobsterPropTick(Prop *p) {
     for (i = 0; i < p->ob->model->mtxCount; i++) {
         sceVu0UnitMatrix((float *)p->ob->mtx + i * 16);
     }
-    part = (PropModelPart *)((char *)p->ob->model - p->ob->model->numparts * 80);
+    part = (ObPart *)((char *)p->ob->model - p->ob->model->numparts * 80);
     m = (float *)p->ob->mtx + 48;
-    pivot = part->points;
+    pivot = (float *)part->points;
     matrixTrans(m, pivot[0], pivot[1], pivot[2]);
     matrixRotZXY((float *)tmp, d->claw * 3.1415927f / 180.0f, 0.0f, 0.0f);
     sceVu0MulMatrix(m, m, tmp);
     matrixTrans(tmp, -pivot[0], -pivot[1], -pivot[2]);
     sceVu0MulMatrix(m, m, tmp);
 
-    pivot = part->points + 15;
+    pivot = (float *)part->points + 15;
     m = (float *)p->ob->mtx + 80;
     matrixTrans(m, pivot[0], pivot[1], pivot[2]);
     matrixRotZXY((float *)tmp, 0.0f, d->leftLeg * 3.1415927f / 180.0f, 0.0f);
@@ -2083,7 +2087,7 @@ void lobsterPropTick(Prop *p) {
     matrixTrans(tmp, -pivot[0], -pivot[1], -pivot[2]);
     sceVu0MulMatrix(m, m, tmp);
 
-    pivot = part->points + 12;
+    pivot = (float *)part->points + 12;
     m = (float *)p->ob->mtx + 128;
     matrixTrans(m, pivot[0], pivot[1], pivot[2]);
     matrixRotZXY((float *)tmp, 0.0f, d->rightLeg * 3.1415927f / 180.0f, 0.0f);
@@ -2758,7 +2762,7 @@ void headPropTick(Prop *p) {
 #ifdef VERSION_US_1_1
         p->flags10 |= 1;
 #endif
-        propSetAttached(p, (Prop *)data->owner->ob, data->owner->ob->skeleton->overheadMatrix, 0);
+        propSetAttached(p, (Prop *)data->owner->ob, data->owner->ob->skeleton->matrix, 0);
         data->state = 1;
         break;
     case 1: {
@@ -3179,7 +3183,7 @@ void remotePropTick(Prop *p) {
     float from2[3];
     ObInstance *ob;
     RTRemote *r;
-    PropModelPart *part;
+    ObPart *part;
     int mode;
     float *pivot;
     int fire = 0;
@@ -3196,10 +3200,10 @@ void remotePropTick(Prop *p) {
         return;
     }
     r->link->timer += updateframesi;
-    part = (PropModelPart *)ob->model - ob->model->numparts;
+    part = (ObPart *)ob->model - ob->model->numparts;
     if (p->id == 425) {
         mode = 3;
-    } else if (part->numPoints == 1) {
+    } else if ((signed char)part->numpoints == 1) {
         mode = 2;
     } else {
         mode = 1;
@@ -3311,7 +3315,7 @@ void remotePropTick(Prop *p) {
         dir[2] *= inv;
         matrixRotY(m, -(p->yaw * RT_PI / 180.0f));
         matrixVecRotAligned(m, dir);
-        if (part->numPoints == 1) {
+        if ((signed char)part->numpoints == 1) {
             pitch = r->pitch;
             ok = 0;
         } else {
@@ -3572,7 +3576,7 @@ void remotePropTick(Prop *p) {
             if (pl) {
                 int k = pl->joynum;
 
-                if ((((PropPlayer *)players)[k].prefs->flags & 0x50) == 0x50) {
+                if ((((PscConfig *)((PropPlayer *)players)[k].prefs)->flags & 0x50) == 0x50) {
                     int left = joyGetShockLeft(k);
 
                     joySetShock(k, left, joyGetShockRight(k) + (int)(r->recoil[3] * 128.0f));
@@ -3615,7 +3619,7 @@ void remotePropTick(Prop *p) {
         sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
         matrixTrans(m, -pivot[0], -pivot[1], -pivot[2]);
         sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
-        pivot = part->points + 3;
+        pivot = (float *)part->points + 3;
         matrixTrans(m, pivot[0], pivot[1], pivot[2]);
         sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
         {
@@ -3634,7 +3638,7 @@ void remotePropTick(Prop *p) {
         sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
         matrixTrans(m, -q[0], -q[1], -q[2]);
         sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
-        pivot = part->points + 6;
+        pivot = (float *)part->points + 6;
         matrixTrans(m, pivot[0], pivot[1], pivot[2]);
         sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
         matrixRotZXY((float *)m, 0.0f, 0.0f, RT_RAND() * 360.0f);
@@ -3648,7 +3652,7 @@ void remotePropTick(Prop *p) {
         sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
         matrixTrans(m, -pivot[0], -pivot[1], -pivot[2]);
         sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
-        pivot = part->points;
+        pivot = (float *)part->points;
         matrixTrans(m, pivot[0], pivot[1], pivot[2]);
         sceVu0MulMatrix(RT_MTX(2), RT_MTX(2), m);
         matrixRotZXY((float *)m, 0.0f, 0.0f, RT_RAND() * 360.0f * RT_PI / 180.0f);
@@ -4010,7 +4014,7 @@ void chrPropTickAfter(Prop *p) {
             gun->pos[2] = p->pos[2] + offset[2];
             gun->yaw += updateframesf * 2.0f;
             ob = p->ob;
-            height = ob->mtx[ob->skeleton->overheadMatrix][3][1];
+            height = ob->mtx[ob->skeleton->matrix][3][1];
             y = p->pos[1];
         } else {
             y = p->pos[1];
@@ -4776,10 +4780,10 @@ void propAttachUpdate(Prop *p) {
         ATTACH_POS(p)[2] = m[14];
         if (p->type == 32 && (unsigned int)(p->id - 374) >= 5 && p->id != 385) {
             PropObModel *model = p->ob->model;
-            PropModelPart *part = (PropModelPart *)((char *)model - model->numparts * 80);
+            ObPart *part = (ObPart *)((char *)model - model->numparts * 80);
 
-            if (part->numPoints > 0 && model->numparts >= 2) {
-                float *pivot = part->points;
+            if ((signed char)part->numpoints > 0 && model->numparts >= 2) {
+                float *pivot = (float *)part->points;
                 float *bone = m + 16;
 
                 matrixTrans(spin, pivot[0], pivot[1], pivot[2]);
@@ -7012,8 +7016,8 @@ void nullOverridePointers(Prop *p) {
 void *getOverrideChunk(Prop *p, int partIndex, int stream, int buffer, int *count) {
     ObInstance *ob = p->ob;
     PropObModel *model = ob->model;
-    const PropModelPart *parts = (const PropModelPart *)model - model->numparts;
-    const PropModelPart *part = &parts[partIndex];
+    const ObPart *parts = (const ObPart *)model - model->numparts;
+    const ObPart *part = &parts[partIndex];
     const ObVifChunk *record;
 
     if (count == 0) {
@@ -7070,7 +7074,7 @@ char *memdbAlloc(int size);
  */
 void allocateOverrideChunk(Prop *p, int partIndex, int stream, int buffers) {
     PropObModel *model = p->ob->model;
-    const PropModelPart *part = (const PropModelPart *)model - model->numparts + partIndex;
+    const ObPart *part = (const ObPart *)model - model->numparts + partIndex;
     const ObVifChunk *record;
     int count;
 

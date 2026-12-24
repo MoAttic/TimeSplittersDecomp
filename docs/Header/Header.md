@@ -821,7 +821,6 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct PropHandler](../include/prop_layout.md#struct-prophandler): One callback slot of a prop: a generic callback, a damage callback and a data argument. Hazard: propSetHandler does not clear damage, so a reused prop slot keeps the previous prop's damage callback until the level restarts.
 - [prop_layout struct PropDef](../include/prop_layout.md#struct-propdef): Static description of one prop id: its kind, model and behaviour flags.
 - [prop_layout struct DoorData](../include/prop_layout.md#struct-doordata): Run time state of one door prop: how it moves and how far it is open. Hazard: leveldoors is 608 bytes (room for 15 records) and numdoors is not bounds checked.
-- [prop_layout struct PropModelPart](../include/prop_layout.md#struct-propmodelpart): One 80 byte part record of a loaded model: hierarchy links, chunk lists, lights, geometry and pivot points.
 - [prop_layout struct PropObModel](../include/prop_layout.md#struct-propobmodel): Header of a loaded prop model: how many parts, matrices and lights it has.
 - [prop_layout struct PropPlayer](../include/prop_layout.md#struct-propplayer): A 1820 byte player record with the members prop aiming, use, turret and lighting code reads.
 - [prop_layout struct PropCharacter](../include/prop_layout.md#struct-propcharacter): A 4624 byte character record with the members prop code reads and writes.
@@ -855,6 +854,11 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct PropLevelPad](../include/prop_layout.md#struct-proplevelpad): A 28 byte level pad record.
 - [prop_layout struct NewPickupData](../include/prop_layout.md#struct-newpickupdata): The 120 byte record of a pickup prop, kept in the prop's type data pointer.
 - [prop_layout struct CorpseData](../include/prop_layout.md#struct-corpsedata): Type data of a corpse prop: its pool slot and the aim pose at death.
+- [prop_layout struct PropGeometryRecord](../include/prop_layout.md#struct-propgeometryrecord): One record of a model part's vertex run list, as used to size override buffers.
+- [prop_layout struct PropPart](../include/prop_layout.md#struct-proppart): One 80 byte part record of a prop model: its vertex lists, part flags and pivot data.
+- [prop_layout struct PropObAnim](../include/prop_layout.md#struct-propobanim): View of a character's object instance with its animation members.
+- [prop_layout struct PickupData](../include/prop_layout.md#struct-pickupdata): Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
+- [prop_layout struct AttachProp](../include/prop_layout.md#struct-attachprop): View of a prop that exposes the saved position of a held item.
 
 ## include/propsetup_layout.h
 

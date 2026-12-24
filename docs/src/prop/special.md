@@ -1007,6 +1007,6 @@ Parameters:
 
 ## Related
 
-- Uses: [include/game](../../include/game.md), [special_layout](../../include/special_layout.md)
+- Uses: [challenge_layout](../../include/challenge_layout.md), [chr_layout](../../include/chr_layout.md), [include/game](../../include/game.md), [ob_layout](../../include/ob_layout.md), [player_layout](../../include/player_layout.md), [special_layout](../../include/special_layout.md)
 - Used By: none
 - Related Blobs: none

@@ -19,7 +19,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [boss_layout](include/boss_layout.md): 5 types, 0 functions
 - [bullet_layout](include/bullet_layout.md): 1 type, 0 functions
 - [cam_layout](include/cam_layout.md): 2 types, 0 functions
-- [car_layout](include/car_layout.md): 12 types, 0 functions
+- [car_layout](include/car_layout.md): 4 types, 0 functions
 - [cartridge_layout](include/cartridge_layout.md): 4 types, 0 functions
 - [challenge_layout](include/challenge_layout.md): 8 types, 0 functions
 - [cheats_layout](include/cheats_layout.md): 2 types, 0 functions
@@ -91,7 +91,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [player_layout](include/player_layout.md): 7 types, 0 functions
 - [preload_layout](include/preload_layout.md): 1 type, 0 functions
 - [printf_layout](include/printf_layout.md): 1 type, 0 functions
-- [prop_layout](include/prop_layout.md): 86 types, 0 functions
+- [prop_layout](include/prop_layout.md): 41 types, 0 functions
 - [propsetup_layout](include/propsetup_layout.md): 2 types, 0 functions
 - [ps2regs](include/ps2regs.md): 1 type, 0 functions
 - [refill_layout](include/refill_layout.md): 2 types, 0 functions
@@ -102,7 +102,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [sound_layout](include/sound_layout.md): 3 types, 0 functions
 - [soundtool](include/soundtool.md): 1 type, 0 functions
 - [soundtool_layout](include/soundtool_layout.md): 8 types, 0 functions
-- [special_layout](include/special_layout.md): 15 types, 0 functions
+- [special_layout](include/special_layout.md): 4 types, 0 functions
 - [specialfx_layout](include/specialfx_layout.md): 12 types, 0 functions
 - [sprintf_layout](include/sprintf_layout.md): 1 type, 0 functions
 - [sscanf_layout](include/sscanf_layout.md): 1 type, 0 functions

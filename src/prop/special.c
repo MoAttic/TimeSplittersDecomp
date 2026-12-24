@@ -1,4 +1,8 @@
 #include "../../include/special_layout.h"
+#include "../../include/ob_layout.h"
+#include "../../include/chr_layout.h"
+#include "../../include/player_layout.h"
+#include "../../include/challenge_layout.h"
 #include "../../include/special.h"
 /* TimeSplitters (USA) v2.00, prop/special.c. */
 #include "../../include/boss.h"
@@ -394,7 +398,7 @@ float sqrtf(float value);
  */
 void vtxlistWaterxyzPre(int index, SpecialProp *p) {
     PropObModel *model = p->ob->model;
-    PropModelPart *part = (PropModelPart *)model - model->numparts;
+    ObPart *part = (ObPart *)model - model->numparts;
     register ObVifChunk *src __asm__("$2");
     ObVifChunk *group;
     register int length __asm__("$3");
@@ -607,7 +611,7 @@ void vtxlistWaterxyz(const float source[][3], float destination[][3], int count,
  */
 void waterPropTick(SpecialProp *p) {
     PropObModel *model = p->ob->model;
-    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
+    const ObPart *part = (const ObPart *)model - model->numparts;
     int *activeTexture;
     int animationFrame;
     int i;
@@ -647,7 +651,7 @@ void waterPropTick(SpecialProp *p) {
 void streamersPropTick(SpecialProp *p) {
     int *data = (int *)p->door;
     PropObModel *model = p->ob->model;
-    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
+    const ObPart *part = (const ObPart *)model - model->numparts;
     float (*chunk)[3];
     int count;
 
@@ -683,7 +687,7 @@ void streamersPropTick(SpecialProp *p) {
  */
 void reflectionsPropTick(SpecialProp *p) {
     PropObModel *model = p->ob->model;
-    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
+    const ObPart *part = (const ObPart *)model - model->numparts;
     void *override;
     int count;
 
@@ -1308,12 +1312,12 @@ void electricityPropTick(SpecialProp *p) {
     int count;
     int numOn = 0;
     PropObModel *model = p->ob->model;
-    const PropModelPart *parts = (const PropModelPart *)model - model->numparts;
+    const ObPart *parts = (const ObPart *)model - model->numparts;
     int i;
     int j;
 
     for (i = 0; i < p->ob->model->numparts; i++) {
-        const PropModelPart *part = &parts[i];
+        const ObPart *part = &parts[i];
         float (*pos)[4];
         float (*st)[4];
 
@@ -1456,7 +1460,7 @@ void spaceship1PropTick(SpecialProp *p) {
     float previous;
     const float *old;
     PropObModel *model;
-    const PropModelPart *part;
+    const ObPart *part;
     float (*chunk)[4];
     int count;
 
@@ -1464,7 +1468,7 @@ void spaceship1PropTick(SpecialProp *p) {
     iy = (int)(frame * 0.15f * 325.94931f + 0.5f) & 2047;
     data = (float *)p->door;
     model = p->ob->model;
-    part = (const PropModelPart *)model - model->numparts;
+    part = (const ObPart *)model - model->numparts;
     p->pos[0] = p->basePos[0] + g_SinTable[ix] * 0.07f * data[8];
     old = &g_SinTable[(int)((float)(gameframe - updateframesi) * 0.04f * 325.94931f + 0.5f) & 2047];
     p->pos[1] = p->basePos[1] + g_SinTable[iy] * 0.09f * data[8];
@@ -1536,7 +1540,7 @@ void bigshipPropTick(SpecialProp *p) {
  */
 void greenthingPropTick(SpecialProp *p) {
     PropObModel *model = p->ob->model;
-    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
+    const ObPart *part = (const ObPart *)model - model->numparts;
     void *override;
     int count;
 
@@ -1576,7 +1580,7 @@ void greenthingPropTick(SpecialProp *p) {
 void waterfallPropTick(SpecialProp *p, int mode) {
     float *data = (float *)p->door;
     PropObModel *model = p->ob->model;
-    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
+    const ObPart *part = (const ObPart *)model - model->numparts;
     float (*destination)[4];
     int count;
     float speed;
@@ -1632,7 +1636,7 @@ void hologramPropTick(SpecialProp *p) {
     int near = 0;
     unsigned int alpha;
     PropObModel *model;
-    const PropModelPart *part;
+    const ObPart *part;
     float level;
     int k;
 
@@ -1666,13 +1670,13 @@ void hologramPropTick(SpecialProp *p) {
     }
     alpha = (unsigned int)(level * 127.0f);
     model = p->ob->model;
-    part = (const PropModelPart *)model - model->numparts;
+    part = (const ObPart *)model - model->numparts;
     for (k = 0; k < p->ob->model->numparts; k++) {
         unsigned int *source;
         unsigned int *colors;
         int count;
         int j;
-        const PropModelPart *current = &part[k];
+        const ObPart *current = &part[k];
 
         allocateOverrideChunk(p, 0, 1, 4);
         colors = (unsigned int *)getOverrideChunk(p, 0, 1, 4, &count);
@@ -1694,7 +1698,7 @@ void hologramPropTick(SpecialProp *p) {
 void laserPropTick(SpecialProp *p) {
     unsigned int alpha = (unsigned int)(hologramAlpha * 127.0f);
     PropObModel *model = p->ob->model;
-    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
+    const ObPart *part = (const ObPart *)model - model->numparts;
     int k;
     float t;
 
@@ -1703,7 +1707,7 @@ void laserPropTick(SpecialProp *p) {
         unsigned int *colors;
         int count;
         int j;
-        const PropModelPart *current = &part[k];
+        const ObPart *current = &part[k];
 
         allocateOverrideChunk(p, 0, 1, 4);
         colors = (unsigned int *)getOverrideChunk(p, 0, 1, 4, &count);
@@ -1713,7 +1717,7 @@ void laserPropTick(SpecialProp *p) {
 
             *colors++ = (color & 0xffffff) | ((color & 0xff) + (alpha << 24));
         }
-        for (j = 0; j < current->numLights; j++) {
+        for (j = 0; j < current->numlights; j++) {
         }
     }
     t = (float)gameframe * 0.6f;
@@ -1799,7 +1803,7 @@ void liftPropTick(SpecialProp *p) {
 void planetspawnPropTick(SpecialProp *p) {
     PropObModel *model = p->ob->model;
     SpecialData *data = (SpecialData *)p->door;
-    const PropModelPart *part = (const PropModelPart *)model - model->numparts;
+    const ObPart *part = (const ObPart *)model - model->numparts;
     unsigned int *chunk;
     int count;
 
@@ -1905,7 +1909,7 @@ void splitterdomePropTick(SpecialProp *p) {
 void tombtorchPropTick(SpecialProp *p) {
     float *data = (float *)p->door;
     PropObModel *model = p->ob->model;
-    const PropModelPart *part = (const PropModelPart *)model - model->numparts + 1;
+    const ObPart *part = (const ObPart *)model - model->numparts + 1;
     float (*destination)[4];
     int count;
     float nextScroll;

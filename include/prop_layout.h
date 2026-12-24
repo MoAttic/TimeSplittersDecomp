@@ -7,12 +7,6 @@
 
 #include "types.h"
 
-#include "ob_layout.h"
-#include "preload_layout.h"
-#include "chr_layout.h"
-#include "player_layout.h"
-#include "challenge_layout.h"
-
 /**
  * One callback slot of a prop: a generic callback, a damage callback and a data argument.
  * @behavior Each Prop holds ten. Slot 2 is activation, slot 3 damage and slot 5 a per frame tick. propSetHandler sets
@@ -81,42 +75,6 @@ typedef struct {
 } DoorData;
 
 /**
- * One 80 byte part record of a loaded model: hierarchy links, chunk lists, lights, geometry and pivot points.
- * @behavior The numparts records sit immediately before the model header. Model data that prop code only reads, apart
- * from the visibility mask that propNew sets on character parts. ObPart and ObVifPart view the same bytes.
- */
-typedef struct {
-    /** Part kind: 0 rigid, 1 to 3 skinned. */
-    signed char type;
-    /** Index of the part's matrix in the instance matrix array. */
-    signed char matrix;
-    /** Index of the parent part. */
-    signed char parent;
-    /** Index of the first child part, or negative for none. */
-    signed char child;
-    /** Index of the next sibling part, or negative for none. */
-    signed char next;
-    /** Not accessed. */
-    unsigned char pad5;
-    /** Number of light records; laserPropTick bounds an empty loop with it. */
-    signed char numLights;
-    /** Number of pivot points; for remote turrets 1 means yaw only and above 0 means the barrel can be aimed. */
-    signed char numPoints;
-    /** Chunk descriptor arrays of the two geometry sets, or null. */
-    ObVifChunk *chunks[2];
-    /** Array of light records. */
-    ObBgLight *lights;
-    /** Vertex arrays of the two geometry sets. */
-    ObDmaGeometry geometry[2];
-    /** A model part is drawn only if it shares a bit with the instance mask, or when this is zero. */
-    unsigned short visibilityMask;
-    /** Array of pivot points, consecutive float triples. */
-    float *points;
-    /** Collision records of the part's chunks, built when the model loads. */
-    ObChunkBounds *chunkBounds;
-} PropModelPart;
-
-/**
  * Header of a loaded prop model: how many parts, matrices and lights it has.
  * @behavior Shared model data referenced by every object instance of the model. The part records precede it in memory.
  * @note propSetMtxRoll writes 1 into mtxCount, which affects every instance sharing the model.
@@ -143,8 +101,8 @@ typedef struct {
     int joynum;
     /** Not accessed by prop code. */
     unsigned char pad4[20];
-    /** Profile control settings. */
-    PscConfig *prefs;
+    /** Profile control settings, a PscConfig. */
+    void *prefs;
     /** Not accessed by prop code. */
     unsigned char pad1c[8];
     /** Button mask that activates usable props and enters or leaves turrets. */
@@ -278,7 +236,7 @@ typedef struct {
     /** Not accessed by prop code. */
     unsigned char pad0[20];
     /** Matrix number whose height places the overhead marker, and which a lost head follows. */
-    int overheadMatrix;
+    int matrix;
     /** Matrix number giving the start of the special effect. */
     int muzzle;
     /** Matrix number giving the end of the special effect. */
@@ -288,6 +246,12 @@ typedef struct {
     /** Matrix data used to move a detached head model into its own space. */
     void *matrices;
 } PropSkeleton;
+
+/** The skeleton block as the character instance and the player code name it. */
+typedef PropSkeleton ChrAfterSkeleton;
+
+/** The skeleton block as the room code reads its body part types. */
+typedef PropSkeleton PropPartTypes;
 
 /**
  * The animation words of an object instance as prop code reads them.
@@ -512,6 +476,9 @@ typedef struct Prop {
     unsigned char poolPadding[12];
 } Prop;
 
+/** The second prop of an auto gun or deer gun, as the player code stores it in Prop.gunData. */
+typedef Prop GunData;
+
 /**
  * One vertical collision wall of a prop: a segment with bottom and top heights.
  * @behavior Template walls are built once per prop id from the model bounds; each prop owns transformed copies in wall
@@ -666,10 +633,10 @@ typedef struct {
 } PdChallengeMod;
 
 /** A challenge definition as propDamage reads it: chrset is the damage modifier table. */
-typedef ChallengeDef PdChallengeSetup;
+#define PdChallengeSetup ChallengeDef
 
 /** A character definition as propDamage reads it for the voice sounds. */
-typedef ChrDef PdChrDef;
+#define PdChrDef ChrDef
 
 /**
  * View of a 352 byte HUD record that receives the damage flash.
@@ -1019,5 +986,130 @@ typedef struct {
     /** Model scale of the character. */
     float scale;
 } CorpseData;
+
+/**
+ * One record of a model part's vertex run list, as used to size override buffers.
+ * @behavior Model data; lists end at the first record with a negative marker. The last valid record's count plus start
+ * gives the part's vertex total.
+ * @note CentreRecord views the same words with start and count in the opposite order; only their sum is used through
+ * this type.
+ */
+typedef struct {
+    /** Unaccessed leading bytes of the record. */
+    unsigned char pad0[12];
+    /** Word at byte offset 12, added to start to give the vertex total. */
+    int count;
+    /** Word at byte offset 16, added to count to give the vertex total. */
+    int start;
+    /** Negative on the terminating record. */
+    int marker;
+} PropGeometryRecord;
+
+/**
+ * One 80 byte part record of a prop model: its vertex lists, part flags and pivot data.
+ * @behavior An array of numparts records sits immediately before the model header (PropObModel). Model data; prop code
+ * only alters partFlags.
+ */
+typedef struct {
+    /** Leading bytes; doorPropTick reads matrix numbers from byte offsets 3 and 4 of part records. */
+    unsigned char pad0[7];
+    /** Signed pivot kind; for remote turrets 1 means yaw only and a value above 0 means the barrel can be aimed. */
+    signed char kind;
+    /** Position vertex run list, or null. */
+    const PropGeometryRecord *positions;
+    /** Second vertex run list, or null. */
+    const PropGeometryRecord *attributes;
+    /** Not accessed; places partFlags at byte offset 68. */
+    unsigned char pad10[52];
+    /** propNew sets 0x8000 or 0x4000 on character parts according to their body part type. */
+    unsigned short partFlags;
+    /** Not accessed; aligns offset. */
+    unsigned char pad46[2];
+    /** Address of the part's pivot points, consecutive float triples. */
+    int offset;
+    /** Not accessed; completes the 80 byte record. */
+    unsigned char pad4c[4];
+} PropPart;
+
+/**
+ * View of a character's object instance with its animation members.
+ * @behavior Overlays ObInstance; the animation system owns the data.
+ */
+typedef struct {
+    /** Unaccessed bytes that place anims at byte offset 88. */
+    unsigned char pad0[88];
+    /** Animation block; when its word 3 is 1, chrPropTick adds 20 to the chosen animation index. */
+    int *anims;
+    /** Skeleton block read through PropPartTypes. */
+    void *partTypes;
+    /** Number of the playing animation. */
+    int animNumber;
+    /** Unaccessed bytes before animFrame. */
+    unsigned char pad64[40];
+    /** Current frame of the playing animation. */
+    float animFrame;
+} PropObAnim;
+
+/**
+ * Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
+ * @behavior Overlays NewPickupData, whose member names differ; pickupPropTick reads and updates it.
+ */
+typedef struct {
+    /** 1 team bag, 2 weapon, 4 health, 8 armour, 16 bag delivery point, 32 ammunition. */
+    int type;
+    /** Not accessed through this view. */
+    int pad4;
+    /** Health or armour added. */
+    float amount;
+    /** Weapon number for weapons; round count for ammunition. */
+    int gun;
+    /** Bag team; ammunition type for ammunition pickups. */
+    int team;
+    /** Vertical offset applied at creation. */
+    float yoff;
+    /** Spawn position. */
+    float home[3];
+    /** Current pad number of the bag (NewPickupData.lastPadnum). */
+    int curSlot;
+    /** Home pad number of the bag (NewPickupData.anchorPadnum). */
+    int homeSlot;
+    /** Ammunition type given with a weapon. */
+    int ammoA;
+    /** Ammunition count given with a weapon. */
+    int ammoB;
+    /** Not accessed through this view. */
+    unsigned char pad34[12];
+    /** Pad whose occupied bit is cleared on collection, or -1. */
+    int padnum;
+    /** 1 at rest or home, 4 carried (bags). */
+    int state;
+    /** Not accessed through this view. */
+    unsigned char pad48[20];
+    /** Temporary pickup pool slot, or -1 for a level pickup. */
+    int carrierSlot;
+    /** Position marker index, or -1 when none. */
+    int hoverSlot;
+    /** Model scale. */
+    float scale;
+    /** Random phase of the bobbing motion, 0 to 1. */
+    float phase;
+} PickupData;
+
+/**
+ * View of a prop that exposes the saved position of a held item.
+ * @behavior propAttachUpdate stores the held bone's translation (or the world position when the holder is hidden) here
+ * each tick, and propDrop adds it to the holder's position. The offset differs by build.
+ */
+typedef struct {
+#ifdef VERSION_US_1_1
+    /** Unaccessed bytes of the prop before pos (548 in US 1.1, 564 otherwise). */
+    unsigned char pad0[548];
+#else
+    /** Unaccessed bytes of the prop before pos (548 in US 1.1, 564 otherwise). */
+    unsigned char pad0[564];
+#endif
+    /** Saved position of the held item. */
+    float pos[3];
+} AttachProp;
 
 #endif
