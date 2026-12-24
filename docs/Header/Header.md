@@ -89,9 +89,8 @@ Page: [blastring_layout](../include/blastring_layout.md)
 Page: [boss_layout](../include/boss_layout.md)
 
 - [boss_layout struct DmaChan](../include/boss_layout.md#struct-dmachan): View of an EE DMA channel register block that exposes the register at offset 0x80.
-- [boss_layout struct BossProp](../include/boss_layout.md#struct-bossprop): View of a player's prop with just its flag word, for per-viewport visibility.
+- [boss_layout struct BossProp](../include/boss_layout.md#struct-bossprop): The leading words of a player's prop, up to its state bits, for per-viewport visibility.
 - [boss_layout struct BossPlayer](../include/boss_layout.md#struct-bossplayer): View of a player record with the viewport, body prop and matrix the frame loop needs.
-- [boss_layout struct BossTag](../include/boss_layout.md#struct-bosstag): A source chain DMA tag as the frame loop writes it into the display list.
 - [boss_layout struct BossDbInfo](../include/boss_layout.md#struct-bossdbinfo): Hand-over state of one of the two display list buffers between the CPU and GS threads.
 - [boss_layout struct BossParms](../include/boss_layout.md#struct-bossparms): Settings of the next game as built from the command line at boot.
 
@@ -595,11 +594,7 @@ Page: [libscf](../include/libscf.md)
 
 Page: [loading_layout](../include/loading_layout.md)
 
-- [loading_layout struct LoadingDemoStart](../include/loading_layout.md#struct-loadingdemostart): A zeroed game setup block used by the loading screen to start the attract demo, with only the level filled in.
 - [loading_layout struct LoadingPlayer](../include/loading_layout.md#struct-loadingplayer): View of the current player record that gives the viewport rectangle for the loading screen.
-- [loading_layout struct LoadRect](../include/loading_layout.md#struct-loadrect): View of the screen window used to centre and anchor the loading screen text.
-- [loading_layout struct TexName](../include/loading_layout.md#struct-texname): View of a preload entry that yields the texture number of a loading screen image. Hazard: The lookup result is not tested for null, so the images MUST have been queued by loadingPreload.
-- [loading_layout struct MenuFont](../include/loading_layout.md#struct-menufont): View of the current font that exposes its line height.
 
 ## include/lv_layout.h
 
@@ -812,10 +807,7 @@ Page: [mmfile_layout](../include/mmfile_layout.md)
 
 Page: [move_layout](../include/move_layout.md)
 
-- [move_layout struct RoomDef](../include/move_layout.md#struct-roomdef): Movement code's view of a room prop's object instance, used for the room's floor and wall layer mask.
-- [move_layout struct RoomRef](../include/move_layout.md#struct-roomref): Movement code's view of a room prop, used to reach its object instance.
 - [move_layout struct SlideChr](../include/move_layout.md#struct-slidechr): Movement code's view of a character record, holding the cached floor and collision results of its last move.
-- [move_layout struct MoveTag](../include/move_layout.md#struct-movetag): One 16 byte DMA tag written into the graphics tag list for the debug cylinder.
 - [move_layout struct FloorVert](../include/move_layout.md#struct-floorvert): One corner of a floor polygon in world space.
 - [move_layout struct Floor](../include/move_layout.md#struct-floor): A walkable floor polygon with a layer mask and a variable number of corners. Hazard: verts is declared with one element but holds nverts; sizeof(Floor) MUST NOT be used to size or step over one.
 
@@ -1080,9 +1072,7 @@ Page: [prop_layout](../include/prop_layout.md)
 
 Page: [propsetup_layout](../include/propsetup_layout.md)
 
-- [propsetup_layout struct PropsetupProp](../include/propsetup_layout.md#struct-propsetupprop): View of a prop as the in game prop placement editor handles it: ids, flags, position, heading and data record.
-- [propsetup_layout struct PropData](../include/propsetup_layout.md#struct-propdata): View of a character record with its two attached props and the direction used for the editor's aim ray.
-- [propsetup_layout struct PropType](../include/propsetup_layout.md#struct-proptype): One entry of the prop definition table, exposing only the prop type.
+- [propsetup_layout struct PropData](../include/propsetup_layout.md#struct-propdata): View of a character record with its two hands and the direction used for the editor's aim ray.
 - [propsetup_layout struct PropsetupPlayer](../include/propsetup_layout.md#struct-propsetupplayer): View of the current player as the prop editor sees it: position, prop, room and the result of the last aim test.
 
 ## include/ps2regs.h

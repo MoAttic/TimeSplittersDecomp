@@ -117,7 +117,7 @@ static PropsetupProp *propEditCreate(int num, int extref)
  */
 void propEditMove(PropsetupProp *prop)
 {
-	unsigned int flags = prop->flags & ~0x20;
+	unsigned int flags = prop->flags10 & ~0x20;
 	PropsetupPlayer *player = currentplayer;
 	PropsetupProp *playerProp = player->prop_;
 	PropData *data;
@@ -126,42 +126,42 @@ void propEditMove(PropsetupProp *prop)
 	float *aimPosition;
 	float *aimDirection;
 
-	prop->flags = flags;
-	data = playerProp->data;
-	playerProp->flags &= ~0x20;
-	if (data->attach1)
-		data->attach1->flags &= ~0x20;
-	if (data->attach2)
-		data->attach2->flags &= ~0x20;
+	prop->flags10 = flags;
+	data = (PropData *)playerProp->door;
+	playerProp->flags10 &= ~0x20;
+	if (data->hands[0].prop)
+		data->hands[0].prop->flags10 &= ~0x20;
+	if (data->hands[1].prop)
+		data->hands[1].prop->flags10 &= ~0x20;
 
 	aimDirection = player->aimdir;
 	aimPosition = player->aimpos;
 	mode = player->hitmode;
 	if (!mode)
 		mode = 1;
-	hit = bgLineTest(mode, player->org, PPROP(player)->data->lineTestData,
+	hit = bgLineTest(mode, player->org, ((PropData *)PPROP(player)->door)->lineTestData,
 		1, aimPosition, aimDirection, 0, 0, 0, 0);
 	{
 		PropsetupPlayer *active = currentplayer;
-		PropsetupProp *attachment = data->attach1;
+		PropsetupProp *attachment = data->hands[0].prop;
 		PropsetupProp *activeProp = active->prop_;
 		float angle;
 
 		/* Keep the prop reload ahead of the hit result store. */
 		__asm__ ("" : "+r" (active) : "r" (activeProp));
 		active->hit = hit;
-		activeProp->flags |= 0x20;
+		activeProp->flags10 |= 0x20;
 		if (attachment)
-			attachment->flags |= 0x20;
-		if (data->attach2)
-			data->attach2->flags |= 0x20;
+			attachment->flags10 |= 0x20;
+		if (data->hands[1].prop)
+			data->hands[1].prop->flags10 |= 0x20;
 
 		prop->pos[0] = active->aimpos[0];
 		prop->pos[1] = active->aimpos[1];
 		prop->pos[2] = active->aimpos[2];
 		angle = atan2f(active->aimdir[0], active->aimdir[2]) * 180.0f / 3.14159265f;
-		prop->flags |= 0x20;
-		prop->angle = angle;
+		prop->flags10 |= 0x20;
+		prop->yaw = angle;
 	}
 }
 
@@ -177,7 +177,7 @@ void propEditMove(PropsetupProp *prop)
 void propEditChange(PropsetupProp *prop, int dir)
 {
 	int extref = prop->extref;
-	int n = prop->num + dir;
+	int n = prop->id + dir;
 
 	while (!propEditValidPropnum(n)) {
 		n += dir;

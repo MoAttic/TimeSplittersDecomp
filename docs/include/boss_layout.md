@@ -28,7 +28,7 @@ Note: Despite the name, offset 0x80 is where the channel block keeps the scratch
 struct BossProp
 ```
 
-View of a player's prop with just its flag word, for per-viewport visibility.
+The leading words of a player's prop, up to its state bits, for per-viewport visibility.
 
 Behavior:
 
@@ -45,18 +45,6 @@ View of a player record with the viewport, body prop and matrix the frame loop n
 Behavior:
 
 - players is an array with 1820 bytes per player, allocated by the player module; currentplayer points at the one being ticked or drawn. bossMainLoop walks it once to tick and once to draw.
-
-### struct BossTag
-
-```c
-struct BossTag
-```
-
-A source chain DMA tag as the frame loop writes it into the display list.
-
-Behavior:
-
-- gfxtag is set to the start of the current list buffer each frame and advanced tag by tag; an end tag (id 112) closes the list that the GS thread sends on VIF1.
 
 ### struct BossDbInfo
 
@@ -80,7 +68,7 @@ Settings of the next game as built from the command line at boot.
 
 Behavior:
 
-- bossgameparms is a static block that main fills and passes to gameDeferedReset, which copies it. It is the same block as GameGameParms, with some words under other names.
+- bossgameparms is a static block that main fills and passes to gameDeferedReset, which copies it. It has the layout of GameGameParms.
 
 ## Functions
 
@@ -90,6 +78,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [dmatag](dmatag.md)
 - Used By: [boss](../src/boss/boss.md)
 - Related Blobs: none

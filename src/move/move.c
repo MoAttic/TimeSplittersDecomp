@@ -157,7 +157,7 @@ float moveFindFloorRoom(int room, float *pos, int *pflags, void **pprop) {
     float h;
     float ph;
     flags = 0;
-    h = moveFindFloorHeight((Floor **)floors, roomprops[room]->def->numfloors, pos, (Floor **)&flags);
+    h = moveFindFloorHeight((Floor **)floors, roomprops[room]->ob->flags, pos, (Floor **)&flags);
     ph = propFindFloorHeightRoom(room, pos, &pflags2, &prop);
     if (h < ph) {
         h = ph;
@@ -495,7 +495,7 @@ int moveTest(int id, float *from, float *to, float height, float radius, float *
         count = bgWallBBIntersection(bounds, rooms, 20);
         for (i = 0; i < count; i++) {
             float **walls = bgGetWalls(rooms[i]);
-            moveTestWall(walls, roomprops[rooms[i]]->def->numfloors, bounds, from, radius, height, move, &wt, wn, &wd, wc);
+            moveTestWall(walls, roomprops[rooms[i]]->ob->flags, bounds, from, radius, height, move, &wt, wn, &wd, wc);
             if (wd < distance) {
                 distance = wd;
                 close[0] = wc[0];

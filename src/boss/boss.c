@@ -480,9 +480,9 @@ void bossMainLoop(void) {
         currentplayer = &players[i];
         if (currentplayer->prop) {
             if (camGetMode() != 2 && lvlevelnum != 6)
-                currentplayer->prop->flags &= ~(0x1000000 << i);
+                currentplayer->prop->flags10 &= ~(0x1000000 << i);
             else
-                currentplayer->prop->flags |= 0x1000000 << i;
+                currentplayer->prop->flags10 |= 0x1000000 << i;
         }
         lvTickPlayer();
     }
@@ -808,7 +808,7 @@ void cpuMain(void) {
 #ifdef VERSION_US_1_1
             if (lvlevelnum == 104) {
                 if (++bossCpuCount == 10) {
-                    bossgameparms.level = 102;
+                    bossgameparms.levelnum = 102;
                     gameDeferedReset(&bossgameparms);
                 }
             }
@@ -1217,16 +1217,16 @@ int main(int argc, char **argv) {
     bossMakeAll();
     newrndseed(rtcGetTime());
     memset(&bossgameparms, 0, sizeof(bossgameparms));
-    bossgameparms.level = 104;
-    bossgameparms.mode = 3;
+    bossgameparms.levelnum = 104;
+    bossgameparms.gametype = 3;
     bossgameparms.players = 1;
     bossgameparms.local = 1;
-    bossgameparms.time = 1;
+    bossgameparms.difficulty = 1;
     bossgameparms.flags = 2;
-    bossgameparms.limit = 0;
-    bossgameparms.limit2 = 0;
+    bossgameparms.timeLimit = 0;
+    bossgameparms.teamScoreLimit = 0;
     if (argv[1][0] != '-')
-        bossgameparms.level = lvGetNumFromName(argv[1]);
+        bossgameparms.levelnum = lvGetNumFromName(argv[1]);
     if (argc > 2 && argv[2][0] != '-')
         bossgameparms.players = bossgameparms.local = atoi(argv[2]);
     if (bossgameparms.players < 1 || bossgameparms.players > 4)

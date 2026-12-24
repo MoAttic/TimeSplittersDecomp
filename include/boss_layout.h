@@ -1,6 +1,7 @@
 #ifndef BOSS_LAYOUT_H
 #define BOSS_LAYOUT_H
 
+#include "dmatag.h"
 
 typedef unsigned int BossWord;
 /**
@@ -18,16 +19,18 @@ typedef struct {
 } DmaChan;
 
 /**
- * View of a player's prop with just its flag word, for per-viewport visibility.
+ * The leading words of a player's prop, up to its state bits, for per-viewport visibility.
  * @behavior bossMainLoop reaches it through BossPlayer.prop and sets or clears the bit of that player before ticking
  * the player.
  */
 typedef struct {
+    /** extref: Setup file reference number. id: Index into proptable. type: Prop kind. room: Current room number. */
+    int extref, id, type, room;
     /**
-     * pad: Prop words before the flags. flags: Offset of Prop.flags10; bit 0x1000000 shifted by the player number is
-     * cleared in normal views and set in camera mode 2 and on level 6.
+     * State bits of Prop.flags10; bit 0x1000000 shifted by the player number is cleared in normal views and set in
+     * camera mode 2 and on level 6.
      */
-    int pad[4], flags;
+    unsigned int flags10;
 } BossProp;
 
 /**
@@ -55,18 +58,10 @@ typedef struct {
 } BossPlayer;
 
 /**
- * A source chain DMA tag as the frame loop writes it into the display list.
- * @behavior gfxtag is set to the start of the current list buffer each frame and advanced tag by tag; an end tag (id
- * 112) closes the list that the GS thread sends on VIF1.
+ * A source chain DMA tag of the display list; bossMainLoop writes id 48 to send data at next and 112 to close the list
+ * that the GS thread sends on VIF1.
  */
-typedef struct {
-    /** Quadwords transferred by the tag. */
-    unsigned short qwc;
-    /** pad: Not written. id: Tag id byte: 48 references data elsewhere, 112 ends the chain. */
-    unsigned char pad, id;
-    /** next: Address of the referenced data. reserved: Rest of the quadword; not written. */
-    BossWord next, reserved[2];
-} BossTag;
+typedef DmaTag BossTag;
 
 /**
  * Hand-over state of one of the two display list buffers between the CPU and GS threads.
@@ -84,8 +79,8 @@ typedef struct {
 
 /**
  * Settings of the next game as built from the command line at boot.
- * @behavior bossgameparms is a static block that main fills and passes to gameDeferedReset, which copies it. It is the
- * same block as GameGameParms, with some words under other names.
+ * @behavior bossgameparms is a static block that main fills and passes to gameDeferedReset, which copies it. It has
+ * the layout of GameGameParms.
  */
 typedef struct {
     /**
@@ -100,12 +95,16 @@ typedef struct {
      */
     unsigned char teams[5], characters[28], values[15];
     /**
-     * level: Level number to start. pad: Challenge number word; left 0. mode: Game type word; the boot code sets 3.
-     * time: Difficulty word; the boot code sets 1. flags: Game option bits; the boot code sets 2. pad2: Warned time
-     * word; left 0. limit: Time limit; 0 is none. limit2: Team score limit; 0 is none. rest: Score limit and later
-     * words; left 0.
+     * levelnum: Level number to start. challenge: Challenge number; left 0. gametype: Game type; the boot code sets 3.
+     * difficulty: The boot code sets 1. flags: Game option bits; the boot code sets 2.
      */
-    int level, pad, mode, time, flags, pad2, limit, limit2, rest[4];
+    int levelnum, challenge, gametype, difficulty, flags;
+    /** timeWarned: Time warnings given. timeLimit: 0 is none. teamScoreLimit: 0 is none. scorelimit: 0 is none. */
+    int timeWarned, timeLimit, teamScoreLimit, scorelimit;
+    /** One flag per team 1 to 5; left 0. */
+    unsigned char active[5];
+    /** Sum of values over the bots; left 0. */
+    int total;
 } BossParms;
 
 #endif

@@ -151,5 +151,5 @@ None.
 ## Related
 
 - Uses: [anim_layout](anim_layout.md), [prop_layout](prop_layout.md)
-- Used By: [include/chr](chr.md), [game_layout](game_layout.md), [player_layout](player_layout.md), [src/chr/chr](../src/chr/chr.md)
+- Used By: [include/chr](chr.md), [game_layout](game_layout.md), [player_layout](player_layout.md), [propsetup_layout](propsetup_layout.md), [src/chr/chr](../src/chr/chr.md)
 - Related Blobs: none

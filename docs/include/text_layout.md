@@ -65,5 +65,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [include/text](text.md), [src/text/text](../src/text/text.md)
+- Used By: [loading_layout](loading_layout.md), [include/text](text.md), [src/text/text](../src/text/text.md)
 - Related Blobs: none

@@ -8,41 +8,17 @@ Source: `include/propsetup_layout.h`
 
 ## Data
 
-### struct PropsetupProp
-
-```c
-struct PropsetupProp
-```
-
-View of a prop as the in game prop placement editor handles it: ids, flags, position, heading and data record.
-
-Behavior:
-
-- Instances are created with propNew and destroyed with propDelete by the editor; the prop system owns their storage, so a pointer is invalid after propEditChange replaces the prop.
-
 ### struct PropData
 
 ```c
 struct PropData
 ```
 
-View of a character record with its two attached props and the direction used for the editor's aim ray.
+View of a character record with its two hands and the direction used for the editor's aim ray.
 
 Behavior:
 
 - Reached from the current player's prop in propEditMove; owned by the character system.
-
-### struct PropType
-
-```c
-struct PropType
-```
-
-One entry of the prop definition table, exposing only the prop type.
-
-Behavior:
-
-- proptable is static data indexed by prop number; the editor reads indices 0 to 713.
 
 ### struct PropsetupPlayer
 
@@ -66,6 +42,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [chr_layout](chr_layout.md)
 - Used By: [propsetup](../src/propsetup/propsetup.md)
 - Related Blobs: none

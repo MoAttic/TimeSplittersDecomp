@@ -128,7 +128,7 @@ void loadingTick(void)
 		count++;
 		if (count == 10) {
 			memset(&start, 0, 112);
-			start.level = 102;
+			start.levelnum = 102;
 			gameDeferedReset(&start);
 		}
 	}
@@ -149,7 +149,7 @@ void loadingTick(void)
 	count++;
 	if (count == 10) {
 		memset(&start, 0, 112);
-		start.level = 102;
+		start.levelnum = 102;
 		gameDeferedReset(&start);
 	}
 }
@@ -189,8 +189,8 @@ void loadingGfx(void)
 	if (state == 1) {
 		int i;
 		int old = textSelect(2);
-		int step = ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + 2;
-		int row = window.centrey;
+		int step = ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + 2;
+		int row = window.yc;
 		unsigned int fg, bg;
 		row -= step * 5 / 2;
 		dlSetBlend(1);
@@ -198,13 +198,13 @@ void loadingGfx(void)
 		fg = ((unsigned)flashalpha << 24) | 0x787880;
 		bg = ((flashalpha + 40) << 7) | 0x80;
 		for (i = 0; i < 5; i++) {
-			px = window.centrex - textWidth(items[i]) / 2;
+			px = window.xc - textWidth(items[i]) / 2;
 			py = row;
 			if (i == curitem) {
-				guiTriGradient(window.centrex, py + 8, window.centrex - 128, py, (flashalpha << 15) | 0x8080, 128, 0);
-				guiTriGradient(window.centrex, py + 8, window.centrex - 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
-				guiTriGradient(window.centrex, py + 8, window.centrex + 128, py, (flashalpha << 15) | 0x8080, 128, 0);
-				guiTriGradient(window.centrex, py + 8, window.centrex + 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(window.xc, py + 8, window.xc - 128, py, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(window.xc, py + 8, window.xc - 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(window.xc, py + 8, window.xc + 128, py, (flashalpha << 15) | 0x8080, 128, 0);
+				guiTriGradient(window.xc, py + 8, window.xc + 128, py + 16, (flashalpha << 15) | 0x8080, 128, 0);
 				textOutline(px, py, items[i], fg, bg);
 			} else {
 				textPrint(&px, &py, (char *)items[i], 0x50505080);
@@ -216,7 +216,7 @@ void loadingGfx(void)
 	}
 #endif
 	for (j = 0; j < 3; j++) {
-		tex[j] = ((TexName *)preloadGetTexName(loadingtexfilenames[j]))->tex;
+		tex[j] = ((TexName *)preloadGetTexName(loadingtexfilenames[j]))->loaded;
 	}
 	dlSetClipTag(1);
 	dlSelectTextureKick(tex[0]);
@@ -230,12 +230,12 @@ void loadingGfx(void)
 	fontflags |= 1;
 	textSize(&w, &h, buf);
 #ifdef VERSION_EU
-	x = window.centrex - w / 2;
+	x = window.xc - w / 2;
 #else
 	x = w / 2;
-	x = window.centrex - x;
+	x = window.xc - x;
 #endif
-	y = window.bottom - h - 10;
+	y = window.y1 - h - 10;
 	dlSetBlend(1);
 	textPrint(&x, &y, buf, 0x7f7f7f7f);
 	fontflags &= ~1;

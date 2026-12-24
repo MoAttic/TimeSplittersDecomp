@@ -117,5 +117,5 @@ None.
 ## Related
 
 - Uses: [prop_layout](prop_layout.md)
-- Used By: [game_layout](game_layout.md), [player_layout](player_layout.md), [src/game/game](../src/game/game.md)
+- Used By: [game_layout](game_layout.md), [loading_layout](loading_layout.md), [player_layout](player_layout.md), [src/game/game](../src/game/game.md)
 - Related Blobs: none

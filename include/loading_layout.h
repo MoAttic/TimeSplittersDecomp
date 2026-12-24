@@ -1,74 +1,39 @@
 #ifndef LOADING_LAYOUT_H
 #define LOADING_LAYOUT_H
 
-/**
- * A zeroed game setup block used by the loading screen to start the attract demo, with only the level filled in.
- * @behavior Built on the stack by loadingTick and passed to gameDeferedReset. It is 112 bytes, the game setup block
- * size.
- */
-typedef struct {
-	/** Not set individually; cleared to zero with the block. */
-	int pad0[16];
-	/** Level number, 102 for the demo. */
-	int level;
-	/** Cleared to zero. */
-	int pad1[3];
-	/** Cleared to zero. */
-	int pad2[8];
-} LoadingDemoStart;
+#include "challenge_layout.h"
+#include "credits_layout.h"
+#include "preload_layout.h"
+#ifdef VERSION_EU
+#include "text_layout.h"
+#endif
+
+/** The game setup block loadingTick zeroes, sets levelnum in and passes to gameDeferedReset to start the demo. */
+typedef GameGameParms LoadingDemoStart;
 
 /**
  * View of the current player record that gives the viewport rectangle for the loading screen.
  * @behavior The type of the currentplayer global in loading.h; only read, by loadingGfx.
  */
 typedef struct {
-	/** Not accessed through this view. */
-	int pad0;
+	/** Player number. */
+	int index;
 	/** x: Viewport left edge passed to windowSet. y: Viewport top edge. w: Viewport width. h: Viewport height. */
 	int x, y, w, h;
 } LoadingPlayer;
 
-/**
- * View of the screen window used to centre and anchor the loading screen text.
- * @behavior The type of the window global in loading.h; windowSet and windowGfx maintain it and the loading screen
- * reads it.
- */
-typedef struct {
-	/** Not accessed through this view. */
-	int pad0[2];
-	/** Horizontal centre of the window. */
-	int centrex;
-	/** Not accessed through this view. */
-	int pad1[3];
-	/** Bottom edge; the loading text is placed 10 above it. */
-	int bottom;
-	/** Vertical centre, used by the EU language menu. */
-	int centrey;
-} LoadRect;
+/** The global screen window record, whose centre and bottom edge place the loading screen text. */
+typedef Window LoadRect;
 
 /**
- * View of a preload entry that yields the texture number of a loading screen image.
- * @behavior preloadGetTexName returns an entry owned by the preload system; loadingGfx reads it each frame.
+ * The preload record of a loading screen image, returned by preloadGetTexName; loaded is its texture number.
  * @hazard The lookup result is not tested for null, so the images MUST have been queued by loadingPreload.
  */
-typedef struct {
-	/** Not accessed through this view. */
-	int pad0[5];
-	/** Texture number, the word the preload system calls loaded. */
-	int tex;
-} TexName;
+typedef Preload TexName;
 
 #ifdef VERSION_EU
-/**
- * View of the current font that exposes its line height.
- * @behavior The type of curfont in loading.h, declared for the EU build only and read by the language menu.
- */
-typedef struct {
-	/** Not accessed through this view. */
-	int pad[3];
-	/** Font height in pixels, halved when fontflags bit 0 is set. */
-	int h;
-} MenuFont;
+/** The current font record, whose line height the language menu reads; declared for the EU build only. */
+typedef textFont MenuFont;
 #endif
 
 #endif

@@ -1,33 +1,19 @@
 #ifndef MOVE_LAYOUT_H
 #define MOVE_LAYOUT_H
 
-/**
- * Movement code's view of a room prop's object instance, used for the room's floor and wall layer mask.
- * @behavior Reached through roomprops[room]->def. The memory belongs to the room prop created by the background code;
- * movement only reads it.
- * @note The member name is misleading: the value is the instance's flags word, which tile levels load from the room
- * seals.
- */
-typedef struct {
-    /** Unaccessed bytes that place numfloors at byte offset 292. */
-    unsigned char pad0[292];
-    /**
-     * Layer mask of the room, passed to the floor and wall tests to skip polygons whose own mask shares no bit with it.
-     */
-    unsigned short numfloors;
-} RoomDef;
+#include "prop_layout.h"
+#include "dmatag.h"
+
+struct Bullet;
 
 /**
- * Movement code's view of a room prop, used to reach its object instance.
- * @behavior roomprops is an array of pointers to these, indexed by room number. The background code creates and owns
- * the props.
+ * A room prop's object instance, whose flags word is the room's layer mask: floor and wall tests skip polygons whose own
+ * mask shares no bit with it.
  */
-typedef struct {
-    /** Unaccessed bytes that place def at byte offset 32. */
-    unsigned char pad0[32];
-    /** The room prop's object instance. */
-    RoomDef *def;
-} RoomRef;
+typedef ObInstance RoomDef;
+
+/** A room prop of the roomprops array, indexed by room number, whose ob is its RoomDef. */
+typedef Prop RoomRef;
 
 /**
  * Movement code's view of a character record, holding the cached floor and collision results of its last move.
@@ -37,41 +23,34 @@ typedef struct {
  * the pointer to the floor polygon found.
  */
 typedef struct {
+    int pad[1125];
     /**
-     * pad: Unaccessed leading bytes belonging to the character record. blocked: Set to 1 when the last updating move
-     * hit something, else 0; a blocked character is treated as moving even when the target equals the start.
+     * Set to 1 when the last updating move hit something, else 0; a blocked character is treated as moving even when the
+     * target equals the start.
      */
-    int pad[1125], blocked;
+    int blocked;
     /** Floor height found by the last updating move. */
     float floor;
     /** Floor polygon under the character, stored as an int; 0 when none. */
     int room;
     /** Prop carrying that floor, or null. */
     void *prop;
+    /** spawnfx: Spawn effect handle. effect: Second effect handle. */
+    void *spawnfx, *effect;
+    /** Suppresses the next spawn effect. */
+    int skipSpawnfx;
+    int pad2[2];
     /**
-     * pad2: Unaccessed bytes between prop and hit. hit: 1 when the last move struck a prop part, else 0. part: Value
-     * returned by propMoveTestRoom for the part that was struck; valid when hit is set.
+     * hit: 1 when the last move struck a prop part, else 0. part: Value returned by propMoveTestRoom for the part that
+     * was struck; valid when hit is set.
      */
-    int pad2[5], hit, part;
-    /** Unaccessed bytes that complete the record stride. */
-    int pad3[20];
+    int hit, part;
+    /** Remote mine bullets placed by the character, or 0 for a free slot. */
+    struct Bullet *mines[20];
 } SlideChr;
 
-/**
- * One 16 byte DMA tag written into the graphics tag list for the debug cylinder.
- * @behavior moveCylGfx fills the tag at gfxtag to point at a packet from memdbAlloc and then advances gfxtag. The tag
- * list and packet belong to the display list system.
- */
-typedef struct {
-    /** Number of quadwords to transfer. */
-    unsigned short qwc;
-    /** pad2: Unwritten byte between the count and the tag id. id: DMA tag id byte; moveCylGfx writes 48 (0x30). */
-    unsigned char pad2, id;
-    /** Address of the packet to transfer. */
-    unsigned int *next;
-    /** Upper half of the tag; not written. */
-    unsigned int pad[2];
-} MoveTag;
+/** The DMA tag moveCylGfx fills at gfxtag, with id 48, to send a packet from memdbAlloc. */
+typedef DmaTagPtr MoveTag;
 
 /**
  * One corner of a floor polygon in world space.

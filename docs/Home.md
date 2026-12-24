@@ -16,7 +16,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [anim_layout](include/anim_layout.md): 33 types, 0 functions
 - [bg_layout](include/bg_layout.md): 27 types, 0 functions
 - [blastring_layout](include/blastring_layout.md): 3 types, 0 functions
-- [boss_layout](include/boss_layout.md): 6 types, 0 functions
+- [boss_layout](include/boss_layout.md): 5 types, 0 functions
 - [bullet_layout](include/bullet_layout.md): 1 type, 0 functions
 - [cam_layout](include/cam_layout.md): 4 types, 0 functions
 - [car_layout](include/car_layout.md): 12 types, 0 functions
@@ -63,7 +63,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [libdma_layout](include/libdma_layout.md): 2 types, 0 functions
 - [libpad](include/libpad.md): 1 type, 0 functions
 - [libscf](include/libscf.md): 1 type, 0 functions
-- [loading_layout](include/loading_layout.md): 5 types, 0 functions
+- [loading_layout](include/loading_layout.md): 1 type, 0 functions
 - [lv_layout](include/lv_layout.md): 2 types, 0 functions
 - [lvsetup_layout](include/lvsetup_layout.md): 15 types, 0 functions
 - [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
@@ -81,7 +81,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [mm_tiles_layout](include/mm_tiles_layout.md): 2 types, 0 functions
 - [mm_types](include/mm_types.md): 4 types, 0 functions
 - [mmfile_layout](include/mmfile_layout.md): 9 types, 0 functions
-- [move_layout](include/move_layout.md): 6 types, 0 functions
+- [move_layout](include/move_layout.md): 3 types, 0 functions
 - [mprec](include/mprec.md): 1 type, 0 functions
 - [mprec_layout](include/mprec_layout.md): 2 types, 0 functions
 - [music_layout](include/music_layout.md): 1 type, 0 functions
@@ -94,7 +94,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [preload_layout](include/preload_layout.md): 1 type, 0 functions
 - [printf_layout](include/printf_layout.md): 1 type, 0 functions
 - [prop_layout](include/prop_layout.md): 86 types, 0 functions
-- [propsetup_layout](include/propsetup_layout.md): 4 types, 0 functions
+- [propsetup_layout](include/propsetup_layout.md): 2 types, 0 functions
 - [ps2regs](include/ps2regs.md): 1 type, 0 functions
 - [refill_layout](include/refill_layout.md): 2 types, 0 functions
 - [roomlight_layout](include/roomlight_layout.md): 8 types, 0 functions
