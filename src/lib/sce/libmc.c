@@ -103,6 +103,15 @@ char sifParamNext[192] __attribute__((section(".bss"), aligned(64))) = {0};
 char currentDir[4096] __attribute__((section(".bss"))) = {0};
 int retval[16] __attribute__((section(".bss"))) = {0};
 
+/* Messages printed when binding the card server fails or an IOP module is too old. */
+const char mcBindError[] = "bind error libmc \n";
+const char mcVersionError[] = "libmc: too old release of mcserv.irx\n";
+const char mcServerError[] = "libmc: too old release of mcman.irx\n";
+#ifndef VERSION_EU
+/* Bind failure message of the sound driver library, which the EU release keeps with that library. */
+const char sdBindError[16] = "error \n";
+#endif
+
 /**
  * Connects to the IOP memory card server and checks its version.
  * @behavior Initialises SIF RPC, binds service 0x80000400 until the server
@@ -906,6 +915,3 @@ int sceMcGetEntSpace(int port, int slot, const char *path)
 	return sendCommand(18, &sifParamFname, sizeof(sifParamFname));
 }
 
-#ifndef VERSION_US_1_1
-__asm__(".include \"asm/data/lib/sce/libmc.c.0/rodata.s\"");
-#endif
