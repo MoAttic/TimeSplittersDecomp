@@ -844,6 +844,40 @@ Parameters:
 
 Returns: the link index that reaches hr_desthallnum, or -1 when not reached yet
 
+### hrPoproute
+
+```c
+static __inline__ void hrPoproute(int *head, int r);
+```
+
+Takes the head node off a between-hall search list.
+
+Behavior:
+
+- Moves the list head to the node's successor. The node is not freed.
+
+Parameters:
+
+- `head`: pointer to the list head
+- `r`: node index; MUST be the head of that list
+
+### hrPushroute
+
+```c
+static __inline__ void hrPushroute(int *head, int r);
+```
+
+Puts a node at the front of a between-hall search list.
+
+Behavior:
+
+- Links the node to the old head and makes it the head. Cost order is not kept.
+
+Parameters:
+
+- `head`: pointer to the list head
+- `r`: node index; MUST NOT be on a list
+
 ### hallrouteCalc
 
 ```c
@@ -993,6 +1027,40 @@ Parameters:
 - `cost`: cost accumulated to that pad
 
 Returns: the link index that reaches r_destpadnum, or -1 when not reached yet
+
+### rPoproute
+
+```c
+static __inline__ void rPoproute(int *head, int r);
+```
+
+Takes the head node off an in-hall search list.
+
+Behavior:
+
+- Moves the list head to the node's successor. The node is not freed.
+
+Parameters:
+
+- `head`: pointer to the list head
+- `r`: node index; MUST be the head of that list
+
+### rPushroute
+
+```c
+static __inline__ void rPushroute(int *head, int r);
+```
+
+Puts a node at the front of an in-hall search list.
+
+Behavior:
+
+- Links the node to the old head and makes it the head. Cost order is not kept.
+
+Parameters:
+
+- `head`: pointer to the list head
+- `r`: node index; MUST NOT be on a list
 
 ### routeCalc
 

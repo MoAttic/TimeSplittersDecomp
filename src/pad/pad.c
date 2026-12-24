@@ -1091,7 +1091,7 @@ void hrInitroutes(void) {
 void hrAddroute(int parent, int pad, int dest, float g, float f) {
     int index = hr_freelist;
     Route *route = &hr_routes[index];
-    register int cur = hr_openlist;
+    int cur = hr_openlist;
     Route *next;
     hr_freelist = route->next;
     if (cur < 0) {
@@ -1101,11 +1101,15 @@ void hrAddroute(int parent, int pad, int dest, float g, float f) {
         hr_openlist = index;
         route->next = cur;
     } else {
-        register int done __asm__("$10") = 0;
+        int done = 0;
         do {
             Route *prev = next;
             cur = prev->next;
-            if (cur < 0 || f < (next = &hr_routes[cur])->f) {
+            if (cur < 0) {
+                prev->next = index;
+                route->next = cur;
+                done = 1;
+            } else if (f < (next = &hr_routes[cur])->f) {
                 prev->next = index;
                 route->next = cur;
                 done = 1;
@@ -1268,6 +1272,29 @@ int hrAddnewroutes(int parent, int pad, float cost) {
 }
 
 /**
+ * Takes the head node off a between-hall search list.
+ *
+ * @behavior Moves the list head to the node's successor. The node is not freed.
+ * @param head pointer to the list head
+ * @param r node index; MUST be the head of that list
+ */
+static __inline__ void hrPoproute(int *head, int r) {
+    *head = hr_routes[r].next;
+}
+
+/**
+ * Puts a node at the front of a between-hall search list.
+ *
+ * @behavior Links the node to the old head and makes it the head. Cost order is not kept.
+ * @param head pointer to the list head
+ * @param r node index; MUST NOT be on a list
+ */
+static __inline__ void hrPushroute(int *head, int r) {
+    hr_routes[r].next = *head;
+    *head = r;
+}
+
+/**
  * Finds a chain of between-hall links towards a destination pad's hall.
  *
  * @behavior A* search over the links that join halls. Writes link indexes from the destination end
@@ -1291,17 +1318,11 @@ int hallrouteCalc(int from, int to, int *out, int max) {
     link = hrAddnewroutes(-1, from, 0.0f);
     if (hr_openlist < 0) return 0;
     while (link < 0) {
-        unsigned short closed;
-        float g;
         index = hr_openlist;
         route = &hr_routes[index];
-        closed = hr_closedlist;
-        hr_openlist = route->next;
-        hr_closedlist = index;
-        __asm__("" : "+r"(route) : "m"(hr_closedlist));
-        g = route->g;
-        route->next = closed;
-        link = hrAddnewroutes(index, route->navPad, g);
+        hrPoproute(&hr_openlist, index);
+        hrPushroute(&hr_closedlist, index);
+        link = hrAddnewroutes(index, route->navPad, route->g);
         if (hr_openlist < 0) return 0;
     }
     if (max > 0) {
@@ -1348,7 +1369,7 @@ void rInitroutes(void) {
 void rAddroute(int parent, int pad, int dest, float g, float f) {
     int index = r_freelist;
     Route *route = &r_routes[index];
-    register int cur = r_openlist;
+    int cur = r_openlist;
     Route *next;
     r_freelist = route->next;
     if (cur < 0) {
@@ -1358,11 +1379,15 @@ void rAddroute(int parent, int pad, int dest, float g, float f) {
         r_openlist = index;
         route->next = cur;
     } else {
-        register int done __asm__("$10") = 0;
+        int done = 0;
         do {
             Route *prev = next;
             cur = prev->next;
-            if (cur < 0 || f < (next = &r_routes[cur])->f) {
+            if (cur < 0) {
+                prev->next = index;
+                route->next = cur;
+                done = 1;
+            } else if (f < (next = &r_routes[cur])->f) {
                 prev->next = index;
                 route->next = cur;
                 done = 1;
@@ -1505,6 +1530,29 @@ int rAddnewroutes(int parent, int pad, float cost) {
 }
 
 /**
+ * Takes the head node off an in-hall search list.
+ *
+ * @behavior Moves the list head to the node's successor. The node is not freed.
+ * @param head pointer to the list head
+ * @param r node index; MUST be the head of that list
+ */
+static __inline__ void rPoproute(int *head, int r) {
+    *head = r_routes[r].next;
+}
+
+/**
+ * Puts a node at the front of an in-hall search list.
+ *
+ * @behavior Links the node to the old head and makes it the head. Cost order is not kept.
+ * @param head pointer to the list head
+ * @param r node index; MUST NOT be on a list
+ */
+static __inline__ void rPushroute(int *head, int r) {
+    r_routes[r].next = *head;
+    *head = r;
+}
+
+/**
  * Finds the chain of links between two pads of the same hall.
  *
  * @behavior A* search over internal links. Writes link indexes from the destination back to the
@@ -1528,17 +1576,11 @@ int routeCalc(int from, int to, int *out, int max) {
     r_destpadnum = to;
     link = rAddnewroutes(-1, from, 0.0f);
     while (link < 0) {
-        unsigned short closed;
-        float g;
         index = r_openlist;
         route = &r_routes[index];
-        closed = r_closedlist;
-        r_openlist = route->next;
-        r_closedlist = index;
-        __asm__("" : "+r"(route) : "m"(r_openlist), "m"(r_closedlist));
-        g = route->g;
-        route->next = closed;
-        link = rAddnewroutes(index, route->navPad, g);
+        rPoproute(&r_openlist, index);
+        rPushroute(&r_closedlist, index);
+        link = rAddnewroutes(index, route->navPad, route->g);
     }
     if (max > 0) {
         out[count++] = link;

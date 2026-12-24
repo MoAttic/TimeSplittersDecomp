@@ -216,7 +216,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - ob
   - [ob](src/ob/ob.md): 0 types, 53 functions
 - pad
-  - [pad](src/pad/pad.md): 5 types, 61 functions
+  - [pad](src/pad/pad.md): 5 types, 65 functions
 - player
   - [player](src/player/player.md): 0 types, 26 functions
 - prop
