@@ -212,9 +212,6 @@ __asm__(
 #else
 __asm__(".include \"asm/data/front/front_mpg.c.0/sdata.s\"");
 #endif
-__asm__(".include \"asm/data/front/front_mpg.c.0/sbss.s\"");
-__asm__(".include \"asm/data/front/front_mpg.c.0/bss.s\"");
-
 /**
  * Moves all four players to the same menu step at once.
  *
@@ -7700,4 +7697,125 @@ void animTick(PageInfo *page) {
         propdrawflag[SLOT] = 1;
     }
 }
+/*
+ * Zero filled state of this unit, in memory order. It stands after the functions so that the code is
+ * compiled against the plain declarations of front_mpg.h.
+ */
+
+/* Player count, per player menu step and the menu depth. */
+int frontmpg_numplayers __attribute__((section(".sbss"))) = 0;
+u8 state[4] __attribute__((section(".sbss"))) = {0};
+int mtreepos __attribute__((section(".sbss"))) = 0;
+u16 tofocus[4] __attribute__((section(".sbss"))) = {0};
+
+/* Sign on screen and memory card sequences. */
+int so_player __attribute__((section(".sbss"))) = 0;
+void *signon_buf __attribute__((section(".sbss"))) = 0;
+u8 signonload __attribute__((section(".sbss"))) = 0;
+int signonloadfileid __attribute__((section(".sbss"))) = 0;
+u8 signondelete __attribute__((section(".sbss"))) = 0;
+u8 signontodelete __attribute__((section(".sbss"))) = 0;
+u8 signonsave __attribute__((section(".sbss"))) = 0;
+u8 soupstate __attribute__((section(".sbss"))) = 0;
+
+/* Weapon and character list cursors. */
+int gunzlistnum __attribute__((section(".sbss"))) = 0;
+int chrlistnum __attribute__((section(".sbss"))) = 0;
+int chrmovefromrow __attribute__((section(".sbss"))) = 0;
+int chrmovefromcol __attribute__((section(".sbss"))) = 0;
+int chrgridrow __attribute__((section(".sbss"))) = 0;
+int chrgridcol __attribute__((section(".sbss"))) = 0;
+int chrlistrowtop __attribute__((section(".sbss"))) = 0;
+int chrlistrow __attribute__((section(".sbss"))) = 0;
+int chrgridfirstcol __attribute__((section(".sbss"))) = 0;
+int chrselflags __attribute__((section(".sbss"))) = 0;
+
+/* Map file browser. */
+int numdispfiles __attribute__((section(".sbss"))) = 0;
+u8 mfstate __attribute__((section(".sbss"))) = 0;
+unsigned int entrynum __attribute__((section(".sbss"))) = 0;
+int curmapentry __attribute__((section(".sbss"))) = 0;
+
+/* Remembered focus, sign on messages and zoom progress. */
+u16 lastfocus[4] __attribute__((section(".sbss"))) = {0};
+u8 signontobedeleted[4] __attribute__((section(".sbss"))) = {0};
+u8 signonmessage __attribute__((section(".sbss"))) = 0;
+int sozoomframes __attribute__((section(".sbss"))) = 0;
+int sozoomstarted __attribute__((section(".sbss"))) = 0;
+
+/* Unlock reward page. */
+int goodies_cheats __attribute__((section(".sbss"))) = 0;
+int goodies_levels __attribute__((section(".sbss"))) = 0;
+int goodies_botsets __attribute__((section(".sbss"))) = 0;
+u8 goodies_misc __attribute__((section(".sbss"))) = 0;
+int goodiemsgtimer __attribute__((section(".sbss"))) = 0;
+char *goodiemsg __attribute__((section(".sbss"))) = 0;
+
+/* Dialog text buffers. */
+char sDialogTitle[256] __attribute__((section(".bss"))) = {0};
+char sDialogMessage[256] __attribute__((section(".bss"))) = {0};
+
+/* Three short text rows. */
+#ifdef VERSION_US_1_1
+char txt[3][9] __attribute__((section(".bss"))) = {{0}};
+#else
+char txt[3][32] __attribute__((section(".bss"))) = {{0}};
+#endif
+
+/* Menu state shared by the pages. */
+int animplayed[4][80] __attribute__((section(".bss"))) = {0};
+MpgState mpg __attribute__((section(".bss"))) = {0};
+CharProp *chrprops[4] __attribute__((section(".bss"))) = {0};
+
+/* Character preview effects, one entry per player. */
+float fxStageScalar[4] __attribute__((section(".bss"))) = {0};
+float fxStageOffset[4] __attribute__((section(".bss"))) = {0};
+int fxStageDirection[4] __attribute__((section(".bss"))) = {0};
+float fxStageSpeed[4] __attribute__((section(".bss"))) = {0};
+int fxCurChr[4] __attribute__((section(".bss"))) = {0};
+int fxNewChr[4] __attribute__((section(".bss"))) = {0};
+int fxSelect[4] __attribute__((section(".bss"))) = {0};
+int fxCameraFlash[4] __attribute__((section(".bss"))) = {0};
+float fxCameraFlashScalar[4] __attribute__((section(".bss"))) = {0};
+int fxStageSkip[4] __attribute__((section(".bss"))) = {0};
+float fxStageAlt[4] __attribute__((section(".bss"))) = {0};
+int actingsound[4] __attribute__((section(".bss"))) = {0};
+
+/* Menu history, dialogs, lists and settings. */
+MTreeEntry mtree[16] __attribute__((section(".bss"))) = {0};
+char mtreetitle[256] __attribute__((section(".bss"))) = {0};
+SplitMsg splitmsgs[4] __attribute__((section(".bss"))) = {0};
+GameParams gameparms __attribute__((section(".bss"))) = {0};
+StatsDisplay disp_wpsets[11] __attribute__((section(".bss"))) = {0};
+StatsDisplay disp_chrset[12] __attribute__((section(".bss"))) = {0};
+MsgBox msgboxes[4] __attribute__((section(".bss"))) = {0};
+int gunzlist[34] __attribute__((section(".bss"))) = {0};
+ChrSelSlot chrsel[10] __attribute__((section(".bss"))) = {0};
+signed char custombotsets[3][10] __attribute__((section(".bss"))) = {0};
+int chrlist[80] __attribute__((section(".bss"))) = {0};
+int playerteams[4] __attribute__((section(".bss"))) = {0};
+GmOptions gmoptions[8] __attribute__((section(".bss"))) = {0};
+GameVarUnits gv_cheats[15] __attribute__((section(".bss"))) = {0};
+
+/* Map file list. */
+#ifdef VERSION_US_1_1
+char titletop[32] __attribute__((section(".bss"))) = {0};
+#else
+char titletop[64] __attribute__((section(".bss"))) = {0};
+#endif
+char dispfiles[10][34] __attribute__((section(".bss"))) = {0};
+MapEntry entryinfo __attribute__((section(".bss"))) = {0};
+
+/* Statistics page rows. */
+StatsDisplay disp_statsplayer[5] __attribute__((section(".bss"))) = {0};
+StatsDisplay disp_statstype[5] __attribute__((section(".bss"))) = {0};
+StatsDisplay disp_statscat[3] __attribute__((section(".bss"))) = {0};
+
+/* Sign on names, zoom rectangle and unlock lists. */
+u8 buftest[128] __attribute__((section(".bss"))) = {0};
+unsigned char plrnewname[4][30] __attribute__((section(".bss"))) = {0};
+u8 signonids[144] __attribute__((section(".bss"))) = {0};
+int sozoomfrom[4] __attribute__((section(".bss"))) = {0};
+u32 goodies_availablechrs[3] __attribute__((section(".bss"))) = {0};
+u32 goodies_playablechrs[3] __attribute__((section(".bss"))) = {0};
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.nop\n\t.popsection\n");
