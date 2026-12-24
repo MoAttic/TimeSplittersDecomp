@@ -77,5 +77,5 @@ None.
 ## Related
 
 - Uses: [challenge_layout](challenge_layout.md), [chr_layout](chr_layout.md), [front_layout](front_layout.md)
-- Used By: [bg_layout](bg_layout.md), [include/game](game.md), [ingame_layout](ingame_layout.md), [lvsetup_layout](lvsetup_layout.md), [mm_menus_layout](mm_menus_layout.md), [enemy](../src/enemy/enemy.md), [src/game/game](../src/game/game.md), [debugmenu](../src/menu/debugmenu.md)
+- Used By: [bg_layout](bg_layout.md), [include/game](game.md), [ingame_layout](ingame_layout.md), [lvsetup_layout](lvsetup_layout.md), [mm_menus_layout](mm_menus_layout.md), [specialfx_layout](specialfx_layout.md), [enemy](../src/enemy/enemy.md), [src/game/game](../src/game/game.md), [debugmenu](../src/menu/debugmenu.md)
 - Related Blobs: none

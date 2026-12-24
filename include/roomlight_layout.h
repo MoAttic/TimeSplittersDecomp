@@ -1,16 +1,15 @@
 #ifndef ROOMLIGHT_LAYOUT_H
 #define ROOMLIGHT_LAYOUT_H
 
+#include "ob_layout.h"
+#include "prop_layout.h"
+
 /**
- * Lighting view of the prop that draws a room.
- * @behavior Entries of roomprops, indexed by room number from 1; created by bg.c, not owned by the lighting code.
+ * The prop that draws a room, whose object instance (ob) the lighting code retints.
+ * @behavior Entries of roomprops, indexed by room number from 1; created by bg.c, not owned by the lighting code. The
+ * instance is viewed as RoomLightData or RoomLightSet.
  */
-typedef struct {
-	/** Prop fields not accessed here. */
-	int pad[8];
-	/** Despite the name, the prop's object instance, viewed as RoomLightData or RoomLightSet. */
-	int *lightList;
-} RoomProp;
+typedef Prop RoomProp;
 
 /**
  * 48-byte per part record of an instance's override table.
@@ -25,28 +24,22 @@ typedef struct {
 } LightBuffer;
 
 /**
- * Object instance view used to retint a room's vertex colours.
- * @behavior obInstLight casts the room's instance to it; the precalculated double buffers are built on first use by
- * obPrecalcDbufGfxData.
+ * The object instance of a room as the lighting code retints it.
+ * @behavior obInstLight flips the colour buffer of the room's instance, building the double buffers on first use with
+ * obPrecalcDbufGfxData. overridePtrs holds the LightBuffer table and data the destination colour arrays.
+ */
+typedef ObInst RoomLightSet;
+
+/**
+ * The two words of an instance that start at ObInst.active: the double buffer state.
+ * @behavior obInstLight reaches it through the address of active and flips index on each retint.
  */
 typedef struct {
-    /** Model whose first word is the part count; the part records precede it. */
-    int *model;
-    /** Not accessed. */
-    int pad04[61];
-    /** Override table, one record per part. */
-    LightBuffer *buffers;
-    /** Null until the double buffers have been built. */
-    void *data;
-    /** Not accessed. */
-    int pad100[3];
-    /** Per buffer and geometry chain, a table of destination colour arrays indexed by part. */
-    unsigned **colours[2][2];
-    /** Not accessed. */
-    int pad11c;
-    /** Current buffer, 0 or 1; flipped on each retint. */
+    /** ObInst.active, set once the double buffers exist; not accessed through this type. */
+    int active;
+    /** Current colour buffer, 0 or 1. */
     int index;
-} RoomLightSet;
+} RoomLightBufferState;
 
 /**
  * Live animated light of one room.
@@ -120,17 +113,10 @@ typedef struct {
 } LightPart;
 
 /**
- * Instance view used to attach the override table at level start.
- * @behavior Overlays the room instance; roomlightRestart points list into the shared overrides block, which
- * roomlightReset allocates.
+ * The object instance of a room as level start attaches its override table.
+ * @behavior roomlightRestart points overridePtrs into the shared overrides block, which roomlightReset allocates, as a
+ * run of Override records, two per part.
  */
-typedef struct {
-    /** Model header; its first word is the part count. */
-    unsigned int *num;
-    /** Not accessed. */
-    int pad[61];
-    /** This room's slice of the override block, two entries per part. */
-    Override *list;
-} RoomLightData;
+typedef ObInst RoomLightData;
 
 #endif

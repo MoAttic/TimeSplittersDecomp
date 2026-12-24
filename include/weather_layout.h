@@ -65,12 +65,10 @@ typedef struct {
 	float prevY;
 	/** US 1.1: z of the wind vector being blended from; unused in other builds. */
 	float prevZ;
-	/** Not US 1.1: cleared by weatherSet and not read. */
-	int state;
-	/** Not US 1.1: not accessed. */
-	float unk1c;
-	/** Not US 1.1: not accessed. */
-	float fade;
+	/**
+	 * The words US 1.1 uses for its current wind vector. Other builds: weatherSet clears the first; nothing reads them.
+	 */
+	float cur[3];
 	/** US 1.1: x of the next wind vector, random within 0.3 either way. Other builds: only cleared by weatherSet. */
 	int targetX;
 	/** US 1.1: y of the next wind vector, always 0; unused in other builds. */

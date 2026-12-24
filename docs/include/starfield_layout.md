@@ -8,18 +8,6 @@ Source: `include/starfield_layout.h`
 
 ## Data
 
-### struct StarTexture
-
-```c
-struct StarTexture
-```
-
-Texture preload entry layout exposing a texture number at offset 20.
-
-Behavior:
-
-- Declared for the star field but not used anywhere in src/; starfieldRestart reads the texture numbers through Preload::loaded instead.
-
 ### struct Fire
 
 ```c

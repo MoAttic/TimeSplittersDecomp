@@ -387,13 +387,13 @@ void flareGfx(FlareFx *f)
 void torchGfx(Torch *t)
 {
 	TorchProp *p = torchprop;
-	p->x = t->x;
-	p->y = t->y;
-	p->z = t->z;
-	p->dx = t->dx;
-	p->dy = t->dy;
-	p->dz = t->dz;
-	obInstGfx(p->inst, 1);
+	p->pos[0] = t->x;
+	p->pos[1] = t->y;
+	p->pos[2] = t->z;
+	p->pitch = t->dx;
+	p->yaw = t->dy;
+	p->rollOffset = t->dz;
+	obInstGfx(p->ob, 1);
 }
 #else
 /**
@@ -420,10 +420,10 @@ void zbtestGfx(void)
 {
     int w, h, i;
     int offset = glowtexnum * 40;
-    GlowTexInfo *base = thistexbuf->texinfos;
-    GlowTexInfo *tex = (GlowTexInfo *)(offset + (int)base);
-    w = tex->w;
-    h = tex->h;
+    EmImage *base = thistexbuf->texs;
+    EmImage *tex = (EmImage *)(offset + (int)base);
+    w = tex->width;
+    h = tex->height;
     dlSelectTextureKick(glowtexnum);
     dlSetZB(0);
     dlSetDitherMatrix(2);

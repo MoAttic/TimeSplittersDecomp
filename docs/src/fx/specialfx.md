@@ -272,7 +272,7 @@ Behavior:
 void spawnfxTick(void);
 ```
 
-Original bug: The completion branch reads prop->child without testing prop for null.
+Original bug: The completion branch reads prop->gunData without testing prop for null.
 
 Advances every spawn transition.
 

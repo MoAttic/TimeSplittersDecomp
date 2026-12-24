@@ -884,14 +884,12 @@ Page: [refill_layout](../include/refill_layout.md)
 
 Page: [roomlight_layout](../include/roomlight_layout.md)
 
-- [roomlight_layout struct RoomProp](../include/roomlight_layout.md#struct-roomprop): Lighting view of the prop that draws a room.
 - [roomlight_layout struct LightBuffer](../include/roomlight_layout.md#struct-lightbuffer): 48-byte per part record of an instance's override table.
-- [roomlight_layout struct RoomLightSet](../include/roomlight_layout.md#struct-roomlightset): Object instance view used to retint a room's vertex colours.
+- [roomlight_layout struct RoomLightBufferState](../include/roomlight_layout.md#struct-roomlightbufferstate): The two words of an instance that start at ObInst.active: the double buffer state.
 - [roomlight_layout struct RoomLight](../include/roomlight_layout.md#struct-roomlight): Live animated light of one room.
 - [roomlight_layout struct RoomLightInitial](../include/roomlight_layout.md#struct-roomlightinitial): Starting light settings of one room of a tile level.
 - [roomlight_layout struct Override](../include/roomlight_layout.md#struct-override): One 24-byte half of a part's lighting override record.
 - [roomlight_layout struct LightPart](../include/roomlight_layout.md#struct-lightpart): 80-byte model part record as room lighting reads it.
-- [roomlight_layout struct RoomLightData](../include/roomlight_layout.md#struct-roomlightdata): Instance view used to attach the override table at level start.
 
 ## include/sdr_main.h
 
@@ -959,18 +957,10 @@ Page: [special_layout](../include/special_layout.md)
 
 Page: [specialfx_layout](../include/specialfx_layout.md)
 
-- [specialfx_layout struct SpecialFxProp](../include/specialfx_layout.md#struct-specialfxprop): View of a prop created or faded by the spawn and special effects.
-- [specialfx_layout struct SpecialFxTexture](../include/specialfx_layout.md#struct-specialfxtexture): View of a preloaded texture entry giving the texture number of an effect texture.
-- [specialfx_layout struct FxManual](../include/specialfx_layout.md#struct-fxmanual): View of a manual particle system: its particle count, transform and per-particle arrays.
 - [specialfx_layout struct SpecialFxGroup](../include/specialfx_layout.md#struct-specialfxgroup): One running special effect: its kind, anchor points, age, random value and the props and particle systems it owns.
 - [specialfx_layout struct SpawnFxGroup](../include/specialfx_layout.md#struct-spawnfxgroup): One spawn or respawn transition: the prop being faded, its timer and colour. Hazard: The completion branch of spawnfxTick reads prop->child without testing prop for null.
 - [specialfx_layout struct SpecialFxVector](../include/specialfx_layout.md#struct-specialfxvector): A world position or direction passed to the spawn space tests.
-- [specialfx_layout struct FxTag](../include/specialfx_layout.md#struct-fxtag): DMA tag appended to the display list by the effect quad renderer.
-- [specialfx_layout struct FxTexture](../include/specialfx_layout.md#struct-fxtexture): One 40-byte texture entry of the current texture buffer, holding its selection packet.
-- [specialfx_layout struct FxBuffer](../include/specialfx_layout.md#struct-fxbuffer): View of the current texture buffer that reaches its texture entry table.
 - [specialfx_layout struct SpecialFxPlayer](../include/specialfx_layout.md#struct-specialfxplayer): View of the current player record giving the camera data used by effect drawing.
-- [specialfx_layout struct SpawnChr](../include/specialfx_layout.md#struct-spawnchr): View of a character record passed to specialfxNewSpawn.
-- [specialfx_layout struct SpecialfxGameParms](../include/specialfx_layout.md#struct-specialfxgameparms): View of the game parameters with the game type and option flags used by spawn effects.
 
 ## include/sprintf_layout.h
 
@@ -988,7 +978,6 @@ Page: [sscanf_layout](../include/sscanf_layout.md)
 
 Page: [starfield_layout](../include/starfield_layout.md)
 
-- [starfield_layout struct StarTexture](../include/starfield_layout.md#struct-startexture): Texture preload entry layout exposing a texture number at offset 20.
 - [starfield_layout struct Fire](../include/starfield_layout.md#struct-fire): One of the fifty space fire particles of level 17, as six floats with the last word also read as a colour.
 - [starfield_layout struct StarPlayer](../include/starfield_layout.md#struct-starplayer): Player record seen for the field of view and camera matrices used to draw particles.
 - [starfield_layout struct Star](../include/starfield_layout.md#struct-star): A moving star particle of the level 17 sky, reused by each of the three star volumes with its own mapping to position.
@@ -1104,15 +1093,13 @@ Page: [wsetup_layout](../include/wsetup_layout.md)
 
 Page: [zbtest_layout](../include/zbtest_layout.md)
 
-- [zbtest_layout struct TorchProp](../include/zbtest_layout.md#struct-torchprop): View of the shared torch prop whose instance is repositioned and drawn once per queued torch. Hazard: Nothing in the sources or listed assembly assigns torchprop, so torchGfx would dereference null; no caller of zbtestDrawTorch was found to queue a torch.
 - [zbtest_layout struct ZBPoint](../include/zbtest_layout.md#struct-zbpoint): One depth test sample of a glow: the screen depth buffer position to read, the expected depth and its weight.
 - [zbtest_layout struct Glow](../include/zbtest_layout.md#struct-glow): One queued screen space glow sprite for the current frame.
 - [zbtest_layout struct FlareFx](../include/zbtest_layout.md#struct-flarefx): One queued lens flare for the current frame.
 - [zbtest_layout struct Torch](../include/zbtest_layout.md#struct-torch): One queued torch given by two world points.
 - [zbtest_layout struct ImagePacket](../include/zbtest_layout.md#struct-imagepacket): DMA packet that makes the GS send a frame or depth buffer rectangle back to memory. Hazard: The buffer is read by DMA after FlushCache, so it MUST NOT be reused before the transfer ends.
 - [zbtest_layout struct FlareData](../include/zbtest_layout.md#struct-flaredata): Static description of one lens flare type as a chain of up to ten textured sprites.
-- [zbtest_layout struct GlowTexInfo](../include/zbtest_layout.md#struct-glowtexinfo): View of a texture table entry giving the size of the glow texture.
-- [zbtest_layout struct GlowTexBuffer](../include/zbtest_layout.md#struct-glowtexbuffer): View of the current texture buffer exposing its table of texture entries.
+- [zbtest_layout struct GlowTexBuffer](../include/zbtest_layout.md#struct-glowtexbuffer): The current texture buffer as the glow code reaches its texture records.
 
 ## include/zoombox_layout.h
 

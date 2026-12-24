@@ -69,8 +69,8 @@ void specialfxRestart(void) {
     for (i = 13; i >= 0; i--) {
         spawngroups[i].type = -1;
     }
-    tselecnum = preloadGetTexName(tsElectricTexture)->texnum;
-    tsblastnum = preloadGetTexName(tsBlastTexture)->texnum;
+    tselecnum = preloadGetTexName(tsElectricTexture)->loaded;
+    tsblastnum = preloadGetTexName(tsBlastTexture)->loaded;
 }
 /**
  * Resets the special effect system for a new level.
@@ -221,7 +221,7 @@ void *specialfxCreate(int type, const float *pos, const float *dir, const float 
         float zero[3] = {0, 0, 0};
         float *data;
         FX_PROP(0, 294, pos[1], 0);
-        data = FX_GROUP.props[0]->data;
+        data = (float *)FX_GROUP.props[0]->door;
         if (arg) {
             FX_POSITION(data + 19, (float *)arg);
             FX_POSITION(data + 22, (float *)arg + 3);
@@ -595,7 +595,7 @@ void sceVu0CopyMatrix(void *, void *);
 static __inline__ void fxRef(void *addr, int count)
 {
     gfxtag->id = 48;
-    gfxtag->addr = addr;
+    gfxtag->next = addr;
     gfxtag->qwc = count;
     gfxtag++;
 }
@@ -631,7 +631,7 @@ void quadRenderAligned(int texture, void *matrix, float points[4][4], int width,
     fxRef(vif_entry_loadm, 1);
     gfxtag->id = 48;
     *p = 0x6c018000;
-    gfxtag->addr = p;
+    gfxtag->next = p;
     gfxtag->qwc = 9;
     gfxtag++;
     p++;
@@ -671,7 +671,7 @@ void quadRenderAligned(int texture, void *matrix, float points[4][4], int width,
     p[0] = c2;
     {
         register void *addr __asm__("$4");
-        __asm__("sw %3,%1\n\tlw %0,%2" : "=r"(addr), "=m"(p[1]) : "m"(thistexbuf->tex[texture].kick), "r"(c3));
+        __asm__("sw %3,%1\n\tlw %0,%2" : "=r"(addr), "=m"(p[1]) : "m"(thistexbuf->entries[texture].kick), "r"(c3));
         fxRef(addr, 8);
     }
     fxRef(startucode, 1);
@@ -966,7 +966,7 @@ __asm__(".macro la reg, symbol\n"
  *
  * @behavior Fades each prop out, then in, then clears its override states; type 5 removes the prop and type 6
  * frees the slot after 4 seconds.
- * @bug The completion branch reads prop->child without testing prop for null.
+ * @bug The completion branch reads prop->gunData without testing prop for null.
  */
 void spawnfxTick(void)
 {
@@ -1002,14 +1002,14 @@ void spawnfxTick(void)
         else
             in = spawnfadeintime[spawngroups[i].type];
         locked = spawnlockedtime[spawngroups[i].type];
-        if (curgameparms.mode == 6 || curgameparms.mode == 7)
+        if (curgameparms.gametype == 6 || curgameparms.gametype == 7)
             locked *= 0.5f;
         spawngroups[i].locked = spawngroups[i].time < locked;
         spawngroups[i].time += delta;
 #endif
         if (spawngroups[i].time < out) {
             spawngroups[i].phase = 0;
-            if (spawngroups[i].prop && spawngroups[i].prop->inst) {
+            if (spawngroups[i].prop && spawngroups[i].prop->ob) {
                 float t = spawngroups[i].time / out;
                 unsigned char alpha;
                 int blend = -1;
@@ -1017,7 +1017,7 @@ void spawnfxTick(void)
                     alpha = 127 - t * 127;
                     if (alpha < 44 && spawngroups[i].special)
                         blend = 2;
-                    obInstSetOverrideStates(spawngroups[i].prop->inst, SPAWN_OVERRIDE, -1, blend, alpha);
+                    obInstSetOverrideStates(spawngroups[i].prop->ob, SPAWN_OVERRIDE, -1, blend, alpha);
                 }
             }
 #ifdef VERSION_US_1_1
@@ -1026,7 +1026,7 @@ void spawnfxTick(void)
         } else if (spawngroups[i].time >= 0 && spawngroups[i].time < in) {
 #endif
             spawngroups[i].phase = 1;
-            if (spawngroups[i].prop && spawngroups[i].prop->inst) {
+            if (spawngroups[i].prop && spawngroups[i].prop->ob) {
                 float t;
                 unsigned char alpha;
                 int blend;
@@ -1068,9 +1068,9 @@ finish:
 #endif
                 if (alpha < 44 && spawngroups[i].special)
                     blend = 2;
-                obInstSetOverrideStates(spawngroups[i].prop->inst, SPAWN_OVERRIDE, -1, blend, alpha);
-                if (spawngroups[i].prop->child)
-                    obInstSetOverrideStates(spawngroups[i].prop->child->inst, SPAWN_OVERRIDE, -1, -1, alpha);
+                obInstSetOverrideStates(spawngroups[i].prop->ob, SPAWN_OVERRIDE, -1, blend, alpha);
+                if (spawngroups[i].prop->gunData)
+                    obInstSetOverrideStates(((Prop *)spawngroups[i].prop->gunData)->ob, SPAWN_OVERRIDE, -1, -1, alpha);
             }
 #ifdef VERSION_US_1_1
         } else if (spawngroups[i].time >= end) {
@@ -1078,10 +1078,10 @@ finish:
         } else if (spawngroups[i].time >= in && spawngroups[i].time >= out && spawngroups[i].time >= locked) {
 #endif
             spawngroups[i].phase = 2;
-            if (spawngroups[i].prop && spawngroups[i].prop->inst)
-                obInstSetOverrideStates(spawngroups[i].prop->inst, SPAWN_CLEAR, -1, -1, 0);
-            if (spawngroups[i].prop->child)
-                obInstSetOverrideStates(spawngroups[i].prop->child->inst, SPAWN_CLEAR, -1, -1, 0);
+            if (spawngroups[i].prop && spawngroups[i].prop->ob)
+                obInstSetOverrideStates(spawngroups[i].prop->ob, SPAWN_CLEAR, -1, -1, 0);
+            if (spawngroups[i].prop->gunData)
+                obInstSetOverrideStates(((Prop *)spawngroups[i].prop->gunData)->ob, SPAWN_CLEAR, -1, -1, 0);
             switch (spawngroups[i].type) {
             case 5:
                 if (spawngroups[i].prop && spawngroups[i].prop->type == 4096) {
@@ -1198,7 +1198,7 @@ void specialfxPlanetSpawnTick(int idx) {
         /* Load the sine constants after the divide, before the conversion call. */
         __asm__("li.d %0,3.141592653589793\n\tli.d %1,325.949310302734375\n\tli.d %2,0.5\n\tli.s %3,1.10000002384185791016"
                 : "=r"(pi), "=r"(scale), "=r"(half), "=f"(radius) : "f"(phase) : "memory");
-        data = p->data;
+        data = (float *)p->door;
         data[11] = g_SinTable[(int)((phase * pi + pi) * scale + half) & 2047] * 2.2f + 2.9f;
         data[13] = g_SinTable[(int)((fxgroups[idx].time / 1.7f) * pi * scale + half) & 2047] * radius;
         data[14] = g_SinTable[(int)((fxgroups[idx].time + -0.2f) * pi * scale + half) & 2047] * radius;
@@ -1255,7 +1255,7 @@ void specialfxPlanetSpawnGlowTick(int idx) {
 void specialfxRotateSpawnTick(int idx) {
     SpecialFxProp *p = fxgroups[idx].props[0];
     if (p) {
-        float *data = p->data;
+        float *data = (float *)p->door;
         if (fxgroups[idx].time < 0.0f)
             data[11] = 0.0f;
         else
@@ -1286,7 +1286,7 @@ void specialfxBlastSpawnTick(int idx) {
         /* Keep the double constants after the divide and out of the call delay slot. */
         __asm__("li.d %0,3.141592653589793\n\tli.d %1,325.949310302734375\n\tli.d %2,0.5"
                 : "=r"(pi), "=r"(scale), "=r"(half) : "f"(phase) : "memory");
-        data = p->data;
+        data = (float *)p->door;
         data[11] = g_SinTable[(int)(phase * pi * scale + half) & 2047];
         if (fxgroups[idx].time < 0.75f)
             data[12] = 1.0f;
@@ -1315,7 +1315,7 @@ void specialfxRingSpawnTick(int idx) {
     float t = updateframesf * SPAWN_TICK;
 #endif
     if (fxgroups[idx].props[0]) {
-        float *data = fxgroups[idx].props[0]->data;
+        float *data = (float *)fxgroups[idx].props[0]->door;
         data[11] = g_SinTable[(int)((fxgroups[idx].time / 1.5f) * 3.141592653589793 * 325.94931f + 0.5) & 2047];
         if (fxgroups[idx].time > 1.5f) {
             specialPropDelete(fxgroups[idx].props[0]);
@@ -1360,7 +1360,7 @@ void specialfxSphereSpawnTick(int idx) {
     for (i = 0; i < 4; i++) {
         SpecialFxProp *p = fxgroups[idx].props[i];
         if (p) {
-            float *data = p->data;
+            float *data = (float *)p->door;
             if (fxgroups[idx].time < 0.0f)
                 data[11] = 0.0f;
             else

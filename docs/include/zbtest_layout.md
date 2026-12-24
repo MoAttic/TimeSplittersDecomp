@@ -8,20 +8,6 @@ Source: `include/zbtest_layout.h`
 
 ## Data
 
-### struct TorchProp
-
-```c
-struct TorchProp
-```
-
-Pointer hazard: Nothing in the sources or listed assembly assigns torchprop, so torchGfx would dereference null; no caller of zbtestDrawTorch was found to queue a torch.
-
-View of the shared torch prop whose instance is repositioned and drawn once per queued torch.
-
-Behavior:
-
-- torchprop is only read by torchGfx on US 1.1.
-
 ### struct ZBPoint
 
 ```c
@@ -104,29 +90,17 @@ Invariants:
 
 - count MUST NOT exceed 10.
 
-### struct GlowTexInfo
-
-```c
-struct GlowTexInfo
-```
-
-View of a texture table entry giving the size of the glow texture.
-
-Behavior:
-
-- Entry of the current texture buffer, selected by the glow texture number; read only.
-
 ### struct GlowTexBuffer
 
 ```c
 struct GlowTexBuffer
 ```
 
-View of the current texture buffer exposing its table of texture entries.
+The current texture buffer as the glow code reaches its texture records.
 
 Behavior:
 
-- Reached through thistexbuf, owned by the texture system.
+- Reached through thistexbuf, owned by the texture system; laid out like the start of TexCache.
 
 ## Functions
 
@@ -136,6 +110,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [em_layout](em_layout.md), [prop_layout](prop_layout.md)
 - Used By: [zbtest](../src/fx/zbtest.md)
 - Related Blobs: none

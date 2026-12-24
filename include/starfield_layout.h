@@ -4,19 +4,6 @@
 #include "dmatag.h"
 
 /**
- * Texture preload entry layout exposing a texture number at offset 20.
- * @behavior Declared for the star field but not used anywhere in src/; starfieldRestart reads the texture numbers
- * through Preload::loaded instead.
- */
-typedef struct {
-	/**
-	 * pad: Leading words of a preload entry; not accessed through this type. tex: Word at the offset of the texture
-	 * number; not read or written through this type.
-	 */
-	int pad[5], tex;
-} StarTexture;
-
-/**
  * One of the fifty space fire particles of level 17, as six floats with the last word also read as a colour.
  * @behavior The static array spacefires is seeded by starfieldRestart and advanced and drawn by starfieldGfx while room
  * 47 is visible.
@@ -31,8 +18,12 @@ typedef union {
 	 * more.
 	 */
 	struct {
-		/** The five float words; accessed through v. */
-		float pad[5];
+		/** Start position of the particle, v[0] to v[2]. */
+		float pos[3];
+		/** Age from 0 to 1, v[3]. */
+		float age;
+		/** Age added per frame unit, v[4]. */
+		float rate;
 		/** Packed colour with red in the low byte; alpha is replaced at draw time. */
 		unsigned int col;
 	} data;

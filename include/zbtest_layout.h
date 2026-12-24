@@ -1,30 +1,17 @@
 #ifndef ZBTEST_LAYOUT_H
 #define ZBTEST_LAYOUT_H
 
+#include "em_layout.h"
+#include "prop_layout.h"
+
 /**
- * View of the shared torch prop whose instance is repositioned and drawn once per queued torch.
- * @behavior torchprop is only read by torchGfx on US 1.1.
+ * The shared torch prop whose instance is repositioned and drawn once per queued torch.
+ * @behavior torchprop is only read by torchGfx on US 1.1, which draws ob and stores the torch's first point in pos and
+ * its second point in pitch, yaw and rollOffset.
  * @hazard Nothing in the sources or listed assembly assigns torchprop, so torchGfx would dereference null; no caller of
  * zbtestDrawTorch was found to queue a torch.
  */
-typedef struct {
-	/** Prop words ahead of the instance. */
-	int pad[8];
-	/** Model instance drawn with obInstGfx. */
-	void *inst;
-	/** Prop words ahead of the position. */
-	int pad2[3];
-	/** Start point, declared with y and z. */
-	float x, y, z;
-	/** Prop words ahead of the end values. */
-	int pad3[3];
-	/** End point x and y of the torch, copied from Torch. */
-	float dx, dy;
-	/** Prop words ahead of the third end value. */
-	int pad4[2];
-	/** End point z. */
-	float dz;
-} TorchProp;
+typedef Prop TorchProp;
 
 /**
  * One depth test sample of a glow: the screen depth buffer position to read, the expected depth and its weight.
@@ -147,25 +134,14 @@ typedef struct {
 } FlareData;
 
 /**
- * View of a texture table entry giving the size of the glow texture.
- * @behavior Entry of the current texture buffer, selected by the glow texture number; read only.
+ * The current texture buffer as the glow code reaches its texture records.
+ * @behavior Reached through thistexbuf, owned by the texture system; laid out like the start of TexCache.
  */
 typedef struct {
-    /** Texture width in texels; declared with h, the height. */
-    unsigned short w, h;
-    /** Rest of the entry; keeps the 40 byte stride. */
-    int pad[9];
-} GlowTexInfo;
-
-/**
- * View of the current texture buffer exposing its table of texture entries.
- * @behavior Reached through thistexbuf, owned by the texture system.
- */
-typedef struct {
-    /** Leading word, not accessed through this type. */
-    int pad;
-    /** Array of 40 byte texture entries indexed by texture number. */
-    GlowTexInfo *texinfos;
+    /** Command packet memory of the buffer (TexCache.entries); not accessed through this type. */
+    void *entries;
+    /** Array of 40 byte texture records indexed by texture number. */
+    EmImage *texs;
 } GlowTexBuffer;
 
 #endif

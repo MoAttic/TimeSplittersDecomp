@@ -41,5 +41,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [credits_layout](credits_layout.md), [dl_layout](dl_layout.md), [particle_layout](particle_layout.md), [prop_layout](prop_layout.md)
+- Used By: [credits_layout](credits_layout.md), [dl_layout](dl_layout.md), [particle_layout](particle_layout.md), [prop_layout](prop_layout.md), [specialfx_layout](specialfx_layout.md)
 - Related Blobs: none

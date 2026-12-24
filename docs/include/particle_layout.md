@@ -283,5 +283,5 @@ None.
 ## Related
 
 - Uses: [cam_layout](cam_layout.md), [dmatag](dmatag.md), [preload_layout](preload_layout.md), [texbuf](texbuf.md)
-- Used By: [particle](../src/fx/particle.md)
+- Used By: [specialfx_layout](specialfx_layout.md), [particle](../src/fx/particle.md)
 - Related Blobs: none

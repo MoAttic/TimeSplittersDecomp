@@ -120,7 +120,7 @@ void weatherSet(void)
 	weather.def = defaultweather;
 	weather.time = 0.0f;
 	weather.prevX = 0;
-	weather.state = 0;
+	weather.cur[0] = 0;
 	weather.targetX = 0;
 	weather.xscale = 9.0f;
 	weather.yscale = 9.0f;

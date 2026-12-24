@@ -53,27 +53,27 @@ void roomlightRestart(void)
 		}
 		{
 			int stride = 48;
-			data = (RoomLightData *)rp->lightList;
-			data->list = (Override *)((char *)base + count * stride);
+			data = (RoomLightData *)rp->ob;
+			data->overridePtrs = (Override *)((char *)base + count * stride);
 		}
-		count += (int)*data->num;
+		count += data->model->numparts;
 		{
 			int limit;
 			j = 0;
-			if ((int)*data->num * 2 > 0) {
+			if (data->model->numparts * 2 > 0) {
 				rooms = bgNumRooms;
 				do {
 					Override *o;
 					int size = 24;
 					Override *list;
-					unsigned int *num;
-					__asm__("" : "+m"(data->num), "+m"(data->list));
-					num = data->num;
+					ObModel *model;
+					__asm__("" : "+m"(data->model), "+m"(data->overridePtrs));
+					model = data->model;
 
 					size = j * size;
 					__asm__("" : "+r"(size));
-					list = data->list;
-					limit = (int)*num * 2;
+					list = data->overridePtrs;
+					limit = model->numparts * 2;
 					__asm__("" : "+r"(limit), "+r"(size));
 					__asm__("addu %0,%1,%2" : "=r"(o) : "r"(size), "r"(list));
 					o->mode = 0;
@@ -101,7 +101,7 @@ void roomlightReset(void)
 	roomlights = memAlloc(((bgNumRooms + 1) * 28 + 15) & 0xfffffff0U, 1);
 	for (i = 0; i < bgNumRooms; i++) {
 		RoomProp *rp = roomprops[i + 1];
-		count += *(int *)rp->lightList[0];
+		count += ((RoomLightSet *)rp->ob)->model->numparts;
 	}
 	overrides = memAlloc(count * 48, 1);
 	roomlightRestart();
@@ -152,6 +152,9 @@ void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsign
 
 void obPrecalcDbufGfxData(RoomLightSet *inst);
 
+/* The double buffer state words of an instance, starting at active. */
+#define BUFFER_STATE(inst) ((RoomLightBufferState *)&(inst)->active)
+
 /**
  * Applies a room light to an object instance.
  *
@@ -164,16 +167,16 @@ void obInstLight(void *object, RoomLight *light)
 {
     RoomLightSet *inst = object;
     int size = 80;
-    int *model = inst->model;
-    LightPart *parts = (LightPart *)((char *)model - model[0] * size);
+    ObModel *model = inst->model;
+    LightPart *parts = (LightPart *)((char *)model - model->numparts * size);
     int i;
-    if (!inst->data) {
+    if (!inst->dma[0][0]) {
         obPrecalcDbufGfxData(inst);
         model = inst->model;
     }
-    inst->index = 1 - inst->index;
+    BUFFER_STATE(inst)->index = 1 - BUFFER_STATE(inst)->index;
     i = 0;
-    if (model[0] <= 0)
+    if (model->numparts <= 0)
         return;
     do {
         LightPart *part = &parts[i];
@@ -192,11 +195,11 @@ void obInstLight(void *object, RoomLight *light)
                 while (chunk[11] >= 0)
                     chunk += 6;
             }
-            off = inst->index * 8;
-            table = &inst->colours[0][0];
+            off = BUFFER_STATE(inst)->index * 8;
+            table = (unsigned ***)&inst->data[0][0];
             cur = light->cur;
             count = chunk[3] + chunk[4];
-            output = &inst->buffers[i];
+            output = &((LightBuffer *)inst->overridePtrs)[i];
             dst = (*(unsigned ***)((int)table + off))[i];
             mask = light->mask;
             output->word[3] = (int)dst;
@@ -216,18 +219,19 @@ void obInstLight(void *object, RoomLight *light)
                 while (chunk[11] >= 0)
                     chunk += 6;
             }
-            off = inst->index * 8;
+            off = BUFFER_STATE(inst)->index * 8;
             cur = light->cur;
             count = chunk[3] + chunk[4];
-            output = &inst->buffers[i];
-            table = &inst->colours[0][1];
+            output = &((LightBuffer *)inst->overridePtrs)[i];
+            table = (unsigned ***)&inst->data[0][1];
             dst = (*(unsigned ***)((int)table + off))[i];
             mask = light->mask;
             output->word[9] = (int)dst;
             vtxlistcolour((unsigned *)part->word[14], dst, count, mask, cur);
         }
-    } while (++i < inst->model[0]);
+    } while (++i < inst->model->numparts);
 }
+#undef BUFFER_STATE
 
 #ifdef VERSION_US_1_1
 /* Taking the room light's address first gives the register choice of this version. */
@@ -334,7 +338,7 @@ void roomlightTick(void)
         a = ROOMLIGHT_LERP(0);
         light->cur = ((unsigned)r << 24) | (g << 16) | (b << 8) | a;
         if (light->cur != 0xffffffff)
-            obInstLight(rp->lightList, light);
+            obInstLight(rp->ob, light);
     }
 }
 #undef ROOMLIGHT_FPS

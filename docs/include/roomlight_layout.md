@@ -8,18 +8,6 @@ Source: `include/roomlight_layout.h`
 
 ## Data
 
-### struct RoomProp
-
-```c
-struct RoomProp
-```
-
-Lighting view of the prop that draws a room.
-
-Behavior:
-
-- Entries of roomprops, indexed by room number from 1; created by bg.c, not owned by the lighting code.
-
 ### struct LightBuffer
 
 ```c
@@ -32,17 +20,17 @@ Behavior:
 
 - Allocated for all room parts by roomlightReset; obInstLight stores the colour buffer it filled there.
 
-### struct RoomLightSet
+### struct RoomLightBufferState
 
 ```c
-struct RoomLightSet
+struct RoomLightBufferState
 ```
 
-Object instance view used to retint a room's vertex colours.
+The two words of an instance that start at ObInst.active: the double buffer state.
 
 Behavior:
 
-- obInstLight casts the room's instance to it; the precalculated double buffers are built on first use by obPrecalcDbufGfxData.
+- obInstLight reaches it through the address of active and flips index on each retint.
 
 ### struct RoomLight
 
@@ -92,18 +80,6 @@ Behavior:
 
 - The records precede the model header; read only.
 
-### struct RoomLightData
-
-```c
-struct RoomLightData
-```
-
-Instance view used to attach the override table at level start.
-
-Behavior:
-
-- Overlays the room instance; roomlightRestart points list into the shared overrides block, which roomlightReset allocates.
-
 ## Functions
 
 None.
@@ -112,6 +88,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [ob_layout](ob_layout.md), [prop_layout](prop_layout.md)
 - Used By: [roomlight](../src/fx/roomlight.md)
 - Related Blobs: none
