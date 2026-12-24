@@ -36,16 +36,15 @@ void drawValueBox(int num, int v2, int x, int y, int w, int h, u32 bg, u32 fg, i
 
 /* Icon file name of each bag item, indexed by bagicon. */
 #ifdef VERSION_EU
-/* In eu the "cyberbrain" name is the string that credits.c defines just below this unit's constants. */
-extern const char creditsUnusedString[16];
-#define BAG_ICON_CYBERBRAIN ((char *)creditsUnusedString)
+/* The EU "cyberbrain" string belongs to the preceding unit, so the table and its names stay assembly. */
+__asm__(".include \"asm/data/hud/hud.c.0/data.0000_0028.s\"");
+__asm__(".include \"asm/data/hud/hud.c.0/rodata.0000_0030.s\"");
+__asm__(".include \"asm/data/hud/hud.c.0/sdata.0000_0028.s\"");
 #else
-#define BAG_ICON_CYBERBRAIN "cyberbrain"
-#endif
 char *bagiconfiles[10] __attribute__((section(".data"))) = {
-    "icon", "artifact", "cashbag", "bones", "eyeofra", "lobster", "spaceways", "minidisc",
-    BAG_ICON_CYBERBRAIN, 0
+    "icon", "artifact", "cashbag", "bones", "eyeofra", "lobster", "spaceways", "minidisc", "cyberbrain", 0
 };
+#endif
 /* Format of a bag icon texture path; the argument is a bagiconfiles entry. */
 char bagIconPathFormat[] __attribute__((section(".rodata"))) = "host0:textures/misc/bag_%s.qpm";
 /* Texture of the blood ring in the pain flash. */
