@@ -21,7 +21,8 @@ __asm__(".globl playerDeathFormat\n.set playerDeathFormat, playeranim - 8");
 #endif
 __asm__(".include \"asm/data/player/player.c.0/sdata.s\"");
 #ifndef VERSION_US_1_1
-__asm__(".include \"asm/data/player/player.c.0/sbss.s\"");
+/** Counts scan calls so that the auto aim visibility scan runs once every four frames. */
+int autoaimskipframes __attribute__((section(".sbss"))) = 0;
 #endif
 __asm__(".include \"asm/data/player/player.c.0/bss.s\"");
 
