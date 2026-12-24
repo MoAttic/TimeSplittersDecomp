@@ -95,5 +95,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [front](../src/front/front.md)
+- Used By: [include/ingame](ingame.md), [front](../src/front/front.md)
 - Related Blobs: none

@@ -1,6 +1,7 @@
 #ifndef INGAME_H
 #define INGAME_H
 
+#include "front_layout.h"
 #include "ingame_layout.h"
 #include "types.h"
 
@@ -68,11 +69,13 @@ extern u16 controls_list[];
 extern int controls_menu[];
 extern ControlItem controlsmenu_items[];
 extern int controlsorder[];
-extern int disp_analogstick[];
-extern int disp_buttons[];
+extern GVDisp disp_analogstick[];
+extern GVDisp disp_buttons[];
+extern GVDisp disp_onoff[];
+extern GVDisp disp_yesno[];
 extern int endgame_menu[];
 extern IgmItem endgame_page[];
-extern const char *endgamemenu_items[];
+extern ControlItem endgamemenu_items[];
 extern int gc_buttons[];
 extern GameVar gv_aimmode;
 extern GameVar gv_autoaim;
@@ -135,7 +138,7 @@ extern const char igmYourTime[];
 extern const char igmYourTimeSoFar[];
 extern int mainsetup_menu[];
 extern IgmItem mainsetup_page[];
-extern IgmItem mainsetupmenu_items[];
+extern ControlItem mainsetupmenu_items[];
 extern IgmItem pause_page[];
 extern int pauseplayer;
 extern SetupMenu prefs_menu;
@@ -174,7 +177,7 @@ extern ControlItem *highlightitem[];
 extern IgmParms igmparms[4];
 extern SavedControls savecustomcontrols[];
 
-extern u16 prefsmenu_items[];
+extern ControlItem prefsmenu_items[];
 #ifdef VERSION_US_1_1
 extern const char *fixedgunname;
 #endif

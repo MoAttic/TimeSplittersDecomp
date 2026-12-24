@@ -26,13 +26,11 @@ Behavior:
 struct IgmItem
 ```
 
-Definition of one in game menu page as stored under a tab: its tick callback and the item focused on entry.
+Definition of one in game menu page as stored under a tab: its callbacks and the item focused on entry.
 
 Behavior:
 
-- Instances are static data (pause_page, setup_page and others) referenced by IgmParms items and pending and by the link items of control menus. mainPageTick calls them; nothing allocates or frees them.
-
-Note: ingamemenuReset also addresses mainsetupmenu_items through this type, where the halfword at padA is the menu item flags and not page data.
+- Instances are static data (pause_page, setup_page and others) referenced by IgmParms items and pending and by the link items of control menus. mainPageTick calls tick and main_pageGfx calls the two draw callbacks; nothing allocates or frees them. The layout is that of a front end PageDef.
 
 ### struct IgmPlayer
 

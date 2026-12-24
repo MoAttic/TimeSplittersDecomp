@@ -26,25 +26,6 @@ Invariants:
 - `flags` holds option bits: 0x1 inverted look, 0x2 aim mode, 0x4 crouch mode, 0x8 look ahead, 0x10 vibration, 0x20 and 0x40 vibration mode, 0x80 auto aim.
 - `bindings` is indexed by control number. Controls 10 through 17 hold a stick axis, 0 through 3, and the others a button mask.
 
-### struct PageDef
-
-```c
-struct PageDef
-```
-
-The definition of a front end page as the in game menu declares it.
-
-Behavior:
-
-- challenge_page, story_page and main_page are its instances. The front end calls their functions each frame while the page is open.
-
-Invariants:
-
-- `tick` runs each frame to handle input.
-- `draw` runs each frame before the boxes of the page are drawn.
-- `param` sets the box selected when the page opens, in its low 16 bits. It is 0 or 1 here.
-- `unkc` is the slot of a second draw call made after the boxes. It MUST be 0 or a function, and is 0 here.
-
 ### struct RankEntry
 
 ```c
@@ -79,26 +60,6 @@ Invariants:
 - `fields` is the 16 byte box header that makebox writes: position, size, id, flags and draw function.
 - `item` is the menu item drawn. It MUST NOT be null.
 - `flags` is the text slot of the box despite its name. It is set to 0 so drawMenuitem draws no label of its own.
-
-### struct IgmDrawableItem
-
-```c
-struct IgmDrawableItem
-```
-
-A view of an in game menu item with its drawing functions.
-
-Behavior:
-
-- main_pageGfx reads it from the item of the current tab and calls draw, then overlay, skipping null ones.
-
-Invariants:
-
-- `tick` handles input and is called by mainPageTick. It MAY be null.
-- `draw` draws the content of the item. It MAY be null.
-- `title` is the id of the selected entry, copied to the page when the item becomes current.
-- `padA` is the halfword after title. It is not read through this view.
-- `overlay` draws on top after draw. It MAY be null.
 
 ## Functions
 

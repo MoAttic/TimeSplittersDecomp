@@ -46,6 +46,6 @@ None.
 
 ## Related
 
-- Uses: [ingame_layout](ingame_layout.md)
+- Uses: [front_layout](front_layout.md), [ingame_layout](ingame_layout.md)
 - Used By: [src/menu/ingame](../src/menu/ingame.md)
 - Related Blobs: none

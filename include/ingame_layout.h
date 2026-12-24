@@ -18,24 +18,20 @@ typedef struct {
 } MenuPage;
 
 /**
- * Definition of one in game menu page as stored under a tab: its tick callback and the item focused on entry.
+ * Definition of one in game menu page as stored under a tab: its callbacks and the item focused on entry.
  * @behavior Instances are static data (pause_page, setup_page and others) referenced by IgmParms items and pending and
- * by the link items of control menus. mainPageTick calls them; nothing allocates or frees them.
- * @note ingamemenuReset also addresses mainsetupmenu_items through this type, where the halfword at padA is the menu
- * item flags and not page data.
+ * by the link items of control menus. mainPageTick calls tick and main_pageGfx calls the two draw callbacks; nothing
+ * allocates or frees them. The layout is that of a front end PageDef.
  */
 typedef struct {
     /** Called once per frame for the player while the page is shown; may be null. */
     void (*tick)(MenuPage *);
-    /** Draw callback slot; main_pageGfx reaches it through IgmDrawableItem, not through this type. */
-    u8 pad4[4];
+    /** Draws the content of the page; may be null. */
+    void (*draw)(MenuPage *);
     /** Id of the item focused when the page is entered. */
     u16 title;
-    /**
-     * Padding in a page definition. ingamemenuReset sets bits 0x240 (hidden and disabled) here on the first entry of
-     * mainsetupmenu_items.
-     */
-    u16 padA;
+    /** Draws on top after draw; may be null. */
+    void (*drawAfter)(MenuPage *);
 } IgmItem;
 
 /**

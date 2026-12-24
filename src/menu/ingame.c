@@ -32,28 +32,6 @@ typedef struct {
 } IgmControlConfig;
 
 
-/**
- * The definition of a front end page as the in game menu declares it.
- *
- * @behavior challenge_page, story_page and main_page are its instances. The front end calls their
- *   functions each frame while the page is open.
- * @invariant `tick` runs each frame to handle input.
- * @invariant `draw` runs each frame before the boxes of the page are drawn.
- * @invariant `param` sets the box selected when the page opens, in its low 16 bits. It is 0 or 1
- *   here.
- * @invariant `unkc` is the slot of a second draw call made after the boxes. It MUST be 0 or a
- *   function, and is 0 here.
- */
-typedef struct {
-    /** Handles input each frame. */
-    void (*tick)(void);
-    /** Draws before the boxes of the page. */
-    void (*draw)(void);
-    /** Box selected when the page opens, in the low 16 bits. */
-    int param;
-    /** Second draw call made after the boxes, 0 here. */
-    int unkc;
-} PageDef;
 
 
 
@@ -124,61 +102,251 @@ static void challengePageTick(void);
 static void storyPageTick(void);
 static void mainPageTick(MenuPage *page);
 #ifdef VERSION_US_1_1
+/* us-1.1 labels its menu rows with string addresses that still sit in the assembly data. */
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0840.s\"");
 
-
-static PageDef challenge_page __attribute__((section(".data"))) = {
-    (void (*)(void))challengePageTick, challenge_pageGfx, 1, 0
+static IgmItem challenge_page __attribute__((section(".data"))) = {
+    (void (*)(MenuPage *))challengePageTick, (void (*)(MenuPage *))challenge_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0850_08e0.s\"");
 
-static PageDef story_page __attribute__((section(".data"))) = {
-    (void (*)(void))storyPageTick, story_pageGfx, 1, 0
+static IgmItem story_page __attribute__((section(".data"))) = {
+    (void (*)(MenuPage *))storyPageTick, (void (*)(MenuPage *))story_pageGfx, 1, 0
 };
 
 __asm__(".include \"asm/data/menu/ingame.c.0/data.08f0_0900.s\"");
 
-static PageDef main_page __attribute__((section(".data"))) = {
-    (void (*)(void))mainPageTick, (void (*)(void))main_pageGfx, 0, 0
-};
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0830.s\"");
-
-
-static PageDef challenge_page __attribute__((section(".data"))) = {
-    (void (*)(void))challengePageTick, challenge_pageGfx, 1, 0
-};
-
-__asm__(".include \"asm/data/menu/ingame.c.0/data.0840_08d0.s\"");
-
-static PageDef story_page __attribute__((section(".data"))) = {
-    (void (*)(void))storyPageTick, story_pageGfx, 1, 0
-};
-
-__asm__(".include \"asm/data/menu/ingame.c.0/data.08e0_08f0.s\"");
-
-static PageDef main_page __attribute__((section(".data"))) = {
-    (void (*)(void))mainPageTick, (void (*)(void))main_pageGfx, 0, 0
+static IgmItem main_page __attribute__((section(".data"))) = {
+    mainPageTick, main_pageGfx, 0, 0
 };
 #else
-__asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0830.s\"");
+void setupcontrols_pageTick(MenuPage *page);
+void setupcontrols_pageGfx(MenuPage *page);
+void setup_pageTick(MenuPage *page);
+void setup_pageGfx(void);
+void prefs_pageTick(MenuPage *page);
+void prefs_pageGfx(void);
+void confirmendgame_pageTick(MenuPage *page);
+void endgame_pageTick(MenuPage *page);
+static void mainsetup_pageTick(MenuPage *page);
+void pause_pageTick(void);
+void pause_pageGfx(void);
+static void scores_pageTick(void);
+void scores_pageGfx(void);
+void aimmode_onchange(int *val);
+void crouchmode_onchange(int *val);
+void lookahead_onchange(int *val);
+void invlook_onchange(int *val);
+void config_onchange(u16 *val);
+void autoaim_onchange(int *val);
+void wpchange_onchange(int *val);
+void vibration_onchange(int *val);
+void vibmode_onchange(int *val);
 
+/* The x and y offsets of a menu row below the first one: EU spaces those rows two lines apart. */
+#ifdef VERSION_EU
+#define MENU_ITEM_GAP 0x20000
+#else
+#define MENU_ITEM_GAP 0
+#endif
 
-static PageDef challenge_page __attribute__((section(".data"))) = {
-    (void (*)(void))challengePageTick, challenge_pageGfx, 1, 0
+s16 topmenus[10] __attribute__((section(".data"))) = {
+    1034, 1035, 1036, 1037, 1038,
+    1039, 1040, 1041, 1042, 1043
 };
-
-__asm__(".include \"asm/data/menu/ingame.c.0/data.0840_08d0.s\"");
-
-static PageDef story_page __attribute__((section(".data"))) = {
-    (void (*)(void))storyPageTick, story_pageGfx, 1, 0
+GVDisp disp_analogstick[3] __attribute__((section(".data"))) = {
+    { 0, 0x419 },
+    { 1, 0x41a },
+    { 0, 0 }
 };
-
-__asm__(".include \"asm/data/menu/ingame.c.0/data.08e0_08f0.s\"");
-
-static PageDef main_page __attribute__((section(".data"))) = {
-    (void (*)(void))mainPageTick, (void (*)(void))main_pageGfx, 0, 0
+GVDisp disp_buttons[15] __attribute__((section(".data"))) = {
+    { 0, 0x41b },
+    { 1, 0x41c },
+    { 2, 0x41d },
+    { 3, 0x41e },
+    { 4, 0x4d4 },
+    { 5, 0x4d5 },
+    { 6, 0x4d6 },
+    { 7, 0x4d7 },
+    { 8, 0x4d8 },
+    { 9, 0x4d9 },
+    { 0xa, 0x4da },
+    { 0xb, 0x4db },
+    { 0xc, 0x4dc },
+    { 0xd, 0x4dd },
+    { 0, 0 }
+};
+int gc_buttons[15] __attribute__((section(".data"))) = {
+    0x1000, 0x4000, 0x8000, 0x2000,
+    0x10, 0x40, 0x80, 0x20,
+    4, 1, 8, 2,
+    0x200, 0x400, -1
+};
+u16 controls_list[8] __attribute__((section(".data"))) = {
+    0x13, 3, 0xfd66, 0x44, 0, 0, 0, 0
+};
+ControlItem controlsmenu_items[19] __attribute__((section(".data"))) = {
+    { 0x41f, 0, 0xf, 0, 0, { 0x8000, 0x10, 0, 0 } },
+    { 0x420, 0, 0x10, 0, 0, { 0xf, 0x11, 0, 0 } },
+    { 0x421, 0, 0x11, 0, 0, { 0x10, 0x12, 0, 0 } },
+    { 0x422, 0, 0x12, 0, 0, { 0x11, 1, 0, 0 } },
+    { 0x423, 0, 1, 0, 0, { 0x12, 2, 0, 0 } },
+    { 0x424, 0, 2, 0, 0, { 1, 3, 0, 0 } },
+    { 0x425, 0, 3, 0, 0, { 2, 4, 0, 0 } },
+    { 0x426, 0, 4, 0, 0, { 3, 9, 0, 0 } },
+    { 0x427, 0, 9, 0, 0, { 4, 0xa, 0, 0 } },
+    { 0x428, 0, 0xa, 0, 0, { 9, 0xb, 0, 0 } },
+    { 0x429, 0, 0xb, 0, 0, { 0xa, 5, 0, 0 } },
+    { 0x42a, 0, 5, 0, 0, { 0xb, 6, 0, 0 } },
+    { 0x42b, 0, 6, 0, 0, { 5, 7, 0, 0 } },
+    { 0x42c, 0, 7, 0, 0, { 6, 8, 0, 0 } },
+    { 0x42d, 0, 8, 0, 0, { 7, 0xc, 0, 0 } },
+    { 0x42e, 0, 0xc, 0, 0, { 8, 0xd, 0, 0 } },
+    { 0x42f, 0, 0xd, 0, 0, { 0xc, 0xe, 0, 0 } },
+    { 0x430, 0, 0xe, 0, 0, { 0xd, 0x8000, 0, 0 } },
+    { 0x431, 0, 0x8000, 1, (GameVar *)setup_page, { 0xe, 0xf, 0, 0 } }
+};
+int controlsorder[18] __attribute__((section(".data"))) = {
+    0xa, 0xd, 0xb, 0xc,
+    0xe, 0x11, 0xf, 0x10,
+    4, 5, 6, 0,
+    1, 3, 7, 2,
+    9, 8
+};
+int controls_menu[4] __attribute__((section(".data"))) = {
+    1, 0, 0, 0
+};
+ControlItem i0200[1] __attribute__((section(".data"))) = {
+    { 0, 0, 0, 2, (GameVar *)controls_list, { 0, 0, 0, 0 } }
+};
+IgmItem setupcontrols_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))setupcontrols_pageTick, (void (*)(MenuPage *))setupcontrols_pageGfx, 0xf, 0 }
+};
+GVDisp disp_buttonmode[3] __attribute__((section(".data"))) = {
+    { 0, 0x432 },
+    { 1, 0x433 },
+    { 0, 0 }
+};
+GVDisp disp_config[5] __attribute__((section(".data"))) = {
+    { 0, 0x434 },
+    { 1, 0x435 },
+    { 2, 0x436 },
+    { 3, 0x437 },
+    { 0, 0 }
+};
+GameVar gv_config __attribute__((section(".data"))) = {
+    0, 0, 3, 0, disp_config, (void (*)(GameVar *))config_onchange
+};
+GameVar gv_invlook __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))invlook_onchange
+};
+GameVar gv_aimmode __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_buttonmode, (void (*)(GameVar *))aimmode_onchange
+};
+GameVar gv_crouchmode __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_buttonmode, (void (*)(GameVar *))crouchmode_onchange
+};
+GameVar gv_lookahead __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))lookahead_onchange
+};
+SetupMenu setup_menu __attribute__((section(".data"))) = {
+    6, 0xfd66, { 0x58 }
+};
+ControlItem setupmenu_items[6] __attribute__((section(".data"))) = {
+    { 0x438, 0, 1, 4, (GameVar *)&gv_config, { 5, 2, 0, 0 } },
+    { 0x439, MENU_ITEM_GAP, 2, 0x24, (GameVar *)&gv_invlook, { 1, 3, 0, 0 } },
+    { 0x43a, MENU_ITEM_GAP, 3, 0x24, (GameVar *)&gv_aimmode, { 2, 4, 0, 0 } },
+    { 0x43b, MENU_ITEM_GAP, 4, 0x24, (GameVar *)&gv_crouchmode, { 3, 5, 0, 0 } },
+    { 0x43c, MENU_ITEM_GAP, 5, 0x24, (GameVar *)&gv_lookahead, { 4, 1, 0, 0 } },
+    { 0, 0, 0x8000, 1, (GameVar *)mainsetup_page, { 0, 0, 0, 0 } }
+};
+IgmItem setup_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))setup_pageTick, (void (*)(MenuPage *))setup_pageGfx, 1, 0 }
+};
+GameVar gv_autoaim __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_onoff, (void (*)(GameVar *))autoaim_onchange
+};
+GVDisp disp_wpchange[4] __attribute__((section(".data"))) = {
+    { 0, 0x43d },
+    { 1, 0x43e },
+    { 2, 0x43f },
+    { 0, 0 }
+};
+GameVar gv_wpchange __attribute__((section(".data"))) = {
+    0, 0, 2, 0, disp_wpchange, (void (*)(GameVar *))wpchange_onchange
+};
+GameVar gv_vibration __attribute__((section(".data"))) = {
+    0, 0, 1, 0, disp_onoff, (void (*)(GameVar *))vibration_onchange
+};
+GVDisp disp_vibmode[5] __attribute__((section(".data"))) = {
+    { 0, 0x440 },
+    { 1, 0x441 },
+    { 2, 0x442 },
+    { 3, 0x443 },
+    { 0, 0 }
+};
+GameVar gv_vibmode __attribute__((section(".data"))) = {
+    0, 1, 3, 0, disp_vibmode, (void (*)(GameVar *))vibmode_onchange
+};
+SetupMenu prefs_menu __attribute__((section(".data"))) = {
+    5, 0xfd66, { 0x58 }
+};
+ControlItem prefsmenu_items[5] __attribute__((section(".data"))) = {
+    { 0x444, 0, 1, 4, (GameVar *)&gv_autoaim, { 4, 2, 0, 0 } },
+    { 0x445, MENU_ITEM_GAP, 2, 0x24, (GameVar *)&gv_wpchange, { 1, 3, 0, 0 } },
+    { 0x446, MENU_ITEM_GAP, 3, 0x24, (GameVar *)&gv_vibration, { 2, 4, 0, 0 } },
+    { 0x447, MENU_ITEM_GAP, 4, 0x24, (GameVar *)&gv_vibmode, { 3, 1, 0, 0 } },
+    { 0, 0, 0x8000, 1, (GameVar *)mainsetup_page, { 0, 0, 0, 0 } }
+};
+IgmItem prefs_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))prefs_pageTick, (void (*)(MenuPage *))prefs_pageGfx, 1, 0 }
+};
+int confirmendgame_menu[4] __attribute__((section(".data"))) = {
+    3, 0x6c0000, 0, 0
+};
+ControlItem confirmendgamemenu_items[3] __attribute__((section(".data"))) = {
+    { 0x448, 0xff74, 1, 0x10, 0, { 0, 0, 0, 2 } },
+    { 0x449, 0x8c, 2, 0x10, 0, { 0, 0, 1, 0 } },
+    { 0, 0, 0x8000, 1, (GameVar *)endgame_page, { 0, 0, 0, 0 } }
+};
+IgmItem confirmendgame_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))confirmendgame_pageTick, 0, 1, 0 }
+};
+int endgame_menu[4] __attribute__((section(".data"))) = {
+    1, 0x6c0000, 0, 0
+};
+ControlItem endgamemenu_items[1] __attribute__((section(".data"))) = {
+    { 0, 0, 1, 0x10, 0, { 0, 0, 0, 0 } }
+};
+IgmItem endgame_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))endgame_pageTick, 0, 0, 0 }
+};
+static IgmItem challenge_page __attribute__((section(".data"))) = {
+    (void (*)(MenuPage *))challengePageTick, (void (*)(MenuPage *))challenge_pageGfx, 1, 0
+};
+int mainsetup_menu[4] __attribute__((section(".data"))) = {
+    3, 0x440000, 0, 0
+};
+ControlItem mainsetupmenu_items[3] __attribute__((section(".data"))) = {
+    { 0x45e, 0, 1, 0x10, 0, { 3, 2, 0, 0 } },
+    { 0x45f, MENU_ITEM_GAP, 2, 0x31, (GameVar *)setup_page, { 1, 3, 0, 0 } },
+    { 0x460, MENU_ITEM_GAP, 3, 0x31, (GameVar *)prefs_page, { 2, 1, 0, 0 } }
+};
+IgmItem mainsetup_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))mainsetup_pageTick, 0, 2, 0 }
+};
+IgmItem pause_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))pause_pageTick, (void (*)(MenuPage *))pause_pageGfx, 1, 0 }
+};
+static IgmItem story_page __attribute__((section(".data"))) = {
+    (void (*)(MenuPage *))storyPageTick, (void (*)(MenuPage *))story_pageGfx, 1, 0
+};
+IgmItem scores_page[1] __attribute__((section(".data"))) = {
+    { (void (*)(MenuPage *))scores_pageTick, (void (*)(MenuPage *))scores_pageGfx, 1, 0 }
+};
+static IgmItem main_page __attribute__((section(".data"))) = {
+    mainPageTick, main_pageGfx, 0, 0
 };
 #endif
 
@@ -1076,7 +1244,7 @@ void prefs_pageTick(MenuPage *page) {
 
     prefs_vars();
     prefs_menu.scale = (window.width >= 500 ? 128 : 24) << window.scaleShift;
-    prefsmenu_items[53] = (prefsmenu_items[53] & 0xffbf) | ((((IgmPlayer *)currentplayer)->controls[1] & 0x10) ? 0 : 0x40);
+    prefsmenu_items[3].flags = (prefsmenu_items[3].flags & 0xffbf) | ((((IgmPlayer *)currentplayer)->controls[1] & 0x10) ? 0 : 0x40);
     if (window.scaleShift != 0) {
         step = 16 >> window.scaleShift;
         gv_autoaim.step = step;
@@ -1136,7 +1304,7 @@ void confirmendgame_pageTick(MenuPage *page) {
  */
 void endgame_pageTick(MenuPage *page) {
     int *fields = (int *)page;
-    const char **items = endgamemenu_items;
+    const char **label = (const char **)&endgamemenu_items[0].label;
     const char *title;
 
     if (curgameparms.flags & 0x40000) {
@@ -1152,7 +1320,7 @@ void endgame_pageTick(MenuPage *page) {
         title = languages[cur_language][446];
 #endif
     }
-    items[0] = title;
+    *label = title;
 
     if (joyNewBut(*currentplayer) & 0x40) {
         if (curgameparms.flags & 0x40000) {
@@ -1946,31 +2114,6 @@ static void scores_pageTick(void) {
         tickRetryQuit();
     }
 }
-/**
- * A view of an in game menu item with its drawing functions.
- *
- * @behavior main_pageGfx reads it from the item of the current tab and calls draw, then overlay,
- *   skipping null ones.
- * @invariant `tick` handles input and is called by mainPageTick. It MAY be null.
- * @invariant `draw` draws the content of the item. It MAY be null.
- * @invariant `title` is the id of the selected entry, copied to the page when the item becomes
- *   current.
- * @invariant `padA` is the halfword after title. It is not read through this view.
- * @invariant `overlay` draws on top after draw. It MAY be null.
- */
-typedef struct {
-    /** Handles input; may be null. */
-    void (*tick)(MenuPage *);
-    /** Draws the content; may be null. */
-    void (*draw)(MenuPage *);
-    /** Id of the selected entry. */
-    u16 title;
-    /** Not read through this view. */
-    u16 padA;
-    /** Draws on top after draw; may be null. */
-    void (*overlay)(MenuPage *);
-} IgmDrawableItem;
-
 int dlSetBlend(int mode);
 int dlSetDitherMatrix(int mode);
 void drawStats(void);
@@ -1986,7 +2129,7 @@ void topmenuGfx(MenuPage *page);
  */
 void main_pageGfx(MenuPage *page) {
     IgmParms *parms = &igmparms[*currentplayer];
-    IgmDrawableItem *item;
+    IgmItem *item;
 
 #ifdef VERSION_US_1_1
     dlSetBlend(2);
@@ -2035,13 +2178,13 @@ void main_pageGfx(MenuPage *page) {
         drawRankingsTable(parms->cur);
         break;
     }
-    item = (IgmDrawableItem *)parms->items[parms->cur];
+    item = parms->items[parms->cur];
     if (item != 0) {
         if (item->draw != 0) {
             item->draw(page);
         }
-        if (item->overlay != 0) {
-            item->overlay(page);
+        if (item->drawAfter != 0) {
+            item->drawAfter(page);
         }
     }
 }
@@ -2114,7 +2257,7 @@ void ingamemenuRestart(void) {
  * @behavior Sets bits 0x240 of that item and calls ingamemenuRestart.
  */
 void ingamemenuReset(void) {
-    mainsetupmenu_items[0].padA |= 0x240;
+    mainsetupmenu_items[0].flags |= 0x240;
     ingamemenuRestart();
 }
 int gameModeDisplayRank(void);

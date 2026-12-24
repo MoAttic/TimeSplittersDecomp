@@ -209,7 +209,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [memdb](src/mem/memdb.md): 0 types, 5 functions
 - menu
   - [debugmenu](src/menu/debugmenu.md): 0 types, 55 functions
-  - [ingame](src/menu/ingame.md): 5 types, 61 functions
+  - [ingame](src/menu/ingame.md): 3 types, 61 functions
   - [menu](src/menu/menu.md): 0 types, 17 functions
 - move
   - [move](src/move/move.md): 0 types, 11 functions

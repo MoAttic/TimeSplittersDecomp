@@ -595,7 +595,7 @@ Page: [include/ingame](../include/ingame.md)
 Page: [ingame_layout](../include/ingame_layout.md)
 
 - [ingame_layout struct MenuPage](../include/ingame_layout.md#struct-menupage): Partial view of a front end page as the in game menu sees it, exposing only the focused item id.
-- [ingame_layout struct IgmItem](../include/ingame_layout.md#struct-igmitem): Definition of one in game menu page as stored under a tab: its tick callback and the item focused on entry.
+- [ingame_layout struct IgmItem](../include/ingame_layout.md#struct-igmitem): Definition of one in game menu page as stored under a tab: its callbacks and the item focused on entry.
 - [ingame_layout struct IgmPlayer](../include/ingame_layout.md#struct-igmplayer): View of a player record as used by the in game menus: control profile, live button bindings and death state.
 - [ingame_layout struct IngameGameParms](../include/ingame_layout.md#struct-ingamegameparms): View of the global match setup (curgameparms) with the challenge number, game type and result flags the in game menu uses.
 - [ingame_layout struct GameVar](../include/ingame_layout.md#struct-gamevar): Editable option value of an in game menu, with its range, value labels, change callback and slider placement.
