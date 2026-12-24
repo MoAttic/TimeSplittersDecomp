@@ -10,8 +10,8 @@
    compiler makes that sequence only when the call's value is returned; otherwise it makes a tail call. */
 int decalRemoveFromDrawList(Decal *d);
 int dlSetZB(int zb);
-void dlSetBlend(int mode);
-void dlSetDitherMatrix(int mode);
+int dlSetBlend(int mode);
+int dlSetDitherMatrix(int mode);
 void decalDraw(Decal *d, float alpha);
 void decalRestart(void);
 void *memAlloc(int size, int align);
@@ -1393,13 +1393,10 @@ void decalGfx(int room) {
     Decal *decal;
     dlSetBlend(1);
     dlSetDitherMatrix(2);
-    {
-        register Decal **list __asm__("$3") = s_pDecalDrawList;
-        decal = list[room];
-        while (decal) {
-            decalDraw(decal, decal->alpha);
-            decal = decal->next;
-        }
+    decal = s_pDecalDrawList[room];
+    while (decal) {
+        decalDraw(decal, decal->alpha);
+        decal = decal->next;
     }
     dlSetDitherMatrix(1);
     dlSetZB(zb);

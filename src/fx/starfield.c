@@ -43,11 +43,6 @@ void setStar(int i)
 void starfieldRestart(void)
 {
 	int i;
-	int offset;
-	float *x;
-	float *y;
-	register Fire *base __asm__("$22");
-	unsigned int divisor;
 	if (lvlevelnum != 17)
 		return;
 	starfieldtexnum = preloadGetTexName(starfield_tex1)->loaded;
@@ -59,67 +54,17 @@ void starfieldRestart(void)
 		setStar(i);
 		stars[i].dy = newrnd() * 2.3283064e-10f;
 	}
-	{
-		const float *start;
-		int h1;
-		register int h2 __asm__("$3");
-		/* Keep the two address loads interleaved as in the EE build. */
-		__asm__("lui %0,%%hi(spacefires)\n\tlui %1,%%hi(spacefirestart)\n\taddiu %2,%0,%%lo(spacefires)"
-				: "=r"(h1), "=r"(h2), "=r"(base));
-		__asm__("addiu %0,%1,%%lo(spacefirestart)" : "=r"(start) : "r"(h2));
-		divisor = 28;
-		offset = 0;
-		y = &base[0].v[1];
-		x = &base[0].v[0];
-		do {
-			unsigned int r;
-			unsigned int g;
-			unsigned int b;
-			*x = start[0] + newrnd() * 2.3283064e-10f * 4.0f;
-			{
-				unsigned int value = newrnd();
-				const float *origin;
-				float *out;
-				Fire *entry;
-				float yy, z;
-
-				/* Leave the branch delay slot for the origin address. */
-				__asm__("daddu %0,%1,$0" : "=r"(out) : "r"(y) : "$5");
-				origin = spacefirestart;
-				yy = origin[1] + value * 2.3283064e-10f * 2.0f;
-				z = start[2];
-				entry = (Fire *)((char *)base + offset);
-				*out = yy;
-				entry->v[2] = z;
-			}
-			{
-				unsigned int val = newrnd();
-				float *out = &y[3];
-				*out = (val * 2.3283064e-10f + 0.1f) * 0.01f;
-			}
-			__asm__("" : "=r"(base) : "0"(base));
-			r = newrnd();
-			g = newrnd();
-			b = newrnd();
-			{
-				Fire *entry = (Fire *)((char *)base + offset);
-				entry->data.col =
-					((r % divisor + 100) << 16) + ((g % divisor + 50) << 8) + (b % divisor + 50);
-			}
-			{
-				unsigned int val = newrnd();
-				float *out = &y[2];
-				*out = val * 2.3283064e-10f;
-			}
-			x += 6;
-			offset += 24;
-			y += 6;
-			{
-				int more = (int)x < (int)(base + 50);
-				if (!more)
-					break;
-			}
-		} while (1);
+	for (i = 0; i < 50; i++) {
+		unsigned int r, g, b;
+		spacefires[i].v[0] = spacefirestart[0] + newrnd() * 2.3283064e-10f * 4.0f;
+		spacefires[i].v[1] = spacefirestart[1] + newrnd() * 2.3283064e-10f * 2.0f;
+		spacefires[i].v[2] = spacefirestart[2];
+		spacefires[i].v[4] = (newrnd() * 2.3283064e-10f + 0.1f) * 0.01f;
+		r = newrnd();
+		g = newrnd();
+		b = newrnd();
+		spacefires[i].data.col = ((r % 28 + 100) << 16) + ((g % 28 + 50) << 8) + (b % 28 + 50);
+		spacefires[i].v[3] = newrnd() * 2.3283064e-10f;
 	}
 }
 
