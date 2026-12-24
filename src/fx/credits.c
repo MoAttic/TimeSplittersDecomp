@@ -8,7 +8,7 @@
 void *memAlloc(int size, int align);
 void *memset(void *dst, int val, int size);
 void dlSetClip(int x0, int y0, int x1, int y1);
-void dlSetBlend(int mode);
+int dlSetBlend(int mode);
 void dlFillRectangle(int x0, int y0, int x1, int y1, int alpha);
 void creditsBgReset(void);
 void creditsBgTick(void);

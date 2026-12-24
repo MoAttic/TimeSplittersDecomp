@@ -470,9 +470,9 @@ void torchGfx(Torch *t)
 }
 #endif
 
-void dlSetZB(int mode);
-void dlSetBlend(int mode);
-void dlSetDitherMatrix(int mode);
+int dlSetZB(int mode);
+int dlSetBlend(int mode);
+int dlSetDitherMatrix(int mode);
 
 /**
  * Draws the depth tested glows for the frame.

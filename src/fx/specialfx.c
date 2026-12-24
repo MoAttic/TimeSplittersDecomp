@@ -1141,7 +1141,7 @@ void *particleNewStream(void *owner, int type, float *pos, int flag, float f, in
 void particleUpdatePos(void *p, float *pos);
 void particleUpdateRate(void *p, float rate);
 
-void soundStartRange(int id, float *pos, float distance, int flags);
+int soundStartRange(int id, float *pos, float distance, int flags);
 
 /**
  * Moves a blast shard trail.

@@ -241,7 +241,7 @@ __asm__(
 int isroomvisible(int room);
 int dlSetZB(int mode);
 void dlSelectTextureKick(int texture);
-void dlSetBlend(int mode);
+int dlSetBlend(int mode);
 
 /* The EE issues the origin load between setup of the three position
    pointers. Defer compiler operations by name to share their operands. */
