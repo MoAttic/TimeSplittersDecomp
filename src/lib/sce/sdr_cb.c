@@ -3,16 +3,21 @@
 #include "../../../include/eecdvd.h"
 #include "../../../include/libc_stdio.h"
 
+/**
+ * Parameter block for CreateThread.
+ * @behavior Only entry, stack, size, gpReg and priority are set before the
+ * call.
+ */
 struct thread_params {
-	int status;
-	void (*entry)(void);
-	void *stack;
-	int size;
-	void *gpReg;
-	int priority;
-	int current_priority;
-	unsigned int attr;
-	unsigned int option;
+	int status; /**< thread state. */
+	void (*entry)(void); /**< thread entry point. */
+	void *stack; /**< stack base. */
+	int size; /**< stack bytes. */
+	void *gpReg; /**< global pointer of the thread. */
+	int priority; /**< initial priority. */
+	int current_priority; /**< current priority. */
+	unsigned int attr; /**< attributes. */
+	unsigned int option; /**< user option; reused here to hold the thread id. */
 };
 #include "../../../include/sdr_main.h"
 
@@ -27,6 +32,16 @@ void *_sce_sdr_transIntr1Arg __attribute__((section(".data"))) = 0;
 void *_sce_sdr_spu2IntrArg __attribute__((section(".data"))) = 0;
 
 
+/**
+ * Starts the thread that runs EE sound callbacks.
+ * @behavior Clears all callback pointers and arguments, sends blocking command
+ * 0xe620 to the sound driver, then creates and starts _sdrCBThread on a static
+ * 4096-byte stack.
+ * @param priority thread priority.
+ * @return the thread id, or -1 after printing an error if it cannot start.
+ * @hazard sceSdRemoteInit SHOULD have bound the driver first. A second call
+ * reuses the same stack.
+ */
 int sceSdRemoteCallbackInit(int priority)
 {
 	static char stack[4096] __attribute__((section(".bss"))) = {0};
@@ -60,6 +75,11 @@ int sceSdRemoteCallbackInit(int priority)
 static char threadStack[256] __attribute__((section(".bss"))) = {0};
 int gEECBData[16] __attribute__((section(".bss"))) = {0};
 
+/**
+ * Thread that serves callback requests from the IOP sound driver.
+ * @behavior Initialises RPC, registers _sdrCB as server 0x80000704 with
+ * gEECBData as its argument buffer and runs the RPC loop. Never returns.
+ */
 void _sdrCBThread(void)
 {
 	int queue[8];
@@ -81,6 +101,17 @@ __asm__(".pushsection .rodata,\"e\"\n.popsection\n"
 const char sdThreadError[48] = "Can't start thread for streaming.\n";
 #endif
 
+/**
+ * RPC handler that forwards a sound event to the registered EE callback.
+ * @behavior Event 1 and 2 run the DMA channel 0 and 1 callbacks, 3 the IRQ
+ * callback, 11 and 12 the transfer handlers of channel 0 and 1, and 13 the
+ * SPU2 handler with data word 1. A null callback or unknown event does
+ * nothing. Callbacks run on the callback thread.
+ * @param function RPC function number, unused.
+ * @param data words; word 0 is the event code.
+ * @param size argument bytes, unused.
+ * @return always null, so no result data is sent back.
+ */
 void *_sdrCB(int function, void *data, int size)
 {
 	int *event = data;

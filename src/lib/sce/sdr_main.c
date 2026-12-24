@@ -19,6 +19,14 @@ int sbuff[16] __attribute__((section(".bss"))) = {0};
 const char sdBindError[16] = "error \n";
 #endif
 
+/**
+ * Binds the EE to the IOP sound driver server.
+ * @behavior Calls sceSifInitRpc, then binds gCd to server 0x80000701, retrying
+ * after a delay until the server exists, and flushes the cache. A failed bind
+ * request prints an error and hangs.
+ * @return always 1.
+ * @hazard Blocks forever if the IOP driver is not loaded.
+ */
 int sceSdRemoteInit(void)
 {
 	register int delay __asm__("$2");
@@ -54,6 +62,17 @@ __asm__(".macro save_link\n.macro sd reg,slot\n.purgem sd\n"
 	"daddu \\out,\\base,\\z\nsw \\dest,\\offset\n.endm\n.endm\n.endm\n.endm\n"
 	".else\nsd \\reg,\\slot\nsave_link\n.endif\n.endm\n.endm\nsave_link");
 
+/**
+ * Copies a block from EE memory to IOP memory by SIF DMA.
+ * @behavior Queues one transfer through the shared transData descriptor. No
+ * cache write back is done; callers MUST do it first. Not reentrant.
+ * @param src EE source address.
+ * @param dst IOP destination address.
+ * @param size bytes to copy.
+ * @param wait 1 polls until the transfer finishes; any other value returns at
+ * once.
+ * @return 0 if queued, -1 if the DMA was refused.
+ */
 int sceSdTransToIOP(void *src, void *dst, int size, int wait)
 {
 	int id;
@@ -71,6 +90,12 @@ int sceSdTransToIOP(void *src, void *dst, int size, int wait)
 
 __asm__(".purgem save_link");
 
+/**
+ * Sets the completion callback of non-blocking sound calls.
+ * @behavior Stored in gEnd_func and picked up by later sceSdRemote calls with
+ * wait 0.
+ * @param func callback run in interrupt context, or null to disable.
+ */
 void sceSdCallBack(sdrMainCallback func)
 {
 	gEnd_func = func;
@@ -83,6 +108,26 @@ __asm__(".macro subu stack,src,size\n.purgem subu\n.macro lui p,hi\n.purgem lui\
 	".purgem sd\n.macro addiu d,p,lo\n.purgem addiu\naddiu \\d,\\p,\\lo\n"
 	"sd \\reg,\\slot\n.endm\n.endm");
 
+/**
+ * Sends one sound driver command to the IOP over RPC.
+ * @behavior Reads the command and six following words from the varargs into
+ * sbuff[1..6]; the RPC function number is the command. 0x8110, 0x8120, 0x8160
+ * and 0x8170 also record EE callbacks before being sent: DMA channel and
+ * handler; IRQ handler; channel, handler and argument of a transfer interrupt;
+ * SPU2 handler and argument.
+ * @behavior 0x8130 ORs sbuff[1] into the number, sends 64 bytes from the
+ * address in sbuff[2] and receives nothing. 0x8140 ORs in sbuff[1], sends
+ * sbuff and receives 64 bytes at the address in sbuff[2]. Other commands send
+ * 64 bytes of sbuff and receive 16 bytes into it.
+ * @param wait nonzero blocks until the IOP replies; 0 returns at once and runs
+ * the sceSdCallBack handler on completion.
+ * @return sbuff[0] after the call: the first reply word of an ordinary
+ * blocking command. It is the address of sbuff for 0x8130, and not a result
+ * when wait is 0.
+ * @bug 0x8140 returns an unset saved register.
+ * @hazard All calls share sbuff and gCd, so the function is not reentrant. The
+ * RPC status is ignored.
+ */
 int sceSdRemote(int wait, ...)
 {
 	int command;

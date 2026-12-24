@@ -5,54 +5,74 @@
 #include "../../../include/sifcmd.h"
 #include "../../../include/thread.h"
 
+/**
+ * Common 28-byte start of every SIF RPC packet.
+ * @behavior A SIF command header plus the bookkeeping that pairs a request
+ * with its reply.
+ */
 struct packet {
-	int header[4];
-	unsigned int flags;
-	int client;
-	int id;
+	int header[4]; /**< SIF command header words. */
+	unsigned int flags; /**< bit 0 in use, bit 2 reply wanted in the slot of the same index, bits 16..31 slot index. */
+	int client; /**< address of this packet on the sending side. */
+	int id; /**< request serial number. */
 };
 
 struct queue;
+/**
+ * Global state of the EE RPC layer: packet buffers and server queues.
+ * @behavior Initialised by sceSifInitRpc and passed to the RPC command
+ * handlers.
+ */
 struct packet_pool {
-	int serial;
-	char *packets;
-	int count;
-	int pending_head, pending_tail;
-	char *free;
-	int free_count;
-	char *extra;
-	int extra_count;
-	int next;
-	struct queue *queues;
+	int serial; /**< last request serial number. */
+	char *packets; /**< uncached array of count 64-byte request packets. */
+	int count; /**< number of request packets. */
+	int pending_head, pending_tail; /**< pending_head and pending_tail: only zeroed by this file. */
+	char *free; /**< uncached ring of 64-byte reply packets. */
+	int free_count; /**< number of ring packets. */
+	char *extra; /**< uncached reply packets addressed by slot index. */
+	int extra_count; /**< number of indexed packets. */
+	int next; /**< next ring position. */
+	struct queue *queues; /**< first registered server queue. */
 };
 
+/**
+ * Server registration that also holds the call being served.
+ * @behavior One per registered function id; _request_call fills the per-call
+ * fields.
+ */
 struct request {
-	int id;
-	void *func;
-	void *buffer;
-	int size;
-	void *callback;
-	void *cb_buffer;
-	int reserved;
-	int client;
-	int packet;
-	int number;
-	int recv;
-	int recv_size;
-	int mode;
-	int flags;
-	struct request *link;
-	struct request *next;
-	struct queue *queue;
+	int id; /**< RPC server id. */
+	void *func; /**< handler called as func(number, buffer, size). */
+	void *buffer; /**< argument receive buffer. */
+	int size; /**< argument bytes of the current call. */
+	void *callback; /**< cancel callback, stored only. */
+	void *cb_buffer; /**< cancel buffer, returned on bind. */
+	int reserved; /**< not used by this file. */
+	int client; /**< caller client structure, peer address. */
+	int packet; /**< caller packet, peer address. */
+	int number; /**< function number. */
+	int recv; /**< caller result buffer, peer address. */
+	int recv_size; /**< result bytes wanted. */
+	int mode; /**< nonzero: answer with a SIF command; 0: answer by plain DMA. */
+	int flags; /**< flags of the call packet. */
+	struct request *link; /**< next server in the same queue. */
+	struct request *next; /**< next pending request. */
+	struct queue *queue; /**< owning queue. */
 };
 
+/**
+ * Pending RPC calls served by one thread.
+ * @behavior Holds the registered servers and a FIFO of servers with a call
+ * waiting.
+ */
 struct queue {
-	int thread;
-	int active;
-	struct request *servers;
-	struct request *head;
-	struct request *tail;
-	struct queue *next;
+	int thread; /**< thread id woken on a new call, negative for none. */
+	int active; /**< nonzero while a request is being served. */
+	struct request *servers; /**< first registered server. */
+	struct request *head; /**< oldest pending request. */
+	struct request *tail; /**< newest pending request. */
+	struct queue *next; /**< next registered queue. */
 };
 
 
@@ -71,6 +91,17 @@ char _free_buffer[2048] __attribute__((section(".bss"))) = {0};
 char _free_buffer2[2048] __attribute__((section(".bss"))) = {0};
 struct packet_pool _data_table __attribute__((section(".bss"))) = {0};
 
+/**
+ * Starts the RPC layer on top of SIF commands.
+ * @behavior Does nothing after the first call. Calls sceSifInitCmd, sets up 32
+ * packets of each kind with the serial at 1, and registers handlers 0x80000008
+ * (end), 0x80000009 (bind), 0x8000000a (call) and 0x8000000c (get data). If
+ * SIF register 0x80000002 is 0, sends command 0x80000002, busy-waits for
+ * software register 0 and sets that SIF register to 1.
+ * @param mode ignored.
+ * @hazard Blocks forever if the IOP does not answer the handshake. Interrupts
+ * are enabled on return.
+ */
 void sceSifInitRpc(int mode)
 {
 	volatile struct packet_pool *pool;
@@ -139,12 +170,28 @@ void sceSifInitRpc(int mode)
 	sceSifSetReg(0x80000002, 1);
 }
 
+/**
+ * Stops the RPC layer.
+ * @behavior Calls sceSifExitCmd and clears the initialised flag so
+ * sceSifInitRpc runs again.
+ */
 void sceSifExitRpc(void)
 {
 	sceSifExitCmd();
 	_sceSifInitCheck = 0;
 }
 
+/**
+ * Reserves a free request packet and stamps it with a new serial.
+ * @behavior With interrupts disabled, takes the first packet whose in-use bit
+ * is clear, sets its flags, id and own address, and increments the pool serial
+ * (a result of 1 is skipped to 2 and yields id 1). Enables interrupts before
+ * returning.
+ * @param pool RPC state.
+ * @return the packet, or null if all are in use.
+ * @hazard Always enables interrupts, so callers MUST NOT rely on them staying
+ * disabled.
+ */
 struct packet *_sceRpcGetPacket(struct packet_pool *pool)
 {
 	int i;
@@ -175,12 +222,25 @@ struct packet *_sceRpcGetPacket(struct packet_pool *pool)
 	return 0;
 }
 
+/**
+ * Returns a request packet to the pool.
+ * @behavior Zeroes id and clears the in-use bit.
+ * @param packet packet from _sceRpcGetPacket, not null.
+ */
 void _sceRpcFreePacket(struct packet *packet)
 {
 	packet->id = 0;
 	packet->flags &= ~1U;
 }
 
+/**
+ * Takes the next reply packet from the ring.
+ * @behavior Advances the ring position. Nothing is reserved, so a packet is
+ * reused after free_count further calls.
+ * @param pool RPC state.
+ * @return a 64-byte uncached packet.
+ * @hazard Not interrupt safe; call with interrupts disabled or from a handler.
+ */
 void *_sceRpcGetFPacket(struct packet_pool *pool)
 {
 	int index = pool->next % pool->free_count;
@@ -191,6 +251,13 @@ void *_sceRpcGetFPacket(struct packet_pool *pool)
 	return packet;
 }
 
+/**
+ * Selects the reply packet matching a caller slot.
+ * @behavior An index outside 0..extra_count-1 falls back to _sceRpcGetFPacket.
+ * @param pool RPC state.
+ * @param index slot index taken from the call packet flags.
+ * @return a 64-byte uncached packet.
+ */
 void *_sceRpcGetFPacket2(struct packet_pool *pool, int index)
 {
 	if (index < 0 || index >= pool->extra_count)
@@ -198,28 +265,47 @@ void *_sceRpcGetFPacket2(struct packet_pool *pool, int index)
 	return pool->extra + index * 64;
 }
 
+/**
+ * Caller side handle of a bound RPC server.
+ * @behavior Set up by sceSifBindRpc; server is nonzero once the bind has found
+ * the service.
+ */
 struct rpc_client {
-	struct packet *packet;
-	int id;
-	int sema;
-	int mode;
-	unsigned int command;
-	void *buffer;
-	void *cb_buffer;
-	void (*end)(void *);
-	void *arg;
-	struct request *server;
+	struct packet *packet; /**< packet in flight, or null. */
+	int id; /**< serial of that packet. */
+	int sema; /**< semaphore of a blocking call, -1 when not blocking. */
+	int mode; /**< not used by this file. */
+	unsigned int command; /**< zeroed by sceSifBindRpc. */
+	void *buffer; /**< argument buffer on the server side. */
+	void *cb_buffer; /**< cancel buffer on the server side. */
+	void (*end)(void *); /**< completion callback, may be null. */
+	void *arg; /**< argument of end. */
+	struct request *server; /**< server data address on the peer, 0 if not found. */
 };
 
+/**
+ * Reply that completes a bind, call or data request.
+ * @behavior Received by _request_end as command 0x80000008.
+ */
 struct end_packet {
-	struct packet packet;
-	struct rpc_client *client;
-	unsigned int command;
-	struct request *server;
-	void *buffer;
-	void *cb_buffer;
+	struct packet packet; /**< common packet start. */
+	struct rpc_client *client; /**< client being completed. */
+	unsigned int command; /**< request being answered: 0x80000009, 0x8000000a or 0x8000000c. */
+	struct request *server; /**< bind only: server data address. */
+	void *buffer; /**< bind only: server argument buffer. */
+	void *cb_buffer; /**< bind only: server cancel buffer. */
 };
 
+/**
+ * Command handler that completes an outstanding client request.
+ * @behavior For a call, runs client->end(client->arg) if set. For a bind,
+ * copies server, buffer and cb_buffer into the client. Then signals the client
+ * semaphore if it is not negative, frees the request packet and clears
+ * client->packet.
+ * @param reply received reply packet.
+ * @param pool RPC state, unused.
+ * @hazard end runs in interrupt context and MUST NOT block.
+ */
 void _request_end(struct end_packet *reply, struct packet_pool *pool)
 {
 	struct rpc_client *client;
@@ -253,18 +339,34 @@ void _request_end(struct end_packet *reply, struct packet_pool *pool)
 	client->packet = 0;
 }
 
+/**
+ * Answer to a get-data request.
+ * @behavior Sent back with the data block as command 0x80000008.
+ */
 struct data_reply {
-	struct packet packet;
-	int client, id;
+	struct packet packet; /**< common packet start. */
+	int client, id; /**< client: requester client structure; id: command being answered. */
 };
 
+/**
+ * Request to copy a block from the peer.
+ * @behavior Sent as command 0x8000000c.
+ */
 struct data_request {
-	struct packet packet;
-	int client;
-	void *src, *dst;
-	int size;
+	struct packet packet; /**< common packet start. */
+	int client; /**< requester client structure. */
+	void *src, *dst; /**< src: address on the serving side; dst: address on the requesting side. */
+	int size; /**< bytes to copy. */
 };
 
+/**
+ * Command handler that serves a get-data request from the peer.
+ * @behavior Builds a ring reply and sends it with a DMA of size bytes from src
+ * to dst. The send result is ignored.
+ * @param request received request.
+ * @param pool RPC state.
+ * @hazard src is not written back from the data cache here.
+ */
 void _request_rdata(struct data_request *request, struct packet_pool *pool)
 {
 	struct data_reply *reply = _sceRpcGetFPacket(pool);
@@ -282,11 +384,30 @@ void _request_rdata(struct data_request *request, struct packet_pool *pool)
 	isceSifSendCmd(0x80000008, reply, 64, src, dst, size);
 }
 
+/**
+ * Parameter block for CreateSema.
+ * @behavior Only max and initial are set by this file; the rest is left
+ * uninitialised.
+ */
 struct rpc_sema {
-	int count, max, initial, threads, attr, option;
+	int count, max, initial, threads, attr, option; /**< count: current count; max: maximum count; initial: starting count; threads: waiting threads; attr and option: attributes. */
 };
 
 
+/**
+ * Fetches a block of IOP memory into EE memory.
+ * @behavior Sends command 0x8000000c. Unless mode bit 0 is set, waits on a
+ * temporary semaphore until the reply arrives. No cache maintenance is done;
+ * callers MUST make dst coherent.
+ * @param client work structure that MUST stay valid until completion.
+ * @param src IOP source address.
+ * @param dst EE destination address.
+ * @param size bytes to copy.
+ * @param mode bit 0: return without waiting.
+ * @return 0 on success, -1 no free packet, -2 send failed, -3 no semaphore.
+ * @bug The -2 and -3 paths leave the packet reserved, and -2 also leaks the
+ * semaphore of a blocking request.
+ */
 int sceSifGetOtherData(struct rpc_client *client, void *src, void *dst, int size, int mode)
 {
 	struct data_request *request;
@@ -323,6 +444,13 @@ int sceSifGetOtherData(struct rpc_client *client, void *src, void *dst, int size
 	return 0;
 }
 
+/**
+ * Finds a registered server by id.
+ * @behavior Searches every queue in registration order; no locking.
+ * @param id RPC server id.
+ * @param pool RPC state.
+ * @return the first match, or null.
+ */
 struct request *_search_svdata(int id, struct packet_pool *pool)
 {
 	struct queue *queue;
@@ -335,15 +463,27 @@ struct request *_search_svdata(int id, struct packet_pool *pool)
 	return 0;
 }
 
+/**
+ * Packet that asks for a server by id, also reused to build the reply.
+ * @behavior Sent as command 0x80000009. In a reply the words line up with
+ * end_packet, where id is the command answered.
+ */
 struct bind_request {
-	struct packet packet;
-	int client;
-	int id;
-	struct request *server;
-	void *buffer;
-	void *cb_buffer;
+	struct packet packet; /**< common packet start. */
+	int client; /**< requester client structure. */
+	int id; /**< server id in a request, 0x80000009 in a reply. */
+	struct request *server; /**< reply: server data address, 0 if unknown. */
+	void *buffer; /**< reply: server argument buffer. */
+	void *cb_buffer; /**< reply: server cancel buffer. */
 };
 
+/**
+ * Command handler that answers a bind from the peer.
+ * @behavior Looks up the id and sends a ring reply with the server and its
+ * buffers, or zeros if unknown.
+ * @param request received bind packet.
+ * @param pool RPC state.
+ */
 void _request_bind(struct bind_request *request, struct packet_pool *pool)
 {
 	struct bind_request *reply = _sceRpcGetFPacket(pool);
@@ -370,6 +510,18 @@ void _request_bind(struct bind_request *request, struct packet_pool *pool)
 	isceSifSendCmd(0x80000008, reply, 64, 0, 0, 0);
 }
 
+/**
+ * Connects a client handle to an IOP server.
+ * @behavior Clears client->server and sends command 0x80000009. Unless mode
+ * bit 0 is set, waits for the reply. An unknown id still returns 0, so callers
+ * MUST test client->server and retry.
+ * @param client handle to fill; MUST stay valid until completion.
+ * @param id RPC server id.
+ * @param mode bit 0: return without waiting.
+ * @return 0 when sent, -1 no free packet, -2 send failed, -3 no semaphore.
+ * @bug The -2 and -3 paths leave the packet reserved, and -2 also leaks the
+ * semaphore of a blocking bind.
+ */
 int sceSifBindRpc(struct rpc_client *client, int id, int mode)
 {
 	struct bind_request *request;
@@ -403,17 +555,31 @@ int sceSifBindRpc(struct rpc_client *client, int id, int mode)
 	return 0;
 }
 
+/**
+ * Packet that invokes a function on a bound server.
+ * @behavior Sent as command 0x8000000a, with the arguments copied by the same
+ * send.
+ */
 struct call {
-	struct packet packet;
-	int client;
-	int number;
-	int size;
-	int recv;
-	int recv_size;
-	int mode;
-	struct request *server;
+	struct packet packet; /**< common packet start. */
+	int client; /**< caller client structure. */
+	int number; /**< function number. */
+	int size; /**< argument bytes. */
+	int recv; /**< caller result buffer. */
+	int recv_size; /**< result bytes wanted. */
+	int mode; /**< nonzero: caller wants a completion command. */
+	struct request *server; /**< server data address on the serving side. */
 };
 
+/**
+ * Command handler that queues a call from the peer.
+ * @behavior Appends the server to its queue, copies the call fields into it
+ * and wakes the queue thread if it is idle.
+ * @param call received call packet.
+ * @param pool RPC state, unused.
+ * @hazard call->server is trusted without a check, and server->next is not
+ * cleared on append.
+ */
 void _request_call(struct call *call, struct packet_pool *pool)
 {
 	struct request *server = call->server;
@@ -442,6 +608,27 @@ void _request_call(struct call *call, struct packet_pool *pool)
 		iWakeupThread(queue->thread);
 }
 
+/**
+ * Calls a function of a bound IOP server.
+ * @behavior Sends the arguments and command 0x8000000a. With mode bit 0 clear,
+ * waits on a temporary semaphore. With it set, returns at once; if end is also
+ * null the server answers by DMA over the request packet, which frees it
+ * without a completion command.
+ * @param client bound handle; client->server MUST be nonzero.
+ * @param number function number.
+ * @param mode bit 0: do not wait; bit 1: skip the cache write back of send and
+ * recv.
+ * @param send argument buffer.
+ * @param size argument bytes.
+ * @param recv result buffer.
+ * @param recv_size result bytes wanted.
+ * @param end completion callback run in interrupt context, or null.
+ * @param arg argument of end.
+ * @return 0 when sent or done, -1 no free packet, -2 send failed, -3 no
+ * semaphore.
+ * @bug The -2 and -3 paths leave the packet reserved, and -2 also leaks the
+ * semaphore of a blocking call.
+ */
 int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, int size,
 		  void *recv, int recv_size, void (*end)(void *), void *arg)
 {
@@ -504,6 +691,13 @@ int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, i
 	return 0;
 }
 
+/**
+ * Tests whether the last request of a client is still pending.
+ * @behavior Busy means the packet is set, still carries the same serial and is
+ * in use.
+ * @param client handle to test.
+ * @return 1 while pending, otherwise 0.
+ */
 int sceSifCheckStatRpc(struct rpc_client *client)
 {
 	struct packet *packet = client->packet;
@@ -519,6 +713,14 @@ int sceSifCheckStatRpc(struct rpc_client *client)
 		"nop\n\tnop\n\tnop\n\tnop\n\tbnezl $2,1b\n\tlw %0," #offset "(%0)\n\t.set reorder" \
 		: "+r"(node) : : "$2", "memory")
 
+/**
+ * Initialises a server queue and registers it.
+ * @behavior With interrupts disabled, empties the queue and appends it to the
+ * global list, then enables interrupts.
+ * @param queue caller-owned storage that MUST stay valid while registered and
+ * MUST NOT already be listed.
+ * @param thread thread woken on new calls, negative for none.
+ */
 void sceSifSetRpcQueue(struct queue *queue, int thread)
 {
 	register struct queue *last;
@@ -544,6 +746,19 @@ void sceSifSetRpcQueue(struct queue *queue, int thread)
 	restoreInterrupts(1);
 }
 
+/**
+ * Publishes a function server on a queue.
+ * @behavior With interrupts disabled, fills the registration and appends it to
+ * the server list, then enables interrupts.
+ * @param server caller-owned storage that MUST stay valid while registered.
+ * @param id RPC server id.
+ * @param func handler called as func(number, buffer, size); its return is the
+ * result buffer.
+ * @param buffer argument receive buffer, large enough for any call.
+ * @param callback cancel callback, may be null.
+ * @param cb_buffer cancel buffer, may be null.
+ * @param queue queue set up by sceSifSetRpcQueue.
+ */
 void sceSifRegisterRpc(struct request *server, int id, void *func, void *buffer,
 		       void *callback, void *cb_buffer, struct queue *queue)
 {
@@ -573,6 +788,15 @@ void sceSifRegisterRpc(struct request *server, int id, void *func, void *buffer,
 	restoreInterrupts(1);
 }
 
+/**
+ * Unlinks a server from a queue.
+ * @behavior Runs with interrupts disabled. Pending calls are not removed.
+ * @param server server to remove.
+ * @param queue queue that lists it.
+ * @return server if it was first, its predecessor if later, or null if not
+ * found.
+ * @bug The return value is not always the removed server.
+ */
 struct request *sceSifRemoveRpc(struct request *server, struct queue *queue)
 {
 	struct request *entry;
@@ -594,6 +818,14 @@ struct request *sceSifRemoveRpc(struct request *server, struct queue *queue)
 	return entry;
 }
 
+/**
+ * Unlinks a queue from the global list.
+ * @behavior Runs with interrupts disabled.
+ * @param queue queue to remove.
+ * @return queue if it was first, its predecessor if later, or null if not
+ * found.
+ * @bug The return value is not always the removed queue.
+ */
 struct queue *sceSifRemoveRpcQueue(struct queue *queue)
 {
 	struct queue *entry;
@@ -618,6 +850,13 @@ struct queue *sceSifRemoveRpcQueue(struct queue *queue)
 	return entry;
 }
 
+/**
+ * Takes the oldest pending call off a queue.
+ * @behavior With interrupts disabled, sets queue->active to whether a call was
+ * taken, then enables interrupts.
+ * @param queue queue to poll.
+ * @return the server holding the call, or null.
+ */
 struct request *sceSifGetNextRequest(struct queue *queue)
 {
 	struct request *request;
@@ -634,14 +873,28 @@ struct request *sceSifGetNextRequest(struct queue *queue)
 	return request;
 }
 
+/**
+ * SIF DMA descriptor used to return results.
+ * @behavior Passed to sceSifSetDma.
+ */
 struct dma_transfer {
-	void *source;
-	int destination;
-	int size;
-	int flags;
+	void *source; /**< EE source address. */
+	int destination; /**< IOP destination address. */
+	int size; /**< length in bytes. */
+	int flags; /**< transfer attribute bits. */
 };
 
 
+/**
+ * Runs one queued call and returns its result to the caller.
+ * @behavior Calls func; a null return sends no result bytes. Writes back the
+ * argument and result ranges. If the call mode is nonzero, sends command
+ * 0x80000008 until accepted; otherwise DMAs the result and a zeroed packet to
+ * the caller, retrying with a busy delay.
+ * @param request server returned by sceSifGetNextRequest.
+ * @hazard Spins forever if the transfer is never accepted. Interrupts are
+ * enabled on return.
+ */
 void sceSifExecRequest(struct request *request)
 {
 	struct end_packet *reply;
@@ -727,6 +980,12 @@ void sceSifExecRequest(struct request *request)
 	} while (!id);
 }
 
+/**
+ * Server thread main loop.
+ * @behavior Serves every pending call, then calls SleepThread until
+ * _request_call wakes it. Never returns.
+ * @param queue queue registered with the calling thread id.
+ */
 void sceSifRpcLoop(struct queue *queue)
 {
 	struct request *request;

@@ -2,27 +2,41 @@
 #include "../../../include/ps2regs.h"
 #include "include/syscall.h"
 
+/**
+ * Packet layout read by the two built-in system command handlers.
+ * @behavior A 16-byte SIF command header followed by two payload words.
+ */
 struct command {
-	unsigned int header[4];
-	int index;
-	int value;
+	unsigned int header[4]; /**< SIF command header words. */
+	int index; /**< software register number, or the new peer buffer address. */
+	int value; /**< value to store in the software register. */
 };
 
+/**
+ * One slot of a SIF command dispatch table.
+ * @behavior The interrupt handler calls func(packet, arg); a slot with a null
+ * func is ignored.
+ */
 struct handler {
-	void (*func)(void *, void *);
-	void *arg;
+	void (*func)(void *, void *); /**< callback run in interrupt context, or null. */
+	void *arg; /**< opaque pointer passed as the second argument. */
 };
 
+/**
+ * Global state of the EE side of the SIF command protocol.
+ * @behavior Filled by sceSifInitCmd and read by the send path and the DMA
+ * channel 5 handler.
+ */
 struct command_data {
-	void *receive;
-	void *send;
-	int address;
-	struct handler *system;
-	int system_count;
-	struct handler *user;
-	int user_count;
-	int *registers;
-	int dma_id, dma_pending;
+	void *receive; /**< uncached receive packet buffer. */
+	void *send; /**< uncached send buffer. */
+	int address; /**< IOP address of the peer command receive buffer. */
+	struct handler *system; /**< handlers for ids with bit 31 set. */
+	int system_count; /**< slot count of system. */
+	struct handler *user; /**< handlers for ids with bit 31 clear. */
+	int user_count; /**< slot count of user. */
+	int *registers; /**< software register array. */
+	int dma_id, dma_pending; /**< dma_id and dma_pending: not used by this file. */
 };
 
 static unsigned char _packet_buffer[128] __attribute__((section(".bss"))) = {0};
@@ -35,26 +49,61 @@ int soft_reg[32] __attribute__((section(".bss"))) = {0};
 
 #include "../../../include/intr.h"
 
+/**
+ * Stores a software register value sent by the peer.
+ * @behavior Writes data->registers[packet->index] = packet->value.
+ * @param packet received command; index MUST be in 0..31.
+ * @param data command state registered with the handler.
+ * @hazard The index is not range checked.
+ */
 void _set_sreg(struct command *packet, struct command_data *data)
 {
 	data->registers[packet->index] = packet->value;
 }
 
+/**
+ * Records a new peer command receive buffer sent by the peer.
+ * @behavior Sets data->address to packet->index. Later sends target that
+ * address.
+ * @param packet received command whose index word holds an IOP address.
+ * @param data command state registered with the handler.
+ */
 void _change_addr(struct command *packet, struct command_data *data)
 {
 	data->address = packet->index;
 }
 
+/**
+ * Reads a SIF software register kept in EE memory.
+ * @behavior Returns soft_reg[index]. The peer updates these through the
+ * set-register command.
+ * @param index register number, MUST be in 0..31.
+ * @return the current value.
+ * @hazard The index is not range checked.
+ */
 int sceSifGetSreg(int index)
 {
 	return soft_reg[index];
 }
 
+/**
+ * Writes a SIF software register kept in EE memory.
+ * @behavior Changes only the EE copy; nothing is sent to the IOP.
+ * @param index register number, MUST be in 0..31.
+ * @param value value to store.
+ * @return value.
+ * @hazard The index is not range checked.
+ */
 int sceSifSetSreg(int index, int value)
 {
 	return soft_reg[index] = value;
 }
 
+/**
+ * Exposes the global SIF command state.
+ * @behavior Returns the address of the static table; no side effects.
+ * @return pointer to the command state.
+ */
 struct command_data *sceSifGetDataTable(void)
 {
 	return &_data_table;
@@ -67,6 +116,20 @@ struct command_data *sceSifGetDataTable(void)
 __asm__(".macro sd reg,addr\n.purgem sd\nli $3,0x10000\nsd \\reg,\\addr\n"
 	".macro li dst,mask\n.purgem li\n.endm\n.endm");
 
+/**
+ * Brings up the SIF command layer and handshakes with the IOP.
+ * @behavior With interrupts disabled, resets the tables and software registers
+ * and installs the address-change (0x80000000) and set-register (0x80000001)
+ * system handlers, then enables interrupts. Flushes the cache, clears the
+ * channel 5 status, arms the SIF0 chain if idle, and installs
+ * _sceSifCmdIntrHdlr on DMA channel 5.
+ * @behavior If SIF register 0x80000000 already holds a peer address, sends
+ * command 0x80000000 with the EE receive buffer and returns. Otherwise
+ * busy-waits for bit 0x20000 of SIF register 4, saves the peer address from
+ * register 2 and sends command 0x80000002.
+ * @hazard Blocks forever if the IOP never raises the ready bit. Interrupts are
+ * enabled on return even if the caller had disabled them.
+ */
 void sceSifInitCmd(void)
 {
 	struct command_data *table;
@@ -194,12 +257,25 @@ void sceSifInitCmd(void)
 	sceSifSendCmd(0x80000002, request, 20, 0, 0, 0);
 }
 
+/**
+ * Shuts down SIF command reception.
+ * @behavior Disables DMA channel 5 and removes the handler installed by
+ * sceSifInitCmd. Tables are left as they are.
+ */
 void sceSifExitCmd(void)
 {
 	DisableDmac(5);
 	RemoveDmacHandler(5, sif0_handleid);
 }
 
+/**
+ * Installs the user command handler table.
+ * @behavior Replaces the table used for ids with bit 31 clear. Entries are not
+ * cleared and interrupts are not masked.
+ * @param handlers caller-owned array that MUST stay valid while installed.
+ * @param count number of slots in handlers.
+ * @return the previous table, or null if none.
+ */
 struct handler *sceSifSetCmdBuffer(struct handler *handlers, int count)
 {
 	struct handler *old = _data_table.user;
@@ -209,6 +285,15 @@ struct handler *sceSifSetCmdBuffer(struct handler *handlers, int count)
 	return old;
 }
 
+/**
+ * Installs the system command handler table.
+ * @behavior Replaces the table used for ids with bit 31 set, dropping the
+ * built-in handlers unless the new table provides them. Interrupts are not
+ * masked.
+ * @param handlers caller-owned array that MUST stay valid while installed.
+ * @param count number of slots in handlers.
+ * @return the previous table.
+ */
 struct handler *sceSifSetSysCmdBuffer(struct handler *handlers, int count)
 {
 	struct handler *old = _data_table.system;
@@ -218,6 +303,15 @@ struct handler *sceSifSetSysCmdBuffer(struct handler *handlers, int count)
 	return old;
 }
 
+/**
+ * Locates the dispatch slot of a command id.
+ * @behavior A negative id selects the system table, otherwise the user table.
+ * The byte offset id * 8 wraps at 32 bits, which drops bit 31.
+ * @param id command id; its low bits MUST be below the slot count of the
+ * table.
+ * @return pointer to the slot.
+ * @hazard No range or null table check.
+ */
 static inline struct handler *commandHandler(int id)
 {
 	unsigned int offset = (unsigned int)id * sizeof(struct handler);
@@ -229,6 +323,16 @@ static inline struct handler *commandHandler(int id)
 	return entry;
 }
 
+/**
+ * Registers a callback for a SIF command id.
+ * @behavior Overwrites the slot of id in the system or user table.
+ * @param id command id; bit 31 selects the system table. It MUST be in range
+ * of an installed table.
+ * @param func callback run in interrupt context as func(packet, arg); it MUST
+ * NOT keep the packet pointer.
+ * @param arg opaque pointer passed to func.
+ * @hazard The id is not range checked.
+ */
 void sceSifAddCmdHandler(int id, void (*func)(void *, void *), void *arg)
 {
 	struct handler *entry = commandHandler(id);
@@ -237,26 +341,58 @@ void sceSifAddCmdHandler(int id, void (*func)(void *, void *), void *arg)
 	entry->arg = arg;
 }
 
+/**
+ * Unregisters the callback of a SIF command id.
+ * @behavior Nulls func in the slot; arg is left in place.
+ * @param id command id, MUST be in range of an installed table.
+ * @hazard The id is not range checked.
+ */
 void sceSifRemoveCmdHandler(int id)
 {
 	commandHandler(id)->func = 0;
 }
 
+/**
+ * One SIF DMA descriptor.
+ * @behavior Describes an EE to IOP copy queued with sceSifSetDma.
+ */
 struct transfer {
-	void *source;
-	void *dest;
-	int size;
-	int attr;
+	void *source; /**< EE source address. */
+	void *dest; /**< IOP destination address. */
+	int size; /**< length in bytes. */
+	int attr; /**< transfer attribute bits. */
 };
 
+/**
+ * First three words of an outgoing SIF command packet.
+ * @behavior Written by _sceSifSendCmd over the start of the caller packet.
+ */
 struct header {
-	unsigned int size:8;
-	unsigned int length:24;
-	void *dest;
-	int id;
+	unsigned int size:8; /**< packet length in bytes. */
+	unsigned int length:24; /**< payload length in bytes, or 0. */
+	void *dest; /**< IOP destination of the payload, or 0. */
+	int id; /**< command id. */
 };
 
 
+/**
+ * Queues a command packet, with an optional data block, to the IOP.
+ * @behavior Returns 0 without effect unless size is 16..112. Writes the header
+ * into packet; if len is positive, queues src to dst ahead of the packet.
+ * Writes back the packet from the data cache and starts one or two SIF DMA
+ * transfers, the packet last with attribute 0x44.
+ * @param id command id; bit 31 selects the peer system table.
+ * @param mode bit 0: use the interrupt-context DMA call; bit 2: write back src
+ * from the data cache first.
+ * @param packet caller buffer of size bytes; the first 12 bytes are
+ * overwritten.
+ * @param size packet length, 16..112 bytes.
+ * @param src EE payload address, used when len is positive.
+ * @param dst IOP payload address, used when len is positive.
+ * @param len payload bytes; 0 or less sends no payload.
+ * @return the SIF DMA id, or 0 on a bad size or a refused transfer.
+ * @hazard packet and src MUST stay unchanged until the DMA completes.
+ */
 int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *dst, int len)
 {
 	volatile struct transfer list[2];
@@ -307,11 +443,35 @@ int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *ds
 	return sceSifSetDma((struct dma_transfer *)list, count);
 }
 
+/**
+ * Sends a SIF command from thread context.
+ * @behavior Calls _sceSifSendCmd with mode 0, so src is not written back from
+ * the cache; callers MUST do that themselves.
+ * @param id command id.
+ * @param packet packet buffer; its header is overwritten.
+ * @param size packet length, 16..112 bytes.
+ * @param src EE payload address.
+ * @param dst IOP payload address.
+ * @param len payload bytes, or 0.
+ * @return the SIF DMA id, or 0 on failure.
+ */
 int sceSifSendCmd(int id, void *packet, int size, void *src, void *dst, int len)
 {
 	return _sceSifSendCmd(id, 0, packet, size, src, dst, len);
 }
 
+/**
+ * Sends a SIF command from interrupt context.
+ * @behavior Calls _sceSifSendCmd with mode 1, which starts the DMA with
+ * isceSifSetDma and does not write back src.
+ * @param id command id.
+ * @param packet packet buffer; its header is overwritten.
+ * @param size packet length, 16..112 bytes.
+ * @param src EE payload address.
+ * @param dst IOP payload address.
+ * @param len payload bytes, or 0.
+ * @return the SIF DMA id, or 0 on failure.
+ */
 int isceSifSendCmd(int id, void *packet, int size, void *src, void *dst, int len)
 {
 	return _sceSifSendCmd(id, 1, packet, size, src, dst, len);
@@ -326,6 +486,15 @@ __asm__(".macro lui dst,hi\n.purgem lui\nlui $3,\\hi\n"
 	".macro lw target,src\n.purgem lw\nlw \\target,%lo(_data_table)($3)\n"
 	".endm\n.endm\n.endm");
 
+/**
+ * DMA channel 5 handler that dispatches a command received from the IOP.
+ * @behavior Enables interrupts, then returns at once if the size byte of the
+ * receive buffer is 0. Otherwise copies the packet in quadwords to the stack,
+ * clears the size byte, rearms the SIF0 chain and calls the slot for the id,
+ * if the id is in range and func is set. Handlers get the stack copy.
+ * @return always 0.
+ * @hazard The copy holds 112 bytes; a larger size byte overflows the stack.
+ */
 int _sceSifCmdIntrHdlr(void)
 {
 	quadword copy[7];
@@ -393,6 +562,14 @@ int _sceSifCmdIntrHdlr(void)
  * cache operation has to be bracketed by sync instructions. */
 #define WRITE_BACK(offset) "sync\n\tcache 0x18," #offset "(%0)\n\t"
 
+/**
+ * Writes a memory range from the data cache back to main memory.
+ * @behavior Issues DHWBIN (write back and invalidate) on every 64-byte line
+ * touched by the range, each bracketed by sync. Does nothing if size is 0 or
+ * less.
+ * @param address start of the range; need not be aligned.
+ * @param size length in bytes.
+ */
 void sceSifWriteBackDCache(void *address, int size)
 {
 	register unsigned int line __asm__("$8");
