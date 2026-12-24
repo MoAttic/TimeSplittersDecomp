@@ -209,9 +209,8 @@ __asm__(
 	"\t.popsection\n"
 	".include \"asm/data/front/front_mpg.c.0/sdata.00d4_0174.s\"\n"
 );
-#else
-__asm__(".include \"asm/data/front/front_mpg.c.0/sdata.s\"");
 #endif
+
 /**
  * Moves all four players to the same menu step at once.
  *
@@ -7697,6 +7696,28 @@ void animTick(PageInfo *page) {
         propdrawflag[SLOT] = 1;
     }
 }
+/*
+ * Small initialized data: list cursors, the demo counter and the short menu strings, in memory order.
+ */
+/* US 1.1 keeps its small data include: its strings stand 4 bytes off the 8 byte boundary. */
+#ifndef VERSION_US_1_1
+int gunzlistrowtop __attribute__((section(".sdata"))) = 0;
+int gunzlistrow __attribute__((section(".sdata"))) = 0;
+int firstmap __attribute__((section(".sdata"))) = 0;
+char mapSlotFmt[8] __attribute__((section(".sdata"))) = "%s %s";
+char timeFmt[8] __attribute__((section(".sdata"))) = " %d %s";
+char countFmt[8] __attribute__((section(".sdata"))) = "%d";
+char percentFmt[8] __attribute__((section(".sdata"))) = "%d$";
+char fractionFmt[8] __attribute__((section(".sdata"))) = "%.2f$";
+char milesFmt[8] __attribute__((section(".sdata"))) = "%.2f %s";
+char speedFmt[8] __attribute__((section(".sdata"))) = "%.1f %s";
+char statsCat0[8] __attribute__((section(".sdata"))) = "1";
+char statsCat1[8] __attribute__((section(".sdata"))) = "2";
+char customSetFormat[6] __attribute__((section(".sdata"))) = "%s %d";
+extern char signonPlayerFormat[6] __attribute__((alias("customSetFormat")));
+u8 curdemo __attribute__((section(".sdata"))) = 1;
+#endif
+
 /*
  * Zero filled state of this unit, in memory order. It stands after the functions so that the code is
  * compiled against the plain declarations of front_mpg.h.
