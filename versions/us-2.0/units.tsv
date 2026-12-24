@@ -618,8 +618,8 @@ pad/pad.c	0	pad/pad.c	.sdata	0x003aead8	0x003aeb48	data
 prop/prop.c	0	prop/prop.c	.sdata	0x003aeb48	0x003af954	data
 prop/car.c	0	prop/car.c	.sdata	0x003af954	0x003af970	data
 prop/special.c	0	prop/special.c	.sdata	0x003af970	0x003af9a8	data
-propsetup/propsetup.c	0	propsetup/propsetup.c	.sdata	0x003af9a8	0x003af9c4	data
-move/move.c	0	move/move.c	.sdata	0x003af9c4	0x003af9d4	data
+propsetup/propsetup.c	0	propsetup/propsetup.c	.sdata	0x003af9a8	0x003af9c0	data
+move/move.c	0	move/move.c	.sdata	0x003af9c0	0x003af9d4	data
 cam/cam.c	0	cam/cam.c	.sdata	0x003af9d4	0x003af9f8	data
 player/player.c	0	player/player.c	.sdata	0x003af9f8	0x003afa28	data
 chr/chr.c	0	chr/chr.c	.sdata	0x003afa28	0x003afa64	data

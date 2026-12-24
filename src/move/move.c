@@ -24,7 +24,12 @@ float propFindFloorHeightRoom(int room, float *pos, int *pflags, void **pprop);
 int bgFloorBBIntersectionXZ(float *bb, int *rooms, int maxrooms);
 
 
-__asm__(".include \"asm/data/move/move.c.0/sdata.s\"");
+#define MOVE_FLT_MAX 3.40282347e+38f
+
+/* Starting heights and limits of the floor searches. */
+float moveFloorMin[1] = { -MOVE_FLT_MAX };
+float lastfloorheight = -MOVE_FLT_MAX;
+float moveFloorConsts[3] __attribute__((section(".sdata"))) = { -MOVE_FLT_MAX, -MOVE_FLT_MAX, MOVE_FLT_MAX };
 
 float s_HitNormFrac[2] __attribute__((section(".sbss")));
 
@@ -58,8 +63,6 @@ float calcfloorheight(float *a, float *b, float *c, float x, float z) {
     nz = ab[0] * bc[1] - bc[0] * ab[1];
     return (nx * ax + ny * ay + nz * az - nx * x - nz * z) / ny;
 }
-
-__asm__(".set moveFloorMin, lastfloorheight - 4");
 
 
 /**

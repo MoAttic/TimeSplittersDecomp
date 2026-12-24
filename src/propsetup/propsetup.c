@@ -21,9 +21,6 @@ int pemode __attribute__((section(".sdata"))) = 1;
 int aimprop __attribute__((section(".sdata"))) = 0;
 int lastprop __attribute__((section(".sdata"))) = 0;
 int curprop __attribute__((section(".sdata"))) = 0;
-#ifdef VERSION_US_2_0
-static float lastpropy __attribute__((section(".sdata"))) = -3.40282347e38f;
-#endif
 static int psize;
 static char propfileinname[64];
 
