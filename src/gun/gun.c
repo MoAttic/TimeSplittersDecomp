@@ -2171,17 +2171,13 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
         else
             inv = 1.0f / sqrtf(SHOT_LEN2(vel));
         {
-            register float v0 asm("$f2") = vel[0] * inv;
-            register float v1 asm("$f1") = vel[1] * inv;
+            float v0 = vel[0] * inv;
+            float v1 = vel[1] * inv;
             float v2 = vel[2] * inv;
             float speed = info->speed;
-            v0 = (v0 + x * v2) * speed;
-            vel[0] = v0;
+            vel[0] = (v0 + x * v2) * speed;
             vel[1] = (v1 + y) * speed;
-            {
-                register float prod asm("$f0") = v0 * inv;
-                vel[2] = (v2 - x * prod) * speed;
-            }
+            vel[2] = (v2 - x * (vel[0] * inv)) * speed;
         }
         gunFire(prop, hand,0, 0, vel, 2, chr->index, 1);
         propershots++;
