@@ -273,6 +273,7 @@ void cartridgesTick(void) {
             float m[16];
             if (++index >= 10) index = 0;
             if (!p->room) p->flags &= ~1;
+            __asm__("" : "+r"(obj));
             if (c->age >= 100) {
                 Cartridge *old = &group->items[group->next];
                 group->num--;
