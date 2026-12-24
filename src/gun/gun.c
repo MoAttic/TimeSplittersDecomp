@@ -2257,7 +2257,6 @@ void gunRemoteFire(Prop *prop, GunHandState *hand, int right, int repeat, int ki
         point = zero;
         if (seg->kind > 0) point = ((float(*)[3])seg->offset)[0];
     }
-    __asm__("" : : "r"(hand));
     hand->shotTimer = 0;
     matrixTransRotY(m, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.1415927f / 180.0f);
     sceVu0MulMatrix(out, m, prop->ob->mtx);
@@ -2838,10 +2837,9 @@ void gunUpdateParts(GunViewState *v, GunHandState *hand)
     if (info->matrix[0] >= 0) {
         matrixTrans(PART_MATRIX(info->matrix[0]), 0, 0, v->recoil);
         if (hand->type == 5) {
-            register ObInstance *inst __asm__("$4") = v->model->ob;
-            PropPart *base = PART_BASE(inst->model);
-            float *mat = (float *)inst->mtx + 80;
             float a = v->recoil * 90 * -12, b = v->recoil * -90 * -12;
+            PropPart *base = PART_BASE(v->model->ob->model);
+            float *mat = PART_MATRIX(5);
             float *p = (float *)base->offset + 3;
             PART_TURN(mat, m, p, p[2] + v->recoil, 0, a * 3.14159274f / 180, 0)
             p = (float *)base->offset + 6;
