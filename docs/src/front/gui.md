@@ -14,7 +14,11 @@ Source: `src/front/gui.c`
 struct GuiVtxLocal
 ```
 
-No docblock yet.
+One vertex of a gradient triangle strip.
+
+Behavior:
+
+- The gradient drawers fill four of these and pass them to `dlDrawTriangleStrip`.
 
 ## Functions
 

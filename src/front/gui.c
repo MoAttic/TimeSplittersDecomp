@@ -5,8 +5,15 @@
 #include "../../include/libm_math.h"
 #include "../../include/boss.h"
 #include "../../include/game_libc.h"
+/**
+ * One vertex of a gradient triangle strip.
+ *
+ * @behavior The gradient drawers fill four of these and pass them to `dlDrawTriangleStrip`.
+ */
 typedef struct {
+	/** Packed RGBA color, with the alpha in the low byte. */
 	unsigned int col;
+	/** `x`, `y`: vertex position in screen pixels. */
 	int x, y;
 } GuiVtxLocal;
 #include "../../include/lv.h"

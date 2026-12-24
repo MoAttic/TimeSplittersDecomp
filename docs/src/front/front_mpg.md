@@ -14,7 +14,11 @@ Source: `src/front/front_mpg.c`
 struct Box
 ```
 
-No docblock yet.
+Menu box as this unit reads it: one drawable row or widget on a page.
+
+Behavior:
+
+- Gives the menu pages the rectangle, focus id, item descriptor and label of a box laid out by `stdMenumake`. Pages use it to place highlight bars, arrows and text on a row.
 
 ### struct MenuBox
 
@@ -22,7 +26,15 @@ No docblock yet.
 struct MenuBox
 ```
 
-No docblock yet.
+Header of a scrolling list inside a menu, with its items following it in memory.
+
+Behavior:
+
+- `isinlist` returns it for the list that holds an item. `menutick` scrolls each player so that the focused item stays visible and records the selected row.
+
+Invariants:
+
+- The `FrontMpgMenuItem` array of the list MUST start right after the header.
 
 ### struct ChallengeScore
 
@@ -30,7 +42,11 @@ No docblock yet.
 struct ChallengeScore
 ```
 
-No docblock yet.
+Saved record of one challenge for one player.
+
+Behavior:
+
+- The challenge page shows the best score only once `completed` is non-zero.
 
 ### struct FrontStats
 
@@ -38,7 +54,11 @@ No docblock yet.
 struct FrontStats
 ```
 
-No docblock yet.
+Saved statistics of one player, as the front end pages read them.
+
+Behavior:
+
+- `statsGetPlayer` and `statsGet` return it. The story page reads best times from it and the statistics page reads the favorite character, level counts and lifetime totals.
 
 ## Functions
 

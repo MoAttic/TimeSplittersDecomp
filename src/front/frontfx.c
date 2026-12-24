@@ -37,8 +37,16 @@ void frontfxLogoGfx(int state);
 void frontfxBgGfx(void);
 void frontfxGoodiesGfx(void);
 
+/**
+ * Screen window as the front end effects read it.
+ *
+ * @behavior Describes the edges, center and size of the current window in pixels. The effects
+ *     clip to its edges and scale the lens flare spread by its half sizes.
+ */
 extern struct {
+	/** `x1`: left edge. `x2`: right edge. `xc`: horizontal center. `w`: width. `hw`: half width. */
 	int x1, x2, xc, w, hw;
+	/** `y1`: top edge. `y2`: bottom edge. `yc`: vertical center. `h`: height. `hh`: half height. */
 	int y1, y2, yc, h, hh;
 } window;
 #ifdef VERSION_US_1_1
@@ -545,8 +553,16 @@ void frontfxBgTick(void)
 
 #define FRONT_WAVE(x) g_SinTable[(int)((x) * 325.94931f + 0.5f) & 2047]
 
+/**
+ * One grid point of the rippling background.
+ *
+ * @behavior `frontfxWaveyTexture` computes a grid of points each call and emits its cells with
+ *     the displacement added to the rest position.
+ */
 typedef struct {
+	/** Packed RGBA color of the vertex, red in the top byte. */
 	unsigned int colour;
+	/** `x`, `y`: rest position in pixels. `dx`, `dy`: wave displacement in pixels. */
 	float x, y, dx, dy;
 } WavePoint;
 #include "../../include/memdb.h"

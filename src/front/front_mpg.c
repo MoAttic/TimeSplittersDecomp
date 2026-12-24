@@ -10,26 +10,60 @@
 #include "../../include/game_libc.h"
 
 
+/**
+ * Menu box as this unit reads it: one drawable row or widget on a page.
+ *
+ * @behavior Gives the menu pages the rectangle, focus id, item descriptor and label of a box laid
+ *     out by `stdMenumake`. Pages use it to place highlight bars, arrows and text on a row.
+ */
 typedef struct {
+    /** Left edge in pixels, relative to the window. */
     u16 x;
+    /** Top edge in pixels, relative to the window. */
     u16 y;
+    /** Width in pixels, used to size the highlight bar. */
     u16 w;
+    /** Height in pixels, used to size the highlight bar. */
     u16 h;
+    /** Item id that `frontGetBox` looks the box up by. */
     u16 id;
+    /** Box flags as stored by `makebox`. This unit does not read them. */
     u16 flags;
+    /** Draw function called with the box, or null. This unit does not read it. */
     void *gfx;
+    /**
+     * Item descriptor of the box, read as `FrontMpgMenuItem` for its `itemflags`. It MAY be null.
+     */
     void *data;
+    /**
+     * Address of the label string. This unit only tests it for non-zero before drawing the focus
+     * bar.
+     */
     int highlighted;
 } Box;
 
 
+/**
+ * Header of a scrolling list inside a menu, with its items following it in memory.
+ *
+ * @behavior `isinlist` returns it for the list that holds an item. `menutick` scrolls each
+ *     player so that the focused item stays visible and records the selected row.
+ * @invariant The `FrontMpgMenuItem` array of the list MUST start right after the header.
+ */
 typedef struct {
+    /** Number of items in the list. */
     u16 w;
+    /** Number of rows visible at once. */
     u16 h;
+    /** Horizontal position of the list. This unit does not read it through this type. */
     u16 id;
+    /** Vertical position of the list. This unit does not read it through this type. */
     u16 reserved6;
+    /** List flags. Flag 1 lets Cross mark a row as selected. */
     u16 flags;
+    /** Id of the item last selected with Cross. */
     u16 cur_sel;
+    /** Index of the first visible item, one per player. */
     u8 cur[4];
 } MenuBox;
 
@@ -1608,8 +1642,22 @@ void textPrint(int *x, int *y, char *s, u32 colour);
  */
 void weaponsPageDraw(PageInfo *page) {
 #ifdef VERSION_EU
+    /**
+     * Vertical layout of the weapon set screen on PAL builds, in pixels.
+     *
+     * @behavior `TOP` and `BOTTOM` bound both panels. `FIRST` is the y of the first row, `STEP` the
+     *     row pitch, `OFFSET` the text nudge within a row and `DOWN` the y of the scroll down
+     *     arrow.
+     */
     enum { TOP = 58, FIRST = 73, STEP = 14, OFFSET = 1, BOTTOM = 212, DOWN = 200 };
 #else
+    /**
+     * Vertical layout of the weapon set screen on NTSC builds, in pixels.
+     *
+     * @behavior `TOP` and `BOTTOM` bound both panels. `FIRST` is the y of the first row, `STEP` the
+     *     row pitch, `OFFSET` the text nudge within a row and `DOWN` the y of the scroll down
+     *     arrow.
+     */
     enum { TOP = 52, FIRST = 64, STEP = 11, OFFSET = 0, BOTTOM = 173, DOWN = 164 };
 #endif
     int i, y, x, ty, old, gun;
@@ -1779,10 +1827,22 @@ void weaponsPageTick(PageInfo *page) {
 void guiTriGradient(int x, int y, int right, int bottom, u32 colour, int, int);
 void drawWarning(int x, int y, char *msg);
 #ifdef VERSION_US_1_1
+/**
+ * Team table entry on US 1.1, where the team name is a plain string.
+ *
+ * @behavior Indexed by team number to label and tint team cells. `name` points to the team
+ *     name and `colour` is its packed RGBA color.
+ */
 extern struct { char *name; u32 colour; } teamdata[];
 #define shortName(c) chrs[c].name
 #define longName(c) chrs[c].longName
 #else
+/**
+ * Team table entry where the team name is an index into the language strings.
+ *
+ * @behavior Indexed by team number to label and tint team cells. `name` indexes
+ *     `languages[cur_language]` and `colour` is the packed RGBA color of the team.
+ */
 extern struct { s16 name; u32 colour; } teamdata[];
 #define botsPreset languages[cur_language][418]
 #define botsCustom languages[cur_language][419]
@@ -1804,9 +1864,29 @@ extern struct { s16 name; u32 colour; } teamdata[];
  */
 void chrsetsPageDraw(PageInfo *page) {
 #ifdef VERSION_EU
+    /**
+     * Layout of the bot setup screen on PAL builds, in pixels.
+     *
+     * @behavior `TOP` and `BOTTOM` bound both panels, `FIRST` is the y of the first row and `STEP`
+     *     the row pitch. `COL` is the x of the first of the narrow grid columns and `WIDTH` their
+     *     width. `LEGEND` is the y of the legend and warning, `DOWN` of the scroll down arrow.
+     *     `TEAM` is the x of the disallowed team marker, `LEFT`, `MID` and `RIGHT` of the skill
+     *     icons and `ACTIVE` of the active marker. `SHIFT` is 1 to nudge text and icons on PAL,
+     *     else 0.
+     */
     enum { TOP=53, FIRST=68, STEP=14, BOTTOM=207, COL=491, WIDTH=28, LEGEND=209, DOWN=195,
            TEAM=499, LEFT=523, MID=528, RIGHT=534, ACTIVE=549, SHIFT=1 };
 #else
+    /**
+     * Layout of the bot setup screen on NTSC builds, in pixels.
+     *
+     * @behavior `TOP` and `BOTTOM` bound both panels, `FIRST` is the y of the first row and `STEP`
+     *     the row pitch. `COL` is the x of the first of the narrow grid columns and `WIDTH` their
+     *     width. `LEGEND` is the y of the legend and warning, `DOWN` of the scroll down arrow.
+     *     `TEAM` is the x of the disallowed team marker, `LEFT`, `MID` and `RIGHT` of the skill
+     *     icons and `ACTIVE` of the active marker. `SHIFT` is 1 to nudge text and icons on PAL,
+     *     else 0.
+     */
     enum { TOP=47, FIRST=59, STEP=11, BOTTOM=168, COL=509, WIDTH=22, LEGEND=170, DOWN=159,
            TEAM=517, LEFT=533, MID=538, RIGHT=544, ACTIVE=555, SHIFT=0 };
 #endif
@@ -4025,8 +4105,20 @@ char *rtcFormatTime(u32 time);
  */
 void arcadeMmloadPageDraw(PageInfo *page) {
 #ifdef VERSION_EU
+    /**
+     * Frame size of the custom map browser on PAL builds.
+     *
+     * @behavior `HEIGHT` is the distance in pixels from the top of `mapfile_menu` to the bottom of
+     *     the browser frame. The scroll down arrow sits 33 pixels above that edge.
+     */
     enum { HEIGHT = 180 };
 #else
+    /**
+     * Frame size of the custom map browser on NTSC builds.
+     *
+     * @behavior `HEIGHT` is the distance in pixels from the top of `mapfile_menu` to the bottom of
+     *     the browser frame. The scroll down arrow sits 33 pixels above that edge.
+     */
     enum { HEIGHT = 160 };
 #endif
     int rect[4], i;
@@ -4686,18 +4778,47 @@ void storychrPageTick(PageInfo *page)
     }
     splitpageTick(page, &storychrsel_page);
 }
+/**
+ * Saved record of one challenge for one player.
+ *
+ * @behavior The challenge page shows the best score only once `completed` is non-zero.
+ */
 typedef struct {
+    /** Number of successful runs, or 0 while the challenge is unbeaten. */
     int completed;
+    /** Best score, in the unit that `challengeFormatScore` prints for this challenge. */
     int score;
 } ChallengeScore;
 
 
+/**
+ * Saved statistics of one player, as the front end pages read them.
+ *
+ * @behavior `statsGetPlayer` and `statsGet` return it. The story page reads best times from it
+ *     and the statistics page reads the favorite character, level counts and lifetime totals.
+ */
 typedef struct {
+    /** Number of times each of the 80 characters was played, indexed by character number. */
     u32 usage[80];
+    /**
+     * Saved record of one level.
+     *
+     * @behavior Holds the play counts, the play time and the best story times of the level. All
+     *     times are in game frames, and a best time of 0 means none is set.
+     *
+     * @note `arcade` counts story mode plays and `story` counts arcade mode plays.
+     */
     struct {
+        /**
+         * `arcade`: story plays of the level. `pad`: story play time, not read by this unit.
+         * `solo`: best one player time per difficulty. `coop`: best co-op time per difficulty.
+         * `story`: arcade plays of the level.
+         */
         int arcade, pad, solo[3], coop[3], story;
     } levels[30];
+    /** Saved record of each of the 27 challenges, indexed by challenge number. */
     ChallengeScore challenges[27];
+    /** Lifetime totals: index 0 story, 1 arcade and 2 challenge. */
     LifeStats life[3];
 } FrontStats;
 
@@ -5069,7 +5190,17 @@ void statisticsPageDraw(PageInfo *page) {
     LifeStats all;
 #ifdef VERSION_US_1_1
     int i;
+    /**
+     * Cursor and selection state of the US 1.1 statistics page, kept on the stack.
+     *
+     * @behavior `textPrint` advances `x` and `y` in place while the page draws the favorite
+     *     character, and `category` is passed on to `statisticsPageDrawInfo`.
+     */
     struct {
+        /**
+         * `x`, `y`: text cursor in pixels. `category`: the statistics category option. `favourite`:
+         * index of the most played character, or -1 for none.
+         */
         int x, y, category, favourite;
     } draw;
     register int type __asm__("$20");
@@ -5245,9 +5376,19 @@ void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, i
     int x, y, i;
     char *text;
 #ifdef VERSION_EU
+    /**
+     * Row pitch of the statistics list on PAL builds.
+     *
+     * @behavior `step` is the distance in pixels from one statistics row to the next.
+     */
     enum { step = 11 };
     y = 112;
 #else
+    /**
+     * Row pitch of the statistics list on NTSC builds.
+     *
+     * @behavior `step` is the distance in pixels from one statistics row to the next.
+     */
     enum { step = 10 };
     y = 93;
 #endif
@@ -5940,8 +6081,22 @@ void signonPageDrawBefore(PageInfo *page) {
  */
 void soZoomStart(int player) {
 #ifdef VERSION_EU
+    /**
+     * Starting rectangle of the dialog zoom on PAL builds, in pixels.
+     *
+     * @behavior With one player, `TOP` and `BOTTOM` are the start edges. Otherwise `TOP_MARGIN`
+     *     and `BOTTOM_MARGIN` offset the edges from the top of the pane window, and `LOWER_SHIFT`
+     *     is subtracted for the lower panes of a three or four player screen.
+     */
     enum { TOP = 104, BOTTOM = 151, TOP_MARGIN = 16, BOTTOM_MARGIN = 112, LOWER_SHIFT = 38 };
 #else
+    /**
+     * Starting rectangle of the dialog zoom on NTSC builds, in pixels.
+     *
+     * @behavior With one player, `TOP` and `BOTTOM` are the start edges. Otherwise `TOP_MARGIN`
+     *     and `BOTTOM_MARGIN` offset the edges from the top of the pane window, and `LOWER_SHIFT`
+     *     is subtracted for the lower panes of a three or four player screen.
+     */
     enum { TOP = 88, BOTTOM = 135, TOP_MARGIN = 14, BOTTOM_MARGIN = 98, LOWER_SHIFT = 32 };
 #endif
     if (frontmpg_numplayers == 1) {
@@ -5975,8 +6130,18 @@ void soZoomStart(int player) {
  */
 void soZoomGfx(void) {
 #ifdef VERSION_EU
+    /**
+     * Final rectangle of the dialog zoom on PAL builds, in pixels.
+     *
+     * @behavior `TOP` and `BOTTOM` are the edges that the growing frame moves toward.
+     */
     enum { TOP = 72, BOTTOM = 183 };
 #else
+    /**
+     * Final rectangle of the dialog zoom on NTSC builds, in pixels.
+     *
+     * @behavior `TOP` and `BOTTOM` are the edges that the growing frame moves toward.
+     */
     enum { TOP = 56, BOTTOM = 167 };
 #endif
     int rect[4];
@@ -6630,8 +6795,18 @@ void goodieMessage(char *msg) {
  */
 void goodieMessageGfx(int frame, u32 color) {
 #ifdef VERSION_EU
+    /**
+     * Frame rate of the PAL announcement animation.
+     *
+     * @behavior `FPS` is the frames per second that scales the slide in, rest and slide out.
+     */
     enum { FPS = 50 };
 #else
+    /**
+     * Frame rate of the NTSC announcement animation.
+     *
+     * @behavior `FPS` is the frames per second that scales the slide in, rest and slide out.
+     */
     enum { FPS = 60 };
 #endif
     int x, y, old, dither;
@@ -6693,8 +6868,18 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.13d8_13f0.s\"");
 void goodiesPageGfx(void) {
     int i;
 #ifdef VERSION_EU
+    /**
+     * Timing of the continue prompt on PAL builds, in timer ticks.
+     *
+     * @behavior The prompt shows for `PROMPT_LENGTH` ticks starting at `PROMPT_START`.
+     */
     enum { PROMPT_START = 50, PROMPT_LENGTH = 100 };
 #else
+    /**
+     * Timing of the continue prompt on NTSC builds, in timer ticks.
+     *
+     * @behavior The prompt shows for `PROMPT_LENGTH` ticks starting at `PROMPT_START`.
+     */
     enum { PROMPT_START = 60, PROMPT_LENGTH = 120 };
 #endif
     frontfxGfx(4);
@@ -6730,8 +6915,22 @@ void goodiesPageGfx(void) {
  */
 void goodiesPageTick(void) {
 #ifdef VERSION_EU
+    /**
+     * Timeline of one unlock announcement on PAL builds, in timer ticks.
+     *
+     * @behavior Cross before `FIRST` jumps there. The timer holds from `HOLD_START` for
+     *     `HOLD_LENGTH` ticks until Cross sets it to `HOLD_END`. Cross from `FAST_START` on skips
+     *     past `NEXT`, the point where the next announcement is fetched.
+     */
     enum { FIRST = 50, HOLD_START = 58, HOLD_LENGTH = 100, FAST_START = 151, HOLD_END = 158, NEXT = 200 };
 #else
+    /**
+     * Timeline of one unlock announcement on NTSC builds, in timer ticks.
+     *
+     * @behavior Cross before `FIRST` jumps there. The timer holds from `HOLD_START` for
+     *     `HOLD_LENGTH` ticks until Cross sets it to `HOLD_END`. Cross from `FAST_START` on skips
+     *     past `NEXT`, the point where the next announcement is fetched.
+     */
     enum { FIRST = 60, HOLD_START = 68, HOLD_LENGTH = 120, FAST_START = 181, HOLD_END = 188, NEXT = 240 };
 #endif
     pageRoot();

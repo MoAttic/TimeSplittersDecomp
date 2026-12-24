@@ -453,11 +453,24 @@ void mcseqWindowSet(void) {
 	zoomboxSet(0, rect, 10368);
 }
 
+/**
+ * Rectangle prefix of a menu box, as the memory card window reads it.
+ *
+ * @behavior `mcseq_pageDraw` takes `y` and `h` of the focused box to place the highlight bar.
+ */
 typedef struct {
+	/** `x`, `y`: top left corner relative to the window. `w`, `h`: size. All are in pixels. */
 	unsigned short x, y, w, h;
 } McBox;
+/**
+ * Head of the page record, as the memory card painter reads it.
+ *
+ * @behavior `mcseq_pageDraw` reads the focused box id to decide which row to highlight.
+ */
 typedef struct {
+	/** Page definition of the window. This painter does not read it. */
 	void *def;
+	/** Id of the focused box, or 0 when nothing is focused. */
 	unsigned short curbox;
 } McPage;
 
@@ -525,14 +538,34 @@ void mcseq_pageDraw(void *pagev)
 		menuitemHighlight(page);
 	}
 }
+/**
+ * Storage of one menu box, used by the memory card page only as a stride.
+ *
+ * @behavior `mcseq_pageTick` passes each element to `stdMenuitemmake`, which fills it, and
+ *     counts the elements used.
+ */
 typedef struct {
+	/** The 24 bytes of one menu box. This unit does not read them. */
 	int words[6];
 } McMenuBox;
 
+/**
+ * Page record of the memory card window, as its tick rewrites it.
+ *
+ * @behavior `mcseq_pageTick` moves the focus through `current`, rebuilds `boxes` and stores
+ *     their number in `count`.
+ */
 typedef struct {
+	/** Page definition of the window. This tick does not read it. */
 	void *def;
+	/**
+	 * Id of the focused box. In the card chooser it is 1 based, and busy states store 666 so that
+	 * no row has focus.
+	 */
 	unsigned short current;
+	/** Box array that the tick fills from the start on every call. */
 	McMenuBox *boxes;
+	/** Number of boxes filled by the last tick. */
 	int count;
 } McMenuPage;
 

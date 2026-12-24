@@ -14,7 +14,11 @@ Source: `src/front/frontfx.c`
 struct WavePoint
 ```
 
-No docblock yet.
+One grid point of the rippling background.
+
+Behavior:
+
+- `frontfxWaveyTexture` computes a grid of points each call and emits its cells with the displacement added to the rest position.
 
 ## Functions
 
