@@ -1121,18 +1121,10 @@ int closestpad(float *, float);
 #define RESP_FLOAT(off) ((float *)c)[(off) / 4]
 
 /**
- * The object record of a prop, seen as words.
- * @behavior chrRespawn zeroes chosen words of it when a character comes back.
- */
-struct RespawnObject {
-    /** The record; only the cleared indices are used here. */
-    int words[48];
-};
-
-/**
  * Returns a character record to its freshly spawned state.
  * @behavior Resets prop alpha and flag bits, per-life fields, timers, floor heights and mine
- *     slots, finds the nearest pad, clears parts of the prop's object, sets movement values by the
+ *     slots, finds the nearest pad, zeroes words 26 to 31 and 42 to 47 of the prop's object instance
+ *     (the two stored positions among them), sets movement values by the
  *     character mode (0 and 1 randomised with newrnd) and picks the head prop.
  * @param c Character record as an int array, with mode, type, head and prop set.
  * @note Mode 2 also sets the right hand item to 26. Mode 3 sets both hand items to 0. Mine slots
@@ -1140,8 +1132,8 @@ struct RespawnObject {
  */
 void chrRespawn(int *c) {
     Prop *p = (Prop *)RESP_INT(3020);
-    int i, mode, game;
-    struct RespawnObject *obj;
+    int i, mode;
+    float *instance;
 
     p->scale = 1.0f;
     p->flags10 = (p->flags10 | 0x40000031) & 0xcfffffff;
@@ -1209,25 +1201,23 @@ void chrRespawn(int *c) {
     RESP_INT(2864) = 0;
     RESP_INT(2904) = 0;
 
-    obj = (struct RespawnObject *)p->ob;
+    instance = (float *)p->ob;
     mode = RESP_INT(8);
     for (i = 19; i >= 0; --i) c[1136 + i] = 0;
     RESP_FLOAT(2964) = 0.02f;
-    __asm__("" : : "m"(RESP_FLOAT(2964)), "r"(curgameparms), "r"(6));
-    game = curgameparms[18];
-    obj->words[26] = 0;
-    obj->words[27] = 0;
-    obj->words[28] = 0;
-    obj->words[29] = 0;
-    obj->words[30] = 0;
-    obj->words[31] = 0;
-    obj->words[42] = 0;
-    obj->words[43] = 0;
-    obj->words[44] = 0;
-    obj->words[45] = 0;
-    obj->words[46] = 0;
-    ((float *)obj)[47] = 0;
-    if (game == 6) RESP_INT(252) = 0;
+    instance[26] = 0;
+    instance[27] = 0;
+    instance[28] = 0;
+    instance[29] = 0;
+    instance[30] = 0;
+    instance[31] = 0;
+    instance[42] = 0;
+    instance[43] = 0;
+    instance[44] = 0;
+    instance[45] = 0;
+    instance[46] = 0;
+    instance[47] = 0;
+    if (curgameparms[18] == 6) RESP_INT(252) = 0;
 
     switch (mode) {
     case 0:

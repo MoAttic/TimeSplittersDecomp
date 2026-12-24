@@ -137,7 +137,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - cam
   - [cam](src/cam/cam.md): 0 types, 6 functions
 - chr
-  - [chr](src/chr/chr.md): 6 types, 27 functions
+  - [chr](src/chr/chr.md): 5 types, 27 functions
 - em
   - [dl](src/em/dl.md): 0 types, 21 functions
   - [em](src/em/em.md): 0 types, 13 functions
