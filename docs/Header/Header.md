@@ -622,14 +622,7 @@ Page: [loading_layout](../include/loading_layout.md)
 
 Page: [lv_layout](../include/lv_layout.md)
 
-- [lv_layout struct MmFileInfo](../include/lv_layout.md#struct-mmfileinfo): Start of the header chunk of a loaded user map, read for the map's music choice. Hazard: mmfileGetInfo returns null for a buffer that is not a valid map, and lvGetTuneNum does not check for it.
 - [lv_layout struct LvPlayer](../include/lv_layout.md#struct-lvplayer): Player object as the level loop sees it: screen window, state, prop and view matrix.
-- [lv_layout struct LvAttachment](../include/lv_layout.md#struct-lvattachment): Prop attached to a character, such as a held item, seen only for its flag word.
-- [lv_layout struct LvCharacter](../include/lv_layout.md#struct-lvcharacter): Character record seen only for the three props attached to it.
-- [lv_layout struct LvProp](../include/lv_layout.md#struct-lvprop): Player prop seen only for its link to the character record.
-- [lv_layout struct LvTag](../include/lv_layout.md#struct-lvtag): DMA tag written at gfxtag to chain a packet into the frame's display list.
-- [lv_layout struct LvTexture](../include/lv_layout.md#struct-lvtexture): Texture preload entry seen for the assigned texture number (US 1.1 only). Hazard: The lookup result is not checked for null.
-- [lv_layout struct LvWindow](../include/lv_layout.md#struct-lvwindow): View of the global screen window used to lay out the US 1.1 loading screen text.
 - [lv_layout struct LvSoundPosition](../include/lv_layout.md#struct-lvsoundposition): World position of a looping ambient sound of a level.
 
 ## include/lvsetup_layout.h

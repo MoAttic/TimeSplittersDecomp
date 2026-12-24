@@ -104,8 +104,8 @@ typedef struct {
     int viewRoom;
     /** Start room used when viewRoom is 0. */
     int fallbackRoom;
-    /** Player data this view does not access. */
-    unsigned char pad388[4];
+    /** Camera target prop; not accessed by bg.c. */
+    struct Prop *camTarget;
     /** Number of entries in rooms. */
     int count;
     /** Visible room numbers for this player. */
@@ -269,7 +269,7 @@ typedef struct BgFloorList {
     /** Number of vertices. */
     int count;
     /** Layer mask (Floor.mask); 0 matches any room, otherwise it must share a bit with the room's layer mask. */
-    unsigned short pad4;
+    unsigned short mask;
     /** Bit 0x10 marks a horizontal floor whose height is that of the first vertex. */
     unsigned short flags;
     /** Vertex positions x, y, z; declared with three, count entries follow. */

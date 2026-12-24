@@ -76,7 +76,7 @@ Behavior:
 
 Returns: track number, or 0 for no music.
 
-Note: The `-snd` switch returns 0. A map file's explicit track wins over its tune setting 0 to 4.
+Note: The `-snd` switch returns 0. A map file's explicit track (MapHeader tune) wins over the default of its tileset 0 to 4.
 
 ### lvGetSkyPropNum
 
@@ -240,6 +240,8 @@ Note: Button 0x800 or a disconnected pad pauses, and button 0x100 calls `ingamem
 void lvGfx(void);
 ```
 
+Pointer hazard: The player's prop and its character record are followed without a null check.
+
 Draws the frame of the current player.
 
 Behavior:
@@ -247,6 +249,7 @@ Behavior:
 - Updates prop rooms, then draws the screen of a front end level, or on gameplay levels the background, first person guns, effects, debug views that are switched on, HUD and menus. It hides the player's own props while the background draws.
 
 Note: `currentplayer` MUST be set. US 1.1 draws the level 104 loading screen here and a DMA failure banner.
+Note: It restores the flags10 words it saved for both held props, but afterwards sets bit 0 of the carried bag or flag prop whatever its earlier value was.
 
 ### lvSoundsReset
 
@@ -302,6 +305,6 @@ Returns: 1 on level 23, otherwise 2.
 
 ## Related
 
-- Uses: [lv_layout](../../include/lv_layout.md), [mm_files](../../include/mm_files.md)
+- Uses: [enemy_layout](../../include/enemy_layout.md), [lv_layout](../../include/lv_layout.md), [mm_files](../../include/mm_files.md), [mm_main_layout](../../include/mm_main_layout.md), [preload_layout](../../include/preload_layout.md), [prop_layout](../../include/prop_layout.md)
 - Used By: none
 - Related Blobs: none

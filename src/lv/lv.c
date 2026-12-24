@@ -32,6 +32,21 @@ typedef struct {
 } LvInfo;
 
 #include "../../include/lv_layout.h"
+#include "../../include/enemy_layout.h"
+#include "../../include/mm_main_layout.h"
+#include "../../include/preload_layout.h"
+#include "../../include/prop_layout.h"
+
+/**
+ * The header of a loaded user map, read for the map's music choice.
+ * @behavior lvGetTuneNum gets it from mmfileGetInfo on mmtempbuffer when level 100 is loaded; it points into that
+ * buffer and owns nothing.
+ * @hazard mmfileGetInfo returns null for a buffer that is not a valid map, and lvGetTuneNum does not check for it.
+ */
+typedef MapHeader MmFileInfo;
+
+/** The current player's character record, which is the type specific data of the player's prop. */
+#define LV_PLAYER_CHR ((EnemyChr *)currentplayer->prop->door)
 
 
 
@@ -358,7 +373,7 @@ const char *lvGetNameFromNum(int level) {
  *
  * @behavior Reads the level table, or the loaded map file on level 100.
  * @return track number, or 0 for no music.
- * @note The `-snd` switch returns 0. A map file's explicit track wins over its tune setting 0 to 4.
+ * @note The `-snd` switch returns 0. A map file's explicit track (MapHeader tune) wins over the default of its tileset 0 to 4.
  */
 int lvGetTuneNum(void) {
     int i;
@@ -367,10 +382,10 @@ int lvGetTuneNum(void) {
     }
     if (lvlevelnum == 100) {
         MmFileInfo *info = mmfileGetInfo(mmtempbuffer);
-        if (info->lock) {
-            return info->lock;
+        if (info->tune) {
+            return info->tune;
         }
-        switch (info->tune) {
+        switch (info->tileset) {
         case 0: return 3;
         case 1: return 2;
         case 2: return 1;
@@ -906,7 +921,7 @@ void lvTickPlayer(void) {
 
 
 int camGetMode(void);
-void bulletMakeAttachedMinesInvisible(struct LvProp *);
+void bulletMakeAttachedMinesInvisible(Prop *);
 void *memdbAlloc(int);
 void dlSetClipTag(int);
 void bgFloorGfx(void);
@@ -941,7 +956,7 @@ void zbtestGfx(void);
 
 #ifdef VERSION_US_1_1
 
-LvTexture *preloadGetTexName(char *);
+Preload *preloadGetTexName(char *);
 int textSelect(int);
 void textSize(int *, int *, char *);
 void textOutline(int, int, char *, int, int);
@@ -959,13 +974,16 @@ void dlTextureRectangle(int, int, int, int, int, int, int, int, int);
  *     It hides the player's own props while the background draws.
  * @note `currentplayer` MUST be set. US 1.1 draws the level 104 loading screen here and a DMA
  *     failure banner.
+ * @note It restores the flags10 words it saved for both held props, but afterwards sets bit 0 of the
+ *     carried bag or flag prop whatever its earlier value was.
+ * @hazard The player's prop and its character record are followed without a null check.
  */
 void lvGfx(void) {
 #ifdef VERSION_US_1_1
     char buf[2000];
 #endif
     u32 flags[4];
-    LvAttachment *held[2];
+    Prop *held[2];
     u32 *packet, *matrix;
 
     propUpdateRooms();
@@ -988,7 +1006,7 @@ void lvGfx(void) {
         int w, h, x, y, i;
 
         for (i = 0; i < 3; i++) {
-            loadingtexnum[i] = preloadGetTexName(loadingtexfilenames[i])->tex;
+            loadingtexnum[i] = preloadGetTexName(loadingtexfilenames[i])->loaded;
         }
         windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         windowGfx();
@@ -997,16 +1015,16 @@ void lvGfx(void) {
         textSelect(2);
         fontflags &= ~1;
         textSize(&w, &h, buf);
-        x = window.centrex - w / 2;
-        y = window.centrey - 80;
+        x = window.xc - w / 2;
+        y = window.yc - 80;
         dlSetBlend(2);
         textOutline(x, y, buf, 0x40787880, 0x5080);
         sprintf(buf, "Loading...\n");
         textSelect(1);
         fontflags &= ~1;
         textSize(&w, &h, buf);
-        x = window.centrex - w / 2;
-        y = window.centrey - h / 2;
+        x = window.xc - w / 2;
+        y = window.yc - h / 2;
         dlSetBlend(2);
         textPrint(&x, &y, buf, 0x7f7f7f7f);
         dlSelectTextureKick(loadingtexnum[0]);
@@ -1021,8 +1039,8 @@ void lvGfx(void) {
                      "(C) Free Radical Design Limited 1999-2000. All rights reserved.\n");
         fontflags |= 1;
         textSize(&w, &h, buf);
-        x = window.centrex - w / 2;
-        y = window.bottom - h - 10;
+        x = window.xc - w / 2;
+        y = window.y1 - h - 10;
         dlSetBlend(2);
         textPrint(&x, &y, buf, 0x7f7f7f7f);
         fontflags &= ~1;
@@ -1048,38 +1066,38 @@ void lvGfx(void) {
         windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         windowGfx();
         dlSetClipTag(1);
-        held[0] = currentplayer->prop->character->right;
+        held[0] = (Prop *)LV_PLAYER_CHR->left;
         __asm__("" : "+m"(currentplayer->prop) : "m"(held[0]));
-        held[1] = currentplayer->prop->character->left;
-        flags[1] = held[0] ? held[0]->flags : 0;
-        flags[2] = held[1] ? held[1]->flags : 0;
+        held[1] = (Prop *)LV_PLAYER_CHR->right;
+        flags[1] = held[0] ? held[0]->flags10 : 0;
+        flags[2] = held[1] ? held[1]->flags10 : 0;
         if (camGetMode() != 2) {
             bulletMakeAttachedMinesInvisible(currentplayer->prop);
             if (held[0]) {
-                held[0]->flags &= ~1u;
+                held[0]->flags10 &= ~1u;
             }
             if (held[1]) {
-                held[1]->flags &= ~1u;
+                held[1]->flags10 &= ~1u;
             }
-            if (currentplayer->prop->character->extra) {
-                currentplayer->prop->character->extra->flags &= ~1u;
+            if (LV_PLAYER_CHR->dropTarget) {
+                ((Prop *)LV_PLAYER_CHR->dropTarget)->flags10 &= ~1u;
             }
-            if (currentplayer->prop->character->left) {
-                currentplayer->prop->character->left->flags &= ~1u;
+            if (LV_PLAYER_CHR->right) {
+                ((Prop *)LV_PLAYER_CHR->right)->flags10 &= ~1u;
             }
-            if (currentplayer->prop->character->right) {
-                currentplayer->prop->character->right->flags &= ~1u;
+            if (LV_PLAYER_CHR->left) {
+                ((Prop *)LV_PLAYER_CHR->left)->flags10 &= ~1u;
             }
         }
         bgGfx();
         if (held[0]) {
-            held[0]->flags = flags[1];
+            held[0]->flags10 = flags[1];
         }
         if (held[1]) {
-            held[1]->flags = flags[2];
+            held[1]->flags10 = flags[2];
         }
-        if (currentplayer->prop->character->extra) {
-            currentplayer->prop->character->extra->flags |= 1;
+        if (LV_PLAYER_CHR->dropTarget) {
+            ((Prop *)LV_PLAYER_CHR->dropTarget)->flags10 |= 1;
         }
         if (currentplayer->state != 4 && camGetMode() != 2) {
             gunGfx();

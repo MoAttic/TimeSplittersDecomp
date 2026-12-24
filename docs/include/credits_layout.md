@@ -145,5 +145,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [credits](../src/fx/credits.md)
+- Used By: [lv_layout](lv_layout.md), [credits](../src/fx/credits.md)
 - Related Blobs: none
