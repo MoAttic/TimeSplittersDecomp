@@ -12,6 +12,8 @@ RoomLightInitial *roomlightinitial __attribute__((section(".sdata"))) = 0;
 
 /**
  * Restarts the room light system and clears every light.
+ * @behavior Sets each room light from roomlightinitial, or to constant full white without one, and clears each
+ * room's slice of the override block.
  */
 void roomlightRestart(void)
 {
@@ -90,6 +92,7 @@ void roomlightRestart(void)
 
 /**
  * Resets the room light system for a new level.
+ * @behavior Allocates roomlights and an override block sized for every room part, then calls roomlightRestart.
  */
 void roomlightReset(void)
 {
@@ -106,6 +109,7 @@ void roomlightReset(void)
 
 /**
  * Ends the room light system.
+ * @behavior Drops roomlights unless the level is restarting; the memory itself is not freed here.
  */
 void roomlightEnd(void)
 {
@@ -117,41 +121,33 @@ void roomlightEnd(void)
 /**
  * Tints a vertex colour list by a colour and a factor.
  *
+ * @behavior Writes, per 8 bit channel, col + (source - col) * fac / 256, limited to the source channel.
  * @param src Source colours.
  * @param dst Destination colours.
- * @param count Number of colours.
+ * @param count Number of colours. MUST be above 0.
  * @param col Tint colour.
  * @param fac Blend factor.
  */
 void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsigned fac)
 {
-    register unsigned colour __asm__("$3") = col;
-    register unsigned scale __asm__("$2") = fac;
-    register unsigned base __asm__("$8");
-    register unsigned factors __asm__("$9");
-    __asm__(".set push\n\t.set arch=r5900\n\t"
-            "pextlb %0,$0,%2\n\tpextlb %0,$0,%0\n\t"
-            "pextlb %1,$0,%3\n\tpextlb %1,$0,%1\n\t.set pop"
-            : "=&r"(base), "=r"(factors) : "r"(colour), "r"(scale));
-    for (;;) {
-        register unsigned pixel __asm__("$7") = *src;
-        register unsigned delta __asm__("$10");
-        register unsigned result __asm__("$11");
-        __asm__(".set push\n\t.set arch=r5900\n\t"
-                "pextlb %0,$0,%0\n\tpextlb %0,$0,%0\n\t"
-                "psubh %1,%0,%2\n\tpref 0,4(%3)\n\tpmulth %1,%1,%4\n\t.set pop"
-                : "+r"(pixel), "=&r"(delta) : "r"(base), "r"(src), "r"(factors));
-        __asm__("addi %0,%0,4\n\taddi %1,%1,4\n\taddi %2,%2,-1"
-                : "+r"(src), "+r"(dst), "+r"(count));
-        __asm__(".set push\n\t.set arch=r5900\n\t"
-                "psrlh %0,%1,8\n\tpaddh %0,%2,%0\n\tpminh %0,%0,%3\n\t"
-                "ppacb %0,$0,%0\n\tppacb %0,$0,%0\n\t.set pop"
-                : "=&r"(result) : "r"(delta), "r"(base), "r"(pixel), "r"(count));
-        __asm__("" : "+r"(result), "+r"(count));
-        __asm__("" : "+r"(dst));
-        dst[-1] = result;
-        if (!count) return;
-    }
+    /* EE parallel byte arithmetic has no C form. */
+    __asm__ __volatile__(
+        ".set push\n\t.set arch=r5900\n\t.set noreorder\n\t"
+        "pextlb $8,$0,%3\n\tpextlb $8,$0,$8\n\t"
+        "pextlb $9,$0,%4\n\tpextlb $9,$0,$9\n"
+        "1:\n\t"
+        "lw $7,0(%0)\n\t"
+        "pextlb $7,$0,$7\n\tpextlb $7,$0,$7\n\t"
+        "psubh $10,$7,$8\n\tpref 0,4(%0)\n\tpmulth $10,$10,$9\n\t"
+        "addi %0,%0,4\n\taddi %1,%1,4\n\taddi %2,%2,-1\n\t"
+        "psrlh $11,$10,8\n\tpaddh $11,$8,$11\n\tpminh $11,$11,$7\n\t"
+        "ppacb $11,$0,$11\n\tppacb $11,$0,$11\n\t"
+        "bnez %2,1b\n\t"
+        "sw $11,-4(%1)\n\t"
+        ".set pop"
+        : "+r"(src), "+r"(dst), "+r"(count)
+        : "r"(col), "r"(fac)
+        : "$7", "$8", "$9", "$10", "$11", "memory");
 }
 
 void obPrecalcDbufGfxData(RoomLightSet *inst);
@@ -159,7 +155,9 @@ void obPrecalcDbufGfxData(RoomLightSet *inst);
 /**
  * Applies a room light to an object instance.
  *
- * @param object Object instance.
+ * @behavior Flips the instance's colour buffer, building the double buffers first if needed, and retints both
+ * geometry chains of every part into it.
+ * @param object Object instance, read as a RoomLightSet.
  * @param light Light to apply.
  */
 void obInstLight(void *object, RoomLight *light)
@@ -236,6 +234,8 @@ void obInstLight(void *object, RoomLight *light)
 /**
  * Gets the light colour and intensity of a room.
  *
+ * @behavior Returns the room's starting colour and the low byte of its current light; writes nothing on levels
+ * without roomlightinitial.
  * @param room Room index.
  * @param col Receives the colour.
  * @param intensity Receives the intensity.
@@ -256,6 +256,8 @@ int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *i
 /**
  * Gets the light colour and intensity of a room.
  *
+ * @behavior Returns the room's starting colour and the low byte of its current light; writes nothing on levels
+ * without roomlightinitial.
  * @param room Room index.
  * @param col Receives the colour.
  * @param intensity Receives the intensity.
@@ -279,11 +281,20 @@ int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *i
 #define ROOMLIGHT_FPS 60.0f
 #endif
 
+/* One 8 bit channel of the light colour, amount of the way from col1 to col2. */
+#define ROOMLIGHT_LERP(shift) \
+    (((light->col1 >> (shift)) & 255) + \
+     (int)(amount * (int)(((light->col2 >> (shift)) & 255) - ((light->col1 >> (shift)) & 255))))
+
 unsigned int newrnd(void);
 float sinf(float x);
 
 /**
  * Ticks every room light each frame. Animates colours by mode and speed.
+ *
+ * @behavior Updates cur of each light and retints the room unless the result is all ones.
+ * @bug A flicker light (mode 3) sets no amount on a frame with updateframesi 0, so it uses whatever amount the
+ * previous room of the loop left, or an undefined value for the first.
  */
 void roomlightTick(void)
 {
@@ -292,9 +303,7 @@ void roomlightTick(void)
         RoomLight *light = &roomlights[i + 1];
         RoomProp *rp = roomprops[i + 1];
         float amount;
-        register float prior __asm__("$f20");
-        int r, g, a;
-        register int b __asm__("$6");
+        int r, g, b, a;
         switch (light->mode) {
         case 0:
             amount = light->phase;
@@ -312,9 +321,6 @@ void roomlightTick(void)
             amount = light->phase >= 0.5f ? 1.0f : 0.0f;
             break;
         case 3:
-            /* The flicker path keeps the value in f20 between frame updates. */
-            __asm__("" : "=f"(prior));
-            amount = prior;
             if (updateframesi)
                 amount = newrnd() * (1.0f / 4294967296.0f) < light->phase ? 1.0f : 0.0f;
             break;
@@ -322,30 +328,22 @@ void roomlightTick(void)
             amount = 1.0f;
             break;
         }
-        r = (light->col1 >> 24) & 255;
-        g = (light->col1 >> 16) & 255;
-        b = (light->col1 >> 8) & 255;
-        a = (light->col1 >> 0) & 255;
-        {
-            register float dr = ((int)((light->col2 >> 24) & 255) - r);
-            register float dg __asm__("$f3") = ((int)((light->col2 >> 16) & 255) - g);
-            float db = ((int)((light->col2 >> 8) & 255) - b);
-            float da = ((int)((light->col2 >> 0) & 255) - a);
-            r += (int)(amount * dr);
-            g += (int)(amount * dg);
-            b += (int)(amount * db);
-            a += (int)(amount * da);
-        }
+        r = ROOMLIGHT_LERP(24);
+        g = ROOMLIGHT_LERP(16);
+        b = ROOMLIGHT_LERP(8);
+        a = ROOMLIGHT_LERP(0);
         light->cur = ((unsigned)r << 24) | (g << 16) | (b << 8) | a;
         if (light->cur != 0xffffffff)
             obInstLight(rp->lightList, light);
     }
 }
 #undef ROOMLIGHT_FPS
+#undef ROOMLIGHT_LERP
 
 /**
  * Sets the light mode of a room.
  *
+ * @behavior Overwrites the settings of the live light; mask and cur are left as they are.
  * @param room Room index.
  * @param mode Light mode.
  * @param col1 First colour.

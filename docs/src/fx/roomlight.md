@@ -20,6 +20,10 @@ void roomlightRestart(void);
 
 Restarts the room light system and clears every light.
 
+Behavior:
+
+- Sets each room light from roomlightinitial, or to constant full white without one, and clears each room's slice of the override block.
+
 ### roomlightReset
 
 ```c
@@ -27,6 +31,10 @@ void roomlightReset(void);
 ```
 
 Resets the room light system for a new level.
+
+Behavior:
+
+- Allocates roomlights and an override block sized for every room part, then calls roomlightRestart.
 
 ### roomlightEnd
 
@@ -36,6 +44,10 @@ void roomlightEnd(void);
 
 Ends the room light system.
 
+Behavior:
+
+- Drops roomlights unless the level is restarting; the memory itself is not freed here.
+
 ### vtxlistcolour
 
 ```c
@@ -44,11 +56,15 @@ void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsign
 
 Tints a vertex colour list by a colour and a factor.
 
+Behavior:
+
+- Writes, per 8 bit channel, col + (source - col) * fac / 256, limited to the source channel.
+
 Parameters:
 
 - `src`: Source colours.
 - `dst`: Destination colours.
-- `count`: Number of colours.
+- `count`: Number of colours. MUST be above 0.
 - `col`: Tint colour.
 - `fac`: Blend factor.
 
@@ -60,9 +76,13 @@ void obInstLight(void *object, RoomLight *light);
 
 Applies a room light to an object instance.
 
+Behavior:
+
+- Flips the instance's colour buffer, building the double buffers first if needed, and retints both geometry chains of every part into it.
+
 Parameters:
 
-- `object`: Object instance.
+- `object`: Object instance, read as a RoomLightSet.
 - `light`: Light to apply.
 
 ### roomlightGetRoomColourIntensity
@@ -72,6 +92,10 @@ int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *i
 ```
 
 Gets the light colour and intensity of a room.
+
+Behavior:
+
+- Returns the room's starting colour and the low byte of its current light; writes nothing on levels without roomlightinitial.
 
 Parameters:
 
@@ -89,7 +113,13 @@ Note: Quirk: two build variants exist and share this name.
 void roomlightTick(void);
 ```
 
+Original bug: A flicker light (mode 3) sets no amount on a frame with updateframesi 0, so it uses whatever amount the previous room of the loop left, or an undefined value for the first.
+
 Ticks every room light each frame. Animates colours by mode and speed.
+
+Behavior:
+
+- Updates cur of each light and retints the room unless the result is all ones.
 
 ### roomlightSet
 
@@ -98,6 +128,10 @@ void roomlightSet(int room, int mode, int col1, int col2, float speed, float pha
 ```
 
 Sets the light mode of a room.
+
+Behavior:
+
+- Overwrites the settings of the live light; mask and cur are left as they are.
 
 Parameters:
 
