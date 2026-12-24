@@ -3924,7 +3924,7 @@ void spawn(Enemy *e) {
         AT_F(c, 2836) = 0.5f;
     } else {
         register float skill __asm__("$f5");
-        register float spread __asm__("$f3");
+        float spread;
         register float base __asm__("$f2");
         unsigned int r = newrnd();
         int id = c->idx;
@@ -3944,7 +3944,7 @@ void spawn(Enemy *e) {
         level = curgameparms[27];
         skill = level / 40.0f;
         {
-            register float bias __asm__("$f4");
+            float bias;
             gain = 0.8f;
             rn = 0.01f;
             bias = 0.1f;
