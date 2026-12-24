@@ -85,6 +85,7 @@
   - [player_layout](include/player_layout.md)
   - [preload_layout](include/preload_layout.md)
   - [printf_layout](include/printf_layout.md)
+  - [prop](include/prop.md)
   - [prop_layout](include/prop_layout.md)
   - [propsetup_layout](include/propsetup_layout.md)
   - [ps2regs](include/ps2regs.md)

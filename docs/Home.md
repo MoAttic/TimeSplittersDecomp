@@ -90,6 +90,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [player_layout](include/player_layout.md): 7 types, 0 functions
 - [preload_layout](include/preload_layout.md): 1 type, 0 functions
 - [printf_layout](include/printf_layout.md): 1 type, 0 functions
+- [prop](include/prop.md): 0 types, 5 functions
 - [prop_layout](include/prop_layout.md): 41 types, 0 functions
 - [propsetup_layout](include/propsetup_layout.md): 2 types, 0 functions
 - [ps2regs](include/ps2regs.md): 1 type, 0 functions

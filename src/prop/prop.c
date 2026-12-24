@@ -40,54 +40,805 @@ void obInstSetOverrideStates(void *ob, int, int, int, int);
 int newrnd(void);
 void specialfxNewSpawn(int type, float *pos, int rnd, int, Prop *p);
 
-__asm__(".include \"asm/data/prop/prop.c.0/data.s\"");
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.0000_5350.s\"");
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0000_0008.s\"");
-__asm__(".pushsection .sdata,\"aw\",@progbits\n"
-#if defined(VERSION_US_1_1)
-        ".set pivotPi, . - 0x1e74\n"
-        ".set pickupHeightMode7, . - 0x1cd8\n"
-        ".set pickupHeightRaised, pickupHeightMode7 + 4\n"
-        ".set pickupHeightDefault, pickupHeightMode7 + 8\n"
-#elif defined(VERSION_EU)
-        ".set pivotPi, . - 0x3658\n"
-        ".set pickupHeightMode7, . - 0x34b8\n"
-#else
-        ".set pivotPi, . - 0x1f78\n"
-        ".set pickupHeightMode7, . - 0x1dd8\n"
-#endif
-#ifndef VERSION_US_1_1
-        ".set pickupHeightType8, pickupHeightMode7 + 4\n"
-        ".set pickupHeightRaised, pickupHeightMode7 + 8\n"
-        ".set pickupHeightDefault, pickupHeightMode7 + 12\n"
-#endif
-#ifdef VERSION_US_1_1
-        ".set autogunDamagePi, pickupHeightMode7 + 52\n"
-#else
-        ".set autogunDamagePi, pickupHeightMode7 + 56\n"
-#endif
-        ".set deergunDamagePi, autogunDamagePi + 4\n"
-        ".set deergunBlastOffset, autogunDamagePi + 8\n"
-        ".set roomSearchMargin, pivotPi + 28\n"
-        ".set propBoundsMin, . + 0xdc0\n"
-        ".set propBoundsMax, . + 0xdc4\n"
-        ".set propKeyEntryFormat, . + 0xdc8\n"
-        ".set propKeyBackupFormat, . + 0xdd0\n"
-        ".set doorTravel280, pivotPi + 12\n"
-        ".set doorTravel170, pivotPi + 16\n"
-        ".set doorTravel171, pivotPi + 20\n"
-        ".set doorTravel172, pivotPi + 24\n"
-        ".set baseDamageFirstThreshold, autogunDamagePi - 8\n"
-        ".set baseDamageThirdThreshold, autogunDamagePi - 4\n"
-#ifdef VERSION_US_1_1
-        ".set noPropFloor, . + 0xe0c\n"
-#else
-        ".set noPropFloor, . + 0xdf4\n"
-#endif
-        ".popsection");
-__asm__(".include \"asm/data/prop/prop.c.0/sdata.s\"");
-__asm__(".include \"asm/data/prop/prop.c.0/sbss.s\"");
-__asm__(".include \"asm/data/prop/prop.c.0/bss.s\"");
+/**
+ * Number of pickup position quads in use; starts at 999999.
+ * @behavior pickupposRestart and the pickup position functions maintain it.
+ */
+int num_pickuppos = 999999;
+
+/**
+ * Texture number of the pickup position marker, or -1 before it is looked up.
+ */
+int pickuppos_texnum = -1;
+
+/**
+ * Nonzero once the level control panel has been used.
+ */
+int controlPanelActivated = 0;
+
+/**
+ * Frame number of the last hit reaction.
+ */
+int lastreactionframenum = 0;
+
+/**
+ * Static description of every prop id, indexed by id.
+ * @behavior Each row holds the kind bit, the model pointer (null until first use), the editor name, the address of the
+ *     model file path (0 when the id has no model), two relocation words and the behaviour flags. propNew loads models
+ *     on first use and propReset clears the cached pointers.
+ * @hazard The path column is an address stored in the int field PropDef::obnum.
+ */
+PropDef proptable[713] = {
+    {8, 0, "CHR01", (int)"host0:ob/chrs/chr01.raw", {0, 0}, 16},
+    {8, 0, "CHR02", (int)"host0:ob/chrs/chr02.raw", {1, 0}, 16},
+    {8, 0, "CHR03", (int)"host0:ob/chrs/chr03.raw", {0, 0}, 16},
+    {8, 0, "CHR04", (int)"host0:ob/chrs/chr04.raw", {1, 0}, 16},
+    {8, 0, "CHR05", (int)"host0:ob/chrs/chr05.raw", {0, 0}, 16},
+    {8, 0, "CHR06", (int)"host0:ob/chrs/chr06.raw", {1, 0}, 16},
+    {8, 0, "CHR07", (int)"host0:ob/chrs/chr07.raw", {0, 0}, 16},
+    {8, 0, "CHR08", (int)"host0:ob/chrs/chr08.raw", {1, 0}, 16},
+    {8, 0, "CHR09", (int)"host0:ob/chrs/chr09.raw", {0, 0}, 16},
+    {8, 0, "CHR10", (int)"host0:ob/chrs/chr10.raw", {1, 0}, 16},
+    {8, 0, "CHR11", (int)"host0:ob/chrs/chr11.raw", {0, 0}, 16},
+    {8, 0, "CHR12", (int)"host0:ob/chrs/chr12.raw", {1, 0}, 16},
+    {8, 0, "CHR13", (int)"host0:ob/chrs/chr13.raw", {0, 0}, 16},
+    {8, 0, "CHR14", (int)"host0:ob/chrs/chr14.raw", {1, 0}, 16},
+    {8, 0, "CHR15", (int)"host0:ob/chrs/chr15.raw", {0, 0}, 16},
+    {8, 0, "CHR16", (int)"host0:ob/chrs/chr16.raw", {1, 0}, 16},
+    {8, 0, "CHR17", (int)"host0:ob/chrs/chr17.raw", {0, 0}, 16},
+    {8, 0, "CHR18", (int)"host0:ob/chrs/chr18.raw", {1, 0}, 16},
+    {8, 0, "CHR19", (int)"host0:ob/chrs/chr19.raw", {0, 0}, 16},
+    {8, 0, "CHR20", (int)"host0:ob/chrs/chr20.raw", {0, 0}, 16},
+    {8, 0, "CHR21", (int)"host0:ob/chrs/chr21.raw", {0, 0}, 16},
+    {8, 0, "CHR22", (int)"host0:ob/chrs/chr22.raw", {0, 0}, 16},
+    {8, 0, "CHR23", (int)"host0:ob/chrs/chr23.raw", {0, 0}, 16},
+    {8, 0, "CHR24", (int)"host0:ob/chrs/chr24.raw", {1, 0}, 16},
+    {8, 0, "CHR25", (int)"host0:ob/chrs/chr25.raw", {0, 0}, 16},
+    {8, 0, "CHR26", (int)"host0:ob/chrs/chr26.raw", {1, 0}, 16},
+    {8, 0, "CHR27", (int)"host0:ob/chrs/chr27.raw", {1, 0}, 16},
+    {8, 0, "CHR28", (int)"host0:ob/chrs/chr28.raw", {0, 0}, 16},
+    {8, 0, "CHR29", (int)"host0:ob/chrs/chr29.raw", {0, 0}, 16},
+    {8, 0, "CHR30", (int)"host0:ob/chrs/chr30.raw", {0, 0}, 16},
+    {8, 0, "CHR31", (int)"host0:ob/chrs/chr31.raw", {0, 0}, 16},
+    {8, 0, "CHR32", (int)"host0:ob/chrs/chr32.raw", {0, 0}, 16},
+    {8, 0, "CHR33", (int)"host0:ob/chrs/chr33.raw", {0, 0}, 16},
+    {8, 0, "CHR34", (int)"host0:ob/chrs/chr34.raw", {0, 0}, 16},
+    {8, 0, "CHR35", (int)"host0:ob/chrs/chr35.raw", {0, 0}, 16},
+    {8, 0, "CHR36", (int)"host0:ob/chrs/chr36.raw", {0, 0}, 16},
+    {8, 0, "CHR37", (int)"host0:ob/chrs/chr37.raw", {0, 0}, 16},
+    {8, 0, "CHR38", (int)"host0:ob/chrs/chr38.raw", {0, 0}, 16},
+    {8, 0, "CHR39", (int)"host0:ob/chrs/chr39.raw", {0, 0}, 16},
+    {8, 0, "CHR40", (int)"host0:ob/chrs/chr40.raw", {0, 0}, 16},
+    {8, 0, "CHR41", (int)"host0:ob/chrs/chr41.raw", {0, 0}, 16},
+    {8, 0, "CHR42", (int)"host0:ob/chrs/chr42.raw", {0, 0}, 16},
+    {8, 0, "CHR43", (int)"host0:ob/chrs/chr43.raw", {0, 0}, 16},
+    {8, 0, "CHR44", (int)"host0:ob/chrs/chr44.raw", {0, 0}, 16},
+    {8, 0, "CHR45", (int)"host0:ob/chrs/chr45.raw", {0, 0}, 16},
+    {8, 0, "CHR46", (int)"host0:ob/chrs/chr46.raw", {0, 0}, 16},
+    {8, 0, "CHR47", (int)"host0:ob/chrs/chr47.raw", {0, 0}, 16},
+    {8, 0, "CHR48", (int)"host0:ob/chrs/chr48.raw", {0, 0}, 16},
+    {8, 0, "CHR49", (int)"host0:ob/chrs/chr49.raw", {0, 0}, 16},
+    {8, 0, "CHR50", (int)"host0:ob/chrs/chr50.raw", {0, 0}, 16},
+    {8, 0, "CHR51", (int)"host0:ob/chrs/chr51.raw", {0, 0}, 16},
+    {8, 0, "CHR52", (int)"host0:ob/chrs/chr52.raw", {0, 0}, 16},
+    {8, 0, "CHR53", (int)"host0:ob/chrs/chr53.raw", {0, 0}, 16},
+    {8, 0, "CHR54", (int)"host0:ob/chrs/chr54.raw", {1, 0}, 16},
+    {8, 0, "CHR55", (int)"host0:ob/chrs/chr55.raw", {1, 0}, 16},
+    {8, 0, "CHR56", (int)"host0:ob/chrs/chr56.raw", {0, 0}, 16},
+    {8, 0, "CHR57", (int)"host0:ob/chrs/chr57.raw", {0, 0}, 16},
+    {8, 0, "CHR58", (int)"host0:ob/chrs/chr58.raw", {0, 0}, 16},
+    {8, 0, "CHR59", (int)"host0:ob/chrs/chr59.raw", {1, 0}, 16},
+    {8, 0, "CHR60", (int)"host0:ob/chrs/chr60.raw", {0, 0}, 16},
+    {8, 0, "CHR61", (int)"host0:ob/chrs/chr61.raw", {0, 0}, 16},
+    {8, 0, "CHR62", (int)"host0:ob/chrs/chr62.raw", {0, 0}, 16},
+    {8, 0, "CHR63", (int)"host0:ob/chrs/chr63.raw", {0, 0}, 16},
+    {8, 0, "CHR64", (int)"host0:ob/chrs/chr64.raw", {0, 0}, 16},
+    {8, 0, "CHR65", (int)"host0:ob/chrs/chr65.raw", {0, 0}, 16},
+    {8, 0, "CHR66", (int)"host0:ob/chrs/chr66.raw", {0, 0}, 16},
+    {8, 0, "CHR67", (int)"host0:ob/chrs/chr67.raw", {0, 0}, 16},
+    {8, 0, "CHR68", (int)"host0:ob/chrs/chr68.raw", {0, 0}, 16},
+    {8, 0, "CHR69", (int)"host0:ob/chrs/chr69.raw", {0, 0}, 16},
+    {8, 0, "CHR70", (int)"host0:ob/chrs/chr70.raw", {0, 0}, 16},
+    {8, 0, "CHR71", (int)"host0:ob/chrs/chr71.raw", {0, 0}, 16},
+    {8, 0, "CHR72", (int)"host0:ob/chrs/chr72.raw", {0, 0}, 16},
+    {8, 0, "CHR73", (int)"host0:ob/chrs/chr73.raw", {0, 0}, 16},
+    {8, 0, "CHR74", (int)"host0:ob/chrs/chr74.raw", {0, 0}, 16},
+    {8, 0, "CHR75", (int)"host0:ob/chrs/chr75.raw", {0, 0}, 16},
+    {8, 0, "CHR76", (int)"host0:ob/chrs/chr76.raw", {0, 0}, 16},
+    {8, 0, "CHR77", (int)"host0:ob/chrs/chr77.raw", {0, 0}, 16},
+    {8, 0, "CHR78", (int)"host0:ob/chrs/chr78.raw", {0, 0}, 16},
+    {8, 0, "CHR79", (int)"host0:ob/chrs/chr79.raw", {0, 0}, 16},
+    {8, 0, "CHR80", (int)"host0:ob/chrs/chr80.raw", {-1, 0}, 16},
+    {8, 0, "FE_CHR01", (int)"host0:front/data/fe_chrs/chr01.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR02", (int)"host0:front/data/fe_chrs/chr02.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR03", (int)"host0:front/data/fe_chrs/chr03.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR04", (int)"host0:front/data/fe_chrs/chr04.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR05", (int)"host0:front/data/fe_chrs/chr05.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR06", (int)"host0:front/data/fe_chrs/chr06.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR07", (int)"host0:front/data/fe_chrs/chr07.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR08", (int)"host0:front/data/fe_chrs/chr08.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR09", (int)"host0:front/data/fe_chrs/chr09.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR10", (int)"host0:front/data/fe_chrs/chr10.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR11", (int)"host0:front/data/fe_chrs/chr11.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR12", (int)"host0:front/data/fe_chrs/chr12.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR13", (int)"host0:front/data/fe_chrs/chr13.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR14", (int)"host0:front/data/fe_chrs/chr14.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR15", (int)"host0:front/data/fe_chrs/chr15.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR16", (int)"host0:front/data/fe_chrs/chr16.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR17", (int)"host0:front/data/fe_chrs/chr17.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR18", (int)"host0:front/data/fe_chrs/chr18.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR19", (int)"host0:front/data/fe_chrs/chr19.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR20", (int)"host0:front/data/fe_chrs/chr20.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR21", (int)"host0:front/data/fe_chrs/chr21.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR22", (int)"host0:front/data/fe_chrs/chr22.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR23", (int)"host0:front/data/fe_chrs/chr23.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR24", (int)"host0:front/data/fe_chrs/chr24.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR25", (int)"host0:front/data/fe_chrs/chr25.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR26", (int)"host0:front/data/fe_chrs/chr26.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR27", (int)"host0:front/data/fe_chrs/chr27.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR28", (int)"host0:front/data/fe_chrs/chr28.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR29", (int)"host0:front/data/fe_chrs/chr29.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR30", (int)"host0:front/data/fe_chrs/chr30.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR31", (int)"host0:front/data/fe_chrs/chr31.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR32", (int)"host0:front/data/fe_chrs/chr32.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR33", (int)"host0:front/data/fe_chrs/chr33.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR34", (int)"host0:front/data/fe_chrs/chr34.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR35", (int)"host0:front/data/fe_chrs/chr35.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR36", (int)"host0:front/data/fe_chrs/chr36.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR37", (int)"host0:front/data/fe_chrs/chr37.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR38", (int)"host0:front/data/fe_chrs/chr38.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR39", (int)"host0:front/data/fe_chrs/chr39.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR40", (int)"host0:front/data/fe_chrs/chr40.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR41", (int)"host0:front/data/fe_chrs/chr41.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR42", (int)"host0:front/data/fe_chrs/chr42.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR43", (int)"host0:front/data/fe_chrs/chr43.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR44", (int)"host0:front/data/fe_chrs/chr44.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR45", (int)"host0:front/data/fe_chrs/chr45.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR46", (int)"host0:front/data/fe_chrs/chr46.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR47", (int)"host0:front/data/fe_chrs/chr47.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR48", (int)"host0:front/data/fe_chrs/chr48.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR49", (int)"host0:front/data/fe_chrs/chr49.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR50", (int)"host0:front/data/fe_chrs/chr50.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR51", (int)"host0:front/data/fe_chrs/chr51.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR52", (int)"host0:front/data/fe_chrs/chr52.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR53", (int)"host0:front/data/fe_chrs/chr53.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR54", (int)"host0:front/data/fe_chrs/chr54.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR55", (int)"host0:front/data/fe_chrs/chr55.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR56", (int)"host0:front/data/fe_chrs/chr56.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR57", (int)"host0:front/data/fe_chrs/chr57.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR58", (int)"host0:front/data/fe_chrs/chr58.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR59", (int)"host0:front/data/fe_chrs/chr59.raw", {1, 0}, 16},
+    {8, 0, "FE_CHR60", (int)"host0:front/data/fe_chrs/chr60.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR61", (int)"host0:front/data/fe_chrs/chr61.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR62", (int)"host0:front/data/fe_chrs/chr62.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR63", (int)"host0:front/data/fe_chrs/chr63.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR64", (int)"host0:front/data/fe_chrs/chr64.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR65", (int)"host0:front/data/fe_chrs/chr65.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR66", (int)"host0:front/data/fe_chrs/chr66.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR67", (int)"host0:front/data/fe_chrs/chr67.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR68", (int)"host0:front/data/fe_chrs/chr68.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR69", (int)"host0:front/data/fe_chrs/chr69.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR70", (int)"host0:front/data/fe_chrs/chr70.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR71", (int)"host0:front/data/fe_chrs/chr71.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR72", (int)"host0:front/data/fe_chrs/chr72.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR73", (int)"host0:front/data/fe_chrs/chr73.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR74", (int)"host0:front/data/fe_chrs/chr74.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR75", (int)"host0:front/data/fe_chrs/chr75.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR76", (int)"host0:front/data/fe_chrs/chr76.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR77", (int)"host0:front/data/fe_chrs/chr77.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR78", (int)"host0:front/data/fe_chrs/chr78.raw", {0, 0}, 16},
+    {8, 0, "FE_CHR79", (int)"host0:front/data/fe_chrs/chr79.raw", {0, 0}, 16},
+    {1, 0, "MPH_PROP", (int)"host0:ob/props/maleperhor_prop.raw", {-1, 0}, 1},
+    {1, 0, "FFC_PROP", (int)"host0:ob/props/fefutcopprop2.raw", {-1, 0}, 1},
+    {1, 0, "FHD_PROP", (int)"host0:ob/props/femalehoodprop.raw", {-1, 0}, 1},
+    {1, 0, "FRB_PROP", (int)"host0:ob/props/femalerobotprop.raw", {-1, 0}, 1},
+    {1, 0, "MCP_PROP", (int)"host0:ob/props/malecopprop.raw", {-1, 0}, 1},
+    {1, 0, "MRD_PROP", (int)"host0:ob/props/maleresdogprop.raw", {-1, 0}, 1},
+    {1, 0, "MMB_PROP", (int)"host0:ob/props/mrbigprop.raw", {-1, 0}, 1},
+    {1, 0, "MSS_PROP", (int)"host0:ob/props/skinnyswatprop.raw", {-1, 0}, 1},
+    {1, 0, "SWT_PROP", (int)"host0:ob/props/swampthingprop2.raw", {-1, 0}, 1},
+    {1, 0, "FSM_PROP", (int)"host0:ob/props/fespacemarineprop.raw", {-1, 0}, 1},
+    {4, 0, "DOOR1", (int)"host0:ob/door1/door1.raw", {-1, 0}, 11},
+    {4, 0, "DOOR2", (int)"host0:ob/door2/door2.raw", {-1, 0}, 11},
+    {4, 0, "DOOR3", (int)"host0:ob/door3/door3.raw", {-1, 0}, 11},
+    {4, 0, "DOOR4", (int)"host0:ob/door4/door4.raw", {-1, 0}, 11},
+    {4, 0, "DOOR5", (int)"host0:ob/door5/door5.raw", {-1, 0}, 11},
+    {4, 0, "DOOR6", (int)"host0:ob/door6/door6.raw", {-1, 0}, 11},
+    {4, 0, "DOOR7", (int)"host0:ob/door7/door7.raw", {-1, 0}, 11},
+    {4, 0, "DOOR8", (int)"host0:ob/door8/door8.raw", {-1, 0}, 11},
+    {4, 0, "DOOR9", (int)"host0:ob/door9/door9.raw", {-1, 0}, 11},
+    {4, 0, "DOOR10", (int)"host0:ob/door10/door10.raw", {-1, 0}, 11},
+    {4, 0, "DOOR_SCIFI_1", (int)"host0:ob/door_scifi_1/door_scifi_1.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR1", (int)"host0:ob/mansiondoors/mansiondoor1.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR2", (int)"host0:ob/mansiondoors/mansiondoor2.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR3", (int)"host0:ob/mansiondoors/mansiondoor3.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR4", (int)"host0:ob/mansiondoors/mansiondoor4.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR5", (int)"host0:ob/mansiondoors/mansiondoor5.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR6", (int)"host0:ob/mansiondoors/mansiondoor6.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR7", (int)"host0:ob/mansiondoors/mansiondoor7.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR8", (int)"host0:ob/mansiondoors/mansiondoor8.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR9", (int)"host0:ob/mansiondoors/mansiondoor9.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR10", (int)"host0:ob/mansiondoors/mansiondoor10.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR11", (int)"host0:ob/mansiondoors/mansiondoor11.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR12", (int)"host0:ob/mansiondoors/mansiondoor12.raw", {-1, 0}, 11},
+    {4, 0, "MANSIONDOOR13", (int)"host0:ob/mansiondoors/mansiondoor13.raw", {-1, 0}, 11},
+    {4, 0, "VILLAGEDOOR1", (int)"host0:ob/door1/villagedoor1.raw", {-1, 0}, 11},
+    {1, 0, "CRATE1", (int)"host0:ob/crate1/crate1.raw", {-1, 0}, 23},
+    {1, 0, "CRATE2", (int)"host0:ob/crate2/crate2.raw", {-1, 0}, 23},
+    {1, 0, "CHAIR1", (int)"host0:ob/chair1/chair1.raw", {-1, 0}, 23},
+    {1, 0, "DRUM1", (int)"host0:ob/drum1/drum1.raw", {-1, 0}, 23},
+    {1, 0, "DRUM2", (int)"host0:ob/drum2/drum2.raw", {-1, 0}, 23},
+    {1, 0, "TOMBBOX", (int)"host0:ob/tombbox/tombbox.raw", {-1, 0}, 0},
+    {1, 0, "CASK", (int)"host0:ob/cask1/cask1.raw", {-1, 0}, 23},
+    {1, 0, "CRYSTALS", (int)"host0:ob/defend/crystals.raw", {-1, 0}, 23},
+    {1, 0, "TOXICBARREL", (int)"host0:ob/defend/toxicbarrel.raw", {-1, 0}, 23},
+    {1, 0, "SKY1", (int)"host0:ob/sky1/sky1.raw", {-1, 0}, 0},
+    {1, 0, "SKY2", (int)"host0:ob/sky2/sky2.raw", {-1, 0}, 0},
+    {1, 0, "SKY3", (int)"host0:ob/sky3/sky3.raw", {-1, 0}, 0},
+    {1, 0, "SKY4", (int)"host0:ob/sky4/sky4.raw", {-1, 0}, 0},
+    {1, 0, "SKY5", (int)"host0:ob/sky5/sky5.raw", {-1, 0}, 0},
+    {1, 0, "SKY6", (int)"host0:ob/sky6/sky6.raw", {-1, 0}, 0},
+    {1, 0, "SKY7", (int)"host0:ob/sky7/sky7.raw", {-1, 0}, 0},
+    {1, 0, "SKY8", (int)"host0:ob/sky8/sky8.raw", {-1, 0}, 0},
+    {1, 0, "SKY9", (int)"host0:ob/sky9/sky9.raw", {-1, 0}, 0},
+    {1, 0, "SKY10", (int)"host0:ob/sky10/sky10.raw", {-1, 0}, 0},
+    {1, 0, "SKY11", (int)"host0:ob/sky11/sky11.raw", {-1, 0}, 0},
+    {1, 0, "SKY12", (int)"host0:ob/sky12/sky12.raw", {-1, 0}, 0},
+    {1, 0, "SKY13", (int)"host0:ob/sky13/sky13.raw", {-1, 0}, 0},
+    {1, 0, "SKY14", (int)"host0:ob/sky14/sky14.raw", {-1, 0}, 0},
+    {1, 0, "SKY15", (int)"host0:ob/sky15/sky15.raw", {-1, 0}, 0},
+    {1, 0, "CARTRIDGE1", (int)"host0:ob/cartridge1/cartridge1.raw", {-1, 0}, 0},
+    {1, 0, "CARTRIDGE2", (int)"host0:ob/cartridge2/cartridge2.raw", {-1, 0}, 0},
+    {1, 0, "CARTRIDGE3", (int)"host0:ob/cartridge3/cartridge3.raw", {-1, 0}, 0},
+    {1, 0, "CARTRIDGE4", (int)"host0:ob/cartridge4/cartridge4.raw", {-1, 0}, 0},
+    {1, 0, "CARTRIDGE5", (int)"host0:ob/cartridge5/cartridge5.raw", {-1, 0}, 0},
+    {1, 0, "ROCKET1", (int)"host0:ob/rocket1/rocket1.raw", {-1, 0}, 0},
+    {1, 0, "GRENADE1", (int)"host0:ob/grenade1/grenade1.raw", {-1, 0}, 0},
+    {1, 0, "GRENADE2", (int)"host0:ob/grenade2/grenade2.raw", {-1, 0}, 0},
+    {1, 0, "PROXIMITYMINE", (int)"host0:ob/proximitymine/proximitymine.raw", {-1, 0}, 0},
+    {1, 0, "PROXIMITYMINEBASE", (int)"host0:ob/proximitymine/proximityminebase.raw", {-1, 0}, 0},
+    {1, 0, "PROXIMITYMINEMINE", (int)"host0:ob/proximitymine/proximityminemine.raw", {-1, 0}, 0},
+    {1, 0, "PROXIMITYMINECLIP", (int)"host0:ob/proximitymine/proximitymineclip.raw", {-1, 0}, 0},
+    {1, 0, "REMOTEMINE", (int)"host0:ob/remotemine/remotemine.raw", {-1, 0}, 0},
+    {1, 0, "TIMEDMINE", (int)"host0:ob/timedmine/timedmine.raw", {-1, 0}, 0},
+    {1, 0, "TNT", (int)"host0:ob/tnt/tnt.raw", {-1, 0}, 0},
+    {1, 0, "BRICK", (int)"host0:ob/brick/brick.raw", {-1, 0}, 0},
+    {1, 0, "ICON_O", (int)"host0:ob/mapmaker/mini_icon_o.raw", {-1, 0}, 0},
+    {1, 0, "ICON_X", (int)"host0:ob/mapmaker/mini_icon_x.raw", {-1, 0}, 0},
+    {1, 0, "ICON_GUN", (int)"host0:ob/mapmaker/mini_icon_gun.raw", {-1, 0}, 0},
+    {1, 0, "ICON_BAG", (int)"host0:ob/mapmaker/mini_icon_bag.raw", {-1, 0}, 0},
+    {1, 0, "ICON_START", (int)"host0:ob/mapmaker/mini_icon_start.raw", {-1, 0}, 0},
+    {1, 0, "ICON_HEALTH", (int)"host0:ob/mapmaker/mini_icon_health.raw", {-1, 0}, 0},
+    {1, 0, "ICON_ARMOUR_LOW", (int)"host0:ob/mapmaker/mini_icon_armour_low.raw", {-1, 0}, 0},
+    {1, 0, "ICON_ARMOUR_HIGH", (int)"host0:ob/mapmaker/mini_icon_armour_high.raw", {-1, 0}, 0},
+    {1, 0, "ICON_DROP1", (int)"host0:ob/mapmaker/mini_icon_drop1.raw", {-1, 0}, 0},
+    {1, 0, "ICON_DROP2", (int)"host0:ob/mapmaker/mini_icon_drop2.raw", {-1, 0}, 0},
+    {1, 0, "ICON_DROP3", (int)"host0:ob/mapmaker/mini_icon_drop3.raw", {-1, 0}, 0},
+    {1, 0, "ICON_DROP4", (int)"host0:ob/mapmaker/mini_icon_drop4.raw", {-1, 0}, 0},
+    {128, 0, "SCANNER", (int)"host0:ob/scanner/scanner.raw", {-1, 0}, 17},
+    {128, 0, "CLOCK", (int)"host0:ob/clock/clock.raw", {-1, 0}, 17},
+    {128, 0, "PUBSIGN", (int)"host0:ob/pubsign/pubsign.raw", {-1, 0}, 17},
+    {128, 0, "BOATSIGN", (int)"host0:ob/boatsign/boatsign.raw", {-1, 0}, 17},
+    {128, 0, "GONG", (int)"host0:ob/gong/gong.raw", {-1, 0}, 17},
+    {128, 0, "FAN", (int)"host0:ob/fan/fan.raw", {-1, 0}, 17},
+    {128, 0, "FANSHADOW", (int)"host0:ob/fan/fanshadow.raw", {-1, 0}, 0},
+    {128, 0, "FANSCIFI", (int)"host0:ob/fan/fanscifi.raw", {-1, 0}, 17},
+    {128, 0, "BANNER", (int)"host0:ob/chinese/banner.raw", {-1, 0}, 17},
+    {128, 0, "STREAMERS", (int)"host0:ob/chinese/streamers.raw", {-1, 0}, 0},
+    {128, 0, "LANTERN", (int)"host0:ob/chinese/lantern.raw", {-1, 0}, 17},
+    {128, 0, "BLOODYCHAIR", (int)"host0:ob/chinese/chair.raw", {-1, 0}, 23},
+    {128, 0, "ELECTRICITY", (int)"host0:ob/lab/electricity.raw", {-1, 0}, 0},
+    {128, 0, "LABOUTERWHEELS", (int)"host0:ob/lab/outerwheels.raw", {-1, 0}, 17},
+    {128, 0, "LABINNERWHEELS", (int)"host0:ob/lab/innerwheelsa.raw", {-1, 0}, 17},
+    {128, 0, "LABINNERWHEELS", (int)"host0:ob/lab/innerwheelsb.raw", {-1, 0}, 17},
+    {128, 0, "LABINNERWHEELS", (int)"host0:ob/lab/innerwheelsc.raw", {-1, 0}, 17},
+    {128, 0, "LABINNERWHEELS", (int)"host0:ob/lab/innerwheelsd.raw", {-1, 0}, 17},
+    {128, 0, "LABPOLE", (int)"host0:ob/lab/pole.raw", {-1, 0}, 17},
+    {128, 0, "SPACESHIP1", (int)"host0:ob/spaceship/spaceship1.raw", {-1, 0}, 17},
+    {128, 0, "SPACESHIP2", (int)"host0:ob/spaceship/spaceship2.raw", {-1, 0}, 17},
+    {128, 0, "SPACESHIP3", (int)"host0:ob/spaceship/spaceship3.raw", {-1, 0}, 17},
+    {128, 0, "GREENTHING", (int)"host0:ob/spaceship/greenthing.raw", {-1, 0}, 0},
+    {128, 0, "BIGSHIP", (int)"host0:ob/spaceship/bigship.raw", {-1, 0}, 17},
+    {128, 0, "CHANDELIER", (int)"host0:ob/mansion/chandelier.raw", {-1, 0}, 17},
+    {128, 0, "MALLCLOCK", (int)"host0:ob/clock/clock2.raw", {-1, 0}, 17},
+    {128, 0, "GRAVEYARDMOON", (int)"host0:ob/moon/graveyardmoon.raw", {-1, 0}, 0},
+    {128, 0, "CHINESEFAN", (int)"host0:ob/fan/fanchinese.raw", {-1, 0}, 17},
+    {128, 0, "HOLOGRAM", (int)"host0:ob/spaceship/hologram.raw", {-1, 0}, 0},
+    {128, 0, "LASER", (int)"host0:ob/spaceship/laser.raw", {-1, 0}, 0},
+    {128, 0, "WATERFALL", (int)"host0:ob/water/waterfall.raw", {-1, 0}, 0},
+    {128, 0, "WATERFALL2", (int)"host0:ob/water/waterfall2.raw", {-1, 0}, 0},
+    {128, 0, "LIFT", (int)"host0:ob/lift/lift.raw", {-1, 0}, 0},
+    {1, 0, "PLANETDOOR", (int)"host0:ob/door1/planetdoor.raw", {-1, 0}, 23},
+    {4, 0, "SPACEWAYSDOOR", (int)"host0:ob/door1/spacewaysdoor.raw", {-1, 0}, 11},
+    {4, 0, "DOCKSDOOR", (int)"host0:ob/door1/docksdoor.raw", {-1, 0}, 11},
+    {4, 0, "TOMBXTRADOOR", (int)"host0:ob/door1/tombxtradoor.raw", {-1, 0}, 11},
+    {128, 0, "TOMBTORCH", (int)"host0:ob/torch/torch.raw", {-1, 0}, 0},
+    {128, 0, "PLANETMOON", (int)"host0:ob/moon/planetmoon.raw", {-1, 0}, 0},
+    {128, 0, "TOMBSUN", (int)"host0:ob/sun/tombsun.raw", {-1, 0}, 0},
+    {128, 0, "TOMBFLARE", (int)"host0:ob/sun/tombflare.raw", {-1, 0}, 0},
+    {1, 0, "CONTROLPANEL", (int)"host0:ob/control/control.raw", {-1, 0}, 23},
+    {1, 0, "CRATE3", (int)"host0:ob/crate3/crate3.raw", {-1, 0}, 23},
+    {128, 0, "FANMALL1", (int)"host0:ob/fan/mallfan1.raw", {-1, 0}, 17},
+    {128, 0, "FANMALL2", (int)"host0:ob/fan/mallfan2.raw", {-1, 0}, 17},
+    {1, 0, "CRATE4METAL", (int)"host0:ob/crate4/crate4.raw", {-1, 0}, 23},
+    {1, 0, "CRATE5SPACE", (int)"host0:ob/crate5/crate5.raw", {-1, 0}, 23},
+    {1, 0, "CRATE6PLAIN", (int)"host0:ob/crate6/crate6.raw", {-1, 0}, 23},
+    {128, 0, "PLANETSPAWN", (int)"host0:ob/spawnfx/planetspawn.raw", {-1, 0}, 32},
+    {128, 0, "PLANETSPAWN2", (int)"host0:ob/spawnfx/planetspawn2.raw", {-1, 0}, 32},
+    {128, 0, "ROTATESPAWNRED", (int)"host0:ob/spawnfx/rotatespawnred.raw", {-1, 0}, 32},
+    {128, 0, "ROTATESPAWNYELLOW", (int)"host0:ob/spawnfx/rotatespawnyellow.raw", {-1, 0}, 32},
+    {128, 0, "ROTATESPAWNBLUE", (int)"host0:ob/spawnfx/rotatespawnblue.raw", {-1, 0}, 32},
+    {128, 0, "ROTATESPAWNGREEN", (int)"host0:ob/spawnfx/rotatespawngreen.raw", {-1, 0}, 32},
+    {128, 0, "BLASTSPAWNRED", (int)"host0:ob/spawnfx/blastspawnred.raw", {-1, 0}, 32},
+    {128, 0, "BLASTSPAWNYELLOW", (int)"host0:ob/spawnfx/blastspawnyellow.raw", {-1, 0}, 32},
+    {128, 0, "BLASTSPAWNBLUE", (int)"host0:ob/spawnfx/blastspawnblue.raw", {-1, 0}, 32},
+    {128, 0, "BLASTSPAWNGREEN", (int)"host0:ob/spawnfx/blastspawngreen.raw", {-1, 0}, 32},
+    {128, 0, "RINGSPAWNRED", (int)"host0:ob/spawnfx/ringspawnred.raw", {-1, 0}, 32},
+    {128, 0, "RINGSPAWNYELLOW", (int)"host0:ob/spawnfx/ringspawnyellow.raw", {-1, 0}, 32},
+    {128, 0, "RINGSPAWNBLUE", (int)"host0:ob/spawnfx/ringspawnblue.raw", {-1, 0}, 32},
+    {128, 0, "RINGSPAWNGREEN", (int)"host0:ob/spawnfx/ringspawngreen.raw", {-1, 0}, 32},
+    {128, 0, "SPLITTERDOME", (int)"host0:ob/spawnfx/splitterdome.raw", {-1, 0}, 32},
+    {256, 0, "JEEP1", (int)"host0:ob/jeep1/jeep1.raw", {-1, 0}, 15},
+    {256, 0, "LORRY", (int)"host0:ob/lorry/lorry.raw", {-1, 0}, 15},
+    {256, 0, "TAXI", (int)"host0:ob/taxi/taxi.raw", {-1, 0}, 15},
+    {256, 0, "COPTER", (int)"host0:ob/copter/copter.raw", {-1, 0}, 0},
+    {256, 0, "PLANE", (int)"host0:ob/plane/plane.raw", {-1, 0}, 0},
+    {128, 0, "BOAT", (int)"host0:ob/water/boat.raw", {-1, 0}, 0},
+    {1024, 0, "WATER1", (int)"host0:ob/water/water1.raw", {-1, 0}, 0},
+    {1024, 0, "WATER2", (int)"host0:ob/water/water2.raw", {-1, 0}, 0},
+    {1024, 0, "WATER3", (int)"host0:ob/water/water3.raw", {-1, 0}, 0},
+    {128, 0, "DOCKSMOON", (int)"host0:ob/moon/docks_moon.raw", {-1, 0}, 0},
+    {128, 0, "REFLECTIONS", (int)"host0:ob/water/reflections.raw", {-1, 0}, 0},
+    {64, 0, "BAG1", (int)"host0:ob/bag1/bag1.raw", {-1, 0}, 0},
+    {64, 0, "BAG2", (int)"host0:ob/bag2/bag2.raw", {-1, 0}, 0},
+    {64, 0, "BAG3", (int)"host0:ob/bag3/bag3.raw", {-1, 0}, 0},
+    {64, 0, "BAG4", (int)"host0:ob/bag4/bag4.raw", {-1, 0}, 0},
+    {64, 0, "BAG5", (int)"host0:ob/bag5/bag5.raw", {-1, 0}, 0},
+    {64, 0, "LOBSTER", (int)"host0:ob/bag6/bag6.raw", {-1, 0}, 0},
+    {64, 0, "ANKH", (int)"host0:ob/bag7/bag7.raw", {-1, 0}, 0},
+    {64, 0, "BAG8", (int)"host0:ob/bag8/bag8.raw", {-1, 0}, 0},
+    {64, 0, "BAG9", (int)"host0:ob/bag9/bag9.raw", {-1, 0}, 0},
+    {64, 0, "BAG10", (int)"host0:ob/bag10/bag10.raw", {-1, 0}, 0},
+    {64, 0, "FILES", (int)"host0:ob/storybags/files.raw", {-1, 0}, 0},
+    {64, 0, "PLANS", (int)"host0:ob/storybags/plans.raw", {-1, 0}, 0},
+    {64, 0, "ARTEFACT", (int)"host0:ob/storybags/artefact.raw", {-1, 0}, 0},
+    {64, 0, "JEWELS", (int)"host0:ob/storybags/jewels.raw", {-1, 0}, 0},
+    {64, 0, "BRAIN", (int)"host0:ob/storybags/brain.raw", {-1, 0}, 0},
+    {64, 0, "REMAINS", (int)"host0:ob/storybags/remains.raw", {-1, 0}, 0},
+    {64, 0, "RANSOM", (int)"host0:ob/storybags/ransom.raw", {-1, 0}, 0},
+    {64, 0, "DUTYFREE", (int)"host0:ob/storybags/dutyfree.raw", {-1, 0}, 0},
+    {64, 0, "DROP1", (int)"host0:ob/drop1/drop1.raw", {-1, 0}, 0},
+    {64, 0, "DROP2", (int)"host0:ob/drop2/drop2.raw", {-1, 0}, 0},
+    {64, 0, "DROP3", (int)"host0:ob/drop3/drop3.raw", {-1, 0}, 0},
+    {64, 0, "DROP4", (int)"host0:ob/drop4/drop4.raw", {-1, 0}, 0},
+    {64, 0, "AMMOSMALL", (int)"host0:ob/ammo/ammosmall.raw", {-1, 0}, 0},
+    {64, 0, "AMMOBIG", (int)"host0:ob/ammo/ammobig.raw", {-1, 0}, 0},
+    {64, 0, "AMMOSHELL", (int)"host0:ob/ammo/ammoshell.raw", {-1, 0}, 0},
+    {64, 0, "AMMOPLASMA", (int)"host0:ob/ammo/ammoplasma.raw", {-1, 0}, 0},
+    {64, 0, "AMMOROCKET", (int)"host0:ob/ammo/ammorocket.raw", {-1, 0}, 0},
+    {64, 0, "AMMOGRENADE", (int)"host0:ob/ammo/ammogrenade.raw", {-1, 0}, 0},
+    {64, 0, "AMMOBRICK", (int)"host0:ob/ammo/ammobrick.raw", {-1, 0}, 0},
+    {64, 0, "AMMOREMOTE", (int)"host0:ob/ammo/ammoremote.raw", {-1, 0}, 0},
+    {64, 0, "AMMOTIMED", (int)"host0:ob/ammo/ammotimed.raw", {-1, 0}, 0},
+    {64, 0, "AMMOPROXIMITY", (int)"host0:ob/ammo/ammoproximity.raw", {-1, 0}, 0},
+    {64, 0, "AMMOTNT", (int)"host0:ob/ammo/ammotnt.raw", {-1, 0}, 0},
+    {64, 0, "HEALTH1", (int)"host0:ob/health1/health1.raw", {-1, 0}, 0},
+    {64, 0, "ARMOUR1HORROR", (int)"host0:ob/armour/armour1old.raw", {-1, 0}, 0},
+    {64, 0, "ARMOUR2HORROR", (int)"host0:ob/armour/armour2old.raw", {-1, 0}, 0},
+    {64, 0, "ARMOUR1PERIOD", (int)"host0:ob/armour/armour1conv.raw", {-1, 0}, 0},
+    {64, 0, "ARMOUR2PERIOD", (int)"host0:ob/armour/armour2conv.raw", {-1, 0}, 0},
+    {64, 0, "ARMOUR1SCIFI", (int)"host0:ob/armour/armour1future.raw", {-1, 0}, 0},
+    {64, 0, "ARMOUR2SCIFI", (int)"host0:ob/armour/armour2future.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN1", (int)"host0:ob/chrgun1/chrgun1.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN2", (int)"host0:ob/chrgun2/chrgun2.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN3", (int)"host0:ob/chrgun3/chrgun3.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN4", (int)"host0:ob/chrgun4/chrgun4.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN5", (int)"host0:ob/chrgun5/chrgun5.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN6", (int)"host0:ob/chrgun6/chrgun6.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN7", (int)"host0:ob/chrgun7/chrgun7.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN8", (int)"host0:ob/chrgun8/chrgun8.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN9", (int)"host0:ob/chrgun9/chrgun9.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN10", (int)"host0:ob/chrgun10/chrgun10.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN11", (int)"host0:ob/chrgun11/chrgun11.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN12", (int)"host0:ob/chrgun12/chrgun12.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN13", (int)"host0:ob/chrgun13/chrgun13.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN14", (int)"host0:ob/chrgun14/chrgun14.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN15", (int)"host0:ob/chrgun15/chrgun15.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN16", (int)"host0:ob/chrgun16/chrgun16.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN17", (int)"host0:ob/chrgun17/chrgun17.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN18", (int)"host0:ob/chrgun18/chrgun18.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN19", (int)"host0:ob/chrgun19/chrgun19.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN20", (int)"host0:ob/chrgun20/chrgun20.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN21", (int)"host0:ob/chrgun21/chrgun21.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN22", (int)"host0:ob/chrgun22/chrgun22.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN23", (int)"host0:ob/chrgun23/chrgun23.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN24", (int)"host0:ob/chrgun24/chrgun24.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN25", (int)"host0:ob/chrgun25/chrgun25.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN26", (int)"host0:ob/chrgun26/chrgun26.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN27", (int)"host0:ob/chrgun27/chrgun27.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN28", (int)"host0:ob/chrgun28/chrgun28.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN29", (int)"host0:ob/chrgun29/chrgun29.raw", {-1, 0}, 0},
+    {32, 0, "CHRGUN30", (int)"host0:ob/chrgun30/chrgun30.raw", {-1, 0}, 0},
+    {16, 0, "GUN1", (int)"host0:ob/gun1/gun1.raw", {-1, 0}, 0},
+    {16, 0, "GUN2", (int)"host0:ob/gun2/gun2.raw", {-1, 0}, 0},
+    {16, 0, "GUN3", (int)"host0:ob/gun3/gun3.raw", {-1, 0}, 0},
+    {16, 0, "GUN4", (int)"host0:ob/gun4/gun4.raw", {-1, 0}, 0},
+    {16, 0, "GUN5", (int)"host0:ob/gun5/gun5.raw", {-1, 0}, 0},
+    {16, 0, "GUN6", (int)"host0:ob/gun6/gun6.raw", {-1, 0}, 0},
+    {16, 0, "GUN7", (int)"host0:ob/gun7/gun7.raw", {-1, 0}, 0},
+    {16, 0, "GUN8", (int)"host0:ob/gun8/gun8.raw", {-1, 0}, 0},
+    {16, 0, "GUN9", (int)"host0:ob/gun9/gun9.raw", {-1, 0}, 0},
+    {16, 0, "GUN10", (int)"host0:ob/gun10/gun10.raw", {-1, 0}, 0},
+    {16, 0, "GUN11", (int)"host0:ob/gun11/gun11.raw", {-1, 0}, 0},
+    {16, 0, "GUN12", (int)"host0:ob/gun12/gun12.raw", {-1, 0}, 0},
+    {16, 0, "GUN13", (int)"host0:ob/gun13/gun13.raw", {-1, 0}, 0},
+    {16, 0, "GUN14", (int)"host0:ob/gun14/gun14.raw", {-1, 0}, 0},
+    {16, 0, "GUN15", (int)"host0:ob/gun15/gun15.raw", {-1, 0}, 0},
+    {16, 0, "GUN16", (int)"host0:ob/gun16/gun16.raw", {-1, 0}, 0},
+    {16, 0, "GUN17", (int)"host0:ob/gun17/gun17.raw", {-1, 0}, 0},
+    {16, 0, "GUN18", (int)"host0:ob/gun18/gun18.raw", {-1, 0}, 0},
+    {16, 0, "GUN19", (int)"host0:ob/gun19/gun19.raw", {-1, 0}, 0},
+    {16, 0, "GUN20", (int)"host0:ob/gun20/gun20.raw", {-1, 0}, 0},
+    {16, 0, "GUN21", (int)"host0:ob/gun21/gun21.raw", {-1, 0}, 0},
+    {16, 0, "GUN22", (int)"host0:ob/gun22/gun22.raw", {-1, 0}, 0},
+    {16, 0, "GUN23", (int)"host0:ob/gun23/gun23.raw", {-1, 0}, 0},
+    {16, 0, "GUN24", (int)"host0:ob/gun24/gun24.raw", {-1, 0}, 0},
+    {16, 0, "GUN25", (int)"host0:ob/gun25/gun25.raw", {-1, 0}, 0},
+    {16, 0, "GUN26", (int)"host0:ob/gun26/gun26.raw", {-1, 0}, 0},
+    {16, 0, "GUNSPARE5", (int)"host0:ob/gun27/gun27.raw", {-1, 0}, 0},
+    {16, 0, "GUNSPARE4", (int)"host0:ob/gun28/gun28.raw", {-1, 0}, 0},
+    {16, 0, "GUNSPARE2", (int)"host0:ob/gun29/gun29.raw", {-1, 0}, 0},
+    {16, 0, "GUNSPARE1", (int)"host0:ob/gun30/gun30.raw", {-1, 0}, 0},
+    {512, 0, "AUTO1", (int)"host0:ob/autogun/autogun.raw", {-1, 0}, 17},
+    {1, 0, "AUTO1DAMAGED", (int)"host0:ob/autogun/autogundam.raw", {-1, 0}, 17},
+    {512, 0, "AUTO2", (int)"host0:ob/autogun2/autogun2.raw", {-1, 0}, 17},
+    {512, 0, "AUTODEER", (int)"host0:ob/autogun/autodeer.raw", {-1, 0}, 17},
+    {1, 0, "AUTODEERDAMAGED", (int)"host0:ob/autogun/autodeerdam.raw", {-1, 0}, 17},
+    {512, 0, "FIXED1", (int)"host0:ob/fixedgun/fixedgun.raw", {-1, 0}, 23},
+    {512, 0, "CAM1", (int)"host0:ob/camera1/camera1.raw", {-1, 0}, 17},
+    {1, 0, "HATRED", (int)"host0:ob/props/hatred.raw", {-1, 0}, 0},
+    {1, 0, "HATYELLOW", (int)"host0:ob/props/hatyellow.raw", {-1, 0}, 0},
+    {1, 0, "HATBLUE", (int)"host0:ob/props/hatblue.raw", {-1, 0}, 0},
+    {1, 0, "HATGREEN", (int)"host0:ob/props/hatgreen.raw", {-1, 0}, 0},
+    {2048, 0, "CHR01HEAD", (int)"host0:ob/chrs/chr01_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR02HEAD", (int)"host0:ob/chrs/chr02_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR03HEAD", (int)"host0:ob/chrs/chr03_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR04HEAD", (int)"host0:ob/chrs/chr04_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR05HEAD", (int)"host0:ob/chrs/chr05_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR06HEAD", (int)"host0:ob/chrs/chr06_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR07HEAD", (int)"host0:ob/chrs/chr07_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR08HEAD", (int)"host0:ob/chrs/chr08_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR09HEAD", (int)"host0:ob/chrs/chr09_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR10HEAD", (int)"host0:ob/chrs/chr10_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR11HEAD", (int)"host0:ob/chrs/chr11_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR12HEAD", (int)"host0:ob/chrs/chr12_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR13HEAD", (int)"host0:ob/chrs/chr13_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR14HEAD", (int)"host0:ob/chrs/chr14_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR15HEAD", (int)"host0:ob/chrs/chr15_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR16HEAD", (int)"host0:ob/chrs/chr16_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR17HEAD", (int)"host0:ob/chrs/chr17_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR18HEAD", (int)"host0:ob/chrs/chr18_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR19HEAD", (int)"host0:ob/chrs/chr19_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR20HEAD", (int)"host0:ob/chrs/chr20_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR21HEAD", (int)"host0:ob/chrs/chr21_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR22HEAD", (int)"host0:ob/chrs/chr22_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR23HEAD", (int)"host0:ob/chrs/chr23_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR24HEAD", (int)"host0:ob/chrs/chr24_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR25HEAD", (int)"host0:ob/chrs/chr25_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR27HEAD", (int)"host0:ob/chrs/chr27_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR28HEAD", (int)"host0:ob/chrs/chr28_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR29HEAD", (int)"host0:ob/chrs/chr29_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR30HEAD", (int)"host0:ob/chrs/chr30_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR31HEAD", (int)"host0:ob/chrs/chr31_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR32HEAD", (int)"host0:ob/chrs/chr32_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR33HEAD", (int)"host0:ob/chrs/chr33_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR34HEAD", (int)"host0:ob/chrs/chr34_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR35HEAD", (int)"host0:ob/chrs/chr35_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR36HEAD", (int)"host0:ob/chrs/chr36_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR37HEAD", (int)"host0:ob/chrs/chr37_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR38HEAD", (int)"host0:ob/chrs/chr38_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR39HEAD", (int)"host0:ob/chrs/chr39_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR41HEAD", (int)"host0:ob/chrs/chr41_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR42HEAD", (int)"host0:ob/chrs/chr42_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR43HEAD", (int)"host0:ob/chrs/chr43_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR44HEAD", (int)"host0:ob/chrs/chr44_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR45HEAD", (int)"host0:ob/chrs/chr45_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR46HEAD", (int)"host0:ob/chrs/chr46_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR47HEAD", (int)"host0:ob/chrs/chr47_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR48HEAD", (int)"host0:ob/chrs/chr48_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR49HEAD", (int)"host0:ob/chrs/chr49_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR50HEAD", (int)"host0:ob/chrs/chr50_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR51HEAD", (int)"host0:ob/chrs/chr51_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR52HEAD", (int)"host0:ob/chrs/chr52_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR53HEAD", (int)"host0:ob/chrs/chr53_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR54HEAD", (int)"host0:ob/chrs/chr54_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR55HEAD", (int)"host0:ob/chrs/chr55_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR56HEAD", (int)"host0:ob/chrs/chr56_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR57HEAD", (int)"host0:ob/chrs/chr57_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR58HEAD", (int)"host0:ob/chrs/chr58_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR59HEAD", (int)"host0:ob/chrs/chr59_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR61HEAD", (int)"host0:ob/chrs/chr61_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR62HEAD", (int)"host0:ob/chrs/chr62_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR63HEAD", (int)"host0:ob/chrs/chr63_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR64HEAD", (int)"host0:ob/chrs/chr64_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR65HEAD", (int)"host0:ob/chrs/chr65_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR70HEAD", (int)"host0:ob/chrs/chr70_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR71HEAD", (int)"host0:ob/chrs/chr71_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR72HEAD", (int)"host0:ob/chrs/chr72_head.raw", {-1, 0}, 0},
+    {2048, 0, "CHR73HEAD", (int)"host0:ob/chrs/chr73_head.raw", {-1, 0}, 0},
+    {1, 0, "FRONTSTAGE", (int)"host0:ob/props/frontend_stage.raw", {-1, 0}, 0},
+    {1, 0, "TILE1", 0, {-1, 0}, 0},
+    {1, 0, "TILE2", 0, {-1, 0}, 0},
+    {1, 0, "TILE3", 0, {-1, 0}, 0},
+    {1, 0, "TILE4", 0, {-1, 0}, 0},
+    {1, 0, "TILE5", 0, {-1, 0}, 0},
+    {1, 0, "TILE6", 0, {-1, 0}, 0},
+    {1, 0, "TILE7", 0, {-1, 0}, 0},
+    {1, 0, "TILE8", 0, {-1, 0}, 0},
+    {1, 0, "TILE9", 0, {-1, 0}, 0},
+    {1, 0, "TILE10", 0, {-1, 0}, 0},
+    {1, 0, "TILE11", 0, {-1, 0}, 0},
+    {1, 0, "TILE12", 0, {-1, 0}, 0},
+    {1, 0, "TILE13", 0, {-1, 0}, 0},
+    {1, 0, "TILE14", 0, {-1, 0}, 0},
+    {1, 0, "TILE15", 0, {-1, 0}, 0},
+    {2, 0, "ROOM1", 0, {-1, 0}, 1},
+    {2, 0, "ROOM2", 0, {-1, 0}, 1},
+    {2, 0, "ROOM3", 0, {-1, 0}, 1},
+    {2, 0, "ROOM4", 0, {-1, 0}, 1},
+    {2, 0, "ROOM5", 0, {-1, 0}, 1},
+    {2, 0, "ROOM6", 0, {-1, 0}, 1},
+    {2, 0, "ROOM7", 0, {-1, 0}, 1},
+    {2, 0, "ROOM8", 0, {-1, 0}, 1},
+    {2, 0, "ROOM9", 0, {-1, 0}, 1},
+    {2, 0, "ROOM10", 0, {-1, 0}, 1},
+    {2, 0, "ROOM11", 0, {-1, 0}, 1},
+    {2, 0, "ROOM12", 0, {-1, 0}, 1},
+    {2, 0, "ROOM13", 0, {-1, 0}, 1},
+    {2, 0, "ROOM14", 0, {-1, 0}, 1},
+    {2, 0, "ROOM15", 0, {-1, 0}, 1},
+    {2, 0, "ROOM16", 0, {-1, 0}, 1},
+    {2, 0, "ROOM17", 0, {-1, 0}, 1},
+    {2, 0, "ROOM18", 0, {-1, 0}, 1},
+    {2, 0, "ROOM19", 0, {-1, 0}, 1},
+    {2, 0, "ROOM20", 0, {-1, 0}, 1},
+    {2, 0, "ROOM21", 0, {-1, 0}, 1},
+    {2, 0, "ROOM22", 0, {-1, 0}, 1},
+    {2, 0, "ROOM23", 0, {-1, 0}, 1},
+    {2, 0, "ROOM24", 0, {-1, 0}, 1},
+    {2, 0, "ROOM25", 0, {-1, 0}, 1},
+    {2, 0, "ROOM26", 0, {-1, 0}, 1},
+    {2, 0, "ROOM27", 0, {-1, 0}, 1},
+    {2, 0, "ROOM28", 0, {-1, 0}, 1},
+    {2, 0, "ROOM29", 0, {-1, 0}, 1},
+    {2, 0, "ROOM30", 0, {-1, 0}, 1},
+    {2, 0, "ROOM31", 0, {-1, 0}, 1},
+    {2, 0, "ROOM32", 0, {-1, 0}, 1},
+    {2, 0, "ROOM33", 0, {-1, 0}, 1},
+    {2, 0, "ROOM34", 0, {-1, 0}, 1},
+    {2, 0, "ROOM35", 0, {-1, 0}, 1},
+    {2, 0, "ROOM36", 0, {-1, 0}, 1},
+    {2, 0, "ROOM37", 0, {-1, 0}, 1},
+    {2, 0, "ROOM38", 0, {-1, 0}, 1},
+    {2, 0, "ROOM39", 0, {-1, 0}, 1},
+    {2, 0, "ROOM40", 0, {-1, 0}, 1},
+    {2, 0, "ROOM41", 0, {-1, 0}, 1},
+    {2, 0, "ROOM42", 0, {-1, 0}, 1},
+    {2, 0, "ROOM43", 0, {-1, 0}, 1},
+    {2, 0, "ROOM44", 0, {-1, 0}, 1},
+    {2, 0, "ROOM45", 0, {-1, 0}, 1},
+    {2, 0, "ROOM46", 0, {-1, 0}, 1},
+    {2, 0, "ROOM47", 0, {-1, 0}, 1},
+    {2, 0, "ROOM48", 0, {-1, 0}, 1},
+    {2, 0, "ROOM49", 0, {-1, 0}, 1},
+    {2, 0, "ROOM50", 0, {-1, 0}, 1},
+    {2, 0, "ROOM51", 0, {-1, 0}, 1},
+    {2, 0, "ROOM52", 0, {-1, 0}, 1},
+    {2, 0, "ROOM53", 0, {-1, 0}, 1},
+    {2, 0, "ROOM54", 0, {-1, 0}, 1},
+    {2, 0, "ROOM55", 0, {-1, 0}, 1},
+    {2, 0, "ROOM56", 0, {-1, 0}, 1},
+    {2, 0, "ROOM57", 0, {-1, 0}, 1},
+    {2, 0, "ROOM58", 0, {-1, 0}, 1},
+    {2, 0, "ROOM59", 0, {-1, 0}, 1},
+    {2, 0, "ROOM60", 0, {-1, 0}, 1},
+    {2, 0, "ROOM61", 0, {-1, 0}, 1},
+    {2, 0, "ROOM62", 0, {-1, 0}, 1},
+    {2, 0, "ROOM63", 0, {-1, 0}, 1},
+    {2, 0, "ROOM64", 0, {-1, 0}, 1},
+    {2, 0, "ROOM65", 0, {-1, 0}, 1},
+    {2, 0, "ROOM66", 0, {-1, 0}, 1},
+    {2, 0, "ROOM67", 0, {-1, 0}, 1},
+    {2, 0, "ROOM68", 0, {-1, 0}, 1},
+    {2, 0, "ROOM69", 0, {-1, 0}, 1},
+    {2, 0, "ROOM70", 0, {-1, 0}, 1},
+    {2, 0, "ROOM71", 0, {-1, 0}, 1},
+    {2, 0, "ROOM72", 0, {-1, 0}, 1},
+    {2, 0, "ROOM73", 0, {-1, 0}, 1},
+    {2, 0, "ROOM74", 0, {-1, 0}, 1},
+    {2, 0, "ROOM75", 0, {-1, 0}, 1},
+    {2, 0, "ROOM76", 0, {-1, 0}, 1},
+    {2, 0, "ROOM77", 0, {-1, 0}, 1},
+    {2, 0, "ROOM78", 0, {-1, 0}, 1},
+    {2, 0, "ROOM79", 0, {-1, 0}, 1},
+    {2, 0, "ROOM80", 0, {-1, 0}, 1},
+    {2, 0, "ROOM81", 0, {-1, 0}, 1},
+    {2, 0, "ROOM82", 0, {-1, 0}, 1},
+    {2, 0, "ROOM83", 0, {-1, 0}, 1},
+    {2, 0, "ROOM84", 0, {-1, 0}, 1},
+    {2, 0, "ROOM85", 0, {-1, 0}, 1},
+    {2, 0, "ROOM86", 0, {-1, 0}, 1},
+    {2, 0, "ROOM87", 0, {-1, 0}, 1},
+    {2, 0, "ROOM88", 0, {-1, 0}, 1},
+    {2, 0, "ROOM89", 0, {-1, 0}, 1},
+    {2, 0, "ROOM90", 0, {-1, 0}, 1},
+    {2, 0, "ROOM91", 0, {-1, 0}, 1},
+    {2, 0, "ROOM92", 0, {-1, 0}, 1},
+    {2, 0, "ROOM93", 0, {-1, 0}, 1},
+    {2, 0, "ROOM94", 0, {-1, 0}, 1},
+    {2, 0, "ROOM95", 0, {-1, 0}, 1},
+    {2, 0, "ROOM96", 0, {-1, 0}, 1},
+    {2, 0, "ROOM97", 0, {-1, 0}, 1},
+    {2, 0, "ROOM98", 0, {-1, 0}, 1},
+    {2, 0, "ROOM99", 0, {-1, 0}, 1},
+    {2, 0, "ROOM100", 0, {-1, 0}, 1},
+    {2, 0, "ROOM101", 0, {-1, 0}, 1},
+    {2, 0, "ROOM102", 0, {-1, 0}, 1},
+    {2, 0, "ROOM103", 0, {-1, 0}, 1},
+    {2, 0, "ROOM104", 0, {-1, 0}, 1},
+    {2, 0, "ROOM105", 0, {-1, 0}, 1},
+    {2, 0, "ROOM106", 0, {-1, 0}, 1},
+    {2, 0, "ROOM107", 0, {-1, 0}, 1},
+    {2, 0, "ROOM108", 0, {-1, 0}, 1},
+    {2, 0, "ROOM109", 0, {-1, 0}, 1},
+    {2, 0, "ROOM110", 0, {-1, 0}, 1},
+    {2, 0, "ROOM111", 0, {-1, 0}, 1},
+    {2, 0, "ROOM112", 0, {-1, 0}, 1},
+    {2, 0, "ROOM113", 0, {-1, 0}, 1},
+    {2, 0, "ROOM114", 0, {-1, 0}, 1},
+    {2, 0, "ROOM115", 0, {-1, 0}, 1},
+    {2, 0, "ROOM116", 0, {-1, 0}, 1},
+    {2, 0, "ROOM117", 0, {-1, 0}, 1},
+    {2, 0, "ROOM118", 0, {-1, 0}, 1},
+    {2, 0, "ROOM119", 0, {-1, 0}, 1},
+    {2, 0, "ROOM120", 0, {-1, 0}, 1},
+    {2, 0, "ROOM121", 0, {-1, 0}, 1},
+    {2, 0, "ROOM122", 0, {-1, 0}, 1},
+    {2, 0, "ROOM123", 0, {-1, 0}, 1},
+    {2, 0, "ROOM124", 0, {-1, 0}, 1},
+    {2, 0, "ROOM125", 0, {-1, 0}, 1},
+    {2, 0, "ROOM126", 0, {-1, 0}, 1},
+    {2, 0, "ROOM127", 0, {-1, 0}, 1},
+    {2, 0, "ROOM128", 0, {-1, 0}, 1},
+    {2, 0, "ROOM129", 0, {-1, 0}, 1},
+    {2, 0, "ROOM130", 0, {-1, 0}, 1},
+    {2, 0, "ROOM131", 0, {-1, 0}, 1},
+    {2, 0, "ROOM132", 0, {-1, 0}, 1},
+    {2, 0, "ROOM133", 0, {-1, 0}, 1},
+    {2, 0, "ROOM134", 0, {-1, 0}, 1},
+    {2, 0, "ROOM135", 0, {-1, 0}, 1},
+    {2, 0, "ROOM136", 0, {-1, 0}, 1},
+    {2, 0, "ROOM137", 0, {-1, 0}, 1},
+    {2, 0, "ROOM138", 0, {-1, 0}, 1},
+    {2, 0, "ROOM139", 0, {-1, 0}, 1},
+    {2, 0, "ROOM140", 0, {-1, 0}, 1},
+    {2, 0, "ROOM141", 0, {-1, 0}, 1},
+    {2, 0, "ROOM142", 0, {-1, 0}, 1},
+    {2, 0, "ROOM143", 0, {-1, 0}, 1},
+    {2, 0, "ROOM144", 0, {-1, 0}, 1},
+    {2, 0, "ROOM145", 0, {-1, 0}, 1},
+    {2, 0, "ROOM146", 0, {-1, 0}, 1},
+    {2, 0, "ROOM147", 0, {-1, 0}, 1},
+    {2, 0, "ROOM148", 0, {-1, 0}, 1},
+    {2, 0, "ROOM149", 0, {-1, 0}, 1},
+    {2, 0, "ROOM150", 0, {-1, 0}, 1},
+    {2, 0, "ROOM151", 0, {-1, 0}, 1},
+    {2, 0, "ROOM152", 0, {-1, 0}, 1},
+    {2, 0, "ROOM153", 0, {-1, 0}, 1},
+    {2, 0, "ROOM154", 0, {-1, 0}, 1},
+    {2, 0, "ROOM155", 0, {-1, 0}, 1},
+    {2, 0, "ROOM156", 0, {-1, 0}, 1},
+    {2, 0, "ROOM157", 0, {-1, 0}, 1},
+    {2, 0, "ROOM158", 0, {-1, 0}, 1},
+    {2, 0, "ROOM159", 0, {-1, 0}, 1},
+    {2, 0, "ROOM160", 0, {-1, 0}, 1},
+    {2, 0, "ROOM161", 0, {-1, 0}, 1},
+    {2, 0, "ROOM162", 0, {-1, 0}, 1},
+    {2, 0, "ROOM163", 0, {-1, 0}, 1},
+    {2, 0, "ROOM164", 0, {-1, 0}, 1},
+    {2, 0, "ROOM165", 0, {-1, 0}, 1},
+    {2, 0, "ROOM166", 0, {-1, 0}, 1},
+    {2, 0, "ROOM167", 0, {-1, 0}, 1},
+    {2, 0, "ROOM168", 0, {-1, 0}, 1},
+    {2, 0, "ROOM169", 0, {-1, 0}, 1},
+    {2, 0, "ROOM170", 0, {-1, 0}, 1},
+    {2, 0, "ROOM171", 0, {-1, 0}, 1},
+    {2, 0, "ROOM172", 0, {-1, 0}, 1},
+    {2, 0, "ROOM173", 0, {-1, 0}, 1},
+    {2, 0, "ROOM174", 0, {-1, 0}, 1},
+    {2, 0, "ROOM175", 0, {-1, 0}, 1},
+    {2, 0, "ROOM176", 0, {-1, 0}, 1},
+    {2, 0, "ROOM177", 0, {-1, 0}, 1},
+    {2, 0, "ROOM178", 0, {-1, 0}, 1},
+    {2, 0, "ROOM179", 0, {-1, 0}, 1},
+    {2, 0, "ROOM180", 0, {-1, 0}, 1},
+    {2, 0, "ROOM181", 0, {-1, 0}, 1},
+    {2, 0, "ROOM182", 0, {-1, 0}, 1},
+    {2, 0, "ROOM183", 0, {-1, 0}, 1},
+    {2, 0, "ROOM184", 0, {-1, 0}, 1},
+    {2, 0, "ROOM185", 0, {-1, 0}, 1},
+    {2, 0, "ROOM186", 0, {-1, 0}, 1},
+    {2, 0, "ROOM187", 0, {-1, 0}, 1},
+    {2, 0, "ROOM188", 0, {-1, 0}, 1},
+    {2, 0, "ROOM189", 0, {-1, 0}, 1},
+    {2, 0, "ROOM190", 0, {-1, 0}, 1},
+    {2, 0, "ROOM191", 0, {-1, 0}, 1},
+    {2, 0, "ROOM192", 0, {-1, 0}, 1},
+    {2, 0, "ROOM193", 0, {-1, 0}, 1},
+    {2, 0, "ROOM194", 0, {-1, 0}, 1},
+    {2, 0, "ROOM195", 0, {-1, 0}, 1},
+    {2, 0, "ROOM196", 0, {-1, 0}, 1},
+    {2, 0, "ROOM197", 0, {-1, 0}, 1},
+    {2, 0, "ROOM198", 0, {-1, 0}, 1},
+    {2, 0, "ROOM199", 0, {-1, 0}, 1},
+    {2, 0, "ROOM200", 0, {-1, 0}, 1},
+};
+
+/**
+ * Name of the character prop kind, padded to 24 bytes to keep the data that follows it in place; unreferenced by
+ * code.
+ */
+const char propTypeNameCharacter[24] = "Character";
+
+/**
+ * One flag per head record, nonzero while the record is handed out by getfreehead.
+ */
+int headused[15] __attribute__((section(".data"))) = {0};
+
+/**
+ * Hit direction handed to propDamage when the source supplies none; all zero.
+ */
+float bd[4] __attribute__((section(".data"))) = {0};
+
+/**
+ * Damage multiplier for each handicap setting.
+ */
+float handicapmods[8] = {0.16150554f, 0.4018775f, 0.8333333f, 1.0f, 1.2f, 2.4883204f, 6.1917386f, 0.0f};
+
+/**
+ * Pool of temporary pickup records.
+ */
+unsigned char tmpPickupData[2400] __attribute__((section(".data"))) = {0};
+
+/**
+ * Nonzero for each temporary pickup record in use.
+ */
+int tmpPickupDataUsed[20] __attribute__((section(".data"))) = {0};
+
+/**
+ * Owning prop of each temporary pickup record.
+ */
+int tmpPickupDataProp[20] __attribute__((section(".data"))) = {0};
+
+/**
+ * Frame number at which each temporary pickup record was last claimed.
+ */
+int tmpPickupDataFramenum[20] __attribute__((section(".data"))) = {0};
+
+/**
+ * Pool of corpse records.
+ */
+unsigned char corpseData[480] __attribute__((section(".data"))) = {0};
+
+/**
+ * Nonzero for each corpse record in use.
+ */
+int corpseDataUsed[30] __attribute__((section(".data"))) = {0};
+
+/**
+ * Model space walls and floors of every prop id, built at level load.
+ */
+PropOrigBounds PropWallsFloors[713] __attribute__((section(".data"))) = {0};
 
 /**
  * Returns whether the level control panel has been used.
@@ -427,7 +1178,7 @@ void propCalculateWalls(Prop *p, int animated) {
     PropWallData *source;
     PropWallData *wall;
     register float minY __asm__("$f22") = propWallMin[0];
-    register float maxY __asm__("$f21") = propWallMax[0];
+    register float maxY __asm__("$f21") = propWallMaxStart();
     float height;
     int i;
 
@@ -435,7 +1186,7 @@ void propCalculateWalls(Prop *p, int animated) {
         return;
     }
     propGetOriginalWalls(p->id, (PropWall ***)&walls, &parts);
-    matrixTransRotY(matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * propWallsPi / 180.0f);
+    matrixTransRotY(matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.1415927f / 180.0f);
     for (i = 0; (source = walls[i]) != 0; i++) {
         height = source->v[3] - source->v[1];
         a[0] = source->v[0];
@@ -502,7 +1253,7 @@ void propCalculateFloors(Prop *p, int animated) {
         return;
     }
     propGetOriginalFloors(p->id, &floors, &parts);
-    matrixTransRotY(matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * propFloorsPi / 180.0f);
+    matrixTransRotY(matrix, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.1415927f / 180.0f);
     for (i = 0; (source = floors[i]) != 0; i++) {
         PropFloor *floor = ((PropFloor **)p->floorList)[i];
         unsigned int j;
@@ -633,7 +1384,7 @@ splitParts:
             }
         }
         min[0] = min[1] = min[2] = propOriginalMin[0];
-        max[0] = max[1] = max[2] = propOriginalMax[0];
+        max[0] = max[1] = max[2] = propOriginalMaxStart();
         n = model->numparts;
         for (partIndex = 0; partIndex < n; partIndex++) {
             int include = 0;
@@ -760,7 +1511,7 @@ void propCalculateCentrePos(Prop *p) {
     int i;
 
     min[0] = min[1] = min[2] = propBoundsMin[0];
-    max[0] = max[1] = max[2] = propBoundsMax[0];
+    max[0] = max[1] = max[2] = propBoundsMaxStart();
     for (i = 0; i < n; i++) {
         ObPart *part = &parts[i];
         ObVifChunk *r = part->chunks[0];
@@ -825,7 +1576,6 @@ void propCalculateCentrePos(Prop *p) {
         p->boundsHalfWidth += p->boundsHalfWidth;
     }
 }
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.000c_002c.s\"");
 /**
  * Gives a prop its own world space wall and floor lists.
  *
@@ -1206,22 +1956,32 @@ allocated:
         register int j;
         for (j = 0; j < count; j++) {
             PropSkeleton *types = ob->skeleton;
-            unsigned int type = types->partTypes[j] - 8;
-            __asm__("" : : "i" (&&marked), "i" (&&other));
-            if (type < 7) {
-                goto *propPartCases[type];
-            }
-            goto other;
-marked:
-            {
+
+            switch (types->partTypes[j]) {
+            case 8:
+            case 9:
+            case 10: {
                 int size = sizeof(ObPart);
                 ObPart *part;
 
                 part = (ObPart *)(j * size + (unsigned int)parts);
                 *(unsigned short *)&part->visibilityMask |= 0x8000;
+                continue;
             }
-            continue;
-other:
+            /* Value 11 has its own arm: with 11 to 14 grouped the switch compiles to comparisons, not a jump table. */
+            case 11: {
+                int size = sizeof(ObPart);
+                ObPart *part;
+
+                part = (ObPart *)(j * size + (unsigned int)parts);
+                *(unsigned short *)&part->visibilityMask |= 0x4000;
+                continue;
+            }
+            case 12:
+            case 13:
+            case 14:
+                break;
+            }
             {
                 int size = sizeof(ObPart);
                 ObPart *part;
@@ -1234,6 +1994,41 @@ other:
     initDamagedProps(p);
     return p;
 }
+
+/**
+ * File the editor writes the prop key to.
+ */
+const char propKeyFilename[] = "host0:propsetup/data/prop_key.h";
+
+/**
+ * Name format of the editor save file, filled with the level number.
+ */
+const char propEditFilenameFormat[] = "host0:propsetup/data/level%d.dsm";
+
+/**
+ * Include lines at the start of the editor save file.
+ */
+const char propEditHeaderMacros[] = ".include \"vumacros.h\"\n.include \"propsetup/data/propmacros.h\"\n";
+
+/**
+ * Include line of the prop key file.
+ */
+const char propEditHeaderKey[] = ".include \"propsetup/data/prop_key.h\"\n";
+
+/**
+ * Revision and prop count header of the save file.
+ */
+const char propEditHeaderCount[] = ";propfile rev \n;propcount\n;\n.int %d\n.int %d\n\n";
+
+/**
+ * Comment that opens the prop list.
+ */
+const char propEditHeaderProps[] = "\n;==========\n; Props\n;\n\n";
+
+/**
+ * Line format of one saved prop.
+ */
+const char propEditEntryFormat[] = "prop1 %d, %s, %f, %f, %f, %f\n";
 
 PropDamageHandler drumDamage, crateDamage, baseDamage, autogunDamage, deergunDamage;
 void metalcrateDamage(void);
@@ -1536,7 +2331,7 @@ void remoteGetPivotePos(Prop *p, float *result) {
     offset[0] = pivot[0];
     offset[1] = pivot[1];
     offset[2] = pivot[2];
-    matrixRotY(matrix, p->yaw * pivotPi / 180.0f);
+    matrixRotY(matrix, p->yaw * 3.1415927f / 180.0f);
     matrixVecRotAligned(matrix, offset);
     result[0] = offset[0] + p->pos[0];
     result[1] = offset[1] + p->pos[1];
@@ -1620,7 +2415,7 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
             : "f" (range), "m" (r->origin[1]), "m" (r->flags));
     r->link->active = 0;
     remoteGetPivotePos(p, pivot);
-    r->room = moveFindRoom(pivot, remoteMargin, remoteMargin);
+    r->room = moveFindRoom(pivot, 0.1f, 0.1f);
     r->recoil[0] = 0.0f;
     r->recoil[1] = 0.0f;
     r->recoil[2] = 0.0f;
@@ -1632,7 +2427,7 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
         float dx, dy, dz;
 
         __asm__ volatile("");
-        pi = remotePi;
+        pi = 3.1415927f;
         v = (float *)remoteGetPivoteOffset(p);
         offset[0] = v[0];
         offset[1] = v[1];
@@ -1730,7 +2525,7 @@ Prop *doorNew(int id, float x, float y, float z, int index) {
         movement = 1;
         goto setMovement;
     case 280:
-        travel = doorTravel280;
+        travel = 1.1f;
         movement = 1;
         goto setMovement;
     case 193:
@@ -1740,16 +2535,16 @@ setTravel:
         data->travel = travel;
         break;
     case 170:
-        travel = doorTravel170;
+        travel = 0.7f;
         movement = 2;
         goto setMovement;
     case 171:
-        travel = doorTravel171;
+        travel = 1.9f;
         movement = 3;
         __asm__ ("" : "+f" (travel));
         goto setMovement;
     case 172:
-        travel = doorTravel172;
+        travel = 1.9f;
         movement = 3;
         __asm__ ("" : "+f" (travel) : "i" (172));
         goto setMovement;
@@ -1829,7 +2624,7 @@ void propCalcRooms(Prop *p) {
         position[0] = p->pos[0] + p->boundsCenter[0];
         position[1] = p->pos[1] + p->boundsCenter[1];
         position[2] = p->pos[2] + p->boundsCenter[2];
-        room = moveFindRoom(position, roomSearchMargin, roomSearchMargin);
+        room = moveFindRoom(position, 0.1f, 0.1f);
         one = 1;
         __asm__ ("" : "+r" (one) : "r" (room));
         p->rooms[0] = room;
@@ -2350,7 +3145,7 @@ void pickupPropTick(Prop *p) {
                                         vafmt("Got the %s", guncombos[data->quantity].name));
 #else
                                 playerMessage(PICKUP_F(cprop, 356, AimPlayer *),
-                                        vafmt(pickupGotFormat, languages[cur_language][1144],
+                                        vafmt(bagDropPairFormat, languages[cur_language][1144],
                                                 languages[cur_language][guncombos[data->quantity].text]));
 #endif
                             }
@@ -4300,11 +5095,6 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     data->spin[1] = p->fpos[1] * 50.0f;
     data->spin[2] = p->fpos[2] * 50.0f;
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0104_0108.s\"");
-#else
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.0108_010c.s\"");
-#endif
 /**
  * Detaches a prop from its holder.
  *
@@ -4484,7 +5274,7 @@ ticked:
 rotate:
         __asm__ volatile("");
         {
-            register float angle __asm__("$f12") = propTickPi;
+            register float angle __asm__("$f12") = 3.1415927f;
             float half = 180.0f;
 
             angle = yaw * angle;
@@ -4873,7 +5663,7 @@ Prop *propLineTestRoom(int room, float *start, float *dir, int mode, float *outP
     end[0] = start[0] + dir[0];
     end[1] = start[1] + dir[1];
     end[2] = start[2] + dir[2];
-    best = propLineFar[0];
+    best = propLineFarStart();
     scale = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
     unit[0] *= scale;
     unit[1] *= scale;
@@ -5393,7 +6183,7 @@ float moveFindFloorHeight(int floors, int numFloors, float *position, int *flags
  * @return Floor height, or the noPropFloor value when none is found.
  */
 float propFindFloorHeightRoom(int room, float *position, int *flags, void **floorProp) {
-    float highest = noPropFloor[0];
+    float highest = propNoFloorHeight();
     int bestFlags = 0;
     Prop *bestProp = 0;
     int currentFlags;
@@ -6163,11 +6953,6 @@ int pickupposAdd(float *pos) {
     }
     return n - 1;
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.01a8_01b4.s\"");
-#else
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.01ac_01bc.s\"");
-#endif
 
 char *memdbAlloc(int size);
 int dlSetZB(int mode);
@@ -6347,11 +7132,11 @@ void pickupposGfx(void) {
  */
 static float pickupGetExtraHeight(int propNum, int pickupType) {
     if ((unsigned int)(propNum - 342) < 11 && curgameparms[18] == 7) {
-        return pickupHeightMode7;
+        return -0.15f;
     }
 #ifndef VERSION_US_1_1
     if (pickupType == 8) {
-        return pickupHeightType8;
+        return 0.12f;
     }
 #endif
     if (curgameparms[18] == 7) {
@@ -6363,9 +7148,9 @@ static float pickupGetExtraHeight(int propNum, int pickupType) {
                 propNum == 360 ||
 #endif
                 propNum == 381 || propNum == 364) {
-            return pickupHeightRaised;
+            return 0.3f;
         }
-        return pickupHeightDefault;
+        return 0.2f;
     }
     return 0.0f;
 }
@@ -6820,11 +7605,6 @@ void animMtxTick(void) {
 #undef ANIM_VIEW_DIRECT
 #undef ANIM_VIEW_MODE
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.01d4_01e8.s\"");
-#else
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.01dc_01f0.s\"");
-#endif
-#ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.58f4_5900.s\"");
 #else
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.5824_5830.s\"");
@@ -7142,13 +7922,13 @@ void baseDamage(Prop *p, float damage, Prop *source, const float *position, int 
         p->flags10 &= ~0x20;
         health = 1.0f;
     }
-    if (health > baseDamageFirstThreshold && ((flags = (ob = p->ob)->flags) & 2)) {
+    if (health > 0.2f && ((flags = (ob = p->ob)->flags) & 2)) {
         damaged = p;
         nextFlags = (flags & ~2) | 4;
     } else if (health > 0.5f && ((flags = (ob = p->ob)->flags) & 4)) {
         damaged = p;
         nextFlags = (flags & ~4) | 8;
-    } else if (health > baseDamageThirdThreshold && ((flags = (ob = p->ob)->flags) & 8)) {
+    } else if (health > 0.7f && ((flags = (ob = p->ob)->flags) & 8)) {
         damaged = p;
         nextFlags = (flags & ~8) | 0x10;
     } else if (health >= 1.0f && ((flags = (ob = p->ob)->flags) & 0x10)) {
@@ -7218,7 +7998,7 @@ void autogunDamage(Prop *p, float damage, Prop *source, const float *position, i
         center[2] = 0.0f;
         zero = center[2];
         zAngle = zero;
-        matrixRotZXY(matrix, zero, p->yaw * autogunDamagePi / 180.0f, zAngle);
+        matrixRotZXY(matrix, zero, p->yaw * 3.1415927f / 180.0f, zAngle);
         matrixVecMul(matrix, center);
         center[0] += p->pos[0];
         center[1] += p->pos[1];
@@ -7255,12 +8035,12 @@ void deergunDamage(Prop *p, float damage, Prop *source, const float *position, i
         float zAngle;
         Prop *data;
 
-        center[0] = deergunBlastOffset;
+        center[0] = 0.7f;
         center[1] = 0.0f;
         center[2] = 0.0f;
         zero = center[1];
         zAngle = zero;
-        matrixRotZXY(matrix, zero, p->yaw * deergunDamagePi / 180.0f, zAngle);
+        matrixRotZXY(matrix, zero, p->yaw * 3.1415927f / 180.0f, zAngle);
         matrixVecMul(matrix, center);
         center[0] += p->pos[0];
         center[1] += p->pos[1];
@@ -7480,3 +8260,323 @@ int propNumBallelsNotBlownUp(void) {
 int propAllBallelsBlownUp(void) {
     return propNumBallelsNotBlownUp() == 0;
 }
+
+/**
+ * Size of the prop pool for the level.
+ */
+int max_props __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Prop pool of the level.
+ */
+Prop *levelprops __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Door record pool.
+ */
+void *leveldoors __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of door records handed out.
+ */
+int numdoors __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Car record pool.
+ */
+void *levelcars __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of car records handed out.
+ */
+int numcars __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Remote turret record pool.
+ */
+void *levelremotes __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Remote turret link record pool.
+ */
+void *levelchrremotes __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of remote turret records handed out.
+ */
+int numremotes __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Head record pool.
+ */
+PropHead *levelheads __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Pool of per prop draw data.
+ */
+unsigned char *levelgfxpointers __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of draw data blocks handed out.
+ */
+int numgfxpointers __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Pickup record pool.
+ */
+void *levelpickups __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of pickup records handed out.
+ */
+int numpickups __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Name of the object prop kind; unreferenced by code.
+ */
+const char propTypeNameObject[] __attribute__((section(".sdata"))) = "Object";
+
+/**
+ * Name of the room prop kind; unreferenced by code.
+ */
+const char propTypeNameRoom[] __attribute__((section(".sdata"))) = "Room";
+
+/**
+ * Name of the door prop kind; unreferenced by code.
+ */
+const char propTypeNameDoor[] __attribute__((section(".sdata"))) = "Door";
+
+/**
+ * Name of the gun prop kind; unreferenced by code.
+ */
+const char propTypeNameGun[] __attribute__((section(".sdata"))) = "Gun";
+
+/**
+ * Name of the special prop kind; unreferenced by code.
+ */
+const char propTypeNameSpecial[] __attribute__((section(".sdata"))) = "Special";
+
+/**
+ * Name of the remote prop kind; unreferenced by code.
+ */
+const char propTypeNameRemote[] __attribute__((section(".sdata"))) = "Remote";
+
+/**
+ * Name of the car prop kind; unreferenced by code.
+ */
+const char propTypeNameCar[] __attribute__((section(".sdata"))) = "Car";
+
+/**
+ * Name of the water prop kind; unreferenced by code.
+ */
+const char propTypeNameWater[] __attribute__((section(".sdata"))) = "Water";
+
+/**
+ * Name of the head prop kind; unreferenced by code.
+ */
+const char propTypeNameHead[] __attribute__((section(".sdata"))) = "Head";
+
+/**
+ * Name of the corpse prop kind; unreferenced by code.
+ */
+const char propTypeNameCorpse[] __attribute__((section(".sdata"))) = "Corpse";
+
+/**
+ * Name of the other prop kind; unreferenced by code.
+ */
+const char propTypeNameOther[] __attribute__((section(".sdata"))) = "other";
+
+/**
+ * Start value of the wall minimum search.
+ */
+float propWallMin[1] __attribute__((section(".sdata"))) = {3.4028235e+38f};
+
+/**
+ * Start value of the wall maximum search.
+ */
+float propWallMax __attribute__((section(".sdata"))) = -3.4028235e+38f;
+
+/**
+ * Start value of the model space minimum search.
+ */
+const float propOriginalMin[1] __attribute__((section(".sdata"))) = {3.4028235e+38f};
+
+/**
+ * Start value of the model space maximum search.
+ */
+const float propOriginalMax __attribute__((section(".sdata"))) = -3.4028235e+38f;
+
+/**
+ * Start value of the bounds minimum search.
+ */
+const float propBoundsMin[1] __attribute__((section(".sdata"))) = {3.4028235e+38f};
+
+/**
+ * Start value of the bounds maximum search.
+ */
+const float propBoundsMax __attribute__((section(".sdata"))) = -3.4028235e+38f;
+
+/**
+ * Line format of one entry in the prop key file.
+ */
+const char propKeyEntryFormat[] __attribute__((section(".sdata"))) = "%s=%d\n";
+
+/**
+ * Format of the backup name of the prop key file.
+ */
+const char propKeyBackupFormat[] __attribute__((section(".sdata"))) = "%s.bak";
+
+#ifdef VERSION_US_1_1
+/**
+ * Name of the red team in bag messages.
+ */
+const char bagDropTeamNameRed[] __attribute__((section(".sdata"))) = "Red";
+
+/**
+ * Name of the blue team in bag messages.
+ */
+const char bagDropTeamNameBlue[] __attribute__((section(".sdata"))) = "Blue";
+
+/**
+ * Name of the yellow team in bag messages.
+ */
+const char bagDropTeamNameYellow[] __attribute__((section(".sdata"))) = "Yellow";
+
+/**
+ * Name of the green team in bag messages.
+ */
+const char bagDropTeamNameGreen[] __attribute__((section(".sdata"))) = "Green";
+
+/**
+ * Message shown to the player who scores with the bag.
+ */
+const char bagDropScoredText[] __attribute__((section(".sdata"))) = "Score!";
+
+#else
+/**
+ * Format of a message made of two strings.
+ */
+const char bagDropPairFormat[] __attribute__((section(".sdata"))) = "%s %s";
+
+/**
+ * Four 16 bit text ids of the team names in bag messages.
+ */
+const char bagDropTeamText[8] __attribute__((section(".sdata"))) = "\x79\x04\x7a\x04\x7b\x04\x7c\x04";
+
+#endif
+/**
+ * Counter of the head update.
+ */
+int headtick __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Start value of the nearest line hit search.
+ */
+float propLineFar __attribute__((section(".sdata"))) = 3.4028235e+38f;
+
+/**
+ * Start value of the nearest wall search.
+ */
+float propWallFar[1] __attribute__((section(".sdata"))) = {3.4028235e+38f};
+
+/**
+ * Floor height reported when no prop floor is found.
+ */
+const float noPropFloor __attribute__((section(".sdata"))) = -3.4028235e+38f;
+
+#ifndef VERSION_US_1_1
+/**
+ * Format of the two line last kill message.
+ */
+const char propDamageLastKillFormat[] __attribute__((section(".sdata"))) = "%s\n%s";
+
+#endif
+/**
+ * Damage that destroys any prop.
+ */
+const float propKillDamage[1] __attribute__((section(".sdata"))) = {3.4028235e+38f};
+
+/**
+ * Number of live props.
+ */
+int num_props __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of deleted props awaiting reuse.
+ */
+int num_deleted_props __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of props in the fixed collision list.
+ */
+int s_NumPropsDoCollisionsCanNotPush __attribute__((section(".sbss"))) = 0;
+
+/**
+ * Number of props in the pushable collision list.
+ */
+int s_NumPropsDoCollisionsCanPush __attribute__((section(".sbss"))) = 0;
+
+/**
+ * Number of removed entries in the fixed collision list.
+ */
+int s_NumDeletedPropsDoCollisionsCanNotPush __attribute__((section(".sbss"))) = 0;
+
+/**
+ * Number of removed entries in the pushable collision list.
+ */
+int s_NumDeletedPropsDoCollisionsCanPush __attribute__((section(".sbss"))) = 0;
+
+/**
+ * Corner positions of the pickup position quads.
+ */
+float pickuppos_xyz[100][4][3] __attribute__((section(".bss"))) = {0};
+
+/**
+ * Texture coordinates of the pickup position quads.
+ */
+float pickuppos_st[100][4][3] __attribute__((section(".bss"))) = {0};
+
+/**
+ * Corner colours of the pickup position quads.
+ */
+unsigned int pickuppos_rgba[100][4] __attribute__((section(".bss"))) = {0};
+
+/**
+ * Nonzero for each head model already relocated.
+ */
+unsigned char headrelocated[80] __attribute__((section(".bss"))) = {0};
+
+/**
+ * Registered doors by door number.
+ */
+Prop *doors[20] __attribute__((section(".bss"))) = {0};
+
+/**
+ * Model space centre of every prop id.
+ */
+float s_PropCentrePos[713][3] __attribute__((section(".bss"))) = {0};
+
+/**
+ * Props with fixed collision.
+ */
+Prop *s_PropsDoCollisionsCanNotPush[300] __attribute__((section(".bss"))) = {0};
+
+/**
+ * Props that can be pushed.
+ */
+Prop *s_PropsDoCollisionsCanPush[300] __attribute__((section(".bss"))) = {0};
+
+/**
+ * First block of the wall and floor allocator.
+ */
+int s_PropWallMem[1026] __attribute__((section(".bss"))) = {0};
+
+/**
+ * Props of every room.
+ */
+Prop *p_roomprops[213][100] __attribute__((section(".bss"))) = {0};
+
+/**
+ * Number of props of every room.
+ */
+int p_numroomprops[214] __attribute__((section(".bss"))) = {0};

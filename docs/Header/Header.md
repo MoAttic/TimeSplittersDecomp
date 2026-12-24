@@ -801,6 +801,16 @@ Page: [printf_layout](../include/printf_layout.md)
 
 - [printf_layout struct PrintfFILE](../include/printf_layout.md#struct-printffile): The printf front end's view of a stdio stream, exposing only its owning reentrancy pointer.
 
+## include/prop.h
+
+Page: [include/prop](../include/prop.md)
+
+- [include/prop propWallMaxStart](../include/prop.md#propwallmaxstart): Start value of the wall maximum search.
+- [include/prop propOriginalMaxStart](../include/prop.md#proporiginalmaxstart): Start value of the model space maximum search.
+- [include/prop propBoundsMaxStart](../include/prop.md#propboundsmaxstart): Start value of the bounds maximum search.
+- [include/prop propLineFarStart](../include/prop.md#proplinefarstart): Start value of the nearest line hit search.
+- [include/prop propNoFloorHeight](../include/prop.md#propnofloorheight): Floor height reported when no prop floor is found.
+
 ## include/prop_layout.h
 
 Page: [prop_layout](../include/prop_layout.md)

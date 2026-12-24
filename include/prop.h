@@ -41,7 +41,6 @@ int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float 
 void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type, int hitType, const float *hitDir, int extra, int flags);
 
 extern PropOrigBounds PropWallsFloors[];
-extern const float autogunDamagePi;
 extern const char bagDropIndirectText[];
 extern const char bagDropPairFormat[];
 extern const char bagDropScoredFormat[];
@@ -50,17 +49,9 @@ extern const char bagDropTeamNames[];
 extern const char bagDropTeamText[];
 extern const char bagSecuredPlayerText[];
 extern const char bagSecuredTeamText[];
-extern const volatile float baseDamageFirstThreshold;
-extern const volatile float baseDamageThirdThreshold;
 extern int controlPanelActivated;
 extern unsigned char corpseData[480];
 extern int corpseDataUsed[];
-extern const float deergunBlastOffset;
-extern const float deergunDamagePi;
-extern const float doorTravel170;
-extern const float doorTravel171;
-extern const float doorTravel172;
-extern const float doorTravel280;
 extern unsigned char headrelocated[80];
 extern int headtick;
 extern int headused[15];
@@ -74,7 +65,6 @@ extern void *levelpickups;
 extern Prop *levelprops;
 extern void *levelremotes;
 extern int max_props;
-extern const float noPropFloor[3];
 extern int num_deleted_props;
 extern int num_pickuppos;
 extern int num_props;
@@ -84,19 +74,11 @@ extern int numpickups;
 extern int numremotes;
 extern int p_numroomprops[214];
 extern Prop *p_roomprops[213][100];
-extern const char pickupGotFormat[];
-extern const float pickupHeightDefault;
-extern const volatile float pickupHeightMode7;
-extern const float pickupHeightRaised;
-extern const volatile float pickupHeightType8;
 extern const char pickupPositionTexture[];
 extern unsigned int pickuppos_rgba[][4];
 extern float pickuppos_st[][4][3];
 extern int pickuppos_texnum;
 extern float pickuppos_xyz[][4][3];
-extern const float pivotPi;
-extern const float propBoundsMax[];
-extern const float propBoundsMin[];
 extern const char propDamageLastKillFormat[];
 extern const char propEditEntryFormat[];
 extern const char propEditFilenameFormat[];
@@ -104,23 +86,9 @@ extern const char propEditHeaderCount[];
 extern const char propEditHeaderKey[];
 extern const char propEditHeaderMacros[];
 extern const char propEditHeaderProps[];
-extern float propFloorsPi;
 extern const char propKeyBackupFormat[];
 extern const char propKeyEntryFormat[];
 extern const char propKeyFilename[];
-extern const float propKillDamage[];
-extern float propLineFar[];
-extern const float propOriginalMax[];
-extern const float propOriginalMin[];
-extern void *propPartCases[];
-extern float propTickPi;
-extern float propWallFar[];
-extern float propWallMax[];
-extern float propWallMin[];
-extern float propWallsPi;
-extern float remoteMargin;
-extern float remotePi;
-extern const float roomSearchMargin;
 extern int s_NumDeletedPropsDoCollisionsCanNotPush;
 extern int s_NumDeletedPropsDoCollisionsCanPush;
 extern int s_NumPropsDoCollisionsCanNotPush;
@@ -134,6 +102,11 @@ extern int tmpPickupDataFramenum[20];
 extern int tmpPickupDataProp[20];
 extern int tmpPickupDataUsed[];
 
+extern float propWallMin[];
+extern const float propOriginalMin[];
+extern const float propBoundsMin[];
+extern float propWallFar[];
+extern const float propKillDamage[];
 extern int curgameparms[];
 extern PropDef proptable[];
 extern Prop *doors[];
@@ -161,5 +134,65 @@ extern Prop *stageprop[4];
 extern int bgNumRooms;
 extern PickupGun pickupGuns[] __asm__("guns");
 extern ChrTickGun chrTickGuns[] __asm__("guns");
+
+/**
+ * Start value of the wall maximum search.
+ * @behavior Reads propWallMax. The value sits 4 bytes past an 8 byte boundary, so it is defined as a scalar; the
+ *     unsized declaration here keeps the original absolute load.
+ * @return The value.
+ */
+static __inline__ float propWallMaxStart(void) {
+    extern float propWallMax[];
+
+    return propWallMax[0];
+}
+
+/**
+ * Start value of the model space maximum search.
+ * @behavior Reads propOriginalMax. The value sits 4 bytes past an 8 byte boundary, so it is defined as a scalar; the
+ *     unsized declaration here keeps the original absolute load.
+ * @return The value.
+ */
+static __inline__ float propOriginalMaxStart(void) {
+    extern const float propOriginalMax[];
+
+    return propOriginalMax[0];
+}
+
+/**
+ * Start value of the bounds maximum search.
+ * @behavior Reads propBoundsMax. The value sits 4 bytes past an 8 byte boundary, so it is defined as a scalar; the
+ *     unsized declaration here keeps the original absolute load.
+ * @return The value.
+ */
+static __inline__ float propBoundsMaxStart(void) {
+    extern const float propBoundsMax[];
+
+    return propBoundsMax[0];
+}
+
+/**
+ * Start value of the nearest line hit search.
+ * @behavior Reads propLineFar. The value sits 4 bytes past an 8 byte boundary, so it is defined as a scalar; the
+ *     unsized declaration here keeps the original absolute load.
+ * @return The value.
+ */
+static __inline__ float propLineFarStart(void) {
+    extern float propLineFar[];
+
+    return propLineFar[0];
+}
+
+/**
+ * Floor height reported when no prop floor is found.
+ * @behavior Reads noPropFloor. The value sits 4 bytes past an 8 byte boundary, so it is defined as a scalar; the
+ *     unsized declaration here keeps the original absolute load.
+ * @return The value.
+ */
+static __inline__ float propNoFloorHeight(void) {
+    extern const float noPropFloor[];
+
+    return noPropFloor[0];
+}
 
 #endif
