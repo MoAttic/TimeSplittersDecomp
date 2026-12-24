@@ -86,39 +86,27 @@ void serialPutchar(int c)
 int ftoi(unsigned long long bits)
 {
 	unsigned long long mantissa = bits;
-	register long long power __asm__("$6");
-	register unsigned long long temp __asm__("$2");
-	unsigned long long shift;
-	unsigned long long low;
+	long long power;
 
-	temp = mantissa << 1;
-	power = temp >> 53;
+	power = (mantissa << 1) >> 53;
 	power -= 1075;
-
 	if (power < -53)
 		return 0;
 	if (power > 12)
 		return 9999;
-	temp = mantissa << 12;
-	shift = 1ULL << 52;
-	mantissa = temp >> 12;
-	mantissa |= shift;
+	mantissa = (mantissa << 12) >> 12;
+	mantissa |= 1ULL << 52;
 	if (power < 0) {
 		power = -power;
-		/* Keep two rounding bits. The EE masks variable shifts to six bits. */
-		shift = power - 2;
-		__asm__("dsrlv %0,%0,%1" : "+r"(mantissa) : "r"((int)shift));
-		low = mantissa & 3;
-		if (low == 3) {
-			temp = mantissa >> 2;
-			mantissa = temp + 1;
-		} else
+		/* Keep two rounding bits. */
+		mantissa >>= power - 2;
+		if ((mantissa & 3) == 3)
+			mantissa = (mantissa >> 2) + 1;
+		else
 			mantissa >>= 2;
-	} else {
-		temp = (int)power;
-		__asm__("dsllv %0,%0,%1" : "+r"(mantissa) : "r"(temp));
-	}
-	return (int)mantissa;
+	} else
+		mantissa <<= power;
+	return mantissa;
 }
 
 double itof(long long input)
@@ -139,8 +127,10 @@ double itof(long long input)
 		power++;
 	}
 	exponent = power + 1023;
-	if (power < 53)
-		__asm__("dsllv %0,%0,%1\n\tdsra %0,%0,12" : "+r"(input) : "r"((int)(64 - power)));
+	if (power < 53) {
+		input <<= 64 - power;
+		input >>= 12;
+	}
 	return sign | ((unsigned long long)exponent << 52) | input;
 }
 
