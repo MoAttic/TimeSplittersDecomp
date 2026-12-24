@@ -19,6 +19,7 @@ void bgLoad(char *filename);
 ```
 
 Pointer hazard: The level tables point into the preloaded file, which MUST stay resident and MUST NOT be loaded twice. A file without volumes leaves `bgNumVolumes` at its old value.
+Pointer hazard: The preload lookup result is not checked, so `filename` MUST have been preloaded.
 
 Loads the prebuilt background of a level and prepares its visibility data.
 
@@ -235,10 +236,11 @@ Parameters:
 ### bgTileLoad
 
 ```c
-void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset);
+void bgTileLoad(BgTile *t, BgTransformTile *tile, int tileset);
 ```
 
 Pointer hazard: It consumes `numeachtile`, so `bgPreload` MUST have run for this level load.
+Pointer hazard: The last placement of a tile type is relocated inside the preloaded file and the record points into it, so that file MUST stay resident. Earlier placements take a heap copy.
 
 Instantiates one map maker tile at its place in the level.
 
@@ -248,7 +250,7 @@ Behavior:
 
 Parameters:
 
-- `input`: tile record to fill.
+- `t`: tile record to fill.
 - `tile`: placement: tile id, position, rotation, grid cell, seal and colour.
 - `tileset`: unused.
 
@@ -307,6 +309,8 @@ Parameters:
 ```c
 void bgTileLoadLevel(void);
 ```
+
+Pointer hazard: The layout chunk 0x1324627 MUST precede the tile chunk 0x1324628, as it gives the tile count that sizes the tile records. The records are freed before returning.
 
 Assembles a map maker level from the tile layout in `mmtempbuffer`.
 
@@ -889,6 +893,8 @@ Parameters:
 int bgPortalCalcPos(int room, BgPortalMatrix matrix);
 ```
 
+Pointer hazard: A clip polygon holds 20 pointers including the closing one, and the vertex count of a portal is not checked against it.
+
 Projects the portals leading onward from a room and clips them to what that room shows.
 
 Behavior:
@@ -902,7 +908,7 @@ Parameters:
 
 Returns: number of portals that stay visible.
 
-Note: Clip vertices live in the scratchpad.
+Note: Clip vertices live in the scratchpad. The first 20 pool entries hold the projected portal and clipping takes new vertices from entry 20 on.
 
 ### bgPortalTick
 

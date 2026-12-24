@@ -78,6 +78,7 @@ void bgPortalInitBB(void);
  * @param filename name of a background file that was preloaded.
  * @hazard The level tables point into the preloaded file, which MUST stay resident and MUST NOT be
  *     loaded twice. A file without volumes leaves `bgNumVolumes` at its old value.
+ * @hazard The preload lookup result is not checked, so `filename` MUST have been preloaded.
  */
 void bgLoad(char *filename) {
     int *base = preloadGetFile(filename)->arg;
@@ -385,28 +386,27 @@ void padAddTilePads(void *, void *, BgTransformTile *);
  *     the tile remain to be placed. It transforms rooms, floors, walls, glass, portals and volumes
  *     into level space, applies the tile colour, loads textures, builds graphics data and adds the
  *     tile pads.
- * @param[out] input tile record to fill.
+ * @param[out] t tile record to fill.
  * @param tile placement: tile id, position, rotation, grid cell, seal and colour.
  * @param tileset unused.
  * @hazard It consumes `numeachtile`, so `bgPreload` MUST have run for this level load.
+ * @hazard The last placement of a tile type is relocated inside the preloaded file and the record
+ *     points into it, so that file MUST stay resident. Earlier placements take a heap copy.
  */
-void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
+void bgTileLoad(BgTile *t, BgTransformTile *tile, int tileset) {
     float m[16];
-    register BgTile *t __asm__("$17") = input;
     Preload *file = preloadGetOb(tilefilenames[tile->id]);
     Preload *pads = preloadGetFile(tilepadfilenames[tile->id]);
     int *base;
     register int size __asm__("$16");
     int i, k;
-    int j;
     int idx = tile->id;
-    int *padptr = tilepaddata;
+    int *padptr;
     int off = idx << 2;
-    int *counts = numeachtile;
     int value;
-    padptr = (int *)((int)padptr + off);
+    padptr = (int *)((int)tilepaddata + off);
     value = (int)pads->arg;
-    off += (int)counts;
+    off += (int)numeachtile;
     __asm__("" : "+r"(off) : "r"(value) : "memory");
     *padptr = value;
     size = file->loaded;
@@ -421,11 +421,9 @@ void bgTileLoad(BgTile *input, BgTransformTile *tile, int tileset) {
     __asm__("" : "+r"(idx));
     {
         int shift = idx << 2;
-        int *num;
         float(*rot)[16];
         __asm__("" : : "r"(shift));
-        num = numeachtile;
-        shift += (int)num;
+        shift += (int)numeachtile;
         __asm__("" : : "r"(shift));
         rot = tilerotmtx;
         {
@@ -601,6 +599,8 @@ const BgPoint bgMaxStart = { { -3.402823466e38f, -3.402823466e38f, -3.402823466e
  *     open from the room lists, allocates the room buffers and sets the initial light of each room.
  * @note Portals coincide when centre, minimum and maximum agree within a squared distance of
  *     0.0001. The room light mode and speed come from the tile's grid column.
+ * @hazard The layout chunk 0x1324627 MUST precede the tile chunk 0x1324628, as it gives the tile
+ *     count that sizes the tile records. The records are freed before returning.
  */
 void bgTileLoadLevel(void) {
     BgTile *tiles = 0;
@@ -2012,7 +2012,10 @@ void matrixVec3Mul4(BgPortalMatrix matrix, float *v, BgClipVertex *dest);
  * @param room room number. Does nothing when its rectangle is empty.
  * @param matrix view and projection matrix.
  * @return number of portals that stay visible.
- * @note Clip vertices live in the scratchpad.
+ * @note Clip vertices live in the scratchpad. The first 20 pool entries hold the projected portal
+ *     and clipping takes new vertices from entry 20 on.
+ * @hazard A clip polygon holds 20 pointers including the closing one, and the vertex count of a
+ *     portal is not checked against it.
  */
 int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
     int min[2], max[2];
@@ -2042,22 +2045,12 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         int mask;
         register int test __asm__("$2");
         int index2;
-        int player;
-        RoomData **table;
         RoomData *records;
-        BgClipVertex *scratch;
-        int n;
         register int lo __asm__("$3");
         register int hi __asm__("$4");
-        player = *currentplayer;
-
         index2 = other * sizeof(RoomData);
-        table = roomdata;
-
-        scratch = (BgClipVertex *)EE_SCRATCHPAD;
-
-        tpd = scratch;
-        records = table[player];
+        tpd = (BgClipVertex *)EE_SCRATCHPAD;
+        records = roomdata[*currentplayer];
         freepointindex = 20;
         if (((RoomData *)(index2 + (int)records))->level < records[room].level)
             continue;
@@ -2067,7 +2060,6 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         clip->left = lo;
         clip->right = hi;
         mask = -1;
-        n = p->numverts;
         clip->top = lo;
         clip->bottom = hi;
         for (j = 0; j < p->numverts; j++) {
