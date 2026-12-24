@@ -14,30 +14,17 @@ static const unsigned int sdata_pad[5] __attribute__((section(".sdata"))) = {
 
 
 
-__asm__(
 #ifdef VERSION_US_2_0
-	".pushsection .sdata.p1,\"aw\",@progbits\n"
+#define OBJ_STATE_SECTION __attribute__((section(".sdata.p1")))
 #else
-	".pushsection .sdata,\"aw\",@progbits\n"
+#define OBJ_STATE_SECTION __attribute__((section(".sdata")))
 #endif
-	"\t.align 2\n"
-	"\t.globl nummapobjects\n"
-	"nummapobjects:\n"
-	"\t.word 0\n"
-	"\t.globl mapobjects\n"
-	"mapobjects:\n"
-	"\t.word 0\n"
-	"\t.globl objects\n"
-	"objects:\n"
-	"\t.word 0\n"
-	"\t.globl itemspool\n"
-	"itemspool:\n"
-	"\t.word 0\n"
-	"\t.globl numfreeobjs\n"
-	"numfreeobjs:\n"
-	"\t.word 0\n"
-	"\t.popsection\n"
-);
+
+int nummapobjects OBJ_STATE_SECTION = 0;
+MMObj *mapobjects OBJ_STATE_SECTION = 0;
+MMObj *objects OBJ_STATE_SECTION = 0;
+MMItem *itemspool OBJ_STATE_SECTION = 0;
+int numfreeobjs OBJ_STATE_SECTION = 0;
 
 MMObj *freeobjs __attribute__((section(".sbss")));
 MMItem *freeitems __attribute__((section(".sbss")));
