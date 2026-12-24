@@ -8,17 +8,31 @@
 
 #include "../../../include/libc_stdio.h"
 
-/* Register blocks of the ten DMA channels, in channel number order. */
+/**
+ * Register block addresses of the ten DMA channels.
+ *
+ * @behavior Values MUST stay in channel number order to match dch.
+ */
 enum dma_channel_address {
+	/** VIF0 channel. */
 	DMA_VIF0 = 0x10008000,
+	/** VIF1 channel. */
 	DMA_VIF1 = 0x10009000,
+	/** GIF channel. */
 	DMA_GIF = 0x1000a000,
+	/** From the IPU channel. */
 	DMA_FROM_IPU = 0x1000b000,
+	/** To the IPU channel. */
 	DMA_TO_IPU = 0x1000b400,
+	/** SIF0 channel. */
 	DMA_SIF0 = 0x1000c000,
+	/** SIF1 channel. */
 	DMA_SIF1 = 0x1000c400,
+	/** SIF2 channel. */
 	DMA_SIF2 = 0x1000c800,
+	/** From the scratchpad channel. */
 	DMA_FROM_SPR = 0x1000d000,
+	/** To the scratchpad channel. */
 	DMA_TO_SPR = 0x1000d400
 };
 
@@ -38,12 +52,26 @@ unsigned char stdtbl[10] __attribute__((aligned(8))) = { 0, 1, 2, 0, 0, 0, 3, 0,
 unsigned char mfdtbl[10] __attribute__((aligned(8))) = { 0, 2, 3, 0, 0, 0, 0, 0, 0, 0 };
 struct environment sceDmaCurrentEnv __attribute__((section(".data"), aligned(8))) = {0};
 
+/**
+ * Zeroes a byte range.
+ *
+ * @behavior MUST store exactly count zero bytes.
+ * @param p first byte
+ * @param count byte count, 0 or more
+ */
 void memclr(unsigned char *p, int count)
 {
 	while (count--)
 		*p++ = 0;
 }
 
+/**
+ * Looks up the register block of a DMA channel.
+ *
+ * @behavior MUST reject numbers above 9.
+ * @param index channel number, 0 to 9
+ * @return the channel registers, or NULL
+ */
 struct channel *sceDmaGetChan(int index)
 {
 	if ((unsigned int)index < 10)
@@ -52,6 +80,14 @@ struct channel *sceDmaGetChan(int index)
 }
 
 
+/**
+ * Resets the DMA controller and its default environment.
+ *
+ * @behavior MUST clear the registers of each channel flagged in isclr, reset the status
+ *   register and load a zeroed environment.
+ * @param enable 1 enables the controller afterwards; other values do not set the enable bit
+ * @return the previous enable bit of D_CTRL
+ */
 int sceDmaReset(int enable)
 {
 	struct environment env;
@@ -86,6 +122,13 @@ int sceDmaReset(int enable)
 	return previous;
 }
 
+/**
+ * Sets the DMA library debug mode.
+ *
+ * @behavior MUST only replace the stored mode.
+ * @param mode new mode
+ * @return the previous mode
+ */
 int sceDmaDebug(int mode)
 {
 	int old = sceDmaDebugMode;
@@ -116,6 +159,15 @@ __asm__(".macro dma_offset\n.macro ori dst,base,offset\n.purgem ori\n"
 __asm__(COPY_PAIR(ldl) COPY_PAIR(ldr) COPY_PAIR(sdl) COPY_PAIR(sdr));
 #undef COPY_PAIR
 
+/**
+ * Programs the common DMA controller settings.
+ *
+ * @behavior MUST validate every index before writing any register, then keep a copy of the
+ *   environment.
+ * @param env settings to apply
+ * @return 0 on success, -1, -2, -3 or -4 for a bad stall source, stall drain, FIFO channel or
+ *   release cycle
+ */
 int sceDmaPutEnv(struct environment *env)
 {
 	unsigned int control = *(volatile unsigned int *)EE_D_CTRL;
@@ -155,12 +207,26 @@ int sceDmaPutEnv(struct environment *env)
 	return 0;
 }
 
+/**
+ * Reads back the last applied DMA environment.
+ *
+ * @behavior MUST copy the stored environment.
+ * @param env receives the copy
+ * @return env
+ */
 struct environment *sceDmaGetEnv(struct environment *env)
 {
 	*env = sceDmaCurrentEnv;
 	return env;
 }
 
+/**
+ * Reads and optionally sets the DMA stall address.
+ *
+ * @behavior MUST leave D_STADR unchanged when address is (void *)-1.
+ * @param address new stall address, or (void *)-1
+ * @return the previous stall address
+ */
 void *sceDmaPutStallAddr(void *address)
 {
 	void *volatile *reg = (void *volatile *)0x1000e060;
@@ -173,6 +239,14 @@ void *sceDmaPutStallAddr(void *address)
 
 const char dmaTimeout[] __attribute__((aligned(8))) = "libdma: sync timeout\n";
 
+/**
+ * Stops a DMA channel whose wait has run out.
+ *
+ * @behavior MUST, when retry is negative, print the timeout message and clear the start bit of
+ *   a running channel.
+ * @param chan channel being waited on
+ * @param retry remaining poll count
+ */
 static inline void checkTimeout(struct channel *chan, int retry)
 {
 	if (retry < 0) {
@@ -197,6 +271,12 @@ static inline void checkTimeout(struct channel *chan, int retry)
 	}
 }
 
+/**
+ * Spins until a DMA channel is idle.
+ *
+ * @behavior MUST force the channel to stop after 0x1000000 polls.
+ * @param chan channel registers
+ */
 static inline void waitChannel(struct channel *chan)
 {
 	int retry = 0x1000000;
@@ -205,6 +285,15 @@ static inline void waitChannel(struct channel *chan)
 		checkTimeout(chan, --retry);
 }
 
+/**
+ * Starts a source chain transfer from memory.
+ *
+ * @behavior MUST wait for the channel, load the tag address, clear the word count and start in
+ *   chain mode.
+ * @param chan channel registers
+ * @param address address of the first DMA tag
+ * @note The tag register is left alone when it reads as all ones.
+ */
 void sceDmaSend(struct channel *chan, void *address)
 {
 	int control;
@@ -218,6 +307,15 @@ void sceDmaSend(struct channel *chan, void *address)
 	chan->control = control | 0x101;
 }
 
+/**
+ * Starts a normal transfer from memory.
+ *
+ * @behavior MUST wait for the channel, load address and count and start in normal mode.
+ * @param chan channel registers
+ * @param address source address
+ * @param count transfer size in quadwords
+ * @note The memory address register is left alone when it reads as all ones.
+ */
 void sceDmaSendN(struct channel *chan, void *address, int count)
 {
 	int control;
@@ -231,6 +329,15 @@ void sceDmaSendN(struct channel *chan, void *address, int count)
 	chan->control = control | 0x101;
 }
 
+/**
+ * Starts an interleaved transfer from memory.
+ *
+ * @behavior MUST wait for the channel, load address and count and start in interleave mode.
+ * @param chan channel registers
+ * @param address source address
+ * @param count transfer size in quadwords
+ * @note The memory address register is left alone when it reads as all ones.
+ */
 void sceDmaSendI(struct channel *chan, void *address, int count)
 {
 	int control;
@@ -244,6 +351,12 @@ void sceDmaSendI(struct channel *chan, void *address, int count)
 	chan->control = control | 0x101;
 }
 
+/**
+ * Starts a destination chain transfer into memory.
+ *
+ * @behavior MUST wait for the channel, clear the word count and start in chain mode.
+ * @param chan channel registers
+ */
 void sceDmaRecv(struct channel *chan)
 {
 	register int control __asm__("$2");
@@ -255,6 +368,15 @@ void sceDmaRecv(struct channel *chan)
 	chan->control = (control & ~1) | 0x100;
 }
 
+/**
+ * Starts a normal transfer into memory.
+ *
+ * @behavior MUST wait for the channel, load address and count and start in normal mode.
+ * @param chan channel registers
+ * @param address destination address
+ * @param count transfer size in quadwords
+ * @note The memory address register is left alone when it reads as all ones.
+ */
 void sceDmaRecvN(struct channel *chan, void *address, int count)
 {
 	int control;
@@ -268,6 +390,15 @@ void sceDmaRecvN(struct channel *chan, void *address, int count)
 	chan->control = (control & ~1) | 0x100;
 }
 
+/**
+ * Starts an interleaved transfer into memory.
+ *
+ * @behavior MUST wait for the channel, load address and count and start in interleave mode.
+ * @param chan channel registers
+ * @param address destination address
+ * @param count transfer size in quadwords
+ * @note The memory address register is left alone when it reads as all ones.
+ */
 void sceDmaRecvI(struct channel *chan, void *address, int count)
 {
 	register int control __asm__("$2");
@@ -281,11 +412,25 @@ void sceDmaRecvI(struct channel *chan, void *address, int count)
 	chan->control = (control & ~1) | 0x100;
 }
 
+/**
+ * Placeholder for a transfer mode that is not installed.
+ *
+ * @behavior MUST only print a notice.
+ */
 void sceDmaSendM(void)
 {
 	printf("DSendM: not installed yet. sorry\n");
 }
 
+/**
+ * Waits for or polls the end of a transfer.
+ *
+ * @behavior MUST return at once when mode is 1; otherwise wait and force a stop on timeout.
+ * @param chan channel registers
+ * @param mode 1 polls, any other value waits
+ * @param retry maximum poll count, 0 selects 0x1000000
+ * @return in poll mode the start bit (1 busy), else 0
+ */
 int sceDmaSync(struct channel *chan, int mode, int retry)
 {
 	if (mode == 1)
@@ -297,6 +442,16 @@ int sceDmaSync(struct channel *chan, int mode, int retry)
 	return 0;
 }
 
+/**
+ * Waits for or polls a transfer reaching a memory address.
+ *
+ * @behavior MUST compare the channel memory address with end.
+ * @param chan channel registers
+ * @param end address the transfer has to reach
+ * @param mode 1 polls, any other value waits
+ * @param retry maximum poll count, 0 selects 0x1000000
+ * @return in poll mode 1 while the address is below end, else 0
+ */
 int sceDmaWatch(struct channel *chan, void *end, int mode, int retry)
 {
 	if (mode == 1)
@@ -308,17 +463,35 @@ int sceDmaWatch(struct channel *chan, void *end, int mode, int retry)
 	return 0;
 }
 
+/**
+ * Placeholder for a multi channel wait that is not installed.
+ *
+ * @behavior MUST only print a notice.
+ * @return always 0
+ */
 int sceDmaSyncN(void)
 {
 	printf("DSyncN: not installed yet. sorry\n");
 	return 0;
 }
 
+/**
+ * Placeholder for a timing query that is not installed.
+ *
+ * @behavior MUST only print a notice.
+ */
 void sceDmaLastSyncTime(void)
 {
 	printf("DLastSyncTime: not installed yet. sorry\n");
 }
 
+/**
+ * Stops a running transfer.
+ *
+ * @behavior MUST clear the start bit of the channel control register.
+ * @param chan channel registers
+ * @return the previous start bit
+ */
 int sceDmaPause(struct channel *chan)
 {
 	int control = chan->control;
@@ -327,6 +500,14 @@ int sceDmaPause(struct channel *chan)
 	return ((unsigned int)(unsigned int)control >> 8) & 1;
 }
 
+/**
+ * Restart entry point of a paused transfer.
+ *
+ * @behavior MUST clear the start bit of the channel control register.
+ * @param chan channel registers
+ * @return the previous start bit
+ * @note The body is identical to sceDmaPause and does not start the transfer.
+ */
 int sceDmaRestart(struct channel *chan)
 {
 	int control = chan->control;
@@ -335,6 +516,12 @@ int sceDmaRestart(struct channel *chan)
 	return ((unsigned int)(unsigned int)control >> 8) & 1;
 }
 
+/**
+ * Placeholder for callback registration that is not installed.
+ *
+ * @behavior MUST only print a notice.
+ * @return always 0
+ */
 int sceDmaCallback(void)
 {
 	printf("DCallback: not installed yet. sorry\n");

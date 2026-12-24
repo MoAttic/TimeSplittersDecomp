@@ -4,26 +4,58 @@
 #include "../../../include/sifrpc.h"
 #include "../../../include/tty.h"
 
+/**
+ * SIF command packet that resets the IOP.
+ *
+ * @behavior MUST match the command layout the IOP reads.
+ */
 struct reset_packet {
+	/** Packet size in bytes. */
 	unsigned long long size : 8;
+	/** Extra DMA size, set to 0. */
 	unsigned long long extra : 24;
+	/** Destination of extra data, set to 0. */
 	unsigned int destination;
+	/** SIF command id, 0x80000003. */
 	int command;
+	/** Not used by this file. */
 	int reserved;
+	/** Length of args without a terminator. */
 	int length;
+	/** Reset mode flags. */
 	int mode;
+	/** Reset argument string. */
 	char args[80];
 };
 
+/**
+ * One SIF DMA request.
+ *
+ * @behavior Passed to sceSifSetDma.
+ */
 struct dma_transfer {
+	/** EE source address. */
 	void *source;
+	/** IOP destination address. */
 	int destination;
+	/** Byte count. */
 	int size;
+	/** SIF DMA tag flags. */
 	int flags;
 };
 
 static struct reset_packet rdata __attribute__((section(".bss"))) = {0};
 
+/**
+ * Sends a reset command to the IOP.
+ *
+ * @behavior MUST stop SIF DMA, queue the command packet and clear the SIF state flags so the
+ *   link is set up again.
+ * @param args reset argument string, shorter than 80 characters
+ * @param mode reset mode flags passed to the IOP
+ * @return 1 when the packet was queued, 0 when the DMA request failed
+ * @hazard The argument copy has no bounds check and writes no terminator.
+ */
 int sceSifResetIop(const char *args, int mode)
 {
 	struct dma_transfer transfer;
@@ -80,6 +112,12 @@ failed:
 	return 0;
 }
 
+/**
+ * Tests whether the IOP SIF link is initialised.
+ *
+ * @behavior MUST read bit 0x10000 of SIF register 4.
+ * @return 1 when the bit is set, else 0
+ */
 int sceSifIsAliveIop(void)
 {
 	int alive = sceSifGetReg(4) & 0x10000;
@@ -87,6 +125,12 @@ int sceSifIsAliveIop(void)
 	return alive ? 1 : 0;
 }
 
+/**
+ * Polls for the end of an IOP reboot.
+ *
+ * @behavior MUST, once bit 0x40000 of SIF register 4 is set, write it back and reopen the TTY.
+ * @return 1 when the reboot has finished, else 0
+ */
 int sceSifSyncIop(void)
 {
 	if (sceSifGetReg(4) & 0x40000) {
@@ -107,6 +151,14 @@ __asm__(".macro sd first,a\n.purgem sd\n"
 
 #define REBOOT_PREFIX "rom0:UDNL "
 
+/**
+ * Reboots the IOP with a replacement image.
+ *
+ * @behavior MUST reset the SIF RPC layer and send "rom0:UDNL " followed by the argument to
+ *   sceSifResetIop with mode 0.
+ * @param args image path and options, at most 69 characters
+ * @return the sceSifResetIop result, or 0 when the argument is too long
+ */
 int sceSifRebootIop(const char *args)
 {
 	char buffer[80];

@@ -10,6 +10,12 @@
 
 
 
+/**
+ * Asks the kernel for the running thread from interrupt context.
+ *
+ * @behavior MUST issue system call -47.
+ * @return the thread id
+ */
 static inline int currentThread(void)
 {
 	register int id __asm__("$2");
@@ -18,6 +24,14 @@ static inline int currentThread(void)
 	return id;
 }
 
+/**
+ * Wakes a thread from interrupt context, including the interrupted one.
+ *
+ * @behavior MUST, when the target is the current thread, suspend, wake and resume it, then
+ *   rotate its ready queue until it runs.
+ * @param thread thread id to wake
+ * @return the _iWakeupThread result for another thread, else the thread id
+ */
 int iWakeupThread(int thread)
 {
 	struct thread_status status;

@@ -3,8 +3,28 @@
 #include "../../../include/libc_stdio.h"
 #include "../../../include/rtc.h"
 
+/**
+ * Real time clock reading.
+ *
+ * @behavior Fields hold BCD outside the date arithmetic helpers, which need binary.
+ */
 struct clock_data {
-	unsigned char status, second, minute, hour, reserved, day, month, year;
+	/** Clock status. */
+	unsigned char status;
+	/** Seconds. */
+	unsigned char second;
+	/** Minutes. */
+	unsigned char minute;
+	/** Hours, 0 to 23. */
+	unsigned char hour;
+	/** Not used by this file. */
+	unsigned char reserved;
+	/** Day of month from 1. */
+	unsigned char day;
+	/** Month, 1 to 12. */
+	unsigned char month;
+	/** Years after 2000. */
+	unsigned char year;
 };
 
 #include "../../../include/assert.h"
@@ -28,6 +48,13 @@ static char __ps2_libinfo__[16] __attribute__((section(".data"))) = "PsIIlibscf 
 struct config gConfig __attribute__((section(".data"))) = { 540 };
 char gRomName[16] __attribute__((section(".data"))) = {0};
 
+/**
+ * Reads and caches the ROM version text.
+ *
+ * @behavior MUST read 14 bytes of rom0:ROMVER only while the cache is empty.
+ * @return the cached text
+ * @note Open and read errors are printed and otherwise ignored.
+ */
 char *GetRomName(void)
 {
 	int fd;
@@ -43,6 +70,12 @@ char *GetRomName(void)
 	return gRomName;
 }
 
+/**
+ * Tests for a development tool console.
+ *
+ * @behavior MUST check the fifth ROM version character for T.
+ * @return 1 on a T10000, else 0
+ */
 int IsT10K(void)
 {
 	if (!gRomName[0])
@@ -50,6 +83,12 @@ int IsT10K(void)
 	return gRomName[4] == 'T';
 }
 
+/**
+ * Reads the system language.
+ *
+ * @behavior MUST use the stored settings on a T10000, else the OSD parameter word.
+ * @return the language code
+ */
 int sceScfGetLanguage(void)
 {
 	unsigned int param;
@@ -68,11 +107,23 @@ int sceScfGetLanguage(void)
 	return language;
 }
 
+/**
+ * Replaces the settings used on a development tool.
+ *
+ * @behavior MUST copy the whole record.
+ * @param config settings to store
+ */
 void sceScfSetT10kConfig(const struct config *config)
 {
 	gConfig = *config;
 }
 
+/**
+ * Reads the screen aspect setting.
+ *
+ * @behavior MUST use the stored settings on a T10000, else the OSD parameters.
+ * @return the aspect code, 0 to 3 from the OSD
+ */
 int sceScfGetAspect(void)
 {
 	unsigned int param;
@@ -83,6 +134,12 @@ int sceScfGetAspect(void)
 	return (param >> 1) & 3;
 }
 
+/**
+ * Reads the digital audio output setting.
+ *
+ * @behavior MUST use the stored settings on a T10000, else the OSD parameters.
+ * @return the SPDIF flag
+ */
 int sceScfGetSpdif(void)
 {
 	unsigned int param;
@@ -93,6 +150,13 @@ int sceScfGetSpdif(void)
 	return param & 1;
 }
 
+/**
+ * Reads the time zone offset.
+ *
+ * @behavior MUST use the stored settings on a T10000, else the OSD parameters. Old parameter
+ *   versions MUST give 540.
+ * @return minutes east of UTC
+ */
 int sceScfGetTimeZone(void)
 {
 	unsigned int param;
@@ -112,6 +176,13 @@ int sceScfGetTimeZone(void)
 	return zone;
 }
 
+/**
+ * Reads the date layout setting.
+ *
+ * @behavior MUST use the stored settings on a T10000, else the OSD parameters. Old parameter
+ *   versions MUST give 0.
+ * @return the date format code, 0 to 3 from the OSD
+ */
 int sceScfGetDateNotation(void)
 {
 	unsigned int param;
@@ -136,6 +207,13 @@ int sceScfGetDateNotation(void)
 	return value;
 }
 
+/**
+ * Reads the daylight saving setting.
+ *
+ * @behavior MUST use the stored settings on a T10000, else the OSD parameters. Old parameter
+ *   versions MUST give 0.
+ * @return 1 when daylight saving is on, else 0
+ */
 int sceScfGetSummerTime(void)
 {
 	unsigned int param;
@@ -160,6 +238,13 @@ int sceScfGetSummerTime(void)
 	return value;
 }
 
+/**
+ * Reads the clock layout setting.
+ *
+ * @behavior MUST use the stored settings on a T10000, else the OSD parameters. Old parameter
+ *   versions MUST give 0.
+ * @return the time format bit
+ */
 int sceScfGetTimeNotation(void)
 {
 	unsigned int param;
@@ -184,6 +269,13 @@ int sceScfGetTimeNotation(void)
 	return value;
 }
 
+/**
+ * Converts a binary value to packed BCD.
+ *
+ * @behavior MUST assert that value is at most 99.
+ * @param value 0 to 99
+ * @return the BCD byte
+ */
 unsigned char tobcd(unsigned char value)
 {
 	if (value >= 100)
@@ -191,6 +283,13 @@ unsigned char tobcd(unsigned char value)
 	return value + value / 10U * 6;
 }
 
+/**
+ * Converts packed BCD to binary.
+ *
+ * @behavior MUST assert that value is at most 0x99.
+ * @param value BCD byte, 0x00 to 0x99
+ * @return the binary value
+ */
 unsigned char frombcd(unsigned char value)
 {
 	int correction;
@@ -201,6 +300,12 @@ unsigned char frombcd(unsigned char value)
 	return value - correction;
 }
 
+/**
+ * Turns every date and time field of a clock into binary.
+ *
+ * @behavior MUST convert year through second.
+ * @param clock clock to change in place, MUST NOT be NULL
+ */
 void convertfrombcd(struct clock_data *clock)
 {
 	if (!clock)
@@ -213,6 +318,12 @@ void convertfrombcd(struct clock_data *clock)
 	clock->second = frombcd(clock->second);
 }
 
+/**
+ * Turns every date and time field of a clock into BCD.
+ *
+ * @behavior MUST convert year through second.
+ * @param clock clock to change in place, MUST NOT be NULL
+ */
 void converttobcd(struct clock_data *clock)
 {
 	if (!clock)
@@ -225,6 +336,13 @@ void converttobcd(struct clock_data *clock)
 	clock->second = tobcd(clock->second);
 }
 
+/**
+ * Advances a clock by one day.
+ *
+ * @behavior MUST carry into month and year, treating every fourth year as leap and wrapping
+ *   year 99 to 0.
+ * @param clock clock with binary fields, MUST NOT be NULL
+ */
 void adddate(struct clock_data *clock)
 {
 	char days[12];
@@ -248,6 +366,13 @@ void adddate(struct clock_data *clock)
 	}
 }
 
+/**
+ * Moves a clock back by one day.
+ *
+ * @behavior MUST borrow from month and year, treating every fourth year as leap and wrapping
+ *   year 0 to 99.
+ * @param clock clock with binary fields, MUST NOT be NULL
+ */
 void subdate(struct clock_data *clock)
 {
 	char days[12];
@@ -271,6 +396,12 @@ void subdate(struct clock_data *clock)
 	}
 }
 
+/**
+ * Advances a clock by one hour.
+ *
+ * @behavior MUST call adddate when the hour wraps.
+ * @param clock clock with binary fields, MUST NOT be NULL
+ */
 void addhour(struct clock_data *clock)
 {
 	if (!clock)
@@ -281,6 +412,12 @@ void addhour(struct clock_data *clock)
 	}
 }
 
+/**
+ * Moves a clock back by one hour.
+ *
+ * @behavior MUST call subdate when the hour wraps.
+ * @param clock clock with binary fields, MUST NOT be NULL
+ */
 void subhour(struct clock_data *clock)
 {
 	if (!clock)
@@ -292,6 +429,14 @@ void subhour(struct clock_data *clock)
 		clock->hour--;
 }
 
+/**
+ * Shifts a BCD clock by a signed number of minutes.
+ *
+ * @behavior MUST assert the range and keep the result in BCD.
+ * @param clock clock with BCD fields, MUST NOT be NULL
+ * @param minutes offset from -1440 to 1440
+ * @bug A forward shift can leave 60 in the minute field.
+ */
 void AdjustTime(struct clock_data *clock, int minutes)
 {
 	if (!clock)
@@ -316,6 +461,12 @@ void AdjustTime(struct clock_data *clock, int minutes)
 	converttobcd(clock);
 }
 
+/**
+ * Converts a real time clock reading to GMT.
+ *
+ * @behavior MUST subtract 540 minutes, the offset of the clock.
+ * @param clock BCD clock reading, changed in place
+ */
 void sceScfGetGMTfromRTC(struct clock_data *clock)
 {
 	if (!clock)
@@ -323,6 +474,13 @@ void sceScfGetGMTfromRTC(struct clock_data *clock)
 	AdjustTime(clock, -540);
 }
 
+/**
+ * Converts a real time clock reading to local time.
+ *
+ * @behavior MUST apply the configured time zone and daylight saving relative to the 540 minute
+ *   clock offset.
+ * @param clock BCD clock reading, changed in place
+ */
 void sceScfGetLocalTimefromRTC(struct clock_data *clock)
 {
 	int minutes = sceScfGetTimeZone();

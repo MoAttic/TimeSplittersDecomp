@@ -15,6 +15,12 @@ char get_slot_number[40] __attribute__((section(".bss"))) = {0};
 char change_slot[40] __attribute__((section(".bss"))) = {0};
 int sif_buffer[32] __attribute__((section(".bss"), aligned(64))) = {0};
 
+/**
+ * Debug print entry that produces no output here.
+ *
+ * @behavior MUST only run the variadic argument save of sceArgs.
+ * @param fmt format string
+ */
 void DPRINT(const char *fmt, ...)
 {
 	sceArgs(__builtin_next_arg(fmt));
@@ -22,6 +28,13 @@ void DPRINT(const char *fmt, ...)
 
 #include "../../../include/sifrpc.h"
 
+/**
+ * Binds one multitap RPC server.
+ *
+ * @behavior MUST retry until the server exists and exit(-1) when the bind request fails.
+ * @param client RPC client block of at least 40 bytes
+ * @param id server id
+ */
 static inline void bindPort(char *client, int id)
 {
 	int delay;
@@ -39,6 +52,13 @@ static inline void bindPort(char *client, int id)
 	}
 }
 
+/**
+ * Initialises the multitap library.
+ *
+ * @behavior MUST bind the five multitap RPC servers, exiting the program when a bind request
+ *   fails.
+ * @return always 1
+ */
 int sceMtapInit(void)
 {
 	int delay;
@@ -62,6 +82,13 @@ int sceMtapInit(void)
 	return 1;
 }
 
+/**
+ * Opens the multitap on a port.
+ *
+ * @behavior MUST call the port_open server with the port in the shared buffer.
+ * @param port controller port number
+ * @return the server reply word, or 0 when the RPC fails
+ */
 int sceMtapPortOpen(int port)
 {
 	sif_buffer[0] = port;
@@ -72,6 +99,13 @@ int sceMtapPortOpen(int port)
 	return sif_buffer[1];
 }
 
+/**
+ * Closes the multitap on a port.
+ *
+ * @behavior MUST call the port_close server with the port in the shared buffer.
+ * @param port controller port number
+ * @return the server reply word, or 0 when the RPC fails
+ */
 int sceMtapPortClose(int port)
 {
 	sif_buffer[0] = port;
@@ -82,6 +116,13 @@ int sceMtapPortClose(int port)
 	return sif_buffer[1];
 }
 
+/**
+ * Asks whether a multitap is connected to a port.
+ *
+ * @behavior MUST call the get_connection server with the port in the shared buffer.
+ * @param port controller port number
+ * @return the server reply word, or 0 when the RPC fails
+ */
 int sceMtapGetConnection(int port)
 {
 	sif_buffer[0] = port;
@@ -92,6 +133,13 @@ int sceMtapGetConnection(int port)
 	return sif_buffer[1];
 }
 
+/**
+ * Asks how many slots a port offers.
+ *
+ * @behavior MUST call the get_slot_number server with the port in the shared buffer.
+ * @param port controller port number
+ * @return the server reply word, or 0 when the RPC fails
+ */
 int sceMtapGetSlotNumber(int port)
 {
 	sif_buffer[0] = port;
@@ -102,6 +150,14 @@ int sceMtapGetSlotNumber(int port)
 	return sif_buffer[1];
 }
 
+/**
+ * Selects the active slot of a multitap.
+ *
+ * @behavior MUST call the change_slot server with port and slot.
+ * @param port controller port number
+ * @param slot slot number
+ * @return the server reply word, or 0 when the RPC fails
+ */
 int sceMtapChangeSlot(int port, int slot)
 {
 	sif_buffer[0] = port;
