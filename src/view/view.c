@@ -14,7 +14,11 @@ void *viewmatrix __attribute__((section(".sdata"))) = 0;
 static const Vec3 upvec = { 0, 1.0f, 0 };
 
 /**
- * Updates the free view camera each frame from the pad buttons, using the world up vector.
+ * Updates the free fly debug view from local pad 0.
+ * @behavior Turns view_angx and view_angy with the pad axes, rebuilds view_camdir, moves
+ *   view_campos forward on x and z and, with buttons 0x40 and 0x10, up and down on y. Allocates
+ *   viewmatrix with memdbAlloc and fills it with a look at matrix using the world up vector.
+ * @note Pitch is not clamped. The viewmatrix pointer is only valid while its scratch buffer lasts.
  */
 void viewTick(void)
 {

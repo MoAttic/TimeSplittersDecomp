@@ -58,12 +58,14 @@ void pause(void);
 
 
 /**
- * Reads bytes from the disc by sector into memory, retrying on errors. Reads whole 2048 byte
- * sectors first, then the remainder.
- *
- * @param sector First sector to read.
- * @param dst Destination buffer.
+ * Reads bytes from the disc into memory, starting at a sector and retrying until it succeeds.
+ * @behavior Flushes the data cache, reads whole 2048 byte sectors into dst in runs of up to 10240,
+ *   then reads the tail through oneblockbuffer, copies it and writes back the data cache for it.
+ *   Sets rmode. Blocks until done and prints each error.
+ * @param sector First disc sector to read.
+ * @param dst Destination buffer of at least size bytes.
  * @param size Number of bytes to read.
+ * @note A read that keeps failing retries forever.
  */
 void fileLoadCD(int sector, void *dst, int size)
 {
@@ -144,11 +146,20 @@ typedef struct {
 } PackHdr;
 
 /**
- * Opens a pack file from disc, reads its table and registers it for lookups.
- *
- * @param name Disc path of the pack file.
- * @param level Nonzero when the pack belongs to the level and is dropped at level end.
- * @param flags Memory allocation flags for the table.
+ * Opens a pack file on disc and registers its directory for name lookups.
+ * @behavior Searches the disc until the file is found and checks the P4CK header. A level pack is
+ *   read whole into the pool flags, else only the directory is read into the eternal pool. Appends
+ *   to packfiles and counts level pool packs in numlevelpackfiles. Exits when a permanent pack is
+ *   loaded after a level pool pack.
+ * @param name Disc path such as cdrom0:\PAK\MISC.PAK;1. The first 7 characters are skipped for the
+ *   disc search.
+ * @param level Nonzero to keep the whole pack in memory.
+ * @param flags Memory pool, 1 for level or 2 for eternal.
+ * @note Returns silently when 8 packs are registered, the header is bad or the directory exceeds
+ *   0x3C000 bytes. A missing file loops forever.
+ * @note A disc-only pack stores an uninitialized value in its handle field.
+ * @hazard The directory of a disc-only pack is read from the sector holding its start, so it MUST
+ *   be sector aligned.
  */
 void packfileLoad(const char *name, int level, int flags)
 {
@@ -220,11 +231,15 @@ void packfileLoad(const char *name, int level, int flags)
 
 
 /**
- * Looks up a file name in the loaded packs. Names that start with the host prefix are not searched
- * in the packs.
- *
- * @param name File name.
+ * Looks up a file name in the registered packs.
+ * @behavior Checks the last found entry first, then every pack directory in load order. On a match
+ *   stores the entry in remember and its pack in pakfilefound.
+ * @param name File name. A name that compares at or above "host0:" has its first 6 characters
+ *   skipped.
  * @return The pack entry, or null when absent.
+ * @bug Names are compared word by word and the compare stops at a zero word of the entry, so an
+ *   entry whose name length is a multiple of 4 also matches any longer name that begins with it.
+ * @note The 6 character skip is an ordering test, not a prefix test.
  */
 PackEntry *packfileSeek(const char *name)
 {
@@ -268,11 +283,11 @@ PackEntry *packfileSeek(const char *name)
 }
 
 /**
- * Gets the address of a file that is already resident in a pack. Null for a file that is
- * compressed or not aligned to 16.
- *
+ * Gets the address of a file that is already resident in a memory pack.
+ * @behavior Looks the name up with packfileSeek and returns a pointer into the pack. Loads nothing.
  * @param name File name.
- * @return The address, or null.
+ * @return The address, or null when the file is absent, compressed, not at a 16 byte aligned offset
+ *   or in a pack that is not held in memory.
  */
 void *fileGetMem(const char *name)
 {
@@ -286,17 +301,18 @@ void *fileGetMem(const char *name)
 }
 
 /**
- * Pauses. Does nothing.
+ * Marks a point after a file operation when displayallfileops is set.
+ * @behavior Does nothing.
  */
 void pause(void)
 {
 }
 
 /**
- * Gets the disc sector where a pack file starts.
- *
+ * Gets the disc sector where a packed file starts.
+ * @behavior Looks the name up with packfileSeek, which updates remember and pakfilefound.
  * @param name File name.
- * @return The sector, or 0 when the file is not in a pack.
+ * @return The disc sector, or 0 when the file is not in a pack.
  */
 int fileGetSector(const char *name)
 {
@@ -308,11 +324,12 @@ int fileGetSector(const char *name)
 }
 
 /**
- * Gets the size of a file, from the pack table or from the host. A compressed pack entry reports
- * its inflated size plus 256.
- *
+ * Gets the size of a file from the pack directories or else from the host.
+ * @behavior Looks up the packs first. Otherwise opens the file read only, seeks to its end and
+ *   closes it.
  * @param name File name.
- * @return The size in bytes, or a negative value when absent.
+ * @return Size in bytes, or -1 when the file cannot be opened. A compressed pack entry reports its
+ *   inflated size plus 256.
  */
 int fileSize(const char *name)
 {
@@ -342,11 +359,14 @@ int fileSize(const char *name)
 
 /**
  * Allocates a buffer for a file and loads it.
- *
+ * @behavior Sizes the file with fileSize, allocates that rounded up to 16 with memAllocAlign64 and
+ *   fills it with fileLoadTo.
  * @param name File name.
- * @param flags Memory allocation flags.
- * @param psize Receives the size when not null.
- * @return The buffer, or null when the file is empty or absent.
+ * @param flags Memory pool, 0 local, 1 level or 2 eternal.
+ * @param psize Receives the fileSize result when not null.
+ * @return The buffer, or null when the size is 0 or negative.
+ * @note For a compressed entry *psize includes the 256 bytes of slack.
+ * @hazard A file that exists only on the host gets a buffer that fileLoadTo does not fill.
  */
 void *fileLoad(const char *name, int flags, int *psize)
 {
@@ -363,12 +383,15 @@ void *fileLoad(const char *name, int flags, int *psize)
 }
 
 /**
- * Loads a file into a buffer, inflating it when the pack entry is compressed.
- *
+ * Loads a packed file into a buffer, inflating it when it is compressed.
+ * @behavior Reads the entry from disc with fileLoadCD. A compressed entry is staged at the end of
+ *   dst and inflated to its start with fileInflate. Only packs are searched, not the host.
  * @param name File name.
  * @param dst Destination buffer.
- * @param size Size of the destination buffer.
- * @return The number of bytes loaded, or 0 when the file is absent.
+ * @param size Capacity of dst in bytes. Used only to place the staging data of a compressed entry.
+ * @return Bytes loaded, or 0 when no pack holds the file.
+ * @hazard A stored entry is copied at its full size whatever size says. Disc reads drop the low 11
+ *   bits of the entry offset.
  */
 int fileLoadTo(const char *name, void *dst, int size)
 {
@@ -399,11 +422,13 @@ int fileLoadTo(const char *name, void *dst, int size)
 }
 
 /**
- * Writes a buffer to a host file. Quirk: exits the program when the file cannot be opened.
- *
+ * Writes a buffer to a host file.
+ * @behavior Opens the file for writing with create and truncate, writes and closes it. Calls
+ *   exit(0) when the open fails.
  * @param name File name.
  * @param src Data to write.
  * @param size Number of bytes.
+ * @note The write result is not checked.
  */
 void fileSave(const char *name, void *src, int size)
 {
@@ -416,10 +441,14 @@ void fileSave(const char *name, void *src, int size)
 }
 
 /**
- * Copies a file through a 4 MiB buffer allocated on first use.
- *
+ * Copies a file through a shared 4 MiB buffer.
+ * @behavior Allocates copybuffer with malloc on first use, loads src with fileLoadTo and writes it
+ *   to dst with fileSave. Does nothing more when the size of src is 0 or negative.
  * @param src Source file name.
  * @param dst Destination file name.
+ * @bug fileSize finds host files but fileLoadTo reads only packs, so copying a host-only file
+ *   writes stale buffer bytes to dst.
+ * @hazard Neither the malloc result nor the 4 MiB limit is checked.
  */
 void fileCopy(const char *src, const char *dst)
 {
@@ -434,7 +463,9 @@ void fileCopy(const char *src, const char *dst)
 }
 
 /**
- * Loads the four always resident packs, MISC, BG, OB and SFX.
+ * Registers the four always resident packs.
+ * @behavior Resets numpackfiles and loads the directories of MISC, BG, OB and SFX into the eternal
+ *   pool with packfileLoad.
  */
 void packfileMake(void)
 {
@@ -446,14 +477,17 @@ void packfileMake(void)
 }
 
 /**
- * Restarts the pack module. Does nothing.
+ * Restarts the pack module.
+ * @behavior Does nothing.
  */
 void packfileRestart(void)
 {
 }
 
 /**
- * Loads the front end pack when the level is the front end level 102.
+ * Loads the packs of a new level.
+ * @behavior Clears numlevelpackfiles and, on the front end level 102, loads FRONTEND.PAK into the
+ *   level pool.
  */
 void packfileReset(void)
 {
@@ -464,7 +498,9 @@ void packfileReset(void)
 }
 
 /**
- * Drops the packs of the level unless the level is only restarting.
+ * Drops the level pool packs.
+ * @behavior Unless restart is set, clears the remember lookup cache and removes numlevelpackfiles
+ *   entries from the end of the pack list.
  */
 void packfileEnd(void)
 {

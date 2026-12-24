@@ -24,7 +24,11 @@ No docblock yet.
 void timerRestart(void);
 ```
 
-Clears every timer.
+Removes every timer.
+
+Behavior:
+
+- Sets numtimers to 0. No callbacks run.
 
 ### timerReset
 
@@ -32,7 +36,11 @@ Clears every timer.
 void timerReset(void);
 ```
 
-Resets the timer module, the same as a restart.
+Resets the timer module for a new level.
+
+Behavior:
+
+- Calls timerRestart.
 
 ### timerNew
 
@@ -40,16 +48,22 @@ Resets the timer module, the same as a restart.
 int timerNew(int type, int arg, void (*func)(int), float time);
 ```
 
-Starts a timer. Quirk: the empty asm statements pin register use for the original codegen.
+Starts a one shot or repeating timer.
+
+Behavior:
+
+- Appends to timers, stamps it with gameframe and converts the time to frames at 60 per second (50 in EU).
 
 Parameters:
 
-- `type`: Timer kind.
+- `type`: 0 fires once, 1 repeats.
 - `arg`: Argument passed to the callback.
-- `func`: Callback run when the timer fires.
-- `time`: Delay before the timer fires.
+- `func`: Callback run when the timer fires. MUST NOT be null.
+- `time`: Delay or period in seconds.
 
-Returns: The timer index, or -1 when all 75 slots are used.
+Returns: The timer index, or -1 when all 75 slots are used. The index changes when another timer is released.
+
+Note: The empty asm statement pins register use for the original codegen.
 
 ### timerTick
 
@@ -57,7 +71,11 @@ Returns: The timer index, or -1 when all 75 slots are used.
 void timerTick(void);
 ```
 
-Runs the timers by the frames that passed since the last tick and fires the ones that are due.
+Advances the timers and fires the ones that are due.
+
+Behavior:
+
+- Adds the gameframe change since the last tick to each timer and calls the callbacks that are due. A repeating timer keeps its overshoot and fires at most once per tick. Then releases finished one shot timers.
 
 ### timerEnd
 
@@ -65,7 +83,11 @@ Runs the timers by the frames that passed since the last tick and fires the ones
 void timerEnd(void);
 ```
 
-Ends the timer module. Does nothing.
+Ends the timer module.
+
+Behavior:
+
+- Does nothing.
 
 ### timerRelease
 
@@ -73,11 +95,17 @@ Ends the timer module. Does nothing.
 void timerRelease(int idx);
 ```
 
-Frees a timer by moving the last one into its slot.
+Pointer hazard: idx is not range checked.
+
+Frees a timer slot.
+
+Behavior:
+
+- Copies the last timer into the slot and decrements numtimers.
 
 Parameters:
 
-- `idx`: Timer index.
+- `idx`: Timer index, 0 to numtimers minus 1.
 
 ---
 

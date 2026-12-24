@@ -11,9 +11,11 @@ char *curbufat __attribute__((section(".sbss")));
 char dbuf[20496] __attribute__((section(".bss")));
 
 /**
- * Points the debug text buffers back at the start of their storage and sizes them.
- *
- * @param which Debug memory mode, 1 for small, 2 for large and anything else for the default size.
+ * Selects the pair of per frame scratch buffers and rewinds allocation.
+ * @behavior Sets buflen, curbuf, lastbuf and curbufat. Modes 1 and 2 use the two halves of
+ *   memdbbuffer, other values use the two 10240 byte halves of the static dbuf.
+ * @param which 1 for 0x40000 bytes per buffer, 2 for 0x200000, anything else for the static buffer.
+ * @hazard Modes 1 and 2 require memdbReset to have allocated memdbbuffer at least that large.
  */
 void memdbRestart(int which)
 {
@@ -34,9 +36,10 @@ void memdbRestart(int which)
 }
 
 /**
- * Allocates the double debug text buffer for a mode and restarts it.
- *
- * @param which Debug memory mode, 1 for small, 2 for large and anything else keeps the old buffer.
+ * Allocates the scratch buffers of a level and selects them.
+ * @behavior For modes 1 and 2 allocates twice the buffer size from the level pool into memdbbuffer.
+ *   Then calls memdbRestart. Other values allocate nothing and select the static buffer.
+ * @param which 1 for 0x40000 bytes per buffer, 2 for 0x200000, anything else for the static buffer.
  */
 void memdbReset(int which)
 {
@@ -51,7 +54,9 @@ void memdbReset(int which)
 }
 
 /**
- * Flips the two debug buffers once a frame and clears the pending free print request.
+ * Swaps the two scratch buffers once a frame.
+ * @behavior Exchanges curbuf and lastbuf, rewinds curbufat to the new current buffer and clears
+ *   printfree.
  */
 void memdbTick(void)
 {
@@ -67,11 +72,11 @@ void memdbTick(void)
 }
 
 /**
- * Hands out debug text space from the current buffer.
- *
- * @param n Number of bytes wanted.
- * @return Pointer to the reserved space.
- * @note There is no bounds check, the buffer length is trusted.
+ * Takes scratch space from the current frame buffer.
+ * @behavior Advances curbufat and adds n to dballoc.
+ * @param n Number of bytes.
+ * @return Pointer to the space, valid until the buffer is reused two ticks later.
+ * @hazard There is no bounds check against buflen.
  */
 char *memdbAlloc(int n)
 {
@@ -83,7 +88,9 @@ char *memdbAlloc(int n)
 }
 
 /**
- * Asks for the free memory listing to be printed on the next tick.
+ * Requests a scratch memory report from the debug menu.
+ * @behavior Sets printfree.
+ * @note memdbTick only clears the flag, so nothing is printed.
  */
 void memdbPrintFree(void)
 {

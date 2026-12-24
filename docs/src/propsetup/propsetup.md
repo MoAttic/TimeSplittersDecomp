@@ -20,7 +20,11 @@ char *propFileInName(void);
 
 Builds the prop setup file name of the current level.
 
-Returns: The shared name buffer.
+Behavior:
+
+- Formats lvlevelnum into the static propfileinname.
+
+Returns: The shared name buffer, overwritten by the next call.
 
 ### propEditable
 
@@ -30,6 +34,10 @@ int propEditable(void);
 
 Tells whether props may be edited.
 
+Behavior:
+
+- Has no side effects.
+
 Returns: Always 1.
 
 ### propEditValidPropnum
@@ -38,13 +46,19 @@ Returns: Always 1.
 static int propEditValidPropnum(int n);
 ```
 
-Tells whether a prop number may be placed by the editor. Only prop types 1 and 8 qualify.
+Pointer hazard: n is not range checked.
+
+Tells whether the editor may place a prop number.
+
+Behavior:
+
+- Reads the proptable type. Has no side effects.
 
 Parameters:
 
-- `n`: PropsetupProp table index.
+- `n`: Prop table index.
 
-Returns: Nonzero when valid.
+Returns: 1 when the type is 1 or 8, else 0.
 
 ### propEditDelete
 
@@ -52,11 +66,15 @@ Returns: Nonzero when valid.
 static void propEditDelete(PropsetupProp *prop);
 ```
 
-Deletes a prop from the world.
+Deletes a prop from the editor.
+
+Behavior:
+
+- Calls propDelete.
 
 Parameters:
 
-- `prop`: PropsetupProp to delete.
+- `prop`: Prop to delete.
 
 ### propEditCreate
 
@@ -64,12 +82,18 @@ Parameters:
 static PropsetupProp *propEditCreate(int num, int extref);
 ```
 
+Pointer hazard: The propNew result is not checked for null.
+
 Creates a prop at the aim point of the current player.
+
+Behavior:
+
+- Calls propNew at the aim position, with the yaw of the aim direction in degrees (0 when its y is 1 or -1), and sets the external reference.
 
 Parameters:
 
-- `num`: PropsetupProp table index.
-- `extref`: External reference value for the new prop.
+- `num`: Prop table index.
+- `extref`: External reference for the prop, or -1 to take a new one from propGetNewExtref.
 
 Returns: The new prop.
 
@@ -79,11 +103,17 @@ Returns: The new prop.
 void propEditMove(PropsetupProp *prop);
 ```
 
-Moves the held prop to the aim position of the current player.
+Moves the held prop to where the current player aims.
+
+Behavior:
+
+- Clears flag 0x20 on the prop, the player prop and its attachments, traces the aim line with bgLineTest into the player aim fields and hit, then sets flag 0x20 on all of them. Writes the prop position and yaw from the aim.
 
 Parameters:
 
-- `prop`: PropsetupProp being moved.
+- `prop`: Prop being moved.
+
+Note: Flag 0x20 is set afterwards even where it was clear before.
 
 ### propEditChange
 
@@ -91,12 +121,18 @@ Parameters:
 void propEditChange(PropsetupProp *prop, int dir);
 ```
 
-Steps a prop to the next valid prop number in a direction. Wraps at both ends of the table, whose last index is 713.
+Original bug: The first candidate is tested before the wrap, so stepping down from 0 or up from 713 reads proptable out of range.
+
+Replaces a prop with the next placeable prop number in a direction.
+
+Behavior:
+
+- Steps through prop numbers 0 to 713 with wrap, deletes the prop, creates one of the new number with the same external reference and stores the number in lasteditpropnum.
 
 Parameters:
 
-- `prop`: PropsetupProp being changed.
-- `dir`: Step of 1 or -1.
+- `prop`: Prop being changed. It is deleted and the new prop is not returned.
+- `dir`: Step, 1 or -1.
 
 ### propEditGfx
 
@@ -104,7 +140,11 @@ Parameters:
 void propEditGfx(void);
 ```
 
-Draws the prop editor display. Does nothing.
+Draws the prop editor display.
+
+Behavior:
+
+- Does nothing.
 
 ---
 

@@ -12,7 +12,9 @@ Window window __attribute__((section(".data"))) = {0};
 Window windowsave __attribute__((section(".bss")));
 
 /**
- * Sets the screen window to the full screen size. The EU build uses the PAL height.
+ * Records the full screen rectangle.
+ * @behavior Writes the screen bounds, center, size and half size fields of window for 640 by 224,
+ *   or 640 by 256 in the EU build.
  */
 void windowMake(void)
 {
@@ -36,7 +38,9 @@ void windowMake(void)
 }
 
 /**
- * Resets the active window to the full screen window.
+ * Makes the active window cover the full screen.
+ * @behavior Copies the screen fields of window into the active fields, sets both scales to 1 and
+ *   clears xwide and ywide. windowMake MUST have run.
  */
 void windowRestart(void)
 {
@@ -57,7 +61,8 @@ void windowRestart(void)
 }
 
 /**
- * Resets the window module, the same as a restart.
+ * Resets the window module for a new level.
+ * @behavior Calls windowRestart.
  */
 void windowReset(void)
 {
@@ -65,7 +70,8 @@ void windowReset(void)
 }
 
 /**
- * Ends the window module. Does nothing.
+ * Ends the window module.
+ * @behavior Does nothing.
  */
 void windowEnd(void)
 {
@@ -74,12 +80,13 @@ void windowEnd(void)
 
 
 /**
- * Sets the active window from screen corners and derives the width, height, center and scales.
- *
- * @param x0 Left edge.
- * @param y0 Top edge.
- * @param x1 Right edge.
- * @param y1 Bottom edge.
+ * Sets the active window from inclusive screen corners.
+ * @behavior Writes the active bounds, center, size, half size and scale against the screen size,
+ *   and sets xwide and ywide when there are two or more local players.
+ * @param x0 Left edge in pixels.
+ * @param y0 Top edge in pixels.
+ * @param x1 Right edge in pixels, inclusive.
+ * @param y1 Bottom edge in pixels, inclusive.
  */
 void windowSet(int x0, int y0, int x1, int y1)
 {
@@ -105,7 +112,8 @@ void windowSet(int x0, int y0, int x1, int y1)
 }
 
 /**
- * Saves the active window.
+ * Saves the window state.
+ * @behavior Copies window to windowsave.
  */
 void windowSave(void)
 {
@@ -113,7 +121,8 @@ void windowSave(void)
 }
 
 /**
- * Swaps the active window with the saved one.
+ * Swaps the window state with the saved one.
+ * @behavior Exchanges window and windowsave.
  */
 void windowSwitch(void)
 {
@@ -123,7 +132,8 @@ void windowSwitch(void)
 }
 
 /**
- * Ticks the window module. Does nothing.
+ * Ticks the window module.
+ * @behavior Does nothing.
  */
 void windowTick(void)
 {
@@ -133,7 +143,10 @@ void windowTick(void)
 #include "../../include/memdb.h"
 
 /**
- * Queues the display list packet that sets the window clip and center.
+ * Queues the VU1 viewport setup for the active window.
+ * @behavior Allocates an 80 byte packet with memdbAlloc and appends a gfxtag for it. The packet
+ *   uploads the half size and screen center offset of the window with fixed constants and starts a
+ *   microprogram.
  */
 void windowGfx(void)
 {

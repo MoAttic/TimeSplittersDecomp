@@ -68,29 +68,34 @@ __asm__(
 );
 
 /**
- * Restarts the camera module by returning to mode 0.
+ * Restarts the camera module.
+ * @behavior Sets cammode to 0.
  */
 void camRestart(void) {
 	cammode = 0;
 }
 
 /**
- * Resets the camera module, the same as a restart.
+ * Resets the camera module for a new level.
+ * @behavior Calls camRestart.
  */
 void camReset(void) {
 	camRestart();
 }
 
 /**
- * Ends the camera module. Does nothing.
+ * Ends the camera module.
+ * @behavior Does nothing.
  */
 void camEnd(void) {
 }
 
 /**
- * Sets the camera mode.
- *
- * @param mode New camera mode.
+ * Sets the camera mode that camTick runs.
+ * @behavior Writes cammode.
+ * @param mode 0 or 7 eye view, 1 start chase then 2 chase, 3 no view update, 4 start orbit then 5
+ *   orbit, 6 follow behind the target, 8 flexcam view, 9 spin around the player prop. Others act as
+ *   0.
  */
 void camSetMode(int mode) {
 	cammode = mode;
@@ -98,7 +103,7 @@ void camSetMode(int mode) {
 
 /**
  * Gets the camera mode.
- *
+ * @behavior Reads cammode.
  * @return The current camera mode.
  */
 int camGetMode(void) {
@@ -138,8 +143,15 @@ int bgLineTest(int, CamVec *, CamVec *, int, CamVec *, CamVec *, int *, int, int
 #define PI 3.14159265f
 
 /**
- * Updates the camera of the current player each frame. Builds the look target from the player
- * position and view angles and uses the world up vector.
+ * Builds the camera matrices of the current player for this frame.
+ * @behavior Points the player matrices at the buffers for mnum and flips mnum, sets the projection
+ *   and tanX and tanY, places the camera by cammode, then computes combined and inverse. Modes 1
+ *   and 4 advance to 2 and 5. Runs viewTick when the debug joy mode is 2. Mode 5 reads local pad 1.
+ * @note mnum flips per call, not per frame, so with an even number of calls per frame each player
+ *   keeps reusing the same buffer.
+ * @note Mode 5 wraps the orbit angles into 360 to 720 degrees.
+ * @hazard Mode 5 dereferences the player target unchecked, including after propGetNext returns
+ *   null.
  */
 void camTick(void) {
     CamPlayer *p = currentplayer;

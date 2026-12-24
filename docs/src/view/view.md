@@ -24,7 +24,13 @@ No docblock yet.
 void viewTick(void);
 ```
 
-Updates the free view camera each frame from the pad buttons, using the world up vector.
+Updates the free fly debug view from local pad 0.
+
+Behavior:
+
+- Turns view_angx and view_angy with the pad axes, rebuilds view_camdir, moves view_campos forward on x and z and, with buttons 0x40 and 0x10, up and down on y. Allocates viewmatrix with memdbAlloc and fills it with a look at matrix using the world up vector.
+
+Note: Pitch is not clamped. The viewmatrix pointer is only valid while its scratch buffer lasts.
 
 ---
 

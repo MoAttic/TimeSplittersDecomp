@@ -33,7 +33,9 @@ Preload *preloadGetTexName(void *name);
 Preload *preloadGetTexNum(int num);
 
 /**
- * Clears all 500 preload entries.
+ * Empties the preload queues.
+ * @behavior Clears type, name, arg and loaded of all 500 entries, and resets both counts and list
+ *   heads.
  */
 void preloadReset(void)
 {
@@ -57,9 +59,9 @@ typedef struct PreloadX {
 	int sector;
 } PreloadX;
 /**
- * Inserts an entry into the list that is sorted by disc sector.
- *
- * @param e Entry to insert.
+ * Links an entry into the preload list in ascending disc sector order.
+ * @behavior Updates preloadhead and the next links. An entry goes before others of the same sector.
+ * @param e Entry to insert. Its next field MUST be null, which is kept when it starts the list.
  */
 void preloadInsert(Preload *e)
 {
@@ -97,10 +99,13 @@ void preloadInsert(Preload *e)
 
 
 /**
- * Queues a file load. Does nothing when the name is queued already.
- *
- * @param name File name.
- * @param arg Destination buffer.
+ * Queues a file load.
+ * @behavior Takes the next preload slot and links it with preloadInsert. Does nothing when the name
+ *   is already queued as a file.
+ * @param name File name. The pointer is kept, so it MUST stay valid until preloadExec.
+ * @param arg Destination buffer, or null to allocate one in the level pool.
+ * @bug Does not set the sector, so the entry is ordered by whatever the slot held before.
+ * @hazard The 500 slot limit is not checked.
  */
 void preloadAddFile(void *name, void *arg)
 {
@@ -117,10 +122,12 @@ void preloadAddFile(void *name, void *arg)
 }
 
 /**
- * Queues an object file load. Does nothing when the name is queued already.
- *
- * @param name Object file name.
- * @param arg Destination for the object.
+ * Queues an object file load.
+ * @behavior Takes the next preload slot, records the disc sector of the file and links it in order.
+ *   Does nothing when the name is already queued as an object.
+ * @param name Object file name. MUST stay valid until preloadExec.
+ * @param arg Destination buffer, or null to allocate one in the level pool.
+ * @hazard The 500 slot limit is not checked.
  */
 void preloadAddOb(void *name, void *arg)
 {
@@ -138,10 +145,12 @@ void preloadAddOb(void *name, void *arg)
 }
 
 /**
- * Queues a texture load by name. Does nothing when the name is queued already.
- *
- * @param name Texture file name.
- * @param arg Destination for the texture.
+ * Queues a texture load by file name.
+ * @behavior Takes the next preload slot, records the disc sector of the file and links it in order.
+ *   Does nothing when the name is already queued as a named texture.
+ * @param name Texture file name. MUST stay valid while the queue is searched.
+ * @param arg Texture option data passed to emLoadTextureName, or null.
+ * @hazard The 500 slot limit is not checked.
  */
 void preloadAddTexName(void *name, void *arg)
 {
@@ -159,10 +168,13 @@ void preloadAddTexName(void *name, void *arg)
 }
 
 /**
- * Queues a texture load by number. Does nothing when the number is queued already.
- *
+ * Queues a texture load by number.
+ * @behavior Takes the next preload slot with sector 0 and links it in order. Does nothing when the
+ *   number is already queued.
  * @param num Texture number.
- * @param arg Destination for the texture.
+ * @param arg Texture option bytes passed to emLoadTextureNum, which reads them when the texture is
+ *   not yet loaded.
+ * @hazard The 500 slot limit is not checked.
  */
 void preloadAddTexNum(int num, void *arg)
 {
@@ -181,7 +193,7 @@ void preloadAddTexNum(int num, void *arg)
 
 /**
  * Finds a queued file load by name.
- *
+ * @behavior Searches the used preload slots. Has no side effects.
  * @param name File name.
  * @return The entry, or null.
  */
@@ -199,7 +211,7 @@ Preload *preloadGetFile(void *name)
 
 /**
  * Finds a queued object load by name.
- *
+ * @behavior Searches the used preload slots. Has no side effects.
  * @param name Object file name.
  * @return The entry, or null.
  */
@@ -217,9 +229,9 @@ Preload *preloadGetOb(void *name)
 
 /**
  * Finds a queued texture load by name.
- *
+ * @behavior Searches the used preload slots. Has no side effects.
  * @param name Texture file name.
- * @return The entry, or null.
+ * @return The entry, or null. After preloadExec its loaded field holds the texture slot.
  */
 Preload *preloadGetTexName(void *name)
 {
@@ -235,7 +247,7 @@ Preload *preloadGetTexName(void *name)
 
 /**
  * Finds a queued texture load by number.
- *
+ * @behavior Searches the used preload slots. Has no side effects.
  * @param num Texture number.
  * @return The entry, or null.
  */
@@ -253,6 +265,11 @@ Preload *preloadGetTexNum(int num)
 
 /**
  * Runs every queued load in sector order.
+ * @behavior Loads files and objects into their arg buffer, or allocates one in the level pool and
+ *   stores it in arg. Objects then call obPreloadTextures, which feeds the second pass. Textures
+ *   load through emLoadTextureName or emLoadTextureNum. Each result goes to the loaded field.
+ * @hazard A caller supplied buffer is passed as 32 MiB large, so a compressed file would be staged
+ *   near dst plus 32 MiB.
  */
 void preloadExec(void)
 {
@@ -286,9 +303,10 @@ void preloadExec(void)
 }
 
 /**
- * Inserts a second pass entry into its sorted list.
- *
- * @param entry Entry to insert.
+ * Links a second pass entry into its list in ascending texture number order.
+ * @behavior Updates preloadpass2head and the next links. An entry goes before others of the same
+ *   number.
+ * @param entry Entry to insert. Its next field MUST be null.
  */
 void preloadPass2Insert(PreloadPass2 *entry)
 {
@@ -326,10 +344,12 @@ void preloadPass2Insert(PreloadPass2 *entry)
 
 /**
  * Queues a second pass texture load.
- *
+ * @behavior Fills the next preloadpass2 slot and links it with preloadPass2Insert. Does not check
+ *   for duplicates.
  * @param texnum Texture number.
- * @param param1 Destination buffer.
- * @param param2 Size output.
+ * @param param1 Address of the texture option bytes passed to emLoadTextureNum.
+ * @param param2 Address of an int that receives the texture slot, or 0.
+ * @hazard The 1000 slot limit is not checked.
  */
 void preloadPass2AddTexNum(int texnum, int param1, int param2)
 {
@@ -345,6 +365,7 @@ void preloadPass2AddTexNum(int texnum, int param1, int param2)
 
 /**
  * Runs every queued second pass texture load.
+ * @behavior Calls emLoadTextureNum for each entry in list order. The list is left in place.
  */
 void preloadPass2Exec(void)
 {

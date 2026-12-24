@@ -133,9 +133,10 @@ __asm__(
 #endif
 
 /**
- * Queues the font textures for loading.
- *
- * @note The set of fonts depends on the version and skips some fonts on level 104.
+ * Queues the font textures of the level for preloading.
+ * @behavior Calls preloadAddTexName for each font texture file. Loading level 104 skips three fonts
+ *   in us-1.1 (font09, squarefont, itckabelfont) and two in other versions (font09, itckabelfont).
+ * @note textRestart binds the same set after preloadExec has run.
  */
 void textPreload(void) {
 #ifdef VERSION_US_1_1
@@ -158,7 +159,13 @@ void textPreload(void) {
 }
 
 /**
- * Binds the loaded font textures to the font table.
+ * Binds the preloaded font textures to the font table and resets the text state.
+ * @behavior Writes the texture slot of each queued font into fonts, clears fontflags and calls
+ *   textSelect(1). Outside us-1.1 it also sets fontcaps_texnum to the squarefont slot and then
+ *   points curfont at font 0. Level 104 leaves the fonts that textPreload skipped unbound.
+ * @note Outside us-1.1 the final curfont write overrides textSelect(1), so font 0 is current.
+ * @hazard Dereferences the preloadGetTexName results unchecked. textPreload and preloadExec MUST
+ *   have run first.
  */
 void textRestart(void) {
 #ifdef VERSION_US_1_1
@@ -187,7 +194,10 @@ void textRestart(void) {
 }
 
 /**
- * Rebuilds the glyph rectangles of the first font once.
+ * Converts the glyph tables to width and height form once, then binds the fonts.
+ * @behavior While done is 0, rewrites x2 and y2 of every glyph in all five font tables from
+ *   inclusive corner coordinates to width and height, then sets done to 1. Always calls
+ *   textRestart.
  */
 void textReset(void) {
 	if (!done) {
@@ -237,16 +247,18 @@ void textReset(void) {
 }
 
 /**
- * Empty hook called when the level ends.
+ * Ends the text module for a level.
+ * @behavior Does nothing.
  */
 void textEnd(void) {
 }
 
 /**
  * Selects the current font.
- *
- * @param idx textFont index.
+ * @behavior Points curfont at the given fonts entry.
+ * @param idx Font index, 0 to 4.
  * @return Index of the previously selected font.
+ * @hazard idx is not range checked.
  */
 int textSelect(int idx) {
 	int prev = curfont - fonts;
@@ -262,12 +274,16 @@ typedef struct {
 
 
 /**
- * Gets the kerning adjustment of the font for the first characters of a string.
- *
- * @param s Text to measure.
- * @return Pixel offset to apply.
- * @note Characters with the high bit set are mapped through a table of seven bit equivalents
- *   outside us-1.1.
+ * Gets the kerning adjustment for the first character of a string against the second.
+ * @behavior Reads curfont. Returns the per glyph offset of the first character, plus a kerning grid
+ *   value when the font has a grid and a printable second character follows. Has no side effects.
+ * @param s Text at the character to measure. MUST hold at least one byte past a printable first
+ *   character.
+ * @return Pixel offset to add to the glyph width, or 0 for a font without extra data or a character
+ *   outside 32 to 127.
+ * @note Outside us-1.1 bytes with the high bit set are first mapped through ascii8to7, and a grid
+ *   index of 121 or more is ignored.
+ * @hazard us-1.1 does not bounds check the 11 by 11 grid index.
  */
 int getXOffset(const char *s)
 {
@@ -320,14 +336,17 @@ int getXOffset(const char *s)
 
 
 /**
- * Prints text with a four way dark outline under it.
- *
+ * Prints text with a four way outline under it.
+ * @behavior Calls textPrint four times in the outline color, offset 2 pixels left and right and 1
+ *   pixel up and down, then once in the fill color. Sets dither matrix 2 while drawing and restores
+ *   the old one. Leaves fontflags bits 4 and 8 clear.
  * @param x Left edge in pixels.
  * @param y Top edge in pixels.
  * @param s Text to print.
  * @param fg Packed fill color.
  * @param outline Packed outline color.
- * @note Uses dither matrix 2 while drawing and restores the old one.
+ * @note fontflags bit 4 suppresses inline icons during the outline passes, so only the fill pass
+ *   draws them.
  */
 void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outline) {
 	int tx = x;
@@ -357,12 +376,21 @@ void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outl
 
 
 /**
- * Prints text at a position with the current font and advances the cursor.
- *
- * @param px Cursor x, updated to the end of the text.
- * @param py Cursor y, updated to the final line.
- * @param str Text to print, with embedded control codes.
+ * Prints text at a cursor with the current font and advances the cursor.
+ * @behavior Queues one textured rectangle per glyph. A newline returns to the starting x and moves
+ *   down one line. A caret followed by a digit draws an inline icon from texnum_text_gfx. Stops at
+ *   x 640 or the screen height (256 EU, 224 otherwise). Restores the depth and dither modes, and
+ *   leaves a font or accent texture selected.
+ * @param px Cursor x in pixels, updated to the end of the text.
+ * @param py Cursor y in pixels, updated to the last line.
+ * @param str Text to print. A null pointer prints nothing.
  * @param col Packed color.
+ * @note fontflags bit 1 halves the size, bit 2 uses fixed pitch, bit 4 hides icons and bit 8 leaves
+ *   the dither mode alone. Outside us-1.1, bytes with the high bit set draw a base letter through
+ *   ascii8to7, with an accent overlay when cur_language is nonzero.
+ * @hazard The character after a caret MUST be 1 to 9 or a colon, since the icon index is unchecked.
+ *   Glyph indexes are not range checked, so control bytes (and high bytes in us-1.1) read outside
+ *   the glyph table.
  */
 void textPrint(int *px, int *py, const char *str, int col)
 {
@@ -529,9 +557,9 @@ nextByte:
 void textSize(int *w, int *h, const char *s);
 
 /**
- * Measures the width of a text string in the current font.
- *
- * @param s Text to measure.
+ * Measures the width of a string in the current font.
+ * @behavior Calls textSize and discards the height.
+ * @param s Text to measure. A null pointer measures 0.
  * @return Width in pixels.
  */
 int textWidth(const char *s) {
@@ -541,9 +569,9 @@ int textWidth(const char *s) {
 }
 
 /**
- * Measures the height of a text string in the current font.
- *
- * @param s Text to measure.
+ * Measures the height of a string in the current font.
+ * @behavior Calls textSize and discards the width.
+ * @param s Text to measure. A null pointer measures 0.
  * @return Height in pixels.
  */
 int textHeight(const char *s) {
@@ -589,11 +617,16 @@ __asm__(".macro textOffsets\n"
 __asm__(".macro srl dst,src,bits\n.purgem srl\nsra \\dst,\\src,\\bits\n.endm");
 
 /**
- * Measures the width and height of a text string in the current font.
- *
- * @param w Receives the width in pixels.
- * @param h Receives the height in pixels.
- * @param str Text to measure.
+ * Measures the width and height of a string in the current font.
+ * @behavior Walks the text with the metrics of curfont and fontflags and writes the extents to w
+ *   and h. Handles newlines and caret icons. A backquote lowers the measured bottom of what follows
+ *   by half a line. Draws nothing.
+ * @param w Receives the width in pixels, the widest line less 1.
+ * @param h Receives the height in pixels, the lowest glyph or icon bottom.
+ * @param str Text to measure. A null or empty string gives 0 by 0.
+ * @note Spaces are kerned here through getXOffset, while textPrint advances a space by its glyph
+ *   width alone.
+ * @hazard The character after a caret indexes texnum_text_gfx unchecked.
  */
 void textSize(int *w, int *h, const char *str)
 {

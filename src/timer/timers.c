@@ -21,7 +21,8 @@ void timerRelease(int idx);
 #endif
 
 /**
- * Clears every timer.
+ * Removes every timer.
+ * @behavior Sets numtimers to 0. No callbacks run.
  */
 void timerRestart(void)
 {
@@ -29,7 +30,8 @@ void timerRestart(void)
 }
 
 /**
- * Resets the timer module, the same as a restart.
+ * Resets the timer module for a new level.
+ * @behavior Calls timerRestart.
  */
 void timerReset(void)
 {
@@ -52,13 +54,16 @@ __asm__(".macro sw reg,slot\n"
 	".endm\n.endm\n.endm\n.endm");
 
 /**
- * Starts a timer. Quirk: the empty asm statements pin register use for the original codegen.
- *
- * @param type Timer kind.
+ * Starts a one shot or repeating timer.
+ * @behavior Appends to timers, stamps it with gameframe and converts the time to frames at 60 per
+ *   second (50 in EU).
+ * @param type 0 fires once, 1 repeats.
  * @param arg Argument passed to the callback.
- * @param func Callback run when the timer fires.
- * @param time Delay before the timer fires.
- * @return The timer index, or -1 when all 75 slots are used.
+ * @param func Callback run when the timer fires. MUST NOT be null.
+ * @param time Delay or period in seconds.
+ * @return The timer index, or -1 when all 75 slots are used. The index changes when another timer
+ *   is released.
+ * @note The empty asm statement pins register use for the original codegen.
  */
 int timerNew(int type, int arg, void (*func)(int), float time)
 {
@@ -83,7 +88,10 @@ int timerNew(int type, int arg, void (*func)(int), float time)
 }
 
 /**
- * Runs the timers by the frames that passed since the last tick and fires the ones that are due.
+ * Advances the timers and fires the ones that are due.
+ * @behavior Adds the gameframe change since the last tick to each timer and calls the callbacks
+ *   that are due. A repeating timer keeps its overshoot and fires at most once per tick. Then
+ *   releases finished one shot timers.
  */
 void timerTick(void)
 {
@@ -118,7 +126,8 @@ void timerTick(void)
 }
 
 /**
- * Ends the timer module. Does nothing.
+ * Ends the timer module.
+ * @behavior Does nothing.
  */
 void timerEnd(void)
 {
@@ -127,9 +136,10 @@ void timerEnd(void)
 #include "../../include/timers_layout.h"
 
 /**
- * Frees a timer by moving the last one into its slot.
- *
- * @param idx Timer index.
+ * Frees a timer slot.
+ * @behavior Copies the last timer into the slot and decrements numtimers.
+ * @param idx Timer index, 0 to numtimers minus 1.
+ * @hazard idx is not range checked.
  */
 void timerRelease(int idx) {
     if (idx != numtimers - 1) {
