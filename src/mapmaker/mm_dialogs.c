@@ -26,13 +26,44 @@ void mmPopCursorPos(void);
 
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
 /* The cursor and pad icon switches emit jump tables at 0 and 0x90. */
-/* The last two words, 570.0f and 0.3f, are the constants mapmakermainPageDrawAfter and mmStartMainDialog load; the compiler emits them there. */
+/*
+ * countFmt sits six bytes past the start of the .sdata range the split gives this unit, so these words stay in
+ * assembly until the range starts at countFmt.
+ */
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.s\"");
-#if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
-__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.p1.s\"");
+#ifdef VERSION_US_2_0
+CursorType mmcursor __attribute__((section(".sdata.p1"))) = 0;
+u8 lighttype __attribute__((section(".sdata.p1"))) = 0;
+u8 lightphase __attribute__((section(".sdata.p1"))) = 0;
+float lighthue __attribute__((section(".sdata.p1"))) = 0;
+float lightsaturation __attribute__((section(".sdata.p1"))) = 0;
+float lightvolume __attribute__((section(".sdata.p1"))) = 0;
+int zoomtileflags __attribute__((section(".sdata.p1"))) = 0;
+void *zoomtileobj __attribute__((section(".sdata.p1"))) = 0;
+int zoomtilenum __attribute__((section(".sdata.p1"))) = 0;
+float zoomtiledist __attribute__((section(".sdata.p1"))) = 0;
+float zoomtileroty __attribute__((section(".sdata.p1"))) = 0;
+float zoomtiletilt __attribute__((section(".sdata.p1"))) = 0;
+int **aimpadinfo __attribute__((section(".sdata.p1"))) = 0;
+int curlightcol __attribute__((section(".sdata.p1"))) = 0;
+void *circleprop __attribute__((section(".sdata.p1"))) = 0;
 #endif
-__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sbss.s\"");
-__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/bss.s\"");
+
+int firsttile __attribute__((section(".sbss"))) = 0;
+int cursorstackpos __attribute__((section(".sbss"))) = 0;
+int zoomtilewcx __attribute__((section(".sbss"))) = 0;
+int zoomtilewcy __attribute__((section(".sbss"))) = 0;
+int zoomtileww __attribute__((section(".sbss"))) = 0;
+int zoomtilewh __attribute__((section(".sbss"))) = 0;
+unsigned int zoomdestframes __attribute__((section(".sbss"))) = 0;
+int numpadinfo __attribute__((section(".sbss"))) = 0;
+float tilerotyinc __attribute__((section(".sbss"))) = 0;
+float lastrotydir __attribute__((section(".sbss"))) = 0;
+
+int custompalette[16] __attribute__((section(".bss"))) = {0};
+CursorPos cursorstack[10] __attribute__((section(".bss"))) = {0};
+int zoomtiledest[4] __attribute__((section(".bss"))) = {0};
+PadInfo padinfo[64] __attribute__((section(".bss"))) = {0};
 
 /**
  * Puts a colour, such as one picked up from a tile, into the selected palette slot.
@@ -201,7 +232,8 @@ void mmDrawCursor(CursorBox *box) {
         guiDrawImage(mmcursor, window.x0 + x, window.y0 + y, col);
     }
 }
-__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0044_0090.s\"");
+char zoomtileObFmt[32] __attribute__((section(".rodata"))) = "host0:ob/tile1_%d/mini1_%d.raw";
+char zoomtilePadFmt[40] __attribute__((section(".rodata"))) = "host0:pad/data/tile%d_%d.raw";
 
 
 
@@ -1258,9 +1290,9 @@ int makedialog(ColourPage *page, NtBox *b) {
 }
 #undef DIALOG_NAME
 #undef DIALOG_TEXT
-__asm__(".pushsection .rodata,\"a\",@progbits\n.balign 8\n.popsection");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.0178_0198.s\"");
+char mainSpecial[16] __attribute__((section(".rodata"))) = "BagTag Bag";
+char mainOther[16] __attribute__((section(".rodata"))) = "KnockOut Bags";
 #endif
 
 #ifdef VERSION_US_1_1
