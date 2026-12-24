@@ -1276,7 +1276,6 @@ void gunFire(Prop *prop, GunHandState *hand, int viewAddr, int right, float *vel
     if (source != 3 && source != 4) {
         actor->shotClock = 0;
         actor->shotType = type;
-        __asm__("" ::: "memory");
         actor->shotPos[0] = prop->pos[0];
         actor->shotPos[1] = prop->pos[1];
         actor->shotPos[2] = prop->pos[2];
