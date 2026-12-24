@@ -725,9 +725,3 @@ void debugmenuEnd(void) {
 		break;
 	}
 }
-
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.quad 0\n"
-	"\t.popsection\n"
-);
