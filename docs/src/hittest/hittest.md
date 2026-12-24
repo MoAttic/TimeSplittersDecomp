@@ -37,7 +37,7 @@ Parameters:
 
 Returns: Distance along the direction to the contact, 0 for an accepted negative distance, or FLT_MAX on a miss.
 
-Note: norm is written with (-dx, -dy) even when a negative distance ends in a miss. Quirk: hand written float asm keeps the R5900 encodings and register order.
+Note: norm is written with (-dx, -dy) even when a negative distance ends in a miss.
 
 ### hittestMoveCircleToLine
 

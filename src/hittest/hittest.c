@@ -4,10 +4,8 @@
 
 float sqrtf(float x);
 
-__asm__(".include \"asm/data/hittest/hittest.c.0/sdata.s\"");
+#define HITTEST_ABS(x) ((x) >= 0.0f ? (x) : -(x))
 
-
-float hittestSqrtf(float x) __asm__("sqrtf");
 
 /**
  * Sweeps a circle in 2D along a unit direction toward a fixed point and finds the distance
@@ -27,8 +25,7 @@ float hittestSqrtf(float x) __asm__("sqrtf");
  *   contact, or (-dx, -dy) when the contact distance is negative. MAY be null.
  * @return Distance along the direction to the contact, 0 for an accepted negative distance, or
  *   FLT_MAX on a miss.
- * @note norm is written with (-dx, -dy) even when a negative distance ends in a miss. Quirk: hand
- *   written float asm keeps the R5900 encodings and register order.
+ * @note norm is written with (-dx, -dy) even when a negative distance ends in a miss.
  */
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm) {
     float ex = px - x1;
@@ -40,25 +37,8 @@ float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, 
     if (r < cross || r < -cross) {
         return hittestBig[0];
     }
-    {
-        float lo = r - cross;
-        register float hi __asm__("$f3") = r + cross;
-        register float a __asm__("$f2");
-        float b;
-        float prod;
-
-        __asm__("" : "+f" (ex) : "f" (hi), "f" (lo));
-        a = ex * dx;
-        __asm__("" : "+f" (ey) : "f" (a));
-        b = ey * dy;
-        dot = a + b;
-        __asm__("mul.s %0,%1,%2" : "=f" (prod) : "f" (hi), "f" (lo), "f" (b));
-
-        __asm__("sqrt.s %0,%1" : "=f" (s) : "f" (prod));
-        if (s != s) {
-            s = hittestSqrtf(prod);
-        }
-    }
+    dot = ex * dx + ey * dy;
+    s = sqrtf((r + cross) * (r - cross));
     t = dot - s;
     if (t > -1e-5f) {
         if (t < 0.0f) {
@@ -77,39 +57,18 @@ float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, 
     }
     if (norm) {
         float len;
-        float n1 = s * dy;
-        float q1;
-        register float n0 __asm__("$f1");
-        float q0;
-        float sq1;
-        float sq0;
 
-        __asm__("neg.s %0,%1" : "=f" (q1) : "f" (dx), "f" (n1));
-        __asm__("mul.s %0,%1,%2" : "=f" (n0) : "f" (s), "f" (dx), "f" (q1));
-        __asm__("neg.s %0,%0" : "+f" (n1) : "f" (n0));
-        __asm__("mul.s %0,%1,%0" : "+f" (q1) : "f" (cross), "f" (n1));
-        __asm__("neg.s %0,%0" : "+f" (n0) : "f" (q1));
-        __asm__("mul.s %0,%1,%2" : "=f" (q0) : "f" (cross), "f" (dy), "f" (n0));
-        __asm__("add.s %0,%0,%1" : "+f" (n1) : "f" (q1), "f" (q0));
-        __asm__("add.s %0,%0,%1" : "+f" (n0) : "f" (q0), "f" (n1));
-        __asm__("mul.s %0,%1,%1" : "=f" (sq1) : "f" (n1), "f" (n0));
-        __asm__("swc1 %1,%0" : "=m" (norm[1]) : "f" (n1), "f" (sq1));
-        __asm__("mul.s %0,%1,%1" : "=f" (sq0) : "f" (n0), "m" (norm[1]));
-        __asm__("swc1 %1,%0" : "=m" (norm[0]) : "f" (n0), "f" (sq0));
-        {
-            float arg;
-
-            __asm__("add.s %0,%1,%2" : "=f" (arg) : "f" (sq0), "f" (sq1), "m" (norm[0]));
-            len = sqrtf(arg);
-        }
-        len = 1.0f / len;
+        norm[0] = -(s * dx) + cross * dy;
+        norm[1] = -(s * dy) + cross * -dx;
+        len = 1.0f / sqrtf(norm[0] * norm[0] + norm[1] * norm[1]);
         norm[0] *= len;
         norm[1] *= len;
     }
     return t;
 }
-float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
 
+/* Defined after its only reader, which addresses it as an array of unknown size. */
+float hittestBig[1] = { 3.40282346638528860e+38f };
 /**
  * Sweeps a circle in 2D against a one sided wall segment and finds the fraction of the move made
  * before contact.
@@ -206,8 +165,6 @@ unequal:
     }
     return t * inv;
 }
-
-float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
 
 /**
  * Sweeps a circle against a fixed circle by testing a point with the sum of both radii.
@@ -533,30 +490,23 @@ int hittestLinePoly(float *origin, float *dir, float verts[][3], unsigned char *
     float c1[3];
     float denom, d, t;
     float *vertex, *previous;
-    register int stride;
-    register float (*vertices)[3] = verts;
     int i;
-    register int offset;
-    register float *first __asm__("$6");
 
     denom = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2];
     if (denom >= 0.0f) {
         return 0;
     }
-    stride = 12;
-    offset = indices[0] * stride;
-    first = (float *)((char *)vertices + offset);
-    d = n[0] * first[0] + n[1] * first[1] + n[2] * first[2];
+    previous = verts[indices[0]];
+    d = n[0] * previous[0] + n[1] * previous[1] + n[2] * previous[2];
     t = (d - (n[0] * origin[0] + n[1] * origin[1] + n[2] * origin[2])) / denom;
-    __asm__("" : : "r" (first));
     if (t < 0.0f) {
         return 0;
     }
     hit[0] = origin[0] + t * dir[0];
     hit[1] = origin[1] + t * dir[1];
     hit[2] = origin[2] + t * dir[2];
-    __asm__("addu %0,%1,%2" : "=r" (vertex) : "r" (vertices), "r" (offset));
-    previous = (float *)((char *)vertices + indices[count - 1] * stride);
+    previous = verts[indices[count - 1]];
+    vertex = verts[indices[0]];
     e[0] = vertex[0] - previous[0];
     e[1] = vertex[1] - previous[1];
     e[2] = vertex[2] - previous[2];
@@ -568,7 +518,7 @@ int hittestLinePoly(float *origin, float *dir, float verts[][3], unsigned char *
     c0[2] = e[0] * w[1] - e[1] * w[0];
     previous = vertex;
     for (i = 1; i < count; i++) {
-        vertex = vertices[indices[i]];
+        vertex = verts[indices[i]];
         e[0] = vertex[0] - previous[0];
         e[1] = vertex[1] - previous[1];
         e[2] = vertex[2] - previous[2];
@@ -1331,7 +1281,6 @@ float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
         float planeHit[3]) {
     float endOffset[3];
     float hit[3];
-    register float startZ __asm__("$f11") = start[2];
     float startDistance;
     float endDistance;
     int startClosest = 0;
@@ -1339,7 +1288,7 @@ float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
 
     startDistance = (start[0] - planePoint[0]) * normal[0]
                   + (start[1] - planePoint[1]) * normal[1]
-                  + (startZ - planePoint[2]) * normal[2];
+                  + (start[2] - planePoint[2]) * normal[2];
     endOffset[0] = end[0] - planePoint[0];
     endOffset[1] = end[1] - planePoint[1];
     endOffset[2] = end[2] - planePoint[2];
@@ -1384,45 +1333,11 @@ float hitTestDistanceLineSegmentToPlane(float start[3], float end[3],
         return endDistance;
     }
     if (segmentHit || planeHit) {
-        register float span __asm__("$f0");
-        float startMagnitude;
-        float zero = 0.0f;
-        register float fraction __asm__("$f4");
-        register float dx __asm__("$f0");
-        register float dy __asm__("$f1");
-        register float dz __asm__("$f2");
-        float hitX;
-        register float hitY __asm__("$f1");
-        register float hitZ __asm__("$f0");
+        float fraction = HITTEST_ABS(startDistance) / (HITTEST_ABS(startDistance) + HITTEST_ABS(endDistance));
 
-        span = startDistance;
-        if (!(span >= zero)) {
-            span = -span;
-        }
-        startMagnitude = startDistance >= zero ? startDistance : -startDistance;
-        if (endDistance >= zero) {
-            span += endDistance;
-        } else {
-            span -= endDistance;
-        }
-        fraction = startMagnitude / span;
-        dx = end[0] - start[0];
-        dy = end[1] - start[1];
-        dz = end[2] - startZ;
-        dx = fraction * dx;
-        dy = fraction * dy;
-        __asm__ ("" : "+f" (dz) : "f" (dx), "f" (dy));
-        dz = fraction * dz;
-        __asm__ ("" : "+f" (dx), "+f" (dy), "+f" (dz));
-        hitX = start[0] + dx;
-        __asm__ ("" : "+f" (dy) : "f" (hitX));
-        hitY = start[1] + dy;
-        __asm__ ("" : "+f" (dz) : "f" (hitY));
-        hitZ = startZ + dz;
-        __asm__ ("" : "+f" (hitX), "+f" (hitY), "+f" (hitZ));
-        hit[0] = hitX;
-        hit[1] = hitY;
-        hit[2] = hitZ;
+        hit[0] = start[0] + fraction * (end[0] - start[0]);
+        hit[1] = start[1] + fraction * (end[1] - start[1]);
+        hit[2] = start[2] + fraction * (end[2] - start[2]);
         if (planeHit) {
             planeHit[0] = hit[0];
             planeHit[1] = hit[1];
