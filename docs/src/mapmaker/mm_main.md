@@ -18,14 +18,18 @@ None.
 MmObj *mmCheckObject(int x, int z);
 ```
 
-Finds the tile on the edit level that has a solid cell at a map position.
+Finds which tile of the edit level occupies a map position.
+
+Behavior:
+
+- Returns the first tile in mapobjects that reaches editlevel and has a set cell at the position; occupancy is read from the lowest level of the rotated tile. Writes nothing.
 
 Parameters:
 
-- `x`: Map x in fixed point.
-- `z`: Map z in fixed point.
+- `x`: map X in fixed point, 0x200000 per cell
+- `z`: map Z in fixed point
 
-Returns: Tile object found, or null.
+Returns: the tile object, or null
 
 ### mmCellBits
 
@@ -33,16 +37,18 @@ Returns: Tile object found, or null.
 int mmCellBits(int x, int z);
 ```
 
-Reads the cell bits at a map position, from the placed tiles first. If none is found and a tile is held, the held tile is checked at the cursor.
+Reads the wall bits of whatever occupies a map position, counting the held tiles while the view is drawn.
+
+Behavior:
+
+- Stores the object found, or null, in mmcellobject. A placed tile clears editflags bit 0x10; a held tile, searched only while bit 0x800000 is set, sets it.
 
 Parameters:
 
-- `x`: Map x in fixed point.
-- `z`: Map z in fixed point.
+- `x`: map X in fixed point, 0x200000 per cell
+- `z`: map Z in fixed point
 
-Returns: Cell bits, or 0 if the cell is empty.
-
-Note: Quirk: sets the held tile flag in the edit flags and stores the tile found in a global. Cells are 2 to the 21st units wide.
+Returns: cell bits of the edit level, or 0 if nothing is there
 
 ### mmObjectUnderCursor
 
@@ -50,9 +56,13 @@ Note: Quirk: sets the held tile flag in the edit flags and stores the tile found
 MmObj *mmObjectUnderCursor(void);
 ```
 
-Finds the map object under the cursor. Looks for the same kind as the held object, otherwise tries the object kinds in order.
+Finds what the cursor is pointing at.
 
-Returns: Object under the cursor, or null.
+Behavior:
+
+- Searches mapobjects for the held object's kind, or for kinds 1 and 2 when nothing is held. Only tiles have an extent, so only tiles on the edit level with a set cell can match. Writes nothing.
+
+Returns: the object under the cursor, or null
 
 ### mmCheckPlacement
 
@@ -60,9 +70,13 @@ Returns: Object under the cursor, or null.
 int mmCheckPlacement(void);
 ```
 
-Checks whether the held tiles fit at the cursor. Fails outside the map bounds or on overlap with a placed cell, and then raises the overlap warning for that level.
+Decides whether the held tiles may be dropped at the cursor.
 
-Returns: 1 if placement is valid, otherwise 0.
+Behavior:
+
+- Fails if a held tile leaves the area within 0x2800000 of the origin or covers an occupied cell. An overlap also sets warnlevel and editflags bit 0x400. editlevel is restored before returning.
+
+Returns: 1 if every held tile fits, otherwise 0
 
 ### mmFindLassoed
 
@@ -70,7 +84,11 @@ Returns: 1 if placement is valid, otherwise 0.
 void mmFindLassoed(void);
 ```
 
-Marks the tiles inside the lasso rectangle between the lasso start and the cursor. Does nothing while the box is smaller than a cell.
+Selects the tiles that the lasso rectangle touches.
+
+Behavior:
+
+- Once the box reaches 0x40000 units on either axis, sets editflags bit 0x20, rewrites flags bit 0 of every object for tiles on the edit level with an occupied cell in the box, and sets lassocount.
 
 ### mmClearLassoed
 
@@ -78,7 +96,11 @@ Marks the tiles inside the lasso rectangle between the lasso start and the curso
 void mmClearLassoed(void);
 ```
 
-Clears the lasso mark of every object and resets the lasso count.
+Drops the lasso selection.
+
+Behavior:
+
+- Clears flags bit 0 on every placed object and zeroes lassocount.
 
 ### mmCenterFlyingObj
 
@@ -86,7 +108,11 @@ Clears the lasso mark of every object and resets the lasso count.
 void mmCenterFlyingObj(void);
 ```
 
-Recentres the held tiles around their bounding box, snapped to the cell grid. Does nothing unless the held object is a tile.
+Re-anchors the held tiles so they hang centred on the cursor.
+
+Behavior:
+
+- Subtracts the middle of their bounding box, rounded down to a whole cell, from every held position. Does nothing unless the head of usedobj is a tile.
 
 ### mmDeleteAllMarked
 
@@ -94,7 +120,11 @@ Recentres the held tiles around their bounding box, snapped to the cell grid. Do
 void mmDeleteAllMarked(void);
 ```
 
-Saves an undo copy and frees every object that has a mark.
+Removes the whole selection from the map in one undoable step.
+
+Behavior:
+
+- Saves an undo copy, frees every placed object whose flags are not 0 and zeroes lassocount.
 
 ### mmDoCopy
 
@@ -102,11 +132,19 @@ Saves an undo copy and frees every object that has a mark.
 void mmDoCopy(int cut);
 ```
 
-Copies the object under the cursor or the lassoed objects into the held list. Stores positions relative to the cursor.
+Original bug: Cutting a selection saves a second undo copy after its items were moved out, so undo restores those tiles without items.
+
+Pointer hazard: Running out of objects while copying a selection writes through a null pointer.
+
+Picks up the object under the cursor, or the whole selection if that object is lassoed, for pasting elsewhere.
+
+Behavior:
+
+- Saves an undo copy, replaces the held chain with copies positioned relative to the cursor and edit level, and on cut moves the items into the copies and frees the sources. Does nothing with nothing under the cursor.
 
 Parameters:
 
-- `cut`: Nonzero to move the items out and delete the source.
+- `cut`: nonzero to move the objects, 0 to duplicate them
 
 ### mmDoPaste
 
@@ -114,9 +152,15 @@ Parameters:
 int mmDoPaste(void);
 ```
 
-Places the held objects at the cursor on the edit level and then frees the held list.
+Drops the held objects onto the map at the cursor on the edit level.
 
-Returns: 1 on success, 0 if a placement failed.
+Behavior:
+
+- Saves an undo copy, places a copy of each held object one at a time, moving its items, then frees the held chain.
+
+Returns: 1 on success, including when the object pool runs out part way, or 0 if a placement exceeds a map limit
+
+Note: On failure the objects already placed stay on the map and the rest of the selection is discarded.
 
 ### mmSetTileLight
 
@@ -124,14 +168,18 @@ Returns: 1 on success, 0 if a placement failed.
 void mmSetTileLight(MmTileLight *t, u8 r, u8 g, int light);
 ```
 
-Sets the light fields of a tile.
+Gives a tile its lighting.
+
+Behavior:
+
+- Stores the light type, phase and colour in the object record.
 
 Parameters:
 
-- `t`: Tile light record.
-- `r`: Red value.
-- `g`: Green value.
-- `light`: Packed light colour.
+- `t`: tile object viewed as a light record, MUST NOT be null
+- `r`: light type
+- `g`: light phase
+- `light`: packed light colour
 
 ### mmSetLightFromRGB
 
@@ -139,13 +187,17 @@ Parameters:
 void mmSetLightFromRGB(u32 col);
 ```
 
-Converts a packed colour into the hue, saturation and volume used by the colour picker.
+Loads an existing light colour into the colour picker.
+
+Behavior:
+
+- Converts the three upper bytes of col (red highest) and writes lighthue in degrees 0 to 360, lightsaturation and lightvolume.
 
 Parameters:
 
-- `col`: Packed RGBA colour.
+- `col`: packed colour with channels of 0 to 0x7f above the low byte
 
-Note: Quirk: the low bit of each channel is dropped before conversion.
+Note: Bit 7 of each channel is ignored.
 
 ### mmClearMap
 
@@ -153,7 +205,11 @@ Note: Quirk: the low bit of each channel is dropped before conversion.
 void mmClearMap(void);
 ```
 
-Clears all objects, the map name and description and the highlight.
+Starts an empty, unnamed map.
+
+Behavior:
+
+- Refills the object and item pools, empties mapname, mapdesc and mapobjects and clears highlightobj and nummapobjects.
 
 ### mmClampView
 
@@ -161,7 +217,11 @@ Clears all objects, the map name and description and the highlight.
 void mmClampView(void);
 ```
 
-Pans the view back so its centre stays inside the map bounds.
+Keeps the view from scrolling away from the buildable area.
+
+Behavior:
+
+- Pans so that the view centre lies within 0x2800000 of the origin on each axis.
 
 ### mmMapViewHelp
 
@@ -169,9 +229,13 @@ Pans the view back so its centre stays inside the map bounds.
 void mmMapViewHelp(void);
 ```
 
-Chooses the button help texts and cursor shape for the map view from the edit mode, the lasso and the object under the cursor.
+Tells the player what the buttons do right now on the map view.
 
-Note: Quirk: the help strings are asm symbols in the early US build and language table entries in the later builds.
+Behavior:
+
+- Fills button_text and mmcursor from the edit mode, lasso, held objects and object under the cursor, and sets editflags bit 0x100000 only over an object in light mode. Prompts not chosen keep their old value.
+
+Note: The caller MUST clear button_text first. The texts are fixed strings in the US 1.1 build and language entries otherwise.
 
 ### mmClampMouse
 
@@ -179,11 +243,15 @@ Note: Quirk: the help strings are asm symbols in the early US build and language
 void mmClampMouse(int *rect);
 ```
 
-Clamps the dialog mouse position into a rectangle.
+Holds the cursor inside an allowed screen area.
+
+Behavior:
+
+- Limits front->mouse_x and front->mouse_y to the rectangle.
 
 Parameters:
 
-- `rect`: Four values, min y, max y, min x and max x in fixed point.
+- `rect`: min Y, max Y, min X and max X in 16.16 screen units
 
 ### mmUpdateMapCost
 
@@ -191,7 +259,11 @@ Parameters:
 void mmUpdateMapCost(void);
 ```
 
-Recomputes the cost of the map and of the held objects and raises the over limit flag above 5000.
+Keeps the budget figures and the over budget flag current.
+
+Behavior:
+
+- Sets mapcost and flyingobjcost and sets editflags bit 0x400000 when their sum exceeds 5000, clearing it otherwise.
 
 ### confirmPasteTileNoItems
 
@@ -199,9 +271,15 @@ Recomputes the cost of the map and of the held objects and raises the over limit
 int confirmPasteTileNoItems(void);
 ```
 
-Waits for the answer to the prompt about pasting a tile without its items. Confirm strips the items and pastes. Cancel drops the held tiles.
+Handles the answer to the warning that a paste would break an item group limit.
 
-Returns: 1 when pasted, 2 when cancelled, 0 while waiting.
+Behavior:
+
+- Button 0x40 strips the items of the held objects, restores the saved cursor position and pastes; button 0x10 frees the held objects.
+
+Returns: 1 when confirmed, 2 when cancelled, 0 while waiting
+
+Note: A failure of the paste itself is not reported.
 
 ### mapmakerTick
 
@@ -209,7 +287,11 @@ Returns: 1 when pasted, 2 when cancelled, 0 while waiting.
 void mapmakerTick(void);
 ```
 
-Runs one frame of the mapmaker. Reads the pad, drives the view, lasso, tile placement, item editing, copy and paste, undo, saving, the dialogs and the help text.
+Advances the map editor by one frame of player input.
+
+Behavior:
+
+- Handles the menus, mode and level changes, lasso, placing, rotating, deleting, copying, item and light editing, scrolling, zooming, the zoomed tile preview and button help. Does nothing while editflags has 0x4000 or 0x8 set.
 
 ### mmWriteChunk
 
@@ -217,16 +299,22 @@ Runs one frame of the mapmaker. Reads the pad, drives the view, lasso, tile plac
 int mmWriteChunk(u8 *base, int off, int a, int b);
 ```
 
-Writes a two word chunk header into a file buffer.
+Pointer hazard: The buffer size is not checked.
+
+Appends a chunk header to a map file being built.
+
+Behavior:
+
+- Stores the tag and size as two words at base plus off.
 
 Parameters:
 
-- `base`: Start of the buffer.
-- `off`: Byte offset to write at.
-- `a`: First word, the chunk tag.
-- `b`: Second word, the chunk size.
+- `base`: start of the file buffer
+- `off`: byte offset, a multiple of 4
+- `a`: chunk tag
+- `b`: chunk data size in bytes
 
-Returns: Offset after the header.
+Returns: offset just past the header
 
 ### mmMakeSeals
 
@@ -234,15 +322,19 @@ Returns: Offset after the header.
 int mmMakeSeals(MmObj *o);
 ```
 
-Builds the mask of tile doors that need a seal. A door is sealed when no tile with a matching plug sits on the other side.
+Works out which doors of a tile lead nowhere and so must be sealed in the built level.
+
+Behavior:
+
+- Sets a bit for every door with no matching plug on the far side. Each check calls mmCellBits, which updates mmcellobject and editflags.
 
 Parameters:
 
-- `o`: Tile object.
+- `o`: placed tile object
 
-Returns: Bit mask with one bit per door.
+Returns: mask with bit n set when door n needs a seal
 
-Note: Quirk: register pins fix the allocation, and it leaves the edit level changed.
+Note: editlevel is left at the level of the last door, so the caller MUST save and restore it.
 
 ### mmCheckGameModes
 
@@ -250,13 +342,17 @@ Note: Quirk: register pins fix the allocation, and it leaves the edit level chan
 int mmCheckGameModes(int flags);
 ```
 
-Works out which game modes the map supports from its starts and special items. Shows a message for any mode named in flags that is missing.
+Finds which game modes the map can host from the items placed on its tiles.
+
+Behavior:
+
+- Counts item types 1 to 8, 14 and 15. When flags names an unmet requirement it opens a message; only the last one found is shown.
 
 Parameters:
 
-- `flags`: Bits for the modes to warn about.
+- `flags`: requirements to report: 1 exactly one item of type 14, 2 two or more of the type pairs (n, n + 4), 0x10 those pairs and an item of type 15
 
-Returns: Bit mask of the supported modes.
+Returns: mode mask: always 4, plus 1, 2 and 0x10 for the requirements met
 
 ### mmCalcFileSize
 
@@ -264,9 +360,13 @@ Returns: Bit mask of the supported modes.
 int mmCalcFileSize(void);
 ```
 
-Computes the size in bytes of the saved map file.
+Predicts how large the map will be when saved.
 
-Returns: Size of the header, tiles and items.
+Behavior:
+
+- Adds 36 bytes per tile and 4 per item to 204 bytes of headers; writes nothing.
+
+Returns: file size in bytes
 
 ### mmSaveMapFile
 
@@ -274,14 +374,22 @@ Returns: Size of the header, tiles and items.
 int mmSaveMapFile(void *buf, int flag);
 ```
 
-Writes the map into a buffer as header, tile and end chunks. Item positions are rotated by the tile direction.
+Pointer hazard: Neither the buffer size nor the pad slot search is bounds checked.
+
+Serialises the map for saving to a card or keeping as the undo copy.
+
+Behavior:
+
+- Writes the file header, map information, one record per tile followed by its items, and an end chunk. Without flag it also drops the held objects and clears the unsaved bit 0x1000.
 
 Parameters:
 
-- `buf`: Output buffer.
-- `flag`: Nonzero for an undo backup, which keeps the held objects and the unsaved flag.
+- `buf`: output buffer of at least mmCalcFileSize() bytes
+- `flag`: nonzero for an undo backup
 
-Returns: Number of bytes written, or 0 for an empty map.
+Returns: bytes written, or 0 when the map is empty
+
+Note: Each item pad position is rotated but the result is not written.
 
 ### mmLoadMapFile
 
@@ -289,14 +397,22 @@ Returns: Number of bytes written, or 0 for an empty map.
 int mmLoadMapFile(void *buf, int flag);
 ```
 
-Clears the map and loads one from a buffer. Rebuilds tiles with their light and items, and picks the lowest level to edit.
+Original bug: A tile rejected by the map limits is never returned to the pool.
+
+Pointer hazard: Chunk sizes and tile types are trusted, so buf MUST be well formed.
+
+Replaces the current map with one read from a file image.
+
+Behavior:
+
+- Clears the map, then restores tileset, tune, name, description, tiles, lights and items, terminating the two strings in buf. Without flag it also picks the lowest level to edit and clears editflags 0x1100.
 
 Parameters:
 
-- `buf`: Map file image.
-- `flag`: Nonzero for an undo restore, which keeps the edit level.
+- `buf`: map file image
+- `flag`: nonzero for an undo restore, which keeps the edit levels
 
-Returns: 1 on success, 0 if the header is not valid.
+Returns: 1 on success, 0 if the header is not valid, leaving the map empty
 
 ### mmBackupMap
 
@@ -304,9 +420,15 @@ Returns: 1 on success, 0 if the header is not valid.
 int mmBackupMap(void);
 ```
 
-Saves the map into the undo buffer.
+Pointer hazard: The size is checked only after the map has been written.
 
-Returns: 0 if the map does not fit, otherwise 1.
+Takes the snapshot that undo returns to.
+
+Behavior:
+
+- Saves the map into mmtempbuffer, or zeroes the buffer for an empty map, and updates the undo bit 0x100 and unsaved bit 0x1000 of editflags.
+
+Returns: 0 if the saved size reaches 8189 bytes, otherwise 1
 
 ### mmUndoMap
 
@@ -314,7 +436,11 @@ Returns: 0 if the map does not fit, otherwise 1.
 void mmUndoMap(void);
 ```
 
-Restores the map from the undo buffer.
+Puts the map back as it was at the last snapshot.
+
+Behavior:
+
+- Loads mmtempbuffer over the map, clears the undo bit 0x100 and sets the unsaved bit 0x1000.
 
 ### mapmakerMake
 
@@ -322,7 +448,11 @@ Restores the map from the undo buffer.
 void mapmakerMake(void);
 ```
 
-Allocates and clears the undo buffer and sets up the dialogs.
+Prepares the map editor's long lived storage.
+
+Behavior:
+
+- Allocates and zeroes the 8192 byte mmtempbuffer from pool 2, clears editflags and builds the dialogs.
 
 ### mapmakerPreload
 
@@ -330,7 +460,11 @@ Allocates and clears the undo buffer and sets up the dialogs.
 void mapmakerPreload(void);
 ```
 
-Queues the files the mapmaker needs.
+Gets the editor's assets loaded before it starts.
+
+Behavior:
+
+- Queues the zoomed tile, zoom box, GUI and built in map files.
 
 ### mapmakerReset
 
@@ -338,7 +472,11 @@ Queues the files the mapmaker needs.
 void mapmakerReset(void);
 ```
 
-Starts the mapmaker. Sets up the menu colours and loads the tiles, then restores a map from the undo buffer if one is there.
+Enters the map editor, resuming the map held in the undo buffer if there is one.
+
+Behavior:
+
+- Sets up the directory, menus, tiles, object pools, view, cursor and camera mode, and reloads mmtempbuffer when it holds a map, keeping the unsaved bit.
 
 ### mapmakerEnd
 
@@ -346,7 +484,11 @@ Starts the mapmaker. Sets up the menu colours and loads the tiles, then restores
 void mapmakerEnd(void);
 ```
 
-Ends the mapmaker. Does nothing.
+Exit hook for the map editor; it has nothing to release.
+
+Behavior:
+
+- Does nothing.
 
 ---
 

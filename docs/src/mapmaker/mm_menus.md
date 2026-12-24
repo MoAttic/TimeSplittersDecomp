@@ -18,11 +18,15 @@ None.
 void mmExitMenu(EditorPage *page);
 ```
 
-Closes the top menu page and remembers its cursor. When the last page closes it clears the menu flag and restores the map cursor.
+Closes the top menu page and hands control back to whatever lies under it.
+
+Behavior:
+
+- Stores the cursor item in the page definition and lowers numpages. When no page remains it clears editflags bit 8 and restores the map cursor; while bit 8 stays set it clears front flags 1 and 2.
 
 Parameters:
 
-- `page`: Page being closed.
+- `page`: top page, the one being closed
 
 ### drawmenuitemtext
 
@@ -30,11 +34,15 @@ Parameters:
 void drawmenuitemtext(TextBox *box);
 ```
 
-Draws the label of a menu item with colours for disabled, highlighted and normal states. The back item also gets an arrow.
+Draws the label of a menu item so its state shows in its colour.
+
+Behavior:
+
+- Picks flagged, disabled, highlighted or normal colours from the item flags, uses the big font for flag 0x100 and draws an arrow left of the back item (id 0x8000).
 
 Parameters:
 
-- `box`: Text box that holds the item and its label.
+- `box`: text box holding the item and a non null label
 
 ### drawMenuItem
 
@@ -42,11 +50,15 @@ Parameters:
 void drawMenuItem(void *ptr);
 ```
 
-Draws a menu item. After its label it draws a slider, or a value text with left and right arrows for items that hold a value.
+Draws a menu item together with the control for its value.
+
+Behavior:
+
+- Draws the label if any. Items with flag 4 then get a slider (flag 8) or the value text, with left and right arrows unless disabled.
 
 Parameters:
 
-- `ptr`: Text box that holds the item.
+- `ptr`: TextBox of the item
 
 Note: The code pins many values to fixed registers to match the original.
 
@@ -56,13 +68,19 @@ Note: The code pins many values to fixed registers to match the original.
 void menuitemmake(IBx *b, IPt *p, IIt *it);
 ```
 
-Fills a draw box for one menu item from its text size. Value items get a fixed width. The label is a language table index below 1246 or a literal string.
+Sizes and fills the draw box of one menu item.
+
+Behavior:
+
+- Measures the text, gives value items a fixed width of 252 or 332, and creates a box drawn by drawMenuItem.
 
 Parameters:
 
-- `b`: Box to fill.
-- `p`: Position of the item.
-- `it`: Item definition.
+- `b`: box to fill
+- `p`: position of the item
+- `it`: item definition
+
+Note: Outside the US 1.1 build a text value below 1246 is a language table index rather than a string.
 
 ### menulistmake
 
@@ -70,14 +88,18 @@ Parameters:
 int menulistmake(IBx *boxes, EditorMenuBlock *m);
 ```
 
-Builds boxes for the visible mmMenusWindow of a scrolling list, ten pixels apart.
+Builds boxes for the visible rows of a scrolling list.
+
+Behavior:
+
+- Makes one box per row from the scroll position of the current page depth, 10 pixels apart, up to the visible row count or the end of the list.
 
 Parameters:
 
-- `boxes`: Output box array.
-- `m`: List definition.
+- `boxes`: output box array with room for the visible rows
+- `m`: list header followed by its items
 
-Returns: Number of boxes made.
+Returns: number of boxes made
 
 ### menumake
 
@@ -85,14 +107,18 @@ Returns: Number of boxes made.
 int menumake(void *boxes, void *m);
 ```
 
-Builds the boxes of a whole menu, expanding list entries and placing each item from its offsets.
+Lays out a whole menu into draw boxes.
+
+Behavior:
+
+- Expands list entries (flag 2) with menulistmake and places every other item from its offsets; flag 0x20 spaces an item from the previous one by the font height.
 
 Parameters:
 
-- `boxes`: Output box array.
-- `m`: Menu layout.
+- `boxes`: output IBx array, large enough for every visible item
+- `m`: menu layout header followed by its items
 
-Returns: Number of boxes made.
+Returns: number of boxes made
 
 ### menutick
 
@@ -100,12 +126,16 @@ Returns: Number of boxes made.
 static void menutick(EditorPage *page, void *m);
 ```
 
-Handles menu input. It moves the cursor, scrolls lists, changes values with left and right, and runs confirm and back actions.
+Turns one frame of pad input into cursor moves, value changes and menu actions.
+
+Behavior:
+
+- Follows the item links on directions, scrolls lists, changes values left and right, opens a sub page or leaves on confirm (0x40) and leaves on back (0x10) when the menu has a back item. Plays the matching sounds.
 
 Parameters:
 
-- `page`: Page that owns the cursor.
-- `m`: Menu layout.
+- `page`: page that owns the cursor; nothing happens while its cursor is 0
+- `m`: menu layout that holds the items
 
 ### pagebackgroundGfx
 
@@ -113,11 +143,15 @@ Parameters:
 static void pagebackgroundGfx(EditorPage *page);
 ```
 
-Draws the framed background and the highlight bar of a menu page. Only the top page gets the highlight and the pointer.
+Frames a menu page and marks the selected row on the top page.
+
+Behavior:
+
+- Writes the page extent to menusize, and to pagemargins while front flag 2 is set, draws the frame, and on the top page draws the highlight bar and pointer.
 
 Parameters:
 
-- `page`: Page to draw.
+- `page`: page to draw
 
 ### mmGetTuneNum
 
@@ -125,9 +159,13 @@ Parameters:
 int mmGetTuneNum(void);
 ```
 
-Gets the music tune number selected in the settings.
+Gets the music tune chosen in the settings menu, for storing with the map.
 
-Returns: Tune number.
+Behavior:
+
+- Reads disptunenums at the index held by gv_tune.
+
+Returns: tune number
 
 ### mmSetTuneNum
 
@@ -135,11 +173,15 @@ Returns: Tune number.
 void mmSetTuneNum(int tune);
 ```
 
-Selects the settings entry that holds a given tune number.
+Makes the settings menu show a given tune, as when a map is loaded.
+
+Behavior:
+
+- Sets gv_tune to the entry among the 24 in disptunenums that holds the number; leaves it unchanged when none does.
 
 Parameters:
 
-- `tune`: Tune number to select.
+- `tune`: tune number to select
 
 ### messageGetState
 
@@ -147,9 +189,13 @@ Parameters:
 static int messageGetState(void);
 ```
 
-Gets the result of the last message box.
+Lets a waiting page learn how the last message box was answered.
 
-Returns: 0 while open, 1 for accept, 2 for cancel.
+Behavior:
+
+- Reads msgbox_state with no side effects.
+
+Returns: 0 while open, 1 when accepted, 2 when cancelled
 
 ### messagePageDraw
 
@@ -157,7 +203,11 @@ Returns: 0 while open, 1 for accept, 2 for cancel.
 static void messagePageDraw(void);
 ```
 
-Draws the message box frame and its text once the box has finished opening.
+Draws the message box and its text.
+
+Behavior:
+
+- Draws zoom box 0 and, once it has finished opening, the copied message.
 
 ### defaultmessagetick
 
@@ -165,9 +215,13 @@ Draws the message box frame and its text once the box has finished opening.
 static int defaultmessagetick(void);
 ```
 
-Default message box input. Any of the confirm or cancel buttons accepts.
+Dismisses a plain message box from the pad.
 
-Returns: 1 when a button was pressed, otherwise 0.
+Behavior:
+
+- Reads new button presses; 0x40 or 0x10 accepts.
+
+Returns: 1 when one of them was pressed, otherwise 0
 
 ### messagePageTick
 
@@ -175,7 +229,11 @@ Returns: 1 when a button was pressed, otherwise 0.
 static void messagePageTick(void);
 ```
 
-Keeps the mouse inside the message box and runs its check function. When it returns a result the page closes, a sound plays and the saved flags are restored.
+Runs an open message box until it is answered.
+
+Behavior:
+
+- Keeps the mouse in the box and polls the check function or the default. A nonzero result plays a sound, closes the page, clears editflags bit 0x4000 and restores the saved front flags.
 
 ### mmStartMessage
 
@@ -183,13 +241,19 @@ Keeps the mouse inside the message box and runs its check function. When it retu
 void mmStartMessage(unsigned char *msg, int colour, int (*func)(void));
 ```
 
-Opens a message box centred in the mmMenusWindow with a copy of the text, a colour and an optional check function.
+Pointer hazard: Only one message can be tracked, so a second call replaces the pending check function.
+
+Opens a modal message box in the middle of the window.
+
+Behavior:
+
+- Copies the text, sizes a box around it, pushes the message page, saves the front flags and sets editflags bit 0x4000.
 
 Parameters:
 
-- `msg`: Text, at most 1023 bytes are copied.
-- `colour`: Box colour.
-- `func`: Check function that returns 0, 1 or 2, or null for the default.
+- `msg`: terminated text; at most 1023 bytes are shown
+- `colour`: text colour
+- `func`: check function polled each frame, returning 0 to stay open, 1 to accept or 2 to cancel; null uses the default
 
 ### settingsPageTick
 
@@ -197,11 +261,15 @@ Parameters:
 void settingsPageTick(EditorPage *page);
 ```
 
-Ticks the settings page. A cancel button closes it.
+Runs the settings page.
+
+Behavior:
+
+- Buttons 0x900 close it; otherwise handles menu input and rebuilds its boxes.
 
 Parameters:
 
-- `page`: Settings page.
+- `page`: settings page
 
 ### mmenterdescPageDraw
 
@@ -209,11 +277,15 @@ Parameters:
 void mmenterdescPageDraw(EditorPage *page);
 ```
 
-Draws the description entry page and its text editor.
+Draws the map description entry page.
+
+Behavior:
+
+- Draws the page frame and, once the editor has started, the string editor.
 
 Parameters:
 
-- `page`: Page to draw.
+- `page`: page to draw
 
 ### mmenterdescPageTick
 
@@ -221,11 +293,15 @@ Parameters:
 void mmenterdescPageTick(EditorPage *page);
 ```
 
-Runs the description text entry. It starts the editor on the first tick, then copies the text to the map description on accept and fills in a default map name if it is empty.
+Lets the player type the map description.
+
+Behavior:
+
+- Starts the string editor on the first tick. Accept copies the text to mapdesc and gives an unnamed map the default name; accept or cancel closes the page.
 
 Parameters:
 
-- `page`: Page being ticked.
+- `page`: page being ticked
 
 ### mapsettingsPageTick
 
@@ -233,11 +309,15 @@ Parameters:
 void mapsettingsPageTick(EditorPage *page);
 ```
 
-Ticks the map settings page. Choosing item 3 restarts the description entry state.
+Runs the map settings page.
+
+Behavior:
+
+- Buttons 0x900 close it. Confirming item 3 resets mfstate so the description editor starts afresh; then handles menu input and rebuilds the boxes.
 
 Parameters:
 
-- `page`: Page being ticked.
+- `page`: map settings page
 
 ### testmapPageDraw
 
@@ -245,11 +325,15 @@ Parameters:
 void testmapPageDraw(EditorPage *page);
 ```
 
-Draws the test map page with an icon showing which game modes can run, and a help note for a disabled mode.
+Shows which game modes the map can be tried in.
+
+Behavior:
+
+- Draws the frame, an available or unavailable icon by each of four modes and a help note while an unavailable one is selected.
 
 Parameters:
 
-- `page`: Page to draw.
+- `page`: page to draw
 
 ### testmapPageTick
 
@@ -257,11 +341,15 @@ Parameters:
 void testmapPageTick(EditorPage *page);
 ```
 
-Updates the game mode names and which modes can run. Choosing a mode saves the map and starts a game reset with it, with four players for modes 2 and 5.
+Lets the player try the map in a game mode it supports.
+
+Behavior:
+
+- Refreshes the mode names and availability. Confirming an available mode saves the map to mmtempbuffer and starts a game reset, with four players for modes 2 and 5; an unavailable one shows why. Buttons 0x900 close the page.
 
 Parameters:
 
-- `page`: Page being ticked.
+- `page`: page being ticked
 
 ### mapnameeditPageDraw
 
@@ -271,9 +359,13 @@ void mapnameeditPageDraw(EditorPage *page);
 
 Draws the map name entry page.
 
+Behavior:
+
+- Draws the page frame and the string editor.
+
 Parameters:
 
-- `page`: Page to draw.
+- `page`: page to draw
 
 ### mapnameeditPageTick
 
@@ -281,11 +373,15 @@ Parameters:
 void mapnameeditPageTick(EditorPage *page);
 ```
 
-Runs the map name editor and closes the page when it is accepted or cancelled.
+Runs the map name entry page.
+
+Behavior:
+
+- Ticks the string editor and closes the page once it is accepted or cancelled.
 
 Parameters:
 
-- `page`: Page being ticked.
+- `page`: page being ticked
 
 ### confirmyesno
 
@@ -293,9 +389,13 @@ Parameters:
 int confirmyesno(void);
 ```
 
-Message box check function that accepts on the confirm button and cancels on the back button.
+Message check for a yes or no question.
 
-Returns: 1 for accept, 2 for cancel, 0 for neither.
+Behavior:
+
+- Reads new button presses on pad 0.
+
+Returns: 1 for 0x40, 2 for 0x10, otherwise 0
 
 ### circleYesTriangleNo
 
@@ -303,9 +403,13 @@ Returns: 1 for accept, 2 for cancel, 0 for neither.
 int circleYesTriangleNo(void);
 ```
 
-Message box check function that accepts on the circle button and cancels on the triangle button.
+Message check for questions that need the circle button, so an overwrite is not confirmed by habit.
 
-Returns: 1 for accept, 2 for cancel, 0 for neither.
+Behavior:
+
+- Reads new button presses on pad 0.
+
+Returns: 1 for circle (0x20), 2 for triangle (0x10), otherwise 0
 
 ### updateDir
 
@@ -313,11 +417,15 @@ Returns: 1 for accept, 2 for cancel, 0 for neither.
 void updateDir(int a);
 ```
 
-Bumps the directory revision, refreshes its checksum and starts a memory card save of the directory.
+Writes the changed map directory back to the memory card.
+
+Behavior:
+
+- Raises the revision, refreshes the checksum, starts the save, moves the file page to state 14 and records in editflags bit 0x20000 whether this follows a delete.
 
 Parameters:
 
-- `a`: Non zero when the save follows a delete, which picks the deleting text and sets a flag.
+- `a`: nonzero after a delete, which shows the deleting text
 
 ### mapfilePageDraw
 
@@ -325,11 +433,15 @@ Parameters:
 void mapfilePageDraw(EditorPage *page);
 ```
 
-Draws the load and save file list with its frame, scroll arrows and the time stamp of each file.
+Draws the load and save list of the map files.
+
+Behavior:
+
+- Draws the frame and, while the list is usable, the highlight, scroll arrows and, for card files, the date and time of each entry.
 
 Parameters:
 
-- `page`: Page to draw.
+- `page`: page to draw
 
 Note: The frame is taller in the EU build.
 
@@ -339,11 +451,17 @@ Note: The frame is taller in the EU build.
 void mapfilePageTick(EditorPage *page);
 ```
 
-Runs the file page state machine. It reads the directory from the card, then handles the list, new file, load, save and delete steps.
+Drives loading, saving and deleting maps on the memory card, one asynchronous step per frame.
+
+Behavior:
+
+- Runs the mfstate machine: reads the directory (or offers built in maps), handles the list, naming and confirmations, then saves, deletes or loads and verifies the map, replacing the current one on load.
 
 Parameters:
 
-- `page`: Page being ticked.
+- `page`: file page being ticked
+
+Note: editflags bit 0x800 selects load rather than save, and bit 0x10000 the built in map list.
 
 ### mmStartMainMenu
 
@@ -351,7 +469,11 @@ Parameters:
 void mmStartMainMenu(void);
 ```
 
-Opens the main menu page and plays the open sound.
+Opens the editor's main menu.
+
+Behavior:
+
+- Sets the first menu page, sets editflags bit 8, clears front flags 1 and 2 and plays the open sound.
 
 ### exitmapmaker
 
@@ -359,7 +481,11 @@ Opens the main menu page and plays the open sound.
 void exitmapmaker(void);
 ```
 
-Backs up the map and starts a game reset back to the mmMenusFront end level.
+Leaves the editor while keeping the map for the next visit.
+
+Behavior:
+
+- Saves the map into the undo buffer and starts a game reset to level 102.
 
 ### quitconfirmfunc
 
@@ -367,9 +493,13 @@ Backs up the map and starts a game reset back to the mmMenusFront end level.
 int quitconfirmfunc(void);
 ```
 
-Message box check function for quit. Accepting sets the quit flag.
+Message check for the quit question.
 
-Returns: 1 for accept, 2 for cancel, 0 for neither.
+Behavior:
+
+- Accepting sets editflags bit 0x8000, which the main menu acts on.
+
+Returns: 1 for 0x40, 2 for 0x10, otherwise 0
 
 ### clearmapconfirmfunc
 
@@ -377,9 +507,13 @@ Returns: 1 for accept, 2 for cancel, 0 for neither.
 int clearmapconfirmfunc(void);
 ```
 
-Message box check function for clear map. Accepting backs up the map, clears it and resets the view.
+Message check for the clear map question.
 
-Returns: 1 for accept, 2 for cancel, 0 for neither.
+Behavior:
+
+- Accepting saves an undo copy, clears the map, resets the view and sets curmapentry to 0.
+
+Returns: 1 for 0x40, 2 for 0x10, otherwise 0
 
 ### menuPageDrawAfter
 
@@ -387,11 +521,15 @@ Returns: 1 for accept, 2 for cancel, 0 for neither.
 void menuPageDrawAfter(EditorPage *page);
 ```
 
-Dims a menu page that is not on top.
+Dims a menu page that another page covers.
+
+Behavior:
+
+- Fills the menusize rectangle with a shade when the page is not on top.
 
 Parameters:
 
-- `page`: Page to draw.
+- `page`: page just drawn
 
 ### mmmainPageTick
 
@@ -399,11 +537,15 @@ Parameters:
 void mmmainPageTick(EditorPage *page);
 ```
 
-Ticks the main menu. It enables items by map state and runs undo, centre, clear, info, load, save and quit.
+Runs the main menu and carries out its commands.
+
+Behavior:
+
+- Enables items to suit the map, then on confirm runs undo, centre, clear, information, load, save or quit. Buttons 0x910 close the menu, and once quit is set it leaves the editor.
 
 Parameters:
 
-- `page`: Main menu page.
+- `page`: main menu page
 
 ### rollmenumake
 
@@ -411,16 +553,22 @@ Parameters:
 int rollmenumake(IBx *b, MenuLayout *menu, u16 id, int single);
 ```
 
-Builds boxes for a rolling menu that shows the current item with its neighbours and animates the scroll. All other items are disabled.
+Pointer hazard: While scrolling, the neighbour links of the current item MUST be valid.
+
+Builds a wheel style menu that shows the current item between its neighbours.
+
+Behavior:
+
+- Steps rolloffset toward 0, makes boxes for the visible items, adding the one scrolling out, and disables every entry but the current one.
 
 Parameters:
 
-- `b`: Output box array.
-- `menu`: Menu layout.
-- `id`: Id of the current item.
-- `single`: Non zero to show only the current item.
+- `b`: output box array
+- `menu`: menu layout header followed by its items
+- `id`: id of the current item
+- `single`: nonzero to show only the current item
 
-Returns: Number of boxes made, or 0 when the id is not found.
+Returns: number of boxes made, 0 when id is not in the menu
 
 ### padactPageDraw
 
@@ -428,11 +576,15 @@ Returns: Number of boxes made, or 0 when the id is not found.
 void padactPageDraw(EditorPage *page);
 ```
 
-Draws the highlight bar, the item highlight and the pointer for the pad action page, shifted by the roll offset.
+Draws the selection marks of the pad item wheel.
+
+Behavior:
+
+- Draws the highlight bar, item highlight and pointer, shifted by the scroll offset.
 
 Parameters:
 
-- `page`: Page to draw.
+- `page`: page to draw
 
 ### padactPageTick
 
@@ -440,11 +592,19 @@ Parameters:
 void padactPageTick(EditorPage *page);
 ```
 
-Ticks the pad action page. It can load the current pad item into the menu, remove it, or set it, and it refuses an item whose group limit would be passed.
+Original bug: The old item is discounted from its group when its type is not 0: an empty pad reads itemdefs[-1], and a type 0 item stays counted.
+
+Pointer hazard: Confirm requires aimpadinfo to be non null.
+
+Lets the player choose what a pad of the zoomed tile holds.
+
+Behavior:
+
+- 0x80 turns the wheel to the pad's current item. Confirm removes it or places the chosen one, refusing past a group limit or the map budget. The first change saves an undo copy.
 
 Parameters:
 
-- `page`: Page being ticked.
+- `page`: page being ticked
 
 ---
 

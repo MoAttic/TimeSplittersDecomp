@@ -18,9 +18,13 @@ None.
 int debugitems(void);
 ```
 
-Debug helper that reports how many map items are free.
+Exposes the item pool headroom for debugging.
 
-Returns: Count of free items.
+Behavior:
+
+- Reads numfreeitems with no side effects.
+
+Returns: number of free item records
 
 ### mmDebugObjects
 
@@ -28,7 +32,11 @@ Returns: Count of free items.
 void mmDebugObjects(void);
 ```
 
-Debug helper that walks the placed object list. It has no other effect.
+Debug hook on the placed object list whose checks are absent from this build.
+
+Behavior:
+
+- Walks mapobjects to its end and changes nothing.
 
 ### mmClearObjects
 
@@ -36,7 +44,11 @@ Debug helper that walks the placed object list. It has no other effect.
 void mmClearObjects(void);
 ```
 
-Rebuilds the free lists for all 1024 objects and 258 items and resets the used object marker.
+Returns every object and item record to the free pools.
+
+Behavior:
+
+- Chains all 1024 entries of objects and all 258 entries of itemspool into the free lists, resets the free counts and drops the held object (usedobj). It does not reset mapobjects, nummapobjects or highlightobj.
 
 ### mmAllocObject
 
@@ -44,9 +56,13 @@ Rebuilds the free lists for all 1024 objects and 258 items and resets the used o
 MMObj *mmAllocObject(void);
 ```
 
-Takes an object off the free list and zeroes its first 60 bytes.
+Takes a blank map object from the pool.
 
-Returns: The object, or null when none are free.
+Behavior:
+
+- Pops the free object list, zeroes all 60 bytes of the record and lowers numfreeobjs.
+
+Returns: the object, or null when the pool is empty
 
 ### mmFreeSingleObject
 
@@ -54,11 +70,15 @@ Returns: The object, or null when none are free.
 void mmFreeSingleObject(MMObj *obj);
 ```
 
-Unlinks one object from the placed list, frees the items of a tile object and returns it to the free list. Clears the highlight if it pointed at this object.
+Removes one object from wherever the map holds it and recycles it.
+
+Behavior:
+
+- Clears highlightobj if it points at the object, unlinks it from mapobjects when present (lowering nummapobjects), releases the items of a tile object and pushes it on the free list.
 
 Parameters:
 
-- `obj`: Object to release.
+- `obj`: object to release, MUST NOT be null or already free
 
 ### mmFreeObject
 
@@ -66,11 +86,17 @@ Parameters:
 void mmFreeObject(MMObj *obj);
 ```
 
-Frees a whole chain of objects by following the next links.
+Recycles a whole chain of objects, such as the held selection.
+
+Behavior:
+
+- Calls mmFreeSingleObject on obj and on every object reachable through next.
 
 Parameters:
 
-- `obj`: Head of the chain, may be null.
+- `obj`: head of the chain, may be null
+
+Note: Passing a member of mapobjects also frees everything that follows it on the map.
 
 ### mmPlaceObject
 
@@ -78,13 +104,17 @@ Parameters:
 int mmPlaceObject(MMObj *obj);
 ```
 
-Adds a chain of objects to the map if the map cost limit of 5000 and the file size limit of 8189 bytes both still hold.
+Commits a chain of objects to the map if it stays within the map budget.
+
+Behavior:
+
+- Checks that the map cost including the chain is at most 5000 and that the saved file stays under 8189 bytes, then links the chain to the front of mapobjects and raises nummapobjects. Overlap is not checked.
 
 Parameters:
 
-- `obj`: Head of the chain to place.
+- `obj`: head of the chain, MUST NOT be null and MUST NOT already be on the map
 
-Returns: 1 when placed, 0 when a limit would be exceeded.
+Returns: 1 when placed, 0 when a limit would be exceeded and nothing changed
 
 ### mmNewTile
 
@@ -92,17 +122,23 @@ Returns: 1 when placed, 0 when a limit would be exceeded.
 MMObj *mmNewTile(int type, int x, int y, int z, int rot);
 ```
 
-Creates a tile object from the tile set with default light and links its level data.
+Pointer hazard: The result of mmAllocObject is not checked, so the object pool MUST NOT be empty.
+
+Creates a tile object ready to be placed.
+
+Behavior:
+
+- Allocates an object, links the tile definition and its three rotations, takes the tile cost and gives it light type 0, phase 0 and a neutral light colour. It is not added to the map.
 
 Parameters:
 
-- `type`: Index into the tile table.
-- `x`: X position.
-- `y`: Y position.
-- `z`: Z position.
-- `rot`: Rotation, 0 to 3.
+- `type`: index into tiles, 0 to 20
+- `x`: map X in fixed point, 0x200000 per cell
+- `y`: second horizontal map coordinate (Z), same units as x
+- `z`: level number
+- `rot`: quarter turns, 0 to 3
 
-Returns: The new object.
+Returns: the new object
 
 ### mmAllocItem
 
@@ -110,9 +146,13 @@ Returns: The new object.
 MMItem *mmAllocItem(void);
 ```
 
-Takes an item off the free list and marks its id and type as unset (0xffff).
+Takes a blank item record from the pool.
 
-Returns: The item, or null when none are free.
+Behavior:
+
+- Pops the free item list, sets slot and type to 0xffff and lowers numfreeitems. The next field keeps its old value.
+
+Returns: the item, or null when the pool is empty
 
 ### mmFreeItem
 
@@ -120,12 +160,18 @@ Returns: The item, or null when none are free.
 void mmFreeItem(MMObj *obj, MMItem *item);
 ```
 
-Unlinks an item from its owner object and returns it to the free list.
+Pointer hazard: The item is freed even if obj does not hold it, so it MUST NOT be on another list.
+
+Detaches an item from its owner and recycles it.
+
+Behavior:
+
+- Unlinks the item from the list of obj when it is found there and pushes it on the free list, raising numfreeitems.
 
 Parameters:
 
-- `obj`: Owner object, may be null.
-- `item`: Item to release.
+- `obj`: owner, or null to free an item that is on no list
+- `item`: item to release, MUST NOT be null or already free
 
 ### mmDuplicateItems
 
@@ -133,12 +179,16 @@ Parameters:
 void mmDuplicateItems(MMObj *src, MMObj *dst);
 ```
 
-Copies the item list of one object onto another. Stops quietly when items run out. The copied list ends up in reverse order.
+Gives one object a copy of the items of another.
+
+Behavior:
+
+- Prepends a new record for each source item to the list of dst, in reverse order. Stops silently when the item pool runs out.
 
 Parameters:
 
-- `src`: Object to copy from.
-- `dst`: Object that receives the copies.
+- `src`: object to copy from, MUST NOT be null
+- `dst`: object that receives the copies, MUST NOT be null
 
 ### mmNewItem
 
@@ -146,15 +196,19 @@ Parameters:
 MMItem *mmNewItem(MMObj *obj, unsigned short a, int b);
 ```
 
-Allocates an item and pushes it on the front of an object's list.
+Attaches a new item to an object.
+
+Behavior:
+
+- Allocates an item, fills it and pushes it on the front of the list of obj.
 
 Parameters:
 
-- `obj`: Owner object.
-- `a`: Value stored in the first field.
-- `b`: Item type.
+- `obj`: owner, MUST NOT be null
+- `a`: pad slot the item sits on, matched against the pad types of the tile
+- `b`: item type, an index into itemdefs
 
-Returns: The item, or null when none are free.
+Returns: the item, or null when the pool is empty
 
 ### objFindItem
 
@@ -162,15 +216,19 @@ Returns: The item, or null when none are free.
 MMItem *objFindItem(MMObj *obj, int slot, int type);
 ```
 
-Finds the first item whose first field or type matches. Either match is enough.
+Looks up an item of an object by pad slot or by item type.
+
+Behavior:
+
+- Returns the first item of the list that matches either value; writes nothing.
 
 Parameters:
 
-- `obj`: Object to search.
-- `slot`: First field value to match.
-- `type`: Type value to match.
+- `obj`: object to search, MUST NOT be null
+- `slot`: pad slot to match
+- `type`: item type to match
 
-Returns: The item, or null.
+Returns: the item, or null
 
 ### mmObjCount
 
@@ -178,13 +236,17 @@ Returns: The item, or null.
 int mmObjCount(int type);
 ```
 
-Counts placed objects of one type.
+Counts the placed objects of one kind.
+
+Behavior:
+
+- Walks mapobjects and writes nothing.
 
 Parameters:
 
-- `type`: Object type.
+- `type`: object kind, 1 for tiles
 
-Returns: Number of matches.
+Returns: number of matches, 0 when nummapobjects is 0
 
 ### mmMapCost
 
@@ -192,9 +254,13 @@ Returns: Number of matches.
 int mmMapCost(void);
 ```
 
-Sums the cost of all placed objects plus one per item on each tile object.
+Measures how much of the map budget the placed objects use.
 
-Returns: Total map cost.
+Behavior:
+
+- Sums the cost of every object plus one per item on each tile; writes nothing.
+
+Returns: total map cost, 0 when nummapobjects is 0
 
 ### mmItemListCount
 
@@ -202,14 +268,18 @@ Returns: Total map cost.
 int mmItemListCount(MMItem *list, int type);
 ```
 
-Counts items in a list.
+Counts the items on one list, all of them or a single type.
+
+Behavior:
+
+- Walks the list and writes nothing.
 
 Parameters:
 
-- `list`: First item.
-- `type`: Type to count, or a negative value to count every item.
+- `list`: first item, may be null
+- `type`: item type to count, or a negative value to count every item
 
-Returns: Number of items counted.
+Returns: number of items counted
 
 ### mmItemCount
 
@@ -217,13 +287,17 @@ Returns: Number of items counted.
 int mmItemCount(int type);
 ```
 
-Counts items of a type across all tile objects on the map.
+Counts items of a type over every tile on the map.
+
+Behavior:
+
+- Sums mmItemListCount over the tile objects of mapobjects; held objects are not included.
 
 Parameters:
 
-- `type`: Item type, or negative for all.
+- `type`: item type, or a negative value for all items
 
-Returns: Number of items.
+Returns: number of items
 
 ### mmItemGroupCount
 
@@ -231,12 +305,16 @@ Returns: Number of items.
 void mmItemGroupCount(MMItem *list, int *counts);
 ```
 
-Adds one to a per group counter for every item in a list.
+Tallies the items of a list by item group so group limits can be enforced.
+
+Behavior:
+
+- Adds one to counts[group] for each item, taking the group from itemdefs. Does not clear counts first.
 
 Parameters:
 
-- `list`: First item.
-- `counts`: Array of group counters, updated in place.
+- `list`: first item, may be null
+- `counts`: totals indexed by group; callers pass 10 entries
 
 ### mmItemGroupName
 
@@ -244,13 +322,19 @@ Parameters:
 char *mmItemGroupName(int group);
 ```
 
-Returns the display name of an item group.
+Gives the text that names an item group in messages.
+
+Behavior:
+
+- Uses a dedicated string for groups 0, 5, 6 and 7, otherwise the name of the first of 20 itemdefs entries in the group. Writes nothing.
 
 Parameters:
 
-- `group`: Group index.
+- `group`: item group number
 
-Returns: Name string. The text comes from the language table, or from fixed strings in the US 1.1 build.
+Returns: name string, or null if no item belongs to the group
+
+Note: Text comes from the current language table, or from fixed strings in the US 1.1 build.
 
 ---
 

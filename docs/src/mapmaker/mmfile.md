@@ -18,9 +18,13 @@ None.
 void mmfileDirBuiltinMaps(void);
 ```
 
-Fills the map directory with the names of the ten built in maps.
+Presents the ten built in maps as if they were a saved map directory.
 
-Note: Quirk: names come from the language table, except in the early US build where they are fixed strings.
+Behavior:
+
+- Sets the entry count of mapdir1 to 10 and copies each map name, cut to 31 characters and terminated, into the matching entry. Size and block fields keep their old values.
+
+Note: Names come from the current language table, except in the US 1.1 build where they are fixed strings.
 
 ### mmfilePreloadBuiltinMaps
 
@@ -28,7 +32,11 @@ Note: Quirk: names come from the language table, except in the early US build wh
 void mmfilePreloadBuiltinMaps(void);
 ```
 
-Queues the ten built in map files for loading.
+Gets the built in map files into memory ahead of time.
+
+Behavior:
+
+- Queues the first ten files of builtinmaps with the preloader.
 
 ### mmfileLoadBuiltinMap
 
@@ -36,13 +44,19 @@ Queues the ten built in map files for loading.
 int mmfileLoadBuiltinMap(int n);
 ```
 
-Copies a preloaded built in map into the temporary map buffer and checks its header.
+Pointer hazard: The loaded length is not checked against the buffer size.
+
+Fetches a built in map as the working map image.
+
+Behavior:
+
+- Zeroes 8188 bytes of mmtempbuffer, copies the whole preloaded file over it and checks the magic 0x1324626 and version 114. On a bad header it clears the magic word in the buffer.
 
 Parameters:
 
-- `n`: Built in map index.
+- `n`: built in map index, 0 to 9
 
-Returns: 1 on success, 0 if the file is missing or the header is not valid.
+Returns: 1 on success, 0 if the file was not preloaded or its header is not valid
 
 ### mmfileGetInfo
 
@@ -50,13 +64,17 @@ Returns: 1 on success, 0 if the file is missing or the header is not valid.
 void *mmfileGetInfo(void *buf);
 ```
 
-Finds the header chunk of a map file image.
+Locates the map information chunk inside a map file image so callers can read the map settings.
+
+Behavior:
+
+- Walks the chunks after the file header until the info chunk (0x1324627), the end chunk (0x1324629) or byte 8188 of the image. Writes nothing.
 
 Parameters:
 
-- `buf`: Map file image.
+- `buf`: map file image of at least 8188 bytes
 
-Returns: Pointer to the header data, or null.
+Returns: pointer to the data of the info chunk, or 0 if the header is not valid or the chunk is missing
 
 ### mmfileGetItemCount
 
@@ -64,14 +82,20 @@ Returns: Pointer to the header data, or null.
 int mmfileGetItemCount(void *buf, int type);
 ```
 
-Counts the items of one type in a map file image.
+Counts how many items of one type a stored map holds without loading it.
+
+Behavior:
+
+- Walks the chunks of the image, takes the tile count from the info chunk and scans the items after each tile record. Writes nothing.
 
 Parameters:
 
-- `buf`: Map file image.
-- `type`: Item type to count.
+- `buf`: map file image of at least 8188 bytes
+- `type`: item type to count
 
-Returns: Number of matching items, or 0 for an invalid image.
+Returns: number of matching items, 0 if the header is not valid
+
+Note: The info chunk MUST precede the tile chunk, otherwise no tile is scanned.
 
 ### mmfileDirSize
 
@@ -79,9 +103,13 @@ Returns: Number of matching items, or 0 for an invalid image.
 int mmfileDirSize(void);
 ```
 
-Gives the size of the map directory in bytes.
+Gives the number of bytes the map directory occupies, both in memory and at the start of a map file.
 
-Returns: 4016.
+Behavior:
+
+- Returns a constant with no side effects.
+
+Returns: 4016
 
 ### mmfileMaxSize
 
@@ -89,9 +117,13 @@ Returns: 4016.
 int mmfileMaxSize(void);
 ```
 
-Gives the size of the largest map file, the directory plus 800 KiB of block data.
+Gives the largest size a map file can reach.
 
-Returns: Size in bytes.
+Behavior:
+
+- Adds 100 blocks of 8 KiB to the directory size; no side effects.
+
+Returns: 823216 bytes
 
 ### mmfileDirReset
 
@@ -99,7 +131,11 @@ Returns: Size in bytes.
 void mmfileDirReset(void);
 ```
 
-Clears the map directory.
+Empties the map directory.
+
+Behavior:
+
+- Zeroes mmfileDirSize() bytes of mapdir1, including its used and entry counts.
 
 ### mmfileReset
 
@@ -107,7 +143,11 @@ Clears the map directory.
 void mmfileReset(void);
 ```
 
-Allocates the map directory, with room for block data on level 103, and clears it.
+Sets up a fresh map directory for the current level.
+
+Behavior:
+
+- Allocates mapdir1 from pool 1 and clears the directory part. On level 103 the allocation also has room for every data block.
 
 ### mmfileOffset
 
@@ -115,13 +155,17 @@ Allocates the map directory, with room for block data on level 103, and clears i
 int mmfileOffset(int block);
 ```
 
-Gives the file offset of a data block. Blocks are 8 KiB and follow the directory.
+Turns a data block number into its position in the map file.
+
+Behavior:
+
+- Adds 8 KiB per block to the directory size; no side effects.
 
 Parameters:
 
-- `block`: Block number.
+- `block`: block number, 0 based
 
-Returns: Byte offset.
+Returns: byte offset from the start of the file
 
 ### mmfileDirLoaded
 
@@ -129,11 +173,15 @@ Returns: Byte offset.
 void mmfileDirLoaded(void *buf);
 ```
 
-Copies a loaded directory image into the map directory.
+Adopts a directory image that has just been read from storage.
+
+Behavior:
+
+- Copies mmfileDirSize() bytes over mapdir1 without validating them.
 
 Parameters:
 
-- `buf`: Directory image.
+- `buf`: directory image of at least mmfileDirSize() bytes
 
 ### mmfileGetFreeBlock
 
@@ -141,9 +189,15 @@ Parameters:
 int mmfileGetFreeBlock(void);
 ```
 
-Finds the first data block no directory entry uses.
+Pointer hazard: An entry with a block of 100 or more writes past the local table.
 
-Returns: Block number, or 100 if all are used.
+Picks where the next saved map can be written.
+
+Behavior:
+
+- Marks the block of every directory entry and searches from block 0. Writes nothing to mapdir1.
+
+Returns: the lowest unused block number, or 100 if all blocks are taken
 
 ### mmfileEntryNew
 
@@ -151,13 +205,17 @@ Returns: Block number, or 100 if all are used.
 int mmfileEntryNew(FileDirSlot *entry);
 ```
 
-Appends a directory entry.
+Records a new map in the directory.
+
+Behavior:
+
+- Copies the entry to the end of mapdir1 and raises its entry count.
 
 Parameters:
 
-- `entry`: Entry to copy in.
+- `entry`: record to copy, MUST NOT be null
 
-Returns: Index of the new entry, or -1 if the directory is full at 100 entries.
+Returns: index of the new entry, or -1 if the directory already holds 100
 
 ### mmfileEntryDelete
 
@@ -165,11 +223,17 @@ Returns: Index of the new entry, or -1 if the directory is full at 100 entries.
 void mmfileEntryDelete(int idx);
 ```
 
-Removes a directory entry and shifts the later ones down. Ignores an index out of range.
+Pointer hazard: The shift uses memcpy on overlapping ranges and relies on it copying forwards.
+
+Removes a map from the directory and closes the gap.
+
+Behavior:
+
+- Shifts the later entries down one place and lowers the entry count. Does nothing for an index out of range.
 
 Parameters:
 
-- `idx`: Entry index.
+- `idx`: entry index; negative or out of range values are ignored
 
 ---
 
