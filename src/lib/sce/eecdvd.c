@@ -5,61 +5,168 @@
 #include "../../../include/sifcmd.h"
 
 
+/**
+ * Kernel thread creation block passed to CreateThread.
+ *
+ * @behavior Built by sceCdInitEeCB for the callback thread.
+ */
 struct thread_params {
+	/** Thread status; not set by this file. */
 	int status;
+	/** Thread entry function. */
 	void (*entry)(void);
+	/** Base of the stack memory. */
 	void *stack;
+	/** Stack size in bytes. */
 	int size;
+	/** Global pointer of the new thread. */
 	void *gpReg;
+	/** Initial priority. */
 	int priority;
+	/** Priority reported by the kernel; not set by this file. */
 	int current_priority;
+	/** Attribute word; not set by this file. */
 	unsigned int attr;
+	/** Option word; not set by this file. */
 	unsigned int option;
 };
 
+/**
+ * Unaligned head and tail bytes of a finished sceCdRead.
+ *
+ * @behavior The IOP writes this block into _rd_intr_data and cd_read_intr copies
+ *   both pieces into the caller buffer.
+ */
 struct read_edges {
-	int first_size, last_size;
-	char *first_dest, *last_dest;
-	char first[64], last[64];
+	/** Byte count of the head piece. */
+	int first_size;
+	/** Byte count of the tail piece. */
+	int last_size;
+	/** EE address of the head piece. */
+	char *first_dest;
+	/** EE address of the tail piece. */
+	char *last_dest;
+	/** Head bytes. */
+	char first[64];
+	/** Tail bytes. */
+	char last[64];
 };
 
+/**
+ * Kernel semaphore creation block passed to CreateSema.
+ *
+ * @behavior cmd_sem_init sets max, initial and option only.
+ */
 struct sema_params {
-	int count, max, initial, threads, attr, option;
+	/** Current count; not set by this file. */
+	int count;
+	/** Largest count. */
+	int max;
+	/** Starting count. */
+	int initial;
+	/** Waiting threads; not set by this file. */
+	int threads;
+	/** Attribute word; not set by this file. */
+	int attr;
+	/** Option word. */
+	int option;
 };
 
+/**
+ * Directory entry of one file found on the disc.
+ *
+ * @behavior Filled by sceCdSearchFile from the IOP reply.
+ */
 struct cd_file {
-	unsigned int sector, size;
+	/** First logical sector of the file. */
+	unsigned int sector;
+	/** File size in bytes. */
+	unsigned int size;
+	/** File name. */
 	char name[16];
+	/** Recording date stamp. */
 	unsigned char date[8];
 };
 
+/**
+ * Request block of the file search RPC.
+ *
+ * @behavior Its whole size is sent to the server, so its layout MUST stay.
+ */
 struct search_request {
+	/** Entry the IOP writes. */
 	struct cd_file file;
+	/** NUL terminated path to look up. */
 	char path[256];
+	/** EE address the IOP copies the entry to. */
 	struct cd_file *result;
 };
 
+/**
+ * Drive settings of a sector read.
+ *
+ * @behavior Copied byte by byte into the read, chain and stream requests.
+ */
 struct read_mode {
-	unsigned char tries, speed, pattern, pad;
+	/** Retry count. */
+	unsigned char tries;
+	/** Spindle control code. */
+	unsigned char speed;
+	/** Sector format: 1 is 2328 bytes, 2 is 2340 bytes, anything else is 2048. */
+	unsigned char pattern;
+	/** Padding byte of the SDK block. */
+	unsigned char pad;
 };
 
+/**
+ * Request block of sceCdReadChain.
+ *
+ * @behavior Holds up to 64 records of sector, sector count and EE address.
+ */
 struct chain_request {
+	/** Record words, ended by 0xffffffff. */
 	unsigned int words[195];
+	/** Drive settings for every record. */
 	struct read_mode mode;
+	/** EE word that receives the read position. */
 	void *position;
 };
 
+/**
+ * Request block of sceCdRead and sceCdReadIOPm.
+ *
+ * @behavior Its whole size is sent to the server.
+ */
 struct read_request {
-	unsigned int sector, count;
+	/** First sector. */
+	unsigned int sector;
+	/** Sector count. */
+	unsigned int count;
+	/** Destination address. */
 	void *buffer;
+	/** Drive settings. */
 	struct read_mode mode;
-	void *edges, *position;
+	/** EE block for the unaligned head and tail bytes. */
+	void *edges;
+	/** EE word that receives the read position. */
+	void *position;
 };
 
+/**
+ * Request block of the disc streaming RPC.
+ *
+ * @behavior Filled by sceCdStream.
+ */
 struct stream_request {
-	unsigned int sector, size;
+	/** Start sector. */
+	unsigned int sector;
+	/** Sector count or buffer size, by command. */
+	unsigned int size;
+	/** Stream buffer address. */
 	void *buffer;
+	/** Stream operation number. */
 	int command;
+	/** Drive settings, kept from the previous call when none is given. */
 	struct read_mode mode;
 };
 
@@ -154,6 +261,13 @@ const char stReadError[] = "sceCdStRead BLK Read cur_size= %d read_size= %d req_
 #endif
 const char stReadEnd[] = "sceCdStRead BLK Read Ended\n";
 
+/**
+ * Sets the user callback for finished disc commands.
+ *
+ * @behavior MUST leave the callback unchanged while the drive is busy.
+ * @param func new callback, or null to remove it
+ * @return the previous callback, or 0 when the drive is busy
+ */
 callback sceCdCallback(callback func)
 {
 	callback old;
@@ -165,6 +279,14 @@ callback sceCdCallback(callback func)
 	return old;
 }
 
+/**
+ * Completes a disc command when the IOP answers.
+ *
+ * @behavior RPC end function. MUST record the function number, release the N command
+ *   semaphore and wake the callback thread, or clear the busy flag when no
+ *   callback is set. While Init_seq is set, function 11 only clears the state.
+ * @param arg word holding the finished function number
+ */
 void cd_callback(void *arg)
 {
 	unsigned int high;
@@ -201,6 +323,13 @@ signal:
 	__asm__ volatile("sw $0,%%lo(sceCdCbfunc_num)(%0)" : : "r"(high) : "memory");
 }
 
+/**
+ * Runs user callbacks on their own thread.
+ *
+ * @behavior Waits on the callback semaphore, calls the user callback with the function
+ *   number, runs PowerOffCB for function 11 and clears the busy flag.
+ * @bug cdvd_exit asks the thread to stop with -1, but the loop exits only on 1.
+ */
 void _Cdvd_cbLoop(void)
 {
 	int exitCommand;
@@ -269,6 +398,15 @@ void _Cdvd_cbLoop(void)
 	}
 }
 
+/**
+ * Creates the callback thread or changes its priority.
+ *
+ * @behavior MUST create the thread on the first call only.
+ * @param priority thread priority
+ * @param stack stack memory
+ * @param size stack size in bytes
+ * @return 1 when the thread was created, 0 when only the priority changed
+ */
 int sceCdInitEeCB(int priority, void *stack, int size)
 {
 	int created = 1;
@@ -291,6 +429,13 @@ int sceCdInitEeCB(int priority, void *stack, int size)
 }
 
 
+/**
+ * Finishes an EE read by copying its unaligned bytes.
+ *
+ * @behavior RPC end function of sceCdRead. MUST copy the head and tail pieces through
+ *   the uncached segment, then complete the command with cd_callback.
+ * @param arg address of the read_edges block
+ */
 void cd_read_intr(void *arg)
 {
 	struct read_edges *edges = (struct read_edges *)((unsigned int)arg | 0x20000000);
@@ -339,6 +484,11 @@ void cd_read_intr(void *arg)
 
 
 
+/**
+ * Creates the library semaphores.
+ *
+ * @behavior Does nothing when both command semaphores exist.
+ */
 void cmd_sem_init(void)
 {
 	struct sema_params params;
@@ -370,6 +520,12 @@ void cmd_sem_init(void)
 	c_cb_sem = 0;
 }
 
+/**
+ * Releases the library semaphores.
+ *
+ * @behavior Signals the callback thread when one exists, then deletes all three
+ *   semaphores.
+ */
 void cdvd_exit(void)
 {
 	unsigned int high;
@@ -389,11 +545,26 @@ void cdvd_exit(void)
 	DeleteSema(thread);
 }
 
+/**
+ * Packs a value below 100 as binary coded decimal.
+ *
+ * @behavior The tens go in the high nibble.
+ * @param value number from 0 to 99
+ * @return the packed byte value
+ */
 static inline int toBcd(int value)
 {
 	return (value / 10 << 4) + value % 10;
 }
 
+/**
+ * Converts a logical sector to disc time.
+ *
+ * @behavior MUST add the 150 sector lead-in and write minute, second and frame as BCD.
+ * @param sector logical sector number
+ * @param pos three byte position to fill
+ * @return pos
+ */
 unsigned char *sceCdIntToPos(int sector, unsigned char *pos)
 {
 	int seconds;
@@ -405,11 +576,25 @@ unsigned char *sceCdIntToPos(int sector, unsigned char *pos)
 	return pos;
 }
 
+/**
+ * Unpacks a binary coded decimal byte.
+ *
+ * @behavior The high nibble counts tens.
+ * @param value BCD byte
+ * @return the decimal value
+ */
 static inline int fromBcd(unsigned char value)
 {
 	return (value >> 4) * 10 + (value & 15);
 }
 
+/**
+ * Converts a disc time to a logical sector.
+ *
+ * @behavior MUST subtract the 150 sector lead-in.
+ * @param pos BCD minute, second and frame
+ * @return the logical sector number
+ */
 int sceCdPosToInt(const unsigned char *pos)
 {
 	return (fromBcd(pos[0]) * 60 + fromBcd(pos[1])) * 75 + fromBcd(pos[2]) - 150;
@@ -449,6 +634,12 @@ __asm__(".macro blez value,label\n.purgem blez\nblez \\value,3f\n"
 	".macro li dst,count\n.purgem li\nli \\dst,\\count\n3: li $3,-1\n"
 	".macro li sentinel,end\n.purgem li\n.endm\n.endm\n.endm\n.endm");
 
+/**
+ * Registers for the power off notice of the IOP.
+ *
+ * @behavior Binds the server once, then sends function 11 without waiting.
+ * @return 1 when the request was sent, 0 when the bind or call fails
+ */
 int PowerOffCB(void)
 {
 	register int delay __asm__("$2");
@@ -510,6 +701,15 @@ __asm__(".macro save_search\n.macro sd reg,slot\n.purgem sd\n"
 	".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n"
 	".else\nsd \\reg,\\slot\nsave_search\n.endif\n.endm\n.endm\nsave_search");
 
+/**
+ * Looks up a file on the disc by path.
+ *
+ * @behavior MUST hold the N command semaphore for the whole lookup. Paths are cut to
+ *   255 characters.
+ * @param out entry to fill
+ * @param name NUL terminated path
+ * @return nonzero when found, 0 when not found, busy or on RPC failure
+ */
 int sceCdSearchFile(struct cd_file *out, const char *name)
 {
 	register int delay __asm__("$2");
@@ -652,6 +852,14 @@ finish:
 #include "include/syscall.h"
 
 
+/**
+ * Takes the N command channel before a disc command.
+ *
+ * @behavior MUST be paired with a SignalSema of ncmd_semid when it returns 1. Binds the
+ *   N command server on first use.
+ * @param command number recorded for the busy message
+ * @return 1 with the semaphore held, 0 when busy
+ */
 int ncmd_prechk(int command)
 {
 	register int delay __asm__("$2");
@@ -699,6 +907,12 @@ int ncmd_prechk(int command)
 	return 1;
 }
 
+/**
+ * Asks the drive whether it can take an N command.
+ *
+ * @behavior Sends N command function 14.
+ * @return the drive state, or 0 when busy or on RPC failure
+ */
 int sceCdNcmdDiskReady(void)
 {
 	if (!ncmd_prechk(2))
@@ -711,6 +925,12 @@ int sceCdNcmdDiskReady(void)
 	return *(int *)((unsigned int)ncmdrdata | 0x20000000);
 }
 
+/**
+ * Reads how far the current EE read has got.
+ *
+ * @behavior Reports only while a sceCdRead is pending.
+ * @return the position word written by the IOP, or 0
+ */
 unsigned int sceCdGetReadPos(void)
 {
 	if (sceCdCbfunc_num == 1)
@@ -730,6 +950,15 @@ __asm__(".macro daddu mode,a,z\n.purgem daddu\ndaddu \\mode,\\a,\\z\n"
 	".macro beq ok,z,end\n.purgem beq\nbeq \\ok,\\z,9f\n.macro daddu d,s,zero\n"
 	".purgem daddu\n.endm\n.endm\n.endm");
 
+/**
+ * Reads a list of sector runs into EE memory.
+ *
+ * @behavior Takes at most 64 records and writes back the data cache of every EE
+ *   destination first. An address with bit 0 set is skipped by the cache pass.
+ * @param blocks records of sector, sector count and address, ended by 0xffffffff
+ * @param source drive settings
+ * @return 1 when the request was sent, else 0
+ */
 int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 {
 	register unsigned int next __asm__("$2");
@@ -919,6 +1148,16 @@ __asm__(".macro beq result,ready,exit\n.purgem beq\nbeq \\result,\\ready,\\exit\
 	".macro bgez value,label\n.purgem bgez\nbgezl \\value,\\label\n"
 	".macro b done\n.purgem b\n1: b \\done\n.endm\n.endm");
 
+/**
+ * Starts an asynchronous sector read into EE memory.
+ *
+ * @behavior Returns before the data arrives; callers MUST use sceCdSync or a callback.
+ * @param sector first sector
+ * @param count sector count
+ * @param destination EE buffer
+ * @param mode drive settings
+ * @return 1 when the request was sent, else 0
+ */
 int sceCdRead(unsigned int sector, unsigned int count, void *destination, struct read_mode *mode)
 {
 	register void *buffer __asm__("$19") = destination;
@@ -1014,6 +1253,16 @@ __asm__(".macro addiu reg,base,imm\n.purgem addiu\n"
 	"sw \\value,\\location\naddiu \\reg,\\base,\\imm\n.endm\n"
 	".else\naddiu \\reg,\\base,\\imm\n.endif\n.endm");
 
+/**
+ * Starts an asynchronous sector read into IOP memory.
+ *
+ * @behavior Same request as sceCdRead with no EE cache work.
+ * @param sector first sector
+ * @param count sector count
+ * @param buffer IOP destination address
+ * @param mode drive settings
+ * @return 1 when the request was sent, else 0
+ */
 int sceCdReadIOPm(unsigned int sector, unsigned int count, void *buffer, struct read_mode *mode)
 {
 	if (sceCdNcmdDiskReady() == 6)
@@ -1044,6 +1293,13 @@ int sceCdReadIOPm(unsigned int sector, unsigned int count, void *buffer, struct 
 	return 1;
 }
 
+/**
+ * Reads the table of contents of the disc.
+ *
+ * @behavior Copies 1024 bytes, or 2064 when the IOP reports the longer table.
+ * @param output buffer of at least 2064 bytes
+ * @return the IOP result, or 0 when busy or on RPC failure
+ */
 int sceCdGetToc(void *output)
 {
 	int result;
@@ -1069,6 +1325,13 @@ int sceCdGetToc(void *output)
 	return result;
 }
 
+/**
+ * Moves the pickup to a sector.
+ *
+ * @behavior Completes asynchronously as function 4.
+ * @param sector target sector
+ * @return 1 when the request was sent, else 0
+ */
 int sceCdSeek(unsigned int sector)
 {
 	if (sceCdNcmdDiskReady() == 6)
@@ -1089,6 +1352,12 @@ int sceCdSeek(unsigned int sector)
 	return 1;
 }
 
+/**
+ * Spins the disc up.
+ *
+ * @behavior Completes asynchronously as function 5.
+ * @return 1 when the request was sent, else 0
+ */
 int sceCdStandby(void)
 {
 	if (sceCdNcmdDiskReady() == 6)
@@ -1107,6 +1376,12 @@ int sceCdStandby(void)
 	return 1;
 }
 
+/**
+ * Stops the disc.
+ *
+ * @behavior Completes asynchronously as function 6.
+ * @return 1 when the request was sent, else 0
+ */
 int sceCdStop(void)
 {
 	if (sceCdNcmdDiskReady() == 6)
@@ -1125,6 +1400,12 @@ int sceCdStop(void)
 	return 1;
 }
 
+/**
+ * Pauses the drive.
+ *
+ * @behavior Completes asynchronously as function 7.
+ * @return 1 when the request was sent, else 0
+ */
 int sceCdPause(void)
 {
 	if (sceCdNcmdDiskReady() == 6)
@@ -1144,6 +1425,13 @@ int sceCdPause(void)
 }
 
 
+/**
+ * Waits for or polls the pending N command.
+ *
+ * @behavior Mode 0 MUST block until it finishes.
+ * @param mode 0 to wait, nonzero to poll
+ * @return 1 when polling and still busy, else 0
+ */
 int sceCdSync(int mode)
 {
 	if (!mode) {
@@ -1158,6 +1446,13 @@ int sceCdSync(int mode)
 	return 0;
 }
 
+/**
+ * Waits for or polls the pending S command.
+ *
+ * @behavior Mode 0 MUST block until it finishes.
+ * @param mode 0 to wait, nonzero to poll
+ * @return the busy state when polling, else 0
+ */
 int sceCdSyncS(int mode)
 {
 	if (!mode) {
@@ -1171,6 +1466,14 @@ int sceCdSyncS(int mode)
 }
 
 
+/**
+ * Takes the S command channel before a drive request.
+ *
+ * @behavior MUST be paired with a SignalSema of scmd_semid when it returns 1. Binds the
+ *   S command server on first use.
+ * @param command number recorded for the busy message
+ * @return 1 with the semaphore held, 0 when busy
+ */
 int scmd_prechk(int command)
 {
 	register int delay __asm__("$2");
@@ -1219,6 +1522,15 @@ int scmd_prechk(int command)
 }
 
 
+/**
+ * Initializes or shuts down the disc library.
+ *
+ * @behavior Binds the init server, forgets every other binding and sends the mode.
+ *   Mode 5 releases the semaphores; every other mode creates them and
+ *   registers for power off.
+ * @param requested init mode
+ * @return 1 on success, 0 when busy or on RPC failure
+ */
 int sceCdInit(int requested)
 {
 	int *send;
@@ -1382,6 +1694,13 @@ response_ready:
 	return 1;
 }
 
+/**
+ * Asks the disk ready server for the drive state.
+ *
+ * @behavior Sends the mode to the server, binding it on first use.
+ * @param requested mode passed to the server
+ * @return the server result, or 6 when busy or on failure; -1 when a busy or failed call used mode 8
+ */
 int sceCdDiskReady(int requested)
 {
 	register int delay __asm__("$2");
@@ -1489,6 +1808,12 @@ __asm__ volatile(".macro bne lhs,rhs,fail\n.purgem bne\nbne \\lhs,\\rhs,\\fail\n
 	__asm__("" : "+r"(current));
 	return *(int *)current;
 }
+/**
+ * Aborts the pending N command.
+ *
+ * @behavior Sends S command function 22.
+ * @return the IOP result, or 0 when busy or on RPC failure
+ */
 int sceCdBreak(void)
 {
 	if (!scmd_prechk(30))
@@ -1504,6 +1829,12 @@ int sceCdBreak(void)
 	return *(int *)((unsigned int)scmdrdata | 0x20000000);
 }
 
+/**
+ * Reads the type of the inserted disc.
+ *
+ * @behavior Sends S command function 3.
+ * @return the disc type code, or 0 when busy or on RPC failure
+ */
 int sceCdGetDiskType(void)
 {
 	if (!scmd_prechk(1))
@@ -1516,6 +1847,12 @@ int sceCdGetDiskType(void)
 	return *(int *)((unsigned int)scmdrdata | 0x20000000);
 }
 
+/**
+ * Reads the drive status.
+ *
+ * @behavior Sends S command function 12.
+ * @return the status code, or -1 when busy or on RPC failure
+ */
 int sceCdStatus(void)
 {
 	int result;
@@ -1533,6 +1870,12 @@ int sceCdStatus(void)
 	return result;
 }
 
+/**
+ * Reads the last drive error.
+ *
+ * @behavior Sends S command function 4.
+ * @return the error code, or -1 when busy or on RPC failure
+ */
 int sceCdGetError(void)
 {
 	if (!scmd_prechk(3))
@@ -1545,6 +1888,14 @@ int sceCdGetError(void)
 	return *(int *)((unsigned int)scmdrdata | 0x20000000);
 }
 
+/**
+ * Reads the console ID block.
+ *
+ * @behavior Sends S command function 6 and copies 8 bytes.
+ * @param data buffer of at least 8 bytes
+ * @param status receives the drive status word
+ * @return the IOP result, or 0 when busy or on RPC failure
+ */
 int _sceCdRI(void *data, int *status)
 {
 	int result;
@@ -1562,6 +1913,14 @@ int _sceCdRI(void *data, int *status)
 	return result;
 }
 
+/**
+ * Reads the console model name block.
+ *
+ * @behavior Sends S command function 26 and copies 16 bytes.
+ * @param data buffer of at least 16 bytes
+ * @param status receives the drive status word
+ * @return the IOP result, or 0 when busy or on RPC failure
+ */
 int _sceCdRM(void *data, int *status)
 {
 	int result;
@@ -1579,6 +1938,13 @@ int _sceCdRM(void *data, int *status)
 	return result;
 }
 
+/**
+ * Tells the drive which media kind is used.
+ *
+ * @behavior Sends S command function 34.
+ * @param mode media mode
+ * @return the IOP result, or 0 when busy or on RPC failure
+ */
 int sceCdMmode(int mode)
 {
 	int result;
@@ -1596,6 +1962,13 @@ int sceCdMmode(int mode)
 	return result;
 }
 
+/**
+ * Reads the real time clock.
+ *
+ * @behavior Sends S command function 1 and copies 8 bytes.
+ * @param clock buffer of at least 8 bytes
+ * @return the IOP result, or 0 when busy or on RPC failure
+ */
 int sceCdReadClock(void *clock)
 {
 	int result;
@@ -1616,6 +1989,14 @@ int sceCdReadClock(void *clock)
 	return result;
 }
 
+/**
+ * Sends a tray request to the drive.
+ *
+ * @behavior Sends S command function 5.
+ * @param mode tray operation
+ * @param count receives the tray count, may be null
+ * @return the IOP result, or -1 when busy or on RPC failure
+ */
 int sceCdTrayReq(int mode, unsigned int *count)
 {
 	int result;
@@ -1635,23 +2016,53 @@ int sceCdTrayReq(int mode, unsigned int *count)
 	return result;
 }
 
+/**
+ * Sets up a disc stream buffer.
+ *
+ * @behavior Stream command 5.
+ * @param size buffer size in sectors
+ * @param banks bank count
+ * @param buf IOP buffer address
+ * @return the sceCdStream result
+ */
 int sceCdStInit(unsigned int size, unsigned int banks, void *buf)
 {
 	stm_status = 0;
 	return sceCdStream(size, banks, buf, 5, &dum_mode);
 }
 
+/**
+ * Starts streaming from a sector.
+ *
+ * @behavior Stream command 1.
+ * @param sector start sector
+ * @param mode drive settings
+ * @return the sceCdStream result
+ */
 int sceCdStStart(unsigned int sector, struct read_mode *mode)
 {
 	stm_status = 1;
 	return sceCdStream(sector, 0, 0, 1, mode);
 }
 
+/**
+ * Moves the stream to a sector.
+ *
+ * @behavior Stream command 4.
+ * @param sector target sector
+ * @return the sceCdStream result
+ */
 int sceCdStSeek(unsigned int sector)
 {
 	return sceCdStream(sector, 0, 0, 4, &dum_mode);
 }
 
+/**
+ * Stops the stream.
+ *
+ * @behavior Stream command 3.
+ * @return the sceCdStream result
+ */
 int sceCdStStop(void)
 {
 	stm_status = 0;
@@ -1673,6 +2084,17 @@ __asm__(".macro sd page,slot\n.purgem sd\nlui $2,%hi(CD_debug)\n"
 /* The loop exit uses the debug load in the branch delay slot directly. */
 __asm__(".macro nop\n.endm");
 
+/**
+ * Reads streamed sectors into EE memory.
+ *
+ * @behavior A nonzero mode MUST loop until all sectors arrive or an error leaves none;
+ *   mode 0 takes only what is buffered.
+ * @param wanted sector count
+ * @param buffer EE buffer of wanted * 2048 bytes
+ * @param mode 0 to poll, nonzero to block
+ * @param error receives the last error code, 0 for none
+ * @return the sector count read, or 0 with no stream
+ */
 unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, unsigned int *error)
 {
 	register unsigned int sectors __asm__("$16") = wanted;
@@ -1715,6 +2137,12 @@ unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, u
 	return count;
 }
 
+/**
+ * Pauses the stream.
+ *
+ * @behavior Stream command 7.
+ * @return the sceCdStream result
+ */
 int sceCdStPause(void)
 {
 	stm_status = 0;
@@ -1723,6 +2151,12 @@ int sceCdStPause(void)
 	return sceCdStream(0, 0, 0, 7, &dum_mode);
 }
 
+/**
+ * Resumes a paused stream.
+ *
+ * @behavior Stream command 8.
+ * @return the sceCdStream result
+ */
 int sceCdStResume(void)
 {
 	stm_status = 1;
@@ -1731,6 +2165,12 @@ int sceCdStResume(void)
 	return sceCdStream(0, 0, 0, 8, &dum_mode);
 }
 
+/**
+ * Reads how many sectors the stream holds.
+ *
+ * @behavior Stream command 6.
+ * @return the sceCdStream result
+ */
 int sceCdStStat(void)
 {
 	if (CD_debug > 0)
@@ -1740,6 +2180,17 @@ int sceCdStStat(void)
 
 
 
+/**
+ * Sends one streaming command to the IOP.
+ *
+ * @behavior Sends N command function 9 with the stream request.
+ * @param start start sector
+ * @param size sector count or size, by command
+ * @param buf buffer address
+ * @param cmd stream operation number
+ * @param mode drive settings, or null to keep the last ones
+ * @return the IOP result, or 0 when busy or on RPC failure
+ */
 int sceCdStream(unsigned int start, unsigned int size, void *buf, int cmd, struct read_mode *mode)
 {
 	int result;
