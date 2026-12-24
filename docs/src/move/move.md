@@ -219,6 +219,24 @@ Parameters:
 
 Returns: Bits: 1 final height set by the floor, 2 blocked, 4 swept hit, 8 overlapping an obstacle.
 
+### moveKeepHit
+
+```c
+static inline void moveKeepHit(SlideChr *chr, int hit, int part);
+```
+
+Puts back the hit and part of a character when a later movement pass cleared them.
+
+Behavior:
+
+- Writes hit and part into the character only when hit is nonzero and the character's hit is zero.
+
+Parameters:
+
+- `chr`: Character record to restore.
+- `hit`: Hit flag saved after the first pass.
+- `part`: Part saved with that hit.
+
 ### moveTestDoSlide
 
 ```c

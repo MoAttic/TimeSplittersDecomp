@@ -658,6 +658,21 @@ int moveTest(int id, float *from, float *to, float height, float radius, float *
 }
 
 /**
+ * Puts back the hit and part of a character when a later movement pass cleared them.
+ * @behavior Writes hit and part into the character only when hit is nonzero and the character's hit
+ * is zero.
+ * @param[in,out] chr Character record to restore.
+ * @param hit Hit flag saved after the first pass.
+ * @param part Part saved with that hit.
+ */
+static inline void moveKeepHit(SlideChr *chr, int hit, int part) {
+    if (hit && !chr->hit) {
+        chr->hit = hit;
+        chr->part = part;
+    }
+}
+
+/**
  * Moves a character with extra sliding passes so players glide along walls and do not jitter.
  *
  * @behavior Calls moveTest and writes the slid result to to. Characters with id at or above
@@ -682,7 +697,7 @@ int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float r
     int oldroom = chr->room;
     float oldy = to[1];
     int result;
-    register int hit asm("$23");
+    int hit;
     int wall = 0, part, moved = 0;
     float dx, dz, limit;
     dir[0] = to[0] - from[0];
@@ -700,6 +715,8 @@ int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float r
         to[0] = a[0];
         to[1] = a[1];
         to[2] = a[2];
+        moveKeepHit(chr, hit, part);
+        return result;
     } else {
         if ((result & 2) && (to[0] != a[0] || to[2] != a[2])) {
             if (result & 4) {
@@ -757,11 +774,7 @@ int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float r
             }
         }
     }
-    __asm__("" : : "r"(result));
-    if (hit && !chr->hit) {
-        chr->hit = hit;
-        chr->part = part;
-    }
+    moveKeepHit(chr, hit, part);
     return result;
 }
 
