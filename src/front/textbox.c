@@ -62,18 +62,6 @@ void textOutline(int, int, char *, unsigned int, unsigned int);
 
 #define EDIT_HEIGHT ((fontflags & 1) ? curfont->height >> 1 : curfont->height)
 
-#ifdef VERSION_US_1_1
-/* The early build finishes the row coordinate before adding the column inset. */
-__asm__(".macro editGridOrder\n"
-	".macro addu dst,lhs,rhs\n.purgem addu\n"
-	".ifc \\dst-\\lhs-\\rhs,$3-$3-8\n"
-	".macro addu row,top,offset\n.purgem addu\n"
-	"addu \\row,\\top,\\offset\n"
-	"addiu \\dst,\\lhs,\\rhs\n.endm\n"
-	".else\naddu \\dst,\\lhs,\\rhs\neditGridOrder\n.endif\n"
-	".endm\n.endm\neditGridOrder");
-#endif
-
 /**
  * Renders the on screen keyboard together with the name or text being typed.
  *
@@ -104,11 +92,7 @@ void stringeditDraw(int idx, void *page, int active) {
 	i = textbox->chartab[textbox->cy * 11 + textbox->cx];
 	start = left + 8;
 	{
-#ifdef VERSION_US_1_1
 		int row = textbox->cy * 12 + 4;
-#else
-		int row = textbox->cy * 12 + 4;
-#endif
 		keyY = top + row;
 	}
 	if ((int)i >= 252) {
@@ -119,16 +103,8 @@ void stringeditDraw(int idx, void *page, int active) {
 		keyWidth = 24;
 	}
 	{
-#ifdef VERSION_US_1_1
 		int dx = textbox->cx * 24 + 8;
-#else
-		int dx = textbox->cx * 24 + 8;
-#endif
-#ifdef VERSION_US_1_1
-		register int dy __asm__("$7") = textbox->cy * 12 + 4;
-#else
 		int dy = textbox->cy * 12 + 4;
-#endif
 		x = left + dx;
 		y = top + dy;
 	}
@@ -177,11 +153,7 @@ void stringeditDraw(int idx, void *page, int active) {
 		int width;
 		x = left + (textbox->w - textbox->pixelWidth) / 2;
 		{
-#ifdef VERSION_US_1_1
 			int line = top - 26;
-#else
-			int line = top - 26;
-#endif
 			y = line + textbox->h;
 		}
 		dlFillRectangle(x, y, x + textbox->pixelWidth, y + 10, 0x5080);
@@ -211,10 +183,6 @@ void stringeditDraw(int idx, void *page, int active) {
 	if (!active)
 		dlFillRectangle(left, top, left + textbox->w - 1, top + textbox->h - 1, 0x2860);
 }
-
-#ifdef VERSION_US_1_1
-__asm__(".purgem editGridOrder");
-#endif
 
 /**
  * Turns a frame of controller input into edits of the typed text.
