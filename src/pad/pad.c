@@ -99,9 +99,11 @@ Route hr_routes[1000] __attribute__((section(".bss")));
 Route r_routes[1000] __attribute__((section(".bss")));
 
 /**
- * Builds the name of the pad file the level loads. Some game types of level 27 use their own file.
+ * Names the pad file that the current level loads.
  *
- * @return The shared name buffer.
+ * @behavior Writes `host0:pad/data/level<n>.raw` to padfileinname; level 27 with game type 1, 2,
+ *   3, 5 or 6 uses the `_reduced` file instead.
+ * @return padfileinname, overwritten by the next call
  */
 char *padFileInName(void) {
     if (lvlevelnum == 27 && (
@@ -115,9 +117,10 @@ char *padFileInName(void) {
 }
 
 /**
- * Builds the name of the pad file the editor saves.
+ * Names the text pad file that the pad editor saves.
  *
- * @return The shared name buffer.
+ * @behavior Writes `host0:pad/data/level<n>.dsm` to padfileoutname.
+ * @return padfileoutname, overwritten by the next call
  */
 char *padFileOutName(void) {
     sprintf(padfileoutname, "host0:pad/data/level%d.dsm", lvlevelnum);
@@ -125,13 +128,18 @@ char *padFileOutName(void) {
 }
 
 /**
- * Creates the pad module. Does nothing.
+ * Empty module creation hook of the pad system.
+ *
+ * @behavior Does nothing and has no side effects.
  */
 void padMake(void) {
 }
 
 /**
- * Allocates the level pad and link tables and clears the pad table.
+ * Allocates the pad and link tables for a new level.
+ *
+ * @behavior Allocates and zeroes room for 2400 pads, 4400 links and an extra pad-sized area. On
+ *   level 100 it zeroes all counts; on other levels it queues the pad file for preload.
  */
 void padPreload(void) {
     levelpads = (Pad *)memAlloc(0x10680, 1);
@@ -153,7 +161,9 @@ void padPreload(void) {
 }
 
 /**
- * Clears the visited flag of every pad.
+ * Clears the per-pad restart flag.
+ *
+ * @behavior Clears flag 0x10000 on every pad below numpads.
  */
 void padRestart(void) {
     int i;
@@ -169,8 +179,14 @@ void padCheckLinks(void);
 void padSetRoomNums(void);
 
 /**
- * Loads the pads and links of the level and builds the hall tables. Level 100 gets its tile pads
- * set up first.
+ * Loads the level's pad graph and builds the per-hall tables used by routing.
+ *
+ * @behavior Loads the pad file (level 100 links its tile pads instead), checks the links,
+ *   allocates halls with each hall's pads, external links and internal links, then sets pad rooms
+ *   and clears restart flags.
+ * @note Stops early when there are no pads. Only links enabled at this time enter the hall tables.
+ * @hazard More than 2400 pads or 4400 links calls exit(-1), after the tables have already been
+ *   filled.
  */
 void padReset(void) {
     int i, j, size;
@@ -219,7 +235,10 @@ void padReset(void) {
 }
 
 /**
- * Releases the pad and link tables unless the level is only restarting.
+ * Forgets the pad and link tables when the level ends.
+ *
+ * @behavior Nulls levelpads and levellinks unless the level is restarting; no memory is freed
+ *   here.
  */
 void padEnd(void) {
     if (!restart) {
@@ -229,54 +248,69 @@ void padEnd(void) {
 }
 
 /**
- * Draws the label of one pad. Does nothing.
+ * Empty retail stub for drawing one pad label.
+ *
+ * @behavior Does nothing and has no side effects.
  */
 void padOnePadLabelGfx(void) {
 }
 
 /**
- * Draws the external reference label of one pad. Does nothing.
+ * Empty retail stub for drawing a pad's external reference label.
+ *
+ * @behavior Does nothing and has no side effects.
  */
 void padOnePadLabelExtrefGfx(void) {
 }
 
 /**
- * Draws the external reference of a pad. Does nothing.
+ * Empty retail stub for drawing pad external references.
+ *
+ * @behavior Does nothing and has no side effects.
  */
 void padPadExtrefGfx(void) {
 }
 
 /**
- * Draws one pad. Does nothing.
+ * Empty retail stub for drawing one pad.
+ *
+ * @behavior Does nothing and has no side effects.
  */
 void padOnePadGfx(void) {
 }
 
 /**
- * Draws a line between pads. Does nothing.
+ * Empty retail stub for drawing a pad editor line.
+ *
+ * @behavior Does nothing and has no side effects.
  */
 void padDrawLineGfx(void) {
 }
 
 /**
- * Draws one link. Does nothing.
+ * Empty retail stub for drawing one pad link.
+ *
+ * @behavior Does nothing and has no side effects.
  */
 void padOneLinkGfx(void) {
 }
 
 /**
- * Prints the details of a pad. Does nothing.
+ * Empty retail stub for printing a pad's details.
  *
- * @param p Pad to print.
+ * @behavior Does nothing and has no side effects.
+ * @param p pad that would be printed; ignored
  */
 void printpadinfo(Pad *p) {
 }
 
 float atan2f(float y, float x);
 /**
- * Fills a pad from the position and angle of the current player.
+ * Initialises a pad from where the current player stands and faces.
  *
- * @param p Pad to fill.
+ * @behavior Sets external reference -1, flags 1, hall curhall, the player's position and the yaw
+ *   of the player's direction in degrees, 0 when looking straight up or down. The room is not set.
+ * @param p pad to overwrite
  */
 void generatepad(Pad *p) {
     PadPlayer *pl = currentplayer;
@@ -295,7 +329,11 @@ void generatepad(Pad *p) {
     }
 }
 /**
- * Adds a new pad at the current player and links it to the hall.
+ * Appends a new editor pad at the current player.
+ *
+ * @behavior Fills the next slot with generatepad, numbers it one above the previous pad (1001 for
+ *   the first) and counts it as active.
+ * @hazard The 2400 pad capacity is not checked.
  */
 void createpad(void) {
     int idx = numpads++;
@@ -310,9 +348,11 @@ void createpad(void) {
     printpadinfo(p);
 }
 /**
- * Disables a link and updates the hall link counts.
+ * Disables a link and removes it from the link totals.
  *
- * @param l Link to delete.
+ * @behavior Clears the enabled flag and decrements the internal or between-hall count. The hall
+ *   tables are not rebuilt.
+ * @param l enabled link; a disabled one is counted out twice
  */
 void deletelink(Link *l) {
     int h1 = levelpads[l->from].hall;
@@ -325,9 +365,11 @@ void deletelink(Link *l) {
     }
 }
 /**
- * Disables a pad and every link that uses it.
+ * Disables a pad together with all of its links.
  *
- * @param p Pad to delete.
+ * @behavior Deletes every enabled link that starts or ends at the pad, clears the pad's in-use
+ *   flag and decrements numactivepads.
+ * @param p pad in levelpads that is in use
  */
 void deletepad(Pad *p) {
     int idx = p - levelpads;
@@ -342,9 +384,11 @@ void deletepad(Pad *p) {
     numactivepads--;
 }
 /**
- * Finds a free link slot, or adds one at the end of the table.
+ * Obtains a link slot for a new link.
  *
- * @return The link.
+ * @behavior Reuses the first slot whose flags are all zero, otherwise grows numlinks by one.
+ * @return the slot, not yet initialised
+ * @hazard The 4400 link capacity is not checked.
  */
 Link *newlink(void) {
     int idx = -1;
@@ -360,11 +404,12 @@ Link *newlink(void) {
     return &levellinks[idx];
 }
 /**
- * Looks for an active link between two pads.
+ * Looks for an enabled link joining two pads in either direction.
  *
- * @param p1 First pad.
- * @param p2 Second pad.
- * @return The link, or null when none exists.
+ * @behavior Scans all links and ignores the one-way flag.
+ * @param p1 first pad in levelpads
+ * @param p2 second pad in levelpads
+ * @return the link, or null when the pads are not linked
  */
 Link *findlink(Pad *p1, Pad *p2) {
     int n1 = p1 - levelpads;
@@ -382,11 +427,14 @@ Link *findlink(Pad *p1, Pad *p2) {
     return 0;
 }
 /**
- * Finds the link between two pads named by external reference.
+ * Finds the link index joining two pads given by external reference.
  *
- * @param extref1 External reference of the first pad.
- * @param extref2 External reference of the second pad.
- * @return The link index, or a negative value when none exists.
+ * @behavior Converts both references to pad indexes and returns the first link between them,
+ *   enabled or not, in either direction.
+ * @param extref1 external reference of one pad
+ * @param extref2 external reference of the other pad
+ * @return the link index, or 0 when none matches
+ * @bug A missing link is indistinguishable from link 0.
  */
 int padGetLinkNum(int extref1, int extref2) {
     int p1 = padNumFromExtref(extref1);
@@ -401,12 +449,14 @@ int padGetLinkNum(int extref1, int extref2) {
     return 0;
 }
 /**
- * Lists the pads that a pad is linked to.
+ * Lists the pads reachable from a pad over one enabled link.
  *
- * @param pad Pad index.
- * @param out Receives the linked pad indexes.
- * @param max Size of the output list.
- * @return Number of pads written.
+ * @behavior Writes the far end of each enabled link, following one-way links only from their
+ *   start.
+ * @param pad pad index
+ * @param out receives pad indexes; MUST hold `max` entries
+ * @param max output capacity; MUST be positive
+ * @return the number of indexes written
  */
 int findpadslinked2pad(int pad, int *out, int max) {
     int i;
@@ -429,10 +479,11 @@ int findpadslinked2pad(int pad, int *out, int max) {
 }
 
 /**
- * Tells whether a pad is in use and has an external reference.
+ * Tells whether a pad can take part in an editor link.
  *
- * @param p Pad to test.
- * @return Nonzero when valid.
+ * @behavior Reads the pad only.
+ * @param p pad, or null
+ * @return 1 when non-null, in use and with an external reference other than -1, else 0
  */
 int padvalid(Pad *p) {
     int ok = 0;
@@ -443,10 +494,13 @@ int padvalid(Pad *p) {
 }
 
 /**
- * Links two valid pads when they are different and not yet linked.
+ * Adds an editor link when two distinct valid pads are not yet linked.
  *
- * @param p1 First pad.
- * @param p2 Second pad.
+ * @behavior Takes a link slot, sets flags from linkmode (1 one-way, 2 adds flag 4) and counts it
+ *   as internal or between halls. The cost is not set.
+ * @param p1 first pad, used for the validity tests
+ * @param p2 second pad, used for the validity tests
+ * @note The link stores lastpadnum and curpadnum, so callers MUST pass those pads.
  */
 void createlink(Pad *p1, Pad *p2) {
     Link *l;
@@ -469,10 +523,11 @@ void createlink(Pad *p1, Pad *p2) {
     }
 }
 /**
- * Counts the pads of a hall.
+ * Counts the pads in use in a hall.
  *
- * @param hall Hall number.
- * @return Number of pads.
+ * @behavior Scans all pads.
+ * @param hall hall number
+ * @return the number of pads of that hall with the in-use flag
  */
 int counthallpads(int hall) {
     int i;
@@ -489,12 +544,14 @@ int counthallpads(int hall) {
 
 int sprintf(char *s, const char *fmt, ...);
 /**
- * Writes the pad flag bits as text, highest bit first.
+ * Formats flag bits as a string of ones and zeroes.
  *
- * @param flags Flag word.
- * @param n Number of bits to write.
- * @param buf Receives the text.
- * @return The buffer.
+ * @behavior Writes bit n-1 first and bit 0 last.
+ * @param flags flag word
+ * @param n number of low bits to write
+ * @param buf receives the text; MUST hold n+1 bytes
+ * @return buf
+ * @note With `n` of 0 or less nothing is written, not even a terminator.
  */
 char *padFlagsToString(int flags, int n, char *buf) {
     char *p = buf;
@@ -511,10 +568,11 @@ char *padFlagsToString(int flags, int n, char *buf) {
 }
 
 /**
- * Flips a flag bit of a pad.
+ * Toggles flag bits of a pad.
  *
- * @param p Pad to change.
- * @param flag Flag mask.
+ * @behavior Clears the whole mask when any of its bits is set, else sets all of them.
+ * @param p pad to change
+ * @param flag bit mask
  */
 void padTogglePadFlag(Pad *p, int flag) {
     if (p->flags & flag) {
@@ -528,9 +586,11 @@ void padTogglePadFlag(Pad *p, int flag) {
 
 void textPrint(int *x, int *y, char *s, int col);
 /**
- * Draws the info text of a pad on the screen.
+ * Draws a text panel describing a pad.
  *
- * @param p Pad to describe.
+ * @behavior Prints external reference, position, heading and the low 8 flag bits near the top of
+ *   the window.
+ * @param p pad to describe
  */
 void padInfoGfx(Pad *p) {
     char buf[1008];
@@ -543,22 +603,27 @@ void padInfoGfx(Pad *p) {
 }
 
 /**
- * Draws the pads. Does nothing.
+ * Empty retail stub of the pad display.
+ *
+ * @behavior Does nothing and has no side effects.
  */
 void padDisplayPads(void) {
 }
 
 /**
- * Draws the pad editor display. Does nothing.
+ * Empty retail stub of pad editor drawing.
+ *
+ * @behavior Does nothing and has no side effects.
  */
 void padGfx(void) {
 }
 
 /**
- * Finds the pad that holds an external reference.
+ * Converts a pad's external reference to its table index.
  *
- * @param extref External reference.
- * @return The pad index, or a negative value when none matches.
+ * @behavior Scans the loaded pads, including unused ones, and takes the first match.
+ * @param extref external reference
+ * @return the pad index, or -1 when none matches
  */
 int padNumFromExtref(int extref) {
     int i;
@@ -571,18 +636,20 @@ int padNumFromExtref(int extref) {
 }
 
 /**
- * Turns a link on.
+ * Re-enables a link.
  *
- * @param idx Link index.
+ * @behavior Sets the enabled flag only; link totals and hall tables are not updated.
+ * @param idx link index; not range checked
  */
 void linkEnable(int idx) {
     levellinks[idx].flags |= 1;
 }
 
 /**
- * Turns a link off.
+ * Closes a link so routing and neighbour searches skip it.
  *
- * @param idx Link index.
+ * @behavior Clears the enabled flag only; link totals and hall tables are not updated.
+ * @param idx link index; not range checked
  */
 void linkDisable(int idx) {
     levellinks[idx].flags &= 0xfffffffe;
@@ -591,13 +658,13 @@ void linkDisable(int idx) {
 
 
 /**
- * Finds the closest pad with matching flags inside a hall. Gives up beyond the twin plug distance
- * limit.
+ * Finds the nearest matching pad of another hall that touches a position.
  *
- * @param pos Position to search from.
- * @param flags Flags the pad must hold.
- * @param hall Hall to search.
- * @return The pad index, or -1.
+ * @behavior Considers pads outside `hall` with any of the flags, closer than 3.5 units.
+ * @param pos position to search from
+ * @param flags mask of which at least one bit must be set
+ * @param hall hall to exclude
+ * @return the pad index, or -1 when none is close enough
  */
 int findTwinPlugPad(float *pos, int flags, int hall) {
     int best = -1;
@@ -618,7 +685,12 @@ int findTwinPlugPad(float *pos, int flags, int hall) {
     return best;
 }
 /**
- * Links the pads of the tile set level to their neighbours.
+ * Joins the plug pads of adjoining tiles in a tile-built level.
+ *
+ * @behavior For each open plug pad (flags 0x1e0 without 0x200), finds a pad of another hall with
+ *   the opposite direction flag, adds an enabled two-way link and marks both pads connected with
+ *   0x200.
+ * @hazard The link capacity is not checked.
  */
 void padLinkTileSetPads(void) {
     int i;
@@ -662,11 +734,16 @@ typedef struct {
 void matrixVecMul(float *, float *);
 
 /**
- * Adds the pads and links of a tile at its place in the level. Moves each pad by the tile matrix.
+ * Appends one map tile's pads and links to the level graph.
  *
- * @param data Pad data of the tile.
- * @param matrix Placement matrix of the tile.
- * @param tile Tile being added.
+ * @behavior Places each pad by the tile matrix and rotation, renumbers it, marks unsealed plugs
+ *   with a direction flag, resolves links by the tile's references and grows the pad, link and
+ *   hall totals.
+ * @param data tile pad block: word 1 pad count, word 2 link count, then pads and links
+ * @param matrix placement transform of the tile
+ * @param tile placement record giving tile id, rotation (0 to 3 quarter turns) and seal mask
+ * @hazard Table capacity is not checked, and a link reference missing from the tile leaves index
+ *   -1.
  */
 void padAddTilePads(int *data, float *matrix, PadTile *tile) {
     int i, j, padCount = data[1], linkCount = data[2];
@@ -743,9 +820,13 @@ PadPreload *preloadGetFile(char *name);
 void *fileLoad(char *name, int mode, int *size);
 
 /**
- * Reads a pad file and fills the pad and link tables. Skips entries that are not in use.
+ * Reads a pad file into the pad and link tables.
  *
- * @param name Path of the pad file.
+ * @behavior Uses the preloaded file or loads it, copies every pad, keeps only links whose two
+ *   references resolve and recounts the pads and enabled links.
+ * @param name path of the pad file
+ * @note Room numbers and link costs are not filled from the file; costs are set to 0.
+ * @hazard Counts from the file are copied without capacity checks.
  */
 void padLoad(char *name) {
     int size;
@@ -806,7 +887,10 @@ void padLoad(char *name) {
 int moveFindRoom(float *pos, float height, float rad);
 
 /**
- * Works out the room number of every pad in use.
+ * Assigns each pad its room and drops it onto the floor.
+ *
+ * @behavior For every pad in use, stores the room found at its position and replaces its height
+ *   with the floor height plus 0.01.
  */
 void padSetRoomNums(void) {
     int i;
@@ -825,7 +909,10 @@ void padSetRoomNums(void) {
 
 /* The release build discards the diagnostic counts but retains both scans. */
 /**
- * Checks the links of every pad. Skipped for a level with only 4 pads.
+ * Scans the pad links, as the remains of a debug consistency check.
+ *
+ * @behavior Counts links into a local that is discarded, so there are no side effects. Returns at
+ *   once when there are exactly 4 pads.
  */
 void padCheckLinks(void) {
     int i, j, k, count = 0;
@@ -851,7 +938,12 @@ void fileCopy(const char *src, const char *dst);
 void fileSave(const char *name, void *buf, int len);
 
 /**
- * Writes the pads and links to the editor output file and keeps a backup.
+ * Writes the edited pad graph as a text file on the development host.
+ *
+ * @behavior Formats the pads in use and enabled links into a heap buffer, clears flag 0x10000 on
+ *   every pad, backs up an existing output file and saves the new one.
+ * @note numactivepads is corrected if it disagrees with the pad flags.
+ * @hazard The 1000000 byte allocation is not checked and writes are unbounded.
  */
 void padSave(void) {
     char *name = padFileOutName();
@@ -905,9 +997,11 @@ void padSave(void) {
 int joyBut(int pad);
 int joyNewBut(int pad);
 /**
- * Moves a vector from the pad buttons. A held button moves faster.
+ * Nudges a position with pad 0 in the editor.
  *
- * @param v Vector to change.
+ * @behavior Acts on a new press, or continuously while button 8 is held: directions move x and z
+ *   by 0.01; with button 0x400 held, up and down move y instead of x.
+ * @param v position to adjust
  */
 void editTranslate(float *v) {
     int fast = joyBut(0) & 0x400;
@@ -938,9 +1032,11 @@ void editTranslate(float *v) {
 int joyNewBut(int pad);
 int joyBut(int pad);
 /**
- * Turns a rotation from the pad buttons.
+ * Turns a heading with pad 0 in the editor.
  *
- * @param rot Rotation to change.
+ * @behavior On a new press, or while button 8 is held, right adds 1 degree and left subtracts 1,
+ *   then wraps once into 0 to 360.
+ * @param rot heading in degrees
  */
 void editRotate(float *rot) {
     int active = 0;
@@ -965,7 +1061,9 @@ void editRotate(float *rot) {
 }
 
 /**
- * Chains the hall route nodes into a free list.
+ * Empties the between-hall route search.
+ *
+ * @behavior Chains all 1000 nodes into the free list and clears the open and closed lists.
  */
 void hrInitroutes(void) {
     int i;
@@ -979,13 +1077,16 @@ void hrInitroutes(void) {
 }
 
 /**
- * Adds a hall route node to the open list, sorted by estimated cost.
+ * Queues a between-hall search node in order of estimated total cost.
  *
- * @param parent Parent route node.
- * @param pad Pad of the node.
- * @param dest Destination pad.
- * @param g Cost so far.
- * @param f Estimated total cost.
+ * @behavior Takes a free node, inserts it into the open list after nodes of equal or lower cost
+ *   and stores the fields.
+ * @param parent node it was reached from, or -1 for the start
+ * @param pad pad reached by this node
+ * @param dest link index used to reach that pad
+ * @param g cost from the start
+ * @param f estimated total cost
+ * @hazard Running out of the 1000 nodes is not detected.
  */
 void hrAddroute(int parent, int pad, int dest, float g, float f) {
     int index = hr_freelist;
@@ -1019,11 +1120,12 @@ void hrAddroute(int parent, int pad, int dest, float g, float f) {
 }
 
 /**
- * Finds the node that leads to a destination in a route list.
+ * Finds the between-hall node that uses a given link.
  *
- * @param head Head of the list.
- * @param dest Destination pad.
- * @return The node index, or a negative value when absent.
+ * @behavior Walks one node list.
+ * @param head pointer to the open or closed list head
+ * @param dest link index
+ * @return the node index, or -1 when absent
  */
 int hrFindroute(int *head, int dest) {
     int r = *head;
@@ -1037,11 +1139,12 @@ int hrFindroute(int *head, int dest) {
 }
 
 /**
- * Finds the node whose pad lies in a hall.
+ * Checks a node list for one that has reached a hall.
  *
- * @param head Head of the list.
- * @param hall Hall number.
- * @return The node index, or a negative value when absent.
+ * @behavior Walks the list in order and stops at the first node whose pad is in the hall.
+ * @param head pointer to the list head
+ * @param hall hall number
+ * @return that node's link index, or -1 when none has reached the hall
  */
 int hrFindroutetohall(int *head, int hall) {
     int r = *head;
@@ -1055,10 +1158,11 @@ int hrFindroutetohall(int *head, int hall) {
 }
 
 /**
- * Removes a hall route node from a list.
+ * Removes a between-hall node from a list and frees it.
  *
- * @param head Head of the list.
- * @param r Node index.
+ * @behavior Unlinks the node and pushes it on the free list.
+ * @param head pointer to the head of the list holding the node
+ * @param r node index; MUST be in that list
  */
 void hrDeleteroute(int *head, int r) {
     if (*head == r) {
@@ -1080,11 +1184,12 @@ void hrDeleteroute(int *head, int r) {
     hr_freelist = r;
 }
 /**
- * Estimates the cost between two pads as the straight line distance.
+ * Estimates between-hall travel cost by straight line distance.
  *
- * @param from Start pad.
- * @param to End pad.
- * @return The estimated cost.
+ * @behavior Reads the two pad positions.
+ * @param from pad index
+ * @param to pad index
+ * @return the distance in world units
  */
 float hrCalcestcost(int from, int to) {
     Pad *a = &levelpads[from];
@@ -1096,22 +1201,25 @@ float hrCalcestcost(int from, int to) {
 }
 
 /**
- * Gets the cost of a link as the distance between its pads.
+ * Measures the length of a link for the between-hall search.
  *
- * @param link Link record.
- * @return The cost.
+ * @behavior Uses the distance between the link's end pads, not its stored cost.
+ * @param link link record, passed as its words
+ * @return the distance in world units
  */
 float hrCalclinkcost(int *link) {
     return hrCalcestcost(link[1], link[2]);
 }
 
 /**
- * Opens the hall route nodes for every link of a pad.
+ * Expands one between-hall search node over its hall's exit links.
  *
- * @param parent Parent route node.
- * @param pad Pad being expanded.
- * @param cost Cost to reach the pad.
- * @return Number of nodes added.
+ * @behavior Queues or improves a node for each usable link leaving the hall of `pad`, honouring
+ *   one-way links, then looks for an open node in the destination hall.
+ * @param parent node being expanded, or -1 at the start
+ * @param pad pad reached by that node
+ * @param cost cost accumulated to that pad
+ * @return the link index that reaches hr_desthallnum, or -1 when not reached yet
  */
 int hrAddnewroutes(int parent, int pad, float cost) {
     Pad *p = levelpads + pad;
@@ -1160,13 +1268,17 @@ int hrAddnewroutes(int parent, int pad, float cost) {
 }
 
 /**
- * Finds a route between two pads by an A star search over the halls.
+ * Finds a chain of between-hall links towards a destination pad's hall.
  *
- * @param from Start pad.
- * @param to End pad.
- * @param out Receives the pads of the route.
- * @param max Size of the output list.
- * @return Number of pads written, or a negative value when no route exists.
+ * @behavior A* search over the links that join halls. Writes link indexes from the destination end
+ *   back to the start and records the cost in lasthallroutecost.
+ * @param from start pad index
+ * @param to destination pad index; SHOULD lie in another hall than `from`
+ * @param out receives link indexes, last hop first
+ * @param max output capacity; SHOULD be positive
+ * @return the number of links written, 0 when the open list runs out
+ * @note lasthallroutecost excludes the final link; for a one-link route it reads the link cost
+ *   field, which padLoad does not fill.
  */
 int hallrouteCalc(int from, int to, int *out, int max) {
     int index = -1;
@@ -1206,7 +1318,9 @@ int hallrouteCalc(int from, int to, int *out, int max) {
 }
 
 /**
- * Chains the route nodes into a free list.
+ * Empties the in-hall route search.
+ *
+ * @behavior Chains all 1000 nodes into the free list and clears the open and closed lists.
  */
 void rInitroutes(void) {
     int i;
@@ -1220,13 +1334,16 @@ void rInitroutes(void) {
 }
 
 /**
- * Adds a route node to the open list, sorted by estimated cost.
+ * Queues an in-hall search node in order of estimated total cost.
  *
- * @param parent Parent route node.
- * @param pad Pad of the node.
- * @param dest Destination pad.
- * @param g Cost so far.
- * @param f Estimated total cost.
+ * @behavior Takes a free node, inserts it into the open list after nodes of equal or lower cost
+ *   and stores the fields.
+ * @param parent node it was reached from, or -1 for the start
+ * @param pad pad reached by this node
+ * @param dest link index used to reach that pad
+ * @param g cost from the start
+ * @param f estimated total cost
+ * @hazard Running out of the 1000 nodes is not detected.
  */
 void rAddroute(int parent, int pad, int dest, float g, float f) {
     int index = r_freelist;
@@ -1260,11 +1377,12 @@ void rAddroute(int parent, int pad, int dest, float g, float f) {
 }
 
 /**
- * Finds the node that leads to a destination in a route list.
+ * Finds the in-hall node that uses a given link.
  *
- * @param head Head of the list.
- * @param dest Destination pad.
- * @return The node index, or a negative value when absent.
+ * @behavior Walks one node list.
+ * @param head pointer to the open or closed list head
+ * @param dest link index
+ * @return the node index, or -1 when absent
  */
 int rFindroute(int *head, int dest) {
     int r = *head;
@@ -1278,10 +1396,11 @@ int rFindroute(int *head, int dest) {
 }
 
 /**
- * Removes a route node from a list.
+ * Removes an in-hall node from a list and frees it.
  *
- * @param head Head of the list.
- * @param r Node index.
+ * @behavior Unlinks the node and pushes it on the free list.
+ * @param head pointer to the head of the list holding the node
+ * @param r node index; MUST be in that list
  */
 void rDeleteroute(int *head, int r) {
     if (*head == r) {
@@ -1303,11 +1422,12 @@ void rDeleteroute(int *head, int r) {
     r_freelist = r;
 }
 /**
- * Estimates the cost between two pads as the straight line distance.
+ * Estimates in-hall travel cost by straight line distance.
  *
- * @param from Start pad.
- * @param to End pad.
- * @return The estimated cost.
+ * @behavior Reads the two pad positions.
+ * @param from pad index
+ * @param to pad index
+ * @return the distance in world units
  */
 float rCalcestcost(int from, int to) {
     Pad *a = &levelpads[from];
@@ -1319,22 +1439,25 @@ float rCalcestcost(int from, int to) {
 }
 
 /**
- * Gets the cost of a link as the distance between its pads.
+ * Measures the length of a link for the in-hall search.
  *
- * @param link Link record.
- * @return The cost.
+ * @behavior Uses the distance between the link's end pads, not its stored cost.
+ * @param link link record, passed as its words
+ * @return the distance in world units
  */
 float rCalclinkcost(int *link) {
     return rCalcestcost(link[1], link[2]);
 }
 
 /**
- * Opens the route nodes for every link of a pad.
+ * Expands one in-hall search node over the hall's internal links.
  *
- * @param parent Parent route node.
- * @param pad Pad being expanded.
- * @param cost Cost to reach the pad.
- * @return Number of nodes added.
+ * @behavior Stops at the first usable link that reaches the destination; otherwise queues or
+ *   improves a node for each usable link from `pad`, honouring one-way links.
+ * @param parent node being expanded, or -1 at the start
+ * @param pad pad reached by that node
+ * @param cost cost accumulated to that pad
+ * @return the link index that reaches r_destpadnum, or -1 when not reached yet
  */
 int rAddnewroutes(int parent, int pad, float cost) {
     Pad *p = levelpads + pad;
@@ -1382,13 +1505,19 @@ int rAddnewroutes(int parent, int pad, float cost) {
 }
 
 /**
- * Finds a route between two pads by an A star search over the pad links.
+ * Finds the chain of links between two pads of the same hall.
  *
- * @param from Start pad.
- * @param to End pad.
- * @param out Receives the pads of the route.
- * @param max Size of the output list.
- * @return Number of pads written, or a negative value when no route exists.
+ * @behavior A* search over internal links. Writes link indexes from the destination back to the
+ *   start and records the cost in lastroutecost.
+ * @param from start pad index
+ * @param to destination pad index; MUST differ from `from` and be reachable within the hall
+ * @param out receives link indexes, last hop first
+ * @param max output capacity; SHOULD be positive
+ * @return the number of links written
+ * @bug An unreachable destination is not detected: the search runs past the empty open list and
+ *   indexes with -1.
+ * @note lastroutecost excludes the final link; for a one-link route it reads the link cost field,
+ *   which padLoad does not fill.
  */
 int routeCalc(int from, int to, int *out, int max) {
     int index = -1;
@@ -1426,11 +1555,13 @@ int routeCalc(int from, int to, int *out, int max) {
 
 
 /**
- * Finds the pad nearest a position.
+ * Finds the pad nearest a position, optionally skipping close ones.
  *
- * @param pos Position to search from.
- * @param mindist Distance the pad must be at least.
- * @return The pad index, or -1.
+ * @behavior Scans every pad, including unused ones.
+ * @param pos position to search from
+ * @param mindist minimum distance; 0 or less accepts any
+ * @return the pad index, or -1 when none qualifies
+ * @note A positive `mindist` is squared and raised by 0.01 before comparing.
  */
 int closestpad(float *pos, float mindist) {
     float best = padClosestMaxDist[0];
@@ -1457,12 +1588,13 @@ int closestpad(float *pos, float mindist) {
 
 
 /**
- * Finds the pad of a list that is nearest a position.
+ * Picks the pad of a list nearest a position.
  *
- * @param pos Position to search from.
- * @param n Number of pads in the list.
- * @param list Pad indexes.
- * @return The pad index.
+ * @behavior Measures each listed pad.
+ * @param pos position to search from
+ * @param n number of entries
+ * @param list pad indexes
+ * @return the nearest pad index, or 0 when the list is empty
  */
 int closestpadinlist(float *pos, int n, int *list) {
     float best = padListMaxDist[0];
