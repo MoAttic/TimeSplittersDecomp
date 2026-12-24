@@ -428,6 +428,8 @@ Behavior:
 
 - Sets gamestate to 2, zeroes the frame count, unpauses, clears the flag bits above the low 20, and rebuilds the active teams and the total of the bot values.
 
+Note: Ends by walking the teams, players and bots in loops with empty bodies.
+
 ### gameReset
 
 ```c

@@ -1112,9 +1112,10 @@ void *memset(void *dst, int c, unsigned int n);
  *
  * @behavior Sets gamestate to 2, zeroes the frame count, unpauses, clears the flag bits above the
  *   low 20, and rebuilds the active teams and the total of the bot values.
+ * @note Ends by walking the teams, players and bots in loops with empty bodies.
  */
 void gameRestart(void) {
-    int i;
+    int i, j;
     gamestate = 2;
     gameframe = 0;
     timePause(0);
@@ -1128,17 +1129,13 @@ void gameRestart(void) {
     for (i = curgameparms.players; i < curgameparms.players + curgameparms.bots; i++) {
         curgameparms.total += curgameparms.values[i];
     }
-    {
-        register int teams __asm__("$3") = curgameparms.numteams;
-        
-        if (teams) {
-            for (i = 0; i < curgameparms.numteams; i++) {
+    if (curgameparms.numteams) {
+        for (j = 0; j < curgameparms.numteams; j++) {
+        }
+        if (curgameparms.numteams) {
+            for (j = 0; j < curgameparms.players; j++) {
             }
-            if (curgameparms.numteams) {
-                for (i = 0; i < curgameparms.players; i++) {
-                }
-                for (; i < curgameparms.players + curgameparms.bots; i++) {
-                }
+            for (; j < curgameparms.players + curgameparms.bots; j++) {
             }
         }
     }
