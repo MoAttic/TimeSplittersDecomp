@@ -1197,112 +1197,66 @@ void controlActivate(Prop *p);
  * @param p Prop.
  */
 void initDamagedProps(Prop *p) {
-    register ObInstance *ob __asm__("$5");
-    register unsigned int flags;
-    register unsigned short obFlags __asm__("$3");
-    register void (*damage)(void) __asm__("$2");
-    register unsigned int gunFlags __asm__("$2");
-    register void (*gunDamage)(void) __asm__("$3");
-    register int weapon __asm__("$4");
-    float x, y, z;
-    Prop *gun;
+    ObInstance *ob;
 
     switch (p->id) {
     case 194:
     case 197:
         ob = p->ob;
-        flags = p->flags10;
-        damage = (void (*)(void))drumDamage;
-        obFlags = ob->flags;
-        flags |= 0x10;
-        __asm__("" : "+r"(damage), "+r"(flags), "+r"(obFlags));
-        p->handlers[3].damage = damage;
-        obFlags |= 4;
-        goto setDamageFlags;
+        p->flags10 |= 0x10;
+        p->handlers[3].damage = (void (*)(void))drumDamage;
+        ob->flags |= 4;
+        break;
     case 200:
-        ob = ((volatile Prop *)p)->ob;
-        goto crateSetup;
     case 195:
     case 288:
     case 293:
         ob = p->ob;
-crateSetup:
-        flags = p->flags10;
-        damage = (void (*)(void))crateDamage;
-        goto setCrateDamage;
+        p->flags10 |= 0x10;
+        p->handlers[3].damage = (void (*)(void))crateDamage;
+        ob->flags |= 2;
+        break;
     case 201:
     case 202:
         ob = p->ob;
-        flags = p->flags10;
-        __asm__("" : "+r"(ob), "+r"(flags));
-        damage = (void (*)(void))baseDamage;
-        goto setCrateDamage;
+        p->flags10 |= 0x10;
+        p->handlers[3].damage = (void (*)(void))baseDamage;
+        ob->flags |= 2;
+        break;
     case 291:
     case 292:
         ob = p->ob;
-        __asm__("" : "+r"(ob));
-        damage = metalcrateDamage;
-        flags = p->flags10;
-setCrateDamage:
-        __asm__("" : "+r"(damage));
-        obFlags = ob->flags;
-        flags |= 0x10;
-        __asm__("" : "+r"(damage), "+r"(flags), "+r"(obFlags));
-        p->handlers[3].damage = damage;
-        obFlags |= 2;
-setDamageFlags:
-        p->flags10 = flags;
-        ob->flags = obFlags;
-        return;
-    case 420:
-        gunFlags = p->flags10 | 0x10;
-        gunDamage = (void (*)(void))autogunDamage;
-        x = p->pos[0];
-        y = p->pos[1];
-        z = p->pos[2];
-        weapon = 421;
-        goto createGun;
-    case 423:
-        gunFlags = p->flags10;
-        __asm__("" : "+r"(gunFlags));
-        gunDamage = (void (*)(void))deergunDamage;
-        x = p->pos[0];
-        __asm__("ori %0,%0,0x10" : "+r"(gunFlags) : "r"(gunDamage), "f"(x) : "memory");
-        y = p->pos[1];
-        z = p->pos[2];
-        __asm__("addiu %0,$0,424" : "=r"(weapon) : "f"(y), "f"(z));
-createGun:
-        __asm__("" : "+r"(gunFlags), "+r"(gunDamage));
-        p->flags10 = gunFlags;
-        p->handlers[3].damage = gunDamage;
-        gun = propNew(weapon, x, y, z, p->yaw);
-        flags = gun->flags10;
-        __asm__("" : "+r"(flags));
-        {
-            register unsigned int keepFlags __asm__("$3");
-            __asm__("lui %0,0xffff\nori %0,%0,0xffde" : "=r"(keepFlags) : "r"(flags));
-            __asm__("" : "+r"(gun) : "r"(keepFlags));
-            p->gunData = (GunData *)gun;
-            __asm__("" : "+r"(flags) : "m"(p->gunData));
-            flags &= keepFlags;
-        }
-        gun->flags10 = flags;
-        return;
-    case 287: {
-        register void (*activate)(Prop *) __asm__("$4") = controlActivate;
-        register unsigned int controlFlags;
-        register unsigned short controlObFlags __asm__("$2");
-        volatile Prop *control = p;
-        ob = p->ob;
-        controlFlags = p->flags10 | 4;
-        controlObFlags = ob->flags | 4;
-        controlPanelActivated = 0;
-        __asm__("" : "+r"(activate), "+r"(controlFlags), "+r"(controlObFlags));
-        control->flags10 = controlFlags;
-        ((volatile ObInstance *)ob)->flags = controlObFlags;
-        control->handlers[2].fn = (void *)activate;
-        return;
+        p->flags10 |= 0x10;
+        p->handlers[3].damage = metalcrateDamage;
+        ob->flags |= 2;
+        break;
+    case 420: {
+        Prop *gun;
+
+        p->flags10 |= 0x10;
+        p->handlers[3].damage = (void (*)(void))autogunDamage;
+        gun = propNew(421, p->pos[0], p->pos[1], p->pos[2], p->yaw);
+        p->gunData = (GunData *)gun;
+        gun->flags10 &= 0xffffffde;
+        break;
     }
+    case 423: {
+        Prop *gun;
+
+        p->flags10 |= 0x10;
+        p->handlers[3].damage = (void (*)(void))deergunDamage;
+        gun = propNew(424, p->pos[0], p->pos[1], p->pos[2], p->yaw);
+        p->gunData = (GunData *)gun;
+        gun->flags10 &= 0xffffffde;
+        break;
+    }
+    case 287:
+        ob = p->ob;
+        controlPanelActivated = 0;
+        ob->flags |= 4;
+        p->handlers[2].fn = (void *)controlActivate;
+        p->flags10 |= 4;
+        break;
     }
 }
 /**
