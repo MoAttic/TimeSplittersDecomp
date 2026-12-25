@@ -347,10 +347,10 @@ typedef struct {
      * blend, written and used by calMatrices. weight: Time elapsed in the current blend, in seconds.
      */
     float blend, fraction, weight;
-    /** Set to 1 when setAnim starts a blend and when calMatrices completes one. No read of it was found. */
-    int flag;
-    /** Word between flag and the owner; obInstNew clears it. */
-    int pad240;
+    /** Set to 1 when setAnim starts a blend and cleared by obInstNew. No read of it was found. */
+    int blendStarted;
+    /** Set to 1 when calMatrices completes a blend and cleared by obInstNew. No read of it was found. */
+    int blendDone;
     /** Prop that owns the instance. */
     Prop *prop;
     /** Array of prop texture override entries, or null. */

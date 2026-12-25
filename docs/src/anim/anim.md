@@ -262,7 +262,7 @@ Starts an animation on a character, either at once or blended from the current o
 
 Behavior:
 
-- Does nothing when updateframesi is 0, the current slot is 1, or a non interruptible animation (bit 8) is incomplete and n lacks bit 32. Maps n for the variant and female skeleton, sets the turn side, plays a flinch sound for slots 444 to 446 and 460 to 464, resets turn for slots 566 to 606, then writes the current (blend 0) or target animation and shifts p->pos[1] by the root height change.
+- Does nothing when updateframesi is 0, the current slot is 1, or a non interruptible animation (bit 8) is incomplete and n lacks bit 32. Maps n for the variant and female skeleton, sets the turn side, plays a flinch sound for slots 444 to 446 and 460 to 464, resets turn for slots 566 to 606, then writes the current (blend 0) or target animation and shifts p->pos[1] by the root height change. Starting a blend also sets blendStarted.
 
 Parameters:
 

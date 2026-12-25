@@ -56,10 +56,11 @@ float animMTX[50][16] __attribute__((nocommon, section(".bss")));
 /**
  * Poses the part matrices of an animated character or prop for one frame.
  *
- * @behavior Advances slot a and, while a blend is pending, slot b, promoting b to a once the
- * blend time is up. Slerps the keyframe rotations into ob's part matrices, applies the turn-on-the-spot
- * heading, the hit reaction and the part tree, then the fillets, aim pitch, size cheats and root
- * movement. animUpdate is its caller in this unit.
+ * @behavior Copies the prop's yawMax to its yaw, then advances slot a and, while a blend is
+ * pending, slot b. Once the blend time is up it copies b over a, clears blend, weight, fraction and
+ * b.anim and sets blendDone. Slerps the keyframe rotations into ob's part matrices, applies the
+ * turn-on-the-spot heading, the hit reaction and the part tree, then the fillets, aim pitch, size
+ * cheats and root movement. animUpdate is its caller in this unit.
  * @param ob Model instance with its matrix array and owning prop.
  * @bug A non-looping blend target that runs past its end is set to the end time of slot a's
  * animation, not its own.
@@ -507,7 +508,7 @@ int soundDelayStartEx(int, float *, int, int);
  * animation (bit 8) is incomplete and n lacks bit 32. Maps n for the variant and female skeleton,
  * sets the turn side, plays a flinch sound for slots 444 to 446 and 460 to 464, resets turn for
  * slots 566 to 606, then writes the current (blend 0) or target animation and shifts p->pos[1] by
- * the root height change.
+ * the root height change. Starting a blend also sets blendStarted.
  * @param p Character prop with its animation object and actor.
  * @param n Base animation slot.
  * @param blend Blend time; 0 switches immediately. Forced to 0 when the current animation has bit
@@ -593,7 +594,7 @@ void setAnim(AnimProp *p, int n, float blend, float speed) {
         ((AnimObject *)p->ob)->a.prev[1] = y;
         ((AnimObject *)p->ob)->a.pos[2] = ((AnimObject *)p->ob)->a.prev[2] = z;
     } else {
-        ((AnimObject *)p->ob)->flag = 1;
+        ((AnimObject *)p->ob)->blendStarted = 1;
 #ifdef VERSION_US_1_1
         if (((AnimObject *)p->ob)->b.anim) ((AnimObject *)p->ob)->a = ((AnimObject *)p->ob)->b;
 #else
