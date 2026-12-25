@@ -8,7 +8,8 @@
  * @invariant `timing` is 1 between profileTimeStart and profileTimeEnd, else 0.
  * @invariant `time` is the accumulated time in frames. While timing it holds the total minus the
  *   start time.
- * @invariant `unk0c` is the word at byte 12. This unit does not access it.
+ * @invariant `startTime` is the word at byte 12. This unit does not access it, and its name is
+ *   inferred from its place before `endTime`.
  * @invariant `endTime` is the word at byte 16. This unit does not access it.
  * @invariant `name` is the label of the slot. The pointer is kept, so the string MUST outlive the
  *   slot.
@@ -21,8 +22,8 @@ typedef struct {
 	int timing;
 	/** Accumulated time in frames. */
 	float time;
-	/** Not accessed in this unit. */
-	int unk0c;
+	/** Not accessed in this unit; presumably the start of the timed span. */
+	int startTime;
 	/** Not accessed in this unit. */
 	int endTime;
 	/** Label of the slot, borrowed. */

@@ -25,7 +25,7 @@ Invariants:
 - `active` is nonzero while the slot is in use.
 - `timing` is 1 between profileTimeStart and profileTimeEnd, else 0.
 - `time` is the accumulated time in frames. While timing it holds the total minus the start time.
-- `unk0c` is the word at byte 12. This unit does not access it.
+- `startTime` is the word at byte 12. This unit does not access it, and its name is inferred from its place before `endTime`.
 - `endTime` is the word at byte 16. This unit does not access it.
 - `name` is the label of the slot. The pointer is kept, so the string MUST outlive the slot.
 - `col` is the bar color given to profileStart.
