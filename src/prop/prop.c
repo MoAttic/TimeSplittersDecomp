@@ -2502,11 +2502,23 @@ void obInstSetAnim(void *ob, int anim, float speed);
  * @param index Door slot used by doorLock and the other calls, or negative for none.
  * @return The door prop.
  */
+/**
+ * Creates a door prop, closed and unlocked, with the movement and travel of its prop id.
+ *
+ * @behavior Creates the prop, poses its model, installs doorActivate and records the slot in doors when the index is not
+ *     negative. Ids without a case get movement 0.
+ * @hazard The index is not checked against the size of doors.
+ * @hazard Ids without a case leave travel unset.
+ * @param id Prop id of the door.
+ * @param x X position.
+ * @param y Y position.
+ * @param z Z position.
+ * @param index Door slot, or negative for none.
+ * @return The door prop.
+ */
 Prop *doorNew(int id, float x, float y, float z, int index) {
     Prop *p = propNew(id, x, y, z, 0.0f);
     DoorData *data = p->door;
-    int movement;
-    float travel;
 
     obInstSetAnim(p->ob, 1, 0.0f);
     p->flags10 |= 4;
@@ -2525,35 +2537,33 @@ Prop *doorNew(int id, float x, float y, float z, int index) {
     switch (p->id) {
     case 169:
     case 173:
-        travel = 1.5f;
         data->movement = 0;
-        goto setTravel;
+        data->travel = 1.5f;
+        break;
     case 192:
-        travel = 2.0f;
-        movement = 1;
-        goto setMovement;
+        data->movement = 1;
+        data->travel = 2.0f;
+        break;
     case 280:
-        travel = 1.1f;
-        movement = 1;
-        goto setMovement;
+        data->movement = 1;
+        data->travel = 1.1f;
+        break;
     case 193:
-        travel = 2.75f;
         data->movement = 0;
-setTravel:
-        data->travel = travel;
+        data->travel = 2.75f;
         break;
     case 170:
-        travel = 0.7f;
-        movement = 2;
-        goto setMovement;
+        data->movement = 2;
+        data->travel = 0.7f;
+        break;
     case 171:
-        travel = 1.9f;
-        movement = 3;
-        goto setMovement;
+        data->movement = 3;
+        data->travel = 1.9f;
+        break;
     case 172:
-        travel = 1.9f;
-        movement = 3;
-        goto setMovement;
+        data->movement = 3;
+        data->travel = 1.9f;
+        break;
     case 174:
     case 175:
     case 179:
@@ -2561,16 +2571,12 @@ setTravel:
     case 181:
     case 182:
     case 183:
-        travel = 2.75f;
-        movement = 3;
-        goto setMovement;
+        data->movement = 3;
+        data->travel = 2.75f;
+        break;
     case 282:
-        travel = 3.0f;
-        movement = 3;
-setMovement:
-        data->movement = movement;
-        __asm__ ("" : : "m" (data->movement));
-        data->travel = travel;
+        data->movement = 3;
+        data->travel = 3.0f;
         break;
     default:
         data->movement = 0;
