@@ -278,8 +278,6 @@ typedef struct {
 typedef struct {
     /** Language string number of the item name (other builds). */
     short name_id;
-    /** Upper half of the item's name word; not read, the string number is the low half. */
-    short idHigh;
     /** Item group word; not read through this type. */
     int group;
     /** Packed colour of the item's dot on the editor map; not read through this type. */

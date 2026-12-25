@@ -236,7 +236,7 @@ void mmDrawItems(FbObj *o) {
     PadBlock *block = tilepaddata[t - ((FbTile *)tileset1)];
     float low = (editlevel - o->level) * 4.0f - 0.5f;
     int n = block->count;
-    TilePad *pads = block->pads;
+    TilePad *pads = block->records;
     Item *item;
     float v[4];
     switch (o->rot) {

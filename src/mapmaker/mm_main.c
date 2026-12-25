@@ -1311,7 +1311,7 @@ int mmSaveMapFile(void *buf, int flag) {
                 t->count = mmItemListCount(o->items, -1);
                 if (t->count) {
                     register PadBlock *block __asm__("$3") = tilepaddata[t->type];
-                    TilePad *pads = block->pads;
+                    TilePad *pads = block->records;
                     int n;
                     int dir = o->dir;
                     MmItemN *item;

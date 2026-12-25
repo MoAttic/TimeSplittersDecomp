@@ -38,7 +38,7 @@ Behavior:
 struct PadBlock
 ```
 
-Pointer hazard: The lookup loops read pads[i].type before testing i against count, and use pads[count] when no type matches.
+Pointer hazard: The lookup loops read records[i].type before testing i against count, and use records[count] when no type matches.
 
 The item positions of one tile shape.
 

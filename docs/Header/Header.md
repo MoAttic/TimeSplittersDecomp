@@ -659,7 +659,7 @@ Page: [mm_types](../include/mm_types.md)
 
 - [mm_types struct TileDoor](../include/mm_types.md#struct-tiledoor): A doorway of a map maker tile: its side, cell position, level and width.
 - [mm_types struct TilePad](../include/mm_types.md#struct-tilepad): Position of one item type on a map maker tile.
-- [mm_types struct PadBlock](../include/mm_types.md#struct-padblock): The item positions of one tile shape. Hazard: The lookup loops read pads[i].type before testing i against count, and use pads[count] when no type matches.
+- [mm_types struct PadBlock](../include/mm_types.md#struct-padblock): The item positions of one tile shape. Hazard: The lookup loops read records[i].type before testing i against count, and use records[count] when no type matches.
 - [mm_types struct LightType](../include/mm_types.md#struct-lighttype): One selectable light type of the map maker: its display name and type code.
 
 ## include/mmfile_layout.h

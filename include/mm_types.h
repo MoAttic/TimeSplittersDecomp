@@ -35,15 +35,15 @@ typedef struct {
 /**
  * The item positions of one tile shape.
  * @behavior Static data reached through tilepaddata, indexed by tile number.
- * @hazard The lookup loops read pads[i].type before testing i against count, and use pads[count] when no type matches.
+ * @hazard The lookup loops read records[i].type before testing i against count, and use records[count] when no type matches.
  */
 typedef struct {
     /** First word of the pad file, not read. */
     int pad0;
-    /** count: Number of entries in pads. linkCount: Number of links that follow the pads; not read here. */
+    /** count: Number of entries in records. linkCount: Number of links that follow the pads; not read here. */
     int count, linkCount;
     /** The entries, following the header. */
-    TilePad pads[0];
+    TilePad records[0];
 } PadBlock;
 
 #ifdef VERSION_US_1_1
@@ -54,8 +54,8 @@ typedef struct {
 typedef struct {
     /** Name of the light type: a string pointer in US 1.1, a string table index otherwise. */
     char *name;
-    /** type: Light type code stored on placed lights. pad: Alignment filler, not accessed. */
-    u8 type, pad[3];
+    /** Light type code stored on placed lights. */
+    u8 type;
 } LightType;
 #else
 /**
@@ -65,8 +65,8 @@ typedef struct {
 typedef struct {
     /** Name of the light type: a string pointer in US 1.1, a string table index otherwise. */
     short name;
-    /** type: Light type code stored on placed lights. pad: Alignment filler, not accessed. */
-    u8 type, pad;
+    /** Light type code stored on placed lights. */
+    u8 type;
 } LightType;
 #endif
 
