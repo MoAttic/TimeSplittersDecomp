@@ -2,11 +2,12 @@
 #include "../../include/types.h"
 #include "../../include/dl.h"
 
-
-
-
-
-
+/* This version draws the sound tool's pages with another blend mode. */
+#ifdef VERSION_US_1_1
+#define SOUNDTOOL_BLEND 2
+#else
+#define SOUNDTOOL_BLEND 1
+#endif
 
 /**
  * Header of a scrolling list in a sound tool menu; its items follow it in memory.
@@ -29,21 +30,20 @@ typedef struct {
     u8 cur[4];
 } MenuBox;
 
-
-
-
-
-
 #include "../../include/soundtool_layout.h"
 
-
-
+/** Sound number labels of the ten visible rows of the sound selection list. */
 static char s_st_nums[16][4] __attribute__((section(".bss")));
+/** Playback pitches in eighth-semitone steps over six octaves, filled by calcPitches. */
 u16 pitches[576] __attribute__((section(".bss")));
+/** Text of the open message box, at most 1023 characters and a NUL. */
 char msgbox_msg[1048] __attribute__((section(".bss")));
+/** Closes the open message box by returning non-zero; null waits for a button only. */
 int (*msgbox_func)(void) __attribute__((section(".sbss")));
+/** Packed text color of the open message box. */
 int msgbox_colour __attribute__((section(".sbss")));
 #ifndef VERSION_US_1_1
+/** Four bytes of this version's small bss after msgbox_colour that no sound tool code reads. */
 int msgbox_colour2 __attribute__((section(".sbss")));
 #endif
 
@@ -88,44 +88,95 @@ void adsrvalueDraw(SoundtoolFrontBox *box);
 void mainPageDraw(SoundtoolPageInfo *page);
 static void mainPageTick(SoundtoolPageInfo *page);
 
-
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/sound/soundtool.c.0/data.s\"");
-__asm__("\t.pushsection .rodata,\"a\",@progbits\n_st_rodata_start:\n\t.popsection\n.include \"asm/data/sound/soundtool.c.0/rodata.0000_3438.s\"");
-__asm__(".include \"asm/data/sound/soundtool.c.0/sdata.0000_0008.s\"");
-
-/* "Sound:" sits 0x58 past first_sound in this version's sdata. */
-#define st_s_sound (st_first_sound_area + 0x58)
-#else
-
+/** Highest value of each of the five envelope fields, in adsr order. */
 int envmax[6] __attribute__((section(".data"))) = {
     0x7f, 0x7f, 0x7f, 0x0f, 0x7f, 0
 };
 
+/**
+ * Decay times in seconds by rate 0 to 127, shown for the sustain and release rates.
+ * @note -1 marks a reserved rate and 999999 an infinite one.
+ */
 float lindectable[128] __attribute__((section(".data"))) = {
-    3.9999998989515007e-05f, 4.999999873689376e-05f, 5.999999848427251e-05f, 7.000000186963007e-05f, 9.000000136438757e-05f, 9.999999747378752e-05f, 0.00011999999696854502f, 0.0001500000071246177f, 0.00018000000272877514f, 0.0002099999983329326f, 0.00023999999393709004f, 0.0002899999963119626f, 0.0003600000054575503f, 0.00041000000783242285f, 0.0004799999878741801f, 0.0005799999926239252f, 0.0007300000288523734f, 0.0008299999753944576f, 0.0009699999936856329f, 0.0012000000569969416f, 0.001500000013038516f, 0.0017000000225380063f, 0.0019000000320374966f, 0.002300000051036477f, 0.002899999963119626f, 0.0032999999821186066f, 0.0038999998942017555f, 0.004600000102072954f, 0.005799999926239252f, 0.006599999964237213f, 0.007699999958276749f, 0.00930000003427267f, 0.012000000104308128f, 0.013000000268220901f, 0.014999999664723873f, 0.01899999938905239f, 0.023000000044703484f, 0.027000000700354576f, 0.03099999949336052f, 0.03700000047683716f, 0.04600000008940697f, 0.05299999937415123f, 0.06199999898672104f, 0.07400000095367432f, 0.09300000220537186f, 0.10999999940395355f, 0.11999999731779099f, 0.15000000596046448f, 0.1899999976158142f, 0.20999999344348907f, 0.25f, 0.30000001192092896f, 0.3700000047683716f, 0.41999998688697815f, 0.5f, 0.5899999737739563f, 0.7400000095367432f, 0.8500000238418579f, 0.9900000095367432f, 1.2000000476837158f, 1.5f, 1.7000000476837158f, 2.0f, 2.4000000953674316f, 3.0f, 3.4000000953674316f, 4.0f, 4.800000190734863f, 5.900000095367432f, 6.800000190734863f, 7.900000095367432f, 9.5f, 12.0f, 14.0f, 16.0f, 19.0f, 24.0f, 27.0f, 32.0f, 38.0f, 48.0f, 54.0f, 63.0f, 76.0f, 95.0f, 109.0f, 127.0f, 152.0f, 190.0f, 218.0f, 254.0f, 304.0f, 380.0f, 436.0f, 508.0f, 608.0f, 760.0f, 872.0f, 1016.0f, 1216.0f, 1520.0f, 1744.0f, 2032.0f, 2432.0f, 3040.0f, 3488.0f, 4064.0f, 4864.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, 999999.0f
+    4e-05f, 5e-05f, 6e-05f, 7e-05f, 9e-05f, 0.0001f, 0.00012f, 0.00015f,
+    0.00018f, 0.00021f, 0.00024f, 0.00029f, 0.00036f, 0.00041f, 0.00048f, 0.00058f,
+    0.00073f, 0.00083f, 0.00097f, 0.0012f, 0.0015f, 0.0017f, 0.0019f, 0.0023f,
+    0.0029f, 0.0033f, 0.0039f, 0.0046f, 0.0058f, 0.0066f, 0.0077f, 0.0093f,
+    0.012f, 0.013f, 0.015f, 0.019f, 0.023f, 0.027f, 0.031f, 0.037f,
+    0.046f, 0.053f, 0.062f, 0.074f, 0.093f, 0.11f, 0.12f, 0.15f,
+    0.19f, 0.21f, 0.25f, 0.3f, 0.37f, 0.42f, 0.5f, 0.59f,
+    0.74f, 0.85f, 0.99f, 1.2f, 1.5f, 1.7f, 2.0f, 2.4f,
+    3.0f, 3.4f, 4.0f, 4.8f, 5.9f, 6.8f, 7.9f, 9.5f,
+    12.0f, 14.0f, 16.0f, 19.0f, 24.0f, 27.0f, 32.0f, 38.0f,
+    48.0f, 54.0f, 63.0f, 76.0f, 95.0f, 109.0f, 127.0f, 152.0f,
+    190.0f, 218.0f, 254.0f, 304.0f, 380.0f, 436.0f, 508.0f, 608.0f,
+    760.0f, 872.0f, 1016.0f, 1216.0f, 1520.0f, 1744.0f, 2032.0f, 2432.0f,
+    3040.0f, 3488.0f, 4064.0f, 4864.0f, -1.0f, -1.0f, -1.0f, -1.0f,
+    -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
+    -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, 999999.0f,
 };
 
+/**
+ * Linear attack times in seconds by rate 0 to 127, shown for the attack rate.
+ * @note -1 marks a reserved rate and 999999 an infinite one.
+ */
 float lininctable[128] __attribute__((section(".data"))) = {
-    4.999999873689376e-05f, 5.999999848427251e-05f, 7.000000186963007e-05f, 9.000000136438757e-05f, 9.999999747378752e-05f, 0.00011999999696854502f, 0.0001500000071246177f, 0.00018000000272877514f, 0.0002099999983329326f, 0.00023999999393709004f, 0.0002899999963119626f, 0.0003600000054575503f, 0.00041000000783242285f, 0.0004799999878741801f, 0.0005799999926239252f, 0.0007300000288523734f, 0.0008299999753944576f, 0.0009699999936856329f, 0.0012000000569969416f, 0.001500000013038516f, 0.0017000000225380063f, 0.0019000000320374966f, 0.002300000051036477f, 0.002899999963119626f, 0.0032999999821186066f, 0.0038999998942017555f, 0.004600000102072954f, 0.005799999926239252f, 0.006599999964237213f, 0.007699999958276749f, 0.00930000003427267f, 0.012000000104308128f, 0.013000000268220901f, 0.014999999664723873f, 0.01899999938905239f, 0.023000000044703484f, 0.027000000700354576f, 0.03099999949336052f, 0.03700000047683716f, 0.04600000008940697f, 0.05299999937415123f, 0.06199999898672104f, 0.07400000095367432f, 0.09300000220537186f, 0.10999999940395355f, 0.11999999731779099f, 0.15000000596046448f, 0.1899999976158142f, 0.20999999344348907f, 0.25f, 0.30000001192092896f, 0.3700000047683716f, 0.41999998688697815f, 0.5f, 0.5899999737739563f, 0.7400000095367432f, 0.8500000238418579f, 0.9900000095367432f, 1.2000000476837158f, 1.5f, 1.7000000476837158f, 2.0f, 2.4000000953674316f, 3.0f, 3.4000000953674316f, 4.0f, 4.800000190734863f, 5.900000095367432f, 6.800000190734863f, 7.900000095367432f, 9.5f, 12.0f, 14.0f, 16.0f, 19.0f, 24.0f, 27.0f, 32.0f, 38.0f, 48.0f, 54.0f, 63.0f, 76.0f, 95.0f, 109.0f, 127.0f, 152.0f, 190.0f, 218.0f, 254.0f, 304.0f, 380.0f, 436.0f, 508.0f, 608.0f, 760.0f, 872.0f, 1016.0f, 1216.0f, 1520.0f, 1744.0f, 2032.0f, 2432.0f, 3040.0f, 3488.0f, 4064.0f, 4864.0f, 6080.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, 999999.0f
+    5e-05f, 6e-05f, 7e-05f, 9e-05f, 0.0001f, 0.00012f, 0.00015f, 0.00018f,
+    0.00021f, 0.00024f, 0.00029f, 0.00036f, 0.00041f, 0.00048f, 0.00058f, 0.00073f,
+    0.00083f, 0.00097f, 0.0012f, 0.0015f, 0.0017f, 0.0019f, 0.0023f, 0.0029f,
+    0.0033f, 0.0039f, 0.0046f, 0.0058f, 0.0066f, 0.0077f, 0.0093f, 0.012f,
+    0.013f, 0.015f, 0.019f, 0.023f, 0.027f, 0.031f, 0.037f, 0.046f,
+    0.053f, 0.062f, 0.074f, 0.093f, 0.11f, 0.12f, 0.15f, 0.19f,
+    0.21f, 0.25f, 0.3f, 0.37f, 0.42f, 0.5f, 0.59f, 0.74f,
+    0.85f, 0.99f, 1.2f, 1.5f, 1.7f, 2.0f, 2.4f, 3.0f,
+    3.4f, 4.0f, 4.8f, 5.9f, 6.8f, 7.9f, 9.5f, 12.0f,
+    14.0f, 16.0f, 19.0f, 24.0f, 27.0f, 32.0f, 38.0f, 48.0f,
+    54.0f, 63.0f, 76.0f, 95.0f, 109.0f, 127.0f, 152.0f, 190.0f,
+    218.0f, 254.0f, 304.0f, 380.0f, 436.0f, 508.0f, 608.0f, 760.0f,
+    872.0f, 1016.0f, 1216.0f, 1520.0f, 1744.0f, 2032.0f, 2432.0f, 3040.0f,
+    3488.0f, 4064.0f, 4864.0f, 6080.0f, -1.0f, -1.0f, -1.0f, -1.0f,
+    -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
+    -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, 999999.0f,
 };
 
+/**
+ * Exponential decay times in seconds by rate 0 to 127, shown for the decay rate.
+ * @note -1 marks a reserved rate and 999999 an infinite one.
+ */
 float expdectable[128] __attribute__((section(".data"))) = {
-    7.000000186963007e-05f, 9.000000136438757e-05f, 0.00011000000085914508f, 0.00014000000373926014f, 0.00018000000272877514f, 0.0002099999983329326f, 0.0002500000118743628f, 0.0003100000030826777f, 0.00039000000106170774f, 0.00044999999227002263f, 0.0005300000193528831f, 0.0006399999838322401f, 0.0008099999977275729f, 0.0009299999801442027f, 0.0010999999940395355f, 0.0013000000035390258f, 0.0015999999595806003f, 0.0019000000320374966f, 0.002199999988079071f, 0.0026000000070780516f, 0.0032999999821186066f, 0.003800000064074993f, 0.004399999976158142f, 0.0052999998442828655f, 0.0066999997943639755f, 0.007600000128149986f, 0.008899999782443047f, 0.010999999940395355f, 0.013000000268220901f, 0.014999999664723873f, 0.017999999225139618f, 0.020999999716877937f, 0.027000000700354576f, 0.03099999949336052f, 0.035999998450279236f, 0.0430000014603138f, 0.05299999937415123f, 0.061000000685453415f, 0.07100000232458115f, 0.0860000029206276f, 0.10999999940395355f, 0.11999999731779099f, 0.14000000059604645f, 0.17000000178813934f, 0.20999999344348907f, 0.23999999463558197f, 0.28999999165534973f, 0.3400000035762787f, 0.4300000071525574f, 0.49000000953674316f, 0.5699999928474426f, 0.6800000071525574f, 0.8600000143051147f, 0.9800000190734863f, 1.100000023841858f, 1.399999976158142f, 1.7000000476837158f, 2.0f, 2.299999952316284f, 2.700000047683716f, 3.4000000953674316f, 3.9000000953674316f, 4.599999904632568f, 5.5f, 6.800000190734863f, 7.800000190734863f, 9.100000381469727f, 11.0f, 14.0f, 16.0f, 18.0f, 22.0f, 27.0f, 31.0f, 36.0f, 44.0f, 55.0f, 63.0f, 73.0f, 88.0f, 109.0f, 125.0f, 146.0f, 175.0f, 219.0f, 250.0f, 292.0f, 350.0f, 438.0f, 500.0f, 584.0f, 700.0f, 876.0f, 1000.0f, 1168.0f, 1400.0f, 1752.0f, 2000.0f, 2336.0f, 2800.0f, 3504.0f, 4000.0f, 4672.0f, 5600.0f, 7008.0f, 8000.0f, 9344.0f, 11200.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, 999999.0f
+    7e-05f, 9e-05f, 0.00011f, 0.00014f, 0.00018f, 0.00021f, 0.00025f, 0.00031f,
+    0.00039f, 0.00045f, 0.00053f, 0.00064f, 0.00081f, 0.00093f, 0.0011f, 0.0013f,
+    0.0016f, 0.0019f, 0.0022f, 0.0026f, 0.0033f, 0.0038f, 0.0044f, 0.0053f,
+    0.0067f, 0.0076f, 0.0089f, 0.011f, 0.013f, 0.015f, 0.018f, 0.021f,
+    0.027f, 0.031f, 0.036f, 0.043f, 0.053f, 0.061f, 0.071f, 0.086f,
+    0.11f, 0.12f, 0.14f, 0.17f, 0.21f, 0.24f, 0.29f, 0.34f,
+    0.43f, 0.49f, 0.57f, 0.68f, 0.86f, 0.98f, 1.1f, 1.4f,
+    1.7f, 2.0f, 2.3f, 2.7f, 3.4f, 3.9f, 4.6f, 5.5f,
+    6.8f, 7.8f, 9.1f, 11.0f, 14.0f, 16.0f, 18.0f, 22.0f,
+    27.0f, 31.0f, 36.0f, 44.0f, 55.0f, 63.0f, 73.0f, 88.0f,
+    109.0f, 125.0f, 146.0f, 175.0f, 219.0f, 250.0f, 292.0f, 350.0f,
+    438.0f, 500.0f, 584.0f, 700.0f, 876.0f, 1000.0f, 1168.0f, 1400.0f,
+    1752.0f, 2000.0f, 2336.0f, 2800.0f, 3504.0f, 4000.0f, 4672.0f, 5600.0f,
+    7008.0f, 8000.0f, 9344.0f, 11200.0f, -1.0f, -1.0f, -1.0f, -1.0f,
+    -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
+    -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, 999999.0f,
 };
 
-
+#ifndef VERSION_US_1_1
 /**
  * The sound the editor is working on.
  * @behavior setcursound fills it; the page tick and draw functions read it.
  */
-struct {
+typedef struct {
     /** Sound number, 0 to 1214. */
     int cursound;
     /** The five envelope values inside that sound table entry, edited in place. */
     short *adsr;
-} snd __attribute__((section(".sdata"))) = {0, 0};
+} SndToolState;
 #endif
+
+/** The editor's current sound, 0 until one is chosen. */
+SndToolState snd __attribute__((section(".sdata"))) = {0, 0};
 
 /**
  * Builds the sound tool's table of playback pitches.
@@ -228,20 +279,6 @@ void sounddataSave(void)
 	fileSave(name, buf, p - buf);
 	free(buf);
 }
-#ifdef VERSION_US_1_1
-/* The short strings above end this version's first sdata slice, and its rodata resumes after the long ones. */
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-	".include \"asm/data/sound/soundtool.c.0/rodata.3658_36d8.s\"\n"
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-	".include \"asm/data/sound/soundtool.c.0/sdata.0020_00b0.s\""
-);
-#endif
-
 /**
  * Handles controller input for a sound tool menu.
  *
@@ -372,16 +409,23 @@ void pagedrawbg(SoundtoolPageInfo *page, char *title)
                         box->y + box->h + 2, ((u32)flashalpha << 24) | 0x7f3f80);
 }
 
-
-#ifndef VERSION_US_1_1
+/**
+ * Number of the sound in the first row of the sound selection list.
+ * @note 0x80000000 asks the next tick to jump to the current sound.
+ */
 int first_sound __attribute__((section(".sdata"))) = 0;
 
+/** Header of the sound selection menu: 21 items, the title text and ten rows of number and name. */
 SoundtoolMenu soundselect_menu __attribute__((section(".data"))) = {
     21, 0x0080, 0x0016, 0, 0
 };
 
 SoundtoolPageDef main_page;
 
+/**
+ * Items of the sound selection menu: the help text, ten number labels and ten selectable names.
+ * @behavior soundselectPageTick rewrites the text of items 1 to 20 each frame.
+ */
 SoundtoolMenuItem soundselect_menuitems[21] __attribute__((section(".data"))) = {
     {"Press Left & Right to change page\nPress START to play sound\n", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     {0, 0, 30, 0, 0, 0, 0, 2, 0, 0, 0, 0},
@@ -406,6 +450,7 @@ SoundtoolMenuItem soundselect_menuitems[21] __attribute__((section(".data"))) = 
     {0, 44, 0, 10, 32, &main_page, 9, 1, 0, 0, 0, 0},
 };
 
+/** The sound selection page, opened from the sound editor page. */
 SoundtoolPageDef soundselect_page __attribute__((section(".data"))) = {
     soundselectPageTick, soundselectPageDraw, 1, 0
 };
@@ -417,24 +462,10 @@ SoundtoolPageDef soundselect_page __attribute__((section(".data"))) = {
  * @param page page being drawn
  */
 void soundselectPageDraw(SoundtoolPageInfo *page) {
-    dlSetBlend(1);
+    dlSetBlend(SOUNDTOOL_BLEND);
     pagedrawbg(page, "SOUND SELECT");
 }
-#else
-/**
- * Draws the sound selection page.
- *
- * @behavior Sets the blend mode and draws the page frame titled for sound selection.
- * @param page page being drawn
- */
-void soundselectPageDraw(SoundtoolPageInfo *page) {
-    dlSetBlend(2);
-    pagedrawbg(page, (char *)(_st_rodata_start + 0x3698));
-}
-#endif
 
-/* The "%d" format string has no label of its own: it is the sdata string eight bytes past first_sound. */
-#define st_s_num (st_first_sound_area + 8)
 /**
  * Runs input and list filling for the sound selection page.
  *
@@ -499,7 +530,7 @@ void soundselectPageTick(SoundtoolPageInfo *page)
 		n = first_sound + i;
 		if (n < 1215) {
 			soundselect_menuitems[i + 11].text = sounds[n].name;
-			sprintf(s_st_nums[i], st_s_num, n);
+			sprintf(s_st_nums[i], "%d", n);
 			soundselect_menuitems[i + 1].text = s_st_nums[i];
 		} else {
 			soundselect_menuitems[i + 11].text = 0;
@@ -509,12 +540,10 @@ void soundselectPageTick(SoundtoolPageInfo *page)
 	page->numboxes = stdMenumake(page->boxes, &soundselect_menu);
 }
 
-#ifdef VERSION_US_1_1
-#else
+/** The message box page startMessage pushes over the sound tool. */
 SoundtoolPageDef message_page __attribute__((section(".data"))) = {
     (void (*)(SoundtoolPageInfo *))messagePageTick, (void (*)(SoundtoolPageInfo *))messagePageDraw, 0, 0
 };
-#endif
 
 /**
  * Draws the sound tool's message box.
@@ -539,7 +568,6 @@ static void messagePageDraw(void) {
 static int defaultmessagetick(void) {
     return (joyNewBut(0) & 0x50) != 0;
 }
-
 
 /**
  * Closes the message page once it is dismissed.
@@ -589,39 +617,53 @@ void startMessage(char *msg, u32 col, int (*fn)(void)) {
     frontPageSet(front->numpages, &message_page);
 }
 
-#ifndef VERSION_US_1_1
+/**
+ * Label of the highest volume, "Max".
+ * @note This version holds the label itself; the others hold its string table index.
+ */
 DispVal disp_vol __attribute__((section(".data"))) = {
-    100, 0x485, 0, 0
+    100,
+#ifdef VERSION_US_1_1
+    (int)"Max",
+#else
+    0x485,
+#endif
+    0, 0
 };
 
+/** The volume slider of the sound editor, 0 to 100 percent. */
 SoundtoolGvVal gv_volume __attribute__((section(".data"))) = {
     0, 0, 100, 1, &disp_vol, 0, 0, 0, 0, 0
 };
 
+/** Header of the sound editor menu and its 12 items. */
 SoundtoolMenu main_menu __attribute__((section(".data"))) = {
     12, 0x0040, 0x002c, 0, 0
 };
 
+/**
+ * Items of the sound editor menu.
+ * @behavior mainPageTick rewrites the text of item 1 with the current sample file name.
+ */
 SoundtoolMenuItem i0000[12] __attribute__((section(".data"))) = {
-    {st_s_sound, 0, 0, 1, 128, 0, 0, 0, 0, 0, 0, 0},
+    {"Sound:", 0, 0, 1, 128, 0, 0, 0, 0, 0, 0, 0},
     {0, 96, 0, 2, 1, &soundselect_page, 0, 5, 0, 0, 0, 0},
     {"(L1/R1: prev/next, START: play)", 96, 0, 3, 32, 0, 0, 0, 0, 0, 0, 0},
     {"Envelope:", 0, 0, 4, 160, 0, 0, 0, 0, 0, 0, 0},
-    {st_s_ar, 10, 30, 5, 32, 0, 2, 6, 0, 0, 0, 0},
-    {st_s_dr, 10, 0, 6, 32, 0, 5, 7, 0, 0, 0, 0},
-    {st_s_sr, 10, 0, 7, 32, 0, 6, 8, 0, 0, 0, 0},
-    {st_s_sl, 10, 0, 8, 32, 0, 7, 9, 0, 0, 0, 0},
-    {st_s_rr, 10, 0, 9, 32, 0, 8, 10, 0, 0, 0, 0},
-    {st_s_pitch, 0, 0, 10, 160, 0, 9, 11, 0, 0, 0, 0},
-    {st_s_vol, 0, 0, 11, 164, &gv_volume, 10, 12, 0, 0, 0, 0},
-    {st_s_save, 0, 0, 12, 32, 0, 11, 0, 0, 0, 0, 0},
+    {"AR", 10, 30, 5, 32, 0, 2, 6, 0, 0, 0, 0},
+    {"DR", 10, 0, 6, 32, 0, 5, 7, 0, 0, 0, 0},
+    {"SR", 10, 0, 7, 32, 0, 6, 8, 0, 0, 0, 0},
+    {"SL", 10, 0, 8, 32, 0, 7, 9, 0, 0, 0, 0},
+    {"RR", 10, 0, 9, 32, 0, 8, 10, 0, 0, 0, 0},
+    {"Pitch", 0, 0, 10, 160, 0, 9, 11, 0, 0, 0, 0},
+    {"Volume", 0, 0, 11, 164, &gv_volume, 10, 12, 0, 0, 0, 0},
+    {"SAVE!", 0, 0, 12, 32, 0, 11, 0, 0, 0, 0, 0},
 };
 
+/** The sound editor page. */
 SoundtoolPageDef main_page __attribute__((section(".data"))) = {
     mainPageTick, mainPageDraw, 2, 0
 };
-#endif
-
 
 /**
  * Draws the envelope panel with the current sustain level line.
@@ -674,7 +716,7 @@ void adsrvalueDraw(SoundtoolFrontBox *box)
 	i = box->id - 5;
 	v = snd.adsr[i];
 	if (i == 3) {
-		sprintf(buf, st_s_sound + 8, (float)v / 15.0f);
+		sprintf(buf, "%.2f", (float)v / 15.0f);
 	} else {
 		if (i == 0) {
 			t = lininctable[v];
@@ -701,23 +743,6 @@ void adsrvalueDraw(SoundtoolFrontBox *box)
 	textPrint(&x, &y, buf, 0x64646480);
 }
 
-#ifdef VERSION_US_1_1
-/* These sdata strings follow "%d" past first_sound in this order. */
-#define st_s_orig (st_first_sound_area + 0x68)
-#define st_s_nplus (st_first_sound_area + 0x70)
-#define st_s_n (st_first_sound_area + 0x78)
-#define st_s_oplus (st_first_sound_area + 0x80)
-#define st_s_o (st_first_sound_area + 0x88)
-#define ST_MAIN_BLEND 2
-#else
-/* These sdata strings follow "%d" past first_sound in this order. */
-#define st_s_orig (st_first_sound_area + 0x60)
-#define st_s_nplus (st_first_sound_area + 0x68)
-#define st_s_n (st_first_sound_area + 0x70)
-#define st_s_oplus (st_first_sound_area + 0x78)
-#define st_s_o (st_first_sound_area + 0x80)
-#define ST_MAIN_BLEND 1
-#endif
 /**
  * Draws the sound editor page with details of the current sound.
  *
@@ -731,7 +756,7 @@ void mainPageDraw(SoundtoolPageInfo *page)
 	int i, note, fine, n, oct;
 	char *s;
 	SoundtoolFrontBox *b;
-	dlSetBlend(ST_MAIN_BLEND);
+	dlSetBlend(SOUNDTOOL_BLEND);
 	pagedrawbg(page, vafmt("SOUND EDIT (%s)", sounds[snd.cursound].name));
 	if (frontGetBox(page, 5) == 0) {
 		return;
@@ -744,7 +769,7 @@ void mainPageDraw(SoundtoolPageInfo *page)
 	x = b->x + 224;
 	y = b->y;
 	if (note == 288) {
-		s = st_s_orig;
+		s = "Orig.";
 		x -= textWidth(s);
 		textPrint(&x, &y, s, 0x64646480);
 	} else {
@@ -758,9 +783,9 @@ void mainPageDraw(SoundtoolPageInfo *page)
 		x -= textWidth(s);
 		textPrint(&x, &y, s, 0x64646480);
 		if (oct > 0) {
-			s = vafmt(st_s_nplus, oct);
+			s = vafmt("N +%d", oct);
 		} else if (oct < 0) {
-			s = vafmt(st_s_n, oct);
+			s = vafmt("N %d", oct);
 		}
 		if (oct != 0) {
 			x = textWidth(s) - 324;
@@ -772,9 +797,9 @@ void mainPageDraw(SoundtoolPageInfo *page)
 			oct--;
 		}
 		if (oct > 0) {
-			s = vafmt(st_s_oplus, oct);
+			s = vafmt("O +%d", oct);
 		} else if (oct < 0) {
-			s = vafmt(st_s_o, oct);
+			s = vafmt("O %d", oct);
 		}
 		if (oct != 0) {
 			x = textWidth(s) - 424;
@@ -793,15 +818,6 @@ void mainPageDraw(SoundtoolPageInfo *page)
 	y = b->y + 20;
 	textPrint(&x, &y, s, 0x64646480);
 }
-#ifdef VERSION_US_1_1
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.p2align 3\n"
-	"\t.popsection\n"
-	".include \"asm/data/sound/soundtool.c.0/rodata.3758_3770.s\""
-);
-#endif
-
 /**
  * Runs the sound editor page and applies edits to the current sound.
  *
@@ -836,11 +852,7 @@ static void mainPageTick(SoundtoolPageInfo *page) {
     } else if (joyNewBut(0) & 0x40) {
         if (page->cur == 12) {
             sounddataSave();
-#ifdef VERSION_US_1_1
-            startMessage((char *)(_st_rodata_start + 0x3758), 0x7f7f7f80U, 0);
-#else
             startMessage("Sound data saved.", 0x7f7f7f80U, 0);
-#endif
         } else if (page->cur == 2) {
             first_sound = 0x80000000;
         }
@@ -875,77 +887,6 @@ static void mainPageTick(SoundtoolPageInfo *page) {
     i0000[1].text = sounds[snd.cursound].fname;
     page->numboxes += stdMenumake(page->boxes + page->numboxes, &main_menu);
 }
-
-#ifdef VERSION_EU
-__asm__(
-    "\t.pushsection .sdata,\"aw\",@progbits\n"
-    "\t.p2align 3\n"
-    "\t.asciz \"%d\"\n"
-    "\t.p2align 3\n"
-    "st_s_save:\n"
-    "\t.asciz \"SAVE!\"\n"
-    "\t.p2align 3\n"
-    "st_s_vol:\n"
-    "\t.asciz \"Volume\"\n"
-    "\t.p2align 3\n"
-    "st_s_pitch:\n"
-    "\t.asciz \"Pitch\"\n"
-    "\t.p2align 3\n"
-    "st_s_rr:\n"
-    "\t.asciz \"RR\"\n"
-    "\t.p2align 3\n"
-    "st_s_sl:\n"
-    "\t.asciz \"SL\"\n"
-    "\t.p2align 3\n"
-    "st_s_sr:\n"
-    "\t.asciz \"SR\"\n"
-    "\t.p2align 3\n"
-    "st_s_dr:\n"
-    "\t.asciz \"DR\"\n"
-    "\t.p2align 3\n"
-    "st_s_ar:\n"
-    "\t.asciz \"AR\"\n"
-    "\t.p2align 3\n"
-    "st_s_sound:\n"
-    "\t.asciz \"Sound:\"\n"
-    "\t.p2align 3\n"
-    "\t.asciz \"%.2f\"\n"
-    "\t.p2align 3\n"
-    "\t.asciz \"Orig.\"\n"
-    "\t.p2align 3\n"
-    "\t.asciz \"N +%d\"\n"
-    "\t.p2align 3\n"
-    "\t.asciz \"N %d\"\n"
-    "\t.p2align 3\n"
-    "\t.asciz \"O +%d\"\n"
-    "\t.p2align 3\n"
-    "\t.asciz \"O %d\"\n"
-    "\t.p2align 3\n"
-    "\t.popsection\n"
-);
-#elif !defined(VERSION_US_1_1)
-__asm__(
-    ".include \"asm/data/sound/soundtool.c.0/sdata.p1.0000_000c.s\"\n"
-    "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_save:\n\t.popsection\n"
-    ".include \"asm/data/sound/soundtool.c.0/sdata.p1.000c_0014.s\"\n"
-    "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_vol:\n\t.popsection\n"
-    ".include \"asm/data/sound/soundtool.c.0/sdata.p1.0014_001c.s\"\n"
-    "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_pitch:\n\t.popsection\n"
-    ".include \"asm/data/sound/soundtool.c.0/sdata.p1.001c_0024.s\"\n"
-    "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_rr:\n\t.popsection\n"
-    ".include \"asm/data/sound/soundtool.c.0/sdata.p1.0024_002c.s\"\n"
-    "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_sl:\n\t.popsection\n"
-    ".include \"asm/data/sound/soundtool.c.0/sdata.p1.002c_0034.s\"\n"
-    "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_sr:\n\t.popsection\n"
-    ".include \"asm/data/sound/soundtool.c.0/sdata.p1.0034_003c.s\"\n"
-    "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_dr:\n\t.popsection\n"
-    ".include \"asm/data/sound/soundtool.c.0/sdata.p1.003c_0044.s\"\n"
-    "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_ar:\n\t.popsection\n"
-    ".include \"asm/data/sound/soundtool.c.0/sdata.p1.0044_004c.s\"\n"
-    "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_sound:\n\t.popsection\n"
-    ".include \"asm/data/sound/soundtool.c.0/sdata.p1.004c_0084.s\""
-);
-#endif
 
 /**
  * Opens the in-game sound editor.

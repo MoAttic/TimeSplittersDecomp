@@ -20,6 +20,18 @@ Behavior:
 
 - menutick scrolls it for the player in focus and records the item selected with cross.
 
+### struct SndToolState
+
+```c
+struct SndToolState
+```
+
+The sound the editor is working on.
+
+Behavior:
+
+- setcursound fills it; the page tick and draw functions read it.
+
 ## Functions
 
 ### calcPitches

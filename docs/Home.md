@@ -227,7 +227,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - sound
   - [music](src/sound/music.md): 0 types, 15 functions
   - [sound](src/sound/sound.md): 5 types, 28 functions
-  - [soundtool](src/sound/soundtool.md): 1 type, 17 functions
+  - [soundtool](src/sound/soundtool.md): 2 types, 17 functions
   - [streamrpc](src/sound/streamrpc.md): 1 type, 2 functions
 - text
   - [text](src/text/text.md): 2 types, 11 functions

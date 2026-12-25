@@ -570,8 +570,7 @@ text/itckabelfont.c	0	text/itckabelfont.c	.sdata	0x003ae2b0	0x003ae2b8	data
 joy/joy.c	0	joy/joy.c	.sdata	0x003ae2b8	0x003ae2e4	data
 sound/sound.c	0	sound/sound.c	.sdata	0x003ae2e4	0x003ae318	data
 sound/music.c	0	sound/music.c	.sdata	0x003ae318	0x003ae330	data
-sound/soundtool.c	0	sound/soundtool.c	.sdata	0x003ae330	0x003ae354	data
-sound/soundtool.c	0	sound/soundtool.c	.sdata	0x003ae354	0x003ae3d8	data
+sound/soundtool.c	0	sound/soundtool.c	.sdata	0x003ae330	0x003ae3d8	data
 mcard/mcard.c	0	mcard/mcard.c	.sdata	0x003ae3d8	0x003ae440	data
 hittest/hittest.c	0	hittest/hittest.c	.sdata	0x003ae440	0x003ae444	data
 view/view.c	0	view/view.c	.sdata	0x003ae444	0x003ae450	data
