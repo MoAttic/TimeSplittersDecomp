@@ -113,6 +113,7 @@ Page: [include/chr](../include/chr.md)
 
 - [include/chr struct CnTeam](../include/chr.md#struct-cnteam): One entry of the teamNames table, read by the character code for the team colour.
 - [include/chr struct ChrTeamCol](../include/chr.md#struct-chrteamcol): One entry of the teamdata table, pairing a team name word with its display colour.
+- [include/chr struct ChrSounds](../include/chr.md#struct-chrsounds): Sound ids a character type speaks, reached through ChrDef.sounds.
 
 ## include/chr_layout.h
 

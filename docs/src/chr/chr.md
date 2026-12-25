@@ -56,18 +56,6 @@ Behavior:
 
 - The bounds code reads runs in order until end is negative, taking count vertices from index start.
 
-### struct CpSounds
-
-```c
-struct CpSounds
-```
-
-The sound ids a character definition lists.
-
-Behavior:
-
-- chrPreload queues each list up to its first zero entry.
-
 ## Functions
 
 ### chrRestart

@@ -32,6 +32,18 @@ Behavior:
 
 - Static data indexed by team number minus 1; chrSelectTeam copies the colour into character records.
 
+### struct ChrSounds
+
+```c
+struct ChrSounds
+```
+
+Sound ids a character type speaks, reached through ChrDef.sounds.
+
+Behavior:
+
+- chrPreload queues the hurt and death lists up to their first zero entry. The prop damage code picks a random entry of one of them, and the front end plays acting on the character selection stage.
+
 ## Functions
 
 None.

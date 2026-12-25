@@ -22,9 +22,898 @@ void *memAlloc(int size, int align);
 void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp);
 void propDrop(void *prop, ChrGunClear *chr, void *hand);
 
-__asm__(".include \"asm/data/chr/chr.c.0/data.s\"");
-#if defined(VERSION_US_1_1)
+/**
+ * Voice lines of the defaultmale sound group.
+ * @behavior Voice of the chrs unnamed types 39, 59, 65, 66, 67, 68, 73, 74, 75, 76, 77, 78.
+ */
+ChrSounds soundgroup_defaultmale = {
+    { 785, 786, 787, 788, 789, 790, 791, 792, 793, 798, 799, 0, 0, 0, 0, 0, 0, 0 },
+    { 794, 795, 796, 797, 800, 801 },
+    0
+};
+
+/**
+ * Voice lines of the F_COP sound group.
+ * @behavior Voice of chrs type 1 (Lt Malone).
+ */
+ChrSounds soundgroup_F_COP = {
+    { 1185, 1186, 1187, 1188, 1189, 1190, 1191, 1192, 1193, 1194, 1195, 0, 0, 0, 0, 0, 0, 0 },
+    { 1196, 1197, 1198, 1199, 1200, 1201 },
+    285
+};
+
+/**
+ * Voice lines of the F_ANGEL sound group.
+ * @behavior Voice of chrs type 7 (Angel Perez).
+ */
+ChrSounds soundgroup_F_ANGEL = {
+    { 419, 420, 421, 423, 426, 428, 429, 430, 432, 433, 434, 0, 0, 0, 0, 0, 0, 0 },
+    { 422, 424, 425, 427, 431, 435 },
+    282
+};
+
+/**
+ * Voice lines of the M_MRBIG sound group.
+ * @behavior Voice of chrs type 29 (Mr Big).
+ */
+ChrSounds soundgroup_M_MRBIG = {
+    { 437, 438, 441, 444, 445, 446, 447, 448, 450, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 436, 439, 440, 442, 443, 449 },
+    276
+};
+
+/**
+ * Voice lines of the M_FUTCOP sound group.
+ * @behavior Voice of chrs type 4 (Deacon Swain).
+ */
+ChrSounds soundgroup_M_FUTCOP = {
+    { 451, 452, 453, 455, 456, 457, 458, 460, 462, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 454, 459, 461, 463, 464, 465 },
+    277
+};
+
+/**
+ * Voice lines of the M_GRAVEN sound group.
+ * @behavior Voice of chrs type 14 (Dr Seth Graven).
+ */
+ChrSounds soundgroup_M_GRAVEN = {
+    { 466, 468, 469, 470, 472, 473, 474, 477, 478, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 467, 471, 475, 476, 479, 480 },
+    275
+};
+
+/**
+ * Voice lines of the M_LUMBERJACK sound group.
+ * @behavior Voice of chrs type 27 (Lumberjack).
+ */
+ChrSounds soundgroup_M_LUMBERJACK = {
+    { 481, 482, 487, 490, 491, 492, 493, 494, 495, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 483, 484, 485, 486, 488, 489 },
+    261
+};
+
+/**
+ * Voice lines of the M_CAPT_ASH sound group.
+ * @behavior Voice of chrs type 12 (Captain Ash).
+ */
+ChrSounds soundgroup_M_CAPT_ASH = {
+    { 498, 499, 500, 503, 504, 507, 508, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 496, 497, 501, 502, 505, 506 },
+    271
+};
+
+/**
+ * Voice lines of the C_BADASS sound group.
+ * @behavior Voice of chrs type 38 (Badass Cyborg).
+ */
+ChrSounds soundgroup_C_BADASS = {
+    { 509, 511, 512, 513, 514, 515, 521, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 510, 516, 517, 518, 519, 520 },
+    298
+};
+
+/**
+ * Voice lines of the F_LADYJAYNE sound group.
+ * @behavior Voice of chrs type 13 (Lady Jayne).
+ */
+ChrSounds soundgroup_F_LADYJAYNE = {
+    { 522, 523, 524, 526, 529, 530, 532, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 525, 527, 528, 531, 533, 534 },
+    278
+};
+
+/**
+ * Voice lines of the M_RESDOG sound group.
+ * @behavior Voice of chrs type 2 (Fingers McKenzie).
+ */
+ChrSounds soundgroup_M_RESDOG = {
+    { 535, 536, 538, 539, 541, 545, 546, 547, 548, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 537, 540, 542, 543, 544, 549 },
+    261
+};
+
+/**
+ * Voice lines of the F_SCIENTIST sound group.
+ * @behavior Voice of chrs type 15 (Dr Katje Nadir).
+ */
+ChrSounds soundgroup_F_SCIENTIST = {
+    { 550, 551, 552, 553, 554, 555, 558, 559, 560, 561, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 556, 557, 562, 563, 564, 565 },
+    280
+};
+
+/**
+ * Voice lines of the F_FUTCOP sound group.
+ * @behavior Voice of chrs type 5 (Chastity Detroit).
+ */
+ChrSounds soundgroup_F_FUTCOP = {
+    { 568, 570, 571, 572, 576, 566, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 577, 567, 569, 573, 574, 575 },
+    260
+};
+
+/**
+ * Voice lines of the F_STEWARDESS sound group.
+ * @behavior Voice of chrs type 54 (Stewardess).
+ */
+ChrSounds soundgroup_F_STEWARDESS = {
+    { 578, 579, 580, 581, 583, 584, 586, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 582, 585, 587, 588, 589, 590 },
+    257
+};
+
+/**
+ * Voice lines of the X_BUNNYGIRL sound group.
+ * @behavior Voice of chrs type 23 (Fun-Bunny).
+ */
+ChrSounds soundgroup_X_BUNNYGIRL = {
+    { 1129, 1130, 1131, 1133, 1135, 1136, 1137, 1138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1132, 1134, 1139, 1140, 1141, 1142 },
+    301
+};
+
+/**
+ * Voice lines of the F_SWAT sound group.
+ * @behavior Voice of chrs type 58 (Female Soldier).
+ */
+ChrSounds soundgroup_F_SWAT = {
+    { 591, 594, 595, 596, 597, 601, 602, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 592, 593, 598, 599, 600, 603 },
+    292
+};
+
+/**
+ * Voice lines of the F_SWAT2 sound group.
+ * @behavior Voice of chrs type 53 (Female SWAT).
+ */
+ChrSounds soundgroup_F_SWAT2 = {
+    { 591, 594, 595, 596, 597, 601, 602, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 592, 593, 598, 599, 600, 603 },
+    278
+};
+
+/**
+ * Voice lines of the U_PRIEST sound group.
+ * @behavior Voice of chrs type 49 (Priest Mutant).
+ */
+ChrSounds soundgroup_U_PRIEST = {
+    { 605, 606, 607, 608, 611, 613, 614, 615, 616, 617, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 604, 609, 610, 612, 618, 619 },
+    294
+};
+
+/**
+ * Voice lines of the M_WAITER sound group.
+ * @behavior Voice of chrs type 28 (Waiter).
+ */
+ChrSounds soundgroup_M_WAITER = {
+    { 620, 622, 624, 625, 626, 627, 628, 632, 633, 635, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 621, 623, 629, 630, 631, 634 },
+    299
+};
+
+/**
+ * Voice lines of the Z_JACKET sound group.
+ * @behavior Voice of chrs type 42 (Jacket Zombie).
+ */
+ChrSounds soundgroup_Z_JACKET = {
+    { 638, 639, 640, 644, 645, 646, 648, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 636, 637, 641, 642, 643, 647 },
+    287
+};
+
+/**
+ * Voice lines of the Z_SKULL sound group.
+ * @behavior No chrs entry points at it.
+ */
+ChrSounds soundgroup_Z_SKULL = {
+    { 650, 656, 657, 651, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 649, 651, 652, 653, 654, 655 },
+    268
+};
+
+/**
+ * Voice lines of the U_OVERALL sound group.
+ * @behavior Voice of chrs type 48 (Overall Mutant).
+ */
+ChrSounds soundgroup_U_OVERALL = {
+    { 650, 656, 657, 651, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 649, 651, 652, 653, 654, 655 },
+    264
+};
+
+/**
+ * Voice lines of the Z_GENERIC sound group.
+ * @behavior No chrs entry points at it.
+ */
+ChrSounds soundgroup_Z_GENERIC = {
+    { 658, 659, 663, 664, 665, 668, 669, 670, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 660, 661, 662, 666, 667, 671 },
+    0
+};
+
+/**
+ * Voice lines of the Z_SKULL2 sound group.
+ * @behavior Voice of chrs type 64 (Skull Zombie).
+ */
+ChrSounds soundgroup_Z_SKULL2 = {
+    { 658, 659, 663, 664, 665, 668, 669, 670, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 660, 661, 662, 666, 667, 671 },
+    268
+};
+
+/**
+ * Voice lines of the Z_BROWN sound group.
+ * @behavior Voice of chrs type 43 (Brown Zombie).
+ */
+ChrSounds soundgroup_Z_BROWN = {
+    { 658, 659, 663, 664, 665, 668, 669, 670, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 660, 661, 662, 666, 667, 671 },
+    287
+};
+
+/**
+ * Voice lines of the Z_GREEN sound group.
+ * @behavior Voice of chrs type 44 (Green Zombie).
+ */
+ChrSounds soundgroup_Z_GREEN = {
+    { 658, 659, 663, 664, 665, 668, 669, 670, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 660, 661, 662, 666, 667, 671 },
+    268
+};
+
+/**
+ * Voice lines of the U_HICK sound group.
+ * @behavior Voice of chrs type 45 (Hick Hyde).
+ */
+ChrSounds soundgroup_U_HICK = {
+    { 672, 673, 674, 675, 679, 682, 683, 685, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 676, 677, 678, 680, 681, 684 },
+    274
+};
+
+/**
+ * Voice lines of the Z_POLICE sound group.
+ * @behavior Voice of chrs type 40 (Police Zombie).
+ */
+ChrSounds soundgroup_Z_POLICE = {
+    { 686, 687, 688, 689, 690, 691, 692, 693, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 694, 695, 696, 697, 698, 699 },
+    287
+};
+
+/**
+ * Voice lines of the X_DUCKMAN sound group.
+ * @behavior Voice of chrs type 20 (Duckman).
+ */
+ChrSounds soundgroup_X_DUCKMAN = {
+    { 700, 701, 702, 703, 705, 706, 707, 709, 710, 711, 713, 0, 0, 0, 0, 0, 0, 0 },
+    { 704, 708, 712, 714, 715, 716 },
+    272
+};
+
+/**
+ * Voice lines of the M_COP sound group.
+ * @behavior Voice of chrs type 0 (Harry Tipper).
+ */
+ChrSounds soundgroup_M_COP = {
+    { 717, 718, 719, 720, 723, 725, 726, 730, 731, 732, 733, 0, 0, 0, 0, 0, 0, 0 },
+    { 721, 722, 724, 727, 728, 729 },
+    256
+};
+
+/**
+ * Voice lines of the X_IMPERSONATOR sound group.
+ * @behavior Voice of chrs type 21 (Impersonator).
+ */
+ChrSounds soundgroup_X_IMPERSONATOR = {
+    { 734, 735, 736, 737, 738, 739, 741, 747, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 740, 742, 743, 744, 745, 746 },
+    279
+};
+
+/**
+ * Voice lines of the C_TUXEDO sound group.
+ * @behavior Voice of chrs type 37 (Tuxedo Cyborg).
+ */
+ChrSounds soundgroup_C_TUXEDO = {
+    { 749, 751, 752, 755, 758, 759, 760, 761, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 748, 750, 753, 754, 756, 757 },
+    291
+};
+
+/**
+ * Voice lines of the U_INSECT sound group.
+ * @behavior Voice of chrs type 47 (Insect Mutant).
+ */
+ChrSounds soundgroup_U_INSECT = {
+    { 762, 763, 764, 766, 768, 769, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 765, 767, 770, 771, 772, 773 },
+    284
+};
+
+/**
+ * Voice lines of the F_ROBOT sound group.
+ * @behavior Voice of chrs type 9 (Gretel).
+ */
+ChrSounds soundgroup_F_ROBOT = {
+    { 775, 776, 777, 778, 779, 782, 783, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 774, 780, 781, 782, 783, 784 },
+    269
+};
+
+/**
+ * Voice lines of the Z_TEETHMUMMY sound group.
+ * @behavior Voice of chrs type 60 (Teeth Mummy).
+ */
+ChrSounds soundgroup_Z_TEETHMUMMY = {
+    { 802, 804, 806, 810, 811, 812, 813, 814, 816, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 803, 815, 805, 807, 808, 809 },
+    287
+};
+
+/**
+ * Voice lines of the Z_EYESMUMMY sound group.
+ * @behavior Voice of chrs type 61 (Eyes Mummy).
+ */
+ChrSounds soundgroup_Z_EYESMUMMY = {
+    { 802, 804, 806, 810, 811, 812, 813, 814, 816, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 803, 815, 805, 807, 808, 809 },
+    268
+};
+
+/**
+ * Voice lines of the F_RESDOG sound group.
+ * @behavior Voice of chrs type 3 (Ravelle Velvet).
+ */
+ChrSounds soundgroup_F_RESDOG = {
+    { 821, 822, 823, 824, 826, 827, 829, 830, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 817, 818, 819, 820, 825, 828 },
+    273
+};
+
+/**
+ * Voice lines of the F_ZOMBIE sound group.
+ * @behavior Voice of chrs type 41 (Girl Zombie).
+ */
+ChrSounds soundgroup_F_ZOMBIE = {
+    { 831, 836, 837, 838, 840, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 832, 833, 834, 835, 839, 841 },
+    289
+};
+
+/**
+ * Voice lines of the U_FISHWIFE sound group.
+ * @behavior Voice of chrs type 46 (Fishwife Mutant).
+ */
+ChrSounds soundgroup_U_FISHWIFE = {
+    { 831, 836, 837, 838, 840, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 832, 833, 834, 835, 839, 841 },
+    289
+};
+
+/**
+ * Voice lines of the F_CHEERLEADER sound group.
+ * @behavior Voice of chrs type 11 (Mary-Beth).
+ */
+ChrSounds soundgroup_F_CHEERLEADER = {
+    { 843, 844, 845, 850, 846, 851, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 842, 846, 847, 848, 849, 851 },
+    283
+};
+
+/**
+ * Voice lines of the C_SIAMESE sound group.
+ * @behavior Voice of chrs type 36 (Siamese Cyborg).
+ */
+ChrSounds soundgroup_C_SIAMESE = {
+    { 852, 853, 854, 855, 856, 858, 862, 865, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 857, 859, 860, 861, 863, 864 },
+    264
+};
+
+/**
+ * Voice lines of the X_GINGER sound group.
+ * @behavior Voice of chrs type 22 (Ginger).
+ */
+ChrSounds soundgroup_X_GINGER = {
+    { 878, 879, 880, 881, 883, 884, 885, 886, 887, 888, 889, 895, 0, 0, 0, 0, 0, 0 },
+    { 882, 890, 891, 892, 893, 894 },
+    297
+};
+
+/**
+ * Voice lines of the RED_ALIEN sound group.
+ * @behavior Voice of chrs type 33 (Red Alien).
+ */
+ChrSounds soundgroup_RED_ALIEN = {
+    { 866, 867, 870, 871, 873, 875, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 868, 869, 872, 874, 876, 877 },
+    255
+};
+
+/**
+ * Voice lines of the GREEN_ALIEN sound group.
+ * @behavior Voice of chrs type 34 (Green Alien).
+ */
+ChrSounds soundgroup_GREEN_ALIEN = {
+    { 1115, 1116, 1117, 1118, 1120, 1121, 1123, 1124, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1119, 1122, 1125, 1126, 1127, 1128 },
+    255
+};
+
+/**
+ * Voice lines of the A_PILLAR sound group.
+ * @behavior Voice of chrs type 31 (Pillar Alien).
+ */
+ChrSounds soundgroup_A_PILLAR = {
+    { 1202, 1203, 1204, 1205, 1206, 1207, 1208, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1209, 1210, 1211, 1212, 1213, 1214 },
+    286
+};
+
+/**
+ * Voice lines of the M_PEEKABOO sound group.
+ * @behavior Voice of chrs type 10 (Peekaboo Jones).
+ */
+ChrSounds soundgroup_M_PEEKABOO = {
+    { 896, 898, 899, 901, 903, 905, 906, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 897, 900, 902, 904, 907, 908 },
+    281
+};
+
+/**
+ * Voice lines of the F_CLEANER sound group.
+ * @behavior Voice of chrs type 17 (Olga Strom).
+ */
+ChrSounds soundgroup_F_CLEANER = {
+    { 909, 911, 912, 913, 914, 915, 916, 917, 918, 919, 920, 921, 923, 0, 0, 0, 0, 0 },
+    { 910, 922, 924, 925, 926, 927 },
+    270
+};
+
+/**
+ * Voice lines of the M_SWAT sound group.
+ * @behavior Voice of chrs type 55 (Male Soldier).
+ */
+ChrSounds soundgroup_M_SWAT = {
+    { 928, 929, 930, 931, 933, 935, 936, 937, 938, 939, 940, 941, 0, 0, 0, 0, 0, 0 },
+    { 932, 933, 942, 943, 944, 945 },
+    262
+};
+
+/**
+ * Voice lines of the M_SWAT2 sound group.
+ * @behavior Voice of chrs type 50 (Male SWAT).
+ */
+ChrSounds soundgroup_M_SWAT2 = {
+    { 928, 929, 930, 931, 933, 935, 936, 937, 938, 939, 940, 941, 0, 0, 0, 0, 0, 0 },
+    { 932, 933, 942, 943, 944, 945 },
+    277
+};
+
+/**
+ * Voice lines of the M_SWATMASK sound group.
+ * @behavior Voice of chrs type 57 (Shock Trooper).
+ */
+ChrSounds soundgroup_M_SWATMASK = {
+    { 928, 929, 930, 931, 933, 935, 936, 937, 938, 939, 940, 941, 0, 0, 0, 0, 0, 0 },
+    { 932, 933, 942, 943, 944, 945 },
+    262
+};
+
+/**
+ * Voice lines of the M_SWATMASK2 sound group.
+ * @behavior Voice of chrs type 51 (Gasmask SWAT).
+ */
+ChrSounds soundgroup_M_SWATMASK2 = {
+    { 946, 947, 948, 949, 950, 952, 954, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 951, 953, 955, 956, 957, 958 },
+    293
+};
+
+/**
+ * Voice lines of the M_VEILMASK sound group.
+ * @behavior Voice of chrs type 52 (Veiled SWAT).
+ */
+ChrSounds soundgroup_M_VEILMASK = {
+    { 928, 929, 930, 931, 933, 935, 936, 937, 938, 939, 940, 941, 0, 0, 0, 0, 0, 0 },
+    { 932, 933, 942, 943, 944, 945 },
+    293
+};
+
+/**
+ * Voice lines of the M_MILGAS sound group.
+ * @behavior Voice of chrs type 56 (Gasmask Soldier).
+ */
+ChrSounds soundgroup_M_MILGAS = {
+    { 946, 947, 948, 949, 950, 952, 954, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 951, 953, 955, 956, 957, 958 },
+    258
+};
+
+/**
+ * Voice lines of the M_SUITHOOD sound group.
+ * @behavior Voice of chrs type 62 (Suit Hoodlum).
+ */
+ChrSounds soundgroup_M_SUITHOOD = {
+    { 960, 961, 962, 964, 965, 966, 967, 968, 969, 970, 971, 0, 0, 0, 0, 0, 0, 0 },
+    { 959, 963, 972, 973, 974, 975 },
+    261
+};
+
+/**
+ * Voice lines of the F_CYBORG sound group.
+ * @behavior Voice of chrs type 35 (Female Cyborg).
+ */
+ChrSounds soundgroup_F_CYBORG = {
+    { 976, 977, 979, 980, 981, 982, 983, 984, 985, 986, 988, 989, 0, 0, 0, 0, 0, 0 },
+    { 978, 987, 990, 991, 992, 993 },
+    288
+};
+
+/**
+ * Voice lines of the M_CULTIST sound group.
+ * @behavior Voice of chrs type 19 (Cultist).
+ */
+ChrSounds soundgroup_M_CULTIST = {
+    { 995, 996, 997, 998, 999, 1000, 1001, 1003, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 994, 1002, 1004, 1005, 1006, 1007 },
+    0
+};
+
+/**
+ * Voice lines of the F_PRIESTESS sound group.
+ * @behavior Voice of chrs type 26 (Priestess).
+ */
+ChrSounds soundgroup_F_PRIESTESS = {
+    { 1008, 1009, 1010, 1011, 1013, 1015, 1016, 1017, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1013, 1014, 1018, 1019, 1020, 1021 },
+    273
+};
+
+/**
+ * Voice lines of the F_ALIEN sound group.
+ * @behavior Voice of chrs type 30 (Female Alien).
+ */
+ChrSounds soundgroup_F_ALIEN = {
+    { 1022, 1023, 1024, 1026, 1027, 1028, 1029, 1030, 1032, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1025, 1031, 1033, 1034, 1035, 1036 },
+    295
+};
+
+/**
+ * Voice lines of the M_ROBOT sound group.
+ * @behavior Voice of chrs type 8 (R108).
+ */
+ChrSounds soundgroup_M_ROBOT = {
+    { 1037, 1038, 1039, 1041, 1042, 1044, 1045, 1046, 1047, 1048, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1040, 1043, 1049, 1050, 1051, 1052 },
+    263
+};
+
+/**
+ * Voice lines of the M_CLEANER sound group.
+ * @behavior Voice of chrs type 16 (Jacques Misere).
+ */
+ChrSounds soundgroup_M_CLEANER = {
+    { 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1063, 1064, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1061, 1062, 1065, 1066, 1067, 1068 },
+    258
+};
+
+/**
+ * Voice lines of the M_COOK sound group.
+ * @behavior Voice of chrs type 63 (Chef).
+ */
+ChrSounds soundgroup_M_COOK = {
+    { 1069, 1070, 1074, 1075, 1076, 1077, 1078, 1079, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1071, 1072, 1073, 1080, 1081, 1082 },
+    259
+};
+
+/**
+ * Voice lines of the X_ROBOFISH sound group.
+ * @behavior Voice of chrs type 24 (Robofish).
+ */
+ChrSounds soundgroup_X_ROBOFISH = {
+    { 1083, 1084, 1085, 1086, 1087, 1088, 1089, 1091, 1092, 1093, 1095, 1096, 0, 0, 0, 0, 0, 0 },
+    { 1090, 1094, 1097, 1098, 1099, 1100 },
+    267
+};
+
+/**
+ * Voice lines of the A_FLOAT sound group.
+ * @behavior Voice of chrs type 32 (Float Alien).
+ */
+ChrSounds soundgroup_A_FLOAT = {
+    { 1101, 1102, 1103, 1106, 1107, 1108, 1109, 1110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1104, 1105, 1111, 1112, 1113, 1114 },
+    300
+};
+
+/**
+ * Voice lines of the M_HOOD sound group.
+ * @behavior Voice of chrs type 18 (Malehood).
+ */
+ChrSounds soundgroup_M_HOOD = {
+    { 1157, 1158, 1159, 1161, 1163, 1164, 1165, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1160, 1162, 1166, 1167, 1168, 1169 },
+    266
+};
+
+/**
+ * Voice lines of the M_SMARINE sound group.
+ * @behavior Voice of chrs type 6 (Sebastian Photon).
+ */
+ChrSounds soundgroup_M_SMARINE = {
+    { 1170, 1171, 1172, 1173, 1174, 1175, 1177, 1178, 1180, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1176, 1179, 1181, 1182, 1183, 1184 },
+    265
+};
+
+/**
+ * Voice lines of the M_SAILORBOY sound group.
+ * @behavior Voice of the chrs unnamed type 25.
+ */
+ChrSounds soundgroup_M_SAILORBOY = {
+    { 785, 786, 787, 788, 789, 790, 791, 792, 793, 798, 799, 0, 0, 0, 0, 0, 0, 0 },
+    { 794, 795, 796, 797, 800, 801 },
+    0
+};
+
+/**
+ * Voice lines of the Z_SPLITTER1 sound group.
+ * @behavior Voice of chrs type 69 (TimeSplitter).
+ */
+ChrSounds soundgroup_Z_SPLITTER1 = {
+    { 1143, 1144, 1145, 1147, 1148, 1149, 1151, 1152, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1146, 1150, 1153, 1154, 1155, 1156 },
+    296
+};
+
+/**
+ * Voice lines of the Z_SPLITTER2 sound group.
+ * @behavior Voice of chrs type 70 (TimeSplitter).
+ */
+ChrSounds soundgroup_Z_SPLITTER2 = {
+    { 1143, 1144, 1145, 1147, 1148, 1149, 1151, 1152, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1146, 1150, 1153, 1154, 1155, 1156 },
+    296
+};
+
+/**
+ * Voice lines of the Z_SPLITTER3 sound group.
+ * @behavior Voice of chrs type 71 (TimeSplitter).
+ */
+ChrSounds soundgroup_Z_SPLITTER3 = {
+    { 1143, 1144, 1145, 1147, 1148, 1149, 1151, 1152, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1146, 1150, 1153, 1154, 1155, 1156 },
+    290
+};
+
+/**
+ * Voice lines of the Z_SPLITTER4 sound group.
+ * @behavior Voice of chrs type 72 (TimeSplitter).
+ */
+ChrSounds soundgroup_Z_SPLITTER4 = {
+    { 1143, 1144, 1145, 1147, 1148, 1149, 1151, 1152, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1146, 1150, 1153, 1154, 1155, 1156 },
+    296
+};
+
+/**
+ * Voice lines of the BLUEROBOT sound group.
+ * @behavior Voice of chrs type 79 (BlueRobot).
+ */
+ChrSounds soundgroup_BLUEROBOT = {
+    { 509, 511, 512, 513, 514, 515, 521, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 510, 516, 517, 518, 519, 520 },
+    0
+};
+
+/**
+ * Flinch sound of each character type.
+ * @behavior Indexed by character type; anim.c plays the entry for the actor it animates.
+ */
+int flinchsfx[80] = {
+    723, 1195, 544, 827, 457, 572, 1180, 426, 1048, 782, 906, 850, 500, 522, 477, 561, 1064, 923, 1165, 1003,
+    711, 735, 895, 1138, 1096, 799, 1017, 491, 635, 450, 1032, 1208, 1110, 873, 1124, 989, 865, 756, 514, 799,
+    693, 839, 645, 658, 658, 678, 839, 769, 657, 605, 941, 954, 941, 594, 581, 941, 954, 941, 594, 799, 804,
+    804, 971, 1079, 658, 799, 799, 799, 799, 1152, 1152, 1152, 1152, 799, 799, 799, 799, 799, 799, 514
+};
+
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/chr/chr.c.0/data.10c8_1fc8.s\"");
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0460.s\"");
+#else
+/**
+ * Character type table: name ids, voice lines, models, body size and scale of each type.
+ * @behavior Indexed by character type. chrNew, chrPreload and chrGetScale read it. US 1.1 stores name string
+ *     pointers in the first words and assembles this table from the ROM dump.
+ */
+ChrDef chrs[80] = {
+    /* 0: Harry Tipper */
+    { 32, 33, (int)&soundgroup_M_COP, 0, 80, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 1: Lt Malone */
+    { 34, 35, (int)&soundgroup_F_COP, 1, 81, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 2: Fingers McKenzie */
+    { 36, 36, (int)&soundgroup_M_RESDOG, 2, 82, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 3: Ravelle Velvet */
+    { 37, 37, (int)&soundgroup_F_RESDOG, 3, 83, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 4: Deacon Swain */
+    { 38, 38, (int)&soundgroup_M_FUTCOP, 4, 84, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 5: Chastity Detroit */
+    { 39, 39, (int)&soundgroup_F_FUTCOP, 5, 85, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 6: Sebastian Photon */
+    { 40, 40, (int)&soundgroup_M_SMARINE, 6, 86, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 7: Angel Perez */
+    { 41, 41, (int)&soundgroup_F_ANGEL, 7, 87, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 8: R108 */
+    { 42, 42, (int)&soundgroup_M_ROBOT, 8, 88, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 9: Gretel */
+    { 43, 43, (int)&soundgroup_F_ROBOT, 9, 89, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 10: Peekaboo Jones */
+    { 44, 44, (int)&soundgroup_M_PEEKABOO, 10, 90, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 11: Mary-Beth */
+    { 45, 46, (int)&soundgroup_F_CHEERLEADER, 11, 91, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 12: Captain Ash */
+    { 47, 47, (int)&soundgroup_M_CAPT_ASH, 12, 92, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 13: Lady Jayne */
+    { 48, 48, (int)&soundgroup_F_LADYJAYNE, 13, 93, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 14: Dr Seth Graven */
+    { 49, 49, (int)&soundgroup_M_GRAVEN, 14, 94, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 15: Dr Katje Nadir */
+    { 50, 50, (int)&soundgroup_F_SCIENTIST, 15, 95, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 16: Jacques Misere */
+    { 51, 51, (int)&soundgroup_M_CLEANER, 16, 96, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 17: Olga Strom */
+    { 52, 52, (int)&soundgroup_F_CLEANER, 17, 97, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 18: Malehood */
+    { 53, 53, (int)&soundgroup_M_HOOD, 18, 98, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 19: Cultist */
+    { 54, 54, (int)&soundgroup_M_CULTIST, 19, 99, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 20: Duckman */
+    { 55, 56, (int)&soundgroup_X_DUCKMAN, 20, 100, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 21: Impersonator */
+    { 57, 58, (int)&soundgroup_X_IMPERSONATOR, 21, 101, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 22: Ginger */
+    { 59, 60, (int)&soundgroup_X_GINGER, 22, 102, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 23: Fun-Bunny */
+    { 61, 62, (int)&soundgroup_X_BUNNYGIRL, 23, 103, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 24: Robofish */
+    { 63, 63, (int)&soundgroup_X_ROBOFISH, 24, 104, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 0.65f },
+    /* 25: - */
+    { 64, 64, (int)&soundgroup_M_SAILORBOY, 25, 105, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 26: Priestess */
+    { 65, 65, (int)&soundgroup_F_PRIESTESS, 26, 106, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 27: Lumberjack */
+    { 66, 66, (int)&soundgroup_M_LUMBERJACK, 27, 107, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 28: Waiter */
+    { 67, 68, (int)&soundgroup_M_WAITER, 28, 108, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 29: Mr Big */
+    { 69, 69, (int)&soundgroup_M_MRBIG, 29, 109, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 30: Female Alien */
+    { 70, 70, (int)&soundgroup_F_ALIEN, 30, 110, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 31: Pillar Alien */
+    { 71, 71, (int)&soundgroup_A_PILLAR, 31, 111, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 32: Float Alien */
+    { 72, 72, (int)&soundgroup_A_FLOAT, 32, 112, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 33: Red Alien */
+    { 73, 73, (int)&soundgroup_RED_ALIEN, 33, 113, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 34: Green Alien */
+    { 74, 74, (int)&soundgroup_GREEN_ALIEN, 34, 114, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 35: Female Cyborg */
+    { 75, 75, (int)&soundgroup_F_CYBORG, 35, 115, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 36: Siamese Cyborg */
+    { 76, 76, (int)&soundgroup_C_SIAMESE, 36, 116, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 37: Tuxedo Cyborg */
+    { 77, 77, (int)&soundgroup_C_TUXEDO, 37, 117, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 38: Badass Cyborg */
+    { 78, 78, (int)&soundgroup_C_BADASS, 38, 118, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 39: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 39, 119, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 40: Police Zombie */
+    { 79, 79, (int)&soundgroup_Z_POLICE, 40, 120, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 41: Girl Zombie */
+    { 80, 80, (int)&soundgroup_F_ZOMBIE, 41, 121, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 42: Jacket Zombie */
+    { 81, 81, (int)&soundgroup_Z_JACKET, 42, 122, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 43: Brown Zombie */
+    { 82, 82, (int)&soundgroup_Z_BROWN, 43, 123, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 44: Green Zombie */
+    { 83, 83, (int)&soundgroup_Z_GREEN, 44, 124, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 45: Hick Hyde */
+    { 84, 84, (int)&soundgroup_U_HICK, 45, 125, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 46: Fishwife Mutant */
+    { 85, 85, (int)&soundgroup_U_FISHWIFE, 46, 126, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 47: Insect Mutant */
+    { 86, 86, (int)&soundgroup_U_INSECT, 47, 127, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 48: Overall Mutant */
+    { 87, 87, (int)&soundgroup_U_OVERALL, 48, 128, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 49: Priest Mutant */
+    { 88, 88, (int)&soundgroup_U_PRIEST, 49, 129, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 50: Male SWAT */
+    { 89, 89, (int)&soundgroup_M_SWAT2, 50, 130, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 51: Gasmask SWAT */
+    { 90, 90, (int)&soundgroup_M_SWATMASK2, 51, 131, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 52: Veiled SWAT */
+    { 91, 91, (int)&soundgroup_M_VEILMASK, 52, 132, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 53: Female SWAT */
+    { 92, 92, (int)&soundgroup_F_SWAT2, 53, 133, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 54: Stewardess */
+    { 93, 94, (int)&soundgroup_F_STEWARDESS, 54, 134, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 55: Male Soldier */
+    { 95, 95, (int)&soundgroup_M_SWAT, 55, 135, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 56: Gasmask Soldier */
+    { 96, 96, (int)&soundgroup_M_MILGAS, 56, 136, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 57: Shock Trooper */
+    { 97, 97, (int)&soundgroup_M_SWATMASK, 57, 137, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 58: Female Soldier */
+    { 98, 98, (int)&soundgroup_F_SWAT, 58, 138, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 59: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 59, 139, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 60: Teeth Mummy */
+    { 99, 99, (int)&soundgroup_Z_TEETHMUMMY, 60, 140, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 61: Eyes Mummy */
+    { 100, 100, (int)&soundgroup_Z_EYESMUMMY, 61, 141, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 62: Suit Hoodlum */
+    { 101, 101, (int)&soundgroup_M_SUITHOOD, 62, 142, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 63: Chef */
+    { 102, 103, (int)&soundgroup_M_COOK, 63, 143, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 64: Skull Zombie */
+    { 104, 104, (int)&soundgroup_Z_SKULL2, 64, 144, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 65: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 65, 145, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 66: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 66, 146, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 67: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 67, 147, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 68: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 68, 148, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 69: TimeSplitter */
+    { 105, 105, (int)&soundgroup_Z_SPLITTER1, 69, 149, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 70: TimeSplitter */
+    { 105, 105, (int)&soundgroup_Z_SPLITTER2, 70, 150, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 71: TimeSplitter */
+    { 105, 105, (int)&soundgroup_Z_SPLITTER3, 71, 151, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 72: TimeSplitter */
+    { 105, 105, (int)&soundgroup_Z_SPLITTER4, 72, 152, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 73: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 73, 153, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 74: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 74, 154, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 75: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 75, 155, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 76: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 76, 156, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 77: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 77, 157, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 78: - */
+    { 64, 64, (int)&soundgroup_defaultmale, 78, 158, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 79: BlueRobot */
+    { 106, 106, (int)&soundgroup_BLUEROBOT, 79, -1, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+};
 #endif
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/chr/chr.c.0/sdata.0000_0038.s\"");
@@ -1546,17 +2435,6 @@ void chrSelectTeam(ChrSelect *chr) {
         break;
     }
 }
-/**
- * The sound ids a character definition lists.
- * @behavior chrPreload queues each list up to its first zero entry.
- */
-typedef struct {
-    /** First sound list, zero terminated. */
-    short a[18];
-    /** Second sound list, zero terminated. */
-    short b[6];
-} CpSounds;
-
 void propAddPreLoad(int prop);
 void soundAddPreLoad(int snd);
 
@@ -1570,15 +2448,15 @@ void soundAddPreLoad(int snd);
  *     entry past its end.
  */
 void chrPreload(int chr, int head) {
-    CpSounds *s = (CpSounds *)chrs[chr].sounds;
+    ChrSounds *s = (ChrSounds *)chrs[chr].sounds;
     int i;
     int p;
     propAddPreLoad(chrs[chr].model);
-    for (i = 0; s->a[i] != 0 && i < 18; i++) {
-        soundAddPreLoad(s->a[i]);
+    for (i = 0; s->hurt[i] != 0 && i < 18; i++) {
+        soundAddPreLoad(s->hurt[i]);
     }
-    for (i = 0; s->b[i] != 0 && i < 6; i++) {
-        soundAddPreLoad(s->b[i]);
+    for (i = 0; s->death[i] != 0 && i < 6; i++) {
+        soundAddPreLoad(s->death[i]);
     }
     p = chrGetChrHeadProp(chr, head);
     if (p != -1) {

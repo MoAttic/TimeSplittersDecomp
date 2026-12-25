@@ -31,6 +31,20 @@ typedef struct {
     unsigned int col;
 } ChrTeamCol;
 
+/**
+ * Sound ids a character type speaks, reached through ChrDef.sounds.
+ * @behavior chrPreload queues the hurt and death lists up to their first zero entry. The prop damage code picks
+ * a random entry of one of them, and the front end plays acting on the character selection stage.
+ */
+typedef struct {
+    /** Lines for a hit that does not kill, ended early by 0. */
+    short hurt[18];
+    /** Death lines, ended early by 0. */
+    short death[6];
+    /** Line spoken while the character poses in the front end, or 0. */
+    short acting;
+} ChrSounds;
+
 extern float fbbMax[], fbbMin[];
 extern float fpcMax[], fpcMin[];
 extern float boundsMinT[], boundsMaxT[];
