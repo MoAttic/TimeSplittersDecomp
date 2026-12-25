@@ -574,8 +574,8 @@ game/cheats.c	0	game/cheats.c	.sdata	0x003a27e8	0x003a2958	data
 game/demo.c	0	game/demo.c	.sdata	0x003a2958	0x003a2960	data
 lv/lv.c	0	lv/lv.c	.sdata	0x003a2960	0x003a2a38	data
 lv/lvsetup.c	0	lv/lvsetup.c	.sdata	0x003a2a38	0x003a2a70	data
-front/frontfx.c	0	front/frontfx.c	.sdata	0x003a2a70	0x003a2acc	data
-front/front.c	0	front/front.c	.sdata	0x003a2acc	0x003a2b18	data
+front/frontfx.c	0	front/frontfx.c	.sdata	0x003a2a70	0x003a2ad0	data
+front/front.c	0	front/front.c	.sdata	0x003a2ad0	0x003a2b18	data
 front/menus.c	0	front/menus.c	.sdata	0x003a2b18	0x003a2b3c	data
 front/gui.c	0	front/gui.c	.sdata	0x003a2b3c	0x003a2b4a	data
 front/textbox.c	0	front/textbox.c	.sdata	0x003a2b4a	0x003a2b78	data

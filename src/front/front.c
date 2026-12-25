@@ -62,42 +62,39 @@
 
 
 
-#if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/front/front.c.0/sdata.s\"");
-#elif defined(VERSION_EU)
-__asm__(".include \"asm/data/front/front.c.0/sdata.s\"");
-#else
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	".set gvFmtFloatName, . + 0x4\n"
-	".set gvFmtFloat, . + 0xc\n"
-	".set gvFmtIntName, . + 0x14\n"
-	".set gvFmtInt, . + 0x1c\n"
-	"\t.word 0x00000000, 0x66332e25, 0x00732520, 0x66332e25\n"
-	"\t.word 0x00000000, 0x25206425, 0x00000073, 0x00006425\n"
-	"\t.popsection\n"
-	".pushsection .sdata.p1,\"aw\",@progbits\n"
-	"\t.align 2\n"
-	"\t.globl front\n"
-	"front:\n"
-	"\t.word 0x00000000\n"
-	"\t.popsection\n"
-);
-#endif
-
-
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/front.c.0/data.s\"");
+/** A display table label: US 1.1 stores the English string itself. */
+#define DISP_LABEL(id, english) ((int)(english))
 #else
-GVDisp disp_off[2] = { { 0, 113 }, { 0, 0 } };
-GVDisp disp_none[2] = { { 0, 111 }, { 0, 0 } };
-GVDisp disp_onoff[3] = { { 0, 113 }, { 1, 112 }, { 0, 0 } };
-GVDisp disp_yesno[3] = { { 0, 115 }, { 1, 114 }, { 0, 0 } };
-static signed char btnticks[4][4] = {
-	{8,8,8,8}, {8,8,8,8}, {8,8,8,8}, {8,8,8,8}
-};
-FrontDef frontdefs[4] = { { 0 } };
+/** A display table label: later builds store the string table id. */
+#define DISP_LABEL(id, english) (id)
 #endif
+
+/** Labels of a setting whose zero value reads as off. */
+GVDisp disp_off[2] = { { 0, DISP_LABEL(113, "Off") }, { 0, 0 } };
+/** Labels of a setting whose zero value reads as none. */
+GVDisp disp_none[2] = { { 0, DISP_LABEL(111, "None") }, { 0, 0 } };
+/** Labels of an off or on switch. */
+GVDisp disp_onoff[3] = { { 0, DISP_LABEL(113, "Off") }, { 1, DISP_LABEL(112, "On") }, { 0, 0 } };
+/** Labels of a no or yes choice. */
+GVDisp disp_yesno[3] = { { 0, DISP_LABEL(115, "No") }, { 1, DISP_LABEL(114, "Yes") }, { 0, 0 } };
+/** Frames each player has held up, down, left and right, for auto repeat. */
+static signed char btnticks[4][4] = {
+    {8,8,8,8}, {8,8,8,8}, {8,8,8,8}, {8,8,8,8}
+};
+/** Front end state of each of the four players. */
+FrontDef frontdefs[4] = { { 0 } };
+
+/** Format of a named fixed point value with a suffix. */
+char gvFmtFloatName[] = "%.3f %s";
+/** Format of a fixed point value. */
+char gvFmtFloat[] = "%.3f";
+/** Format of a whole value with a suffix. */
+char gvFmtIntName[] = "%d %s";
+/** Format of a whole value. */
+char gvFmtInt[] = "%d";
+/** Front end state of the player being handled. */
+FrontDef *front = 0;
 
 
 float speed_x __attribute__((section(".sbss"))) = 0;

@@ -596,8 +596,8 @@ game/demo.c	0	game/demo.c	.sdata	0x003c8998	0x003c89a0	data
 lv/lv.c	0	lv/lv.c	.sdata	0x003c89a0	0x003c89b8	data
 lv/lvsetup.c	0	lv/lvsetup.c	.sdata	0x003c89b8	0x003c89c8	data
 front/loading.c	0	front/loading.c	.sdata	0x003c89c8	0x003c89e0	data
-front/frontfx.c	0	front/frontfx.c	.sdata	0x003c89e0	0x003c8a3c	data
-front/front.c	0	front/front.c	.sdata	0x003c8a3c	0x003c8a60	data
+front/frontfx.c	0	front/frontfx.c	.sdata	0x003c89e0	0x003c8a40	data
+front/front.c	0	front/front.c	.sdata	0x003c8a40	0x003c8a60	data
 front/menus.c	0	front/menus.c	.sdata	0x003c8a60	0x003c8a84	data
 front/gui.c	0	front/gui.c	.sdata	0x003c8a84	0x003c8a86	data
 front/textbox.c	0	front/textbox.c	.sdata	0x003c8a86	0x003c8a90	data
