@@ -154,18 +154,6 @@ Behavior:
 
 - Returned by bgGetVolume and read by doorNewInVolume; owned by the background data.
 
-### struct PropGun
-
-```c
-struct PropGun
-```
-
-View of a 400 byte weapon definition: its ammunition type and flags.
-
-Behavior:
-
-- Entries of the guns table, indexed by weapon number. Prop code only reads them.
-
 ### struct PickupCombo
 
 ```c
@@ -189,54 +177,6 @@ Escort objective entry naming the prop being escorted.
 Behavior:
 
 - Read by pickupPropTick so the escorted character collects nothing in that mode.
-
-### struct RTFront
-
-```c
-struct RTFront
-```
-
-View of the front end state that exposes the pause flag.
-
-Behavior:
-
-- Read through the front global so turret input is ignored while paused.
-
-### struct ChrTickTeam
-
-```c
-struct ChrTickTeam
-```
-
-View of the record a character points to for its glow team.
-
-Behavior:
-
-- chrPropTick reads it from character record offset 4516 to colour the pulse; when the pointer is null the instance's own colour is used.
-
-### struct PdChallengeMod
-
-```c
-struct PdChallengeMod
-```
-
-Per character damage modifiers of a challenge.
-
-Behavior:
-
-- An entry of the challenge setup table, indexed by character number and read by propDamage.
-
-### struct PdHud
-
-```c
-struct PdHud
-```
-
-View of a 352 byte HUD record that receives the damage flash.
-
-Behavior:
-
-- Entries of hudparms, indexed by player number.
 
 ### struct PropOverride
 
@@ -372,18 +312,6 @@ Behavior:
 
 - Returned by enemyGetPadProp; read when a dropped bag lands.
 
-### struct PropWindow
-
-```c
-struct PropWindow
-```
-
-Screen rectangle layout declared for prop code.
-
-Behavior:
-
-- Not used in src; prop.c clips through the global window type from another header.
-
 ### struct PdTeam
 
 ```c
@@ -431,30 +359,6 @@ Type data of a corpse prop: its pool slot and the aim pose at death.
 Behavior:
 
 - propNewCorpse takes one of 30 slots of corpseData and propDeleteCorpse returns it; no corpse is made when all are used.
-
-### struct PickupData
-
-```c
-struct PickupData
-```
-
-Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
-
-Behavior:
-
-- Overlays NewPickupData, whose member names differ; pickupPropTick reads and updates it.
-
-### struct AttachProp
-
-```c
-struct AttachProp
-```
-
-View of a prop that exposes the saved position of a held item.
-
-Behavior:
-
-- propAttachUpdate stores the held bone's translation (or the world position when the holder is hidden) here each tick, and propDrop adds it to the holder's position. The offset differs by build.
 
 ## Functions
 

@@ -817,13 +817,8 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct PropWallData](../include/prop_layout.md#struct-propwalldata): One vertical collision wall of a prop: a segment with bottom and top heights.
 - [prop_layout struct RTLink](../include/prop_layout.md#struct-rtlink): Companion record of a remote turret identifying who fires through it.
 - [prop_layout struct DoorVolume](../include/prop_layout.md#struct-doorvolume): Level volume record giving the placement of a door.
-- [prop_layout struct PropGun](../include/prop_layout.md#struct-propgun): View of a 400 byte weapon definition: its ammunition type and flags.
 - [prop_layout struct PickupCombo](../include/prop_layout.md#struct-pickupcombo): A weapon combination entry: its strength rank, the gun in each hand and its display name.
 - [prop_layout struct PickupEscort](../include/prop_layout.md#struct-pickupescort): Escort objective entry naming the prop being escorted.
-- [prop_layout struct RTFront](../include/prop_layout.md#struct-rtfront): View of the front end state that exposes the pause flag.
-- [prop_layout struct ChrTickTeam](../include/prop_layout.md#struct-chrtickteam): View of the record a character points to for its glow team.
-- [prop_layout struct PdChallengeMod](../include/prop_layout.md#struct-pdchallengemod): Per character damage modifiers of a challenge.
-- [prop_layout struct PdHud](../include/prop_layout.md#struct-pdhud): View of a 352 byte HUD record that receives the damage flash.
 - [prop_layout struct PropOverride](../include/prop_layout.md#struct-propoverride): Table entry of replacement vertex buffers for one stream of one model part. Hazard: levelgfxpointers holds 200 entries and numgfxpointers is not bounds checked.
 - [prop_layout struct WallMem](../include/prop_layout.md#struct-wallmem): Header of one block of the prop wall and floor bump allocator. Hazard: propAllocWallMem returns null for requests over 4096 bytes.
 - [prop_layout struct PropOrigBounds](../include/prop_layout.md#struct-proporigbounds): Model space collision template of one prop id: its walls and floors and the model matrix each follows. Bug: For type 4 (door) props only the first four wallParts entries and the first floorParts entry are written, once per part, although there are four walls and one floor per part.
@@ -834,13 +829,10 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct HeadMtx](../include/prop_layout.md#struct-headmtx): A 16 word matrix slot viewed as floats, integers or pointers.
 - [prop_layout struct HeadTickData](../include/prop_layout.md#struct-headtickdata): The 112 byte state of a flying head. Bug: On a bounce the speed is computed as sqrtf(x squared) plus y squared plus z squared, with the square root around only the first term. Hazard: getfreehead returns null when all slots are busy, and headPropNew writes through the result unchecked.
 - [prop_layout struct DropPadProp](../include/prop_layout.md#struct-droppadprop): Pairing of a pad number with the delivery prop found there.
-- [prop_layout struct PropWindow](../include/prop_layout.md#struct-propwindow): Screen rectangle layout declared for prop code.
 - [prop_layout struct PdTeam](../include/prop_layout.md#struct-pdteam): Team table entry giving a team's name and colour.
 - [prop_layout struct PropLevelPad](../include/prop_layout.md#struct-proplevelpad): A 28 byte level pad record.
 - [prop_layout struct NewPickupData](../include/prop_layout.md#struct-newpickupdata): The 120 byte record of a pickup prop, kept in the prop's type data pointer.
 - [prop_layout struct CorpseData](../include/prop_layout.md#struct-corpsedata): Type data of a corpse prop: its pool slot and the aim pose at death.
-- [prop_layout struct PickupData](../include/prop_layout.md#struct-pickupdata): Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
-- [prop_layout struct AttachProp](../include/prop_layout.md#struct-attachprop): View of a prop that exposes the saved position of a held item.
 
 ## include/propsetup_layout.h
 

@@ -3039,7 +3039,7 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
  */
 void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp) {
     int team = ((CnChr *)prop->door)->team;
-    int homeTeam = ((PickupData *)bagprop->door)->team;
+    int homeTeam = ((NewPickupData *)bagprop->door)->team;
     int i;
 
     if (pickedUp == 0) {

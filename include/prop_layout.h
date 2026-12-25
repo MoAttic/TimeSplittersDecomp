@@ -385,29 +385,6 @@ typedef struct {
 } DoorVolume;
 
 /**
- * View of a 400 byte weapon definition: its ammunition type and flags.
- * @behavior Entries of the guns table, indexed by weapon number. Prop code only reads them.
- */
-typedef struct {
-    /** Not accessed by prop code. */
-    unsigned char pad0[16];
-    /** Ammunition type index. */
-    int ammoType;
-    /** Not accessed by prop code. */
-    unsigned char pad14[8];
-    /**
-     * Weapon flags. Bit 2 lets character kind 1 take ownership on pickup and selects the alternative animation set; with
-     * bit 4 the crouched variant is forced.
-     */
-    int flags;
-    /** Not accessed; completes the record stride. */
-    unsigned char pad20[368];
-} PropGun;
-
-/** A weapon definition as the pickup code reads it. */
-typedef PropGun PickupGun;
-
-/**
  * A weapon combination entry: its strength rank, the gun in each hand and its display name.
  * @behavior Entries of guncombos, read when building the pickup message. The field widths differ by build.
  */
@@ -442,68 +419,11 @@ typedef struct {
     Prop *prop;
 } PickupEscort;
 
-/**
- * View of the front end state that exposes the pause flag.
- * @behavior Read through the front global so turret input is ignored while paused.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[20];
-    /** Nonzero while the game is paused. */
-    int paused;
-} RTFront;
-
-/** A weapon definition as the character tick reads it. */
-typedef PropGun ChrTickGun;
-
-/**
- * View of the record a character points to for its glow team.
- * @behavior chrPropTick reads it from character record offset 4516 to colour the pulse; when the pointer is null the
- * instance's own colour is used.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[28];
-    /** Glow colour index: 0 red, 1 yellow, 2 blue, 3 cyan. */
-    int team;
-} ChrTickTeam;
-
-/** A weapon definition as propDrop reads it. */
-typedef PropGun PdGun;
-
-/**
- * Per character damage modifiers of a challenge.
- * @behavior An entry of the challenge setup table, indexed by character number and read by propDamage.
- */
-typedef struct {
-    /** Character number of the entry; a negative value ends the list. */
-    int chr;
-    /** Factor applied to damage this character receives. */
-    float victim;
-    /** Factor applied to damage this character deals. */
-    float attacker;
-    /** Not read by prop code. */
-    int unkc;
-} PdChallengeMod;
-
 /** A challenge definition as propDamage reads it: chrset is the damage modifier table. */
 #define PdChallengeSetup ChallengeDef
 
 /** A character definition as propDamage reads it for the voice sounds. */
 #define PdChrDef ChrDef
-
-/**
- * View of a 352 byte HUD record that receives the damage flash.
- * @behavior Entries of hudparms, indexed by player number.
- */
-typedef struct {
-    /** Not accessed. */
-    unsigned char pad0[268];
-    /** Damage flash strength, raised in proportion to damage and capped at 600 (500 in the EU build). */
-    int flash;
-    /** Completes the record stride. */
-    unsigned char pad110[80];
-} PdHud;
 
 /**
  * Table entry of replacement vertex buffers for one stream of one model part.
@@ -713,27 +633,6 @@ typedef struct {
 } DropPadProp;
 
 /**
- * Screen rectangle layout declared for prop code.
- * @behavior Not used in src; prop.c clips through the global window type from another header.
- */
-typedef struct {
-    /** Left edge; not accessed. */
-    int x0;
-    /** Right edge; not accessed. */
-    int x1;
-    /** Horizontal centre; not accessed. */
-    int xCenter;
-    /** Width; not accessed. */
-    int width;
-    /** Half width; not accessed. */
-    int halfWidth;
-    /** Top edge; not accessed. */
-    int y0;
-    /** Bottom edge; not accessed. */
-    int y1;
-} PropWindow;
-
-/**
  * Team table entry giving a team's name and colour.
  * @behavior Entries of propDamageTeams, read for the last kill warning. The first word differs by build.
  */
@@ -840,67 +739,5 @@ typedef struct {
     /** Model scale of the character. */
     float scale;
 } CorpseData;
-
-/**
- * Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
- * @behavior Overlays NewPickupData, whose member names differ; pickupPropTick reads and updates it.
- */
-typedef struct {
-    /** 1 team bag, 2 weapon, 4 health, 8 armour, 16 bag delivery point, 32 ammunition. */
-    int type;
-    /** Not accessed through this view. */
-    int pad4;
-    /** Health or armour added. */
-    float amount;
-    /** Weapon number for weapons; round count for ammunition. */
-    int gun;
-    /** Bag team; ammunition type for ammunition pickups. */
-    int team;
-    /** Vertical offset applied at creation. */
-    float yoff;
-    /** Spawn position. */
-    float home[3];
-    /** Current pad number of the bag (NewPickupData.lastPadnum). */
-    int curSlot;
-    /** Home pad number of the bag (NewPickupData.anchorPadnum). */
-    int homeSlot;
-    /** Ammunition type given with a weapon. */
-    int ammoA;
-    /** Ammunition count given with a weapon. */
-    int ammoB;
-    /** Not accessed through this view. */
-    unsigned char pad34[12];
-    /** Pad whose occupied bit is cleared on collection, or -1. */
-    int padnum;
-    /** 1 at rest or home, 4 carried (bags). */
-    int state;
-    /** Not accessed through this view. */
-    unsigned char pad48[20];
-    /** Temporary pickup pool slot, or -1 for a level pickup. */
-    int carrierSlot;
-    /** Position marker index, or -1 when none. */
-    int hoverSlot;
-    /** Model scale. */
-    float scale;
-    /** Random phase of the bobbing motion, 0 to 1. */
-    float phase;
-} PickupData;
-
-/**
- * View of a prop that exposes the saved position of a held item.
- * @behavior propAttachUpdate stores the held bone's translation (or the world position when the holder is hidden) here
- * each tick, and propDrop adds it to the holder's position. The offset differs by build.
- */
-typedef struct {
-#ifdef VERSION_US_1_1
-    /** Unaccessed bytes of the prop before pos (548 in US 1.1, 564 otherwise). */
-    unsigned char pad0[548];
-#else
-    /** Unaccessed bytes of the prop before pos (548 in US 1.1, 564 otherwise). */
-    unsigned char pad0[564];
-#endif
-    /** Saved position of the held item. */
-    float pos[3];
-} AttachProp;
 
 #endif

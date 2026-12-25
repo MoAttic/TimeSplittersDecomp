@@ -18,7 +18,7 @@ Per-player HUD state: pickup message, health meter memory, flash timers, score p
 
 Behavior:
 
-- hudparms holds one 352-byte record for each of 4 players. hudRestart zeroes all of them; hudTick and hudGfx advance and draw them. The player and prop code write the same array through their own views.
+- hudparms holds one 352-byte record for each of 4 players. hudRestart zeroes all of them; hudTick and hudGfx advance and draw them. propDamage raises painTimer in proportion to damage, capped at 600 (500 in the EU build). The player code writes the same array through its own view.
 
 ### struct HudPlayer
 
@@ -89,5 +89,5 @@ None.
 ## Related
 
 - Uses: [em_layout](em_layout.md), [enemy_layout](enemy_layout.md), [gui_layout](gui_layout.md), [lvsetup_layout](lvsetup_layout.md), [preload_layout](preload_layout.md), [prop_layout](prop_layout.md)
-- Used By: [include/hud](hud.md), [ingame_layout](ingame_layout.md), [player_layout](player_layout.md), [src/hud/hud](../src/hud/hud.md)
+- Used By: [include/hud](hud.md), [ingame_layout](ingame_layout.md), [player_layout](player_layout.md), [include/prop](prop.md), [src/hud/hud](../src/hud/hud.md)
 - Related Blobs: none

@@ -68,7 +68,7 @@ typedef struct {
  * A bag's pickup data: curSlot is the pad it was placed on, padnum the pad occupied when state is 2, and yoff its
  * height above the pad.
  */
-typedef PickupData BagData;
+typedef NewPickupData BagData;
 
 /** A bag pickup prop; flags10 bit 0 is set while the bag is out and its door member points to its BagData. */
 typedef Prop BagProp;

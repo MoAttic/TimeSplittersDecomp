@@ -1417,7 +1417,7 @@ void rotateChr(Enemy *e) {
     if (c->behavior == 4 && (c->animFlags & 8)) {
         int i, idx = -1;
         for (i = 0; i < numPickupDrops; ++i) {
-            if (c->team == ((PickupData *)((Prop *)dropspawn[i].prop)->door)->team) {
+            if (c->team == ((NewPickupData *)((Prop *)dropspawn[i].prop)->door)->team) {
                 idx = i;
                 break;
             }
@@ -2337,7 +2337,7 @@ void trackTarget(Enemy *e) {
             return;
         case 2:
         case 5:
-            if (c->bagprop && ((PickupData *)((Prop *)c->bagprop)->door)->team != c->team) {
+            if (c->bagprop && ((NewPickupData *)((Prop *)c->bagprop)->door)->team != c->team) {
                 c->nextpad = selectDrop(e);
                 c->padStepsLeft = 0;
                 c->padRetries = 0;
@@ -2539,7 +2539,7 @@ int enemyChooseDefendPad(Enemy *e) {
     int best;
     float bestv;
     for (i = 0; i < numPickupDrops; i++) {
-        if (((PickupData *)((Prop *)dropspawn[i].prop)->door)->team == c->team) {
+        if (((NewPickupData *)((Prop *)dropspawn[i].prop)->door)->team == c->team) {
             idx = i;
             break;
         }
@@ -2764,7 +2764,7 @@ int selectDrop(Enemy *e) {
     int i;
     for (i = 0; i < numPickupDrops; i++) {
         Prop *p = (Prop *)dropspawn[i].prop;
-        if (((PickupData *)p->door)->team == chr->team) {
+        if (((NewPickupData *)p->door)->team == chr->team) {
             chr->stateFlags = (chr->stateFlags | 0x80) & ~0x40;
             return dropspawn[i].navPad;
         }
@@ -4259,7 +4259,7 @@ void selectTarget(Enemy *e) {
         if (!TARGET && (teamflag[c->team] & 4)) {
             for (i = 0; i < numactivechars + lvnumplayers; i++) {
                 Prop *bag = (Prop *)chrinfo[i].bagprop;
-                if (bag && ((PickupData *)bag->door)->team == c->team) {
+                if (bag && ((NewPickupData *)bag->door)->team == c->team) {
                     Enemy *carrier = (Enemy *)chrinfo[i].prop;
                     dx = e->pos[0] - carrier->pos[0];
                     dy = e->pos[1] - carrier->pos[1];
@@ -6501,7 +6501,7 @@ void enemyNoRoute(Enemy *e) {
         if (curgameparms[18] == 1 || curgameparms[18] == 5 || curgameparms[18] == 2) {
             for (i = 0; i < numPickupBags; i++) {
                 Prop *p = bagspawn[i].prop;
-                if (AT_I(p->door, 68) == 1 && ((PickupData *)p->door)->team != c->team && (AT_I(p, 16) & 1)) {
+                if (AT_I(p->door, 68) == 1 && ((NewPickupData *)p->door)->team != c->team && (AT_I(p, 16) & 1)) {
                     c->prevBehavior = c->behavior;
                     c->behavior = 128;
                     AT_F(c, 2892) = 0;

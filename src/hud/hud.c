@@ -800,7 +800,7 @@ void hudBagIconGfx(int y) {
     HudProp *bag = (HudProp *)((EnemyChr *)currentplayer->prop->door)->bagprop;
     if (bag && txbag >= 0) {
         int x = window.x0 + (32 >> window.xwide);
-        PickupData *bd = (PickupData *)bag->door;
+        NewPickupData *bd = (NewPickupData *)bag->door;
         int prevdither = dlSetDitherMatrix(2);
         u32 col = (curgameparms[20] & 1) ? (teamdata - 1)[bd->team].col : 0x7f7f7f80U;
         u32 w;

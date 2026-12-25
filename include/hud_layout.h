@@ -13,7 +13,8 @@
 /**
  * Per-player HUD state: pickup message, health meter memory, flash timers, score popup and banner message.
  * @behavior hudparms holds one 352-byte record for each of 4 players. hudRestart zeroes all of them; hudTick and hudGfx
- * advance and draw them. The player and prop code write the same array through their own views.
+ * advance and draw them. propDamage raises painTimer in proportion to damage, capped at 600 (500 in the EU build). The player code writes
+ * the same array through its own view.
  */
 typedef struct {
     /** Short message text, up to 255 characters, drawn while flashTimer runs; written by playerMessage. */

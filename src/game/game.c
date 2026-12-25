@@ -721,7 +721,7 @@ void gmKnockOutTick(void) {
                 for (i = 0; i < numPickupBags; i++) {
                     BagProp *prop = bagspawn[i].prop;
                     BagData *data = (BagData *)prop->door;
-                    if ((prop->flags10 & 1) && ((data->state == 1 && data->curSlot == pad) ||
+                    if ((prop->flags10 & 1) && ((data->state == 1 && data->lastPadnum == pad) ||
                                               (data->state == 2 && data->padnum == pad))) {
                         if (++index == numkobagpos)
                             index = 0;
@@ -749,9 +749,9 @@ void gmKnockOutTick(void) {
             }
             data = (BagData *)prop->door;
             prop->flags10 |= 1;
-            data->curSlot = pad;
+            data->lastPadnum = pad;
             prop->pos[0] = levelpads[pad].pos[0];
-            prop->pos[1] = levelpads[pad].pos[1] + data->yoff;
+            prop->pos[1] = levelpads[pad].pos[1] + data->yOffset;
             prop->pos[2] = levelpads[pad].pos[2];
             soundStart(200, 0);
         }

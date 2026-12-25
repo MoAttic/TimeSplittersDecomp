@@ -3739,9 +3739,9 @@ void gunCreatePlayerGun(GunViewState *g, GunHandState *hand, int left) {
         *(void **)&hand->prop = propNew(info->model, -8.6f, 1.0f, -9.3f, 0.0f);
         p = currentplayer->prop;
         propSetAttached(hand->prop, p->ob, left ? ((ObSkeletonInstance *)p->ob)->bones->boneMatrix[4] : ((ObSkeletonInstance *)p->ob)->bones->boneMatrix[5], left ? 2 : 1);
-        ((AttachProp *)hand->prop)->pos[0] = currentplayer->prop->pos[0];
-        ((AttachProp *)hand->prop)->pos[1] = currentplayer->prop->pos[1];
-        ((AttachProp *)hand->prop)->pos[2] = currentplayer->prop->pos[2];
+        hand->prop->heldPos[0] = currentplayer->prop->pos[0];
+        hand->prop->heldPos[1] = currentplayer->prop->pos[1];
+        hand->prop->heldPos[2] = currentplayer->prop->pos[2];
         resetPlayerGun(g, hand);
         for (i = 14; i >= 0; i--) {
             hand->clip[i] = 0;
@@ -3859,9 +3859,9 @@ void gunChrUpdate(Prop *p, int left) {
             /* The cast looks redundant, but the register allocation depends on it. */
             h->prop = propNew(((GunInfo *)guns)[gun].model, p->pos[0], p->pos[1], p->pos[2], 0.0f);
             propSetAttached(h->prop, p->ob, left ? ((ObSkeletonInstance *)p->ob)->bones->boneMatrix[4] : ((ObSkeletonInstance *)p->ob)->bones->boneMatrix[5], left ? 2 : 1);
-            ((AttachProp *)h->prop)->pos[0] = chr->prop->pos[0];
-            ((AttachProp *)h->prop)->pos[1] = chr->prop->pos[1];
-            ((AttachProp *)h->prop)->pos[2] = chr->prop->pos[2];
+            h->prop->heldPos[0] = chr->prop->pos[0];
+            h->prop->heldPos[1] = chr->prop->pos[1];
+            h->prop->heldPos[2] = chr->prop->pos[2];
         }
     }
     if (h->prop) {

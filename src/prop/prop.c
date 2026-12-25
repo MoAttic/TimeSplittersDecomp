@@ -11,6 +11,7 @@
 #include "../../include/lv.h"
 #include "../../include/timer.h"
 #include "../../include/trig.h"
+#include "../../include/specialfx_layout.h"
 
 Prop *propNew(int id, float x, float y, float z, float yaw);
 
@@ -3076,7 +3077,7 @@ void pickupPropTick(Prop *p) {
                 }
                 if (data->quantity >= 1 && data->quantity <= 32 && lvIsValidGunCombo(data->quantity)) {
                     gunAddAmmo(chr, data->ammoType, data->ammoCount);
-                    if ((chr->mode == 1 && (pickupGuns[data->quantity].flags & 2)) || chr->mode == 0) {
+                    if ((chr->mode == 1 && (guns[data->quantity].flags & 2)) || chr->mode == 0) {
                         int had = chr->combos[data->quantity];
 
                         chr->combos[data->quantity] = 1;
@@ -4124,7 +4125,7 @@ void remotePropTick(Prop *p) {
             int btn;
             float dx, dy, dz;
 
-            if (!((RTFront *)front)->paused) {
+            if (!front->numpages) {
                 btn = joyNewBut(pl->index);
             } else {
                 btn = 0;
@@ -4168,7 +4169,7 @@ void remotePropTick(Prop *p) {
         CnChr *chr = (CnChr *)pp->door;
         int btn;
 
-        if (!((RTFront *)front)->paused) {
+        if (!front->numpages) {
             btn = joyNewBut(pl->index);
         } else {
             btn = 0;
@@ -4220,7 +4221,7 @@ void remotePropTick(Prop *p) {
         PlayerRecord *pl = RT_PLAYER(pp);
         int btn;
 
-        if (!((RTFront *)front)->paused) {
+        if (!front->numpages) {
             btn = joyNewBut(pl->index);
         } else {
             btn = 0;
@@ -4391,10 +4392,10 @@ void chrPropTick(Prop *p) {
             float pulse = (g_SinTable[(int)((float)gameframe * 6.0f / CHRTICK_FPS * 325.94931f + 0.5f) & 2047]
                     + 1.0f) * 0.5f * 0.5f + 0.5f;
             float alpha = pulse * sqrtf(level);
-            ChrTickTeam *t = *(ChrTickTeam **)(chr + 4516);
+            SpawnFxGroup *t = *(SpawnFxGroup **)(chr + 4516);
 
             if (t != 0) {
-                int team = t->team;
+                int team = t->colour;
                 int r, g, b;
 
 #ifndef VERSION_US_1_1
@@ -4466,7 +4467,7 @@ void chrPropTick(Prop *p) {
     if (CHRI(0) < players) {
         if (CHRI(484) != 0) {
             if (CHRI(440) != 0) {
-                int flags = chrTickGuns[CHRI(376)].flags;
+                int flags = guns[CHRI(376)].flags;
 
                 if (flags & 2) {
                     if ((flags & 4) || (CHRI(2708) & 0x10)) {
@@ -4483,7 +4484,7 @@ void chrPropTick(Prop *p) {
                 PANIM = 7;
             }
         } else if (CHRI(332) != 0 && CHRI(440) != 0) {
-            int flags = chrTickGuns[CHRI(376)].flags;
+            int flags = guns[CHRI(376)].flags;
 
             if (flags & 2) {
                 if ((flags & 4) || (CHRI(2708) & 0x10)) {
@@ -4497,7 +4498,7 @@ void chrPropTick(Prop *p) {
                 PANIM = 0;
             }
         } else if (CHRI(332) != 0 || CHRI(440) != 0) {
-            if (chrTickGuns[CHRI(376)].flags & 2) {
+            if (guns[CHRI(376)].flags & 2) {
                 if (CHRI(2708) & 0x10) {
                     PANIM = 4;
                 } else {
@@ -4522,7 +4523,7 @@ void chrPropTick(Prop *p) {
     }
     if (CHRI(484) != 0) {
         if (CHRI(440) != 0) {
-            int flags = chrTickGuns[CHRI(376)].flags;
+            int flags = guns[CHRI(376)].flags;
 
             if (flags & 2) {
                 if (CHRI(2708) & 0x10) {
@@ -4557,7 +4558,7 @@ void chrPropTick(Prop *p) {
             PANIM = 7;
         }
     } else if (CHRI(332) != 0 && CHRI(440) != 0) {
-        int flags = chrTickGuns[CHRI(376)].flags;
+        int flags = guns[CHRI(376)].flags;
 
         if (flags & 2) {
             if (CHRI(2708) & 0x10) {
@@ -4605,7 +4606,7 @@ void chrPropTick(Prop *p) {
             }
         }
     } else if (CHRI(332) != 0 || CHRI(440) != 0) {
-        int flags = chrTickGuns[CHRI(376)].flags;
+        int flags = guns[CHRI(376)].flags;
 
         if (flags & 2) {
             if (CHRI(2708) & 0x10) {
@@ -4920,7 +4921,7 @@ void propDrop(Prop *p, CnChr *chrArg, int *thrown) {
                 case 25:
                     break;
                 default: {
-                    int type = guns[id].ammoType;
+                    int type = guns[id].ammotype;
                     int ammo = chr->slotAmmo[type];
 
                     if (ammo > 0) {
@@ -6336,9 +6337,9 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             attacker = PD_CHR(source);
         }
         if ((curgameparms[20] & 0x20) && curgameparms[18] != 6) {
-            damage *= ((PdChallengeMod *)challengeGetSetup()->chrset)[PD_I(chr, 0)].victim;
+            damage *= ((ChallengeChr *)challengeGetSetup()->chrset)[PD_I(chr, 0)].victim;
             if (attacker != 0) {
-                damage *= ((PdChallengeMod *)challengeGetSetup()->chrset)[PD_I(attacker, 0)].attacker;
+                damage *= ((ChallengeChr *)challengeGetSetup()->chrset)[PD_I(attacker, 0)].attacker;
             }
         }
         if (attacker != 0 && (extra != 0 || type == 1)) {
@@ -6562,17 +6563,17 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             PD_F(p, 520) = 0.0f;
         }
         if (player != 0) {
-            PdHud *hud = hudparms;
+            HudParms *hud = hudparms;
 
 #ifdef VERSION_EU
-            hud[PD_I(player, 0)].flash += (int)(damage * 500.0f);
-            if (hud[PD_I(player, 0)].flash > 500) {
-                hud[PD_I(player, 0)].flash = 500;
+            hud[PD_I(player, 0)].painTimer += (int)(damage * 500.0f);
+            if (hud[PD_I(player, 0)].painTimer > 500) {
+                hud[PD_I(player, 0)].painTimer = 500;
             }
 #else
-            hud[PD_I(player, 0)].flash += (int)(damage * 600.0f);
-            if (hud[PD_I(player, 0)].flash > 600) {
-                hud[PD_I(player, 0)].flash = 600;
+            hud[PD_I(player, 0)].painTimer += (int)(damage * 600.0f);
+            if (hud[PD_I(player, 0)].painTimer > 600) {
+                hud[PD_I(player, 0)].painTimer = 600;
             }
 #endif
             if (type == -1) {

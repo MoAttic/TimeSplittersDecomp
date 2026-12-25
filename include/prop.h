@@ -4,6 +4,8 @@
 #include "prop_layout.h"
 #include "chr_layout.h"
 #include "player_layout.h"
+#include "gun_layout.h"
+#include "hud_layout.h"
 
 int propControlPanelActivated(void);
 void propRestart(void);
@@ -144,13 +146,12 @@ extern const char **languages[];
 extern int numactivechars;
 extern PickupCombo guncombos[];
 extern unsigned char *chrinfo;
-extern PdGun guns[];
-extern PropWindow window;
+extern GunInfo guns[];
 extern Prop **roomprops;
 extern float bd[];
 extern float handicapmods[];
 extern PdChrDef chrs[];
-extern PdHud hudparms[];
+extern HudParms hudparms[];
 extern float dualshockbulletdamage[][2];
 extern Prop *escort[];
 extern PdTeam propDamageTeams[];
@@ -159,8 +160,6 @@ extern DmaTag *gfxtag;
 extern TexBuf *thistexbuf;
 extern Prop *stageprop[4];
 extern int bgNumRooms;
-extern PickupGun pickupGuns[] __asm__("guns");
-extern ChrTickGun chrTickGuns[] __asm__("guns");
 
 /**
  * Start value of the wall maximum search.
