@@ -2644,7 +2644,7 @@ int enemyReselectTarget(Enemy *e) {
     }
     case 7:
         if (curgameparms[18] == 7 && c->target && CHR(((Enemy *)c->target))->animFlags == 32) {
-            c->target = suggestTarget(e, players->prop, 0);
+            c->target = suggestTarget(e, (int)players->prop, 0);
             c->padStepsLeft = 0;
             c->padRetries = 0;
         }
@@ -3728,7 +3728,7 @@ void spawn(Enemy *e) {
         chrRespawn(c);
         c->stateFlags |= 16;
         if (curgameparms[18] == 6) c->target = target;
-        else c->target = suggestTarget(e, players->prop, 0);
+        else c->target = suggestTarget(e, (int)players->prop, 0);
         AT_I(c, 260) = gun;
         if (mode & 0x40000) {
             c->queuedBehavior = 0;
@@ -3766,7 +3766,7 @@ void spawn(Enemy *e) {
                 {
                     int seven = 7;
                     if (mode == seven) {
-                        int chosen = suggestTarget(e, players->prop, 0);
+                        int chosen = suggestTarget(e, (int)players->prop, 0);
                         SpawnSetup *s = setup;
                         int n = lvnumplayers;
                         int id = c->chrnum;
@@ -4221,7 +4221,7 @@ void selectTarget(Enemy *e) {
         else TARGET = (Enemy *)players[newrnd() % lvnumplayers].prop;
         break;
     case 7:
-        TARGET = (Enemy *)suggestTarget(e, players->prop, 0);
+        TARGET = (Enemy *)suggestTarget(e, (int)players->prop, 0);
         break;
     case 2:
     case 5:
@@ -4431,7 +4431,7 @@ int suggestTarget(Enemy *e, int target, int mode) {
         if ((unsigned int)(mode - 3) < 2 || mode == 1) {
             return target;
         }
-        if (target == players->prop && lvnumplayers >= 2) {
+        if (target == (int)players->prop && lvnumplayers >= 2) {
             int best = -1;
             float bestd = enemyTargetMaxDist[0];
             int i;
@@ -4967,7 +4967,7 @@ void robotAI(Enemy *e) {
     float m[16];
     EnemyChr *c = CHR(e);
     int idx = c - chrinfo;
-    Enemy *target = (Enemy *)suggestTarget(e, players->prop, 0);
+    Enemy *target = (Enemy *)suggestTarget(e, (int)players->prop, 0);
     EnemyChr *tc = CHR(target);
     float dx, dy, dz, angle, delta, step;
     double mag;
@@ -6380,7 +6380,7 @@ void enemySnipe1(Enemy *e) {
             if (!AT_I(c, 2772)) {
                 i = newrnd() % lvnumplayers;
                 c->stateId = 0;
-                c->target = players[i].prop;
+                c->target = (int)players[i].prop;
             } else c->stateId = 0;
         } else if (AT_I(c, 2772)) c->stateId = 0;
         return;
@@ -6580,7 +6580,7 @@ void enemyFromSleepToAwake(Enemy *e) {
         chr->target = (int)chrinfo[0].prop;
         chr->prevBehavior = prev;
     } else {
-        int target = suggestTarget(e, players->prop, 0);
+        int target = suggestTarget(e, (int)players->prop, 0);
         e->flags10 &= ~0x80U;
         chr->target = target;
         if (chr->queuedBehavior & 0x0069c000) {
@@ -6643,28 +6643,28 @@ void enemyAwake(Enemy *e) {
         if (t && lvnumplayers >= 2) {
 #ifdef VERSION_US_1_1
             if (CHR(t)->chrnum == 1 && chrinfo[0].animFlags != 32) {
-                c->target = players[0].prop;
+                c->target = (int)players[0].prop;
             } else if (chrinfo[1].animFlags != 32) {
-                c->target = players[1].prop;
+                c->target = (int)players[1].prop;
             }
 #else
             if ((c->stateFlags & 0x4000) && !AT_I(c, 2772)) {
                 if (CHR(t)->chrnum == 1 && chrinfo[0].animFlags != 32) {
-                    int tg = players[0].prop;
+                    int tg = (int)players[0].prop;
                     c->stateFlags &= ~0x4000;
                     c->target = tg;
                 } else if (chrinfo[1].animFlags != 32) {
-                    int tg = players[1].prop;
+                    int tg = (int)players[1].prop;
                     c->stateFlags &= ~0x4000;
                     c->target = tg;
                 }
             }
 #endif
         } else {
-            c->target = players[0].prop;
+            c->target = (int)players[0].prop;
         }
     } else {
-        c->target = players[0].prop;
+        c->target = (int)players[0].prop;
     }
 done:
     if (c->type != 31 || c->queuedBehavior != 0x2000000) {
@@ -7370,7 +7370,7 @@ void enemyAIFutureLastStandHandler(void) {
                         chrinfo[idx].target =
                             (int)bases[((StandPhase *)((char *)(phaseOffset + (int)phases) + attackOffset))->attacks[0].base].prop;
                     } else {
-                        chrinfo[idx].target = players[newrnd() % lvnumplayers].prop;
+                        chrinfo[idx].target = (int)players[newrnd() % lvnumplayers].prop;
                         if (lvnumplayers > 1) {
                             int target = checkCoopTarget((Enemy *)chrinfo[idx].prop);
                             phases = PHASES;
@@ -7464,7 +7464,7 @@ void enemyAIFutureLastStandHandler(void) {
                         if (++snipertarget >= numBases) snipertarget = 0;
                     chrinfo[idx].target = (int)bases[snipertarget].prop;
                 } else {
-                    chrinfo[idx].target = players[snipertarget - numBases].prop;
+                    chrinfo[idx].target = (int)players[snipertarget - numBases].prop;
 #ifndef VERSION_US_1_1
                     if (lvnumplayers > 1) chrinfo[idx].target = checkCoopTarget((Enemy *)chrinfo[idx].prop);
 #endif
@@ -7743,14 +7743,14 @@ int checkCoopTarget(Enemy *e) {
     ) {
         if (CHR(((Enemy *)c->target))->chrnum == 0) {
             if (chrinfo[1].animFlags != 32) {
-                register int target __asm__("$2") = players[1].prop;
+                register int target __asm__("$2") = (int)players[1].prop;
 #ifndef VERSION_US_1_1
                 c->stateFlags &= ~0x4000;
 #endif
                 return target;
             }
         } else if (chrinfo[0].animFlags != 32) {
-            register int target __asm__("$2") = players[0].prop;
+            register int target __asm__("$2") = (int)players[0].prop;
 #ifndef VERSION_US_1_1
             c->stateFlags &= ~0x4000;
 #endif
