@@ -397,7 +397,7 @@ int sceMcWrite(int fd, const char *buffer, int size)
 	struct file_command *req;
 	struct file_command *command;
 	unsigned int i;
-	register const char *src __asm__("$8") = buffer;
+	register const char *src = buffer;
 
 	if (mcRunCmdNo)
 		return mcRunCmdNo;
@@ -420,10 +420,8 @@ int sceMcWrite(int fd, const char *buffer, int size)
 
 		prefix = (unsigned int)src - 1;
 		mask |= 0xfff0;
-		__asm__("" : "+r"(mask), "+r"(src));
 		prev = (unsigned int)src - 16;
 
-		__asm__("" : "+r"(prev));
 		prefix = (prefix & mask) - prev;
 		remaining = size - prefix;
 		req->buffer = (void *)(src + prefix);
