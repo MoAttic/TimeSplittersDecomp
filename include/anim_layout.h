@@ -97,22 +97,6 @@ typedef Prop AnimProp;
 typedef Prop EarOb;
 
 /**
- * A character prop as animHitReactUpdate takes it, for the hit reaction timer and the rotations it produces.
- * @behavior animHitReact only sets hitTimer. calMatrices runs animHitReactUpdate while it is positive, which counts it
- * down and writes two Z rotations and the matrix indices they apply to, which calMatrices then multiplies into the pose.
- * The rotations are built in the prop's matrixA slot (matrixA, instanceOwner and matrixATail) and in matrixB, and the
- * indices are kept in parentIndex and childIndex.
- * @note The -1 written to parentIndex and childIndex when the timer expires is overwritten later in the same call.
- */
-typedef Prop AhuOb;
-
-/**
- * A character prop that has just been damaged.
- * @behavior animHitReact writes only its hitTimer.
- */
-typedef Prop AnimHitReact;
-
-/**
  * One bone or part track of a loaded animation file, giving its sample encoding and sample data.
  * @behavior Records follow the file header at a 16-byte boundary. loadAnimation sets data and x16 in place;
  * extractAnimData reads type and data. Each sample is 3 translation floats and 4 quaternion floats.

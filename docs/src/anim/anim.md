@@ -563,14 +563,14 @@ Note: A negative stored rate is first cleared, then overwritten by speed anyway.
 ### animHitReact
 
 ```c
-void animHitReact(AnimHitReact *anim);
+void animHitReact(Prop *anim);
 ```
 
 Starts the hit reaction of a prop.
 
 Behavior:
 
-- Sets hitTimer to 0.3 seconds.
+- Sets hitTimer to 0.3 seconds and writes nothing else.
 
 Parameters:
 
@@ -579,14 +579,14 @@ Parameters:
 ### animHitReactUpdate
 
 ```c
-void animHitReactUpdate(AhuOb *a);
+void animHitReactUpdate(Prop *a);
 ```
 
 Advances the hit reaction and builds its two bone rotations.
 
 Behavior:
 
-- Counts hitTimer down by updateframesf / 60 seconds (50 in EU), clamped at 0, picks the two reaction matrix numbers from the model's bones and builds Z rotations in matrixA and matrixB with matrixRotZ. The first angle falls linearly from 20 degrees; the second swings from 17 to -17 degrees above 0.18 s, then eases to 0 with a cubic.
+- Counts hitTimer down by updateframesf / 60 seconds (50 in EU), clamped at 0, picks the two reaction matrix numbers from the model's bones and builds Z rotations in matrixA and matrixB with matrixRotZ. The first angle falls linearly from 20 degrees; the second swings from 17 to -17 degrees above 0.18 s, then eases to 0 with a cubic. calMatrices runs it while hitTimer is positive and multiplies the two rotations into the pose at parentIndex and childIndex. The first rotation is built in the matrixA slot (matrixA, instanceOwner and matrixATail).
 
 Parameters:
 

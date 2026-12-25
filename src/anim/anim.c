@@ -1095,10 +1095,10 @@ void curAnimSpeed(CurAnim *a, float speed) {
 /**
  * Starts the hit reaction of a prop.
  *
- * @behavior Sets hitTimer to 0.3 seconds.
+ * @behavior Sets hitTimer to 0.3 seconds and writes nothing else.
  * @param anim Prop that was hit.
  */
-void animHitReact(AnimHitReact *anim) {
+void animHitReact(Prop *anim) {
     anim->hitTimer = 0.3f;
 }
 
@@ -1112,11 +1112,13 @@ void matrixRotZ(float m[4][4], float ang);
  * @behavior Counts hitTimer down by updateframesf / 60 seconds (50 in EU), clamped at 0, picks the
  * two reaction matrix numbers from the model's bones and builds Z rotations in matrixA and matrixB
  * with matrixRotZ. The first angle falls linearly from 20 degrees; the second swings from 17 to -17
- * degrees above 0.18 s, then eases to 0 with a cubic.
+ * degrees above 0.18 s, then eases to 0 with a cubic. calMatrices runs it while hitTimer is positive
+ * and multiplies the two rotations into the pose at parentIndex and childIndex. The first rotation is
+ * built in the matrixA slot (matrixA, instanceOwner and matrixATail).
  * @param a Character prop; its ob supplies the skeleton.
  * @note The -1 written to parentIndex and childIndex at expiry is overwritten in the same call.
  */
-void animHitReactUpdate(AhuOb *a) {
+void animHitReactUpdate(Prop *a) {
     float f;
 #ifdef VERSION_EU
     a->hitTimer -= updateframesf / 50.0f;
