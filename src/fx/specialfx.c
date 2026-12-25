@@ -986,7 +986,6 @@ void specialfxGfx(void) {
 #endif
 
 void obInstSetOverrideStates(void *inst, int state, int color, int blend, unsigned char alpha);
-void specialfxFreeSpawn(int *p);
 
 #ifdef VERSION_US_1_1
 /* Keep the EE's 32-bit address addition for the spawn group base. */

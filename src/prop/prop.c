@@ -14,7 +14,6 @@
 
 Prop *propNew(int id, float x, float y, float z, float yaw);
 
-void pickupposRestart(void);
 void preloadAddTexName(const char *name, void *arg);
 
 Preload *preloadGetTexName(const char *name);
@@ -24,17 +23,14 @@ void preloadAddOb(int obnum, int arg);
 void propDelete(Prop *p);
 void obInstDelete(ObInstance *ob);
 void propUnattach(Prop *p);
-void propRemovePropFromCollisionList(Prop *p);
 void propDamage(Prop *p, float damage, Prop *source, const float *pos, int hitPart,
                 int hitType, const float *hitDirection, int damageType, int flags);
-void nullOverridePointers(Prop *p);
 void sceVu0UnitMatrix(float *m);
 int soundStart(int sound, float *pos);
 void propSetRoom(Prop *p);
 int bgRoomGetLevel(int room);
 int isroomvisible(int room);
 void *memAlloc(int size, int align);
-int propNumBallelsNotBlownUp(void);
 int isRoomVisibleByAnyPlayer(int room);
 void obInstSetOverrideStates(void *ob, int, int, int, int);
 int newrnd(void);

@@ -39,7 +39,6 @@ int soundStart(int sound, int *pos);
 int ilinkGetNumLocalPlayers(void);
 void *memset(void *dst, int c, unsigned int n);
 void ingamemenuRoot(int player);
-void ingamemenuStart(int player);
 void frontSet(int player);
 void timePause(int pause);
 void joyClearAll(int player);
@@ -57,7 +56,6 @@ void setup_vars(void);
 void prefs_vars(void);
 void drawPause(void);
 void guiPreload(void);
-void ingamemenuRestart(void);
 
 void tickRetryQuit(void);
 void gameLevelCompleted(void);

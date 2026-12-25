@@ -1000,7 +1000,7 @@ Parameters:
 ### enemyAddToPropList
 
 ```c
-void enemyAddToPropList(Enemy *p);
+void enemyAddToPropList(void *prop);
 ```
 
 Pointer hazard: The table holds 10 entries. A call past a full table writes out of bounds.
@@ -1013,7 +1013,7 @@ Behavior:
 
 Parameters:
 
-- `p`: Prop to inspect.
+- `prop`: Prop to inspect.
 
 Note: The count is read once before the type test and again after closestpad. Matching needs both reads.
 

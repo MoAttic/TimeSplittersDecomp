@@ -925,8 +925,6 @@ double sqrt(double x);
 float sqrtf(float x);
 void propDamage(Prop *target, float damage, Prop *source, float *point, int type, float *pos, float *velocity,
                 Bullet *bullet, int flags);
-PGroup *particleNewSparks(int owner, float *pos, float *dir);
-PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir);
 void obInstSetOverrideStates(void *inst, int state, int color, int blend, unsigned char alpha);
 void obInstSetAnim(void *inst, int anim, float speed);
 int chrLineTestChr(Prop *prop, float *start, float *direction, float *end, int mode, float *pos, float *normal,

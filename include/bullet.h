@@ -15,6 +15,7 @@ void bulletEnd(void);
 void bulletGetBulletColour(int type, float *rgb);
 Bullet *bulletGetClosest(float *pos, float *distance);
 void bulletMakeAttachedMinesInvisible(void *prop);
+void bulletTick(void);
 
 extern const float bulletMaxDistance[];
 extern int bullethead[2];

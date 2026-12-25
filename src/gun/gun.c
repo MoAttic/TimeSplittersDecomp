@@ -17,7 +17,6 @@ int gunShouldKeepWithNoAmmo(GunChr *chr, int type);
 int gunShouldSwitchTo(GunHand *g, int idx);
 int gunLeftHandAble(GunHand *g);
 int gunGetGunAmmo(GunChr *chr, int ammotype);
-void enemyGunUpdate(void *gun);
 int soundStart(int sfx, float *position);
 int soundDelayStartEx(int sfx, float *pos, int volume, int delay);
 void changeToComboWithAmmo(GunHand *g);

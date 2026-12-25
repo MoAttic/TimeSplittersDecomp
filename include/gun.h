@@ -25,6 +25,7 @@ void gunPickedUpAmmo(GunChr *chr, int ammotype, int flag);
 int gunShouldSwitchToOnPickup(GunChr *chr, int combo);
 int gunCanDetonateMines(GunChr *chr);
 int gunIsPunching(GunHand *g);
+int gunDoesAutoAim(GunHand *g);
 
 extern int df;
 extern int gunsinventory[33];

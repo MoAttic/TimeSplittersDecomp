@@ -12,7 +12,6 @@ void *memAlloc(int size, int align);
 Preload *preloadGetOb(int id);
 void *fileGetMem(int id);
 void *fileLoad(int id, int, int);
-void obRelocate(ObModel *ob, int base);
 void obPrecalcGfxData(ObModel *ob);
 void obLoadTextures(void *ob);
 void preloadPass2AddTexNum(int tex, int, int);
@@ -617,7 +616,6 @@ void obRestart(void) {
     num_instances = 0;
     num_deleted_instances = 0;
 }
-void obRestart(void);
 
 /**
  * Allocate and clear the instance pool for a level.
@@ -2106,7 +2104,6 @@ void obColour(void *a, void *b) {
     partColour(a, 0, 1, b);
 }
 
-void obInstResetOverride(ObInst *o);
 void obBindSkeleton(ObInst *inst, ObSkeletalModel *model, int secondary);
 
 /**

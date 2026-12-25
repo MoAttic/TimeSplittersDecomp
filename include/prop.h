@@ -39,6 +39,25 @@ int propMoveTestRoom(int chrnum, int room, float *box, float *pos, float radius,
 float propFindFloorHeightRoom(int room, float *position, int *flags, void **floorProp);
 int propSwipeTest(Prop *p, float *pos, float *a, float *b, float *hitPos, float *hitNormal);
 void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type, int hitType, const float *hitDir, int extra, int flags);
+void propRemovePropFromCollisionList(Prop *p);
+void remoteGetStandPos(Prop *p, float yaw, float *position);
+float remoteGetStandAngle(Prop *p, const float *position);
+void propKill(Prop *p);
+Prop *propNewPickupOnPadExtref(int id, int type, int quantity, int flags, int extref, int param5, int param6, int param7, float height, float fparam1, float fparam2, float fparam3, float fparam4);
+void pickupposPreload(void);
+void pickupposRestart(void);
+void pickupposReset(void);
+void pickupposGfx(void);
+Prop *propNewCorpse(Prop *old);
+void propDeleteCorpse(Prop *p);
+void animMtxTick(void);
+int propMovingPropInRange(const float origin[3], int room, float radius);
+void allocateOverridePointers(Prop *p);
+void nullOverridePointers(Prop *p);
+void *getOverrideChunk(Prop *p, int partIndex, int stream, int buffer, int *count);
+void allocateOverrideChunk(Prop *p, int partIndex, int stream, int buffers);
+void explosionDamage(int unused, float *pos, int hitPart, int hitType, int unused2, Prop *source, float time);
+int propNumBallelsNotBlownUp(void);
 
 extern PropOrigBounds PropWallsFloors[];
 extern const char bagDropIndirectText[];

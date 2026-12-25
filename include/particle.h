@@ -24,6 +24,9 @@ void particleTick(void);
 void particleRender(int w, int h, unsigned int colour, float *a, float *b, float *c, float *d);
 void particleGfx(void);
 int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rgb);
+PGroup *particleNewSparks(int owner, float *pos, float *dir);
+PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir);
+
 extern ParticlePlayer *currentplayer;
 
 extern ExplosionDef explosiondefs[];

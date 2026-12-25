@@ -6,6 +6,31 @@
 
 void bglightRestart(void);
 void bglightReset(void);
+void obInstLightUpdate(ObInst *obj);
+void obRestart(void);
+void obReset(void);
+void obCalcBounds(ObModel *ob, void *bounds);
+void obRelocate(ObModel *ob, int base);
+void obLoadSetClip(int clip);
+void obResetTextures(void);
+void obFreeTextures(ObTex *tex);
+void *obLoad(int id);
+void obPrecalcDbufGfxData(ObInst *input);
+void obSetTexList(ObTex *tex, void *list);
+void obTransform(void *a, void *b);
+void obColour(void *a, void *b);
+ObInst *obInstNew(int *owner, ObSkeletalModel *model);
+void obInstResetOverride(ObInst *o);
+void obInstDelete(ObInst *inst);
+void obInstSetAnim(ObInst *o, int anim, float speed);
+void obInstGfx(ObInst *inst, int flag);
+void transformHead(void *ob, ObPart *part, float *mtx);
+void obConfirmLastHitInst(void);
+void obSetLastHitInst(void *inst, int part, int chunk, int poly);
+void *obGetLastHitInst(int *part, int *chunk, int *poly);
+int obInstLineTest(ObInst *inst, float *start, float *dir, int ray, float *hit, float *normal);
+void obInstSetOverrideStates(ObInst *o, int a, int b, int c, unsigned char d);
+void obInstSetOverrideCol(ObInst *o, float f, int a, int b, int c);
 
 extern Bullet MuzzleFlashBullet;
 extern ObBgLight *bglights[];

@@ -62,6 +62,13 @@ void outPage(int player, IgmItem *item);
 void ingameMenutick(MenuPage *page, void *menu);
 void drawRankingsTable(int cur);
 void controlOnChange(GameVar *var);
+void ingamemenuPreload(void);
+void ingamemenuRestart(void);
+void ingamemenuReset(void);
+void ingamemenuStart(int player);
+void ingamemenuPause(int player);
+void ingamemenuCheckUnpause(void);
+void ingamemenuEnd(void);
 
 extern int confirmendgame_menu[];
 extern IgmItem confirmendgame_page[];

@@ -509,7 +509,6 @@ Enemy *chrNew(int type, int head, int alt, int idx, float x, float y, float z, f
 void chrSelectTeam(EnemyChr *c);
 void obInstSetAnim(int model, int anim, float speed);
 Prop *propNew(int type, float x, float y, float z, float angle);
-void enemyAddToEscortList(void *);
 void enemyPreCalcEnemyRoutes(void);
 void lvInitStoryState(void);
 void doorClose(int), doorLock(int), linkDisable(int);
@@ -2851,7 +2850,6 @@ float enemyReactTime(Enemy *e) {
 void enemyAttackObject(Enemy *);
 void enemyTimeSplitterAttack(Enemy *);
 void enemyPlayActivationSound(Enemy *);
-int checkInFront(Enemy *, float *, float);
 int moveTest(int, float *, float *, float *, int, int, float, float);
 void extractAnimRootData(Enemy *, int, float *, float *, float *, int);
 void matrixTransRotY(float *, float, float, float, float);
@@ -4628,8 +4626,6 @@ void findmypad(Enemy *e) {
 
 
 
-int checkInFront(Enemy *e, float *pos, float angle);
-
 /**
  * Test whether a character notices its target.
  *
@@ -5304,12 +5300,13 @@ void enemyAddToDropList(void *prop, int pad) {
  *
  * @behavior MUST store a prop of type 201 or 202 with its closest pad and advance the count up to
  *     10.
- * @param p Prop to inspect.
+ * @param prop Prop to inspect.
  * @note The count is read once before the type test and again after closestpad. Matching needs
  *     both reads.
  * @hazard The table holds 10 entries. A call past a full table writes out of bounds.
  */
-void enemyAddToPropList(Enemy *p) {
+void enemyAddToPropList(void *prop) {
+    Enemy *p = prop;
     int n = numBases;
     if (p->id == 201 || p->id == 202) {
         bases[n].prop = (int)p;
