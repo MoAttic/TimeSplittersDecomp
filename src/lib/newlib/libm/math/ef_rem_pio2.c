@@ -72,14 +72,19 @@ static const int two_over_pi[] = {
 	0x60, 0xE2, 0x7B, 0xC0, 0x8C, 0x6B,
 };
 
-/** Bit patterns of n*pi/2 for n from 1 to 32 with the low byte cleared; an argument that matches one needs extra rounds. */
-static const int npio2_hw[] = {
-	0x3fc90f00, 0x40490f00, 0x4096cb00, 0x40c90f00, 0x40fb5300, 0x4116cb00,
-	0x412fed00, 0x41490f00, 0x41623100, 0x417b5300, 0x418a3a00, 0x4196cb00,
-	0x41a35c00, 0x41afed00, 0x41bc7e00, 0x41c90f00, 0x41d5a000, 0x41e23100,
-	0x41eec200, 0x41fb5300, 0x4203f200, 0x420a3a00, 0x42108300, 0x4216cb00,
-	0x421d1400, 0x42235c00, 0x4229a500, 0x422fed00, 0x42363600, 0x423c7e00,
-	0x4242c700, 0x42490f00,
+/**
+ * n*pi/2 for n from 1 to 32 with the low byte of each significand cleared. An argument whose high
+ * 24 bits match entry n-1 lies near n*pi/2 and needs extra rounds. Entries are compared as words.
+ */
+static const FloatBits npio2_hw_bits[] = {
+	{1.57077026e+00f}, {3.14154053e+00f}, {4.71228027e+00f}, {6.28308105e+00f},
+	{7.85388184e+00f}, {9.42456055e+00f}, {1.09953613e+01f}, {1.25661621e+01f},
+	{1.41369629e+01f}, {1.57077637e+01f}, {1.72783203e+01f}, {1.88491211e+01f},
+	{2.04199219e+01f}, {2.19907227e+01f}, {2.35615234e+01f}, {2.51323242e+01f},
+	{2.67031250e+01f}, {2.82739258e+01f}, {2.98447266e+01f}, {3.14155273e+01f},
+	{3.29863281e+01f}, {3.45566406e+01f}, {3.61279297e+01f}, {3.76982422e+01f},
+	{3.92695312e+01f}, {4.08398438e+01f}, {4.24111328e+01f}, {4.39814453e+01f},
+	{4.55527344e+01f}, {4.71230469e+01f}, {4.86943359e+01f}, {5.02646484e+01f},
 };
 
 /** Value that ends the skipping of zero terms of the split argument. */
@@ -109,7 +114,7 @@ static const float pio2_3t RODATA = 6.1232342629e-17;
  * @behavior Finds n and a remainder r = x - n*pi/2 with |r| about pi/4 or less, stored as
  * the unevaluated sum y[0] + y[1]. |x| <= pi/4 returns 0 and copies x. |x| < 3pi/4 uses
  * n = +-1. |x| up to about 2^7*pi/2 subtracts a split pi/2 in up to three rounds, using
- * the npio2_hw table to skip the extra rounds. Larger values go to __kernel_rem_pio2f
+ * the npio2_hw_bits table to skip the extra rounds. Larger values go to __kernel_rem_pio2f
  * with the two_over_pi table, which yields n modulo 8. The returned n is negated for
  * negative x on the reducing paths. Infinity or NaN stores x - x in both elements and
  * returns 0. Writes only y.
@@ -174,7 +179,7 @@ int __ieee754_rem_pio2f(float x, float *y)
 		fn = (float)n;
 		r = t - fn * pio2_1;
 		w = fn * pio2_1t; /* 1st round good to 40 bit */
-		if (n < 32 && (ix & 0xffffff00) != npio2_hw[n - 1]) {
+		if (n < 32 && (ix & 0xffffff00) != npio2_hw_bits[n - 1].word) {
 			y[0] = r - w; /* quick check no cancellation */
 		} else {
 			unsigned int high;
