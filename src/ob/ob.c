@@ -51,8 +51,25 @@ float lighty[4][3] __attribute__((section(".data"))) = { { 0 } };
 const float obinstAmbientDown[4] __attribute__((section(".rodata"))) = { 0.0f, -1.0f, 0.0f };
 /** Vector of length 10 downward that obinstCalcAmbientLight copies and passes to bgPortalCrossed. */
 const float obinstAmbientProbe[4] __attribute__((section(".rodata"))) = { 0.0f, -10.0f, 0.0f };
-/* The two switch jump tables of partGfx hold addresses inside its assembly body, so they stay with it. */
-__asm__(".include \"asm/data/ob/ob.c.0/rodata.0020_0060.s\"");
+void partGfx();
+
+/** Targets of one switch of partGfx, padded to 32 bytes as the compiler aligns it. */
+typedef struct {
+    char *target[5];
+    int pad[3];
+} PartGfxJumpTable;
+
+/* partGfx is still assembly, so each target is its offset from the start of the function. */
+#define PART_GFX(offset) ((char *)partGfx + (offset))
+const PartGfxJumpTable partGfxJumpTables[2] __attribute__((section(".rodata"))) = {
+#ifdef VERSION_US_1_1
+    { { PART_GFX(0x304), PART_GFX(0x328), PART_GFX(0x364), PART_GFX(0x3ec), PART_GFX(0x4b4) } },
+    { { PART_GFX(0x1424), PART_GFX(0x1448), PART_GFX(0x14cc), PART_GFX(0x1578), PART_GFX(0x161c) } },
+#else
+    { { PART_GFX(0x308), PART_GFX(0x32c), PART_GFX(0x368), PART_GFX(0x3f0), PART_GFX(0x4bc) } },
+    { { PART_GFX(0x14b8), PART_GFX(0x14dc), PART_GFX(0x1560), PART_GFX(0x160c), PART_GFX(0x16b0) } },
+#endif
+};
 /**
  * Float constants of obinstCalcAmbientLight, which its assembly body loads at fixed offsets from
  * the global pointer. They open the literal pool of this unit, so their order and count MUST NOT change.
