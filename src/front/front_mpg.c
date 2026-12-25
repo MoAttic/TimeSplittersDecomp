@@ -3130,7 +3130,6 @@ void chrplayerPageDraw(PageInfo *page) {
         if (page->numboxes) {
             int x, y;
             char *s;
-            register int ty __asm__("$5");
 #ifdef VERSION_US_1_1
             register int phase __asm__("$5");
             s = (teamdata + playerteams[front->activePlayer])->name;
@@ -3142,8 +3141,7 @@ void chrplayerPageDraw(PageInfo *page) {
 #endif
             old = textSelect(2);
             box = frontGetBox(page, 1);
-            ty = window.y0;
-            y = ty + box->y;
+            y = window.y0 + box->y;
             x = window.xc - (180 >> window.xwide);
             guiHGradient(x, y - 1, x + (360 >> window.xwide),
                          y + ((fontflags & 1) ? curfont->h >> 1 : curfont->h),
@@ -3153,17 +3151,13 @@ void chrplayerPageDraw(PageInfo *page) {
             textOutline(window.xc - textWidth(s) / 2, y, s, fg, bg);
             textSelect(old);
             if (page->cur == 1) {
-                register int center __asm__("$3");
-                register int ax __asm__("$6");
-                center = window.xc;
-                ax = center - (200 >> window.xwide) - 18;
+                x = window.xc - (200 >> window.xwide) - 18;
                 {
                     register float ay __asm__("$f13") = y + 3;
-                    guiDrawImage(20, 0x800080, ax, ay);
+                    guiDrawImage(20, 0x800080, x, ay);
                 }
-                center = window.xc;
-                ax = center + (200 >> window.xwide);
-                guiDrawImage(21, 0x800080, ax, y + 3);
+                x = window.xc + (200 >> window.xwide);
+                guiDrawImage(21, 0x800080, x, y + 3);
             }
         }
         break;
