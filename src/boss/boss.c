@@ -1174,11 +1174,6 @@ int sceGsGetIMR(void);
 void sceGsPutIMR(int);
 void SleepThread(void);
 
-/* EE addresses are 32 bits. GNU as otherwise expands la with daddiu. */
-__asm__(".macro la reg, symbol\n"
-        "lui \\reg, %hi(\\symbol)\n"
-        "addiu \\reg, \\reg, %lo(\\symbol)\n"
-        ".endm");
 /**
  * Boots the engine, reads the command line into the game setup and starts the CPU and GS threads.
  *
@@ -1291,7 +1286,6 @@ int main(int argc, char **argv) {
     SleepThread();
     return 0;
 }
-__asm__(".purgem la");
 
 /**
  * Builder state of a GIF packet for the SDK sceGifPk functions.
