@@ -1755,20 +1755,15 @@ void initDamagedProps(Prop *p);
  *     specific storage, walls, floors and rooms, marks character model parts and installs damage handlers.
  * @hazard num_props is not checked against max_props, and door, car and turret pools are not bounds checked.
  * @hazard A head prop keeps a 0 data pointer when getfreehead has no record left.
- * @param propId Prop id, an index into proptable.
- * @param xArg X position.
- * @param yArg Y position.
- * @param zArg Z position.
+ * @param id Prop id, an index into proptable.
+ * @param x X position.
+ * @param y Y position.
+ * @param z Z position.
  * @param yaw Heading in degrees.
  * @return The new prop.
- * @note Quirk: pins registers with inline asm to match the original code.
  */
-Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
-    register int id __asm__("$16") = propId;
+Prop *propNew(int id, float x, float y, float z, float yaw) {
     Prop *p = 0;
-    register float x = xArg;
-    float y = yArg;
-    register float z __asm__("$f21") = zArg;
     PropDef *def;
     int i;
 
@@ -1776,7 +1771,7 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
         p = &levelprops[num_props++];
     } else {
         for (i = 0; !p && i < num_props; i++) {
-            Prop *candidate = (Prop *)(i * sizeof(Prop) + (unsigned int)levelprops);
+            Prop *candidate = &levelprops[i];
             if (candidate->flags10 & 0x80000000) {
                 p = candidate;
             }
@@ -1789,13 +1784,7 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
             p->flags10 = 0;
         }
     }
-    {
-        int size = sizeof(PropDef);
-        unsigned base = (unsigned)proptable;
-
-        size *= id;
-        def = (PropDef *)(size + base);
-    }
+    def = &proptable[id];
     if (!def->ob) {
         if (def->type == 16) {
             obLoadSetClip(0);
@@ -1883,50 +1872,37 @@ Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw) {
     propSetHandler(p, 8, 0, 0);
     propSetHandler(p, 9, 0, 0);
     p->door = 0;
-    {
-        int type = p->type;
-
-        switch (type) {
-        case 8:
-            break;
-        case 16:
-            break;
-        case 32:
-            break;
-        case 64:
-            break;
-        case 128:
-            break;
-        case 1024:
-            break;
-        case 4096:
-            break;
-        case 4:
-            p->door = &((DoorData *)leveldoors)[numdoors++];
-            break;
-        case 256:
-            p->door = (DoorData *)((char *)levelcars + numcars++ * 112);
-            break;
-        case 512: {
-            int num = numremotes;
-            PropRemoteSlot *slot = &((PropRemoteSlot *)levelremotes)[num];
-            slot->link = (RTLink *)((char *)levelchrremotes + num * 108);
-            numremotes++;
-            p->door = (DoorData *)slot;
-            break;
-        }
-        case (-2147483647 - 1) ... 2:
-            if (type >= 1) {
-                goto allocated;
-            }
-            __asm__("");
-            break;
-        case 2048:
-            p->door = (DoorData *)getfreehead();
-            break;
-        }
+    switch (p->type) {
+    case 8:
+    case 16:
+    case 32:
+    case 64:
+    case 128:
+    case 1024:
+    case 4096:
+        break;
+    case 1:
+    case 2:
+        p->door = 0;
+        break;
+    case 4:
+        p->door = &((DoorData *)leveldoors)[numdoors++];
+        break;
+    case 256:
+        p->door = (DoorData *)((char *)levelcars + numcars++ * 112);
+        break;
+    case 512: {
+        int num = numremotes;
+        PropRemoteSlot *slot = &((PropRemoteSlot *)levelremotes)[num];
+        slot->link = (RTLink *)((char *)levelchrremotes + num * 108);
+        numremotes++;
+        p->door = (DoorData *)slot;
+        break;
     }
-allocated:
+    case 2048:
+        p->door = (DoorData *)getfreehead();
+        break;
+    }
     propAllocateWallsFloors(p);
     propCalculateWalls(p, 0);
     propCalculateFloors(p, 0);
@@ -1946,42 +1922,26 @@ allocated:
         PropObModel *model = ob->model;
         int count = model->numparts;
         ObPart *parts = (ObPart *)model - count;
-        register int j;
+        int j;
         for (j = 0; j < count; j++) {
             PropSkeleton *types = ob->skeleton;
 
             switch (types->partTypes[j]) {
             case 8:
             case 9:
-            case 10: {
-                int size = sizeof(ObPart);
-                ObPart *part;
-
-                part = (ObPart *)(j * size + (unsigned int)parts);
-                *(unsigned short *)&part->visibilityMask |= 0x8000;
+            case 10:
+                *(unsigned short *)&parts[j].visibilityMask |= 0x8000;
                 continue;
-            }
             /* Value 11 has its own arm: with 11 to 14 grouped the switch compiles to comparisons, not a jump table. */
-            case 11: {
-                int size = sizeof(ObPart);
-                ObPart *part;
-
-                part = (ObPart *)(j * size + (unsigned int)parts);
-                *(unsigned short *)&part->visibilityMask |= 0x4000;
+            case 11:
+                *(unsigned short *)&parts[j].visibilityMask |= 0x4000;
                 continue;
-            }
             case 12:
             case 13:
             case 14:
                 break;
             }
-            {
-                int size = sizeof(ObPart);
-                ObPart *part;
-
-                part = (ObPart *)(j * size + (unsigned int)parts);
-                *(unsigned short *)&part->visibilityMask |= 0x4000;
-            }
+            *(unsigned short *)&parts[j].visibilityMask |= 0x4000;
         }
     }
     initDamagedProps(p);

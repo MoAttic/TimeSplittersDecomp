@@ -487,7 +487,7 @@ Parameters:
 ### propNew
 
 ```c
-Prop *propNew(int propId, float xArg, float yArg, float zArg, float yaw);
+Prop *propNew(int id, float x, float y, float z, float yaw);
 ```
 
 Pointer hazard: num_props is not checked against max_props, and door, car and turret pools are not bounds checked.
@@ -501,15 +501,13 @@ Behavior:
 
 Parameters:
 
-- `propId`: Prop id, an index into proptable.
-- `xArg`: X position.
-- `yArg`: Y position.
-- `zArg`: Z position.
+- `id`: Prop id, an index into proptable.
+- `x`: X position.
+- `y`: Y position.
+- `z`: Z position.
 - `yaw`: Heading in degrees.
 
 Returns: The new prop.
-
-Note: Quirk: pins registers with inline asm to match the original code.
 
 ### initDamagedProps
 
