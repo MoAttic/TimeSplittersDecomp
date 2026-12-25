@@ -22,7 +22,7 @@ typedef Page MenuPage;
 /**
  * Definition of one in game menu page as stored under a tab: its callbacks and the item focused on entry.
  * @behavior Instances are static data (pause_page, setup_page and others) referenced by IgmParms items and pending and
- * by the link items of control menus. mainPageTick calls tick and main_pageGfx calls the two draw callbacks; nothing
+ * by the link items of control menus. mainPageTick calls tick and mainPageGfx calls the two draw callbacks; nothing
  * allocates or frees them. The layout is that of a front end PageDef.
  */
 typedef struct {
@@ -75,7 +75,7 @@ typedef struct GameVar {
     char *suffix;
     /**
      * right: Screen x of the right edge of the value text. leftOffset: Offset of the left arrow from the right edge.
-     * setupcontrols_pageGfx writes both through an int pointer.
+     * setupControlsPageGfx writes both through an int pointer.
      */
     int right, leftOffset;
     /**
@@ -108,7 +108,7 @@ typedef Font IgmFont;
 /**
  * One item of an in game control menu: its label, focus id, behaviour flags, linked variable or page and the neighbours
  * for navigation.
- * @behavior Entries of static menu data such as controlsmenu_items. customcontrols_makemenu (inline setupControlItems
+ * @behavior Entries of static menu data such as controlsmenu_items. customControlsMakeMenu (inline setupControlItems
  * on US 1.1) fills flags and var of the custom control entries each time it runs. Nothing is freed.
  * @invariant An id of 0x8000 marks the back item, which also terminates the walk over controlsmenu_items.
  * @hazard var is a GameVar pointer or a page pointer depending on flags; callers MUST check flags and the item kind
@@ -135,7 +135,7 @@ typedef struct {
     GameVar *var;
     /** Id of the item focused by up, down, left and right in that order; 0 means no move. */
     u16 dir[4];
-    /** Extra words of the menu item (MenusMenuItem.extra); not accessed through this type. */
+    /** The extra words of MenusMenuItem, which no code reads or writes; they keep the item at 32 bytes. */
     u8 pad18[8];
 } ControlItem;
 
@@ -147,7 +147,7 @@ typedef struct {
 typedef struct {
     /** count: Total number of items in the list. height: Number of rows visible at once. */
     u16 count, height;
-    /** x: X origin of the list. y: Y origin of the list, read by setupcontrols_pageGfx through controls_list. */
+    /** x: X origin of the list. y: Y origin of the list, read by setupControlsPageGfx through controls_list. */
     u16 x, y;
     /** selectable: Bit 0 makes confirm select an item. selected: Id of the selected item. */
     u16 selectable, selected;
@@ -180,7 +180,7 @@ typedef struct {
     u16 scale;
     /** Y origin of the menu in pixels. */
     u16 y;
-    /** The last two header words, not accessed through this type. */
+    /** The second and third words of the MenusMenu origin, which no code reads. */
     int pad8[2];
 } SetupMenu;
 

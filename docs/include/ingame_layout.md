@@ -18,7 +18,7 @@ Definition of one in game menu page as stored under a tab: its callbacks and the
 
 Behavior:
 
-- Instances are static data (pause_page, setup_page and others) referenced by IgmParms items and pending and by the link items of control menus. mainPageTick calls tick and main_pageGfx calls the two draw callbacks; nothing allocates or frees them. The layout is that of a front end PageDef.
+- Instances are static data (pause_page, setup_page and others) referenced by IgmParms items and pending and by the link items of control menus. mainPageTick calls tick and mainPageGfx calls the two draw callbacks; nothing allocates or frees them. The layout is that of a front end PageDef.
 
 ### struct GameVar
 
@@ -44,7 +44,7 @@ One item of an in game control menu: its label, focus id, behaviour flags, linke
 
 Behavior:
 
-- Entries of static menu data such as controlsmenu_items. customcontrols_makemenu (inline setupControlItems on US 1.1) fills flags and var of the custom control entries each time it runs. Nothing is freed.
+- Entries of static menu data such as controlsmenu_items. customControlsMakeMenu (inline setupControlItems on US 1.1) fills flags and var of the custom control entries each time it runs. Nothing is freed.
 
 Invariants:
 
