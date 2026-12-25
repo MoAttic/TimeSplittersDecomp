@@ -67,7 +67,7 @@ typedef struct {
  * One 400 byte entry of the gun table: models, ammo, zoom values, two fire modes, model indices and shot timing.
  * @behavior The static guns array, indexed by gun number. Read only.
  */
-typedef struct {
+typedef struct GunInfo {
     /** object: Model number of the first person gun. model: Model number of the hand held gun. */
     int object, model;
     /** prop: Prop number of the weapon pickup. pickup: Prop number of its ammunition pickup. */
@@ -126,153 +126,10 @@ typedef struct {
 typedef CnChr GunChr;
 
 /**
- * First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
- * @behavior Two are embedded in each player record at bytes 408 and 600. gunUpdate drives the state and
- * resetPlayerGun clears it.
+ * The player record as the gun, casing, bullet and turret code name it; player_layout.h declares the fields.
+ * @behavior Allocated by the player module and owned by the game. currentplayer points into the players array.
  */
-typedef struct {
-    /**
-     * 0 no gun, 1 ready, 2 lower, 3 put away, 4 awaiting creation, 5 post shot or draw wait, 6 raise, 7 and 8 reload, 9
-     * to 14 shotgun reload, 15 to 17 fuse grenade, 18 and 19 after the throw.
-     */
-    int state;
-    /** Seconds spent in the current state. */
-    float timer;
-    int pad;
-    /** First person gun prop, or null. */
-    Prop *model;
-    /** World muzzle position of the shot, read by gunFire. */
-    float pos[3];
-    /**
-     * caseA: World position of the ejection port, computed by fireCartridges. caseB: Second world point giving the
-     * ejection direction.
-     */
-    float caseA[3], caseB[3];
-    /** mode: Fire mode of the pending shot: 0 primary, 1 secondary. empty: Nonzero for a dry or alternate pull. */
-    int mode, empty;
-    /** Shift value set to offset times -200 times scale when fired and damped each frame. */
-    float shift;
-    /** Roll amplitude of the walking sway, rerolled by gunUpdate once per wave; zeroed on a view reset. */
-    float recoilStep;
-    /** Position offset added to the model; Z receives the fire mode kick. */
-    float offset[3];
-    /** recoil: Slide displacement along the model's Z axis. angle: Rotation in degrees of the first animated part. */
-    float recoil, angle;
-    /** Degrees per frame added to angle. */
-    float spin;
-    /** shake: Shake displacement. shakeVelocity: Shake velocity given by a shot. */
-    float shake[3], shakeVelocity[3];
-    /** shakeWeight: Factor on shake when placing the model. wobble: Amplitude of the idle wobble. */
-    float shakeWeight, wobble;
-    /** Kick stage: 0 idle, 1 kicking, 2 returning. */
-    int kickStage;
-    /** kick: Angle of the first hinged part, in degrees. returnAngle: Angle of the second hinged part, in degrees. */
-    float kick, returnAngle;
-    /** Barrel hinge angle in degrees of the shotgun style gun. */
-    float barrelAngle;
-    /** firstShell: Loose shell prop during the shotgun reload, or null. secondShell: The other one, or null. */
-    Prop *firstShell, *secondShell;
-    /**
-     * tick: Frames since the last shot or empty click. delay: Frames since the fire request, or -1. shotIssued: Cleared
-     * by a fire request and set when the shot is made. active: Set to 1 by a fire request. casingDone: Set once the
-     * delayed casing has been thrown.
-     */
-    int tick, delay, shotIssued, active, casingDone;
-    /** Prop of the shooting player. */
-    Prop *prop;
-    /** Hand that fires. */
-    GunHandState *hand;
-    /**
-     * source: Shot source code handed to gunFire; 1 for the local player. player: Player index of the shooter. count:
-     * Shots fired since the reload reset; drives the shell display of the shotgun style gun.
-     */
-    int source, player, count;
-    /** Rumble strength; above 0.1 it is sent to the pad and decays. */
-    float rumble;
-} GunViewState;
-
-/**
- * One 1820 byte player record as the gun, casing, bullet and turret code use it.
- * @behavior Allocated by the player module and owned by the game. currentplayer points into the players array. Other
- * modules declare their own views of the same bytes.
- */
-typedef struct {
-    /** Player number, used for the pad, viewport mask and private gun room (201 plus index). */
-    int index;
-    /** Screen rectangle of the player's view. */
-    int screenRect[4];
-    /** Player state bits. Bit 1 (2) is the aiming mode that tightens spread and marks bullets. */
-    int viewFlags;
-    /** Profile control settings, or null. Gun code also reads word 22, the automatic weapon switch setting. */
-    PscConfig *prefs;
-    /** Live button mapping; values 8 and 9 select the next and previous weapon. */
-    PscControls controls;
-    /**
-     * height: Standing height. minimum: Lowest eye drop. eye: Eye drop. eyeHeight: Eye height. rest: Rest height. bob:
-     * View bob. bobPhase: Bob phase. radius: Collision radius, passed to the room search. speed: Move speed.
-     */
-    float height, minimum, eye, eyeHeight, rest, bob, bobPhase, radius, speed;
-    /** origin: Feet position. eyePos: Eye position. up: Up vector. dir: Four direction vectors. */
-    float origin[3], eyePos[3], up[3], dir[4][3];
-    int pad;
-    /** camUp: Camera up vector, used for spread. camSide: Camera side vector. */
-    float camUp[3], camSide[3];
-    int pad2[2];
-    /**
-     * fov: Field of view angles in degrees: [0] current vertical, gunGfx draws no gun below 13.5; [1] the target; [2]
-     * and [3] the two zooms of the held gun. turn: View angles; [0] is the heading and [2] the pitch.
-     */
-    float fov[4], turn[4];
-    /** Frame step stored by the last player tick. */
-    int frameStep;
-    /** Movement state: 0 normal, 2 airborne, 4 dead. 4, 6 and 7 block weapon switching. */
-    int moveState;
-    /** drift: Rest of the movement values. scale: Scale triple. delta: Four movement deltas. */
-    float drift[3], scale[3], delta[4];
-    /** Frame step of the tick before last, the divisor of the bob rate and size. */
-    int previousFrameStep;
-    /** motion: Previous feet and eye positions. previousTurn: Previous view angles. */
-    float motion[6], previousTurn[3];
-    /** Walking amount that drives the gun bob. */
-    float stride;
-    /** prop: The player's prop. sky: The player's sky prop, or null. */
-    Prop *prop, *sky;
-    /**
-     * bobCycle: Bob cycle position, one unit per turn. sway: Side to side bob. bob2: Second bob component at twice the
-     * rate. recoilPitch: Cleared every frame by gunTick.
-     */
-    float bobCycle, sway, bob2, recoilPitch;
-    /** left: Left hand view record. right: Right hand view record. */
-    GunViewState left, right;
-    /** Player flags, cleared at restart; a shot stores 60. */
-    int flags;
-    /** Current room. */
-    int room;
-    int pad3;
-    /** Four smoothed look values. */
-    float look[4];
-    /** Auto aim records for 108 characters. */
-    int (*targets)[3];
-    /** Cleared at restart. */
-    int moving;
-    /** Nonzero while a target point is locked. */
-    int aimLocked;
-    /** World point aimed at while locked. */
-    float aimTarget[3];
-    int pad4[10];
-    /** Previous camera position. */
-    float previousCamera[3];
-    /** camRoom: Camera room. previousCamRoom: Previous one. camTarget: Camera target prop. previousCamTarget: Its last. */
-    int camRoom, previousCamRoom, camTarget, previousCamTarget;
-    int pad5[212];
-    /** Cleared at restart. */
-    float rotation[3];
-    /** Matrix that transforms view model points to world space. */
-    float *viewMtx;
-    /** Controller vibration values set by damage and landings. */
-    float vibration[4];
-    int pad6[7];
-} GunPlayer;
+typedef PlayerRecord GunPlayer;
 
 /** The gun headers name of a hand record. */
 typedef GunHandState GunFlashChr;

@@ -509,6 +509,6 @@ Behavior:
 
 ## Related
 
-- Uses: [chr_layout](../../include/chr_layout.md), [include/enemy](../../include/enemy.md), [include/hud](../../include/hud.md), [hud_layout](../../include/hud_layout.md)
+- Uses: [chr_layout](../../include/chr_layout.md), [include/enemy](../../include/enemy.md), [gun_layout](../../include/gun_layout.md), [include/hud](../../include/hud.md), [hud_layout](../../include/hud_layout.md), [player_layout](../../include/player_layout.md)
 - Used By: none
 - Related Blobs: none

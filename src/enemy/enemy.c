@@ -1,5 +1,7 @@
 /* TimeSplitters (USA) v2.00, enemy/enemy.c. */
 #include "../../include/chr_layout.h"
+#include "../../include/player_layout.h"
+#include "../../include/gun_layout.h"
 #include "../../include/boss.h"
 #include "../../include/anim.h"
 #include "../../include/enemy_layout.h"
@@ -359,7 +361,7 @@ float bulletSoundRadius[20] = {
 };
 /* Per-team flag bits, the protected characters and the registered pickup and drop points. */
 int teamflag[5] = {0};
-void *escort[5] = {0};
+Prop *escort[5] = {0};
 EnemySpawn bagspawn[6] = {{0}};
 /* Character record of every character slot. */
 Enemy *chr[108] = {0};
@@ -761,9 +763,9 @@ void aiTickBefore(void) {
             sleep[0] = e->pos[0];
             sleep[1] = e->pos[1] + 1.6f;
             sleep[2] = e->pos[2];
-            delta[0] = players->pos[0] - sleep[0];
+            delta[0] = players->feet[0] - sleep[0];
             delta[1] = AT_F(player, 3012) - 0.2f - sleep[1];
-            delta[2] = players->pos[2] - sleep[2];
+            delta[2] = players->feet[2] - sleep[2];
             if (bgLineTest(AT_I(e,12), sleep, delta, 0, 0, 0, 0, 112, (void *)1, 0) == c->target) {
                 AT_I(c,2772) = 1;
                 enemyFromSleepToAwake((Enemy *)c->prop);
@@ -837,7 +839,7 @@ void aiTickBefore(void) {
             if (hit == goal) AT_I(c,2772) = 1;
             else if (hit && AT_I(hit,8) == 8) {
                 if (c->behavior == 8 && CHR(hit)->team != c->team && curgameparms[18] == 3) {
-                    if (CHR(hit)->chrnum < lvnumplayers && players[CHR(hit)->chrnum].camptimer > 4) {
+                    if (CHR(hit)->chrnum < lvnumplayers && players[CHR(hit)->chrnum].campTimer > 4) {
                         AT_I(c,2772) = 0;
                         if (AT_F(c,2912) > 1) AT_F(c,2912) = 0;
                     } else {
@@ -871,7 +873,7 @@ void aiTickBefore(void) {
         if (c->hands[1].prop) c->hands[1].prop->flags10 &= ~0xf000000;
         if (c->hands[0].prop) c->hands[0].prop->flags10 &= ~0xf000000;
         for (j = 0; j < lvnumplayers; j++) {
-            for (k = 0; k < players[j].numrooms; k++) {
+            for (k = 0; k < players[j].numRooms; k++) {
                 if (players[j].rooms[k] == AT_I(chr[i],12)) {
                     chr[i]->flags10 |= 0x1000000 << j;
                     if (c->hands[1].prop) c->hands[1].prop->flags10 |= 0x1000000 << j;
@@ -2184,7 +2186,7 @@ void enemyGunUpdate(Enemy *e) {
     }
     if (curgameparms[18] != 7 && (c->stateFlags & 2) && AT_I(c, 440) && c->target
         && !(e->flags10 & 0xf000000) && !(((Enemy *)c->target)->flags10 & 0xf000000)) {
-        if (AT_I(c, 444) >= guns[AT_I(c, 376)].interval) {
+        if (AT_I(c, 444) >= guns[AT_I(c, 376)].modes[0].delay[0]) {
             if (newrnd() * (1.0f / 4294967296.0f) > 0.1f) gunChrFire(e, &AT_I(c, 376), 0, 0);
             else gunChrFire(e, &AT_I(c, 376), 1, 0);
         }
@@ -2205,7 +2207,7 @@ void enemyGunUpdate(Enemy *e) {
         if (!(angle < 45.0) || (!curAnim(e, 478) && !curAnim(e, 477))) return;
     }
 #endif
-    if (c->mode == 1 && AT_I(c, 440) && AT_I(c, 444) >= guns[AT_I(c, 376)].interval) {
+    if (c->mode == 1 && AT_I(c, 440) && AT_I(c, 444) >= guns[AT_I(c, 376)].modes[0].delay[0]) {
         if (newrnd() * (1.0f / 4294967296.0f) > 0.1f) gunChrFire(e, &AT_I(c, 376), 0, 0);
         else gunChrFire(e, &AT_I(c, 376), 1, 0);
         if (--AT_I(c, 3004) <= 0) {
@@ -2214,7 +2216,7 @@ void enemyGunUpdate(Enemy *e) {
         }
         return;
     }
-    if (AT_I(c, 440) && AT_I(c, 444) >= guns[AT_I(c, 376)].interval) {
+    if (AT_I(c, 440) && AT_I(c, 444) >= guns[AT_I(c, 376)].modes[0].delay[0]) {
         if (newrnd() * (1.0f / 4294967296.0f) > 0.1f) gunChrFire(e, &AT_I(c, 376), 0, 0);
         else gunChrFire(e, &AT_I(c, 376), 1, 0);
         AT_I(c, 3004)--;
@@ -2225,7 +2227,7 @@ void enemyGunUpdate(Enemy *e) {
         }
     }
     if (AT_I(c, 332) && (pAnimations[AT_I(AT_I(e, 32), 96)][3] & 128)
-        && AT_I(c, 336) >= guns[AT_I(c, 268)].interval) {
+        && AT_I(c, 336) >= guns[AT_I(c, 268)].modes[0].delay[0]) {
         if (newrnd() * (1.0f / 4294967296.0f) > 0.1f) gunChrFire(e, &AT_I(c, 268), 0, 0);
         else gunChrFire(e, &AT_I(c, 268), 1, 0);
     }
@@ -2651,7 +2653,7 @@ int enemyReselectTarget(Enemy *e) {
         if (i >= 0 && c->target != (int)chrinfo[i].prop && chrinfo[i].team != c->team && chrinfo[i].animFlags != 32 &&
             AT_I(&players[i], 612) &&
             (AT_I(c->target, 8) != 8 || CHR(((Enemy *)c->target))->chrnum >= (nplayers = lvnumplayers)) &&
-            *(volatile float *)&players[i].camptimer < 4.0f) {
+            *(volatile float *)&players[i].campTimer < 4.0f) {
             c->target = suggestTarget(e, (int)chrinfo[i].prop, 1);
             c->padStepsLeft = 0;
             c->padRetries = 0;
@@ -3560,7 +3562,7 @@ void *specialfxNewSpawn(int type, float *pos, int colour, EnemyChr *c, Enemy *pr
 static inline int deathVisible(Enemy *e) {
     int i, j, visible = 0;
     for (i = 0; i < lvnumplayers && !visible; i++) {
-        for (j = 0; j < players[i].numrooms && !visible; j++) {
+        for (j = 0; j < players[i].numRooms && !visible; j++) {
             if (players[i].rooms[j] == AT_I(e, 12)) visible = 1;
         }
     }
@@ -4294,7 +4296,7 @@ void selectTarget(Enemy *e) {
         count = 0;
         for (i = 0; i < numactivechars + lvnumplayers; i++) {
             if (chrinfo[i].animFlags == 32 || chrinfo[i].team == c->team) continue;
-            if (i < lvnumplayers && players[i].camptimer > 4.0f) continue;
+            if (i < lvnumplayers && players[i].campTimer > 4.0f) continue;
             candidates[count++] = (Enemy *)chrinfo[i].prop;
         }
         best = enemyMaxScore[0];
@@ -4489,7 +4491,7 @@ void findbearings(Enemy *e) {
         int visible = 0;
         pad = closestpad(e->pos, 0.0f);
         for (i = 0; i < lvnumplayers; i++) {
-            for (j = 0; j < players[i].numrooms; j++) {
+            for (j = 0; j < players[i].numRooms; j++) {
                 if (players[i].rooms[j] == levelpads[pad].room) visible = 1;
             }
         }
@@ -4861,9 +4863,9 @@ void enemyDie(Enemy *e, Enemy *killer, int param2, int param3, int param4, int p
     }
     if (AT_I(c, 440)) {
         unsigned int r = newrnd();
-        int v = r % (int)(guns[AT_I(c, 376)].maxammo * 0.3f) + 5;
+        int v = r % (int)(guns[AT_I(c, 376)].quantity * 0.3f) + 5;
         int *p = c->slotAmmo;
-        p += guns[AT_I(c, 376)].slot;
+        p += guns[AT_I(c, 376)].ammotype;
         *p = v;
     }
     if (gunCanDetonateMines(c)) {
@@ -5009,9 +5011,9 @@ void robotAI(Enemy *e) {
             break;
         case 1:
             enemySetMoveMode(e, 1);
-            AT_F(c, 2796) = players->pos[0];
-            AT_F(c, 2800) = players->pos[1];
-            AT_F(c, 2804) = players->pos[2];
+            AT_F(c, 2796) = players->feet[0];
+            AT_F(c, 2800) = players->feet[1];
+            AT_F(c, 2804) = players->feet[2];
             dx = AT_F(c, 2796) - e->pos[0];
             dy = AT_F(c, 2800) - e->pos[1];
             dz = AT_F(c, 2804) - e->pos[2];
@@ -5044,9 +5046,9 @@ void robotAI(Enemy *e) {
             break;
         case 6:
             enemySetMoveMode(e, 8);
-            AT_F(c, 2796) = players->pos[0];
-            AT_F(c, 2800) = players->pos[1];
-            AT_F(c, 2804) = players->pos[2];
+            AT_F(c, 2796) = players->feet[0];
+            AT_F(c, 2800) = players->feet[1];
+            AT_F(c, 2804) = players->feet[2];
             dx = AT_F(c, 2796) - e->pos[0];
             dy = AT_F(c, 2800) - e->pos[1];
             dz = AT_F(c, 2804) - e->pos[2];
@@ -5139,7 +5141,7 @@ void drawLine(float *a, float *b, unsigned int input, float unused) {
     register u32 col __asm__("$20") = input;
     float t[16], r[16], m[16], out[16];
     u32 *p = memdbAlloc(112);
-    if (currentplayer->matrix) {
+    if (currentplayer->viewMatrix) {
         int zb = dlSetZB(3);
         u32 *q;
         dlSetClipTag(0);
@@ -5147,8 +5149,8 @@ void drawLine(float *a, float *b, unsigned int input, float unused) {
         matrixTrans(t, 0.0f, 0.0f, 0.0f);
         matrixRotY(r, 0.0f);
         sceVu0MulMatrix(m, t, r);
-        sceVu0MulMatrix(out, currentplayer->matrix, m);
-        sceVu0CopyMatrix(out, currentplayer->matrix);
+        sceVu0MulMatrix(out, (float *)currentplayer->viewMatrix, m);
+        sceVu0CopyMatrix(out, (float *)currentplayer->viewMatrix);
 
         gfxtag->id = 48;
         gfxtag->next = q;
@@ -6240,11 +6242,11 @@ void enemyPillarAlien(Enemy *e) {
 #endif
     combo = lvGetGunComboNums();
     for (i = 0; i < lvnumplayers; i++) {
-        float dx = players[i].pos[0] - e->pos[0];
+        float dx = players[i].feet[0] - e->pos[0];
 #ifndef VERSION_US_1_1
-        float dy = players[i].pos[1] - e->pos[1];
+        float dy = players[i].feet[1] - e->pos[1];
 #endif
-        float dz = players[i].pos[2] - e->pos[2];
+        float dz = players[i].feet[2] - e->pos[2];
 #ifdef VERSION_US_1_1
         dist[i] = dx * dx + dz * dz;
 #else
@@ -7648,13 +7650,13 @@ void playerCampingDetection(void) {
     int i;
     for (i = 0; i < lvnumplayers; i++) {
         EnemyPlayer *p = &players[i];
-        float x = p->pos[0] - p->camp[0];
-        float y = p->pos[1] - p->camp[1];
-        float z = p->pos[2] - p->camp[2];
-        p->camptimer = 0;
+        float x = p->feet[0] - p->camp[0];
+        float y = p->feet[1] - p->camp[1];
+        float z = p->feet[2] - p->camp[2];
+        p->campTimer = 0;
         if (x * x + y * y + z * z > 36.0f) {
             int index = chrinfo[i].curpad;
-            p->camptimer = 0;
+            p->campTimer = 0;
             p->camp[0] = levelpads[index].pos[0];
             p->camp[1] = levelpads[index].pos[1];
             p->camp[2] = levelpads[index].pos[2];
@@ -7672,8 +7674,8 @@ void playerCampingDetection(void) {
 int campingPad(int pad) {
     int i, j;
     for (i = 0; i < lvnumplayers; i++) {
-        if (players[i].camptimer > 4.0f) {
-            for (j = 0; j < players[i].numrooms; j++) {
+        if (players[i].campTimer > 4.0f) {
+            for (j = 0; j < players[i].numRooms; j++) {
                 if (players[i].rooms[j] == levelpads[pad].room) {
                     return 1;
                 }
@@ -7693,7 +7695,7 @@ int campingPad(int pad) {
 int enemyRoomDrawn(int room) {
     int i, j;
     for (i = 0; i < lvnumplayers; i++) {
-        for (j = 0; j < players[i].numrooms; j++) {
+        for (j = 0; j < players[i].numRooms; j++) {
             if (players[i].rooms[j] == room) {
                 return 1;
             }

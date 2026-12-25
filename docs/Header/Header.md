@@ -203,7 +203,6 @@ Page: [include/enemy](../include/enemy.md)
 Page: [enemy_layout](../include/enemy_layout.md)
 
 - [enemy_layout struct SpawnPoint](../include/enemy_layout.md#struct-spawnpoint): Script-driven spawner entry of a level setup, with its limits and run-time counters. Bug: enemyCreateNPC returns -1 when no character slot is free, but the handler tests only for non-zero, so it then writes chrinfo[-1].group and counts a character that does not exist.
-- [enemy_layout struct EnemyPlayer](../include/enemy_layout.md#struct-enemyplayer): Player record as used by the AI: position, prop, camping state and visible rooms. Bug: camptimer is only ever set to 0 (playerCampingDetection and player respawn) and nothing adds time to it, so every test for a timer above 4 fails and camping is never detected.
 - [enemy_layout struct EnemyPad](../include/enemy_layout.md#struct-enemypad): Navigation pad record of the loaded level as the AI reads it.
 - [enemy_layout struct PatrolInfo](../include/enemy_layout.md#struct-patrolinfo): Level setup record of one scripted patrol-mode character.
 - [enemy_layout struct PatrolPath](../include/enemy_layout.md#struct-patrolpath): One patrol route: a list of pads walked in order.
@@ -212,8 +211,6 @@ Page: [enemy_layout](../include/enemy_layout.md)
 - [enemy_layout struct EnemySpawn](../include/enemy_layout.md#struct-enemyspawn): A registered level pickup or drop point: its pad and its prop. Bug: The add functions store before checking the limit, so one entry beyond capacity is written past the end of the array.
 - [enemy_layout struct EpGameParms](../include/enemy_layout.md#struct-epgameparms): View of the game parameters exposing the bot count, character choices and game type.
 - [enemy_layout struct EnemyVec](../include/enemy_layout.md#struct-enemyvec): Three-component float vector used for directions and movement steps.
-- [enemy_layout struct LinePlayer](../include/enemy_layout.md#struct-lineplayer): View of the current player that exposes its view matrix for debug line drawing.
-- [enemy_layout struct DieGun](../include/enemy_layout.md#struct-diegun): View of one 400-byte gun definition with the fields the AI and HUD need.
 - [enemy_layout struct NavRoute](../include/enemy_layout.md#struct-navroute): Route request and result for pad-to-pad navigation, as a pair of link stacks.
 - [enemy_layout struct NLink](../include/enemy_layout.md#struct-nlink): A 20-byte link between two navigation pads.
 - [enemy_layout struct AttackRange](../include/enemy_layout.md#struct-attackrange): Engagement distances and burst length of one gun type.
@@ -372,8 +369,6 @@ Page: [gun_layout](../include/gun_layout.md)
 
 - [gun_layout struct GunMode](../include/gun_layout.md#struct-gunmode): The parameters of one of a gun's two fire modes, 136 bytes.
 - [gun_layout struct GunInfo](../include/gun_layout.md#struct-guninfo): One 400 byte entry of the gun table: models, ammo, zoom values, two fire modes, model indices and shot timing.
-- [gun_layout struct GunViewState](../include/gun_layout.md#struct-gunviewstate): First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
-- [gun_layout struct GunPlayer](../include/gun_layout.md#struct-gunplayer): One 1820 byte player record as the gun, casing, bullet and turret code use it.
 - [gun_layout struct ComboPair](../include/gun_layout.md#struct-combopair): One selectable weapon setup: its strength rank and the guns held in each hand.
 - [gun_layout struct AmmoInfo](../include/gun_layout.md#struct-ammoinfo): Per ammo type limit on carried rounds.
 - [gun_layout struct ShotVector](../include/gun_layout.md#struct-shotvector): A three float vector wrapped in a struct so it can be initialised and copied as one value.
@@ -781,8 +776,8 @@ Page: [player_layout](../include/player_layout.md)
 - [player_layout struct PscControls](../include/player_layout.md#struct-psccontrols): A player's complete button mapping as one copyable block.
 - [player_layout struct PscConfig](../include/player_layout.md#struct-pscconfig): Control settings at the start of a player's profile settings block: preset number, option bits and custom mapping.
 - [player_layout struct AaTarget](../include/player_layout.md#struct-aatarget): Auto aim result for one character as seen by one player.
-- [player_layout struct PlayerHand](../include/player_layout.md#struct-playerhand): State of one gun hand of a player.
-- [player_layout struct PlayerAim](../include/player_layout.md#struct-playeraim): What a player is aiming at, as held in the sway words of the player record.
+- [player_layout struct GunViewState](../include/player_layout.md#struct-gunviewstate): First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
+- [player_layout struct PlayerAim](../include/player_layout.md#struct-playeraim): What a player is aiming at.
 - [player_layout struct PlayerRecord](../include/player_layout.md#struct-playerrecord): The 1820-byte record of one local player.
 - [player_layout struct PlayerWin](../include/player_layout.md#struct-playerwin): Start of a player record: player number and screen rectangle.
 - [player_layout struct RestartParms](../include/player_layout.md#struct-restartparms): Byte level view of the match setup used to assign characters and teams at restart.

@@ -1775,7 +1775,7 @@ void playerFireShots(GunViewState *view) {
     v->pos[0] = point[0];
     v->pos[1] = point[1];
     v->pos[2] = point[2];
-    matrixVecMul(currentplayer->viewMtx, v->pos);
+    matrixVecMul(currentplayer->inverseViewMatrix, v->pos);
     if (gun->pivot[2] >= 0) {
         ShotVector delta;
         int *particle;
@@ -1791,7 +1791,7 @@ void playerFireShots(GunViewState *view) {
         point[0] += model->pos[0];
         point[1] += model->pos[1];
         point[2] += model->pos[2];
-        matrixVecMulAligned(currentplayer->viewMtx, point);
+        matrixVecMulAligned(currentplayer->inverseViewMatrix, point);
         particle = particleNewGunSparks(0, point, delta.xyz);
         particleSetViewmask(particle, 1 << currentplayer->index);
     }
@@ -1804,15 +1804,15 @@ void playerFireShots(GunViewState *view) {
         float x = (newrnd() * (1.0f / 4294967296.0f) * 2 - 1) * info->spread;
         float y = (newrnd() * (1.0f / 4294967296.0f) * 2 - 1) * info->spread;
         int full;
-        if ((currentplayer->viewFlags & 2) && count == 1) {
+        if ((currentplayer->flags & 2) && count == 1) {
             x *= 0.1f;
             y *= 0.1f;
         }
-        if (currentplayer->aimLocked) {
+        if (currentplayer->aim.lookedAt) {
             float inv;
-            vel[0] = currentplayer->aimTarget[0] - v->pos[0];
-            vel[1] = currentplayer->aimTarget[1] - v->pos[1];
-            vel[2] = currentplayer->aimTarget[2] - v->pos[2];
+            vel[0] = currentplayer->aim.aimPoint[0] - v->pos[0];
+            vel[1] = currentplayer->aim.aimPoint[1] - v->pos[1];
+            vel[2] = currentplayer->aim.aimPoint[2] - v->pos[2];
             inv = 1.0f / sqrtf(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]);
             vel[0] = (vel[0] * inv + x * currentplayer->camSide[0] + y * currentplayer->camUp[0]) * info->speed;
             vel[1] = (vel[1] * inv + x * currentplayer->camSide[1] + y * currentplayer->camUp[1]) * info->speed;
@@ -1831,7 +1831,7 @@ void playerFireShots(GunViewState *view) {
         gunFireSfx(hand, v->mode, 0);
     v->shotIssued = 1;
     chr->animFlags |= 16;
-    currentplayer->flags = 60;
+    currentplayer->restartFlags = 60;
     if ((unsigned)(hand->type - 14) < 4 || hand->type == 25) {
         v->state = 5;
         v->timer = 0.4f;
@@ -2263,10 +2263,10 @@ void gunRemoteFire(Prop *prop, GunHandState *hand, int right, int repeat, int ki
         float x = (newrnd() * (1.0f / 4294967296.0f) * 2 - 1) * info->spread;
         float y = (newrnd() * (1.0f / 4294967296.0f) * 2 - 1) * info->spread;
         float inv;
-        if (p->aimLocked) {
-            vel[0] = p->aimTarget[0] - hand->muzzle[0];
-            vel[1] = p->aimTarget[1] - hand->muzzle[1];
-            vel[2] = p->aimTarget[2] - hand->muzzle[2];
+        if (p->aim.lookedAt) {
+            vel[0] = p->aim.aimPoint[0] - hand->muzzle[0];
+            vel[1] = p->aim.aimPoint[1] - hand->muzzle[1];
+            vel[2] = p->aim.aimPoint[2] - hand->muzzle[2];
         } else {
             vel[0] = out[8];
             vel[1] = out[9];
@@ -2421,7 +2421,7 @@ void gunFire(Prop *prop, GunHandState *hand, int viewAddr, int right, float *vel
     b->sound = -1;
     b->id = id;
     if (source == active) {
-        if (currentplayer->viewFlags & 2) b->viewFlag = 1;
+        if (currentplayer->flags & 2) b->viewFlag = 1;
         b->pos[0] = view->pos[0];
         b->pos[1] = view->pos[1];
         b->pos[2] = view->pos[2];
@@ -2981,7 +2981,7 @@ void updateFuse(GunViewState *g, GunHandState *hand, float frac) {
     p[1] = a[1] + d[1] * frac;
     p[2] = a[2] + d[2] * frac;
     matrixVecMulAligned(m, p);
-    matrixVecMulAligned(currentplayer->viewMtx, p);
+    matrixVecMulAligned(currentplayer->inverseViewMatrix, p);
     if (gameframe % 3) {
         memset(z, 0, 12);
         particleSetViewmask(particleNewGunSparks(0, p, z), 1 << currentplayer->index);
@@ -3106,8 +3106,8 @@ void gunUpdate(GunViewState *v, int left) {
         }
         scale = currentplayer->fov[0] / 60.0f;
         swayAngle = swayWeight * 30.0f;
-        v->model->pitch = v->shift + swayAngle * currentplayer->look[3] * scale;
-        look = currentplayer->look[2];
+        v->model->pitch = v->shift + swayAngle * currentplayer->lookDelta[3] * scale;
+        look = currentplayer->lookDelta[2];
         v->model->yaw = 180.0f - (ilinkGetNumLocalPlayers() == 2 ? swayAngle * 2 : swayAngle) * look * scale;
         v->model->rollOffset = roll + -2.0f;
     }
@@ -3181,10 +3181,10 @@ void gunUpdate(GunViewState *v, int left) {
                 matrixVecMulAligned(m, offset);
                 {
                     GunPlayer *player = (GunPlayer *)owner->handlerFlags;
-                    model->pos[0] = player->origin[0] + offset[0];
-                    model->pos[1] = player->origin[1] + (player->eyePos[1] - player->origin[1]) - player->height
+                    model->pos[0] = player->feet[0] + offset[0];
+                    model->pos[1] = player->feet[1] + (player->eye[1] - player->feet[1]) - player->height
                                     + offset[1];
-                    model->pos[2] = player->origin[2] + offset[2];
+                    model->pos[2] = player->feet[2] + offset[2];
                 }
                 if (curAnim(model, anim)) {
                     if (curAnimComplete(model->ob)) {
@@ -3293,15 +3293,15 @@ void gunUpdate(GunViewState *v, int left) {
             if (guncombos[chr->pendingCombo].left != -1) {
                 both = !chr->bagprop;
             }
-            rightTick = currentplayer->right.tick;
-            leftTick = both ? currentplayer->left.tick : -1;
+            rightTick = currentplayer->hands[1].tick;
+            leftTick = both ? currentplayer->hands[0].tick : -1;
             other = leftTick;
             if (left) {
                 other = both ? rightTick : leftTick;
             }
             turn = 0;
-            if (both && currentplayer->left.state == 1 && chr->hands[0].clip[ammo] > 0) {
-                if (rightTick < leftTick || currentplayer->right.state != 1 || !chr->hands[1].clip[ammo]) {
+            if (both && currentplayer->hands[0].state == 1 && chr->hands[0].clip[ammo] > 0) {
+                if (rightTick < leftTick || currentplayer->hands[1].state != 1 || !chr->hands[1].clip[ammo]) {
                     turn = 1;
                 }
             }
@@ -3393,7 +3393,7 @@ void gunUpdate(GunViewState *v, int left) {
             v->state = 1;
             currentplayer->fov[2] = info->fov1;
             currentplayer->fov[3] = info->fov2;
-            if (currentplayer->viewFlags & 2) {
+            if (currentplayer->flags & 2) {
                 currentplayer->fov[1] = currentplayer->fov[2];
             }
             if (hand->type == 25) {
@@ -3751,7 +3751,7 @@ void gunCreatePlayerGun(GunViewState *g, GunHandState *hand, int left) {
         fov1 = info->fov1;
         currentplayer->fov[2] = fov1;
         currentplayer->fov[3] = info->fov2;
-        if (currentplayer->viewFlags & 2) {
+        if (currentplayer->flags & 2) {
             currentplayer->fov[1] = fov1;
         } else {
             currentplayer->fov[2] = currentplayer->fov[1];
@@ -3900,13 +3900,13 @@ void gunTick(void) {
         }
     }
     p = currentplayer;
-    if (p->previousFrameStep > 0) {
-        p->bobCycle += p->stride * 0.15f / p->previousFrameStep * updateframesf;
+    if (p->prevFrameStep > 0) {
+        p->bobCycle += p->speedFlat * 0.15f / p->prevFrameStep * updateframesf;
     }
     angle = p->bobCycle * 360.0f;
     bobAngle = (angle * 2.0f + 45.0f) * 3.14159265f / 180.0f;
     angle = angle * 3.14159265f / 180.0f;
-    amount = currentplayer->stride * 0.1f / currentplayer->previousFrameStep;
+    amount = currentplayer->speedFlat * 0.1f / currentplayer->prevFrameStep;
     p->sway = amount * sinf(angle);
     currentplayer->bob2 = amount * sinf(bobAngle);
     righthandprevammo = 0;
@@ -3914,13 +3914,13 @@ void gunTick(void) {
     if (chr->hands[1].type != -1) {
         righthandprevammo = chr->hands[1].clip[guns[chr->hands[1].type].ammotype];
     }
-    gunUpdate(&currentplayer->right, 0);
-    gunUpdate(&currentplayer->left, 1);
-    if (currentplayer->right.state == 4) {
-        gunCreatePlayerGun(&currentplayer->right, &chr->hands[1], 0);
+    gunUpdate(&currentplayer->hands[1], 0);
+    gunUpdate(&currentplayer->hands[0], 1);
+    if (currentplayer->hands[1].state == 4) {
+        gunCreatePlayerGun(&currentplayer->hands[1], &chr->hands[1], 0);
     }
-    if (currentplayer->left.state == 4) {
-        gunCreatePlayerGun(&currentplayer->left, &chr->hands[0], 1);
+    if (currentplayer->hands[0].state == 4) {
+        gunCreatePlayerGun(&currentplayer->hands[0], &chr->hands[0], 1);
     }
 #ifdef VERSION_EU
     chr->shotClock += updateframesf / 50.0f;
@@ -4025,7 +4025,7 @@ int gunGetGunAmmo(GunChr *chr, int ammotype) {
 
     if (guncombos[chr->pendingCombo].right != -1) {
         GunHandState *hand = &chr->hands[1];
-        GunViewState *view = &currentplayer->right;
+        GunViewState *view = &currentplayer->hands[1];
         if (view && hand) {
             int ammo = guns[guncombos[chr->pendingCombo].right].ammotype;
             right = hand->clip[ammo];
@@ -4034,7 +4034,7 @@ int gunGetGunAmmo(GunChr *chr, int ammotype) {
     }
     if (guncombos[chr->pendingCombo].left != -1) {
         GunHandState *hand = &chr->hands[0];
-        GunViewState *view = &currentplayer->left;
+        GunViewState *view = &currentplayer->hands[0];
         if (view && hand) {
             int ammo = guns[guncombos[chr->pendingCombo].left].ammotype;
             left = hand->clip[ammo];
@@ -4068,7 +4068,7 @@ int gunShouldSwitchTo(GunHand *g, int idx) {
 
         if (guncombos[chr->pendingCombo].right != -1) {
             GunHandState *hand = &chr->hands[1];
-            GunViewState *view = &currentplayer->right;
+            GunViewState *view = &currentplayer->hands[1];
             if (view && hand) {
                 int ammo = guns[guncombos[chr->pendingCombo].right].ammotype;
                 right = hand->clip[ammo];
@@ -4077,7 +4077,7 @@ int gunShouldSwitchTo(GunHand *g, int idx) {
         }
         if (guncombos[chr->pendingCombo].left != -1) {
             GunHandState *hand = &chr->hands[0];
-            GunViewState *view = &currentplayer->left;
+            GunViewState *view = &currentplayer->hands[0];
             if (view && hand) {
                 int ammo = guns[guncombos[chr->pendingCombo].left].ammotype;
                 left = hand->clip[ammo];
@@ -4313,7 +4313,7 @@ int gunBothHandsActive(GunHand *g) {
 int gunIsPunching(GunHand *g) {
     if (g != 0 && g->chrnum < lvnumplayers) {
         GunPlayer *p = &players[g->chrnum];
-        if (g->combo == 0 && p->right.model != 0 && p->right.shotIssued != 0 && (p->right.model->ob->flags & 0x8000)) {
+        if (g->combo == 0 && p->hands[1].model != 0 && p->hands[1].shotIssued != 0 && (p->hands[1].model->ob->flags & 0x8000)) {
             return 1;
         }
     }

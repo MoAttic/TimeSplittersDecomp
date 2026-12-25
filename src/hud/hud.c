@@ -1,5 +1,7 @@
 /* TimeSplitters (USA) v2.00, hud/hud.c. */
 #include "../../include/chr_layout.h"
+#include "../../include/player_layout.h"
+#include "../../include/gun_layout.h"
 #include "../../include/types.h"
 #include "../../include/boss.h"
 #include "../../include/enemy.h"
@@ -116,7 +118,7 @@ void hudPreload(void)
         else if (curgameparms[20] & 0x20)
             id = challengeGetSetup()[14];
         if (id > 0) {
-            int ammo = guns[guncombos[id].right].slot;
+            int ammo = guns[guncombos[id].right].ammotype;
             char *icon = ammoinfo[ammo].icon;
             if (icon) {
                 txfilenames[ammo] = icon;
@@ -849,7 +851,7 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     }
     oldFont = textSelect(font);
     {
-        int type = gun->slot;
+        int type = gun->ammotype;
         int *tex;
         __asm__("" : : "r"(type));
         tex = txammo;
@@ -868,7 +870,7 @@ void hudAmmoGfx(int *weapon, int unused, int x)
         dlTextureRectangle(tx, top, tx + w, top + (h >> 1), 0, 0, w << 4, h << 4, 0x7f7f7f7f);
     }
     {
-        int offset = gun->slot * 4;
+        int offset = gun->ammotype * 4;
         s = vafmt("%d", ((int *)((int)state + offset))[155]);
     }
     tx = x + 20;
@@ -878,7 +880,7 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     ty = y;
     textOutline(tx, ty, s, 0x7f7f7f80, 100);
     if (gun->clipsize > 0) {
-        int offset = gun->slot * 4;
+        int offset = gun->ammotype * 4;
         s = vafmt("%d", ((int *)((int)weapon + offset))[1]);
         {
             int width = textWidth(s) + 16;

@@ -43,34 +43,11 @@ typedef struct SpawnPoint {
 typedef struct CnChr EnemyChr;
 
 /**
- * Player record as used by the AI: position, prop, camping state and visible rooms.
+ * The player record as the AI names it; player_layout.h declares the fields.
  * @behavior players points at the game's player array. The AI reads it every frame and updates only the camping
  * position and timer.
- * @bug camptimer is only ever set to 0 (playerCampingDetection and player respawn) and nothing adds time to it, so
- * every test for a timer above 4 fails and camping is never detected.
  */
-typedef struct {
-    /** Not accessed through this type. */
-    unsigned char pad0[140];
-    /** World position of the player. */
-    float pos[3];
-    /** Offset 296 is compared with 4 before showing last-stand messages. */
-    unsigned char pad98[384 - 152];
-    /** Address of the player's prop. */
-    int prop;
-    /** Raw offset 612 is tested before retargeting onto this player. */
-    unsigned char pad184[868 - 388];
-    /** Pad position recorded when the player last moved more than 6 units from it. */
-    float camp[3];
-    /** Seconds spent camping, meant to make bots avoid the player above 4. */
-    float camptimer;
-    /** Not accessed through this type. */
-    unsigned char pad374[24];
-    /** Number of valid entries in rooms. */
-    int numrooms;
-    /** Room numbers visible to this player, used to set prop visibility bits. */
-    int rooms[227];
-} EnemyPlayer;
+typedef struct PlayerRecord EnemyPlayer;
 
 /**
  * Navigation pad record of the loaded level as the AI reads it.
@@ -130,16 +107,34 @@ typedef struct {
  * @behavior Returned by lvGetLevelSetup and held in setup. The level data owns it and all its arrays.
  */
 typedef struct {
-    /** Not accessed through this type. */
-    int pad[10];
+    /** Game mode bits of the static setup tables, which no code reads. */
+    int modeMask;
+    /** Weapon set preset number of the level. */
+    int gunpreset;
+    /** Simple objects of the level setup, read by the level setup code. */
+    void *objects;
+    /** Number of entries in objects. */
+    int objectCount;
+    /** Pickup records, or null. */
+    void *pickups;
+    /** Number of pickup records. */
+    int pickupCount;
+    /** Door records. */
+    void *doors;
+    /** Number of door records. */
+    int doorCount;
+    /** Player start and spawn point records, or null. */
+    void *starts;
+    /** Number of start records. */
+    int startCount;
     /** Scripted character records, one per patrol-mode character. */
     PatrolInfo *chars;
     /** Number of entries in chars. */
     int charCount;
     /** Patrol paths. */
     PatrolPath *paths;
-    /** Not accessed through this type. */
-    int pad34;
+    /** Number of patrol paths in the static tables, which no code reads. */
+    int pathCount;
     /** AI event handler functions; one is called per tick in rotation. */
     void (**handlers)(void);
     /** Number of handlers. */
@@ -208,42 +203,17 @@ typedef struct {
 } EnemyVec;
 
 /**
- * View of the current player that exposes its view matrix for debug line drawing.
- * @behavior Reached through currentplayer by drawLine; nothing is drawn when the pointer is null. Raw offset 132 of the
- * same record supplies the movement radius.
+ * The player record as the debug line drawing names it; player_layout.h declares the fields.
+ * @behavior Reached through currentplayer by drawLine; nothing is drawn when viewMatrix is null. radius supplies the
+ * movement radius of the character move tests.
  */
-typedef struct {
-    /** Not accessed through this type. */
-    char pad[1764];
-    /** View matrix of the player, owned by the camera code. */
-    float *matrix;
-} LinePlayer;
+typedef struct PlayerRecord LinePlayer;
 
 /**
- * View of one 400-byte gun definition with the fields the AI and HUD need.
+ * The gun table entry as the AI and HUD name it; gun_layout.h declares the fields.
  * @behavior guns is indexed by gun type. The gun module owns the table; the AI and HUD only read it.
  */
-typedef struct {
-    /** Not accessed through this type. */
-    int pad0[4];
-    /** Ammunition type, index into a character's slotAmmo. */
-    int slot;
-    /** Rounds in a clip. */
-    int clipsize;
-    /** Ammunition capacity; a dead character leaves a random share of 30 percent of it, plus 5. */
-    int maxammo;
-    /**
-     * Bit 1 allows the attack step used with an empty left hand, bit 2 selects the alternative animation set, bit 8
-     * permits attack step 6.
-     */
-    int flags;
-    /** Not accessed through this type. */
-    unsigned char pad20[28];
-    /** Frames between shots. */
-    int interval;
-    /** Not accessed through this type; fixes the 400-byte stride. */
-    unsigned char pad40[336];
-} DieGun;
+typedef struct GunInfo DieGun;
 
 /**
  * Route request and result for pad-to-pad navigation, as a pair of link stacks.
@@ -362,10 +332,10 @@ typedef struct {
  */
 typedef struct {
     /**
-     * padnum is the spawn pad extern reference; pad4 is not accessed; type the setup character index; flags the start
+     * padnum is the spawn pad extern reference; trigger the ambush or trigger pad reference, not read here; type the setup character index; flags the start
      * behaviour (0x40000 is added); item the gun combo index, -1 for none.
      */
-    int padnum, pad4, type, flags, item;
+    int padnum, trigger, type, flags, item;
 } StandNPC;
 
 #endif

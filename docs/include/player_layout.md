@@ -44,21 +44,21 @@ Behavior:
 
 - Elements of a player's target buffer (108 entries, one per character), rewritten one pair at a time by playerAutoAimTick.
 
-### struct PlayerHand
+### struct GunViewState
 
 ```c
-struct PlayerHand
+struct GunViewState
 ```
 
-State of one gun hand of a player.
+First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
 
 Behavior:
 
-- Embedded twice in PlayerRecord, left hand first. playerClearGuns deletes the props with propDelete and nulls the pointers; the player owns them while they are set.
+- Two are embedded in each player record at bytes 408 and 600. gunUpdate drives the state and resetPlayerGun clears it. playerClearGuns deletes model, firstShell and secondShell with propDelete.
 
 Invariants:
 
-- The attached props of a hand are only deleted when that hand's gun prop is non null.
+- The shell props of a hand are only deleted when that hand's model is non null.
 
 ### struct PlayerAim
 
@@ -66,11 +66,11 @@ Invariants:
 struct PlayerAim
 ```
 
-What a player is aiming at, as held in the sway words of the player record.
+What a player is aiming at.
 
 Behavior:
 
-- A view of PlayerRecord.sway written by the player tick.
+- Embedded in PlayerRecord as aim. The player tick writes it, the gun code aims at it while lookedAt is set and generatepad reads the two vectors.
 
 ### struct PlayerRecord
 
@@ -121,5 +121,5 @@ None.
 ## Related
 
 - Uses: [challenge_layout](challenge_layout.md), [chr_layout](chr_layout.md), [hud_layout](hud_layout.md), [lvsetup_layout](lvsetup_layout.md), [signon_layout](signon_layout.md)
-- Used By: [blastring_layout](blastring_layout.md), [cam_layout](cam_layout.md), [gun_layout](gun_layout.md), [ingame_layout](ingame_layout.md), [sound_layout](sound_layout.md), [src/pad/pad](../src/pad/pad.md), [player](../src/player/player.md), [car](../src/prop/car.md), [src/prop/prop](../src/prop/prop.md), [special](../src/prop/special.md)
+- Used By: [blastring_layout](blastring_layout.md), [cam_layout](cam_layout.md), [gun_layout](gun_layout.md), [ingame_layout](ingame_layout.md), [sound_layout](sound_layout.md), [src/enemy/enemy](../src/enemy/enemy.md), [src/hud/hud](../src/hud/hud.md), [src/pad/pad](../src/pad/pad.md), [player](../src/player/player.md), [car](../src/prop/car.md), [src/prop/prop](../src/prop/prop.md), [special](../src/prop/special.md)
 - Related Blobs: none

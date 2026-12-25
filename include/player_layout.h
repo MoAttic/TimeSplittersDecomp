@@ -52,27 +52,80 @@ typedef struct {
 } AaTarget;
 
 /**
- * State of one gun hand of a player.
- * @behavior Embedded twice in PlayerRecord, left hand first. playerClearGuns deletes the props with propDelete and
- * nulls the pointers; the player owns them while they are set.
- * @invariant The attached props of a hand are only deleted when that hand's gun prop is non null.
+ * First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
+ * @behavior Two are embedded in each player record at bytes 408 and 600. gunUpdate drives the state and
+ * resetPlayerGun clears it. playerClearGuns deletes model, firstShell and secondShell with propDelete.
+ * @invariant The shell props of a hand are only deleted when that hand's model is non null.
  */
 typedef struct {
-    /** state: Gun state. restartClear: Set to 0 at restart. restartNone: Set to -1 at restart. */
-    int state, restartClear, restartNone;
-    /** Gun prop, or null. */
-    Prop *gun;
-    /** Gun data between the gun prop and its attached props. */
-    unsigned char pad10[124];
-    /** First two are props attached to the gun, or null; all three are cleared at restart. */
-    Prop *attached[3];
-    /** Rest of the hand data. */
-    unsigned char pad98[40];
-} PlayerHand;
+    /**
+     * 0 no gun, 1 ready, 2 lower, 3 put away, 4 awaiting creation, 5 post shot or draw wait, 6 raise, 7 and 8 reload, 9
+     * to 14 shotgun reload, 15 to 17 fuse grenade, 18 and 19 after the throw.
+     */
+    int state;
+    /** Seconds spent in the current state. */
+    float timer;
+    /** Set to -1 by playerRestart and read by no code. */
+    int restartNone;
+    /** First person gun prop, or null. */
+    Prop *model;
+    /** World muzzle position of the shot, read by gunFire. */
+    float pos[3];
+    /**
+     * caseA: World position of the ejection port, computed by fireCartridges. caseB: Second world point giving the
+     * ejection direction.
+     */
+    float caseA[3], caseB[3];
+    /** mode: Fire mode of the pending shot: 0 primary, 1 secondary. empty: Nonzero for a dry or alternate pull. */
+    int mode, empty;
+    /** Shift value set to offset times -200 times scale when fired and damped each frame. */
+    float shift;
+    /** Roll amplitude of the walking sway, rerolled by gunUpdate once per wave; zeroed on a view reset. */
+    float recoilStep;
+    /** Position offset added to the model; Z receives the fire mode kick. */
+    float offset[3];
+    /** recoil: Slide displacement along the model's Z axis. angle: Rotation in degrees of the first animated part. */
+    float recoil, angle;
+    /** Degrees per frame added to angle. */
+    float spin;
+    /** shake: Shake displacement. shakeVelocity: Shake velocity given by a shot. */
+    float shake[3], shakeVelocity[3];
+    /** shakeWeight: Factor on shake when placing the model. wobble: Amplitude of the idle wobble. */
+    float shakeWeight, wobble;
+    /** Kick stage: 0 idle, 1 kicking, 2 returning. */
+    int kickStage;
+    /** kick: Angle of the first hinged part, in degrees. returnAngle: Angle of the second hinged part, in degrees. */
+    float kick, returnAngle;
+    /** Barrel hinge angle in degrees of the shotgun style gun. */
+    float barrelAngle;
+    /** firstShell: Loose shell prop during the shotgun reload, or null. secondShell: The other one, or null. */
+    Prop *firstShell, *secondShell;
+    /**
+     * tick: Frames since the last shot or empty click. delay: Frames since the fire request, or -1. shotIssued: Cleared
+     * by a fire request and set when the shot is made. active: Set to 1 by a fire request. casingDone: Set once the
+     * delayed casing has been thrown.
+     */
+    int tick, delay, shotIssued, active, casingDone;
+    /** Prop of the shooting player. */
+    Prop *prop;
+    /** Hand that fires. */
+    GunHandState *hand;
+    /**
+     * source: Shot source code handed to gunFire; 1 for the local player. player: Player index of the shooter. count:
+     * Shots fired since the reload reset; drives the shell display of the shotgun style gun.
+     */
+    int source, player, count;
+    /** Rumble strength; above 0.1 it is sent to the pad and decays. */
+    float rumble;
+} GunViewState;
+
+/** The hand view record as the player and camera code name it. */
+typedef GunViewState PlayerHand;
 
 /**
- * What a player is aiming at, as held in the sway words of the player record.
- * @behavior A view of PlayerRecord.sway written by the player tick.
+ * What a player is aiming at.
+ * @behavior Embedded in PlayerRecord as aim. The player tick writes it, the gun code aims at it while lookedAt is set
+ * and generatepad reads the two vectors.
  */
 typedef struct {
     /** Prop on the aim line or picked by auto aim, or null. */
@@ -87,7 +140,7 @@ typedef struct {
  * playerRestart. prefs, prop, sky and targets are borrowed or allocated once by playerReset.
  * @invariant The size is 1820 bytes, enforced by the sizeCheck typedef.
  */
-typedef struct {
+typedef struct PlayerRecord {
     /** Player number; bit 0 and bit 1 choose the screen half or quarter. */
     int index;
     /** x1: Left edge in pixels. y1: Top edge. x2: Right edge. y2: Bottom edge. */
@@ -108,11 +161,15 @@ typedef struct {
     float feet[3], eye[3], up[3], dir[4][3];
     /** Movement angle relative to the view. */
     float moveAngle;
+    /** camUp: Camera up vector, used for spread. camSide: Camera side vector. */
+    float camUp[3], camSide[3];
+    /** tanY and tanX are the tangents of the half field of view, vertical and horizontal, set by camTick. */
+    float tanY, tanX;
     /**
-     * axis: Axis vectors. fov: Field of view angles in degrees, 60 at start. turn: View angles; turn[0] heading,
-     * turn[2] pitch.
+     * fov: Field of view angles in degrees, 60 at start: [0] current vertical, gunGfx draws no gun below 13.5; [1]
+     * the target; [2] and [3] the two zooms of the held gun. turn: View angles; [0] is the heading, [2] the pitch.
      */
-    float axis[8], fov[4], turn[3];
+    float fov[4], turn[3];
     /**
      * How the player tick treats pitch: 0 undecided, 1 manual, 2 returning to level when the look ahead option is set.
      * Cleared on placement and at restart.
@@ -130,15 +187,21 @@ typedef struct {
     float prevFeet[3], prevEye[3];
     /** Heading and pitch of the previous tick. */
     float prevTurn[2];
-    /** speed3d: Distance the feet moved over the last tick. speedFlat: The same distance ignoring height. */
+    /**
+     * speed3d: Distance the feet moved over the last tick. speedFlat: The same distance ignoring height, the walking
+     * amount that drives the gun bob.
+     */
     float speed3d, speedFlat;
     /** prop: Player prop made by chrNew. sky: The player's own sky prop, or null. */
     Prop *prop, *sky;
-    /** Four words cleared at restart. */
-    int state392[4];
+    /**
+     * bobCycle: Bob cycle position, one unit per turn. sway: Side to side bob. bob2: Second bob component at twice the
+     * rate. recoilPitch: Cleared every frame by gunTick. All four are cleared at restart.
+     */
+    float bobCycle, sway, bob2, recoilPitch;
     /** Left hand then right hand. */
     PlayerHand hands[2];
-    /** Cleared at restart. */
+    /** Player flags, cleared at restart; a shot stores 60. */
     int restartFlags;
     /** Room number found by moving through portals. */
     int room;
@@ -151,38 +214,41 @@ typedef struct {
     /** Address of the floor triangle under the player, or 0; set by movement tests, cleared at restart. */
     int floor;
     /**
-     * Aim result words, read through PlayerAim by the player tick. Restart zeroes them and sets entry 5 to 1, and
-     * generatepad reads a position from entries 1 to 3 and a direction from entries 4 to 6.
+     * The aim result: lookedAt is nonzero while a target point is locked and aimPoint is that point. Restart zeroes it
+     * and sets aimHit[1] to 1, and generatepad reads aimPoint as a position and aimHit as a direction.
      */
-    float sway[7];
+    PlayerAim aim;
     /** Velocity while airborne; only x and z are used. */
     float velocity[3];
-    /** Words between the velocity and the spin angle. */
-    unsigned char pad364[12];
-    /** Zeroed on respawn. */
-    float spinAngle;
+    /** Pad position recorded when the player last moved more than 6 units from it. */
+    float camp[3];
+    /**
+     * Seconds spent camping, meant to make bots avoid the player above 4; zeroed on respawn and by
+     * playerCampingDetection.
+     * @bug Nothing adds time to it, so camping is never detected.
+     */
+    float campTimer;
     /** Camera position. */
     float camera[3];
-    /**
-     * camRoom: Camera room. prevCamRoom: Previous camera room.
-     */
+    /** camRoom: Camera room. prevCamRoom: Previous camera room. */
     int camRoom, prevCamRoom;
     /** Camera target prop, or null; the sky follows it while a camera mode is active. */
     Prop *camProp;
-    /** Previous camera target. */
-    int prevCamProp;
-    /** Player data not set field by field at restart. */
-    unsigned char pad390[848];
-    /** Word before the view matrix, zeroed at restart. */
-    float restartClear6e0;
+    /** Number of valid entries in rooms. */
+    int numRooms;
+    /** Room numbers visible to this player, rebuilt by bgGetRoomsTick and used to set prop visibility bits. */
+    int rooms[212];
+    /** Projection matrix of this frame, repointed by camTick; zeroed at restart. */
+    float *projectionMatrix;
     /**
-     * Matrix that takes a world direction into the view, used to place the crosshair on a target; zeroed at restart.
+     * View matrix that takes a world direction into the view, used to place the crosshair on a target; zeroed at
+     * restart.
      */
     AnimMtx *viewMatrix;
-    /** Word after the view matrix, zeroed at restart. */
-    float restartClear6e8;
-    /** Word before the shake values. */
-    int pad6ec;
+    /** Product of projection and view, computed by camTick; zeroed at restart. */
+    float *viewProjectionMatrix;
+    /** Inverse of the view matrix, which takes view model points to world space. */
+    float *inverseViewMatrix;
     /**
      * shake: Strength of the controller shake. shakeRate: Factor applied to shake every frame. smoothForward: Forward
      * input of the last tick after rate limiting. smoothSide: The same for the sideways input.

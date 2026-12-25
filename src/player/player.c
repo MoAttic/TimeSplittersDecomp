@@ -429,12 +429,12 @@ void playerRestart(void) {
             p->height = 0;
             p->prop = 0;
             p->sky = 0;
-            p->hands[0].gun = 0;
-            p->hands[0].attached[0] = 0;
-            p->hands[0].attached[1] = 0;
-            *(int *)&p->hands[1].gun = 0;
-            p->hands[1].attached[0] = 0;
-            p->hands[1].attached[1] = 0;
+            p->hands[0].model = 0;
+            p->hands[0].firstShell = 0;
+            p->hands[0].secondShell = 0;
+            *(int *)&p->hands[1].model = 0;
+            p->hands[1].firstShell = 0;
+            p->hands[1].secondShell = 0;
             p->minHeight = 0;
             p->eyeDrop = 0;
             p->eyeHeight = 0;
@@ -578,30 +578,30 @@ void playerRestart(void) {
                 }
             }
             /* The store types below give the retail store order. */
-            *(void **)&p->hands[0].gun = 0;
+            *(void **)&p->hands[0].model = 0;
             ((float *)c)[83] = 0;
-            *(void **)&p->hands[0].attached[0] = 0;
-            *(void **)&p->hands[0].attached[1] = 0;
+            *(void **)&p->hands[0].firstShell = 0;
+            *(void **)&p->hands[0].secondShell = 0;
             ((PlayerHud *)hudparms)[i].painTimer = 0;
             ((PlayerHud *)hudparms)[i].flashTimer = 0;
             ((int *)p)[5] = 0;
             c[67] = -1;
             p->hands[0].restartNone = -1;
             p->hands[0].state = 0;
-            *(int *)&p->hands[0].attached[2] = 0;
-            *(int *)&p->hands[1].gun = 0;
+            *(int *)&p->hands[0].tick = 0;
+            *(int *)&p->hands[1].model = 0;
             c[94] = -1;
             c[110] = 0;
-            p->hands[0].restartClear = 0;
+            *(int *)&p->hands[0].timer = 0;
             p->hands[1].restartNone = -1;
             p->hands[1].state = 0;
-            p->hands[1].restartClear = 0;
-            p->hands[1].attached[2] = 0;
-            p->hands[1].attached[0] = 0;
-            p->hands[1].attached[1] = 0;
+            *(int *)&p->hands[1].timer = 0;
+            p->hands[1].tick = 0;
+            p->hands[1].firstShell = 0;
+            p->hands[1].secondShell = 0;
             playerClearGuns(p);
             p->restartFlags = 0;
-            p->prevCamProp = 0;
+            p->numRooms = 0;
             c[1130] = 0;
             *(unsigned *)&p->lookDelta[0] = 0;
             p->lookDelta[1] = 0;
@@ -610,21 +610,21 @@ void playerRestart(void) {
             c[1131] = 0;
             ((float *)c)[1129] = 0;
         }
-        p->state392[0] = 0;
-        p->state392[1] = 0;
-        p->state392[2] = 0;
-        p->state392[3] = 0;
+        p->bobCycle = 0;
+        p->sway = 0;
+        p->bob2 = 0;
+        p->recoilPitch = 0;
         p->up[0] = 0;
         p->up[1] = 1;
         p->up[2] = 0;
-        p->axis[0] = 0;
-        p->axis[1] = 1;
-        p->axis[2] = 0;
-        p->axis[3] = 1;
-        p->axis[4] = 0;
-        p->axis[5] = 0;
-        p->axis[6] = 1;
-        p->axis[7] = 1;
+        p->camUp[0] = 0;
+        p->camUp[1] = 1;
+        p->camUp[2] = 0;
+        p->camSide[0] = 1;
+        p->camSide[1] = 0;
+        p->camSide[2] = 0;
+        p->tanY = 1;
+        p->tanX = 1;
         p->fov[0] = 60;
         p->fov[1] = 60;
         p->fov[2] = 60;
@@ -662,13 +662,13 @@ void playerRestart(void) {
         p->dir[3][2] = 1;
         p->smoothForward = 0;
         p->smoothSide = 0;
-        p->sway[0] = 0;
-        p->sway[1] = 0;
-        p->sway[2] = 0;
-        p->sway[3] = 0;
-        p->sway[4] = 0;
-        p->sway[6] = 0;
-        p->sway[5] = 1;
+        p->aim.lookedAt = 0;
+        p->aim.aimPoint[0] = 0;
+        p->aim.aimPoint[1] = 0;
+        p->aim.aimPoint[2] = 0;
+        p->aim.aimHit[0] = 0;
+        p->aim.aimHit[2] = 0;
+        p->aim.aimHit[1] = 1;
         p->floor = 0;
         for (j = 107; j >= 0; j--)
             p->targets[j].visible = 0;
@@ -684,9 +684,9 @@ void playerRestart(void) {
             camSetMode(bosscammode);
             p->camProp = propGetNum(bosscampropnum);
         }
-        p->restartClear6e0 = 0;
+        p->projectionMatrix = 0;
         p->viewMatrix = 0;
-        p->restartClear6e8 = 0;
+        p->viewProjectionMatrix = 0;
     }
     currentplayer = (int *)players;
     playerAutoAimRestart();
@@ -720,29 +720,29 @@ void playerReset(void) {
  */
 void playerClearGuns(PlayerRecord *p) {
     CnChr *chr = (CnChr *)p->prop->door;
-    if (p->hands[0].gun != 0) {
-        if (p->hands[0].attached[0] != 0) {
-            propDelete(p->hands[0].attached[0]);
-            p->hands[0].attached[0] = 0;
+    if (p->hands[0].model != 0) {
+        if (p->hands[0].firstShell != 0) {
+            propDelete(p->hands[0].firstShell);
+            p->hands[0].firstShell = 0;
         }
-        if (p->hands[0].attached[1] != 0) {
-            propDelete(p->hands[0].attached[1]);
-            p->hands[0].attached[1] = 0;
+        if (p->hands[0].secondShell != 0) {
+            propDelete(p->hands[0].secondShell);
+            p->hands[0].secondShell = 0;
         }
-        propDelete(p->hands[0].gun);
-        p->hands[0].gun = 0;
+        propDelete(p->hands[0].model);
+        p->hands[0].model = 0;
     }
-    if (p->hands[1].gun != 0) {
-        if (p->hands[1].attached[0] != 0) {
-            propDelete(p->hands[1].attached[0]);
-            p->hands[1].attached[0] = 0;
+    if (p->hands[1].model != 0) {
+        if (p->hands[1].firstShell != 0) {
+            propDelete(p->hands[1].firstShell);
+            p->hands[1].firstShell = 0;
         }
-        if (p->hands[1].attached[1] != 0) {
-            propDelete(p->hands[1].attached[1]);
-            p->hands[1].attached[1] = 0;
+        if (p->hands[1].secondShell != 0) {
+            propDelete(p->hands[1].secondShell);
+            p->hands[1].secondShell = 0;
         }
-        propDelete(p->hands[1].gun);
-        p->hands[1].gun = 0;
+        propDelete(p->hands[1].model);
+        p->hands[1].model = 0;
     }
     p->hands[1].state = 0;
     p->hands[0].state = 0;
@@ -837,7 +837,7 @@ void playerRespawn(void) {
     ((PlayerRecord *)currentplayer)->camera[0] = ((PlayerRecord *)currentplayer)->feet[0];
     ((PlayerRecord *)currentplayer)->camera[1] = ((PlayerRecord *)currentplayer)->feet[1];
     ((PlayerRecord *)currentplayer)->camera[2] = ((PlayerRecord *)currentplayer)->feet[2];
-    ((PlayerRecord *)currentplayer)->spinAngle = 0.0f;
+    ((PlayerRecord *)currentplayer)->campTimer = 0.0f;
 }
 
 
@@ -1265,7 +1265,7 @@ void playerDeathView(void) {
 void playerselectanim(float forward, float side, float turn);
 #define ABSF(x) ((x) >= 0 ? (x) : -(x))
 #define TICK_PLAYER ((PlayerRecord *)currentplayer)
-#define TICK_AIM ((PlayerAim *)TICK_PLAYER->sway)
+#define TICK_AIM (&TICK_PLAYER->aim)
 /** A floor triangle as the player tick reads it: its flags and three corners. */
 typedef struct {
     int pad0;
@@ -1505,9 +1505,9 @@ void playerTick(void) {
             if (TICK_PLAYER->prefs->flags & 1)
                 lookInput = -lookInput;
 #ifdef VERSION_US_1_1
-            if (TICK_PLAYER->hands[1].gun || TICK_PLAYER->hands[0].gun) {
+            if (TICK_PLAYER->hands[1].model || TICK_PLAYER->hands[0].model) {
 #else
-            if (TICK_PLAYER->hands[1].gun || TICK_PLAYER->hands[0].gun || TICK_PLAYER->moveState == 7) {
+            if (TICK_PLAYER->hands[1].model || TICK_PLAYER->hands[0].model || TICK_PLAYER->moveState == 7) {
 #endif
                 float bestScore = 0.98f;
                 int best = -1;
@@ -1551,8 +1551,8 @@ void playerTick(void) {
                     TICK_AIM->aimPoint[1] = point[1];
                     TICK_AIM->aimPoint[2] = point[2];
                     TICK_AIM->lookedAt = c->prop;
-                    TICK_PLAYER->lookDelta[0] = -(aim[0] / aim[2]) / TICK_PLAYER->axis[7] / 0.8f;
-                    TICK_PLAYER->lookDelta[1] = aim[1] / aim[2] / TICK_PLAYER->axis[6] / 0.8f;
+                    TICK_PLAYER->lookDelta[0] = -(aim[0] / aim[2]) / TICK_PLAYER->tanX / 0.8f;
+                    TICK_PLAYER->lookDelta[1] = aim[1] / aim[2] / TICK_PLAYER->tanY / 0.8f;
                 } else {
                     float a = joyGetAxis(TICK_PLAYER->index, TICK_PLAYER->controls.values[12]);
                     TICK_PLAYER->lookDelta[0] = -turn * 0.33f;
@@ -1710,9 +1710,9 @@ void playerTick(void) {
             TICK_PLAYER->dir[3][0] = -flatCos;
             TICK_PLAYER->dir[3][1] = 0.0f;
             TICK_PLAYER->dir[3][2] = flatSin;
-            chr->aimDir[0] = TICK_PLAYER->dir[1][0] + TICK_PLAYER->lookDelta[2] * -0.8f * TICK_PLAYER->axis[7] * TICK_PLAYER->axis[3] + TICK_PLAYER->lookDelta[3] * -0.8f * TICK_PLAYER->axis[6] * TICK_PLAYER->axis[0];
-            chr->aimDir[1] = TICK_PLAYER->dir[1][1] + TICK_PLAYER->lookDelta[2] * -0.8f * TICK_PLAYER->axis[7] * TICK_PLAYER->axis[4] + TICK_PLAYER->lookDelta[3] * -0.8f * TICK_PLAYER->axis[6] * TICK_PLAYER->axis[1];
-            chr->aimDir[2] = TICK_PLAYER->dir[1][2] + TICK_PLAYER->lookDelta[2] * -0.8f * TICK_PLAYER->axis[7] * TICK_PLAYER->axis[5] + TICK_PLAYER->lookDelta[3] * -0.8f * TICK_PLAYER->axis[6] * TICK_PLAYER->axis[2];
+            chr->aimDir[0] = TICK_PLAYER->dir[1][0] + TICK_PLAYER->lookDelta[2] * -0.8f * TICK_PLAYER->tanX * TICK_PLAYER->camSide[0] + TICK_PLAYER->lookDelta[3] * -0.8f * TICK_PLAYER->tanY * TICK_PLAYER->camUp[0];
+            chr->aimDir[1] = TICK_PLAYER->dir[1][1] + TICK_PLAYER->lookDelta[2] * -0.8f * TICK_PLAYER->tanX * TICK_PLAYER->camSide[1] + TICK_PLAYER->lookDelta[3] * -0.8f * TICK_PLAYER->tanY * TICK_PLAYER->camUp[1];
+            chr->aimDir[2] = TICK_PLAYER->dir[1][2] + TICK_PLAYER->lookDelta[2] * -0.8f * TICK_PLAYER->tanX * TICK_PLAYER->camSide[2] + TICK_PLAYER->lookDelta[3] * -0.8f * TICK_PLAYER->tanY * TICK_PLAYER->camUp[2];
             if (TICK_PLAYER->smoothForward + updateframesf * (5.0f / TICK_FPS) < forward)
                 forward = TICK_PLAYER->smoothForward + updateframesf * (5.0f / TICK_FPS);
             if (forward < TICK_PLAYER->smoothForward - updateframesf * (5.0f / TICK_FPS))
@@ -2036,14 +2036,14 @@ void playerTick(void) {
             TICK_PLAYER->dir[0][2] = TICK_PLAYER->eye[2] + TICK_PLAYER->dir[1][2];
         }
         {
-            TICK_PLAYER->axis[3] = TICK_PLAYER->up[1] * TICK_PLAYER->dir[1][2] - TICK_PLAYER->up[2] * TICK_PLAYER->dir[1][1];
-            TICK_PLAYER->axis[4] = TICK_PLAYER->up[2] * TICK_PLAYER->dir[1][0] - TICK_PLAYER->up[0] * TICK_PLAYER->dir[1][2];
-            TICK_PLAYER->axis[5] = TICK_PLAYER->up[0] * TICK_PLAYER->dir[1][1] - TICK_PLAYER->up[1] * TICK_PLAYER->dir[1][0];
-            TICK_NORMALISE((TICK_PLAYER->axis + 3));
-            TICK_PLAYER->axis[0] = TICK_PLAYER->dir[1][1] * TICK_PLAYER->axis[5] - TICK_PLAYER->dir[1][2] * TICK_PLAYER->axis[4];
-            TICK_PLAYER->axis[1] = TICK_PLAYER->dir[1][2] * TICK_PLAYER->axis[3] - TICK_PLAYER->dir[1][0] * TICK_PLAYER->axis[5];
-            TICK_PLAYER->axis[2] = TICK_PLAYER->dir[1][0] * TICK_PLAYER->axis[4] - TICK_PLAYER->dir[1][1] * TICK_PLAYER->axis[3];
-            TICK_NORMALISE(TICK_PLAYER->axis);
+            TICK_PLAYER->camSide[0] = TICK_PLAYER->up[1] * TICK_PLAYER->dir[1][2] - TICK_PLAYER->up[2] * TICK_PLAYER->dir[1][1];
+            TICK_PLAYER->camSide[1] = TICK_PLAYER->up[2] * TICK_PLAYER->dir[1][0] - TICK_PLAYER->up[0] * TICK_PLAYER->dir[1][2];
+            TICK_PLAYER->camSide[2] = TICK_PLAYER->up[0] * TICK_PLAYER->dir[1][1] - TICK_PLAYER->up[1] * TICK_PLAYER->dir[1][0];
+            TICK_NORMALISE((TICK_PLAYER->camSide));
+            TICK_PLAYER->camUp[0] = TICK_PLAYER->dir[1][1] * TICK_PLAYER->camSide[2] - TICK_PLAYER->dir[1][2] * TICK_PLAYER->camSide[1];
+            TICK_PLAYER->camUp[1] = TICK_PLAYER->dir[1][2] * TICK_PLAYER->camSide[0] - TICK_PLAYER->dir[1][0] * TICK_PLAYER->camSide[2];
+            TICK_PLAYER->camUp[2] = TICK_PLAYER->dir[1][0] * TICK_PLAYER->camSide[1] - TICK_PLAYER->dir[1][1] * TICK_PLAYER->camSide[0];
+            TICK_NORMALISE(TICK_PLAYER->camUp);
         }
         if (TICK_PLAYER->moveState != 4) {
             TICK_PLAYER->prop->pos[0] = TICK_PLAYER->feet[0];

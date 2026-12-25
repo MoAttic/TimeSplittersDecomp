@@ -635,9 +635,9 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
         register unsigned mask;
         b->first = 0;
         if (b->source == 1) {
-            origin[0] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[0];
-            origin[1] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[1];
-            origin[2] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[2];
+            origin[0] = ((GunPlayer *)b->owner->handlerFlags)->eye[0];
+            origin[1] = ((GunPlayer *)b->owner->handlerFlags)->eye[1];
+            origin[2] = ((GunPlayer *)b->owner->handlerFlags)->eye[2];
             room = ((GunPlayer *)b->owner->handlerFlags)->room;
         } else if (b->source == 2) {
             origin[0] = ((GunChr *)b->owner->door)->origin[0];
@@ -762,9 +762,9 @@ int bulletNonStraightLineTest(Bullet *b, float *dir, float *point, float *normal
         int room;
         b->first = 0;
         if (b->source == 1) {
-            origin[0] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[0];
-            origin[1] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[1];
-            origin[2] = ((GunPlayer *)b->owner->handlerFlags)->eyePos[2];
+            origin[0] = ((GunPlayer *)b->owner->handlerFlags)->eye[0];
+            origin[1] = ((GunPlayer *)b->owner->handlerFlags)->eye[1];
+            origin[2] = ((GunPlayer *)b->owner->handlerFlags)->eye[2];
             room = ((GunPlayer *)b->owner->handlerFlags)->room;
         } else if (b->source == 2) {
             origin[0] = ((GunChr *)b->owner->door)->origin[0];

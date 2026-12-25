@@ -22,20 +22,6 @@ Behavior:
 
 - Part of the level setup data. enemyRestart clears the run-time counters and the started bit, and the default spawn handler creates characters from it.
 
-### struct EnemyPlayer
-
-```c
-struct EnemyPlayer
-```
-
-Original bug: camptimer is only ever set to 0 (playerCampingDetection and player respawn) and nothing adds time to it, so every test for a timer above 4 fails and camping is never detected.
-
-Player record as used by the AI: position, prop, camping state and visible rooms.
-
-Behavior:
-
-- players points at the game's player array. The AI reads it every frame and updates only the camping position and timer.
-
 ### struct EnemyPad
 
 ```c
@@ -135,30 +121,6 @@ Three-component float vector used for directions and movement steps.
 Behavior:
 
 - Used for animation movement deltas and as the rotated forward and side vectors of facing tests. Value type.
-
-### struct LinePlayer
-
-```c
-struct LinePlayer
-```
-
-View of the current player that exposes its view matrix for debug line drawing.
-
-Behavior:
-
-- Reached through currentplayer by drawLine; nothing is drawn when the pointer is null. Raw offset 132 of the same record supplies the movement radius.
-
-### struct DieGun
-
-```c
-struct DieGun
-```
-
-View of one 400-byte gun definition with the fields the AI and HUD need.
-
-Behavior:
-
-- guns is indexed by gun type. The gun module owns the table; the AI and HUD only read it.
 
 ### struct NavRoute
 

@@ -8,7 +8,7 @@ extern EnemySpawn bagspawn[];
 extern EnemyChr *chrinfo;
 extern int curgameparms[];
 extern LinePlayer *currentplayer;
-extern void *escort[];
+extern Prop *escort[];
 extern LineTag *gfxtag;
 #ifdef VERSION_US_1_1
 extern int guncombos[][4];

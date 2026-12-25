@@ -353,7 +353,7 @@ float atan2f(float y, float x);
  *
  * @behavior Sets external reference -1, flags 1, hall curhall, the player's position and the yaw
  *   of the player's direction in degrees, 0 when looking straight up or down. The room is not set.
- * @note The position is the three words from the record's sway[1] and the direction the three from sway[4].
+ * @note The position is the three words from the aim point and the direction from the aim hit vector.
  * @param p pad to overwrite
  */
 void generatepad(Pad *p) {
@@ -361,15 +361,15 @@ void generatepad(Pad *p) {
     p->extref = -1;
     p->flags = 1;
     p->hall = curhall;
-    p->pos[0] = pl->sway[1];
-    p->pos[1] = pl->sway[2];
-    p->pos[2] = pl->sway[3];
-    if (pl->sway[5] == 1.0f) {
+    p->pos[0] = pl->aim.aimPoint[0];
+    p->pos[1] = pl->aim.aimPoint[1];
+    p->pos[2] = pl->aim.aimPoint[2];
+    if (pl->aim.aimHit[1] == 1.0f) {
         p->heading = 0;
-    } else if (pl->sway[5] == -1.0f) {
+    } else if (pl->aim.aimHit[1] == -1.0f) {
         p->heading = 0;
     } else {
-        p->heading = atan2f(pl->sway[4], pl->sway[6]) * 180.0f / 3.1415927f;
+        p->heading = atan2f(pl->aim.aimHit[0], pl->aim.aimHit[2]) * 180.0f / 3.1415927f;
     }
 }
 /**

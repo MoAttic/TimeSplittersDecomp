@@ -133,7 +133,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
         prop->room = currentplayer->prop->room;
         matrixRotZXY(m, source->pitch * 3.1415927f / 180.0f, source->yaw * 3.1415927f / 180.0f,
                      source->rollOffset * 3.1415927f / 180.0f);
-        sceVu0MulMatrix(item->matrix, currentplayer->viewMtx, m);
+        sceVu0MulMatrix(item->matrix, currentplayer->inverseViewMatrix, m);
         {
             int special = 23;
             item->matrix[14] = item->matrix[13] = item->matrix[12] = 0;
@@ -169,7 +169,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
         item->prop = prop;
         matrixRotZXY(m, source->pitch * 3.1415927f / 180.0f, (source->yaw + 180.0f) * 3.1415927f / 180.0f,
                      source->rollOffset * 3.1415927f / 180.0f);
-        sceVu0MulMatrix(item->matrix, currentplayer->viewMtx, m);
+        sceVu0MulMatrix(item->matrix, currentplayer->inverseViewMatrix, m);
         item->matrix[14] = item->matrix[13] = item->matrix[12] = 0;
         velocity[0] = (hand->caseB[0] - hand->caseA[0]) * gun->scale;
         velocity[1] = (hand->caseB[1] - hand->caseA[1]) * gun->scale;

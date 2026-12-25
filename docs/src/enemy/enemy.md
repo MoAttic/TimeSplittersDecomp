@@ -1749,6 +1749,6 @@ Returns: The target prop to use.
 
 ## Related
 
-- Uses: [chr_layout](../../include/chr_layout.md), [include/enemy](../../include/enemy.md), [enemy_layout](../../include/enemy_layout.md), [game_layout](../../include/game_layout.md), [include/pad](../../include/pad.md)
+- Uses: [chr_layout](../../include/chr_layout.md), [include/enemy](../../include/enemy.md), [enemy_layout](../../include/enemy_layout.md), [game_layout](../../include/game_layout.md), [gun_layout](../../include/gun_layout.md), [include/pad](../../include/pad.md), [player_layout](../../include/player_layout.md)
 - Used By: none
 - Related Blobs: none

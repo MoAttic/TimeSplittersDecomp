@@ -272,7 +272,7 @@ Parameters:
 
 - `p`: pad to overwrite
 
-Note: The position is the three words from the record's sway[1] and the direction the three from sway[4].
+Note: The position is the three words from the aim point and the direction from the aim hit vector.
 
 ### createpad
 
