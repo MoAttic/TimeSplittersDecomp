@@ -810,14 +810,15 @@ def kept_slots(body):
     return out
 
 
-def gp_rel_la(lines):
-    """GNU as with -mgp64 expands `la $r, sym` on small externs and local .sdata/.sbss symbols to `daddiu`, while Sony ee-as emits `addiu`."""
+def ee_la(lines):
+    """GNU as with -mgp64 ends `la $r, sym` with `daddiu`. EE addresses are 32 bits and Sony ee-as emits `addiu`: from
+    the global pointer for a small symbol, and after `lui` for any other one."""
     small = set()
     sec = ""
     sec_stack = []
     for line in lines:
         s = line.strip()
-        m = re.match(r"^\.extern\s+(\S+),\s*([1-8])\b", s)
+        m = re.match(r"^\.(?:extern|comm|lcomm)\s+([^\s,]+),\s*([1-8])\b", s)
         if m:
             small.add(m.group(1))
             continue
@@ -839,11 +840,15 @@ def gp_rel_la(lines):
                 small.add(m_lbl.group(1))
     out = []
     for line in lines:
-        m = re.match(r"^(\s*)la\t(\$\w+),([A-Za-z0-9_.]+(?:\+\d+)?)$", line)
-        if m and m.group(3).split("+")[0] in small:
-            out.append("%saddiu\t%s,$28,%%gp_rel(%s)" % (m.group(1), m.group(2), m.group(3)))
-        else:
+        m = re.match(r"^(\s*)la\t(\$\w+),(([A-Za-z_.$][\w.$]*)(?:[+-]\d+)?)$", line)
+        if not m:
             out.append(line)
+            continue
+        indent, reg, address, name = m.groups()
+        if name in small:
+            out.append("%saddiu\t%s,$28,%%gp_rel(%s)" % (indent, reg, address))
+        else:
+            out += ["%slui\t%s,%%hi(%s)" % (indent, reg, address), "%saddiu\t%s,%s,%%lo(%s)" % (indent, reg, reg, address)]
     return out
 
 
@@ -1072,7 +1077,7 @@ def main():
     body = float_loads(body, rest[0])
     body = lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body))))
     body = kept_slots(body)
-    body = gp_rel_la(ext + body)[len(ext):]
+    body = ee_la(ext + body)[len(ext):]
     body = pool_loads(body, pool_labels(body, [a[2:] for a in asm if a.startswith("-I")]))
     body = r5900_hilo_div(body)
     body = r5900_sqrt(body)

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import compare_nops, div_nops, gp_rel_la, hazards, lis_slots, lui_constant, pool_labels, pool_loads, r5900_hilo_div, r5900_mfc1_mult, r5900_mult, r5900_sqrt  # noqa: E402
+from cc import compare_nops, div_nops, ee_la, hazards, lis_slots, lui_constant, pool_labels, pool_loads, r5900_hilo_div, r5900_mfc1_mult, r5900_mult, r5900_sqrt  # noqa: E402
 from project import dump, load, versions  # noqa: E402
 from report import active_source, dump_data_paths, dump_data_unit  # noqa: E402
 from setup import program_of  # noqa: E402
@@ -387,13 +387,18 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertIn(".set\tarch=r5900", got[4])
         self.assertEqual(got[7], "\tdivu\t$0,$8,$2")
 
-    def test_gp_rel_la_rewrites_small_extern_to_addiu(self):
+    def test_ee_la_adds_32_bit_addresses(self):
         lines = ["\t.extern foo, 4", "\t.section .sdata", "bar:", "\t.text", "\tla\t$4,foo", "\tla\t$6,bar", "\tla\t$5,big"]
         self.assertEqual(
-            gp_rel_la(lines),
+            ee_la(lines),
             ["\t.extern foo, 4", "\t.section .sdata", "bar:", "\t.text",
-             "\taddiu\t$4,$28,%gp_rel(foo)", "\taddiu\t$6,$28,%gp_rel(bar)", "\tla\t$5,big"],
+             "\taddiu\t$4,$28,%gp_rel(foo)", "\taddiu\t$6,$28,%gp_rel(bar)",
+             "\tlui\t$5,%hi(big)", "\taddiu\t$5,$5,%lo(big)"],
         )
+        self.assertEqual(ee_la(["\tla\t$2,table+8"]), ["\tlui\t$2,%hi(table+8)", "\taddiu\t$2,$2,%lo(table+8)"])
+        for kept in ("\tla\t$2,table($3)", "\tla\t$2,4096", "\tdla\t$2,table"):
+            with self.subTest(kept=kept):
+                self.assertEqual(ee_la([kept]), [kept])
 
     def test_div_nops_keeps_mfc1_out_of_jal_delay_slot(self):
         lines = ["\tmfc1\t$4,$f0", "\tjal\tfoo"]

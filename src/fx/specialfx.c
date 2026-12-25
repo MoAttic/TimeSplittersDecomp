@@ -987,13 +987,6 @@ void specialfxGfx(void) {
 
 void obInstSetOverrideStates(void *inst, int state, int color, int blend, unsigned char alpha);
 
-#ifdef VERSION_US_1_1
-/* Keep the EE's 32-bit address addition for the spawn group base. */
-__asm__(".macro la reg, symbol\n"
-        "lui \\reg, %hi(\\symbol)\n"
-        "addiu \\reg, \\reg, %lo(\\symbol)\n"
-        ".endm");
-#endif
 /**
  * Advances every spawn transition.
  *
@@ -1122,9 +1115,6 @@ void spawnfxTick(void)
         }
     }
 }
-#ifdef VERSION_US_1_1
-__asm__(".purgem la");
-#endif
 void *particleNewStream(void *owner, int type, float *pos, int flag, float f, int rate);
 void particleUpdatePos(void *p, float *pos);
 void particleUpdateRate(void *p, float rate);
