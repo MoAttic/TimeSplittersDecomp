@@ -3139,7 +3139,7 @@ void gunUpdate(GunViewState *v, int left) {
                 }
             }
             if (operating) {
-                Prop *turret = ((PropCharacter *)owner->door)->remote;
+                Prop *turret = ((CnChr *)owner->door)->remote;
                 GunHandState *gunner = (GunHandState *)((RTRemote *)turret->door)->link;
                 if (joyBut(currentplayer->index) & currentplayer->controls.values[0]) {
                     gunRemoteFire(turret, gunner, 0, 0, 4, currentplayer->index);
@@ -3194,11 +3194,11 @@ void gunUpdate(GunViewState *v, int left) {
                         Prop *hit = 0;
                         matrixTransRotY(move, model->pos[0], model->pos[1], model->pos[2],
                                         model->yaw * 3.14159274f / 180);
-                        sceVu0MulMatrix(part, move, (float *)model->ob->mtx + model->ob->skeleton->matrix * 16);
+                        sceVu0MulMatrix(part, move, (float *)model->ob->mtx + model->ob->bones->boneMatrix[3] * 16);
                         tip[0] = part[12];
                         tip[1] = part[13];
                         tip[2] = part[14];
-                        sceVu0MulMatrix(part, move, (float *)model->ob->mtx + model->ob->skeleton->flash * 16);
+                        sceVu0MulMatrix(part, move, (float *)model->ob->mtx + model->ob->bones->boneMatrix[5] * 16);
                         end[0] = tip[0] + (part[12] - tip[0]) * 2.5f;
                         end[1] = tip[1] + (part[13] - tip[1]) * 2.5f;
                         end[2] = tip[2] + (part[14] - tip[2]) * 2.5f;
@@ -3227,10 +3227,10 @@ void gunUpdate(GunViewState *v, int left) {
                             if (hit->type == 8) {
                                 int count = hit->ob->model->numparts;
                                 int i;
-                                if (hit->ob->skeleton->partTypes[chrGetLastHitPart()]) {
-                                    if (hit->ob->skeleton->partTypes[chrGetLastHitPart()] != 11) {
+                                if (hit->ob->bones->partToBone[chrGetLastHitPart()]) {
+                                    if (hit->ob->bones->partToBone[chrGetLastHitPart()] != 11) {
                                         for (i = 0; i < count; i++) {
-                                            if (!hit->ob->skeleton->partTypes[i]) {
+                                            if (!hit->ob->bones->partToBone[i]) {
                                                 chrSetLastHitPart(i);
                                                 break;
                                             }

@@ -53,5 +53,5 @@ extern char *watertexnames[];
 extern int curgameparms[];
 extern const WaterParameters waterSpeedTable;
 extern const WaterParameters waterAmplitudeTable;
-extern HologramChr *chrinfo;
+extern CnChr *chrinfo;
 #endif

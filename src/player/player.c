@@ -1061,7 +1061,7 @@ void playerAutoAimTick(void) {
         }
 #endif
         matrixTransRotY(m1[0], prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.1415927f / 180.0f);
-        sceVu0MulMatrix(m2[0], m1[0], ((ChrInstance *)c->prop->ob)->mtx[((ChrInstance *)c->prop->ob)->joints->matrix]);
+        sceVu0MulMatrix(m2[0], m1[0], ((ChrInstance *)c->prop->ob)->mtx[((ChrInstance *)c->prop->ob)->joints->boneMatrix[3]]);
         pos[0] = m2[3][0];
         pos[1] = m2[3][1] - 0.15f;
         pos[2] = m2[3][2];
@@ -1311,7 +1311,7 @@ void propKill(Prop *p);
 #define TICK_FPS 60.0f
 #endif
 #define CHR_OF(prop) ((CnChr *)(prop)->door)
-#define TARGET_JOINT(c) ((ChrInstance *)(c)->ob)->mtx[((ChrInstance *)(c)->ob)->joints->matrix]
+#define TARGET_JOINT(c) ((ChrInstance *)(c)->ob)->mtx[((ChrInstance *)(c)->ob)->joints->boneMatrix[3]]
 
 /**
  * Advances the current player by one update: input, aiming, movement, view vectors and the state

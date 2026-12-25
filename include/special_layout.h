@@ -54,9 +54,6 @@ typedef struct {
     PropOverride overrides[2];
 } SpecialData;
 
-/** A character record as the scenery proximity tests read it. */
-typedef PropCharacter HologramChr;
-
 typedef void SpecialDamageFunc(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction);
 

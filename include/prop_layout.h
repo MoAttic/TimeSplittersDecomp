@@ -93,133 +93,6 @@ typedef struct {
 typedef float AnimMtx[4][4];
 
 /**
- * A 1820 byte player record with the members prop aiming, use, turret and lighting code reads.
- * @behavior The entries of players and the currentplayer record; the player code owns them.
- */
-typedef struct {
-    /** Controller number. */
-    int joynum;
-    /** Not accessed by prop code. */
-    unsigned char pad4[20];
-    /** Profile control settings, a PscConfig. */
-    void *prefs;
-    /** Not accessed by prop code. */
-    unsigned char pad1c[8];
-    /** Button mask that activates usable props and enters or leaves turrets. */
-    int actionButton;
-    /** Not accessed by prop code. */
-    unsigned char pad28[100];
-    /** Player position, used for the use range test. */
-    float position[3];
-    /** Eye position, the start of the aim ray. */
-    float origin[3];
-    /** Not accessed by prop code. */
-    unsigned char padA4[112];
-    /** View angles in degrees: 0 is the heading and 2 the pitch. */
-    float turn[4];
-    /** Not accessed by prop code. */
-    unsigned char pad124[4];
-    /** Player mode: 0 normal, 6 moving into position at a turret, 7 operating it. */
-    int mode;
-    /** Not accessed by prop code. */
-    unsigned char pad12c[84];
-    /** The player's character prop. */
-    struct Prop *prop;
-    /** Not accessed by prop code. */
-    unsigned char pad184[1376];
-    /** View matrix of the player; lighting updates only when it is not null. */
-    AnimMtx *viewMatrix;
-    /** Not accessed by prop code; completes the record. */
-    unsigned char pad6e8[52];
-} PropPlayer;
-
-/** A player record as the use and message code receives it. */
-typedef PropPlayer AimPlayer;
-
-/**
- * A 4624 byte character record with the members prop code reads and writes.
- * @behavior The entries of chrinfo, and the type data of a character prop. The character code owns them.
- */
-typedef struct {
-    /** Character index; below lvnumplayers means a local player. */
-    int number;
-    /** Character definition number, indexing the headrelocated flags so each head model is transformed once. */
-    short type;
-    /**
-     * Character kind: 2 and 3 never collect pickups and 2 runs the muzzle effect; weapon ownership is granted to kind 0,
-     * and to kind 1 for some weapons.
-     */
-    int kind;
-    /** Armour value from 0 to 1; propKill clears it so armour cannot absorb the kill. */
-    float health;
-    /** Character name string. */
-    char *name;
-    /** Team or player colour. */
-    int colour;
-    /** Team number. */
-    int team;
-    /** Not accessed by prop code. */
-    unsigned char pad1c[220];
-    /** Bags scored by this character. */
-    int bagScore;
-    /** Not accessed by prop code. */
-    unsigned char padfc[8];
-    /** Current weapon number; set to 0 on entering a turret. */
-    int gun;
-    /** Weapon to restore on leaving a turret, when nonzero. */
-    int pendingGun;
-    /** Not accessed by prop code. */
-    unsigned char pad10c[216];
-    /** Bag prop being carried, or null; nonzero prevents taking another. */
-    struct Prop *bag;
-    /** Per weapon number ownership flags. */
-    int hasGun[33];
-    /** Ammunition per type. */
-    int ammo[15];
-    /** Pad the character is at; landing pads are searched among its links. */
-    int curpad;
-    /** Not accessed by prop code. */
-    unsigned char pad2ac[2024];
-    /**
-     * Action flags: 0x20 excludes the character from some line tests and turrets, 32 alone stops collection and 0x1020
-     * bits block picking up a bag.
-     */
-    int flags;
-    /** Not accessed by prop code. */
-    unsigned char padA98[4];
-    /** Life state bits; 0 or any of 0x2010 means the character cannot collect or be a target. */
-    int state;
-    /** Not accessed by prop code. */
-    unsigned char padAa0[120];
-    /** Model scale, copied to a corpse. */
-    float scale;
-    /** Not accessed by prop code. */
-    unsigned char padB1c[124];
-    /** Aim pitch in degrees, copied to an operated turret. */
-    float aimPitch;
-    /** Aim heading in degrees, copied to an operated turret. */
-    float aimYaw;
-    /** Direction of the aim ray. */
-    float aim[3];
-    /** Not accessed by prop code. */
-    unsigned char padBac[32];
-    /** The character's prop. */
-    struct Prop *prop;
-    /** Prop id of the detachable head, or -1 when the character has none. */
-    int headId;
-    /** Not accessed by prop code. */
-    unsigned char padBd4[1492];
-    /** Active special effect whose first word is its type, or null. */
-    int *fx;
-    /** Not accessed by prop code. */
-    unsigned char pad11ac[8];
-    /** Turret prop being operated, or null. */
-    struct Prop *remote;
-    /** Not accessed by prop code; completes the record. */
-    unsigned char pad11b8[88];
-} PropCharacter;
-
-/**
  * A 4 by 4 float matrix wrapped so it can be copied by assignment.
  * @behavior A corpse copies two of these from the object instance of the dead character.
  */
@@ -227,31 +100,6 @@ typedef struct {
     /** Matrix elements. */
     float m[4][4];
 } CorpseMtx;
-
-/**
- * A skeleton block of a character model: the matrices used for attachments and effects, and the body part types.
- * @behavior Model owned data reached from a character's object instance.
- */
-typedef struct {
-    /** Not accessed by prop code. */
-    unsigned char pad0[20];
-    /** Matrix number whose height places the overhead marker, and which a lost head follows. */
-    int matrix;
-    /** Matrix number giving the start of the special effect. */
-    int muzzle;
-    /** Matrix number giving the end of the special effect. */
-    int flash;
-    /** Body part type per model part; values 8 to 14 select how propNew marks character parts. */
-    int *partTypes;
-    /** Matrix data used to move a detached head model into its own space. */
-    void *matrices;
-} PropSkeleton;
-
-/** The skeleton block as the character instance and the player code name it. */
-typedef PropSkeleton ChrAfterSkeleton;
-
-/** The skeleton block as the room code reads its body part types. */
-typedef PropSkeleton PropPartTypes;
 
 /**
  * The animation words of an object instance as prop code reads them.
@@ -291,8 +139,11 @@ typedef struct {
     float limbDir[2][3];
     /** Animation block; when its word 3 is 1, chrPropTick adds 20 to the chosen animation index. */
     int *animBlock;
-    /** Skeleton block of a character model. */
-    PropSkeleton *skeleton;
+    /**
+     * Bone mapping of a character model; boneMatrix[3] to [5] place the overhead marker or a lost head and the two ends
+     * of the special effect, and partToBone values 8 to 14 select how propNew marks character parts.
+     */
+    struct ObBones *bones;
     /** The words from offset 96, seen as the animation state or as the two matrices a corpse copies. */
     union {
         /** Animation state. */
@@ -308,8 +159,14 @@ typedef struct {
     struct Prop *definition;
     /** Array of PropOverride entries, two per part, or null. */
     void *overridePtrs;
-    /** Not accessed by prop code; places flags at byte offset 292. */
-    unsigned char padfc[40];
+    /** Per frame and geometry set, a table of per part DMA lists; see ObInst::dma. */
+    int **dma[2][2];
+    /** Per frame and geometry set, a table of per part colour buffers. */
+    int **data[2][2];
+    /** Set to 1 once the double buffer tables exist. */
+    int active;
+    /** First index into dma that is drawn from. */
+    int dmaFrame;
     /**
      * Model state bits and part visibility mask. Destructible props step through 2, 4, 8, 0x10, 0x20 as damage mounts,
      * room props hold their seal mask here and vehicles blink parts with bits 2, 4 and 8.
@@ -610,9 +467,6 @@ typedef struct {
     /** Glow colour index: 0 red, 1 yellow, 2 blue, 3 cyan. */
     int team;
 } ChrTickTeam;
-
-/** A character record as propDrop receives it. */
-typedef PropCharacter PdChr;
 
 /** A weapon definition as propDrop reads it. */
 typedef PropGun PdGun;
@@ -986,25 +840,6 @@ typedef struct {
     /** Model scale of the character. */
     float scale;
 } CorpseData;
-
-/**
- * View of a character's object instance with its animation members.
- * @behavior Overlays ObInstance; the animation system owns the data.
- */
-typedef struct {
-    /** Unaccessed bytes that place anims at byte offset 88. */
-    unsigned char pad0[88];
-    /** Animation block; when its word 3 is 1, chrPropTick adds 20 to the chosen animation index. */
-    int *anims;
-    /** Skeleton block read through PropPartTypes. */
-    void *partTypes;
-    /** Number of the playing animation. */
-    int animNumber;
-    /** Unaccessed bytes before animFrame. */
-    unsigned char pad64[40];
-    /** Current frame of the playing animation. */
-    float animFrame;
-} PropObAnim;
 
 /**
  * Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.

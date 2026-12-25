@@ -86,6 +86,6 @@ Returns: The value.
 
 ## Related
 
-- Uses: [prop_layout](prop_layout.md)
+- Uses: [chr_layout](chr_layout.md), [player_layout](player_layout.md), [prop_layout](prop_layout.md)
 - Used By: [src/prop/prop](../src/prop/prop.md)
 - Related Blobs: none

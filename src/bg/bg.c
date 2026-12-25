@@ -2822,7 +2822,7 @@ void bgGlassMoveTestRoom(int chrnum, int room, const float pos[3], const float d
             statsAdd(32, chrnum, 1.0f);
             bgSmashGlass(pane, hit, normal, delta, tint, speed * 10.0f);
             for (j = 0; j < n; j++) {
-                if (((PropPartTypes *)((PropObAnim *)chrinfo[chrnum].prop->ob)->partTypes)->partTypes[j] == 0) {
+                if (chrinfo[chrnum].prop->ob->bones->partToBone[j] == 0) {
                     chrSetLastHitPart(j);
                     break;
                 }

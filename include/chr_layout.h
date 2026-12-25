@@ -61,8 +61,8 @@ typedef struct {
     float position[2][3], rgb[2][3];
     /** Skeleton slot bound to the instance; idx 1 (female) offsets the death animation. */
     Skeleton *skel;
-    /** Joint numbers of the model; matrix is the joint auto aim targets. */
-    ChrAfterSkeleton *joints;
+    /** Bone mapping of the model; boneMatrix[3] is the joint auto aim targets. */
+    ObBones *joints;
     /** a: Current animation. b: Animation being blended in. */
     AnimSlot a, b;
     /** blend: Blend duration in seconds. fraction: Blend fraction. weight: Time elapsed in the blend. */
@@ -148,8 +148,9 @@ struct CnChr {
      */
     int mode;
     /**
-     * Toughness bonus added to the prop's health when judging how worn a character is; cleared by chrRespawn and at
-     * restart, which also passes it to closestpad.
+     * Armour from 0 to 1: armour pickups add to it, propDamage drains it before health and propKill clears it. It is also
+     * counted with the prop's health when judging how worn a character is; cleared by chrRespawn and at restart, which
+     * also passes it to closestpad.
      */
     float toughness;
     /** Character name string. */

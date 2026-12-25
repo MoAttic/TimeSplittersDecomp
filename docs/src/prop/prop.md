@@ -829,7 +829,7 @@ Behavior:
 ### propChrCanPickupBag
 
 ```c
-int propChrCanPickupBag(PropCharacter *chr, Prop *bag);
+int propChrCanPickupBag(CnChr *chr, Prop *bag);
 ```
 
 Tells whether a character can pick up a team bag.
@@ -898,7 +898,7 @@ Parameters:
 ### bagSecuredMessage
 
 ```c
-void bagSecuredMessage(PropCharacter *character);
+void bagSecuredMessage(CnChr *character);
 ```
 
 Announces that a bag was secured.
@@ -1174,7 +1174,7 @@ Parameters:
 ### propDrop
 
 ```c
-void propDrop(Prop *p, PdChr *chrArg, int *thrown);
+void propDrop(Prop *p, CnChr *chrArg, int *thrown);
 ```
 
 Releases a held prop and sends it to a free pad nearby.

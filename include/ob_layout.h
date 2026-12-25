@@ -250,16 +250,19 @@ typedef struct {
  * @behavior obBindSkeleton allocates it and its arrays the first time a model is bound and caches it in the prop table
  * entry for later instances.
  */
-typedef struct {
+typedef struct ObBones {
     /** Part matrix index for each animation bone. */
     int *matrixToPart;
     /** Y translation of the first matrix after posing, stored as a float in an int member. */
     int rootY;
-    /** Part matrix indices of bones 0, 1, 2, 11, 6 and 10, in that order. */
+    /**
+     * Part matrix indices of bones 0, 1, 2, 11, 6 and 10, in that order. Entry 3 is the matrix whose height places the
+     * overhead marker and which a lost head follows; entries 4 and 5 give the start and end of the special effect.
+     */
     int boneMatrix[6];
-    /** Bone number of each part. */
+    /** Bone number of each part; values 8 to 14 select how propNew marks character parts. */
     int *partToBone;
-    /** Copies of the posed matrices of bones 11 and 2. */
+    /** Copies of the posed matrices of bones 11 and 2; the first moves a detached head model into its own space. */
     void *matrices[2];
     /** Not accessed. */
     int pad2c;

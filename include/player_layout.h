@@ -177,7 +177,10 @@ typedef struct PlayerRecord {
     int turnMode;
     /** Frame step stored by the last player tick. */
     int frameStep;
-    /** Movement state: 0 normal, 2 airborne, 4 dead, 7 turning on the spot. */
+    /**
+     * Movement state: 0 normal, 2 airborne, 4 dead, 6 moving into position at a turret, 7 operating a turret or turning
+     * on the spot.
+     */
     int moveState;
     /** drift: Three words cleared at restart. scale: Scale triple. delta: Four deltas. */
     float drift[3], scale[3], delta[4];

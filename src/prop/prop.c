@@ -1137,8 +1137,8 @@ Prop *propGetAimProp(void) {
         max[0] = p->pos[0] + radius;
         max[1] = p->pos[1] + radius;
         max[2] = p->pos[2] + radius;
-        if (hittestLineBox(currentplayer->origin,
-                ((PropCharacter *)currentplayer->prop->door)->aim, min, max)) {
+        if (hittestLineBox(currentplayer->eye,
+                ((CnChr *)currentplayer->prop->door)->aimDir, min, max)) {
             aimProp = &levelprops[i];
         }
     }
@@ -1268,7 +1268,7 @@ void propCalculateFloors(Prop *p, int animated) {
 
 
 /* Character props keep their own record where doors keep a door, and two matrices in the bytes after the id. */
-#define PROP_CHR_DATA(p) ((PropCharacter *)(p)->door)
+#define PROP_CHR_DATA(p) ((CnChr *)(p)->door)
 #define PROP_SOURCE(p) ((unsigned char *)(p)->handlerFlags)
 
 
@@ -1920,9 +1920,9 @@ Prop *propNew(int id, float x, float y, float z, float yaw) {
         ObPart *parts = (ObPart *)model - count;
         int j;
         for (j = 0; j < count; j++) {
-            PropSkeleton *types = ob->skeleton;
+            ObBones *types = ob->bones;
 
-            switch (types->partTypes[j]) {
+            switch (types->partToBone[j]) {
             case 8:
             case 9:
             case 10:
@@ -2317,7 +2317,7 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     float offset[3];
     float matrix[4][4];
     float pivot[3];
-    register AimPlayer *player __asm__("$3");
+    register PlayerRecord *player __asm__("$3");
     Prop *target;
     float yawMin = yawMinArg;
     int team = teamArg;
@@ -2670,7 +2670,7 @@ readPosition:
         delta[2] = z - p->previousPos[2];
         distance = sqrt(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]);
         if (distance > 0.0f) {
-            statsAdd(46, ((PropCharacter *)p->door)->number, distance);
+            statsAdd(46, ((CnChr *)p->door)->chrnum, distance);
         }
         x = p->pos[0];
         y = p->pos[1];
@@ -2707,10 +2707,10 @@ void propUpdateRooms(void) {
  * @param bag Bag prop.
  * @return 1 if allowed, else 0.
  */
-int propChrCanPickupBag(PropCharacter *chr, Prop *bag) {
+int propChrCanPickupBag(CnChr *chr, Prop *bag) {
     NewPickupData *data = (NewPickupData *)bag->door;
     int can = 0;
-    if (!(chr->flags & 0x1020) && chr->bag == 0 && data->state != 4) {
+    if (!(chr->animFlags & 0x1020) && chr->bagprop == 0 && data->state != 4) {
         can = 1;
         if (curgameparms[18] != 1 && chr->team == data->team) {
             can = 0;
@@ -2801,12 +2801,12 @@ void lobsterPropTick(Prop *p);
 void matrixScaleSet(float *m, float x, float y, float z);
 static float pickupGetExtraHeight(int propNum, int pickupType);
 float sqrtf(float x);
-void playerMessage(AimPlayer *player, const char *message);
+void playerMessage(PlayerRecord *player, const char *message);
 void propSetAttached(Prop *p, Prop *parent, int, int);
 void updateTeamFlags(Prop *chr, Prop *bag, int add);
 void hudMessage(int player, const char *message);
 void statsAddGun(int stat, int character, int gun, float value);
-void bagSecuredMessage(PropCharacter *character);
+void bagSecuredMessage(CnChr *character);
 void propMakeVisible(Prop *p);
 int lvIsValidGunCombo(int gun);
 void gunAddAmmo(void *chr, int type, int amount);
@@ -2870,22 +2870,22 @@ void pickupPropTick(Prop *p) {
         }
     }
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
-        PropCharacter *chr = &((PropCharacter *)chrinfo)[i];
+        CnChr *chr = &((CnChr *)chrinfo)[i];
         Prop *cprop;
         float y, dx, dz, yoff, h, r;
         int ok, give;
 
         cprop = chr->prop;
-        if (chr->state & 0x10) {
+        if (chr->behavior & 0x10) {
             continue;
         }
-        if (chr->state == 0) {
+        if (chr->behavior == 0) {
             continue;
         }
         if ((*(long long *)&cprop->flags10 & 0x80000001) != 1) {
             continue;
         }
-        if (chr->kind == 2 || chr->kind == 3) {
+        if (chr->mode == 2 || chr->mode == 3) {
             continue;
         }
         if (!(cprop->flags10 & 0x0f000000) && i >= lvnumplayers) {
@@ -2919,7 +2919,7 @@ void pickupPropTick(Prop *p) {
             }
         }
         ok = 1;
-        if (chr->flags == 32) {
+        if (chr->animFlags == 32) {
             continue;
         }
         give = 0;
@@ -2928,12 +2928,12 @@ void pickupPropTick(Prop *p) {
             if (PICKUP_F(cprop, 520, float) >= 1.0f) {
                 ok = 0;
             }
-            if (curgameparms[18] == 7 && chr->number >= lvnumplayers) {
+            if (curgameparms[18] == 7 && chr->chrnum >= lvnumplayers) {
                 ok = 0;
             }
             break;
         case 8:
-            if (chr->health >= 1.0f) {
+            if (chr->toughness >= 1.0f) {
                 ok = 0;
             }
             break;
@@ -2972,7 +2972,7 @@ void pickupPropTick(Prop *p) {
             }
             switch (data->type) {
             case 1:
-                if (propChrCanPickupBag((PropCharacter *)chr, p)) {
+                if (propChrCanPickupBag((CnChr *)chr, p)) {
                     if (curgameparms[18] == 2 && !(p->flags10 & 0x40)) {
                         int k;
 #ifdef VERSION_US_1_1
@@ -2982,15 +2982,15 @@ void pickupPropTick(Prop *p) {
 #endif
 
                         for (k = 0; k < lvnumplayers; k++) {
-                            if (((PropCharacter *)chrinfo)[k].team == data->team) {
-                                playerMessage((AimPlayer *)&((PropPlayer *)players)[k], message);
+                            if (((CnChr *)chrinfo)[k].team == data->team) {
+                                playerMessage((PlayerRecord *)&((PlayerRecord *)players)[k], message);
                             }
                         }
                     }
                     p->flags10 |= 0x40;
                     data->state = 4;
                     p->flags10 &= ~2;
-                    chr->bag = p;
+                    chr->bagprop = p;
                     propSetAttached(p, (Prop *)cprop->ob, PICKUP_F(PICKUP_F(cprop->ob, 92, char *), 24, int), 2);
                     if (curgameparms[18] == 7) {
                         switch (lvlevelnum) {
@@ -3025,7 +3025,7 @@ void pickupPropTick(Prop *p) {
                     } else {
                         soundStart(232, cprop->pos);
                     }
-                    updateTeamFlags(cprop, chr->bag, 1);
+                    updateTeamFlags(cprop, chr->bagprop, 1);
                     PICKUP_F(p, PICKUP_HOLD, float) = chr->prop->pos[0];
                     PICKUP_F(p, PICKUP_HOLD + 4, float) = chr->prop->pos[1];
                     PICKUP_F(p, PICKUP_HOLD + 8, float) = chr->prop->pos[2];
@@ -3038,7 +3038,7 @@ void pickupPropTick(Prop *p) {
 #endif
                         }
                     }
-                    statsAdd(37, chr->number, 1.0f);
+                    statsAdd(37, chr->chrnum, 1.0f);
                     return;
                 }
                 if (curgameparms[18] != 2) {
@@ -3067,7 +3067,7 @@ void pickupPropTick(Prop *p) {
                 p->pitch = 0.0f;
                 p->yaw = 0.0f;
                 p->rollOffset = 0.0f;
-                bagSecuredMessage((PropCharacter *)chr);
+                bagSecuredMessage((CnChr *)chr);
                 propMakeVisible(p);
                 return;
             case 2:
@@ -3076,25 +3076,25 @@ void pickupPropTick(Prop *p) {
                 }
                 if (data->quantity >= 1 && data->quantity <= 32 && lvIsValidGunCombo(data->quantity)) {
                     gunAddAmmo(chr, data->ammoType, data->ammoCount);
-                    if ((chr->kind == 1 && (pickupGuns[data->quantity].flags & 2)) || chr->kind == 0) {
-                        int had = chr->hasGun[data->quantity];
+                    if ((chr->mode == 1 && (pickupGuns[data->quantity].flags & 2)) || chr->mode == 0) {
+                        int had = chr->combos[data->quantity];
 
-                        chr->hasGun[data->quantity] = 1;
+                        chr->combos[data->quantity] = 1;
                         if (gunShouldSwitchToOnPickup(chr, data->quantity)) {
-                            chr->gun = data->quantity;
+                            chr->combo = data->quantity;
                         }
                         if (PICKUP_F(cprop, 356, int *)) {
                             if (!had) {
 #ifdef VERSION_US_1_1
-                                playerMessage(PICKUP_F(cprop, 356, AimPlayer *),
+                                playerMessage(PICKUP_F(cprop, 356, PlayerRecord *),
                                         vafmt("Got the %s", guncombos[data->quantity].name));
 #else
-                                playerMessage(PICKUP_F(cprop, 356, AimPlayer *),
+                                playerMessage(PICKUP_F(cprop, 356, PlayerRecord *),
                                         vafmt(bagDropPairFormat, languages[cur_language][1144],
                                                 languages[cur_language][guncombos[data->quantity].text]));
 #endif
                             }
-                            switch (chr->gun) {
+                            switch (chr->combo) {
                             case 7:
                             case 8:
                             case 9:
@@ -3115,7 +3115,7 @@ void pickupPropTick(Prop *p) {
                                 break;
                             }
                         }
-                        statsAddGun(4, chr->number, chr->gun, 1.0f);
+                        statsAddGun(4, chr->chrnum, chr->combo, 1.0f);
                     }
                 }
                 if (data->slot != -1) {
@@ -3130,33 +3130,33 @@ void pickupPropTick(Prop *p) {
                 if (PICKUP_F(cprop, 356, int *)) {
                     soundStart(184, cprop->pos);
                 }
-                statsAdd(33, chr->number, 1.0f);
+                statsAdd(33, chr->chrnum, 1.0f);
                 return;
             case 8:
-                chr->health += data->amount;
-                if (chr->health > 1.0f) {
-                    chr->health = 1.0f;
+                chr->toughness += data->amount;
+                if (chr->toughness > 1.0f) {
+                    chr->toughness = 1.0f;
                 }
                 if (PICKUP_F(cprop, 356, int *)) {
                     soundStart(185, cprop->pos);
                 }
-                statsAdd(34, chr->number, 1.0f);
+                statsAdd(34, chr->chrnum, 1.0f);
                 return;
             case 32: {
-                int old = chr->ammo[data->team];
+                int old = chr->slotAmmo[data->team];
 
                 gunAddAmmo(chr, data->team, data->quantity);
                 if (PICKUP_F(cprop, 356, int *)) {
                     soundStart(183, cprop->pos);
                 }
-                statsAdd(35, chr->number, 1.0f);
+                statsAdd(35, chr->chrnum, 1.0f);
                 gunPickedUpAmmo(chr, data->team, old);
                 return;
             }
             }
         }
         if (give) {
-            Prop *bag = chr->bag;
+            Prop *bag = chr->bagprop;
 
             if (bag && chr->team == data->team) {
                 NewPickupData *bagData = (NewPickupData *)bag->door;
@@ -3177,7 +3177,7 @@ void pickupPropTick(Prop *p) {
                 for (k = 0; k < bag->ob->model->mtxCount; k++) {
                     sceVu0UnitMatrix((float *)((char *)bag->ob->mtx + k * 64));
                 }
-                chr->bag = 0;
+                chr->bagprop = 0;
                 bagData->state = 1;
                 updateTeamFlags(cprop, bag, 0);
             }
@@ -3219,11 +3219,11 @@ const char bagSecuredPlayerText[] = "Bag secured";
 #define BAG_DROP_SCORE 304
 #endif
 
-void playerMessage(AimPlayer *player, const char *message);
+void playerMessage(PlayerRecord *player, const char *message);
 void hudShowScore(int player, int value);
 void hudMessage(int player, const char *message);
 char *vafmt(const char *format, ...);
-void bagSecuredMessage(PropCharacter *character);
+void bagSecuredMessage(CnChr *character);
 void propMakeVisible(Prop *p);
 
 /**
@@ -3236,7 +3236,7 @@ void propMakeVisible(Prop *p);
  * @param p Bag prop.
  */
 void propDropBagOnDrop(void *character, void *pad, Prop *p) {
-    PropCharacter *chr = character;
+    CnChr *chr = character;
     Prop *chrProp = chr->prop;
     NewPickupData *padBag;
     NewPickupData *bag;
@@ -3248,13 +3248,13 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
     bag = (NewPickupData *)p->door;
     if (chr->team == padBag->team) {
         if (bag->team != padBag->team) {
-            statsAdd(39, chr->number, 1.0f);
-            chr->bagScore++;
+            statsAdd(39, chr->chrnum, 1.0f);
+            chr->score++;
             for (i = 0; i < lvnumplayers; i++) {
-                if (((PropCharacter *)players[i].prop->door)->team == chr->team) {
+                if (((CnChr *)players[i].prop->door)->team == chr->team) {
                     hudShowScore(i, BAG_DROP_SCORE);
                 }
-                if (((PropCharacter *)players[i].prop->door)->team == bag->team) {
+                if (((CnChr *)players[i].prop->door)->team == bag->team) {
 #ifdef VERSION_US_1_1
                     DropTeamNames names = bagDropTeamNames;
 
@@ -3268,16 +3268,16 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
 #endif
                 }
             }
-            if (chr->number < lvnumplayers) {
-                hudShowScore(chr->number, BAG_DROP_SCORE);
+            if (chr->chrnum < lvnumplayers) {
+                hudShowScore(chr->chrnum, BAG_DROP_SCORE);
 #ifdef VERSION_US_1_1
-                hudMessage(chr->number, bagDropScoredText);
+                hudMessage(chr->chrnum, bagDropScoredText);
 #else
-                hudMessage(chr->number, languages[cur_language][1150]);
+                hudMessage(chr->chrnum, languages[cur_language][1150]);
 #endif
             }
         } else {
-            bagSecuredMessage((PropCharacter *)chr);
+            bagSecuredMessage((CnChr *)chr);
             secured = 1;
         }
     } else if (bag->team != padBag->team) {
@@ -3285,10 +3285,10 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
         int j;
 
         for (j = 0; j < lvnumplayers + numactivechars && !found; j++) {
-            PropCharacter *other = (PropCharacter *)(j * sizeof(PropCharacter) + (unsigned int)((PropCharacter *)chrinfo));
+            CnChr *other = (CnChr *)(j * sizeof(CnChr) + (unsigned int)((CnChr *)chrinfo));
 
             if (other->team == padBag->team) {
-                other->bagScore++;
+                other->score++;
                 found = 1;
 #ifdef VERSION_US_1_1
                 hudMessage(j, bagDropIndirectText);
@@ -3315,7 +3315,7 @@ void propDropBagOnDrop(void *character, void *pad, Prop *p) {
         }
     }
 }
-void playerMessage(AimPlayer *player, const char *message);
+void playerMessage(PlayerRecord *player, const char *message);
 
 /**
  * Announces that a bag was secured.
@@ -3323,14 +3323,14 @@ void playerMessage(AimPlayer *player, const char *message);
  * @behavior Counts stat 38 for the character and messages it and the other players of its team.
  * @param character Character who secured the bag.
  */
-void bagSecuredMessage(PropCharacter *character) {
+void bagSecuredMessage(CnChr *character) {
     int i;
 
-    statsAdd(38, character->number, 1.0f);
+    statsAdd(38, character->chrnum, 1.0f);
     for (i = 0; i < lvnumplayers; i++) {
-        unsigned int offset = i * sizeof(AimPlayer);
-        AimPlayer *player = (AimPlayer *)(offset + (unsigned int)players);
-        if (((PropCharacter *)player->prop->door)->team == character->team && i != character->number) {
+        unsigned int offset = i * sizeof(PlayerRecord);
+        PlayerRecord *player = (PlayerRecord *)(offset + (unsigned int)players);
+        if (((CnChr *)player->prop->door)->team == character->team && i != character->chrnum) {
 #ifdef VERSION_US_1_1
             playerMessage(player, bagSecuredTeamText);
 #else
@@ -3338,11 +3338,11 @@ void bagSecuredMessage(PropCharacter *character) {
 #endif
         }
     }
-    if (character->number < lvnumplayers) {
+    if (character->chrnum < lvnumplayers) {
 #ifdef VERSION_US_1_1
-        playerMessage(&players[character->number], bagSecuredPlayerText);
+        playerMessage(&players[character->chrnum], bagSecuredPlayerText);
 #else
-        playerMessage(&players[character->number], languages[cur_language][1152]);
+        playerMessage(&players[character->chrnum], languages[cur_language][1152]);
 #endif
     }
 }
@@ -3367,23 +3367,23 @@ Prop *headPropNew(Prop *source, float *velocity) {
     ObInstance *ob;
     PropObModel *model;
     char *parts;
-    register PropCharacter *sourceData;
+    register CnChr *sourceData;
     signed char *relocated;
 
-    if (source->flags10 & 0x20000000 || ((PropCharacter *)source->door)->headId == -1) {
+    if (source->flags10 & 0x20000000 || ((CnChr *)source->door)->headProp == -1) {
         return 0;
     }
-    head = propNew(((PropCharacter *)source->door)->headId, source->pos[0], source->pos[1], source->pos[2], 0.0f);
+    head = propNew(((CnChr *)source->door)->headProp, source->pos[0], source->pos[1], source->pos[2], 0.0f);
     relocated = (signed char *)headrelocated;
     ob = head->ob;
     model = ob->model;
     parts = (char *)model - model->numparts * 80;
     def = &proptable[head->id];
-    sourceData = (PropCharacter *)source->door;
+    sourceData = (CnChr *)source->door;
     if (0 == relocated[sourceData->type]) {
-        transformHead(ob, parts, source->ob->skeleton->matrices);
+        transformHead(ob, parts, source->ob->bones->matrices[0]);
         def->relocState[0] = 2;
-        relocated[((PropCharacter *)source->door)->type] = 1;
+        relocated[((CnChr *)source->door)->type] = 1;
     }
     data = (HeadTickData *)head->door;
     data->timer = 4.0f;
@@ -3471,7 +3471,7 @@ void headPropTick(Prop *p) {
 #ifdef VERSION_US_1_1
         p->flags10 |= 1;
 #endif
-        propSetAttached(p, (Prop *)data->owner->ob, data->owner->ob->skeleton->matrix, 0);
+        propSetAttached(p, (Prop *)data->owner->ob, data->owner->ob->bones->boneMatrix[3], 0);
         data->state = 1;
         break;
     case 1: {
@@ -3839,7 +3839,7 @@ float remoteGetStandAngle(Prop *p, const float *position) {
 #endif
 #define RT_PI 3.1415927f
 #define RT_MTX(i) ((float *)((char *)p->ob->mtx + (i) * 64))
-#define RT_PLAYER(pp) (*(PropPlayer **)((char *)(pp) + 356))
+#define RT_PLAYER(pp) (*(PlayerRecord **)((char *)(pp) + 356))
 #define RT_ROTATE() \
     { \
         float rx = r->pitch * RT_PI / 180.0f; \
@@ -3958,11 +3958,11 @@ void remotePropTick(Prop *p) {
         r->aim[2] = p->pos[2] + offset[2] + dir[2];
         if (lvnumplayers > 0) {
             do {
-                Prop *pp = ((PropPlayer *)players)[i].prop;
-                PropCharacter *chr = (PropCharacter *)pp->door;
+                Prop *pp = ((PlayerRecord *)players)[i].prop;
+                CnChr *chr = (CnChr *)pp->door;
                 float dz;
 
-                if (chr->flags & 0x20) {
+                if (chr->animFlags & 0x20) {
                     goto next;
                 }
                 dx = r->aim[0] - pp->pos[0];
@@ -4076,13 +4076,13 @@ void remotePropTick(Prop *p) {
         }
         r->timer += updateframesi;
         if (r->timer >= RT_RECHECK) {
-            PropCharacter *tc = (PropCharacter *)r->target->door;
+            CnChr *tc = (CnChr *)r->target->door;
 
             remoteGetPivotePos(p, from2);
             dir2[0] = r->target->pos[0] - from2[0];
             dir2[1] = r->target->pos[1] + 1.0f - from2[1];
             dir2[2] = r->target->pos[2] - from2[2];
-            if ((tc->flags & 0x20) || bgLineTest(r->room, from2, dir2, 0, 0, 0, 0, -3, 0, 0)) {
+            if ((tc->animFlags & 0x20) || bgLineTest(r->room, from2, dir2, 0, 0, 0, 0, -3, 0, 0)) {
                 r->state = 3;
             } else {
                 r->timer = 0;
@@ -4118,18 +4118,18 @@ void remotePropTick(Prop *p) {
         }
     } else if (r->state == 4) {
         for (i = 0; i < ilinkGetNumLocalPlayers(); i++) {
-            PropCharacter *ci = (PropCharacter *)(((char *)chrinfo) + i * 4624);
+            CnChr *ci = (CnChr *)(((char *)chrinfo) + i * 4624);
             Prop *pp = ci->prop;
-            PropPlayer *pl = RT_PLAYER(pp);
+            PlayerRecord *pl = RT_PLAYER(pp);
             int btn;
             float dx, dy, dz;
 
             if (!((RTFront *)front)->paused) {
-                btn = joyNewBut(pl->joynum);
+                btn = joyNewBut(pl->index);
             } else {
                 btn = 0;
             }
-            if (!(btn & pl->actionButton) || pl->mode || updateframesi <= 0) {
+            if (!(btn & pl->controls.values[2]) || pl->moveState || updateframesi <= 0) {
                 continue;
             }
             dx = pp->pos[0] - p->pos[0];
@@ -4139,11 +4139,11 @@ void remotePropTick(Prop *p) {
                 float a;
 
                 remoteGetPivotePos(p, dir2);
-                soundStart(218, pl->position);
+                soundStart(218, pl->feet);
                 r->state = 5;
                 r->target = pp;
-                pl->mode = 6;
-                a = atan2f(dir2[0] - pl->position[0], dir2[2] - pl->position[2]) * 180.0f / RT_PI;
+                pl->moveState = 6;
+                a = atan2f(dir2[0] - pl->feet[0], dir2[2] - pl->feet[2]) * 180.0f / RT_PI;
                 ci->remote = p;
                 r->useYaw = a;
                 if (a < 0.0f) {
@@ -4155,34 +4155,34 @@ void remotePropTick(Prop *p) {
                 } else if (r->usePitch > 30.0f) {
                     r->usePitch = 30.0f;
                 }
-                if (ci->gun == ci->pendingGun) {
-                    ci->pendingGun = ci->gun;
+                if (ci->combo == ci->pendingCombo) {
+                    ci->pendingCombo = ci->combo;
                 }
-                ci->gun = 0;
+                ci->combo = 0;
                 gunSetPlayerZoom(pl, r->link->owner);
             }
         }
     } else if (r->state == 5) {
         Prop *pp = r->target;
-        PropPlayer *pl = RT_PLAYER(pp);
-        PropCharacter *chr = (PropCharacter *)pp->door;
+        PlayerRecord *pl = RT_PLAYER(pp);
+        CnChr *chr = (CnChr *)pp->door;
         int btn;
 
         if (!((RTFront *)front)->paused) {
-            btn = joyNewBut(pl->joynum);
+            btn = joyNewBut(pl->index);
         } else {
             btn = 0;
         }
-        if (chr->remote == 0 || (chr->flags & 0x20)) {
+        if (chr->remote == 0 || (chr->animFlags & 0x20)) {
             r->state = 4;
-        } else if (btn & pl->actionButton) {
+        } else if (btn & pl->controls.values[2]) {
             chr->remote = 0;
             r->state = 4;
-            pl->mode = 0;
-            if (chr->pendingGun) {
-                chr->gun = chr->pendingGun;
+            pl->moveState = 0;
+            if (chr->pendingCombo) {
+                chr->combo = chr->pendingCombo;
             }
-            chr->pendingGun = 0;
+            chr->pendingCombo = 0;
         } else {
             int yawDone = 0;
             int pitchDone = 0;
@@ -4211,36 +4211,36 @@ void remotePropTick(Prop *p) {
             }
             if (yawDone && pitchDone && inPos) {
                 r->state = 6;
-                pl->mode = 7;
+                pl->moveState = 7;
             }
         }
     } else if (r->state == 6) {
         Prop *pp = r->target;
-        PropCharacter *chr = (PropCharacter *)pp->door;
-        PropPlayer *pl = RT_PLAYER(pp);
+        CnChr *chr = (CnChr *)pp->door;
+        PlayerRecord *pl = RT_PLAYER(pp);
         int btn;
 
         if (!((RTFront *)front)->paused) {
-            btn = joyNewBut(pl->joynum);
+            btn = joyNewBut(pl->index);
         } else {
             btn = 0;
         }
-        if (chr->remote == 0 || (chr->flags & 0x20)) {
+        if (chr->remote == 0 || (chr->animFlags & 0x20)) {
             r->state = 4;
-        } else if (btn & pl->actionButton) {
+        } else if (btn & pl->controls.values[2]) {
             chr->remote = 0;
             r->state = 4;
-            pl->mode = 0;
-            if (chr->pendingGun) {
-                chr->gun = chr->pendingGun;
+            pl->moveState = 0;
+            if (chr->pendingCombo) {
+                chr->combo = chr->pendingCombo;
             }
-            chr->pendingGun = 0;
-            soundStart(219, pl->position);
+            chr->pendingCombo = 0;
+            soundStart(219, pl->feet);
         } else {
-            r->yaw = chr->aimYaw - p->yaw;
+            r->yaw = chr->facing - p->yaw;
             r->pitch = -chr->aimPitch;
         }
-        statsAdd(63, pl->joynum, updateframesf * (1.0f / RT_FPS));
+        statsAdd(63, pl->index, updateframesf * (1.0f / RT_FPS));
     }
     for (i = 0; i < p->ob->model->mtxCount; i++) {
         sceVu0UnitMatrix(RT_MTX(i));
@@ -4262,12 +4262,12 @@ void remotePropTick(Prop *p) {
             r->recoil[3] *= 0.771f;
         }
         if (r->recoil[3] > 0.1f && updateframesi && r->target) {
-            PropPlayer *pl = RT_PLAYER(r->target);
+            PlayerRecord *pl = RT_PLAYER(r->target);
 
             if (pl) {
-                int k = pl->joynum;
+                int k = pl->index;
 
-                if ((((PscConfig *)((PropPlayer *)players)[k].prefs)->flags & 0x50) == 0x50) {
+                if ((((PscConfig *)((PlayerRecord *)players)[k].prefs)->flags & 0x50) == 0x50) {
                     int left = joyGetShockLeft(k);
 
                     joySetShock(k, left, joyGetShockRight(k) + (int)(r->recoil[3] * 128.0f));
@@ -4680,7 +4680,7 @@ void obInstSetOverrideCol(void *ob, float alpha, int r, int g, int b);
  */
 void chrPropTickAfter(Prop *p) {
     Prop *gun = p->gunData;
-    PropCharacter *data;
+    CnChr *data;
     ObInstance *ob;
 
     if (gun != 0) {
@@ -4697,7 +4697,7 @@ void chrPropTickAfter(Prop *p) {
             gun->pos[2] = p->pos[2] + offset[2];
             gun->yaw += updateframesf * 2.0f;
             ob = p->ob;
-            height = ob->mtx[ob->skeleton->matrix][3][1];
+            height = ob->mtx[ob->bones->boneMatrix[3]][3][1];
             y = p->pos[1];
         } else {
             y = p->pos[1];
@@ -4709,7 +4709,7 @@ void chrPropTickAfter(Prop *p) {
         gun->room = p->room;
     }
     data = PROP_CHR_DATA(p);
-    if (data->kind == 2) {
+    if (data->mode == 2) {
         ob = p->ob;
         if (ob->state.anim.number == 553 && 0.0f <= ob->state.anim.frame && ob->state.anim.frame < 3.5f) {
             float first[4][4];
@@ -4727,10 +4727,10 @@ void chrPropTickAfter(Prop *p) {
             }
             matrixTransRotY((float *)base, p->pos[0], p->pos[1], p->pos[2], p->yaw * 3.14159265f / 180.0f);
             sceVu0MulMatrix((float *)first, (float *)base,
-                    (float *)p->ob->mtx[p->ob->skeleton->muzzle]);
+                    (float *)p->ob->mtx[p->ob->bones->boneMatrix[4]]);
             sceVu0MulMatrix((float *)second, (float *)base,
-                    (float *)p->ob->mtx[p->ob->skeleton->flash]);
-            fx = data->fx;
+                    (float *)p->ob->mtx[p->ob->bones->boneMatrix[5]]);
+            fx = data->effect;
             if (fx == 0) {
                 {
                     int k = 11;
@@ -4739,7 +4739,7 @@ void chrPropTickAfter(Prop *p) {
                     if ((r & 1) == 0) {
                         k = 10;
                     }
-                    data->fx = specialfxNew(k, p->pos, first[3], second[3], -1, -1, 0);
+                    data->effect = specialfxNew(k, p->pos, first[3], second[3], -1, -1, 0);
                 }
                 return;
             }
@@ -4754,13 +4754,13 @@ void chrPropTickAfter(Prop *p) {
                     obInstSetOverrideCol(p->ob, level * 0.7f, 128, 128, 255);
                 }
             }
-            specialfxUpdatePos(data->fx, p->pos, first[3], second[3]);
+            specialfxUpdatePos(data->effect, p->pos, first[3], second[3]);
             return;
         }
-        if (data->fx != 0) {
+        if (data->effect != 0) {
             obInstSetOverrideCol(p->ob, 0.0f, 0, 0, 0);
-            specialfxFreePtr(data->fx);
-            data->fx = 0;
+            specialfxFreePtr(data->effect);
+            data->effect = 0;
         }
     }
 }
@@ -4886,8 +4886,8 @@ Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
  * @param chrArg Character record of the holder.
  * @param thrown Null for a forced drop, else points to the gun number used to look up the ammunition.
  */
-void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
-    PdChr *chr = chrArg;
+void propDrop(Prop *p, CnChr *chrArg, int *thrown) {
+    CnChr *chr = chrArg;
     int numVisible;
     Prop *parent = ((ObInstance *)p->attached)->definition;
     NewPickupData *data;
@@ -4907,9 +4907,9 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     if (thrown != 0) {
         Prop *pickup = 0;
 
-        if ((unsigned int)(chr->gun - 1) < 32) {
-            lvIsValidGunCombo(chr->gun);
-            if ((unsigned int)(chr->gun - 1) < 32 && lvIsValidGunCombo(chr->gun)) {
+        if ((unsigned int)(chr->combo - 1) < 32) {
+            lvIsValidGunCombo(chr->combo);
+            if ((unsigned int)(chr->combo - 1) < 32 && lvIsValidGunCombo(chr->combo)) {
                 int id = *thrown;
 
                 switch (id) {
@@ -4921,10 +4921,10 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
                     break;
                 default: {
                     int type = guns[id].ammoType;
-                    int ammo = chr->ammo[type];
+                    int ammo = chr->slotAmmo[type];
 
                     if (ammo > 0) {
-                        pickup = propNewPickup(p->id, 2, 0.0f, chr->gun, 0, p->pos[0], p->pos[1], p->pos[2],
+                        pickup = propNewPickup(p->id, 2, 0.0f, chr->combo, 0, p->pos[0], p->pos[1], p->pos[2],
                                 0.0f, 0.0f, 0.0f, 0.15f, type, ammo, 1);
                     }
                     break;
@@ -4954,7 +4954,7 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
     p->ob->flags = 0;
     obInstSetAnim(p->ob, 0, 0.0f);
     data->state = 2;
-    data->dropper = chr->number;
+    data->dropper = chr->chrnum;
     data->padnum = -1;
     best = 10000.0f;
     count = findpadslinked2pad(chr->curpad, linked, 19);
@@ -5308,10 +5308,10 @@ void propTickPlayer(void) {
     for (i = 0; i < num_props; i++) {
         Prop *p = &levelprops[i];
         if ((*(const unsigned long long *)&p->flags10 & 0x80000004ULL) == 4) {
-            if (joyNewBut(currentplayer->joynum) & currentplayer->actionButton) {
-                float dx = currentplayer->position[0] - p->pos[0];
-                float dy = currentplayer->position[1] - p->pos[1];
-                float dz = currentplayer->position[2] - p->pos[2];
+            if (joyNewBut(currentplayer->index) & currentplayer->controls.values[2]) {
+                float dx = currentplayer->feet[0] - p->pos[0];
+                float dy = currentplayer->feet[1] - p->pos[1];
+                float dz = currentplayer->feet[2] - p->pos[2];
                 if (dx * dx + dy * dy + dz * dz < 6.25f) {
                     PropHandler *handler = &p->handlers[2];
                     p->flags |= 1;
@@ -5673,7 +5673,7 @@ Prop *propLineTestRoom(int room, float *start, float *dir, int mode, float *outP
             }
             candidate = 0;
             if (t == 8) {
-                if ((flags & 4) && (PROP_CHR_DATA(p)->flags & 0x20)) {
+                if ((flags & 4) && (PROP_CHR_DATA(p)->animFlags & 0x20)) {
                 } else if (!(p->flags10 & 0x80)) {
                     if (chrLineTestChr(p, start, unit, end, mode, pos, normal, flags)) {
                         candidate = p;
@@ -6753,7 +6753,7 @@ const char pickupPositionTexture[56] = "host0:textures/misc/fade_circle_64x64.qp
  */
 void propKill(Prop *p) {
     if (p->type == 8) {
-        ((PropCharacter *)p->door)->health = 0;
+        ((CnChr *)p->door)->toughness = 0;
         propDamage(p, propKillDamage[0], 0, p->pos, -1, 0, 0, 0, 2);
     }
 }
@@ -7452,7 +7452,7 @@ void matrixroll(AnimMtx *matrix, float *axis, float angle);
 
 #define ANIM_VIEW_DIRECT(n)                                                 \
     if (p->flags10 & (0x1000000 << (n))) {                                  \
-        sceVu0MulMatrix(view, ((PropPlayer *)players)[n].viewMatrix, matrix);      \
+        sceVu0MulMatrix(view, ((PlayerRecord *)players)[n].viewMatrix, matrix);      \
         for (j = 0; j < ob->model->mtxCount; j++) {                             \
             sceVu0MulMatrix(ob->view[n][j], view, ob->mtx[j]);              \
         }                                                                   \
@@ -7461,7 +7461,7 @@ void matrixroll(AnimMtx *matrix, float *axis, float angle);
 #define ANIM_VIEW_MODE(n)                                                   \
     if (p->flags10 & (0x1000000 << (n))) {                                  \
         if (((int *)p)[34] == 1) {                                          \
-            sceVu0MulMatrix(view, ((PropPlayer *)players)[n].viewMatrix, matrix);  \
+            sceVu0MulMatrix(view, ((PlayerRecord *)players)[n].viewMatrix, matrix);  \
         } else {                                                            \
             sceVu0CopyMatrix(view, matrix);                                 \
         }                                                                   \
@@ -7561,7 +7561,7 @@ int propMovingPropInRange(const float origin[3], int room, float radius) {
         if (p->flags10 & 0x80000000) {
             continue;
         }
-        if ((p->type == 8 && (PROP_CHR_DATA(p)->state & 0x2010) == 0 && PROP_CHR_DATA(p)->state != 0)
+        if ((p->type == 8 && (PROP_CHR_DATA(p)->behavior & 0x2010) == 0 && PROP_CHR_DATA(p)->behavior != 0)
                 || p->type == 256) {
             delta[0] = p->pos[0] - origin[0];
             delta[1] = p->pos[1] + 1.0f - origin[1];
@@ -8114,7 +8114,7 @@ void explosionDamage(int unused, float *pos, int hitPart, int hitType, int unuse
             amount = scale;
             hit = 0;
             if (p->type == 8) {
-                int state = PROP_CHR_DATA(p)->state;
+                int state = PROP_CHR_DATA(p)->behavior;
 
                 if (!(state & 0x2010) && state != 0) {
                     hit = 1;

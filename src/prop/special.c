@@ -1715,7 +1715,7 @@ void hologramPropTick(SpecialProp *p) {
     for (i = 0; i < lvnumplayers + numactivechars; i++) {
         float dx, dz;
 
-        if (chrinfo[i].state == 8192 || chrinfo[i].state == 0) {
+        if (chrinfo[i].behavior == 8192 || chrinfo[i].behavior == 0) {
             continue;
         }
         dx = chrinfo[i].prop->pos[0] - p->pos[0];
@@ -1855,7 +1855,7 @@ void liftPropTick(SpecialProp *p) {
         for (i = 0; i < lvnumplayers; i++) {
             float dx, dz;
 
-            if (chrinfo[i].state == 8192 || chrinfo[i].state == 0) {
+            if (chrinfo[i].behavior == 8192 || chrinfo[i].behavior == 0) {
                 continue;
             }
             dx = chrinfo[i].prop->pos[0] - p->pos[0];

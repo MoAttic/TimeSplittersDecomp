@@ -2,6 +2,8 @@
 #define PROP_H
 
 #include "prop_layout.h"
+#include "chr_layout.h"
+#include "player_layout.h"
 
 int propControlPanelActivated(void);
 void propRestart(void);
@@ -24,7 +26,7 @@ void doorLock(int idx);
 void doorUnlock(int idx);
 void doorOpen(int idx);
 void doorClose(int idx);
-void propDrop(Prop *p, PdChr *chrArg, int *thrown);
+void propDrop(Prop *p, CnChr *chrArg, int *thrown);
 void propTickBefore(void);
 void propTickAfter(void);
 void propTickPlayer(void);
@@ -136,8 +138,8 @@ extern int curgameparms[];
 extern PropDef proptable[];
 extern Prop *doors[];
 extern int numdoors;
-extern AimPlayer *currentplayer;
-extern AimPlayer *players;
+extern PlayerRecord *currentplayer;
+extern PlayerRecord *players;
 extern const char **languages[];
 extern int numactivechars;
 extern PickupCombo guncombos[];

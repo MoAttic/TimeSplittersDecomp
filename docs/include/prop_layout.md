@@ -62,30 +62,6 @@ Behavior:
 
 Note: propSetMtxRoll writes 1 into mtxCount, which affects every instance sharing the model.
 
-### struct PropPlayer
-
-```c
-struct PropPlayer
-```
-
-A 1820 byte player record with the members prop aiming, use, turret and lighting code reads.
-
-Behavior:
-
-- The entries of players and the currentplayer record; the player code owns them.
-
-### struct PropCharacter
-
-```c
-struct PropCharacter
-```
-
-A 4624 byte character record with the members prop code reads and writes.
-
-Behavior:
-
-- The entries of chrinfo, and the type data of a character prop. The character code owns them.
-
 ### struct CorpseMtx
 
 ```c
@@ -97,18 +73,6 @@ A 4 by 4 float matrix wrapped so it can be copied by assignment.
 Behavior:
 
 - A corpse copies two of these from the object instance of the dead character.
-
-### struct PropSkeleton
-
-```c
-struct PropSkeleton
-```
-
-A skeleton block of a character model: the matrices used for attachments and effects, and the body part types.
-
-Behavior:
-
-- Model owned data reached from a character's object instance.
 
 ### struct PropAnimState
 
@@ -467,18 +431,6 @@ Type data of a corpse prop: its pool slot and the aim pose at death.
 Behavior:
 
 - propNewCorpse takes one of 30 slots of corpseData and propDeleteCorpse returns it; no corpse is made when all are used.
-
-### struct PropObAnim
-
-```c
-struct PropObAnim
-```
-
-View of a character's object instance with its animation members.
-
-Behavior:
-
-- Overlays ObInstance; the animation system owns the data.
 
 ### struct PickupData
 

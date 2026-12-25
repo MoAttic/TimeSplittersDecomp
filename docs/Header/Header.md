@@ -810,10 +810,7 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct PropDef](../include/prop_layout.md#struct-propdef): Static description of one prop id: its kind, model and behaviour flags.
 - [prop_layout struct DoorData](../include/prop_layout.md#struct-doordata): Run time state of one door prop: how it moves and how far it is open. Hazard: leveldoors is 608 bytes (room for 15 records) and numdoors is not bounds checked.
 - [prop_layout struct PropObModel](../include/prop_layout.md#struct-propobmodel): Header of a loaded prop model: how many parts, matrices and lights it has.
-- [prop_layout struct PropPlayer](../include/prop_layout.md#struct-propplayer): A 1820 byte player record with the members prop aiming, use, turret and lighting code reads.
-- [prop_layout struct PropCharacter](../include/prop_layout.md#struct-propcharacter): A 4624 byte character record with the members prop code reads and writes.
 - [prop_layout struct CorpseMtx](../include/prop_layout.md#struct-corpsemtx): A 4 by 4 float matrix wrapped so it can be copied by assignment.
-- [prop_layout struct PropSkeleton](../include/prop_layout.md#struct-propskeleton): A skeleton block of a character model: the matrices used for attachments and effects, and the body part types.
 - [prop_layout struct PropAnimState](../include/prop_layout.md#struct-propanimstate): The animation words of an object instance as prop code reads them.
 - [prop_layout struct ObInstance](../include/prop_layout.md#struct-obinstance): A prop's own instance of a model: matrices, lighting, animation and per instance overrides. Hazard: mtx, view and light point into per frame memory and MUST NOT be kept across frames.
 - [prop_layout struct Prop](../include/prop_layout.md#struct-prop): One object in the level: door, character, pickup, vehicle, turret, projectile head, corpse or scenery. Hazard: propNew does not check num_props against max_props. A reused slot is not cleared, so members propNew does not set keep old values.
@@ -842,7 +839,6 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct PropLevelPad](../include/prop_layout.md#struct-proplevelpad): A 28 byte level pad record.
 - [prop_layout struct NewPickupData](../include/prop_layout.md#struct-newpickupdata): The 120 byte record of a pickup prop, kept in the prop's type data pointer.
 - [prop_layout struct CorpseData](../include/prop_layout.md#struct-corpsedata): Type data of a corpse prop: its pool slot and the aim pose at death.
-- [prop_layout struct PropObAnim](../include/prop_layout.md#struct-propobanim): View of a character's object instance with its animation members.
 - [prop_layout struct PickupData](../include/prop_layout.md#struct-pickupdata): Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
 - [prop_layout struct AttachProp](../include/prop_layout.md#struct-attachprop): View of a prop that exposes the saved position of a held item.
 
