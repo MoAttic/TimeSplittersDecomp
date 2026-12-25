@@ -2120,47 +2120,46 @@ __asm__(".macro nop\n.endm");
  * @param mode 0 to poll, nonzero to block
  * @param error receives the last error code, 0 for none
  * @return the sector count read, or 0 with no stream
- * @note Not hardware code. The assembly keeps a copy of the CD_debug address high half across
- *   the calls. The plain C forms tried did not match.
+ * @note The count arguments are reused for each pass: wanted holds the latest error code and
+ *   mode the sectors of the latest request.
+ * @note Not hardware code. The first debug flag read stays pinned to $3 and the two file scope
+ *   macros above stay; plain C loads the flag into $2.
  */
 unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, unsigned int *error)
 {
-	register unsigned int sectors __asm__("$16") = wanted;
-	int blocking = mode;
-	unsigned int total = sectors;
+	unsigned int total = wanted;
 	unsigned int count;
 	unsigned int last;
 	unsigned int result;
 	register int debug __asm__("$3") = CD_debug;
 
-
 	if (debug > 0)
-		printf(stReadStart, sectors);
+		printf(stReadStart, wanted);
 	if (!stm_status)
 		return 0;
 	last = 0;
 	count = 0;
-	sceSifWriteBackDCache(buffer, sectors << 11);
-	if (blocking) {
+	sceSifWriteBackDCache(buffer, wanted << 11);
+	if (mode) {
 		do {
 			result = sceCdStream(0, total - count, buffer + (count << 11), 2, &dum_mode);
-			blocking = result & 0xffff;
-			sectors = result >> 16;
-			count += blocking;
-			if (sectors) {
-				last = sectors;
+			mode = result & 0xffff;
+			wanted = result >> 16;
+			count += mode;
+			if (wanted) {
+				last = wanted;
 				if (CD_debug > 0)
-					printf(stReadError, count, blocking, total, sectors);
+					printf(stReadError, count, mode, total, wanted);
 			}
-		} while (count != total && (!sectors || blocking));
+		} while (count != total && (!wanted || mode));
 		if (CD_debug > 0)
 			printf(stReadEnd);
 		*error = last;
 	} else {
-		result = sceCdStream(0, sectors, buffer, 2, &dum_mode);
+		result = sceCdStream(0, wanted, buffer, 2, &dum_mode);
 		count = result & 0xffff;
-		sectors = result >> 16;
-		*error = sectors;
+		wanted = result >> 16;
+		*error = wanted;
 	}
 	return count;
 }
