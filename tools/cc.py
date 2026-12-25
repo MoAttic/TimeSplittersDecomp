@@ -833,9 +833,13 @@ def kept_slots(body):
     return out
 
 
+DELAY_BRANCH = re.compile(r"^(?!break$)(b\w*|j|jr|jal|jalr)$")
+
+
 def ee_la(lines):
     """GNU as with -mgp64 ends `la $r, sym` with `daddiu`. EE addresses are 32 bits and Sony ee-as emits `addiu`: from
-    the global pointer for a small symbol, and after `lui` for any other one."""
+    the global pointer for a small symbol, and after `lui` for any other one. Two words cannot stand in the delay
+    slot of a .set noreorder branch, so that is an error."""
     small = set()
     sec = ""
     sec_stack = []
@@ -853,16 +857,20 @@ def ee_la(lines):
         if s.startswith(".popsection") and sec_stack:
             sec = sec_stack.pop()
             continue
-        m_sec = re.match(r"^\.(?:section\s+(\S+)|(text|data|rodata|bss|sdata|sbss|lit4)\b)", s)
+        m_sec = re.match(r"^\.(?:section\s+(\S+)|(text|data|rdata|rodata|bss|sdata|sbss|lit4|lit8)\b)", s)
         if m_sec:
             sec = (m_sec.group(1) or ("." + m_sec.group(2))).split(",")[0].strip('"')
             continue
         if sec.startswith(".sdata") or sec.startswith(".sbss"):
-            m_lbl = re.match(r"^([A-Za-z_][A-Za-z0-9_.]*):", s)
+            m_lbl = re.match(r"^([A-Za-z_.$][\w.$]*):", s)
             if m_lbl:
                 small.add(m_lbl.group(1))
     out = []
-    for line in lines:
+    reorder = True
+    for n, line in enumerate(lines):
+        mode = re.match(r"^\.set\s+(no)?reorder$", line.strip())
+        if mode:
+            reorder = not mode.group(1)
         m = re.match(r"^(\s*)la\t(\$\w+),(([A-Za-z_.$][\w.$]*)(?:[+-]\d+)?)$", line)
         if not m:
             out.append(line)
@@ -870,6 +878,8 @@ def ee_la(lines):
         indent, reg, address, name = m.groups()
         if name in small:
             out.append("%saddiu\t%s,$28,%%gp_rel(%s)" % (indent, reg, address))
+        elif not reorder and is_branch_delay_slot(lines, n, DELAY_BRANCH):
+            raise ValueError("la of %s does not fit a branch delay slot" % address)
         else:
             out += ["%slui\t%s,%%hi(%s)" % (indent, reg, address), "%saddiu\t%s,%s,%%lo(%s)" % (indent, reg, reg, address)]
     return out

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops, float_loads, kept_slots, label_nops, lis_slots, r5900_mfc1_mult, r5900_mult, r5900_short_loops, sdk_short_loops  # noqa: E402
+from cc import div_nops, ee_la, float_loads, kept_slots,label_nops, lis_slots, r5900_mfc1_mult, r5900_mult, r5900_short_loops, sdk_short_loops  # noqa: E402
 from ablate import candidates, function_span, reduce  # noqa: E402
 from unit_diff import differences, functions, mirror  # noqa: E402
 
@@ -66,6 +66,60 @@ class FloatLoadTests(unittest.TestCase):
             self.assertNotIn("R_MIPS_LITERAL", direct)
             self.assertRegex(direct, r"(?s)3c01bf80.*44810000.*3c017149.*3421f2ca.*44810800.*03e00008")
             self.assertRegex(assemble("lit4"), r"R_MIPS_LITERAL\s+\.lit4")
+
+
+class EeLaTests(unittest.TestCase):
+    @staticmethod
+    def pair(reg, address):
+        return [f"\tlui\t{reg},%hi({address})", f"\taddiu\t{reg},{reg},%lo({address})"]
+
+    def test_small_symbols_use_the_global_pointer(self):
+        for head in (["\t.extern\tsym, 1"], ["\t.extern\tsym, 8"], ["\t.comm\tsym,4"], ["\t.lcomm\tsym,8"],
+                     ["\t.sdata", "sym:"], ["\t.section\t.sbss", "sym:"],
+                     ["\t.pushsection .sdata", "sym:", "\t.popsection"]):
+            for address in ("sym", "sym+4"):
+                with self.subTest(head=head, address=address):
+                    self.assertEqual(ee_la(head + [f"\tla\t$4,{address}"]),
+                                     head + [f"\taddiu\t$4,$28,%gp_rel({address})"])
+        self.assertEqual(ee_la(["\t.sdata", "$LC0:", "\tla\t$4,$LC0"])[-1], "\taddiu\t$4,$28,%gp_rel($LC0)")
+
+    def test_other_symbols_take_hi_and_lo(self):
+        head = ["\t.extern\tbig, 64", "\t.extern\tnine, 9", "\t.extern\tnone, 0",
+                "\t.sdata", "tiny:", "\t.rdata", "$LC0:", "text:", "\t.text"]
+        for address in ("big", "big+12", "big-4", "nine", "none", "unknown", "$LC0", "text", "sym.0"):
+            with self.subTest(address=address):
+                self.assertEqual(ee_la(head + [f"\tla\t$5,{address}"]), head + self.pair("$5", address))
+
+    def test_other_forms_are_left_alone(self):
+        body = ["\tla\t$4,4096", "\tla\t$4,-8", "\tla\t$4,0x1000", "\tla\t$4,16($5)", "\tla\t$4,big($5)",
+                "\tla\t$4,%lo(big)($5)", "\tdla\t$4,big", "\tlw\t$4,big"]
+        self.assertEqual(ee_la(body), body)
+
+    def test_two_words_do_not_fit_a_fixed_delay_slot(self):
+        slot = ["\t.set\tnoreorder", "\t.set\tnomacro", "\tjal\tf", "\tla\t$4,big"]
+        with self.assertRaisesRegex(ValueError, "delay slot"):
+            ee_la(slot)
+        self.assertEqual(ee_la(["\t.extern\tbig, 4"] + slot)[-1], "\taddiu\t$4,$28,%gp_rel(big)")
+        for head in (["\tjal\tf"], ["\t.set\tnoreorder", "\tbreak\t7"], ["\t.set\tnoreorder", "\tjal\tf", "$L1:"],
+                     ["\t.set\tnoreorder", "\tjal\tf", "\tnop"],
+                     ["\t.set\tnoreorder", "\t.set\treorder", "\tb\t$L1"]):
+            with self.subTest(head=head):
+                self.assertEqual(ee_la(head + ["\tla\t$4,big"]), head + self.pair("$4", "big"))
+
+    @unittest.skipUnless(shutil.which("mips-linux-gnu-as") and shutil.which("mips-linux-gnu-objdump"), "MIPS binutils")
+    def test_assembler_adds_32_bits_and_fills_the_slot(self):
+        body = ["\t.extern\tbig, 64", "\t.extern\ttiny, 4", "\t.rdata", "$LC0:", "\t.word\t0", "\t.text",
+                "\tla\t$4,big", "\tjal\tf", "\tla\t$5,$LC0", "\tla\t$6,tiny", "\tjr\t$31"]
+        with tempfile.TemporaryDirectory() as td:
+            obj = os.path.join(td, "la.o")
+            subprocess.run(["mips-linux-gnu-as", "-EL", "-march=mips4", "-mabi=eabi", "-mgp64", "-mno-pdr", "-G8",
+                            "--no-pad-sections", "-o", obj],
+                           input="\n".join(ee_la(body)) + "\n", text=True, check=True)
+            text = subprocess.check_output(["mips-linux-gnu-objdump", "-dr", obj], text=True)
+        self.assertNotIn("daddiu", text)
+        self.assertRegex(text, r"(?s)lui\s+a0.*jal.*addiu\s+a0,a0,0.*R_MIPS_LO16\s+big")
+        self.assertRegex(text, r"(?s)lui\s+a1.*addiu\s+a1,a1,0")
+        self.assertRegex(text, r"addiu\s+a2,gp,0\s+\S+ R_MIPS_GPREL16\s+tiny")
 
 
 class KeptSlotTests(unittest.TestCase):
