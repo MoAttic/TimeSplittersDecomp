@@ -14,6 +14,8 @@ RoomLightInitial *roomlightinitial __attribute__((section(".sdata"))) = 0;
  * Restarts the room light system and clears every light.
  * @behavior Sets each room light from roomlightinitial, or to constant full white without one, and clears each
  * room's slice of the override block.
+ * @note A register pin, two barriers and one addu remain in the override clearing loop: they reload the model and the
+ * table on every pass, which plain C hoists out of the loop.
  */
 void roomlightRestart(void)
 {
@@ -28,12 +30,9 @@ void roomlightRestart(void)
 		RoomLight *light = &roomlights[i + 1];
 		RoomProp *rp;
 		register RoomLightData *data __asm__("$7");
-		RoomProp **props;
-		Override *base;
-		RoomLightInitial *initial;
-		__asm__("lw %0,%%gp_rel(roomprops)($28)" : "=r"(props));
-		__asm__("lw %0,%%gp_rel(overrides)($28)" : "=r"(base));
-		initial = roomlightinitial;
+		RoomProp **props = roomprops;
+		RoomLightInitial *initial = roomlightinitial;
+		Override *base = overrides;
 		rp = props[i + 1];
 		if (initial) {
 			RoomLightInitial *init = &initial[i];
@@ -51,11 +50,8 @@ void roomlightRestart(void)
 			light->col1 = 0xffffffff;
 			light->col2 = 0xffffffff;
 		}
-		{
-			int stride = 48;
-			data = (RoomLightData *)rp->ob;
-			data->overridePtrs = (Override *)((char *)base + count * stride);
-		}
+		data = (RoomLightData *)rp->ob;
+		data->overridePtrs = base + count * 2;
 		count += data->model->numparts;
 		{
 			int limit;

@@ -24,6 +24,8 @@ Behavior:
 
 - Sets each room light from roomlightinitial, or to constant full white without one, and clears each room's slice of the override block.
 
+Note: A register pin, two barriers and one addu remain in the override clearing loop: they reload the model and the table on every pass, which plain C hoists out of the loop.
+
 ### roomlightReset
 
 ```c
