@@ -2865,9 +2865,7 @@ void obFreeTextures(int id);
 void propDelete(CharProp *p);
 /* The animation words of a preview prop's object instance. */
 #define ANIM_OB(p) ((FrontAnimOb *)(p)->ob)
-/* The EE passes the preview coordinates in a separate floating point register bank. */
-CharProp *previewChrNew(int type, int head, int alt, int chrnum,
-                       float x, float y, float z, float angle, int pad, int bbox) __asm__("chrNew");
+CharProp *chrNew(int type, int head, int alt, int chrnum, float x, float y, float z, float angle, int pad, int bbox);
 void obInstSetAnim(ObInstance *ob, int anim, float frame);
 void animStopImmediately(void);
 
@@ -2906,7 +2904,7 @@ void selectChar(int player, int chr) {
         propDelete(chrprops[player]);
         chrprops[player] = 0;
     }
-    p = previewChrNew(chr, chr, 1, player, 0.0f, 0.0f, 0.0f, 0.0f, -1, 1);
+    p = chrNew(chr, chr, 1, player, 0.0f, 0.0f, 0.0f, 0.0f, -1, 1);
     p->poolIndex = player;
     p->flags10 |= 0x01000000;
     p->flags10 &= ~0x0e000000;
@@ -5851,14 +5849,8 @@ void signonplrPageDraw(PageInfo *input) {
                         window.y0 + (signonplr_list.y >> window.ywide) - 15, name, fg, bg);
         }
     }
-    /* Address each player flag relative to the start of mpg. */
     if (active) {
-        MpgState *ptr;
-        int index = front->activePlayer;
-        ptr = &mpg;
-        index *= 4;
-        __asm__("addu %0,%0,%1" : "+r"(ptr) : "r"(index));
-        if (ptr->playerFlags[0] & 8) {
+        if (mpg.playerFlags[front->activePlayer] & 8) {
             /* Place the hint five pixels below the rows, each eleven pixels tall. */
             CheatList *list = &signonplr_list;
             WindowInfo *w = &window;

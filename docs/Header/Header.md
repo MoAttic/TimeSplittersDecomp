@@ -260,7 +260,7 @@ Page: [include/front_mpg](../include/front_mpg.md)
 
 Page: [front_mpg_layout](../include/front_mpg_layout.md)
 
-- [front_mpg_layout struct PageDef40](../include/front_mpg_layout.md#struct-pagedef40): 40-byte record used by the multiplayer front end both as a page definition and as the state of a message zoom box.
+- [front_mpg_layout struct PageDef40](../include/front_mpg_layout.md#struct-pagedef40): 40-byte record holding the state of a message zoom box, also the type through which the front end reads page definitions.
 - [front_mpg_layout struct PageInfo](../include/front_mpg_layout.md#struct-pageinfo): One entry of a player's open page stack, the multiplayer view of a front end Page.
 - [front_mpg_layout struct FrontState](../include/front_mpg_layout.md#struct-frontstate): Per-player front end state, the multiplayer view of FrontDef.
 - [front_mpg_layout struct MsgBox](../include/front_mpg_layout.md#struct-msgbox): Message box of one player: its text, wait function and result.

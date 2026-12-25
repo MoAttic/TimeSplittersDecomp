@@ -10,9 +10,11 @@
 #include "types.h"
 
 /**
- * 40-byte record used by the multiplayer front end both as a page definition and as the state of a message zoom box.
- * @behavior Page definitions are static globals of which frontTick and frontGfx use only the first 16 bytes. The
- * zoomboxes array, owned by zoombox.c as ZoomboxState, is read through this type to place message text.
+ * 40-byte record holding the state of a message zoom box, also the type through which the front end reads page
+ * definitions.
+ * @behavior A page definition is a 16-byte FrontMpgPageDef record; PageInfo.def and FrontState.nextpage address it
+ * through this type and use only those first 16 bytes. The zoomboxes array, owned by zoombox.c as ZoomboxState, is read
+ * through this type to place message text.
  * @note For a zoom box, tick, draw, firstbox with pad0a, and drawAfter are its target rectangle x0, y0, x1, y1.
  */
 typedef struct {
@@ -49,7 +51,7 @@ typedef struct {
  * page is open. Page tick and draw functions receive it.
  */
 typedef struct {
-    /** Static definition of the page. */
+    /** Static definition of the page, a FrontMpgPageDef. */
     PageDef40 *def;
     /** Id of the focused box; 0 for none, 0xffff when the pointer is over no box. */
     u16 cur;
@@ -82,7 +84,7 @@ typedef struct {
     int joyhold;
     /** Number of open pages; lowering it closes the top page. */
     int numpages;
-    /** Page definition waiting to be installed, or null. */
+    /** FrontMpgPageDef waiting to be installed, or null. */
     PageDef40 *nextpage;
     /** nextpageIdx: Page slot for nextpage. mouseX: Pointer position across. mouseY: Pointer position down. */
     int nextpageIdx, mouseX, mouseY;

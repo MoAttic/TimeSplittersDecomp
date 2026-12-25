@@ -14,11 +14,11 @@ Source: `include/front_mpg_layout.h`
 struct PageDef40
 ```
 
-40-byte record used by the multiplayer front end both as a page definition and as the state of a message zoom box.
+40-byte record holding the state of a message zoom box, also the type through which the front end reads page definitions.
 
 Behavior:
 
-- Page definitions are static globals of which frontTick and frontGfx use only the first 16 bytes. The zoomboxes array, owned by zoombox.c as ZoomboxState, is read through this type to place message text.
+- A page definition is a 16-byte FrontMpgPageDef record; PageInfo.def and FrontState.nextpage address it through this type and use only those first 16 bytes. The zoomboxes array, owned by zoombox.c as ZoomboxState, is read through this type to place message text.
 
 Note: For a zoom box, tick, draw, firstbox with pad0a, and drawAfter are its target rectangle x0, y0, x1, y1.
 
