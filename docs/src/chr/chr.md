@@ -313,7 +313,7 @@ Returns a character record to its freshly spawned state.
 
 Behavior:
 
-- Resets prop alpha and flag bits, per-life fields, timers, floor heights and mine slots, finds the nearest pad, zeroes words 26 to 31 and 42 to 47 of the prop's object instance (the two stored positions among them), sets movement values by the character mode (0 and 1 randomised with newrnd) and picks the head prop.
+- Resets prop alpha and flag bits, per-life fields, timers, floor heights and mine slots, finds the nearest pad, zeroes the root positions of both animation slots of the prop's object instance, sets movement values by the character mode (0 and 1 randomised with newrnd) and picks the head prop.
 
 Parameters:
 

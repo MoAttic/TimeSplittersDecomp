@@ -746,8 +746,9 @@ int flinchsfx[80] = {
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/chr/chr.c.0/data.10c8_1fc8.s\"");
-/* The last table entry points at "BlueRobot", which lies in the .rodata range of player.c and has no symbol, so
-   this table stays assembled from the ROM dump. The other name strings it points at follow. */
+/* The table stays assembled from the ROM dump. Its first word is a short name string pointer, which ChrDef declares
+   as the two shorts bodyId and name, and C cannot initialize two shorts from an address. The name strings it points
+   at follow, except "BlueRobot", which player.c defines. */
 /**
  * Character name string "TimeSplitter".
  * @behavior Short name and name of chrs types 69, 70, 71, 72.
@@ -1329,7 +1330,7 @@ void chrReset(void);
  */
 void chrRestart(void) {
     int n = (lvlevelnum == 102) ? 4 : 108;
-    memset(chrinfo, 0, n * 4624);
+    memset(chrinfo, 0, n * sizeof(CnChr));
 }
 /**
  * Allocates the character table for the level and clears it.
@@ -1338,7 +1339,7 @@ void chrRestart(void) {
  */
 void chrReset(void) {
     int n = (lvlevelnum == 102) ? 4 : 108;
-    chrinfo = memAlloc(n * 4624, 1);
+    chrinfo = memAlloc(n * sizeof(CnChr), 1);
     chrRestart();
 }
 /**
@@ -1494,7 +1495,7 @@ void sceVu0InversMatrix(void *dst, void *src);
  */
 void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float *outB) {
     BbModel *model = ob->model;
-    ModelPart *parts = (ModelPart *)((char *)model - model->numparts * 80);
+    ModelPart *parts = (ModelPart *)model - model->numparts;
     ModelPart *part = &parts[idx];
     ModelPart *parent;
     ModelPart *child;
@@ -1632,7 +1633,7 @@ void matrixVecMul(void *m, float *v);
  */
 void findPartCenterPos(FpOb *ob, int idx, float *out) {
     FpModel *model = ob->model;
-    ModelPart *parts = (ModelPart *)((char *)model - model->numparts * 80);
+    ModelPart *parts = (ModelPart *)model - model->numparts;
     ModelPart *part = &parts[idx];
     ModelPart *parent;
     ModelPart *child;
@@ -1747,7 +1748,7 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
     int i;
     FpOb *ob = (FpOb *)chr->prop->ob;
     FpModel *model = ob->model;
-    ModelPart *parts = (ModelPart *)((char *)model - model->numparts * 80);
+    ModelPart *parts = (ModelPart *)model - model->numparts;
     float min[3] = {3.402823466e38f, 3.402823466e38f, 3.402823466e38f};
     float max[3] = {-3.402823466e38f, -3.402823466e38f, -3.402823466e38f};
     float center[3];
@@ -2186,7 +2187,7 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
     float best = swipeLimit[0];
     ChrHitShape *part;
     float length;
-    register float inv;
+    float inv;
     int i;
 
     length = (a[0] - start[0]) * (a[0] - start[0]) + (a[1] - start[1]) * (a[1] - start[1]) +
@@ -2387,7 +2388,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
 #else
     c->name = languages[cur_language][chrs[type].name];
 #endif
-    memset(c->kills, 0, 216);
+    memset(c->kills, 0, sizeof(c->kills));
     c->score = 0;
     c->hands[1].prop = 0;
     c->hands[0].prop = 0;
@@ -2404,145 +2405,141 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
 unsigned int newrnd(void);
 int chrGetChrHeadProp(int, int);
 int closestpad(float *, float);
-#define RESP_INT(off) c[(off) / 4]
-#define RESP_FLOAT(off) ((float *)c)[(off) / 4]
-
 /**
  * Returns a character record to its freshly spawned state.
  * @behavior Resets prop alpha and flag bits, per-life fields, timers, floor heights and mine
- *     slots, finds the nearest pad, zeroes words 26 to 31 and 42 to 47 of the prop's object instance
- *     (the two stored positions among them), sets movement values by the character mode (0 and 1
+ *     slots, finds the nearest pad, zeroes the root positions of both animation slots of the
+ *     prop's object instance, sets movement values by the character mode (0 and 1
  *     randomised with newrnd) and picks the head prop.
  * @param c Character record as an int array, with mode, type, head and prop set.
  * @note Mode 2 also sets the right hand item to 26. Mode 3 sets both hand items to 0. Mine slots
  *     are cleared without resetting the mines' owner.
  */
 void chrRespawn(int *c) {
-    Prop *p = (Prop *)RESP_INT(3020);
+    CnChr *chr = (CnChr *)c;
+    Prop *p = chr->prop;
     int i, mode;
-    float *instance;
+    ChrInstance *instance;
 
     p->scale = 1.0f;
     p->flags10 = (p->flags10 | 0x40000031) & 0xcfffffff;
-    RESP_FLOAT(12) = 0;
-    RESP_INT(256) = 0;
-    RESP_INT(2708) = 1;
-    RESP_INT(28) = 0;
-    if (levelpads) RESP_INT(680) = closestpad(p->pos, RESP_FLOAT(12));
-    else RESP_INT(680) = 1;
-    RESP_FLOAT(2832) = 0.5f;
-    RESP_FLOAT(2900) = 2.5f;
-    RESP_FLOAT(2780) = 0;
-    RESP_FLOAT(2896) = 1.0f;
-    RESP_FLOAT(2836) = 0.5f;
-    RESP_FLOAT(2960) = 1.0f;
-    RESP_FLOAT(2784) = 0;
-    RESP_FLOAT(2876) = 0;
-    RESP_FLOAT(2892) = 0;
-    RESP_FLOAT(2948) = 0;
-    RESP_FLOAT(2908) = 0;
-    RESP_FLOAT(2912) = 0;
-    RESP_FLOAT(2952) = 0;
-    RESP_FLOAT(2956) = respawnMax[0];
-    RESP_FLOAT(2968) = 0;
-    RESP_INT(2716) = 32;
-    RESP_INT(2704) = 288;
-    RESP_FLOAT(2972) = p->yawMin;
-    RESP_INT(1688) = 0;
-    RESP_INT(2692) = 0;
-    RESP_INT(2720) = 0;
-    RESP_INT(2724) = 0;
-    RESP_INT(2728) = 0;
-    RESP_INT(2768) = 0;
-    RESP_INT(2772) = 0;
-    RESP_INT(2776) = -1;
-    RESP_INT(2916) = 0;
-    RESP_INT(2788) = 0;
-    RESP_INT(2792) = 0;
-    RESP_INT(3000) = 0;
-    RESP_INT(3004) = 0;
-    RESP_INT(3028) = 0;
-    RESP_FLOAT(2796) = p->pos[0];
-    RESP_FLOAT(2800) = p->pos[1];
-    RESP_FLOAT(2804) = p->pos[2];
-    RESP_FLOAT(2808) = p->pos[0];
-    RESP_FLOAT(2812) = p->pos[1];
-    RESP_FLOAT(2816) = p->pos[2];
-    RESP_INT(4500) = 1;
-    RESP_INT(4540) = -1;
-    RESP_INT(2944) = 0;
-    RESP_INT(4508) = 0;
-    RESP_INT(4512) = 0;
-    RESP_INT(4532) = 0;
-    RESP_INT(4536) = 0;
-    RESP_INT(4528) = 0;
-    RESP_FLOAT(2884) = 36.0f;
-    RESP_FLOAT(2888) = 6.0f;
-    RESP_FLOAT(4504) = respawnMax[0];
-    RESP_INT(2920) = 0;
-    RESP_INT(2924) = 0;
-    RESP_INT(2928) = 0;
-    RESP_INT(2932) = 0;
-    RESP_INT(2936) = 0;
-    RESP_INT(2940) = 0;
-    RESP_INT(2864) = 0;
-    RESP_INT(2904) = 0;
+    chr->toughness = 0;
+    chr->killer = 0;
+    chr->animFlags = 1;
+    chr->hiddenFlags = 0;
+    if (levelpads) chr->curpad = closestpad(p->pos, chr->toughness);
+    else chr->curpad = 1;
+    chr->slowness = 0.5f;
+    chr->highlightTimer = 2.5f;
+    chr->targetAngle = 0;
+    chr->stuckTimer = 1.0f;
+    chr->miss = 0.5f;
+    chr->weight = 1.0f;
+    chr->moveAngle = 0;
+    chr->speed = 0;
+    chr->stateSeconds = 0;
+    chr->tauntTimer = 0;
+    chr->hitTimer = 0;
+    chr->shotClock = 0;
+    chr->raiseTimer = 0;
+    chr->floorBeforeMove = respawnMax[0];
+    chr->aimPitch = 0;
+    chr->behavior = 32;
+    chr->stateFlags = 288;
+    chr->facing = p->yawMin;
+    chr->padStepsLeft = 0;
+    chr->padRetries = 0;
+    chr->prevBehavior = 0;
+    chr->queuedBehavior = 0;
+    chr->stateId = 0;
+    chr->restoreOnRespawn = 0;
+    chr->targetVisible = 0;
+    chr->watchedPlayer = -1;
+    chr->shotType = 0;
+    chr->target = 0;
+    chr->wantedPickup = 0;
+    chr->stuckCount = 0;
+    chr->burstShots = 0;
+    chr->pathIndex = 0;
+    chr->walkTarget[0] = p->pos[0];
+    chr->walkTarget[1] = p->pos[1];
+    chr->walkTarget[2] = p->pos[2];
+    chr->origin[0] = p->pos[0];
+    chr->origin[1] = p->pos[1];
+    chr->origin[2] = p->pos[2];
+    chr->blocked = 1;
+    chr->attacker = -1;
+    chr->bulletType = 0;
+    chr->stamp = 0;
+    chr->floor = 0;
+    chr->remote = 0;
+    chr->hitMarker = 0;
+    chr->spawnPending = 0;
+    chr->informRadiusSq = 36.0f;
+    chr->padb48 = 6.0f;
+    chr->floorHeight = respawnMax[0];
+    chr->shotPos[0] = 0;
+    chr->shotPos[1] = 0;
+    chr->shotPos[2] = 0;
+    chr->clearedAfterShot[0] = 0;
+    chr->clearedAfterShot[1] = 0;
+    chr->clearedAfterShot[2] = 0;
+    chr->fallSpeed = 0;
+    chr->idleTimer = 0;
 
-    instance = (float *)p->ob;
-    mode = RESP_INT(8);
-    for (i = 19; i >= 0; --i) c[1136 + i] = 0;
-    RESP_FLOAT(2964) = 0.02f;
-    instance[26] = 0;
-    instance[27] = 0;
-    instance[28] = 0;
-    instance[29] = 0;
-    instance[30] = 0;
-    instance[31] = 0;
-    instance[42] = 0;
-    instance[43] = 0;
-    instance[44] = 0;
-    instance[45] = 0;
-    instance[46] = 0;
-    instance[47] = 0;
-    if (curgameparms[18] == 6) RESP_INT(252) = 0;
+    instance = (ChrInstance *)p->ob;
+    mode = chr->mode;
+    for (i = 19; i >= 0; --i) chr->mines[i] = 0;
+    chr->spread = 0.02f;
+    instance->a.pos[0] = 0;
+    instance->a.pos[1] = 0;
+    instance->a.pos[2] = 0;
+    instance->a.prev[0] = 0;
+    instance->a.prev[1] = 0;
+    instance->a.prev[2] = 0;
+    instance->b.pos[0] = 0;
+    instance->b.pos[1] = 0;
+    instance->b.pos[2] = 0;
+    instance->b.prev[0] = 0;
+    instance->b.prev[1] = 0;
+    instance->b.prev[2] = 0;
+    if (curgameparms[18] == 6) chr->padfc = 0;
 
     switch (mode) {
     case 0:
-        RESP_FLOAT(2872) = RESP_FLOAT(2856) = 8.0f - newrnd() * 2.3283064e-10f * 2.0f;
-        RESP_FLOAT(2860) = 4.0f - newrnd() * 2.3283064e-10f;
-        RESP_FLOAT(2868) = 0.25f;
-        RESP_FLOAT(2880) = 8.0f;
-        RESP_FLOAT(2700) = 0.5f;
+        chr->speedLimit = chr->runSpeed = 8.0f - newrnd() * 2.3283064e-10f * 2.0f;
+        chr->walkSpeed = 4.0f - newrnd() * 2.3283064e-10f;
+        chr->acceleration = 0.25f;
+        chr->turnRate = 8.0f;
+        chr->viewConeLimit = 0.5f;
         break;
     case 3:
-        RESP_INT(376) = 0;
-        RESP_INT(268) = 0;
-        RESP_FLOAT(2872) = RESP_FLOAT(2856) = 8.0f;
-        RESP_FLOAT(2860) = 4.0f;
-        RESP_FLOAT(2868) = 0.25f;
-        RESP_FLOAT(2880) = 10.0f;
-        RESP_FLOAT(2700) = 0;
+        chr->hands[1].type = 0;
+        chr->hands[0].type = 0;
+        chr->speedLimit = chr->runSpeed = 8.0f;
+        chr->walkSpeed = 4.0f;
+        chr->acceleration = 0.25f;
+        chr->turnRate = 10.0f;
+        chr->viewConeLimit = 0;
         break;
     case 1:
-        RESP_FLOAT(2872) = RESP_FLOAT(2856) = newrnd() * 2.3283064e-10f + 2.0f;
-        RESP_FLOAT(2860) = newrnd() * 2.3283064e-10f * 0.75f + 1.0f;
-        RESP_FLOAT(2868) = 0.25f;
-        RESP_FLOAT(2880) = 3.5f;
-        RESP_FLOAT(2700) = 0;
+        chr->speedLimit = chr->runSpeed = newrnd() * 2.3283064e-10f + 2.0f;
+        chr->walkSpeed = newrnd() * 2.3283064e-10f * 0.75f + 1.0f;
+        chr->acceleration = 0.25f;
+        chr->turnRate = 3.5f;
+        chr->viewConeLimit = 0;
         break;
     case 2:
-        RESP_INT(376) = 26;
-        RESP_FLOAT(2872) = RESP_FLOAT(2856) = 8.0f;
-        RESP_FLOAT(2860) = 3.0f;
-        RESP_FLOAT(2868) = 0.25f;
-        RESP_FLOAT(2880) = 6.5f;
-        RESP_FLOAT(2700) = 0.25f;
+        chr->hands[1].type = 26;
+        chr->speedLimit = chr->runSpeed = 8.0f;
+        chr->walkSpeed = 3.0f;
+        chr->acceleration = 0.25f;
+        chr->turnRate = 6.5f;
+        chr->viewConeLimit = 0.25f;
         break;
     }
-    RESP_INT(3024) = chrGetChrHeadProp(((short *)c)[2], ((short *)c)[3]);
+    chr->headProp = chrGetChrHeadProp(chr->type, chr->head);
 }
-#undef RESP_INT
-#undef RESP_FLOAT
 
 
 /**
@@ -2811,7 +2808,7 @@ void chrSelectTeam(ChrSelect *chr) {
     if (lvlevelnum == 25) {
     t5:
         chr->team = 5;
-        chr->colour = (teamdata - 1)[5].col;
+        chr->colour = teamdata[4].col;
         return;
     }
     switch (curgameparms[18]) {
@@ -2819,7 +2816,7 @@ void chrSelectTeam(ChrSelect *chr) {
         goto t5;
     case 7:
         chr->team = 5;
-        chr->colour = (teamdata - 1)[5].col;
+        chr->colour = teamdata[4].col;
         break;
     case 1: case 2: case 3: case 4: case 5:
         if (curgameparms[20] & 1) {
@@ -2868,7 +2865,7 @@ void chrPreload(int chr, int head) {
  * @param chr Character record.
  */
 void chrResetAmmo(u8 *chr) {
-    memset(((CnChr *)chr)->slotAmmo, 0, 60);
+    memset(((CnChr *)chr)->slotAmmo, 0, sizeof(((CnChr *)chr)->slotAmmo));
 }
 
 /**
@@ -3097,7 +3094,7 @@ int chrCountKills(ChrLossEntry *c) {
     }
     if (curgameparms[20] & 0x10) {
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            sum -= ((ChrLossEntry *)chrinfo)[i].kills[*(int *)c];
+            sum -= ((ChrLossEntry *)chrinfo)[i].kills[c->chrnum];
         }
     }
     return sum;
