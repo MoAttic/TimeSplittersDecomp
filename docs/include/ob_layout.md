@@ -66,7 +66,7 @@ One entry of a model's texture list.
 
 Behavior:
 
-- Lives in the model file, or in a heap copy made by obLoadTextures for embedded textures. The loader rewrites offset, and a value of -1 ends the list.
+- Lives in the model file, or in a heap copy made by obLoadTextures for embedded textures. The loader rewrites offset, and a value of -1 ends the list. emLoadTexture takes the four words as its option array.
 
 ### struct ObLightOwner
 
@@ -74,7 +74,7 @@ Behavior:
 struct ObLightOwner
 ```
 
-Prop fields that bullet and explosion lighting reads and caches: id and last explosion light.
+Prop fields that bullet and explosion lighting reads and caches: room and last explosion light.
 
 Behavior:
 

@@ -122,7 +122,7 @@ typedef struct {
 /**
  * One entry of a model's texture list.
  * @behavior Lives in the model file, or in a heap copy made by obLoadTextures for embedded textures. The loader
- * rewrites offset, and a value of -1 ends the list.
+ * rewrites offset, and a value of -1 ends the list. emLoadTexture takes the four words as its option array.
  */
 typedef struct {
     /**
@@ -130,23 +130,26 @@ typedef struct {
      * buffer's records. -1 ends the list.
      */
     int offset;
-    /** Not accessed by ob.c. */
-    int pad[2];
-    /** Bit 0x10000000, tested on the first entry for the whole list, marks textures embedded in the model file. */
+    /** clampS: Nonzero clamps the S texture coordinate. clampT: Nonzero clamps the T texture coordinate. */
+    int clampS, clampT;
+    /**
+     * Bit 0x10000000, tested on the first entry for the whole list, marks textures embedded in the model file. Bit
+     * 0x20000000 selects nearest filtering. emLoadTextureNum saves the low byte as the flags of the texture's slot.
+     */
     unsigned int flags;
 } ObTexInfo;
 
 /**
- * Prop fields that bullet and explosion lighting reads and caches: id and last explosion light.
+ * Prop fields that bullet and explosion lighting reads and caches: room and last explosion light.
  * @behavior bgBulletGetClosest reaches it through ObInst::prop. The prop system owns the object; builds other than US
  * 1.1 write the cache.
  */
 typedef struct {
     /**
-     * pad: Leading prop words; not used here. id: Prop id; 201 to 204 are the four players, whose muzzle flash is
-     * checked first.
+     * extref: Setup file reference number. id: Index into proptable. type: Prop kind. None of the three is read through
+     * this type. room: Current room number; 201 to 204 are the four players, whose muzzle flash is checked first.
      */
-    int pad[3], id;
+    int extref, id, type, room;
     /** Prop data not used here. */
     unsigned char pad10[532];
     /** Cached explosion light colour as 0xRRGGBB00; 0xffffffff for none. */
@@ -161,8 +164,11 @@ typedef struct {
  * position.
  */
 typedef struct {
-    /** Hand state not used here. */
-    unsigned char pad[12];
+    /**
+     * state: Gun state. restartClear: Set to 0 when the player restarts. restartNone: Set to -1 when the player
+     * restarts. ob.c reads none of them.
+     */
+    int state, restartClear, restartNone;
     /** Muzzle flash prop, or null. */
     Prop *flash;
     /** World position of the hand's weapon. */
@@ -203,8 +209,8 @@ typedef struct {
     int numparts;
     /** Number of part matrices an instance needs; 0 for an unposed model. */
     int numMatrices;
-    /** Not accessed by ob.c. */
-    int pad08;
+    /** Nonzero when instances need lighting buffers; prop.c tests it, ob.c does not. */
+    int lightCount;
     /**
      * textures: Texture list from the file. textureOverride: Heap copy of an embedded texture list, used instead of
      * textures when not null.
@@ -361,8 +367,11 @@ typedef struct {
     int **data[2][2];
     /** Set to 1 once the double buffer tables exist; assembled drawing code tests it to use them. */
     int active;
-    /** Word before the part mask; obInstNew clears it. */
-    int pad288;
+    /**
+     * First index into dma that partGfx draws from while active is set. obInstNew clears it; no code that stores
+     * another value was found.
+     */
+    int dmaFrame;
     /**
      * Part bits: a model part with a nonzero mask is line tested only if it shares a bit, and bit 0 of a muzzle flash
      * instance means the flash is showing.

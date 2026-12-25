@@ -123,7 +123,7 @@ Find the bullet or explosion that lights an instance most strongly.
 
 Behavior:
 
-- MUST prefer the gun muzzle flash for player instances 201 to 204. Otherwise MUST pick the closest bullet or explosion and write its strength.
+- MUST prefer the gun muzzle flash when the owner is in room 201 to 204, a player room. Otherwise MUST pick the closest bullet or explosion and write its strength.
 
 Parameters:
 

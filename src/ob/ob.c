@@ -241,7 +241,7 @@ int particleGetClosestExplosion(float *pos, float *centre, float *distance, floa
 /**
  * Find the bullet or explosion that lights an instance most strongly.
  *
- * @behavior MUST prefer the gun muzzle flash for player instances 201 to 204. Otherwise MUST pick
+ * @behavior MUST prefer the gun muzzle flash when the owner is in room 201 to 204, a player room. Otherwise MUST pick
  *     the closest bullet or explosion and write its strength.
  * @param inst Lit instance with an owner record.
  * @param pos World position of the point to light, 3 floats.
@@ -258,7 +258,7 @@ Bullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
     float distance;
     Bullet *bullet;
     ObLightOwner *owner = (ObLightOwner *)inst->prop;
-    int id = owner->id;
+    int room = owner->room;
 #ifndef VERSION_US_1_1
     int index = inst - (ObInst *)obinstances;
     float explosionDistance, light = 0.0f;
@@ -268,8 +268,8 @@ Bullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
         frame /= updateframesi;
     refresh = 1;
 #endif
-    if (id >= 201 && id <= 204) {
-        ObPlayer *player = &players[id - 201];
+    if (room >= 201 && room <= 204) {
+        ObPlayer *player = &players[room - 201];
         int right = player->hand[0].flash ? ((ObInst *)player->hand[0].flash->ob)->mask & 1 : 0;
         int left = player->hand[1].flash ? ((ObInst *)player->hand[1].flash->ob)->mask & 1 : 0;
         ObHand *hand;
