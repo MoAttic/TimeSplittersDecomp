@@ -261,13 +261,10 @@ int sceClose(int fd)
  * @param origin seek base understood by the IOP driver
  * @return the new position, 0 when asynchronous, -1 if not initialised or the
  *   RPC fails, or -9 for a bad descriptor
- * @note Inline assembly remains: the program isolates the asynchronous bit
- *   with dsrl, where plain C gives srl.
  */
 int sceLseek(int fd, int offset, int origin)
 {
-	unsigned int mode;
-	register int length;
+	unsigned long mode;
 	int *args = _send_data;
 	struct iob *file = get_iob(fd);
 
@@ -278,11 +275,9 @@ int sceLseek(int fd, int offset, int origin)
 	args[0] = file->handle;
 	args[1] = offset;
 	args[2] = origin;
-	/* The upper bit of the second flags byte selects asynchronous RPC. */
-	mode = ((unsigned char *)&file->flags)[1];
-	__asm__("" : "+r"(mode));
-	__asm__("li %1,4\n\tdsrl %0,%0,7" : "+r"(mode), "=r"(length));
-	if (sceSifCallRpc(_cd, 4, mode, args, 12, _rcv_data, length, 0, 0) < 0)
+	/* Bit 0x8000 selects asynchronous RPC. */
+	mode = (long long)(file->flags & 0x8000) >> 15;
+	if (sceSifCallRpc(_cd, 4, mode, args, 12, _rcv_data, 4, 0, 0) < 0)
 		return -1;
 	if (file->flags & 0x8000)
 		return 0;
