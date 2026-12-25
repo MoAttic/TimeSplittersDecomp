@@ -620,11 +620,7 @@ static const char cardWarning[] = "DO NOT REMOVE MEMORY CARD!";
  */
 void mcseqPageTick(void *pagev)
 {
-#ifdef VERSION_US_1_1
-	register McMenuPage *page __asm__("$21") = pagev;
-#else
 	McMenuPage *page = pagev;
-#endif
 	McMenuBox *box = page->boxes;
 	MenuItem *item = mi_msgs;
 	short pos[2];
@@ -751,7 +747,8 @@ void mcseqPageTick(void *pagev)
 		*item = mi_msg;
 		item->labels[0] = (int)MC_TEXT(478, cardWarning);
 		pos[1] = zoomboxes[0].y + zoomboxes[0].h - 30;
-		stdMenuitemmake(box++, pos, item);
+		stdMenuitemmake(box, pos, item);
+		box++;
 		page->current = 666;
 	}
 	page->count = box - page->boxes;
