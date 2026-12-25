@@ -1124,6 +1124,8 @@ void creditsTextTick(void) {
  * returns 0 while the page holds still.
  * @param y Screen height of the line.
  * @return The x offset in pixels.
+ * @note The keyframe search of the slide in still uses inline assembly: every plain C loop tried assigns other
+ * registers to the index and the table address.
  */
 int creditsCalcTextWave(int y)
 {
@@ -1131,20 +1133,16 @@ int creditsCalcTextWave(int y)
     float frac = (float)y / window.h;
     float start = wait + 4.0f;
     float end = start + creditstexttime;
-    float time = creditspagetime;
-    register float sample __asm__("$f7") = time;
     float t;
     int i;
     int result;
     int next;
 
-    if (time < wait || time >= end + 4.0f || (time >= start && time < end))
+    if (creditspagetime < wait || creditspagetime >= end + 4.0f || (creditspagetime >= start && creditspagetime < end))
         return 0;
 
-    if (sample < start) {
-        register float local __asm__("$f0") = time - wait;
-        float delay = frac * 2.0f;
-        t = local - delay;
+    if (creditspagetime < start) {
+        t = creditspagetime - wait - frac * 2.0f;
         if (t >= 0.0f) {
             int times;
             int levels;
@@ -1190,7 +1188,7 @@ int creditsCalcTextWave(int y)
     }
 
     {
-        float exitTime = time - end - frac * 2.0f;
+        float exitTime = creditspagetime - end - frac * 2.0f;
         if (exitTime >= 0.0f && exitTime < 1.0f)
             return sinf(exitTime * 3.141592653589793 * 0.5) * -1200.0f;
         if (exitTime >= 1.0f)
