@@ -1929,13 +1929,6 @@ int moveFindRoom(float *, float, float);
 double sqrt(double);
 void propDamage(ChrShotProp *, ChrShotProp *, float *, int, float *, float *, int, int, float);
 #define SHOT_LEN2(a) ((a)[0] * (a)[0] + (a)[1] * (a)[1] + (a)[2] * (a)[2])
-/**
- * Upper half of the address of the gun table.
- *
- * @behavior All three builds share the value. Code loads it early and adds the low half later.
- */
-enum { GUN_TABLE_HIGH_HALF = 0x360000 };
-#define GUN_TABLE_HIGH ((GunInfo *)GUN_TABLE_HIGH_HALF)
 #define SHOT_RAND (newrnd() * (1.0f / 4294967296.0f))
 
 /**
@@ -1951,6 +1944,8 @@ enum { GUN_TABLE_HIGH_HALF = 0x360000 };
  *     mode 0.
  * @note The muzzle flash and shot timer are updated even when the aim is too far off and no bullet
  *     leaves. Bullet type 4 fires 3 pellets here, not the 6 of a player.
+ * @note Both model branches look up `gun` although the value is replaced before use. The lookup
+ *     reproduces the original code, which loads the upper half of the `guns` address in each branch.
  * @bug The distance to the target uses the X offset for all three terms.
  * @hazard Target kinds other than 1, 8 and 256 leave the aim point unset.
  */
@@ -1959,14 +1954,14 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     GunChr *chr;
     Prop *target, *model;
     register Prop *other asm("$5");
-    GunInfo *tableHigh;
+    GunInfo *gun;
     GunMode *info;
     register GunMode *damage asm("$18");
     ObPart *seg;
     int *base;
     float *point;
     float dx;
-    register float dz asm("$f0");
+    float offset;
     float dist;
     float inv;
     int count, i;
@@ -2027,8 +2022,8 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
             tx = target->pos[0];
             dx = prop->pos[0] - tx;
         }
-        dz = prop->pos[2] - target->pos[2];
-        dist = dx * dx + dz * dz;
+        offset = prop->pos[2] - target->pos[2];
+        dist = dx * dx + offset * offset;
         if ((hand->type == 8 || hand->type == 11 || hand->type == 13 || hand->type == 25 ||
              (unsigned)(hand->type - 14) < 5) &&
             target->pos[1] < prop->pos[1] - 0.1f && dist > 25) {
@@ -2059,7 +2054,7 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
         model = prop;
         base = (int *)model->ob->model;
         seg = (ObPart *)base - *base;
-        tableHigh = GUN_TABLE_HIGH;
+        gun = &guns[hand->type];
         if (++df >= (signed char)seg->numpoints) df = 0;
     } else if (chr->mode == 2) {
         if (prop->flags10 & 128) return;
@@ -2083,7 +2078,7 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
         return;
     } else {
         model = hand->prop;
-        tableHigh = GUN_TABLE_HIGH;
+        gun = &guns[hand->type];
         base = (int *)model->ob->model;
         seg = (ObPart *)base - *base;
     }
@@ -2126,16 +2121,8 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     delta[0] *= inv;
     delta[1] *= inv;
     delta[2] *= inv;
-    {
-        float dx;
-        {
-            float x1 = prop->pos[0];
-            float x2 = ((Prop *)chr->target)->pos[0];
-            __asm__("sub.s %0,%1,%2" : "=&f"(dx) : "f"(x1), "f"(x2));
-        }
-        /* The original uses the X component for all three terms. */
-        dist = sqrtf(dx * dx + dx * dx + dx * dx);
-    }
+    offset = prop->pos[0] - ((Prop *)chr->target)->pos[0];
+    dist = sqrtf(offset * offset + offset * offset + offset * offset);
 #ifndef VERSION_US_1_1
     if (curAnim(prop, 449) || curAnim(prop, 477) || curAnim(prop, 478)) {
         chr->aimDir[0] = vel[0];
@@ -2153,14 +2140,8 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     vel[0] = chr->aimDir[0];
     vel[1] = chr->aimDir[1];
     vel[2] = chr->aimDir[2];
-    {
-        GunInfo *table;
-        GunInfo *gun;
-        int idx = hand->type;
-        __asm__("addiu %0,%1,%%lo(guns)" : "=r"(table) : "r"(tableHigh));
-        gun = (GunInfo *)(idx * sizeof(GunInfo) + (unsigned)table);
-        info = &gun->modes[0];
-    }
+    gun = &guns[hand->type];
+    info = &gun->modes[0];
     count = info->type == 4 ? 3 : 1;
     for (i = 0; i < count; i++) {
         float x = (SHOT_RAND * 2 - 1) * (info->spread + chr->spread);
@@ -2184,7 +2165,6 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     gunFireSfx(hand, 0, prop->pos);
 }
 #undef SHOT_RAND
-#undef GUN_TABLE_HIGH
 #undef SHOT_LEN2
 
 unsigned int newrnd(void);

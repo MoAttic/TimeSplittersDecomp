@@ -301,6 +301,7 @@ Parameters:
 - `mode`: fire mode 0 or 1. It only affects the direct damage path, as projectiles always use mode 0.
 
 Note: The muzzle flash and shot timer are updated even when the aim is too far off and no bullet leaves. Bullet type 4 fires 3 pellets here, not the 6 of a player.
+Note: Both model branches look up `gun` although the value is replaced before use. The lookup reproduces the original code, which loads the upper half of the `guns` address in each branch.
 
 ### gunRemoteFire
 
