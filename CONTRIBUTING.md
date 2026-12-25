@@ -5,7 +5,7 @@
 You need GNU Make, Python 3.12 or later, Wine (`wine32` on Debian), MIPS binutils (`mips-linux-gnu-as`, `-ld`, `-objdump`) and [CakeUnbakeFramework](https://github.com/MoAttic/CakeUnbakeFramework) at the commit the CI pins:
 
 ```sh
-pip install "cakeunbake @ git+https://github.com/MoAttic/CakeUnbakeFramework@a99748828fc167f2150a682085ecc3948027b845"
+pip install "cakeunbake @ git+https://github.com/MoAttic/CakeUnbakeFramework@4f8f1852c109372e7b6803eb176f58032c4a0eb9"
 ```
 
 The pin must match `CAKEUNBAKE_PIN` in `.github/workflows/ci.yml`. If that commit lands in CakeUnbakeFramework under another SHA, update both.
@@ -41,7 +41,7 @@ make
 Every phase runs through cakeunbake over every version:
 
 - Phase 0, hints: `make dig` reads every debug hint of each dump into `.cakeunbake/dig/<v>` (never tracked), and `make proposal` reads the coding scheme from it.
-- Phase 1, map and proof: `make check-all` builds every version and `make verify` checks them. `make report` writes `progress.json`, `report.<v>.json`, `docs/Artifacts/map-<v>.json`, `docs/Artifacts/progress-<v>.svg`, the README block and `build/<v>/functions.tsv`, the exact, fuzzy and unmatched state of each function that `cakeunbake phase` reads.
+- Phase 1, map and proof: `make check-all` builds every version and `make verify` checks them. `make report` writes `progress.json`, `report.<v>.json`, `docs/Artifacts/map-<v>.json`, `docs/Artifacts/overview-<v>.svg`, the README block and `build/<v>/functions.tsv`, the exact, fuzzy and unmatched state of each function that `cakeunbake phase` reads.
 - Phase 2, recipe: `make recipe` reads each step of `recipes/main.toml` with `cakeunbake recipe status`.
 - Phase 3, guard: `make lint` runs the clean code guardrails and `make phase` reads where the tree stands. The baseline is in [docs/GuardrailsBaseline.md](docs/GuardrailsBaseline.md), and the placeholder budgets of `cakeunbake.toml` only go down.
 

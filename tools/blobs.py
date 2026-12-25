@@ -50,7 +50,7 @@ class Span:
         self.name, self.start, self.end, self.kind = name, start, end, kind
 
     def as_json(self):
-        return {"start": self.start, "end": self.end, "name": self.name, "kind": self.kind}
+        return {"start": self.start, "end": self.end, "name": self.name, "kind": self.kind, "exact": True}
 
 
 def need(cond, message):

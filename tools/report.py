@@ -1,4 +1,4 @@
-"""Write progress.json, report.<v>.json, the progress svg and map json under docs/Artifacts and the README block.
+"""Write progress.json, report.<v>.json, the overview svg and map json under docs/Artifacts and the README block.
 
     python3 -I tools/report.py ROOT [VERSION ...]
 
@@ -17,8 +17,11 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
 
 from cakeunbake.binary.elf import Elf
+from cakeunbake.phase1.report import readme_block_from_carts, update_readme
+from cakeunbake.project import load as load_project
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from blobs import decode as decode_blobs  # noqa: E402
@@ -55,30 +58,6 @@ def require_blob_total(version, spans, total):
     if done != total:
         raise SystemExit("report (%s): the blob decoders cover %d of %d blob bytes" % (version, done, total))
     return done
-
-
-def pct(n, total):
-    """The percent cut at two decimals, never rounded up, as every decomp README prints it."""
-    return (10000 * n // total) / 100 if total else 0.0
-
-
-def bar(exact, reach, total, width=20):
-    ep = pct(exact, total)
-    rp = pct(reach, total)
-    solid = int(ep // (100.0 / width))
-    partial = max(0, min(width - solid, int(rp // (100.0 / width)) - solid))
-    return "█" * solid + "▒" * partial + "░" * (width - solid - partial)
-
-
-def row(label, width, exact, total, tail="", reach=None):
-    reach = exact if reach is None else reach
-    ep = pct(exact, total)
-    rp = pct(reach, total)
-    suffix = " (~%.2f%%)" % rp if rp != ep else ""
-    return "%s[%s]  %5.2f%%%s  %s of %s%s" % (
-        label.ljust(width), bar(exact, reach, total), ep, suffix,
-        format(exact, ","), format(total, ","), tail,
-    )
 
 
 OBJDIFF_PERCENT = {"exact": 100.0, "fuzzy": 99.99, "unmatched": 0.0}
@@ -418,10 +397,13 @@ def report_version(root, project, version):
     release = v.get("release", "2.00")
     cart = {
         "id": disc, "version": version, "kind": "disc", "rom_size": rom_size,
-        "code": progress(hand_code, code_total, fuzzy_code, asm=asm_code),
-        "data": progress(data_hand, data_total, fuzzy_data),
+        "code": progress(hand_code, code_total, fuzzy_code, asm=asm_code,
+                         packed={"exact": 0, "fuzzy": 0, "total": 0}),
+        "data": progress(data_hand, data_total, fuzzy_data, packed={"exact": 0, "total": 0}),
+        "packed_rom": {"exact": 0, "fuzzy": 0, "total": 0},
         "functions": progress(fn_hand, len(funcs), len(fuzzy), asm=asm_fn),
-        "blobs": {"decoded": blobs_done, "total": blobs_total},
+        "blobs": {"decoded": blobs_done, "estimate": 0, "total": blobs_total},
+        "sha256": v["hash"], "region": v["country"], "description": v["description"],
         "header": {"kind": "elf", "bytes": header, "entry_point": elf.entry, "name": "TIMESPLITTERS",
                    "game_id": disc, "country": v["country"], "release": release, "sections": len(elf.sections),
                    "segments": len(elf.segments)},
@@ -465,7 +447,7 @@ def report_version(root, project, version):
     # @PersistentWrite: the map json is committed and read by the site and the next report run
     with open(os.path.join(root, "docs", "Artifacts", "map-%s.json" % version), "w") as f:
         json.dump({"schema": 1, "version": version, "rom_size": rom_size, "fns": fns,
-                   "blobs": [[s.name, s.start, s.end - s.start, "decoded", s.kind] for s in blob_spans],
+                   "blobs": [[s.name, s.start, s.end - s.start, s.kind] for s in blob_spans],
                    "spans": {"data": merged, "platform": [[0, header]]}}, f)
         f.write("\n")
 
@@ -498,8 +480,8 @@ def report_version(root, project, version):
     out.append('<path class="q0" d="%s"/>' % "".join(path0))
     out.append('<path class="q10" d="%s"/>' % "".join(path10))
     out.append("</svg>")
-    # @PersistentWrite: the progress svg is committed and read by the readme after a restart
-    with open(os.path.join(root, "docs", "Artifacts", "progress-%s.svg" % version), "w") as f:
+    # @PersistentWrite: the overview svg is committed and read by the readme after a restart
+    with open(os.path.join(root, "docs", "Artifacts", "overview-%s.svg" % version), "w") as f:
         f.write("\n".join(out) + "\n")
 
     # @PersistentWrite: the report json is committed and read by the progress trackers
@@ -511,53 +493,6 @@ def report_version(root, project, version):
                         for key in ("code", "data", "functions"))
     print("report (%s): %s, blobs %d of %d, rom %d" % (version, summary, blobs_done, blobs_total, rom_size))
     return cart
-
-
-def rom_bytes(cart):
-    """The done and reached bytes of one image: header, exact code and data and decoded blobs are done."""
-    done = cart["header"]["bytes"] + cart["code"]["exact"] + cart["data"]["exact"] + cart["blobs"]["decoded"]
-    return done, done + cart["code"]["fuzzy"] + cart["data"]["fuzzy"]
-
-
-def readme_block(project, known, carts):
-    """The README progress block, every figure from the carts of progress.json."""
-    width = max(len("all"), *(len(c["version"]) for c in carts)) + 2
-    done, reach = map(sum, zip(*(rom_bytes(c) for c in carts)))
-    top = [row("all", width, done, sum(c["rom_size"] for c in carts), " bytes", reach=reach)]
-    for c in carts:
-        done, reach = rom_bytes(c)
-        top.append(row(c["version"], width, done, c["rom_size"], " bytes", reach=reach))
-    readme_ver = project.get("report", {}).get("map_version", carts[0]["version"])
-    block = ["<!-- progress -->",
-             "<pre>" + "<br>".join("<code>%s</code>" % t for t in top) + "</pre>",
-             "",
-             '<a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/Artifacts/progress-%s.svg" width="720"></a>' % readme_ver]
-    for c in carts:
-        ver = c["version"]
-        v = known[ver]
-        lines = [
-            row(key, 10, c[key]["exact"], c[key]["total"], reach=c[key]["matched"])
-            for key in ("code", "data", "functions")
-        ]
-        lines.append(row("blobs", 10, c["blobs"]["decoded"], c["blobs"]["total"]))
-        block.extend([
-            "",
-            "| %s (%s, %s). %s SHA256 `%s` |" % (ver, c["id"], v["country"], v["description"], v["hash"]),
-            "|---|",
-            "| <pre><code>%s</code></pre> |" % "</code><br><code>".join(lines),
-        ])
-    block.append("<!-- /progress -->")
-    return "\n".join(block)
-
-
-def write_readme(root, block):
-    path = os.path.join(root, "README.md")
-    with open(path) as f:
-        readme = f.read()
-    new = re.sub(r"<!-- progress -->.*<!-- /progress -->", lambda m: block, readme, flags=re.S)
-    # @PersistentWrite: the readme is committed and read by every visitor after a restart
-    with open(path, "w") as f:
-        f.write(new)
 
 
 def write_progress(root, carts):
@@ -575,7 +510,9 @@ def main():
     chosen = sys.argv[2:] if len(sys.argv) > 2 else list(known)
     carts = [report_version(root, project, ver) for ver in chosen]
     write_progress(root, carts)
-    write_readme(root, readme_block(project, known, carts))
+    readme = Path(root) / "README.md"
+    if not update_readme(readme, readme_block_from_carts(load_project(Path(root)), carts)):
+        raise SystemExit("report: %s holds no progress markers" % readme)
 
 
 if __name__ == "__main__":

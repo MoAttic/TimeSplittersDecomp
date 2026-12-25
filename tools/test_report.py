@@ -99,10 +99,14 @@ __asm__(".include \"asm/data/mixed.c.0/data.s\"");
             self.assertEqual(result["docs"], "docs/Artifacts")
             cart, = result["carts"]
             self.assertEqual(set(cart), {"id", "version", "kind", "rom_size", "header", "blobs",
-                                         "code", "functions", "data"})
+                                         "code", "functions", "data", "packed_rom", "sha256", "region",
+                                         "description"})
+            self.assertEqual(cart["packed_rom"], dict(exact=0, fuzzy=0, total=0))
             self.assertEqual(cart["functions"], dict(matched=6, exact=2, fuzzy=4, asm=1, total=7))
-            self.assertEqual(cart["code"], dict(matched=112, exact=48, fuzzy=64, asm=16, total=128))
-            self.assertEqual(cart["data"], dict(matched=64, exact=48, fuzzy=16, total=96))
+            self.assertEqual(cart["code"], dict(matched=112, exact=48, fuzzy=64, asm=16, total=128,
+                                                packed=dict(exact=0, fuzzy=0, total=0)))
+            self.assertEqual(cart["data"], dict(matched=64, exact=48, fuzzy=16, total=96,
+                                                packed=dict(exact=0, total=0)))
             readme = (root / "README.md").read_text()
             self.assertTrue(readme.startswith("before\n<!-- progress -->"))
             self.assertTrue(readme.endswith("<!-- /progress -->\nafter"))
@@ -183,11 +187,13 @@ int helper(void) { return 10; }
                 subprocess.run(["cc", "main.c", obj, "-o", "sample"], cwd=root, check=True)
                 self.assertEqual(subprocess.run(["./sample"], cwd=root).returncode, result)
 
-            project = {"version": [{"name": version, "program": "TEST_000.00", "country": "EU"}]}
+            project = {"version": [{"name": version, "program": "TEST_000.00", "country": "EU",
+                                    "hash": "0" * 64, "description": "Test disc."}]}
             with patch("report.dump", return_value=root / src), patch("report.Elf", reader(split.elf)):
                 cart = report_version(root, project, version)
             self.assertEqual(cart["functions"], dict(matched=2, exact=2, fuzzy=0, asm=0, total=4))
-            self.assertEqual(cart["code"], dict(matched=0x20, exact=0x20, fuzzy=0, asm=0, total=0x40))
+            self.assertEqual(cart["code"], dict(matched=0x20, exact=0x20, fuzzy=0, asm=0, total=0x40,
+                                                packed=dict(exact=0, fuzzy=0, total=0)))
             rows = json.loads((root / "docs/Artifacts/map-eu.json").read_text())["fns"]
             self.assertEqual([row[3:] for row in rows], [
                 [100.0, src, 4], [0.0, None, None], [100.0, src, 7], [0.0, None, None],
@@ -227,7 +233,8 @@ __asm__(".include \"asm/fn/StatsGet.s\"");
             sections = {name: SimpleNamespace(offset=0, size=0) for name in DATA}
             sections[".text"] = SimpleNamespace(addr=0x100, offset=0x80, size=0x40)
             elf = program(sections, 0x100)
-            project = {"version": [{"name": version, "program": "TEST_000.00", "country": "US"}]}
+            project = {"version": [{"name": version, "program": "TEST_000.00", "country": "US",
+                                    "hash": "0" * 64, "description": "Test disc."}]}
 
             spans = [Span("padding", 0, 4, "padding")]
             with patch("report.dump", return_value=rom), patch("report.Elf", reader(elf)), \
@@ -235,9 +242,10 @@ __asm__(".include \"asm/fn/StatsGet.s\"");
                 cart = report_version(root, project, version)
 
             self.assertEqual(cart["functions"], dict(matched=1, exact=1, fuzzy=0, asm=0, total=3))
-            self.assertEqual(cart["code"], dict(matched=0x20, exact=0x20, fuzzy=0, asm=0, total=0x40))
+            self.assertEqual(cart["code"], dict(matched=0x20, exact=0x20, fuzzy=0, asm=0, total=0x40,
+                                                packed=dict(exact=0, fuzzy=0, total=0)))
             function_map = json.loads((root / "docs" / "Artifacts" / f"map-{version}.json").read_text())
-            self.assertEqual(function_map["blobs"], [["padding", 0, 4, "decoded", "padding"]])
+            self.assertEqual(function_map["blobs"], [["padding", 0, 4, "padding"]])
             self.assertEqual(function_map["fns"], [
                 ["StatsGetMax__00000100", 0x80, 0x20, 100.0, "src/stats.c", 2],
                 ["StatsGet", 0xA0, 0x10, 0.0, None, None],
@@ -254,9 +262,8 @@ __asm__(".include \"asm/fn/StatsGet.s\"");
 class ReadmeCards(unittest.TestCase):
     def test_block_is_one_table_card_per_version_and_passes_the_readme_guard(self):
         repo = Path(__file__).resolve().parents[1]
-        project = report_module.load(str(repo))
         carts = json.loads((repo / "progress.json").read_text())["carts"]
-        block = report_module.readme_block(project, report_module.versions(project), carts)
+        block = report_module.readme_block_from_carts(report_module.load_project(repo), carts)
 
         lines = block.split("\n")
         heads = [i for i, line in enumerate(lines) if line.startswith("| ") and "SHA256" in line]

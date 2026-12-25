@@ -21,7 +21,7 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 <!-- progress -->
 <pre><code>all     [████████████▒▒░░░░░░]  64.33% (~71.66%)  5,056,095 of 7,859,454 bytes</code><br><code>us-2.0  [█████████████▒░░░░░░]  65.06% (~72.46%)  1,696,113 of 2,606,981 bytes</code><br><code>us-1.1  [█████████████▒░░░░░░]  65.51% (~73.01%)  1,662,893 of 2,538,278 bytes</code><br><code>eu      [████████████▒░░░░░░░]  62.52% (~69.63%)  1,697,089 of 2,714,195 bytes</code></pre>
 
-<a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/Artifacts/progress-us-2.0.svg" width="720"></a>
+<a href="https://itsmo.me/attic/cake-unbake/slus-20090/#timesplitters-decomp-us-2.0"><img src="docs/Artifacts/overview-us-2.0.svg" width="720"></a>
 
 | us-2.0 (SLUS-20090, North America). NTSC release, v2.00. SHA256 `19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2` |
 |---|
