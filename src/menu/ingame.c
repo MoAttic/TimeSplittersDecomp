@@ -536,8 +536,13 @@ char *gameFormatBagTagTime(int);
  *
  * @behavior Tab 1 counts each character's kills of this player, tab 2 this player's kills of each,
  *   both skipping zeros, and tab 3 ranks scores. Shows at most 8 rows, 10 in eu, fewer with
- *   several players, keeping this player's tab 3 row in view.
+ *   several players, keeping this player's tab 3 row in view. Tab 3 has one row for each team that
+ *   chrinfo names. Versions other than us-1.1 give equal scores the same rank number. Selects a
+ *   font by player count and restores the previous one.
  * @param cur Tab being shown, 1 through 3.
+ * @note Quirk: register pins and inline statements remain in the two fill loops. Plain C changes
+ *   the order of the pointer add and score store of the tab 3 loop, and merges the two kill lookups
+ *   of the other loop into one load.
  */
 void drawRankingsTable(int cur) {
     IgmRankEntry entries[108];
@@ -596,10 +601,7 @@ void drawRankingsTable(int cur) {
                 if (side == 2) count = me->kills[i];
                 else count = 0;
             } else {
-                register int pos asm("$2") = *currentplayer;
-                pos *= sizeof(s16);
-                pos = (int)player + pos;
-                count = ((RankChr *)pos)->kills[0];
+                count = player->kills[*currentplayer];
                 __asm__("" : : "r"(count));
             }
             entries[i].chr = player;
