@@ -664,8 +664,6 @@ static __inline__ void fxRef(void *addr, int count)
 void quadRenderAligned(int texture, void *matrix, float points[4][4], int width, int height,
     unsigned int c0, unsigned int c1, unsigned int col2, unsigned int col3, float u, float v)
 {
-    unsigned int c2 = col2;
-    register unsigned int c3 __asm__("$23") = col3;
     void *copy = memdbAlloc(64);
     unsigned int *p = memdbAlloc(144);
     sceVu0CopyMatrix(copy, matrix);
@@ -712,12 +710,10 @@ void quadRenderAligned(int texture, void *matrix, float points[4][4], int width,
     *p++ = ucode_loadrgba[0] | 0x6e048000;
     *p++ = c0;
     *p++ = c1;
-    p[0] = c2;
-    {
-        register void *addr __asm__("$4");
-        __asm__("sw %3,%1\n\tlw %0,%2" : "=r"(addr), "=m"(p[1]) : "m"(thistexbuf->entries[texture].kick), "r"(c3));
-        fxRef(addr, 8);
-    }
+    *p++ = col2;
+    *p++ = col3;
+    /* The character pointer read may alias the packet, so it stays after the colour stores. */
+    fxRef(*(char **)&thistexbuf->entries[texture].kick, 8);
     fxRef(startucode, 1);
 }
 
