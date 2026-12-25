@@ -3844,20 +3844,6 @@ float remoteGetStandAngle(Prop *p, const float *position) {
 #define RT_PI 3.1415927f
 #define RT_MTX(i) ((float *)((char *)p->ob->mtx + (i) * 64))
 #define RT_PLAYER(pp) (*(PropPlayer **)((char *)(pp) + 356))
-/* matrixTrans(m, 0, 0, -src mul) with the original argument setup order. */
-#define RT_TRANSZ(src, mul) \
-    { \
-        float tz_ = (src); \
-        float *mp_; \
-        register float a12_ __asm__("$f12"); \
-        register float a13_ __asm__("$f13"); \
-        __asm__ volatile("addiu %0,$sp,16" : "=r"(mp_) : "f"(tz_)); \
-        a12_ = zero; \
-        a13_ = zero; \
-        __asm__ volatile("" : : "f"(a12_), "f"(a13_)); \
-        matrixTrans(mp_, a12_, a13_, -tz_ mul); \
-    }
-/* The barrier keeps the matrix address load in the call delay slot. */
 #define RT_ROTATE() \
     { \
         float rx = r->pitch * RT_PI / 180.0f; \
@@ -4272,8 +4258,6 @@ void remotePropTick(Prop *p) {
     if (p->id == 425) {
         float *q = pivot;
         int j;
-        register float zero __asm__("$f23");
-        float k17;
 
         for (j = 0; j < updateframesi; j++) {
             r->recoil[0] *= 0.75f;
@@ -4295,8 +4279,6 @@ void remotePropTick(Prop *p) {
             }
         }
         matrixTrans(m, pivot[0], pivot[1], pivot[2]);
-        zero = 0.0f;
-        k17 = 0.17f;
         sceVu0MulMatrix(RT_MTX(4), RT_MTX(4), m);
         sceVu0MulMatrix(RT_MTX(5), RT_MTX(5), m);
         sceVu0MulMatrix(RT_MTX(6), RT_MTX(6), m);
@@ -4314,15 +4296,15 @@ void remotePropTick(Prop *p) {
         sceVu0MulMatrix(RT_MTX(6), RT_MTX(6), m);
         sceVu0MulMatrix(RT_MTX(7), RT_MTX(7), m);
         sceVu0MulMatrix(RT_MTX(8), RT_MTX(8), m);
-        RT_TRANSZ(r->recoil[2], );
+        matrixTrans(m, 0.0f, 0.0f, -r->recoil[2]);
         sceVu0MulMatrix(RT_MTX(4), RT_MTX(4), m);
-        RT_TRANSZ(r->recoil[1], );
+        matrixTrans(m, 0.0f, 0.0f, -r->recoil[1]);
         sceVu0MulMatrix(RT_MTX(5), RT_MTX(5), m);
-        RT_TRANSZ(r->recoil[0], );
+        matrixTrans(m, 0.0f, 0.0f, -r->recoil[0]);
         sceVu0MulMatrix(RT_MTX(6), RT_MTX(6), m);
-        RT_TRANSZ(r->recoil[0], * k17);
+        matrixTrans(m, 0.0f, 0.0f, -r->recoil[0] * 0.17f);
         sceVu0MulMatrix(RT_MTX(7), RT_MTX(7), m);
-        RT_TRANSZ(r->recoil[1], * k17);
+        matrixTrans(m, 0.0f, 0.0f, -r->recoil[1] * 0.17f);
         sceVu0MulMatrix(RT_MTX(8), RT_MTX(8), m);
         matrixTrans(m, pivot[0], pivot[1], pivot[2]);
         sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
@@ -4333,13 +4315,7 @@ void remotePropTick(Prop *p) {
         pivot = (float *)part->points + 3;
         matrixTrans(m, pivot[0], pivot[1], pivot[2]);
         sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
-        {
-            float z0_;
-            register float r1_ __asm__("$f14") = RT_RAND();
-
-            __asm__("mtc1 $0,%0" : "=f"(z0_) : "f"(r1_));
-            matrixRotZXY((float *)m, zero, z0_, r1_ * 360.0f);
-        }
+        matrixRotZXY((float *)m, 0.0f, 0.0f, RT_RAND() * 360.0f);
         sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
         matrixTrans(m, -pivot[0], -pivot[1], -pivot[2]);
         sceVu0MulMatrix(RT_MTX(1), RT_MTX(1), m);
