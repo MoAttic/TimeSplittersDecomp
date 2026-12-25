@@ -222,6 +222,11 @@
     - [soundtool](src/sound/soundtool.md)
     - [streamrpc](src/sound/streamrpc.md)
   - text
+    - [fonts](src/text/fonts.md)
+    - [grids](src/text/grids.md)
+    - [itckabelfont](src/text/itckabelfont.md)
+    - [newsfont](src/text/newsfont.md)
+    - [squarefont](src/text/squarefont.md)
     - [text](src/text/text.md)
   - timer
     - [timers](src/timer/timers.md)

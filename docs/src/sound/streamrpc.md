@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](soundtool.md) | [Up](../../Home.md) | [Next](../text/text.md)
+[Prev](soundtool.md) | [Up](../../Home.md) | [Next](../text/fonts.md)
 
 # streamrpc
 

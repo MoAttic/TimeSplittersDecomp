@@ -229,6 +229,11 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [soundtool](src/sound/soundtool.md): 2 types, 17 functions
   - [streamrpc](src/sound/streamrpc.md): 1 type, 2 functions
 - text
+  - [fonts](src/text/fonts.md): 1 type, 0 functions
+  - [grids](src/text/grids.md): 1 type, 0 functions
+  - [itckabelfont](src/text/itckabelfont.md): 1 type, 0 functions
+  - [newsfont](src/text/newsfont.md): 1 type, 0 functions
+  - [squarefont](src/text/squarefont.md): 1 type, 0 functions
   - [text](src/text/text.md): 2 types, 11 functions
 - timer
   - [timers](src/timer/timers.md): 1 type, 6 functions

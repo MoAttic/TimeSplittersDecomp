@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](../sound/streamrpc.md) | [Up](../../Home.md) | [Next](../timer/timers.md)
+[Prev](squarefont.md) | [Up](../../Home.md) | [Next](../timer/timers.md)
 
 # text
 
