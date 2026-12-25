@@ -600,7 +600,7 @@ front/frontfx.c	0	front/frontfx.c	.sdata	0x003c89e0	0x003c8a40	data
 front/front.c	0	front/front.c	.sdata	0x003c8a40	0x003c8a60	data
 front/menus.c	0	front/menus.c	.sdata	0x003c8a60	0x003c8a84	data
 front/gui.c	0	front/gui.c	.sdata	0x003c8a84	0x003c8a86	data
-front/textbox.c	0	front/textbox.c	.sdata	0x003c8a86	0x003c8a90	data
+front/textbox.c	0	front/textbox.c	.sdata	0x003c8a88	0x003c8a90	data
 front/frontred.c	0	front/frontred.c	.sdata	0x003c8a90	0x003c8aa0	data
 front/front_mpg.c	0	front/front_mpg.c	.sdata	0x003c8aa0	0x003c8b00	data
 front/mcseq.c	0	front/mcseq.c	.sdata	0x003c8b00	0x003c8b28	data

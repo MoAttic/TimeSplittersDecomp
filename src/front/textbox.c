@@ -2,16 +2,6 @@
 #include "../../include/boss.h"
 
 
-#ifndef VERSION_US_2_0
-__asm__(
-	".include \"asm/data/front/textbox.c.0/sdata.s\"\n"
-#ifdef VERSION_US_1_1
-	".pushsection .rodata\ntextbox_help:\n.popsection\n"
-	".include \"asm/data/front/textbox.c.0/rodata.s\"\n"
-#endif
-);
-#endif
-
 #include "../../include/textbox_layout.h"
 void stringeditSet(int idx);
 int joyNewBut(int idx);
@@ -20,8 +10,8 @@ int textSelect(int font);
 int textWidth(char *text);
 #include "../../include/gui.h"
 #include "../../include/timer.h"
-#ifdef VERSION_US_1_1
-#else
+#ifdef VERSION_US_2_0
+/* The cursor string is the word gui.c defines just before textbox. */
 __asm__(".set editCursor, textbox - 4");
 #endif
 
@@ -346,15 +336,12 @@ void stringeditSet(int idx) {
 	textbox = &tbinfo[idx];
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\tnop\n"
-	"\t.popsection\n"
-);
-
+/** Grid column at which each special key starts, indexed by key code minus 252. */
 int specialcharcol[4] = { 0, 3, 7, 9 };
+/** Width in grid columns of each special key, indexed by key code minus 252. */
 int specialcharw[4] = { 3, 4, 2, 2 };
 
+/** Capital letter key grid, 5 rows of 11 codes; codes 252 to 255 are caps, space, delete and OK. */
 unsigned char chartab1[56] = {
 	'A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P',
 	'Q','R','S','T','U','V','W','X','Y','Z','+','-','.','(',')','&',
@@ -362,6 +349,7 @@ unsigned char chartab1[56] = {
 	0xfd,0xfd,0xfd,0xfe,0xfe,0xff,0xff,0
 };
 
+/** Lower case key grid, laid out as chartab1. */
 unsigned char chartab2[56] = {
 	'a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p',
 	'q','r','s','t','u','v','w','x','y','z','+','-','.','(',')','&',
@@ -369,9 +357,24 @@ unsigned char chartab2[56] = {
 	0xfd,0xfd,0xfd,0xfe,0xfe,0xff,0xff,0
 };
 
+#ifndef VERSION_US_2_0
+/** Cursor drawn after the typed text. */
+char editCursor[4] __attribute__((section(".sdata"), aligned(8))) = "_";
+#endif
+#ifdef VERSION_US_1_1
+/** Label of the delete key. */
+char editDelete[] __attribute__((section(".sdata"), aligned(8))) = "DELETE";
+/** Label of the space key. */
+char editSpace[] __attribute__((section(".sdata"), aligned(8))) = "SPACE";
+/** Label of the caps key while capitals are shown. */
+char editCapsOn[] __attribute__((section(".sdata"), aligned(8))) = "CAPS ON";
+/** Label of the OK key. */
+char editOK[] __attribute__((section(".sdata"), aligned(8))) = "END";
+/** Help line under the keyboard naming the pad buttons. */
+char textbox_help[] __attribute__((section(".rodata"))) = "^2 Add    ^3 Cancel";
+#endif
+
 /** Keyboard state of each player. */
 StringEdit tbinfo[4] __attribute__((section(".bss"))) = { { 0 } };
-#ifdef VERSION_US_2_0
 /** Keyboard the editing code is working on. */
 StringEdit *textbox __attribute__((section(".sdata"))) = 0;
-#endif
