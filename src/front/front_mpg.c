@@ -4040,31 +4040,16 @@ void cheatOnChange(int *val) {
 void cheatsPageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (cheats_list.rows < cheats_list.count) {
-        int x;
-        register u32 col __asm__("$18");
-        register u32 alpha __asm__("$2") = flashalpha;
-        int left = cheats_list.x;
-        register u32 value __asm__("$4") = alpha;
-        u32 red = value << 16;
-        /* Keep the EE colour packing and coordinate calculations in order. */
-        __asm__("" : "+r"(alpha), "+r"(value), "+r"(left), "+r"(red) : : "memory");
-        alpha = (alpha >> 1) << 24;
-        __asm__("" : "+r"(left), "+r"(alpha));
-        x = left - 32;
-        __asm__("" : "+r"(value), "+r"(alpha), "+r"(red) : : "memory");
-        alpha |= 0x80;
-        value = (value << 8) | red;
-        col = alpha | value;
+        int x, y;
+        u32 col = ((u32)(flashalpha >> 1) << 24) | (flashalpha << 16) | (flashalpha << 8) | 0x80;
+        x = cheats_list.x - 32;
         if (cheats_list.scroll[0]) {
-            guiDrawImage(6, col, x, cheats_list.y + 2);
+            y = cheats_list.y + 2;
+            guiDrawImage(6, col, x, y);
         }
-        {
-            register int rows __asm__("$6") = cheats_list.rows;
-            if (cheats_list.scroll[0] < cheats_list.count - rows) {
-                register int row __asm__("$3") = cheats_list.y + (rows - 1) * 11;
-                register int y __asm__("$2") = row + 2;
-                guiDrawImage(5, col, x, y);
-            }
+        if (cheats_list.scroll[0] < cheats_list.count - cheats_list.rows) {
+            y = cheats_list.y + (cheats_list.rows - 1) * 11 + 2;
+            guiDrawImage(5, col, x, y);
         }
     }
 }
