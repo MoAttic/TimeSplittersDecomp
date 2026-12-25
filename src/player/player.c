@@ -57,12 +57,8 @@ int playeranim __attribute__((section(".sdata"))) = 566;
 int nexttestfrom __attribute__((section(".sdata"))) = -1;
 /** Character the next auto aim visibility test looks at. */
 int nexttestto __attribute__((section(".sdata"))) = -1;
-/* viewMin stays in assembly: player.h declares it as an array, which the compiler aligns to 8 bytes. */
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/player/player.c.0/sdata.0014_0018.s\"");
-#else
-__asm__(".include \"asm/data/player/player.c.0/sdata.001c_0020.s\"");
-#endif
+/** Storage of viewMin. A scalar keeps its 4-byte alignment, which an array definition would raise to 8. */
+float viewMinStorage __attribute__((section(".sdata"))) = -3.402823466e38f;
 /** Time value of the view shake, read by the player tick. */
 static float shaketime __attribute__((section(".sdata"))) = 0.0f;
 /** First view shake angle rate, read by the player tick. */
@@ -2387,3 +2383,6 @@ void debugtesthits(void) {
         drawLine(start, end, 0x64000060, 0.0f);
     }
 }
+
+/** Lowest float, the start value of the auto aim search for the largest dot product. */
+extern float viewMin[1] __attribute__((alias("viewMinStorage")));
