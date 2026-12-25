@@ -57,13 +57,6 @@ static int curmapentry;
 static int numdispfiles;
 static MapFileMenu mapfile_menu;
 
-#ifdef VERSION_US_2_0
-/* mm_draw.c defines mmArrow and mmValueFormat in this version, so this unit's small data starts 4 bytes off an 8 byte
-   boundary and the compiler cannot place slotFmt right after firstmap. It stays in assembly. */
-__asm__(".set slotFmt, firstmap + 4\n"
-        ".set emptyName, slotFmt + 8\n"
-        ".include \"asm/data/mapmaker/mm_menus.c.0/sdata.s\"");
-#endif
 #ifdef VERSION_US_1_1
 /* front_mpg.c and libpad.c export a sampleMaps and a versionError, so the copies of this file take other names. */
 #define sampleMaps mmSampleMaps
@@ -1756,12 +1749,10 @@ void padactPageTick(EditorPage *page) {
 }
 
 /* Small data, in the order of the original. */
-#ifndef VERSION_US_2_0
-/** Arrow drawn left of the back item; mm_draw.c defines it in US 2.0. */
+/** Arrow drawn left of the back item. */
 char mmArrow[] = "^3";
-/** Number format of slider values; mm_draw.c defines it in US 2.0. */
+/** Number format of slider values. */
 char mmValueFormat[] = "%d";
-#endif
 #ifdef VERSION_US_1_1
 /* Short names of the menu tables; the longer ones are in .rodata. */
 char alienName[8] = "Alien";
@@ -1803,7 +1794,7 @@ char startText[8] = "Start";
 char clearText[] = "Clear";
 /** Item of the pad item wheel that was current before this tick's input. */
 u16 padactcuritem = 2;
-#elif defined(VERSION_EU)
+#else
 /** Index of the first file row shown on the load and save page. */
 static int firstmap = 0;
 /** Title of the file list: the card slot name. */

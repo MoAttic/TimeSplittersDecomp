@@ -93,10 +93,6 @@ int min_h VIEW_SECTION = 0;
 int max_w VIEW_SECTION = 0;
 int max_h VIEW_SECTION = 0;
 int cursor_savepos[2] VIEW_SECTION = {0};
-#ifdef VERSION_US_2_0
-char mmArrow[] VIEW_SECTION = "^3";
-char mmValueFormat[] VIEW_SECTION = "%d";
-#endif
 
 /**
  * Fills an area given in map coordinates so callers need not convert to the screen themselves.

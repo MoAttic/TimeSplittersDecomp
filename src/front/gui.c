@@ -43,9 +43,6 @@ __asm__(
 #endif
 unsigned char flashalpha __attribute__((section(".sdata"))) = 0;
 unsigned char quickflash __attribute__((section(".sdata"))) = 0;
-#ifdef VERSION_US_2_0
-static const int sdata_5f __attribute__((section(".sdata"))) = 0x5f;
-#endif
 
 
 

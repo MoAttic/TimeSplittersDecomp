@@ -10,10 +10,6 @@ int textSelect(int font);
 int textWidth(char *text);
 #include "../../include/gui.h"
 #include "../../include/timer.h"
-#ifdef VERSION_US_2_0
-/* The cursor string is the word gui.c defines just before textbox. */
-__asm__(".set editCursor, textbox - 4");
-#endif
 
 void zoomboxDraw(int, int, int, int, unsigned int, unsigned int);
 void dlFillRectangle(int, int, int, int, unsigned int);
@@ -357,10 +353,8 @@ unsigned char chartab2[56] = {
 	0xfd,0xfd,0xfd,0xfe,0xfe,0xff,0xff,0
 };
 
-#ifndef VERSION_US_2_0
 /** Cursor drawn after the typed text. */
 char editCursor[4] __attribute__((section(".sdata"), aligned(8))) = "_";
-#endif
 #ifdef VERSION_US_1_1
 /** Label of the delete key. */
 char editDelete[] __attribute__((section(".sdata"), aligned(8))) = "DELETE";
