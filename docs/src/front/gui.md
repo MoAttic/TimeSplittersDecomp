@@ -20,6 +20,14 @@ Behavior:
 
 - The gradient drawers fill four of these and pass them to `dlDrawTriangleStrip`.
 
+### struct GuiLoadingData
+
+```c
+struct GuiLoadingData
+```
+
+No docblock yet.
+
 ## Functions
 
 ### guiFlashAlpha

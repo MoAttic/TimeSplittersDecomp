@@ -35,7 +35,7 @@ typedef struct {
 /* One zero word precedes the loading text in small data. The type stays incomplete at the first
    declaration, which keeps the text out of gp-relative addressing. */
 struct GuiLoadingData;
-extern const struct GuiLoadingData gui_loading;
+const struct GuiLoadingData gui_loading;
 struct GuiLoadingData {
 	int gap;
 	char text[8];

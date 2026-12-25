@@ -152,7 +152,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [front_mpg](src/front/front_mpg.md): 3 types, 149 functions
   - [frontfx](src/front/frontfx.md): 1 type, 16 functions
   - [frontred](src/front/frontred.md): 0 types, 4 functions
-  - [gui](src/front/gui.md): 1 type, 15 functions
+  - [gui](src/front/gui.md): 2 types, 15 functions
   - [loading](src/front/loading.md): 0 types, 4 functions
   - [mcseq](src/front/mcseq.md): 4 types, 26 functions
   - [menus](src/front/menus.md): 0 types, 14 functions
