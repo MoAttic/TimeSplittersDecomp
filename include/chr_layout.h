@@ -370,16 +370,16 @@ typedef char ChrSizeCheck[sizeof(CnChr) == 4624 ? 1 : -1];
  * the body sizes to the player. The front end views the same entries as FrontMpgChrDef.
  */
 typedef struct {
-    /**
-     * Short name text id as read by the front end; not read through this type. In US 1.1 it and name form the short
-     * name pointer.
-     */
-    short bodyId;
-    /** Text id of the character name, copied into the record outside US 1.1. */
-    short name;
 #ifdef VERSION_US_1_1
-    /** Character name string (US 1.1 only). */
-    char *text;
+    /** Short name string; not read through this type. */
+    const char *shortText;
+    /** Character name string, copied into the record. */
+    const char *text;
+#else
+    /** Short name text id as read by the front end; not read through this type. */
+    short bodyId;
+    /** Text id of the character name, copied into the record. */
+    short name;
 #endif
     /** Address of the sound list: 18 shorts then 6 shorts, each list ended early by 0. */
     int sounds;

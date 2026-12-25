@@ -745,10 +745,6 @@ int flinchsfx[80] = {
 };
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/chr/chr.c.0/data.10c8_1fc8.s\"");
-/* The table stays assembled from the ROM dump. Its first word is a short name string pointer, which ChrDef declares
-   as the two shorts bodyId and name, and C cannot initialize two shorts from an address. The name strings it points
-   at follow, except "BlueRobot", which player.c defines. */
 /**
  * Character name string "TimeSplitter".
  * @behavior Short name and name of chrs types 69, 70, 71, 72.
@@ -1079,174 +1075,6 @@ const char chrTextHarryTipper[] __attribute__((section(".rodata"))) = "Harry Tip
  * @behavior Short name of chrs type 0.
  */
 const char chrTextDetHarryTipper[] __attribute__((section(".rodata"))) = "Det. Harry Tipper";
-#else
-/**
- * Character type table: name ids, voice lines, models, body size and scale of each type.
- * @behavior Indexed by character type. chrNew, chrPreload and chrGetScale read it. US 1.1 stores name string
- *     pointers in the first words and assembles this table from the ROM dump.
- */
-ChrDef chrs[80] = {
-    /* 0: Harry Tipper */
-    { 32, 33, (int)&soundgroup_M_COP, 0, 80, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 1: Lt Malone */
-    { 34, 35, (int)&soundgroup_F_COP, 1, 81, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 2: Fingers McKenzie */
-    { 36, 36, (int)&soundgroup_M_RESDOG, 2, 82, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 3: Ravelle Velvet */
-    { 37, 37, (int)&soundgroup_F_RESDOG, 3, 83, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 4: Deacon Swain */
-    { 38, 38, (int)&soundgroup_M_FUTCOP, 4, 84, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 5: Chastity Detroit */
-    { 39, 39, (int)&soundgroup_F_FUTCOP, 5, 85, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 6: Sebastian Photon */
-    { 40, 40, (int)&soundgroup_M_SMARINE, 6, 86, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 7: Angel Perez */
-    { 41, 41, (int)&soundgroup_F_ANGEL, 7, 87, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 8: R108 */
-    { 42, 42, (int)&soundgroup_M_ROBOT, 8, 88, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 9: Gretel */
-    { 43, 43, (int)&soundgroup_F_ROBOT, 9, 89, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 10: Peekaboo Jones */
-    { 44, 44, (int)&soundgroup_M_PEEKABOO, 10, 90, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 11: Mary-Beth */
-    { 45, 46, (int)&soundgroup_F_CHEERLEADER, 11, 91, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 12: Captain Ash */
-    { 47, 47, (int)&soundgroup_M_CAPT_ASH, 12, 92, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 13: Lady Jayne */
-    { 48, 48, (int)&soundgroup_F_LADYJAYNE, 13, 93, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 14: Dr Seth Graven */
-    { 49, 49, (int)&soundgroup_M_GRAVEN, 14, 94, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 15: Dr Katje Nadir */
-    { 50, 50, (int)&soundgroup_F_SCIENTIST, 15, 95, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 16: Jacques Misere */
-    { 51, 51, (int)&soundgroup_M_CLEANER, 16, 96, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 17: Olga Strom */
-    { 52, 52, (int)&soundgroup_F_CLEANER, 17, 97, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 18: Malehood */
-    { 53, 53, (int)&soundgroup_M_HOOD, 18, 98, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 19: Cultist */
-    { 54, 54, (int)&soundgroup_M_CULTIST, 19, 99, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 20: Duckman */
-    { 55, 56, (int)&soundgroup_X_DUCKMAN, 20, 100, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 21: Impersonator */
-    { 57, 58, (int)&soundgroup_X_IMPERSONATOR, 21, 101, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 22: Ginger */
-    { 59, 60, (int)&soundgroup_X_GINGER, 22, 102, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 23: Fun-Bunny */
-    { 61, 62, (int)&soundgroup_X_BUNNYGIRL, 23, 103, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 24: Robofish */
-    { 63, 63, (int)&soundgroup_X_ROBOFISH, 24, 104, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 0.65f },
-    /* 25: - */
-    { 64, 64, (int)&soundgroup_M_SAILORBOY, 25, 105, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 26: Priestess */
-    { 65, 65, (int)&soundgroup_F_PRIESTESS, 26, 106, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 27: Lumberjack */
-    { 66, 66, (int)&soundgroup_M_LUMBERJACK, 27, 107, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 28: Waiter */
-    { 67, 68, (int)&soundgroup_M_WAITER, 28, 108, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 29: Mr Big */
-    { 69, 69, (int)&soundgroup_M_MRBIG, 29, 109, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 30: Female Alien */
-    { 70, 70, (int)&soundgroup_F_ALIEN, 30, 110, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 31: Pillar Alien */
-    { 71, 71, (int)&soundgroup_A_PILLAR, 31, 111, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 32: Float Alien */
-    { 72, 72, (int)&soundgroup_A_FLOAT, 32, 112, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 33: Red Alien */
-    { 73, 73, (int)&soundgroup_RED_ALIEN, 33, 113, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 34: Green Alien */
-    { 74, 74, (int)&soundgroup_GREEN_ALIEN, 34, 114, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 35: Female Cyborg */
-    { 75, 75, (int)&soundgroup_F_CYBORG, 35, 115, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 36: Siamese Cyborg */
-    { 76, 76, (int)&soundgroup_C_SIAMESE, 36, 116, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 37: Tuxedo Cyborg */
-    { 77, 77, (int)&soundgroup_C_TUXEDO, 37, 117, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 38: Badass Cyborg */
-    { 78, 78, (int)&soundgroup_C_BADASS, 38, 118, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 39: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 39, 119, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 40: Police Zombie */
-    { 79, 79, (int)&soundgroup_Z_POLICE, 40, 120, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 41: Girl Zombie */
-    { 80, 80, (int)&soundgroup_F_ZOMBIE, 41, 121, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 42: Jacket Zombie */
-    { 81, 81, (int)&soundgroup_Z_JACKET, 42, 122, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 43: Brown Zombie */
-    { 82, 82, (int)&soundgroup_Z_BROWN, 43, 123, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 44: Green Zombie */
-    { 83, 83, (int)&soundgroup_Z_GREEN, 44, 124, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 45: Hick Hyde */
-    { 84, 84, (int)&soundgroup_U_HICK, 45, 125, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 46: Fishwife Mutant */
-    { 85, 85, (int)&soundgroup_U_FISHWIFE, 46, 126, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 47: Insect Mutant */
-    { 86, 86, (int)&soundgroup_U_INSECT, 47, 127, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 48: Overall Mutant */
-    { 87, 87, (int)&soundgroup_U_OVERALL, 48, 128, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 49: Priest Mutant */
-    { 88, 88, (int)&soundgroup_U_PRIEST, 49, 129, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 50: Male SWAT */
-    { 89, 89, (int)&soundgroup_M_SWAT2, 50, 130, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 51: Gasmask SWAT */
-    { 90, 90, (int)&soundgroup_M_SWATMASK2, 51, 131, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 52: Veiled SWAT */
-    { 91, 91, (int)&soundgroup_M_VEILMASK, 52, 132, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 53: Female SWAT */
-    { 92, 92, (int)&soundgroup_F_SWAT2, 53, 133, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 54: Stewardess */
-    { 93, 94, (int)&soundgroup_F_STEWARDESS, 54, 134, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 55: Male Soldier */
-    { 95, 95, (int)&soundgroup_M_SWAT, 55, 135, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 56: Gasmask Soldier */
-    { 96, 96, (int)&soundgroup_M_MILGAS, 56, 136, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 57: Shock Trooper */
-    { 97, 97, (int)&soundgroup_M_SWATMASK, 57, 137, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 58: Female Soldier */
-    { 98, 98, (int)&soundgroup_F_SWAT, 58, 138, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 59: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 59, 139, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 60: Teeth Mummy */
-    { 99, 99, (int)&soundgroup_Z_TEETHMUMMY, 60, 140, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 61: Eyes Mummy */
-    { 100, 100, (int)&soundgroup_Z_EYESMUMMY, 61, 141, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 62: Suit Hoodlum */
-    { 101, 101, (int)&soundgroup_M_SUITHOOD, 62, 142, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 63: Chef */
-    { 102, 103, (int)&soundgroup_M_COOK, 63, 143, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 64: Skull Zombie */
-    { 104, 104, (int)&soundgroup_Z_SKULL2, 64, 144, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 65: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 65, 145, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 66: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 66, 146, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 67: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 67, 147, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 68: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 68, 148, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 69: TimeSplitter */
-    { 105, 105, (int)&soundgroup_Z_SPLITTER1, 69, 149, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 70: TimeSplitter */
-    { 105, 105, (int)&soundgroup_Z_SPLITTER2, 70, 150, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 71: TimeSplitter */
-    { 105, 105, (int)&soundgroup_Z_SPLITTER3, 71, 151, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 72: TimeSplitter */
-    { 105, 105, (int)&soundgroup_Z_SPLITTER4, 72, 152, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 73: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 73, 153, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 74: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 74, 154, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 75: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 75, 155, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 76: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 76, 156, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 77: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 77, 157, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 78: - */
-    { 64, 64, (int)&soundgroup_defaultmale, 78, 158, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-    /* 79: BlueRobot */
-    { 106, 106, (int)&soundgroup_BLUEROBOT, 79, -1, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
-};
 #endif
 /**
  * Base of the character record table.
@@ -1300,6 +1128,179 @@ const char chrTextGretel[] __attribute__((section(".sdata"))) = "Gretel";
  */
 const char chrTextR108[] __attribute__((section(".sdata"))) = "R108";
 #endif
+/* The first fields of a chrs entry: the two name text ids, or in US 1.1 the two name strings. */
+#ifdef VERSION_US_1_1
+#define CHR_NAMES(shortId, id, shortText, text) shortText, text
+#else
+#define CHR_NAMES(shortId, id, shortText, text) shortId, id
+#endif
+/**
+ * Character type table: name ids, voice lines, models, body size and scale of each type.
+ * @behavior Indexed by character type. chrNew, chrPreload and chrGetScale read it. US 1.1 stores name string
+ *     pointers in the first two words.
+ */
+ChrDef chrs[80] = {
+    /* 0: Harry Tipper */
+    { CHR_NAMES(32, 33, chrTextDetHarryTipper, chrTextHarryTipper), (int)&soundgroup_M_COP, 0, 80, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 1: Lt Malone */
+    { CHR_NAMES(34, 35, chrTextLtChristineMalone, chrTextLtMalone), (int)&soundgroup_F_COP, 1, 81, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 2: Fingers McKenzie */
+    { CHR_NAMES(36, 36, chrTextFingersMcKenzie, chrTextFingersMcKenzie), (int)&soundgroup_M_RESDOG, 2, 82, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 3: Ravelle Velvet */
+    { CHR_NAMES(37, 37, chrTextRavelleVelvet, chrTextRavelleVelvet), (int)&soundgroup_F_RESDOG, 3, 83, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 4: Deacon Swain */
+    { CHR_NAMES(38, 38, chrTextDeaconSwain, chrTextDeaconSwain), (int)&soundgroup_M_FUTCOP, 4, 84, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 5: Chastity Detroit */
+    { CHR_NAMES(39, 39, chrTextChastityDetroit, chrTextChastityDetroit), (int)&soundgroup_F_FUTCOP, 5, 85, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 6: Sebastian Photon */
+    { CHR_NAMES(40, 40, chrTextSebastianPhoton, chrTextSebastianPhoton), (int)&soundgroup_M_SMARINE, 6, 86, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 7: Angel Perez */
+    { CHR_NAMES(41, 41, chrTextAngelPerez, chrTextAngelPerez), (int)&soundgroup_F_ANGEL, 7, 87, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 8: R108 */
+    { CHR_NAMES(42, 42, chrTextR108, chrTextR108), (int)&soundgroup_M_ROBOT, 8, 88, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 9: Gretel */
+    { CHR_NAMES(43, 43, chrTextGretel, chrTextGretel), (int)&soundgroup_F_ROBOT, 9, 89, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 10: Peekaboo Jones */
+    { CHR_NAMES(44, 44, chrTextPeekabooJones, chrTextPeekabooJones), (int)&soundgroup_M_PEEKABOO, 10, 90, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 11: Mary-Beth */
+    { CHR_NAMES(45, 46, chrTextMaryBethCasey, chrTextMaryBeth), (int)&soundgroup_F_CHEERLEADER, 11, 91, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 12: Captain Ash */
+    { CHR_NAMES(47, 47, chrTextCaptainAsh, chrTextCaptainAsh), (int)&soundgroup_M_CAPT_ASH, 12, 92, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 13: Lady Jayne */
+    { CHR_NAMES(48, 48, chrTextLadyJayne2, chrTextLadyJayne), (int)&soundgroup_F_LADYJAYNE, 13, 93, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 14: Dr Seth Graven */
+    { CHR_NAMES(49, 49, chrTextDrSethGraven, chrTextDrSethGraven), (int)&soundgroup_M_GRAVEN, 14, 94, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 15: Dr Katje Nadir */
+    { CHR_NAMES(50, 50, chrTextDrKatjeNadir, chrTextDrKatjeNadir), (int)&soundgroup_F_SCIENTIST, 15, 95, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 16: Jacques Misere */
+    { CHR_NAMES(51, 51, chrTextJacquesMisere, chrTextJacquesMisere), (int)&soundgroup_M_CLEANER, 16, 96, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 17: Olga Strom */
+    { CHR_NAMES(52, 52, chrTextOlgaStrom, chrTextOlgaStrom), (int)&soundgroup_F_CLEANER, 17, 97, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 18: Malehood */
+    { CHR_NAMES(53, 53, chrTextMalehood, chrTextMalehood), (int)&soundgroup_M_HOOD, 18, 98, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 19: Cultist */
+    { CHR_NAMES(54, 54, chrTextCultist, chrTextCultist), (int)&soundgroup_M_CULTIST, 19, 99, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 20: Duckman */
+    { CHR_NAMES(55, 56, chrTextDuckmanDrake, chrTextDuckman), (int)&soundgroup_X_DUCKMAN, 20, 100, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 21: Impersonator */
+    { CHR_NAMES(57, 58, chrTextTheImpersonator, chrTextImpersonator), (int)&soundgroup_X_IMPERSONATOR, 21, 101, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 22: Ginger */
+    { CHR_NAMES(59, 60, chrTextGingerbreadMan, chrTextGinger), (int)&soundgroup_X_GINGER, 22, 102, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 23: Fun-Bunny */
+    { CHR_NAMES(61, 62, chrTextFarrahFunBunny, chrTextFunBunny), (int)&soundgroup_X_BUNNYGIRL, 23, 103, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 24: Robofish */
+    { CHR_NAMES(63, 63, chrTextRobofish, chrTextRobofish), (int)&soundgroup_X_ROBOFISH, 24, 104, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 0.65f },
+    /* 25: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_M_SAILORBOY, 25, 105, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 26: Priestess */
+    { CHR_NAMES(65, 65, chrTextPriestess, chrTextPriestess), (int)&soundgroup_F_PRIESTESS, 26, 106, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 27: Lumberjack */
+    { CHR_NAMES(66, 66, chrTextLumberjack, chrTextLumberjack), (int)&soundgroup_M_LUMBERJACK, 27, 107, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 28: Waiter */
+    { CHR_NAMES(67, 68, chrTextChineseWaiter, chrTextWaiter), (int)&soundgroup_M_WAITER, 28, 108, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 29: Mr Big */
+    { CHR_NAMES(69, 69, chrTextMrBig, chrTextMrBig), (int)&soundgroup_M_MRBIG, 29, 109, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 30: Female Alien */
+    { CHR_NAMES(70, 70, chrTextFemaleAlien, chrTextFemaleAlien), (int)&soundgroup_F_ALIEN, 30, 110, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 31: Pillar Alien */
+    { CHR_NAMES(71, 71, chrTextPillarAlien, chrTextPillarAlien), (int)&soundgroup_A_PILLAR, 31, 111, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 32: Float Alien */
+    { CHR_NAMES(72, 72, chrTextFloatAlien, chrTextFloatAlien), (int)&soundgroup_A_FLOAT, 32, 112, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 33: Red Alien */
+    { CHR_NAMES(73, 73, chrTextRedAlien, chrTextRedAlien), (int)&soundgroup_RED_ALIEN, 33, 113, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 34: Green Alien */
+    { CHR_NAMES(74, 74, chrTextGreenAlien, chrTextGreenAlien), (int)&soundgroup_GREEN_ALIEN, 34, 114, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 35: Female Cyborg */
+    { CHR_NAMES(75, 75, chrTextFemaleCyborg, chrTextFemaleCyborg), (int)&soundgroup_F_CYBORG, 35, 115, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 36: Siamese Cyborg */
+    { CHR_NAMES(76, 76, chrTextSiameseCyborg, chrTextSiameseCyborg), (int)&soundgroup_C_SIAMESE, 36, 116, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 37: Tuxedo Cyborg */
+    { CHR_NAMES(77, 77, chrTextTuxedoCyborg, chrTextTuxedoCyborg), (int)&soundgroup_C_TUXEDO, 37, 117, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 38: Badass Cyborg */
+    { CHR_NAMES(78, 78, chrTextBadassCyborg, chrTextBadassCyborg), (int)&soundgroup_C_BADASS, 38, 118, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 39: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 39, 119, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 40: Police Zombie */
+    { CHR_NAMES(79, 79, chrTextPoliceZombie, chrTextPoliceZombie), (int)&soundgroup_Z_POLICE, 40, 120, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 41: Girl Zombie */
+    { CHR_NAMES(80, 80, chrTextGirlZombie, chrTextGirlZombie), (int)&soundgroup_F_ZOMBIE, 41, 121, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 42: Jacket Zombie */
+    { CHR_NAMES(81, 81, chrTextJacketZombie, chrTextJacketZombie), (int)&soundgroup_Z_JACKET, 42, 122, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 43: Brown Zombie */
+    { CHR_NAMES(82, 82, chrTextBrownZombie, chrTextBrownZombie), (int)&soundgroup_Z_BROWN, 43, 123, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 44: Green Zombie */
+    { CHR_NAMES(83, 83, chrTextGreenZombie, chrTextGreenZombie), (int)&soundgroup_Z_GREEN, 44, 124, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 45: Hick Hyde */
+    { CHR_NAMES(84, 84, chrTextHickHyde, chrTextHickHyde), (int)&soundgroup_U_HICK, 45, 125, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 46: Fishwife Mutant */
+    { CHR_NAMES(85, 85, chrTextFishwifeMutant, chrTextFishwifeMutant), (int)&soundgroup_U_FISHWIFE, 46, 126, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 47: Insect Mutant */
+    { CHR_NAMES(86, 86, chrTextInsectMutant, chrTextInsectMutant), (int)&soundgroup_U_INSECT, 47, 127, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 48: Overall Mutant */
+    { CHR_NAMES(87, 87, chrTextOverallMutant, chrTextOverallMutant), (int)&soundgroup_U_OVERALL, 48, 128, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 49: Priest Mutant */
+    { CHR_NAMES(88, 88, chrTextPriestMutant, chrTextPriestMutant), (int)&soundgroup_U_PRIEST, 49, 129, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 50: Male SWAT */
+    { CHR_NAMES(89, 89, chrTextMaleSWAT, chrTextMaleSWAT), (int)&soundgroup_M_SWAT2, 50, 130, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 51: Gasmask SWAT */
+    { CHR_NAMES(90, 90, chrTextGasmaskSWAT, chrTextGasmaskSWAT), (int)&soundgroup_M_SWATMASK2, 51, 131, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 52: Veiled SWAT */
+    { CHR_NAMES(91, 91, chrTextVeiledSWAT, chrTextVeiledSWAT), (int)&soundgroup_M_VEILMASK, 52, 132, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 53: Female SWAT */
+    { CHR_NAMES(92, 92, chrTextFemaleSWAT, chrTextFemaleSWAT), (int)&soundgroup_F_SWAT2, 53, 133, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 54: Stewardess */
+    { CHR_NAMES(93, 94, chrTextSpacewaysStewardess, chrTextStewardess), (int)&soundgroup_F_STEWARDESS, 54, 134, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 55: Male Soldier */
+    { CHR_NAMES(95, 95, chrTextMaleSoldier, chrTextMaleSoldier), (int)&soundgroup_M_SWAT, 55, 135, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 56: Gasmask Soldier */
+    { CHR_NAMES(96, 96, chrTextGasmaskSoldier, chrTextGasmaskSoldier), (int)&soundgroup_M_MILGAS, 56, 136, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 57: Shock Trooper */
+    { CHR_NAMES(97, 97, chrTextShockTrooper, chrTextShockTrooper), (int)&soundgroup_M_SWATMASK, 57, 137, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 58: Female Soldier */
+    { CHR_NAMES(98, 98, chrTextFemaleSoldier, chrTextFemaleSoldier), (int)&soundgroup_F_SWAT, 58, 138, 1, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 59: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 59, 139, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 60: Teeth Mummy */
+    { CHR_NAMES(99, 99, chrTextTeethMummy, chrTextTeethMummy), (int)&soundgroup_Z_TEETHMUMMY, 60, 140, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 61: Eyes Mummy */
+    { CHR_NAMES(100, 100, chrTextEyesMummy, chrTextEyesMummy), (int)&soundgroup_Z_EYESMUMMY, 61, 141, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 62: Suit Hoodlum */
+    { CHR_NAMES(101, 101, chrTextSuitHoodlum, chrTextSuitHoodlum), (int)&soundgroup_M_SUITHOOD, 62, 142, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 63: Chef */
+    { CHR_NAMES(102, 103, chrTextChineseChef, chrTextChef), (int)&soundgroup_M_COOK, 63, 143, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 64: Skull Zombie */
+    { CHR_NAMES(104, 104, chrTextSkullZombie, chrTextSkullZombie), (int)&soundgroup_Z_SKULL2, 64, 144, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 65: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 65, 145, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 66: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 66, 146, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 67: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 67, 147, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 68: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 68, 148, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 69: TimeSplitter */
+    { CHR_NAMES(105, 105, chrTextTimeSplitter, chrTextTimeSplitter), (int)&soundgroup_Z_SPLITTER1, 69, 149, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 70: TimeSplitter */
+    { CHR_NAMES(105, 105, chrTextTimeSplitter, chrTextTimeSplitter), (int)&soundgroup_Z_SPLITTER2, 70, 150, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 71: TimeSplitter */
+    { CHR_NAMES(105, 105, chrTextTimeSplitter, chrTextTimeSplitter), (int)&soundgroup_Z_SPLITTER3, 71, 151, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 72: TimeSplitter */
+    { CHR_NAMES(105, 105, chrTextTimeSplitter, chrTextTimeSplitter), (int)&soundgroup_Z_SPLITTER4, 72, 152, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 73: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 73, 153, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 74: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 74, 154, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 75: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 75, 155, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 76: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 76, 156, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 77: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 77, 157, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 78: - */
+    { CHR_NAMES(64, 64, chrTextDash, chrTextDash), (int)&soundgroup_defaultmale, 78, 158, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+    /* 79: BlueRobot */
+    { CHR_NAMES(106, 106, chrTextBlueRobot, chrTextBlueRobot), (int)&soundgroup_BLUEROBOT, 79, -1, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
+};
 /**
  * Part struck by the accepted hit.
  * @behavior Written by chrConfirmLastHitPart and chrSetLastHitPart.
@@ -2384,7 +2385,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
         c->colour = charcolours[chrnum % 14];
     }
 #ifdef VERSION_US_1_1
-    c->name = chrs[type].text;
+    c->name = (char *)chrs[type].text;
 #else
     c->name = languages[cur_language][chrs[type].name];
 #endif

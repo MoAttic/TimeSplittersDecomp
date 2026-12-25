@@ -84,6 +84,10 @@ extern float swipeLimit[];
 
 extern int teamflag[5];
 extern ChrDef chrs[];
+#ifdef VERSION_US_1_1
+/** Name of the BlueRobot character, defined in player.c. */
+extern const char chrTextBlueRobot[];
+#endif
 #if !defined(VERSION_US_1_1)
 extern char **languages[];
 #endif
