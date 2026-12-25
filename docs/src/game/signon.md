@@ -29,9 +29,9 @@ Invariants:
 - `disp` is a table of value and label pairs ended by a zero label, or null to show the number.
 - `onchange` is called by gvSetValue with the variable and its old value. It MAY be null.
 - `fmtArg` is the suffix printed after the number, or 0 for none.
-- `unk1c` is the screen X at which the menu item draws the value right aligned, or 0 to use the default column.
-- `label` is, despite its name, the X offset of the left arrow from that column, or 0 to place it from the text width.
-- `unit` is, despite its name, the X offset of the right arrow from that column, or 0 for the default of 16.
+- `valueX` is the screen X at which the menu item draws the value right aligned, or 0 to use the default column.
+- `leftArrowX` is the X offset of the left arrow from that column, or 0 to place it from the text width.
+- `rightArrowX` is the X offset of the right arrow from that column, or 0 for the default of 16.
 
 ### struct StatsScoreCond
 

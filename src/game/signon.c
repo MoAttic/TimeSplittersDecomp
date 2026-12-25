@@ -16,12 +16,12 @@
  * @invariant `onchange` is called by gvSetValue with the variable and its old value. It MAY be
  *   null.
  * @invariant `fmtArg` is the suffix printed after the number, or 0 for none.
- * @invariant `unk1c` is the screen X at which the menu item draws the value right aligned, or 0 to
- *   use the default column.
- * @invariant `label` is, despite its name, the X offset of the left arrow from that column, or 0 to
- *   place it from the text width.
- * @invariant `unit` is, despite its name, the X offset of the right arrow from that column, or 0
- *   for the default of 16.
+ * @invariant `valueX` is the screen X at which the menu item draws the value right aligned, or 0
+ *   to use the default column.
+ * @invariant `leftArrowX` is the X offset of the left arrow from that column, or 0 to place it from
+ *   the text width.
+ * @invariant `rightArrowX` is the X offset of the right arrow from that column, or 0 for the
+ *   default of 16.
  */
 typedef struct {
 	int value;
@@ -31,9 +31,9 @@ typedef struct {
 	signonGVDisp *disp;
 	void (*onchange)(void *, int);
 	int fmtArg;
-	int unk1c;
-	int label;
-	int unit;
+	int valueX;
+	int leftArrowX;
+	int rightArrowX;
 } GameVar;
 #include "../../include/mcard.h"
 #include "../../include/signon_layout.h"
@@ -441,53 +441,34 @@ void signonCheckSlot(int *file, int slot) {
  * @param source Memory card number the file came from.
  */
 void signonAddFile(int *header, int source) {
-    register int i __asm__("$19");
-    Signon *s;
-    SignonInfo *info;
-    register int *ids __asm__("$23");
-    register int *file __asm__("$20") = header;
-    register int slot __asm__("$22") = source;
-    signonCheckSlot(file, slot);
-    __asm__("" : "+r"(slot));
-    __asm__("" : "+r"(slot));
-    i = 0;
-    s = (Signon *)(file + 4);
-    if (s->name[0]) {
-        info = signoninfo;
-        ids = &info->fileid;
-        do {
-
-            register int n __asm__("$18");
-            int j;
-
-            n = signonCount();
-            j = 0;
-            i++;
-        check:
-            __asm__("" : "+r"(j));
-            if (j < n) {
-                if (!strcmp((const char *)signonarray[j].name, (const char *)s->name) &&
-                    ids[j * 2] == file[1]) {
-                    info[j].slot = slot;
-                    goto next;
-                }
-                j++;
-                goto check;
-            }
-            n = signonGetFree();
-            if (n >= 0) {
-                signonarray[n] = *s;
-                ids[n * 2] = file[1];
-                info[n].slot = slot;
-                __asm__("" : : "r"(n));
-            }
-        next:
-            __asm__("" : "+r"(i));
-            if (i >= 16)
-                break;
-            s = &((Signon *)(file + 4))[i];
-        } while (s->name[0]);
-    }
+	Signon *s;
+	int i = 0;
+	signonCheckSlot(header, source);
+	s = (Signon *)(header + 4);
+	while (s->name[0]) {
+		int n = signonCount();
+		int j;
+		for (j = 0; j < n; j++) {
+			if (!strcmp((const char *)signonarray[j].name, (const char *)s->name) &&
+			    signoninfo[j].fileid == header[1]) {
+				break;
+			}
+		}
+		if (j < n) {
+			signoninfo[j].slot = source;
+		} else {
+			n = signonGetFree();
+			if (n >= 0) {
+				signonarray[n] = *s;
+				signoninfo[n].fileid = header[1];
+				signoninfo[n].slot = source;
+			}
+		}
+		if (++i >= 16) {
+			break;
+		}
+		s = &((Signon *)(header + 4))[i];
+	}
 }
 
 
