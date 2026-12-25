@@ -661,7 +661,8 @@ def lui_constant(text):
 
 
 def float_loads(body, mode):
-    """Keep -G8 for small data. Only units without a pool need long li.s expanded."""
+    """Keep -G8 for small data. Only units without a pool need long li.s expanded. A float that lives in a general
+    register takes no mtc1, and the GNU assembler already loads it with lui and ori."""
     if mode == "lit4":
         return body
     if mode != "immediate":
@@ -669,7 +670,7 @@ def float_loads(body, mode):
     out = []
     for line in body:
         i = insn(line)
-        if i and i[0] == "li.s" and len(i[1]) == 2:
+        if i and i[0] == "li.s" and len(i[1]) == 2 and i[1][0].startswith("$f"):
             dest, text = i[1]
             bits = float_bits(text)
             if bits is not None and bits & 0xffff:
@@ -995,8 +996,12 @@ def r5900_short_loops(body):
                             w = 2
                     elif c[0] == "la":
                         w = 2
-                    elif c[0] == "li.s" and len(c[1]) == 2 and lui_constant(c[1][1]):
-                        w = 2
+                    elif c[0] == "li.s" and len(c[1]) == 2:
+                        # lui and mtc1 in an FP register; lui, plus ori for a nonzero low half, in a general one.
+                        if c[1][0].startswith("$f"):
+                            w = 2 if lui_constant(c[1][1]) else 1
+                        else:
+                            w = 1 if lui_constant(c[1][1]) else 2
                     words += w
                 if not aborted and words < 5:
                     pad = ["\tnop"] * (5 - words)

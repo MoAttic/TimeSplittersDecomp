@@ -34,6 +34,10 @@ class FloatLoadTests(unittest.TestCase):
             "\tmtc1\t$1,$f12", "\t.set\tpop",
         ])
 
+    def test_general_register_load_is_left_to_the_assembler(self):
+        body = ["\tli.s\t$3,1.57079637050628662109e0", "\tli.s\t$4,1.5"]
+        self.assertEqual(float_loads(body, "immediate"), body)
+
     def test_zero_low_half_keeps_short_load(self):
         body = ["\tli.s\t$f0,-1.0", "\tli.s\t$f1,0.0"]
         self.assertEqual(float_loads(body, "immediate"), body)
@@ -650,6 +654,11 @@ class R5900ShortLoopTests(unittest.TestCase):
                 "\t.set\treorder",
             ],
         )
+
+    def test_counts_general_register_float_load_as_lui_and_ori(self):
+        loop = ["$L40:", "\tli.s\t$3,1.10000002384185791016e0", "\taddiu\t$2,$2,-1", "\taddu\t$4,$4,$3"]
+        got = r5900_short_loops(loop + ["\tbnez\t$2,$L40"])
+        self.assertEqual(got.count("\tnop"), 2)  # one pad and the branch slot
 
     def test_skips_short_loop_containing_inner_call(self):
         body = [

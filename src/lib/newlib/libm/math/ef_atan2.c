@@ -131,9 +131,7 @@ float __ieee754_atan2f(float y, float x)
 	/* compute y/x */
 	k = (iy - ix) >> 23;
 	if (k > 60)
-		/* z = pi_o_2 + 0.5 * pi_lo. z lives in a general register here, and
-		 * tools/cc.py expands li.s into an FP register whatever the target is. */
-		__asm__("lui %0,0x3fc9\n\tori %0,%0,0x0fdc" : "=r"(z));
+		z = pi_o_2 + (float)0.5 * pi_lo;
 	else if (hx < 0 && k < -60)
 		z = 0.0; /* |y|/x < -2**60 */
 	else
