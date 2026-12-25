@@ -2,25 +2,9 @@
 #include "../../include/boss.h"
 
 
-#ifdef VERSION_US_2_0
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-	"\t.globl textbox\n"
-	"textbox:\n"
-	"\t.word 0x00000000\n"
-	"\t.popsection\n"
-	".pushsection .bss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl tbinfo\n"
-	"tbinfo:\n"
-	"\t.space 240\n"
-	"\t.popsection\n"
-);
-#else
+#ifndef VERSION_US_2_0
 __asm__(
 	".include \"asm/data/front/textbox.c.0/sdata.s\"\n"
-	".include \"asm/data/front/textbox.c.0/bss.s\"\n"
 #ifdef VERSION_US_1_1
 	".pushsection .rodata\ntextbox_help:\n.popsection\n"
 	".include \"asm/data/front/textbox.c.0/rodata.s\"\n"
@@ -384,3 +368,10 @@ unsigned char chartab2[56] = {
 	'?','1','2','3','4','5','6','7','8','9','0','!',0xfc,0xfc,0xfc,0xfd,
 	0xfd,0xfd,0xfd,0xfe,0xfe,0xff,0xff,0
 };
+
+/** Keyboard state of each player. */
+StringEdit tbinfo[4] __attribute__((section(".bss"))) = { { 0 } };
+#ifdef VERSION_US_2_0
+/** Keyboard the editing code is working on. */
+StringEdit *textbox __attribute__((section(".sdata"))) = 0;
+#endif
