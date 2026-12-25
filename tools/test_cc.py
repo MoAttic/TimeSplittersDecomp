@@ -8,6 +8,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cc import div_nops, float_loads, kept_slots, label_nops, lis_slots, r5900_mfc1_mult, r5900_mult, r5900_short_loops, sdk_short_loops  # noqa: E402
+from ablate import candidates, function_span, reduce  # noqa: E402
+from unit_diff import differences, functions, mirror  # noqa: E402
 
 
 class FloatLoadTests(unittest.TestCase):
@@ -670,6 +672,52 @@ class R5900ShortLoopTests(unittest.TestCase):
             "\tbeqz\t$2,$L30",
         ]
         self.assertEqual(r5900_short_loops(body), body)
+
+class UnitDiffTests(unittest.TestCase):
+    def test_functions_drop_addresses_and_trailing_padding(self):
+        dump = ("00000000 <f>:\n   0:\tjal\t40 <g>\n\t\t\t0: R_MIPS_26\tg\n   4:\tnop\n"
+                "00000008 <g>:\n   8:\tjr\tra\n   c:\tnop\n")
+        self.assertEqual(functions(dump), {"f": ["jal <g>", "R_MIPS_26 g"], "g": ["jr ra"]})
+
+    def test_differences_name_functions_and_sections(self):
+        old = ({"f": ["nop"], "g": ["jr ra"]}, {".sdata": "a", ".bss": 4})
+        new = ({"f": ["nop"], "g": ["jr t0"]}, {".sdata": "b", ".bss": 4})
+        self.assertEqual(differences(old, new), ["g", ".sdata"])
+        self.assertEqual(differences(old, new, "f"), [])
+        self.assertEqual(differences(old, new, "g"), ["g"])
+
+    def test_mirror_replaces_only_the_unit(self):
+        with tempfile.TemporaryDirectory() as td:
+            root, tree = os.path.join(td, "root"), os.path.join(td, "tree")
+            for path, text in (("src/fx/a.c", "old"), ("src/fx/b.c", "other"), ("include/a.h", "header")):
+                os.makedirs(os.path.join(root, os.path.dirname(path)), exist_ok=True)
+                with open(os.path.join(root, path), "w") as f:
+                    f.write(text)
+            candidate = os.path.join(td, "new.c")
+            with open(candidate, "w") as f:
+                f.write("new")
+            os.mkdir(tree)
+            mirror(root, "src/fx/a.c", candidate, tree)
+            for path, text in (("src/fx/a.c", "new"), ("src/fx/b.c", "other"), ("src/fx/../../include/a.h", "header")):
+                with open(os.path.join(tree, path)) as f:
+                    self.assertEqual(f.read(), text)
+            with open(os.path.join(root, "src/fx/a.c")) as f:
+                self.assertEqual(f.read(), "old")
+
+
+class AblateTests(unittest.TestCase):
+    SOURCE = ('void f(void) {\n    register int a __asm__("$4") = 1;\n    __asm__("" : : "r"(a));\n'
+              '    __asm__("nop");\n}\nvoid g(void) {\n    register float b __asm__("$f1");\n}\n')
+
+    def test_candidates_stay_inside_the_function(self):
+        span = function_span(self.SOURCE, "g")
+        removed = [self.SOURCE[start:end] for start, end, _new in candidates(self.SOURCE, span)]
+        self.assertEqual(removed, ['register float b __asm__("$f1")', ' __asm__("$f1")'])
+
+    def test_reduce_keeps_what_changes_the_result(self):
+        got = reduce(self.SOURCE, lambda text: '__asm__("$f1")' in text, "f")
+        self.assertEqual(got, self.SOURCE.replace('register int a __asm__("$4")', "int a")
+                         .replace('    __asm__("" : : "r"(a));\n', ""))
 
 
 if __name__ == "__main__":
