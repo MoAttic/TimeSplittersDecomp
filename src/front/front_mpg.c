@@ -3589,11 +3589,6 @@ void fxSelectCharInit(int player, int chr) {
 #define FLASH_STEP (updateframesf * 4.8f * STAGE_FRAME)
 #endif
 
-/* The EE uses 32-bit address addition for the two fxNewChr loads. */
-__asm__(".macro la reg, symbol\n"
-        "lui \\reg, %hi(\\symbol)\n"
-        "addiu \\reg, \\reg, %lo(\\symbol)\n"
-        ".endm");
 /**
  * Animates the sliding change of preview characters and the camera flash.
  *
@@ -3679,7 +3674,6 @@ void fxSelectCharTick(int story) {
     else
         phi[front->activePlayer][0] = 180.0f - fxStageScalar[front->activePlayer] * 60.0f;
 }
-__asm__(".purgem la");
 #undef STAGE_FAST
 #undef STAGE_NORMAL
 #undef STAGE_STEP
