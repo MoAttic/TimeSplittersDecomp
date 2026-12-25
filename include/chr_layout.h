@@ -229,11 +229,13 @@ struct CnChr {
     int prevBehavior;
     /** State to enter after sleeping; for some states bit values come from the spawn data. */
     int queuedBehavior;
+    /** Step within the current state, or a patrol path index for spawned characters. */
+    int stateId;
     /**
-     * stateId: Step within the current state, or a patrol path index for spawned characters. stateTime: State counter,
-     * reset by the pillar alien state.
+     * Seconds limit of the current state, compared with stateSeconds by the attack and patrol states; the distance to
+     * a point in one state. The pillar alien state resets it to 0.
      */
-    int stateId, stateTime;
+    float stateTime;
     /** Debug name of the current state, copied with a 30-byte limit. */
     char stateName[32];
     /**

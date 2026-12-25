@@ -52,8 +52,6 @@ void *lvGetLevelSetup(int level);
 #define CHR(prop) ((EnemyChr *)(prop)->door)
 /* Object instance of a character prop. */
 #define INST(prop) ((ChrInstance *)(prop)->ob)
-/* stateTime is declared int in CnChr, but the attack and patrol states keep seconds in it as a float. */
-#define STATE_LIMIT(c) (*(float *)&(c)->stateTime)
 
 
 
@@ -3138,7 +3136,7 @@ void attack(Enemy *e) {
         if (squared > 0.45f * 0.45f) {
             c->stateId = 13;
             c->stateSeconds = 0;
-            STATE_LIMIT(c) = sqrtf(squared);
+            c->stateTime = sqrtf(squared);
         } else c->stateId = 3;
         break;
     case 13:
@@ -5804,9 +5802,9 @@ void enemyAmbushWallRight(Enemy *e) {
             setAnim(e, 458, 0.0f, 1.0f);
             c->stateSeconds = 0.0f;
             if ((newrnd() * (1.0f / 4294967296.0f)) > 0.25f)
-                STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) + 1.0f;
+                c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) + 1.0f;
             else
-                STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 2.0f;
+                c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 2.0f;
             c->stateId = 4;
         } else if (!curAnim(e, 456) && checkInFrontOfPad(c->curpad, ((Enemy *)c->target)->pos, 0.0f)) {
             e->yaw += 180.0f;
@@ -5827,7 +5825,7 @@ void enemyAmbushWallRight(Enemy *e) {
         }
         return;
     case 4:
-        if (c->stateSeconds > STATE_LIMIT(c) && curAnimComplete(INST(e))) {
+        if (c->stateSeconds > c->stateTime && curAnimComplete(INST(e))) {
             if (updateframesi > 0) soundStart(138, 0);
             c->stateId = 1;
             e->pos[0] = levelpads[c->curpad].pos[0];
@@ -5962,9 +5960,9 @@ void enemyAmbushWallLeft(Enemy *e) {
             setAnim(e, 456, 0.0f, 1.0f);
             c->stateSeconds = 0.0f;
             if ((newrnd() * (1.0f / 4294967296.0f)) > 0.25f)
-                STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) + 1.0f;
+                c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) + 1.0f;
             else
-                STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 2.0f;
+                c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 2.0f;
             c->stateId = 4;
         } else if (!curAnim(e, 456) && checkInFrontOfPad(c->curpad, ((Enemy *)c->target)->pos, 0.0f)) {
             e->yaw += 180.0f;
@@ -5985,7 +5983,7 @@ void enemyAmbushWallLeft(Enemy *e) {
         }
         return;
     case 4:
-        if (c->stateSeconds > STATE_LIMIT(c) && curAnimComplete(INST(e))) {
+        if (c->stateSeconds > c->stateTime && curAnimComplete(INST(e))) {
             if (updateframesi > 0) soundStart(138, 0);
             c->stateId = 1;
             e->pos[0] = levelpads[c->curpad].pos[0];
@@ -6088,29 +6086,29 @@ void enemyAmbushCrouch(Enemy *e) {
     case 0:
         enemySetMoveMode(e, 4);
         c->stateId = 1;
-        STATE_LIMIT(c) = CROUCH_RND() * 2.0f + 0.5f;
+        c->stateTime = CROUCH_RND() * 2.0f + 0.5f;
         c->stateSeconds = 0;
         c->testPoint[0] = e->yawMin;
         break;
     case 1:
         enemySetMoveMode(e, 4);
-        if (c->stateSeconds > STATE_LIMIT(c) && !enemyFiredAt(e)) {
+        if (c->stateSeconds > c->stateTime && !enemyFiredAt(e)) {
             c->stateId = 2;
-            STATE_LIMIT(c) = CROUCH_RND() * 0.01f + 0.2f;
+            c->stateTime = CROUCH_RND() * 0.01f + 0.2f;
             c->stateSeconds = 0;
         }
         break;
     case 2:
         c->animFlags &= ~4;
         enemySetMoveMode(e, 8);
-        if (c->stateSeconds > STATE_LIMIT(c)) {
+        if (c->stateSeconds > c->stateTime) {
             if (!(c->stateFlags & 0x400) && dist > 100.0f && CROUCH_RND() < 0.2f) {
                 c->stateId = 3;
             } else if (c->targetVisible) {
                 c->stateId = 5;
                 c->stateFlags |= 6;
 #ifndef VERSION_US_1_1
-                STATE_LIMIT(c) = CROUCH_RND() * 0.01f + 0.2f;
+                c->stateTime = CROUCH_RND() * 0.01f + 0.2f;
                 c->stateSeconds = 0;
 #endif
             }
@@ -6137,14 +6135,14 @@ void enemyAmbushCrouch(Enemy *e) {
     case 4:
         if (curAnimComplete(INST(e))) {
             c->stateId = 1;
-            STATE_LIMIT(c) = CROUCH_RND() * 3.0f + 3.0f;
+            c->stateTime = CROUCH_RND() * 3.0f + 3.0f;
         }
         break;
     case 5:
 #ifdef VERSION_US_1_1
         if (!(c->stateFlags & 2))
 #else
-        if (!(c->stateFlags & 2) && c->stateSeconds > STATE_LIMIT(c))
+        if (!(c->stateFlags & 2) && c->stateSeconds > c->stateTime)
 #endif
         {
 #ifdef VERSION_US_1_1
@@ -6152,25 +6150,25 @@ void enemyAmbushCrouch(Enemy *e) {
             if (r < 0.4f) {
                 enemySetMoveMode(e, 4);
                 c->stateId = 1;
-                STATE_LIMIT(c) = CROUCH_RND() * 2.0f + 0.5f;
+                c->stateTime = CROUCH_RND() * 2.0f + 0.5f;
                 c->stateSeconds = 0;
             } else if (r < 0.8f) c->stateId = 6;
             else {
                 c->stateId = 2;
-                STATE_LIMIT(c) = 0.1f;
+                c->stateTime = 0.1f;
                 c->stateSeconds = 0;
             }
 #else
             float r = CROUCH_RND();
             if (r < 0.3) {
                 c->stateId = 2;
-                STATE_LIMIT(c) = 0.1f;
+                c->stateTime = 0.1f;
                 c->stateSeconds = 0;
             } else if (r < 0.7 && !(c->stateFlags & 0x8000)) c->stateId = 6;
             else {
                 enemySetMoveMode(e, 4);
                 c->stateId = 1;
-                STATE_LIMIT(c) = CROUCH_RND() * 2.0f + 0.5f;
+                c->stateTime = CROUCH_RND() * 2.0f + 0.5f;
                 c->stateSeconds = 0;
             }
 #endif
@@ -6178,7 +6176,7 @@ void enemyAmbushCrouch(Enemy *e) {
         if (!c->targetVisible) {
             enemySetMoveMode(e, 4);
             c->stateId = 1;
-            STATE_LIMIT(c) = CROUCH_RND() * 2.0f + 0.5f;
+            c->stateTime = CROUCH_RND() * 2.0f + 0.5f;
             c->stateSeconds = 0;
             c->stateFlags &= ~2u;
         }
@@ -6202,7 +6200,7 @@ void enemyAmbushCrouch(Enemy *e) {
             if (curAnim(e, 478) && CROUCH_FRAME > 0.5f && CROUCH_FRAME < 1.5f && !(c->stateFlags & 2)) c->stateFlags |= 6;
 #endif
             if (curAnimComplete(INST(e))) {
-                STATE_LIMIT(c) = CROUCH_RND() * 0.01f + 0.2f;
+                c->stateTime = CROUCH_RND() * 0.01f + 0.2f;
                 c->stateSeconds = 0;
                 c->stateId = 2;
                 setAnim(e, 113, 0.25f, 1.0f);
@@ -6314,22 +6312,22 @@ void enemySnipe1(Enemy *e) {
     case 0:
         enemySetMoveMode(e, 8);
         c->stateId = 2;
-        STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 0.5f;
+        c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 0.5f;
         c->stateSeconds = 0.0f;
         c->spread *= 0.25f;
         break;
     case 1:
         enemySetMoveMode(e, 4);
-        if (c->stateSeconds > STATE_LIMIT(c)) {
+        if (c->stateSeconds > c->stateTime) {
             c->stateId = 2;
-            STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 0.5f + 0.2f;
+            c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 0.5f + 0.2f;
             c->stateSeconds = 0.0f;
         }
         break;
     case 2:
         c->animFlags &= ~4;
         enemySetMoveMode(e, 8);
-        if (c->stateSeconds > STATE_LIMIT(c)) {
+        if (c->stateSeconds > c->stateTime) {
             c->stateId = 3;
             c->stateFlags |= 2;
         }
@@ -6340,13 +6338,13 @@ void enemySnipe1(Enemy *e) {
             if (newrnd() * (1.0f / 4294967296.0f) < 0.1f) {
                 enemySetMoveMode(e, 4);
                 c->stateId = 1;
-                STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
+                c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
                 c->stateSeconds = 0.0f;
                 break;
             }
 #endif
             c->stateId = 2;
-            STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
+            c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
             c->stateSeconds = 0.0f;
         } else enemySetMoveMode(e, 8);
         break;
@@ -6360,11 +6358,11 @@ void enemySnipe1(Enemy *e) {
             {
                 enemySetMoveMode(e, 8);
                 c->stateId = 2;
-                STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
+                c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
                 c->stateSeconds = 0.0f;
             } else {
                 c->stateId = 1;
-                STATE_LIMIT(c) = newrnd() * (1.0f / 4294967296.0f) + 1.0f;
+                c->stateTime = newrnd() * (1.0f / 4294967296.0f) + 1.0f;
                 c->stateSeconds = 0.0f;
             }
         }
@@ -6421,7 +6419,7 @@ void enemyWindow(Enemy *e) {
     case 0:
         enemySetMoveMode(e, 8);
         c->stateId = 2;
-        STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 0.5f;
+        c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 0.5f;
         c->stateSeconds = 0.0f;
         c->spread *= 0.25f;
         break;
@@ -6429,9 +6427,9 @@ void enemyWindow(Enemy *e) {
         c->stateFlags &= ~2u;
         c->stateFlags &= ~4u;
         enemySetMoveMode(e, 4);
-        if (c->stateSeconds > STATE_LIMIT(c)) {
+        if (c->stateSeconds > c->stateTime) {
             c->stateId = 2;
-            STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 0.5f + 0.2f;
+            c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 0.5f + 0.2f;
             c->stateSeconds = 0.0f;
         }
         break;
@@ -6441,10 +6439,10 @@ void enemyWindow(Enemy *e) {
         if (fired) {
             enemySetMoveMode(e, 4);
             c->stateId = 1;
-            STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
+            c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
             c->stateSeconds = 0.0f;
         }
-        if (c->stateSeconds > STATE_LIMIT(c)) {
+        if (c->stateSeconds > c->stateTime) {
             c->stateId = 3;
             c->stateFlags |= 6;
         }
@@ -6454,11 +6452,11 @@ void enemyWindow(Enemy *e) {
             if (fired || (newrnd() * (1.0f / 4294967296.0f)) < 0.1f) {
                 enemySetMoveMode(e, 4);
                 c->stateId = 1;
-                STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
+                c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
                 c->stateSeconds = 0.0f;
             } else {
                 c->stateId = 2;
-                STATE_LIMIT(c) = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
+                c->stateTime = (newrnd() * (1.0f / 4294967296.0f)) * 2.0f + 1.0f;
                 c->stateSeconds = 0.0f;
             }
         } else {
@@ -6489,7 +6487,7 @@ void enemyNoRoute(Enemy *e) {
     switch (c->stateId) {
     case 0:
         c->stateId = 3;
-        STATE_LIMIT(c) = newrnd() * (1.0f / 4294967296.0f) * 2.0f + 0.5f;
+        c->stateTime = newrnd() * (1.0f / 4294967296.0f) * 2.0f + 0.5f;
         c->stateSeconds = 0;
         c->curpad = closestpad(e->pos, c->stateSeconds);
         break;
@@ -6533,7 +6531,7 @@ void enemyNoRoute(Enemy *e) {
         break;
     case 3:
         if (c->target && c->targetVisible) {
-            if (c->stateSeconds > STATE_LIMIT(c)) {
+            if (c->stateSeconds > c->stateTime) {
                 c->stateId = 4;
                 c->stateFlags |= 2;
             }
@@ -6542,7 +6540,7 @@ void enemyNoRoute(Enemy *e) {
     case 4:
         if (!(c->stateFlags & 2)) {
             c->stateId = 3;
-            STATE_LIMIT(c) = newrnd() * (1.0f / 4294967296.0f) * 0.5f + 0.2f;
+            c->stateTime = newrnd() * (1.0f / 4294967296.0f) * 0.5f + 0.2f;
             c->stateSeconds = 0;
         }
         break;
