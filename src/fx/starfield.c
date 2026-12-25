@@ -222,134 +222,10 @@ int dlSetZB(int mode);
 void dlSelectTextureKick(int texture);
 int dlSetBlend(int mode);
 
-/* The EE issues the origin load between setup of the three position
-   pointers. Defer compiler operations by name to share their operands. */
-#define TAKE(op, args) ".macro " #op " " args "\n.purgem " #op "\n"
-#define KEEP(op, name) TAKE(op, #name ":vararg") \
-    ".macro " #name "\n.purgem " #name "\n" #op " \\" #name "\n.endm\n"
-#define FOUR_ENDS ".endm\n.endm\n.endm\n.endm\n"
-
-__asm__(TAKE(lui, "origin,originHi")
-        TAKE(lui, "starsBase,starsHi")
-        TAKE(addiu, "ptr,hi,originLo")
-        TAKE(ldl, "pair,upper")
-        TAKE(ldr, "pair2,lower")
-        TAKE(lw, "last,tail")
-        TAKE(sdl, "pair3,top")
-        TAKE(sdr, "pair4,bottom")
-        TAKE(sw, "last2,endSlot")
-        TAKE(addiu, "base,src,starsLo")
-        KEEP(li, visible)
-        TAKE(li, "mask,bits")
-        ".macro rgbHigh\n.purgem rgbHigh\nli $2,\\bits\n.endm\n"
-        KEEP(li.s, one)
-        KEEP(daddu, startIndex)
-        KEEP(mtc1, zero)
-        KEEP(addu, colourPtr)
-        KEEP(li.s, radius)
-        KEEP(addu, speedPtr)
-        KEEP(li.s, distance)
-        KEEP(daddu, starPtr)
-        KEEP(sw, markVisible)
-        KEEP(daddu, startOffset)
-        KEEP(addu, yPtr)
-        KEEP(addu, zPtr)
-        TAKE(ori, "mask2,maskHi,low")
-        ".macro rgbLow\n.purgem rgbLow\nori $2,$2,\\low\n.endm\n"
-        "lui $2,\\starsHi\nlui $3,\\originHi\naddiu \\base,$2,\\starsLo\n"
-        "distance\nvisible\nradius\nmarkVisible\nstartIndex\nzero\nyPtr\none\nzPtr\n"
-        "addiu $2,$3,\\originLo\nldl $4,7($2)\nldr $4,0($2)\nlw $5,8($2)\n"
-        "sdl $4,\\top\nsdr $4,\\bottom\nsw $5,\\endSlot\n"
-        "colourPtr\nspeedPtr\nstarPtr\nstartOffset\n"
-        "starPosition\n"
-        FOUR_ENDS FOUR_ENDS FOUR_ENDS FOUR_ENDS FOUR_ENDS FOUR_ENDS ".endm\n");
-
-/* The first room advances a byte offset and keeps a copy of the
-   current star for the colour lookup. Use its base for the age field. */
-__asm__(".macro starPosition\n"
-        TAKE(addu, "entry,base,offset")
-        KEEP(l.s, readX)
-        KEEP(l.s, readZ)
-        TAKE(lui, "copy,ageHi")
-        KEEP(l.s, readDX)
-        TAKE(addiu, "ageBase,hi,ageLo")
-        TAKE(l.s, "y,yslot")
-        KEEP(mul.s, xSlope)
-        TAKE(addu, "age,left,right")
-        TAKE(li, "size,bytes")
-        KEEP(mul.s, ySlope)
-        KEEP(l.s, readAge)
-        KEEP(mul.s, scaleX)
-        TAKE(mult, "product,index,step")
-        "addu \\entry,\\base,\\offset\nreadX\nreadZ\ndaddu \\copy,\\entry,$0\n"
-        "l.s \\y,4(\\copy)\nli $5,\\bytes\nreadDX\nxSlope\n"
-        "addu \\entry,\\base,16\nmult $5,\\index,$5\nySlope\n"
-        "addu \\age,\\offset,\\entry\nscaleX\nreadAge\nstarColour\n"
-        FOUR_ENDS FOUR_ENDS FOUR_ENDS ".endm\n.endm\n.endm\n");
-
-/* Interleave the first room's projection, colour packing and age update. */
-__asm__(".macro starColour\n"
-        KEEP(mul.s, depth)
-        KEEP(li.s, startZ)
-        KEEP(mul.s, scaleY)
-        KEEP(l.s, frames)
-        KEEP(mul.s, growX)
-        KEEP(li.s, peak)
-        TAKE(addu, "px,stack,xstep")
-        KEEP(add.s, projectZ)
-        KEEP(mul.s, growY)
-        TAKE(addu, "py,ybase,ystep")
-        TAKE(add.s, "x,zeroX,xvalue")
-        TAKE(addu, "pz,zbase,zstep")
-        KEEP(mul.s, opacity)
-        TAKE(lw, "rgb,slot")
-        TAKE(add.s, "y,zeroY,yvalue")
-        TAKE(s.s, "sx,xslot")
-        TAKE(and, "colour,input,mask")
-        TAKE(cvt.w.s, "integer,alpha")
-        TAKE(mfc1, "bits,from")
-        KEEP(s.s, storeY)
-        TAKE(s.s, "z,zslot")
-        TAKE(sll, "packed,val,shift")
-        KEEP(l.s, speed)
-        TAKE(or, "dest,channels,high")
-        KEEP(sw, storeColour)
-        KEEP(mul.s, advance)
-        "startZ\nscaleY\npeak\ngrowX\nframes\ndepth\naddu $2,\\stack,$5\n"
-        "growY\naddu \\py,\\ybase,$5\nadd.s \\x,\\xvalue,\\zeroX\naddu $5,\\zbase,$5\n"
-        "projectZ\nlw \\rgb,24($3)\nadd.s \\y,\\yvalue,\\zeroY\ns.s \\sx,0($2)\n"
-        "opacity\nrgbHigh\nstoreY\nrgbLow\ns.s \\z,0($5)\nand \\colour,\\input,$2\n"
-        "cvt.w.s $f0,\\alpha\nmfc1 $3,$f0\nspeed\nadvance\nsll $3,$3,\\shift\n"
-        "or \\dest,\\channels,$3\nstoreColour\nstarFire\n"
-        FOUR_ENDS FOUR_ENDS FOUR_ENDS FOUR_ENDS FOUR_ENDS FOUR_ENDS ".endm\n.endm\n.endm\n");
-
-/* Swap the two fire constants along with their uses. */
-__asm__(".macro starFire\n"
-        KEEP(li.s, fieldDepth)
-        "fieldDepth\n"
-        KEEP(li.s, fieldRadius)
-        KEEP(addu, fieldY)
-        KEEP(li.s, fieldOne)
-        "fieldOne\nfieldY\nfieldRadius\n"
-        KEEP(li.s, fieldStart)
-        "fieldStart\n"
-        KEEP(li.s, brightness)
-        "brightness\n"
-        TAKE(li.s, "unit,unitValue")
-        TAKE(li.s, "limit,limitValue")
-        "li.s \\unit,\\limitValue\nli.s \\limit,\\unitValue\n"
-        TAKE(sub.s, "delta,top,z")
-        "sub.s \\delta,\\unit,\\z\n"
-        TAKE(sub.s, "fade,one,t")
-        "sub.s \\fade,\\limit,\\t\n"
-        FOUR_ENDS FOUR_ENDS ".endm\n.endm\n.endm\n");
-#undef FOUR_ENDS
-#undef KEEP
-#undef TAKE
-
 /**
  * Draws the star field.
- * @behavior On level 17, ages and draws the star sets of whichever of rooms 11, 47 and 16 are visible.
+ * @behavior On level 17, ages and draws the star sets of whichever of rooms 11, 47 and 16 are visible. Room 47
+ * also draws the 50 space fires with their own texture.
  */
 void starfieldGfx(void)
 {
@@ -359,7 +235,7 @@ void starfieldGfx(void)
 	unsigned int fireCol[50] __attribute__((aligned(16)));
 	StarOrigin origin;
 	int visible;
-	register int showFire __asm__("$30");
+	int showFire;
 	int i, zb;
 
 	if (lvlevelnum != 17)
@@ -368,38 +244,20 @@ void starfieldGfx(void)
 	showFire = 0;
 
 	if (isroomvisible(11)) {
-		register Star *base __asm__("$18") = stars;
-		register float one __asm__("$f20") = 1;
-		register float zero __asm__("$f21") = 0;
-		float radius = 150;
-		float distance = 88;
-		register int idx __asm__("$16") = 0;
-		register unsigned int *tint __asm__("$19") = col;
-		char *speed = (char *)&base->dz;
-		Star *position = base;
-		register int offset __asm__("$17") = 0;
+		float depth11 = 88;
 
 		origin = starOrigin11;
 		visible = 1;
-		for (; idx < 200; idx++, tint++, speed += sizeof(Star), position++, offset += sizeof(Star)) {
-			Star *star = (Star *)(offset + (char *)base);
-			float *ages = &base->dy;
-			float *dy = (float *)(offset + (char *)ages);
-			register float age __asm__("$f4") = *dy;
-			register float zbase __asm__("$f6") = -100.0f;
-			register float opacity __asm__("$f3") = 127;
-			register float x __asm__("$f1") = zero + position->x * star->z * radius * age;
-			register float y __asm__("$f0") = zero + star->y * star->dx * radius * age;
-			register float z __asm__("$f2") = zbase + distance * age;
-			register unsigned int rgb __asm__("$4") = star->col;
-			pos[idx][0] = x;
-			pos[idx][1] = y;
-			pos[idx][2] = z;
-			*tint = (rgb & 0xffffff) | ((unsigned int)(int)(age * opacity) << 24);
-			*dy = age + updateframesf * *(float *)speed;
-			if (*dy >= one) {
-				*dy -= one;
-				setStar(idx);
+		for (i = 0; i < 200; i++) {
+			float age = stars[i].dy;
+			pos[i][0] = 0.0f + stars[i].x * stars[i].z * 150 * age;
+			pos[i][1] = 0.0f + stars[i].y * stars[i].dx * 150 * age;
+			pos[i][2] = -100.0f + depth11 * age;
+			col[i] = (stars[i].col & 0xffffff) | ((unsigned int)(int)(age * 127) << 24);
+			stars[i].dy = age + updateframesf * stars[i].dz;
+			if (stars[i].dy >= 1) {
+				stars[i].dy -= 1;
+				setStar(i);
 			}
 		}
 	}
@@ -410,10 +268,11 @@ void starfieldGfx(void)
 		origin = starOrigin47;
 		visible = 1;
 		for (i = 0; i < 200; i++) {
-			pos[i][0] = 0.0f + stars[i].x * stars[i].z * 150 * (1 - stars[i].dy);
-			pos[i][1] = 0.0f + stars[i].y * stars[i].dx * 150 * (1 - stars[i].dy);
+			float life = 1 - stars[i].dy;
+			pos[i][0] = 0.0f + stars[i].x * stars[i].z * 150 * life;
+			pos[i][1] = 0.0f + stars[i].y * stars[i].dx * 150 * life;
 			pos[i][2] = 40.0f + depth47 * stars[i].dy;
-			col[i] = (stars[i].col & 0xffffff) | ((unsigned int)(int)((1 - stars[i].dy) * 127) << 24);
+			col[i] = (stars[i].col & 0xffffff) | ((unsigned int)(int)(life * 127) << 24);
 			stars[i].dy += updateframesf * stars[i].dz;
 			if (stars[i].dy >= 1) {
 				stars[i].dy -= 1;
@@ -421,19 +280,23 @@ void starfieldGfx(void)
 			}
 		}
 		showFire = 1;
-		for (i = 0; i < 50; i++) {
-			int alpha;
-			firePos[i][0] = spacefires[i].v[0] * (1.0f - spacefires[i].v[3]);
-			firePos[i][1] = spacefires[i].v[1] * (1.0f - spacefires[i].v[3]);
-			firePos[i][2] = spacefires[i].v[2] + (130 - spacefires[i].v[2]) * spacefires[i].v[3];
-			alpha = (1.0f - spacefires[i].v[3]) * 127;
-			if (spacefires[i].v[3] < 0.05f)
-				fireCol[i] = ((unsigned int)alpha << 24) | 0x3355ff;
-			else
-				fireCol[i] = (spacefires[i].data.col & 0xffffff) | ((unsigned int)alpha << 24);
-			spacefires[i].v[3] += updateframesf * spacefires[i].v[4];
-			if (spacefires[i].v[3] >= 1)
-				spacefires[i].v[3] -= 1;
+		{
+			float fireDepth = 130;
+
+			for (i = 0; i < 50; i++) {
+				int alpha;
+				firePos[i][0] = spacefires[i].v[0] * (1.0f - spacefires[i].v[3]);
+				firePos[i][1] = spacefires[i].v[1] * (1.0f - spacefires[i].v[3]);
+				firePos[i][2] = spacefires[i].v[2] + (fireDepth - spacefires[i].v[2]) * spacefires[i].v[3];
+				alpha = (1.0f - spacefires[i].v[3]) * 127;
+				if (spacefires[i].v[3] < 0.05f)
+					fireCol[i] = ((unsigned int)alpha << 24) | 0x3355ff;
+				else
+					fireCol[i] = (spacefires[i].data.col & 0xffffff) | ((unsigned int)alpha << 24);
+				spacefires[i].v[3] += updateframesf * spacefires[i].v[4];
+				if (spacefires[i].v[3] >= 1)
+					spacefires[i].v[3] -= 1;
+			}
 		}
 	}
 
@@ -475,8 +338,6 @@ void starfieldGfx(void)
 		dlSetZB(zb);
 	}
 }
-
-__asm__(".p2align 3\n.purgem starPosition\n.purgem starColour\n.purgem starFire\n");
 
 Star stars[200] = { { 0 } };
 Fire spacefires[50] = { { { 0 } } };

@@ -129,7 +129,7 @@ Draws the star field.
 
 Behavior:
 
-- On level 17, ages and draws the star sets of whichever of rooms 11, 47 and 16 are visible.
+- On level 17, ages and draws the star sets of whichever of rooms 11, 47 and 16 are visible. Room 47 also draws the 50 space fires with their own texture.
 
 ---
 
