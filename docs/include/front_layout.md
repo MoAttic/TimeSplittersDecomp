@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](fp_bit.md) | [Up](../Home.md) | [Next](front_mpg.md)
+[Prev](fp_bit.md) | [Up](../Home.md) | [Next](front_mpg_layout.md)
 
 # front_layout
 
@@ -95,5 +95,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [include/front_mpg](front_mpg.md), [game_layout](game_layout.md), [include/ingame](ingame.md), [ingame_layout](ingame_layout.md), [mcseq_layout](mcseq_layout.md), [mm_main_layout](mm_main_layout.md), [soundtool_layout](soundtool_layout.md), [textbox_layout](textbox_layout.md), [front](../src/front/front.md), [src/front/front_mpg](../src/front/front_mpg.md)
+- Used By: [game_layout](game_layout.md), [include/ingame](ingame.md), [ingame_layout](ingame_layout.md), [mcseq_layout](mcseq_layout.md), [mm_main_layout](mm_main_layout.md), [soundtool_layout](soundtool_layout.md), [textbox_layout](textbox_layout.md), [front](../src/front/front.md), [front_mpg](../src/front/front_mpg.md)
 - Related Blobs: none

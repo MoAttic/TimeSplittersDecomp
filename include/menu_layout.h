@@ -58,25 +58,6 @@ typedef struct Menu {
 	void *pad;
 } Menu;
 
-/**
- * View of the current player with the controller number and aiming crosshair.
- * @behavior Reached through currentplayer by the menu code; read only there.
- */
-typedef struct {
-	/** Controller that drives the menu. */
-	int joynum;
-	/** Not accessed through this type. */
-	int pad[199];
-	/** Non-zero makes menuGfx draw the crosshair. */
-	int crosshair;
-	/** Not accessed through this type. */
-	int pad204[2];
-	/** Horizontal crosshair position from the window centre, scaled by 80 percent of the half width. */
-	float crosshair_x;
-	/** Vertical crosshair position from the window centre, scaled by 80 percent of the half height. */
-	float crosshair_y;
-} MenuPlayer;
-
 /** The global screen window record, whose active rectangle places menus. */
 typedef Window MenuWindow;
 

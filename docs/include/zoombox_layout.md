@@ -41,5 +41,5 @@ None.
 ## Related
 
 - Uses: [preload_layout](preload_layout.md)
-- Used By: [mm_menus_layout](mm_menus_layout.md), [soundtool_layout](soundtool_layout.md), [zoombox](../src/front/zoombox.md)
+- Used By: [front_mpg_layout](front_mpg_layout.md), [mm_menus_layout](mm_menus_layout.md), [soundtool_layout](soundtool_layout.md), [zoombox](../src/front/zoombox.md)
 - Related Blobs: none

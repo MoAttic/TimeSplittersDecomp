@@ -441,9 +441,9 @@ void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float di
     nearest = s_sdata_fltmax[0];
     if (pos) {
         for (i = 0; i < lvnumplayers; i++) {
-            delta[0] = pos[0] - players[i].pos[0];
-            delta[1] = pos[1] - players[i].pos[1];
-            delta[2] = pos[2] - players[i].pos[2];
+            delta[0] = pos[0] - players[i].eye[0];
+            delta[1] = pos[1] - players[i].eye[1];
+            delta[2] = pos[2] - players[i].eye[2];
             sq = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2];
             if (sq < nearest)
                 nearest = sq;
@@ -459,10 +459,10 @@ void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float di
     }
     *left = range;
     *right = range;
-    if (pos && lvnumplayers == 1 && ((SoundPlayer *)currentplayer)->view) {
+    if (pos && lvnumplayers == 1 && ((SoundPlayer *)currentplayer)->viewMatrix) {
         float dx;
         register float pan __asm__("$f3");
-        matrixVecRotAligned(((SoundPlayer *)currentplayer)->view, delta);
+        matrixVecRotAligned((float (*)[4])((SoundPlayer *)currentplayer)->viewMatrix, delta);
         d = sqrtf(delta[0] * delta[0] + delta[2] * delta[2]);
         dx = delta[0];
         pan = dx / d;

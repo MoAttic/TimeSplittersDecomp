@@ -6,53 +6,49 @@
 #include "credits_layout.h"
 #include "dmatag.h"
 #include "gui_layout.h"
+#include "ob_layout.h"
 #include "prop_layout.h"
 #include "types.h"
+#include "zoombox_layout.h"
+
+typedef struct PageInfo PageInfo;
 
 /**
- * 40-byte record holding the state of a message zoom box, also the type through which the front end reads page
- * definitions.
- * @behavior A page definition is a 16-byte FrontMpgPageDef record; PageInfo.def and FrontState.nextpage address it
- * through this type and use only those first 16 bytes. The zoomboxes array, owned by zoombox.c as ZoomboxState, is read
- * through this type to place message text.
- * @note For a zoom box, tick, draw, firstbox with pad0a, and drawAfter are its target rectangle x0, y0, x1, y1.
+ * Callback of a multiplayer front end page.
+ *
+ * @behavior Stored in a FrontMpgPageDef and called by the front end with the open page. Callbacks
+ *     that take no page are stored through a cast and ignore the argument.
+ */
+typedef void (*FrontMpgPageFunc)(PageInfo *page);
+
+/**
+ * Static definition of a multiplayer front end page, the 16 bytes the front end reads as a PageDef.
+ *
+ * @behavior frontPageSet queues a definition, frontTick runs tick each frame and frontGfx runs draw
+ *     before the page boxes and drawAfter after them.
  */
 typedef struct {
-    /** Page: per-frame function, called with the page. Zoom box: target x0. */
-    void *tick;
-    /** Page: draw function run before the page boxes. Zoom box: target y0. */
-    void *draw;
+    /** Per frame function, or null. */
+    FrontMpgPageFunc tick;
+    /** Draw function run before the page boxes, or null. */
+    FrontMpgPageFunc draw;
     /**
-     * Page: box focused on entry; pageIn writes the current focus back so that it is restored. Some pages also reuse it
-     * to keep the chosen game mode or player count.
+     * Box focused on entry. pageIn writes the current focus back so that it is restored, and some
+     * pages reuse it to keep the chosen game mode or player count.
      */
     u16 firstbox;
-    /** Unused half of a page definition; the upper half of zoom box x1. Not accessed. */
-    u16 pad0a;
-    /** Page: draw function run after the page boxes. Zoom box: target y1. */
-    void *drawAfter;
-    /** Zoom box fill colour; not used by page definitions. */
-    int fill;
-    /** Zoom box current left edge in pixels. */
-    int x;
-    /** Zoom box current top edge in pixels. */
-    int y;
-    /** Zoom box current width. */
-    int w;
-    /** Zoom box current height. */
-    int h;
-    /** Zoom box animation frames left; the message text is drawn only once it is 0. */
-    int closing;
-} PageDef40;
+    /** Draw function run after the page boxes, or null. */
+    FrontMpgPageFunc drawAfter;
+} FrontMpgPageDef;
 
 /**
  * One entry of a player's open page stack, the multiplayer view of a front end Page.
  * @behavior Filled by frontTick from the definition requested with frontPageSet; lives in static page storage while the
  * page is open. Page tick and draw functions receive it.
  */
-typedef struct {
-    /** Static definition of the page, a FrontMpgPageDef. */
-    PageDef40 *def;
+struct PageInfo {
+    /** Static definition of the page. */
+    FrontMpgPageDef *def;
     /** Id of the focused box; 0 for none, 0xffff when the pointer is over no box. */
     u16 cur;
     /** The page's selected word (Page.selected); not used by the multiplayer front end. */
@@ -61,7 +57,7 @@ typedef struct {
     void *boxes;
     /** Number of boxes; page ticks set it from stdMenumake. */
     int numboxes;
-} PageInfo;
+};
 
 /**
  * Per-player front end state, the multiplayer view of FrontDef.
@@ -84,8 +80,8 @@ typedef struct {
     int joyhold;
     /** Number of open pages; lowering it closes the top page. */
     int numpages;
-    /** FrontMpgPageDef waiting to be installed, or null. */
-    PageDef40 *nextpage;
+    /** Page definition waiting to be installed, or null. */
+    FrontMpgPageDef *nextpage;
     /** nextpageIdx: Page slot for nextpage. mouseX: Pointer position across. mouseY: Pointer position down. */
     int nextpageIdx, mouseX, mouseY;
     /** Box draw callback (FrontDef.onDraw); frontmpgReset clears it. */
@@ -157,47 +153,6 @@ typedef struct {
  * @behavior Reached through the door word of a preview prop; the block is owned by the character prop created by chrNew.
  */
 typedef CnChr CharData;
-
-/**
- * View of the record at offset 0x58 of an object instance, of which the front end reads one mode word.
- * @behavior Reached through FrontAnimOb.state on a preview character; read only.
- */
-typedef struct {
-    /** Three words at the offsets of Skeleton p0, p4 and flag; not accessed. */
-    int kind[3];
-    /** Selects the pose time given to the hand-held stage prop: 0 gives 1.05, nonzero 1.0919894. */
-    int mode;
-} FrontAnimState;
-
-/**
- * Front end view of the object instance of a preview character, weapon or stage prop.
- * @behavior Created with the prop by obInstNew. animTick reads the animation position and adjusts speed and part
- * visibility.
- */
-typedef struct {
-    /** Model pointer of the instance; instances sharing it share textures, which are freed with the last one. */
-    int id;
-    /** Not accessed. */
-    u8 pad4[84];
-    /** Animation record of the instance. */
-    FrontAnimState *state;
-    /** Per instance table; entries 6 and 7 give the attach index used to hang weapons on a character. */
-    int *parts;
-    /** Number of the animation playing. */
-    int anim;
-    /** Position in the animation; compared with time windows to time muzzle flashes and props. */
-    float frame;
-    /** animPos: Root position sampled from the animation. animPrev: Previous sample. Not accessed. */
-    float animPos[3], animPrev[3];
-    /** Position offset of the animation, rotated by the heading and added to the prop position when drawing. */
-    float offset[3];
-    /** Playback speed; 0 means stopped. */
-    float speed;
-    /** Not accessed. */
-    u8 pad90[148];
-    /** Part visibility mask (ObInstance.flags); bit 0 shows a weapon's muzzle flash. */
-    u16 bits;
-} FrontAnimOb;
 
 /**
  * A Prop used for the preview character, its weapons and its stage prop.

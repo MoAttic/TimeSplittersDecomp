@@ -91,7 +91,8 @@ typedef struct {
     char *name;
     /** colour: Team or player colour. team: Team number. */
     int colour, team;
-    int pad;
+    /** CnChr.hiddenFlags; not accessed by Last Stand. */
+    int hiddenFlags;
     /** Kill counts per victim. */
     short kills[108];
     /** Score. */

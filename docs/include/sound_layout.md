@@ -20,22 +20,6 @@ Behavior:
 
 - Alias of the SoundDef array sounds (1215 entries). The definition values are static data; soundReset, soundLoad and soundResetAfter maintain bufOffset, data, size and flag 0x80.
 
-### struct SoundPlayer
-
-```c
-struct SoundPlayer
-```
-
-View of a player record with the eye position and view matrix used to attenuate and pan sounds.
-
-Behavior:
-
-- The global players pointer is typed this way in the sound code; records are owned by the player module.
-
-Invariants:
-
-- The size is 1820 bytes, the players stride.
-
 ### struct SoundSlot
 
 ```c
@@ -56,6 +40,6 @@ None.
 
 ## Related
 
-- Uses: [preload_layout](preload_layout.md)
+- Uses: [player_layout](player_layout.md), [preload_layout](preload_layout.md)
 - Used By: [sound](../src/sound/sound.md)
 - Related Blobs: none

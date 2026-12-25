@@ -5,17 +5,26 @@
 
 typedef unsigned int BossWord;
 /**
- * View of an EE DMA channel register block that exposes the register at offset 0x80.
+ * Register block of one Emotion Engine DMA channel up to the scratchpad address register, each register on its own
+ * 16-byte boundary.
  * @behavior dmaSpr and dmaVif1 are hardware channel pointers obtained from sceDmaGetChan; nothing is allocated.
- * bossDmaFromSpr writes the scratchpad source address before starting a transfer.
- * @note Despite the name, offset 0x80 is where the channel block keeps the scratchpad address register, not the memory
- * address register at 0x10.
+ * bossDmaFromSpr writes the scratchpad address before starting a transfer.
  */
 typedef struct {
-    /** The other channel registers, not accessed through this view. */
-    unsigned char pad0[128];
-    /** Scratchpad address the SPR channel reads from, masked to 28 bits. */
-    unsigned int madr;
+    /** CHCR register: direction, mode, tag transfer and start bits; boot clears the tag transfer bit of VIF1. */
+    unsigned int chcr __attribute__((aligned(16)));
+    /** MADR register, the memory address. */
+    unsigned int madr __attribute__((aligned(16)));
+    /** QWC register, the transfer size in quadwords. */
+    unsigned int qwc __attribute__((aligned(16)));
+    /** TADR register, the address of the source chain tag. */
+    unsigned int tadr __attribute__((aligned(16)));
+    /** ASR0 register, the first saved tag address of the source chain call stack. */
+    unsigned int asr0 __attribute__((aligned(16)));
+    /** ASR1 register, the second saved tag address of the source chain call stack. */
+    unsigned int asr1 __attribute__((aligned(16)));
+    /** SADR register at offset 0x80: the scratchpad address the SPR channel reads from, masked to 28 bits. */
+    unsigned int sadr __attribute__((aligned(128)));
 } DmaChan;
 
 /**

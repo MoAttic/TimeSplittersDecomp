@@ -406,10 +406,10 @@ static void pagebackgroundGfx(PageInfo *page) {
     if (def == &characterselect_page || def == &storychr_page || def == &challengechr_page) {
         mode = 2;
     }
-    frontfxGfx(((void *)page->def == &goodies_page) ? 4 : mode);
+    frontfxGfx((page->def == &goodies_page) ? 4 : mode);
     if (!frontfxFinished(0)) return;
     dlSetDitherMatrix(2);
-    if ((void *)page->def != &characterselect_page && (void *)page->def != &storychr_page && (void *)page->def != &signon_page && (void *)page->def != &nplayers_page) {
+    if (page->def != &characterselect_page && page->def != &storychr_page && page->def != &signon_page && page->def != &nplayers_page) {
         Box *b = frontGetBox(page, page->cur);
         if (b && b->item && !(((FrontMpgMenuItem *)b->item)->itemflags & 0x8000)) {
             int extra = (((FrontMpgMenuItem *)b->item)->itemflags & 0x100) ? 15 : 11;
@@ -430,7 +430,7 @@ static void pagebackgroundGfx(PageInfo *page) {
 #endif
         }
     }
-    if ((void *)page->def != &characterselect_page && (void *)page->def != &storychr_page && (void *)page->def != &nplayers_page) {
+    if (page->def != &characterselect_page && page->def != &storychr_page && page->def != &nplayers_page) {
         if (mtreetitle[0]) {
             int x;
             if (fontflags & 1) {
@@ -776,7 +776,7 @@ static void messagePageDraw(void);
 static void messagePageDraw(void) {
     MsgBox *mb = &msgboxes[front->activePlayer];
     zoomboxGfx(front->activePlayer);
-    if (zoomboxes[front->activePlayer].closing == 0) {
+    if (zoomboxes[front->activePlayer].timer == 0) {
         guiDrawFormattedText(mb, zoomboxes[front->activePlayer].x + (zoomboxes[front->activePlayer].w / 2), zoomboxes[front->activePlayer].y + 3, 1, mb->colour, menuitem_bgcol);
     }
 }
@@ -2864,7 +2864,7 @@ char handicapTitle[16] __attribute__((section(".rodata"))) = "Select Handicap";
 void obFreeTextures(int id);
 void propDelete(CharProp *p);
 /* The animation words of a preview prop's object instance. */
-#define ANIM_OB(p) ((FrontAnimOb *)(p)->ob)
+#define ANIM_OB(p) ((ObInst *)(p)->ob)
 CharProp *chrNew(int type, int head, int alt, int chrnum, float x, float y, float z, float angle, int pad, int bbox);
 void obInstSetAnim(ObInstance *ob, int anim, float frame);
 void animStopImmediately(void);
@@ -2958,9 +2958,9 @@ void drawChar(CharProp *p) {
     float matrix[16] __attribute__((aligned(16)));
     float offset[4] __attribute__((aligned(16)));
     int zb;
-    offset[0] = ANIM_OB(p)->offset[0];
-    offset[1] = ANIM_OB(p)->offset[1];
-    offset[2] = ANIM_OB(p)->offset[2];
+    offset[0] = ANIM_OB(p)->a.x;
+    offset[1] = ANIM_OB(p)->a.y;
+    offset[2] = ANIM_OB(p)->a.z;
     matrixRotY(matrix, p->yaw * 3.1415927f / 180.0f);
     matrixVecRotAligned(matrix, offset);
     p->pos[0] += offset[0];
@@ -2976,9 +2976,9 @@ void drawChar(CharProp *p) {
     }
     p->pos[2] += offset[2];
     if (stageprop[front->activePlayer] && propdrawflag[front->activePlayer]) {
-        offset[0] = ANIM_OB(stageprop[front->activePlayer])->offset[0];
-        offset[1] = ANIM_OB(stageprop[front->activePlayer])->offset[1];
-        offset[2] = ANIM_OB(stageprop[front->activePlayer])->offset[2];
+        offset[0] = ANIM_OB(stageprop[front->activePlayer])->a.x;
+        offset[1] = ANIM_OB(stageprop[front->activePlayer])->a.y;
+        offset[2] = ANIM_OB(stageprop[front->activePlayer])->a.z;
         matrixRotY(matrix, stageprop[front->activePlayer]->yaw * 3.1415927f / 180.0f);
         matrixVecRotAligned(matrix, offset);
         stageprop[front->activePlayer]->pos[0] += offset[0];
@@ -4482,7 +4482,7 @@ void arcadePageDraw(PageInfo *page) {
     char *name;
 
     pagebackgroundGfx(page);
-    if (front->numpages >= 2 && (void *)front->pages[1].def == &arcade_mmload_page) return;
+    if (front->numpages >= 2 && front->pages[1].def == &arcade_mmload_page) return;
     old = textSelect(2);
     right = window.x1;
     box = frontGetBox(page, 2);
@@ -4556,7 +4556,7 @@ void arcadePageTick(PageInfo *page) {
     mtree[mtreepos - 1].title = 0;
     pageSet(arcadeTitle, &arcade_page);
     frontfxTick(0);
-    if (front->numpages >= 2 && (void *)front->pages[1].def == &arcade_mmload_page) return;
+    if (front->numpages >= 2 && front->pages[1].def == &arcade_mmload_page) return;
     mpg.playerFlags[0] &= ~48;
     next = mpg.arcadeIdx;
     do {
@@ -7390,14 +7390,14 @@ void animStopImmediately(void) {
     int count = frontmpg_numplayers;
     int player = 0;
     for (; player < count; player++) {
-        FrontAnimOb *ob = ANIM_OB(chrprops[player]);
+        ObInst *ob = ANIM_OB(chrprops[player]);
         CharProp *stage = stageprop[player];
-        ob->speed = 0;
+        ob->a.speed = 0;
         if (stage) {
-            FrontAnimOb *stageOb = ANIM_OB(stage);
-            int mode = ob->state->mode;
+            ObInst *stageOb = ANIM_OB(stage);
+            int mode = ob->skeleton->idx;
             float frame = 1.0919894f;
-            stageOb->speed = 0;
+            stageOb->a.speed = 0;
             if (!mode) {
                 frame = 1.05f;
             }
@@ -7451,7 +7451,7 @@ float sqrtf(float);
         g[SLOT]->poolIndex = SLOT;                                                                         \
         obInstSetAnim(g[SLOT]->ob, 1, 0.0f);                                                            \
         g[SLOT]->room = p->room;                                                                      \
-        propSetAttached(g[SLOT], p->ob, ANIM_OB(p)->parts[8 - n], n);                                        \
+        propSetAttached(g[SLOT], p->ob, ANIM_OB(p)->bones->boneMatrix[6 - n], n);                                        \
         g[SLOT]->room = p->room;                                                                      \
     }
 /**
@@ -7474,14 +7474,14 @@ void animTick(PageInfo *page) {
     if (id == 29 && gun[SLOT])
         gun[SLOT]->pos[0] = stage[SLOT]->pos[0];
     p->timer = 0;
-    if ((void *)page->def != &characterselect_page && (void *)page->def != &chrplayer_page &&
-        (void *)page->def != &storychrsel_page && (void *)page->def != &storychr_page && (void *)page->def != &challengechr_page)
+    if (page->def != &characterselect_page && page->def != &chrplayer_page &&
+        page->def != &storychrsel_page && page->def != &storychr_page && page->def != &challengechr_page)
         return;
     switch (state[SLOT]) {
     case 6:
         if (stageprop[SLOT]) {
-            ANIM_OB(stageprop[SLOT])->speed = 0;
-            if (!ANIM_OB(chrprops[SLOT])->state->mode)
+            ANIM_OB(stageprop[SLOT])->a.speed = 0;
+            if (!ANIM_OB(chrprops[SLOT])->skeleton->idx)
                 calPropMatrices(stageprop[SLOT]->ob, 1.05f);
             else
                 calPropMatrices(stageprop[SLOT]->ob, 1.0919894f);
@@ -7492,8 +7492,8 @@ void animTick(PageInfo *page) {
         float y = p->pos[1] - stage[SLOT]->pos[1];
         float z = p->pos[2] - stage[SLOT]->pos[2];
         float distance = sqrtf(x * x + y * y + z * z);
-        if (!curAnim(p, ANIM(0)) || (ANIM(0) == 524 && ANIM_OB(p)->speed > 0) ||
-            (ANIM(0) == 525 && ANIM_OB(p)->speed > 0) || (ANIM(0) == ANIM(2) && distance > 0.5f)) {
+        if (!curAnim(p, ANIM(0)) || (ANIM(0) == 524 && ANIM_OB(p)->a.speed > 0) ||
+            (ANIM(0) == 525 && ANIM_OB(p)->a.speed > 0) || (ANIM(0) == ANIM(2) && distance > 0.5f)) {
             if (ANIM(0) == 524 || ANIM(0) == 525)
                 setAnim(p, ANIM(0), 0, 0);
             else if (id == 29)
@@ -7527,7 +7527,7 @@ void animTick(PageInfo *page) {
             gun[SLOT]->poolIndex = SLOT;
             gun[SLOT]->room = p->room;
             if (id != 29)
-                propSetAttached(gun[SLOT], p->ob, ANIM_OB(p)->parts[7], 1);
+                propSetAttached(gun[SLOT], p->ob, ANIM_OB(p)->bones->boneMatrix[5], 1);
             gun[SLOT]->room = p->room;
             gundrawflag[SLOT] = 0;
         }
@@ -7542,7 +7542,7 @@ void animTick(PageInfo *page) {
                 gundrawflag2[SLOT] = 0;
             }
         }
-        if (stageprop[SLOT] && ANIM_OB(stageprop[SLOT])->anim != PROP(1)) {
+        if (stageprop[SLOT] && ANIM_OB(stageprop[SLOT])->a.anim != PROP(1)) {
             propDelete(stageprop[SLOT]);
             stageprop[SLOT] = 0;
             propdrawflag[SLOT] = 0;
@@ -7554,7 +7554,7 @@ void animTick(PageInfo *page) {
             stageprop[SLOT]->flags10 |= 0x1000000;
             propdrawflag[SLOT] = 0;
         } else if (stageprop[SLOT] && propdrawflag[SLOT]) {
-            if (!ANIM_OB(p)->state->mode)
+            if (!ANIM_OB(p)->skeleton->idx)
                 calPropMatrices(stageprop[SLOT]->ob, 1.05f);
             else
                 calPropMatrices(stageprop[SLOT]->ob, 1.0919894f);
@@ -7571,16 +7571,16 @@ void animTick(PageInfo *page) {
             stageprop[SLOT]->flags10 |= 0x1000000;
             propdrawflag[SLOT] = 0;
         } else if (ANIM(4) && stageprop[SLOT]) {
-            if (ANIM_OB(p)->anim != PROP(2) && !animplayed[SLOT][id] && PROP(2) != -1) {
+            if (ANIM_OB(p)->a.anim != PROP(2) && !animplayed[SLOT][id] && PROP(2) != -1) {
                 obInstSetAnim(stageprop[SLOT]->ob, PROP(2), 1);
                 propdrawflag[SLOT] = 0;
             }
-            if (!ANIM_OB(p)->state->mode)
+            if (!ANIM_OB(p)->skeleton->idx)
                 calPropMatrices(stageprop[SLOT]->ob, 1.05f);
             else
                 calPropMatrices(stageprop[SLOT]->ob, 1.0919894f);
         }
-        if (curAnim(p, ANIM(0)) && (!curAnim(p, ANIM(1)) || ANIM_OB(p)->speed == 0) &&
+        if (curAnim(p, ANIM(0)) && (!curAnim(p, ANIM(1)) || ANIM_OB(p)->a.speed == 0) &&
             !animplayed[SLOT][id]) {
             int sound;
             s16 *sounds = chrs[id].sounds;
@@ -7595,7 +7595,7 @@ void animTick(PageInfo *page) {
                 stageprop[SLOT]->pos[0] = p->pos[0];
                 stageprop[SLOT]->pos[1] = p->pos[1];
                 stageprop[SLOT]->pos[2] = p->pos[2];
-                ANIM_OB(stageprop[SLOT])->frame = 0;
+                ANIM_OB(stageprop[SLOT])->a.frame = 0;
             }
             if (sound && actingsound[SLOT] < 0)
                 actingsound[SLOT] = soundDelayStartEx(sound, 0, 0, 1);
@@ -7618,20 +7618,20 @@ void animTick(PageInfo *page) {
         b = 0;
         if (state[SLOT] >= 3 && state[SLOT] <= 5 && curAnim(p, ANIM(1))) {
             if (ANIM(1) == 695) {
-                if (ANIM_OB(p)->frame >= 0.7f && ANIM_OB(p)->frame < 1.7f)
+                if (ANIM_OB(p)->a.frame >= 0.7f && ANIM_OB(p)->a.frame < 1.7f)
                     a = (int)tickframenum % 6 == 0;
             } else if (ANIM(1) == 674) {
-                if (ANIM_OB(p)->frame >= FRAME0 && ANIM_OB(p)->frame < FRAME1)
+                if (ANIM_OB(p)->a.frame >= FRAME0 && ANIM_OB(p)->a.frame < FRAME1)
                     a = !(tickframenum % 4);
-                if (ANIM_OB(p)->frame >= FRAME2 && ANIM_OB(p)->frame < FRAME3)
+                if (ANIM_OB(p)->a.frame >= FRAME2 && ANIM_OB(p)->a.frame < FRAME3)
                     a = !(tickframenum % 4);
-                if (ANIM_OB(p)->frame >= FRAME4 && ANIM_OB(p)->frame < FRAME5)
+                if (ANIM_OB(p)->a.frame >= FRAME4 && ANIM_OB(p)->a.frame < FRAME5)
                     a = !(tickframenum % 4);
-                if (ANIM_OB(p)->frame >= FRAME6 && ANIM_OB(p)->frame < FRAME7)
+                if (ANIM_OB(p)->a.frame >= FRAME6 && ANIM_OB(p)->a.frame < FRAME7)
                     a = !(tickframenum % 4);
-                if (ANIM_OB(p)->frame >= FRAME8 && ANIM_OB(p)->frame < FRAME9)
+                if (ANIM_OB(p)->a.frame >= FRAME8 && ANIM_OB(p)->a.frame < FRAME9)
                     a = !(tickframenum % 4);
-            } else if (ANIM(1) == 667 && ANIM_OB(p)->frame >= 3.5f && ANIM_OB(p)->frame < 5.4f) {
+            } else if (ANIM(1) == 667 && ANIM_OB(p)->a.frame >= 3.5f && ANIM_OB(p)->a.frame < 5.4f) {
                 a = (int)tickframenum % 10 == 0;
                 b = (int)tickframenum % 10 == 5;
             }
@@ -7650,15 +7650,15 @@ void animTick(PageInfo *page) {
         }
         if (ANIM(3) == 2 || ANIM(3) == 3) {
             if (curAnim(p, ANIM(1))) {
-                if (ANIM_OB(p)->frame >= animRightTag[ANIM_OB(p)->anim] / 60.0f) {
-                    if (ANIM(0) == 649 && ANIM_OB(p)->frame >= 5.983333f) {
+                if (ANIM_OB(p)->a.frame >= animRightTag[ANIM_OB(p)->a.anim] / 60.0f) {
+                    if (ANIM(0) == 649 && ANIM_OB(p)->a.frame >= 5.983333f) {
                         propDelete(stageprop[SLOT]);
                         stageprop[SLOT] = 0;
                         propdrawflag[SLOT] = 0;
                     } else if (ANIM(3) == 2) {
                         gun[SLOT]->flags10 |= 0x1000000;
                         gundrawflag[SLOT] = 1;
-                        if (gun2[SLOT] && ANIM_OB(p)->frame >= 2) {
+                        if (gun2[SLOT] && ANIM_OB(p)->a.frame >= 2) {
                             gun2[SLOT]->flags10 |= 0x1000000;
                             gundrawflag2[SLOT] = 1;
                         }
@@ -7693,7 +7693,7 @@ void animTick(PageInfo *page) {
                 obInstSetAnim(stageprop[SLOT]->ob, PROP(1), 1);
         } else
             propdrawflag[SLOT] = 0;
-        if (ANIM_OB(p)->anim != PROP(3) && (ANIM(3) == 3 || ANIM(3) == 4) && PROP(3) != -1) {
+        if (ANIM_OB(p)->a.anim != PROP(3) && (ANIM(3) == 3 || ANIM(3) == 4) && PROP(3) != -1) {
             obInstSetAnim(stageprop[SLOT]->ob, PROP(3), 1);
             propdrawflag[SLOT] = 0;
         }

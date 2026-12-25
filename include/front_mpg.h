@@ -5,34 +5,6 @@
 #include "front_mpg_layout.h"
 #include "music_layout.h"
 
-/**
- * Callback of a multiplayer front end page.
- *
- * @behavior Stored in a FrontMpgPageDef and called by the front end with the open page. Callbacks
- *     that take no page are stored through a cast and ignore the argument.
- */
-typedef void (*FrontMpgPageFunc)(PageInfo *page);
-
-/**
- * Static definition of a multiplayer front end page, the 16 bytes the front end reads as a PageDef.
- *
- * @behavior frontPageSet queues a definition, frontTick runs tick each frame and frontGfx runs draw
- *     before the page boxes and drawAfter after them.
- */
-typedef struct {
-    /** Per frame function, or null. */
-    FrontMpgPageFunc tick;
-    /** Draw function run before the page boxes, or null. */
-    FrontMpgPageFunc draw;
-    /**
-     * Box focused on entry. pageIn writes the current focus back so that it is restored, and some
-     * pages reuse it to keep the chosen game mode or player count.
-     */
-    u16 firstbox;
-    /** Draw function run after the page boxes, or null. */
-    FrontMpgPageFunc drawAfter;
-} FrontMpgPageDef;
-
 void setStates(int s);
 void makemtreeTitle(void);
 void pageRoot(void);
@@ -365,7 +337,7 @@ extern char weaponsEdit[];
 extern char weaponsTitle[];
 extern FrontMpgPageDef weapons_page;
 
-extern PageDef40 zoomboxes[];
+extern ZoomboxState zoomboxes[];
 extern int menuitem_fgcol;
 extern int menuitem_bgcol;
 extern FrontMpgChrDef chrs[];

@@ -36,18 +36,6 @@ Behavior:
 
 - Static data passed to menuStart, which pushes a pointer on a ten-entry stack without copying. The focus is kept in the menu between openings.
 
-### struct MenuPlayer
-
-```c
-struct MenuPlayer
-```
-
-View of the current player with the controller number and aiming crosshair.
-
-Behavior:
-
-- Reached through currentplayer by the menu code; read only there.
-
 ## Functions
 
 None.

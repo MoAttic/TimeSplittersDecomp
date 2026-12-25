@@ -556,6 +556,6 @@ Parameters:
 
 ## Related
 
-- Uses: [include/front_mpg](../../include/front_mpg.md), [sound_layout](../../include/sound_layout.md)
+- Uses: [sound_layout](../../include/sound_layout.md)
 - Used By: none
 - Related Blobs: none

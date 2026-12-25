@@ -260,7 +260,7 @@ void menuStart(Menu *m) {
 	if (!curmenu->focus) {
 		focusnext();
 	}
-	joyClearAll(currentplayer->joynum);
+	joyClearAll(currentplayer->index);
 }
 
 /**
@@ -281,7 +281,7 @@ void menuEnd(void) {
 	} else {
 		curmenu = menustack[menu_stackpos - 1];
 	}
-	joyClearAll(currentplayer->joynum);
+	joyClearAll(currentplayer->index);
 }
 
 /**
@@ -292,13 +292,13 @@ void menuEnd(void) {
  */
 void menuTick(void) {
 	if (curmenu != 0) {
-		if (joyNewBut(currentplayer->joynum) & 0x1000) {
+		if (joyNewBut(currentplayer->index) & 0x1000) {
 			focusprev();
 		}
-		if (joyNewBut(currentplayer->joynum) & 0x4000) {
+		if (joyNewBut(currentplayer->index) & 0x4000) {
 			focusnext();
 		}
-		if (joyNewBut(currentplayer->joynum) & 0x40) {
+		if (joyNewBut(currentplayer->index) & 0x40) {
 			MenuMenuItem *item = curmenu->focus;
 			unsigned char flags = item->flags;
 
@@ -310,7 +310,7 @@ void menuTick(void) {
 				menuEnd();
 			}
 		}
-		if (joyNewBut(currentplayer->joynum) & 0x800) {
+		if (joyNewBut(currentplayer->index) & 0x800) {
 			menuEnd();
 		}
 	}
@@ -353,7 +353,7 @@ void menuitemGfx(MenuMenuItem *it) {
  *   with the title above them and every item.
  */
 void menuGfx(void) {
-	if (currentplayer->crosshair) {
+	if (currentplayer->aiming) {
 		int scaledHeight;
 		int x = window.x0;
 		int y = window.y0;
@@ -363,8 +363,8 @@ void menuGfx(void) {
 		y += h;
 		w = (int)(w * 0.8f);
 		scaledHeight = (int)(h * 0.8f);
-		x += (int)(currentplayer->crosshair_x * w);
-		y += (int)(currentplayer->crosshair_y * scaledHeight);
+		x += (int)(currentplayer->lookDelta[2] * w);
+		y += (int)(currentplayer->lookDelta[3] * scaledHeight);
 		dlFillRectangle(x, y - 8, x, y - 3, 0xff0080);
 		dlFillRectangle(x, y + 3, x, y + 8, 0xff0080);
 		dlFillRectangle(x - 15, y, x - 5, y, 0xff0080);
@@ -433,8 +433,8 @@ void menuEndMessage(void);
  * @behavior When a button in 0x8f0 is newly pressed, clears the pad and calls menuEndMessage.
  */
 void menuDefMsgWaitFunc(void) {
-	if (joyNewBut(currentplayer->joynum) & 0x8f0) {
-		joyClearButs(currentplayer->joynum, 0xffff);
+	if (joyNewBut(currentplayer->index) & 0x8f0) {
+		joyClearButs(currentplayer->index, 0xffff);
 		menuEndMessage();
 	}
 }
@@ -451,7 +451,7 @@ void menuStartMessage(char *msg, void (*tick)(void)) {
 	if (!in_message) {
 		in_message = msg;
 		in_message_ticker = tick;
-		joyClearButs(currentplayer->joynum, 0xffff);
+		joyClearButs(currentplayer->index, 0xffff);
 	}
 }
 

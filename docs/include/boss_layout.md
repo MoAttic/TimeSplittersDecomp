@@ -14,13 +14,11 @@ Source: `include/boss_layout.h`
 struct DmaChan
 ```
 
-View of an EE DMA channel register block that exposes the register at offset 0x80.
+Register block of one Emotion Engine DMA channel up to the scratchpad address register, each register on its own 16-byte boundary.
 
 Behavior:
 
-- dmaSpr and dmaVif1 are hardware channel pointers obtained from sceDmaGetChan; nothing is allocated. bossDmaFromSpr writes the scratchpad source address before starting a transfer.
-
-Note: Despite the name, offset 0x80 is where the channel block keeps the scratchpad address register, not the memory address register at 0x10.
+- dmaSpr and dmaVif1 are hardware channel pointers obtained from sceDmaGetChan; nothing is allocated. bossDmaFromSpr writes the scratchpad address before starting a transfer.
 
 ### struct BossProp
 

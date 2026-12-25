@@ -2,6 +2,14 @@
 #define MENU_H
 
 #include "menu_layout.h"
+#include "player_layout.h"
+
+/**
+ * The current player's record as the menu code reads it: the controller number and the aiming crosshair.
+ * @behavior Reached through currentplayer by the menu code; read only there. index picks the controller, a non-zero
+ * aiming makes menuGfx draw the crosshair, and lookDelta[2] and lookDelta[3] place it from the window centre.
+ */
+typedef PlayerRecord MenuPlayer;
 
 void toggledebug(void);
 void focusnext(void);

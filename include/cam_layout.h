@@ -73,8 +73,10 @@ typedef struct {
     int prevFrameStep;
     /** prevFeet: Previous feet position. prevEye: Previous eye position. */
     float prevFeet[3], prevEye[3];
-    /** Previous view angles. */
-    unsigned char pad170[16];
+    /** Heading and pitch of the previous tick. */
+    float prevTurn[2];
+    /** speed3d: Distance the feet moved over the last tick. speedFlat: The same distance ignoring height. */
+    float speed3d, speedFlat;
     /**
      * The player's own prop; its collision flag is cleared during the chase line test and it is the orbit subject of
      * camera mode 9.
@@ -90,8 +92,8 @@ typedef struct {
     int restartFlags;
     /** Room the player is in; copied to cameraRoom by the first-person modes. */
     int room;
-    /** Word after the room; not written field by field. */
-    int pad320;
+    /** Nonzero while the player aims with the crosshair. */
+    int aiming;
     /** Four smoothed look values. */
     float lookDelta[4];
     /** Auto aim records for 108 characters. */
@@ -100,8 +102,10 @@ typedef struct {
     int respawnPending;
     /** Seven sway values; all zero except entry 5, which starts at 1. */
     float sway[7];
-    /** Words between the sway values and the spin angle. */
-    unsigned char pad358[24];
+    /** Velocity while airborne; only x and z are used. */
+    float velocity[3];
+    /** Words between the velocity and the spin angle. */
+    unsigned char pad364[12];
     /** Zeroed on respawn. */
     float spinAngle;
     /** World position of the camera for this frame. */
@@ -115,8 +119,8 @@ typedef struct {
     Prop *target;
     /** Previous camera target. */
     Prop *prevTarget;
-    /** Player data not set field by field at restart. */
-    unsigned char pad390[848];
+    /** Visible room numbers for this player, rebuilt by bgGetRoomsTick (RoomPlayer.rooms). */
+    int rooms[212];
     /** Pointers to this frame's projection, view, view-projection (combined) and inverse view matrices. */
     float *projection, *view, *combined, *inverse;
 } CamPlayer;

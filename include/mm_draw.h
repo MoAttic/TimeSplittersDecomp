@@ -5,7 +5,6 @@
 
 void mmDrawLine(int x1, int y1, int x2, int y2, int col);
 void mmInitView(void);
-void mmCenterMap(void);
 void mmPanWindow(int dx, int dy);
 TileDoor *mmFindPlug(FbObj *o, TileDoor *src, int x, int z, int level);
 void mmDrawTile(int x, int z, FbTile *t, int col, FbObj *o);

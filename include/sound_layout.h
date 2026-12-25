@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "preload_layout.h"
+#include "player_layout.h"
 
 /**
  * The preload record of a sound file, returned by preloadGetFile; soundResetAfter copies arg, the loaded file data, and
@@ -40,22 +41,11 @@ typedef struct {
 } SoundEntry;
 
 /**
- * View of a player record with the eye position and view matrix used to attenuate and pan sounds.
+ * A player record as the sound code uses it: the eye position and view matrix that attenuate and pan sounds.
  * @behavior The global players pointer is typed this way in the sound code; records are owned by the player module.
- * @invariant The size is 1820 bytes, the players stride.
+ * soundCalcVol measures from eye to find the nearest listener and pans with viewMatrix when there is one local player.
  */
-typedef struct {
-    /** Player fields ahead of the eye position. */
-    u8 pad[152];
-    /** Eye position used to find the nearest listener. */
-    float pos[3];
-    /** Player fields ahead of the matrix pointer. */
-    u8 pad164[1600];
-    /** View matrix, or null; used for stereo panning only when there is one local player. */
-    float (*view)[4];
-    /** Remainder of the player record. */
-    u8 pad1768[52];
-} SoundPlayer;
+typedef PlayerRecord SoundPlayer;
 
 /**
  * The sound table entry as the delayed sound streaming code uses it, with the sample address held as a pointer.

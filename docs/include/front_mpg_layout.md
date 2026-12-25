@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](front_mpg.md) | [Up](../Home.md) | [Next](frontfx_layout.md)
+[Prev](front_layout.md) | [Up](../Home.md) | [Next](frontfx_layout.md)
 
 # front_mpg_layout
 
@@ -8,19 +8,17 @@ Source: `include/front_mpg_layout.h`
 
 ## Data
 
-### struct PageDef40
+### struct FrontMpgPageDef
 
 ```c
-struct PageDef40
+struct FrontMpgPageDef
 ```
 
-40-byte record holding the state of a message zoom box, also the type through which the front end reads page definitions.
+Static definition of a multiplayer front end page, the 16 bytes the front end reads as a PageDef.
 
 Behavior:
 
-- A page definition is a 16-byte FrontMpgPageDef record; PageInfo.def and FrontState.nextpage address it through this type and use only those first 16 bytes. The zoomboxes array, owned by zoombox.c as ZoomboxState, is read through this type to place message text.
-
-Note: For a zoom box, tick, draw, firstbox with pad0a, and drawAfter are its target rectangle x0, y0, x1, y1.
+- frontPageSet queues a definition, frontTick runs tick each frame and frontGfx runs draw before the page boxes and drawAfter after them.
 
 ### struct PageInfo
 
@@ -69,30 +67,6 @@ Global state of the multiplayer front end: mode selection, progress of memory ca
 Behavior:
 
 - The single mpg object, zeroed by frontmpgMake at boot. It survives matches so that the menu returns to the last mode.
-
-### struct FrontAnimState
-
-```c
-struct FrontAnimState
-```
-
-View of the record at offset 0x58 of an object instance, of which the front end reads one mode word.
-
-Behavior:
-
-- Reached through FrontAnimOb.state on a preview character; read only.
-
-### struct FrontAnimOb
-
-```c
-struct FrontAnimOb
-```
-
-Front end view of the object instance of a preview character, weapon or stage prop.
-
-Behavior:
-
-- Created with the prop by obInstNew. animTick reads the animation position and adjusts speed and part visibility.
 
 ### struct ChallengeSetup
 
@@ -450,6 +424,6 @@ None.
 
 ## Related
 
-- Uses: [cam_layout](cam_layout.md), [chr_layout](chr_layout.md), [credits_layout](credits_layout.md), [dmatag](dmatag.md), [gui_layout](gui_layout.md), [prop_layout](prop_layout.md)
-- Used By: [include/front_mpg](front_mpg.md), [src/front/front_mpg](../src/front/front_mpg.md)
+- Uses: [cam_layout](cam_layout.md), [chr_layout](chr_layout.md), [credits_layout](credits_layout.md), [dmatag](dmatag.md), [gui_layout](gui_layout.md), [ob_layout](ob_layout.md), [prop_layout](prop_layout.md), [zoombox_layout](zoombox_layout.md)
+- Used By: [front_mpg](../src/front/front_mpg.md)
 - Related Blobs: none

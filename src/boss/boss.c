@@ -394,7 +394,7 @@ void bossMake(void) {
  * @param size Length in bytes. SHOULD be a multiple of 16, the remainder is not copied.
  */
 void bossDmaFromSpr(unsigned int spraddr, void *addr, unsigned int size) {
-    dmaSpr->madr = spraddr & 0x0fffffff;
+    dmaSpr->sadr = spraddr & 0x0fffffff;
     sceDmaSendN(dmaSpr, addr, size >> 4);
 }
 /**

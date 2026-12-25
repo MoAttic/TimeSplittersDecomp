@@ -57,7 +57,7 @@ Page: [blastring_layout](../include/blastring_layout.md)
 
 Page: [boss_layout](../include/boss_layout.md)
 
-- [boss_layout struct DmaChan](../include/boss_layout.md#struct-dmachan): View of an EE DMA channel register block that exposes the register at offset 0x80.
+- [boss_layout struct DmaChan](../include/boss_layout.md#struct-dmachan): Register block of one Emotion Engine DMA channel up to the scratchpad address register, each register on its own 16-byte boundary.
 - [boss_layout struct BossProp](../include/boss_layout.md#struct-bossprop): The leading words of a player's prop, up to its state bits, for per-viewport visibility.
 - [boss_layout struct BossPlayer](../include/boss_layout.md#struct-bossplayer): View of a player record with the viewport, body prop and matrix the frame loop needs.
 - [boss_layout struct BossDbInfo](../include/boss_layout.md#struct-bossdbinfo): Hand-over state of one of the two display list buffers between the CPU and GS threads.
@@ -250,23 +250,15 @@ Page: [front_layout](../include/front_layout.md)
 - [front_layout struct Page](../include/front_layout.md#struct-page): An open page in a player's page stack. Hazard: Boxes of all pages share the player's pool of 128 and nothing checks the total.
 - [front_layout struct FrontDef](../include/front_layout.md#struct-frontdef): The complete front end state of one player: page stack, box pool, input flags and pointer.
 
-## include/front_mpg.h
-
-Page: [include/front_mpg](../include/front_mpg.md)
-
-- [include/front_mpg struct FrontMpgPageDef](../include/front_mpg.md#struct-frontmpgpagedef): Static definition of a multiplayer front end page, the 16 bytes the front end reads as a PageDef.
-
 ## include/front_mpg_layout.h
 
 Page: [front_mpg_layout](../include/front_mpg_layout.md)
 
-- [front_mpg_layout struct PageDef40](../include/front_mpg_layout.md#struct-pagedef40): 40-byte record holding the state of a message zoom box, also the type through which the front end reads page definitions.
+- [front_mpg_layout struct FrontMpgPageDef](../include/front_mpg_layout.md#struct-frontmpgpagedef): Static definition of a multiplayer front end page, the 16 bytes the front end reads as a PageDef.
 - [front_mpg_layout struct PageInfo](../include/front_mpg_layout.md#struct-pageinfo): One entry of a player's open page stack, the multiplayer view of a front end Page.
 - [front_mpg_layout struct FrontState](../include/front_mpg_layout.md#struct-frontstate): Per-player front end state, the multiplayer view of FrontDef.
 - [front_mpg_layout struct MsgBox](../include/front_mpg_layout.md#struct-msgbox): Message box of one player: its text, wait function and result.
 - [front_mpg_layout struct MpgState](../include/front_mpg_layout.md#struct-mpgstate): Global state of the multiplayer front end: mode selection, progress of memory card work and match choices.
-- [front_mpg_layout struct FrontAnimState](../include/front_mpg_layout.md#struct-frontanimstate): View of the record at offset 0x58 of an object instance, of which the front end reads one mode word.
-- [front_mpg_layout struct FrontAnimOb](../include/front_mpg_layout.md#struct-frontanimob): Front end view of the object instance of a preview character, weapon or stage prop.
 - [front_mpg_layout struct ChallengeSetup](../include/front_mpg_layout.md#struct-challengesetup): Front end view of one challenge definition.
 - [front_mpg_layout struct FrontMpgChrDef](../include/front_mpg_layout.md#struct-frontmpgchrdef): Front end view of one 48-byte character definition.
 - [front_mpg_layout struct GameVarUnits](../include/front_mpg_layout.md#struct-gamevarunits): Editable menu option with an optional unit label, a view of the front end MenuVariable.
@@ -525,7 +517,6 @@ Page: [menu_layout](../include/menu_layout.md)
 
 - [menu_layout struct MenuMenuItem](../include/menu_layout.md#struct-menumenuitem): One row of an in-game or debug menu: its label, screen placement and action. Hazard: xref or yref MUST be set when the alignment mode uses the end of the reference range, since the reference size is otherwise uninitialised.
 - [menu_layout struct Menu](../include/menu_layout.md#struct-menu): Header of a menu page; its items follow it directly in memory. Hazard: menuStart does not check the stack depth, so at most ten menus MAY be open at once.
-- [menu_layout struct MenuPlayer](../include/menu_layout.md#struct-menuplayer): View of the current player with the controller number and aiming crosshair.
 
 ## include/menus_layout.h
 
@@ -923,7 +914,6 @@ Page: [signon_layout](../include/signon_layout.md)
 Page: [sound_layout](../include/sound_layout.md)
 
 - [sound_layout struct SoundEntry](../include/sound_layout.md#struct-soundentry): One entry of the static sound table as playback uses it: file, envelope, pitch, volume, flags and where the sample is in sound memory.
-- [sound_layout struct SoundPlayer](../include/sound_layout.md#struct-soundplayer): View of a player record with the eye position and view matrix used to attenuate and pan sounds.
 - [sound_layout struct SoundSlot](../include/sound_layout.md#struct-soundslot): The sound table entry as the delayed sound streaming code uses it, with the sample address held as a pointer.
 
 ## include/soundtool.h

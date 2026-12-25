@@ -36,8 +36,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [findfp_layout](include/findfp_layout.md): 3 types, 0 functions
 - [fp_bit](include/fp_bit.md): 1 type, 0 functions
 - [front_layout](include/front_layout.md): 6 types, 0 functions
-- [front_mpg](include/front_mpg.md): 1 type, 0 functions
-- [front_mpg_layout](include/front_mpg_layout.md): 36 types, 0 functions
+- [front_mpg_layout](include/front_mpg_layout.md): 34 types, 0 functions
 - [frontfx_layout](include/frontfx_layout.md): 3 types, 0 functions
 - [frontred](include/frontred.md): 2 types, 0 functions
 - [fvwrite_layout](include/fvwrite_layout.md): 1 type, 0 functions
@@ -66,7 +65,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
 - [mcard](include/mcard.md): 2 types, 0 functions
 - [mcseq_layout](include/mcseq_layout.md): 4 types, 0 functions
-- [menu_layout](include/menu_layout.md): 3 types, 0 functions
+- [menu_layout](include/menu_layout.md): 2 types, 0 functions
 - [menus_layout](include/menus_layout.md): 10 types, 0 functions
 - [misc_layout](include/misc_layout.md): 1 type, 0 functions
 - [mm_dialogs_layout](include/mm_dialogs_layout.md): 21 types, 0 functions
@@ -100,7 +99,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [sdr_main](include/sdr_main.md): 1 type, 0 functions
 - [signon](include/signon.md): 1 type, 0 functions
 - [signon_layout](include/signon_layout.md): 9 types, 0 functions
-- [sound_layout](include/sound_layout.md): 3 types, 0 functions
+- [sound_layout](include/sound_layout.md): 2 types, 0 functions
 - [soundtool](include/soundtool.md): 1 type, 0 functions
 - [soundtool_layout](include/soundtool_layout.md): 8 types, 0 functions
 - [special_layout](include/special_layout.md): 4 types, 0 functions
