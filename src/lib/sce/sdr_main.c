@@ -58,20 +58,6 @@ int sceSdRemoteInit(void)
 	return 1;
 }
 
-
-
-/* The EE issues the source store before saving the link register.
-   Pair the destination store with the argument move. */
-__asm__(".macro save_link\n.macro sd reg,slot\n.purgem sd\n"
-	".ifc \\reg,$31\n"
-	".macro daddu saved,arg,zero\n.purgem daddu\n"
-	".macro sw source,addr\n.purgem sw\nsw \\source,\\addr\n"
-	"daddu \\saved,\\arg,\\zero\nsd \\reg,\\slot\n"
-	".macro sw dest,offset\n.purgem sw\n"
-	".macro daddu out,base,z\n.purgem daddu\n"
-	"daddu \\out,\\base,\\z\nsw \\dest,\\offset\n.endm\n.endm\n.endm\n.endm\n"
-	".else\nsd \\reg,\\slot\nsave_link\n.endif\n.endm\n.endm\nsave_link");
-
 /**
  * Copies a block from EE memory to IOP memory by SIF DMA.
  * @behavior Queues one transfer through the shared transData descriptor. No
@@ -87,10 +73,7 @@ int sceSdTransToIOP(void *src, void *dst, int size, int wait)
 {
 	int id;
 
-	transData.source = src;
-	transData.destination = dst;
-	transData.size = size;
-	transData.attr = 0;
+	transData = (struct sd_transfer){src, dst, size, 0};
 	id = sceSifSetDma((struct dma_transfer *)&transData, 1);
 	if (wait == 1)
 		while (sceSifDmaStat(id) >= 0)
