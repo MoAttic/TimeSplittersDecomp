@@ -1073,32 +1073,22 @@ void spawnfxTick(void)
                 else
                     alpha = t * t * t * 127;
 #else
-                float opacity;
                 t = spawngroups[i].time / in;
                 blend = -1;
-                {
-                    /* An explicit jump table keeps the fade and game mode bases distinct. */
-                    static void *const fade[] __attribute__((aligned(16))) = {
-                        &&linear, &&square, &&square, &&linear, &&linear
-                    };
-                    unsigned type = spawngroups[i].type;
-                    if (type >= 5) goto cubic;
-                    goto *fade[type];
+                switch (spawngroups[i].type) {
+                case 0:
+                case 3:
+                case 4:
+                    alpha = t * 97 + 30;
+                    break;
+                case 1:
+                case 2:
+                    alpha = t * t * 127;
+                    break;
+                default:
+                    alpha = t * t * t * 127;
+                    break;
                 }
-linear:
-                opacity = t * 97 + 30;
-                goto finish;
-square:
-                {
-                    register float factor __asm__("$f1") = 127;
-                    opacity = t * t * factor;
-                    goto finish;
-                }
-cubic:
-                opacity = t * t * t * 127;
-finish:
-                alpha = opacity;
-                __asm__("" : : : "$3");
 #endif
                 if (alpha < 44 && spawngroups[i].special)
                     blend = 2;
