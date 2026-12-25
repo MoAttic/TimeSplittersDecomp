@@ -1573,6 +1573,7 @@ void propCalculateCentrePos(Prop *p) {
  *     the id has no original data.
  * @hazard A 0 result from propAllocWallMem, for more than 4096 bytes, is not checked.
  * @param p Prop.
+ * @note Quirk: the floor list is filled through a char pointer; a PropFloor pointer store changes the original order.
  */
 void propAllocateWallsFloors(Prop *p) {
     PropOrigBounds *bounds = &PropWallsFloors[p->id];
@@ -1607,12 +1608,9 @@ void propAllocateWallsFloors(Prop *p) {
     }
     ((PropWall **)p->wallList)[numWalls] = 0;
     for (i = 0; i < numFloors; i++) {
-        register PropFloor **to = (PropFloor **)(i * 4 + p->floorList);
-        register PropFloor **from __asm__("$3") = (PropFloor **)(i * 4 + (int)bounds->floors);
-        register PropFloor *floor __asm__("$4");
-        __asm__("lw %0,0(%2)\n\tsw %3,0(%4)"
-                : "=r" (floor), "=m" (*to) : "r" (from), "r" (data), "r" (to), "m" (*from));
-        __asm__("" : "+r" (floor));
+        PropFloor *floor = bounds->floors[i];
+
+        ((char **)p->floorList)[i] = data;
         data += sizeof(PropFloor) + floor->count * sizeof(float[3]);
     }
     ((PropFloor **)p->floorList)[numFloors] = 0;
@@ -6294,7 +6292,8 @@ Prop *headPropNew(Prop *source, float *velocity);
  * @param hitDir Hit direction, or 0.
  * @param extra 0, or the address of a record read at offset 156.
  * @param flags Bit 2 damages even without the damageable flag and ignores the flashing protection.
- * @note Quirk: pins registers with inline asm to match the original code.
+ * @note Quirk: one inline asm barrier after the health ratio keeps the original branch placement. The death sound
+ *     count loops with goto, which the compiler does not strength reduce.
  */
 void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                 int hitType, const float *hitDir, int extra, int flags) {
@@ -6621,19 +6620,15 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
             if (sounds[18] != 0) {
                 short *death = sounds + 18;
 
-                __asm__("" : "+r" (n));
+                /* Counts the death sounds, at most six. A goto keeps the index out of strength reduction. */
+loop:
                 n++;
-                while (1) {
-                    int off = n * 2;
+                {
+                    short *next = death + n;
 
-                    __asm__("" : "+r" (off));
-                    if (*(short *)((char *)death + off) == 0) {
-                        break;
+                    if (*next != 0 && n < 6) {
+                        goto loop;
                     }
-                    if (n >= 6) {
-                        break;
-                    }
-                    n++;
                 }
             }
             if (n > 0) {

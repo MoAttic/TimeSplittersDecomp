@@ -364,6 +364,8 @@ Parameters:
 
 - `p`: Prop.
 
+Note: Quirk: the floor list is filled through a char pointer; a PropFloor pointer store changes the original order.
+
 ### propNeedsWallsFloorsCalculating
 
 ```c
@@ -1565,7 +1567,7 @@ Parameters:
 - `extra`: 0, or the address of a record read at offset 156.
 - `flags`: Bit 2 damages even without the damageable flag and ignores the flashing protection.
 
-Note: Quirk: pins registers with inline asm to match the original code.
+Note: Quirk: one inline asm barrier after the health ratio keeps the original branch placement. The death sound count loops with goto, which the compiler does not strength reduce.
 
 ### propKill
 
