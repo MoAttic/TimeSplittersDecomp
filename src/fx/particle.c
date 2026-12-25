@@ -871,7 +871,11 @@ PGroup *particleNewTracer(int owner, float *pos, float *vec, int mask)
     g->rate = 0;
     return g;
 }
-__asm__(".include \"asm/data/fx/particle.c.0/lit4.0038_0050.s\"");
+/**
+ * Float constants of glassSetQuad, which its assembly body loads at fixed offsets from the global
+ * pointer. Their order and count MUST NOT change.
+ */
+float glassSetQuadLiterals[] __attribute__((section(".lit4"))) = { 0.01f, 0.1f, 0.1f, 0.1f, 0.35f, 0.2f };
 
 /**
  * Creates a trail group that emits particles behind a moving point.
