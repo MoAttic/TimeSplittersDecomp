@@ -32,14 +32,15 @@ typedef struct {
 
 #ifdef VERSION_US_1_1
 
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-	"\t.word 0\n"
-"gui_loading_str:\n"
-	"\t.asciz \"LOADING\"\n"
-	"\t.popsection\n"
-);
+/* One zero word precedes the loading text in small data. The type stays incomplete at the first
+   declaration, which keeps the text out of gp-relative addressing. */
+struct GuiLoadingData;
+extern const struct GuiLoadingData gui_loading;
+struct GuiLoadingData {
+	int gap;
+	char text[8];
+};
+const struct GuiLoadingData gui_loading __attribute__((section(".sdata"))) = { 0, "LOADING" };
 #endif
 unsigned char flashalpha __attribute__((section(".sdata"))) = 0;
 unsigned char quickflash __attribute__((section(".sdata"))) = 0;
@@ -434,7 +435,7 @@ void guiLoadingGfx(void)
 	int olddither = dlSetDitherMatrix(2);
 	int oldzb = dlSetZB(0);
 #ifdef VERSION_US_1_1
-	const char *msg = gui_loading_str;
+	const char *msg = gui_loading.text;
 #else
 	const char *msg = languages[cur_language][364];
 #endif
