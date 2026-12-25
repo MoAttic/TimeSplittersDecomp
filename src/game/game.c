@@ -29,7 +29,6 @@ int teamGetScore(int t);
 int unlockCombo(void);
 void gameLevelCompleted(void);
 int enemyGetNumBases(void);
-u8 *enemyGetBase(int idx);
 void lvEnd(void);
 void musicEnd(void);
 
@@ -848,7 +847,7 @@ LastStandInfo *getLastStandInfo(int id) {
 int gmLastStandAllBasesDestroyed(void) {
     int i;
     for (i = 0; i < enemyGetNumBases(); i++) {
-        if (*(float *)(enemyGetBase(i) + 532) < 1.0f) {
+        if (enemyGetBase(i)->health < 1.0f) {
             break;
         }
     }

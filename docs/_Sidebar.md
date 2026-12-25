@@ -26,6 +26,7 @@
   - [dp_bit_layout](include/dp_bit_layout.md)
   - [dtoa_layout](include/dtoa_layout.md)
   - [em_layout](include/em_layout.md)
+  - [enemy](include/enemy.md)
   - [enemy_layout](include/enemy_layout.md)
   - [fflush_layout](include/fflush_layout.md)
   - [findfp_layout](include/findfp_layout.md)

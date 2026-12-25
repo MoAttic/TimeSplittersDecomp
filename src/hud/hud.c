@@ -459,8 +459,6 @@ void drawTitleBox(int num, int x, int y, int w, int h, u32 bg) {
 }
 
 
-float *enemyGetBase(int);
-int enemyGetNumBases(void);
 
 
 /* Base box title: the base label and number. */
@@ -475,7 +473,7 @@ char hudBaseFormat[] __attribute__((section(".sdata"))) = "%s%d";
 /**
  * Draws one labelled bar per enemy base down the top left of the window.
  * @behavior For each base draws a title box in the player's colour and a bar 50 pixels wide scaled
- *   by 1 minus the float at word 133 of the base prop, shading from green toward red. A bar at
+ *   by 1 minus the health of the base prop, shading from green toward red. A bar at
  *   40/128 or less blinks with tickframenum bit 16.
  * @note us-1.1 uses hudBaseFormat with the base number only; other versions also pass a language
  *   table label.
@@ -486,8 +484,8 @@ void hudBaseGfx(void) {
     int i;
     int width = 50;
     for (i = 0; i < enemyGetNumBases(); i++) {
-        float *base = enemyGetBase(i);
-        int v = 128 - (int)(base[133] * 128.0f);
+        Prop *base = enemyGetBase(i);
+        int v = 128 - (int)(base->health * 128.0f);
         int top = y + 9;
         int split = x + v * width / 128;
         u32 col = ((u32)(128 - v) << 24) | ((((v >> 1) + 64) & 255) << 16) | 0x80;

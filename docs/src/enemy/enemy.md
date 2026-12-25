@@ -1034,7 +1034,7 @@ Returns: The base count.
 ### enemyGetBase
 
 ```c
-int enemyGetBase(int idx);
+Prop *enemyGetBase(int idx);
 ```
 
 Return the prop of a base.
@@ -1749,6 +1749,6 @@ Returns: The target prop to use.
 
 ## Related
 
-- Uses: [enemy_layout](../../include/enemy_layout.md), [game_layout](../../include/game_layout.md), [include/pad](../../include/pad.md)
+- Uses: [include/enemy](../../include/enemy.md), [enemy_layout](../../include/enemy_layout.md), [game_layout](../../include/game_layout.md), [include/pad](../../include/pad.md)
 - Used By: none
 - Related Blobs: none

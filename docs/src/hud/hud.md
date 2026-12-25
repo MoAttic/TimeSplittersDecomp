@@ -215,7 +215,7 @@ Draws one labelled bar per enemy base down the top left of the window.
 
 Behavior:
 
-- For each base draws a title box in the player's colour and a bar 50 pixels wide scaled by 1 minus the float at word 133 of the base prop, shading from green toward red. A bar at 40/128 or less blinks with tickframenum bit 16.
+- For each base draws a title box in the player's colour and a bar 50 pixels wide scaled by 1 minus the health of the base prop, shading from green toward red. A bar at 40/128 or less blinks with tickframenum bit 16.
 
 Note: us-1.1 uses hudBaseFormat with the base number only; other versions also pass a language table label.
 
@@ -509,6 +509,6 @@ Behavior:
 
 ## Related
 
-- Uses: [include/hud](../../include/hud.md), [hud_layout](../../include/hud_layout.md)
+- Uses: [include/enemy](../../include/enemy.md), [include/hud](../../include/hud.md), [hud_layout](../../include/hud_layout.md)
 - Used By: none
 - Related Blobs: none

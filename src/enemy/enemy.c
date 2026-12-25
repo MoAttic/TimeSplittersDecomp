@@ -2608,7 +2608,7 @@ int enemyReselectTarget(Enemy *e) {
         if (count > 0) {
             while (AT_F(c->target, 532) >= 1.0f && base < count) {
                 currentbase = base;
-                c->target = bases[base++].prop;
+                c->target = (int)bases[base++].prop;
             }
         } else if (c->target && CHR(((Enemy *)c->target))->animFlags == 32) {
             c->prevBehavior = c->behavior;
@@ -5309,7 +5309,7 @@ void enemyAddToPropList(void *prop) {
     Enemy *p = prop;
     int n = numBases;
     if (p->id == 201 || p->id == 202) {
-        bases[n].prop = (int)p;
+        bases[n].prop = p;
         bases[numBases].navPad = closestpad(p->pos, 0.0f);
         if (numBases < 10) {
             numBases++;
@@ -5334,7 +5334,7 @@ int enemyGetNumBases(void) {
  * @param idx Base index from 0 to numBases - 1.
  * @return The base prop.
  */
-int enemyGetBase(int idx) {
+Prop *enemyGetBase(int idx) {
     return bases[idx].prop;
 }
 
@@ -6367,10 +6367,10 @@ void enemySnipe1(Enemy *e) {
     case 5:
         count = numBases;
         for (i = 0; i < count; i++) {
-            if (!(AT_F(bases[i].prop, 532) >= 1.0f)) break;
+            if (!(bases[i].prop->health >= 1.0f)) break;
         }
         c->stateId = 0;
-        c->target = bases[i].prop;
+        c->target = (int)bases[i].prop;
         return;
     case 6:
         if (AT_F(c, 2892) > 2.0f) {
@@ -7365,7 +7365,7 @@ void enemyAIFutureLastStandHandler(void) {
                         attackOffset = anum * (int)sizeof(StandAttack);
                         phases = PHASES;
                         chrinfo[idx].target =
-                            bases[((StandPhase *)((char *)(phaseOffset + (int)phases) + attackOffset))->attacks[0].base].prop;
+                            (int)bases[((StandPhase *)((char *)(phaseOffset + (int)phases) + attackOffset))->attacks[0].base].prop;
                     } else {
                         chrinfo[idx].target = players[newrnd() % lvnumplayers].prop;
                         if (lvnumplayers > 1) {
@@ -7400,7 +7400,7 @@ void enemyAIFutureLastStandHandler(void) {
                 if (numBases > 0) {
                     int j;
                     for (j = 0; j < numBases; ++j)
-                        bonus += (int)((1.0f - AT_F(bases[j].prop, 532)) * 1000.0f);
+                        bonus += (int)((1.0f - bases[j].prop->health) * 1000.0f);
                     bonus *= curphasehud;
                 } else if (PHASES[curphase].time > 0 && phasetimer > 0) {
                     bonus = (int)((PHASES[curphase].time / phasetimer) * 1000.0f);
@@ -7457,9 +7457,9 @@ void enemyAIFutureLastStandHandler(void) {
                 idx = enemyCreateNPC(npc->padnum, type, head, item, npc->flags | 0x40000, -1, -1);
                 snipertarget = newrnd() % numBases;
                 if (snipertarget < numBases) {
-                    while (AT_F(bases[snipertarget].prop, 532) >= 1.0f)
+                    while (bases[snipertarget].prop->health >= 1.0f)
                         if (++snipertarget >= numBases) snipertarget = 0;
-                    chrinfo[idx].target = bases[snipertarget].prop;
+                    chrinfo[idx].target = (int)bases[snipertarget].prop;
                 } else {
                     chrinfo[idx].target = players[snipertarget - numBases].prop;
 #ifndef VERSION_US_1_1

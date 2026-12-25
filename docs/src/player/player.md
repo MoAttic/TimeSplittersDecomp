@@ -438,6 +438,6 @@ Behavior:
 
 ## Related
 
-- Uses: [include/pad](../../include/pad.md), [player_layout](../../include/player_layout.md), [specialfx_layout](../../include/specialfx_layout.md)
+- Uses: [include/enemy](../../include/enemy.md), [include/pad](../../include/pad.md), [player_layout](../../include/player_layout.md), [specialfx_layout](../../include/specialfx_layout.md)
 - Used By: none
 - Related Blobs: none

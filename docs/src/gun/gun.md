@@ -926,6 +926,6 @@ Returns: 0 for combos 6 and 17, otherwise 1.
 
 ## Related
 
-- Uses: [bullet_layout](../../include/bullet_layout.md), [cartridge_layout](../../include/cartridge_layout.md), [include/game](../../include/game.md), [gun_layout](../../include/gun_layout.md)
+- Uses: [bullet_layout](../../include/bullet_layout.md), [cartridge_layout](../../include/cartridge_layout.md), [include/enemy](../../include/enemy.md), [include/game](../../include/game.md), [gun_layout](../../include/gun_layout.md)
 - Used By: none
 - Related Blobs: none

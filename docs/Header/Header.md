@@ -192,6 +192,12 @@ Page: [em_layout](../include/em_layout.md)
 - [em_layout struct TexCache](../include/em_layout.md#struct-texcache): One texture cache: a range of GS pages with the records and draw packets of the textures loaded into it. Hazard: Slot allocation does not check that nextid stays at 0 or above.
 - [em_layout struct EmImage](../include/em_layout.md#struct-emimage): Record of one loaded texture: its size, where it sits in GS memory and the packet that selects it.
 
+## include/enemy.h
+
+Page: [include/enemy](../include/enemy.md)
+
+- [include/enemy enemyGetBase](../include/enemy.md#enemygetbase): Return the prop of a base.
+
 ## include/enemy_layout.h
 
 Page: [enemy_layout](../include/enemy_layout.md)

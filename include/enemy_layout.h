@@ -316,8 +316,8 @@ typedef struct {
 typedef struct {
     /** Pad closest to the base. */
     int navPad;
-    /** Address of the base prop; its float at offset 532 reaching 1.0 means it is destroyed. */
-    int prop;
+    /** The base prop; its health reaching 1.0 means it is destroyed. */
+    Prop *prop;
 } EnemyBase;
 
 /* Type name unconfirmed. Each entry holds a pad number and the prop placed on it (see lvLevelSetup). */

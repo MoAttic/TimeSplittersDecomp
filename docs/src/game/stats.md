@@ -470,6 +470,6 @@ Returns: 0 through 3, and 0 for a player of 4 or more.
 
 ## Related
 
-- Uses: [include/game](../../include/game.md), [include/stats](../../include/stats.md), [stats_layout](../../include/stats_layout.md)
+- Uses: [include/enemy](../../include/enemy.md), [include/game](../../include/game.md), [include/stats](../../include/stats.md), [stats_layout](../../include/stats_layout.md)
 - Used By: none
 - Related Blobs: none

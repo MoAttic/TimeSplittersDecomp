@@ -21,6 +21,13 @@ void enemyAddToHealthList(void *prop, int pad);
 void enemyAddToDropList(void *prop, int pad);
 void enemyAddToPropList(void *prop);
 int enemyGetNumBases(void);
+/**
+ * Return the prop of a base.
+ * @behavior Reads the base table without a range check.
+ * @param idx base index from 0 to enemyGetNumBases() - 1
+ * @return the base prop; its health reaching 1.0 means the base is destroyed
+ */
+Prop *enemyGetBase(int idx);
 void enemyAddToEscortList(void *p);
 void aiEndTick(void);
 void enemyAddToExplosionList(void);

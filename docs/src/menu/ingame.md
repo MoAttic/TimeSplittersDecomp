@@ -920,6 +920,6 @@ Behavior:
 
 ## Related
 
-- Uses: [include/ingame](../../include/ingame.md), [ingame_layout](../../include/ingame_layout.md)
+- Uses: [include/enemy](../../include/enemy.md), [include/ingame](../../include/ingame.md), [ingame_layout](../../include/ingame_layout.md)
 - Used By: none
 - Related Blobs: none

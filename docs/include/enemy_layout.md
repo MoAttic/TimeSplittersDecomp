@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](em_layout.md) | [Up](../Home.md) | [Next](fflush_layout.md)
+[Prev](enemy.md) | [Up](../Home.md) | [Next](fflush_layout.md)
 
 # enemy_layout
 
@@ -281,5 +281,5 @@ None.
 ## Related
 
 - Uses: [dmatag](dmatag.md), [prop_layout](prop_layout.md)
-- Used By: [anim_layout](anim_layout.md), [hud_layout](hud_layout.md), [lvsetup_layout](lvsetup_layout.md), [enemy](../src/enemy/enemy.md), [lv](../src/lv/lv.md)
+- Used By: [anim_layout](anim_layout.md), [include/enemy](enemy.md), [hud_layout](hud_layout.md), [lvsetup_layout](lvsetup_layout.md), [src/enemy/enemy](../src/enemy/enemy.md), [lv](../src/lv/lv.md)
 - Related Blobs: none

@@ -29,5 +29,5 @@ None.
 ## Related
 
 - Uses: [pad_layout](pad_layout.md)
-- Used By: [enemy](../src/enemy/enemy.md), [lvsetup](../src/lv/lvsetup.md), [src/pad/pad](../src/pad/pad.md), [player](../src/player/player.md)
+- Used By: [src/enemy/enemy](../src/enemy/enemy.md), [lvsetup](../src/lv/lvsetup.md), [src/pad/pad](../src/pad/pad.md), [player](../src/player/player.md)
 - Related Blobs: none
