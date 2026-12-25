@@ -253,15 +253,6 @@ char *strchr(const char *s, int c);
 void exit(int status);
 
 #define HUD_LINE_HEIGHT ((fontflags & 1) ? curfont->h >> 1 : curfont->h)
-/* Keep the saved font below the dither value in the EE stack frame. */
-__asm__(".macro hudSlots op\n"
-        ".macro \\op reg,addr\n.purgem \\op\n"
-        ".ifc \\addr,0($sp)\n\\op \\reg,4($sp)\n"
-        ".else\n.ifc \\addr,4($sp)\n\\op \\reg,0($sp)\n"
-        ".else\n\\op \\reg,\\addr\n.endif\n.endif\n"
-        "hudSlots \\op\n.endm\n.endm\n"
-        "hudSlots lw\nhudSlots sw");
-
 /* The first slide branch loads the high half on both paths. The exit
    path still has it in s0 when it forms the sine table address. */
 __asm__(".macro hudHigh seen\n"
@@ -293,21 +284,18 @@ void hudMessageDraw(int player)
     const int slide = 30;
 #endif
     if (hp->msgtimer) {
-        int dither = dlSetDitherMatrix(2);
-        int font = textSelect(ilinkGetNumLocalPlayers() >= 3 ? 1 : 2);
-        int lines = 1;
+        int font, dither;
+        int lines;
         int i, y, xoff;
 #ifndef VERSION_US_1_1
         int length;
 #endif
-        u8 *line;
-        u8 *scan = msg;
-        __asm__("" : "+r"(scan) : : "memory");
-        line = msg;
-        for (i = 0; line[i]; i++) {
-            if (scan[i] == '\n')
+        dither = dlSetDitherMatrix(2);
+        font = textSelect(ilinkGetNumLocalPlayers() >= 3 ? 1 : 2);
+        lines = 1;
+        for (i = 0; (u8)hp->msg[i] != 0; i++) {
+            if ((u8)hp->msg[i] == '\n')
                 lines++;
-            line = scan;
         }
         y = window.y1 - window.h / 4 - HUD_LINE_HEIGHT * lines;
         if (hp->msgtimer < slide) {
@@ -361,7 +349,7 @@ void hudMessageDraw(int player)
         dlSetDitherMatrix(dither);
     }
 }
-__asm__(".purgem hudHigh\n.purgem lw\n.purgem sw\n.purgem hudSlots");
+__asm__(".purgem hudHigh");
 #undef HUD_LINE_HEIGHT
 /**
  * Advances the HUD timers of the current player each frame.
