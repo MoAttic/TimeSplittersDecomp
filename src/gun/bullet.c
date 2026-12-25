@@ -1722,6 +1722,7 @@ float sqrtf(float);
  * @return the closest bullet, or null when there is none in range.
  * @note US 2.0 only considers bullets whose squared distance is below `bulletMaxDistance[0]`. The
  *     other builds have no limit.
+ * @note The single pass `do` block around the scan keeps the original register assignment.
  * @bug US 1.1 writes `distance` even when it returns null. The other builds leave it untouched.
  */
 Bullet *bulletGetClosest(float *pos, float *distance) {
@@ -1732,26 +1733,29 @@ Bullet *bulletGetClosest(float *pos, float *distance) {
 #else
     float best = 3.402823466e38f;
 #endif
-    register int i asm("$7");
+    int i;
     float d[3];
     closest = 0;
-    for (i = 0; i < 20; i++) {
-        Bullet *b = &bullets[i];
-        float dsq;
-        switch (b->type) {
-        case 2: case 3: case 4: case 5: case 6: case 7:
-        case 8: case 10: case 11: case 17: case 18:
-            d[0] = b->pos[0] - pos[0];
-            d[1] = b->pos[1] - pos[1];
-            d[2] = b->pos[2] - pos[2];
-            dsq = d[0]*d[0] + d[1]*d[1] + d[2]*d[2];
-            if (dsq < best) {
-                best = dsq;
-                closest = b;
+    i = 0;
+    do {
+        for (; i < 20; i++) {
+            Bullet *b = &bullets[i];
+            float dsq;
+            switch (b->type) {
+            case 2: case 3: case 4: case 5: case 6: case 7:
+            case 8: case 10: case 11: case 17: case 18:
+                d[0] = b->pos[0] - pos[0];
+                d[1] = b->pos[1] - pos[1];
+                d[2] = b->pos[2] - pos[2];
+                dsq = d[0]*d[0] + d[1]*d[1] + d[2]*d[2];
+                if (dsq < best) {
+                    best = dsq;
+                    closest = b;
+                }
+                break;
             }
-            break;
         }
-    }
+    } while (0);
 #ifdef VERSION_US_1_1
     *distance = sqrtf(best);
 #else
