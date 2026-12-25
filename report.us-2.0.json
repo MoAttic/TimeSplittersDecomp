@@ -1,11 +1,11 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 96.2784,
+    "fuzzy_match_percent": 97.3007,
     "total_code": "978924",
-    "matched_code": "722472",
+    "matched_code": "733988",
     "complete_code": "129228",
-    "matched_code_percent": 73.8027,
+    "matched_code_percent": 74.9791,
     "complete_code_percent": 13.201,
     "total_data": "789700",
     "matched_data": "67332",
@@ -13,8 +13,8 @@
     "matched_data_percent": 8.5263,
     "complete_data_percent": 8.5263,
     "total_functions": 2669,
-    "matched_functions": 2397,
-    "matched_functions_percent": 89.8089,
+    "matched_functions": 2400,
+    "matched_functions_percent": 89.9213,
     "total_units": 297,
     "complete_units": 169
   },
@@ -5270,9 +5270,9 @@
       "measures": {
         "fuzzy_match_percent": 99.4753,
         "total_code": "12960",
-        "matched_code": "11868",
+        "matched_code": "12192",
         "complete_code": "0",
-        "matched_code_percent": 91.5741,
+        "matched_code_percent": 94.0741,
         "complete_code_percent": 0.0,
         "total_data": "3568",
         "matched_data": "0",
@@ -5280,8 +5280,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 27,
-        "matched_functions": 25,
-        "matched_functions_percent": 92.5926,
+        "matched_functions": 26,
+        "matched_functions_percent": 96.2963,
         "total_units": 1,
         "complete_units": 0
       },
@@ -5321,7 +5321,7 @@
         {
           "name": "lvGetChrTypeNumFromSetup",
           "size": "324",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2258504"
           }
@@ -13046,9 +13046,9 @@
       "measures": {
         "fuzzy_match_percent": 99.6461,
         "total_code": "16952",
-        "matched_code": "9420",
+        "matched_code": "10604",
         "complete_code": "0",
-        "matched_code_percent": 55.5687,
+        "matched_code_percent": 62.5531,
         "complete_code_percent": 0.0,
         "total_data": "8440",
         "matched_data": "0",
@@ -13056,8 +13056,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 27,
-        "matched_functions": 23,
-        "matched_functions_percent": 85.1852,
+        "matched_functions": 24,
+        "matched_functions_percent": 88.8889,
         "total_units": 1,
         "complete_units": 0
       },
@@ -13169,7 +13169,7 @@
         {
           "name": "chrRespawn",
           "size": "1184",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2654144"
           }
@@ -13290,11 +13290,11 @@
     {
       "name": "gun/bullet.c.0",
       "measures": {
-        "fuzzy_match_percent": 40.0286,
+        "fuzzy_match_percent": 99.5716,
         "total_code": "16808",
-        "matched_code": "5268",
+        "matched_code": "15276",
         "complete_code": "0",
-        "matched_code_percent": 31.3422,
+        "matched_code_percent": 90.8853,
         "complete_code_percent": 0.0,
         "total_data": "1340",
         "matched_data": "0",
@@ -13302,8 +13302,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 24,
-        "matched_functions": 21,
-        "matched_functions_percent": 87.5,
+        "matched_functions": 22,
+        "matched_functions_percent": 91.6667,
         "total_units": 1,
         "complete_units": 0
       },
@@ -13447,7 +13447,7 @@
         {
           "name": "bulletTick",
           "size": "10008",
-          "fuzzy_match_percent": 0.0,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2664680"
           }
@@ -30199,11 +30199,11 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 95.7566,
+        "fuzzy_match_percent": 96.9434,
         "total_code": "843280",
-        "matched_code": "621140",
+        "matched_code": "632656",
         "complete_code": "58704",
-        "matched_code_percent": 73.6576,
+        "matched_code_percent": 75.0232,
         "complete_code_percent": 6.9614,
         "total_data": "776836",
         "matched_data": "60580",
@@ -30211,8 +30211,8 @@
         "matched_data_percent": 7.7983,
         "complete_data_percent": 7.7983,
         "total_functions": 1989,
-        "matched_functions": 1832,
-        "matched_functions_percent": 92.1066,
+        "matched_functions": 1835,
+        "matched_functions_percent": 92.2574,
         "total_units": 138,
         "complete_units": 51
       }
