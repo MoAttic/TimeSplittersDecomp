@@ -1030,7 +1030,6 @@ void spawnfxTick(void)
 #else
         if (spawngroups[i].special || lvnumplayers >= 3)
             out *= 0.2f;
-        __asm__("" : : "r"(spawngroups));
         if ((spawngroups[i].special || lvnumplayers >= 3) && spawngroups[i].type == 6)
             in = spawnfadeintime[6] * 0.2f;
         else
