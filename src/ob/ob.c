@@ -1,6 +1,7 @@
 #include "../../include/ps2regs.h"
 #include "../../include/anim_layout.h"
 #include "../../include/ob_layout.h"
+#include "../../include/player_layout.h"
 #include "../../include/ob.h"
 /* TimeSplitters (USA) v2.00, ob/ob.c. */
 #include "../../include/chr.h"
@@ -232,7 +233,7 @@ int totaltests __attribute__((section(".sdata"))) = 0;
 int tests __attribute__((section(".sdata"))) = 0;
 __asm__(".include \"asm/fn/obinstCalcAmbientLight.s\"");
 
-int gunGetBulletType(ObHand *hand);
+int gunGetBulletType(GunViewState *hand);
 void bulletGetBulletColour(int type, float *colour);
 Bullet *bulletGetClosest(float *pos, float *distance);
 int particleGetClosestExplosion(float *pos, float *centre, float *distance, float *colour);
@@ -256,7 +257,7 @@ Bullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
     float centre[4], colour[4], flashColour[4];
     float distance;
     Bullet *bullet;
-    ObLightOwner *owner = (ObLightOwner *)inst->prop;
+    Prop *owner = inst->prop;
     int room = owner->room;
 #ifndef VERSION_US_1_1
     int index = inst - (ObInst *)obinstances;
@@ -268,14 +269,14 @@ Bullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
     refresh = 1;
 #endif
     if (room >= 201 && room <= 204) {
-        ObPlayer *player = &players[room - 201];
-        int right = player->hand[0].flash ? ((ObInst *)player->hand[0].flash->ob)->mask & 1 : 0;
-        int left = player->hand[1].flash ? ((ObInst *)player->hand[1].flash->ob)->mask & 1 : 0;
-        ObHand *hand;
+        PlayerRecord *player = &players[room - 201];
+        int right = player->hands[0].model ? ((ObInst *)player->hands[0].model->ob)->mask & 1 : 0;
+        int left = player->hands[1].model ? ((ObInst *)player->hands[1].model->ob)->mask & 1 : 0;
+        GunViewState *hand;
         if (right)
-            hand = &player->hand[0];
+            hand = &player->hands[0];
         else {
-            hand = &player->hand[1];
+            hand = &player->hands[1];
             if (!left)
                 hand = 0;
         }
@@ -289,9 +290,9 @@ Bullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
                 MuzzleFlashBullet.pos[0] = hand->pos[0];
                 MuzzleFlashBullet.pos[1] = hand->pos[1];
                 MuzzleFlashBullet.pos[2] = hand->pos[2];
-                MuzzleFlashBullet.pos[0] += player->velocity[0] * 0.5f;
-                MuzzleFlashBullet.pos[1] += player->velocity[1] * 0.5f;
-                MuzzleFlashBullet.pos[2] += player->velocity[2] * 0.5f;
+                MuzzleFlashBullet.pos[0] += player->camUp[0] * 0.5f;
+                MuzzleFlashBullet.pos[1] += player->camUp[1] * 0.5f;
+                MuzzleFlashBullet.pos[2] += player->camUp[2] * 0.5f;
                 *strength = 1.0f;
                 return &MuzzleFlashBullet;
             }
@@ -305,39 +306,39 @@ Bullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
     if (bullet)
         *strength = distance <= 3.0f ? 1.0f : 1.0f / (distance - 2.0f);
     if ((index & 3) != (frame & 3)) {
-        unsigned int packed = owner->explosion;
+        unsigned int packed = owner->explosionColour;
         refresh = 0;
         if (packed != 0xffffffff) {
-            float x = pos[0] - owner->pos[0];
-            float y = pos[1] - owner->pos[1];
-            float z = pos[2] - owner->pos[2];
+            float x = pos[0] - owner->explosionPos[0];
+            float y = pos[1] - owner->explosionPos[1];
+            float z = pos[2] - owner->explosionPos[2];
             colour[0] = ((packed >> 24) & 255) * (1.0f / 255.0f);
             colour[1] = ((packed >> 16) & 255) * (1.0f / 255.0f);
             colour[2] = ((packed >> 8) & 255) * (1.0f / 255.0f);
-            centre[0] = owner->pos[0];
-            centre[1] = owner->pos[1];
-            centre[2] = owner->pos[2];
+            centre[0] = owner->explosionPos[0];
+            centre[1] = owner->explosionPos[1];
+            centre[2] = owner->explosionPos[2];
             explosionDistance = sqrtf(x*x + y*y + z*z) * 0.5f;
             light = explosionDistance <= 2.0f ? 1.0f : 1.0f / (explosionDistance - 1.0f);
         }
     }
     if (refresh) {
         if (particleGetClosestExplosion(pos, centre, &explosionDistance, colour)) {
-            owner->explosion = ((unsigned int)(colour[0] * 255.0f) << 24) |
+            owner->explosionColour = ((unsigned int)(colour[0] * 255.0f) << 24) |
                                ((unsigned int)(colour[1] * 255.0f) << 16) |
                                ((unsigned int)(colour[2] * 255.0f) << 8);
-            owner->pos[0] = centre[0];
-            owner->pos[1] = centre[1];
-            owner->pos[2] = centre[2];
+            owner->explosionPos[0] = centre[0];
+            owner->explosionPos[1] = centre[1];
+            owner->explosionPos[2] = centre[2];
             explosionDistance *= 0.5f;
             light = explosionDistance <= 2.0f ? 1.0f : 1.0f / (explosionDistance - 1.0f);
         } else {
-            owner->explosion = 0xffffffff;
+            owner->explosionColour = 0xffffffff;
         }
     }
     /* Keep the full colour sentinel load after the division branch. */
     __asm__ volatile ("1:");
-    if (owner->explosion != 0xffffffff && (!bullet || *strength < light))
+    if (owner->explosionColour != 0xffffffff && (!bullet || *strength < light))
 #endif
     {
 #ifdef VERSION_US_1_1
@@ -473,7 +474,7 @@ void obInstLightUpdate(ObInst *obj)
     LightTest *first, *second;
     float strength;
     int usePlayer = 0;
-    ObPlayer *player = 0;
+    PlayerRecord *player = 0;
     Prop *src = obj->prop;
     int count, i;
     float inv;
@@ -577,7 +578,7 @@ void obInstLightUpdate(ObInst *obj)
         SET3(third, dir[2]);
         if (obj->u.mtx) {
             if (usePlayer) {
-                sceVu0MulMatrix(temp, player->viewMatrix, world);
+                sceVu0MulMatrix(temp, player->inverseViewMatrix, world);
                 sceVu0MulMatrix(combined, temp, obj->u.mtx[i]);
             } else
                 sceVu0MulMatrix(combined, world, obj->u.mtx[i]);

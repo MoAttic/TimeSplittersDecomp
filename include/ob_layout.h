@@ -140,66 +140,6 @@ typedef struct {
 } ObTexInfo;
 
 /**
- * Prop fields that bullet and explosion lighting reads and caches: room and last explosion light.
- * @behavior bgBulletGetClosest reaches it through ObInst::prop. The prop system owns the object; builds other than US
- * 1.1 write the cache.
- */
-typedef struct {
-    /**
-     * extref: Setup file reference number. id: Index into proptable. type: Prop kind. None of the three is read through
-     * this type. room: Current room number; 201 to 204 are the four players, whose muzzle flash is checked first.
-     */
-    int extref, id, type, room;
-    /** Prop data not used here. */
-    unsigned char pad10[532];
-    /** Cached explosion light colour as 0xRRGGBB00; 0xffffffff for none. */
-    unsigned int explosion;
-    /** Cached centre of that explosion. */
-    float pos[3];
-} ObLightOwner;
-
-/**
- * One hand of a player as lighting reads it: flash prop and position.
- * @behavior Embedded in ObPlayer::hand; bgBulletGetClosest passes it to gunGetBulletType and uses pos as the light
- * position.
- */
-typedef struct {
-    /**
-     * state: Gun state. restartClear: Set to 0 when the player restarts. restartNone: Set to -1 when the player
-     * restarts. ob.c reads none of them.
-     */
-    int state, restartClear, restartNone;
-    /** Muzzle flash prop, or null. */
-    Prop *flash;
-    /** World position of the hand's weapon. */
-    float pos[3];
-    /** Hand state not used here. */
-    unsigned char pad1c[164];
-} ObHand;
-
-/**
- * Player record as object lighting sees it: velocity, both hands and the inverse view matrix.
- * @behavior players is an array of these owned by the player system; ob.c only reads it. The size matters because
- * players is indexed by player number.
- */
-typedef struct {
-    /** Player data not used through this type; lighting reads the eye position at offset 152 by float index. */
-    unsigned char pad[228];
-    /** World velocity; half of it is added to the muzzle flash light position. */
-    float velocity[3];
-    /** Player data not used here. */
-    unsigned char padf0[168];
-    /** Right (0) and left (1) hands. */
-    ObHand hand[2];
-    /** Player data not used here. */
-    unsigned char pad318[980];
-    /** Camera to world matrix, applied when lighting the player's own view space matrices. */
-    float *viewMatrix;
-    /** Trailing player data. */
-    unsigned char pad6ec[44];
-} ObPlayer;
-
-/**
  * Header of a loaded model, located after its array of part records.
  * @behavior Loaded with the model file and relocated by obLoad. obPrecalcGfxData allocates the four per part pointer
  * tables. All instances of a model share it.

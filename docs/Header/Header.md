@@ -712,9 +712,6 @@ Page: [ob_layout](../include/ob_layout.md)
 - [ob_layout struct ObGeometry](../include/ob_layout.md#struct-obgeometry): The six vertex arrays of one geometry set of a model part.
 - [ob_layout struct ObPart](../include/ob_layout.md#struct-obpart): One part record of a loaded model: hierarchy links, chunk lists, lights and two geometry sets.
 - [ob_layout struct ObTexInfo](../include/ob_layout.md#struct-obtexinfo): One entry of a model's texture list.
-- [ob_layout struct ObLightOwner](../include/ob_layout.md#struct-oblightowner): Prop fields that bullet and explosion lighting reads and caches: room and last explosion light.
-- [ob_layout struct ObHand](../include/ob_layout.md#struct-obhand): One hand of a player as lighting reads it: flash prop and position.
-- [ob_layout struct ObPlayer](../include/ob_layout.md#struct-obplayer): Player record as object lighting sees it: velocity, both hands and the inverse view matrix.
 - [ob_layout struct ObModel](../include/ob_layout.md#struct-obmodel): Header of a loaded model, located after its array of part records.
 - [ob_layout struct ObTex](../include/ob_layout.md#struct-obtex): A model header with the two words that follow it in a loaded model file, which track its textures.
 - [ob_layout struct ObMatrix](../include/ob_layout.md#struct-obmatrix): A 4x4 float matrix with translation in the last row.
@@ -815,7 +812,7 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct ObInstance](../include/prop_layout.md#struct-obinstance): A prop's own instance of a model: matrices, lighting, animation and per instance overrides. Hazard: mtx, view and light point into per frame memory and MUST NOT be kept across frames.
 - [prop_layout struct Prop](../include/prop_layout.md#struct-prop): One object in the level: door, character, pickup, vehicle, turret, projectile head, corpse or scenery. Hazard: propNew does not check num_props against max_props. A reused slot is not cleared, so members propNew does not set keep old values.
 - [prop_layout struct PropWallData](../include/prop_layout.md#struct-propwalldata): One vertical collision wall of a prop: a segment with bottom and top heights.
-- [prop_layout struct RTLink](../include/prop_layout.md#struct-rtlink): Companion record of a remote turret identifying who fires through it.
+- [prop_layout struct RTLink](../include/prop_layout.md#struct-rtlink): The firing hand of a remote turret, the leading words of a GunHandState.
 - [prop_layout struct DoorVolume](../include/prop_layout.md#struct-doorvolume): Level volume record giving the placement of a door.
 - [prop_layout struct PickupCombo](../include/prop_layout.md#struct-pickupcombo): A weapon combination entry: its strength rank, the gun in each hand and its display name.
 - [prop_layout struct PickupEscort](../include/prop_layout.md#struct-pickupescort): Escort objective entry naming the prop being escorted.

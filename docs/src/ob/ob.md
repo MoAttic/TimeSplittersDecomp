@@ -973,6 +973,6 @@ Parameters:
 
 ## Related
 
-- Uses: [anim_layout](../../include/anim_layout.md), [include/chr](../../include/chr.md), [include/game](../../include/game.md), [ob_layout](../../include/ob_layout.md), [ps2regs](../../include/ps2regs.md)
+- Uses: [anim_layout](../../include/anim_layout.md), [include/chr](../../include/chr.md), [include/game](../../include/game.md), [ob_layout](../../include/ob_layout.md), [player_layout](../../include/player_layout.md), [ps2regs](../../include/ps2regs.md)
 - Used By: none
 - Related Blobs: none

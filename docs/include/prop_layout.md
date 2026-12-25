@@ -136,11 +136,11 @@ Behavior:
 struct RTLink
 ```
 
-Companion record of a remote turret identifying who fires through it.
+The firing hand of a remote turret, the leading words of a GunHandState.
 
 Behavior:
 
-- One 108 byte record of levelchrremotes per turret; remotePropNew sets it up and the gun code uses it to fire.
+- One record of levelchrremotes, 108 bytes apart, per turret. remotePropNew sets it up and gunRemoteFire, which takes it as a GunHandState, fires through it.
 
 ### struct DoorVolume
 

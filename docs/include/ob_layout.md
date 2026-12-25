@@ -68,42 +68,6 @@ Behavior:
 
 - Lives in the model file, or in a heap copy made by obLoadTextures for embedded textures. The loader rewrites offset, and a value of -1 ends the list. emLoadTexture takes the four words as its option array.
 
-### struct ObLightOwner
-
-```c
-struct ObLightOwner
-```
-
-Prop fields that bullet and explosion lighting reads and caches: room and last explosion light.
-
-Behavior:
-
-- bgBulletGetClosest reaches it through ObInst::prop. The prop system owns the object; builds other than US 1.1 write the cache.
-
-### struct ObHand
-
-```c
-struct ObHand
-```
-
-One hand of a player as lighting reads it: flash prop and position.
-
-Behavior:
-
-- Embedded in ObPlayer::hand; bgBulletGetClosest passes it to gunGetBulletType and uses pos as the light position.
-
-### struct ObPlayer
-
-```c
-struct ObPlayer
-```
-
-Player record as object lighting sees it: velocity, both hands and the inverse view matrix.
-
-Behavior:
-
-- players is an array of these owned by the player system; ob.c only reads it. The size matters because players is indexed by player number.
-
 ### struct ObModel
 
 ```c

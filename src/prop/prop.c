@@ -1856,7 +1856,7 @@ Prop *propNew(int id, float x, float y, float z, float yaw) {
     p->textureIndex = -1;
     p->colour = ~0U;
 #ifndef VERSION_US_1_1
-    p->previousColour = ~0U;
+    p->explosionColour = ~0U;
 #endif
     propSetHandler(p, 0, 0, 0);
     propSetHandler(p, 1, 0, 0);
@@ -2308,7 +2308,7 @@ float asinf(float x);
  * @param yawMax Highest sweep yaw.
  * @param angle Starting yaw relative to the base.
  * @param velocity Sweep yaw speed per frame.
- * @param ownerArg Value stored in the link, later given to gunSetPlayerZoom.
+ * @param ownerArg Gun index of the turret, stored in the link and later given to gunSetPlayerZoom.
  * @param teamArg Team it spares, or 0 to target everyone.
  * @return The new prop.
  * @note Quirk: pins registers with inline asm to match the original code.
@@ -2358,12 +2358,12 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     target = player->prop;
     r->target = target;
     r->origin[2] = origin[2];
-    r->link->owner = owner;
-    r->link->timer = 0;
+    r->link->type = owner;
+    r->link->shotTimer = 0;
     __asm__("swc1 %2,%0\n\tsw $0,%1"
             : "=m" (r->range), "=m" (r->zoomFlag)
             : "f" (range), "m" (r->origin[1]), "m" (r->flags));
-    r->link->active = 0;
+    r->link->prop = 0;
     remoteGetPivotePos(p, pivot);
     r->room = moveFindRoom(pivot, 0.1f, 0.1f);
     r->recoil[0] = 0.0f;
@@ -3894,7 +3894,7 @@ void remotePropTick(Prop *p) {
         }
         return;
     }
-    r->link->timer += updateframesi;
+    r->link->shotTimer += updateframesi;
     part = (ObPart *)ob->model - ob->model->numparts;
     if (p->id == 425) {
         mode = 3;
@@ -4160,7 +4160,7 @@ void remotePropTick(Prop *p) {
                     ci->pendingCombo = ci->combo;
                 }
                 ci->combo = 0;
-                gunSetPlayerZoom(pl, r->link->owner);
+                gunSetPlayerZoom(pl, r->link->type);
             }
         }
     } else if (r->state == 5) {
@@ -7347,10 +7347,10 @@ Prop *propNewCorpse(Prop *old) {
     CH(p, 544) = CH(old, 544);
     CH(p, 546) = CH(old, 546);
 #ifndef VERSION_US_1_1
-    CI(p, 548) = CI(old, 548);
-    CF(p, 552) = CF(old, 552);
-    CF(p, 556) = CF(old, 556);
-    CF(p, 560) = CF(old, 560);
+    p->explosionColour = old->explosionColour;
+    p->explosionPos[0] = old->explosionPos[0];
+    p->explosionPos[1] = old->explosionPos[1];
+    p->explosionPos[2] = old->explosionPos[2];
 #endif
     p->ob->state.pose[0] = old->ob->state.pose[0];
     p->ob->state.pose[1] = old->ob->state.pose[1];

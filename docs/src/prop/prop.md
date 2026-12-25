@@ -674,7 +674,7 @@ Parameters:
 - `yawMax`: Highest sweep yaw.
 - `angle`: Starting yaw relative to the base.
 - `velocity`: Sweep yaw speed per frame.
-- `ownerArg`: Value stored in the link, later given to gunSetPlayerZoom.
+- `ownerArg`: Gun index of the turret, stored in the link and later given to gunSetPlayerZoom.
 - `teamArg`: Team it spares, or 0 to target everyone.
 
 Returns: The new prop.

@@ -55,6 +55,8 @@ typedef struct {
  * First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
  * @behavior Two are embedded in each player record at bytes 408 and 600. gunUpdate drives the state and
  * resetPlayerGun clears it. playerClearGuns deletes model, firstShell and secondShell with propDelete.
+ * bgBulletGetClosest lights an object with a hand's muzzle flash, at pos, while bit 0 of the model instance's mask is
+ * set.
  * @invariant The shell props of a hand are only deleted when that hand's model is non null.
  */
 typedef struct {
@@ -161,7 +163,10 @@ typedef struct PlayerRecord {
     float feet[3], eye[3], up[3], dir[4][3];
     /** Movement angle relative to the view. */
     float moveAngle;
-    /** camUp: Camera up vector, used for spread. camSide: Camera side vector. */
+    /**
+     * camUp: Camera up vector, used for spread; object lighting adds half of it to the muzzle flash light position.
+     * camSide: Camera side vector.
+     */
     float camUp[3], camSide[3];
     /** tanY and tanX are the tangents of the half field of view, vertical and horizontal, set by camTick. */
     float tanY, tanX;

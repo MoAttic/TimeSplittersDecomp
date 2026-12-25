@@ -59,7 +59,7 @@ extern int tests;
 extern int totalcycles;
 extern int totaltests;
 
-extern ObPlayer *players;
+extern struct PlayerRecord *players;
 extern float theta[][3];
 extern float phi[][3];
 extern float frontambient;

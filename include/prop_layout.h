@@ -256,13 +256,12 @@ typedef struct Prop {
     int attachUnk1;
     /** Attachment grip bits (1 or 2 pick the offset side); 0 when free. */
     int attachUnk2;
-    /** Not accessed by prop code. */
-    unsigned char padc8[8];
     /**
      * First words of a 4 by 4 matrix slot that runs through matrixATail. propNew sets it to identity and it is copied to
-     * a corpse.
+     * a corpse. The slot is 16 byte aligned for the vector unit, which also rounds the record size up to a multiple of
+     * 16.
      */
-    float matrixA[9];
+    float matrixA[9] __attribute__((aligned(16)));
     /**
      * Word 9 of that slot. The holder passed to propSetAttached is an ObInstance typed as Prop, and for it this word is
      * ObInstance.definition, the Prop that owns it.
@@ -317,20 +316,21 @@ typedef struct Prop {
     /** partIndex: Set to -1 by propNew. textureIndex: Set to -1 by propNew. */
     short partIndex, textureIndex;
 #ifndef VERSION_US_1_1
-    /** Builds other than US 1.1: set to all ones by propNew. */
-    unsigned int previousColour;
-    /** Builds other than US 1.1: three words that propNewCorpse copies by offset. */
-    unsigned char pad228[12];
+    /**
+     * Builds other than US 1.1: colour of the last explosion that lit the prop, as 0xRRGGBB00, cached by
+     * bgBulletGetClosest; all ones for none, as propNew sets it.
+     */
+    unsigned int explosionColour;
+    /** Builds other than US 1.1: centre of that explosion. */
+    float explosionPos[3];
 #endif
     /**
      * Saved position of a held item: propAttachUpdate stores the held bone's translation, or the world position when the
      * holder is hidden, and propDrop adds it to the holder's position.
      */
     float heldPos[3];
-    /** Set to -1 by propNew. */
+    /** Set to -1 by propNew. On level 102 it selects the preset light of the prop's instance, -1 for none. */
     int poolIndex;
-    /** Not accessed; completes the record. */
-    unsigned char poolPadding[12];
 } Prop;
 
 /** The second prop of an auto gun or deer gun, as the player code stores it in Prop.gunData. */
@@ -350,19 +350,19 @@ typedef struct {
 
 
 /**
- * Companion record of a remote turret identifying who fires through it.
- * @behavior One 108 byte record of levelchrremotes per turret; remotePropNew sets it up and the gun code uses it to
- * fire.
+ * The firing hand of a remote turret, the leading words of a GunHandState.
+ * @behavior One record of levelchrremotes, 108 bytes apart, per turret. remotePropNew sets it up and gunRemoteFire,
+ * which takes it as a GunHandState, fires through it.
  */
 typedef struct {
-    /** Owner number given to remotePropNew, used for the operator's zoom. */
-    int owner;
-    /** Not accessed by prop.c. */
-    unsigned char pad4[60];
-    /** Cleared by remotePropNew; prop.c does not read it. */
-    int active;
-    /** Frames the turret has been running. */
-    int timer;
+    /** Gun index into guns, given to remotePropNew as the owner; also sets the operator's zoom. */
+    int type;
+    /** Rounds loaded, indexed by ammo type; gunRemoteFire fills the entry of the turret's gun. */
+    int clip[15];
+    /** Held prop word of the hand. A turret holds none: remotePropNew clears it. */
+    int prop;
+    /** Frames since the turret last fired. */
+    int shotTimer;
 } RTLink;
 
 /**
@@ -538,7 +538,7 @@ typedef struct {
     float range;
     /** Prop being tracked, or the operator's prop. */
     Prop *target;
-    /** Companion RTLink record. */
+    /** The turret's firing hand, a record of levelchrremotes. */
     RTLink *link;
     /** Cleared by remotePropNew; prop.c does not read it. */
     int zoomFlag;
