@@ -47,8 +47,25 @@ void *tbuffers[4] __attribute__((section(".data"))) = { 0 };
 float theta[4][3] __attribute__((section(".data"))) = { { 0 } };
 float phi[4][3] __attribute__((section(".data"))) = { { 0 } };
 float lighty[4][3] __attribute__((section(".data"))) = { { 0 } };
-__asm__(".include \"asm/data/ob/ob.c.0/rodata.0000_0060.s\"");
-__asm__(".include \"asm/data/ob/ob.c.0/lit4.0000_005c.s\"");
+/** Downward unit vector that obinstCalcAmbientLight copies and passes to hitTestLineBox. */
+const float obinstAmbientDown[4] __attribute__((section(".rodata"))) = { 0.0f, -1.0f, 0.0f };
+/** Vector of length 10 downward that obinstCalcAmbientLight copies and passes to bgPortalCrossed. */
+const float obinstAmbientProbe[4] __attribute__((section(".rodata"))) = { 0.0f, -10.0f, 0.0f };
+/* The two switch jump tables of partGfx hold addresses inside its assembly body, so they stay with it. */
+__asm__(".include \"asm/data/ob/ob.c.0/rodata.0020_0060.s\"");
+/**
+ * Float constants of obinstCalcAmbientLight, which its assembly body loads at fixed offsets from
+ * the global pointer. They open the literal pool of this unit, so their order and count MUST NOT change.
+ */
+float obinstAmbientLiterals[] __attribute__((section(".lit4"))) = {
+    1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255,
+    0.2f,
+    1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255,
+    0.3f,
+    1.0f / 255, 1.0f / 255, 1.0f / 255,
+    0.1f, 0.05f,
+    1.0f / 255,
+};
 /* Ambient brightness of the preset lighting, and the instance pool and background light counts. */
 float frontambient __attribute__((section(".sdata"))) = 0.0f;
 int max_instances __attribute__((section(".sdata"))) = 0;
@@ -1328,10 +1345,27 @@ void obCalcChunkBounds(ObGeometry *geometry, ObVifChunk *chunk, struct ObBounds 
     }
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/ob/ob.c.0/lit4.0084_00ac.s\"");
-#else
-__asm__(".include \"asm/data/ob/ob.c.0/lit4.0090_00c0.s\"");
+/**
+ * First float constant of partGfx in US 1.1, pi. It is a scalar because the compiler aligns arrays
+ * to 8 bytes, and in US 1.1 this constant sits 4 bytes off that alignment.
+ */
+float partGfxFirstLiteral __attribute__((section(".lit4"))) = 3.14159265f;
 #endif
+/**
+ * Float constants of partGfx (after the first one in US 1.1), which its assembly body loads at
+ * fixed offsets from the global pointer. Their order and count MUST NOT change. US 1.1 has ten
+ * constants in all and the other versions have twelve.
+ */
+float partGfxLiterals[] __attribute__((section(".lit4"))) = {
+#ifndef VERSION_US_1_1
+    3.14159265f,
+#endif
+    3.14159265f, 3.14159265f, 3.14159265f, 3.14159265f, 3.14159265f, 3.14159265f, 3.14159265f,
+    32767.0f, 0.028f,
+#ifndef VERSION_US_1_1
+    1.0f / 240, 0.028f,
+#endif
+};
 
 void memFree(void *ptr);
 void exit(int code);
