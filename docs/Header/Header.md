@@ -842,8 +842,6 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct PropLevelPad](../include/prop_layout.md#struct-proplevelpad): A 28 byte level pad record.
 - [prop_layout struct NewPickupData](../include/prop_layout.md#struct-newpickupdata): The 120 byte record of a pickup prop, kept in the prop's type data pointer.
 - [prop_layout struct CorpseData](../include/prop_layout.md#struct-corpsedata): Type data of a corpse prop: its pool slot and the aim pose at death.
-- [prop_layout struct PropGeometryRecord](../include/prop_layout.md#struct-propgeometryrecord): One record of a model part's vertex run list, as used to size override buffers.
-- [prop_layout struct PropPart](../include/prop_layout.md#struct-proppart): One 80 byte part record of a prop model: its vertex lists, part flags and pivot data.
 - [prop_layout struct PropObAnim](../include/prop_layout.md#struct-propobanim): View of a character's object instance with its animation members.
 - [prop_layout struct PickupData](../include/prop_layout.md#struct-pickupdata): Tick code's view of a pickup's data: what it gives, where it belongs and how it behaves.
 - [prop_layout struct AttachProp](../include/prop_layout.md#struct-attachprop): View of a prop that exposes the saved position of a held item.

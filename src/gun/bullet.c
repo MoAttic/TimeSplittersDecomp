@@ -482,12 +482,12 @@ void updateProximityProps(Bullet *b, void *owner)
     float *p;
     Prop *base = b->model;
     int *model = (int *)base->ob->model;
-    PropPart *part = (PropPart *)model - model[0];
+    ObPart *part = (ObPart *)model - model[0];
     matrixTransRotZXY(matrix, base->pos[0], base->pos[1], base->pos[2],
                       base->pitch * 3.1415927f / 180.0f, base->yaw * 3.1415927f / 180.0f,
                       base->rollOffset * 3.1415927f / 180.0f);
     if (b->state < 2) {
-        p = (float *)part->offset;
+        p = (float *)part->points;
         b->extra1->pos[0] = p[0];
         b->extra1->pos[1] = p[1];
         b->extra1->pos[2] = p[2];
@@ -512,7 +512,7 @@ void updateProximityProps(Bullet *b, void *owner)
         b->extra1->flags10 &= ~0x40000000;
     }
     if (b->state < 4) {
-        p = (float *)part->offset + 3;
+        p = (float *)part->points + 3;
         b->extra2->pos[0] = p[0];
         b->extra2->pos[1] = p[1];
         b->extra2->pos[2] = p[2];

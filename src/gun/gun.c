@@ -1594,7 +1594,7 @@ void fireCartridges(GunViewState *v, GunHandState *hand, GunInfo *gun, GunMode *
     GunChr *chr;
     float *p;
     Prop *prop;
-    PropPart *seg;
+    ObPart *seg;
     int *base;
     int stride;
     memset(zero, 0, sizeof(zero));
@@ -1607,7 +1607,7 @@ void fireCartridges(GunViewState *v, GunHandState *hand, GunInfo *gun, GunMode *
     pos[1] = prop->pos[1] + v->offset[1];
     pos[2] = prop->pos[2] + v->offset[2];
     matrixTransRotY(m, pos[0], pos[1], pos[2], prop->yaw * 3.1415927f / 180.0f);
-    stride = sizeof(PropPart);
+    stride = sizeof(ObPart);
     
     sceVu0MulMatrix(out, m, prop->ob->mtx);
     matrixTrans(m, p[0], p[1], p[2]);
@@ -1624,8 +1624,8 @@ void fireCartridges(GunViewState *v, GunHandState *hand, GunInfo *gun, GunMode *
     hand->caseB[2] = out[14];
     prop = v->model;
     base = (int *)prop->ob->model;
-    seg = (PropPart *)((char *)base - *base * stride);
-    if (gun->caseVertexA >= 0) p = (float *)seg->offset + gun->caseVertexA * 3;
+    seg = (ObPart *)((char *)base - *base * stride);
+    if (gun->caseVertexA >= 0) p = (float *)seg->points + gun->caseVertexA * 3;
     offset[0] = p[0];
     offset[1] = p[1];
     offset[2] = p[2];
@@ -1635,7 +1635,7 @@ void fireCartridges(GunViewState *v, GunHandState *hand, GunInfo *gun, GunMode *
     v->caseA[1] = offset[1] + prop->pos[1];
     v->caseA[2] = offset[2] + prop->pos[2];
     matrixVecMul(((float **)currentplayer)[443], v->caseA);
-    if (gun->caseVertexB >= 0) p = (float *)seg->offset + gun->caseVertexB * 3;
+    if (gun->caseVertexB >= 0) p = (float *)seg->points + gun->caseVertexB * 3;
     else p = zero;
     offset[0] = p[0];
     offset[1] = p[1];
@@ -1689,7 +1689,7 @@ void playerFireShots(GunViewState *view) {
     GunChr *chr;
     GunInfo *gun;
     GunMode *info;
-    PropPart *seg;
+    ObPart *seg;
     int *base;
     float *p;
     int type, count, i;
@@ -1700,10 +1700,10 @@ void playerFireShots(GunViewState *view) {
     prop = hand->prop;
     gun = &guns[hand->type];
     chr = (GunChr *)currentplayer->prop->door;
-    /* The 80 byte records ahead of a model header are its parts; here kind is a vertex count and offset a vertex array. */
+    /* The 80 byte records ahead of a model header are its parts; here numpoints is read signed and points is a vertex array. */
     base = (int *)prop->ob->model;
     info = (GunMode *)((char *)gun + (!v->mode ? 52 : 188));
-    seg = (PropPart *)base - *base;
+    seg = (ObPart *)base - *base;
     v->model->ob->flags |= 1;
     if (gun->pivot[3] >= 0 && gun->spinPart >= 0) {
         float tmp[16], *mat, *p;
@@ -1712,7 +1712,7 @@ void playerFireShots(GunViewState *view) {
         if (v->hand->type == 1 || v->hand->type == 19)
             angle = newrnd() % 6 * 60.0f + (newrnd() * (1.0f / 4294967296.0f) - 0.5f) * 5;
         base = (int *)v->model->ob->model;
-        p = (float *)((PropPart *)base - *base)->offset + gun->pivot[3] * 3;
+        p = (float *)((ObPart *)base - *base)->points + gun->pivot[3] * 3;
         mat = (float *)v->model->ob->mtx + gun->spinPart * 16;
         matrixTrans(mat, p[0], p[1], p[2]);
         matrixRotZXY(tmp, 0, 0, angle * 3.1415927f / 180.0f);
@@ -1751,7 +1751,7 @@ void playerFireShots(GunViewState *view) {
     pos[1] = prop->pos[1] + offset[1];
     pos[2] = prop->pos[2] + offset[2];
     p = zero;
-    if (seg->kind > 0) p = (float *)seg->offset;
+    if ((signed char)seg->numpoints > 0) p = (float *)seg->points;
     point[0] = p[0];
     point[1] = p[1];
     point[2] = p[2];
@@ -1764,8 +1764,8 @@ void playerFireShots(GunViewState *view) {
     hand->muzzle[2] = out[14];
     model = v->model;
     base = (int *)model->ob->model;
-    seg = (PropPart *)base - *base;
-    if (gun->muzzle >= 0) p = (float *)seg->offset + gun->muzzle * 3;
+    seg = (ObPart *)base - *base;
+    if (gun->muzzle >= 0) p = (float *)seg->points + gun->muzzle * 3;
     else p = zero;
     point[0] = p[0];
     point[1] = p[1];
@@ -1782,7 +1782,7 @@ void playerFireShots(GunViewState *view) {
         delta = (ShotVector){{v->prop->pos[0] - v->prop->previousPos[0],
                               v->prop->pos[1] - v->prop->previousPos[1],
                               v->prop->pos[2] - v->prop->previousPos[2]}};
-        p = (float *)seg->offset + gun->pivot[2] * 3;
+        p = (float *)seg->points + gun->pivot[2] * 3;
         point[0] = p[0];
         point[1] = p[1];
         point[2] = p[2];
@@ -1962,7 +1962,7 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     GunInfo *tableHigh;
     GunMode *info;
     register GunMode *damage asm("$18");
-    PropPart *seg;
+    ObPart *seg;
     int *base;
     float *point;
     float dx;
@@ -2058,9 +2058,9 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     if (chr->mode == 3) {
         model = prop;
         base = (int *)model->ob->model;
-        seg = (PropPart *)base - *base;
+        seg = (ObPart *)base - *base;
         tableHigh = GUN_TABLE_HIGH;
-        if (++df >= seg->kind) df = 0;
+        if (++df >= (signed char)seg->numpoints) df = 0;
     } else if (chr->mode == 2) {
         if (prop->flags10 & 128) return;
         matrixTransRotY(m, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.1415927f / 180.0f);
@@ -2085,11 +2085,11 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
         model = hand->prop;
         tableHigh = GUN_TABLE_HIGH;
         base = (int *)model->ob->model;
-        seg = (PropPart *)base - *base;
+        seg = (ObPart *)base - *base;
     }
     hand->shotTimer = 0;
     chrMuzzleFlash(hand);
-    if (df < seg->kind) point = ((float(*)[3])seg->offset)[df];
+    if (df < (signed char)seg->numpoints) point = ((float(*)[3])seg->points)[df];
     if ((prop->flags10 & 0xf000000)
 #ifndef VERSION_US_1_1
         && model->ob->mtx
@@ -2208,7 +2208,7 @@ void statsAdd(int, int, float);
 void gunRemoteFire(Prop *prop, GunHandState *hand, int right, int repeat, int kind, int player) {
     float vel[3], m[16], out[16], zero[3];
     ObInstance *model;
-    PropPart *seg;
+    ObPart *seg;
     GunMode *info;
     RTRemote *state;
     GunInfo *gun;
@@ -2219,7 +2219,7 @@ void gunRemoteFire(Prop *prop, GunHandState *hand, int right, int repeat, int ki
     gun = &guns[hand->type];
     {
         register PropObModel *s = model->model;
-        seg = (PropPart *)s - s->numparts;
+        seg = (ObPart *)s - s->numparts;
     }
     state = (RTRemote *)prop->door;
     hand->clip[gun->ammotype] = gun->clipsize ? gun->clipsize : 1;
@@ -2240,14 +2240,14 @@ void gunRemoteFire(Prop *prop, GunHandState *hand, int right, int repeat, int ki
             state->recoil[0] = 0.8f;
         else
             state->recoil[1] = 0.8f;
-        point = ((float(*)[3])seg->offset)[state->zoomFlag + 1];
+        point = ((float(*)[3])seg->points)[state->zoomFlag + 1];
         state->recoil[3] = 1;
         if (++state->zoomFlag >= 2) state->zoomFlag = 0;
     } else {
         part = 1;
         model->flags |= 1;
         point = zero;
-        if (seg->kind > 0) point = ((float(*)[3])seg->offset)[0];
+        if ((signed char)seg->numpoints > 0) point = ((float(*)[3])seg->points)[0];
     }
     hand->shotTimer = 0;
     matrixTransRotY(m, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.1415927f / 180.0f);
@@ -2719,7 +2719,7 @@ void joySetShock(int, int, int);
 #endif
 #define PART_SIN(x) g_SinTable[(int)((x) * 325.94931f + 0.5f) & 2047]
 #define PART_MATRIX(i) ((float *)v->model->ob->mtx + (i) * 16)
-#define PART_BASE(base) ((PropPart *)(base) - *(int *)(base))
+#define PART_BASE(base) ((ObPart *)(base) - *(int *)(base))
 #define PART_TURN(mat, tmp, p, z, xangle, yangle, zangle)                                               \
     {                                                                                                   \
         matrixTrans(mat, p[0], p[1], (z));                                                              \
@@ -2825,17 +2825,17 @@ void gunUpdateParts(GunViewState *v, GunHandState *hand)
         matrixTrans(PART_MATRIX(info->matrix[0]), 0, 0, v->recoil);
         if (hand->type == 5) {
             float a = v->recoil * 90 * -12, b = v->recoil * -90 * -12;
-            PropPart *base = PART_BASE(v->model->ob->model);
+            ObPart *base = PART_BASE(v->model->ob->model);
             float *mat = PART_MATRIX(5);
-            float *p = (float *)base->offset + 3;
+            float *p = (float *)base->points + 3;
             PART_TURN(mat, m, p, p[2] + v->recoil, 0, a * 3.14159274f / 180, 0)
-            p = (float *)base->offset + 6;
+            p = (float *)base->points + 6;
             mat = PART_MATRIX(4);
             PART_TURN(mat, m, p, p[2] + v->recoil, 0, b * 3.14159274f / 180, 0)
         }
     }
     if (info->pivot[0] >= 0) {
-        float *p = (float *)PART_BASE(v->model->ob->model)->offset + info->pivot[0] * 3;
+        float *p = (float *)PART_BASE(v->model->ob->model)->points + info->pivot[0] * 3;
         float *mat = PART_MATRIX(info->matrix[1]);
         PART_TURN(mat, m, p, p[2], 0, 0, v->angle * 3.14159274f / 180)
         if (hand->type == 11 || hand->type == 13)
@@ -2843,12 +2843,12 @@ void gunUpdateParts(GunViewState *v, GunHandState *hand)
                 sceVu0CopyMatrix(PART_MATRIX(i), mat);
     }
     if (info->pivot[1] >= 0) {
-        float *p = (float *)PART_BASE(v->model->ob->model)->offset + info->pivot[1] * 3;
+        float *p = (float *)PART_BASE(v->model->ob->model)->points + info->pivot[1] * 3;
         float *mat = PART_MATRIX(info->matrix[2]);
         PART_TURN(mat, first, p, p[2], v->kick * 3.14159274f / 180, 0, 0)
     }
     if (info->pivot[2] >= 0) {
-        float *p = (float *)PART_BASE(v->model->ob->model)->offset + info->pivot[2] * 3;
+        float *p = (float *)PART_BASE(v->model->ob->model)->points + info->pivot[2] * 3;
         float *mat = PART_MATRIX(info->matrix[3]);
         PART_TURN(mat, second, p, p[2], v->returnAngle * 3.14159274f / 180, 0, 0)
     }
@@ -2880,8 +2880,8 @@ void updateShotgunReload(GunViewState *v, GunHandState *hand) {
     float m[16], hinge[16], rot[16], offset[3], pivot[3];
     int *base = (int *)v->model->ob->model;
     float *mtx = (float *)v->model->ob->mtx + 32;
-    PropPart *seg = (PropPart *)base - *base;
-    float *p = (float *)seg->offset + 9;
+    ObPart *seg = (ObPart *)base - *base;
+    float *p = (float *)seg->points + 9;
     Prop *ob;
     matrixTrans(mtx, p[0], p[1], p[2]);
     matrixRotZXY(m, v->barrelAngle * 3.1415927f / 180.0f, 0.0f, 0.0f);
@@ -2900,11 +2900,11 @@ void updateShotgunReload(GunViewState *v, GunHandState *hand) {
             ob = v->model;
             matrixRotZXY(hinge, v->barrelAngle * 3.1415927f / 180.0f, 0.0f, 0.0f);
             matrixRotZXY(rot, v->model->pitch * 3.1415927f / 180.0f, v->model->yaw * 3.1415927f / 180.0f, v->model->rollOffset * 3.1415927f / 180.0f);
-            p = (float *)seg->offset + 9;
+            p = (float *)seg->points + 9;
             pivot[0] = p[0];
             pivot[1] = p[1];
             pivot[2] = p[2];
-            p = (float *)seg->offset;
+            p = (float *)seg->points;
             offset[0] = p[0] - pivot[0];
             offset[1] = p[1] - pivot[1];
             offset[2] = p[2] - pivot[2];
@@ -2917,11 +2917,11 @@ void updateShotgunReload(GunViewState *v, GunHandState *hand) {
             v->firstShell->pitch = v->model->pitch + v->barrelAngle;
             v->firstShell->yaw = v->model->yaw;
             v->firstShell->rollOffset = v->model->rollOffset;
-            p = (float *)seg->offset + 9;
+            p = (float *)seg->points + 9;
             pivot[0] = p[0];
             pivot[1] = p[1];
             pivot[2] = p[2];
-            p = (float *)seg->offset + 3;
+            p = (float *)seg->points + 3;
             offset[0] = p[0] - pivot[0];
             offset[1] = p[1] - pivot[1];
             offset[2] = p[2] - pivot[2];
@@ -2961,12 +2961,12 @@ void updateFuse(GunViewState *g, GunHandState *hand, float frac) {
     float z[3];
     Prop *ob = g->model;
     int *base = (int *)ob->ob->model;
-    PropPart *seg;
+    ObPart *seg;
     float *v;
-    seg = (PropPart *)base - *base;
+    seg = (ObPart *)base - *base;
     matrixTransRotZXY(m, ob->pos[0], ob->pos[1], ob->pos[2],
                       ob->pitch * 3.1415927f / 180.0f, ob->yaw * 3.1415927f / 180.0f, ob->rollOffset * 3.1415927f / 180.0f);
-    v = (float *)seg->offset;
+    v = (float *)seg->points;
     a[0] = v[0];
     a[1] = v[1];
     a[2] = v[2];

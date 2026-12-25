@@ -988,50 +988,6 @@ typedef struct {
 } CorpseData;
 
 /**
- * One record of a model part's vertex run list, as used to size override buffers.
- * @behavior Model data; lists end at the first record with a negative marker. The last valid record's count plus start
- * gives the part's vertex total.
- * @note CentreRecord views the same words with start and count in the opposite order; only their sum is used through
- * this type.
- */
-typedef struct {
-    /** Unaccessed leading bytes of the record. */
-    unsigned char pad0[12];
-    /** Word at byte offset 12, added to start to give the vertex total. */
-    int count;
-    /** Word at byte offset 16, added to count to give the vertex total. */
-    int start;
-    /** Negative on the terminating record. */
-    int marker;
-} PropGeometryRecord;
-
-/**
- * One 80 byte part record of a prop model: its vertex lists, part flags and pivot data.
- * @behavior An array of numparts records sits immediately before the model header (PropObModel). Model data; prop code
- * only alters partFlags.
- */
-typedef struct {
-    /** Leading bytes; doorPropTick reads matrix numbers from byte offsets 3 and 4 of part records. */
-    unsigned char pad0[7];
-    /** Signed pivot kind; for remote turrets 1 means yaw only and a value above 0 means the barrel can be aimed. */
-    signed char kind;
-    /** Position vertex run list, or null. */
-    const PropGeometryRecord *positions;
-    /** Second vertex run list, or null. */
-    const PropGeometryRecord *attributes;
-    /** Not accessed; places partFlags at byte offset 68. */
-    unsigned char pad10[52];
-    /** propNew sets 0x8000 or 0x4000 on character parts according to their body part type. */
-    unsigned short partFlags;
-    /** Not accessed; aligns offset. */
-    unsigned char pad46[2];
-    /** Address of the part's pivot points, consecutive float triples. */
-    int offset;
-    /** Not accessed; completes the 80 byte record. */
-    unsigned char pad4c[4];
-} PropPart;
-
-/**
  * View of a character's object instance with its animation members.
  * @behavior Overlays ObInstance; the animation system owns the data.
  */

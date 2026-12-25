@@ -468,32 +468,6 @@ Behavior:
 
 - propNewCorpse takes one of 30 slots of corpseData and propDeleteCorpse returns it; no corpse is made when all are used.
 
-### struct PropGeometryRecord
-
-```c
-struct PropGeometryRecord
-```
-
-One record of a model part's vertex run list, as used to size override buffers.
-
-Behavior:
-
-- Model data; lists end at the first record with a negative marker. The last valid record's count plus start gives the part's vertex total.
-
-Note: CentreRecord views the same words with start and count in the opposite order; only their sum is used through this type.
-
-### struct PropPart
-
-```c
-struct PropPart
-```
-
-One 80 byte part record of a prop model: its vertex lists, part flags and pivot data.
-
-Behavior:
-
-- An array of numparts records sits immediately before the model header (PropObModel). Model data; prop code only alters partFlags.
-
 ### struct PropObAnim
 
 ```c
