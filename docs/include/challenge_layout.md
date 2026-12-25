@@ -84,6 +84,20 @@ Behavior:
 
 - chrset lists them up to a negative character number. challenge.c and game.c only read chr; prop code reads the two damage factors.
 
+### struct ChallengeOperand
+
+```c
+struct ChallengeOperand
+```
+
+Pointer hazard: Only the quantity type says which member holds; calling function on a number jumps to that address.
+
+The argument of a challenge rule, read as a number or as a function according to the rule's quantity type.
+
+Behavior:
+
+- ChallengeCondition::operand. challengeTick calls function for type 8 and reads value for types 1 to 7; type 0 reads neither.
+
 ### struct ChallengeCondition
 
 ```c

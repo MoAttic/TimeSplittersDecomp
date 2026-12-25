@@ -32,7 +32,7 @@ View of a character prop holding the hit reaction timer and the rotations it pro
 
 Behavior:
 
-- animHitReact only sets the timer. calMatrices runs animHitReactUpdate while it is positive, which counts it down and writes the two rotation matrices and bone indices that calMatrices then multiplies into the pose.
+- animHitReact only sets the timer. calMatrices runs animHitReactUpdate while it is positive, which counts it down and writes the two rotation matrices and bone indices that calMatrices then multiplies into the pose. The record is a Prop: cur is Prop::ob, mtx0 overlays the first matrix slot (matrixA), mtx1 is matrixB and bone0 and bone1 are parentIndex and childIndex. time and padcc lie in the bytes that Prop leaves to align matrixA, so Prop names no member for the timer.
 
 Note: The -1 written to bone0 and bone1 when the timer expires is overwritten later in the same call.
 

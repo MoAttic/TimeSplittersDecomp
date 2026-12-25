@@ -55,6 +55,10 @@ typedef struct Menu {
 	unsigned char numitems;
 	/** Focused item; chosen by focusnext when null at opening. */
 	MenuMenuItem *focus;
+	/**
+	 * Fourth word of the header. The static menus leave it zero and no code reads or writes it, but it sets the offset of
+	 * the items that follow the header.
+	 */
 	void *pad;
 } Menu;
 

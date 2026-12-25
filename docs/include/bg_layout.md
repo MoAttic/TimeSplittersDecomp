@@ -52,22 +52,6 @@ Invariants:
 
 Note: bgVolumeTransform adds a rotation in degrees to ang, while doorNewInVolume converts the same value from radians to degrees.
 
-### struct RoomPlayer
-
-```c
-struct RoomPlayer
-```
-
-View of a player record with the rooms that player can see and what the portal walk starts from.
-
-Behavior:
-
-- The players array is allocated by the player module with 1820 bytes per player. bgGetRoomsTick rebuilds count and rooms each tick: rooms with a visible screen rectangle ordered from deepest portal level to nearest, followed by missing portal neighbours of the player's own room. bgPortalTick casts currentplayer to this type, picks the start room and multiplies the two matrices to project the portals.
-
-Invariants:
-
-- count never exceeds 212 when neighbours are appended.
-
 ### struct BgPortalRecord
 
 ```c

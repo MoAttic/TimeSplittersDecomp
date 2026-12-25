@@ -6,6 +6,7 @@
 #include "../../include/boss.h"
 #include "../../include/lv.h"
 #include "../../include/prop_layout.h"
+#include "../../include/player_layout.h"
 #include "../../include/gun_layout.h"
 #include "../../include/timer.h"
 
@@ -1036,7 +1037,7 @@ void bgPortalInitBB(void) {
         }
     }
 }
-/* The bounding box start value of a later function, then the rest of the .sdata variables. */
+/* The distance limit that bgLineTest reads as bgLineLimit, then the rest of the .sdata variables. */
 static float bgSdataFltMax __attribute__((section(".sdata"))) = 3.40282347e38f;
 int glasshitreverse __attribute__((section(".sdata"))) = 0;
 int bgNumRooms __attribute__((section(".sdata"))) = 0;
@@ -1369,7 +1370,7 @@ void bgGetRoomsTick(void) {
     int depth, count, p, level, r, i, n;
     int neighbours[20];
     for (p = 0; p < lvnumplayers; p++) {
-        players[p].count = 0;
+        players[p].numRooms = 0;
         if (maxlevel[p] > 24)
             maxlevel[p] = 24;
         for (level = 0; level <= maxlevel[p]; level++)
@@ -1387,8 +1388,8 @@ void bgGetRoomsTick(void) {
                 r = port_levelrooms[level][i];
                 if (roomdata[p][r].maxx >= 0 && roomdata[p][r].minx < 640 &&
                     roomdata[p][r].minx < roomdata[p][r].maxx) {
-                    players[p].rooms[players[p].count] = r;
-                    players[p].count++;
+                    players[p].rooms[players[p].numRooms] = r;
+                    players[p].numRooms++;
                 }
             }
         }
@@ -1397,14 +1398,14 @@ void bgGetRoomsTick(void) {
         n = bgGetNeighbours(players[p].prop->room, neighbours, 20);
         for (i = 0; i < n; i++) {
             int j, found = 0;
-            for (j = 0; j < players[p].count; j++) {
+            for (j = 0; j < players[p].numRooms; j++) {
                 if (players[p].rooms[j] == neighbours[i]) {
                     found = 1;
                     break;
                 }
             }
-            if (!found && players[p].count < 212)
-                players[p].rooms[players[p].count++] = neighbours[i];
+            if (!found && players[p].numRooms < 212)
+                players[p].rooms[players[p].numRooms++] = neighbours[i];
         }
     }
 }
@@ -2129,14 +2130,14 @@ void bgPortalCalcRoomDepth(int room, int depth);
 void bgPortalTick(void) {
     BgPortalMatrix matrix;
     RoomPlayer *view = (RoomPlayer *)currentplayer;
-    int startRoom = view->viewRoom;
+    int startRoom = view->camRoom;
     int clear;
     int depth;
 
     if (startRoom == 0) {
-        startRoom = view->fallbackRoom;
+        startRoom = view->prevCamRoom;
     }
-    sceVu0MulMatrix(matrix, *view->viewMatrix, *view->projectionMatrix);
+    sceVu0MulMatrix(matrix, *(BgPortalMatrix *)view->projectionMatrix, *(BgPortalMatrix *)view->viewMatrix);
     bgPortalCalcInit();
     bgPortalCalcBackFace(startRoom);
     for (clear = 0; clear < bgNumRooms; clear++) {
@@ -2464,6 +2465,11 @@ int bgPortalCrossed(float *from, float *dir, int room, int fromroom, int allowfa
 
 
 
+/*
+ * bgLineTest loads this value with an absolute address, which needs bgLineLimit declared as an array of unknown size.
+ * Defining bgLineLimit itself as an array aligns it to 16 bytes and moves the small data after it, and a scalar loads
+ * gp relative, so the assembler alias stays.
+ */
 __asm__(".set bgLineLimit, bgSdataFltMax");
 int propLineTestRoom(int, const float *, const float *, int, float *, float *, int, void *);
 void bgGlassLineTestRoom(int, const float *, const float *, int *);

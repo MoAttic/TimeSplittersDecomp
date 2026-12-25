@@ -14,14 +14,14 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 ### include
 
 - [anim_layout](include/anim_layout.md): 4 types, 0 functions
-- [bg_layout](include/bg_layout.md): 27 types, 0 functions
+- [bg_layout](include/bg_layout.md): 26 types, 0 functions
 - [blastring_layout](include/blastring_layout.md): 1 type, 0 functions
 - [boss_layout](include/boss_layout.md): 5 types, 0 functions
 - [bullet_layout](include/bullet_layout.md): 1 type, 0 functions
 - [cam_layout](include/cam_layout.md): 2 types, 0 functions
 - [car_layout](include/car_layout.md): 4 types, 0 functions
 - [cartridge_layout](include/cartridge_layout.md): 4 types, 0 functions
-- [challenge_layout](include/challenge_layout.md): 8 types, 0 functions
+- [challenge_layout](include/challenge_layout.md): 9 types, 0 functions
 - [chr](include/chr.md): 3 types, 0 functions
 - [chr_layout](include/chr_layout.md): 9 types, 0 functions
 - [credits_layout](include/credits_layout.md): 6 types, 0 functions

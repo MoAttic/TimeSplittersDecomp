@@ -1281,6 +1281,6 @@ Note: After that half second, game type 7 or flag 0x40 keeps the pane broken. EU
 
 ## Related
 
-- Uses: [bg_layout](../../include/bg_layout.md), [gun_layout](../../include/gun_layout.md), [prop_layout](../../include/prop_layout.md), [ps2regs](../../include/ps2regs.md)
+- Uses: [bg_layout](../../include/bg_layout.md), [gun_layout](../../include/gun_layout.md), [player_layout](../../include/player_layout.md), [prop_layout](../../include/prop_layout.md), [ps2regs](../../include/ps2regs.md)
 - Used By: none
 - Related Blobs: none

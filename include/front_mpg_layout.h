@@ -332,7 +332,7 @@ typedef struct {
      * here. id: File id made by signonMakeFileId, used to recognise the same card file later.
      */
     int header, selected, id;
-    /** Not accessed. */
+    /** Two words of the CRC covered payload between id and the slots; no code reads or writes them. */
     int pad[2];
     /** Start of 16 MpgSignon slots. */
     u8 data[1];
@@ -457,7 +457,7 @@ typedef struct {
     void *data;
     /** Ids focused by up, down, left and right; 0 for none. */
     u16 dir[4];
-    /** Extra words of the item (MenusMenuItem.extra); not accessed by the front end. */
+    /** Last two words of the item (MenusMenuItem::extra). The static menus leave them zero and no code reads them. */
     int pad18[2];
 } FrontMpgMenuItem;
 
@@ -473,7 +473,9 @@ typedef struct {
     u16 x;
     /** Y origin in pixels. */
     u16 y;
-    /** Last two header words (MenusMenu.origin); not accessed. */
+    /**
+     * Last two header words (MenusMenu::origin[1] and [2]). The static menus leave them zero and no code reads them.
+     */
     int pad8[2];
 } MenuDef;
 

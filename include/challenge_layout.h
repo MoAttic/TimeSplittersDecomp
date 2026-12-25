@@ -150,6 +150,22 @@ typedef struct {
 } ChallengeChr;
 
 /**
+ * The argument of a challenge rule, read as a number or as a function according to the rule's quantity type.
+ * @behavior ChallengeCondition::operand. challengeTick calls function for type 8 and reads value for types 1 to 7;
+ * type 0 reads neither.
+ * @hazard Only the quantity type says which member holds; calling function on a number jumps to that address.
+ */
+typedef union {
+	/**
+	 * Character index for types 1 to 6. For type 7, statistic number in the low half and player in the high half. Table
+	 * entries initialise this member when they give a bare number.
+	 */
+	int value;
+	/** For type 8, the test to call; its return value is the quantity. */
+	int (*function)(void);
+} ChallengeOperand;
+
+/**
  * One rule of a challenge: a game quantity, a comparison with a constant and what the outcome means.
  * @behavior ChallengeDef.conditions points to a static array of these. challengeTick evaluates every entry each frame;
  * a quantity type outside 0 to 8 or a comparison outside 0 to 4 makes the entry ignored.
@@ -171,11 +187,8 @@ typedef struct {
 	 * team score, 7 player statistic (16.16), 8 result of a function call.
 	 */
 	int type;
-	/**
-	 * Character index for types 1 to 6. For type 7, statistic number in the low half and player in the high half. For type
-	 * 8, the address of an int function with no arguments.
-	 */
-	int operand;
+	/** Which character or statistic is tested, or the function that computes the quantity. */
+	ChallengeOperand operand;
 	/**
 	 * Test of quantity against time: 0 less, 1 less or equal, 2 equal, 3 greater, 4 greater or equal. The values 0 and 1
 	 * also make a lower score the better one, 3 and 4 a higher one.

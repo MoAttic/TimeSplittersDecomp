@@ -68,18 +68,23 @@ typedef struct {
 } MenusMenu;
 
 /**
- * Font record seen only for its line height.
- * @behavior The type of the global curfont in menus.c, owned by the text system; menu layout advances rows by it.
+ * The start of a textFont record, down to the line height that menu layout needs.
+ * @behavior The type of the global curfont in menus.c, which the text module points at one of its textFont entries;
+ * menu layout advances rows by h.
  */
 typedef struct {
-	/** Leading font data not used here. */
-	int pad0[3];
-	/** Line height in pixels; halved when fontflags bit 0 is set. */
+	/** textFont::entries, the glyph table; not read through this type. */
+	void *entries;
+	/** textFont::extra, the per character kerning records; not read through this type. */
+	void *extra;
+	/** textFont::grid, the kerning table; not read through this type. */
+	void *grid;
+	/** Line height in pixels (textFont::height); halved when fontflags bit 0 is set. */
 	int h;
 } MenusMenuFont;
 
 /**
- * View of the global screen window used to place and size menu items.
+ * The global screen window as menu code names it: the Window record with xshift and yshift for xwide and ywide.
  * @behavior The type menus.h gives the global window, which window.c defines and fills. Menu code only reads it.
  */
 typedef struct {
@@ -94,8 +99,12 @@ typedef struct {
 	 * used by menus. h: Height in pixels; sizes sliders. hh: Half height; not used by menus.
 	 */
 	int y0, y1, yc, h, hh;
-	/** Full screen window values and scales; not used by menus. */
-	int pad28[12];
+	/** Full screen left, right, centre, width and half width; not used by menus. */
+	int sx0, sx1, sxc, sw, shw;
+	/** Full screen top, bottom, centre, height and half height; not used by menus. */
+	int sy0, sy1, syc, sh, shh;
+	/** Active width and height as fractions of the full screen; not used by menus. */
+	float xscale, yscale;
 	/** Right shift applied to menu x coordinates: 1 with two or more local players, else 0. */
 	int xshift;
 	/** Right shift applied to menu y coordinates, set like xshift. */

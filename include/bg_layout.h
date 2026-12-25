@@ -67,7 +67,10 @@ typedef struct {
      * Heading (yaw) angle; bgVolumeTransform adds the tile rotation and subtracts 360 once if the result reaches 360.
      */
     float ang;
-    /** Not read or written by any code; completes the 44 byte record. */
+    /**
+     * Last word of the 44 byte record, after the heading. No code reads or writes it, and DoorVolume in prop_layout.h
+     * stops before it.
+     */
     unsigned char pad28[4];
 } BgVolume;
 
@@ -82,41 +85,15 @@ typedef struct Prop BgRoomProp;
 typedef float BgPortalMatrix[4][4];
 
 /**
- * View of a player record with the rooms that player can see and what the portal walk starts from.
+ * The player record as the background code names it.
  * @behavior The players array is allocated by the player module with 1820 bytes per player. bgGetRoomsTick rebuilds
- * count and rooms each tick: rooms with a visible screen rectangle ordered from deepest portal level to nearest,
- * followed by missing portal neighbours of the player's own room. bgPortalTick casts currentplayer to this type, picks
- * the start room and multiplies the two matrices to project the portals.
- * @invariant count never exceeds 212 when neighbours are appended.
+ * numRooms and rooms of each record: rooms with a visible screen rectangle ordered from deepest portal level to
+ * nearest, followed by missing portal neighbours of the player's own room. bgPortalTick casts currentplayer to this
+ * type, starts its walk in camRoom (prevCamRoom when that is 0) and multiplies the matrices at projectionMatrix and
+ * viewMatrix to project the portals. player_layout.h defines the record.
+ * @invariant numRooms never exceeds 212 when neighbours are appended.
  */
-typedef struct {
-    /** Player data this view does not access. */
-    unsigned char pad0[384];
-    /** The player's prop; its room number is replaced by room when it is 0. */
-    struct Prop *prop;
-    /** Player data this view does not access. */
-    unsigned char pad184[408];
-    /** The player's own room number, used when the prop has none. */
-    int room;
-    /** Player data this view does not access. */
-    unsigned char pad320[96];
-    /** Room the portal walk starts from; 0 selects fallbackRoom. */
-    int viewRoom;
-    /** Start room used when viewRoom is 0. */
-    int fallbackRoom;
-    /** Camera target prop; not accessed by bg.c. */
-    struct Prop *camTarget;
-    /** Number of entries in rooms. */
-    int count;
-    /** Visible room numbers for this player. */
-    int rooms[212];
-    /** First operand of the matrix product used to project portal vertices; not owned. */
-    BgPortalMatrix *viewMatrix;
-    /** Second operand of that product; not owned. */
-    BgPortalMatrix *projectionMatrix;
-    /** Rest of the player record; keeps the array stride at 1820 bytes. */
-    unsigned char pad6e8[52];
-} RoomPlayer;
+typedef struct PlayerRecord RoomPlayer;
 
 /**
  * One portal's 48-byte record in portaldata: its bounding box and its per-frame screen rectangle and state.

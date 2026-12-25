@@ -77,7 +77,7 @@ ChallengeCondition c2b_conditions[3] = {
 };
 /** Win conditions of challenges 2-C, 6-B and 9-B. */
 ChallengeCondition c2c_conditions[3] = {
-    { 1, 0, 5, 1, 4, 1 }, { 4, 0, 8, (int)gmEscorteeReachedDest, 2, 1 }, { 10, 3, 3, 1, 4, 0 }
+    { 1, 0, 5, 1, 4, 1 }, { 4, 0, 8, { .function = gmEscorteeReachedDest }, 2, 1 }, { 10, 3, 3, 1, 4, 0 }
 };
 /** Win conditions of challenge 3-A. */
 ChallengeCondition c3a_conditions[3] = {
@@ -94,17 +94,17 @@ ChallengeCondition c3c_conditions[3] = {
 /** Win conditions of challenge 4-A. */
 ChallengeCondition c4a_conditions[3] = {
     { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(70) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(70) },
-    { 2, 0, 8, (int)bgAllGlassBroken, 2, 1 }
+    { 2, 0, 8, { .function = bgAllGlassBroken }, 2, 1 }
 };
 /** Win conditions of challenge 4-B. */
 ChallengeCondition c4b_conditions[3] = {
     { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(180) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(180) },
-    { 2, 0, 8, (int)bgAllGlassBroken, 2, 1 }
+    { 2, 0, 8, { .function = bgAllGlassBroken }, 2, 1 }
 };
 /** Win conditions of challenge 4-C. */
 ChallengeCondition c4c_conditions[3] = {
     { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(270) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(270) },
-    { 2, 0, 8, (int)bgAllGlassBroken, 2, 1 }
+    { 2, 0, 8, { .function = bgAllGlassBroken }, 2, 1 }
 };
 /** Win conditions of challenge 5-A. */
 ChallengeCondition c5a_conditions[5] = {
@@ -124,7 +124,7 @@ ChallengeCondition c5c_conditions[5] = {
 /** Win conditions of challenge 6-A. */
 ChallengeCondition c6a_conditions[3] = {
     { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(360) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(360) },
-    { 2, 0, 8, (int)propAllBallelsBlownUp, 2, 1 }
+    { 2, 0, 8, { .function = propAllBallelsBlownUp }, 2, 1 }
 };
 /** Win conditions of challenge 6-C. */
 ChallengeCondition c6c_conditions[3] = {
@@ -160,7 +160,7 @@ ChallengeCondition c9a_conditions[3] = {
 };
 /** Win conditions of challenge 9-C. */
 ChallengeCondition c9c_conditions[2] = {
-    { 4, 0, 8, (int)gmLastStandAllBasesDestroyed, 2, 1 }, { 10, 0, 6, 0, 4, 25000 }
+    { 4, 0, 8, { .function = gmLastStandAllBasesDestroyed }, 2, 1 }, { 10, 0, 6, 0, 4, 25000 }
 };
 /** Characters of challenges 1-A and 1-B, ended by a negative character number. */
 ChallengeChr chrset1a[7] = {
@@ -843,28 +843,28 @@ void challengeTick(void) {
 			v = gameframe;
 			break;
 		case 1:
-			v = gameGetRankChr(*(int *)(chrinfo + c->operand * 4624));
+			v = gameGetRankChr(*(int *)(chrinfo + c->operand.value * 4624));
 			break;
 		case 2:
-			v = gameGetRankTeam(*(int *)(chrinfo + c->operand * 4624 + 24));
+			v = gameGetRankTeam(*(int *)(chrinfo + c->operand.value * 4624 + 24));
 			break;
 		case 4:
-			v = chrCountKills(chrinfo + c->operand * 4624);
+			v = chrCountKills(chrinfo + c->operand.value * 4624);
 			break;
 		case 5:
-			v = chrCountLosses(chrinfo + c->operand * 4624);
+			v = chrCountLosses(chrinfo + c->operand.value * 4624);
 			break;
 		case 3:
-			v = (*(float **)(chrinfo + c->operand * 4624 + 3020))[130] * 65536.0f;
+			v = (*(float **)(chrinfo + c->operand.value * 4624 + 3020))[130] * 65536.0f;
 			break;
 		case 6:
-			v = teamGetScore(*(int *)(chrinfo + c->operand * 4624 + 24));
+			v = teamGetScore(*(int *)(chrinfo + c->operand.value * 4624 + 24));
 			break;
 		case 7:
-			v = statsGetStat(c->operand & 0xffff, (unsigned int)c->operand >> 16) * 65536.0f;
+			v = statsGetStat(c->operand.value & 0xffff, (unsigned int)c->operand.value >> 16) * 65536.0f;
 			break;
 		case 8:
-			v = ((int (*)(void))c->operand)();
+			v = c->operand.function();
 			break;
 		default:
 			continue;

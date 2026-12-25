@@ -54,11 +54,11 @@ Behavior:
 struct MenusMenuFont
 ```
 
-Font record seen only for its line height.
+The start of a textFont record, down to the line height that menu layout needs.
 
 Behavior:
 
-- The type of the global curfont in menus.c, owned by the text system; menu layout advances rows by it.
+- The type of the global curfont in menus.c, which the text module points at one of its textFont entries; menu layout advances rows by h.
 
 ### struct MenusWindow
 
@@ -66,7 +66,7 @@ Behavior:
 struct MenusWindow
 ```
 
-View of the global screen window used to place and size menu items.
+The global screen window as menu code names it: the Window record with xshift and yshift for xwide and ywide.
 
 Behavior:
 

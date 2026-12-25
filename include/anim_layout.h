@@ -100,18 +100,21 @@ typedef Prop EarOb;
  * View of a character prop holding the hit reaction timer and the rotations it produces.
  * @behavior animHitReact only sets the timer. calMatrices runs animHitReactUpdate while it is positive, which counts it
  * down and writes the two rotation matrices and bone indices that calMatrices then multiplies into the pose.
+ * The record is a Prop: cur is Prop::ob, mtx0 overlays the first matrix slot (matrixA), mtx1 is matrixB and bone0 and
+ * bone1 are parentIndex and childIndex. time and padcc lie in the bytes that Prop leaves to align matrixA, so Prop
+ * names no member for the timer.
  * @note The -1 written to bone0 and bone1 when the timer expires is overwritten later in the same call.
  */
 typedef struct {
-    /** Prop header fields, not accessed through this type. */
+    /** Prop::extref to Prop::flags, not accessed through this type. */
     unsigned char pad0[32];
     /** Model instance of the prop. */
     AnimObject *cur;
-    /** Prop fields up to the timer, not accessed through this type. */
+    /** Prop::basePos to Prop::attachUnk2, not accessed through this type. */
     unsigned char pad24[164];
     /** Remaining hit reaction time in seconds; set to 0.3 on a hit. */
     float time;
-    /** Word before the matrices, not accessed through this type. */
+    /** Alignment word between the timer and the matrices; no code reads or writes it. */
     unsigned char padcc[4];
     /** Z rotation for bone0, up to 0.349 radians, fading linearly over 0.3 seconds. */
     float mtx0[4][4];
@@ -150,7 +153,7 @@ typedef struct {
     int x16;
     /** Track samples inside the loaded file, placed at a 16-byte boundary by loadAnimation. */
     float *data;
-    /** Fills the record to 32 bytes; not accessed. */
+    /** Last two words of the 32 byte record. The loader and sampler do not read or write them. */
     int pad18[2];
 } EadTrack;
 

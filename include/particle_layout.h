@@ -310,11 +310,12 @@ typedef struct {
     ParticleList *prev, *next;
     /** Room list used for culling. */
     int rooms[(928 - 72) / 4];
-    /**
-     * pos is the puff centre; no code reads or writes the two words of pad; angle is each puff's random spin rate in degrees per second (-90 to 90),
-     * whose magnitude also sets how fast it rises.
-     */
-    float pos[3], pad[2], angle[20];
+    /** Puff centre. */
+    float pos[3];
+    /** Two words between the centre and the spin rates; no code reads or writes them. */
+    float pad[2];
+    /** Each puff's random spin rate in degrees per second (-90 to 90), whose magnitude also sets how fast it rises. */
+    float angle[20];
 } Smoke;
 
 /**
@@ -371,7 +372,7 @@ typedef struct {
      * emission.
      */
     float lifetime;
-    /** No particle code reads these two words. */
+    /** Two words that are zero in every particleinfos entry and that no particle code reads. */
     int pad10[2];
     /**
      * fadeIn is the fade-in time in seconds, also used by trails to stagger drawn particle ages; duration is the

@@ -14,11 +14,11 @@ Source: `include/texbuf.h`
 struct TexBufEntry
 ```
 
-One loaded texture record of a texture buffer, seen for the DMA data that selects it.
+One loaded texture record of a texture buffer: the EmImage record with its draw packet named for drawing code.
 
 Behavior:
 
-- Elements of TexBuf::entries, the 40-byte image records the texture system allocates and fills. Drawing code chains kick into the display list to bind the texture.
+- Elements of TexBuf::entries, the 40-byte records that emLoadTexture fills. Drawing code chains kick into the display list to bind the texture and reads no other member through this type.
 
 ### struct TexBuf
 
@@ -26,11 +26,11 @@ Behavior:
 struct TexBuf
 ```
 
-View of the current texture buffer that reaches its texture records.
+The first two words of a TexCache, which reach its packet memory and texture records.
 
 Behavior:
 
-- thistexbuf points at it in the display list and prop code; the texture system (TexCache) creates and owns the buffer and records.
+- thistexbuf points at it in the display list and prop code; the texture system creates and owns the buffer and records.
 
 ## Functions
 

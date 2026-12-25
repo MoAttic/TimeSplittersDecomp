@@ -3,6 +3,8 @@
 
 /**
  * Register block of one Emotion Engine DMA channel, with each register on a 16-byte boundary.
+ * The hardware maps CHCR, MADR, QWC and TADR at offsets 0x00, 0x10, 0x20 and 0x30; the alignment of the members
+ * places them there.
  * @behavior sceDmaGetChan returns one of ten hardware register addresses; the caller does not own or free it. Transfer
  * functions wait for bit 0x100 of control before writing the other registers.
  * @bug sceDmaRestart clears the start bit 0x100 exactly as sceDmaPause does, so it does not restart a paused channel.
@@ -12,19 +14,13 @@ struct channel {
 	 * CHCR register: bit 0 transfer direction from memory, bits 2 and 3 transfer mode (4 chain, 8 interleave), bit 0x100
 	 * start and busy.
 	 */
-	volatile int control;
-	/** Padding between registers; not accessed. */
-	int pad0[3];
+	volatile int control __attribute__((aligned(16)));
 	/** MADR register, the memory address. A value of all ones is left unchanged by the send and receive calls. */
-	void *volatile address;
-	/** Padding between registers; not accessed. */
-	int pad1[3];
+	void *volatile address __attribute__((aligned(16)));
 	/** QWC register, the transfer size in quadwords. */
-	volatile int count;
-	/** Padding between registers; not accessed. */
-	int pad2[3];
+	volatile int count __attribute__((aligned(16)));
 	/** TADR register, the address of the source chain tag used by sceDmaSend. */
-	void *tag;
+	void *tag __attribute__((aligned(16)));
 };
 
 /**

@@ -22,7 +22,6 @@ Page: [bg_layout](../include/bg_layout.md)
 - [bg_layout struct BgLoadOb](../include/bg_layout.md#struct-bgloadob): Room geometry object inside a level or tile file: a model header followed by the loaded flag.
 - [bg_layout struct BgGlassList](../include/bg_layout.md#struct-bgglasslist): View of one glass pane as a counted list of 40-byte vertices, used to transform a tile's glass into level space.
 - [bg_layout struct BgVolume](../include/bg_layout.md#struct-bgvolume): A placed trigger volume of a level or map maker tile, with a position, a direction and a heading. Bug: bgTileLoadLevel adds each tile's volume count to bgNumVolumes but never builds levelvolumes, which bgReset left null. On a map maker level whose tiles carry volumes, bgGetVolume reads through a null array.
-- [bg_layout struct RoomPlayer](../include/bg_layout.md#struct-roomplayer): View of a player record with the rooms that player can see and what the portal walk starts from.
 - [bg_layout struct BgPortalRecord](../include/bg_layout.md#struct-bgportalrecord): One portal's 48-byte record in portaldata: its bounding box and its per-frame screen rectangle and state.
 - [bg_layout struct GlassVertex](../include/bg_layout.md#struct-glassvertex): One drawable corner of a glass pane: position, texture coordinates and colour.
 - [bg_layout struct BgSmashPane](../include/bg_layout.md#struct-bgsmashpane): A breakable four-cornered glass pane in a room of a level or tile file. Bug: bgRestart visits room indices 0 to bgNumRooms - 1 although rooms are numbered from 1, so the panes of the last room are not reset.
@@ -104,6 +103,7 @@ Page: [challenge_layout](../include/challenge_layout.md)
 - [challenge_layout struct GameLifeStats](../include/challenge_layout.md#struct-gamelifestats): Lifetime statistics of one play category as the game module counts into them.
 - [challenge_layout struct StatusStats](../include/challenge_layout.md#struct-statusstats): Statistics block of a player profile as updated at match end.
 - [challenge_layout struct ChallengeChr](../include/challenge_layout.md#struct-challengechr): One 16 byte entry of the character list of a challenge.
+- [challenge_layout struct ChallengeOperand](../include/challenge_layout.md#struct-challengeoperand): The argument of a challenge rule, read as a number or as a function according to the rule's quantity type. Hazard: Only the quantity type says which member holds; calling function on a number jumps to that address.
 - [challenge_layout struct ChallengeCondition](../include/challenge_layout.md#struct-challengecondition): One rule of a challenge: a game quantity, a comparison with a constant and what the outcome means.
 - [challenge_layout struct ChallengeDef](../include/challenge_layout.md#struct-challengedef): Static description of one of the 27 challenges: its texts, level, mode, win conditions, weapons, characters and start point.
 
@@ -436,7 +436,7 @@ Page: [libc_stdlib](../include/libc_stdlib.md)
 
 Page: [libdma_layout](../include/libdma_layout.md)
 
-- [libdma_layout struct channel](../include/libdma_layout.md#struct-channel): Register block of one Emotion Engine DMA channel, with each register on a 16-byte boundary. Bug: sceDmaRestart clears the start bit 0x100 exactly as sceDmaPause does, so it does not restart a paused channel.
+- [libdma_layout struct channel](../include/libdma_layout.md#struct-channel): Register block of one Emotion Engine DMA channel, with each register on a 16-byte boundary. The hardware maps CHCR, MADR, QWC and TADR at offsets 0x00, 0x10, 0x20 and 0x30; the alignment of the members places them there. Bug: sceDmaRestart clears the start bit 0x100 exactly as sceDmaPause does, so it does not restart a paused channel.
 - [libdma_layout struct environment](../include/libdma_layout.md#struct-environment): Global DMA controller settings applied with sceDmaPutEnv.
 
 ## include/libpad.h
@@ -517,8 +517,8 @@ Page: [menus_layout](../include/menus_layout.md)
 - [menus_layout struct MenusMenuItem](../include/menus_layout.md#struct-menusmenuitem): One entry of a standard front end menu: caption, position, behaviour flags, attached data and focus neighbours. Hazard: stdMenutick does not check the item found for a dir id; every nonzero id in dir MUST name an item of the same menu.
 - [menus_layout struct MenuList](../include/menus_layout.md#struct-menulist): Scrolling sub-list of a menu: a fixed header followed by its items. Hazard: stdMenutick stores numitems minus the visible row count into an unsigned byte at the last item; a list SHOULD have at least as many items as visible rows.
 - [menus_layout struct MenusMenu](../include/menus_layout.md#struct-menusmenu): Top level table of a standard menu: item count, origin and items.
-- [menus_layout struct MenusMenuFont](../include/menus_layout.md#struct-menusmenufont): Font record seen only for its line height.
-- [menus_layout struct MenusWindow](../include/menus_layout.md#struct-menuswindow): View of the global screen window used to place and size menu items.
+- [menus_layout struct MenusMenuFont](../include/menus_layout.md#struct-menusmenufont): The start of a textFont record, down to the line height that menu layout needs.
+- [menus_layout struct MenusWindow](../include/menus_layout.md#struct-menuswindow): The global screen window as menu code names it: the Window record with xshift and yshift for xwide and ywide.
 - [menus_layout struct MenusBox](../include/menus_layout.md#struct-menusbox): Laid out rectangle of one front end element with its focus id and draw callback.
 - [menus_layout struct MenusPage](../include/menus_layout.md#struct-menuspage): One open page on a player's front end stack as the standard menu code sees it.
 - [menus_layout struct MenusFrontDef](../include/menus_layout.md#struct-menusfrontdef): Per player front end state as the standard menu code sees it: player index and input flags.
@@ -948,8 +948,8 @@ Page: [stats_layout](../include/stats_layout.md)
 
 Page: [texbuf](../include/texbuf.md)
 
-- [texbuf struct TexBufEntry](../include/texbuf.md#struct-texbufentry): One loaded texture record of a texture buffer, seen for the DMA data that selects it.
-- [texbuf struct TexBuf](../include/texbuf.md#struct-texbuf): View of the current texture buffer that reaches its texture records.
+- [texbuf struct TexBufEntry](../include/texbuf.md#struct-texbufentry): One loaded texture record of a texture buffer: the EmImage record with its draw packet named for drawing code.
+- [texbuf struct TexBuf](../include/texbuf.md#struct-texbuf): The first two words of a TexCache, which reach its packet memory and texture records.
 
 ## include/text.h
 
