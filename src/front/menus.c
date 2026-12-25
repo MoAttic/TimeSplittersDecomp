@@ -123,10 +123,12 @@ void drawSlider(int x, int y, int value, int max, int enabled)
 {
 	int width = window.w * 0.4f;
 	int height = window.h * 0.03f;
-	register int portion __asm__("$16") = (value * 0.4f / max) * window.w;
+	int split = (value * 0.4f / max) * window.w;
 	int right = x + width - 1;
 	int bottom = y + height - 1;
-	int split = x + portion;
+	int filled = split;
+
+	split = x + filled;
 
 	dlFillRectangle(x - 2, y - 1, right + 2, bottom + 1, 64);
 	dlFillRectangle(x, y, split - 1, bottom, 0x287f147f);
