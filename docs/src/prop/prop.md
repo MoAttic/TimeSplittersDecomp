@@ -2011,7 +2011,7 @@ Parameters:
 - `direction`: Hit direction.
 - `normal`: Hit normal.
 
-Note: Quirk: pins registers with inline asm to match the original code.
+Note: Quirk: the two game mode reads are pinned to a register to match the original code.
 
 ### autogunDamage
 

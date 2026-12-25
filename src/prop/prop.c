@@ -7871,44 +7871,36 @@ int soundDelayStartEx(int snd, float *pos, int vol, int delay);
  * @param hitPart Kind passed to the explosion.
  * @param direction Hit direction.
  * @param normal Hit normal.
- * @note Quirk: pins registers with inline asm to match the original code.
+ * @note Quirk: the two game mode reads are pinned to a register to match the original code.
  */
 void baseDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart,
         const float *direction, const float *normal) {
     float health = p->health;
-    int burstHitPart = hitPart;
-    ObInstance *ob;
-    register Prop *damaged __asm__("$4");
-    unsigned short nextFlags;
-    int changed;
-    unsigned short flags;
+    int changed = 0;
     float center[3];
 
-    changed = 0;
     if (health > 1.0f) {
         p->health = 1.0f;
         p->flags10 &= ~0x20;
         health = 1.0f;
     }
-    if (health > 0.2f && ((flags = (ob = p->ob)->flags) & 2)) {
-        damaged = p;
-        nextFlags = (flags & ~2) | 4;
-    } else if (health > 0.5f && ((flags = (ob = p->ob)->flags) & 4)) {
-        damaged = p;
-        nextFlags = (flags & ~4) | 8;
-    } else if (health > 0.7f && ((flags = (ob = p->ob)->flags) & 8)) {
-        damaged = p;
-        nextFlags = (flags & ~8) | 0x10;
-    } else if (health >= 1.0f && ((flags = (ob = p->ob)->flags) & 0x10)) {
-        damaged = p;
-        nextFlags = (flags & ~0x10) | 0x20;
-    } else {
-        goto effects;
+    if (health > 0.2f && (p->ob->flags & 2)) {
+        p->ob->flags = (p->ob->flags & ~2) | 4;
+        decalRemoveDecalsFromProp(p);
+        changed = 1;
+    } else if (health > 0.5f && (p->ob->flags & 4)) {
+        p->ob->flags = (p->ob->flags & ~4) | 8;
+        decalRemoveDecalsFromProp(p);
+        changed = 1;
+    } else if (health > 0.7f && (p->ob->flags & 8)) {
+        p->ob->flags = (p->ob->flags & ~8) | 0x10;
+        decalRemoveDecalsFromProp(p);
+        changed = 1;
+    } else if (health >= 1.0f && (p->ob->flags & 0x10)) {
+        p->ob->flags = (p->ob->flags & ~0x10) | 0x20;
+        decalRemoveDecalsFromProp(p);
+        changed = 1;
     }
-    ob->flags = nextFlags;
-    decalRemoveDecalsFromProp(damaged);
-    changed = 1;
-effects:
     if (!changed) {
         return;
     }
@@ -7919,7 +7911,7 @@ effects:
         register int gameMode __asm__("$2");
         soundStart(24, 0);
         soundDelayStartEx(25, 0, 10, 0);
-        particleNewExplosion(0, 2, center, burstHitPart, direction, normal, source, 0);
+        particleNewExplosion(0, 2, center, hitPart, direction, normal, source, 0);
         gameMode = curgameparms[18];
         if (gameMode == 6) {
             particleNewBurst(0, 19, center, 1, p->pos[1]);
@@ -7927,7 +7919,7 @@ effects:
     } else if (p->id == 202) {
         register int gameMode __asm__("$2");
         soundStart((unsigned int)newrnd() % 6 + 98, center);
-        particleNewExplosion(0, 5, center, burstHitPart, direction, normal, source, 0);
+        particleNewExplosion(0, 5, center, hitPart, direction, normal, source, 0);
         gameMode = curgameparms[18];
         if (gameMode == 6) {
             particleNewBurst(0, 18, center, 1, p->pos[1]);
