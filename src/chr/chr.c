@@ -1,4 +1,5 @@
 /* TimeSplitters (USA) v2.00, chr/chr.c. */
+#include "../../include/car_layout.h"
 #include "../../include/types.h"
 #include "../../include/hittest.h"
 #include "../../include/boss.h"
@@ -1397,8 +1398,8 @@ void chrAddFloorMoveToPos(int index, float *pos, float *yaw) {
     if (floor) {
         if (chr->stamp && floor->id == 310 && chr->stamp != *(int *)floor->floorList) {
             float a[2], b[2], old[2], c[2], d[2], cur[2], offset[2];
-            float *prev = ((FloorMotion *)floor->door)->prev;
-            float *now = ((FloorMotion *)floor->door)->now;
+            float *prev = (float *)((CarData *)floor->door)->previousTrail;
+            float *now = (float *)((CarData *)floor->door)->trail;
             float length, along, side, px, pz;
             a[0] = prev[0];
             a[1] = prev[2];
@@ -3038,7 +3039,7 @@ void chrSelectDeathAnim(SdProp *prop, int weapon, float *pos, float *dir, int hi
  */
 void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp) {
     int team = ((CnChr *)prop->door)->team;
-    int homeTeam = ((ChrFlag *)bagprop->door)->homeTeam;
+    int homeTeam = ((PickupData *)bagprop->door)->team;
     int i;
 
     if (pickedUp == 0) {

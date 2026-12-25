@@ -96,30 +96,6 @@ Behavior:
 
 - Static data indexed by character type. chrNew, chrPreload and chrGetScale read it, and playerRestart copies the body sizes to the player. The front end views the same entries as FrontMpgChrDef.
 
-### struct ChrFlag
-
-```c
-struct ChrFlag
-```
-
-View of a flag prop's data giving the team the flag belongs to.
-
-Behavior:
-
-- Reached through the flag prop's type data and only read by updateTeamFlags.
-
-### struct FloorMotion
-
-```c
-struct FloorMotion
-```
-
-Current and previous line segment of a moving floor, used to carry characters along it.
-
-Behavior:
-
-- Reached through the floor prop's type data; chrAddFloorMoveToPos reads it for floor prop id 310.
-
 ### struct ModelVerts
 
 ```c

@@ -383,30 +383,6 @@ typedef struct {
 } ChrDef;
 
 /**
- * View of a flag prop's data giving the team the flag belongs to.
- * @behavior Reached through the flag prop's type data and only read by updateTeamFlags.
- */
-typedef struct {
-    /** Start of the flag data. */
-    unsigned char pad0[16];
-    /** Team number that owns the flag. */
-    int homeTeam;
-} ChrFlag;
-
-/**
- * Current and previous line segment of a moving floor, used to carry characters along it.
- * @behavior Reached through the floor prop's type data; chrAddFloorMoveToPos reads it for floor prop id 310.
- */
-typedef struct {
-    /** Data before the two pointers. */
-    u8 pad0[16];
-    /** Two xyz end points of the segment as they are now; x and z are used. */
-    float *now;
-    /** The same end points at the previous position. */
-    float *prev;
-} FloorMotion;
-
-/**
  * Vertex data of one geometry set of a model part, as used by the bone fitting, bounds and hit test code.
  * @behavior Embedded in ModelPart; the arrays belong to the loaded model and are read only.
  */
