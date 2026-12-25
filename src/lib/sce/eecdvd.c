@@ -2118,12 +2118,13 @@ __asm__(".macro nop\n.endm");
  * @param wanted sector count
  * @param buffer EE buffer of wanted * 2048 bytes
  * @param mode 0 to poll, nonzero to block
- * @param error receives the last error code, 0 for none
+ * @param error receives the last error code, 0 for none; not written when there is no stream
  * @return the sector count read, or 0 with no stream
- * @note The count arguments are reused for each pass: wanted holds the latest error code and
- *   mode the sectors of the latest request.
- * @note Not hardware code. The first debug flag read stays pinned to $3 and the two file scope
- *   macros above stay; plain C loads the flag into $2.
+ * @hazard error is written without a null check once a stream is active.
+ * @note The arguments are reused after each request: wanted holds its error code, and in the
+ *   blocking loop mode holds the sectors it returned.
+ * @note Not hardware code. The first debug flag read stays pinned to $3, because plain C loaded
+ *   it into $2. Removing the two file scope macros above also broke the match.
  */
 unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, unsigned int *error)
 {
