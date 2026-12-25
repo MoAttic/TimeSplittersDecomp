@@ -915,29 +915,30 @@ void frontfxGoodiesTick(void)
  *
  * @behavior Draws both logo halves as 512 one pixel columns, each in black with its alpha taken
  *     from `frontfxalpha`.
+ * @note The red channel is reloaded from the blue one after every column; both stay 0.
  */
 void frontfxGoodiesGfx(void)
 {
 	int i;
-	unsigned int alpha;
-	register unsigned int rgb __asm__("$20");
-	register unsigned int zero __asm__("$21");
-	zero = 0;
-	rgb = 0;
-	alpha = 0;
+	unsigned char red = 0;
+	unsigned int blue;
+	blue = 0;
 	dlSelectTextureKick(logotop1num);
 	for (i = 0; i < 256; i++) {
+		unsigned int col = (red << 24) | frontfxalpha[i];
+		red = blue;
+		col |= blue << 8;
 		dlTextureRectangle(i + 64, 40, i + 65, 140, i << 4, 0,
-			(i + 1) << 4, thistexbuf->texs[logotop1num].height << 4, (alpha << 24) | frontfxalpha[i] | rgb);
-		alpha = zero;
+			(i + 1) << 4, thistexbuf->texs[logotop1num].height << 4, col);
 	}
-	zero = 0;
-	rgb = 0;
+	blue = 0;
 	dlSelectTextureKick(logotop2num);
 	for (i = 0; i < 256; i++) {
+		unsigned int col = (red << 24) | frontfxalpha[i + 256];
+		red = blue;
+		col |= blue << 8;
 		dlTextureRectangle(i + 320, 40, i + 321, 140, i << 4, 0,
-			(i + 1) << 4, thistexbuf->texs[logotop2num].height << 4, (alpha << 24) | frontfxalpha[i + 256] | rgb);
-		alpha = zero;
+			(i + 1) << 4, thistexbuf->texs[logotop2num].height << 4, col);
 	}
 }
 #ifdef VERSION_US_2_0

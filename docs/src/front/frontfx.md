@@ -275,6 +275,8 @@ Behavior:
 
 - Draws both logo halves as 512 one pixel columns, each in black with its alpha taken from `frontfxalpha`.
 
+Note: The red channel is reloaded from the blue one after every column; both stay 0.
+
 ---
 
 ## Related
