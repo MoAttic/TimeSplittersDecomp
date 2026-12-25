@@ -212,7 +212,7 @@ Draws the crosshair and the current menu.
 
 Behavior:
 
-- Draws the crosshair when the player has one, then a bordered panel around the items with the title above them and every item.
+- While the player is aiming, draws the crosshair offset from the window middle by up to 0.8 of the half size per unit of lookDelta[2] and lookDelta[3]. With a menu open, draws a bordered panel around its items with the title above them, then every item.
 
 ### menuDefMsgWaitFunc
 

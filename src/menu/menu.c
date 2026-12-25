@@ -349,21 +349,22 @@ void menuitemGfx(MenuMenuItem *it) {
 /**
  * Draws the crosshair and the current menu.
  *
- * @behavior Draws the crosshair when the player has one, then a bordered panel around the items
- *   with the title above them and every item.
+ * @behavior While the player is aiming, draws the crosshair offset from the window middle by up to
+ *   0.8 of the half size per unit of lookDelta[2] and lookDelta[3]. With a menu open, draws a
+ *   bordered panel around its items with the title above them, then every item.
  */
 void menuGfx(void) {
 	if (currentplayer->aiming) {
-		int scaledHeight;
+		int scaledWidth, scaledHeight;
 		int x = window.x0;
 		int y = window.y0;
-		register int w asm("$3") = window.hw;
+		int w = window.hw;
 		int h = window.hh;
 		x += w;
 		y += h;
-		w = (int)(w * 0.8f);
+		scaledWidth = (int)(w * 0.8f);
 		scaledHeight = (int)(h * 0.8f);
-		x += (int)(currentplayer->lookDelta[2] * w);
+		x += (int)(currentplayer->lookDelta[2] * scaledWidth);
 		y += (int)(currentplayer->lookDelta[3] * scaledHeight);
 		dlFillRectangle(x, y - 8, x, y - 3, 0xff0080);
 		dlFillRectangle(x, y + 3, x, y + 8, 0xff0080);
