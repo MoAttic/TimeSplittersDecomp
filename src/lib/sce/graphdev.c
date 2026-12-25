@@ -498,7 +498,38 @@ int sceGsSyncPath(int mode)
 	return flags;
 }
 
-__asm__(".include \"asm/data/lib/sce/graphdev.c.5/rodata.s\"");
+
+/* The diagnostics of sceGsSyncPath. Each starts on a doubleword boundary. */
+/** DMA channel 1 never went idle. */
+const char dmaOne[] __attribute__((aligned(8))) = "sceGsSyncPath: DMA Ch.1 does not terminate\r\n";
+/** Dump line: D1_CHCR. */
+const char oneControl[] __attribute__((aligned(8))) = "\t<D1_CHCR=%08x:";
+/** Dump line: D1_TADR. */
+const char oneTag[] __attribute__((aligned(8))) = "D1_TADR=%08x:";
+/** Dump line: D1_MADR. */
+const char oneAddr[] __attribute__((aligned(8))) = "D1_MADR=%08x:";
+/** Dump line: D1_QWC. */
+const char oneCount[] __attribute__((aligned(8))) = "D1_QWC=%08x>\r\n";
+/** Dump line: D2_CHCR. */
+const char twoControl[] __attribute__((aligned(8))) = "\t<D2_CHCR=%08x:";
+/** Dump line: D2_TADR. */
+const char twoTag[] __attribute__((aligned(8))) = "D2_TADR=%08x:";
+/** Dump line: D2_MADR. */
+const char twoAddr[] __attribute__((aligned(8))) = "D2_MADR=%08x:";
+/** Dump line: D2_QWC. */
+const char twoCount[] __attribute__((aligned(8))) = "D2_QWC=%08x>\r\n";
+/** Dump line: VIF1_STAT. */
+const char vifStatus[] __attribute__((aligned(8))) = "\t<VIF1_STAT=%08x:";
+/** Dump line: GIF_STAT. */
+const char gifStatus[] __attribute__((aligned(8))) = "GIF_STAT=%08x>\r\n";
+/** DMA channel 2 never went idle. */
+const char dmaTwo[] __attribute__((aligned(8))) = "sceGsSyncPath: DMA Ch.2 does not terminate\r\n";
+/** VIF1 never went idle. */
+const char vif[] __attribute__((aligned(8))) = "sceGsSyncPath: VIF1 does not terminate\r\n";
+/** The VU1 microprogram never ended. */
+const char vu[] __attribute__((aligned(8))) = "sceGsSyncPath: VU1 does not terminate\r\n";
+/** The GIF path never went idle. */
+const char gif[] __attribute__((aligned(8))) = "sceGsSyncPath: GIF does not terminate\r\n";
 #endif
 
 #ifdef OBJECT_6
