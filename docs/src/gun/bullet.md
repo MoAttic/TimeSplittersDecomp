@@ -423,6 +423,7 @@ Parameters:
 Returns: the closest bullet, or null when there is none in range.
 
 Note: US 2.0 only considers bullets whose squared distance is below `bulletMaxDistance[0]`. The other builds have no limit.
+Note: The single pass `do` block around the scan keeps the original register assignment.
 
 ### bulletProcessGlasshits
 
