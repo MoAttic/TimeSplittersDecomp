@@ -20,7 +20,7 @@ An animated character prop as read by the current-animation queries.
 
 Behavior:
 
-- Wraps the Prop so that anim.h and its callers have a struct tag to name. prop.ob is the model instance, prop.timer the stance variant index (multiplied by 11 and added to locomotion animation ids) and prop.door the character record. A character record with species 0 takes the stance variant offset on animation ids 3 to 13 and 113 to 123.
+- Wraps the Prop so that anim.h and its callers have a struct tag to name. prop.ob is the model instance, prop.timer the stance variant index (multiplied by 11 and added to locomotion animation ids) and prop.door the character record. A character record with mode 0 takes the stance variant offset on animation ids 3 to 13 and 113 to 123.
 
 ### struct AhuOb
 

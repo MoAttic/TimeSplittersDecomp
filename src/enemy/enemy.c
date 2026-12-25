@@ -1566,7 +1566,7 @@ void setTimeSplitterAnimation(Enemy *);
 /**
  * Pick the animation and playback speed of a character.
  *
- * @behavior MUST choose by species and animation flags and MUST match the playback speed to the
+ * @behavior MUST choose by mode and animation flags and MUST match the playback speed to the
  *     ground speed.
  * @param e Character to animate.
  */
@@ -1716,7 +1716,7 @@ void setAnimation(Enemy *e) {
 /**
  * Pick the animation of a zombie character.
  *
- * @behavior MUST handle the fall, get up, turn, idle and walk animations of species 1.
+ * @behavior MUST handle the fall, get up, turn, idle and walk animations of mode 1.
  * @param e Zombie character.
  */
 void setZombieAnimation(Enemy *e) {
@@ -1844,7 +1844,7 @@ void setZombieAnimation(Enemy *e) {
 /**
  * Pick the animation of a TimeSplitter character.
  *
- * @behavior MUST handle the turn, idle, walk, crouch and attack animations of species 2 and MUST
+ * @behavior MUST handle the turn, idle, walk, crouch and attack animations of mode 2 and MUST
  *     fire during the attack animation window.
  * @param e TimeSplitter character.
  */

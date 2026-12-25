@@ -87,7 +87,7 @@ Parameters:
 
 Returns: the accepted combo index, or `chr->combo` when the walk returns to its start.
 
-Note: With `curgameparms[20]` bit 0x20, `curgameparms[17]` 0 and reserve ammo of type 3, inventory slot 0 is skipped.
+Note: With `curgameparms[20]` bit 0x20, `curgameparms[17]` 0 and reserve ammo of type 3, combo slot 0 is skipped.
 
 ### getmostpowerfulcombo
 
@@ -127,7 +127,7 @@ Parameters:
 
 Returns: the accepted combo index, or `chr->combo` when the walk returns to its start.
 
-Note: With `curgameparms[20]` bit 0x20, `curgameparms[17]` 0 and reserve ammo of type 3, inventory slot 0 is skipped.
+Note: With `curgameparms[20]` bit 0x20, `curgameparms[17]` 0 and reserve ammo of type 3, combo slot 0 is skipped.
 
 ### changeToComboWithAmmo
 

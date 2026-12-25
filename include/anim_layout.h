@@ -70,7 +70,7 @@ typedef ObPart CalPart;
  * An animated character prop as read by the current-animation queries.
  * @behavior Wraps the Prop so that anim.h and its callers have a struct tag to name. prop.ob is the model instance,
  * prop.timer the stance variant index (multiplied by 11 and added to locomotion animation ids) and prop.door the
- * character record. A character record with species 0 takes the stance variant offset on animation ids 3 to 13 and 113
+ * character record. A character record with mode 0 takes the stance variant offset on animation ids 3 to 13 and 113
  * to 123.
  * @hazard curAnimSlot1 and curAnimSlot2 dereference the character record without the null test that curAnim and
  * curAnimBases make.
@@ -84,7 +84,7 @@ typedef struct AnimChr {
  * An animated character prop, the subject of setAnim.
  * @behavior setAnim reads its model instance (ob), position, heading (yawMin), stance variant (timer) and character
  * record (door), and lowers pos[1] by the vertical root offset.
- * @hazard Values of the character species above 2 make setAnim use animation id -1, which then indexes pAnimations out
+ * @hazard Values of the character mode above 2 make setAnim use animation id -1, which then indexes pAnimations out
  * of range.
  */
 typedef Prop AnimProp;

@@ -170,7 +170,7 @@ Pick the animation and playback speed of a character.
 
 Behavior:
 
-- MUST choose by species and animation flags and MUST match the playback speed to the ground speed.
+- MUST choose by mode and animation flags and MUST match the playback speed to the ground speed.
 
 Parameters:
 
@@ -186,7 +186,7 @@ Pick the animation of a zombie character.
 
 Behavior:
 
-- MUST handle the fall, get up, turn, idle and walk animations of species 1.
+- MUST handle the fall, get up, turn, idle and walk animations of mode 1.
 
 Parameters:
 
@@ -202,7 +202,7 @@ Pick the animation of a TimeSplitter character.
 
 Behavior:
 
-- MUST handle the turn, idle, walk, crouch and attack animations of species 2 and MUST fire during the attack animation window.
+- MUST handle the turn, idle, walk, crouch and attack animations of mode 2 and MUST fire during the attack animation window.
 
 Parameters:
 

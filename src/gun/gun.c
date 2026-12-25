@@ -1321,7 +1321,7 @@ void gunReset(void) {
  * @param chr character holding the guns.
  * @return the accepted combo index, or `chr->combo` when the walk returns to its start.
  * @note With `curgameparms[20]` bit 0x20, `curgameparms[17]` 0 and reserve ammo of type 3,
- *     inventory slot 0 is skipped.
+ *     combo slot 0 is skipped.
  * @hazard The walk never ends when nothing is accepted and it cannot return to its start: the
  *     current combo is not listed, or it sits in the skipped slot.
  */
@@ -1386,7 +1386,7 @@ int getmostpowerfulcombo(GunHand *g) {
  * @param chr character holding the guns.
  * @return the accepted combo index, or `chr->combo` when the walk returns to its start.
  * @note With `curgameparms[20]` bit 0x20, `curgameparms[17]` 0 and reserve ammo of type 3,
- *     inventory slot 0 is skipped.
+ *     combo slot 0 is skipped.
  * @hazard The walk never ends when nothing is accepted and it cannot return to its start: the
  *     current combo is not listed, or it sits in the skipped slot.
  */
