@@ -559,17 +559,21 @@ def write_readme(root, block):
         f.write(new)
 
 
+def write_progress(root, carts):
+    """progress.json names the folder of the map files, so readers find docs/Artifacts/map-<v>.json."""
+    # @PersistentWrite: progress.json is committed and read by the next report run and the readme
+    with open(os.path.join(root, "progress.json"), "w") as f:
+        json.dump({"schema": 2, "docs": "docs/Artifacts", "carts": carts}, f, sort_keys=True)
+        f.write("\n")
+
+
 def main():
     root = os.path.abspath(sys.argv[1])
     project = load(root)
     known = versions(project)
     chosen = sys.argv[2:] if len(sys.argv) > 2 else list(known)
     carts = [report_version(root, project, ver) for ver in chosen]
-    # @PersistentWrite: progress.json is committed and read by the next report run and the readme
-    with open(os.path.join(root, "progress.json"), "w") as f:
-        json.dump({"schema": 2, "carts": carts}, f, sort_keys=True)
-        f.write("\n")
-
+    write_progress(root, carts)
     write_readme(root, readme_block(project, known, carts))
 
 

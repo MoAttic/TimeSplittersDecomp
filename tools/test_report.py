@@ -93,6 +93,7 @@ __asm__(".include \"asm/data/mixed.c.0/data.s\"");
                 main()
             result = json.loads((root / "progress.json").read_text())
             self.assertEqual(result["schema"], 2)
+            self.assertEqual(result["docs"], "docs/Artifacts")
             cart, = result["carts"]
             self.assertEqual(set(cart), {"id", "version", "kind", "rom_size", "header", "blobs",
                                          "code", "functions", "data"})
