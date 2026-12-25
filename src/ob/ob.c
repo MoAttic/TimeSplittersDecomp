@@ -1558,13 +1558,13 @@ void obLoadTextures(void *ob)
         }
         emSelectTexBuffer(tex->buf);
         {
-            register int first __asm__("$3");
             int slot = tex->buf - 1;
             ((int *)tbuffers)[slot] = 1;
-            first = list[0].offset;
-
-            for (i = 0; first != -1; first = list[++i].offset)
-                emLoadTextureAddr(list[i].offset, &list[i], &list[i]);
+        }
+        i = 0;
+        while (list[i].offset != -1) {
+            emLoadTextureAddr(list[i].offset, &list[i], &list[i]);
+            i++;
         }
         emSelectTexBuffer(0);
     } else {
@@ -1971,7 +1971,8 @@ nextPart: {
         local.geometry = second;
         second = &p->geometry[1];
         first = local.geometry;
-        __asm__("movn %0,%1,%2" : "+r"(first) : "r"(second), "r"(alt));
+        if (alt)
+            first = second;
         local.geometry = first;
         if (alt) {
             for (i = 0; i < p->numlights; i++) {
@@ -2080,7 +2081,8 @@ void partColour(void *a, int idx, int alt, void *colour)
                     unsigned int r = ((v >> 24) * (col & 255)) >> 8;
                     r <<= 24;
                     g <<= 16;
-                    __asm__("or %0,%0,%2\n\tor %1,%1,%3" : "+r"(g), "+r"(alpha) : "r"(b << 8), "r"(r));
+                    g |= b << 8;
+                    alpha |= r;
                     base[i] = alpha | g;
                 }
                 chunk += 6;
