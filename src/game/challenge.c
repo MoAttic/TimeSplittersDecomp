@@ -2,6 +2,8 @@
 #include "../../include/challenge_globals.h"
 #include "../../include/boss.h"
 #include "../../include/game.h"
+#include "../../include/misc.h"
+#include "../../include/sound.h"
 
 /**
  * Gets the definition of a challenge by number.
@@ -52,212 +54,245 @@ int propAllBallelsBlownUp(void);
 #define CHALLENGE_TEXT(id, english) (id)
 #endif
 
-/** Win conditions of challenge 1-A: ChallengeCondition records as words. */
-int c1a_conditions[16] = {
-    1, 0, 0, 3, CHALLENGE_SECONDS(120), 0x0001000a, 0, 0, 1, CHALLENGE_SECONDS(120), 2, 7, 23, 4, 0x00320000, 0
+/** Win conditions of challenge 1-A. */
+ChallengeCondition c1a_conditions[3] = {
+    { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(120) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(120) },
+    { 2, 0, 7, 23, 4, 3276800 }
 };
-/** Win conditions of challenge 1-B: ChallengeCondition records as words. */
-int c1b_conditions[16] = {
-    1, 0, 0, 3, CHALLENGE_SECONDS(60), 0x0001000a, 0, 0, 1, CHALLENGE_SECONDS(60), 2, 7, 23, 4, 0x001e0000, 0
+/** Win conditions of challenge 1-B. */
+ChallengeCondition c1b_conditions[3] = {
+    { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(60) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(60) }, { 2, 0, 7, 23, 4, 1966080 }
 };
-/** Win conditions of challenge 1-C: ChallengeCondition records as words. */
-int c1c_conditions[10] = { 4, 5, 0, 4, 1, 10, 6, 0, 4, 0x00002710 };
-/** Win conditions of challenge 2-A: ChallengeCondition records as words. */
-int c2a_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(300), 2, 2, 0, 2, 0, 0x0002000a, 6, 0, 4, 100, 0 };
-/** Win conditions of challenge 2-B: ChallengeCondition records as words. */
-int c2b_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(420), 2, 2, 0, 2, 0, 0x0002000a, 6, 0, 4, 100, 0 };
-/** Win conditions of challenges 2-C, 6-B and 9-B: ChallengeCondition records as words. */
-int c2c_conditions[16] = { 1, 5, 1, 4, 1, 4, 8, (int)gmEscorteeReachedDest, 2, 1, 0x0003000a, 3, 1, 4, 0, 0 };
-/** Win conditions of challenge 3-A: ChallengeCondition records as words. */
-int c3a_conditions[16] = {
-    4, 0, 0, 3, CHALLENGE_SECONDS(300), 2, 2, 0, 2, 0, 0x0001000a, 6, 0, 4, CHALLENGE_SECONDS(60), 0
+/** Win conditions of challenge 1-C. */
+ChallengeCondition c1c_conditions[2] = {
+    { 4, 0, 5, 0, 4, 1 }, { 10, 0, 6, 0, 4, 10000 }
 };
-/** Win conditions of challenge 3-B: ChallengeCondition records as words. */
-int c3b_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(330), 2, 2, 0, 2, 0, 10, 6, 0, 4, 15, 0 };
-/** Win conditions of challenge 3-C: ChallengeCondition records as words. */
-int c3c_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(300), 2, 2, 0, 2, 0, 0x0004000a, 7, 23, 4, 0x00280000, 0 };
-/** Win conditions of challenge 4-A: ChallengeCondition records as words. */
-int c4a_conditions[16] = {
-    1, 0, 0, 3, CHALLENGE_SECONDS(70), 0x0001000a, 0, 0, 1, CHALLENGE_SECONDS(70), 2, 8, (int)bgAllGlassBroken, 2, 1,
-    0
+/** Win conditions of challenge 2-A. */
+ChallengeCondition c2a_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(300) }, { 2, 0, 2, 0, 2, 0 }, { 10, 2, 6, 0, 4, 100 }
 };
-/** Win conditions of challenge 4-B: ChallengeCondition records as words. */
-int c4b_conditions[16] = {
-    1, 0, 0, 3, CHALLENGE_SECONDS(180), 0x0001000a, 0, 0, 1, CHALLENGE_SECONDS(180), 2, 8, (int)bgAllGlassBroken, 2,
-    1, 0
+/** Win conditions of challenge 2-B. */
+ChallengeCondition c2b_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(420) }, { 2, 0, 2, 0, 2, 0 }, { 10, 2, 6, 0, 4, 100 }
 };
-/** Win conditions of challenge 4-C: ChallengeCondition records as words. */
-int c4c_conditions[16] = {
-    1, 0, 0, 3, CHALLENGE_SECONDS(270), 0x0001000a, 0, 0, 1, CHALLENGE_SECONDS(270), 2, 8, (int)bgAllGlassBroken, 2,
-    1, 0
+/** Win conditions of challenges 2-C, 6-B and 9-B. */
+ChallengeCondition c2c_conditions[3] = {
+    { 1, 0, 5, 1, 4, 1 }, { 4, 0, 8, (int)gmEscorteeReachedDest, 2, 1 }, { 10, 3, 3, 1, 4, 0 }
 };
-/** Win conditions of challenge 5-A: ChallengeCondition records as words. */
-int c5a_conditions[26] = {
-    1, 5, 1, 4, 1, 1, 0, 0, 3, CHALLENGE_SECONDS(60), 0x0001000a, 0, 0, 1, CHALLENGE_SECONDS(60), 2, 2, 0, 2, 0, 2, 6,
-    0, 4, 10, 0
+/** Win conditions of challenge 3-A. */
+ChallengeCondition c3a_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(300) }, { 2, 0, 2, 0, 2, 0 }, { 10, 1, 6, 0, 4, CHALLENGE_SECONDS(60) }
 };
-/** Win conditions of challenge 5-B: ChallengeCondition records as words. */
-int c5b_conditions[26] = {
-    1, 5, 1, 4, 1, 1, 0, 0, 3, CHALLENGE_SECONDS(75), 0x0001000a, 0, 0, 1, CHALLENGE_SECONDS(75), 2, 2, 0, 2, 0, 2, 6,
-    0, 4, 25, 0
+/** Win conditions of challenge 3-B. */
+ChallengeCondition c3b_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(330) }, { 2, 0, 2, 0, 2, 0 }, { 10, 0, 6, 0, 4, 15 }
 };
-/** Win conditions of challenge 5-C: ChallengeCondition records as words. */
-int c5c_conditions[26] = {
-    1, 5, 1, 4, 1, 1, 4, 0, 4, 4, 1, 0, 0, 3, CHALLENGE_SECONDS(75), 0x0001000a, 0, 0, 1, CHALLENGE_SECONDS(75), 2, 6,
-    1, 4, 25, 0
+/** Win conditions of challenge 3-C. */
+ChallengeCondition c3c_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(300) }, { 2, 0, 2, 0, 2, 0 }, { 10, 4, 7, 23, 4, 2621440 }
 };
-/** Win conditions of challenge 6-A: ChallengeCondition records as words. */
-int c6a_conditions[16] = {
-    1, 0, 0, 3, CHALLENGE_SECONDS(360), 0x0001000a, 0, 0, 1, CHALLENGE_SECONDS(360), 2, 8, (int)propAllBallelsBlownUp,
-    2, 1, 0
+/** Win conditions of challenge 4-A. */
+ChallengeCondition c4a_conditions[3] = {
+    { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(70) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(70) },
+    { 2, 0, 8, (int)bgAllGlassBroken, 2, 1 }
 };
-/** Win conditions of challenge 6-C: ChallengeCondition records as words. */
-int c6c_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(300), 1, 6, 1, 3, 5, 10, 6, 1, 0, 5, 0 };
-/** Win conditions of challenge 7-A: ChallengeCondition records as words. */
-int c7a_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(180), 2, 2, 0, 2, 0, 10, 6, 0, 4, 15, 0 };
-/** Win conditions of challenge 7-B: ChallengeCondition records as words. */
-int c7b_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(180), 2, 2, 0, 2, 0, 10, 6, 0, 4, 5, 0 };
-/** Win conditions of challenge 7-C: ChallengeCondition records as words. */
-int c7c_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(180), 2, 2, 0, 2, 0, 0x0002000a, 6, 0, 4, 45, 0 };
-/** Win conditions of challenge 8-A: ChallengeCondition records as words. */
-int c8a_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(300), 2, 2, 0, 2, 0, 0x0002000a, 6, 0, 4, 80, 0 };
-/** Win conditions of challenge 8-B: ChallengeCondition records as words. */
-int c8b_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(300), 2, 2, 0, 2, 0, 10, 6, 0, 4, 5, 0 };
-/** Win conditions of challenge 8-C: ChallengeCondition records as words. */
-int c8c_conditions[16] = {
-    4, 0, 0, 3, CHALLENGE_SECONDS(300), 2, 2, 0, 2, 0, 0x0001000a, 6, 0, 4, CHALLENGE_SECONDS(180), 0
+/** Win conditions of challenge 4-B. */
+ChallengeCondition c4b_conditions[3] = {
+    { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(180) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(180) },
+    { 2, 0, 8, (int)bgAllGlassBroken, 2, 1 }
 };
-/** Win conditions of challenge 9-A: ChallengeCondition records as words. */
-int c9a_conditions[16] = { 4, 0, 0, 3, CHALLENGE_SECONDS(300), 2, 2, 0, 2, 0, 0x0002000a, 6, 0, 4, 60, 0 };
-/** Win conditions of challenge 9-C: ChallengeCondition records as words. */
-int c9c_conditions[10] = { 4, 8, (int)gmLastStandAllBasesDestroyed, 2, 1, 10, 6, 0, 4, 0x000061a8 };
-/** Characters of challenges 1-A and 1-B: ChallengeChr records as words, ended by a negative character number. */
-int chrset1a[28] = {
-    0, 0x40a00000, 0x3f800000, 1, 40, 0x3f800000, 0x3f800000, 4, 41, 0x3f800000, 0x3f800000, 4, 42, 0x3f800000,
-    0x3f800000, 4, 43, 0x3f800000, 0x3f800000, 4, 64, 0x3f800000, 0x3f800000, 4, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 4-C. */
+ChallengeCondition c4c_conditions[3] = {
+    { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(270) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(270) },
+    { 2, 0, 8, (int)bgAllGlassBroken, 2, 1 }
 };
-/** Characters of challenge 1-C: ChallengeChr records as words, ended by a negative character number. */
-int chrset1c[8] = { 0, 0x3f800000, 0x3f800000, 0, 0xffffffff, 0, 0, 0 };
-/** Characters of challenge 2-A: ChallengeChr records as words, ended by a negative character number. */
-int chrset2a[32] = {
-    29, 0x3f800000, 0x3f800000, 1, 20, 0x40400000, 0x3ba3d70a, 4, 20, 0x40400000, 0x3ba3d70a, 4, 20, 0x40400000,
-    0x3ba3d70a, 4, 20, 0x40400000, 0x3ba3d70a, 4, 20, 0x40400000, 0x3ba3d70a, 4, 20, 0x40400000, 0x3ba3d70a, 4,
-    0xffffffff, 0, 0, 0
+/** Win conditions of challenge 5-A. */
+ChallengeCondition c5a_conditions[5] = {
+    { 1, 0, 5, 1, 4, 1 }, { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(60) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(60) },
+    { 2, 0, 2, 0, 2, 0 }, { 2, 0, 6, 0, 4, 10 }
 };
-/** Characters of challenge 2-B: ChallengeChr records as words, ended by a negative character number. */
-int chrset2b[44] = {
-    29, 0x3f800000, 0x3f800000, 1, 20, 0x40400000, 0x3ba3d70a, 4, 20, 0x40400000, 0x3ba3d70a, 4, 20, 0x40400000,
-    0x3ba3d70a, 4, 20, 0x40400000, 0x3ba3d70a, 4, 20, 0x40400000, 0x3ba3d70a, 4, 20, 0x40400000, 0x3ba3d70a, 4, 20,
-    0x40400000, 0x3ba3d70a, 4, 33, 0x3fa66666, 0x3f000000, 2, 34, 0x3fa66666, 0x3f000000, 2, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 5-B. */
+ChallengeCondition c5b_conditions[5] = {
+    { 1, 0, 5, 1, 4, 1 }, { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(75) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(75) },
+    { 2, 0, 2, 0, 2, 0 }, { 2, 0, 6, 0, 4, 25 }
 };
-/** Characters of challenge 2-C: ChallengeChr records as words, ended by a negative character number. */
-int chrset2c[20] = {
-    29, 0x3f800000, 0x3f800000, 1, 20, 0x3f400000, 0x3f800000, 1, 63, 0x3f800000, 0x3f400000, 2, 28, 0x3f800000,
-    0x3f400000, 2, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 5-C. */
+ChallengeCondition c5c_conditions[5] = {
+    { 1, 0, 5, 1, 4, 1 }, { 1, 0, 4, 0, 4, 4 }, { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(75) },
+    { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(75) }, { 2, 0, 6, 1, 4, 25 }
 };
-/** Characters of challenge 3-A: ChallengeChr records as words, ended by a negative character number. */
-int chrset3a[48] = {
-    24, 0x3f400000, 0x3f800000, 0, 8, 0x3f800000, 0x3f800000, 0, 9, 0x3f800000, 0x3f800000, 0, 8, 0x3f800000,
-    0x3f800000, 0, 9, 0x3f800000, 0x3f800000, 0, 8, 0x3f800000, 0x3f800000, 0, 9, 0x3f800000, 0x3f800000, 0, 8,
-    0x3f800000, 0x3f800000, 0, 9, 0x3f800000, 0x3f800000, 0, 8, 0x3f800000, 0x3f800000, 0, 9, 0x3f800000, 0x3f800000,
-    0, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 6-A. */
+ChallengeCondition c6a_conditions[3] = {
+    { 1, 0, 0, 0, 3, CHALLENGE_SECONDS(360) }, { 10, 1, 0, 0, 1, CHALLENGE_SECONDS(360) },
+    { 2, 0, 8, (int)propAllBallelsBlownUp, 2, 1 }
 };
-/** Characters of challenge 3-B: ChallengeChr records as words, ended by a negative character number. */
-int chrset3b[24] = {
-    24, 0x3f000000, 0x3f800000, 1, 46, 0x3f800000, 0x3f800000, 3, 46, 0x3f800000, 0x3f800000, 3, 63, 0x40000000,
-    0x3f800000, 4, 63, 0x40000000, 0x3f800000, 4, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 6-C. */
+ChallengeCondition c6c_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(300) }, { 1, 0, 6, 1, 3, 5 }, { 10, 0, 6, 1, 0, 5 }
 };
-/** Characters of challenge 3-C: ChallengeChr records as words, ended by a negative character number. */
-int chrset3c[24] = {
-    24, 0x3f000000, 0x3f800000, 1, 45, 0x3f800000, 0x3f800000, 2, 47, 0x3f800000, 0x3f800000, 2, 48, 0x3f800000,
-    0x3f800000, 2, 49, 0x3f800000, 0x3f800000, 2, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 7-A. */
+ChallengeCondition c7a_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(180) }, { 2, 0, 2, 0, 2, 0 }, { 10, 0, 6, 0, 4, 15 }
 };
-/** Characters of challenge 4-A: ChallengeChr records as words, ended by a negative character number. */
-int chrset4a[8] = { 2, 0x3f800000, 0x3f800000, 0, 0xffffffff, 0, 0, 0 };
-/** Characters of challenge 4-B: ChallengeChr records as words, ended by a negative character number. */
-int chrset4b[8] = { 28, 0x3f800000, 0x3f800000, 0, 0xffffffff, 0, 0, 0 };
-/** Characters of challenge 4-C: ChallengeChr records as words, ended by a negative character number. */
-int chrset4c[8] = { 63, 0x3f800000, 0x3f800000, 0, 0xffffffff, 0, 0, 0 };
-/** Characters of challenge 5-A: ChallengeChr records as words, ended by a negative character number. */
-int chrset5a[24] = {
-    11, 0x3f59999a, 0x3f800000, 1, 21, 0x3e19999a, 0x3f800000, 1, 62, 0x3f8ccccd, 0x3f800000, 2, 62, 0x3f8ccccd,
-    0x3f800000, 2, 62, 0x3f8ccccd, 0x3f800000, 2, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 7-B. */
+ChallengeCondition c7b_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(180) }, { 2, 0, 2, 0, 2, 0 }, { 10, 0, 6, 0, 4, 5 }
 };
-/** Characters of challenge 5-B: ChallengeChr records as words, ended by a negative character number. */
-int chrset5b[24] = {
-    11, 0x3f800000, 0x3f800000, 1, 21, 0x3d4ccccd, 0x3f800000, 1, 26, 0x3f8ccccd, 0x3f800000, 2, 19, 0x3f8ccccd,
-    0x3f800000, 2, 19, 0x3f8ccccd, 0x3f800000, 2, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 7-C. */
+ChallengeCondition c7c_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(180) }, { 2, 0, 2, 0, 2, 0 }, { 10, 2, 6, 0, 4, 45 }
 };
-/** Characters of challenge 5-C: ChallengeChr records as words, ended by a negative character number. */
-int chrset5c[24] = {
-    11, 0x3dcccccd, 0x40a00000, 1, 21, 0x3d4ccccd, 0x3fa00000, 1, 26, 0x3f8ccccd, 0x3f800000, 2, 19, 0x3f8ccccd,
-    0x3f800000, 2, 19, 0x3f8ccccd, 0x3f800000, 2, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 8-A. */
+ChallengeCondition c8a_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(300) }, { 2, 0, 2, 0, 2, 0 }, { 10, 2, 6, 0, 4, 80 }
 };
-/** Characters of challenge 6-A: ChallengeChr records as words, ended by a negative character number. */
-int chrset6a[8] = { 50, 0x3f800000, 0x3f800000, 0, 0xffffffff, 0, 0, 0 };
-/** Characters of challenge 6-B: ChallengeChr records as words, ended by a negative character number. */
-int chrset6b[44] = {
-    51, 0x3f800000, 0x3fc00000, 1, 1, 0x3ecccccd, 0x3f800000, 1, 16, 0x3f800000, 0x3f800000, 2, 17, 0x3f800000,
-    0x3f800000, 2, 27, 0x3f800000, 0x3f800000, 2, 2, 0x3f800000, 0x3f800000, 2, 3, 0x3f800000, 0x3f800000, 2, 29,
-    0x3f800000, 0x3f800000, 2, 62, 0x3f800000, 0x3f800000, 2, 63, 0x3f800000, 0x3f800000, 2, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 8-B. */
+ChallengeCondition c8b_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(300) }, { 2, 0, 2, 0, 2, 0 }, { 10, 0, 6, 0, 4, 5 }
 };
-/** Characters of challenge 6-C: ChallengeChr records as words, ended by a negative character number. */
-int chrset6c[40] = {
-    52, 0x3ecccccd, 0x3f800000, 3, 2, 0x3f800000, 0x3f800000, 1, 3, 0x3f800000, 0x3f800000, 1, 16, 0x3f800000,
-    0x3f800000, 1, 17, 0x3f800000, 0x3f800000, 1, 63, 0x3f800000, 0x3f800000, 1, 28, 0x3f800000, 0x3f800000, 1, 18,
-    0x3f800000, 0x3f800000, 1, 27, 0x3f800000, 0x3f800000, 1, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 8-C. */
+ChallengeCondition c8c_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(300) }, { 2, 0, 2, 0, 2, 0 }, { 10, 1, 6, 0, 4, CHALLENGE_SECONDS(180) }
 };
-/** Characters of challenge 7-A: ChallengeChr records as words, ended by a negative character number. */
-int chrset7a[40] = {
-    22, 0x3f800000, 0x3f800000, 1, 11, 0x3f800000, 0x3f800000, 1, 10, 0x3f800000, 0x3f800000, 1, 35, 0x3f800000,
-    0x3f800000, 2, 37, 0x3f800000, 0x3f800000, 2, 38, 0x3f800000, 0x3f800000, 2, 49, 0x3f800000, 0x3f800000, 3, 46,
-    0x3f800000, 0x3f800000, 3, 45, 0x3f800000, 0x3f800000, 3, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 9-A. */
+ChallengeCondition c9a_conditions[3] = {
+    { 4, 0, 0, 0, 3, CHALLENGE_SECONDS(300) }, { 2, 0, 2, 0, 2, 0 }, { 10, 2, 6, 0, 4, 60 }
 };
-/** Characters of challenge 7-B: ChallengeChr records as words, ended by a negative character number. */
-int chrset7b[40] = {
-    22, 0x3f800000, 0x3f800000, 1, 15, 0x3f800000, 0x3f800000, 1, 14, 0x3f800000, 0x3f800000, 1, 35, 0x3f800000,
-    0x3f800000, 2, 36, 0x3f800000, 0x3f800000, 2, 38, 0x3f800000, 0x3f800000, 2, 49, 0x3f800000, 0x3f800000, 3, 46,
-    0x3f800000, 0x3f800000, 3, 47, 0x3f800000, 0x3f800000, 3, 0xffffffff, 0, 0, 0
+/** Win conditions of challenge 9-C. */
+ChallengeCondition c9c_conditions[2] = {
+    { 4, 0, 8, (int)gmLastStandAllBasesDestroyed, 2, 1 }, { 10, 0, 6, 0, 4, 25000 }
 };
-/** Characters of challenge 7-C: ChallengeChr records as words, ended by a negative character number. */
-int chrset7c[40] = {
-    22, 0x3f800000, 0x3f800000, 1, 54, 0x3f800000, 0x3f800000, 1, 27, 0x3f800000, 0x3f800000, 1, 35, 0x3f800000,
-    0x3f800000, 2, 37, 0x3f800000, 0x3f800000, 2, 36, 0x3f800000, 0x3f800000, 2, 45, 0x3f800000, 0x3f800000, 3, 48,
-    0x3f800000, 0x3f800000, 3, 47, 0x3f800000, 0x3f800000, 3, 0xffffffff, 0, 0, 0
+/** Characters of challenges 1-A and 1-B, ended by a negative character number. */
+ChallengeChr chrset1a[7] = {
+    { 0, 5.0f, 1.0f, 1 }, { 40, 1.0f, 1.0f, 4 }, { 41, 1.0f, 1.0f, 4 }, { 42, 1.0f, 1.0f, 4 }, { 43, 1.0f, 1.0f, 4 },
+    { 64, 1.0f, 1.0f, 4 }, { -1, 0.0f, 0.0f, 0 }
 };
-/** Characters of challenge 8-A: ChallengeChr records as words, ended by a negative character number. */
-int chrset8a[44] = {
-    23, 0x3f800000, 0x3f800000, 1, 35, 0x3f800000, 0x3f800000, 1, 9, 0x3f800000, 0x3f800000, 1, 5, 0x3f800000,
-    0x3f800000, 1, 7, 0x3f800000, 0x3f800000, 1, 36, 0x3f800000, 0x3f800000, 2, 8, 0x3f800000, 0x3f800000, 2, 4,
-    0x3f800000, 0x3f800000, 2, 6, 0x3f800000, 0x3f800000, 2, 37, 0x3f800000, 0x3f800000, 2, 0xffffffff, 0, 0, 0
+/** Characters of challenge 1-C, ended by a negative character number. */
+ChallengeChr chrset1c[2] = {
+    { 0, 1.0f, 1.0f, 0 }, { -1, 0.0f, 0.0f, 0 }
 };
-/** Characters of challenge 8-B: ChallengeChr records as words, ended by a negative character number. */
-int chrset8b[44] = {
-    23, 0x3f800000, 0x3f800000, 1, 1, 0x3f800000, 0x3f800000, 1, 53, 0x3f800000, 0x3f800000, 1, 58, 0x3f800000,
-    0x3f800000, 1, 17, 0x3f800000, 0x3f800000, 1, 0, 0x3f800000, 0x3f800000, 2, 12, 0x3f800000, 0x3f800000, 2, 50,
-    0x3f800000, 0x3f800000, 2, 16, 0x3f800000, 0x3f800000, 2, 55, 0x3f800000, 0x3f800000, 2, 0xffffffff, 0, 0, 0
+/** Characters of challenge 2-A, ended by a negative character number. */
+ChallengeChr chrset2a[8] = {
+    { 29, 1.0f, 1.0f, 1 }, { 20, 3.0f, 0.005f, 4 }, { 20, 3.0f, 0.005f, 4 }, { 20, 3.0f, 0.005f, 4 },
+    { 20, 3.0f, 0.005f, 4 }, { 20, 3.0f, 0.005f, 4 }, { 20, 3.0f, 0.005f, 4 }, { -1, 0.0f, 0.0f, 0 }
 };
-/** Characters of challenge 8-C: ChallengeChr records as words, ended by a negative character number. */
-int chrset8c[44] = {
-    23, 0x3f800000, 0x3f800000, 1, 15, 0x3f800000, 0x3f800000, 1, 13, 0x3f800000, 0x3f800000, 1, 11, 0x3f800000,
-    0x3f800000, 1, 26, 0x3f800000, 0x3f800000, 1, 14, 0x3f800000, 0x3f800000, 2, 12, 0x3f800000, 0x3f800000, 2, 10,
-    0x3f800000, 0x3f800000, 2, 19, 0x3f800000, 0x3f800000, 2, 49, 0x3f800000, 0x3f800000, 2, 0xffffffff, 0, 0, 0
+/** Characters of challenge 2-B, ended by a negative character number. */
+ChallengeChr chrset2b[11] = {
+    { 29, 1.0f, 1.0f, 1 }, { 20, 3.0f, 0.005f, 4 }, { 20, 3.0f, 0.005f, 4 }, { 20, 3.0f, 0.005f, 4 },
+    { 20, 3.0f, 0.005f, 4 }, { 20, 3.0f, 0.005f, 4 }, { 20, 3.0f, 0.005f, 4 }, { 20, 3.0f, 0.005f, 4 },
+    { 33, 1.3f, 0.5f, 2 }, { 34, 1.3f, 0.5f, 2 }, { -1, 0.0f, 0.0f, 0 }
 };
-/** Characters of challenge 9-A: ChallengeChr records as words, ended by a negative character number. */
-int chrset9a[48] = {
-    6, 0x3f800000, 0x3f800000, 1, 69, 0x3f800000, 0x3f800000, 2, 70, 0x3f800000, 0x3f800000, 2, 71, 0x3f800000,
-    0x3f800000, 2, 72, 0x3f800000, 0x3f800000, 2, 69, 0x3f800000, 0x3f800000, 2, 70, 0x3f800000, 0x3f800000, 2, 71,
-    0x3f800000, 0x3f800000, 2, 72, 0x3f800000, 0x3f800000, 2, 70, 0x3f800000, 0x3f800000, 2, 71, 0x3f800000,
-    0x3f800000, 2, 0xffffffff, 0, 0, 0
+/** Characters of challenge 2-C, ended by a negative character number. */
+ChallengeChr chrset2c[5] = {
+    { 29, 1.0f, 1.0f, 1 }, { 20, 0.75f, 1.0f, 1 }, { 63, 1.0f, 0.75f, 2 }, { 28, 1.0f, 0.75f, 2 },
+    { -1, 0.0f, 0.0f, 0 }
 };
-/** Characters of challenge 9-B: ChallengeChr records as words, ended by a negative character number. */
-int chrset9b[36] = {
-    9, 0x3f800000, 0x3f800000, 1, 54, 0x3f000000, 0x3f800000, 1, 69, 0x3f800000, 0x3f800000, 2, 70, 0x3f800000,
-    0x3f800000, 2, 71, 0x3f800000, 0x3f800000, 2, 72, 0x3f800000, 0x3f800000, 2, 70, 0x3f800000, 0x3f800000, 2, 71,
-    0x3f800000, 0x3f800000, 2, 0xffffffff, 0, 0, 0
+/** Characters of challenge 3-A, ended by a negative character number. */
+ChallengeChr chrset3a[12] = {
+    { 24, 0.75f, 1.0f, 0 }, { 8, 1.0f, 1.0f, 0 }, { 9, 1.0f, 1.0f, 0 }, { 8, 1.0f, 1.0f, 0 }, { 9, 1.0f, 1.0f, 0 },
+    { 8, 1.0f, 1.0f, 0 }, { 9, 1.0f, 1.0f, 0 }, { 8, 1.0f, 1.0f, 0 }, { 9, 1.0f, 1.0f, 0 }, { 8, 1.0f, 1.0f, 0 },
+    { 9, 1.0f, 1.0f, 0 }, { -1, 0.0f, 0.0f, 0 }
 };
-/** Characters of challenge 9-C: ChallengeChr records as words, ended by a negative character number. */
-int chrset9c[8] = { 8, 0x3f800000, 0x3f800000, 0, 0xffffffff, 0, 0, 0 };
+/** Characters of challenge 3-B, ended by a negative character number. */
+ChallengeChr chrset3b[6] = {
+    { 24, 0.5f, 1.0f, 1 }, { 46, 1.0f, 1.0f, 3 }, { 46, 1.0f, 1.0f, 3 }, { 63, 2.0f, 1.0f, 4 }, { 63, 2.0f, 1.0f, 4 },
+    { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 3-C, ended by a negative character number. */
+ChallengeChr chrset3c[6] = {
+    { 24, 0.5f, 1.0f, 1 }, { 45, 1.0f, 1.0f, 2 }, { 47, 1.0f, 1.0f, 2 }, { 48, 1.0f, 1.0f, 2 }, { 49, 1.0f, 1.0f, 2 },
+    { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 4-A, ended by a negative character number. */
+ChallengeChr chrset4a[2] = {
+    { 2, 1.0f, 1.0f, 0 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 4-B, ended by a negative character number. */
+ChallengeChr chrset4b[2] = {
+    { 28, 1.0f, 1.0f, 0 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 4-C, ended by a negative character number. */
+ChallengeChr chrset4c[2] = {
+    { 63, 1.0f, 1.0f, 0 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 5-A, ended by a negative character number. */
+ChallengeChr chrset5a[6] = {
+    { 11, 0.85f, 1.0f, 1 }, { 21, 0.15f, 1.0f, 1 }, { 62, 1.1f, 1.0f, 2 }, { 62, 1.1f, 1.0f, 2 },
+    { 62, 1.1f, 1.0f, 2 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 5-B, ended by a negative character number. */
+ChallengeChr chrset5b[6] = {
+    { 11, 1.0f, 1.0f, 1 }, { 21, 0.05f, 1.0f, 1 }, { 26, 1.1f, 1.0f, 2 }, { 19, 1.1f, 1.0f, 2 },
+    { 19, 1.1f, 1.0f, 2 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 5-C, ended by a negative character number. */
+ChallengeChr chrset5c[6] = {
+    { 11, 0.1f, 5.0f, 1 }, { 21, 0.05f, 1.25f, 1 }, { 26, 1.1f, 1.0f, 2 }, { 19, 1.1f, 1.0f, 2 },
+    { 19, 1.1f, 1.0f, 2 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 6-A, ended by a negative character number. */
+ChallengeChr chrset6a[2] = {
+    { 50, 1.0f, 1.0f, 0 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 6-B, ended by a negative character number. */
+ChallengeChr chrset6b[11] = {
+    { 51, 1.0f, 1.5f, 1 }, { 1, 0.4f, 1.0f, 1 }, { 16, 1.0f, 1.0f, 2 }, { 17, 1.0f, 1.0f, 2 }, { 27, 1.0f, 1.0f, 2 },
+    { 2, 1.0f, 1.0f, 2 }, { 3, 1.0f, 1.0f, 2 }, { 29, 1.0f, 1.0f, 2 }, { 62, 1.0f, 1.0f, 2 }, { 63, 1.0f, 1.0f, 2 },
+    { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 6-C, ended by a negative character number. */
+ChallengeChr chrset6c[10] = {
+    { 52, 0.4f, 1.0f, 3 }, { 2, 1.0f, 1.0f, 1 }, { 3, 1.0f, 1.0f, 1 }, { 16, 1.0f, 1.0f, 1 }, { 17, 1.0f, 1.0f, 1 },
+    { 63, 1.0f, 1.0f, 1 }, { 28, 1.0f, 1.0f, 1 }, { 18, 1.0f, 1.0f, 1 }, { 27, 1.0f, 1.0f, 1 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 7-A, ended by a negative character number. */
+ChallengeChr chrset7a[10] = {
+    { 22, 1.0f, 1.0f, 1 }, { 11, 1.0f, 1.0f, 1 }, { 10, 1.0f, 1.0f, 1 }, { 35, 1.0f, 1.0f, 2 }, { 37, 1.0f, 1.0f, 2 },
+    { 38, 1.0f, 1.0f, 2 }, { 49, 1.0f, 1.0f, 3 }, { 46, 1.0f, 1.0f, 3 }, { 45, 1.0f, 1.0f, 3 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 7-B, ended by a negative character number. */
+ChallengeChr chrset7b[10] = {
+    { 22, 1.0f, 1.0f, 1 }, { 15, 1.0f, 1.0f, 1 }, { 14, 1.0f, 1.0f, 1 }, { 35, 1.0f, 1.0f, 2 }, { 36, 1.0f, 1.0f, 2 },
+    { 38, 1.0f, 1.0f, 2 }, { 49, 1.0f, 1.0f, 3 }, { 46, 1.0f, 1.0f, 3 }, { 47, 1.0f, 1.0f, 3 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 7-C, ended by a negative character number. */
+ChallengeChr chrset7c[10] = {
+    { 22, 1.0f, 1.0f, 1 }, { 54, 1.0f, 1.0f, 1 }, { 27, 1.0f, 1.0f, 1 }, { 35, 1.0f, 1.0f, 2 }, { 37, 1.0f, 1.0f, 2 },
+    { 36, 1.0f, 1.0f, 2 }, { 45, 1.0f, 1.0f, 3 }, { 48, 1.0f, 1.0f, 3 }, { 47, 1.0f, 1.0f, 3 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 8-A, ended by a negative character number. */
+ChallengeChr chrset8a[11] = {
+    { 23, 1.0f, 1.0f, 1 }, { 35, 1.0f, 1.0f, 1 }, { 9, 1.0f, 1.0f, 1 }, { 5, 1.0f, 1.0f, 1 }, { 7, 1.0f, 1.0f, 1 },
+    { 36, 1.0f, 1.0f, 2 }, { 8, 1.0f, 1.0f, 2 }, { 4, 1.0f, 1.0f, 2 }, { 6, 1.0f, 1.0f, 2 }, { 37, 1.0f, 1.0f, 2 },
+    { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 8-B, ended by a negative character number. */
+ChallengeChr chrset8b[11] = {
+    { 23, 1.0f, 1.0f, 1 }, { 1, 1.0f, 1.0f, 1 }, { 53, 1.0f, 1.0f, 1 }, { 58, 1.0f, 1.0f, 1 }, { 17, 1.0f, 1.0f, 1 },
+    { 0, 1.0f, 1.0f, 2 }, { 12, 1.0f, 1.0f, 2 }, { 50, 1.0f, 1.0f, 2 }, { 16, 1.0f, 1.0f, 2 }, { 55, 1.0f, 1.0f, 2 },
+    { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 8-C, ended by a negative character number. */
+ChallengeChr chrset8c[11] = {
+    { 23, 1.0f, 1.0f, 1 }, { 15, 1.0f, 1.0f, 1 }, { 13, 1.0f, 1.0f, 1 }, { 11, 1.0f, 1.0f, 1 }, { 26, 1.0f, 1.0f, 1 },
+    { 14, 1.0f, 1.0f, 2 }, { 12, 1.0f, 1.0f, 2 }, { 10, 1.0f, 1.0f, 2 }, { 19, 1.0f, 1.0f, 2 }, { 49, 1.0f, 1.0f, 2 },
+    { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 9-A, ended by a negative character number. */
+ChallengeChr chrset9a[12] = {
+    { 6, 1.0f, 1.0f, 1 }, { 69, 1.0f, 1.0f, 2 }, { 70, 1.0f, 1.0f, 2 }, { 71, 1.0f, 1.0f, 2 }, { 72, 1.0f, 1.0f, 2 },
+    { 69, 1.0f, 1.0f, 2 }, { 70, 1.0f, 1.0f, 2 }, { 71, 1.0f, 1.0f, 2 }, { 72, 1.0f, 1.0f, 2 }, { 70, 1.0f, 1.0f, 2 },
+    { 71, 1.0f, 1.0f, 2 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 9-B, ended by a negative character number. */
+ChallengeChr chrset9b[9] = {
+    { 9, 1.0f, 1.0f, 1 }, { 54, 0.5f, 1.0f, 1 }, { 69, 1.0f, 1.0f, 2 }, { 70, 1.0f, 1.0f, 2 }, { 71, 1.0f, 1.0f, 2 },
+    { 72, 1.0f, 1.0f, 2 }, { 70, 1.0f, 1.0f, 2 }, { 71, 1.0f, 1.0f, 2 }, { -1, 0.0f, 0.0f, 0 }
+};
+/** Characters of challenge 9-C, ended by a negative character number. */
+ChallengeChr chrset9c[2] = {
+    { 8, 1.0f, 1.0f, 0 }, { -1, 0.0f, 0.0f, 0 }
+};
 
 /**
  * The 27 challenges, three medal variants (A to C) for each of nine groups, in menu order.
@@ -415,9 +450,7 @@ ChallengeDef challengedefs[27] = {
           "points.") },
 };
 
-
 ChallengePlayerScores *statsGetPlayer(int player);
-ChallengeCondition *challengeGetScoreCondition(int index);
 
 /**
  * Tells whether this run beats the first player's saved record for the challenge.
@@ -462,13 +495,6 @@ int challengeIsBestScore(void) {
     return 0;
 }
 
-
-
-
-
-char *vafmt(char *fmt, ...);
-char *gameFormatTime(int ticks);
-
 /**
  * Formats a raw challenge score as text for display.
  *
@@ -487,16 +513,16 @@ char *challengeFormatScore(int idx, int score) {
 		break;
 	case 2:
 #ifdef VERSION_US_1_1
-		s = vafmt(challengeKillsFormat, score);
+		s = vafmt((char *)challengeKillsFormat, score);
 #else
 		s = vafmt(challengeKillsFormat, score, languages[cur_language][659]);
 #endif
 		break;
 	case 3:
 #ifdef VERSION_US_1_1
-		s = vafmt(challengeHealthFormat, score * (1.0f / 65536.0f) * 100.0f);
+		s = vafmt((char *)challengeHealthFormat, score * (1.0f / 65536.0f) * 100.0f);
 #else
-		s = vafmt(challengeHealthFormat, languages[cur_language][660], score * (1.0f / 65536.0f) * 100.0f);
+		s = vafmt((char *)challengeHealthFormat, languages[cur_language][660], score * (1.0f / 65536.0f) * 100.0f);
 #endif
 		break;
 	case 4:
@@ -520,7 +546,7 @@ ChallengeCondition *challengeGetScoreCondition(int idx) {
     ChallengeDef *d = challengeGetSetupNum(idx);
     int i;
     for (i = 0; i < d->numconditions; i++) {
-        if ((*(unsigned short *)&((ChallengeCondition *)d->conditions)[i]) & 8) {
+        if (((ChallengeCondition *)d->conditions)[i].flags & 8) {
             return &((ChallengeCondition *)d->conditions)[i];
         }
     }
@@ -556,13 +582,11 @@ int getChallengeTimeLeft(void) {
     return 0;
 }
 
-
-
 #ifdef VERSION_US_1_1
 /** Format of a kill count. */
-char challengeKillsFormat[16] __attribute__((section(".rodata"))) = "%d Kills";
+const char challengeKillsFormat[16] = "%d Kills";
 /** Format of the health left, as a percentage. */
-char challengeHealthFormat[24] __attribute__((section(".rodata"))) = "Health Remaining %.1f%%";
+const char challengeHealthFormat[24] = "Health Remaining %.1f%%";
 /** Label of the glass left to break. */
 const char glassLeftLabel[16] = "GLASS LEFT";
 /** Label of the barrels left to blow up. */
@@ -571,17 +595,18 @@ const char barrelsLeftLabel[16] = "BARRELS LEFT";
 const char teamScoreLabel[16] = "BAGS LOST";
 #else
 /** Format of the health left: the translated label and a percentage. */
-char challengeHealthFormat[] __attribute__((section(".rodata"))) = "%s %.1f%%";
+const char challengeHealthFormat[] = "%s %.1f%%";
 #endif
 
-
-
-char *vafmt(char *fmt, ...);
 float statsGetStat(int stat, int player);
 int bgAmountGlassLeft(void);
 int propNumBallelsNotBlownUp(void);
 int teamGetScore(int team);
 
+#ifdef VERSION_US_1_1
+/* Defined at the end of the unit; its size stays unknown here, so the label is not reached through $gp. */
+static const char headsLabel[];
+#endif
 
 /**
  * Picks the progress label and value text of the current challenge.
@@ -601,7 +626,7 @@ void challengeGetDisplayScore(const char **label, char **value) {
         ChallengeDef *challenge = challengeGetSetupNum(curgameparms.challenge);
         int i;
 #ifdef VERSION_US_1_1
-        *label = accuracyLabel;
+        *label = headsLabel;
 #else
         *label = languages[cur_language][661];
 #endif
@@ -642,7 +667,6 @@ void challengeGetDisplayScore(const char **label, char **value) {
         break;
     }
 }
-
 
 int chrCountKills(void *chr);
 
@@ -710,7 +734,7 @@ void challengeGetDisplayFailed(const char **outLabel, char **value, const char *
         } else {
             *label = scoreLabel;
 #ifdef VERSION_US_1_1
-            *value = vafmt(challengeKillsFormat, teamGetScore(*(int *)(chrinfo + 24)));
+            *value = vafmt((char *)challengeKillsFormat, teamGetScore(*(int *)(chrinfo + 24)));
 #else
             *value = vafmt(challengeKillsFormat, teamGetScore(*(int *)(chrinfo + 24)), languages[cur_language][668]);
 #endif
@@ -754,7 +778,6 @@ void displayChallengeDebug(void) {
 }
 
 void hudMessage(int player, const char *message);
-int soundStart(int sound, float *position);
 
 /**
  * Warns the first player once when a losing time limit is near.
@@ -792,11 +815,7 @@ void challengeMessagesTick(void) {
 const char challengeHurryMessage[16] = "Hurry up!";
 #endif
 
-int gameGetRankChr(int id);
-int gameGetRankTeam(int team);
 int chrCountLosses(void *chr);
-void gameLevelCompleted(void);
-void challengeMessagesTick(void);
 
 /**
  * Judges the conditions of the current challenge and ends the level on a win or a loss.
@@ -909,7 +928,7 @@ char challengeKillsFormat[] __attribute__((section(".sdata"))) = "%d %s";
 char scoreCountFormat[] __attribute__((section(".sdata"))) = "%d";
 #ifdef VERSION_US_1_1
 /** Label of the head shots made against the target. */
-static const char accuracyLabel[] __attribute__((section(".sdata"))) = "HEADS";
+static const char headsLabel[] __attribute__((section(".sdata"))) = "HEADS";
 #endif
 /** Format of a count out of a target. */
 char scoreAccuracyFormat[] __attribute__((section(".sdata"))) = "%d/%d";
