@@ -578,9 +578,6 @@ __asm__(".macro textOffsets\n"
 	".else\ndaddu \\dst,\\src,\\zero\ntextOffsets\n.endif\n"
 	".endm\n.endm\ntextOffsets");
 
-/* Icon heights are unsigned halfwords. The original halves them with sra. */
-__asm__(".macro srl dst,src,bits\n.purgem srl\nsra \\dst,\\src,\\bits\n.endm");
-
 /**
  * Measures the width and height of a string in the current font.
  * @behavior Walks the text with the metrics of curfont and fontflags and writes the extents to w
@@ -596,8 +593,8 @@ __asm__(".macro srl dst,src,bits\n.purgem srl\nsra \\dst,\\src,\\bits\n.endm");
 void textSize(int *w, int *h, const char *str)
 {
 	const unsigned char *s = (const unsigned char *)str;
-	register int width __asm__("$21") = 0, height = 0;
 	int x = 0;
+	int width = 0, height = 0;
 #ifdef VERSION_US_1_1
 	int y, extra;
 #else
@@ -637,7 +634,11 @@ void textSize(int *w, int *h, const char *str)
 			case '^': {
 				int tex = texnum_text_gfx[(unsigned char)*++s - '1'];
 				x += ((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].width >> shift;
-				bottom = y + extra + ((((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].height >> 1) >> shift);
+				{
+					/* Widened to int first, so that halving is an arithmetic shift. */
+					int iconHeight = ((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].height;
+					bottom = y + extra + ((iconHeight >> 1) >> shift);
+				}
 				if (bottom > height)
 					height = bottom;
 				if (x - 1 > width)
