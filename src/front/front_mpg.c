@@ -5831,33 +5831,10 @@ void signonplrPageDraw(PageInfo *input) {
     if (active) {
         if (mpg.playerFlags[front->activePlayer] & 8) {
             /* Place the hint five pixels below the rows, each eleven pixels tall. */
-            CheatList *list = &signonplr_list;
-            WindowInfo *w = &window;
-            int rows;
-            register int dy __asm__("$8");
-            int sx;
-            register int wy __asm__("$2");
-            register int sy __asm__("$3");
-            register int dx __asm__("$6");
-            register int wx __asm__("$3");
-            register int style __asm__("$4");
-            __asm__("lhu %0,%3\n\tli %1,11\n\tlh %2,%4"
-                    : "=r"(rows), "=r"(dx), "=r"(dy)
-                    : "m"(list->rows), "m"(list->y));
-            style = 1;
-            __asm__("lw %0,%2" : "=r"(sy), "+r"(dx) : "m"(w->ywide), "r"(style));
-            rows *= dx;
-            dx = list->x;
-            __asm__("lw %0,%3\n\tsrav %1,%1,%4\n\tlw %2,%5"
-                    : "=r"(sx), "+r"(dy), "=r"(wy)
-                    : "m"(w->xwide), "r"(sy), "m"(w->y0)
-                    : "memory");
-            wx = w->x0;
-            x = wx + (dx >> sx);
-            wy += 5;
-            y = wy + (rows + dy);
+            x = window.x0 + (signonplr_list.x >> window.xwide);
+            y = window.y0 + (signonplr_list.y >> window.ywide) + signonplr_list.rows * 11 + 5;
             colour = menuitem_fgcol;
-            textSelect(style);
+            textSelect(1);
             textPrint(&x, &y, signonPlayerHint, colour);
         }
     }
@@ -5900,31 +5877,12 @@ void signonplrPageDraw(PageInfo *input) {
             b = frontGetBox(page, page->cur);
             if (b) {
                 /* Pack the half and full flash intensities into the arrow colour. */
-                u32 high;
-                register u32 low __asm__("$2");
-                int ax;
-                int ay;
-                register float fy __asm__("$f13");
-                register WindowInfo *win __asm__("$5") = &window;
-                register int bx __asm__("$3");
-                register int wx __asm__("$7");
-                top = win->y0 + b->y;
-                __asm__("lhu %0,%2\n\tlbu %1,%%gp_rel(flashalpha)($28)"
-                        : "=r"(bx), "=r"(high)
-                        : "m"(b->x)
-                        : "memory");
-                wx = window.x0;
-                ay = top + 2;
-                low = high;
-                fy = ay;
-                __asm__("" : "+r"(wx) : "f"(fy));
-                left = wx + bx;
-                __asm__("" : "+r"(high) : "f"(fy));
-                high >>= 1;
-                ax = left - 24;
-                __asm__("sll %0,%0,8\n\tsll %1,%1,16" : "+r"(low), "+r"(high) : "r"(ax), "f"(fy));
-                high |= low;
-                guiDrawImage(21, high | 0x80, ax, fy);
+                u32 high, low;
+                left = window.x0 + b->x;
+                top = window.y0 + b->y;
+                high = flashalpha >> 1;
+                low = flashalpha << 8;
+                guiDrawImage(21, (high << 16) | low | 0x80, left - 24, top + 2);
             }
         }
     }
