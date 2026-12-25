@@ -683,28 +683,46 @@ void decalNewDecalMain(int kind, Prop *prop, float *pos, float *normal)
         s_DecalCreateListWrite = (s_DecalCreateListWrite + 1) % 15;
 }
 
-/* Keep the six probes unrolled. Only the first hit on each surface gets a decal. */
-#define DECAL_PROBE(axis, x, y, z) do { \
-    delta[0] = (x); \
-    delta[1] = (y); \
-    delta[2] = (z); \
-    hit = (Prop *)bgLineTest(room, pos, delta, 0, point, direction, 0, 56, 0, 0); \
-    if (hit) { \
-        int fresh = 1, i; \
-        targets[count] = obGetLastHitInst(&parts[count], &faces[count], &indices[count]); \
-        for (i = 0; i < count; i++) { \
-            if (targets[count] == targets[i] && parts[count] == parts[i] && faces[count] == faces[i] && indices[count] == indices[i]) goto duplicate##axis; \
-        } \
-        goto finish##axis; \
-duplicate##axis: fresh = 0; \
-finish##axis: \
-            __asm__("" : : : "$13", "$14", "$15", "$24", "$25"); \
-        if (fresh) { \
-            count++; \
-            decalNewDecalMain(kind, hit, point, direction); \
-        } \
-    } \
-} while (0)
+/* Probes half a unit from pos along (x, y, z) and queues a mark for a surface no earlier probe hit. It stays a
+   macro so that decalNewDecal holds all six probes unrolled. */
+#define DECAL_PROBE(x, y, z)                                                                                  \
+    {                                                                                                         \
+        delta[0] = (x);                                                                                       \
+        delta[1] = (y);                                                                                       \
+        delta[2] = (z);                                                                                       \
+        hit = (Prop *)bgLineTest(room, pos, delta, 0, point, direction, 0, 56, 0, 0);                         \
+        if (hit) {                                                                                            \
+            int fresh = 1, i;                                                                                 \
+            targets[count] = obGetLastHitInst(&parts[count], &faces[count], &indices[count]);                 \
+            for (i = 0; i < count; i++) {                                                                     \
+                if (targets[count] == targets[i] && parts[count] == parts[i] && faces[count] == faces[i] &&   \
+                    indices[count] == indices[i]) {                                                           \
+                    fresh = 0;                                                                                \
+                    break;                                                                                    \
+                }                                                                                             \
+            }                                                                                                 \
+            if (fresh) {                                                                                      \
+                count++;                                                                                      \
+                decalNewDecalMain(kind, hit, point, direction);                                               \
+            }                                                                                                 \
+        }                                                                                                     \
+    }
+
+/**
+ * Tells whether a bullet decal type is placed by probing around the impact.
+ *
+ * @behavior Returns 1 for types 8 to 18 and 0 for every other type.
+ * @param kind Bullet decal type.
+ * @return Nonzero when the type probes the surrounding surfaces.
+ */
+static inline int decalProbesSurfaces(int kind)
+{
+    switch (kind) {
+    case 8 ... 18:
+        return 1;
+    }
+    return 0;
+}
 
 /**
  * Requests the marks of one bullet impact.
@@ -722,39 +740,22 @@ void decalNewDecal(int kind, int room, Prop *prop, float *pos, float *normal)
     float delta[3], point[3], direction[3];
     ObInstance *targets[6];
     int parts[6], faces[6], indices[6];
-    register Prop *hit __asm__("$17");
-    register int count __asm__("$21");
-    int multi = 0;
+    Prop *hit;
+    int count;
 
-    register int test __asm__("$4");
-    __asm__("" : "=r"(test) : "0"(kind));
-    if (test < 19)
-        multi = test >= 8;
-    __asm__("" : : "r"(test));
-    if (multi) {
+    if (decalProbesSurfaces(kind)) {
         count = 0;
         if (prop) {
             pos[0] += normal[0] * 0.01f;
             pos[1] += normal[1] * 0.01f;
             pos[2] += normal[2] * 0.01f;
         }
-        delta[0] = 0.5f;
-        delta[1] = 0;
-        delta[2] = 0;
-        hit = (Prop *)bgLineTest(room, pos, delta, 0, point, direction, 0, 56, 0, 0);
-        if (hit) {
-            targets[0] = obGetLastHitInst(parts, faces, indices);
-            __asm__("" : : "m"(targets[0]));
-            count = 1;
-            __asm__("" : : "r"(count), "r"(targets[0]));
-            decalNewDecalMain(kind, hit, point, direction);
-            __asm__(".p2align 3");
-        }
-        DECAL_PROBE(b, -0.5f, 0, 0);
-        DECAL_PROBE(c, 0, 0.5f, 0);
-        DECAL_PROBE(d, 0, -0.5f, 0);
-        DECAL_PROBE(e, 0, 0, 0.5f);
-        DECAL_PROBE(f, 0, 0, -0.5f);
+        DECAL_PROBE(0.5f, 0, 0);
+        DECAL_PROBE(-0.5f, 0, 0);
+        DECAL_PROBE(0, 0.5f, 0);
+        DECAL_PROBE(0, -0.5f, 0);
+        DECAL_PROBE(0, 0, 0.5f);
+        DECAL_PROBE(0, 0, -0.5f);
     } else {
         decalNewDecalMain(kind, prop, pos, normal);
     }
@@ -1010,7 +1011,6 @@ void decalTick(void) {
     while (read < total) {
         ObGeometry *currentMesh;
         int e, i, j, n, m;
-        register int l __asm__("$6");
         p = hits[read].part;
         f = hits[read].face;
         k = hits[read].index;
@@ -1084,8 +1084,8 @@ void decalTick(void) {
                         alignment = DOT3(plane, normal);
                         if (!(alignment >= 0.7f))
                             continue;
-                        for (l = 0; l < total; l++) {
-                            if (hits[l].part == i && hits[l].face == j && hits[l].index == n) {
+                        for (m = 0; m < total; m++) {
+                            if (hits[m].part == i && hits[m].face == j && hits[m].index == n) {
                                 fresh = 0;
                                 break;
                             }

@@ -194,6 +194,24 @@ Parameters:
 - `pos`: Impact position.
 - `normal`: Surface normal.
 
+### decalProbesSurfaces
+
+```c
+static inline int decalProbesSurfaces(int kind);
+```
+
+Tells whether a bullet decal type is placed by probing around the impact.
+
+Behavior:
+
+- Returns 1 for types 8 to 18 and 0 for every other type.
+
+Parameters:
+
+- `kind`: Bullet decal type.
+
+Returns: Nonzero when the type probes the surrounding surfaces.
+
 ### decalNewDecal
 
 ```c

@@ -162,7 +162,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - fx
   - [blastring](src/fx/blastring.md): 0 types, 4 functions
   - [credits](src/fx/credits.md): 0 types, 18 functions
-  - [decal](src/fx/decal.md): 0 types, 22 functions
+  - [decal](src/fx/decal.md): 0 types, 23 functions
   - [imageproc](src/fx/imageproc.md): 0 types, 12 functions
   - [particle](src/fx/particle.md): 2 types, 54 functions
   - [roomlight](src/fx/roomlight.md): 0 types, 8 functions
