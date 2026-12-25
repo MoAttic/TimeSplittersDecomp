@@ -478,9 +478,6 @@ void frontfxLogoGfx(int state)
 #undef LOGO_PHASE
 #undef FRONT_PI
 #undef FRONT_WAVE
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/frontfx.c.0/rodata.0200_0208.s\"");
-#endif
 
 /**
  * Places one piece of the logo, scaled about the logo position, with a tint.
