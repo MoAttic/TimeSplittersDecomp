@@ -962,13 +962,13 @@ void drawSelectbrick(ColourBox *b) {
     int scale[4];
     Brick obj;
     Brick *saved;
-    register int bid = b->id;
+    int bid = b->id;
     int selected[1];
     int flag = *(unsigned short *)(front->pages + front->numpages * 16 - 12) == bid;
-    register int id = bid - 200;
-    register int x, y;
+    int id = bid - 200;
+    int x, y;
     int w, h, i;
-    register int old = scale_mtowx;
+    int old = scale_mtowx;
     scale[0] = old;
     selected[0] = flag;
     scale[1] = scale_mtowy;
@@ -983,16 +983,16 @@ void drawSelectbrick(ColourBox *b) {
     dlFillRectangle(b->x, b->y, b->x + b->w, b->y + b->h, 0x0a0a1480);
     {
         int off = floatMul((b->x - w_x) << 16, scale_wtomx);
-        register int mx = m_x;
+        int mx = m_x;
         x = mx + off;
     }
     {
         int off = floatMul((b->y - w_y) << 16, scale_wtomy);
-        register int my = m_y;
+        int my = m_y;
         y = my + off;
     }
     {
-        register int sel = selected[0];
+        int sel = selected[0];
         if (sel) {
             x -= 10;
             y -= 4;
