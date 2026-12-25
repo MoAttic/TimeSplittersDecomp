@@ -33,11 +33,17 @@ AnimEntry *pAnimations[715] = {0};
 /** Fourth header word (the right foot tag) of the animation in each table slot, saved by loadAnimation. */
 int animRightTag[715] = {0};
 
+/**
+ * Float constants of calMatrices, which its assembly body loads at fixed offsets from the global
+ * pointer. They open the literal pool of this unit, so their order and count MUST NOT change.
+ */
+float calMatricesLiterals[] __attribute__((section(".lit4"))) = {
 #ifdef VERSION_EU
-__asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_001c.s\"");
+    0.6f, 0.6f, 1.22f, 3.14159265f, 1.8f, 3.14159265f, 0.01f,
 #else
-__asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_0014.s\"");
+    1.0166667f, 3.14159265f, 1.8f, 3.14159265f, 0.01f,
 #endif
+};
 
 /** Depth of the modelview stack top inside animMTX. */
 int animMTX_stackpos = 0;
