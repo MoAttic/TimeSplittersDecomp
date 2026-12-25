@@ -1,11 +1,11 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 95.122,
+    "fuzzy_match_percent": 96.2784,
     "total_code": "978924",
-    "matched_code": "709240",
+    "matched_code": "722472",
     "complete_code": "129228",
-    "matched_code_percent": 72.451,
+    "matched_code_percent": 73.8027,
     "complete_code_percent": 13.201,
     "total_data": "789700",
     "matched_data": "67332",
@@ -13,8 +13,8 @@
     "matched_data_percent": 8.5263,
     "complete_data_percent": 8.5263,
     "total_functions": 2669,
-    "matched_functions": 2395,
-    "matched_functions_percent": 89.734,
+    "matched_functions": 2397,
+    "matched_functions_percent": 89.8089,
     "total_units": 297,
     "complete_units": 169
   },
@@ -12798,11 +12798,11 @@
     {
       "name": "player/player.c.0",
       "measures": {
-        "fuzzy_match_percent": 53.8199,
+        "fuzzy_match_percent": 99.8212,
         "total_code": "24608",
-        "matched_code": "7544",
+        "matched_code": "20776",
         "complete_code": "0",
-        "matched_code_percent": 30.6567,
+        "matched_code_percent": 84.4278,
         "complete_code_percent": 0.0,
         "total_data": "636",
         "matched_data": "0",
@@ -12810,8 +12810,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 27,
-        "matched_functions": 24,
-        "matched_functions_percent": 88.8889,
+        "matched_functions": 26,
+        "matched_functions_percent": 96.2963,
         "total_units": 1,
         "complete_units": 0
       },
@@ -12867,7 +12867,7 @@
         {
           "name": "playerRestart",
           "size": "1912",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2619400"
           }
@@ -12971,7 +12971,7 @@
         {
           "name": "playerTick",
           "size": "11320",
-          "fuzzy_match_percent": 0.0,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2626120"
           }
@@ -30199,11 +30199,11 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 94.4142,
+        "fuzzy_match_percent": 95.7566,
         "total_code": "843280",
-        "matched_code": "607908",
+        "matched_code": "621140",
         "complete_code": "58704",
-        "matched_code_percent": 72.0885,
+        "matched_code_percent": 73.6576,
         "complete_code_percent": 6.9614,
         "total_data": "776836",
         "matched_data": "60580",
@@ -30211,8 +30211,8 @@
         "matched_data_percent": 7.7983,
         "complete_data_percent": 7.7983,
         "total_functions": 1989,
-        "matched_functions": 1830,
-        "matched_functions_percent": 92.006,
+        "matched_functions": 1832,
+        "matched_functions_percent": 92.1066,
         "total_units": 138,
         "complete_units": 51
       }
