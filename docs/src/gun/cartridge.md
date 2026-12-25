@@ -79,6 +79,7 @@ Parameters:
 - `chr`: shooting character. Its prop gives the floor height and the motion since last frame.
 
 Note: A local shot from gun 23 subtracts 0.03 from the X scatter.
+Note: The empty asm in the local shot branch keeps the matrix translation stores ahead of the barrel point loads, as in the original code.
 
 ### cartridgesTick
 
@@ -93,6 +94,7 @@ Behavior:
 - For each casing from the oldest: hides it when its prop has no room, and at age 100 or more removes the oldest slot and deletes its prop. A new casing only starts its animation and takes the slot draw flags. Otherwise it integrates velocity, spin and gravity, damps horizontal speed by 0.97 per elapsed frame and bounces off the floor height, stopping once the bounce is slower than 0.01. It then rebuilds the model matrix and moves the prop to the current player's room.
 
 Note: Age counts `updateframesi`. The EU build uses stronger gravity and spins casings 1.2 times faster.
+Note: The obj pin and the two empty asm statements keep a second register for the prop and reload its Y position after the damping loop, as in the original code.
 
 ---
 

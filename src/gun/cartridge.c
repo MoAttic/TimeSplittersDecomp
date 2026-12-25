@@ -84,6 +84,8 @@ int getPropViewportDrawFlags(void);
  * @param gun gun data that gives the base scatter and the scale from barrel vector to velocity.
  * @param chr shooting character. Its prop gives the floor height and the motion since last frame.
  * @note A local shot from gun 23 subtracts 0.03 from the X scatter.
+ * @note The empty asm in the local shot branch keeps the matrix translation stores ahead of the
+ *   barrel point loads, as in the original code.
  * @bug With `remote` 0 and `player` above 3, or `remote` nonzero and `player` equal to 4, the draw
  *     flags of the slot keep their previous value.
  * @hazard `currentplayer` MUST be set and `updateframesf` MUST be nonzero, because the shooter
@@ -94,12 +96,12 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
     float velocity[4], scatter[4], delta[4];
     CartridgeGroup *group;
     Cartridge *item;
-    register Prop *prop asm("$2");
+    Prop *prop;
     Prop *source;
-    register int i asm("$18");
+    int i;
     int index;
-    for (i = 0; cartridge_table[i] != type && i < 4; i++) {
-    }
+    i = 0;
+    while (cartridge_table[i] != type && i < 4) i++;
     if (i >= 4) return;
     group = cartridge_groups;
     if (group->num >= 10) {
@@ -118,19 +120,12 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
     item = &group->items[index];
     if (!remote) {
         float m[16];
-        {
-            register int offset asm("$2") = i * 4;
-            const int *table = cartridge_table;
-            __asm__("" : : "r"(offset));
-            prop =
-                propNew(*(const int *)((const char *)table + offset), view->caseA[0], view->caseA[1], view->caseA[2], 0);
-        }
-        item->prop = prop;
-        prop->pitch = prop->rollOffset = 0;
+        item->prop = propNew(cartridge_table[i], view->caseA[0], view->caseA[1], view->caseA[2], 0);
+        item->prop->pitch = item->prop->rollOffset = 0;
         source = view->model;
-        prop->mode = 1;
-        prop->flags10 = 0;
-        prop->room = currentplayer->prop->room;
+        item->prop->mode = 1;
+        item->prop->flags10 = 0;
+        item->prop->room = currentplayer->prop->room;
         matrixRotZXY(m, source->pitch * 3.1415927f / 180.0f, source->yaw * 3.1415927f / 180.0f,
                      source->rollOffset * 3.1415927f / 180.0f);
         sceVu0MulMatrix(item->matrix, currentplayer->inverseViewMatrix, m);
@@ -141,26 +136,15 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
             velocity[0] = (view->caseB[0] - view->caseA[0]) * gun->scale;
             velocity[1] = (view->caseB[1] - view->caseA[1]) * gun->scale;
             velocity[2] = (view->caseB[2] - view->caseA[2]) * gun->scale;
-            {
-                float x = gun->spread[0];
-                float y = gun->spread[1];
-                float z = gun->spread[2];
-                scatter[1] = y;
-                scatter[2] = z;
-                scatter[0] = x;
-            }
+            scatter[0] = gun->spread[0];
+            scatter[1] = gun->spread[1];
+            scatter[2] = gun->spread[2];
             if (hand->type == special) scatter[0] -= 0.03f;
         }
         matrixVecRotAligned(item->matrix, scatter);
     } else {
         float m[16];
-        {
-            register int offset asm("$2") = i * 4;
-            const int *table = cartridge_table;
-            __asm__("" : : "r"(offset));
-            prop =
-                propNew(*(const int *)((const char *)table + offset), hand->caseA[0], hand->caseA[1], hand->caseA[2], 0);
-        }
+        prop = propNew(cartridge_table[i], hand->caseA[0], hand->caseA[1], hand->caseA[2], 0);
         source = chr->prop;
         prop->pitch = prop->rollOffset = 0;
         prop->mode = 1;
@@ -248,6 +232,8 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
  *     current player's room.
  * @note Age counts `updateframesi`. The EU build uses stronger gravity and spins casings 1.2 times
  *     faster.
+ * @note The obj pin and the two empty asm statements keep a second register for the prop and
+ *   reload its Y position after the damping loop, as in the original code.
  */
 void cartridgesTick(void) {
     int i, j, k;
