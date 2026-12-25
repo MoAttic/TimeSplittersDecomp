@@ -8,30 +8,6 @@ Source: `include/chr.h`
 
 ## Data
 
-### struct CnTeam
-
-```c
-struct CnTeam
-```
-
-One entry of the teamNames table, read by the character code for the team colour.
-
-Behavior:
-
-- chrNew indexes the table with the team number when team play is on. The same table is typed as TeamName elsewhere; it is static game data.
-
-### struct ChrTeamCol
-
-```c
-struct ChrTeamCol
-```
-
-One entry of the teamdata table, pairing a team name word with its display colour.
-
-Behavior:
-
-- Static data indexed by team number minus 1; chrSelectTeam copies the colour into character records.
-
 ### struct ChrSounds
 
 ```c

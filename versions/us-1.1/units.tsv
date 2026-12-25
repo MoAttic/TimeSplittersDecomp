@@ -565,8 +565,8 @@ menu/ingame.c	0	menu/ingame.c	.sdata	0x003a2578	0x003a26d0	data
 anim/anim.c	0	anim/anim.c	.sdata	0x003a26d0	0x003a26e0	data
 file/file.c	0	file/file.c	.sdata	0x003a26e0	0x003a26f0	data
 file/inflate.c	0	file/inflate.c	.sdata	0x003a26f0	0x003a26f8	data
-file/preload.c	0	file/preload.c	.sdata	0x003a26f8	0x003a26fc	data
-game/game.c	0	game/game.c	.sdata	0x003a26fc	0x003a2778	data
+file/preload.c	0	file/preload.c	.sdata	0x003a26f8	0x003a2700	data
+game/game.c	0	game/game.c	.sdata	0x003a2700	0x003a2778	data
 game/challenge.c	0	game/challenge.c	.sdata	0x003a2778	0x003a2790	data
 game/signon.c	0	game/signon.c	.sdata	0x003a2790	0x003a2798	data
 game/stats.c	0	game/stats.c	.sdata	0x003a2798	0x003a27e8	data

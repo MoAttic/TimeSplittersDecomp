@@ -8,6 +8,7 @@
 #include "../../include/bullet_layout.h"
 #include "../../include/chr.h"
 #include "../../include/enemy.h"
+#include "../../include/game.h"
 #include "../../include/lv.h"
 
 
@@ -2379,7 +2380,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
             c->team = 5;
             break;
         }
-        c->colour = (c->team + teamNames)->colour;
+        c->colour = (teamdata - 1)[c->team].colour;
     } else {
         c->team = chrnum + 1;
         c->colour = charcolours[chrnum % 14];
@@ -2809,7 +2810,7 @@ void chrSelectTeam(ChrSelect *chr) {
     if (lvlevelnum == 25) {
     t5:
         chr->team = 5;
-        chr->colour = teamdata[4].col;
+        chr->colour = teamdata[4].colour;
         return;
     }
     switch (curgameparms[18]) {
@@ -2817,13 +2818,13 @@ void chrSelectTeam(ChrSelect *chr) {
         goto t5;
     case 7:
         chr->team = 5;
-        chr->colour = teamdata[4].col;
+        chr->colour = teamdata[4].colour;
         break;
     case 1: case 2: case 3: case 4: case 5:
         if (curgameparms[20] & 1) {
             team = ((unsigned char *)curgameparms)[35 + idx];
             chr->team = team;
-            chr->colour = (teamdata - 1)[team].col;
+            chr->colour = (teamdata - 1)[team].colour;
         } else {
             chr->team = idx + 1;
             chr->colour = charcolours[idx % 14];

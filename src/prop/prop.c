@@ -6679,9 +6679,9 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
 
                     if (curgameparms[20] & 1) {
 #ifdef VERSION_US_1_1
-                        message = vafmt("%s Team\nis going for the last kill!", propDamageTeams[PD_I(sc, 24)].name);
+                        message = vafmt("%s Team\nis going for the last kill!", (teamdata - 1)[PD_I(sc, 24)].name);
 #else
-                        message = vafmt("%s %s\n%s", languages[cur_language][propDamageTeams[PD_I(sc, 24)].text],
+                        message = vafmt("%s %s\n%s", languages[cur_language][(teamdata - 1)[PD_I(sc, 24)].textid],
                                 languages[cur_language][1153], languages[cur_language][1154]);
 #endif
                     } else {

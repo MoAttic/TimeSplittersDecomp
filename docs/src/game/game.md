@@ -42,7 +42,7 @@ Behavior:
 
 Parameters:
 
-- `team`: Team number, an index of teamNames.
+- `team`: Team number from 1, one above its index in teamdata.
 
 Returns: Name text. A formatted name is valid until the next vafmt call.
 

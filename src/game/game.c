@@ -27,13 +27,6 @@ int enemyGetNumBases(void);
 void lvEnd(void);
 void musicEnd(void);
 
-/* The story table stays as data: teamNames, teamRows and propDamageTeams label the start of its last row,
- * one row below teamdata, and C cannot give a symbol an address inside another object. */
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/game.c.0/data.0000_00f8.s\"");
-#else
-__asm__(".include \"asm/data/game/game.c.0/data.0000_0048.s\"");
-#endif
 #ifdef VERSION_US_1_1
 /** Story level title, referred to by storydata. */
 char storyTitleSpaceways[] __attribute__((section(".rodata"))) = "2035 Spaceways";
@@ -73,27 +66,75 @@ char gameTimeSecondsFormat[24] __attribute__((section(".rodata"))) = "%d.%dsecs"
 /** Format of a tag time in minutes, seconds and tenths. */
 char bagTagTimeFormat[] __attribute__((section(".rodata"))) = "%d:%02d.%d";
 #endif
-#ifndef VERSION_US_1_1
-/** Name and colour of teams 1 to 5, the entries teamNames reaches one place further on. */
+#ifdef VERSION_US_1_1
+/** Name of team 5. */
+char teamNameGrey[] __attribute__((section(".sdata"))) = "GREY";
+/** Name of team 4. */
+char teamNameGreen[] __attribute__((section(".sdata"))) = "GREEN";
+/** Name of team 3. */
+char teamNameYellow[] __attribute__((section(".sdata"))) = "YELLOW";
+/** Name of team 2. */
+char teamNameBlue[] __attribute__((section(".sdata"))) = "BLUE";
+/** Name of team 1. */
+char teamNameRed[] __attribute__((section(".sdata"))) = "RED";
+/** Name of the story mode. */
+char modeNameStory[] __attribute__((section(".sdata"))) = "Story";
+/** Name of the escort mode. */
+char modeNameEscort[] __attribute__((section(".sdata"))) = "Escort";
+/** Name of the bag tag mode. */
+char modeNameBagTag[] __attribute__((section(".sdata"))) = "BagTag";
+#endif
+/* The first field of a story row: the title text id, or in US 1.1 the title string. */
+#ifdef VERSION_US_1_1
+#define STORY_TITLE(textId, title) (int)title
+#else
+#define STORY_TITLE(textId, title) textId
+#endif
+/**
+ * Title, level number and characters of each story level.
+ * @behavior Indexed 0 to 8 by the selected story level; read only.
+ */
+StoryEntry storydata[9] = {
+    {STORY_TITLE(685, storyTitleTomb), 23, 12, 13},
+    {STORY_TITLE(686, storyTitleChinese), 21, 0, 1},
+    {STORY_TITLE(687, storyTitleCyberden), 14, 4, 5},
+    {STORY_TITLE(688, storyTitleVillage), 2, 14, 15},
+    {STORY_TITLE(689, storyTitleChemicalPlant), 5, 2, 3},
+    {STORY_TITLE(690, storyTitlePlanetX), 9, 6, 7},
+    {STORY_TITLE(691, storyTitleMansion), 8, 10, 11},
+    {STORY_TITLE(692, storyTitleDocks), 24, 16, 17},
+    {STORY_TITLE(693, storyTitleSpaceways), 27, 8, 9},
+};
+/* The name field of a team or game mode row: the text id, or in US 1.1 the string. */
+#ifdef VERSION_US_1_1
+#define TEAM_NAME(textId, text, colour) {text, colour}
+#define MODE_NAME(textId, text) (int)text
+#else
+#define TEAM_NAME(textId, text, colour) {textId, 0, colour}
+#define MODE_NAME(textId, text) textId
+#endif
+/**
+ * Name and colour of teams 1 to 5.
+ * @behavior Indexed by team number minus 1; read only.
+ */
 TeamName teamdata[5] = {
-    {694, 0, 0x7f101080},
-    {695, 0, 0x203f7f80},
-    {696, 0, 0x7f7f0080},
-    {697, 0, 0x107f1080},
-    {698, 0, 0x50505080},
+    TEAM_NAME(694, teamNameRed, 0x7f101080),
+    TEAM_NAME(695, teamNameBlue, 0x203f7f80),
+    TEAM_NAME(696, teamNameYellow, 0x7f7f0080),
+    TEAM_NAME(697, teamNameGreen, 0x107f1080),
+    TEAM_NAME(698, teamNameGrey, 0x50505080),
 };
 /** Name and custom map requirements of each game mode, indexed by game type. */
 GameModeData gamemodedata[8] = {
     {0, 0, 0},
-    {699, 0, 0},
-    {700, 1, 1},
-    {701, 0, 0},
-    {702, 1, 0},
-    {703, 1, 1},
-    {704, 1, 0},
-    {705, 1, 1},
+    {MODE_NAME(699, modeNameBagTag), 0, 0},
+    {MODE_NAME(700, modeNameCaptureTheBag), 1, 1},
+    {MODE_NAME(701, modeNameDeathmatch), 0, 0},
+    {MODE_NAME(702, modeNameEscort), 1, 0},
+    {MODE_NAME(703, modeNameKnockOut), 1, 1},
+    {MODE_NAME(704, modeNameLastStand), 1, 0},
+    {MODE_NAME(705, modeNameStory), 1, 1},
 };
-#endif
 /** Packed colours a character can be given. */
 unsigned int charcolours[14] = {
     0x207f2080, 0x20207f80, 0x64202080, 0x64207f80,
@@ -115,20 +156,45 @@ GameGameParms curgameparms = {0};
 RankEntry *gameranksteam[108] = {0};
 /** Character ranking rows ordered from the highest score down. */
 RankEntry *gamerankschr[108] = {0};
-/* The small data block stays: it starts 4 bytes short of an 8 byte boundary (0x3ae564 in us-2.0, 0x3a26fc in us-1.1,
- * 0x3c87b4 in eu), and the compiler aligns each string to 8 bytes from the start of the block. */
-__asm__(".include \"asm/data/game/game.c.0/sdata.s\"");
-
-#if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
-/** Frames run since the level started. */
-int gameframe __attribute__((section(".sdata.p1"))) = 0;
-/** Current step of the level flow. */
-int gamestate __attribute__((section(".sdata.p1"))) = 0;
-/** Number of rows in the team ranking. */
-int gameranksizeteam __attribute__((section(".sdata.p1"))) = 0;
-/** Number of rows in the character ranking. */
-int gameranksizechr __attribute__((section(".sdata.p1"))) = 0;
+#ifdef VERSION_US_1_1
+/** Format of a team display name. */
+char teamNameFormat[] __attribute__((section(".sdata"))) = "Team %s";
+/** Text shown for a time of 0. */
+char bagTagEmptyTime[] __attribute__((section(".sdata"))) = "--";
+/** Format of the hours of a time. */
+char gameTimeHoursFormat[] __attribute__((section(".sdata"))) = "%dh ";
+/** Format of the minutes of a time. */
+char gameTimeMinutesFormat[] __attribute__((section(".sdata"))) = "%dm ";
+/** Format of the closing countdown. */
+char gameLevelTickFormat[] __attribute__((section(".sdata"))) = "%d...";
+#else
+/** Format of a team display name, also of the message that a character took the bag. */
+char teamNameFormat[] __attribute__((section(".sdata"))) = "%s %s";
+/** Format of the hours of a time. */
+char gameTimeHoursFormat[] __attribute__((section(".sdata"))) = "%dh ";
+/** Format of the minutes of a time. */
+char gameTimeMinutesFormat[] __attribute__((section(".sdata"))) = "%dm ";
+/** Format of the seconds and tenths of a time. */
+char gameTimeSecondsFormat[] __attribute__((section(".sdata"))) = "%d.%d%s";
+/** Format of the first kill announcement. */
+char firstKillFormat[] __attribute__((section(".sdata"))) = "%s\n%s!";
+/** Format of the closing countdown. */
+char gameLevelTickFormat[] __attribute__((section(".sdata"))) = "%d...";
 #endif
+/* US 2.0 keeps the four counters in a second small data piece of this unit. */
+#ifdef VERSION_US_2_0
+#define COUNTER_SECTION ".sdata.p1"
+#else
+#define COUNTER_SECTION ".sdata"
+#endif
+/** Frames run since the level started. */
+int gameframe __attribute__((section(COUNTER_SECTION))) = 0;
+/** Current step of the level flow. */
+int gamestate __attribute__((section(COUNTER_SECTION))) = 0;
+/** Number of rows in the team ranking. */
+int gameranksizeteam __attribute__((section(COUNTER_SECTION))) = 0;
+/** Number of rows in the character ranking. */
+int gameranksizechr __attribute__((section(COUNTER_SECTION))) = 0;
 
 int bagowner __attribute__((section(".sbss")));
 int numkobagpos __attribute__((section(".sbss")));
@@ -152,7 +218,7 @@ char *vafmt(char *fmt, ...);
  *
  * @behavior Teams 1 and 2 of game type 4 have their own names. Any other case formats the team's
  *   colour name with vafmt.
- * @param team Team number, an index of teamNames.
+ * @param team Team number from 1, one above its index in teamdata.
  * @return Name text. A formatted name is valid until the next vafmt call.
  */
 char *gameGetTeamName(int team) {
@@ -173,10 +239,10 @@ char *gameGetTeamName(int team) {
         }
     }
 #ifdef VERSION_US_1_1
-    return vafmt(teamNameFormat, teamNames[team].name);
+    return vafmt(teamNameFormat, (teamdata - 1)[team].name);
 #else
     return vafmt(teamNameFormat, languages[cur_language][706],
-                 languages[cur_language][teamNames[team].textid]);
+                 languages[cur_language][(teamdata - 1)[team].textid]);
 #endif
 }
 
@@ -235,7 +301,7 @@ char *gameFormatTime(int ticks) {
     int tenths;
     if (ticks == 0) {
 #ifdef VERSION_US_1_1
-        return gameTimeZero;
+        return bagTagEmptyTime;
 #else
         return languages[cur_language][440];
 #endif
@@ -690,7 +756,7 @@ void gmBagTagTick(void) {
                 hudMessage(bagowner, bagTagPickupMessage);
             }
 #else
-            message = vafmt(bagTagPickupFormat, chrinfo[bagowner].name, languages[cur_language][711]);
+            message = vafmt(teamNameFormat, chrinfo[bagowner].name, languages[cur_language][711]);
             if (bagowner < lvnumplayers) {
                 hudMessage(bagowner, languages[cur_language][712]);
             }

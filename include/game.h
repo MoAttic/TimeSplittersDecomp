@@ -7,8 +7,8 @@
 
 /**
  * Name and colour of one team.
- * @behavior Entries of a static table indexed by team number; read only. gameGetTeamName reads the name, and
- * front_mpg.c reads the colour through a same-shaped teamdata declaration.
+ * @behavior Entries of the static teamdata table, indexed by team number minus 1; read only. gameGetTeamName and the
+ * last kill warning read the name, and the map maker summary reads the colour.
  */
 typedef struct {
 #ifdef VERSION_US_1_1
@@ -81,7 +81,6 @@ extern char gameTenSecondsLeft[];
 extern char gameTimeHoursFormat[];
 extern char gameTimeMinutesFormat[];
 extern char gameTimeSecondsFormat[];
-extern char gameTimeZero[];
 extern int gameframe;
 extern int gameranksizechr;
 extern int gameranksizeteam;
@@ -89,6 +88,7 @@ extern int gamestate;
 extern char gmLastStandCountdown[];
 extern char gmLastStandFormat[];
 extern char gmLastStandTooLate[];
+extern TeamName teamdata[5];
 extern char teamNameFirst[];
 extern char teamNameFormat[];
 extern char teamNameSecond[];

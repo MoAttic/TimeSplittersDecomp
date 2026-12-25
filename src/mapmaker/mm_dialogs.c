@@ -6,6 +6,7 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. */
 #include "../../include/bg.h"
 #include "../../include/boss.h"
+#include "../../include/game.h"
 
 
 
@@ -1287,17 +1288,17 @@ void mapmakermainPageDraw(void *page) {
         textSelect(menuitem_normalfont);
 #ifdef VERSION_US_1_1
         {
-            int (*teams)[2] = teamRows;
+            TeamName *teams = teamdata - 1;
             StartLabel *start = disp_padactstart;
             row = &start->text;
-            team = &teams[0][1];
+            team = &teams[0].colour;
         }
 #endif
         for (i = 0, y = MAIN_Y(71); i < 5;) {
 #ifdef VERSION_US_1_1
             if (i > 0) guiHGradient(66, y + 1, 262, y + 11, *team, 128, 0);
 #else
-            if (i > 0) guiHGradient(66, y + 1, 262, y + 11, teamRows[i][1], 128, 0);
+            if (i > 0) guiHGradient(66, y + 1, 262, y + 11, (teamdata - 1)[i].colour, 128, 0);
 #endif
             n = mmItemCount(i);
             s = COUNT_LABEL(n);

@@ -561,6 +561,6 @@ Returns: The scale factor.
 
 ## Related
 
-- Uses: [bullet_layout](../../include/bullet_layout.md), [car_layout](../../include/car_layout.md), [include/chr](../../include/chr.md), [chr_layout](../../include/chr_layout.md), [include/enemy](../../include/enemy.md)
+- Uses: [bullet_layout](../../include/bullet_layout.md), [car_layout](../../include/car_layout.md), [include/chr](../../include/chr.md), [chr_layout](../../include/chr_layout.md), [include/enemy](../../include/enemy.md), [include/game](../../include/game.md)
 - Used By: none
 - Related Blobs: none
