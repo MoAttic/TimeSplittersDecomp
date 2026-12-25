@@ -956,7 +956,8 @@ int floatDiv(int, int);
  * @behavior Temporarily replaces the map scale and empties mapobjects, draws the background, grid
  *     and tile, then restores them. The hovered choice is drawn in the placement colour.
  * @param b box whose id is 200 plus the tile index
- * @note Register pins keep the original allocation.
+ * @note A tile side of one or two cells is drawn as three cells. The right edge of the grid is
+ *     still pinned to its register, which plain C does not reproduce.
  */
 void drawSelectbrick(ColourBox *b) {
     int scale[4];
@@ -968,8 +969,7 @@ void drawSelectbrick(ColourBox *b) {
     int id = bid - 200;
     int x, y;
     int w, h, i;
-    int old = scale_mtowx;
-    scale[0] = old;
+    scale[0] = scale_mtowx;
     selected[0] = flag;
     scale[1] = scale_mtowy;
     scale[2] = scale_wtomx;
@@ -981,37 +981,14 @@ void drawSelectbrick(ColourBox *b) {
     saved = mapobjects;
     mapobjects = 0;
     dlFillRectangle(b->x, b->y, b->x + b->w, b->y + b->h, 0x0a0a1480);
-    {
-        int off = floatMul((b->x - w_x) << 16, scale_wtomx);
-        int mx = m_x;
-        x = mx + off;
+    x = m_x + floatMul((b->x - w_x) << 16, scale_wtomx);
+    y = m_y + floatMul((b->y - w_y) << 16, scale_wtomy);
+    if (selected[0]) {
+        x -= 10;
+        y -= 4;
     }
-    {
-        int off = floatMul((b->y - w_y) << 16, scale_wtomy);
-        int my = m_y;
-        y = my + off;
-    }
-    {
-        int sel = selected[0];
-        if (sel) {
-            x -= 10;
-            y -= 4;
-        }
-    }
-    {
-        register Tile *t __asm__("$5") = tiles[id];
-        w = t->w;
-        h = t->h;
-    }
-    {
-        register int limit __asm__("$6") = 2, min __asm__("$7") = 3;
-        if (w <= limit)
-            w = min;
-        if (h <= limit)
-            h = min;
-    }
-    w <<= 21;
-    h <<= 21;
+    w = (tiles[id]->w > 2 ? tiles[id]->w : 3) << 21;
+    h = (tiles[id]->h > 2 ? tiles[id]->h : 3) << 21;
     {
         register int bound __asm__("$22") = x + w;
         i = x;
@@ -1020,18 +997,11 @@ void drawSelectbrick(ColourBox *b) {
                 mmDrawLine(i, y, i, y + h, 0x64003f);
                 i += 0x200000;
             } while (i <= bound);
-        i = y;
-        if (y <= y + h)
-            do {
-                mmDrawLine(x, i, x + w, i, 0x64003f);
-                i += 0x200000;
-            } while (i <= y + h);
     }
+    for (i = y; i <= y + h; i += 0x200000)
+        mmDrawLine(x, i, x + w, i, 0x64003f);
     obj.level = editlevel;
-    {
-        register int sel __asm__("$2") = selected[0];
-        mmDrawTile(x, y, tiles[id], sel * 2, &obj);
-    }
+    mmDrawTile(x, y, tiles[id], selected[0] ? 2 : 0, &obj);
     mapobjects = saved;
     scale_mtowx = scale[0];
     scale_mtowy = scale[1];
