@@ -69,12 +69,12 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [menu_layout](include/menu_layout.md): 2 types, 0 functions
 - [menus_layout](include/menus_layout.md): 10 types, 0 functions
 - [misc_layout](include/misc_layout.md): 1 type, 0 functions
-- [mm_dialogs_layout](include/mm_dialogs_layout.md): 18 types, 0 functions
+- [mm_dialogs_layout](include/mm_dialogs_layout.md): 16 types, 0 functions
 - [mm_draw_layout](include/mm_draw_layout.md): 6 types, 0 functions
 - [mm_files](include/mm_files.md): 3 types, 0 functions
 - [mm_main_layout](include/mm_main_layout.md): 10 types, 0 functions
 - [mm_menus](include/mm_menus.md): 1 type, 0 functions
-- [mm_menus_layout](include/mm_menus_layout.md): 19 types, 0 functions
+- [mm_menus_layout](include/mm_menus_layout.md): 17 types, 0 functions
 - [mm_objs_layout](include/mm_objs_layout.md): 3 types, 0 functions
 - [mm_tiles_layout](include/mm_tiles_layout.md): 2 types, 0 functions
 - [mm_types](include/mm_types.md): 4 types, 0 functions
@@ -86,7 +86,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [newlib_reent](include/newlib_reent.md): 8 types, 0 functions
 - [ob_layout](include/ob_layout.md): 20 types, 0 functions
 - [pad](include/pad.md): 1 type, 0 functions
-- [pad_layout](include/pad_layout.md): 2 types, 0 functions
+- [pad_layout](include/pad_layout.md): 1 type, 0 functions
 - [particle_layout](include/particle_layout.md): 18 types, 0 functions
 - [player_layout](include/player_layout.md): 8 types, 0 functions
 - [preload_layout](include/preload_layout.md): 1 type, 0 functions

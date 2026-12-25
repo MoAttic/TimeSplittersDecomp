@@ -190,30 +190,6 @@ Behavior:
 
 - Used once: mmenterdescPageTick copies mmUnnamedMap over mapname when the map has no name.
 
-### struct PadObject
-
-```c
-struct PadObject
-```
-
-View of a placed map object that exposes only its item list and list link.
-
-Behavior:
-
-- Overlays the 60 byte MMObj records of the object pool, reached through mapobjects and zoomtileobj. The pad action page walks all objects to count items per group and adds or removes items on the zoomed tile; mm_objs.c owns the records.
-
-### struct PadItem
-
-```c
-struct PadItem
-```
-
-View of one item placed on a tile pad: which pad it is on and its item type.
-
-Behavior:
-
-- Returned by objFindItem and mmNewItem (MMItem records from the fixed item pool); mm_objs.c allocates and frees them. The pad action page reads the type to preselect the menu.
-
 ### struct EditorPadSlot
 
 ```c

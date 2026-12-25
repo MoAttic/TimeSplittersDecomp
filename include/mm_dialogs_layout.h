@@ -222,19 +222,12 @@ typedef struct {
 } ColourBox;
 
 /**
- * Stand-in map object used to draw a tile choice with the map's tile drawing code; only the level is set.
- * @behavior drawSelectbrick builds one on the stack and passes it to mmDrawTile, and saves and nulls mapobjects through
- * pointers of this type while doing so.
- * @note All words other than level are left uninitialised.
+ * A map object as the dialogs use it to draw a tile choice with the map's tile drawing code.
+ * @behavior The MMObj record (mm_objs_layout.h). drawSelectbrick builds one on the stack, sets only z, the floor level,
+ * to editlevel and passes it to mmDrawTile, and saves and nulls mapobjects through pointers of this type meanwhile.
+ * @note All members other than z are left uninitialised.
  */
-typedef struct {
-    /** Map object words before the level (kind, flags, cost, x, z); not set. */
-    int prefix[5];
-    /** Level of the object; set to editlevel so the current level is drawn. */
-    int level;
-    /** Remaining map object words; not set. */
-    int tail[10];
-} Brick;
+typedef struct MMObj Brick;
 
 #ifdef VERSION_US_1_1
 /**
@@ -301,29 +294,11 @@ typedef struct ZPI {
 } ZPage;
 
 /**
- * A placed map tile object as the zoomed view needs it: rotation and tile shape.
- * @behavior mmStartZoomTileView receives the highlighted map object, keeps it in zoomtileobj and derives the preview
- * tile and starting angle. The map maker owns the object.
+ * A placed map tile object as the zoomed view reads it: floor level, rotation and tile shape.
+ * @behavior The MMObj record (mm_objs_layout.h). mmStartZoomTileView receives the highlighted map object, keeps it in
+ * zoomtileobj and derives the tile number from tile and the starting angle from rot; zoomtileGfx subtracts z, the floor
+ * level, from editlevel to pick the highlighted level. The map maker owns the object.
  */
-typedef struct {
-    /** Object kind word; not read through this type. */
-    int type;
-    /** Selection flag word; not read through this type. */
-    int flags;
-    /** Map cost of the tile without its items; not read through this type. */
-    int cost;
-    /** x: Map position on the first axis. z: Map position on the second axis. Neither is read through this type. */
-    int x, z;
-    /** Floor level of the tile; zoomtileGfx subtracts it from editlevel to pick the highlighted level. */
-    int level;
-    /** Quarter turn direction, an index into tilerotang. */
-    int rot;
-    /** lightType: Light type of the tile. lightPhase: Light phase. Neither is read through this type. */
-    unsigned char lightType, lightPhase;
-    /** Packed light colour; not read through this type. */
-    int lightColour;
-    /** Unrotated tile definition; its offset in tileset1 gives the tile number. */
-    Tile *tile;
-} ZtObj;
+typedef struct MMObj ZtObj;
 
 #endif

@@ -357,7 +357,7 @@ float atan2f(float y, float x);
  * @param p pad to overwrite
  */
 void generatepad(Pad *p) {
-    PlayerRecord *pl = (PlayerRecord *)currentplayer;
+    PlayerRecord *pl = currentplayer;
     p->extref = -1;
     p->flags = 1;
     p->hall = curhall;

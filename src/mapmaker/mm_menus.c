@@ -5,6 +5,7 @@
 #include "../../include/mm_files.h"
 #undef mapnameedit_page
 #include "../../include/mm_menus_layout.h"
+#include "../../include/mm_objs_layout.h"
 
 #include "../../include/mm_menus.h"
 #include "../../include/mm_menus_globals.h"

@@ -20,18 +20,6 @@ Behavior:
 
 - Passed by the tile level loader in bg.c to padAddTilePads; read only.
 
-### struct PiWindow
-
-```c
-struct PiWindow
-```
-
-Pad module view of the drawing window.
-
-Behavior:
-
-- Overlays the global window; only the top left corner is read, to place debug text.
-
 ## Functions
 
 None.
@@ -40,6 +28,6 @@ None.
 
 ## Related
 
-- Uses: [challenge_layout](challenge_layout.md), [preload_layout](preload_layout.md)
+- Uses: [challenge_layout](challenge_layout.md), [credits_layout](credits_layout.md), [preload_layout](preload_layout.md)
 - Used By: [include/pad](pad.md), [src/pad/pad](../src/pad/pad.md)
 - Related Blobs: none

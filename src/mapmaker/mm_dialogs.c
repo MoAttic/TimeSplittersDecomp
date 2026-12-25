@@ -1,5 +1,6 @@
 #include "../../include/mm_dialogs_layout.h"
 #include "../../include/player_layout.h"
+#include "../../include/mm_objs_layout.h"
 #include "../../include/mm_dialogs.h"
 #include "../../include/mm_dialogs_globals.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. */
@@ -643,7 +644,7 @@ void zoomtileGfx(void) {
     windowGfx();
     old = dlSetDitherMatrix(2);
     dlSetZB(0);
-    level = (zoomtileflags & 8) ? editlevel - ((ZtObj *)zoomtileobj)->level : -1;
+    level = (zoomtileflags & 8) ? editlevel - ((ZtObj *)zoomtileobj)->z : -1;
     tile = &tileset1[zoomtilenum];
     for (i = 0; i < tile->d; i++) {
         ZINST(tileprops[zoomtilenum])->flags = 1 << i;
@@ -977,7 +978,7 @@ void drawSelectbrick(ColourBox *b) {
     }
     for (i = y; i <= y + h; i += 0x200000)
         mmDrawLine(x, i, x + w, i, 0x64003f);
-    obj.level = editlevel;
+    obj.z = editlevel;
     mmDrawTile(x, y, tiles[id], selected[0] ? 2 : 0, &obj);
     mapobjects = saved;
     scale_mtowx = scale[0];
@@ -1601,7 +1602,7 @@ void zoomtileWindowDest(int x, int y, int w, int frames);
 void mmStartZoomTileView(ZtObj *o) {
     float rot;
     zoomtileobj = (void *)o;
-    zoomtilenum = o->tile - tileset1;
+    zoomtilenum = (Tile *)o->tile - tileset1;
     frontPageSet(0, &zoomtile_page);
     front->flags = (front->flags & ~1) | 2;
     cursorstackpos = 5;

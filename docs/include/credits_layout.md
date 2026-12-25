@@ -93,5 +93,5 @@ None.
 ## Related
 
 - Uses: [dmatag](dmatag.md), [texbuf](texbuf.md)
-- Used By: [cam_layout](cam_layout.md), [front_mpg_layout](front_mpg_layout.md), [ingame_layout](ingame_layout.md), [loading_layout](loading_layout.md), [lv_layout](lv_layout.md), [menu_layout](menu_layout.md), [mm_menus_layout](mm_menus_layout.md), [credits](../src/fx/credits.md)
+- Used By: [cam_layout](cam_layout.md), [front_mpg_layout](front_mpg_layout.md), [ingame_layout](ingame_layout.md), [loading_layout](loading_layout.md), [lv_layout](lv_layout.md), [menu_layout](menu_layout.md), [mm_menus_layout](mm_menus_layout.md), [pad_layout](pad_layout.md), [credits](../src/fx/credits.md)
 - Related Blobs: none

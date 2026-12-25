@@ -45,6 +45,7 @@ typedef struct {
     void *data;
     /** Id of the item to focus on up, down, left and right; 0 means no move. */
     u16 dir[4];
+    /** No map editor code reads these words and the static tables leave them zero; their meaning is unknown. */
     int pad[2];
 } EditorMenuEntry;
 
@@ -325,6 +326,7 @@ typedef struct {
     int count;
     /** x: Horizontal origin of the menu. y: Vertical origin of the menu. */
     u16 x, y;
+    /** No map editor code reads these words and the static headers leave them zero; their meaning is unknown. */
     int pad[2];
 } MenuLayout;
 
@@ -354,33 +356,19 @@ typedef MenuLayout MapFileMenu;
 typedef TextBox FileBox;
 
 /**
- * View of a placed map object that exposes only its item list and list link.
- * @behavior Overlays the 60 byte MMObj records of the object pool, reached through mapobjects and zoomtileobj. The pad
- * action page walks all objects to count items per group and adds or removes items on the zoomed tile; mm_objs.c owns
- * the records.
+ * A placed map object as the pad action page walks it, for its item list and list link.
+ * @behavior The MMObj records of the object pool (mm_objs_layout.h), reached through mapobjects and zoomtileobj. The
+ * pad action page walks all objects to count items per group and adds or removes items on the zoomed tile; mm_objs.c
+ * owns the records.
  */
-typedef struct PadObject {
-    /** Kind, position and tile data of the object; not accessed through this view. */
-    int fields[13];
-    /** Head of the object's item list (MMItem records), owned by the object. */
-    void *items;
-    /** Next placed object, null at the end. */
-    struct PadObject *next;
-} PadObject;
+typedef struct MMObj PadObject;
 
 /**
- * View of one item placed on a tile pad: which pad it is on and its item type.
- * @behavior Returned by objFindItem and mmNewItem (MMItem records from the fixed item pool); mm_objs.c allocates and
- * frees them. The pad action page reads the type to preselect the menu.
+ * An item placed on a tile pad as the pad action page reads it, for the type that preselects the menu.
+ * @behavior The MMItem records (mm_objs_layout.h) returned by objFindItem and mmNewItem from the fixed item pool;
+ * mm_objs.c allocates and frees them.
  */
-typedef struct {
-    /**
-     * slot: Pad slot within the tile (the slot of MMItem); not read through this type. type: Item type, an index into
-     * itemdefs: 0 to 4 player start, 5 to 8 weapon drop, 9 to 13 gun, 14 and 15 single entries, 16 and 17 health, 18
-     * and 19 armour.
-     */
-    u16 slot, type;
-} PadItem;
+typedef struct MMItem PadItem;
 
 /**
  * View of the tile pad the player is aiming at, giving access to its pad record.

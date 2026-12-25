@@ -2,6 +2,7 @@
 #define PAD_LAYOUT_H
 
 #include "challenge_layout.h"
+#include "credits_layout.h"
 #include "preload_layout.h"
 
 /**
@@ -12,9 +13,9 @@ typedef GameGameParms PadGameParms;
 
 /**
  * The current player record, from which a pad is made where the player stands.
- * @behavior Opaque outside pad.c, which reads it as a PlayerRecord.
+ * @behavior The PlayerRecord of player_layout.h; generatepad reads it.
  */
-typedef struct PadPlayer PadPlayer;
+typedef struct PlayerRecord PadPlayer;
 
 /**
  * The preload entry of a pad file.
@@ -42,15 +43,9 @@ typedef struct {
 } PadTile;
 
 /**
- * Pad module view of the drawing window.
- * @behavior Overlays the global window; only the top left corner is read, to place debug text.
+ * The global drawing window as the pad code reads it.
+ * @behavior The Window of credits_layout.h; only the top left corner, x0 and y0, is read, to place debug text.
  */
-typedef struct {
-    /**
-     * x0: Left edge. x1: Right edge; not read. xc: Horizontal centre; not read. w: Width; not read. hw: Half width; not
-     * read. y0: Top edge.
-     */
-    int x0, x1, xc, w, hw, y0;
-} PiWindow;
+typedef Window PiWindow;
 
 #endif

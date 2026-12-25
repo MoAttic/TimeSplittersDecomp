@@ -166,20 +166,6 @@ Behavior:
 
 - Passed to drawSelectbrick and drawColourbox by the front end, which owns it.
 
-### struct Brick
-
-```c
-struct Brick
-```
-
-Stand-in map object used to draw a tile choice with the map's tile drawing code; only the level is set.
-
-Behavior:
-
-- drawSelectbrick builds one on the stack and passes it to mmDrawTile, and saves and nulls mapobjects through pointers of this type while doing so.
-
-Note: All words other than level are left uninitialised.
-
 ### struct ZtItemDef
 
 ```c
@@ -215,18 +201,6 @@ The zoomed tile view's page record as its tick function sees it.
 Behavior:
 
 - A view of the front end's 16-byte page record, passed to zoomtilePageTick and forwarded to padactPageTick.
-
-### struct ZtObj
-
-```c
-struct ZtObj
-```
-
-A placed map tile object as the zoomed view needs it: rotation and tile shape.
-
-Behavior:
-
-- mmStartZoomTileView receives the highlighted map object, keeps it in zoomtileobj and derives the preview tile and starting angle. The map maker owns the object.
 
 ## Functions
 

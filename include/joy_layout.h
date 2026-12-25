@@ -60,13 +60,13 @@ typedef struct {
 	unsigned char motors[4];
 	/** Actuator alignment table given to scePadSetActAlign. */
 	unsigned char align[6];
-	/** Not read or written by the pad code. */
+	/** Not read or written by the pad code; its meaning is unknown. */
 	int pad332;
-	/** Not read or written by the pad code. */
+	/** Not read or written by the pad code; its meaning is unknown. */
 	int pad336;
 	/** Buttons consumed by joyClearButs; hidden from joyBut until the next joyTick. */
 	unsigned int clearbuts;
-	/** Not read or written by the pad code. */
+	/** Not read or written by the pad code; the meaning of these words is unknown. */
 	int pad344[10];
 } Controller;
 

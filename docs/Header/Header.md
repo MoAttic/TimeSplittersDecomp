@@ -548,11 +548,9 @@ Page: [mm_dialogs_layout](../include/mm_dialogs_layout.md)
 - [mm_dialogs_layout struct GuiVtx](../include/mm_dialogs_layout.md#struct-guivtx): Untextured vertex of a shaded triangle strip: colour and screen position.
 - [mm_dialogs_layout struct ColourPage](../include/mm_dialogs_layout.md#struct-colourpage): An open map maker dialog page as its tick function sees it: focused id and box array.
 - [mm_dialogs_layout struct ColourBox](../include/mm_dialogs_layout.md#struct-colourbox): Front end box seen for its rectangle and id by the tile and palette swatch draw callbacks.
-- [mm_dialogs_layout struct Brick](../include/mm_dialogs_layout.md#struct-brick): Stand-in map object used to draw a tile choice with the map's tile drawing code; only the level is set.
 - [mm_dialogs_layout struct ZtItemDef](../include/mm_dialogs_layout.md#struct-ztitemdef): Entry of the map item definition table, seen for the item's name. The name is a pointer on US 1.1 and a string number elsewhere.
 - [mm_dialogs_layout struct StartLabel](../include/mm_dialogs_layout.md#struct-startlabel): One value and caption pair of the start weapon choice table.
 - [mm_dialogs_layout struct ZPI](../include/mm_dialogs_layout.md#struct-zpi): The zoomed tile view's page record as its tick function sees it.
-- [mm_dialogs_layout struct ZtObj](../include/mm_dialogs_layout.md#struct-ztobj): A placed map tile object as the zoomed view needs it: rotation and tile shape.
 
 ## include/mm_draw_layout.h
 
@@ -613,8 +611,6 @@ Page: [mm_menus_layout](../include/mm_menus_layout.md)
 - [mm_menus_layout struct EditorMenuBlock](../include/mm_menus_layout.md#struct-editormenublock): Header of a scrolling list inside a menu, followed by its item definitions.
 - [mm_menus_layout struct MenuLayout](../include/mm_menus_layout.md#struct-menulayout): The 16 byte header of a static map editor menu: item count and origin, followed by the item definitions.
 - [mm_menus_layout struct MmStr12](../include/mm_menus_layout.md#struct-mmstr12): A 12 byte block used to copy the default map name by structure assignment.
-- [mm_menus_layout struct PadObject](../include/mm_menus_layout.md#struct-padobject): View of a placed map object that exposes only its item list and list link.
-- [mm_menus_layout struct PadItem](../include/mm_menus_layout.md#struct-paditem): View of one item placed on a tile pad: which pad it is on and its item type.
 - [mm_menus_layout struct EditorPadSlot](../include/mm_menus_layout.md#struct-editorpadslot): View of the tile pad the player is aiming at, giving access to its pad record. Hazard: aimpadinfo is null when nothing is aimed at; padactPageTick checks it on the load path but dereferences it on the set and remove paths without a check.
 - [mm_menus_layout struct ItemDef](../include/mm_menus_layout.md#struct-itemdef): Static description of one placeable pad item type: name, limit group, map colour and prop. Bug: padactPageTick starts the previous type at -1 and subtracts it from the group counts when it is non zero, so placing on an empty pad reads itemdefs[-1] and decrements counts outside its 10 entries, while replacing item type 0 is not subtracted.
 
@@ -732,7 +728,6 @@ Page: [include/pad](../include/pad.md)
 Page: [pad_layout](../include/pad_layout.md)
 
 - [pad_layout struct PadTile](../include/pad_layout.md#struct-padtile): Placement of one tile whose pads are added to the level.
-- [pad_layout struct PiWindow](../include/pad_layout.md#struct-piwindow): Pad module view of the drawing window.
 
 ## include/particle_layout.h
 

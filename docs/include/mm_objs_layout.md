@@ -61,5 +61,5 @@ None.
 ## Related
 
 - Uses: [mm_menus_layout](mm_menus_layout.md), [mm_tiles_layout](mm_tiles_layout.md)
-- Used By: [mm_objs](../src/mapmaker/mm_objs.md)
+- Used By: [mm_dialogs](../src/mapmaker/mm_dialogs.md), [src/mapmaker/mm_menus](../src/mapmaker/mm_menus.md), [mm_objs](../src/mapmaker/mm_objs.md)
 - Related Blobs: none

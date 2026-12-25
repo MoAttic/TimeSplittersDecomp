@@ -163,7 +163,7 @@ typedef struct {
     int type;
     /** Value stored with the pickup; generated health and armour entries use 0.5 or 1. */
     float height;
-    /** Not read by any code; zero in the static and generated setups. */
+    /** Not read by any code and zero in the static and generated setups; its meaning is unknown. */
     int pad10;
     /**
      * options: Pickup flags passed to the prop; the ammunition type for slot ammunition. extref: Pad reference.
