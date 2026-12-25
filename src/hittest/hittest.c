@@ -632,19 +632,13 @@ double sqrt(double x);
 #define HTLC_ABS(x) ((x) >= 0 ? (x) : -(x))
 #define HTLC_ARM ({ \
     double q_ = sqrt(rr); \
-    register float m0_ __asm__("$f0") = o[0]; \
-    register float m1_ __asm__("$f1") = o[1]; \
-    register float m2_ __asm__("$f12"); \
     d0 = dir[0]; \
     d1 = dir[1]; \
-    m0_ = d0 * m0_; \
-    m2_ = o[2]; \
-    m1_ = d1 * m1_; \
     d2 = dir[2]; \
-    m2_ = d2 * m2_; \
-    m0_ = m0_ + m1_; \
-    m2_ = m0_ + m2_; \
-    q_ / m2_; \
+    dout = d0 * o[0]; \
+    dout += d1 * o[1]; \
+    dout += d2 * o[2]; \
+    q_ / dout; \
 })
 #define HTLC_FABS(x) ((x) >= zero ? (x) : -(x))
 /**
@@ -666,7 +660,8 @@ double sqrt(double x);
  * @bug Hits behind the origin are not rejected. With both outputs null, the end points are ignored
  *   and an infinite cylinder is tested.
  * @note Quirk: register pins and the final empty asm statement keep the original register use in the
- *   side hit path.
+ *   side hit path. The side hit distance sums the dot product of the direction and the radial vector
+ *   in dout, which later holds the far end distance.
  */
 int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         float radiusSquared, float intersection[3], float normal[3]) {

@@ -258,7 +258,7 @@ Parameters:
 
 Returns: 1 on a hit, 0 otherwise.
 
-Note: Quirk: register pins and the final empty asm statement keep the original register use in the side hit path.
+Note: Quirk: register pins and the final empty asm statement keep the original register use in the side hit path. The side hit distance sums the dot product of the direction and the radial vector in dout, which later holds the far end distance.
 
 ### hitTestLineSphere
 
