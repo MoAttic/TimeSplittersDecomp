@@ -1,7 +1,17 @@
 #include "../../../include/libscf.h"
 #include "../../../include/filestub.h"
 #include "../../../include/libc_stdio.h"
-#include "../../../include/rtc.h"
+
+/**
+ * Reads bytes of the console system settings through the kernel.
+ *
+ * @behavior MUST copy size bytes, starting at offset, into param.
+ * @param param receives the setting bytes
+ * @param size number of bytes to read
+ * @param offset offset of the first byte in the settings
+ * @return the value the kernel leaves in the result register, which this file does not read
+ */
+int getOsdConfigParam2(unsigned char *param, int size, int offset);
 
 /**
  * Real time clock reading.
@@ -187,7 +197,6 @@ int sceScfGetDateNotation(void)
 {
 	unsigned int param;
 	unsigned int extra;
-	register unsigned int bits __asm__("$3");
 	int value;
 
 	if (IsT10K())
@@ -198,9 +207,7 @@ int sceScfGetDateNotation(void)
 			value = 0;
 		else {
 			getOsdConfigParam2((unsigned char *)&extra, 1, 1);
-			bits = *(unsigned char *)&extra;
-			__asm__("" : "+r"(bits));
-			value = bits >> 6;
+			value = *(unsigned char *)&extra >> 6;
 			printf(dateNotationFormat, value);
 		}
 	}
@@ -218,7 +225,6 @@ int sceScfGetSummerTime(void)
 {
 	unsigned int param;
 	unsigned int extra;
-	register unsigned int bits __asm__("$3");
 	int value;
 
 	if (IsT10K())
@@ -229,9 +235,7 @@ int sceScfGetSummerTime(void)
 			value = 0;
 		else {
 			getOsdConfigParam2((unsigned char *)&extra, 1, 1);
-			bits = *(unsigned char *)&extra;
-			__asm__("" : "+r"(bits));
-			value = (bits >> 4) & 1;
+			value = (*(unsigned char *)&extra >> 4) & 1;
 			printf(summerTimeFormat, value);
 		}
 	}
@@ -249,7 +253,6 @@ int sceScfGetTimeNotation(void)
 {
 	unsigned int param;
 	unsigned int extra;
-	register unsigned int bits __asm__("$3");
 	int value;
 
 	if (IsT10K())
@@ -260,9 +263,7 @@ int sceScfGetTimeNotation(void)
 			value = 0;
 		else {
 			getOsdConfigParam2((unsigned char *)&extra, 1, 1);
-			bits = *(unsigned char *)&extra;
-			__asm__("" : "+r"(bits));
-			value = (bits >> 5) & 1;
+			value = (*(unsigned char *)&extra >> 5) & 1;
 			printf(timeNotationFormat, value);
 		}
 	}
@@ -292,11 +293,11 @@ unsigned char tobcd(unsigned char value)
  */
 unsigned char frombcd(unsigned char value)
 {
-	int correction;
+	unsigned char correction;
 
 	if (value >= 0x9a)
 		__assert(scfFile, 296, bcdCheck);
-	__asm__("mult %1,%2" : "=l"(correction) : "r"(value >> 4), "r"(6) : "hi");
+	correction = (value >> 4) * 6;
 	return value - correction;
 }
 
@@ -351,12 +352,11 @@ void adddate(struct clock_data *clock)
 	if (!clock)
 		__assert(scfFile, 338, clockCheck);
 	clock->day++;
-	if (!(clock->year & 3))
+	if (clock->year % 4 == 0)
 		days[1] = 29;
 	if (clock->day > days[clock->month - 1]) {
 		clock->day = 1;
 		if (++clock->month == 13) {
-			__asm__ volatile("" ::: "memory");
 			if (clock->year == 99)
 				clock->year = 0;
 			else
@@ -381,11 +381,10 @@ void subdate(struct clock_data *clock)
 	if (!clock)
 		__assert(scfFile, 362, clockCheck);
 	clock->day--;
-	if (!(clock->year & 3))
+	if (clock->year % 4 == 0)
 		days[1] = 29;
 	if (!clock->day) {
 		if (!--clock->month) {
-			__asm__ volatile("" ::: "memory");
 			if (!clock->year)
 				clock->year = 99;
 			else
@@ -439,12 +438,16 @@ void subhour(struct clock_data *clock)
  */
 void AdjustTime(struct clock_data *clock, int minutes)
 {
+	int total;
+
 	if (!clock)
 		__assert(scfFile, 418, clockCheck);
 	if (minutes < -1440 || minutes > 1440)
 		__assert(scfFile, 419, minuteCheck);
 	convertfrombcd(clock);
-	__asm__("addu %0,%1,%0" : "+r"(minutes) : "r"(clock->minute));
+	total = clock->minute;
+	total += minutes;
+	minutes = total;
 	/* The original leaves exactly 60 minutes in the minute field. */
 	if (minutes >= 0) {
 		while (minutes > 60) {
