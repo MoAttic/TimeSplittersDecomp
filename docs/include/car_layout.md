@@ -73,5 +73,5 @@ None.
 ## Related
 
 - Uses: [prop_layout](prop_layout.md)
-- Used By: [src/chr/chr](../src/chr/chr.md), [car](../src/prop/car.md)
+- Used By: [src/chr/chr](../src/chr/chr.md), [src/enemy/enemy](../src/enemy/enemy.md), [car](../src/prop/car.md)
 - Related Blobs: none

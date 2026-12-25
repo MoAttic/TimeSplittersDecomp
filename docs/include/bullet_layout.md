@@ -33,5 +33,5 @@ None.
 ## Related
 
 - Uses: [gun_layout](gun_layout.md)
-- Used By: [src/chr/chr](../src/chr/chr.md), [bullet](../src/gun/bullet.md), [gun](../src/gun/gun.md)
+- Used By: [src/chr/chr](../src/chr/chr.md), [src/enemy/enemy](../src/enemy/enemy.md), [bullet](../src/gun/bullet.md), [gun](../src/gun/gun.md)
 - Related Blobs: none
