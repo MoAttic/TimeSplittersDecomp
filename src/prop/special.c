@@ -1820,7 +1820,7 @@ void liftPropTick(SpecialProp *p) {
     int moving;
 
     moving = data->moving;
-    __asm__ ("" : : "f" (step), "r" (moving));
+
     if (moving != 0) {
         data->scaleOrTime += step;
         delta[0] = data->target[0] - p->basePos[0];

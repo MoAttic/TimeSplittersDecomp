@@ -561,6 +561,29 @@ def div_nops(body):
                 out += ["\tnop", "\tnop", body[n + 1], br_line, prev]
                 n += 2
                 continue
+        if i and i[0] + "l" in INVERSE_LIKELY and i[1] and n + 1 < len(body):
+            # The Sony assembler never leaves div.s in a conditional slot: it goes ahead of the branch,
+            # which turns likely and takes the target's first instruction.
+            d = insn(body[n + 1])
+            # A unit that redefines these mnemonics in assembler macros already places the division itself.
+            macro = re.compile(r"\.macro\s+(%s|div\.s|sqrt\.s)\b" % re.escape(i[0]))
+            if d and d[0] in ("div.s", "sqrt.s") and not any(macro.search(x) for x in body):
+                lbl = i[1][-1]
+                t_fwd = find_target_first_insn(body, n + 2, lbl)
+                if t_fwd is not None:
+                    new_lbl = "$L_divc_%d" % n
+                    likely = re.sub(r"^(\s*)\w+", r"\g<1>" + i[0] + "l", body[n])
+                    after_labels.setdefault(t_fwd, []).append(new_lbl + ":")
+                    # When only this branch enters the target, the instruction moves; otherwise it is copied.
+                    pos = find_label_pos(body, n + 2, lbl)
+                    before = [x for x in map(insn, body[n + 2:pos]) if x]
+                    word = re.compile(re.escape(lbl) + r"(?![\w$])")
+                    if (sum(1 for x in body if insn(x) and word.search(x)) == 1
+                            and len(before) >= 2 and before[-2][0] in ("b", "j")):
+                        replace_lines[t_fwd] = []
+                    out += ["\tnop", "\tnop", body[n + 1], retarget_branch(likely, lbl, new_lbl), body[t_fwd]]
+                    n += 2
+                    continue
         if i and i[0] in INVERSE_LIKELY and i[1] and n + 1 < len(body):
             d = insn(body[n + 1])
             if d and d[0] in ("div.s", "sqrt.s"):

@@ -565,6 +565,35 @@ class DivNopsDelaySlotTests(unittest.TestCase):
         )
 
 
+class ConditionalSlotDivisionTests(unittest.TestCase):
+    BRANCH = ["\t.set\tnoreorder", "\t.set\tnomacro", "\tbc1f\t$L5", "\tdiv.s\t$f2,$f3,$f4",
+              "\t.set\tmacro", "\t.set\treorder"]
+    TARGET = "\tlw\t$3,32($16)"
+    MOVED = ["\tnop", "\tnop", "\tdiv.s\t$f2,$f3,$f4", "\tbc1fl\t$L_divc_2", TARGET]
+
+    def test_division_leaves_the_slot_and_the_likely_branch_takes_the_only_entry(self):
+        between = ["\tadd.s\t$f5,$f5,$f5", "\tj\tfoo", "\taddu\t$sp,$sp,32", "$L5:"]
+        got = div_nops([*self.BRANCH, *between, self.TARGET, "\tj\t$31"])
+        self.assertEqual(got, [
+            *self.BRANCH[:2], *self.MOVED, *self.BRANCH[4:], *between, "$L_divc_2:", "\tj\t$31",
+        ])
+
+    def test_a_target_reached_by_fallthrough_keeps_its_first_instruction(self):
+        between = ["\tadd.s\t$f5,$f5,$f5", "$L5:"]
+        got = div_nops([*self.BRANCH, *between, self.TARGET, "\tj\t$31"])
+        self.assertEqual(got, [
+            *self.BRANCH[:2], *self.MOVED, *self.BRANCH[4:], *between, self.TARGET, "$L_divc_2:", "\tj\t$31",
+        ])
+
+    def test_a_unit_that_places_the_division_by_macro_is_left_alone(self):
+        for name in ("bc1f", "div.s", "sqrt.s"):
+            with self.subTest(name=name):
+                got = div_nops([f"\t.macro {name} a:vararg", "\t.endm", *self.BRANCH,
+                                "\tadd.s\t$f5,$f5,$f5", "$L5:", self.TARGET, "\tj\t$31"])
+                self.assertIn("\tbc1f\t$L5", got)
+                self.assertFalse([line for line in got if "$L_divc" in line])
+
+
 class R5900MultTests(unittest.TestCase):
     def test_label_between_mtc1_and_compare_does_not_add_a_hazard_nop(self):
         body = ["\tmtc1\t$0,$f1", "$L238:", "\tc.eq.s\t$f0,$f1"]
