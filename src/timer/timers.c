@@ -12,8 +12,8 @@ typedef struct {
 	int frame;
 	/** Period of a repeating timer in frames. */
 	float time;
-	/** Argument passed to the callback. */
-	int arg;
+	/** Argument passed to the callback. It holds the int that timerNew receives. */
+	void *arg;
 	/** Callback. */
 	void (*func)(int);
 } Timer;
@@ -49,21 +49,6 @@ void timerReset(void)
 	timerRestart();
 }
 
-/* Schedule the callback pointer copy ahead of the argument and frame stores. */
-__asm__(".macro sw reg,slot\n"
-	".purgem sw\n"
-	"sw \\reg,\\slot\n"
-	".macro sw arg,where\n"
-	".purgem sw\n"
-	".macro sw frame,field\n"
-	".purgem sw\n"
-	".macro daddu dest,src,zero\n"
-	".purgem daddu\n"
-	"daddu \\dest,\\src,\\zero\n"
-	"sw \\arg,\\where\n"
-	"sw \\frame,\\field\n"
-	".endm\n.endm\n.endm\n.endm");
-
 /**
  * Starts a one shot or repeating timer.
  * @behavior Appends to timers, stamps it with gameframe and converts the time to frames at 60 per
@@ -74,7 +59,6 @@ __asm__(".macro sw reg,slot\n"
  * @param time Delay or period in seconds.
  * @return The timer index, or -1 when all 75 slots are used. The index changes when another timer
  *   is released.
- * @note The empty asm statement pins register use for the original codegen.
  */
 int timerNew(int type, int arg, void (*func)(int), float time)
 {
@@ -82,9 +66,8 @@ int timerNew(int type, int arg, void (*func)(int), float time)
 		return -1;
 
 	timers[numtimers].type = type;
-	timers[numtimers].arg = arg;
+	timers[numtimers].arg = (void *)arg;
 	timers[numtimers].frame = gameframe;
-	__asm__("" : : : "$4");
 	timers[numtimers].func = func;
 	switch (type) {
 	case 0:
@@ -116,14 +99,14 @@ void timerTick(void)
 		case 0:
 			timers[i].count -= delta;
 			if ((float)timers[i].count <= 0.0f) {
-				timers[i].func(timers[i].arg);
+				timers[i].func((int)timers[i].arg);
 				timers[i].type = 2;
 			}
 			break;
 		case 1:
 			timers[i].count += delta;
 			if (timers[i].time <= (float)timers[i].count) {
-				timers[i].func(timers[i].arg);
+				timers[i].func((int)timers[i].arg);
 				timers[i].count = (float)timers[i].count - timers[i].time;
 			}
 			break;
