@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](propsetup_layout.md) | [Up](../Home.md) | [Next](refill_layout.md)
+[Prev](prop_layout.md) | [Up](../Home.md) | [Next](refill_layout.md)
 
 # ps2regs
 

@@ -2,20 +2,15 @@
 #define MM_DIALOGS_LAYOUT_H
 
 #include "mm_types.h"
+#include "preload_layout.h"
+#include "text_layout.h"
 
 /**
- * Player record seen for its two camera matrices, used to project pad markers to the screen.
- * @behavior The type of currentplayer in mm_dialogs.c; findHighlightPad reads it. The player system owns the record and
- * matrices.
+ * The player record as the dialogs read it, for the two camera matrices that project pad markers to the screen.
+ * @behavior The type of currentplayer in mm_dialogs.c, the PlayerRecord of player_layout.h. findHighlightPad applies
+ * viewMatrix and then projectionMatrix. The player system owns the record and matrices.
  */
-typedef struct {
-    /** Player data not used here. */
-    unsigned char pad[1760];
-    /** Projection matrix, applied after view. */
-    float (*projection)[4];
-    /** World to camera matrix. */
-    float (*view)[4];
-} ZoomPlayer;
+typedef struct PlayerRecord ZoomPlayer;
 
 /**
  * Cursor image number of the map maker pointer.
@@ -109,16 +104,11 @@ typedef struct {
 } NtBox;
 
 /**
- * Font record seen only for its line height.
- * @behavior The type of curfont in mm_dialogs.c, owned by the text system; drawNeattext uses it to centre text
- * vertically.
+ * The font record as the dialogs read it, for its line height.
+ * @behavior The type of curfont in mm_dialogs.c, owned by the text system; drawNeattext uses height to centre text
+ * vertically, halved when fontflags bit 0 is set.
  */
-typedef struct {
-    /** Leading font data not used here. */
-    int hdr[3];
-    /** Line height in pixels; halved when fontflags bit 0 is set. */
-    int h;
-} NtFont;
+typedef textFont NtFont;
 
 /**
  * The global screen window as the map maker dialogs read it: bounds, centre and size in pixels.
@@ -169,17 +159,12 @@ typedef struct {
 } PadInfo;
 
 /**
- * Preload entry of a tile pad file, seen for the loaded data pointer.
- * @behavior zoomtileReset casts the result of preloadGetFile to this and caches data in tilepaddata. The preload system
- * owns both.
+ * The preload entry of a tile pad file, of which the dialogs take the loaded data.
+ * @behavior zoomtileReset casts the result of preloadGetFile to this and caches arg, the loaded file, in tilepaddata.
+ * The preload system owns both.
  * @hazard The lookup result is not checked for null; the file MUST have been queued by zoomtilePreload.
  */
-typedef struct {
-    /** Entry type, link, sector and name; not used here. */
-    int hdr[4];
-    /** Loaded file contents. */
-    void *data;
-} ZtPreload;
+typedef Preload ZtPreload;
 
 /**
  * Placed map item as the preview reads it: the pad it sits on and its type.

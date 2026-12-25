@@ -8,34 +8,12 @@
 #endif
 
 /**
- * Player object as the level loop sees it: screen window, state, prop and view matrix.
- * @behavior The type of currentplayer in lv.c, an overlay on the player record owned by the player system. lv.c reads
- * it each frame to set up and draw that player's view.
+ * The player record as the level loop uses it: player number, screen window, movement state, prop and view matrix.
+ * @behavior The type of currentplayer in lv.c, the PlayerRecord of player_layout.h. lv.c reads it each frame to set up
+ * and draw that player's view. Movement state 4 (dead) stops the first person weapon from being drawn, and the 16 words
+ * of viewMatrix are copied into the VIF packet after the world is drawn.
  */
-typedef struct {
-    /** Player number; also the controller number. Player 0 drives the GUI flash. */
-    int playernum;
-    /** Left edge of the player's screen window in pixels. */
-    int x1;
-    /** Top edge of the window. */
-    int y1;
-    /** Right edge of the window. */
-    int x2;
-    /** Bottom edge of the window. */
-    int y2;
-    /** Player data not used here. */
-    char pad14[276];
-    /** Player state code; 4 stops the first person weapon from being drawn. */
-    int state;
-    /** Player data not used here. */
-    char pad12c[84];
-    /** The player's own prop in the world. */
-    struct Prop *prop;
-    /** Player data not used here. */
-    char pad184[1376];
-    /** Pointer to the player's 16-word view matrix, copied into the VIF packet after the world is drawn. */
-    u32 *matrix;
-} LvPlayer;
+typedef struct PlayerRecord LvPlayer;
 
 /**
  * DMA tag written at gfxtag to chain a packet into the frame's display list.

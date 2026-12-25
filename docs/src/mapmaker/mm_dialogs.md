@@ -616,6 +616,6 @@ Behavior:
 
 ## Related
 
-- Uses: [mm_dialogs_layout](../../include/mm_dialogs_layout.md)
+- Uses: [mm_dialogs_layout](../../include/mm_dialogs_layout.md), [player_layout](../../include/player_layout.md)
 - Used By: none
 - Related Blobs: none

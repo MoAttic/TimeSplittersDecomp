@@ -461,7 +461,6 @@ Page: [loading_layout](../include/loading_layout.md)
 
 Page: [lv_layout](../include/lv_layout.md)
 
-- [lv_layout struct LvPlayer](../include/lv_layout.md#struct-lvplayer): Player object as the level loop sees it: screen window, state, prop and view matrix.
 - [lv_layout struct LvSoundPosition](../include/lv_layout.md#struct-lvsoundposition): World position of a looping ambient sound of a level.
 
 ## include/lvsetup_layout.h
@@ -469,10 +468,7 @@ Page: [lv_layout](../include/lv_layout.md)
 Page: [lvsetup_layout](../include/lvsetup_layout.md)
 
 - [lvsetup_layout struct LvPad](../include/lvsetup_layout.md#struct-lvpad): A level pad: its reference, flags, room group, position and heading.
-- [lvsetup_layout struct TilePads](../include/lvsetup_layout.md#struct-tilepads): Header of a map maker tile's pad file, with its pad records following. Hazard: lvCreateTileSetSetup ends the program with exit(-1) when an item names a pad that the file does not have.
-- [lvsetup_layout struct LvGun](../include/lvsetup_layout.md#struct-lvgun): View of a 400-byte gun definition with the pickup props and ammunition of the gun.
 - [lvsetup_layout struct LastStandSpawn](../include/lvsetup_layout.md#struct-laststandspawn): One 24-byte character entry of a level setup, used as a Last Stand wave spawn.
-- [lvsetup_layout struct LvsetupPlayer](../include/lvsetup_layout.md#struct-lvsetupplayer): View of a 1820-byte player record with the position and view direction used to hide spawns.
 - [lvsetup_layout struct LvSetupExtref](../include/lvsetup_layout.md#struct-lvsetupextref): A 16-byte setup entry that refers to a pad, used for spawn points.
 - [lvsetup_layout struct LvEffect](../include/lvsetup_layout.md#struct-lveffect): One special effect placed by a level setup.
 - [lvsetup_layout struct LvPreA](../include/lvsetup_layout.md#struct-lvprea): One simple object of a level setup, gated by create flags.
@@ -539,18 +535,15 @@ Page: [misc_layout](../include/misc_layout.md)
 
 Page: [mm_dialogs_layout](../include/mm_dialogs_layout.md)
 
-- [mm_dialogs_layout struct ZoomPlayer](../include/mm_dialogs_layout.md#struct-zoomplayer): Player record seen for its two camera matrices, used to project pad markers to the screen.
 - [mm_dialogs_layout enum CursorType](../include/mm_dialogs_layout.md#enum-cursortype): Cursor image number of the map maker pointer.
 - [mm_dialogs_layout struct CursorPos](../include/mm_dialogs_layout.md#struct-cursorpos): A saved pointer position and cursor image. Hazard: A push can leave the stack position at 10, and a pop from there writes entry 10, one past the array.
 - [mm_dialogs_layout struct Tile](../include/mm_dialogs_layout.md#struct-tile): Built in map maker tile as the dialogs see it: footprint, level count, cell data and next rotation.
 - [mm_dialogs_layout struct MmPalette](../include/mm_dialogs_layout.md#struct-mmpalette): The sixteen light colours of the map maker, copied as one block.
 - [mm_dialogs_layout struct NtInfo](../include/mm_dialogs_layout.md#struct-ntinfo): Style shared by dialog text boxes: layout flags and colours.
 - [mm_dialogs_layout struct NtBox](../include/mm_dialogs_layout.md#struct-ntbox): A front end box as the map maker dialogs fill and draw it: rectangle, draw callback, text and style.
-- [mm_dialogs_layout struct NtFont](../include/mm_dialogs_layout.md#struct-ntfont): Font record seen only for its line height.
 - [mm_dialogs_layout struct NtWindow](../include/mm_dialogs_layout.md#struct-ntwindow): The global screen window as the map maker dialogs read it: bounds, centre and size in pixels.
 - [mm_dialogs_layout struct CursorBox](../include/mm_dialogs_layout.md#struct-cursorbox): The focused front end box as the map maker cursor sees it, used to frame it.
 - [mm_dialogs_layout struct PadInfo](../include/mm_dialogs_layout.md#struct-padinfo): An item pad of the tile shown in the zoomed preview, with its marker prop and last preview position.
-- [mm_dialogs_layout struct ZtPreload](../include/mm_dialogs_layout.md#struct-ztpreload): Preload entry of a tile pad file, seen for the loaded data pointer. Hazard: The lookup result is not checked for null; the file MUST have been queued by zoomtilePreload.
 - [mm_dialogs_layout struct SpiItem](../include/mm_dialogs_layout.md#struct-spiitem): Placed map item as the preview reads it: the pad it sits on and its type.
 - [mm_dialogs_layout struct GuiVtx](../include/mm_dialogs_layout.md#struct-guivtx): Untextured vertex of a shaded triangle strip: colour and screen position.
 - [mm_dialogs_layout struct ColourPage](../include/mm_dialogs_layout.md#struct-colourpage): An open map maker dialog page as its tick function sees it: focused id and box array.
@@ -646,7 +639,7 @@ Page: [mm_types](../include/mm_types.md)
 
 - [mm_types struct TileDoor](../include/mm_types.md#struct-tiledoor): A doorway of a map maker tile: its side, cell position, level and width.
 - [mm_types struct TilePad](../include/mm_types.md#struct-tilepad): Position of one item type on a map maker tile.
-- [mm_types struct PadBlock](../include/mm_types.md#struct-padblock): The item positions of one tile shape. Hazard: The lookup loops read records[i].type before testing i against count, and use records[count] when no type matches.
+- [mm_types struct PadBlock](../include/mm_types.md#struct-padblock): The item positions of one tile shape. Hazard: The lookup loops read records[i].extref before testing i against count, and use records[count] when no number matches.
 - [mm_types struct LightType](../include/mm_types.md#struct-lighttype): One selectable light type of the map maker: its display name and type code.
 
 ## include/mmfile_layout.h
@@ -830,13 +823,6 @@ Page: [prop_layout](../include/prop_layout.md)
 - [prop_layout struct PropLevelPad](../include/prop_layout.md#struct-proplevelpad): A 28 byte level pad record.
 - [prop_layout struct NewPickupData](../include/prop_layout.md#struct-newpickupdata): The 120 byte record of a pickup prop, kept in the prop's type data pointer.
 - [prop_layout struct CorpseData](../include/prop_layout.md#struct-corpsedata): Type data of a corpse prop: its pool slot and the aim pose at death.
-
-## include/propsetup_layout.h
-
-Page: [propsetup_layout](../include/propsetup_layout.md)
-
-- [propsetup_layout struct PropData](../include/propsetup_layout.md#struct-propdata): View of a character record with its two hands and the direction used for the editor's aim ray.
-- [propsetup_layout struct PropsetupPlayer](../include/propsetup_layout.md#struct-propsetupplayer): View of the current player as the prop editor sees it: position, prop, room and the result of the last aim test.
 
 ## include/ps2regs.h
 

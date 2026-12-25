@@ -3,6 +3,7 @@
 
 #include "enemy_layout.h"
 #include "game_layout.h"
+#include "mm_types.h"
 
 /**
  * The game settings as tile set level preloading reads them, for the active team flags.
@@ -30,48 +31,20 @@ typedef struct {
 } LvPad;
 
 /**
- * Header of a map maker tile's pad file, with its pad records following.
+ * A map maker tile's preloaded pad file: the header with its pad records following.
  * @behavior tilepaddata keeps the preloaded pad file of each tile type. lvCreateTileSetSetup finds an item's pad in it
  * (the position of the matching record, added to the tile's first pad reference from 1001, gives the level pad
  * reference of the item), and padAddTilePads reads the same data to add the pads and links.
  * @hazard lvCreateTileSetSetup ends the program with exit(-1) when an item names a pad that the file does not have.
  */
-typedef struct {
-    /** Not accessed by the code that reads pad files. */
-    int unknown;
-    /** Number of pad records. */
-    int count;
-    /** Number of links that follow the pads. */
-    int linkCount;
-    /** The pad records, 28 bytes each. */
-    LvPad records[0];
-} TilePads;
+typedef PadBlock TilePads;
 
 /**
- * View of a 400-byte gun definition with the pickup props and ammunition of the gun.
- * @behavior guns is a static table of GunInfo records; level setup code reads it to turn a chosen weapon set slot into
- * pickups. Nothing is written through this view.
+ * A gun table entry as level setup reads it, to turn a chosen weapon set slot into pickups.
+ * @behavior The GunInfo records of guns (gun_layout.h). Level setup reads prop, pickup, ammotype and quantity; the
+ * quantity is doubled when the other gun of the pair uses the same ammunition type. Nothing is written.
  */
-typedef struct {
-    /** First person model number; not read by level setup. */
-    int object;
-    /** Hand held model number; not read by level setup. */
-    int model;
-    /** Prop number of the weapon. */
-    int prop;
-    /** Prop number of its ammunition pickup. */
-    int pickup;
-    /** Ammunition type index. */
-    int ammotype;
-    /** Rounds per clip; not read by level setup. */
-    int clipsize;
-    /** Rounds given by a pickup; doubled when the other gun of the pair uses the same ammunition type. */
-    int quantity;
-    /** Weapon flag bits; not read by level setup. */
-    int flags;
-    /** Rest of the record; keeps the stride at 400 bytes. */
-    unsigned char pad20[368];
-} LvGun;
+typedef struct GunInfo LvGun;
 
 /**
  * One 24-byte character entry of a level setup, used as a Last Stand wave spawn.
@@ -101,23 +74,11 @@ typedef struct {
 typedef struct CnChr LastStandCharacter;
 
 /**
- * View of a 1820-byte player record with the position and view direction used to hide spawns.
- * @behavior lvGetPseudoRandomPadExtref reads origin and dir[1] of the first or second player; nothing is written.
+ * The player record as spawn choice reads it, to keep spawns out of sight.
+ * @behavior The PlayerRecord records of players (player_layout.h). lvGetPseudoRandomPadExtref reads feet and dir[1],
+ * the view direction, of the first or second player; nothing is written.
  */
-typedef struct {
-    /** Player data not accessed through this view. */
-    unsigned char pad0[140];
-    /** Feet position. */
-    float origin[3];
-    /** Eye position; not read through this view. */
-    float eyePos[3];
-    /** Up vector; not read through this view. */
-    float up[3];
-    /** Direction vectors; dir[1] is the view direction, dotted with the direction to a candidate pad. */
-    float dir[4][3];
-    /** Rest of the record. */
-    unsigned char pade0[1596];
-} LvsetupPlayer;
+typedef struct PlayerRecord LvsetupPlayer;
 
 /**
  * A 16-byte setup entry that refers to a pad, used for spawn points.

@@ -20,32 +20,6 @@ Behavior:
 
 - levelpads holds the pads, loaded from the level or assembled from map maker tiles by padAddTilePads, which reads the same layout from a tile pad file. The functions of lvsetup.c only read them.
 
-### struct TilePads
-
-```c
-struct TilePads
-```
-
-Pointer hazard: lvCreateTileSetSetup ends the program with exit(-1) when an item names a pad that the file does not have.
-
-Header of a map maker tile's pad file, with its pad records following.
-
-Behavior:
-
-- tilepaddata keeps the preloaded pad file of each tile type. lvCreateTileSetSetup finds an item's pad in it (the position of the matching record, added to the tile's first pad reference from 1001, gives the level pad reference of the item), and padAddTilePads reads the same data to add the pads and links.
-
-### struct LvGun
-
-```c
-struct LvGun
-```
-
-View of a 400-byte gun definition with the pickup props and ammunition of the gun.
-
-Behavior:
-
-- guns is a static table of GunInfo records; level setup code reads it to turn a chosen weapon set slot into pickups. Nothing is written through this view.
-
 ### struct LastStandSpawn
 
 ```c
@@ -57,18 +31,6 @@ One 24-byte character entry of a level setup, used as a Last Stand wave spawn.
 Behavior:
 
 - lvGetRandomLastStandNPC collects the entries of one group and returns one whose pad no active character is on; the enemy code reads it as StandNPC and PatrolInfo. The entry lives in the static level setup.
-
-### struct LvsetupPlayer
-
-```c
-struct LvsetupPlayer
-```
-
-View of a 1820-byte player record with the position and view direction used to hide spawns.
-
-Behavior:
-
-- lvGetPseudoRandomPadExtref reads origin and dir[1] of the first or second player; nothing is written.
 
 ### struct LvSetupExtref
 
@@ -202,6 +164,6 @@ None.
 
 ## Related
 
-- Uses: [enemy_layout](enemy_layout.md), [game_layout](game_layout.md)
+- Uses: [enemy_layout](enemy_layout.md), [game_layout](game_layout.md), [mm_types](mm_types.md)
 - Used By: [hud_layout](hud_layout.md), [player_layout](player_layout.md), [src/game/game](../src/game/game.md), [lvsetup](../src/lv/lvsetup.md)
 - Related Blobs: none

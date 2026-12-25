@@ -8,18 +8,6 @@ Source: `include/lv_layout.h`
 
 ## Data
 
-### struct LvPlayer
-
-```c
-struct LvPlayer
-```
-
-Player object as the level loop sees it: screen window, state, prop and view matrix.
-
-Behavior:
-
-- The type of currentplayer in lv.c, an overlay on the player record owned by the player system. lv.c reads it each frame to set up and draw that player's view.
-
 ### struct LvSoundPosition
 
 ```c

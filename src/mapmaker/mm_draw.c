@@ -246,7 +246,7 @@ void mmDrawItems(FbObj *o) {
     for (item = o->items; item; item = item->next) {
         int i, colour;
         int x, y;
-        for (i = 0; pads[i].type != item->type && i < n; i++);
+        for (i = 0; pads[i].extref != item->type && i < n; i++);
         v[0] = pads[i].xyz[0];
         v[1] = pads[i].xyz[1];
         v[2] = pads[i].xyz[2];

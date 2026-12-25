@@ -61,15 +61,15 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [libpad](include/libpad.md): 1 type, 0 functions
 - [libscf](include/libscf.md): 1 type, 0 functions
 - [loading_layout](include/loading_layout.md): 1 type, 0 functions
-- [lv_layout](include/lv_layout.md): 2 types, 0 functions
-- [lvsetup_layout](include/lvsetup_layout.md): 15 types, 0 functions
+- [lv_layout](include/lv_layout.md): 1 type, 0 functions
+- [lvsetup_layout](include/lvsetup_layout.md): 12 types, 0 functions
 - [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
 - [mcard](include/mcard.md): 2 types, 0 functions
 - [mcseq_layout](include/mcseq_layout.md): 4 types, 0 functions
 - [menu_layout](include/menu_layout.md): 2 types, 0 functions
 - [menus_layout](include/menus_layout.md): 10 types, 0 functions
 - [misc_layout](include/misc_layout.md): 1 type, 0 functions
-- [mm_dialogs_layout](include/mm_dialogs_layout.md): 21 types, 0 functions
+- [mm_dialogs_layout](include/mm_dialogs_layout.md): 18 types, 0 functions
 - [mm_draw_layout](include/mm_draw_layout.md): 6 types, 0 functions
 - [mm_files](include/mm_files.md): 3 types, 0 functions
 - [mm_main_layout](include/mm_main_layout.md): 10 types, 0 functions
@@ -93,7 +93,6 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [printf_layout](include/printf_layout.md): 1 type, 0 functions
 - [prop](include/prop.md): 0 types, 5 functions
 - [prop_layout](include/prop_layout.md): 27 types, 0 functions
-- [propsetup_layout](include/propsetup_layout.md): 2 types, 0 functions
 - [ps2regs](include/ps2regs.md): 1 type, 0 functions
 - [refill_layout](include/refill_layout.md): 2 types, 0 functions
 - [roomlight_layout](include/roomlight_layout.md): 6 types, 0 functions

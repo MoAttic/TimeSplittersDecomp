@@ -35,6 +35,7 @@ typedef struct {
 } LvInfo;
 
 #include "../../include/lv_layout.h"
+#include "../../include/player_layout.h"
 #include "../../include/enemy_layout.h"
 #include "../../include/mm_main_layout.h"
 #include "../../include/preload_layout.h"
@@ -883,7 +884,7 @@ void lvTickAfter(void) {
  *     `currentplayer` MUST be set.
  */
 void lvTickPlayer(void) {
-    frontSet(currentplayer->playernum);
+    frontSet(currentplayer->index);
     windowTick();
     windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
     frontTick();
@@ -897,16 +898,16 @@ void lvTickPlayer(void) {
     case 103:
         break;
     default:
-        if (currentplayer->playernum == 0) {
+        if (currentplayer->index == 0) {
             menuTick();
         }
         if (debugmenuGetJoyMode() != 1) {
-            if ((joyNewBut(currentplayer->playernum) & 0x800) || joy_justdisconnected) {
-                ingamemenuPause(currentplayer->playernum);
-                joyClearButs(currentplayer->playernum, 0x800);
-            } else if (joyNewBut(currentplayer->playernum) & 0x100) {
-                ingamemenuStart(currentplayer->playernum);
-                joyClearButs(currentplayer->playernum, 0x100);
+            if ((joyNewBut(currentplayer->index) & 0x800) || joy_justdisconnected) {
+                ingamemenuPause(currentplayer->index);
+                joyClearButs(currentplayer->index, 0x800);
+            } else if (joyNewBut(currentplayer->index) & 0x100) {
+                ingamemenuStart(currentplayer->index);
+                joyClearButs(currentplayer->index, 0x100);
             }
         }
         playerTick();
@@ -992,8 +993,8 @@ void lvGfx(void) {
 
     propUpdateRooms();
     propGfxRoomPreproc();
-    frontSet(currentplayer->playernum);
-    if (!currentplayer->playernum) {
+    frontSet(currentplayer->index);
+    if (!currentplayer->index) {
         guiFlashAlpha();
     }
     switch (lvlevelnum) {
@@ -1102,7 +1103,7 @@ void lvGfx(void) {
         if (LV_PLAYER_CHR->bagprop) {
             ((Prop *)LV_PLAYER_CHR->bagprop)->flags10 |= 1;
         }
-        if (currentplayer->state != 4 && camGetMode() != 2) {
+        if (currentplayer->moveState != 4 && camGetMode() != 2) {
             gunGfx();
         }
         packet = memdbAlloc(80);
@@ -1110,7 +1111,7 @@ void lvGfx(void) {
         gfxtag->next = packet;
         gfxtag->qwc = 5;
         gfxtag++;
-        matrix = currentplayer->matrix;
+        matrix = (u32 *)currentplayer->viewMatrix;
         *packet++ = 0x01000404;
         *packet++ = 0x6c048004;
         *packet++ = matrix[0];

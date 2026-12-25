@@ -1,4 +1,5 @@
 #include "../../include/mm_dialogs_layout.h"
+#include "../../include/player_layout.h"
 #include "../../include/mm_dialogs.h"
 #include "../../include/mm_dialogs_globals.h"
 /* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. */
@@ -118,7 +119,7 @@ void drawNeattext(NtBox *b) {
         if (info->flags & 1) {
             x = x + b->w / 2 - textWidth(b->text) / 2;
         }
-        y += (b->h - ((fontflags & 1) ? curfont->h >> 1 : curfont->h)) / 2;
+        y += (b->h - ((fontflags & 1) ? curfont->height >> 1 : curfont->height)) / 2;
         col = (info->flags & 4) ? 0x40787880 : info->col;
         c = (info->flags & 4) ? 0x5080 : 64;
         dith = dlSetDitherMatrix(2);
@@ -291,7 +292,7 @@ void zoomtileReset(void) {
     for (i = 0; i < 21; i++) {
         propSetOb(i + 498, obLoad((int)tilefilenames[i]));
         tileprops[i] = propNew(i + 498, 0.0f, 0.0f, 0.0f, 0.0f);
-        tilepaddata[i] = preloadGetFile(tilepadfilenames[i])->data;
+        tilepaddata[i] = preloadGetFile(tilepadfilenames[i])->arg;
     }
     for (i = 0; i < 12; i++) {
         if (!proptable[i + 234].ob) {
@@ -592,8 +593,8 @@ void findHighlightPad(void) {
         v[0] = padinfo[i].pos[0];
         v[1] = padinfo[i].pos[1];
         v[2] = padinfo[i].pos[2];
-        matrixVecMulAligned(currentplayer->view, v);
-        matrixVec3Mul4Aligned(currentplayer->projection, v, out);
+        matrixVecMulAligned((float (*)[4])currentplayer->viewMatrix, v);
+        matrixVec3Mul4Aligned((float (*)[4])currentplayer->projectionMatrix, v, out);
         x = window.xc + window.hw * (out[0] / out[3]);
         y = window.yc - window.hh * (out[1] / out[3]);
         z = out[2] / out[3];
@@ -1321,7 +1322,7 @@ void mapmakermainPageDraw(void *page) {
             team += 2;
 #endif
             ++i;
-            y += 1 + ((fontflags & 1) ? curfont->h >> 1 : curfont->h);
+            y += 1 + ((fontflags & 1) ? curfont->height >> 1 : curfont->height);
         }
         n = mmItemCount(16) + mmItemCount(17);
         SUMMARY_TEXT(66, MAIN_Y(145), ZT_MSG(882, "Health"));

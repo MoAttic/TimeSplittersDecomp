@@ -22,10 +22,10 @@ typedef struct {
  */
 typedef struct {
     /**
-     * type: The pad's reference number, which items match by their item type. flags: Pad flag bits; bit 0x10 marks an
+     * extref: The pad's reference number, which items match by their item type. flags: Pad flag bits; bit 0x10 marks an
      * item pad. hall: Room group number of the pad.
      */
-    int type, flags, hall;
+    int extref, flags, hall;
     /** Position relative to the tile before rotation. */
     float xyz[3];
     /** Heading of the pad in degrees; not read by the map maker code. */
@@ -34,11 +34,13 @@ typedef struct {
 
 /**
  * The item positions of one tile shape.
- * @behavior Static data reached through tilepaddata, indexed by tile number.
- * @hazard The lookup loops read records[i].type before testing i against count, and use records[count] when no type matches.
+ * @behavior Static data reached through tilepaddata, indexed by tile number. The pad and link records are also read by
+ * padAddTilePads through the same file layout.
+ * @hazard The lookup loops read records[i].extref before testing i against count, and use records[count] when no
+ * number matches.
  */
 typedef struct {
-    /** First word of the pad file, not read. */
+    /** First word of the pad file; no code reads it, and its meaning is unknown. */
     int pad0;
     /** count: Number of entries in records. linkCount: Number of links that follow the pads; not read here. */
     int count, linkCount;

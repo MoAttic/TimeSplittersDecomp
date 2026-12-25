@@ -1195,9 +1195,9 @@ int lvGetPseudoRandomPadExtref(int flags) {
             player = 0;
             pad = &levelpads[index];
             ok = 1;
-            d[0] = pad->pos[0] - players[player].origin[0];
-            d[1] = pad->pos[1] - players[player].origin[1];
-            d[2] = pad->pos[2] - players[player].origin[2];
+            d[0] = pad->pos[0] - players[player].feet[0];
+            d[1] = pad->pos[1] - players[player].feet[1];
+            d[2] = pad->pos[2] - players[player].feet[2];
             dist = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
             if (dist > maxd2)
                 ok = 0;
@@ -1248,9 +1248,9 @@ int lvGetPseudoRandomPadExtref(int flags) {
             player = 1;
             pad = &levelpads[index];
             ok = 1;
-            d[0] = pad->pos[0] - players[player].origin[0];
-            d[1] = pad->pos[1] - players[player].origin[1];
-            d[2] = pad->pos[2] - players[player].origin[2];
+            d[0] = pad->pos[0] - players[player].feet[0];
+            d[1] = pad->pos[1] - players[player].feet[1];
+            d[2] = pad->pos[2] - players[player].feet[2];
             dist = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
             if (dist > maxd2)
                 ok = 0;

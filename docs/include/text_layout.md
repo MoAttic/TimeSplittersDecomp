@@ -29,5 +29,5 @@ None.
 ## Related
 
 - Uses: [em_layout](em_layout.md)
-- Used By: [loading_layout](loading_layout.md), [include/text](text.md), [textbox_layout](textbox_layout.md), [src/text/text](../src/text/text.md)
+- Used By: [loading_layout](loading_layout.md), [mm_dialogs_layout](mm_dialogs_layout.md), [include/text](text.md), [textbox_layout](textbox_layout.md), [src/text/text](../src/text/text.md)
 - Related Blobs: none

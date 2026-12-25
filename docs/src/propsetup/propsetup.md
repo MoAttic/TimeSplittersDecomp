@@ -107,7 +107,7 @@ Moves the held prop to where the current player aims.
 
 Behavior:
 
-- Clears flag 0x20 on the prop, the player prop and its attachments, traces the aim line with bgLineTest into the player aim fields and hit, then sets flag 0x20 on all of them. Writes the prop position and yaw from the aim.
+- Clears flag 0x20 on the prop, the player prop and its attachments, traces the aim line with bgLineTest into currentplayer->aim, then sets flag 0x20 on all of them. Writes the prop position and yaw from the aim.
 
 Parameters:
 
@@ -150,6 +150,6 @@ Behavior:
 
 ## Related
 
-- Uses: [propsetup_layout](../../include/propsetup_layout.md)
+- Uses: none
 - Used By: none
 - Related Blobs: none

@@ -1324,7 +1324,7 @@ int mmSaveMapFile(void *buf, int flag) {
                             int i;
                             dst->id = item->type;
                             dst->type = item->typeId;
-                            for (i = 0; pads[i].type != item->typeId && i < n; i++);
+                            for (i = 0; pads[i].extref != item->typeId && i < n; i++);
                             off += sizeof(MapItem);
                             v[0] = pads[i].xyz[0];
                             v[1] = pads[i].xyz[1];
