@@ -17,7 +17,15 @@
 
 #include "../../include/zoombox.h"
 
-
+/* File-local storage, defined with the rest of the data at the end of the file. */
+#ifdef VERSION_US_1_1
+static char mcseq_slotname[24];
+#else
+static char mcseq_slotname[32];
+#endif
+static char msg[128];
+static char messageline1[256];
+static char messageline2[256];
 
 #ifdef VERSION_US_1_1
 /**
@@ -120,17 +128,21 @@ char *mcseqSlotGetShortName(void) {
 
 #include "../../include/misc.h"
 
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set cardText, .\n"
 #ifdef VERSION_US_1_1
-	".set formatChoice, . + 0x40\n.set optionPath, . + 0x50\n"
+/** Question asked about an unformatted card. It takes the full card name. */
+static const char cardText[] = "MEMORY CARD (PS2) in\n%s is unformatted.\nDo you want to format ?";
+/** Button legend under the format question. */
+static const char formatChoice[] = "^1 Yes   ^3 No";
 #else
-	".set optionPath, . + 0x10\n"
+/** Layout of the question about an unformatted card: the card name between three localized parts. */
+static const char cardText[] = "%s\n%s %s\n%s";
 #endif
-	".popsection");
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/mcseq.c.0/rodata.0000_0070.s\"");
+/** Path of the options file. A save to it takes the options icon and the sign on file size. */
+static const char optionPath[32] =
+#ifdef VERSION_EU
+	"/BESLES-50078-TS1-OPT";
 #else
-__asm__(".include \"asm/data/front/mcseq.c.0/rodata.0000_0030.s\"");
+	"/BASLUS-20090-TS1-OPT";
 #endif
 
 /**
@@ -272,11 +284,11 @@ int mcseqTick(void)
 		break;
 	case 10:
 #ifdef VERSION_US_1_1
-		strcpy(msg, vafmt(cardText, mcseqSlotGetLongName()));
+		strcpy(msg, vafmt((char *)cardText, mcseqSlotGetLongName()));
 		mcseq_msg = msg;
 		mcseq_msg2 = formatChoice;
 #else
-		strcpy(msg, vafmt(cardText, languages[cur_language][366], mcseqSlotGetLongName(),
+		strcpy(msg, vafmt((char *)cardText, languages[cur_language][366], mcseqSlotGetLongName(),
 			languages[cur_language][367], languages[cur_language][368]));
 		mcseq_msg = msg;
 		mcseq_msg2 = languages[cur_language][369];
@@ -573,7 +585,24 @@ typedef struct {
 
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/mcseq.c.0/rodata.0100_0200.s\"");
+/** Chooser prompt when no card is in but another choice is offered. */
+static const char mcseqNoCard[] = "No MEMORY CARD (PS2) inserted";
+/** Chooser prompt when there is nothing to choose. */
+static const char insertCard[] = "No MEMORY CARD (PS2) inserted\nPlease insert MEMORY CARD (PS2)";
+/** Chooser prompt when at least one card is listed. */
+static const char selectCard[] = "Select MEMORY CARD (PS2)";
+/** Chooser button legend when there is something to accept. */
+static const char acceptCard[] = "^2 Accept   ^3 Cancel";
+/** Chooser button legend when there is nothing to accept. */
+static const char cancelCard[] = "^3 Cancel";
+/** Message left behind when the player backs out of the chooser. */
+static const char cardCancelled[] = "Operation cancelled";
+/** Busy title while a card is formatted. */
+static const char cardFormatting[] = "Formatting";
+/** Busy line of the card window. */
+static const char cardWaiting[] = "Please Wait...";
+/** Warning line of the busy card window. */
+static const char cardWarning[] = "DO NOT REMOVE MEMORY CARD!";
 #define MC_TEXT(id, label) label
 #else
 #define MC_TEXT(id, label) languages[cur_language][id]
@@ -604,7 +633,6 @@ void mcseq_pageTick(void *pagev)
 	mcseqTick();
 	mcseqWindowSet();
 	switch (mcseq_state) {
-	case 0: case 1: case 2: case 4: case 5: case 9: goto busy;
 	case 6:
 		page->current = 1;
 		break;
@@ -701,8 +729,8 @@ void mcseq_pageTick(void *pagev)
 		}
 #endif
 		break;
+	case 0: case 1: case 2: case 4: case 5: case 9:
 	default:
-	busy:
 		pos[0] = 0;
 		pos[1] = zoomboxes[0].y + 10;
 		*item = mi_msg;
@@ -807,12 +835,6 @@ int mcseqGetState(void)
 		return -1;
 	}
 }
-
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/mcseq.c.0/rodata.0290_0520.s\"");
-#else
-__asm__(".include \"asm/data/front/mcseq.c.0/rodata.0150_01c0.s\"");
-#endif
 
 /**
  * Starts reading a file from a memory card, letting the player pick the card.
@@ -1058,24 +1080,24 @@ void mcseqMessage(int flags, const char *line1, const char *line2) {
 char *mcseqGetMsg(int message) {
 	switch (message) {
 #ifdef VERSION_US_1_1
-	case 0: return messageText + 0;
-	case 1: return vafmt(messageText + 32, mcseqSlotGetLongName());
-	case 2: return vafmt(messageText + 72, mcseqSlotGetLongName());
-	case 3: return messageText + 120;
-	case 4: return messageText + 136;
-	case 5: return messageText + 152;
-	case 6: return messageText + 168;
-	case 7: return messageText + 200;
-	case 8: return messageText + 216;
-	case 9: return messageText + 232;
-	case 10: return vafmt(messageText + 256, mcseqSlotGetLongName());
-	case 11: return vafmt(messageText + 360, mcseqSlotGetLongName(), mcseqGetRequiredSpace());
-	case 12: return vafmt(messageText + 496, mcseqSlotGetLongName(), mcseqGetRequiredSpace());
-	default: return messageText + 632;
+	case 0: return "No MEMORY CARD (PS2) inserted.";
+	case 1: return vafmt("No MEMORY CARD (PS2) inserted\ninto %s.", mcseqSlotGetLongName());
+	case 2: return vafmt("MEMORY CARD (PS2) in\n%s\nis unformatted.\n", mcseqSlotGetLongName());
+	case 3: return "Load failed.";
+	case 4: return "Load completed.";
+	case 5: return "Save failed.";
+	case 6: return "Save failed.\n\n`^2 Ok   ^3 Back";
+	case 7: return "Save completed.";
+	case 8: return "Delete failed.";
+	case 9: return "Delete completed.";
+	case 10: return vafmt("TimeSplitters Sign Ons on\nMEMORY CARD (PS2) in\n%s\nmay be corrupted.\nWould you like to overwrite ?", mcseqSlotGetLongName());
+	case 11: return vafmt("Insufficient free space on\nMEMORY CARD (PS2) in\n%s.\nTimeSplitters Sign Ons require %d KB of\nfree space on the MEMORY CARD (PS2).", mcseqSlotGetLongName(), mcseqGetRequiredSpace());
+	case 12: return vafmt("Insufficient free space on\nMEMORY CARD (PS2) in\n%s.\nTimeSplitters Maps require %d KB of\nfree space on the MEMORY CARD (PS2).\n`^2 OK", mcseqSlotGetLongName(), mcseqGetRequiredSpace());
+	default: return "Operation failed.";
 #else
 	case 0: return MESSAGE_LINE(374);
-	case 1: return vafmt(messageText, MESSAGE_LINE(375), MESSAGE_LINE(376), mcseqSlotGetLongName());
-	case 2: return vafmt(messageText + 16, MESSAGE_LINE(377), mcseqSlotGetLongName(), MESSAGE_LINE(378));
+	case 1: return vafmt("%s\n%s %s.", MESSAGE_LINE(375), MESSAGE_LINE(376), mcseqSlotGetLongName());
+	case 2: return vafmt("%s\n%s\n%s\n", MESSAGE_LINE(377), mcseqSlotGetLongName(), MESSAGE_LINE(378));
 	case 3: return MESSAGE_LINE(379);
 	case 4: return MESSAGE_LINE(380);
 	case 5: return MESSAGE_LINE(381);
@@ -1084,16 +1106,16 @@ char *mcseqGetMsg(int message) {
 	case 8: return MESSAGE_LINE(385);
 	case 9: return MESSAGE_LINE(386);
 	case 10:
-		return vafmt(messageText + 32, MESSAGE_LINE(387), MESSAGE_LINE(388),
+		return vafmt("%s\n%s\n%s\n%s\n%s", MESSAGE_LINE(387), MESSAGE_LINE(388),
 			mcseqSlotGetLongName(), MESSAGE_LINE(389), MESSAGE_LINE(390));
 	case 11:
-		return vafmt(messageText + 48, MESSAGE_LINE(391), MESSAGE_LINE(392),
+		return vafmt("%s\n%s\n%s.\n%s %d %s\n%s", MESSAGE_LINE(391), MESSAGE_LINE(392),
 			mcseqSlotGetLongName(), MESSAGE_LINE(393), mcseqGetRequiredSpace(),
 			MESSAGE_LINE(394), MESSAGE_LINE(395));
 	case 12: {
 		char *slot = mcseqSlotGetLongName();
 		int space = mcseqGetRequiredSpace();
-		return vafmt(messageText + 72, MESSAGE_LINE(396), MESSAGE_LINE(397),
+		return vafmt("%s\n%s\n%s.\n%s %d %s\n%s\n%s", MESSAGE_LINE(396), MESSAGE_LINE(397),
 			slot, MESSAGE_LINE(398), space, MESSAGE_LINE(399), MESSAGE_LINE(400), MESSAGE_LINE(401));
 	}
 	default: return MESSAGE_LINE(402);
@@ -1101,141 +1123,113 @@ char *mcseqGetMsg(int message) {
 	}
 }
 
-#if defined(VERSION_US_1_1) || defined(VERSION_EU)
-__asm__(
-	".include \"asm/data/front/mcseq.c.0/data.s\"\n"
-	".include \"asm/data/front/mcseq.c.0/sdata.s\"\n"
-	".include \"asm/data/front/mcseq.c.0/sbss.s\"\n"
-	".include \"asm/data/front/mcseq.c.0/bss.s\"\n"
-);
-#else
-unsigned int mcseq_slotcolours[10] = {
+/** State of the card sequencer that mcseqTick runs. It starts finished. */
+int mcseq_state = 1;
+#ifndef VERSION_US_1_1
+/** Layout of a card name: the localized slot wording and room for the port and slot. */
+char mcseq_slotfmt[] = "%s ???";
+#endif
+/** Root folder of a card, asked for its free directory entries. */
+char cardRoot[] = "/";
+#ifndef VERSION_US_1_1
+/** Layout of a message made of two localized paragraphs. */
+char messagePair[] = "%s\n\n%s";
+#endif
+/** Progress bits of the sequencer: folder verified (2, 4), formatting (8) and scanning (16). */
+int mcseq_flags = 0;
+/** Accepted buttons of the current message in the low nibble and pressed ones in the high nibble. */
+int mcseq_msgflags = 0;
+
+/** Colour of each card slot name. */
+unsigned int mcseq_slotcolours[10] __attribute__((section(".data"))) = {
 	0x0a0a2080, 0x002a2a80, 0x180a2080, 0x2a0a0a80,
 	0x180a2080, 0x0a0a2080, 0x002a2a80, 0x2d002a80,
 	0x20202040, 0x00000000
 };
+#ifdef VERSION_US_1_1
+/** Name of the card last asked for. mcseqSlotMakeName fills in the port and slot over the marks. */
+static char mcseq_slotname[24] __attribute__((section(".data"))) = "MEMORY CARD slot ???";
+#endif
+/** Template of a text row of the card window. */
+MenuItem mi_msg __attribute__((section(".data"))) = { { 0, 0, 0x00100000, 0, 0, 0, 0, 0 } };
+/** Template of a selectable row of the card chooser. */
+MenuItem mi_card __attribute__((section(".data"))) = { { 0, 0, 0x00100000, 0, 0, 0, 0, 0 } };
+/** The card window page: its tick and its painter. */
+McseqPageDef mcseq_page __attribute__((section(".data"))) = { mcseq_pageTick, mcseq_pageDraw, 0, 0 };
 
-MenuItem mi_msg = { { 0, 0, 0x00100000, 0, 0, 0, 0, 0 } };
-MenuItem mi_card = { { 0, 0, 0x00100000, 0, 0, 0, 0, 0 } };
-McseqPageDef mcseq_page = { mcseq_pageTick, mcseq_pageDraw, 0, 0 };
+/** Nonzero while the card window is a page of `front`. */
+int mcseq_windowopened __attribute__((section(".sbss"))) = 0;
+/** Window title while cards are chosen. */
+char *mcseq_title __attribute__((section(".sbss"))) = 0;
+/** Window title while data moves. */
+char *mcseq_titleact __attribute__((section(".sbss"))) = 0;
+/** First text of the current message. */
+char *mcseq_msg __attribute__((section(".sbss"))) = 0;
+/** Second text of the current message. */
+char *mcseq_msg2 __attribute__((section(".sbss"))) = 0;
+/** Set once a card recheck has completed. */
+int mcseq_pollcount __attribute__((section(".sbss"))) = 0;
+/** Ticks since the last card recheck, or polls made while the chooser is up. */
+int pollcounter __attribute__((section(".sbss"))) = 0;
+/** Number of choices offered besides the cards. */
+int mcseq_extras __attribute__((section(".sbss"))) = 0;
+/** Label addresses of the choices offered besides the cards. */
+int mcseq_extra[1] __attribute__((section(".sbss"))) = { 0 };
+/** Player whose pad answers the card prompts. */
+int mcseq_controller __attribute__((section(".sbss"))) = 0;
+/** Tag the caller gets back when the operation is finished. */
+int mcseq_user __attribute__((section(".sbss"))) = 0;
+/** Requested operation: 0 load, 1 save. */
+int mcseq_action __attribute__((section(".sbss"))) = 0;
+/** Data to save, or destination of a load. */
+void *mcseq_buffer __attribute__((section(".sbss"))) = 0;
+/** Number of bytes to move. */
+int mcseq_length __attribute__((section(".sbss"))) = 0;
+/** Offset in the file, in bytes. */
+int mcseq_seek __attribute__((section(".sbss"))) = 0;
+/** Nonzero when the file being saved already exists. */
+int mcseq_overwrite __attribute__((section(".sbss"))) = 0;
+/** Outcome of the last card command or operation. */
+int mcseq_result __attribute__((section(".sbss"))) = 0;
+/** State that follows a successful card command. */
+int mcseq_statesuccess __attribute__((section(".sbss"))) = 0;
+/** State that follows a failed card command. */
+int mcseq_statefailure __attribute__((section(".sbss"))) = 0;
+/** Card checked last by the chooser. */
+int pollcard __attribute__((section(".sbss"))) = 0;
+/** Card in use, 0 to 7, or -1 for none. */
+int mcseq_curcard __attribute__((section(".sbss"))) = 0;
+/** Free directory entries of the card. */
+int availentries __attribute__((section(".sbss"))) = 0;
+/** Clusters the pending save or load needs. */
+int useclusters __attribute__((section(".sbss"))) = 0;
 
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-	"\t.globl mcseq_state\n"
-"mcseq_state:\n"
-	"\t.word 0x00000001, 0x00000000, 0x3f207325, 0x00003f3f\n"
-	"\t.word 0x0000002f, 0x00000000, 0x0a0a7325, 0x00007325\n"
-	"\t.globl mcseq_flags\n"
-"mcseq_flags:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl mcseq_msgflags\n"
-"mcseq_msgflags:\n"
-	"\t.word 0x00000000\n"
-	"\t.popsection\n"
-	".pushsection .sbss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-	"\t.globl mcseq_windowopened\n"
-"mcseq_windowopened:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_title\n"
-"mcseq_title:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_titleact\n"
-"mcseq_titleact:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_msg\n"
-"mcseq_msg:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_msg2\n"
-"mcseq_msg2:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_pollcount\n"
-"mcseq_pollcount:\n"
-	"\t.space 4\n"
-	"\t.globl pollcounter\n"
-"pollcounter:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_extras\n"
-"mcseq_extras:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_extra\n"
-"mcseq_extra:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_controller\n"
-"mcseq_controller:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_user\n"
-"mcseq_user:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_action\n"
-"mcseq_action:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_buffer\n"
-"mcseq_buffer:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_length\n"
-"mcseq_length:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_seek\n"
-"mcseq_seek:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_overwrite\n"
-"mcseq_overwrite:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_result\n"
-"mcseq_result:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_statesuccess\n"
-"mcseq_statesuccess:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_statefailure\n"
-"mcseq_statefailure:\n"
-	"\t.space 4\n"
-	"\t.globl pollcard\n"
-"pollcard:\n"
-	"\t.space 4\n"
-	"\t.globl mcseq_curcard\n"
-"mcseq_curcard:\n"
-	"\t.space 4\n"
-	"\t.globl availentries\n"
-"availentries:\n"
-	"\t.space 4\n"
-	"\t.globl useclusters\n"
-"useclusters:\n"
-	"\t.space 4\n"
-	"\t.popsection\n"
-	".pushsection .bss,\"aw\",@nobits\n"
-	"\t.align 0\n"
-"mcseq_slotname:\n"
-	"\t.space 32\n"
-"msg:\n"
-	"\t.space 128\n"
-"messageline1:\n"
-	"\t.space 256\n"
-"messageline2:\n"
-	"\t.space 256\n"
-	"\t.globl mcseq_filename\n"
-"mcseq_filename:\n"
-	"\t.space 128\n"
-	"\t.globl mcseq_pollcards\n"
-"mcseq_pollcards:\n"
-	"\t.space 32\n"
-	"\t.globl mcseq_cards\n"
-"mcseq_cards:\n"
-	"\t.space 32\n"
-	"\t.globl mcseq_free\n"
-"mcseq_free:\n"
-	"\t.space 32\n"
-	"\t.globl mcseq_states\n"
-"mcseq_states:\n"
-	"\t.space 32\n"
-	"\t.globl mi_msgs\n"
-"mi_msgs:\n"
-	"\t.space 384\n"
-	"\t.globl slotnames\n"
-"slotnames:\n"
-	"\t.space 256\n"
-	"\t.popsection\n"
-);
+#ifndef VERSION_US_1_1
+/** Name of the card last asked for. */
+static char mcseq_slotname[32] __attribute__((section(".bss"))) = { 0 };
+#endif
+/** Copy of the format question. */
+static char msg[128] __attribute__((section(".bss"))) = { 0 };
+/** Copy of the first text given to mcseqMessage. */
+static char messageline1[256] __attribute__((section(".bss"))) = { 0 };
+/** Copy of the second text given to mcseqMessage. */
+static char messageline2[256] __attribute__((section(".bss"))) = { 0 };
+/** Card path of the file. */
+char mcseq_filename[128] __attribute__((section(".bss"))) = { 0 };
+/** Cards to check in the chooser poll, one at a time. */
+int mcseq_pollcards[8] __attribute__((section(".bss"))) = { 0 };
+/** What is known about each card. */
+int mcseq_cards[8] __attribute__((section(".bss"))) = { 0 };
+/** Free space of each card in clusters. */
+int mcseq_free[8] __attribute__((section(".bss"))) = { 0 };
+/** State the card layer reports for each card. */
+int mcseq_states[8] __attribute__((section(".bss"))) = { 0 };
+/** Working rows of the card window. */
+MenuItem mi_msgs[12] __attribute__((section(".bss"))) = { { { 0 } } };
+#ifdef VERSION_US_1_1
+/** Card names listed by the chooser. */
+char slotnames[8][21] __attribute__((section(".bss"))) = { { 0 } };
+#else
+/** Card names listed by the chooser. */
+char slotnames[8][32] __attribute__((section(".bss"))) = { { 0 } };
 #endif
