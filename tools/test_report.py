@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from report import DATA, main, report_version  # noqa: E402
 from split import Splitter, read_units  # noqa: E402
+from blobs import Span  # noqa: E402
 
 import report as report_module  # noqa: E402
 
@@ -226,12 +227,15 @@ __asm__(".include \"asm/fn/StatsGet.s\"");
             elf = program(sections, 0x100)
             project = {"version": [{"name": version, "program": "TEST_000.00", "country": "US"}]}
 
-            with patch("report.dump", return_value=rom), patch("report.Elf", reader(elf)):
+            spans = [Span("padding", 0, 4, "padding")]
+            with patch("report.dump", return_value=rom), patch("report.Elf", reader(elf)), \
+                    patch("report.decode_blobs", return_value=spans):
                 cart = report_version(root, project, version)
 
             self.assertEqual(cart["functions"], dict(matched=1, exact=1, fuzzy=0, asm=0, total=3))
             self.assertEqual(cart["code"], dict(matched=0x20, exact=0x20, fuzzy=0, asm=0, total=0x40))
             function_map = json.loads((root / "docs" / "Artifacts" / f"map-{version}.json").read_text())
+            self.assertEqual(function_map["blobs"], [["padding", 0, 4, "decoded", "padding"]])
             self.assertEqual(function_map["fns"], [
                 ["StatsGetMax__00000100", 0x80, 0x20, 100.0, "src/stats.c", 2],
                 ["StatsGet", 0xA0, 0x10, 0.0, None, None],

@@ -465,7 +465,7 @@ def report_version(root, project, version):
     # @PersistentWrite: the map json is committed and read by the site and the next report run
     with open(os.path.join(root, "docs", "Artifacts", "map-%s.json" % version), "w") as f:
         json.dump({"schema": 1, "version": version, "rom_size": rom_size, "fns": fns,
-                   "blobs": [[s.name, s.start, s.end - s.start, s.kind] for s in blob_spans],
+                   "blobs": [[s.name, s.start, s.end - s.start, "decoded", s.kind] for s in blob_spans],
                    "spans": {"data": merged, "platform": [[0, header]]}}, f)
         f.write("\n")
 
