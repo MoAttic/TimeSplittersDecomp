@@ -482,7 +482,7 @@ Draws the current player's match statistics.
 
 Behavior:
 
-- Calls statsCalc, then lists three counts that depend on game type 2 or not, the accuracy and the share held in stat 18.
+- Calls statsCalc, then lists three counts that depend on game type 2 or not, the accuracy (stat 10) and the head shot share (stat 18), each as a whole percentage. An accuracy that truncates to 0 is printed with STAT_PERCENT_EXACT. Either line reads as unavailable while its gating stat (8 or 13) is below 1. Selects a font by player count and restores the previous one.
 
 ### drawAwards
 
@@ -638,7 +638,7 @@ Draws the story page while a level is unfinished or lost.
 
 Behavior:
 
-- A living player in play sees the briefing and the time so far. Otherwise shows game over, with retry prompts for player 1 after a failure and a waiting line for others.
+- A living player in play sees the briefing and the time so far. Otherwise shows game over, with retry prompts for player 1 after a failure and a waiting line for others. Selects fonts and restores the previous one. Drawing the time sets fontflags bit 1 and then clears it.
 
 ### story_pageGfx
 

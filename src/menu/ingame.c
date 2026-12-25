@@ -1494,7 +1494,10 @@ void statsCalc(void);
  * Draws the current player's match statistics.
  *
  * @behavior Calls statsCalc, then lists three counts that depend on game type 2 or not, the
- *   accuracy and the share held in stat 18.
+ *   accuracy (stat 10) and the head shot share (stat 18), each as a whole percentage. An accuracy
+ *   that truncates to 0 is printed with STAT_PERCENT_EXACT. Either line reads as unavailable while
+ *   its gating stat (8 or 13) is below 1. Selects a font by player count and restores the previous
+ *   one.
  */
 void drawStats(void) {
     int font = textSelect(ilinkGetNumLocalPlayers() >= 2);
@@ -1504,7 +1507,8 @@ void drawStats(void) {
     int y;
     const char *text;
     float percent;
-    int value;
+    int accuracy;
+    int headShots;
     if (!window.ywide) gap = 18;
     y = window.y0 + (window.ywide ? 20 : 38);
     y += window.ywide ? 3 : gap;
@@ -1549,24 +1553,21 @@ void drawStats(void) {
     y += gap;
     percent = statsGetStat(10, *currentplayer) * 100.0f;
     textOutline(left, y, STAT_TEXT(1112), 0x7f7f7f80, 80);
-    value = (int)percent;
-#ifdef VERSION_US_1_1
-    __asm__("" : : "r"(value));
-#endif
+    accuracy = (int)percent;
     if (statsGetStat(8, *currentplayer) >= 1.0f) {
-        if (value == 0)
+        if (accuracy == 0)
             text = vafmt(STAT_PERCENT_EXACT, percent);
         else
-            text = vafmt(STAT_PERCENT, value);
+            text = vafmt(STAT_PERCENT, accuracy);
     } else {
         text = STAT_TEXT(1113);
     }
     textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
     y += gap;
-    value = (int)(statsGetStat(18, *currentplayer) * 100.0f);
+    headShots = (int)(statsGetStat(18, *currentplayer) * 100.0f);
     textOutline(left, y, STAT_TEXT(1114), 0x7f7f7f80, 80);
     if (statsGetStat(13, *currentplayer) >= 1.0f)
-        text = vafmt(STAT_PERCENT, value);
+        text = vafmt(STAT_PERCENT, headShots);
     else
         text = STAT_NONE;
     textOutline(right - textWidth(text), y, text, 0x7f7f7f80, 80);
@@ -1722,7 +1723,7 @@ int challengeGetScore(void);
 const char *challengeFormatScore(int challenge, int score);
 void challengeGetDisplayFailed(const char **label, const char **value, const char **message);
 IgmStats *statsGetPlayer(int player);
-int guiDrawFormattedText(const char *, int, int, int, u32, u32);
+void guiDrawFormattedText(const char *, int, int, int, u32, u32);
 
 #ifdef VERSION_US_1_1
 
@@ -2032,7 +2033,8 @@ char *gameFormatBagTagTime(int t);
  * Draws the story page while a level is unfinished or lost.
  *
  * @behavior A living player in play sees the briefing and the time so far. Otherwise shows game
- *   over, with retry prompts for player 1 after a failure and a waiting line for others.
+ *   over, with retry prompts for player 1 after a failure and a waiting line for others. Selects
+ *   fonts and restores the previous one. Drawing the time sets fontflags bit 1 and then clears it.
  * @hazard The level MUST have a briefing while in play, or null text is drawn.
  */
 void drawStoryNotCompleted(void) {
@@ -2054,10 +2056,7 @@ void drawStoryNotCompleted(void) {
         textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
         y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + (window.ywide ? 2 : 16);
         guiDrawFormattedText(StoryGetBriefing(), 0, y, split, menuitem_fgcol, menuitem_bgcol);
-        {
-            register IgmWindow *w asm("$2") = &window;
-            y = w->ywide ? y + 28 : y + 48;
-        }
+        y += window.ywide ? 28 : 48;
         textSelect(1);
         text = IGM_TEXT(449, igmYourTimeSoFar);
         width = textWidth(text);
