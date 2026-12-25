@@ -2612,7 +2612,7 @@ int bgRoomBBIntersection(float *bounds, int *rooms, int max);
 void propCalcRooms(Prop *p) {
     float bounds[6];
     float position[3];
-    register int intersect __asm__("$4");
+    int intersect = 0;
 
     if (p->flags10 & 0x40000000) {
         return;
@@ -2631,19 +2631,14 @@ void propCalcRooms(Prop *p) {
         intersect = 1;
     } else {
         int room;
-        int one;
         position[0] = p->pos[0] + p->boundsCenter[0];
         position[1] = p->pos[1] + p->boundsCenter[1];
         position[2] = p->pos[2] + p->boundsCenter[2];
         room = moveFindRoom(position, 0.1f, 0.1f);
-        one = 1;
-        __asm__ ("" : "+r" (one) : "r" (room));
         p->rooms[0] = room;
-        intersect = one;
-        __asm__ ("" : "+r" (one) : "r" (intersect));
-        p->numRooms = one;
-        if (room != 0) {
-            intersect = 0;
+        p->numRooms = 1;
+        if (!room) {
+            intersect = 1;
         }
     }
     if (intersect) {
