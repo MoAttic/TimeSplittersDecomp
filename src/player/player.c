@@ -14,13 +14,38 @@ void *memcpy(void *dst, const void *src, unsigned int n);
 void propDelete(void *prop);
 void playerRestart(void);
 #include "../../include/timer.h"
-__asm__(".include \"asm/data/player/player.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/player/player.c.0/rodata.0000_00a0.s\"");
+/** Name of the hardest handicap, which costs 10 health. */
+const char handicapHeroName[] = "Hero (Health - 10)";
+/** Name of the handicap that costs 5 health. */
+const char handicapVeteranFiveName[] = "Veteran (Health - 5)";
+/** Name of the handicap that costs 1 health. */
+const char handicapVeteranOneName[] = "Veteran (Health - 1)";
+/** Name of the handicap that grants 1 health. */
+const char handicapNoviceOneName[] = "Novice (Health + 1)";
+/** Name of the handicap that grants 5 health. */
+const char handicapNoviceFiveName[] = "Novice (Health + 5)";
+/** Name of the easiest handicap, which grants 10 health. */
+const char handicapRookieName[] = "Rookie (Health + 10)";
+#endif
+/** Boot argument that starts the game in the third person view. */
+const char playerThirdPerson[] = "-thirdperson";
+#ifdef VERSION_US_1_1
 /** Name of the normal handicap, the fourth entry of the handicapstrings table. */
 char handicapNormalName[] __attribute__((section(".sdata"))) = "Normal";
+/** Names of the handicaps, from the largest health bonus to the largest penalty. */
+char *handicapstrings[7] = {
+    (char *)handicapRookieName,
+    (char *)handicapNoviceFiveName,
+    (char *)handicapNoviceOneName,
+    handicapNormalName,
+    (char *)handicapVeteranOneName,
+    (char *)handicapVeteranFiveName,
+    (char *)handicapHeroName,
+};
 #else
-__asm__(".include \"asm/data/player/player.c.0/rodata.0000_0010.s\"");
+/** Text ids of the handicap names, from the largest health bonus to the largest penalty. */
+short handicapstrings[7] = { 1134, 1135, 1136, 1137, 1138, 1139, 1140 };
 /** Lowest float, the start value of a search for the largest value. */
 const float startMinimum[] __attribute__((section(".sdata"))) = { -3.402823466e38f };
 /** Format of the kill message: the localised text followed by the attacker's name. */
@@ -1237,7 +1262,6 @@ void playerDeathView(void) {
 #undef VIEW_DELAY
 #undef VIEW_STEP
 
-float anglediff(float a, float b);
 void playerselectanim(float forward, float side, float turn);
 #define ABSF(x) ((x) >= 0 ? (x) : -(x))
 #define TICK_PLAYER ((PlayerRecord *)currentplayer)
@@ -2154,7 +2178,6 @@ void testanims(void) {
 }
 
 double fabs(double);
-float anglediff(float, float);
 double atan(double);
 int curAnimSlot1(Prop *, int);
 int curAnimSlot2(Prop *, int);
@@ -2298,7 +2321,8 @@ void playerselectanim(float forward, float side, float turn) {
 #undef ANIM_FPS
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/player/player.c.0/rodata.0110_0120.s\"");
+/** Name of the BlueRobot character, which the character table of chr.c reaches by address. */
+const char chrTextBlueRobot[] = "BlueRobot";
 #endif
 /**
  * Level shutdown hook for the player module.

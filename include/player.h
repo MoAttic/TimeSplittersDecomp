@@ -13,6 +13,10 @@ void playerReset(void);
 void playerDie(PlayerDie *p, PlayerDieProp *killer, int param1, int param2, int param3, int param4, int param5);
 void playerMessage(PlayerWin *player, const unsigned char *message);
 void playerAutoAimTick(void);
+void playerTick(void);
+void playerHitPosGfx(void);
+void playerEnd(void);
+float anglediff(float a, float b);
 
 extern int autoaimskipframes;
 extern int nexttestfrom;
