@@ -552,9 +552,6 @@ Page: [misc_layout](../include/misc_layout.md)
 
 Page: [mm_dialogs_layout](../include/mm_dialogs_layout.md)
 
-- [mm_dialogs_layout struct DialogFrontState](../include/mm_dialogs_layout.md#struct-dialogfrontstate): The current front end record as the map maker dialogs use it: page stack, input mode flags and pointer position.
-- [mm_dialogs_layout struct MmPadIcon](../include/mm_dialogs_layout.md#struct-mmpadicon): View of a pad marker prop that reaches its model instance so that the marker model can be swapped.
-- [mm_dialogs_layout struct ZoomProp](../include/mm_dialogs_layout.md#struct-zoomprop): Prop fields that the tile preview writes to place, spin and show the tile model, pad markers and aim circle.
 - [mm_dialogs_layout struct ZoomPlayer](../include/mm_dialogs_layout.md#struct-zoomplayer): Player record seen for its two camera matrices, used to project pad markers to the screen.
 - [mm_dialogs_layout enum CursorType](../include/mm_dialogs_layout.md#enum-cursortype): Cursor image number of the map maker pointer.
 - [mm_dialogs_layout struct CursorPos](../include/mm_dialogs_layout.md#struct-cursorpos): A saved pointer position and cursor image. Hazard: A push can leave the stack position at 10, and a pop from there writes entry 10, one past the array.
@@ -566,7 +563,6 @@ Page: [mm_dialogs_layout](../include/mm_dialogs_layout.md)
 - [mm_dialogs_layout struct NtWindow](../include/mm_dialogs_layout.md#struct-ntwindow): The global screen window as the map maker dialogs read it: bounds, centre and size in pixels.
 - [mm_dialogs_layout struct CursorBox](../include/mm_dialogs_layout.md#struct-cursorbox): The focused front end box as the map maker cursor sees it, used to frame it.
 - [mm_dialogs_layout struct PadInfo](../include/mm_dialogs_layout.md#struct-padinfo): An item pad of the tile shown in the zoomed preview, with its marker prop and last preview position.
-- [mm_dialogs_layout struct ZtPropDef](../include/mm_dialogs_layout.md#struct-ztpropdef): View of a prop table entry that reaches the loaded model and model file of the marker props.
 - [mm_dialogs_layout struct ZtPreload](../include/mm_dialogs_layout.md#struct-ztpreload): Preload entry of a tile pad file, seen for the loaded data pointer. Hazard: The lookup result is not checked for null; the file MUST have been queued by zoomtilePreload.
 - [mm_dialogs_layout struct SpiItem](../include/mm_dialogs_layout.md#struct-spiitem): Placed map item as the preview reads it: the pad it sits on and its type.
 - [mm_dialogs_layout struct GuiVtx](../include/mm_dialogs_layout.md#struct-guivtx): Untextured vertex of a shaded triangle strip: colour and screen position.

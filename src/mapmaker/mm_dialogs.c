@@ -133,10 +133,10 @@ void drawNeattext(NtBox *b) {
  *     saved cursor position.
  */
 void exitDialogs(void) {
-    front->joyflags = 0;
+    front->flags = 0;
     front->numpages = 0;
     editflags &= ~0x80;
-    front->joyflags = 3;
+    front->flags = 3;
     mmPopCursorPos();
 }
 /**
@@ -209,7 +209,7 @@ void drawColourslide(NtBox *box);
 void mmDrawCursor(CursorBox *box) {
     int x, y;
     int col = flashalpha | 0x7f7f7f00;
-    if (front->joyflags & 2) {
+    if (front->flags & 2) {
 #ifdef VERSION_US_1_1
         dlSetBlend(2);
 #else
@@ -277,7 +277,7 @@ void zoomtilePreload(void) {
 
 
 
-void *obLoad(char *name);
+void *obLoad(int id);
 void propSetOb(int n, void *ob);
 void *propNew(int n, float x, float y, float z, float r);
 ZtPreload *preloadGetFile(char *name);
@@ -289,13 +289,13 @@ ZtPreload *preloadGetFile(char *name);
 void zoomtileReset(void) {
     int i;
     for (i = 0; i < 21; i++) {
-        propSetOb(i + 498, obLoad(tilefilenames[i]));
+        propSetOb(i + 498, obLoad((int)tilefilenames[i]));
         tileprops[i] = propNew(i + 498, 0.0f, 0.0f, 0.0f, 0.0f);
         tilepaddata[i] = preloadGetFile(tilepadfilenames[i])->data;
     }
     for (i = 0; i < 12; i++) {
         if (!proptable[i + 234].ob) {
-            proptable[i + 234].ob = obLoad(proptable[i + 234].name);
+            proptable[i + 234].ob = obLoad(proptable[i + 234].obnum);
         }
         iconobs[i] = proptable[i + 234].ob;
     }
@@ -377,7 +377,7 @@ void mmSetpadicon(int **z) {
             break;
         }
     }
-    *((MmPadIcon *)z[1])->slot = iconobs[icon];
+    ((Prop *)z[1])->ob->model = iconobs[icon];
 }
 
 /**
@@ -477,7 +477,7 @@ void matrixVecMul(float *, float *);
  */
 void zoomtileTick(void) {
     float origin[4], delta[4], m[16];
-    ZoomProp *p;
+    Prop *p;
     int flags;
     int i, angle;
     if ((unsigned)zoomtilenum >= 21) return;
@@ -485,18 +485,15 @@ void zoomtileTick(void) {
     origin[0] = 0.0f;
     origin[1] = -(float)tiles[zoomtilenum]->d;
     origin[2] = 0.0f;
-    {
-        int active = 1;
-        p->active = active;
-    }
-    p->flags |= 0x1000001;
+    p->mode = 1;
+    p->flags10 |= 0x1000001;
     p->pos[0] = 0.0f;
     p->pos[1] = 0.0f;
     p->pos[2] = 0.0f;
     p->pos[0] += origin[0];
     p->pos[1] += origin[1];
     p->pos[2] += origin[2];
-    p->rot = zoomtileroty;
+    p->yaw = zoomtileroty;
     flags = zoomtileflags;
     if (flags & 3) {
         matrixRotY(m, zoomtileroty * 3.1415927f / 180.0f);
@@ -508,7 +505,7 @@ void zoomtileTick(void) {
         origin[2] += delta[2];
         for (i = 0; i < numpadinfo; i++) {
             int *pad = padinfo[i].padrec;
-            ZoomProp *obj = padinfo[i].prop;
+            Prop *obj = padinfo[i].prop;
             if (pad[1] & 16) {
                 float *pos = obj->pos;
                 {
@@ -521,36 +518,36 @@ void zoomtileTick(void) {
                 pos[1] += origin[1];
                 pos[2] += origin[2];
                 matrixVecMul(m, pos);
-                obj->flags |= 0x1000001;
-                obj->rot = zoomtileroty;
+                obj->flags10 |= 0x1000001;
+                obj->yaw = zoomtileroty;
                 {
                     float ang;
                     if ((int **)&padinfo[i] == aimpadinfo)
                         ang = zoomtileroty + tickframenum % 360;
                     else
                         ang = zoomtileroty + 45.0f;
-                    while ((obj->rot = ang) >= 360.0f) {
-                        ang = obj->rot - 360.0f;
+                    while ((obj->yaw = ang) >= 360.0f) {
+                        ang = obj->yaw - 360.0f;
                     }
                 }
                 padinfo[i].pos[0] = pos[0];
                 padinfo[i].pos[1] = pos[1];
                 padinfo[i].pos[2] = pos[2];
             } else
-                obj->flags &= ~1u;
+                obj->flags10 &= ~1u;
         }
 
         if (aimpadinfo) {
             PadInfo *aim = (PadInfo *)aimpadinfo;
-            ((ZoomProp *)circleprop)->flags |= 0x1000001;
-            ((ZoomProp *)circleprop)->rot = zoomtileroty;
-            while (((ZoomProp *)circleprop)->rot >= 360.0f) ((ZoomProp *)circleprop)->rot -= 360.0f;
-            ((ZoomProp *)circleprop)->pos[0] = aim->pos[0];
-            ((ZoomProp *)circleprop)->pos[1] = aim->pos[1];
-            ((ZoomProp *)circleprop)->pos[2] = aim->pos[2];
+            ((Prop *)circleprop)->flags10 |= 0x1000001;
+            ((Prop *)circleprop)->yaw = zoomtileroty;
+            while (((Prop *)circleprop)->yaw >= 360.0f) ((Prop *)circleprop)->yaw -= 360.0f;
+            ((Prop *)circleprop)->pos[0] = aim->pos[0];
+            ((Prop *)circleprop)->pos[1] = aim->pos[1];
+            ((Prop *)circleprop)->pos[2] = aim->pos[2];
         } else {
             unsigned hide = ~1u;
-            ((ZoomProp *)circleprop)->flags &= hide;
+            ((Prop *)circleprop)->flags10 &= hide;
         }
     }
     {
@@ -622,7 +619,7 @@ void dlSetFixedRGBA(int);
 void dlSetFBMSK(unsigned int);
 void obInstGfx(void *, int);
 
-#define ZINST(p) (((ZoomProp *)(p))->inst)
+#define ZINST(p) (((Prop *)(p))->ob)
 
 /**
  * Renders the 3D preview of a tile in its own window.
@@ -645,10 +642,10 @@ void zoomtileGfx(void) {
     windowGfx();
     old = dlSetDitherMatrix(2);
     dlSetZB(0);
-    level = (zoomtileflags & 8) ? editlevel - ((int *)zoomtileobj)[5] : -1;
+    level = (zoomtileflags & 8) ? editlevel - ((ZtObj *)zoomtileobj)->level : -1;
     tile = &tileset1[zoomtilenum];
     for (i = 0; i < tile->d; i++) {
-        ZINST(tileprops[zoomtilenum])[146] = 1 << i;
+        ZINST(tileprops[zoomtilenum])->flags = 1 << i;
         if (i != level) {
             if (zoomtileflags & 8) {
                 if (i < level) dlSetFixedRGBA(64);
@@ -676,8 +673,8 @@ void zoomtileGfx(void) {
     if (zoomtileflags & 3) {
         dlSetZB(3);
         for (i = 0; i < numpadinfo; i++) {
-            ZoomProp *p = padinfo[i].prop;
-            if (p->flags & 1) obInstGfx(p->inst, 0);
+            Prop *p = padinfo[i].prop;
+            if (p->flags10 & 1) obInstGfx(p->ob, 0);
         }
         if (aimpadinfo) obInstGfx(ZINST(circleprop), 0);
     }
@@ -944,7 +941,7 @@ void drawSelectbrick(ColourBox *b) {
     Brick *saved;
     int bid = b->id;
     int selected[1];
-    int flag = *(unsigned short *)(front->pages + front->numpages * 16 - 12) == bid;
+    int flag = front->pages[front->numpages - 1].curbox == bid;
     int id = bid - 200;
     int x, y;
     int w, h, i;
@@ -1270,7 +1267,7 @@ char *vafmt(char *, ...);
  * @note Layout offsets differ in the EU build.
  */
 void mapmakermainPageDraw(void *page) {
-    int top = (((int)page - front->pages) >> 4) == front->numpages - 1;
+    int top = (Page *)page - front->pages == front->numpages - 1;
     zoomboxDraw(46, MAIN_Y(25), 593, MAIN_Y(198), 10340, top ? 0x7f7f7f7f : 0x1f1f1f7f);
     if (editmode == 1) {
         int fg = menuitem_fgcol, bg = menuitem_bgcol;
@@ -1372,7 +1369,7 @@ void mapmakermainPageDrawAfter(void *page) {
         dlSetZB(0);
         zoomtileGfx();
     }
-    if (((int)page - front->pages) >> 4 != front->numpages - 1) {
+    if ((Page *)page - front->pages != front->numpages - 1) {
 #ifdef VERSION_EU
         dlFillRectangle(50, 43, 589, 212, 0x2840);
 #else
@@ -1429,7 +1426,7 @@ out:
         if (--editmode < 0) editmode = 2;
     } else if (joyNewBut(0) & 0x20) cycleTilePage();
     if (!editmode) {
-        int tile = *(unsigned short *)(front->pages + front->numpages * 16 - 12) - 200;
+        int tile = front->pages[front->numpages - 1].curbox - 200;
         if ((unsigned)tile < 21) {
             zoomtiledist = zoomtileSizeToDist(tile);
             zoomtileflags = 4;
@@ -1487,7 +1484,7 @@ void mmPushCursorPos(void);
 void mmStartMainDialog(void) {
     editflags |= 0x80;
     frontPageSet(0, &mapmakermain_page);
-    front->joyflags |= 3;
+    front->flags |= 3;
     cursorstackpos = 0;
     mmPushCursorPos();
     tilerotyinc = 0.3f;
@@ -1555,7 +1552,7 @@ void padactPageTick(ZPage *);
 void zoomtilePageTick(ZPage *page) {
     int top = (page - (ZPage *)front->pages) == front->numpages - 1;
     if (top) {
-        front->joyflags |= 2;
+        front->flags |= 2;
     }
     if (joyNewBut(0) & 0x10) {
         page->pageptr[4] = padactcuritem;
@@ -1605,7 +1602,7 @@ void mmStartZoomTileView(ZtObj *o) {
     zoomtileobj = (void *)o;
     zoomtilenum = o->tile - tileset1;
     frontPageSet(0, &zoomtile_page);
-    front->joyflags = (front->joyflags & ~1) | 2;
+    front->flags = (front->flags & ~1) | 2;
     cursorstackpos = 5;
     mmPushCursorPos();
     front->mouse_x = 0x1400000;

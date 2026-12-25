@@ -69,7 +69,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [menu_layout](include/menu_layout.md): 3 types, 0 functions
 - [menus_layout](include/menus_layout.md): 10 types, 0 functions
 - [misc_layout](include/misc_layout.md): 1 type, 0 functions
-- [mm_dialogs_layout](include/mm_dialogs_layout.md): 25 types, 0 functions
+- [mm_dialogs_layout](include/mm_dialogs_layout.md): 21 types, 0 functions
 - [mm_draw_layout](include/mm_draw_layout.md): 6 types, 0 functions
 - [mm_files](include/mm_files.md): 3 types, 0 functions
 - [mm_main_layout](include/mm_main_layout.md): 10 types, 0 functions

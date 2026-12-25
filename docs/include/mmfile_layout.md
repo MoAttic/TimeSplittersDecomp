@@ -32,8 +32,6 @@ Behavior:
 
 - mmfileEntryNew copies one of these into the directory and mmfileGetFreeBlock reads the block of each.
 
-Note: The field names do not match MapDirEntry: the word called size holds the save time, and the byte size is in reserved26.
-
 ### struct FileDirTable
 
 ```c

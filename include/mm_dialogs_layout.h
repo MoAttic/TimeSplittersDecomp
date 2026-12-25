@@ -4,75 +4,6 @@
 #include "mm_types.h"
 
 /**
- * The current front end record as the map maker dialogs use it: page stack, input mode flags and pointer position.
- * @behavior The type of the global front in mm_dialogs.c, an overlay on the front end's per player record. The dialogs
- * change the flags, pointer position and page count; the storage belongs to the front end.
- */
-typedef struct {
-    /** Player index; not used by the dialogs. */
-    int pad0;
-    /** Address of the array of 16-byte page records; kept as an integer and offset by hand. */
-    int pages;
-    /** Box pool pointer; not used here. */
-    int pad8;
-    /** Bit 0 lets the pointer focus boxes; bit 1 moves the pointer with the stick and draws the cursor. */
-    int joyflags;
-    /** Repeat counter; not used here. */
-    int pad10;
-    /** Number of open pages; 0 closes the dialogs. */
-    int numpages;
-    /** Pending page request; not used here. */
-    int pad18[2];
-    /** Pointer x relative to the window, 16.16 fixed point. */
-    int mouse_x;
-    /** Pointer y relative to the window, 16.16 fixed point. */
-    int mouse_y;
-} DialogFrontState;
-
-/**
- * View of a pad marker prop that reaches its model instance so that the marker model can be swapped.
- * @behavior mmSetpadicon casts PadInfo::prop to this and stores one of iconobs through slot. The prop belongs to the
- * prop system.
- */
-typedef struct {
-    /** Prop data not used here. */
-    unsigned char pad0[32];
-    /** The prop's instance pointer (ZoomProp::inst); the first word of the instance receives the icon model. */
-    void **slot;
-} MmPadIcon;
-
-/**
- * Prop fields that the tile preview writes to place, spin and show the tile model, pad markers and aim circle.
- * @behavior An overlay on props created with propNew by zoomtileReset and mmMakepadinfo. The prop system owns them;
- * mm_dialogs rewrites these fields every tick.
- */
-typedef struct {
-    /** Prop data not used here. */
-    int pad[4];
-    /** Prop flags; the preview sets 0x1000001 to show a marker and clears bit 0 to hide it. */
-    unsigned int flags;
-    /** Prop data not used here. */
-    int pad14[3];
-    /**
-     * Model instance of the prop, addressed in halfwords; element 146 is the part mask, set per tile level before
-     * drawing.
-     */
-    unsigned short *inst;
-    /** Prop data not used here. */
-    int pad24[3];
-    /** Position in preview space. */
-    float pos[3];
-    /** Prop data not used here. */
-    int pad3c[4];
-    /** Yaw in degrees. */
-    float rot;
-    /** Prop data not used here. */
-    int pad50[15];
-    /** Word at the offset decal code reads as the rotation mode; zoomtileTick sets the tile prop's to 1. */
-    int active;
-} ZoomProp;
-
-/**
  * Player record seen for its two camera matrices, used to project pad markers to the screen.
  * @behavior The type of currentplayer in mm_dialogs.c; findHighlightPad reads it. The player system owns the record and
  * matrices.
@@ -165,10 +96,12 @@ typedef struct {
      */
     unsigned short x, y, w, h;
     /**
-     * flags: The box id and option halfwords read as one word; not read through this type. unkc: The draw callback
-     * word; not accessed through this type.
+     * id: Box id; not read through this type. flags: Option halfword given to makebox; bit 0 excludes the box from
+     * pointer focus.
      */
-    int flags, unkc;
+    unsigned short id, flags;
+    /** Draw callback word; set by makebox and not accessed through this type. */
+    void *draw;
     /** Caption string, or null. Not owned. */
     char *text;
     /** Style of the box; drawNeattext dereferences it without a check. */
@@ -236,24 +169,6 @@ typedef struct {
 } PadInfo;
 
 /**
- * View of a prop table entry that reaches the loaded model and model file of the marker props.
- * @behavior proptable is the prop system's static table. zoomtileReset loads entries 234 to 245 when ob is null and
- * keeps the pointer.
- */
-typedef struct {
-    /** Prop type word; not used here. */
-    int kind;
-    /** Loaded model, or null until first loaded; written by zoomtileReset. */
-    void *ob;
-    /** The word the prop system calls name; not used here. */
-    int size;
-    /** Model file reference passed to obLoad (obnum in PropDef). */
-    char *name;
-    /** Remaining words of the entry; not used here. */
-    int pad[3];
-} ZtPropDef;
-
-/**
  * Preload entry of a tile pad file, seen for the loaded data pointer.
  * @behavior zoomtileReset casts the result of preloadGetFile to this and caches data in tilepaddata. The preload system
  * owns both.
@@ -295,9 +210,9 @@ typedef struct {
  */
 typedef struct {
     /** Page definition pointer; not used here. */
-    int unk;
-    /** id: Id of the focused box. pad: Selection halfword; not used here. */
-    unsigned short id, pad;
+    void *def;
+    /** id: Id of the focused box. selected: Selection halfword; not used here. */
+    unsigned short id, selected;
     /** Box array filled by makedialog or makecolourdialog. */
     NtBox *boxes;
     /** Number of boxes written. */
@@ -348,8 +263,10 @@ typedef struct {
     char *name;
     /** Item group word; not read through this type. */
     int group;
-    /** Remaining words of the 16-byte entry; not accessed. */
-    int pad2[2];
+    /** Packed colour of the item's dot on the editor map; not read through this type. */
+    int mapColour;
+    /** Prop number of the item, negative for special codes; not read through this type. */
+    int propNum;
 } ZtItemDef;
 #else
 /**
@@ -361,12 +278,14 @@ typedef struct {
 typedef struct {
     /** Language string number of the item name (other builds). */
     short name_id;
-    /** Alignment halfword; not accessed. */
-    short pad;
+    /** Upper half of the item's name word; not read, the string number is the low half. */
+    short idHigh;
     /** Item group word; not read through this type. */
     int group;
-    /** Remaining words of the 16-byte entry; not accessed. */
-    int pad2[2];
+    /** Packed colour of the item's dot on the editor map; not read through this type. */
+    int mapColour;
+    /** Prop number of the item, negative for special codes; not read through this type. */
+    int propNum;
 } ZtItemDef;
 #endif
 
@@ -393,9 +312,9 @@ typedef struct ZPI {
     /** Selection halfword; not used through this type. */
     unsigned short selected;
     /** Box array word; not used through this type. */
-    int extra;
+    void *boxes;
     /** Box count word; not used through this type. */
-    int unkc;
+    int numboxes;
 } ZPage;
 
 /**
@@ -406,12 +325,20 @@ typedef struct ZPI {
 typedef struct {
     /** Object kind word; not read through this type. */
     int type;
-    /** Flags, cost, position and level words; not read through this type. */
-    int pad4[5];
+    /** Selection flag word; not read through this type. */
+    int flags;
+    /** Map cost of the tile without its items; not read through this type. */
+    int cost;
+    /** x: Map position on the first axis. z: Map position on the second axis. Neither is read through this type. */
+    int x, z;
+    /** Floor level of the tile; zoomtileGfx subtracts it from editlevel to pick the highlighted level. */
+    int level;
     /** Quarter turn direction, an index into tilerotang. */
     int rot;
-    /** Type, phase and light words; not read here. */
-    int pad1c[2];
+    /** lightType: Light type of the tile. lightPhase: Light phase. Neither is read through this type. */
+    unsigned char lightType, lightPhase;
+    /** Packed light colour; not read through this type. */
+    int lightColour;
     /** Unrotated tile definition; its offset in tileset1 gives the tile number. */
     Tile *tile;
 } ZtObj;

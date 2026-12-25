@@ -8,42 +8,6 @@ Source: `include/mm_dialogs_layout.h`
 
 ## Data
 
-### struct DialogFrontState
-
-```c
-struct DialogFrontState
-```
-
-The current front end record as the map maker dialogs use it: page stack, input mode flags and pointer position.
-
-Behavior:
-
-- The type of the global front in mm_dialogs.c, an overlay on the front end's per player record. The dialogs change the flags, pointer position and page count; the storage belongs to the front end.
-
-### struct MmPadIcon
-
-```c
-struct MmPadIcon
-```
-
-View of a pad marker prop that reaches its model instance so that the marker model can be swapped.
-
-Behavior:
-
-- mmSetpadicon casts PadInfo::prop to this and stores one of iconobs through slot. The prop belongs to the prop system.
-
-### struct ZoomProp
-
-```c
-struct ZoomProp
-```
-
-Prop fields that the tile preview writes to place, spin and show the tile model, pad markers and aim circle.
-
-Behavior:
-
-- An overlay on props created with propNew by zoomtileReset and mmMakepadinfo. The prop system owns them; mm_dialogs rewrites these fields every tick.
-
 ### struct ZoomPlayer
 
 ```c
@@ -177,18 +141,6 @@ An item pad of the tile shown in the zoomed preview, with its marker prop and la
 Behavior:
 
 - padinfo holds 64 entries, cleared by zoomtilePreload. mmMakepadinfo fills numpadinfo of them from the tile's pad file, creating a marker prop once per slot; aimpadinfo points at the one under the pointer. padrec points into the loaded file; the prop system owns prop.
-
-### struct ZtPropDef
-
-```c
-struct ZtPropDef
-```
-
-View of a prop table entry that reaches the loaded model and model file of the marker props.
-
-Behavior:
-
-- proptable is the prop system's static table. zoomtileReset loads entries 234 to 245 when ob is null and keeps the pointer.
 
 ### struct ZtPreload
 

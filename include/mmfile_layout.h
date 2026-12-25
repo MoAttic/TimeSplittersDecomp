@@ -21,18 +21,16 @@ typedef struct {
 /**
  * The map directory entry under the field names mmfile.c uses; the record is MapDirEntry.
  * @behavior mmfileEntryNew copies one of these into the directory and mmfileGetFreeBlock reads the block of each.
- * @note The field names do not match MapDirEntry: the word called size holds the save time, and the byte size is in
- * reserved26.
  */
 typedef struct {
 	/** Map name. */
 	char name[32];
 	/** Save time word (MapDirEntry.time). */
-	int size;
+	int time;
 	/** Data block index 0 to 99. */
 	unsigned short block;
 	/** Saved map size in bytes (MapDirEntry.size). */
-	unsigned short reserved26;
+	unsigned short size;
 } FileDirSlot;
 
 /**

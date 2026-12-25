@@ -21,12 +21,15 @@ typedef struct {
  * @behavior Part of the static PadBlock of a tile; read when drawing items and when writing the map.
  */
 typedef struct {
-    /** type: Item type the position applies to. pad: Two words not read. */
-    int type, pad[2];
+    /**
+     * type: The pad's reference number, which items match by their item type. flags: Pad flag bits; bit 0x10 marks an
+     * item pad. hall: Room group number of the pad.
+     */
+    int type, flags, hall;
     /** Position relative to the tile before rotation. */
     float xyz[3];
-    /** Word not read by the map maker code. */
-    int other;
+    /** Heading of the pad in degrees; not read by the map maker code. */
+    float heading;
 } TilePad;
 
 /**
@@ -35,8 +38,10 @@ typedef struct {
  * @hazard The lookup loops read pads[i].type before testing i against count, and use pads[count] when no type matches.
  */
 typedef struct {
-    /** unused: First word, not read. count: Number of entries in pads. extra: Word not read. */
-    int unused, count, extra;
+    /** First word of the pad file, not read. */
+    int pad0;
+    /** count: Number of entries in pads. linkCount: Number of links that follow the pads; not read here. */
+    int count, linkCount;
     /** The entries, following the header. */
     TilePad pads[0];
 } PadBlock;
