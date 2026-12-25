@@ -52,8 +52,8 @@ void frontPageSet(int page, void *def);
 
 
 
-void setup_vars(void);
-void prefs_vars(void);
+void setupVars(void);
+void prefsVars(void);
 void drawPause(void);
 void guiPreload(void);
 
@@ -73,35 +73,35 @@ int stdMenumake(int boxes, void *menu);
 void drawStoryCompleted(void);
 void drawStoryNotCompleted(void);
 void ingamemenuExit(int);
-void challenge_pageGfx(void);
-void story_pageGfx(void);
-void main_pageGfx(MenuPage *page);
+void challengePageGfx(void);
+void storyPageGfx(void);
+void mainPageGfx(MenuPage *page);
 
 static void challengePageTick(void);
 static void storyPageTick(void);
 static void mainPageTick(MenuPage *page);
-void setupcontrols_pageTick(MenuPage *page);
-void setupcontrols_pageGfx(MenuPage *page);
-void setup_pageTick(MenuPage *page);
-void setup_pageGfx(void);
-void prefs_pageTick(MenuPage *page);
-void prefs_pageGfx(void);
-void confirmendgame_pageTick(MenuPage *page);
-void endgame_pageTick(MenuPage *page);
-static void mainsetup_pageTick(MenuPage *page);
-void pause_pageTick(void);
-void pause_pageGfx(void);
-static void scores_pageTick(void);
-void scores_pageGfx(void);
-void aimmode_onchange(int *val);
-void crouchmode_onchange(int *val);
-void lookahead_onchange(int *val);
-void invlook_onchange(int *val);
-void config_onchange(u16 *val);
-void autoaim_onchange(int *val);
-void wpchange_onchange(int *val);
-void vibration_onchange(int *val);
-void vibmode_onchange(int *val);
+void setupControlsPageTick(MenuPage *page);
+void setupControlsPageGfx(MenuPage *page);
+void setupPageTick(MenuPage *page);
+void setupPageGfx(void);
+void prefsPageTick(MenuPage *page);
+void prefsPageGfx(void);
+void confirmEndGamePageTick(MenuPage *page);
+void endGamePageTick(MenuPage *page);
+static void mainSetupPageTick(MenuPage *page);
+void pausePageTick(void);
+void pausePageGfx(void);
+static void scoresPageTick(void);
+void scoresPageGfx(void);
+void aimModeOnChange(int *val);
+void crouchModeOnChange(int *val);
+void lookAheadOnChange(int *val);
+void invLookOnChange(int *val);
+void configOnChange(u16 *val);
+void autoAimOnChange(int *val);
+void wpChangeOnChange(int *val);
+void vibrationOnChange(int *val);
+void vibModeOnChange(int *val);
 
 /* The y offset of a menu row below the first one: EU spaces those rows two lines apart. */
 #ifdef VERSION_EU
@@ -242,7 +242,7 @@ ControlItem i0200[1] __attribute__((section(".data"))) = {
 };
 /** Custom controls page. */
 IgmItem setupcontrols_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))setupcontrols_pageTick, (void (*)(MenuPage *))setupcontrols_pageGfx, 0xf, 0 }
+    { (void (*)(MenuPage *))setupControlsPageTick, (void (*)(MenuPage *))setupControlsPageGfx, 0xf, 0 }
 };
 
 /* Player whose pause menu is open. */
@@ -724,23 +724,23 @@ GVDisp disp_config[5] __attribute__((section(".data"))) = {
 };
 /** Control layout option, 0 being the custom layout. */
 GameVar gv_config __attribute__((section(".data"))) = {
-    0, 0, 3, 0, disp_config, (void (*)(GameVar *))config_onchange
+    0, 0, 3, 0, disp_config, (void (*)(GameVar *))configOnChange
 };
 /** Inverse look option. */
 GameVar gv_invlook __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))invlook_onchange
+    0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))invLookOnChange
 };
 /** Aim button mode option. */
 GameVar gv_aimmode __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_buttonmode, (void (*)(GameVar *))aimmode_onchange
+    0, 0, 1, 0, disp_buttonmode, (void (*)(GameVar *))aimModeOnChange
 };
 /** Crouch button mode option. */
 GameVar gv_crouchmode __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_buttonmode, (void (*)(GameVar *))crouchmode_onchange
+    0, 0, 1, 0, disp_buttonmode, (void (*)(GameVar *))crouchModeOnChange
 };
 /** Auto lookahead option. */
 GameVar gv_lookahead __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))lookahead_onchange
+    0, 0, 1, 0, disp_yesno, (void (*)(GameVar *))lookAheadOnChange
 };
 /* us-1.1 starts this menu higher. */
 #ifdef VERSION_US_1_1
@@ -764,11 +764,11 @@ ControlItem setupmenu_items[6] __attribute__((section(".data"))) = {
 };
 /** Control setup page. */
 IgmItem setup_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))setup_pageTick, (void (*)(MenuPage *))setup_pageGfx, 1, 0 }
+    { (void (*)(MenuPage *))setupPageTick, (void (*)(MenuPage *))setupPageGfx, 1, 0 }
 };
 /** Auto aim option. */
 GameVar gv_autoaim __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_onoff, (void (*)(GameVar *))autoaim_onchange
+    0, 0, 1, 0, disp_onoff, (void (*)(GameVar *))autoAimOnChange
 };
 /** Value names of the weapon change option. */
 GVDisp disp_wpchange[4] __attribute__((section(".data"))) = {
@@ -779,11 +779,11 @@ GVDisp disp_wpchange[4] __attribute__((section(".data"))) = {
 };
 /** Weapon change option. */
 GameVar gv_wpchange __attribute__((section(".data"))) = {
-    0, 0, 2, 0, disp_wpchange, (void (*)(GameVar *))wpchange_onchange
+    0, 0, 2, 0, disp_wpchange, (void (*)(GameVar *))wpChangeOnChange
 };
 /** Vibration option. */
 GameVar gv_vibration __attribute__((section(".data"))) = {
-    0, 0, 1, 0, disp_onoff, (void (*)(GameVar *))vibration_onchange
+    0, 0, 1, 0, disp_onoff, (void (*)(GameVar *))vibrationOnChange
 };
 /** Value names of the vibration mode option. */
 GVDisp disp_vibmode[5] __attribute__((section(".data"))) = {
@@ -795,7 +795,7 @@ GVDisp disp_vibmode[5] __attribute__((section(".data"))) = {
 };
 /** Vibration mode option. */
 GameVar gv_vibmode __attribute__((section(".data"))) = {
-    0, 1, 3, 0, disp_vibmode, (void (*)(GameVar *))vibmode_onchange
+    0, 1, 3, 0, disp_vibmode, (void (*)(GameVar *))vibModeOnChange
 };
 /** Header of the preferences menu. */
 SetupMenu prefs_menu __attribute__((section(".data"))) = {
@@ -811,7 +811,7 @@ ControlItem prefsmenu_items[5] __attribute__((section(".data"))) = {
 };
 /** Preferences page. */
 IgmItem prefs_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))prefs_pageTick, (void (*)(MenuPage *))prefs_pageGfx, 1, 0 }
+    { (void (*)(MenuPage *))prefsPageTick, (void (*)(MenuPage *))prefsPageGfx, 1, 0 }
 };
 /** Menu header of the end game confirmation. */
 int confirmendgame_menu[4] __attribute__((section(".data"))) = {
@@ -825,7 +825,7 @@ ControlItem confirmendgamemenu_items[3] __attribute__((section(".data"))) = {
 };
 /** End game confirmation page. */
 IgmItem confirmendgame_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))confirmendgame_pageTick, 0, 1, 0 }
+    { (void (*)(MenuPage *))confirmEndGamePageTick, 0, 1, 0 }
 };
 /** Menu header of the end game page. */
 int endgame_menu[4] __attribute__((section(".data"))) = {
@@ -837,7 +837,7 @@ ControlItem endgamemenu_items[1] __attribute__((section(".data"))) = {
 };
 /** Page that ends the game. */
 IgmItem endgame_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))endgame_pageTick, 0, 0, 0 }
+    { (void (*)(MenuPage *))endGamePageTick, 0, 0, 0 }
 };
 
 #ifdef VERSION_US_1_1
@@ -884,7 +884,7 @@ const char igmBestScore[] = "Best Score:";
 #endif
 /** Challenge results page. */
 static IgmItem challenge_page __attribute__((section(".data"))) = {
-    (void (*)(MenuPage *))challengePageTick, (void (*)(MenuPage *))challenge_pageGfx, 1, 0
+    (void (*)(MenuPage *))challengePageTick, (void (*)(MenuPage *))challengePageGfx, 1, 0
 };
 /** Menu header of the setup tab. */
 int mainsetup_menu[4] __attribute__((section(".data"))) = {
@@ -898,23 +898,23 @@ ControlItem mainsetupmenu_items[3] __attribute__((section(".data"))) = {
 };
 /** Setup tab page. */
 IgmItem mainsetup_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))mainsetup_pageTick, 0, 2, 0 }
+    { (void (*)(MenuPage *))mainSetupPageTick, 0, 2, 0 }
 };
 /** Pause tab page. */
 IgmItem pause_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))pause_pageTick, (void (*)(MenuPage *))pause_pageGfx, 1, 0 }
+    { (void (*)(MenuPage *))pausePageTick, (void (*)(MenuPage *))pausePageGfx, 1, 0 }
 };
 /** Story tab page. */
 static IgmItem story_page __attribute__((section(".data"))) = {
-    (void (*)(MenuPage *))storyPageTick, (void (*)(MenuPage *))story_pageGfx, 1, 0
+    (void (*)(MenuPage *))storyPageTick, (void (*)(MenuPage *))storyPageGfx, 1, 0
 };
 /** Scores tab page. */
 IgmItem scores_page[1] __attribute__((section(".data"))) = {
-    { (void (*)(MenuPage *))scores_pageTick, (void (*)(MenuPage *))scores_pageGfx, 1, 0 }
+    { (void (*)(MenuPage *))scoresPageTick, (void (*)(MenuPage *))scoresPageGfx, 1, 0 }
 };
 /** Front end page that hosts the in game menu. */
 static IgmItem main_page __attribute__((section(".data"))) = {
-    mainPageTick, main_pageGfx, 0, 0
+    mainPageTick, mainPageGfx, 0, 0
 };
 #ifdef VERSION_US_1_1
 /** Pause tab message. */
@@ -958,7 +958,7 @@ const char igmBriefingDutyFree[] = "Grab your duty free goods\nand board the Yar
 /**
  * A menu draw box built on the stack for one row of the custom controls page.
  *
- * @behavior setupcontrols_pageGfx fills it with makebox, sets the item and passes it to
+ * @behavior setupControlsPageGfx fills it with makebox, sets the item and passes it to
  *   drawMenuitem.
  * @invariant `fields` is the 16 byte box header that makebox writes: position, size, id, flags and
  *   draw function.
@@ -994,7 +994,7 @@ static inline void setupControlItems(void) {
  * @behavior Rebuilds one variable per control item with its value, range, display and change
  *   handler, then sets the visible row count from the screen mode.
  */
-void customcontrols_makemenu(void) {
+void customControlsMakeMenu(void) {
 #endif
     ControlItem *item;
     int i = 0;
@@ -1043,13 +1043,13 @@ void customcontrols_makemenu(void) {
  *   other than us-1.1 rebind the items first.
  * @param page Page holding the id of the selected item.
  */
-void setupcontrols_pageGfx(MenuPage *page) {
+void setupControlsPageGfx(MenuPage *page) {
     int font = textSelect(1);
     ControlBox box;
     ControlItem *item;
     int x, y, width, height, i;
 #ifndef VERSION_US_1_1
-    customcontrols_makemenu();
+    customControlsMakeMenu();
 #endif
     item = &controlsmenu_items[((ControlList *)controls_list)->cursor[*front]];
     x = window.x0 + ((window.w >= 500 ? 128 : 24) >> window.xwide);
@@ -1111,11 +1111,11 @@ void setupcontrols_pageGfx(MenuPage *page) {
  *   the saved bindings on button 0x10 in the custom layout, and ticks the menu.
  * @param page Page being ticked.
  */
-void setupcontrols_pageTick(MenuPage *page) {
+void setupControlsPageTick(MenuPage *page) {
 #ifdef VERSION_US_1_1
     setupControlItems();
 #else
-    customcontrols_makemenu();
+    customControlsMakeMenu();
 #endif
     if (((IgmPlayer *)currentplayer)->prefs->preset != 0) {
         ((IgmFront *)front)->flags &= ~0x30;
@@ -1134,7 +1134,7 @@ void setupcontrols_pageTick(MenuPage *page) {
  * @behavior Sets bit 0x2 of the player's control flags when the value is 0, else clears it.
  * @param val New option value, 0 or 1.
  */
-void aimmode_onchange(int *val) {
+void aimModeOnChange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->prefs->flags &= ~2;
     if (*val == 0) {
@@ -1148,7 +1148,7 @@ void aimmode_onchange(int *val) {
  * @behavior Sets bit 0x4 of the player's control flags when the value is 0, else clears it.
  * @param val New option value, 0 or 1.
  */
-void crouchmode_onchange(int *val) {
+void crouchModeOnChange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->prefs->flags &= ~4;
     if (*val == 0) {
@@ -1162,7 +1162,7 @@ void crouchmode_onchange(int *val) {
  * @behavior Sets bit 0x8 of the player's control flags when the value is nonzero, else clears it.
  * @param val New option value.
  */
-void lookahead_onchange(int *val) {
+void lookAheadOnChange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->prefs->flags &= ~8;
     if (*val != 0) {
@@ -1176,7 +1176,7 @@ void lookahead_onchange(int *val) {
  * @behavior Sets bit 0x1 of the player's control flags when the value is nonzero, else clears it.
  * @param val New option value.
  */
-void invlook_onchange(int *val) {
+void invLookOnChange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->prefs->flags &= ~1;
     if (*val != 0) {
@@ -1189,7 +1189,7 @@ void invlook_onchange(int *val) {
  * @behavior Stores it in the player's controls and calls playerSetControls.
  * @param val Layout number.
  */
-void config_onchange(u16 *val) {
+void configOnChange(u16 *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->prefs->preset = *val;
     playerSetControls(p);
@@ -1199,7 +1199,7 @@ void config_onchange(u16 *val) {
  *
  * @behavior Sets the aim, crouch, look ahead, inverted look and layout variables.
  */
-void setup_vars(void) {
+void setupVars(void) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     int c1 = p->prefs->flags;
     u16 c0 = p->prefs->preset;
@@ -1212,10 +1212,10 @@ void setup_vars(void) {
 /**
  * Keeps the control options current while the page draws.
  *
- * @behavior Calls setup_vars.
+ * @behavior Calls setupVars.
  */
-void setup_pageGfx(void) {
-    setup_vars();
+void setupPageGfx(void) {
+    setupVars();
 }
 
 
@@ -1228,11 +1228,11 @@ void setup_pageGfx(void) {
  *   layout is chosen, sizes the sliders for split screen and ticks the menu.
  * @param page Page being ticked.
  */
-void setup_pageTick(MenuPage *page) {
+void setupPageTick(MenuPage *page) {
     int *fields = (int *)page;
     int step;
 
-    setup_vars();
+    setupVars();
     if ((joyNewBut(*currentplayer) & 0x40) && page->curbox == 1 && gv_config.value == 0) {
         inPage(*currentplayer, setupcontrols_page);
         savecustomcontrols[*currentplayer] = *(SavedControls *)&((IgmPlayer *)currentplayer)->prefs->controls;
@@ -1256,7 +1256,7 @@ void setup_pageTick(MenuPage *page) {
  *   it.
  * @param val New option value.
  */
-void autoaim_onchange(int *val) {
+void autoAimOnChange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->prefs->flags &= ~0x80;
     if (*val != 0) {
@@ -1270,7 +1270,7 @@ void autoaim_onchange(int *val) {
  * @behavior Stores the value in the player's controls.
  * @param val New option value.
  */
-void wpchange_onchange(int *val) {
+void wpChangeOnChange(int *val) {
     ((int *)((IgmPlayer *)currentplayer)->prefs)[22] = *val;
 }
 
@@ -1281,7 +1281,7 @@ void wpchange_onchange(int *val) {
  *   it.
  * @param val New option value.
  */
-void vibration_onchange(int *val) {
+void vibrationOnChange(int *val) {
     if (*val != 0) {
         ((IgmPlayer *)currentplayer)->prefs->flags |= 0x10;
     } else {
@@ -1295,7 +1295,7 @@ void vibration_onchange(int *val) {
  *   values store none.
  * @param val New option value, 0 through 3.
  */
-void vibmode_onchange(int *val) {
+void vibModeOnChange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     u16 c = p->prefs->flags & ~0x60;
     p->prefs->flags = c;
@@ -1322,7 +1322,7 @@ void vibmode_onchange(int *val) {
  *
  * @behavior Sets the auto aim, weapon change, vibration and vibration mode variables.
  */
-void prefs_vars(void) {
+void prefsVars(void) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     int c1 = p->prefs->flags;
     gv_autoaim.value = (c1 >> 7) & 1;
@@ -1346,10 +1346,10 @@ void prefs_vars(void) {
 /**
  * Keeps the preferences current while the page draws.
  *
- * @behavior Calls prefs_vars.
+ * @behavior Calls prefsVars.
  */
-void prefs_pageGfx(void) {
-    prefs_vars();
+void prefsPageGfx(void) {
+    prefsVars();
 }
 
 
@@ -1361,11 +1361,11 @@ void prefs_pageGfx(void) {
  *   the sliders for split screen and ticks the menu.
  * @param page Page being ticked.
  */
-void prefs_pageTick(MenuPage *page) {
+void prefsPageTick(MenuPage *page) {
     int *fields = (int *)page;
     int step;
 
-    prefs_vars();
+    prefsVars();
     prefs_menu.scale = (window.w >= 500 ? 128 : 24) << window.xwide;
     prefsmenu_items[3].flags = (prefsmenu_items[3].flags & 0xffbf) | ((((IgmPlayer *)currentplayer)->prefs->flags & 0x10) ? 0 : 0x40);
     if (window.xwide != 0) {
@@ -1387,7 +1387,7 @@ void prefs_pageTick(MenuPage *page) {
  *   the level failed and completes it. Without it, ticks the menu.
  * @param page Page being ticked.
  */
-void confirmendgame_pageTick(MenuPage *page) {
+void confirmEndGamePageTick(MenuPage *page) {
     int *fields = (int *)page;
 
     if (joyNewBut(*currentplayer) & 0x40) {
@@ -1425,7 +1425,7 @@ void confirmendgame_pageTick(MenuPage *page) {
  *   by ending the level, else opens the confirmation page.
  * @param page Page being ticked.
  */
-void endgame_pageTick(MenuPage *page) {
+void endGamePageTick(MenuPage *page) {
     int *fields = (int *)page;
     const char **label = (const char **)&endgamemenu_items[0].label;
     const char *title;
@@ -1741,7 +1741,7 @@ void guiDrawFormattedText(const char *, int, int, int, u32, u32);
  * @behavior In play shows the title and description. Afterwards shows the result, the new or
  *   current score or the failure message, the best score and the retry prompts.
  */
-void challenge_pageGfx(void) {
+void challengePageGfx(void) {
     const char *label, *value, *message;
     int font = textSelect(2);
     IgmChallenge *setup = challengeGetSetup();
@@ -1840,7 +1840,7 @@ static void challengePageTick(void) {
  * @behavior Ticks the setup menu and scrolls it.
  * @param page Page being ticked.
  */
-static void mainsetup_pageTick(MenuPage *page) {
+static void mainSetupPageTick(MenuPage *page) {
     int *p = (int *)page;
     int *m = mainsetup_menu;
     ingameMenutick(page, m);
@@ -1867,7 +1867,7 @@ void drawPause(void) {
  *
  * @behavior Calls drawPause.
  */
-void pause_pageGfx(void) {
+void pausePageGfx(void) {
     drawPause();
 }
 
@@ -1876,7 +1876,7 @@ void pause_pageGfx(void) {
  *
  * @behavior Does nothing.
  */
-void pause_pageTick(void) {
+void pausePageTick(void) {
 }
 
 
@@ -1968,7 +1968,7 @@ void drawStoryCompleted(void) {
  * @behavior Selects by level number. No side effects.
  * @return The briefing text, or null for a level with none.
  */
-const char *StoryGetBriefing(void) {
+const char *storyGetBriefing(void) {
     const char *briefing = 0;
 
     switch (lvlevelnum) {
@@ -2055,7 +2055,7 @@ void drawStoryNotCompleted(void) {
         width = textWidth(text);
         textOutline(window.xc - width / 2, y, text, 0x40787880, 0x5080);
         y += ((fontflags & 1) ? (curfont->h >> 1) : curfont->h) + (window.ywide ? 2 : 16);
-        guiDrawFormattedText(StoryGetBriefing(), 0, y, split, menuitem_fgcol, menuitem_bgcol);
+        guiDrawFormattedText(storyGetBriefing(), 0, y, split, menuitem_fgcol, menuitem_bgcol);
         y += window.ywide ? 28 : 48;
         textSelect(1);
         text = IGM_TEXT(449, igmYourTimeSoFar);
@@ -2090,7 +2090,7 @@ void drawStoryNotCompleted(void) {
  * @behavior Calls drawStoryCompleted for a living player of a completed level, else
  *   drawStoryNotCompleted.
  */
-void story_pageGfx(void) {
+void storyPageGfx(void) {
     if ((curgameparms.flags & 0x10000000) && ((IgmPlayer *)currentplayer)->moveState != 4) {
         drawStoryCompleted();
     } else {
@@ -2233,7 +2233,7 @@ void drawLastStand(void) {
  * @behavior Game type 4 draws the escort page, 6 the Last Stand page and any other the rankings
  *   of the current tab.
  */
-void scores_pageGfx(void) {
+void scoresPageGfx(void) {
     IgmParms *p = &igmparms[*currentplayer];
     int gt = curgameparms.gametype;
     if (gt == 4) {
@@ -2253,7 +2253,7 @@ void scores_pageGfx(void) {
  *
  * @behavior In escort and Last Stand, player 1 gets tickRetryQuit.
  */
-static void scores_pageTick(void) {
+static void scoresPageTick(void) {
     int gt = curgameparms.gametype;
     if ((gt == 4 || gt == 6) && !(*currentplayer)) {
         tickRetryQuit();
@@ -2272,7 +2272,7 @@ void topmenuGfx(MenuPage *page);
  *   title bar, the statistics, awards or ranking tabs and the current item.
  * @param page Menu page being drawn.
  */
-void main_pageGfx(MenuPage *page) {
+void mainPageGfx(MenuPage *page) {
     IgmParms *parms = &igmparms[*currentplayer];
     IgmItem *item;
 

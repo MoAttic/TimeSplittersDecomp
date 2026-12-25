@@ -18,7 +18,7 @@ Rectangle prefix of a menu box, as the memory card window reads it.
 
 Behavior:
 
-- `mcseq_pageDraw` takes `y` and `h` of the focused box to place the highlight bar.
+- `mcseqPageDraw` takes `y` and `h` of the focused box to place the highlight bar.
 
 ### struct McPage
 
@@ -30,7 +30,7 @@ Head of the page record, as the memory card painter reads it.
 
 Behavior:
 
-- `mcseq_pageDraw` reads the focused box id to decide which row to highlight.
+- `mcseqPageDraw` reads the focused box id to decide which row to highlight.
 
 ### struct McMenuBox
 
@@ -42,7 +42,7 @@ Storage of one menu box, used by the memory card page only as a stride.
 
 Behavior:
 
-- `mcseq_pageTick` passes each element to `stdMenuitemmake`, which fills it, and counts the elements used.
+- `mcseqPageTick` passes each element to `stdMenuitemmake`, which fills it, and counts the elements used.
 
 ### struct McMenuPage
 
@@ -54,7 +54,7 @@ Page record of the memory card window, as its tick rewrites it.
 
 Behavior:
 
-- `mcseq_pageTick` moves the focus through `current`, rebuilds `boxes` and stores their number in `count`.
+- `mcseqPageTick` moves the focus through `current`, rebuilds `boxes` and stores their number in `count`.
 
 ## Functions
 
@@ -151,10 +151,10 @@ Behavior:
 
 - Sets zoom box 0, without animation, to the screen inset by an eighth of its width and a quarter of its height.
 
-### mcseq_pageDraw
+### mcseqPageDraw
 
 ```c
-void mcseq_pageDraw(void *pagev);
+void mcseqPageDraw(void *pagev);
 ```
 
 Paints the memory card window beneath its menu rows.
@@ -169,10 +169,10 @@ Parameters:
 
 Note: The full screen window and clip are left set.
 
-### mcseq_pageTick
+### mcseqPageTick
 
 ```c
-void mcseq_pageTick(void *pagev);
+void mcseqPageTick(void *pagev);
 ```
 
 Advances the card sequencer and rebuilds the window rows that describe its state.

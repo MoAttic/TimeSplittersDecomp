@@ -18,7 +18,7 @@ A menu item handled as eight words, so that the memory card screens can copy a t
 
 Behavior:
 
-- mcseq_pageTick copies mi_msg or mi_card into mi_msgs, edits the copy and passes it to stdMenuitemmake.
+- mcseqPageTick copies mi_msg or mi_card into mi_msgs, edits the copy and passes it to stdMenuitemmake.
 
 ### struct McseqWindow
 
@@ -56,7 +56,7 @@ View of an animated zoom box as used to lay out the memory card dialog.
 
 Behavior:
 
-- Entry 0 of zoomboxes, the same memory as ZoomboxState. mcseqWindowSet places it and mcseq_pageTick enlarges it for long lists or messages.
+- Entry 0 of zoomboxes, the same memory as ZoomboxState. mcseqWindowSet places it and mcseqPageTick enlarges it for long lists or messages.
 
 ## Functions
 

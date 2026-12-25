@@ -5,7 +5,7 @@
 
 /**
  * A menu item handled as eight words, so that the memory card screens can copy a template and set its label.
- * @behavior mcseq_pageTick copies mi_msg or mi_card into mi_msgs, edits the copy and passes it to stdMenuitemmake.
+ * @behavior mcseqPageTick copies mi_msg or mi_card into mi_msgs, edits the copy and passes it to stdMenuitemmake.
  */
 typedef struct {
 	/**
@@ -54,13 +54,13 @@ typedef struct {
 /**
  * Page definition of the memory card screen.
  * @behavior The single instance mcseq_page is pushed by mcseqLoad and mcseqSave.
- * @note mcseq_pageDraw sits in the init member, so it runs before the page boxes are drawn.
+ * @note mcseqPageDraw sits in the init member, so it runs before the page boxes are drawn.
  */
 typedef PageDef McseqPageDef;
 
 /**
  * View of an animated zoom box as used to lay out the memory card dialog.
- * @behavior Entry 0 of zoomboxes, the same memory as ZoomboxState. mcseqWindowSet places it and mcseq_pageTick enlarges
+ * @behavior Entry 0 of zoomboxes, the same memory as ZoomboxState. mcseqWindowSet places it and mcseqPageTick enlarges
  * it for long lists or messages.
  */
 typedef struct {

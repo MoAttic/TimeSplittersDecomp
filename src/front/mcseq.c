@@ -468,7 +468,7 @@ void mcseqWindowSet(void) {
 /**
  * Rectangle prefix of a menu box, as the memory card window reads it.
  *
- * @behavior `mcseq_pageDraw` takes `y` and `h` of the focused box to place the highlight bar.
+ * @behavior `mcseqPageDraw` takes `y` and `h` of the focused box to place the highlight bar.
  */
 typedef struct {
 	/** `x`, `y`: top left corner relative to the window. `w`, `h`: size. All are in pixels. */
@@ -477,7 +477,7 @@ typedef struct {
 /**
  * Head of the page record, as the memory card painter reads it.
  *
- * @behavior `mcseq_pageDraw` reads the focused box id to decide which row to highlight.
+ * @behavior `mcseqPageDraw` reads the focused box id to decide which row to highlight.
  */
 typedef struct {
 	/** Page definition of the window. This painter does not read it. */
@@ -499,7 +499,7 @@ typedef struct {
  * @param pagev The `Page` of the window.
  * @note The full screen window and clip are left set.
  */
-void mcseq_pageDraw(void *pagev)
+void mcseqPageDraw(void *pagev)
 {
 	McPage *page = pagev;
 #ifdef VERSION_EU
@@ -553,7 +553,7 @@ void mcseq_pageDraw(void *pagev)
 /**
  * Storage of one menu box, used by the memory card page only as a stride.
  *
- * @behavior `mcseq_pageTick` passes each element to `stdMenuitemmake`, which fills it, and
+ * @behavior `mcseqPageTick` passes each element to `stdMenuitemmake`, which fills it, and
  *     counts the elements used.
  */
 typedef struct {
@@ -564,7 +564,7 @@ typedef struct {
 /**
  * Page record of the memory card window, as its tick rewrites it.
  *
- * @behavior `mcseq_pageTick` moves the focus through `current`, rebuilds `boxes` and stores
+ * @behavior `mcseqPageTick` moves the focus through `current`, rebuilds `boxes` and stores
  *     their number in `count`.
  */
 typedef struct {
@@ -618,7 +618,7 @@ static const char cardWarning[] = "DO NOT REMOVE MEMORY CARD!";
  * @param pagev The `Page` of the window. Its boxes and count are rewritten.
  * @note Picking an extra option finishes with result 9 and no current card.
  */
-void mcseq_pageTick(void *pagev)
+void mcseqPageTick(void *pagev)
 {
 #ifdef VERSION_US_1_1
 	register McMenuPage *page __asm__("$21") = pagev;
@@ -1155,7 +1155,7 @@ MenuItem mi_msg __attribute__((section(".data"))) = { { 0, 0, 0x00100000, 0, 0, 
 /** Template of a selectable row of the card chooser. */
 MenuItem mi_card __attribute__((section(".data"))) = { { 0, 0, 0x00100000, 0, 0, 0, 0, 0 } };
 /** The card window page: its tick and its painter. */
-McseqPageDef mcseq_page __attribute__((section(".data"))) = { mcseq_pageTick, mcseq_pageDraw, 0, 0 };
+McseqPageDef mcseq_page __attribute__((section(".data"))) = { mcseqPageTick, mcseqPageDraw, 0, 0 };
 
 /** Nonzero while the card window is a page of `front`. */
 int mcseq_windowopened __attribute__((section(".sbss"))) = 0;

@@ -817,10 +817,10 @@ Parameters:
 - `part`: Part to convert. A part without a first list is left unchanged.
 - `mtx`: 4 by 4 matrix of 16 floats.
 
-### LinePointDistanceSquared
+### linePointDistanceSquared
 
 ```c
-float LinePointDistanceSquared(const float *start, const float *direction, const float *point);
+float linePointDistanceSquared(const float *start, const float *direction, const float *point);
 ```
 
 Compute the squared distance from a point to an infinite line.

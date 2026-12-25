@@ -34,7 +34,7 @@ Snapshot of one player's button bindings, copied as a block so a custom control 
 
 Behavior:
 
-- Held in the static savecustomcontrols array indexed by player. setup_pageTick saves it from the profile when the custom controls page is opened; setupcontrols_pageTick copies it back to the live bindings and the profile when the triangle button cancels.
+- Held in the static savecustomcontrols array indexed by player. setupPageTick saves it from the profile when the custom controls page is opened; setupControlsPageTick copies it back to the live bindings and the profile when the triangle button cancels.
 
 Note: It spans 19 words, one more than IgmPlayer declares for bindings; it matches PscControls.
 

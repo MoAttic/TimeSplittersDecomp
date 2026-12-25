@@ -2737,7 +2737,7 @@ void transformHead(void *ob, ObPart *part, float *mtx)
  * @param point Point to measure, 3 floats.
  * @return The squared distance.
  */
-float LinePointDistanceSquared(const float *start, const float *direction, const float *point) {
+float linePointDistanceSquared(const float *start, const float *direction, const float *point) {
     float distance[3], norm[3], nearest[3], dot, result;
 
     v3NormalizeFaster(norm, direction);

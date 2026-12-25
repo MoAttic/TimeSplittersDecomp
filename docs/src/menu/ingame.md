@@ -35,7 +35,7 @@ A menu draw box built on the stack for one row of the custom controls page.
 
 Behavior:
 
-- setupcontrols_pageGfx fills it with makebox, sets the item and passes it to drawMenuitem.
+- setupControlsPageGfx fills it with makebox, sets the item and passes it to drawMenuitem.
 
 Invariants:
 
@@ -174,10 +174,10 @@ Behavior:
 
 - Rebuilds one variable per control item with its value, range, display and change handler.
 
-### customcontrols_makemenu
+### customControlsMakeMenu
 
 ```c
-void customcontrols_makemenu(void);
+void customControlsMakeMenu(void);
 ```
 
 Binds the custom control menu items to the player's current bindings.
@@ -186,10 +186,10 @@ Behavior:
 
 - Rebuilds one variable per control item with its value, range, display and change handler, then sets the visible row count from the screen mode.
 
-### setupcontrols_pageGfx
+### setupControlsPageGfx
 
 ```c
-void setupcontrols_pageGfx(MenuPage *page);
+void setupControlsPageGfx(MenuPage *page);
 ```
 
 Draws the visible rows of the custom controls page.
@@ -202,10 +202,10 @@ Parameters:
 
 - `page`: Page holding the id of the selected item.
 
-### setupcontrols_pageTick
+### setupControlsPageTick
 
 ```c
-void setupcontrols_pageTick(MenuPage *page);
+void setupControlsPageTick(MenuPage *page);
 ```
 
 Handles input on the custom controls page.
@@ -218,10 +218,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### aimmode_onchange
+### aimModeOnChange
 
 ```c
-void aimmode_onchange(int *val);
+void aimModeOnChange(int *val);
 ```
 
 Applies the aim mode option.
@@ -234,10 +234,10 @@ Parameters:
 
 - `val`: New option value, 0 or 1.
 
-### crouchmode_onchange
+### crouchModeOnChange
 
 ```c
-void crouchmode_onchange(int *val);
+void crouchModeOnChange(int *val);
 ```
 
 Applies the crouch mode option.
@@ -250,10 +250,10 @@ Parameters:
 
 - `val`: New option value, 0 or 1.
 
-### lookahead_onchange
+### lookAheadOnChange
 
 ```c
-void lookahead_onchange(int *val);
+void lookAheadOnChange(int *val);
 ```
 
 Applies the look ahead option.
@@ -266,10 +266,10 @@ Parameters:
 
 - `val`: New option value.
 
-### invlook_onchange
+### invLookOnChange
 
 ```c
-void invlook_onchange(int *val);
+void invLookOnChange(int *val);
 ```
 
 Applies the inverted look option.
@@ -282,10 +282,10 @@ Parameters:
 
 - `val`: New option value.
 
-### config_onchange
+### configOnChange
 
 ```c
-void config_onchange(u16 *val);
+void configOnChange(u16 *val);
 ```
 
 Applies a new control layout choice.
@@ -298,10 +298,10 @@ Parameters:
 
 - `val`: Layout number.
 
-### setup_vars
+### setupVars
 
 ```c
-void setup_vars(void);
+void setupVars(void);
 ```
 
 Loads the control option variables from the current player.
@@ -310,22 +310,22 @@ Behavior:
 
 - Sets the aim, crouch, look ahead, inverted look and layout variables.
 
-### setup_pageGfx
+### setupPageGfx
 
 ```c
-void setup_pageGfx(void);
+void setupPageGfx(void);
 ```
 
 Keeps the control options current while the page draws.
 
 Behavior:
 
-- Calls setup_vars.
+- Calls setupVars.
 
-### setup_pageTick
+### setupPageTick
 
 ```c
-void setup_pageTick(MenuPage *page);
+void setupPageTick(MenuPage *page);
 ```
 
 Handles input on the control setup page.
@@ -338,10 +338,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### autoaim_onchange
+### autoAimOnChange
 
 ```c
-void autoaim_onchange(int *val);
+void autoAimOnChange(int *val);
 ```
 
 Applies the auto aim option.
@@ -354,10 +354,10 @@ Parameters:
 
 - `val`: New option value.
 
-### wpchange_onchange
+### wpChangeOnChange
 
 ```c
-void wpchange_onchange(int *val);
+void wpChangeOnChange(int *val);
 ```
 
 Applies the weapon change option.
@@ -370,10 +370,10 @@ Parameters:
 
 - `val`: New option value.
 
-### vibration_onchange
+### vibrationOnChange
 
 ```c
-void vibration_onchange(int *val);
+void vibrationOnChange(int *val);
 ```
 
 Applies the vibration option.
@@ -386,10 +386,10 @@ Parameters:
 
 - `val`: New option value.
 
-### vibmode_onchange
+### vibModeOnChange
 
 ```c
-void vibmode_onchange(int *val);
+void vibModeOnChange(int *val);
 ```
 
 Applies the vibration mode option.
@@ -402,10 +402,10 @@ Parameters:
 
 - `val`: New option value, 0 through 3.
 
-### prefs_vars
+### prefsVars
 
 ```c
-void prefs_vars(void);
+void prefsVars(void);
 ```
 
 Loads the preference variables from the current player.
@@ -414,22 +414,22 @@ Behavior:
 
 - Sets the auto aim, weapon change, vibration and vibration mode variables.
 
-### prefs_pageGfx
+### prefsPageGfx
 
 ```c
-void prefs_pageGfx(void);
+void prefsPageGfx(void);
 ```
 
 Keeps the preferences current while the page draws.
 
 Behavior:
 
-- Calls prefs_vars.
+- Calls prefsVars.
 
-### prefs_pageTick
+### prefsPageTick
 
 ```c
-void prefs_pageTick(MenuPage *page);
+void prefsPageTick(MenuPage *page);
 ```
 
 Handles input on the preferences page.
@@ -442,10 +442,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### confirmendgame_pageTick
+### confirmEndGamePageTick
 
 ```c
-void confirmendgame_pageTick(MenuPage *page);
+void confirmEndGamePageTick(MenuPage *page);
 ```
 
 Handles the end game confirmation page.
@@ -458,10 +458,10 @@ Parameters:
 
 - `page`: Page being ticked.
 
-### endgame_pageTick
+### endGamePageTick
 
 ```c
-void endgame_pageTick(MenuPage *page);
+void endGamePageTick(MenuPage *page);
 ```
 
 Handles the end game page.
@@ -526,10 +526,10 @@ Behavior:
 
 - While gamestate is 4, button 0x40 of pad 0 restarts and 0x10 quits.
 
-### challenge_pageGfx
+### challengePageGfx
 
 ```c
-void challenge_pageGfx(void);
+void challengePageGfx(void);
 ```
 
 Draws the challenge page of the pause menu.
@@ -550,10 +550,10 @@ Behavior:
 
 - Calls tickRetryQuit.
 
-### mainsetup_pageTick
+### mainSetupPageTick
 
 ```c
-static void mainsetup_pageTick(MenuPage *page);
+static void mainSetupPageTick(MenuPage *page);
 ```
 
 Handles input on the main setup page.
@@ -578,10 +578,10 @@ Behavior:
 
 - Prints it in a font sized for the number of local players.
 
-### pause_pageGfx
+### pausePageGfx
 
 ```c
-void pause_pageGfx(void);
+void pausePageGfx(void);
 ```
 
 Draws the pause page.
@@ -590,10 +590,10 @@ Behavior:
 
 - Calls drawPause.
 
-### pause_pageTick
+### pausePageTick
 
 ```c
-void pause_pageTick(void);
+void pausePageTick(void);
 ```
 
 Takes no input on the pause page.
@@ -614,10 +614,10 @@ Behavior:
 
 - Shows the time taken, marked as a new best for this player or followed by the saved best for the difficulty, solo or co-op.
 
-### StoryGetBriefing
+### storyGetBriefing
 
 ```c
-const char *StoryGetBriefing(void);
+const char *storyGetBriefing(void);
 ```
 
 Gets the mission briefing of the current story level.
@@ -642,10 +642,10 @@ Behavior:
 
 - A living player in play sees the briefing and the time so far. Otherwise shows game over, with retry prompts for player 1 after a failure and a waiting line for others. Selects fonts and restores the previous one. Drawing the time sets fontflags bit 1 and then clears it.
 
-### story_pageGfx
+### storyPageGfx
 
 ```c
-void story_pageGfx(void);
+void storyPageGfx(void);
 ```
 
 Draws the story page.
@@ -704,10 +704,10 @@ Behavior:
 
 Note: Leaves its own font selected.
 
-### scores_pageGfx
+### scoresPageGfx
 
 ```c
-void scores_pageGfx(void);
+void scoresPageGfx(void);
 ```
 
 Draws the scores page for the game type.
@@ -716,10 +716,10 @@ Behavior:
 
 - Game type 4 draws the escort page, 6 the Last Stand page and any other the rankings of the current tab.
 
-### scores_pageTick
+### scoresPageTick
 
 ```c
-static void scores_pageTick(void);
+static void scoresPageTick(void);
 ```
 
 Handles input on the scores page.
@@ -728,10 +728,10 @@ Behavior:
 
 - In escort and Last Stand, player 1 gets tickRetryQuit.
 
-### main_pageGfx
+### mainPageGfx
 
 ```c
-void main_pageGfx(MenuPage *page);
+void mainPageGfx(MenuPage *page);
 ```
 
 Draws the whole in game menu of the current player.
