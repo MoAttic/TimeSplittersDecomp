@@ -191,31 +191,26 @@ void mcardReset(void) {
 void mcardEnd(void) {
 }
 
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 0\n"
-"mcard_title0:\n"
-	"\t.word 0x89827382, 0x85828d82, 0x90827282, 0x89828c82\n"
-	"\t.word 0x94829482, 0x92828582, 0x69819382, 0x81826682\n"
-	"\t.word 0x85828d82, 0x72824081, 0x94828582, 0x89829482\n"
-	"\t.word 0x87828e82, 0x6a819382, 0x00000000, 0x00000000\n"
-"mcard_save_ico:\n"
-	"\t.word 0x61737374, 0x692e6576, 0x00006f63, 0x00000000\n"
-"mcard_title1:\n"
-	"\t.word 0x89827382, 0x85828d82, 0x90827282, 0x89828c82\n"
-	"\t.word 0x94829482, 0x92828582, 0x69819382, 0x81827282\n"
-	"\t.word 0x85829682, 0x40818482, 0x81826c82, 0x93829082\n"
-	"\t.word 0x00006a81, 0x00000000\n"
-"mcard_map_ico:\n"
-	"\t.word 0x616d7374, 0x692e7370, 0x00006f63, 0x00000000\n"
-"mcard_host_save_ico:\n"
-	"\t.word 0x74736f68, 0x636d3a30, 0x2f647261, 0x61737374, 0x692e6576, 0x00006f63\n"
-"mcard_host_map_ico:\n"
-	"\t.word 0x74736f68, 0x636d3a30, 0x2f647261, 0x616d7374\n"
-	"\t.word 0x692e7370, 0x00006f63, 0x6e6f6369, 0x7379732e\n"
-	"\t.word 0x00000000, 0x00000000, 0x00000000, 0x00000000\n"
-	"\t.popsection\n"
-);
+/** Save title of the game settings file: "TimeSplitters(Game Settings)" in full width Shift-JIS. */
+char mcard_title0[64] __attribute__((section(".rodata"))) =
+    "\x82\x73\x82\x89\x82\x8d\x82\x85\x82\x72\x82\x90\x82\x8c\x82\x89"
+    "\x82\x94\x82\x94\x82\x85\x82\x92\x82\x93\x81\x69\x82\x66\x82\x81"
+    "\x82\x8d\x82\x85\x81\x40\x82\x72\x82\x85\x82\x94\x82\x94\x82\x89"
+    "\x82\x8e\x82\x87\x82\x93\x81\x6a";
+/** File name of the settings save icon on the memory card. */
+char mcard_save_ico[] __attribute__((section(".rodata"))) = "tssave.ico";
+/** Save title of the saved maps file: "TimeSplitters(Saved Maps)" in full width Shift-JIS. */
+char mcard_title1[56] __attribute__((section(".rodata"))) =
+    "\x82\x73\x82\x89\x82\x8d\x82\x85\x82\x72\x82\x90\x82\x8c\x82\x89"
+    "\x82\x94\x82\x94\x82\x85\x82\x92\x82\x93\x81\x69\x82\x72\x82\x81"
+    "\x82\x96\x82\x85\x82\x84\x81\x40\x82\x6c\x82\x81\x82\x90\x82\x93"
+    "\x81\x6a";
+/** File name of the maps save icon on the memory card. */
+char mcard_map_ico[] __attribute__((section(".rodata"))) = "tsmaps.ico";
+/** Development host path the settings save icon is loaded from. */
+char mcard_host_save_ico[] __attribute__((section(".rodata"))) = "host0:mcard/tssave.ico";
+/** Development host path of the maps save icon; the icon system file name starts 24 bytes in. */
+char mcard_host_map_ico[48] __attribute__((section(".rodata"))) = "host0:mcard/tsmaps.ico\0\0icon.sys";
 
 
 
