@@ -508,6 +508,14 @@ void getKeyFrames(int i, AnimKeyRef *r, float endFrame, int *keyLo, int *keyHi) 
 
 int soundDelayStartEx(int, float *, int, int);
 
+/* Places the root of an AnimObject part: the position and the previous position start at pos. */
+#define ANIM_SET_ROOT(part, v)                              \
+    do {                                                    \
+        (part).pos[0] = (part).prev[0] = (v)[0];            \
+        (part).pos[1] = (v)[1];                             \
+        (part).pos[2] = (part).prev[2] = (v)[2];            \
+    } while (0)
+
 /**
  * Starts an animation on a character, either at once or blended from the current one.
  *
@@ -616,10 +624,7 @@ void setAnim(AnimProp *p, int n, float blend, float speed) {
         ((AnimObject *)p->ob)->b.done = 0;
         extractAnimData((AnimObject *)p->ob, pAnimations[anim], 0, 0, pos, scale);
         ((AnimObject *)p->ob)->a.y = 0;
-        ((AnimObject *)p->ob)->b.pos[0] = ((AnimObject *)p->ob)->b.prev[0] = pos[0];
-        ((AnimObject *)p->ob)->b.pos[1] = pos[1];
-        ((AnimObject *)p->ob)->b.pos[2] = ((AnimObject *)p->ob)->b.prev[2] = pos[2];
-        __asm__(".p2align 3");
+        ANIM_SET_ROOT(((AnimObject *)p->ob)->b, pos);
     }
     p->pos[1] -= ((AnimObject *)p->ob)->a.y;
     ((AnimObject *)p->ob)->a.prev[0] = ((AnimObject *)p->ob)->a.pos[0];
