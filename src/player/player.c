@@ -819,15 +819,15 @@ void playerRespawn(void) {
     setAnim(((PlayerRecord *)currentplayer)->prop, 3, 0.0f, 2.0f);
     setAnim(((PlayerRecord *)currentplayer)->prop, 3, 0.0f, 2.0f);
     ((PlayerRecord *)currentplayer)->prop->pos[1] = y;
-    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->vel[0] = 0.0f;
-    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->vel[1] = 0.0f;
-    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->vel[2] = 0.0f;
-    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos1[0] = ((PlayerRecord *)currentplayer)->feet[0];
-    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos1[1] = ((PlayerRecord *)currentplayer)->feet[1];
-    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos1[2] = ((PlayerRecord *)currentplayer)->feet[2];
-    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos2[0] = ((PlayerRecord *)currentplayer)->feet[0];
-    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos2[1] = ((PlayerRecord *)currentplayer)->feet[1];
-    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->pos2[2] = ((PlayerRecord *)currentplayer)->feet[2];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->a.x = 0.0f;
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->a.y = 0.0f;
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->a.z = 0.0f;
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->a.pos[0] = ((PlayerRecord *)currentplayer)->feet[0];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->a.pos[1] = ((PlayerRecord *)currentplayer)->feet[1];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->a.pos[2] = ((PlayerRecord *)currentplayer)->feet[2];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->a.prev[0] = ((PlayerRecord *)currentplayer)->feet[0];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->a.prev[1] = ((PlayerRecord *)currentplayer)->feet[1];
+    ((ChrInstance *)((PlayerRecord *)currentplayer)->prop->ob)->a.prev[2] = ((PlayerRecord *)currentplayer)->feet[2];
     ((PlayerRecord *)currentplayer)->shake = 0.0f;
     ((PlayerRecord *)currentplayer)->shakeRate = 0.0f;
     ((PlayerRecord *)currentplayer)->bobPhase = 0.0f;
@@ -1927,9 +1927,9 @@ void playerTick(void) {
                 CHR_OF(TICK_PLAYER->prop)->animFlags = (CHR_OF(TICK_PLAYER->prop)->animFlags | 1) & ~0x20;
                 break;
             case 4: {
-                pos[0] = ((ChrInstance *)TICK_PLAYER->prop->ob)->vel[0];
-                pos[1] = ((ChrInstance *)TICK_PLAYER->prop->ob)->vel[1];
-                pos[2] = ((ChrInstance *)TICK_PLAYER->prop->ob)->vel[2];
+                pos[0] = ((ChrInstance *)TICK_PLAYER->prop->ob)->a.x;
+                pos[1] = ((ChrInstance *)TICK_PLAYER->prop->ob)->a.y;
+                pos[2] = ((ChrInstance *)TICK_PLAYER->prop->ob)->a.z;
                 matrixRotY(turnMatrix, TICK_PLAYER->prop->yaw * 3.1415927f / 180.0f);
                 matrixVecRotAligned((AnimMtx *)turnMatrix, pos);
                 pos[0] += TICK_PLAYER->prop->pos[0];
@@ -2189,7 +2189,7 @@ void extractAnimRoot(Prop *, float *, float *, float *, int);
 #else
 #define ANIM_FPS 60.0f
 #endif
-#define BLENDING(n) (curAnimSlot1(p, n) && ((ChrInstance *)p->ob)->blending)
+#define BLENDING(n) (curAnimSlot1(p, n) && ((ChrInstance *)p->ob)->a.done)
 #define LEAVING(n) (BLENDING(n) && !curAnimSlot2(p, n))
 #define PLAY(n) if (!curAnim(p, n)) setAnim(p, n, 0.1f, 1.0f)
 #define IDLE() { if (ANIM_PLAYER->flags & 1) { PLAY(113); } else { PLAY(3); } }

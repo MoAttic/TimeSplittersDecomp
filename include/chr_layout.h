@@ -39,33 +39,46 @@ typedef struct {
 } FpModel;
 
 /**
- * A character's object instance: model, part matrices, skeleton, positions and velocity.
- * @behavior Owned by the character's prop (Prop.ob). The bounds and hit test code reads the model and matrices, chrNew
- * sets flag bits, and respawn resets the positions and velocity.
+ * A character's object instance: model, part matrices, lighting state, skeleton, animation slots and draw data.
+ * @behavior Owned by the character's prop (Prop.ob) and laid out as ObInst, declaring the matrices as a plain array.
+ * The bounds and hit test code reads the model and matrices, chrNew sets mask bits, and respawn resets the positions
+ * and root movement of slot a.
  */
 typedef struct {
     /** Model header. */
     FpModel *model;
     /** Array of 4 by 4 matrices indexed by part matrix index. */
     float (*mtx)[16];
-    /** Instance data between the matrices and the skeleton. */
-    unsigned char pad8[80];
+    /** Per viewport matrix array pointers, placed in scratchpad memory by obInstNew. */
+    float (*viewMtx[4])[16];
+    /** Per matrix output holding the three light directions in part space. */
+    float (*directions)[16];
+    /** Two light colours, the bullet light colour and the ambient colour. */
+    float *colours;
+    /** Lights used by the last lighting update for the two slots, or null. */
+    Light *previous[2];
+    /** position: Smoothed position of each of the two lights. rgb: Smoothed colour of each of the two lights. */
+    float position[2][3], rgb[2][3];
     /** Skeleton slot bound to the instance; idx 1 (female) offsets the death animation. */
     Skeleton *skel;
     /** Joint numbers of the model; matrix is the joint auto aim targets. */
     ChrAfterSkeleton *joints;
-    /** Animation words between the joint numbers and the positions. */
-    unsigned char pad60[8];
-    /** pos1: First stored position. pos2: Second stored position. vel: Velocity, zeroed on respawn. */
-    float pos1[3], pos2[3], vel[3];
-    /** Instance data between the velocity and the blend word. */
-    unsigned char pad8c[12];
-    /** Nonzero while an animation blend is running. */
-    int blending;
-    /** Instance data between the blend word and the flags. */
-    unsigned char pad9c[136];
-    /** Instance flags; bits 0xc000 are set for characters. */
-    unsigned short flags;
+    /** a: Current animation. b: Animation being blended in. */
+    AnimSlot a, b;
+    /** blend: Blend duration in seconds. fraction: Blend fraction. weight: Time elapsed in the blend. */
+    float blend, fraction, weight;
+    /** blendStarted: Set when setAnim starts a blend. blendDone: Set when calMatrices completes one. */
+    int blendStarted, blendDone;
+    /** Prop that owns the instance. */
+    Prop *prop;
+    /** Array of prop texture override entries, or null. */
+    void *overridePtrs;
+    /** dma: Per frame and geometry set, a table of per part DMA lists. data: The same for colour buffers. */
+    int **dma[2][2], **data[2][2];
+    /** active: Set once the double buffer tables exist. dmaFrame: First index into dma that is drawn from. */
+    int active, dmaFrame;
+    /** Instance part bits; bits 0xc000 are set for characters. */
+    unsigned short mask;
 } ChrInstance;
 
 /** Object instance as the model bounds code takes it. */
@@ -394,8 +407,10 @@ typedef struct {
     int *strips;
     /** Vertex positions, 3 floats each. */
     float *verts;
-    /** Two words between the positions and the vertex bytes, reached through other views of the part. */
-    int pad8[2];
+    /** Texture coordinates, 16 bytes per vertex; read by the object code. */
+    int (*st)[4];
+    /** Vertex colours, one word per vertex; read by the object code. */
+    int *rgba;
     /** 4 bytes per vertex; the first selects the matrix: 0 parent part, 1 child part, 2 this part. */
     unsigned char *flags;
 } ModelVerts;
@@ -433,8 +448,16 @@ typedef struct {
     void *lights;
     /** Vertex data of the part. */
     ModelVerts sub;
-    /** Remainder of the 80 bytes. */
-    unsigned char pad28[40];
+    /** Normals of the first geometry set, 12 bytes per vertex, or null. */
+    float (*normals)[3];
+    /** Vertex data of the second geometry set. */
+    ObGeometry secondSet;
+    /** Mask of the instance part bits that enable this part in line tests; 0 means always enabled. */
+    unsigned int visibilityMask;
+    /** Extra points transformed with the second geometry set, numpoints of them. */
+    float (*points)[3];
+    /** Heap array of collision records, one per chunk, set by obCalcPartBounds; null without chunks. */
+    struct ObChunkBounds *bounds;
 } ModelPart;
 
 #endif

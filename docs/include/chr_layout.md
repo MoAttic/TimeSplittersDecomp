@@ -38,11 +38,11 @@ Behavior:
 struct ChrInstance
 ```
 
-A character's object instance: model, part matrices, skeleton, positions and velocity.
+A character's object instance: model, part matrices, lighting state, skeleton, animation slots and draw data.
 
 Behavior:
 
-- Owned by the character's prop (Prop.ob). The bounds and hit test code reads the model and matrices, chrNew sets flag bits, and respawn resets the positions and velocity.
+- Owned by the character's prop (Prop.ob) and laid out as ObInst, declaring the matrices as a plain array. The bounds and hit test code reads the model and matrices, chrNew sets mask bits, and respawn resets the positions and root movement of slot a.
 
 ### struct ChrHitShape
 

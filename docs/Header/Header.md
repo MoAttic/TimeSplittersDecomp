@@ -121,7 +121,7 @@ Page: [chr_layout](../include/chr_layout.md)
 
 - [chr_layout struct LevelPad](../include/chr_layout.md#struct-levelpad): Level pad: a spawn or navigation position with its facing and hall.
 - [chr_layout struct FpModel](../include/chr_layout.md#struct-fpmodel): Model header view giving the part count used to locate the part table.
-- [chr_layout struct ChrInstance](../include/chr_layout.md#struct-chrinstance): A character's object instance: model, part matrices, skeleton, positions and velocity.
+- [chr_layout struct ChrInstance](../include/chr_layout.md#struct-chrinstance): A character's object instance: model, part matrices, lighting state, skeleton, animation slots and draw data.
 - [chr_layout struct ChrHitShape](../include/chr_layout.md#struct-chrhitshape): Hit volume of one model part, a sphere or a cylinder stored in the space of one bone.
 - [chr_layout struct GunHandState](../include/chr_layout.md#struct-gunhandstate): One hand of an armed character: gun, loaded rounds, model prop, shot timer, muzzle and casing points. Hazard: prop is null or stale when the hand holds no model, so it MUST be checked or known valid before the muzzle flash is touched.
 - [chr_layout struct CnChr](../include/chr_layout.md#struct-cnchr): The 4624-byte character record shared by players and computer characters.

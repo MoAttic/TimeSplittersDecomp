@@ -2338,7 +2338,7 @@ CnProp *chrNew(int type, int head, int alt, int chrnum, int pad, int bbox, float
     }
     c = &((CnChr *)chrinfo)[chrnum];
     prop->flags10 = 289;
-    ((ChrInstance *)prop->ob)->flags |= 0xc000;
+    ((ChrInstance *)prop->ob)->mask |= 0xc000;
     c->chrnum = chrnum;
     c->mode = 0;
     prop->yawMin = prop->yaw;
