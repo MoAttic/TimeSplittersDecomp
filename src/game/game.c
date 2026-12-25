@@ -6,15 +6,10 @@
 #include "../../include/game.h"
 #include "../../include/game_globals.h"
 #include "../../include/enemy.h"
-#include "../../include/game.h"
+#include "../../include/front_mpg_layout.h"
 #include "../../include/lv.h"
 #include "../../include/lvsetup_layout.h"
 #include "../../include/timer.h"
-
-
-
-
-
 
 LvPreSetup *lvGetLevelSetup(int level);
 int lvCheckCreateFlags(int flags);
@@ -32,20 +27,97 @@ int enemyGetNumBases(void);
 void lvEnd(void);
 void musicEnd(void);
 
-__asm__(".include \"asm/data/game/game.c.0/data.s\"");
+/* The story table stays as data: teamNames, teamRows and propDamageTeams label the start of its last row,
+ * one row below teamdata, and C cannot give a symbol an address inside another object. */
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/game.c.0/rodata.0000_0120.s\"");
+__asm__(".include \"asm/data/game/game.c.0/data.0000_00f8.s\"");
+#else
+__asm__(".include \"asm/data/game/game.c.0/data.0000_0048.s\"");
+#endif
+#ifdef VERSION_US_1_1
+/** Story level title, referred to by storydata. */
+char storyTitleSpaceways[] __attribute__((section(".rodata"))) = "2035 Spaceways";
+/** Story level title, referred to by storydata. */
+char storyTitleDocks[] __attribute__((section(".rodata"))) = "2000 Docks";
+/** Story level title, referred to by storydata. */
+char storyTitleMansion[] __attribute__((section(".rodata"))) = "1965 Mansion";
+/** Story level title, referred to by storydata. */
+char storyTitlePlanetX[] __attribute__((section(".rodata"))) = "2020 Planet-X";
+/** Story level title, referred to by storydata. */
+char storyTitleChemicalPlant[] __attribute__((section(".rodata"))) = "1985 Chemical Plant";
+/** Story level title, referred to by storydata. */
+char storyTitleVillage[] __attribute__((section(".rodata"))) = "1950 Village";
+/** Story level title, referred to by storydata. */
+char storyTitleCyberden[] __attribute__((section(".rodata"))) = "2005 Cyberden";
+/** Story level title, referred to by storydata. */
+char storyTitleChinese[] __attribute__((section(".rodata"))) = "1970 Chinese";
+/** Story level title, referred to by storydata. */
+char storyTitleTomb[] __attribute__((section(".rodata"))) = "1935 Tomb";
+/** Name of the last stand mode. */
+char modeNameLastStand[] __attribute__((section(".rodata"))) = "LastStand";
+/** Name of the knockout mode. */
+char modeNameKnockOut[] __attribute__((section(".rodata"))) = "KnockOut";
+/** Name of the deathmatch mode. */
+char modeNameDeathmatch[] __attribute__((section(".rodata"))) = "Deathmatch";
+/** Name of the capture the bag mode. */
+char modeNameCaptureTheBag[] __attribute__((section(".rodata"))) = "Capture the Bag";
+/** Name of team 1 in game type 4. */
+char teamNameFirst[] __attribute__((section(".rodata"))) = "DEFENDERS";
+/** Name of team 2 in game type 4. */
+char teamNameSecond[] __attribute__((section(".rodata"))) = "ATTACKERS";
+/** Format of a tag time in minutes, seconds and tenths. */
+char bagTagTimeFormat[] __attribute__((section(".rodata"))) = "%d:%02d.%d";
+/** Format of the seconds and tenths of a time, padded to the end of the block. */
+char gameTimeSecondsFormat[24] __attribute__((section(".rodata"))) = "%d.%dsecs";
 #else
 /** Format of a tag time in minutes, seconds and tenths. */
 char bagTagTimeFormat[] __attribute__((section(".rodata"))) = "%d:%02d.%d";
 #endif
+#ifndef VERSION_US_1_1
+/** Name and colour of teams 1 to 5, the entries teamNames reaches one place further on. */
+TeamName teamdata[5] = {
+    {694, 0, 0x7f101080},
+    {695, 0, 0x203f7f80},
+    {696, 0, 0x7f7f0080},
+    {697, 0, 0x107f1080},
+    {698, 0, 0x50505080},
+};
+/** Name and custom map requirements of each game mode, indexed by game type. */
+GameModeData gamemodedata[8] = {
+    {0, 0, 0},
+    {699, 0, 0},
+    {700, 1, 1},
+    {701, 0, 0},
+    {702, 1, 0},
+    {703, 1, 1},
+    {704, 1, 0},
+    {705, 1, 1},
+};
+#endif
+/** Packed colours a character can be given. */
+unsigned int charcolours[14] = {
+    0x207f2080, 0x20207f80, 0x64202080, 0x64207f80,
+    0x20647f80, 0x64642080, 0x7f005080, 0x50007f80,
+    0x507f0080, 0x507f5080, 0x507f7f80, 0x7f505080,
+    0x007f5080, 0x007f7f80,
+};
+/** Play area of each Last Stand level. */
+LastStandInfo lsdesc[5] = {
+    {25, 0.0f, 0.0f, 10.0f, 5.0f},
+    {9, 32.78f, 6.37f, 8.0f, 5.0f},
+    {12, -12.29f, -4.51f, 4.0f, 5.0f},
+    {5, 15.86f, -56.9f, 4.0f, 2.0f},
+    {8, -0.28f, -0.05f, 10.0f, 2.0f},
+};
+/** Setup and running counters of the current match; gameReset fills it. */
+GameGameParms curgameparms = {0};
+/** Team ranking rows ordered from the highest score down. */
+RankEntry *gameranksteam[108] = {0};
+/** Character ranking rows ordered from the highest score down. */
+RankEntry *gamerankschr[108] = {0};
+/* The small data block stays: it starts 4 bytes short of an 8 byte boundary (0x3ae564 in us-2.0, 0x3a26fc in us-1.1,
+ * 0x3c87b4 in eu), and the compiler aligns each string to 8 bytes from the start of the block. */
 __asm__(".include \"asm/data/game/game.c.0/sdata.s\"");
-
-
-
-
-
-
 
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 /** Frames run since the level started. */
@@ -409,7 +481,24 @@ void gameEndLevelSound(void) {
 
 /* gameLevelTick supplies the jump table that follows this slice. */
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/game.c.0/rodata.01f8_02b0.s\"");
+/** Format of the first kill announcement. */
+char firstKillFormat[] __attribute__((section(".rodata"))) = "First kill: %s!";
+/** Warning that three kills remain. */
+const char threeKillsLeft[] __attribute__((section(".rodata"))) = "3 more kills to go...";
+/** Warning that two kills remain. */
+const char twoKillsLeft[] __attribute__((section(".rodata"))) = "2 more kills to go!...";
+/** Format of the message that a character took the bag. */
+char bagTagPickupFormat[] __attribute__((section(".rodata"))) = "%s got the bag!";
+/** Message shown to the player who took the bag. */
+const char bagTagPickupMessage[] __attribute__((section(".rodata"))) = "Got the bag!";
+/** Message shown to a player killed for leaving the area. */
+char gmLastStandTooLate[] __attribute__((section(".rodata"))) = "Too late!";
+/** Format of the out of area countdown. */
+char gmLastStandCountdown[] __attribute__((section(".rodata"))) = "You have %d seconds to return!";
+/** Warning that one minute of the match remains. */
+char gameOneMinuteLeft[] __attribute__((section(".rodata"))) = "1 minute left";
+/** Warning that ten seconds of the match remain. */
+char gameTenSecondsLeft[] __attribute__((section(".rodata"))) = "10 seconds left!";
 #else
 /** Format of the Last Stand survival time message. */
 char gmLastStandFormat[] __attribute__((section(".rodata"))) = "%s %d %s";

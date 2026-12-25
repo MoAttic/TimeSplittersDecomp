@@ -425,5 +425,5 @@ None.
 ## Related
 
 - Uses: [cam_layout](cam_layout.md), [chr_layout](chr_layout.md), [credits_layout](credits_layout.md), [dmatag](dmatag.md), [gui_layout](gui_layout.md), [ob_layout](ob_layout.md), [prop_layout](prop_layout.md), [zoombox_layout](zoombox_layout.md)
-- Used By: [front_mpg](../src/front/front_mpg.md)
+- Used By: [front_mpg](../src/front/front_mpg.md), [src/game/game](../src/game/game.md)
 - Related Blobs: none
