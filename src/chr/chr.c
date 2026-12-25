@@ -749,332 +749,332 @@ __asm__(".include \"asm/data/chr/chr.c.0/data.10c8_1fc8.s\"");
    this table stays assembled from the ROM dump. The other name strings it points at follow. */
 /**
  * Character name string "TimeSplitter".
- * @behavior Read as the first name word of chrs types 69, 70, 71, 72 and the text of chrs types 69, 70, 71, 72.
+ * @behavior Short name and name of chrs types 69, 70, 71, 72.
  */
 const char chrTextTimeSplitter[] __attribute__((section(".rodata"))) = "TimeSplitter";
 /**
  * Character name string "Skull Zombie".
- * @behavior Read as the first name word of chrs type 64 and the text of chrs type 64.
+ * @behavior Short name and name of chrs type 64.
  */
 const char chrTextSkullZombie[] __attribute__((section(".rodata"))) = "Skull Zombie";
 /**
  * Character name string "Chinese Chef".
- * @behavior Read as the first name word of chrs type 63.
+ * @behavior Short name of chrs type 63.
  */
 const char chrTextChineseChef[] __attribute__((section(".rodata"))) = "Chinese Chef";
 /**
  * Character name string "Suit Hoodlum".
- * @behavior Read as the first name word of chrs type 62 and the text of chrs type 62.
+ * @behavior Short name and name of chrs type 62.
  */
 const char chrTextSuitHoodlum[] __attribute__((section(".rodata"))) = "Suit Hoodlum";
 /**
  * Character name string "Eyes Mummy".
- * @behavior Read as the first name word of chrs type 61 and the text of chrs type 61.
+ * @behavior Short name and name of chrs type 61.
  */
 const char chrTextEyesMummy[] __attribute__((section(".rodata"))) = "Eyes Mummy";
 /**
  * Character name string "Teeth Mummy".
- * @behavior Read as the first name word of chrs type 60 and the text of chrs type 60.
+ * @behavior Short name and name of chrs type 60.
  */
 const char chrTextTeethMummy[] __attribute__((section(".rodata"))) = "Teeth Mummy";
 /**
  * Character name string "Female Soldier".
- * @behavior Read as the first name word of chrs type 58 and the text of chrs type 58.
+ * @behavior Short name and name of chrs type 58.
  */
 const char chrTextFemaleSoldier[] __attribute__((section(".rodata"))) = "Female Soldier";
 /**
  * Character name string "Shock Trooper".
- * @behavior Read as the first name word of chrs type 57 and the text of chrs type 57.
+ * @behavior Short name and name of chrs type 57.
  */
 const char chrTextShockTrooper[] __attribute__((section(".rodata"))) = "Shock Trooper";
 /**
  * Character name string "Gasmask Soldier".
- * @behavior Read as the first name word of chrs type 56 and the text of chrs type 56.
+ * @behavior Short name and name of chrs type 56.
  */
 const char chrTextGasmaskSoldier[] __attribute__((section(".rodata"))) = "Gasmask Soldier";
 /**
  * Character name string "Male Soldier".
- * @behavior Read as the first name word of chrs type 55 and the text of chrs type 55.
+ * @behavior Short name and name of chrs type 55.
  */
 const char chrTextMaleSoldier[] __attribute__((section(".rodata"))) = "Male Soldier";
 /**
  * Character name string "Stewardess".
- * @behavior Read as the text of chrs type 54.
+ * @behavior Name of chrs type 54.
  */
 const char chrTextStewardess[] __attribute__((section(".rodata"))) = "Stewardess";
 /**
  * Character name string "Spaceways Stewardess".
- * @behavior Read as the first name word of chrs type 54.
+ * @behavior Short name of chrs type 54.
  */
 const char chrTextSpacewaysStewardess[] __attribute__((section(".rodata"))) = "Spaceways Stewardess";
 /**
  * Character name string "Female SWAT".
- * @behavior Read as the first name word of chrs type 53 and the text of chrs type 53.
+ * @behavior Short name and name of chrs type 53.
  */
 const char chrTextFemaleSWAT[] __attribute__((section(".rodata"))) = "Female SWAT";
 /**
  * Character name string "Veiled SWAT".
- * @behavior Read as the first name word of chrs type 52 and the text of chrs type 52.
+ * @behavior Short name and name of chrs type 52.
  */
 const char chrTextVeiledSWAT[] __attribute__((section(".rodata"))) = "Veiled SWAT";
 /**
  * Character name string "Gasmask SWAT".
- * @behavior Read as the first name word of chrs type 51 and the text of chrs type 51.
+ * @behavior Short name and name of chrs type 51.
  */
 const char chrTextGasmaskSWAT[] __attribute__((section(".rodata"))) = "Gasmask SWAT";
 /**
  * Character name string "Male SWAT".
- * @behavior Read as the first name word of chrs type 50 and the text of chrs type 50.
+ * @behavior Short name and name of chrs type 50.
  */
 const char chrTextMaleSWAT[] __attribute__((section(".rodata"))) = "Male SWAT";
 /**
  * Character name string "Priest Mutant".
- * @behavior Read as the first name word of chrs type 49 and the text of chrs type 49.
+ * @behavior Short name and name of chrs type 49.
  */
 const char chrTextPriestMutant[] __attribute__((section(".rodata"))) = "Priest Mutant";
 /**
  * Character name string "Overall Mutant".
- * @behavior Read as the first name word of chrs type 48 and the text of chrs type 48.
+ * @behavior Short name and name of chrs type 48.
  */
 const char chrTextOverallMutant[] __attribute__((section(".rodata"))) = "Overall Mutant";
 /**
  * Character name string "Insect Mutant".
- * @behavior Read as the first name word of chrs type 47 and the text of chrs type 47.
+ * @behavior Short name and name of chrs type 47.
  */
 const char chrTextInsectMutant[] __attribute__((section(".rodata"))) = "Insect Mutant";
 /**
  * Character name string "Fishwife Mutant".
- * @behavior Read as the first name word of chrs type 46 and the text of chrs type 46.
+ * @behavior Short name and name of chrs type 46.
  */
 const char chrTextFishwifeMutant[] __attribute__((section(".rodata"))) = "Fishwife Mutant";
 /**
  * Character name string "Hick Hyde".
- * @behavior Read as the first name word of chrs type 45 and the text of chrs type 45.
+ * @behavior Short name and name of chrs type 45.
  */
 const char chrTextHickHyde[] __attribute__((section(".rodata"))) = "Hick Hyde";
 /**
  * Character name string "Green Zombie".
- * @behavior Read as the first name word of chrs type 44 and the text of chrs type 44.
+ * @behavior Short name and name of chrs type 44.
  */
 const char chrTextGreenZombie[] __attribute__((section(".rodata"))) = "Green Zombie";
 /**
  * Character name string "Brown Zombie".
- * @behavior Read as the first name word of chrs type 43 and the text of chrs type 43.
+ * @behavior Short name and name of chrs type 43.
  */
 const char chrTextBrownZombie[] __attribute__((section(".rodata"))) = "Brown Zombie";
 /**
  * Character name string "Jacket Zombie".
- * @behavior Read as the first name word of chrs type 42 and the text of chrs type 42.
+ * @behavior Short name and name of chrs type 42.
  */
 const char chrTextJacketZombie[] __attribute__((section(".rodata"))) = "Jacket Zombie";
 /**
  * Character name string "Girl Zombie".
- * @behavior Read as the first name word of chrs type 41 and the text of chrs type 41.
+ * @behavior Short name and name of chrs type 41.
  */
 const char chrTextGirlZombie[] __attribute__((section(".rodata"))) = "Girl Zombie";
 /**
  * Character name string "Police Zombie".
- * @behavior Read as the first name word of chrs type 40 and the text of chrs type 40.
+ * @behavior Short name and name of chrs type 40.
  */
 const char chrTextPoliceZombie[] __attribute__((section(".rodata"))) = "Police Zombie";
 /**
  * Character name string "Badass Cyborg".
- * @behavior Read as the first name word of chrs type 38 and the text of chrs type 38.
+ * @behavior Short name and name of chrs type 38.
  */
 const char chrTextBadassCyborg[] __attribute__((section(".rodata"))) = "Badass Cyborg";
 /**
  * Character name string "Tuxedo Cyborg".
- * @behavior Read as the first name word of chrs type 37 and the text of chrs type 37.
+ * @behavior Short name and name of chrs type 37.
  */
 const char chrTextTuxedoCyborg[] __attribute__((section(".rodata"))) = "Tuxedo Cyborg";
 /**
  * Character name string "Siamese Cyborg".
- * @behavior Read as the first name word of chrs type 36 and the text of chrs type 36.
+ * @behavior Short name and name of chrs type 36.
  */
 const char chrTextSiameseCyborg[] __attribute__((section(".rodata"))) = "Siamese Cyborg";
 /**
  * Character name string "Female Cyborg".
- * @behavior Read as the first name word of chrs type 35 and the text of chrs type 35.
+ * @behavior Short name and name of chrs type 35.
  */
 const char chrTextFemaleCyborg[] __attribute__((section(".rodata"))) = "Female Cyborg";
 /**
  * Character name string "Green Alien".
- * @behavior Read as the first name word of chrs type 34 and the text of chrs type 34.
+ * @behavior Short name and name of chrs type 34.
  */
 const char chrTextGreenAlien[] __attribute__((section(".rodata"))) = "Green Alien";
 /**
  * Character name string "Red Alien".
- * @behavior Read as the first name word of chrs type 33 and the text of chrs type 33.
+ * @behavior Short name and name of chrs type 33.
  */
 const char chrTextRedAlien[] __attribute__((section(".rodata"))) = "Red Alien";
 /**
  * Character name string "Float Alien".
- * @behavior Read as the first name word of chrs type 32 and the text of chrs type 32.
+ * @behavior Short name and name of chrs type 32.
  */
 const char chrTextFloatAlien[] __attribute__((section(".rodata"))) = "Float Alien";
 /**
  * Character name string "Pillar Alien".
- * @behavior Read as the first name word of chrs type 31 and the text of chrs type 31.
+ * @behavior Short name and name of chrs type 31.
  */
 const char chrTextPillarAlien[] __attribute__((section(".rodata"))) = "Pillar Alien";
 /**
  * Character name string "Female Alien".
- * @behavior Read as the first name word of chrs type 30 and the text of chrs type 30.
+ * @behavior Short name and name of chrs type 30.
  */
 const char chrTextFemaleAlien[] __attribute__((section(".rodata"))) = "Female Alien";
 /**
  * Character name string "Chinese Waiter".
- * @behavior Read as the first name word of chrs type 28.
+ * @behavior Short name of chrs type 28.
  */
 const char chrTextChineseWaiter[] __attribute__((section(".rodata"))) = "Chinese Waiter";
 /**
  * Character name string "Lumberjack".
- * @behavior Read as the first name word of chrs type 27 and the text of chrs type 27.
+ * @behavior Short name and name of chrs type 27.
  */
 const char chrTextLumberjack[] __attribute__((section(".rodata"))) = "Lumberjack";
 /**
  * Character name string "Priestess".
- * @behavior Read as the first name word of chrs type 26 and the text of chrs type 26.
+ * @behavior Short name and name of chrs type 26.
  */
 const char chrTextPriestess[] __attribute__((section(".rodata"))) = "Priestess";
 /**
  * Character name string "Robofish".
- * @behavior Read as the first name word of chrs type 24 and the text of chrs type 24.
+ * @behavior Short name and name of chrs type 24.
  */
 const char chrTextRobofish[] __attribute__((section(".rodata"))) = "Robofish";
 /**
  * Character name string "Fun-Bunny".
- * @behavior Read as the text of chrs type 23.
+ * @behavior Name of chrs type 23.
  */
 const char chrTextFunBunny[] __attribute__((section(".rodata"))) = "Fun-Bunny";
 /**
  * Character name string "Farrah Fun-Bunny".
- * @behavior Read as the first name word of chrs type 23.
+ * @behavior Short name of chrs type 23.
  */
 const char chrTextFarrahFunBunny[] __attribute__((section(".rodata"))) = "Farrah Fun-Bunny";
 /**
  * Character name string "Gingerbread Man".
- * @behavior Read as the first name word of chrs type 22.
+ * @behavior Short name of chrs type 22.
  */
 const char chrTextGingerbreadMan[] __attribute__((section(".rodata"))) = "Gingerbread Man";
 /**
  * Character name string "Impersonator".
- * @behavior Read as the text of chrs type 21.
+ * @behavior Name of chrs type 21.
  */
 const char chrTextImpersonator[] __attribute__((section(".rodata"))) = "Impersonator";
 /**
  * Character name string "The Impersonator".
- * @behavior Read as the first name word of chrs type 21.
+ * @behavior Short name of chrs type 21.
  */
 const char chrTextTheImpersonator[] __attribute__((section(".rodata"))) = "The Impersonator";
 /**
  * Character name string "Duckman Drake".
- * @behavior Read as the first name word of chrs type 20.
+ * @behavior Short name of chrs type 20.
  */
 const char chrTextDuckmanDrake[] __attribute__((section(".rodata"))) = "Duckman Drake";
 /**
  * Character name string "Malehood".
- * @behavior Read as the first name word of chrs type 18 and the text of chrs type 18.
+ * @behavior Short name and name of chrs type 18.
  */
 const char chrTextMalehood[] __attribute__((section(".rodata"))) = "Malehood";
 /**
  * Character name string "Olga Strom".
- * @behavior Read as the first name word of chrs type 17 and the text of chrs type 17.
+ * @behavior Short name and name of chrs type 17.
  */
 const char chrTextOlgaStrom[] __attribute__((section(".rodata"))) = "Olga Strom";
 /**
  * Character name string "Jacques Misere".
- * @behavior Read as the first name word of chrs type 16 and the text of chrs type 16.
+ * @behavior Short name and name of chrs type 16.
  */
 const char chrTextJacquesMisere[] __attribute__((section(".rodata"))) = "Jacques Misere";
 /**
  * Character name string "Dr Katje Nadir".
- * @behavior Read as the first name word of chrs type 15 and the text of chrs type 15.
+ * @behavior Short name and name of chrs type 15.
  */
 const char chrTextDrKatjeNadir[] __attribute__((section(".rodata"))) = "Dr Katje Nadir";
 /**
  * Character name string "Dr Seth Graven".
- * @behavior Read as the first name word of chrs type 14 and the text of chrs type 14.
+ * @behavior Short name and name of chrs type 14.
  */
 const char chrTextDrSethGraven[] __attribute__((section(".rodata"))) = "Dr Seth Graven";
 /**
  * Character name string "Lady Jayne".
- * @behavior Read as the text of chrs type 13.
+ * @behavior Name of chrs type 13.
  */
 const char chrTextLadyJayne[] __attribute__((section(".rodata"))) = "Lady Jayne";
 /**
  * Character name string "Lady Jayne".
- * @behavior Read as the first name word of chrs type 13.
+ * @behavior Short name of chrs type 13.
  */
 const char chrTextLadyJayne2[] __attribute__((section(".rodata"))) = "Lady Jayne ";
 /**
  * Character name string "Captain Ash".
- * @behavior Read as the first name word of chrs type 12 and the text of chrs type 12.
+ * @behavior Short name and name of chrs type 12.
  */
 const char chrTextCaptainAsh[] __attribute__((section(".rodata"))) = "Captain Ash";
 /**
  * Character name string "Mary-Beth".
- * @behavior Read as the text of chrs type 11.
+ * @behavior Name of chrs type 11.
  */
 const char chrTextMaryBeth[] __attribute__((section(".rodata"))) = "Mary-Beth";
 /**
  * Character name string "Mary-Beth Casey".
- * @behavior Read as the first name word of chrs type 11.
+ * @behavior Short name of chrs type 11.
  */
 const char chrTextMaryBethCasey[] __attribute__((section(".rodata"))) = "Mary-Beth Casey";
 /**
  * Character name string "Peekaboo Jones".
- * @behavior Read as the first name word of chrs type 10 and the text of chrs type 10.
+ * @behavior Short name and name of chrs type 10.
  */
 const char chrTextPeekabooJones[] __attribute__((section(".rodata"))) = "Peekaboo Jones";
 /**
  * Character name string "Angel Perez".
- * @behavior Read as the first name word of chrs type 7 and the text of chrs type 7.
+ * @behavior Short name and name of chrs type 7.
  */
 const char chrTextAngelPerez[] __attribute__((section(".rodata"))) = "Angel Perez";
 /**
  * Character name string "Sebastian Photon".
- * @behavior Read as the first name word of chrs type 6 and the text of chrs type 6.
+ * @behavior Short name and name of chrs type 6.
  */
 const char chrTextSebastianPhoton[] __attribute__((section(".rodata"))) = "Sebastian Photon";
 /**
  * Character name string "Chastity Detroit".
- * @behavior Read as the first name word of chrs type 5 and the text of chrs type 5.
+ * @behavior Short name and name of chrs type 5.
  */
 const char chrTextChastityDetroit[] __attribute__((section(".rodata"))) = "Chastity Detroit";
 /**
  * Character name string "Deacon Swain".
- * @behavior Read as the first name word of chrs type 4 and the text of chrs type 4.
+ * @behavior Short name and name of chrs type 4.
  */
 const char chrTextDeaconSwain[] __attribute__((section(".rodata"))) = "Deacon Swain";
 /**
  * Character name string "Ravelle Velvet".
- * @behavior Read as the first name word of chrs type 3 and the text of chrs type 3.
+ * @behavior Short name and name of chrs type 3.
  */
 const char chrTextRavelleVelvet[] __attribute__((section(".rodata"))) = "Ravelle Velvet";
 /**
  * Character name string "Fingers McKenzie".
- * @behavior Read as the first name word of chrs type 2 and the text of chrs type 2.
+ * @behavior Short name and name of chrs type 2.
  */
 const char chrTextFingersMcKenzie[] __attribute__((section(".rodata"))) = "Fingers McKenzie";
 /**
  * Character name string "Lt Malone".
- * @behavior Read as the text of chrs type 1.
+ * @behavior Name of chrs type 1.
  */
 const char chrTextLtMalone[] __attribute__((section(".rodata"))) = "Lt Malone";
 /**
  * Character name string "Lt Christine Malone".
- * @behavior Read as the first name word of chrs type 1.
+ * @behavior Short name of chrs type 1.
  */
 const char chrTextLtChristineMalone[] __attribute__((section(".rodata"))) = "Lt Christine Malone";
 /**
  * Character name string "Harry Tipper".
- * @behavior Read as the text of chrs type 0.
+ * @behavior Name of chrs type 0.
  */
 const char chrTextHarryTipper[] __attribute__((section(".rodata"))) = "Harry Tipper";
 /**
  * Character name string "Det. Harry Tipper".
- * @behavior Read as the first name word of chrs type 0.
+ * @behavior Short name of chrs type 0.
  */
 const char chrTextDetHarryTipper[] __attribute__((section(".rodata"))) = "Det. Harry Tipper";
 #else
@@ -1254,48 +1254,47 @@ void *chrinfo __attribute__((section(".sdata"))) = 0;
 #ifdef VERSION_US_1_1
 /**
  * Character name string "Chef".
- * @behavior Read as the text of chrs type 63.
+ * @behavior Name of chrs type 63.
  */
 const char chrTextChef[] __attribute__((section(".sdata"))) = "Chef";
 /**
  * Character name string "Mr Big".
- * @behavior Read as the first name word of chrs type 29 and the text of chrs type 29.
+ * @behavior Short name and name of chrs type 29.
  */
 const char chrTextMrBig[] __attribute__((section(".sdata"))) = "Mr Big";
 /**
  * Character name string "Waiter".
- * @behavior Read as the text of chrs type 28.
+ * @behavior Name of chrs type 28.
  */
 const char chrTextWaiter[] __attribute__((section(".sdata"))) = "Waiter";
 /**
  * Character name string "-".
- * @behavior Read as the first name word of chrs types 25, 39, 59, 65, 66, 67, 68, 73, 74, 75, 76, 77, 78 and the
- *     text of chrs types 25, 39, 59, 65, 66, 67, 68, 73, 74, 75, 76, 77, 78.
+ * @behavior Short name and name of chrs types 25, 39, 59, 65, 66, 67, 68, 73, 74, 75, 76, 77, 78.
  */
 const char chrTextDash[] __attribute__((section(".sdata"))) = "-";
 /**
  * Character name string "Ginger".
- * @behavior Read as the text of chrs type 22.
+ * @behavior Name of chrs type 22.
  */
 const char chrTextGinger[] __attribute__((section(".sdata"))) = "Ginger";
 /**
  * Character name string "Duckman".
- * @behavior Read as the text of chrs type 20.
+ * @behavior Name of chrs type 20.
  */
 const char chrTextDuckman[] __attribute__((section(".sdata"))) = "Duckman";
 /**
  * Character name string "Cultist".
- * @behavior Read as the first name word of chrs type 19 and the text of chrs type 19.
+ * @behavior Short name and name of chrs type 19.
  */
 const char chrTextCultist[] __attribute__((section(".sdata"))) = "Cultist";
 /**
  * Character name string "Gretel".
- * @behavior Read as the first name word of chrs type 9 and the text of chrs type 9.
+ * @behavior Short name and name of chrs type 9.
  */
 const char chrTextGretel[] __attribute__((section(".sdata"))) = "Gretel";
 /**
  * Character name string "R108".
- * @behavior Read as the first name word of chrs type 8 and the text of chrs type 8.
+ * @behavior Short name and name of chrs type 8.
  */
 const char chrTextR108[] __attribute__((section(".sdata"))) = "R108";
 #endif
